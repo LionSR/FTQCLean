@@ -90,7 +90,8 @@ def IsCosetLeader (C : LinearCode K ι) (e : ι → K) : Prop :=
 
 -- SKEL unit=classical.decoding size=S route=f - e is a nonzero codeword, hammingNorm_sub_le
 /-- A word of weight `t` with `2 * t + 1` at most the distance is the unique coset leader of
-its coset: every other word of the coset has larger weight. -/
+its coset: every other word of the coset has larger weight
+(Gottesman, Proposition 4.1, p. 63, for linear codes and syndrome decoding). -/
 theorem hammingNorm_lt_of_sub_mem (C : LinearCode K ι) {e f : ι → K} (hf : f - e ∈ C)
     (hne : f ≠ e)
     (he : ((2 * hammingNorm e + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set (ι → K))) :

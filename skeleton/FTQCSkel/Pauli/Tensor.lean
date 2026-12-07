@@ -114,13 +114,13 @@ theorem inl_commute_inr (P : GenPauli ι φ) (Q : GenPauli κ φ) :
   rw [inl, inr, MonoidHom.comp_apply, MonoidHom.comp_apply]
   exact (MonoidHom.commute_inl_inr P Q).map tensor
 
--- SKEL unit=pauli.tensor size=S route=the preimage `(⟨x ∘ inl, z ∘ inl, k⟩, ⟨x ∘ inr, z ∘ inr, 0⟩)`
+-- SKEL unit=pauli.weight size=S route=the preimage `(⟨x ∘ inl, z ∘ inl, k⟩, ⟨x ∘ inr, z ∘ inr, 0⟩)`
 /-- Every operator on two registers is a tensor product. -/
 theorem tensor_surjective :
     Function.Surjective (tensor : GenPauli ι φ × GenPauli κ φ → GenPauli (ι ⊕ κ) φ) := by
   sorry
 
--- SKEL unit=pauli.tensor size=S route=compare the three fields
+-- SKEL unit=pauli.weight size=S route=compare the three fields
 /-- A tensor product is the identity exactly when the factors are opposite phases. -/
 theorem tensor_eq_one_iff {PQ : GenPauli ι φ × GenPauli κ φ} :
     tensor PQ = 1 ↔ ∃ a, PQ.1 = scalar a ∧ PQ.2 = scalar (-a) := by

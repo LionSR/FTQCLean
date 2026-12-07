@@ -14,11 +14,9 @@ import Mathlib.Data.Nat.Choose.Basic
 A code that corrects a set of errors is *degenerate* for it when some nonzero error in the
 span of the set annihilates the code, so that distinct errors act in the same way on
 codewords. For a nondegenerate code the images of the code under a basis of the errors are
-linearly independent subspaces, which gives the quantum Hamming bound. The quantum Singleton
-bound holds for all codes of dimension at least two.
+linearly independent subspaces, which gives the quantum Hamming bound.
 
-Source: Gottesman, Definition 2.2 (p. 37), Definition 2.5 (p. 38), Theorem 7.2 (p. 111),
-Lemma 7.4 and Theorem 7.3 (p. 112).
+Source: Gottesman, Definition 2.2 (p. 37), Definition 2.5 (p. 38), Theorem 7.2 (p. 111).
 
 ## Main definitions
 
@@ -34,8 +32,6 @@ Lemma 7.4 and Theorem 7.3 (p. 112).
   `K * dim (span 𝓔) ≤ dim` of the space the errors map into.
 * `finrank_siteErrors`: the number of independent errors of weight at most `t`.
 * `QCode.hamming_bound`: Theorem 7.2.
-* `QCode.two_mul_add_one_le_card_of_distGE`: Lemma 7.4.
-* `QCode.singleton_bound`: Theorem 7.3.
 -/
 
 open Matrix
@@ -65,7 +61,7 @@ theorem isDegenerate_span_iff {Q : QCode n} {𝓔 : Set (Matrix m n ℂ)} :
 
 variable [Fintype m]
 
--- SKEL unit=quantum.degenerate size=M route=`C` is positive semidefinite, so `rank C < |κ|`
+-- SKEL unit=quantum.bounds size=M route=`C` is positive semidefinite, so `rank C < |κ|`
 --   iff some `x ≠ 0` has `star x ⬝ᵥ C *ᵥ x = 0`, iff `∑ b, x b • E b` annihilates `Q`
 --   (its squared length on a codeword is `star x ⬝ᵥ C *ᵥ x` times that of the codeword);
 --   linear independence turns `x ≠ 0` into `∑ b, x b • E b ≠ 0`
@@ -151,39 +147,6 @@ theorem hamming_bound {Q : QCode (ι → α)} {t : ℕ} (h : DistGE Q (2 * t + 1
     Module.finrank ℂ Q *
       ∑ j ∈ Finset.range (t + 1), (Fintype.card ι).choose j * (Fintype.card α ^ 2 - 1) ^ j ≤
       Fintype.card α ^ Fintype.card ι := by
-  sorry
-
--- SKEL unit=quantum.bounds size=L route=if `card ι ≤ 2 * δ`, cover the sites by two sets `A`,
---   `B` of at most `δ` sites; by `detects_supportedOperators_iff_reducedOn` the reduced states
---   on `A` and on `B` do not depend on the codeword; for orthogonal unit codewords `ψ`, `φ`
---   the cross terms `Tr_B |ψ⟩⟨φ|` vanish, so the supports of the reduced states of `ψ` and
---   `φ` on `B` are orthogonal and equal, hence zero
-/-- A code of dimension at least two and distance at least `δ + 1` has more than `2 δ` sites
-(Gottesman, Lemma 7.4, p. 112, which states `n - 1 ≥ 2 (d - 1)` for an `((n, q, d))_q` code).
-The register may have any local dimensions.
-
-**Book ambiguity:** the lemma is stated for codes of dimension `q`; the proof uses only that
-the dimension is at least two, and for dimension one the statement is false. -/
-theorem two_mul_add_one_le_card_of_distGE {X : ι → Type*} [∀ i, Fintype (X i)]
-    [∀ i, DecidableEq (X i)] {Q : QCode (∀ i, X i)} {δ : ℕ}
-    (hK : 2 ≤ Module.finrank ℂ Q) (h : DistGE Q (δ + 1)) : 2 * δ + 1 ≤ Fintype.card ι := by
-  sorry
-
--- SKEL unit=quantum.bounds_entropic size=XL route=split the sites into `A`, `B` of `δ` sites
---   each and the rest `C` (possible by `two_mul_add_one_le_card_of_distGE`); purify the
---   maximally mixed state of the code with a reference `R`; correctability of the erasure of
---   `A` gives `S(RA) = S(R) + S(A)`, likewise for `B`; purity and subadditivity give
---   `S(R) ≤ S(C) ≤ log |C|`. Needs von Neumann entropy with subadditivity
-/-- **Quantum Singleton bound** (Gottesman, Theorem 7.3, p. 112): a code on `n` sites of local
-dimension `q`, of dimension `K ≥ 2` and distance at least `δ + 1`, satisfies
-`K * q^(2 δ) ≤ q^n`; for `K = q^k` and `d = δ + 1` this is `n - k ≥ 2 (d - 1)`.
-
-**Book erratum:** the theorem is stated without a condition on the dimension. It is false for
-codes of dimension one (`k = 0`): a product state is a code of dimension one in which every
-operator is detectable. The hypothesis `2 ≤ K` is necessary. -/
-theorem singleton_bound {Q : QCode (ι → α)} {δ : ℕ} (hK : 2 ≤ Module.finrank ℂ Q)
-    (h : DistGE Q (δ + 1)) :
-    Module.finrank ℂ Q * Fintype.card α ^ (2 * δ) ≤ Fintype.card α ^ Fintype.card ι := by
   sorry
 
 end QCode

@@ -152,7 +152,8 @@ theorem mk_tr_zero (a : GF4) : (⟨tr a, 0⟩ : GF4) = a + conj a := by revert a
 theorem tr_conj (a : GF4) : tr (conj a) = tr a := by revert a; decide
 
 -- SKEL unit=formathlib.gf4 size=S route=FiniteField.algebraMap_trace_eq_sum_pow, then mk_tr_zero
-/-- The map `GF4.tr` is the field trace of the extension of the field with two elements. -/
+/-- The map `GF4.tr` is the field trace of the extension of the field with two elements
+(Gottesman, equation (5.15), p. 82). -/
 theorem trace_eq_tr (a : GF4) : Algebra.trace (ZMod 2) GF4 a = tr a := by
   sorry
 

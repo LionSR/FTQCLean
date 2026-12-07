@@ -217,25 +217,38 @@ theorem mul_self (P : Pauli ι) :
     P * P = scalar (P.phase + P.phase + F2.toPhase (P.z ⬝ᵥ P.x)) := by
   ext1 <;> simp [F2.vec_add_self]
 
--- SKEL unit=pauli.qubit size=S route=`mul_self`; the phase `2k + 2a` is `0` or `2` in `ZMod 4`
 /-- Every Pauli operator squares to `1` or to `-1` (Gottesman, p. 45). -/
 theorem mul_self_eq_one_or (P : Pauli ι) : P * P = 1 ∨ P * P = -1 := by
-  sorry
+  rw [mul_self, GenPauli.neg_one_eq_scalar, ← GenPauli.scalar_zero, GenPauli.scalar_inj,
+    GenPauli.scalar_inj]
+  generalize P.phase = k
+  generalize P.z ⬝ᵥ P.x = a
+  revert k a
+  decide
 
--- SKEL unit=pauli.qubit size=S route=square `mul_self_eq_one_or`
 /-- The fourth power of every Pauli operator is the identity. -/
 theorem pow_four (P : Pauli ι) : P ^ 4 = 1 := by
-  sorry
+  rw [show P ^ 4 = P * P * (P * P) by simp only [pow_succ, pow_zero, one_mul, mul_assoc]]
+  rcases mul_self_eq_one_or P with h | h <;> rw [h]
+  · exact one_mul 1
+  · rw [neg_mul_neg, one_mul]
 
--- SKEL unit=pauli.qubit size=S route=`orderOf_dvd_of_pow_eq_one` and `pow_four`
 /-- The order of a Pauli operator divides four. -/
-theorem orderOf_dvd_four (P : Pauli ι) : orderOf P ∣ 4 := by
-  sorry
+theorem orderOf_dvd_four (P : Pauli ι) : orderOf P ∣ 4 :=
+  orderOf_dvd_of_pow_eq_one (pow_four P)
 
--- SKEL unit=pauli.qubit size=S route=`GenPauli.commute_iff` and nondegeneracy of the form
 /-- The center of the Pauli group is the group of phases `{±1, ±i}`. -/
 theorem center_eq : Subgroup.center (Pauli ι) = (GenPauli.scalarHom ι F2.toPhase).range := by
-  sorry
+  ext P
+  rw [Subgroup.mem_center_iff, MonoidHom.mem_range]
+  constructor
+  · intro h
+    have hP : P.toSymp = 0 := Symp.form_nondegenerate.2 _ fun w => by
+      obtain ⟨Q, rfl⟩ := GenPauli.toSymp_surjective (φ := F2.toPhase) w
+      exact commute_iff.1 (h Q)
+    exact ⟨Multiplicative.ofAdd P.phase, (GenPauli.toSymp_eq_zero_iff.1 hP).symm⟩
+  · rintro ⟨a, rfl⟩ Q
+    exact (GenPauli.scalar_commute _ Q).symm
 
 /-- The Pauli group on `n` qubits has `4 ^ (n + 1)` elements (Gottesman, p. 45). -/
 theorem card [DecidableEq ι] : Fintype.card (Pauli ι) = 4 ^ (Fintype.card ι + 1) := by

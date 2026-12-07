@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import Mathlib.InformationTheory.Hamming
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.Nat.Choose.Basic
 
@@ -96,6 +97,35 @@ theorem hammingNorm_single [DecidableEq ι] (i : ι) {a : α} (ha : a ≠ 0) :
   · subst hji
     simp [ha]
   · simp [hji]
+
+/-- A word of weight at most 1 is zero or has a single nonzero entry. -/
+theorem eq_zero_or_exists_eq_single_of_hammingNorm_le_one [DecidableEq ι] {x : ι → α}
+    (h : hammingNorm x ≤ 1) : x = 0 ∨ ∃ i a, x = Pi.single i a := by
+  rcases Nat.le_one_iff_eq_zero_or_eq_one.1 h with h0 | h1
+  · exact Or.inl (hammingNorm_eq_zero.1 h0)
+  · right
+    rw [hammingNorm, Finset.card_eq_one] at h1
+    obtain ⟨i, hi⟩ := h1
+    refine ⟨i, x i, funext fun j => ?_⟩
+    by_cases hj : j = i
+    · subst hj
+      simp
+    · have hmem : j ∉ ({i} : Finset ι) := by simpa using hj
+      rw [← hi] at hmem
+      have hxj : x j = 0 := by simpa using hmem
+      rw [Pi.single_eq_of_ne hj, hxj]
+
+/-- Renaming the coordinates along a bijection does not change the weight. -/
+theorem hammingNorm_comp_equiv {ι' : Type*} [Fintype ι'] (e : ι' ≃ ι) (x : ι → α) :
+    hammingNorm (x ∘ e) = hammingNorm x := by
+  simp only [hammingNorm]
+  exact Finset.card_equiv e fun i => by simp
+
+/-- The weight of a word of length `n + 1` is the weight of its tail, plus one if its first
+letter is nonzero. -/
+theorem hammingNorm_fin_succ {n : ℕ} (x : Fin (n + 1) → α) :
+    hammingNorm x = (if x 0 = 0 then 0 else 1) + hammingNorm fun i : Fin n => x i.succ := by
+  simp only [hammingNorm, Finset.card_filter, Fin.sum_univ_succ, ne_eq, ite_not]
 
 end Zero
 

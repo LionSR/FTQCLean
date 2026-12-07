@@ -23,7 +23,7 @@ Source: Gottesman, Section 2.1, Theorem 2.1 (p. 26).
 
 open Matrix
 
--- SKEL unit=quantum.no_cloning size=M route=pick basis states `a ≠ b`; the unit vectors
+-- SKEL unit=quantum.kraus size=M route=pick basis states `a ≠ b`; the unit vectors
 --   `u = (3/5) e_a + (4/5) e_b` and `v = (4/5) e_a - (3/5) e_b` satisfy
 --   `u u† + v v† = e_a e_a† + e_b e_b†`; apply `Φ` and compare the diagonal entry at `(a, b)`:
 --   it is `0` on the right and `2 * (12/25)²` on the left

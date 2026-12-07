@@ -98,7 +98,7 @@ theorem corrects_iff {m : Type*} [Fintype m] (U : Encoder Q k) {𝓔 : Set (Matr
       ∀ E ∈ 𝓔, ∀ F ∈ 𝓔, ∃ c : ℂ, U.toMatrixᴴ * (Eᴴ * F) * U.toMatrix = c • 1 := by
   rw [← QCode.corrects_range_iff U.isometry, U.range_eq]
 
--- SKEL unit=quantum.encoder size=S route=`W = Uᴴ V`; `U W = U Uᴴ V = Π V = V` by
+-- SKEL unit=quantum.conditions size=S route=`W = Uᴴ V`; `U W = U Uᴴ V = Π V = V` by
 --   `projMatrix_eq` and `Submodule.projMatrix_mulVec_of_mem`; unitarity from the two isometry
 --   equations and the symmetric identity
 /-- Two encoders of the same code differ by a unitary on the logical space

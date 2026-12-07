@@ -24,15 +24,34 @@ Source: Gottesman, Proposition 2.2 (p. 31), the superposition argument.
 
 open Matrix
 
--- SKEL unit=formathlib.linear_algebra size=M route=if the space is zero take `c = 0`; else fix
---   `v₀ ≠ 0` with `f v₀ = c₀ • v₀`; for `v` in the span of `v₀` use linearity, and for `v`
---   independent of `v₀` compare `f (v + v₀)` with `f v + f v₀` (`LinearIndependent.pair_iff`)
 /-- A linear endomorphism of a vector space that sends every vector to a multiple of itself is
 multiplication by a scalar. -/
 theorem LinearMap.exists_eq_smul_id_of_forall_exists_smul {K V : Type*} [Field K]
     [AddCommGroup V] [Module K V] (f : V →ₗ[K] V) (h : ∀ v, ∃ c : K, f v = c • v) :
     ∃ c : K, f = c • LinearMap.id := by
-  sorry
+  by_cases h0 : ∃ v₀ : V, v₀ ≠ 0
+  · obtain ⟨v₀, hv₀⟩ := h0
+    obtain ⟨c₀, hc₀⟩ := h v₀
+    refine ⟨c₀, LinearMap.ext fun v ↦ ?_⟩
+    rw [LinearMap.smul_apply, LinearMap.id_apply]
+    by_cases hv : v ∈ Submodule.span K {v₀}
+    · obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hv
+      rw [map_smul, hc₀, smul_comm]
+    · obtain ⟨c, hc⟩ := h v
+      obtain ⟨d, hd⟩ := h (v + v₀)
+      have key : (d - c) • v + (d - c₀) • v₀ = 0 := by
+        rw [map_add, hc, hc₀, smul_add] at hd
+        rw [sub_smul, sub_smul, ← sub_eq_zero.mpr hd.symm]; abel
+      have hdc : d = c := by
+        by_contra hne
+        apply hv
+        refine Submodule.mem_span_singleton.mpr ⟨-(d - c)⁻¹ * (d - c₀), ?_⟩
+        rw [mul_smul, neg_smul, ← smul_neg, ← eq_neg_of_add_eq_zero_left key,
+          smul_smul, inv_mul_cancel₀ (sub_ne_zero.mpr hne), one_smul]
+      rw [hdc, sub_self, zero_smul, zero_add, smul_eq_zero, sub_eq_zero] at key
+      rw [hc, key.resolve_right hv₀]
+  · push Not at h0
+    exact ⟨0, LinearMap.ext fun v ↦ by simp [h0 v]⟩
 
 /-- A square matrix that sends every vector to a multiple of itself is a scalar matrix. -/
 theorem Matrix.exists_eq_smul_one_of_forall_exists_smul {n K : Type*} [Fintype n]

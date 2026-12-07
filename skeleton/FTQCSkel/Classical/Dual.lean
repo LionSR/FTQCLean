@@ -78,21 +78,24 @@ theorem dualWith_anti (b : BilinForm F L) {C D : Submodule F (ι → L)} (h : C 
   LinearMap.BilinForm.orthogonal_le h
 
 -- SKEL unit=classical.linear size=S route=test against words with one nonzero entry
-/-- The form on words is nondegenerate when the form on the alphabet is. -/
+/-- The form on words is nondegenerate when the form on the alphabet is (used for the duals
+of Gottesman, Definition 4.11, p. 68, and Section 5.2.3, p. 83). -/
 theorem wordForm_nondegenerate {b : BilinForm F L} (hb : b.Nondegenerate) :
     (wordForm b : BilinForm F (ι → L)).Nondegenerate := by
   sorry
 
 -- SKEL unit=classical.linear size=S route=BilinForm.finrank_orthogonal, wordForm_nondegenerate
 /-- The dimensions of a code and of its dual with respect to a nondegenerate form add up to
-the dimension of the space of words. -/
+the dimension of the space of words (Gottesman, text after Definition 4.11, p. 68, for the
+dot product; Section 5.2.3, p. 83, for the trace-Hermitian form on additive codes). -/
 theorem finrank_dualWith_add_finrank [Module.Finite F L] {b : BilinForm F L}
     (hb : b.Nondegenerate) (C : Submodule F (ι → L)) :
     finrank F (dualWith b C) + finrank F C = Fintype.card ι * finrank F L := by
   sorry
 
 -- SKEL unit=classical.linear size=S route=BilinForm.orthogonal_orthogonal, wordForm_nondegenerate
-/-- The double dual with respect to a nondegenerate reflexive form is the code itself. -/
+/-- The double dual with respect to a nondegenerate reflexive form is the code itself
+(Gottesman, text after Definition 4.11, p. 68, for the dot product). -/
 theorem dualWith_dualWith [Module.Finite F L] {b : BilinForm F L} (hb : b.Nondegenerate)
     (hrefl : b.IsRefl) (C : Submodule F (ι → L)) : dualWith b (dualWith b C) = C := by
   sorry
@@ -213,14 +216,16 @@ theorem mem_hermitianDual {σ : K →+* K} {C : LinearCode K ι} {y : ι → K} 
   Iff.rfl
 
 -- SKEL unit=classical.linear size=S route=the Hermitian dual is the Euclidean dual of σ(C)
-/-- The dimensions of a code and of its Hermitian dual add up to the length. -/
+/-- The dimensions of a code and of its Hermitian dual add up to the length
+(used for Gottesman, Proposition 5.3, p. 83). -/
 theorem finrank_hermitianDual_add_finrank {σ : K →+* K} (hσ : Bijective σ)
     (C : LinearCode K ι) :
     finrank K (hermitianDual σ C) + finrank K C = Fintype.card ι := by
   sorry
 
 -- SKEL unit=classical.linear size=S route=C ≤ double dual by symmetry up to σ, then dimensions
-/-- The Hermitian double dual with respect to an involution is the code itself. -/
+/-- The Hermitian double dual with respect to an involution is the code itself
+(used for Gottesman, Proposition 5.3, p. 83). -/
 theorem hermitianDual_hermitianDual {σ : K →+* K} (hσ : ∀ a, σ (σ a) = a)
     (C : LinearCode K ι) : hermitianDual σ (hermitianDual σ C) = C := by
   sorry

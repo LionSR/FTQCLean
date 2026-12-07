@@ -203,7 +203,7 @@ theorem QCode.DistGE.corrects_of_isSiteErrors {Q : QCode (∀ i, X i)} {t : ℕ}
     (hK : K.IsSiteErrors t) : QCode.Corrects Q (Set.range K.op) :=
   (QCode.distGE_iff_corrects_siteErrors.mp h).mono (Set.range_subset_iff.mpr hK)
 
--- SKEL unit=quantum.erasure size=M route=for two Kraus operators with erased sets `S ≠ S'`
+-- SKEL unit=quantum.noise size=M route=for two Kraus operators with erased sets `S ≠ S'`
 --   the product `(K.op i)ᴴ * K.op j` is `0`, since a flag is orthogonal to the basis states;
 --   for `S = S'` it is supported on `S`, of size at most `t`, so detectable; this is
 --   `QCode.distGE_succ_iff_corrects_erasureErrors` extended to spans set by set

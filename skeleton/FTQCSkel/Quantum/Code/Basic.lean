@@ -18,7 +18,7 @@ A set `𝓔` of errors, each a matrix from the state space to a possibly differe
 *corrected* by `Q` when `Eᴴ F` is detectable for all `E, F` in `𝓔`. This is the
 Knill–Laflamme condition; it is the working definition of "`Q` corrects `𝓔`" at the level of
 Hilbert spaces. That it is equivalent to the existence of a recovery operation is Theorem 2.7,
-stated in `FTQCSkel.Quantum.Channel.Correction`.
+the theorem `isQECC_iff_corrects`.
 
 Both notions depend only on the linear span of the error set, and this file proves it.
 

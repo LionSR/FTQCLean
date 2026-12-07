@@ -67,7 +67,7 @@ namespace Pauli
 
 variable {ι m : Type*} [Fintype ι] [Fintype m]
 
--- SKEL unit=pauli.independent size=S route=`BilinForm.card_forall_apply_eq`, `|Symp| = 4^n`
+-- SKEL unit=symp.counting size=S route=`BilinForm.card_forall_apply_eq`, `|Symp| = 4^n`
 /-- For `m` independent Pauli operators on `n` qubits and any choice of commutation values,
 the number of symplectic vectors with these values is `2 ^ (2n - m)` (Gottesman, Lemma 3.15,
 p. 57, counting part).
@@ -79,7 +79,7 @@ theorem card_forall_form_eq (P : m → Pauli ι) (hP : GenPauli.IsIndependent P)
       2 ^ (2 * Fintype.card ι) := by
   sorry
 
--- SKEL unit=pauli.independent size=S route=`card_forall_form_eq`; each vector has four lifts
+-- SKEL unit=symp.counting size=S route=`card_forall_form_eq`; each vector has four lifts
 /-- For `m` independent Pauli operators on `n` qubits and any choice of commutation values,
 the number of elements of the Pauli group with these values is `4 * 2 ^ (2n - m)`: four phases
 for each solution in the symplectic space (Gottesman, Lemma 3.15, p. 57, corrected count). -/
@@ -88,7 +88,7 @@ theorem card_forall_form_eq' (P : m → Pauli ι) (hP : GenPauli.IsIndependent P
       4 * 2 ^ (2 * Fintype.card ι) := by
   sorry
 
--- SKEL unit=pauli.independent size=S route=`LinearIndependent.fintype_card_le_finrank`
+-- SKEL unit=symp.counting size=S route=`LinearIndependent.fintype_card_le_finrank`
 /-- There are at most `2n` independent Pauli operators on `n` qubits. -/
 theorem IsIndependent.card_le {P : m → Pauli ι} (hP : GenPauli.IsIndependent P) :
     Fintype.card m ≤ 2 * Fintype.card ι := by

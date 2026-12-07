@@ -52,7 +52,7 @@ def IsEquivalent (Q Q' : QCode (ι → α)) : Prop :=
   ∃ (σ : Equiv.Perm ι) (U : ι → Matrix α α ℂ),
     (∀ i, U i ∈ Matrix.unitaryGroup α ℂ) ∧ Q' = permuteSites σ (localUnitary U Q)
 
--- SKEL unit=quantum.equivalence size=S route=both maps are injective: `piKron U` has the
+-- SKEL unit=quantum.distance size=S route=both maps are injective: `piKron U` has the
 --   inverse `piKron fun i ↦ (U i)ᴴ` (`piKron_mul`, `piKron_one`) and `funLeft` along a
 --   bijection is a linear equivalence; `LinearEquiv.finrank_map_eq`
 /-- Equivalent codes have the same dimension (Gottesman, Proposition 2.13, p. 42). -/
@@ -60,7 +60,7 @@ theorem IsEquivalent.finrank_eq {Q Q' : QCode (ι → α)} (h : IsEquivalent Q Q
     Module.finrank ℂ Q' = Module.finrank ℂ Q := by
   sorry
 
--- SKEL unit=quantum.equivalence size=M route=conjugation by `piKron U` preserves
+-- SKEL unit=quantum.distance size=M route=conjugation by `piKron U` preserves
 --   `IsSupportedOn S` (entrywise, the factors off `S` cancel by unitarity) and conjugation by
 --   the site permutation maps support `S` to `S.map σ`; detectability transports along a
 --   unitary by `mem_detectable_iff` rewritten through `star_mulVec_dotProduct_mulVec`

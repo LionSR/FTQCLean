@@ -125,7 +125,7 @@ theorem toMatrix_basis [FiniteDimensional K V] [Fintype κ] [DecidableEq κ]
     BilinForm.toMatrix (h.basis hA hcard) B = Matrix.J κ K := by
   sorry
 
--- SKEL unit=symp.basis size=L route=split off `span (x, z)`, work in its complement, induct on `μ`
+-- SKEL unit=symp.basis size=L route=prescribe pairings with `(x, z, u)`; correct by sums of `u k`
 /-- Completion by partners. Let `(x, z)` be a symplectic family of an alternating nondegenerate
 form on a finite-dimensional space, and let `u` be a linearly independent family of pairwise
 orthogonal vectors, all orthogonal to every `x i` and `z i`. Then there are partners `w` such

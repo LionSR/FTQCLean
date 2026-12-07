@@ -18,6 +18,10 @@ its characteristic properties in matrix style, and restates the existence of an 
 basis of a subspace and the spectral theorem for Hermitian matrices without mentioning
 `EuclideanSpace`. Files above this one use only the matrix-style statements.
 
+Source: general linear algebra, used throughout Gottesman, Chapter 2 (pp. 25-42): projectors
+onto a code space, orthonormal bases of a code, diagonalization of the matrix of constants in
+the proof of Theorem 2.7 (p. 36).
+
 ## Main definitions
 
 * `Submodule.toEuclidean`: a subspace of `n → ℂ` as a subspace of `EuclideanSpace ℂ n`.
@@ -117,10 +121,10 @@ theorem star_dotProduct_projMatrix_mulVec (Q : Submodule ℂ (n → ℂ)) {ψ : 
     (φ : n → ℂ) : star ψ ⬝ᵥ (Q.projMatrix *ᵥ φ) = star ψ ⬝ᵥ φ := by
   rw [Matrix.star_dotProduct_mulVec, conjTranspose_projMatrix, Q.projMatrix_mulVec_of_mem hψ]
 
+omit [DecidableEq n] in
 -- SKEL unit=formathlib.matrix_bridge size=M route=columns of `V` are the vectors of
 --   `stdOrthonormalBasis ℂ Q.toEuclidean`; orthonormality gives `Vᴴ * V = 1` through
 --   `EuclideanSpace.inner_eq_star_dotProduct`; the range is the span of the basis
-omit [DecidableEq n] in
 /-- Every subspace of `n → ℂ` is the range of an isometry: the columns of `V` form an
 orthonormal basis of the subspace. -/
 theorem exists_isometry_range_eq (Q : Submodule ℂ (n → ℂ)) :

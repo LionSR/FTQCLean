@@ -43,7 +43,8 @@ theorem krawtchouk_zero_left (c n z : ℕ) : krawtchouk c n 0 z = 1 := by
   simp [krawtchouk]
 
 -- SKEL unit=formathlib.krawtchouk size=S route=only the term m = 0 survives since 0.choose m = 0
-/-- The value at `z = 0` is the number of words of weight `j`. -/
+/-- The value at `z = 0` is the number of words of weight `j`
+(Gottesman, equation (7.79), p. 120, where `c = 3`). -/
 theorem krawtchouk_zero_right (c n j : ℕ) :
     krawtchouk c n j 0 = (c : ℤ) ^ j * (n.choose j : ℤ) := by
   sorry
@@ -58,7 +59,8 @@ theorem krawtchouk_generating (c n z : ℕ) (hz : z ≤ n) :
 
 -- SKEL unit=formathlib.krawtchouk size=M route=compare coefficients of the two generating functions
 /-- The symmetry of the Krawtchouk polynomials:
-`c ^ i * (n choose i) * K_j(i) = c ^ j * (n choose j) * K_i(j)`. -/
+`c ^ i * (n choose i) * K_j(i) = c ^ j * (n choose j) * K_i(j)`
+(a consequence of Gottesman, equation (7.80), p. 120). -/
 theorem krawtchouk_symm (c n i j : ℕ) (hi : i ≤ n) (hj : j ≤ n) :
     (c : ℤ) ^ i * (n.choose i : ℤ) * krawtchouk c n j i =
       (c : ℤ) ^ j * (n.choose j : ℤ) * krawtchouk c n i j := by

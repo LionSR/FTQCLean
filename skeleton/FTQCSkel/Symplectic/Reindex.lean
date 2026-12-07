@@ -152,11 +152,11 @@ theorem form_sumElim (v v' : Symp ι K) (w w' : Symp κ K) :
     Sum.elim_inr]
   ring
 
--- SKEL unit=symp.weight size=S route=`Fintype.sum_prod_type` on both dot products
 /-- The symplectic form on a register of blocks is the sum of the forms of the blocks. -/
 theorem form_eq_sum_block (v w : Symp (κ × ι) K) :
     form v w = ∑ k, form (block k v) (block k w) := by
-  sorry
+  simp only [form_apply, dotProduct, Fintype.sum_prod_type, ← Finset.sum_sub_distrib]
+  rfl
 
 end Form
 
@@ -164,23 +164,23 @@ section Weight
 
 variable [Semiring K] [DecidableEq K] [Fintype ι] [Fintype κ]
 
--- SKEL unit=symp.weight size=S route=`Finset.card_bij` along `e` on the supports
 /-- Relabelling the sites preserves the weight. -/
 theorem weight_reindex (e : ι ≃ κ) (v : Symp ι K) :
     weight (reindex e v) = weight v := by
-  sorry
+  rw [weight_eq_sum, weight_eq_sum]
+  exact Fintype.sum_equiv e.symm _ _ fun _ => rfl
 
--- SKEL unit=symp.weight size=S route=the support is the disjoint sum of the two supports
 /-- The weight is additive over two registers side by side. -/
 theorem weight_sumElim (v : Symp ι K) (w : Symp κ K) :
     weight (sumElim v w) = weight v + weight w := by
-  sorry
+  rw [weight_eq_sum, weight_eq_sum, weight_eq_sum, Fintype.sum_sum_type]
+  rfl
 
--- SKEL unit=symp.weight size=S route=the support is the disjoint union of the block supports
 /-- The weight of a vector on a register of blocks is the sum of the weights of its blocks. -/
 theorem weight_eq_sum_block (v : Symp (κ × ι) K) :
     weight v = ∑ k, weight (block k v) := by
-  sorry
+  simp only [weight_eq_sum, Fintype.sum_prod_type]
+  rfl
 
 end Weight
 

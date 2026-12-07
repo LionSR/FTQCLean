@@ -77,17 +77,81 @@ def lowWeightState [Zero A] [DecidableEq A] (step : S → A → C → S) :
   | c :: cs, s, x =>
     lowWeightState step cs (if x 0 = 0 then s else step s (x 0) c) fun i => x i.succ
 
--- SKEL unit=classical.certificate size=M route=induction on cols, splitting a word as Fin.cons
 /-- Soundness and completeness of the enumeration by support: the depth-first check succeeds
 if and only if every word of weight at most `w`, nonzero unless `used` is set, leads to an
-accepted state. -/
+accepted state. With the syndrome as state this is the test of Gottesman, Proposition 4.5,
+p. 64, on an explicit parity-check matrix. -/
 theorem lowWeightCheck_eq_true_iff' [Zero A] [DecidableEq A] (step : S → A → C → S)
     (ok : S → Bool) {nz : List A} (hnz : ∀ a, a ∈ nz ↔ a ≠ 0) (cols : List C) (w : ℕ) (s : S)
     (used : Bool) :
     lowWeightCheck step ok nz cols w s used = true ↔
       ∀ x : Fin cols.length → A, (used = true ∨ x ≠ 0) → hammingNorm x ≤ w →
         ok (lowWeightState step cols s x) = true := by
-  sorry
+  induction cols generalizing w s used with
+  | nil =>
+    have hx : ∀ x : Fin ([] : List C).length → A, x = 0 := fun x =>
+      funext fun i => absurd i.2 (Nat.not_lt_zero _)
+    simp only [lowWeightCheck, lowWeightState]
+    constructor
+    · intro h x hu _
+      rcases hu with hu | hu
+      · simpa [hu] using h
+      · exact absurd (hx x) hu
+    · intro h
+      cases used with
+      | false => simp
+      | true => simpa using h 0 (Or.inl rfl) (by simp)
+  | cons c cs ih =>
+    have key : ∀ x : Fin (cs.length + 1) → A, hammingNorm x =
+        (if x 0 = 0 then 0 else 1) + hammingNorm fun i : Fin cs.length => x i.succ :=
+      hammingNorm_fin_succ
+    simp only [lowWeightCheck, Bool.and_eq_true, lowWeightState]
+    constructor
+    · rintro ⟨h0, h1⟩ x hu hw
+      rw [key x] at hw
+      by_cases hx0 : x 0 = 0
+      · simp only [hx0, ↓reduceIte] at hw ⊢
+        refine (ih w s used).1 h0 (fun i => x i.succ) ?_ (by simpa using hw)
+        rcases hu with hu | hu
+        · exact Or.inl hu
+        · refine Or.inr fun h => hu ?_
+          funext i
+          exact Fin.cases hx0 (fun j => congrFun h j) i
+      · simp only [hx0, ↓reduceIte] at hw ⊢
+        cases w with
+        | zero => omega
+        | succ w =>
+          simp only [List.all_eq_true] at h1
+          exact (ih w _ true).1 (h1 (x 0) ((hnz _).2 hx0)) (fun i => x i.succ) (Or.inl rfl)
+            (by omega)
+    · intro h
+      refine ⟨(ih w s used).2 fun y hu hw => ?_, ?_⟩
+      · have h' := h (Fin.cons 0 y) ?_ ?_
+        · simpa using h'
+        · rcases hu with hu | hu
+          · exact Or.inl hu
+          · refine Or.inr fun h0 => hu ?_
+            funext i
+            simpa using congrFun h0 i.succ
+        · rw [key]
+          simpa using hw
+      · cases w with
+        | zero => rfl
+        | succ w =>
+          simp only [List.all_eq_true]
+          intro a ha
+          have ha0 : a ≠ 0 := (hnz a).1 ha
+          refine (ih w _ true).2 fun y _ hw => ?_
+          have h' := h (Fin.cons a y) (Or.inr fun h0 => ha0 (by simpa using congrFun h0 0)) ?_
+          · simpa [ha0] using h'
+          · have hk : hammingNorm (Fin.cons a y : Fin (cs.length + 1) → A) =
+                1 + hammingNorm y := by
+              rw [key]
+              simp [ha0]
+            have hle : hammingNorm (Fin.cons a y : Fin (cs.length + 1) → A) ≤ w + 1 := by
+              rw [hk]
+              omega
+            exact hle
 
 /-- The enumeration by support, started with no letter used: the check succeeds if and only
 if every nonzero word of weight at most `w` leads to an accepted state. -/
@@ -136,7 +200,8 @@ def function (K κ : Type*) [Field K] [DecidableEq K] [Fintype κ] :
 
 /-- Binary syndromes of length `r` stored as the natural number with binary digits the
 entries of the syndrome; addition is bitwise exclusive or, which the kernel computes on
-binary representations. -/
+binary representations. The three laws say that this storage is faithful to the syndromes
+of Gottesman, Definition 4.6, p. 64. -/
 def bitmask (r : ℕ) : SyndromePacking (ZMod 2) (Fin r) ℕ where
   enc v := ∑ i : Fin r, (v i).val * 2 ^ (i : ℕ)
   add := Nat.xor
@@ -194,11 +259,34 @@ section Distance
 
 variable [DecidableEq K]
 
--- SKEL unit=classical.certificate size=M route=lowWeightCheck_eq_true_iff; state is enc (H *ᵥ x)
+/-- With syndromes as states, the state reached on a word is the stored form of the start
+syndrome plus the syndrome of the word. -/
+theorem lowWeightState_enc {S : Type*} (P : SyndromePacking K κ S) :
+    ∀ (cols : List S) (v : Fin cols.length → κ → K), (∀ i, cols.get i = P.enc (v i)) →
+      ∀ (u : κ → K) (x : Fin cols.length → K),
+        lowWeightState (fun s a c => P.add s (P.smul a c)) cols (P.enc u) x =
+          P.enc (u + ∑ i, x i • v i)
+  | [], _, _, u, _ => by simp [lowWeightState]
+  | c :: cs, v, hv, u, x => by
+    have hc : c = P.enc (v 0) := hv 0
+    have hstep : (if x 0 = 0 then P.enc u else P.add (P.enc u) (P.smul (x 0) c)) =
+        P.enc (u + x 0 • v 0) := by
+      split_ifs with h0
+      · simp [h0]
+      · rw [hc, P.smul_enc, P.add_enc]
+    have ih := lowWeightState_enc P cs (fun i => v i.succ) (fun i => hv i.succ)
+      (u + x 0 • v 0) (fun i => x i.succ)
+    have hsum : ∑ i : Fin (cs.length + 1), x i • v i = x 0 • v 0 + ∑ i : Fin cs.length,
+        x i.succ • v i.succ := Fin.sum_univ_succ _
+    simp only [lowWeightState]
+    rw [hstep, ih, add_assoc]
+    exact congrArg (fun t => P.enc (u + t)) hsum.symm
+
 /-- The distance certificate by enumeration of supports. Let `H` be a parity-check matrix
 with `n` columns, `cols` the list of its columns in stored form and `nz` the list of the
 nonzero scalars. If the depth-first check over the words of weight at most `d` finds no
-nonzero word with zero syndrome, the code has distance at least `d + 1`. -/
+nonzero word with zero syndrome, the code has distance at least `d + 1`
+(Gottesman, Proposition 4.5, p. 64, in computable form). -/
 theorem natCast_le_minDist_ofCheck_of_lowWeightCheck {S : Type*} {n : ℕ}
     (H : Matrix κ (Fin n) K) (P : SyndromePacking K κ S) {nz : List K}
     (hnz : ∀ a, a ∈ nz ↔ a ≠ 0) {cols : List S}
@@ -206,7 +294,21 @@ theorem natCast_le_minDist_ofCheck_of_lowWeightCheck {S : Type*} {n : ℕ}
     (h : lowWeightCheck (fun s a c => P.add s (P.smul a c)) (fun s => !P.isZero s) nz cols d
       (P.enc 0) false = true) :
     ((d + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (ofCheck H : Set (Fin n → K)) := by
-  sorry
+  subst hcols
+  rw [natCast_le_minDist_ofCheck_iff]
+  intro x hx0 hxd hx
+  rw [lowWeightCheck_eq_true_iff _ _ hnz] at h
+  let e : Fin (List.ofFn fun j => P.enc (H.col j)).length ≃ Fin n :=
+    finCongr List.length_ofFn
+  have hne : x ∘ e ≠ 0 := fun h0 => hx0 (funext fun j => by simpa using congrFun h0 (e.symm j))
+  have h1 := h (x ∘ e) hne (by rw [hammingNorm_comp_equiv]; omega)
+  rw [lowWeightState_enc P _ (fun i => H.col (e i)) (fun i => by simp [e]; rfl)] at h1
+  have hsum : ∑ i, (x ∘ e) i • H.col (e i) = H *ᵥ x := by
+    refine (Equiv.sum_comp e fun j => x j • H.col j).trans ?_
+    funext k
+    simp [Matrix.mulVec, dotProduct, Matrix.col, mul_comm]
+  rw [hsum, zero_add, hx] at h1
+  simp [(P.isZero_enc 0).2 rfl] at h1
 
 end Distance
 

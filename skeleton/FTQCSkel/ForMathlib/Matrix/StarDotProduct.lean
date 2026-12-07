@@ -22,6 +22,9 @@ supremum norm, not the Hilbert-space norm, and `Matrix m n ℂ` carries no norm 
 the scoped instances (for instance `Matrix.Norms.L2Operator`) is opened. Statements here use
 `star ψ ⬝ᵥ ψ` for the squared length of `ψ` and avoid both.
 
+Source: general linear algebra, used throughout Gottesman, Chapter 2 (pp. 25-42); the
+polarization step is the one in the proof of Proposition 2.11 (p. 39).
+
 ## Main statements
 
 * `Matrix.star_mulVec_dotProduct_mulVec`: `⟨A ψ, B φ⟩ = ⟨ψ, Aᴴ B φ⟩`.

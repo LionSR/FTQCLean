@@ -84,6 +84,12 @@ theorem notMem_support {v : Symp ι K} {i : ι} :
 theorem weight_le_card (v : Symp ι K) : weight v ≤ Fintype.card ι :=
   Finset.card_le_univ _
 
+/-- The weight is the number of sites where the `x` part or the `z` part does not vanish, written
+as a sum over all sites. -/
+theorem weight_eq_sum (v : Symp ι K) :
+    weight v = ∑ i, if v (Sum.inl i) ≠ 0 ∨ v (Sum.inr i) ≠ 0 then 1 else 0 := by
+  rw [weight, support, Finset.card_filter]
+
 theorem support_mk (a b : ι → K) :
     support (mk a b) = Finset.univ.filter fun i => a i ≠ 0 ∨ b i ≠ 0 := rfl
 
@@ -206,17 +212,22 @@ section Form
 
 variable [Fintype ι] [CommRing K]
 
--- SKEL unit=symp.weight size=S route=every term of both dot products vanishes
 /-- Symplectic vectors supported on disjoint sets of sites are orthogonal. -/
 theorem form_eq_zero_of_disjoint {s t : Set ι} (hst : Disjoint s t) {v w : Symp ι K}
     (hv : v ∈ supported s) (hw : w ∈ supported t) : form v w = 0 := by
-  sorry
+  have key : ∀ i, v (Sum.inr i) * w (Sum.inl i) = 0 ∧ v (Sum.inl i) * w (Sum.inr i) = 0 := by
+    intro i
+    by_cases hi : i ∈ s
+    · obtain ⟨h1, h2⟩ := hw i (Set.disjoint_left.1 hst hi)
+      simp [h1, h2]
+    · obtain ⟨h1, h2⟩ := hv i hi
+      simp [h1, h2]
+  simp [form_apply, dotProduct, key]
 
--- SKEL unit=symp.weight size=S route=termwise: both sides keep the terms with `i ∈ s`
 /-- Restriction to a set of sites is self-adjoint for the symplectic form. -/
 theorem form_restrict_left (s : Set ι) [DecidablePred (· ∈ s)] (v w : Symp ι K) :
     form (restrict s v) w = form v (restrict s w) := by
-  sorry
+  simp [form_apply, dotProduct, ite_mul, mul_ite]
 
 end Form
 

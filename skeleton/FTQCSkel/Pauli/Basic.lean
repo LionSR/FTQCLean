@@ -260,12 +260,16 @@ instance : Group (GenPauli ι φ) where
   | zero => simp
   | succ n ih => rw [pow_succ, mul_z, ih, succ_nsmul]
 
--- SKEL unit=pauli.basic size=S route=induction on `n` with `Nat.choose_succ_succ`
 /-- The phase of a power: `n` times the phase plus `n (n - 1) / 2` times the phase `φ (z ⬝ᵥ x)`
 of one reordering. -/
 theorem pow_phase (P : GenPauli ι φ) (n : ℕ) :
     (P ^ n).phase = n • P.phase + n.choose 2 • φ (P.z ⬝ᵥ P.x) := by
-  sorry
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, mul_phase, ih, pow_z, smul_dotProduct, map_nsmul, Nat.choose_succ_succ,
+      Nat.choose_one_right, succ_nsmul, add_nsmul]
+    abel
 
 /-! ### Phases -/
 

@@ -41,7 +41,7 @@ variable {ι K A : Type*} [Fintype ι] [CommRing K] [AddCommGroup A] {φ : K →
 
 /-- The symplectic vectors of the elements of a subgroup of a Pauli group. -/
 def toSympAddSubgroup (S : Subgroup (GenPauli ι φ)) : AddSubgroup (Symp ι K) where
-  carrier := toSymp '' S
+  carrier := {v | ∃ P ∈ S, P.toSymp = v}
   add_mem' := by
     rintro _ _ ⟨P, hP, rfl⟩ ⟨Q, hQ, rfl⟩
     exact ⟨P * Q, S.mul_mem hP hQ, toSymp_mul P Q⟩
@@ -83,12 +83,28 @@ theorem le_ofSympAddSubgroup_toSympAddSubgroup (S : Subgroup (GenPauli ι φ)) :
     S ≤ ofSympAddSubgroup (toSympAddSubgroup S) :=
   fun _ hP => toSymp_mem_toSympAddSubgroup hP
 
--- SKEL unit=pauli.image size=S route=`toSymp_surjective` restricted to `V`
 /-- Taking all elements above an additive subgroup and then their vectors gives the subgroup
 back. -/
 theorem toSympAddSubgroup_ofSympAddSubgroup (V : AddSubgroup (Symp ι K)) :
     toSympAddSubgroup (ofSympAddSubgroup V : Subgroup (GenPauli ι φ)) = V := by
-  sorry
+  ext v
+  constructor
+  · rintro ⟨P, hP, rfl⟩
+    exact hP
+  · intro hv
+    exact ⟨ofSymp v, by rwa [mem_ofSympAddSubgroup, toSymp_ofSymp], toSymp_ofSymp v⟩
+
+/-- An element lies above the vectors of a subgroup exactly when it is a phase times an element
+of the subgroup. -/
+theorem mem_ofSympAddSubgroup_toSympAddSubgroup {S : Subgroup (GenPauli ι φ)}
+    {P : GenPauli ι φ} :
+    P ∈ ofSympAddSubgroup (toSympAddSubgroup S) ↔ ∃ a, ∃ Q ∈ S, P = scalar a * Q := by
+  constructor
+  · rintro ⟨Q, hQ, hQP⟩
+    obtain ⟨a, ha⟩ := toSymp_eq_iff.1 hQP
+    exact ⟨a, Q, hQ, ha⟩
+  · rintro ⟨a, Q, hQ, rfl⟩
+    exact ⟨Q, hQ, (toSymp_eq_iff.2 ⟨a, rfl⟩)⟩
 
 end GenPauli
 
@@ -137,7 +153,8 @@ theorem commute_iff_isIsotropic {S : Subgroup (Pauli ι)} :
 /-- A Pauli operator commutes with all elements of a subgroup exactly when its vector lies in
 the dual of the subspace of the subgroup (Gottesman, Section 3.4.3, p. 57). -/
 theorem mem_centralizer_iff {S : Subgroup (Pauli ι)} {P : Pauli ι} :
-    P ∈ Subgroup.centralizer (S : Set (Pauli ι)) ↔ P.toSymp ∈ Symp.dual (toSympSubmodule S) := by
+    P ∈ Subgroup.centralizer (S : Set (Pauli ι)) ↔
+      P.toSymp ∈ Symp.dual (toSympSubmodule S) := by
   rw [Subgroup.mem_centralizer_iff, Symp.mem_dual]
   constructor
   · rintro h _ ⟨Q, hQ, rfl⟩

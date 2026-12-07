@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCSkel.Classical.Bounds
+import FTQCSkel.Classical.Dual
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.ZMod.Basic
 
@@ -39,6 +40,8 @@ Source: Gottesman, Section 4.2.3 (Definition 4.8), Section 4.4.2 (Theorem 4.14) 
 * `Matrix.IsHammingMatrix.isPerfect`: Hamming codes are perfect.
 * `Matrix.IsHammingMatrix.hammingNorm_vecMul`: the weights of the simplex code.
 * `Matrix.exists_isHammingMatrix`, `LinearCode.exists_hasParams_hamming`: Theorem 4.14.
+* `binaryHammingCode_hasParams`, `hasParams_dual_binaryHammingCode`: the parameters of the
+  binary Hamming codes and of their duals.
 -/
 
 open Finset Function Module Matrix
@@ -81,7 +84,7 @@ theorem three_le_minDist_ofCheck [DecidableEq K] (hH : H.IsHammingMatrix) :
 variable [Fintype κ]
 
 -- SKEL unit=classical.hamming size=S route=every unit vector is a multiple of a column
-/-- A Hamming matrix has full row rank.
+/-- A Hamming matrix has full row rank (Gottesman, Theorem 4.14, p. 70).
 
 **Book erratum:** the proof of Theorem 4.14 uses this (the dimension is `n - r`) without an
 argument. -/
@@ -219,5 +222,17 @@ theorem binaryHammingCode_hasParams (hκ : 2 ≤ Fintype.card κ) {n k : ℕ}
   have h2 := hH.finrank_ofCheck_add_card
   simp only [ZMod.card] at h1
   exact ⟨by omega, by rw [binaryHammingCode]; omega, hH.minDist_ofCheck hκ⟩
+
+-- SKEL unit=classical.hamming size=M route=dual_ofCheck, mem_ofGenerator, hammingNorm_vecMul
+/-- The dual of the binary Hamming code with `r ≥ 1` checks (the simplex code) has length
+`2 ^ r - 1`, dimension `r` and distance `2 ^ (r - 1)`
+(Gottesman, Theorem 4.10, p. 69).
+
+**Book ambiguity:** the theorem gives no range for the number of checks. The parameters hold
+from one check on; the Hamming code itself has distance 3 from two checks on. -/
+theorem hasParams_dual_binaryHammingCode [Nonempty κ] {n d : ℕ}
+    (hn : n + 1 = 2 ^ Fintype.card κ) (hd : 2 * d = 2 ^ Fintype.card κ) :
+    (binaryHammingCode κ).dual.HasParams n (Fintype.card κ) d := by
+  sorry
 
 end Binary

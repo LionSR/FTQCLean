@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import Mathlib.Algebra.Group.AddChar
+import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Basic.Complex.Basic
 import Mathlib.Data.Matrix.Basic
@@ -100,17 +101,27 @@ theorem shift_mul_clock_apply (a : G) (χ : AddChar G ℂ) (t s : G) :
   simp only [clock, shift, Matrix.mul_diagonal, Matrix.of_apply]
   split_ifs <;> simp
 
--- SKEL unit=pauli.matrix size=S route=entrywise; `t = s + -a ↔ s = t + a`
 omit [Fintype G] in
 /-- The adjoint of a shift is the shift by the opposite displacement. -/
 theorem conjTranspose_shift (a : G) : (shift a)ᴴ = shift (-a) := by
-  sorry
+  ext t s
+  simp only [Matrix.conjTranspose_apply, shift_apply]
+  have h : s = t + a ↔ t = s + -a := by
+    constructor <;> rintro rfl <;> abel
+  split_ifs with h1 h2 h2
+  · exact star_one ℂ
+  · exact (h2 (h.1 h1)).elim
+  · exact (h1 (h.2 h2)).elim
+  · exact star_zero ℂ
 
--- SKEL unit=pauli.matrix size=S route=`Matrix.diagonal_conjTranspose`, `AddChar.map_neg_eq_conj`
 omit [Fintype G] in
 /-- The adjoint of the clock of a character of a finite group is the clock of the inverse
 character. -/
 theorem conjTranspose_clock [Finite G] (χ : AddChar G ℂ) : (clock χ)ᴴ = clock χ⁻¹ := by
-  sorry
+  rw [clock, clock, Matrix.diagonal_conjTranspose]
+  congr 1
+  ext s
+  rw [Pi.star_apply, AddChar.inv_apply, AddChar.map_neg_eq_conj]
+  rfl
 
 end Weyl
