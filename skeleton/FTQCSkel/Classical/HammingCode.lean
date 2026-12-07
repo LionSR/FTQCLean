@@ -7,6 +7,7 @@ import FTQCSkel.Classical.Bounds
 import FTQCSkel.Classical.Dual
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.ZMod.Basic
+import Mathlib.LinearAlgebra.Projectivization.Cardinality
 
 /-!
 # Hamming codes
@@ -267,7 +268,31 @@ theorem isPerfect [Finite κ] [DecidableEq K] (hH : H.IsHammingMatrix) :
 
 end IsHammingMatrix
 
--- SKEL unit=classical.hamming size=M route=columns: representatives of the projective points
+/-- A certificate for Hamming matrices: if the columns of `H` are nonzero and pairwise
+non-proportional, and their number `n` satisfies `(q - 1) * n + 1 = q ^ r`, then `H` is a
+Hamming matrix (Gottesman, proof of Theorem 4.14, p. 70). -/
+theorem isHammingMatrix_of_card [Fintype ι] [Fintype κ] [Fintype K] {H : Matrix κ ι K}
+    (h0 : ∀ j, H.col j ≠ 0) (h1 : ∀ j j', j ≠ j' → ∀ a : K, H.col j ≠ a • H.col j')
+    (hn : (Fintype.card K - 1) * Fintype.card ι + 1 = Fintype.card K ^ Fintype.card κ) :
+    H.IsHammingMatrix := by
+  classical
+  refine ⟨h0, fun v hv => ?_⟩
+  have hinj := IsHammingMatrix.smul_col_injective_of_forall h0 h1
+  have himage : image (fun p : ι × Kˣ => (p.2 : K) • H.col p.1) univ = univ.filter (· ≠ 0) := by
+    refine eq_of_subset_of_card_le (fun w hw => ?_) ?_
+    · obtain ⟨⟨j, a⟩, -, rfl⟩ := mem_image.1 hw
+      simpa using smul_ne_zero a.ne_zero (h0 j)
+    · rw [card_image_of_injective _ hinj, card_univ, Fintype.card_prod, Fintype.card_units,
+        filter_ne', card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fun]
+      rw [mul_comm] at hn
+      omega
+  have hv' : v ∈ univ.filter (· ≠ 0) := by simpa using hv
+  obtain ⟨⟨j, a⟩, -, rfl⟩ := mem_image.1 (himage ▸ hv')
+  refine ⟨j, ⟨a, rfl⟩, fun j' ⟨b, hb⟩ => ?_⟩
+  by_contra hne
+  refine h1 j j' (Ne.symm hne) ((a : K)⁻¹ * b) ?_
+  rw [mul_smul, ← hb, smul_smul, inv_mul_cancel₀ a.ne_zero, one_smul]
+
 /-- For every finite field with `q` elements there is a Hamming matrix with `r` rows and `n`
 columns whenever `(q - 1) * n + 1 = q ^ r`
 (Gottesman, proof of Theorem 4.14, p. 70).
@@ -277,7 +302,18 @@ entries, not `r`. -/
 theorem exists_isHammingMatrix (K : Type*) [Field K] [Fintype K] {r n : ℕ}
     (hn : (Fintype.card K - 1) * n + 1 = Fintype.card K ^ r) :
     ∃ H : Matrix (Fin r) (Fin n) K, H.IsHammingMatrix := by
-  sorry
+  classical
+  have hq : 1 < Fintype.card K := Fintype.one_lt_card
+  have hP := Projectivization.card' K (Fin r → K)
+  simp only [Nat.card_eq_fintype_card (α := Fin r → K), Fintype.card_fun, Fintype.card_fin,
+    Nat.card_eq_fintype_card (α := K)] at hP
+  have hcard : Nat.card (Projectivization K (Fin r → K)) = n :=
+    Nat.eq_of_mul_eq_mul_right (by omega : 0 < Fintype.card K - 1) (by rw [mul_comm n]; omega)
+  let e : Fin n ≃ Projectivization K (Fin r → K) := (Finite.equivFinOfCardEq hcard).symm
+  refine ⟨Matrix.of fun i j => (e j).rep i, isHammingMatrix_of_card (fun j => (e j).rep_nonzero)
+    (fun j j' hj a h => hj (e.injective ?_)) (by simpa using hn)⟩
+  rw [← (e j).mk_rep, ← (e j').mk_rep, Projectivization.mk_eq_mk_iff']
+  exact ⟨a, h.symm⟩
 
 end Matrix
 
@@ -352,7 +388,6 @@ theorem binaryHammingCode_hasParams (hκ : 2 ≤ Fintype.card κ) {n k : ℕ}
   simp only [ZMod.card] at h1
   exact ⟨by omega, by rw [binaryHammingCode]; omega, hH.minDist_ofCheck hκ⟩
 
--- SKEL unit=classical.hamming size=M route=dual_ofCheck, mem_ofGenerator, hammingNorm_vecMul
 /-- The dual of the binary Hamming code with `r ≥ 1` checks (the simplex code) has length
 `2 ^ r - 1`, dimension `r` and distance `2 ^ (r - 1)`
 (Gottesman, Theorem 4.10, p. 69).
@@ -362,6 +397,24 @@ from one check on; the Hamming code itself has distance 3 from two checks on. -/
 theorem hasParams_dual_binaryHammingCode [Nonempty κ] {n d : ℕ}
     (hn : n + 1 = 2 ^ Fintype.card κ) (hd : 2 * d = 2 ^ Fintype.card κ) :
     (binaryHammingCode κ).dual.HasParams n (Fintype.card κ) d := by
-  sorry
+  have hH := isHammingMatrix_binaryHammingMatrix κ
+  have h1 := hH.card
+  simp only [ZMod.card] at h1
+  have hw : ∀ c : κ → ZMod 2, c ≠ 0 → hammingNorm (c ᵥ* binaryHammingMatrix κ) = d := by
+    intro c hc
+    have := hH.hammingNorm_vecMul hc
+    simp only [ZMod.card] at this
+    omega
+  rw [binaryHammingCode, LinearCode.dual_ofCheck]
+  refine ⟨by omega, by rw [LinearCode.finrank_ofGenerator, hH.rank_eq_card], le_antisymm ?_
+    (LinearCode.natCast_le_minDist_ofGenerator _ fun c hc => (hw c hc).ge)⟩
+  obtain ⟨i⟩ := ‹Nonempty κ›
+  have hc : (Pi.single i 1 : κ → ZMod 2) ≠ 0 := by simp
+  have h2 : 2 ≤ 2 ^ Fintype.card κ := Nat.le_self_pow Fintype.card_ne_zero 2
+  refine (LinearCode.minDist_le_hammingNorm _ (LinearCode.vecMul_mem_ofGenerator _ _)
+    fun h0 => ?_).trans (by rw [hw _ hc])
+  have := hw _ hc
+  rw [h0, hammingNorm_zero] at this
+  omega
 
 end Binary

@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCSkel.Classical.Dual
 import FTQCSkel.ForMathlib.Combinatorics.Krawtchouk
+import Mathlib.NumberTheory.LegendreSymbol.Complex
 
 /-!
 # Weight distributions and the MacWilliams identity
@@ -61,21 +62,49 @@ theorem mem_pairingDual [Fintype ι] [CommMonoid R] {f : A → A → R} {C : Set
 
 variable [Fintype ι] [DecidableEq A]
 
--- SKEL unit=classical.macwilliams size=S route=a word has weight at most the length
+/-- Over a finite alphabet, the number of words of weight `j` of `C` is the size of the finite
+set of all words of `C` of weight `j`. -/
+theorem weightCount_eq_card_filter [DecidableEq ι] [Zero A] [Fintype A] (C : Set (ι → A))
+    [DecidablePred (· ∈ C)] (j : ℕ) :
+    weightCount C j = #{x | x ∈ C ∧ hammingNorm x = j} := by
+  rw [weightCount, ← Set.ncard_coe_finset]
+  congr 1
+  ext x
+  simp
+
+/-- Over a finite alphabet, a code has no word of weight `j` exactly when its weight count at
+`j` vanishes. -/
+theorem weightCount_eq_zero_iff [Zero A] [Finite A] {C : Set (ι → A)} {j : ℕ} :
+    weightCount C j = 0 ↔ ∀ x ∈ C, hammingNorm x ≠ j := by
+  rw [weightCount, Set.ncard_eq_zero (hs := Set.toFinite _), Set.eq_empty_iff_forall_notMem]
+  simp
+
 /-- There are no words of weight greater than the length (the classical counterpart of
 the weight enumerator of Gottesman, Definition 7.1, p. 115). -/
 theorem weightCount_eq_zero_of_card_lt [Zero A] (C : Set (ι → A)) {j : ℕ}
     (hj : Fintype.card ι < j) : weightCount C j = 0 := by
-  sorry
+  rw [weightCount, ← Set.ncard_empty (ι → A)]
+  congr 1
+  refine Set.eq_empty_iff_forall_notMem.2 ?_
+  rintro x ⟨-, hx⟩
+  exact (hj.trans_le (hx ▸ hammingNorm_le_card_fintype)).false
 
--- SKEL unit=classical.macwilliams size=S route=partition the code by weight
 /-- The weight distribution sums to the number of codewords (the classical counterpart
 of the weight enumerator of Gottesman, Definition 7.1, p. 115). -/
 theorem sum_weightCount [Zero A] [Finite A] (C : Set (ι → A)) :
     ∑ j ∈ range (Fintype.card ι + 1), weightCount C j = C.ncard := by
-  sorry
+  classical
+  have := Fintype.ofFinite A
+  have hC : C.ncard = #{x | x ∈ C} := by
+    rw [← Set.ncard_coe_finset]
+    congr 1
+    ext x
+    simp
+  rw [hC, card_eq_sum_card_fiberwise (f := hammingNorm) (t := range (Fintype.card ι + 1))
+    fun x _ => mem_range.2 (Nat.lt_succ_of_le hammingNorm_le_card_fintype)]
+  refine sum_congr rfl fun j _ => ?_
+  rw [weightCount_eq_card_filter, filter_filter]
 
--- SKEL unit=classical.macwilliams size=S route=natCast_le_minDist_addSubgroup_iff
 /-- An additive code has distance at least `d` if and only if it has no words of weight
 strictly between `0` and `d` (the classical counterpart of Gottesman, Theorem 7.7,
 p. 116). -/
@@ -83,7 +112,13 @@ theorem natCast_le_minDist_iff_weightCount [AddGroup A] [Finite A] (C : AddSubgr
     {d : ℕ} :
     (d : ℕ∞) ≤ minDist (C : Set (ι → A)) ↔
       ∀ j, 0 < j → j < d → weightCount (C : Set (ι → A)) j = 0 := by
-  sorry
+  simp only [natCast_le_minDist_addSubgroup_iff, weightCount_eq_zero_iff]
+  constructor
+  · rintro h j hj0 hjd x hx rfl
+    exact absurd (h x hx (hammingNorm_pos_iff.1 hj0)) (by omega)
+  · intro h x hx hx0
+    by_contra hlt
+    exact h _ (hammingNorm_pos_iff.2 hx0) (by omega) x hx rfl
 
 -- SKEL unit=classical.macwilliams size=M route=character sums over C, sum_prod_eq_krawtchouk
 /-- The MacWilliams identity for additive codes. Let `A` be a finite abelian group with `q`
