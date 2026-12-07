@@ -2,14 +2,14 @@
 
 **Status.** Plan, written 2026-12-07. It records what the library covers today, what is missing,
 and the order of work. Coverage statements were obtained by counting the source lines of the
-modules in `FTQCLean/`; chapter titles of Gottesman's book from Chapter 10 on are inferred from
-those source lines and are not checked against the book (see §6).
+modules in `FTQCLean/`. Chapter and section titles of Gottesman's book are those of the contents
+pages of the draft dated 31 March 2026; individual numbered results have not yet been compared.
 
 ## 1. Sources
 
 | Short name | Source | Local copy (not committed) | Role |
 |---|---|---|---|
-| **G** | D. Gottesman, *Surviving as a Quantum Computer in a Classical World*. The library cites the draft of 7 May 2024; a complete draft dated 31 March 2026 is posted on the author's page, and the author asks that the book be cited as "the 2026 draft". | not downloaded, see §6 | Spine: order of chapters, numbering of definitions and theorems |
+| **G** | D. Gottesman, *Surviving as a Quantum Computer in a Classical World*. The library cites the draft of 7 May 2024; a complete draft dated 31 March 2026 is posted on the author's page, and the author asks that the book be cited as "the 2026 draft". | `References/Gottesman/QECCbook-2026.pdf` (377 pages) | Spine: order of chapters, numbering of definitions and theorems |
 | **T1** | R. Trivedi, NAT3045 *Quantum Error Correction and Fault Tolerance* (MPQ/TUM, Summer 2026): Preliminaries, Parts 1–3, 25 lectures of slides, 11 tutorials with solutions, practice exam | `References/Trivedi/NAT3045-2026/` | Second source for the core; first source for topological codes and chain complexes |
 | **T1′** | The same course, Summer 2025: 12 sets of notes, 22 lectures, 9 tutorials | `References/Trivedi/NAT3045-2025/` | Only for what the 2026 notes drop: GF(4) codes in full, and "Clifford unitaries, universal computation with magic states" |
 | **T2** | R. Trivedi, NAT7038 *High-rate codes: construction and logical operations* (from 26 October 2026, in progress): notes on classical LDPC codes, hypergraph product codes, quantum Tanner codes; 5 lectures; 4 tutorials | `References/Trivedi/NAT7038/` | First source for expander codes and their decoders; reading order for the qLDPC papers |
@@ -60,16 +60,17 @@ module text, a rough measure of how much of the chapter is touched.
 | 6 | Clifford group, encoders | T1 Part 3 §2 (Thm 2.2, 2.3) | `Clifford` | 143 | — |
 | 7 | Bounds | T2 Recap Lemma 3.2 | `Stabilizer/Bounds`, `MacWilliams`, `Quantum/Code/Singleton` | 45 | Linear-programming bound, if G has it |
 | 8 | Qudits and generalizations | — | `Pauli/Qudit` | 22 | Qudit stabilizer codes beyond the Pauli group |
-| 9 | Concatenation, subsystem codes, further topics | T1 Part 2 §3 | `Stabilizer/Concatenation`, `Subsystem`, `Quantum/Code/Concatenation` | 46 | The remaining sections of the chapter; which ones is not known until the contents are read |
-| 10 | Basics of fault tolerance | T1 Part 3 §1.1–1.2 | `FT/Location`, `FT/Noise` | 28 | Gadget conditions for gates, error correction, preparation, measurement as definitions with their composition lemmas |
-| 11 | (not cited anywhere in the library) | T1 Part 3 §2.1 | — | 0 | The whole chapter |
-| 12 | Transversal gates / fault-tolerant error correction | T1 Part 3 §2.1–2.4; T1′ notes 12 | `FT/Transversal` | 9 | Shor error correction with cat states, Steane error correction, Knill error correction, fault-tolerant state preparation and measurement |
-| 13 | Magic states, universality | T1′ notes 11 | `Clifford/Hierarchy`, `FT/GateTeleportation`, `Codes/Quantum/TransversalInstances` | 30 | Eastin–Knill, if G states it; distillation beyond 15-to-1 |
-| 14 | Threshold theorem | T1 Part 3 §1.3 | `FT/Threshold`, `FT/Counting` | 35 | The theorem is proved from an abstract level-reduction hypothesis. No concrete gadget set discharges it |
-| 15 | Refinements of the threshold | — | `FT/Noise/Amplitude` | 2 | Most of the chapter |
-| 16–18 | not known | — | — | 0 | Unknown |
-| 19–20 | Topological codes, LDPC codes | T1 Part 2 §4–6; all of T2 | `Stabilizer/HGP`, `BivariateBicycle` | 1 | Lattice presentation of toric and planar codes, chain complexes, expander codes, decoders, quantum Tanner codes |
-| 21– | not known | T1 outline: lattice surgery | — | 0 | Unknown |
+| 9 | Concatenated codes (9.1), convolutional codes (9.2), information-theoretic approach (9.3) | T1 Part 2 §3 | `Stabilizer/Concatenation`, `Quantum/Code/Concatenation` | 46 | 9.2 and 9.3. The library cites "Section 9.3" for subsystem codes, which is the 2024 numbering; in the 2026 draft subsystem coding is 18.3, an unwritten section |
+| 10 | Basics of fault tolerance: the scenario, formal definition, statement of the threshold theorem for the basic model | T1 Part 3 §1.1–1.2 | `FT/Location`, `FT/Noise` | 28 | The formal definition (10.2) for gate, error-correction, preparation and measurement gadgets with composition lemmas |
+| 11 | Transversal gates: for stabilizer codes, the 7-qubit code, CSS codes and measurement | T1 Part 3 §2.1 | `FT/Transversal` (cited under Chapters 10, 12, 13) | 0 | Re-cite; 11.2–11.5 compared item by item |
+| 12 | Fault-tolerant Pauli measurement (12.1), Shor (12.2), Steane (12.3), Knill (12.4) error correction, efficiency (12.5) | T1 Part 3 §2.2–2.4; T1′ notes 12 | — (the 9 cites are to the old 12.1) | 9 | The whole chapter |
+| 13 | Preparation of encoded stabilizer states (13.1), gate teleportation (13.2–13.3), Clifford eigenstates by measurement (13.4), magic state distillation (13.5) | T1 Part 3 §2.3; T1′ notes 11 | `Clifford/Hierarchy`, `FT/GateTeleportation`, `Codes/Quantum/TransversalInstances` | 30 | 13.1, 13.3, 13.4 |
+| 14 | Threshold theorem: adversarial errors, good and bad extended rectangles, correctness, incorrectness, probability of a bad rectangle, level reduction, concatenation | T1 Part 3 §1.3 | `FT/Threshold`, `FT/Counting` | 35 | The theorem is proved from an abstract level-reduction hypothesis. No concrete gadget set discharges it |
+| 15 | Assumptions re-examined: Solovay–Kitaev, short-range gates, slow measurement, fresh ancillas, parallelism, leakage, biased errors, non-Markovian errors | — | `FT/Noise/Amplitude` | 2 | Nearly all of the chapter (42 pages) |
+| 16 | Other topics in fault tolerance | — | — | 0 | Not written in the draft (section titles only) |
+| 17 | Topological codes: toric and surface codes (17.1), decoding (17.2), fault tolerance with surface codes (17.3); 36 pages | T1 Part 2 §4–5; T1 outline, lattice surgery | `Stabilizer/HGP` (surface and toric codes as products) | 0 | The whole chapter |
+| 18–21 | Other methods of error control, channel capacity, graph states, cryptography | — | `Stabilizer/Subsystem`, `GraphState` | 1 | Not written in the draft. The one cite, "Chapter 20" for the hypergraph product, is wrong: Chapter 20 is graph states |
+| — | Quantum LDPC and high-rate codes: **not in the book** | T1 Part 2 §6; all of T2 | `Stabilizer/HGP`, `BivariateBicycle` | — | Chain complexes, expander codes, decoders, quantum Tanner codes; T1, T2 and the papers are the only sources |
 
 Two findings from this table decide the order of work.
 
@@ -77,9 +78,12 @@ Two findings from this table decide the order of work.
   where the threshold theorem needs it.** `FT/Threshold` proves the conclusion from level
   reduction, and nothing in the library builds gadgets that satisfy it. Chapters 11 and 12
   are the missing link.
-- **The source lines are inconsistent.** 27 modules name the 7 May 2024 draft, others name no
-  draft, and transversal gates are cited once as Section 12.1 and once under Chapter 10.
-  Numbering may also have moved between the 2024 and 2026 drafts.
+- **The source lines follow the 2024 numbering, and the 2026 draft has moved.** 27 modules name
+  the 7 May 2024 draft, others name no draft. Transversal gates are now Chapter 11 (cited as
+  12.1), subsystem codes are now 18.3 (cited as 9.3), level reduction is now 14.6 (cited as
+  14.3). Every citation from Chapter 9 on has to be redone.
+- **The book ends, in substance, at Chapters 15 and 17.** Chapters 16 and 18–21 are section
+  titles only, and there is no chapter on LDPC codes. For W6 the book is not a source at all.
 
 ## 4. Work packages, in order
 
@@ -88,7 +92,7 @@ Fix the 2026 draft as the edition; add G, T1, T1′, T2 to `docs/references.md` 
 citation forms of §2 above; record the book's full contents, down to subsections, in a table
 with one row per section and the columns "module" and "status". This table replaces §3 and is
 the checklist for everything below. Re-check every existing `Gottesman, …` citation against
-the 2026 numbering and make the form uniform. Blocked on reading the book (§6).
+the 2026 numbering and make the form uniform.
 
 **W1. Close Part I of the book (small to medium).**
 Per chapter, list the numbered definitions, theorems and propositions not yet in the library,
@@ -129,7 +133,8 @@ malignant pairs of locations. This is the first statement in the library that a 
 call "the threshold theorem".
 
 **W5. Topological codes (medium; independent of W3–W4).**
-Primary source T1 Part 2 §4–5.
+Sources: G Chapter 17 for statements and numbering, T1 Part 2 §4–5 for the explicit lattice
+constructions.
 
 1. The toric code on the `L × L` lattice by coordinates (T1 Def 4.1–4.2), `[[2L², 2, L]]`
    (Thm 4.3), and its identification with the existing hypergraph-product presentation.
@@ -137,11 +142,12 @@ Primary source T1 Part 2 §4–5.
 3. Holes and defects: the count of logical qubits (§5.3–5.4).
 4. Rotated planar code (§5.6) and its parameters for general `d`. `docs/roadmap.md` lists
    the source for these parameters as open; T1 §5.6 is a candidate.
-5. Minimum-weight matching correctness for the toric code (§4.2) as a statement about
+5. Minimum-weight matching correctness for the toric code (§4.2, G 17.2) as a statement about
    homology classes, without an algorithm.
+6. Fault tolerance with surface codes (G 17.3), after W3.
 
 **W6. Chain complexes and high-rate codes (large; independent of W3–W4).**
-Primary sources T1 Part 2 §6 and T2, then the papers.
+Sources: T1 Part 2 §6 and T2, then the papers. The book has no chapter on this.
 
 1. CSS codes as three-term complexes over `F₂`; homology and cohomology; `k` and `d` in
    these terms (T1 Defs 6.1–6.4). Use Mathlib's homological algebra only if it does not cost
@@ -162,8 +168,9 @@ on quantum Tanner codes are two pages today.
 
 **W7. Logical operations (later).**
 Lattice surgery (T1 outline, Part 3; no notes yet in the 2026 files), logical operations in
-high-rate codes (second half of T2, not yet taught), Chapters 13 and 15 of G in full, and
-whatever Chapters 16–18 and 21 onward turn out to contain.
+high-rate codes (second half of T2, not yet taught), the rest of Chapter 13 and Chapter 15 of
+G (Solovay–Kitaev first, since 15.1 is self-contained), and Chapters 16 and 18–21 when the
+author writes them.
 
 Order and parallelism: W0 first. Then W1 and W2 together. W3 → W4 is one line; W5 and W6
 are two more, and the three lines do not depend on each other.
@@ -180,13 +187,12 @@ should be corrected in W0.
 
 ## 6. Open points
 
-1. **The book has not been read in this session.** The download of the 2026 draft was
-   refused by the session's permission check. Chapter titles for 10 and above, the contents
-   of Chapters 11, 16–18 and 21 onward, and all numbering are unverified. W0 cannot be done
-   until the PDF is available in `References/Gottesman/`.
-2. **The course files are in an uncommitted directory of a temporary machine.** They are
-   third-party teaching material; whether they are committed (to a private repository), or
-   re-downloaded when needed from `manifest.json`, is undecided.
+1. Numbered definitions and theorems of the book have not been compared with the library one
+   by one; that is W0.
+2. The course files are committed under `References/Trivedi/`. They are third-party teaching
+   material; the repository should stay private while they are in it. The book is kept out of
+   the repository (`References/Gottesman/` is ignored) and is re-downloaded from the author's
+   page.
 3. Lecture 22 of NAT3045 (2026) has no slide link on the page.
 4. NAT7038's page lists "Recap of Quantum Error Correction" and "Classical LDPC codes" under
    the same file.

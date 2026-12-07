@@ -1,0 +1,1082 @@
+[
+ {
+  "course": "NAT3045-2026",
+  "label": "Preliminaries: Quantum Information",
+  "id": "1qVuTvwZcHy6qcW-DLpDnPAPpLuXfN9gS",
+  "file": "NAT3045-2026/Preliminaries_Quantum_Information.pdf",
+  "http": "200",
+  "size": 310744,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Part 1: Error correction fundamentals",
+  "id": "117kLzqOiw98TUIH0g8eR8LhJo1j5v3VU",
+  "file": "NAT3045-2026/Part_1_Error_correction_fundamentals.pdf",
+  "http": "200",
+  "size": 595258,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Part 2: Designing error correcting codes",
+  "id": "1s5IUeQbwhA9CGQGXC8S2fRwd2rZgH-Tm",
+  "file": "NAT3045-2026/Part_2_Designing_error_correcting_codes.pdf",
+  "http": "200",
+  "size": 2061518,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Part 3: Encoded computation and Fault tolerance",
+  "id": "1QstDpRxBsDslaBWbSz8iZc5k2bAVL99i",
+  "file": "NAT3045-2026/Part_3_Encoded_computation_and_Fault_tolerance.pdf",
+  "http": "200",
+  "size": 830970,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 1: Repition code, Shor's 9 qubit code - Slides",
+  "id": "1kSDAGEJPCymDY6_rVxdvjTfcqVr5xemm",
+  "file": "NAT3045-2026/Lecture_1_Repition_code_Shor_s_9_qubit_code_Slides.pdf",
+  "http": "200",
+  "size": 1448272,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 2: Shor's 9 qubit code, Knill-Laflamme conditions - Slides",
+  "id": "1uOX4WdhoHoBITmN-VZH1FdmXqGP7vewK",
+  "file": "NAT3045-2026/Lecture_2_Shor_s_9_qubit_code_Knill_Laflamme_conditions_Slides.pdf",
+  "http": "200",
+  "size": 3171721,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 3: Knill-Laflamme condition - Slides",
+  "id": "1fih3ySabWOjpEoI0xk-rzZDpnUq6WDgP",
+  "file": "NAT3045-2026/Lecture_3_Knill_Laflamme_condition_Slides.pdf",
+  "http": "200",
+  "size": 11109383,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 4: Knill-Laflamme condition, Classical linear codes - Slides",
+  "id": "1RbcIARDOea2tMhZUjrd5SQmFOiofRoO0",
+  "file": "NAT3045-2026/Lecture_4_Knill_Laflamme_condition_Classical_linear_codes_Slides.pdf",
+  "http": "200",
+  "size": 2728829,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 5: Classical Linear codes - Slides",
+  "id": "1BrvkU3nItTC9mEM0S6-4NnQFKZdk_nrm",
+  "file": "NAT3045-2026/Lecture_5_Classical_Linear_codes_Slides.pdf",
+  "http": "200",
+  "size": 3810611,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 6: Stabiliser formalism - Slides",
+  "id": "1Sd4qyVKANht1V2PtH6dzikZ9QIQZh2Q7",
+  "file": "NAT3045-2026/Lecture_6_Stabiliser_formalism_Slides.pdf",
+  "http": "200",
+  "size": 3361964,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 7: Stabiliser formalism:detectable and correctable errors - Slides",
+  "id": "1wlvbBKrr0QdfN04fCSWmCAlyuYZH0OOE",
+  "file": "NAT3045-2026/Lecture_7_Stabiliser_formalism_detectable_and_correctable_errors_Slides.pdf",
+  "http": "200",
+  "size": 4171463,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 8: Stabiliser formalism:detectable and correctable errors, logical Paulis - Slides",
+  "id": "16c1RZ2uXH1sIo_86PJZro2XIgJrve0lo",
+  "file": "NAT3045-2026/Lecture_8_Stabiliser_formalism_detectable_and_correctable_errors_logical_Paulis_Slides.pdf",
+  "http": "200",
+  "size": 2844118,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 9: Stabiliser formalism: logical Paulis - Slides",
+  "id": "1cj_OkJdE2Wd2MDgbKZakb366BIc7Q8aF",
+  "file": "NAT3045-2026/Lecture_9_Stabiliser_formalism_logical_Paulis_Slides.pdf",
+  "http": "200",
+  "size": 3115530,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 10: CSS codes - Slides",
+  "id": "1NlWSWm4mIPnRcz6l7_wj8-u9XJwow2ow",
+  "file": "NAT3045-2026/Lecture_10_CSS_codes_Slides.pdf",
+  "http": "200",
+  "size": 2883244,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 11: CSS codes, Concatenated codes - Slides",
+  "id": "1Lg9OVGGSyfGmgl1LzwcP5hnemz54aifu",
+  "file": "NAT3045-2026/Lecture_11_CSS_codes_Concatenated_codes_Slides.pdf",
+  "http": "200",
+  "size": 3419164,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 12: Concatenated codes, Toric code - Slides",
+  "id": "1_zxU3cHtqACb8Cj88JaMOlAwnTUKHtDk",
+  "file": "NAT3045-2026/Lecture_12_Concatenated_codes_Toric_code_Slides.pdf",
+  "http": "200",
+  "size": 2426519,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 13: Toric code - Slides",
+  "id": "1RNLPBj4nYK1gpLXKMS9WEHcwFrz3opkS",
+  "file": "NAT3045-2026/Lecture_13_Toric_code_Slides.pdf",
+  "http": "200",
+  "size": 2505753,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 14: Planar codes - Slides",
+  "id": "1IssI6Jjz1vTSvUbjfVGztTqOigXvQKgt",
+  "file": "NAT3045-2026/Lecture_14_Planar_codes_Slides.pdf",
+  "http": "200",
+  "size": 6159659,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 15: Rotated Surface codes, Chain Complexes - Slides",
+  "id": "1WKUC6WDDDqUkmDpY_UAsSewG9RW1hTA8",
+  "file": "NAT3045-2026/Lecture_15_Rotated_Surface_codes_Chain_Complexes_Slides.pdf",
+  "http": "200",
+  "size": 3026826,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 16: Chain Complex, Product Complexes - Slides",
+  "id": "1DxFNWGLmyK09Zwbq5Q61mxyUAToEvFC8",
+  "file": "NAT3045-2026/Lecture_16_Chain_Complex_Product_Complexes_Slides.pdf",
+  "http": "200",
+  "size": 2976925,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 17: Product Complexes, Hypergraph Product Codes - Slides",
+  "id": "1Gv1pGCSLPTdsGb-GNAvWQntOoimAO6Hm",
+  "file": "NAT3045-2026/Lecture_17_Product_Complexes_Hypergraph_Product_Codes_Slides.pdf",
+  "http": "200",
+  "size": 2555309,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 18: Hypergraph Product Codes, Good classical LDPC codes - slides",
+  "id": "1M3uHzdaxMiPVFCWnF-z0OqjbGPsvTQXX",
+  "file": "NAT3045-2026/Lecture_18_Hypergraph_Product_Codes_Good_classical_LDPC_codes_slides.pdf",
+  "http": "200",
+  "size": 3066971,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 19: Good classical LDPC codes, High-rate hypergraph product codes - slides",
+  "id": "1nqWTawLDAdfZVE56mMjaeuH8L1Sgik_a",
+  "file": "NAT3045-2026/Lecture_19_Good_classical_LDPC_codes_High_rate_hypergraph_product_codes_slides.pdf",
+  "http": "200",
+  "size": 2893147,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 20: Fault tolerance - slides",
+  "id": "1AB-BhYUSpY6dbh4bQZfSyDMGH2JKeMVZ",
+  "file": "NAT3045-2026/Lecture_20_Fault_tolerance_slides.pdf",
+  "http": "200",
+  "size": 3008867,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 21: Fault tolerance, Transversal gates - slides",
+  "id": "1Xj9sJZ2ZfyGRVtVjhPIVULedVdO2-6mp",
+  "file": "NAT3045-2026/Lecture_21_Fault_tolerance_Transversal_gates_slides.pdf",
+  "http": "200",
+  "size": 3296374,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 23: Transversal gates, Fault-tolerant Error Correction - slides",
+  "id": "1LlAmKRq3jDkCGUvg2oYYgxZcpnie6PXl",
+  "file": "NAT3045-2026/Lecture_23_Transversal_gates_Fault_tolerant_Error_Correction_slides.pdf",
+  "http": "200",
+  "size": 2497188,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 24: Fault-tolerant Error Correction - slides",
+  "id": "1td7hooYTpUdGjF3q2_JjhalcdE_1sTdB",
+  "file": "NAT3045-2026/Lecture_24_Fault_tolerant_Error_Correction_slides.pdf",
+  "http": "200",
+  "size": 2395196,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Lecture 25: Fault-tolerant State preparation - slides",
+  "id": "1VIWFsvW2mak13vwyyODBgEqM_j1juPIO",
+  "file": "NAT3045-2026/Lecture_25_Fault_tolerant_State_preparation_slides.pdf",
+  "http": "200",
+  "size": 916287,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 1",
+  "id": "1qiYOS7y1UCg7QN0-OSZM-ZD68NX1gkci",
+  "file": "NAT3045-2026/Tutorial_1.pdf",
+  "http": "200",
+  "size": 98404,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 1 - Solutions",
+  "id": "1ztyP017QoeEDB7twQOD2pVakE3zcsl_g",
+  "file": "NAT3045-2026/Tutorial_1_Solutions.pdf",
+  "http": "200",
+  "size": 108317,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 2",
+  "id": "17gY1QliVBcflsH1oXlQ2VqlkpJIgzDv1",
+  "file": "NAT3045-2026/Tutorial_2.pdf",
+  "http": "200",
+  "size": 151689,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 2 - Solutions",
+  "id": "1YvQxe8g_Ka8R_wAya4YWv-QbN-adA3HY",
+  "file": "NAT3045-2026/Tutorial_2_Solutions.pdf",
+  "http": "200",
+  "size": 111596,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 3",
+  "id": "1z65OQUt8x41nveWJOeqWh9LVcaI9zSwc",
+  "file": "NAT3045-2026/Tutorial_3.pdf",
+  "http": "200",
+  "size": 113580,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 3 - Solutions",
+  "id": "1DaELjYtiuCubzEEr-bma_JrQzrmv0ETJ",
+  "file": "NAT3045-2026/Tutorial_3_Solutions.pdf",
+  "http": "200",
+  "size": 113356,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 4",
+  "id": "1nqxWAh0YTb9mESEcP_AimWfo2mkN4jTY",
+  "file": "NAT3045-2026/Tutorial_4.pdf",
+  "http": "200",
+  "size": 152979,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 4 - Solutions",
+  "id": "1iyZ-JsVr9ac08UjM42xA5aYUOl27jyTI",
+  "file": "NAT3045-2026/Tutorial_4_Solutions.pdf",
+  "http": "200",
+  "size": 143610,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 5",
+  "id": "1SvOJ3UW8UalBqKKTSprnvM4vqt5cuhYL",
+  "file": "NAT3045-2026/Tutorial_5.pdf",
+  "http": "200",
+  "size": 137861,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 5 - Solutions",
+  "id": "1itMzqZHKw71o3DReZCcomyOeCCC9S_qC",
+  "file": "NAT3045-2026/Tutorial_5_Solutions.pdf",
+  "http": "200",
+  "size": 151326,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 6",
+  "id": "1xLiJBWBUClunY2FHN-rP8AwxQ-LLNYHm",
+  "file": "NAT3045-2026/Tutorial_6.pdf",
+  "http": "200",
+  "size": 101475,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 6 - Solutions",
+  "id": "1eybnbrdjbcoB3PtzsNdDMITtWRsxvuWN",
+  "file": "NAT3045-2026/Tutorial_6_Solutions.pdf",
+  "http": "200",
+  "size": 174802,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Code",
+  "id": "1J5AuOtD9swGYcwIBPfBGPIK1qSakFYwz",
+  "file": "NAT3045-2026/Code.py",
+  "http": "200",
+  "size": 1474,
+  "mime": "text/x-script.python"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 7",
+  "id": "1maoFEJZgXCF7Cv4ECPeT2stmeahPNLxF",
+  "file": "NAT3045-2026/Tutorial_7.pdf",
+  "http": "200",
+  "size": 235997,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 7 - Solutions",
+  "id": "1oXTPA-me5x6QXOBKgW7bvhtbKOPRDMo5",
+  "file": "NAT3045-2026/Tutorial_7_Solutions.pdf",
+  "http": "200",
+  "size": 61670,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 8",
+  "id": "1O7r-vY9EPywdanNj4awasqkeB5jDbv_E",
+  "file": "NAT3045-2026/Tutorial_8.pdf",
+  "http": "200",
+  "size": 71103,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 8 - Solutions",
+  "id": "1BZow69P5eNSQCqy6C_nhIS6saIt4L7y7",
+  "file": "NAT3045-2026/Tutorial_8_Solutions.pdf",
+  "http": "200",
+  "size": 203074,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 9",
+  "id": "14kY2x9MPsBWxqd980YFhxwXEBj3FxapO",
+  "file": "NAT3045-2026/Tutorial_9.pdf",
+  "http": "200",
+  "size": 124042,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 9 - Solutions",
+  "id": "1AD7SV2T6kQHxEqmThApm0ZtZAO5QA2EP",
+  "file": "NAT3045-2026/Tutorial_9_Solutions.pdf",
+  "http": "200",
+  "size": 143234,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 10",
+  "id": "17z3Z52sGQzL1HmZPfk9C4d5fkyR0KB8e",
+  "file": "NAT3045-2026/Tutorial_10.pdf",
+  "http": "200",
+  "size": 111496,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 10 - Solutions",
+  "id": "1HwVaDUT2XP0Gg00k31GvnJJf-o9rL94d",
+  "file": "NAT3045-2026/Tutorial_10_Solutions.pdf",
+  "http": "200",
+  "size": 141406,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 11",
+  "id": "1VCR1_SHw_bFbV_IPAXGGXV-G06IO64-_",
+  "file": "NAT3045-2026/Tutorial_11.pdf",
+  "http": "200",
+  "size": 212532,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Tutorial 11 - Solutions",
+  "id": "1xnMD33YCsWEzmmh55md7OO0qW8LQZRI5",
+  "file": "NAT3045-2026/Tutorial_11_Solutions.pdf",
+  "http": "200",
+  "size": 139077,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Practice Final Exam",
+  "id": "1Wy8XuPwqjQ4wX1NjM3EE5apw5wLZREaB",
+  "file": "NAT3045-2026/Practice_Final_Exam.pdf",
+  "http": "200",
+  "size": 292409,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2026",
+  "label": "Practice Final Exam - Solutions",
+  "id": "18GxdFQFfTANk6bB2GABssCSFv2Kss5Tx",
+  "file": "NAT3045-2026/Practice_Final_Exam_Solutions.pdf",
+  "http": "200",
+  "size": 151633,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Notes (Taken from Ignacio's QI course from 2021",
+  "id": "1iF-ik97AZLxBzYO--UbH2l16nZrJdof7",
+  "file": "NAT3045-2025/Notes_Taken_from_Ignacio_s_QI_course_from_2021.pdf",
+  "http": "200",
+  "size": 272682,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Introduction, States, Distance between states - Notes",
+  "id": "1veD-K01kVpDBT59dFIgriImSH4za-7Cm",
+  "file": "NAT3045-2025/Notes_Introduction_States_Distance_between_states.pdf",
+  "http": "200",
+  "size": 245326,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 1",
+  "id": "1-GQ4qiIRFnVjQhqIEA1x3j0HVzFw1JIC",
+  "file": "NAT3045-2025/Lecture_1.pdf",
+  "http": "200",
+  "size": 6045316,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 2",
+  "id": "1kfottmVryRy2wbpCMYEjEzBgQAaC0A4P",
+  "file": "NAT3045-2025/Lecture_2.pdf",
+  "http": "200",
+  "size": 6619566,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Channels, Distance between channels - Notes",
+  "id": "1CsCHbz-RAK-9uDTwBg0ZQWEZbsW2PsL0",
+  "file": "NAT3045-2025/Notes_Channels_Distance_between_channels.pdf",
+  "http": "200",
+  "size": 263085,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 3",
+  "id": "1oyslTzQVILzyUq_ptFg7fFsOS4KsZchq",
+  "file": "NAT3045-2025/Lecture_3.pdf",
+  "http": "200",
+  "size": 8506412,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Shor's 9 qubit code, Knill Laflamme conditions - Notes",
+  "id": "1puZatKT2m16jsUdNKPpU74dlhxLdkWKq",
+  "file": "NAT3045-2025/Notes_Shor_s_9_qubit_code_Knill_Laflamme_conditions.pdf",
+  "http": "200",
+  "size": 471393,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 4",
+  "id": "13se2Ax0k4NMviOnEZLA--nr2S-LTmIUL",
+  "file": "NAT3045-2025/Lecture_4.pdf",
+  "http": "200",
+  "size": 4067873,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 5",
+  "id": "14iaMrbBgMUoZNxvrG7AgtQP3GpjQ2UXx",
+  "file": "NAT3045-2025/Lecture_5.pdf",
+  "http": "200",
+  "size": 4123616,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Classical Linear codes, Stabilizer formalism - Notes",
+  "id": "1J89TgTUTVe3Qwu1NpwGA3nc4OssVMf7u",
+  "file": "NAT3045-2025/Notes_Classical_Linear_codes_Stabilizer_formalism.pdf",
+  "http": "200",
+  "size": 279853,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 6",
+  "id": "1RRLXSGUmC8LYjpS3kCqsGa8JtTweBy33",
+  "file": "NAT3045-2025/Lecture_6.pdf",
+  "http": "200",
+  "size": 7865087,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 7",
+  "id": "12wCLQGvjy8DelhxdIi2sWdYcXY3Du9-_",
+  "file": "NAT3045-2025/Lecture_7.pdf",
+  "http": "200",
+  "size": 7727131,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Stabilizer formalism, CSS codes - Notes",
+  "id": "1-iw-dCQc3mwPibDBlp6kOd1Q0JfTN2Yc",
+  "file": "NAT3045-2025/Notes_Stabilizer_formalism_CSS_codes.pdf",
+  "http": "200",
+  "size": 261556,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 8",
+  "id": "1576Ux_aLTnXTdd6vZ_hT1olf8rqhcsNK",
+  "file": "NAT3045-2025/Lecture_8.pdf",
+  "http": "200",
+  "size": 8218149,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 9",
+  "id": "1C6ZiMsaOogjtV0eV5Aezvqk0ugB9lLta",
+  "file": "NAT3045-2025/Lecture_9.pdf",
+  "http": "200",
+  "size": 6353016,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Classical GF(4) codes - Notes",
+  "id": "1lDn2VAh0DyUXjme24KeD7sob1bYjZqtl",
+  "file": "NAT3045-2025/Notes_Classical_GF_4_codes.pdf",
+  "http": "200",
+  "size": 189976,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 10",
+  "id": "1wQQbTC2bMEPFDKsonafVDfxUzh6eI74q",
+  "file": "NAT3045-2025/Lecture_10.pdf",
+  "http": "200",
+  "size": 6267247,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Stabilizer codes from GF(4) codes, Concatenated codes - Notes",
+  "id": "1cy31DpvoUtdYNZYvDujjhei8Evt4ZNV0",
+  "file": "NAT3045-2025/Notes_Stabilizer_codes_from_GF_4_codes_Concatenated_codes.pdf",
+  "http": "200",
+  "size": 287401,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 11",
+  "id": "12lvSmrLIbOHmo-7Fdje41Ur4luG1i8Q6",
+  "file": "NAT3045-2025/Lecture_11.pdf",
+  "http": "200",
+  "size": 6642332,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 12",
+  "id": "1IKYgoVChJv2CioYCxAZ-qOYBcf4ygvqN",
+  "file": "NAT3045-2025/Lecture_12.pdf",
+  "http": "200",
+  "size": 6655677,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Toric code - Notes",
+  "id": "1PjNBL_Ure_BFRrtQxnn2lCvnsHcyhS6m",
+  "file": "NAT3045-2025/Notes_Toric_code.pdf",
+  "http": "200",
+  "size": 808869,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 13",
+  "id": "1yzKkoywKeW1B8KRU4lfgShB1TpZwPXy8",
+  "file": "NAT3045-2025/Lecture_13.pdf",
+  "http": "200",
+  "size": 1766326,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Planar codes, Fault tolerance - Notes",
+  "id": "1YQE-tGZ68nXiBbERsoj3tUHpTjJI6D2N",
+  "file": "NAT3045-2025/Notes_Planar_codes_Fault_tolerance.pdf",
+  "http": "200",
+  "size": 6833325,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 14",
+  "id": "15kR67D9IW1CqW07wruJA7Cr5LRROTnd9",
+  "file": "NAT3045-2025/Lecture_14.pdf",
+  "http": "200",
+  "size": 10592856,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 15",
+  "id": "1t4gmilv7EwfybE_zbM5RtbzybpAiCoUW",
+  "file": "NAT3045-2025/Lecture_15.pdf",
+  "http": "200",
+  "size": 4681431,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Fault tolerance, Threshold theorem - Notes",
+  "id": "1EYO_Poaagd4AwPi-6yIeZ-WC70SlFaXa",
+  "file": "NAT3045-2025/Notes_Fault_tolerance_Threshold_theorem.pdf",
+  "http": "200",
+  "size": 11893479,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 16",
+  "id": "1l4g7h8y3rysz0aT88Vxlr4NsqQRBPT9X",
+  "file": "NAT3045-2025/Lecture_16.pdf",
+  "http": "200",
+  "size": 4248975,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 17",
+  "id": "1bnLueDPsuGU_y4NXJT1X0jTcaLVAqK0n",
+  "file": "NAT3045-2025/Lecture_17.pdf",
+  "http": "200",
+  "size": 4660505,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Clifford Unitaries, Universal computation with magic states - Notes",
+  "id": "1plBShJnLfwRyXNHjOVcXye9ijwwgaVrx",
+  "file": "NAT3045-2025/Notes_Clifford_Unitaries_Universal_computation_with_magic_states.pdf",
+  "http": "200",
+  "size": 272971,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 18",
+  "id": "19Qd2FOj4ajeHPk2Je-NC1myFa-o7hbWF",
+  "file": "NAT3045-2025/Lecture_18.pdf",
+  "http": "200",
+  "size": 5417006,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 19",
+  "id": "1kMQVrdKEXSJNVXTN5dinG08_sgu4_u9T",
+  "file": "NAT3045-2025/Lecture_19.pdf",
+  "http": "200",
+  "size": 7387319,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Transversal gates,Fault tolerant error correction and state preparation - Notes",
+  "id": "1aay3SHtjWUMXDaBzLlIAZwkyjLYBdhar",
+  "file": "NAT3045-2025/Notes_Transversal_gates_Fault_tolerant_error_correction_and_state_preparation.pdf",
+  "http": "200",
+  "size": 5003658,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 20",
+  "id": "1Vu2VoC_jmMDSR6e701_eQGjyDWKxDF16",
+  "file": "NAT3045-2025/Lecture_20.pdf",
+  "http": "200",
+  "size": 5996132,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 21",
+  "id": "1Cd0mTngUZGwFa5lD0VdIgoGHZLjB1195",
+  "file": "NAT3045-2025/Lecture_21.pdf",
+  "http": "200",
+  "size": 6071627,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Lecture 22",
+  "id": "1p02XQUuDYXj3k8_qX_gP3hnNbdOv6Kst",
+  "file": "NAT3045-2025/Lecture_22.pdf",
+  "http": "200",
+  "size": 2558272,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Tutorial 1 - Problems",
+  "id": "1h1aoppBhQlco1ipKVQts63AZOMBSXqdy",
+  "file": "NAT3045-2025/Tutorial_1_Problems.pdf",
+  "http": "200",
+  "size": 128489,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Tutorial 1 - Solutions",
+  "id": "1d9r_Spsg24T8G-agCgMtopmHrzD3wael",
+  "file": "NAT3045-2025/Tutorial_1_Solutions.pdf",
+  "http": "200",
+  "size": 146959,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Tutorial 2 - Problems",
+  "id": "1aqJuC0Fis_HElCl3TvKAJK2NMlGAZBw1",
+  "file": "NAT3045-2025/Tutorial_2_Problems.pdf",
+  "http": "200",
+  "size": 115122,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Tutorial 2 - Solutions",
+  "id": "1dzC5CCj9BWekEUC4yZs0MZld8dFFOYeO",
+  "file": "NAT3045-2025/Tutorial_2_Solutions.pdf",
+  "http": "200",
+  "size": 139358,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Tutorial 3 - Problems",
+  "id": "1aF5z30M5tIVeXvPvxpcE2IEyFOQx1VjD",
+  "file": "NAT3045-2025/Tutorial_3_Problems.pdf",
+  "http": "200",
+  "size": 117491,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Tutorial 3 - Solutions",
+  "id": "1aUtYfTz0flYuCPuDzjx1_Va6DIse9jD1",
+  "file": "NAT3045-2025/Tutorial_3_Solutions.pdf",
+  "http": "200",
+  "size": 130076,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Tutorial 4 - Problems",
+  "id": "1xEM40wvgePSCJYdNeLgUZW79Z_XmKjm7",
+  "file": "NAT3045-2025/Tutorial_4_Problems.pdf",
+  "http": "200",
+  "size": 130733,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Tutorial 4 - Solutions",
+  "id": "1-85gVFcYSw44L7ghiEwbhOsRBLCMCIJj",
+  "file": "NAT3045-2025/Tutorial_4_Solutions.pdf",
+  "http": "200",
+  "size": 140997,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Tutorial 5 - Problems",
+  "id": "1Ym8yL1Mp2ioqhBZXnBfIrZvr1CZF8s_i",
+  "file": "NAT3045-2025/Tutorial_5_Problems.pdf",
+  "http": "200",
+  "size": 142244,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Tutorial 5 - Solutions",
+  "id": "1kUK0NTbQFVUUGxGK_fbnKIq4Zw2G51VE",
+  "file": "NAT3045-2025/Tutorial_5_Solutions.pdf",
+  "http": "200",
+  "size": 168581,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Tutorial 6 - Problems",
+  "id": "1QPHpU3O0y558wNXVjoeWkJc63RMuiBJQ",
+  "file": "NAT3045-2025/Tutorial_6_Problems.pdf",
+  "http": "200",
+  "size": 85381,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Tutorial 6 - Solutions",
+  "id": "1qr-OPYlr8EboqtDWDq4UV6EiT9JuDSc-",
+  "file": "NAT3045-2025/Tutorial_6_Solutions.pdf",
+  "http": "200",
+  "size": 149407,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Tutorial 7 - Problems",
+  "id": "1b0Pn-j3vMTA4LB4a3mj_LaJr8THve5Pr",
+  "file": "NAT3045-2025/Tutorial_7_Problems.pdf",
+  "http": "200",
+  "size": 235509,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Tutorial 7 - Solutions",
+  "id": "1M9WpYIIaLpmeJFdEaeVd0VBI4G3fQP6N",
+  "file": "NAT3045-2025/Tutorial_7_Solutions.pdf",
+  "http": "200",
+  "size": 61431,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Tutorial 8 - Problems",
+  "id": "1aPlAz1NkxSOfMDACoPW5WJDjoI3B5Hmf",
+  "file": "NAT3045-2025/Tutorial_8_Problems.pdf",
+  "http": "200",
+  "size": 70982,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Tutorial 8 - Solutions",
+  "id": "1gWRTwtCUckud8bUdB3btl1cfqIdh1Adx",
+  "file": "NAT3045-2025/Tutorial_8_Solutions.pdf",
+  "http": "200",
+  "size": 203074,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Tutorial 9 - Problems",
+  "id": "1UD6XBgcp-hAE9EW6RBfVLKMHRZiOw6JR",
+  "file": "NAT3045-2025/Tutorial_9_Problems.pdf",
+  "http": "200",
+  "size": 180999,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Tutorial 9 - Solutions",
+  "id": "1hz5UJVJRht2l1tCJ4TNBCQdjr_jqiw2K",
+  "file": "NAT3045-2025/Tutorial_9_Solutions.pdf",
+  "http": "200",
+  "size": 323834,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Practice Final exam - Problems",
+  "id": "1Er9WiqWa4Rlp-uS9Dht3WNmZR9WGDzNI",
+  "file": "NAT3045-2025/Practice_Final_exam_Problems.pdf",
+  "http": "200",
+  "size": 249424,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT3045-2025",
+  "label": "Practice Final exam - Solutions",
+  "id": "1F-mm0HC3FqJTc7U8gIatzqoJWDX3LyX4",
+  "file": "NAT3045-2025/Practice_Final_exam_Solutions.pdf",
+  "http": "200",
+  "size": 2547533,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT7038",
+  "label": "Recap of Quantum Error Correction\n / Classical LDPC codes",
+  "id": "1B1gLDXNLmaovNNxZfTUEcBJz_Tkw8imW",
+  "file": "NAT7038/Recap_of_Quantum_Error_Correction.pdf",
+  "http": "200",
+  "size": 652143,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT7038",
+  "label": "Hypergraph product codes",
+  "id": "1OK3mXOaNil8OQQmZLKg7o7-8TklZCmIK",
+  "file": "NAT7038/Hypergraph_product_codes.pdf",
+  "http": "200",
+  "size": 370412,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT7038",
+  "label": "Quantum Tanner codes",
+  "id": "1pzmEMrJ2Lu0CRL2L_GGzwhZhgWU9bOvZ",
+  "file": "NAT7038/Quantum_Tanner_codes.pdf",
+  "http": "200",
+  "size": 200505,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT7038",
+  "label": "Lecture 1 (Review of Quantum Error Correction",
+  "id": "1PRqucY2o0h2H3oWFlDz20_EMdlmX9Njs",
+  "file": "NAT7038/Lecture_1_Review_of_Quantum_Error_Correction.pdf",
+  "http": "200",
+  "size": 1293265,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT7038",
+  "label": "Lecture 2 (Classical expander codes: Construction",
+  "id": "1AmCYfVI2TYwNB8f4o-fa0inoC2txQLiU",
+  "file": "NAT7038/Lecture_2_Classical_expander_codes_Construction.pdf",
+  "http": "200",
+  "size": 2688814,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT7038",
+  "label": "Lecture 3 (Classical expander codes: Decoders",
+  "id": "1lq9zpw2kUKm0Pfp-gcn7PmlUXy22G1jA",
+  "file": "NAT7038/Lecture_3_Classical_expander_codes_Decoders.pdf",
+  "http": "200",
+  "size": 2815408,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT7038",
+  "label": "Lecture 4 (Hypergraph product codes: Construction",
+  "id": "1Is9cqfQmgpgO128G2VzOXW9lE-NBp4yT",
+  "file": "NAT7038/Lecture_4_Hypergraph_product_codes_Construction.pdf",
+  "http": "200",
+  "size": 2363603,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT7038",
+  "label": "Lecture 5 (Hypergraph product codes: code distance",
+  "id": "1SEvvMliVdYrYOf8z4hLED3Tj9HRYBVm-",
+  "file": "NAT7038/Lecture_5_Hypergraph_product_codes_code_distance.pdf",
+  "http": "200",
+  "size": 1920694,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT7038",
+  "label": "Tutorial 1",
+  "id": "1-Nar_8etT4deW2aMnBn7BbI4CcqiWsbm",
+  "file": "NAT7038/Tutorial_1.pdf",
+  "http": "200",
+  "size": 392993,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT7038",
+  "label": "Tutorial 2",
+  "id": "1fIn-hH3YY7g_WacOkqf6TmmbFLJsdhgL",
+  "file": "NAT7038/Tutorial_2.pdf",
+  "http": "200",
+  "size": 764408,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT7038",
+  "label": "Tutorial 3",
+  "id": "1akz5m9s1VAGnWSzpULkMU2kAKQndRgRV",
+  "file": "NAT7038/Tutorial_3.pdf",
+  "http": "200",
+  "size": 448558,
+  "mime": "application/pdf"
+ },
+ {
+  "course": "NAT7038",
+  "label": "Tutorial 4",
+  "id": "17xG2OUv_PXcA202iUXFIJuMM0d8BKWqo",
+  "file": "NAT7038/Tutorial_4.pdf",
+  "http": "200",
+  "size": 764025,
+  "mime": "application/pdf"
+ }
+]
