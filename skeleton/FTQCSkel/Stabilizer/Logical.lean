@@ -82,16 +82,46 @@ instance normal_subgroupOf (S : StabCode ι) : (S.toSubgroup.subgroupOf S.normal
     rw [Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, h]
     exact hn
 
--- SKEL unit=stab.logical size=M route=choose a basis `u` of `S.hat`; by
---   `IsSymplecticFamily.exists_extend_isotropic` from the empty family it has partners `w`,
---   and `exists_extend_basis` completes `(w, u)` by pairs `(x', z')` with
---   `2 * (S.rank + m) = 2 * n`; the `x'`, `z'` are orthogonal to `u`, so they lie in
---   `Symp.dual S.hat`; take `xbar j = herm (x' j)`, `zbar j = herm (z' j)` and reindex by
---   `m = S.numLogical`
 /-- Every stabilizer has a logical frame
 (Gottesman, Theorem 3.11, p. 53; the construction is in the proof on p. 58). -/
 theorem exists_logicalFrame (S : StabCode ι) : Nonempty (S.LogicalFrame (Fin S.numLogical)) := by
-  sorry
+  let b : Module.Basis (Fin S.rank) F2 S.hat := Module.finBasis F2 S.hat
+  let u : Fin S.rank → Symp ι F2 := fun i => (b i : Symp ι F2)
+  have hu : LinearIndependent F2 u :=
+    b.linearIndependent.map' S.hat.subtype (Submodule.ker_subtype S.hat)
+  have huu : ∀ i j, Symp.form (u i) (u j) = 0 :=
+    fun i j => S.isIsotropic_hat.apply_eq_zero (b i).2 (b j).2
+  have h₀ : (Symp.form (ι := ι) (K := F2)).IsSymplecticFamily
+      (Empty.elim : Empty → Symp ι F2) Empty.elim :=
+    ⟨fun i => i.elim, fun i => i.elim, fun i => i.elim, fun i => i.elim⟩
+  obtain ⟨w, hw⟩ := h₀.exists_extend_isotropic Symp.form_nondegenerate Symp.form_isAlt
+    u hu huu (fun _ j => j.elim) (fun _ j => j.elim)
+  have hwu : (Symp.form (ι := ι) (K := F2)).IsSymplecticFamily w u := hw.comp Sum.inr_injective
+  obtain ⟨m, x', z', hxz, hcard⟩ :=
+    hwu.exists_extend_basis Symp.form_nondegenerate Symp.form_isAlt
+  obtain rfl : m = S.numLogical := by
+    have hrank := S.rank_add_numLogical
+    simp only [Module.finrank_fintype_fun_eq_card, Fintype.card_sum, Fintype.card_fin] at hcard
+    omega
+  have hmem_dual : ∀ v : Symp ι F2, (∀ i, Symp.form (u i) v = 0) → v ∈ Symp.dual S.hat := by
+    intro v hv y hy
+    have hy' : y = ∑ i, b.repr ⟨y, hy⟩ i • u i := by
+      have h := congrArg S.hat.subtype (b.sum_repr ⟨y, hy⟩)
+      simp only [map_sum, map_smul, Submodule.coe_subtype] at h
+      exact h.symm
+    rw [hy']
+    simp [hv]
+  refine ⟨⟨fun j => herm (x' j), fun j => herm (z' j),
+    fun j => isHermitian_herm _, fun j => isHermitian_herm _,
+    fun j => mem_normalizer_iff_toSymp.2 ?_,
+    fun j => mem_normalizer_iff_toSymp.2 ?_,
+    ?_, Fintype.card_fin _⟩⟩
+  · rw [toSymp_herm]
+    exact hmem_dual _ fun i => hxz.apply_z_x_of_ne (.inl i) (.inr j) Sum.inl_ne_inr
+  · rw [toSymp_herm]
+    exact hmem_dual _ fun i => hxz.apply_z_z (.inl i) (.inr j)
+  · simp only [toSymp_herm]
+    exact hxz.comp Sum.inr_injective
 
 namespace LogicalFrame
 
@@ -146,11 +176,9 @@ noncomputable def toHom : Pauli lam →* Pauli ι :=
 @[simp] theorem toHom_Z (j : lam) : L.toHom (Z j) = L.zbar j :=
   L.existsUnique_hom.exists.choose_spec.2.2 j
 
--- SKEL unit=stab.logical size=S route=`scalar a` is the `a.val`-th power of `scalar 1`
---   (`GenPauli.scalarHom` and `map_pow`), or check the four values of `a`
 /-- The logical operator of a phase is that phase (Gottesman, Theorem 3.11, p. 53). -/
 @[simp] theorem toHom_scalar (a : ZMod 4) : L.toHom (scalar a) = scalar a := by
-  sorry
+  rw [Pauli.scalar_eq_pow, map_pow, toHom_scalar_one, ← Pauli.scalar_eq_pow]
 
 @[simp] theorem toHom_neg_one : L.toHom (-1) = -1 := by
   rw [GenPauli.neg_one_eq_scalar, GenPauli.neg_one_eq_scalar, toHom_scalar]
@@ -162,20 +190,24 @@ noncomputable def toHom : Pauli lam →* Pauli ι :=
 theorem toHom_injective : Function.Injective L.toHom :=
   Pauli.injective_of_map_neg_one _ L.toHom_neg_one
 
--- SKEL unit=stab.logical size=S route=the preimage of `S.normalizer` under `toHom` contains
---   the generators (`toHom_scalar_one`, `toHom_X`, `toHom_Z`, `xbar_mem`, `zbar_mem`), hence is
---   everything by `Pauli.closure_generators`
 /-- Logical operators commute with the stabilizer (Gottesman, Theorem 3.11, p. 53). -/
 theorem toHom_mem_normalizer (P : Pauli lam) : L.toHom P ∈ S.normalizer := by
-  sorry
+  have h : (⊤ : Subgroup (Pauli lam)) ≤ S.normalizer.comap L.toHom := by
+    rw [← Pauli.closure_generators, Subgroup.closure_le]
+    rintro Q ((rfl | ⟨j, rfl⟩) | ⟨j, rfl⟩)
+    · simp [S.scalar_mem_normalizer]
+    · simpa using L.xbar_mem j
+    · simpa using L.zbar_mem j
+  exact h trivial
 
--- SKEL unit=stab.logical size=S route=`P * Q` is `Q * P` or `-(Q * P)`; apply the injective
---   `toHom` with `toHom_neg` and compare with `Pauli.commute_iff`, `Pauli.mul_eq_neg_mul_iff`
 /-- The logical operators have the commutation relations of the operators they represent
 (Gottesman, Theorem 3.11, p. 53). -/
 theorem form_toHom (P Q : Pauli lam) :
     Symp.form (L.toHom P).toSymp (L.toHom Q).toSymp = Symp.form P.toSymp Q.toSymp := by
-  sorry
+  rcases Pauli.commute_or_mul_eq_neg_mul P Q with h | h
+  · rw [Pauli.commute_iff.1 h, Pauli.commute_iff.1 (h.map L.toHom)]
+  · rw [Pauli.mul_eq_neg_mul_iff.1 h, Pauli.mul_eq_neg_mul_iff.1]
+    rw [← map_mul, h, toHom_neg, map_mul]
 
 theorem commute_toHom_iff {P Q : Pauli lam} : Commute (L.toHom P) (L.toHom Q) ↔ Commute P Q := by
   rw [Pauli.commute_iff, Pauli.commute_iff, form_toHom]
@@ -185,32 +217,74 @@ theorem isHermitian_toHom_iff {P : Pauli lam} : (L.toHom P).IsHermitian ↔ P.Is
   rw [GenPauli.isHermitian_iff, GenPauli.isHermitian_iff, ← map_inv]
   exact L.toHom_injective.eq_iff
 
--- SKEL unit=stab.logical size=M route=the class of `toHom P` is
---   `∑ j, P.x j • (xbar j).toSymp + P.z j • (zbar j).toSymp`; pairing with `(zbar i).toSymp`
---   and `(xbar i).toSymp`, which are orthogonal to `S.hat`, recovers `P.x i` and `P.z i`
---   (`isSymplecticFamily`), so a class in `S.hat` forces `P.toSymp = 0`
 /-- The class of a logical operator lies in the classes of the stabilizer only for a phase
 (Gottesman, Theorem 3.11, p. 53). -/
 theorem toSymp_toHom_mem_hat_iff {P : Pauli lam} :
     (L.toHom P).toSymp ∈ S.hat ↔ P.toSymp = 0 := by
-  sorry
+  constructor
+  · intro h
+    refine Symp.form_nondegenerate.1 P.toSymp fun w => ?_
+    obtain ⟨Q, rfl⟩ := GenPauli.toSymp_surjective (φ := F2.toPhase) w
+    rw [← L.form_toHom P Q]
+    exact mem_normalizer_iff_toSymp.1 (L.toHom_mem_normalizer Q) _ h
+  · intro h
+    rw [GenPauli.toSymp_eq_zero_iff.1 h, toHom_scalar, GenPauli.toSymp_scalar]
+    exact zero_mem _
 
--- SKEL unit=stab.logical size=S route=`toSymp_toHom_mem_hat_iff` gives `P = scalar a`, then
---   `toHom_scalar` and `StabCode.scalar_mem_iff`
 /-- The only logical operator in the stabilizer is the identity (Gottesman, Theorem 3.11, p. 53). -/
 theorem toHom_mem_iff {P : Pauli lam} : L.toHom P ∈ S ↔ P = 1 := by
-  sorry
+  constructor
+  · intro h
+    have h0 : P.toSymp = 0 := L.toSymp_toHom_mem_hat_iff.1 (toSymp_mem_hat h)
+    have hP : P = scalar P.phase := GenPauli.toSymp_eq_zero_iff.1 h0
+    rw [hP, toHom_scalar, S.scalar_mem_iff] at h
+    rw [hP, h, GenPauli.scalar_zero]
+  · rintro rfl
+    rw [map_one]
+    exact one_mem S
 
--- SKEL unit=stab.logical size=M route=the classes of the `xbar j`, `zbar j` are independent
---   modulo `S.hat` (as in `toSymp_toHom_mem_hat_iff`) and there are `2 * k` of them, while
---   `Symp.dual S.hat` has dimension `rank + 2 * k` (`finrank_dual_hat`, `card_eq`); so they
---   span the dual with `S.hat`; lift the decomposition of the class of `N` and fix the phase
---   with `toHom_scalar`; uniqueness is `toHom_mem_iff`
 /-- Every element of the normalizer is the product of a logical operator and an element of the
 stabilizer, in exactly one way (Gottesman, Theorem 3.11, p. 53). -/
 theorem existsUnique_toHom_inv_mul_mem {N : Pauli ι} (hN : N ∈ S.normalizer) :
     ∃! P : Pauli lam, (L.toHom P)⁻¹ * N ∈ S := by
-  sorry
+  let φ : Pauli lam × S → S.normalizer := fun x =>
+    ⟨L.toHom x.1 * x.2.1, mul_mem (L.toHom_mem_normalizer x.1) (S.mem_normalizer_of_mem x.2.2)⟩
+  have hinj : Function.Injective φ := by
+    rintro ⟨P₁, Q₁, hQ₁⟩ ⟨P₂, Q₂, hQ₂⟩ h
+    have hmul : L.toHom P₁ * Q₁ = L.toHom P₂ * Q₂ := congrArg Subtype.val h
+    have hS : L.toHom (P₂⁻¹ * P₁) ∈ S := by
+      have heq : L.toHom (P₂⁻¹ * P₁) = Q₂ * Q₁⁻¹ := by
+        rw [map_mul, map_inv, inv_mul_eq_iff_eq_mul, ← mul_assoc, ← hmul, mul_inv_cancel_right]
+      rw [heq]
+      exact mul_mem hQ₂ (inv_mem hQ₁)
+    have hP : P₂ = P₁ := inv_mul_eq_one.1 (L.toHom_mem_iff.1 hS)
+    subst hP
+    exact Prod.ext rfl (Subtype.ext (mul_left_cancel hmul))
+  have hcard : Nat.card (Pauli lam × S) = Nat.card S.normalizer := by
+    rw [Nat.card_prod, Nat.card_eq_fintype_card, Pauli.card, L.card_eq, S.card_eq,
+      S.card_normalizer, ← S.rank_add_numLogical]
+    have h4 : (4 : ℕ) ^ (S.numLogical + 1) = 4 * 2 ^ (2 * S.numLogical) := by
+      rw [pow_succ', show (4 : ℕ) = 2 ^ 2 by norm_num, ← pow_mul]
+    rw [h4, mul_assoc, ← pow_add]
+    congr 2
+    omega
+  have : Fintype S := Fintype.ofFinite _
+  have : Fintype S.normalizer := Fintype.ofFinite _
+  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at hcard
+  have hsurj : Function.Surjective φ :=
+    ((Fintype.bijective_iff_injective_and_card φ).2 ⟨hinj, hcard⟩).2
+  obtain ⟨⟨P, Q, hQ⟩, hPQ⟩ := hsurj ⟨N, hN⟩
+  have hP : (L.toHom P)⁻¹ * N ∈ S := by
+    have hmul : L.toHom P * Q = N := congrArg Subtype.val hPQ
+    rwa [← hmul, inv_mul_cancel_left]
+  refine ⟨P, hP, fun P' hP' => ?_⟩
+  have hS : L.toHom (P⁻¹ * P') ∈ S := by
+    have heq : L.toHom (P⁻¹ * P') = ((L.toHom P)⁻¹ * N) * ((L.toHom P')⁻¹ * N)⁻¹ := by
+      rw [map_mul, map_inv, mul_inv_rev, inv_inv, ← mul_assoc, mul_assoc _ N, mul_inv_cancel,
+        mul_one]
+    rw [heq]
+    exact mul_mem hP (inv_mem hP')
+  exact (inv_mul_eq_one.1 (L.toHom_mem_iff.1 hS)).symm
 
 /-- An element of the normalizer that is not in the stabilizer up to phase has weight at least
 the distance; in particular so do the logical operators of nontrivial class. -/
@@ -226,12 +300,23 @@ noncomputable def toQuotient :
     Pauli lam →* S.normalizer ⧸ S.toSubgroup.subgroupOf S.normalizer :=
   (QuotientGroup.mk' _).comp (L.toHom.codRestrict S.normalizer L.toHom_mem_normalizer)
 
--- SKEL unit=stab.logical size=S route=injective by `toHom_mem_iff` (the kernel of the
---   quotient map is `S`), surjective by `existsUnique_toHom_inv_mul_mem`
 /-- Every coset of the stabilizer in its normalizer contains exactly one logical operator
 (Gottesman, Theorem 3.11, p. 53). -/
 theorem toQuotient_bijective : Function.Bijective L.toQuotient := by
-  sorry
+  constructor
+  · rw [injective_iff_map_eq_one]
+    intro P hP
+    rw [toQuotient, MonoidHom.comp_apply, MonoidHom.codRestrict_apply,
+      QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf] at hP
+    exact L.toHom_mem_iff.1 hP
+  · intro q
+    induction q using QuotientGroup.induction_on with
+    | H N =>
+      obtain ⟨P, hP⟩ := (L.existsUnique_toHom_inv_mul_mem N.2).exists
+      refine ⟨P, ?_⟩
+      rw [toQuotient, MonoidHom.comp_apply, MonoidHom.codRestrict_apply,
+        QuotientGroup.mk'_apply, QuotientGroup.eq, Subgroup.mem_subgroupOf]
+      exact hP
 
 /-- The quotient of the normalizer of a stabilizer by the stabilizer is isomorphic to the
 Pauli group on the encoded qubits (Gottesman, Theorem 3.11, p. 53).
@@ -257,27 +342,29 @@ noncomputable def logicalHom : S.normalizer →* Pauli lam :=
 theorem logicalHom_surjective : Function.Surjective L.logicalHom :=
   fun P => ⟨_, L.logicalHom_toHom P⟩
 
--- SKEL unit=stab.logical size=S route=`quotientEquiv` is injective and the kernel of
---   `QuotientGroup.mk'` is the subgroup (`QuotientGroup.eq_one_iff`)
 /-- The elements of the normalizer that perform the identity are those of the stabilizer
 (Gottesman, Proposition 3.10, p. 53, in terms of the logical operation). -/
 theorem logicalHom_eq_one_iff {N : S.normalizer} : L.logicalHom N = 1 ↔ (N : Pauli ι) ∈ S := by
-  sorry
+  rw [logicalHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, map_eq_one_iff _
+    L.quotientEquiv.injective, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff,
+    Subgroup.mem_subgroupOf, mem_toSubgroup]
 
--- SKEL unit=stab.logical size=S route=apply `logicalHom` to the element
---   `(toHom (logicalHom N))⁻¹ * N` of the normalizer and use `logicalHom_toHom`,
---   `logicalHom_eq_one_iff`
 /-- An element of the normalizer is its logical operator times an element of the stabilizer
 (Gottesman, Theorem 3.11, p. 53). -/
 theorem toHom_logicalHom_inv_mul_mem (N : S.normalizer) :
     (L.toHom (L.logicalHom N))⁻¹ * (N : Pauli ι) ∈ S := by
-  sorry
+  let M : S.normalizer := ⟨L.toHom (L.logicalHom N), L.toHom_mem_normalizer _⟩⁻¹ * N
+  change (M : Pauli ι) ∈ S
+  rw [← L.logicalHom_eq_one_iff]
+  simp [M]
 
--- SKEL unit=stab.logical size=S route=`scalar a = toHom (scalar a)` and `logicalHom_toHom`
 /-- A phase performs that phase (Gottesman, Theorem 3.11, p. 53). -/
 theorem logicalHom_scalar (a : ZMod 4) :
     L.logicalHom ⟨scalar a, S.scalar_mem_normalizer a⟩ = scalar a := by
-  sorry
+  have h : (⟨scalar a, S.scalar_mem_normalizer a⟩ : S.normalizer) =
+      ⟨L.toHom (scalar a), L.toHom_mem_normalizer (scalar a)⟩ :=
+    Subtype.ext (L.toHom_scalar a).symm
+  rw [h, logicalHom_toHom]
 
 end LogicalFrame
 

@@ -43,12 +43,6 @@ open Pauli
 
 variable {ι ρ κ : Type*} [Fintype ι]
 
--- SKEL unit=clifford.encoding size=M route=apply `IsSymplecticFamily.exists_extend_isotropic` to
---   the logical family and `u = toSymp ∘ gen` (isotropic, independent and orthogonal to the
---   logical family by the fields of `hF` and `Pauli.commute_iff`); get `w`; take the tableau
---   with `xImg (e (inr j)) = logX j`, `zImg (e (inr j)) = logZ j`, `xImg (e (inl i)) = herm (w i)`,
---   `zImg (e (inl i)) = gen i` (reindex the symplectic family along `e`), and its automorphism
---   `Tableau.toPauliAut`
 /-- Every valid stabilizer frame is the image of the standard frame under a Clifford operation:
 for a labelling `e` of the qubits by generators and logical qubits there is a phase-fixing
 automorphism of the Pauli group sending `Z` on the qubit of the `i`-th generator to that
@@ -59,7 +53,35 @@ theorem IsValid.exists_pauliAut [DecidableEq ι] {F : StabFrame ι ρ κ} (hF : 
     (e : ρ ⊕ κ ≃ ι) :
     ∃ φ : PauliAut ι, (∀ i, φ (Z (e (Sum.inl i))) = F.gen i) ∧
       (∀ j, φ (X (e (Sum.inr j))) = F.logX j) ∧ ∀ j, φ (Z (e (Sum.inr j))) = F.logZ j := by
-  sorry
+  obtain ⟨w, hw⟩ := hF.isSymplecticFamily_log.exists_extend_isotropic
+    Symp.form_nondegenerate Symp.form_isAlt
+    (fun i => (F.gen i).toSymp) hF.linearIndependent_gen
+    (fun i i' => Pauli.commute_iff.1 (hF.commute_gen_gen i i'))
+    (fun i j => Pauli.commute_iff.1 (hF.commute_gen_logX i j))
+    (fun i j => Pauli.commute_iff.1 (hF.commute_gen_logZ i j))
+  let e' : κ ⊕ ρ ≃ ι := (Equiv.sumComm κ ρ).trans e
+  let T : Tableau ι :=
+    { xImg := fun k => Sum.elim F.logX (fun i => herm (w i)) (e'.symm k)
+      zImg := fun k => Sum.elim F.logZ F.gen (e'.symm k)
+      isHermitian_xImg := fun k => by
+        cases e'.symm k with
+        | inl j => exact hF.isHermitian_logX j
+        | inr i => exact isHermitian_herm (w i)
+      isHermitian_zImg := fun k => by
+        cases e'.symm k with
+        | inl j => exact hF.isHermitian_logZ j
+        | inr i => exact hF.isHermitian_gen i
+      isSymplecticFamily := by
+        convert hw.comp e'.symm.injective using 1
+        · funext k; cases hk : e'.symm k <;> simp [hk]
+        · funext k; cases hk : e'.symm k <;> simp [hk] }
+  refine ⟨T.toPauliAut, fun i => ?_, fun j => ?_, fun j => ?_⟩
+  · have hi : e'.symm (e (Sum.inl i)) = Sum.inr i := e'.symm_apply_eq.2 rfl
+    simp [T, hi]
+  · have hj : e'.symm (e (Sum.inr j)) = Sum.inl j := e'.symm_apply_eq.2 rfl
+    simp [T, hj]
+  · have hj : e'.symm (e (Sum.inr j)) = Sum.inl j := e'.symm_apply_eq.2 rfl
+    simp [T, hj]
 
 end StabFrame
 
@@ -69,11 +91,6 @@ open Pauli
 
 variable {ι ρ : Type*} [Fintype ι] [DecidableEq ι]
 
--- SKEL unit=clifford.encoding size=M route=by `IsSymplecticFamily.exists_extend_isotropic` with
---   the empty family get partners `w` of `u = toSymp ∘ g`; by `exists_extend_basis` complete
---   `(w, u)` to a symplectic basis; choose a bijection of the index set of the basis with `ι`
---   extending `e` (cardinalities agree: `finrank = 2 |ι|`); the Hermitian lifts form a tableau;
---   take its automorphism
 /-- Every stabilizer has a Clifford encoder: a family of commuting independent Hermitian Pauli
 operators is the image, under a phase-fixing automorphism of the Pauli group, of the operators
 `Z` on any chosen distinct qubits (Gottesman, Section 6.4.1, p. 104). -/
@@ -81,12 +98,41 @@ theorem exists_apply_Z_eq (g : ρ → Pauli ι) (hH : ∀ i, (g i).IsHermitian)
     (hc : ∀ i i', Commute (g i) (g i'))
     (hli : LinearIndependent F2 fun i => (g i).toSymp) (e : ρ ↪ ι) :
     ∃ φ : PauliAut ι, ∀ i, φ (Z (e i)) = g i := by
-  sorry
+  classical
+  have : Fintype ρ := Fintype.ofInjective e e.injective
+  have h₀ : (Symp.form (ι := ι) (K := F2)).IsSymplecticFamily
+      (Empty.elim : Empty → Symp ι F2) Empty.elim :=
+    ⟨fun i => i.elim, fun i => i.elim, fun i => i.elim, fun i => i.elim⟩
+  obtain ⟨w, hw⟩ := h₀.exists_extend_isotropic Symp.form_nondegenerate Symp.form_isAlt
+    (fun i => (g i).toSymp) hli (fun i i' => Pauli.commute_iff.1 (hc i i'))
+    (fun _ j => j.elim) (fun _ j => j.elim)
+  have hw' : (Symp.form (ι := ι) (K := F2)).IsSymplecticFamily w (fun i => (g i).toSymp) :=
+    hw.comp Sum.inr_injective
+  obtain ⟨m, x', z', hfull, hcard⟩ :=
+    hw'.exists_extend_basis Symp.form_nondegenerate Symp.form_isAlt
+  rw [Module.finrank_fintype_fun_eq_card, Fintype.card_sum, ← two_mul] at hcard
+  have hsum := Fintype.card_congr (Equiv.Set.sumCompl (Set.range e))
+  rw [Fintype.card_sum, Fintype.card_congr (Equiv.ofInjective e e.injective).symm] at hsum
+  let ec : Fin m ≃ ↑((Set.range e)ᶜ) := Fintype.equivOfCardEq (by rw [Fintype.card_fin]; omega)
+  let e' : ρ ⊕ Fin m ≃ ι :=
+    (Equiv.sumCongr (Equiv.ofInjective e e.injective) ec).trans (Equiv.Set.sumCompl (Set.range e))
+  let T : Tableau ι :=
+    { xImg := fun k => herm (Sum.elim w x' (e'.symm k))
+      zImg := fun k => Sum.elim g (fun j => herm (z' j)) (e'.symm k)
+      isHermitian_xImg := fun _ => isHermitian_herm _
+      isHermitian_zImg := fun k => by
+        cases e'.symm k with
+        | inl i => exact hH i
+        | inr j => exact isHermitian_herm (z' j)
+      isSymplecticFamily := by
+        convert hfull.comp e'.symm.injective using 1
+        · funext k; exact toSymp_herm _
+        · funext k; cases hk : e'.symm k <;> simp [hk] }
+  refine ⟨T.toPauliAut, fun i => ?_⟩
+  have hi : e'.symm (e i) = Sum.inl i := e'.symm_apply_eq.2 rfl
+  simp [T, hi]
 
 omit [DecidableEq ι] in
--- SKEL unit=clifford.encoding size=S route=`ρ` is finite and `|ρ| ≤ |ι|` because an independent
---   isotropic family has at most `|ι|` members (`Symp.finrank_add_finrank_dual`); choose an
---   embedding `e`; apply `exists_apply_Z_eq` to `g` and `g'` and compose `φ' * φ⁻¹`
 /-- Any two stabilizers with the same number of independent generators are related by a
 Clifford operation, which can be chosen to match given generators: stabilizer codes with the
 same parameters `n` and `k` are equivalent under the Clifford group (Gottesman, Section 6.4.1,
@@ -97,7 +143,23 @@ theorem exists_apply_eq (g g' : ρ → Pauli ι) (hH : ∀ i, (g i).IsHermitian)
     (hc' : ∀ i i', Commute (g' i) (g' i'))
     (hli' : LinearIndependent F2 fun i => (g' i).toSymp) :
     ∃ φ : PauliAut ι, ∀ i, φ (g i) = g' i := by
-  sorry
+  classical
+  have : Finite ρ := hli.finite
+  have : Fintype ρ := Fintype.ofFinite ρ
+  have hW_iso : Symp.IsIsotropic (Submodule.span F2 (Set.range fun i => (g i).toSymp)) :=
+    LinearMap.BilinForm.isTotallyIsotropic_span_iff.2 <| by
+      rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
+      exact Pauli.commute_iff.1 (hc i j)
+  have hle : Fintype.card ρ ≤ Fintype.card ι := by
+    rw [← finrank_span_eq_card hli]
+    exact hW_iso.finrank_le
+  let e : ρ ↪ ι :=
+    ((Fintype.equivFin ρ).toEmbedding.trans (Fin.castLEEmb hle)).trans
+      (Fintype.equivFin ι).symm.toEmbedding
+  obtain ⟨φ, hφ⟩ := exists_apply_Z_eq g hH hc hli e
+  obtain ⟨φ', hφ'⟩ := exists_apply_Z_eq g' hH' hc' hli' e
+  refine ⟨φ' * φ⁻¹, fun i => ?_⟩
+  rw [mul_apply, ← hφ i, inv_apply_apply, hφ' i]
 
 end PauliAut
 
@@ -124,17 +186,33 @@ def mapAut (φ : PauliAut ι) (S : StabCode ι) : StabCode ι :=
 theorem coe_mapAut (φ : PauliAut ι) (S : StabCode ι) :
     ((S.mapAut φ : StabCode ι) : Set (Pauli ι)) = φ '' (S : Set (Pauli ι)) := rfl
 
--- SKEL unit=clifford.encoding size=S route=bases `M` of `S` and `M'` of `T` indexed by
---   `Fin S.rank` (`StabCode.exists_isBasis`, the second transported along `h`); they are
---   Hermitian, commuting and independent (`IsGeneratedBy.isHermitian`, `IsGeneratedBy.commute`,
---   `GenPauli.isIndependent_iff`), so `PauliAut.exists_apply_eq` gives `φ` with
---   `φ (M i) = M' i`; then `S.mapAut φ` and `T` are generated by the same family
---   (`IsGeneratedBy.map`, `IsGeneratedBy.unique`)
 /-- Two stabilizers on the same qubits with the same number of independent generators are
 related by a Clifford operation: stabilizer codes with the same parameters `n` and `k` are
 equivalent under the Clifford group (Gottesman, Section 6.4.1, p. 104). -/
 theorem exists_mapAut_eq {S T : StabCode ι} (h : S.rank = T.rank) :
     ∃ φ : PauliAut ι, S.mapAut φ = T := by
-  sorry
+  obtain ⟨M, hM⟩ := S.exists_isBasis
+  obtain ⟨M', hM'⟩ := T.exists_isBasis
+  let N : Fin S.rank → Pauli ι := M' ∘ finCongr h
+  have hN_gen : T.IsGeneratedBy N := by
+    unfold IsGeneratedBy
+    rw [Function.Surjective.range_comp (finCongr h).surjective]
+    exact hM'.isGeneratedBy
+  obtain ⟨φ, hφ⟩ := PauliAut.exists_apply_eq M N
+    (fun i => hM.isGeneratedBy.isHermitian i)
+    (fun i j => hM.isGeneratedBy.commute i j)
+    (GenPauli.isIndependent_iff.1 hM.isIndependent)
+    (fun i => hN_gen.isHermitian i)
+    (fun i j => hN_gen.commute i j)
+    ((GenPauli.isIndependent_iff.1 hM'.isIndependent).comp _ (finCongr h).injective)
+  refine ⟨φ, ?_⟩
+  have hgen : (S.mapAut φ).IsGeneratedBy N := by
+    have hmap := hM.isGeneratedBy.map
+      ((PauliAut.toMulAut φ : Pauli ι ≃* Pauli ι) : Pauli ι →* Pauli ι)
+      (by change φ (-1) = -1; rw [PauliAut.apply_neg, map_one])
+    have hfun : (fun i => ((PauliAut.toMulAut φ : Pauli ι ≃* Pauli ι) : Pauli ι →* Pauli ι) (M i)) =
+        N := funext hφ
+    rwa [hfun] at hmap
+  exact hgen.unique hN_gen
 
 end StabCode

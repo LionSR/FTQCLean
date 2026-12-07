@@ -87,15 +87,23 @@ theorem errorSpace_mono (S : StabCode ι) {r r' : ℕ} (h : r ≤ r') :
     S.errorSpace r ≤ S.errorSpace r' :=
   Submodule.span_mono fun _ ⟨E, hE, ψ, hψ, hφ⟩ => ⟨E, hE.trans h, ψ, hψ, hφ⟩
 
--- SKEL unit=stab.decoder size=S route=`toMatrix E` maps the code space onto the
---   syndrome space of `syndrome M E` (`map_syndromeSpace`, `IsGeneratedBy.syndromeSpace_zero`);
---   `Submodule.span_le` and `iSup_le`
 /-- The code states with at most `r` errors are the sum of the syndrome spaces of the syndromes
 of the Pauli operators of weight at most `r` (Gottesman, Definition 10.7, p. 166). -/
 theorem IsGeneratedBy.errorSpace_eq {M : κ → Pauli ι} (h : S.IsGeneratedBy M) (r : ℕ) :
     S.errorSpace r =
       ⨆ s ∈ {s : κ → F2 | ∃ E : Pauli ι, E.weight ≤ r ∧ syndrome M E = s}, syndromeSpace M s := by
-  sorry
+  refine le_antisymm ?_ ?_
+  · rw [errorSpace, Submodule.span_le]
+    rintro _ ⟨E, hE, ψ, hψ, rfl⟩
+    have hmem : toMatrix E *ᵥ ψ ∈ syndromeSpace M (syndrome M E) := by
+      rw [← zero_add (syndrome M E)]
+      exact toMatrix_mulVec_mem_syndromeSpace E (h.syndromeSpace_zero.symm ▸ hψ)
+    exact Submodule.mem_iSup_of_mem (syndrome M E) (Submodule.mem_iSup_of_mem ⟨E, hE, rfl⟩ hmem)
+  · refine iSup₂_le fun s ⟨E, hE, hs⟩ => ?_
+    rw [← hs, ← zero_add (syndrome M E), ← map_syndromeSpace, h.syndromeSpace_zero,
+      Submodule.map_le_iff_le_comap]
+    intro ψ hψ
+    exact toMatrix_mulVec_mem_errorSpace hE hψ
 
 end ErrorSpace
 
@@ -122,20 +130,20 @@ representative `dec s` and then the encoder (Gottesman, Definition 10.8, p. 167)
 noncomputable def decodeKraus (s : κ → F2) : Matrix (lam → F2) (ι → F2) ℂ :=
   (F.encoderMatrix z)ᴴ * toMatrix (F.dec s)⁻¹
 
--- SKEL unit=stab.decoder size=S route=entrywise from the definitions with
---   `conjTranspose_toMatrix` and `Matrix.conjTranspose_mul`
 /-- The Kraus operators of the ideal decoder are the blocks of rows of the adjoint of `embed`:
 the ideal decoder is the change to logical and syndrome coordinates followed by the measurement
 of the syndrome coordinate (Gottesman, Definition 10.8, p. 167). -/
 theorem decodeKraus_eq_submatrix (s : κ → F2) :
     F.decodeKraus z s = ((F.embed z)ᴴ).submatrix (fun x : lam → F2 => (x, s)) id := by
-  sorry
+  have hsub : (F.embed z).submatrix id (fun x : lam → F2 => (x, s)) =
+      toMatrix (F.dec s) * F.encoderMatrix z := by
+    ext c x
+    rfl
+  rw [decodeKraus, ← conjTranspose_toMatrix, ← Matrix.conjTranspose_mul, ← hsub]
+  rfl
 
 variable [Fintype κ]
 
--- SKEL unit=stab.decoder size=M route=`toMatrix_mul_embed` at the syndrome zero with
---   `embed_submatrix_zero`, then `decodeKraus_eq_submatrix` and
---   `conjTranspose_embed_mul_embed` select the block of rows with syndrome `s`
 /-- The ideal decoder applied after the Pauli error `E` on an encoded state observes the
 syndrome of `E` and returns the state acted on by the logical operator `logicalAction E 0`
 (Gottesman, Section 3.4.3, p. 55). With `Frame.logicalAction_toSymp_eq_zero` this is the
@@ -143,21 +151,25 @@ correction of the errors of weight at most `t` by a code of distance at least `2
 theorem decodeKraus_mul_toMatrix_mul_encoderMatrix (E : Pauli ι) (s : κ → F2) :
     F.decodeKraus z s * toMatrix E * F.encoderMatrix z =
       if s = F.syndrome E then toMatrix (F.logicalAction E 0) else 0 := by
-  sorry
+  ext y x
+  have h1 : (F.decodeKraus z s * toMatrix E * F.encoderMatrix z) y x =
+      ((F.embed z)ᴴ * toMatrix E * F.embed z) (y, s) (x, 0) := by
+    rw [decodeKraus_eq_submatrix, ← embed_submatrix_zero]
+    simp only [Matrix.mul_apply, Matrix.submatrix_apply, id_eq]
+  rw [h1, F.conjTranspose_embed_mul_toMatrix_mul_embed z E, decodedMatrix_apply, zero_add]
+  split_ifs <;> rfl
 
 variable [DecidableEq κ]
 
--- SKEL unit=stab.decoder size=S route=`decodeKraus_eq_submatrix` and
---   `embed_mul_conjTranspose`, summing the entries over the pairs `(x, s)`
 /-- The ideal decoder is trace preserving (Gottesman, Definition 10.8, p. 167). -/
 theorem sum_conjTranspose_decodeKraus_mul_self :
     ∑ s, (F.decodeKraus z s)ᴴ * F.decodeKraus z s = 1 := by
-  sorry
+  rw [← F.embed_mul_conjTranspose z]
+  ext c d
+  simp only [Matrix.sum_apply, Matrix.mul_apply, decodeKraus_eq_submatrix,
+    Matrix.conjTranspose_apply, Matrix.submatrix_apply, id_eq, star_star]
+  rw [Finset.sum_comm, Fintype.sum_prod_type]
 
--- SKEL unit=stab.decoder size=M route=by `IsGeneratedBy.errorSpace_eq` the space is the
---   sum of the syndrome spaces of the selected syndromes, and the columns `(x, s)` of `embed`
---   form an orthonormal basis of the syndrome space of `s`; so `embed * (1 ⊗ filter) * embedᴴ`
---   is Hermitian, idempotent, with that range, and the orthogonal projector is unique
 /-- In logical and syndrome coordinates the projector onto the code states with at most `r`
 errors is the identity on the logical qubits tensored with the filter on the syndromes
 (Gottesman, Definition 10.7, p. 166). -/
@@ -165,7 +177,93 @@ theorem projMatrix_errorSpace (r : ℕ) :
     (S.errorSpace r).projMatrix =
       F.embed z * ((1 : Matrix (lam → F2) (lam → F2) ℂ) ⊗ₖ syndromeFilter F.gen r) *
         (F.embed z)ᴴ := by
-  sorry
+  classical
+  let p : (κ → F2) → Prop := fun s => ∃ E : Pauli ι, E.weight ≤ r ∧ F.syndrome E = s
+  let D : Matrix ((lam → F2) × (κ → F2)) ((lam → F2) × (κ → F2)) ℂ :=
+    (1 : Matrix (lam → F2) (lam → F2) ℂ) ⊗ₖ syndromeFilter F.gen r
+  let P : Matrix (ι → F2) (ι → F2) ℂ := F.embed z * D * (F.embed z)ᴴ
+  change (S.errorSpace r).projMatrix = P
+  have hD : D =
+      Matrix.diagonal fun xs : (lam → F2) × (κ → F2) => if p xs.2 then (1 : ℂ) else 0 := by
+    ext ⟨y, t⟩ ⟨x, s⟩
+    simp only [D, syndromeFilter, Matrix.kroneckerMap_apply, Matrix.one_apply,
+      Matrix.diagonal_apply, Prod.mk.injEq, p, Frame.syndrome]
+    split_ifs <;> simp_all
+  have hP_herm : P.IsHermitian := by
+    have hD_herm : D.IsHermitian := by
+      rw [hD, Matrix.IsHermitian]
+      ext a b
+      simp only [Matrix.conjTranspose_apply, Matrix.diagonal_apply]
+      split_ifs <;> simp_all
+    dsimp only [P]
+    rw [Matrix.IsHermitian, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
+      Matrix.conjTranspose_conjTranspose, hD_herm.eq, ← Matrix.mul_assoc]
+  have hcol : ∀ (x : lam → F2) (s : κ → F2),
+      F.embed z *ᵥ Pi.single (x, s) 1 ∈ syndromeSpace F.gen s := by
+    intro x s
+    have heq : F.embed z *ᵥ Pi.single (x, s) 1 =
+        toMatrix (F.dec s) *ᵥ (toMatrix (F.toHom (ofX x)) *ᵥ z.vec) := by
+      funext c
+      simp [embed_apply]
+    rw [heq]
+    have hmem : toMatrix (F.toHom (ofX x)) *ᵥ z.vec ∈ syndromeSpace F.gen 0 := by
+      rw [F.isBasis.isGeneratedBy.syndromeSpace_zero]
+      exact toMatrix_mulVec_mem_codeSpace (F.toHom_mem_normalizer (ofX x)) z.mem_codeSpace
+    have hmem' := toMatrix_mulVec_mem_syndromeSpace (F.dec s) hmem
+    rwa [zero_add, F.syndrome_dec] at hmem'
+  have hP_mem : ∀ ψ, P *ᵥ ψ ∈ S.errorSpace r := by
+    intro ψ
+    have hexpand : ∀ w : (lam → F2) × (κ → F2) → ℂ,
+        F.embed z *ᵥ w = ∑ xs, w xs • (F.embed z *ᵥ Pi.single xs 1) := by
+      intro w
+      funext c
+      simp [Matrix.mulVec, dotProduct, Finset.sum_apply, mul_comm]
+    dsimp only [P]
+    rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hexpand]
+    refine Submodule.sum_mem _ fun xs _ => ?_
+    have hval : (D *ᵥ ((F.embed z)ᴴ *ᵥ ψ)) xs =
+        (if p xs.2 then (1 : ℂ) else 0) * ((F.embed z)ᴴ *ᵥ ψ) xs := by
+      rw [hD, Matrix.mulVec_diagonal]
+    rw [hval]
+    split_ifs with hp
+    · rw [one_mul]
+      refine Submodule.smul_mem _ _ ?_
+      rw [F.isBasis.isGeneratedBy.errorSpace_eq r]
+      exact Submodule.mem_iSup_of_mem xs.2 (Submodule.mem_iSup_of_mem hp (hcol xs.1 xs.2))
+    · rw [zero_mul, zero_smul]
+      exact Submodule.zero_mem _
+  have hP_fix : ∀ ψ ∈ S.errorSpace r, P *ᵥ ψ = ψ := by
+    have hle : S.errorSpace r ≤ LinearMap.eqLocus P.mulVecLin LinearMap.id := by
+      rw [F.isBasis.isGeneratedBy.errorSpace_eq r]
+      refine iSup₂_le fun s hs ψ hψ => ?_
+      change P *ᵥ ψ = ψ
+      have hDv : D *ᵥ ((F.embed z)ᴴ *ᵥ ψ) = (F.embed z)ᴴ *ᵥ ψ := by
+        funext ⟨x, t⟩
+        rw [hD, Matrix.mulVec_diagonal]
+        by_cases hts : t = s
+        · subst hts
+          have hpt : p t := hs
+          simp [hpt]
+        · have hzero : ((F.embed z)ᴴ *ᵥ ψ) (x, t) = 0 := by
+            have hdot : ((F.embed z)ᴴ *ᵥ ψ) (x, t) =
+                star (F.embed z *ᵥ Pi.single (x, t) 1) ⬝ᵥ ψ := by
+              rw [← Matrix.star_dotProduct_conjTranspose_mulVec, ← Pi.single_star, star_one,
+                single_one_dotProduct]
+            rw [hdot]
+            exact star_dotProduct_eq_zero_of_mem_syndromeSpace
+              F.isBasis.isGeneratedBy.isHermitian hts (hcol x t) hψ
+          rw [hzero, mul_zero]
+      dsimp only [P]
+      rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hDv, Matrix.mulVec_mulVec,
+        F.embed_mul_conjTranspose z, Matrix.one_mulVec]
+    exact fun ψ hψ => hle hψ
+  apply Matrix.toLin'.injective
+  refine LinearMap.ext fun φ => ?_
+  simp only [Matrix.toLin'_apply]
+  refine eq_of_forall_star_dotProduct_eq ((S.errorSpace r).projMatrix_mulVec_mem φ) (hP_mem φ)
+    fun ψ hψ => ?_
+  rw [(S.errorSpace r).star_dotProduct_projMatrix_mulVec hψ, Matrix.star_dotProduct_mulVec,
+    hP_herm.eq, hP_fix ψ hψ]
 
 end Frame
 

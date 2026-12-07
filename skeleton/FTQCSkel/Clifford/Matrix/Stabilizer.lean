@@ -51,10 +51,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Clifford operations on code spaces -/
 
--- SKEL unit=clifford.matrix.stabilizer size=S route=`U ψ` is fixed by `toMatrix (φ P)` when `ψ`
---   is fixed by `toMatrix P`, by `h`; conversely, for `χ` fixed by all `toMatrix (φ P)`, the
---   vector `Uᴴ χ` is fixed by all `toMatrix P` (multiply `h` by `Uᴴ` on both sides) and
---   `U (Uᴴ χ) = χ`
 /-- A unitary that conjugates the matrix of every Pauli operator `P` to the matrix of `φ P`
 maps the code space of a set `S` of Pauli operators onto the code space of the image `φ '' S`
 (Gottesman, Procedure 6.3, p. 95: the output state lies in the stabilizer code with generators
@@ -63,7 +59,23 @@ theorem map_fixedSpace_of_forall_mul_eq {U : Matrix (ι → F2) (ι → F2) ℂ}
     (hU : U ∈ Matrix.unitaryGroup (ι → F2) ℂ) (φ : PauliAut ι)
     (h : ∀ P : Pauli ι, U * toMatrix P = toMatrix (φ P) * U) (S : Set (Pauli ι)) :
     (fixedSpace S).map U.mulVecLin = fixedSpace (φ '' S) := by
-  sorry
+  have hUU : U * Uᴴ = 1 := Unitary.mul_star_self_of_mem hU
+  have hU'U : Uᴴ * U = 1 := Unitary.star_mul_self_of_mem hU
+  ext χ
+  simp only [Submodule.mem_map, mem_fixedSpace, Matrix.mulVecLin_apply, Set.forall_mem_image]
+  constructor
+  · rintro ⟨ψ, hψ, rfl⟩ P hP
+    rw [Matrix.mulVec_mulVec, ← h P, ← Matrix.mulVec_mulVec, hψ P hP]
+  · intro hχ
+    refine ⟨Uᴴ *ᵥ χ, fun P hP => ?_, by rw [Matrix.mulVec_mulVec, hUU, Matrix.one_mulVec]⟩
+    have hconj : toMatrix P * Uᴴ = Uᴴ * toMatrix (φ P) := by
+      calc toMatrix P * Uᴴ
+          = (Uᴴ * U) * toMatrix P * Uᴴ := by rw [hU'U, Matrix.one_mul]
+        _ = Uᴴ * (U * toMatrix P) * Uᴴ := by simp only [Matrix.mul_assoc]
+        _ = Uᴴ * (toMatrix (φ P) * U) * Uᴴ := by rw [h P]
+        _ = Uᴴ * toMatrix (φ P) * (U * Uᴴ) := by simp only [Matrix.mul_assoc]
+        _ = Uᴴ * toMatrix (φ P) := by rw [hUU, Matrix.mul_one]
+    rw [Matrix.mulVec_mulVec, hconj, ← Matrix.mulVec_mulVec, hχ hP]
 
 end Pauli
 
@@ -73,15 +85,14 @@ open Pauli
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
--- SKEL unit=clifford.matrix.stabilizer size=S route=`Pauli.map_fixedSpace_of_forall_mul_eq` with
---   `φ = conjAut U`; the hypothesis from `toMatrix_conjAut` and unitarity
 /-- A Clifford unitary maps the code space of a set `S` of Pauli operators onto the code space
 of its image under conjugation (Gottesman, Procedure 6.3, p. 95). -/
 theorem map_fixedSpace (U : Clifford ι) (S : Set (Pauli ι)) :
     (fixedSpace S).map
         ((U : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ).mulVecLin =
-      fixedSpace (conjAut U '' S) := by
-  sorry
+      fixedSpace (conjAut U '' S) :=
+  Pauli.map_fixedSpace_of_forall_mul_eq (U : Matrix.unitaryGroup (ι → F2) ℂ).2 (conjAut U)
+    (fun P => by rw [toMatrix_conjAut, Matrix.mul_assoc, conjTranspose_mul_self, Matrix.mul_one]) S
 
 /-- A Clifford unitary maps the code space of a stabilizer onto the code space of the image
 stabilizer (Gottesman, Procedure 6.3, p. 95). -/
@@ -105,57 +116,120 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 noncomputable def measProj (P : Pauli ι) (b : F2) : Matrix (ι → F2) (ι → F2) ℂ :=
   (1 / 2 : ℂ) • (1 + toMatrix (signed b P))
 
--- SKEL unit=clifford.matrix.stabilizer size=S route=`toMatrix (signed b P) *ᵥ ψ = ψ` by
---   `mem_fixedSpace`; then `(1/2) • (ψ + ψ) = ψ`
+omit [DecidableEq ι] in
+private theorem isHermitian_signed {b : F2} {P : Pauli ι} (hP : P.IsHermitian) :
+    (signed b P).IsHermitian := by
+  rcases F2.eq_zero_or_eq_one b with rfl | rfl
+  · simpa using hP
+  · rw [signed_one, GenPauli.isHermitian_iff_mul_self, neg_mul_neg]
+    exact GenPauli.isHermitian_iff_mul_self.1 hP
+
+private theorem measProj_isHermitian {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
+    (measProj P b).IsHermitian := by
+  have hhalf : star (1 / 2 : ℂ) = 1 / 2 := by norm_num
+  rw [measProj, Matrix.IsHermitian, Matrix.conjTranspose_smul, hhalf, Matrix.conjTranspose_add,
+    Matrix.conjTranspose_one, (isHermitian_toMatrix_iff.2 (isHermitian_signed hP)).eq]
+
+private theorem toMatrix_signed_mul_measProj {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
+    toMatrix (signed b P) * measProj P b = measProj P b := by
+  rw [measProj, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one,
+    toMatrix_mul_self_of_isHermitian (isHermitian_signed hP), add_comm]
+
+private theorem measProj_mul_self {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
+    measProj P b * measProj P b = measProj P b := by
+  calc measProj P b * measProj P b
+      = (1 / 2 : ℂ) • (1 + toMatrix (signed b P)) * measProj P b := rfl
+    _ = (1 / 2 : ℂ) • (measProj P b + toMatrix (signed b P) * measProj P b) := by
+        rw [Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul]
+    _ = (1 / 2 : ℂ) • ((2 : ℂ) • measProj P b) := by
+        rw [toMatrix_signed_mul_measProj hP b, two_smul]
+    _ = measProj P b := by
+        rw [smul_smul, show (1 / 2 : ℂ) * 2 = 1 by norm_num, one_smul]
+
+private theorem commute_toMatrix_measProj {N P : Pauli ι} (h : Commute N P) (b : F2) :
+    Commute (toMatrix N) (measProj P b) := by
+  have hM : Commute (toMatrix N) (toMatrix (signed b P)) :=
+    GenPauli.toMatrix_commute phaseChar
+      ((GenPauli.commute_congr rfl (toSymp_signed b P).symm).1 h)
+  simp only [measProj, Commute, SemiconjBy, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add,
+    Matrix.add_mul, Matrix.mul_one, Matrix.one_mul, hM.eq]
+
+private theorem measProj_mul_toMatrix_of_not_commute {M P : Pauli ι} (h : ¬ Commute M P)
+    (b : F2) : measProj P b * toMatrix M = toMatrix M * measProj P (b + 1) := by
+  have hPM : ¬ Commute (signed b P) M := fun hc =>
+    h ((GenPauli.commute_congr rfl (toSymp_signed b P)).1 hc.symm)
+  have hanti : signed b P * M = M * signed (b + 1) P := by
+    rw [signed_add_one, mul_neg]
+    exact (commute_or_mul_eq_neg_mul _ _).resolve_left hPM
+  have hmat : toMatrix (signed b P) * toMatrix M = toMatrix M * toMatrix (signed (b + 1) P) := by
+    rw [← map_mul, hanti, map_mul]
+  simp only [measProj, Matrix.smul_mul, Matrix.mul_smul, Matrix.add_mul, Matrix.mul_add,
+    Matrix.one_mul, Matrix.mul_one, hmat]
+
 /-- If `(-1)^b P` is in the stabilizer of the state, the measurement of `P` gives the outcome
 `(-1)^b` with certainty and does not change the state (Gottesman, Procedure 6.4, p. 99,
 step (c)). -/
 theorem measProj_mulVec_of_mem {S : Set (Pauli ι)} {P : Pauli ι} {b : F2}
     (h : signed b P ∈ S) {ψ : (ι → F2) → ℂ} (hψ : ψ ∈ fixedSpace S) :
     measProj P b *ᵥ ψ = ψ := by
-  sorry
+  rw [measProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec, hψ _ h, ← two_smul ℂ ψ,
+    smul_smul, show (1 / 2 : ℂ) * 2 = 1 by norm_num, one_smul]
 
--- SKEL unit=clifford.matrix.stabilizer size=S route=`signed b P = -signed (b + 1) P`
---   (`signed_add_one`, `neg_neg`), `toMatrix_neg`; so `toMatrix (signed b P) *ᵥ ψ = -ψ`
 /-- If `-(-1)^b P` is in the stabilizer of the state, the outcome `(-1)^b` does not occur
 (Gottesman, Procedure 6.4, p. 99, step (c)). -/
 theorem measProj_mulVec_of_neg_mem {S : Set (Pauli ι)} {P : Pauli ι} {b : F2}
     (h : signed (b + 1) P ∈ S) {ψ : (ι → F2) → ℂ} (hψ : ψ ∈ fixedSpace S) :
     measProj P b *ᵥ ψ = 0 := by
-  sorry
+  have hneg : signed b P = -signed (b + 1) P := by
+    rw [signed_add_one, neg_neg]
+  rw [measProj, hneg, toMatrix_neg, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec,
+    Matrix.neg_mulVec, hψ _ h, add_neg_cancel, smul_zero]
 
--- SKEL unit=clifford.matrix.stabilizer size=M route=`Π = measProj P b` is a Hermitian idempotent
---   because `signed b P` is Hermitian (`toMatrix_mul_self_of_isHermitian`,
---   `isHermitian_toMatrix_iff`), so the left side is `star ψ ⬝ᵥ Π *ᵥ ψ
---   = (1/2) (star ψ ⬝ᵥ ψ ± star ψ ⬝ᵥ toMatrix P *ᵥ ψ)`. The last term vanishes: with `M ψ = ψ`
---   and `M P = - P M` (`Pauli.commute_or_mul_eq_neg_mul`), unitarity of `toMatrix M` gives
---   `⟨ψ, P ψ⟩ = ⟨M ψ, P M ψ⟩ = -⟨M ψ, M P ψ⟩ = -⟨ψ, P ψ⟩`
 /-- When some element of the stabilizer of the state does not commute with the measured
 Hermitian Pauli operator `P`, each of the two outcomes has probability `1/2` (Gottesman,
 Section 6.2.3, p. 96). -/
 theorem star_measProj_mulVec {S : Set (Pauli ι)} {P : Pauli ι} (hP : P.IsHermitian)
     (h : ∃ M ∈ S, ¬ Commute M P) (b : F2) {ψ : (ι → F2) → ℂ} (hψ : ψ ∈ fixedSpace S) :
     star (measProj P b *ᵥ ψ) ⬝ᵥ (measProj P b *ᵥ ψ) = (1 / 2 : ℂ) * (star ψ ⬝ᵥ ψ) := by
-  sorry
+  obtain ⟨M, hM, hMP⟩ := h
+  have hPM : ¬ Commute (signed b P) M := fun hc =>
+    hMP ((GenPauli.commute_congr rfl (toSymp_signed b P)).1 hc.symm)
+  have hanti : signed b P * M = -(M * signed b P) :=
+    (commute_or_mul_eq_neg_mul _ _).resolve_left hPM
+  have hMψ : toMatrix M *ᵥ ψ = ψ := hψ M hM
+  have hMunit : (toMatrix M)ᴴ * toMatrix M = 1 :=
+    Unitary.star_mul_self_of_mem (toMatrix_mem_unitaryGroup M)
+  have hneg : star ψ ⬝ᵥ (toMatrix (signed b P) *ᵥ ψ) =
+      -(star ψ ⬝ᵥ (toMatrix (signed b P) *ᵥ ψ)) := by
+    calc star ψ ⬝ᵥ (toMatrix (signed b P) *ᵥ ψ)
+        = star (toMatrix M *ᵥ ψ) ⬝ᵥ (toMatrix (signed b P) *ᵥ (toMatrix M *ᵥ ψ)) := by
+          rw [hMψ]
+      _ = star (toMatrix M *ᵥ ψ) ⬝ᵥ ((toMatrix (signed b P) * toMatrix M) *ᵥ ψ) := by
+          rw [Matrix.mulVec_mulVec]
+      _ = star (toMatrix M *ᵥ ψ) ⬝ᵥ ((-(toMatrix M * toMatrix (signed b P))) *ᵥ ψ) := by
+          rw [← map_mul, hanti, toMatrix_neg, map_mul]
+      _ = -(star (toMatrix M *ᵥ ψ) ⬝ᵥ (toMatrix M *ᵥ (toMatrix (signed b P) *ᵥ ψ))) := by
+          rw [Matrix.neg_mulVec, dotProduct_neg, ← Matrix.mulVec_mulVec]
+      _ = -(star ψ ⬝ᵥ (toMatrix (signed b P) *ᵥ ψ)) := by
+          rw [Matrix.star_mulVec_dotProduct_mulVec_of_isometry hMunit]
+  have hzero : star ψ ⬝ᵥ (toMatrix (signed b P) *ᵥ ψ) = 0 :=
+    CharZero.eq_neg_self_iff.1 hneg
+  rw [Matrix.star_mulVec_dotProduct_mulVec, (measProj_isHermitian hP b).eq,
+    measProj_mul_self hP b, measProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec,
+    dotProduct_smul, dotProduct_add, smul_eq_mul, hzero, add_zero]
 
--- SKEL unit=clifford.matrix.stabilizer size=S route=by `fixedSpace_closure` check the
---   generators of `measureSubgroup`: `toMatrix (signed b P) * measProj P b = measProj P b`
---   (Hermitian, squares to one); an `N ∈ S` commuting with `P` commutes with `measProj P b`
---   and fixes `ψ`
 /-- After the measurement of a Hermitian Pauli operator `P` with outcome `(-1)^b` on a state
 stabilized by `S`, the state is stabilized by `(-1)^b P` and by the elements of `S` commuting
 with `P` (Gottesman, Section 6.2.3, p. 97). -/
 theorem measProj_mulVec_mem {S : Subgroup (Pauli ι)} {P : Pauli ι} (hP : P.IsHermitian)
     (b : F2) {ψ : (ι → F2) → ℂ} (hψ : ψ ∈ fixedSpace (S : Set (Pauli ι))) :
     measProj P b *ᵥ ψ ∈ fixedSpace (measureSubgroup S P b : Set (Pauli ι)) := by
-  sorry
+  rw [measureSubgroup, fixedSpace_closure, mem_fixedSpace]
+  rintro Q (rfl | ⟨hQ, hQP⟩)
+  · rw [Matrix.mulVec_mulVec, toMatrix_signed_mul_measProj hP b]
+  · rw [Matrix.mulVec_mulVec, (commute_toMatrix_measProj hQP b).eq, ← Matrix.mulVec_mulVec,
+      hψ Q hQ]
 
--- SKEL unit=clifford.matrix.stabilizer size=M route=`≤` is `measProj_mulVec_mem`. `≥`: for `χ`
---   in the right side put `ψ = χ + toMatrix M *ᵥ χ`. It is fixed by `M` (`M * M = 1` since
---   `-1 ∉ S`) and by the elements of `S` commuting with `P` (`S` is abelian), hence by `S`
---   (every element of `S` is `N` or `M * N` with `N` commuting with `P`). And
---   `measProj P b * toMatrix M = toMatrix M * measProj P (b + 1)` with
---   `measProj P (b + 1) *ᵥ χ = 0`, so `measProj P b *ᵥ ψ = χ`
 /-- For a stabilizer `S`, a Hermitian Pauli operator `P` and an element of `S` not commuting
 with `P`: the projection of the outcome `(-1)^b` maps the code space of `S` onto the code space
 of the stabilizer `Pauli.measureSubgroup S P b`. With `Pauli.star_measProj_mulVec`, which says
@@ -166,7 +240,62 @@ theorem map_measProj_fixedSpace {S : Subgroup (Pauli ι)} (hS : (-1 : Pauli ι) 
     {P : Pauli ι} (hP : P.IsHermitian) (h : ∃ M ∈ S, ¬ Commute M P) (b : F2) :
     (fixedSpace (S : Set (Pauli ι))).map (measProj P b).mulVecLin =
       fixedSpace (measureSubgroup S P b : Set (Pauli ι)) := by
-  sorry
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨ψ, hψ, rfl⟩
+    exact measProj_mulVec_mem hP b hψ
+  · intro χ hχ
+    obtain ⟨M, hM, hMP⟩ := h
+    have hMsq : M * M = 1 :=
+      (mul_self_eq_one_or M).resolve_right fun hneg => hS (hneg ▸ S.mul_mem hM hM)
+    have hComm : ∀ A ∈ S, ∀ B ∈ S, Commute A B := fun A hA B hB =>
+      (commute_or_mul_eq_neg_mul A B).resolve_right fun hAB => hS <| by
+        have hmem : A * B * (B * A)⁻¹ ∈ S :=
+          S.mul_mem (S.mul_mem hA hB) (S.inv_mem (S.mul_mem hB hA))
+        rwa [hAB, neg_mul, mul_inv_cancel] at hmem
+    have hMP1 : Symp.form M.toSymp P.toSymp = 1 :=
+      F2.eq_one_of_ne_zero fun h0 => hMP (commute_iff.2 h0)
+    let ψ : (ι → F2) → ℂ := χ + toMatrix M *ᵥ χ
+    have hMψ : toMatrix M *ᵥ ψ = ψ := by
+      simp only [ψ, Matrix.mulVec_add, Matrix.mulVec_mulVec, ← map_mul, hMsq, map_one,
+        Matrix.one_mulVec, add_comm]
+    have hNψ : ∀ N ∈ S, Commute N P → toMatrix N *ᵥ ψ = ψ := by
+      intro N hN hNP
+      have hNχ : toMatrix N *ᵥ χ = χ :=
+        hχ N (Subgroup.subset_closure (Or.inr ⟨hN, hNP⟩))
+      have hNM : toMatrix N * toMatrix M = toMatrix M * toMatrix N :=
+        (GenPauli.toMatrix_commute phaseChar (hComm N hN M hM)).eq
+      simp only [ψ, Matrix.mulVec_add, Matrix.mulVec_mulVec, hNM, hNχ]
+      rw [← Matrix.mulVec_mulVec, hNχ]
+    refine ⟨ψ, fun Q hQ => ?_, ?_⟩
+    · by_cases hQP : Commute Q P
+      · exact hNψ Q hQ hQP
+      · have hQP1 : Symp.form Q.toSymp P.toSymp = 1 :=
+          F2.eq_one_of_ne_zero fun h0 => hQP (commute_iff.2 h0)
+        have hMQP : Commute (M * Q) P := by
+          rw [commute_iff, GenPauli.toSymp_mul, map_add, LinearMap.add_apply, hMP1, hQP1,
+            F2.add_self]
+        have hMQ_eq : M * (M * Q) = Q := by
+          rw [← mul_assoc, hMsq, one_mul]
+        calc toMatrix Q *ᵥ ψ
+            = toMatrix (M * (M * Q)) *ᵥ ψ := by rw [hMQ_eq]
+          _ = toMatrix M *ᵥ (toMatrix (M * Q) *ᵥ ψ) := by
+              rw [map_mul, ← Matrix.mulVec_mulVec]
+          _ = toMatrix M *ᵥ ψ := by rw [hNψ (M * Q) (S.mul_mem hM hQ) hMQP]
+          _ = ψ := hMψ
+    · have hPχ : signed b P ∈ measureSubgroup S P b := Subgroup.subset_closure (Or.inl rfl)
+      have h1 : measProj P b *ᵥ χ = χ := measProj_mulVec_of_mem hPχ hχ
+      have h2 : measProj P (b + 1) *ᵥ χ = 0 := by
+        have hmem : signed (b + 1 + 1) P ∈ measureSubgroup S P b := by
+          rwa [add_assoc, F2.add_self, add_zero]
+        exact measProj_mulVec_of_neg_mem hmem hχ
+      change measProj P b *ᵥ ψ = χ
+      calc measProj P b *ᵥ ψ
+          = measProj P b *ᵥ χ + measProj P b *ᵥ (toMatrix M *ᵥ χ) := Matrix.mulVec_add _ _ _
+        _ = χ + (measProj P b * toMatrix M) *ᵥ χ := by rw [h1, Matrix.mulVec_mulVec]
+        _ = χ + (toMatrix M * measProj P (b + 1)) *ᵥ χ := by
+            rw [measProj_mul_toMatrix_of_not_commute hMP b]
+        _ = χ + toMatrix M *ᵥ (measProj P (b + 1) *ᵥ χ) := by rw [← Matrix.mulVec_mulVec]
+        _ = χ := by rw [h2, Matrix.mulVec_zero, add_zero]
 
 end Pauli
 
@@ -176,10 +305,33 @@ open Pauli
 
 variable {ι ρ κ : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq ρ]
 
--- SKEL unit=clifford.matrix.stabilizer size=S route=if `logX j` commutes with `P` it commutes
---   with `measProj P b` and the new operator is the old one. Otherwise the new operator is
---   `logX j * gen i₀`, which commutes with `P`, and `toMatrix (gen i₀) *ᵥ ψ = ψ`:
---   `Π X̄ ψ = Π X̄ M ψ = (X̄ M) Π ψ`
+omit [DecidableEq ρ] in
+private theorem measProj_mul_adj_mulVec {F : StabFrame ι ρ κ} {P Q : Pauli ι} {i₀ : ρ}
+    (h : ¬ Commute (F.gen i₀) P) (b : F2) {ψ : (ι → F2) → ℂ}
+    (hψ : ψ ∈ fixedSpace (F.stabilizer : Set (Pauli ι))) :
+    measProj P b *ᵥ (toMatrix Q *ᵥ ψ) =
+      toMatrix (if Commute Q P then Q else Q * F.gen i₀) *ᵥ (measProj P b *ᵥ ψ) := by
+  by_cases hQP : Commute Q P
+  · simp only [hQP, ↓reduceIte]
+    rw [Matrix.mulVec_mulVec, ← (commute_toMatrix_measProj hQP b).eq, ← Matrix.mulVec_mulVec]
+  · simp only [hQP, ↓reduceIte]
+    have hform0 : Symp.form (F.gen i₀).toSymp P.toSymp = 1 :=
+      F2.eq_one_of_ne_zero fun h0 => h (Pauli.commute_iff.2 h0)
+    have hformQ : Symp.form Q.toSymp P.toSymp = 1 :=
+      F2.eq_one_of_ne_zero fun h0 => hQP (Pauli.commute_iff.2 h0)
+    have hQMP : Commute (Q * F.gen i₀) P := by
+      rw [Pauli.commute_iff, GenPauli.toSymp_mul, map_add, LinearMap.add_apply, hformQ, hform0,
+        F2.add_self]
+    calc measProj P b *ᵥ (toMatrix Q *ᵥ ψ)
+        = measProj P b *ᵥ (toMatrix Q *ᵥ (toMatrix (F.gen i₀) *ᵥ ψ)) := by
+          rw [hψ _ (F.gen_mem_stabilizer i₀)]
+      _ = (measProj P b * toMatrix (Q * F.gen i₀)) *ᵥ ψ := by
+          rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc, ← map_mul]
+      _ = (toMatrix (Q * F.gen i₀) * measProj P b) *ᵥ ψ := by
+          rw [(commute_toMatrix_measProj hQMP b).eq]
+      _ = toMatrix (Q * F.gen i₀) *ᵥ (measProj P b *ᵥ ψ) := by
+          rw [← Matrix.mulVec_mulVec]
+
 /-- The logical `X` operators after the measurement, given by the rule of Theorem 6.6, act on
 the state after the measurement as the old ones acted before it: `Π X̄_j ψ = X̄'_j Π ψ` for
 `ψ` in the code space (Gottesman, Theorem 6.6, p. 98, step 6). -/
@@ -187,10 +339,9 @@ theorem IsValid.measProj_mul_logX_mulVec {F : StabFrame ι ρ κ} (hF : F.IsVali
     (hP : P.IsHermitian) {i₀ : ρ} (h : ¬ Commute (F.gen i₀) P) (b : F2) (j : κ)
     {ψ : (ι → F2) → ℂ} (hψ : ψ ∈ fixedSpace (F.stabilizer : Set (Pauli ι))) :
     measProj P b *ᵥ (toMatrix (F.logX j) *ᵥ ψ) =
-      toMatrix ((F.measure P i₀ b).logX j) *ᵥ (measProj P b *ᵥ ψ) := by
-  sorry
+      toMatrix ((F.measure P i₀ b).logX j) *ᵥ (measProj P b *ᵥ ψ) :=
+  (fun _ _ => measProj_mul_adj_mulVec h b hψ) hF hP
 
--- SKEL unit=clifford.matrix.stabilizer size=S route=as `measProj_mul_logX_mulVec`
 /-- The logical `Z` operators after the measurement, given by the rule of Theorem 6.6, act on
 the state after the measurement as the old ones acted before it (Gottesman, Theorem 6.6,
 p. 98, step 5). -/
@@ -198,8 +349,8 @@ theorem IsValid.measProj_mul_logZ_mulVec {F : StabFrame ι ρ κ} (hF : F.IsVali
     (hP : P.IsHermitian) {i₀ : ρ} (h : ¬ Commute (F.gen i₀) P) (b : F2) (j : κ)
     {ψ : (ι → F2) → ℂ} (hψ : ψ ∈ fixedSpace (F.stabilizer : Set (Pauli ι))) :
     measProj P b *ᵥ (toMatrix (F.logZ j) *ᵥ ψ) =
-      toMatrix ((F.measure P i₀ b).logZ j) *ᵥ (measProj P b *ᵥ ψ) := by
-  sorry
+      toMatrix ((F.measure P i₀ b).logZ j) *ᵥ (measProj P b *ᵥ ψ) :=
+  (fun _ _ => measProj_mul_adj_mulVec h b hψ) hF hP
 
 end StabFrame
 
@@ -223,13 +374,6 @@ noncomputable def branchOp : StabCircuit ι → List F2 → Matrix (ι → F2) (
   | measure _ _, [] => 0
   | measure P next, b :: bs => branchOp (next b) bs * measProj P b
 
--- SKEL unit=clifford.matrix.stabilizer size=M route=induction on the circuit, generalizing
---   `S`, `bs`, `ψ`, `w`, `S'`. Gate: `CliffordGate.toMatrix_mul_toMatrix` and
---   `Pauli.map_fixedSpace_of_forall_mul_eq` put `g.toMatrix *ᵥ ψ` in the code space of the image
---   (`Subgroup.coe_map`), and a unitary preserves `star ψ ⬝ᵥ ψ`. Measurement, by the cases of
---   `sim`: `measProj_mulVec_of_mem` (state unchanged), `measProj_mulVec_of_neg_mem` (zero
---   vector, `w = 0`), and `measProj_mulVec_mem` with `star_measProj_mulVec` (the factor `1/2`;
---   `Option.map_eq_some_iff`). No hypothesis on `S` is needed: if `-1 ∈ S` then `ψ = 0`
 /-- **The Gottesman-Knill theorem**, as correctness of the stabilizer simulation. Let `C` be an
 adaptive circuit of Clifford gates and measurements of Hermitian Pauli operators, `S` a subgroup
 of the Pauli group and `ψ` a vector fixed by `S`. If the simulation `StabCircuit.sim` of the
@@ -247,7 +391,64 @@ theorem sim_spec (C : StabCircuit ι) (hC : C.MeasHermitian) (S : Subgroup (Paul
     {ψ : (ι → F2) → ℂ} (hψ : ψ ∈ fixedSpace (S : Set (Pauli ι))) :
     star (branchOp C bs *ᵥ ψ) ⬝ᵥ (branchOp C bs *ᵥ ψ) = (w : ℂ) * (star ψ ⬝ᵥ ψ) ∧
       branchOp C bs *ᵥ ψ ∈ fixedSpace (S' : Set (Pauli ι)) := by
-  sorry
+  induction C generalizing S bs w S' ψ with
+  | done =>
+    cases bs with
+    | nil =>
+      simp only [sim, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      simp [branchOp, hψ]
+    | cons b bs =>
+      simp only [sim, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      simp [branchOp]
+  | gate g next ih =>
+    let f : Pauli ι →* Pauli ι :=
+      ((PauliAut.toMulAut g.toPauliAut : Pauli ι ≃* Pauli ι) : Pauli ι →* Pauli ι)
+    have hmap : (fixedSpace (S : Set (Pauli ι))).map g.toMatrix.mulVecLin =
+        fixedSpace ((S.map f : Subgroup (Pauli ι)) : Set (Pauli ι)) := by
+      rw [Subgroup.coe_map]
+      exact Pauli.map_fixedSpace_of_forall_mul_eq g.toMatrix_mem_unitaryGroup g.toPauliAut
+        (fun P => by rw [CliffordGate.toPauliAut_apply, g.toMatrix_mul_toMatrix])
+        (S : Set (Pauli ι))
+    have hψ' : g.toMatrix *ᵥ ψ ∈ fixedSpace ((S.map f : Subgroup (Pauli ι)) : Set (Pauli ι)) :=
+      hmap ▸ ⟨ψ, hψ, rfl⟩
+    have hunit : g.toMatrixᴴ * g.toMatrix = 1 :=
+      Unitary.star_mul_self_of_mem g.toMatrix_mem_unitaryGroup
+    obtain ⟨hprob, hmem⟩ := ih hC (S.map f) bs h hψ'
+    refine ⟨?_, ?_⟩
+    · rw [branchOp, ← Matrix.mulVec_mulVec, hprob,
+        Matrix.star_mulVec_dotProduct_mulVec_of_isometry hunit]
+    · rw [branchOp, ← Matrix.mulVec_mulVec]
+      exact hmem
+  | measure P next ih =>
+    cases bs with
+    | nil =>
+      simp only [sim, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      simp [branchOp]
+    | cons b bs =>
+      obtain ⟨hP, hnext⟩ := hC
+      simp only [sim] at h
+      split_ifs at h with h1 h2 h3
+      · have hproj : measProj P b *ᵥ ψ = ψ := measProj_mulVec_of_mem h1 hψ
+        simpa [branchOp, ← Matrix.mulVec_mulVec, hproj] using ih b (hnext b) S bs h hψ
+      · simp only [Option.some.injEq, Prod.mk.injEq] at h
+        obtain ⟨rfl, rfl⟩ := h
+        have hproj : measProj P b *ᵥ ψ = 0 := measProj_mulVec_of_neg_mem h2 hψ
+        simp [branchOp, ← Matrix.mulVec_mulVec, hproj]
+      · obtain ⟨⟨w₀, S₀⟩, hsim, heq⟩ := Option.map_eq_some_iff.1 h
+        simp only [Prod.mk.injEq] at heq
+        obtain ⟨rfl, rfl⟩ := heq
+        have hψ' : measProj P b *ᵥ ψ ∈ fixedSpace (measureSubgroup S P b : Set (Pauli ι)) :=
+          measProj_mulVec_mem hP b hψ
+        obtain ⟨hprob, hmem⟩ := ih b (hnext b) (measureSubgroup S P b) bs hsim hψ'
+        refine ⟨?_, ?_⟩
+        · rw [branchOp, ← Matrix.mulVec_mulVec, hprob, star_measProj_mulVec hP h3 b hψ]
+          push_cast
+          ring
+        · rw [branchOp, ← Matrix.mulVec_mulVec]
+          exact hmem
 
 /-- The probability computed by the stabilizer simulation is the probability of the outcomes
 (Gottesman, Theorem 6.7, p. 99). -/
