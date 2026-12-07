@@ -47,6 +47,8 @@ and Theorem 3.11), Section 6.1.2, Section 8.1.
 open Module
 open LinearMap (BilinForm)
 
+universe u
+
 namespace LinearMap.BilinForm
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {B : BilinForm K V}
@@ -178,7 +180,6 @@ theorem toMatrix_basis [FiniteDimensional K V] [Fintype κ] [DecidableEq κ]
     simp [BilinForm.toMatrix_apply, Matrix.J, Matrix.one_apply, h.apply_x_x, h.apply_z_z,
       h.apply_z_x, h.apply_x_z hA, apply_ite]
 
--- SKEL unit=symp.basis size=L route=prescribe pairings with `(x, z, u)`; correct by sums of `u k`
 /-- Completion by partners. Let `(x, z)` be a symplectic family of an alternating nondegenerate
 form on a finite-dimensional space, and let `u` be a linearly independent family of pairwise
 orthogonal vectors, all orthogonal to every `x i` and `z i`. Then there are partners `w` such
@@ -190,30 +191,134 @@ theorem exists_extend_isotropic [FiniteDimensional K V] (hB : B.Nondegenerate) (
     (huu : ∀ i j, B (u i) (u j) = 0) (hux : ∀ i j, B (u i) (x j) = 0)
     (huz : ∀ i j, B (u i) (z j) = 0) :
     ∃ w : μ → V, B.IsSymplecticFamily (Sum.elim x w) (Sum.elim z u) := by
-  sorry
+  classical
+  have hxu : ∀ j k, B (x j) (u k) = 0 := fun j k => by rw [← hA.neg_eq, hux, neg_zero]
+  have hzu : ∀ j k, B (z j) (u k) = 0 := fun j k => by rw [← hA.neg_eq, huz, neg_zero]
+  have hv : LinearIndependent K (Sum.elim (Sum.elim x z) u) := by
+    refine (h.linearIndependent hA).sum_type hu (Submodule.disjoint_def.2 fun y hy hyu => ?_)
+    refine eq_zero_of_mem_span_of_biorthogonal _ (h.dualFamily_apply hA) hy fun a => ?_
+    have hle : Submodule.span K (Set.range u) ≤ LinearMap.ker (dualFamily B x z a) := by
+      rw [Submodule.span_le]
+      rintro _ ⟨k, rfl⟩
+      rcases a with i | i <;> simp [dualFamily, hxu, hzu]
+    exact hle hyu
+  choose w₀ hw₀ using fun i => exists_forall_apply_eq hB _ hv
+    (Sum.elim 0 fun j => if j = i then (1 : K) else 0)
+  have hxw₀ : ∀ j i, B (x j) (w₀ i) = 0 := fun j i => by simpa using hw₀ i (.inl (.inl j))
+  have hzw₀ : ∀ j i, B (z j) (w₀ i) = 0 := fun j i => by simpa using hw₀ i (.inl (.inr j))
+  have huw₀ : ∀ j i, B (u j) (w₀ i) = if j = i then 1 else 0 := fun j i => by
+    simpa using hw₀ i (.inr j)
+  have : Finite μ := hu.finite
+  have : Fintype μ := Fintype.ofFinite μ
+  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin μ
+  let : LinearOrder μ := LinearOrder.lift' e e.injective
+  let c : μ → μ → K := fun i k => if i < k then B (w₀ i) (w₀ k) else 0
+  let w : μ → V := fun i => w₀ i - ∑ k, c i k • u k
+  have hpw : ∀ p, (∀ k, B p (u k) = 0) → ∀ i, B p (w i) = B p (w₀ i) := fun p hp i => by
+    simp [w, hp]
+  have hwq : ∀ i q, B (w i) q = B (w₀ i) q - ∑ k, c i k * B (u k) q := fun i q => by
+    simp [w]
+  have hqw : ∀ q j, B q (w j) = B q (w₀ j) - ∑ k, c j k * B q (u k) := fun q j => by
+    simp [w]
+  have hwu : ∀ i k, B (w i) (u k) = -(if k = i then 1 else 0) := fun i k => by
+    rw [hwq, ← hA.neg_eq (u k), huw₀]
+    simp [huu]
+  have hww : ∀ i j, B (w i) (w j) = B (w₀ i) (w₀ j) - c i j + c j i := fun i j => by
+    rw [hqw, hwq i (w₀ j)]
+    simp [hwu, huw₀]
+  refine ⟨w, ⟨?_, ?_, ?_, ?_⟩⟩
+  · rintro (i | i) (j | j)
+    · exact h.apply_x_x i j
+    · simpa [hpw _ (hxu i)] using hxw₀ i j
+    · simp [hwq, hux, ← hA.neg_eq (x j), hxw₀]
+    · rcases lt_trichotomy i j with hij | rfl | hij
+      · simp [hww, c, hij, hij.not_gt]
+      · simp [hww, c, hA.self_eq_zero]
+      · simp [hww, c, hij, hij.not_gt, ← hA.neg_eq (w₀ j)]
+  · rintro (i | i) (j | j)
+    · exact h.apply_z_z i j
+    · exact hzu i j
+    · exact huz i j
+    · exact huu i j
+  · rintro (i | i)
+    · exact h.apply_z_x_self i
+    · simpa [hpw _ (huu i)] using huw₀ i i
+  · rintro (i | i) (j | j) hij
+    · exact h.apply_z_x_of_ne i j (by simpa using hij)
+    · simpa [hpw _ (hzu i)] using hzw₀ i j
+    · exact hux i j
+    · simpa [hpw _ (huu i), huw₀] using hij
 
--- SKEL unit=symp.basis size=L route=the complement of `span (x, z)` is nondegenerate; induct on dim
+/-- The induction behind `exists_extend_basis`, on the number `n = dim V - 2 |ι|`: a symplectic
+family of an alternating nondegenerate form extends to a symplectic basis. -/
+theorem exists_extend_basis_aux [FiniteDimensional K V] (hB : B.Nondegenerate) (hA : B.IsAlt)
+    (n : ℕ) : ∀ {ι : Type u} [Fintype ι] (x z : ι → V), B.IsSymplecticFamily x z →
+      finrank K V - 2 * Fintype.card ι = n →
+      ∃ (m : ℕ) (x' z' : Fin m → V), B.IsSymplecticFamily (Sum.elim x x') (Sum.elim z z') ∧
+        finrank K V = 2 * (Fintype.card ι + m) := by
+  classical
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro ι _ x z h hn
+  rcases (h.two_mul_card_le hA).lt_or_eq with hlt | heq
+  · let L : V →ₗ[K] (ι ⊕ ι → K) := LinearMap.pi (dualFamily B x z)
+    have hker : LinearMap.ker L ≠ ⊥ := by
+      intro hbot
+      have h1 := LinearMap.finrank_range_add_finrank_ker L
+      have h2 := Submodule.finrank_le (LinearMap.range L)
+      rw [hbot, finrank_bot] at h1
+      simp only [Module.finrank_fintype_fun_eq_card, Fintype.card_sum] at h2
+      omega
+    obtain ⟨y, hy, hy0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
+    have hy' : ∀ a, dualFamily B x z a y = 0 := fun a => congrFun (LinearMap.mem_ker.1 hy) a
+    have hzy : ∀ i, B (z i) y = 0 := fun i => hy' (.inl i)
+    have hxy : ∀ i, B (x i) y = 0 := fun i => neg_eq_zero.1 (hy' (.inr i))
+    obtain ⟨w, hw⟩ := h.exists_extend_isotropic hB hA (fun _ : Unit => y)
+      (linearIndependent_unique_iff.2 hy0) (fun _ _ => hA.self_eq_zero y)
+      (fun _ j => by rw [← hA.neg_eq, hxy, neg_zero])
+      (fun _ j => by rw [← hA.neg_eq, hzy, neg_zero])
+    obtain ⟨m, x', z', h', hcard⟩ :=
+      ih _ (by simp only [Fintype.card_sum, Fintype.card_unit]; omega) _ _ hw rfl
+    let g : Fin (m + 1) ≃ Unit ⊕ Fin m :=
+      (finSuccEquiv m).trans ((Equiv.optionEquivSumPUnit (Fin m)).trans (Equiv.sumComm _ _))
+    let f : ι ⊕ Fin (m + 1) ≃ (ι ⊕ Unit) ⊕ Fin m :=
+      (Equiv.sumCongr (Equiv.refl ι) g).trans (Equiv.sumAssoc ι Unit (Fin m)).symm
+    refine ⟨m + 1, fun j => Sum.elim (Sum.elim x w) x' (f (.inr j)),
+      fun j => Sum.elim (Sum.elim z fun _ => y) z' (f (.inr j)), ?_, ?_⟩
+    · convert h'.comp f.injective using 1 <;> funext a <;> rcases a with i | j <;> rfl
+    · simp only [Fintype.card_sum, Fintype.card_unit] at hcard
+      omega
+  · refine ⟨0, Fin.elim0, Fin.elim0, ?_, by simp only [add_zero]; omega⟩
+    have hf : Function.Injective (Sum.elim (fun i => i) Fin.elim0 : ι ⊕ Fin 0 → ι) := by
+      rintro (i | i) (j | j) hij
+      · exact congrArg Sum.inl hij
+      all_goals exact Fin.elim0 ‹Fin 0›
+    convert h.comp hf using 1 <;> funext a <;> rcases a with i | j
+    all_goals first | rfl | exact Fin.elim0 j
+
 /-- A symplectic family of an alternating nondegenerate form on a finite-dimensional space
 extends to a symplectic basis: there are `m` further pairs with `dim V = 2 (|κ| + m)`. -/
 theorem exists_extend_basis [FiniteDimensional K V] [Fintype κ] (hB : B.Nondegenerate)
     (hA : B.IsAlt) (h : B.IsSymplecticFamily x z) :
     ∃ (m : ℕ) (x' z' : Fin m → V), B.IsSymplecticFamily (Sum.elim x x') (Sum.elim z z') ∧
-      finrank K V = 2 * (Fintype.card κ + m) := by
-  sorry
+      finrank K V = 2 * (Fintype.card κ + m) :=
+  exists_extend_basis_aux hB hA _ x z h rfl
 
 end IsSymplecticFamily
 
--- SKEL unit=symp.basis size=S route=`exists_extend_basis` for the empty family
 /-- An alternating nondegenerate form on a finite-dimensional space has a symplectic basis. -/
 theorem exists_isSymplecticFamily_basis [FiniteDimensional K V] (hB : B.Nondegenerate)
     (hA : B.IsAlt) :
     ∃ (n : ℕ) (x z : Fin n → V), B.IsSymplecticFamily x z ∧ finrank K V = 2 * n := by
-  sorry
+  have h₀ : B.IsSymplecticFamily (Empty.elim : Empty → V) Empty.elim :=
+    ⟨fun i => i.elim, fun i => i.elim, fun i => i.elim, fun i => i.elim⟩
+  obtain ⟨m, x', z', h', hcard⟩ := h₀.exists_extend_basis hB hA
+  exact ⟨m, x', z', h'.comp Sum.inr_injective, by simpa using hcard⟩
 
--- SKEL unit=symp.basis size=S route=from `exists_isSymplecticFamily_basis`
 /-- A finite-dimensional space with an alternating nondegenerate form has even dimension. -/
 theorem IsAlt.even_finrank_of_nondegenerate [FiniteDimensional K V] (hA : B.IsAlt)
     (hB : B.Nondegenerate) : Even (finrank K V) := by
-  sorry
+  obtain ⟨n, -, -, -, hn⟩ := exists_isSymplecticFamily_basis hB hA
+  exact ⟨n, by omega⟩
 
 end LinearMap.BilinForm

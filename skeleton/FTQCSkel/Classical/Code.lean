@@ -59,12 +59,22 @@ empty. -/
 def Corrects (C : Set Y) (E : Set (Y → Z)) : Prop :=
   ∃ dec : Z → Y, ∀ e ∈ E, ∀ x ∈ C, dec (e x) = x
 
--- SKEL unit=classical.code size=S route=decoder by choice on the union of the images
 /-- A code corrects a set of error maps if and only if two distinct codewords are never sent
 to the same word by two of the errors (Gottesman, text after Definition 4.1, p. 62). -/
 theorem corrects_iff [Nonempty Y] {C : Set Y} {E : Set (Y → Z)} :
     Corrects C E ↔ ∀ e ∈ E, ∀ f ∈ E, ∀ x ∈ C, ∀ y ∈ C, e x = f y → x = y := by
-  sorry
+  classical
+  constructor
+  · rintro ⟨dec, hdec⟩ e he f hf x hx y hy hxy
+    rw [← hdec e he x hx, ← hdec f hf y hy, hxy]
+  · intro h
+    let dec : Z → Y := fun z =>
+      if hz : ∃ x, x ∈ C ∧ ∃ e ∈ E, e x = z then hz.choose else Classical.arbitrary Y
+    refine ⟨dec, fun e he x hx => ?_⟩
+    have hz : ∃ x', x' ∈ C ∧ ∃ e' ∈ E, e' x' = e x := ⟨x, hx, e, he, rfl⟩
+    obtain ⟨hmem, e', he', heq⟩ := hz.choose_spec
+    simp only [dec, hz, ↓reduceDIte]
+    exact h e' he' e he _ hmem x hx heq
 
 theorem Corrects.mono {C C' : Set Y} {E E' : Set (Y → Z)} (h : Corrects C E) (hC : C' ⊆ C)
     (hE : E' ⊆ E) : Corrects C' E' :=
@@ -93,14 +103,28 @@ at most `s` coordinates. -/
 def CorrectsErasures (C : ClassicalCode α ι) (s : ℕ) : Prop :=
   ∀ S : Finset ι, #S ≤ s → ∀ x ∈ C, ∀ y ∈ C, (∀ i ∉ S, x i = y i) → x = y
 
--- SKEL unit=classical.code size=S route=corrects_iff; the positions of none recover S
 /-- Correcting `s` erasures is correcting, in the sense of Definition 4.1, the erasure maps of
 all sets of at most `s` coordinates (Gottesman, Proposition 4.1, p. 63). -/
 theorem correctsErasures_iff_corrects [DecidableEq ι] [Nonempty α] {C : ClassicalCode α ι}
     {s : ℕ} :
     CorrectsErasures C s ↔
       Corrects C {e : (ι → α) → (ι → Option α) | ∃ S : Finset ι, #S ≤ s ∧ e = erase S} := by
-  sorry
+  constructor
+  · intro h
+    rw [corrects_iff]
+    rintro _ ⟨S, hS, rfl⟩ _ ⟨S', -, rfl⟩ x hx y hy hxy
+    have hSS' : S = S' := by
+      ext i
+      have := congrFun hxy i
+      by_cases hi : i ∈ S <;> by_cases hi' : i ∈ S' <;> simp_all [erase]
+    subst hSS'
+    refine h S hS x hx y hy fun i hi => ?_
+    simpa [erase, hi] using congrFun hxy i
+  · rintro ⟨dec, hdec⟩ S hS x hx y hy hxy
+    have hxy' : erase S x = erase S y := by
+      ext1 i
+      by_cases hi : i ∈ S <;> simp [erase, hi, hxy]
+    rw [← hdec _ ⟨S, hS, rfl⟩ x hx, ← hdec _ ⟨S, hS, rfl⟩ y hy, hxy']
 
 end ErrorMaps
 
@@ -192,6 +216,19 @@ theorem minDist_addSubgroup_le {G : Type*} [AddGroup G] [DecidableEq G]
 
 /-! ### Errors, erasures and detection -/
 
+/-- Two words that agree outside a set `S` of coordinates are at Hamming distance at most
+`#S`. -/
+theorem hammingDist_le_card_of_forall_notMem {x y : ι → α} {S : Finset ι}
+    (h : ∀ i ∉ S, x i = y i) : hammingDist x y ≤ #S := by
+  refine card_le_card fun i hi => ?_
+  by_contra hiS
+  exact (mem_filter.1 hi).2 (h i hiS)
+
+/-- Overwriting the coordinates of `x` in `S` by those of `y` moves `x` by at most `#S`. -/
+private theorem hammingDist_piecewise_le {x y : ι → α} (S : Finset ι) [DecidablePred (· ∈ S)] :
+    hammingDist x (fun i => if i ∈ S then y i else x i) ≤ #S :=
+  hammingDist_le_card_of_forall_notMem fun i hi => by simp [hi]
+
 /-- The code corrects `t` errors: a decoder recovers each codeword from every word within
 Hamming distance `t` of it. -/
 def CorrectsErrors (C : ClassicalCode α ι) (t : ℕ) : Prop :=
@@ -202,21 +239,66 @@ another codeword. -/
 def DetectsErrors (C : ClassicalCode α ι) (s : ℕ) : Prop :=
   ∀ x ∈ C, ∀ y ∈ C, hammingDist x y ≤ s → x = y
 
--- SKEL unit=classical.code size=S route=a map of weight ≤ t moves x by ≤ t; conversely overwrite
 /-- Correcting `t` errors is correcting, in the sense of Definition 4.1, the set of all error
 maps of weight at most `t` (Gottesman, Section 4.1.2, p. 63). -/
 theorem correctsErrors_iff_corrects {C : ClassicalCode α ι} {t : ℕ} :
     CorrectsErrors C t ↔ Corrects C (errorsOfWeightLE α ι t) := by
-  sorry
+  classical
+  constructor
+  · rintro ⟨dec, hdec⟩
+    refine ⟨dec, fun e ⟨S, hS, he⟩ x hx => hdec x hx _ ?_⟩
+    exact (hammingDist_le_card_of_forall_notMem fun i hi => (he x i hi).symm).trans hS
+  · rintro ⟨dec, hdec⟩
+    refine ⟨dec, fun x hx y hxy => ?_⟩
+    let S : Finset ι := {i | x i ≠ y i}
+    let e : (ι → α) → (ι → α) := fun z i => if i ∈ S then y i else z i
+    have hey : e x = y := by
+      ext i
+      by_cases hi : i ∈ S
+      · simp [e, hi]
+      · simp [e, S]
+    have he : e ∈ errorsOfWeightLE α ι t := ⟨S, hxy, fun z i hi => by simp [e, hi]⟩
+    rw [← hey]
+    exact hdec e he x hx
 
--- SKEL unit=classical.code size=M route=triangle inequality; conversely a midpoint word
 /-- A code corrects `t` errors if and only if its distance is at least `2 * t + 1`
 (Gottesman, Proposition 4.1, p. 63, with its converse). -/
 theorem correctsErrors_iff {C : ClassicalCode α ι} {t : ℕ} :
     CorrectsErrors C t ↔ ((2 * t + 1 : ℕ) : ℕ∞) ≤ minDist C := by
-  sorry
+  classical
+  rw [natCast_le_minDist_iff]
+  constructor
+  · rintro ⟨dec, hdec⟩ x hx y hy hxy
+    by_contra hlt
+    let S : Finset ι := {i | x i ≠ y i}
+    have hS : #S ≤ 2 * t := by
+      change hammingDist x y ≤ 2 * t
+      omega
+    obtain ⟨T, hTS, hT⟩ := exists_subset_card_eq (min_le_right t #S)
+    let z : ι → α := fun i => if i ∈ T then y i else x i
+    have hxz : hammingDist x z ≤ t := (hammingDist_piecewise_le T).trans (by omega)
+    have hyz : hammingDist y z ≤ t := by
+      refine (hammingDist_le_card_of_forall_notMem (S := S \ T) fun i hi => ?_).trans ?_
+      · by_cases hiT : i ∈ T
+        · simp [z, hiT]
+        · have : i ∉ S := fun h => hi (mem_sdiff.2 ⟨h, hiT⟩)
+          simpa [z, hiT, S, eq_comm] using this
+      · rw [card_sdiff_of_subset hTS]
+        omega
+    exact hxy ((hdec x hx z hxz).symm.trans (hdec y hy z hyz))
+  · intro h
+    let dec : (ι → α) → (ι → α) := fun z =>
+      if hz : ∃ x, x ∈ C ∧ hammingDist x z ≤ t then hz.choose else z
+    refine ⟨dec, fun x hx y hxy => ?_⟩
+    have hz : ∃ x', x' ∈ C ∧ hammingDist x' y ≤ t := ⟨x, hx, hxy⟩
+    obtain ⟨hmem, hdist⟩ := hz.choose_spec
+    simp only [dec, hz, ↓reduceDIte]
+    by_contra hne
+    have h1 := h _ hmem x hx hne
+    have h2 := hammingDist_triangle hz.choose y x
+    rw [hammingDist_comm y x] at h2
+    omega
 
--- SKEL unit=classical.code size=S route=the set where two codewords differ is an erasure pattern
 /-- A code corrects `s` erasures if and only if its distance is at least `s + 1`
 (Gottesman, Proposition 4.1, p. 63, with its converse, which the proofs of Theorems 4.15 and
 4.20 use).
@@ -225,7 +307,19 @@ theorem correctsErrors_iff {C : ClassicalCode α ι} {t : ℕ} :
 and later uses the converse without stating it. -/
 theorem correctsErasures_iff {C : ClassicalCode α ι} {s : ℕ} :
     CorrectsErasures C s ↔ ((s + 1 : ℕ) : ℕ∞) ≤ minDist C := by
-  sorry
+  classical
+  rw [natCast_le_minDist_iff]
+  constructor
+  · intro h x hx y hy hxy
+    by_contra hlt
+    refine hxy (h {i | x i ≠ y i} (by change hammingDist x y ≤ s; omega) x hx y hy
+      fun i hi => ?_)
+    simpa using hi
+  · intro h S hS x hx y hy hxy
+    by_contra hne
+    have := h x hx y hy hne
+    have := hammingDist_le_card_of_forall_notMem hxy
+    omega
 
 /-- A code detects `s` errors if and only if its distance is at least `s + 1`
 (Gottesman, Proposition 4.1, p. 63, with its converse). -/
