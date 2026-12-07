@@ -92,7 +92,7 @@ theorem linearIndependent (h : B.IsSymplecticFamily x z) (hA : B.IsAlt) :
     LinearIndependent K (Sum.elim x z) := by
   sorry
 
--- SKEL unit=symp.basis size=S route=`linearIndependent` and `LinearIndependent.fintype_card_le_finrank`
+-- SKEL unit=symp.basis size=S route=`linearIndependent`, then compare cardinality and rank
 /-- A symplectic family of an alternating form on a finite-dimensional space has at most half
 the dimension many pairs. -/
 theorem two_mul_card_le [FiniteDimensional K V] [Fintype κ] (h : B.IsSymplecticFamily x z)
@@ -108,12 +108,14 @@ noncomputable def basis [FiniteDimensional K V] [Fintype κ] (h : B.IsSymplectic
 
 @[simp]
 theorem basis_inl [FiniteDimensional K V] [Fintype κ] (h : B.IsSymplecticFamily x z)
-    (hA : B.IsAlt) (hcard : finrank K V = 2 * Fintype.card κ) (i : κ) : h.basis hA hcard (Sum.inl i) = x i := by
+    (hA : B.IsAlt) (hcard : finrank K V = 2 * Fintype.card κ) (i : κ) :
+    h.basis hA hcard (Sum.inl i) = x i := by
   simp [basis]
 
 @[simp]
 theorem basis_inr [FiniteDimensional K V] [Fintype κ] (h : B.IsSymplecticFamily x z)
-    (hA : B.IsAlt) (hcard : finrank K V = 2 * Fintype.card κ) (i : κ) : h.basis hA hcard (Sum.inr i) = z i := by
+    (hA : B.IsAlt) (hcard : finrank K V = 2 * Fintype.card κ) (i : κ) :
+    h.basis hA hcard (Sum.inr i) = z i := by
   simp [basis]
 
 -- SKEL unit=symp.basis size=S route=entrywise from the four fields and `apply_x_z_*`
