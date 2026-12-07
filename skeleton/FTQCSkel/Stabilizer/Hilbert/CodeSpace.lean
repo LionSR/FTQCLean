@@ -67,7 +67,8 @@ theorem fixedSpace_anti {T T' : Set (Pauli ι)} (h : T ⊆ T') : fixedSpace T' �
 
 -- SKEL unit=stab.codespace size=S route=`fixedSpace_anti` one way; conversely the Pauli
 --   operators fixing a given state form a subgroup, so `Subgroup.closure_le` applies
-/-- A state fixed by a set of Pauli operators is fixed by the subgroup they generate. -/
+/-- A state fixed by a set of Pauli operators is fixed by the subgroup they generate
+(Gottesman, Section 3.3, p. 47). -/
 theorem fixedSpace_closure (T : Set (Pauli ι)) :
     fixedSpace (Subgroup.closure T : Set (Pauli ι)) = fixedSpace T := by
   sorry
@@ -121,8 +122,7 @@ theorem neg_one_mem_pauliStabilizer_iff {Q : QCode (ι → F2)} :
     (-1 : Pauli ι) ∈ pauliStabilizer Q ↔ Q = ⊥ := by
   sorry
 
-/-- The stabilizer of a nonzero subspace, as a stabilizer (Gottesman, Proposition 3.1,
-p. 46). -/
+/-- The stabilizer of a nonzero subspace, as a stabilizer (Gottesman, Proposition 3.1, p. 46). -/
 def stabCode (Q : QCode (ι → F2)) (hQ : Q ≠ ⊥) : StabCode ι :=
   ⟨pauliStabilizer Q, fun h => hQ (neg_one_mem_pauliStabilizer_iff.1 h)⟩
 
@@ -138,8 +138,8 @@ open Pauli
 
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The code space `T(S)` of a stabilizer: the states fixed by every element of `S` (Gottesman,
-Definition 3.4, p. 46). -/
+/-- The code space `T(S)` of a stabilizer: the states fixed by every element of `S`
+(Gottesman, Definition 3.4, p. 46). -/
 def codeSpace (S : StabCode ι) : QCode (ι → F2) :=
   fixedSpace (S : Set (Pauli ι))
 
@@ -243,7 +243,8 @@ theorem codeSpace_injective :
 
 -- SKEL unit=stab.codespace size=S route=`GenPauli.toMatrix_reindex`: the matrix of the
 --   relabelled operator is the matrix of the operator in the relabelled basis
-/-- Relabelling the qubits of a stabilizer relabels the configurations of its code space. -/
+/-- Relabelling the qubits of a stabilizer relabels the configurations of its code space
+(Gottesman, Definition 2.8, p. 42). -/
 theorem codeSpace_reindex {κ' : Type*} [Fintype κ'] [DecidableEq κ'] (e : ι ≃ κ')
     (S : StabCode ι) :
     (S.reindex e).codeSpace =

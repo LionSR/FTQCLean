@@ -98,8 +98,7 @@ theorem distance_codeSpace (S : StabCode ι) :
   · exact QCode.le_distance_iff.2 (distGE_codeSpace_iff.2 (le_distance_iff.1 hd))
 
 /-- A stabilizer on `n` qubits with `k` encoded qubits and distance at least `d` gives an
-`((n, 2 ^ k, d))` code, which the book writes `[[n, k, d]]` (Gottesman, Notation 3.8,
-p. 51). -/
+`((n, 2 ^ k, d))` code, which the book writes `[[n, k, d]]` (Gottesman, Notation 3.8, p. 51). -/
 theorem hasParams_codeSpace {d : ℕ} (h : S.DistGE d) :
     QCode.HasParams (X := fun _ : ι => F2) S.codeSpace (2 ^ S.numLogical) d :=
   ⟨S.finrank_codeSpace, distGE_codeSpace_iff.2 h⟩
@@ -131,7 +130,8 @@ theorem isDegenerate_codeSpace_iff {𝓔 : Set (Pauli ι)} :
 --   (`Pauli.span_toMatrix_weight_le`, `QCode.isDegenerate_span_iff`); then
 --   `isDegenerate_codeSpace_iff` and `isDegenerateFor_iff`
 /-- The code of a stabilizer is degenerate for the errors on at most `t` qubits exactly when
-the stabilizer has a nonidentity element of weight at most `2 t`. -/
+the stabilizer has a nonidentity element of weight at most `2 t`
+(Gottesman, Proposition 3.6, p. 51). -/
 theorem isDegenerateFor_codeSpace_iff {t : ℕ} :
     QCode.IsDegenerateFor (X := fun _ : ι => F2) S.codeSpace t ↔ S.IsDegenerateFor t := by
   sorry

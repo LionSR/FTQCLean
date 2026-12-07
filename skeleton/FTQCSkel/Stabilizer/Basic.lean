@@ -81,7 +81,7 @@ theorem neg_one_notMem_iff {S : Subgroup (Pauli ι)} :
 --   partner `Q`, and then `P * Q * P⁻¹ * Q⁻¹ = -1` is in the kernel; a central element of the
 --   kernel is a phase `scalar a` and `scalar (a + a)` is `1` or `-1`
 /-- A homomorphism between Pauli groups that sends `-1` to `-1` is injective: every nontrivial
-normal subgroup of a Pauli group contains `-1`. -/
+normal subgroup of a Pauli group contains `-1` (Gottesman, Definition 3.4, p. 46). -/
 theorem injective_of_map_neg_one (f : Pauli ι →* Pauli κ) (hf : f (-1) = -1) :
     Function.Injective f := by
   sorry
@@ -258,7 +258,8 @@ theorem card_eq (S : StabCode ι) : Nat.card S = 2 ^ S.rank := by
 
 -- SKEL unit=stab.basic size=S route=`toSymp_mem_hat_iff` gives `scalar a * P ∈ S`; it is
 --   Hermitian, so `a` is even by `Pauli.isHermitian_iff_phase`, and `scalar 2 * P = -P`
-/-- A Hermitian Pauli operator whose class lies in `S.hat` is in `S` up to sign. -/
+/-- A Hermitian Pauli operator whose class lies in `S.hat` is in `S` up to sign
+(Gottesman, Definition 3.2, p. 45). -/
 theorem mem_or_neg_mem_of_isHermitian {S : StabCode ι} {P : Pauli ι} (hP : P.IsHermitian)
     (h : P.toSymp ∈ S.hat) : P ∈ S ∨ -P ∈ S := by
   sorry
@@ -269,7 +270,8 @@ theorem hat_mono {S T : StabCode ι} (h : S ≤ T) : S.hat ≤ T.hat :=
 
 -- SKEL unit=stab.basic size=S route=by `eq_of_toSymp_eq` in `T` an element of `T` whose class
 --   is in `S.hat` equals the element of `S` with that class
-/-- A stabilizer contained in another one with the same classes is equal to it. -/
+/-- A stabilizer contained in another one with the same classes is equal to it
+(Gottesman, eq. (3.8), p. 47). -/
 theorem eq_of_le_of_hat_le {S T : StabCode ι} (h : S ≤ T) (h' : T.hat ≤ S.hat) : S = T := by
   sorry
 
@@ -296,7 +298,8 @@ theorem map_mem_map {f : Pauli ι →* Pauli κ} {hf : f (-1) = -1} {S : StabCod
 
 -- SKEL unit=stab.basic size=S route=`f` is injective, so `S` and its image have the same
 --   number of elements; conclude with `card_eq` and injectivity of `2 ^ ·`
-/-- The image of a stabilizer has the same number of independent generators. -/
+/-- The image of a stabilizer has the same number of independent generators
+(Gottesman, eq. (3.8), p. 47). -/
 theorem rank_map (f : Pauli ι →* Pauli κ) (hf : f (-1) = -1) (S : StabCode ι) :
     (S.map f hf).rank = S.rank := by
   sorry
@@ -328,7 +331,8 @@ theorem mem_conj_iff {E : Pauli ι} {S : StabCode ι} {P : Pauli ι} :
 
 -- SKEL unit=stab.basic size=S route=`mem_conj` and `toSymp (E⁻¹ * P * E) = toSymp P` in
 --   characteristic two
-/-- Conjugation by a Pauli operator does not change the classes of a stabilizer. -/
+/-- Conjugation by a Pauli operator does not change the classes of a stabilizer
+(Gottesman, eqs. (3.15)-(3.16), p. 49). -/
 @[simp] theorem hat_conj (E : Pauli ι) (S : StabCode ι) : (S.conj E).hat = S.hat := by
   sorry
 

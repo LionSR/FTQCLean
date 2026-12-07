@@ -120,7 +120,7 @@ theorem card_normalizer (S : StabCode ι) :
 -- SKEL unit=stab.normalizer size=S route=`finrank_dual_hat`, `hat_le_dual` and
 --   `Submodule.eq_of_le_of_finrank_eq`
 /-- A stabilizer encodes no qubit exactly when its normalizer consists of its elements up to
-phases, that is, when its classes form a self-dual subspace. -/
+phases, that is, when its classes form a self-dual subspace (Gottesman, Definition 3.13, p. 57). -/
 theorem numLogical_eq_zero_iff (S : StabCode ι) :
     S.numLogical = 0 ↔ Symp.dual S.hat = S.hat := by
   sorry
@@ -130,13 +130,14 @@ theorem numLogical_eq_zero_iff (S : StabCode ι) :
 -- SKEL unit=stab.normalizer size=S route=`mem_conj_iff`: if `E` commutes with `S` both
 --   stabilizers have the same elements; conversely `P ∈ S = S.conj E` and `-P ∉ S` force
 --   `Commute E P`
-/-- Conjugation by `E` fixes a stabilizer exactly when `E` is in its normalizer. -/
+/-- Conjugation by `E` fixes a stabilizer exactly when `E` is in its normalizer
+(Gottesman, eqs. (3.15)-(3.16), p. 49). -/
 theorem conj_eq_self_iff {S : StabCode ι} {E : Pauli ι} : S.conj E = S ↔ E ∈ S.normalizer := by
   sorry
 
 -- SKEL unit=stab.normalizer size=S route=`mem_conj`: both sides say `F⁻¹ * (E * Q * E⁻¹) * F`
 --   runs over `S` when `Q` does
-/-- Conjugating twice is conjugating by the product. -/
+/-- Conjugating twice is conjugating by the product (Gottesman, eqs. (3.15)-(3.16), p. 49). -/
 theorem conj_conj (E F : Pauli ι) (S : StabCode ι) : (S.conj E).conj F = S.conj (F * E) := by
   sorry
 
@@ -146,8 +147,8 @@ theorem conj_conj (E F : Pauli ι) (S : StabCode ι) : (S.conj E).conj F = S.con
 -- SKEL unit=stab.normalizer size=S route=apply `conj E⁻¹` to both sides and use `conj_conj`,
 --   `conj_one`, `conj_eq_self_iff`
 /-- Two Pauli operators conjugate a stabilizer to the same stabilizer exactly when they differ
-by an element of the normalizer (Gottesman, Proposition 3.8, p. 52, in terms of the conjugated
-stabilizers). -/
+by an element of the normalizer
+(Gottesman, Proposition 3.8, p. 52, in terms of the conjugated stabilizers). -/
 theorem conj_eq_conj_iff {S : StabCode ι} {E F : Pauli ι} :
     S.conj E = S.conj F ↔ E⁻¹ * F ∈ S.normalizer := by
   sorry

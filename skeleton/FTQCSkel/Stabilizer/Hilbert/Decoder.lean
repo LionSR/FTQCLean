@@ -91,7 +91,7 @@ theorem errorSpace_mono (S : StabCode ι) {r r' : ℕ} (h : r ≤ r') :
 --   syndrome space of `syndrome M E` (`map_syndromeSpace`, `IsGeneratedBy.syndromeSpace_zero`);
 --   `Submodule.span_le` and `iSup_le`
 /-- The code states with at most `r` errors are the sum of the syndrome spaces of the syndromes
-of the Pauli operators of weight at most `r`. -/
+of the Pauli operators of weight at most `r` (Gottesman, Definition 10.7, p. 166). -/
 theorem IsGeneratedBy.errorSpace_eq {M : κ → Pauli ι} (h : S.IsGeneratedBy M) (r : ℕ) :
     S.errorSpace r =
       ⨆ s ∈ {s : κ → F2 | ∃ E : Pauli ι, E.weight ≤ r ∧ syndrome M E = s}, syndromeSpace M s := by
@@ -126,7 +126,7 @@ noncomputable def decodeKraus (s : κ → F2) : Matrix (lam → F2) (ι → F2) 
 --   `conjTranspose_toMatrix` and `Matrix.conjTranspose_mul`
 /-- The Kraus operators of the ideal decoder are the blocks of rows of the adjoint of `embed`:
 the ideal decoder is the change to logical and syndrome coordinates followed by the measurement
-of the syndrome coordinate. -/
+of the syndrome coordinate (Gottesman, Definition 10.8, p. 167). -/
 theorem decodeKraus_eq_submatrix (s : κ → F2) :
     F.decodeKraus z s = ((F.embed z)ᴴ).submatrix (fun x : lam → F2 => (x, s)) id := by
   sorry
@@ -149,7 +149,7 @@ variable [DecidableEq κ]
 
 -- SKEL unit=stab.decoder size=S route=`decodeKraus_eq_submatrix` and
 --   `embed_mul_conjTranspose`, summing the entries over the pairs `(x, s)`
-/-- The ideal decoder is trace preserving. -/
+/-- The ideal decoder is trace preserving (Gottesman, Definition 10.8, p. 167). -/
 theorem sum_conjTranspose_decodeKraus_mul_self :
     ∑ s, (F.decodeKraus z s)ᴴ * F.decodeKraus z s = 1 := by
   sorry

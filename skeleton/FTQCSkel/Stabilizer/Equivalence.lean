@@ -73,7 +73,8 @@ protected theorem trans (h : S.IsEquivalent T) (h' : T.IsEquivalent U) : S.IsEqu
 
 -- SKEL unit=stab.distance size=S route=`f` restricts to a bijection from `S` to `T`, so the two
 --   have the same number of elements; `card_eq` and injectivity of `2 ^ ·`
-/-- Equivalent stabilizers have the same number of independent generators. -/
+/-- Equivalent stabilizers have the same number of independent generators
+(Gottesman, Proposition 2.13, p. 42). -/
 theorem rank_eq (h : S.IsEquivalent T) : T.rank = S.rank := by
   sorry
 
@@ -83,7 +84,7 @@ theorem numLogical_eq (h : S.IsEquivalent T) : T.numLogical = S.numLogical := by
 -- SKEL unit=stab.distance size=M route=`f` preserves commutation, so it maps `S.normalizer` onto
 --   `T.normalizer`; it maps phases to phases (`f (scalar 1) = scalar 1`), so it maps the
 --   elements of `S` up to phase onto those of `T` (`toSymp_mem_hat_iff`); it preserves weights
-/-- Equivalent stabilizers have the same distance bounds. -/
+/-- Equivalent stabilizers have the same distance bounds (Gottesman, Proposition 2.13, p. 42). -/
 theorem distGE_iff (h : S.IsEquivalent T) (d : ℕ) : T.DistGE d ↔ S.DistGE d := by
   sorry
 
@@ -99,14 +100,16 @@ end IsEquivalent
 -- SKEL unit=stab.distance size=S route=the automorphism `MulAut.conj E` fixes the phases, and
 --   `E * P * E⁻¹` has the class of `P`, hence its weight (`GenPauli.weight_congr`); membership
 --   is `mem_conj`
-/-- A stabilizer is equivalent to its conjugates by Pauli operators. -/
+/-- A stabilizer is equivalent to its conjugates by Pauli operators
+(Gottesman, Definition 2.8, p. 42). -/
 theorem isEquivalent_conj (E : Pauli ι) (S : StabCode ι) : S.IsEquivalent (S.conj E) := by
   sorry
 
 -- SKEL unit=stab.distance size=S route=the automorphism `GenPauli.reindex σ` fixes the phases
 --   (`GenPauli.reindex_scalar`) and preserves the weight (`GenPauli.weight_reindex`);
 --   membership is `mem_reindex`
-/-- A stabilizer is equivalent to its image under a permutation of the qubits. -/
+/-- A stabilizer is equivalent to its image under a permutation of the qubits
+(Gottesman, Definition 2.8, p. 42). -/
 theorem isEquivalent_reindex (σ : Equiv.Perm ι) (S : StabCode ι) :
     S.IsEquivalent (S.reindex σ) := by
   sorry

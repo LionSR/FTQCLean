@@ -56,7 +56,7 @@ theorem isSupportedOn_toMatrix (χ : AddChar A ℂ) (P : GenPauli ι φ) :
 --   different values at `i` is nonzero, and with `P.x i = 0`, `P.z i ≠ 0` primitivity gives
 --   `a` with `χ (φ (P.z i * a)) ≠ 1`, so two diagonal entries differing only at `i` differ
 /-- The matrix of an element of a Pauli group is supported on a set of sites exactly when the
-support of the element is contained in it. -/
+support of the element is contained in it (Gottesman, Definition 1.9, p. 18). -/
 theorem isSupportedOn_toMatrix_iff (χ : AddChar A ℂ)
     (hψ : (χ.compAddMonoidHom φ).IsPrimitive) (P : GenPauli ι φ) (T : Finset ι) :
     Matrix.IsSupportedOn (X := fun _ : ι => K) (toMatrix χ P) T ↔ P.support ⊆ T := by
@@ -65,7 +65,7 @@ theorem isSupportedOn_toMatrix_iff (χ : AddChar A ℂ)
 -- SKEL unit=stab.bridge size=S route=`Matrix.opSupport_subset_iff` and
 --   `isSupportedOn_toMatrix_iff` show that the operator support is `P.support`
 /-- The weight of the matrix of an element of a Pauli group, as an operator on the register,
-is the weight of the element. -/
+is the weight of the element (Gottesman, Definition 1.9, p. 18). -/
 theorem opWeight_toMatrix (χ : AddChar A ℂ) (hψ : (χ.compAddMonoidHom φ).IsPrimitive)
     (P : GenPauli ι φ) :
     Matrix.opWeight (X := fun _ : ι => K) (toMatrix χ P) = P.weight := by
@@ -77,7 +77,7 @@ theorem opWeight_toMatrix (χ : AddChar A ℂ) (hψ : (χ.compAddMonoidHom φ).I
 --   when the support of `v` is not in `T` (sum over the value at a site outside `T`, where
 --   `M` acts as the identity and the Pauli matrix is traceless)
 /-- The matrices of the elements of a Pauli group supported on a set `T` of sites span the
-operators supported on `T`. -/
+operators supported on `T` (Gottesman, Corollary 2.5, p. 33). -/
 theorem span_toMatrix_support_subset [Finite A] (χ : AddChar A ℂ)
     (hψ : (χ.compAddMonoidHom φ).IsPrimitive) (T : Finset ι) :
     Submodule.span ℂ ((fun P : GenPauli ι φ => toMatrix χ P) '' {P | P.support ⊆ T}) =
@@ -130,8 +130,8 @@ namespace QCode
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- A code on qubits corrects all errors on at most `t` qubits exactly when it corrects the
-Pauli operators of weight at most `t` (Gottesman, Corollary 2.5, p. 33, in the form of the
-remark after it). -/
+Pauli operators of weight at most `t`
+(Gottesman, Corollary 2.5, p. 33, in the form of the remark after it). -/
 theorem corrects_siteErrors_iff_pauli {Q : QCode (ι → F2)} {t : ℕ} :
     Corrects Q (siteErrors (fun _ : ι => F2) t : Set (Matrix (ι → F2) (ι → F2) ℂ)) ↔
       Corrects Q (Pauli.toMatrix '' {P : Pauli ι | P.weight ≤ t}) := by

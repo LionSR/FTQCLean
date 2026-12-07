@@ -88,8 +88,8 @@ instance normal_subgroupOf (S : StabCode ι) : (S.toSubgroup.subgroupOf S.normal
 --   `2 * (S.rank + m) = 2 * n`; the `x'`, `z'` are orthogonal to `u`, so they lie in
 --   `Symp.dual S.hat`; take `xbar j = herm (x' j)`, `zbar j = herm (z' j)` and reindex by
 --   `m = S.numLogical`
-/-- Every stabilizer has a logical frame (Gottesman, Theorem 3.11, p. 53; the construction is
-in the proof on p. 58). -/
+/-- Every stabilizer has a logical frame
+(Gottesman, Theorem 3.11, p. 53; the construction is in the proof on p. 58). -/
 theorem exists_logicalFrame (S : StabCode ι) : Nonempty (S.LogicalFrame (Fin S.numLogical)) := by
   sorry
 
@@ -148,7 +148,7 @@ noncomputable def toHom : Pauli lam →* Pauli ι :=
 
 -- SKEL unit=stab.logical size=S route=`scalar a` is the `a.val`-th power of `scalar 1`
 --   (`GenPauli.scalarHom` and `map_pow`), or check the four values of `a`
-/-- The logical operator of a phase is that phase. -/
+/-- The logical operator of a phase is that phase (Gottesman, Theorem 3.11, p. 53). -/
 @[simp] theorem toHom_scalar (a : ZMod 4) : L.toHom (scalar a) = scalar a := by
   sorry
 
@@ -165,13 +165,14 @@ theorem toHom_injective : Function.Injective L.toHom :=
 -- SKEL unit=stab.logical size=S route=the preimage of `S.normalizer` under `toHom` contains
 --   the generators (`toHom_scalar_one`, `toHom_X`, `toHom_Z`, `xbar_mem`, `zbar_mem`), hence is
 --   everything by `Pauli.closure_generators`
-/-- Logical operators commute with the stabilizer. -/
+/-- Logical operators commute with the stabilizer (Gottesman, Theorem 3.11, p. 53). -/
 theorem toHom_mem_normalizer (P : Pauli lam) : L.toHom P ∈ S.normalizer := by
   sorry
 
 -- SKEL unit=stab.logical size=S route=`P * Q` is `Q * P` or `-(Q * P)`; apply the injective
 --   `toHom` with `toHom_neg` and compare with `Pauli.commute_iff`, `Pauli.mul_eq_neg_mul_iff`
-/-- The logical operators have the commutation relations of the operators they represent. -/
+/-- The logical operators have the commutation relations of the operators they represent
+(Gottesman, Theorem 3.11, p. 53). -/
 theorem form_toHom (P Q : Pauli lam) :
     Symp.form (L.toHom P).toSymp (L.toHom Q).toSymp = Symp.form P.toSymp Q.toSymp := by
   sorry
@@ -188,14 +189,15 @@ theorem isHermitian_toHom_iff {P : Pauli lam} : (L.toHom P).IsHermitian ↔ P.Is
 --   `∑ j, P.x j • (xbar j).toSymp + P.z j • (zbar j).toSymp`; pairing with `(zbar i).toSymp`
 --   and `(xbar i).toSymp`, which are orthogonal to `S.hat`, recovers `P.x i` and `P.z i`
 --   (`isSymplecticFamily`), so a class in `S.hat` forces `P.toSymp = 0`
-/-- The class of a logical operator lies in the classes of the stabilizer only for a phase. -/
+/-- The class of a logical operator lies in the classes of the stabilizer only for a phase
+(Gottesman, Theorem 3.11, p. 53). -/
 theorem toSymp_toHom_mem_hat_iff {P : Pauli lam} :
     (L.toHom P).toSymp ∈ S.hat ↔ P.toSymp = 0 := by
   sorry
 
 -- SKEL unit=stab.logical size=S route=`toSymp_toHom_mem_hat_iff` gives `P = scalar a`, then
 --   `toHom_scalar` and `StabCode.scalar_mem_iff`
-/-- The only logical operator in the stabilizer is the identity. -/
+/-- The only logical operator in the stabilizer is the identity (Gottesman, Theorem 3.11, p. 53). -/
 theorem toHom_mem_iff {P : Pauli lam} : L.toHom P ∈ S ↔ P = 1 := by
   sorry
 
@@ -226,7 +228,8 @@ noncomputable def toQuotient :
 
 -- SKEL unit=stab.logical size=S route=injective by `toHom_mem_iff` (the kernel of the
 --   quotient map is `S`), surjective by `existsUnique_toHom_inv_mul_mem`
-/-- Every coset of the stabilizer in its normalizer contains exactly one logical operator. -/
+/-- Every coset of the stabilizer in its normalizer contains exactly one logical operator
+(Gottesman, Theorem 3.11, p. 53). -/
 theorem toQuotient_bijective : Function.Bijective L.toQuotient := by
   sorry
 
@@ -264,13 +267,14 @@ theorem logicalHom_eq_one_iff {N : S.normalizer} : L.logicalHom N = 1 ↔ (N : P
 -- SKEL unit=stab.logical size=S route=apply `logicalHom` to the element
 --   `(toHom (logicalHom N))⁻¹ * N` of the normalizer and use `logicalHom_toHom`,
 --   `logicalHom_eq_one_iff`
-/-- An element of the normalizer is its logical operator times an element of the stabilizer. -/
+/-- An element of the normalizer is its logical operator times an element of the stabilizer
+(Gottesman, Theorem 3.11, p. 53). -/
 theorem toHom_logicalHom_inv_mul_mem (N : S.normalizer) :
     (L.toHom (L.logicalHom N))⁻¹ * (N : Pauli ι) ∈ S := by
   sorry
 
 -- SKEL unit=stab.logical size=S route=`scalar a = toHom (scalar a)` and `logicalHom_toHom`
-/-- A phase performs that phase. -/
+/-- A phase performs that phase (Gottesman, Theorem 3.11, p. 53). -/
 theorem logicalHom_scalar (a : ZMod 4) :
     L.logicalHom ⟨scalar a, S.scalar_mem_normalizer a⟩ = scalar a := by
   sorry

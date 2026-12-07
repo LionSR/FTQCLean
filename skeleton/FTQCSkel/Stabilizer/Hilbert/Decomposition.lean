@@ -74,7 +74,7 @@ theorem decodedMatrix_apply (E : Pauli ι) (ys xs : (lam → F2) × (κ → F2))
 -- SKEL unit=stab.decomposition size=S route=`decodedMatrix_apply`, `logicalAction_dec`,
 --   `syndrome_dec`, `map_one` and `Matrix.one_apply`
 /-- The coset representative `dec s` sends the encoded state `x` with syndrome zero to the
-state `x` with syndrome `s`. -/
+state `x` with syndrome `s` (Gottesman, Section 3.4.2, p. 54). -/
 theorem decodedMatrix_dec_apply_zero (s : κ → F2) (ys : (lam → F2) × (κ → F2))
     (x : lam → F2) :
     F.decodedMatrix (F.dec s) ys (x, 0) = if ys = (x, s) then 1 else 0 := by
@@ -85,7 +85,7 @@ theorem decodedMatrix_dec_apply_zero (s : κ → F2) (ys : (lam → F2) × (κ �
 --   (`toHom_mem_normalizer`, `IsGeneratedBy.syndrome_eq_zero_iff`)
 /-- In logical and syndrome coordinates a logical operator is the Pauli operator it represents
 on the logical qubits, with a sign that depends on the syndrome: the sign with which the
-logical operator commutes with the coset representative. -/
+logical operator commutes with the coset representative (Gottesman, Section 3.4.2, pp. 53-54). -/
 theorem decodedMatrix_toHom (P : Pauli lam) :
     F.decodedMatrix (F.toHom P) = toMatrix P ⊗ₖ Matrix.diagonal fun s : κ → F2 =>
       (-1 : ℂ) ^ (Symp.form (F.toHom P).toSymp (F.dec s).toSymp).val := by
@@ -97,7 +97,7 @@ variable [DecidableEq κ]
 --   `syndrome_dec`: the sign is `(-1) ^ (s i).val`; the syndrome of a generator is zero;
 --   compare entries with `Pauli.toMatrix_apply` for `Z i` and `Matrix.kroneckerMap_apply`
 /-- In logical and syndrome coordinates the `i`-th generator of the stabilizer is the operator
-`Z` on the `i`-th syndrome coordinate. -/
+`Z` on the `i`-th syndrome coordinate (Gottesman, Definition 3.10, p. 52). -/
 theorem decodedMatrix_gen (i : κ) :
     F.decodedMatrix (F.gen i) =
       (1 : Matrix (lam → F2) (lam → F2) ℂ) ⊗ₖ toMatrix (Z i : Pauli κ) := by
@@ -108,7 +108,8 @@ theorem decodedMatrix_gen (i : κ) :
 --   `Finset.sum_ite_eq`), the two syndromes add (`syndrome_mul`) and the remaining sum over
 --   `w` is the product of the two logical matrices, equal to the matrix of
 --   `logicalAction (E * E') xs.2` by `logicalAction_mul` and `map_mul` for `Pauli.toMatrix`
-/-- Passing to logical and syndrome coordinates is multiplicative. -/
+/-- Passing to logical and syndrome coordinates is multiplicative
+(Gottesman, Section 3.4.1, p. 52). -/
 theorem decodedMatrix_mul (E E' : Pauli ι) :
     F.decodedMatrix (E * E') = F.decodedMatrix E * F.decodedMatrix E' := by
   sorry
@@ -133,7 +134,7 @@ theorem embed_apply (c : ι → F2) (xs : (lam → F2) × (κ → F2)) :
   rfl
 
 -- SKEL unit=stab.decomposition size=S route=`dec_zero`, `map_one` and `Matrix.one_mulVec`
-/-- On the syndrome zero the map `embed` is the encoder. -/
+/-- On the syndrome zero the map `embed` is the encoder (Gottesman, Definition 10.8, p. 167). -/
 theorem embed_submatrix_zero :
     (F.embed z).submatrix id (fun x : lam → F2 => (x, (0 : κ → F2))) =
       F.encoderMatrix z := by
@@ -145,7 +146,7 @@ variable [Fintype κ]
 --   because `toMatrix (dec s)` is unitary and the encoder is an isometry; columns with
 --   different syndromes lie in different syndrome spaces (`toMatrix_mulVec_mem_syndromeSpace`,
 --   `syndrome_dec`) and are orthogonal (`star_dotProduct_eq_zero_of_mem_syndromeSpace`)
-/-- The columns of `embed` are orthonormal. -/
+/-- The columns of `embed` are orthonormal (Gottesman, Section 3.4.1, p. 52). -/
 theorem conjTranspose_embed_mul_embed : (F.embed z)ᴴ * F.embed z = 1 := by
   sorry
 
@@ -155,7 +156,8 @@ variable [DecidableEq κ]
 --   dimension: `2 ^ card lam * 2 ^ card κ = 2 ^ card ι` by `card_eq` and
 --   `IsBasis.card_add_numLogical`; reindex to square matrices and use
 --   `Matrix.mul_eq_one_comm`
-/-- The map `embed` is onto: together with `conjTranspose_embed_mul_embed` it is unitary. -/
+/-- The map `embed` is onto: together with `conjTranspose_embed_mul_embed` it is unitary
+(Gottesman, Section 3.4.1, p. 52). -/
 theorem embed_mul_conjTranspose : F.embed z * (F.embed z)ᴴ = 1 := by
   sorry
 

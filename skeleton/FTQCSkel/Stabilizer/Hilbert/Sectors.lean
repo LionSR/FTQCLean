@@ -82,7 +82,8 @@ theorem toMatrix_mulVec_mem_syndromeSpace {M : κ → Pauli ι} {s : κ → F2} 
 
 -- SKEL unit=stab.sectors size=S route=`toMatrix_mulVec_mem_syndromeSpace` for `E` and for
 --   `E⁻¹`, whose syndrome is the same, and `toMatrix E * toMatrix E⁻¹ = 1`
-/-- A Pauli operator `E` maps the syndrome space of `s` onto that of `s + syndrome M E`. -/
+/-- A Pauli operator `E` maps the syndrome space of `s` onto that of `s + syndrome M E`
+(Gottesman, eqs. (3.15)-(3.16), p. 49). -/
 theorem map_syndromeSpace (M : κ → Pauli ι) (s : κ → F2) (E : Pauli ι) :
     (syndromeSpace M s).map (toMatrix E).mulVecLin = syndromeSpace M (s + syndrome M E) := by
   sorry
@@ -90,7 +91,8 @@ theorem map_syndromeSpace (M : κ → Pauli ι) (s : κ → F2) (E : Pauli ι) :
 -- SKEL unit=stab.sectors size=S route=at an index `i` with `s i ≠ s' i` the Hermitian matrix
 --   `toMatrix (M i)` has eigenvalues `1` and `-1` on `ψ` and `φ`; move it across the product
 --   with `Matrix.star_mulVec` and `conjTranspose_toMatrix`
-/-- Syndrome spaces of different syndromes for Hermitian operators are orthogonal. -/
+/-- Syndrome spaces of different syndromes for Hermitian operators are orthogonal
+(Gottesman, Section 3.4.1, p. 52). -/
 theorem star_dotProduct_eq_zero_of_mem_syndromeSpace {M : κ → Pauli ι}
     (hH : ∀ i, (M i).IsHermitian) {s s' : κ → F2} (h : s ≠ s') {ψ φ : (ι → F2) → ℂ}
     (hψ : ψ ∈ syndromeSpace M s) (hφ : φ ∈ syndromeSpace M s') : star ψ ⬝ᵥ φ = 0 := by
@@ -99,7 +101,7 @@ theorem star_dotProduct_eq_zero_of_mem_syndromeSpace {M : κ → Pauli ι}
 -- SKEL unit=stab.sectors size=M route=a finite sum `∑ s, ψ s = 0` with `ψ s` in the syndrome
 --   space of `s`: applying `(1 + (-1) ^ (t i).val • toMatrix (M i)) / 2` for all `i` kills the
 --   terms with `s ≠ t`; or induct on a finite set of syndromes separating one index at a time
-/-- The syndrome spaces of a family are independent. -/
+/-- The syndrome spaces of a family are independent (Gottesman, Section 3.4.1, p. 52). -/
 theorem iSupIndep_syndromeSpace (M : κ → Pauli ι) : iSupIndep (syndromeSpace M) := by
   sorry
 
@@ -160,8 +162,8 @@ theorem IsBasis.finrank_syndromeSpace {M : κ → Pauli ι} (h : S.IsBasis M) (s
 -- SKEL unit=stab.sectors size=S route=`P⁻¹ * Q` fixes the code space pointwise exactly when
 --   the two actions agree (`toMatrix P⁻¹ * toMatrix P = 1`); `pauliStabilizer_codeSpace`
 /-- Two Pauli operators act in the same way on the code space exactly when they differ by an
-element of the stabilizer (Gottesman, Proposition 3.10, p. 53; the operators need not be in
-the normalizer). -/
+element of the stabilizer
+(Gottesman, Proposition 3.10, p. 53; the operators need not be in the normalizer). -/
 theorem forall_mulVec_eq_iff {P Q : Pauli ι} :
     (∀ ψ ∈ S.codeSpace, toMatrix P *ᵥ ψ = toMatrix Q *ᵥ ψ) ↔ P⁻¹ * Q ∈ S := by
   sorry

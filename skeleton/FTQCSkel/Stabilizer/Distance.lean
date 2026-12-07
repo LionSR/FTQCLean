@@ -171,13 +171,15 @@ theorem distGE_iff_correctsPaulis {S : StabCode ι} {t : ℕ} :
 
 -- SKEL unit=stab.distance size=S route=`numLogical_eq_zero_iff`; the index type of the
 --   infimum is empty exactly when `Symp.dual S.hat ≤ S.hat` (`iInf_eq_top`, `ENat.coe_ne_top`)
-/-- The distance of a stabilizer is `⊤` exactly when it encodes no qubit. -/
+/-- The distance of a stabilizer is `⊤` exactly when it encodes no qubit
+(Gottesman, Theorem 3.4, p. 50). -/
 theorem distance_eq_top_iff {S : StabCode ι} : S.distance = ⊤ ↔ S.numLogical = 0 := by
   sorry
 
 -- SKEL unit=stab.distance size=S route=by `distance_eq_top_iff` the index type of the infimum
 --   is nonempty; `Symp.weight_le_card`
-/-- A stabilizer that encodes at least one qubit has distance at most the number of qubits. -/
+/-- A stabilizer that encodes at least one qubit has distance at most the number of qubits
+(Gottesman, Theorem 3.4, p. 50). -/
 theorem distance_le_card {S : StabCode ι} (h : S.numLogical ≠ 0) :
     S.distance ≤ Fintype.card ι := by
   sorry
@@ -185,7 +187,7 @@ theorem distance_le_card {S : StabCode ι} (h : S.numLogical ≠ 0) :
 -- SKEL unit=stab.distance size=S route=the infimum over a nonempty finite type is attained
 --   (`Finite.exists_min` or `ENat.iInf_coe_ne_top`); lift the minimizer with `GenPauli.ofSymp`
 /-- For a stabilizer that encodes at least one qubit the distance is the weight of some element
-of the normalizer that is not in the stabilizer up to phase. -/
+of the normalizer that is not in the stabilizer up to phase (Gottesman, Theorem 3.4, p. 50). -/
 theorem exists_weight_eq_distance {S : StabCode ι} (h : S.numLogical ≠ 0) :
     ∃ P ∈ S.normalizer, P.toSymp ∉ S.hat ∧ (P.weight : ℕ∞) = S.distance := by
   sorry
@@ -207,8 +209,7 @@ def IsDegenerate (S : StabCode ι) : Prop :=
 
 /-- A stabilizer is degenerate for errors of weight at most `t` when it has a nonidentity
 element of weight at most `2 * t`: two different errors of weight at most `t` then act in the
-same way on the code (Gottesman, Proposition 3.6, p. 51, for the errors of weight at most
-`t`). -/
+same way on the code (Gottesman, Proposition 3.6, p. 51, for the errors of weight at most `t`). -/
 def IsDegenerateFor (S : StabCode ι) (t : ℕ) : Prop :=
   ∃ P ∈ S, P ≠ 1 ∧ P.weight ≤ 2 * t
 
@@ -217,7 +218,7 @@ def IsDegenerateFor (S : StabCode ι) (t : ℕ) : Prop :=
 --   `distGE_iff_correctsPaulis`
 /-- A stabilizer is degenerate for errors of weight at most `t` exactly when two Pauli
 operators of weight at most `t` with different classes differ by an element of the stabilizer
-up to phase. -/
+up to phase (Gottesman, Proposition 3.6, p. 51). -/
 theorem isDegenerateFor_iff {S : StabCode ι} {t : ℕ} :
     S.IsDegenerateFor t ↔ ∃ E F : Pauli ι, E.weight ≤ t ∧ F.weight ≤ t ∧
       E.toSymp ≠ F.toSymp ∧ (E⁻¹ * F).toSymp ∈ S.hat := by

@@ -115,7 +115,7 @@ noncomputable def logicalAction (E : Pauli ι) (s : κ → F2) : Pauli lam :=
 -- SKEL unit=stab.frame size=S route=`transition (E * E') s` is the product of
 --   `transition E (s + syndrome E')` and `transition E' s` in the normalizer (cancel the
 --   middle `dec`); `logicalHom` is a homomorphism; `syndrome_mul` and commutativity of `+`
-/-- The logical actions compose along the syndromes. -/
+/-- The logical actions compose along the syndromes (Gottesman, Section 3.4.2, p. 54). -/
 theorem logicalAction_mul (E E' : Pauli ι) (s : κ → F2) :
     F.logicalAction (E * E') s =
       F.logicalAction E (s + F.syndrome E') * F.logicalAction E' s := by
@@ -126,7 +126,7 @@ theorem logicalAction_mul (E E' : Pauli ι) (s : κ → F2) :
 --   `GenPauli.mul_eq_scalar_mul_mul`; `logicalHom` is a homomorphism, `logicalHom_scalar`, and
 --   `logicalHom_eq_one_iff` for `M`
 /-- An element of the stabilizer acts on the coset of syndrome `s` by a sign: `1` when it
-commutes with the coset representative and `-1` otherwise. -/
+commutes with the coset representative and `-1` otherwise (Gottesman, Section 3.4.2, p. 54). -/
 theorem logicalAction_of_mem {M : Pauli ι} (hM : M ∈ S) (s : κ → F2) :
     F.logicalAction M s =
       scalar (F2.toPhase (Symp.form M.toSymp (F.dec s).toSymp)) := by
@@ -136,7 +136,7 @@ theorem logicalAction_of_mem {M : Pauli ι} (hM : M ∈ S) (s : κ → F2) :
 --   `(dec s)⁻¹ * toHom P * dec s = scalar (toPhase (form ..)) * toHom P` by
 --   `GenPauli.mul_eq_scalar_mul_mul`; `logicalHom_scalar`, `logicalHom_toHom`
 /-- A logical operator acts on the coset of syndrome `s` as itself, up to the sign with which
-it commutes with the coset representative. -/
+it commutes with the coset representative (Gottesman, Section 3.4.2, p. 54). -/
 theorem logicalAction_toHom (P : Pauli lam) (s : κ → F2) :
     F.logicalAction (F.toHom P) s =
       scalar (F2.toPhase (Symp.form (F.toHom P).toSymp (F.dec s).toSymp)) * P := by
@@ -145,7 +145,7 @@ theorem logicalAction_toHom (P : Pauli lam) (s : κ → F2) :
 -- SKEL unit=stab.frame size=S route=`transition (dec s) 0` is `1` by `dec_zero` and
 --   `syndrome_dec`
 /-- The coset representative of `s` carries the code to the coset of syndrome `s` with no
-logical action. -/
+logical action (Gottesman, Section 3.4.2, p. 54). -/
 theorem logicalAction_dec (s : κ → F2) : F.logicalAction (F.dec s) 0 = 1 := by
   sorry
 
