@@ -1,0 +1,153 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCSkel.Quantum.Channel.KrausFamily
+import FTQCSkel.Quantum.Register.Basic
+import Mathlib.Analysis.Real.Sqrt
+
+/-!
+# Operations on Kraus families
+
+Three constructions of quantum operations in operator-sum form: the composition of two
+operations, the product of operations acting independently on the sites of a register, and
+the mixture that applies one of finitely many operators with given probabilities.
+
+Source: Gottesman, Section 1.2 (operator-sum representation, pp. 10-13) and Section 1.3,
+Definition 1.8 (p. 17).
+
+## Main definitions
+
+* `KrausFamily.comp L K`: first `K`, then `L`.
+* `KrausFamily.pi K`: the operation `K i` on site `i`, independently for all sites.
+* `KrausFamily.mixture p U`: the operator `U i` with probability `p i`.
+
+## Main statements
+
+* `KrausFamily.map_comp`: the map of a composition is the composition of the maps.
+* `KrausFamily.IsTP.comp`, `KrausFamily.isTP_pi`, `KrausFamily.isTP_mixture`: the three
+  constructions give quantum channels from quantum channels, respectively from isometries
+  and a probability distribution.
+* `KrausFamily.map_mixture`: the map of a mixture is `ρ ↦ ∑ i, p i • (U i * ρ * (U i)ᴴ)`.
+-/
+
+open Matrix
+
+namespace KrausFamily
+
+variable {α β γ : Type}
+
+section Comp
+
+/-- The composition of two Kraus families, first `K`, then `L`: the products of their
+operators, indexed by pairs. -/
+def comp [Fintype β] (L : KrausFamily β γ) (K : KrausFamily α β) : KrausFamily α γ :=
+  ⟨L.Index × K.Index, fun p ↦ L.op p.1 * K.op p.2⟩
+
+@[simp]
+theorem comp_op [Fintype β] (L : KrausFamily β γ) (K : KrausFamily α β)
+    (p : L.Index × K.Index) : (L.comp K).op p = L.op p.1 * K.op p.2 :=
+  rfl
+
+/-- The map of a composition of Kraus families is the composition of their maps. -/
+theorem map_comp [Fintype α] [Fintype β] [Fintype γ] (L : KrausFamily β γ)
+    (K : KrausFamily α β) (ρ : Matrix α α ℂ) : (L.comp K).map ρ = L.map (K.map ρ) := by
+  change ∑ p : L.Index × K.Index, (L.op p.1 * K.op p.2) * ρ * (L.op p.1 * K.op p.2)ᴴ =
+    ∑ i, L.op i * (∑ j, K.op j * ρ * (K.op j)ᴴ) * (L.op i)ᴴ
+  rw [Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Matrix.mul_sum, Matrix.sum_mul]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  simp only [conjTranspose_mul, Matrix.mul_assoc]
+
+/-- The composition of two quantum channels is a quantum channel. -/
+theorem IsTP.comp [Fintype α] [Fintype β] [Fintype γ] [DecidableEq α] [DecidableEq β]
+    {L : KrausFamily β γ} {K : KrausFamily α β} (hL : L.IsTP) (hK : K.IsTP) :
+    (L.comp K).IsTP := by
+  have hL' : ∑ i, (L.op i)ᴴ * L.op i = 1 := hL
+  have hK' : ∑ j, (K.op j)ᴴ * K.op j = 1 := hK
+  change ∑ p : L.Index × K.Index, (L.op p.1 * K.op p.2)ᴴ * (L.op p.1 * K.op p.2) = 1
+  rw [Fintype.sum_prod_type, Finset.sum_comm]
+  have h : ∀ j : K.Index, ∑ i : L.Index, (L.op i * K.op j)ᴴ * (L.op i * K.op j) =
+      (K.op j)ᴴ * K.op j := fun j ↦ by
+    calc ∑ i, (L.op i * K.op j)ᴴ * (L.op i * K.op j)
+        = ∑ i, (K.op j)ᴴ * ((L.op i)ᴴ * L.op i) * K.op j := by
+          simp only [conjTranspose_mul, Matrix.mul_assoc]
+      _ = (K.op j)ᴴ * (∑ i, (L.op i)ᴴ * L.op i) * K.op j := by
+          rw [Matrix.mul_sum, Matrix.sum_mul]
+      _ = (K.op j)ᴴ * K.op j := by rw [hL', Matrix.mul_one]
+  rw [Finset.sum_congr rfl fun j _ ↦ h j, hK']
+
+end Comp
+
+section Pi
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι] {X Y : ι → Type}
+
+/-- The independent product of Kraus families over the sites of a register: the family `K i`
+acts on site `i` (Gottesman, Definition 1.8, p. 17). Its operators are the products over the
+sites of one operator of each family. -/
+def pi (K : ∀ i, KrausFamily (X i) (Y i)) : KrausFamily (∀ i, X i) (∀ i, Y i) :=
+  ⟨∀ i, (K i).Index, fun j ↦ piKron fun i ↦ (K i).op (j i)⟩
+
+@[simp]
+theorem pi_op (K : ∀ i, KrausFamily (X i) (Y i)) (j : ∀ i, (K i).Index) :
+    (pi K).op j = piKron fun i ↦ (K i).op (j i) :=
+  rfl
+
+-- SKEL unit=quantum.kraus size=M route=`piKron_conjTranspose` and `piKron_mul` turn each
+--   summand into `piKron fun i ↦ ((K i).op (j i))ᴴ * (K i).op (j i)`; the sum over choice
+--   functions `j` of a product over sites is the product of the sums (`Finset.prod_univ_sum`
+--   entrywise), which is `piKron fun _ ↦ 1 = 1` by `piKron_one`
+/-- An independent product of quantum channels is a quantum channel
+(Gottesman, Definition 1.8, p. 17). -/
+theorem isTP_pi [∀ i, Fintype (X i)] [∀ i, DecidableEq (X i)] [∀ i, Fintype (Y i)]
+    {K : ∀ i, KrausFamily (X i) (Y i)} (h : ∀ i, (K i).IsTP) : (pi K).IsTP := by
+  sorry
+
+end Pi
+
+section Mixture
+
+variable {κ : Type} [Fintype κ]
+
+/-- The mixture that applies the operator `U i` with probability `p i`: the Kraus operators
+are `√(p i) • U i`. -/
+noncomputable def mixture (p : κ → ℝ) (U : κ → Matrix β α ℂ) : KrausFamily α β :=
+  ⟨κ, fun i ↦ ((√(p i) : ℝ) : ℂ) • U i⟩
+
+@[simp]
+theorem mixture_op (p : κ → ℝ) (U : κ → Matrix β α ℂ) (i : κ) :
+    (mixture p U).op i = ((√(p i) : ℝ) : ℂ) • U i :=
+  rfl
+
+private theorem ofReal_sqrt_mul_self {x : ℝ} (hx : 0 ≤ x) :
+    ((√x : ℝ) : ℂ) * ((√x : ℝ) : ℂ) = (x : ℂ) := by
+  rw [← Complex.ofReal_mul, Real.mul_self_sqrt hx]
+
+/-- The map of a mixture with nonnegative weights is `ρ ↦ ∑ i, p i • (U i * ρ * (U i)ᴴ)`. -/
+theorem map_mixture [Fintype α] {p : κ → ℝ} (hp : ∀ i, 0 ≤ p i) (U : κ → Matrix β α ℂ)
+    (ρ : Matrix α α ℂ) :
+    (mixture p U).map ρ = ∑ i, (p i : ℂ) • (U i * ρ * (U i)ᴴ) := by
+  change ∑ i : κ, ((√(p i) : ℝ) : ℂ) • U i * ρ * (((√(p i) : ℝ) : ℂ) • U i)ᴴ = _
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+    Complex.star_def, Complex.conj_ofReal, ofReal_sqrt_mul_self (hp i)]
+
+/-- A mixture of isometries with a probability distribution as weights is a quantum
+channel. -/
+theorem isTP_mixture [Fintype α] [Fintype β] [DecidableEq α] {p : κ → ℝ} (hp : ∀ i, 0 ≤ p i)
+    (hsum : ∑ i, p i = 1) {U : κ → Matrix β α ℂ} (hU : ∀ i, (U i)ᴴ * U i = 1) :
+    (mixture p U).IsTP := by
+  change ∑ i : κ, (((√(p i) : ℝ) : ℂ) • U i)ᴴ * (((√(p i) : ℝ) : ℂ) • U i) = 1
+  have h : ∀ i : κ, (((√(p i) : ℝ) : ℂ) • U i)ᴴ * (((√(p i) : ℝ) : ℂ) • U i) =
+      (p i : ℂ) • (1 : Matrix α α ℂ) := fun i ↦ by
+    simp only [conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+      Complex.star_def, Complex.conj_ofReal, ofReal_sqrt_mul_self (hp i), hU i]
+  rw [Finset.sum_congr rfl fun i _ ↦ h i, ← Finset.sum_smul, ← Complex.ofReal_sum, hsum,
+    Complex.ofReal_one, one_smul]
+
+end Mixture
+
+end KrausFamily

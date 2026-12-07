@@ -51,7 +51,7 @@ structure IsProbDist (d : α → ℝ) : Prop where
 
 /-- The statistical distance of two real functions on a finite type: half of their `ℓ¹`
 distance. On probability distributions this is the total variation distance with values in
-`[0, 1]` (Gottesman, eq. (14.59), p. 274). -/
+`[0, 1]` (Gottesman, eq. (14.59), p. 272). -/
 noncomputable def statDist (d d' : α → ℝ) : ℝ :=
   (1 / 2) * ∑ x, |d x - d' x|
 
@@ -127,7 +127,7 @@ theorem statDist_map_le [Fintype β] [DecidableEq β] (g : α → β) (d d' : α
 
 /-- A mixture of probability distributions, all of whose components outside a set of bad indices
 are equal to `e`, is within the total weight of the bad indices of `e` (Gottesman, eq. (14.59),
-p. 274: the statistical distance is at most the probability of the bad event). -/
+p. 272: the statistical distance is at most the probability of the bad event). -/
 theorem statDist_mixture_le [Fintype ι] {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1)
     {d : ι → α → ℝ} (hd : ∀ i, IsProbDist (d i)) {e : α → ℝ} (he : IsProbDist e)
     (bad : ι → Prop) [DecidablePred bad] (hgood : ∀ i, ¬ bad i → d i = e) :

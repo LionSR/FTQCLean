@@ -44,6 +44,7 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
 
 ## Main statements
 
+* `LevelReduction.bad_empty`: without faults nothing is bad.
 * `LevelReduction.reduce_out`, `LevelReduction.reduce_rate`: level reduction (Theorem 14.6).
 * `LevelReduction.levelReduces`: level reduction with uniform rates.
 * `LevelReduction.enumerator_le_choose_mul`: the count `A.choose (t + 1) * q ^ (t + 1)`.
@@ -57,7 +58,7 @@ variable {Loc₁ Loc₀ Out : Type*} [Fintype Out]
 
 /-- Adversarial local stochastic noise on `N₁` with rates at most `q` and hidden variable `I` is
 simulated by adversarial local stochastic noise on `N₀` with rates at most `q'`: same hidden
-variable, same outcome distribution (the conclusion of Gottesman, Theorem 14.6, p. 271, for
+variable, same outcome distribution (the conclusion of Gottesman, Theorem 14.6, p. 267, for
 uniform rates). -/
 def LevelReduces [DecidableEq Loc₁] [DecidableEq Loc₀] (I : Type*) [Fintype I]
     (N₁ : NoisyCircuit Loc₁ Out) (N₀ : NoisyCircuit Loc₀ Out) (q q' : ℝ) : Prop :=
@@ -65,9 +66,9 @@ def LevelReduces [DecidableEq Loc₁] [DecidableEq Loc₀] (I : Type*) [Fintype 
     ∃ ν' : AdvNoise N₀ I, ν'.out = ν.out ∧ ∀ L, ν'.rate L ≤ q'
 
 /-- What one level of a fault-tolerant simulation of `N₀` by `N₁` provides to the threshold
-theorem (Gottesman, Section 14.3: `sim` is Lemma 14.5, p. 269; `bad` and
-`exists_disjoint_witness` are the specification of Procedure 14.1, p. 268; `malignant` is the
-family of malignant sets of the extended rectangle of a location, Definition 14.7, p. 256). -/
+theorem (Gottesman, Section 14.3: `sim` is Lemma 14.5, p. 266; `bad` and
+`exists_disjoint_witness` are the specification of Procedure 14.1, p. 265; `malignant` is the
+family of malignant sets of the extended rectangle of a location, Definition 14.7, p. 252). -/
 structure LevelReduction (N₁ : NoisyCircuit Loc₁ Out) (N₀ : NoisyCircuit Loc₀ Out) where
   /-- The locations of `N₀` that are bad for a fault path of `N₁`. -/
   bad : Finset Loc₁ → Finset Loc₀
@@ -87,15 +88,24 @@ variable {N₁ : NoisyCircuit Loc₁ Out} {N₀ : NoisyCircuit Loc₀ Out}
 
 /-- The error rate of the location `L` of the simulated circuit, when the locations of the
 simulation have the rates `p`: the sum over the malignant sets of `L` of the products of their
-rates (Gottesman, Theorem 14.6, p. 271). -/
+rates (Gottesman, Theorem 14.6, p. 267). -/
 def rate (R : LevelReduction N₁ N₀) (p : Loc₁ → ℝ) (L : Loc₀) : ℝ :=
   ∑ S ∈ R.malignant L, ∏ l ∈ S, p l
 
 /-- The enumerator of the malignant sets of the location `L`: the polynomial `∑ S, q ^ #S`,
 that is `∑ r, M r * q ^ r` where `M r` is the number of malignant sets with `r` elements
-(Gottesman, Theorem 14.7, p. 276). -/
+(Gottesman, Theorem 14.7, p. 273). -/
 def enumerator (R : LevelReduction N₁ N₀) (L : Loc₀) (q : ℝ) : ℝ :=
   ∑ S ∈ R.malignant L, q ^ #S
+
+/-- Without faults no location is bad, provided the empty set is not malignant. With `sim`, this
+shows that the fault-free simulation has the outcome distribution of the fault-free simulated
+circuit. -/
+theorem bad_empty (R : LevelReduction N₁ N₀) (h : ∀ L, ∅ ∉ R.malignant L) : R.bad ∅ = ∅ := by
+  obtain ⟨g, hg, -⟩ := R.exists_disjoint_witness ∅
+  refine eq_empty_of_forall_notMem fun L hL => h L ?_
+  obtain ⟨h1, h2⟩ := hg L hL
+  rwa [subset_empty.mp h2] at h1
 
 theorem rate_nonneg (R : LevelReduction N₁ N₀) {p : Loc₁ → ℝ} (hp : ∀ l, 0 ≤ p l) (L : Loc₀) :
     0 ≤ R.rate p L :=
@@ -116,7 +126,7 @@ theorem enumerator_eq_card_mul (R : LevelReduction N₁ N₀) {L : Loc₀} {t : 
 
 /-- The crude count of malignant sets: if they are sets of `t + 1` locations of a set `E` of at
 most `A` locations (the extended rectangle of `L`), the enumerator is at most
-`A.choose (t + 1) * q ^ (t + 1)` (Gottesman, eq. (14.54), p. 273, where `t = 1`). -/
+`A.choose (t + 1) * q ^ (t + 1)` (Gottesman, eq. (14.54), p. 271, where `t = 1`). -/
 theorem enumerator_le_choose_mul (R : LevelReduction N₁ N₀) {L : Loc₀} {t A : ℕ}
     {E : Finset Loc₁} (hE : R.malignant L ⊆ E.powersetCard (t + 1)) (hA : #E ≤ A) {q : ℝ}
     (hq : 0 ≤ q) : R.enumerator L q ≤ A.choose (t + 1) * q ^ (t + 1) := by
@@ -129,7 +139,7 @@ theorem enumerator_le_choose_mul (R : LevelReduction N₁ N₀) {L : Loc₀} {t 
 /-- If every malignant set of `L` has more than `t` elements, the enumerator on `[0, p₀]` is
 dominated by its value at `p₀` scaled by `(q / p₀) ^ (t + 1)`, here in a form without division.
 This replaces the crude count by the exact enumerator in the threshold
-(Gottesman, Theorem 14.7, p. 276). -/
+(Gottesman, Theorem 14.7, p. 273). -/
 theorem enumerator_mul_pow_le (R : LevelReduction N₁ N₀) {L : Loc₀} {t : ℕ}
     (ht : ∀ S ∈ R.malignant L, t + 1 ≤ #S) {q p₀ : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ p₀) :
     R.enumerator L q * p₀ ^ (t + 1) ≤ R.enumerator L p₀ * q ^ (t + 1) := by
@@ -160,7 +170,7 @@ theorem sum_bad_superset_le (R : LevelReduction N₁ N₀) (ν : AdvNoise N₁ I
 
 /-- The noise on the simulated circuit `N₀` that reproduces the noise `ν` on the simulation
 `N₁`: same hidden variable and probabilities, the bad locations as fault path, a realization
-provided by `sim`, and the rates `R.rate ν.rate` (Gottesman, Theorem 14.6, p. 271). -/
+provided by `sim`, and the rates `R.rate ν.rate` (Gottesman, Theorem 14.6, p. 267). -/
 noncomputable def reduce (R : LevelReduction N₁ N₀) (ν : AdvNoise N₁ I) : AdvNoise N₀ I where
   w := ν.w
   w_nonneg := ν.w_nonneg
@@ -179,7 +189,7 @@ theorem reduce_path (R : LevelReduction N₁ N₀) (ν : AdvNoise N₁ I) (i : I
     (R.reduce ν).path i = R.bad (ν.path i) := rfl
 
 /-- Level reduction: the simulated circuit under the reduced noise has the outcome distribution
-of the simulation under the original noise (Gottesman, Theorem 14.6, p. 271). -/
+of the simulation under the original noise (Gottesman, Theorem 14.6, p. 267). -/
 theorem reduce_out (R : LevelReduction N₁ N₀) (ν : AdvNoise N₁ I) : (R.reduce ν).out = ν.out := by
   funext x
   unfold AdvNoise.out
@@ -196,7 +206,7 @@ theorem levelReduces (R : LevelReduction N₁ N₀) {q q' : ℝ} (h : ∀ L, R.e
 
 /-- Level reduction when the malignant sets are sets of `t + 1` locations of extended rectangles
 of at most `A` locations: the rate `q` becomes at most `A.choose (t + 1) * q ^ (t + 1)`
-(Gottesman, eq. (14.54), p. 273, where `t = 1`). -/
+(Gottesman, eq. (14.54), p. 271, where `t = 1`). -/
 theorem levelReduces_choose (R : LevelReduction N₁ N₀) {t A : ℕ} (E : Loc₀ → Finset Loc₁)
     (hE : ∀ L, R.malignant L ⊆ (E L).powersetCard (t + 1)) (hA : ∀ L, #(E L) ≤ A) {q : ℝ}
     (hq : 0 ≤ q) : LevelReduces I N₁ N₀ q (A.choose (t + 1) * q ^ (t + 1)) :=
@@ -204,7 +214,7 @@ theorem levelReduces_choose (R : LevelReduction N₁ N₀) {t A : ℕ} (E : Loc�
 
 /-- Level reduction from the exact enumerators: if every malignant set has more than `t`
 elements and every enumerator at `p₀` is at most `θ * p₀`, the rate `q ≤ p₀` becomes at most
-`θ / p₀ ^ t * q ^ (t + 1)` (Gottesman, Theorem 14.7, p. 276). -/
+`θ / p₀ ^ t * q ^ (t + 1)` (Gottesman, Theorem 14.7, p. 273). -/
 theorem levelReduces_of_enumerator_le (R : LevelReduction N₁ N₀) {t : ℕ}
     (ht : ∀ L, ∀ S ∈ R.malignant L, t + 1 ≤ #S) {p₀ θ : ℝ} (hp₀ : 0 < p₀)
     (hθ : ∀ L, R.enumerator L p₀ ≤ θ * p₀) {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ p₀) :

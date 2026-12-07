@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import Mathlib.Algebra.CharP.Two
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.ZMod.Basic
 
 /-!
@@ -15,10 +16,16 @@ separate vector type is introduced.
 Phases of Pauli operators are powers of `i`, stored as elements of `ZMod 4`. The sign
 `(-1) ^ a` for a bit `a` is the power `i ^ (2a)`, which is the additive map `F2.toPhase`.
 
+Source: Gottesman, Section 3.1 (phases of Pauli operators), Section 3.4.3 (binary vectors).
+
 ## Main definitions
 
 * `F2`: the field `ZMod 2`.
 * `F2.toPhase`: the additive map `F2 → ZMod 4` sending `1` to `2`.
+
+## Main statements
+
+* `F2.toPhase_injective`: the sign `(-1) ^ a` determines the bit `a`.
 -/
 
 /-- The field with two elements, as `ZMod 2`. -/

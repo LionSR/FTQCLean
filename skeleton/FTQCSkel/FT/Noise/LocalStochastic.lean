@@ -96,7 +96,7 @@ theorem sum_faultWeight (p : Loc → ℝ) : ∑ Φ, faultWeight p Φ = 1 := by
 
 /-- A weight `w` on fault paths is *local stochastic* with rates `p`: it is a probability
 distribution, and for every set `S` of locations the probability that all of `S` is faulty is at
-most the product of the rates of `S` (Gottesman, Definition 14.1, p. 247, the condition on the
+most the product of the rates of `S` (Gottesman, Definition 14.1, p. 246, the condition on the
 distribution of fault paths). -/
 structure IsLocalStochastic (w : Finset Loc → ℝ) (p : Loc → ℝ) : Prop where
   /-- Probabilities are nonnegative. -/
@@ -107,7 +107,7 @@ structure IsLocalStochastic (w : Finset Loc → ℝ) (p : Loc → ℝ) : Prop wh
   sum_superset_le : ∀ S : Finset Loc, ∑ Φ with S ⊆ Φ, w Φ ≤ ∏ l ∈ S, p l
 
 /-- Independent noise with rates in `[0, 1]` is local stochastic with the same rates
-(Gottesman, Section 14.1.1, p. 247). -/
+(Gottesman, Section 14.1, p. 246). -/
 theorem isLocalStochastic_faultWeight {p : Loc → ℝ} (hp0 : ∀ l, 0 ≤ p l) (hp1 : ∀ l, p l ≤ 1) :
     IsLocalStochastic (faultWeight p) p where
   nonneg := faultWeight_nonneg hp0 hp1
@@ -156,7 +156,7 @@ theorem mixture {ι : Type*} [Fintype ι] {c : ι → ℝ} (hc : ∀ i, 0 ≤ c 
 
 /-- Union bound over a family of sets: if every fault path of an event contains a member of the
 family `𝒮`, then the probability of the event is at most the sum over `𝒮` of the products of the
-rates (Gottesman, eqs. (14.28) and (14.30), p. 257). -/
+rates (Gottesman, eqs. (14.28) and (14.30), pp. 258-259). -/
 theorem sum_le_sum_of_exists_subset (h : IsLocalStochastic w p) (E : Finset Loc → Prop)
     [DecidablePred E] (𝒮 : Finset (Finset Loc)) (hE : ∀ Φ, E Φ → ∃ S ∈ 𝒮, S ⊆ Φ) :
     ∑ Φ with E Φ, w Φ ≤ ∑ S ∈ 𝒮, ∏ l ∈ S, p l :=
@@ -181,7 +181,7 @@ for every `L` in an index set `T`. If every fault path of an event contains, for
 member `g L` of `Mal L`, with the `g L` pairwise disjoint, then the probability of the event is
 at most `∏ L ∈ T, ∑ S ∈ Mal L, ∏ l ∈ S, p l`. The members of different families are not assumed
 disjoint; only the chosen witnesses are. This is the probabilistic step of level reduction
-(Gottesman, Theorem 14.6, p. 271), in the form needed when the extended rectangles of
+(Gottesman, Theorem 14.6, p. 267), in the form needed when the extended rectangles of
 consecutive gates share an error-correction gadget. -/
 theorem sum_le_prod_of_disjoint_witness {ι : Type*} (h : IsLocalStochastic w p)
     (T : Finset ι) (Mal : ι → Finset (Finset Loc)) (E : Finset Loc → Prop) [DecidablePred E]
@@ -218,7 +218,7 @@ theorem sum_le_prod_of_disjoint_witness {ι : Type*} (h : IsLocalStochastic w p)
 
 /-- If the rates of the locations of a set `R` are at most `q`, the probability that more than
 `t` locations of `R` are faulty is at most `(#R).choose (t + 1) * q ^ (t + 1)`
-(Gottesman, eq. (14.29), p. 257). -/
+(Gottesman, eq. (14.29), p. 258). -/
 theorem sum_card_inter_le (h : IsLocalStochastic w p) (R : Finset Loc) (t : ℕ) {q : ℝ}
     (hq : ∀ l ∈ R, p l ≤ q) :
     ∑ Φ with t < #(Φ ∩ R), w Φ ≤ (#R).choose (t + 1) * q ^ (t + 1) := by

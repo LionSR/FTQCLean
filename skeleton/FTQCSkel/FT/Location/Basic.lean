@@ -75,7 +75,7 @@ variable {R : Type*} [CommSemiring R] {Loc : Type*} {Slot : Loc → Type*}
   {W : Type*} [AddCommMonoid W] [Module R W]
 
 /-- The family `N` of operators is faulty at most on the fault path `Φ`: outside `Φ` every
-operator is fault-free (Gottesman, Definition 10.2, p. 161, and Definition 14.1, p. 247). -/
+operator is fault-free (Gottesman, Definition 10.2, p. 161, and Definition 14.1, p. 246). -/
 def Supported (C : LocCircuit R Slot W) (Φ : Finset Loc) (N : ∀ l, Slot l) : Prop :=
   ∀ l, l ∉ Φ → N l ∈ C.good l
 

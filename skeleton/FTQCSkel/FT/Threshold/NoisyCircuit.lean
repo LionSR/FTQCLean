@@ -17,7 +17,7 @@ circuit can run when its faults are confined to `Φ`, each with an outcome distr
 is assumed about what a realization is. In the instances it is a choice of operators on the
 system and a persistent environment, arbitrary at the locations of `Φ` and fault-free elsewhere;
 the environment, and any correlation it carries between faulty locations, is hidden in the type.
-The one axiom is that a realization without faults has the ideal outcome distribution.
+The one requirement is that a realization without faults has the ideal outcome distribution.
 
 An `AdvNoise N I` is an adversarial local stochastic noise on `N`: a finite hidden variable
 `i : I` with probabilities `w i`, for every `i` a fault path `path i` and a realization `real i`
@@ -78,7 +78,7 @@ theorem NoisyCircuit.out_eq_ideal (N : NoisyCircuit Loc Out) {Φ : Finset Loc} (
 /-- Adversarial local stochastic noise on the circuit `N`, with hidden variable `I`: a
 probability distribution `w` on `I`, a fault path and a realization confined to it for every
 value of the hidden variable, and rates bounding the probability that all locations of a set are
-faulty by the product of their rates (Gottesman, Definition 14.1, p. 247). -/
+faulty by the product of their rates (Gottesman, Definition 14.1, p. 246). -/
 structure AdvNoise [DecidableEq Loc] (N : NoisyCircuit Loc Out) (I : Type*) [Fintype I] where
   /-- The probability of a value of the hidden variable. -/
   w : I → ℝ
@@ -151,7 +151,7 @@ theorem rate_nonneg (ν : AdvNoise N I) (l : Loc) : 0 ≤ ν.rate l := by
 
 /-- The outcome distribution of a noisy circuit is within the sum of the error rates of its
 locations of the ideal outcome distribution, in statistical distance: the two differ only when
-some location is faulty (Gottesman, eq. (14.59), p. 274). -/
+some location is faulty (Gottesman, eq. (14.59), p. 272). -/
 theorem statDist_out_ideal_le_sum_rate [Fintype Loc] (ν : AdvNoise N I) :
     statDist ν.out N.ideal ≤ ∑ l, ν.rate l :=
   calc statDist ν.out N.ideal

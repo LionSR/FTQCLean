@@ -128,7 +128,7 @@ theorem eval_add_eq_sum [Fintype Loc] [DecidableEq Loc] (C : LocCircuit R Slot W
 
 /-- A specification holds for all faults as soon as it holds for the faults taken from spanning
 sets `B l` of the spaces of operators. This is the linear-algebra content of the reduction to
-Pauli faults (Gottesman, Theorem 10.1, p. 167, and Theorem 10.3, p. 172). -/
+Pauli faults (Gottesman, Theorem 10.1, p. 171, and Theorem 10.3, p. 171). -/
 theorem Satisfies.of_span [Finite Loc] {C : LocCircuit R Slot W}
     {P : Finset Loc → Submodule R W} (B : ∀ l, Set (Slot l))
     (hB : ∀ l, Submodule.span R (B l) = ⊤)

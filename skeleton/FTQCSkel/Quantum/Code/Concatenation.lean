@@ -64,10 +64,10 @@ theorem blockPower_apply [Fintype ι₁] (V : Matrix (ι₂ → α₂) α₁ ℂ
 /-- The tensor power of an isometry is an isometry. -/
 theorem blockPower_isometry [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂]
     [Fintype α₂] [DecidableEq α₁] {V : Matrix (ι₂ → α₂) α₁ ℂ} (hV : Vᴴ * V = 1) :
-    (blockPower (ι₁ := ι₁) V)ᴴ * blockPower V = 1 := by
+    (blockPower (ι₁ := ι₁) V)ᴴ * blockPower (ι₁ := ι₁) V = 1 := by
   rw [blockPower, conjTranspose_submatrix, submatrix_mul_equiv, piKron_conjTranspose,
     piKron_mul]
-  simp only [hV, piKron_one]
+  simp only [hV, piKron_one, submatrix_id_id]
 
 /-- The encoder of the concatenated code: the encoder `U` of the top code followed by the
 encoder `V` of the block code applied to every site (Gottesman, Definition 9.1, p. 141). The
@@ -91,7 +91,7 @@ namespace QCode
 section Concat
 
 variable [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂] [Fintype α₁]
-  [DecidableEq α₁] [Fintype α₂] [DecidableEq α₂]
+  [DecidableEq α₁] [Fintype α₂]
 
 /-- The concatenation of the top code `Q`, on the sites `ι₁` of basis type `α₁`, with the
 block code given by its encoder `V` from one system of basis type `α₁` into the sites `ι₂` of
@@ -104,7 +104,7 @@ arguments here are named by their role instead. -/
 def concat (Q : QCode (ι₁ → α₁)) (V : Matrix (ι₂ → α₂) α₁ ℂ) : QCode (ι₁ × ι₂ → α₂) :=
   Q.map (blockPower V).mulVecLin
 
-omit [DecidableEq ι₁] [DecidableEq ι₂] [DecidableEq α₁] [DecidableEq α₂] in
+omit [Fintype ι₂] [DecidableEq ι₂] [DecidableEq α₁] [Fintype α₂] in
 /-- The concatenated code is the range of the concatenated encoder. -/
 theorem concat_range [Fintype κ] (U : Matrix (ι₁ → α₁) κ ℂ) (V : Matrix (ι₂ → α₂) α₁ ℂ) :
     concat (LinearMap.range U.mulVecLin) V = LinearMap.range (concatEncoder U V).mulVecLin := by
@@ -134,8 +134,9 @@ theorem finrank_concat (Q : QCode (ι₁ → α₁)) {V : Matrix (ι₂ → α�
 /-- **Distance of a concatenated code** (Gottesman, Proposition 9.1, p. 143): if the top code
 has distance at least `d₁` and the block code, the range of the isometry `V`, has distance at
 least `d₂`, then the concatenated code has distance at least `d₁ * d₂`. -/
-theorem DistGE.concat {Q : QCode (ι₁ → α₁)} {V : Matrix (ι₂ → α₂) α₁ ℂ} {d₁ d₂ : ℕ}
-    (h₁ : DistGE Q d₁) (hV : Vᴴ * V = 1) (h₂ : DistGE (LinearMap.range V.mulVecLin) d₂) :
+theorem DistGE.concat [DecidableEq α₂] {Q : QCode (ι₁ → α₁)} {V : Matrix (ι₂ → α₂) α₁ ℂ}
+    {d₁ d₂ : ℕ} (h₁ : DistGE Q d₁) (hV : Vᴴ * V = 1)
+    (h₂ : DistGE (LinearMap.range V.mulVecLin) d₂) :
     DistGE (QCode.concat Q V) (d₁ * d₂) := by
   sorry
 

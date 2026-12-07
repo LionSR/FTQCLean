@@ -77,7 +77,7 @@ than the number of errors.
 **Book ambiguity:** Definition 2.2 treats a linearly dependent error set through "a minimal
 spanning set"; that the answer does not depend on the choice is not argued. Here it is
 immediate, because `QCode.IsDegenerate` depends only on the span. -/
-theorem isDegenerate_iff_rank_lt {κ : Type*} [Fintype κ] [DecidableEq κ] {Q : QCode n}
+theorem isDegenerate_iff_rank_lt {κ : Type*} [Fintype κ] {Q : QCode n}
     (hQ : Q ≠ ⊥) {E : κ → Matrix m n ℂ} (hE : LinearIndependent ℂ E) {C : Matrix κ κ ℂ}
     (hC : ∀ a b, ∀ ψ ∈ Q, ∀ φ ∈ Q,
       star (E a *ᵥ ψ) ⬝ᵥ (E b *ᵥ φ) = C a b * (star ψ ⬝ᵥ φ)) :

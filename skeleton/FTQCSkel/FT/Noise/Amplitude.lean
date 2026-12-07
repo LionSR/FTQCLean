@@ -40,7 +40,7 @@ variable {Loc : Type*} [Fintype Loc] [DecidableEq Loc] {E : Type*} [SeminormedAd
 
 /-- A weight `W` on fault paths with values in a seminormed group is *locally bounded* with
 rates `p`: for every set `S` of locations, the sum of `W` over the fault paths containing `S`
-has norm at most `∏ l ∈ S, p l` (Gottesman, eqs. (15.41)-(15.42), p. 310). -/
+has norm at most `∏ l ∈ S, p l` (Gottesman, eqs. (15.41)-(15.42), p. 309). -/
 def IsLocallyBounded (W : Finset Loc → E) (p : Loc → ℝ) : Prop :=
   ∀ S : Finset Loc, ‖∑ Φ with S ⊆ Φ, W Φ‖ ≤ ∏ l ∈ S, p l
 

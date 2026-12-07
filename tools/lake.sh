@@ -8,7 +8,8 @@
 #                                                              options, no linters)
 #
 # The script changes directory to the root of the tree it lives in, so it can be called by
-# absolute path from anywhere; relative file arguments are relative to that root.
+# absolute path from anywhere; relative file arguments are relative to that root. The gate
+# scripts of one tree examine another by setting FTQC_TREE to the root of that other tree.
 #
 # What it guarantees:
 #   1. Only `build`, `lean` and `env lean` are passed on. `update`, `clean`, `exe`, `cache`
@@ -28,8 +29,11 @@
 #   4. The command holds one machine-wide slot (tools/slot.sh).
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+ROOT="${FTQC_TREE:-$HERE}"
+[ -f "$ROOT/lakefile.toml" ] || { echo "lake.sh: $ROOT is not a tree of this project" >&2; exit 2; }
 cd "$ROOT"
+ROOT="$(pwd -P)"
 
 die() { echo "lake.sh: $*" >&2; exit 2; }
 
@@ -87,7 +91,7 @@ PKG="$(readlink -f .lake/packages 2>/dev/null || true)"
 NS="${FTQC_NS:-auto}"
 if [ "$NS" != "off" ]; then
   if unshare -m true 2>/dev/null; then
-    exec "$ROOT/tools/slot.sh" unshare -m bash -c '
+    exec "$HERE/tools/slot.sh" unshare -m bash -c '
       set -e
       mount --bind "$1" "$1"
       mount -o remount,ro,bind "$1"
@@ -101,4 +105,4 @@ if [ "$NS" != "off" ]; then
     : > .ftqc/ns-warned
   fi
 fi
-exec "$ROOT/tools/slot.sh" lake "$@"
+exec "$HERE/tools/slot.sh" lake "$@"

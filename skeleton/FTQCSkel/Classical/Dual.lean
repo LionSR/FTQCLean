@@ -115,18 +115,34 @@ theorem mem_dual {C : LinearCode K ι} {y : ι → K} : y ∈ C.dual ↔ ∀ x �
 theorem dual_anti {C D : LinearCode K ι} (h : C ≤ D) : D.dual ≤ C.dual :=
   dualWith_anti _ h
 
--- SKEL unit=classical.linear size=S route=finrank_dualWith_add_finrank with the form mul
+theorem wordForm_mul_isRefl : (wordForm (LinearMap.mul K K) : BilinForm K (ι → K)).IsRefl :=
+  fun x y h => by
+    simp only [wordForm_apply, LinearMap.mul_apply'] at h ⊢
+    rw [← h]
+    exact sum_congr rfl fun i _ => mul_comm _ _
+
+theorem wordForm_mul_nondegenerate :
+    (wordForm (LinearMap.mul K K) : BilinForm K (ι → K)).Nondegenerate := by
+  classical
+  have hrefl : LinearMap.IsRefl (wordForm (LinearMap.mul K K) : BilinForm K (ι → K)) :=
+    wordForm_mul_isRefl
+  refine (LinearMap.IsRefl.nondegenerate_iff_separatingLeft hrefl).2 fun x hx => ?_
+  exact dotProduct_eq_zero_iff.1 fun y => hx y
+
 /-- The dual of a code of length `n` and dimension `k` has dimension `n - k`
 (Gottesman, text after Definition 4.11, p. 68). -/
 theorem finrank_dual_add_finrank (C : LinearCode K ι) :
     finrank K C.dual + finrank K C = Fintype.card ι := by
-  sorry
+  have h := LinearMap.BilinForm.finrank_orthogonal wordForm_mul_nondegenerate C
+  have h1 := Submodule.finrank_le C
+  rw [Module.finrank_fintype_fun_eq_card] at h h1
+  have h2 : finrank K C.dual = Fintype.card ι - finrank K C := h
+  omega
 
--- SKEL unit=classical.linear size=S route=dualWith_dualWith with the form mul
 /-- The dual of the dual code is the code (Gottesman, text after Definition 4.11, p. 68). -/
 @[simp]
-theorem dual_dual (C : LinearCode K ι) : C.dual.dual = C := by
-  sorry
+theorem dual_dual (C : LinearCode K ι) : C.dual.dual = C :=
+  LinearMap.BilinForm.orthogonal_orthogonal wordForm_mul_nondegenerate wordForm_mul_isRefl C
 
 /-- A generator matrix of a code is a parity-check matrix of its dual
 (Gottesman, text after Definition 4.11, p. 68). -/
@@ -167,7 +183,7 @@ theorem IsSelfDual.isWeaklySelfDual {C : LinearCode K ι} (h : IsSelfDual C) :
 /-- A code is weakly self-dual if and only if any two codewords are orthogonal. -/
 theorem isWeaklySelfDual_iff {C : LinearCode K ι} :
     IsWeaklySelfDual C ↔ ∀ x ∈ C, ∀ y ∈ C, x ⬝ᵥ y = 0 :=
-  ⟨fun h x hx y hy => h hy x hx, fun h y hy x hx => h x hx y hy⟩
+  ⟨fun h x hx _ hy => h hy x hx, fun h _ hy x hx => h x hx _ hy⟩
 
 /-- A self-dual code of length `n` has dimension `n / 2`. -/
 theorem IsSelfDual.two_mul_finrank {C : LinearCode K ι} (h : IsSelfDual C) :
@@ -186,7 +202,7 @@ def hermitianDual (σ : K →+* K) (C : LinearCode K ι) : LinearCode K ι where
   add_mem' := fun {y y'} hy hy' x hx => by
     simp only [Pi.add_apply, mul_add, sum_add_distrib, hy x hx, hy' x hx, add_zero]
   zero_mem' := fun x _ => by simp
-  smul_mem' := fun a _ hy x hx => by
+  smul_mem' := fun a y hy x hx => by
     have h : ∑ i, σ (x i) * (a • y) i = a * ∑ i, σ (x i) * y i := by
       rw [mul_sum]
       exact sum_congr rfl fun i _ => by simp [mul_left_comm]

@@ -29,7 +29,7 @@ Propositions 4.2 and 4.5, Theorems 4.3, 4.6 and 4.13, Notation 4.7).
 * `LinearCode.ofCheck H`: the code of the words `x` with `H *ᵥ x = 0`.
 * `LinearCode.HasParams C n k d`: `C` is an `[n, k, d]` code.
 * `LinearCode.restrict f C`: the code read on the coordinates `f : ι' → ι` (puncturing when `f`
-  is the inclusion of a subset, a coordinate permutation when `f` is a bijection).
+  is the inclusion of a subset, a renaming of the coordinates when `f` is a bijection).
 
 ## Main statements
 
@@ -93,6 +93,18 @@ theorem card_eq_finrank_of_ofGenerator_eq [Finite ι] [Fintype κ] {G : Matrix �
     Fintype.card κ = finrank K C := by
   cases nonempty_fintype ι
   rw [← hC, ofGenerator, ← Matrix.rank_eq_finrank_span_row, hG.rank_matrix]
+
+/-! ### Reading a code on other coordinates -/
+
+/-- The code `C` read on the coordinates `f : ι' → ι`: the words `x ∘ f` for `x ∈ C`. For the
+inclusion of a subset this is the puncturing of `C` (the other coordinates are deleted); for a
+bijection it is the same code with the coordinates renamed. -/
+def restrict {ι' : Type*} (f : ι' → ι) (C : LinearCode K ι) : LinearCode K ι' :=
+  C.map (LinearMap.funLeft K K f)
+
+theorem mem_restrict {ι' : Type*} {f : ι' → ι} {C : LinearCode K ι} {y : ι' → K} :
+    y ∈ restrict f C ↔ ∃ x ∈ C, x ∘ f = y :=
+  Iff.rfl
 
 /-! ### Correctable sets of additive errors -/
 

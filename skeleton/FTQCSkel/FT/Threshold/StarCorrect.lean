@@ -56,7 +56,7 @@ variable [Fintype L] [DecidableEq L] [Fintype R]
 
 /-- The operators that act as the logical operator `G` on the inputs whose rest passes the filter
 `P`: those `W` with `W * (1 ⊗ P) = G ⊗ A` for some operator `A` on the rest
-(Gottesman, Definition 14.8, p. 262, as an operator identity). They form a linear subspace.
+(Gottesman, Definition 14.8, p. 256, as an operator identity). They form a linear subspace.
 
 **Book ambiguity:** the book states correctness as an equality of circuit diagrams, which read
 as an equality of completely positive maps is not preserved by sums of faults and fails for a
@@ -102,7 +102,7 @@ def starPasses (P : Matrix R R ℂ) (P' : Matrix R' R' ℂ) :
 /-- Correct operators compose: if `W₁` is correct for `G₁` on inputs filtered by `P₀` and its
 outputs pass `P₁`, and `W₂` is correct for `G₂` on inputs filtered by `P₁`, then `W₂ * W₁` is
 correct for `G₂ * G₁` on inputs filtered by `P₀` (the induction step of Gottesman,
-Theorem 14.2, p. 263). -/
+Theorem 14.2, p. 253). -/
 theorem mul_mem_starCorrect {P₀ : Matrix R R ℂ} {P₁ : Matrix R' R' ℂ} {G₁ : Matrix L' L ℂ}
     {G₂ : Matrix L'' L' ℂ} {W₁ : Matrix (L' × R') (L × R) ℂ}
     {W₂ : Matrix (L'' × R'') (L' × R') ℂ} (h₁ : W₁ ∈ starCorrect P₀ G₁)
@@ -154,7 +154,7 @@ theorem exists_mulVec_prod_of_mem_starCorrect [DecidableEq L] {P : Matrix R R �
 
 /-- The statistics of the logical factor of a product vector: summing the squared moduli over
 the rest gives the squared modulus of the logical amplitude times the squared norm of the rest
-(the last step of Gottesman, Theorem 14.2, p. 263). -/
+(the last step of Gottesman, Theorem 14.2, p. 253). -/
 theorem sum_normSq_mul (u : L' → ℂ) (a' : R → ℂ) (x : L') :
     ∑ r, Complex.normSq (u x * a' r) = Complex.normSq (u x) * ∑ r, Complex.normSq (a' r) := by
   simp_rw [Complex.normSq_mul, Finset.mul_sum]

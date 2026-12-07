@@ -56,7 +56,7 @@ variable {Loc : ℕ → Type*} [∀ k, Fintype (Loc k)]
 
 /-- If one level of simulation multiplies the number of locations by at most `B`, the level `l`
 simulation has at most `B ^ l` times the locations of the original circuit
-(Gottesman, Section 14.3.2, p. 274). -/
+(Gottesman, Section 14.3.2, p. 272). -/
 theorem card_loc_le_pow_mul {B : ℕ}
     (hB : ∀ k, Fintype.card (Loc (k + 1)) ≤ B * Fintype.card (Loc k)) (l : ℕ) :
     Fintype.card (Loc l) ≤ B ^ l * Fintype.card (Loc 0) := by
@@ -76,7 +76,7 @@ variable {Out : Type*} [Fintype Out] {Loc : ℕ → Type*} [∀ k, DecidableEq (
 high levels of the tower, under any adversarial local stochastic noise with rates at most `p`,
 have an outcome distribution within `ε` of the ideal outcome distribution of `N 0`. The
 threshold of a fault-tolerant protocol is the supremum of the rates tolerated by all its towers
-(Gottesman, Definition 14.10, p. 277). -/
+(Gottesman, Definition 14.10, p. 274). -/
 def ToleratesRate (I : Type*) [Fintype I] (N : ∀ k, NoisyCircuit (Loc k) Out) (p : ℝ) : Prop :=
   ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ ν : AdvNoise (N l) I,
     (∀ L, ν.rate L ≤ p) → statDist ν.out (N 0).ideal ≤ ε
@@ -84,7 +84,7 @@ def ToleratesRate (I : Type*) [Fintype I] (N : ∀ k, NoisyCircuit (Loc k) Out) 
 /-- Iterated level reduction. If, at every level of a tower, noise of rate `q ≤ p` is simulated
 by noise of rate `c * q ^ (t + 1)` one level down, and `c * p ^ t ≤ 1`, then noise of rate `p`
 on the level `l` is simulated by noise on the level `0` of rate `p * (c * p ^ t) ^ G l`, with
-`G l = ∑ j < l, (t + 1) ^ j` (Gottesman, eqs. (14.55)-(14.57), p. 273). -/
+`G l = ∑ j < l, (t + 1) ^ j` (Gottesman, eqs. (14.55)-(14.57), p. 271). -/
 theorem exists_advNoise_zero_of_levelReduces (N : ∀ k, NoisyCircuit (Loc k) Out) {c : ℝ}
     {t : ℕ} (hc : 0 ≤ c) :
     ∀ (l : ℕ) {p : ℝ}, 0 ≤ p → c * p ^ t ≤ 1 →
@@ -115,8 +115,8 @@ theorem exists_advNoise_zero_of_levelReduces (N : ∀ k, NoisyCircuit (Loc k) Ou
 /-- The accuracy of the level `l` of a tower: under the hypotheses of iterated level reduction,
 the outcome distribution of `N l` under noise of rate `p` is within
 `T * p * (c * p ^ t) ^ G l` of the ideal outcome distribution of `N 0`, where `T` is the number
-of locations of `N 0` (Gottesman, Theorem 10.4, p. 174, and eqs. (14.57), (14.59),
-pp. 273-274, for a code correcting `t` errors). -/
+of locations of `N 0` (Gottesman, Theorem 10.4, p. 173, and eqs. (14.57), (14.59),
+pp. 271-272, for a code correcting `t` errors). -/
 theorem statDist_out_ideal_le_of_levelReduces [Fintype (Loc 0)]
     (N : ∀ k, NoisyCircuit (Loc k) Out) {c p : ℝ} {t : ℕ} (hc : 0 ≤ c) (hp : 0 ≤ p)
     (hθ : c * p ^ t ≤ 1)
@@ -130,7 +130,7 @@ theorem statDist_out_ideal_le_of_levelReduces [Fintype (Loc 0)]
 
 /-- The threshold theorem against the abstract interface: a tower whose levels reduce the rate
 `q ≤ p` to `c * q ^ (t + 1)` tolerates the physical rate `p` as soon as `c * p ^ t < 1`
-(Gottesman, Theorem 10.4, p. 174, first assertion). -/
+(Gottesman, Theorem 10.4, p. 173, first assertion). -/
 theorem toleratesRate_of_levelReduces [Finite (Loc 0)]
     (N : ∀ k, NoisyCircuit (Loc k) Out) {c p : ℝ} {t : ℕ} (hc : 0 ≤ c) (hp : 0 ≤ p)
     (hθ : c * p ^ t < 1)
@@ -150,7 +150,7 @@ theorem toleratesRate_of_levelReduces [Finite (Loc 0)]
 /-- The case `t = 1` in the form of the book: if every level reduces the rate `q ≤ p` to
 `c * q ^ 2` and `p` is below the threshold `p_T = 1 / c`, the level `l` of the tower is within
 `T * p_T * (p / p_T) ^ (2 ^ l)` of the ideal outcome distribution
-(Gottesman, Theorem 10.4, p. 174, and eq. (14.57), p. 273). -/
+(Gottesman, Theorem 10.4, p. 173, and eq. (14.57), p. 271). -/
 theorem statDist_out_ideal_le_of_levelReduces_sq [Fintype (Loc 0)]
     (N : ∀ k, NoisyCircuit (Loc k) Out) {c p : ℝ}
     (hc : 0 < c) (hp0 : 0 ≤ p) (hp : p ≤ 1 / c)
@@ -166,7 +166,7 @@ theorem statDist_out_ideal_le_of_levelReduces_sq [Fintype (Loc 0)]
 
 /-- The number of levels that reaches the accuracy `ε` when `t = 1`: it suffices that
 `2 ^ l ≥ log (T p_T / ε) / log (p_T / p)` with `p_T = 1 / c`
-(Gottesman, eq. (14.58), p. 273). -/
+(Gottesman, eq. (14.58), p. 272). -/
 theorem statDist_out_ideal_le_of_log_div_log_le [Fintype (Loc 0)]
     (N : ∀ k, NoisyCircuit (Loc k) Out) {c p : ℝ}
     (hc : 0 < c) (hp0 : 0 < p) (hp : p < 1 / c)
@@ -199,8 +199,8 @@ every level of a tower reduce the rate `q ≤ p` to `c * q ^ 2` and multiply the
 locations by at most `B`, and let `0 < p < p_T = 1 / c`. Then for every `ε > 0` some level of
 the tower is within `ε` of the ideal outcome distribution under every noise of rate `p`, and has
 at most `B * x ^ log₂ B` times the `T` locations of the original circuit, where
-`x = max 1 (log (T p_T / ε) / log (p_T / p))` (Gottesman, Theorem 10.4, p. 174, and
-Section 14.3.2, pp. 273-274).
+`x = max 1 (log (T p_T / ε) / log (p_T / p))` (Gottesman, Theorem 10.4, p. 173, and
+Section 14.3.2, pp. 271-272).
 
 **Book ambiguity:** the book writes the number of levels as a logarithm of a ratio of
 logarithms, which is negative or undefined when `ε ≥ T p_T`; the maximum with `1` covers that
@@ -235,8 +235,8 @@ theorem exists_level_statDist_le_and_card_le [∀ k, Fintype (Loc k)]
 /-- The threshold from the size of the extended rectangles. Let every level of a tower be a
 level reduction whose malignant sets are sets of `t + 1` locations of extended rectangles of at
 most `A` locations. Then the tower tolerates every rate `p` with `A.choose (t + 1) * p ^ t < 1`;
-for `t = 1` this is `p < 1 / A.choose 2` (Gottesman, Theorem 10.4, p. 174, with the threshold of
-eq. (14.54), p. 273). -/
+for `t = 1` this is `p < 1 / A.choose 2` (Gottesman, Theorem 10.4, p. 173, with the threshold of
+eq. (14.54), p. 271). -/
 theorem toleratesRate_of_choose [∀ k, Finite (Loc k)] (N : ∀ k, NoisyCircuit (Loc k) Out)
     (R : ∀ k, LevelReduction (N (k + 1)) (N k)) {t A : ℕ}
     (E : ∀ k, Loc k → Finset (Loc (k + 1)))
@@ -256,7 +256,7 @@ the right-hand side alone, which does not give the claim. What makes the recursi
 below such a `p₀` is that the enumerator has no terms of degree at most one, so that its
 quotient by `p` is nondecreasing; this is `LevelReduction.enumerator_mul_pow_le`. A uniform
 `θ < 1` over the levels is automatic when the tower has finitely many types of extended
-rectangle (Gottesman, Theorem 14.7, p. 276). -/
+rectangle (Gottesman, Theorem 14.7, p. 273). -/
 theorem toleratesRate_of_enumerator_le [∀ k, Finite (Loc k)] (N : ∀ k, NoisyCircuit (Loc k) Out)
     (R : ∀ k, LevelReduction (N (k + 1)) (N k)) {t : ℕ}
     (ht : ∀ k L, ∀ S ∈ (R k).malignant L, t + 1 ≤ #S) {p₀ θ : ℝ} (hp₀ : 0 < p₀) (hθ0 : 0 ≤ θ)

@@ -64,7 +64,7 @@ theorem sum_range_succ_pow (t l : ℕ) :
 
 /-- Closed form of the iterates of `q ↦ c * q ^ (t + 1)`: the `l`-th iterate at `p` is
 `p * (c * p ^ t) ^ G l` with `G l = ∑ j < l, (t + 1) ^ j` (Gottesman, eqs. (14.55)-(14.57),
-p. 273, for general `t`). -/
+p. 271, for general `t`). -/
 theorem iterate_mul_pow (c : ℝ) (t : ℕ) (p : ℝ) (l : ℕ) :
     (fun q : ℝ => c * q ^ (t + 1))^[l] p = p * (c * p ^ t) ^ ∑ j ∈ range l, (t + 1) ^ j := by
   induction l generalizing p with
@@ -76,14 +76,14 @@ theorem iterate_mul_pow (c : ℝ) (t : ℕ) (p : ℝ) (l : ℕ) :
 
 /-- The normalized rate `c * q ^ t` of the `l`-th iterate of `q ↦ c * q ^ (t + 1)` is the
 normalized rate of the starting point raised to the power `(t + 1) ^ l`: doubly exponential
-decay below the threshold (Gottesman, eq. (14.57), p. 273, for general `t`). -/
+decay below the threshold (Gottesman, eq. (14.57), p. 271, for general `t`). -/
 theorem mul_iterate_mul_pow_pow (c : ℝ) (t : ℕ) (p : ℝ) (l : ℕ) :
     c * ((fun q : ℝ => c * q ^ (t + 1))^[l] p) ^ t = (c * p ^ t) ^ ((t + 1) ^ l) := by
   rw [iterate_mul_pow, ← mul_sum_range_pow_add_one t l, mul_pow, ← pow_mul, pow_succ, pow_mul']
   ring
 
 /-- The case `t = 1`: with threshold `p_T = 1 / c` the `l`-th iterate of `q ↦ c * q ^ 2` at `p`
-is `p_T * (p / p_T) ^ (2 ^ l)` (Gottesman, eq. (14.57), p. 273). -/
+is `p_T * (p / p_T) ^ (2 ^ l)` (Gottesman, eq. (14.57), p. 271). -/
 theorem iterate_sq_eq {c : ℝ} (hc : c ≠ 0) (p : ℝ) (l : ℕ) :
     (fun q : ℝ => c * q ^ 2)^[l] p = (c * p) ^ (2 ^ l) / c := by
   have h := mul_iterate_mul_pow_pow c 1 p l
@@ -94,7 +94,7 @@ theorem iterate_sq_eq {c : ℝ} (hc : c ≠ 0) (p : ℝ) (l : ℕ) :
 has iterates at `p` bounded by the closed form of `iterate_mul_pow`. Only the values of the map
 on `[0, p]` matter, so the bound applies to the enumerator of malignant sets of a level
 reduction, which is dominated by its leading term only below a fixed rate (Gottesman,
-Theorem 14.7, p. 276, in corrected form). -/
+Theorem 14.7, p. 273, in corrected form). -/
 theorem iterate_le_mul_pow {f : ℝ → ℝ} {c : ℝ} {t : ℕ} (hc : 0 ≤ c) :
     ∀ (l : ℕ) {p : ℝ}, 0 ≤ p → c * p ^ t ≤ 1 → (∀ q, 0 ≤ q → q ≤ p → 0 ≤ f q) →
       (∀ q, 0 ≤ q → q ≤ p → f q ≤ c * q ^ (t + 1)) →
@@ -132,7 +132,7 @@ theorem tendsto_pow_sum_range_pow {θ : ℝ} (h0 : 0 ≤ θ) (h1 : θ < 1) (t : 
     (Filter.tendsto_atTop_mono (le_sum_range_pow t) Filter.tendsto_id)
 
 /-- The number of steps after which a power of `x ∈ (0, 1)` falls below `δ`: it suffices that
-the exponent be at least `log δ / log x` (Gottesman, eq. (14.58), p. 273, where the exponent is
+the exponent be at least `log δ / log x` (Gottesman, eq. (14.58), p. 272, where the exponent is
 `2 ^ l` and the ratio is written `log (T p_T / ε) / log (p_T / p)`). -/
 theorem pow_le_of_log_div_log_le {x δ : ℝ} (hx0 : 0 < x) (hx1 : x < 1) (hδ : 0 < δ) {n : ℕ}
     (h : Real.log δ / Real.log x ≤ n) : x ^ n ≤ δ := by
@@ -144,7 +144,7 @@ theorem pow_le_of_log_div_log_le {x δ : ℝ} (hx0 : 0 < x) (hx1 : x < 1) (hδ :
 /-- Geometric-sum bound for repeated attempts: if one attempt fails undetected with weight at
 most `P` and is rejected with weight at most `Q < 1`, then the failure of `m` successive
 attempts, the first accepted one being used, has weight at most `P / (1 - Q)`
-(Gottesman, eq. (14.33), p. 259; the term `Q ^ m` for the rejection of all attempts is to be
+(Gottesman, eq. (14.33), p. 260; the term `Q ^ m` for the rejection of all attempts is to be
 added separately). -/
 theorem sum_range_pow_mul_le {P Q : ℝ} (hP : 0 ≤ P) (hQ0 : 0 ≤ Q) (hQ1 : Q < 1) (m : ℕ) :
     ∑ j ∈ range m, Q ^ j * P ≤ P / (1 - Q) := by
@@ -154,7 +154,7 @@ theorem sum_range_pow_mul_le {P Q : ℝ} (hP : 0 ≤ P) (hQ0 : 0 ≤ Q) (hQ1 : Q
 
 /-- If the number of levels is the least integer above `log_b x`, the overhead `B ^ l` of `l`
 levels is at most `B * x ^ log_b B`: polynomial in `x`, hence polylogarithmic in the size of the
-computation when `x` is logarithmic in it (Gottesman, Section 14.3.2, p. 274). -/
+computation when `x` is logarithmic in it (Gottesman, Section 14.3.2, p. 272). -/
 theorem pow_natCeil_logb_le {b B x : ℝ} (hb : 1 < b) (hB : 1 ≤ B) (hx : 1 ≤ x) :
     B ^ ⌈Real.logb b x⌉₊ ≤ B * x ^ Real.logb b B := by
   have hB0 : 0 < B := lt_of_lt_of_le one_pos hB
@@ -171,7 +171,7 @@ theorem pow_natCeil_logb_le {b B x : ℝ} (hb : 1 < b) (hB : 1 ≤ B) (hx : 1 �
         ring
 
 /-- The condition `c * p ^ t < 1` on the normalized rate says that `p` is below the threshold
-`c ^ (-1 / t)`; for `t = 1` the threshold is `1 / c` (Gottesman, eq. (14.54), p. 273, and
+`c ^ (-1 / t)`; for `t = 1` the threshold is `1 / c` (Gottesman, eq. (14.54), p. 271, and
 Section 15.2, eq. (15.93), for general `t`). -/
 theorem mul_pow_lt_one_iff_lt_rpow {c p : ℝ} (hc : 0 < c) (hp : 0 ≤ p) {t : ℕ} (ht : t ≠ 0) :
     c * p ^ t < 1 ↔ p < c ^ (-(1 : ℝ) / t) := by
