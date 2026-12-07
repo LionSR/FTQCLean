@@ -15,6 +15,42 @@
    "configFile": "lakefile.lean"
   },
   {
+   "url": "https://github.com/LionSR/QICLean.git",
+   "type": "git",
+   "subDir": null,
+   "scope": "",
+   "rev": "04add4b436f1c746c9beb76b8f27e56871cb6da2",
+   "name": "QICLean",
+   "manifestFile": "lake-manifest.json",
+   "inputRev": "04add4b436f1c746c9beb76b8f27e56871cb6da2",
+   "inherited": false,
+   "configFile": "lakefile.toml"
+  },
+  {
+   "url": "https://github.com/PatrickMassot/checkdecls.git",
+   "type": "git",
+   "subDir": null,
+   "scope": "",
+   "rev": "3d425859e73fcfbef85b9638c2a91708ef4a22d4",
+   "name": "checkdecls",
+   "manifestFile": "lake-manifest.json",
+   "inputRev": null,
+   "inherited": true,
+   "configFile": "lakefile.lean"
+  },
+  {
+   "url": "https://github.com/LionSR/Brouwer.git",
+   "type": "git",
+   "subDir": null,
+   "scope": "",
+   "rev": "439aaeb9caa7a7f943f9e72afc77751cbc5b0098",
+   "name": "Gametheory",
+   "manifestFile": "lake-manifest.json",
+   "inputRev": "439aaeb9caa7a7f943f9e72afc77751cbc5b0098",
+   "inherited": true,
+   "configFile": "lakefile.lean"
+  },
+  {
    "url": "https://github.com/leanprover-community/plausible",
    "type": "git",
    "subDir": null,

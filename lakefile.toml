@@ -19,8 +19,14 @@ name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
 rev = "v4.36.0-rc1"
 
+[[require]]
+name = "QICLean"
+git = "https://github.com/LionSR/QICLean.git"
+rev = "04add4b436f1c746c9beb76b8f27e56871cb6da2"
+
 [[lean_lib]]
 name = "FTQCLean"
+moreLeanArgs = ["-DwarningAsError=true"]
 
 # The frontier: definitions and target statements whose proofs are still `sorry`. It is not part
 # of the library and is not built by `lake build`; the library never imports it. Build one module
