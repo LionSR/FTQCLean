@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCSkel.Classical.Code
 import FTQCSkel.ForMathlib.Coding.RankCertificate
+import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -79,12 +80,17 @@ theorem vecMul_mem_ofGenerator [Fintype κ] (G : Matrix κ ι K) (c : κ → K) 
     c ᵥ* G ∈ ofGenerator G :=
   mem_ofGenerator.2 ⟨c, rfl⟩
 
--- SKEL unit=classical.linear size=S route=rows of a basis of C (Module.finBasis)
 /-- Every linear code of dimension `k` has a generator matrix with `k` linearly independent
 rows (Gottesman, Definition 4.4, p. 63, and Theorem 4.3, p. 64). -/
 theorem exists_generator [Finite ι] (C : LinearCode K ι) :
     ∃ G : Matrix (Fin (finrank K C)) ι K, LinearIndependent K G.row ∧ ofGenerator G = C := by
-  sorry
+  cases nonempty_fintype ι
+  let b := Module.finBasis K C
+  refine ⟨Matrix.of fun i => (b i : ι → K), b.linearIndependent.map' C.subtype C.ker_subtype, ?_⟩
+  have h : Set.range (Matrix.of fun i => (b i : ι → K)).row = C.subtype '' Set.range b := by
+    rw [← Set.range_comp]
+    rfl
+  rw [ofGenerator, h, ← Submodule.map_span, b.span_eq, Submodule.map_subtype_top]
 
 /-- A generator matrix with linearly independent rows of a code of dimension `k` has `k`
 rows (Gottesman, Theorem 4.3, p. 64). -/
@@ -108,14 +114,24 @@ theorem mem_restrict {ι' : Type*} {f : ι' → ι} {C : LinearCode K ι} {y : �
 
 /-! ### Correctable sets of additive errors -/
 
--- SKEL unit=classical.linear size=S route=corrects_iff; x + e = y + f iff e - f = y - x
 /-- A linear code corrects the set `E` of additive errors if and only if the difference of two
 distinct errors of `E` is never a codeword (Gottesman, Theorem 4.6, p. 65, and Theorem 4.13,
 p. 70, equivalence of (i) and (ii), over any field). -/
 theorem corrects_translations_iff (C : LinearCode K ι) (E : Set (ι → K)) :
     ClassicalCode.Corrects (C : Set (ι → K)) ((fun e x => x + e) '' E) ↔
       ∀ e ∈ E, ∀ f ∈ E, e - f ∈ C → e = f := by
-  sorry
+  rw [ClassicalCode.corrects_iff]
+  simp only [Set.forall_mem_image, SetLike.mem_coe]
+  constructor
+  · intro h e he f hf hef
+    have := h he hf 0 C.zero_mem (e - f) hef (by abel)
+    exact sub_eq_zero.1 this.symm
+  · intro h e he f hf x hx y hy hxy
+    have hef : e = f := h e he f hf (by
+      rw [show e - f = y - x by rw [sub_eq_sub_iff_add_eq_add]; rw [add_comm, hxy, add_comm]]
+      exact C.sub_mem hy hx)
+    subst hef
+    exact add_right_cancel hxy
 
 variable [Fintype ι]
 
@@ -167,7 +183,17 @@ theorem finrank_ofGenerator [Finite κ] (G : Matrix κ ι K) :
 
 /-! ### Existence of generator and parity-check matrices -/
 
--- SKEL unit=classical.linear size=M route=basis of the dual code as rows; needs dual_dual
+/-- A linear functional on words is the dot product with the vector of its values on the
+words with one entry equal to `1`. -/
+theorem dual_apply_eq_sum [DecidableEq ι] (φ : Module.Dual K (ι → K)) (x : ι → K) :
+    φ x = ∑ j, φ (Pi.single j 1) * x j := by
+  rw [LinearMap.pi_apply_eq_sum_univ φ x]
+  refine sum_congr rfl fun j _ => ?_
+  rw [smul_eq_mul, mul_comm]
+  congr 2
+  ext i
+  simp [Pi.single_apply, eq_comm]
+
 /-- Every linear code of dimension `k` and length `n` has a parity-check matrix with `n - k`
 linearly independent rows (Gottesman, Definition 4.5 and Theorem 4.3, p. 64).
 
@@ -175,7 +201,40 @@ linearly independent rows (Gottesman, Definition 4.5 and Theorem 4.3, p. 64).
 parity-check matrix as `Gᵀ y = 0`, which is ill-typed; it is `G y = 0`. -/
 theorem exists_check (C : LinearCode K ι) {r : ℕ} (hr : finrank K C + r = Fintype.card ι) :
     ∃ H : Matrix (Fin r) ι K, LinearIndependent K H.row ∧ ofCheck H = C := by
-  sorry
+  classical
+  have hD : finrank K C.dualAnnihilator = r := by
+    have h := Subspace.finrank_add_finrank_dualAnnihilator_eq C
+    rw [Module.finrank_fintype_fun_eq_card] at h
+    omega
+  let b : Basis (Fin r) K C.dualAnnihilator :=
+    (Module.finBasis K C.dualAnnihilator).reindex (finCongr hD)
+  let e : Module.Dual K (ι → K) →ₗ[K] (ι → K) :=
+    LinearMap.pi fun j => LinearMap.applyₗ (Pi.single j 1)
+  have he : LinearMap.ker e = ⊥ := by
+    refine LinearMap.ker_eq_bot'.2 fun φ hφ => LinearMap.ext fun x => ?_
+    rw [dual_apply_eq_sum, LinearMap.zero_apply]
+    refine sum_eq_zero fun j _ => ?_
+    have := congrFun hφ j
+    simp only [e, LinearMap.pi_apply, LinearMap.applyₗ_apply_apply, Pi.zero_apply] at this
+    rw [this, zero_mul]
+  set H : Matrix (Fin r) ι K := Matrix.of fun i j => (b i : Module.Dual K (ι → K)) (Pi.single j 1)
+    with hH
+  have hmul : ∀ x i, (H *ᵥ x) i = (b i : Module.Dual K (ι → K)) x := fun x i => by
+    rw [dual_apply_eq_sum]
+    rfl
+  refine ⟨H, (b.linearIndependent.map' _ C.dualAnnihilator.ker_subtype).map' e he, ?_⟩
+  conv_rhs => rw [← Subspace.dualAnnihilator_dualCoannihilator_eq (W := C)]
+  ext x
+  rw [mem_ofCheck, Submodule.mem_dualCoannihilator]
+  constructor
+  · intro hx φ hφ
+    have h0 : (LinearMap.applyₗ x).comp C.dualAnnihilator.subtype = 0 :=
+      b.ext fun i => by simpa [hmul] using congrFun hx i
+    exact LinearMap.congr_fun h0 ⟨φ, hφ⟩
+  · intro hx
+    ext i
+    rw [hmul, Pi.zero_apply]
+    exact hx _ (b i).2
 
 /-- A parity-check matrix with linearly independent rows of a code of dimension `k` and length
 `n` has `n - k` rows (Gottesman, Theorem 4.3, p. 64). -/
@@ -253,14 +312,73 @@ theorem natCast_le_minDist_ofGenerator [Fintype κ] (G : Matrix κ ι K) {d : �
   refine h c fun hc => hx0 ?_
   rw [hc, Matrix.zero_vecMul]
 
--- SKEL unit=classical.linear size=M route=weight 1 and 2 words via hammingNorm_le_iff_exists_finset
+omit [DecidableEq K] in
+/-- The syndrome of a word with one nonzero entry `a` at `j` is `a` times the `j`-th column. -/
+theorem mulVec_single_eq_smul_col [DecidableEq ι] (H : Matrix κ ι K) (j : ι) (a : K) :
+    H *ᵥ Pi.single j a = a • H.col j := by
+  ext i
+  simp [Matrix.mulVec, dotProduct, Pi.single_apply, mul_comm]
+
 /-- A code with parity-check matrix `H` has distance at least 3, that is, corrects every
 single error, if and only if no column of `H` is zero and no column is a scalar multiple of
 another column (Gottesman, text before Definition 4.8, p. 65, and after Theorem 4.13, p. 70). -/
 theorem three_le_minDist_ofCheck_iff (H : Matrix κ ι K) :
     (3 : ℕ∞) ≤ ClassicalCode.minDist (ofCheck H : Set (ι → K)) ↔
       (∀ j, H.col j ≠ 0) ∧ ∀ j j', j ≠ j' → ∀ a : K, H.col j ≠ a • H.col j' := by
-  sorry
+  classical
+  have h3 := natCast_le_minDist_ofCheck_iff H (d := 3)
+  rw [Nat.cast_ofNat] at h3
+  rw [h3]
+  constructor
+  · intro h
+    refine ⟨fun j hj => ?_, fun j j' hjj' a hj => ?_⟩
+    · refine h (Pi.single j 1) (by simp) (by rw [hammingNorm_single j one_ne_zero]; omega) ?_
+      rw [mulVec_single_eq_smul_col, hj, smul_zero]
+    · have hx0 : Pi.single j 1 - Pi.single j' a ≠ (0 : ι → K) := fun h0 => by
+        simpa [hjj'] using congrFun h0 j
+      refine h _ hx0 ?_ ?_
+      · refine lt_of_le_of_lt (hammingNorm_le_iff_exists_finset.2 ⟨{j, j'}, card_le_two, ?_⟩)
+          (by omega)
+        intro i hi
+        simp only [mem_insert, mem_singleton, not_or] at hi
+        simp [hi.1, hi.2]
+      · rw [Matrix.mulVec_sub, mulVec_single_eq_smul_col, mulVec_single_eq_smul_col, one_smul,
+          hj, sub_self]
+  · rintro ⟨h0, h1⟩ x hx0 hx3 hx
+    obtain ⟨j, hj⟩ := Function.ne_iff.1 hx0
+    obtain ⟨S, hS, hSx⟩ := hammingNorm_le_iff_exists_finset.1 (Nat.lt_succ_iff.1 hx3)
+    have hjS : j ∈ S := by
+      by_contra hjS
+      exact hj (hSx j hjS)
+    have hy : hammingNorm (x - Pi.single j (x j)) ≤ 1 := by
+      refine hammingNorm_le_iff_exists_finset.2 ⟨S.erase j, ?_, fun i hi => ?_⟩
+      · rw [card_erase_of_mem hjS]
+        omega
+      · by_cases hij : i = j
+        · simp [hij]
+        · simp [hij, hSx i (fun hiS => hi (mem_erase.2 ⟨hij, hiS⟩))]
+    have hsingle : H *ᵥ Pi.single j (x j) ≠ 0 := by
+      rw [mulVec_single_eq_smul_col]
+      exact smul_ne_zero hj (h0 j)
+    rcases eq_zero_or_exists_eq_single_of_hammingNorm_le_one hy with hy0 | ⟨j', a, hy⟩
+    · rw [sub_eq_zero] at hy0
+      exact hsingle (hy0 ▸ hx)
+    · have hxe : x = Pi.single j (x j) + Pi.single j' a := by
+        rw [← hy, add_sub_cancel]
+      by_cases ha : a = 0
+      · rw [ha, Pi.single_zero, add_zero] at hxe
+        exact hsingle (hxe ▸ hx)
+      have hjj' : j ≠ j' := by
+        rintro rfl
+        have := congrFun hy j
+        simp at this
+        exact ha this.symm
+      apply h1 j j' hjj' (-(a / x j))
+      rw [hxe, Matrix.mulVec_add, mulVec_single_eq_smul_col, mulVec_single_eq_smul_col,
+        add_eq_zero_iff_eq_neg] at hx
+      have hcol : H.col j = (x j)⁻¹ • (x j • H.col j) := by
+        rw [smul_smul, inv_mul_cancel₀ hj, one_smul]
+      rw [hcol, hx, smul_neg, neg_smul, smul_smul, div_eq_mul_inv, mul_comm]
 
 end Distance
 
@@ -289,12 +407,13 @@ structure HasParams [DecidableEq K] (C : LinearCode K ι) (n k d : ℕ) : Prop w
   /-- The minimum distance is `d`. -/
   minDist_eq : ClassicalCode.minDist (C : Set (ι → K)) = d
 
--- SKEL unit=classical.linear size=S route=Module.card_eq_pow_finrank and Set.ncard_coe
 /-- An `[n, k, d]` code over a field of `q` elements is an `(n, q ^ k, d)` code
 (Gottesman, Notation 4.7, p. 65). -/
 theorem HasParams.toClassical [DecidableEq K] [Fintype K] {C : LinearCode K ι} {n k d : ℕ}
     (h : HasParams C n k d) :
     ClassicalCode.HasParams (C : Set (ι → K)) n (Fintype.card K ^ k) d := by
-  sorry
+  refine ⟨h.card_index, ?_, h.minDist_eq⟩
+  rw [← h.finrank_eq, ← Nat.card_coe_set_eq, ← Nat.card_eq_fintype_card]
+  exact Module.natCard_eq_pow_finrank (K := K) (V := C)
 
 end LinearCode
