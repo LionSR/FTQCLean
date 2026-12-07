@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCSkel.ForMathlib.Matrix.FlatteningRank
 import FTQCSkel.Quantum.Code.Erasure
 import Mathlib.LinearAlgebra.Matrix.PosDef
 
@@ -20,7 +21,8 @@ Source: Gottesman, Section 7.2, Theorem 7.3 and Lemma 7.4 (p. 112).
 
 * `QCode.two_mul_add_one_le_card_of_distGE`: Lemma 7.4, for any register and any dimension at
   least two of the code.
-* `QCode.singleton_bound`: Theorem 7.3.
+* `QCode.singleton_bound`: Theorem 7.3, proved with ranks of flattenings of an isometry onto
+  the code (`Matrix.card_le_card_of_partialTrace_eq_ite`) in place of entropies.
 * `QCode.singleton_bound_pow`: the same for `K = q^k`: `k + 2 δ ≤ n`.
 -/
 
@@ -135,11 +137,85 @@ theorem two_mul_add_one_le_card_of_distGE {X : ι → Type*} [∀ i, Fintype (X 
   rw [h0] at h1
   simp at h1
 
--- SKEL unit=quantum.singleton size=XL route=split the sites into `A`, `B` of `δ` sites
---   each and the rest `C` (possible by `two_mul_add_one_le_card_of_distGE`); purify the
---   maximally mixed state of the code with a reference `R`; correctability of the erasure of
---   `A` gives `S(RA) = S(R) + S(A)`, likewise for `B`; purity and subadditivity give
---   `S(R) ≤ S(C) ≤ log |C|`. Needs von Neumann entropy with subadditivity
+section Glue
+
+variable {S T C : Finset ι}
+
+/-- For disjoint sets of sites `S` and `T`, and `C` the set of the remaining sites, a
+configuration of the sites outside `S` is a pair of configurations of `T` and of `C`. -/
+def offEquiv (hST : Disjoint S T) (hC : ∀ i, i ∈ C ↔ i ∉ S ∧ i ∉ T) :
+    ({i // i ∈ T} → α) × ({i // i ∈ C} → α) ≃ ({i // i ∉ S} → α) where
+  toFun p i := if h : (i : ι) ∈ T then p.1 ⟨i, h⟩ else p.2 ⟨i, (hC i).2 ⟨i.2, h⟩⟩
+  invFun w := (fun j ↦ w ⟨j, Finset.disjoint_right.mp hST j.2⟩,
+    fun k ↦ w ⟨k, ((hC k).1 k.2).1⟩)
+  left_inv p := by
+    ext j
+    · simp [j.2]
+    · simp [((hC j).1 j.2).2]
+  right_inv w := by
+    funext i
+    by_cases h : (i : ι) ∈ T <;> simp [h]
+
+omit [Fintype ι] [Fintype α] [DecidableEq α] in
+/-- The entries of the configuration of all sites glued from configurations `x` of `S`, `y`
+of `T` and `z` of the remaining sites `C`. -/
+theorem cut_symm_offEquiv_apply (hST : Disjoint S T) (hC : ∀ i, i ∈ C ↔ i ∉ S ∧ i ∉ T)
+    (x : {i // i ∈ S} → α) (y : {i // i ∈ T} → α) (z : {i // i ∈ C} → α) (i : ι) :
+    (Register.cut (fun _ ↦ α) S).symm (x, offEquiv hST hC (y, z)) i =
+      if h : i ∈ S then x ⟨i, h⟩ else if h' : i ∈ T then y ⟨i, h'⟩
+        else z ⟨i, (hC i).2 ⟨h, h'⟩⟩ := by
+  by_cases h : i ∈ S
+  · simp [h, Register.cut_symm_apply_of_mem]
+  · simp [h, Register.cut_symm_apply_of_notMem, offEquiv]
+
+omit [Fintype ι] [Fintype α] [DecidableEq α] in
+/-- Gluing is symmetric in the two disjoint sets `S` and `T`. -/
+theorem cut_symm_offEquiv_comm (hST : Disjoint S T) (hC : ∀ i, i ∈ C ↔ i ∉ S ∧ i ∉ T)
+    (x : {i // i ∈ S} → α) (y : {i // i ∈ T} → α) (z : {i // i ∈ C} → α) :
+    (Register.cut (fun _ ↦ α) S).symm (x, offEquiv hST hC (y, z)) =
+      (Register.cut (fun _ ↦ α) T).symm
+        (y, offEquiv hST.symm (fun i ↦ (hC i).trans and_comm) (x, z)) := by
+  funext i
+  rw [cut_symm_offEquiv_apply, cut_symm_offEquiv_apply]
+  by_cases hS : i ∈ S <;> by_cases hT : i ∈ T
+  · exact absurd hT (Finset.disjoint_left.mp hST hS)
+  all_goals simp [hS, hT]
+
+omit [Fintype ι] [Fintype α] [DecidableEq α] in
+/-- Every configuration is glued from its restrictions to `S`, `T` and `C`. -/
+theorem cut_symm_offEquiv_restrict (hST : Disjoint S T) (hC : ∀ i, i ∈ C ↔ i ∉ S ∧ i ∉ T)
+    (σ : ι → α) :
+    (Register.cut (fun _ ↦ α) S).symm
+      (fun i ↦ σ i, offEquiv hST hC (fun i ↦ σ i, fun i ↦ σ i)) = σ := by
+  funext i
+  rw [cut_symm_offEquiv_apply]
+  split_ifs <;> rfl
+
+end Glue
+
+/-- If a code detects every operator supported on `S` and `V` is an isometry onto the code,
+then the partial trace over the sites outside `S` of `|V e_r⟩⟨V e_{r'}|` is `δ_{r r'}` times a
+fixed operator `Γ`. -/
+theorem exists_sum_cut_eq_ite {Q : QCode (ι → α)} {S : Finset ι}
+    (hS : Detects Q (supportedOperators (fun _ : ι ↦ α) S)) {k : Type*} [Fintype k]
+    [DecidableEq k] {V : Matrix (ι → α) k ℂ} (hV : Vᴴ * V = 1)
+    (hQV : LinearMap.range V.mulVecLin = Q) :
+    ∃ Γ : Matrix ({i // i ∈ S} → α) ({i // i ∈ S} → α) ℂ, ∀ r r' x x',
+      ∑ w, V ((Register.cut (fun _ ↦ α) S).symm (x, w)) r *
+        star (V ((Register.cut (fun _ ↦ α) S).symm (x', w)) r') =
+          if r = r' then Γ x x' else 0 := by
+  obtain ⟨Γ, hΓ⟩ := exists_reducedOn_vecMulVec_eq hS
+  have hmem : ∀ v, V *ᵥ v ∈ Q := fun v ↦ hQV.le (LinearMap.mem_range_self V.mulVecLin v)
+  refine ⟨Γ, fun r r' x x' ↦ ?_⟩
+  have h := congrFun (congrFun (hΓ _ (hmem (Pi.single r' 1)) _ (hmem (Pi.single r 1))) x) x'
+  rw [star_mulVec_dotProduct_mulVec_of_isometry hV, reducedOn_apply] at h
+  simp only [vecMulVec_apply, mulVec_single_one, col_apply, Pi.star_apply] at h
+  rw [h]
+  by_cases hr : r = r'
+  · subst hr
+    simp [dotProduct, Pi.single_apply]
+  · simp [hr, dotProduct, Pi.single_apply]
+
 /-- **Quantum Singleton bound** (Gottesman, Theorem 7.3, p. 112): a code on `n` sites of local
 dimension `q`, of dimension `K ≥ 2` and distance at least `δ + 1`, satisfies
 `K * q^(2 δ) ≤ q^n`; for `K = q^k` and `d = δ + 1` this is `n - k ≥ 2 (d - 1)`.
@@ -150,7 +226,44 @@ operator is detectable. The hypothesis `2 ≤ K` is necessary. -/
 theorem singleton_bound {Q : QCode (ι → α)} {δ : ℕ} (hK : 2 ≤ Module.finrank ℂ Q)
     (h : DistGE Q (δ + 1)) :
     Module.finrank ℂ Q * Fintype.card α ^ (2 * δ) ≤ Fintype.card α ^ Fintype.card ι := by
-  sorry
+  have hn := two_mul_add_one_le_card_of_distGE hK h
+  obtain ⟨A, -, hA⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset ι)) (n := δ)
+    (by rw [Finset.card_univ]; omega)
+  obtain ⟨B, hBA, hB⟩ := Finset.exists_subset_card_eq (s := Aᶜ) (n := δ)
+    (by rw [Finset.card_compl]; omega)
+  have hAB : Disjoint A B := Finset.disjoint_of_subset_right hBA disjoint_compl_right
+  set C := (A ∪ B)ᶜ with hCdef
+  have hC : ∀ i, i ∈ C ↔ i ∉ A ∧ i ∉ B := fun i ↦ by simp [hCdef]
+  have hCcard : C.card + 2 * δ = Fintype.card ι := by
+    rw [hCdef, Finset.card_compl, Finset.card_union_of_disjoint hAB]
+    omega
+  obtain ⟨V, hV, hQV⟩ := Submodule.exists_isometry_range_eq Q
+  obtain ⟨ΓA, hΓA⟩ := exists_sum_cut_eq_ite (h A (by omega)) hV hQV
+  obtain ⟨ΓB, hΓB⟩ := exists_sum_cut_eq_ite (h B (by omega)) hV hQV
+  let M : Matrix (({i // i ∈ A} → α) × ({i // i ∈ B} → α) × ({i // i ∈ C} → α))
+      (Fin (Module.finrank ℂ Q)) ℂ :=
+    of fun p r ↦ V ((Register.cut (fun _ ↦ α) A).symm (p.1, offEquiv hAB hC (p.2.1, p.2.2))) r
+  have hM : M ≠ 0 := by
+    intro h0
+    have hV0 : V = 0 := by
+      ext σ r
+      have := congrFun (congrFun h0 (fun i ↦ σ i, fun i ↦ σ i, fun i ↦ σ i)) r
+      simp only [M, of_apply, Matrix.zero_apply, cut_symm_offEquiv_restrict] at this
+      rw [Matrix.zero_apply, this]
+    have h1 := congrFun (congrFun hV ⟨0, by omega⟩) ⟨0, by omega⟩
+    simp [hV0] at h1
+  have hcard := Matrix.card_le_card_of_partialTrace_eq_ite M hM ΓA ΓB
+    (fun r r' x x' ↦ by
+      rw [← hΓA r r' x x', ← (offEquiv hAB hC).sum_comp, Fintype.sum_prod_type]
+      rfl)
+    (fun r r' y y' ↦ by
+      rw [← hΓB r r' y y', ← (offEquiv hAB.symm (fun i ↦ (hC i).trans and_comm)).sum_comp,
+        Fintype.sum_prod_type]
+      simp only [M, of_apply, cut_symm_offEquiv_comm hAB hC])
+  rw [Fintype.card_fin, Fintype.card_fun, Fintype.card_coe] at hcard
+  calc Module.finrank ℂ Q * Fintype.card α ^ (2 * δ)
+      ≤ Fintype.card α ^ C.card * Fintype.card α ^ (2 * δ) := Nat.mul_le_mul_right _ hcard
+    _ = Fintype.card α ^ Fintype.card ι := by rw [← pow_add, hCcard]
 
 /-- The quantum Singleton bound in the form of the book (Gottesman, Theorem 7.3, p. 112): a
 code on `n` sites of local dimension `q ≥ 2` that encodes `k ≥ 1` systems of dimension `q`
