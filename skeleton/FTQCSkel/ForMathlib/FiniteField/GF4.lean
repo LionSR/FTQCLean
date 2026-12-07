@@ -151,11 +151,21 @@ theorem mk_tr_zero (a : GF4) : (⟨tr a, 0⟩ : GF4) = a + conj a := by revert a
 
 theorem tr_conj (a : GF4) : tr (conj a) = tr a := by revert a; decide
 
--- SKEL unit=formathlib.gf4 size=S route=FiniteField.algebraMap_trace_eq_sum_pow, then mk_tr_zero
+theorem finrank_eq_two : Module.finrank (ZMod 2) GF4 = 2 := by
+  have h := Module.card_eq_pow_finrank (K := ZMod 2) (V := GF4)
+  rw [card, ZMod.card] at h
+  exact Nat.pow_right_injective (le_refl 2) (by simpa using h.symm)
+
+/-- The structure map from the field with two elements sends `c` to `c + 0 * ω`. -/
+theorem algebraMap_apply (c : ZMod 2) : algebraMap (ZMod 2) GF4 c = ⟨c, 0⟩ := by
+  revert c; decide
+
 /-- The map `GF4.tr` is the field trace of the extension of the field with two elements
 (Gottesman, equation (5.15), p. 82). -/
 theorem trace_eq_tr (a : GF4) : Algebra.trace (ZMod 2) GF4 a = tr a := by
-  sorry
+  apply (algebraMap (ZMod 2) GF4).injective
+  rw [FiniteField.algebraMap_trace_eq_sum_pow, finrank_eq_two, algebraMap_apply, mk_tr_zero]
+  simp [Finset.sum_range_succ, conj_apply]
 
 /-- The trace-Hermitian form `(a, b) ↦ tr (conj a * b)` of the field with four elements, a
 bilinear form over the field with two elements (Gottesman, Section 5.2.3, p. 82). -/
@@ -205,10 +215,5 @@ def xzEquiv : GF4 ≃+ ZMod 2 × ZMod 2 where
 /-- The concrete field with four elements is Mathlib's `GaloisField 2 2`. -/
 noncomputable def equivGaloisField : GF4 ≃ₐ[ZMod 2] GaloisField 2 2 :=
   GaloisField.algEquivGaloisFieldOfFintype 2 2 (by decide)
-
-theorem finrank_eq_two : Module.finrank (ZMod 2) GF4 = 2 := by
-  have h := Module.card_eq_pow_finrank (K := ZMod 2) (V := GF4)
-  rw [card, ZMod.card] at h
-  exact Nat.pow_right_injective (le_refl 2) (by simpa using h.symm)
 
 end GF4
