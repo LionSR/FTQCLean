@@ -43,11 +43,53 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
   (Theorem 3.12, corrected).
 -/
 
+/-- A symplectic vector of weight at most `2 * t` is `-a + b` for two vectors `a` and `b` of
+weight at most `t`: restrict it to a set of at most `t` sites of its support and to the
+complement of that set. -/
+theorem Symp.exists_neg_add_eq_of_weight_le {ι K : Type*} [Fintype ι] [Ring K] [DecidableEq K]
+    {v : Symp ι K} {t : ℕ} (hv : Symp.weight v ≤ 2 * t) :
+    ∃ a b : Symp ι K, Symp.weight a ≤ t ∧ Symp.weight b ≤ t ∧ -a + b = v := by
+  classical
+  obtain ⟨s, hs, hcard⟩ :=
+    Finset.exists_subset_card_eq (min_le_right t (Symp.support v).card)
+  refine ⟨-Symp.restrict (s : Set ι) v, v - Symp.restrict (s : Set ι) v, ?_, ?_, by abel⟩
+  · rw [Symp.weight_neg, Symp.weight]
+    refine (Finset.card_le_card fun i hi => ?_).trans (hcard.le.trans (min_le_left _ _))
+    by_contra his
+    have hi' := Symp.mem_support.1 hi
+    simp [show i ∉ (s : Set ι) from his] at hi'
+  · rw [Symp.weight]
+    refine (Finset.card_le_card (t := Symp.support v \ s) fun i hi => ?_).trans ?_
+    · have hi' := Symp.mem_support.1 hi
+      rw [Finset.mem_sdiff]
+      by_cases his : i ∈ s
+      · simp [show i ∈ (s : Set ι) from his] at hi'
+      · refine ⟨Symp.mem_support.2 ?_, his⟩
+        simpa [show i ∉ (s : Set ι) from his] using hi'
+    · rw [Finset.card_sdiff_of_subset hs, hcard]
+      rw [Symp.weight] at hv
+      omega
+
 namespace StabCode
 
 open Pauli
 
 variable {ι κ : Type*} [Fintype ι]
+
+/-- An operator of weight at most `2 * t` is, up to a phase, `E⁻¹ * F` for two operators of
+weight at most `t`, and the class of `E⁻¹ * F` is that of the operator. -/
+theorem exists_inv_mul_toSymp_eq {P : Pauli ι} {t : ℕ} (hP : P.weight ≤ 2 * t) :
+    ∃ E F : Pauli ι, E.weight ≤ t ∧ F.weight ≤ t ∧ (E⁻¹ * F).toSymp = P.toSymp := by
+  obtain ⟨a, b, ha, hb, hab⟩ := Symp.exists_neg_add_eq_of_weight_le (GenPauli.weight_def P ▸ hP)
+  refine ⟨GenPauli.ofSymp a, GenPauli.ofSymp b, ?_, ?_, ?_⟩
+  · rwa [GenPauli.weight_def, GenPauli.toSymp_ofSymp]
+  · rwa [GenPauli.weight_def, GenPauli.toSymp_ofSymp]
+  · rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, GenPauli.toSymp_ofSymp,
+      GenPauli.toSymp_ofSymp, hab]
+
+/-- The weight of `E⁻¹ * F` is at most the sum of the weights. -/
+theorem weight_inv_mul_le (E F : Pauli ι) : (E⁻¹ * F).weight ≤ E.weight + F.weight := by
+  simpa using GenPauli.weight_mul_le E⁻¹ F
 
 /-- The stabilizer `S` detects the set `𝓔` of Pauli operators: every member of `𝓔` that lies in
 the normalizer `N(S)` is an element of `S` up to phase (Gottesman, Theorem 3.4, p. 50). -/
@@ -159,38 +201,57 @@ theorem distGE_succ_iff_detectsPaulis {S : StabCode ι} {d : ℕ} :
   forall_congr' fun _ => ⟨fun h hw hP => h hP (Nat.lt_succ_of_le hw),
     fun h hP hw => h (Nat.le_of_lt_succ hw) hP⟩
 
--- SKEL unit=stab.distance size=M route=one way `GenPauli.weight_mul_le` and
---   `GenPauli.weight_inv`; conversely split the support of the class `v` of `P` into a set `A`
---   with at most `t` elements and the rest, and take `E`, `F` of classes `Symp.restrict A v`
---   and `v + Symp.restrict A v`; `E⁻¹ * F` has class `v`
 /-- A stabilizer has distance at least `2 t + 1` exactly when it corrects the Pauli operators
 of weight at most `t` (Gottesman, Theorem 3.5, p. 51, with Theorem 2.7). -/
 theorem distGE_iff_correctsPaulis {S : StabCode ι} {t : ℕ} :
     S.DistGE (2 * t + 1) ↔ S.CorrectsPaulis {P | P.weight ≤ t} := by
-  sorry
+  constructor
+  · intro h E hE F hF hN
+    exact h _ hN (Nat.lt_succ_of_le ((weight_inv_mul_le E F).trans
+      ((Nat.add_le_add hE hF).trans (by omega))))
+  · intro h P hP hw
+    obtain ⟨E, F, hE, hF, hEF⟩ := exists_inv_mul_toSymp_eq (Nat.le_of_lt_succ hw)
+    rw [← hEF]
+    exact h E hE F hF ((mem_normalizer_congr hEF).2 hP)
 
--- SKEL unit=stab.distance size=S route=`numLogical_eq_zero_iff`; the index type of the
---   infimum is empty exactly when `Symp.dual S.hat ≤ S.hat` (`iInf_eq_top`, `ENat.coe_ne_top`)
 /-- The distance of a stabilizer is `⊤` exactly when it encodes no qubit
 (Gottesman, Theorem 3.4, p. 50). -/
 theorem distance_eq_top_iff {S : StabCode ι} : S.distance = ⊤ ↔ S.numLogical = 0 := by
-  sorry
+  rw [distance, ENat.iInf_natCast_eq_top, numLogical_eq_zero_iff]
+  constructor
+  · intro h
+    exact le_antisymm (fun v hv => by_contra fun hn => h.false ⟨v, hv, hn⟩) S.hat_le_dual
+  · intro h
+    exact ⟨fun v => v.2.2 (h.le v.2.1)⟩
 
--- SKEL unit=stab.distance size=S route=by `distance_eq_top_iff` the index type of the infimum
---   is nonempty; `Symp.weight_le_card`
+/-- A stabilizer that encodes at least one qubit has an element of the dual of its classes that
+is not one of its classes. -/
+theorem nonempty_of_numLogical_ne_zero {S : StabCode ι} (h : S.numLogical ≠ 0) :
+    Nonempty {v : Symp ι F2 // v ∈ Symp.dual S.hat ∧ v ∉ S.hat} := by
+  by_contra hne
+  rw [not_nonempty_iff] at hne
+  exact h (distance_eq_top_iff.1 (ENat.iInf_natCast_eq_top.2 hne))
+
 /-- A stabilizer that encodes at least one qubit has distance at most the number of qubits
 (Gottesman, Theorem 3.4, p. 50). -/
 theorem distance_le_card {S : StabCode ι} (h : S.numLogical ≠ 0) :
     S.distance ≤ Fintype.card ι := by
-  sorry
+  obtain ⟨v⟩ := nonempty_of_numLogical_ne_zero h
+  exact (iInf_le _ v).trans (Nat.cast_le.2 (Symp.weight_le_card _))
 
--- SKEL unit=stab.distance size=S route=the infimum over a nonempty finite type is attained
---   (`Finite.exists_min` or `ENat.iInf_coe_ne_top`); lift the minimizer with `GenPauli.ofSymp`
 /-- For a stabilizer that encodes at least one qubit the distance is the weight of some element
 of the normalizer that is not in the stabilizer up to phase (Gottesman, Theorem 3.4, p. 50). -/
 theorem exists_weight_eq_distance {S : StabCode ι} (h : S.numLogical ≠ 0) :
     ∃ P ∈ S.normalizer, P.toSymp ∉ S.hat ∧ (P.weight : ℕ∞) = S.distance := by
-  sorry
+  have := nonempty_of_numLogical_ne_zero h
+  obtain ⟨v, hv⟩ := ciInf_mem fun v : {v : Symp ι F2 // v ∈ Symp.dual S.hat ∧ v ∉ S.hat} =>
+    (Symp.weight v.1 : ℕ∞)
+  refine ⟨GenPauli.ofSymp v.1, ?_, ?_, ?_⟩
+  · rw [mem_normalizer_iff_toSymp, GenPauli.toSymp_ofSymp]
+    exact v.2.1
+  · rw [GenPauli.toSymp_ofSymp]
+    exact v.2.2
+  · rw [GenPauli.weight_def, GenPauli.toSymp_ofSymp, distance, ← hv]
 
 /-- Conjugation by a Pauli operator does not change the distance. -/
 @[simp] theorem distance_conj (E : Pauli ι) (S : StabCode ι) :
@@ -213,16 +274,24 @@ same way on the code (Gottesman, Proposition 3.6, p. 51, for the errors of weigh
 def IsDegenerateFor (S : StabCode ι) (t : ℕ) : Prop :=
   ∃ P ∈ S, P ≠ 1 ∧ P.weight ≤ 2 * t
 
--- SKEL unit=stab.distance size=M route=from `E`, `F` take the element of `S` of class
---   `(E⁻¹ * F).toSymp`; from `P ∈ S` of weight at most `2 t` split its class as in
---   `distGE_iff_correctsPaulis`
 /-- A stabilizer is degenerate for errors of weight at most `t` exactly when two Pauli
 operators of weight at most `t` with different classes differ by an element of the stabilizer
 up to phase (Gottesman, Proposition 3.6, p. 51). -/
 theorem isDegenerateFor_iff {S : StabCode ι} {t : ℕ} :
     S.IsDegenerateFor t ↔ ∃ E F : Pauli ι, E.weight ≤ t ∧ F.weight ≤ t ∧
       E.toSymp ≠ F.toSymp ∧ (E⁻¹ * F).toSymp ∈ S.hat := by
-  sorry
+  constructor
+  · rintro ⟨P, hP, h1, hw⟩
+    obtain ⟨E, F, hE, hF, hEF⟩ := exists_inv_mul_toSymp_eq hw
+    refine ⟨E, F, hE, hF, fun he => h1 (S.eq_one_of_toSymp_eq_zero hP ?_), hEF ▸ toSymp_mem_hat hP⟩
+    rw [← hEF, GenPauli.toSymp_mul, GenPauli.toSymp_inv, he, neg_add_cancel]
+  · rintro ⟨E, F, hE, hF, hne, hm⟩
+    obtain ⟨P, hP, hPEF⟩ := mem_hat.1 hm
+    refine ⟨P, hP, fun h1 => hne ?_, ?_⟩
+    · rw [h1, GenPauli.toSymp_one, GenPauli.toSymp_mul, GenPauli.toSymp_inv] at hPEF
+      exact neg_add_eq_zero.1 hPEF.symm
+    · rw [GenPauli.weight_congr hPEF]
+      exact (weight_inv_mul_le E F).trans (by omega)
 
 /-- A stabilizer of distance at least `2 t + 1` that is degenerate for errors of weight at
 most `t` is degenerate. -/
@@ -232,8 +301,6 @@ theorem IsDegenerateFor.isDegenerate {S : StabCode ι} {t : ℕ} (h : S.IsDegene
   refine ⟨P, hP, h1, lt_of_lt_of_le ?_ (le_distance_iff.2 hd)⟩
   exact Nat.cast_lt.2 (Nat.lt_succ_of_le hw)
 
--- SKEL unit=stab.distance size=S route=`CorrectsPaulis.syndrome_eq_iff` with
---   `distGE_iff_correctsPaulis`, then `isDegenerateFor_iff`
 /-- For a stabilizer of distance at least `2 t + 1` that is not degenerate for errors of weight
 at most `t`, Pauli operators of weight at most `t` with the same syndrome have the same class
 (Gottesman, Theorem 3.12, p. 53, in the form used for the quantum Hamming bound). -/
@@ -241,6 +308,8 @@ theorem syndrome_injOn_of_not_isDegenerateFor {S : StabCode ι} {M : κ → Paul
     (hM : S.IsGeneratedBy M) (hd : S.DistGE (2 * t + 1)) (hn : ¬ S.IsDegenerateFor t)
     {E F : Pauli ι} (hE : E.weight ≤ t) (hF : F.weight ≤ t)
     (h : syndrome M E = syndrome M F) : E.toSymp = F.toSymp := by
-  sorry
+  have hm := ((distGE_iff_correctsPaulis.1 hd).syndrome_eq_iff hM hE hF).1 h
+  by_contra hne
+  exact hn (isDegenerateFor_iff.2 ⟨E, F, hE, hF, hne, hm⟩)
 
 end StabCode

@@ -188,17 +188,77 @@ theorem normalizer_conj (E : Pauli ι) (S : StabCode ι) :
   ext P
   rw [mem_normalizer_iff_toSymp, mem_normalizer_iff_toSymp, hat_conj]
 
--- SKEL unit=stab.normalizer size=M route=for `v ∈ S.hat` let `P v ∈ S` and `Q v ∈ T` be the
---   elements of class `v`; `Q v = P v` or `-P v` (`mem_or_neg_mem_of_isHermitian`), which
---   defines an additive `χ : S.hat → F2`; extend `χ` to a linear form on the whole space and
---   represent it as `Symp.form e ·` by `Symp.form_nondegenerate`; take `E = ofSymp e` and
---   compare with `mem_conj_iff`
+/-- If two stabilizers have the same classes, every element of the first one lies in the second
+one up to sign. -/
+theorem mem_or_neg_mem_of_hat_eq {S T : StabCode ι} (h : S.hat = T.hat) {P : Pauli ι}
+    (hP : P ∈ S) : P ∈ T ∨ -P ∈ T :=
+  mem_or_neg_mem_of_isHermitian (S.isHermitian hP) (h ▸ toSymp_mem_hat hP)
+
+/-- If two stabilizers `S` and `T` have the same classes, there is a linear form on the
+symplectic space vanishing at the class of an element of `S` exactly when that element lies
+in `T`: the signs by which `T` differs from `S` form a linear form on `S.hat`, extended to the
+whole space. -/
+theorem exists_linearForm_of_hat_eq {S T : StabCode ι} (h : S.hat = T.hat) :
+    ∃ g : Symp ι F2 →ₗ[F2] F2, ∀ {P : Pauli ι}, P ∈ S → (g P.toSymp = 0 ↔ P ∈ T) := by
+  classical
+  obtain ⟨p, hp⟩ : ∃ p : Symp ι F2 → Prop, ∀ v, p v ↔ ∃ P ∈ S, P ∈ T ∧ P.toSymp = v :=
+    ⟨_, fun _ => Iff.rfl⟩
+  have key : ∀ {P : Pauli ι}, P ∈ S → (p P.toSymp ↔ P ∈ T) := fun {P} hP => by
+    rw [hp]
+    refine ⟨?_, fun hT => ⟨P, hP, hT, rfl⟩⟩
+    rintro ⟨Q, hQ, hQT, hQP⟩
+    exact S.eq_of_toSymp_eq hQ hP hQP ▸ hQT
+  have hnot : ∀ {R : Pauli ι}, -R ∈ T → R ∉ T := fun hR h' => T.neg_notMem h' hR
+  let χ : S.hat →+ F2 := AddMonoidHom.mk' (fun v => if p v then 0 else 1) (by
+    rintro ⟨_, P, hP, rfl⟩ ⟨_, Q, hQ, rfl⟩
+    change (if p (P.toSymp + Q.toSymp) then (0 : F2) else 1) =
+      (if p P.toSymp then 0 else 1) + (if p Q.toSymp then 0 else 1)
+    rw [← GenPauli.toSymp_mul, key (mul_mem hP hQ), key hP, key hQ]
+    rcases mem_or_neg_mem_of_hat_eq h hP with hP' | hP' <;>
+      rcases mem_or_neg_mem_of_hat_eq h hQ with hQ' | hQ'
+    · simp [hP', hQ', mul_mem hP' hQ']
+    · have : P * Q ∉ T := hnot (by rw [← mul_neg]; exact mul_mem hP' hQ')
+      simp [hP', hnot hQ', this]
+    · have : P * Q ∉ T := hnot (by rw [← neg_mul]; exact mul_mem hP' hQ')
+      simp [hnot hP', hQ', this]
+    · have : P * Q ∈ T := by rw [← neg_mul_neg]; exact mul_mem hP' hQ'
+      simp only [this, hnot hP', hnot hQ', ite_true, ite_false]
+      decide)
+  obtain ⟨g, hg⟩ := LinearMap.exists_extend (χ.toZModLinearMap 2)
+  refine ⟨g, fun {P} hP => ?_⟩
+  have h1 : g P.toSymp = χ ⟨P.toSymp, toSymp_mem_hat hP⟩ :=
+    LinearMap.congr_fun hg ⟨P.toSymp, toSymp_mem_hat hP⟩
+  rw [h1]
+  change (if p P.toSymp then (0 : F2) else 1) = 0 ↔ _
+  rw [← key hP]
+  split_ifs with hc
+  · exact iff_of_true rfl hc
+  · exact iff_of_false (by decide) hc
+
 /-- Two stabilizers with the same classes differ by the signs of their elements, and every
 such change of signs is the conjugation by a Pauli operator (Gottesman, Section 3.4.1, the
 discussion of error syndromes, p. 52). -/
 theorem exists_conj_eq_of_hat_eq {S T : StabCode ι} (h : S.hat = T.hat) :
     ∃ E : Pauli ι, T = S.conj E := by
-  sorry
+  obtain ⟨g, hg⟩ := exists_linearForm_of_hat_eq h
+  let e := (Symp.form.toDual Symp.form_nondegenerate).symm g
+  have hc : ∀ Q : Pauli ι, Commute (GenPauli.ofSymp e) Q ↔ g Q.toSymp = 0 := fun Q => by
+    rw [Pauli.commute_iff, GenPauli.toSymp_ofSymp,
+      ← LinearMap.BilinForm.toDual_def Symp.form_nondegenerate,
+      LinearEquiv.apply_symm_apply]
+  refine ⟨GenPauli.ofSymp e, ext fun Q => ?_⟩
+  rw [mem_conj_iff, hc]
+  constructor
+  · intro hQ
+    rcases mem_or_neg_mem_of_hat_eq h.symm hQ with hS | hS
+    · exact Or.inl ⟨(hg hS).2 hQ, hS⟩
+    · refine Or.inr ⟨fun h0 => T.neg_notMem hQ ((hg hS).1 ?_), hS⟩
+      rwa [GenPauli.toSymp_neg]
+  · rintro (⟨h0, hS⟩ | ⟨h0, hS⟩)
+    · exact (hg hS).1 h0
+    · rcases mem_or_neg_mem_of_hat_eq h hS with hT | hT
+      · exact absurd ((hg hS).2 hT) (by rwa [GenPauli.toSymp_neg])
+      · rwa [neg_neg] at hT
 
 /-- Two stabilizers have the same classes exactly when they are conjugate by a Pauli
 operator. -/
