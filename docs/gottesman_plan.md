@@ -7,7 +7,7 @@ pages of the draft dated 31 March 2026; individual numbered results have not yet
 
 ## 1. Sources
 
-| Short name | Source | Local copy (not committed) | Role |
+| Short name | Source | Local copy | Role |
 |---|---|---|---|
 | **G** | D. Gottesman, *Surviving as a Quantum Computer in a Classical World*. The library cites the draft of 7 May 2024; a complete draft dated 31 March 2026 is posted on the author's page, and the author asks that the book be cited as "the 2026 draft". | `References/Gottesman/QECCbook-2026.pdf` (377 pages) | Spine: order of chapters, numbering of definitions and theorems |
 | **T1** | R. Trivedi, NAT3045 *Quantum Error Correction and Fault Tolerance* (MPQ/TUM, Summer 2026): Preliminaries, Parts 1–3, 25 lectures of slides, 11 tutorials with solutions, practice exam | `References/Trivedi/NAT3045-2026/` | Second source for the core; first source for topological codes and chain complexes |
@@ -189,10 +189,8 @@ should be corrected in W0.
 
 1. Numbered definitions and theorems of the book have not been compared with the library one
    by one; that is W0.
-2. The course files are committed under `References/Trivedi/`. They are third-party teaching
-   material; the repository should stay private while they are in it. The book is kept out of
-   the repository (`References/Gottesman/` is ignored) and is re-downloaded from the author's
-   page.
+2. The course files and the book draft are committed under `References/`. They are third-party
+   material; the repository should stay private while they are in it.
 3. Lecture 22 of NAT3045 (2026) has no slide link on the page.
 4. NAT7038's page lists "Recap of Quantum Error Correction" and "Classical LDPC codes" under
    the same file.
