@@ -186,7 +186,7 @@ def hermitianDual (σ : K →+* K) (C : LinearCode K ι) : LinearCode K ι where
   add_mem' := fun {y y'} hy hy' x hx => by
     simp only [Pi.add_apply, mul_add, sum_add_distrib, hy x hx, hy' x hx, add_zero]
   zero_mem' := fun x _ => by simp
-  smul_mem' := fun a y hy x hx => by
+  smul_mem' := fun a _ hy x hx => by
     have h : ∑ i, σ (x i) * (a • y) i = a * ∑ i, σ (x i) * y i := by
       rw [mul_sum]
       exact sum_congr rfl fun i _ => by simp [mul_left_comm]

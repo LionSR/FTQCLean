@@ -1,0 +1,188 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCSkel.Quantum.Code.Basic
+import FTQCSkel.Quantum.Register.Support
+import Mathlib.Data.ENat.Lattice
+import Mathlib.LinearAlgebra.Dimension.Finrank
+
+/-!
+# The distance of a quantum code
+
+For a code `Q` on a register, "`Q` has distance at least `d`" means that every operator of
+weight less than `d` is detectable. This predicate, `QCode.DistGE Q d`, is the working notion:
+it is what constructions prove and what theorems about codes use. The distance itself,
+`QCode.distance Q`, is the least weight of an operator that is not detectable; it is an
+extended natural number, equal to `⊤` when every operator is detectable, which happens exactly
+for codes of dimension at most one.
+
+Source: Gottesman, Section 2.5.4 and 2.5.5: Definition 2.3, Corollary 2.8, Notation 2.4
+(p. 37), the converse of Corollary 2.8 (p. 38), Theorem 2.9 (second part, p. 38),
+Theorem 2.10 (p. 39).
+
+## Main definitions
+
+* `QCode.DistGE Q d`: the code `Q` has distance at least `d`.
+* `QCode.distance Q`: the distance of `Q`, in `ℕ∞`.
+* `QCode.HasParams Q K d`: `Q` has dimension `K` and distance at least `d`; for a register of
+  `n` sites of local dimension `q` this is an `((n, K, d))_q` code in the sense that its true
+  distance is at least `d`.
+
+## Main statements
+
+* `QCode.le_distance_iff`: `d ≤ distance Q` exactly when `Q` has distance at least `d`.
+* `QCode.distGE_succ_iff_siteErrors_le`: distance at least `d + 1` means that all `d`-site
+  errors are detectable (Theorem 2.9, second part).
+* `QCode.distGE_iff_corrects_siteErrors`: distance at least `2 t + 1` exactly when the code
+  corrects all `t`-site errors (Corollary 2.8 and its converse).
+* `QCode.distGE_iff_corrects_supportedOperators`: distance at least `d` exactly when, for every
+  set of fewer than `d` sites, the code corrects all errors supported on it (Theorem 2.10 for
+  located errors).
+* `QCode.distance_eq_top_of_finrank_le_one`, `QCode.distance_le_card_of_two_le_finrank`: the
+  degenerate cases.
+-/
+
+open Matrix
+
+namespace QCode
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {X : ι → Type*} [∀ i, Fintype (X i)]
+  [∀ i, DecidableEq (X i)]
+
+/-- The code `Q` on the register `X` has distance at least `d`: every operator supported on a
+set of fewer than `d` sites is detectable (Gottesman, Definition 2.3, p. 37). Equivalently,
+every operator of weight less than `d` is detectable (`QCode.distGE_iff_opWeight`).
+
+**Book ambiguity:** Definition 2.3 defines the distance as the minimum weight of an operator
+`F` with `⟨ψ|F|φ⟩ ≠ c(F) ⟨ψ|φ⟩`, without saying how `c(F)` and the codewords are quantified.
+The reading that makes Corollary 2.8 and Theorem 2.9 true is: `F` is not detectable, that is,
+there is no constant `c` for which the equation holds for all pairs of codewords. -/
+def DistGE (Q : QCode (∀ i, X i)) (d : ℕ) : Prop :=
+  ∀ S : Finset ι, S.card < d → Detects Q (supportedOperators X S)
+
+/-- Distance at least `d` in terms of weight: every operator of weight less than `d` is
+detectable. -/
+theorem distGE_iff_opWeight {Q : QCode (∀ i, X i)} {d : ℕ} :
+    DistGE Q d ↔ ∀ E : Matrix (∀ i, X i) (∀ i, X i) ℂ, E.opWeight < d → E ∈ detectable Q :=
+  ⟨fun h E hE ↦ h E.opSupport hE (isSupportedOn_opSupport E),
+    fun h _ hS _ hE ↦ h _ ((Matrix.IsSupportedOn.opWeight_le hE).trans_lt hS)⟩
+
+theorem DistGE.mono {Q : QCode (∀ i, X i)} {d d' : ℕ} (h : DistGE Q d) (hd : d' ≤ d) :
+    DistGE Q d' :=
+  fun S hS ↦ h S (hS.trans_le hd)
+
+/-- A subcode has at least the distance of the code. -/
+theorem DistGE.anti {Q Q' : QCode (∀ i, X i)} {d : ℕ} (h : DistGE Q' d) (hQ : Q ≤ Q') :
+    DistGE Q d :=
+  fun S hS ↦ (h S hS).trans (detectable_antitone hQ)
+
+@[simp]
+theorem distGE_zero (Q : QCode (∀ i, X i)) : DistGE Q 0 :=
+  fun _ hS ↦ absurd hS (Nat.not_lt_zero _)
+
+/-- **Detection of `d` errors** (Gottesman, Theorem 2.9, second part, p. 38): a code has
+distance at least `d + 1` exactly when it detects every `d`-site error. -/
+theorem distGE_succ_iff_siteErrors_le {Q : QCode (∀ i, X i)} {d : ℕ} :
+    DistGE Q (d + 1) ↔ siteErrors X d ≤ detectable Q := by
+  constructor
+  · exact fun h ↦ iSup_le fun S ↦ h S (Nat.lt_succ_of_le S.2)
+  · exact fun h S hS E hE ↦ h (Matrix.IsSupportedOn.mem_siteErrors hE (Nat.lt_succ_iff.mp hS))
+
+-- SKEL unit=quantum.distance size=S route=an operator supported on the empty set is a
+--   multiple of the identity: its entries vanish off the diagonal and are constant on it
+/-- Every code has distance at least `1`: the operators of weight `0` are the multiples of the
+identity. -/
+theorem distGE_one (Q : QCode (∀ i, X i)) : DistGE Q 1 := by
+  sorry
+
+/-- **Error correction from distance** (Gottesman, Corollary 2.8, p. 37, and its converse,
+p. 38): a code has distance at least `2 t + 1` exactly when it corrects all `t`-site errors.
+The forward direction is the corollary: a code of distance `d` corrects `⌊(d - 1) / 2⌋`
+errors.
+
+**Book erratum:** the converse is argued on p. 38 with "weight `2 t` errors"; the operators
+`Eᴴ F` with `E`, `F` of weight at most `t` have weight at most `2 t`, and it is their span,
+all errors of weight at most `2 t`, that the argument needs and that is used here. -/
+theorem distGE_iff_corrects_siteErrors {Q : QCode (∀ i, X i)} {t : ℕ} :
+    DistGE Q (2 * t + 1) ↔ Corrects Q (siteErrors X t : Set (Matrix (∀ i, X i) _ ℂ)) := by
+  rw [distGE_succ_iff_siteErrors_le, two_mul]
+  constructor
+  · exact fun h E hE F hF ↦ h (mul_mem_siteErrors (conjTranspose_mem_siteErrors hE) hF)
+  · intro h
+    refine (siteErrors_add_le_span_mul t t).trans (Submodule.span_le.mpr ?_)
+    rintro _ ⟨E, hE, F, hF, rfl⟩
+    exact h E hE F hF
+
+/-- A code of distance at least `2 t + 1` corrects every set of errors of weight at most
+`t`. -/
+theorem DistGE.corrects {Q : QCode (∀ i, X i)} {t : ℕ} (h : DistGE Q (2 * t + 1))
+    {𝓔 : Set (Matrix (∀ i, X i) (∀ i, X i) ℂ)} (h𝓔 : ∀ E ∈ 𝓔, E.opWeight ≤ t) :
+    Corrects Q 𝓔 :=
+  (distGE_iff_corrects_siteErrors.mp h).mono fun E hE ↦ mem_siteErrors_of_opWeight_le (h𝓔 E hE)
+
+/-- **Correction of located errors** (Gottesman, Theorem 2.10, p. 39, in the form with
+errors on the physical space): a code has distance at least `d` exactly when, for every set
+`S` of fewer than `d` sites, it corrects the set of all operators supported on `S`. The
+recovery may depend on `S`, since the location of the errors is known. The statement with
+erasure errors that map into a larger space is `QCode.distGE_succ_iff_corrects_erasureErrors`.
+-/
+theorem distGE_iff_corrects_supportedOperators {Q : QCode (∀ i, X i)} {d : ℕ} :
+    DistGE Q d ↔ ∀ S : Finset ι, S.card < d →
+      Corrects Q (supportedOperators X S : Set (Matrix (∀ i, X i) _ ℂ)) := by
+  constructor
+  · exact fun h S hS E hE F hF ↦ h S hS (mul_mem (star_mem hE) hF)
+  · exact fun h S hS ↦ (h S hS).detects (one_mem _)
+
+/-- The distance of the code `Q` on the register `X`: the least weight of an operator that is
+not detectable (Gottesman, Definition 2.3, p. 37). It is `⊤` when every operator is
+detectable, which is the case exactly for codes of dimension at most one; the book leaves the
+distance of such codes undefined, and no statement of the book about general codes uses it. -/
+noncomputable def distance (Q : QCode (∀ i, X i)) : ℕ∞ :=
+  ⨅ E : {E : Matrix (∀ i, X i) (∀ i, X i) ℂ // E ∉ detectable Q}, (E.1.opWeight : ℕ∞)
+
+/-- `d ≤ distance Q` exactly when `Q` has distance at least `d`. -/
+theorem le_distance_iff {Q : QCode (∀ i, X i)} {d : ℕ} :
+    (d : ℕ∞) ≤ distance Q ↔ DistGE Q d := by
+  rw [distance, le_iInf_iff, distGE_iff_opWeight]
+  constructor
+  · intro h E hE
+    by_contra hmem
+    exact absurd (Nat.cast_le.mp (h ⟨E, hmem⟩)) (not_le.mpr hE)
+  · exact fun h E ↦ Nat.cast_le.mpr (not_lt.mp fun hlt ↦ E.2 (h E.1 hlt))
+
+omit [∀ i, DecidableEq (X i)] in
+-- SKEL unit=quantum.distance size=S route=on a code of dimension at most one every
+--   sesquilinear form is a multiple of the inner product, so `detectable Q = ⊤` and the
+--   infimum is over the empty type
+/-- A code of dimension at most one has distance `⊤`: every operator is detectable. -/
+theorem distance_eq_top_of_finrank_le_one {Q : QCode (∀ i, X i)}
+    (hQ : Module.finrank ℂ Q ≤ 1) : distance Q = ⊤ := by
+  sorry
+
+omit [∀ i, DecidableEq (X i)] in
+-- SKEL unit=quantum.distance size=M route=two orthogonal unit codewords `ψ`, `φ` (from
+--   `Submodule.exists_isometry_range_eq`) give the operator `vecMulVec ψ (star φ)`, which is
+--   not detectable; its weight is at most the number of sites
+/-- A code of dimension at least two has a finite distance, at most the number of sites. -/
+theorem distance_le_card_of_two_le_finrank {Q : QCode (∀ i, X i)}
+    (hQ : 2 ≤ Module.finrank ℂ Q) : distance Q ≤ (Fintype.card ι : ℕ∞) := by
+  sorry
+
+/-- The code `Q` has dimension `K` and distance at least `d`. For a register of `n` sites of
+local dimension `q` this is the property of being an `((n, K, d))_q` code, with `d` read as a
+lower bound for the distance (Gottesman, Notation 2.4, p. 37). The number of sites and the
+local dimensions are those of the register and are not repeated. That the distance is exactly
+`d` is `QCode.distance Q = d`.
+
+**Book ambiguity:** the book uses `((n, K, d))` both for the exact distance and, as it says
+on p. 38, for a code considered "to have a distance less than its true distance". The
+predicate here is the second, monotone reading. -/
+structure HasParams (Q : QCode (∀ i, X i)) (K d : ℕ) : Prop where
+  /-- The dimension of the code. -/
+  finrank_eq : Module.finrank ℂ Q = K
+  /-- The distance of the code is at least `d`. -/
+  distGE : DistGE Q d
+
+end QCode

@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Base
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Algebra.Field.GeomSum
 
 /-!
@@ -32,6 +33,8 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
 * `tendsto_pow_sum_range_pow`: decay to zero below the threshold.
 * `pow_le_of_log_div_log_le`: the number of levels that reaches a target (eq. (14.58)).
 * `sum_range_pow_mul_le`: the geometric-sum bound behind repeated attempts (eq. (14.33)).
+* `mul_pow_lt_one_iff_lt_rpow`: the threshold `c * p ^ t < 1` as `p < c ^ (-1 / t)`.
+* `pow_natCeil_logb_le`: `B ^ ⌈log_b x⌉ ≤ B * x ^ log_b B`, the polylogarithmic overhead.
 -/
 
 open Finset
@@ -148,3 +151,32 @@ theorem sum_range_pow_mul_le {P Q : ℝ} (hP : 0 ≤ P) (hQ0 : 0 ≤ Q) (hQ1 : Q
   have h1 : 0 < 1 - Q := sub_pos.mpr hQ1
   rw [← sum_mul, le_div_iff₀ h1, mul_right_comm, geom_sum_mul_neg]
   exact mul_le_of_le_one_left hP (sub_le_self 1 (pow_nonneg hQ0 m))
+
+/-- If the number of levels is the least integer above `log_b x`, the overhead `B ^ l` of `l`
+levels is at most `B * x ^ log_b B`: polynomial in `x`, hence polylogarithmic in the size of the
+computation when `x` is logarithmic in it (Gottesman, Section 14.3.2, p. 274). -/
+theorem pow_natCeil_logb_le {b B x : ℝ} (hb : 1 < b) (hB : 1 ≤ B) (hx : 1 ≤ x) :
+    B ^ ⌈Real.logb b x⌉₊ ≤ B * x ^ Real.logb b B := by
+  have hB0 : 0 < B := lt_of_lt_of_le one_pos hB
+  have hx0 : 0 < x := lt_of_lt_of_le one_pos hx
+  have hy : 0 ≤ Real.logb b x := Real.logb_nonneg hb hx
+  have h1 : (⌈Real.logb b x⌉₊ : ℝ) ≤ Real.logb b x + 1 := (Nat.ceil_lt_add_one hy).le
+  calc B ^ ⌈Real.logb b x⌉₊ = B ^ ((⌈Real.logb b x⌉₊ : ℕ) : ℝ) := (Real.rpow_natCast B _).symm
+    _ ≤ B ^ (Real.logb b x + 1) := Real.rpow_le_rpow_of_exponent_le hB h1
+    _ = B * B ^ Real.logb b x := by rw [Real.rpow_add hB0, Real.rpow_one, mul_comm]
+    _ = B * x ^ Real.logb b B := by
+        congr 1
+        rw [Real.rpow_def_of_pos hB0, Real.rpow_def_of_pos hx0, Real.logb, Real.logb]
+        congr 1
+        ring
+
+/-- The condition `c * p ^ t < 1` on the normalized rate says that `p` is below the threshold
+`c ^ (-1 / t)`; for `t = 1` the threshold is `1 / c` (Gottesman, eq. (14.54), p. 273, and
+Section 15.2, eq. (15.93), for general `t`). -/
+theorem mul_pow_lt_one_iff_lt_rpow {c p : ℝ} (hc : 0 < c) (hp : 0 ≤ p) {t : ℕ} (ht : t ≠ 0) :
+    c * p ^ t < 1 ↔ p < c ^ (-(1 : ℝ) / t) := by
+  have hy : 0 < c ^ (-(1 : ℝ) / t) := Real.rpow_pos_of_pos hc _
+  have hyt : (c ^ (-(1 : ℝ) / t)) ^ t = c⁻¹ := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hc.le,
+      div_mul_cancel₀ _ (Nat.cast_ne_zero.mpr ht), Real.rpow_neg_one]
+  rw [← pow_lt_pow_iff_left₀ hp hy.le ht, hyt, inv_eq_one_div, lt_div_iff₀' hc]

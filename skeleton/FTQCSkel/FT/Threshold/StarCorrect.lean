@@ -1,0 +1,162 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import Mathlib.LinearAlgebra.Matrix.Kronecker
+import Mathlib.Basic.Complex.Basic
+import Mathlib.Algebra.Module.Submodule.Defs
+
+/-!
+# Correctness of a simulation as an operator identity
+
+After decoding, the space of a block of a quantum code is a tensor product of a logical factor
+and a factor recording the syndrome; all the syndrome factors, together with the persistent
+environment of the noise, form the *rest*. In these coordinates an operator of a noisy gadget is
+a matrix on `L × R`, with `L` a basis of the logical factor and `R` a basis of the rest.
+
+Such an operator `W` is *correct* for a logical operator `G` on the inputs that pass a filter
+`P` on the rest if `W * (1 ⊗ P) = G ⊗ A` for some operator `A` on the rest: on the filtered
+inputs it acts as `G` on the logical factor and does not entangle it with the rest. No
+normalization is imposed on `A`, and for a fixed `G` and `P` the correct operators form a linear
+subspace, `starCorrect P G`. This is what makes correctness a specification in the sense of
+`LocCircuit.Satisfies`, checked on a spanning set of faults, and what makes it compose: a
+correct operator whose outputs pass the filter of the next one composes with it to a correct
+operator for the product of the logical operators.
+
+The outcome distribution of a logical measurement follows: on a product input `ψ ⊗ a` whose rest
+passes the filter, a correct operator gives `(G ψ) ⊗ a'`, so that the probability of a logical
+outcome is that of `G ψ`, times the squared norm of `a'`, which is the probability of the
+branch.
+
+Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Definition 14.8,
+Theorem 14.2 and Section 14.2.1 (correctness for the ideal decoder that keeps the syndrome).
+
+## Main definitions
+
+* `starCorrect P G`: the operators acting as `G` on the logical factor on inputs filtered by `P`.
+* `starPasses P P'`: the operators whose outputs pass `P'` on inputs filtered by `P`.
+
+## Main statements
+
+* `mul_mem_starCorrect`: correct operators compose.
+* `Matrix.kronecker_mulVec_prod`: a Kronecker product acts factorwise on product vectors.
+* `exists_mulVec_prod_of_mem_starCorrect`: a correct operator maps filtered product vectors to
+  product vectors with logical factor `G ψ`.
+* `sum_normSq_mul`: the logical outcome statistics of a product vector.
+-/
+
+open Matrix Kronecker
+
+variable {L L' L'' R R' R'' : Type*}
+
+section Defs
+
+variable [Fintype L] [DecidableEq L] [Fintype R]
+
+/-- The operators that act as the logical operator `G` on the inputs whose rest passes the filter
+`P`: those `W` with `W * (1 ⊗ P) = G ⊗ A` for some operator `A` on the rest
+(Gottesman, Definition 14.8, p. 262, as an operator identity). They form a linear subspace.
+
+**Book ambiguity:** the book states correctness as an equality of circuit diagrams, which read
+as an equality of completely positive maps is not preserved by sums of faults and fails for a
+fault of norm other than one. The operator form with an unconstrained `A` is the reading under
+which the reduction to Pauli faults (Theorem 10.1) and level reduction (Lemma 14.5) hold. -/
+def starCorrect (P : Matrix R R ℂ) (G : Matrix L' L ℂ) :
+    Submodule ℂ (Matrix (L' × R') (L × R) ℂ) where
+  carrier := {W | ∃ A : Matrix R' R ℂ, W * ((1 : Matrix L L ℂ) ⊗ₖ P) = G ⊗ₖ A}
+  add_mem' := by
+    rintro W₁ W₂ ⟨A₁, h₁⟩ ⟨A₂, h₂⟩
+    exact ⟨A₁ + A₂, by rw [Matrix.add_mul, h₁, h₂, kronecker_add]⟩
+  zero_mem' := ⟨0, by rw [Matrix.zero_mul, kronecker_zero]⟩
+  smul_mem' := by
+    rintro c W ⟨A, h⟩
+    exact ⟨c • A, by rw [Matrix.smul_mul, h, kronecker_smul]⟩
+
+theorem mem_starCorrect {P : Matrix R R ℂ} {G : Matrix L' L ℂ}
+    {W : Matrix (L' × R') (L × R) ℂ} :
+    W ∈ starCorrect P G ↔ ∃ A : Matrix R' R ℂ, W * ((1 : Matrix L L ℂ) ⊗ₖ P) = G ⊗ₖ A :=
+  Iff.rfl
+
+variable [Fintype L'] [DecidableEq L'] [Fintype R']
+
+/-- The operators whose outputs pass the filter `P'` on the rest whenever their inputs pass the
+filter `P` (the recovery and propagation properties of gadgets in decoded coordinates). -/
+def starPasses (P : Matrix R R ℂ) (P' : Matrix R' R' ℂ) :
+    Submodule ℂ (Matrix (L' × R') (L × R) ℂ) where
+  carrier := {W | ((1 : Matrix L' L' ℂ) ⊗ₖ P') * W * ((1 : Matrix L L ℂ) ⊗ₖ P)
+    = W * ((1 : Matrix L L ℂ) ⊗ₖ P)}
+  add_mem' := by
+    intro W₁ W₂ h₁ h₂
+    change _ * W₁ * _ = W₁ * _ at h₁
+    change _ * W₂ * _ = W₂ * _ at h₂
+    change _ * (W₁ + W₂) * _ = (W₁ + W₂) * _
+    rw [Matrix.mul_add, Matrix.add_mul, h₁, h₂, Matrix.add_mul]
+  zero_mem' := by simp
+  smul_mem' := by
+    intro c W h
+    change _ * W * _ = W * _ at h
+    change _ * (c • W) * _ = (c • W) * _
+    rw [Matrix.mul_smul, Matrix.smul_mul, h, Matrix.smul_mul]
+
+/-- Correct operators compose: if `W₁` is correct for `G₁` on inputs filtered by `P₀` and its
+outputs pass `P₁`, and `W₂` is correct for `G₂` on inputs filtered by `P₁`, then `W₂ * W₁` is
+correct for `G₂ * G₁` on inputs filtered by `P₀` (the induction step of Gottesman,
+Theorem 14.2, p. 263). -/
+theorem mul_mem_starCorrect {P₀ : Matrix R R ℂ} {P₁ : Matrix R' R' ℂ} {G₁ : Matrix L' L ℂ}
+    {G₂ : Matrix L'' L' ℂ} {W₁ : Matrix (L' × R') (L × R) ℂ}
+    {W₂ : Matrix (L'' × R'') (L' × R') ℂ} (h₁ : W₁ ∈ starCorrect P₀ G₁)
+    (hp : W₁ ∈ starPasses P₀ P₁) (h₂ : W₂ ∈ starCorrect P₁ G₂) :
+    W₂ * W₁ ∈ starCorrect P₀ (G₂ * G₁) := by
+  obtain ⟨A₁, hA₁⟩ := h₁
+  obtain ⟨A₂, hA₂⟩ := h₂
+  refine ⟨A₂ * A₁, ?_⟩
+  have hp' : ((1 : Matrix L' L' ℂ) ⊗ₖ P₁) * W₁ * ((1 : Matrix L L ℂ) ⊗ₖ P₀)
+      = W₁ * ((1 : Matrix L L ℂ) ⊗ₖ P₀) := hp
+  calc W₂ * W₁ * ((1 : Matrix L L ℂ) ⊗ₖ P₀)
+      = W₂ * (((1 : Matrix L' L' ℂ) ⊗ₖ P₁) * W₁ * ((1 : Matrix L L ℂ) ⊗ₖ P₀)) := by
+        rw [hp', Matrix.mul_assoc]
+    _ = W₂ * ((1 : Matrix L' L' ℂ) ⊗ₖ P₁) * (W₁ * ((1 : Matrix L L ℂ) ⊗ₖ P₀)) := by
+        simp only [Matrix.mul_assoc]
+    _ = (G₂ * G₁) ⊗ₖ (A₂ * A₁) := by rw [hA₂, hA₁, ← mul_kronecker_mul]
+
+end Defs
+
+section Vectors
+
+variable [Fintype L] [Fintype R]
+
+/-- A Kronecker product of matrices acts factorwise on a product vector. -/
+theorem Matrix.kronecker_mulVec_prod (G : Matrix L' L ℂ) (A : Matrix R' R ℂ) (ψ : L → ℂ)
+    (a : R → ℂ) :
+    (G ⊗ₖ A) *ᵥ (fun i : L × R => ψ i.1 * a i.2)
+      = fun i : L' × R' => (G *ᵥ ψ) i.1 * (A *ᵥ a) i.2 := by
+  funext i
+  simp only [mulVec, dotProduct, Fintype.sum_prod_type, Finset.sum_mul_sum]
+  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun r _ => ?_
+  rw [kroneckerMap_apply]
+  ring
+
+/-- A correct operator maps a product vector whose rest passes the filter to a product vector
+whose logical factor is the image under `G` of the logical factor of the input; the rest factor
+of the output does not depend on the logical input. -/
+theorem exists_mulVec_prod_of_mem_starCorrect [DecidableEq L] {P : Matrix R R ℂ}
+    {G : Matrix L' L ℂ} {W : Matrix (L' × R') (L × R) ℂ} (hW : W ∈ starCorrect P G)
+    {a : R → ℂ} (ha : P *ᵥ a = a) :
+    ∃ a' : R' → ℂ, ∀ ψ : L → ℂ,
+      W *ᵥ (fun i : L × R => ψ i.1 * a i.2) = fun i : L' × R' => (G *ᵥ ψ) i.1 * a' i.2 := by
+  obtain ⟨A, hA⟩ := hW
+  refine ⟨A *ᵥ a, fun ψ => ?_⟩
+  have h1 : (fun i : L × R => ψ i.1 * a i.2)
+      = ((1 : Matrix L L ℂ) ⊗ₖ P) *ᵥ (fun i : L × R => ψ i.1 * a i.2) := by
+    rw [Matrix.kronecker_mulVec_prod, one_mulVec, ha]
+  rw [h1, mulVec_mulVec, hA, Matrix.kronecker_mulVec_prod]
+
+/-- The statistics of the logical factor of a product vector: summing the squared moduli over
+the rest gives the squared modulus of the logical amplitude times the squared norm of the rest
+(the last step of Gottesman, Theorem 14.2, p. 263). -/
+theorem sum_normSq_mul (u : L' → ℂ) (a' : R → ℂ) (x : L') :
+    ∑ r, Complex.normSq (u x * a' r) = Complex.normSq (u x) * ∑ r, Complex.normSq (a' r) := by
+  simp_rw [Complex.normSq_mul, Finset.mul_sum]
+
+end Vectors

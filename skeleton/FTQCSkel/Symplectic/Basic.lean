@@ -56,6 +56,13 @@ namespace Symp
 
 variable {ι K : Type*}
 
+/-- The symplectic vector with `x` part `a` and `z` part `b`. -/
+def mk (a b : ι → K) : Symp ι K := Sum.elim a b
+
+@[simp] theorem mk_inl (a b : ι → K) (j : ι) : mk a b (Sum.inl j) = a j := rfl
+
+@[simp] theorem mk_inr (a b : ι → K) (j : ι) : mk a b (Sum.inr j) = b j := rfl
+
 section Parts
 
 variable [Semiring K]
@@ -66,16 +73,9 @@ def x : Symp ι K →ₗ[K] (ι → K) := LinearMap.funLeft K K Sum.inl
 /-- The `z` part of a symplectic vector. -/
 def z : Symp ι K →ₗ[K] (ι → K) := LinearMap.funLeft K K Sum.inr
 
-/-- The symplectic vector with `x` part `a` and `z` part `b`. -/
-def mk (a b : ι → K) : Symp ι K := Sum.elim a b
-
 @[simp] theorem x_apply (v : Symp ι K) (j : ι) : x v j = v (Sum.inl j) := rfl
 
 @[simp] theorem z_apply (v : Symp ι K) (j : ι) : z v j = v (Sum.inr j) := rfl
-
-@[simp] theorem mk_inl (a b : ι → K) (j : ι) : mk a b (Sum.inl j) = a j := rfl
-
-@[simp] theorem mk_inr (a b : ι → K) (j : ι) : mk a b (Sum.inr j) = b j := rfl
 
 @[simp] theorem x_mk (a b : ι → K) : x (mk a b) = a := rfl
 
@@ -181,13 +181,110 @@ theorem form_apply_eq_dotProduct_J [DecidableEq ι] (v w : Symp ι K) :
     form v w = v ⬝ᵥ (Matrix.J ι K *ᵥ w) := by
   rw [form_eq_toBilin'_J, Matrix.toBilin'_apply']
 
-/-- The standard form is nondegenerate. -/
+/-- The standard form is nondegenerate, over any commutative ring. -/
 theorem form_nondegenerate : (form (ι := ι) (K := K)).Nondegenerate := by
   classical
-  rw [form_eq_toBilin'_J]
-  exact Matrix.Nondegenerate.toBilin'
-    (Matrix.nondegenerate_of_det_ne_zero (Matrix.isUnit_det_J ι K).ne_zero)
+  have hl : ∀ v : Symp ι K, (∀ w, form v w = 0) → v = 0 := by
+    intro v hv
+    apply ext_xz <;> funext j
+    · simpa [form_apply] using hv (mk 0 (Pi.single j 1))
+    · simpa [form_apply] using hv (mk (Pi.single j 1) 0)
+  exact ⟨hl, fun w hw => hl w fun v => form_eq_zero_comm.1 (hw v)⟩
+
+/-- A matrix belongs to Mathlib's symplectic group exactly when its action on column vectors
+preserves the standard form (Gottesman, eq. (6.54), p. 99, for column vectors). -/
+theorem mem_symplecticGroup_iff [DecidableEq ι] (A : Matrix (ι ⊕ ι) (ι ⊕ ι) K) :
+    A ∈ Matrix.symplecticGroup ι K ↔ ∀ v w : Symp ι K, form (A *ᵥ v) (A *ᵥ w) = form v w := by
+  rw [SymplecticGroup.mem_iff']
+  simp only [form_apply_eq_dotProduct_J]
+  constructor
+  · intro h v w
+    rw [Matrix.mulVec_mulVec, dotProduct_mulVec, vecMul_mulVec, ← dotProduct_mulVec,
+      ← Matrix.mul_assoc, h]
+  · intro h
+    ext i j
+    have := h (Pi.single i 1) (Pi.single j 1)
+    rw [Matrix.mulVec_mulVec, dotProduct_mulVec, vecMul_mulVec, ← dotProduct_mulVec,
+      ← Matrix.mul_assoc] at this
+    simpa using this
 
 end Form
+
+section Dual
+
+variable [Fintype ι] [Field K]
+
+/-- The dual of a subspace of the symplectic space: the vectors orthogonal to all of it for the
+standard form (Gottesman, Definition 3.13, p. 57). -/
+def dual (V : Submodule K (Symp ι K)) : Submodule K (Symp ι K) :=
+  form.orthogonal V
+
+theorem mem_dual {V : Submodule K (Symp ι K)} {w : Symp ι K} :
+    w ∈ dual V ↔ ∀ v ∈ V, form v w = 0 :=
+  Iff.rfl
+
+theorem mem_dual' {V : Submodule K (Symp ι K)} {w : Symp ι K} :
+    w ∈ dual V ↔ ∀ v ∈ V, form w v = 0 :=
+  forall₂_congr fun _ _ => form_eq_zero_comm
+
+/-- A subspace is isotropic, or weakly self-dual, when it lies in its dual (Gottesman,
+Definition 3.13, p. 57). -/
+def IsIsotropic (V : Submodule K (Symp ι K)) : Prop :=
+  form.IsTotallyIsotropic V
+
+/-- A subspace is self-dual when it equals its dual (Gottesman, Definition 3.13, p. 57). -/
+def IsSelfDual (V : Submodule K (Symp ι K)) : Prop :=
+  form.IsLagrangian V
+
+theorem isIsotropic_iff_le_dual {V : Submodule K (Symp ι K)} : IsIsotropic V ↔ V ≤ dual V :=
+  Iff.rfl
+
+theorem isIsotropic_iff {V : Submodule K (Symp ι K)} :
+    IsIsotropic V ↔ ∀ v ∈ V, ∀ w ∈ V, form v w = 0 :=
+  BilinForm.isTotallyIsotropic_iff
+
+theorem isSelfDual_iff {V : Submodule K (Symp ι K)} : IsSelfDual V ↔ dual V = V :=
+  Iff.rfl
+
+/-- Taking the dual reverses inclusions. -/
+theorem dual_le_dual {V W : Submodule K (Symp ι K)} (h : V ≤ W) : dual W ≤ dual V :=
+  BilinForm.orthogonal_le h
+
+/-- The dual of the dual is the subspace itself. -/
+@[simp] theorem dual_dual (V : Submodule K (Symp ι K)) : dual (dual V) = V :=
+  BilinForm.orthogonal_orthogonal form_nondegenerate form_isRefl V
+
+/-- The dimensions of a subspace of the symplectic space and of its dual add up to `2 |ι|`. -/
+theorem finrank_add_finrank_dual (V : Submodule K (Symp ι K)) :
+    finrank K V + finrank K (dual V) = 2 * Fintype.card ι := by
+  rw [dual, BilinForm.finrank_add_finrank_orthogonal_of_nondegenerate form_nondegenerate V]
+  simp [two_mul]
+
+/-- An isotropic subspace has dimension at most `|ι|`. -/
+theorem IsIsotropic.finrank_le {V : Submodule K (Symp ι K)} (h : IsIsotropic V) :
+    finrank K V ≤ Fintype.card ι := by
+  have h₁ := finrank_add_finrank_dual V
+  have h₂ := Submodule.finrank_mono (isIsotropic_iff_le_dual.1 h)
+  omega
+
+/-- A subspace is self-dual exactly when it is isotropic of dimension `|ι|`. -/
+theorem isSelfDual_iff_finrank {V : Submodule K (Symp ι K)} :
+    IsSelfDual V ↔ IsIsotropic V ∧ finrank K V = Fintype.card ι := by
+  rw [IsSelfDual, BilinForm.isLagrangian_iff_two_mul_finrank form_nondegenerate, IsIsotropic]
+  refine and_congr_right fun _ => ?_
+  rw [Module.finrank_fintype_fun_eq_card, Fintype.card_sum]
+  omega
+
+/-- The coordinate vectors `(e_j | 0)` and `(0 | e_j)` form a symplectic family for the standard
+form: `form (0 | e_i) (e_j | 0)` is `1` for `i = j` and `0` otherwise. -/
+theorem isSymplecticFamily_single [DecidableEq ι] :
+    (form (ι := ι) (K := K)).IsSymplecticFamily (fun j => mk (Pi.single j (1 : K)) 0)
+      (fun j => mk 0 (Pi.single j (1 : K))) where
+  apply_x_x i j := by simp
+  apply_z_z i j := by simp
+  apply_z_x_self i := by simp
+  apply_z_x_of_ne i j hij := by simp [hij]
+
+end Dual
 
 end Symp
