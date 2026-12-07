@@ -248,29 +248,6 @@ theorem span_range_piKron [∀ i, Finite (X i)] :
 
 end PiKronSpan
 
-section PlaceOn
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {X : ι → Type*} [∀ i, DecidableEq (X i)]
-
-/-- Placing a product operator on the sites of `S` gives the product operator with the
-identity at the other sites. -/
-theorem placeOn_piKron (S : Finset ι) (L : ∀ v : {i // i ∈ S}, Matrix (X v) (X v) ℂ) :
-    placeOn S (piKron L) = piKron fun i ↦ if h : i ∈ S then L ⟨i, h⟩ else 1 := by
-  ext σ τ
-  rw [placeOn_apply, piKron_apply, piKron_apply, ← Finset.prod_mul_prod_compl S,
-    ← Finset.prod_coe_sort S]
-  symm
-  rw [Finset.prod_congr rfl fun (i : {i // i ∈ S}) _ ↦ by rw [dite_eq_left i.2]]
-  split_ifs with h
-  · rw [Finset.prod_eq_one (s := Sᶜ) fun i hi ↦ by
-      rw [dite_eq_right (Finset.mem_compl.mp hi), h i (Finset.mem_compl.mp hi), one_apply_eq],
-      mul_one]
-  · obtain ⟨v, hv, hne⟩ := not_forall₂.mp h
-    rw [Finset.prod_eq_zero (i := v) (Finset.mem_compl.mpr hv)
-      (by rw [dite_eq_right hv, one_apply_ne hne]), mul_zero]
-
-end PlaceOn
-
 section BasisWithOne
 
 variable {α : Type*} [DecidableEq α]
