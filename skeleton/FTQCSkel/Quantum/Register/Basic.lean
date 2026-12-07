@@ -51,6 +51,9 @@ Source: Gottesman, Sections 1.3 and 2.4.2 (registers, p. 32), Section 9.1 (block
 
 * `Matrix.placeOn_apply`: the entries of `K ⊗ 1`.
 * `Matrix.trace_placeOn_mul`: `Tr ((K ⊗ 1) A) = Tr (K Tr_{Sᶜ} A)`.
+* `Matrix.trace_reducedOn`, `Matrix.reducedOn_placeOn`, `Matrix.placeOn_injective`.
+* `Matrix.piKron_one_add`: `⨂ i, (1 + B i)` as a sum over sets of sites.
+* `Matrix.piKron_sum`, `Matrix.trace_piKron`, `Matrix.piKron_update_add`.
 * `Matrix.piKron_mul`, `Matrix.piKron_one`, `Matrix.piKron_conjTranspose`.
 * `Matrix.sumKron_mul`, `Matrix.sumKron_conjTranspose`, `Matrix.sumKron_one`.
 -/
@@ -173,6 +176,16 @@ theorem placeOn_smul (S : Finset ι) (c : ℂ)
   simp only [placeOn_apply, smul_apply]
   split_ifs <;> simp
 
+/-- Placement is injective when every site has a basis state: the entries of `K` are entries
+of `K ⊗ 1`. -/
+theorem placeOn_injective [∀ i, Nonempty (X i)] (S : Finset ι) :
+    Function.Injective (placeOn (X := X) S) := by
+  intro K L h
+  ext a b
+  let y : ∀ i : {i // i ∉ S}, X i := fun _ ↦ Classical.arbitrary _
+  simpa [placeOn_cut_apply] using congrFun (congrFun h ((Register.cut X S).symm (a, y)))
+    ((Register.cut X S).symm (b, y))
+
 end Cut
 
 section Reduced
@@ -215,6 +228,32 @@ theorem trace_reducedOn (S : Finset ι) (A : Matrix (∀ i, X i) (∀ i, X i) �
     (reducedOn S A).trace = A.trace := by
   simp only [trace, diag_apply, reducedOn_apply, Register.sum_cut S fun σ ↦ A σ σ]
 
+/-- The partial trace is additive. -/
+theorem reducedOn_add (S : Finset ι) (A B : Matrix (∀ i, X i) (∀ i, X i) ℂ) :
+    reducedOn S (A + B) = reducedOn S A + reducedOn S B := by
+  ext a b
+  simp [reducedOn_apply, Finset.sum_add_distrib]
+
+/-- The partial trace is homogeneous. -/
+theorem reducedOn_smul (S : Finset ι) (c : ℂ) (A : Matrix (∀ i, X i) (∀ i, X i) ℂ) :
+    reducedOn S (c • A) = c • reducedOn S A := by
+  ext a b
+  simp [reducedOn_apply, Finset.mul_sum]
+
+/-- The partial trace commutes with the conjugate transpose. -/
+theorem reducedOn_conjTranspose (S : Finset ι) (A : Matrix (∀ i, X i) (∀ i, X i) ℂ) :
+    (reducedOn S A)ᴴ = reducedOn S Aᴴ := by
+  ext a b
+  simp [reducedOn_apply, conjTranspose_apply]
+
+/-- The partial trace of `K ⊗ 1` over the sites outside `S` is `K` times the dimension of the
+complementary register. -/
+theorem reducedOn_placeOn [∀ i, DecidableEq (X i)] (S : Finset ι)
+    (K : Matrix (∀ i : {i // i ∈ S}, X i) (∀ i : {i // i ∈ S}, X i) ℂ) :
+    reducedOn S (placeOn S K) = (Fintype.card (∀ i : {i // i ∉ S}, X i) : ℂ) • K := by
+  ext a b
+  simp [reducedOn_apply, placeOn_cut_apply]
+
 end Reduced
 
 section PiKron
@@ -250,6 +289,60 @@ theorem piKron_conjTranspose (K : ∀ i, Matrix (X i) (Y i) ℂ) :
     (piKron K)ᴴ = piKron fun i ↦ (K i)ᴴ := by
   ext x y
   simp [conjTranspose_apply]
+
+/-- The sum over choice functions `j` of the product operators `⨂ i, F i (j i)` is the product
+operator of the sums `∑ j, F i j`. -/
+theorem piKron_sum [DecidableEq ι] {J : ι → Type*} [∀ i, Fintype (J i)]
+    (F : ∀ i, J i → Matrix (X i) (Y i) ℂ) :
+    ∑ j : (∀ i, J i), piKron (fun i ↦ F i (j i)) = piKron fun i ↦ ∑ j, F i j := by
+  ext x y
+  simp only [sum_apply, piKron_apply]
+  exact (Fintype.prod_sum fun i j ↦ F i j (x i) (y i)).symm
+
+/-- An entry of a product operator whose factor at site `i` is replaced by `M`. -/
+theorem piKron_update_apply [DecidableEq ι] (K : ∀ i, Matrix (X i) (Y i) ℂ) (i : ι)
+    (M : Matrix (X i) (Y i) ℂ) (x : ∀ i, X i) (y : ∀ i, Y i) :
+    piKron (Function.update K i M) x y = M (x i) (y i) * ∏ j ∈ {i}ᶜ, K j (x j) (y j) := by
+  rw [piKron_apply, Fintype.prod_eq_mul_prod_compl i, Function.update_self]
+  congr 1
+  refine Finset.prod_congr rfl fun j hj ↦ ?_
+  rw [Function.update_of_ne (by simpa using hj)]
+
+/-- The product operator is additive in each factor. -/
+theorem piKron_update_add [DecidableEq ι] (K : ∀ i, Matrix (X i) (Y i) ℂ) (i : ι)
+    (M N : Matrix (X i) (Y i) ℂ) :
+    piKron (Function.update K i (M + N)) =
+      piKron (Function.update K i M) + piKron (Function.update K i N) := by
+  ext x y
+  simp only [add_apply, piKron_update_apply, add_mul]
+
+/-- The product operator is homogeneous in each factor. -/
+theorem piKron_update_smul [DecidableEq ι] (K : ∀ i, Matrix (X i) (Y i) ℂ) (i : ι) (c : ℂ)
+    (M : Matrix (X i) (Y i) ℂ) :
+    piKron (Function.update K i (c • M)) = c • piKron (Function.update K i M) := by
+  ext x y
+  simp only [smul_apply, piKron_update_apply, smul_eq_mul, mul_assoc]
+
+/-- The trace of a product operator is the product of the traces of its factors. -/
+theorem trace_piKron [DecidableEq ι] [∀ i, Fintype (X i)] (K : ∀ i, Matrix (X i) (X i) ℂ) :
+    (piKron K).trace = ∏ i, (K i).trace := by
+  simp only [trace, diag_apply, piKron_apply]
+  exact (Fintype.prod_sum fun i a ↦ K i a a).symm
+
+/-- Expansion of a product of single-site operators around the identity:
+`⨂ i, (1 + B i) = ∑_S ⨂ i, (B i if i ∈ S, else 1)`, a sum over the sets `S` of sites. -/
+theorem piKron_one_add [DecidableEq ι] [∀ i, DecidableEq (X i)]
+    (B : ∀ i, Matrix (X i) (X i) ℂ) :
+    piKron (fun i ↦ 1 + B i) = ∑ S : Finset ι, piKron fun i ↦ if i ∈ S then B i else 1 := by
+  ext x y
+  simp only [piKron_apply, add_apply, sum_apply, add_comm (1 : Matrix _ _ ℂ) _]
+  rw [Finset.prod_add (fun i ↦ B i (x i) (y i)) fun i ↦ (1 : Matrix (X i) (X i) ℂ) (x i) (y i),
+    Finset.powerset_univ]
+  refine Finset.sum_congr rfl fun S _ ↦ ?_
+  rw [← Finset.prod_mul_prod_compl S, Finset.compl_eq_univ_sdiff]
+  congr 1 <;> refine Finset.prod_congr rfl fun i hi ↦ ?_
+  · rw [ite_eq_left hi]
+  · rw [ite_eq_right (Finset.mem_sdiff.1 hi).2]
 
 end PiKron
 

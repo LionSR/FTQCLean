@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCSkel.ForMathlib.Symplectic.Basic
+import Mathlib.GroupTheory.Coset.Card
+import Mathlib.GroupTheory.QuotientGroup.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.SetTheory.Cardinal.Finite
@@ -53,7 +55,6 @@ theorem exists_forall_apply_eq [FiniteDimensional K V] (hB : B.Nondegenerate) (v
   rw [← hf i]
   exact BilinForm.apply_toDual_symm_apply (B := B.flip) (hB := hB.flip) f (v i)
 
--- SKEL unit=symp.counting size=M route=solutions are a coset of the orthogonal of `span v`
 /-- Over a finite field, the number of `w` with `B (v i) w = s i` for all `i`, for a linearly
 independent family `v` indexed by `m`, is `|V| / |K| ^ |m|` (Gottesman, Lemma 3.15, p. 57,
 counting part, in the symplectic space).
@@ -64,20 +65,38 @@ the Pauli group with its four phases the count is four times larger. -/
 theorem card_forall_apply_eq [Finite K] [FiniteDimensional K V] [Fintype m]
     (hB : B.Nondegenerate) (v : m → V) (hv : LinearIndependent K v) (s : m → K) :
     Nat.card {w : V // ∀ i, B (v i) w = s i} * Nat.card K ^ Fintype.card m = Nat.card V := by
-  sorry
+  let f : V →+ (m → K) := (LinearMap.pi fun i => B (v i)).toAddMonoidHom
+  have hf : Function.Surjective f := fun t => by
+    obtain ⟨w, hw⟩ := exists_forall_apply_eq hB v hv t
+    exact ⟨w, funext hw⟩
+  have h1 : Nat.card {w : V // ∀ i, B (v i) w = s i} = Nat.card f.ker := by
+    rw [← Nat.card_congr (AddMonoidHom.fiberEquivKerOfSurjective hf s)]
+    exact Nat.card_congr (Equiv.subtypeEquivRight fun w => by
+      simp [f, funext_iff])
+  rw [h1, AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup f.ker, mul_comm,
+    Nat.card_congr (QuotientAddGroup.quotientKerEquivOfSurjective f hf).toEquiv, Nat.card_fun,
+    Nat.card_eq_fintype_card (α := m)]
 
--- SKEL unit=symp.counting size=S route=`card_forall_apply_eq` for the family `fun _ : Unit => v`
 /-- Over a finite field, pairing with a nonzero vector takes each value equally often. -/
 theorem card_apply_eq [Finite K] [FiniteDimensional K V] (hB : B.Nondegenerate) {v : V}
     (hv : v ≠ 0) (c : K) : Nat.card {w : V // B v w = c} * Nat.card K = Nat.card V := by
-  sorry
+  have h := card_forall_apply_eq hB (fun _ : Unit => v) (linearIndependent_unique_iff.2 hv)
+    (fun _ => c)
+  rwa [Fintype.card_unit, pow_one,
+    Nat.card_congr (Equiv.subtypeEquivRight (q := fun w => B v w = c) fun w =>
+      ⟨fun h => h (), fun h _ => h⟩)] at h
 
--- SKEL unit=symp.counting size=S route=complement of the case `c = 0` of `card_apply_eq`
 /-- Over a finite field with `q` elements, a nonzero vector pairs nontrivially with exactly the
 fraction `(q - 1) / q` of the space; for `q = 2`, with exactly half of it. -/
 theorem card_apply_ne_zero [Finite K] [FiniteDimensional K V] (hB : B.Nondegenerate) {v : V}
     (hv : v ≠ 0) :
     Nat.card {w : V // B v w ≠ 0} * Nat.card K + Nat.card V = Nat.card K * Nat.card V := by
-  sorry
+  classical
+  have : Finite V := Module.finite_of_finite K
+  have h : Nat.card {w : V // B v w = 0} + Nat.card {w : V // B v w ≠ 0} = Nat.card V := by
+    rw [← Nat.card_sum, Nat.card_congr (Equiv.sumCompl _)]
+  calc _ = (Nat.card {w : V // B v w = 0} + Nat.card {w : V // B v w ≠ 0}) * Nat.card K := by
+        rw [← card_apply_eq hB hv 0]; ring
+    _ = _ := by rw [h, mul_comm]
 
 end LinearMap.BilinForm

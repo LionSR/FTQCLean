@@ -23,10 +23,22 @@ Source: Gottesman, Section 2.1, Theorem 2.1 (p. 26).
 
 open Matrix
 
--- SKEL unit=quantum.kraus size=M route=pick basis states `a ≠ b`; the unit vectors
---   `u = (3/5) e_a + (4/5) e_b` and `v = (4/5) e_a - (3/5) e_b` satisfy
---   `u u† + v v† = e_a e_a† + e_b e_b†`; apply `Φ` and compare the diagonal entry at `(a, b)`:
---   it is `0` on the right and `2 * (12/25)²` on the left
+/-- The vector `x e_a + y e_b` with two prescribed coordinates and zero elsewhere. -/
+private def twoPoint {α : Type*} [DecidableEq α] (a b : α) (x y : ℂ) : α → ℂ :=
+  fun c ↦ if c = a then x else if c = b then y else 0
+
+/-- The vector `x e_a + y e_b`, for real `x, y` with `x² + y² = 1` and `a ≠ b`, is a unit
+vector. -/
+private theorem twoPoint_norm {α : Type*} [Fintype α] [DecidableEq α] {a b : α} (hab : a ≠ b)
+    {x y : ℝ} (h : x * x + y * y = 1) :
+    star (twoPoint a b (x : ℂ) (y : ℂ)) ⬝ᵥ twoPoint a b (x : ℂ) (y : ℂ) = 1 := by
+  rw [dotProduct, Finset.sum_eq_add a b hab]
+  · simp [twoPoint, hab.symm, ← Complex.ofReal_mul, ← Complex.ofReal_add, h]
+  · intro c _ hc
+    simp [twoPoint, hc.1, hc.2]
+  · simp
+  · simp
+
 /-- **No-cloning theorem** (Gottesman, Theorem 2.1, p. 26), in its linear form: for a system
 with at least two basis states there is no linear map on matrices that sends the projector
 onto each unit vector `ψ` to the projector onto `ψ ⊗ ψ`.
@@ -39,7 +51,23 @@ theorem no_cloning_linear {α : Type*} [Fintype α] [Nontrivial α] :
     ¬ ∃ Φ : Matrix α α ℂ →ₗ[ℂ] Matrix (α × α) (α × α) ℂ, ∀ ψ : α → ℂ, star ψ ⬝ᵥ ψ = 1 →
       Φ (vecMulVec ψ (star ψ)) =
         vecMulVec (fun p : α × α ↦ ψ p.1 * ψ p.2) (star fun p : α × α ↦ ψ p.1 * ψ p.2) := by
-  sorry
+  classical
+  rintro ⟨Φ, hΦ⟩
+  obtain ⟨a, b, hab⟩ := exists_pair_ne α
+  set w : ℝ → ℝ → α → ℂ := fun x y ↦ twoPoint a b (x : ℂ) (y : ℂ) with hw
+  have hrot : vecMulVec (w (3 / 5) (4 / 5)) (star (w (3 / 5) (4 / 5))) +
+      vecMulVec (w (4 / 5) (-3 / 5)) (star (w (4 / 5) (-3 / 5))) =
+      vecMulVec (w 1 0) (star (w 1 0)) + vecMulVec (w 0 1) (star (w 0 1)) := by
+    ext c d
+    by_cases hca : c = a <;> by_cases hcb : c = b <;> by_cases hda : d = a <;>
+      by_cases hdb : d = b <;> simp [hw, twoPoint, vecMulVec_apply, hca, hcb, hda, hdb,
+        hab.symm] <;> norm_num
+  have key := congrArg (fun M ↦ M (a, b) (a, b)) (congrArg Φ hrot)
+  simp only [map_add] at key
+  rw [hΦ _ (twoPoint_norm hab (by norm_num)), hΦ _ (twoPoint_norm hab (by norm_num)),
+    hΦ _ (twoPoint_norm hab (by norm_num)), hΦ _ (twoPoint_norm hab (by norm_num))] at key
+  simp [twoPoint, vecMulVec_apply, hab.symm] at key
+  norm_num at key
 
 /-- **No-cloning theorem** (Gottesman, Theorem 2.1, p. 26): for a system with at least two
 basis states no quantum operation, trace preserving or not, sends every pure state `ψ` to

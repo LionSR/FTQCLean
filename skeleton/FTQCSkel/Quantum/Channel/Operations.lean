@@ -32,6 +32,9 @@ Definition 1.8 (p. 17).
   constructions give quantum channels from quantum channels, respectively from isometries
   and a probability distribution.
 * `KrausFamily.map_mixture`: the map of a mixture is `ρ ↦ ∑ i, p i • (U i * ρ * (U i)ᴴ)`.
+* `KrausFamily.map_pi_piKron`: an independent product acts factorwise on product operators.
+* `KrausFamily.IsTraceNonincreasing.comp`: composition preserves trace nonincrease.
+* `KrausFamily.map_posSemidef`: the map of a Kraus family preserves positive semidefiniteness.
 -/
 
 open Matrix

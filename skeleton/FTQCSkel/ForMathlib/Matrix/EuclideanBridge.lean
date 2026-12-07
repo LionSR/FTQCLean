@@ -36,6 +36,7 @@ the proof of Theorem 2.7 (p. 36).
   orthonormal basis, as the columns of a matrix).
 * `Submodule.projMatrix_eq_mul_conjTranspose`: `Π = V Vᴴ` for an isometry `V` with that range.
 * `Submodule.trace_projMatrix`: the trace of the projection is the dimension.
+* `Submodule.projMatrix_bot`, `Submodule.projMatrix_top`: the projections onto `⊥` and `⊤`.
 * `Matrix.IsHermitian.exists_unitary_diagonal`: the spectral theorem in matrix form.
 -/
 
@@ -122,30 +123,65 @@ theorem star_dotProduct_projMatrix_mulVec (Q : Submodule ℂ (n → ℂ)) {ψ : 
   rw [Matrix.star_dotProduct_mulVec, conjTranspose_projMatrix, Q.projMatrix_mulVec_of_mem hψ]
 
 omit [DecidableEq n] in
--- SKEL unit=formathlib.matrix_bridge size=M route=columns of `V` are the vectors of
---   `stdOrthonormalBasis ℂ Q.toEuclidean`; orthonormality gives `Vᴴ * V = 1` through
---   `EuclideanSpace.inner_eq_star_dotProduct`; the range is the span of the basis
 /-- Every subspace of `n → ℂ` is the range of an isometry: the columns of `V` form an
 orthonormal basis of the subspace. -/
 theorem exists_isometry_range_eq (Q : Submodule ℂ (n → ℂ)) :
     ∃ V : Matrix n (Fin (Module.finrank ℂ Q)) ℂ,
       Vᴴ * V = 1 ∧ LinearMap.range V.mulVecLin = Q := by
-  sorry
+  classical
+  have hr : Module.finrank ℂ Q.toEuclidean = Module.finrank ℂ Q :=
+    LinearEquiv.finrank_map_eq _ _
+  set b := (stdOrthonormalBasis ℂ Q.toEuclidean).reindex (finCongr hr)
+  set V : Matrix n (Fin (Module.finrank ℂ Q)) ℂ :=
+    Matrix.of fun i j ↦ (b j : EuclideanSpace ℂ n) i
+  have hcol : ∀ j, (fun i ↦ V i j) ∈ Q := fun j ↦ mem_toEuclidean_iff.mp (b j).prop
+  have hV : Vᴴ * V = 1 := by
+    ext j k
+    have := orthonormal_iff_ite.mp b.orthonormal j k
+    rw [Submodule.coe_inner, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] at this
+    rw [mul_apply, one_apply, ← this]
+    rfl
+  refine ⟨V, hV, Submodule.eq_of_le_of_finrank_eq ?_ ?_⟩
+  · rw [Matrix.range_mulVecLin, Submodule.span_le]
+    rintro _ ⟨j, rfl⟩
+    exact hcol j
+  · rw [LinearMap.finrank_range_of_inj (mulVec_injective_of_isometry hV), Module.finrank_pi,
+      Fintype.card_fin]
 
--- SKEL unit=formathlib.matrix_bridge size=S route=`V * Vᴴ` is Hermitian idempotent with range
---   `Q`; compare sesquilinear forms using `star_dotProduct_projMatrix_mulVec` on both sides
 /-- The projection onto the range of an isometry `V` is `V Vᴴ`. -/
 theorem projMatrix_eq_mul_conjTranspose {k : Type*} [Fintype k] [DecidableEq k]
     {Q : Submodule ℂ (n → ℂ)} {V : Matrix n k ℂ} (hV : Vᴴ * V = 1)
     (hQ : LinearMap.range V.mulVecLin = Q) : Q.projMatrix = V * Vᴴ := by
-  sorry
+  apply Matrix.toLin'.injective
+  refine LinearMap.ext fun ψ ↦ ?_
+  simp only [Matrix.toLin'_apply]
+  have hmem : ∀ c, V *ᵥ c ∈ Q := fun c ↦ hQ ▸ LinearMap.mem_range_self V.mulVecLin c
+  rw [← mulVec_mulVec]
+  refine eq_of_forall_star_dotProduct_eq (Q.projMatrix_mulVec_mem ψ) (hmem _) fun φ hφ ↦ ?_
+  obtain ⟨c, rfl⟩ : φ ∈ LinearMap.range V.mulVecLin := hQ ▸ hφ
+  rw [Q.star_dotProduct_projMatrix_mulVec hφ, Matrix.mulVecLin_apply,
+    star_mulVec_dotProduct_mulVec, hV, one_mulVec, star_dotProduct_conjTranspose_mulVec]
 
--- SKEL unit=formathlib.matrix_bridge size=S route=`projMatrix_eq_mul_conjTranspose` for the
---   isometry of `exists_isometry_range_eq`, then `Matrix.trace_mul_comm` and `trace_one`
 /-- The trace of the orthogonal projection onto a subspace is its dimension. -/
 theorem trace_projMatrix (Q : Submodule ℂ (n → ℂ)) :
     Q.projMatrix.trace = (Module.finrank ℂ Q : ℂ) := by
-  sorry
+  obtain ⟨V, hV, hQ⟩ := Q.exists_isometry_range_eq
+  rw [projMatrix_eq_mul_conjTranspose hV hQ, Matrix.trace_mul_comm, hV, Matrix.trace_one,
+    Fintype.card_fin]
+
+/-- The projection onto the zero subspace is the zero matrix. -/
+@[simp]
+theorem projMatrix_bot : (⊥ : Submodule ℂ (n → ℂ)).projMatrix = 0 := by
+  apply Matrix.toLin'.injective
+  refine LinearMap.ext fun ψ ↦ ?_
+  simpa using (⊥ : Submodule ℂ (n → ℂ)).projMatrix_mulVec_mem ψ
+
+/-- The projection onto the whole space is the identity matrix. -/
+@[simp]
+theorem projMatrix_top : (⊤ : Submodule ℂ (n → ℂ)).projMatrix = 1 := by
+  apply Matrix.toLin'.injective
+  refine LinearMap.ext fun ψ ↦ ?_
+  simpa using (⊤ : Submodule ℂ (n → ℂ)).projMatrix_mulVec_of_mem (mem_top (x := ψ))
 
 end Submodule
 
