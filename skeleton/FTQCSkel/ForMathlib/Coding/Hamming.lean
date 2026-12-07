@@ -1,0 +1,155 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import Mathlib.InformationTheory.Hamming
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Data.Nat.Choose.Basic
+
+/-!
+# Hamming weight and Hamming distance: supplements
+
+Mathlib defines `hammingDist` and `hammingNorm` on finite products. This file adds the facts a
+coding-theory library uses all the time: the weight of a negative, a sum and a difference, the
+description of "weight at most `w`" by a support set, the weight of a word with one nonzero
+entry, and the number of words at a given distance from a fixed word.
+
+Source: Gottesman, Sections 4.1.2, 4.2.2 and 4.5.1 (weights, and the volume of a Hamming ball
+in equation (4.23)).
+
+## Main definitions
+
+* `hammingBallCard q n t`: the number `∑ j ≤ t, (q - 1) ^ j * n.choose j` of words of length
+  `n` over an alphabet of `q` letters within Hamming distance `t` of a fixed word.
+
+## Main statements
+
+* `hammingDist_eq_hammingNorm_sub`, `hammingNorm_neg`, `hammingNorm_add_le`,
+  `hammingNorm_sub_le`: the Hamming weight is a group norm.
+* `hammingNorm_le_iff_exists_finset`: weight at most `w` means vanishing outside a set of at
+  most `w` coordinates.
+* `card_hammingDist_eq`, `card_hammingDist_le`: the sizes of Hamming spheres and balls.
+-/
+
+open Finset Function
+
+section Group
+
+variable {ι : Type*} [Fintype ι] {G : Type*} [AddGroup G] [DecidableEq G]
+
+/-- The Hamming distance of two words is the Hamming weight of their difference. -/
+theorem hammingDist_eq_hammingNorm_sub (x y : ι → G) :
+    hammingDist x y = hammingNorm (x - y) := by
+  simp [hammingDist, hammingNorm, sub_ne_zero]
+
+/-- The Hamming weight is invariant under negation. -/
+@[simp]
+theorem hammingNorm_neg (x : ι → G) : hammingNorm (-x) = hammingNorm x :=
+  hammingNorm_comp (fun _ c => -c) (fun _ => neg_injective) (fun _ => neg_zero)
+
+/-- The Hamming weight is subadditive. -/
+theorem hammingNorm_add_le (x y : ι → G) :
+    hammingNorm (x + y) ≤ hammingNorm x + hammingNorm y := by
+  have h := hammingDist_triangle x 0 (-y)
+  rwa [hammingDist_eq_hammingNorm_sub, sub_neg_eq_add, hammingDist_zero_right,
+    hammingDist_zero_left, hammingNorm_neg] at h
+
+/-- The Hamming weight of a difference is at most the sum of the weights. -/
+theorem hammingNorm_sub_le (x y : ι → G) :
+    hammingNorm (x - y) ≤ hammingNorm x + hammingNorm y := by
+  simpa [sub_eq_add_neg] using hammingNorm_add_le x (-y)
+
+end Group
+
+section Zero
+
+variable {ι : Type*} [Fintype ι] {α : Type*} [Zero α] [DecidableEq α]
+
+/-- A word that vanishes outside the finite set `S` has Hamming weight at most `#S`. -/
+theorem hammingNorm_le_card_of_forall_notMem {x : ι → α} {S : Finset ι}
+    (h : ∀ i ∉ S, x i = 0) : hammingNorm x ≤ #S := by
+  refine card_le_card fun i hi => ?_
+  by_contra hiS
+  exact (mem_filter.1 hi).2 (h i hiS)
+
+/-- A word has Hamming weight at most `w` if and only if it vanishes outside some set of at
+most `w` coordinates. This is the fact behind the enumeration of low-weight words by their
+supports. -/
+theorem hammingNorm_le_iff_exists_finset {x : ι → α} {w : ℕ} :
+    hammingNorm x ≤ w ↔ ∃ S : Finset ι, #S ≤ w ∧ ∀ i ∉ S, x i = 0 := by
+  constructor
+  · intro h
+    refine ⟨univ.filter fun i => x i ≠ 0, h, fun i hi => ?_⟩
+    by_contra hx
+    exact hi (mem_filter.2 ⟨mem_univ i, hx⟩)
+  · rintro ⟨S, hS, h⟩
+    exact (hammingNorm_le_card_of_forall_notMem h).trans hS
+
+/-- A word with a single nonzero entry has Hamming weight one. -/
+theorem hammingNorm_single [DecidableEq ι] (i : ι) {a : α} (ha : a ≠ 0) :
+    hammingNorm (Pi.single i a : ι → α) = 1 := by
+  rw [hammingNorm, card_eq_one]
+  refine ⟨i, ?_⟩
+  ext j
+  by_cases hji : j = i
+  · subst hji
+    simp [ha]
+  · simp [hji]
+
+end Zero
+
+/-! ### Spheres and balls -/
+
+/-- The number of words of length `n` over an alphabet of `q` letters that lie within Hamming
+distance `t` of a fixed word (the volume of a Hamming ball). -/
+def hammingBallCard (q n t : ℕ) : ℕ :=
+  ∑ j ∈ range (t + 1), (q - 1) ^ j * n.choose j
+
+@[simp]
+theorem hammingBallCard_zero (q n : ℕ) : hammingBallCard q n 0 = 1 := by
+  simp [hammingBallCard]
+
+theorem hammingBallCard_succ (q n t : ℕ) :
+    hammingBallCard q n (t + 1) = hammingBallCard q n t + (q - 1) ^ (t + 1) * n.choose (t + 1) := by
+  simp [hammingBallCard, sum_range_succ]
+
+theorem hammingBallCard_mono (q n : ℕ) {s t : ℕ} (h : s ≤ t) :
+    hammingBallCard q n s ≤ hammingBallCard q n t :=
+  sum_le_sum_of_subset (range_subset_range.2 (by omega))
+
+theorem hammingBallCard_pos (q n t : ℕ) : 0 < hammingBallCard q n t :=
+  lt_of_lt_of_le (by simp) (hammingBallCard_mono q n (Nat.zero_le t))
+
+section Card
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : Type*} [Fintype α] [DecidableEq α]
+
+-- SKEL unit=formathlib.hamming size=M route=bijection with pairs (support of size j, letters ≠ x i)
+/-- The number of words at Hamming distance exactly `j` from a fixed word `x` is
+`(q - 1) ^ j * (n choose j)`, where `n` is the length and `q` the size of the alphabet: choose
+the `j` coordinates that change, then one of the `q - 1` other letters at each of them
+(Gottesman, equation (4.23), p. 72). -/
+theorem card_hammingDist_eq (x : ι → α) (j : ℕ) :
+    #{y : ι → α | hammingDist x y = j} =
+      (Fintype.card α - 1) ^ j * (Fintype.card ι).choose j := by
+  sorry
+
+-- SKEL unit=formathlib.hamming size=S route=disjoint union of the spheres, card_hammingDist_eq
+/-- The number of words within Hamming distance `t` of a fixed word is
+`∑ j ≤ t, (q - 1) ^ j * (n choose j)` (Gottesman, equation (4.23), p. 72). -/
+theorem card_hammingDist_le (x : ι → α) (t : ℕ) :
+    #{y : ι → α | hammingDist x y ≤ t} =
+      hammingBallCard (Fintype.card α) (Fintype.card ι) t := by
+  sorry
+
+-- SKEL unit=formathlib.hamming size=S route=card_hammingDist_eq at x = 0, hammingDist_zero_left
+/-- The number of words of Hamming weight exactly `j` is `(q - 1) ^ j * (n choose j)`
+(Gottesman, equation (4.23), p. 72; the same count with `q = 4` is used for Pauli operators in
+Theorem 7.1, p. 109). -/
+theorem card_hammingNorm_eq [Zero α] (j : ℕ) :
+    #{y : ι → α | hammingNorm y = j} =
+      (Fintype.card α - 1) ^ j * (Fintype.card ι).choose j := by
+  sorry
+
+end Card

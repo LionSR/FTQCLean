@@ -3,9 +3,13 @@ version = "0.1.0"
 keywords = ["math"]
 # The default target builds the whole FTQCLean library.
 defaultTargets = ["FTQCLean"]
+# The files of this package do not use the module system yet; this silences the warning that
+# every import of Mathlib would otherwise print, so that `lake build --wfail` is usable.
+allowNonModules = true
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
+autoImplicit = false
 relaxedAutoImplicit = false
 weak.linter.mathlibStandardSet = true
 maxSynthPendingDepth = 3
@@ -18,9 +22,10 @@ rev = "v4.36.0-rc1"
 [[lean_lib]]
 name = "FTQCLean"
 
-# Interface skeleton used while the architecture is being designed: definitions and target
-# statements, with `sorry` in place of proofs. It is not part of the library, is not built by
-# `lake build`, and never imports `FTQCLean`. Build one module with `lake build FTQCSkel.Path.File`.
+# The frontier: definitions and target statements whose proofs are still `sorry`. It is not part
+# of the library and is not built by `lake build`; the library never imports it. Build one module
+# with `lake build FTQCSkel.Path.File`, all of it with `lake build FTQCSkel`.
 [[lean_lib]]
 name = "FTQCSkel"
 srcDir = "skeleton"
+globs = ["FTQCSkel.+"]
