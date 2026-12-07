@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCSkel.Quantum.Channel.Correction
 import FTQCSkel.Quantum.Channel.Operations
 import FTQCSkel.Quantum.Code.Erasure
 import Mathlib.Data.ZMod.Basic
@@ -63,6 +64,44 @@ def pauliZ : Matrix (ZMod 2) (ZMod 2) ℂ :=
 def pauliY : Matrix (ZMod 2) (ZMod 2) ℂ :=
   Complex.I • (pauliX * pauliZ)
 
+/-- A sum over the two basis states of a qubit. -/
+theorem sum_zmod_two (f : ZMod 2 → ℂ) : ∑ a, f a = f 0 + f 1 :=
+  Fin.sum_univ_two f
+
+/-- Every basis state of a qubit is `0` or `1`. -/
+theorem zmod_two_cases (a : ZMod 2) : a = 0 ∨ a = 1 := by
+  revert a
+  decide
+
+private theorem zmod_two_one_add_one : (1 : ZMod 2) + 1 = 0 :=
+  rfl
+
+private theorem zmod_two_zero_ne_one : (0 : ZMod 2) ≠ 1 := by
+  decide
+
+/-- The Pauli matrix `X` is unitary. -/
+theorem pauliX_conjTranspose_mul_self : pauliXᴴ * pauliX = 1 := by
+  ext a b
+  simp only [mul_apply, sum_zmod_two, pauliX, conjTranspose_apply, of_apply, one_apply]
+  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+    simp [zmod_two_one_add_one]
+
+/-- The Pauli matrix `Z` is unitary. -/
+theorem pauliZ_conjTranspose_mul_self : pauliZᴴ * pauliZ = 1 := by
+  ext a b
+  simp only [mul_apply, sum_zmod_two, pauliZ, conjTranspose_apply, diagonal_apply, one_apply]
+  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;> simp
+
+/-- The Pauli matrix `Y` is unitary. -/
+theorem pauliY_conjTranspose_mul_self : pauliYᴴ * pauliY = 1 := by
+  ext a b
+  simp only [pauliY, conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+    Matrix.smul_apply]
+  simp only [mul_apply, sum_zmod_two, pauliZ, pauliX, conjTranspose_apply, diagonal_apply,
+    one_apply, of_apply]
+  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+    simp [zmod_two_one_add_one]
+
 end Matrix
 
 end StandIn
@@ -94,53 +133,70 @@ noncomputable def amplitudeDampingChannel (p : ℝ) : KrausFamily (ZMod 2) (ZMod
   ⟨Fin 2, ![Matrix.diagonal fun a ↦ if a = 0 then 1 else ((√(1 - p) : ℝ) : ℂ),
     ((√p : ℝ) : ℂ) • Matrix.single 0 1 1]⟩
 
--- SKEL unit=quantum.noise size=S route=`KrausFamily.isTP_mixture`; the four matrices are
---   unitary (from the Pauli representation layer; by cases on the two basis states here)
 /-- A Pauli channel whose weights form a probability distribution is a quantum channel
 (Gottesman, Definition 1.4, p. 15). -/
 theorem isTP_pauliChannel {p : Fin 4 → ℝ} (hp : ∀ i, 0 ≤ p i) (hsum : ∑ i, p i = 1) :
     (pauliChannel p).IsTP := by
-  sorry
+  refine KrausFamily.isTP_mixture hp hsum fun i ↦ ?_
+  fin_cases i
+  exacts [by simp, pauliX_conjTranspose_mul_self, pauliY_conjTranspose_mul_self,
+    pauliZ_conjTranspose_mul_self]
 
--- SKEL unit=quantum.noise size=S route=`KrausFamily.isTP_mixture` with `Fin.sum_univ_two`
 /-- The dephasing channel with `0 ≤ p ≤ 1` is a quantum channel
 (Gottesman, Definition 1.2, p. 12). -/
 theorem isTP_dephasingChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) :
     (dephasingChannel p).IsTP := by
-  sorry
+  refine KrausFamily.isTP_mixture (fun i ↦ ?_) (by simp [Fin.sum_univ_two]) fun i ↦ ?_
+  · fin_cases i
+    exacts [sub_nonneg.mpr hp1, hp]
+  · fin_cases i
+    exacts [by simp, pauliZ_conjTranspose_mul_self]
 
--- SKEL unit=quantum.noise size=S route=`KrausFamily.map_mixture` with `Fin.sum_univ_two`
 /-- The dephasing channel maps `ρ` to `(1 - p) ρ + p Z ρ Zᴴ`
 (Gottesman, equation (1.11), p. 12). -/
 theorem map_dephasingChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
     (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
     (dephasingChannel p).map ρ =
       ((1 - p : ℝ) : ℂ) • ρ + (p : ℂ) • (pauliZ * ρ * pauliZᴴ) := by
-  sorry
+  have hw : ∀ i, 0 ≤ (![1 - p, p] : Fin 2 → ℝ) i := fun i ↦ by
+    fin_cases i
+    exacts [sub_nonneg.mpr hp1, hp]
+  rw [dephasingChannel, KrausFamily.map_mixture hw, Fin.sum_univ_two]
+  simp
 
--- SKEL unit=quantum.noise size=S route=`isTP_pauliChannel` with `Fin.sum_univ_four`
 /-- The depolarizing channel with `0 ≤ p ≤ 1` is a quantum channel
 (Gottesman, Definition 1.3, p. 13). -/
 theorem isTP_depolarizingChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) :
     (depolarizingChannel p).IsTP := by
-  sorry
+  refine isTP_pauliChannel (fun i ↦ ?_) ?_
+  · fin_cases i <;> simp <;> linarith
+  · simp only [Fin.sum_univ_four]
+    simp
+    ring
 
--- SKEL unit=quantum.noise size=S route=`KrausFamily.map_mixture` with `Fin.sum_univ_four`
 /-- The depolarizing channel maps `ρ` to
 `(1 - p) ρ + (p / 3) (X ρ Xᴴ + Y ρ Yᴴ + Z ρ Zᴴ)` (Gottesman, equation (1.20), p. 13). -/
 theorem map_depolarizingChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
     (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
     (depolarizingChannel p).map ρ = ((1 - p : ℝ) : ℂ) • ρ +
       ((p / 3 : ℝ) : ℂ) • (pauliX * ρ * pauliXᴴ + pauliY * ρ * pauliYᴴ + pauliZ * ρ * pauliZᴴ) := by
-  sorry
+  have hw : ∀ i, 0 ≤ (![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) i := fun i ↦ by
+    fin_cases i <;> simp <;> linarith
+  rw [depolarizingChannel, pauliChannel, KrausFamily.map_mixture hw, Fin.sum_univ_four]
+  simp [smul_add, add_assoc]
 
--- SKEL unit=quantum.noise size=S route=the effect is `diagonal (1, 1 - p) + p • single 1 1 1`,
---   computed entrywise on the two basis states with `Real.mul_self_sqrt`
 /-- The amplitude damping channel with `0 ≤ p ≤ 1` is a quantum channel
 (Gottesman, Definition 1.5, p. 15). -/
 theorem isTP_amplitudeDampingChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) :
     (amplitudeDampingChannel p).IsTP := by
-  sorry
+  change ∑ i : Fin 2, _ = _
+  rw [Fin.sum_univ_two]
+  ext a b
+  simp only [amplitudeDampingChannel, Matrix.add_apply, mul_apply, sum_zmod_two,
+    conjTranspose_apply, one_apply]
+  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+    simp [← Complex.ofReal_mul, Real.mul_self_sqrt hp,
+      Real.mul_self_sqrt (sub_nonneg.mpr hp1)]
 
 end Qubit
 
@@ -165,14 +221,24 @@ noncomputable def erasureChannel (α : Type) [Fintype α] [DecidableEq α] (p : 
     (((√(1 - p) : ℝ) : ℂ) • Matrix.of fun (a : Option α) (b : α) ↦ if a = some b then 1 else 0)
     fun x ↦ ((√p : ℝ) : ℂ) • Matrix.single none x 1⟩
 
--- SKEL unit=quantum.noise size=S route=`Fintype.sum_option`; the inclusion `V` has
---   `Vᴴ * V = 1`, and `∑ x, (single none x 1)ᴴ * single none x 1 = 1`; the weights add to `1`
---   by `Real.mul_self_sqrt`
 /-- The erasure channel with `0 ≤ p ≤ 1` is a quantum channel
 (Gottesman, equation (1.27), p. 16, with the corrected factors). -/
 theorem isTP_erasureChannel (α : Type) [Fintype α] [DecidableEq α] {p : ℝ} (hp : 0 ≤ p)
     (hp1 : p ≤ 1) : (erasureChannel α p).IsTP := by
-  sorry
+  have hV : (Matrix.of fun (a : Option α) (b : α) ↦ if a = some b then (1 : ℂ) else 0)ᴴ *
+      Matrix.of (fun (a : Option α) (b : α) ↦ if a = some b then (1 : ℂ) else 0) = 1 := by
+    ext b b'
+    simp [mul_apply, one_apply, eq_comm]
+  have hF : ∑ x : α, (Matrix.single (none : Option α) x (1 : ℂ))ᴴ *
+      Matrix.single (none : Option α) x (1 : ℂ) = 1 := by
+    simp only [conjTranspose_single, star_one, single_mul_single_same, mul_one]
+    exact Matrix.sum_single_one
+  unfold KrausFamily.IsTP erasureChannel
+  rw [Fintype.sum_option]
+  simp only [Option.elim_none, Option.elim_some, conjTranspose_smul, Matrix.smul_mul,
+    Matrix.mul_smul, smul_smul, Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul,
+    Real.mul_self_sqrt hp, Real.mul_self_sqrt (sub_nonneg.mpr hp1), hV, ← Finset.smul_sum, hF]
+  rw [← add_smul, ← Complex.ofReal_add, sub_add_cancel, Complex.ofReal_one, one_smul]
 
 end Erasure
 
@@ -203,15 +269,19 @@ theorem QCode.DistGE.corrects_of_isSiteErrors {Q : QCode (∀ i, X i)} {t : ℕ}
     (hK : K.IsSiteErrors t) : QCode.Corrects Q (Set.range K.op) :=
   (QCode.distGE_iff_corrects_siteErrors.mp h).mono (Set.range_subset_iff.mpr hK)
 
--- SKEL unit=quantum.noise size=M route=for two Kraus operators with erased sets `S ≠ S'`
---   the product `(K.op i)ᴴ * K.op j` is `0`, since a flag is orthogonal to the basis states;
---   for `S = S'` it is supported on `S`, of size at most `t`, so detectable; this is
---   `QCode.distGE_succ_iff_corrects_erasureErrors` extended to spans set by set
 /-- A code of distance at least `t + 1` corrects the Kraus operators of every erasure channel
 on at most `t` sites (Gottesman, Theorem 2.10, p. 39, for Definition 1.10). -/
 theorem QCode.DistGE.corrects_of_isErasures {Q : QCode (∀ i, X i)} {t : ℕ}
     (h : QCode.DistGE Q (t + 1)) {K : KrausFamily (∀ i, X i) (∀ i, Option (X i))}
     (hK : K.IsErasures t) : QCode.Corrects Q (Set.range K.op) := by
-  sorry
+  choose S hS hmem using hK
+  rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
+  refine QCode.conjTranspose_mul_mem_of_mem_span (fun E hE F hF ↦ ?_) (hmem i) (hmem j)
+  obtain ⟨x, rfl⟩ := hE
+  obtain ⟨y, rfl⟩ := hF
+  rw [conjTranspose_erasureOp_mul_erasureOp]
+  split_ifs
+  · exact h (S i) (Nat.lt_succ_of_le (hS i)) (isSupportedOn_placeOn _ _)
+  · exact zero_mem _
 
 end Register

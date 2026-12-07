@@ -199,9 +199,36 @@ theorem finrank_reedMuller_one (m : ℕ) : finrank (ZMod 2) (reedMuller 1 m) = m
   rw [finrank_reedMuller]
   simp [Finset.sum_range_succ, add_comm]
 
--- SKEL unit=classical.reedmuller size=M route=a nonconstant affine function is balanced
+/-- A binary function that a permutation of its domain turns into its complement takes the value
+`1` on exactly half of the domain. -/
+theorem two_mul_hammingNorm_of_apply_equiv {α : Type*} [Fintype α] (f : α → ZMod 2) (e : α ≃ α)
+    (he : ∀ p, f (e p) = f p + 1) : 2 * hammingNorm f = Fintype.card α := by
+  classical
+  have h : #({p | ¬f p ≠ 0} : Finset α) = hammingNorm f := by
+    refine card_equiv e fun p => ?_
+    simp only [mem_filter, mem_univ, true_and, he, ZMod.two_ne_zero_iff_eq_one, add_eq_right]
+    rw [← ZMod.two_ne_zero_iff_eq_one, not_not]
+  rw [two_mul]
+  nth_rw 2 [← h]
+  exact card_filter_add_card_filter_not _
+
 /-- Every word of `R(1, m)` other than the zero word and the all-ones word has weight
 `2 ^ (m - 1)` (Gottesman, Theorem 4.7, p. 66). -/
 theorem two_mul_hammingNorm_of_mem_reedMuller_one {x : (Fin m → ZMod 2) → ZMod 2}
     (hx : x ∈ reedMuller 1 m) (h0 : x ≠ 0) (h1 : x ≠ 1) : 2 * hammingNorm x = 2 ^ m := by
-  sorry
+  rw [reedMuller_one, Submodule.mem_span_insert] at hx
+  obtain ⟨a, z, hz, rfl⟩ := hx
+  obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun _).1 hz
+  by_cases hc : ∃ j, c j ≠ 0
+  · obtain ⟨j, hj⟩ := hc
+    rw [ZMod.two_ne_zero_iff_eq_one] at hj
+    have hcard : Fintype.card (Fin m → ZMod 2) = 2 ^ m := by simp
+    rw [← hcard]
+    refine two_mul_hammingNorm_of_apply_equiv _ (Equiv.addRight (Pi.single j 1)) fun p => ?_
+    simp [Finset.sum_apply, mul_add, sum_add_distrib, Pi.single_apply, hj]
+    ring
+  · simp only [not_exists, not_not] at hc
+    simp only [hc, zero_smul, sum_const_zero, add_zero] at h0 h1
+    by_cases ha : a = 0
+    · simp [ha] at h0
+    · simp [(ZMod.two_ne_zero_iff_eq_one a).1 ha] at h1
