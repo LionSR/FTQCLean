@@ -137,6 +137,14 @@ theorem placeOn_apply (S : Finset ι)
     one_apply, mul_ite, mul_one, mul_zero, Register.cut_snd_eq_iff]
   rfl
 
+/-- Entries of `K ⊗ 1` at configurations given by their cuts. -/
+theorem placeOn_cut_apply (S : Finset ι)
+    (K : Matrix (∀ i : {i // i ∈ S}, X i) (∀ i : {i // i ∈ S}, X i) ℂ)
+    (a b : ∀ i : {i // i ∈ S}, X i) (y z : ∀ i : {i // i ∉ S}, X i) :
+    placeOn S K ((Register.cut X S).symm (a, y)) ((Register.cut X S).symm (b, z)) =
+      if y = z then K a b else 0 := by
+  simp [placeOn, one_apply]
+
 theorem placeOn_one (S : Finset ι) : placeOn (X := X) S 1 = 1 := by
   simp [placeOn]
 
@@ -184,8 +192,13 @@ theorem reducedOn_apply (S : Finset ι) (A : Matrix (∀ i, X i) (∀ i, X i) �
       A ((Register.cut X S).symm (a, y)) ((Register.cut X S).symm (b, y)) :=
   rfl
 
--- SKEL unit=quantum.register size=S route=expand both traces with `placeOn_apply`, split
---   the sum over configurations along `Register.cut` (`Equiv.sum_comp`, `Fintype.sum_prod_type`)
+/-- Summing a function of configurations along the cut by `S`: first over the part on `S`,
+then over the part off `S`. -/
+theorem _root_.Register.sum_cut (S : Finset ι) (f : (∀ i, X i) → ℂ) :
+    ∑ σ, f σ = ∑ a : (∀ i : {i // i ∈ S}, X i), ∑ y : (∀ i : {i // i ∉ S}, X i),
+      f ((Register.cut X S).symm (a, y)) := by
+  rw [← Fintype.sum_prod_type', Equiv.sum_comp (Register.cut X S).symm f]
+
 /-- The partial trace is dual to placement: `Tr ((K ⊗ 1) A) = Tr (K Tr_{Sᶜ} A)`. This is the
 identity that turns a statement about expectation values of operators supported on `S` into a
 statement about reduced states (Gottesman, proof of Proposition 2.12, p. 41). -/
@@ -193,13 +206,14 @@ theorem trace_placeOn_mul [∀ i, DecidableEq (X i)] (S : Finset ι)
     (K : Matrix (∀ i : {i // i ∈ S}, X i) (∀ i : {i // i ∈ S}, X i) ℂ)
     (A : Matrix (∀ i, X i) (∀ i, X i) ℂ) :
     (placeOn S K * A).trace = (K * reducedOn S A).trace := by
-  sorry
+  simp only [trace, diag_apply, mul_apply, reducedOn_apply, Finset.mul_sum, Register.sum_cut S,
+    placeOn_cut_apply, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+  exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_comm
 
--- SKEL unit=quantum.register size=S route=sum over configurations split along `Register.cut`
 /-- The partial trace preserves the trace. -/
 theorem trace_reducedOn (S : Finset ι) (A : Matrix (∀ i, X i) (∀ i, X i) ℂ) :
     (reducedOn S A).trace = A.trace := by
-  sorry
+  simp only [trace, diag_apply, reducedOn_apply, Register.sum_cut S fun σ ↦ A σ σ]
 
 end Reduced
 

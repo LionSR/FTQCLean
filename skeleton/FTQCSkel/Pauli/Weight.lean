@@ -83,15 +83,25 @@ theorem weight_congr {P Q : GenPauli ι φ} (h : P.toSymp = Q.toSymp) : P.weight
     (scalar a * P).weight = P.weight :=
   weight_congr (by simp)
 
--- SKEL unit=pauli.weight size=S route=the support is `{j}`; uses `1 ≠ 0` in `K`
+/-- The generator `X` at a site has support `{j}`. -/
+theorem support_X [DecidableEq ι] [Nontrivial K] (j : ι) :
+    (X j : GenPauli ι φ).support = {j} := by
+  ext i
+  by_cases h : i = j <;> simp [h]
+
+/-- The generator `Z` at a site has support `{j}`. -/
+theorem support_Z [DecidableEq ι] [Nontrivial K] (j : ι) :
+    (Z j : GenPauli ι φ).support = {j} := by
+  ext i
+  by_cases h : i = j <;> simp [h]
+
 /-- The generator `X` at a site has weight one. -/
 theorem weight_X [DecidableEq ι] [Nontrivial K] (j : ι) : (X j : GenPauli ι φ).weight = 1 := by
-  sorry
+  rw [weight_eq_card_support, support_X, Finset.card_singleton]
 
--- SKEL unit=pauli.weight size=S route=the support is `{j}`; uses `1 ≠ 0` in `K`
 /-- The generator `Z` at a site has weight one. -/
 theorem weight_Z [DecidableEq ι] [Nontrivial K] (j : ι) : (Z j : GenPauli ι φ).weight = 1 := by
-  sorry
+  rw [weight_eq_card_support, support_Z, Finset.card_singleton]
 
 end Weight
 

@@ -35,6 +35,7 @@ Definition 1.8 (p. 17).
 -/
 
 open Matrix
+open scoped ComplexOrder
 
 namespace KrausFamily
 
@@ -93,6 +94,29 @@ theorem IsTP.comp [Fintype β] [Fintype γ] [DecidableEq α] [DecidableEq β]
       _ = (K.op j)ᴴ * K.op j := by rw [hL', Matrix.mul_one]
   rw [Finset.sum_congr rfl fun j _ ↦ h j, hK']
 
+open scoped MatrixOrder in
+/-- The composition of two trace-nonincreasing Kraus families is trace nonincreasing: its
+effect is `∑ j, (K j)ᴴ * E_L * K j`, at most `∑ j, (K j)ᴴ * K j`, at most `1`. -/
+theorem IsTraceNonincreasing.comp [Finite α] [Fintype β] [Fintype γ] [DecidableEq α]
+    [DecidableEq β] {L : KrausFamily β γ} {K : KrausFamily α β}
+    (hL : L.IsTraceNonincreasing) (hK : K.IsTraceNonincreasing) :
+    (L.comp K).IsTraceNonincreasing := by
+  have hE : (L.comp K).effect = ∑ j, (K.op j)ᴴ * L.effect * K.op j := by
+    change ∑ p : L.Index × K.Index, (L.op p.1 * K.op p.2)ᴴ * (L.op p.1 * K.op p.2) = _
+    rw [Fintype.sum_prod_type, Finset.sum_comm]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [effect, Matrix.mul_sum, Matrix.sum_mul]
+    simp only [conjTranspose_mul, Matrix.mul_assoc]
+  have hsub : (1 : Matrix α α ℂ) - (L.comp K).effect =
+      (1 - K.effect) + ∑ j, (K.op j)ᴴ * (1 - L.effect) * K.op j := by
+    rw [hE]
+    simp only [effect, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one,
+      Finset.sum_sub_distrib]
+    abel
+  rw [IsTraceNonincreasing, Matrix.le_iff, hsub]
+  exact (Matrix.le_iff.mp hK).add (posSemidef_sum _ fun j _ ↦
+    (Matrix.le_iff.mp hL).conjTranspose_mul_mul_same (K.op j))
+
 end Comp
 
 section Pi
@@ -110,15 +134,34 @@ theorem pi_op (K : ∀ i, KrausFamily (X i) (Y i)) (j : ∀ i, (K i).Index) :
     (pi K).op j = piKron fun i ↦ (K i).op (j i) :=
   rfl
 
--- SKEL unit=quantum.kraus size=M route=`piKron_conjTranspose` and `piKron_mul` turn each
---   summand into `piKron fun i ↦ ((K i).op (j i))ᴴ * (K i).op (j i)`; the sum over choice
---   functions `j` of a product over sites is the product of the sums (`Finset.prod_univ_sum`
---   entrywise), which is `piKron fun _ ↦ 1 = 1` by `piKron_one`
+/-- A sum over choice functions of product operators is the product operator of the sums:
+`∑ j, ⨂ i, f i (j i) = ⨂ i, ∑ k, f i k`. -/
+theorem sum_piKron {J : ι → Type} [∀ i, Fintype (J i)] {Z W : ι → Type}
+    (f : ∀ i, J i → Matrix (Z i) (W i) ℂ) :
+    ∑ j : ∀ i, J i, piKron (fun i ↦ f i (j i)) = piKron fun i ↦ ∑ k, f i k := by
+  ext x y
+  simp only [Matrix.sum_apply, piKron_apply]
+  exact (Fintype.prod_sum fun i k ↦ f i k (x i) (y i)).symm
+
 /-- An independent product of quantum channels is a quantum channel
 (Gottesman, Definition 1.8, p. 17). -/
 theorem isTP_pi [∀ i, DecidableEq (X i)] [∀ i, Fintype (Y i)]
     {K : ∀ i, KrausFamily (X i) (Y i)} (h : ∀ i, (K i).IsTP) : (pi K).IsTP := by
-  sorry
+  change ∑ j : ∀ i, (K i).Index, (piKron fun i ↦ (K i).op (j i))ᴴ *
+    piKron (fun i ↦ (K i).op (j i)) = 1
+  simp only [piKron_conjTranspose, piKron_mul]
+  rw [sum_piKron (fun i k ↦ ((K i).op k)ᴴ * (K i).op k)]
+  exact (congrArg piKron (funext h)).trans piKron_one
+
+/-- The independent product of Kraus families sends a product operator to the product of the
+images of its factors (Gottesman, Definition 1.8, p. 17). -/
+theorem map_pi_piKron [∀ i, Fintype (X i)]
+    (K : ∀ i, KrausFamily (X i) (Y i)) (ρ : ∀ i, Matrix (X i) (X i) ℂ) :
+    (pi K).map (piKron ρ) = piKron fun i ↦ (K i).map (ρ i) := by
+  change ∑ j : ∀ i, (K i).Index, (piKron fun i ↦ (K i).op (j i)) * piKron ρ *
+    (piKron fun i ↦ (K i).op (j i))ᴴ = _
+  simp only [piKron_conjTranspose, piKron_mul]
+  exact sum_piKron (fun i k ↦ (K i).op k * ρ i * ((K i).op k)ᴴ)
 
 end Pi
 
@@ -163,5 +206,12 @@ theorem isTP_mixture [Fintype β] [DecidableEq α] {p : κ → ℝ} (hp : ∀ i,
     Complex.ofReal_one, one_smul]
 
 end Mixture
+
+/-- The map of a Kraus family sends positive semidefinite matrices to positive semidefinite
+matrices (Gottesman, Section 1.2.3, p. 10). -/
+theorem map_posSemidef [Fintype α] [Finite β] (K : KrausFamily α β) {ρ : Matrix α α ℂ}
+    (hρ : ρ.PosSemidef) : (K.map ρ).PosSemidef := by
+  rw [map_apply]
+  exact posSemidef_sum _ fun i _ ↦ hρ.mul_mul_conjTranspose_same (K.op i)
 
 end KrausFamily
