@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCSkel.ForMathlib.Symplectic.Basic
+import FTQCSkel.ForMathlib.Symplectic.Counting
 import Mathlib.LinearAlgebra.BilinearForm.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
@@ -63,6 +64,30 @@ structure IsSymplecticFamily (B : BilinForm K V) (x z : κ → V) : Prop where
   /-- A `z` and an `x` with different indices are orthogonal. -/
   apply_z_x_of_ne : ∀ i j, i ≠ j → B (z i) (x j) = 0
 
+/-- A family with a biorthogonal family of linear functionals, `f i (v j) = δ_ij`, is linearly
+independent. -/
+theorem linearIndependent_of_biorthogonal {ι : Type*} [DecidableEq ι] {v : ι → V}
+    (f : ι → Module.Dual K V) (hf : ∀ i j, f i (v j) = if i = j then 1 else 0) :
+    LinearIndependent K v := by
+  refine linearIndependent_iff'.2 fun s g hg i hi => ?_
+  have := congrArg (f i) hg
+  simpa [map_sum, hf, Finset.sum_ite_eq, hi] using this
+
+/-- A vector in the span of a family with a biorthogonal family of linear functionals, on which
+all these functionals vanish, is zero. -/
+theorem eq_zero_of_mem_span_of_biorthogonal {ι : Type*} [DecidableEq ι] {v : ι → V}
+    (f : ι → Module.Dual K V) (hf : ∀ i j, f i (v j) = if i = j then 1 else 0) {y : V}
+    (hy : y ∈ Submodule.span K (Set.range v)) (h0 : ∀ i, f i y = 0) : y = 0 := by
+  classical
+  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hy
+  have hc : c = 0 := by
+    ext i
+    have := h0 i
+    simp only [Finsupp.sum, map_sum, map_smul, hf, smul_eq_mul, mul_ite, mul_one, mul_zero,
+      Finset.sum_ite_eq, Finsupp.mem_support_iff] at this
+    simpa using this
+  simp [hc]
+
 namespace IsSymplecticFamily
 
 variable {x z : κ → V}
@@ -77,6 +102,33 @@ theorem apply_x_z_of_ne (h : B.IsSymplecticFamily x z) (hA : B.IsAlt) {i j : κ}
     B (x i) (z j) = 0 := by
   rw [← hA.neg_eq, h.apply_z_x_of_ne j i hij.symm, neg_zero]
 
+/-- The mixed values `B (z i) (x j)` of a symplectic family, as a Kronecker delta. -/
+theorem apply_z_x [DecidableEq κ] (h : B.IsSymplecticFamily x z) (i j : κ) :
+    B (z i) (x j) = if i = j then 1 else 0 := by
+  split_ifs with hij
+  · exact hij ▸ h.apply_z_x_self i
+  · exact h.apply_z_x_of_ne i j hij
+
+/-- The mixed values `B (x i) (z j)` of a symplectic family of an alternating form, as minus a
+Kronecker delta. -/
+theorem apply_x_z [DecidableEq κ] (h : B.IsSymplecticFamily x z) (hA : B.IsAlt) (i j : κ) :
+    B (x i) (z j) = if i = j then -1 else 0 := by
+  rw [← hA.neg_eq, h.apply_z_x, eq_comm]
+  split_ifs <;> simp_all
+
+/-- The functionals biorthogonal to a symplectic family of an alternating form: pairing on the
+left with `z i` for the slot of `x i`, and with `-x i` for the slot of `z i`. -/
+def dualFamily (B : BilinForm K V) (x z : κ → V) : κ ⊕ κ → Module.Dual K V :=
+  Sum.elim (fun i => B (z i)) (fun i => -B (x i))
+
+/-- The functionals `dualFamily` are biorthogonal to a symplectic family of an alternating
+form. -/
+theorem dualFamily_apply [DecidableEq κ] (h : B.IsSymplecticFamily x z) (hA : B.IsAlt)
+    (a b : κ ⊕ κ) :
+    dualFamily B x z a (Sum.elim x z b) = if a = b then 1 else 0 := by
+  rcases a with i | i <;> rcases b with j | j <;>
+    simp [dualFamily, h.apply_z_x, h.apply_z_z, h.apply_x_x, h.apply_x_z hA, apply_ite]
+
 /-- A symplectic family restricts along any injective map of indices. -/
 theorem comp (h : B.IsSymplecticFamily x z) {f : μ → κ} (hf : Function.Injective f) :
     B.IsSymplecticFamily (x ∘ f) (z ∘ f) where
@@ -85,19 +137,19 @@ theorem comp (h : B.IsSymplecticFamily x z) {f : μ → κ} (hf : Function.Injec
   apply_z_x_self _ := h.apply_z_x_self _
   apply_z_x_of_ne _ _ hij := h.apply_z_x_of_ne _ _ (hf.ne hij)
 
--- SKEL unit=symp.basis size=M route=pair a vanishing combination with each `z i` and each `x i`
 /-- A symplectic family of an alternating form is linearly independent: the `x`'s and the `z`'s
 together, indexed by `κ ⊕ κ`. -/
 theorem linearIndependent (h : B.IsSymplecticFamily x z) (hA : B.IsAlt) :
     LinearIndependent K (Sum.elim x z) := by
-  sorry
+  classical
+  exact linearIndependent_of_biorthogonal _ (h.dualFamily_apply hA)
 
--- SKEL unit=symp.basis size=S route=`linearIndependent`, then compare cardinality and rank
 /-- A symplectic family of an alternating form on a finite-dimensional space has at most half
 the dimension many pairs. -/
 theorem two_mul_card_le [FiniteDimensional K V] [Fintype κ] (h : B.IsSymplecticFamily x z)
     (hA : B.IsAlt) : 2 * Fintype.card κ ≤ finrank K V := by
-  sorry
+  have := (h.linearIndependent hA).fintype_card_le_finrank
+  rwa [Fintype.card_sum, ← two_mul] at this
 
 /-- A symplectic family of an alternating form with `2 |κ| = dim V`, as a basis indexed by
 `κ ⊕ κ`: first the `x i`, then the `z i`. -/
@@ -118,12 +170,13 @@ theorem basis_inr [FiniteDimensional K V] [Fintype κ] (h : B.IsSymplecticFamily
     h.basis hA hcard (Sum.inr i) = z i := by
   simp [basis]
 
--- SKEL unit=symp.basis size=S route=entrywise from the four fields and `apply_x_z_*`
 /-- The Gram matrix of a symplectic basis is Mathlib's `Matrix.J`. -/
 theorem toMatrix_basis [FiniteDimensional K V] [Fintype κ] [DecidableEq κ]
     (h : B.IsSymplecticFamily x z) (hA : B.IsAlt) (hcard : finrank K V = 2 * Fintype.card κ) :
     BilinForm.toMatrix (h.basis hA hcard) B = Matrix.J κ K := by
-  sorry
+  ext (i | i) (j | j) <;>
+    simp [BilinForm.toMatrix_apply, Matrix.J, Matrix.one_apply, h.apply_x_x, h.apply_z_z,
+      h.apply_z_x, h.apply_x_z hA, apply_ite]
 
 -- SKEL unit=symp.basis size=L route=prescribe pairings with `(x, z, u)`; correct by sums of `u k`
 /-- Completion by partners. Let `(x, z)` be a symplectic family of an alternating nondegenerate
