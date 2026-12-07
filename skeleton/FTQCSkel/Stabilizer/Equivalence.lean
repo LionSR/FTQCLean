@@ -71,7 +71,7 @@ protected theorem trans (h : S.IsEquivalent T) (h' : T.IsEquivalent U) : S.IsEqu
   · rw [MulEquiv.trans_apply, gw, hw]
   · rw [MulEquiv.trans_apply, gm, hm]
 
--- SKEL unit=stab.equiv size=S route=`f` restricts to a bijection from `S` to `T`, so the two
+-- SKEL unit=stab.distance size=S route=`f` restricts to a bijection from `S` to `T`, so the two
 --   have the same number of elements; `card_eq` and injectivity of `2 ^ ·`
 /-- Equivalent stabilizers have the same number of independent generators. -/
 theorem rank_eq (h : S.IsEquivalent T) : T.rank = S.rank := by
@@ -80,7 +80,7 @@ theorem rank_eq (h : S.IsEquivalent T) : T.rank = S.rank := by
 theorem numLogical_eq (h : S.IsEquivalent T) : T.numLogical = S.numLogical := by
   rw [numLogical, numLogical, h.rank_eq]
 
--- SKEL unit=stab.equiv size=M route=`f` preserves commutation, so it maps `S.normalizer` onto
+-- SKEL unit=stab.distance size=M route=`f` preserves commutation, so it maps `S.normalizer` onto
 --   `T.normalizer`; it maps phases to phases (`f (scalar 1) = scalar 1`), so it maps the
 --   elements of `S` up to phase onto those of `T` (`toSymp_mem_hat_iff`); it preserves weights
 /-- Equivalent stabilizers have the same distance bounds. -/
@@ -96,14 +96,14 @@ theorem distance_eq (h : S.IsEquivalent T) : T.distance = S.distance := by
 
 end IsEquivalent
 
--- SKEL unit=stab.equiv size=S route=the automorphism `MulAut.conj E` fixes the phases, and
+-- SKEL unit=stab.distance size=S route=the automorphism `MulAut.conj E` fixes the phases, and
 --   `E * P * E⁻¹` has the class of `P`, hence its weight (`GenPauli.weight_congr`); membership
 --   is `mem_conj`
 /-- A stabilizer is equivalent to its conjugates by Pauli operators. -/
 theorem isEquivalent_conj (E : Pauli ι) (S : StabCode ι) : S.IsEquivalent (S.conj E) := by
   sorry
 
--- SKEL unit=stab.equiv size=S route=the automorphism `GenPauli.reindex σ` fixes the phases
+-- SKEL unit=stab.distance size=S route=the automorphism `GenPauli.reindex σ` fixes the phases
 --   (`GenPauli.reindex_scalar`) and preserves the weight (`GenPauli.weight_reindex`);
 --   membership is `mem_reindex`
 /-- A stabilizer is equivalent to its image under a permutation of the qubits. -/
