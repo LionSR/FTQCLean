@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCSkel.ForMathlib.Coding.Hamming
 import FTQCSkel.Stabilizer.Distance
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.Nat.Choose.Basic
@@ -29,8 +30,9 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 
 open Finset
 
--- SKEL unit=stab.bounds size=M route=a vector of weight `j` is a set of `j` qubits together
---   with one of the three nonzero pairs of `F2 × F2` on each of them; `Finset.card_powersetCard`
+-- SKEL unit=stab.bounds size=M route=transport along the bijection from `Symp ι F2` to
+--   `ι → F2 × F2` sending `v` to `fun i => (v (Sum.inl i), v (Sum.inr i))`, under which the
+--   weight is the Hamming norm; then `card_hammingNorm_eq` with `Fintype.card (F2 × F2) = 4`
 /-- On `n` qubits there are `n.choose j * 3 ^ j` classes of Pauli operators of weight `j`
 (Gottesman, eq. (7.12), p. 111, for qubits). -/
 theorem Symp.card_weight_eq {ι : Type*} [Fintype ι] (j : ℕ) :
