@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.Pauli.Lift
-import FTQCSkel.Pauli.Hermitian
+import FTQCLean.Pauli.Lift
+import FTQCLean.Pauli.Hermitian
 import Mathlib.Algebra.Group.Subgroup.Ker
 import Mathlib.GroupTheory.GroupAction.ConjAct
 

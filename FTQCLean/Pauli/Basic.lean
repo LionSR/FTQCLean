@@ -3,382 +3,445 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import Mathlib.Algebra.Group.TypeTags.Basic
-import Mathlib.Algebra.Ring.Basic
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.LinearCombination
-import FTQCLean.Pauli.Symp
+import FTQCLean.Symplectic.Basic
+import Mathlib.Algebra.Group.Subgroup.Basic
+import Mathlib.Data.Fintype.BigOperators
 
 /-!
-# The Pauli group
+# Pauli groups as central extensions of the symplectic space
 
-The Pauli group `P_n` on a finite set `ι` of qubits consists of the tensor products of `I`, `X`,
-`Y` and `Z` with an overall phase `±1` or `±i`. An element is stored as the triple
-`(x, z, k)` standing for the operator `i ^ k • X ^ x * Z ^ z`, where
-`X ^ x = ⨂ j, X ^ (x j)` and `Z ^ z = ⨂ j, Z ^ (z j)`. With `Y = i X Z`, every element of the
-Pauli group has exactly one such form.
+`GenPauli ι φ`, for an additive map `φ : K →+ A` from a commutative ring `K` to an abelian group
+`A` of phases, is the group of formal operators `ω^k X^x Z^z` with `x z : ι → K` and `k : A`,
+multiplied by the rule `Z^b X^a = ω^(φ (b · a)) X^a Z^b`:
 
-The product is forced by `Z ^ z * X ^ x' = (-1) ^ (z · x') • X ^ x' * Z ^ z`:
-`(x, z, k) * (x', z', k') = (x + x', z + z', k + k' + 2 (z · x'))`.
+`(x, z, k) * (x', z', k') = (x + x', z + z', k + k' + φ (z ⬝ᵥ x'))`.
 
-Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
-2024), Section 3.1, Definitions 3.1 and 3.2, p. 45, and Section 3.5, Definition 3.11 and
-Proposition 3.14, p. 56.
+All Pauli groups of the book are instances:
+
+* qubits: `K = ZMod 2`, `A = ZMod 4` (powers of `i`), `φ a = 2a` (`Pauli`, in
+  `FTQCLean.Pauli.Qubit`);
+* qudits of odd prime dimension `p`: `K = A = ZMod p`, `φ = id`;
+* qudits of prime power dimension `q = p ^ m`: `K = GF(q)`, `φ` the trace to `ZMod p`, followed
+  by `a ↦ 2a` into `ZMod 4` when `p = 2` (`FTQCLean.Pauli.Qudit`).
+
+Nothing in this file depends on the instance. The commutation of two elements is governed by the
+symplectic form: `P * Q = ω^(φ (form P Q)) * (Q * P)`.
+
+Source: Gottesman, Section 3.1 (Definitions 3.1, 3.2), Section 3.4.3 (Definition 3.11,
+Proposition 3.14), Section 8.1 (Definitions 8.1, 8.3, eqs. (8.14)-(8.16)).
 
 ## Main definitions
 
-* `Pauli ι`: the Pauli group on the qubits `ι` (Gottesman, Definition 3.1), with its group
-  structure.
-* `Pauli.scalar k`: the phase `i ^ k`. The elements `-P` and `-1` are available through negation.
-* `Pauli.ofX a`, `Pauli.ofZ b`: the operators `X ^ a` and `Z ^ b`; `Pauli.X j`, `Pauli.Y j`,
-  `Pauli.Z j`: the one-qubit operators at the qubit `j`.
-* `Pauli.toSymp`: the binary symplectic representation `P ↦ v_P = (x | z)`, which forgets the
-  phase (Gottesman, Definitions 3.2 and 3.11), and its homomorphism form `Pauli.toSympHom`.
+* `GenPauli ι φ`: the structure with fields `x`, `z`, `phase`, and its group structure.
+* `GenPauli.scalar`, `GenPauli.scalarHom`: the central phases.
+* `GenPauli.ofX`, `GenPauli.ofZ`, `GenPauli.X`, `GenPauli.Z`: products of `X`'s and of `Z`'s, and
+  the generators at one site.
+* `GenPauli.toSymp`, `GenPauli.toSympHom`: the symplectic vector `(x | z)` of an element.
+* `GenPauli.ofSymp`: the element `X^x Z^z` with trivial phase.
 
 ## Main statements
 
-* `Pauli.mul_eq_scalar_mul_mul`: `P * Q = (-1) ^ (v_P ⊙ v_Q) • Q * P`.
-* `Pauli.commute_iff`: two Pauli operators commute exactly when their symplectic form vanishes
-  (Gottesman, Proposition 3.14).
-* `Pauli.toSymp_eq_iff`: two Pauli operators have the same symplectic vector exactly when they
-  differ by a phase.
+* `GenPauli.mul_eq_scalar_mul_mul`, `GenPauli.commute_iff`: commutation is governed by the
+  symplectic form (Proposition 3.14 in general form).
+* `GenPauli.toSymp_eq_iff`: two elements have the same symplectic vector exactly when they differ
+  by a phase.
+* `GenPauli.eq_scalar_mul_ofX_mul_ofZ`: the normal form.
 -/
 
 open Matrix
 
-/-- The Pauli group on the qubits `ι` (Gottesman, Definition 3.1, p. 45). The triple
-`(x, z, phase)` stands for the operator `i ^ phase • X ^ x * Z ^ z`. -/
+/-- The Pauli group on the sites `ι` with coefficients in `K` and phases in `A`, where the
+phase picked up when a `Z` moves past an `X` is given by `φ : K →+ A`. The element with fields
+`x`, `z`, `phase` stands for the operator `ω^phase X^x Z^z`. -/
 @[ext]
-structure Pauli (ι : Type*) where
-  /-- The qubits on which the operator has a factor `X`. -/
-  x : ι → F2
-  /-- The qubits on which the operator has a factor `Z`. -/
-  z : ι → F2
-  /-- The exponent `k` of the overall phase `i ^ k`. -/
-  phase : ZMod 4
+structure GenPauli (ι : Type*) {K A : Type*} [AddZeroClass K] [AddZeroClass A] (φ : K →+ A) where
+  /-- The exponents of `X`, one for each site. -/
+  x : ι → K
+  /-- The exponents of `Z`, one for each site. -/
+  z : ι → K
+  /-- The phase, written additively. -/
+  phase : A
 
-namespace Pauli
+namespace GenPauli
 
-variable {ι : Type*}
+variable {ι K A : Type*}
 
-instance [DecidableEq ι] [Fintype ι] : DecidableEq (Pauli ι) := fun P Q =>
+section Decidable
+
+variable [AddZeroClass K] [AddZeroClass A] {φ : K →+ A}
+
+instance [DecidableEq (ι → K)] [DecidableEq A] : DecidableEq (GenPauli ι φ) := fun P Q =>
   decidable_of_iff (P.x = Q.x ∧ P.z = Q.z ∧ P.phase = Q.phase)
-    ⟨fun h => Pauli.ext h.1 h.2.1 h.2.2, fun h => by subst h; exact ⟨rfl, rfl, rfl⟩⟩
+    ⟨fun h => GenPauli.ext h.1 h.2.1 h.2.2, fun h => by subst h; exact ⟨rfl, rfl, rfl⟩⟩
 
-/-- The Pauli group on `ι` is the product of its three components. -/
-def equivProd : Pauli ι ≃ (ι → F2) × (ι → F2) × ZMod 4 where
+variable (ι φ) in
+/-- An element of the Pauli group is a triple of an `x` part, a `z` part and a phase. -/
+def equivProd : GenPauli ι φ ≃ (ι → K) × (ι → K) × A where
   toFun P := (P.x, P.z, P.phase)
   invFun t := ⟨t.1, t.2.1, t.2.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
 
-instance [DecidableEq ι] [Fintype ι] : Fintype (Pauli ι) :=
-  Fintype.ofEquiv _ equivProd.symm
+instance [Fintype (ι → K)] [Fintype A] : Fintype (GenPauli ι φ) :=
+  Fintype.ofEquiv _ (equivProd ι φ).symm
 
-instance : One (Pauli ι) := ⟨⟨0, 0, 0⟩⟩
+instance [Finite (ι → K)] [Finite A] : Finite (GenPauli ι φ) :=
+  Finite.of_equiv _ (equivProd ι φ).symm
 
-@[simp] theorem one_x : (1 : Pauli ι).x = 0 := rfl
+theorem card_eq [Fintype (ι → K)] [Fintype A] :
+    Fintype.card (GenPauli ι φ) = Fintype.card (ι → K) ^ 2 * Fintype.card A := by
+  rw [Fintype.card_congr (equivProd ι φ), Fintype.card_prod, Fintype.card_prod, sq, mul_assoc]
 
-@[simp] theorem one_z : (1 : Pauli ι).z = 0 := rfl
+end Decidable
 
-@[simp] theorem one_phase : (1 : Pauli ι).phase = 0 := rfl
+section Defs
 
-/-- The negative `-P` of a Pauli operator: the product with the phase `i ^ 2 = -1`. -/
-instance : Neg (Pauli ι) := ⟨fun P => ⟨P.x, P.z, P.phase + 2⟩⟩
+variable [CommRing K] [AddCommGroup A] {φ : K →+ A}
 
-@[simp] theorem neg_x (P : Pauli ι) : (-P).x = P.x := rfl
+instance : One (GenPauli ι φ) := ⟨⟨0, 0, 0⟩⟩
 
-@[simp] theorem neg_z (P : Pauli ι) : (-P).z = P.z := rfl
+@[simp] theorem one_x : (1 : GenPauli ι φ).x = 0 := rfl
 
-@[simp] theorem neg_phase (P : Pauli ι) : (-P).phase = P.phase + 2 := rfl
+@[simp] theorem one_z : (1 : GenPauli ι φ).z = 0 := rfl
 
-section Group
+@[simp] theorem one_phase : (1 : GenPauli ι φ).phase = 0 := rfl
 
-variable [Fintype ι]
+/-- The central element `ω^a`. -/
+def scalar (a : A) : GenPauli ι φ := ⟨0, 0, a⟩
 
-instance : Mul (Pauli ι) :=
-  ⟨fun P Q => ⟨P.x + Q.x, P.z + Q.z, P.phase + Q.phase + F2.toPhase (P.z ⬝ᵥ Q.x)⟩⟩
+@[simp] theorem scalar_x (a : A) : (scalar a : GenPauli ι φ).x = 0 := rfl
 
-instance : Inv (Pauli ι) :=
-  ⟨fun P => ⟨P.x, P.z, -P.phase + F2.toPhase (P.x ⬝ᵥ P.z)⟩⟩
+@[simp] theorem scalar_z (a : A) : (scalar a : GenPauli ι φ).z = 0 := rfl
 
-@[simp] theorem mul_x (P Q : Pauli ι) : (P * Q).x = P.x + Q.x := rfl
+@[simp] theorem scalar_phase (a : A) : (scalar a : GenPauli ι φ).phase = a := rfl
 
-@[simp] theorem mul_z (P Q : Pauli ι) : (P * Q).z = P.z + Q.z := rfl
+@[simp] theorem scalar_zero : (scalar 0 : GenPauli ι φ) = 1 := rfl
 
-@[simp] theorem mul_phase (P Q : Pauli ι) :
-    (P * Q).phase = P.phase + Q.phase + F2.toPhase (P.z ⬝ᵥ Q.x) := rfl
+theorem scalar_injective : Function.Injective (scalar : A → GenPauli ι φ) :=
+  fun _ _ h => congrArg phase h
 
-@[simp] theorem inv_x (P : Pauli ι) : P⁻¹.x = P.x := rfl
+@[simp] theorem scalar_inj {a b : A} : (scalar a : GenPauli ι φ) = scalar b ↔ a = b :=
+  scalar_injective.eq_iff
 
-@[simp] theorem inv_z (P : Pauli ι) : P⁻¹.z = P.z := rfl
+@[simp] theorem scalar_eq_one {a : A} : (scalar a : GenPauli ι φ) = 1 ↔ a = 0 :=
+  scalar_inj (b := 0)
 
-@[simp] theorem inv_phase (P : Pauli ι) : P⁻¹.phase = -P.phase + F2.toPhase (P.x ⬝ᵥ P.z) := rfl
+/-- The element `X^a` with trivial phase. -/
+def ofX (a : ι → K) : GenPauli ι φ := ⟨a, 0, 0⟩
 
-instance : Group (Pauli ι) where
-  mul_assoc P Q R := by
-    ext1
-    · simp only [mul_x, add_assoc]
-    · simp only [mul_z, add_assoc]
-    · simp only [mul_phase, mul_x, mul_z, dotProduct_add, add_dotProduct, map_add]
-      abel
-  one_mul P := by
-    ext1 <;> simp
-  mul_one P := by
-    ext1 <;> simp
-  inv_mul_cancel P := by
-    ext1
-    · simp only [mul_x, inv_x, one_x]; exact F2.vec_add_self _
-    · simp only [mul_z, inv_z, one_z]; exact F2.vec_add_self _
-    · simp only [mul_phase, inv_phase, inv_z, one_phase, dotProduct_comm P.z P.x]
-      have h := F2.toPhase_add_self (P.x ⬝ᵥ P.z)
-      linear_combination h
+/-- The element `Z^b` with trivial phase. -/
+def ofZ (b : ι → K) : GenPauli ι φ := ⟨0, b, 0⟩
 
-end Group
+@[simp] theorem ofX_x (a : ι → K) : (ofX a : GenPauli ι φ).x = a := rfl
 
-/-! ### Phases -/
+@[simp] theorem ofX_z (a : ι → K) : (ofX a : GenPauli ι φ).z = 0 := rfl
 
-/-- The phase `i ^ k`, as an element of the Pauli group. -/
-def scalar (k : ZMod 4) : Pauli ι := ⟨0, 0, k⟩
+@[simp] theorem ofX_phase (a : ι → K) : (ofX a : GenPauli ι φ).phase = 0 := rfl
 
-@[simp] theorem scalar_x (k : ZMod 4) : (scalar k : Pauli ι).x = 0 := rfl
+@[simp] theorem ofZ_x (b : ι → K) : (ofZ b : GenPauli ι φ).x = 0 := rfl
 
-@[simp] theorem scalar_z (k : ZMod 4) : (scalar k : Pauli ι).z = 0 := rfl
+@[simp] theorem ofZ_z (b : ι → K) : (ofZ b : GenPauli ι φ).z = b := rfl
 
-@[simp] theorem scalar_phase (k : ZMod 4) : (scalar k : Pauli ι).phase = k := rfl
+@[simp] theorem ofZ_phase (b : ι → K) : (ofZ b : GenPauli ι φ).phase = 0 := rfl
 
-theorem scalar_injective : Function.Injective (scalar : ZMod 4 → Pauli ι) :=
-  fun _ _ h => congrArg Pauli.phase h
+@[simp] theorem ofX_zero : (ofX 0 : GenPauli ι φ) = 1 := rfl
 
-@[simp] theorem scalar_zero : (scalar 0 : Pauli ι) = 1 := rfl
+@[simp] theorem ofZ_zero : (ofZ 0 : GenPauli ι φ) = 1 := rfl
 
-theorem neg_one_eq_scalar : (-1 : Pauli ι) = scalar 2 := by
-  ext1 <;> simp
+/-- The symplectic vector `(x | z)` of an element of the Pauli group (Gottesman, Definition 3.11,
+p. 56). -/
+def toSymp (P : GenPauli ι φ) : Symp ι K := Symp.mk P.x P.z
 
-/-- A Pauli operator is different from its negative. -/
-theorem neg_ne_self (P : Pauli ι) : -P ≠ P := by
-  intro h
-  have h2 := congrArg Pauli.phase h
-  rw [neg_phase, add_eq_left] at h2
-  exact absurd h2 (by decide)
+@[simp] theorem x_toSymp (P : GenPauli ι φ) : Symp.x P.toSymp = P.x := rfl
 
-theorem neg_one_ne_one : (-1 : Pauli ι) ≠ 1 :=
-  neg_ne_self 1
+@[simp] theorem z_toSymp (P : GenPauli ι φ) : Symp.z P.toSymp = P.z := rfl
 
-section Scalar
+@[simp] theorem toSymp_one : (1 : GenPauli ι φ).toSymp = 0 := Symp.mk_zero
 
-variable [Fintype ι]
+@[simp] theorem toSymp_scalar (a : A) : (scalar a : GenPauli ι φ).toSymp = 0 := Symp.mk_zero
 
-theorem scalar_add (k l : ZMod 4) : (scalar (k + l) : Pauli ι) = scalar k * scalar l := by
-  ext1 <;> simp
+theorem toSymp_ofX (a : ι → K) : (ofX a : GenPauli ι φ).toSymp = Symp.mk a 0 := rfl
 
-theorem scalar_mul_eq (k : ZMod 4) (P : Pauli ι) : scalar k * P = ⟨P.x, P.z, k + P.phase⟩ := by
-  ext1 <;> simp
+theorem toSymp_ofZ (b : ι → K) : (ofZ b : GenPauli ι φ).toSymp = Symp.mk 0 b := rfl
 
-theorem mul_scalar_eq (P : Pauli ι) (k : ZMod 4) : P * scalar k = ⟨P.x, P.z, P.phase + k⟩ := by
-  ext1 <;> simp
+/-- The element `X^x Z^z` with trivial phase attached to a symplectic vector. This is a section
+of `toSymp`; it is not a homomorphism. -/
+def ofSymp (v : Symp ι K) : GenPauli ι φ := ⟨Symp.x v, Symp.z v, 0⟩
 
-/-- Phases are central in the Pauli group. -/
-theorem scalar_mul_comm (k : ZMod 4) (P : Pauli ι) : scalar k * P = P * scalar k := by
-  rw [scalar_mul_eq, mul_scalar_eq, add_comm]
+@[simp] theorem ofSymp_x (v : Symp ι K) : (ofSymp v : GenPauli ι φ).x = Symp.x v := rfl
 
-theorem scalar_inv (k : ZMod 4) : (scalar k : Pauli ι)⁻¹ = scalar (-k) := by
-  ext1 <;> simp
+@[simp] theorem ofSymp_z (v : Symp ι K) : (ofSymp v : GenPauli ι φ).z = Symp.z v := rfl
 
-/-- The phases, as a homomorphism from the cyclic group of order four. -/
-def scalarHom : Multiplicative (ZMod 4) →* Pauli ι where
-  toFun k := scalar k.toAdd
-  map_one' := rfl
-  map_mul' k l := scalar_add k.toAdd l.toAdd
+@[simp] theorem ofSymp_phase (v : Symp ι K) : (ofSymp v : GenPauli ι φ).phase = 0 := rfl
 
-instance : HasDistribNeg (Pauli ι) where
-  neg_neg P := by
-    ext1
-    · rfl
-    · rfl
-    · simp only [neg_phase, add_assoc]
-      rw [show (2 + 2 : ZMod 4) = 0 by decide, add_zero]
-  neg_mul P Q := by
-    ext1
-    · rfl
-    · rfl
-    · simp only [neg_phase, mul_phase, neg_z]; abel
-  mul_neg P Q := by
-    ext1
-    · rfl
-    · rfl
-    · simp only [neg_phase, mul_phase, neg_x]; abel
+@[simp] theorem toSymp_ofSymp (v : Symp ι K) : (ofSymp v : GenPauli ι φ).toSymp = v :=
+  Symp.mk_x_z v
 
-theorem neg_eq_scalar_mul (P : Pauli ι) : -P = scalar 2 * P := by
-  rw [scalar_mul_eq, add_comm]; rfl
+theorem toSymp_surjective : Function.Surjective (toSymp : GenPauli ι φ → Symp ι K) :=
+  fun v => ⟨ofSymp v, toSymp_ofSymp v⟩
 
-end Scalar
+/-- An element has symplectic vector zero exactly when it is a phase. -/
+theorem toSymp_eq_zero_iff {P : GenPauli ι φ} : P.toSymp = 0 ↔ P = scalar P.phase := by
+  rw [toSymp, Symp.mk_eq_zero]
+  exact ⟨fun h => GenPauli.ext h.1 h.2 rfl, fun h => ⟨congrArg x h, congrArg z h⟩⟩
 
-/-! ### Operators of `X` type and of `Z` type -/
-
-/-- The operator `X ^ a = ⨂ j, X ^ (a j)`. -/
-def ofX (a : ι → F2) : Pauli ι := ⟨a, 0, 0⟩
-
-/-- The operator `Z ^ b = ⨂ j, Z ^ (b j)`. -/
-def ofZ (b : ι → F2) : Pauli ι := ⟨0, b, 0⟩
-
-@[simp] theorem ofX_x (a : ι → F2) : (ofX a).x = a := rfl
-
-@[simp] theorem ofX_z (a : ι → F2) : (ofX a).z = 0 := rfl
-
-@[simp] theorem ofX_phase (a : ι → F2) : (ofX a).phase = 0 := rfl
-
-@[simp] theorem ofZ_x (b : ι → F2) : (ofZ b).x = 0 := rfl
-
-@[simp] theorem ofZ_z (b : ι → F2) : (ofZ b).z = b := rfl
-
-@[simp] theorem ofZ_phase (b : ι → F2) : (ofZ b).phase = 0 := rfl
-
-@[simp] theorem ofX_zero : ofX (0 : ι → F2) = 1 := rfl
-
-@[simp] theorem ofZ_zero : ofZ (0 : ι → F2) = 1 := rfl
-
-section OfXZ
-
-variable [Fintype ι]
-
-theorem ofX_add (a a' : ι → F2) : ofX (a + a') = ofX a * ofX a' := by
-  ext1 <;> simp
-
-theorem ofZ_add (b b' : ι → F2) : ofZ (b + b') = ofZ b * ofZ b' := by
-  ext1 <;> simp
-
-/-- Every Pauli operator is `i ^ k • X ^ x * Z ^ z` for its three components. -/
-theorem eq_scalar_mul_ofX_mul_ofZ (P : Pauli ι) : P = scalar P.phase * (ofX P.x * ofZ P.z) := by
-  ext1 <;> simp
-
-/-- `Z ^ b * X ^ a = (-1) ^ (b · a) • X ^ a * Z ^ b`. -/
-theorem ofZ_mul_ofX (b a : ι → F2) :
-    ofZ b * ofX a = scalar (F2.toPhase (b ⬝ᵥ a)) * (ofX a * ofZ b) := by
-  ext1 <;> simp
-
-end OfXZ
-
-section OneQubit
+section Generators
 
 variable [DecidableEq ι]
 
-/-- The operator `X` at the qubit `j`, with the identity elsewhere. -/
-def X (j : ι) : Pauli ι := ofX (Pi.single j 1)
+/-- The operator `X` on the site `j`. -/
+def X (j : ι) : GenPauli ι φ := ofX (Pi.single j 1)
 
-/-- The operator `Z` at the qubit `j`, with the identity elsewhere. -/
-def Z (j : ι) : Pauli ι := ofZ (Pi.single j 1)
+/-- The operator `Z` on the site `j`. -/
+def Z (j : ι) : GenPauli ι φ := ofZ (Pi.single j 1)
 
-/-- The operator `Y = i X Z` at the qubit `j`, with the identity elsewhere. -/
-def Y (j : ι) : Pauli ι := ⟨Pi.single j 1, Pi.single j 1, 1⟩
+theorem X_def (j : ι) : (X j : GenPauli ι φ) = ofX (Pi.single j 1) := rfl
 
-theorem Y_eq [Fintype ι] (j : ι) : Y j = scalar 1 * (X j * Z j) := by
-  ext1 <;> simp [X, Z, Y]
+theorem Z_def (j : ι) : (Z j : GenPauli ι φ) = ofZ (Pi.single j 1) := rfl
 
-end OneQubit
+@[simp] theorem X_x (j : ι) : (X j : GenPauli ι φ).x = Pi.single j 1 := rfl
 
-/-! ### The binary symplectic representation -/
+@[simp] theorem X_z (j : ι) : (X j : GenPauli ι φ).z = 0 := rfl
 
-/-- The binary symplectic representation `v_P = (x | z)` of a Pauli operator, which forgets its
-phase (Gottesman, Definitions 3.2 and 3.11, pp. 45 and 56). -/
-def toSymp (P : Pauli ι) : Symp ι := Symp.mk P.x P.z
+@[simp] theorem X_phase (j : ι) : (X j : GenPauli ι φ).phase = 0 := rfl
 
-@[simp] theorem x_toSymp (P : Pauli ι) : Symp.x P.toSymp = P.x := rfl
+@[simp] theorem Z_x (j : ι) : (Z j : GenPauli ι φ).x = 0 := rfl
 
-@[simp] theorem z_toSymp (P : Pauli ι) : Symp.z P.toSymp = P.z := rfl
+@[simp] theorem Z_z (j : ι) : (Z j : GenPauli ι φ).z = Pi.single j 1 := rfl
 
-@[simp] theorem toSymp_scalar (k : ZMod 4) : (scalar k : Pauli ι).toSymp = 0 := Symp.mk_zero
+@[simp] theorem Z_phase (j : ι) : (Z j : GenPauli ι φ).phase = 0 := rfl
 
-/-- Every symplectic vector is the vector of a Pauli operator. -/
-theorem toSymp_surjective : Function.Surjective (toSymp : Pauli ι → Symp ι) :=
-  fun v => ⟨⟨Symp.x v, Symp.z v, 0⟩, Symp.mk_x_z v⟩
+end Generators
 
-@[simp] theorem toSymp_one : (1 : Pauli ι).toSymp = 0 := Symp.mk_zero
+end Defs
 
-@[simp] theorem toSymp_neg (P : Pauli ι) : (-P).toSymp = P.toSymp := rfl
+section Group
 
-/-- A Pauli operator has symplectic vector zero exactly when it is a phase. -/
-theorem toSymp_eq_zero_iff {P : Pauli ι} : P.toSymp = 0 ↔ ∃ k, P = scalar k := by
-  constructor
-  · intro h
-    exact ⟨P.phase, Pauli.ext (by simpa using congrArg Symp.x h)
-      (by simpa using congrArg Symp.z h) rfl⟩
-  · rintro ⟨k, rfl⟩
-    exact toSymp_scalar k
+variable [Fintype ι] [CommRing K] [AddCommGroup A] {φ : K →+ A}
 
-section ToSymp
+instance : Mul (GenPauli ι φ) :=
+  ⟨fun P Q => ⟨P.x + Q.x, P.z + Q.z, P.phase + Q.phase + φ (P.z ⬝ᵥ Q.x)⟩⟩
 
-variable [Fintype ι]
+instance : Inv (GenPauli ι φ) := ⟨fun P => ⟨-P.x, -P.z, -P.phase + φ (P.z ⬝ᵥ P.x)⟩⟩
 
-@[simp] theorem toSymp_mul (P Q : Pauli ι) : (P * Q).toSymp = P.toSymp + Q.toSymp :=
-  Symp.mk_add _ _ _ _
+@[simp] theorem mul_x (P Q : GenPauli ι φ) : (P * Q).x = P.x + Q.x := rfl
 
-@[simp] theorem toSymp_inv (P : Pauli ι) : P⁻¹.toSymp = P.toSymp := rfl
+@[simp] theorem mul_z (P Q : GenPauli ι φ) : (P * Q).z = P.z + Q.z := rfl
 
-/-- The binary symplectic representation as a group homomorphism onto the additive group of
-`Symp ι` (Gottesman, Definition 3.11, p. 56). -/
-def toSympHom : Pauli ι →* Multiplicative (Symp ι) where
+/-- The phase of a product: the phases add, and moving the `Z`'s of the left factor past the
+`X`'s of the right factor contributes `φ (z ⬝ᵥ x')`. -/
+@[simp] theorem mul_phase (P Q : GenPauli ι φ) :
+    (P * Q).phase = P.phase + Q.phase + φ (P.z ⬝ᵥ Q.x) := rfl
+
+@[simp] theorem inv_x (P : GenPauli ι φ) : P⁻¹.x = -P.x := rfl
+
+@[simp] theorem inv_z (P : GenPauli ι φ) : P⁻¹.z = -P.z := rfl
+
+@[simp] theorem inv_phase (P : GenPauli ι φ) : P⁻¹.phase = -P.phase + φ (P.z ⬝ᵥ P.x) := rfl
+
+instance : Group (GenPauli ι φ) where
+  mul_assoc P Q R := by
+    ext1
+    · exact add_assoc _ _ _
+    · exact add_assoc _ _ _
+    · simp only [mul_phase, mul_x, mul_z, dotProduct_add, add_dotProduct, map_add]
+      abel
+  one_mul P := by ext1 <;> simp
+  mul_one P := by ext1 <;> simp
+  inv_mul_cancel P := by ext1 <;> simp
+
+@[simp] theorem pow_x (P : GenPauli ι φ) (n : ℕ) : (P ^ n).x = n • P.x := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, mul_x, ih, succ_nsmul]
+
+@[simp] theorem pow_z (P : GenPauli ι φ) (n : ℕ) : (P ^ n).z = n • P.z := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, mul_z, ih, succ_nsmul]
+
+/-- The phase of a power: `n` times the phase plus `n (n - 1) / 2` times the phase `φ (z ⬝ᵥ x)`
+of one reordering. -/
+theorem pow_phase (P : GenPauli ι φ) (n : ℕ) :
+    (P ^ n).phase = n • P.phase + n.choose 2 • φ (P.z ⬝ᵥ P.x) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, mul_phase, ih, pow_z, smul_dotProduct, map_nsmul, Nat.choose_succ_succ,
+      Nat.choose_one_right, succ_nsmul, add_nsmul]
+    abel
+
+/-! ### Phases -/
+
+theorem scalar_add (a b : A) : (scalar (a + b) : GenPauli ι φ) = scalar a * scalar b := by
+  ext1 <;> simp
+
+/-- Multiplying by a phase on the left adds to the phase. -/
+theorem scalar_mul_eq (a : A) (P : GenPauli ι φ) : scalar a * P = ⟨P.x, P.z, a + P.phase⟩ := by
+  ext1 <;> simp
+
+/-- Multiplying by a phase on the right adds to the phase. -/
+theorem mul_scalar_eq (P : GenPauli ι φ) (a : A) : P * scalar a = ⟨P.x, P.z, P.phase + a⟩ := by
+  ext1 <;> simp
+
+/-- Phases are central. -/
+theorem scalar_mul_comm (a : A) (P : GenPauli ι φ) : scalar a * P = P * scalar a := by
+  rw [scalar_mul_eq, mul_scalar_eq, add_comm]
+
+theorem scalar_commute (a : A) (P : GenPauli ι φ) : Commute (scalar a) P :=
+  scalar_mul_comm a P
+
+@[simp] theorem scalar_inv (a : A) : (scalar a : GenPauli ι φ)⁻¹ = scalar (-a) := by
+  ext1 <;> simp
+
+@[simp] theorem scalar_pow (a : A) (n : ℕ) : (scalar a : GenPauli ι φ) ^ n = scalar (n • a) := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, ih, ← scalar_add, succ_nsmul]
+
+variable (ι φ) in
+/-- The phases as a group homomorphism into the Pauli group. -/
+def scalarHom : Multiplicative A →* GenPauli ι φ where
+  toFun a := scalar a.toAdd
+  map_one' := rfl
+  map_mul' a b := scalar_add a.toAdd b.toAdd
+
+@[simp] theorem scalarHom_apply (a : Multiplicative A) :
+    scalarHom ι φ a = scalar a.toAdd := rfl
+
+/-! ### Products of `X`'s and of `Z`'s -/
+
+theorem ofX_add (a a' : ι → K) : (ofX (a + a') : GenPauli ι φ) = ofX a * ofX a' := by
+  ext1 <;> simp
+
+theorem ofZ_add (b b' : ι → K) : (ofZ (b + b') : GenPauli ι φ) = ofZ b * ofZ b' := by
+  ext1 <;> simp
+
+@[simp] theorem ofX_inv (a : ι → K) : (ofX a : GenPauli ι φ)⁻¹ = ofX (-a) := by
+  ext1 <;> simp
+
+@[simp] theorem ofZ_inv (b : ι → K) : (ofZ b : GenPauli ι φ)⁻¹ = ofZ (-b) := by
+  ext1 <;> simp
+
+/-- The normal form: every element is a phase times a product of `X`'s times a product of
+`Z`'s. -/
+theorem eq_scalar_mul_ofX_mul_ofZ (P : GenPauli ι φ) :
+    P = scalar P.phase * ofX P.x * ofZ P.z := by
+  ext1 <;> simp
+
+/-- Moving `Z^b` past `X^a` costs the phase `φ (b ⬝ᵥ a)` (Gottesman, eq. (8.14), p. 127). -/
+theorem ofZ_mul_ofX (a b : ι → K) :
+    (ofZ b * ofX a : GenPauli ι φ) = scalar (φ (b ⬝ᵥ a)) * (ofX a * ofZ b) := by
+  ext1 <;> simp
+
+section Generators
+
+variable [DecidableEq ι]
+
+/-- `Z` and `X` on the same site: `Z X = ω X Z` with `ω = φ 1` (Gottesman, eq. (3.4), p. 45, for
+qubits, where `ω = -1`; Definition 8.1, p. 126, for qudits). -/
+theorem Z_mul_X_self (j : ι) :
+    (Z j * X j : GenPauli ι φ) = scalar (φ 1) * (X j * Z j) := by
+  rw [Z_def, X_def, ofZ_mul_ofX]; simp
+
+/-- `Z` and `X` on different sites commute. -/
+theorem Z_mul_X_of_ne {i j : ι} (hij : i ≠ j) : (Z i * X j : GenPauli ι φ) = X j * Z i := by
+  rw [Z_def, X_def, ofZ_mul_ofX]; simp [hij]
+
+end Generators
+
+/-! ### The symplectic vector of an element -/
+
+@[simp] theorem toSymp_mul (P Q : GenPauli ι φ) : (P * Q).toSymp = P.toSymp + Q.toSymp :=
+  (Symp.mk_add _ _ _ _).symm
+
+@[simp] theorem toSymp_inv (P : GenPauli ι φ) : P⁻¹.toSymp = -P.toSymp :=
+  (Symp.mk_neg _ _).symm
+
+@[simp] theorem toSymp_pow (P : GenPauli ι φ) (n : ℕ) : (P ^ n).toSymp = n • P.toSymp := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, toSymp_mul, ih, succ_nsmul]
+
+variable (ι φ) in
+/-- The symplectic vector as a group homomorphism to the additive group of the symplectic
+space (Gottesman, Definition 3.11, p. 56). Its kernel is the group of phases. -/
+def toSympHom : GenPauli ι φ →* Multiplicative (Symp ι K) where
   toFun P := Multiplicative.ofAdd P.toSymp
   map_one' := by rw [toSymp_one]; rfl
   map_mul' P Q := by rw [toSymp_mul]; rfl
 
-/-- Two Pauli operators have the same symplectic vector exactly when they differ by a phase:
-the quotient of the Pauli group by its phases is `Symp ι` (Gottesman, Definitions 3.2 and 3.11). -/
-theorem toSymp_eq_iff {P Q : Pauli ι} : P.toSymp = Q.toSymp ↔ ∃ k, Q = scalar k * P := by
+@[simp] theorem toSympHom_apply (P : GenPauli ι φ) :
+    toSympHom ι φ P = Multiplicative.ofAdd P.toSymp := rfl
+
+theorem eq_scalar_mul_ofSymp (P : GenPauli ι φ) : P = scalar P.phase * ofSymp P.toSymp := by
+  ext1 <;> simp
+
+theorem ofSymp_add (v w : Symp ι K) :
+    (ofSymp (v + w) : GenPauli ι φ) =
+      scalar (-φ (Symp.z v ⬝ᵥ Symp.x w)) * (ofSymp v * ofSymp w) := by
+  ext1 <;> simp
+
+/-- Two elements have the same symplectic vector exactly when they differ by a phase. -/
+theorem toSymp_eq_iff {P Q : GenPauli ι φ} : P.toSymp = Q.toSymp ↔ ∃ a, Q = scalar a * P := by
   constructor
   · intro h
+    rw [toSymp, toSymp, Symp.mk_inj] at h
     refine ⟨Q.phase - P.phase, ?_⟩
     rw [scalar_mul_eq]
-    ext1
-    · exact (congrArg Symp.x h).symm
-    · exact (congrArg Symp.z h).symm
-    · simp
-  · rintro ⟨k, rfl⟩
+    ext1 <;> simp [h.1, h.2]
+  · rintro ⟨a, rfl⟩
+    simp
+
+/-- The kernel of the symplectic vector map is the group of phases. -/
+theorem ker_toSympHom : (toSympHom ι φ).ker = (scalarHom ι φ).range := by
+  ext P
+  rw [MonoidHom.mem_ker, MonoidHom.mem_range, toSympHom_apply]
+  constructor
+  · intro h
+    exact ⟨Multiplicative.ofAdd P.phase,
+      (toSymp_eq_zero_iff.1 (Multiplicative.ofAdd.injective h)).symm⟩
+  · rintro ⟨a, rfl⟩
     simp
 
 /-! ### Commutation -/
 
-/-- Two Pauli operators commute up to the sign given by the symplectic form of their vectors:
-`P * Q = (-1) ^ (v_P ⊙ v_Q) • Q * P`. -/
-theorem mul_eq_scalar_mul_mul (P Q : Pauli ι) :
-    P * Q = scalar (F2.toPhase (Symp.form P.toSymp Q.toSymp)) * (Q * P) := by
+/-- Exchanging two elements of the Pauli group costs the phase given by the symplectic form of
+their vectors: `P Q = ω^(φ (form P Q)) Q P` (Gottesman, Proposition 3.14, p. 56, and
+eqs. (8.15)-(8.16), p. 127). -/
+theorem mul_eq_scalar_mul_mul (P Q : GenPauli ι φ) :
+    P * Q = scalar (φ (Symp.form P.toSymp Q.toSymp)) * (Q * P) := by
   rw [scalar_mul_eq]
   ext1
-  · simp only [mul_x, add_comm]
-  · simp only [mul_z, add_comm]
-  · simp only [mul_phase, Symp.form_apply, x_toSymp, z_toSymp, map_add,
-      dotProduct_comm Q.z P.x, dotProduct_comm P.z Q.x]
-    have h := F2.toPhase_add_self (P.x ⬝ᵥ Q.z)
-    linear_combination -h
+  · exact add_comm _ _
+  · exact add_comm _ _
+  · simp only [mul_phase, Symp.form_apply, x_toSymp, z_toSymp, map_sub, dotProduct_comm P.x]
+    abel
 
-/-- Two Pauli operators commute exactly when the symplectic form of their vectors vanishes
-(Gottesman, Proposition 3.14, p. 56). -/
-theorem commute_iff {P Q : Pauli ι} : Commute P Q ↔ Symp.form P.toSymp Q.toSymp = 0 := by
-  rw [commute_iff_eq, mul_eq_scalar_mul_mul P Q]
+/-- Two elements commute exactly when the phase attached to the symplectic form of their
+vectors vanishes (Gottesman, Proposition 3.14, p. 56, in general form). -/
+theorem commute_iff {P Q : GenPauli ι φ} :
+    Commute P Q ↔ φ (Symp.form P.toSymp Q.toSymp) = 0 := by
+  rw [Commute, SemiconjBy, mul_eq_scalar_mul_mul P Q]
   constructor
   · intro h
-    have h' := congrArg Pauli.phase (mul_right_cancel (h.trans (one_mul _).symm))
-    simpa using h'
+    exact scalar_eq_one.1 (mul_right_cancel (h.trans (one_mul _).symm))
   · intro h
-    rw [h, map_zero, scalar_zero, one_mul]
+    rw [h, scalar_zero, one_mul]
 
-/-- Two Pauli operators anticommute exactly when the symplectic form of their vectors is one. -/
-theorem mul_eq_neg_mul_iff {P Q : Pauli ι} :
-    P * Q = -(Q * P) ↔ Symp.form P.toSymp Q.toSymp = 1 := by
-  rw [mul_eq_scalar_mul_mul P Q, neg_eq_scalar_mul]
-  constructor
-  · intro h
-    have h' := congrArg Pauli.phase (mul_right_cancel h)
-    simp only [scalar_phase] at h'
-    by_contra hne
-    rw [(F2.eq_zero_or_eq_one _).resolve_right hne, map_zero] at h'
-    exact absurd h' (by decide)
-  · intro h
-    rw [h, F2.toPhase_one]
+/-- When `φ` is injective, two elements commute exactly when their symplectic vectors are
+orthogonal. -/
+theorem commute_iff_of_injective (hφ : Function.Injective φ) {P Q : GenPauli ι φ} :
+    Commute P Q ↔ Symp.form P.toSymp Q.toSymp = 0 := by
+  rw [commute_iff, map_eq_zero_iff φ hφ]
 
-/-- Two Pauli operators either commute or anticommute. -/
-theorem commute_or_mul_eq_neg_mul (P Q : Pauli ι) : Commute P Q ∨ P * Q = -(Q * P) := by
-  rw [commute_iff, mul_eq_neg_mul_iff]
-  exact F2.eq_zero_or_eq_one _
+/-- Whether two elements commute depends only on their symplectic vectors. -/
+theorem commute_congr {P P' Q Q' : GenPauli ι φ} (hP : P.toSymp = P'.toSymp)
+    (hQ : Q.toSymp = Q'.toSymp) : Commute P Q ↔ Commute P' Q' := by
+  rw [commute_iff, commute_iff, hP, hQ]
 
-end ToSymp
 
-end Pauli
+
+end Group
+
+end GenPauli

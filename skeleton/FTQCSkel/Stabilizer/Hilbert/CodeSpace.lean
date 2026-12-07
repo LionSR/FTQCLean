@@ -3,10 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.ForMathlib.Matrix.EuclideanBridge
-import FTQCSkel.Pauli.Matrix.Qubit
-import FTQCSkel.Pauli.Matrix.Tensor
-import FTQCSkel.Quantum.Code.Basic
+import FTQCLean.ForMathlib.Matrix.EuclideanBridge
+import FTQCLean.Pauli.Matrix.Qubit
+import FTQCLean.Pauli.Matrix.Tensor
+import FTQCLean.Quantum.Code.Basic
 import FTQCSkel.Stabilizer.Generators
 
 /-!

@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.ForMathlib.Symplectic.Basis
-import FTQCSkel.Pauli.Lift
+import FTQCLean.ForMathlib.Symplectic.Basis
+import FTQCLean.Pauli.Lift
 import FTQCSkel.Stabilizer.Distance
 import Mathlib.GroupTheory.QuotientGroup.Defs
 

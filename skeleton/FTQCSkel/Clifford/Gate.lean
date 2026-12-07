@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCSkel.Clifford.PauliAut
-import FTQCSkel.Pauli.Tensor
-
+import FTQCLean.Pauli.Tensor
 /-!
 # The standard Clifford gates acting on the Pauli group
 

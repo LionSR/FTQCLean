@@ -3,10 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.Pauli.Matrix.Qubit
-import FTQCSkel.Pauli.Weight
-import FTQCSkel.Quantum.Code.Distance
-
+import FTQCLean.Pauli.Matrix.Qubit
+import FTQCLean.Pauli.Weight
+import FTQCLean.Quantum.Code.Distance
 /-!
 # Pauli matrices as local operators
 

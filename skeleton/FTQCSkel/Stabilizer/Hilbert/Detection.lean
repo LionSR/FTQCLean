@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.Quantum.Code.Bounds
-import FTQCSkel.Quantum.Code.Singleton
+import FTQCLean.Quantum.Code.Bounds
+import FTQCLean.Quantum.Code.Singleton
 import FTQCSkel.Stabilizer.Distance
 import FTQCSkel.Stabilizer.Hilbert.PauliBridge
 import FTQCSkel.Stabilizer.Hilbert.Sectors

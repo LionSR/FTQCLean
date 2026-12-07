@@ -6,8 +6,7 @@ Authors: FTQCLean contributors
 import FTQCSkel.Clifford.Encoding
 import FTQCSkel.Clifford.Matrix.Quotient
 import FTQCSkel.Clifford.Matrix.Stabilizer
-import FTQCSkel.Quantum.Code.Encoder
-
+import FTQCLean.Quantum.Code.Encoder
 /-!
 # Clifford encoders of stabilizer codes
 

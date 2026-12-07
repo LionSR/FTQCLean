@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCSkel.Clifford.Tableau
-import FTQCSkel.Pauli.Matrix.Qubit
+import FTQCLean.Pauli.Matrix.Qubit
 import Mathlib.GroupTheory.Subgroup.Centralizer
 
 /-!

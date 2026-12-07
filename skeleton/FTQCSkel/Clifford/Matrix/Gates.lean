@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCSkel.Clifford.Matrix.Group
 import FTQCSkel.Clifford.Circuit
-import FTQCSkel.Quantum.Register.Basic
+import FTQCLean.Quantum.Register.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 /-!

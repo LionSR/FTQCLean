@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.Pauli.Hermitian
-import FTQCSkel.Pauli.Image
-import FTQCSkel.Pauli.Tensor
+import FTQCLean.Pauli.Hermitian
+import FTQCLean.Pauli.Image
+import FTQCLean.Pauli.Tensor
 import Mathlib.Algebra.Group.Subgroup.Map
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.SetTheory.Cardinal.Finite
