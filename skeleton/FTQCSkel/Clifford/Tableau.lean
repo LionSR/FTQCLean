@@ -182,7 +182,7 @@ to a phase by `Clifford.ker_conjAut`).
 **Book erratum:** the images must be Hermitian; see `Tableau`. -/
 theorem existsUnique_of_tableau (T : Tableau ι) :
     ∃! φ : PauliAut ι, (∀ j, φ (X j) = T.xImg j) ∧ ∀ j, φ (Z j) = T.zImg j :=
-  ⟨T.toPauliAut, ⟨T.toPauliAut_X, T.toPauliAut_Z⟩, fun ψ h =>
+  ⟨T.toPauliAut, ⟨T.toPauliAut_X, T.toPauliAut_Z⟩, fun _ h =>
     ext_gen (fun j => (h.1 j).trans (T.toPauliAut_X j).symm)
       (fun j => (h.2 j).trans (T.toPauliAut_Z j).symm)⟩
 
