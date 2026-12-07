@@ -114,17 +114,42 @@ theorem inl_commute_inr (P : GenPauli ι φ) (Q : GenPauli κ φ) :
   rw [inl, inr, MonoidHom.comp_apply, MonoidHom.comp_apply]
   exact (MonoidHom.commute_inl_inr P Q).map tensor
 
--- SKEL unit=pauli.weight size=S route=the preimage `(⟨x ∘ inl, z ∘ inl, k⟩, ⟨x ∘ inr, z ∘ inr, 0⟩)`
 /-- Every operator on two registers is a tensor product. -/
 theorem tensor_surjective :
     Function.Surjective (tensor : GenPauli ι φ × GenPauli κ φ → GenPauli (ι ⊕ κ) φ) := by
-  sorry
+  intro P
+  refine ⟨(⟨P.x ∘ Sum.inl, P.z ∘ Sum.inl, P.phase⟩, ⟨P.x ∘ Sum.inr, P.z ∘ Sum.inr, 0⟩), ?_⟩
+  ext1
+  · funext j; cases j <;> rfl
+  · funext j; cases j <;> rfl
+  · simp
 
--- SKEL unit=pauli.weight size=S route=compare the three fields
 /-- A tensor product is the identity exactly when the factors are opposite phases. -/
 theorem tensor_eq_one_iff {PQ : GenPauli ι φ × GenPauli κ φ} :
     tensor PQ = 1 ↔ ∃ a, PQ.1 = scalar a ∧ PQ.2 = scalar (-a) := by
-  sorry
+  obtain ⟨⟨x, z, a⟩, ⟨x', z', b⟩⟩ := PQ
+  constructor
+  · intro h
+    have hx := congrArg GenPauli.x h
+    have hz := congrArg GenPauli.z h
+    have hp := congrArg GenPauli.phase h
+    simp only [tensor_x, tensor_z, tensor_phase, one_x, one_z, one_phase] at hx hz hp
+    refine ⟨a, ?_, ?_⟩
+    · ext1
+      · funext i; exact congrFun hx (Sum.inl i)
+      · funext i; exact congrFun hz (Sum.inl i)
+      · rfl
+    · ext1
+      · funext i; exact congrFun hx (Sum.inr i)
+      · funext i; exact congrFun hz (Sum.inr i)
+      · exact eq_neg_of_add_eq_zero_right hp
+  · rintro ⟨c, h1, h2⟩
+    obtain ⟨rfl, rfl, rfl⟩ := (GenPauli.mk.injEq _ _ _ _ _ _).mp h1
+    obtain ⟨rfl, rfl, rfl⟩ := (GenPauli.mk.injEq _ _ _ _ _ _).mp h2
+    ext1
+    · funext j; cases j <;> rfl
+    · funext j; cases j <;> rfl
+    · simp
 
 theorem weight_tensor [DecidableEq K] (PQ : GenPauli ι φ × GenPauli κ φ) :
     (tensor PQ).weight = PQ.1.weight + PQ.2.weight := by

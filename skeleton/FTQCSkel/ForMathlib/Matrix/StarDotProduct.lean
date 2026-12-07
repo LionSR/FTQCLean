@@ -32,6 +32,8 @@ polarization step is the one in the proof of Proposition 2.11 (p. 39).
 * `Matrix.star_dotProduct_mulVec_eq_of_diag`: polarization on a subspace: if
   `⟨ψ, A ψ⟩ = c ⟨ψ, ψ⟩` on a subspace then `⟨ψ, A φ⟩ = c ⟨ψ, φ⟩` on it.
 * `Matrix.star_mulVec_dotProduct_mulVec_of_isometry`: an isometry preserves inner products.
+* `Matrix.star_dotProduct_self_nonneg`, `Matrix.star_dotProduct_self_eq_zero`: positivity of
+  the squared length.
 -/
 
 open Matrix
@@ -39,6 +41,24 @@ open Matrix
 namespace Matrix
 
 variable {m n k : Type*}
+
+/-- The squared length `star ψ ⬝ᵥ ψ` of a complex vector is nonnegative, in the order of `ℂ`
+of the scope `ComplexOrder`. -/
+theorem star_dotProduct_self_nonneg [Fintype n] (ψ : n → ℂ) :
+    open ComplexOrder in 0 ≤ star ψ ⬝ᵥ ψ :=
+  open ComplexOrder in dotProduct_star_self_nonneg ψ
+
+/-- A complex vector has squared length zero only when it is zero. -/
+theorem star_dotProduct_self_eq_zero [Fintype n] {ψ : n → ℂ} : star ψ ⬝ᵥ ψ = 0 ↔ ψ = 0 :=
+  open ComplexOrder in dotProduct_star_self_eq_zero
+
+/-- Two vectors of a subspace with the same inner products against every vector of the
+subspace are equal. -/
+theorem eq_of_forall_star_dotProduct_eq [Fintype n] {Q : Submodule ℂ (n → ℂ)} {x y : n → ℂ}
+    (hx : x ∈ Q) (hy : y ∈ Q) (h : ∀ φ ∈ Q, star φ ⬝ᵥ x = star φ ⬝ᵥ y) : x = y := by
+  have := h (x - y) (Q.sub_mem hx hy)
+  rw [← sub_eq_zero, ← dotProduct_sub] at this
+  exact sub_eq_zero.mp (star_dotProduct_self_eq_zero.mp this)
 
 /-- `⟨A ψ, B φ⟩ = ⟨ψ, Aᴴ B φ⟩`. -/
 theorem star_mulVec_dotProduct_mulVec [Fintype m] [Fintype n] [Fintype k] (A : Matrix m n ℂ)
