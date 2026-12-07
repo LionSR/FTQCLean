@@ -22,7 +22,7 @@ qubits is `S.numLogical`, with `S.rank + S.numLogical` equal to the number of qu
 
 The book names a code by its stabilizer; the structure here is that group. Everything in this
 file is combinatorial: no complex number occurs. The code space is defined in
-`FTQCSkel.Stabilizer.Hilbert.CodeSpace`.
+`FTQCLean.Stabilizer.Hilbert.CodeSpace`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
 2024), Section 3.3, Definition 3.4 and equation (3.8), pp. 46-48.

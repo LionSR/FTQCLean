@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.Stabilizer.Frame
-import FTQCSkel.Stabilizer.Hilbert.Encoder
+import FTQCLean.Stabilizer.Frame
+import FTQCLean.Stabilizer.Hilbert.Encoder
 import Mathlib.LinearAlgebra.Matrix.Kronecker
 
 /-!

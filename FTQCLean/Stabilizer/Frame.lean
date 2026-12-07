@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.Stabilizer.Logical
+import FTQCLean.Stabilizer.Logical
 
 /-!
 # Frames of a stabilizer: generators, logical operators and coset representatives
@@ -15,7 +15,7 @@ is a *frame* of the stabilizer. Every Pauli operator `E` then factors, for each 
 `E * dec s = dec (s + syndrome E) * N` with `N` in the normalizer, and the logical operator
 performed by `N` is `logicalAction E s`. This is the combinatorial content of the decomposition
 of the physical space into a logical factor and a syndrome factor, stated for the Hilbert space
-in `FTQCSkel.Stabilizer.Hilbert.Decomposition`.
+in `FTQCLean.Stabilizer.Hilbert.Decomposition`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
 2024), Section 3.4.1 (error syndromes, p. 52), Section 3.4.2 (coset representatives, p. 54)

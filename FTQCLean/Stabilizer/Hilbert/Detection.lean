@@ -5,16 +5,16 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Code.Bounds
 import FTQCLean.Quantum.Code.Singleton
-import FTQCSkel.Stabilizer.Distance
-import FTQCSkel.Stabilizer.Hilbert.PauliBridge
-import FTQCSkel.Stabilizer.Hilbert.Sectors
+import FTQCLean.Stabilizer.Distance
+import FTQCLean.Stabilizer.Hilbert.PauliBridge
+import FTQCLean.Stabilizer.Hilbert.Sectors
 
 /-!
 # Error detection and correction by stabilizer codes
 
 The conditions of the general theory of quantum codes, applied to the code space of a
 stabilizer `S` and to Pauli errors, are the combinatorial conditions of
-`FTQCSkel.Stabilizer.Distance`: a Pauli operator is detectable exactly when it is outside the
+`FTQCLean.Stabilizer.Distance`: a Pauli operator is detectable exactly when it is outside the
 normalizer `N(S)` or in `S` up to phase. Consequently the distance of the code space is the
 distance of the stabilizer, the two notions of degeneracy agree, and the quantum Singleton
 bound takes its stabilizer form.

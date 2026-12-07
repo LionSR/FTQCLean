@@ -7,7 +7,7 @@ import FTQCLean.ForMathlib.Matrix.EuclideanBridge
 import FTQCLean.Pauli.Matrix.Qubit
 import FTQCLean.Pauli.Matrix.Tensor
 import FTQCLean.Quantum.Code.Basic
-import FTQCSkel.Stabilizer.Generators
+import FTQCLean.Stabilizer.Generators
 
 /-!
 # The code space of a stabilizer

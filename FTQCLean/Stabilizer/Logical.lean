@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.Pauli.Lift
-import FTQCSkel.Stabilizer.Distance
+import FTQCLean.Stabilizer.Distance
 import Mathlib.GroupTheory.QuotientGroup.Defs
 
 /-!

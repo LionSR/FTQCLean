@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.Clifford.Generation
-import FTQCSkel.Clifford.Frame
+import FTQCLean.Clifford.Generation
+import FTQCLean.Clifford.Frame
 
 /-!
 # Stabilizer circuits and their classical simulation
@@ -14,7 +14,7 @@ operations may depend on earlier measurement outcomes, as data; and their simula
 stabilizer formalism. Nothing here mentions matrices: a circuit is a list or a tree of gates,
 and it acts on Pauli operators and on stabilizers. That this action describes what the circuit
 does to states is the content of the Gottesman-Knill theorem, proved against the matrix
-semantics in `FTQCSkel.Clifford.Matrix.Stabilizer`.
+semantics in `FTQCLean.Clifford.Matrix.Stabilizer`.
 
 The elementary gates are the Hadamard gate, the phase gate `R_{π/4}`, the controlled-NOT, the
 controlled-`Z` and the Pauli operators. By Theorem 6.8 every Clifford operation is, up to a

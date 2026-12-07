@@ -3,15 +3,13 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.Clifford.Matrix.Gates
-import Mathlib.Topology.Instances.Matrix
+import FTQCLean.Clifford.Matrix.Gates
 
 /-!
-# Generation of the Clifford group, global phases and universality
+# Generation of the Clifford group and global phases
 
 Every Clifford unitary is a product of Hadamard gates, phase gates, controlled-NOT gates and a
-phase (Theorem 6.8), and the Clifford group together with any other gate is universal
-(Theorem 6.9).
+phase (Theorem 6.8).
 
 Phases. The phase in Theorem 6.8 cannot be omitted, and the scalar matrices that the gates
 themselves generate depend on the normalization of the phase gate. With the book's
@@ -19,7 +17,7 @@ themselves generate depend on the normalization of the phase gate. With the book
 `(R_{π/4} H)^3 = -i`, a fourth root of unity. With the gate `diag(1, i) = e^{iπ/4} R_{π/4}`
 common elsewhere: `(diag(1, i) H)^3 = e^{iπ/4}`, a primitive eighth root of unity.
 
-Source: Gottesman, Sections 6.3 and 6.5.
+Source: Gottesman, Section 6.3.
 
 ## Main definitions
 
@@ -30,7 +28,6 @@ Source: Gottesman, Sections 6.3 and 6.5.
 * `Clifford.phaseGate_mul_phaseGate`, `Clifford.phaseGate_mul_hadamard_pow_three`,
   `Clifford.smul_phaseGate_mul_hadamard_pow_three`: the phases.
 * `Clifford.closure_gateSet_le`, `Clifford.exists_smul_mem_closure_gateSet`: Theorem 6.8.
-* `Clifford.specialUnitaryGroup_subset_closure`: Theorem 6.9.
 -/
 
 open Matrix
@@ -267,27 +264,5 @@ theorem exists_smul_mem_closure_gateSet (U : Clifford ι) :
         (U : Matrix.unitaryGroup (ι → F2) ℂ) * V⁻¹ * V := (inv_mul_cancel_right _ _).symm
     exact congrArg Subtype.val hU
   rw [hUV, hc, Matrix.smul_mul, Matrix.one_mul]
-
--- SKEL unit=clifford.matrix.generation size=XL route=not planned. The proof needs: the Clifford
---   group modulo phases is a maximal finite subgroup of the projective unitary group, and a
---   closed infinite subgroup of `SU(2^n)` containing it is everything (Nebe, Rains, Sloane); for
---   one qubit it follows from the classification of closed subgroups of `SU(2)`. State only
-/-- A group of unitaries of determinant one that contains every Clifford unitary of determinant
-one and some unitary outside the Clifford group is dense in the special unitary group: every
-unitary of determinant one is a limit of elements of the group (Gottesman, Theorem 6.9,
-p. 107).
-
-**Book ambiguity:** the book writes `Ĉ_n ⊂ G ⊆ SU(2^n)` and `G ≠ Ĉ_n`, although `Ĉ_n` is a
-quotient of the Clifford group and not a subgroup of `SU(2^n)`. The reading formalized here: `G`
-contains the Clifford unitaries of determinant one (which map onto `Ĉ_n`) and an element that
-is not in the Clifford group. -/
-theorem specialUnitaryGroup_subset_closure {G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)}
-    (hG : ∀ U ∈ G, (U : Matrix (ι → F2) (ι → F2) ℂ).det = 1)
-    (hC : ∀ U ∈ Clifford ι, (U : Matrix (ι → F2) (ι → F2) ℂ).det = 1 → U ∈ G)
-    (hne : ∃ U ∈ G, U ∉ Clifford ι) :
-    (Matrix.specialUnitaryGroup (ι → F2) ℂ : Set (Matrix (ι → F2) (ι → F2) ℂ)) ⊆
-      closure ((fun U : Matrix.unitaryGroup (ι → F2) ℂ => (U : Matrix (ι → F2) (ι → F2) ℂ)) ''
-        (G : Set (Matrix.unitaryGroup (ι → F2) ℂ))) := by
-  sorry
 
 end Clifford

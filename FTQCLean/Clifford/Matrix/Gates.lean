@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.Clifford.Matrix.Group
-import FTQCSkel.Clifford.Circuit
+import FTQCLean.Clifford.Matrix.Group
+import FTQCLean.Clifford.Circuit
 import FTQCLean.Quantum.Register.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
@@ -14,13 +14,13 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 The Hadamard gate, the rotations `R_θ = diag(e^{-iθ}, e^{iθ})` with the phase gate `R_{π/4}`,
 the controlled-NOT, the controlled-`Z` and the swap, as matrices on the register `ι → F2`, and
 the proof that they are unitary and act on the Pauli group under conjugation by the
-automorphisms of `FTQCSkel.Clifford.Gate`. It follows that the matrix of a circuit of these
+automorphisms of `FTQCLean.Clifford.Gate`. It follows that the matrix of a circuit of these
 gates conjugates Pauli matrices as the circuit maps Pauli operators.
 
 Phases. The book's phase gate is `R_{π/4} = diag(e^{-iπ/4}, e^{iπ/4})`, of determinant one; the
 gate `diag(1, i)` common elsewhere is `e^{iπ/4} R_{π/4}`. The two have the same action on the
 Pauli group. The scalar matrices that products of the gates produce are computed in
-`FTQCSkel.Clifford.Matrix.Generation`.
+`FTQCLean.Clifford.Matrix.Generation`.
 
 Source: Gottesman, Section 6.1.3.
 

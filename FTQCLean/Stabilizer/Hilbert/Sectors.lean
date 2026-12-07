@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.Stabilizer.Hilbert.CodeSpace
-import FTQCSkel.Stabilizer.Syndrome
+import FTQCLean.Stabilizer.Hilbert.CodeSpace
+import FTQCLean.Stabilizer.Syndrome
 import Mathlib.LinearAlgebra.DFinsupp
 import Mathlib.Order.CompleteLattice.Basic
 

@@ -3,16 +3,16 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.Clifford.Encoding
-import FTQCSkel.Clifford.Matrix.Gates
-import FTQCSkel.Stabilizer.Hilbert.CodeSpace
+import FTQCLean.Clifford.Encoding
+import FTQCLean.Clifford.Matrix.Gates
+import FTQCLean.Stabilizer.Hilbert.CodeSpace
 
 /-!
 # Clifford operations and Pauli measurements on stabilizer codes
 
 The stabilizer formalism against the matrix semantics. The code space of a set of Pauli
 operators is `Pauli.fixedSpace` and that of a stabilizer is `StabCode.codeSpace`, both from
-`FTQCSkel.Stabilizer.Hilbert.CodeSpace`. A Clifford unitary maps the code space of
+`FTQCLean.Stabilizer.Hilbert.CodeSpace`. A Clifford unitary maps the code space of
 a stabilizer onto the code space of the image stabilizer (Procedure 6.3). The measurement of a
 Hermitian Pauli operator that does not commute with the stabilizer has two outcomes of
 probability `1/2`, and each outcome maps the code space onto the code space of the stabilizer

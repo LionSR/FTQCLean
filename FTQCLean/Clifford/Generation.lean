@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.Clifford.Gate
-import FTQCSkel.Clifford.Tableau
+import FTQCLean.Clifford.Gate
+import FTQCLean.Clifford.Tableau
 
 /-!
 # Generation of the Clifford group by Hadamard, phase and controlled-NOT gates
@@ -17,7 +17,7 @@ operations (right multiplication), and a symplectic Gaussian elimination reduces
 matrix to the identity. The signs are then corrected by Pauli operators, which the gates
 generate as well. No matrices over the complex numbers appear here; the statement for unitary
 matrices is `Clifford.exists_smul_mem_closure_gateSet` in
-`FTQCSkel.Clifford.Matrix.Generation`.
+`FTQCLean.Clifford.Matrix.Generation`.
 
 Source: Gottesman, Section 6.3 (Theorem 6.8, Table 6.1, Procedure 6.5).
 

@@ -15,7 +15,7 @@ Conjugation by a Clifford unitary is an automorphism of the Pauli group that fix
 `±1`, `±i`. This file studies these automorphisms on the abstract Pauli group `Pauli ι`, with no
 reference to matrices: they form the group `PauliAut ι`, which is the Clifford group modulo
 global phases (the group written `Ĉ_n` in the book; the identification is proved in
-`FTQCSkel.Clifford.Matrix.Quotient`).
+`FTQCLean.Clifford.Matrix.Quotient`).
 
 An automorphism in `PauliAut ι` acts on the vectors of Pauli operators by a matrix
 `φ.symplecticMatrix`, whose column at a coordinate is the vector of the image of the
@@ -23,7 +23,7 @@ corresponding generator `X_j` or `Z_j` (the convention of the book, Section 6.1.
 `M_{VU} = M_V M_U`). This matrix lies in Mathlib's `Matrix.symplecticGroup ι F2`, with no
 reindexing. The resulting homomorphism `PauliAut.toSymplectic` has for kernel the conjugations
 by Pauli operators (Proposition 6.2 in its data form); its surjectivity is proved in
-`FTQCSkel.Clifford.Tableau`.
+`FTQCLean.Clifford.Tableau`.
 
 Source: Gottesman, Sections 6.1.2 and 6.1.4.
 

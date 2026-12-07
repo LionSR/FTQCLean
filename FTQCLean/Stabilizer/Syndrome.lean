@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.Stabilizer.Generators
-import FTQCSkel.Stabilizer.Normalizer
+import FTQCLean.Stabilizer.Generators
+import FTQCLean.Stabilizer.Normalizer
 
 /-!
 # Error syndromes

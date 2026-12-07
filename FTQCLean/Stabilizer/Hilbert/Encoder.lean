@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Code.Encoder
-import FTQCSkel.Stabilizer.Logical
-import FTQCSkel.Stabilizer.Hilbert.Sectors
+import FTQCLean.Stabilizer.Logical
+import FTQCLean.Stabilizer.Hilbert.Sectors
 
 /-!
 # The encoder of a stabilizer code

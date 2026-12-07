@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.Clifford.PauliAut
+import FTQCLean.Clifford.PauliAut
 import FTQCLean.Pauli.Tensor
 /-!
 # The standard Clifford gates acting on the Pauli group
@@ -12,7 +12,7 @@ The Hadamard gate, the phase gate `R_{π/4}`, the controlled-NOT, the controlled
 swap, as phase-fixing automorphisms of the Pauli group: their action by conjugation, with all
 signs, given by explicit computable formulas on the normal form `i^k X^x Z^z`. This file does
 not mention matrices; that the gate matrices induce these automorphisms is proved in
-`FTQCSkel.Clifford.Matrix.Gates`.
+`FTQCLean.Clifford.Matrix.Gates`.
 
 Conventions (Gottesman, Section 6.1.3). `Y = iXZ`. The Hadamard gate exchanges `X` and `Z` and
 sends `Y` to `-Y`. The phase gate `R_{π/4}` sends `X ↦ Y`, `Y ↦ -X`, `Z ↦ Z`. The gate

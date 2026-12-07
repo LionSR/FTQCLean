@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.Clifford.PauliAut
+import FTQCLean.Clifford.PauliAut
 import Mathlib.GroupTheory.QuotientGroup.Basic
 
 /-!
@@ -15,7 +15,7 @@ Pauli operators with the commutation relations of the `X_j` and `Z_j`. This file
 tableaux and phase-fixing automorphisms of the Pauli group are the same thing, and deduces that
 every binary symplectic matrix is the matrix of such an automorphism. No matrices over the
 complex numbers appear; the unitary realizing a tableau is constructed in
-`FTQCSkel.Clifford.Matrix.Quotient`.
+`FTQCLean.Clifford.Matrix.Quotient`.
 
 Source: Gottesman, Sections 6.1.2 to 6.1.4 (Procedure 6.1, Theorem 6.3).
 

@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.Clifford.Frame
-import FTQCSkel.Stabilizer.Generators
+import FTQCLean.Clifford.Frame
+import FTQCLean.Stabilizer.Generators
 
 /-!
 # Clifford operations on stabilizer codes, at the level of Pauli operators
@@ -17,7 +17,7 @@ that for every valid stabilizer frame there is a phase-fixing automorphism of th
 that maps the standard frame to it, and that any two stabilizers with the same number of
 independent generators are related by such an automorphism. Both rest on the extension of an
 isotropic family to a symplectic basis. The encoder as an isometry onto the code space is in
-`FTQCSkel.Clifford.Matrix.Encoder`.
+`FTQCLean.Clifford.Matrix.Encoder`.
 
 Source: Gottesman, Sections 6.2.2 and 6.4.1.
 

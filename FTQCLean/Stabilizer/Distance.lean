@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.Stabilizer.Syndrome
+import FTQCLean.Stabilizer.Syndrome
 import Mathlib.Data.ENat.Lattice
 
 /-!
@@ -14,7 +14,7 @@ normalizer `N(S)` whose class is not in `S.hat`. This file states the resulting 
 sets of Pauli operators, the distance, and degeneracy, without any Hilbert space; the
 equivalence with the conditions of the general theory of quantum codes is
 `StabCode.detects_codeSpace_iff`, `StabCode.corrects_codeSpace_iff` and
-`StabCode.distGE_codeSpace_iff` in `FTQCSkel.Stabilizer.Hilbert.Detection`.
+`StabCode.distGE_codeSpace_iff` in `FTQCLean.Stabilizer.Hilbert.Detection`.
 
 The distance is an element of `ℕ∞`. It is `⊤` exactly when the stabilizer encodes no qubit,
 since then `N(S)` is `S` up to phases and no operator is undetectable.

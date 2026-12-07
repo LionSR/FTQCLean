@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.Clifford.Tableau
+import FTQCLean.Clifford.Tableau
 import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.SetTheory.Cardinal.Finite
 
@@ -16,7 +16,7 @@ Pauli operators. This file treats that description as data, with no reference to
 it changes under a Clifford operation (Procedure 6.3) and how it changes under the measurement
 of a Pauli operator (Proposition 6.4, Corollary 6.5, Theorem 6.6, the case analysis of Procedure
 6.4). That the code spaces transform accordingly is proved in
-`FTQCSkel.Clifford.Matrix.Stabilizer`.
+`FTQCLean.Clifford.Matrix.Stabilizer`.
 
 All statements about a stabilizer are made for subgroups of the Pauli group and for families of
 generators; the hypotheses that make a subgroup a stabilizer (`-1 ∉ S`) are stated where they
