@@ -46,6 +46,13 @@ Source: Gottesman, Definition 1.9 (p. 18) and Section 2.4.2 (registers, p. 32).
   sites.
 * `Matrix.isSupportedOn_iff_exists_placeOn`: supported on `S` means of the form `K ⊗ 1`.
 * `Matrix.opWeight_mul_le`: the weight of a product is at most the sum of the weights.
+* `Matrix.isSupportedOn_piKron_ite`, `supportedOperators_eq_span_piKron`: the operators
+  supported on `S` are spanned by the product operators that are the identity off `S`.
+* `Matrix.IsSupportedOn.submatrix_equiv`, `Matrix.IsSupportedOn.submatrix_perm`: relabelling
+  the sites moves the support along.
+* `Matrix.opSupport_eq_empty_iff`: the operators of weight `0` are the scalars.
+* `mul_mem_siteErrors`, `siteErrors_add_le_span_mul`: products of an `s`-site error and a
+  `t`-site error are `(s + t)`-site errors, and span them.
 -/
 
 open Matrix
@@ -229,6 +236,55 @@ theorem IsSupportedOn.mul (hA : A.IsSupportedOn S) (hB : B.IsSupportedOn S) :
 
 end Mul
 
+/-- A matrix unit of a register is the product of the matrix units of the sites. -/
+theorem single_one_eq_piKron {κ : Type*} [Fintype κ] {Y : κ → Type*} [∀ i, DecidableEq (Y i)]
+    (a b : ∀ i, Y i) : single a b (1 : ℂ) = piKron fun i ↦ single (a i) (b i) 1 := by
+  ext x y
+  simp [single, Fintype.prod_boole, funext_iff, forall_and]
+
+section Relabel
+
+variable {κ α : Type*}
+
+/-- **Relabelling the sites.** If `A` is supported on `S`, then the operator obtained by moving
+the site `i` to `e i` is supported on the image of `S`. -/
+theorem IsSupportedOn.submatrix_equiv {A : Matrix (ι → α) (ι → α) ℂ} {S : Finset ι}
+    (hA : A.IsSupportedOn S) (e : ι ≃ κ) :
+    (A.submatrix (· ∘ e) (· ∘ e)).IsSupportedOn (S.map e.toEmbedding) := by
+  refine ⟨fun σ τ ⟨v, hv, hne⟩ ↦ hA.1 _ _ ⟨e.symm v, ?_, ?_⟩,
+    fun σ τ σ' τ' h1 h2 h3 h4 ↦ hA.2 _ _ _ _ (fun w hw ↦ ?_) (fun w hw ↦ ?_) (fun w hw ↦ ?_)
+      fun w hw ↦ ?_⟩
+  · rwa [← Finset.mem_map_equiv]
+  · change σ (e (e.symm v)) ≠ τ (e (e.symm v))
+    rwa [e.apply_symm_apply]
+  all_goals
+    have hw' : e w ∈ S.map e.toEmbedding ↔ w ∈ S := by simp
+  · exact h1 (e w) (hw'.mpr hw)
+  · exact h2 (e w) (hw'.mpr hw)
+  · exact h3 (e w) (mt hw'.mp hw)
+  · exact h4 (e w) (mt hw'.mp hw)
+
+/-- **Permuting the sites.** If `A` is supported on `S`, then the operator obtained by moving
+the site `i` to `σ i` is supported on the image of `S` under `σ`. -/
+theorem IsSupportedOn.submatrix_perm {A : Matrix (ι → α) (ι → α) ℂ} {S : Finset ι}
+    (hA : A.IsSupportedOn S) (σ : Equiv.Perm ι) :
+    (A.submatrix (· ∘ σ) (· ∘ σ)).IsSupportedOn (S.map σ.toEmbedding) :=
+  hA.submatrix_equiv σ
+
+/-- Relabelling the sites along `e` maps the operators supported on `S` exactly onto the
+operators supported on the image of `S`. -/
+theorem isSupportedOn_submatrix_equiv_iff {A : Matrix (ι → α) (ι → α) ℂ} {S : Finset ι}
+    (e : ι ≃ κ) :
+    (A.submatrix (· ∘ e) (· ∘ e)).IsSupportedOn (S.map e.toEmbedding) ↔ A.IsSupportedOn S := by
+  refine ⟨fun h ↦ ?_, fun hA ↦ hA.submatrix_equiv e⟩
+  convert h.submatrix_equiv e.symm using 2
+  · ext σ τ
+    simp [Function.comp_def]
+  · ext v
+    simp
+
+end Relabel
+
 section Place
 
 variable [Fintype ι] [DecidableEq ι] [∀ i, DecidableEq (X i)]
@@ -244,14 +300,59 @@ theorem isSupportedOn_placeOn (S : Finset ι)
     · exact h1 v v.2
     · exact h2 v v.2
 
--- SKEL unit=quantum.support size=M route=take `K a b := A (glue a y₀) (glue b y₀)` for a fixed
---   configuration `y₀` off `S` when one exists (else all matrices vanish); compare entries with
---   `placeOn_apply` and the two clauses of `IsSupportedOn`
 /-- An operator is supported on `S` exactly when it has the form `K ⊗ 1` for an operator `K` on
 the sites of `S` (Gottesman, Definition 1.9, p. 18). -/
 theorem isSupportedOn_iff_exists_placeOn {A : Matrix (∀ i, X i) (∀ i, X i) ℂ} {S : Finset ι} :
     A.IsSupportedOn S ↔ ∃ K, A = placeOn S K := by
-  sorry
+  refine ⟨fun hA ↦ ?_, fun ⟨K, hK⟩ ↦ hK ▸ isSupportedOn_placeOn S K⟩
+  rcases isEmpty_or_nonempty (∀ i : {i // i ∉ S}, X i) with hY | ⟨⟨y₀⟩⟩
+  · have : IsEmpty (∀ i, X i) := (Register.cut X S).isEmpty
+    exact ⟨0, Subsingleton.elim _ _⟩
+  refine ⟨of fun a b ↦ A ((Register.cut X S).symm (a, y₀)) ((Register.cut X S).symm (b, y₀)),
+    ext fun σ τ ↦ ?_⟩
+  rw [placeOn_apply]
+  split_ifs with h
+  · refine hA.2 _ _ _ _ (fun v hv ↦ ?_) (fun v hv ↦ ?_) h fun v hv ↦ ?_
+    · rw [Register.cut_symm_apply_of_mem _ _ hv]
+    · rw [Register.cut_symm_apply_of_mem _ _ hv]
+    · rw [Register.cut_symm_apply_of_notMem _ _ hv, Register.cut_symm_apply_of_notMem _ _ hv]
+  · push Not at h
+    obtain ⟨v, hv, hne⟩ := h
+    exact hA.1 σ τ ⟨v, hv, hne⟩
+
+/-- The operator `(⨂_{i ∈ S} L i) ⊗ 1` is the product operator whose factor is `L i` on `S` and
+the identity off `S`. -/
+theorem placeOn_piKron (S : Finset ι) (L : ∀ i : {i // i ∈ S}, Matrix (X i) (X i) ℂ) :
+    placeOn S (piKron L) = piKron fun i ↦ if h : i ∈ S then L ⟨i, h⟩ else 1 := by
+  ext σ τ
+  set f : ι → ℂ := fun i ↦
+    (if h : i ∈ S then L ⟨i, h⟩ else (1 : Matrix (X i) (X i) ℂ)) (σ i) (τ i) with hf
+  have h₁ : ∏ i : {i // i ∈ S}, f i = ∏ i : {i // i ∈ S}, L i (σ i) (τ i) :=
+    Finset.prod_congr rfl fun i _ ↦ by simp only [hf, i.2, ↓reduceDIte]
+  have h₂ : ∏ i : {i // i ∉ S}, f i = if ∀ v ∉ S, σ v = τ v then 1 else 0 := by
+    have h : ∀ i : {i // i ∉ S}, f i = if σ i = τ i then 1 else 0 := fun i ↦ by
+      simp only [hf, i.2, ↓reduceDIte, one_apply]
+    rw [Finset.prod_congr rfl fun i _ ↦ h i, Fintype.prod_boole]
+    simp only [Subtype.forall]
+  calc placeOn S (piKron L) σ τ = (∏ i : {i // i ∈ S}, f i) * ∏ i : {i // i ∉ S}, f i := by
+        rw [placeOn_apply, piKron_apply, h₁, h₂, mul_ite, mul_one, mul_zero]
+    _ = ∏ i, f i := by
+      convert Fintype.prod_subtype_mul_prod_subtype (· ∈ S) f
+    _ = _ := (piKron_apply _ σ τ).symm
+
+/-- The product operator with factor `B i` on the sites of `S` and the identity elsewhere is
+`(⨂_{i ∈ S} B i) ⊗ 1`. -/
+theorem piKron_ite_eq_placeOn (S : Finset ι) (B : ∀ i, Matrix (X i) (X i) ℂ) :
+    (piKron fun i ↦ if i ∈ S then B i else 1) = placeOn S (piKron fun i ↦ B i) := by
+  rw [placeOn_piKron]
+  rfl
+
+/-- The product operator with factor `B i` on the sites of `S` and the identity elsewhere is
+supported on `S`. -/
+theorem isSupportedOn_piKron_ite (S : Finset ι) (B : ∀ i, Matrix (X i) (X i) ℂ) :
+    (piKron fun i ↦ if i ∈ S then B i else 1).IsSupportedOn S := by
+  rw [piKron_ite_eq_placeOn]
+  exact isSupportedOn_placeOn S _
 
 end Place
 
@@ -296,6 +397,30 @@ theorem supportedOperators_inter (S T : Finset ι) :
 @[simp]
 theorem supportedOperators_univ : supportedOperators X (Finset.univ : Finset ι) = ⊤ :=
   eq_top_iff.mpr fun A _ ↦ isSupportedOn_univ A
+
+/-- The operators supported on `S` are spanned by the product operators whose factors are the
+identity off `S`. -/
+theorem supportedOperators_eq_span_piKron (S : Finset ι) :
+    Subalgebra.toSubmodule (supportedOperators X S).toSubalgebra =
+      Submodule.span ℂ (Set.range fun B : (∀ i, Matrix (X i) (X i) ℂ) ↦
+        piKron fun i ↦ if i ∈ S then B i else 1) := by
+  refine le_antisymm (fun A hA ↦ ?_) (Submodule.span_le.mpr ?_)
+  · obtain ⟨K, rfl⟩ := Matrix.isSupportedOn_iff_exists_placeOn.mp hA
+    rw [matrix_eq_sum_single K]
+    change AddMonoidHom.mk' (placeOn (X := X) S) (placeOn_add S) _ ∈ _
+    rw [map_sum]
+    refine Submodule.sum_mem _ fun a _ ↦ ?_
+    rw [map_sum]
+    refine Submodule.sum_mem _ fun b _ ↦ ?_
+    rw [AddMonoidHom.mk'_apply, ← mul_one (K a b), ← smul_eq_mul, ← smul_single, placeOn_smul]
+    refine Submodule.smul_mem _ _ (Submodule.subset_span
+      ⟨fun i ↦ if h : i ∈ S then single (a ⟨i, h⟩) (b ⟨i, h⟩) 1 else 1, ?_⟩)
+    dsimp only
+    rw [Matrix.piKron_ite_eq_placeOn, single_one_eq_piKron]
+    refine congrArg (placeOn S) (congrArg piKron (funext fun i ↦ ?_))
+    simp [i.2]
+  · rintro _ ⟨B, rfl⟩
+    exact Matrix.isSupportedOn_piKron_ite S B
 
 end Subalgebra
 
@@ -378,6 +503,26 @@ theorem opWeight_one [∀ i, DecidableEq (X i)] :
     (1 : Matrix (∀ i, X i) (∀ i, X i) ℂ).opWeight = 0 :=
   Nat.le_zero.mp ((isSupportedOn_one (∅ : Finset ι)).opWeight_le.trans (by simp))
 
+/-- An operator has empty least support exactly when it is a scalar multiple of the
+identity. -/
+theorem opSupport_eq_empty_iff [∀ i, DecidableEq (X i)] {A : Matrix (∀ i, X i) (∀ i, X i) ℂ} :
+    A.opSupport = ∅ ↔ ∃ c : ℂ, A = c • 1 := by
+  refine ⟨fun h ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
+  · have hA := isSupportedOn_opSupport A
+    rw [h] at hA
+    obtain ⟨K, rfl⟩ := isSupportedOn_iff_exists_placeOn.mp hA
+    have : Subsingleton (∀ i : {i // i ∈ (∅ : Finset ι)}, X i) :=
+      ⟨fun a b ↦ funext fun i ↦ absurd i.2 (Finset.notMem_empty _)⟩
+    let x : ∀ i : {i // i ∈ (∅ : Finset ι)}, X i := fun i ↦ absurd i.2 (Finset.notMem_empty _)
+    refine ⟨K x x, ?_⟩
+    rw [← placeOn_one ∅, ← placeOn_smul]
+    congr 1
+    ext a b
+    rw [Subsingleton.elim a x, Subsingleton.elim b x]
+    simp
+  · rw [hc]
+    exact Finset.subset_empty.mp (opSupport_subset_iff.mpr ((isSupportedOn_one ∅).smul c))
+
 end Weight
 
 end Matrix
@@ -429,16 +574,20 @@ theorem conjTranspose_mem_siteErrors {A : Matrix (∀ i, X i) (∀ i, X i) ℂ} 
   | add A B _ _ hA hB => rw [conjTranspose_add]; exact add_mem hA hB
   | smul c A _ hA => rw [conjTranspose_smul]; exact Submodule.smul_mem _ _ hA
 
--- SKEL unit=quantum.support size=S route=span induction in both arguments; on generators use
---   `Matrix.opWeight_mul_le`
+/-- If the register has at most `t` sites, every operator is a `t`-site error. -/
+theorem siteErrors_eq_top {t : ℕ} (h : Fintype.card ι ≤ t) : siteErrors X t = ⊤ :=
+  eq_top_iff.mpr fun A _ ↦ (isSupportedOn_univ A).mem_siteErrors (by rwa [Finset.card_univ])
+
 /-- The product of an `s`-site error and a `t`-site error is an `(s + t)`-site error. -/
 theorem mul_mem_siteErrors {A B : Matrix (∀ i, X i) (∀ i, X i) ℂ} {s t : ℕ}
     (hA : A ∈ siteErrors X s) (hB : B ∈ siteErrors X t) : A * B ∈ siteErrors X (s + t) := by
-  sorry
+  rw [siteErrors_eq_span] at *
+  have h := Submodule.mul_mem_mul hA hB
+  rw [Submodule.span_mul_span] at h
+  refine Submodule.span_mono ?_ h
+  rintro _ ⟨A, hA, B, hB, rfl⟩
+  exact (Matrix.opWeight_mul_le A B).trans (add_le_add hA hB)
 
--- SKEL unit=quantum.support size=M route=an operator supported on `S` with `|S| ≤ s + t` is
---   `K ⊗ 1`; split `S` into parts of sizes at most `s` and `t`, expand `K` in matrix units,
---   which factor as products of matrix units on the two parts
 /-- Every `(s + t)`-site error is a sum of products `Eᴴ * F` of an `s`-site error and a `t`-site
 error. This is the fact behind the converse of Corollary 2.8: products of pairs of errors of
 weight at most `t` span the errors of weight at most `2 t`
@@ -446,6 +595,21 @@ weight at most `t` span the errors of weight at most `2 t`
 theorem siteErrors_add_le_span_mul (s t : ℕ) :
     siteErrors X (s + t) ≤ Submodule.span ℂ
       {G | ∃ E ∈ siteErrors X s, ∃ F ∈ siteErrors X t, G = Eᴴ * F} := by
-  sorry
+  refine iSup_le fun S ↦ ?_
+  rw [supportedOperators_eq_span_piKron, Submodule.span_le]
+  rintro _ ⟨B, rfl⟩
+  obtain ⟨S₁, hS₁, hcard⟩ := Finset.exists_subset_card_eq (min_le_right s S.1.card)
+  have hS := S.2
+  refine Submodule.subset_span ⟨(piKron fun i ↦ if i ∈ S₁ then B i else 1)ᴴ,
+    (Matrix.isSupportedOn_piKron_ite S₁ B).conjTranspose.mem_siteErrors
+      (hcard ▸ min_le_left _ _),
+    piKron fun i ↦ if i ∈ S.1 \ S₁ then B i else 1,
+    (Matrix.isSupportedOn_piKron_ite _ B).mem_siteErrors
+      (by rw [Finset.card_sdiff_of_subset hS₁]; omega), ?_⟩
+  rw [conjTranspose_conjTranspose, piKron_mul]
+  refine congrArg piKron (funext fun i ↦ ?_)
+  by_cases h₁ : i ∈ S₁
+  · simp [h₁, hS₁ h₁]
+  · by_cases h : i ∈ S.1 <;> simp [h₁, h]
 
 end SiteErrors

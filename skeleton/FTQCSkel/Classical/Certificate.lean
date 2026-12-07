@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCSkel.Classical.Linear
 import Mathlib.Algebra.Field.ZMod
+import Mathlib.Data.Nat.Bitwise
 
 /-!
 # Certificates for explicit codes
@@ -186,6 +187,43 @@ structure SyndromePacking (K κ S : Type*) [Field K] where
 
 namespace SyndromePacking
 
+/-- A word of `r` binary digits, read as a number with the digit `v i` at the place `2 ^ i`,
+is less than `2 ^ r`. -/
+theorem bitmask_sum_lt_two_pow : ∀ {r : ℕ} (v : Fin r → ZMod 2),
+    ∑ i : Fin r, (v i).val * 2 ^ (i : ℕ) < 2 ^ r
+  | 0, _ => by simp
+  | r + 1, v => by
+    rw [Fin.sum_univ_castSucc, pow_succ]
+    have h1 := bitmask_sum_lt_two_pow fun i : Fin r => v i.castSucc
+    have h2 : (v (Fin.last r)).val * 2 ^ r ≤ 1 * 2 ^ r :=
+      Nat.mul_le_mul_right _ (Nat.le_of_lt_succ (ZMod.val_lt _))
+    simp only [Fin.val_castSucc, Fin.val_last] at h1 h2 ⊢
+    omega
+
+/-- The binary digit at place `j` of the number with digits `v i` at the places `2 ^ i` is the
+digit `v j`, and zero beyond the length. -/
+theorem testBit_bitmask_sum : ∀ {r : ℕ} (v : Fin r → ZMod 2) (j : ℕ),
+    (∑ i : Fin r, (v i).val * 2 ^ (i : ℕ)).testBit j =
+      if h : j < r then decide (v ⟨j, h⟩ = 1) else false
+  | 0, _, j => by simp
+  | r + 1, v, j => by
+    have h2 : (v (Fin.last r)).val < 2 := ZMod.val_lt _
+    rw [Fin.sum_univ_castSucc]
+    simp only [Fin.val_castSucc, Fin.val_last]
+    rw [add_comm, mul_comm, Nat.testBit_two_pow_mul_add _
+      (bitmask_sum_lt_two_pow fun i : Fin r => v i.castSucc), testBit_bitmask_sum]
+    rcases lt_trichotomy j r with hj | rfl | hj
+    · simp [hj, Nat.lt_succ_of_lt hj]
+    · have hl : (⟨j, Nat.lt_succ_self j⟩ : Fin (j + 1)) = Fin.last j := rfl
+      simp only [lt_irrefl, dite_false, Nat.sub_self, Nat.testBit_zero, Nat.lt_succ_self,
+        dite_true, hl]
+      generalize v (Fin.last j) = a at h2 ⊢
+      revert a; decide
+    · have hj' : ¬ j < r + 1 := by omega
+      simp only [hj', dite_false, (lt_asymm hj)]
+      have h4 : 2 ^ 1 ≤ 2 ^ (j - r) := Nat.pow_le_pow_right two_pos (by omega)
+      exact Nat.testBit_eq_false_of_lt (h2.trans_le h4)
+
 /-- Syndromes stored as functions, with no packing. Evaluation is slow; this packing is for
 short codes. -/
 def function (K κ : Type*) [Field K] [DecidableEq K] [Fintype κ] :
@@ -207,15 +245,27 @@ def bitmask (r : ℕ) : SyndromePacking (ZMod 2) (Fin r) ℕ where
   add := Nat.xor
   smul a s := if a = 0 then 0 else s
   isZero s := s == 0
-  -- SKEL unit=classical.certificate size=S route=a sum of distinct powers of two is not zero
-  isZero_enc := by
-    sorry
-  -- SKEL unit=classical.certificate size=M route=Nat.eq_of_testBit_eq, testBit of the digit sum
-  add_enc := by
-    sorry
-  -- SKEL unit=classical.certificate size=S route=cases a = 0 or a = 1 in ZMod 2
-  smul_enc := by
-    sorry
+  isZero_enc v := by
+    simp only [beq_iff_eq, Finset.sum_eq_zero_iff, Finset.mem_univ, true_imp_iff, mul_eq_zero,
+      pow_eq_zero_iff', OfNat.ofNat_ne_zero, false_and, or_false, ZMod.val_eq_zero]
+    exact ⟨funext, fun h i => congrFun h i⟩
+  add_enc u v := by
+    refine Nat.eq_of_testBit_eq fun j => ?_
+    change (_ ^^^ _ : ℕ).testBit j = _
+    rw [Nat.testBit_xor, testBit_bitmask_sum, testBit_bitmask_sum, testBit_bitmask_sum]
+    split_ifs
+    · have key : ∀ a b : ZMod 2, (decide (a = 1) ^^ decide (b = 1)) = decide (a + b = 1) := by
+        decide
+      exact key _ _
+    · rfl
+  smul_enc a v := by
+    by_cases ha : a = 0
+    · simp [ha]
+    · have ha1 : a = 1 := by
+        generalize a = b at ha ⊢
+        revert b
+        decide
+      simp [ha1]
 
 end SyndromePacking
 
