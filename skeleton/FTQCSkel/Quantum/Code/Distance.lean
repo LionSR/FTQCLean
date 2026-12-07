@@ -41,8 +41,9 @@ Theorem 2.10 (p. 39).
 * `QCode.distGE_iff_corrects_supportedOperators`: distance at least `d` exactly when, for every
   set of fewer than `d` sites, the code corrects all errors supported on it (Theorem 2.10 for
   located errors).
-* `QCode.distance_eq_top_of_finrank_le_one`, `QCode.distance_le_card_of_two_le_finrank`: the
-  degenerate cases.
+* `QCode.distance_eq_top_of_finrank_le_one`, `QCode.distance_le_card_of_two_le_finrank`,
+  `QCode.distance_eq_top_iff`: the distance is `⊤` exactly for codes of dimension at most one,
+  and otherwise at most the number of sites.
 -/
 
 open Matrix
@@ -70,6 +71,7 @@ theorem distGE_iff_opWeight {Q : QCode (∀ i, X i)} {d : ℕ} :
   ⟨fun h E hE ↦ h E.opSupport hE (isSupportedOn_opSupport E),
     fun h _ hS _ hE ↦ h _ ((Matrix.IsSupportedOn.opWeight_le hE).trans_lt hS)⟩
 
+/-- Distance at least `d` implies distance at least every `d' ≤ d`. -/
 theorem DistGE.mono {Q : QCode (∀ i, X i)} {d d' : ℕ} (h : DistGE Q d) (hd : d' ≤ d) :
     DistGE Q d' :=
   fun S hS ↦ h S (hS.trans_le hd)
@@ -79,6 +81,7 @@ theorem DistGE.anti {Q Q' : QCode (∀ i, X i)} {d : ℕ} (h : DistGE Q' d) (hQ 
     DistGE Q d :=
   fun S hS ↦ (h S hS).trans (detectable_antitone hQ)
 
+/-- Every code has distance at least `0`. -/
 @[simp]
 theorem distGE_zero (Q : QCode (∀ i, X i)) : DistGE Q 0 :=
   fun _ hS ↦ absurd hS (Nat.not_lt_zero _)
