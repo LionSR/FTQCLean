@@ -64,6 +64,62 @@ structure Tableau (ι : Type*) [Fintype ι] where
   isSymplecticFamily : (Symp.form (ι := ι) (K := F2)).IsSymplecticFamily
     (fun j => (xImg j).toSymp) (fun j => (zImg j).toSymp)
 
+namespace Symp
+
+variable {ι : Type*} [DecidableEq ι]
+
+/-- The coordinate vector of the `X` part at `j` is the vector of `X_j`. -/
+theorem mk_single_zero (j : ι) : Symp.mk (Pi.single j (1 : F2)) 0 = Pi.single (Sum.inl j) 1 := by
+  ext (i | i) <;> simp [Symp.mk, Pi.single_apply]
+
+/-- The coordinate vector of the `Z` part at `j` is the vector of `Z_j`. -/
+theorem mk_zero_single (j : ι) : Symp.mk 0 (Pi.single j (1 : F2)) = Pi.single (Sum.inr j) 1 := by
+  ext (i | i) <;> simp [Symp.mk, Pi.single_apply]
+
+end Symp
+
+namespace Pauli
+
+section Coordinates
+
+variable {ι : Type*} [DecidableEq ι]
+
+/-- The Pauli operator with trivial phase at the coordinate vector `Sum.inl j` is `X_j`. -/
+theorem ofSymp_single_inl (j : ι) :
+    (ofSymp (Pi.single (Sum.inl j) (1 : F2)) : Pauli ι) = X j := by
+  refine GenPauli.ext ?_ ?_ rfl <;> funext i <;> simp [Pi.single_apply]
+
+/-- The Pauli operator with trivial phase at the coordinate vector `Sum.inr j` is `Z_j`. -/
+theorem ofSymp_single_inr (j : ι) :
+    (ofSymp (Pi.single (Sum.inr j) (1 : F2)) : Pauli ι) = Z j := by
+  refine GenPauli.ext ?_ ?_ rfl <;> funext i <;> simp [Pi.single_apply]
+
+end Coordinates
+
+variable {ι : Type*} [Fintype ι]
+
+/-- An endomorphism of the Pauli group that fixes every phase is injective: a nontrivial
+element of its kernel would be a phase, which is fixed, or would anticommute with some `Q`,
+and then the image of `Q` would equal its negative. -/
+theorem injective_of_forall_map_scalar (f : Pauli ι →* Pauli ι)
+    (hf : ∀ k, f (scalar k) = scalar k) : Function.Injective f := by
+  rw [injective_iff_map_eq_one]
+  intro P hP
+  by_cases hc : P ∈ Subgroup.center (Pauli ι)
+  · rw [center_eq] at hc
+    obtain ⟨a, rfl⟩ := hc
+    rw [GenPauli.scalarHom_apply, hf] at hP
+    exact hP
+  · rw [Subgroup.mem_center_iff] at hc
+    push Not at hc
+    obtain ⟨Q, hQ⟩ := hc
+    have h := congrArg f ((commute_or_mul_eq_neg_mul Q P).resolve_left hQ)
+    rw [GenPauli.neg_eq_scalar_mul, map_mul, map_mul, map_mul, hf, hP, mul_one, one_mul,
+      ← GenPauli.neg_eq_scalar_mul] at h
+    exact absurd h.symm (GenPauli.neg_ne_self _)
+
+end Pauli
+
 namespace Tableau
 
 open Pauli
@@ -79,16 +135,22 @@ theorem ext {T T' : Tableau ι} (hx : ∀ j, T.xImg j = T'.xImg j)
 
 variable [DecidableEq ι]
 
--- SKEL unit=clifford.tableau size=S route=`Pauli.existsUnique_hom` with `c = scalar 1`:
---   squares from `isHermitian_iff_mul_self`, commutation from `Pauli.commute_iff` and the
---   fields of `isSymplecticFamily`, the anticommutation from `Pauli.mul_eq_neg_mul_iff`
---   (`scalar 1 ^ 2 = -1`), centrality from `GenPauli.scalar_commute`
 /-- A tableau extends to a unique endomorphism of the Pauli group that fixes `i` (Gottesman,
 Procedure 6.1, p. 91, at the level of the Pauli group). -/
 theorem existsUnique_hom (T : Tableau ι) :
     ∃! f : Pauli ι →* Pauli ι,
       f (scalar 1) = scalar 1 ∧ (∀ j, f (X j) = T.xImg j) ∧ ∀ j, f (Z j) = T.zImg j := by
-  sorry
+  have h2 : (scalar 1 : Pauli ι) ^ 2 = scalar 2 := by
+    rw [pow_two, ← GenPauli.scalar_add]; rfl
+  refine Pauli.existsUnique_hom (scalar 1) T.xImg T.zImg (Pauli.pow_four _)
+    (fun j => GenPauli.scalar_commute 1 _) (fun j => GenPauli.scalar_commute 1 _)
+    (fun j => GenPauli.isHermitian_iff_mul_self.1 (T.isHermitian_xImg j))
+    (fun j => GenPauli.isHermitian_iff_mul_self.1 (T.isHermitian_zImg j))
+    (fun i j => Pauli.commute_iff.2 (T.isSymplecticFamily.apply_x_x i j))
+    (fun i j => Pauli.commute_iff.2 (T.isSymplecticFamily.apply_z_z i j))
+    (fun i j h => Pauli.commute_iff.2 (T.isSymplecticFamily.apply_z_x_of_ne i j h)) fun j => ?_
+  rw [Pauli.mul_eq_neg_mul_iff.2 (T.isSymplecticFamily.apply_z_x_self j),
+    GenPauli.neg_eq_scalar_mul, h2]
 
 /-- The endomorphism of the Pauli group that fixes the phases and sends the generators to the
 entries of the tableau. It is bijective (`Tableau.toHom_bijective`). -/
@@ -104,20 +166,15 @@ theorem toHom_scalar_one (T : Tableau ι) : T.toHom (scalar 1) = scalar 1 :=
 @[simp] theorem toHom_Z (T : Tableau ι) (j : ι) : T.toHom (Z j) = T.zImg j :=
   (Classical.choose_spec T.existsUnique_hom.exists).2.2 j
 
--- SKEL unit=clifford.tableau size=S route=`scalar k` is a power of `scalar 1`
---   (`GenPauli.scalarHom`, `pow_phase`), then `map_pow` and `toHom_scalar_one`
 /-- The endomorphism of a tableau fixes every phase. -/
 @[simp] theorem toHom_scalar (T : Tableau ι) (k : ZMod 4) : T.toHom (scalar k) = scalar k := by
-  sorry
+  have h : (scalar 1 : Pauli ι) ^ k.val = scalar k := by
+    rw [GenPauli.scalar_pow, nsmul_one, ZMod.natCast_zmod_val]
+  rw [← h, map_pow, toHom_scalar_one]
 
--- SKEL unit=clifford.tableau size=M route=the map induced on vectors sends the standard basis to
---   the symplectic family of the tableau, which is linearly independent
---   (`IsSymplecticFamily.linearIndependent`), so `toSymp (toHom P) = 0` forces `toSymp P = 0`;
---   then `P` is a phase, fixed by `toHom_scalar`; so the kernel is trivial; a finite injective
---   self-map is bijective (`Finite.injective_iff_bijective`)
 /-- The endomorphism of a tableau is bijective. -/
-theorem toHom_bijective (T : Tableau ι) : Function.Bijective T.toHom := by
-  sorry
+theorem toHom_bijective (T : Tableau ι) : Function.Bijective T.toHom :=
+  Finite.injective_iff_bijective.1 (Pauli.injective_of_forall_map_scalar _ T.toHom_scalar)
 
 /-- The phase-fixing automorphism of the Pauli group with a given tableau (Gottesman, Theorem
 6.3, p. 93, at the level of the Pauli group). -/
@@ -228,14 +285,19 @@ def ofSymplectic (A : Matrix.symplecticGroup ι F2) : Tableau ι where
       rw [toSymp_herm, toSymp_herm, hA]
       exact hs.apply_z_x_of_ne i j h
 
--- SKEL unit=clifford.tableau size=S route=compare columns: by `PauliAut.symplecticMatrix_apply`
---   and `toPauliAut_X`, `toPauliAut_Z`, the column at `Sum.inl j` is
---   `toSymp (herm (A *ᵥ e))` `= A *ᵥ e` with `e` the coordinate vector (`ofSymp` of a coordinate
---   vector is `X j` or `Z j`); `mulVec_single_one`
 /-- The automorphism of the tableau `ofSymplectic A` has symplectic matrix `A`. -/
 theorem toSymplectic_ofSymplectic (A : Matrix.symplecticGroup ι F2) :
     PauliAut.toSymplectic (ofSymplectic A).toPauliAut = A := by
-  sorry
+  apply Subtype.ext
+  ext r (j | j)
+  · rw [PauliAut.coe_toSymplectic, PauliAut.symplecticMatrix_apply, ofSymp_single_inl,
+      toPauliAut_X]
+    simp only [ofSymplectic, toSymp_herm, Symp.mk_single_zero, mulVec_single_one]
+    rfl
+  · rw [PauliAut.coe_toSymplectic, PauliAut.symplecticMatrix_apply, ofSymp_single_inr,
+      toPauliAut_Z]
+    simp only [ofSymplectic, toSymp_herm, Symp.mk_zero_single, mulVec_single_one]
+    rfl
 
 end Tableau
 

@@ -76,10 +76,6 @@ noncomputable def Clifford (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Subgroup (Matrix.unitaryGroup (ι → F2) ℂ) :=
   Subgroup.normalizer ((Pauli.toUnitary (ι := ι)).range : Set (Matrix.unitaryGroup (ι → F2) ℂ))
 
--- SKEL unit=clifford.matrix.group size=M route=`W = Vᴴ * U` commutes with every element of `S`,
---   hence with the span, hence with every matrix; so `W` is scalar
---   (`Matrix.mem_range_scalar_iff_commute_single` or the center of the matrix algebra); `W` is
---   unitary, so the scalar has modulus one; for an empty index type take `c = 1`
 /-- For matrices `U`, `V` and a set `S` of matrices spanning the whole matrix algebra: if `U`
 and `V` are unitary and have the same action by conjugation on `S`, then `U = c V` for a phase
 `c` (Gottesman, Theorem 6.1, p. 90, for an arbitrary spanning set in place of the Pauli group;
@@ -88,13 +84,60 @@ theorem Matrix.exists_smul_eq_of_forall_conj_eq {n : Type*} [Fintype n] [Decidab
     {S : Set (Matrix n n ℂ)} (hS : Submodule.span ℂ S = ⊤) {U V : Matrix n n ℂ}
     (hU : U ∈ Matrix.unitaryGroup n ℂ) (hV : V ∈ Matrix.unitaryGroup n ℂ)
     (h : ∀ A ∈ S, U * A * Uᴴ = V * A * Vᴴ) : ∃ c : ℂ, star c * c = 1 ∧ U = c • V := by
-  sorry
+  rcases isEmpty_or_nonempty n with hn | ⟨⟨i⟩⟩
+  · exact ⟨1, by simp, Subsingleton.elim _ _⟩
+  have hU' : Uᴴ * U = 1 := by simpa [Matrix.star_eq_conjTranspose] using
+    (Matrix.mem_unitaryGroup_iff').mp hU
+  have hV' : V * Vᴴ = 1 := by simpa [Matrix.star_eq_conjTranspose] using
+    (Matrix.mem_unitaryGroup_iff).mp hV
+  have hV'' : Vᴴ * V = 1 := by simpa [Matrix.star_eq_conjTranspose] using
+    (Matrix.mem_unitaryGroup_iff').mp hV
+  set W := Vᴴ * U with hW
+  let f : Matrix n n ℂ →ₗ[ℂ] Matrix n n ℂ := LinearMap.mulLeft ℂ W - LinearMap.mulRight ℂ W
+  have hSf : S ⊆ LinearMap.ker f := by
+    intro A hA
+    have key : W * A = A * W := by
+      calc W * A = Vᴴ * (U * A * Uᴴ) * U := by
+            simp only [hW, Matrix.mul_assoc, hU', Matrix.mul_one]
+        _ = Vᴴ * (V * A * Vᴴ) * U := by rw [h A hA]
+        _ = A * W := by
+            simp only [hW, ← Matrix.mul_assoc, hV'', Matrix.one_mul]
+    change W * A - A * W = 0
+    rw [key, sub_self]
+  have hcomm : W ∈ Set.center (Matrix n n ℂ) := by
+    rw [Semigroup.mem_center_iff]
+    intro B
+    have hB : B ∈ LinearMap.ker f := by
+      have := Submodule.span_le.mpr hSf
+      rw [hS] at this
+      exact this Submodule.mem_top
+    simpa [f, sub_eq_zero, eq_comm] using hB
+  rw [Matrix.center_eq_range] at hcomm
+  obtain ⟨c, hc⟩ := hcomm
+  have hUc : U = c • V := by
+    rw [← Matrix.one_mul U, ← hV', Matrix.mul_assoc, ← hW, ← hc, Matrix.scalar_apply,
+      ← Matrix.smul_one_eq_diagonal, Matrix.mul_smul, Matrix.mul_one]
+  refine ⟨c, ?_, hUc⟩
+  have := hU'
+  rw [hUc, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, hV'', smul_smul] at this
+  simpa using congrFun (congrFun this i) i
 
 namespace Clifford
 
 open Pauli
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- An element of the unitary group times its conjugate transpose is the identity. -/
+theorem mul_conjTranspose_self (U : Matrix.unitaryGroup (ι → F2) ℂ) :
+    (U : Matrix (ι → F2) (ι → F2) ℂ) * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ = 1 :=
+  Unitary.mul_star_self_of_mem U.2
+
+/-- The conjugate transpose of an element of the unitary group times the element is the
+identity. -/
+theorem conjTranspose_mul_self (U : Matrix.unitaryGroup (ι → F2) ℂ) :
+    (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ * (U : Matrix (ι → F2) (ι → F2) ℂ) = 1 :=
+  Unitary.star_mul_self_of_mem U.2
 
 /-- Two unitaries with the same action by conjugation on the Pauli group differ by a phase
 (Gottesman, Theorem 6.1, p. 90). The unitaries need not be in the Clifford group. -/
@@ -105,17 +148,28 @@ theorem exists_smul_eq_of_forall_conj_eq {U V : Matrix (ι → F2) (ι → F2) �
   Matrix.exists_smul_eq_of_forall_conj_eq span_range_toMatrix_herm hU hV
     (by rintro _ ⟨v, rfl⟩; exact h _)
 
--- SKEL unit=clifford.matrix.group size=M route=`Subgroup.mem_normalizer_iff`; conjugation by `U`
---   is injective and maps the finite set `range toUnitary` into itself, hence onto itself
---   (`Finite.injective_iff_surjective`), which gives the two-sided condition; `U⁻¹ = Uᴴ` in the
---   unitary group
 /-- A unitary is in the Clifford group exactly when it conjugates every Pauli matrix to a Pauli
 matrix (Gottesman, eq. (6.2), p. 88). -/
 theorem mem_iff {U : Matrix.unitaryGroup (ι → F2) ℂ} :
     U ∈ Clifford ι ↔ ∀ P : Pauli ι, ∃ Q : Pauli ι,
       (U : Matrix (ι → F2) (ι → F2) ℂ) * toMatrix P * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ =
         toMatrix Q := by
-  sorry
+  constructor
+  · intro hU P
+    obtain ⟨Q, hQ⟩ := (hU (toUnitary P)).mp ⟨P, rfl⟩
+    exact ⟨Q, (congrArg Subtype.val hQ).symm⟩
+  · intro h
+    choose φ hφ using h
+    have hφ' : ∀ P, U * toUnitary P * U⁻¹ = toUnitary (φ P) := fun P => Subtype.ext (hφ P)
+    have hinj : Function.Injective φ := fun P P' hPP' => toUnitary_injective <|
+      mul_left_cancel (mul_right_cancel ((hφ' P).trans (hPP' ▸ (hφ' P').symm)))
+    intro M
+    constructor
+    · rintro ⟨P, rfl⟩
+      exact ⟨φ P, (hφ' P).symm⟩
+    · rintro ⟨Q, hQ⟩
+      obtain ⟨P, rfl⟩ := (Finite.injective_iff_surjective.mp hinj) Q
+      exact ⟨P, mul_left_cancel (mul_right_cancel ((hφ' P).trans hQ))⟩
 
 /-- The Pauli group inside the Clifford group. -/
 noncomputable def ofPauli : Pauli ι →* Clifford ι :=
@@ -132,23 +186,23 @@ noncomputable def conjMulAut : Clifford ι →* MulAut (Pauli ι) :=
   (MulAut.congr (equivRange (ι := ι)).symm).toMonoidHom.comp
     (Subgroup.normalizerMonoidHom (toUnitary (ι := ι)).range)
 
--- SKEL unit=clifford.matrix.group size=S route=unfold `conjMulAut`, `MulAut.congr`,
---   `Subgroup.normalizerMonoidHom` (`MulAut.conjNormal_apply`) and `equivRange`
---   (`MonoidHom.ofInjective`, `MulEquiv.apply_symm_apply`); in the unitary group `U⁻¹` is `Uᴴ`
 /-- The defining property of the action by conjugation: the matrix of the image of `P` under
 `U` is `U P U†`. -/
 theorem toMatrix_conjMulAut (U : Clifford ι) (P : Pauli ι) :
     toMatrix (conjMulAut U P) =
       ((U : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) * toMatrix P *
         ((U : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ)ᴴ := by
-  sorry
+  exact congrArg (fun x : (toUnitary (ι := ι)).range =>
+    ((x : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ))
+    ((equivRange (ι := ι)).apply_symm_apply
+      (Subgroup.normalizerMonoidHom (toUnitary (ι := ι)).range U (equivRange P)))
 
--- SKEL unit=clifford.matrix.group size=S route=`toMatrix_injective`; by `toMatrix_conjMulAut`
---   and `toMatrix_scalar` the matrix of the image is `U * (c • 1) * Uᴴ = c • 1`
 /-- Conjugation by a Clifford unitary fixes the phases. -/
 theorem conjMulAut_scalar (U : Clifford ι) (k : ZMod 4) :
     conjMulAut U (scalar k) = scalar k := by
-  sorry
+  apply toMatrix_injective
+  rw [toMatrix_conjMulAut, toMatrix_scalar, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul,
+    mul_conjTranspose_self]
 
 /-- The action of a Clifford unitary on the Pauli group by conjugation, `P ↦ U P U†`, as a
 homomorphism from the Clifford group to the phase-fixing automorphisms of the Pauli group
@@ -164,9 +218,6 @@ theorem toMatrix_conjAut (U : Clifford ι) (P : Pauli ι) :
         ((U : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ)ᴴ :=
   toMatrix_conjMulAut U P
 
--- SKEL unit=clifford.matrix.group size=S route=from `U * toMatrix P = toMatrix (φ P) * U` and
---   unitarity, `U * toMatrix P * Uᴴ = toMatrix (φ P)`; membership by `mem_iff`; then
---   `PauliAut.ext` and `toMatrix_injective` with `toMatrix_conjAut`
 /-- A unitary that intertwines every Pauli matrix `P` with the matrix of `φ P`, for a
 phase-fixing automorphism `φ` of the Pauli group, is in the Clifford group and acts on the Pauli
 group by `φ`. This is the way to show that a given gate is a Clifford gate with a given
@@ -176,25 +227,39 @@ theorem exists_conjAut_eq_of_forall_mul_eq {U : Matrix (ι → F2) (ι → F2) �
     (h : ∀ P : Pauli ι, U * toMatrix P = toMatrix (φ P) * U) :
     ∃ hC : (⟨U, hU⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈ Clifford ι,
       conjAut ⟨⟨U, hU⟩, hC⟩ = φ := by
-  sorry
+  have hconj : ∀ P : Pauli ι, U * toMatrix P * Uᴴ = toMatrix (φ P) := fun P => by
+    rw [h, Matrix.mul_assoc, mul_conjTranspose_self ⟨U, hU⟩, Matrix.mul_one]
+  exact ⟨mem_iff.mpr fun P => ⟨φ P, hconj P⟩,
+    PauliAut.ext fun P => toMatrix_injective ((toMatrix_conjAut _ P).trans (hconj P))⟩
 
--- SKEL unit=clifford.matrix.group size=S route=`PauliAut.ext`, `toMatrix_injective`,
---   `toMatrix_conjAut`, `coe_ofPauli`, `conjTranspose_toMatrix`, `map_mul`
 /-- A Pauli operator acts on the Pauli group as the inner automorphism. -/
 theorem conjAut_ofPauli (Q : Pauli ι) : conjAut (ofPauli Q) = PauliAut.inner Q := by
-  sorry
+  refine PauliAut.ext fun P => toMatrix_injective ?_
+  rw [toMatrix_conjAut, coe_ofPauli, conjTranspose_toMatrix, PauliAut.inner_apply, map_mul,
+    map_mul]
 
--- SKEL unit=clifford.matrix.group size=S route=`→`: `conjAut U = 1` means
---   `U * toMatrix P * Uᴴ = toMatrix P` for all `P` (`toMatrix_conjAut`); apply
---   `exists_smul_eq_of_forall_conj_eq` with `V = 1`. `←`: a scalar matrix commutes with
---   everything; `toMatrix_injective`
 /-- The kernel of the action by conjugation is the group of phases: a Clifford unitary acts
 trivially on the Pauli group exactly when it is a scalar matrix (Gottesman, Theorem 6.1,
 p. 90). -/
 theorem mem_ker_conjAut {U : Clifford ι} :
     U ∈ (conjAut (ι := ι)).ker ↔
       ∃ c : ℂ, ((U : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) = c • 1 := by
-  sorry
+  rw [MonoidHom.mem_ker]
+  constructor
+  · intro hU
+    obtain ⟨c, -, hc⟩ := exists_smul_eq_of_forall_conj_eq (U : Matrix.unitaryGroup _ ℂ).2
+      (Matrix.unitaryGroup (ι → F2) ℂ).one_mem fun P => by
+        rw [← toMatrix_conjAut, hU, PauliAut.one_apply, Matrix.conjTranspose_one,
+          Matrix.one_mul, Matrix.mul_one]
+    exact ⟨c, hc⟩
+  · rintro ⟨c, hc⟩
+    refine PauliAut.ext fun P => toMatrix_injective ?_
+    have hcomm : Commute ((U : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ)
+        (toMatrix P) := by
+      rw [hc]
+      exact (Commute.one_left _).smul_left c
+    rw [toMatrix_conjAut, hcomm.eq, Matrix.mul_assoc, mul_conjTranspose_self, Matrix.mul_one,
+      PauliAut.one_apply]
 
 /-- The binary symplectic matrix of a Clifford unitary (Gottesman, Section 6.1.4). -/
 noncomputable def toSymplectic : Clifford ι →* Matrix.symplecticGroup ι F2 :=

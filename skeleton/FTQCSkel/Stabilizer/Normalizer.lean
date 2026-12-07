@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCSkel.Stabilizer.Basic
+import Mathlib.FieldTheory.Finiteness
 
 /-!
 # The normalizer of a stabilizer
@@ -92,13 +93,16 @@ theorem toSympSubmodule_normalizer (S : StabCode ι) :
     refine ⟨GenPauli.ofSymp v, mem_normalizer_iff_toSymp.2 ?_, GenPauli.toSymp_ofSymp v⟩
     rwa [GenPauli.toSymp_ofSymp]
 
--- SKEL unit=stab.normalizer size=S route=`Subgroup.centralizer_le_normalizer` one way; if `P`
---   normalizes `S` and `Q ∈ S` then `P * Q * P⁻¹` is `Q` or `-Q`, and `-Q ∉ S` (`neg_notMem`)
 /-- The group of Pauli operators commuting with a stabilizer is its normalizer in the sense of
 group theory (Gottesman, Definition 3.7 and the remark after it, p. 49). -/
 theorem normalizer_eq_normalizer (S : StabCode ι) :
     S.normalizer = Subgroup.normalizer (S : Set (Pauli ι)) := by
-  sorry
+  refine le_antisymm (Subgroup.centralizer_le_normalizer _) fun P hP Q hQ => ?_
+  have hPQ : P * Q * P⁻¹ ∈ S := (Subgroup.mem_normalizer_iff.1 hP Q).1 hQ
+  rcases Pauli.commute_or_mul_eq_neg_mul P Q with h | h
+  · exact h.symm
+  · rw [h, neg_mul, mul_inv_cancel_right] at hPQ
+    exact absurd hPQ (S.neg_notMem hQ)
 
 /-- The dimension of the dual of `S.hat` is `n + k`. -/
 theorem finrank_dual_hat (S : StabCode ι) :
@@ -108,50 +112,75 @@ theorem finrank_dual_hat (S : StabCode ι) :
   rw [rank] at h2
   omega
 
--- SKEL unit=stab.normalizer size=M route=`P ↦ (P.toSymp, P.phase)` is a bijection from
---   `N(S)` to `Symp.dual S.hat × ZMod 4` (`mem_normalizer_iff_toSymp`); `finrank_dual_hat`
---   and `Module.card_eq_pow_finrank`
 /-- The normalizer of a stabilizer on `n` qubits with `k` encoded qubits has `4 * 2 ^ (n + k)`
 elements (Gottesman, Proposition 3.9, p. 53). -/
 theorem card_normalizer (S : StabCode ι) :
     Nat.card S.normalizer = 4 * 2 ^ (Fintype.card ι + S.numLogical) := by
-  sorry
+  let e : S.normalizer ≃ Symp.dual S.hat × ZMod 4 :=
+    { toFun := fun P => (⟨P.1.toSymp, mem_normalizer_iff_toSymp.1 P.2⟩, P.1.phase)
+      invFun := fun p => ⟨GenPauli.scalar p.2 * GenPauli.ofSymp p.1.1,
+        mem_normalizer_iff_toSymp.2 (by simp [p.1.2])⟩
+      left_inv := fun P => Subtype.ext (GenPauli.eq_scalar_mul_ofSymp P.1).symm
+      right_inv := fun p => Prod.ext (Subtype.ext (by simp)) (by simp [GenPauli.scalar_mul_eq]) }
+  rw [Nat.card_congr e, Nat.card_prod, Module.natCard_eq_pow_finrank (K := F2),
+    finrank_dual_hat, Nat.card_zmod, Nat.card_zmod, mul_comm]
 
--- SKEL unit=stab.normalizer size=S route=`finrank_dual_hat`, `hat_le_dual` and
---   `Submodule.eq_of_le_of_finrank_eq`
 /-- A stabilizer encodes no qubit exactly when its normalizer consists of its elements up to
 phases, that is, when its classes form a self-dual subspace (Gottesman, Definition 3.13, p. 57). -/
 theorem numLogical_eq_zero_iff (S : StabCode ι) :
     S.numLogical = 0 ↔ Symp.dual S.hat = S.hat := by
-  sorry
+  have h1 := S.finrank_dual_hat
+  have h2 := S.rank_add_numLogical
+  rw [rank] at h2
+  constructor
+  · intro h
+    exact (Submodule.eq_of_le_of_finrank_eq S.hat_le_dual (by omega)).symm
+  · intro h
+    rw [h] at h1
+    omega
 
 /-! ### Conjugates of a stabilizer -/
 
--- SKEL unit=stab.normalizer size=S route=`mem_conj_iff`: if `E` commutes with `S` both
---   stabilizers have the same elements; conversely `P ∈ S = S.conj E` and `-P ∉ S` force
---   `Commute E P`
 /-- Conjugation by `E` fixes a stabilizer exactly when `E` is in its normalizer
 (Gottesman, eqs. (3.15)-(3.16), p. 49). -/
 theorem conj_eq_self_iff {S : StabCode ι} {E : Pauli ι} : S.conj E = S ↔ E ∈ S.normalizer := by
-  sorry
+  constructor
+  · intro h Q hQ
+    have hQ' : Q ∈ S.conj E := h.symm ▸ hQ
+    rcases mem_conj_iff.1 hQ' with ⟨hc, _⟩ | ⟨_, hn⟩
+    · exact hc.symm
+    · exact absurd hn (S.neg_notMem hQ)
+  · intro hE
+    ext P
+    rw [mem_conj_iff]
+    constructor
+    · rintro (⟨_, hP⟩ | ⟨hc, hn⟩)
+      · exact hP
+      · exact absurd ((GenPauli.commute_congr rfl (GenPauli.toSymp_neg P)).1 (hE _ hn).symm) hc
+    · intro hP
+      exact Or.inl ⟨(hE P hP).symm, hP⟩
 
--- SKEL unit=stab.normalizer size=S route=`mem_conj`: both sides say `F⁻¹ * (E * Q * E⁻¹) * F`
---   runs over `S` when `Q` does
 /-- Conjugating twice is conjugating by the product (Gottesman, eqs. (3.15)-(3.16), p. 49). -/
 theorem conj_conj (E F : Pauli ι) (S : StabCode ι) : (S.conj E).conj F = S.conj (F * E) := by
-  sorry
+  ext P
+  rw [mem_conj, mem_conj, mem_conj, mul_inv_rev]
+  simp only [mul_assoc]
 
 @[simp] theorem conj_one (S : StabCode ι) : S.conj 1 = S :=
   conj_eq_self_iff.2 (one_mem _)
 
--- SKEL unit=stab.normalizer size=S route=apply `conj E⁻¹` to both sides and use `conj_conj`,
---   `conj_one`, `conj_eq_self_iff`
 /-- Two Pauli operators conjugate a stabilizer to the same stabilizer exactly when they differ
 by an element of the normalizer
 (Gottesman, Proposition 3.8, p. 52, in terms of the conjugated stabilizers). -/
 theorem conj_eq_conj_iff {S : StabCode ι} {E F : Pauli ι} :
     S.conj E = S.conj F ↔ E⁻¹ * F ∈ S.normalizer := by
-  sorry
+  rw [← conj_eq_self_iff]
+  constructor
+  · intro h
+    rw [← conj_conj, ← h, conj_conj, inv_mul_cancel, conj_one]
+  · intro h
+    calc S.conj E = (S.conj (E⁻¹ * F)).conj E := by rw [h]
+      _ = S.conj F := by rw [conj_conj, mul_inv_cancel_left]
 
 /-- A conjugate of a stabilizer has the same normalizer. -/
 theorem normalizer_conj (E : Pauli ι) (S : StabCode ι) :

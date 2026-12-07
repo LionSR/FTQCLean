@@ -162,10 +162,33 @@ theorem inner_apply_of_not_commute {Q P : Pauli ι} (h : ¬ Commute Q P) : inner
   rw [inner_apply, (Pauli.commute_or_mul_eq_neg_mul Q P).resolve_left h, neg_mul,
     mul_inv_cancel_right]
 
--- SKEL unit=clifford.pauliaut size=S route=`inner Q = 1` iff `Q` is central; `Pauli.center_eq`
 /-- Conjugation by `Q` is the identity exactly when `Q` is a phase. -/
 theorem inner_eq_one_iff {Q : Pauli ι} : inner Q = 1 ↔ ∃ k, Q = scalar k := by
-  sorry
+  have hc : Q ∈ Subgroup.center (Pauli ι) ↔ ∃ k, Q = scalar k := by
+    rw [Pauli.center_eq, MonoidHom.mem_range]
+    exact ⟨fun ⟨a, ha⟩ => ⟨a.toAdd, ha.symm⟩, fun ⟨k, hk⟩ => ⟨Multiplicative.ofAdd k, hk.symm⟩⟩
+  rw [← hc, Subgroup.mem_center_iff]
+  constructor
+  · intro h P
+    have := congrArg (fun ψ : PauliAut ι => ψ P) h
+    simp only [inner_apply, one_apply] at this
+    exact (mul_inv_eq_iff_eq_mul.1 this).symm
+  · intro h
+    refine ext fun P => ?_
+    rw [inner_apply, one_apply, ← h P, mul_inv_cancel_right]
+
+/-- Conjugation by `Q` fixes `P` when the vectors of `Q` and `P` are orthogonal. -/
+theorem inner_apply_of_form_eq_zero {Q P : Pauli ι} (h : Symp.form Q.toSymp P.toSymp = 0) :
+    inner Q P = P :=
+  inner_apply_of_commute (Pauli.commute_iff.2 h)
+
+/-- Conjugation by `Q` changes the sign of `P` when the vectors of `Q` and `P` are not
+orthogonal. -/
+theorem inner_apply_of_form_eq_one {Q P : Pauli ι} (h : Symp.form Q.toSymp P.toSymp = 1) :
+    inner Q P = -P :=
+  inner_apply_of_not_commute fun hc => by
+    rw [Pauli.commute_iff.1 hc] at h
+    exact zero_ne_one h
 
 /-- Conjugating a conjugation: `φ ∘ (conjugation by Q) ∘ φ⁻¹` is conjugation by `φ Q`. So the
 conjugations by Pauli operators form a normal subgroup of `PauliAut ι`. -/
@@ -196,35 +219,65 @@ def symplecticMatrix (φ : PauliAut ι) : Matrix (ι ⊕ ι) (ι ⊕ ι) F2 :=
 theorem symplecticMatrix_apply (φ : PauliAut ι) (r c : ι ⊕ ι) :
     φ.symplecticMatrix r c = (φ (ofSymp (Pi.single c 1))).toSymp r := rfl
 
--- SKEL unit=clifford.pauliaut size=M route=both sides are additive in `P.toSymp` and insensitive
---   to phases (`toSymp_mul`, `apply_scalar`, `toSymp_eq_iff`); check on `ofSymp (Pi.single c 1)`,
---   then expand `P.toSymp` as a sum of coordinate vectors (`mulVec` as a sum of columns)
+/-- The vector of the image of `ofSymp v` under an automorphism in `PauliAut ι`, as an additive
+map of `v`. -/
+def sympImage (φ : PauliAut ι) : Symp ι F2 →+ Symp ι F2 where
+  toFun v := (φ (ofSymp v)).toSymp
+  map_zero' := by
+    rw [show (ofSymp 0 : Pauli ι) = 1 from GenPauli.ext rfl rfl rfl, map_one, GenPauli.toSymp_one]
+  map_add' v w := by
+    rw [GenPauli.ofSymp_add, map_mul, map_mul, apply_scalar, GenPauli.toSymp_mul,
+      GenPauli.toSymp_mul, GenPauli.toSymp_scalar, zero_add]
+
+omit [DecidableEq ι] in
+/-- The value of `PauliAut.sympImage`. -/
+theorem sympImage_apply (φ : PauliAut ι) (v : Symp ι F2) :
+    φ.sympImage v = (φ (ofSymp v)).toSymp := rfl
+
 /-- The vector of the image of a Pauli operator is the symplectic matrix applied to its vector
 (Gottesman, eq. (6.51), p. 92). -/
 theorem toSymp_apply (φ : PauliAut ι) (P : Pauli ι) :
     (φ P).toSymp = φ.symplecticMatrix *ᵥ P.toSymp := by
-  sorry
+  have h : φ.sympImage = (Matrix.mulVecLin φ.symplecticMatrix).toAddMonoidHom := by
+    refine AddMonoidHom.functions_ext _ _ _ fun c x => ?_
+    rcases F2.eq_zero_or_eq_one x with rfl | rfl
+    · simp only [Pi.single_zero, map_zero]
+    · ext r
+      simp [sympImage_apply, symplecticMatrix_apply]
+  have hP : (φ P).toSymp = φ.sympImage P.toSymp := by
+    conv_lhs => rw [GenPauli.eq_scalar_mul_ofSymp P]
+    rw [map_mul, apply_scalar, GenPauli.toSymp_mul, GenPauli.toSymp_scalar, zero_add,
+      sympImage_apply]
+  rw [hP, h]
+  rfl
 
--- SKEL unit=clifford.pauliaut size=S route=`Symp.mem_symplecticGroup_iff`; write `v`, `w` as
---   `toSymp (ofSymp _)`, then `toSymp_apply` and `form_toSymp_apply`
+/-- The symplectic matrix applied to a vector `v` is the vector of the image of `ofSymp v`. -/
+theorem symplecticMatrix_mulVec (φ : PauliAut ι) (v : Symp ι F2) :
+    φ.symplecticMatrix *ᵥ v = (φ (ofSymp v)).toSymp := by
+  rw [toSymp_apply, GenPauli.toSymp_ofSymp]
+
 /-- The matrix of an automorphism in `PauliAut ι` is symplectic (Gottesman, eq. (6.54), p. 92).
 -/
 theorem symplecticMatrix_mem (φ : PauliAut ι) :
     φ.symplecticMatrix ∈ Matrix.symplecticGroup ι F2 := by
-  sorry
+  refine (Symp.mem_symplecticGroup_iff _).2 fun v w => ?_
+  rw [symplecticMatrix_mulVec, symplecticMatrix_mulVec, form_toSymp_apply,
+    GenPauli.toSymp_ofSymp, GenPauli.toSymp_ofSymp]
 
--- SKEL unit=clifford.pauliaut size=S route=entrywise from `symplecticMatrix_apply`, since
---   `toSymp (ofSymp v) = v`
+/-- The matrix of the identity automorphism is the identity matrix. -/
 @[simp] theorem symplecticMatrix_one : (1 : PauliAut ι).symplecticMatrix = 1 := by
-  sorry
+  ext r c
+  rw [symplecticMatrix_apply, one_apply, GenPauli.toSymp_ofSymp, Pi.single_apply,
+    Matrix.one_apply]
 
--- SKEL unit=clifford.pauliaut size=S route=column `c` of both sides: `toSymp_apply` for `φ` at
---   `ψ (ofSymp (Pi.single c 1))`, then `mulVec_mulVec`
 /-- The matrix of a composite is the product of the matrices, in the same order (Gottesman,
 Section 6.1.4, p. 92: `M_{VU} = M_V M_U`). -/
 @[simp] theorem symplecticMatrix_mul (φ ψ : PauliAut ι) :
     (φ * ψ).symplecticMatrix = φ.symplecticMatrix * ψ.symplecticMatrix := by
-  sorry
+  ext r c
+  rw [symplecticMatrix_apply, mul_apply, toSymp_apply φ, ← symplecticMatrix_mulVec ψ,
+    mulVec_mulVec, mulVec_single_one]
+  rfl
 
 /-- The homomorphism from the phase-fixing automorphisms of the Pauli group to the binary
 symplectic group (Gottesman, Section 6.1.4). Its kernel is `PauliAut.ker_toSymplectic` and it is
@@ -237,24 +290,65 @@ def toSymplectic : PauliAut ι →* Matrix.symplecticGroup ι F2 where
 @[simp] theorem coe_toSymplectic (φ : PauliAut ι) :
     (toSymplectic φ : Matrix (ι ⊕ ι) (ι ⊕ ι) F2) = φ.symplecticMatrix := rfl
 
--- SKEL unit=clifford.pauliaut size=S route=`toSymp_apply` in one direction; conversely take
---   `P = ofSymp v` and compare columns
 /-- An automorphism has trivial symplectic matrix exactly when it preserves the vector of every
 Pauli operator, that is, when it multiplies every Pauli operator by a phase. -/
 theorem toSymplectic_eq_one_iff {φ : PauliAut ι} :
     toSymplectic φ = 1 ↔ ∀ P, (φ P).toSymp = P.toSymp := by
-  sorry
+  rw [← Subtype.coe_inj, coe_toSymplectic, OneMemClass.coe_one]
+  constructor
+  · intro h P
+    rw [toSymp_apply, h, one_mulVec]
+  · intro h
+    ext r c
+    rw [symplecticMatrix_apply, h, GenPauli.toSymp_ofSymp, Pi.single_apply, Matrix.one_apply]
 
--- SKEL unit=clifford.pauliaut size=M route=`⊇` from `inner_apply_of_commute` and
---   `inner_apply_of_not_commute`. `⊆`: for `φ` in the kernel,
---   `φ (X j) = ± X j` and `φ (Z j) = ± Z j` (Hermitian images with the same vector,
---   `isHermitian_iff_eq_herm`); let `Q` have `z` part the signs of the `X j` and `x` part the
---   signs of the `Z j`; then `inner Q` agrees with `φ` on generators; conclude by `ext_gen`
+omit [DecidableEq ι] in
+/-- An automorphism preserving the vector of every Pauli operator sends a Hermitian operator `P`
+to `P` or `-P`. -/
+theorem apply_eq_or_eq_neg {φ : PauliAut ι} (h : ∀ P, (φ P).toSymp = P.toSymp) {P : Pauli ι}
+    (hP : P.IsHermitian) : φ P = P ∨ φ P = -P := by
+  have hP' := Pauli.isHermitian_iff_eq_herm.1 hP
+  have hφ := Pauli.isHermitian_iff_eq_herm.1 (φ.isHermitian_apply.2 hP)
+  rw [h P] at hφ
+  generalize herm P.toSymp = H at hP' hφ
+  rcases hP' with rfl | rfl <;> rcases hφ with hφ | hφ
+  · exact Or.inl hφ
+  · exact Or.inr hφ
+  · exact Or.inr (by rw [hφ, neg_neg])
+  · exact Or.inl hφ
+
 /-- An automorphism of the Pauli group that fixes the phases and sends every Pauli operator `P`
 to `±P` is conjugation by a Pauli operator: the kernel of `toSymplectic` is the range of `inner`
 (Gottesman, Proposition 6.2, p. 93, in its form for automorphisms; the form for unitaries is
 `Clifford.exists_smul_toMatrix_of_conj_eq_or_neg`). -/
 theorem ker_toSymplectic : (toSymplectic (ι := ι)).ker = (inner (ι := ι)).range := by
-  sorry
+  classical
+  ext φ
+  rw [MonoidHom.mem_ker, MonoidHom.mem_range, toSymplectic_eq_one_iff]
+  constructor
+  · intro h
+    let sX : ι → F2 := fun j => if φ (X j) = X j then 0 else 1
+    let sZ : ι → F2 := fun j => if φ (Z j) = Z j then 0 else 1
+    refine ⟨ofSymp (Symp.mk sZ sX), ext_gen (fun j => ?_) (fun j => ?_)⟩
+    · have hf : Symp.form (ofSymp (Symp.mk sZ sX) : Pauli ι).toSymp (X j : Pauli ι).toSymp =
+          sX j := by
+        rw [GenPauli.toSymp_ofSymp, GenPauli.X_def, GenPauli.toSymp_ofX, Symp.form_mk]
+        simp
+      rcases apply_eq_or_eq_neg h (Pauli.isHermitian_X j) with hφ | hφ
+      · rw [hφ, inner_apply_of_form_eq_zero (hf.trans (by simp [sX, hφ]))]
+      · rw [hφ, inner_apply_of_form_eq_one
+          (hf.trans (by simp [sX, hφ, GenPauli.neg_ne_self]))]
+    · have hf : Symp.form (ofSymp (Symp.mk sZ sX) : Pauli ι).toSymp (Z j : Pauli ι).toSymp =
+          sZ j := by
+        rw [GenPauli.toSymp_ofSymp, GenPauli.Z_def, GenPauli.toSymp_ofZ, Symp.form_mk]
+        simp
+      rcases apply_eq_or_eq_neg h (Pauli.isHermitian_Z j) with hφ | hφ
+      · rw [hφ, inner_apply_of_form_eq_zero (hf.trans (by simp [sZ, hφ]))]
+      · rw [hφ, inner_apply_of_form_eq_one
+          (hf.trans (by simp [sZ, hφ, GenPauli.neg_ne_self]))]
+  · rintro ⟨Q, rfl⟩ P
+    by_cases hc : Commute Q P
+    · rw [inner_apply_of_commute hc]
+    · rw [inner_apply_of_not_commute hc, GenPauli.toSymp_neg]
 
 end PauliAut
