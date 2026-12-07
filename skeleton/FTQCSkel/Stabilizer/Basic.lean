@@ -7,6 +7,7 @@ import FTQCLean.Pauli.Hermitian
 import FTQCLean.Pauli.Image
 import FTQCLean.Pauli.Tensor
 import Mathlib.Algebra.Group.Subgroup.Map
+import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.SetTheory.Cardinal.Finite
 
@@ -77,14 +78,31 @@ theorem neg_one_notMem_iff {S : Subgroup (Pauli ι)} :
     refine GenPauli.neg_one_ne_one (h _ hmem ?_)
     rw [GenPauli.toSymp_neg, GenPauli.toSymp_one]
 
--- SKEL unit=stab.basic size=S route=a noncentral element of the kernel has an anticommuting
---   partner `Q`, and then `P * Q * P⁻¹ * Q⁻¹ = -1` is in the kernel; a central element of the
---   kernel is a phase `scalar a` and `scalar (a + a)` is `1` or `-1`
 /-- A homomorphism between Pauli groups that sends `-1` to `-1` is injective: every nontrivial
 normal subgroup of a Pauli group contains `-1` (Gottesman, Definition 3.4, p. 46). -/
 theorem injective_of_map_neg_one (f : Pauli ι →* Pauli κ) (hf : f (-1) = -1) :
     Function.Injective f := by
-  sorry
+  have hker : (-1 : Pauli ι) ∉ f.ker := by
+    rw [MonoidHom.mem_ker, hf]; exact GenPauli.neg_one_ne_one
+  have h0 : ∀ P ∈ f.ker, P.toSymp = 0 := by
+    intro P hP
+    by_cases hc : ∀ Q : Pauli ι, Commute P Q
+    · have hcen : P ∈ Subgroup.center (Pauli ι) :=
+        Subgroup.mem_center_iff.2 fun Q => (hc Q).symm
+      rw [center_eq] at hcen
+      obtain ⟨a, rfl⟩ := hcen
+      exact GenPauli.toSymp_scalar _
+    · push Not at hc
+      obtain ⟨Q, hQ⟩ := hc
+      have hPQ := (commute_or_mul_eq_neg_mul P Q).resolve_left hQ
+      have h1 : (-1 : Pauli ι) = P * Q * (Q * P)⁻¹ := by
+        rw [hPQ, neg_mul, mul_inv_cancel]
+      exfalso
+      apply hker
+      rw [h1, MonoidHom.mem_ker, map_mul, map_inv, map_mul, map_mul, MonoidHom.mem_ker.1 hP,
+        one_mul, mul_one, mul_inv_cancel]
+  exact (injective_iff_map_eq_one f).2 fun P hP =>
+    neg_one_notMem_iff.1 hker P hP (h0 P hP)
 
 end Pauli
 
@@ -249,31 +267,46 @@ theorem rank_add_numLogical (S : StabCode ι) : S.rank + S.numLogical = Fintype.
 @[simp] theorem rank_bot : (⊥ : StabCode ι).rank = 0 := by
   rw [rank, hat_bot, finrank_bot]
 
--- SKEL unit=stab.basic size=S route=`P ↦ P.toSymp` is a bijection from `S` to `S.hat`
---   (`eq_of_toSymp_eq`, `mem_hat`); `Module.card_eq_pow_finrank` over `F2`
 /-- A stabilizer with `r` independent generators has `2 ^ r` elements (Gottesman, eq. (3.8),
 p. 47). -/
 theorem card_eq (S : StabCode ι) : Nat.card S = 2 ^ S.rank := by
-  sorry
+  classical
+  have e : S ≃ S.hat := Equiv.ofBijective (fun P => ⟨P.1.toSymp, toSymp_mem_hat P.2⟩)
+    ⟨fun P Q h => Subtype.ext (S.eq_of_toSymp_eq P.2 Q.2 (congrArg Subtype.val h)),
+      fun ⟨_, P, hP, h⟩ => ⟨⟨P, hP⟩, Subtype.ext h⟩⟩
+  have : Fintype S.hat := Fintype.ofFinite _
+  rw [Nat.card_congr e, Nat.card_eq_fintype_card, Module.card_eq_pow_finrank (K := F2),
+    ZMod.card, rank]
 
--- SKEL unit=stab.basic size=S route=`toSymp_mem_hat_iff` gives `scalar a * P ∈ S`; it is
---   Hermitian, so `a` is even by `Pauli.isHermitian_iff_phase`, and `scalar 2 * P = -P`
 /-- A Hermitian Pauli operator whose class lies in `S.hat` is in `S` up to sign
 (Gottesman, Definition 3.2, p. 45). -/
 theorem mem_or_neg_mem_of_isHermitian {S : StabCode ι} {P : Pauli ι} (hP : P.IsHermitian)
     (h : P.toSymp ∈ S.hat) : P ∈ S ∨ -P ∈ S := by
-  sorry
+  obtain ⟨a, ha⟩ := toSymp_mem_hat_iff.1 h
+  have hH := Pauli.isHermitian_iff_phase.1 (S.isHermitian ha)
+  have hP' := Pauli.isHermitian_iff_phase.1 hP
+  rw [GenPauli.scalar_mul_eq] at hH
+  simp only at hH
+  have key : a = 0 ∨ a = 2 := by
+    have h2 : a + a + (P.phase + P.phase) = 0 + (P.phase + P.phase) := by
+      calc a + a + (P.phase + P.phase) = a + P.phase + (a + P.phase) := by abel
+        _ = 0 + (P.phase + P.phase) := by rw [hH, hP', zero_add]
+    have hb : ∀ b : ZMod 4, b + b = 0 → b = 0 ∨ b = 2 := by decide
+    exact hb a (add_right_cancel h2)
+  rcases key with rfl | rfl
+  · left; rwa [GenPauli.scalar_zero, one_mul] at ha
+  · right; rwa [GenPauli.neg_eq_scalar_mul]
 
 /-- Stabilizers are ordered by inclusion, and so are their classes. -/
 theorem hat_mono {S T : StabCode ι} (h : S ≤ T) : S.hat ≤ T.hat :=
   Pauli.toSympSubmodule_mono fun _ hP => h hP
 
--- SKEL unit=stab.basic size=S route=by `eq_of_toSymp_eq` in `T` an element of `T` whose class
---   is in `S.hat` equals the element of `S` with that class
 /-- A stabilizer contained in another one with the same classes is equal to it
 (Gottesman, eq. (3.8), p. 47). -/
 theorem eq_of_le_of_hat_le {S T : StabCode ι} (h : S ≤ T) (h' : T.hat ≤ S.hat) : S = T := by
-  sorry
+  refine le_antisymm h fun P hP => ?_
+  obtain ⟨Q, hQ, hQP⟩ := h' (toSymp_mem_hat hP)
+  rwa [← T.eq_of_toSymp_eq (h hQ) hP hQP]
 
 /-! ### Images of stabilizers -/
 
@@ -296,13 +329,14 @@ theorem map_mem_map {f : Pauli ι →* Pauli κ} {hf : f (-1) = -1} {S : StabCod
     (hP : P ∈ S) : f P ∈ S.map f hf :=
   ⟨P, hP, rfl⟩
 
--- SKEL unit=stab.basic size=S route=`f` is injective, so `S` and its image have the same
---   number of elements; conclude with `card_eq` and injectivity of `2 ^ ·`
 /-- The image of a stabilizer has the same number of independent generators
 (Gottesman, eq. (3.8), p. 47). -/
 theorem rank_map (f : Pauli ι →* Pauli κ) (hf : f (-1) = -1) (S : StabCode ι) :
     (S.map f hf).rank = S.rank := by
-  sorry
+  have h : Nat.card (S.map f hf) = Nat.card S := Nat.card_congr
+    (S.toSubgroup.equivMapOfInjective f (Pauli.injective_of_map_neg_one f hf)).toEquiv.symm
+  rw [card_eq, card_eq] at h
+  exact Nat.pow_right_injective le_rfl h
 
 /-- The conjugate `E S E⁻¹` of a stabilizer by a Pauli operator `E`. It has the same classes as
 `S` and differs from `S` only by the signs of the elements that anticommute with `E`
@@ -321,20 +355,31 @@ theorem mem_conj {E : Pauli ι} {S : StabCode ι} {P : Pauli ι} :
     refine ⟨E⁻¹ * P * E, h, ?_⟩
     simp [MulAut.conj_apply, mul_assoc]
 
--- SKEL unit=stab.basic size=S route=`mem_conj`; `E⁻¹ * P * E` is `P` when `E` and `P` commute
---   and `-P` otherwise (`Pauli.commute_or_mul_eq_neg_mul`)
 /-- Conjugation by `E` keeps the elements of the stabilizer that commute with `E` and replaces
 the others by their negatives (Gottesman, eqs. (3.15)-(3.16), p. 49). -/
 theorem mem_conj_iff {E : Pauli ι} {S : StabCode ι} {P : Pauli ι} :
     P ∈ S.conj E ↔ (Commute E P ∧ P ∈ S) ∨ (¬ Commute E P ∧ -P ∈ S) := by
-  sorry
+  rw [mem_conj]
+  rcases Pauli.commute_or_mul_eq_neg_mul E P with hc | hc
+  · rw [mul_assoc, ← hc.eq, ← mul_assoc, inv_mul_cancel, one_mul]
+    simp [hc]
+  · have hc' : P * E = -(E * P) := by rw [hc, neg_neg]
+    have hn : ¬ Commute E P := fun h' => GenPauli.neg_ne_self (P * E) (h'.eq ▸ hc).symm
+    rw [mul_assoc, hc', mul_neg, ← mul_assoc, inv_mul_cancel, one_mul]
+    simp [hn]
 
--- SKEL unit=stab.basic size=S route=`mem_conj` and `toSymp (E⁻¹ * P * E) = toSymp P` in
---   characteristic two
 /-- Conjugation by a Pauli operator does not change the classes of a stabilizer
 (Gottesman, eqs. (3.15)-(3.16), p. 49). -/
 @[simp] theorem hat_conj (E : Pauli ι) (S : StabCode ι) : (S.conj E).hat = S.hat := by
-  sorry
+  have key : ∀ (A P : Pauli ι), (A * P * A⁻¹).toSymp = P.toSymp := fun A P => by
+    rw [GenPauli.toSymp_mul, GenPauli.toSymp_mul, GenPauli.toSymp_inv]; abel
+  ext v
+  simp only [mem_hat, mem_conj]
+  constructor
+  · rintro ⟨P, hP, rfl⟩
+    exact ⟨_, hP, by simp⟩
+  · rintro ⟨P, hP, rfl⟩
+    exact ⟨E * P * E⁻¹, by simp [mul_assoc, hP], key E P⟩
 
 @[simp] theorem rank_conj (E : Pauli ι) (S : StabCode ι) : (S.conj E).rank = S.rank := by
   rw [rank, hat_conj, rank]

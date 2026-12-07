@@ -167,15 +167,28 @@ theorem hadamardFun_mul (j : ι) (P Q : Pauli ι) :
     generalize P.phase = k; generalize Q.phase = k'
     revert d a b a' b' k k'; decide
 
--- SKEL unit=clifford.gates size=S route=as `hadamardFun_mul`: `ext`; the `x` and `z` parts by
---   cases on `i = j`; for the phase, `P.z ⬝ᵥ Q.x` changes by `P.x j * Q.x j`
---   (`dotProduct` of an update, as in `update_dotProduct_update`), then generalize the bits and
---   `decide` (`val (a + a') = val a + val a' + 2 a a'` in `ZMod 4`)
+/-- Updating one coordinate of the left factor of a dot product. -/
+private theorem update_dotProduct (a b : ι → F2) (i : ι) (u : F2) :
+    Function.update a i u ⬝ᵥ b = a ⬝ᵥ b + (u - a i) * b i := by
+  have h := update_dotProduct_update a b i i u (b i)
+  rw [Function.update_eq_self] at h
+  rw [h]; simp
+
 /-- The action of the phase gate on normal forms is multiplicative (Gottesman, eq. (6.9),
 p. 89, extended to all Pauli operators). -/
 theorem phaseFun_mul (j : ι) (P Q : Pauli ι) :
     phaseFun j (P * Q) = phaseFun j P * phaseFun j Q := by
-  sorry
+  ext i
+  · rfl
+  · by_cases h : i = j <;> simp [phaseFun, h]; ring
+  · change P.phase + Q.phase + F2.toPhase (P.z ⬝ᵥ Q.x) + ((P.x j + Q.x j).val : ZMod 4) =
+      P.phase + ((P.x j).val : ZMod 4) + (Q.phase + ((Q.x j).val : ZMod 4)) +
+        F2.toPhase (Function.update P.z j (P.z j + P.x j) ⬝ᵥ Q.x)
+    rw [update_dotProduct]
+    generalize P.z ⬝ᵥ Q.x = d
+    generalize P.x j = a; generalize P.z j = b; generalize Q.x j = a'
+    generalize P.phase = k; generalize Q.phase = k'
+    revert d a b a' k k'; decide
 
 theorem cnotFun_mul {c t : ι} (h : c ≠ t) (P Q : Pauli ι) :
     cnotFun c t (P * Q) = cnotFun c t P * cnotFun c t Q := by
@@ -192,14 +205,24 @@ theorem cnotFun_mul {c t : ι} (h : c ≠ t) (P Q : Pauli ι) :
     generalize P.z t = a; generalize Q.x c = a'; generalize P.z c = b; generalize Q.x t = b'
     revert d a b a' b'; decide
 
--- SKEL unit=clifford.gates size=S route=as `cnotFun_mul`: `ext`; for the phase, the dot product
---   of the doubly updated `z` part with `Q.x` is `P.z ⬝ᵥ Q.x + P.x b * Q.x a + P.x a * Q.x b`
---   (two uses of the update formula, `a ≠ b`), then generalize the bits and `decide`
 /-- The action of the controlled-`Z` on normal forms is multiplicative (Gottesman, eq. (6.18),
 p. 90, extended to all Pauli operators). -/
 theorem czFun_mul {a b : ι} (h : a ≠ b) (P Q : Pauli ι) :
     czFun a b (P * Q) = czFun a b P * czFun a b Q := by
-  sorry
+  ext i
+  · rfl
+  · by_cases ha : i = a <;> by_cases hb : i = b <;> simp [czFun, ha, hb, h] <;> ring
+  · change P.phase + Q.phase + F2.toPhase (P.z ⬝ᵥ Q.x) +
+        F2.toPhase ((P.x a + Q.x a) * (P.x b + Q.x b)) =
+      P.phase + F2.toPhase (P.x a * P.x b) + (Q.phase + F2.toPhase (Q.x a * Q.x b)) +
+        F2.toPhase (Function.update (Function.update P.z a (P.z a + P.x b)) b (P.z b + P.x a) ⬝ᵥ
+          Q.x)
+    rw [update_dotProduct, update_dotProduct, Function.update_of_ne h.symm]
+    generalize P.z ⬝ᵥ Q.x = d
+    generalize P.x a = xa; generalize P.x b = xb; generalize Q.x a = ya; generalize Q.x b = yb
+    generalize P.z a = za; generalize P.z b = zb
+    generalize P.phase = k; generalize Q.phase = k'
+    revert d xa xb ya yb za zb k k'; decide
 
 end Pauli
 
