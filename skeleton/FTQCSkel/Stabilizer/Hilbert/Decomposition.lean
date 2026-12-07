@@ -107,7 +107,7 @@ theorem decodedMatrix_gen (i : κ) :
 --   `(w, u)` collapses to `u = xs.2 + syndrome E'` (`Fintype.sum_prod_type`,
 --   `Finset.sum_ite_eq`), the two syndromes add (`syndrome_mul`) and the remaining sum over
 --   `w` is the product of the two logical matrices, equal to the matrix of
---   `logicalAction (E * E') xs.2` by `logicalAction_mul` and `Pauli.toMatrix_mul`
+--   `logicalAction (E * E') xs.2` by `logicalAction_mul` and `map_mul` for `Pauli.toMatrix`
 /-- Passing to logical and syndrome coordinates is multiplicative. -/
 theorem decodedMatrix_mul (E E' : Pauli ι) :
     F.decodedMatrix (E * E') = F.decodedMatrix E * F.decodedMatrix E' := by
