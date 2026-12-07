@@ -427,40 +427,73 @@ theorem hadamard_mul_hadamard (j : ι) : hadamard j * hadamard j = 1 :=
 theorem cnot_mul_cnot (c t : ι) (h : c ≠ t) : cnot c t h * cnot c t h = 1 :=
   ext fun P => cnotFun_cnotFun h P
 
--- SKEL unit=clifford.gates size=S route=`ext P`, then `ext i` on the three components, cases on
---   `i = j`; the phase is `P.phase + 2 * val (P.x j)`, and conjugation by `Z j` multiplies by
---   `(-1) ^ (P.x j)` (`inner_apply`, `GenPauli.mul_phase`)
 /-- The square of the phase gate acts on the Pauli group as conjugation by `Z`.
 
 **Book erratum:** the proof of Theorem 6.8 (p. 100) says `Z = (R_{π/4})^2`. As matrices
 `(R_{π/4})^2 = -iZ` (see `Clifford.phaseGate_mul_phaseGate`); the two agree only up to a phase,
 which is all that the conjugation action sees. -/
 theorem phaseGate_mul_phaseGate (j : ι) : phaseGate j * phaseGate j = inner (Z j) := by
-  sorry
+  refine ext fun P => ?_
+  ext i
+  · simp [phaseFun]
+  · by_cases h : i = j
+    · subst h
+      simp only [mul_apply, phaseGate_apply, phaseFun, Function.update_self, Function.update_idem,
+        inner_apply, GenPauli.mul_z, GenPauli.Z_z, GenPauli.inv_z, Pi.add_apply,
+        Pi.single_eq_same, Pi.neg_apply, ZMod.neg_eq_self_mod_two]
+      generalize P.z i = a; generalize P.x i = b; revert a b; decide
+    · simp [phaseFun, h]
+  · simp only [mul_apply, phaseGate_apply, phaseFun, ZMod.natCast_val, Function.update_self,
+      inner_apply, GenPauli.mul_phase, GenPauli.Z_phase, zero_add, GenPauli.Z_z,
+      single_dotProduct, one_mul, GenPauli.inv_phase, neg_zero, GenPauli.Z_x, dotProduct_zero,
+      F2.toPhase_zero, add_zero, GenPauli.mul_z, GenPauli.inv_x]
+    generalize P.x j = a; generalize P.phase = k; revert a k; decide
 
--- SKEL unit=clifford.gates size=S route=`ext_gen`; on `X i`, `Z i` with `i ≠ j` all three factors
---   act trivially; on `X j` and `Z j` follow the tables: `X → Z → Z → X → Y → -Y → ...`; or
---   `ext P` and a computation on the bits at `j` closed by `decide` after generalizing
 /-- `(R_{π/4} H)^3` acts trivially on the Pauli group: as a matrix it is a phase, an eighth root
 of unity for the usual normalizations (see `Clifford.phaseGate_mul_hadamard_pow_three`). -/
 theorem phaseGate_mul_hadamard_pow_three (j : ι) : (phaseGate j * hadamard j) ^ 3 = 1 := by
-  sorry
+  have key : ∀ P : Pauli ι, P.x j = 0 → P.z j = 0 →
+      ((phaseGate j * hadamard j) ^ 3) P = P := by
+    intro P hx hz
+    have hP : (phaseGate j * hadamard j) P = P := by
+      rw [mul_apply, hadamard_apply_of_eq_zero j hx hz, phaseGate_apply_of_eq_zero j hx]
+    rw [pow_succ, pow_succ, pow_one, mul_apply, mul_apply, hP, hP, hP]
+  refine ext_gen (fun i => ?_) (fun i => ?_) <;> by_cases h : i = j
+  · subst h
+    simp only [pow_succ, pow_zero, one_mul, mul_apply, hadamard_X, phaseGate_Z, hadamard_Z,
+      phaseGate_X, hadamard_Y, apply_neg, phaseGate_Y, neg_neg, one_apply]
+  · exact key _ (by simp [X, Ne.symm h]) (by simp [X])
+  · subst h
+    simp only [pow_succ, pow_zero, one_mul, mul_apply, hadamard_X, phaseGate_Z, hadamard_Z,
+      phaseGate_X, hadamard_Y, apply_neg, phaseGate_Y, neg_neg, one_apply]
+  · exact key _ (by simp [Z]) (by simp [Z, Ne.symm h])
 
--- SKEL unit=clifford.gates size=S route=`ext P`, then the three components; unfold `czFun`,
---   `cnotFun`, `hadamardFun` and reduce by cases on `i = a`, `i = b`; the phase is an identity
---   in the four bits `P.x a`, `P.z a`, `P.x b`, `P.z b`, closed by `decide`
 /-- The controlled-`Z` is the controlled-NOT conjugated by a Hadamard gate on the target
 (Gottesman, eq. (6.17), p. 90). -/
 theorem cz_eq (a b : ι) (h : a ≠ b) : cz a b h = hadamard b * cnot a b h * hadamard b := by
-  sorry
+  refine ext fun P => ?_
+  ext i
+  · by_cases ha : i = a <;> by_cases hb : i = b <;>
+      simp [czFun, cnotFun, hadamardFun, ha, hb, h, h.symm]
+  · by_cases ha : i = a <;> by_cases hb : i = b <;>
+      simp [czFun, cnotFun, hadamardFun, ha, hb, h, h.symm]
+  · simp only [cz_apply, czFun, mul_apply, hadamard_apply, hadamardFun, cnot_apply, cnotFun,
+      Function.update_self, ne_eq, h, not_false_eq_true, Function.update_of_ne,
+      Function.update_idem, h.symm, Function.update_eq_self]
+    generalize P.x a = u; generalize P.x b = v; generalize P.z b = w; generalize P.phase = k
+    revert u v w k; decide
 
--- SKEL unit=clifford.gates size=S route=`ext P`; all three gates leave the phase unchanged; the
---   `x` and `z` parts by cases on `i = a`, `i = b` (`Equiv.swap_apply_def`) and `a + a = 0`
 /-- The swap is a product of three controlled-NOT gates with alternating directions (Gottesman,
 eq. (6.20), p. 90). -/
 theorem swap_eq (a b : ι) (h : a ≠ b) :
     swap a b = cnot a b h * cnot b a h.symm * cnot a b h := by
-  sorry
+  refine ext fun P => ?_
+  ext i
+  · by_cases ha : i = a <;> by_cases hb : i = b <;>
+      simp [swap, cnotFun, Equiv.swap_apply_def, ha, hb, h, h.symm] <;> grind
+  · by_cases ha : i = a <;> by_cases hb : i = b <;>
+      simp [swap, cnotFun, Equiv.swap_apply_def, ha, hb, h, h.symm] <;> grind
+  · rfl
 
 end PauliAut
 
@@ -491,15 +524,13 @@ def cnotMatrix (c t : ι) : Matrix (ι ⊕ ι) (ι ⊕ ι) F2 :=
 def czMatrix (a b : ι) : Matrix (ι ⊕ ι) (ι ⊕ ι) F2 :=
   Matrix.fromBlocks 1 0 (Matrix.single a b 1 + Matrix.single b a 1) 1
 
--- SKEL unit=clifford.gates size=S route=`SymplecticGroup.mem_iff'`, `fromBlocks_transpose`,
---   `fromBlocks_multiply`, then `fromBlocks_inj`; each block identity is entrywise
 /-- A block matrix over a commutative ring is symplectic exactly when its blocks satisfy
 `Aᵀ C = Cᵀ A`, `Bᵀ D = Dᵀ B` and `Aᵀ D - Cᵀ B = 1` (Gottesman, Section 6.3, p. 103, where the
 conditions are listed over `Z_2`). -/
 theorem fromBlocks_mem_symplecticGroup_iff {R : Type*} [CommRing R] (A B C D : Matrix ι ι R) :
     Matrix.fromBlocks A B C D ∈ Matrix.symplecticGroup ι R ↔
-      Aᵀ * C = Cᵀ * A ∧ Bᵀ * D = Dᵀ * B ∧ Aᵀ * D - Cᵀ * B = 1 := by
-  sorry
+      Aᵀ * C = Cᵀ * A ∧ Bᵀ * D = Dᵀ * B ∧ Aᵀ * D - Cᵀ * B = 1 :=
+  SymplecticGroup.fromBlocks_mem_iff
 
 end Symp
 
@@ -509,30 +540,52 @@ open Pauli
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
--- SKEL unit=clifford.gates size=M route=entrywise from `symplecticMatrix_apply`: the column at
---   `Sum.inl i` is `toSymp (hadamardFun j (X i))`, at `Sum.inr i` it is
---   `toSymp (hadamardFun j (Z i))`; cases on the row block and on `i = j`
+omit [Fintype ι] in
+/-- The Pauli operator of the coordinate vector at `Sum.inl i` is `X_i`. -/
+private theorem ofSymp_single_inl (i : ι) :
+    (GenPauli.ofSymp (Pi.single (Sum.inl i) 1) : Pauli ι) = X i := by
+  ext k <;> simp [GenPauli.X, Pi.single_apply]
+
+omit [Fintype ι] in
+/-- The Pauli operator of the coordinate vector at `Sum.inr i` is `Z_i`. -/
+private theorem ofSymp_single_inr (i : ι) :
+    (GenPauli.ofSymp (Pi.single (Sum.inr i) 1) : Pauli ι) = Z i := by
+  ext k <;> simp [GenPauli.Z, Pi.single_apply]
+
 /-- The symplectic matrix of the Hadamard gate (Gottesman, eq. (6.79), p. 101). -/
 theorem symplecticMatrix_hadamard (j : ι) :
     (hadamard j).symplecticMatrix = Symp.hadamardMatrix j := by
-  sorry
+  ext (r | r) (c | c) <;>
+    simp [hadamardFun, Symp.hadamardMatrix,
+      symplecticMatrix_apply, ofSymp_single_inl, ofSymp_single_inr, GenPauli.toSymp,
+      GenPauli.X, GenPauli.Z, Pi.single_apply, Matrix.single_apply, Matrix.one_apply,
+      Function.update_apply] <;> grind
 
--- SKEL unit=clifford.gates size=S route=as `symplecticMatrix_hadamard`
 /-- The symplectic matrix of the phase gate (Gottesman, eq. (6.80), p. 101). -/
 theorem symplecticMatrix_phaseGate (j : ι) :
     (phaseGate j).symplecticMatrix = Symp.phaseMatrix j := by
-  sorry
+  ext (r | r) (c | c) <;>
+    simp [phaseFun, Symp.phaseMatrix,
+      symplecticMatrix_apply, ofSymp_single_inl, ofSymp_single_inr, GenPauli.toSymp,
+      GenPauli.X, GenPauli.Z, Pi.single_apply, Matrix.single_apply, Matrix.one_apply,
+      Function.update_apply] <;> grind
 
--- SKEL unit=clifford.gates size=S route=as `symplecticMatrix_hadamard`, with `c ≠ t`
 /-- The symplectic matrix of the controlled-NOT (Gottesman, eq. (6.81), p. 101). -/
 theorem symplecticMatrix_cnot (c t : ι) (h : c ≠ t) :
     (cnot c t h).symplecticMatrix = Symp.cnotMatrix c t := by
-  sorry
+  ext (r | r) (k | k) <;>
+    simp [cnotFun, Symp.cnotMatrix,
+      symplecticMatrix_apply, ofSymp_single_inl, ofSymp_single_inr, GenPauli.toSymp,
+      GenPauli.X, GenPauli.Z, Pi.single_apply, Matrix.single_apply, Matrix.one_apply,
+      Function.update_apply] <;> grind
 
--- SKEL unit=clifford.gates size=S route=as `symplecticMatrix_hadamard`, with `a ≠ b`
 /-- The symplectic matrix of the controlled-`Z`. -/
 theorem symplecticMatrix_cz (a b : ι) (h : a ≠ b) :
     (cz a b h).symplecticMatrix = Symp.czMatrix a b := by
-  sorry
+  ext (r | r) (k | k) <;>
+    simp [czFun, Symp.czMatrix,
+      symplecticMatrix_apply, ofSymp_single_inl, ofSymp_single_inr, GenPauli.toSymp,
+      GenPauli.X, GenPauli.Z, Pi.single_apply, Matrix.single_apply, Matrix.one_apply,
+      Function.update_apply] <;> grind
 
 end PauliAut
