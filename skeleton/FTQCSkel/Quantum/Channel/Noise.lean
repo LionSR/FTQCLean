@@ -38,6 +38,10 @@ Section 1.3, Definitions 1.6-1.10 (pp. 17-19).
 * `isTP_pauliChannel`, `isTP_dephasingChannel`, `isTP_depolarizingChannel`,
   `isTP_amplitudeDampingChannel`, `isTP_erasureChannel`: these are quantum channels.
 * `map_dephasingChannel`, `map_depolarizingChannel`: the formulas (1.11) and (1.20).
+* `KrausFamily.IsSiteErrors.comp`, `KrausFamily.isSiteErrors_pi`: compositions and
+  independent products of error maps on few sites.
+* `KrausFamily.IsSiteErrors.exists_map_map_eq_smul`: a decoder for all `t`-site errors undoes
+  every `t`-site error map up to a scalar (the algebraic half of Theorem 2.6).
 * `QCode.DistGE.corrects_of_isSiteErrors`, `QCode.DistGE.corrects_of_isErasures`: a code of
   distance at least `2 t + 1`, respectively `t + 1`, corrects the Kraus operators of every such
   channel.
@@ -261,6 +265,62 @@ linear combination of the erasure errors on one such set
 another, but no Kraus operator is a superposition of erasures of different sets. -/
 def KrausFamily.IsErasures (K : KrausFamily (∀ i, X i) (∀ i, Option (X i))) (t : ℕ) : Prop :=
   ∀ j, ∃ S : Finset ι, S.card ≤ t ∧ K.op j ∈ Submodule.span ℂ (Set.range (erasureOp (X := X) S))
+
+/-- Composing an `s`-site error map after a `t`-site error map gives an `(s + t)`-site error
+map: the weights of the Kraus operators add (Gottesman, Definition 1.9, p. 18). -/
+theorem KrausFamily.IsSiteErrors.comp {L K : KrausFamily (∀ i, X i) (∀ i, X i)} {s t : ℕ}
+    (hL : L.IsSiteErrors s) (hK : K.IsSiteErrors t) : (L.comp K).IsSiteErrors (s + t) :=
+  fun p ↦ mul_mem_siteErrors (hL p.1) (hK p.2)
+
+omit [∀ i, Fintype (X i)] in
+/-- A product operator whose factors off `S` are multiples of the identity is a multiple of
+the product operator with the same factors on `S` and the identity elsewhere. -/
+theorem piKron_eq_smul_piKron_ite (S : Finset ι) (B : ∀ i, Matrix (X i) (X i) ℂ) (c : ι → ℂ)
+    (hc : ∀ i ∉ S, B i = c i • 1) :
+    piKron B = (∏ i, if i ∈ S then 1 else c i) • piKron fun i ↦ if i ∈ S then B i else 1 := by
+  ext x y
+  simp only [piKron_apply, Matrix.smul_apply, smul_eq_mul, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  by_cases hi : i ∈ S
+  · simp [hi]
+  · simp [hi, hc i hi, one_apply]
+
+/-- An independent product of Kraus families in which every site outside a set `S` of at most
+`t` sites carries only multiples of the identity is a `t`-site error map
+(Gottesman, Definitions 1.8 and 1.9, pp. 17-18). -/
+theorem KrausFamily.isSiteErrors_pi {K : ∀ i, KrausFamily (X i) (X i)} {S : Finset ι} {t : ℕ}
+    (hS : S.card ≤ t) (hK : ∀ i ∉ S, ∀ k, ∃ c : ℂ, (K i).op k = c • 1) :
+    (KrausFamily.pi K).IsSiteErrors t := by
+  intro j
+  choose c hc using hK
+  change piKron (fun i ↦ (K i).op (j i)) ∈ _
+  rw [piKron_eq_smul_piKron_ite S _
+    (fun i ↦ if h : i ∈ S then 1 else c i h (j i)) fun i hi ↦ by simp [hi, hc i hi]]
+  exact ((isSupportedOn_piKron_ite S _).smul _).mem_siteErrors hS
+
+/-- A decoder for the errors `𝓔` acts on encoded states, after any Kraus family whose
+operators lie in `𝓔`, as multiplication by one scalar (Gottesman, Proposition 2.2, p. 31,
+summed over the Kraus operators). No trace preservation of the family is assumed. -/
+theorem IsQECCWith.exists_map_map_eq_smul {n m k : Type} [Fintype n] [Fintype m] [Fintype k]
+    [DecidableEq m] {U : Matrix n k ℂ} {D : KrausFamily m k} {𝓔 : Set (Matrix m n ℂ)}
+    (h : IsQECCWith U D 𝓔) {N : KrausFamily n m} (hN : ∀ i, N.op i ∈ 𝓔) :
+    ∃ c : ℂ, ∀ ρ : Matrix k k ℂ, D.map (N.map (U * ρ * Uᴴ)) = c • ρ := by
+  choose c hc using fun i ↦ h.map_conj (hN i)
+  refine ⟨∑ i, c i, fun ρ ↦ ?_⟩
+  rw [KrausFamily.map_apply N, map_sum, Finset.sum_smul]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← hc i ρ]
+  simp only [Matrix.mul_assoc]
+
+/-- **Exact correction of a `t`-site error map** (Gottesman, the algebraic half of
+Theorem 2.6, p. 34): a decoder for all `t`-site errors undoes, on encoded states and up to
+one scalar, every map whose Kraus operators are errors on at most `t` sites. -/
+theorem KrausFamily.IsSiteErrors.exists_map_map_eq_smul {k : Type} [Fintype k]
+    {U : Matrix (∀ i, X i) k ℂ} {D : KrausFamily (∀ i, X i) k} {t : ℕ}
+    (hD : IsQECCWith U D (siteErrors X t)) {K : KrausFamily (∀ i, X i) (∀ i, X i)}
+    (hK : K.IsSiteErrors t) :
+    ∃ c : ℂ, ∀ ρ : Matrix k k ℂ, D.map (K.map (U * ρ * Uᴴ)) = c • ρ :=
+  hD.exists_map_map_eq_smul hK
 
 /-- A code of distance at least `2 t + 1` corrects the Kraus operators of every channel made
 of errors on at most `t` sites (Gottesman, Corollary 2.8, p. 37, for Definition 1.9). -/

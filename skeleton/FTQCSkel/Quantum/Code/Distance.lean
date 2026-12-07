@@ -5,8 +5,9 @@ Authors: FTQCLean contributors
 -/
 import FTQCSkel.Quantum.Code.Basic
 import FTQCSkel.Quantum.Register.Support
+import FTQCSkel.ForMathlib.Matrix.EuclideanBridge
 import Mathlib.Data.ENat.Lattice
-import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
 
 /-!
 # The distance of a quantum code
@@ -90,12 +91,27 @@ theorem distGE_succ_iff_siteErrors_le {Q : QCode (∀ i, X i)} {d : ℕ} :
   · exact fun h ↦ iSup_le fun S ↦ h S (Nat.lt_succ_of_le S.2)
   · exact fun h S hS E hE ↦ h (Matrix.IsSupportedOn.mem_siteErrors hE (Nat.lt_succ_iff.mp hS))
 
--- SKEL unit=quantum.distance size=S route=an operator supported on the empty set is a
---   multiple of the identity: its entries vanish off the diagonal and are constant on it
+omit [DecidableEq ι] [∀ i, Fintype (X i)] in
+/-- An operator supported on the empty set of sites is a multiple of the identity: its entries
+vanish off the diagonal and are constant on it. -/
+theorem _root_.Matrix.IsSupportedOn.exists_eq_smul_one_of_empty
+    {A : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hA : A.IsSupportedOn ∅) : ∃ c : ℂ, A = c • 1 := by
+  rcases isEmpty_or_nonempty (∀ i, X i) with h | ⟨⟨σ₀⟩⟩
+  · exact ⟨0, Subsingleton.elim _ _⟩
+  refine ⟨A σ₀ σ₀, Matrix.ext fun σ τ ↦ ?_⟩
+  by_cases hστ : σ = τ
+  · subst hστ
+    simpa using hA.2 σ σ σ₀ σ₀ (by simp) (by simp) (by simp) (by simp)
+  · obtain ⟨v, hv⟩ := Function.ne_iff.mp hστ
+    simp [hA.apply_eq_zero (Finset.notMem_empty v) hv, hστ]
+
 /-- Every code has distance at least `1`: the operators of weight `0` are the multiples of the
 identity. -/
 theorem distGE_one (Q : QCode (∀ i, X i)) : DistGE Q 1 := by
-  sorry
+  intro S hS E hE
+  obtain rfl : S = ∅ := Finset.card_eq_zero.mp (Nat.lt_one_iff.mp hS)
+  obtain ⟨c, rfl⟩ := Matrix.IsSupportedOn.exists_eq_smul_one_of_empty hE
+  exact Submodule.smul_mem _ c (one_mem_detectable Q)
 
 /-- **Error correction from distance** (Gottesman, Corollary 2.8, p. 37, and its converse,
 p. 38): a code has distance at least `2 t + 1` exactly when it corrects all `t`-site errors.
@@ -153,22 +169,62 @@ theorem le_distance_iff {Q : QCode (∀ i, X i)} {d : ℕ} :
   · exact fun h E ↦ Nat.cast_le.mpr (not_lt.mp fun hlt ↦ E.2 (h E.1 hlt))
 
 omit [∀ i, DecidableEq (X i)] in
--- SKEL unit=quantum.distance size=S route=on a code of dimension at most one every
---   sesquilinear form is a multiple of the inner product, so `detectable Q = ⊤` and the
---   infimum is over the empty type
-/-- A code of dimension at most one has distance `⊤`: every operator is detectable. -/
-theorem distance_eq_top_of_finrank_le_one {Q : QCode (∀ i, X i)}
-    (hQ : Module.finrank ℂ Q ≤ 1) : distance Q = ⊤ := by
-  sorry
+/-- On a code of dimension at most one every operator is detectable: every sesquilinear form
+on a line is a multiple of the inner product. -/
+theorem mem_detectable_of_finrank_le_one {Q : QCode (∀ i, X i)}
+    (hQ : Module.finrank ℂ Q ≤ 1) (E : Matrix (∀ i, X i) (∀ i, X i) ℂ) :
+    E ∈ detectable Q := by
+  obtain ⟨v, hv⟩ := finrank_le_one_iff.mp hQ
+  refine mem_detectable_iff_diag.mpr
+    ⟨(star v.1 ⬝ᵥ (E *ᵥ v.1)) / (star v.1 ⬝ᵥ v.1), fun ψ hψ ↦ ?_⟩
+  obtain ⟨a, ha⟩ := hv ⟨ψ, hψ⟩
+  obtain rfl : a • v.1 = ψ := congrArg Subtype.val ha
+  by_cases h0 : v.1 = 0
+  · simp [h0]
+  have hne : star v.1 ⬝ᵥ v.1 ≠ 0 := fun h ↦ h0 (star_dotProduct_self_eq_zero.mp h)
+  simp only [star_smul, mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul]
+  field_simp
 
 omit [∀ i, DecidableEq (X i)] in
--- SKEL unit=quantum.distance size=M route=two orthogonal unit codewords `ψ`, `φ` (from
---   `Submodule.exists_isometry_range_eq`) give the operator `vecMulVec ψ (star φ)`, which is
---   not detectable; its weight is at most the number of sites
+/-- A code of dimension at most one has distance `⊤`: every operator is detectable. -/
+theorem distance_eq_top_of_finrank_le_one {Q : QCode (∀ i, X i)}
+    (hQ : Module.finrank ℂ Q ≤ 1) : distance Q = ⊤ :=
+  iInf_eq_top.mpr fun E ↦ (E.2 (mem_detectable_of_finrank_le_one hQ E.1)).elim
+
+omit [∀ i, DecidableEq (X i)] in
+/-- A code of dimension at least two has an operator that is not detectable: for orthonormal
+codewords `ψ`, `φ` the operator `|ψ⟩⟨φ|` has `⟨ψ, E φ⟩ = 1` while `⟨ψ, φ⟩ = 0`. -/
+theorem exists_notMem_detectable_of_two_le_finrank {Q : QCode (∀ i, X i)}
+    (hQ : 2 ≤ Module.finrank ℂ Q) : ∃ E : Matrix (∀ i, X i) (∀ i, X i) ℂ, E ∉ detectable Q := by
+  obtain ⟨V, hV, hQV⟩ := Submodule.exists_isometry_range_eq Q
+  let j₀ : Fin (Module.finrank ℂ Q) := ⟨0, by omega⟩
+  let j₁ : Fin (Module.finrank ℂ Q) := ⟨1, by omega⟩
+  have hj : j₀ ≠ j₁ := by simp [j₀, j₁, Fin.ext_iff]
+  have hmem : ∀ x, V *ᵥ x ∈ Q := fun x ↦
+    hQV.le (LinearMap.mem_range_self V.mulVecLin x)
+  refine ⟨V * Matrix.single j₀ j₁ (1 : ℂ) * Vᴴ, fun hE ↦ ?_⟩
+  obtain ⟨c, hc⟩ := hE
+  have h := hc _ (hmem (Pi.single j₀ 1)) _ (hmem (Pi.single j₁ 1))
+  rw [← star_dotProduct_conjTranspose_mul_mul_mulVec, star_mulVec_dotProduct_mulVec, hV,
+    Matrix.mul_assoc, Matrix.mul_assoc, hV, Matrix.mul_one, ← Matrix.mul_assoc, hV,
+    Matrix.one_mul, star_single_dotProduct_mulVec_single, one_mulVec] at h
+  simp [hj] at h
+
+omit [∀ i, DecidableEq (X i)] in
 /-- A code of dimension at least two has a finite distance, at most the number of sites. -/
 theorem distance_le_card_of_two_le_finrank {Q : QCode (∀ i, X i)}
     (hQ : 2 ≤ Module.finrank ℂ Q) : distance Q ≤ (Fintype.card ι : ℕ∞) := by
-  sorry
+  obtain ⟨E, hE⟩ := exists_notMem_detectable_of_two_le_finrank hQ
+  exact (iInf_le _ ⟨E, hE⟩).trans (Nat.cast_le.mpr (Matrix.opWeight_le_card E))
+
+omit [∀ i, DecidableEq (X i)] in
+/-- The distance of a code is `⊤` exactly when the code has dimension at most one. -/
+theorem distance_eq_top_iff {Q : QCode (∀ i, X i)} :
+    distance Q = ⊤ ↔ Module.finrank ℂ Q ≤ 1 := by
+  refine ⟨fun h ↦ not_lt.mp fun hQ ↦ ?_, distance_eq_top_of_finrank_le_one⟩
+  have := distance_le_card_of_two_le_finrank hQ
+  rw [h, top_le_iff] at this
+  exact ENat.natCast_ne_top _ this
 
 /-- The code `Q` has dimension `K` and distance at least `d`. For a register of `n` sites of
 local dimension `q` this is the property of being an `((n, K, d))_q` code, with `d` read as a
@@ -184,5 +240,10 @@ structure HasParams (Q : QCode (∀ i, X i)) (K d : ℕ) : Prop where
   finrank_eq : Module.finrank ℂ Q = K
   /-- The distance of the code is at least `d`. -/
   distGE : DistGE Q d
+
+/-- An `((n, K, d))` code is an `((n, K, d'))` code for every `d' ≤ d`. -/
+theorem HasParams.mono {Q : QCode (∀ i, X i)} {K d d' : ℕ} (h : HasParams Q K d)
+    (hd : d' ≤ d) : HasParams Q K d' :=
+  ⟨h.finrank_eq, h.distGE.mono hd⟩
 
 end QCode
