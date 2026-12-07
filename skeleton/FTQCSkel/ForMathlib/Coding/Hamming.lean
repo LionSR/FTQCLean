@@ -155,7 +155,28 @@ section Card
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : Type*} [Fintype α] [DecidableEq α]
 
--- SKEL unit=formathlib.hamming size=M route=bijection with pairs (support of size j, letters ≠ x i)
+/-- The words that differ from `x` exactly on the coordinates of `S` form a box: each
+coordinate of `S` carries a letter other than `x i`, each other coordinate the letter `x i`. -/
+theorem filter_ne_eq_piFinset (x : ι → α) (S : Finset ι) :
+    (univ.filter fun y : ι → α => univ.filter (fun i => x i ≠ y i) = S) =
+      Fintype.piFinset fun i => if i ∈ S then univ.erase (x i) else {x i} := by
+  ext y
+  simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset]
+  constructor
+  · rintro rfl i
+    by_cases h : x i = y i <;> simp [h, eq_comm]
+  · intro h
+    ext i
+    have := h i
+    by_cases hi : i ∈ S <;> simp_all [eq_comm]
+
+/-- The number of words that differ from `x` exactly on the coordinates of `S` is
+`(q - 1) ^ #S`, where `q` is the size of the alphabet. -/
+theorem card_filter_ne_eq (x : ι → α) (S : Finset ι) :
+    #{y : ι → α | univ.filter (fun i => x i ≠ y i) = S} = (Fintype.card α - 1) ^ #S := by
+  rw [filter_ne_eq_piFinset, Fintype.card_piFinset]
+  simp [apply_ite, Finset.card_erase_of_mem]
+
 /-- The number of words at Hamming distance exactly `j` from a fixed word `x` is
 `(q - 1) ^ j * (n choose j)`, where `n` is the length and `q` the size of the alphabet: choose
 the `j` coordinates that change, then one of the `q - 1` other letters at each of them
@@ -163,23 +184,38 @@ the `j` coordinates that change, then one of the `q - 1` other letters at each o
 theorem card_hammingDist_eq (x : ι → α) (j : ℕ) :
     #{y : ι → α | hammingDist x y = j} =
       (Fintype.card α - 1) ^ j * (Fintype.card ι).choose j := by
-  sorry
+  rw [card_eq_sum_card_fiberwise (f := fun y => univ.filter (fun i => x i ≠ y i))
+    (t := powersetCard j univ) (fun y hy => by
+      simpa [mem_powersetCard, hammingDist] using hy)]
+  rw [sum_congr rfl fun S hS => ?_, sum_const, card_powersetCard, card_univ, smul_eq_mul,
+    mul_comm]
+  rw [filter_filter, ← (mem_powersetCard.1 hS).2, ← card_filter_ne_eq x S]
+  congr 1
+  ext y
+  simp only [mem_filter, mem_univ, true_and, and_iff_right_iff_imp]
+  rintro rfl
+  rfl
 
--- SKEL unit=formathlib.hamming size=S route=disjoint union of the spheres, card_hammingDist_eq
 /-- The number of words within Hamming distance `t` of a fixed word is
 `∑ j ≤ t, (q - 1) ^ j * (n choose j)` (Gottesman, equation (4.23), p. 72). -/
 theorem card_hammingDist_le (x : ι → α) (t : ℕ) :
     #{y : ι → α | hammingDist x y ≤ t} =
       hammingBallCard (Fintype.card α) (Fintype.card ι) t := by
-  sorry
+  rw [hammingBallCard, card_eq_sum_card_fiberwise (f := fun y => hammingDist x y)
+    (t := range (t + 1)) (fun y hy => by simpa [Nat.lt_succ_iff] using hy)]
+  refine sum_congr rfl fun j hj => ?_
+  rw [← card_hammingDist_eq x j, filter_filter]
+  congr 1
+  ext y
+  simp only [mem_filter, mem_univ, true_and, mem_range] at hj ⊢
+  omega
 
--- SKEL unit=formathlib.hamming size=S route=card_hammingDist_eq at x = 0, hammingDist_zero_left
 /-- The number of words of Hamming weight exactly `j` is `(q - 1) ^ j * (n choose j)`
 (Gottesman, equation (4.23), p. 72; the same count with `q = 4` is used for Pauli operators in
 Theorem 7.1, p. 109). -/
 theorem card_hammingNorm_eq [Zero α] (j : ℕ) :
     #{y : ι → α | hammingNorm y = j} =
       (Fintype.card α - 1) ^ j * (Fintype.card ι).choose j := by
-  sorry
+  simpa [hammingDist_zero_left] using card_hammingDist_eq (0 : ι → α) j
 
 end Card

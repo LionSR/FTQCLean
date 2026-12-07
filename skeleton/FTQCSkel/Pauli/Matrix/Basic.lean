@@ -107,13 +107,15 @@ theorem toMatrix_scalar (χ : AddChar A ℂ) (a : A) :
     toMatrix χ (scalar a : GenPauli ι φ) = χ a • (1 : Matrix (ι → K) (ι → K) ℂ) := by
   simp [toMatrix_def]
 
--- SKEL unit=pauli.matrix size=S route=`Matrix.mulVec_single_one`, then `toMatrix_apply`
 /-- The action on basis vectors: `ω^k X^x Z^z` sends the basis vector at `s` to
 `χ k * χ (φ (z ⬝ᵥ s))` times the basis vector at `s + x` (Gottesman, eq. (3.1), p. 44, for
 qubits; eq. (8.4), p. 126, for qudits). -/
 theorem toMatrix_mulVec_single (χ : AddChar A ℂ) (P : GenPauli ι φ) (s : ι → K) :
     toMatrix χ P *ᵥ Pi.single s 1 = (χ P.phase * χ (φ (P.z ⬝ᵥ s))) • Pi.single (s + P.x) 1 := by
-  sorry
+  ext t
+  rw [Matrix.mulVec_single_one, Matrix.col_apply, toMatrix_apply, Pi.smul_apply,
+    Pi.single_apply, smul_eq_mul]
+  split_ifs <;> simp
 
 /-- Exchanging the matrices of two elements costs the phase given by the symplectic form of
 their vectors (Gottesman, Proposition 3.14, p. 56, and eq. (8.15), p. 127, for matrices). -/
@@ -128,32 +130,99 @@ theorem toMatrix_commute (χ : AddChar A ℂ) {P Q : GenPauli ι φ} (h : Commut
     Commute (toMatrix χ P) (toMatrix χ Q) :=
   h.map (toMatrix χ)
 
--- SKEL unit=pauli.matrix size=M route=adjoints of shift and clock, then the Weyl relation
+/-- The values of a character of an additive group in `ℂ` are nonzero. -/
+theorem addChar_ne_zero {G : Type*} [AddGroup G] (ψ : AddChar G ℂ) (a : G) : ψ a ≠ 0 :=
+  left_ne_zero_of_mul_eq_one (b := ψ (-a)) (by
+    rw [← AddChar.map_add_eq_mul, add_neg_cancel, AddChar.map_zero_eq_one])
+
+/-- The complex conjugate of a value of a character of a finite additive group is its value at
+the opposite element. -/
+theorem star_addChar {G : Type*} [AddCommGroup G] [Finite G] (ψ : AddChar G ℂ) (a : G) :
+    star (ψ a) = ψ (-a) :=
+  (AddChar.map_neg_eq_conj ψ a).symm
+
 /-- The adjoint of the matrix of an element is the matrix of its inverse. -/
 theorem conjTranspose_toMatrix [Finite A] (χ : AddChar A ℂ) (P : GenPauli ι φ) :
     (toMatrix χ P)ᴴ = toMatrix χ P⁻¹ := by
-  sorry
+  ext t s
+  rw [Matrix.conjTranspose_apply, toMatrix_apply, toMatrix_apply, inv_x, inv_z, inv_phase]
+  by_cases h : s = t + P.x
+  · subst h
+    rw [ite_eq_left rfl, ite_eq_left (by abel), star_mul, star_addChar, star_addChar,
+      ← AddChar.map_add_eq_mul, ← AddChar.map_add_eq_mul]
+    congr 1
+    simp only [neg_dotProduct, dotProduct_add, map_add, map_neg]
+    abel
+  · rw [ite_eq_right h, ite_eq_right (fun h' => h (by rw [h']; abel)), star_zero]
 
--- SKEL unit=pauli.matrix size=S route=`conjTranspose_toMatrix` and `map_mul`
 /-- The matrices of the elements of a Pauli group with finitely many phases are unitary. -/
 theorem toMatrix_mem_unitaryGroup [Finite A] (χ : AddChar A ℂ) (P : GenPauli ι φ) :
     toMatrix χ P ∈ Matrix.unitaryGroup (ι → K) ℂ := by
-  sorry
+  rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose, conjTranspose_toMatrix,
+    ← map_mul, mul_inv_cancel, map_one]
 
--- SKEL unit=pauli.matrix size=M route=compare entries; primitivity gives `z = 0`
+omit [DecidableEq ι] [Fintype K] [DecidableEq K] in
+/-- A vector `b` of `K`-coefficients with `ψ (b ⬝ᵥ s) = 1` for every configuration `s` is zero,
+when the character `ψ` of `K` is primitive. -/
+theorem eq_zero_of_forall_dotProduct {ψ : AddChar K ℂ} (hψ : ψ.IsPrimitive) {b : ι → K}
+    (h : ∀ s, ψ (b ⬝ᵥ s) = 1) : b = 0 := by
+  classical
+  by_contra hb
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hb
+  apply hψ hi
+  ext a
+  simpa [AddChar.mulShift_apply, dotProduct_single] using h (Pi.single i a)
+
+/-- The matrix of an element is a multiple of the identity only if its `x` part vanishes. -/
+theorem x_eq_zero_of_toMatrix_eq_smul_one (χ : AddChar A ℂ) {P : GenPauli ι φ} {c : ℂ}
+    (h : toMatrix χ P = c • (1 : Matrix (ι → K) (ι → K) ℂ)) : P.x = 0 := by
+  by_contra hx
+  have := congrFun (congrFun h P.x) 0
+  rw [toMatrix_apply, ite_eq_left (zero_add _).symm, Matrix.smul_apply, Matrix.one_apply,
+    ite_eq_right hx, smul_zero] at this
+  exact mul_ne_zero (addChar_ne_zero _ _) (addChar_ne_zero _ _) this
+
+/-- The matrix of an element is a multiple of the identity only if the element is a phase, when
+the character `χ ∘ φ` of `K` is primitive. -/
+theorem toSymp_eq_zero_of_toMatrix_eq_smul_one (χ : AddChar A ℂ)
+    (hψ : (χ.compAddMonoidHom φ).IsPrimitive) {P : GenPauli ι φ} {c : ℂ}
+    (h : toMatrix χ P = c • (1 : Matrix (ι → K) (ι → K) ℂ)) : P.toSymp = 0 := by
+  have hx := x_eq_zero_of_toMatrix_eq_smul_one χ h
+  have hd : ∀ s, χ P.phase * χ (φ (P.z ⬝ᵥ s)) = c := fun s => by
+    have := congrFun (congrFun h s) s
+    rwa [toMatrix_apply, hx, add_zero, ite_eq_left rfl, Matrix.smul_apply, Matrix.one_apply_eq,
+      smul_eq_mul, mul_one] at this
+  have hz : P.z = 0 := eq_zero_of_forall_dotProduct hψ fun s => by
+    have h0 := hd 0
+    rw [dotProduct_zero, map_zero, AddChar.map_zero_eq_one, mul_one] at h0
+    rw [AddChar.compAddMonoidHom_apply]
+    exact (mul_eq_left₀ (addChar_ne_zero χ P.phase)).mp ((hd s).trans h0.symm)
+  rw [toSymp, hx, hz, Symp.mk_zero]
+
 /-- The representation is faithful when the character of the phases is injective and the
 induced character `χ ∘ φ` of `K` is primitive. -/
 theorem toMatrix_injective (χ : AddChar A ℂ) (hχ : Function.Injective χ)
     (hψ : (χ.compAddMonoidHom φ).IsPrimitive) :
     Function.Injective (toMatrix χ : GenPauli ι φ → Matrix (ι → K) (ι → K) ℂ) := by
-  sorry
+  intro P Q h
+  have h1 : toMatrix χ (P * Q⁻¹) = (1 : ℂ) • (1 : Matrix (ι → K) (ι → K) ℂ) := by
+    rw [one_smul, map_mul, h, ← map_mul, mul_inv_cancel, map_one]
+  have hs := toSymp_eq_zero_iff.mp (toSymp_eq_zero_of_toMatrix_eq_smul_one χ hψ h1)
+  have ha : (P * Q⁻¹).phase = 0 := by
+    have := congrFun (congrFun h1 0) 0
+    rw [hs, toMatrix_scalar, Matrix.smul_apply, Matrix.smul_apply, Matrix.one_apply_eq,
+      smul_eq_mul, smul_eq_mul, mul_one, mul_one, ← AddChar.map_zero_eq_one χ] at this
+    exact hχ this
+  rw [ha, scalar_zero] at hs
+  exact mul_inv_eq_one.mp hs
 
--- SKEL unit=pauli.matrix size=S route=entries: a scalar matrix forces `x = 0`, then `z = 0`
 /-- The matrix of an element is a multiple of the identity exactly when the element is a
 phase, for a faithful representation. -/
 theorem toMatrix_eq_smul_one_iff (χ : AddChar A ℂ) (hψ : (χ.compAddMonoidHom φ).IsPrimitive)
     {P : GenPauli ι φ} :
     (∃ c : ℂ, toMatrix χ P = c • (1 : Matrix (ι → K) (ι → K) ℂ)) ↔ P.toSymp = 0 := by
-  sorry
+  refine ⟨fun ⟨c, h⟩ => toSymp_eq_zero_of_toMatrix_eq_smul_one χ hψ h, fun h => ?_⟩
+  rw [toSymp_eq_zero_iff.mp h]
+  exact ⟨_, toMatrix_scalar χ P.phase⟩
 
 end GenPauli
