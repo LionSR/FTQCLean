@@ -46,6 +46,26 @@ Source: Gottesman, Section 4.2.3 (Definition 4.8), Section 4.4.2 (Theorem 4.14) 
 
 open Finset Function Module Matrix
 
+/-- The hyperplane orthogonal to a nonzero vector `c` of `κ → K` has `q ^ (r - 1)` elements,
+where `q = |K|` and `r = |κ|`: `|{v | c ⬝ᵥ v = 0}| * q = q ^ r`. -/
+theorem card_filter_dotProduct_eq_zero {K κ : Type*} [Field K] [Fintype K] [DecidableEq K]
+    [Fintype κ] [DecidableEq κ] {c : κ → K} (hc : c ≠ 0) :
+    #{v : κ → K | c ⬝ᵥ v = 0} * Fintype.card K = Fintype.card K ^ Fintype.card κ := by
+  classical
+  let ℓ : (κ → K) →ₗ[K] K := dotProductBilin K K c
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hc
+  have hrange : LinearMap.range ℓ = ⊤ := eq_top_iff.2 fun t _ =>
+    ⟨Pi.single i ((c i)⁻¹ * t), by simp [ℓ, dotProduct_single, mul_inv_cancel_left₀ hi]⟩
+  have hrank := LinearMap.finrank_range_add_finrank_ker ℓ
+  rw [hrange, finrank_top, finrank_self, finrank_fintype_fun_eq_card] at hrank
+  have hker : Nat.card (LinearMap.ker ℓ) = #{v : κ → K | c ⬝ᵥ v = 0} := by
+    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+    simp [ℓ]
+  have hpos : 0 < Fintype.card κ := Fintype.card_pos_iff.2 ⟨i⟩
+  rw [← hker, Module.natCard_eq_pow_finrank (K := K), Nat.card_eq_fintype_card, ← pow_succ]
+  congr 1
+  omega
+
 namespace Matrix
 
 variable {K ι κ : Type*} [Field K]
@@ -73,6 +93,35 @@ theorem col_ne_smul_col (hH : H.IsHammingMatrix) {j j' : ι} (hj : j ≠ j') (a 
   intro h
   exact hj ((hH.existsUnique_col _ (hH.col_ne_zero j)).unique ⟨1, (one_smul K _).symm⟩ ⟨a, h⟩)
 
+/-- If two nonzero multiples of columns of `H` are equal, so are the columns and the scalars,
+provided the columns are nonzero and pairwise non-proportional. -/
+theorem smul_col_injective_of_forall (h0 : ∀ j, H.col j ≠ 0)
+    (h1 : ∀ j j', j ≠ j' → ∀ a : K, H.col j ≠ a • H.col j') :
+    Injective fun p : ι × Kˣ => (p.2 : K) • H.col p.1 := by
+  rintro ⟨j, a⟩ ⟨j', b⟩ h
+  simp only at h
+  by_cases hj : j = j'
+  · subst hj
+    rw [← sub_eq_zero, ← sub_smul, smul_eq_zero, sub_eq_zero] at h
+    exact Prod.ext rfl (Units.ext (h.resolve_right (h0 j)))
+  · refine absurd ?_ (h1 j j' hj ((a : K)⁻¹ * b))
+    rw [mul_smul, ← h, smul_smul, inv_mul_cancel₀ a.ne_zero, one_smul]
+
+/-- Every nonzero vector is a nonzero multiple of a column of a Hamming matrix. -/
+theorem exists_unit_smul_col (hH : H.IsHammingMatrix) {v : κ → K} (hv : v ≠ 0) :
+    ∃ j, ∃ a : Kˣ, (a : K) • H.col j = v := by
+  obtain ⟨j, ⟨a, rfl⟩, -⟩ := hH.existsUnique_col v hv
+  have ha : a ≠ 0 := by
+    rintro rfl
+    exact hv (zero_smul K _)
+  exact ⟨j, Units.mk0 a ha, rfl⟩
+
+/-- Two multiples `a • c` and `b • c` of the same column, with `a` a unit, are proportional:
+the second is `b * a⁻¹` times the first. -/
+theorem smul_eq_smul_of_smul_col {u w : κ → K} {j : ι} {a b : Kˣ} (hu : (a : K) • H.col j = u)
+    (hw : (b : K) • H.col j = w) : w = ((b : K) * (a : K)⁻¹) • u := by
+  rw [← hu, ← hw, smul_smul, mul_assoc, inv_mul_cancel₀ a.ne_zero, mul_one]
+
 variable [Fintype ι]
 
 /-- A Hamming code has distance at least 3 (Gottesman, Theorem 4.14, p. 70). -/
@@ -83,13 +132,38 @@ theorem three_le_minDist_ofCheck [DecidableEq K] (hH : H.IsHammingMatrix) :
 
 variable [Fintype κ]
 
--- SKEL unit=classical.hamming size=S route=every unit vector is a multiple of a column
+/-- For a property `P` of vectors invariant under nonzero scalars, the nonzero vectors with `P`
+are counted by the columns with `P`, each with its `q - 1` nonzero multiples. -/
+theorem card_filter_col_mul [Fintype K] [DecidableEq K] [DecidableEq κ] (hH : H.IsHammingMatrix)
+    (P : (κ → K) → Prop) [DecidablePred P] (hP : ∀ (a : K) v, a ≠ 0 → (P (a • v) ↔ P v)) :
+    #{j | P (H.col j)} * (Fintype.card K - 1) = #{v : κ → K | v ≠ 0 ∧ P v} := by
+  rw [← Fintype.card_units, ← card_univ, ← card_product]
+  refine card_bij (fun p _ => (p.2 : K) • H.col p.1) ?_ ?_ ?_
+  · rintro ⟨j, a⟩ hp
+    simp only [mem_product, mem_filter, mem_univ, true_and, and_true] at hp ⊢
+    exact ⟨smul_ne_zero a.ne_zero (hH.col_ne_zero j), (hP _ _ a.ne_zero).2 hp⟩
+  · intro p _ p' _ h
+    exact smul_col_injective_of_forall hH.col_ne_zero (fun _ _ hj => hH.col_ne_smul_col hj) h
+  · intro v hv
+    simp only [mem_filter, mem_univ, true_and] at hv
+    obtain ⟨j, a, rfl⟩ := hH.exists_unit_smul_col hv.1
+    refine ⟨(j, a), ?_, rfl⟩
+    simpa [mem_product] using (hP _ _ a.ne_zero).1 hv.2
+
 /-- A Hamming matrix has full row rank (Gottesman, Theorem 4.14, p. 70).
 
 **Book erratum:** the proof of Theorem 4.14 uses this (the dimension is `n - r`) without an
 argument. -/
 theorem rank_eq_card (hH : H.IsHammingMatrix) : H.rank = Fintype.card κ := by
-  sorry
+  classical
+  have htop : LinearMap.range H.mulVecLin = ⊤ := by
+    refine eq_top_iff.2 fun v _ => ?_
+    by_cases hv : v = 0
+    · exact hv ▸ Submodule.zero_mem _
+    obtain ⟨j, a, rfl⟩ := hH.exists_unit_smul_col hv
+    exact ⟨Pi.single j (a : K), by
+      rw [Matrix.mulVecLin_apply, LinearCode.mulVec_single_eq_smul_col]⟩
+  rw [Matrix.rank, htop, finrank_top, finrank_fintype_fun_eq_card]
 
 /-- A Hamming code with `r` checks has dimension `n - r`
 (Gottesman, Definition 4.8, p. 66, and Theorem 4.14, p. 70). -/
@@ -98,7 +172,6 @@ theorem finrank_ofCheck_add_card (hH : H.IsHammingMatrix) :
   rw [← hH.rank_eq_card]
   exact LinearCode.finrank_ofCheck_add_rank H
 
--- SKEL unit=classical.hamming size=M route=c + c' is a multiple of a third column, r ≥ 2
 /-- A Hamming code with at least two checks has distance exactly 3
 (Gottesman, Definition 4.8, p. 66, and Theorem 4.14, p. 70).
 
@@ -107,24 +180,80 @@ linearly dependent columns, which exist when there are at least two rows; with o
 code is zero. -/
 theorem minDist_ofCheck [DecidableEq K] (hH : H.IsHammingMatrix) (hκ : 2 ≤ Fintype.card κ) :
     ClassicalCode.minDist (LinearCode.ofCheck H : Set (ι → K)) = 3 := by
-  sorry
+  classical
+  obtain ⟨i₁, i₂, hi⟩ := Fintype.exists_pair_of_one_lt_card hκ
+  have he₁ : (Pi.single i₁ 1 : κ → K) ≠ 0 := by simp
+  have he₂ : (Pi.single i₂ 1 : κ → K) ≠ 0 := by simp
+  have he₃ : (Pi.single i₁ 1 + Pi.single i₂ 1 : κ → K) ≠ 0 := fun h => by
+    simpa [hi] using congrFun h i₁
+  obtain ⟨j₁, a₁, h₁⟩ := hH.exists_unit_smul_col he₁
+  obtain ⟨j₂, a₂, h₂⟩ := hH.exists_unit_smul_col he₂
+  obtain ⟨j₃, a₃, h₃⟩ := hH.exists_unit_smul_col he₃
+  have hj₁ : j₃ ≠ j₁ := by
+    rintro rfl
+    have := congrFun (smul_eq_smul_of_smul_col h₁ h₃) i₂
+    simp [hi.symm] at this
+  have hj₂ : j₃ ≠ j₂ := by
+    rintro rfl
+    have := congrFun (smul_eq_smul_of_smul_col h₂ h₃) i₁
+    simp [hi] at this
+  set x : ι → K := Pi.single j₁ (a₁ : K) + Pi.single j₂ (a₂ : K) - Pi.single j₃ (a₃ : K)
+  have hx : x ∈ LinearCode.ofCheck H := by
+    rw [LinearCode.mem_ofCheck]
+    simp only [x, Matrix.mulVec_add, Matrix.mulVec_sub, LinearCode.mulVec_single_eq_smul_col,
+      h₁, h₂, h₃, sub_self]
+  have hx0 : x ≠ 0 := fun h => by
+    have := congrFun h j₃
+    simp [x, hj₁, hj₂] at this
+  have hw : hammingNorm x ≤ 3 := by
+    refine hammingNorm_le_iff_exists_finset.2 ⟨{j₁, j₂, j₃}, card_le_three, fun i hi => ?_⟩
+    simp only [mem_insert, mem_singleton, not_or] at hi
+    simp [x, hi.1, hi.2.1, hi.2.2]
+  refine le_antisymm ((LinearCode.minDist_le_hammingNorm _ hx hx0).trans ?_)
+    hH.three_le_minDist_ofCheck
+  exact_mod_cast hw
 
 variable [Fintype K]
 
--- SKEL unit=classical.hamming size=M route=nonzero vectors fibre over columns, fibres of q - 1
 /-- The length `n` of a Hamming code with `r` checks over a field with `q` elements satisfies
 `(q - 1) * n + 1 = q ^ r` (Gottesman, equations (4.16) and (4.17), p. 70). -/
 theorem card (hH : H.IsHammingMatrix) :
     (Fintype.card K - 1) * Fintype.card ι + 1 = Fintype.card K ^ Fintype.card κ := by
-  sorry
+  classical
+  have h := hH.card_filter_col_mul (fun _ => True) (fun _ _ _ => Iff.rfl)
+  simp only [and_true] at h
+  rw [filter_ne', card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fun,
+    filter_true_of_mem fun _ _ => trivial, card_univ] at h
+  have : 0 < Fintype.card K ^ Fintype.card κ := pow_pos Fintype.card_pos _
+  rw [mul_comm] at h
+  omega
 
--- SKEL unit=classical.hamming size=M route=columns off the hyperplane c: q ^ (r - 1) of them
 /-- The code generated by a Hamming matrix (the simplex code, dual to the Hamming code) has
 all its nonzero words of the same weight `q ^ (r - 1)`: for `c ≠ 0` the word `c ᵥ* H` has
 weight `w` with `w * q = q ^ r` (Gottesman, Theorem 4.10, p. 69, for `q = 2`). -/
 theorem hammingNorm_vecMul [DecidableEq K] (hH : H.IsHammingMatrix) {c : κ → K} (hc : c ≠ 0) :
     hammingNorm (c ᵥ* H) * Fintype.card K = Fintype.card K ^ Fintype.card κ := by
-  sorry
+  classical
+  have h := hH.card_filter_col_mul (fun v => c ⬝ᵥ v ≠ 0) fun a v ha => by
+    simp [dotProduct_smul, ha]
+  have hw : #{j | c ⬝ᵥ H.col j ≠ 0} = hammingNorm (c ᵥ* H) := rfl
+  have hnz : #{v : κ → K | v ≠ 0 ∧ c ⬝ᵥ v ≠ 0} = #{v : κ → K | c ⬝ᵥ v ≠ 0} := by
+    rw [filter_congr fun v _ => and_iff_right_of_imp fun hv h0 => hv (by rw [h0, dotProduct_zero])]
+  rw [hw, hnz] at h
+  have hsplit := card_filter_add_card_filter_not (s := (univ : Finset (κ → K)))
+    (fun v => c ⬝ᵥ v = 0)
+  rw [card_univ, Fintype.card_fun] at hsplit
+  have hN := card_filter_dotProduct_eq_zero (K := K) hc
+  set q := Fintype.card K
+  set N := #{v : κ → K | c ⬝ᵥ v = 0}
+  set w := hammingNorm (c ᵥ* H)
+  have hq : 1 < q := Fintype.one_lt_card
+  have hB : N * (q - 1) + N = N * q := by
+    rw [Nat.mul_sub_one, Nat.sub_add_cancel (Nat.le_mul_of_pos_right N (by omega))]
+  have hwN : w * (q - 1) = N * (q - 1) := by
+    simp only [ne_eq] at h
+    omega
+  rw [Nat.eq_of_mul_eq_mul_right (by omega) hwN, hN]
 
 omit [Fintype κ] in
 /-- Hamming codes are perfect (Gottesman, text after Definition 4.14, p. 73). -/
