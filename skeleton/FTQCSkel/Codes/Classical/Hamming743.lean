@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCSkel.Classical.Certificate
 import FTQCSkel.Classical.Decoding
 import FTQCSkel.Classical.Dual
+import FTQCSkel.Classical.HammingCode
 
 /-!
 # The [7,4,3] Hamming code
@@ -35,6 +36,7 @@ after Definition 4.11, p. 69.
 | weights 0, 3, 4, 7 | enumeration of the codewords | 16 |
 | single errors decoded | the decoder returns each error from its syndrome | 128 words |
 | dual has weights 0, 4 | enumeration of the combinations of the rows of (4.6) | 8 |
+| member of the Hamming family | each nonzero syndrome is exactly one column | 7 × 7 pairs |
 
 ## Main statements
 
@@ -42,6 +44,8 @@ after Definition 4.11, p. 69.
 * `Hamming743.ofGenerator_generatorMatrix`: the two matrices define the same code.
 * `Hamming743.isSyndromeDecoder_decoder`: correction of single errors.
 * `Hamming743.hasParams_dual`: the dual is a `[7, 3, 4]` code.
+* `Hamming743.isHammingMatrix_checkMatrix`, `Hamming743.isPerfect_code`: the code is the
+  Hamming code with three checks, hence perfect.
 -/
 
 open Matrix
@@ -195,5 +199,22 @@ theorem hasParams_dual : LinearCode.HasParams code.dual 7 3 4 where
       simpa [h4] using h
     · exact_mod_cast (LinearCode.natCast_le_minDist_iff code.dual (d := 4)).2
         fun x hx hx0 => (hammingNorm_eq_four_of_mem_dual hx hx0).ge
+
+/-! ### The code as a member of the Hamming family -/
+
+set_option maxRecDepth 100000 in
+/-- The columns of the parity-check matrix are the seven nonzero vectors of three bits. -/
+theorem isHammingMatrix_checkMatrix : checkMatrix.IsHammingMatrix where
+  col_ne_zero := by decide
+  existsUnique_col := by
+    have h : ∀ v : Fin 3 → ZMod 2, v ≠ 0 →
+        ∃ j, (∃ a : ZMod 2, v = a • checkMatrix.col j) ∧
+          ∀ j', (∃ a : ZMod 2, v = a • checkMatrix.col j') → j' = j := by
+      decide
+    exact h
+
+/-- The [7,4,3] Hamming code is perfect (Gottesman, text after Definition 4.14, p. 73). -/
+theorem isPerfect_code : ClassicalCode.IsPerfect (code : Set (Fin 7 → ZMod 2)) 1 :=
+  isHammingMatrix_checkMatrix.isPerfect
 
 end Hamming743
