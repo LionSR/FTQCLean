@@ -20,8 +20,8 @@ the dimension of the code space, and the syndrome space of `syndrome M E` is the
 the conjugate stabilizer `S.conj E`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
-2024), Section 3.2 (eqs. (3.15)-(3.16)), p. 49, Section 3.3 (the decomposition of the Hilbert
-space by error syndromes), pp. 51-52, and Proposition 3.10, p. 52.
+2024), Section 3.3 (eqs. (3.15)-(3.16)), p. 49, Section 3.4.1 (the decomposition of the Hilbert
+space by error syndromes), p. 52, and Proposition 3.10, p. 53.
 
 ## Main definitions
 
@@ -47,7 +47,7 @@ namespace Pauli
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The syndrome space of `s` for the family `M`: the states on which each `M i` acts as the
-sign `(-1) ^ s i` (Gottesman, Section 3.3, pp. 51-52). -/
+sign `(-1) ^ s i` (Gottesman, Section 3.4.1, p. 52). -/
 def syndromeSpace (M : κ → Pauli ι) (s : κ → F2) : QCode (ι → F2) where
   carrier := {ψ | ∀ i, toMatrix (M i) *ᵥ ψ = (-1 : ℂ) ^ (s i).val • ψ}
   add_mem' := by
@@ -107,7 +107,7 @@ theorem iSupIndep_syndromeSpace (M : κ → Pauli ι) : iSupIndep (syndromeSpace
 --   are commuting idempotents; expanding `1 = ∏ i, (p i 0 + p i 1)` over the finite type `κ`
 --   writes every state as a sum of states in the syndrome spaces
 /-- The syndrome spaces of a finite family of commuting Hermitian Pauli operators span the
-whole space (Gottesman, Section 3.3, p. 52). -/
+whole space (Gottesman, Section 3.4.1, p. 52). -/
 theorem iSup_syndromeSpace [Finite κ] {M : κ → Pauli ι} (hH : ∀ i, (M i).IsHermitian)
     (hc : ∀ i j, Commute (M i) (M j)) : ⨆ s, syndromeSpace M s = ⊤ := by
   sorry
@@ -151,7 +151,7 @@ theorem IsGeneratedBy.syndromeSpace_syndrome {M : κ → Pauli ι} (h : S.IsGene
   rw [codeSpace_conj, ← h.syndromeSpace_zero, map_syndromeSpace, zero_add]
 
 /-- For a basis of a stabilizer every syndrome space has the dimension `2 ^ k` of the code
-space (Gottesman, Section 3.3, p. 52). -/
+space (Gottesman, Section 3.4.1, p. 52). -/
 theorem IsBasis.finrank_syndromeSpace {M : κ → Pauli ι} (h : S.IsBasis M) (s : κ → F2) :
     finrank ℂ (syndromeSpace M s) = 2 ^ S.numLogical := by
   obtain ⟨E, rfl⟩ := h.exists_syndrome_eq s
@@ -160,7 +160,7 @@ theorem IsBasis.finrank_syndromeSpace {M : κ → Pauli ι} (h : S.IsBasis M) (s
 -- SKEL unit=stab.sectors size=S route=`P⁻¹ * Q` fixes the code space pointwise exactly when
 --   the two actions agree (`toMatrix P⁻¹ * toMatrix P = 1`); `pauliStabilizer_codeSpace`
 /-- Two Pauli operators act in the same way on the code space exactly when they differ by an
-element of the stabilizer (Gottesman, Proposition 3.10, p. 52; the operators need not be in
+element of the stabilizer (Gottesman, Proposition 3.10, p. 53; the operators need not be in
 the normalizer). -/
 theorem forall_mulVec_eq_iff {P Q : Pauli ι} :
     (∀ ψ ∈ S.codeSpace, toMatrix P *ᵥ ψ = toMatrix Q *ᵥ ψ) ↔ P⁻¹ * Q ∈ S := by

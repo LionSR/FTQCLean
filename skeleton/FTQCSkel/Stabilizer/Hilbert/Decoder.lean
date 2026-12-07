@@ -28,8 +28,8 @@ the encoded zero state. The filter and the decoder refer to the same table `dec`
 the table is of least weight (`syndromeFilter_eq_of_isMinWeight`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
-2024), Section 3.3 (pp. 51-52), Section 10.2 (the ideal decoder) and Section 14.2 (the
-filters).
+2024), Section 3.4 (pp. 52-55) and Section 10.2.1 (Definition 10.7, the `r`-filter, and
+Definition 10.8, the ideal decoder), pp. 166-167.
 
 ## Main definitions
 
@@ -58,8 +58,8 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
 open Classical in
 /-- The diagonal projector, on the space of syndromes of the family `M`, onto the syndromes of
-the Pauli operators of weight at most `r` (the filter of Gottesman, Section 14.2, in syndrome
-coordinates). -/
+the Pauli operators of weight at most `r` (the `r`-filter of Gottesman, Definition 10.7,
+p. 166, in syndrome coordinates). -/
 noncomputable def syndromeFilter (M : κ → Pauli ι) (r : ℕ) : Matrix (κ → F2) (κ → F2) ℂ :=
   Matrix.diagonal fun s => if ∃ E : Pauli ι, E.weight ≤ r ∧ syndrome M E = s then 1 else 0
 
@@ -74,8 +74,8 @@ section ErrorSpace
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] {S : StabCode ι}
 
 /-- The space of the code states with at most `r` errors: the span of the states `E ψ` with `ψ`
-in the code space and `E` a Pauli operator of weight at most `r` (Gottesman, Section 14.2, the
-range of the `r`-filter). -/
+in the code space and `E` a Pauli operator of weight at most `r` (Gottesman, Definition 10.7,
+p. 166, the range of the `r`-filter). -/
 def errorSpace (S : StabCode ι) (r : ℕ) : QCode (ι → F2) :=
   Submodule.span ℂ {φ | ∃ E : Pauli ι, E.weight ≤ r ∧ ∃ ψ ∈ S.codeSpace, φ = toMatrix E *ᵥ ψ}
 
@@ -118,7 +118,7 @@ variable {ι lam κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype lam] [Decida
   {S : StabCode ι} (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroState)
 
 /-- The Kraus operators of the ideal decoder: on the syndrome `s`, undo the coset
-representative `dec s` and then the encoder (Gottesman, Section 10.2, the ideal decoder). -/
+representative `dec s` and then the encoder (Gottesman, Definition 10.8, p. 167). -/
 noncomputable def decodeKraus (s : κ → F2) : Matrix (lam → F2) (ι → F2) ℂ :=
   (F.encoderMatrix z)ᴴ * toMatrix (F.dec s)⁻¹
 
@@ -138,7 +138,7 @@ variable [Fintype κ]
 --   `conjTranspose_embed_mul_embed` select the block of rows with syndrome `s`
 /-- The ideal decoder applied after the Pauli error `E` on an encoded state observes the
 syndrome of `E` and returns the state acted on by the logical operator `logicalAction E 0`
-(Gottesman, Section 3.3, p. 52). With `Frame.logicalAction_toSymp_eq_zero` this is the
+(Gottesman, Section 3.4.3, p. 55). With `Frame.logicalAction_toSymp_eq_zero` this is the
 correction of the errors of weight at most `t` by a code of distance at least `2 t + 1`. -/
 theorem decodeKraus_mul_toMatrix_mul_encoderMatrix (E : Pauli ι) (s : κ → F2) :
     F.decodeKraus z s * toMatrix E * F.encoderMatrix z =
@@ -160,7 +160,7 @@ theorem sum_conjTranspose_decodeKraus_mul_self :
 --   is Hermitian, idempotent, with that range, and the orthogonal projector is unique
 /-- In logical and syndrome coordinates the projector onto the code states with at most `r`
 errors is the identity on the logical qubits tensored with the filter on the syndromes
-(Gottesman, Section 14.2, the `r`-filter). -/
+(Gottesman, Definition 10.7, p. 166). -/
 theorem projMatrix_errorSpace (r : ℕ) :
     (S.errorSpace r).projMatrix =
       F.embed z * ((1 : Matrix (lam → F2) (lam → F2) ℂ) ⊗ₖ syndromeFilter F.gen r) *

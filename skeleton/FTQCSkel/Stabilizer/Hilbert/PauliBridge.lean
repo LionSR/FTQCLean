@@ -21,8 +21,8 @@ The statements about supports hold for the representation of any Pauli group `Ge
 a character of its phases; they are stated in that generality and specialised to qubits.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
-2024), Definition 1.9 and Corollary 2.5 with the remark after it, pp. 18 and 34-35, and
-Section 3.1, p. 45.
+2024), Definition 1.9 and Corollary 2.5 with the remark after it, pp. 18 and 33-34, and
+Section 3.2, p. 45.
 
 ## Main statements
 
@@ -46,7 +46,7 @@ variable {ι K A : Type*} [Fintype ι] [DecidableEq ι] [CommRing K] [Fintype K]
 --   `t = s + P.x`, so unless `t` and `s` agree outside the support; the nonzero entries are
 --   `χ P.phase * χ (φ (P.z ⬝ᵥ s))`, and `P.z ⬝ᵥ s` only involves the sites of the support
 /-- The matrix of an element of a Pauli group is supported on the support of the element
-(Gottesman, Definition 1.9, p. 18, and Section 3.1, p. 45). -/
+(Gottesman, Definition 1.9, p. 18, and Section 3.2, p. 45). -/
 theorem isSupportedOn_toMatrix (χ : AddChar A ℂ) (P : GenPauli ι φ) :
     Matrix.IsSupportedOn (X := fun _ : ι => K) (toMatrix χ P) P.support := by
   sorry
@@ -88,7 +88,7 @@ theorem span_toMatrix_support_subset [Finite A] (χ : AddChar A ℂ)
 --   on the sets with at most `t` sites; apply `span_toMatrix_support_subset` to each and
 --   `Submodule.span_iUnion`
 /-- The matrices of the elements of a Pauli group of weight at most `t` span the errors on at
-most `t` sites (Gottesman, Corollary 2.5 and the remark after it, pp. 34-35). -/
+most `t` sites (Gottesman, Corollary 2.5 and the remark after it, pp. 33-34). -/
 theorem span_toMatrix_weight_le [Finite A] (χ : AddChar A ℂ)
     (hψ : (χ.compAddMonoidHom φ).IsPrimitive) (t : ℕ) :
     Submodule.span ℂ ((fun P : GenPauli ι φ => toMatrix χ P) '' {P | P.weight ≤ t}) =
@@ -117,7 +117,7 @@ theorem toMatrix_mem_siteErrors {P : Pauli ι} {t : ℕ} (h : P.weight ≤ t) :
   (isSupportedOn_toMatrix P).mem_siteErrors h
 
 /-- The Pauli matrices of weight at most `t` span the errors on at most `t` qubits (Gottesman,
-Corollary 2.5 and the remark after it, pp. 34-35). -/
+Corollary 2.5 and the remark after it, pp. 33-34). -/
 theorem span_toMatrix_weight_le (t : ℕ) :
     Submodule.span ℂ (toMatrix '' {P : Pauli ι | P.weight ≤ t}) =
       siteErrors (fun _ : ι => F2) t :=
@@ -130,7 +130,7 @@ namespace QCode
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- A code on qubits corrects all errors on at most `t` qubits exactly when it corrects the
-Pauli operators of weight at most `t` (Gottesman, Corollary 2.5, p. 34, in the form of the
+Pauli operators of weight at most `t` (Gottesman, Corollary 2.5, p. 33, in the form of the
 remark after it). -/
 theorem corrects_siteErrors_iff_pauli {Q : QCode (ι → F2)} {t : ℕ} :
     Corrects Q (siteErrors (fun _ : ι => F2) t : Set (Matrix (ι → F2) (ι → F2) ℂ)) ↔

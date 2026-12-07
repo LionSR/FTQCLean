@@ -20,7 +20,7 @@ The encoded zero state is a choice: the logical frame determines it only up to a
 therefore a separate piece of data, and the statements say which objects depend on it.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
-2024), Section 3.4.2, pp. 52-54.
+2024), Section 3.4.2, pp. 53-54.
 
 ## Main definitions
 
@@ -118,7 +118,7 @@ noncomputable def encoder (z : L.ZeroState) : Encoder S.codeSpace (lam → F2) :
 --   the columns are permuted (`ofX` is additive), for `Z j` move `zbar j` across `X̄^x` with
 --   the sign `(-1) ^ (x j)` and use `zbar_mulVec`
 /-- A logical operator acts on encoded states as the Pauli operator it represents acts on the
-logical qubits (Gottesman, Section 3.4.2, pp. 52-53). -/
+logical qubits (Gottesman, Section 3.4.2, pp. 53-54). -/
 theorem toMatrix_toHom_mul_encoderMatrix (z : L.ZeroState) (P : Pauli lam) :
     toMatrix (L.toHom P) * L.encoderMatrix z = L.encoderMatrix z * toMatrix P := by
   sorry
@@ -127,7 +127,7 @@ theorem toMatrix_toHom_mul_encoderMatrix (z : L.ZeroState) (P : Pauli lam) :
 --   logical operator times an element of `S`, which fixes the columns of the encoder
 --   (`range_encoderMatrix`); then `toMatrix_toHom_mul_encoderMatrix`
 /-- An element of the normalizer acts on encoded states as the logical Pauli operator it
-performs (Gottesman, Section 3.4.2, pp. 52-53, and Proposition 3.10). -/
+performs (Gottesman, Section 3.4.2, pp. 53-54, and Proposition 3.10). -/
 theorem toMatrix_mul_encoderMatrix (z : L.ZeroState) (N : S.normalizer) :
     toMatrix (N : Pauli ι) * L.encoderMatrix z = L.encoderMatrix z * toMatrix (L.logicalHom N) := by
   sorry

@@ -24,7 +24,7 @@ file is combinatorial: no complex number occurs. The code space is defined in
 `FTQCSkel.Stabilizer.Hilbert.CodeSpace`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
-2024), Section 3.2, Definition 3.4 and equation (3.8), pp. 46-48.
+2024), Section 3.3, Definition 3.4 and equation (3.8), pp. 46-48.
 
 ## Main definitions
 
@@ -192,7 +192,7 @@ theorem isHermitian (S : StabCode ι) {P : Pauli ι} (hP : P ∈ S) : P.IsHermit
 /-! ### The classes of a stabilizer -/
 
 /-- The classes of the elements of a stabilizer in the symplectic space: the group `Ŝ` of the
-book, written additively (Gottesman, Definition 3.2 and Section 3.5, pp. 45, 55). -/
+book, written additively (Gottesman, Definition 3.2 and Section 3.5, pp. 45, 56). -/
 def hat (S : StabCode ι) : Submodule F2 (Symp ι F2) :=
   Pauli.toSympSubmodule S.toSubgroup
 
@@ -214,7 +214,7 @@ theorem toSymp_mem_hat_iff {S : StabCode ι} {P : Pauli ι} :
     have h := toSymp_mem_hat ha
     rwa [GenPauli.toSymp_mul, GenPauli.toSymp_scalar, zero_add] at h
 
-/-- The classes of a stabilizer form an isotropic subspace (Gottesman, Section 3.5, p. 55). -/
+/-- The classes of a stabilizer form an isotropic subspace (Gottesman, Section 3.5, p. 57). -/
 theorem isIsotropic_hat (S : StabCode ι) : Symp.IsIsotropic S.hat :=
   Pauli.commute_iff_isIsotropic.1 fun _ hP _ hQ => S.commute hP hQ
 
@@ -231,7 +231,7 @@ theorem hat_le_dual (S : StabCode ι) : S.hat ≤ Symp.dual S.hat :=
     exact ⟨1, one_mem _, GenPauli.toSymp_one⟩
 
 /-- The number `r` of independent generators of a stabilizer: the dimension of the space of its
-classes (Gottesman, Section 3.2, p. 47). -/
+classes (Gottesman, Section 3.3, p. 47). -/
 noncomputable def rank (S : StabCode ι) : ℕ := finrank F2 S.hat
 
 /-- The number `k = n - r` of encoded qubits of a stabilizer (Gottesman, Proposition 3.3,

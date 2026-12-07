@@ -24,8 +24,8 @@ on the encoded zero state); `embed` from the frame and the encoded zero state. A
 encoded zero state multiplies `embed` by a phase.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
-2024), Section 3.3 (pp. 51-52) and Section 3.4.2 (pp. 52-54); the decomposition is the one used
-for the ideal decoder of Section 10.2.
+2024), Section 3.4.1 (p. 52) and Section 3.4.2 (pp. 53-54); the decomposition is the one used
+for the ideal decoder of Definition 10.8, p. 167.
 
 ## Main definitions
 
@@ -124,7 +124,7 @@ variable {ι lam κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype lam] [Decida
 
 /-- The map from logical and syndrome coordinates to the physical space: its column at
 `(x, s)` is the coset representative `dec s` applied to the encoded basis state `x`. Its
-adjoint is the decoding unitary (Gottesman, Section 10.2). -/
+adjoint is the decoding unitary (Gottesman, Definition 10.8, p. 167). -/
 noncomputable def embed : Matrix (ι → F2) ((lam → F2) × (κ → F2)) ℂ :=
   Matrix.of fun c xs => (toMatrix (F.dec xs.2) *ᵥ (toMatrix (F.toHom (ofX xs.1)) *ᵥ z.vec)) c
 
@@ -164,7 +164,7 @@ theorem embed_mul_conjTranspose : F.embed z * (F.embed z)ᴴ = 1 := by
 --   `toMatrix_mul_encoderMatrix` turns the element of the normalizer into its logical action
 /-- In logical and syndrome coordinates the Pauli operator `E` is `decodedMatrix E`: it shifts
 the syndrome by the syndrome of `E` and acts on the logical qubits by a Pauli operator that
-depends on the syndrome (Gottesman, Section 3.3, pp. 51-52). -/
+depends on the syndrome (Gottesman, Section 3.4, pp. 52-54). -/
 theorem toMatrix_mul_embed (E : Pauli ι) :
     toMatrix E * F.embed z = F.embed z * F.decodedMatrix E := by
   sorry

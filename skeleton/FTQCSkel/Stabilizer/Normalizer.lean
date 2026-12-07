@@ -15,8 +15,8 @@ Two stabilizers have the same classes exactly when one is the conjugate of the o
 Pauli operator, and the conjugating operator is unique up to `N(S)`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
-2024), Section 3.2 (eqs. (3.15)-(3.16)), Section 3.4.1 (Definition 3.7, Proposition 3.9) and
-Section 3.4.3, pp. 49-57.
+2024), Section 3.3 (Definition 3.7, eqs. (3.15)-(3.16)), Section 3.4 (Propositions 3.8 and
+3.9) and Section 3.5, pp. 49-57.
 
 ## Main definitions
 
@@ -53,7 +53,7 @@ theorem mem_normalizer {S : StabCode ι} {P : Pauli ι} :
     P ∈ S.normalizer ↔ ∀ Q ∈ S, Commute Q P :=
   Iff.rfl
 
-/-- `N(S)` is the symplectic dual of the classes of `S` (Gottesman, Section 3.4.3, p. 57). -/
+/-- `N(S)` is the symplectic dual of the classes of `S` (Gottesman, Section 3.5, p. 57). -/
 theorem mem_normalizer_iff_toSymp {S : StabCode ι} {P : Pauli ι} :
     P ∈ S.normalizer ↔ P.toSymp ∈ Symp.dual S.hat :=
   Pauli.mem_centralizer_iff
@@ -112,7 +112,7 @@ theorem finrank_dual_hat (S : StabCode ι) :
 --   `N(S)` to `Symp.dual S.hat × ZMod 4` (`mem_normalizer_iff_toSymp`); `finrank_dual_hat`
 --   and `Module.card_eq_pow_finrank`
 /-- The normalizer of a stabilizer on `n` qubits with `k` encoded qubits has `4 * 2 ^ (n + k)`
-elements (Gottesman, Proposition 3.9, p. 52). -/
+elements (Gottesman, Proposition 3.9, p. 53). -/
 theorem card_normalizer (S : StabCode ι) :
     Nat.card S.normalizer = 4 * 2 ^ (Fintype.card ι + S.numLogical) := by
   sorry
@@ -146,7 +146,7 @@ theorem conj_conj (E F : Pauli ι) (S : StabCode ι) : (S.conj E).conj F = S.con
 -- SKEL unit=stab.normalizer size=S route=apply `conj E⁻¹` to both sides and use `conj_conj`,
 --   `conj_one`, `conj_eq_self_iff`
 /-- Two Pauli operators conjugate a stabilizer to the same stabilizer exactly when they differ
-by an element of the normalizer (Gottesman, Proposition 3.8, p. 51, in terms of the conjugated
+by an element of the normalizer (Gottesman, Proposition 3.8, p. 52, in terms of the conjugated
 stabilizers). -/
 theorem conj_eq_conj_iff {S : StabCode ι} {E F : Pauli ι} :
     S.conj E = S.conj F ↔ E⁻¹ * F ∈ S.normalizer := by
@@ -164,8 +164,8 @@ theorem normalizer_conj (E : Pauli ι) (S : StabCode ι) :
 --   represent it as `Symp.form e ·` by `Symp.form_nondegenerate`; take `E = ofSymp e` and
 --   compare with `mem_conj_iff`
 /-- Two stabilizers with the same classes differ by the signs of their elements, and every
-such change of signs is the conjugation by a Pauli operator (Gottesman, Section 3.3, the
-discussion of error syndromes, pp. 51-52). -/
+such change of signs is the conjugation by a Pauli operator (Gottesman, Section 3.4.1, the
+discussion of error syndromes, p. 52). -/
 theorem exists_conj_eq_of_hat_eq {S T : StabCode ι} (h : S.hat = T.hat) :
     ∃ E : Pauli ι, T = S.conj E := by
   sorry

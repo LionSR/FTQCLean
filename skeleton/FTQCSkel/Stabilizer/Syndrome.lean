@@ -18,7 +18,7 @@ of `N(S)`, and the syndrome of `E` labels the conjugate stabilizer `S.conj E`. E
 `F2 ^ κ` is a syndrome exactly when the family is independent.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
-2024), Section 3.3 (Definition 3.10, Propositions 3.7 and 3.8), pp. 51-52, and Section 3.4.3
+2024), Section 3.4.1 (Definition 3.10, Propositions 3.7 and 3.8), p. 52, and Section 3.5
 (Lemma 3.15, Proposition 3.16), pp. 57-58.
 
 ## Main definitions
@@ -42,7 +42,7 @@ variable {ι κ : Type*} [Fintype ι]
 
 /-- The error syndrome of the Pauli operator `P` with respect to the family `M`: its `i`-th
 entry is `0` when `P` commutes with `M i` and `1` when they anticommute (Gottesman,
-Definition 3.10, p. 51). The family need not be independent, nor generate a stabilizer. -/
+Definition 3.10, p. 52). The family need not be independent, nor generate a stabilizer. -/
 def syndrome (M : κ → Pauli ι) (P : Pauli ι) : κ → F2 := fun i =>
   Symp.form (M i).toSymp P.toSymp
 
@@ -72,7 +72,7 @@ theorem syndrome_congr (M : κ → Pauli ι) {P Q : Pauli ι} (h : P.toSymp = Q.
   simp
 
 /-- The syndrome of a product is the sum of the syndromes (Gottesman, Proposition 3.7,
-p. 51). -/
+p. 52). -/
 @[simp] theorem syndrome_mul (M : κ → Pauli ι) (P Q : Pauli ι) :
     syndrome M (P * Q) = syndrome M P + syndrome M Q := by
   funext i
@@ -93,7 +93,7 @@ p. 51). -/
   syndrome_congr M (GenPauli.toSymp_neg P)
 
 /-- The syndrome as a group homomorphism from the Pauli group to `F2 ^ κ` (Gottesman,
-Proposition 3.7, p. 51). -/
+Proposition 3.7, p. 52). -/
 def syndromeHom (M : κ → Pauli ι) : Pauli ι →* Multiplicative (κ → F2) where
   toFun P := Multiplicative.ofAdd (syndrome M P)
   map_one' := by rw [syndrome_one]; rfl
@@ -142,13 +142,13 @@ variable {ι κ : Type*} [Fintype ι] {S : StabCode ι} {M : κ → Pauli ι}
 --   with the generators commutes with the subgroup they generate
 --   (`Subgroup.closure_le` applied to the centralizer of `P`)
 /-- The operators of syndrome zero with respect to generators of `S` are the elements of the
-normalizer `N(S)` (Gottesman, Definition 3.10 and Proposition 3.8, p. 51). -/
+normalizer `N(S)` (Gottesman, Definition 3.10 and Proposition 3.8, p. 52). -/
 theorem IsGeneratedBy.syndrome_eq_zero_iff (h : S.IsGeneratedBy M) {P : Pauli ι} :
     syndrome M P = 0 ↔ P ∈ S.normalizer := by
   sorry
 
 /-- Two Pauli operators have the same syndrome exactly when they lie in the same coset of the
-normalizer `N(S)` (Gottesman, Proposition 3.8, p. 51). -/
+normalizer `N(S)` (Gottesman, Proposition 3.8, p. 52). -/
 theorem IsGeneratedBy.syndrome_eq_iff (h : S.IsGeneratedBy M) {P Q : Pauli ι} :
     syndrome M P = syndrome M Q ↔ P⁻¹ * Q ∈ S.normalizer := by
   rw [← h.syndrome_eq_zero_iff, syndrome_mul, syndrome_inv]

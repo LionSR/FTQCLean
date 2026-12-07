@@ -20,7 +20,7 @@ The distance is an element of `ℕ∞`. It is `⊤` exactly when the stabilizer 
 since then `N(S)` is `S` up to phases and no operator is undetectable.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
-2024), Section 3.3 (Theorems 3.4 and 3.5, Definition 3.9, Theorem 3.12), pp. 49-54.
+2024), Sections 3.3 and 3.4 (Theorems 3.4 and 3.5, Definition 3.9, Theorem 3.12), pp. 50-53.
 
 ## Main definitions
 
@@ -50,13 +50,13 @@ open Pauli
 variable {ι κ : Type*} [Fintype ι]
 
 /-- The stabilizer `S` detects the set `𝓔` of Pauli operators: every member of `𝓔` that lies in
-the normalizer `N(S)` is an element of `S` up to phase (Gottesman, Theorem 3.4, p. 49). -/
+the normalizer `N(S)` is an element of `S` up to phase (Gottesman, Theorem 3.4, p. 50). -/
 def DetectsPaulis (S : StabCode ι) (𝓔 : Set (Pauli ι)) : Prop :=
   ∀ E ∈ 𝓔, E ∈ S.normalizer → E.toSymp ∈ S.hat
 
 /-- The stabilizer `S` corrects the set `𝓔` of Pauli operators: for `E`, `F` in `𝓔` the
 operator `E⁻¹ * F`, if it lies in the normalizer `N(S)`, is an element of `S` up to phase
-(Gottesman, Theorem 3.5, p. 50). -/
+(Gottesman, Theorem 3.5, p. 51). -/
 def CorrectsPaulis (S : StabCode ι) (𝓔 : Set (Pauli ι)) : Prop :=
   ∀ E ∈ 𝓔, ∀ F ∈ 𝓔, E⁻¹ * F ∈ S.normalizer → (E⁻¹ * F).toSymp ∈ S.hat
 
@@ -79,7 +79,7 @@ theorem correctsPaulis_iff_detectsPaulis {S : StabCode ι} {𝓔 : Set (Pauli ι
 
 /-- Two errors of a set that a stabilizer corrects have the same syndrome exactly when they
 differ by an element of the stabilizer up to phase, and then they act in the same way on the
-code (Gottesman, Theorem 3.12, p. 54).
+code (Gottesman, Theorem 3.12, p. 53).
 
 **Book erratum:** the book states that a stabilizer code is nondegenerate (Definition 3.9)
 exactly when the errors of every correctable set have distinct syndromes. This fails for the
@@ -95,12 +95,12 @@ theorem CorrectsPaulis.syndrome_eq_iff {S : StabCode ι} {M : κ → Pauli ι} {
 /-! ### Distance -/
 
 /-- The stabilizer `S` has distance at least `d`: every element of the normalizer `N(S)` of
-weight less than `d` is an element of `S` up to phase (Gottesman, Theorem 3.4, p. 49). -/
+weight less than `d` is an element of `S` up to phase (Gottesman, Theorem 3.4, p. 50). -/
 def DistGE (S : StabCode ι) (d : ℕ) : Prop :=
   ∀ P ∈ S.normalizer, P.weight < d → P.toSymp ∈ S.hat
 
 /-- The distance of a stabilizer: the least weight of an element of the normalizer `N(S)` that
-is not an element of `S` up to phase (Gottesman, Theorem 3.4, p. 49). It is `⊤` when there is
+is not an element of `S` up to phase (Gottesman, Theorem 3.4, p. 50). It is `⊤` when there is
 no such element, that is, when the stabilizer encodes no qubit.
 
 **Book ambiguity:** for a stabilizer state (`k = 0`) the set `N(S) \ S` of the book consists of
@@ -153,7 +153,7 @@ theorem DistGE.exists_scalar_mul_mem {S : StabCode ι} {d : ℕ} (h : S.DistGE d
   toSymp_mem_hat_iff.1 (h P hP hw)
 
 /-- Distance at least `d + 1` means that the Pauli operators of weight at most `d` are
-detected (Gottesman, Theorem 3.4, p. 49). -/
+detected (Gottesman, Theorem 3.4, p. 50). -/
 theorem distGE_succ_iff_detectsPaulis {S : StabCode ι} {d : ℕ} :
     S.DistGE (d + 1) ↔ S.DetectsPaulis {P | P.weight ≤ d} :=
   forall_congr' fun _ => ⟨fun h hw hP => h hP (Nat.lt_succ_of_le hw),
@@ -164,7 +164,7 @@ theorem distGE_succ_iff_detectsPaulis {S : StabCode ι} {d : ℕ} :
 --   with at most `t` elements and the rest, and take `E`, `F` of classes `Symp.restrict A v`
 --   and `v + Symp.restrict A v`; `E⁻¹ * F` has class `v`
 /-- A stabilizer has distance at least `2 t + 1` exactly when it corrects the Pauli operators
-of weight at most `t` (Gottesman, Theorem 3.5, p. 50, with Theorem 2.7). -/
+of weight at most `t` (Gottesman, Theorem 3.5, p. 51, with Theorem 2.7). -/
 theorem distGE_iff_correctsPaulis {S : StabCode ι} {t : ℕ} :
     S.DistGE (2 * t + 1) ↔ S.CorrectsPaulis {P | P.weight ≤ t} := by
   sorry
@@ -198,7 +198,7 @@ theorem exists_weight_eq_distance {S : StabCode ι} (h : S.numLogical ≠ 0) :
 /-! ### Degeneracy -/
 
 /-- A stabilizer is degenerate when it has a nonidentity element of weight less than the
-distance (Gottesman, Definition 3.9, p. 50).
+distance (Gottesman, Definition 3.9, p. 52).
 
 **Book ambiguity:** for `k = 0` the distance is `⊤` here, and every stabilizer other than the
 trivial one is degenerate in this sense. -/
@@ -235,7 +235,7 @@ theorem IsDegenerateFor.isDegenerate {S : StabCode ι} {t : ℕ} (h : S.IsDegene
 --   `distGE_iff_correctsPaulis`, then `isDegenerateFor_iff`
 /-- For a stabilizer of distance at least `2 t + 1` that is not degenerate for errors of weight
 at most `t`, Pauli operators of weight at most `t` with the same syndrome have the same class
-(Gottesman, Theorem 3.12, p. 54, in the form used for the quantum Hamming bound). -/
+(Gottesman, Theorem 3.12, p. 53, in the form used for the quantum Hamming bound). -/
 theorem syndrome_injOn_of_not_isDegenerateFor {S : StabCode ι} {M : κ → Pauli ι} {t : ℕ}
     (hM : S.IsGeneratedBy M) (hd : S.DistGE (2 * t + 1)) (hn : ¬ S.IsDegenerateFor t)
     {E F : Pauli ι} (hE : E.weight ≤ t) (hF : F.weight ≤ t)

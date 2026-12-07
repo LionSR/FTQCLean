@@ -20,7 +20,7 @@ distance of the stabilizer, the two notions of degeneracy agree, and the quantum
 bound takes its stabilizer form.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
-2024), Section 3.3 (Theorems 3.4 and 3.5, Notation 3.8, Proposition 3.6), pp. 49-51, and
+2024), Section 3.3 (Theorems 3.4 and 3.5, Notation 3.8, Proposition 3.6), pp. 50-51, and
 Section 7.3 (Theorem 7.3), p. 112.
 
 ## Main statements
@@ -53,13 +53,13 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {S : StabCode ι}
 --   it acts on it as `c`, with `c ^ 4 = 1`; hence `scalar a * P` fixes the code space for some
 --   `a` and lies in `S` by `pauliStabilizer_codeSpace`
 /-- A Pauli operator is detectable by the code of a stabilizer `S` exactly when it is outside
-the normalizer `N(S)` or an element of `S` up to phase (Gottesman, Theorem 3.4, p. 49). -/
+the normalizer `N(S)` or an element of `S` up to phase (Gottesman, Theorem 3.4, p. 50). -/
 theorem toMatrix_mem_detectable_iff {P : Pauli ι} :
     toMatrix P ∈ QCode.detectable S.codeSpace ↔ (P ∈ S.normalizer → P.toSymp ∈ S.hat) := by
   sorry
 
 /-- The code of a stabilizer detects a set of Pauli errors exactly when the stabilizer detects
-it in the combinatorial sense (Gottesman, Theorem 3.4, p. 49). -/
+it in the combinatorial sense (Gottesman, Theorem 3.4, p. 50). -/
 theorem detects_codeSpace_iff {𝓔 : Set (Pauli ι)} :
     QCode.Detects S.codeSpace (toMatrix '' 𝓔) ↔ S.DetectsPaulis 𝓔 := by
   rw [QCode.detects_iff, Set.forall_mem_image]
@@ -67,7 +67,7 @@ theorem detects_codeSpace_iff {𝓔 : Set (Pauli ι)} :
 
 /-- The code of a stabilizer corrects a set of Pauli errors exactly when the stabilizer corrects
 it in the combinatorial sense: no product `E⁻¹ * F` of two of the errors lies in the normalizer
-without being an element of the stabilizer up to phase (Gottesman, Theorem 3.5, p. 50). -/
+without being an element of the stabilizer up to phase (Gottesman, Theorem 3.5, p. 51). -/
 theorem corrects_codeSpace_iff {𝓔 : Set (Pauli ι)} :
     QCode.Corrects S.codeSpace (toMatrix '' 𝓔) ↔ S.CorrectsPaulis 𝓔 := by
   constructor
@@ -80,7 +80,7 @@ theorem corrects_codeSpace_iff {𝓔 : Set (Pauli ι)} :
     exact toMatrix_mem_detectable_iff.2 (h E hE F hF)
 
 /-- The code space of a stabilizer has distance at least `d` exactly when the stabilizer has
-(Gottesman, Theorem 3.4, p. 49). -/
+(Gottesman, Theorem 3.4, p. 50). -/
 theorem distGE_codeSpace_iff {d : ℕ} :
     QCode.DistGE (X := fun _ : ι => F2) S.codeSpace d ↔ S.DistGE d := by
   rw [QCode.distGE_iff_pauli]
@@ -89,7 +89,7 @@ theorem distGE_codeSpace_iff {d : ℕ} :
 
 /-- The distance of the code space of a stabilizer is the distance of the stabilizer: the least
 weight of an element of `N(S)` that is not in `S` up to phase (Gottesman, Theorem 3.4,
-p. 49). Both are `⊤` when no qubit is encoded. -/
+p. 50). Both are `⊤` when no qubit is encoded. -/
 theorem distance_codeSpace (S : StabCode ι) :
     QCode.distance (X := fun _ : ι => F2) S.codeSpace = S.distance := by
   refine le_antisymm (ENat.forall_natCast_le_iff_le.1 fun d hd => ?_)
@@ -99,7 +99,7 @@ theorem distance_codeSpace (S : StabCode ι) :
 
 /-- A stabilizer on `n` qubits with `k` encoded qubits and distance at least `d` gives an
 `((n, 2 ^ k, d))` code, which the book writes `[[n, k, d]]` (Gottesman, Notation 3.8,
-p. 50). -/
+p. 51). -/
 theorem hasParams_codeSpace {d : ℕ} (h : S.DistGE d) :
     QCode.HasParams (X := fun _ : ι => F2) S.codeSpace (2 ^ S.numLogical) d :=
   ⟨S.finrank_codeSpace, distGE_codeSpace_iff.2 h⟩

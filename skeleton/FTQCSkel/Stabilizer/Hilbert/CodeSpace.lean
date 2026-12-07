@@ -18,7 +18,7 @@ projector onto it is the average of the matrices of the elements of `S`, its dim
 `2 ^ k`, and `S` is recovered from it as the group of Pauli operators that fix it pointwise.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
-2024), Section 3.2 (Definitions 3.3 to 3.6, Propositions 3.1 to 3.3, eqs. (3.9)-(3.10)),
+2024), Section 3.3 (Definitions 3.3 to 3.6, Propositions 3.1 to 3.3, eqs. (3.9)-(3.10)),
 pp. 46-49.
 
 ## Main definitions

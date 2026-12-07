@@ -20,8 +20,8 @@ elements. Conversely a family of Pauli operators that generates a subgroup witho
 a stabilizer, and for commuting Hermitian independent operators this condition holds.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
-2024), Section 3.2 (generators of a stabilizer, eq. (3.8)), pp. 47-48, and Section 3.4.3,
-Definition 3.14, p. 58.
+2024), Section 3.3 (generators of a stabilizer, eq. (3.8)), pp. 47-48, and Section 3.5,
+Definition 3.14, p. 57.
 
 ## Main definitions
 
@@ -62,7 +62,7 @@ theorem toSympSubmodule_closure_range (M : κ → Pauli ι) :
 --   indices, each used at most once, and use independence to see that the class `0` forces the
 --   empty product
 /-- Commuting Hermitian Pauli operators with linearly independent classes generate a subgroup
-that does not contain `-1` (Gottesman, Section 3.2, p. 47).
+that does not contain `-1` (Gottesman, Section 3.3, p. 47).
 
 **Book ambiguity:** the book describes a stabilizer by "generators" without saying when a list
 of commuting Pauli operators generates a group without `-1`. Independence of the classes and
@@ -84,7 +84,7 @@ def IsGeneratedBy (S : StabCode ι) (M : κ → Pauli ι) : Prop :=
   Subgroup.closure (Set.range M) = S.toSubgroup
 
 /-- The family `M` is a basis of the stabilizer `S`: it generates `S` and the classes of its
-members are linearly independent (Gottesman, Section 3.2, p. 47, and Definition 3.14, p. 58). -/
+members are linearly independent (Gottesman, Section 3.3, p. 47, and Definition 3.14, p. 57). -/
 structure IsBasis (S : StabCode ι) (M : κ → Pauli ι) : Prop where
   /-- The family generates the stabilizer. -/
   isGeneratedBy : S.IsGeneratedBy M
@@ -167,7 +167,7 @@ theorem IsGeneratedBy.eq_ofChecks {S : StabCode ι} {M : κ → Pauli ι} (h : S
   toSubgroup_injective h.symm
 
 /-- The stabilizer with a given family of commuting Hermitian independent generators
-(Gottesman, Section 3.2, p. 47). -/
+(Gottesman, Section 3.3, p. 47). -/
 def ofGenerators (M : κ → Pauli ι) (hH : ∀ i, (M i).IsHermitian)
     (hc : ∀ i j, Commute (M i) (M j)) (hi : GenPauli.IsIndependent M) : StabCode ι :=
   ofChecks M (Pauli.neg_one_notMem_closure_of_isIndependent hH hc hi)
@@ -182,7 +182,7 @@ theorem ofGenerators_isBasis (M : κ → Pauli ι) (hH : ∀ i, (M i).IsHermitia
 --   (`mem_hat`); the closure is contained in `S` and has the same classes
 --   (`Pauli.toSympSubmodule_closure_range`, `Basis.span_eq`), so it is `S` by
 --   `eq_of_le_of_hat_le`
-/-- Every stabilizer has a basis, with `r` members (Gottesman, Section 3.2, p. 47). -/
+/-- Every stabilizer has a basis, with `r` members (Gottesman, Section 3.3, p. 47). -/
 theorem exists_isBasis (S : StabCode ι) : ∃ M : Fin S.rank → Pauli ι, S.IsBasis M := by
   sorry
 

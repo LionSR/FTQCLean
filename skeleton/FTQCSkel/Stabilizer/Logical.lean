@@ -20,7 +20,7 @@ homomorphism `toHom` from the Pauli group on the logical qubits to `N(S)` that s
 and a unique element of `S`, and reading off `P` is the homomorphism `logicalHom`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
-2024), Section 3.4.2 (Theorem 3.11), pp. 52-53, with the proof in Section 3.4.3, p. 58.
+2024), Section 3.4.2 (Theorem 3.11), pp. 53-54, with the proof in Section 3.5, p. 58.
 
 ## Main definitions
 
@@ -242,7 +242,7 @@ noncomputable def quotientEquiv :
   (MulEquiv.ofBijective L.toQuotient L.toQuotient_bijective).symm
 
 /-- The Pauli operator on the logical qubits performed by an element of the normalizer
-(Gottesman, Section 3.4.2, pp. 52-53). -/
+(Gottesman, Section 3.4.2, pp. 53-54). -/
 noncomputable def logicalHom : S.normalizer →* Pauli lam :=
   L.quotientEquiv.toMonoidHom.comp (QuotientGroup.mk' _)
 
@@ -257,7 +257,7 @@ theorem logicalHom_surjective : Function.Surjective L.logicalHom :=
 -- SKEL unit=stab.logical size=S route=`quotientEquiv` is injective and the kernel of
 --   `QuotientGroup.mk'` is the subgroup (`QuotientGroup.eq_one_iff`)
 /-- The elements of the normalizer that perform the identity are those of the stabilizer
-(Gottesman, Proposition 3.10, p. 52, in terms of the logical operation). -/
+(Gottesman, Proposition 3.10, p. 53, in terms of the logical operation). -/
 theorem logicalHom_eq_one_iff {N : S.normalizer} : L.logicalHom N = 1 ↔ (N : Pauli ι) ∈ S := by
   sorry
 

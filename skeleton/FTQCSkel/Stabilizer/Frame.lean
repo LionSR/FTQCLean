@@ -18,7 +18,8 @@ of the physical space into a logical factor and a syndrome factor, stated for th
 in `FTQCSkel.Stabilizer.Hilbert.Decomposition`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
-2024), Section 3.3 (error syndromes and the ideal recovery, pp. 51-52) and Section 3.4.2.
+2024), Section 3.4.1 (error syndromes, p. 52), Section 3.4.2 (coset representatives, p. 54)
+and Section 3.4.3 (decoding from a table of representatives, p. 55).
 
 ## Main definitions
 
@@ -48,7 +49,7 @@ variable {ι lam κ : Type*} [Fintype ι] [Fintype lam]
 
 /-- A frame of the stabilizer `S`: logical operators indexed by `lam`, a basis `gen` of `S`
 indexed by `κ`, and a table `dec` giving for each syndrome a Pauli operator with that syndrome
-(Gottesman, Section 3.3, pp. 51-52). The operators `dec s` are representatives of the cosets
+(Gottesman, Section 3.4, pp. 52-55). The operators `dec s` are representatives of the cosets
 of the normalizer `N(S)`; the ideal recovery applies the inverse of `dec s` when it observes the
 syndrome `s`. -/
 structure Frame (S : StabCode ι) (lam κ : Type*) [Fintype lam] extends S.LogicalFrame lam where
@@ -153,7 +154,7 @@ theorem logicalAction_dec (s : κ → F2) : F.logicalAction (F.dec s) 0 = 1 := b
 --   `S.hat`; then `toHom_logicalHom_inv_mul_mem` and `toSymp_toHom_mem_hat_iff`
 /-- With a table of least weight and distance at least `2 t + 1`, an error of weight at most
 `t` followed by the correction of the table performs the identity on the encoded qubits, up to
-a phase (Gottesman, Theorem 3.5, p. 50, for the ideal recovery). -/
+a phase (Gottesman, Theorem 3.5, p. 51, for the ideal recovery). -/
 theorem logicalAction_toSymp_eq_zero (h : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * t + 1))
     {E : Pauli ι} (hE : E.weight ≤ t) : (F.logicalAction E 0).toSymp = 0 := by
   sorry
@@ -164,7 +165,7 @@ end Frame
 --   nonempty (`IsBasis.exists_syndrome_eq`); choose one of least weight
 --   (`Finite.exists_min` on the weights); for `s = 0` choose `1`, of weight zero
 /-- A basis of a stabilizer and a logical frame extend to a frame whose correction table
-consists of operators of least weight (Gottesman, Section 3.3, p. 52). -/
+consists of operators of least weight (Gottesman, Section 3.4.2, p. 54). -/
 theorem exists_frame {S : StabCode ι} {M : κ → Pauli ι} (hM : S.IsBasis M)
     (L : S.LogicalFrame lam) :
     ∃ F : S.Frame lam κ, F.toLogicalFrame = L ∧ F.gen = M ∧ F.IsMinWeight := by
