@@ -40,6 +40,7 @@ conditions, equation (2.59) of Theorem 2.7 (p. 36), Definition 2.7 (p. 39).
 * `QCode.Corrects.detects_conjTranspose_mul`: the conditions say `𝓔ᴴ 𝓔 ⊆ D(Q)`.
 * `QCode.detectable_antitone`, `QCode.Corrects.anti`: a subcode detects and corrects at least
   as much.
+* `QCode.Corrects.map_isometry`: the conditions are preserved by an isometry of the code.
 -/
 
 open Matrix
@@ -204,6 +205,39 @@ theorem Corrects.detects_conjTranspose_mul {Q : QCode n} {𝓔 : Set (Matrix m n
   · rintro h _ ⟨E, hE, F, hF, rfl⟩
     exact h E hE F hF
   · exact fun h E hE F hF ↦ h ⟨E, hE, F, hF, rfl⟩
+
+/-- Moving a code by an isometry `W` and each error `E` to `E Wᴴ` does not change the
+error-correction conditions. -/
+theorem corrects_map_isometry_iff {n' : Type*} [Fintype n'] [DecidableEq n] {Q : QCode n}
+    {𝓔 : Set (Matrix m n ℂ)} {W : Matrix n' n ℂ} (hW : Wᴴ * W = 1) :
+    Corrects (Q.map W.mulVecLin) ((· * Wᴴ) '' 𝓔) ↔ Corrects Q 𝓔 := by
+  have hmul : ∀ (E : Matrix m n ℂ) (ψ : n → ℂ), (E * Wᴴ) *ᵥ (W *ᵥ ψ) = E *ᵥ ψ := fun E ψ ↦ by
+    rw [mulVec_mulVec, Matrix.mul_assoc, hW, Matrix.mul_one]
+  have hform : ∀ (E F : Matrix m n ℂ) (ψ φ : n → ℂ),
+      star ((E * Wᴴ) *ᵥ W.mulVecLin ψ) ⬝ᵥ ((F * Wᴴ) *ᵥ W.mulVecLin φ) =
+        star (E *ᵥ ψ) ⬝ᵥ (F *ᵥ φ) := fun E F ψ φ ↦ by
+    rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, hmul, hmul]
+  have hinner : ∀ ψ φ : n → ℂ, star (W.mulVecLin ψ) ⬝ᵥ W.mulVecLin φ = star ψ ⬝ᵥ φ :=
+    star_mulVec_dotProduct_mulVec_of_isometry hW
+  rw [corrects_iff_forall_exists, corrects_iff_forall_exists]
+  constructor
+  · intro h E hE F hF
+    obtain ⟨C, hC⟩ := h _ ⟨E, hE, rfl⟩ _ ⟨F, hF, rfl⟩
+    refine ⟨C, fun ψ hψ φ hφ ↦ ?_⟩
+    simpa only [hform, hinner] using hC _ ⟨ψ, hψ, rfl⟩ _ ⟨φ, hφ, rfl⟩
+  · rintro h _ ⟨E, hE, rfl⟩ _ ⟨F, hF, rfl⟩
+    obtain ⟨C, hC⟩ := h E hE F hF
+    refine ⟨C, ?_⟩
+    rintro _ ⟨ψ, hψ, rfl⟩ _ ⟨φ, hφ, rfl⟩
+    rw [hform, hinner]
+    exact hC ψ hψ φ hφ
+
+/-- If `Q` corrects `𝓔`, then the image of `Q` under an isometry `W` corrects the errors
+`E Wᴴ` for `E` in `𝓔`. -/
+theorem Corrects.map_isometry {n' : Type*} [Fintype n'] [DecidableEq n] {Q : QCode n}
+    {𝓔 : Set (Matrix m n ℂ)} (h : Corrects Q 𝓔) {W : Matrix n' n ℂ} (hW : Wᴴ * W = 1) :
+    Corrects (Q.map W.mulVecLin) ((· * Wᴴ) '' 𝓔) :=
+  (corrects_map_isometry_iff hW).mpr h
 
 /-- A code that corrects a set of errors containing the identity detects the set. -/
 theorem Corrects.detects [DecidableEq n] {Q : QCode n} {𝓔 : Set (Matrix n n ℂ)}

@@ -98,14 +98,24 @@ theorem corrects_iff {m : Type*} [Fintype m] (U : Encoder Q k) {𝓔 : Set (Matr
       ∀ E ∈ 𝓔, ∀ F ∈ 𝓔, ∃ c : ℂ, U.toMatrixᴴ * (Eᴴ * F) * U.toMatrix = c • 1 := by
   rw [← QCode.corrects_range_iff U.isometry, U.range_eq]
 
--- SKEL unit=quantum.conditions size=S route=`W = Uᴴ V`; `U W = U Uᴴ V = Π V = V` by
---   `projMatrix_eq` and `Submodule.projMatrix_mulVec_of_mem`; unitarity from the two isometry
---   equations and the symmetric identity
+/-- The orthogonal projector onto the code fixes the encoder: `Π U = U`. -/
+theorem projMatrix_mul [DecidableEq n] (U : Encoder Q k) :
+    Q.projMatrix * U.toMatrix = U.toMatrix := by
+  refine Matrix.toLin'.injective (LinearMap.ext fun ψ ↦ ?_)
+  rw [Matrix.toLin'_apply, Matrix.toLin'_apply, ← mulVec_mulVec,
+    Q.projMatrix_mulVec_of_mem (U.mulVec_mem ψ)]
+
 /-- Two encoders of the same code differ by a unitary on the logical space
 (Gottesman, proof of Proposition 2.3, p. 32, equation (2.31)). -/
 theorem exists_unitary_eq_mul (U V : Encoder Q k) :
     ∃ W : Matrix k k ℂ, Wᴴ * W = 1 ∧ W * Wᴴ = 1 ∧ V.toMatrix = U.toMatrix * W := by
-  sorry
+  classical
+  refine ⟨U.toMatrixᴴ * V.toMatrix, ?_, ?_, ?_⟩
+  · rw [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
+      ← Matrix.mul_assoc U.toMatrix, ← U.projMatrix_eq, V.projMatrix_mul, V.isometry]
+  · rw [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
+      ← Matrix.mul_assoc V.toMatrix, ← V.projMatrix_eq, U.projMatrix_mul, U.isometry]
+  · rw [← Matrix.mul_assoc, ← U.projMatrix_eq, V.projMatrix_mul]
 
 end Encoder
 
