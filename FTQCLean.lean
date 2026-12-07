@@ -1,4 +1,6 @@
 import FTQCLean.Binary.F2
+import FTQCLean.Circuit.Dem
+import FTQCLean.Circuit.Loss
 import FTQCLean.Classical.Bounds
 import FTQCLean.Classical.Certificate
 import FTQCLean.Classical.Code
@@ -30,9 +32,12 @@ import FTQCLean.Codes.Classical.HammingGF4
 import FTQCLean.Codes.Classical.Small
 import FTQCLean.Codes.Quantum.ReedMuller
 import FTQCLean.Codes.Quantum.Small
+import FTQCLean.Codes.Quantum.TransversalCCZ
 import FTQCLean.Codes.Quantum.TransversalInstances
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.Peierls
+import FTQCLean.FT.FowlerThreshold
+import FTQCLean.FT.Gadgets
 import FTQCLean.FT.GateTeleportation
 import FTQCLean.FT.Location.Basic
 import FTQCLean.FT.Location.FaultExpansion
@@ -118,6 +123,9 @@ import FTQCLean.Stabilizer.Hilbert.Sectors
 import FTQCLean.Stabilizer.Logical
 import FTQCLean.Stabilizer.MacWilliams
 import FTQCLean.Stabilizer.Normalizer
+import FTQCLean.Stabilizer.PermLift
+import FTQCLean.Stabilizer.Qudit
+import FTQCLean.Stabilizer.ShadowEnumerator
 import FTQCLean.Stabilizer.Subsystem
 import FTQCLean.Stabilizer.Syndrome
 import FTQCLean.Symplectic.Basic
