@@ -120,7 +120,30 @@ theorem natCast_le_minDist_iff_weightCount [AddGroup A] [Finite A] (C : AddSubgr
     by_contra hlt
     exact h _ (hammingNorm_pos_iff.2 hx0) (by omega) x hx rfl
 
--- SKEL unit=classical.macwilliams size=M route=character sums over C, sum_prod_eq_krawtchouk
+/-- The character of an additive code `C` attached to a word `y` through a pairing `f` that is
+multiplicative in its first argument: `x ↦ ∏ k, f (x k) (y k)`. -/
+def pairingChar [AddCommGroup A] [CommMonoid R] (f : A → A → R)
+    (hmul : ∀ a a' b, f (a + a') b = f a b * f a' b) (hf0 : ∀ b, f 0 b = 1)
+    (C : AddSubgroup (ι → A)) (y : ι → A) : AddChar C R where
+  toFun x := ∏ k, f ((x : ι → A) k) (y k)
+  map_zero_eq_one' := by simp [hf0]
+  map_add_eq_mul' x x' := by simp [hmul, prod_mul_distrib]
+
+omit [DecidableEq A] in
+/-- The character sum of an additive code: summing `∏ k, f (x k) (y k)` over the codewords `x`
+gives the number of codewords when `y` is in the dual and zero otherwise. -/
+theorem sum_pairingChar [AddCommGroup A] [CommRing R] [IsDomain R]
+    (f : A → A → R) (hmul : ∀ a a' b, f (a + a') b = f a b * f a' b) (hf0 : ∀ b, f 0 b = 1)
+    (C : AddSubgroup (ι → A)) [Fintype C] (y : ι → A) [Decidable (y ∈ pairingDual f C)] :
+    ∑ x : C, pairingChar f hmul hf0 C y x =
+      if y ∈ pairingDual f (C : Set (ι → A)) then (Fintype.card C : R) else 0 := by
+  split_ifs with hy
+  · refine AddChar.sum_eq_card_of_eq_one ?_
+    ext x
+    simpa [pairingChar] using hy x x.2
+  · refine AddChar.sum_eq_zero_of_ne_one fun h => hy fun x hx => ?_
+    exact congrArg (fun ψ : AddChar C R => ψ ⟨x, hx⟩) h
+
 /-- The MacWilliams identity for additive codes. Let `A` be a finite abelian group with `q`
 elements and `f` a pairing of letters with values in an integral domain such that
 `f (a + a') b = f a b * f a' b`, `f 0 b = 1`, `f a 0 = 1` and `∑ b, f a b = 0` for `a ≠ 0`.
@@ -135,15 +158,52 @@ theorem macWilliams_pairing [AddCommGroup A] [Fintype A] [CommRing R] [IsDomain 
     (Nat.card C : R) * (weightCount (pairingDual f (C : Set (ι → A))) j : R) =
       ∑ i ∈ range (Fintype.card ι + 1), (weightCount (C : Set (ι → A)) i : R) *
         (krawtchouk (Fintype.card A - 1) (Fintype.card ι) j i : R) := by
-  sorry
+  classical
+  have hsum := Finset.sum_comm (s := (univ : Finset C)) (t := {y : ι → A | hammingNorm y = j})
+    (f := fun x y => pairingChar f hmul hf0 C y x)
+  simp only [sum_pairingChar, sum_ite, sum_const_zero, add_zero, sum_const, nsmul_eq_mul] at hsum
+  simp only [pairingChar, AddChar.coe_mk, sum_prod_eq_krawtchouk f hf0 hf0' hf] at hsum
+  rw [Nat.card_eq_fintype_card, weightCount_eq_card_filter, mul_comm]
+  rw [filter_filter] at hsum
+  simp_rw [and_comm (b := _ ∈ pairingDual f _)] at hsum
+  rw [← hsum, ← sum_subtype {x | x ∈ C} (by simp) fun x =>
+      (krawtchouk (Fintype.card A - 1) (Fintype.card ι) j (hammingNorm x) : R),
+    ← sum_fiberwise_of_maps_to (g := hammingNorm) (t := range (Fintype.card ι + 1))
+      fun x _ => mem_range.2 (Nat.lt_succ_of_le hammingNorm_le_card_fintype)]
+  refine sum_congr rfl fun i _ => ?_
+  rw [sum_congr rfl fun x hx => by rw [(mem_filter.1 hx).2], sum_const, nsmul_eq_mul,
+    weightCount_eq_card_filter, filter_filter]
+  simp only [SetLike.mem_coe]
 
 end ClassicalCode
+
+/-- An additive character turns a finite sum into the product of its values. -/
+theorem AddChar.map_sum_eq_prod {A M κ : Type*} [AddCommMonoid A] [CommMonoid M]
+    (ψ : AddChar A M) (s : Finset κ) (g : κ → A) : ψ (∑ k ∈ s, g k) = ∏ k ∈ s, ψ (g k) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih => rw [sum_insert ha, prod_insert ha, AddChar.map_add_eq_mul, ih]
 
 namespace LinearCode
 
 variable {K ι : Type*} [Field K] [Fintype K] [DecidableEq K] [Fintype ι]
 
--- SKEL unit=classical.macwilliams size=M route=macWilliams_pairing with a primitive character
+omit [Fintype K] [DecidableEq K] in
+/-- For a primitive additive character `ψ` of `K`, the dual of a linear code is its dual with
+respect to the pairing `(a, b) ↦ ψ (a * b)`. -/
+theorem pairingDual_eq_dual {ψ : AddChar K ℂ} (hψ : ψ.IsPrimitive) (C : LinearCode K ι) :
+    ClassicalCode.pairingDual (fun a b => ψ (a * b)) (C : Set (ι → K)) = C.dual := by
+  ext y
+  have hprod : ∀ x : ι → K, ∏ k, ψ (x k * y k) = ψ (x ⬝ᵥ y) := fun x => by
+    rw [dotProduct, AddChar.map_sum_eq_prod]
+  simp only [ClassicalCode.mem_pairingDual, hprod, SetLike.mem_coe, mem_dual]
+  refine ⟨fun h x hx => ?_, fun h x hx => by rw [h x hx, AddChar.map_zero_eq_one]⟩
+  by_contra ht
+  refine hψ ht (AddChar.ext _ _ fun c => ?_)
+  rw [AddChar.mulShift_apply, AddChar.one_apply, mul_comm, ← smul_eq_mul, ← smul_dotProduct]
+  exact h _ (C.smul_mem c hx)
+
 /-- The MacWilliams identity for a linear code `C` of length `n` over a field with `q`
 elements: `|C| * B_j = ∑ i ≤ n, A_i * K_j(i)`, where `A_i` and `B_j` count the words of weight
 `i` of `C` and of weight `j` of its dual, and `K_j` is the Krawtchouk polynomial for `q`
@@ -152,6 +212,15 @@ theorem macWilliams (C : LinearCode K ι) (j : ℕ) :
     (Nat.card C : ℤ) * (ClassicalCode.weightCount (C.dual : Set (ι → K)) j : ℤ) =
       ∑ i ∈ range (Fintype.card ι + 1), (ClassicalCode.weightCount (C : Set (ι → K)) i : ℤ) *
         krawtchouk (Fintype.card K - 1) (Fintype.card ι) j i := by
-  sorry
+  set ψ := AddChar.FiniteField.primitiveChar_to_Complex K
+  have hψ : ψ.IsPrimitive := AddChar.FiniteField.primitiveChar_to_Complex_isPrimitive K
+  have h := ClassicalCode.macWilliams_pairing (fun a b => ψ (a * b))
+    (fun a a' b => by rw [add_mul, AddChar.map_add_eq_mul]) (fun b => by simp)
+    (fun a => by simp) (fun a ha => by simp_rw [mul_comm a]; simp [AddChar.sum_mulShift a hψ, ha])
+    C.toAddSubgroup j
+  rw [Submodule.coe_toAddSubgroup, pairingDual_eq_dual hψ] at h
+  apply Int.cast_injective (α := ℂ)
+  push_cast
+  exact h
 
 end LinearCode
