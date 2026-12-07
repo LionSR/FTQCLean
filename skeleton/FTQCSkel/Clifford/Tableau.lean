@@ -15,7 +15,7 @@ Pauli operators with the commutation relations of the `X_j` and `Z_j`. This file
 tableaux and phase-fixing automorphisms of the Pauli group are the same thing, and deduces that
 every binary symplectic matrix is the matrix of such an automorphism. No matrices over the
 complex numbers appear; the unitary realizing a tableau is constructed in
-`FTQCSkel.Clifford.Matrix.Group`.
+`FTQCSkel.Clifford.Matrix.Quotient`.
 
 Source: Gottesman, Sections 6.1.2 to 6.1.4 (Procedure 6.1, Theorem 6.3).
 
@@ -177,7 +177,7 @@ noncomputable def equivTableau : PauliAut ι ≃ Tableau ι where
 commutation relations of the generators there is exactly one automorphism of the Pauli group
 that fixes the phases and performs it (Gottesman, Theorem 6.3, p. 93, second form, at the level
 of the Pauli group; the unitary is given by `Clifford.conjAut_surjective`, and it is unique up
-to a phase by `Clifford.ker_conjAut`).
+to a phase by `Clifford.mem_ker_conjAut`).
 
 **Book erratum:** the images must be Hermitian; see `Tableau`. -/
 theorem existsUnique_of_tableau (T : Tableau ι) :

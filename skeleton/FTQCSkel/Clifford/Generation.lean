@@ -16,7 +16,8 @@ of gates act on a symplectic matrix by row operations (left multiplication) and 
 operations (right multiplication), and a symplectic Gaussian elimination reduces any symplectic
 matrix to the identity. The signs are then corrected by Pauli operators, which the gates
 generate as well. No matrices over the complex numbers appear here; the statement for unitary
-matrices is `Clifford.exists_smul_mem_closure_gates` in `FTQCSkel.Clifford.Matrix.Gates`.
+matrices is `Clifford.exists_smul_mem_closure_gateSet` in
+`FTQCSkel.Clifford.Matrix.Generation`.
 
 Source: Gottesman, Section 6.3 (Theorem 6.8, Table 6.1, Procedure 6.5).
 

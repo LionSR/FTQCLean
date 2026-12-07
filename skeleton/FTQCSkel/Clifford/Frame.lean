@@ -13,17 +13,16 @@ import Mathlib.SetTheory.Cardinal.Finite
 The stabilizer formalism describes a state of a register, or a subspace of states, by Pauli
 operators: generators `N_i` of a stabilizer and representatives `X̄_j`, `Z̄_j` of the logical
 Pauli operators. This file treats that description as data, with no reference to matrices: how
-it changes under a Clifford operation (Procedure 6.3), how it changes under the measurement of a
-Pauli operator (Proposition 6.4, Corollary 6.5, Theorem 6.6, the case analysis of Procedure
-6.4), and how a Clifford operation is found that produces a given description from the standard
-one (the existence of Clifford encoders). That the code spaces transform accordingly is proved
-in `FTQCSkel.Clifford.Matrix.Stabilizer`.
+it changes under a Clifford operation (Procedure 6.3) and how it changes under the measurement
+of a Pauli operator (Proposition 6.4, Corollary 6.5, Theorem 6.6, the case analysis of Procedure
+6.4). That the code spaces transform accordingly is proved in
+`FTQCSkel.Clifford.Matrix.Stabilizer`.
 
 All statements about a stabilizer are made for subgroups of the Pauli group and for families of
 generators; the hypotheses that make a subgroup a stabilizer (`-1 ∉ S`) are stated where they
 are used.
 
-Source: Gottesman, Sections 6.2.2, 6.2.3 and 6.4.1.
+Source: Gottesman, Sections 6.2.2 and 6.2.3.
 
 ## Main definitions
 
@@ -40,13 +39,10 @@ Source: Gottesman, Sections 6.2.2, 6.2.3 and 6.4.1.
 
 * `Pauli.two_mul_card_commute_coset`: Proposition 6.4.
 * `Pauli.card_measureSubgroup`, `Pauli.neg_one_notMem_measureSubgroup`: Corollary 6.5.
-* `StabFrame.IsValid.measure`, `StabFrame.stabilizer_measure`: Theorem 6.6, at the level of
-  Pauli operators.
-* `StabFrame.mem_or_neg_mem_stabilizer_iff`, `StabFrame.mem_span_of_commute`: the case analysis
-  of Procedure 6.4.
-* `StabFrame.exists_pauliAut`, `PauliAut.exists_apply_Z_eq`, `PauliAut.exists_apply_eq`: Clifford
-  encoders exist, and any two stabilizers with the same number of generators are related by a
-  Clifford operation.
+* `StabFrame.IsValid.measure`, `StabFrame.IsValid.stabilizer_measure`: Theorem 6.6, at the level
+  of Pauli operators.
+* `StabFrame.IsValid.mem_or_neg_mem_stabilizer_iff`, `StabFrame.IsValid.mem_span_of_commute`:
+  the case analysis of Procedure 6.4.
 -/
 
 open Matrix
@@ -314,60 +310,4 @@ theorem IsValid.stabilizer_measure {F : StabFrame ι ρ κ} (hF : F.IsValid) (P 
 
 end Measure
 
--- SKEL unit=clifford.encoding size=M route=apply `IsSymplecticFamily.exists_extend_isotropic` to
---   the logical family and `u = toSymp ∘ gen` (isotropic, independent and orthogonal to the
---   logical family by the fields of `hF` and `Pauli.commute_iff`); get `w`; take the tableau
---   with `xImg (e (inr j)) = logX j`, `zImg (e (inr j)) = logZ j`, `xImg (e (inl i)) = herm (w i)`,
---   `zImg (e (inl i)) = gen i` (reindex the symplectic family along `e`), and its automorphism
---   `Tableau.toPauliAut`
-/-- Every valid stabilizer frame is the image of the standard frame under a Clifford operation:
-for a labelling `e` of the qubits by generators and logical qubits there is a phase-fixing
-automorphism of the Pauli group sending `Z` on the qubit of the `i`-th generator to that
-generator and `X`, `Z` on the qubit of the `j`-th logical qubit to the logical operators
-(Gottesman, Section 6.4.1, p. 104: every stabilizer code has a Clifford encoder; the proof uses
-the extension of an isotropic family to a symplectic basis, as in Theorem 3.11). -/
-theorem IsValid.exists_pauliAut [DecidableEq ι] {F : StabFrame ι ρ κ} (hF : F.IsValid)
-    (e : ρ ⊕ κ ≃ ι) :
-    ∃ φ : PauliAut ι, (∀ i, φ (Z (e (Sum.inl i))) = F.gen i) ∧
-      (∀ j, φ (X (e (Sum.inr j))) = F.logX j) ∧ ∀ j, φ (Z (e (Sum.inr j))) = F.logZ j := by
-  sorry
-
 end StabFrame
-
-namespace PauliAut
-
-open Pauli
-
-variable {ι ρ : Type*} [Fintype ι] [DecidableEq ι]
-
--- SKEL unit=clifford.encoding size=M route=by `IsSymplecticFamily.exists_extend_isotropic` with
---   the empty family get partners `w` of `u = toSymp ∘ g`; by `exists_extend_basis` complete
---   `(w, u)` to a symplectic basis; choose a bijection of the index set of the basis with `ι`
---   extending `e` (cardinalities agree: `finrank = 2 |ι|`); the Hermitian lifts form a tableau;
---   take its automorphism
-/-- Every stabilizer has a Clifford encoder: a family of commuting independent Hermitian Pauli
-operators is the image, under a phase-fixing automorphism of the Pauli group, of the operators
-`Z` on any chosen distinct qubits (Gottesman, Section 6.4.1, p. 104). -/
-theorem exists_apply_Z_eq (g : ρ → Pauli ι) (hH : ∀ i, (g i).IsHermitian)
-    (hc : ∀ i i', Commute (g i) (g i'))
-    (hli : LinearIndependent F2 fun i => (g i).toSymp) (e : ρ ↪ ι) :
-    ∃ φ : PauliAut ι, ∀ i, φ (Z (e i)) = g i := by
-  sorry
-
-omit [DecidableEq ι] in
--- SKEL unit=clifford.encoding size=S route=`ρ` is finite and `|ρ| ≤ |ι|` because an independent
---   isotropic family has at most `|ι|` members (`Symp.finrank_add_finrank_dual`); choose an
---   embedding `e`; apply `exists_apply_Z_eq` to `g` and `g'` and compose `φ' * φ⁻¹`
-/-- Any two stabilizers with the same number of independent generators are related by a
-Clifford operation, which can be chosen to match given generators: stabilizer codes with the
-same parameters `n` and `k` are equivalent under the Clifford group (Gottesman, Section 6.4.1,
-p. 104). -/
-theorem exists_apply_eq (g g' : ρ → Pauli ι) (hH : ∀ i, (g i).IsHermitian)
-    (hc : ∀ i i', Commute (g i) (g i'))
-    (hli : LinearIndependent F2 fun i => (g i).toSymp) (hH' : ∀ i, (g' i).IsHermitian)
-    (hc' : ∀ i i', Commute (g' i) (g' i'))
-    (hli' : LinearIndependent F2 fun i => (g' i).toSymp) :
-    ∃ φ : PauliAut ι, ∀ i, φ (g i) = g' i := by
-  sorry
-
-end PauliAut

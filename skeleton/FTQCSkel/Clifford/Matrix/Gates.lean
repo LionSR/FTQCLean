@@ -7,26 +7,22 @@ import FTQCSkel.Clifford.Matrix.Group
 import FTQCSkel.Clifford.Circuit
 import FTQCSkel.Quantum.Register.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
-import Mathlib.Topology.Instances.Matrix
 
 /-!
 # The matrices of the standard Clifford gates
 
 The Hadamard gate, the rotations `R_θ = diag(e^{-iθ}, e^{iθ})` with the phase gate `R_{π/4}`,
-the controlled-NOT, the controlled-`Z` and the swap, as matrices on the register `ι → F2`; the
-proof that they are Clifford gates acting on the Pauli group by the automorphisms of
-`FTQCSkel.Clifford.Gate`; the generation of the Clifford group by these gates and phases
-(Theorem 6.8); and the statement that the Clifford group together with any other gate is
-universal (Theorem 6.9).
+the controlled-NOT, the controlled-`Z` and the swap, as matrices on the register `ι → F2`, and
+the proof that they are unitary and act on the Pauli group under conjugation by the
+automorphisms of `FTQCSkel.Clifford.Gate`. It follows that the matrix of a circuit of these
+gates conjugates Pauli matrices as the circuit maps Pauli operators.
 
 Phases. The book's phase gate is `R_{π/4} = diag(e^{-iπ/4}, e^{iπ/4})`, of determinant one; the
-gate `diag(1, i)` common elsewhere is `e^{iπ/4} R_{π/4}`. The scalar matrices produced by the
-gates are roots of unity: `(R_{π/4})^2 = -i Z` and `(R_{π/4} H)^3 = -i`, while
-`(diag(1, i) H)^3 = e^{iπ/4}`, a primitive eighth root of unity. None of this affects the action
-on the Pauli group.
+gate `diag(1, i)` common elsewhere is `e^{iπ/4} R_{π/4}`. The two have the same action on the
+Pauli group. The scalar matrices that products of the gates produce are computed in
+`FTQCSkel.Clifford.Matrix.Generation`.
 
-Source: Gottesman, Sections 6.1.3, 6.3 and 6.5.
+Source: Gottesman, Section 6.1.3.
 
 ## Main definitions
 
@@ -36,19 +32,15 @@ Source: Gottesman, Sections 6.1.3, 6.3 and 6.5.
   `Clifford.cz a b`, `Clifford.swap a b`: the gates on a register.
 * `CliffordGate.toMatrix`, `CliffordCircuit.toMatrix`: the matrix of an elementary gate and of
   a circuit.
-* `Clifford.gateSet ι`: the Hadamard, phase and controlled-NOT gates in the unitary group.
 
 ## Main statements
 
 * `Clifford.hadamard_mul_toMatrix`, `Clifford.phaseGate_mul_toMatrix`,
   `Clifford.cnot_mul_toMatrix`, `Clifford.cz_mul_toMatrix`: the conjugation tables
   (eqs. (6.6), (6.9), (6.12)).
+* `Clifford.cz_eq`, `Clifford.swap_eq`: eqs. (6.17) and (6.20) as identities of matrices.
 * `CliffordCircuit.toMatrix_mul_toMatrix`: a circuit conjugates the matrix of `P` to the matrix
   of `C.apply P` (Procedure 6.2 against the matrix semantics).
-* `Clifford.phaseGate_mul_phaseGate`, `Clifford.phaseGate_mul_hadamard_pow_three`,
-  `Clifford.smul_phaseGate_mul_hadamard_pow_three`: the phases.
-* `Clifford.exists_smul_mem_closure_gateSet`: Theorem 6.8.
-* `Clifford.specialUnitaryGroup_subset_closure`: Theorem 6.9.
 -/
 
 open Matrix
@@ -203,36 +195,7 @@ theorem cz_mul_toMatrix (a b : ι) (h : a ≠ b) (P : Pauli ι) :
     cz a b * toMatrix P = toMatrix (PauliAut.cz a b h P) * cz a b := by
   sorry
 
-/-! ### Phases and relations -/
-
--- SKEL unit=clifford.matrix.gates size=S route=`onSite_mul`; `Qubit.rot (π/4) * Qubit.rot (π/4)`
---   is `diagonal (exp (∓ I π / 2)) = diagonal (∓ I)`; compare with `Pauli.toMatrix_Z_apply`
-/-- The square of the phase gate is `-i Z`.
-
-**Book erratum:** the proof of Theorem 6.8 (p. 100) says `Z = (R_{π/4})^2`. With the book's
-definition of `R_{π/4}` the correct identity is `Z = i (R_{π/4})^2`. -/
-theorem phaseGate_mul_phaseGate (j : ι) :
-    phaseGate j * phaseGate j = (-Complex.I) • toMatrix (Z j) := by
-  sorry
-
--- SKEL unit=clifford.matrix.gates size=S route=`onSite_mul` reduces to the `2 × 2` identity
---   `(Qubit.rot (π/4) * Qubit.hadamard) ^ 3 = -I • 1`, computed entrywise:
---   `(diag(1, i) H)^3 = ((1 + i)/√2) • 1` and `exp (-3 I π / 4) * (1 + I) / √2 = -I`
-/-- `(R_{π/4} H)^3 = -i`: the phase gate and the Hadamard gate generate the fourth roots of
-unity as global phases. -/
-theorem phaseGate_mul_hadamard_pow_three (j : ι) :
-    (phaseGate j * hadamard j) ^ 3 = (-Complex.I) • (1 : Matrix (ι → F2) (ι → F2) ℂ) := by
-  sorry
-
--- SKEL unit=clifford.matrix.gates size=S route=from `phaseGate_mul_hadamard_pow_three`:
---   `(ω • A) ^ 3 = ω ^ 3 • A ^ 3` and `exp (3 I π / 4) * (-I) = exp (I π / 4)`
-/-- With the normalization `diag(1, i) = e^{iπ/4} R_{π/4}` of the phase gate,
-`(diag(1, i) H)^3 = e^{iπ/4}`: the gates `diag(1, i)` and `H` generate the eighth roots of unity
-as global phases. -/
-theorem smul_phaseGate_mul_hadamard_pow_three (j : ι) :
-    ((Complex.exp (Real.pi / 4 * Complex.I) • phaseGate j) * hadamard j) ^ 3 =
-      Complex.exp (Real.pi / 4 * Complex.I) • (1 : Matrix (ι → F2) (ι → F2) ℂ) := by
-  sorry
+/-! ### Relations between the gates -/
 
 -- SKEL unit=clifford.matrix.gates size=M route=entries: `hadamard b` on both sides of the
 --   permutation matrix `cnot a b` gives `(1/2) ∑ over the bit at b` of signs, which is the
@@ -320,62 +283,3 @@ theorem toMatrix_mul_toMatrix (C : CliffordCircuit ι) (P : Pauli ι) :
     rw [Matrix.mul_assoc, g.toMatrix_mul_toMatrix, ← Matrix.mul_assoc, ih, Matrix.mul_assoc]
 
 end CliffordCircuit
-
-namespace Clifford
-
-open Pauli
-
-variable (ι : Type*) [Fintype ι] [DecidableEq ι]
-
-/-- The Hadamard gates, the phase gates `R_{π/4}` and the controlled-NOT gates on the register
-`ι`, as a set of unitaries (Gottesman, Theorem 6.8, p. 100). -/
-def gateSet : Set (Matrix.unitaryGroup (ι → F2) ℂ) :=
-  {V | (∃ j, (V : Matrix (ι → F2) (ι → F2) ℂ) = hadamard j) ∨
-    (∃ j, (V : Matrix (ι → F2) (ι → F2) ℂ) = phaseGate j) ∨
-    ∃ c t, c ≠ t ∧ (V : Matrix (ι → F2) (ι → F2) ℂ) = cnot c t}
-
-variable {ι}
-
--- SKEL unit=clifford.matrix.gates size=S route=`Subgroup.closure_le`; each generator is in the
---   Clifford group by `exists_conjAut_eq_of_forall_mul_eq` and the conjugation tables
-/-- The generating gates are in the Clifford group. -/
-theorem closure_gateSet_le : Subgroup.closure (gateSet ι) ≤ Clifford ι := by
-  sorry
-
--- SKEL unit=clifford.matrix.gates size=M route=by `CliffordCircuit.exists_toPauliAut_eq` (in its
---   proof the circuit uses only `H`, `S`, `CNOT`; restate it so, or use
---   `PauliAut.closure_gateSet` with `Subgroup.closure_induction`) there is `V` in the closure
---   with the same action on the Pauli group as `U` (`CliffordCircuit.toMatrix_mul_toMatrix`,
---   `exists_conjAut_eq_of_forall_mul_eq`); then `exists_smul_eq_of_forall_conj_eq`
-/-- Every Clifford unitary is a product of Hadamard gates, phase gates `R_{π/4}`, controlled-NOT
-gates and a phase (Gottesman, Theorem 6.8, p. 100). The phase cannot be omitted: the group
-generated by the gates is countable, while the Clifford group contains all phases. -/
-theorem exists_smul_mem_closure_gateSet (U : Clifford ι) :
-    ∃ c : ℂ, ∃ V ∈ Subgroup.closure (gateSet ι),
-      ((U : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) =
-        c • (V : Matrix (ι → F2) (ι → F2) ℂ) := by
-  sorry
-
--- SKEL unit=clifford.matrix.universal size=XL route=not planned. The proof needs: the Clifford
---   group modulo phases is a maximal finite subgroup of the projective unitary group, and a
---   closed infinite subgroup of `SU(2^n)` containing it is everything (Nebe, Rains, Sloane); for
---   one qubit it follows from the classification of closed subgroups of `SU(2)`. State only
-/-- A group of unitaries of determinant one that contains every Clifford unitary of determinant
-one and some unitary outside the Clifford group is dense in the special unitary group: every
-unitary of determinant one is a limit of elements of the group (Gottesman, Theorem 6.9,
-p. 107).
-
-**Book ambiguity:** the book writes `Ĉ_n ⊂ G ⊆ SU(2^n)` and `G ≠ Ĉ_n`, although `Ĉ_n` is a
-quotient of the Clifford group and not a subgroup of `SU(2^n)`. The reading formalized here: `G`
-contains the Clifford unitaries of determinant one (which map onto `Ĉ_n`) and an element that
-is not in the Clifford group. -/
-theorem specialUnitaryGroup_subset_closure {G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)}
-    (hG : ∀ U ∈ G, (U : Matrix (ι → F2) (ι → F2) ℂ).det = 1)
-    (hC : ∀ U ∈ Clifford ι, (U : Matrix (ι → F2) (ι → F2) ℂ).det = 1 → U ∈ G)
-    (hne : ∃ U ∈ G, U ∉ Clifford ι) :
-    (Matrix.specialUnitaryGroup (ι → F2) ℂ : Set (Matrix (ι → F2) (ι → F2) ℂ)) ⊆
-      closure ((fun U : Matrix.unitaryGroup (ι → F2) ℂ => (U : Matrix (ι → F2) (ι → F2) ℂ)) ''
-        (G : Set (Matrix.unitaryGroup (ι → F2) ℂ))) := by
-  sorry
-
-end Clifford
