@@ -172,6 +172,8 @@ theorem hadamardFun_mul (j : ι) (P Q : Pauli ι) :
 --   cases on `i = j`; for the phase, `P.z ⬝ᵥ Q.x` changes by `P.x j * Q.x j`
 --   (`dotProduct` of an update, as in `update_dotProduct_update`), then generalize the bits and
 --   `decide` (`val (a + a') = val a + val a' + 2 a a'` in `ZMod 4`)
+/-- The action of the phase gate on normal forms is multiplicative (Gottesman, eq. (6.9),
+p. 89, extended to all Pauli operators). -/
 theorem phaseFun_mul (j : ι) (P Q : Pauli ι) :
     phaseFun j (P * Q) = phaseFun j P * phaseFun j Q := by
   sorry
@@ -194,6 +196,8 @@ theorem cnotFun_mul {c t : ι} (h : c ≠ t) (P Q : Pauli ι) :
 -- SKEL unit=clifford.gates size=S route=as `cnotFun_mul`: `ext`; for the phase, the dot product
 --   of the doubly updated `z` part with `Q.x` is `P.z ⬝ᵥ Q.x + P.x b * Q.x a + P.x a * Q.x b`
 --   (two uses of the update formula, `a ≠ b`), then generalize the bits and `decide`
+/-- The action of the controlled-`Z` on normal forms is multiplicative (Gottesman, eq. (6.18),
+p. 90, extended to all Pauli operators). -/
 theorem czFun_mul {a b : ι} (h : a ≠ b) (P Q : Pauli ι) :
     czFun a b (P * Q) = czFun a b P * czFun a b Q := by
   sorry
