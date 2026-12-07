@@ -17,3 +17,10 @@ rev = "v4.36.0-rc1"
 
 [[lean_lib]]
 name = "FTQCLean"
+
+# Interface skeleton used while the architecture is being designed: definitions and target
+# statements, with `sorry` in place of proofs. It is not part of the library, is not built by
+# `lake build`, and never imports `FTQCLean`. Build one module with `lake build FTQCSkel.Path.File`.
+[[lean_lib]]
+name = "FTQCSkel"
+srcDir = "skeleton"
