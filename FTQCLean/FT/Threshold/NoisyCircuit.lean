@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.ForMathlib.Probability.StatDist
-import FTQCSkel.FT.Noise.LocalStochastic
+import FTQCLean.ForMathlib.Probability.StatDist
+import FTQCLean.FT.Noise.LocalStochastic
 
 /-!
 # Noisy circuits and adversarial local stochastic noise

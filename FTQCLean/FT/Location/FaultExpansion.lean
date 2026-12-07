@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Location.Basic
-import FTQCSkel.FT.Noise.LocalStochastic
+import FTQCLean.FT.Location.Basic
+import FTQCLean.FT.Noise.LocalStochastic
 import Mathlib.LinearAlgebra.Span.Basic
 
 /-!

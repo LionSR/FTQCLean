@@ -94,7 +94,7 @@ theorem IsQECCWith.exists_scalar [DecidableEq k] (h : IsQECCWith U D 𝓔) {E : 
 /-- **The factor does not depend on the state** (Gottesman, Proposition 2.2, p. 31): if `D`
 decodes `U` against `𝓔`, then for every error `E` of `𝓔` one factor `c` serves all vectors
 `ψ` of the logical system. -/
-theorem IsQECCWith.exists_const [DecidableEq k] (h : IsQECCWith U D 𝓔) {E : Matrix m n ℂ}
+theorem IsQECCWith.exists_const (h : IsQECCWith U D 𝓔) {E : Matrix m n ℂ}
     (hE : E ∈ 𝓔) : ∃ c : ℂ, ∀ ψ : k → ℂ,
       D.map (vecMulVec (E *ᵥ U *ᵥ ψ) (star (E *ᵥ U *ᵥ ψ))) = c • vecMulVec ψ (star ψ) := by
   sorry
@@ -104,7 +104,7 @@ theorem IsQECCWith.exists_const [DecidableEq k] (h : IsQECCWith U D 𝓔) {E : M
 /-- The form of Proposition 2.2 for density matrices (Gottesman, p. 31): if `D` decodes `U`
 against `𝓔`, then for every error `E` of `𝓔` there is a factor `c` such that `D` maps
 `E U ρ Uᴴ Eᴴ` to `c • ρ` for every matrix `ρ` of the logical system. -/
-theorem IsQECCWith.map_conj [DecidableEq k] (h : IsQECCWith U D 𝓔) {E : Matrix m n ℂ}
+theorem IsQECCWith.map_conj (h : IsQECCWith U D 𝓔) {E : Matrix m n ℂ}
     (hE : E ∈ 𝓔) : ∃ c : ℂ, ∀ ρ : Matrix k k ℂ, D.map (E * U * ρ * Uᴴ * Eᴴ) = c • ρ := by
   sorry
 
@@ -114,17 +114,17 @@ theorem IsQECCWith.map_conj [DecidableEq k] (h : IsQECCWith U D 𝓔) {E : Matri
 --   `IsQECCWith.exists_const`
 /-- **Linearity of error correction** (Gottesman, Theorem 2.4, p. 33): a quantum channel that
 decodes `U` against a set of errors decodes `U` against every linear combination of them. -/
-theorem IsQECCWith.span [DecidableEq k] (h : IsQECCWith U D 𝓔) :
+theorem IsQECCWith.span (h : IsQECCWith U D 𝓔) :
     IsQECCWith U D (Submodule.span ℂ 𝓔 : Set (Matrix m n ℂ)) := by
   sorry
 
 /-- Theorem 2.4 as an equivalence (Gottesman, p. 33): decoding a set of errors and decoding
 its span are the same. -/
-theorem isQECCWith_span_iff [DecidableEq k] :
+theorem isQECCWith_span_iff :
     IsQECCWith U D (Submodule.span ℂ 𝓔 : Set (Matrix m n ℂ)) ↔ IsQECCWith U D 𝓔 :=
   ⟨fun h ↦ h.mono Submodule.subset_span, fun h ↦ h.span⟩
 
-theorem isQECC_span_iff [DecidableEq k] :
+theorem isQECC_span_iff :
     IsQECC U (Submodule.span ℂ 𝓔 : Set (Matrix m n ℂ)) ↔ IsQECC U 𝓔 :=
   exists_congr fun _ ↦ isQECCWith_span_iff
 
@@ -132,7 +132,7 @@ theorem isQECC_span_iff [DecidableEq k] :
 the errors `𝓔` is a decoder for every set of errors contained in their span. For a register
 of qubits, the span of the Pauli errors of weight at most `t` is the space of all errors on
 at most `t` qubits. -/
-theorem IsQECCWith.of_subset_span [DecidableEq k] (h : IsQECCWith U D 𝓔)
+theorem IsQECCWith.of_subset_span (h : IsQECCWith U D 𝓔)
     (hsub : 𝓕 ⊆ Submodule.span ℂ 𝓔) : IsQECCWith U D 𝓕 :=
   h.span.mono hsub
 

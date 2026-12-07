@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.ForMathlib.Probability.UnionBound
+import FTQCLean.ForMathlib.Probability.UnionBound
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Finset.Powerset
@@ -15,7 +15,7 @@ import Mathlib.Basic.Real.Basic
 A *fault path* is a finite set of locations of a circuit: the locations at which something goes
 wrong. A stochastic noise model assigns to every fault path a probability. Nothing here refers
 to what happens at a faulty location; that is the business of the realizations of a noisy
-circuit (`FTQCSkel.FT.Threshold.NoisyCircuit`).
+circuit (`FTQCLean.FT.Threshold.NoisyCircuit`).
 
 * In the *independent* model every location `l` is faulty with probability `p l`, independently
   of the others; the weight of a fault path is `faultWeight p`.

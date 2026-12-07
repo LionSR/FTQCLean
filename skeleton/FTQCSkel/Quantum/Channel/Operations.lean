@@ -25,6 +25,8 @@ Definition 1.8 (p. 17).
 
 ## Main statements
 
+* `KrausFamily.isTP_iff_forall_trace_map`: a family is a quantum channel exactly when its map
+  preserves the trace.
 * `KrausFamily.map_comp`: the map of a composition is the composition of the maps.
 * `KrausFamily.IsTP.comp`, `KrausFamily.isTP_pi`, `KrausFamily.isTP_mixture`: the three
   constructions give quantum channels from quantum channels, respectively from isometries
@@ -37,6 +39,18 @@ open Matrix
 namespace KrausFamily
 
 variable {α β γ : Type}
+
+/-- A Kraus family has effect `1` exactly when its map preserves the trace of every matrix
+(Gottesman, Definition 1.1 and the completeness relation of the operator-sum representation,
+p. 10). -/
+theorem isTP_iff_forall_trace_map [Fintype α] [Fintype β] [DecidableEq α]
+    {K : KrausFamily α β} : K.IsTP ↔ ∀ ρ : Matrix α α ℂ, (K.map ρ).trace = ρ.trace := by
+  refine ⟨fun h ρ ↦ trace_map h ρ, fun h ↦ ?_⟩
+  rw [isTP_iff_effect_eq_one]
+  refine Matrix.ext_iff_trace_mul_left.mpr fun ρ ↦ ?_
+  rw [Matrix.mul_one, ← h ρ, map_apply, trace_sum, effect, Matrix.mul_sum, trace_sum]
+  exact Finset.sum_congr rfl fun i _ ↦
+    (Matrix.trace_mul_comm ρ _).trans (Matrix.trace_mul_cycle (K.op i) ρ (K.op i)ᴴ).symm
 
 section Comp
 
@@ -51,7 +65,7 @@ theorem comp_op [Fintype β] (L : KrausFamily β γ) (K : KrausFamily α β)
   rfl
 
 /-- The map of a composition of Kraus families is the composition of their maps. -/
-theorem map_comp [Fintype α] [Fintype β] [Fintype γ] (L : KrausFamily β γ)
+theorem map_comp [Fintype α] [Fintype β] (L : KrausFamily β γ)
     (K : KrausFamily α β) (ρ : Matrix α α ℂ) : (L.comp K).map ρ = L.map (K.map ρ) := by
   change ∑ p : L.Index × K.Index, (L.op p.1 * K.op p.2) * ρ * (L.op p.1 * K.op p.2)ᴴ =
     ∑ i, L.op i * (∑ j, K.op j * ρ * (K.op j)ᴴ) * (L.op i)ᴴ
@@ -62,7 +76,7 @@ theorem map_comp [Fintype α] [Fintype β] [Fintype γ] (L : KrausFamily β γ)
   simp only [conjTranspose_mul, Matrix.mul_assoc]
 
 /-- The composition of two quantum channels is a quantum channel. -/
-theorem IsTP.comp [Fintype α] [Fintype β] [Fintype γ] [DecidableEq α] [DecidableEq β]
+theorem IsTP.comp [Fintype β] [Fintype γ] [DecidableEq α] [DecidableEq β]
     {L : KrausFamily β γ} {K : KrausFamily α β} (hL : L.IsTP) (hK : K.IsTP) :
     (L.comp K).IsTP := by
   have hL' : ∑ i, (L.op i)ᴴ * L.op i = 1 := hL
@@ -102,7 +116,7 @@ theorem pi_op (K : ∀ i, KrausFamily (X i) (Y i)) (j : ∀ i, (K i).Index) :
 --   entrywise), which is `piKron fun _ ↦ 1 = 1` by `piKron_one`
 /-- An independent product of quantum channels is a quantum channel
 (Gottesman, Definition 1.8, p. 17). -/
-theorem isTP_pi [∀ i, Fintype (X i)] [∀ i, DecidableEq (X i)] [∀ i, Fintype (Y i)]
+theorem isTP_pi [∀ i, DecidableEq (X i)] [∀ i, Fintype (Y i)]
     {K : ∀ i, KrausFamily (X i) (Y i)} (h : ∀ i, (K i).IsTP) : (pi K).IsTP := by
   sorry
 
@@ -137,7 +151,7 @@ theorem map_mixture [Fintype α] {p : κ → ℝ} (hp : ∀ i, 0 ≤ p i) (U : �
 
 /-- A mixture of isometries with a probability distribution as weights is a quantum
 channel. -/
-theorem isTP_mixture [Fintype α] [Fintype β] [DecidableEq α] {p : κ → ℝ} (hp : ∀ i, 0 ≤ p i)
+theorem isTP_mixture [Fintype β] [DecidableEq α] {p : κ → ℝ} (hp : ∀ i, 0 ≤ p i)
     (hsum : ∑ i, p i = 1) {U : κ → Matrix β α ℂ} (hU : ∀ i, (U i)ᴴ * U i = 1) :
     (mixture p U).IsTP := by
   change ∑ i : κ, (((√(p i) : ℝ) : ℂ) • U i)ᴴ * (((√(p i) : ℝ) : ℂ) • U i) = 1
