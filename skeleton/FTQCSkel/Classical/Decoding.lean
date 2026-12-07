@@ -88,7 +88,6 @@ its coset `e + C`. -/
 def IsCosetLeader (C : LinearCode K ι) (e : ι → K) : Prop :=
   ∀ f : ι → K, f - e ∈ C → hammingNorm e ≤ hammingNorm f
 
--- SKEL unit=classical.decoding size=S route=f - e is a nonzero codeword, hammingNorm_sub_le
 /-- A word of weight `t` with `2 * t + 1` at most the distance is the unique coset leader of
 its coset: every other word of the coset has larger weight
 (Gottesman, Proposition 4.1, p. 63, for linear codes and syndrome decoding). -/
@@ -96,7 +95,13 @@ theorem hammingNorm_lt_of_sub_mem (C : LinearCode K ι) {e f : ι → K} (hf : f
     (hne : f ≠ e)
     (he : ((2 * hammingNorm e + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set (ι → K))) :
     hammingNorm e < hammingNorm f := by
-  sorry
+  have h1 := ClassicalCode.minDist_le_hammingDist hf C.zero_mem (sub_ne_zero.2 hne)
+  rw [hammingDist_zero_right, sub_eq_neg_add, ← hammingDist_eq_hammingNorm,
+    hammingDist_comm] at h1
+  have h2 : hammingDist f e ≤ hammingNorm f + hammingNorm e := by
+    simpa [hammingDist_zero_right, hammingDist_zero_left] using hammingDist_triangle f 0 e
+  have h3 : 2 * hammingNorm e + 1 ≤ hammingDist f e := by exact_mod_cast he.trans h1
+  omega
 
 /-- The minimum-weight decoder: a word of least weight among the words with syndrome `s`, and
 zero if `s` is not a syndrome. -/
