@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCSkel.Classical.Linear
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+import Mathlib.LinearAlgebra.Center
 
 /-!
 # Dual codes
@@ -29,11 +30,15 @@ Source: Gottesman, Section 4.3 (Definition 4.11 and the facts stated after it), 
 ## Main definitions
 
 * `LinearCode.wordForm`, `LinearCode.dualWith`, `LinearCode.dual`, `LinearCode.hermitianDual`.
+* `LinearCode.conj σ C`: the image of `C` under a field automorphism `σ` applied entrywise.
 * `LinearCode.IsWeaklySelfDual`, `LinearCode.IsSelfDual` (Definition 4.11).
 
 ## Main statements
 
-* `LinearCode.finrank_dual_add_finrank`, `LinearCode.dual_dual`.
+* `LinearCode.finrank_dual_add_finrank`, `LinearCode.dual_dual`, and their analogues
+  `LinearCode.finrank_dualWith_add_finrank`, `LinearCode.dualWith_dualWith`,
+  `LinearCode.finrank_hermitianDual_add_finrank`, `LinearCode.hermitianDual_hermitianDual`.
+* `LinearCode.hermitianDual_eq_dual_conj`: the Hermitian dual is the dual of `conj σ C`.
 * `LinearCode.dual_ofGenerator`, `LinearCode.dual_ofCheck`: a generator matrix of a code is a
   parity-check matrix of its dual and conversely.
 -/
@@ -77,28 +82,84 @@ theorem dualWith_anti (b : BilinForm F L) {C D : Submodule F (ι → L)} (h : C 
     dualWith b D ≤ dualWith b C :=
   LinearMap.BilinForm.orthogonal_le h
 
--- SKEL unit=classical.linear size=S route=test against words with one nonzero entry
+/-- Pairing a word with a word having one nonzero entry `l` at `i` reads the form of the
+alphabet at the coordinate `i`. -/
+theorem wordForm_single_right [DecidableEq ι] (b : BilinForm F L) (x : ι → L) (i : ι) (l : L) :
+    wordForm b x (Pi.single i l) = b (x i) l := by
+  rw [wordForm_apply, Fintype.sum_eq_single i fun j hj => by rw [Pi.single_eq_of_ne hj, map_zero],
+    Pi.single_eq_same]
+
+/-- Pairing a word having one nonzero entry `l` at `i` with a word reads the form of the
+alphabet at the coordinate `i`. -/
+theorem wordForm_single_left [DecidableEq ι] (b : BilinForm F L) (y : ι → L) (i : ι) (l : L) :
+    wordForm b (Pi.single i l) y = b l (y i) := by
+  rw [wordForm_apply, Fintype.sum_eq_single i fun j hj => by
+    rw [Pi.single_eq_of_ne hj, map_zero, LinearMap.zero_apply], Pi.single_eq_same]
+
 /-- The form on words is nondegenerate when the form on the alphabet is (used for the duals
 of Gottesman, Definition 4.11, p. 68, and Section 5.2.3, p. 83). -/
 theorem wordForm_nondegenerate {b : BilinForm F L} (hb : b.Nondegenerate) :
     (wordForm b : BilinForm F (ι → L)).Nondegenerate := by
-  sorry
+  classical
+  refine ⟨fun x hx => funext fun i => hb.1 (x i) fun l => ?_,
+    fun y hy => funext fun i => hb.2 (y i) fun l => ?_⟩
+  · rw [← wordForm_single_right]
+    exact hx _
+  · rw [← wordForm_single_left]
+    exact hy _
 
--- SKEL unit=classical.linear size=S route=BilinForm.finrank_orthogonal, wordForm_nondegenerate
 /-- The dimensions of a code and of its dual with respect to a nondegenerate form add up to
 the dimension of the space of words (Gottesman, text after Definition 4.11, p. 68, for the
 dot product; Section 5.2.3, p. 83, for the trace-Hermitian form on additive codes). -/
 theorem finrank_dualWith_add_finrank [Module.Finite F L] {b : BilinForm F L}
     (hb : b.Nondegenerate) (C : Submodule F (ι → L)) :
     finrank F (dualWith b C) + finrank F C = Fintype.card ι * finrank F L := by
-  sorry
+  have h := LinearMap.BilinForm.finrank_orthogonal (wordForm_nondegenerate hb) C
+  have h1 := Submodule.finrank_le C
+  rw [Module.finrank_pi_fintype, sum_const, card_univ, smul_eq_mul] at h h1
+  rw [dualWith, h]
+  omega
 
--- SKEL unit=classical.linear size=S route=BilinForm.orthogonal_orthogonal, wordForm_nondegenerate
+/-- A nondegenerate reflexive form on a finite-dimensional space is proportional to its
+transpose: `b y x = c * b x y` for one scalar `c`. -/
+theorem exists_flip_eq_smul_of_isRefl [Module.Finite F L] {b : BilinForm F L}
+    (hb : b.Nondegenerate) (hrefl : b.IsRefl) : ∃ c : F, ∀ x y, b y x = c * b x y := by
+  let T : L →ₗ[F] L := (b.toDual hb).symm.toLinearMap ∘ₗ b.flip
+  have hT : ∀ x z, b (T x) z = b z x := fun x z => by
+    simp [T, LinearMap.BilinForm.apply_toDual_symm_apply]
+  have hcol : ∀ x, ∃ a : F, T x = a • x := fun x => by
+    have hker : (⨅ _ : Unit, LinearMap.ker (b x)) ≤ LinearMap.ker (b (T x)) := fun z hz => by
+      simp only [Submodule.mem_iInf, LinearMap.mem_ker] at hz ⊢
+      rw [hT]
+      exact hrefl x z (hz ())
+    have hmem := mem_span_of_iInf_ker_le_ker (L := fun _ : Unit => b x) hker
+    rw [Set.range_const, Submodule.mem_span_singleton] at hmem
+    obtain ⟨a, ha⟩ := hmem
+    refine ⟨a, sub_eq_zero.1 (hb.1 _ fun z => ?_)⟩
+    rw [map_sub, LinearMap.sub_apply, ← ha, map_smul, LinearMap.smul_apply, sub_self]
+  obtain ⟨c, hc⟩ := LinearMap.exists_eq_smul_id_of_forall_notLinearIndependent (f := T)
+    fun x hx => by
+      obtain ⟨a, ha⟩ := hcol x
+      have := LinearIndependent.pair_iff.1 hx a (-1) (by rw [ha, neg_one_smul, add_neg_cancel])
+      exact one_ne_zero (neg_eq_zero.1 this.2)
+  refine ⟨c, fun x y => ?_⟩
+  rw [← hT, hc, LinearMap.smul_apply, Module.End.one_apply, map_smul, LinearMap.smul_apply,
+    smul_eq_mul]
+
+/-- The form on words is reflexive when the form on the alphabet is nondegenerate and
+reflexive. -/
+theorem wordForm_isRefl [Module.Finite F L] {b : BilinForm F L} (hb : b.Nondegenerate)
+    (hrefl : b.IsRefl) : (wordForm b : BilinForm F (ι → L)).IsRefl := fun x y h => by
+  obtain ⟨c, hc⟩ := exists_flip_eq_smul_of_isRefl hb hrefl
+  simp only [wordForm_apply] at h ⊢
+  rw [sum_congr rfl fun i _ => hc (x i) (y i), ← mul_sum, h, mul_zero]
+
 /-- The double dual with respect to a nondegenerate reflexive form is the code itself
 (Gottesman, text after Definition 4.11, p. 68, for the dot product). -/
 theorem dualWith_dualWith [Module.Finite F L] {b : BilinForm F L} (hb : b.Nondegenerate)
     (hrefl : b.IsRefl) (C : Submodule F (ι → L)) : dualWith b (dualWith b C) = C := by
-  sorry
+  exact LinearMap.BilinForm.orthogonal_orthogonal (wordForm_nondegenerate hb)
+    (wordForm_isRefl hb hrefl) C
 
 end DualWith
 
@@ -215,19 +276,71 @@ theorem mem_hermitianDual {σ : K →+* K} {C : LinearCode K ι} {y : ι → K} 
     y ∈ hermitianDual σ C ↔ ∀ x ∈ C, ∑ i, σ (x i) * y i = 0 :=
   Iff.rfl
 
--- SKEL unit=classical.linear size=S route=the Hermitian dual is the Euclidean dual of σ(C)
+omit [Fintype ι] in
+/-- The image of a linear code under a field automorphism `σ` applied to every entry of every
+codeword. -/
+def conj (σ : K ≃+* K) (C : LinearCode K ι) : LinearCode K ι where
+  carrier := {y | ∃ x ∈ C, (fun i => σ (x i)) = y}
+  add_mem' := by
+    rintro _ _ ⟨x, hx, rfl⟩ ⟨x', hx', rfl⟩
+    exact ⟨x + x', C.add_mem hx hx', by ext; simp⟩
+  zero_mem' := ⟨0, C.zero_mem, by ext; simp⟩
+  smul_mem' := by
+    rintro a _ ⟨x, hx, rfl⟩
+    exact ⟨σ.symm a • x, C.smul_mem _ hx, by ext; simp⟩
+
+omit [Fintype ι] in
+/-- The words of `conj σ C` are the codewords of `C` with `σ` applied to every entry. -/
+theorem mem_conj {σ : K ≃+* K} {C : LinearCode K ι} {y : ι → K} :
+    y ∈ conj σ C ↔ ∃ x ∈ C, (fun i => σ (x i)) = y :=
+  Iff.rfl
+
+/-- The Hermitian dual with respect to a field automorphism `σ` is the Euclidean dual of the
+image of the code under `σ`. -/
+theorem hermitianDual_eq_dual_conj (σ : K ≃+* K) (C : LinearCode K ι) :
+    hermitianDual (σ : K →+* K) C = (conj σ C).dual := by
+  ext y
+  rw [mem_hermitianDual, mem_dual]
+  constructor
+  · rintro h _ ⟨x, hx, rfl⟩
+    exact h x hx
+  · intro h x hx
+    exact h _ ⟨x, hx, rfl⟩
+
+omit [Fintype ι] in
+/-- Applying a field automorphism to the entries does not change the dimension of a code. -/
+theorem finrank_conj (σ : K ≃+* K) (C : LinearCode K ι) : finrank K (conj σ C) = finrank K C := by
+  let j : C ≃+ conj σ C :=
+    { toFun := fun x => ⟨fun i => σ (x.1 i), x.1, x.2, rfl⟩
+      invFun := fun y => ⟨fun i => σ.symm (y.1 i), by
+        obtain ⟨x, hx, hy⟩ := y.2
+        rw [← hy]
+        simpa using hx⟩
+      left_inv := fun x => by ext; simp
+      right_inv := fun y => by ext; simp
+      map_add' := fun x x' => by ext; simp }
+  have h := rank_eq_of_equiv_equiv σ j σ.bijective fun a x => by ext; simp [j]
+  simp only [finrank, h]
+
 /-- The dimensions of a code and of its Hermitian dual add up to the length
 (used for Gottesman, Proposition 5.3, p. 83). -/
 theorem finrank_hermitianDual_add_finrank {σ : K →+* K} (hσ : Bijective σ)
     (C : LinearCode K ι) :
     finrank K (hermitianDual σ C) + finrank K C = Fintype.card ι := by
-  sorry
+  have hcoe : ((RingEquiv.ofBijective σ hσ : K ≃+* K) : K →+* K) = σ := RingHom.ext fun _ => rfl
+  rw [← hcoe, hermitianDual_eq_dual_conj, ← finrank_conj (RingEquiv.ofBijective σ hσ) C]
+  exact finrank_dual_add_finrank _
 
--- SKEL unit=classical.linear size=S route=C ≤ double dual by symmetry up to σ, then dimensions
 /-- The Hermitian double dual with respect to an involution is the code itself
 (used for Gottesman, Proposition 5.3, p. 83). -/
 theorem hermitianDual_hermitianDual {σ : K →+* K} (hσ : ∀ a, σ (σ a) = a)
     (C : LinearCode K ι) : hermitianDual σ (hermitianDual σ C) = C := by
-  sorry
+  have hbij : Bijective σ := Function.Involutive.bijective hσ
+  refine (Submodule.eq_of_le_of_finrank_eq (fun x hx y hy => ?_) ?_).symm
+  · rw [← map_zero σ, ← hy x hx, map_sum]
+    exact sum_congr rfl fun i _ => by rw [map_mul, hσ, mul_comm]
+  · have h1 := finrank_hermitianDual_add_finrank hbij C
+    have h2 := finrank_hermitianDual_add_finrank hbij (hermitianDual σ C)
+    omega
 
 end LinearCode
