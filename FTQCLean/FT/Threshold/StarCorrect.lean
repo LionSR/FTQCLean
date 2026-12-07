@@ -40,6 +40,10 @@ Theorem 14.2 and Section 14.2.1 (correctness for the ideal decoder that keeps th
 ## Main statements
 
 * `mul_mem_starCorrect`: correct operators compose.
+* `mul_mem_starPasses`: the passing property composes.
+* `mem_starCorrect_iff_of_idempotent`: correctness for an idempotent filter as agreement with
+  `G ⊗ A` on the filtered inputs.
+* `kronecker_mem_starCorrect`: two correct blocks side by side are correct.
 * `Matrix.kronecker_mulVec_prod`: a Kronecker product acts factorwise on product vectors.
 * `exists_mulVec_prod_of_mem_starCorrect`: a correct operator maps filtered product vectors to
   product vectors with logical factor `G ψ`.
@@ -77,6 +81,19 @@ theorem mem_starCorrect {P : Matrix R R ℂ} {G : Matrix L' L ℂ}
     {W : Matrix (L' × R') (L × R) ℂ} :
     W ∈ starCorrect P G ↔ ∃ A : Matrix R' R ℂ, W * ((1 : Matrix L L ℂ) ⊗ₖ P) = G ⊗ₖ A :=
   Iff.rfl
+
+/-- For an idempotent filter `P`, an operator is correct for `G` exactly when it agrees with
+`G ⊗ A` on the filtered inputs, `W * (1 ⊗ P) = (G ⊗ A) * (1 ⊗ P)`, for some `A`. -/
+theorem mem_starCorrect_iff_of_idempotent {P : Matrix R R ℂ} (hP : P * P = P)
+    {G : Matrix L' L ℂ} {W : Matrix (L' × R') (L × R) ℂ} :
+    W ∈ starCorrect P G ↔ ∃ A : Matrix R' R ℂ,
+      W * ((1 : Matrix L L ℂ) ⊗ₖ P) = (G ⊗ₖ A) * ((1 : Matrix L L ℂ) ⊗ₖ P) := by
+  constructor
+  · rintro ⟨A, hA⟩
+    refine ⟨A, ?_⟩
+    rw [← hA, Matrix.mul_assoc, ← mul_kronecker_mul, Matrix.one_mul, hP]
+  · rintro ⟨A, hA⟩
+    exact ⟨A * P, by rw [hA, ← mul_kronecker_mul, Matrix.mul_one]⟩
 
 variable [Fintype L'] [DecidableEq L'] [Fintype R']
 
@@ -120,7 +137,71 @@ theorem mul_mem_starCorrect {P₀ : Matrix R R ℂ} {P₁ : Matrix R' R' ℂ} {G
         simp only [Matrix.mul_assoc]
     _ = (G₂ * G₁) ⊗ₖ (A₂ * A₁) := by rw [hA₂, hA₁, ← mul_kronecker_mul]
 
+/-- Composition of the passing property: if the outputs of `W₁` pass `P₁` on inputs filtered by
+`P₀`, and the outputs of `W₂` pass `P₂` on inputs filtered by `P₁`, then the outputs of
+`W₂ * W₁` pass `P₂` on inputs filtered by `P₀`. -/
+theorem mul_mem_starPasses [Fintype L''] [DecidableEq L''] [Fintype R''] {P₀ : Matrix R R ℂ}
+    {P₁ : Matrix R' R' ℂ} {P₂ : Matrix R'' R'' ℂ} {W₁ : Matrix (L' × R') (L × R) ℂ}
+    {W₂ : Matrix (L'' × R'') (L' × R') ℂ} (h₁ : W₁ ∈ starPasses P₀ P₁)
+    (h₂ : W₂ ∈ starPasses P₁ P₂) :
+    W₂ * W₁ ∈ starPasses P₀ P₂ := by
+  have h₁' : ((1 : Matrix L' L' ℂ) ⊗ₖ P₁) * W₁ * ((1 : Matrix L L ℂ) ⊗ₖ P₀)
+      = W₁ * ((1 : Matrix L L ℂ) ⊗ₖ P₀) := h₁
+  have h₂' : ((1 : Matrix L'' L'' ℂ) ⊗ₖ P₂) * W₂ * ((1 : Matrix L' L' ℂ) ⊗ₖ P₁)
+      = W₂ * ((1 : Matrix L' L' ℂ) ⊗ₖ P₁) := h₂
+  change ((1 : Matrix L'' L'' ℂ) ⊗ₖ P₂) * (W₂ * W₁) * ((1 : Matrix L L ℂ) ⊗ₖ P₀)
+      = W₂ * W₁ * ((1 : Matrix L L ℂ) ⊗ₖ P₀)
+  calc ((1 : Matrix L'' L'' ℂ) ⊗ₖ P₂) * (W₂ * W₁) * ((1 : Matrix L L ℂ) ⊗ₖ P₀)
+      = ((1 : Matrix L'' L'' ℂ) ⊗ₖ P₂) * W₂ *
+          (((1 : Matrix L' L' ℂ) ⊗ₖ P₁) * W₁ * ((1 : Matrix L L ℂ) ⊗ₖ P₀)) := by
+        rw [h₁']; simp only [Matrix.mul_assoc]
+    _ = ((1 : Matrix L'' L'' ℂ) ⊗ₖ P₂) * W₂ * ((1 : Matrix L' L' ℂ) ⊗ₖ P₁) *
+          (W₁ * ((1 : Matrix L L ℂ) ⊗ₖ P₀)) := by simp only [Matrix.mul_assoc]
+    _ = W₂ * W₁ * ((1 : Matrix L L ℂ) ⊗ₖ P₀) := by
+        rw [h₂', Matrix.mul_assoc, ← Matrix.mul_assoc ((1 : Matrix L' L' ℂ) ⊗ₖ P₁), h₁',
+          Matrix.mul_assoc]
+
 end Defs
+
+section Blocks
+
+variable {L₁ L₁' R₁ R₁' L₂ L₂' R₂ R₂' : Type*}
+
+/-- Regrouping the factors of a Kronecker product of two Kronecker products: along the
+reindexing `(L₁ × R₁) × (L₂ × R₂) ≃ (L₁ × L₂) × (R₁ × R₂)` on both sides, `(A ⊗ B) ⊗ (C ⊗ D)`
+becomes `(A ⊗ C) ⊗ (B ⊗ D)`. -/
+theorem Matrix.reindex_prodProdProdComm_kronecker_kronecker (A : Matrix L₁' L₁ ℂ)
+    (B : Matrix R₁' R₁ ℂ) (C : Matrix L₂' L₂ ℂ) (D : Matrix R₂' R₂ ℂ) :
+    reindex (Equiv.prodProdProdComm L₁' R₁' L₂' R₂') (Equiv.prodProdProdComm L₁ R₁ L₂ R₂)
+        ((A ⊗ₖ B) ⊗ₖ (C ⊗ₖ D)) = (A ⊗ₖ C) ⊗ₖ (B ⊗ₖ D) := by
+  ext ⟨⟨i₁, i₂⟩, j₁, j₂⟩ ⟨⟨k₁, k₂⟩, l₁, l₂⟩
+  simp only [reindex_apply, submatrix_apply, kroneckerMap_apply]
+  simp [Equiv.prodProdProdComm]
+  ring
+
+variable [Fintype L₁] [DecidableEq L₁] [Fintype R₁] [Fintype L₂] [DecidableEq L₂] [Fintype R₂]
+
+/-- Two blocks side by side: if `W₁` is correct for `G₁` on inputs filtered by `P₁` and `W₂` is
+correct for `G₂` on inputs filtered by `P₂`, then `W₁ ⊗ W₂`, regrouped along
+`(L₁ × R₁) × (L₂ × R₂) ≃ (L₁ × L₂) × (R₁ × R₂)`, is correct for `G₁ ⊗ G₂` on inputs filtered by
+`P₁ ⊗ P₂`. -/
+theorem kronecker_mem_starCorrect {P₁ : Matrix R₁ R₁ ℂ} {P₂ : Matrix R₂ R₂ ℂ}
+    {G₁ : Matrix L₁' L₁ ℂ} {G₂ : Matrix L₂' L₂ ℂ} {W₁ : Matrix (L₁' × R₁') (L₁ × R₁) ℂ}
+    {W₂ : Matrix (L₂' × R₂') (L₂ × R₂) ℂ} (h₁ : W₁ ∈ starCorrect P₁ G₁)
+    (h₂ : W₂ ∈ starCorrect P₂ G₂) :
+    reindex (Equiv.prodProdProdComm L₁' R₁' L₂' R₂') (Equiv.prodProdProdComm L₁ R₁ L₂ R₂)
+        (W₁ ⊗ₖ W₂) ∈ starCorrect (P₁ ⊗ₖ P₂) (G₁ ⊗ₖ G₂) := by
+  obtain ⟨A₁, hA₁⟩ := h₁
+  obtain ⟨A₂, hA₂⟩ := h₂
+  refine ⟨A₁ ⊗ₖ A₂, ?_⟩
+  have h1 : (1 : Matrix (L₁ × L₂) (L₁ × L₂) ℂ) ⊗ₖ (P₁ ⊗ₖ P₂)
+      = reindex (Equiv.prodProdProdComm L₁ R₁ L₂ R₂) (Equiv.prodProdProdComm L₁ R₁ L₂ R₂)
+        (((1 : Matrix L₁ L₁ ℂ) ⊗ₖ P₁) ⊗ₖ ((1 : Matrix L₂ L₂ ℂ) ⊗ₖ P₂)) := by
+    rw [Matrix.reindex_prodProdProdComm_kronecker_kronecker, one_kronecker_one]
+  rw [h1, reindex_apply, reindex_apply, submatrix_mul_equiv, ← reindex_apply,
+    ← mul_kronecker_mul, hA₁, hA₂, Matrix.reindex_prodProdProdComm_kronecker_kronecker]
+
+end Blocks
 
 section Vectors
 
