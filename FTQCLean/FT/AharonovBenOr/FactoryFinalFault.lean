@@ -91,7 +91,20 @@ def registers : Work ≃ Words × Rest where
 noncomputable def workOp (E : Matrix Basis Basis ℂ) : Matrix Work Work ℂ :=
   lift (E.submatrix (wires p) (wires p)) (registers p) (registers p)
 
-private theorem workOp_mul (E F : Matrix Basis Basis ℂ) :
+omit [Fintype R] in
+/-- Entry of the common addressed grid operator in the physical output
+layout, with the reference and all nonflag probe workspace carried. -/
+theorem workOp_apply (E : Matrix Basis Basis ℂ) (y x : Work) :
+    workOp p E y x =
+      E (ElementarySwap.withScratch p (PairedReplacement.layout p y.1).2 y.2)
+        (ElementarySwap.withScratch p (PairedReplacement.layout p x.1).2 x.2) *
+      (1 : Matrix Rest Rest ℂ) (PairedReplacement.layout p y.1).1
+        (PairedReplacement.layout p x.1).1 := by
+  rw [workOp, lift, Matrix.submatrix_apply, Matrix.kronecker_apply, Matrix.submatrix_apply]
+  rfl
+
+/-- The addressed work embedding preserves chronological composition. -/
+theorem workOp_mul (E F : Matrix Basis Basis ℂ) :
     workOp p (R := R) (E * F) = workOp p E * workOp p F := by
   unfold workOp
   rw [← lift_mul, Matrix.submatrix_mul_equiv]
@@ -435,6 +448,18 @@ noncomputable def swapBranchWithProgram (C D : Set Word) (V : Matrix Basis Basis
 theorem branch_swap_eq_program (C D : Set Word) (loc : SwapCut (I := I) p) (f : Word) :
     branch (R := R) p C D (.swap loc) f =
       swapBranchWithProgram p C D (eval loc.after * loc.replacement * eval loc.before) f := rfl
+
+/-- Run a physical program on the allocated paired bank. The existing
+copy, scratch attachment, selection and final flag report are retained. -/
+noncomputable def predicateBranchWithProgram (B : Matrix (Bank I p) (Bank I p) ℂ)
+    (f : Word) : Matrix Work (Input R I p) ℂ :=
+  projectReport p f *
+    (workOp p (eval (ElementarySwap.addressedSteps p (coordinates I))) *
+      (Matrix.basisInclusion (appendScratch p) * byBank p B))
+
+theorem branch_predicate_eq_program (C D : Set Word) (j : I) (loc : PredicateCut p C D)
+    (f : Word) : branch (R := R) p C D (.predicate j loc) f =
+      predicateBranchWithProgram p (predicateWithFault p C D j loc) f := rfl
 
 private theorem local_factor (C D : Set Word) (fault : Fault p C D) (a : Word → ℂ)
     (η : R → Probe I p → Word → ℂ)
