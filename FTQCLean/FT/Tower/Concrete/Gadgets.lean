@@ -38,7 +38,8 @@ seven qubits, numbered `7 j + i`, and fourteen ancillas, numbered `7 k.arity + a
 * error correction (150 locations): `Concrete.ecFrag`.
 
 The tracked frame of a gate fragment is the propagation of the tracked frame through the
-fault-free fragment, plus the correction of the checks for a preparation.
+fault-free fragment, plus the correction of the checks for a preparation; the checks are read
+from the record corrected by the flips of the tracked frame, so the rule is frame-aware.
 
 **Size of an extended rectangle.** The largest rectangle is the one of `cnot`: `7` locations
 and two error corrections of `150`; with the two leading error corrections the bound is
@@ -130,10 +131,12 @@ def prepCorr (k : Kind) (ρ : (gateFrag k).Loc → F2) : Symp (Fin k.arity × Fi
   | _ => 0
 
 /-- The tracked frame after a gate fragment: the tracked frame before it propagated through the
-fault-free fragment, corrected by the checks of a preparation. -/
+fault-free fragment, corrected by the checks of a preparation read from the record as the record
+of the tracked frame plus the physical error. -/
 def gateTrack (k : Kind) (f : Symp (Fin k.arity × Fin 7) F2) (ρ : (gateFrag k).Loc → F2) :
     Symp (Fin k.arity × Fin 7) F2 :=
-  restrictInl ((gateFrag k).outFrame (extendInl f) 0) + prepCorr k ρ
+  restrictInl ((gateFrag k).outFrame (extendInl f) 0) +
+    prepCorr k (ρ + (gateFrag k).flipIn (extendInl f) 0)
 
 /-- The logical value of a string of outcomes of a transversal measurement: the parity of the
 string corrected by the Hamming decoder. -/
@@ -147,6 +150,11 @@ def readout (k : Kind) (f : Symp (Fin k.arity × Fin 7) F2) (ρ : (gateFrag k).L
   | .measZ => logicalValue (strG .measZ ρ 0 + fun b => Symp.x f (⟨0, by decide⟩, b))
   | .measX => logicalValue (strG .measX ρ 0 + fun b => Symp.z f (⟨0, by decide⟩, b))
   | _ => 0
+
+/-- The ideal outcome of a measurement on the record `ρ` of its fragment when the logical frame
+of its block is `l`: the readout with tracked frame `l`. -/
+def ideal (k : Kind) (ρ : (gateFrag k).Loc → F2) (l : Symp (Fin k.arity × Fin 7) F2) : F2 :=
+  readout k l ρ
 
 /-! ### The gadgets -/
 
