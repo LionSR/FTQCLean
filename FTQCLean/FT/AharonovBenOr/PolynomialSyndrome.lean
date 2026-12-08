@@ -50,7 +50,7 @@ noncomputable def syndromeTarget (C : AddSubgroup W) (u : W) : ℂ :=
   if u ∈ C then syndromeAmplitude C else 0
 
 omit [Fintype W] [DecidableEq W] in
-private theorem syndromeAmplitude_star_mul (C : AddSubgroup W) :
+theorem syndromeAmplitude_star_mul (C : AddSubgroup W) :
     star (syndromeAmplitude C) * syndromeAmplitude C = (Nat.card C : ℂ)⁻¹ := by
   have hsq := Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) (Nat.card C))
   simp only [syndromeAmplitude, Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul,
