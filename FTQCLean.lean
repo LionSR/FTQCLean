@@ -111,6 +111,7 @@ import FTQCLean.FT.AharonovBenOr.FactoryInverseClock
 import FTQCLean.FT.AharonovBenOr.FactoryEarlyLifetimes
 import FTQCLean.FT.AharonovBenOr.FactoryCouplingRecordClock
 import FTQCLean.FT.AharonovBenOr.FactorySelectionLifetime
+import FTQCLean.FT.AharonovBenOr.FactoryScratchClock
 import FTQCLean.FT.AharonovBenOr.FifthAcceptance
 import FTQCLean.FT.AharonovBenOr.PrivateReports
 import FTQCLean.FT.AharonovBenOr.JointExtractionFault

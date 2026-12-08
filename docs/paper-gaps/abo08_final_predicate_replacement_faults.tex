@@ -469,6 +469,22 @@ At the polynomial code length, \leanid{factoryBranch_selectedScalar}
 recovers the exact selected zero-label ket in every joint record slice,
 with the unnormalized coefficient set by the fault and input reference.
 
+\noindent\leanid{FactoryScratchClock.admissible_iff}\\
+At a scratch initializer tick the eligible selection ports are the
+first and spare data, the paired flags, and the scratch sites allocated
+at earlier ticks. The new scratch site is the active port. Later scratch
+sites have no wire in the partial basis. \leanid{Slot.columns_apply}
+acts on that partial basis, then uses a rectangular embedding to add the
+remaining scratch. The local column identity holds for arbitrary data
+and flag values. \leanid{Slot.resolve} puts the same operator at the
+first gate that touches its site, with support on that gate's declared
+ports. \leanid{FactoryScratchClock.Wait.resolve} includes these waits
+and the retained record sites at each scratch initializer. The full
+unnormalized branch preserves all records and permits a live reference.
+At the published code length and with degree at least two,
+\leanid{Slot.logicalZero} applies the existing ideal correction to
+the selected output of every covered selection-port idle.
+
 \leanid{FactoryCompilerClock.schedule_labels} identifies the serial
 paired bank program with the native final-predicate segment. A tick
 identifies a lane and a gate occurrence in that lane. The active gate
@@ -492,18 +508,20 @@ The existing private-copy clocks separately cover the source and
 resident raw-copy wires in their respective copy stages.
 
 A clocked idle is a single local linear replacement at a fixed
-environment output. The remaining unindexed cases include waits on
-resident wires during individual preliminary and final copy-bank and
-compiler-workspace initializers. Inside scratch initialization the
-data words, paired flags and already-allocated scratch still require
-individual tick contracts. The existing data holds cover the scratch
-boundary and the initializer contracts cover the newly allocated site.
-Further gaps include the fourth word during preliminary arithmetic,
-the fourth word and preliminary bank during final copy and paired
-arithmetic ticks, and spectator waits during terminal flag readout.
+environment output. The remaining timed slots in this serial model
+include the following.
+\begin{itemize}
+\item Resident-wire waits during the individual preliminary and final
+  copy-bank and compiler-workspace initializers. A fault on the newly
+  initialized site has its separate initializer contract.
+\item The fourth word during preliminary arithmetic, and the fourth
+  word and preliminary bank during final copy and paired arithmetic.
+\item Spectator waits during the terminal selected-idle and flag-readout
+  ticks. The selected wire and reported flag have their own terminal
+  replacement contracts.
+\end{itemize}
 Additional inter-stage waits and other hardware timing are outside
-this serial clock. The selected output idle and terminal flag
-replacement have their own boundary contracts.
+this serial clock.
 
 \section{Logical zero in all covered recorded branches}
 
