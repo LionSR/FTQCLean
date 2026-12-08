@@ -93,10 +93,9 @@ elementary replacement. It also includes native source preparation in
 blocks one, two and five, the four forward head operations, the elementary
 weighted coupling, and the inverse weighted rotation. The two copy cases
 have a common zero-amplitude theorem for every final report other than
-all-accept. The index has no exhaustiveness proof for a continuous physical
-schedule with register initialization, idles and readout. A higher factory
-with protected preparations and a budget for multiple faults requires a
-separate proof.
+all-accept. The chronological schedule and its boundary contracts are
+described below. A higher factory with protected preparations and a
+budget for multiple faults requires a separate proof.
 
 \section{Native source preparations for blocks one, two and five}
 
@@ -190,6 +189,75 @@ amplitude. \leanid{factoryWithLateGateFault_accepted} gives one-site
 support on the physically retained first block in each fixed record. Each
 case charges a single replacement with ideal preparations and all other
 locations ideal.
+
+\section{Chronological locations and terminal boundary}
+
+\leanid{Schedule.nativeSchedule} lists the native gate occurrences in
+chronological order. It prepares five independent resources by
+initialization, the seed Fourier gates and the actual fill SUM list.
+The two transversal SUMs and two forward Fourier layers precede
+preliminary copy-bank initialization, copy SUMs, workspace
+initialization and the private predicate schedules. The elementary
+coupling and inverse Fourier follow. The final paired copies and
+predicate have separate initialization locations. The last stages
+initialize private swap scratch, run the addressed replacement, hold
+the selected block for one explicit identity slot per dit, and read
+the computed final flags. This is a location list for a specified
+boundary, without a clock model for waiting qudits between other gates.
+
+A charged seed initializer supplies one arbitrary output ket for a
+fixed environment component. Its first interaction is its onsite
+Fourier.
+
+\leanid{seedInitialization_eq} identifies the resulting encoder output
+with the existing seed-gate replacement on the ideal blank input. Preparing nonseed
+resource dits, the raw copy targets, private predicate workspace and
+swap scratch still uses zero-state assumptions in this model. These
+are listed initialization sites without a proved faulty contract.
+Their fault behavior remains open. Implicit hardware waits also
+require a clocked schedule and a fault analysis.
+
+A charged terminal identity has an arbitrary local linear replacement
+on the selected output. A terminal flag read first acts on the
+already computed local flag register and then projects on the reported
+value.
+
+\leanid{flagReadout_logicalZero} uses matrix amplitudes for a
+fixed environment output and sums coherently over the possible old
+flag values. It allows a report different from the computed flag.
+The coherent selection occurs before this report operation. Each of
+these two terminal cases assumes that all earlier locations are ideal.
+
+\section{Logical zero in all covered recorded branches}
+
+\leanid{locatedFault_selectedSupport} reduces every covered
+\leanid{LocatedFault} branch to the linear space spanned by operators
+on at most one selected data site. It includes the source and probe
+preparations, the head, both private copy interfaces, both predicate
+interfaces, the weighted coupling and inverse rotation, and the
+elementary replacement. The first physical output is also the data
+output when the coherent predicate selects block five. Both reports
+and work registers remain in the output index, including the
+possibly faulty final bank and scratch.
+
+For \(d\geq 2\), \leanid{correctSlice_siteErrors} applies the ideal
+dit and phase correction of the polynomial code to the full
+one-site error space. It uses the exact polynomial ket theorem on
+each Weyl generator. Its linearity is on amplitude vectors and
+error operators. No decomposition of a density matrix into
+incoherent error terms is required. \leanid{locatedFault_logicalZero}
+gives the encoded logical-zero factor and a joint junk amplitude for
+the actual records, reference and correction targets. The two
+terminal fault theorems give the same factor with ideal earlier
+locations. Seed initialization uses the same logical-zero result
+via its exact substitution into the existing seed fault.
+
+The correction used to identify this logical factor has ideal supplied
+targets and ideal coherent feedback. The schedule still needs
+exhaustive initialization and timing contracts before one can
+charge a pair of distinct physical faults for every bad factory
+output. No claim about extra parallel resources or external retries
+is needed for this in-circuit fallback result.
 
 \section*{Source}
 D.~Aharonov and M.~Ben-Or, \emph{Fault-Tolerant Quantum Computation with
