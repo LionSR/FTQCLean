@@ -253,6 +253,47 @@ theorem locRecord_add (r r' : Fin P.flat.numMeas → F2) :
 def flip (F : P.Loc → Symp Q F2) : P.Loc → F2 :=
   P.locRecord (P.flat.recordShift (P.stepFault F) 0)
 
+omit [Fintype Q] in
+theorem locRecord_sum {α : Type*} (t : Finset α) (r : α → Fin P.flat.numMeas → F2) :
+    P.locRecord (∑ a ∈ t, r a) = ∑ a ∈ t, P.locRecord (r a) := by
+  funext l
+  simp only [locRecord, Finset.sum_apply]
+  exact sum_comm
+
+/-- The flip of the measurement record caused by the single fault `v` at the location `l`. -/
+def flipAt (l : P.Loc) (v : Symp Q F2) : P.Loc → F2 :=
+  P.locRecord (P.flat.pauliFlipVec (P.faultStep l) (GenPauli.ofSymp v))
+
+/-- **Linearity of the flip** (Delfosse–Paetznick, Proposition 1): the flip caused by faults at
+several locations is the sum of the flips caused by each of them. -/
+theorem flip_eq_sum (F : P.Loc → Symp Q F2) : P.flip F = ∑ l, P.flipAt l (F l) := by
+  rw [flip, FlatCircuit.recordShift_eq_sum_pauliFlipVec, add_zero]
+  simp only [stepFault, FlatCircuit.pauliFlipVec_sum]
+  simp only [flipAt]
+  rw [← P.locRecord_sum]
+  congr 1
+  rw [← sum_fiberwise_of_maps_to (g := P.faultStep) (s := univ) (t := univ)
+    (fun _ _ => mem_univ _) fun l => P.flat.pauliFlipVec (P.faultStep l) (GenPauli.ofSymp (F l))]
+  refine sum_congr rfl fun t _ => sum_congr rfl fun l hl => ?_
+  rw [(mem_filter.mp hl).2]
+
+theorem flipAt_add (l : P.Loc) (v w : Symp Q F2) :
+    P.flipAt l (v + w) = P.flipAt l v + P.flipAt l w := by
+  have h := P.flat.pauliFlipVec_sum (P.faultStep l) (univ : Finset (Fin 2)) ![v, w]
+  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at h
+  rw [flipAt, flipAt, flipAt, h, P.locRecord_add]
+
+@[simp] theorem flipAt_zero (l : P.Loc) : P.flipAt l 0 = 0 := by
+  have h := P.flipAt_add l 0 0
+  rw [add_zero] at h
+  exact (add_eq_left.mp h.symm)
+
+theorem flip_add (F F' : P.Loc → Symp Q F2) : P.flip (F + F') = P.flip F + P.flip F' := by
+  simp only [flip_eq_sum, Pi.add_apply, flipAt_add, sum_add_distrib]
+
+@[simp] theorem flip_zero : P.flip 0 = 0 := by
+  simp [flip_eq_sum]
+
 /-- The input state `|0…0⟩⟨0…0|`. -/
 noncomputable def ρ₀ : Matrix (Q → F2) (Q → F2) ℂ :=
   vecMulVec (Pi.single 0 1) (star (Pi.single 0 1))

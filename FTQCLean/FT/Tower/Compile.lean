@@ -79,21 +79,34 @@ structure Gadgets where
   gate : (k : Kind) → Frag (Fin k.arity × B ⊕ GAnc)
   /-- The error-correction fragment, on one block and ancillas. -/
   ec : Frag (B ⊕ EAnc)
-  /-- The tracked Pauli frames of the blocks after a gate fragment, from the tracked frames
+  /-- The tracked Pauli frame of the blocks after a gate fragment, from the tracked frame
   before it and its record. -/
-  track : (k : Kind) → (Fin k.arity → Symp B F2) → ((gate k).Loc → F2) → Fin k.arity → Symp B F2
+  track : (k : Kind) → Symp (Fin k.arity × B) F2 → ((gate k).Loc → F2) →
+    Symp (Fin k.arity × B) F2
   /-- The tracked Pauli frame of a block after error correction, from the tracked frame before
   it and its record. -/
   ecTrack : Symp B F2 → (ec.Loc → F2) → Symp B F2
   /-- The logical outcome of an encoded measurement, from the tracked frame of its block and the
   record of its fragment. -/
-  readout : (k : Kind) → (Fin k.arity → Symp B F2) → ((gate k).Loc → F2) → F2
+  readout : (k : Kind) → Symp (Fin k.arity × B) F2 → ((gate k).Loc → F2) → F2
 
 namespace Gadgets
 
 attribute [instance] fintypeB decEqB fintypeGAnc decEqGAnc fintypeEAnc decEqEAnc
 
 variable (G : Gadgets)
+
+/-! ### Frames of several blocks -/
+
+/-- The Pauli frame of `n` blocks assembled from the frames of the blocks. -/
+def _root_.FTQCLean.Tower.gatherFrame {n : ℕ} {B : Type} (f : Fin n → Symp B F2) :
+    Symp (Fin n × B) F2 :=
+  Symp.mk (fun p => Symp.x (f p.1) p.2) (fun p => Symp.z (f p.1) p.2)
+
+/-- The Pauli frame of the block `j` of a frame of `n` blocks. -/
+def _root_.FTQCLean.Tower.blockFrame {n : ℕ} {B : Type} (v : Symp (Fin n × B) F2) (j : Fin n) :
+    Symp B F2 :=
+  Symp.mk (fun b => Symp.x v (j, b)) (fun b => Symp.z v (j, b))
 
 /-! ### Rectangles -/
 
@@ -171,13 +184,13 @@ circuit, updating the tracked frames of the blocks and the decoded record. -/
 noncomputable def decodeStep (s : G.EncLoc C → F2) (st : (C.Q → Symp G.B F2) × (C.Loc → F2))
     (L : C.Loc) : (C.Q → Symp G.B F2) × (C.Loc → F2) :=
   let o := C.frag.op L
-  let fin : Fin o.kind.arity → Symp G.B F2 := fun j => st.1 (o.qubit j)
+  let fin : Symp (Fin o.kind.arity × G.B) F2 := gatherFrame fun j => st.1 (o.qubit j)
   let g : (G.gate o.kind).Loc → F2 := fun x => s ⟨L, .inl x⟩
   let mid := G.track o.kind fin g
   let fout : Fin o.kind.arity → Symp G.B F2 := fun j =>
     if h : j.val < o.kind.outArity then
-      G.ecTrack (mid j) fun e => s ⟨L, .inr (⟨j.val, h⟩, e)⟩
-    else mid j
+      G.ecTrack (blockFrame mid j) fun e => s ⟨L, .inr (⟨j.val, h⟩, e)⟩
+    else blockFrame mid j
   (Function.extend o.qubit fout st.1,
     Function.update st.2 L (if o.kind.IsMeas then G.readout o.kind fin g else 0))
 
