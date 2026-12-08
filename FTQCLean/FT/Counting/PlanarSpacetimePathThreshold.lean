@@ -76,20 +76,28 @@ def linkType : Loc L T → Fin 3
   | .inr (.inl _) => 1
   | .inr (.inr _) => 2
 
-theorem degreeIn_le_six (x : Vtx L T) : degreeIn ends (univ : Finset (Loc L T)) x ≤ 6 := by
-  refine degreeIn_le_of_type ends univ linkType ?_ ?_ x
-  · rintro (⟨t, i, j⟩ | ⟨t, i, j⟩ | ⟨t, i, j⟩) (⟨t', i', j'⟩ | ⟨t', i', j'⟩ | ⟨t', i', j'⟩) hty h <;>
-      simp only [linkType, reduceCtorEq] at hty <;>
-      simp only [ends, Prod.mk.injEq, Fin.ext_iff, Fin.val_castSucc, Fin.val_succ] at h <;>
-      simp only [Sum.inl.injEq, Sum.inr.injEq, Prod.mk.injEq, Fin.ext_iff] <;> omega
-  · rintro (⟨t, i, j⟩ | ⟨t, i, j⟩ | ⟨t, i, j⟩) (⟨t', i', j'⟩ | ⟨t', i', j'⟩ | ⟨t', i', j'⟩) hty h <;>
-      simp only [linkType, reduceCtorEq] at hty <;>
-      simp only [ends, Prod.mk.injEq, Fin.ext_iff, Fin.val_castSucc, Fin.val_succ] at h <;>
-      simp only [Sum.inl.injEq, Sum.inr.injEq, Prod.mk.injEq, Fin.ext_iff] <;> omega
+theorem fst_inj (x y : Loc L T) (hty : linkType x = linkType y)
+    (h : (ends x).1 = (ends y).1) : x = y := by
+  rcases x with ⟨t, i, j⟩ | ⟨t, i, j⟩ | ⟨t, i, j⟩ <;>
+    rcases y with ⟨t', i', j'⟩ | ⟨t', i', j'⟩ | ⟨t', i', j'⟩
+  all_goals first
+    | exact absurd hty (by decide)
+    | (simp [ends, Prod.ext_iff, Fin.ext_iff] at h; simp [Fin.ext_iff]; omega)
+
+theorem snd_inj (x y : Loc L T) (hty : linkType x = linkType y)
+    (h : (ends x).2 = (ends y).2) : x = y := by
+  rcases x with ⟨t, i, j⟩ | ⟨t, i, j⟩ | ⟨t, i, j⟩ <;>
+    rcases y with ⟨t', i', j'⟩ | ⟨t', i', j'⟩ | ⟨t', i', j'⟩
+  all_goals first
+    | exact absurd hty (by decide)
+    | (simp [ends, Prod.ext_iff, Fin.ext_iff] at h; simp [Fin.ext_iff]; omega)
+
+theorem degreeIn_le_six (x : Vtx L T) : degreeIn ends (univ : Finset (Loc L T)) x ≤ 6 :=
+  degreeIn_le_of_type ends univ linkType fst_inj snd_inj x
 
 theorem col_adj (i : Loc L T) :
     col (ends i).1 ≤ col (ends i).2 + 1 ∧ col (ends i).2 ≤ col (ends i).1 + 1 := by
-  rcases i with ⟨t, i, j⟩ | ⟨t, i, j⟩ | ⟨t, i, j⟩ <;> simp [col, ends] <;> omega
+  rcases i with ⟨t, i, j⟩ | ⟨t, i, j⟩ | ⟨t, i, j⟩ <;> simp [col, ends]
 
 /-- **Distance.** A relatively closed set of links crossing the first column an odd number of
 times has at least `L` links. -/

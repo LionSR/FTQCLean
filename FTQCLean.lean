@@ -380,6 +380,7 @@ import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.CyclePeierls
 import FTQCLean.FT.Counting.OrderedFaultExpansion
 import FTQCLean.FT.Counting.Peierls
+import FTQCLean.FT.Counting.PlanarSpacetimePathThreshold
 import FTQCLean.FT.Counting.RectangleExpansion
 import FTQCLean.FT.Counting.RectangleOrdering
 import FTQCLean.FT.Counting.RelativeCyclePeierls
@@ -436,7 +437,6 @@ import FTQCLean.FT.Gadget.DistThreeChain
 import FTQCLean.FT.Gadget.EffectiveChain
 import FTQCLean.FT.Gadget.EncodedChain
 import FTQCLean.FT.Gadget.ExRec
-import FTQCLean.FT.Gadget.HilbertVerifiedCatPost
 import FTQCLean.FT.Gadget.PostselectedCat
 import FTQCLean.FT.Gadget.PostselectedPrep
 import FTQCLean.FT.Gadget.PostselectedReduction
@@ -449,7 +449,6 @@ import FTQCLean.FT.Gadget.TransversalGate
 import FTQCLean.FT.Gadget.TransversalMeas
 import FTQCLean.FT.Gadget.UnitaryDecoder
 import FTQCLean.FT.Gadget.UnitaryReg
-import FTQCLean.FT.Gadget.VerifiedCatPost
 import FTQCLean.FT.Gadget.VerifiedPrep
 import FTQCLean.FT.Gadgets
 import FTQCLean.FT.GateTeleportation
