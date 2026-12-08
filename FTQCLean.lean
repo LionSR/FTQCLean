@@ -290,3 +290,6 @@ import FTQCLean.FT.FTMeasurement
 import FTQCLean.Quantum.DecoherenceFree
 import FTQCLean.Quantum.EntanglementDistillation
 import FTQCLean.Stabilizer.HashingBound
+import FTQCLean.FT.FTPreparation
+import FTQCLean.FT.FTProtocol
+import FTQCLean.FT.HierarchyTeleportation
