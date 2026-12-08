@@ -642,17 +642,20 @@ import FTQCLean.FT.Tower.BitCircuit
 import FTQCLean.FT.Tower.BitThreshold
 import FTQCLean.FT.Tower.BlockFrames
 import FTQCLean.FT.Tower.BornBridge
+import FTQCLean.FT.Tower.Certificate
 import FTQCLean.FT.Tower.Circuit
 import FTQCLean.FT.Tower.Coherent
 import FTQCLean.FT.Tower.Compile
 import FTQCLean.FT.Tower.CompileWellFormed
 import FTQCLean.FT.Tower.DelayedMeasurement
 import FTQCLean.FT.Tower.EffectiveFrame
+import FTQCLean.FT.Tower.ErrorCorrection
 import FTQCLean.FT.Tower.FrameGadget
 import FTQCLean.FT.Tower.FrameReduction
 import FTQCLean.FT.Tower.GadgetTower
 import FTQCLean.FT.Tower.HadamardNoGo
 import FTQCLean.FT.Tower.Locality
+import FTQCLean.FT.Tower.Measurement
 import FTQCLean.FT.Tower.Noiseless.Construct
 import FTQCLean.FT.Tower.Noiseless.Decode
 import FTQCLean.FT.Tower.Noiseless.EncNorm
@@ -680,7 +683,6 @@ import FTQCLean.FT.Tower.Repetition
 import FTQCLean.FT.Tower.SingleFault
 import FTQCLean.FT.Tower.Steane
 import FTQCLean.FT.Tower.Steane.CertDet
-import FTQCLean.FT.Tower.Steane.CertEnc
 import FTQCLean.FT.Tower.Steane.CertFactor
 import FTQCLean.FT.Tower.Steane.CertGate
 import FTQCLean.FT.Tower.Steane.CertInput
@@ -703,6 +705,7 @@ import FTQCLean.FT.Tower.Tableau.Cov
 import FTQCLean.FT.Tower.Tableau.Frame
 import FTQCLean.FT.Tower.Tableau.Gadgets
 import FTQCLean.FT.Tower.Tableau.Logical
+import FTQCLean.FT.Tower.Tableau.MeasEnc
 import FTQCLean.FT.Tower.Tableau.Norm
 import FTQCLean.FT.Tower.Tableau.Run
 import FTQCLean.FT.Tower.Tableau.Signed

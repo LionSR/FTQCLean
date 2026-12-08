@@ -180,7 +180,8 @@ theorem meas_check (k : Kind) (hk : k.IsMeas) (m : F2) :
 /-- The output of a measurement with outcome `m` on a block in `|0…0⟩`. -/
 theorem mOut_apply (k : Kind) (m : F2) (x : Fin 1 × Fin 7 ⊕ Fin 14 → F2) (y : Fin 1 → F2) :
     (encLoc (fun (j : Fin 1) (b : Fin 7) => (.inl (j, b) : Fin 1 × Fin 7 ⊕ Fin 14)) Sum.inr
-      (fun _ => measEnc k m) * ManyBody.placeAt (X := fun _ : Fin 1 => F2) 0 (measP k m)) x y =
+      (fun _ => measEnc (Fin 7) k m) *
+        ManyBody.placeAt (X := fun _ : Fin 1 => F2) 0 (measP k m)) x y =
       if x = 0 then star (measPsi k m (y 0)) else 0 := by
   rw [mul_apply]
   simp only [placeAt_fin1_apply, encLoc, Finset.univ_unique, Finset.prod_singleton, measEnc,
@@ -220,7 +221,7 @@ up to a junk state on the whole fragment. -/
 theorem meas_cert (k : Kind) (hk : k.IsMeas) (t : (gateFrag k).Loc → F2)
     (hE : (steane.gate k).locOp t * gIn0 k ≠ 0) :
     ∃ χ, (steane.gate k).locOp t * gIn0 k = junkMat (Function.Embedding.refl _) χ
-      (encLoc (steane.gateBlk k) Sum.inr (fun _ => measEnc k (readout k 0 t)) *
+      (encLoc (steane.gateBlk k) Sum.inr (fun _ => measEnc (Fin 7) k (readout k 0 t)) *
         (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat (readout k 0 t)) := by
   have hp : ¬k.IsPrep := by cases k <;> first | exact absurd hk id | exact id
   have hR : t ∈ recR k := detRecords_subset_recR k
@@ -229,7 +230,7 @@ theorem meas_cert (k : Kind) (hk : k.IsMeas) (t : (gateFrag k).Loc → F2)
   generalize readout k 0 t = m at hrd ⊢
   rw [locMat_meas k hk]
   have hW : ∀ u : (Fin k.arity × Fin 7 ⊕ Fin 14) ⊕ Fin k.arity → F2,
-      Tableau.vec (encLoc (steane.gateBlk k) Sum.inr (fun _ => measEnc k m) *
+      Tableau.vec (encLoc (steane.gateBlk k) Sum.inr (fun _ => measEnc (Fin 7) k m) *
       ManyBody.placeAt (X := fun _ : Fin k.arity => F2) ⟨0, k.arity_pos⟩ (measP k m)) u =
       if (fun q => u (Sum.inl q)) = 0 then star (measPsi k m (u (Sum.inr ⟨0, k.arity_pos⟩)))
       else 0 := by
@@ -338,9 +339,9 @@ noncomputable def steaneCert : steane.TableauCert0 where
   enc := steaneEnc
   enc_isometry := steaneEnc_isometry
   enc_frame := steaneEnc_eq
-  measEnc := measEnc
-  measEnc_zero _ _ _ _ h := measEnc_ne_zero h
-  measEnc_proj := measEnc_proj
+  measEnc := measEnc (Fin 7)
+  measEnc_zero _ _ _ _ h := measEnc_ne_zero _ h
+  measEnc_proj := measEnc_proj (Fin 7)
   gate_cert k hp hm t hE := gate_cert k hp hm t hE
   prep_cert k hk t hE := prep_cert k hk t hE
   meas_cert k hk t hE := meas_cert k hk t hE

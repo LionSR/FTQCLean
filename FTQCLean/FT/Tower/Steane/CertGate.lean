@@ -3,7 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.Steane.CertEnc
+import FTQCLean.FT.Tower.Steane.CertDet
+import FTQCLean.FT.Tower.Tableau.MeasEnc
 
 /-!
 # Outputs of the gate fragments of the Steane code
@@ -36,17 +37,14 @@ theorem gateTrack_zero_of_mem_recR (k : Kind) {t : (gateFrag k).Loc → F2} (ht 
     gateTrack k 0 t = 0 := by
   have h1 : (gateRule k).syn t = 0 := ht.1
   rw [gateTrack_eq, extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero,
-    restrictInl_zero, zero_add, add_zero, SynRule.eval, show (gateRule k).lin t = 0 from rfl,
-    zero_add, h1, (gateRule k).corr_zero]
+    restrictInl_zero, zero_add, add_zero, (gateRule k).eval_of_syn_eq_zero h1]
+  rfl
 
 set_option maxRecDepth 4000 in
 theorem ecTrack_zero_of_mem_recEC {t : ecFrag.Loc → F2} (ht : t ∈ recEC) : ecTrack 0 t = 0 := by
-  have h1 : ecRule.syn t = 0 := ht
-  have h2 : ecRule.eval t = 0 := by
-    unfold SynRule.eval
-    rw [show ecRule.lin t = 0 from rfl, zero_add, h1, ecRule.corr_zero]
   rw [ecTrack_eq, extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero,
-    restrictInl_zero, zero_add, add_zero, h2]
+    restrictInl_zero, zero_add, add_zero, ecRule.eval_of_syn_eq_zero ht]
+  rfl
 
 theorem readout_of_mem_recR (k : Kind) (hk : k.IsMeas) {t : (gateFrag k).Loc → F2}
     (ht : t ∈ recR k) : readout k 0 t = sgnBit (rowPos 0 3) (posRec (gateFrag k) t) := by
@@ -133,19 +131,5 @@ theorem vec_encLoc_mul_zero (a : ℕ) (M : Matrix (Fin a → F2) (Fin a → F2) 
     · rw [h1] at h
       exact absurd h (by decide)
   · simp
-
-theorem locMat_zero_zero_ne_zero (k : Kind) (hk : ¬k.IsMeas) :
-    (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0 0 0 ≠ 0 := by
-  cases k <;> try exact absurd trivial hk
-  all_goals simp only [Op.locMat, instrMat, Op.instr, ↓reduceIte, CliffordGate.toMatrix]
-  · simp
-  · rw [Clifford.hadamard, Qubit.onSite_apply]
-    simp [Qubit.hadamard]
-  · simp
-  · rw [Clifford.hadamard, Qubit.onSite_apply]
-    simp [Qubit.hadamard]
-  · rw [Clifford.phaseGate, Clifford.rot, Qubit.onSite_apply]
-    simp [Qubit.rot, Complex.exp_ne_zero]
-  · simp [Clifford.cnot]
 
 end FTQCLean.Tower.Steane
