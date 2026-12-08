@@ -26,7 +26,7 @@ In these coordinates the rectangles of an encoded circuit become operations on `
   (`FT.UnitaryReg.exists_conj_mul_filt_eq_kronecker`, by the Uhlmann step of
   `FTQCLean.FT.Gadget.UnitaryDecoder`); completing it by `U ⊗ (1 - filt σ)` gives a quantum
   channel of the form `U ⊗ (channel on K)` (`FT.extK`) which agrees with the rectangle on
-  the states it receives (`FT.KrausFamily.map_extK`);
+  the states it receives (`FT.map_extK`);
 * a correct preparation rectangle prepares `ψ ⊗ a c` (`FT.UnitaryReg.exists_mul_eq_colOf`);
 * a correct measurement rectangle measures the logical qubits in the computational basis
   (`FT.UnitaryReg.trace_effect_mul_eq`);
@@ -75,10 +75,10 @@ theorem IsFTGate.rect_correct {t : ℕ} {In : CodeReg X Λ K β} {Out : CodeReg 
     decodeOut Out.dec (kcomp W₂ W) u v = U * decodeOut In.dec (idK X) u v * Uᴴ := by
   have hgate : ∑ b, σ₁ b + s ≤ t := le_trans (Nat.le_add_right _ _) hgood
   rw [← hG.correct s σ₁ hgate W hW _ hu _ hv, decodeOut_kcomp, decodeOut_eq_sum_idK Out.dec W]
-  refine Finset.sum_congr rfl fun c _ => ?_
-  refine hE₂.correct σ₂ (fun _ => ∑ b, σ₁ b + s) (fun b => ?_) W₂ hW₂ _
+  refine Finset.sum_congr rfl fun c _ ↦ ?_
+  refine hE₂.correct σ₂ (fun _ ↦ ∑ b, σ₁ b + s) (fun b ↦ ?_) W₂ hW₂ _
     (hG.prop s σ₁ hgate W hW c _ hu) _ (hG.prop s σ₁ hgate W hW c _ hv)
-  exact le_trans (Nat.add_le_add_left (single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ b)) _)
+  exact le_trans (Nat.add_le_add_left (single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_univ b)) _)
     hgood
 
 end Rect
@@ -93,13 +93,13 @@ variable {X Λ K : Type} [Fintype X] [Fintype Λ] [Fintype K] [DecidableEq X] [D
 /-- A Kraus family on the physical space in the coordinates `ud` of a unitary decoder: the
 operators `ud * V c * udᴴ`. -/
 def conjK (ud : Matrix (Λ × K) X ℂ) (V : KrausFamily X X) : KrausFamily (Λ × K) (Λ × K) :=
-  ⟨V.Index, fun c => ud * V.op c * udᴴ⟩
+  ⟨V.Index, fun c ↦ ud * V.op c * udᴴ⟩
 
 omit [DecidableEq Λ] [DecidableEq K] in
 theorem conjK_map {ud : Matrix (Λ × K) X ℂ} (hud : udᴴ * ud = 1) (V : KrausFamily X X)
     (ρ : Matrix X X ℂ) : (conjK ud V).map (ud * ρ * udᴴ) = ud * V.map ρ * udᴴ := by
   rw [KrausFamily.map_apply, KrausFamily.map_apply, Matrix.mul_sum, Matrix.sum_mul]
-  refine Finset.sum_congr rfl fun c _ => ?_
+  refine Finset.sum_congr rfl fun c _ ↦ ?_
   change ud * V.op c * udᴴ * (ud * ρ * udᴴ) * (ud * V.op c * udᴴ)ᴴ = _
   simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
   rw [← Matrix.mul_assoc udᴴ ud, hud, Matrix.one_mul, ← Matrix.mul_assoc udᴴ ud, hud,
@@ -110,7 +110,7 @@ theorem isTP_conjK {ud : Matrix (Λ × K) X ℂ} (hud : udᴴ * ud = 1) (hud' : 
   have hV' : ∑ c, (V.op c)ᴴ * V.op c = 1 := hV
   change ∑ c, (ud * V.op c * udᴴ)ᴴ * (ud * V.op c * udᴴ) = 1
   have h : ∀ c, (ud * V.op c * udᴴ)ᴴ * (ud * V.op c * udᴴ) = ud * ((V.op c)ᴴ * V.op c) * udᴴ :=
-    fun c => by
+    fun c ↦ by
       simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
       rw [← Matrix.mul_assoc udᴴ ud, hud, Matrix.one_mul]
   simp_rw [h, ← Matrix.sum_mul, ← Matrix.mul_sum, hV', Matrix.mul_one, hud']
@@ -121,7 +121,7 @@ ideal gate `U` tensored with a Kraus family on the syndrome (Trivedi, NAT3045 (2
 §1.3: a good exRec becomes a faultless location, with an operation `E` on the syndrome). -/
 def extK (V : KrausFamily (Λ × K) (Λ × K)) (U : Matrix Λ Λ ℂ) (P : Matrix K K ℂ) :
     KrausFamily (Λ × K) (Λ × K) :=
-  ⟨Option V.Index, fun o => o.elim (U ⊗ₖ (1 - P)) fun c => V.op c * (1 ⊗ₖ P)⟩
+  ⟨Option V.Index, fun o ↦ o.elim (U ⊗ₖ (1 - P)) fun c ↦ V.op c * (1 ⊗ₖ P)⟩
 
 omit [Fintype Λ] [Fintype K] [DecidableEq K] in
 theorem one_kronecker_conjTranspose {P : Matrix K K ℂ} (hP : Pᴴ = P) :
@@ -143,7 +143,7 @@ theorem isTP_extK {V : KrausFamily (Λ × K) (Λ × K)} (hV : V.IsTP) {U : Matri
     ∑ c, (V.op c * (1 ⊗ₖ P))ᴴ * (V.op c * (1 ⊗ₖ P)) = 1
   have h1 : ∑ c, (V.op c * ((1 : Matrix Λ Λ ℂ) ⊗ₖ P))ᴴ * (V.op c * (1 ⊗ₖ P)) = 1 ⊗ₖ P := by
     have h : ∀ c, (V.op c * ((1 : Matrix Λ Λ ℂ) ⊗ₖ P))ᴴ * (V.op c * (1 ⊗ₖ P)) =
-        (1 ⊗ₖ P) * ((V.op c)ᴴ * V.op c) * (1 ⊗ₖ P) := fun c => by
+        (1 ⊗ₖ P) * ((V.op c)ᴴ * V.op c) * (1 ⊗ₖ P) := fun c ↦ by
       simp only [conjTranspose_mul, one_kronecker_conjTranspose hP, Matrix.mul_assoc]
     simp_rw [h]
     rw [← Finset.sum_mul, ← Finset.mul_sum, hV', Matrix.mul_one, one_kronecker_mul_self hPP]
@@ -154,7 +154,7 @@ theorem isTP_extK {V : KrausFamily (Λ × K) (Λ × K)} (hV : V.IsTP) {U : Matri
   rw [h1, h2, ← kronecker_add, sub_add_cancel, one_kronecker_one]
 
 /-- On states supported on the syndromes of `P`, the completion acts as the original family. -/
-theorem KrausFamily.map_extK (V : KrausFamily (Λ × K) (Λ × K)) (U : Matrix Λ Λ ℂ)
+theorem map_extK (V : KrausFamily (Λ × K) (Λ × K)) (U : Matrix Λ Λ ℂ)
     {P : Matrix K K ℂ} (hP : Pᴴ = P) (hPP : P * P = P) {ρ : Matrix (Λ × K) (Λ × K) ℂ}
     (hρ : (1 ⊗ₖ P) * ρ * (1 ⊗ₖ P) = ρ) : (extK V U P).map ρ = V.map ρ := by
   rw [KrausFamily.map_apply]
@@ -168,7 +168,7 @@ theorem KrausFamily.map_extK (V : KrausFamily (Λ × K) (Λ × K)) (U : Matrix �
   have h1 : (U ⊗ₖ (1 - P)) * ρ = 0 := by
     rw [← hρ, ← Matrix.mul_assoc, ← Matrix.mul_assoc, h0, Matrix.zero_mul, Matrix.zero_mul]
   rw [h1, Matrix.zero_mul, zero_add, KrausFamily.map_apply]
-  refine Finset.sum_congr rfl fun c _ => ?_
+  refine Finset.sum_congr rfl fun c _ ↦ ?_
   rw [conjTranspose_mul, one_kronecker_conjTranspose hP,
     show V.op c * (1 ⊗ₖ P) * ρ * ((1 ⊗ₖ P) * (V.op c)ᴴ) =
       V.op c * ((1 ⊗ₖ P) * ρ * (1 ⊗ₖ P)) * (V.op c)ᴴ by simp only [Matrix.mul_assoc], hρ]
@@ -190,7 +190,7 @@ structure UnitaryReg (X Λ K β : Type) [Fintype X] [Fintype Λ] [Fintype K] [De
   ud_mul_conjTranspose : ud * udᴴ = 1
   conjTranspose_mul_ud : udᴴ * ud = 1
   /-- The ideal decoder keeps the logical qubits of the unitary decoder. -/
-  dec_eq : ∀ k, dec k = ud.submatrix (fun l => (l, k)) id
+  dec_eq : ∀ k, dec k = ud.submatrix (fun l ↦ (l, k)) id
   /-- The projector onto the syndromes of the errors allowed by `σ`. -/
   filt : (β → ℕ) → Matrix K K ℂ
   conjTranspose_filt : ∀ σ, (filt σ)ᴴ = filt σ
@@ -204,7 +204,7 @@ namespace UnitaryReg
 variable {X Λ K β : Type} [Fintype X] [Fintype Λ] [Fintype K] [DecidableEq X] [DecidableEq Λ]
   [DecidableEq K] (R : UnitaryReg X Λ K β)
 
-theorem dec_eq_fun : R.dec = fun k => R.ud.submatrix (fun l => (l, k)) id :=
+theorem dec_eq_fun : R.dec = fun k ↦ R.ud.submatrix (fun l ↦ (l, k)) id :=
   funext R.dec_eq
 
 /-- The decoded vector of a state with at most `σ` errors is supported on the syndromes of
@@ -212,7 +212,7 @@ theorem dec_eq_fun : R.dec = fun k => R.ud.submatrix (fun l => (l, k)) id :=
 `(1 ⊗ filt σ) * ud * W = ud * W`. -/
 theorem filt_mul_ud_mul {Y : Type} [Fintype Y] {σ : β → ℕ} {W : Matrix X Y ℂ}
     (hW : ∀ x, W *ᵥ x ∈ R.err σ) : ((1 : Matrix Λ Λ ℂ) ⊗ₖ R.filt σ) * (R.ud * W) = R.ud * W := by
-  refine ext_iff_mulVec.mpr fun x => ?_
+  refine ext_iff_mulVec.mpr fun x ↦ ?_
   simp only [← mulVec_mulVec]
   exact (R.mem_err_iff σ _).mp (hW x)
 
@@ -224,7 +224,7 @@ theorem filt_mul_conj_map_mul_filt {σ : β → ℕ} {E : KrausFamily X X}
     ((1 : Matrix Λ Λ ℂ) ⊗ₖ R.filt σ) * (R.ud * E.map ρ * R.udᴴ) * (1 ⊗ₖ R.filt σ) =
       R.ud * E.map ρ * R.udᴴ := by
   simp only [KrausFamily.map_apply, Matrix.mul_sum, Matrix.sum_mul]
-  refine Finset.sum_congr rfl fun c _ => ?_
+  refine Finset.sum_congr rfl fun c _ ↦ ?_
   have h := R.filt_mul_ud_mul (hE c)
   have h' : (E.op c)ᴴ * R.udᴴ * ((1 : Matrix Λ Λ ℂ) ⊗ₖ R.filt σ) = (E.op c)ᴴ * R.udᴴ := by
     have := congrArg conjTranspose h
@@ -250,20 +250,20 @@ theorem exists_conj_mul_filt_eq_kronecker {U : Matrix Λ Λ ℂ} (hU : Uᴴ * U 
   have hmem : ∀ (ψ : Λ → ℂ) (b : K → ℂ),
       R.udᴴ *ᵥ tensorState ψ (R.filt σ *ᵥ b) ∈ R.err σ := by
     intro ψ b
-    have e : ∀ v, R.ud *ᵥ (R.udᴴ *ᵥ v) = v := fun v => by
+    have e : ∀ v, R.ud *ᵥ (R.udᴴ *ᵥ v) = v := fun v ↦ by
       rw [mulVec_mulVec, R.ud_mul_conjTranspose, one_mulVec]
     rw [R.mem_err_iff, e, kronecker_mulVec_tensorState, one_mulVec, mulVec_mulVec,
       R.filt_mul_filt]
   have hS := mem_starCorrect_of_traceRight hU (W := decodedGadget R.ud R.udᴴ W.op)
-    (S := LinearMap.range (R.filt σ).mulVecLin) (P := R.filt σ) (fun b => ⟨b, rfl⟩)
-    fun ψ φ a ha => by
+    (S := LinearMap.range (R.filt σ).mulVecLin) (P := R.filt σ) (fun b ↦ ⟨b, rfl⟩)
+    fun ψ φ a ha ↦ by
       obtain ⟨b, rfl⟩ := ha
       have := h _ (hmem ψ b) _ (hmem φ b)
       rw [R.dec_eq_fun, decodeOut_submatrix, decodeOut_submatrix_idK _ _
         R.ud_mul_conjTranspose] at this
       exact this
   obtain ⟨A, hA⟩ := hS
-  refine ⟨fun c => Matrix.of fun k k₀ => A (k, c) k₀, fun c => ?_⟩
+  refine ⟨fun c ↦ Matrix.of fun k k₀ ↦ A (k, c) k₀, fun c ↦ ?_⟩
   ext ⟨l, k⟩ ⟨l₀, k₀⟩
   have := congrFun (congrFun hA (l, (k, c))) (l₀, k₀)
   simpa [mul_apply, decodedGadget, kronecker_apply] using this
@@ -273,23 +273,23 @@ Part 3, §1.3, the state preparation location). If decoding the output of the Kr
 from the one-dimensional space gives the normalized state `ψ`, then in decoded coordinates each
 of its operators prepares `ψ ⊗ a c`. -/
 theorem exists_mul_eq_colOf {ψ : Λ → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (W : KrausFamily Unit X)
-    (h : decodeOut R.dec W.op (fun _ => 1) (fun _ => 1) = vecMulVec ψ (star ψ)) :
+    (h : decodeOut R.dec W.op (fun _ ↦ 1) (fun _ ↦ 1) = vecMulVec ψ (star ψ)) :
     ∃ a : W.Index → K → ℂ, ∀ c, R.ud * W.op c = colOf (tensorState ψ (a c)) := by
-  set w : W.Index → Λ × K → ℂ := fun c => R.ud *ᵥ (W.op c *ᵥ fun _ => 1) with hw
-  let m : Λ → K × W.Index → ℂ := fun l p => w p.2 (l, p.1)
+  set w : W.Index → Λ × K → ℂ := fun c ↦ R.ud *ᵥ (W.op c *ᵥ fun _ ↦ 1) with hw
+  let m : Λ → K × W.Index → ℂ := fun l p ↦ w p.2 (l, p.1)
   have hgram : ∀ j k, star (m k) ⬝ᵥ m j = 1 * (ψ j * star (ψ k)) := by
     intro j k
     have hjk := congrFun (congrFun h j) k
     rw [R.dec_eq_fun] at hjk
     simp only [decodeOut, Matrix.sum_apply, vecMulVec_apply, Pi.star_apply] at hjk
     rw [one_mul, ← hjk, dotProduct, Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun k' _ => Finset.sum_congr rfl fun c _ => ?_
+    refine Finset.sum_congr rfl fun k' _ ↦ Finset.sum_congr rfl fun c _ ↦ ?_
     simp only [m, hw, Pi.star_apply]
     rw [mul_comm]
     rfl
   have hc : ∑ j, star (ψ j) * ψ j = 1 := hψ
-  have key := fun l => eq_smul_of_star_dotProduct_eq m ψ (fun j => star (ψ j)) 1 hgram hc l
-  refine ⟨fun c k => (∑ j, star (ψ j) • m j) (k, c), fun c => ?_⟩
+  have key := fun l ↦ eq_smul_of_star_dotProduct_eq m ψ (fun j ↦ star (ψ j)) 1 hgram hc l
+  refine ⟨fun c k ↦ (∑ j, star (ψ j) • m j) (k, c), fun c ↦ ?_⟩
   ext ⟨l, k⟩ u
   have := congrFun (key l) (k, c)
   simp only [m, hw, Pi.smul_apply, smul_eq_mul] at this
@@ -319,11 +319,11 @@ theorem trace_effect_mul_eq [Fintype β] {t : ℕ} {BM : Type*} [Fintype BM]
   have hudP : R.ud * Px = F * R.ud := by
     rw [hPx, ← Matrix.mul_assoc, ← Matrix.mul_assoc, R.ud_mul_conjTranspose, Matrix.one_mul]
   -- the columns of `Px` have at most `σ` errors
-  have hcol : ∀ j, (fun b => Px b j) ∈ R.err σ := by
+  have hcol : ∀ j, (fun b ↦ Px b j) ∈ R.err σ := by
     intro j
-    have : (fun b => Px b j) = Px *ᵥ Pi.single j 1 := by
+    have : (fun b ↦ Px b j) = Px *ᵥ Pi.single j 1 := by
       funext b; simp [mulVec, dotProduct, Pi.single_apply]
-    have e : ∀ v, R.ud *ᵥ (Px *ᵥ v) = F *ᵥ (R.ud *ᵥ v) := fun v => by
+    have e : ∀ v, R.ud *ᵥ (Px *ᵥ v) = F *ᵥ (R.ud *ᵥ v) := fun v ↦ by
       rw [mulVec_mulVec, hudP, ← mulVec_mulVec]
     rw [this, R.mem_err_iff, ← hF, e]
     simp only [mulVec_mulVec, ← Matrix.mul_assoc, hFF]
@@ -346,19 +346,19 @@ theorem trace_effect_mul_eq [Fintype β] {t : ℕ} {BM : Type*} [Fintype BM]
     simp_rw [hL]
     rw [h1, ← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec, vecMul_conjTranspose,
       star_star, hR, decodeOut_idK, Matrix.sum_apply]
-    refine Finset.sum_congr rfl fun k _ => ?_
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [vecMulVec_apply, R.dec_eq k]
     rfl
   -- hence `Px Q Px = Px Q' Px`
   have hentry : ∀ (A : Matrix X X ℂ) (i j : X),
-      (Px * A * Px) i j = star (fun b => Px b i) ⬝ᵥ (A *ᵥ fun b => Px b j) := by
+      (Px * A * Px) i j = star (fun b ↦ Px b i) ⬝ᵥ (A *ᵥ fun b ↦ Px b j) := by
     intro A i j
-    have hs : ∀ b, star (Px b i) = Px i b := fun b => by
+    have hs : ∀ b, star (Px b i) = Px i b := fun b ↦ by
       have := congrFun (congrFun hPh i) b
       rwa [conjTranspose_apply] at this
     simp only [mul_apply, dotProduct, mulVec, Pi.star_apply, hs, Finset.sum_mul, Finset.mul_sum]
     rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+    exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
   have hQQ : Px * Q * Px = Px * (R.udᴴ * S * R.ud) * Px := by
     ext i j
     rw [hentry, hentry, hform _ (hcol j) _ (hcol i)]
@@ -369,7 +369,7 @@ theorem trace_effect_mul_eq [Fintype β] {t : ℕ} {BM : Type*} [Fintype BM]
     rw [← Matrix.mul_assoc R.ud R.udᴴ, R.ud_mul_conjTranspose, Matrix.one_mul,
       ← Matrix.mul_assoc R.ud R.udᴴ, R.ud_mul_conjTranspose, Matrix.one_mul]
   have hcyc : ∀ A : Matrix X X ℂ, (A * (Px * (R.udᴴ * ρ * R.ud) * Px)).trace =
-      (Px * A * Px * (R.udᴴ * ρ * R.ud)).trace := fun A => by
+      (Px * A * Px * (R.udᴴ * ρ * R.ud)).trace := fun A ↦ by
     rw [show A * (Px * (R.udᴴ * ρ * R.ud) * Px) = (A * Px * (R.udᴴ * ρ * R.ud)) * Px by
       simp only [Matrix.mul_assoc], trace_mul_comm]
     simp only [Matrix.mul_assoc]

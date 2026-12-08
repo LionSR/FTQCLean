@@ -9,7 +9,7 @@ import QICLean.Analysis.Real.EulerAngles
 import QICLean.Algebra.Unitary.SingletMatrix
 
 /-!
-# Universality of `H` and `T` on one qubit
+# One-qubit matrices for the universality of `H` and `T`
 
 The Hadamard gate `H` and the gate `T = R_{π/8}` generate, up to a global phase, a dense subgroup
 of the unitary group of one qubit: a closed set of `2 × 2` matrices that is closed under
@@ -42,8 +42,9 @@ Roychowdhury and Vatan (1999).
 ## Main statements
 
 * `Qubit.exists_eq_su2Diag_mul`: the Euler decomposition `V = D(α) X(β) D(γ)` of `SU(2)`.
-* `Qubit.unitary_mem_of_hadamard_of_tGate`: universality of `H`, `T` and the phases on one
-  qubit.
+* `Qubit.toFin2_hadamard`, `Qubit.toFin2_rot`: the library gates on `Fin 2`.
+
+The universality statement itself is in `FTQCLean.Clifford.Universality.OneQubit`.
 -/
 
 open Matrix SpinCover
@@ -89,7 +90,8 @@ theorem toFin2_rot (θ : ℝ) : toFin2 (rot θ) = su2Diag (2 * θ) := by
   rw [toFin2_eq]
   simp [rot, su2Diag, show (1 : F2).val = 1 from rfl]
 
-private theorem inv_sqrt_two_sq : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
+private theorem inv_sqrt_two_sq :
+    ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
   rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
   norm_num
 
@@ -154,7 +156,8 @@ theorem su2_entries {V : Matrix (Fin 2) (Fin 2) ℂ} (hV : V ∈ specialUnitaryG
   have h11 := congrFun (congrFun hadj 0) 0
   have hu := congrFun (congrFun (mem_unitaryGroup_iff.mp
     ((mem_specialUnitaryGroup_iff.mp hV).1)) 0) 0
-  simp [mul_apply, Fin.sum_univ_two] at h10 h11 hu
+  simp only [Fin.isValue, of_apply, cons_val', cons_val_zero, cons_val_fin_one, cons_val_one,
+    star_apply, RCLike.star_def, mul_apply, Fin.sum_univ_two, one_apply_eq] at h10 h11 hu
   refine ⟨?_, h11, hu⟩
   rw [Complex.star_def]; linear_combination -h10
 

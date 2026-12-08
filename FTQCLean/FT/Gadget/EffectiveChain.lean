@@ -56,7 +56,7 @@ variable {α β : Type} [Fintype α] [Fintype β]
 theorem trace_map_eq_trace_effect_mul (K : KrausFamily α β) (ρ : Matrix α α ℂ) :
     (K.map ρ).trace = (K.effect * ρ).trace := by
   rw [map_apply, trace_sum, effect, Finset.sum_mul, trace_sum]
-  exact Finset.sum_congr rfl fun i _ =>
+  exact Finset.sum_congr rfl fun i _ ↦
     (Matrix.trace_mul_cycle (K.op i) ρ (K.op i)ᴴ).trans (by rw [Matrix.mul_assoc])
 
 end KrausFamily
@@ -64,7 +64,7 @@ end KrausFamily
 namespace FT
 
 /-- The column matrix of a vector, as an operator from the one-dimensional space. -/
-def colOf {m : Type*} (v : m → ℂ) : Matrix m Unit ℂ := Matrix.of fun x _ => v x
+def colOf {m : Type*} (v : m → ℂ) : Matrix m Unit ℂ := Matrix.of fun x _ ↦ v x
 
 theorem colOf_mul_one_mul_conjTranspose {m : Type*} (v : m → ℂ) :
     colOf v * (1 : Matrix Unit Unit ℂ) * (colOf v)ᴴ = vecMulVec v (star v) := by
@@ -211,7 +211,7 @@ theorem exists_state_eq_kronecker (r : C.EffReal Env ∅) {k : ℕ} (hk : k ≤ 
     obtain ⟨a, ha⟩ := r.init_good (Finset.notMem_empty _)
     refine ⟨∑ c, vecMulVec (a c) (star (a c)), ?_⟩
     rw [state, KrausFamily.map_apply, kronecker_sum_right]
-    refine Finset.sum_congr rfl fun c _ => ?_
+    refine Finset.sum_congr rfl fun c _ ↦ ?_
     rw [ha, colOf_mul_one_mul_conjTranspose, vecMulVec_tensorState]
     rfl
   | succ k ih =>
@@ -219,7 +219,7 @@ theorem exists_state_eq_kronecker (r : C.EffReal Env ∅) {k : ℕ} (hk : k ≤ 
     obtain ⟨A, hA⟩ := r.gate_good k (by omega) (Finset.notMem_empty _)
     refine ⟨∑ c, A c * ε * (A c)ᴴ, ?_⟩
     rw [state, KrausFamily.map_apply, kronecker_sum_right, hε]
-    refine Finset.sum_congr rfl fun c _ => ?_
+    refine Finset.sum_congr rfl fun c _ ↦ ?_
     rw [hA, kronecker_mul_vecMulVec_mul]
     rfl
 

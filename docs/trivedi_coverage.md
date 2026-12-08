@@ -75,5 +75,5 @@ docstring of the declaration concerned.
 | Part 2 Def 6.1: complexes of general dimension | one and two steps only |
 | 2025 notes: transversal `V` as logical `V` | depends on the code and phase conventions |
 | Part 3 §1.3: simulation of the encoded circuit by the effective one | hypothesis `sim` of `LevelReduction.ofExRec`; needs a semantics of whole encoded circuits |
-| Part 3 §2.2: Shor error correction as an operator-level gadget | EC-A and EC-B proved at the level of Pauli errors |
-| Part 3 §2.3: preparation by verification | stated informally in the notes |
+| Part 3 §2.2: Shor error correction for non-Pauli faults | `FT.ShorEC.isFTEC` holds for Pauli faults at the level of rounds; EC-A extends to their span, EC-B does not lift by linearity; the round-level fault model is not derived from a gate-level circuit |
+| Part 3 §2.3: preparation as an `IsFTPrep` instance | cat verification (`FT.CatCheck.Run.exists_weight_le_one`) and the propagation half are proved; correctness holds up to the normalization `∑ ‖W_c v‖²` (trace preservation of the gadget is open); `IsFTPrep` has no slot for postselection |

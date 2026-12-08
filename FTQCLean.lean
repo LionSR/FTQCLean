@@ -30,6 +30,10 @@ import FTQCLean.Clifford.Matrix.Quotient
 import FTQCLean.Clifford.Matrix.Stabilizer
 import FTQCLean.Clifford.PauliAut
 import FTQCLean.Clifford.Tableau
+import FTQCLean.Clifford.Universality.Density
+import FTQCLean.Clifford.Universality.OneQubit
+import FTQCLean.Clifford.Universality.Qubit
+import FTQCLean.Clifford.Universality.Register
 import FTQCLean.Codes.Classical.DoubledRepetition
 import FTQCLean.Codes.Classical.Hamming743
 import FTQCLean.Codes.Classical.HammingGF4
@@ -40,6 +44,7 @@ import FTQCLean.Codes.Quantum.CSSReindex
 import FTQCLean.Codes.Quantum.GHZ
 import FTQCLean.Codes.Quantum.HammingFamily
 import FTQCLean.Codes.Quantum.Planar
+import FTQCLean.Codes.Quantum.PlanarHoles
 import FTQCLean.Codes.Quantum.ReedMuller
 import FTQCLean.Codes.Quantum.Repetition
 import FTQCLean.Codes.Quantum.Rotated
@@ -53,11 +58,16 @@ import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.Peierls
 import FTQCLean.FT.FiveQubitSyndrome
 import FTQCLean.FT.Gadget.Conditions
+import FTQCLean.FT.Gadget.EffectiveChain
+import FTQCLean.FT.Gadget.EncodedChain
 import FTQCLean.FT.Gadget.ExRec
 import FTQCLean.FT.Gadget.Overhead
 import FTQCLean.FT.Gadget.ShorEC
+import FTQCLean.FT.Gadget.ShorECGadget
 import FTQCLean.FT.Gadget.SteaneEC
 import FTQCLean.FT.Gadget.UnitaryDecoder
+import FTQCLean.FT.Gadget.UnitaryReg
+import FTQCLean.FT.Gadget.VerifiedPrep
 import FTQCLean.FT.GateTeleportation
 import FTQCLean.FT.Location.Basic
 import FTQCLean.FT.Location.FaultExpansion
@@ -73,6 +83,7 @@ import FTQCLean.FT.Threshold.StarCorrect
 import FTQCLean.FT.Threshold.Threshold
 import FTQCLean.FT.Transversal
 import FTQCLean.FT.TransversalExtras
+import FTQCLean.FT.TransversalV
 import FTQCLean.ForMathlib.Coding.Hamming
 import FTQCLean.ForMathlib.Coding.RankCertificate
 import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
@@ -127,6 +138,10 @@ import FTQCLean.Quantum.Code.LocalIndistinguishability
 import FTQCLean.Quantum.Code.Singleton
 import FTQCLean.Quantum.Register.Basic
 import FTQCLean.Quantum.Register.Support
+import FTQCLean.Stabilizer.BPT.Cleaning
+import FTQCLean.Stabilizer.BPT.Correctable
+import FTQCLean.Stabilizer.BPT.Lattice
+import FTQCLean.Stabilizer.BPT.Tradeoff
 import FTQCLean.Stabilizer.Basic
 import FTQCLean.Stabilizer.BivariateBicycle
 import FTQCLean.Stabilizer.Bounds
@@ -135,6 +150,7 @@ import FTQCLean.Stabilizer.CSSCorrection
 import FTQCLean.Stabilizer.CSSGenerators
 import FTQCLean.Stabilizer.CSSLogical
 import FTQCLean.Stabilizer.ChainComplex
+import FTQCLean.Stabilizer.ChainComplexGeneral
 import FTQCLean.Stabilizer.Concatenation
 import FTQCLean.Stabilizer.Distance
 import FTQCLean.Stabilizer.Equivalence

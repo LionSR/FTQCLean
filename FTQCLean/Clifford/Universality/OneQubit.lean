@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.Universality.Qubit
+import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
 # Universality of `H`, `T` and the phases on one qubit
@@ -58,7 +59,7 @@ theorem axisXZ_mul_self {a₁ a₃ : ℝ} (h : a₁ ^ 2 + a₃ ^ 2 = 1) :
     axisXZ a₁ a₃ * axisXZ a₁ a₃ = 1 := by
   have h' : (a₁ : ℂ) ^ 2 + (a₃ : ℂ) ^ 2 = 1 := by exact_mod_cast h
   rw [axisXZ, mul_fin_two, one_fin_two]
-  refine mat2_eq ?_ ?_ ?_ ?_ <;> linear_combination h'
+  refine mat2_eq ?_ ?_ ?_ ?_ <;> first | linear_combination h' | ring
 
 theorem su2Diag_eq_rotAxis (θ : ℝ) : su2Diag θ = rotAxis pauliZFin2 (θ / 2) := by
   rw [su2Diag_eq_cos_sin, pauliZFin2, rotAxis_fin_two]
@@ -85,11 +86,14 @@ theorem su2Diag_mul_su2Xrot_mul_su2Diag (θ φ : ℝ) :
   have h : (Real.cos θ : ℂ) ^ 2 + (Real.sin θ : ℂ) ^ 2 = 1 := by
     exact_mod_cast Real.cos_sq_add_sin_sq θ
   have hI := Complex.I_sq
-  refine mat2_eq ?_ ?_ ?_ ?_ <;> push_cast
-  · linear_combination (Real.cos φ : ℂ) * (Real.sin θ : ℂ) ^ 2 * hI - (Real.cos φ : ℂ) * h
-  · linear_combination (-(Complex.I * (Real.sin φ : ℂ))) * h
-  · linear_combination (-(Complex.I * (Real.sin φ : ℂ))) * h
-  · linear_combination (Real.cos φ : ℂ) * (Real.sin θ : ℂ) ^ 2 * hI - (Real.cos φ : ℂ) * h
+  simp only [Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_pow, Complex.ofReal_one,
+    Complex.ofReal_ofNat]
+  refine mat2_eq ?_ ?_ ?_ ?_ <;>
+    first
+    | linear_combination (Real.cos φ : ℂ) * ((Real.sin θ : ℂ) ^ 2 * hI - h)
+    | linear_combination (Real.cos φ : ℂ) * (h - (Real.sin θ : ℂ) ^ 2 * hI)
+    | linear_combination (-(Complex.I * (Real.sin φ : ℂ))) * h +
+        (Complex.I * (Real.sin φ : ℂ) * (Real.sin θ : ℂ) ^ 2) * hI
 
 /-- A matrix `[[u e^{-iψ}, -iv], [-iv, u e^{iψ}]]` with `u² + v² = 1` is the rotation by the
 angle `arccos (u cos ψ)` about the axis `(v X + u sin ψ Z) / σ` of the `X Z` plane, where
@@ -113,7 +117,8 @@ theorem eq_rotAxis_axisXZ {u v ψ : ℝ} (huv : u ^ 2 + v ^ 2 = 1)
     nlinarith [Real.cos_sq_add_sin_sq ψ]
   rw [axisXZ, rotAxis_fin_two, hcos, hsin]
   have hσc : (σ : ℂ) ≠ 0 := by exact_mod_cast hσ0
-  refine mat2_eq ?_ ?_ ?_ ?_ <;> push_cast <;> field_simp <;> ring
+  refine mat2_eq ?_ ?_ ?_ ?_ <;> push_cast <;> field_simp
+  ring
 
 /-! ### The Clifford conjugation and the frame -/
 
@@ -136,7 +141,7 @@ theorem su2Diag_neg_pi : su2Diag (-Real.pi) = !![Complex.I, 0; 0, -Complex.I] :=
 theorem clifford_conj_axisXZ (a₁ a₃ : ℝ) :
     hadamardFin2 * su2Diag Real.pi * axisXZ a₁ a₃ * (su2Diag (-Real.pi) * hadamardFin2) =
       axisXZPerp a₁ a₃ := by
-  have h := inv_sqrt_two_sq'
+  have h : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ 2 = 1 / 2 := by rw [sq]; exact inv_sqrt_two_sq'
   have hI := Complex.I_sq
   rw [su2Diag_pi, su2Diag_neg_pi, hadamardFin2, axisXZ, axisXZPerp]
   simp only [mul_fin_two]
@@ -158,13 +163,13 @@ theorem frame_mul_conjTranspose {p q : ℝ} (h : p ^ 2 + q ^ 2 = 1) :
     frame p q * (frame p q)ᴴ = 1 := by
   have h' : (p : ℂ) ^ 2 + (q : ℂ) ^ 2 = 1 := by exact_mod_cast h
   rw [frame_conjTranspose, frame, mul_fin_two, one_fin_two]
-  refine mat2_eq ?_ ?_ ?_ ?_ <;> linear_combination h'
+  refine mat2_eq ?_ ?_ ?_ ?_ <;> first | linear_combination h' | ring
 
 theorem conjTranspose_mul_frame {p q : ℝ} (h : p ^ 2 + q ^ 2 = 1) :
     (frame p q)ᴴ * frame p q = 1 := by
   have h' : (p : ℂ) ^ 2 + (q : ℂ) ^ 2 = 1 := by exact_mod_cast h
   rw [frame_conjTranspose, frame, mul_fin_two, one_fin_two]
-  refine mat2_eq ?_ ?_ ?_ ?_ <;> linear_combination h'
+  refine mat2_eq ?_ ?_ ?_ ?_ <;> first | linear_combination h' | ring
 
 theorem frame_mul_pauliZ {p q a₁ a₃ : ℝ} (h3 : p ^ 2 - q ^ 2 = a₃) (h1 : 2 * p * q = a₁) :
     frame p q * pauliZFin2 * (frame p q)ᴴ = axisXZ a₁ a₃ := by
@@ -244,6 +249,28 @@ private theorem σT_sq_pos :
     Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_pos])
   positivity
 
+/-- A unitary `2 × 2` matrix is a phase times a special unitary. -/
+theorem exists_eq_smul_of_mem_unitaryGroup {U : Matrix (Fin 2) (Fin 2) ℂ}
+    (hU : U ∈ unitaryGroup (Fin 2) ℂ) :
+    ∃ μ : ℂ, ‖μ‖ = 1 ∧ ∃ V ∈ specialUnitaryGroup (Fin 2) ℂ, U = μ • V := by
+  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq U.det (n := 2) two_pos
+  have hdet : ‖U.det‖ = 1 := CStarRing.norm_of_mem_unitary (Matrix.det_of_mem_unitary hU)
+  have hμn : ‖μ‖ = 1 := by
+    have h : ‖μ‖ ^ 2 = 1 := by rw [← norm_pow, hμ, hdet]
+    nlinarith [norm_nonneg μ]
+  have hμ0 : μ ≠ 0 := fun h ↦ by simp [h] at hμn
+  have hstar : star μ * μ = 1 := by
+    rw [Complex.star_def, Complex.conj_mul', hμn]; simp
+  refine ⟨μ, hμn, μ⁻¹ • U, ?_, by rw [smul_smul, mul_inv_cancel₀ hμ0, one_smul]⟩
+  rw [mem_specialUnitaryGroup_iff]
+  refine ⟨?_, ?_⟩
+  · rw [mem_unitaryGroup_iff, star_smul, smul_mul_smul, mem_unitaryGroup_iff.mp hU,
+      star_inv₀]
+    have : μ⁻¹ * (star μ)⁻¹ = 1 := by rw [← mul_inv, mul_comm, hstar, inv_one]
+    rw [this, one_smul]
+  · rw [det_smul, Fintype.card_fin, inv_pow, hμ, inv_mul_cancel₀]
+    intro h; rw [h] at hdet; simp at hdet
+
 /-- **Universality of `H`, `T` and the phases on one qubit.** A closed submonoid of the `2 × 2`
 complex matrices that contains the Hadamard matrix, the gate `T = diag(e^{-iπ/8}, e^{iπ/8})`
 and every phase `μ · 1` contains every unitary (Nielsen and Chuang, Section 4.5.2; Gottesman,
@@ -257,7 +284,7 @@ theorem unitary_mem_of_hadamardFin2 (K : Submonoid (Matrix (Fin 2) (Fin 2) ℂ))
   have hD : ∀ k : ℕ, su2Diag (k * (Real.pi / 4)) ∈ K := by
     intro k
     induction k with
-    | zero => simpa [su2Diag_eq_rotAxis] using K.one_mem
+    | zero => simp [su2Diag_eq_rotAxis]
     | succ k ih =>
       have := K.mul_mem ih hT
       rwa [su2Diag_mul_su2Diag, show (k : ℝ) * (Real.pi / 4) + Real.pi / 4 =
@@ -273,9 +300,9 @@ theorem unitary_mem_of_hadamardFin2 (K : Submonoid (Matrix (Fin 2) (Fin 2) ℂ))
       (Real.pi / 4) by push_cast; ring]
     exact hD 12
   -- the axis
-  set u := Real.cos (Real.pi / 8)
-  set v := Real.sin (Real.pi / 8)
-  set ψ := Real.pi / 4
+  set u := Real.cos (Real.pi / 8) with hu
+  set v := Real.sin (Real.pi / 8) with hvdef
+  set ψ := Real.pi / 4 with hψ
   have huv : u ^ 2 + v ^ 2 = 1 := Real.cos_sq_add_sin_sq _
   have hσ : 0 < v ^ 2 + u ^ 2 * Real.sin ψ ^ 2 := σT_sq_pos
   set a₁ := v / √(v ^ 2 + u ^ 2 * Real.sin ψ ^ 2)
@@ -286,7 +313,6 @@ theorem unitary_mem_of_hadamardFin2 (K : Submonoid (Matrix (Fin 2) (Fin 2) ℂ))
   have ha : a₁ ^ 2 + a₃ ^ 2 = 1 := by
     simp only [a₁, a₃, div_pow, hsq]
     field_simp
-    ring
   have hv : 0 < v := Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_pos])
   have ha₁ : 0 ≤ a₁ := div_nonneg hv.le (Real.sqrt_nonneg _)
   set A := axisXZ a₁ a₃
@@ -294,27 +320,27 @@ theorem unitary_mem_of_hadamardFin2 (K : Submonoid (Matrix (Fin 2) (Fin 2) ℂ))
   -- the word `T (H T H) T` and its inverse
   have hw : rotAxis A α ∈ K := by
     have hmem := K.mul_mem (K.mul_mem hT (K.mul_mem (K.mul_mem hH hT) hH)) hT
-    rw [hadamardFin2_mul_su2Diag_mul, show Real.pi / 4 = 2 * (Real.pi / 8) by ring,
-      su2Diag_mul_su2Xrot_mul_su2Diag, show 2 * (Real.pi / 8) = ψ by ring,
+    rw [hadamardFin2_mul_su2Diag_mul, show ψ = 2 * (Real.pi / 8) by rw [hψ]; ring,
+      su2Diag_mul_su2Xrot_mul_su2Diag, show 2 * (Real.pi / 8) = ψ by rw [hψ]; ring,
       eq_rotAxis_axisXZ huv hσ] at hmem
     exact hmem
   have hw' : rotAxis A (-α) ∈ K := by
     have hmem := K.mul_mem (K.mul_mem hDm (K.mul_mem (K.mul_mem hH hDm) hH)) hDm
-    have huv' : u ^ 2 + (-v) ^ 2 = 1 := by rw [neg_sq]; exact huv
-    have hσ' : 0 < (-v) ^ 2 + u ^ 2 * Real.sin (-ψ) ^ 2 := by
-      rw [neg_sq, Real.sin_neg, neg_sq]; exact hσ
-    rw [hadamardFin2_mul_su2Diag_mul, show -(Real.pi / 4) = 2 * (-(Real.pi / 8)) by ring,
-      su2Diag_mul_su2Xrot_mul_su2Diag, Real.cos_neg, Real.sin_neg,
-      show 2 * (-(Real.pi / 8)) = -ψ by ring, show -(Complex.I * ((-v : ℝ) : ℂ)) =
-        -(Complex.I * ((-v : ℝ) : ℂ)) from rfl] at hmem
-    have hmem' := hmem
-    rw [show ((-Real.sin (Real.pi / 8) : ℝ) : ℂ) = ((-v : ℝ) : ℂ) from rfl,
-      eq_rotAxis_axisXZ huv' hσ', Real.cos_neg, Real.sin_neg, neg_sq, neg_sq] at hmem'
-    convert hmem' using 1
+    have huv' : Real.cos (-(Real.pi / 8)) ^ 2 + Real.sin (-(Real.pi / 8)) ^ 2 = 1 :=
+      Real.cos_sq_add_sin_sq _
+    have hσ' : 0 < Real.sin (-(Real.pi / 8)) ^ 2 +
+        Real.cos (-(Real.pi / 8)) ^ 2 * Real.sin (2 * (-(Real.pi / 8))) ^ 2 := by
+      rw [Real.cos_neg, Real.sin_neg, neg_sq, show 2 * (-(Real.pi / 8)) = -ψ by rw [hψ]; ring,
+        Real.sin_neg, neg_sq]
+      exact hσ
+    rw [hadamardFin2_mul_su2Diag_mul, show -ψ = 2 * (-(Real.pi / 8)) by rw [hψ]; ring,
+      su2Diag_mul_su2Xrot_mul_su2Diag, eq_rotAxis_axisXZ huv' hσ'] at hmem
+    convert hmem using 1
     rw [← rotAxis_neg_axis]
+    simp only [Real.cos_neg, Real.sin_neg, neg_sq, show 2 * (-(Real.pi / 8)) = -ψ by
+      rw [hψ]; ring, ← hu, ← hvdef, mul_neg, neg_div, A, axisXZ, α]
     congr 1
-    simp only [A, axisXZ, a₁, a₃]
-    refine mat2_eq ?_ ?_ ?_ ?_ <;> push_cast <;> ring
+    ext i j; fin_cases i <;> fin_cases j <;> simp [a₁, a₃]
   -- all rotations about `A` and `B`
   have hirr : Irrational (α / (2 * Real.pi)) :=
     irrational_div_two_pi_of_cos_eq (Real.cos_arccos
@@ -330,26 +356,39 @@ theorem unitary_mem_of_hadamardFin2 (K : Submonoid (Matrix (Fin 2) (Fin 2) ℂ))
     intro V hV
     obtain ⟨α, β, γ, rfl⟩ := exists_eq_rotAxis_mul ha ha₁ hV
     exact K.mul_mem (K.mul_mem (hRA α) (hRB β)) (hRA γ)
-  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq U.det (n := 2) two_pos
-  have hdet : ‖U.det‖ = 1 := CStarRing.norm_of_mem_unitary (Matrix.det_of_mem_unitary hU)
-  have hμn : ‖μ‖ = 1 := by
-    have h : ‖μ‖ ^ 2 = 1 := by rw [← norm_pow, hμ, hdet]
-    nlinarith [norm_nonneg μ]
-  have hμ0 : μ ≠ 0 := fun h ↦ by simp [h] at hμn
-  have hstar : star μ * μ = 1 := by
-    rw [Complex.star_def, Complex.conj_mul', hμn]; simp
-  have hV : μ⁻¹ • U ∈ specialUnitaryGroup (Fin 2) ℂ := by
-    rw [mem_specialUnitaryGroup_iff]
-    refine ⟨?_, ?_⟩
-    · rw [mem_unitaryGroup_iff, star_smul, smul_mul_smul, mem_unitaryGroup_iff.mp hU,
-        star_inv₀]
-      have : μ⁻¹ * (star μ)⁻¹ = 1 := by rw [← mul_inv, mul_comm, hstar, inv_one]
-      rw [this, one_smul]
-    · rw [det_smul, Fintype.card_fin, inv_pow, hμ, inv_mul_cancel₀]
-      intro h; rw [h] at hdet; simp at hdet
-  have hUeq : U = (μ • (1 : Matrix (Fin 2) (Fin 2) ℂ)) * (μ⁻¹ • U) := by
-    rw [smul_mul_smul, Matrix.one_mul, mul_inv_cancel₀ hμ0, one_smul]
-  rw [hUeq]
+  obtain ⟨μ, hμn, V, hV, rfl⟩ := exists_eq_smul_of_mem_unitaryGroup hU
+  rw [← smul_one_mul μ V]
   exact K.mul_mem (hph μ hμn) (hSU _ hV)
+
+/-- The identification `Qubit.toFin2` preserves unitarity. -/
+theorem toFin2_mem_unitaryGroup {U : Matrix F2 F2 ℂ} (hU : U ∈ unitaryGroup F2 ℂ) :
+    toFin2 U ∈ unitaryGroup (Fin 2) ℂ := by
+  rw [mem_unitaryGroup_iff, star_eq_conjTranspose, ← toFin2_conjTranspose, ← map_mul,
+    ← star_eq_conjTranspose, mem_unitaryGroup_iff.mp hU, map_one]
+
+/-- The identification `Qubit.toFin2` is continuous in the inverse direction. -/
+theorem continuous_toFin2_symm : Continuous (toFin2.symm : Matrix (Fin 2) (Fin 2) ℂ → _) := by
+  change Continuous fun M : Matrix (Fin 2) (Fin 2) ℂ ↦ M.submatrix equivFin2 equivFin2
+  exact continuous_id.matrix_submatrix _ _
+
+/-- **Universality of `H`, `T` and the phases on one qubit**, for the matrices `Qubit.hadamard`
+and `T = Qubit.rot (π/8)` of the library: a closed submonoid of the one-qubit matrices that
+contains them and every phase `μ · 1` contains every unitary (Nielsen and Chuang,
+Section 4.5.2; Gottesman, Section 6.5; quoted in Trivedi, NAT3045 (2026), Part 3). -/
+theorem unitary_mem_of_hadamard_of_tGate (K : Submonoid (Matrix F2 F2 ℂ))
+    (hK : IsClosed (K : Set (Matrix F2 F2 ℂ))) (hH : hadamard ∈ K)
+    (hT : rot (Real.pi / 8) ∈ K) (hph : ∀ μ : ℂ, ‖μ‖ = 1 → μ • (1 : Matrix F2 F2 ℂ) ∈ K)
+    {U : Matrix F2 F2 ℂ} (hU : U ∈ unitaryGroup F2 ℂ) : U ∈ K := by
+  let K' : Submonoid (Matrix (Fin 2) (Fin 2) ℂ) :=
+    K.comap (toFin2.symm : Matrix (Fin 2) (Fin 2) ℂ ≃ₐ[ℂ] Matrix F2 F2 ℂ).toMonoidHom
+  have hK' : IsClosed (K' : Set (Matrix (Fin 2) (Fin 2) ℂ)) := hK.preimage continuous_toFin2_symm
+  have hmem : ∀ M, M ∈ K' ↔ toFin2.symm M ∈ K := fun _ ↦ Iff.rfl
+  have hU' : toFin2 U ∈ unitaryGroup (Fin 2) ℂ := toFin2_mem_unitaryGroup hU
+  have key := unitary_mem_of_hadamardFin2 K' hK'
+    (by rw [hmem, ← toFin2_hadamard, AlgEquiv.symm_apply_apply]; exact hH)
+    (by rw [hmem, show Real.pi / 4 = 2 * (Real.pi / 8) by ring, ← toFin2_rot,
+      AlgEquiv.symm_apply_apply]; exact hT)
+    (fun μ hμ ↦ by rw [hmem, map_smul, map_one]; exact hph μ hμ) hU'
+  rwa [hmem, AlgEquiv.symm_apply_apply] at key
 
 end Qubit

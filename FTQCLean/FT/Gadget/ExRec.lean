@@ -35,7 +35,9 @@ faults. `FT.truncBad` is this procedure. The bad truncated exRecs have pairwise 
 fault path `F` is at most `(A.choose (t + 1) * p ^ (t + 1)) ^ |F|` when exRecs have at most `A`
 locations: `FT.LevelReduction.ofExRec` packages this as a `LevelReduction`, with the simulation
 of the encoded circuit by the effective circuit (the passage through the unitary decoder,
-`FTQCLean.FT.Gadget.UnitaryDecoder`) as hypothesis.
+`FTQCLean.FT.Gadget.UnitaryDecoder`) as hypothesis. For a chain of locations on a register with
+a unitary decoder this hypothesis is proved from the conditions of fault tolerance of the
+gadgets in `FTQCLean.FT.Gadget.EncodedChain` (`FT.EncodedChain.levelReduction`).
 
 Source: R. Trivedi, NAT3045 lecture notes (2026), Part 3, §1.3.
 

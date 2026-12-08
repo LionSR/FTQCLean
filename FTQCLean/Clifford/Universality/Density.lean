@@ -81,7 +81,8 @@ theorem continuous_rotAxis (A : Matrix n n ℂ) : Continuous (rotAxis A) := by
 rotations `R_A(α)` and `R_A(-α)` about an axis `A` with `A² = 1`, with `α / 2π` irrational,
 contains every rotation `R_A(θ)` about that axis (Nielsen and Chuang, Section 4.5.2, the
 argument following eq. (4.75)). -/
-theorem rotAxis_mem_of_irrational (K : Submonoid (Matrix n n ℂ)) (hK : IsClosed (K : Set (Matrix n n ℂ)))
+theorem rotAxis_mem_of_irrational (K : Submonoid (Matrix n n ℂ))
+    (hK : IsClosed (K : Set (Matrix n n ℂ)))
     {A : Matrix n n ℂ} (hA : A * A = 1) {α : ℝ} (hα : Irrational (α / (2 * Real.pi)))
     (hp : rotAxis A α ∈ K) (hm : rotAxis A (-α) ∈ K) (θ : ℝ) : rotAxis A θ ∈ K := by
   have hint : ∀ m : ℤ, rotAxis A (m * α) ∈ K := by
@@ -100,7 +101,8 @@ theorem rotAxis_mem_of_irrational (K : Submonoid (Matrix n n ℂ)) (hK : IsClose
       push_cast; ring
   have hdense : Dense (AddSubgroup.closure {α, 2 * Real.pi} : Set ℝ) :=
     dense_addSubgroupClosure_pair_iff.mpr hα
-  have hsub : (AddSubgroup.closure {α, 2 * Real.pi} : Set ℝ) ⊆ rotAxis A ⁻¹' (K : Set (Matrix n n ℂ)) := by
+  have hsub : (AddSubgroup.closure {α, 2 * Real.pi} : Set ℝ) ⊆
+      rotAxis A ⁻¹' (K : Set (Matrix n n ℂ)) := by
     intro x hx
     obtain ⟨m, k, rfl⟩ := AddSubgroup.mem_closure_pair.mp hx
     simp only [Set.mem_preimage, zsmul_eq_mul]
