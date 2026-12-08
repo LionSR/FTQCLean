@@ -563,6 +563,51 @@ theorem ec_cert {dEC : List (List ℕ)} (hok : N.ecOK checks lg dEC = true)
   · rw [N.vec_eIn checks lg hc, decV_zero, kerInd_zero]
     exact encNorm_ne_zero
 
+/-! ### The certificate of the fault-free fragments -/
+
+/-- **The certificate of the fault-free fragments of the gadgets of a CSS code** at frame `0`,
+from the finite checks of a numbering (Gottesman, Section 13.1): the encoder is the CSS encoder
+`CSS.enc C L`, the initial tableaux are the masks of the numbering, and every factorization is
+read from a finite check (`Reflect.factorCert_of_checkCert`).
+
+**Scope restriction:** self-dual CSS codes with one logical qubit, `t = 1`. -/
+noncomputable def tableauCert0 (hC : C.IsSelfDual) (hLd : L ∈ C.C_X.dual) (hLL : L ⬝ᵥ L = 1)
+    (hdec : ∀ k, k.IsMeas → ∀ u ∈ C.C_X.dual, D.dec k u = dotL L u)
+    (hok : ∀ k, N.kindOK checks lg dZero dPlus k = true)
+    (htr : ∀ k, k.IsPrep → ∀ t : (D.gate k).Loc → F2,
+      (∀ d ∈ dPrep dZero dPlus k, sgnBit d (posRec (D.gate k) t) = 0) →
+        (gadgets D).track k 0 t = 0)
+    {dEC : List (List ℕ)} (hecok : N.ecOK checks lg dEC = true)
+    (hecT : ∀ t : D.ec.Loc → F2, (∀ d ∈ dEC, sgnBit d (posRec D.ec t) = 0) →
+      D.ecTrack 0 t = 0) :
+    (gadgets D).TableauCert0 where
+  enc := CSS.enc C L
+  enc_isometry := enc_isometry hL1
+  enc_frame := enc_frame
+  measEnc := measEnc D.B
+  measEnc_zero _ _ _ _ h := measEnc_ne_zero _ h
+  measEnc_proj := measEnc_proj D.B
+  gate_cert k hp hm t _ := by
+    rw [CSS.gate_track D k hm hp t]
+    simp only [blockFrame_zero]
+    exact N.gate_cert hc hL1 k hp hm (hok k) t
+  prep_cert k hk t hE := N.prep_cert hc hL1 k hk (hok k) (htr k hk) t hE
+  meas_cert k hk t hE := N.meas_cert hc hL1 hC hLd hLL hdec k hk (hok k) t hE
+  ec_cert t hE := N.ec_cert hc hecok hecT t hE
+  S₀ k := (N.S0 checks lg k).map (decP (N.NG k))
+  ecS₀ := (N.ecS0m checks lg).map (decP N.NE)
+  S₀_fixes k hk := by
+    have hin := N.kindOK_in (hok k)
+    rw [N.HIn_of_not_prep hk, N.S0_of_not_prep hk] at hin
+    rw [N.S0_of_not_prep hk]
+    exact N.fixes_S0m checks lg hc k hin
+  S₀_fixes_prep k hk := by
+    have hin := N.kindOK_in (hok k)
+    rw [N.HIn_of_prep hk, N.S0_of_prep hk] at hin
+    rw [N.S0_of_prep hk]
+    exact N.fixes_S0f k hin
+  ecS₀_fixes := N.fixes_ecS0m checks lg hc (N.ecOK_parts hecok).1
+
 end Numbering
 
 end FTQCLean.Tower.CSS

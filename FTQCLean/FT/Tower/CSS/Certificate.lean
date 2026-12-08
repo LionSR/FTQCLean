@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CSS.Logical
+import FTQCLean.FT.Tower.CSS.NumCert
 import FTQCLean.FT.Tower.SingleFault
 import FTQCLean.FT.Tower.Tracking
 
@@ -161,18 +162,43 @@ structure Checks (D : Data) (C : CSSCode D.B) where
     PassesFilter (blockHat 1 C.toStabCode.hat) 1
         ((gadgets D).faultOut .prepPlus (Pi.single l p)) ∧
       Decodes (blockHat 1 (plusSpace C)) 1 ((gadgets D).faultOut .prepPlus (Pi.single l p)) 0
-  /-- The certificates of the fault-free fragments at frame `0`. -/
-  cert : (gadgets D).TableauCert0
-  /-- The syndrome of the preparation of `|0̄⟩` vanishes on its detector-consistent records. -/
-  cert_prepZero : ∀ t ∈ cert.R .prep0, ruleZero.syn t = 0
-  /-- The syndrome of the preparation of `|+̄⟩` vanishes on its detector-consistent records. -/
-  cert_prepPlus : ∀ t ∈ cert.R .prepPlus, rulePlus.syn t = 0
-  /-- The syndrome of the decoder of `Z` vanishes on the detector-consistent records. -/
-  cert_measZ : ∀ t ∈ cert.R .measZ, ruleDecZ.syn (D.str .measZ t) = 0
-  /-- The syndrome of the decoder of `X` vanishes on the detector-consistent records. -/
-  cert_measX : ∀ t ∈ cert.R .measX, ruleDecX.syn (D.str .measX t) = 0
-  /-- The syndrome of error correction vanishes on its detector-consistent records. -/
-  cert_ec : ∀ t ∈ cert.Rec, ruleEC.syn t = 0
+  /-- The logical operator `X̄ = X^L` anticommutes with `Z̄ = Z^L`. -/
+  L_dot : L ⬝ᵥ L = 1
+  /-- The parity checks of `C_X`, as lists of qubits. -/
+  checks : List (List D.B)
+  /-- The qubits of the logical parity, read on the codewords of `C_X + ⟨L⟩`. -/
+  lg : List D.B
+  /-- The cosets `C_X` and `L + C_X` are cut out by the parity checks and the logical parity. -/
+  enc_checks : ∀ y w, y + w • L ∈ C.C_X ↔
+    (∀ ch ∈ checks, (ch.map y).sum = 0) ∧ (lg.map y).sum + w = 0
+  /-- The numbering of the fragments read by the finite checks. -/
+  N : Numbering D
+  /-- The parities of the record of the preparation of `|0̄⟩` that its rule reads. -/
+  dZero : List (List ℕ)
+  /-- The parities of the record of the preparation of `|+̄⟩` that its rule reads. -/
+  dPlus : List (List ℕ)
+  /-- The parities of the record of error correction that its rule reads. -/
+  dEC : List (List ℕ)
+  /-- The syndrome of the preparation of `|0̄⟩` vanishes when the parities `dZero` do. -/
+  zero_syn : ∀ t, (∀ d ∈ dZero, sgnBit d (posRec D.prepZero t) = 0) → ruleZero.syn t = 0
+  /-- The additive part of the rule of `|0̄⟩` vanishes when the parities `dZero` do. -/
+  zero_lin : ∀ t, (∀ d ∈ dZero, sgnBit d (posRec D.prepZero t) = 0) → ruleZero.lin t = 0
+  /-- The syndrome of the preparation of `|+̄⟩` vanishes when the parities `dPlus` do. -/
+  plus_syn : ∀ t, (∀ d ∈ dPlus, sgnBit d (posRec D.prepPlus t) = 0) → rulePlus.syn t = 0
+  /-- The additive part of the rule of `|+̄⟩` vanishes when the parities `dPlus` do. -/
+  plus_lin : ∀ t, (∀ d ∈ dPlus, sgnBit d (posRec D.prepPlus t) = 0) → rulePlus.lin t = 0
+  /-- The syndrome of error correction vanishes when the parities `dEC` do. -/
+  ec_syn : ∀ t, (∀ d ∈ dEC, sgnBit d (posRec D.ec t) = 0) → ruleEC.syn t = 0
+  /-- The additive part of the rule of error correction vanishes when the parities `dEC` do. -/
+  ec_lin : ∀ t, (∀ d ∈ dEC, sgnBit d (posRec D.ec t) = 0) → ruleEC.lin t = 0
+  /-- The syndrome of the decoder of `Z` vanishes on a word passing the parity checks. -/
+  decZ_syn : ∀ u, (∀ ch ∈ checks, (ch.map u).sum = 0) → ruleDecZ.syn u = 0
+  /-- The syndrome of the decoder of `X` vanishes on a word passing the parity checks. -/
+  decX_syn : ∀ u, (∀ ch ∈ checks, (ch.map u).sum = 0) → ruleDecX.syn u = 0
+  /-- The finite check of the gate fragment of every kind (`Numbering.kindOK`). -/
+  chk : ∀ k, N.kindOK checks lg dZero dPlus k = true
+  /-- The finite check of error correction (`Numbering.ecOK`). -/
+  chk_ec : N.ecOK checks lg dEC = true
 
 namespace Checks
 
