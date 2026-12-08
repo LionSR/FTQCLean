@@ -129,28 +129,30 @@ private theorem ne_sub_one (hL : 2 ≤ L) (a : ZMod L) : a ≠ a - 1 := fun h �
 private theorem ne_add_one (hL : 2 ≤ L) (a : ZMod L) : a ≠ a + 1 := fun h ↦
   one_ne_zero_of_two_le hL (add_eq_left.1 h.symm)
 
-/-- Entry of a star check at a horizontal edge. -/
+/-- Entry of a star check at a horizontal edge. Used for Trivedi, NAT3045 (2026), Part 2, §4.1. -/
 theorem starCheck_apply_inl (hL : 2 ≤ L) (v e : ZMod L × ZMod L) :
     starCheck L v (Sum.inl e) = if e = v ∨ e = (v.1 - 1, v.2) then 1 else 0 := by
   simp only [starCheck, Matrix.of_apply, Pi.add_apply, single_apply_inl, single_inr_apply_inl,
     zero_add, Prod.mk.eta]
   exact ite_add_ite fun h ↦ ne_sub_one hL v.1 (congrArg Prod.fst (h.1.symm.trans h.2))
 
-/-- Entry of a star check at a vertical edge. -/
+/-- Entry of a star check at a vertical edge. Used for Trivedi, NAT3045 (2026), Part 2, §4.1. -/
 theorem starCheck_apply_inr (hL : 2 ≤ L) (v e : ZMod L × ZMod L) :
     starCheck L v (Sum.inr e) = if e = v ∨ e = (v.1, v.2 - 1) then 1 else 0 := by
   simp only [starCheck, Matrix.of_apply, Pi.add_apply, single_apply_inr, single_inl_apply_inr,
     add_zero, Prod.mk.eta]
   exact ite_add_ite fun h ↦ ne_sub_one hL v.2 (congrArg Prod.snd (h.1.symm.trans h.2))
 
-/-- Entry of a plaquette check at a horizontal edge. -/
+/-- Entry of a plaquette check at a horizontal edge.
+Used for Trivedi, NAT3045 (2026), Part 2, §4.1. -/
 theorem plaquetteCheck_apply_inl (hL : 2 ≤ L) (p e : ZMod L × ZMod L) :
     plaquetteCheck L p (Sum.inl e) = if e = p ∨ e = (p.1, p.2 + 1) then 1 else 0 := by
   simp only [plaquetteCheck, Matrix.of_apply, Pi.add_apply, single_apply_inl,
     single_inr_apply_inl, add_zero, Prod.mk.eta]
   exact ite_add_ite fun h ↦ ne_add_one hL p.2 (congrArg Prod.snd (h.1.symm.trans h.2))
 
-/-- Entry of a plaquette check at a vertical edge. -/
+/-- Entry of a plaquette check at a vertical edge.
+Used for Trivedi, NAT3045 (2026), Part 2, §4.1. -/
 theorem plaquetteCheck_apply_inr (hL : 2 ≤ L) (p e : ZMod L × ZMod L) :
     plaquetteCheck L p (Sum.inr e) = if e = p ∨ e = (p.1 + 1, p.2) then 1 else 0 := by
   simp only [plaquetteCheck, Matrix.of_apply, Pi.add_apply, single_apply_inr,
@@ -159,7 +161,8 @@ theorem plaquetteCheck_apply_inr (hL : 2 ≤ L) (p e : ZMod L × ZMod L) :
 
 /-! ### Identification with the hypergraph product -/
 
-/-- The cyclic repetition check, read on `ZMod L`: the row `a` checks the bits `a` and `a + 1`. -/
+/-- The cyclic repetition check, read on `ZMod L`: the row `a` checks the bits `a` and `a + 1`.
+Used for Trivedi, NAT3045 (2026), Part 2, §4.1. -/
 theorem ringRepCheck_finEquiv [NeZero L] (hL : 2 ≤ L) (a b : ZMod L) :
     ringRepCheck L hL ((ZMod.finEquiv L).symm a) ((ZMod.finEquiv L).symm b) =
       if b = a ∨ b = a + 1 then 1 else 0 := by
@@ -173,25 +176,26 @@ theorem ringRepCheck_finEquiv [NeZero L] (hL : 2 ≤ L) (a b : ZMod L) :
   rw [Fin.val_add, Fin.val_one', Nat.mod_eq_of_lt (show 1 < L by omega)]
 
 variable (L) in
-/-- The vertices (and the faces) of the torus, relabelled by `Fin L × Fin L`. -/
+/-- The vertices (and the faces) of the torus, relabelled by `Fin L × Fin L`.
+Used for Trivedi, NAT3045 (2026), Part 2, §4.1. -/
 def vertexEquiv [NeZero L] : ZMod L × ZMod L ≃ Fin L × Fin L :=
   (ZMod.finEquiv L).symm.toEquiv.prodCongr (ZMod.finEquiv L).symm.toEquiv
 
 variable (L) in
 /-- The faces of the torus, relabelled by the rows of the `Z`-checks of the hypergraph product:
-the face `(i, j)` goes to `(i + 1, j)`. -/
+the face `(i, j)` goes to `(i + 1, j)`. Used for Trivedi, NAT3045 (2026), Part 2, §4.1. -/
 def plaquetteEquiv [NeZero L] : ZMod L × ZMod L ≃ Fin L × Fin L :=
   ((Equiv.addRight 1).prodCongr (Equiv.refl _)).trans (vertexEquiv L)
 
 variable (L) in
 /-- The edges of the torus, relabelled by the qubits of the hypergraph product
 `toricCode L hL`: the horizontal edge `(i + 1/2, j)` goes to `Sum.inl (i + 1, j)` and the vertical
-edge `(i, j + 1/2)` to `Sum.inr (i, j)`. -/
+edge `(i, j + 1/2)` to `Sum.inr (i, j)`. Used for Trivedi, NAT3045 (2026), Part 2, §4.1. -/
 def edgeEquiv [NeZero L] : Edge L ≃ (Fin L × Fin L) ⊕ (Fin L × Fin L) :=
   Equiv.sumCongr (plaquetteEquiv L) (vertexEquiv L)
 
 /-- The star checks are the `X`-checks of the hypergraph product of two cyclic repetition codes,
-relabelled. -/
+relabelled. Used for Trivedi, NAT3045 (2026), Part 2, §4.1. -/
 theorem starCheck_eq_submatrix [NeZero L] (hL : 2 ≤ L) :
     starCheck L = (hgpHX (ringRepCheck L hL) (ringRepCheck L hL)).submatrix (vertexEquiv L)
       (edgeEquiv L) := by
@@ -215,7 +219,7 @@ theorem starCheck_eq_submatrix [NeZero L] (hL : 2 ≤ L) :
     tauto
 
 /-- The plaquette checks are the `Z`-checks of the hypergraph product of two cyclic repetition
-codes, relabelled. -/
+codes, relabelled. Used for Trivedi, NAT3045 (2026), Part 2, §4.1. -/
 theorem plaquetteCheck_eq_submatrix [NeZero L] (hL : 2 ≤ L) :
     plaquetteCheck L = (hgpHZ (ringRepCheck L hL) (ringRepCheck L hL)).submatrix
       (plaquetteEquiv L) (edgeEquiv L) := by
@@ -336,7 +340,7 @@ private theorem hammingNorm_sum_elim_zero [NeZero L] (f : ZMod L × ZMod L → F
   rfl
 
 /-- A word supported on the horizontal edges, constant along the two horizontal edges met by
-every check, lies in the kernel of the checks. -/
+every check, lies in the kernel of the checks. Used for Trivedi, NAT3045 (2026), Part 2, §4.1. -/
 private theorem mulVec_sum_elim_eq_zero [NeZero L] {ρ : Type*}
     (M : Matrix ρ (Edge L) F2) (a b : ρ → ZMod L × ZMod L) (hab : ∀ v, a v ≠ b v)
     (hM : ∀ v e, M v (Sum.inl e) = if e = a v ∨ e = b v then 1 else 0)

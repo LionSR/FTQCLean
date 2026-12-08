@@ -51,20 +51,20 @@ variable {r₁ n₁ r₂ n₂ : Type*} [Fintype r₁] [Fintype n₁] [Fintype r�
 
 omit [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂] [DecidableEq r₁] [DecidableEq n₂] in
 /-- The `X`-checks of `hgp H₁ᵀ H₂ᵀ` are the `Z`-checks of `hgp H₁ H₂`, with the two blocks of
-qubits exchanged. -/
+qubits exchanged. Used for Trivedi, NAT3045 (2026), Part 2, §5. -/
 theorem hgpHX_transpose_transpose (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) :
     hgpHX H₁ᵀ H₂ᵀ = (hgpHZ H₁ H₂).submatrix (Equiv.refl _) (Equiv.sumComm _ _) := by
   ext ⟨a, b⟩ (⟨c, d⟩ | ⟨c, d⟩) <;> simp
 
 omit [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂] [DecidableEq n₁] [DecidableEq r₂] in
 /-- The `Z`-checks of `hgp H₁ᵀ H₂ᵀ` are the `X`-checks of `hgp H₁ H₂`, with the two blocks of
-qubits exchanged. -/
+qubits exchanged. Used for Trivedi, NAT3045 (2026), Part 2, §5. -/
 theorem hgpHZ_transpose_transpose (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) :
     hgpHZ H₁ᵀ H₂ᵀ = (hgpHX H₁ H₂).submatrix (Equiv.refl _) (Equiv.sumComm _ _) := by
   ext ⟨a, b⟩ (⟨c, d⟩ | ⟨c, d⟩) <;> simp
 
 /-- Transposing both factors of a hypergraph product exchanges the roles of `X` and `Z`, up to
-swapping the two blocks of qubits. -/
+swapping the two blocks of qubits. Used for Trivedi, NAT3045 (2026), Part 2, §5. -/
 theorem CSSCode.hgp_transpose_transpose (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) :
     CSSCode.hgp H₁ᵀ H₂ᵀ = (CSSCode.hgp H₁ H₂).dual.reindex (Equiv.sumComm _ _) := by
   ext y
@@ -211,7 +211,8 @@ theorem numLogical_smoothPlanarCode (m n : ℕ) :
 
 /-! ### Holes -/
 
-/-- Removing rows from a matrix with independent rows keeps them independent. -/
+/-- Removing rows from a matrix with independent rows keeps them independent.
+Used for Trivedi, NAT3045 (2026), Part 2, §5. -/
 private theorem rank_submatrix_subtype_of_rank_eq {ρ ι : Type*} [Fintype ρ] [Fintype ι]
     (A : Matrix ρ ι F2) (hA : A.rank = Fintype.card ρ) (p : ρ → Prop) [DecidablePred p] :
     (A.submatrix (Subtype.val : {r // p r} → ρ) id).rank = Fintype.card {r // p r} := by
@@ -220,7 +221,8 @@ private theorem rank_submatrix_subtype_of_rank_eq {ρ ι : Type*} [Fintype ρ] [
       hA]
   exact (hli.comp _ Subtype.val_injective).rank_matrix
 
-/-- The checks of `planarCode m n` after removing the face checks in `S`. -/
+/-- The checks of `planarCode m n` after removing the face checks in `S`.
+Used for Trivedi, NAT3045 (2026), Part 2, §5. -/
 private theorem hgpHX_mul_submatrix_hgpHZ_transpose (m n : ℕ) (S : Finset (Fin m × Fin (n + 1))) :
     hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ *
       ((hgpHZ (openRepCheck m)ᵀ (openRepCheck n)ᵀ).submatrix
@@ -240,7 +242,8 @@ def planarHoleCode (m n : ℕ) (S : Finset (Fin m × Fin (n + 1))) :
       (Subtype.val : {p // p ∉ S} → Fin m × Fin (n + 1)) id)
     (hgpHX_mul_submatrix_hgpHZ_transpose m n S)
 
-/-- With no hole the code is the planar code of Example 2. -/
+/-- With no hole the code is the planar code of Example 2.
+Used for Trivedi, NAT3045 (2026), Part 2, §5. -/
 theorem planarHoleCode_empty (m n : ℕ) : planarHoleCode m n ∅ = planarCode m n := by
   ext y
   · rfl

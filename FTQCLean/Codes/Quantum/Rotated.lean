@@ -57,7 +57,8 @@ private theorem openRepCheck_apply (x : Fin L) (a : Fin (L + 1)) :
     openRepCheck L x a = if a.val = x.val ∨ a.val = x.val + 1 then 1 else 0 :=
   rfl
 
-/-- A face strictly inside the grid in one direction meets two lines in that direction. -/
+/-- A face strictly inside the grid in one direction meets two lines in that direction.
+Used for Trivedi, NAT3045 (2026), Part 2, §5.6. -/
 theorem sum_openRepCheck_eq_zero (a : Fin (L + 1)) (h0 : 0 < a.val) (hL : a.val < L) :
     ∑ x : Fin L, openRepCheck L x a = 0 := by
   have h : ∀ x : Fin L, openRepCheck L x a =
@@ -73,7 +74,7 @@ theorem sum_openRepCheck_eq_zero (a : Fin (L + 1)) (h0 : 0 < a.val) (hL : a.val 
     sum_ite_val_eq _ (by omega), F2.add_self]
 
 /-- Two faces that are equal and inside the grid, or at distance at least two, in one direction
-share an even number of lines in that direction. -/
+share an even number of lines in that direction. Used for Trivedi, NAT3045 (2026), Part 2, §5.6. -/
 theorem sum_openRepCheck_mul_eq_zero (a a' : Fin (L + 1))
     (h : (a = a' ∧ 0 < a.val ∧ a.val < L) ∨ a.val + 2 ≤ a'.val ∨ a'.val + 2 ≤ a.val) :
     ∑ x : Fin L, openRepCheck L x a * openRepCheck L x a' = 0 := by
@@ -105,7 +106,7 @@ def faceCheck (p : Face L → Prop) : Matrix {f // p f} (Fin L × Fin L) F2 :=
   Matrix.of fun f v ↦ openRepCheck L v.1 f.1.1 * openRepCheck L v.2 f.1.2
 
 /-- The syndrome of a product word `u(x) w(y)` at a face is the product of the two
-one-dimensional syndromes. -/
+one-dimensional syndromes. Used for Trivedi, NAT3045 (2026), Part 2, §5.6. -/
 theorem faceCheck_mulVec_mul (p : Face L → Prop) (u w : Fin L → F2) (f : {f // p f}) :
     (faceCheck L p *ᵥ fun v ↦ u v.1 * w v.2) f =
       (∑ x, openRepCheck L x f.1.1 * u x) * ∑ y, openRepCheck L y f.1.2 * w y := by
@@ -149,11 +150,13 @@ theorem faceCheck_mul_faceCheck_transpose (p q : Face L → Prop)
 /-! ### Independence of the checks -/
 
 /-- The rows of a matrix over `F2` are independent when each row `r` has a column `ℓ r` where it
-is nonzero and every other row that is nonzero there has a larger weight `μ`. -/
-theorem linearIndependent_row_of_triangular {ρ ι : Type*} [Fintype ρ] (H : Matrix ρ ι F2)
+is nonzero and every other row that is nonzero there has a larger weight `μ`.
+Used for Trivedi, NAT3045 (2026), Part 2, §5.6. -/
+theorem linearIndependent_row_of_triangular {ρ ι : Type*} [Finite ρ] (H : Matrix ρ ι F2)
     (ℓ : ρ → ι) (μ : ρ → ℕ) (hdiag : ∀ r, H r (ℓ r) = 1)
     (htri : ∀ r r', r' ≠ r → H r' (ℓ r) ≠ 0 → μ r < μ r') : LinearIndependent F2 H.row := by
   classical
+  cases nonempty_fintype ρ
   rw [Fintype.linearIndependent_iff]
   intro c hc
   by_contra hne
@@ -401,7 +404,7 @@ theorem numLogical_rotatedBulkCode (hL : 1 ≤ L) :
 /-! ### Logical operators and distance -/
 
 /-- An `X`-type logical candidate that anticommutes with a `Z`-type one bounds the `X`-distance
-by its weight. -/
+by its weight. Used for Trivedi, NAT3045 (2026), Part 2, §5.6. -/
 private theorem xDistance_le_of_dotProduct_ne_zero {ι : Type*} [Fintype ι] (C : CSSCode ι)
     {x z : ι → F2} (hx : x ∈ C.C_Z.dual) (hz : z ∈ C.C_X.dual) (hxz : x ⬝ᵥ z ≠ 0) :
     C.xDistance ≤ hammingNorm x :=
@@ -432,11 +435,12 @@ private theorem mem_dual_ofCheck_C_X {ρX ρZ : Type*} [Fintype ρX] [Fintype ρ
   exact hz
 
 variable (L) in
-/-- The indicator of the line `x = 0` or `y = 0` of the grid. -/
+/-- The indicator of the line `x = 0` or `y = 0` of the grid.
+Used for Trivedi, NAT3045 (2026), Part 2, §5.6. -/
 private def lineInd (x : Fin L) : F2 := if x.val = 0 then 1 else 0
 
 /-- A word that is constant in the direction where every check lies strictly inside the grid is
-in the kernel of the checks. -/
+in the kernel of the checks. Used for Trivedi, NAT3045 (2026), Part 2, §5.6. -/
 private theorem faceCheck_mulVec_const_right (p : Face L → Prop)
     (hp : ∀ g, p g → 0 < g.2.val ∧ g.2.val < L) (u : Fin L → F2) :
     faceCheck L p *ᵥ (fun v ↦ u v.1 * 1) = 0 := by
@@ -577,5 +581,131 @@ theorem distance_rotatedBulkCode (hL : 1 ≤ L) : (rotatedBulkCode L).toStabCode
   rw [hw, Nat.cast_one] at hle
   rw [CSSCode.distance_toStabCode, le_antisymm hle (one_le_xDistance _)]
   exact min_eq_left (one_le_zDistance _)
+
+/-! ### The distance of the rotated planar code -/
+
+/-- In a CSS code with one logical qubit, an `X`-type candidate `x` that commutes with one
+`Z`-type logical operator `z₀` is a stabilizer. Used for Trivedi, NAT3045 (2026), Part 2, §5.6. -/
+theorem _root_.CSSCode.mem_C_X_of_numLogical_eq_one {ι : Type*} [Fintype ι] (C : CSSCode ι)
+    (hk : C.toStabCode.numLogical = 1) {z₀ : ι → F2} (hz₀ : z₀ ∈ C.C_X.dual) (hz₀' : z₀ ∉ C.C_Z)
+    {x : ι → F2} (hx : x ∈ C.C_Z.dual) (hxz : x ⬝ᵥ z₀ = 0) : x ∈ C.C_X := by
+  have hz0 : z₀ ≠ 0 := fun h ↦ hz₀' (h ▸ C.C_Z.zero_mem)
+  have hinf : C.C_Z ⊓ Submodule.span F2 {z₀} = ⊥ := by
+    rw [eq_bot_iff]
+    intro w hw
+    obtain ⟨hw1, hw2⟩ := Submodule.mem_inf.1 hw
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hw2
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl
+    · simp
+    · exact absurd (by simpa using hw1) hz₀'
+  have hW : C.C_Z ⊔ Submodule.span F2 {z₀} = C.C_X.dual := by
+    refine Submodule.eq_of_le_of_finrank_eq
+      (sup_le C.C_Z_le_C_X_dual (Submodule.span_singleton_le_iff_mem _ _ |>.2 hz₀)) ?_
+    have h1 := Submodule.finrank_sup_add_finrank_inf_eq C.C_Z (Submodule.span F2 {z₀})
+    rw [hinf, finrank_bot, add_zero, finrank_span_singleton hz0] at h1
+    have h2 := LinearCode.finrank_dual_add_finrank C.C_X
+    have h3 := C.numLogical_toStabCode_add
+    omega
+  rw [← LinearCode.dual_dual C.C_X, ← hW, LinearCode.mem_dual]
+  intro w hw
+  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 hw
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hb
+  rw [add_dotProduct, smul_dotProduct, dotProduct_comm z₀, hxz, smul_zero, add_zero]
+  exact LinearCode.mem_dual.1 hx a ha
+
+variable (L) in
+/-- The indicator of the line through `j`. Used for Trivedi, NAT3045 (2026), Part 2, §5.6. -/
+private def lineAt (j : Fin L) (y : Fin L) : F2 := if y = j then 1 else 0
+
+private theorem dotProduct_lineAt_lineAt (i j : Fin L) :
+    (fun v : Fin L × Fin L ↦ lineAt L i v.1 * 1) ⬝ᵥ (fun v ↦ 1 * lineAt L j v.2) = 1 := by
+  rw [dotProduct, Finset.sum_eq_single (i, j)]
+  · simp [lineAt]
+  · rintro ⟨x, y⟩ _ hv
+    by_cases hx : x = i
+    · have hy : y ≠ j := fun hy ↦ hv (by rw [hx, hy])
+      simp [lineAt, hy]
+    · simp [lineAt, hx]
+  · simp
+
+private theorem le_hammingNorm_of_forall_row {x : Fin L × Fin L → F2}
+    (h : ∀ j : Fin L, ∃ i, x (i, j) ≠ 0) : L ≤ hammingNorm x := by
+  choose f hf using h
+  have := Finset.card_le_card_of_injOn (fun j ↦ (f j, j)) (s := Finset.univ)
+    (t := Finset.univ.filter fun v ↦ x v ≠ 0) (fun j _ ↦ by simp [hf j])
+    (fun j _ k _ hjk ↦ (Prod.ext_iff.1 hjk).2)
+  rwa [Finset.card_univ, Fintype.card_fin] at this
+
+private theorem le_hammingNorm_of_forall_col {x : Fin L × Fin L → F2}
+    (h : ∀ i : Fin L, ∃ j, x (i, j) ≠ 0) : L ≤ hammingNorm x := by
+  choose f hf using h
+  have := Finset.card_le_card_of_injOn (fun i ↦ (i, f i)) (s := Finset.univ)
+    (t := Finset.univ.filter fun v ↦ x v ≠ 0) (fun i _ ↦ by simp [hf i])
+    (fun i _ k _ hik ↦ (Prod.ext_iff.1 hik).1)
+  rwa [Finset.card_univ, Fintype.card_fin] at this
+
+private theorem exists_ne_zero_of_dotProduct_ne_zero {x z : Fin L × Fin L → F2}
+    (h : x ⬝ᵥ z ≠ 0) : ∃ v, x v ≠ 0 ∧ z v ≠ 0 := by
+  obtain ⟨v, _, hv⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  exact ⟨v, left_ne_zero_of_mul hv, right_ne_zero_of_mul hv⟩
+
+private theorem rotated_hX (i : Fin L) :
+    (fun v : Fin L × Fin L ↦ lineAt L i v.1 * 1) ∈ (rotatedCode L).C_Z.dual :=
+  mem_dual_ofCheck_C_Z (faceCheck_mulVec_const_right (IsZFace L) (fun _ h ↦ ⟨h.1, h.2.1⟩) _)
+
+private theorem rotated_hZ (j : Fin L) :
+    (fun v : Fin L × Fin L ↦ 1 * lineAt L j v.2) ∈ (rotatedCode L).C_X.dual :=
+  mem_dual_ofCheck_C_X (faceCheck_mulVec_const_left (IsXFace L) (fun _ h ↦ ⟨h.1, h.2.1⟩) _)
+
+/-- The `X`-distance of the rotated planar code is `L`: an `X`-type logical operator must
+anticommute with the row of `Z` along every row of the grid, so it meets every row (Trivedi,
+NAT3045 (2026), Part 2, §5.6). -/
+theorem xDistance_rotatedCode (hL : 1 ≤ L) : (rotatedCode L).xDistance = L := by
+  refine le_antisymm (xDistance_rotatedCode_le hL) ?_
+  rw [CSSCode.le_xDistance_iff]
+  intro x hx hw
+  by_contra hX
+  refine absurd (le_hammingNorm_of_forall_row fun j ↦ ?_) (not_le.2 hw)
+  have hzC : (fun v : Fin L × Fin L ↦ 1 * lineAt L j v.2) ∉ (rotatedCode L).C_Z := by
+    intro hC
+    have h0 := LinearCode.mem_dual.1 (rotated_hX ⟨0, hL⟩) _ hC
+    rw [dotProduct_comm, dotProduct_lineAt_lineAt] at h0
+    exact one_ne_zero h0
+  have hxz : x ⬝ᵥ (fun v : Fin L × Fin L ↦ 1 * lineAt L j v.2) ≠ 0 := fun h ↦
+    hX ((rotatedCode L).mem_C_X_of_numLogical_eq_one (numLogical_rotatedCode hL)
+      (rotated_hZ j) hzC hx h)
+  obtain ⟨⟨i, j'⟩, hv, hz⟩ := exists_ne_zero_of_dotProduct_ne_zero hxz
+  have hj : j' = j := by
+    by_contra hne
+    simp [lineAt, hne] at hz
+  exact ⟨i, hj ▸ hv⟩
+
+/-- The `Z`-distance of the rotated planar code is `L`: a `Z`-type logical operator must
+anticommute with the column of `X` along every column of the grid (Trivedi, NAT3045 (2026),
+Part 2, §5.6). -/
+theorem zDistance_rotatedCode (hL : 1 ≤ L) : (rotatedCode L).zDistance = L := by
+  refine le_antisymm (zDistance_rotatedCode_le hL) ?_
+  rw [CSSCode.le_zDistance_iff]
+  intro z hz hw
+  by_contra hZ
+  refine absurd (le_hammingNorm_of_forall_col fun i ↦ ?_) (not_le.2 hw)
+  have hxC : (fun v : Fin L × Fin L ↦ lineAt L i v.1 * 1) ∉ (rotatedCode L).C_X := by
+    intro hC
+    have h0 := LinearCode.mem_dual.1 (rotated_hZ ⟨0, hL⟩) _ hC
+    rw [dotProduct_lineAt_lineAt] at h0
+    exact one_ne_zero h0
+  have hzx : z ⬝ᵥ (fun v : Fin L × Fin L ↦ lineAt L i v.1 * 1) ≠ 0 := fun h ↦
+    hZ ((rotatedCode L).dual.mem_C_X_of_numLogical_eq_one
+      (by rw [CSSCode.numLogical_dual, numLogical_rotatedCode hL]) (rotated_hX i) hxC hz h)
+  obtain ⟨⟨i', j⟩, hv, hx⟩ := exists_ne_zero_of_dotProduct_ne_zero hzx
+  have hi : i' = i := by
+    by_contra hne
+    simp [lineAt, hne] at hx
+  exact ⟨j, hi ▸ hv⟩
+
+/-- **The rotated planar code is `[[L², 1, L]]`.** Its distance is `L` (Trivedi, NAT3045 (2026),
+Part 2, §5.6); with `numLogical_rotatedCode`, it is an `[[L², 1, L]]` code. -/
+theorem distance_rotatedCode (hL : 1 ≤ L) : (rotatedCode L).toStabCode.distance = L := by
+  rw [CSSCode.distance_toStabCode, xDistance_rotatedCode hL, zDistance_rotatedCode hL, min_self]
 
 end Rotated
