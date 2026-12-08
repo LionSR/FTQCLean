@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Circuit.BlankAllocation
 import FTQCLean.FT.AharonovBenOr.FactoryEarlyLifetimes
 import FTQCLean.FT.AharonovBenOr.FactoryResourceInitialization
 
@@ -10,13 +11,14 @@ import FTQCLean.FT.AharonovBenOr.FactoryResourceInitialization
 # The native resource preparation clock
 
 A resource first allocates each dit, then runs the serial seed Fourier
-layer and the real fill SUM list. The partial allocation basis only
-contains dits that already exist. Preparation blocks are independent,
-so a completed block can wait while another block is being allocated
-or prepared without touching the later block's wires.
+layer and the real fill SUM list. During allocation the active block
+can wait only on dits that already exist and are outside the initializer.
+Preparation blocks are independent, so a completed block can wait
+while another block is allocated or prepared.
 -/
 
 open Matrix
+open FTQCLean.BlankAllocation (zeroColumn)
 open scoped Kronecker
 
 namespace FTQCLean.AharonovBenOr.FactoryResourceClock
@@ -153,10 +155,8 @@ noncomputable instance {e : Fin d ↪ I} {gs : List (FeedbackGate I p)} (c : Cut
 noncomputable instance {e : Fin d ↪ I} {gs : List (FeedbackGate I p)} (c : Cut p e gs) :
     DecidableEq (c.Basis p) := by cases c <;> exact inferInstanceAs (DecidableEq _)
 
-private noncomputable def zeroColumn (A : Type) [Zero A] [DecidableEq A] : Matrix A Unit ℂ :=
-  Matrix.basisInclusion ⟨fun _ => 0, fun _ _ _ => Subsingleton.elim _ _⟩
-
-private theorem extendBlank_zero (n : ℕ) : extendBlank (I := I) p n 0 = 0 := by
+/-- Completing a blank register leaves the whole word blank. -/
+theorem extendBlank_zero (n : ℕ) : extendBlank (I := I) p n 0 = 0 := by
   funext i
   rw [extendBlank_apply]
   split_ifs <;> rfl
@@ -212,24 +212,80 @@ theorem Cut.compose {e : Fin d ↪ I} {gs : List (FeedbackGate I p)} (c : Cut p 
     rw [← Matrix.mul_assoc, ← eval_append, ← List.map_append, List.take_append_drop]
     rfl
 
-/-- Same-resource waits are declared once that block's allocation
-has finished. Earlier completed blocks can still wait during allocation. -/
-def Cut.GatePhase {e : Fin d ↪ I} {gs : List (FeedbackGate I p)} (c : Cut p e gs) : Prop :=
+/-- A wire is eligible only after its initializer has executed. -/
+def Cut.Live {e : Fin d ↪ I} {gs : List (FeedbackGate I p)} (c : Cut p e gs) (s : I) : Prop :=
   match c with
-  | .allocate _ => False
+  | .allocate n => s ∈ live n.val
   | .seed _ | .fill _ => True
 
 /-- The matrix at the named physical wire in the cut's allocated basis. -/
 noncomputable def Cut.onWire {e : Fin d ↪ I} {gs : List (FeedbackGate I p)}
-    (c : Cut p e gs) (s : I) (h : c.GatePhase p) (K : DitOp) : Matrix (c.Basis p) (c.Basis p) ℂ :=
+    (c : Cut p e gs) (s : I) (h : c.Live p s) (K : DitOp) : Matrix (c.Basis p) (c.Basis p) ℂ :=
   match c with
-  | .allocate _ => False.elim h
+  | .allocate n => ManyBody.placeAt (X := fun _ : {i : I // i ∈ live n.val} => ZMod p) ⟨s, h⟩ K
   | .seed _ | .fill _ => ManyBody.placeAt (X := fun _ : I => ZMod p) s K
 
 /-- The exact rectangular local column with one in-lifetime idle replaced. -/
 noncomputable def Cut.waitColumn {e : Fin d ↪ I} {gs : List (FeedbackGate I p)}
-    (c : Cut p e gs) (s : I) (h : c.GatePhase p) (K : DitOp) : Matrix W Unit ℂ :=
-  c.after p * c.onWire p s h K * c.before p
+    (c : Cut p e gs) (s : I) (h : c.Live p s) (K : DitOp) : Matrix W Unit ℂ :=
+  match c with
+  | .allocate n =>
+    let M : WordOp := eval (gs.map FeedbackGate.addressed) * (FifthPreparation.seedFourier p e).op
+    BlankAllocation.waitColumn M (extendBlank (I := I) p n.val) ⟨s, h⟩ K
+  | .seed n => (Cut.seed n : Cut p e gs).after p * (Cut.seed n : Cut p e gs).onWire p s h K *
+      (Cut.seed n : Cut p e gs).before p
+  | .fill n => (Cut.fill n : Cut p e gs).after p * (Cut.fill n : Cut p e gs).onWire p s h K *
+      (Cut.fill n : Cut p e gs).before p
+
+private theorem extendBlank_update_zero (n : ℕ) (s : {i : I // i ∈ live n}) (a : ZMod p) :
+    extendBlank p n (Function.update (0 : Partial (I := I) p n) s a) =
+      Function.update (0 : W) s.val a := by
+  funext i
+  rw [extendBlank_apply]
+  by_cases hi : i = s.val
+  · subst i
+    simp [s.2]
+  · by_cases hl : i ∈ live n
+    · have hsub : (⟨i, hl⟩ : {j : I // j ∈ live n}) ≠ s :=
+        fun eq => hi (congrArg Subtype.val eq)
+      simp [hl, Function.update_of_ne hi, Function.update_of_ne hsub]
+    · simp [hl, Function.update_of_ne hi]
+
+/-- A wait on an allocated dit has the same full output column as
+applying that operator at the start of the seed layer. -/
+theorem Cut.allocate_wait_eq {e : Fin d ↪ I} {gs : List (FeedbackGate I p)}
+    (n : Fin ((coordinates I).length + 1)) (s : I) (h : s ∈ live n.val) (K : DitOp) :
+    (Cut.allocate (p := p) (e := e) (gs := gs) n).waitColumn p s h K =
+      (Cut.seed (p := p) (e := e) (gs := gs) 0).waitColumn p s trivial K := by
+  let M : WordOp := eval (gs.map FeedbackGate.addressed) * (FifthPreparation.seedFourier p e).op
+  calc
+    _ = Matrix.of (fun y (_ : Unit) =>
+        (M * ManyBody.placeAt (X := fun _ : I => ZMod p) s K) y 0) := by
+      simp only [Cut.waitColumn]
+      exact BlankAllocation.transport_zero_column (S := {i : I // i ∈ live n.val})
+        M (extendBlank (I := I) p n.val) ⟨s, h⟩ s K (extendBlank_update_zero p n.val ⟨s, h⟩)
+    _ = _ := by
+      ext y u
+      simp only [Cut.waitColumn, Cut.before, Cut.after, Cut.onWire, Fin.val_zero,
+        List.take_zero, List.drop_zero, seedRun_full, run, Matrix.one_apply]
+      change _ = ((M * ManyBody.placeAt (X := fun _ : I => ZMod p) s K) * (1 : WordOp)) y 0
+      rw [Matrix.mul_one]
+      rfl
+
+/-- The identity wait recovers the original preparation column. -/
+theorem Cut.waitColumn_one {e : Fin d ↪ I} {gs : List (FeedbackGate I p)}
+    (c : Cut p e gs) (s : I) (h : c.Live p s) : c.waitColumn p s h 1 = idealColumn p e gs := by
+  cases c with
+  | allocate n =>
+    rw [Cut.allocate_wait_eq (e := e) (gs := gs) p n s h 1]
+    simp only [Cut.waitColumn, Cut.onWire, ManyBody.placeAt_one, Matrix.mul_one]
+    exact (Cut.seed (e := e) (gs := gs) 0).compose p
+  | seed n =>
+    simp only [Cut.waitColumn, Cut.onWire, ManyBody.placeAt_one, Matrix.mul_one]
+    exact (Cut.seed (e := e) (gs := gs) n).compose p
+  | fill n =>
+    simp only [Cut.waitColumn, Cut.onWire, ManyBody.placeAt_one, Matrix.mul_one]
+    exact (Cut.fill (e := e) (gs := gs) n).compose p
 
 private theorem fill_wait_resolve (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     (e : Fin d ↪ I) (hd : 1 ≤ d) (s : I) (K : DitOp)
@@ -280,19 +336,17 @@ private theorem fill_wait_resolve (α : W) (ha : Function.Injective α) (h₀ : 
     rw [hh]
     rfl
 
-/-- At positive degree each initialized site has a scheduled use.
-Route the idle to a real seed Fourier or fill gate by the relative
-position of the cut and that wire's actual touches. -/
-theorem Cut.resolve (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+private theorem resolve_gates (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     (e : Fin d ↪ I) (hd : 1 ≤ d) (c : Cut p e (schedule e (encode α ha h₀ e)))
-    (s : I) (hs : c.GatePhase p) (K : DitOp) :
+    (s : I) (hs : c.Live p s) (K : DitOp)
+    (hg : match c with | .allocate _ => False | .seed _ | .fill _ => True) :
     ∃ loc : NativePreparationLocation p α ha h₀ e,
       ∃ F : Matrix (loc.Local p) (loc.Local p) ℂ,
         ∀ y : W, c.waitColumn p s hs K y () = locatedPreparation p α ha h₀ e loc F y := by
   let gs := schedule e (encode α ha h₀ e)
   let E := ManyBody.placeAt (X := fun _ : I => ZMod p) s K
   cases c with
-  | allocate _ => exact False.elim hs
+  | allocate _ => exact False.elim hg
   | seed n =>
     let pre := (seedSites e).take n.val
     let post := (seedSites e).drop n.val
@@ -334,6 +388,21 @@ theorem Cut.resolve (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i �
       y 0 = _
     simpa only [Matrix.mulVec_single_one, Matrix.col_apply, Matrix.mul_assoc] using congrFun hF y
 
+/-- At positive degree each initialized site has a scheduled use.
+Route a live idle to an actual seed Fourier or fill gate. -/
+theorem Cut.resolve (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    (e : Fin d ↪ I) (hd : 1 ≤ d) (c : Cut p e (schedule e (encode α ha h₀ e)))
+    (s : I) (hs : c.Live p s) (K : DitOp) :
+    ∃ loc : NativePreparationLocation p α ha h₀ e,
+      ∃ F : Matrix (loc.Local p) (loc.Local p) ℂ,
+        ∀ y : W, c.waitColumn p s hs K y () = locatedPreparation p α ha h₀ e loc F y := by
+  cases c with
+  | allocate n =>
+    rw [Cut.allocate_wait_eq p n s hs K]
+    exact resolve_gates p α ha h₀ e hd (.seed 0) s trivial K trivial
+  | seed n => exact resolve_gates p α ha h₀ e hd (.seed n) s hs K trivial
+  | fill n => exact resolve_gates p α ha h₀ e hd (.fill n) s hs K trivial
+
 /-- A native active occurrence. Each layer index is bounded by the
 actual initializer, seed, or fill list. -/
 inductive Tick (e : Fin d ↪ I) (gs : List (FeedbackGate I p)) where
@@ -353,17 +422,34 @@ def Tick.touches {e : Fin d ↪ I} {gs : List (FeedbackGate I p)} :
   | .seed t, i => i = (seedSites e)[t.val]
   | .fill t, i => i ∈ gs[t.val].addressed.ports
 
+/-- During an initializer tick, the idle sites are exactly the
+previously allocated sites. The new site is the active port. -/
+theorem Tick.allocation_idle_iff {e : Fin d ↪ I} {gs : List (FeedbackGate I p)}
+    (n : Fin (coordinates I).length) (s : I) :
+    let t := Tick.allocate (p := p) (e := e) (gs := gs) n
+    (t.cut p).Live p s ∧ ¬ t.touches p s ↔ s ∈ live n.val := by
+  change s ∈ live (n.val + 1) ∧ s ≠ (coordinates I)[n.val] ↔ s ∈ live n.val
+  have ht := List.take_succ_eq_append_getElem n.isLt
+  have hn : (coordinates I).Nodup := Finset.nodup_toList _
+  have hp := hn.sublist ((coordinates I).take_sublist (n.val + 1))
+  rw [ht] at hp
+  have hdisj := (List.nodup_append.mp hp).2.2
+  unfold live
+  simp only [List.mem_toFinset, ht, List.mem_append, List.mem_singleton]
+  exact ⟨fun ⟨h, hne⟩ => h.resolve_right hne,
+    fun h => ⟨Or.inl h, fun eq => hdisj s h _ (by simp) eq⟩⟩
+
 /-- The same block traversal as the native schedule. Completion is
 ordered by actual list position, with no assumed numeric ordering. -/
 noncomputable abbrev resourceOrder : List (Fin 5) :=
   (Finset.univ : Finset (Fin 5)).toList
 
-/-- A same-block gate-stage idle, or a wait by a fully prepared earlier block
+/-- A same-block allocated and untouched idle, or a wait by a fully prepared earlier block
 during a later block's active occurrence. The latter includes the
 later block's initialization ticks, even while its basis is growing. -/
 inductive Slot (e : Fin d ↪ I) (gs : List (FeedbackGate I p)) where
   | onBlock (block : Fin 5) (tick : Tick p e gs) (wire : I)
-      (phase : (tick.cut p).GatePhase p) (idle : ¬ tick.touches p wire)
+      (present : (tick.cut p).Live p wire) (idle : ¬ tick.touches p wire)
   | earlier (block active : Fin 5) (order : resourceOrder.idxOf block < resourceOrder.idxOf active)
       (tick : Tick p e gs) (wire : I)
 
@@ -444,8 +530,8 @@ noncomputable def Slot.branch (α : W) (ha : Function.Injective α) (h₀ : ∀ 
     Matrix (TailOutput R I p) R ℂ :=
   let clean := fun y => idealColumn p e (schedule e (encode α ha h₀ e)) y ()
   let A := match z with
-    | .onBlock block tick i phase _ =>
-      attachOne p clean (fun y => (tick.cut p).waitColumn p i phase K y ()) block
+    | .onBlock block tick i present _ =>
+      attachOne p clean (fun y => (tick.cut p).waitColumn p i present K y ()) block
     | .earlier block active _ tick i =>
       attachTwo p clean block active ((tick.cut p).earlierColumns p i K)
   afterTail p α h₀ d f (beforeTail p α ha h₀ d A)
@@ -496,8 +582,8 @@ theorem Slot.resolve [Nonempty I] (α : W) (ha : Function.Injective α) (h₀ : 
     ∃ r : LocatedFault p α ha h₀ e, ∀ f : W,
       z.branch (R := R) p α ha h₀ e K f = r.branch p f := by
   cases z with
-  | onBlock block tick i phase idle =>
-    obtain ⟨loc, F, h⟩ := (tick.cut p).resolve p α ha h₀ e hd i phase K
+  | onBlock block tick i present idle =>
+    obtain ⟨loc, F, h⟩ := (tick.cut p).resolve p α ha h₀ e hd i present K
     exact ⟨atBlock p α ha h₀ e block loc F, fun f => by
       simp only [Slot.branch, h]
       exact attachOne_branch p α ha h₀ e block loc F f⟩

@@ -391,15 +391,24 @@ zero-label ket under the existing code-size assumptions.
 
 \section{Preparation and coupling record waits}
 
-\noindent\leanid{FactoryResourceClock.Cut.resolve}\\
+\noindent\leanid{FactoryResourceClock.Tick.allocation_idle_iff}\\
 Each resource allocates its dits first, then runs the seed Fourier
-gates and the actual encoder fill list. The same-resource idle
-index starts after its allocation and charges disjoint waits
-during its seed and fill ticks. Those cuts resolve to an actual
-touching gate. An unused fill wire at positive degree is a seed
-wire, so a late idle there can move back to its own Fourier.
-The partially allocated basis is used for a different, already
-completed block waiting during initialization.
+and encoder fill lists. During an initializer tick, eligible idle
+sites in the active resource are exactly the earlier sites in its
+initializer list. The new site is the active port. Sites still to
+be initialized have no wire in the cut basis.
+
+\noindent\leanid{FactoryResourceClock.Cut.allocate_wait_eq}\\
+An arbitrary local matrix on an already allocated dit acts on the
+actual partial basis. The remaining blank allocations embed the
+single-coordinate columns into the same full-word columns. The
+rectangular output therefore equals the output with the same local
+operator applied at the start of the seed layer.
+\leanid{FactoryResourceClock.Cut.resolve} then substitutes a
+native seed or fill gate at positive degree. A seed wire with no
+fill interaction uses its own Fourier.
+\leanid{FactoryResourceClock.Cut.waitColumn_one} recovers the
+original preparation when the idle is ideal.
 
 \noindent\leanid{FactoryResourceClock.Cut.earlierColumns_eq}\\
 An earlier resource can wait during initialization, seed Fourier,
@@ -421,11 +430,9 @@ terminal record dits without replacing or re-reading a flag
 control. The resulting branch preserves all joint amplitudes.
 
 \noindent\leanid{FactoryCouplingRecordClock.Idle.resolve}\\
-The declared preparation and coupling-record cases have one
-fixed-report certificate. Waiting on a dit of the block currently
-being allocated, other inter-stage gaps, and alternative hardware
-clocks remain outside the index. Allocation faults and terminal
-readout keep their separate contracts.
+The declared preparation and coupling-record cases share one
+fixed-report certificate, with the original work and arbitrary
+live reference.
 
 \section{Clocked idles in the final tail}
 
@@ -442,6 +449,25 @@ same one-dit operator in the addressed swap basis.
 \noindent\leanid{FactoryClockedIdle.SwapSlot}\\
 During elementary selection, this clock declares idles on the first,
 spare, flag, and scratch wires outside the active gate's ports.
+
+\noindent\leanid{FactorySelectionLifetime.Tick.step_mem}\\
+The paired flag bank is complete before scratch initialization.
+At each scratch initializer tick its scratch factor consists of the
+coordinates initialized so far, in the native order. The original
+paired probe words, nonflag paired workspace, fourth word, and entire
+preliminary bank are held. \leanid{scratchWaitColumns_terminal} moves
+a local matrix on any of these sites through the rectangular
+completion of scratch allocation.
+
+\noindent\leanid{FactorySelectionLifetime.factoryBranch_terminal}\\
+At each elementary selection tick those same sites are held, while
+the addressed gates use first and spare data, paired flags and scratch.
+The held matrix commutes with the actual flag projection and acts on
+the same terminal site for every paired flag record. This may change
+the retained amplitudes of the original probes and either bank.
+At the polynomial code length, \leanid{factoryBranch_selectedScalar}
+recovers the exact selected zero-label ket in every joint record slice,
+with the unnormalized coefficient set by the fault and input reference.
 
 \leanid{FactoryCompilerClock.schedule_labels} identifies the serial
 paired bank program with the native final-predicate segment. A tick
@@ -466,11 +492,18 @@ The existing private-copy clocks separately cover the source and
 resident raw-copy wires in their respective copy stages.
 
 A clocked idle is a single local linear replacement at a fixed
-environment output. Further coverage requires a clock for other
-held wires and for waits across earlier stage boundaries. Faulty
-initialization and terminal readout use their separate boundary
-contracts. The clock uses the stated serial gate order and keeps
-the work registers live.
+environment output. The remaining unindexed cases include waits on
+resident wires during individual preliminary and final copy-bank and
+compiler-workspace initializers. Inside scratch initialization the
+data words, paired flags and already-allocated scratch still require
+individual tick contracts. The existing data holds cover the scratch
+boundary and the initializer contracts cover the newly allocated site.
+Further gaps include the fourth word during preliminary arithmetic,
+the fourth word and preliminary bank during final copy and paired
+arithmetic ticks, and spectator waits during terminal flag readout.
+Additional inter-stage waits and other hardware timing are outside
+this serial clock. The selected output idle and terminal flag
+replacement have their own boundary contracts.
 
 \section{Logical zero in all covered recorded branches}
 
