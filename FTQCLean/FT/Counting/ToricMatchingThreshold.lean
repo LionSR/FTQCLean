@@ -31,7 +31,7 @@ def sectorOverlap (s : Sector) (hL : 2 ≤ L) (T : ℕ) : SimpleGraph (ChargedLo
 noncomputable instance (s : Sector) (hL : 2 ≤ L) : DecidableRel (sectorOverlap s hL T).Adj :=
   Classical.decRel _
 
-private theorem touching_le (s : Sector) (hL : 2 ≤ L) (v : Detector L T) :
+theorem touching_le (s : Sector) (hL : 2 ≤ L) (v : Detector L T) :
     Nat.card {i : ChargedLocation L T // v ∈ activeVertices hL (sectorLocation s i)} ≤ 60 := by
   classical
   let I := {i : ChargedLocation L T // v ∈ activeVertices hL (sectorLocation s i)}
@@ -61,7 +61,7 @@ theorem sectorOverlap_degree_le (s : Sector) (hL : 2 ≤ L) (i : ChargedLocation
   exact (card_le_card sub).trans ((card_biUnion_le_card_mul _ _ 60 (fun v _ => bound v)).trans
     (Nat.mul_le_mul_right 60 (card_active_le hL _)))
 
-private theorem active_of_discrepancy (s : Sector) (hL : 2 ≤ L) (A B : FaultAssignment L T)
+theorem active_of_discrepancy (s : Sector) (hL : 2 ≤ L) (A B : FaultAssignment L T)
     (i : ChargedLocation L T) (v : Detector L T) (hne : discrepancy s hL A B i v ≠ 0) :
     v ∈ activeVertices hL (sectorLocation s i) := by
   classical

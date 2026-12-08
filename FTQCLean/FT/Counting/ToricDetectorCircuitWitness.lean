@@ -72,12 +72,18 @@ private def dataDifference (s : Sector) (A B : FaultAssignment L T)
 def sectorLocation (s : Sector) : Equiv.Perm (ChargedLocation L T) :=
   match s with | .z => Equiv.refl _ | .x => CircuitDual.location (CircuitDual.physical L)
 
+/-- Multiplying two labels at one charged slot adds their sector columns. -/
+theorem sectorColumn_product (s : Sector) (hL : 2 ≤ L) {i : ChargedLocation L T}
+    (p q : Option (LocationLabel i)) :
+    sectorColumn s hL (labelProduct p q) = sectorColumn s hL p + sectorColumn s hL q :=
+  labelProduct_add p q (column s hL i.val.1) (column_add s hL i.val.1)
+
 /-- The slotwise XOR is one physical edge (or zero) at the corresponding
 location of the common graph; two nonidentity labels still occupy one slot. -/
 theorem discrepancy_label (s : Sector) (hL : 2 ≤ L) (A B : FaultAssignment L T)
     (i : ChargedLocation L T) : ∃ g : Option (LocationLabel (sectorLocation s i)),
       localWord hL g = discrepancy s hL A B i := by
-  have h := labelProduct_add (A i) (B i) (column s hL i.val.1) (column_add s hL i.val.1)
+  have h := sectorColumn_product s hL (A i) (B i)
   change sectorColumn s hL (labelProduct (A i) (B i)) = discrepancy s hL A B i at h
   rw [← h]
   cases he : labelProduct (A i) (B i) with
@@ -115,9 +121,9 @@ private theorem data_of_difference (s : Sector) (A B : FaultAssignment L T)
   simpa only [componentDifference,ite_eq_left hi,labelData] using
     labelProduct_add (A i) (B i) (fun h : Insertions L => s.component h.output) (output_combine s)
 
-private def sumTime (D : Word L T) : Site L → F2 := fun u => ∑ k, D (k,u)
+def sumTime (D : Word L T) : Site L → F2 := fun u => ∑ k, D (k,u)
 
-private theorem sumTime_column (s : Sector) (hL : 2 ≤ L) {i : ChargedLocation L T}
+theorem sumTime_column (s : Sector) (hL : 2 ≤ L) {i : ChargedLocation L T}
     (p : Option (LocationLabel i)) :
     sumTime (sectorColumn s hL p) = s.checkBoundary (labelData s p) := by
   cases p with
