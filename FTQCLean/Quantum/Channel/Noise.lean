@@ -237,7 +237,8 @@ theorem isTP_erasureChannel (α : Type) [Fintype α] [DecidableEq α] {p : ℝ} 
       Matrix.single (none : Option α) x (1 : ℂ) = 1 := by
     simp only [conjTranspose_single, star_one, single_mul_single_same, mul_one]
     exact Matrix.sum_single_one
-  unfold KrausFamily.IsTP erasureChannel
+  rw [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect]
+  unfold erasureChannel
   rw [Fintype.sum_option]
   simp only [Option.elim_none, Option.elim_some, conjTranspose_smul, Matrix.smul_mul,
     Matrix.mul_smul, smul_smul, Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul,

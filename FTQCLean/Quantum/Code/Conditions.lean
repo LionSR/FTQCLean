@@ -51,7 +51,7 @@ variable [DecidableEq n]
 `⟨Π ψ, φ⟩ = ⟨ψ, Π φ⟩`. -/
 theorem star_projMatrix_mulVec_dotProduct (Q : QCode n) (ψ φ : n → ℂ) :
     star (Q.projMatrix *ᵥ ψ) ⬝ᵥ φ = star ψ ⬝ᵥ (Q.projMatrix *ᵥ φ) := by
-  rw [← star_dotProduct_conjTranspose_mulVec, Submodule.conjTranspose_projMatrix]
+  rw [← star_dotProduct_conjTranspose_mulVec_eq, Submodule.conjTranspose_projMatrix]
 
 /-- The sesquilinear form of `Π E Π` is the form of `E` evaluated on the projections:
 `⟨ψ, Π E Π φ⟩ = ⟨Π ψ, E (Π φ)⟩`. -/

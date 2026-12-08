@@ -86,7 +86,7 @@ theorem conjTranspose_mem_detectable {Q : QCode n} {E : Matrix n n ℂ}
     (hE : E ∈ detectable Q) : Eᴴ ∈ detectable Q := by
   obtain ⟨c, hc⟩ := hE
   refine ⟨star c, fun ψ hψ φ hφ ↦ ?_⟩
-  rw [star_dotProduct_conjTranspose_mulVec, star_dotProduct, hc φ hφ ψ hψ, star_mul',
+  rw [star_dotProduct_conjTranspose_mulVec_eq, star_dotProduct, hc φ hφ ψ hψ, star_mul',
     ← star_dotProduct]
 
 /-- A subcode detects at least as much. -/

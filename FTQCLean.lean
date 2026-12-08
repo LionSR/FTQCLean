@@ -30,6 +30,7 @@ import FTQCLean.Clifford.Matrix.Quotient
 import FTQCLean.Clifford.Matrix.Stabilizer
 import FTQCLean.Clifford.PauliAut
 import FTQCLean.Clifford.Tableau
+import FTQCLean.Clifford.Universality.CliffordT
 import FTQCLean.Clifford.Universality.Density
 import FTQCLean.Clifford.Universality.OneQubit
 import FTQCLean.Clifford.Universality.Qubit
@@ -121,7 +122,6 @@ import FTQCLean.Pauli.Qudit
 import FTQCLean.Pauli.Tensor
 import FTQCLean.Pauli.Weight
 import FTQCLean.Quantum.Channel.Correction
-import FTQCLean.Quantum.Channel.KrausFamily
 import FTQCLean.Quantum.Channel.NoCloning
 import FTQCLean.Quantum.Channel.Noise
 import FTQCLean.Quantum.Channel.Operations

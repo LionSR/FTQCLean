@@ -247,7 +247,7 @@ theorem projMatrix_errorSpace (r : ℕ) :
         · have hzero : ((F.embed z)ᴴ *ᵥ ψ) (x, t) = 0 := by
             have hdot : ((F.embed z)ᴴ *ᵥ ψ) (x, t) =
                 star (F.embed z *ᵥ Pi.single (x, t) 1) ⬝ᵥ ψ := by
-              rw [← Matrix.star_dotProduct_conjTranspose_mulVec, ← Pi.single_star, star_one,
+              rw [← Matrix.star_dotProduct_conjTranspose_mulVec_eq, ← Pi.single_star, star_one,
                 single_one_dotProduct]
             rw [hdot]
             exact star_dotProduct_eq_zero_of_mem_syndromeSpace

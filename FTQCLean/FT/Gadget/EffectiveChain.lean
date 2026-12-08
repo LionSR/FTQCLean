@@ -40,26 +40,12 @@ Section 14.3.2.
 
 ## Main statements
 
-* `KrausFamily.trace_map_eq_trace_effect_mul`: the trace after a Kraus family.
 * `FT.Chain.EffReal.isProbDist_out`: realizations have probability distributions as outcomes.
 * `FT.Chain.EffReal.out_eq_ideal`: a realization without faults has the ideal distribution.
 -/
 
 open Matrix Finset
 open scoped Kronecker ComplexOrder
-
-namespace KrausFamily
-
-variable {α β : Type} [Fintype α] [Fintype β]
-
-/-- The trace of the output of a Kraus family is the trace of its effect times the input. -/
-theorem trace_map_eq_trace_effect_mul (K : KrausFamily α β) (ρ : Matrix α α ℂ) :
-    (K.map ρ).trace = (K.effect * ρ).trace := by
-  rw [map_apply, trace_sum, effect, Finset.sum_mul, trace_sum]
-  exact Finset.sum_congr rfl fun i _ ↦
-    (Matrix.trace_mul_cycle (K.op i) ρ (K.op i)ᴴ).trans (by rw [Matrix.mul_assoc])
-
-end KrausFamily
 
 namespace FT
 
