@@ -1,0 +1,78 @@
+\documentclass{article}
+
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The incoming-deviation budget in the Aharonov--Ben-Or threshold proof}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\noindent\textbf{Verdict: scope restriction (open for the literal general-spread route).}
+
+\section{Source statement and failed implication}
+
+We use the published version of Aharonov and Ben-Or~\cite{AharonovBenOr2008},
+rather than identifying its Lemma~9 with the statement of Lemma~8 in its
+preprint~\cite{AharonovBenOr1999}. The published Lemma~9 assumes a code
+correcting $q$ errors, an integer spread $\ell\geq 1$, and at most $k$
+exceptional locations with $2k\ell\leq q$. At the start of the base
+step it allows $f=\lfloor q/2\rfloor$ disturbed input wires in each block.
+The spread property of Definition~17 applies when adding another fault
+after $j$ faults if $(f+j)\ell\leq q-\ell$. Thus its use in that
+base step requires
+\begin{align}
+  (\lfloor q/2\rfloor+j)\ell+\ell
+    &\leq q, \qquad 0\leq j<k.
+  \label{eq:abo08_literal_room}
+\end{align}
+Equation~\eqref{eq:abo08_literal_room} does not follow from the
+assumptions of Lemma~9. For instance, $q=4$, $k=1$, $\ell=2$ and $j=0$
+give $2k\ell=q$, but the left side of
+\eqref{eq:abo08_literal_room} is $6$. This refutes the arithmetic
+implication used in the proof, not the physical threshold theorem.
+No claim is made that these parameters come from a code and a counterexample
+to its actual gadget behavior.
+
+\section{What suffices}
+
+For $\ell=1$, the printed inequality follows from its hypotheses. For
+general spread, the literal premise can instead be used with the
+stronger inequality $(\lfloor q/2\rfloor+k)\ell\leq q$. Alternatively, a
+physical proof can establish an incremental spread statement with an
+additive input budget: if $f+j\ell+\ell\leq q$, adding a fault increases
+the final deviation by at most $\ell$. That statement counts the
+incoming disturbed wires once. Its budget follows from
+\begin{align}
+  \lfloor q/2\rfloor+j\ell+\ell
+    &\leq \lfloor q/2\rfloor+k\ell
+     \leq 2\lfloor q/2\rfloor
+     \leq q,
+  \label{eq:abo08_additive_room}
+\end{align}
+where the middle inequality uses $2k\ell\leq q$ and integrality.
+The corrected arithmetic is proved for both hypotheses, separately.\footnote{
+\leanid{additive_spread_room}, \leanid{literal_spread_room}, and
+\leanid{published_budget_not_sufficient} in
+\path{FTQCLean/FT/AharonovBenOr/SpreadBudget.lean}.}
+Neither proof establishes the additive incremental statement for a
+concrete gate set, the recursive mixed-good/mixed-bad state invariant in
+Assertion~2 of Lemma~9, or the simulation overhead of Theorem~12.
+Those claims remain separate.
+
+\begin{thebibliography}{9}
+\bibitem{AharonovBenOr2008}
+D. Aharonov and M. Ben-Or.
+Fault-Tolerant Quantum Computation with Constant Error Rate.
+\emph{SIAM J. Comput.}, 38(4):1207--1282, 2008.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+
+\bibitem{AharonovBenOr1999}
+D. Aharonov and M. Ben-Or.
+Fault-Tolerant Quantum Computation With Constant Error Rate.
+\href{https://arxiv.org/abs/quant-ph/9906129v1}{arXiv:quant-ph/9906129v1}, 1999.
+\end{thebibliography}
+
+\end{document}
