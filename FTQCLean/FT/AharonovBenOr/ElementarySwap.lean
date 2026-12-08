@@ -256,13 +256,30 @@ theorem addressedSteps_length (coords : List I) :
     (addressedSteps p coords).length = 11 * coords.length := by
   rw [addressedSteps, List.length_map, steps_length]
 
-/-- The private scratch is used by the first multiply-add in its cell. -/
+/-- The two multiply-adds touch all four wires of a replacement cell,
+including the flag and private scratch. -/
+theorem addressedSteps_touches (coords : List I) (i : I) (hi : i ∈ coords) (w : Wire) :
+    ∃ g ∈ addressedSteps p coords, (i, w) ∈ g.ports := by
+  by_cases hw : w = fifth
+  · let g := productAt p i flag fifth scratch (by decide) (by decide) (by decide)
+    refine ⟨g.addressed p, List.mem_map.mpr ⟨g, ?_, rfl⟩, ?_⟩
+    · exact List.mem_flatMap.mpr ⟨i, hi, by simp [cellSteps, g]⟩
+    · simp [hw, g, productAt, GateSpec.addressed, FeedbackGate.addressed, FeedbackGate.ports]
+  · let g := productAt p i flag first scratch (by decide) (by decide) (by decide)
+    refine ⟨g.addressed p, List.mem_map.mpr ⟨g, ?_, rfl⟩, ?_⟩
+    · exact List.mem_flatMap.mpr ⟨i, hi, by simp [cellSteps, g]⟩
+    · cases w with
+      | none =>
+        simp [g, productAt, GateSpec.addressed, FeedbackGate.addressed, FeedbackGate.ports,
+          scratch]
+      | some v =>
+        cases v <;> simp_all [g, productAt, GateSpec.addressed, FeedbackGate.addressed,
+          FeedbackGate.ports, first, fifth, flag, scratch]
+
+/-- The private scratch is used during its cell. -/
 theorem addressedSteps_touches_scratch (coords : List I) (i : I) (hi : i ∈ coords) :
-    ∃ g ∈ addressedSteps p coords, (i, none) ∈ g.ports := by
-  let g := productAt p i flag first scratch (by decide) (by decide) (by decide)
-  refine ⟨g.addressed p, List.mem_map.mpr ⟨g, ?_, rfl⟩, ?_⟩
-  · exact List.mem_flatMap.mpr ⟨i, hi, by simp [cellSteps, g]⟩
-  · simp [g, productAt, GateSpec.addressed, FeedbackGate.addressed, FeedbackGate.ports, scratch]
+    ∃ g ∈ addressedSteps p coords, (i, none) ∈ g.ports :=
+  addressedSteps_touches p coords i hi none
 
 /-- Physical region of one coordinate, including its private scratch. -/
 def cell (i : I) : Finset (Site I) := Finset.univ.filter (fun s => s.1 = i)

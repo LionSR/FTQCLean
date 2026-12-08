@@ -103,6 +103,7 @@ import FTQCLean.FT.AharonovBenOr.FactoryHeadFault
 import FTQCLean.FT.AharonovBenOr.FactorySingleFault
 import FTQCLean.FT.AharonovBenOr.FactoryBoundaryRecovery
 import FTQCLean.FT.AharonovBenOr.FactoryInitialization
+import FTQCLean.FT.AharonovBenOr.FactoryClockedIdle
 import FTQCLean.FT.AharonovBenOr.FifthAcceptance
 import FTQCLean.FT.AharonovBenOr.PrivateReports
 import FTQCLean.FT.AharonovBenOr.JointExtractionFault
