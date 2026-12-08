@@ -52,6 +52,7 @@ import FTQCLean.Codes.Quantum.TransversalCCZ
 import FTQCLean.Codes.Quantum.TransversalInstances
 import FTQCLean.FT.AFT
 import FTQCLean.FT.AharonovBenOr.CoherentDegreeReduction
+import FTQCLean.FT.AharonovBenOr.FourierSyndrome
 import FTQCLean.FT.AharonovBenOr.OpeningFaults
 import FTQCLean.FT.AharonovBenOr.PolynomialErasure
 import FTQCLean.FT.AharonovBenOr.PolynomialSyndromeCircuit
