@@ -222,7 +222,8 @@ frame of least weight, of distance at least three, whose code space is the line 
 verification is a postselected preparation of `|0̄⟩` with `t = 1`.
 
 **Scope restriction:** frame model (Pauli faults recorded by `FT.CatCheck.Run`). -/
-theorem isFTPrepPost [Nonempty ι] (hconn : ∀ x : ι → F2, (∀ p ∈ pairs, x p.1 = x p.2) → x = 0 ∨ x = 1)
+theorem isFTPrepPost [Nonempty ι]
+    (hconn : ∀ x : ι → F2, (∀ p ∈ pairs, x p.1 = x p.2) → x = 0 ∨ x = 1)
     (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroState) (hmin : F.IsMinWeight)
     (hd : S.DistGE 3) (h0 : S.codeSpace = ℂ ∙ (F.encoderMatrix z *ᵥ Pi.single 0 1))
     (hcat : catState ι 0 ∈ S.codeSpace) :

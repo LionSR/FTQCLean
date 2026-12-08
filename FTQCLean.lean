@@ -731,6 +731,7 @@ import FTQCLean.FT.Tower.Steane.Threshold
 import FTQCLean.FT.Tower.Steane.Tracked
 import FTQCLean.FT.Tower.Steane.WellFormed
 import FTQCLean.FT.Tower.SteaneGadgets
+import FTQCLean.FT.Tower.SynLinear
 import FTQCLean.FT.Tower.Tableau.Cov
 import FTQCLean.FT.Tower.Tableau.Frame
 import FTQCLean.FT.Tower.Tableau.Gadgets

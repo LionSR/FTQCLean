@@ -5,6 +5,8 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Counting.CyclePeierls
 import FTQCLean.FT.Noise.LocalStochastic
+import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Tactic.Linarith
 
 /-!
 # The Peierls bound for minimum-weight decoding with boundaries
@@ -58,8 +60,9 @@ def IsWalkSet (ends : ι → V × V) (C : Finset ι) : Prop :=
 /-- The cost of a set of labels. -/
 def labelCost (c : ι → ℕ) (S : Finset ι) : ℕ := ∑ i ∈ S, c i
 
-theorem marks_symmDiff [Fintype ι] (ends : ι → V × V) (A B : Finset ι) :
+theorem marks_symmDiff [Finite ι] (ends : ι → V × V) (A B : Finset ι) :
     marks ends (A ∆ B) = marks ends A + marks ends B := by
+  have := Fintype.ofFinite ι
   have key (S : Finset ι) :
       marks ends S = ∑ i, if i ∈ S then edgeMark ends i else 0 := by
     rw [marks, ← sum_filter]
@@ -71,7 +74,7 @@ theorem marks_symmDiff [Fintype ι] (ends : ι → V × V) (A B : Finset ι) :
   by_cases ha : i ∈ A <;> by_cases hb : i ∈ B <;>
     simp [mem_symmDiff, ha, hb, F2.vec_add_self]
 
-theorem IsRelClosed.symmDiff [Fintype ι] {ends : ι → V × V} {bd : V → Prop} {A B : Finset ι}
+theorem IsRelClosed.symmDiff [Finite ι] {ends : ι → V × V} {bd : V → Prop} {A B : Finset ι}
     (hA : IsRelClosed ends bd A) (hB : IsRelClosed ends bd B) :
     IsRelClosed ends bd (A ∆ B) := fun v hv => by
   rw [marks_symmDiff, Pi.add_apply, hA v hv, hB v hv, add_zero]
@@ -95,6 +98,7 @@ theorem isWalkSet_of_isSimpleCycle {ends : ι → V × V} {C : Finset ι}
 
 /-! ### Extraction of a relative polygon -/
 
+omit [DecidableEq ι] in
 private theorem lift_walk' (ends : ι → V × V) (S : Finset ι) {u v : V}
     (p : (graph ends S).Walk u v) :
     ∃ ls : List ι, (∀ i ∈ ls, i ∈ S) ∧ ls.map (footprint ends) = p.edges ∧
@@ -125,11 +129,12 @@ private theorem sum_labels' (f : ι → V → F2) (ls : List ι) (h : ls.Nodup) 
 
 /-- If a set of labels is odd at some vertex `v`, it contains a nonempty simple path from `v`
 to another odd vertex, as a relative polygon whose parities are those two vertices. -/
-private theorem exists_odd_path [Fintype V] (ends : ι → V × V) (S : Finset ι)
+private theorem exists_odd_path [Finite V] (ends : ι → V × V) (S : Finset ι)
     (good : ∀ i ∈ S, (ends i).1 ≠ (ends i).2) {v : V} (hv : marks ends S v ≠ 0) :
     ∃ x, x ≠ v ∧ marks ends S x ≠ 0 ∧ ∃ P ⊆ S, P.Nonempty ∧ IsWalkSet ends P ∧
       marks ends P = EndpointPairing.mark v x := by
   classical
+  have := Fintype.ofFinite V
   let G := graph ends S
   let K := univ.filter (G.Reachable v)
   have mass (a b : V) : ∑ k ∈ K, EndpointPairing.mark a b k =
@@ -148,7 +153,7 @@ private theorem exists_odd_path [Fintype V] (ends : ι → V × V) (S : Finset �
   have hvK : v ∈ K := mem_filter.mpr ⟨mem_univ _, SimpleGraph.Reachable.rfl⟩
   obtain ⟨x, hxK, hxv, hx⟩ : ∃ x ∈ K, x ≠ v ∧ marks ends S x ≠ 0 := by
     by_contra h
-    push_neg at h
+    push Not at h
     have split := add_sum_erase K (marks ends S) hvK
     rw [sum_eq_zero fun y hy => h y (mem_of_mem_erase hy) (ne_of_mem_erase hy), add_zero,
       parity] at split
@@ -178,7 +183,7 @@ private theorem exists_odd_path [Fintype V] (ends : ι → V × V) (S : Finset �
 closed set `S`, then `S` contains a relatively closed relative polygon on which `φ` does not
 vanish: a simple cycle, or a simple path between two boundary vertices (DKLP §5.2, with the
 relative chains of §3.2 and §6.1). -/
-theorem exists_relPolygon_of_additive [Fintype V] {M : Type*} [AddCommGroup M]
+theorem exists_relPolygon_of_additive [Finite V] {M : Type*} [AddCommGroup M]
     (ends : ι → V × V) (bd : V → Prop) (φ : Finset ι → M)
     (hφ : ∀ A B, Disjoint A B → φ (A ∪ B) = φ A + φ B) (S : Finset ι)
     (good : ∀ i ∈ S, (ends i).1 ≠ (ends i).2) (closed : IsRelClosed ends bd S)
@@ -187,10 +192,10 @@ theorem exists_relPolygon_of_additive [Fintype V] {M : Type*} [AddCommGroup M]
   by_cases even : marks ends S = 0
   · obtain ⟨C, sub, cyc, zero, hC⟩ :=
       exists_isSimpleCycle_of_additive ends φ hφ S good even hS
-    exact ⟨C, sub, fun v _ => by simp [marks, zero], isWalkSet_of_isSimpleCycle cyc, hC⟩
+    exact ⟨C, sub, fun v _ => by rw [marks, zero]; rfl, isWalkSet_of_isSimpleCycle cyc, hC⟩
   · obtain ⟨v, hv⟩ : ∃ v, marks ends S v ≠ 0 := by
       by_contra h
-      push_neg at h
+      push Not at h
       exact even (funext h)
     have bv : bd v := by_contra fun h => hv (closed v h)
     obtain ⟨x, hxv, hx, P, sub, nonempty, walk, hmarks⟩ := exists_odd_path ends S good hv
@@ -198,7 +203,7 @@ theorem exists_relPolygon_of_additive [Fintype V] {M : Type*} [AddCommGroup M]
     have Pclosed : IsRelClosed ends bd P := fun y hy => by
       have hyv : y ≠ v := fun h => hy (h ▸ bv)
       have hyx : y ≠ x := fun h => hy (h ▸ bx)
-      simp [hmarks, EndpointPairing.mark, Pi.single_apply, hyv, hyx]
+      simp [hmarks, EndpointPairing.mark, hyv, hyx]
     by_cases hP : φ P = 0
     · have split : φ S = φ P + φ (S \ P) := by
         rw [← hφ P (S \ P) disjoint_sdiff, union_sdiff_of_subset sub]
@@ -235,7 +240,7 @@ private theorem split_cost (c : ι → ℕ) (A S : Finset ι) :
 /-- **Half-weight inequality** (DKLP §5.2). If `C` has the same syndrome as `F` and minimum
 cost among all such sets, every relatively closed subset `S` of the residual `F ∆ C` carries
 at least half of its cost on `F`. -/
-theorem half_weight_of_minCost [Fintype ι] (ends : ι → V × V) (bd : V → Prop) (c : ι → ℕ)
+theorem half_weight_of_minCost [Finite ι] (ends : ι → V × V) (bd : V → Prop) (c : ι → ℕ)
     {F C : Finset ι} (hC : IsRelClosed ends bd (F ∆ C))
     (hmin : ∀ G, IsRelClosed ends bd (F ∆ G) → labelCost c C ≤ labelCost c G)
     {S : Finset ι} (hS : S ⊆ F ∆ C) (closed : IsRelClosed ends bd S) :
@@ -366,7 +371,7 @@ theorem factor_nonneg {p b : ℝ} {c : ℕ} (hp : 0 ≤ p) (hb : 1 ≤ b) :
 `A`, a relative polygon of at least `L` labels on which it is heavy, and each fixed polygon is
 heavy with weight at most `u ^ |C|`, then the bad sets have weight at most
 `2 |A| / D · (D u) ^ L / (1 - D u)`, where `D + 1` bounds the degrees into `A`. -/
-theorem sum_le_of_walk_witness [Fintype ι] [Fintype V] (ends : ι → V × V) (A : Finset ι)
+theorem sum_le_of_walk_witness [Fintype ι] [Finite V] (ends : ι → V × V) (A : Finset ι)
     {D : ℕ} (hD : 1 ≤ D) (deg : ∀ u, degreeIn ends A u ≤ D + 1)
     (good : ∀ i ∈ A, (ends i).1 ≠ (ends i).2)
     (w : Finset ι → ℝ) (hw : ∀ F, 0 ≤ w F) (bad : Finset ι → Prop) [DecidablePred bad]
@@ -375,6 +380,7 @@ theorem sum_le_of_walk_witness [Fintype ι] [Fintype V] (ends : ι → V × V) (
     (witness : ∀ F, bad F → ∃ C ⊆ A, IsWalkSet ends C ∧ L ≤ C.card ∧ heavy C F)
     (fixed : ∀ C ⊆ A, ∑ F with heavy C F, w F ≤ u ^ C.card) :
     ∑ F with bad F, w F ≤ 2 * A.card / D * (D * u) ^ L / (1 - D * u) := by
+  have := Fintype.ofFinite V
   let X := Ico L (Fintype.card ι + 1) ×ˢ (univ : Finset V)
   let I := X.sigma fun x => (walks ends A x.1 x.2 none).filter List.Nodup
   calc ∑ F with bad F, w F
@@ -419,7 +425,7 @@ theorem sum_le_of_walk_witness [Fintype ι] [Fintype V] (ends : ι → V × V) (
 any decoder returning, for each fault set `F`, a set with the same syndrome and minimum cost.
 If the bad event forces a relatively closed relative polygon of at least `ℓ` labels in the
 residual `F ∆ dec F`, then its probability is at most `2 |ι| / D · (D u) ^ ℓ / (1 - D u)`. -/
-theorem sum_le_of_minCost [Fintype ι] [Fintype V] (ends : ι → V × V)
+theorem sum_le_of_minCost [Fintype ι] [Finite V] (ends : ι → V × V)
     (good : ∀ i, (ends i).1 ≠ (ends i).2) (bd : V → Prop) {D : ℕ} (hD : 1 ≤ D)
     (deg : ∀ x, degreeIn ends univ x ≤ D + 1) (c : ι → ℕ) {w : Finset ι → ℝ} {p : ι → ℝ}
     (noise : IsLocalStochastic w p) {b : ℝ} (hb : 1 ≤ b) {u : ℝ} (hu : 0 ≤ u)
@@ -443,5 +449,146 @@ theorem sum_le_of_minCost [Fintype ι] [Fintype V] (ends : ι → V × V)
     calc _ ≤ ∏ _i ∈ C, u := prod_le_prod₀ (fun i _ => factor_nonneg (noise.rate_nonneg i) hb)
           fun i _ => factor i
       _ = _ := prod_const _
+
+/-- **Logical failure of minimum-cost decoding** (DKLP §5.2–5.3). If an additive observable
+`φ` vanishes on every relatively closed set of fewer than `ℓ` labels, a minimum-cost decoder
+leaves a residual with `φ ≠ 0` with probability at most `2 |ι| / D · (D u) ^ ℓ / (1 - D u)`. -/
+theorem sum_logical_le_of_minCost [Fintype ι] [Finite V] {M : Type*} [AddCommGroup M]
+    [DecidableEq M] (ends : ι → V × V)
+    (good : ∀ i, (ends i).1 ≠ (ends i).2) (bd : V → Prop) {D : ℕ} (hD : 1 ≤ D)
+    (deg : ∀ x, degreeIn ends univ x ≤ D + 1) (c : ι → ℕ) {w : Finset ι → ℝ} {p : ι → ℝ}
+    (noise : IsLocalStochastic w p) {b : ℝ} (hb : 1 ≤ b) {u : ℝ} (hu : 0 ≤ u)
+    (factor : ∀ i, (1 - p i) / b ^ c i + p i * b ^ c i ≤ u) (hr : D * u < 1)
+    (dec : Finset ι → Finset ι) (hsyn : ∀ F, IsRelClosed ends bd (F ∆ dec F))
+    (hmin : ∀ F G, IsRelClosed ends bd (F ∆ G) → labelCost c (dec F) ≤ labelCost c G)
+    (φ : Finset ι → M) (hφ : ∀ A B, Disjoint A B → φ (A ∪ B) = φ A + φ B) {ℓ : ℕ}
+    (hℓ : 1 ≤ ℓ) (dist : ∀ S, IsRelClosed ends bd S → φ S ≠ 0 → ℓ ≤ S.card) :
+    ∑ F with φ (F ∆ dec F) ≠ 0, w F ≤ 2 * Fintype.card ι / D * (D * u) ^ ℓ / (1 - D * u) := by
+  refine sum_le_of_minCost ends good bd hD deg c noise hb hu factor hr dec hsyn hmin _ hℓ ?_
+  intro F hF
+  obtain ⟨C, sub, closed, walk, hC⟩ := exists_relPolygon_of_additive ends bd φ hφ _
+    (fun i _ => good i) (hsyn F) hF
+  exact ⟨C, sub, closed, walk, dist C closed hC⟩
+
+/-! ### Degree bounds and cut parity -/
+
+omit [DecidableEq ι] in
+/-- If the labels fall into `k` types, and within a type each end determines the label, then
+every vertex meets at most `2 k` labels. -/
+theorem degreeIn_le_of_type {k : ℕ} (ends : ι → V × V) (A : Finset ι) (ty : ι → Fin k)
+    (inj₁ : ∀ i j, ty i = ty j → (ends i).1 = (ends j).1 → i = j)
+    (inj₂ : ∀ i j, ty i = ty j → (ends i).2 = (ends j).2 → i = j) (x : V) :
+    degreeIn ends A x ≤ 2 * k := by
+  unfold degreeIn
+  calc _ ≤ (univ : Finset (Fin k × Bool)).card :=
+        card_le_card_of_injOn (fun i => (ty i, decide ((ends i).1 = x)))
+          (by intro i _; exact mem_univ _) ?_
+    _ = 2 * k := by simp [card_univ, mul_comm]
+  intro i hi j hj h
+  replace hi := mem_filter.mp hi
+  replace hj := mem_filter.mp hj
+  simp only [Incident] at hi hj
+  obtain ⟨h1, h2⟩ := Prod.mk.inj h
+  by_cases hx : (ends i).1 = x
+  · have hjx : (ends j).1 = x := by simpa [hx] using h2.symm
+    exact inj₁ i j h1 (hx.trans hjx.symm)
+  · have hjx : ¬(ends j).1 = x := by simpa [hx] using h2.symm
+    exact inj₂ i j h1 ((hi.2.resolve_left hx).trans (hj.2.resolve_left hjx).symm)
+
+/-- The label `i` crosses the cut between the columns `c` and `c + 1` of the column map `κ`. -/
+def Crosses (ends : ι → V × V) (κ : V → ℕ) (c : ℕ) (i : ι) : Prop :=
+  (κ (ends i).1 = c ∧ κ (ends i).2 = c + 1) ∨ (κ (ends i).1 = c + 1 ∧ κ (ends i).2 = c)
+
+instance (ends : ι → V × V) (κ : V → ℕ) (c : ℕ) (i : ι) : Decidable (Crosses ends κ c i) := by
+  unfold Crosses
+  infer_instance
+
+/-- The parity of the labels of `S` crossing the cut between the columns `c` and `c + 1`. -/
+def crossing (ends : ι → V × V) (κ : V → ℕ) (c : ℕ) (S : Finset ι) : F2 :=
+  ∑ i ∈ S, if Crosses ends κ c i then 1 else 0
+
+omit [DecidableEq V] in
+theorem crossing_union (ends : ι → V × V) (κ : V → ℕ) (c : ℕ) {A B : Finset ι}
+    (h : Disjoint A B) : crossing ends κ c (A ∪ B) = crossing ends κ c A + crossing ends κ c B :=
+  sum_union h
+
+private theorem per_aux (a b c : ℕ) (h : a ≤ b + 1 ∧ b ≤ a + 1) :
+    ((if a = c + 1 then 1 else 0) + (if b = c + 1 then 1 else 0) : F2) =
+      (if (a = c ∧ b = c + 1) ∨ (a = c + 1 ∧ b = c) then 1 else 0) +
+        (if (a = c + 1 ∧ b = c + 1 + 1) ∨ (a = c + 1 + 1 ∧ b = c + 1) then 1 else 0) := by
+  by_cases ha : a = c + 1 <;> by_cases hb : b = c + 1
+  · subst ha hb
+    simp [F2.add_self]
+  · rcases (by omega : b = c ∨ b = c + 2) with h | h <;> simp [ha, h, show c ≠ c + 1 + 1 by omega]
+  · rcases (by omega : a = c ∨ a = c + 2) with h | h <;> simp [hb, h, show c ≠ c + 1 + 1 by omega]
+  · simp [ha, hb]
+
+omit [DecidableEq ι] in
+private theorem crossing_step [Finite V] (ends : ι → V × V) (bd : V → Prop) (κ : V → ℕ)
+    (adj : ∀ i, κ (ends i).1 ≤ κ (ends i).2 + 1 ∧ κ (ends i).2 ≤ κ (ends i).1 + 1) (c : ℕ)
+    (interior : ∀ v, κ v = c + 1 → ¬bd v) {S : Finset ι} (closed : IsRelClosed ends bd S) :
+    crossing ends κ (c + 1) S = crossing ends κ c S := by
+  have := Fintype.ofFinite V
+  have h0 : ∑ v ∈ univ.filter (fun v => κ v = c + 1), marks ends S v = 0 :=
+    sum_eq_zero fun v hv => closed v (interior v (mem_filter.mp hv).2)
+  have expand : ∑ v ∈ univ.filter (fun v => κ v = c + 1), marks ends S v =
+      ∑ i ∈ S, ((if κ (ends i).1 = c + 1 then 1 else 0) +
+        (if κ (ends i).2 = c + 1 then 1 else 0)) := by
+    simp only [marks, Finset.sum_apply]
+    rw [sum_comm]
+    refine sum_congr rfl fun i _ => ?_
+    simp [edgeMark, EndpointPairing.mark, Pi.single_apply, sum_add_distrib]
+  have per (i : ι) : ((if κ (ends i).1 = c + 1 then 1 else 0) +
+      (if κ (ends i).2 = c + 1 then 1 else 0) : F2) =
+      (if Crosses ends κ c i then 1 else 0) + (if Crosses ends κ (c + 1) i then 1 else 0) := by
+    unfold Crosses
+    exact per_aux _ _ c (adj i)
+  rw [expand, sum_congr rfl fun i _ => per i, sum_add_distrib] at h0
+  exact (CharTwo.add_eq_zero.mp h0).symm
+
+omit [DecidableEq ι] in
+/-- **Cut parity.** Let every label join columns at distance at most one, and let no boundary
+vertex lie strictly between the columns `0` and `n`. A relatively closed set crossing the cut
+between the columns `0` and `1` an odd number of times crosses every cut between the columns
+`c` and `c + 1`, `c < n`, so it has at least `n` labels (DKLP §3.2: a relative cycle joining
+the two rough boundaries of the planar code has length at least `L`). -/
+theorem card_le_of_cut_parity [Finite V] (ends : ι → V × V) (bd : V → Prop) (κ : V → ℕ)
+    {n : ℕ} (adj : ∀ i, κ (ends i).1 ≤ κ (ends i).2 + 1 ∧ κ (ends i).2 ≤ κ (ends i).1 + 1)
+    (interior : ∀ v, 0 < κ v → κ v < n → ¬bd v) {S : Finset ι}
+    (closed : IsRelClosed ends bd S) (odd : crossing ends κ 0 S ≠ 0) : n ≤ S.card := by
+  have all : ∀ c, c < n → crossing ends κ c S = crossing ends κ 0 S := by
+    intro c
+    induction c with
+    | zero => exact fun _ => rfl
+    | succ c ih =>
+      intro hc
+      rw [crossing_step ends bd κ adj c (fun v hv => interior v (by omega) (by omega)) closed,
+        ih (by omega)]
+  have ex (c : ℕ) (hc : c < n) : ∃ i ∈ S, Crosses ends κ c i := by
+    by_contra h
+    push Not at h
+    apply odd
+    rw [← all c hc]
+    exact sum_eq_zero fun i hi => by simp [h i hi]
+  rcases Nat.eq_zero_or_pos n with hn | hn
+  · omega
+  obtain ⟨i₀, -⟩ := ex 0 hn
+  classical
+  let g (c : ℕ) : ι := if hc : c < n then (ex c hc).choose else i₀
+  calc n = (range n).card := (card_range n).symm
+    _ ≤ S.card := card_le_card_of_injOn g (by
+        intro c hc
+        have hc' : c < n := mem_range.mp hc
+        simp only [g, hc', ↓reduceDIte]
+        exact (ex c hc').choose_spec.1) (by
+        intro c hc c' hc' h
+        have hc1 : c < n := mem_range.mp hc
+        have hc2 : c' < n := mem_range.mp hc'
+        have e1 := (ex c hc1).choose_spec.2
+        have e2 := (ex c' hc2).choose_spec.2
+        simp only [g, hc1, hc2, ↓reduceDIte] at h
+        rw [h] at e1
+        unfold Crosses at e1 e2
+        omega)
 
 end LabelledCycles

@@ -9,6 +9,42 @@ import FTQCLean.FT.Gadget.BranchwiseEC
 
 /-!
 # The Shor EC circuit as a gadget: trace preservation, (EC-A) and (EC-B)
+
+`FTQCLean.FT.HilbertShorEC` proves Theorem 12.3 for the Shor EC circuit branchwise: every Kraus
+operator of the noisy circuit, for one record of the cat readouts and one choice of Kraus
+operators at the locations, satisfies the Hilbert ECRP and ECCP (`Gadget.IsFTECH`). The
+conditions (EC-A) and (EC-B) of Trivedi's notes (NAT3045 (2026), Part 3, §2.2; `FT.IsFTEC`) are
+conditions on the channel of the gadget, whose Kraus operators range over all records. This file
+packages the circuit as such a gadget and proves the channel conditions.
+
+* **Trace preservation.** `IsTPGadget G` says that for trace-preserving CP faults supported on
+  their locations, the Kraus operators of the circuits `G r` over all records `r` form a
+  trace-preserving family. It holds for one step of a cat-state measurement when the cat
+  preparation is trace preserving (`isTPGadget_step`, `IsTPPrep`): the controlled layer is
+  unitary (`CtrlLayer.conjTranspose_mat_mul`), the transversal `X` readout is a complete
+  measurement (`sum_conjTranspose_contractX`) and attaching the ancilla scales by its norm
+  (`conjTranspose_embedX_mul`); for the correction (`isTPGadget_corr`); and it is preserved by
+  composition with records (`IsTPGadget.then`, `isTPGadget_seq`). Hence the Shor EC circuit is
+  trace preserving over all records (`isTPGadget_shor`).
+* **The gadget.** `shorGadget` has, with `σ ()` faults, the Kraus families of the noisy Shor EC
+  circuit for fault paths of `σ ()` locations carrying trace-preserving CP maps, indexed by the
+  records of all cat readouts and a Kraus operator per location.
+* **(EC-A) and (EC-B).** `shorGadget_isFTEC` combines the branchwise theorem with trace
+  preservation through `FT.isFTEC_of_isFTECH`. `exists_shorGadget_isFTEC` is the unconditional
+  form for every stabilizer code, with the normalized cat state `normCat` (the cat state of
+  `exists_shorCircuit_hilbert_isFTECH` is unnormalized, which keeps it from being trace
+  preserving; the branchwise conditions do not see the normalization, `realizesPrep_of_smul`).
+
+## Main statements
+
+* `PauliFrame.AncCircuit.isTPGadget_shor`: trace preservation of the Shor EC circuit.
+* `PauliFrame.AncCircuit.shorGadget_tp`, `PauliFrame.AncCircuit.shorGadget_isFTEC`,
+  `PauliFrame.AncCircuit.exists_shorGadget_isFTEC`: the Shor EC gadget is trace preserving and
+  satisfies (EC-A) and (EC-B).
+
+Sources: Trivedi, NAT3045 (2026), Part 3, §2.2; D. Gottesman, *Surviving as a Quantum Computer
+in a Classical World* (draft of 31 March 2026), Sections 12.2.1–12.2.2, Theorem 12.3,
+Definitions 10.17–10.18.
 -/
 
 open Finset Matrix
@@ -602,10 +638,11 @@ theorem nonempty_of_sum_conj_eq_one {A : Type*} [Fintype A]
 /-- **The Kraus operators of CP faults act on the qubits of their locations**, as soon as every
 location has a Kraus operator. -/
 theorem isSupportedOn_of_isKrausFault {Q Loc W : Type*} [Fintype Q] [DecidableEq Q]
-    [AddCommMonoid W] [Module ℂ W] [DecidableEq Loc] {G : LocGadget Q Loc W} {Φ : Finset Loc}
+    [AddCommMonoid W] [Module ℂ W] {G : LocGadget Q Loc W} {Φ : Finset Loc}
     {A : Loc → Type*} {K : ∀ l, A l → Matrix (Q → F2) (Q → F2) ℂ} (hK : G.IsKrausFault Φ K)
     (hne : ∀ l, Nonempty (A l)) (l : Loc) (x : A l) :
     ManyBody.IsSupportedOn (K l x) (G.supp l) := by
+  classical
   have h := hK (Function.update (fun l' => Classical.choice (hne l')) l x)
   by_cases hl : l ∈ Φ
   · simpa only [Function.update_self] using h.1 l hl
@@ -674,6 +711,96 @@ theorem shorGadget_isFTEC [Fintype κs] [DecidableEq κs]
   exact shorCircuit_hilbert_isFTECH hLC hS hM hd hN hδ hGc hPc F z hMin _ (hKF c.1) c.2
 
 end ShorGadget
+
+/-! ### The normalized ideal cat preparation -/
+
+section NormalizedCat
+
+variable {ι κ lam κs : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype lam] [DecidableEq lam]
+
+/-- **The ideal preparation of a unit vector with a fault location on every qubit is trace
+preserving.** -/
+theorem isTPPrep_idealPrep (ζ : (κ → F2) → ℂ) (hζ : star ζ ⬝ᵥ ζ = 1) :
+    IsTPPrep (idealPrep ζ) := by
+  intro A _ K hK _
+  have h := sum_conj_prodML A K hK
+  have key : ∀ M : Matrix (κ → F2) (κ → F2) ℂ,
+      star (M *ᵥ ζ) ⬝ᵥ (M *ᵥ ζ) = star ζ ⬝ᵥ ((Mᴴ * M) *ᵥ ζ) := fun M => by
+    rw [Matrix.star_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec]
+  change ∑ a : (∀ l, A l), star ((prodML κ _ fun l => K l (a l)) *ᵥ ζ) ⬝ᵥ
+    ((prodML κ _ fun l => K l (a l)) *ᵥ ζ) = 1
+  simp only [key]
+  rw [← dotProduct_sum, ← Matrix.sum_mulVec, h, Matrix.one_mulVec, hζ]
+
+omit [Fintype lam] [DecidableEq lam] in
+/-- A realization of a preparation of a state realizes the preparation of every multiple of it. -/
+theorem realizesPrep_of_smul {Φ : Type*} {G : PrepGadget ι Φ} {s : ℕ} {c : ℂ}
+    {χ ψ : (ι → F2) → ℂ} (h : RealizesPrep G s (c • χ) ψ) : RealizesPrep G s χ ψ := by
+  obtain ⟨φ, hφ, a, rfl⟩ := h
+  refine ⟨φ, hφ, a * c, ?_⟩
+  rw [frameState, frameState, Matrix.mulVec_smul, smul_smul]
+
+variable (κ) in
+/-- **The normalized cat state** `(|0…0⟩ + |1…1⟩)/√2`. -/
+noncomputable def normCat : (κ → F2) → ℂ := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • subState (catCode κ)
+
+theorem star_normCat_dotProduct [Nonempty κ] : star (normCat κ) ⬝ᵥ normCat κ = 1 := by
+  classical
+  have h01 : (0 : κ → F2) ≠ fun _ => 1 := fun h => by
+    have := congrFun h (Classical.arbitrary κ)
+    exact zero_ne_one this
+  have hmem : ∀ x : κ → F2, x ∈ catCode κ ↔ x = 0 ∨ x = fun _ => 1 := fun x =>
+    ⟨eq_zero_or_eq_one_of_mem_catCode, fun h => h.elim (fun h => h ▸ zero_mem _)
+      fun h => h ▸ Submodule.mem_span_singleton_self _⟩
+  have hsq : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 2⁻¹ := by
+    rw [star_inv₀, Complex.star_def, Complex.conj_ofReal, ← mul_inv, ← Complex.ofReal_mul,
+      Real.mul_self_sqrt (by norm_num)]
+    norm_num
+  have hterm : ∀ x : κ → F2, star (normCat κ x) * normCat κ x =
+      (if x = 0 then 2⁻¹ else 0) + (if x = fun _ => 1 then 2⁻¹ else 0) := fun x => by
+    simp only [normCat, Pi.smul_apply, smul_eq_mul, subState, hmem, star_mul']
+    by_cases h0 : x = 0
+    · subst h0
+      simp only [true_or, ↓reduceIte, star_one, mul_one, h01, add_zero]
+      exact hsq
+    · by_cases h1 : x = fun _ => 1
+      · subst h1
+        simp only [h01.symm, or_true, ↓reduceIte, star_one, mul_one, zero_add]
+        exact hsq
+      · simp [h0, h1]
+  simp only [dotProduct, Pi.star_apply, hterm, Finset.sum_add_distrib, Finset.sum_ite_eq',
+    Finset.mem_univ, ↓reduceIte]
+  norm_num
+
+/-- **Theorem 12.3 for the Shor EC gadget, unconditionally** (Trivedi, NAT3045 (2026), Part 3,
+§2.2; Gottesman, Theorem 12.3): every stabilizer code `S` of distance at least `2 t + 1` on a
+nonempty set of qubits has generators `g j ∈ S` spanning its stabilizer such that the Shor EC
+gadget with one cat qubit per data qubit, normalized cats from the ideal cat preparation followed
+by a fault location on each cat qubit, the minimum-weight decoder and `(t + 1)²` rounds satisfies
+(EC-A) and (EC-B) for the code register of every frame of least weight. -/
+theorem exists_shorGadget_isFTEC [Nonempty ι] [Fintype κs] [DecidableEq κs] (S : StabCode ι)
+    {t : ℕ} (hd : S.DistGE (2 * t + 1)) :
+    ∃ (m : ℕ) (g : ℕ → Pauli ι) (k₀ : ℕ → Option ι),
+      Submodule.span F2 (Set.range fun j : Fin m => (g j).toSymp) = S.hat ∧ (∀ j, g j ∈ S) ∧
+      ∀ (F : S.Frame lam κs) (z : F.toLogicalFrame.ZeroState), F.IsMinWeight →
+        ∀ (A : SeqLoc (SeqLoc (StepLoc ι ι) m) ((t + 1) * (t + 1)) ⊕ ι → Type)
+          [∀ l, Fintype (A l)],
+          FT.IsFTEC t (F.codeReg z)
+            (shorGadget (fun j => fullLayer (g j).toSymp (k₀ j))
+              (fun j => CatCircuit.full (g j).toSymp) (idealPrep (normCat ι)) m
+              (minWeightSympDecoder fun j : Fin m => (g j).toSymp) t ((t + 1) * (t + 1)) A) := by
+  obtain ⟨m, g, k₀, hspan, hgS, hk₀⟩ := exists_fullCat_generators S
+  refine ⟨m, g, k₀, hspan, hgS, fun F z hMin A _ => ?_⟩
+  obtain ⟨hGc, -⟩ := idealCat_hyps (κ := ι) t
+  exact shorGadget_isFTEC (fun j k => fullLayer_toSymp _ _ k)
+    (fun j => (hk₀ j).symm ▸ hgS j)
+    (by simpa only [CatCircuit.full_pauli] using hspan) hd le_rfl
+    (by simpa only [CatCircuit.full_pauli] using isSympDecoder_minWeightSympDecoder _ t)
+    hGc (fun _ _ hPf => realizesPrep_of_smul (idealPrep_realizesPrep _ hPf))
+    (isTPPrep_idealPrep _ star_normCat_dotProduct) F z hMin A
+
+end NormalizedCat
 
 end AncCircuit
 

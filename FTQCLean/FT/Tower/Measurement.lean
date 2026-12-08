@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.SingleFault
-import Mathlib.InformationTheory.Hamming
 
 /-!
 # Measurements read by a classical decoder
@@ -21,13 +20,14 @@ of outcomes is a sum of three parts:
 * the tracked frame, added by the readout (`hread`).
 
 Assume that the decoder `dec` ignores the measured parts of the stabilizer space and corrects
-one error on the measured part of a logical frame: `dec (part n + u) = dec u` for `n ∈ V`, and
-`dec (part l + d) = dec (part l)` for `l` in the normalizer and `d` of Hamming weight at most `1`.
+`t` errors on the measured part of a logical frame: `dec (part n + u) = dec u` for `n ∈ V`, and
+`dec (part l + d) = dec (part l)` for `l` in the normalizer and `d` of Hamming weight at most `t`.
 Assume also that the measured part of an error has no more nonzero entries than its weight and
-that a single fault flips at most one outcome. Then MCP holds on the record `0`, for `t = 1`,
-with the ideal outcome `readout l 0` of the logical frame `l` (`Gadgets.meas_of_decoder`): with
-`r + s ≤ 1`, the string of outcomes is the measured part of a stabilizer, of the logical frame
-and of at most one error, which the decoder removes.
+that a single fault flips at most one outcome. The string is additive in the faults, so `s`
+faults flip at most `s` outcomes. Then MCP holds on the record `0` with the ideal outcome
+`readout l 0` of the logical frame `l` (`Gadgets.meas_of_decoder`): with `r + s ≤ t`, the string
+of outcomes is the measured part of a stabilizer, of the logical frame and of at most `t`
+errors, which the decoder removes. For `t = 1` this is Gottesman's Section 13.1.
 
 The readout of such a measurement is frame-aware (`Gadgets.readout_frame_of_decoder`): the tracked
 frame enters it as the record of the frame.
@@ -36,15 +36,16 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Defin
 and Section 13.1 (transversal measurement of a CSS code with a classical decoder);
 Aliferis–Gottesman–Preskill, quant-ph/0504218, §3.
 
-**Scope restriction:** one measured block (the measurement kinds have arity `1`), `t = 1`, and a
-decoder of the string of outcomes of that block.
+**Scope restriction:** one measured block (the measurement kinds have arity `1`) and a decoder of
+the string of outcomes of that block.
 
 ## Main statements
 
 * `FTQCLean.Tower.hammingNorm_x_le`, `FTQCLean.Tower.hammingNorm_z_le`: the parts of an error
   have no more nonzero entries than its weight.
 * `FTQCLean.Tower.Gadgets.readout_frame_of_decoder`: the readout is frame-aware.
-* `FTQCLean.Tower.Gadgets.meas_of_decoder`: MCP on the record `0` from the decoder.
+* `FTQCLean.Tower.Gadgets.meas_of_decoder`: MCP on the record `0` from a decoder correcting `t`
+  errors.
 -/
 
 open Finset PauliFrame
@@ -79,26 +80,29 @@ theorem readout_frame_of_decoder (k : Kind) (str : ((G.gate k).Loc → F2) →+ 
     G.readout k f ρ = G.readout k 0 (ρ + (G.gate k).flipIn (extendInl f) 0) := by
   rw [hread, hread, map_add, hflip, blockFrame_zero, map_zero, add_zero]
 
-/-- **MCP of a measurement read by a decoder that corrects one error** (Gottesman,
-Definition 10.15 and Section 13.1, `t = 1`): the field `Gadgets.IsFT.meas` with the ideal outcome
-`G.readout k l 0` of the logical frame `l`. The hypotheses are on the decoder `dec`, on the
-measured part `part` of an error and on the single faults of the fragment. -/
-theorem meas_of_decoder (V : Submodule F2 (Symp G.B F2)) (k : Kind)
+/-- **MCP of a measurement read by a decoder that corrects `t` errors** (Gottesman,
+Definition 10.15 and Section 13.1; Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §9): the field
+`Gadgets.IsFT.meas` with the ideal outcome `G.readout k l 0` of the logical frame `l`. The
+hypotheses are on the decoder `dec` (it ignores the stabilizers and corrects `t` errors on a
+logical string), on the measured part `part` of an error and on the single faults of the
+fragment (each flips at most one outcome of the string). Since the string is additive in the
+faults, `s` faults flip at most `s` outcomes (`Frag.additive_of_single`), for every `t`. -/
+theorem meas_of_decoder (V : Submodule F2 (Symp G.B F2)) (t : ℕ) (k : Kind)
     (str : ((G.gate k).Loc → F2) →+ (G.B → F2)) (part : Symp G.B F2 →+ (G.B → F2))
     (dec : (G.B → F2) → F2)
     (hread : ∀ f ρ, G.readout k f ρ = dec (str ρ + part (blockFrame f ⟨0, k.arity_pos⟩)))
     (hflip : ∀ e, str ((G.gate k).flipIn (extendInl e) 0) = part (blockFrame e ⟨0, k.arity_pos⟩))
     (hpart : ∀ v, hammingNorm (part v) ≤ Symp.weight v)
     (hV : ∀ n ∈ V, ∀ u, dec (part n + u) = dec u)
-    (hD : ∀ l ∈ Symp.dual V, ∀ d, hammingNorm d ≤ 1 → dec (part l + d) = dec (part l))
+    (hD : ∀ l ∈ Symp.dual V, ∀ d, hammingNorm d ≤ t → dec (part l + d) = dec (part l))
     (h1 : ∀ l p, p ≠ 0 → Symp.support p ⊆ ((G.gate k).op l).support →
       hammingNorm (str ((G.gate k).flipIn 0 (Pi.single l p))) ≤ 1)
     (r : ℕ) (e l : Symp (Fin k.arity × G.B) F2) (φ : (G.gate k).Branch)
     (hl : l ∈ Symp.dual (blockHat k.arity V)) (hd : Decodes (blockHat k.arity V) r e l)
-    (hrs : r + (G.measGadget k).faults φ ≤ 1) :
+    (hrs : r + (G.measGadget k).faults φ ≤ t) :
     (G.measGadget k).outcome 0 e φ = G.readout k l 0 := by
   set j : Fin k.arity := ⟨0, k.arity_pos⟩
-  change r + (G.gate k).nFaults φ.1 ≤ 1 at hrs
+  change r + (G.gate k).nFaults φ.1 ≤ t at hrs
   change G.readout k 0 (0 + (G.gate k).flipIn (extendInl e) φ.1) = G.readout k l 0
   obtain ⟨f, hf, hm⟩ := hd
   rw [zero_add, Frag.flipIn_split, hread, hread, map_add, hflip, blockFrame_zero,
@@ -107,15 +111,13 @@ theorem meas_of_decoder (V : Submodule F2 (Symp G.B F2)) (k : Kind)
   have he : blockFrame e j =
       blockFrame (e + f + l) j + blockFrame l j + blockFrame f j := by
     simp only [blockFrame_add]; f2_abel
-  have hsmall : hammingNorm (part (blockFrame f j) + str ((G.gate k).flipIn 0 φ.1)) ≤ 1 := by
-    rcases (G.gate k).eq_zero_or_single_of_nFaults_le_one φ.1 (by omega) with h0 | ⟨l', hl', hne⟩
-    · rw [h0, Frag.flipIn_zero_zero, map_zero, add_zero]
-      rw [h0, Frag.nFaults_zero] at hrs
-      exact (hpart _).trans ((weight_blockFrame_le f j).trans (hf.trans (by omega)))
-    · have hr : r = 0 := by rw [hl', Frag.nFaults_single _ l' _ hne] at hrs; omega
-      have hf0 : f = 0 := Symp.weight_eq_zero.mp (Nat.le_zero.mp (hr ▸ hf))
-      rw [hf0, blockFrame_zero, map_zero, zero_add, hl']
-      exact h1 l' _ hne (φ.2.2 l')
+  have hs : hammingNorm (str ((G.gate k).flipIn 0 φ.1)) ≤ (G.gate k).nFaults φ.1 :=
+    (G.gate k).additive_of_single (str.comp (G.gate k).faultFlipHom) (fun r a => hammingNorm a ≤ r)
+      (by simp) (fun r s a b ha hb => (hammingNorm_add_le a b).trans (add_le_add ha hb)) h1 φ.1 φ.2
+  have hsmall : hammingNorm (part (blockFrame f j) + str ((G.gate k).flipIn 0 φ.1)) ≤ t :=
+    (hammingNorm_add_le _ _).trans (by
+      have := (hpart _).trans ((weight_blockFrame_le f j).trans hf)
+      omega)
   rw [he, map_add, map_add, add_assoc, add_assoc, hV _ hn,
     hD _ (mem_dual_blockHat.1 hl j) _ hsmall]
 

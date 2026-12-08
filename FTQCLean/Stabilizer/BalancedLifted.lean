@@ -368,7 +368,8 @@ theorem p₀_eq_iff (c c') :
 
 theorem p₁_eq_iff (c c') :
     p₁ A B c = p₁ A B c' ↔ ∃ g : G, (tensorAct A B).act 1 g c = c' := by
-  change Sum.map (collapse nA mB) (collapse mA nB) (e₁ A B c) = Sum.map (collapse nA mB) (collapse mA nB) (e₁ A B c') ↔ _
+  change Sum.map (collapse nA mB) (collapse mA nB) (e₁ A B c) =
+    Sum.map (collapse nA mB) (collapse mA nB) (e₁ A B c') ↔ _
   rw [sumMap_collapse_eq_iff]
   exact exists_congr fun g => by rw [← e₁_act, (e₁ A B).apply_eq_iff_eq]
 

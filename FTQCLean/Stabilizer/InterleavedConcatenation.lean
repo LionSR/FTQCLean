@@ -237,7 +237,8 @@ def rowCodeEquiv (D : LinearCode F2 ι₂) : rowCode ι₁ D ≃ₗ[F2] (ι₁ �
   left_inv _ := rfl
   right_inv _ := rfl
 
-theorem finrank_rowCode (D : LinearCode F2 ι₂) :
+omit [Fintype ι₂] in
+theorem finrank_rowCode [Finite ι₂] (D : LinearCode F2 ι₂) :
     finrank F2 (rowCode ι₁ D) = Fintype.card ι₁ * finrank F2 D := by
   rw [(rowCodeEquiv D).finrank_eq, Module.finrank_pi_fintype, sum_const, card_univ, smul_eq_mul]
 
@@ -442,7 +443,8 @@ def colCodeEquiv (D : LinearCode F2 ι₁) : colCode κ D ≃ₗ[F2] (κ → D) 
   left_inv _ := rfl
   right_inv _ := rfl
 
-theorem finrank_colCode (D : LinearCode F2 ι₁) :
+omit [Fintype ι₁] in
+theorem finrank_colCode [Finite ι₁] (D : LinearCode F2 ι₁) :
     finrank F2 (colCode κ D) = Fintype.card κ * finrank F2 D := by
   rw [(colCodeEquiv D).finrank_eq, Module.finrank_pi_fintype, sum_const, card_univ, smul_eq_mul]
 
@@ -502,9 +504,11 @@ theorem place_mem_dual_colCode {D : LinearCode F2 ι₁} {k : κ} {v : ι₁ →
     rw [dotProduct_place]
     exact LinearCode.mem_dual.1 hv _ (hw k)
 
+omit [DecidableEq κ] in
 theorem col_mem_dual_of_mem_dual {D : LinearCode F2 ι₁} {y : ι₁ × κ → F2}
     (hy : y ∈ (colCode κ D).dual) (k : κ) : col y k ∈ D.dual :=
   LinearCode.mem_dual.2 fun v hv => by
+    classical
     rw [dotProduct_comm, ← dotProduct_place, dotProduct_comm]
     exact LinearCode.mem_dual.1 hy _ (place_mem_colCode hv)
 
@@ -560,7 +564,7 @@ theorem numLogical_interleave :
 A logical `X` operator has a nontrivial logical component in some copy `k` of the outer code, on
 at least `d₁` rows; on each such row it acts as a nontrivial logical operator of the inner code,
 of weight at least `d₂`. -/
-theorem xDistGE_interleave [DecidableEq κ] {d₁ d₂ : ℕ} (hA : A.XDistGE d₁) (hB : B.XDistGE d₂) :
+theorem xDistGE_interleave {d₁ d₂ : ℕ} (hA : A.XDistGE d₁) (hB : B.XDistGE d₂) :
     (interleave A B b).XDistGE (d₁ * d₂) := by
   classical
   intro x hx hw
@@ -621,14 +625,14 @@ theorem xDistGE_interleave [DecidableEq κ] {d₁ d₂ : ℕ} (hA : A.XDistGE d�
   have := (Nat.mul_le_mul_right d₂ hwA).trans hsum
   omega
 
-theorem zDistGE_interleave [DecidableEq κ] {d₁ d₂ : ℕ} (hA : A.ZDistGE d₁) (hB : B.ZDistGE d₂) :
+theorem zDistGE_interleave {d₁ d₂ : ℕ} (hA : A.ZDistGE d₁) (hB : B.ZDistGE d₂) :
     (interleave A B b).ZDistGE (d₁ * d₂) :=
   xDistGE_interleave A.dual b.dual hA hB
 
 /-- **Distance of the interleaved concatenation**: if the outer code has distance at least `d₁`
 and the inner code has distance at least `d₂`, the interleaved concatenation has distance at
 least `d₁ d₂` (Yamasaki–Koashi, arXiv:2207.08826v3, Theorem `general_rate`, first statement). -/
-theorem distGE_interleave [DecidableEq κ] {d₁ d₂ : ℕ} (hA : A.toStabCode.DistGE d₁)
+theorem distGE_interleave {d₁ d₂ : ℕ} (hA : A.toStabCode.DistGE d₁)
     (hB : B.toStabCode.DistGE d₂) : (interleave A B b).toStabCode.DistGE (d₁ * d₂) := by
   rw [distGE_toStabCode_iff] at hA hB ⊢
   exact ⟨xDistGE_interleave A b hA.1 hB.1, zDistGE_interleave A b hA.2 hB.2⟩
@@ -838,41 +842,42 @@ def interleave (A B : ConcatData) : ConcatData where
   code := A.code.interleave B.code B.basis
   basis := A.basis.interleave B.basis
 
-/-- The iterated interleaved concatenation `Q^{(L)}` of a sequence of codes `C 1, C 2, …`: the
-level-`L` code is `C L` interleaved over `Q^{(L-1)}`, and `Q^{(0)}` is a single qubit
-(Yamasaki–Koashi, arXiv:2207.08826v3, the recursive construction of `Q^{(L)}` for
-`l = L, L - 1, …, 1`, and eqs. `n_L`, `k_L`). -/
+/-- The iterated interleaved concatenation `Q^{(L)}` of a sequence of codes: the code of level
+`l + 1` is `C l`, so that `Q^{(L+1)}` is `C L` interleaved over `Q^{(L)}`, and `Q^{(0)}` is a
+single qubit (Yamasaki–Koashi, arXiv:2207.08826v3, the recursive construction of `Q^{(L)}`
+for `l = L, L - 1, …, 1`, and eqs. `n_L`, `k_L`). -/
 def iterate (C : ℕ → ConcatData) : ℕ → ConcatData
   | 0 => unit
-  | L + 1 => (C (L + 1)).interleave (iterate C L)
+  | L + 1 => (C L).interleave (iterate C L)
 
 variable (C : ℕ → ConcatData)
 
-/-- `Q^{(L)}` has `∏_{l=1}^{L} n_l` qubits (Yamasaki–Koashi, arXiv:2207.08826v3, eq. `n_L`). -/
+/-- `Q^{(L)}` has `∏_{l=1}^{L} n_l` qubits, `n_{l+1}` being the length of `C l`
+(Yamasaki–Koashi, arXiv:2207.08826v3, eq. `n_L`). -/
 theorem card_iterate (L : ℕ) :
-    Fintype.card (iterate C L).Q = ∏ l ∈ range L, Fintype.card (C (l + 1)).Q := by
+    Fintype.card (iterate C L).Q = ∏ l ∈ range L, Fintype.card (C l).Q := by
   induction L with
   | zero => rfl
   | succ L ih =>
     rw [prod_range_succ, ← ih, mul_comm]
     exact Fintype.card_prod _ _
 
-/-- `Q^{(L)}` encodes `∏_{l=1}^{L} k_l` logical qubits (Yamasaki–Koashi, arXiv:2207.08826v3,
-eq. `k_L`). -/
+/-- `Q^{(L)}` encodes `∏_{l=1}^{L} k_l` logical qubits, `k_{l+1}` being the number of logical
+qubits of `C l` (Yamasaki–Koashi, arXiv:2207.08826v3, eq. `k_L`). -/
 theorem numLogical_iterate (L : ℕ) :
     (iterate C L).code.toStabCode.numLogical =
-      ∏ l ∈ range L, (C (l + 1)).code.toStabCode.numLogical := by
+      ∏ l ∈ range L, (C l).code.toStabCode.numLogical := by
   induction L with
   | zero => exact numLogical_unitCode
   | succ L ih =>
     rw [prod_range_succ, ← ih, mul_comm]
     exact numLogical_interleave _ _
 
-/-- **`Q^{(L)}` has distance at least `∏_{l=1}^{L} d_l`** when the code of level `l` has distance
-at least `d_l` (Yamasaki–Koashi, arXiv:2207.08826v3, Theorem `general_rate`, first statement,
-for CSS codes). -/
-theorem distGE_iterate {d : ℕ → ℕ} (hd : ∀ l, (C (l + 1)).code.toStabCode.DistGE (d (l + 1)))
-    (L : ℕ) : (iterate C L).code.toStabCode.DistGE (∏ l ∈ range L, d (l + 1)) := by
+/-- **`Q^{(L)}` has distance at least `∏_{l=1}^{L} d_l`** when the code `C l` of level `l + 1` has
+distance at least `d l` (Yamasaki–Koashi, arXiv:2207.08826v3, Theorem `general_rate`, first
+statement, for CSS codes). -/
+theorem distGE_iterate {d : ℕ → ℕ} (hd : ∀ l, (C l).code.toStabCode.DistGE (d l))
+    (L : ℕ) : (iterate C L).code.toStabCode.DistGE (∏ l ∈ range L, d l) := by
   induction L with
   | zero => exact distGE_unitCode
   | succ L ih =>

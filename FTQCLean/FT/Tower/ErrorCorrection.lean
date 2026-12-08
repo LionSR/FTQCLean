@@ -83,56 +83,60 @@ theorem ecOut_add_of_mem_dual (hin : ∀ e, restrictInl (P.outFrame (extendInl e
   rw [zero_add] at h1 h2
   rw [ecOut, ecOut, extendInl_add, h1, h2, restrictInl_add, hin, hsh n hn, add_assoc]
 
+/-- **ECRP from fault sets** (Gottesman, Definition 10.17, any `t`). The inputs are represented
+modulo the normalizer by a family `rep` (one representative per syndrome); for each representative
+and every set `S` of at most `t` faulty locations, the output passes the `#S`-filter. -/
+theorem isECRP_of_faultSets (hin : ∀ e, restrictInl (P.outFrame (extendInl e) 0) = e)
+    (hsh : ∀ n ∈ Symp.dual V, ∀ ρ, T (P.flipIn (extendInl n) 0 + ρ) = T ρ)
+    {S : Type*} (rep : S → Symp κ F2) (hrep : ∀ e, ∃ s, e + rep s ∈ Symp.dual V) (t : ℕ)
+    (h : ∀ s (L : Finset P.Loc), #L ≤ t → ∀ p, P.IsFaultSet L p →
+      PassesFilter V #L (P.ecOut T (rep s) (P.faultSet L p))) :
+    (P.ecGadget T).IsECRP V t := by
+  intro e φ hφ
+  obtain ⟨s, hs⟩ := hrep e
+  have he : e = (e + rep s) + rep s := by rw [add_assoc, symp_add_self, add_zero]
+  change PassesFilter V (P.nFaults φ.1) (P.ecOut T e φ.1)
+  rw [he, ecOut_add_of_mem_dual hin hsh hs, add_comm]
+  refine PassesFilter.add_mem_dual ?_ hs
+  exact P.forall_nFaults_le_iff (t := t)
+    (Pr := fun n F => PassesFilter V n (P.ecOut T (rep s) F)) |>.2 (h s) φ.1 φ.2 hφ
+
 /-- **ECRP from single faults** (`t = 1`). The inputs are represented modulo the normalizer by
 a family `rep` (one representative per syndrome); for each representative, the output without
-fault passes the `0`-filter and the output with one fault passes the `1`-filter. -/
+fault passes the `0`-filter and the output with one fault passes the `1`-filter. This is
+`Frag.isECRP_of_faultSets` at `t = 1`. -/
 theorem isECRP_of_single (hin : ∀ e, restrictInl (P.outFrame (extendInl e) 0) = e)
     (hsh : ∀ n ∈ Symp.dual V, ∀ ρ, T (P.flipIn (extendInl n) 0 + ρ) = T ρ)
     {S : Type*} (rep : S → Symp κ F2) (hrep : ∀ e, ∃ s, e + rep s ∈ Symp.dual V)
     (h0 : ∀ s, PassesFilter V 0 (P.ecOut T (rep s) 0))
     (h1 : ∀ s l p, p ≠ 0 → Symp.support p ⊆ (P.op l).support →
       PassesFilter V 1 (P.ecOut T (rep s) (Pi.single l p))) :
-    (P.ecGadget T).IsECRP V 1 := by
-  intro e φ hφ
-  obtain ⟨s, hs⟩ := hrep e
-  have he : e = (e + rep s) + rep s := by rw [add_assoc, symp_add_self, add_zero]
-  change PassesFilter V (P.nFaults φ.1) (P.ecOut T e φ.1)
-  change P.nFaults φ.1 ≤ 1 at hφ
-  rw [he, ecOut_add_of_mem_dual hin hsh hs, add_comm]
-  refine PassesFilter.add_mem_dual ?_ hs
-  refine P.induction_single
-    (Pr := fun F => PassesFilter V (P.nFaults F) (P.ecOut T (rep s) F)) ?_ ?_ φ.1 φ.2 hφ
-  · rw [Frag.nFaults_zero]; exact h0 s
-  · intro l p hp hsp
-    rw [Frag.nFaults_single _ l p hp]
-    exact h1 s l p hp hsp
+    (P.ecGadget T).IsECRP V 1 :=
+  isECRP_of_faultSets hin hsh rep hrep 1 fun s =>
+    P.faultSets_le_one (Pr := fun n F => PassesFilter V n (P.ecOut T (rep s) F)) (h0 s) (h1 s)
 
-/-- **ECCP from single faults** (`t = 1`). Without fault, every input error of weight at most one
-leaves an output at most one error away from the stabilizer space; with one fault, so does the
-trivial input. -/
-theorem isECCP_of_single (hiso : V ≤ Symp.dual V)
+/-- **ECCP from fault sets** (Gottesman, Definition 10.18, any `t`). For every input error `f`
+and every set `S` of faulty locations with `wt f + #S ≤ t`, the output is at most `t` errors away
+from the stabilizer space. The input is taken modulo the normalizer, as for ECRP: an input `r`
+errors away from a logical frame `l` is `f` plus an element of the normalizer, with `wt f ≤ r`. -/
+theorem isECCP_of_faultSets (hiso : V ≤ Symp.dual V)
     (hin : ∀ e, restrictInl (P.outFrame (extendInl e) 0) = e)
-    (hsh : ∀ n ∈ Symp.dual V, ∀ ρ, T (P.flipIn (extendInl n) 0 + ρ) = T ρ)
-    (h0 : ∀ f, Symp.weight f ≤ 1 → ∃ g, Symp.weight g ≤ 1 ∧ P.ecOut T f 0 + g ∈ V)
-    (h1 : ∀ l p, p ≠ 0 → Symp.support p ⊆ (P.op l).support →
-      ∃ g, Symp.weight g ≤ 1 ∧ P.ecOut T 0 (Pi.single l p) + g ∈ V) :
-    (P.ecGadget T).IsECCP V 1 := by
+    (hsh : ∀ n ∈ Symp.dual V, ∀ ρ, T (P.flipIn (extendInl n) 0 + ρ) = T ρ) (t : ℕ)
+    (h : ∀ f (L : Finset P.Loc), Symp.weight f + #L ≤ t → ∀ p, P.IsFaultSet L p →
+      ∃ g, Symp.weight g ≤ t ∧ P.ecOut T f (P.faultSet L p) + g ∈ V) :
+    (P.ecGadget T).IsECCP V t := by
   intro r e l φ hl ⟨f, hf, hn⟩ hr
-  change r + P.nFaults φ.1 ≤ 1 at hr
-  change Decodes V 1 (P.ecOut T e φ.1) l
+  change r + P.nFaults φ.1 ≤ t at hr
+  change Decodes V t (P.ecOut T e φ.1) l
   have hnl : e + f + l + l ∈ Symp.dual V := add_mem (hiso hn) hl
   have he : e = (e + f + l + l) + f := by
     rw [show e + f + l + l + f = e + (f + f) + (l + l) by abel, symp_add_self, symp_add_self,
       add_zero, add_zero]
-  have key : ∃ g, Symp.weight g ≤ 1 ∧ P.ecOut T f φ.1 + g ∈ V := by
-    rcases P.eq_zero_or_single_of_nFaults_le_one φ.1 (by omega) with h | ⟨l', hl', hne⟩
-    · rw [h]
-      rw [h, Frag.nFaults_zero] at hr
-      exact h0 f (hf.trans (by omega))
-    · have hr0 : r = 0 := by rw [hl', Frag.nFaults_single _ l' _ hne] at hr; omega
-      have hf0 : f = 0 := Symp.weight_eq_zero.mp (Nat.le_zero.mp (hr0 ▸ hf))
-      rw [hf0, hl']
-      exact h1 l' _ hne (φ.2.2 l')
+  have key : ∃ g, Symp.weight g ≤ t ∧ P.ecOut T f φ.1 + g ∈ V := by
+    have := P.forall_nFaults_le_iff (t := t - Symp.weight f)
+      (Pr := fun _ F => ∃ g, Symp.weight g ≤ t ∧ P.ecOut T f F + g ∈ V) |>.2
+      (fun L hL p hp => h f L (by omega) p hp)
+    exact this φ.1 φ.2 (by omega)
   obtain ⟨g, hg, hgV⟩ := key
   refine ⟨g, hg, ?_⟩
   rw [he, ecOut_add_of_mem_dual hin hsh hnl]
@@ -141,6 +145,38 @@ theorem isECCP_of_single (hiso : V ≤ Symp.dual V)
       e + f + l + (P.ecOut T f φ.1 + g) + (l + l) by abel, symp_add_self, add_zero]
   rw [this]
   exact V.add_mem hn hgV
+
+/-- **ECCP from single faults** (`t = 1`). Without fault, every input error of weight at most one
+leaves an output at most one error away from the stabilizer space; with one fault, so does the
+trivial input. This is `Frag.isECCP_of_faultSets` at `t = 1`. -/
+theorem isECCP_of_single (hiso : V ≤ Symp.dual V)
+    (hin : ∀ e, restrictInl (P.outFrame (extendInl e) 0) = e)
+    (hsh : ∀ n ∈ Symp.dual V, ∀ ρ, T (P.flipIn (extendInl n) 0 + ρ) = T ρ)
+    (h0 : ∀ f, Symp.weight f ≤ 1 → ∃ g, Symp.weight g ≤ 1 ∧ P.ecOut T f 0 + g ∈ V)
+    (h1 : ∀ l p, p ≠ 0 → Symp.support p ⊆ (P.op l).support →
+      ∃ g, Symp.weight g ≤ 1 ∧ P.ecOut T 0 (Pi.single l p) + g ∈ V) :
+    (P.ecGadget T).IsECCP V 1 := by
+  refine isECCP_of_faultSets hiso hin hsh 1 fun f L hL p hp => ?_
+  rcases Nat.le_one_iff_eq_zero_or_eq_one.1 (show #L ≤ 1 by omega) with hc | hc
+  · rw [Finset.card_eq_zero.1 hc, faultSet_empty]
+    exact h0 f (by omega)
+  · obtain ⟨l, rfl⟩ := Finset.card_eq_one.1 hc
+    have hf0 : f = 0 := Symp.weight_eq_zero.mp (by omega)
+    rw [hf0, faultSet_singleton]
+    exact h1 l (p l) (hp l (mem_singleton_self l)).1 (hp l (mem_singleton_self l)).2
+
+/-- **ECRP and ECCP from fault sets** (any `t`): `Frag.isECRP_of_faultSets` and
+`Frag.isECCP_of_faultSets`. -/
+theorem isFTEC_of_faultSets (hiso : V ≤ Symp.dual V)
+    (hin : ∀ e, restrictInl (P.outFrame (extendInl e) 0) = e)
+    (hsh : ∀ n ∈ Symp.dual V, ∀ ρ, T (P.flipIn (extendInl n) 0 + ρ) = T ρ)
+    {S : Type*} (rep : S → Symp κ F2) (hrep : ∀ e, ∃ s, e + rep s ∈ Symp.dual V) (t : ℕ)
+    (hrp : ∀ s (L : Finset P.Loc), #L ≤ t → ∀ p, P.IsFaultSet L p →
+      PassesFilter V #L (P.ecOut T (rep s) (P.faultSet L p)))
+    (hcp : ∀ f (L : Finset P.Loc), Symp.weight f + #L ≤ t → ∀ p, P.IsFaultSet L p →
+      ∃ g, Symp.weight g ≤ t ∧ P.ecOut T f (P.faultSet L p) + g ∈ V) :
+    (P.ecGadget T).IsFTEC V t :=
+  ⟨isECRP_of_faultSets hin hsh rep hrep t hrp, isECCP_of_faultSets hiso hin hsh t hcp⟩
 
 /-- **ECRP and ECCP from single faults** (`t = 1`): `Gadgets.isECRP_of_single` and
 `Gadgets.isECCP_of_single`. -/

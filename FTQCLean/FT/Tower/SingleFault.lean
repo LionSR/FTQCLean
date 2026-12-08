@@ -108,6 +108,28 @@ theorem flipIn_split (v : Symp Q F2) (F : P.Loc → Symp Q F2) :
   have h := P.flipIn_add v 0 0 F
   rwa [add_zero, zero_add] at h
 
+/-- The final error of the faults alone, as an additive map of the faults. -/
+def faultFrameHom : (P.Loc → Symp Q F2) →+ Symp Q F2 where
+  toFun F := P.outFrame 0 F
+  map_zero' := P.outFrame_zero_zero
+  map_add' F F' := by
+    have h := P.outFrame_add 0 0 F F'
+    rwa [add_zero] at h
+
+/-- The flip of the record by the faults alone, as an additive map of the faults. -/
+def faultFlipHom : (P.Loc → Symp Q F2) →+ (P.Loc → F2) where
+  toFun F := P.flipIn 0 F
+  map_zero' := P.flipIn_zero_zero
+  map_add' F F' := by
+    have h := P.flipIn_add 0 0 F F'
+    rwa [add_zero] at h
+
+@[simp] theorem faultFrameHom_apply (F : P.Loc → Symp Q F2) : P.faultFrameHom F = P.outFrame 0 F :=
+  rfl
+
+@[simp] theorem faultFlipHom_apply (F : P.Loc → Symp Q F2) : P.faultFlipHom F = P.flipIn 0 F :=
+  rfl
+
 end Linear
 
 section Blocks
@@ -325,32 +347,86 @@ theorem isBlockGPP_GCP_of_single (k : Kind) (V : Submodule F2 (Symp G.B F2))
     (fun l p hp hs j => by rw [Frag.nFaults_single _ l p hp]; exact h1 l p hp hs j)
     φ.1 φ.2 hφ
 
+/-- The output of the faults alone is additive in the faults when the rule is additive. -/
+theorem faultOut_add (k : Kind)
+    (htr : ∀ ρ ρ', G.track k 0 (ρ + ρ') = G.track k 0 ρ + G.track k 0 ρ')
+    (F F' : (G.gate k).Loc → Symp (Fin k.arity × G.B ⊕ G.GAnc) F2) :
+    G.faultOut k (F + F') = G.faultOut k F + G.faultOut k F' := by
+  have h1 := (G.gate k).outFrame_add 0 0 F F'
+  have h2 := (G.gate k).flipIn_add 0 0 F F'
+  rw [add_zero] at h1 h2
+  rw [faultOut, h1, h2, restrictInl_add, htr, faultOut, faultOut]
+  abel
+
+/-- The output of the faults alone, as an additive map, for an additive rule. -/
+def faultOutHom (k : Kind)
+    (htr : ∀ ρ ρ', G.track k 0 (ρ + ρ') = G.track k 0 ρ + G.track k 0 ρ') :
+    ((G.gate k).Loc → Symp (Fin k.arity × G.B ⊕ G.GAnc) F2) →+ Symp (Fin k.arity × G.B) F2 where
+  toFun := G.faultOut k
+  map_zero' := G.faultOut_zero k (by simpa using htr 0 0)
+  map_add' := G.faultOut_add k htr
+
+/-- **Block-wise GPP and GCP of a gate gadget with an additive rule, for every `t`**
+(Gottesman, Definitions 10.10 and 10.11; Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §3
+and §9). The hypotheses are those of `Gadgets.isBlockGPP_GCP_of_single` with an additive rule in
+place of `track k 0 0 = 0`: the output of the faults is then additive, the weight of a block is
+subadditive, and the single-fault bound gives at most `s` errors on every block for `s` faults
+(`Frag.additive_of_single`). -/
+theorem isBlockGPP_GCP_of_additive (k : Kind) (V : Submodule F2 (Symp G.B F2)) (t : ℕ)
+    (w : Symp (Fin k.arity × G.B) F2 →+ Symp (Fin k.arity × G.B) F2)
+    (hwV : ∀ e, (∀ j, blockFrame e j ∈ V) → ∀ j, blockFrame (w e) j ∈ V)
+    (hwD : ∀ e, (∀ j, blockFrame e j ∈ Symp.dual V) → ∀ j, blockFrame (w e) j ∈ Symp.dual V)
+    (hwt : ∀ f j, Symp.weight (blockFrame (w f) j) ≤ Symp.weight f)
+    (hw : ∀ e, restrictInl ((G.gate k).outFrame (extendInl e) 0) = w e)
+    (hfl : ∀ e ρ, G.track k 0 ((G.gate k).flipIn (extendInl e) 0 + ρ) = G.track k 0 ρ)
+    (htr : ∀ ρ ρ', G.track k 0 (ρ + ρ') = G.track k 0 ρ + G.track k 0 ρ')
+    (h1 : ∀ l p, p ≠ 0 → Symp.support p ⊆ ((G.gate k).op l).support →
+      ∀ j, Symp.weight (blockFrame (G.faultOut k (Pi.single l p)) j) ≤ 1) :
+    IsBlockGPP (G.gateGadget k) V t ∧ IsBlockGCP (G.gateGadget k) V t w := by
+  refine isBlockGPP_GCP_of_out _ V t w hwV hwD hwt (fun φ => G.faultOut k φ.1)
+    (G.gateGadget_out k w hw hfl) fun φ _ => ?_
+  exact (G.gate k).additive_of_single (G.faultOutHom k htr)
+    (fun r a => ∀ j, Symp.weight (blockFrame a j) ≤ r) (fun j => by simp)
+    (fun r s a b ha hb j => by
+      rw [blockFrame_add]; exact (Symp.weight_add_le _ _).trans (add_le_add (ha j) (hb j)))
+    h1 φ.1 φ.2
+
+theorem prepGadget_out (k : Kind) (φ : (G.gate k).Branch) :
+    (G.prepGadget k).out φ = G.faultOut k φ.1 := by
+  change restrictInl ((G.gate k).outFrame (extendInl 0) φ.1) +
+    G.track k 0 ((G.gate k).flipIn (extendInl 0) φ.1) = _
+  rw [extendInl_zero]; rfl
+
+/-- **PPP and PCP of a preparation gadget from fault sets** (Gottesman, Definitions 10.13 and
+10.14, any `t`): the output of every set `S` of at most `t` faulty locations passes the
+`#S`-filter of the stabilizer space `W` and decodes with `t` errors to the target stabilizer
+space `T`. The rule of a preparation is in general not additive (it decodes the record of the
+verification), so the check runs over fault sets, not single faults. -/
+theorem isPPP_PCP_of_faultSets (k : Kind) (W T : Submodule F2 (Symp (Fin k.arity × G.B) F2))
+    (t : ℕ)
+    (h : ∀ S : Finset (G.gate k).Loc, #S ≤ t → ∀ p, (G.gate k).IsFaultSet S p →
+      PassesFilter W #S (G.faultOut k ((G.gate k).faultSet S p)) ∧
+        Decodes T t (G.faultOut k ((G.gate k).faultSet S p)) 0) :
+    (G.prepGadget k).IsPPP W t ∧ (G.prepGadget k).IsPCP T t := by
+  have key := (G.gate k).forall_nFaults_le_iff (t := t)
+    (Pr := fun n F => PassesFilter W n (G.faultOut k F) ∧ Decodes T t (G.faultOut k F) 0) |>.2 h
+  refine ⟨fun φ hφ => ?_, fun φ hφ => ?_⟩
+  · rw [prepGadget_out]; exact (key φ.1 φ.2 hφ).1
+  · rw [prepGadget_out]; exact (key φ.1 φ.2 hφ).2
+
 /-- **PPP and PCP of a preparation gadget from single faults** (`t = 1`): the frame tracked from
 the trivial flip vanishes, and the output of every single fault passes the `1`-filter of the
-stabilizer space `W` and decodes with one error to the target stabilizer space `T`. -/
+stabilizer space `W` and decodes with one error to the target stabilizer space `T`. This is
+`Gadgets.isPPP_PCP_of_faultSets` at `t = 1`. -/
 theorem isPPP_PCP_of_single (k : Kind) (W T : Submodule F2 (Symp (Fin k.arity × G.B) F2))
     (h0 : G.track k 0 0 = 0)
     (h1 : ∀ l p, p ≠ 0 → Symp.support p ⊆ ((G.gate k).op l).support →
       PassesFilter W 1 (G.faultOut k (Pi.single l p)) ∧
         Decodes T 1 (G.faultOut k (Pi.single l p)) 0) :
-    (G.prepGadget k).IsPPP W 1 ∧ (G.prepGadget k).IsPCP T 1 := by
-  have hout : ∀ φ : (G.gate k).Branch, (G.prepGadget k).out φ = G.faultOut k φ.1 := fun φ => by
-    change restrictInl ((G.gate k).outFrame (extendInl 0) φ.1) +
-      G.track k 0 ((G.gate k).flipIn (extendInl 0) φ.1) = _
-    rw [extendInl_zero]; rfl
-  have key : ∀ φ : (G.gate k).Branch, (G.gate k).nFaults φ.1 ≤ 1 →
-      PassesFilter W ((G.gate k).nFaults φ.1) (G.faultOut k φ.1) ∧
-        Decodes T 1 (G.faultOut k φ.1) 0 := fun φ hφ =>
-    (G.gate k).induction_single
-    (Pr := fun F => PassesFilter W ((G.gate k).nFaults F) (G.faultOut k F) ∧
-      Decodes T 1 (G.faultOut k F) 0)
-    (by
-      rw [G.faultOut_zero k h0, Frag.nFaults_zero]
-      exact ⟨⟨0, by simp, by simp⟩, ⟨0, by simp, by simp⟩⟩)
-    (fun l p hp hs => by rw [Frag.nFaults_single _ l p hp]; exact h1 l p hp hs) φ.1 φ.2 hφ
-  refine ⟨fun φ hφ => ?_, fun φ hφ => ?_⟩
-  · rw [hout]; exact (key φ hφ).1
-  · rw [hout]; exact (key φ hφ).2
+    (G.prepGadget k).IsPPP W 1 ∧ (G.prepGadget k).IsPCP T 1 :=
+  G.isPPP_PCP_of_faultSets k W T 1 ((G.gate k).faultSets_le_one
+    (Pr := fun n F => PassesFilter W n (G.faultOut k F) ∧ Decodes T 1 (G.faultOut k F) 0)
+    (by rw [G.faultOut_zero k h0]; exact ⟨passesFilter_zero 0, decodes_zero_zero 1⟩) h1)
 
 end Gadgets
 

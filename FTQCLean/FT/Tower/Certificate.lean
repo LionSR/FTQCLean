@@ -174,7 +174,7 @@ theorem isFT : G.IsFT 1 Γ.V (fun k => ⇑(Γ.w k)) Γ.T (fun k ρ l => G.readou
   gate k hm hp := G.isBlockGPP_GCP_of_transversal k Γ.V 1 (Γ.gate_transversal k hm hp)
     (Γ.gate_track k hm hp) (Γ.w k) (Γ.gate_action k hm hp) (Γ.w_V k hm hp) (Γ.w_dual k hm hp)
   prep := Γ.prep
-  meas k hk := G.meas_of_decoder Γ.V k (Γ.str k) (Γ.part k) (Γ.dec k) (Γ.meas_read k hk)
+  meas k hk := G.meas_of_decoder Γ.V 1 k (Γ.str k) (Γ.part k) (Γ.dec k) (Γ.meas_read k hk)
     (Γ.meas_flip k hk) (Γ.part_le k hk) (Γ.dec_V k hk) (Γ.dec_dual k hk) (Γ.meas_single k hk)
 
 variable {Out : Type} [Fintype Out] [DecidableEq Out] {I : Type*} [Fintype I]
