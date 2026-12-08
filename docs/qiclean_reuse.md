@@ -26,12 +26,14 @@ How this map was made, and its limits.
   `FTQCLean/` and `skeleton/`; the occurrence count follows it. A file count includes the
   defining file.
 * A second agent was editing FTQCLean during the audit (`FT/Gadget/EffectiveChain.lean`,
-  `Clifford/Universality/`, `Stabilizer/BPT/`). Files added after the snapshot are not covered.
+  the qubit universality files, since merged into `FT/Universality*.lean`, and
+  `Stabilizer/BPT/`). Files added after the snapshot are not covered.
 
 Present state of reuse (after steps 1–6, 2026-12-08, every step checked by a full `lake build`):
 17 FTQCLean files import QICLean directly. FTQCLean has 68,097 Lean lines; steps 2–6 removed
 653 net lines (step 2: 27, step 3: 20, step 4: 50, step 5: 546, step 6: 10). Section 0 records
 what was done and what was skipped; section 6 is the list of what QICLean should receive next.
+QICLean is now pinned at `ece1340b`, which contains the first batch of section 6.
 The tables of section 3 are the original audit and are not rewritten; where they disagree with
 section 0, section 0 is the checked state.
 
@@ -42,13 +44,13 @@ Every "same definition" claim used below was checked by compiling, not by readin
 ### Step 2 — scalar and two-point helpers: done
 
 * Done: the private `sum_F2` in `Clifford/Matrix/Gates.lean`, `FT/MagicM.lean`,
-  `FT/TransversalV.lean`, `FT/Gadget/SteaneEC.lean`, `FT/GateTeleportation.lean`, and
+  `FT/TransversalV.lean`, `FT/Gadget/SteaneEC.lean` (since deleted), `FT/GateTeleportation.lean`, and
   `sum_zmod_two`, `zmod_two_cases` in `Quantum/Channel/Noise.lean`, replaced by one public
   `F2.sum_univ_two` (`Binary/F2.lean`, a restatement of `Fin.sum_univ_two`: `rw [Fin.sum_univ_two]`
   does not fire on sums over `ZMod 2`) and the existing `F2.eq_zero_or_eq_one`.
 * Done: the private `1/√2` helpers (`inv_sqrt_two_mul_self` in `Gates.lean` and
   `FT/CatState.lean`, `sqrt_two_inv_mul_self` in `FT/MagicM.lean`, `inv_sqrt_two_sq(')` in
-  `Clifford/Universality/`, `star_inv_sqrt_mul_self` in `FT/GateTeleportation.lean`) replaced by
+  the qubit universality files, `star_inv_sqrt_mul_self` in `FT/GateTeleportation.lean`) replaced by
   `Complex.invSqrtTwo_mul_self`, `invSqrtTwo_sq`, `ofReal_sqrt_inv_mul_self`, `star_invSqrt`,
   `invSqrt_mul_self`. Note: `Complex.invSqrtTwo` is an `abbrev` of a `def`, so its lemmas do not
   rewrite `(↑√2)⁻¹` syntactically; they are used through a typed `have`.
@@ -485,79 +487,56 @@ check of TNLean's uses.
 
 ## 6. What QICLean should receive next (class B, checked list after steps 2–6)
 
-Each item is a declaration that FTQCLean now keeps only because QICLean lacks it; the FTQCLean
-file names the target in its module docstring. Once QICLean has an item, the FTQCLean copy is
-deleted. "Errors" vocabulary must be renamed on the way up.
+Each item is a declaration that FTQCLean keeps only because QICLean lacks it; the FTQCLean file
+names the target in its module docstring. Once QICLean has an item, the FTQCLean copy is
+deleted. "Errors" vocabulary is renamed on the way up.
 
-`QICLean/Algebra/Kronecker/PiKronecker.lean` (from `FTQCLean/Quantum/Register/PiKronecker.lean`
-and `Quantum/Channel/Noise.lean`):
+**Done.** QICLean commit `6b89eefb` (in the pinned revision `ece1340b`) received the following,
+and FTQCLean now uses the QICLean declarations:
 
-* `Matrix.piKronecker_update_apply`, `piKronecker_update_add`, `piKronecker_update_smul_eq_smul`,
-  `piKronecker_pi_smul`, `piKronecker_one_add`;
-* `piKronecker_eq_smul_piKronecker_ite` (`Noise.lean`);
-* `Matrix.single_eq_piKronecker` (`Quantum/Code/Bounds.lean`).
+* `Algebra/Kronecker/PiKronecker.lean`: `Matrix.piKronecker_update_apply`,
+  `piKronecker_update_add`, `piKronecker_update_smul_eq_smul`, `piKronecker_pi_smul`,
+  `piKronecker_one_add`, `piKronecker_eq_smul_piKronecker_ite`, `single_eq_piKronecker`,
+  `span_range_piKronecker`;
+* `Algebra/Kronecker/Vectors.lean`: `Matrix.kronecker_mulVec_vecKronecker`,
+  `replicateCol_mul_one_mul_conjTranspose`, `kronecker_mul_vecMulVec_mul`,
+  `partialTraceRight_vecMulVec_vecKronecker`;
+* `ManyBody/Sites/RegionMatrix.lean` and the new `Placement/RegionMatrixPlace.lean`:
+  `sum_cutEquiv`, `trace_place_mul`, `regionMatrix_add`, `regionMatrix_smul`,
+  `regionMatrix_conjTranspose`, `regionMatrix_place`, `sum_piecewise_eq_trace`,
+  `eq_zero_of_regionMatrix_eq`;
+* `ManyBody/Sites/Support.lean` and `Placement/Basic.lean`: the closure lemmas
+  `IsSupportedOn.apply_eq_zero`, `.zero`, `.add`, `.smul`, `.neg`, `.sub`, `.conjTranspose`,
+  `.inter`, `.submatrix_equiv`, `.exists_eq_smul_one_of_empty`, `isSupportedOn_univ`,
+  `supportedOperators_inter`, `place_piKronecker`;
+* the new `ManyBody/Sites/LeastSupport.lean`: `Matrix.opSupport`, `Matrix.opWeight` and their
+  lemmas, and `ManyBody.weightAtMostOperators` (FTQCLean's `siteErrors`);
+* `ManyBody/Sites/Block.lean`: `prodBlockConfigEquiv` (FTQCLean's `Register.blocks`);
+* `Channel/POVM/Helstrom.lean`: `IsProbDist`, `totalVariationDistance_eq_half_mul`,
+  `totalVariationDistance_self`, `totalVariationDistance_triangle`, `sum_abs_sub_le_two`,
+  `totalVariationDistance_le_one`, `totalVariationDistance_map_le`,
+  `totalVariationDistance_mixture_le`.
 
-`QICLean/Algebra/Kronecker/Vectors.lean` (from `FT/Threshold/StarCorrect.lean`,
-`FT/Gadget/EffectiveChain.lean`, `FT/Gadget/UnitaryDecoder.lean`):
+**Remaining.**
 
-* `Matrix.kronecker_mulVec_vecKronecker` (rectangular);
-* `replicateCol_mul_one_mul_conjTranspose`, `kronecker_mul_vecMulVec_mul`;
-* `partialTraceRight_vecMulVec_vecKronecker`.
-
-`QICLean/Channel/Schmidt/UhlmannIsometry.lean` (from `FT/Gadget/UnitaryDecoder.lean`), after
-checking the existing Uhlmann lemmas: `eq_smul_of_star_dotProduct_eq`,
-`exists_mulVec_vecKronecker_eq_of_partialTraceRight`.
-
-`QICLean/ManyBody/Sites/Placement/PlaceAlong.lean` (from `Clifford/Matrix/Gates.lean`):
-`placeAt_mul_comm` (operators placed at distinct sites commute; FTQCLean's `onSite_mul_comm`).
-
-`QICLean/ManyBody/Sites/RegionMatrix.lean` (from `FTQCLean/Quantum/Register/RegionMatrix.lean`
-and `Quantum/Code/Singleton.lean`):
-
-* `ManyBody.sum_cutEquiv`, `trace_place_mul`, `regionMatrix_add`, `regionMatrix_smul`,
-  `regionMatrix_conjTranspose`, `regionMatrix_place`;
-* `sum_piecewise_eq_trace`, `eq_zero_of_regionMatrix_eq` (`Singleton.lean`).
-
-`QICLean/ManyBody/Sites/Support.lean` (from `FTQCLean/Quantum/Register/Support.lean`):
-
-* make `isSupportedOn_one`, `IsSupportedOn.mul_apply` public; add `IsSupportedOn.apply_eq_zero`,
-  `.zero`, `.add`, `.smul`, `.neg`, `.sub`, `.conjTranspose` with the weaker instance arguments
-  FTQCLean uses, `isSupportedOn_univ`, `IsSupportedOn.exists_eq_smul_one_of_empty`;
-* `IsSupportedOn.inter`, `supportedOperators_inter`;
-* `IsSupportedOn.submatrix_equiv` (the `submatrix (· ∘ e)` form, no instance arguments; a
-  corollary of `reindex_siteConfigurationEquiv_mem_supportedOperators`);
-* `place_piKronecker` (`place S (⨂ L) = ⨂ (L on S, 1 off S)`).
-
-`QICLean/ManyBody/Sites/Placement/` (from `Quantum/Code/Equivalence.lean`, `FT/Transversal.lean`):
-`piKronecker_mul_place_mul_piKronecker`, `IsSupportedOn.piKronecker_mul_mul_piKronecker`, and
-the generic part of `isSupportedOn_conj_transversal1` (conjugation by a product of unitaries
-preserves support).
-
-New `QICLean/ManyBody/Sites/LeastSupport.lean` (from `Support.lean`, `Quantum/Code/Bounds.lean`):
-
-* `Matrix.opSupport`, `isSupportedOn_opSupport`, `opSupport_subset_iff`,
-  `opSupport_conjTranspose`, `opSupport_mul_subset`, `opSupport_eq_empty_iff`;
-* `Matrix.opWeight`, `opWeight_le_iff`, `IsSupportedOn.opWeight_le`, `opWeight_le_card`,
-  `opWeight_conjTranspose`, `opWeight_mul_le`, `opWeight_one`;
-* `siteErrors` and its lemmas (`IsSupportedOn.mem_siteErrors`, `siteErrors_eq_span`,
-  `siteErrors_mono`, `one_mem_siteErrors`, `conjTranspose_mem_siteErrors`, `siteErrors_eq_top`,
-  `mul_mem_siteErrors`, `siteErrors_add_le_span_mul`, and from `Bounds.lean`
-  `siteErrors_eq_span_piKronecker_basisWithOne`, `finrank_siteErrors`) under a neutral name such
-  as `weightAtMostOperators`; FTQCLean then keeps `siteErrors` as an `abbrev`.
-
-`QICLean/ManyBody/Sites/Block.lean` (from `FTQCLean/Quantum/Register/Blocks.lean`):
-`Register.blocks` as the product case `V = κ × ι`, `f = Prod.fst` of `blockConfigEquiv`, with a
-definitional form `(∀ p, X p) ≃ ∀ k i, X (k, i)`; then step 5's last item can be done.
-
-`QICLean/Channel/POVM/Helstrom.lean`, or a new `QICLean/Probability/TotalVariation.lean` that
-`Helstrom.lean` imports (from `FTQCLean/ForMathlib/Probability/TotalVariation.lean`):
-`IsProbDist`, `totalVariationDistance_eq_half_mul`, `totalVariationDistance_self`,
-`totalVariationDistance_triangle`, `sum_abs_sub_le_two`, `totalVariationDistance_le_one`,
-`totalVariationDistance_map_le`, `totalVariationDistance_mixture_le`.
-
-Unchanged from section 5, steps 7–10 (not touched by steps 2–6): the product basis
-(`withOneFamily`, `basisWithOne`), the `star_dotProduct` family, the rank lemmas,
-`Submodule.projMatrix`, `exists_smul_eq_of_forall_conj_eq`, the sharper connected-set count,
-the Kraus lemmas of `Correction.lean`, no-cloning, the Weyl operators, and the named channels.
-(`KrausFamily.comp`, `mixture`, `isTP_iff_forall_trace_map` and `map_posSemidef` of step 8 are
-already in QICLean's `Channel/KrausMap/KrausFamilyComp.lean` and `KrausFamilyMixture.lean`.)
+* `ManyBody/Sites/Support.lean`: make `isSupportedOn_one` and `IsSupportedOn.mul_apply` public
+  (still private in QICLean; `FTQCLean/Quantum/Register/Support.lean` keeps the identity lemma).
+* `Channel/Schmidt/UhlmannIsometry.lean` (from `FT/Gadget/UnitaryDecoder.lean`), after checking
+  the existing Uhlmann lemmas: `eq_smul_of_star_dotProduct_eq`,
+  `exists_mulVec_vecKronecker_eq_of_partialTraceRight`.
+* `ManyBody/Sites/Placement/PlaceAlong.lean`: `placeAt_mul_comm` (operators placed at distinct
+  sites commute); FTQCLean has it as `onSite_mul_comm` in `Clifford/Matrix/Gates.lean`,
+  `Clifford/QuditClifford.lean` and, privately, `FT/Universality.lean`.
+* `ManyBody/Sites/Placement/` (from `Quantum/Code/Equivalence.lean`, `FT/Transversal.lean`):
+  `piKronecker_mul_place_mul_piKronecker`, `IsSupportedOn.piKronecker_mul_mul_piKronecker`, and
+  the generic part of `isSupportedOn_conj_transversal1` (conjugation by a product of unitaries
+  preserves support).
+* `ManyBody/Sites/LeastSupport.lean`: the dimension count of `weightAtMostOperators` through the
+  product basis (`siteErrors_eq_span_piKronecker_basisWithOne`, `finrank_siteErrors` in
+  `Quantum/Code/Bounds.lean`).
+* Unchanged from section 5, steps 7–10: the product basis (`withOneFamily`, `basisWithOne`), the
+  `star_dotProduct` family, the rank lemmas, `Submodule.projMatrix`,
+  `exists_smul_eq_of_forall_conj_eq`, the sharper connected-set count, the Kraus lemmas of
+  `Correction.lean`, no-cloning, the Weyl operators, and the named channels.
+  (`KrausFamily.comp`, `mixture`, `isTP_iff_forall_trace_map` and `map_posSemidef` of step 8 are
+  already in QICLean's `Channel/KrausMap/KrausFamilyComp.lean` and `KrausFamilyMixture.lean`.)

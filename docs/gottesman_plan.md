@@ -1,7 +1,8 @@
 # Plan: formalizing Gottesman's book, coordinated with Trivedi's course notes
 
-**Status.** Plan, written 2026-12-07. It records what the library covers today, what is missing,
-and the order of work. Coverage statements were obtained by counting the source lines of the
+**Status.** Plan, written 2026-12-07; the status of each work package was updated on
+2026-12-08 (§4). Section 3 is the count of 2026-12-07 and is not updated. It records what the
+library covered then, what was missing, and the order of work. Coverage statements were obtained by counting the source lines of the
 modules in `FTQCLean/`. Chapter and section titles of Gottesman's book are those of the contents
 pages of the draft dated 31 March 2026; individual numbered results have not yet been compared.
 
@@ -65,7 +66,7 @@ module text, a rough measure of how much of the chapter is touched.
 | 11 | Transversal gates: for stabilizer codes, the 7-qubit code, CSS codes and measurement | T1 Part 3 §2.1 | `FT/Transversal` (cited under Chapters 10, 12, 13) | 0 | Re-cite; 11.2–11.5 compared item by item |
 | 12 | Fault-tolerant Pauli measurement (12.1), Shor (12.2), Steane (12.3), Knill (12.4) error correction, efficiency (12.5) | T1 Part 3 §2.2–2.4; T1′ notes 12 | — (the 9 cites to "12.1" are about transversal gates) | 9 | The whole chapter |
 | 13 | Preparation of encoded stabilizer states (13.1), gate teleportation (13.2–13.3), Clifford eigenstates by measurement (13.4), magic state distillation (13.5) | T1 Part 3 §2.3; T1′ notes 11 | `Clifford/Hierarchy`, `FT/GateTeleportation`, `Codes/Quantum/TransversalInstances` | 30 | 13.1, 13.3, 13.4 |
-| 14 | Threshold theorem: adversarial errors, good and bad extended rectangles, correctness, incorrectness, probability of a bad rectangle, level reduction, concatenation | T1 Part 3 §1.3 | `FT/Threshold`, `FT/Counting` | 35 | The theorem is proved from an abstract level-reduction hypothesis. No concrete gadget set discharges it |
+| 14 | Threshold theorem: adversarial errors, good and bad extended rectangles, correctness, incorrectness, probability of a bad rectangle, level reduction, concatenation | T1 Part 3 §1.3 | `FT/Threshold`, `FT/Counting`, `FT/Tower` | 35 | 2026-12-07: proved from an abstract level-reduction hypothesis. Since then: the circuit-level tower `FT/Tower` (see W4) |
 | 15 | Assumptions re-examined: Solovay–Kitaev, short-range gates, slow measurement, fresh ancillas, parallelism, leakage, biased errors, non-Markovian errors | — | `FT/Noise/Amplitude` | 2 | Nearly all of the chapter (42 pages) |
 | 16 | Other topics in fault tolerance | — | — | 0 | Not written in the draft (section titles only) |
 | 17 | Topological codes: toric and surface codes (17.1), decoding (17.2), fault tolerance with surface codes (17.3); 36 pages | T1 Part 2 §4–5; T1 outline, lattice surgery | `Stabilizer/HGP` (surface and toric codes as products) | 0 | The whole chapter |
@@ -109,7 +110,10 @@ for exclusion.
 Compare T1 Preliminaries (Defs 1.1–2.4, Thms 1.2–2.2) with QICLean. Open QICLean issues for
 what is missing. FTQCLean statements use QICLean's distance notions; nothing is restated.
 
-**W3. Fault-tolerant gadgets (large; the main work).**
+**W3. Fault-tolerant gadgets (large; the main work).** Status: items 1–6 done in the
+Kraus-family model `FT/Gadget/` for Pauli faults (Shor error correction for `t = 1`, Steane
+error correction, verified preparation, transversal gates and measurement), and as frame
+gadgets in `FT/Tower/FrameGadget.lean`; open items are in `docs/trivedi_coverage.md`.
 Order follows T1 Part 3 §2, which is the shortest complete path, with G Chapters 10–12 giving
 the general statements.
 
@@ -127,7 +131,13 @@ the general statements.
 Exit: for the [[7,1,3]] code, a complete gadget set for a universal gate set, each gadget
 proved to satisfy its condition.
 
-**W4. Instantiate the threshold theorem (medium; after W3).**
+**W4. Instantiate the threshold theorem (medium; after W3).** Status: the threshold theorem
+for concatenation by a fixed set of gadgets is proved at circuit level
+(`FTQCLean.Tower.Gadgets.toleratesRate_iterate`, `FT/Tower/Threshold.lean`, `t = 1`), with no
+hypothesis on the circuit or on a level, under six hypotheses on the fixed fragments. For the
+[[7,1,3]] gadgets of `FT/Tower/Concrete/` (in progress), well-formedness and the
+error-correction, gate and preparation parts of fault tolerance are proved; the measurement
+part and the four logical and tracking hypotheses are not. The exit below is not yet reached.
 Show that the W3 gadget set for [[7,1,3]] satisfies the level-reduction hypothesis of
 `FT/Threshold/LevelReduction`: good extended rectangles are correct (T1 §1.3, G Chapter 14).
 Exit: a threshold theorem with no hypothesis about gadgets, for concatenated [[7,1,3]], under
@@ -135,7 +145,9 @@ local stochastic noise, with an explicit lower bound on the threshold from the c
 malignant pairs of locations. This is the first statement in the library that a reader would
 call "the threshold theorem".
 
-**W5. Topological codes (medium; independent of W3–W4).**
+**W5. Topological codes (medium; independent of W3–W4).** Status: items 1–4 done
+(`Codes/Quantum/ToricLattice`, `Planar`, `PlanarHoles`, `Rotated`; the rotated code of odd
+distance with its exact parameters is `rotatedSurfaceCode`); items 5–6 open.
 Sources: G Chapter 17 for statements and numbering, T1 Part 2 §4–5 for the explicit lattice
 constructions.
 
@@ -149,7 +161,9 @@ constructions.
    homology classes, without an algorithm.
 6. Fault tolerance with surface codes (G 17.3), after W3.
 
-**W6. Chain complexes and high-rate codes (large; independent of W3–W4).**
+**W6. Chain complexes and high-rate codes (large; independent of W3–W4).** Status: items 1–6
+done as far as the notes go (the distance of quantum Tanner codes is not in the notes); the
+chain complexes are bridged to `BasedComplex` of `Stabilizer/Homological`.
 Sources: T1 Part 2 §6 and T2, then the papers. The book has no chapter on this.
 
 1. CSS codes as three-term complexes over `F₂`; homology and cohomology; `k` and `d` in

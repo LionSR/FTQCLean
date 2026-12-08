@@ -594,7 +594,9 @@ theorem hammingNorm_col_hgpHZ_inr {r₁ n₁ r₂ n₂ : Type*}
     rfl
   rw [hcol, hammingNorm_comp_equiv, hammingNorm_col_hgpHX_inr]
 
-/-- LDPC row-weight preservation for `hgpHX`. -/
+/-- LDPC row-weight preservation for `hgpHX`: a check has weight at most the sum of a row weight
+of `H₁` and a column weight of `H₂`. Trivedi's notes (NAT3045 (2026), Part 2, Theorem 6.7) print
+the maximum instead of the sum; recorded in `docs/paper-gaps/trivedi_hgp_check_weight.tex`. -/
 theorem rowWeightLe_hgpHX {r₁ n₁ r₂ n₂ : Type*}
     [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂]
     [DecidableEq r₁] [DecidableEq n₂]

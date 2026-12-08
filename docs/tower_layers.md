@@ -1,0 +1,139 @@
+# Layers of the threshold tower
+
+`FTQCLean/FT/Tower/` proves the threshold theorem for a tower of circuits
+`k ↦ pauliModel (compile^[k] C₀)` from hypotheses on the gadget fragments of one block
+(`Gadgets.toleratesRate_iterate`). This file fixes the layers through which a code and its
+gadgets discharge those hypotheses. The rule: everything that does not mention a particular
+code is proved once, for every code and every fragment; a code instance consists of
+definitions and of finite checks, and of nothing else.
+
+## Layer 0: circuits and their semantics (done)
+
+`Circuit`, `Propagation`, `ZInput`, `Reduction`, `Compile`, `CompileWellFormed`, `Tower`.
+Fragments `Frag Q`, circuits `Circ Out`, the noisy model `pauliModel`, the record law
+`recLaw`, the branch operator `locOp`, the frame calculus (`Op.act`, `Op.bit`, `outFrame`,
+`flipIn`, all `F₂`-linear), the compiler and its extended rectangles.
+
+## Layer 1: the two reductions (done)
+
+* Frame side (`Rectangles` … `FrameReduction`): `IsFT`, `IsFrameLogical`, `IsTracked R Rec`
+  and `RecordsIdeal` give frame covariance on truncated extended rectangles.
+* Quantum side (`Noiseless/*`): `IsLogical` gives the simulation relation, hence the
+  noiseless simulation, and `IsLogical.SupportedIn R Rec` gives `RecordsIdeal`.
+* `Threshold`: the theorem, with the six hypotheses `IsWellFormed`, `IsFT`,
+  `IsFrameLogical`, `IsTracked`, `IsLogical`, `SupportedIn`.
+
+## Layer 2: generic discharge of the hypotheses (to build)
+
+Each item is a theorem about an arbitrary fragment or an arbitrary stabilizer code.
+
+### 2a. Single-fault reduction
+
+The output frame and the record flip of a fragment are additive in the input frame and in
+the fault labels. Hence, for `t = 1`, every property of `IsFT` (ECRP, ECCP, block GPP and
+GCP, PPP, PCP, MCP) follows from its instances with
+
+* no fault and an arbitrary input passing the filter, and
+* one faulty location carrying one Pauli on the qubits of that location, and the trivial
+  input,
+
+and the input may be taken modulo the stabilizer group (one representative per syndrome and
+logical class). Statement: `Frag`-level lemmas `eq_zero_or_single_of_nFaults_le_one`,
+`outFrame_add`, `flipIn_add`, and for each property a theorem
+`IsX_of_single` whose hypotheses quantify over `Loc × (Pauli labels of one location)` and
+over coset representatives only. Lives in `FT/Tower/SingleFault.lean`; the present
+`Concrete/Sim.lean` statements move there in generic form.
+
+### 2b. Transversal gadgets
+
+For a stabilizer space `V` on a block `B` and a kind `k`, the fragment
+`Frag.transversal k π` applies the elementary operation on every qubit (for `CNOT`,
+qubit by qubit between two blocks; `π` an optional permutation of the block, an optional
+exponent for `S`). Theorems, for every such fragment:
+
+* block GPP holds outright (a transversal operation maps weight per block to weight per
+  block);
+* block GCP with logical action `w` holds as soon as the elementary symplectic action maps
+  `V` into `V` blockwise and induces `w` on logical frames;
+* MCP for a transversal measurement of a CSS code whose readout is a parity of the decoded
+  outcome string;
+* the corresponding `IsLogical` field: the product unitary maps the encoder to the encoder
+  composed with the logical gate, with no junk;
+* well-formedness, `IsTracked` (the tracked frame is the propagated frame, there is no
+  record) and `SupportedIn` (trivially).
+
+A code instance then supplies, per transversal gate, one finite check on generators.
+`FT/Tower/Transversal.lean`.
+
+### 2c. Stabilizer semantics of fragments
+
+A fragment of preparations, Clifford gates and Pauli measurements, applied to an input in
+the joint eigenspace of commuting Paulis, is described by a tableau update. To prove, for
+the full gate set of `Kind` (including `H` and `S`, signs and phases included, not only CSS
+masks):
+
+* `tableau_sound`: if the tableau run from a list `I` of signed Paulis returns `F`, then
+  for every record `τ` the vector `locOp τ * A` satisfies `F` (signs affine in `τ`)
+  whenever `A` satisfies `I`;
+* determinism: a measurement whose Pauli lies in the tracked group up to sign contributes a
+  *detector*, an affine function of the record that vanishes on every record of nonzero
+  amplitude;
+* uniqueness: two vectors satisfying the same maximal tableau are proportional;
+* norm: `∑ τ, (locOp τ)ᴴ * locOp τ = 1`.
+
+From these, one theorem
+`isLogical_of_tableau`: given an encoding isometry `enc` with its stabilizer and logical
+generators, and a tableau run of the fragment on (generators of `enc`) ∪ (fresh qubits)
+whose result is (generators of the output encoder, with the frame predicted by `track`) ∪
+(ancilla and measured-qubit operators), the fragment satisfies its field of `IsLogical`,
+with junk defined generically from the ancilla part, and `SupportedIn` holds for
+`R :=` the records on which all detectors vanish. So `R` and `Rec` are not chosen per code:
+they are the detector-consistent records of the fragment.
+`FT/Tower/Tableau/{Signed,Run,Sound,Unique,Logical}.lean`; the present
+`LogicalCheck/{Cov,Engine,EngineSound,Unique}.lean` are the CSS prototype of this layer.
+
+### 2d. Tracking rules
+
+`IsTracked R Rec` for the detector-consistent `R`, `Rec` of 2c, for every gadget whose
+classical rules have the form "propagated frame plus a correction that is a function of
+the syndromes (the detector values and decoded parities) of the record": covariance under
+the input frame is the frame calculus, additivity on `R` holds because the syndromes of a
+record in `R` vanish. `FT/Tower/Tracking.lean`.
+
+### 2e. Reflection
+
+The abstract functions (`outFrame`, `flipIn`, the tableau run, filters, decoders) are
+stated over `Symp` and finite types; kernel evaluation needs lists and bit masks. One
+generic bridge: a numbering `Num` of the qubits of a fragment, computable mirrors of the
+functions above, and equalities between the mirrors and the abstract functions, proved once.
+A check is then a `decide` on a closed term. Long fragments are checked in chunks composed
+by the soundness theorems. `FT/Tower/Reflect/*.lean`; `Concrete/Sim.lean` is the present
+prototype.
+
+## Layer 3: constructions for families of codes (to build, after layer 2)
+
+* CSS codes: transversal `CNOT` and transversal measurements from 2b with no code-specific
+  check; Steane error correction and verified preparation of `|0̄⟩`, `|+̄⟩` as functions of
+  the two classical codes and of an encoding circuit, non-adaptive (verification outcomes
+  enter the frame), with their fault tolerance reduced by 2a to a finite check per code.
+* A certificate: `structure Gadgets.Certificate` bundling the definitions and the decidable
+  checks of layers 2a to 2e, with
+  `Gadgets.Certificate.toleratesRate : … → ToleratesRate I (fun k => pauliModel (G.compile^[k] C₀)) p`.
+
+## Layer 4: instances
+
+One directory per code (`FT/Tower/Steane/`): the fragments, the certificate, the numerical
+threshold. No lemma in an instance directory is about anything but the instance; a lemma
+that would apply to another code belongs to layer 2 or 3.
+
+## Relation to the rest of the library
+
+* `FT/ExRec/*`, `FT/GenericThreshold.lean`: the one-block, frame-level level reduction for
+  abstract gadgets with a fault count; levels of a tower are hypotheses there. Layer 1
+  replaces that hypothesis for gadgets that are fragments.
+* `FT/FrameGadgets.lean`, `FT/FTProtocol.lean`: the gadget properties in the frame model;
+  `IsFT` is stated in that vocabulary, with block filters for two-block gates.
+* `Clifford/Circuit.lean`, `Clifford/StandardEncoder.lean`, `Semantics/CircuitBridge.lean`:
+  stabilizer circuits and their semantics for the flat circuit type. Layer 2c is stated for
+  `Frag`, and uses these where a statement already exists there (Clifford action on Paulis,
+  encoders of stabilizer codes), instead of a second copy.

@@ -49,6 +49,8 @@ protocol in the notes "Clifford unitaries, universal computation with magic stat
 * `FT.Magic.vGate_eq_single`, `FT.Magic.vGate_mulVec_magicM`, `FT.Magic.vGate_mul_self`,
   `FT.Magic.conjTranspose_vGate`, `FT.Magic.vGate_eq_pauliX_add_pauliY`,
   `FT.Magic.half_one_add_vGate`: the properties of `V` and `|M⟩`.
+* `FT.Magic.magicM_eq_smul_magicStateT`: `|M⟩` is the magic state `R_{π/8}|+⟩` of
+  `FTQCLean.FT.GateTeleportation` up to a global phase.
 -/
 
 open Matrix

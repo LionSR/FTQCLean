@@ -20,6 +20,10 @@ the effect of a single-qubit error on the cat state as in the notes: a `Z` error
 turns `|cat⟩` into `|cat⁻⟩` (so `Z_i |cat⟩ = Z_j |cat⟩`), an `X` error gives `X_i |cat⟩`, and a
 `Y` error gives `i X_i |cat⁻⟩`.
 
+This is the one definition of the cat state in the library: the state `Gadget.catState w` of
+`FTQCLean.FT.Gadgets`, used with the cat-state stabilizer `Gadget.catStab w` of Gottesman's
+Section 11.1, is `catState (Fin w) 0`.
+
 Source: R. Trivedi, NAT3045 lecture notes (2026), Part 3, §2.2 (the stabilizers
 `S_cat = {Z₁Z₂, …, Z_{n−1}Z_n, X₁⋯X_n}` and the list of single errors on `|cat⟩`).
 

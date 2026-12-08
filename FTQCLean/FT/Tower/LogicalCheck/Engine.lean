@@ -74,7 +74,7 @@ structure SP where
   sc : Bool
   /-- The locations whose outcomes enter the sign. -/
   sr : ℕ
-  deriving DecidableEq, Inhabited
+  deriving DecidableEq, Inhabited, Repr
 
 /-- The product of two signed Pauli operators of the same type. -/
 def SP.mul (a b : SP) : SP := ⟨a.isX, a.mq ^^^ b.mq, a.mp ^^^ b.mp, a.sc ^^ b.sc, a.sr ^^^ b.sr⟩
