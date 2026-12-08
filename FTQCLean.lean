@@ -433,3 +433,10 @@ import FTQCLean.FT.HilbertShorEC
 import FTQCLean.FT.HilbertVerifiedPrep
 import FTQCLean.FT.Threshold.OverheadBookkeeping
 import FTQCLean.Stabilizer.ConvolutionalGeneral
+import FTQCLean.FT.HilbertCatMeasurement
+import FTQCLean.FT.HilbertCatPreparation
+import FTQCLean.FT.HilbertMeasGadgets
+import FTQCLean.FT.Tower.PauliCircuit
+import FTQCLean.FT.Tower.QuantumThreshold
+import FTQCLean.FT.Tower.Steane
+import FTQCLean.FT.Tower.SteaneGadgets
