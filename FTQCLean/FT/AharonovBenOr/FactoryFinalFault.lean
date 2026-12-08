@@ -96,7 +96,8 @@ private theorem workOp_mul (E F : Matrix Basis Basis ℂ) :
   unfold workOp
   rw [← lift_mul, Matrix.submatrix_mul_equiv]
 
-private noncomputable def projectReport (f : Word) : Matrix Work Work ℂ :=
+/-- Read the actual final flag word in the computational basis. -/
+noncomputable def projectReport (f : Word) : Matrix Work Work ℂ :=
   Matrix.diagonal fun x => if PairedReplacement.flags p x.1.2 = f then 1 else 0
 
 private noncomputable def byBank (B : Matrix (Bank I p) (Bank I p) ℂ) :
@@ -544,16 +545,10 @@ theorem factoryBranch_outputSlice (α : Word) (ha : Function.Injective α)
     apply tailKet_accepts p α h₀ 0 ψ (⟨⟨⟨r, 0⟩, v⟩, raw⟩ : TailInput R I p)
     rw [ht]
     exact mul_ne_zero hz hn
-  have hnative : ((nativeBeforeTail p R α ha h₀ e 0).submatrix (tailLayout p).symm id) *ᵥ ψ =
-      inputKet p (syndromeTarget C) η := by
-    rw [show (id : R → R) = Equiv.refl R from rfl, Matrix.submatrix_mulVec_equiv]
-    change (nativeBeforeTail p R α ha h₀ e 0 *ᵥ ψ) ∘ (tailLayout p).symm = _
-    rw [nativeBeforeTail_mulVec p α ha h₀ e hm]
-    simpa only [Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id] using ht
   obtain ⟨j, hj, hslice⟩ := branch_outputSlice p (C : Set Word) (D : Set Word) fault
     (syndromeTarget C) η hη
   refine ⟨j, hj, fun f out s => ?_⟩
-  rw [factoryBranch, ← Matrix.mulVec_mulVec, hnative]
+  rw [factoryBranch, ← Matrix.mulVec_mulVec, nativeTailInput_mulVec p α ha h₀ e hm, ht]
   exact hslice f out s
 
 end FTQCLean.AharonovBenOr.FinalFactoryFault

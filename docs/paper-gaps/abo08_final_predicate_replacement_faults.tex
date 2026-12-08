@@ -2,7 +2,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage[colorlinks=true,urlcolor=blue]{hyperref}
 \newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
-\title{One located fault in the final paired factory tail}
+\title{Located single faults in the final paired factory tail}
 \author{}
 \date{}
 \begin{document}
@@ -11,14 +11,13 @@
 In the final stage of journal \S4.13.1, each paired predicate computes
 its indication on a private lane. The elementary controlled
 replacement uses that lane's physical flag and its own scratch.
-We consider two alternative fault locations. One is an addressed
+First consider two alternative fault locations. One is an addressed
 arithmetic gate in a resident paired predicate lane. The other is
 one of the eleven elementary swap gates at a coordinate. A replacement
 is an arbitrary linear operator confined to the declared ports.
-The copies feeding the final predicates and all earlier resource
-and interaction locations are ideal.
+All earlier resource and interaction locations are ideal.
 
-\section{Two faults considered separately}
+\section{Predicate and replacement locations}
 
 For a predicate fault, the original paired probe remains live. All
 intact lanes have flag zero on any probe pair in the ideal accepting
@@ -56,9 +55,50 @@ states this contract for every field-valued report.
 instantiates the theorem using the physical five-block probe circuit.
 It supplies the clean encoded zero first ket and the admissible
 coherent payload, so the retained block differs by an operator on
-at most one site. Reports need not all be zero. The statement does
-not model restart or infer a threshold. Faults in the final copy
-SUMs are a distinct location class outside this proof.
+at most one site. Reports can be nonzero in these two cases.
+
+\section{Final copy SUM locations}
+
+The final copy network copies each dit of both labelled probes into each
+resident lane. Split the actual addressed list at the unique replaced SUM.
+On every nonzero computational matrix entry, the original and copied probe
+dits agree with the incoming words away from the single labelled source dit.
+The two incoming words belong to the zero-label and double-degree probe
+codes. Every raw lane therefore passes the paired predicate with its single
+shared-coordinate budget, even if it has a different faulty dit from another
+lane. This uses support on the codes themselves at the input. An input
+which was already one coordinate from the codes has a different budget.
+
+\noindent\leanid{copyBranch_mulVec}\\
+composes the exact faulty copy matrix with the resident predicate bank,
+the elementary swap and the projector on the actual final flag word. The
+all-accept branch keeps both data words and appends clean swap scratch.
+Every other final report has zero amplitude. The unnormalized all-accept
+amplitude retains all coherent paths through the copies and any live
+reference. The probability follows from the replacement instrument's own
+normalization when one is supplied.
+
+\noindent\leanid{nativeCopyBranch_clean_blocks}\\
+instantiates the branch on the native earlier five-block circuit. It gives
+the clean zero-label factor on both data blocks and factors the live
+reference out of the modified probe and bank coefficient.
+
+\section{Coverage of the partial location index}
+
+\noindent\leanid{LocatedFault.branch}\\
+indexes the available physical branch operators for third and fourth probe
+preparation, the preliminary copying and predicate checks, an addressed
+weighted coupling cell, final copying, the final predicate and the
+elementary replacement. These branches have hypotheses and conclusions
+specific to their locations. For example, the two copy cases have a common
+zero-amplitude theorem for every final report other than all-accept.
+A complete elementary location certificate still needs the resource
+preparations for blocks one, two and five, the initial transversal SUMs,
+the weighted Fourier layers, and any preparation, readout and idle
+locations outside the declared schedules. The weighted coupling proof
+charges the entire addressed cell. Its elementary native decomposition
+and location accounting are separate obligations. The branch results by
+themselves supply no retry-rate or whole-factory threshold theorem.
 
 \section*{Source}
 D.~Aharonov and M.~Ben-Or, \emph{Fault-Tolerant Quantum Computation with
