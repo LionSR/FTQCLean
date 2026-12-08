@@ -69,18 +69,20 @@ def logicalFrameOfVectors (C : CSSCode ι) (x z : lam → ι → F2) (hx : ∀ j
   xbar_mem j := ofX_mem_normalizer_toStabCode_iff.2 (hx j)
   zbar_mem j := ofZ_mem_normalizer_toStabCode_iff.2 (hz j)
   isSymplecticFamily :=
-    { apply_x_x := fun i j => by simp [GenPauli.toSymp_ofX]
-      apply_z_z := fun i j => by simp [GenPauli.toSymp_ofZ]
-      apply_z_x_self := fun j => by simp [GenPauli.toSymp_ofX, GenPauli.toSymp_ofZ, hself]
-      apply_z_x_of_ne := fun i j hij => by
+    { apply_x_x := fun i j ↦ by simp [GenPauli.toSymp_ofX]
+      apply_z_z := fun i j ↦ by simp [GenPauli.toSymp_ofZ]
+      apply_z_x_self := fun j ↦ by simp [GenPauli.toSymp_ofX, GenPauli.toSymp_ofZ, hself]
+      apply_z_x_of_ne := fun i j hij ↦ by
         simp [GenPauli.toSymp_ofX, GenPauli.toSymp_ofZ, hne i j hij] }
   card_eq := hcard
 
+/-- The logical `X` operators of `logicalFrameOfVectors` are `X^{x j}`. -/
 @[simp] theorem logicalFrameOfVectors_xbar (C : CSSCode ι) (x z : lam → ι → F2) (hx hz hself hne
     hcard) (j : lam) :
     (C.logicalFrameOfVectors x z hx hz hself hne hcard).xbar j = Pauli.ofX (x j) :=
   rfl
 
+/-- The logical `Z` operators of `logicalFrameOfVectors` are `Z^{z j}`. -/
 @[simp] theorem logicalFrameOfVectors_zbar (C : CSSCode ι) (x z : lam → ι → F2) (hx hz hself hne
     hcard) (j : lam) :
     (C.logicalFrameOfVectors x z hx hz hself hne hcard).zbar j = Pauli.ofZ (z j) :=
@@ -99,7 +101,7 @@ theorem exists_logicalVectors (C : CSSCode ι) :
   obtain ⟨b, hbA, hsb, hAb, hb⟩ := exists_linearIndepOn_id_extension (K := F2)
     (t := (C.C_Z.dual : Set (ι → F2))) hs (hsC.trans C.orth)
   have hspanb : Submodule.span F2 b = C.C_Z.dual :=
-    le_antisymm (Submodule.span_le.2 hbA) (fun v hv => hAb hv)
+    le_antisymm (Submodule.span_le.2 hbA) (fun v hv ↦ hAb hv)
   -- the number of encoded qubits is `|b \ s|`
   have hcard : Nat.card ↥(b \ s) = C.toStabCode.numLogical := by
     have h1 := finrank_span_set_eq_ncard hb
@@ -119,13 +121,13 @@ theorem exists_logicalVectors (C : CSSCode ι) :
       ∀ v ∈ b, w ⬝ᵥ v = if v = (j : ι → F2) then 1 else 0 := by
     intro j
     obtain ⟨f, hf⟩ := LinearMap.BilinForm.exists_dual_apply_eq _ hb'
-      (fun v => if (v : ι → F2) = (j : ι → F2) then 1 else 0)
-    refine ⟨fun k => f (Pi.single k 1), fun v hv => ?_⟩
+      (fun v ↦ if (v : ι → F2) = (j : ι → F2) then 1 else 0)
+    refine ⟨fun k ↦ f (Pi.single k 1), fun v hv ↦ ?_⟩
     rw [← hf ⟨v, hv⟩, LinearCode.dual_apply_eq_sum f v]
     rfl
   choose w hw using hdual
-  refine ⟨fun j => (e j : ι → F2), fun j => w (e j), fun j => hbA (e j).2.1, fun j => ?_,
-    fun j => ?_, fun i j hij => ?_⟩
+  refine ⟨fun j ↦ (e j : ι → F2), fun j ↦ w (e j), fun j ↦ hbA (e j).2.1, fun j ↦ ?_,
+    fun j ↦ ?_, fun i j hij ↦ ?_⟩
   · rw [LinearCode.mem_dual]
     intro c hc
     rw [← hspan] at hc
@@ -152,7 +154,7 @@ theorem exists_cssLogicalFrame (C : CSSCode ι) :
       (∀ j, ∃ x, L.xbar j = Pauli.ofX x) ∧ ∀ j, ∃ z, L.zbar j = Pauli.ofZ z := by
   obtain ⟨x, z, hx, hz, hself, hne⟩ := C.exists_logicalVectors
   exact ⟨C.logicalFrameOfVectors x z hx hz hself hne (Fintype.card_fin _),
-    fun j => ⟨x j, rfl⟩, fun j => ⟨z j, rfl⟩⟩
+    fun j ↦ ⟨x j, rfl⟩, fun j ↦ ⟨z j, rfl⟩⟩
 
 /-! ### Codewords in the Hadamard basis -/
 
@@ -195,7 +197,7 @@ theorem star_transversalH_cosetState_dotProduct_eq_zero (C : CSSCode ι) {u v : 
 /-- **Trivedi, NAT3045 (2026), Part 2, §2.2 (Hadamard basis).** The Hadamard-basis codewords
 `|ϕ_c⟩`, for `c` in the notes' `C_X`, span the code space. -/
 theorem span_transversalH_cosetState_eq_codeSpace (C : CSSCode ι) :
-    Submodule.span ℂ ((fun u => Clifford.transversalH ι *ᵥ C.dual.cosetState u) ''
+    Submodule.span ℂ ((fun u ↦ Clifford.transversalH ι *ᵥ C.dual.cosetState u) ''
       (C.C_X.dual : Set (ι → F2))) = C.toStabCode.codeSpace := by
   rw [← C.map_codeSpace_dual_transversalH, ← span_cosetState_eq_codeSpace (C := C.dual),
     Submodule.map_span, Set.image_image]

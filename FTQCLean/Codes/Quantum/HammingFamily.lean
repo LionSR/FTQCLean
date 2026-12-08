@@ -135,7 +135,7 @@ theorem le_hermitianDual_of_even (C : LinearCode GF4 ι) (h : ∀ x ∈ C, Even 
         a * GF4.conj (∑ i, GF4.conj (x i) * y i) + ∑ i, GF4.conj (y i) * y i := by
     intro a
     simp only [map_sum, map_mul, GF4.conj_conj, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, map_add, map_mul]
     ring
   have hzero : ∀ a : GF4, GF4.conj a * ∑ i, GF4.conj (x i) * y i +
@@ -183,19 +183,19 @@ The hypothesis `r ≥ 2` is part of the source statement: for `r = 1` there is n
 `[1, 0, 3]` code. -/
 theorem ofGenerator_le_hermitianDual (hH : H.IsHammingMatrix) (hκ : 2 ≤ Fintype.card κ) :
     LinearCode.ofGenerator H ≤ (LinearCode.ofGenerator H).hermitianDual GF4.conj :=
-  LinearCode.le_hermitianDual_of_even _ fun _ hx => hH.even_hammingNorm_of_mem_ofGenerator hκ hx
+  LinearCode.le_hermitianDual_of_even _ fun _ hx ↦ hH.even_hammingNorm_of_mem_ofGenerator hκ hx
 
 omit [Fintype ι] [Fintype κ] in
 /-- The entrywise conjugate of a Hamming matrix over `GF4` is a Hamming matrix. -/
 theorem map_conj (hH : H.IsHammingMatrix) : (H.map GF4.conj).IsHammingMatrix where
-  col_ne_zero j h0 := hH.col_ne_zero j (funext fun i => by
+  col_ne_zero j h0 := hH.col_ne_zero j (funext fun i ↦ by
     simpa using congrArg GF4.conj (congrFun h0 i))
   existsUnique_col v hv := by
-    have hv' : (fun i => GF4.conj (v i)) ≠ 0 := fun h => hv (funext fun i => by
+    have hv' : (fun i ↦ GF4.conj (v i)) ≠ 0 := fun h ↦ hv (funext fun i ↦ by
       simpa using congrArg GF4.conj (congrFun h i))
     obtain ⟨j, ⟨a, ha⟩, huniq⟩ := hH.existsUnique_col _ hv'
-    refine ⟨j, ⟨GF4.conj a, funext fun i => ?_⟩, fun j' ⟨b, hb⟩ =>
-      huniq j' ⟨GF4.conj b, funext fun i => ?_⟩⟩
+    refine ⟨j, ⟨GF4.conj a, funext fun i ↦ ?_⟩, fun j' ⟨b, hb⟩ ↦
+      huniq j' ⟨GF4.conj b, funext fun i ↦ ?_⟩⟩
     · simpa using congrArg GF4.conj (congrFun ha i)
     · simpa using congrArg GF4.conj (congrFun hb i)
 
@@ -255,7 +255,7 @@ theorem distance_quantumHamming (hH : H.IsHammingMatrix) (hκ : 2 ≤ Fintype.ca
     rw [quantumHamming, StabCode.distGE_ofLinearGF4_iff, hdual]
     intro v hv hw
     by_contra hvC
-    have hv0 : v ≠ 0 := fun h0 => hvC (h0 ▸ Submodule.zero_mem _)
+    have hv0 : v ≠ 0 := fun h0 ↦ hvC (h0 ▸ Submodule.zero_mem _)
     have := LinearCode.minDist_le_hammingNorm _ hv hv0
     rw [hmin] at this
     have h3 : 3 ≤ hammingNorm v := by exact_mod_cast this
@@ -267,7 +267,7 @@ theorem distance_quantumHamming (hH : H.IsHammingMatrix) (hκ : 2 ≤ Fintype.ca
   obtain ⟨v, hv, hv0, hvw⟩ := LinearCode.exists_hammingNorm_eq_minDist _ hne
   rw [hmin] at hvw
   have hv3 : hammingNorm v = 3 := by exact_mod_cast hvw.symm
-  have hvC : v ∉ LinearCode.ofGenerator H := fun hC => by
+  have hvC : v ∉ LinearCode.ofGenerator H := fun hC ↦ by
     have := hH.even_hammingNorm_of_mem_ofGenerator hκ hC
     rw [hv3] at this
     exact absurd this (by decide)

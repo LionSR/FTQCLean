@@ -49,16 +49,18 @@ section Transpose
 variable {r₁ n₁ r₂ n₂ : Type*} [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂]
   [DecidableEq r₁] [DecidableEq n₁] [DecidableEq r₂] [DecidableEq n₂]
 
+omit [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂] [DecidableEq r₁] [DecidableEq n₂] in
 /-- The `X`-checks of `hgp H₁ᵀ H₂ᵀ` are the `Z`-checks of `hgp H₁ H₂`, with the two blocks of
 qubits exchanged. -/
 theorem hgpHX_transpose_transpose (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) :
-    hgpHX H₁ᵀ H₂ᵀ = (hgpHZ H₁ H₂).submatrix id (Equiv.sumComm _ _) := by
+    hgpHX H₁ᵀ H₂ᵀ = (hgpHZ H₁ H₂).submatrix (Equiv.refl _) (Equiv.sumComm _ _) := by
   ext ⟨a, b⟩ (⟨c, d⟩ | ⟨c, d⟩) <;> simp
 
+omit [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂] [DecidableEq n₁] [DecidableEq r₂] in
 /-- The `Z`-checks of `hgp H₁ᵀ H₂ᵀ` are the `X`-checks of `hgp H₁ H₂`, with the two blocks of
 qubits exchanged. -/
 theorem hgpHZ_transpose_transpose (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) :
-    hgpHZ H₁ᵀ H₂ᵀ = (hgpHX H₁ H₂).submatrix id (Equiv.sumComm _ _) := by
+    hgpHZ H₁ᵀ H₂ᵀ = (hgpHX H₁ H₂).submatrix (Equiv.refl _) (Equiv.sumComm _ _) := by
   ext ⟨a, b⟩ (⟨c, d⟩ | ⟨c, d⟩) <;> simp
 
 /-- Transposing both factors of a hypergraph product exchanges the roles of `X` and `Z`, up to
@@ -94,7 +96,8 @@ def planarCode (m n : ℕ) : CSSCode ((Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (
 theorem card_qubits_planarCode (m n : ℕ) :
     Fintype.card ((Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1))) =
       (m + 1) * (n + 1) + n * m := by
-  simp [mul_comm]
+  simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
+  ring
 
 /-- All `L_x L_y` vertex checks of the planar code of Example 2 are independent (Trivedi,
 NAT3045 (2026), Part 2, §5.1, Example 2). -/
@@ -120,6 +123,7 @@ theorem numLogical_planarCode (m n : ℕ) : (planarCode m n).toStabCode.numLogic
   rw [planarCode, CSSCode.numLogical_hgp, transpose_transpose, transpose_transpose,
     ofCheck_openRepCheck_transpose_eq_bot, finrank_bot, finrank_ofCheck_openRepCheck,
     finrank_ofCheck_openRepCheck]
+  simp
 
 /-- The `X`-distance of the planar code of Example 2 is `L_x = m + 1` (Trivedi, NAT3045 (2026),
 Part 2, §5.2). -/
@@ -130,7 +134,7 @@ theorem xDistance_planarCode (m n : ℕ) : (planarCode m n).xDistance = (m + 1 :
     rwa [transpose_transpose, minDist_ofCheck_openRepCheck] at h
   · have h := CSSCode.min_minDist_le_xDistance_hgp (openRepCheck m)ᵀ (openRepCheck n)ᵀ
     rwa [transpose_transpose, ofCheck_openRepCheck_transpose_eq_bot, LinearCode.minDist_bot,
-      minDist_ofCheck_openRepCheck, top_min] at h
+      minDist_ofCheck_openRepCheck, min_top_left] at h
 
 /-- The `Z`-distance of the planar code of Example 2 is `L_y + 1 = n + 1` (Trivedi, NAT3045
 (2026), Part 2, §5.2). -/
@@ -142,7 +146,7 @@ theorem zDistance_planarCode (m n : ℕ) : (planarCode m n).zDistance = (n + 1 :
 `L_x = L_y = L`, it is `L`, and the code is the `[[2L², 1, L]]` code of §5.2 (Trivedi, NAT3045
 (2026), Part 2, §5.2). -/
 theorem distance_planarCode (m n : ℕ) :
-    (planarCode m n).toStabCode.distance = min (m + 1 : ℕ) (n + 1 : ℕ) := by
+    (planarCode m n).toStabCode.distance = min ((m + 1 : ℕ) : ℕ∞) ((n + 1 : ℕ) : ℕ∞) := by
   rw [CSSCode.distance_toStabCode, xDistance_planarCode, zDistance_planarCode]
 
 /-- The square planar code, `L_x = L_y = L` with `L = m + 1`, is a `[[2L², 1, L]]` code (Trivedi,
@@ -240,10 +244,9 @@ def planarHoleCode (m n : ℕ) (S : Finset (Fin m × Fin (n + 1))) :
 theorem planarHoleCode_empty (m n : ℕ) : planarHoleCode m n ∅ = planarCode m n := by
   ext y
   · rfl
-  · rw [planarHoleCode, planarCode, CSSCode.hgp, CSSCode.ofCheck_C_Z, CSSCode.ofCheck_C_Z,
-      ← Equiv.subtypeUnivEquiv_apply (p := fun p : Fin m × Fin (n + 1) ↦ p ∉ (∅ : Finset _))
-        (fun _ ↦ Finset.notMem_empty _)]
-    sorry
+  · rw [planarHoleCode, planarCode, CSSCode.hgp, CSSCode.ofCheck_C_Z, CSSCode.ofCheck_C_Z]
+    exact LinearCode.mem_ofGenerator_submatrix _
+      (Equiv.subtypeUnivEquiv fun _ ↦ Finset.notMem_empty _) (Equiv.refl _)
 
 /-- **Smooth holes.** A lattice with `m` smooth holes, each missing one face, encodes `m + 1`
 logical qubits: `n - m_x - m_z = m + 1` (Trivedi, NAT3045 (2026), Part 2, §5.3, with
@@ -256,4 +259,8 @@ theorem numLogical_planarHoleCode (m n : ℕ) (S : Finset (Fin m × Fin (n + 1))
     (fun p : Fin m × Fin (n + 1) ↦ p ∉ S)
   rw [rank_hgpHX_planarCode, hZ, card_qubits_planarCode, Fintype.card_subtype_compl,
     Fintype.card_prod, Fintype.card_fin, Fintype.card_fin] at h
-  sorry
+  have hS : S.card ≤ m * (n + 1) := by simpa using S.card_le_univ
+  have hsum : (m + 1) * (n + 1) + n * m = (m + 1) * n + m * (n + 1) + 1 := by ring
+  rw [Fintype.card_coe, hsum] at h
+  change (planarHoleCode m n S).toStabCode.numLogical + _ + _ = _ at h
+  omega

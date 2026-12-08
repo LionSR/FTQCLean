@@ -67,15 +67,18 @@ def checkMatrix : Matrix (Fin 2) (Fin 3) F2 :=
 def checkRightInverse : Matrix (Fin 3) (Fin 2) F2 :=
   !![1, 1; 0, 1; 0, 0]
 
+/-- `checkRightInverse` is a right inverse of `checkMatrix`. -/
 theorem checkMatrix_mul_checkRightInverse : checkMatrix * checkRightInverse = 1 := by
   decide
 
 /-- The empty check matrix. -/
 def noChecks : Matrix (Fin 0) (Fin 3) F2 := 0
 
+/-- The phase-flip checks satisfy the CSS orthogonality condition. -/
 theorem checkMatrix_mul_transpose_noChecks : checkMatrix * noChecksᵀ = 0 := by
   decide
 
+/-- The bit-flip checks satisfy the CSS orthogonality condition. -/
 theorem noChecks_mul_transpose_checkMatrix : noChecks * checkMatrixᵀ = 0 := by
   decide
 
@@ -95,11 +98,13 @@ def phaseFlip : StabCode (Fin 3) := phaseFlipCSS.toStabCode
 /-- The stabilizer of the bit-flip code. -/
 def bitFlip : StabCode (Fin 3) := bitFlipCSS.toStabCode
 
+/-- The two checks of the repetition code are independent. -/
 theorem finrank_ofGenerator_checkMatrix :
     finrank F2 (LinearCode.ofGenerator checkMatrix) = 2 :=
   (LinearCode.finrank_ofGenerator_of_mul_eq_one checkMatrix_mul_checkRightInverse).trans
     (Fintype.card_fin 2)
 
+/-- The empty family of checks spans the zero code. -/
 theorem finrank_ofGenerator_noChecks : finrank F2 (LinearCode.ofGenerator noChecks) = 0 := by
   rw [LinearCode.finrank_ofGenerator, Matrix.rank_eq_finrank_span_row]
   simp
@@ -122,14 +127,14 @@ theorem numLogical_bitFlip : bitFlip.numLogical = 1 := by
 
 /-- The logical frame of the bit-flip code with `X̄ = X₁X₂X₃` (as in the notes) and `Z̄ = Z₁`. -/
 def bitFlipFrame : bitFlip.LogicalFrame Unit :=
-  bitFlipCSS.logicalFrameOfVectors (fun _ => 1) (fun _ => Pi.single 0 1)
-    (fun _ => by
+  bitFlipCSS.logicalFrameOfVectors (fun _ ↦ 1) (fun _ ↦ Pi.single 0 1)
+    (fun _ ↦ by
       rw [bitFlipCSS, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
       decide)
-    (fun _ => by
+    (fun _ ↦ by
       rw [bitFlipCSS, CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
       decide)
-    (fun _ => by decide) (fun i j h => absurd (Subsingleton.elim i j) h)
+    (fun _ ↦ by decide) (fun i j h ↦ absurd (Subsingleton.elim i j) h)
     (by rw [Fintype.card_unit]; exact numLogical_bitFlip.symm)
 
 /-- **Trivedi, NAT3045 (2026), Part 2, §3, Example after Definition 3.1.** Shor's nine-qubit code
@@ -145,7 +150,7 @@ theorem shor_eq_concat : Shor913.code = phaseFlip.concat bitFlip bitFlipFrame :=
     refine (Subgroup.closure_le (K := (phaseFlip.concat bitFlip bitFlipFrame).toSubgroup)).2
       ?_ hP
     rintro _ ⟨r | ⟨b, k⟩, rfl⟩
-    · have hmem : ∀ r : Fin 2, Pauli.ofX (checkMatrix.row r) ∈ phaseFlip := fun r =>
+    · have hmem : ∀ r : Fin 2, Pauli.ofX (checkMatrix.row r) ∈ phaseFlip := fun r ↦
         CSSCode.ofX_mem_toStabCode (LinearCode.row_mem_ofGenerator checkMatrix r)
       have hX : ∀ r : Fin 2, CSSCode.checkGenerators Shor913.HX Shor913.HZ (Sum.inl r) =
           bitFlipFrame.encodeTop (Pauli.ofX (checkMatrix.row r)) := by

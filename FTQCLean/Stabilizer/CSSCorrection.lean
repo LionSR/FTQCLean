@@ -83,7 +83,7 @@ theorem add_mem_C_X_of_two_mul_lt_xDistance (C : CSSCode ι) {e e' : ι → F2}
     (hd : ((2 * hammingNorm e : ℕ) : ℕ∞) < C.xDistance) : e + e' ∈ C.C_X := by
   by_contra hn
   have h1 : C.xDistance ≤ hammingNorm (e + e') :=
-    iInf_le (fun x : {x : ι → F2 // x ∈ C.C_Z.dual ∧ x ∉ C.C_X} => (hammingNorm x.1 : ℕ∞))
+    iInf_le (fun x : {x : ι → F2 // x ∈ C.C_Z.dual ∧ x ∉ C.C_X} ↦ (hammingNorm x.1 : ℕ∞))
       ⟨e + e', hs, hn⟩
   have h2 : hammingNorm (e + e') ≤ 2 * hammingNorm e := by
     have := hammingNorm_add_le e e'

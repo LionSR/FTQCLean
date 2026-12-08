@@ -466,8 +466,21 @@ theorem kunnethMap_eq_zero_of_mem_boundaries (HA : Matrix a₀ a₁ F2) (HB : Ma
       rw [Matrix.mulVecLin_apply, ← kronecker_one_mulVec_apply, this]
     exact congrFun (Submodule.disjoint_def.1 hA.disjoint _ hcol hrange) α
   refine Prod.ext ?_ ?_
-  · exact tensorEmb_mapIncl_injective _ _ (by simp only [Prod.fst_zero, map_zero, LinearMap.comp_apply, hU])
-  · exact tensorEmb_mapIncl_injective _ _ (by simp only [Prod.snd_zero, map_zero, LinearMap.comp_apply, hV])
+  · exact tensorEmb_mapIncl_injective _ _
+      (by simp only [Prod.fst_zero, map_zero, LinearMap.comp_apply, hU])
+  · exact tensorEmb_mapIncl_injective _ _
+      (by simp only [Prod.snd_zero, map_zero, LinearMap.comp_apply, hV])
+
+/-- The domain of the Künneth map has the dimension of `H₁` of the product complex. -/
+theorem finrank_kunneth_domain (HA : Matrix a₀ a₁ F2) (HB : Matrix b₀ b₁ F2)
+    {QA : Submodule F2 (a₀ → F2)} {QB : Submodule F2 (b₀ → F2)}
+    (hA : IsCompl QA (LinearMap.range HA.mulVecLin))
+    (hB : IsCompl QB (LinearMap.range HB.mulVecLin)) :
+    finrank F2 ((LinearCode.ofCheck HA ⊗[F2] QB) × (QA ⊗[F2] LinearCode.ofCheck HB)) =
+      finrank F2 (product HA HB).Homology := by
+  rw [finrank_homology, numLogical_toCSS_product, Module.finrank_prod,
+    Module.finrank_tensorProduct, Module.finrank_tensorProduct, finrank_compl_range HA hA,
+    finrank_compl_range HB hB]
 
 /-- **Theorem 6.6 (Künneth formula, homology).** For complements `H₀^A` of `im ∂_A` in `A₀` and
 `H₀^B` of `im ∂_B` in `B₀`, the first homology of the product complex is
@@ -481,10 +494,7 @@ noncomputable def homologyProductEquiv (HA : Matrix a₀ a₁ F2) (HB : Matrix b
       (product HA HB).Homology :=
   (product HA HB).homologyEquivOfMap (kunnethMap HA HB QA QB)
     (kunnethMap_mem_cycles HA HB QA QB) (kunnethMap_eq_zero_of_mem_boundaries HA HB hA hB)
-    (by
-      rw [finrank_homology, numLogical_toCSS_product, Module.finrank_prod,
-        Module.finrank_tensorProduct, Module.finrank_tensorProduct, finrank_compl_range HA hA,
-        finrank_compl_range HB hB])
+    (finrank_kunneth_domain HA HB hA hB)
 
 /-- The map `(H₁^A ⊗ ker ∂_Bᵀ) × (ker ∂_Aᵀ ⊗ H₁^B) → C₁` of Theorem 6.6. -/
 noncomputable def kunnethCoMap (HA : Matrix a₀ a₁ F2) (HB : Matrix b₀ b₁ F2)
@@ -554,8 +564,10 @@ theorem kunnethCoMap_eq_zero_of_mem_boundaries (HA : Matrix a₀ a₁ F2) (HB : 
       rw [Matrix.mulVecLin_apply, ← one_kronecker_mulVec_apply, this]
     exact congrFun (Submodule.disjoint_def.1 hB.disjoint _ hrow hrange) j
   refine Prod.ext ?_ ?_
-  · exact tensorEmb_mapIncl_injective _ _ (by simp only [Prod.fst_zero, map_zero, LinearMap.comp_apply, hU])
-  · exact tensorEmb_mapIncl_injective _ _ (by simp only [Prod.snd_zero, map_zero, LinearMap.comp_apply, hV])
+  · exact tensorEmb_mapIncl_injective _ _
+      (by simp only [Prod.fst_zero, map_zero, LinearMap.comp_apply, hU])
+  · exact tensorEmb_mapIncl_injective _ _
+      (by simp only [Prod.snd_zero, map_zero, LinearMap.comp_apply, hV])
 
 /-- **Theorem 6.6 (Künneth formula, cohomology).** For complements `H₁^A` of `im ∂_Aᵀ` in `A₁` and
 `H₁^B` of `im ∂_Bᵀ` in `B₁`, the first cohomology of the product complex is
