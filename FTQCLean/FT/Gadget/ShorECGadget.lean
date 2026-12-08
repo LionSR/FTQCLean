@@ -122,11 +122,9 @@ theorem synProj_mulVec_of_mem {s' : κ → F2} {w : (ι → F2) → ℂ}
     | cons k l ih =>
       rw [List.map_cons, List.prod_cons, ← mulVec_mulVec, ih]
       by_cases h : ∀ k ∈ l, s k = s' k
-      · rw [if_pos h, measProj_mulVec_of_mem F hw]
-        by_cases hk : s k = s' k
-        · rw [if_pos hk, if_pos (by simp [hk, h])]
-        · rw [if_neg hk, if_neg (by simp [hk])]
-      · rw [if_neg h, mulVec_zero, if_neg (by simp only [List.mem_cons, forall_eq_or_imp]; tauto)]
+      · by_cases hk : s k = s' k <;>
+          simp [h, hk, measProj_mulVec_of_mem F hw]
+      · simp [h]
   rw [synProj, key, funext_iff]
   simp
 
