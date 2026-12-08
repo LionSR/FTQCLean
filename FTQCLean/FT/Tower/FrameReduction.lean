@@ -478,7 +478,7 @@ theorem corrU_eq_zero_of_mid (hFT : G.IsFT V w T ideal) (hlog : G.IsLogical V w 
     have hc := hcount j hg
     have hd := hFT.ec.decodes hlog.iso hlog.dist (mem_dual_blockHat.1 hmd i)
       (decodes_blockFrame hmid i) (r := r) (φ := ⟨ecFaults F₁ L j, adm_ecFaults hF L j⟩)
-      (by change r + G.ec.nFaults _ ≤ 1; omega)
+      ((Nat.add_le_add_left hfa r).trans hc)
     rw [← effOut_eq_ecGadget hF j] at hd
     obtain ⟨h1, h2⟩ := hlog.lfr_spec (mem_dual_blockHat.1 hmd i) hd (hfa.trans (by omega))
     have hcomap := Op.comap_act_map (Op.loc (C.frag.op L).kind) (C.frag.op L).qubit Λ
@@ -491,13 +491,13 @@ theorem corrU_eq_zero_of_mid (hFT : G.IsFT V w T ideal) (hlog : G.IsLogical V w 
   · simp only [corrU, ite_eq_right hm, Symp.mk, Sum.elim_inl, Pi.zero_apply]
     split_ifs with h hg
     · have := (hj ⟨i, h⟩ hg).1
-      rw [this]; exact f2_add_self _
+      exact (congrArg (· + _) this).trans (f2_add_self _)
     · rfl
     · rfl
   · simp only [corrU, ite_eq_right hm, Symp.mk, Sum.elim_inr, Pi.zero_apply]
     split_ifs with h hg
     · have := (hj ⟨i, h⟩ hg).2
-      rw [this]; exact f2_add_self _
+      exact (congrArg (· + _) this).trans (f2_add_self _)
     · rfl
     · rfl
 
