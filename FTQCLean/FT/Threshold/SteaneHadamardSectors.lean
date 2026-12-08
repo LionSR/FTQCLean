@@ -46,7 +46,7 @@ theorem assemble_apply (z : Sector → code.codeSpace) :
   simp only [assemble, LinearMap.sum_apply, LinearMap.comp_apply]
   rfl
 
-private theorem assemble_single (s : Sector) (v : code.codeSpace) :
+theorem assemble_single (s : Sector) (v : code.codeSpace) :
     assemble (Pi.single s v) = act (representative s) v.val := by
   rw [assemble_apply, Finset.sum_eq_single s]
   · rw [Pi.single_eq_same]

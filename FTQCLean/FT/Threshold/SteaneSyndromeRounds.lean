@@ -108,7 +108,7 @@ theorem round_one_fault (q : Round) {r : RoundRecord} (hr : r.Accepted)
 noncomputable def frame (s : Report × Report) : Ket →ₗ[ℂ] Ket :=
   (Pauli.toMatrix (xz (Hamming743.decoder s.1) (Hamming743.decoder s.2))⁻¹).mulVecLin
 
-private theorem decode_components {x z : Word} (h : (xz x z).weight ≤ 1) :
+theorem decode_components {x z : Word} (h : (xz x z).weight ≤ 1) :
     Hamming743.decoder (report x) = x ∧ Hamming743.decoder (report z) = z := by
   have hx : hammingNorm x ≤ (xz x z).weight := by
     apply Finset.card_le_card (t := (xz x z).support)

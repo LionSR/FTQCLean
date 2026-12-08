@@ -44,7 +44,7 @@ private theorem faulty_add (a : Axis) (r m : Word) (u v : Ket) (l : FaultSite) (
     rfl
   | readout b i => cases b <;> simp only [faulty, afterPair_add, smul_add]
 
-private theorem round_add (q : Round) (r : RoundRecord) (u v : Ket) :
+theorem round_add (q : Round) (r : RoundRecord) (u v : Ket) :
     q.run r (u + v) = q.run r u + q.run r v := by
   cases q <;> simp only [Round.run, map_add, faulty_add]
 
@@ -159,7 +159,7 @@ private theorem reassemble_eq {ψ d : Ket} (hψ : ψ ∈ code.codeSpace) (hd : d
 
 /-- Collinearity of a linear branch with the encoded unitary on every superposition
 forces a single proportionality constant on the full code subspace. -/
-private theorem uniform_scalar (L : Ket →ₗ[ℂ] Ket)
+theorem uniform_scalar (L : Ket →ₗ[ℂ] Ket)
     (h : ∀ ψ ∈ code.codeSpace, L ψ ∈ ℂ ∙ (H *ᵥ ψ)) :
     ∃ a : ℂ, ∀ ψ ∈ code.codeSpace, L ψ = a • (H *ᵥ ψ) := by
   have hleft : Hᴴ * H = 1 :=

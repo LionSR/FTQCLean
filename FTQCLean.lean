@@ -60,6 +60,7 @@ import FTQCLean.FT.Threshold.SteaneScheduledEC
 import FTQCLean.FT.Threshold.SteaneHadamardOverlap
 import FTQCLean.FT.Threshold.SteaneHadamardSectors
 import FTQCLean.FT.Threshold.SteaneThreeRoundTranscript
+import FTQCLean.FT.Threshold.SteaneThreeRoundGoodPair
 import FTQCLean.FT.Threshold.Threshold
 import FTQCLean.FT.ThresholdTheorem
 import FTQCLean.FT.Transversal
