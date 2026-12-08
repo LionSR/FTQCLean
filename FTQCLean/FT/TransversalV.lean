@@ -26,7 +26,8 @@ notes themselves find that transversal `S` is the logical `S†`, the transversa
 state `|0_L⟩ + e^{−iπ/4}|1_L⟩`. The logical `V_L` is implemented by the transversal conjugate
 gate `V̄^{⊗7} = (e^{iπ/4} S† X)^{⊗7}` (`FT.Magic.steane_transversal_vBarGate`). Since `V` is
 Hermitian, `(V†)^{⊗7} = V^{⊗7}` does not help. The phase conventions are those of the notes:
-`|1_L⟩ = X^{⊗7}|0_L⟩`, `X_L = X^{⊗7}`, `Z_L = Z^{⊗7}`.
+`|1_L⟩ = X^{⊗7}|0_L⟩`, `X_L = X^{⊗7}`, `Z_L = Z^{⊗7}`. Recorded in
+`docs/paper-gaps/trivedi_transversal_v.tex`.
 
 Source: R. Trivedi, NAT3045 lecture notes (2026), Part 3, §2.3 (the magic state `|M⟩`, the
 operator `V` and the sentence on transversal `V_L`), with §2.1 (transversal phase gate on the

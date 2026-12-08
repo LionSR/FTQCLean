@@ -124,7 +124,8 @@ def edgesA : SimpleGraph (G × Bool × Bool) :=
 
 **Local fix (B-edges):** the notes list the `B`-edges as `((g, 00), (g b, 10))` and
 `((g, 10), (g b, 11))`; by diagram (1.2) the second family is `((g, 01), (g b, 11))`, the edge
-from `(a g, 01)` to `(a g b, 11)`. -/
+from `(a g, 01)` to `(a g b, 11)`. Recorded in
+`docs/paper-gaps/trivedi_left_right_cayley_edges.tex`. -/
 def edgesB : SimpleGraph (G × Bool × Bool) :=
   SimpleGraph.fromRel fun u v ↦
     u.2.2 = v.2.2 ∧ u.2.1 = false ∧ v.2.1 = true ∧ ∃ b ∈ B, u.1 * b = v.1

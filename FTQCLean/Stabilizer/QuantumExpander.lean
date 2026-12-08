@@ -51,7 +51,8 @@ qubits, encodes `k²` logical qubits and has distance at least `d`.
 
 **Local fix (number of qubits):** the notes give `n_Q = 2 n (n - k)`. With the qubit count
 `n = n_A n_Bᵀ + n_B n_Aᵀ` of their Theorem 6.7 and `C_B = Cᵀ`, the count is
-`n · n + (n - k)(n - k)`; `2 n (n - k)` is what the same formula gives for `C_B = C`. -/
+`n · n + (n - k)(n - k)`; `2 n (n - k)` is what the same formula gives for `C_B = C`.
+Recorded in `docs/paper-gaps/trivedi_hgp_transpose_choice.tex`. -/
 theorem hgp_self_of_linearIndependent {r : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
     {H : Matrix (Fin r) ι F2} (hli : LinearIndependent F2 H.row) :
     Fintype.card ((ι × ι) ⊕ (Fin r × Fin r)) =

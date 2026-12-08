@@ -115,7 +115,8 @@ distance at least `d`.
 with `k / n > 1 - (log₂ Vol(d - 2, n - 1) - 1) / n`. Read literally this fails: for `n = d = 3`
 it would give a binary `[3, 3, 3]` code. What the proof shows is that every `k` with
 `Vol(d - 2, n - 1) < 2 ^ (n - k)` is attained, which is the statement here; its rate form,
-`k ≥ n - 1 - log₂ Vol(d - 2, n - 1)`, is `LinearCode.varshamov_clog`. -/
+`k ≥ n - 1 - log₂ Vol(d - 2, n - 1)`, is `LinearCode.varshamov_clog`. Recorded in
+`docs/paper-gaps/trivedi_varshamov_form.tex`. -/
 theorem varshamov (ι : Type*) [Fintype ι] {k d : ℕ} (hk : k ≤ Fintype.card ι)
     (h : hammingBallCard (Fintype.card K) (Fintype.card ι - 1) (d - 2) <
       Fintype.card K ^ (Fintype.card ι - k)) :

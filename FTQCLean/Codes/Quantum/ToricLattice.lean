@@ -388,7 +388,7 @@ a `[2L², L² + 1, 4]` code. The boundary of one face is a codeword of weight `4
 horizontal line winding once around the torus is a codeword of weight `L`, so the distance is at
 most `min 4 L`; for `L ≤ 3` it is smaller than `4` (it equals `min 4 L`). The dimension is
 `finrank_ofCheck_starCheck`. (Trivedi, NAT3045 (2026), Part 2, first remark after
-Definition 4.1.) -/
+Definition 4.1; recorded in `docs/paper-gaps/trivedi_classical_toric_distance.tex`.) -/
 theorem minDist_ofCheck_starCheck_le [NeZero L] (hL : 2 ≤ L) :
     ClassicalCode.minDist (LinearCode.ofCheck (starCheck L) : Set (Edge L → F2)) ≤
       min 4 (L : ℕ∞) := by

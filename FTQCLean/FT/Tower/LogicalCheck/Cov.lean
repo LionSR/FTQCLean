@@ -35,6 +35,10 @@ namespace FTQCLean.Tower
 
 open Noiseless
 
+theorem F2.sum_univ_eq {M : Type*} [AddCommMonoid M] (f : F2 → M) :
+    ∑ b : F2, f b = f 0 + f 1 :=
+  Fin.sum_univ_two f
+
 namespace Op
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
@@ -78,11 +82,11 @@ theorem sum_instrMat (o : Op Q) :
   have hgate : ∀ (g : CliffordGate Q), o.instr = .gate g →
       ∑ b : F2, (instrMat o.instr b)ᴴ * instrMat o.instr b = 1 := by
     intro g hg
-    rw [hg, Fin.sum_univ_two]
+    rw [hg, F2.sum_univ_eq]
     simp only [instrMat]
     have hu := CliffordGate.toMatrix_mem_unitaryGroup g
     rw [Matrix.mem_unitaryGroup_iff'] at hu
-    simp only [Fin.isValue, ↓reduceIte, one_ne_zero, conjTranspose_zero, Matrix.mul_zero,
+    simp only [↓reduceIte, one_ne_zero, conjTranspose_zero, Matrix.mul_zero,
       add_zero]
     exact hu
   have hmpp : ∀ (M : Pauli Q), M.IsHermitian → o.instr = .mpp M →
@@ -163,18 +167,16 @@ theorem locOp_mul_toMatrix (v : Symp Q F2) (s : P.Loc → F2) :
       c • (Pauli.toMatrix (GenPauli.ofSymp (P.outFrame v 0)) * P.locOp (s + P.flipIn v 0)) := by
   have h := P.listOp_mul_toMatrix P.order P.nodup (GenPauli.ofSymp v) s (s + P.flipIn v 0)
     fun l _ => by
-      rw [Pi.add_apply, flipIn_eq, add_zero]
-      rfl
+      rw [Pi.add_apply, flipIn_eq, Pi.zero_apply, add_zero, errBefore,
+        GenPauli.toSymp_ofSymp]
   set E := P.listAut P.order (GenPauli.ofSymp v)
   have hE : E = GenPauli.scalar E.phase * GenPauli.ofSymp (P.outFrame v 0) := by
     have hs : E.toSymp = P.outFrame v 0 := by
       rw [toSymp_listAut, outFrame_eq, GenPauli.toSymp_ofSymp]
     ext <;> simp [← hs]
-  refine ⟨Pauli.phaseChar E.phase, ?_⟩
-  change P.listOp P.order s * _ = _
-  rw [h, hE, map_mul, Pauli.toMatrix, GenPauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul,
-    Matrix.smul_mul]
-  rfl
+  rw [show P.locOp s = P.listOp P.order s from rfl, h, hE, map_mul, Pauli.toMatrix,
+    GenPauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_mul]
+  exact ⟨_, rfl⟩
 
 /-- The sum over records of the squared branch operators of a list, for lists without
 repetition: `2 ^ (#Loc - |ls|)` times the identity. -/
@@ -183,8 +185,12 @@ theorem sum_listOp (ls : List P.Loc) (hls : ls.Nodup) :
       (2 : ℂ) ^ Fintype.card P.Loc • (1 : Matrix (Q → F2) (Q → F2) ℂ) := by
   induction ls using List.reverseRecOn with
   | nil =>
-    simp [listOp, Fintype.card_fun, Fintype.card_fin]
-    norm_num
+    simp only [listOp, List.map_nil, List.reverse_nil, List.prod_nil, conjTranspose_one,
+      Matrix.mul_one, Finset.sum_const, Finset.card_univ, Fintype.card_fun, ZMod.card,
+      List.length_nil, pow_zero, one_smul]
+    rw [← Nat.cast_smul_eq_nsmul ℂ]
+    push_cast
+    rfl
   | append_singleton ls a ih =>
     have hnd : ls.Nodup := (List.nodup_append.1 hls).1
     have ha : a ∉ ls := fun h => by
@@ -196,7 +202,7 @@ theorem sum_listOp (ls : List P.Loc) (hls : ls.Nodup) :
       unfold listOp
       congr 2
       refine List.map_congr_left fun l hl => ?_
-      rw [Function.update_of_ne (fun h => ha (h ▸ hl))]
+      rw [Function.update_of_ne (by rintro rfl; exact ha hl)]
     let G : (P.Loc → F2) → Matrix (Q → F2) (Q → F2) ℂ := fun s =>
       (P.listOp (ls ++ [a]) s)ᴴ * P.listOp (ls ++ [a]) s
     let fl : (P.Loc → F2) ≃ (P.Loc → F2) :=
@@ -219,7 +225,7 @@ theorem sum_listOp (ls : List P.Loc) (hls : ls.Nodup) :
       rw [← Matrix.mul_add, ← Matrix.mul_assoc _ _ (P.listOp ls s),
         ← Matrix.mul_assoc _ _ (P.listOp ls s), ← Matrix.add_mul]
       have h2 := Op.sum_instrMat (P.op a)
-      rw [Fin.sum_univ_two] at h2
+      rw [F2.sum_univ_eq] at h2
       rcases F2.eq_zero_or_eq_one (s a) with h0 | h1
       · rw [h0, zero_add, h2, Matrix.one_mul]
       · rw [h1, show (1 : F2) + 1 = 0 by decide, add_comm, h2, Matrix.one_mul]
@@ -228,7 +234,9 @@ theorem sum_listOp (ls : List P.Loc) (hls : ls.Nodup) :
       nth_rewrite 2 [hsum]
       rw [← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun s _ => hpair s
-    rw [List.length_append, List.length_singleton, pow_succ, mul_comm, ← smul_smul, h2G]
+    rw [List.length_append, List.length_singleton, pow_succ, mul_comm, ← smul_smul]
+    change (2 : ℂ) • (2 : ℂ) ^ ls.length • ∑ s, G s = _
+    rw [smul_comm, h2G]
     exact ih hnd
 
 /-- **Completeness of the branch operators** of a fragment. -/

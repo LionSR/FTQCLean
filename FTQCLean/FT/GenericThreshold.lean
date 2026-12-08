@@ -52,6 +52,9 @@ Theorem 13.3 (`PauliFrame.FTProtocol`).
   (eq. (14.57) for every `t`).
 * `tvDist_le_thresholdRate_pow` (**Theorem 14.7**): the level `l` of a tower is within
   `T * p_th * (p / p_th) ^ ((t + 1) ^ l)` of the ideal outcome.
+* `tvDist_le_of_pow_ge`, `exists_level_tvDist_le_and_card_le`: the number of levels reaching
+  accuracy `ε` and the polylogarithmic overhead (Trivedi, NAT3045 (2026), Part 3, §1.3, in
+  corrected form).
 * `toleratesRate_of_lt_thresholdRate` (**Theorem 10.4**): a tower whose levels are level
   reductions with malignant sets of `t + 1` locations in exRecs of at most `A` locations tolerates
   every `p < A.choose (t + 1) ^ (-1 / t)`.
@@ -136,6 +139,85 @@ theorem tvDist_le_thresholdRate_pow [Fintype (Loc 0)] (N : ∀ k, NoisyCircuit (
   have h := totalVariationDistance_out_ideal_le_of_levelReduces N hc.le hp0
     ((le_thresholdRate_iff hc ht hp0).mp hp) hred l ν hν
   rwa [mul_pow_sum_eq_thresholdRate hc ht] at h
+
+/-- **The number of levels** (Trivedi, NAT3045 (2026), Part 3, §1.3, in corrected form): below
+the threshold, `0 < p < p_th = c ^ (-1 / t)`, the accuracy `ε > 0` is reached at every level `l`
+with `(t + 1) ^ l ≥ log (T p_th / ε) / log (p_th / p)`, `T` the number of locations of the
+original circuit.
+
+**Local fix (Trivedi, Part 3, §1.3, number of levels):** the notes write
+`(t + 1) ^ L ≥ log T / log (p / p_th)`, without `ε` and with a denominator that is negative below
+the threshold; documented in `docs/paper-gaps/trivedi_concatenation_levels.tex`. -/
+theorem tvDist_le_of_pow_ge [Fintype (Loc 0)] (N : ∀ k, NoisyCircuit (Loc k) Out)
+    (hc : 0 < c) (ht : t ≠ 0) {p : ℝ} (hp : 0 < p) (hpp : p < thresholdRate c t)
+    (hred : ∀ k q, 0 ≤ q → q ≤ p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ (t + 1)))
+    {ε : ℝ} (hε : 0 < ε) {l : ℕ}
+    (hl : Real.log (Fintype.card (Loc 0) * thresholdRate c t / ε) /
+      Real.log (thresholdRate c t / p) ≤ ((t + 1) ^ l : ℕ))
+    (ν : AdvNoise (N l) I) (hν : ∀ L, ν.rate L ≤ p) :
+    totalVariationDistance ν.out (N 0).ideal ≤ ε := by
+  refine (tvDist_le_thresholdRate_pow N hc ht hp.le hpp.le hred l ν hν).trans ?_
+  set pth := thresholdRate c t with hpth_def
+  have hpth : 0 < pth := thresholdRate_pos hc
+  rcases Nat.eq_zero_or_pos (Fintype.card (Loc 0)) with hT | hT
+  · simp [hT, hε.le]
+  have hT' : (0 : ℝ) < Fintype.card (Loc 0) := Nat.cast_pos.mpr hT
+  have hx0 : 0 < p / pth := div_pos hp hpth
+  have hx1 : p / pth < 1 := (div_lt_one hpth).mpr hpp
+  have hδ : 0 < ε / (Fintype.card (Loc 0) * pth) := div_pos hε (mul_pos hT' hpth)
+  have hlog : Real.log (ε / (Fintype.card (Loc 0) * pth)) / Real.log (p / pth) =
+      Real.log (Fintype.card (Loc 0) * pth / ε) / Real.log (pth / p) := by
+    rw [← neg_div_neg_eq, ← Real.log_inv, ← Real.log_inv, inv_div, inv_div]
+  have hpow : (p / pth) ^ ((t + 1) ^ l) ≤ ε / (Fintype.card (Loc 0) * pth) :=
+    pow_le_of_log_div_log_le hx0 hx1 hδ (by rw [hlog]; exact hl)
+  calc (Fintype.card (Loc 0) : ℝ) * (pth * (p / pth) ^ ((t + 1) ^ l))
+      ≤ Fintype.card (Loc 0) * (pth * (ε / (Fintype.card (Loc 0) * pth))) := by gcongr
+    _ = ε := by field_simp
+
+/-- **Accuracy `ε` with polylogarithmic overhead** (Trivedi, NAT3045 (2026), Part 3, §1.3, in
+corrected form). Let every level of a tower reduce the rate `q ≤ p` to `c q ^ (t + 1)`, with
+`t ≥ 1` and `0 < p < p_th = c ^ (-1 / t)`, and multiply the number of locations by at most
+`B ≥ 1`. Then for every `ε > 0` some level is within `ε` of the ideal outcome distribution under
+every noise of rate `p`, and has at most `B x ^ (log_{t+1} B)` times the `T` locations of the
+original circuit, where `x = max 1 (log (T p_th / ε) / log (p_th / p))`.
+
+**Local fix (Trivedi, Part 3, §1.3, overhead):** the notes state the overhead as the ratio of
+logarithms itself; after `L` levels a code of length `n` has `n ^ L = ((t + 1) ^ L) ^ log_{t+1} n`
+qubits per logical qubit, so the overhead is that power of the ratio; documented in
+`docs/paper-gaps/trivedi_concatenation_levels.tex`. -/
+theorem exists_level_tvDist_le_and_card_le [∀ k, Fintype (Loc k)]
+    (N : ∀ k, NoisyCircuit (Loc k) Out) (hc : 0 < c) (ht : 1 ≤ t) {p : ℝ} (hp : 0 < p)
+    (hpp : p < thresholdRate c t)
+    (hred : ∀ k q, 0 ≤ q → q ≤ p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ (t + 1)))
+    {B : ℕ} (hB1 : 1 ≤ B) (hB : ∀ k, Fintype.card (Loc (k + 1)) ≤ B * Fintype.card (Loc k))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ l : ℕ, (∀ ν : AdvNoise (N l) I, (∀ L, ν.rate L ≤ p) →
+        totalVariationDistance ν.out (N 0).ideal ≤ ε) ∧
+      (Fintype.card (Loc l) : ℝ) ≤ B *
+        max 1 (Real.log (Fintype.card (Loc 0) * thresholdRate c t / ε) /
+          Real.log (thresholdRate c t / p)) ^ Real.logb (t + 1) B * Fintype.card (Loc 0) := by
+  obtain ⟨x, hx⟩ : ∃ x : ℝ, x = max 1 (Real.log (Fintype.card (Loc 0) * thresholdRate c t / ε) /
+      Real.log (thresholdRate c t / p)) := ⟨_, rfl⟩
+  rw [← hx]
+  have hx1 : 1 ≤ x := hx ▸ le_max_left _ _
+  have hx0 : 0 < x := lt_of_lt_of_le one_pos hx1
+  have hb : (1 : ℝ) < t + 1 := by
+    have : (1 : ℝ) ≤ t := by exact_mod_cast ht
+    linarith
+  refine ⟨⌈Real.logb (t + 1) x⌉₊, fun ν hν => ?_, ?_⟩
+  · refine tvDist_le_of_pow_ge N hc (by omega) hp hpp hred hε ?_ ν hν
+    calc Real.log (Fintype.card (Loc 0) * thresholdRate c t / ε) /
+          Real.log (thresholdRate c t / p) ≤ x := hx ▸ le_max_right _ _
+      _ = ((t : ℝ) + 1) ^ Real.logb (t + 1) x := (Real.rpow_logb (by linarith) hb.ne' hx0).symm
+      _ ≤ ((t : ℝ) + 1) ^ ((⌈Real.logb (t + 1) x⌉₊ : ℕ) : ℝ) :=
+          Real.rpow_le_rpow_of_exponent_le hb.le (Nat.le_ceil _)
+      _ = (((t + 1) ^ ⌈Real.logb (t + 1) x⌉₊ : ℕ) : ℝ) := by
+          rw [Real.rpow_natCast]; push_cast; ring
+  · have h1 : (Fintype.card (Loc ⌈Real.logb (t + 1) x⌉₊) : ℝ)
+        ≤ (B : ℝ) ^ ⌈Real.logb (t + 1) x⌉₊ * Fintype.card (Loc 0) := by
+      exact_mod_cast card_loc_le_pow_mul hB ⌈Real.logb (t + 1) x⌉₊
+    refine h1.trans (mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg _))
+    exact pow_natCeil_logb_le hb (by exact_mod_cast hB1) hx1
 
 /-- **Theorem 10.4** (Gottesman, p. 173) for towers of exRec level reductions. Let every level of
 a tower be a level reduction whose malignant sets are sets of `t + 1` locations of extended

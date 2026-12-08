@@ -35,6 +35,12 @@ boundaries (`0 < a < L`, `b ∈ {0, L}`) and the `Z`-half faces on the left and 
   (a local fix: the notes state `2`).
 * `Rotated.numLogical_rotatedCode`: after the boundary checks, `k = 1`.
 * `Rotated.distance_rotatedCode_le`: the distance of the rotated planar code is at most `L`.
+
+For odd `L = 2m + 1` the rotated surface code with its exact distance `2m + 1` is
+`rotatedSurfaceCode m` of `FTQCLean.Codes.Quantum.SurfaceCodes`. This file keeps the presentation
+of the notes for every `L`, as a product of open repetition checks, because it also contains the
+code before the boundary checks. The local fix on the distance of that code is recorded in
+`docs/paper-gaps/trivedi_rotated_bulk_distance.tex`.
 -/
 
 open Matrix
@@ -552,7 +558,7 @@ code with the checks of the `(L - 1)²` faces only has distance `2`. A corner qu
 single face, so the single-qubit operator of the other type at that corner commutes with every
 check; it anticommutes with the row of `Z` along the top boundary, which also commutes with every
 check, so it is a logical operator of weight `1`. The distance is `1` (Trivedi, NAT3045 (2026),
-Part 2, §5.6). -/
+Part 2, §5.6). Recorded in `docs/paper-gaps/trivedi_rotated_bulk_distance.tex`. -/
 theorem distance_rotatedBulkCode (hL : 1 ≤ L) : (rotatedBulkCode L).toStabCode.distance = 1 := by
   have hz := mem_dual_ofCheck_C_X (h := faceCheck_mul_faceCheck_transpose (IsXBulkFace L)
     (IsZBulkFace L) (fun _ h ↦ h.1) (fun _ h ↦ h.1))

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.ProductCode
+import FTQCLean.Stabilizer.Homological
 
 /-!
 # CSS codes as chain complexes over `F2`, and the product complex
@@ -53,6 +54,16 @@ between them) and §6.2 (Definition 6.5, the remarks after it, and Theorem 6.6).
   `H₁(C) ≅ (ker ∂_A ⊗ H₀^B) ⊕ (H₀^A ⊗ ker ∂_B)` and
   `H¹(C) ≅ (H₁^A ⊗ ker ∂_Bᵀ) ⊕ (ker ∂_Aᵀ ⊗ H₁^B)` for complements `H₀^X` of `im ∂_X` and `H₁^X`
   of `im ∂_Xᵀ`.
+* `BasedComplex.toF2Complex`, `BasedComplex.homologyEquivLogicalZ`,
+  `BasedComplex.betti_succ_eq_finrank_homology`: the bridge to the based complexes of
+  `FTQCLean.Stabilizer.Homological`. Three consecutive degrees of a `BasedComplex` form an
+  `F2Complex` with the same CSS code, and its Betti numbers are the dimensions of the homology
+  quotients of this file.
+
+`BasedComplex` is the library's chain complex of any length (Betti numbers, tensor products,
+the Künneth formula for Betti numbers). This file keeps the homology as a quotient space and the
+Künneth formula as a linear isomorphism, which `FTQCLean.Stabilizer.Homological` does not have,
+for the two-step complexes of Trivedi's notes; the bridge section connects the two.
 -/
 
 open Matrix Module TensorProduct
@@ -383,7 +394,10 @@ theorem toCSS_product {r₁ n₁ r₂ n₂ : Type*} [Fintype r₁] [Fintype n₁
 
 /-- The hypergraph product code of `H_A` and `H_B` in the convention of the notes encodes
 `k_A k_Bᵀ + k_Aᵀ k_B` logical qubits, where `kᵀ` is the dimension of the transpose code
-(Trivedi, NAT3045 (2026), Part 2, consequence of Theorem 6.6). -/
+(Trivedi, NAT3045 (2026), Part 2, consequence of Theorem 6.6).
+
+**Local fix (Part 2, Theorem 6.7):** the notes print `k_A k_B + k_Aᵀ k_Bᵀ`; recorded in
+`docs/paper-gaps/trivedi_hgp_logical_count.tex`. -/
 theorem numLogical_toCSS_product (HA : Matrix a₀ a₁ F2) (HB : Matrix b₀ b₁ F2) :
     (product HA HB).toCSS.toStabCode.numLogical =
       finrank F2 (LinearCode.ofCheck HA) * finrank F2 (LinearCode.ofCheck HBᵀ) +
@@ -593,3 +607,45 @@ noncomputable def cohomologyProductEquiv (HA : Matrix a₀ a₁ F2) (HB : Matrix
       rfl)
 
 end F2Complex
+
+/-! ### Bridge to `BasedComplex`
+
+The complexes of every length used for codes in the library are the based complexes
+`BasedComplex` of `FTQCLean.Stabilizer.Homological`, whose Betti numbers, tensor products and
+Künneth formula (for Betti numbers) are proved there. Three consecutive degrees of a based
+complex form a two-step complex `F2Complex`, whose CSS code is the CSS code `BasedComplex.css`
+of the based complex at that degree. Through this bridge the results of this file (homology as a
+quotient space, its identification with the logical operators) apply to every based complex. -/
+
+namespace BasedComplex
+
+variable (C : BasedComplex)
+
+/-- The two-step complex `C_{i+2} → C_{i+1} → C_i` of three consecutive degrees of a based
+complex. -/
+def toF2Complex (i : ℕ) : F2Complex (C.Cell (i + 2)) (C.Cell (i + 1)) (C.Cell i) where
+  d₂ := C.d (i + 1)
+  d₁ := C.d i
+  d₁_mul_d₂ := C.sq i
+
+/-- The CSS code of three consecutive degrees is the CSS code of the based complex at the middle
+degree. -/
+@[simp] theorem toCSS_toF2Complex (i : ℕ) : (C.toF2Complex i).toCSS = C.css i := rfl
+
+@[simp] theorem cycles_toF2Complex (i : ℕ) : (C.toF2Complex i).cycles = C.cycles (i + 1) := rfl
+
+@[simp] theorem boundaries_toF2Complex (i : ℕ) :
+    (C.toF2Complex i).boundaries = C.boundaries (i + 1) := rfl
+
+/-- The homology `H_{i+1}(C) = ker ∂_{i+1} / im ∂_{i+2}` of a based complex is the space of
+logical `Z` operators of its CSS code at degree `i + 1`, modulo `Z`-stabilizers. -/
+def homologyEquivLogicalZ (i : ℕ) : (C.toF2Complex i).Homology ≃ₗ[F2] (C.css i).LogicalZ :=
+  (C.toF2Complex i).homologyEquivLogicalZ
+
+/-- The Betti number `C.betti (i + 1)` of `FTQCLean.Stabilizer.Homological` is the dimension of
+the homology quotient `H_{i+1}(C)`. -/
+theorem betti_succ_eq_finrank_homology (i : ℕ) :
+    C.betti (i + 1) = finrank F2 (C.toF2Complex i).Homology := by
+  rw [(C.toF2Complex i).finrank_homology, toCSS_toF2Complex, numLogical_css_eq_betti]
+
+end BasedComplex

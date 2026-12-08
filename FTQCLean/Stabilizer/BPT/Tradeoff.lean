@@ -64,7 +64,7 @@ theorem numLogical_add_card_add_card_le {S : StabCode ι} {A B : Finset ι}
   have h₃ := Submodule.finrank_mono hsup
   have h₄ := Submodule.finrank_mono hinf
   have h₅ := Finset.card_add_card_compl A
-  rw [finrank_supported'] at h₂ h₃
+  rw [finrank_supported] at h₂ h₃
   omega
 
 /-- **The partition bound** (BPT, Eq. (12)). If the qubits of a stabilizer code are covered by

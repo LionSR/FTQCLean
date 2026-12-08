@@ -6,18 +6,16 @@ Authors: FTQCLean contributors
 import FTQCLean.Codes.Quantum.TransversalInstances
 
 /-!
-# Global phases, transversal Hadamard and transversal measurement on CSS codes
+# Transversal Hadamard and transversal measurement on CSS codes
 
 Complements to `FTQCLean.FT.Transversal` following Part 3, §2 of Trivedi's notes.
 
-1. **Global phases are Clifford.** Every unitary scalar matrix, in particular `e^{iθ} I`, lies
-   in the Clifford group (remark (1) after Definition 2.1).
-2. **Transversal Hadamard on a self-dual CSS code with `k = 1`.** Writing `C_X = C_Z = C^⊥`, every
+1. **Transversal Hadamard on a self-dual CSS code with `k = 1`.** Writing `C_X = C_Z = C^⊥`, every
    logical vector `e ∈ C \ C^⊥` satisfies `eᵀe = 1`, so that `X̄ = X^e` and `Z̄ = Z^e` anticommute
    and form a logical frame, which `H^{⊗n}` exchanges: `H^{⊗n}` acts as the logical Hadamard.
-3. **`H^{⊗4}` on the `[[4, 2, 2]]` code** exchanges `X̄₁ ↔ Z̄₂` and `X̄₂ ↔ Z̄₁`: it is the logical
+2. **`H^{⊗4}` on the `[[4, 2, 2]]` code** exchanges `X̄₁ ↔ Z̄₂` and `X̄₂ ↔ Z̄₁`: it is the logical
    Hadamard on both qubits followed by the logical swap.
-4. **Transversal measurement of logical `Z` on a CSS code.** The logical basis states
+3. **Transversal measurement of logical `Z` on a CSS code.** The logical basis states
    `|u + C_X⟩` are supported on the coset `u + C_X`, distinct cosets have disjoint supports, every
    state of the code space is supported on `C_Z^⊥`, and on a measured string `b` in the support of
    `|u + C_X⟩` every logical `Z^z` (`z ∈ C_X^⊥`) takes the value `z · b = z · u`: the logical
@@ -28,18 +26,19 @@ Notation. The notes write a CSS code from classical codes `C_x`, `C_z` with stab
 `C.C_Z = C_z^⊥` are the stabilizer codes themselves. For a self-dual code the notes' `C` is
 `C.C_X.dual`.
 
-Source: R. Trivedi, NAT3045 lecture notes (2026), Part 3, §2 (Definition 2.1 and remark (1)),
+Remark (1) after Definition 2.1 of the notes (global phases are Clifford unitaries) is
+`Universality.phase_mem_clifford` of `FTQCLean.FT.UniversalityGeneral`.
+
+Source: R. Trivedi, NAT3045 lecture notes (2026), Part 3, §2 (Definition 2.1),
 §2.1 (transversal measurement, transversal Hadamard, the `[[4, 2, 2]]` example).
 
 ## Main definitions
 
-* `Clifford.scalarUnitary c`, `Clifford.globalPhase θ`: the unitaries `c I` and `e^{iθ} I`.
 * `CSSCode.IsSelfDual.logicalFrameOfVec`: the logical frame `(X^e, Z^e)` of a self-dual CSS code
   with one logical qubit.
 
 ## Main statements
 
-* `Clifford.scalarUnitary_mem`, `Clifford.globalPhase_mem`: global phases are Clifford.
 * `CSSCode.IsSelfDual.dotProduct_self_eq_one`, `CSSCode.IsSelfDual.exists_logicalVec`:
   `eᵀe = 1`.
 * `CSSCode.IsSelfDual.transversalH_xbar`, `CSSCode.IsSelfDual.transversalH_zbar`: transversal
@@ -50,47 +49,6 @@ Source: R. Trivedi, NAT3045 lecture notes (2026), Part 3, §2 (Definition 2.1 an
 -/
 
 open Matrix
-
-/-! ### Global phases -/
-
-namespace Clifford
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The scalar unitary `c I` for a complex number `c` of modulus one. -/
-noncomputable def scalarUnitary {c : ℂ} (hc : star c * c = 1) :
-    Matrix.unitaryGroup (ι → F2) ℂ :=
-  ⟨c • 1, by
-    rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose, conjTranspose_smul,
-      conjTranspose_one, smul_mul_smul_comm, Matrix.one_mul, mul_comm, hc, one_smul]⟩
-
-@[simp] theorem coe_scalarUnitary {c : ℂ} (hc : star c * c = 1) :
-    ((scalarUnitary hc : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) = c • 1 :=
-  rfl
-
-/-- Every unitary scalar matrix is a Clifford unitary: it conjugates each Pauli matrix to itself
-(Trivedi, NAT3045 (2026), Part 3, §2, remark (1) after Definition 2.1). -/
-theorem scalarUnitary_mem {c : ℂ} (hc : star c * c = 1) :
-    scalarUnitary (ι := ι) hc ∈ Clifford ι := by
-  refine mem_iff.2 fun P => ⟨P, ?_⟩
-  rw [coe_scalarUnitary, conjTranspose_smul, conjTranspose_one, Matrix.smul_mul, Matrix.one_mul,
-    Matrix.mul_smul, Matrix.mul_one, smul_smul, hc, one_smul]
-
-private theorem star_exp_mul_exp (θ : ℝ) :
-    star (Complex.exp (θ * Complex.I)) * Complex.exp (θ * Complex.I) = 1 := by
-  rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
-  simp [Complex.conj_ofReal, Complex.conj_I]
-
-/-- The global phase `e^{iθ} I`. -/
-noncomputable def globalPhase (θ : ℝ) : Matrix.unitaryGroup (ι → F2) ℂ :=
-  scalarUnitary (star_exp_mul_exp θ)
-
-/-- **`e^{iθ} I` is a Clifford unitary** for every `θ` (Trivedi, NAT3045 (2026), Part 3, §2,
-remark (1) after Definition 2.1). -/
-theorem globalPhase_mem (θ : ℝ) : globalPhase (ι := ι) θ ∈ Clifford ι :=
-  scalarUnitary_mem _
-
-end Clifford
 
 /-! ### Transversal Hadamard on self-dual CSS codes with one logical qubit -/
 

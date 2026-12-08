@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Circuit.Loss
 import FTQCLean.Stabilizer.Distance
+import FTQCLean.Stabilizer.EAQECC
 import FTQCLean.Symplectic.Weight
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
@@ -37,7 +38,6 @@ is the negation of correctability.
 
 ## Main statements
 
-* `Symp.finrank_supported'`: the vectors supported on `s` form a space of dimension `2 |s|`.
 * `StabCode.isCorrectable_iff`: the Pauli form of the definition.
 * `StabCode.isCorrectable_of_card_lt`: a region of fewer than `d` qubits is correctable (BPT,
   remark after Eq. (7)).
@@ -91,41 +91,6 @@ theorem mem_supported_of_union_of_compl {s t : Set ι} {v : Symp ι K}
   · exact h₂ i (by simpa using his)
   · exact h₁ i (by simp [his, hi])
 
-omit [Fintype ι] in
-/-- The vectors supported on a set `s` of sites form a space of dimension `2 |s|`. -/
-theorem finrank_supported' (s : Finset ι) :
-    finrank K (supported (s : Set ι) : Submodule K (Symp ι K)) = 2 * s.card := by
-  classical
-  let f : supported (s : Set ι) →ₗ[K] Symp s K :=
-    (LinearMap.funLeft K K (Sum.map Subtype.val Subtype.val)).comp (Submodule.subtype _)
-  have hf : Function.Bijective f := by
-    constructor
-    · intro v w h
-      apply Subtype.ext
-      funext j
-      cases j with
-      | inl i =>
-        by_cases hi : i ∈ s
-        · exact congrFun h (Sum.inl ⟨i, hi⟩)
-        · rw [(v.2 i (by simpa using hi)).1, (w.2 i (by simpa using hi)).1]
-      | inr i =>
-        by_cases hi : i ∈ s
-        · exact congrFun h (Sum.inr ⟨i, hi⟩)
-        · rw [(v.2 i (by simpa using hi)).2, (w.2 i (by simpa using hi)).2]
-    · intro u
-      let v : Symp ι K := mk (fun i => if hi : i ∈ s then u (Sum.inl ⟨i, hi⟩) else 0)
-        (fun i => if hi : i ∈ s then u (Sum.inr ⟨i, hi⟩) else 0)
-      have hv : v ∈ supported (s : Set ι) := fun i hi => by
-        simp only [Finset.mem_coe] at hi
-        simp [v, hi]
-      refine ⟨⟨v, hv⟩, ?_⟩
-      funext j
-      cases j with
-      | inl i => simp [f, v, LinearMap.funLeft_apply, i.2]
-      | inr i => simp [f, v, LinearMap.funLeft_apply, i.2]
-  rw [(LinearEquiv.ofBijective f hf).finrank_eq, Module.finrank_fintype_fun_eq_card,
-    Fintype.card_sum, Fintype.card_coe, two_mul]
-
 /-- For a subspace `H`, the dimension of the vectors of its dual supported on `s` satisfies
 `dim (H^⊥ ∩ V_s) + dim H + 2 |sᶜ| = 2 n + dim (H ∩ V_{sᶜ})`. -/
 theorem finrank_dual_inf_supported [DecidableEq ι] (H : Submodule K (Symp ι K))
@@ -140,7 +105,7 @@ theorem finrank_dual_inf_supported [DecidableEq ι] (H : Submodule K (Symp ι K)
   have h₁ := finrank_add_finrank_dual (H ⊔ supported ((sᶜ : Finset ι) : Set ι))
   have h₂ := Submodule.finrank_sup_add_finrank_inf_eq H
     (supported ((sᶜ : Finset ι) : Set ι) : Submodule K (Symp ι K))
-  rw [finrank_supported'] at h₂
+  rw [finrank_supported] at h₂
   rw [hd]
   omega
 

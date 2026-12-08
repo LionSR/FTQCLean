@@ -30,6 +30,7 @@ of any word (if `H_Z` does not have full rank), nor that of a light word. The pr
 Theorem 2.4 only uses `|ẽ_X + e_X| < d_Z⊥`, which holds as soon as `|ẽ_X| ≤ |e_X|`; this is
 guaranteed by a minimum-weight decoder, which is the decoder used below. The proof in the notes
 also uses `2 |ẽ_X| < d_Z` after assuming `2 |ẽ_X| ≤ d_Z`; the argument here does not need it.
+Recorded in `docs/paper-gaps/trivedi_css_low_weight_preimage.tex`.
 
 Source: R. Trivedi, *NAT3045: Quantum error correction and fault tolerance* (Summer 2026),
 Part 2, §2.3, Theorem 2.4 and the error-correction procedure before it.

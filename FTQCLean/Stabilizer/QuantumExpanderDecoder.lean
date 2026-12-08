@@ -21,6 +21,7 @@ independent rows (`CSSCode.numLogical_hgp_transpose_eq_zero`). The
 parameters `k_Q = k²` and `d_Q ≥ d` hold for the product of `C` with itself, which is also the
 setting of Lemma 3.1; it has `n² + (n - k)²` qubits rather than `2 n (n - k)`. That code and its
 parameters are `CSSCode.hgp_self_of_linearIndependent` and `CSSCode.exists_hgp_tannerCode`.
+Recorded in `docs/paper-gaps/trivedi_hgp_transpose_choice.tex`.
 
 The decoder for the quantum expander code follows from Lemma 3.1 and any decoder of `C`
 correcting `t` errors. The notes use the bit-flip decoder of Sipser and Spielman: a syndrome `σ`

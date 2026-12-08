@@ -578,9 +578,10 @@ theorem dual_supported_eq (s : Set ι) :
     exact Symp.form_eq_zero_of_disjoint disjoint_compl_right hv hw
 
 omit [Fintype ι] in
-/-- Linear isomorphism between vectors supported on a finite subset `S` and `Symp S F2`. -/
-def supportedEquiv [DecidableEq ι] (S : Finset ι) :
-    (Symp.supported (S : Set ι) : Submodule F2 (Symp ι F2)) ≃ₗ[F2] Symp {i // i ∈ S} F2 where
+/-- Linear isomorphism between vectors supported on a finite subset `S` and `Symp S K`, over any
+field `K`. -/
+def supportedEquiv {K : Type*} [Field K] [DecidableEq ι] (S : Finset ι) :
+    (Symp.supported (S : Set ι) : Submodule K (Symp ι K)) ≃ₗ[K] Symp {i // i ∈ S} K where
   toFun v := Symp.comap Subtype.val v.1
   invFun w :=
     ⟨Symp.mk (fun i => if h : i ∈ S then Symp.x w ⟨i, h⟩ else 0)
@@ -603,12 +604,13 @@ def supportedEquiv [DecidableEq ι] (S : Finset ι) :
     rcases j with ⟨i, hi⟩ | ⟨i, hi⟩ <;> simp [hi]
 
 omit [Fintype ι] in
-/-- The subspace of symplectic vectors supported on `S` has dimension `2 * S.card`. -/
-theorem finrank_supported (S : Finset ι) :
-    finrank F2 (Symp.supported (S : Set ι) : Submodule F2 (Symp ι F2)) = 2 * S.card := by
+/-- The subspace of symplectic vectors supported on `S` has dimension `2 * S.card`, over any
+field `K`. -/
+theorem finrank_supported {K : Type*} [Field K] (S : Finset ι) :
+    finrank K (Symp.supported (S : Set ι) : Submodule K (Symp ι K)) = 2 * S.card := by
   classical
-  rw [(supportedEquiv S).finrank_eq, Module.finrank_fintype_fun_eq_card, Fintype.card_sum,
-    Fintype.card_coe, two_mul]
+  rw [(supportedEquiv (K := K) S).finrank_eq, Module.finrank_fintype_fun_eq_card,
+    Fintype.card_sum, Fintype.card_coe, two_mul]
 
 /-- Pure-symplectic erasure cleaning / Singleton lemma: if `H ≤ Symp ι F2` is an isotropic
 subspace and `A, B : Finset ι` are disjoint subsets such that every vector in `H^⊥` supported on
@@ -667,7 +669,7 @@ theorem finrank_dual_sub_le_two_mul_card_compl [DecidableEq ι]
     (Submodule.finrank_mono hker_le).trans hker_equiv.finrank_eq.le
   have hrn := LinearMap.finrank_range_add_finrank_ker φ
   have hrange_le : finrank F2 (LinearMap.range φ) ≤ 2 * R.card :=
-    (Submodule.finrank_le (LinearMap.range φ)).trans (finrank_supported R).le
+    (Submodule.finrank_le (LinearMap.range φ)).trans (finrank_supported (K := F2) R).le
   have hmod := Submodule.finrank_sup_add_finrank_inf_eq U H
   rw [hUH] at hmod
   omega

@@ -51,7 +51,8 @@ of distance `2 t + 1`, normalized codewords `ψ₁`, `ψ₂` satisfy
 
 The theorem holds for any register, not only for qubits, and only needs distance at least
 `2 t + 1`. The codewords are states, that is, unit vectors, as the proof's use of
-`⟨ψᵢ|ψᵢ⟩ = 1` presumes. -/
+`⟨ψᵢ|ψᵢ⟩ = 1` presumes; the printed statement, for any two codewords, fails for `ψ₂ = 2 ψ₁`.
+Recorded in `docs/paper-gaps/trivedi_local_indistinguishability_normalization.tex`. -/
 theorem DistGE.regionMatrix_eq_of_card_le {Q : QCode (∀ i, X i)} {t : ℕ}
     (hQ : DistGE Q (2 * t + 1)) {S : Finset ι} (hS : S.card ≤ 2 * t)
     {ψ₁ ψ₂ : (∀ i, X i) → ℂ} (h₁ : ψ₁ ∈ Q) (h₂ : ψ₂ ∈ Q) (hn₁ : star ψ₁ ⬝ᵥ ψ₁ = 1)

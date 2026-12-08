@@ -29,6 +29,7 @@ invertible; for a matrix of full row rank this holds only after a permutation of
 What the proof uses is `H H⁻¹ = 1`, `H P = 0` and `H⁻¹ H + P R = 1`, which every matrix with
 linearly independent rows admits (`P = 1 - H⁻¹ H`, `R = 1`). The notes also print
 `P ∈ 𝔽₂^{n × r}` and `S̃ ∈ 𝔽₂^{r × r}`; the shapes are `n × (n - r)` and `r × (n - r)`.
+Recorded in `docs/paper-gaps/trivedi_hgp_decoder_matrices.tex`.
 
 The decoder here is stated for an arbitrary pair `H₁`, `H₂`: correcting `Z` errors needs a
 decoder of `H₁` and a right inverse of `H₂`, correcting `X` errors a decoder of `H₂` and a right

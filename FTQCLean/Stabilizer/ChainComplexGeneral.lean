@@ -53,6 +53,14 @@ remarks between them (CSS code of a complex).
 * `F2Complex.toChainComplex_three`, `F2Complex.toChainComplex_toCSS`,
   `F2Complex.toChainComplex_cycles_one`, `F2Complex.toChainComplex_boundaries_one`: the two-step
   complex is the instance `d = 2`.
+* `F2ChainComplex.toBasedComplex`, `F2ChainComplex.cellEquiv`,
+  `F2ChainComplex.toBasedComplex_d_submatrix`, `F2ChainComplex.isEmpty_cell_toBasedComplex`:
+  a complex of geometric dimension `d` is a `BasedComplex` of `FTQCLean.Stabilizer.Homological`
+  with no cells above degree `d` and the same boundary matrices.
+
+The library's chain complex of any length is `BasedComplex`; this file keeps the indexing by
+`Fin (d + 1)` of Trivedi's Definition 6.1 because the co-chain complex (Definition 6.3) reverses
+the degrees, `i ↦ d - i`, which needs the bound `d`.
 -/
 
 open Matrix Module
@@ -352,3 +360,56 @@ theorem toChainComplex_boundaries_one : C.toChainComplex.boundaries 1 = C.bounda
   (C.toChainComplex.three_boundaries 0 le_rfl).symm
 
 end F2Complex
+
+/-! ### Bridge to `BasedComplex`
+
+A complex of geometric dimension `d` is a based complex of `FTQCLean.Stabilizer.Homological`
+whose cells vanish above degree `d`: the cells in degree `n` are those of `A_n` for `n ≤ d` and
+there are none for `n > d`, and the boundary matrices are those of `A`. -/
+
+namespace F2ChainComplex
+
+variable {d : ℕ} (A : F2ChainComplex.{0} d) [∀ i, DecidableEq (A.obj i)]
+
+/-- The based complex of a complex of geometric dimension `d`: the cells in degree `n` are the
+pairs of a degree `j = n` of `A` and a cell of `A_j`, so that there are none above `d`. -/
+def toBasedComplex : BasedComplex where
+  Cell n := Σ j : {j : Fin (d + 1) // (j : ℕ) = n}, A.obj j
+  d _ := Matrix.of fun x y ↦ A.bd x.1.1 y.1.1 x.2 y.2
+  sq n := by
+    ext x z
+    simp only [Matrix.mul_apply, Matrix.of_apply, Matrix.zero_apply]
+    rcases x with ⟨⟨i, hi⟩, x⟩
+    rcases z with ⟨⟨k, hk⟩, z⟩
+    by_cases hn : n + 1 ≤ d
+    · rw [Fintype.sum_sigma]
+      have hsub : Unique {j : Fin (d + 1) // (j : ℕ) = n + 1} :=
+        ⟨⟨⟨⟨n + 1, by omega⟩, rfl⟩⟩, fun j ↦ Subtype.ext (Fin.ext j.2)⟩
+      rw [Fintype.sum_unique]
+      have h := congrFun (congrFun (A.bd_mul_bd i (default : {j : Fin (d + 1) // (j : ℕ) = n + 1}).1
+        k) x) z
+      simpa [Matrix.mul_apply] using h
+    · rw [Fintype.sum_eq_zero]
+      rintro ⟨⟨j, hj⟩, y⟩
+      exact absurd (hj ▸ j.isLt) (by omega)
+
+/-- The cells of the based complex in a degree `i ≤ d` are those of `A_i`. -/
+def cellEquiv (i : Fin (d + 1)) : A.toBasedComplex.Cell i ≃ A.obj i where
+  toFun x := (Fin.ext x.1.2 : x.1.1 = i) ▸ x.2
+  invFun x := ⟨⟨i, rfl⟩, x⟩
+  left_inv := by
+    rintro ⟨⟨j, hj⟩, x⟩
+    obtain rfl : j = i := Fin.ext hj
+    rfl
+  right_inv _ := rfl
+
+/-- The boundary matrices of the based complex are those of `A`, along `cellEquiv`. -/
+theorem toBasedComplex_d_submatrix (i : ℕ) (h : i + 1 ≤ d) :
+    (A.toBasedComplex.d i).submatrix (A.cellEquiv ⟨i, by omega⟩).symm
+      (A.cellEquiv ⟨i + 1, by omega⟩).symm = A.bd ⟨i, by omega⟩ ⟨i + 1, by omega⟩ := rfl
+
+/-- The based complex has no cells above degree `d`. -/
+theorem isEmpty_cell_toBasedComplex {n : ℕ} (hn : d < n) : IsEmpty (A.toBasedComplex.Cell n) :=
+  ⟨fun x ↦ absurd (x.1.2 ▸ x.1.1.isLt) (by omega)⟩
+
+end F2ChainComplex

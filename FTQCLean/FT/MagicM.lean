@@ -149,7 +149,8 @@ outcome `−1` and applying `CNOT` gives `e^{iθ} R_{−θ}|ψ⟩ ⊗ |1⟩`; th
 gives `R_θ|ψ⟩` (`FT.Magic.phaseRot_two_mul_phaseRot_neg`) (Trivedi, NAT3045 (2026), Part 3, §2).
 
 **Local fix (sign of the angle):** the notes print `R_θ|ψ⟩ ⊗ |1⟩` for this state; the vector they
-compute, `e^{iθ}(a|0⟩ + b e^{−iθ}|1⟩)`, is `e^{iθ} R_{−θ}|ψ⟩`. -/
+compute, `e^{iθ}(a|0⟩ + b e^{−iθ}|1⟩)`, is `e^{iθ} R_{−θ}|ψ⟩`; recorded in
+`docs/paper-gaps/trivedi_zz_teleportation_phase.tex`. -/
 theorem zz_teleportation_one (θ : ℝ) (ψ : F2 → ℂ) :
     Clifford.cnot 0 1 *ᵥ (Pauli.measProj (Pauli.ofZ 1) 1 *ᵥ
         GateTeleportation.tensorVec ψ (aState θ)) =
@@ -230,6 +231,25 @@ private theorem omegaBar_eq : omegaBar = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (1 -
 
 /-- The magic state `|M⟩ = (|0⟩ + e^{iπ/4}|1⟩)/√2` (Trivedi, NAT3045 (2026), Part 3, §2.3). -/
 noncomputable def magicM : F2 → ℂ := fun a => ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * omega ^ a.val
+
+/-- `|M⟩` is the magic state `GateTeleportation.magicStateT = R_{π/8} |+⟩` of
+`FTQCLean.FT.GateTeleportation` up to the global phase `e^{iπ/8}`: the notes normalize the
+`|0⟩` amplitude to be real. -/
+theorem magicM_eq_smul_magicStateT :
+    magicM = Complex.exp ((Real.pi / 8 : ℝ) * Complex.I) • GateTeleportation.magicStateT := by
+  funext a
+  rw [Pi.smul_apply, smul_eq_mul, GateTeleportation.magicStateT_apply, magicM, omega]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl
+  · rw [← mul_assoc, ← Complex.exp_add]
+    simp only [ZMod.val_zero, pow_zero, zero_add, pow_one, mul_one]
+    rw [show ((Real.pi / 8 : ℝ) : ℂ) * Complex.I + -1 * ((Real.pi / 8 : ℝ) : ℂ) * Complex.I = 0 by
+      ring, Complex.exp_zero, one_mul]
+  · rw [← mul_assoc, ← Complex.exp_add, mul_comm]
+    simp only [show (1 : F2).val = 1 from rfl, pow_one, show 1 + 1 = 2 from rfl, neg_one_sq,
+      one_mul]
+    congr 2
+    push_cast
+    ring
 
 /-- The operator `V = e^{−iπ/4} S X` (Trivedi, NAT3045 (2026), Part 3, §2.3). -/
 noncomputable def vGate : Matrix F2 F2 ℂ := omegaBar • (sGate * Matrix.pauliX)
