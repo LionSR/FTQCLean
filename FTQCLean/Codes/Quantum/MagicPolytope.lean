@@ -240,7 +240,7 @@ theorem IsCliffordOne.exists_perm {U : Matrix F2 F2 ℂ} (hU : IsCliffordOne U) 
       at h1
     have h00 := congrFun (congrFun h1 0) 0
     rcases hs i with hi | hi <;> rcases hs j with hj | hj <;>
-      simp [hi, hj, Matrix.one_apply] at h00 <;> norm_num at h00
+      simp [hi, hj] at h00 <;> norm_num at h00
   exact ⟨Equiv.ofBijective π (Finite.injective_iff_bijective.mp hinj), s, hs, h⟩
 
 private theorem sigma_conj_sigma (k i : Fin 3) :
@@ -355,8 +355,9 @@ theorem orbit_bloch_const (c : ℝ) :
   constructor
   · intro h
     obtain ⟨e, s, hs, rfl⟩ := exists_of_mem_orbit h
-    exact ⟨fun j ↦ decide (s (e.symm j) = 1), by
-      congr 1; funext j; simp only [tVec]; rw [sign_mul (hs _)]⟩
+    refine ⟨fun j ↦ decide (s (e.symm j) = 1), congrArg bloch (funext fun j ↦ ?_)⟩
+    simp only [tVec]
+    rw [sign_mul (hs _)]
   · rintro ⟨b, rfl⟩
     have h0 := mem_orbit_self (bloch fun _ ↦ c)
     cases hb0 : b 0 <;> cases hb1 : b 1 <;> cases hb2 : b 2
@@ -392,6 +393,15 @@ def hVec (c : ℝ) (x : Fin 3 × Bool × Bool) : Fin 3 → ℝ := fun j ↦
   if j = x.1 then 0 else if j = x.1 + 1 then (if x.2.1 then c else -c)
   else (if x.2.2 then c else -c)
 
+private theorem fin3_ne (k : Fin 3) : k + 1 ≠ k := by
+  revert k; decide
+
+private theorem fin3_ne₂ (k : Fin 3) : k + 2 ≠ k := by
+  revert k; decide
+
+private theorem fin3_ne₃ (k : Fin 3) : k + 2 ≠ k + 1 := by
+  revert k; decide
+
 private theorem third_of_ne {j k : Fin 3} (h0 : j ≠ k) (h1 : j ≠ k + 1) : j = k + 2 := by
   revert j k; decide
 
@@ -406,9 +416,9 @@ theorem hVec_injective {c : ℝ} (hc : c ≠ 0) : Function.Injective (hVec c) :=
   subst hk
   have h1 := congrFun h (k + 1)
   have h2 := congrFun h (k + 2)
-  have n1 : k + 1 ≠ k := by revert k; decide
-  have n2 : k + 2 ≠ k := by revert k; decide
-  have n3 : k + 2 ≠ k + 1 := by revert k; decide
+  have n1 := fin3_ne k
+  have n2 := fin3_ne₂ k
+  have n3 := fin3_ne₃ k
   simp only [hVec, n1, n2, n3, ite_true, ite_false] at h1 h2
   rw [ite_inj hc h1, ite_inj hc h2]
 
@@ -420,9 +430,8 @@ theorem orbit_bloch_edge (c : ℝ) :
   constructor
   · intro h
     obtain ⟨e, s, hs, rfl⟩ := exists_of_mem_orbit h
-    refine ⟨(e 1, decide (s (e.symm (e 1 + 1)) = 1), decide (s (e.symm (e 1 + 2)) = 1)), ?_⟩
-    congr 1
-    funext j
+    refine ⟨(e 1, decide (s (e.symm (e 1 + 1)) = 1), decide (s (e.symm (e 1 + 2)) = 1)),
+      congrArg bloch (funext fun j ↦ ?_)⟩
     simp only [hVec]
     by_cases hj : j = e 1
     · subst hj; simp
@@ -430,13 +439,13 @@ theorem orbit_bloch_edge (c : ℝ) :
         have : e.symm j ≠ 1 := fun h' ↦ hj (by rw [← h', Equiv.apply_symm_apply])
         generalize e.symm j = m at this
         fin_cases m <;> simp_all
-      rw [if_neg hj, hr]
+      simp only [hj, ite_false, hr]
       by_cases hj1 : j = e 1 + 1
-      · rw [if_pos hj1, ← hj1, sign_mul (hs _)]
-      · have hj2 : j = e 1 + 2 := by
-          generalize e 1 = k at hj hj1
-          fin_cases k <;> fin_cases j <;> simp_all <;> decide
-        rw [if_neg hj1, ← hj2, sign_mul (hs _)]
+      · simp only [hj1, ite_true]
+        rw [sign_mul (hs _)]
+      · have hj2 : j = e 1 + 2 := third_of_ne hj hj1
+        simp only [hj1, ite_false]
+        rw [hj2, sign_mul (hs _)]
   · rintro ⟨⟨k, a, b⟩, rfl⟩
     have h0 := mem_orbit_self (bloch ![c, 0, c])
     have h1 := step_R h0
