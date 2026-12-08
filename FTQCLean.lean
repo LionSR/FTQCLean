@@ -514,3 +514,14 @@ import FTQCLean.Quantum.Channel.ErasureConverse
 import FTQCLean.FT.ExRec.HilbertCodeSim
 import FTQCLean.FT.ExRec.HilbertMultiBlock
 import FTQCLean.FT.ExRec.HilbertTInjection
+import FTQCLean.Clifford.CNOTSynthesis
+import FTQCLean.Clifford.LayeredSynthesis
+import FTQCLean.FT.CompilingRegisterBudget
+import FTQCLean.FT.Tower.HadamardBack
+import FTQCLean.FT.Tower.HadamardCircuit
+import FTQCLean.FT.Tower.HadamardIdeal
+import FTQCLean.FT.Tower.HadamardThreshold
+import FTQCLean.FT.Tower.QuantumTowerBookkeeping
+import FTQCLean.FT.SurfaceRoughWitness
+import FTQCLean.FT.SurfaceInjectionSoundness
+import FTQCLean.FT.SurfaceComputationSoundness
