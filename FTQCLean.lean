@@ -74,6 +74,7 @@ import FTQCLean.FT.AharonovBenOr.CatVerifierFaults
 import FTQCLean.FT.AharonovBenOr.CoherentDegreeReduction
 import FTQCLean.FT.AharonovBenOr.CoherentRate
 import FTQCLean.FT.AharonovBenOr.CoherentReadout
+import FTQCLean.FT.AharonovBenOr.FlaggedTargetFaults
 import FTQCLean.FT.AharonovBenOr.FourierSyndrome
 import FTQCLean.FT.AharonovBenOr.OpeningFaults
 import FTQCLean.FT.AharonovBenOr.ParityAncillaReadout
