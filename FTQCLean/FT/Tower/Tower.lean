@@ -25,6 +25,8 @@ proof in Section 14.3.2; Aliferis–Gottesman–Preskill, quant-ph/0504218, §5.
 
 ## Main statements
 
+* `FTQCLean.Tower.toleratesRate_of_levelReduces_tower_of_mem`: the same on a class of circuits
+  closed under the encoding.
 * `FTQCLean.Tower.toleratesRate_of_levelReduces_tower`: the threshold theorem for any tower with
   `T (k + 1) = compile (T k)`.
 * `FTQCLean.Tower.toleratesRate_iterate`: the threshold theorem for `k ↦ compile^[k] C₀`.
@@ -34,6 +36,31 @@ namespace FTQCLean.Tower
 
 variable {Out : Type} [Fintype Out] [DecidableEq Out] {I : Type*} [Fintype I]
 
+/-- **The threshold theorem for a tower of encodings, on a class of circuits.** If the class
+`W` of circuits is closed under `compile`, contains the circuit `T 0`, and every circuit `C` of
+`W` and every rate `0 ≤ q` satisfy
+`LevelReduces I (pauliModel (compile C)) (pauliModel C) q (c * q ^ 2)`, every tower `T` with
+`T (k + 1) = compile (T k)` tolerates every rate `0 ≤ p` with `c * p < 1` (Gottesman,
+Theorem 10.4). The class is, for example, that of the circuits in which every qubit is prepared
+before it is used. -/
+theorem toleratesRate_of_levelReduces_tower_of_mem (compile : Circ Out → Circ Out)
+    (W : Circ Out → Prop) (hW : ∀ C, W C → W (compile C)) {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ (C : Circ Out), W C → ∀ q : ℝ, 0 ≤ q →
+      LevelReduces I (pauliModel (compile C)) (pauliModel C) q (c * q ^ 2))
+    (T : ℕ → Circ Out) (hT : ∀ k, T (k + 1) = compile (T k)) (hT0 : W (T 0)) {p : ℝ}
+    (hp : 0 ≤ p) (hθ : c * p < 1) : ToleratesRate I (fun k => pauliModel (T k)) p := by
+  have hTW : ∀ k, W (T k) := fun k => by
+    induction k with
+    | zero => exact hT0
+    | succ k ih => rw [hT k]; exact hW _ ih
+  have key : ∀ (C' C : Circ Out), C' = compile C → W C → ∀ q, 0 ≤ q →
+      LevelReduces I (pauliModel C') (pauliModel C) q (c * q ^ 2) := by
+    rintro _ C rfl hC q hq
+    exact h C hC q hq
+  refine toleratesRate_of_levelReduces (Loc := fun k => (T k).Loc) (fun k => pauliModel (T k))
+    (t := 1) hc hp (by rwa [pow_one]) fun k q hq _ => ?_
+  exact key _ _ (hT k) (hTW k) q hq
+
 /-- **The threshold theorem for a tower of encodings.** If every circuit `C` and every rate
 `0 ≤ q` satisfy `LevelReduces I (pauliModel (compile C)) (pauliModel C) q (c * q ^ 2)`, every
 tower `T` with `T (k + 1) = compile (T k)` tolerates every rate `0 ≤ p` with `c * p < 1`
@@ -42,14 +69,9 @@ theorem toleratesRate_of_levelReduces_tower (compile : Circ Out → Circ Out) {c
     (h : ∀ (C : Circ Out) (q : ℝ), 0 ≤ q →
       LevelReduces I (pauliModel (compile C)) (pauliModel C) q (c * q ^ 2))
     (T : ℕ → Circ Out) (hT : ∀ k, T (k + 1) = compile (T k)) {p : ℝ} (hp : 0 ≤ p)
-    (hθ : c * p < 1) : ToleratesRate I (fun k => pauliModel (T k)) p := by
-  have key : ∀ (C' C : Circ Out), C' = compile C → ∀ q, 0 ≤ q →
-      LevelReduces I (pauliModel C') (pauliModel C) q (c * q ^ 2) := by
-    rintro _ C rfl q hq
-    exact h C q hq
-  refine toleratesRate_of_levelReduces (Loc := fun k => (T k).Loc) (fun k => pauliModel (T k))
-    (t := 1) hc hp (by rwa [pow_one]) fun k q hq _ => ?_
-  exact key _ _ (hT k) q hq
+    (hθ : c * p < 1) : ToleratesRate I (fun k => pauliModel (T k)) p :=
+  toleratesRate_of_levelReduces_tower_of_mem compile (fun _ => True) (fun _ _ => trivial) hc
+    (fun C _ => h C) T hT trivial hp hθ
 
 /-- **The threshold theorem for iterated encoding.** Under the uniform level reduction of
 `compile`, the tower `k ↦ pauliModel (compile^[k] C₀)` tolerates every rate `0 ≤ p` with
