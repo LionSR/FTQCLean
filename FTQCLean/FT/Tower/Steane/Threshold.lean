@@ -3,8 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.Certificate
-import FTQCLean.FT.Tower.Steane.FrameLogical
 import FTQCLean.FT.Tower.Steane.WellFormed
 import FTQCLean.FT.Tower.Steane.CertFactor
 
@@ -24,17 +22,21 @@ import FTQCLean.FT.Tower.Steane.CertFactor
   their rates.
 * One level of encoding (`Gadgets.compile`) replaces every location by its rectangle in the
   Steane `[[7, 1, 3]]` code, which corrects `t = 1` error: the gate fragment of its kind
-  (`Steane.gateFrag`: transversal gates and measurements, verified preparations of `|0̄⟩` and
-  `|+̄⟩`) followed by the error correction `Steane.ecFrag` of every block it leaves; a classical
-  decoder tracks a Pauli frame per block (`Steane.steane`).
+  (transversal gates and measurements, verified preparations of `|0̄⟩` and `|+̄⟩`) followed by
+  the error correction `Steane.ecFrag` of every block it leaves; a classical decoder tracks a
+  Pauli frame per block (`Steane.steane`, the gadgets `CSS.gadgets` of the
+  code-specific data `Steane.steaneData`).
 
 **Scope.** The largest extended rectangle has `607` locations (`Steane.steane_exRecBound`), so
 the counting argument gives the threshold `1 / C(607, 2) = 1 / 183921`.
 
-The gadgets carry a certificate (`Gadgets.Certificate`, `Steane.steaneCertificate`): the data
-of the code and its gadgets, and the checks to which the generic layer reduces fault tolerance,
-frame logic, tracking, well-formedness and the fault-free action of the fragments on encoded
-blocks. The threshold theorem is then the generic `Gadgets.Certificate.toleratesRate`.
+The gadgets carry a certificate (`Gadgets.Certificate`, `Steane.steaneCertificate`), the generic
+certificate `CSS.certificate` of a self-dual CSS code built from the code-specific checks
+`Steane.steaneChecks` (`CSS.Checks`): well-formedness of the preparations and of error
+correction, the logical vector `1111111`, the Hamming decoder of the measurements, the syndrome
+rules, the single faults of the preparations and of error correction, and the certificate of the
+fault-free fragments. The threshold theorem is then the generic
+`Gadgets.Certificate.toleratesRate`.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Theorem 10.4 and its
 proof in Section 14.3, Sections 12.3 and 13.1 (the Steane code); Aliferis–Gottesman–Preskill,
@@ -42,6 +44,7 @@ quant-ph/0504218, §3–§5.
 
 ## Main definitions
 
+* `FTQCLean.Tower.Steane.steaneChecks`: the code-specific checks.
 * `FTQCLean.Tower.Steane.steaneCertificate`: the certificate of the gadgets.
 
 ## Main statements
@@ -54,25 +57,44 @@ open Finset
 
 namespace FTQCLean.Tower.Steane
 
-/-- **The certificate of the gadgets of the Steane code** (`Gadgets.Certificate`): the
-stabilizer space `Steane.V`, the logical action `Steane.wAct` of the gates, the targets
-`Steane.prepT` of the preparations, the logical operators `Steane.lx`, `Steane.lz`, and the
-records `Steane.recR`, `Steane.recEC` with trivial syndromes. The checks are the finite checks of
-the Steane fragments: the error correction reduced to its syndrome representatives and single
-faults (`Steane.ec_rp0`, `Steane.ec_rp1`, `Steane.ec_cp0`, `Steane.ec_cp1`), the transversal
-gates (`Steane.isTransversal_gate`, `Steane.gate_action`), the Hamming decoder of the
-measurements (`Steane.logicalValue`, `Steane.meas_single`), and the certificates of the
+/-- **The code-specific checks of the gadgets of the Steane code** (`CSS.Checks`): the
+well-formedness of the preparations and of error correction (`Steane.prepWF_prep0`,
+`Steane.prepWF_prepPlus`, `Steane.ecWF`), the logical vector `Steane.ones`, the distance of the
+code, the Hamming decoder `Steane.logicalValue` of both measurements with its rule
+`Steane.decRule`, the rules of the preparations and of error correction (`Steane.gateRule`,
+`Steane.ecRule`), the error correction reduced to its syndrome representatives and single faults
+(`Steane.ec_rp0`, `Steane.ec_rp1`, `Steane.ec_cp0`, `Steane.ec_cp1`), the single faults of the
+preparations (`Steane.prepZero_single`, `Steane.prepPlus_single`) and the certificate of the
 fault-free fragments (`Steane.steaneCert`). -/
-noncomputable def steaneCertificate : steane.Certificate where
-  V := V
-  w := wActHom
-  T := prepT
-  lx := lx
-  lz := lz
-  R := recR
-  Rec := recEC
-  wellFormed := steane_isWellFormed
-  iso := Steane713.code.hat_le_dual
+noncomputable def steaneChecks : CSS.Checks steaneData Steane713.css where
+  prepZeroWF := prepWF_prep0
+  prepPlusWF := prepWF_prepPlus
+  ecWF := ecWF
+  L := ones
+  L_mem := C_X_eq ▸ ones_mem_dual
+  dist := Steane713.distGE_code
+  sPow_odd := rfl
+  decZ_V c hc u := logicalValue_add_C3 c (C_X_eq ▸ hc) u
+  decX_V c hc u := logicalValue_add_C3 c (C_Z_eq ▸ hc) u
+  decZ_dual l hl d hd := logicalValue_add_small l (C_Z_eq ▸ hl) d hd
+  decX_dual l hl d hd := logicalValue_add_small l (C_X_eq ▸ hl) d hd
+  decZ_logical l hl := logicalValue_eq_dotL l (C_Z_eq ▸ hl)
+  decX_logical l hl := logicalValue_eq_dotL l (C_X_eq ▸ hl)
+  SZero := (Fin 4 → F2) × (Fin 4 → F2)
+  SPlus := (Fin 4 → F2) × (Fin 4 → F2)
+  SEC := (Fin 3 → F2) × (Fin 4 → F2) × (Fin 3 → F2) × (Fin 4 → F2) × (Fin 4 → F2)
+  SDecZ := Fin 3 → F2
+  SDecX := Fin 3 → F2
+  ruleZero := gateRule .prep0
+  rulePlus := gateRule .prepPlus
+  ruleEC := ecRule
+  ruleDecZ := decRule
+  ruleDecX := decRule
+  trackZero_eq := gateTrack_eq .prep0
+  trackPlus_eq := gateTrack_eq .prepPlus
+  ecTrack_eq := ecTrack_eq
+  decZ_eq := logicalValue_eq_eval
+  decX_eq := logicalValue_eq_eval
   ec_in e := (ec_input e).1
   ec_shift _ hn ρ := ecTrack_flip_dual hn ρ
   S := Fin 8 × Fin 8
@@ -82,28 +104,24 @@ noncomputable def steaneCertificate : steane.Certificate where
   ec_rp1 s l p _ hs := ec_rp1 s l p hs
   ec_cp0 := ec_cp0
   ec_cp1 l p _ hs := ec_cp1 l p hs
-  gate_transversal := isTransversal_gate
-  gate_track := gateTrack_zero_of_gate
-  gate_action k hk hk' e := by
-    change restrictInl ((gateFrag k).outFrame (extendInl e) 0) = wAct k e
-    rw [(gate_action k hk hk' e).1, restrictInl_extendInl]
-  w_V k _ _ _ he j := blockFrame_wAct_mem_V k he j
-  w_dual k _ _ _ he j := blockFrame_wAct_mem_dual k he j
-  prep := steane_prep
-  str k := strGHom k 0
-  part k := (part k).toAddMonoidHom
-  dec _ := logicalValue
-  meas_read := readout_eq
-  meas_flip k hk e := (congrArg (strG k · 0) (meas_flip k hk e)).trans (strG_measFlip k hk e)
-  part_le k _ := hammingNorm_part_le k
-  dec_V k _ _ hn := logicalValue_part_add k hn
-  dec_dual k _ _ hl := logicalValue_part_add_small k hl
-  meas_single := meas_single
-  frameLogical := steane_isFrameLogical
-  tracked := steane_isTracked
+  prepZero_single := prepZero_single
+  prepPlus_single := prepPlus_single
   cert := steaneCert
-  cert_R := steaneCert_R
-  cert_Rec := steaneCert_Rec
+  cert_prepZero _ ht := gateRule_syn_of_det .prep0 trivial ht
+  cert_prepPlus _ ht := gateRule_syn_of_det .prepPlus trivial ht
+  cert_measZ t ht := by
+    rw [str_eq_strG .measZ trivial t]
+    exact synVec_strG_of_det .measZ trivial (((isoG .measZ id).mem_detRecords_iff _ _ t).1 ht)
+  cert_measX t ht := by
+    rw [str_eq_strG .measX trivial t]
+    exact synVec_strG_of_det .measX trivial (((isoG .measX id).mem_detRecords_iff _ _ t).1 ht)
+  cert_ec _ ht := ecRule_syn_of_det ht
+
+/-- **The certificate of the gadgets of the Steane code** (`Gadgets.Certificate`): the generic
+certificate of the gadgets of a self-dual CSS code (`CSS.certificate`) from the checks
+`Steane.steaneChecks`. -/
+noncomputable def steaneCertificate : steane.Certificate :=
+  CSS.certificate Steane713.isSelfDual steaneChecks
 
 theorem cast_choose_exRecBound : (steane.exRecBound.choose 2 : ℝ) = 183921 := by
   rw [steane_exRecBound, Nat.choose_two_right]

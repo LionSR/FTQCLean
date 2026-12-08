@@ -8,8 +8,8 @@ import FTQCLean.FT.Tower.Steane.CertInput
 /-!
 # Detectors of the fragments of the Steane code
 
-Every syndrome bit read by the tracking rules of the Steane gadgets (`Steane.recR`,
-`Steane.recEC`) is a parity of outcomes that is the sign bit of a product of elements of the
+Every syndrome bit read by the rules of the Steane gadgets (`Steane.gateRule`, `Steane.decRule`,
+`Steane.ecRule`) is a parity of outcomes that is the sign bit of a product of elements of the
 tableau run of its fragment from the initial tableau with Pauli part `1`: a detector. It
 vanishes on the detector-consistent records (`Reflect.sgnBit_eq_zero_of_detCheck`), so these
 records have trivial syndromes. The products are found by an elimination over `F₂` and checked
@@ -21,8 +21,9 @@ Paetznick, *Spacetime codes of Clifford circuits*, `2304.05943v2` (detectors).
 
 ## Main statements
 
-* `FTQCLean.Tower.Steane.detRecords_subset_recR`, `FTQCLean.Tower.Steane.detRecords_subset_recEC`:
-  the detector-consistent records have trivial syndromes.
+* `FTQCLean.Tower.Steane.gateRule_syn_of_det`, `FTQCLean.Tower.Steane.synVec_strG_of_det`,
+  `FTQCLean.Tower.Steane.ecRule_syn_of_det`: the detector-consistent records of the numbered
+  fragments have trivial syndromes.
 -/
 
 open Finset Matrix FTQCLean.Semantics
@@ -46,8 +47,8 @@ theorem clsVec_apply (w : Fin 7 → F2) (i : Fin 4) : clsVec w i = ((rowL i).map
 `s`. -/
 def rowPos (s : ℕ) (i : Fin 4) : List ℕ := (rowL i).map fun b => s + b.val
 
-theorem clsVec_strG (k : Kind) (t : (gateFrag k).Loc → F2) (s : ℕ) (i : Fin 4) :
-    clsVec (strG k t s) i = sgnBit (rowPos s i) (posRec (gateFrag k) t) := by
+theorem clsVec_strG (k : Kind) (t : (numFrag k).Loc → F2) (s : ℕ) (i : Fin 4) :
+    clsVec (strG k t s) i = sgnBit (rowPos s i) (posRec (numFrag k) t) := by
   rw [clsVec_apply, sgnBit, rowPos, List.map_map]
   congr 1
   refine List.map_congr_left fun b _ => ?_
@@ -80,53 +81,42 @@ theorem detCheck_ec : ∀ s ∈ [39, 53, 99, 129, 143], ∀ i : Fin 4,
     detCheck epos runE (rowPos s i) (detSearch runE (rowPos s i)) = true := by
   decide +kernel
 
-theorem sgnBit_rowPos_eq_zero (k : Kind) {t : (gateFrag k).Loc → F2}
-    (ht : t ∈ detRecords (gateFrag k) (Fin k.arity) ((S0m k).map (decP (NG k)))) (s : ℕ)
+theorem sgnBit_rowPos_eq_zero (k : Kind) {t : (numFrag k).Loc → F2}
+    (ht : t ∈ detRecords (numFrag k) (Fin k.arity) ((S0m k).map (decP (NG k)))) (s : ℕ)
     (i : Fin 4) (h : detCheck (gpos k) (runG k) (rowPos s i) (detSearch (runG k) (rowPos s i)) =
       true) :
-    sgnBit (rowPos s i) (posRec (gateFrag k) t) = 0 :=
+    sgnBit (rowPos s i) (posRec (numFrag k) t) = 0 :=
   sgnBit_eq_zero_of_detCheck (numG k) (NG k) (enum_NG k) (fun _ => rfl) (gateOps k)
     (valid_gateOps k) (S0m k) ht _ _ h
 
-theorem strG_eq_zero_of_le (k : Kind) (t : (gateFrag k).Loc → F2) (s : ℕ)
-    (hs : (gateOps k).length ≤ s) : strG k t s = 0 := by
-  funext i
-  unfold strG
-  split_ifs with h
-  · omega
-  · rfl
-
-/-- **The detector-consistent records of a gate fragment have trivial syndromes.** -/
-theorem detRecords_subset_recR (k : Kind) :
-    detRecords (gateFrag k) (Fin k.arity) ((S0m k).map (decP (NG k))) ⊆ recR k := by
-  intro t ht
-  refine ⟨?_, fun hk => ?_⟩
-  · change (clsVec (strG k t 55), clsVec (strG k t 69)) = 0
-    by_cases hk : k.IsPrep
-    · have h := detCheck_prep k hk
-      refine Prod.ext (funext fun i => ?_) (funext fun i => ?_)
-      · change clsVec (strG k t 55) i = 0
-        rw [clsVec_strG]
-        exact sgnBit_rowPos_eq_zero k ht 55 i (h 55 (by simp) i)
-      · change clsVec (strG k t 69) i = 0
-        rw [clsVec_strG]
-        exact sgnBit_rowPos_eq_zero k ht 69 i (h 69 (by simp) i)
-    · have hl : (gateOps k).length ≤ 55 := by
-        rw [length_gateOps]
-        split_ifs <;> norm_num
-      rw [strG_eq_zero_of_le k t 55 hl, strG_eq_zero_of_le k t 69 (by omega), map_zero]
-      rfl
-  · change synVec (strG k t 0) = 0
-    funext i
-    change clsVec (strG k t 0) i.castSucc = 0
+/-- **The detector-consistent records of a preparation have trivial syndromes.** -/
+theorem gateRule_syn_of_det (k : Kind) (hk : k.IsPrep) {t : (numFrag k).Loc → F2}
+    (ht : t ∈ detRecords (numFrag k) (Fin k.arity) ((S0m k).map (decP (NG k)))) :
+    (gateRule k).syn t = 0 := by
+  change (clsVec (strG k t 55), clsVec (strG k t 69)) = 0
+  have h := detCheck_prep k hk
+  refine Prod.ext (funext fun i => ?_) (funext fun i => ?_)
+  · change clsVec (strG k t 55) i = 0
     rw [clsVec_strG]
-    exact sgnBit_rowPos_eq_zero k ht 0 _ (detCheck_meas k hk _ i.isLt)
+    exact sgnBit_rowPos_eq_zero k ht 55 i (h 55 (by simp) i)
+  · change clsVec (strG k t 69) i = 0
+    rw [clsVec_strG]
+    exact sgnBit_rowPos_eq_zero k ht 69 i (h 69 (by simp) i)
+
+/-- **The detector-consistent records of a measurement have trivial syndromes.** -/
+theorem synVec_strG_of_det (k : Kind) (hk : k.IsMeas) {t : (numFrag k).Loc → F2}
+    (ht : t ∈ detRecords (numFrag k) (Fin k.arity) ((S0m k).map (decP (NG k)))) :
+    synVec (strG k t 0) = 0 := by
+  funext i
+  change clsVec (strG k t 0) i.castSucc = 0
+  rw [clsVec_strG]
+  exact sgnBit_rowPos_eq_zero k ht 0 _ (detCheck_meas k hk _ i.isLt)
 
 set_option maxRecDepth 4000 in
 /-- **The detector-consistent records of error correction have trivial syndromes.** -/
-theorem detRecords_subset_recEC :
-    detRecords ecFrag Unit (ecS0m.map (decP NE)) ⊆ recEC := by
-  intro t ht
+theorem ecRule_syn_of_det {t : ecFrag.Loc → F2}
+    (ht : t ∈ detRecords ecFrag Unit (ecS0m.map (decP NE))) :
+    ecRule.syn t = 0 := by
   have h0 : ∀ s ∈ [39, 53, 99, 129, 143], ∀ i : Fin 4, (s = 53 ∨ s = 143 → i.val < 3) →
       clsVec (strV t s) i = 0 := by
     intro s hs i hi

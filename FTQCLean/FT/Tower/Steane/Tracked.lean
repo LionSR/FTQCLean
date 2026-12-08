@@ -15,19 +15,21 @@ through its class vector `colMat *ᵥ w` (the Hamming syndrome and the parity of
 * The rule of a preparation corrects the frame by the word of the class of its verification
   blocks when the two classes agree (`Steane.gateRule`); its syndrome is the pair of class
   vectors of the two verification blocks.
-* The readout of a measurement is the parity of the outcome string plus the parity of the
-  Hamming correction of its syndrome (`Steane.measRule`); its syndrome is the Hamming syndrome
+* The decoder of a measurement is the parity of the outcome string plus the parity of the
+  Hamming correction of its syndrome (`Steane.decRule`); its syndrome is the Hamming syndrome
   of the string.
 * The rule of error correction is the correction of `Steane.ecT` (`Steane.ecRule`); its
   syndrome is the Hamming syndromes of the two syndrome blocks and the class vectors of the
   three verification blocks.
 
-Hence the rules track Pauli frames at the records with trivial syndromes
-(`Gadgets.isTracked_of_synRule`), which are `Steane.recR` and `Steane.recEC`.
+These are the rules of the checks `Steane.steaneChecks`; the generic layer
+(`CSS.Checks.tracked`) proves that they track Pauli frames at the records with trivial
+syndromes.
 
-## Main statements
+## Main definitions
 
-* `FTQCLean.Tower.Steane.steane_isTracked`: the tracking rules track Pauli frames.
+* `FTQCLean.Tower.Steane.gateRule`, `FTQCLean.Tower.Steane.decRule`,
+  `FTQCLean.Tower.Steane.ecRule`: the rules.
 -/
 
 open Finset PauliFrame Matrix
@@ -77,14 +79,14 @@ def prepCorrOf (k : Kind) (c : ℕ) : Symp (Fin k.arity × Fin 7) F2 :=
 /-- **The rule of a gate fragment**, read through the class vectors of the verification blocks of
 a preparation (which vanish identically for the other kinds). -/
 def gateRule (k : Kind) :
-    SynRule ((gateFrag k).Loc → F2) ((Fin 4 → F2) × (Fin 4 → F2)) (Symp (Fin k.arity × Fin 7) F2)
+    SynRule ((numFrag k).Loc → F2) ((Fin 4 → F2) × (Fin 4 → F2)) (Symp (Fin k.arity × Fin 7) F2)
     where
   lin := 0
   syn := (clsVec.comp (strGHom k 55)).prod (clsVec.comp (strGHom k 69))
   corr u := prepCorrOf k (if n4 u.1 = n4 u.2 then repC (n4 u.1) else 0)
   corr_zero := by cases k <;> first | rfl | decide +kernel
 
-theorem gateRule_eval (k : Kind) (ρ : (gateFrag k).Loc → F2) :
+theorem gateRule_eval (k : Kind) (ρ : (numFrag k).Loc → F2) :
     (gateRule k).eval ρ = prepCorr k ρ := by
   rw [SynRule.eval, show (gateRule k).lin ρ = 0 from rfl, zero_add]
   cases k <;> rfl
@@ -95,18 +97,16 @@ def corrParity (s : Fin 3 → F2) : F2 := b2f ((clsOf (decN (n3 s)).testBit).tes
 theorem lvN_n4 (u : Fin 4 → F2) : lvN (n4 u) = u 3 + corrParity fun i => u i.castSucc := by
   revert u; decide
 
-/-- **The readout rule of a measurement**: the parity of the outcome string plus the parity of
-the Hamming correction of its syndrome. -/
-def measRule (k : Kind) : SynRule ((gateFrag k).Loc → F2) (Fin 3 → F2) F2 where
-  lin := (LinearMap.proj (R := F2) (φ := fun _ : Fin 4 => F2) 3).toAddMonoidHom.comp
-    (clsVec.comp (strGHom k 0))
-  syn := synVec.comp (strGHom k 0)
+/-- **The decoder of the measurements read through syndromes**: the parity of the string plus
+the parity of the Hamming correction of its syndrome. -/
+def decRule : SynRule (Fin 7 → F2) (Fin 3 → F2) F2 where
+  lin := (LinearMap.proj (R := F2) (φ := fun _ : Fin 4 => F2) 3).toAddMonoidHom.comp clsVec
+  syn := synVec
   corr := corrParity
   corr_zero := by decide
 
-theorem measRule_eval (k : Kind) (hk : k.IsMeas) (ρ : (gateFrag k).Loc → F2) :
-    (measRule k).eval ρ = readout k 0 ρ := by
-  rw [readout_eq k hk, blockFrame_zero, map_zero, add_zero, logicalValue_eq, cls_eq_n4, lvN_n4]
+theorem logicalValue_eq_eval (u : Fin 7 → F2) : logicalValue u = decRule.eval u := by
+  rw [logicalValue_eq, cls_eq_n4, lvN_n4]
   rfl
 
 /-- The correction of error correction from the syndromes and classes of its blocks. -/
@@ -132,21 +132,11 @@ theorem ecRule_eval (ρ : Fin ecOps.length → F2) : ecRule.eval ρ = ecT ρ := 
     cls_mod_eight]
   rfl
 
-/-! ### Tracking -/
+/-! ### The tracked frames -/
 
-/-- **The records of the gate fragments with trivial syndromes**: the verification classes of a
-preparation vanish, and the Hamming syndrome of the outcome string of a measurement vanishes. -/
-def recR : (k : Kind) → Set ((gateFrag k).Loc → F2) :=
-  steane.synRecords (S := fun _ => (Fin 4 → F2) × (Fin 4 → F2)) (S' := fun _ => Fin 3 → F2)
-    gateRule measRule
-
-/-- **The records of error correction with trivial syndromes**: the syndromes of the two syndrome
-blocks and the classes of the three verification blocks vanish. -/
-def recEC : Set (Fin ecOps.length → F2) := steane.synRecordsEC ecRule
-
-theorem gateTrack_eq (k : Kind) (f : Symp (Fin k.arity × Fin 7) F2) (r : (gateFrag k).Loc → F2) :
-    gateTrack k f r = restrictInl ((gateFrag k).outFrame (extendInl f) 0) +
-      (gateRule k).eval (r + (gateFrag k).flipIn (extendInl f) 0) := by
+theorem gateTrack_eq (k : Kind) (f : Symp (Fin k.arity × Fin 7) F2) (r : (numFrag k).Loc → F2) :
+    gateTrack k f r = restrictInl ((numFrag k).outFrame (extendInl f) 0) +
+      (gateRule k).eval (r + (numFrag k).flipIn (extendInl f) 0) := by
   rw [gateRule_eval]; rfl
 
 set_option maxRecDepth 2000 in
@@ -155,22 +145,5 @@ theorem ecTrack_eq (f : Symp (Fin 7) F2) (r : ecFrag.Loc → F2) :
       ecRule.eval (r + ecFrag.flipIn (extendInl f) 0) := by
   rw [(ec_input f).1, (ec_input f).2]
   exact congrArg (f + ·) (ecRule_eval _).symm
-
-theorem readout_eq_eval (k : Kind) (hk : k.IsMeas) (f : Symp (Fin k.arity × Fin 7) F2)
-    (r : (gateFrag k).Loc → F2) :
-    readout k f r = (measRule k).eval (r + (gateFrag k).flipIn (extendInl f) 0) := by
-  rw [measRule_eval k hk]
-  exact steane.readout_frame_of_decoder k (strGHom k 0) (part k).toAddMonoidHom logicalValue
-    (readout_eq k hk) (fun e => (congrArg (strG k · 0) (meas_flip k hk e)).trans
-      (strG_measFlip k hk e)) f r
-
-set_option maxRecDepth 2000 in
-/-- **The tracking rules of the gadgets of the Steane code track Pauli frames**, with the records
-of trivial syndromes `Steane.recR` and `Steane.recEC`: the generic statement
-`Gadgets.isTracked_of_synRule` for the rules `Steane.gateRule`, `Steane.measRule` and
-`Steane.ecRule`. -/
-theorem steane_isTracked : steane.IsTracked recR recEC :=
-  steane.isTracked_synRecords (S := fun _ => (Fin 4 → F2) × (Fin 4 → F2))
-    (S' := fun _ => Fin 3 → F2) gateRule measRule ecRule gateTrack_eq ecTrack_eq readout_eq_eval
 
 end FTQCLean.Tower.Steane

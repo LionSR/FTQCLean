@@ -643,8 +643,10 @@ import FTQCLean.FT.Tower.BitThreshold
 import FTQCLean.FT.Tower.BlockFrames
 import FTQCLean.FT.Tower.BornBridge
 import FTQCLean.FT.Tower.CSS.Action
+import FTQCLean.FT.Tower.CSS.Certificate
 import FTQCLean.FT.Tower.CSS.Columnwise
 import FTQCLean.FT.Tower.CSS.Gadgets
+import FTQCLean.FT.Tower.CSS.Logical
 import FTQCLean.FT.Tower.Certificate
 import FTQCLean.FT.Tower.Circuit
 import FTQCLean.FT.Tower.Coherent
@@ -680,6 +682,7 @@ import FTQCLean.FT.Tower.QuantumTower
 import FTQCLean.FT.Tower.Rectangles
 import FTQCLean.FT.Tower.Reduction
 import FTQCLean.FT.Tower.Reflect.Cert
+import FTQCLean.FT.Tower.Reflect.Iso
 import FTQCLean.FT.Tower.Reflect.Num
 import FTQCLean.FT.Tower.Reflect.Tableau
 import FTQCLean.FT.Tower.Repetition
@@ -693,10 +696,7 @@ import FTQCLean.FT.Tower.Steane.Code
 import FTQCLean.FT.Tower.Steane.EC
 import FTQCLean.FT.Tower.Steane.ECCheck
 import FTQCLean.FT.Tower.Steane.ECProof
-import FTQCLean.FT.Tower.Steane.FrameLogical
 import FTQCLean.FT.Tower.Steane.Gadgets
-import FTQCLean.FT.Tower.Steane.Gate
-import FTQCLean.FT.Tower.Steane.Logical
 import FTQCLean.FT.Tower.Steane.LogicalEnc
 import FTQCLean.FT.Tower.Steane.Meas
 import FTQCLean.FT.Tower.Steane.Prep

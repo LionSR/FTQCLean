@@ -9,9 +9,10 @@ import FTQCLean.FT.Tower.Tableau.MeasEnc
 /-!
 # Outputs of the gate fragments of the Steane code
 
-At a record with trivial syndromes the tracked frame of a gate fragment at frame `0` is `0`
-(`Steane.gateTrack_zero_of_mem_recR`), so the output of a gate fragment that neither prepares
-nor measures is its input followed by the logical gate. The output is described by the tableau
+At a record with trivial syndromes the tracked frame of a preparation at frame `0` is `0`
+(`Steane.gateTrack_zero_of_syn`), and the readout of a measurement is the parity of its string,
+a sign bit of the record. The output of a gate fragment that neither prepares nor measures is its
+input followed by the logical gate. The output is described by the tableau
 run of the logical gate on the reference qubits (`Reflect.fixes_runM_ref`); the factorizations
 themselves are in `FTQCLean.FT.Tower.Steane.CertFactor`.
 
@@ -20,8 +21,8 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
 
 ## Main statements
 
-* `FTQCLean.Tower.Steane.gateTrack_zero_of_mem_recR`,
-  `FTQCLean.Tower.Steane.ecTrack_zero_of_mem_recEC`: trivial syndromes give the tracked frame `0`.
+* `FTQCLean.Tower.Steane.gateTrack_zero_of_syn`, `FTQCLean.Tower.Steane.ecTrack_zero_of_syn`:
+  trivial syndromes give the tracked frame `0`.
 * `FTQCLean.Tower.Steane.fixes_gateTm`: the description of the output of a gate fragment.
 -/
 
@@ -33,28 +34,30 @@ open Reflect Noiseless _root_.FTQCLean.Tower.Tableau
 
 /-! ### Trivial syndromes -/
 
-theorem gateTrack_zero_of_mem_recR (k : Kind) {t : (gateFrag k).Loc → F2} (ht : t ∈ recR k) :
+theorem gateTrack_zero_of_syn (k : Kind) {t : (numFrag k).Loc → F2}
+    (ht : (gateRule k).syn t = 0) :
     gateTrack k 0 t = 0 := by
-  have h1 : (gateRule k).syn t = 0 := ht.1
   rw [gateTrack_eq, extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero,
-    restrictInl_zero, zero_add, add_zero, (gateRule k).eval_of_syn_eq_zero h1]
+    restrictInl_zero, zero_add, add_zero, (gateRule k).eval_of_syn_eq_zero ht]
   rfl
 
 set_option maxRecDepth 4000 in
-theorem ecTrack_zero_of_mem_recEC {t : ecFrag.Loc → F2} (ht : t ∈ recEC) : ecTrack 0 t = 0 := by
+theorem ecTrack_zero_of_syn {t : ecFrag.Loc → F2} (ht : ecRule.syn t = 0) : ecTrack 0 t = 0 := by
   rw [ecTrack_eq, extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero,
     restrictInl_zero, zero_add, add_zero, ecRule.eval_of_syn_eq_zero ht]
   rfl
 
-theorem readout_of_mem_recR (k : Kind) (hk : k.IsMeas) {t : (gateFrag k).Loc → F2}
-    (ht : t ∈ recR k) : readout k 0 t = sgnBit (rowPos 0 3) (posRec (gateFrag k) t) := by
-  have h1 : (measRule k).syn t = 0 := ht.2 hk
-  rw [← measRule_eval k hk, SynRule.eval, h1, (measRule k).corr_zero, add_zero,
-    ← clsVec_strG]
-  rfl
+theorem logicalValue_of_syn (k : Kind) {t : (numFrag k).Loc → F2}
+    (ht : synVec (strG k t 0) = 0) :
+    logicalValue (strG k t 0) = sgnBit (rowPos 0 3) (posRec (numFrag k) t) := by
+  rw [logicalValue_eq_eval, SynRule.eval]
+  change _ + corrParity (synVec (strG k t 0)) = _
+  rw [ht, ← clsVec_strG]
+  change clsVec (strG k t 0) 3 + corrParity 0 = _
+  rw [show corrParity 0 = 0 by decide, add_zero]
 
-theorem posRec_gateFrag_eq_zero (k : Kind) (t : (gateFrag k).Loc → F2) (m : ℕ) (hm : 1000 ≤ m) :
-    posRec (gateFrag k) t m = 0 := by
+theorem posRec_numFrag_eq_zero (k : Kind) (t : (numFrag k).Loc → F2) (m : ℕ) (hm : 1000 ≤ m) :
+    posRec (numFrag k) t m = 0 := by
   refine (posRec_frag (numG k) (gateOps k) (valid_gateOps k) t m).trans (dite_eq_right ?_)
   rw [length_gateOps]
   split_ifs <;> omega
@@ -81,16 +84,16 @@ def gateTm (k : Kind) : List MP :=
 
 /-- The input with frame `0` of the gate fragment of a kind. -/
 noncomputable def gIn0 (k : Kind) :
-    Matrix (Fin k.arity × steane.B ⊕ steane.GAnc → F2) (Fin k.arity → F2) ℂ :=
+    Matrix (Fin k.arity × Fin 7 ⊕ Fin 14 → F2) (Fin k.arity → F2) ℂ :=
   encLoc (steane.gateBlk k) Sum.inr (fun _ => steaneEnc 0)
 
-theorem fixes_gateTm (k : Kind) (hk : ¬k.IsPrep) (t : (gateFrag k).Loc → F2) :
+theorem fixes_gateTm (k : Kind) (hk : ¬k.IsPrep) (t : (numFrag k).Loc → F2) :
     ∀ g ∈ (gateTm k).map (decP (NG k)),
-      g.Fixes (posRec (gateFrag k) t)
+      g.Fixes (posRec (numFrag k) t)
         (Tableau.vec (gIn0 k * (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0)) := by
   have h := fixes_runM_ref (NR k) (NG k) (enum_NG k) (fun _ => rfl) [refOp k (gBase k)]
     (valid_refOp k (gBase k))
-    1000 (posRec (gateFrag k) t) (posRec_gateFrag_eq_zero k t) (S0m k) (gIn0 k)
+    1000 (posRec (numFrag k) t) (posRec_numFrag_eq_zero k t) (S0m k) (gIn0 k)
     (fun e he => fixes_S0m k hk e he _)
   simp only [Num.toOps, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one,
     toOp_refOp k (gBase k)] at h

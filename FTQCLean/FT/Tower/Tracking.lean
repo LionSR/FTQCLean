@@ -74,6 +74,44 @@ theorem eval_add {s₀ : M} (h : ρ.syn s₀ = 0) (δ : M) : ρ.eval (s₀ + δ)
   simp only [eval, map_add, h, zero_add, ρ.corr_zero, add_zero]
   abel
 
+variable {M' : Type*} [AddCommGroup M']
+
+/-- The rule read after the additive map `f` of records. -/
+def comp (f : M' →+ M) : SynRule M' S N where
+  lin := ρ.lin.comp f
+  syn := ρ.syn.comp f
+  corr := ρ.corr
+  corr_zero := ρ.corr_zero
+
+@[simp] theorem eval_comp (f : M' →+ M) (m : M') : (ρ.comp f).eval m = ρ.eval (f m) := rfl
+
+/-- The rule with its syndrome in the first factor of `S × S'`. -/
+def inl (S' : Type*) [AddCommGroup S'] : SynRule M (S × S') N where
+  lin := ρ.lin
+  syn := (AddMonoidHom.inl S S').comp ρ.syn
+  corr u := ρ.corr u.1
+  corr_zero := ρ.corr_zero
+
+@[simp] theorem eval_inl (S' : Type*) [AddCommGroup S'] (m : M) : (ρ.inl S').eval m = ρ.eval m :=
+  rfl
+
+/-- The rule with its syndrome in the second factor of `S' × S`. -/
+def inr (S' : Type*) [AddCommGroup S'] : SynRule M (S' × S) N where
+  lin := ρ.lin
+  syn := (AddMonoidHom.inr S' S).comp ρ.syn
+  corr u := ρ.corr u.2
+  corr_zero := ρ.corr_zero
+
+@[simp] theorem eval_inr (S' : Type*) [AddCommGroup S'] (m : M) : (ρ.inr S').eval m = ρ.eval m :=
+  rfl
+
+/-- The rule that reads nothing. -/
+instance : Zero (SynRule M S N) := ⟨⟨0, 0, 0, rfl⟩⟩
+
+@[simp] theorem eval_zero_rule (m : M) : (0 : SynRule M S N).eval m = 0 := by
+  change (0 : M →+ N) m + (0 : S → N) ((0 : M →+ S) m) = 0
+  simp
+
 end SynRule
 
 /-! ### Tracking -/

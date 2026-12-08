@@ -18,7 +18,7 @@ correction are code-specific fragments, with their classical rules, supplied by 
 (`CSS.Data`).
 
 Every field of a certificate (`Gadgets.Certificate`) that concerns the transversal fragments is
-proved here once, for every such code (`CSS.certificate`):
+proved here once, for every such code:
 
 * transversality, the rule tracking no frame from a record, the fault-free action (the columnwise
   action `Frag.colAct`), and the preservation of the stabilizer space and of the normalizer
@@ -30,16 +30,15 @@ proved here once, for every such code (`CSS.certificate`):
 * well-formedness of the transversal fragments (`Frag.qubitWF_columnwise_inr`,
   `Frag.pairwise_columnwise_data`).
 
-What remains for an instance (`CSS.Checks`) is code-specific: the decoders of the measurements
-(two identities each, finite checks on the code: the decoder ignores the stabilizers and
-corrects one error), well-formedness of the preparation and error-correction fragments, and
-the fields of a certificate that concern these fragments or the logical action
-(`ec_*`, `prep`, `frameLogical`, `tracked`, `cert`).
+The logical action (`CSS.isFrameLogical`, `FTQCLean.FT.Tower.CSS.Logical`), tracking and the
+preparations are reduced further in `FTQCLean.FT.Tower.CSS.Certificate`, which assembles the
+certificate (`CSS.certificate`) from the code-specific checks (`CSS.Checks`).
 
 **Scope restriction:** self-dual CSS codes (`C_X = C_Z`), so that `H` is transversal; `t = 1`
-(the decoders correct one error), as for `Gadgets.Certificate`. Whether the transversal `S ^ m`
-is the logical phase gate (for instance `m = 3` on a doubly even code such as the Steane code) is
-part of the logical action, `frameLogical` and `cert`, and is left to the instance.
+(the decoders correct one error), as for `Gadgets.Certificate`. The exponent `m` of the
+transversal `S ^ m` is part of the data; the frame level needs only `m` odd, the fault-free
+action on encoded blocks (`m = 3` on a doubly even code such as the Steane code) is part of the
+certificate of the fault-free fragments supplied by the instance.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 5.1 (CSS
 codes), Section 6.4 (transversal gates), Definitions 10.10–10.18 and Section 13.1 (gadgets of the
@@ -49,8 +48,6 @@ Steane code: transversal gates and measurements with a classical decoder); Theor
 
 * `FTQCLean.Tower.CSS.Data`: the code-specific fragments and classical rules.
 * `FTQCLean.Tower.CSS.gadgets`: the gadgets.
-* `FTQCLean.Tower.CSS.Checks`: the code-specific part of a certificate.
-* `FTQCLean.Tower.CSS.certificate`: the certificate of the gadgets.
 -/
 
 open Finset PauliFrame
@@ -313,127 +310,6 @@ theorem isWellFormed (h0 : D.prepZero.PrepWF) (hP : D.prepPlus.PrepWF) (hE : D.e
     all_goals first | exact absurd trivial hk |
       exact not_meas_colCircuit D _ hk _ (List.getElem_mem _)
   ec_data := hE.data
-
-/-! ### The certificate -/
-
-/-- **The code-specific part of a certificate of the gadgets of a CSS code `C`**: the frames
-left by the preparations, the logical operators, the records on which the rules are additive,
-well-formedness of the preparation and error-correction fragments, the decoders (they ignore the
-stabilizers and correct one error), and the fields of `Gadgets.Certificate` on error correction,
-the preparations, the logical action and the fault-free fragments, with the stabilizer space
-`V = C.toStabCode.hat` and the columnwise action of the column circuits.
-
-**Scope restriction:** `t = 1`, as for `Gadgets.Certificate`. -/
-structure Checks (D : Data) (C : CSSCode D.B) where
-  /-- The frames left by a preparation without faults. -/
-  T : (k : Kind) → Submodule F2 (Symp (Fin k.arity × D.B) F2)
-  /-- The logical `X` operator. -/
-  lx : Symp D.B F2 →ₗ[F2] F2
-  /-- The logical `Z` operator. -/
-  lz : Symp D.B F2 →ₗ[F2] F2
-  /-- The records of the gate fragments on which the rules are additive. -/
-  R : (k : Kind) → Set (((gadgets D).gate k).Loc → F2)
-  /-- The records of the error-correction fragment on which its rule is additive. -/
-  Rec : Set ((gadgets D).ec.Loc → F2)
-  /-- Well-formedness of the preparation of `|0̄⟩`. -/
-  prepZeroWF : D.prepZero.PrepWF
-  /-- Well-formedness of the preparation of `|+̄⟩`. -/
-  prepPlusWF : D.prepPlus.PrepWF
-  /-- Well-formedness of error correction. -/
-  ecWF : D.ec.ECWF
-  /-- The decoder of `Z` ignores the `X`-stabilizers. -/
-  decZ_V : ∀ c ∈ C.C_X, ∀ u, D.decZ (c + u) = D.decZ u
-  /-- The decoder of `X` ignores the `Z`-stabilizers. -/
-  decX_V : ∀ c ∈ C.C_Z, ∀ u, D.decX (c + u) = D.decX u
-  /-- The decoder of `Z` corrects one error on a logical string. -/
-  decZ_dual : ∀ l ∈ C.C_Z.dual, ∀ d : D.B → F2, hammingNorm d ≤ 1 → D.decZ (l + d) = D.decZ l
-  /-- The decoder of `X` corrects one error on a logical string. -/
-  decX_dual : ∀ l ∈ C.C_X.dual, ∀ d : D.B → F2, hammingNorm d ≤ 1 → D.decX (l + d) = D.decX l
-  /-- Error correction leaves its input unchanged without faults. -/
-  ec_in : ∀ e, restrictInl ((gadgets D).ec.outFrame (extendInl e) 0) = e
-  /-- The rule of error correction does not see the flip of an element of the normalizer. -/
-  ec_shift : ∀ n ∈ Symp.dual C.toStabCode.hat, ∀ ρ,
-    (gadgets D).ecTrack 0 ((gadgets D).ec.flipIn (extendInl n) 0 + ρ) = (gadgets D).ecTrack 0 ρ
-  /-- The index type of the syndrome representatives. -/
-  S : Type
-  /-- The syndrome representatives. -/
-  rep : S → Symp D.B F2
-  /-- Every error is a representative up to the normalizer. -/
-  rep_spec : ∀ e, ∃ s, e + rep s ∈ Symp.dual C.toStabCode.hat
-  /-- ECRP without fault, on the representatives. -/
-  ec_rp0 : ∀ s, PassesFilter C.toStabCode.hat 0
-    ((gadgets D).ec.ecOut ((gadgets D).ecTrack 0) (rep s) 0)
-  /-- ECRP with one fault, on the representatives. -/
-  ec_rp1 : ∀ s l p, p ≠ 0 → Symp.support p ⊆ ((gadgets D).ec.op l).support →
-    PassesFilter C.toStabCode.hat 1
-      ((gadgets D).ec.ecOut ((gadgets D).ecTrack 0) (rep s) (Pi.single l p))
-  /-- ECCP without fault, on the errors of weight at most one. -/
-  ec_cp0 : ∀ f, Symp.weight f ≤ 1 → ∃ g, Symp.weight g ≤ 1 ∧
-    (gadgets D).ec.ecOut ((gadgets D).ecTrack 0) f 0 + g ∈ C.toStabCode.hat
-  /-- ECCP with one fault and no input error. -/
-  ec_cp1 : ∀ l p, p ≠ 0 → Symp.support p ⊆ ((gadgets D).ec.op l).support → ∃ g,
-    Symp.weight g ≤ 1 ∧
-      (gadgets D).ec.ecOut ((gadgets D).ecTrack 0) 0 (Pi.single l p) + g ∈ C.toStabCode.hat
-  /-- PPP and PCP of the preparations. -/
-  prep : ∀ k, k.IsPrep → ((gadgets D).prepGadget k).IsPPP (blockHat k.arity C.toStabCode.hat) 1 ∧
-    ((gadgets D).prepGadget k).IsPCP (T k) 1
-  /-- The logical action of the gadgets. -/
-  frameLogical : (gadgets D).IsFrameLogical C.toStabCode.hat
-    (fun k => ⇑(colAct (B := D.B) (colCircuit D.sPow k))) T
-    (fun k ρ l => (gadgets D).readout k l ρ) lx lz
-  /-- The rules track Pauli frames on the records `R` and `Rec`. -/
-  tracked : (gadgets D).IsTracked R Rec
-  /-- The certificates of the fault-free fragments at frame `0`. -/
-  cert : (gadgets D).TableauCert0
-  /-- The detector-consistent records of the gate fragments lie in `R`. -/
-  cert_R : ∀ k, cert.R k ⊆ R k
-  /-- The detector-consistent records of the error-correction fragment lie in `Rec`. -/
-  cert_Rec : cert.Rec ⊆ Rec
-
-/-- **The certificate of the gadgets of a self-dual CSS code** (Gottesman, Theorem 10.4 with
-Section 6.4 and Section 13.1): every field on the transversal gates and the measurements is
-proved here; the rest comes from the code-specific checks.
-
-**Scope restriction:** self-dual CSS codes, `t = 1`. -/
-def certificate (hC : C.IsSelfDual) (X : Checks D C) : (gadgets D).Certificate where
-  V := C.toStabCode.hat
-  w k := colAct (colCircuit D.sPow k)
-  T := X.T
-  lx := X.lx
-  lz := X.lz
-  R := X.R
-  Rec := X.Rec
-  wellFormed := isWellFormed D X.prepZeroWF X.prepPlusWF X.ecWF
-  iso := C.toStabCode.hat_le_dual
-  ec_in := X.ec_in
-  ec_shift := X.ec_shift
-  S := X.S
-  rep := X.rep
-  rep_spec := X.rep_spec
-  ec_rp0 := X.ec_rp0
-  ec_rp1 := X.ec_rp1
-  ec_cp0 := X.ec_cp0
-  ec_cp1 := X.ec_cp1
-  gate_transversal := gate_transversal D
-  gate_track := gate_track D
-  gate_action := gate_action D
-  w_V k _ _ e he j := colAct_mem_hat C hC D.sPow k e he j
-  w_dual k _ _ e he j := colAct_mem_dual_hat C hC D.sPow k e he j
-  prep := X.prep
-  str := D.str
-  part := D.part
-  dec := D.dec
-  meas_read := meas_read D
-  meas_flip := meas_flip D
-  part_le k _ := part_le D k
-  dec_V k hk := dec_V D C k hk X.decZ_V X.decX_V
-  dec_dual k hk := dec_dual D C k hk X.decZ_dual X.decX_dual
-  meas_single := meas_single D
-  frameLogical := X.frameLogical
-  tracked := X.tracked
-  cert := X.cert
-  cert_R := X.cert_R
-  cert_Rec := X.cert_Rec
 
 end CSS
 

@@ -11,8 +11,10 @@ import FTQCLean.FT.Tower.Steane.CertGate
 Every fragment of the Steane gadgets, at a record where its branch operator does not annihilate
 its input with frame `0`, factors through its ideal output up to a junk state on its ancillas
 (`Gadgets.TableauCert0`). The record is then detector-consistent, so its syndromes are trivial
-(`Steane.detRecords_subset_recR`, `Steane.detRecords_subset_recEC`) and its tracked frame is
-`0`. The output is described by a list of signed Pauli operators: the tableau run of the logical
+(`Steane.gateRule_syn_of_det`, `Steane.ecRule_syn_of_det`) and its tracked frame is `0`. The
+kernel checks run on the numbered fragments (`Steane.numFrag`); the columnwise fragments of the
+transversal gates and measurements are carried to them by `Steane.isoG`. The output is
+described by a list of signed Pauli operators: the tableau run of the logical
 operation on the reference qubits (gates and preparations), the eigenstate of the measured
 operator with the outcome read from the record (measurements), or the input itself (error
 correction). The factorization is then a finite check on data found by an elimination over `F₂`
@@ -49,17 +51,12 @@ theorem gate_check (k : Kind) (hp : ¬k.IsPrep) (hm : ¬k.IsMeas) :
       (search (gpos k) (gAnc k) (runG k) (gateTm k)) = true := by
   cases k <;> first | exact absurd trivial hp | exact absurd trivial hm | decide +kernel
 
-/-- **The factorization of a gate fragment** that neither prepares nor measures: its output is
-its input followed by the logical gate, up to a junk state on the ancillas. -/
-theorem gate_cert (k : Kind) (hp : ¬k.IsPrep) (hm : ¬k.IsMeas) (t : (gateFrag k).Loc → F2)
-    (hE : (steane.gate k).locOp t * gIn0 k ≠ 0) :
-    ∃ χ, (steane.gate k).locOp t * gIn0 k = junkMat Function.Embedding.inr χ
-      (encLoc (steane.gateBlk k) Sum.inr (fun j => steaneEnc (blockFrame (gateTrack k 0 t) j)) *
+/-- The factorization of the numbered copy of a gate fragment that neither prepares nor
+measures. -/
+theorem gate_cert_num (k : Kind) (hp : ¬k.IsPrep) (hm : ¬k.IsMeas) (t : (numFrag k).Loc → F2) :
+    ∃ χ, (numFrag k).locOp t * gIn0 k = junkMat Function.Embedding.inr χ
+      (encLoc (steane.gateBlk k) Sum.inr (fun _ => steaneEnc 0) *
         (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0) := by
-  have hR : t ∈ recR k := detRecords_subset_recR k
-    (mem_detRecords_of_ne_zero (gateFrag k) _ _ t (fun e he => fixes_S0m k hp e he _) hE)
-  rw [gateTrack_zero_of_mem_recR k hR]
-  simp only [blockFrame_zero]
   apply exists_eq_junkMat_of_cert
   refine factorCert_of_checkCert (numG k) (NG k) (enum_NG k) (fun _ => rfl) (gateOps k)
     (valid_gateOps k) Function.Embedding.inr (gAnc k)
@@ -77,6 +74,24 @@ theorem gate_cert (k : Kind) (hp : ¬k.IsPrep) (hm : ¬k.IsMeas) (t : (gateFrag 
       (locMat_zero_zero_ne_zero k hm)
     rw [← h] at h2
     exact h2
+
+/-- **The factorization of a gate fragment** that neither prepares nor measures: its output is
+its input followed by the logical gate, up to a junk state on the ancillas. The columnwise
+fragment is carried to its numbered copy (`Steane.isoG`, `Frag.Iso.locOp_eq`). -/
+theorem gate_cert (k : Kind) (hp : ¬k.IsPrep) (hm : ¬k.IsMeas) (t : (steane.gate k).Loc → F2) :
+    ∃ χ, (steane.gate k).locOp t * encLoc (steane.gateBlk k) Sum.inr (fun _ => steaneEnc 0) =
+      junkMat Function.Embedding.inr χ
+      (encLoc (steane.gateBlk k) Sum.inr (fun j => steaneEnc (blockFrame (steane.track k 0 t) j)) *
+        (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0) := by
+  have h0 : steane.track k 0 t = 0 := CSS.gate_track steaneData k hm hp t
+  have h1 : (fun j => steaneEnc (blockFrame (steane.track k 0 t) j)) = fun _ => steaneEnc 0 := by
+    funext j
+    rw [h0]
+    exact congrArg steaneEnc (blockFrame_zero (B := Fin 7) j)
+  have hL : (steane.gate k).locOp t = (numFrag k).locOp (t ∘ (isoG k hp).e) :=
+    (isoG k hp).locOp_eq t
+  rw [h1, hL]
+  exact gate_cert_num k hp hm _
 
 /-! ### Preparations -/
 
@@ -111,24 +126,24 @@ theorem prep_check (k : Kind) (hk : k.IsPrep) :
 
 /-- The input with frame `0` of a preparation, which is fresh. -/
 noncomputable def gFresh (k : Kind) :
-    Matrix (Fin k.arity × steane.B ⊕ steane.GAnc → F2) (Fin k.arity → F2) ℂ :=
+    Matrix (Fin k.arity × Fin 7 ⊕ Fin 14 → F2) (Fin k.arity → F2) ℂ :=
   encLoc (steane.gateBlk k) Sum.inr (fun _ => freshEnc steane.B)
 
 /-- **The factorization of a preparation**: its output is the encoded fresh qubit prepared by the
 logical preparation, up to a junk state on the ancillas. -/
-theorem prep_cert (k : Kind) (hk : k.IsPrep) (t : (gateFrag k).Loc → F2)
-    (hE : (steane.gate k).locOp t * gFresh k ≠ 0) :
-    ∃ χ, (steane.gate k).locOp t * gFresh k = junkMat Function.Embedding.inr χ
+theorem prep_cert (k : Kind) (hk : k.IsPrep) (t : (numFrag k).Loc → F2)
+    (hE : (numFrag k).locOp t * gFresh k ≠ 0) :
+    ∃ χ, (numFrag k).locOp t * gFresh k = junkMat Function.Embedding.inr χ
       (encLoc (steane.gateBlk k) Sum.inr (fun j => steaneEnc (blockFrame (gateTrack k 0 t) j)) *
         ((⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0 *
           ManyBody.placeAt (X := fun _ : Fin k.arity => F2) ⟨0, k.arity_pos⟩ freshProj)) := by
   have hk1 : k.arity = 1 := by cases k <;> first | exact absurd hk id | rfl
-  have hR : t ∈ recR k := detRecords_subset_recR k
-    (mem_detRecords_of_ne_zero (gateFrag k) _ _ t (fun e he => fixes_S0m_prep k hk e he _) hE)
-  rw [gateTrack_zero_of_mem_recR k hR]
+  have hR := gateRule_syn_of_det k hk
+    (mem_detRecords_of_ne_zero (numFrag k) _ _ t (fun e he => fixes_S0m_prep k hk e he _) hE)
+  rw [gateTrack_zero_of_syn k hR]
   simp only [blockFrame_zero]
   have hT := fixes_runM_ref (NR k) (NG k) (enum_NG k) (fun _ => rfl) (prepL k) (valid_prepL k hk)
-    1000 (posRec (gateFrag k) t) (posRec_gateFrag_eq_zero k t) (encS0m 1) (gIn0 k)
+    1000 (posRec (numFrag k) t) (posRec_numFrag_eq_zero k t) (encS0m 1) (gIn0 k)
     (fun e he => fixes_encS0m k hk1 e he _)
   rw [prod_toOps_prepL k hk] at hT
   apply exists_eq_junkMat_of_cert
@@ -217,19 +232,19 @@ theorem dq_NG_lt (k : Kind) (hk : k.IsMeas) (i : ℕ) (hi : i < 21) :
     cases k <;> first | exact absurd hk id | exact hi
   exact ⟨(numG k).dq i, by simp [NG, Num.sum, h]⟩
 
-/-- **The factorization of a measurement**: its output is the block in `|0…0⟩` with the
-reference qubit in the eigenstate of the measured operator with the outcome read from the record,
-up to a junk state on the whole fragment. -/
-theorem meas_cert (k : Kind) (hk : k.IsMeas) (t : (gateFrag k).Loc → F2)
-    (hE : (steane.gate k).locOp t * gIn0 k ≠ 0) :
-    ∃ χ, (steane.gate k).locOp t * gIn0 k = junkMat (Function.Embedding.refl _) χ
-      (encLoc (steane.gateBlk k) Sum.inr (fun _ => measEnc (Fin 7) k (readout k 0 t)) *
-        (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat (readout k 0 t)) := by
+/-- The factorization of the numbered copy of a measurement: its output is the block in
+`|0…0⟩` with the reference qubit in the eigenstate of the measured operator with the outcome read
+from the record, up to a junk state on the whole fragment. -/
+theorem meas_cert_num (k : Kind) (hk : k.IsMeas) (t : (numFrag k).Loc → F2)
+    (hE : (numFrag k).locOp t * gIn0 k ≠ 0) :
+    ∃ χ, (numFrag k).locOp t * gIn0 k = junkMat (Function.Embedding.refl _) χ
+      (encLoc (steane.gateBlk k) Sum.inr (fun _ => measEnc (Fin 7) k (logicalValue (strG k t 0))) *
+        (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat (logicalValue (strG k t 0))) := by
   have hp : ¬k.IsPrep := by cases k <;> first | exact absurd hk id | exact id
-  have hR : t ∈ recR k := detRecords_subset_recR k
-    (mem_detRecords_of_ne_zero (gateFrag k) _ _ t (fun e he => fixes_S0m k hp e he _) hE)
-  have hrd := readout_of_mem_recR k hk hR
-  generalize readout k 0 t = m at hrd ⊢
+  have hR := synVec_strG_of_det k hk
+    (mem_detRecords_of_ne_zero (numFrag k) _ _ t (fun e he => fixes_S0m k hp e he _) hE)
+  have hrd := logicalValue_of_syn k hR
+  generalize logicalValue (strG k t 0) = m at hrd ⊢
   rw [locMat_meas k hk]
   have hW : ∀ u : (Fin k.arity × Fin 7 ⊕ Fin 14) ⊕ Fin k.arity → F2,
       Tableau.vec (encLoc (steane.gateBlk k) Sum.inr (fun _ => measEnc (Fin 7) k m) *
@@ -263,7 +278,7 @@ theorem meas_cert (k : Kind) (hk : k.IsMeas) (t : (gateFrag k).Loc → F2)
     · cases k <;> try exact absurd hk id
       · refine fixes_zM (NG _) (hcov 21 (by omega)) _ _ _ fun u hu => ?_
         replace hu := (hW u).symm.trans_ne hu
-        change _ = sgnBit (rowPos 0 3) (posRec (gateFrag .measZ) t)
+        change _ = sgnBit (rowPos 0 3) (posRec (numFrag .measZ) t)
         rw [hdq, ← hrd]
         by_cases h : (fun q => u (Sum.inl q)) = 0
         · rw [ite_eq_left h] at hu
@@ -271,7 +286,7 @@ theorem meas_cert (k : Kind) (hk : k.IsMeas) (t : (gateFrag k).Loc → F2)
           exact hu (by simp [measPsi, h'])
         · exact absurd (ite_eq_right fun h' => absurd h' h) hu
       · refine fixes_xM (NG _) (hcov 21 (by omega)) _ _ _ fun u => ?_
-        change _ = sgnC (sgnBit (rowPos 0 3) (posRec (gateFrag .measX) t)) * _
+        change _ = sgnC (sgnBit (rowPos 0 3) (posRec (numFrag .measX) t)) * _
         rw [hdq, ← hrd]
         refine (hW _).trans (Eq.trans ?_ (congrArg (sgnC m * ·) (hW u)).symm)
         simp only [Pi.add_apply, Pi.single_apply, reduceCtorEq, ↓reduceIte, add_zero]
@@ -298,6 +313,55 @@ theorem meas_cert (k : Kind) (hk : k.IsMeas) (t : (gateFrag k).Loc → F2)
       · simp [measPsi, c2]
       · exact absurd rfl h
 
+theorem not_isPrep_of_isMeas {k : Kind} (hk : k.IsMeas) : ¬k.IsPrep := by
+  cases k <;> first | exact absurd hk id | exact id
+
+/-- The string of outcomes of a columnwise measurement is the string of outcomes of its numbered
+copy. -/
+theorem str_eq_strG (k : Kind) (hk : k.IsMeas) (t : (steane.gate k).Loc → F2) :
+    steaneData.str k t = strG k (t ∘ (isoG k (not_isPrep_of_isMeas hk)).e) 0 := by
+  funext i
+  have hp := not_isPrep_of_isMeas hk
+  have h7 : (gateOps k).length = 7 := by cases k <;> first | exact absurd hk id | rfl
+  have hi : i.val < (numFrag k).order.length := by
+    simpa [numFrag, Num.frag, h7] using i.isLt
+  have h := (isoG k hp).getElem_order i.val hi
+  simp only [numFrag, Num.frag, List.getElem_finRange] at h
+  have hl : 0 + i.val < (gateOps k).length := by omega
+  have he : (isoG k hp).e ⟨0 + i.val, hl⟩ =
+      (steane.gate k).order[i.val]'(by rw [(isoG k hp).length_order]; exact hi) := by
+    rw [h]; congr 1; exact Fin.ext (by simp)
+  simp only [strG, hl, ↓reduceDIte]
+  change _ = t ((isoG k hp).e _)
+  rw [he]
+  cases k <;> first | exact absurd hk id | (fin_cases i <;> rfl)
+
+/-- The readout of a measurement fragment at frame `0` is the logical value of the string of
+outcomes of its numbered copy. -/
+theorem readout_eq (k : Kind) (hk : k.IsMeas) (t : (steane.gate k).Loc → F2) :
+    steane.readout k 0 t = logicalValue (strG k (t ∘ (isoG k (not_isPrep_of_isMeas hk)).e) 0) := by
+  rw [← str_eq_strG k hk t]
+  cases k <;> try exact absurd hk id
+  all_goals
+    change logicalValue (steaneData.str _ t + (0 : steaneData.B → F2)) = _
+    exact congrArg logicalValue (add_zero _)
+
+/-- **The factorization of a measurement**: its output is the block in `|0…0⟩` with the
+reference qubit in the eigenstate of the measured operator with the outcome read from the
+record, up to a junk state on the whole fragment. -/
+theorem meas_cert (k : Kind) (hk : k.IsMeas) (t : (steane.gate k).Loc → F2)
+    (hE : (steane.gate k).locOp t * encLoc (steane.gateBlk k) Sum.inr (fun _ => steaneEnc 0) ≠ 0) :
+    ∃ χ, (steane.gate k).locOp t * encLoc (steane.gateBlk k) Sum.inr (fun _ => steaneEnc 0) =
+      junkMat (Function.Embedding.refl _) χ
+      (encLoc (steane.gateBlk k) Sum.inr (fun _ => measEnc (Fin 7) k (steane.readout k 0 t)) *
+        (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat (steane.readout k 0 t)) := by
+  have hL : (steane.gate k).locOp t =
+      (numFrag k).locOp (t ∘ (isoG k (not_isPrep_of_isMeas hk)).e) :=
+    (isoG k (not_isPrep_of_isMeas hk)).locOp_eq t
+  rw [readout_eq k hk t, hL]
+  rw [hL] at hE
+  exact meas_cert_num k hk _ hE
+
 /-- The ancilla numbers of error correction. -/
 def eAnc : List ℕ := (List.range 35).map (7 + ·)
 
@@ -313,9 +377,9 @@ theorem ec_cert (t : ecFrag.Loc → F2)
     ∃ χ, steane.ec.locOp t * encLoc steane.ecBlk Sum.inr (fun _ => steaneEnc 0) =
       junkMat Function.Embedding.inr χ
         (encLoc steane.ecBlk Sum.inr (fun _ => steaneEnc (ecTrack 0 t))) := by
-  have hR : t ∈ recEC := detRecords_subset_recEC
+  have hR := ecRule_syn_of_det
     (mem_detRecords_of_ne_zero ecFrag _ _ t (fun e he => fixes_ecS0m e he _) hE)
-  rw [ecTrack_zero_of_mem_recEC hR]
+  rw [ecTrack_zero_of_syn hR]
   apply exists_eq_junkMat_of_cert
   refine factorCert_of_checkCert numE NE enum_NE (fun _ => rfl) ecOps valid_ecOps
     Function.Embedding.inr eAnc
@@ -344,8 +408,9 @@ noncomputable def steaneCert : steane.TableauCert0 where
   measEnc := measEnc (Fin 7)
   measEnc_zero _ _ _ _ h := measEnc_ne_zero _ h
   measEnc_proj := measEnc_proj (Fin 7)
-  gate_cert k hp hm t hE := gate_cert k hp hm t hE
-  prep_cert k hk t hE := prep_cert k hk t hE
+  gate_cert k hp hm t _ := gate_cert k hp hm t
+  prep_cert k hk t hE := by
+    cases k <;> first | exact absurd hk id | exact prep_cert _ hk t hE
   meas_cert k hk t hE := meas_cert k hk t hE
   ec_cert t hE := ec_cert t hE
   S₀ k := (S0m k).map (decP (NG k))
@@ -353,9 +418,5 @@ noncomputable def steaneCert : steane.TableauCert0 where
   S₀_fixes k hk := fixes_S0m k hk
   S₀_fixes_prep k hk := fixes_S0m_prep k hk
   ecS₀_fixes := fixes_ecS0m
-
-theorem steaneCert_R (k : Kind) : steaneCert.R k ⊆ recR k := detRecords_subset_recR k
-
-theorem steaneCert_Rec : steaneCert.Rec ⊆ recEC := detRecords_subset_recEC
 
 end FTQCLean.Tower.Steane

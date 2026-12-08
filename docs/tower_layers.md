@@ -133,22 +133,65 @@ by the soundness theorems. `FT/Tower/Reflect/*.lean`; `Reflect/Num.lean` is the 
   (`FT/Tower/Certificate.lean`, `t = 1`). Its fields `prep`, `frameLogical`, `tracked` are
   still the `IsFT.prep`, `IsFrameLogical`, `IsTracked` statements (an instance proves them
   through 2a and 2d).
-* The CSS-family constructor: `FT/Tower/CSS/` (`CSS.gadgets`, `CSS.Checks`,
-  `CSS.certificate`). Status: done for self-dual CSS codes and `t = 1`: the transversal gate
-  and measurement fields of the certificate (`gate_transversal`, `gate_track`,
-  `gate_action`, `w_V`, `w_dual`, `meas_read`, `meas_flip`, `part_le`, `dec_V`, `dec_dual`,
-  `meas_single`) and the well-formedness of the columnwise fragments are proved once; an
-  instance supplies the preparation and error-correction fragments with their rules, two
-  decoders, and `CSS.Checks`. The Steane instance is not yet expressed through it: its gate
-  fragments are numbered instruction lists (`Reflect.Num.frag`) on which its kernel checks
-  run, not the columnwise fragments; it uses the generic preservation of the code
-  (`Steane.wAct_eq_colAct`) and the generic well-formedness reduction.
+* The CSS-family constructor: `FT/Tower/CSS/` (`CSS.Data`, `CSS.gadgets`, `CSS.Checks`,
+  `CSS.certificate`). Status: done for self-dual CSS codes and `t = 1`. Proved once
+  (`CSS/Gadgets.lean`, `CSS/Logical.lean`, `CSS/Certificate.lean`): the transversal gate and
+  measurement fields of the certificate (`gate_transversal`, `gate_track`, `gate_action`,
+  `w_V`, `w_dual`, `meas_read`, `meas_flip`, `part_le`, `dec_V`, `dec_dual`, `meas_single`),
+  well-formedness from that of the preparation and error-correction fragments, the logical
+  action `frameLogical` (`CSS.isFrameLogical`: logical operators `X^L`, `Z^L`, targets
+  `CSS.prepT`, the `|0̄⟩` and `|+̄⟩` spaces `CSS.zeroSpace`, `CSS.plusSpace`), tracking
+  (`CSS.Checks.tracked`, through `Gadgets.isTracked_synRecords` with the rules of the
+  transversal fragments `0`), and PPP and PCP of the preparations (`CSS.Checks.prep`, through
+  `Gadgets.isPPP_PCP_of_single`). The Steane instance is
+  `CSS.certificate Steane713.isSelfDual steaneChecks`. Its kernel checks run on numbered copies
+  of the transversal fragments (`Reflect.Num.frag`), carried to the columnwise fragments by a
+  fragment isomorphism (`Frag.Iso`, `Reflect/Iso.lean`) built from a decided equality of the
+  lists of kinds and qubits (`Frag.Iso.ofCodes`).
+
+### Checklist for a new self-dual CSS instance
+
+An instance provides a `CSSCode B` `C` with `C.IsSelfDual`, data `D : CSS.Data` and
+`X : CSS.Checks D C`; the certificate is `CSS.certificate hC X`, and the threshold theorem is
+`(CSS.certificate hC X).toleratesRate` with the constant `C((gadgets D).exRecBound, 2)`.
+
+1. Data (`CSS.Data`): the block `B` with its positions `bs` in order (`nodup`, `mem`); the
+   ancilla types `GAnc` (gate fragments) and `EAnc` (error correction); the exponent `sPow` of
+   the transversal phase gate; the preparation fragments `prepZero`, `prepPlus` and their rules
+   `trackZero`, `trackPlus`; the error-correction fragment `ec` and its rule `ecTrack`; the
+   decoders `decZ`, `decX` of the string of outcomes.
+2. Well-formedness: `prepZeroWF`, `prepPlusWF` (`Frag.PrepWF`), `ecWF` (`Frag.ECWF`).
+3. The code: a vector `L ∈ C_X^⊥` (`L_mem`) of the logical operators `X^L`, `Z^L`, the
+   distance `dist : C.toStabCode.DistGE 3`, and `sPow_odd : (sPow : F₂) = 1`.
+4. The decoders: `decZ_V`, `decX_V` (they ignore the stabilizers), `decZ_dual`, `decX_dual`
+   (they correct one error on a logical string), `decZ_logical`, `decX_logical` (they read
+   `l ⬝ L` on the normalizer).
+5. Syndrome rules (`SynRule`): the syndrome groups `SZero`, `SPlus`, `SEC`, `SDecZ`, `SDecX`,
+   the rules `ruleZero`, `rulePlus`, `ruleEC`, `ruleDecZ`, `ruleDecX`, and the equations
+   `trackZero_eq`, `trackPlus_eq`, `ecTrack_eq` (the rule is the propagated frame plus the rule
+   evaluated at the record plus the flips) and `decZ_eq`, `decX_eq`.
+6. Error correction: `ec_in`, `ec_shift`, the syndrome representatives `S`, `rep`, `rep_spec`,
+   and `ec_rp0`, `ec_rp1`, `ec_cp0`, `ec_cp1` (ECRP and ECCP on the representatives and single
+   faults).
+7. Preparations: `prepZero_single`, `prepPlus_single` (a single fault leaves an output that
+   passes the `1`-filter and decodes with one error to `CSS.zeroSpace C`, `CSS.plusSpace C`).
+8. The fault-free fragments: `cert : (gadgets D).TableauCert0` (the encoder, its isometry and
+   frame law, the encoders of measured blocks, and the factorization of every fragment through
+   its ideal output up to junk), and the vanishing of the syndromes on its detector-consistent
+   records: `cert_prepZero`, `cert_prepPlus`, `cert_measZ`, `cert_measX`, `cert_ec`.
+
+Items 2 and 5 to 8 are finite checks on the instance (kernel decisions in the Steane instance);
+items 3 and 4 are finite checks on the code. `cert` stays code-specific: the factorization is
+a statement about the encoder of the code, and its masks and elimination data
+(`Reflect.factorCert_of_checkCert`) depend on the code generators.
 
 ## Layer 4: instances
 
 One directory per code (`FT/Tower/Steane/`): the fragments, the certificate, the numerical
 threshold. The Steane instance is complete: `Steane.steaneCertificate : steane.Certificate`,
-and `steane_toleratesRate` is `steaneCertificate.toleratesRate` (no hypothesis). No lemma in an instance directory is about anything but the instance; a lemma
+and `steane_toleratesRate` is `steaneCertificate.toleratesRate` (no hypothesis), with
+`steaneCertificate = CSS.certificate Steane713.isSelfDual steaneChecks`. No lemma in an instance
+directory is about anything but the instance; a lemma
 that would apply to another code belongs to layer 2 or 3.
 
 ## Circuit types: one semantics, canonical middle layers

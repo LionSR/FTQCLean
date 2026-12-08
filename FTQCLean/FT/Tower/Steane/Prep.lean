@@ -3,15 +3,18 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.Steane.Gate
+import FTQCLean.FT.Tower.Steane.Gadgets
 
 /-!
 # Fault tolerance of the preparation fragments
 
-The preparation gadgets of the Steane code satisfy PPP and PCP for `t = 1` (Gottesman,
-Definitions 10.13 and 10.14) with the targets `Steane.prepT`: for `|0̄⟩` the frames whose `X`
-part lies in the even subcode `C₃` of the Hamming code and whose `Z` part lies in the Hamming
-code `H₄` (the stabilizer of `|0̄⟩` and the logical `Z̄`), and the conjugate for `|+̄⟩`.
+The single faults of the preparation gadgets of the Steane code, the checks
+`CSS.Checks.prepZero_single` and `CSS.Checks.prepPlus_single` from which the generic layer derives
+PPP and PCP for `t = 1` (Gottesman, Definitions 10.13 and 10.14,
+`Gadgets.isPPP_PCP_of_single`). The targets are `CSS.zeroSpace` and `CSS.plusSpace`: for `|0̄⟩`
+the frames whose `X` part lies in the even subcode `C₃` of the Hamming code and whose `Z` part
+lies in the Hamming code `H₄` (the stabilizer of `|0̄⟩` and the logical `Z̄`), and the conjugate
+for `|+̄⟩`.
 
 Without a fault the output is the code state. A single fault is one of finitely many masks at
 its location; the kernel simulates each with bit masks (`Steane.prepCheck`) and checks that
@@ -20,7 +23,9 @@ most one error away from the target.
 
 ## Main statements
 
-* `FTQCLean.Tower.Steane.steane_prep`: PPP and PCP of the preparation gadgets.
+* `FTQCLean.Tower.Steane.prepZero_single`, `FTQCLean.Tower.Steane.prepPlus_single`: a single
+  fault of a preparation leaves an output that passes the `1`-filter and decodes with one error
+  to the target.
 -/
 
 open Finset PauliFrame
@@ -31,29 +36,26 @@ open Reflect
 
 /-! ### The targets -/
 
-/-- The stabilizer space of `|0̄⟩`: `X` part in `C₃`, `Z` part in `H₄`. -/
-def T0 : Submodule F2 (Symp (Fin 7) F2) :=
-  Hamming743.code.dual.comap Symp.x ⊓ Hamming743.code.comap Symp.z
+/-- The stabilizer space of `|0̄⟩` (`CSS.zeroSpace`): `X` part in `C₃`, `Z` part in `H₄`. -/
+abbrev T0 : Submodule F2 (Symp (Fin 7) F2) := CSS.zeroSpace Steane713.css
 
-/-- The stabilizer space of `|+̄⟩`: `X` part in `H₄`, `Z` part in `C₃`. -/
-def TPlus : Submodule F2 (Symp (Fin 7) F2) :=
-  Hamming743.code.comap Symp.x ⊓ Hamming743.code.dual.comap Symp.z
+/-- The stabilizer space of `|+̄⟩` (`CSS.plusSpace`): `X` part in `H₄`, `Z` part in `C₃`. -/
+abbrev TPlus : Submodule F2 (Symp (Fin 7) F2) := CSS.plusSpace Steane713.css
 
 theorem mem_T0_iff (v : Symp (Fin 7) F2) :
     v ∈ T0 ↔ cls (Symp.x v) = 0 ∧ cls (Symp.z v) % 8 = 0 := by
-  rw [T0, Submodule.mem_inf, Submodule.mem_comap, Submodule.mem_comap, mem_C3_iff, mem_H4_iff]
+  rw [T0, CSS.mem_zeroSpace, Steane713.css, CSSCode.ofWeaklySelfDual_C_X, LinearCode.dual_dual,
+    mem_C3_iff, mem_H4_iff]
 
 theorem mem_TPlus_iff (v : Symp (Fin 7) F2) :
     v ∈ TPlus ↔ cls (Symp.x v) % 8 = 0 ∧ cls (Symp.z v) = 0 := by
-  rw [TPlus, Submodule.mem_inf, Submodule.mem_comap, Submodule.mem_comap, mem_C3_iff, mem_H4_iff]
+  rw [TPlus, CSS.mem_plusSpace, Steane713.css, CSSCode.ofWeaklySelfDual_C_Z, LinearCode.dual_dual,
+    mem_C3_iff, mem_H4_iff]
 
-/-- **The targets of the preparations**: the stabilizer spaces of `|0̄⟩` and `|+̄⟩` on the
-block, and the stabilizer space of the code for the other kinds. -/
-def prepT (k : Kind) : Submodule F2 (Symp (Fin k.arity × Fin 7) F2) :=
-  match k with
-  | .prep0 => blockHat 1 T0
-  | .prepPlus => blockHat 1 TPlus
-  | k => blockHat k.arity V
+/-- The error left on the blocks by the faults of a branch alone. -/
+def gateD (k : Kind) (F : (numFrag k).Loc → Symp (Fin k.arity × Fin 7 ⊕ Fin 14) F2) :
+    Symp (Fin k.arity × Fin 7) F2 :=
+  restrictInl ((numFrag k).outFrame 0 F)
 
 /-! ### One block -/
 
@@ -106,7 +108,7 @@ theorem prepCheck_prepPlus : prepCheck true .prepPlus := by
 theorem length_prep (k : Kind) (hk : k.IsPrep) : (gateOps k).length = 76 := by
   rw [length_gateOps]; simp [hk]
 
-theorem cls_strG_of (k : Kind) (hk : k.IsPrep) (ρ : (gateFrag k).Loc → F2) (bs : List Bool)
+theorem cls_strG_of (k : Kind) (hk : k.IsPrep) (ρ : (numFrag k).Loc → F2) (bs : List Bool)
     (hbs : bs.length = 76)
     (hρ : ∀ m : Fin (gateOps k).length, ρ m = b2f (bs.reverse.getD m.val false)) (start : ℕ)
     (hs : start + 7 ≤ 76) : cls (strG k ρ start) = clsAt76 bs start := by
@@ -142,17 +144,17 @@ theorem exists_add_mem_T_of (plus : Bool) (w : Symp (Fin 7) F2)
 output corrected by the checks, which pass the check. -/
 theorem prep_single (plus : Bool) (k : Kind) (hk : k.IsPrep)
     (hkp : k = if plus then .prepPlus else .prep0) (hc : prepCheck plus k)
-    (l : (gateFrag k).Loc) (p : Symp (Fin k.arity × Fin 7 ⊕ Fin 14) F2)
-    (hs : Symp.support p ⊆ ((gateFrag k).op l).support) :
-    ∃ x z : ℕ, gateD k (Pi.single l p) + prepCorr k ((gateFrag k).flipIn 0 (Pi.single l p)) =
+    (l : (numFrag k).Loc) (p : Symp (Fin k.arity × Fin 7 ⊕ Fin 14) F2)
+    (hs : Symp.support p ⊆ ((numFrag k).op l).support) :
+    ∃ x z : ℕ, gateD k (Pi.single l p) + prepCorr k ((numFrag k).flipIn 0 (Pi.single l p)) =
         restrictInl ((numG k).dec (x, z)) ∧
       S1 (clsOf x.testBit) (clsOf z.testBit) = true ∧
       inT1 plus (clsOf x.testBit) (clsOf z.testBit) = true := by
   obtain ⟨m, hm, hFi⟩ := (numG k).exists_single (gateOps k) (valid_gateOps k) l p hs
-  set F : (gateFrag k).Loc → Symp (Fin k.arity × Fin 7 ⊕ Fin 14) F2 := Pi.single l p
-  have hs1 : (gateFrag k).outFrame ((numG k).dec (0, 0)) F = _ :=
+  set F : (numFrag k).Loc → Symp (Fin k.arity × Fin 7 ⊕ Fin 14) F2 := Pi.single l p
+  have hs1 : (numFrag k).outFrame ((numG k).dec (0, 0)) F = _ :=
     (numG k).outFrame_frag (gateOps k) (valid_gateOps k) (single l.val m) F hFi (0, 0)
-  have hs2 : ∀ m' : Fin (gateOps k).length, (gateFrag k).flipIn ((numG k).dec (0, 0)) F m' = _ :=
+  have hs2 : ∀ m' : Fin (gateOps k).length, (numFrag k).flipIn ((numG k).dec (0, 0)) F m' = _ :=
     fun m' => (numG k).flipIn_frag (gateOps k) (valid_gateOps k) (single l.val m) F hFi (0, 0) m'
   rw [Num.dec_zero] at hs1 hs2
   have hb := hc l.val (l.isLt : l.val < (gateOps k).length) m
@@ -162,8 +164,8 @@ theorem prep_single (plus : Bool) (k : Kind) (hk : k.IsPrep)
   generalize run (pairs (gateOps k) (single l.val m)) (0, 0) = r at hs1 hs2 hb hlen
   obtain ⟨⟨x, z⟩, bs⟩ := r
   simp only [prepOK, force_eq, Bool.and_eq_true] at hb
-  have hc1 := cls_strG_of k hk ((gateFrag k).flipIn 0 F) bs hlen hs2 55 (by norm_num)
-  have hc2 := cls_strG_of k hk ((gateFrag k).flipIn 0 F) bs hlen hs2 69 (by norm_num)
+  have hc1 := cls_strG_of k hk ((numFrag k).flipIn 0 F) bs hlen hs2 55 (by norm_num)
+  have hc2 := cls_strG_of k hk ((numFrag k).flipIn 0 F) bs hlen hs2 69 (by norm_num)
   cases plus <;> simp only [Bool.false_eq_true, ↓reduceIte] at hkp hb <;> subst hkp
   · refine ⟨x ^^^ (if clsAt76 bs 55 = clsAt76 bs 69 then repC (clsAt76 bs 55) else 0), z,
       ?_, by simpa using hb.1, by simpa using hb.2⟩
@@ -181,52 +183,57 @@ theorem prep_single (plus : Bool) (k : Kind) (hk : k.IsPrep)
 theorem prepCorr_zero (k : Kind) : prepCorr k 0 = 0 := by
   cases k <;> first | rfl | decide +kernel
 
-/-- **PPP and PCP of a preparation gadget** for `t = 1`, from its single-fault check, by the
-single-fault reduction `Gadgets.isPPP_PCP_of_single`. -/
-theorem prep_ppp_pcp (plus : Bool) (k : Kind) (hk : k.IsPrep)
-    (hkp : k = if plus then .prepPlus else .prep0) (hc : prepCheck plus k)
-    (hT : prepT k = blockHat k.arity (if plus then TPlus else T0)) (hn : k.arity = 1) :
-    (steane.prepGadget k).IsPPP (blockHat k.arity V) 1 ∧
-      (steane.prepGadget k).IsPCP (prepT k) 1 := by
+/-- The output of a single fault of a preparation passes the `1`-filter and decodes with one
+error to the target, from its single-fault check. -/
+theorem prep_faultOut (plus : Bool) (k : Kind) (hk : k.IsPrep)
+    (hkp : k = if plus then .prepPlus else .prep0) (hc : prepCheck plus k) (hn : k.arity = 1)
+    (l : (numFrag k).Loc) (p : Symp (Fin k.arity × Fin 7 ⊕ Fin 14) F2)
+    (hs : Symp.support p ⊆ ((numFrag k).op l).support) :
+    PassesFilter (blockHat k.arity V) 1 (restrictInl ((numFrag k).outFrame 0 (Pi.single l p)) +
+        gateTrack k 0 ((numFrag k).flipIn 0 (Pi.single l p))) ∧
+      Decodes (blockHat k.arity (if plus then TPlus else T0)) 1
+        (restrictInl ((numFrag k).outFrame 0 (Pi.single l p)) +
+          gateTrack k 0 ((numFrag k).flipIn 0 (Pi.single l p))) 0 := by
   have j0 : Fin k.arity := ⟨0, by omega⟩
   have hj : j0.val = 0 := by have := j0.isLt; omega
-  refine steane.isPPP_PCP_of_single k _ _ (by
-    change gateTrack k 0 0 = 0
-    unfold gateTrack
-    rw [extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero, restrictInl_zero,
-      zero_add, add_zero, prepCorr_zero]) fun l p _ hs => ?_
   obtain ⟨x, z, he, h1, h2⟩ := prep_single plus k hk hkp hc l p hs
-  have hfo : steane.faultOut k (Pi.single l p) = restrictInl ((numG k).dec (x, z)) := by
+  have hfo : restrictInl ((numFrag k).outFrame 0 (Pi.single l p)) +
+      gateTrack k 0 ((numFrag k).flipIn 0 (Pi.single l p)) =
+      restrictInl ((numG k).dec (x, z)) := by
     rw [← he]
-    change restrictInl ((gateFrag k).outFrame 0 (Pi.single l p)) +
-      gateTrack k 0 ((gateFrag k).flipIn 0 (Pi.single l p)) = _
     unfold gateTrack
     rw [extendInl_zero, Frag.outFrame_zero_zero, restrictInl_zero, zero_add, Frag.flipIn_zero_zero,
       add_zero]
     rfl
   have hb : blockFrame (restrictInl ((numG k).dec (x, z))) j0 = numB.dec (x, z) := by
     rw [blockFrame_restrictInl_numG]; simp [hj]
-  have hP : PassesFilter (blockHat k.arity V) 1 (restrictInl ((numG k).dec (x, z))) :=
-    passesFilter_blockHat_one hn j0
-      (passesFilter_one_of _ (by rw [hb, cls_numB_x, cls_numB_z]; exact h1))
-  have hD : Decodes (prepT k) 1 (restrictInl ((numG k).dec (x, z))) 0 := by
-    rw [hT]
-    refine decodes_blockHat_one hn j0 ?_
-    rw [blockFrame_zero, hb]
-    obtain ⟨f, hf, hm⟩ := exists_add_mem_T_of plus (numB.dec (x, z))
-      (by rw [cls_numB_x, cls_numB_z]; exact h2)
-    exact ⟨f, hf, by rw [add_zero]; exact hm⟩
   rw [hfo]
-  exact ⟨hP, hD⟩
+  refine ⟨passesFilter_blockHat_one hn j0
+    (passesFilter_one_of _ (by rw [hb, cls_numB_x, cls_numB_z]; exact h1)), ?_⟩
+  refine decodes_blockHat_one hn j0 ?_
+  rw [blockFrame_zero, hb]
+  obtain ⟨f, hf, hm⟩ := exists_add_mem_T_of plus (numB.dec (x, z))
+    (by rw [cls_numB_x, cls_numB_z]; exact h2)
+  exact ⟨f, hf, by rw [add_zero]; exact hm⟩
 
-/-- **PPP and PCP of the preparation gadgets** for `t = 1` with the targets `Steane.prepT`:
-the field `Gadgets.IsFT.prep`. -/
-theorem steane_prep (k : Kind) (hk : k.IsPrep) :
-    (steane.prepGadget k).IsPPP (blockHat k.arity V) 1 ∧
-      (steane.prepGadget k).IsPCP (prepT k) 1 := by
-  cases k
-  case prep0 => exact prep_ppp_pcp false .prep0 hk rfl prepCheck_prep0 rfl rfl
-  case prepPlus => exact prep_ppp_pcp true .prepPlus hk rfl prepCheck_prepPlus rfl rfl
-  all_goals exact absurd hk id
+/-- **The single faults of the preparation of `|0̄⟩`** (the field `CSS.Checks.prepZero_single`):
+the output passes the `1`-filter and decodes with one error to `|0̄⟩`. -/
+theorem prepZero_single (l : (steane.gate .prep0).Loc) (p : Symp (Fin 1 × Fin 7 ⊕ Fin 14) F2)
+    (_ : p ≠ 0) (hs : Symp.support p ⊆ ((steane.gate .prep0).op l).support) :
+    PassesFilter (blockHat 1 Steane713.css.toStabCode.hat) 1
+        (steane.faultOut .prep0 (Pi.single l p)) ∧
+      Decodes (blockHat 1 (CSS.zeroSpace Steane713.css)) 1
+        (steane.faultOut .prep0 (Pi.single l p)) 0 :=
+  prep_faultOut false .prep0 trivial rfl prepCheck_prep0 rfl l p hs
+
+/-- **The single faults of the preparation of `|+̄⟩`** (the field
+`CSS.Checks.prepPlus_single`). -/
+theorem prepPlus_single (l : (steane.gate .prepPlus).Loc) (p : Symp (Fin 1 × Fin 7 ⊕ Fin 14) F2)
+    (_ : p ≠ 0) (hs : Symp.support p ⊆ ((steane.gate .prepPlus).op l).support) :
+    PassesFilter (blockHat 1 Steane713.css.toStabCode.hat) 1
+        (steane.faultOut .prepPlus (Pi.single l p)) ∧
+      Decodes (blockHat 1 (CSS.plusSpace Steane713.css)) 1
+        (steane.faultOut .prepPlus (Pi.single l p)) 0 :=
+  prep_faultOut true .prepPlus trivial rfl prepCheck_prepPlus rfl l p hs
 
 end FTQCLean.Tower.Steane
