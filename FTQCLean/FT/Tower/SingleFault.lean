@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.BlockFrames
+import FTQCLean.FT.Tower.FaultSets
 
 /-!
 # The single-fault reduction
@@ -168,15 +168,6 @@ namespace Frag
 
 variable {Q : Type} [Fintype Q] (P : Frag Q)
 
-theorem nFaults_single (l : P.Loc) (p : Symp Q F2) (hp : p ≠ 0) :
-    P.nFaults (Pi.single l p) = 1 := by
-  classical
-  rw [Frag.nFaults, Finset.card_eq_one]
-  refine ⟨l, Finset.ext fun i => ?_⟩
-  by_cases h : i = l
-  · subst h; simp [hp]
-  · simp [h]
-
 /-- **At most one fault is no fault or a single fault.** -/
 theorem eq_zero_or_single_of_nFaults_le_one (F : P.Loc → Symp Q F2) (hF : P.nFaults F ≤ 1) :
     F = 0 ∨ ∃ l, F = Pi.single l (F l) ∧ F l ≠ 0 := by
@@ -204,10 +195,9 @@ no fault and for every single fault carrying a nonzero Pauli operator on the qub
 location. -/
 theorem induction_single [DecidableEq Q] {Pr : (P.Loc → Symp Q F2) → Prop} (h0 : Pr 0)
     (h1 : ∀ l p, p ≠ 0 → Symp.support p ⊆ (P.op l).support → Pr (Pi.single l p))
-    (F : P.Loc → Symp Q F2) (hAdm : P.Adm univ F) (hF : P.nFaults F ≤ 1) : Pr F := by
-  rcases P.eq_zero_or_single_of_nFaults_le_one F hF with rfl | ⟨l, hl, hne⟩
-  · exact h0
-  · rw [hl]; exact h1 l (F l) hne (hAdm.2 l)
+    (F : P.Loc → Symp Q F2) (hAdm : P.Adm univ F) (hF : P.nFaults F ≤ 1) : Pr F :=
+  P.forall_nFaults_le_iff (t := 1) (Pr := fun _ F => Pr F) |>.2
+    (P.faultSets_le_one (Pr := fun _ F => Pr F) h0 h1) F hAdm hF
 
 end Frag
 
