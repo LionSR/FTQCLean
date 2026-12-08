@@ -94,6 +94,8 @@ import FTQCLean.FT.AharonovBenOr.ElementaryReplacement
 import FTQCLean.FT.AharonovBenOr.FactorySimultaneousSpread
 import FTQCLean.FT.AharonovBenOr.FactoryLaterFault
 import FTQCLean.FT.AharonovBenOr.FactoryCouplingFault
+import FTQCLean.FT.AharonovBenOr.ElementaryCoupling
+import FTQCLean.FT.AharonovBenOr.FactoryLateGateFault
 import FTQCLean.FT.AharonovBenOr.FactoryFinalFault
 import FTQCLean.FT.AharonovBenOr.FactoryFinalCopyFault
 import FTQCLean.FT.AharonovBenOr.FactorySourcePreparation

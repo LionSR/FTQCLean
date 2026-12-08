@@ -194,7 +194,9 @@ theorem coherent_entry (g : Word I p) (y x : Grid I p) :
   exact evalLayer_perm_entry p (fun i => cellPerm p i (g i)) (shift p g)
     (fun x i => cellPerm_restrict p g x i) y x
 
-private theorem evalLayer_prod (M : (i : I) → CellMatrix p i)
+/-- The real cell layer evaluates to the product of the placed cell
+operators in any complete ordering of its disjoint coordinates. -/
+theorem evalLayer_prod (M : (i : I) → CellMatrix p i)
     (ls : List I) (hn : ls.Nodup) (ha : ∀ j, j ∈ ls) :
     evalLayer p M =
       (ls.map (fun j => ManyBody.place (X := System I p) ((geometry I).cell j) (M j))).prod := by

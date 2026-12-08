@@ -60,7 +60,9 @@ private def couplingRegisters : WithPreBank R I p ≃ WireWords × CellSpectator
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
 
-private noncomputable def couplingOp
+/-- In the five-block layout, act on the physical flag, first and third
+ports while retaining the live reference and other work registers. -/
+noncomputable def couplingOp
     (A : Matrix (FlaggedCoupling.Grid I p) (FlaggedCoupling.Grid I p) ℂ) :
     Matrix (WithPreBank R I p) (WithPreBank R I p) ℂ :=
   lift (A.submatrix (wireWords p) (wireWords p)) (couplingRegisters p) (couplingRegisters p)
