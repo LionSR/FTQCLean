@@ -1,0 +1,267 @@
+# Coverage of Dennis, Kitaev, Landahl and Preskill, "Topological quantum memory"
+
+**Status.** Working ledger for the formalization of E. Dennis, A. Kitaev, A. Landahl and
+J. Preskill, *Topological quantum memory*, J. Math. Phys. 43 (2002) 4452,
+arXiv:quant-ph/0110143. Source version audited: the arXiv TeX source of v1 (24 October 2001),
+mirrored locally in `References/arXiv/quant-ph-0110143/toric.tex` (git-ignored). Companion
+source: Gottesman, *Surviving as a Quantum Computer in a Classical World* (2026 draft),
+Chapter 17, `References/Gottesman/QECCbook-2026.pdf`, which states (§17.3.5) that "a complete
+threshold proof will be added later" and so defers to DKLP for the argument.
+
+Audit revision: `caf6e73` (HEAD at the time of writing, 2026-12-08). Other work was being
+merged during the audit (it started at `187416e`), so later revisions may have moved
+declarations; names below were read at the revision stated.
+
+Status values: **done** (Lean declaration and file named, statement read), **restricted**
+(a narrower or differently phrased Lean statement exists; the restriction is named),
+**open**, **excluded** (reason given).
+
+## Section-by-section status
+
+### §2 Requirements for fault tolerance
+
+| Item | Status | Library / reason |
+|---|---|---|
+| Constant error rate, weak correlations, parallelism, fresh ancillas, fast classical processing | **excluded** | Hardware desiderata, not mathematical statements. The noise assumptions are formalized as local stochastic noise, `IsLocalStochastic` (Gottesman Def. 14.1), used throughout `FT/Counting/`. |
+
+### §3 Toric and planar codes
+
+| Item | Status | Library / reason |
+|---|---|---|
+| §3.1 Toric code: `2L²` qubits, `k = 2`, `d = L` | **done** | `ToricLattice` (parameters `k = 2`, `d = L`); `Stabilizer/Homological.lean`: `toric2D`. |
+| §3.1 `L² − 1` independent checks of each type | **done** | `ToricHamiltonian` (rank of the checks `L² − 1`). |
+| §3.1 Logical operators are nontrivial cycles / dual cycles; stabilizers are boundaries; recovery succeeds iff hypothesis homologous to error | **done** | `ToricDecoding.lean`, `Codes/Quantum/ToricTimeBoundary.lean`: `recovery_iff`. |
+| §3.1 Ground space of the Hamiltonian equals the code space | **done** | `ToricHamiltonian`, `ToricDefects.hamiltonian_mulVec`. |
+| §3.2 Planar code: `L² + (L−1)²` links, `k = 1`, `d = L` | **done** | `Planar.distance_planarCode` (`[[2LxLy + Lx − Ly, 1, min Lx (Ly+1)]]`, take `Lx = L`, `Ly = L − 1`); `rank_hgpHX_planarCode`. |
+| §3.2 Asymmetric planar codes (different X and Z distances) | **done** | `PlanarBoundaries`: `numLogical_patch`, `xDistance_book_patch`, `zDistance_book_patch`. |
+| §3.2 Genus `g` surface encodes `2g` qubits | **done** | `ClosedSurfaceCodes`: `numLogical_eq_two_mul_genus`, `distance_eq_min_systole`. |
+| §3.2 `h` smooth holes in a smooth outer boundary give `h` qubits | **done** | `BoundedSurfaceCodes`: `Cellulation.numLogical_add` (`k = 2g + (r − 1) + (s − 1)`); `SurfaceHoles`. |
+| §3.2 One boundary with `e` alternating rough and smooth segments gives `e − 1` qubits | **restricted** | Only `e = 2` (rectangles, through `PlanarBoundaries`); general `e` is open (small, see unit list remark). |
+| §3.2 Higher-dimensional generalizations | **done** | `Stabilizer/Homological.lean`: `toric3D`, `toric4D`, `numLogical_toric4D_css = 6`, `card_qubits_toric4D = 6L⁴`. |
+| §3.3 Minimum weight corrects every error of weight `< d/2` | **done** | `ToricDecoding.lean` (weight `< L/2`). |
+| §3.3 Ghost defects at the boundary of the planar code | **done** | Boundary handling in `FT/FowlerThreshold.lean` (`surfaceMatchingGraph`) and `AFT.surfaceCode`. |
+| §3.4 Physical memory: Aharonov–Bohm phase, gap, degeneracy `q^{2g}`, tunnelling amplitude | **excluded** | Physics of a Hamiltonian realization; no mathematical theorem is stated. The exact ground-space statement is covered above. |
+
+### §4 Error model and statistical physics
+
+| Item | Status | Library / reason |
+|---|---|---|
+| §4.1 Independent X and Z flips with rates `p`; measurement errors with rate `q` | **done** | `Codes/Quantum/ToricSpacetime.lean` (`Toric.Spacetime.History`, rates `p` and `q`); `FT/Counting/ToricPauliFailure.lean` (correlated `Y`, `Weights.BoundsRate`). |
+| §4.2 Spacetime lattice, syndrome chain `S`, error chain `E` with `∂S = ∂E` | **done** | `Codes/Quantum/ToricTimeBoundary.lean`: `detector_eq_chainBoundary`, `sum_chainBoundary`, `boundary_residual`. |
+| §4.2 eq. prob_homol: optimal (maximum likelihood homology class) decoding | **done** | `Stabilizer/MLDecoding.lean` (coset decoding is optimal). |
+| §4.2 eq. ec_cond: threshold criterion (failure probability tends to zero) | **done** in cluster form | `FT/Counting/ToricSpacetimePeierls.lean`: `prob_logicalFailure_le_clusterTail`; `FT/Counting/ToricPauliFailure.lean`: `prob_jointFailure_tendsto_zero`. Constant is weaker than DKLP's; see unit 3. |
+| §4.3–4.4 2D: posterior of a chain equals a random-bond Ising model on the Nishimori line, `e^{−2J} = p/(1−p)` | **done** | `ToricHamiltonian.cosetProb_eq_rbimPartition`. |
+| §4.4 3D: posterior equals the random-plaquette `ℤ₂` gauge model | **open** | Unit 10. |
+| §4.5 Order parameters (disorder parameter, domain-wall free energy, Wilson loop) | **excluded** | Definitions of phases in the thermodynamic limit; no finite statement. |
+| §4.6 Numerical values `p_c = 0.1094 ± 0.0002`, Kawashima–Aoki `0.105` | **excluded** | Numerical estimates. |
+| §4.6 Hashing bound: `R = 1 − 2H₂(p)` vanishes at `p = 0.1100`, so `p_c ≤ 0.11` | **restricted** | `Stabilizer/HashingBound.lean`: random stabilizer codes achieve `1 − H(q)`. This is the achievability direction for general stabilizer codes, not an upper bound on the toric threshold; the upper bound is **excluded** (it rests on the converse of a capacity statement that DKLP only quote). |
+| §4.7 Nishimori's vertical phase boundary; free energy versus energy | **excluded** | Conjectural physics. |
+
+### §5 Threshold of the minimum-weight decoder
+
+| Item | Status | Library / reason |
+|---|---|---|
+| §5.1 Most probable chain minimizes `H log((1−p)/p) + V log((1−q)/q)` | **done** | `ToricDefects.faultProb_eq`, `faultProb_le_iff` (weights are log-odds); `Toric.Spacetime.decode` with integer costs `h`, `v`. |
+| §5.1 Computable in polynomial time by Edmonds' algorithm | **restricted** | Correctness is done: `ToricMatchingReduction.decode_via_maxWeight`, `isMinimumPairing_of_isMaxWeight`; `Binary/BlossomTermination.lean`, `Blossom.algorithm_correct` (termination, a reachable terminal state, maximum weight with a feasible dual, complementary slackness, odd laminar blossoms); `BlossomDuality.exists_optimal_dual`. No polynomial bound on the running time. |
+| §5.2 Key inequality: on a cycle `C ⊆ E + E_min`, at least half the weight lies in `E` | **done** | `FT/Counting/ToricSpacetimeWitness.lean`: `decode_half_weight` (`2·setCost(S ∩ fit) ≤ setCost S ≤ 2·setCost(S ∩ faults)` for every closed `S` inside the discrepancy). |
+| §5.2 A failing discrepancy contains a closed set of spatial weight `≥ L` | **done** | `spatial_length_of_winding`, `exists_witness_of_failure`. |
+| §5.2 `Prob(H,V) ≤ 2^{H+V}(p̃^H q̃^V)^{1/2}`, `p̃ = p(1−p)` | **done** | `prob_half_weight_le`, `half_weight_moment_bound`, `half_weight_product_bound`, `momentFactor_of_odds` (gives `2√(p(1−p))`), `half_weight_odds_bound`. |
+| §5.2 Restriction of the witness to a single self-avoiding polygon | **open** | Unit 1. The library sums over connected closed witnesses (lattice animals) instead. |
+| §5.3 `n(ℓ) ≤ 2d(2d−1)^{ℓ−1}` for walks from a site | **restricted** | `FT/FowlerThreshold.lean`: `card_nonBacktrackingWalk_fromVertex_le` (`Δ(Δ−1)^{m−1}`), on an abstract graph; not yet instantiated on the spacetime lattice. Unit 2. |
+| §5.3 Threshold `p, q < 0.0114` (3D), `p < 0.0373` (2D) from connective constants | **open** | Units 3–4 (with provable constants `0.0101` and `0.0286`); unit 5 for the connective-constant version. The library's toric cluster bound gives only `p ≲ 3.4 × 10⁻⁴` (`prob_logicalFailure_le_oddsTail`). |
+| §5.3 Planar code: count relative polygons | **open** | Unit 6. |
+| §5.3 de Gennes `O(N → 0)` remark | **excluded** | Heuristic analogy. |
+
+### §6 Finite time and computation
+
+| Item | Status | Library / reason |
+|---|---|---|
+| §6.1 Final time slice as a relative boundary; projection onto the final slice | **restricted** | `Codes/Quantum/ToricTimeBoundary.lean` (noisy reference and last rounds, `recovers_of_cost_sum_lt`, `late_error_indistinguishable`) gives the deterministic part. Probability bound is open: unit 7. |
+| §6.2 Overlapping recovery with windows of length `T`, `E′_old` / `E′_keep` | **open** | Unit 8. |
+| §6.3 Transversal CNOT: combined chains with rates `2p(1−p)`, `2q(1−q)`; condition `p + p_CNOT < p_c(q)` | **open** | Unit 9. |
+| §6.3 Block size `O(log² T)` for a computation of length `T` | **restricted** | `FT/SurfaceFactory.lean`: `surface_threshold` gives `d ≤ a log(N/ε) + b`, conditional on gadget witnesses (see the comparison below). |
+
+### §7 Syndrome measurement circuits
+
+| Item | Status | Library / reason |
+|---|---|---|
+| §7 Single-ancilla circuit, CNOT order N-W-S-E | **done** | `ToricExtraction` (four CNOT layers). |
+| §7 Hooks: a two-qubit error from one fault is parallel to one cut only | **done** | `ToricCircuitDistance` (a hook crosses at most one parallel cut). |
+| §7 Effective rates `q_single = p_p + 4p_CNOT + 6p_s + p_m`, `p_hook = 2p_CNOT + p_s`, etc. and the bound with `(100 p_single)^{H/2}(1 + p_hook/(50 p_single²))^{H₂}…` | **open** | Unit 11. The library has a circuit-level threshold, `FT/Counting/ToricCircuitThreshold.lean`: `circuitFailureMass_le`, `circuitFailureMass_tendsto_zero`, with counting-graph degree `115200`, so a constant near `10⁻¹²`. |
+| §7 `(p_s)_c > 1.7 × 10⁻⁴`, `3p_CNOT + 2p_s < 3.5 × 10⁻⁴` | **open** | Unit 11. Arithmetic checked: maximum at `p_single = (3/40)² = 9/1600`, `q_single = 1/400`. |
+
+### §8 Measurement, preparation, code growth
+
+| Item | Status | Library / reason |
+|---|---|---|
+| §8.1 Destructive measurement, minimum weight on the outcomes | **done** | `ToricDestructiveReadout`, `FT/Counting/ToricReadoutThreshold.lean` (cluster constants). |
+| §8.1 Nondestructive measurement through an ancilla block and transversal CNOT | **restricted** | `AFT.TransversalCSSLayer` gives the transversal layer; the noisy analysis is unit 9. |
+| §8.2 Preparation of `|0̄⟩` by repeated site measurement | **done** (perfect measurement) | `ToricDefects.prepare_zero_any_pairing`, `SurfacePreparation`. Noisy preparation is covered only through `SurfaceFactory` hypotheses. |
+| §8.3 Plaquette and site moves `Z₁Z₂Z₀`, `X₁ → X₁X₀`; growth from distance `L` to `L + 1` | **restricted** | General soundness in `FT/CodeDeformation.lean`; growth by merges in `SurfaceGateSet`. The DKLP moves themselves: unit 12. |
+
+### §9 Universal gates
+
+| Item | Status | Library / reason |
+|---|---|---|
+| §9 Transversal CNOT | **done** | `AFT.TransversalCSSLayer`. |
+| §9 Hadamard: transversal `H` exchanges boundaries, then a boundary modification | **done** | `FT/PatchRotation.lean` (rotation and Hadamard at `L = 3`); `ToricDefects.hadamardShift`. General `L`: **restricted**. |
+| §9 Phase gate via `Λ(iY) = (I⊗H)Λ(X)(I⊗H)Λ(X)` and the ancilla `a|+⟩ + b|−⟩` producing `U` or `U*`, read with a real observable | **open** | Unit 12. |
+| §9 Toffoli from the ancilla `2^{−3/2} Σ (−1)^{abc}|abc⟩`, stabilized by `Λ(Z)₁₂X₃` and cyclic shifts | **open** | Unit 12. `UniversalityToffoli` uses a different route. |
+| §9 Purification of the ancilla | **excluded** | Stated only as a sketch with no rates. |
+
+### §10 Four-dimensional local decoder
+
+| Item | Status | Library / reason |
+|---|---|---|
+| §10 4D toric code: qubits on plaquettes, checks of weight 6 | **done** | `Stabilizer/Homological.lean`: `toric4D` and metachecks. |
+| §10 Local rule: flip if 3–4 incident strings, never if 0–1, probability 1/2 if 2 | **open** | Unit 13 (the deterministic statement that the rule never increases total string length). |
+| §10 Heat-bath comparison, `q_c ≥ μ₄^{−4} ≈ 4.8 × 10⁻⁴` | **excluded** | Heuristic: DKLP compare with an equilibrium heat bath without a proof. |
+
+### Gottesman Chapter 17
+
+| Item | Status | Library / reason |
+|---|---|---|
+| §17.2.3 Robust decoding on `G × [1..T]` | **done** | `Toric.Spacetime` model and `ToricTimeBoundary`. |
+| eq. (17.11) normalization | **done** (with correction) | `ToricDefects.faultProb_eq`; see errors table. |
+| §17.3 simulated threshold `6.7 × 10⁻³` | **excluded** | Numerical. |
+| §17.3.5 threshold proof ("will be added later") | **open** | Units 1–8 supply it. |
+
+## Errors in the sources found by the audit
+
+| Place | Printed | Correct | Library | Note |
+|---|---|---|---|---|
+| DKLP §4.1, channel | `p(1−p) ZρX` | `p(1−p) ZρZ` | — | Typographical. |
+| DKLP §5.2 | the half-weight inequality holds for "any connected path, whether or not closed" | holds for every cycle (or relative cycle) contained in `E + E_min`; for such a cycle `H_m + H_e = H`. For an open path it fails (replacing a segment of `E_min` by a segment of `E` need not keep the boundary). | `decode_half_weight` (closed sets only) | Does not affect the bound, which only uses cycles. |
+| DKLP §5.3 | `n_SAP(ℓ) ≤ P₃(ℓ) μ₃^ℓ` with a polynomial `P₃` and `μ₃ ≈ 4.684` | `μ₃ ≈ 4.684` is a numerical estimate; the rigorous bound is `μ₃ < 4.7387` (Pönitz–Tittmann). For polygons, `p_n ≤ μ^n` up to a constant follows from supermultiplicativity (Hammersley), which is the rigorous form. | — | Unit 5 states it with an imported bound on `μ`. |
+| DKLP §5.3 | `p̃ < 1/87.8` gives `p < 0.0114` | gives `p < 0.01153`; `0.0114` is the bound on `p̃`, not on `p` | — | Conservative; harmless. The 2D figure `0.0373` is right. |
+| DKLP §5.3, counting | the sum has "at most `2L⁴T²` terms" | depends on how `H` and `V` are ranged; the clean form sums a geometric series and gives a prefactor of order `L²T` | unit 3 | Constant only. |
+| DKLP §6 | `n_SAW` and `n_SAP` differ by a polynomial factor | not known; Hammersley–Welsh gives a factor `e^{O(√n)}`. Only the exponential rate matters for the threshold. | — | Avoided by counting non-backtracking walks. |
+| DKLP §6.3 | the decoder's failure probability is monotone in the error rates | not proved, and false in general for a decoder whose weights depend on `p`. The counting bound is monotone, and under local stochastic noise with rate at most `p` it applies directly. | `IsLocalStochastic` hypotheses | Unit 9 is stated for local stochastic noise. |
+| DKLP §9 | the ancilla has "fidelity that is exponentially small in `L`" | infidelity | — | Typographical. |
+| DKLP §10 | closed loops counted by `n_SAW` | self-avoiding polygons | — | Terminology. |
+| DKLP §5.3, planar code | the boundary has "no effect" on the count | relative polygons start and end on the boundary; the count has a different prefactor (boundary sites) and the same exponential rate | unit 6 | Constant only. |
+| Gottesman eq. (17.11) | normalization constant | `(1−p)^{nT}(1−q)^{n′(T−1)}` | `ToricDefects.faultProb_eq` | Already recorded. |
+
+## Central target
+
+### The counting argument with explicit constants
+
+Fix the spacetime lattice `Λ` of the toric code: `L × L` periodic in space, `T` rounds in time.
+Qubit-error locations are horizontal links (rate `p`), measurement-error locations are vertical
+links (rate `q`). Each vertex has degree at most 6 (`2D = 6` in three dimensions), and 4 in the
+perfect-measurement plane.
+
+1. **Witness.** If minimum-weight decoding (weights `w_h = log((1−p)/p)` on horizontal links,
+   `w_v = log((1−q)/q)` on vertical links; or the unweighted cost) fails, then `E + E_min`
+   contains a self-avoiding polygon `C` with nonzero spatial winding, so `C` has at least `L`
+   horizontal links, and `w(C ∩ E) ≥ w(C)/2`.
+2. **One polygon.** For a fixed polygon with `H` horizontal and `V` vertical links,
+   `P(w(C ∩ E) ≥ w(C)/2) ≤ 2^{H+V} (p̃^H q̃^V)^{1/2}`, `p̃ = p(1−p)`, `q̃ = q(1−q)`, for
+   independent noise; for local stochastic noise with unweighted cost, `≤ 2^{H+V} p^{(H+V)/2}`.
+3. **Counting.** Non-backtracking walks of length `ℓ` from a fixed vertex in a graph of degree
+   at most `Δ` number at most `Δ(Δ−1)^{ℓ−1}`. A polygon of length `ℓ` is such a walk from any of
+   its vertices; root it at its least vertex, so the number of polygons of length `ℓ` is at most
+   `|V(Λ)| · Δ(Δ−1)^{ℓ−1}`.
+4. **Sum.** With `u = 2√(max(p̃, q̃))`, `P_fail ≤ |V(Λ)| · Δ/(Δ−1) · Σ_{ℓ ≥ L} ((Δ−1)u)^ℓ`.
+
+### Proposed theorem, 2D (perfect measurement)
+
+Toric code, distance `L ≥ 1`, one round of perfect syndrome measurement, noise local stochastic
+with rate `p` on the `2L²` qubits (in particular independent flips with rate `p`), minimum-weight
+decoding. If `6√(p(1−p)) < 1`, i.e. `p < 0.0286`, then
+
+`P_fail ≤ (4/3) L² (6√(p(1−p)))^L / (1 − 6√(p(1−p)))`.
+
+(Here `Δ = 4`, `|V| = L²`, `(Δ−1)·2 = 6`.) For local stochastic noise replace `p(1−p)` by `p`.
+DKLP's `p < 0.0373` follows with `μ₂ < 2.6792` in place of `3` (optional, unit 5).
+
+### Proposed theorem, 3D (noisy syndrome measurement)
+
+Spacetime history of `T` noisy rounds followed by one perfect round (the library's
+`Toric.Spacetime` model, `3TL²` locations), noise independent with rates `p` (qubits) and
+`q` (measurements), or local stochastic with these rates, decoder `Toric.Spacetime.decode`
+with any weights `w_h, w_v > 0` matching the odds. Isotropic form: if
+`10√(max(p(1−p), q(1−q))) < 1`, i.e. `p, q < 0.0101`, then
+
+`P_fail ≤ (6/5)(T+1)L² · (10√m)^L / (1 − 10√m)`, `m = max(p(1−p), q(1−q))`.
+
+Anisotropic form: with `a = 2√(p(1−p))`, `b = 2√(q(1−q))`, the same bound with the
+spectral radius of the step matrix `[[3a, 2b], [4a, b]]` in place of `10√m`; the radius is
+below `1` iff `3a + b < 2` and `(1 − 3a)(1 − b) > 8ab`. (Checks: `a = b` gives `a < 1/5`;
+`b = 0` gives `a < 1/3`, the 2D value.) DKLP's `p, q < 0.0114` follows from
+`μ₃ < 4.7387` (unit 5).
+
+These improve the merged library constant (`p ≲ 3.4 × 10⁻⁴`, from the lattice-animal count with
+degree 10 in `prob_logicalFailure_le_clusterTail`) by a factor of about 30.
+
+### Proposed theorem, noisy ends and windows
+
+Same model with noisy first and last rounds (`ToricTimeBoundary`), the decoder now also matching
+to the time boundaries: failure requires either a winding polygon or a relative path from the
+last slice of length at least the distance to the earlier windows. With windows of length
+`T_w ≥ c L` and recovery committed only on the older half, the failure probability per window is
+`O(L³ (10√m)^{L/2})`, giving a bound linear in the total number of rounds, with no perfect round
+(units 7–8).
+
+### Proposed theorem, circuit level
+
+Toric code with the `ToricExtraction` schedule; independent faults with rates `p_p`
+(preparation), `p_CNOT`, `p_s` (storage), `p_m` (measurement). With
+`p_single = 5p_CNOT + 7p_s`, `p_hook = 2p_CNOT + p_s`, `q_single = p_p + 4p_CNOT + 6p_s + p_m`,
+`q_hook = 3p_CNOT + 2p_s`: if `p_single < 1/100`, `q_single < 1/100`,
+`p_hook < 5 p_single² (p_single^{−1/2} − 10)` and
+`q_hook < (5/2) p_single q_single (q_single^{−1/2} − 10)`, then minimum-weight decoding fails
+with probability exponentially small in `L`. In particular `p_CNOT = p_s = p_p = p_m = ε` with
+`ε < 1.7 × 10⁻⁴` suffices. (Unit 11; DKLP §7.)
+
+## Units of work
+
+Ordered by dependency. Sizes: S (under ~300 lines), M (~300–1000), L (over 1000).
+
+| Unit | Source | Content | Target file | Builds on | Size | Depends on | Status |
+|---|---|---|---|---|---|---|---|
+| 1 | DKLP §5.2 | A closed set of links with nonzero winding (in a graph, mod 2) contains a simple cycle with nonzero winding; winding is linear, cycles decompose a closed set. Combined with `decode_half_weight`: failure gives a half-faulty simple cycle with `≥ L` spatial links. | `FT/Counting/ToricSpacetimePolygon.lean` | `exists_witness_of_failure`, `decode_half_weight`, `spatial_length_of_winding`, Mathlib `SimpleGraph.Walk.IsCycle` | M | — | open |
+| 2 | DKLP §5.3 | Spacetime graph has degree at most 6 (4 in a single slice); cycles of length `ℓ` through a fixed vertex number at most `Δ(Δ−1)^{ℓ−1}`. | `FT/Counting/ToricSpacetimePolygon.lean` | `card_nonBacktrackingWalk_fromVertex_le`, `IsSimplePath.isNonBacktrackingWalk`, `card_edgeFamily_of_nonBacktracking_le` (`FT/FowlerThreshold.lean`) | S | — | open |
+| 3 | DKLP §5.2–5.3 | 3D isotropic theorem: `P_fail ≤ (6/5)(T+1)L²(10√m)^L/(1 − 10√m)` for `m < 1/100`; for independent noise and for local stochastic noise. Corollary: tends to zero for `T` polynomial in `L`. | `FT/Counting/ToricSpacetimePathThreshold.lean` | units 1–2, `half_weight_odds_bound`, `momentFactor_of_odds`, `prob_logicalFailure_le` | M | 1, 2 | open |
+| 4 | DKLP §5.3 | 2D theorem (perfect measurement): `p < 0.0286`, prefactor `(4/3)L²`; as the `T = 0` (or `q = 0`) case of unit 3, or directly on `ToricDecoding`. | `FT/Counting/ToricSpacetimePathThreshold.lean` | unit 3, `ToricDecoding.lean` | S | 3 | open |
+| 5 | DKLP §5.3 | Anisotropic `p ≠ q` bound by the step matrix `[[3a, 2b], [4a, b]]` and the region `(1−3a)(1−b) > 8ab`; optional connective-constant version taking a bound `μ_d` on rooted polygon counts as hypothesis (recovers `0.0114`, `0.0373`). | `FT/Counting/ToricSpacetimeAnisotropic.lean` | unit 3 | M | 3 | open |
+| 6 | DKLP §3.2, §5.3 | Planar code: relative polygons (paths between like boundaries) in the phenomenological planar spacetime graph; threshold with the same constants and a boundary prefactor. | `FT/Counting/PlanarSpacetimePathThreshold.lean` | `AFT.surfaceCode`, `AFT.surfaceCode_aft_threshold` model, `Planar.distance_planarCode`, units 1–3 | M | 3 | open |
+| 7 | DKLP §6.1; Gottesman §17.2.3 | Noisy final round: decoder with time boundary, failure gives a winding polygon or a relative path to the last slice; bound for the logical state after projection onto the final slice. | `FT/Counting/ToricTimeBoundaryThreshold.lean` | `ToricTimeBoundary` (`recovery_iff`, `recovers_of_cost_sum_lt`, `late_error_indistinguishable`), unit 3 | M | 3 | open |
+| 8 | DKLP §6.2 | Overlapping recovery: windows of length `T_w`, commit the older half, carry the residual syndrome; failure probability linear in the number of windows; no perfect round anywhere. | `FT/Counting/ToricWindowedMemory.lean` | unit 7 | L | 7 | open |
+| 9 | DKLP §6.3, §8.1 | Transversal CNOT between two blocks: combined error chain has rates `2p(1−p)`, `2q(1−q)` (or local stochastic with rate `2p`); threshold condition `p + p_CNOT < p_c` with the unit 3 constant; nondestructive measurement through an ancilla block. | `FT/Counting/ToricTransversalCNOT.lean` | `AFT.TransversalCSSLayer`, unit 3 (or 7) | M | 3 | open |
+| 10 | DKLP §4.4 | 3D exact identity: posterior of a homology class of spacetime chains equals the partition function of the random-plaquette `ℤ₂` gauge model on the Nishimori line. | `Codes/Quantum/ToricSpacetimeGauge.lean` | `ToricHamiltonian.cosetProb_eq_rbimPartition`, `ToricDefects.faultProb_eq` | M | — | open |
+| 11 | DKLP §7 | Circuit-level threshold with hooks: effective rates `p_single`, `p_hook`, `q_single`, `q_hook`, the binomial count of hook positions, and the explicit region; `(p_s)_c > 1.7 × 10⁻⁴`. | `FT/Counting/ToricCircuitHookThreshold.lean` | `ToricExtraction`, `ToricCircuitDistance`, `ToricCircuitThreshold` (`circuitFailureMass_le`), units 1–3 | L | 3 | open |
+| 12 | DKLP §8.3, §9 | Small algebraic items: the moves `Z₁Z₂Z₀` and `X₁ → X₁X₀` by CNOT and growth `L → L + 1`; the phase-gate identity `Λ(iY) = (I⊗H)Λ(X)(I⊗H)Λ(X)` and the `U`/`U*` trick for real observables; the Toffoli ancilla is the common eigenstate of `Λ(Z)₁₂X₃` and its cyclic shifts. | `FT/DKLPGadgets.lean` | `FT/CodeDeformation.lean`, `SurfaceGateSet`, `UniversalityToffoli` | M | — | open |
+| 13 | DKLP §10 | 4D local rule: one sweep never increases total string length; deterministic statement only. | `Codes/Quantum/Toric4DLocalRule.lean` | `Stabilizer/Homological.lean` (`toric4D`) | S | — | open |
+| 14 | DKLP §6.3; `FT/SurfaceComputation.lean` | Feed units 3, 6, 8 and 9 into the composition theorem: discharge `Witnessed` hypotheses of `surface_threshold` for memory and transversal steps with the improved path constants, and record the resulting rate. | `FT/SurfaceComputationPaths.lean` | `Witnessed`, `Witnessed.ofCluster`, `surface_threshold`, units 6, 8, 9 | M | 6, 8, 9 | open |
+
+Remark: the general `e`-segment boundary count of §3.2 (`e − 1` qubits) is a small extension
+of `BoundedSurfaceCodes.Cellulation.numLogical_add` and can be done independently (S).
+
+## Comparison with the merged whole-computation threshold
+
+`FT/SurfaceFactory.lean`: `surface_threshold` (with `surface_threshold_of_lt`, threshold
+`thresholdRate Δ c_inj = min((2eΔ)⁻², (80e)⁻², 1/(244 c_inj))`) is a composition theorem.
+For a computation with at most `N` steps under local stochastic noise of rate `p`, it gives a
+code distance `d ≤ a log(N/ε) + b` with failure at most `ε`, **provided** each gadget comes with
+a `Witnessed` bad family whose enumerator is at most `uniformBound c Δ p d`, each factory slot
+satisfies `IsFactorySlot`, and the computation satisfies `Computation.sound`. Witnesses are
+proved only for planar phenomenological memory (`Δ = 52`, threshold about `1.24 × 10⁻⁵`), the
+`Z̄Z̄` merge (`Δ = 10`) and circuit-level toric memory (`Δ = 115200`, about `2.5 × 10⁻¹²`);
+those memory experiments start from a known state and end with a perfect logical readout.
+
+The DKLP target differs as follows.
+
+- It proves a threshold for a decoder, not a composition rule: the failure event of
+  minimum-weight decoding is bounded directly, with no hypothesis about witnesses or soundness.
+- Its bound uses homology and the path structure of the witness (one self-avoiding polygon),
+  not lattice animals, so the constants are `p, q < 0.0101` (3D) and `p < 0.0286` (2D), about
+  30 times the library's toric cluster bound (`3.4 × 10⁻⁴`) and about 800 times the planar
+  memory witness used by `surface_threshold`.
+- It handles independent rates `p ≠ q` with log-odds weights and gives the anisotropic region.
+- It removes the perfect final round (unit 7) and gives a memory of unbounded duration by
+  overlapping recovery (unit 8), which the merged theorem does not have.
+- At circuit level it gives DKLP's hook analysis with a rate near `1.7 × 10⁻⁴` instead of
+  `10⁻¹²`.
+- It does not replace the merged theorem: unit 14 uses the new bounds to discharge some of its
+  `Witnessed` hypotheses, and the merge, split, rotation and factory hypotheses remain.

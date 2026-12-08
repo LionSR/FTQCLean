@@ -1,0 +1,275 @@
+# Coverage of the Lukin-group transversal fault-tolerance papers
+
+**Status.** This is the working ledger for formalizing the theory in the Harvard/QuEra papers on transversal algorithmic fault tolerance, homomorphic and product-code logic, and the logical-processor experiments.
+
+The audit of 2026-12-08 ran against FTQCLean revision `187416efbadc72b5a23f081c317a031438efc697`. It compared every definition, lemma, theorem and named construction in the theory parts of the sources (main text, Methods and Supplementary Information) with the library. A **done** status was given only after reading the Lean statement.
+
+Sources are mirrored in `References/arXiv/<id>/`, which holds `src.tar` and the extracted `src/`. That directory is git-ignored.
+
+Status values:
+
+- **done**: the declaration is named and its statement matches.
+- **restricted**: the declaration covers a stated special case, or takes a hypothesis the source proves.
+- **open**: not covered.
+- **excluded**: experimental data, numerics, hardware or compilation heuristics. The reason is given.
+
+## Versions read
+
+Primary sources:
+
+| Id | Version read | Title, authors |
+|---|---|---|
+| 2406.17653 | v2 (revised 4 Aug 2025) | *Low-overhead transversal fault tolerance for universal quantum computation* (v1 title: *Algorithmic fault tolerance for fast quantum computing*). Zhou, Zhao, Cain, Bluvstein, Maskara, Duckering, Hu, Wang, Kubica, Lukin |
+| 2403.03272 | v2 (revised 7 Apr 2025) | *Correlated decoding of logical algorithms with transversal gates*. Cain, Zhao, Zhou, Meister, Bonilla Ataides, Jaffe, Bluvstein, Lukin |
+| 2308.08648 | v1 | *Constant-overhead fault-tolerant quantum computation with reconfigurable atom arrays*. Xu, Bonilla Ataides, Pattison, Raveendran, Bluvstein, Wurtz, Vasić, Lukin, Jiang, Zhou |
+| 2407.18490 | v1 | *Fast and parallelizable logical computation with homological product codes*. Xu, Zhou, Zheng, Bluvstein, Bonilla Ataides, Lukin, Jiang |
+| 2312.03982 | v1 (Nature 626, 2024) | *Logical quantum processor based on reconfigurable atom arrays*. Bluvstein, Evered, Geim, Li, Zhou, Manovitz, Ebadi, Cain, Kalinowski, Hangleiter, Bonilla Ataides, Maskara, Cong, Gao, Sales Rodriguez, Karolyshyn, Semeghini, Gullans, Greiner, Vuletić, Lukin |
+
+Follow-ups, each read for its theorem environments only:
+
+| Id | Version read | Title |
+|---|---|---|
+| 2412.15165 | v1 | Experimental demonstration of logical magic state distillation (Sales Rodriguez et al.) |
+| 2505.13587 | v2 | Fast correlated decoding of transversal logical algorithms (Cain et al.) |
+| 2404.19005 | v2 | Fault-tolerant compiling of classically hard IQP circuits on hypercubes |
+| 2506.20661 | v1 | Architectural mechanisms of a universal fault-tolerant quantum computer (Bluvstein et al.). No theorems |
+| 2508.10714 | v2 | Magic tricycles |
+| 2510.06159 | v1 | Batched high-rate logical operations for quantum LDPC codes |
+| 2601.20927 | v1 | Entangling logical qubits without physical operations (phantom codes) |
+| 2610.10731 | v1 | Single-shot magic state factories for quantum LDPC codes |
+| 2610.06749 | v1 | Efficient logic with ultra-high-rate codes |
+| 2505.15907 | v1 | Resource analysis. Numerics only |
+| 2502.09542 | v2 | Constant-overhead Bell-pair distillation. No theorem environments |
+| 2408.15936 | v1 | Fast quantum interconnects and constant-rate entanglement distillation |
+
+The following were found in the author listing but not read: 2610.06828, 2610.03605, 2604.08358, 2509.11370, 2601.21472, 2505.21621, 2502.20558 and 2105.13501. They cover cultivation cost, distillation simulation, neural decoders, benchmarking, blind computation, qubit loss and Rydberg hardware.
+
+## Summary
+
+The tables below have 95 rows: **done** 16, **restricted** 11, **open** 56, **excluded** 12. Excluded rows group the numerical and experimental results of each paper.
+
+The library already has the counting core of the algorithmic fault-tolerance theorem in `FTQCLean/FT/AFT.lean`. `AFT.zhou_si_theorem_10` reproduces the printed bound `C (p/p₀)^{d/2t}` with the constants of 2406.17653 SI Theorem 10. However, the transversal distance property `d ≤ t·|f|` for logical fault sets enters as the assumed field `AFTModel.dist_spread`.
+
+The only full instance is the surface-code memory (`surfaceCode_zhou_theorem_10`), where `t = 1` and the property is proved.
+
+Not yet formalized:
+
+- frame variables, the Λ consistency step and adaptive feed-forward
+- magic-state inputs
+- the total-variation conclusion
+- every transversal-circuit instance of `dist_spread`
+
+## Errors and imprecisions found by the audit
+
+| Place | Printed | Correct | Library | Note |
+|---|---|---|---|---|
+| 2312.03982, Methods (CCZ error propagation) | `X⊗I⊗I ↦ ¼(XII + XZI + XIZ − XZZ)` and `CZ = ¼[II + ZI + IZ − ZZ]` | coefficient `½` in both: `CZ = ½(II + ZI + IZ − ZZ)`, and `CCZ (XII) CCZ = X ⊗ CZ` | `Clifford.ccz_mul_toMatrix_X` (operator form only) | to write: `lukin_ccz_propagation_coefficient.tex` (unit 2) |
+| 2406.17653 SI Lemma *trivial action*, Case 2 | a cluster of weight `< d/t` connected to an initialization boundary has logical action in the span of the frame-logical images `P(g_l)` | holds when each code block's initialization fixes a full logical basis (Pauli inputs) and the circuit is Clifford. For general CSS LDPC codes no argument is given that the boundary-truncated action is a frame logical | — | to write: `zhou_aft_boundary_cluster.tex` |
+| 2406.17653 SI Thm 10, decoding with feed-forward | union bound over clusters of the shot-dependent graph `Ξ|_j`, conclusion "logical error probability" | the noise must be independent of the logical randomness, the union bound must run over the graph of the realized branch, and the conclusion is a total-variation bound between the ideal and the noisy output distributions with an abort symbol. None of this is stated | — | to write: `zhou_aft_adaptivity.tex` |
+| 2406.17653 SI, property 1 of the consistency step | any two repairs consistent with the syndrome differ by frame-logical variables | needs every logical degree of freedom of the realized circuit to be either measured deterministically or randomized by an initialization. This is an extra assumption on the circuit | — | as above |
+| 2406.17653 SI Thm 10, exponent | `(p/p₀)^{d/2t}` | `(p/p₀)^{⌈d/t⌉/2}`; the cluster weight is an integer `≥ ⌈d/t⌉`. The printed bound is weaker and follows from it | `AFT.effDist`, `AFT.zhou_si_theorem_10_nat` | local fix, no note needed |
+| 2406.17653 main text, patch growth and single-shot codes | the distance `d₁` of the grown patch replaces `d` | asserted, no proof | — | heuristic |
+| 2406.17653 Methods, multi-stage distillation | protection is additive (`d_in + f`) | a sketch by counterexample, not a theorem | — | heuristic |
+| 2308.08648 SI, Prop. (ancilla patch) | "length at most `ker H_Ā`" | dimension of `ker H_Ā`. The proof also does not separate the stabilizer case from the logical case; both are fixable | — | to write with unit 8 |
+| 2407.18490 Thm (parallel Cliffords) | the gadgets generate the logical Clifford group of a *generic* HGP code in `O(k^{3/4})` cycles | the H-SWAP and CZ-S gadgets need `H₁ = H₂` (symmetric HGP). The proof is a constructive sketch with `m = Θ(k^{1/4})`, and the depth count is not proved | — | to write: `xu_hgp_clifford_generation.tex` |
+| 2407.18490 Prop. (puncture–augment homomorphism) | `Hγ₁ = H^S = γ₀ H^{S,+H₀}` | assumes `H` has full row rank `n − k`. The same holds for the canonical HGP logical basis (full-rank `H₁`, `H₂`) | — | local fix |
+| 2403.03272 HUF complexity | `O(M⁴)`, improved to `O(M³ log M)` | a worst-case count of Gaussian eliminations. The improvement assumes incremental elimination and is not proved | — | excluded |
+
+### What is rigorous, what is heuristic
+
+**2406.17653, SI Theorems 10 and 11.**
+
+Rigorous, with one exception: the bound on connected sets `N ≤ (ve)^{s−1}` is formalized as `card_connectedFinset_le`, and all of the following are correct:
+
+- the counting of connected fault clusters;
+- the minimum-weight half-weight argument (a decoder output `e` with `e + f` a nontrivial closed cycle forces `|e ∩ C| ≥ ⌈|C|/2⌉` on a connected component `C`);
+- the transversal spreading lemma (`|supp P(f)| ≤ t|f|` per block);
+- the constants `v ≤ 48cr` and `1/(1 − 11/12) = 12`.
+
+The exception is the step that a cluster of weight below `d/t` acts trivially. It is rigorous for clusters not touching an initialization boundary (Case 1). It is asserted for those touching one (Case 2).
+
+The heuristic or incomplete parts are:
+
+- Case 2 above.
+- The adaptive union bound.
+- The treatment of magic inputs: they are taken as perfectly encoded with known stabilizers and with noise only through the local stochastic model.
+- The extension to circuit-level noise and patch growth.
+
+**Strongest rigorous statement.** The circuit must:
+
+- be non-adaptive;
+- consist of transversal CSS Clifford layers;
+- be built on CSS codes with distance `d` and check degree `c`;
+- have Pauli-basis initialization and measurement;
+- have deterministic logical parities.
+
+For such a circuit, minimum-weight decoding of the detector model gives
+
+    Pr[some deterministic logical parity is decoded wrongly] ≤ C (p/p₀)^{⌈d/t⌉/2}
+
+for `p < p₀`, with the constants of SI Thm 10. For stabilizer circuits this gives, through the affine description of the outcome distribution, a total-variation bound of the same form. Adaptive circuits and `|T⟩` inputs need an additional coupling argument that is not in the paper.
+
+**2505.13587.** The paper redoes the argument for the surface code with matching on a decoding subgraph. The "reliable product" basis (Lemma *complete basis of measurements*) is linear algebra over `F₂` and is rigorous. Lemmas *reliable initialization* and *completeness of the subgraph* are rigorous for Clifford circuits. Lemma *matchable decoding subgraph* is a surface-code argument and is stated without a full proof. The final union bound is correct.
+
+**2308.08648 and 2407.18490.** The proofs are rigorous apart from the theorems they cite:
+
+- the single-shot threshold (Quintavalle et al., Thm 2);
+- local stochasticity of circuit noise (Pattison et al., Thm 5.4);
+- Campbell's soundness theorem.
+
+The exceptions are the loose ancilla-patch proof and the overstated parallel-Clifford theorem listed above.
+
+**2403.03272.** Theoretical content consists of definitions (the decoding hypergraph and the integer-program form of minimum-weight decoding) and one Pauli identity. Every threshold and logical-error figure is numerical.
+
+## 2406.17653 (Zhou et al.), main text, Methods, SI
+
+| Item | Content | Status | Library / reason |
+|---|---|---|---|
+| Def. ideal logical circuit | `|0⟩`, `I,Z,H,S,CNOT`, `Z` measurement, Clifford feed-forward, `|T⟩` inputs | open | `Circuit/Dem.lean` `FlatCircuit` is non-adaptive and has no logical layer |
+| Def. local stochastic data–syndrome noise | `Pr[F ⊆ fault set] ≤ p^{|F|}` | done | `IsLocalStochastic` (`FT/Counting/Peierls.lean`) |
+| Def. transversal realization, partition size `t` | blocks of `n` qubits; gates act on qubit `i` of each block | restricted | `AFT.TransversalCSSLayer` has identity, H and disjoint pairwise CNOT, but no S, CZ or fold-transversal gates. `card_blockSupport_toPauliAutList_le` gives at most `2^r` blocks |
+| Def. surface-code transversal realization | unrotated, `n = d² + (d−1)²`, `t = 2`, H with reflection, fold-transversal S | open | `Stabilizer/HGP.lean` `surfaceCode m` exists; fold gates are absent |
+| Detector construction per gate | CNOT 3-body detectors `S(i,r−1,X)S(j,r−1,X)S(i,r,X)`, S-gate detectors | open | unit 3 |
+| Lemma *transversal* | `|supp P(f)| ≤ t|f|` per block | restricted | `weight_toPauliAutList_le`, `spatialSupport_toPauliAutList` for CSS layers; not stated per block for S/fold gates |
+| Frame variables `g_s`, `g_l`; matrix Λ | `|G| = n − r_Z` per block | open | unit 11 |
+| Lemma *frame_trivial* | frame variables do not change the output distribution | open | unit 11 |
+| Def. decoding strategy | partial minimum-weight decoding, then solve `(Λ g_l)_{1..j−1} = …` | open | unit 13 |
+| Corrected observable `L_c = L(z) ⊕ F(κ) ⊕ F(λ)` | — | open | unit 13 |
+| Lemma *trivial_action* Case 1 | cluster `< d/t` away from initialization acts trivially | restricted | `AFTModel.dist_spread` is assumed, not proved, for transversal circuits (unit 12) |
+| Lemma *trivial_action* Case 2 | cluster touching initialization | open | gap, see above |
+| Lemma *logical_error_weight* | consistency and ideal conditional distribution | open | unit 14 |
+| Counting lemma `N_v(s,α) ≤ (ve)^{s−1}` | — | done | `card_connectedFinset_le` (`ForMathlib/Combinatorics/ConnectedSetCount.lean`) |
+| Half-weight lemma for minimum-weight decoding | `|e| ≥ ⌈s/2⌉` on a failing cluster | done | `exists_halfFaulty_cluster_of_fail` (`FT/AFT.lean`) |
+| SI Thm 10 | `p < (121/144)p₀ ⇒ P_err ≤ C (p/p₀)^{d/2t}`, `p₀ = (96ecr)^{−2}` | restricted | `AFT.zhou_si_theorem_10` and `zhou_si_theorem_10_nat`: exact constants, with `hspread` (distance property) and `hdeg` as hypotheses; the conclusion is the failure probability of one decoding problem, not a TVD bound |
+| SI Thm 11 (surface code) | `p₀ = (1536e)^{−2}`, exponent `d/4` | restricted | `AFT.zhou_si_theorem_11`, `zhouThreshold_four_four`: same hypotheses. `surfaceCode_zhou_theorem_10` is the memory instance with `t = 1` and the property proved (`faultMinWt_surfaceCodeAFTDem`, `degree_surfaceCodeAFTDem_le`) |
+| Asymptotic suppression | `P_err → 0` as `d → ∞` | restricted | `AFT.tendsto_zero`, `surfaceCode_aft_tendsto_zero` (memory) |
+| Steane S-factory formula | `P_out = (7P³(1−P)⁴ + P⁷)/P_ps` | done | `Steane713.yLogicalErrProb_eq`, `yAcceptProb_eq`, `yLogicalErrProb_le` (`FT/SteaneYDistillation.lean`) |
+| Patch growth with single-shot codes | `d₁` replaces `d` | open | heuristic, see above |
+| Multi-stage distillation additivity | — | excluded | heuristic sketch |
+| 15-to-1 factory in Methods | — | done | the 15-to-1 recursion in `Codes/Quantum/MagicFactories.lean` covers the cited code-level content |
+| Decoder complexity (BPOSD, HUF, MWPF) | — | excluded | numerics |
+| Thresholds `≳ 0.85%`, resource estimates | — | excluded | numerics |
+
+## 2403.03272 (Cain et al.)
+
+| Item | Content | Status | Library / reason |
+|---|---|---|---|
+| Decoding hypergraph | checks are products of consecutive stabilizer measurements through gates | restricted | `Circuit/Dem.lean` `dem` and `diffDetectors` build the detector model of a flat circuit; the transversal-CNOT instance is unit 3 |
+| Irreducible weight-3 hyperedge | a measurement error next to a CNOT flips three checks | open | unit 3 |
+| Minimum-weight decoding as an integer program | `max Σ log p_j E_j + log(1−p_j)(1−E_j)` with `Σ_{I(C_i)} E_j − 2K_i = ½(1+C_i)` | open | unit 4 |
+| HUF satisfaction check | cluster valid iff an `F₂` system is solvable | open | unit 4 |
+| HUF complexity `O(M⁴)` / `O(M³ log M)` | — | excluded | algorithmic count, not proved |
+| Weights `w = log(p/(1−p)) r^ε` | — | excluded | heuristic reweighting |
+| CCZ propagation `X⊗I⊗I ↦ X⊗CZ` | — | restricted | `Clifford.ccz_mul_toMatrix_X`; the Pauli expansion is unit 2 |
+| Transversal CCZ between three `[[15,7,3]]` codes | — | done | `Codes/Quantum/TransversalCCZ.lean`: `CSSCode.SatisfiesTrilinear`, the QRM15 three-block instance |
+| Thresholds 4.9% / 10.1%, 0.56% / 0.87%; fit `P_L = 32 C n_r α^{(d+1)/2}` | — | excluded | numerics |
+
+## 2308.08648 (Xu et al.), SI
+
+| Item | Content | Status | Library / reason |
+|---|---|---|---|
+| Def. circuit-level depolarizing noise | — | open | `FaultModel` in `Circuit/Dem.lean` is per-location but not depolarizing at the circuit level |
+| Def. local stochastic syndrome–data noise | — | done | `IsLocalStochastic` |
+| Thm (cited, Pattison Thm 5.4): circuit noise is local stochastic at rate `Δ2^{Δ+1} p^{1/(2Δ+2)}` | — | open | cited result |
+| Def. reduced weight; Def. confinement | — | open | unit 9 |
+| Thm (cited, Quintavalle Thm 2): confinement gives a single-shot threshold | — | open | cited result |
+| Def. local greedy decoder; Lemma: an `(s,c)`-greedy decoder gives `(s,1/c)`-confinement | proof given | open | unit 9 |
+| Thm: qLDPC codes with greedy decoders are single-shot | — | open | follows from the two above |
+| Def. HGP `H_Z = (I⊗H_Bᵀ, H_A⊗I)`, `H_X = (H_Aᵀ⊗I, I⊗H_B)` | — | done | `hgpHX`, `hgpHZ`, `CSSCode.hgp`, `numLogical_hgp` (`Stabilizer/HGP.lean`) |
+| HGP distance `min(d_A, d_B, d_Aᵀ, d_Bᵀ)` | — | done | `min_minDist_le_distance_hgp`, `xDistance_hgp_le_right` |
+| Def. ancilla patch; Prop. `k = 1`, `d = min(|X̄_A|, |Z̄_B|)` | — | open | unit 8 |
+| Def. merged patch; Prop. stabilizers commute and `X̄_C X̄_A ∈ ⟨S_M⟩` | — | open | unit 8 |
+| Def. subsystem code, dressed distance | — | done | `Stabilizer/Subsystem.lean` |
+| Thm: dressed distance of the merged code `≥ min(d_A, d_B)` | — | open | unit 8 |
+| Surface-code lattice surgery (comparison) | — | done | `FT/LatticeSurgery*.lean` |
+| Parallel teleportation for HGP `(H,H)` with `k₀ = √k` | — | open | unit 10 |
+| Constant space overhead claim | — | open | depends on the cited threshold theorems |
+| Log-depth atom rearrangement, `O(√L)` time, LP-code parameters `k ≈ 0.38 n^{0.85}`, product colouration circuit | — | excluded | hardware and numerics |
+
+## 2407.18490 (Xu et al.)
+
+| Item | Content | Status | Library / reason |
+|---|---|---|---|
+| Def. product complex, total complex | — | done | `Stabilizer/Homological.lean` `BasedComplex` tensor product, Künneth |
+| Def. homomorphic CNOT from a chain map `γ : Q′ → Q` | — | open | unit 6. `Stabilizer/ChainComplexGeneral.lean` has isomorphisms only |
+| Prop. tensor product of classical homomorphisms is a product-complex homomorphism | — | open | unit 6 |
+| Prop. it induces a total-complex homomorphism | — | open | unit 6 |
+| Def. puncturing, augmenting, expurgating | — | open | unit 6 |
+| Prop. puncture–augment homomorphism `Hγ₁ = H^S = γ₀ H^{S,+H₀}` | needs full-rank `H` | open | unit 6 |
+| Puncturing on information bits preserves distance | — | open | unit 7 |
+| HGP canonical logical basis `X̄_{ij} = b¹_i ⊗ e_j`, `Z̄_{ij} = e_i ⊗ b²_j`, dual pairing `δδ` | — | open | unit 7 |
+| HGP parameters `[[n₁n₂ + r₁r₂, k₁k₂, min(d₁,d₂)]]` | — | done | `numLogical_hgp`, `min_minDist_le_distance_hgp` |
+| Alg. horizontal PPM; Thm: `k₁ × |E_h|` PPMs in parallel, fault-tolerantly | — | open | unit 10 (logical action only) |
+| Def. grid PPMs; Alg. GPPM | — | open | unit 10 |
+| Table of HGP gadgets (H-SWAP, CZ-S need `H₁ = H₂`) | — | open | fold-transversal gates absent |
+| Thm (parallel Cliffords), `O(k^{3/4})` cycles | — | open | overstated, see above |
+| Defs. reduced weight, soundness, single-shot preparation | — | restricted | `IsSound` (Campbell) in `Stabilizer/Homological.lean`; single-shot preparation absent |
+| Lemma: soundness gives single-shot preparation with `q = ½ min(t, d_SS)` | proof given | open | unit 9 |
+| Prop. 4D homological product, `q = d₁/2`, `f = x³/4` (cites Campbell) | — | restricted | 4D toric complexes and `IsSound` exist; the product statement is absent |
+| Resource estimates, quasi-cyclic code tables, numerics | — | excluded | numerics |
+
+## 2312.03982 (Bluvstein et al.), theory in Methods
+
+| Item | Content | Status | Library / reason |
+|---|---|---|---|
+| `[[8,3,2]]` code, `d_X = 4`, `d_Z = 2` | — | done | `quantumReedMuller_0_1_3`, `xDistance = 4`, `zDistance = 2` (`Codes/Quantum/ReedMuller.lean`) |
+| Transversal CCZ by the alternating T/T† pattern | — | done | `Cube832.transversalAltT_mulVec_logicalBasis` (eigenvalue `(−1)^{a₀a₁a₂}`), `map_codeSpace_transversalAltT` |
+| Uniform T† gives `CCZ·CZ₁₂CZ₁₃CZ₂₃·Z₁Z₂Z₃` | — | open | unit 1. Checked by hand: codeword weights lie in `{0,4}`, so the phase is `(−1)^{a∨b∨c}` |
+| T on the top face, T† on the bottom face gives `CCZ·CZ₂₃CZ₁₃·Z₃` | — | open | unit 1 |
+| In-block CZ from an S/S† pattern on a face | — | open | unit 1 |
+| In-block CNOT by a qubit permutation | — | open | unit 1 |
+| Transversal CNOT between blocks | — | done | `transversalCNOT_mulVec_cosetState` (`FT/Transversal.lean`) |
+| Preparation of `|−,+,−⟩` from two GHZ₄ states | — | open | low value |
+| CCZ error propagation (Methods) | — | open | erratum; unit 2 |
+| IQP and hypercube IQP circuits; XEB `= 2^N Σ p q − 1` | — | open | unit 17 (definitions) |
+| All experimental fidelities, XEB values and Bell-state results | — | excluded | experiment |
+
+## 2412.15165 (Sales Rodriguez et al.)
+
+| Item | Content | Status | Library / reason |
+|---|---|---|---|
+| Bravyi–Kitaev 5-to-1 distillation with `[[5,1,3]]` | acceptance `1/6` at the ideal input, quadratic suppression | open | unit 5. `MagicFactories.lean` cites this paper but formalizes only triorthogonal and 15-to-1 factories |
+| Threshold fidelity `≈ 0.83` | fixed point of the output map | open | unit 5 |
+| `[[7,1,3]]` and `[[17,1,5]]` colour codes | — | restricted | Steane code present; `[[17,1,5]]` absent |
+| Experimental fidelities | — | excluded | experiment |
+
+## Follow-ups (theorem environments only)
+
+| Item | Status | Note |
+|---|---|---|
+| 2505.13587 Def. reliable Pauli product; Lemma complete basis (full-rank `V`) | open | unit 13 shares the linear algebra |
+| 2505.13587 Lemmas reliable initialization, completeness of the subgraph | open | Clifford back-propagation exists as `backPropSymp` |
+| 2505.13587 Lemma matchable subgraph, Thm single product, Thm universal | open | surface-code instance of unit 14 |
+| 2505.13587 Thm local stochastic for one CNOT; Lemma reduced SE rounds; Lemma union bound | open | — |
+| 2404.19005 collision probability `3·2^{−n} − 2^{−2n+1}` of random degree-2 IQP | open | unit 17 |
+| 2404.19005 anticoncentration, conditional hardness, XEB vs fidelity | excluded | complexity-theoretic and conditional |
+| 2601.20927 only CNOT circuits arise from permutations in a CSS basis; phantom codes | open | unit 17 |
+| 2610.10731 `(1+g)c′ = u` solvable iff `N_g u = 0`; fault distance `min(d, d_X, d_Z)` | open | unit 17 |
+| 2508.10714 tricycle codes, distance bound, soundness over `F_{2^k}` | open | outside the scope of this ledger's units |
+| 2510.06159 batched SE action, code switching | open | depends on units 6–7 |
+| 2610.06749 squared-log overhead theorem | open | depends on the threshold theorems |
+| 2408.15936 constant-overhead entanglement distillation, stochastic dominance lemmas | open | outside scope |
+
+## Units of work
+
+The units are ordered by value against cost. Small, complete units come first. Sizes are S (under 300 lines), M (300–1000 lines) and L (over 1000 lines).
+
+| # | Unit | Source | Statement | Target file | Builds on | Size | Depends |
+|---|---|---|---|---|---|---|---|
+| 1 | `[[8,3,2]]` logical gate table | 2312.03982 Fig. 2 and Methods | On the code space of `quantumReedMuller_0_1_3`: uniform `T†` acts as `CCZ·CZ₁₂CZ₁₃CZ₂₃·Z₁Z₂Z₃`; top-T/bottom-T† acts as `CCZ·CZ₂₃CZ₁₃·Z₃`; the face S/S† pattern acts as a logical CZ; the cube permutation acts as a logical CNOT | `FTQCLean/Codes/Quantum/Cube832Gates.lean` | `Cube832.logicalBasis`, `span_logicalBasis_eq_codeSpace`, `transversalAltT_mulVec_logicalBasis` | S | — |
+| 2 | CZ Pauli expansion and CCZ propagation | 2312.03982 Methods; 2403.03272 | `CZ = ½(II + ZI + IZ − ZZ)`; `CCZ (X⊗I⊗I) CCZ† = ½(XII + XIZ + XZI − XZZ)`. Record the printed `¼` as an erratum | `FTQCLean/Clifford/CCZPropagation.lean` | `Clifford.ccz_mul_toMatrix_X` | S | — |
+| 3 | Detector model of SE–CNOT–SE | 2406.17653 SI; 2403.03272 | For two CSS blocks with one SE round before and one after a transversal CNOT, the products `S(i,r−1,X)S(j,r−1,X)S(i,r,X)` (and the Z analogue) are deterministic detectors, and a measurement error on block `j` flips three of them | `FTQCLean/Circuit/TransversalCNOTDem.lean` | `FlatCircuit`, `IsDeterministic`, `diffDetectors`, `mapAut_transversalCNOT` | M | — |
+| 4 | Minimum-weight decoding as linear algebra | 2403.03272 §III | On a detector model, the minimum-weight error with a given syndrome equals the optimum of the integer program with slack `K_i`; a cluster admits a valid local correction iff its restricted `F₂` system is solvable | `FTQCLean/FT/Decoding/IntegerProgram.lean` | `dem`, `Decoder` | S | — |
+| 5 | Bravyi–Kitaev 5-to-1 distillation | 2412.15165; Bravyi–Kitaev 2005 | For a depolarized `T`-type input of error `ε`, postselected `[[5,1,3]]` decoding has acceptance `1/6` at `ε = 0`, output error `O(ε²)` with explicit rational coefficients, and a fixed point at input fidelity about `0.83` | `FTQCLean/FT/FiveToOneDistillation.lean` | `FT/SteaneYDistillation.lean` pattern, `[[5,1,3]]` code | M | — |
+| 6 | Homomorphic CNOT from chain maps | 2407.18490 §II and App. A | A chain map `γ : Q′ → Q` of CSS complexes gives a CNOT pattern preserving both stabilizer groups; tensor products of classical homomorphisms are chain maps of the total complex; the puncture–augment homomorphism (full-rank `H`) | `FTQCLean/Stabilizer/ChainMap.lean` | `F2ChainComplex`, `BasedComplex` tensor product, `transversalCNOT` | M | — |
+| 7 | Canonical HGP logical basis | 2407.18490 App. B | For full-rank `H₁`, `H₂`: `X̄_{ij} = b¹_i ⊗ e_j`, `Z̄_{ij} = e_i ⊗ b²_j` are logical and dually paired; puncturing on information bits preserves distance | `FTQCLean/Stabilizer/HGPLogicalBasis.lean` | `hgpHX`, `hgpHZ`, `numLogical_hgp` | M | — |
+| 8 | HGP ancilla and merged patches | 2308.08648 SI §IV | Non-degenerate ancilla patch has `k = 1`, `d = min(|X̄_A|, |Z̄_B|)`; merged-patch stabilizers commute and `X̄_C X̄_A ∈ ⟨S_M⟩`; dressed distance `≥ min(d_A, d_B)` | `FTQCLean/FT/HGPSurgery.lean` | `CSSCode.hgp`, `Stabilizer/Subsystem.lean` | M | 7 |
+| 9 | Greedy decoders, confinement, single-shot preparation | 2308.08648 SI §II; 2407.18490 App. D | An `(s,c)`-greedy decoder gives `(s,1/c)`-confinement; soundness gives single-shot preparation with `q = ½ min(t, d_SS)` | `FTQCLean/FT/Confinement.lean` | `IsSound`, the Campbell single-shot repair | S | — |
+| 10 | Logical action of grid Pauli product measurements | 2407.18490 §III | The horizontal PPM gadget on HGP measures the products `∏_{j∈E} X̄_{ij}` for `k₁` rows in parallel; GPPMs measure grid products | `FTQCLean/FT/HGPGridPPM.lean` | units 7, 8 | M | 7, 8 |
+| 11 | Frame variables | 2406.17653 SI §B | For a stabilizer circuit with random-outcome initializations, the frame variables (`g_s`, `g_l`) parametrize equally likely outcome patterns; adding a frame variable leaves the output distribution unchanged | `FTQCLean/FT/AFTFrame.lean` | `IsStateDeterministic`, `recordShift_eq_sum_pauliFlipVec` | M | — |
+| 12 | Distance property for transversal CSS circuits | 2406.17653 SI Lemma *transversal*, *trivial action* Case 1 | For a non-adaptive circuit of `TransversalCSSLayer`s with Pauli initialization, every logical fault set `f` of its detector model satisfies `d ≤ t·|f|`, discharging `AFTModel.dist_spread` | `FTQCLean/FT/AFTTransversalSpread.lean` | `weight_toPauliAutList_le`, `card_blockSupport_toPauliAutList_le`, `AFTModel` | L | 3 |
+| 13 | Consistency step | 2406.17653 SI §C; 2505.13587 Lemma 1 | Solvability of `(Λ g_l)_{1..j−1} = b`, and the reliable-product basis (full-rank `V` whose columns are deterministic or independent uniform) | `FTQCLean/FT/AFTConsistency.lean` | `backPropSymp` | M | 11 |
+| 14 | Non-adaptive AFT theorem with TVD conclusion | 2406.17653 SI Thm 10 (restricted) | For non-adaptive transversal CSS Clifford circuits with Pauli inputs, the decoded output distribution is within `C (p/p₀)^{⌈d/t⌉/2}` in total variation of the ideal one; surface-code instance | `FTQCLean/FT/AFTCircuit.lean` | `zhou_si_theorem_10`, units 11–13 | L | 11, 12, 13 |
+| 15 | Fold-transversal H and S on the surface code | 2406.17653 Def. surface-code realization | Fold-transversal S and H-with-reflection implement logical S and H on `surfaceCode m`, with spread `t = 2` | `FTQCLean/FT/FoldTransversal.lean` | `surfaceCode`, `transversalS`, `toPauliAut` | L | — |
+| 16 | Adaptive AFT with feed-forward and `|T⟩` inputs | 2406.17653 SI Thm 10 (full) | Coupling version of unit 14 for adaptive circuits with perfectly encoded magic inputs and noise independent of logical randomness | `FTQCLean/FT/AFTAdaptive.lean` | unit 14 | L | 14, 15 |
+| 17 | Small follow-up statements | 2404.19005; 2601.20927; 2610.10731 | Collision probability `3·2^{−n} − 2^{−2n+1}` of random degree-2 IQP; permutation automorphisms of a CSS code act as CNOT circuits; `(1+g)c′ = u` solvable iff `N_g u = 0` in `F₂[G]` | separate files under `FTQCLean/FT/` and `FTQCLean/Codes/` | — | S each | — |

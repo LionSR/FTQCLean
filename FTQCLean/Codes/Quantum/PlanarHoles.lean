@@ -952,6 +952,588 @@ theorem xDistance_le_and_zDistance_le :
     rw [← CSSCode.zDistance] at h
     exact h
 
+
+/-! ### The number of logical qubits of a rectangular hole -/
+
+/-- The number of `i : Fin K` with `lo ≤ i < hi` is `hi - lo`, for `hi ≤ K`.
+Used for Trivedi, NAT3045 (2026), Part 2, §5.3. -/
+theorem _root_.PlanarHole.card_filter_fin_Ico {K : ℕ} (p : Fin K → Prop) [DecidablePred p]
+    (lo hi : ℕ) (hhi : hi ≤ K) (hp : ∀ a : Fin K, p a ↔ lo ≤ a.val ∧ a.val < hi) :
+    (Finset.univ.filter p).card = hi - lo := by
+  rw [← Nat.card_Ico lo hi, ← Finset.card_map Fin.valEmbedding]
+  congr 1
+  ext x
+  simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
+    Fin.valEmbedding_apply, Finset.mem_Ico, hp]
+  constructor
+  · rintro ⟨a, ha, rfl⟩
+    exact ha
+  · intro hx
+    exact ⟨⟨x, by omega⟩, hx, rfl⟩
+
+/-- The hole removes `(a_x + 1)(a_y + 1)` faces (Trivedi, NAT3045 (2026), Part 2, §5.3). -/
+theorem card_isFace : Fintype.card {f // H.IsFace f} = (H.ax + 1) * (H.ay + 1) := by
+  rw [Fintype.card_subtype]
+  have h : (Finset.univ.filter H.IsFace) =
+      (Finset.univ.filter fun a : Fin m ↦ H.a₀ ≤ a.val ∧ a.val < H.a₀ + H.ax + 1) ×ˢ
+        (Finset.univ.filter fun b : Fin (n + 1) ↦ H.b₀ ≤ b.val ∧ b.val < H.b₀ + H.ay + 1) := by
+    ext ⟨a, b⟩
+    simp only [IsFace, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product]
+    omega
+  have := H.ha
+  have := H.hb
+  rw [h, Finset.card_product, card_filter_fin_Ico _ _ _ (by omega) fun _ ↦ Iff.rfl,
+    card_filter_fin_Ico _ _ _ (by omega) fun _ ↦ Iff.rfl]
+  congr 1 <;> omega
+
+/-- The hole removes `a_x a_y` vertices (Trivedi, NAT3045 (2026), Part 2, §5.3). -/
+theorem card_isVertex : Fintype.card {v // H.IsVertex v} = H.ax * H.ay := by
+  rw [Fintype.card_subtype]
+  have h : (Finset.univ.filter H.IsVertex) =
+      (Finset.univ.filter fun i : Fin (m + 1) ↦ H.a₀ + 1 ≤ i.val ∧ i.val < H.a₀ + H.ax + 1) ×ˢ
+        (Finset.univ.filter fun j : Fin n ↦ H.b₀ ≤ j.val ∧ j.val < H.b₀ + H.ay) := by
+    ext ⟨i, j⟩
+    simp only [IsVertex, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product]
+    omega
+  have := H.ha
+  have := H.hb
+  rw [h, Finset.card_product, card_filter_fin_Ico _ _ _ (by omega) fun _ ↦ Iff.rfl,
+    card_filter_fin_Ico _ _ _ (by omega) fun _ ↦ Iff.rfl]
+  congr 1 <;> omega
+
+/-- The hole removes `(a_x + 1) a_y + a_x (a_y + 1)` qubits (Trivedi, NAT3045 (2026), Part 2,
+§5.3). -/
+theorem card_isQubit :
+    Fintype.card {q // H.IsQubit q} = (H.ax + 1) * H.ay + H.ax * (H.ay + 1) := by
+  rw [Fintype.card_subtype]
+  have h : (Finset.univ.filter H.IsQubit) =
+      ((Finset.univ.filter fun a : Fin m ↦ H.a₀ ≤ a.val ∧ a.val < H.a₀ + H.ax + 1) ×ˢ
+        (Finset.univ.filter fun j : Fin n ↦ H.b₀ ≤ j.val ∧ j.val < H.b₀ + H.ay)).disjSum
+      ((Finset.univ.filter fun i : Fin (m + 1) ↦ H.a₀ + 1 ≤ i.val ∧ i.val < H.a₀ + H.ax + 1) ×ˢ
+        (Finset.univ.filter fun b : Fin (n + 1) ↦ H.b₀ ≤ b.val ∧ b.val < H.b₀ + H.ay + 1)) := by
+    ext ⟨⟨a, j⟩ | ⟨i, b⟩⟩ <;>
+      simp only [IsQubit, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product,
+        Finset.inl_mem_disjSum, Finset.inr_mem_disjSum] <;> omega
+  have := H.ha
+  have := H.hb
+  rw [h, Finset.card_disjSum, Finset.card_product, Finset.card_product,
+    card_filter_fin_Ico _ _ _ (by omega) fun _ ↦ Iff.rfl,
+    card_filter_fin_Ico _ _ _ (by omega) fun _ ↦ Iff.rfl,
+    card_filter_fin_Ico _ _ _ (by omega) fun _ ↦ Iff.rfl,
+    card_filter_fin_Ico _ _ _ (by omega) fun _ ↦ Iff.rfl]
+  congr 2 <;> omega
+
+/-- A vertex of the hole meets only removed edges.
+Used for Trivedi, NAT3045 (2026), Part 2, §5.3. -/
+theorem hgpHX_eq_zero {v : Fin (m + 1) × Fin n} (hv : H.IsVertex v)
+    {q : (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1))} (hq : ¬ H.IsQubit q) :
+    hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ v q = 0 := by
+  obtain ⟨i, j⟩ := v
+  rcases q with ⟨a, j'⟩ | ⟨i', b⟩ <;>
+    simp only [IsQubit, IsVertex, not_and, not_le] at hq hv <;>
+    simp only [hgpHX_apply_inl, hgpHX_apply_inr, transpose_apply, openRepCheck, of_apply,
+      Fin.ext_iff] <;> split_ifs <;> first | rfl | omega
+
+/-- A sum of vertex checks on a vertical edge `(i, b)`: the vertices `(i, b - 1)` and `(i, b)`.
+Used for Trivedi, NAT3045 (2026), Part 2, §5.3. -/
+theorem _root_.PlanarHole.vecMul_hgpHX_inr (g : Fin (m + 1) × Fin n → F2) (i : Fin (m + 1))
+    (b : Fin (n + 1)) :
+    (g ᵥ* hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ) (Sum.inr (i, b)) =
+      ((openRepCheck n)ᵀ *ᵥ fun j ↦ g (i, j)) b := by
+  simp [vecMul, mulVec, dotProduct, Fintype.sum_prod_type, mul_comm]
+
+/-- A vector on `0, …, n - 1` vanishing on `[lo, hi)` whose image under `(openRepCheck n)ᵀ`
+vanishes outside `[lo, hi]` is zero: a column of vertices with a block of removed vertices is
+attached to both ends of the column. Used for Trivedi, NAT3045 (2026), Part 2, §5.3. -/
+theorem _root_.PlanarHole.eq_zero_of_openRepCheck_transpose (lo hi : ℕ) (u : Fin n → F2)
+    (hu : ∀ j : Fin n, lo ≤ j.val → j.val < hi → u j = 0)
+    (hB : ∀ b : Fin (n + 1), b.val < lo ∨ hi < b.val → ((openRepCheck n)ᵀ *ᵥ u) b = 0) :
+    u = 0 := by
+  have hup : ∀ j (hj : j < n), j < lo → u ⟨j, hj⟩ = 0 := by
+    intro j
+    induction j with
+    | zero =>
+      intro hj hlo
+      have h := hB 0 (Or.inl (by simpa using hlo))
+      rw [openRepCheck_transpose_mulVec_apply] at h
+      simpa [hj] using h
+    | succ j ih =>
+      intro hj hlo
+      have h := hB ⟨j + 1, by omega⟩ (Or.inl hlo)
+      rw [openRepCheck_transpose_mulVec_apply] at h
+      simp only [show 0 < j + 1 by omega, dite_true, show j + 1 < n from hj,
+        Nat.add_sub_cancel] at h
+      rwa [ih (by omega) (by omega), zero_add] at h
+  have hdown : ∀ t j (hj : j < n), n = j + 1 + t → hi ≤ j → u ⟨j, hj⟩ = 0 := by
+    intro t
+    induction t with
+    | zero =>
+      intro j hj hn hhi
+      have h := hB ⟨j + 1, by omega⟩ (Or.inr (by simp; omega))
+      rw [openRepCheck_transpose_mulVec_apply] at h
+      simpa [show ¬ j + 1 < n by omega] using h
+    | succ t ih =>
+      intro j hj hn hhi
+      have h := hB ⟨j + 1, by omega⟩ (Or.inr (by simp; omega))
+      rw [openRepCheck_transpose_mulVec_apply] at h
+      simp only [show 0 < j + 1 by omega, dite_true, show j + 1 < n by omega,
+        Nat.add_sub_cancel] at h
+      rwa [ih (j + 1) (by omega) (by omega) (by omega), add_zero] at h
+  funext j
+  by_cases h1 : j.val < lo
+  · exact hup j.val j.2 h1
+  by_cases h2 : hi ≤ j.val
+  · exact hdown (n - j.val - 1) j.val j.2 (by omega) h2
+  · exact hu j (by omega) (by omega)
+
+/-- The vertex checks of the kept vertices, restricted to the kept qubits, are independent
+(Trivedi, NAT3045 (2026), Part 2, §5.3: `m_x = L_x L_y - m a_x a_y`). -/
+theorem rank_xChecks :
+    ((hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ).submatrix
+      (Subtype.val : {v // ¬ H.IsVertex v} → _)
+      (Subtype.val : {q // ¬ H.IsQubit q} → _)).rank = Fintype.card {v // ¬ H.IsVertex v} := by
+  refine LinearIndependent.rank_matrix (Fintype.linearIndependent_iff.2 fun g hg ↦ ?_)
+  let g' : Fin (m + 1) × Fin n → F2 := fun v ↦ if h : H.IsVertex v then 0 else g ⟨v, h⟩
+  have hg' : ∀ q, ¬ H.IsQubit q → (g' ᵥ* hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ) q = 0 := by
+    intro q hq
+    have h := congrFun hg ⟨q, hq⟩
+    simp only [Finset.sum_apply, Pi.smul_apply, row_apply, submatrix_apply, smul_eq_mul,
+      Pi.zero_apply] at h
+    rw [← h, vecMul, dotProduct]
+    have hs := Fintype.sum_subtype_add_sum_subtype H.IsVertex
+      (fun v ↦ g' v * hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ v q)
+    rw [Finset.sum_eq_zero (fun v _ ↦ by simp [g', v.2]), zero_add] at hs
+    rw [← hs]
+    refine Finset.sum_congr rfl fun v _ ↦ ?_
+    simp [g', v.2]
+  have hzero : g' = 0 := by
+    funext ⟨i, j⟩
+    have hcol := eq_zero_of_openRepCheck_transpose
+      (if H.a₀ < i.val ∧ i.val ≤ H.a₀ + H.ax then H.b₀ else 0)
+      (if H.a₀ < i.val ∧ i.val ≤ H.a₀ + H.ax then H.b₀ + H.ay else 0) (fun j ↦ g' (i, j))
+      (fun j h1 h2 ↦ by
+        split_ifs at h1 h2 with hi
+        · have hv : H.IsVertex (i, j) := ⟨hi.1, hi.2, h1, show j.val + 1 ≤ _ by omega⟩
+          simp [g', hv]
+        · omega)
+      (fun b hb ↦ by
+        rw [← vecMul_hgpHX_inr]
+        refine hg' _ fun hq ↦ ?_
+        simp only [IsQubit] at hq
+        split_ifs at hb <;> omega)
+    exact congrFun hcol j
+  intro v
+  have := congrFun hzero v.1
+  simpa [g', v.2] using this
+
+/-- The face checks of the faces outside the hole, restricted to the kept qubits, are
+independent (Trivedi, NAT3045 (2026), Part 2, §5.3:
+`m_z = (L_y - 1)(L_x + 1) - m (a_x + 1)(a_y + 1)`). -/
+theorem rank_zChecks :
+    ((faceCheck m n).submatrix (Subtype.val : {f // ¬ H.IsFace f} → _)
+      (Subtype.val : {q // ¬ H.IsQubit q} → _)).rank = Fintype.card {f // ¬ H.IsFace f} := by
+  have hli : LinearIndependent F2 (faceCheck m n).row := by
+    rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank,
+      ← Matrix.rank_eq_finrank_span_row, faceCheck, rank_hgpHZ_planarCode]
+    simp
+  refine LinearIndependent.rank_matrix (Fintype.linearIndependent_iff.2 fun g hg ↦ ?_)
+  let g' : Fin m × Fin (n + 1) → F2 := fun f ↦ if h : H.IsFace f then 0 else g ⟨f, h⟩
+  have hsum : ∑ f, g' f • (faceCheck m n).row f = 0 := by
+    change ∑ f, g' f • faceCheck m n f = 0
+    rw [← vecMul_eq_sum]
+    funext q
+    by_cases hq : H.IsQubit q
+    · rw [vecMul, dotProduct, Pi.zero_apply]
+      refine Finset.sum_eq_zero fun f _ ↦ ?_
+      by_cases hf : H.IsFace f
+      · simp [g', hf]
+      · rw [H.faceCheck_eq_zero hf hq, mul_zero]
+    · have h := congrFun hg ⟨q, hq⟩
+      simp only [Finset.sum_apply, Pi.smul_apply, row_apply, submatrix_apply, smul_eq_mul,
+        Pi.zero_apply] at h
+      rw [Pi.zero_apply, ← h, vecMul, dotProduct]
+      have hs := Fintype.sum_subtype_add_sum_subtype H.IsFace
+        (fun f ↦ g' f * faceCheck m n f q)
+      rw [Finset.sum_eq_zero (fun f _ ↦ by simp [g', f.2]), zero_add] at hs
+      rw [← hs]
+      refine Finset.sum_congr rfl fun f _ ↦ ?_
+      simp [g', f.2]
+  intro f
+  have := Fintype.linearIndependent_iff.1 hli g' hsum f.1
+  simpa [g', f.2] using this
+
+/-- **The number of logical qubits of a rectangular hole.** The planar code of Example 2 with
+one smooth rectangular hole of `a_x × a_y` vertices encodes `2` logical qubits: `n - m_x - m_z =
+m + 1` with `m = 1` hole (Trivedi, NAT3045 (2026), Part 2, §5.3). -/
+theorem numLogical_planarRectHoleCode : (planarRectHoleCode H).toStabCode.numLogical = 2 := by
+  have h : (planarRectHoleCode H).toStabCode.numLogical +
+      ((hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ).submatrix
+        (Subtype.val : {v // ¬ H.IsVertex v} → _) (Subtype.val : {q // ¬ H.IsQubit q} → _)).rank +
+      ((faceCheck m n).submatrix (Subtype.val : {f // ¬ H.IsFace f} → _)
+        (Subtype.val : {q // ¬ H.IsQubit q} → _)).rank = Fintype.card {q // ¬ H.IsQubit q} :=
+    CSSCode.numLogical_ofCheck_add _ _ _
+  rw [rank_xChecks, rank_zChecks] at h
+  have hV := Fintype.card_subtype_compl H.IsVertex
+  have hF := Fintype.card_subtype_compl H.IsFace
+  have hQ := Fintype.card_subtype_compl H.IsQubit
+  have hV' := Fintype.card_subtype_le H.IsVertex
+  have hF' := Fintype.card_subtype_le H.IsFace
+  have hQ' := Fintype.card_subtype_le H.IsQubit
+  rw [card_isVertex] at hV hV'
+  rw [card_isFace] at hF hF'
+  rw [card_isQubit] at hQ hQ'
+  simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin] at hV hF hQ hV' hF' hQ'
+  ring_nf at h hV hF hQ hV' hF' hQ' ⊢
+  omega
+
+
+/-! ### Distances of a rectangular hole -/
+
+/-- In a CSS code with two logical qubits, given `Z`-type logical operators `z₁, z₂` and
+`X`-type logical operators `x₁, x₂` with `xᵢ ⬝ zⱼ = δᵢⱼ`, an `X`-type candidate commuting with
+`z₁` and `z₂` is a stabilizer. Used for Trivedi, NAT3045 (2026), Part 2, §5.4. -/
+theorem _root_.CSSCode.mem_C_X_of_numLogical_eq_two {ι : Type*} [Fintype ι] (C : CSSCode ι)
+    (hk : C.toStabCode.numLogical = 2) {z₁ z₂ x₁ x₂ : ι → F2} (hz₁ : z₁ ∈ C.C_X.dual)
+    (hz₂ : z₂ ∈ C.C_X.dual) (hx₁ : x₁ ∈ C.C_Z.dual) (hx₂ : x₂ ∈ C.C_Z.dual)
+    (h₁₁ : x₁ ⬝ᵥ z₁ = 1) (h₁₂ : x₁ ⬝ᵥ z₂ = 0) (h₂₁ : x₂ ⬝ᵥ z₁ = 0) (h₂₂ : x₂ ⬝ᵥ z₂ = 1)
+    {x : ι → F2} (hx : x ∈ C.C_Z.dual) (hxz₁ : x ⬝ᵥ z₁ = 0) (hxz₂ : x ⬝ᵥ z₂ = 0) :
+    x ∈ C.C_X := by
+  have hcoef : ∀ c : Fin 2 → F2, ∑ i, c i • ![z₁, z₂] i ∈ C.C_Z → c = 0 := by
+    intro c hc
+    have e1 := LinearCode.mem_dual.1 hx₁ _ hc
+    have e2 := LinearCode.mem_dual.1 hx₂ _ hc
+    simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, add_dotProduct,
+      smul_dotProduct, dotProduct_comm z₁, dotProduct_comm z₂, h₁₁, h₁₂, h₂₁, h₂₂, smul_eq_mul,
+      mul_one, mul_zero, add_zero, zero_add] at e1 e2
+    funext i
+    fin_cases i
+    · exact e1
+    · exact e2
+  have hli : LinearIndependent F2 ![z₁, z₂] := Fintype.linearIndependent_iff.2 fun c hc i ↦ by
+    rw [hcoef c (by rw [hc]; exact C.C_Z.zero_mem)]
+    rfl
+  have hinf : C.C_Z ⊓ Submodule.span F2 (Set.range ![z₁, z₂]) = ⊥ := by
+    rw [eq_bot_iff]
+    intro w hw
+    obtain ⟨hw1, hw2⟩ := Submodule.mem_inf.1 hw
+    obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun F2).1 hw2
+    rw [hcoef c hw1]
+    simp
+  have hW : C.C_Z ⊔ Submodule.span F2 (Set.range ![z₁, z₂]) = C.C_X.dual := by
+    refine Submodule.eq_of_le_of_finrank_eq (sup_le C.C_Z_le_C_X_dual
+      (Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦ ?_))) ?_
+    · fin_cases i
+      · exact hz₁
+      · exact hz₂
+    · have h1 := Submodule.finrank_sup_add_finrank_inf_eq C.C_Z
+        (Submodule.span F2 (Set.range ![z₁, z₂]))
+      rw [hinf, finrank_bot, add_zero, finrank_span_eq_card hli, Fintype.card_fin] at h1
+      have h2 := LinearCode.finrank_dual_add_finrank C.C_X
+      have h3 := C.numLogical_toStabCode_add
+      omega
+  rw [← LinearCode.dual_dual C.C_X, ← hW, LinearCode.mem_dual]
+  intro w hw
+  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 hw
+  obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun F2).1 hb
+  rw [add_dotProduct, LinearCode.mem_dual.1 hx a ha, zero_add]
+  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, add_dotProduct,
+    smul_dotProduct, dotProduct_comm z₁, dotProduct_comm z₂, hxz₁, hxz₂, smul_zero, add_zero]
+
+/-- The `Z`-type counterpart of `CSSCode.mem_C_X_of_numLogical_eq_two`: a `Z`-type candidate
+commuting with `x₁` and `x₂` is a stabilizer. Used for Trivedi, NAT3045 (2026), Part 2, §5.4. -/
+theorem _root_.CSSCode.mem_C_Z_of_numLogical_eq_two {ι : Type*} [Fintype ι] (C : CSSCode ι)
+    (hk : C.toStabCode.numLogical = 2) {z₁ z₂ x₁ x₂ : ι → F2} (hz₁ : z₁ ∈ C.C_X.dual)
+    (hz₂ : z₂ ∈ C.C_X.dual) (hx₁ : x₁ ∈ C.C_Z.dual) (hx₂ : x₂ ∈ C.C_Z.dual)
+    (h₁₁ : x₁ ⬝ᵥ z₁ = 1) (h₁₂ : x₁ ⬝ᵥ z₂ = 0) (h₂₁ : x₂ ⬝ᵥ z₁ = 0) (h₂₂ : x₂ ⬝ᵥ z₂ = 1)
+    {z : ι → F2} (hz : z ∈ C.C_X.dual) (hzx₁ : z ⬝ᵥ x₁ = 0) (hzx₂ : z ⬝ᵥ x₂ = 0) :
+    z ∈ C.C_Z :=
+  C.dual.mem_C_X_of_numLogical_eq_two (by rw [CSSCode.numLogical_dual, hk]) hx₁ hx₂ hz₁ hz₂
+    (by rw [dotProduct_comm, h₁₁]) (by rw [dotProduct_comm, h₂₁])
+    (by rw [dotProduct_comm, h₁₂]) (by rw [dotProduct_comm, h₂₂]) hz hzx₁ hzx₂
+
+/-- The extension by zero of a vector on the kept qubits.
+Used for Trivedi, NAT3045 (2026), Part 2, §5.4. -/
+def ext (x : {q // ¬ H.IsQubit q} → F2) : (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1)) → F2 :=
+  fun q ↦ if h : H.IsQubit q then 0 else x ⟨q, h⟩
+
+theorem ext_val (x : {q // ¬ H.IsQubit q} → F2) (q : {q // ¬ H.IsQubit q}) :
+    H.ext x q.1 = x q := by
+  simp [ext, q.2]
+
+theorem ext_eq_zero (x : {q // ¬ H.IsQubit q} → F2) {q} (hq : H.IsQubit q) : H.ext x q = 0 := by
+  simp [ext, hq]
+
+/-- The extension by zero has the same weight. Used for Trivedi, NAT3045 (2026), Part 2, §5.4. -/
+theorem hammingNorm_ext (x : {q // ¬ H.IsQubit q} → F2) :
+    hammingNorm (H.ext x) = hammingNorm x := by
+  have hle := hammingNorm_subtype_le (fun q ↦ ¬ H.IsQubit q) (H.ext x)
+  rw [show (fun q : {q // ¬ H.IsQubit q} ↦ H.ext x q.1) = x from funext (H.ext_val x)] at hle
+  refine le_antisymm ?_ hle
+  refine (Finset.card_le_card (t := (Finset.univ.filter fun q ↦ x q ≠ 0).map
+    (Function.Embedding.subtype _)) fun q hq ↦ ?_).trans (Finset.card_map _).le
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
+  by_cases h : H.IsQubit q
+  · exact absurd (H.ext_eq_zero x h) hq
+  · exact Finset.mem_map.2 ⟨⟨q, h⟩, by simpa [ext, h] using hq, rfl⟩
+
+/-- A dot product with a vector vanishing on the removed qubits is a dot product of the
+extension by zero. Used for Trivedi, NAT3045 (2026), Part 2, §5.4. -/
+theorem dotProduct_ext (x : {q // ¬ H.IsQubit q} → F2)
+    (v : (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1)) → F2) :
+    x ⬝ᵥ (fun q ↦ v q.1) = H.ext x ⬝ᵥ v := by
+  rw [dotProduct, dotProduct, ← H.sum_kept (fun q ↦ H.ext x q * v q)
+    (fun q hq ↦ by rw [H.ext_eq_zero x hq, zero_mul])]
+  simp [ext_val]
+
+/-- A vector on the lattice vanishing on the removed qubits and commuting with all vertex checks
+restricts to an operator commuting with the `X`-checks of the code with the hole (Trivedi,
+NAT3045 (2026), Part 2, §5.4). -/
+theorem mem_C_X_dual_of {z : (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1)) → F2}
+    (hz : ∀ q, H.IsQubit q → z q = 0)
+    (hHX : hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ *ᵥ z = 0) :
+    (fun q : {q // ¬ H.IsQubit q} ↦ z q.1) ∈ (planarRectHoleCode H).C_X.dual := by
+  rw [planarRectHoleCode, CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator,
+    LinearCode.mem_ofCheck]
+  funext v
+  simp only [mulVec, dotProduct, submatrix_apply, Pi.zero_apply]
+  rw [H.sum_kept (fun q ↦ hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ v.1 q * z q)
+    (fun q hq ↦ by rw [hz q hq, mul_zero])]
+  exact congrFun hHX v.1
+
+/-- The extension by zero of an operator commuting with the `X`-checks of the code with the
+hole commutes with all vertex checks of the planar code: the vertex checks inside the hole meet
+only removed qubits (Trivedi, NAT3045 (2026), Part 2, §5.4). -/
+theorem hgpHX_mulVec_ext {z : {q // ¬ H.IsQubit q} → F2}
+    (hz : z ∈ (planarRectHoleCode H).C_X.dual) :
+    hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ *ᵥ H.ext z = 0 := by
+  rw [planarRectHoleCode, CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator,
+    LinearCode.mem_ofCheck] at hz
+  funext v
+  by_cases hv : H.IsVertex v
+  · refine Finset.sum_eq_zero fun q _ ↦ ?_
+    by_cases hq : H.IsQubit q
+    · rw [H.ext_eq_zero z hq, mul_zero]
+    · simp only [H.hgpHX_eq_zero hv hq, zero_mul]
+  · have h := congrFun hz ⟨v, hv⟩
+    simp only [mulVec, dotProduct, submatrix_apply, Pi.zero_apply] at h
+    rw [Pi.zero_apply, ← h, mulVec, dotProduct, ← H.sum_kept _ (fun q hq ↦ by
+      rw [H.ext_eq_zero z hq, mul_zero])]
+    simp [ext_val]
+
+/-- The extension by zero of an operator commuting with the `Z`-checks of the code with the hole
+commutes with every face outside the hole (Trivedi, NAT3045 (2026), Part 2, §5.4). -/
+theorem faceCheck_mulVec_ext {x : {q // ¬ H.IsQubit q} → F2}
+    (hx : x ∈ (planarRectHoleCode H).C_Z.dual) {f : Fin m × Fin (n + 1)} (hf : ¬ H.IsFace f) :
+    (faceCheck m n *ᵥ H.ext x) f = 0 := by
+  rw [planarRectHoleCode, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator,
+    LinearCode.mem_ofCheck] at hx
+  have h := congrFun hx ⟨f, hf⟩
+  simp only [mulVec, dotProduct, submatrix_apply, Pi.zero_apply] at h
+  rw [← h, mulVec, dotProduct, ← H.sum_kept _ (fun q hq ↦ by rw [H.ext_eq_zero x hq, mul_zero])]
+  simp [ext_val]
+
+end RectHole
+
+/-- The `Z`-string along the column `i` of vertical edges, a logical `Z` operator of the planar
+code from one boundary to the other. Used for Trivedi, NAT3045 (2026), Part 2, §5.4. -/
+def outerCol (i : Fin (m + 1)) : (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1)) → F2 :=
+  Sum.elim 0 fun q ↦ if q.1 = i then 1 else 0
+
+/-- A column of vertical edges commutes with all vertex checks (Trivedi, NAT3045 (2026), Part 2,
+§5.2). -/
+theorem hgpHX_mulVec_outerCol (i : Fin (m + 1)) :
+    hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ *ᵥ outerCol i = 0 := by
+  funext ⟨i', j⟩
+  have h := congrFun (openRepCheck_mulVec_one n) j
+  simp only [mulVec, dotProduct, Pi.zero_apply] at h ⊢
+  simp only [Fintype.sum_sum_type, outerCol, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, mul_zero,
+    Finset.sum_const_zero, zero_add, Fintype.sum_prod_type, hgpHX_apply_inr, transpose_apply,
+    mul_ite, mul_one]
+  rw [Finset.sum_eq_single i (fun b _ hb ↦ by simp [hb]) (by simp)]
+  by_cases hi : i' = i
+  · subst hi
+    simpa using h
+  · simp [hi]
+
+/-- `leftString a b ⬝ outerCol i = 1` exactly when `i ≤ a`.
+Used for Trivedi, NAT3045 (2026), Part 2, §5.4. -/
+theorem leftString_dotProduct_outerCol (a : Fin m) (b : Fin (n + 1)) (i : Fin (m + 1)) :
+    leftString a b ⬝ᵥ outerCol i = if i.val ≤ a.val then 1 else 0 := by
+  simp only [dotProduct, Fintype.sum_sum_type, leftString, outerCol, Sum.elim_inl, Sum.elim_inr,
+    Pi.zero_apply, mul_zero, Finset.sum_const_zero, zero_add, Fintype.sum_prod_type, mul_ite,
+    mul_one]
+  rw [Finset.sum_eq_single i (fun i' _ hi' ↦ by simp [hi']) (by simp)]
+  rw [Finset.sum_eq_single b (fun b' _ hb' ↦ by simp [hb']) (by simp)]
+  simp
+
+/-- `rightString a b ⬝ outerCol i = 1` exactly when `a < i`.
+Used for Trivedi, NAT3045 (2026), Part 2, §5.4. -/
+theorem rightString_dotProduct_outerCol (a : Fin m) (b : Fin (n + 1)) (i : Fin (m + 1)) :
+    rightString a b ⬝ᵥ outerCol i = if a.val < i.val then 1 else 0 := by
+  simp only [dotProduct, Fintype.sum_sum_type, rightString, outerCol, Sum.elim_inl,
+    Sum.elim_inr, Pi.zero_apply, mul_zero, Finset.sum_const_zero, zero_add,
+    Fintype.sum_prod_type, mul_ite, mul_one]
+  rw [Finset.sum_eq_single i (fun i' _ hi' ↦ by simp [hi']) (by simp)]
+  rw [Finset.sum_eq_single b (fun b' _ hb' ↦ by simp [hb']) (by simp)]
+  simp
+
+/-- The dot product of a vector with a column of vertical edges is its sum over the column.
+Used for Trivedi, NAT3045 (2026), Part 2, §5.4. -/
+theorem dotProduct_outerCol (x : (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1)) → F2)
+    (i : Fin (m + 1)) : x ⬝ᵥ outerCol i = ∑ b, x (Sum.inr (i, b)) := by
+  simp only [dotProduct, Fintype.sum_sum_type, outerCol, Sum.elim_inl, Sum.elim_inr,
+    Pi.zero_apply, mul_zero, Finset.sum_const_zero, zero_add, Fintype.sum_prod_type, mul_ite,
+    mul_one]
+  rw [Finset.sum_eq_single i (fun i' _ hi' ↦ by simp [hi']) (by simp)]
+  simp
+
+/-- Equal values along a path with no jumps: if `g t = g (t + 1)` for `i ≤ t < j`, then
+`g i = g j`. Used for Trivedi, NAT3045 (2026), Part 2, §5.4. -/
+theorem eq_of_forall_add_eq_zero {K : ℕ} (g : Fin K → F2) {i j : ℕ} (hij : i ≤ j) (hj : j < K)
+    (h : ∀ t (ht : t + 1 < K), i ≤ t → t < j → g ⟨t, by omega⟩ + g ⟨t + 1, ht⟩ = 0) :
+    g ⟨i, by omega⟩ = g ⟨j, hj⟩ := by
+  induction j, hij using Nat.le_induction with
+  | base => rfl
+  | succ j hij ih =>
+    rw [ih (by omega) fun t ht h1 h2 ↦ h t ht h1 (by omega)]
+    exact f2_add_eq_zero_iff.1 (h j hj hij (by omega))
+
+/-- A jump on a path: if `g i ≠ g j` with `i ≤ j`, some `t` with `i ≤ t < j` has
+`g t + g (t + 1) ≠ 0`. Used for Trivedi, NAT3045 (2026), Part 2, §5.4. -/
+theorem exists_add_ne_zero {K : ℕ} (g : Fin K → F2) {i j : ℕ} (hij : i ≤ j) (hj : j < K)
+    (hne : g ⟨i, by omega⟩ ≠ g ⟨j, hj⟩) :
+    ∃ t, ∃ ht : t + 1 < K, i ≤ t ∧ t < j ∧ g ⟨t, by omega⟩ + g ⟨t + 1, ht⟩ ≠ 0 := by
+  by_contra hcon
+  push Not at hcon
+  exact hne (eq_of_forall_add_eq_zero g hij hj hcon)
+
+/-- A vector on `Fin K` nonzero on `[lo, hi)` has weight at least `hi - lo`.
+Used for Trivedi, NAT3045 (2026), Part 2, §5.4. -/
+theorem le_hammingNorm_of_forall_Ico {K : ℕ} (y : Fin K → F2) (lo hi : ℕ) (hhi : hi ≤ K)
+    (h : ∀ i : Fin K, lo ≤ i.val → i.val < hi → y i ≠ 0) : hi - lo ≤ hammingNorm y := by
+  rw [← card_filter_fin_Ico (fun i : Fin K ↦ lo ≤ i.val ∧ i.val < hi) lo hi hhi fun _ ↦ Iff.rfl]
+  exact Finset.card_le_card fun i hi' ↦ by
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi' ⊢
+    exact h i hi'.1 hi'.2
+
+namespace RectHole
+
+variable (H : RectHole m n)
+
+/-- The column `0` of vertical edges, restricted to the kept qubits.
+Used for Trivedi, NAT3045 (2026), Part 2, §5.4. -/
+def zLeft : {q // ¬ H.IsQubit q} → F2 := fun q ↦ outerCol 0 q.1
+
+/-- The column `m` of vertical edges, restricted to the kept qubits.
+Used for Trivedi, NAT3045 (2026), Part 2, §5.4. -/
+def zRight : {q // ¬ H.IsQubit q} → F2 := fun q ↦ outerCol (Fin.last m) q.1
+
+theorem zLeft_eq : H.zLeft = fun q ↦ outerCol 0 q.1 := rfl
+
+theorem zRight_eq : H.zRight = fun q ↦ outerCol (Fin.last m) q.1 := rfl
+
+theorem outerCol_eq_zero {i : Fin (m + 1)} (hi : i.val ≤ H.a₀ ∨ H.a₀ + H.ax < i.val) {q}
+    (hq : H.IsQubit q) : outerCol i q = 0 := by
+  rcases q with ⟨a, j⟩ | ⟨i', b⟩
+  · rfl
+  · simp only [IsQubit] at hq
+    simp only [outerCol, Sum.elim_inr, ite_eq_right_iff, one_ne_zero, imp_false]
+    rintro rfl
+    omega
+
+theorem zLeft_mem_C_X_dual : H.zLeft ∈ (planarRectHoleCode H).C_X.dual :=
+  H.mem_C_X_dual_of (fun _ hq ↦ H.outerCol_eq_zero (Or.inl (Nat.zero_le _)) hq)
+    (hgpHX_mulVec_outerCol _)
+
+theorem zRight_mem_C_X_dual : H.zRight ∈ (planarRectHoleCode H).C_X.dual :=
+  H.mem_C_X_dual_of (fun _ hq ↦ H.outerCol_eq_zero (Or.inr (by simp; have := H.ha; omega)) hq)
+    (hgpHX_mulVec_outerCol _)
+
+/-- The pairings of the logical operators: `xLeft, xRight` against `zLeft, zRight` form the
+identity matrix (Trivedi, NAT3045 (2026), Part 2, §5.4). -/
+theorem pairings :
+    H.xLeft ⬝ᵥ H.zLeft = 1 ∧ H.xLeft ⬝ᵥ H.zRight = 0 ∧ H.xRight ⬝ᵥ H.zLeft = 0 ∧
+      H.xRight ⬝ᵥ H.zRight = 1 := by
+  have hl : ∀ i, H.xLeft ⬝ᵥ (fun q : {q // ¬ H.IsQubit q} ↦ outerCol i q.1) =
+      if i.val ≤ H.a₀ then 1 else 0 := fun i ↦ by
+    simp only [xLeft, dotProduct]
+    rw [H.sum_kept (fun q ↦ leftString H.corner.1 H.corner.2 q * outerCol i q)
+      (fun q hq ↦ by rw [H.leftString_eq_zero hq, zero_mul])]
+    exact leftString_dotProduct_outerCol _ _ i
+  have hr : ∀ i, H.xRight ⬝ᵥ (fun q : {q // ¬ H.IsQubit q} ↦ outerCol i q.1) =
+      if H.a₀ + H.ax < i.val then 1 else 0 := fun i ↦ by
+    simp only [xRight, dotProduct]
+    rw [H.sum_kept (fun q ↦ rightString H.corner'.1 H.corner'.2 q * outerCol i q)
+      (fun q hq ↦ by rw [H.rightString_eq_zero hq, zero_mul])]
+    exact rightString_dotProduct_outerCol _ _ i
+  have := H.ha
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [zLeft_eq, hl]; simp
+  · rw [zRight_eq, hl]; simp; omega
+  · rw [zLeft_eq, hr]; simp
+  · rw [zRight_eq, hr]; simp; omega
+
+/-- **`X`-distance lower bound for a rectangular hole.** A logical `X` operator has weight at
+least `min (a₀ + 1) (m - a₀ - a_x)`: summing over the columns of vertical edges gives a vector on
+`0, …, m` constant on `[0, a₀]` and on `[a₀ + a_x + 1, m]`, and nonzero on one of them because the
+operator anticommutes with the `Z`-string along column `0` or along column `m` (Trivedi, NAT3045
+(2026), Part 2, §5.4). -/
+theorem min_le_hammingNorm_of_mem_C_Z_dual {x : {q // ¬ H.IsQubit q} → F2}
+    (hx : x ∈ (planarRectHoleCode H).C_Z.dual) (hX : x ∉ (planarRectHoleCode H).C_X) :
+    min (H.a₀ + 1) (m - (H.a₀ + H.ax)) ≤ hammingNorm x := by
+  obtain ⟨p11, p12, p21, p22⟩ := H.pairings
+  have hor : ¬ (x ⬝ᵥ H.zLeft = 0 ∧ x ⬝ᵥ H.zRight = 0) := fun h ↦ hX <|
+    (planarRectHoleCode H).mem_C_X_of_numLogical_eq_two H.numLogical_planarRectHoleCode
+      H.zLeft_mem_C_X_dual H.zRight_mem_C_X_dual H.xLeft_mem_C_Z_dual H.xRight_mem_C_Z_dual
+      p11 p12 p21 p22 hx h.1 h.2
+  set y : Fin (m + 1) → F2 := fun i ↦ ∑ b, H.ext x (Sum.inr (i, b)) with hy
+  have hyz : ∀ i, x ⬝ᵥ (fun q : {q // ¬ H.IsQubit q} ↦ outerCol i q.1) = y i := fun i ↦ by
+    rw [H.dotProduct_ext, dotProduct_outerCol]
+  have hjump : ∀ t (ht : t + 1 < m + 1), (t < H.a₀ ∨ H.a₀ + H.ax < t) →
+      y ⟨t, by omega⟩ + y ⟨t + 1, ht⟩ = 0 := by
+    intro t ht hout
+    have hsum : ∑ b', (faceCheck m n *ᵥ H.ext x) (⟨t, by omega⟩, b') = 0 :=
+      Finset.sum_eq_zero fun b' _ ↦ H.faceCheck_mulVec_ext hx fun hf ↦ by
+        simp only [IsFace] at hf; omega
+    simp only [faceCheck_mulVec_apply, Finset.sum_add_distrib,
+      sum_openRepCheck_transpose_mulVec, zero_add, openRepCheck_mulVec_apply'] at hsum
+    exact hsum
+  have hnorm : hammingNorm y ≤ hammingNorm x :=
+    (hammingNorm_rowSum_le (H.ext x)).trans (H.hammingNorm_ext x).le
+  have := H.ha
+  by_cases h0 : x ⬝ᵥ H.zLeft = 0
+  · have hm : y (Fin.last m) = 1 := by
+      have h1 : x ⬝ᵥ H.zRight ≠ 0 := fun h ↦ hor ⟨h0, h⟩
+      rw [zRight_eq, hyz] at h1
+      exact F2.eq_one_of_ne_zero h1
+    refine (min_le_right _ _).trans (le_trans ?_ hnorm)
+    have := le_hammingNorm_of_forall_Ico y (H.a₀ + H.ax + 1) (m + 1) le_rfl fun i h1 h2 ↦ by
+      have e : y i = y (Fin.last m) := eq_of_forall_add_eq_zero y (show i.val ≤ m by omega)
+        (show m < m + 1 by omega) fun t ht ht1 _ ↦ hjump t ht (Or.inr (by omega))
+      rw [e, hm]
+      exact one_ne_zero
+    omega
+  · have h1 : y 0 = 1 := by
+      rw [zLeft_eq, hyz] at h0
+      exact F2.eq_one_of_ne_zero h0
+    refine (min_le_left _ _).trans (le_trans ?_ hnorm)
+    have := le_hammingNorm_of_forall_Ico y 0 (H.a₀ + 1) (by omega) fun i _ h2 ↦ by
+      have e : y 0 = y i := eq_of_forall_add_eq_zero y (Nat.zero_le i.val) i.2
+        fun t ht _ ht2 ↦ hjump t ht (Or.inl (by omega))
+      rw [← e, h1]
+      exact one_ne_zero
+    omega
+
+/-- **The `X`-distance of a rectangular hole** is `min (a₀ + 1) (m - a₀ - a_x)`, the length of the
+shorter `X`-string from the hole to a boundary (Trivedi, NAT3045 (2026), Part 2, §5.4). -/
+theorem xDistance_planarRectHoleCode :
+    (planarRectHoleCode H).xDistance = (min (H.a₀ + 1) (m - (H.a₀ + H.ax)) : ℕ) := by
+  refine le_antisymm H.xDistance_le_and_zDistance_le.1 ?_
+  rw [CSSCode.le_xDistance_iff]
+  intro x hx hlt
+  by_contra hX
+  exact absurd (H.min_le_hammingNorm_of_mem_C_Z_dual hx hX) (by omega)
+
 end RectHole
 
 end PlanarHole
