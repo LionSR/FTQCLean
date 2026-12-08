@@ -28,7 +28,7 @@ Clifford group.
 * **Section 6.4.2, Option 1.** A stabilizer code with prescribed logical Pauli operators has an
   encoding circuit of `O(n^2)` gates realizing exactly these logical operators
   (`StabFrame.IsValid.exists_encoderCircuit`). Option 2 (Procedure 6.6 followed by a logical
-  Clifford on `k` qubits) is not formalized.
+  Clifford on `k` qubits) is in `FTQCLean.Clifford.LogicalEncoder`.
 * **Section 6.4.** An encoding circuit of a code in which no operator `Z_q` commutes with the
   whole stabilizer (no qubit is unused or unprotected) has at least `n / 2` gates
   (`CliffordCircuit.card_le_two_mul_length`): `o(n)` gates cannot touch every qubit.
@@ -37,7 +37,8 @@ Clifford group.
   (`PauliAut.phaseGate_notMem_closure_hadamard_cnot`).
 
 The `O(n^2 / log n)` bound mentioned at the end of Section 6.3 (Aaronson-Gottesman,
-Patel-Markov-Hayes) is not formalized.
+Patel-Markov-Hayes) and the matching lower bound are in `FTQCLean.Clifford.CNOTSynthesis` and
+`FTQCLean.Clifford.LayeredSynthesis`.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World* (2026 draft), Section
 6.3 (Table 6.1, Procedure 6.5, the gate count on p. 104), Section 6.4 (p. 104), Section 6.4.2
