@@ -75,13 +75,13 @@ theorem frameStep_fst_qubit (L : C.Loc) (f : C.Q → Symp G.B F2)
           (fun y => x (.inl y))) i) (fun e => x (.inr (⟨i.val, h⟩, e)))
       else blockFrame (G.track _ (gatherFrame fun j => f ((C.frag.op L).qubit j))
           (fun y => x (.inl y))) i := by
-  unfold frameStep
+  dsimp only [frameStep]
   exact (C.frag.op L).qubit.injective.extend_apply _ _ i
 
 theorem frameStep_fst_of_not (L : C.Loc) (f : C.Q → Symp G.B F2)
     (x : G.RectLoc (C.frag.op L).kind → F2) (q : C.Q) (hq : ¬∃ j, (C.frag.op L).qubit j = q) :
     (G.frameStep C L f x).1 q = f q := by
-  unfold frameStep
+  dsimp only [frameStep]
   exact Function.extend_apply' _ _ _ hq
 
 namespace IsLogical
@@ -198,67 +198,142 @@ theorem gate_step (L : C.Loc) (f : C.Q → Symp G.B F2) (x : G.RectLoc (C.frag.o
   have hon : ∀ (ω' : Fin (C.frag.op L).kind.arity → Matrix (G.B → F2) F2 ℂ) j,
       Function.extend r.ι ω' ω ((C.frag.op L).qubit j) = ω' j :=
     fun ω' j => (C.frag.op L).qubit.injective.extend_apply _ _ j
-  have hnew : ∀ {J : Type} [Fintype J] [DecidableEq J] (a : J ↪ _) t',
-      t' ∈ D ∪ univ.map (a.trans r.e) → t' ∉ D → (∃ a, t' = .inr (L, .inl a)) ∨
-        ∃ j b, t' = .inl ((C.frag.op L).qubit j, b) := by
-    intro J _ _ a t' ht ht'
-    rcases mem_union.1 ht with ht | ht
-    · exact absurd ht ht'
-    · obtain ⟨u, -, rfl⟩ := mem_map.1 ht
-      rcases hs : a u with ⟨j, b⟩ | a'
-      · exact .inr ⟨j, b, by simp only [Function.Embedding.trans_apply, hs]; rfl⟩
-      · exact .inl ⟨a', by simp only [Function.Embedding.trans_apply, hs]; rfl⟩
+  have hnewM : ∀ t', t' ∈ D ∪ univ.map ((Function.Embedding.refl _).trans r.e) → t' ∉ D →
+      (∃ a, t' = .inr (L, .inl a)) ∨ ∃ j b, t' = .inl ((C.frag.op L).qubit j, b) := by
+    intro t' ht ht'
+    obtain ⟨u, -, rfl⟩ := mem_map.1 ((mem_union.1 ht).resolve_left ht')
+    rcases u with ⟨j, b⟩ | a'
+    · exact .inr ⟨j, b, rfl⟩
+    · exact .inl ⟨a', rfl⟩
+  have hnewG : ∀ t', t' ∈ D ∪ univ.map ((Function.Embedding.inr).trans r.e) → t' ∉ D →
+      ∃ a, t' = .inr (L, .inl a) := by
+    intro t' ht ht'
+    obtain ⟨u, -, rfl⟩ := mem_map.1 ((mem_union.1 ht).resolve_left ht')
+    exact ⟨u, rfl⟩
   by_cases hm : (C.frag.op L).kind.IsMeas
   · have hp := Kind.not_isPrep_of_isMeas hm
     have hin' : (fun p => ω (r.ι p)) = fun j => H.enc (g j) :=
-      funext fun j => (hin j).trans (if_neg hp)
+      funext fun j => (hin j).trans (ite_eq_right hp)
     have hK := H.gate_meas _ hm g t
     rw [← hin'] at hK
     have h1 := h.lift r hD _ _ _ _ _ hK
-    have hbit : (G.frameStep C L f x).2 = G.readout _ (gatherFrame g) t := if_pos hm
-    refine ⟨_, _, ?_, subset_union_left, fun t' ht ht' => ?_, fun j => ?_, fun q hq => hoff _ q hq⟩
-    · rw [gateWt, if_pos hm, hbit, Op.locMat_eq_placeAlong]
-      exact h1
-    · rcases hnew _ t' ht ht' with h2 | h2
+    have hbit : (G.frameStep C L f x).2 = G.readout _ (gatherFrame g) t := ite_eq_left hm
+    have hw : H.gateWt L f x = nsq (H.measJunk _ (gatherFrame g) t) := ite_eq_left hm
+    have hψ : (C.frag.op L).locMat (G.frameStep C L f x).2 *ᵥ ψ =
+        ManyBody.placeAlong (X := fun _ : C.Q => F2) r.ι
+          ((⟨_, .refl _⟩ : Op (Fin (C.frag.op L).kind.arity)).locMat
+            (G.readout _ (gatherFrame g) t)) *ᵥ ψ := by
+      rw [hbit, Op.locMat_eq_placeAlong]
+      rfl
+    rw [← hw, ← hψ] at h1
+    refine ⟨_, _, h1, subset_union_left, fun t' ht ht' => ?_, fun j => ?_,
+      fun q hq => hoff _ q hq⟩
+    · rcases hnewM t' ht ht' with h2 | h2
       · exact .inl h2
       · exact .inr ⟨hm, h2⟩
-    · rw [hon, if_pos hm, hbit]
-  · have hbit : (G.frameStep C L f x).2 = 0 := if_neg hm
+    · rw [hon, ite_eq_left hm, hbit]
+  · have hbit : (G.frameStep C L f x).2 = 0 := ite_eq_right hm
+    have hw : H.gateWt L f x = nsq (H.gateJunk _ (gatherFrame g) t) := ite_eq_right hm
     by_cases hp : (C.frag.op L).kind.IsPrep
     · have hin' : (fun p => ω (r.ι p)) = fun _ => freshEnc G.B :=
-        funext fun j => (hin j).trans (if_pos hp)
+        funext fun j => (hin j).trans (ite_eq_left hp)
       have hK := H.gate_prep _ hp g t
       rw [← hin'] at hK
       have h1 := h.lift r hD _ _ _ _ _ hK
-      refine ⟨_, _, ?_, subset_union_left, fun t' ht ht' => ?_, fun j => ?_,
-        fun q hq => hoff _ q hq⟩
-      · rw [gateWt, if_neg hm, hbit, Op.locMat_eq_placeAlong]
-        rw [ManyBody.placeAlong_mul, ← mulVec_mulVec, Op.placeAlong_placeAt,
-          hfresh hp] at h1
-        exact h1
-      · rcases hnew _ t' ht ht' with h2 | h2
-        · exact .inl h2
-        · exact absurd h2 (by
-            obtain ⟨u, -, hu⟩ := mem_map.1 ((mem_union.1 ht).resolve_left ht')
-            rintro ⟨j, b, rfl⟩
-            exact Sum.inl_ne_inr hu)
-      · rw [hon, if_neg hm]
+      have hψ : (C.frag.op L).locMat (G.frameStep C L f x).2 *ᵥ ψ =
+          ManyBody.placeAlong (X := fun _ : C.Q => F2) r.ι
+            ((⟨_, .refl _⟩ : Op (Fin (C.frag.op L).kind.arity)).locMat 0 *
+              ManyBody.placeAt (X := fun _ : Fin (C.frag.op L).kind.arity => F2)
+                ⟨0, Kind.arity_pos _⟩ freshProj) *ᵥ ψ := by
+        rw [ManyBody.placeAlong_mul, ← mulVec_mulVec, Op.placeAlong_placeAt]
+        change _ = ManyBody.placeAlong (X := fun _ : C.Q => F2) (C.frag.op L).qubit _ *ᵥ
+          (ManyBody.placeAt (X := fun _ : C.Q => F2) ((C.frag.op L).qubit _) freshProj *ᵥ ψ)
+        rw [hfresh hp, hbit, Op.locMat_eq_placeAlong]
+      rw [← hw, ← hψ] at h1
+      refine ⟨_, _, h1, subset_union_left, fun t' ht ht' => .inl (hnewG t' ht ht'),
+        fun j => ?_, fun q hq => hoff _ q hq⟩
+      rw [hon, ite_eq_right hm]
     · have hin' : (fun p => ω (r.ι p)) = fun j => H.enc (g j) :=
-        funext fun j => (hin j).trans (if_neg hp)
+        funext fun j => (hin j).trans (ite_eq_right hp)
       have hK := H.gate_unitary _ hp hm g t
       rw [← hin'] at hK
       have h1 := h.lift r hD _ _ _ _ _ hK
-      refine ⟨_, _, ?_, subset_union_left, fun t' ht ht' => ?_, fun j => ?_,
-        fun q hq => hoff _ q hq⟩
-      · rw [gateWt, if_neg hm, hbit, Op.locMat_eq_placeAlong]
-        exact h1
-      · rcases hnew _ t' ht ht' with h2 | h2
-        · exact .inl h2
-        · exact absurd h2 (by
-            obtain ⟨u, -, hu⟩ := mem_map.1 ((mem_union.1 ht).resolve_left ht')
-            rintro ⟨j, b, rfl⟩
-            exact Sum.inl_ne_inr hu)
-      · rw [hon, if_neg hm]
+      have hψ : (C.frag.op L).locMat (G.frameStep C L f x).2 *ᵥ ψ =
+          ManyBody.placeAlong (X := fun _ : C.Q => F2) r.ι
+            ((⟨_, .refl _⟩ : Op (Fin (C.frag.op L).kind.arity)).locMat 0) *ᵥ ψ := by
+        rw [hbit, Op.locMat_eq_placeAlong]
+        rfl
+      rw [← hw, ← hψ] at h1
+      refine ⟨_, _, h1, subset_union_left, fun t' ht ht' => .inl (hnewG t' ht ht'),
+        fun j => ?_, fun q hq => hoff _ q hq⟩
+      rw [hon, ite_eq_right hm]
+
+/-- The weight of a rectangle: the squared norms of the junk states of its gate fragment and its
+error corrections. -/
+noncomputable def wt (L : C.Loc) (f : C.Q → Symp G.B F2)
+    (x : G.RectLoc (C.frag.op L).kind → F2) : ℝ :=
+  H.gateWt L f x * ∏ j : Fin (C.frag.op L).kind.outArity,
+    nsq (H.ecJunk (blockFrame (G.track _ (gatherFrame fun j => f ((C.frag.op L).qubit j))
+      (fun y => x (.inl y))) (Fin.castLE (Kind.outArity_le_arity _) j)) fun e => x (.inr (j, e)))
+
+/-- **The step of a rectangle on encoded states.** -/
+theorem rect_step (L : C.Loc) (f : C.Q → Symp G.B F2) (x : G.RectLoc (C.frag.op L).kind → F2)
+    {D : Finset (G.EncQ C)} {ω : C.Q → Matrix (G.B → F2) F2 ℂ} {c : ℝ}
+    {Φ : (G.EncQ C → F2) → ℂ} {ψ : (C.Q → F2) → ℂ} (h : EncState D ω c Φ ψ)
+    (hin : ∀ j, ω ((C.frag.op L).qubit j) = if (C.frag.op L).kind.IsPrep then freshEnc G.B
+      else H.enc (f ((C.frag.op L).qubit j)))
+    (hD : ∀ s, G.embGate C L s ∉ D) (hDec : ∀ j s, G.embEC C L j s ∉ D)
+    (hfresh : (C.frag.op L).kind.IsPrep → ∀ j,
+      ManyBody.placeAt (X := fun _ : C.Q => F2) ((C.frag.op L).qubit j) freshProj *ᵥ ψ = ψ) :
+    ∃ (D' : Finset (G.EncQ C)) (ω' : C.Q → Matrix (G.B → F2) F2 ℂ), EncState D' ω'
+      (c * H.wt L f x) (G.rectOp C L x *ᵥ Φ)
+      ((C.frag.op L).locMat (G.frameStep C L f x).2 *ᵥ ψ) ∧
+      D ⊆ D' ∧ (∀ t ∈ D', t ∉ D → (∃ a, t = .inr (L, a)) ∨
+        ((C.frag.op L).kind.IsMeas ∧ ∃ j b, t = .inl ((C.frag.op L).qubit j, b))) ∧
+      (∀ j, ω' ((C.frag.op L).qubit j) = if (C.frag.op L).kind.IsMeas then
+        H.measEnc (C.frag.op L).kind (G.frameStep C L f x).2
+        else H.enc ((G.frameStep C L f x).1 ((C.frag.op L).qubit j))) ∧
+      ∀ q, (¬∃ j, (C.frag.op L).qubit j = q) → ω' q = ω q := by
+  obtain ⟨D1, ω1, h1, hsub1, hnew1, hon1, hoff1⟩ := H.gate_step L f x h hin hD hfresh
+  set mid := G.track _ (gatherFrame fun j => f ((C.frag.op L).qubit j)) (fun y => x (.inl y))
+  have hEmpty : (C.frag.op L).kind.IsMeas → ∀ j : Fin (C.frag.op L).kind.outArity, False :=
+    fun hm j => by
+      have := j.2
+      have h0 := Kind.outArity_of_isMeas hm
+      omega
+  obtain ⟨D2, ω2, h2, hsub2, hnew2, hval2, hoff2⟩ := H.ec_steps L x mid
+    (List.finRange _) (List.nodup_finRange _) D1 ω1 _ _ _ h1
+    (fun j _ => by
+      by_cases hm : (C.frag.op L).kind.IsMeas
+      · exact (hEmpty hm j).elim
+      · exact (hon1 _).trans (ite_eq_right hm))
+    (fun j _ s hs => by
+      by_cases hsD : G.embEC C L j s ∈ D
+      · exact hDec j s hsD
+      · rcases hnew1 _ hs hsD with ⟨a, ha⟩ | ⟨hm, -⟩
+        · rcases s with b | e
+          · exact Sum.inl_ne_inr ha
+          · change (Sum.inr (L, .inr (_, e)) : G.EncQ C) = _ at ha
+            simp at ha
+        · exact hEmpty hm j)
+  refine ⟨D2, ω2, ?_, hsub1.trans hsub2, fun t ht htD => ?_, fun i => ?_, fun q hq => ?_⟩
+  · rw [rectOp_eq, ← mulVec_mulVec, wt, ← mul_assoc, Fin.prod_univ_def]
+    exact h2
+  · by_cases ht1 : t ∈ D1
+    · rcases hnew1 t ht1 htD with ⟨a, rfl⟩ | h'
+      · exact .inl ⟨_, rfl⟩
+      · exact .inr h'
+    · exact .inl (hnew2 t ht ht1)
+  · by_cases hm : (C.frag.op L).kind.IsMeas
+    · rw [hoff2 _ fun j _ => (hEmpty hm j).elim, hon1, ite_eq_left hm, ite_eq_left hm]
+    · have hi : i.val < (C.frag.op L).kind.outArity := by
+        rw [Kind.outArity_of_not_isMeas hm]
+        exact i.2
+      have hq : ecQubit C L ⟨i.val, hi⟩ = (C.frag.op L).qubit i := rfl
+      rw [← hq, hval2 _ (List.mem_finRange _), ite_eq_right hm, hq, frameStep_fst_qubit,
+        dite_eq_left hi]
+      rfl
+  · rw [hoff2 q fun j _ hj => hq ⟨_, hj⟩, hoff1 q hq]
 
 end IsLogical
 

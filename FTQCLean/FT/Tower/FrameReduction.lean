@@ -336,6 +336,20 @@ theorem comap_corr (L : C.Loc) (Λ : Symp C.Q F2) (Bad : Finset C.Loc) :
     Symp.comap (C.frag.op L).qubit (corr V lx lz F₁ Bad L Λ) = corrU V lx lz F₁ Bad L Λ :=
   Op.comap_push _ _
 
+theorem corrU_inl_of_nextGood {Bad : Finset C.Loc} {L : C.Loc} {Λ : Symp C.Q F2}
+    {j : Fin (C.frag.op L).kind.outArity} (hj : NextGood Bad L j) :
+    corrU V lx lz F₁ Bad L Λ (.inl (Fin.castLE (Kind.outArity_le_arity _) j)) =
+      lx (lfr V (effOut F₁ L (Fin.castLE (Kind.outArity_le_arity _) j))) +
+        Symp.x ((C.frag.op L).act Λ) (ecQ L j) := by
+  simp [corrU, not_isMeas_of_outArity j, Symp.mk, hj]
+
+theorem corrU_inr_of_nextGood {Bad : Finset C.Loc} {L : C.Loc} {Λ : Symp C.Q F2}
+    {j : Fin (C.frag.op L).kind.outArity} (hj : NextGood Bad L j) :
+    corrU V lx lz F₁ Bad L Λ (.inr (Fin.castLE (Kind.outArity_le_arity _) j)) =
+      lz (lfr V (effOut F₁ L (Fin.castLE (Kind.outArity_le_arity _) j))) +
+        Symp.z ((C.frag.op L).act Λ) (ecQ L j) := by
+  simp [corrU, not_isMeas_of_outArity j, Symp.mk, hj]
+
 /-- **The invariant**: after the locations `pre` (a prefix of the time order), on every qubit
 not yet touched the error is the input error and the effective frame vanishes; on a qubit whose
 next location is good, the effective frame of its block passes the filter of the faults of its
@@ -368,51 +382,51 @@ theorem invariant (hFT : G.IsFT V w T ideal) (hF : ∀ x, Symp.support (F₁ x) 
     simp only [pre]
     rw [take_succ_order hn, hLn, lastOn_append, lam_append, effAfter_append, ← htw]
     have ih' := ih q
-    simp only [pre] at ih'
+    simp only at ih'
     rw [← htw] at ih'
     by_cases hq : q ∈ (C.frag.op L).support
     · -- `q` is a qubit of `L`
       obtain ⟨i, -, rfl⟩ := mem_map.1 hq
-      rw [if_pos hq]
+      rw [ite_eq_left hq]
       refine ⟨fun h => absurd h (Option.some_ne_none _), fun L₀ j hL₀ hj hgood => ?_⟩
-      obtain rfl := Option.some_inj.1 hL₀
-      have hij : Fin.castLE (Kind.outArity_le_arity _) j = i := (C.frag.op L₀).qubit.injective hj
+      have hLL : L = L₀ := Option.some_inj.1 hL₀
+      subst hLL
+      have hij : Fin.castLE (Kind.outArity_le_arity _) j = i := (C.frag.op L).qubit.injective hj
       subst hij
-      have hE : effStep F₁ (effAfter F₁ (preLoc L₀)) L₀ (ecQ L₀ j) = effOut F₁ L₀
+      have hE : effStep F₁ (effAfter F₁ (preLoc L)) L (ecQ L j) = effOut F₁ L
           (Fin.castLE (Kind.outArity_le_arity _) j) :=
-        (C.frag.op L₀).qubit.injective.extend_apply _ _ _
+        (C.frag.op L).qubit.injective.extend_apply _ _ _
       rw [hE]
-      have hout : effOut F₁ L₀ (Fin.castLE (Kind.outArity_le_arity _) j) =
-          G.ecGadget.out (blockFrame (G.gateEff _ (effIn F₁ L₀) (gateFaults F₁ L₀))
-            (Fin.castLE (Kind.outArity_le_arity _) j)) ⟨ecFaults F₁ L₀ j, adm_ecFaults hF L₀ j⟩ := by
-        rw [effOut, rectEff, dif_pos j.isLt]; rfl
+      have hout : effOut F₁ L (Fin.castLE (Kind.outArity_le_arity _) j) =
+          G.ecGadget.out (blockFrame (G.gateEff _ (effIn F₁ L) (gateFaults F₁ L))
+            (Fin.castLE (Kind.outArity_le_arity _) j)) ⟨ecFaults F₁ L j, adm_ecFaults hF L j⟩ := by
+        rw [effOut, rectEff]
+        split_ifs with h
+        · rfl
+        · exact absurd j.isLt h
       have hc := cnt_ecOn_le_one hΦ hgood
-      have hfa := (nFaults_ecFaults_le (F₁ := F₁) L₀ j)
-      refine ⟨?_, ?_, ?_⟩
-      · rw [hout]
-        exact (hFT.ec.ecrp _ _ (hfa.trans hc)).mono hfa
-      · have h1 : corr V lx lz F₁ Bad L₀ (lam V lx lz F₁ Bad v (preLoc L₀)) (.inl (ecQ L₀ j)) =
-            corrU V lx lz F₁ Bad L₀ (lam V lx lz F₁ Bad v (preLoc L₀))
+      have hfa := (nFaults_ecFaults_le (F₁ := F₁) L j)
+      have hrp : PassesFilter V (G.ec.nFaults (ecFaults F₁ L j)) (G.ecGadget.out
+          (blockFrame (G.gateEff _ (effIn F₁ L) (gateFaults F₁ L))
+            (Fin.castLE (Kind.outArity_le_arity _) j)) ⟨ecFaults F₁ L j, adm_ecFaults hF L j⟩) :=
+        hFT.ec.ecrp _ ⟨ecFaults F₁ L j, adm_ecFaults hF L j⟩ (hfa.trans hc)
+      refine ⟨hout ▸ hrp.mono hfa, ?_, ?_⟩
+      · have h1 : corr V lx lz F₁ Bad L (lam V lx lz F₁ Bad v (preLoc L))
+            (.inl ((C.frag.op L).qubit (Fin.castLE (Kind.outArity_le_arity _) j))) =
+            corrU V lx lz F₁ Bad L (lam V lx lz F₁ Bad v (preLoc L))
               (.inl (Fin.castLE (Kind.outArity_le_arity _) j)) :=
-          congrFun (comap_corr L₀ _ Bad) (.inl _)
-        rw [Pi.add_apply, h1, corrU, if_neg (not_isMeas_of_outArity j)]
-        simp only [Symp.mk, Sum.elim_inl]
-        rw [dif_pos j.isLt, if_pos hgood]
-        change _ + (_ + Symp.x _ (ecQ L₀ j)) = _
-        exact f2_add_self_left _ _ |>.trans rfl |> fun h => by rw [add_comm (lx _)]; exact
-          (f2_add_self_left _ _)
-      · have h1 : corr V lx lz F₁ Bad L₀ (lam V lx lz F₁ Bad v (preLoc L₀)) (.inr (ecQ L₀ j)) =
-            corrU V lx lz F₁ Bad L₀ (lam V lx lz F₁ Bad v (preLoc L₀))
+          congrFun (comap_corr L _ Bad) (.inl _)
+        rw [Pi.add_apply, h1, corrU_inl_of_nextGood hgood]
+        exact (add_left_comm _ _ _).trans ((congrArg _ (f2_add_self _)).trans (add_zero _))
+      · have h1 : corr V lx lz F₁ Bad L (lam V lx lz F₁ Bad v (preLoc L))
+            (.inr ((C.frag.op L).qubit (Fin.castLE (Kind.outArity_le_arity _) j))) =
+            corrU V lx lz F₁ Bad L (lam V lx lz F₁ Bad v (preLoc L))
               (.inr (Fin.castLE (Kind.outArity_le_arity _) j)) :=
-          congrFun (comap_corr L₀ _ Bad) (.inr _)
-        rw [Pi.add_apply, h1, corrU, if_neg (not_isMeas_of_outArity j)]
-        simp only [Symp.mk, Sum.elim_inr]
-        rw [dif_pos j.isLt, if_pos hgood]
-        change _ + (_ + Symp.z _ (ecQ L₀ j)) = _
-        rw [add_comm (lz _)]
-        exact f2_add_self_left _ _
+          congrFun (comap_corr L _ Bad) (.inr _)
+        rw [Pi.add_apply, h1, corrU_inr_of_nextGood hgood]
+        exact (add_left_comm _ _ _).trans ((congrArg _ (f2_add_self _)).trans (add_zero _))
     · -- `q` is not a qubit of `L`
-      rw [if_neg hq]
+      rw [ite_eq_right hq]
       have hact := Op.act_apply_of_notMem (C.frag.op L) hq (lam V lx lz F₁ Bad v (preLoc L))
       have hpush := Op.push_apply_of_notMem (C.frag.op L)
         (corrU V lx lz F₁ Bad L (lam V lx lz F₁ Bad v (preLoc L))) hq
@@ -427,6 +441,65 @@ theorem invariant (hFT : G.IsFT V w T ideal) (hF : ∀ x, Symp.support (F₁ x) 
         · rw [Pi.add_apply, hact.2]; exact (congrArg _ hpush.2).trans (add_zero _)
       rw [hl _ (Or.inl rfl), hl _ (Or.inr rfl), hE]
       exact ih'
+
+/-! ### A good truncated exRec needs no correction -/
+
+theorem effOut_eq_ecGadget (hF : ∀ x, Symp.support (F₁ x) ⊆ (G.encOp C x).support) {L : C.Loc}
+    (j : Fin (C.frag.op L).kind.outArity) :
+    effOut F₁ L (Fin.castLE (Kind.outArity_le_arity _) j) =
+      G.ecGadget.out (blockFrame (G.gateEff _ (effIn F₁ L) (gateFaults F₁ L))
+        (Fin.castLE (Kind.outArity_le_arity _) j)) ⟨ecFaults F₁ L j, adm_ecFaults hF L j⟩ := by
+  rw [effOut, rectEff]
+  split_ifs with h
+  · rfl
+  · exact absurd j.isLt h
+
+/-- **The output blocks of a good rectangle**: if the gate gadget leaves a frame within `r`
+errors of a logical frame `m` whose logical frame is the image of the error of `C` before `L`,
+and the counted trailing error corrections keep the count at most one, no correction is
+needed at `L`. -/
+theorem corrU_eq_zero_of_mid (hFT : G.IsFT V w T ideal) (hlog : G.IsLogical V w T ideal lx lz)
+    (hF : ∀ x, Symp.support (F₁ x) ⊆ (G.encOp C x).support) {Bad : Finset C.Loc} {L : C.Loc}
+    (hm : ¬(C.frag.op L).kind.IsMeas) {Λ : Symp C.Q F2} {r : ℕ}
+    {m : Symp (Fin (C.frag.op L).kind.arity × G.B) F2}
+    (hmd : m ∈ Symp.dual (blockHat _ V))
+    (hmid : Decodes (blockHat _ V) r (G.gateEff _ (effIn F₁ L) (gateFaults F₁ L)) m)
+    (hlogm : logFrame lx lz m = (Op.loc _).act (Symp.comap (C.frag.op L).qubit Λ))
+    (hcount : ∀ j, NextGood Bad L j → r + cnt F₁ (G.ecOn C L (ecQ L j)) ≤ 1) :
+    corrU V lx lz F₁ Bad L Λ = 0 := by
+  have hj : ∀ j, NextGood Bad L j →
+      lx (lfr V (effOut F₁ L (Fin.castLE (Kind.outArity_le_arity _) j))) =
+        Symp.x ((C.frag.op L).act Λ) (ecQ L j) ∧
+      lz (lfr V (effOut F₁ L (Fin.castLE (Kind.outArity_le_arity _) j))) =
+        Symp.z ((C.frag.op L).act Λ) (ecQ L j) := by
+    intro j hg
+    set i := Fin.castLE (Kind.outArity_le_arity (C.frag.op L).kind) j
+    have hfa := nFaults_ecFaults_le (F₁ := F₁) L j
+    have hc := hcount j hg
+    have hd := hFT.ec.decodes hlog.iso hlog.dist (mem_dual_blockHat.1 hmd i)
+      (decodes_blockFrame hmid i) (r := r) (φ := ⟨ecFaults F₁ L j, adm_ecFaults hF L j⟩)
+      (by change r + G.ec.nFaults _ ≤ 1; omega)
+    rw [← effOut_eq_ecGadget hF j] at hd
+    obtain ⟨h1, h2⟩ := hlog.lfr_spec (mem_dual_blockHat.1 hmd i) hd (hfa.trans (by omega))
+    have hcomap := Op.comap_act_map (Op.loc (C.frag.op L).kind) (C.frag.op L).qubit Λ
+    rw [← hcomap] at hlogm
+    refine ⟨h1.trans ?_, h2.trans ?_⟩
+    · exact congrFun (congrArg Symp.x hlogm) i
+    · exact congrFun (congrArg Symp.z hlogm) i
+  funext s
+  rcases s with i | i
+  · simp only [corrU, ite_eq_right hm, Symp.mk, Sum.elim_inl, Pi.zero_apply]
+    split_ifs with h hg
+    · have := (hj ⟨i, h⟩ hg).1
+      rw [this]; exact f2_add_self _
+    · rfl
+    · rfl
+  · simp only [corrU, ite_eq_right hm, Symp.mk, Sum.elim_inr, Pi.zero_apply]
+    split_ifs with h hg
+    · have := (hj ⟨i, h⟩ hg).2
+      rw [this]; exact f2_add_self _
+    · rfl
+    · rfl
 
 end Invariant
 

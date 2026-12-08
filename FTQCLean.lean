@@ -361,3 +361,11 @@ import FTQCLean.Stabilizer.HashingBound
 import FTQCLean.FT.FTPreparation
 import FTQCLean.FT.FTProtocol
 import FTQCLean.FT.HierarchyTeleportation
+import FTQCLean.FT.ExRec.BadRectangles
+import FTQCLean.FT.ExRec.Generic
+import FTQCLean.FT.ExRec.Malignant
+import FTQCLean.FT.ExRec.Simulation
+import FTQCLean.FT.GenericThreshold
+import FTQCLean.Clifford.StandardEncoder
+import FTQCLean.FT.UniversalityGeneral
+import FTQCLean.Quantum.Channel.DiamondBounds
