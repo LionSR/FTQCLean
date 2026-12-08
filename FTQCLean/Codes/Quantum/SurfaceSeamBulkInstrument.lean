@@ -113,6 +113,21 @@ private def atRead (b : F2) : (endLayer Q).Index :=
     · exact b
     · exact ()⟩
 
+/-- Contract a possibly faulty coupling matrix with the instrument's actual
+onsite preparation and destructive readout branches. -/
+noncomputable def capped (b : F2)
+    (K : Matrix (Option Q → F2) (Option Q → F2) ℂ) : Matrix (Q → F2) (Q → F2) ℂ :=
+  ((endLayer Q).kraus KrausGate.ev (atRead b) *
+    (K * (startLayer Q).kraus KrausGate.ev (ready Q))).submatrix label label
+
+theorem capped_eq (b : F2) (K : Matrix (Option Q → F2) (Option Q → F2) ℂ) :
+    capped b K = K.submatrix (pack b) (pack 0) := by
+  ext y x
+  rw [capped,Matrix.submatrix_apply,Matrix.mul_apply]
+  simp only [read_apply,ite_mul,one_mul,zero_mul,sum_ite_eq,mem_univ,ite_true,Matrix.mul_apply,
+    prepare_apply,mul_ite,mul_one,mul_zero,sum_ite_eq']
+  rfl
+
 /-- Exactly one native branch for each ancilla bit. -/
 noncomputable def outcomeEquiv (u : Q → F2) : (instrument u).Index ≃ F2 where
   toFun := outcome
