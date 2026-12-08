@@ -760,6 +760,20 @@ private lemma card_connectedClustersGE_filter_card_le (G : SimpleGraph V) [Decid
   rw [hpow]
   exact G.card_connectedFinset_le hΔ s
 
+/-- Sum a fixed-witness estimate over all connected sets of size at least `d`. The
+per-set estimate may come from a weighted decoder and need not be a cardinality event. -/
+theorem sum_connectedClustersGE_le (G : SimpleGraph V) [DecidableRel G.Adj]
+    [DecidablePred G.IsConnectedFinset] {Δ d : ℕ}
+    (hΔ : ∀ v, (G.neighborFinset v).card ≤ Δ) (hΔ1 : 1 ≤ Δ) (hd : 1 ≤ d)
+    {f : Finset V → ℝ} {q : ℝ} (hq : 0 ≤ q) (hr : Real.exp 1 * Δ * q < 1)
+    (hf : ∀ C ∈ G.connectedClustersGE d, f C ≤ q ^ C.card) :
+    ∑ C ∈ G.connectedClustersGE d, f C ≤
+      (Fintype.card V : ℝ) / (Real.exp 1 * Δ) *
+        (Real.exp 1 * Δ * q) ^ d / (1 - Real.exp 1 * Δ * q) :=
+  BadFamily.sum_cluster_le_geom _ hq (by positivity) (by positivity) hr hf
+    (fun _ hs => G.card_connectedClustersGE_filter_card_le hΔ hΔ1 hd hs)
+    (fun _ hC => (mem_connectedClustersGE.mp hC).1)
+
 /-- **Graph Peierls percolation bound (pure Pauli noise)** (Gottesman `1310.2984v3`, Theorem 3;
 Zhou et al. `2406.17653v2`, SI Theorem 10): in a graph `G` of maximum degree at most `Δ ≥ 1`,
 under local stochastic noise of uniform rate `p` with `2 * e * Δ * √p < 1`, the probability that
