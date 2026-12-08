@@ -202,8 +202,8 @@ coupling and inverse Fourier follow. The final paired copies and
 predicate have separate initialization locations. The last stages
 initialize private swap scratch, run the addressed replacement, hold
 the selected block for one explicit identity slot per dit, and read
-the computed final flags. The final-tail idle clocks refine this list
-at the stages described below.
+the computed final flags. The preliminary and final-tail idle clocks
+refine this list at the stages described below.
 
 Each charged initializer supplies an arbitrary one-dit output ket
 for a fixed environment component. Other inputs retain their ideal
@@ -253,6 +253,44 @@ flag values. It allows a report different from the computed flag.
 The coherent selection occurs before this report operation. Each of
 these two terminal cases assumes that all earlier locations are ideal.
 
+
+\section{Preliminary copy and compiler clock}
+
+The preliminary clock starts its copy stage with the fourth probe and
+the blank resident raw copies available. A copy idle acts on one wire
+of that register. The copy matrix retains all raw outputs. Only then
+does the actual bank allocation attach the remaining workspace.
+The compiler runs the same labelled lane traversal used in the final
+clock, instantiated on the literal single-word predicate program.
+Its idle acts on an allocated lane wire outside the active gate's
+ports, including a wire in a lane that has yet to start or has finished.
+
+\noindent\leanid{FactoryPreliminaryChronology.Idle.resolve_columns}\\
+This equality compares the whole rectangular map from the head input
+to the preliminary bank output with the corresponding native gate
+fault. For a copy idle it uses the clocked copy columns and runs the
+ideal compiler on their actual dirty raw words. For a compiler idle
+it uses the ideal copy, the actual workspace attachment, and a
+replacement at a touching gate in the idle wire's own lane.
+An identity replacement gives the original preparation matrix.
+Equality at this boundary holds for arbitrary joint inputs and can be
+composed with a later circuit.
+
+\noindent\leanid{FactoryPreliminaryChronology.Idle.factoryBranch_resolve}\\
+The physical weighted coupling reads the actual preliminary flags as
+coherent controls. Its output, the first inverse rotation, and the
+paired replacement keep the original preliminary bank and reference.
+Each declared idle therefore has the same native branch for every
+final paired report as one covered gate fault. With ideal supplied
+correction, \leanid{Idle.logicalZero} obtains the selected logical-zero
+factor with a joint residual amplitude for those records.
+
+The preliminary clock charges the fourth probe and raw lanes during
+copying and the raw and arithmetic sites during predicate execution.
+Coverage still requires a timing model for the other held data wires
+during these stages and for waits in the forward head, weighted
+coupling, and inverse rotation. The allocation faults and terminal
+readout keep their separate contracts.
 
 \section{Clocked idles in the final tail}
 
