@@ -38,8 +38,8 @@ Source: R. Trivedi, NAT3045 lecture notes (2026), Part 3, §1.3 and §2.1–2.3;
 * `Steane713.isMeasDecoder_measDecoder`: the decoder corrects one error on encoded basis states.
 * `Steane713.levelReduces`: level reduction for a chain of transversal gates on the Steane code.
 * `Steane713.levelReduces_clifford`: the same for a chain of transversal `H` and `S` gates.
-* `Steane713.statDist_out_ideal_le`: the outcome distribution of one level of encoding is within
-  `(n + 2) C(A, 2) p ^ 2` of the ideal one.
+* `Steane713.totalVariationDistance_out_ideal_le`: the outcome distribution of one level of
+  encoding is within `(n + 2) C(A, 2) p ^ 2` of the ideal one.
 -/
 
 open Finset Pauli Matrix FT
@@ -244,16 +244,16 @@ theorem levelReduces_clifford (n : ℕ) (b : ℕ → Bool) {Loc : Type} [Fintype
 adversarial local stochastic noise of rate `p`, the outcome distribution of the encoded chain of
 transversal gates is within `(n + 2) C(A, 2) p ^ 2` of the ideal outcome distribution of the
 chain. -/
-theorem statDist_out_ideal_le (n : ℕ) {U : ℕ → Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ}
+theorem totalVariationDistance_out_ideal_le (n : ℕ) {U : ℕ → Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ}
     {f : ℕ → PauliAut (Fin 7)} (hU : ∀ i, IsTransversalGate code (U i) (f i)) {Loc : Type}
     [Fintype Loc] [DecidableEq Loc] (own : Loc → Slot Unit) {I : Type*} [Fintype I] {A : ℕ}
     (hA : ∀ ℓ : Fin (n + 2), #(exRec own ℓ.val) ≤ A) {p : ℝ} (hp : 0 ≤ p)
     (ν : AdvNoise (EncodedChain.encCircuit (gadgets n hU) own) I) (hν : ∀ l, ν.rate l ≤ p) :
-    statDist ν.out (transversalChain frame zeroState n hU).ideal ≤
+    totalVariationDistance ν.out (transversalChain frame zeroState n hU).ideal ≤
       (n + 2 : ℕ) * (A.choose 2 * p ^ 2) := by
   obtain ⟨ν₀, hout, hrate⟩ := levelReduces n hU own hA hp ν hν
   rw [← hout]
-  have h := ν₀.statDist_out_ideal_le_card_mul hrate
+  have h := ν₀.totalVariationDistance_out_ideal_le_card_mul hrate
   rwa [Fintype.card_fin] at h
 
 end Steane713

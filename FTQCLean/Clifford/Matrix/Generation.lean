@@ -104,10 +104,11 @@ theorem phaseGate_mul_phaseGate (j : ι) :
         push_cast; ring
       rw [h, exp_pi_div_two_mul_I]
       simp [show (1 : F2).val = 1 from rfl]
-  rw [phaseGate, rot, Qubit.onSite_mul, hrot, Qubit.onSite, Matrix.piKron_update_smul]
+  rw [phaseGate, rot, Qubit.onSite_mul, hrot, Qubit.onSite_eq_piKronecker,
+    Matrix.piKronecker_update_smul_eq_smul]
   congr 1
   ext t s
-  rw [Matrix.piKron_update_apply, toMatrix_Z_apply]
+  rw [Matrix.piKronecker_update_apply, toMatrix_Z_apply]
   by_cases hts : t = s
   · subst hts
     simp
@@ -165,10 +166,8 @@ theorem phaseGate_mul_hadamard_pow_three (j : ι) :
       simp [A, Matrix.mul_apply, hsum, show (1 : F2).val = 1 from rfl] <;>
       norm_num
   rw [phaseGate, rot, hadamard, Qubit.onSite_mul, hA, pow_succ, pow_two,
-    Qubit.onSite_mul, Qubit.onSite_mul, ← pow_two, ← pow_succ, hA3,
-    Qubit.onSite, Matrix.piKron_update_smul]
-  change (-Complex.I) • Qubit.onSite j (1 : Matrix F2 F2 ℂ) = _
-  rw [Qubit.onSite_one]
+    Qubit.onSite_mul, Qubit.onSite_mul, ← pow_two, ← pow_succ, hA3]
+  exact (ManyBody.placeAt_smul (X := fun _ : ι ↦ F2) j _ _).trans (by rw [ManyBody.placeAt_one])
 
 /-- With the normalization `diag(1, i) = e^{iπ/4} R_{π/4}` of the phase gate,
 `(diag(1, i) H)^3 = e^{iπ/4}`: the gates `diag(1, i)` and `H` generate the eighth roots of unity

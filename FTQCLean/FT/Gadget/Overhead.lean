@@ -36,9 +36,10 @@ threshold `p_th`, the bound `δ_TV ≤ p_L T` and the number of levels).
 * `FT.mul_rpow_neg_one_div_pow`: `p_th = c ^ (-1/t)` satisfies `c p_th ^ t = 1`.
 * `FT.iterate_eq_pth_mul_div_pow`: the solution of the recursion.
 * `FT.exists_advNoise_zero_rate_le_pth`: the effective rate after `L` levels.
-* `FT.statDist_out_ideal_le_pth`: the accuracy after `L` levels.
-* `FT.statDist_out_ideal_le_of_pow_ge`: the number of levels reaching accuracy `ε`.
-* `FT.exists_level_statDist_le_and_card_le_pth`: accuracy `ε` with polylogarithmic overhead.
+* `FT.totalVariationDistance_out_ideal_le_pth`: the accuracy after `L` levels.
+* `FT.totalVariationDistance_out_ideal_le_of_pow_ge`: the number of levels reaching accuracy `ε`.
+* `FT.exists_level_totalVariationDistance_le_and_card_le_pth`: accuracy `ε` with polylogarithmic
+  overhead.
 -/
 
 open Finset
@@ -88,14 +89,16 @@ theorem exists_advNoise_zero_rate_le_pth (N : ∀ k, NoisyCircuit (Loc k) Out) {
 hypotheses of `exists_advNoise_zero_rate_le_pth`, the outcome distribution of the level `L` is
 within `T p_th (p / p_th) ^ ((t + 1) ^ L)` of the ideal one, `T` the number of locations of the
 original circuit (`δ_TV ≤ p_L T`). -/
-theorem statDist_out_ideal_le_pth [Fintype (Loc 0)] (N : ∀ k, NoisyCircuit (Loc k) Out)
+theorem totalVariationDistance_out_ideal_le_pth [Fintype (Loc 0)]
+    (N : ∀ k, NoisyCircuit (Loc k) Out)
     {c pth p : ℝ} {t : ℕ} (hpth : 0 < pth) (h : c * pth ^ t = 1) (hp : 0 ≤ p) (hpp : p ≤ pth)
     (hred : ∀ k q, 0 ≤ q → q ≤ p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ (t + 1)))
     (L : ℕ) (ν : AdvNoise (N L) I) (hν : ∀ l, ν.rate l ≤ p) :
-    statDist ν.out (N 0).ideal ≤ Fintype.card (Loc 0) * (pth * (p / pth) ^ ((t + 1) ^ L)) := by
+    totalVariationDistance ν.out (N 0).ideal ≤
+      Fintype.card (Loc 0) * (pth * (p / pth) ^ ((t + 1) ^ L)) := by
   obtain ⟨ν₀, hout, hrate⟩ := exists_advNoise_zero_rate_le_pth N hpth h hp hpp hred L ν hν
   rw [← hout]
-  exact ν₀.statDist_out_ideal_le_card_mul hrate
+  exact ν₀.totalVariationDistance_out_ideal_le_card_mul hrate
 
 /-- **The number of levels** (Trivedi, NAT3045 (2026), Part 3, §1.3, in corrected form): below
 the threshold, `0 < p < p_th`, the accuracy `ε > 0` is reached at every level `L` with
@@ -103,13 +106,15 @@ the threshold, `0 < p < p_th`, the accuracy `ε > 0` is reached at every level `
 
 **Local fix (Part 3, §1.3):** the notes write `(t + 1) ^ L ≥ log T / log (p / p_th)`, without
 `ε` and with a negative denominator; see the module docstring. -/
-theorem statDist_out_ideal_le_of_pow_ge [Fintype (Loc 0)] (N : ∀ k, NoisyCircuit (Loc k) Out)
+theorem totalVariationDistance_out_ideal_le_of_pow_ge [Fintype (Loc 0)]
+    (N : ∀ k, NoisyCircuit (Loc k) Out)
     {c pth p : ℝ} {t : ℕ} (hpth : 0 < pth) (h : c * pth ^ t = 1) (hp : 0 < p) (hpp : p < pth)
     (hred : ∀ k q, 0 ≤ q → q ≤ p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ (t + 1)))
     {ε : ℝ} (hε : 0 < ε) {L : ℕ}
     (hL : Real.log (Fintype.card (Loc 0) * pth / ε) / Real.log (pth / p) ≤ ((t + 1) ^ L : ℕ))
-    (ν : AdvNoise (N L) I) (hν : ∀ l, ν.rate l ≤ p) : statDist ν.out (N 0).ideal ≤ ε := by
-  refine (statDist_out_ideal_le_pth N hpth h hp.le hpp.le hred L ν hν).trans ?_
+    (ν : AdvNoise (N L) I) (hν : ∀ l, ν.rate l ≤ p) :
+    totalVariationDistance ν.out (N 0).ideal ≤ ε := by
+  refine (totalVariationDistance_out_ideal_le_pth N hpth h hp.le hpp.le hred L ν hν).trans ?_
   rcases Nat.eq_zero_or_pos (Fintype.card (Loc 0)) with hT | hT
   · simp [hT, hε.le]
   have hT' : (0 : ℝ) < Fintype.card (Loc 0) := Nat.cast_pos.mpr hT
@@ -134,13 +139,14 @@ original circuit, where `x = max 1 (log (T p_th / ε) / log (p_th / p))`.
 
 **Local fix (Part 3, §1.3):** the notes state the overhead as the ratio of logarithms itself;
 see the module docstring. -/
-theorem exists_level_statDist_le_and_card_le_pth [∀ k, Fintype (Loc k)]
+theorem exists_level_totalVariationDistance_le_and_card_le_pth [∀ k, Fintype (Loc k)]
     (N : ∀ k, NoisyCircuit (Loc k) Out) {c pth p : ℝ} {t : ℕ} (ht : 1 ≤ t) (hpth : 0 < pth)
     (h : c * pth ^ t = 1) (hp : 0 < p) (hpp : p < pth)
     (hred : ∀ k q, 0 ≤ q → q ≤ p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ (t + 1)))
     {B : ℕ} (hB1 : 1 ≤ B) (hB : ∀ k, Fintype.card (Loc (k + 1)) ≤ B * Fintype.card (Loc k))
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ L : ℕ, (∀ ν : AdvNoise (N L) I, (∀ l, ν.rate l ≤ p) → statDist ν.out (N 0).ideal ≤ ε) ∧
+    ∃ L : ℕ, (∀ ν : AdvNoise (N L) I, (∀ l, ν.rate l ≤ p) →
+        totalVariationDistance ν.out (N 0).ideal ≤ ε) ∧
       (Fintype.card (Loc L) : ℝ) ≤ B *
         max 1 (Real.log (Fintype.card (Loc 0) * pth / ε) / Real.log (pth / p))
           ^ Real.logb (t + 1) B * Fintype.card (Loc 0) := by
@@ -153,7 +159,7 @@ theorem exists_level_statDist_le_and_card_le_pth [∀ k, Fintype (Loc k)]
     have : (1 : ℝ) ≤ t := by exact_mod_cast ht
     linarith
   refine ⟨⌈Real.logb (t + 1) x⌉₊, fun ν hν => ?_, ?_⟩
-  · refine statDist_out_ideal_le_of_pow_ge N hpth h hp hpp hred hε ?_ ν hν
+  · refine totalVariationDistance_out_ideal_le_of_pow_ge N hpth h hp hpp hred hε ?_ ν hν
     calc Real.log (Fintype.card (Loc 0) * pth / ε) / Real.log (pth / p) ≤ x :=
           hx ▸ le_max_right _ _
       _ = ((t : ℝ) + 1) ^ Real.logb (t + 1) x := (Real.rpow_logb (by linarith) hb.ne' hx0).symm

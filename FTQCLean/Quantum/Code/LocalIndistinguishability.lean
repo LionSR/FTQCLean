@@ -18,9 +18,9 @@ Part 1, Section 2.4, Theorem 2.10.
 
 ## Main statements
 
-* `QCode.DistGE.reducedOn_eq`: for a code of distance at least `d` and a set `S` of fewer than
+* `QCode.DistGE.regionMatrix_eq`: for a code of distance at least `d` and a set `S` of fewer than
   `d` sites, normalized codewords have the same reduced state on `S`.
-* `QCode.DistGE.reducedOn_eq_of_card_le`: Theorem 2.10, for distance `2 t + 1` and at most `2 t`
+* `QCode.DistGE.regionMatrix_eq_of_card_le`: Theorem 2.10, for distance `2 t + 1` and at most `2 t`
   sites.
 * `QCode.DistGE.expectation_eq`: normalized codewords give the same expectation value to every
   operator supported on fewer than `d` sites.
@@ -37,11 +37,12 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {X : ι → Type*} [∀ i, F
 "fewer than `d` sites"): if the code `Q` has distance at least `d` and `S` is a set of fewer
 than `d` sites, then two codewords of equal norm have the same partial trace over the sites
 outside `S`; for normalized codewords this is the same reduced state on `S`. -/
-theorem DistGE.reducedOn_eq {Q : QCode (∀ i, X i)} {d : ℕ} (hQ : DistGE Q d) {S : Finset ι}
+theorem DistGE.regionMatrix_eq {Q : QCode (∀ i, X i)} {d : ℕ} (hQ : DistGE Q d) {S : Finset ι}
     (hS : S.card < d) {ψ₁ ψ₂ : (∀ i, X i) → ℂ} (h₁ : ψ₁ ∈ Q) (h₂ : ψ₂ ∈ Q)
     (hn : star ψ₁ ⬝ᵥ ψ₁ = star ψ₂ ⬝ᵥ ψ₂) :
-    reducedOn S (vecMulVec ψ₁ (star ψ₁)) = reducedOn S (vecMulVec ψ₂ (star ψ₂)) := by
-  obtain ⟨ρ₀, hρ₀⟩ := exists_reducedOn_vecMulVec_eq (hQ S hS)
+    ManyBody.regionMatrix (vecMulVec ψ₁ (star ψ₁)) S =
+      ManyBody.regionMatrix (vecMulVec ψ₂ (star ψ₂)) S := by
+  obtain ⟨ρ₀, hρ₀⟩ := exists_regionMatrix_vecMulVec_eq (hQ S hS)
   rw [hρ₀ ψ₁ h₁ ψ₁ h₁, hρ₀ ψ₂ h₂ ψ₂ h₂, hn]
 
 /-- **Local indistinguishability** (Trivedi, NAT3045 (2026), Part 1, Theorem 2.10): for a code
@@ -51,19 +52,21 @@ of distance `2 t + 1`, normalized codewords `ψ₁`, `ψ₂` satisfy
 The theorem holds for any register, not only for qubits, and only needs distance at least
 `2 t + 1`. The codewords are states, that is, unit vectors, as the proof's use of
 `⟨ψᵢ|ψᵢ⟩ = 1` presumes. -/
-theorem DistGE.reducedOn_eq_of_card_le {Q : QCode (∀ i, X i)} {t : ℕ}
+theorem DistGE.regionMatrix_eq_of_card_le {Q : QCode (∀ i, X i)} {t : ℕ}
     (hQ : DistGE Q (2 * t + 1)) {S : Finset ι} (hS : S.card ≤ 2 * t)
     {ψ₁ ψ₂ : (∀ i, X i) → ℂ} (h₁ : ψ₁ ∈ Q) (h₂ : ψ₂ ∈ Q) (hn₁ : star ψ₁ ⬝ᵥ ψ₁ = 1)
     (hn₂ : star ψ₂ ⬝ᵥ ψ₂ = 1) :
-    reducedOn S (vecMulVec ψ₁ (star ψ₁)) = reducedOn S (vecMulVec ψ₂ (star ψ₂)) :=
-  hQ.reducedOn_eq (Nat.lt_succ_of_le hS) h₁ h₂ (hn₁.trans hn₂.symm)
+    ManyBody.regionMatrix (vecMulVec ψ₁ (star ψ₁)) S =
+      ManyBody.regionMatrix (vecMulVec ψ₂ (star ψ₂)) S :=
+  hQ.regionMatrix_eq (Nat.lt_succ_of_le hS) h₁ h₂ (hn₁.trans hn₂.symm)
 
 /-- No measurement on fewer than `d` sites distinguishes normalized codewords of a code of
 distance at least `d`: every operator supported there has the same expectation value in both
 (Trivedi, NAT3045 (2026), Part 1, Section 2.4, the remark before Theorem 2.10 and the first
 step of its proof). -/
 theorem DistGE.expectation_eq {Q : QCode (∀ i, X i)} {d : ℕ} (hQ : DistGE Q d) {S : Finset ι}
-    (hS : S.card < d) {A : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hA : A ∈ supportedOperators X S)
+    (hS : S.card < d) {A : Matrix (∀ i, X i) (∀ i, X i) ℂ}
+    (hA : A ∈ ManyBody.supportedOperators X S)
     {ψ₁ ψ₂ : (∀ i, X i) → ℂ} (h₁ : ψ₁ ∈ Q) (h₂ : ψ₂ ∈ Q) (hn₁ : star ψ₁ ⬝ᵥ ψ₁ = 1)
     (hn₂ : star ψ₂ ⬝ᵥ ψ₂ = 1) :
     star ψ₁ ⬝ᵥ (A *ᵥ ψ₁) = star ψ₂ ⬝ᵥ (A *ᵥ ψ₂) := by

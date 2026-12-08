@@ -6,6 +6,8 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.CatState
 import FTQCLean.FT.GateTeleportation
 import FTQCLean.FT.Transversal
+import FTQCLean.FT.Threshold.StarCorrect
+import QICLean.Algebra.Kronecker.Vectors
 
 /-!
 # Measuring a Pauli operator with one ancilla and with a cat state
@@ -26,7 +28,7 @@ in the notes: a `Z` error flips the outcome but leaves the state correct, an `X`
 error does both.
 
 Registers. The joint state of data and ancilla is a function on pairs `(s, a)` of a data
-configuration `s` and an ancilla configuration `a`; product states are `FT.tensorState ψ φ`, and
+configuration `s` and an ancilla configuration `a`; product states are `FT.vecKronecker ψ φ`, and
 `FT.ancillaBranch Φ b` is the (unnormalized) data state `⟨b|Φ⟩` left after the ancilla outcome
 `b`. An ancilla-controlled family of data operators `M a` is the block-diagonal matrix
 `Matrix.blockDiagonal M`.
@@ -37,7 +39,7 @@ single error in the cat state).
 
 ## Main definitions
 
-* `FT.tensorState`, `FT.ancillaBranch`: product states and branches.
+* `FT.vecKronecker`, `FT.ancillaBranch`: product states and branches.
 * `FT.ctrlPow U a`: the data operator `⊗_i U_i^{a_i}` applied for the ancilla configuration `a`.
 
 ## Main statements
@@ -62,22 +64,9 @@ section General
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
-/-- The product state `ψ ⊗ φ` of a data state `ψ` and an ancilla state `φ`. -/
-def tensorState (ψ : m → ℂ) (φ : n → ℂ) : m × n → ℂ := fun p => ψ p.1 * φ p.2
-
 /-- The data state `⟨b|Φ⟩` left in the joint state `Φ` when the ancilla is found in the basis
 state `b` (unnormalized). -/
 def ancillaBranch (Φ : m × n → ℂ) (b : n) : m → ℂ := fun s => Φ (s, b)
-
-omit [DecidableEq m] [DecidableEq n] in
-/-- A Kronecker product acts factorwise on product states. -/
-theorem kronecker_mulVec_tensorState (A : Matrix m m ℂ) (B : Matrix n n ℂ) (ψ : m → ℂ)
-    (φ : n → ℂ) : (A ⊗ₖ B) *ᵥ tensorState ψ φ = tensorState (A *ᵥ ψ) (B *ᵥ φ) := by
-  funext p
-  simp only [tensorState, mulVec, dotProduct, kroneckerMap_apply,
-    Fintype.sum_prod_type, Finset.sum_mul_sum]
-  refine Finset.sum_congr rfl fun t _ => Finset.sum_congr rfl fun a _ => ?_
-  ring
 
 /-- The branch at the ancilla outcome `b` of the circuit that applies the ancilla-controlled
 operators `M a` to the data and then `H` to the ancilla, on the input `ψ ⊗ φ`, is
@@ -85,12 +74,12 @@ operators `M a` to the data and then `H` to the ancilla, on the input `ψ ⊗ φ
 and of `⟨b|Φ_out⟩`). -/
 theorem ancillaBranch_measure (H : Matrix n n ℂ) (M : n → Matrix m m ℂ) (ψ : m → ℂ)
     (φ : n → ℂ) (b : n) :
-    ancillaBranch (((1 ⊗ₖ H) * blockDiagonal M) *ᵥ tensorState ψ φ) b =
+    ancillaBranch (((1 ⊗ₖ H) * blockDiagonal M) *ᵥ vecKronecker ψ φ) b =
       ∑ a, (H b a * φ a) • (M a *ᵥ ψ) := by
   funext s
   simp only [ancillaBranch, ← mulVec_mulVec, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
   simp only [mulVec, dotProduct, kronecker_apply, blockDiagonal_apply, Fintype.sum_prod_type,
-    one_apply, tensorState, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
+    one_apply, vecKronecker, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
     ite_true]
   rw [Fintype.sum_eq_single s (fun x hx => by simp [Ne.symm hx])]
   simp only [ite_true, Finset.mul_sum]
@@ -125,9 +114,9 @@ variable {m : Type*} [Fintype m] [DecidableEq m]
 `½ (I + (−1)^a P) |ψ⟩` (Trivedi, NAT3045 (2026), Part 3, §2.2, the formula for `|Ψ_out⟩`). -/
 theorem oneAncilla_measurement (P : Matrix m m ℂ) (ψ : m → ℂ) (a : F2) :
     ancillaBranch (((1 ⊗ₖ Qubit.hadamard) * blockDiagonal (fun c : F2 => P ^ c.val) *
-        (1 ⊗ₖ Qubit.hadamard)) *ᵥ tensorState ψ GateTeleportation.ketZero) a =
+        (1 ⊗ₖ Qubit.hadamard)) *ᵥ vecKronecker ψ GateTeleportation.ketZero) a =
       (2 : ℂ)⁻¹ • ((1 + (-1 : ℂ) ^ a.val • P) *ᵥ ψ) := by
-  rw [← mulVec_mulVec, kronecker_mulVec_tensorState, one_mulVec,
+  rw [← mulVec_mulVec, kronecker_mulVec_vecKronecker, one_mulVec,
     GateTeleportation.hadamard_mulVec_ketZero, ancillaBranch_measure,
     show ∀ f : F2 → m → ℂ, ∑ x, f x = f 0 + f 1 from fun f => Fin.sum_univ_two f]
   have h2 : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 2⁻¹ := by
@@ -151,7 +140,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- The data operator `⊗_i U_i^{a_i}` that the transversal controlled gates apply when the cat
 qubits are in the configuration `a` (Trivedi, NAT3045 (2026), Part 3, §2.2). -/
 noncomputable def ctrlPow (U : ι → Matrix F2 F2 ℂ) (a : ι → F2) : Matrix (ι → F2) (ι → F2) ℂ :=
-  piKron fun i => U i ^ (a i).val
+  piKronecker fun i => U i ^ (a i).val
 
 /-- The sign `(−1)^x` of a bit. -/
 private noncomputable def sgn (x : F2) : ℂ := (-1) ^ x.val
@@ -187,7 +176,7 @@ theorem neg_one_pow_val_sum (b : ι → F2) :
 theorem transversalH_apply (b a : ι → F2) :
     Clifford.transversalH ι b a =
       ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι * (-1) ^ (b ⬝ᵥ a).val := by
-  simp only [Clifford.transversalH, piKron_apply, Qubit.hadamard, Matrix.smul_apply, of_apply,
+  simp only [Clifford.transversalH, piKronecker_apply, Qubit.hadamard, Matrix.smul_apply, of_apply,
     smul_eq_mul, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, sgn_mul_val]
   rw [prod_sgn]
   rfl
@@ -199,7 +188,7 @@ omit [DecidableEq ι] in
 
 omit [DecidableEq ι] in
 /-- The operator for the all-one configuration is `P = ⊗_i U_i`. -/
-@[simp] theorem ctrlPow_one (U : ι → Matrix F2 F2 ℂ) : ctrlPow U 1 = piKron U := by
+@[simp] theorem ctrlPow_one (U : ι → Matrix F2 F2 ℂ) : ctrlPow U 1 = piKronecker U := by
   simp [ctrlPow, show (1 : F2).val = 1 from rfl]
 
 /-- The cat-state circuit: transversal controlled gates from the cat qubits to the data, then
@@ -213,7 +202,7 @@ noncomputable def catCircuit (U : ι → Matrix F2 F2 ℂ) :
 private theorem catCircuit_branch_of_support (U : ι → Matrix F2 F2 ℂ) (ψ : (ι → F2) → ℂ)
     {φ : (ι → F2) → ℂ} {e f : ι → F2} (hef : e ≠ f) (hφ : ∀ a, a ≠ e → a ≠ f → φ a = 0)
     (b : ι → F2) :
-    ancillaBranch (catCircuit U *ᵥ tensorState ψ φ) b =
+    ancillaBranch (catCircuit U *ᵥ vecKronecker ψ φ) b =
       (Clifford.transversalH ι b e * φ e) • (ctrlPow U e *ᵥ ψ) +
         (Clifford.transversalH ι b f * φ f) • (ctrlPow U f *ᵥ ψ) := by
   rw [catCircuit, ancillaBranch_measure, Finset.sum_eq_add e f hef
@@ -225,9 +214,9 @@ private theorem catCircuit_branch_of_support (U : ι → Matrix F2 F2 ℂ) (ψ :
 §2.2, the formula for `⟨b|Φ_out⟩`). -/
 theorem catMeasurement [Nonempty ι] (U : ι → Matrix F2 F2 ℂ) (ψ : (ι → F2) → ℂ) (σ : F2)
     (b : ι → F2) :
-    ancillaBranch (catCircuit U *ᵥ tensorState ψ (catState ι σ)) b =
+    ancillaBranch (catCircuit U *ᵥ vecKronecker ψ (catState ι σ)) b =
       (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹) •
-        ((1 + ((-1 : ℂ) ^ σ.val * (-1) ^ hammingNorm b) • piKron U) *ᵥ ψ) := by
+        ((1 + ((-1 : ℂ) ^ σ.val * (-1) ^ hammingNorm b) • piKronecker U) *ᵥ ψ) := by
   rw [catCircuit_branch_of_support U ψ (zero_ne_one : (0 : ι → F2) ≠ 1)
     (fun a h0 h1 => catState_apply_of_ne h0 h1), transversalH_apply, transversalH_apply,
     catState_apply_zero, catState_apply_one, ctrlPow_zero, ctrlPow_one, dotProduct_zero,
@@ -244,10 +233,10 @@ outcome `b` is the correct post-measurement state for the opposite outcome,
 (Trivedi, NAT3045 (2026), Part 3, §2.2, case (ii)). -/
 theorem catMeasurement_Z_error (U : ι → Matrix F2 F2 ℂ) (ψ : (ι → F2) → ℂ) (j : ι)
     (b : ι → F2) :
-    ancillaBranch (catCircuit U *ᵥ tensorState ψ (Pauli.toMatrix (Pauli.Z j) *ᵥ catState ι 0))
+    ancillaBranch (catCircuit U *ᵥ vecKronecker ψ (Pauli.toMatrix (Pauli.Z j) *ᵥ catState ι 0))
         b =
       (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹) •
-        ((1 + (-(-1 : ℂ) ^ hammingNorm b) • piKron U) *ᵥ ψ) := by
+        ((1 + (-(-1 : ℂ) ^ hammingNorm b) • piKronecker U) *ᵥ ψ) := by
   have : Nonempty ι := ⟨j⟩
   rw [toMatrix_Z_mulVec_catState, zero_add, catMeasurement, show (1 : F2).val = 1 from rfl,
     pow_one, neg_one_mul]
@@ -255,7 +244,7 @@ theorem catMeasurement_Z_error (U : ι → Matrix F2 F2 ℂ) (ψ : (ι → F2) �
 /-- The operator for the configuration `e_j` is the single-qubit operator `U_j` at qubit `j`. -/
 theorem ctrlPow_single (U : ι → Matrix F2 F2 ℂ) (j : ι) :
     ctrlPow U (Pi.single j 1) = Qubit.onSite j (U j) := by
-  rw [ctrlPow, Qubit.onSite]
+  rw [ctrlPow, Qubit.onSite_eq_piKronecker]
   congr 1
   funext i
   by_cases hij : i = j
@@ -264,8 +253,8 @@ theorem ctrlPow_single (U : ι → Matrix F2 F2 ℂ) (j : ι) :
 
 /-- The operator for the configuration `1 + e_j` is `P U_j` when `U_j² = 1`. -/
 theorem ctrlPow_one_add_single {U : ι → Matrix F2 F2 ℂ} {j : ι} (hU : U j * U j = 1) :
-    ctrlPow U (1 + Pi.single j 1) = piKron U * Qubit.onSite j (U j) := by
-  rw [ctrlPow, Qubit.onSite, piKron_mul]
+    ctrlPow U (1 + Pi.single j 1) = piKronecker U * Qubit.onSite j (U j) := by
+  rw [ctrlPow, Qubit.onSite_eq_piKronecker, piKronecker_mul]
   congr 1
   funext i
   by_cases hij : i = j
@@ -274,9 +263,10 @@ theorem ctrlPow_one_add_single {U : ι → Matrix F2 F2 ℂ} {j : ι} (hU : U j 
   · simp [hij, show (1 : F2).val = 1 from rfl]
 
 /-- `U_j` at qubit `j` commutes with `P = ⊗_i U_i`. -/
-theorem onSite_mul_piKron (U : ι → Matrix F2 F2 ℂ) (j : ι) :
-    Qubit.onSite j (U j) * piKron U = piKron U * Qubit.onSite j (U j) := by
-  rw [Qubit.onSite, piKron_mul, piKron_mul]
+theorem onSite_mul_piKronecker (U : ι → Matrix F2 F2 ℂ) (j : ι) :
+    Qubit.onSite j (U j) * piKronecker U = piKronecker U * Qubit.onSite j (U j) := by
+  simp only [Qubit.onSite_eq_piKronecker]
+  rw [piKronecker_mul, piKronecker_mul]
   congr 1
   funext i
   by_cases hij : i = j
@@ -289,12 +279,12 @@ the branch at outcome `b` is `± E` applied to the correct post-measurement stat
 error (Trivedi, NAT3045 (2026), Part 3, §2.2, case (i)). -/
 theorem catMeasurement_X_error {U : ι → Matrix F2 F2 ℂ} {j : ι} (hU : U j * U j = 1)
     (ψ : (ι → F2) → ℂ) (σ : F2) (b : ι → F2) :
-    ancillaBranch (catCircuit U *ᵥ tensorState ψ (Pauli.toMatrix (Pauli.X j) *ᵥ catState ι σ))
+    ancillaBranch (catCircuit U *ᵥ vecKronecker ψ (Pauli.toMatrix (Pauli.X j) *ᵥ catState ι σ))
         b =
       (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ *
           (-1) ^ (b j).val) •
         (Qubit.onSite j (U j) *ᵥ
-          ((1 + ((-1 : ℂ) ^ σ.val * (-1) ^ hammingNorm b) • piKron U) *ᵥ ψ)) := by
+          ((1 + ((-1 : ℂ) ^ σ.val * (-1) ^ hammingNorm b) • piKronecker U) *ᵥ ψ)) := by
   have : Nonempty ι := ⟨j⟩
   have hne : (Pi.single j 1 : ι → F2) ≠ 1 + Pi.single j 1 := by
     intro h
@@ -318,7 +308,7 @@ theorem catMeasurement_X_error {U : ι → Matrix F2 F2 ℂ} {j : ι} (hU : U j 
       (-1) ^ hammingNorm b * (-1) ^ (b j).val := by
     rw [← neg_one_pow_val_sum]
     exact sgn_add _ _
-  rw [h1, hsgn, ← onSite_mul_piKron, ← mulVec_mulVec, add_mulVec,
+  rw [h1, hsgn, ← onSite_mul_piKronecker, ← mulVec_mulVec, add_mulVec,
     one_mulVec, smul_mulVec, mulVec_add, mulVec_smul]
   module
 
@@ -328,14 +318,14 @@ of the opposite outcome: both the outcome and the state are wrong (Trivedi, NAT3
 Part 3, §2.2, case (iii)). -/
 theorem catMeasurement_Y_error {U : ι → Matrix F2 F2 ℂ} {j : ι} (hU : U j * U j = 1)
     (ψ : (ι → F2) → ℂ) (b : ι → F2) :
-    ancillaBranch (catCircuit U *ᵥ tensorState ψ (Pauli.toMatrix (Pauli.Y j) *ᵥ catState ι 0))
+    ancillaBranch (catCircuit U *ᵥ vecKronecker ψ (Pauli.toMatrix (Pauli.Y j) *ᵥ catState ι 0))
         b =
       (Complex.I * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ *
           (-1) ^ (b j).val) •
-        (Qubit.onSite j (U j) *ᵥ ((1 + (-(-1 : ℂ) ^ hammingNorm b) • piKron U) *ᵥ ψ)) := by
-  have hlin : tensorState ψ (Complex.I • (Pauli.toMatrix (Pauli.X j) *ᵥ catState ι (0 + 1))) =
-      Complex.I • tensorState ψ (Pauli.toMatrix (Pauli.X j) *ᵥ catState ι (0 + 1)) := by
-    funext p; simp [tensorState]; ring
+        (Qubit.onSite j (U j) *ᵥ ((1 + (-(-1 : ℂ) ^ hammingNorm b) • piKronecker U) *ᵥ ψ)) := by
+  have hlin : vecKronecker ψ (Complex.I • (Pauli.toMatrix (Pauli.X j) *ᵥ catState ι (0 + 1))) =
+      Complex.I • vecKronecker ψ (Pauli.toMatrix (Pauli.X j) *ᵥ catState ι (0 + 1)) := by
+    funext p; simp [vecKronecker]; ring
   have hbr : ∀ Φ : (ι → F2) × (ι → F2) → ℂ, ancillaBranch (Complex.I • Φ) b =
       Complex.I • ancillaBranch Φ b := fun Φ => rfl
   rw [toMatrix_Y_mulVec_catState, hlin, mulVec_smul, hbr, catMeasurement_X_error hU,

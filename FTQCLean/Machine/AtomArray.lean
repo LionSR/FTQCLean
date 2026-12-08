@@ -649,31 +649,6 @@ private theorem star_czPhase (e : Sym2 Q) (s : Q → F2) :
   | _ a b =>
     simp [czPhase_mk]
 
-private theorem isSupportedOn_diagonal [Fintype Q] {d : (Q → F2) → ℂ} {T : Finset Q}
-    (hd : ∀ σ τ : Q → F2, (∀ v ∈ T, σ v = τ v) → d σ = d τ) :
-    (Matrix.diagonal d).IsSupportedOn T := by
-  classical
-  refine ⟨fun σ τ ⟨v, _, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
-  · exact Matrix.diagonal_apply_ne d (fun h => hne (congrFun h v))
-  · have hiff : σ = τ ↔ σ' = τ' := by
-      constructor
-      · intro h
-        funext v
-        by_cases hv : v ∈ T
-        · rw [← h1 v hv, ← h2 v hv, h]
-        · exact h4 v hv
-      · intro h
-        funext v
-        by_cases hv : v ∈ T
-        · rw [h1 v hv, h2 v hv, h]
-        · exact h3 v hv
-    by_cases hst : σ = τ
-    · have hst' : σ' = τ' := hiff.mp hst
-      rw [hst, hst', Matrix.diagonal_apply_eq, Matrix.diagonal_apply_eq]
-      exact hd τ τ' h2
-    · have hst' : σ' ≠ τ' := mt hiff.mpr hst
-      rw [Matrix.diagonal_apply_ne d hst, Matrix.diagonal_apply_ne d hst']
-
 end RydbergPhase
 
 section RydbergHelpers
@@ -1256,8 +1231,8 @@ theorem weight_toPauliAut_le_one_of_unpaired (cfg : RydbergConfig Q) {P : Pauli 
 /-- **General operator support non-spreading**: conjugating any register operator `E` supported on
 `T` by the global Rydberg CZ unitary yields an operator supported on `T ∪ T.image cfg.partner`. -/
 theorem isSupportedOn_conj (cfg : RydbergConfig Q) {E : Matrix (Q → F2) (Q → F2) ℂ}
-    {T : Finset Q} (hE : E.IsSupportedOn T) :
-    (cfg.toMatrix * E * cfg.toMatrixᴴ).IsSupportedOn (T ∪ T.image cfg.partner) := by
+    {T : Finset Q} (hE : ManyBody.IsSupportedOn E T) :
+    ManyBody.IsSupportedOn (cfg.toMatrix * E * cfg.toMatrixᴴ) (T ∪ T.image cfg.partner) := by
   classical
   let T' : Finset Q := T ∪ T.image cfg.partner
   let pairsIn : Finset (Sym2 Q) := cfg.pairs.filter fun e => ∀ q ∈ e, q ∈ T'
@@ -1324,7 +1299,7 @@ theorem isSupportedOn_conj (cfg : RydbergConfig Q) {E : Matrix (Q → F2) (Q →
     convert Matrix.diagonal_one with s
     simp only [dOut, ← Finset.prod_mul_distrib]
     exact Finset.prod_eq_one fun e _ => czPhase_mul_self e s
-  have hE' : E.IsSupportedOn T' := hE.mono Finset.subset_union_left
+  have hE' : ManyBody.IsSupportedOn E T' := hE.mono Finset.subset_union_left
   have hcomm : UOut * E = E * UOut := by
     ext σ τ
     rw [Matrix.diagonal_mul, Matrix.mul_diagonal]
@@ -1345,7 +1320,8 @@ theorem isSupportedOn_conj (cfg : RydbergConfig Q) {E : Matrix (Q → F2) (Q →
       ← Matrix.mul_assoc UIn E UOut, Matrix.mul_assoc (UIn * E) UOut (UOut * UInᴴ),
       ← Matrix.mul_assoc UOut UOut UInᴴ, hUOut_mul, Matrix.one_mul]
   rw [hconj]
-  have hUIn_supp : UIn.IsSupportedOn T' := isSupportedOn_diagonal fun σ τ h => by
+  have hUIn_supp : ManyBody.IsSupportedOn UIn T' :=
+      ManyBody.diagonal_mem_supportedOperators (X := fun _ : Q ↦ F2) fun σ τ h => by
     refine Finset.prod_congr rfl fun e he => ?_
     have hin := (Finset.mem_filter.mp he).2
     induction e using Sym2.ind with
@@ -1369,7 +1345,7 @@ theorem opWeight_conj_le_two_mul (cfg : RydbergConfig Q) (E : Matrix (Q → F2) 
 /-- Any register operator supported solely on unpaired atoms commutes with (and is fixed under
 conjugation by) the global Rydberg CZ unitary. -/
 theorem conj_eq_self_of_unpaired (cfg : RydbergConfig Q) {E : Matrix (Q → F2) (Q → F2) ℂ}
-    {T : Finset Q} (hE : E.IsSupportedOn T) (hT : ∀ q ∈ T, ∀ e ∈ cfg.pairs, q ∉ e) :
+    {T : Finset Q} (hE : ManyBody.IsSupportedOn E T) (hT : ∀ q ∈ T, ∀ e ∈ cfg.pairs, q ∉ e) :
     cfg.toMatrix * E * cfg.toMatrixᴴ = E := by
   have hcomm : cfg.toMatrix * E = E * cfg.toMatrix := by
     ext σ τ
@@ -1391,7 +1367,7 @@ theorem conj_eq_self_of_unpaired (cfg : RydbergConfig Q) {E : Matrix (Q → F2) 
 /-- Conjugating an operator supported on a single unpaired atom by a global Rydberg CZ pulse
 preserves weight `≤ 1`. -/
 theorem opWeight_conj_le_one_of_unpaired (cfg : RydbergConfig Q)
-    {E : Matrix (Q → F2) (Q → F2) ℂ} {q : Q} (hE : E.IsSupportedOn {q})
+    {E : Matrix (Q → F2) (Q → F2) ℂ} {q : Q} (hE : ManyBody.IsSupportedOn E {q})
     (hq : ∀ e ∈ cfg.pairs, q ∉ e) :
     (cfg.toMatrix * E * cfg.toMatrixᴴ).opWeight ≤ 1 := by
   rw [cfg.conj_eq_self_of_unpaired hE (fun x hx => Finset.mem_singleton.mp hx ▸ hq)]
@@ -1406,8 +1382,8 @@ theorem isSupportedOn_conj_transversalCZ {ι : Type*} [Fintype ι] [DecidableEq 
     (cfg : RydbergConfig (Bool × ι))
     (hpairs : cfg.pairs = Finset.univ.image fun i : ι => s((false, i), (true, i)))
     {E : Matrix (Bool × ι → F2) (Bool × ι → F2) ℂ} {T : Finset (Bool × ι)}
-    (hE : E.IsSupportedOn T) :
-    (cfg.toMatrix * E * cfg.toMatrixᴴ).IsSupportedOn
+    (hE : ManyBody.IsSupportedOn E T) :
+    ManyBody.IsSupportedOn (cfg.toMatrix * E * cfg.toMatrixᴴ)
       (T.image (fun p => (false, p.2)) ∪ T.image (fun p => (true, p.2))) := by
   refine (cfg.isSupportedOn_conj hE).mono ?_
   intro p hp

@@ -5,7 +5,8 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.FT.Location.FaultExpansion
-import FTQCLean.Quantum.Register.Basic
+import FTQCLean.Quantum.Register.PiKronecker
+import QICLean.ManyBody.Sites.Product.ProductVector
 
 /-!
 # Fault-tolerance conditions for gadgets
@@ -64,7 +65,7 @@ output `∑_k ∑_c D_k W_c u v† W_c† D_k†` of the gadget `W` on `u v†`.
   holds for Pauli faults (the linearity remark of the notes).
 -/
 
-open Matrix Finset
+open Matrix Finset QuantumCircuit
 
 namespace FT
 
@@ -191,10 +192,6 @@ section Blocks
 
 variable {Xb Λb Kb Bb : Type*}
 
-/-- The product vector `⊗_b u b` of a family of vectors on the blocks `β`. -/
-def prodVec [Fintype β] (u : β → Xb → ℂ) : (β → Xb) → ℂ :=
-  fun x => ∏ b, u b (x b)
-
 /-- The register of the blocks `β`, each a copy of the register `R` of one block: the states
 with at most `r b` errors on the block `b` are spanned by the product states whose factor on `b`
 has at most `r b` errors, and the ideal decoder decodes every block (Trivedi, NAT3045 (2026),
@@ -202,8 +199,8 @@ Part 3, §1.2: `P_r` on several blocks). -/
 def CodeReg.pi [Fintype β] (R : CodeReg Xb Λb Kb Unit) :
     CodeReg (β → Xb) (β → Λb) (β → Kb) β where
   err r := Submodule.span ℂ
-    {w | ∃ u : β → Xb → ℂ, (∀ b, u b ∈ R.err fun _ => r b) ∧ w = prodVec u}
-  dec k := Matrix.piKron fun b => R.dec (k b)
+    {w | ∃ u : β → Xb → ℂ, (∀ b, u b ∈ R.err fun _ => r b) ∧ w = productVector u}
+  dec k := Matrix.piKronecker fun b => R.dec (k b)
 
 /-- The layer of error correction made of the single-block gadget `E` applied to every block
 side by side: with `σ b` faults on the block `b`, it realizes the tensor products of Kraus
@@ -211,25 +208,9 @@ families realized by `E` with `σ b` faults (Trivedi, NAT3045 (2026), Part 3, §
 def Gadget.pi [Fintype β] (E : Gadget (Unit → ℕ) Xb Xb Bb) :
     Gadget (β → ℕ) (β → Xb) (β → Xb) (β → Bb) :=
   fun σ => {W | ∃ V : β → Bb → Matrix Xb Xb ℂ, (∀ b, V b ∈ E fun _ => σ b) ∧
-    W = fun c => Matrix.piKron fun b => V b (c b)}
+    W = fun c => Matrix.piKronecker fun b => V b (c b)}
 
 variable [Fintype β] [DecidableEq β]
-
-/-- A tensor product of operators acts factorwise on a product vector. -/
-theorem piKron_mulVec_prodVec {Yb : Type*} [Fintype Xb] (M : β → Matrix Yb Xb ℂ)
-    (u : β → Xb → ℂ) :
-    Matrix.piKron M *ᵥ prodVec u = prodVec fun b => M b *ᵥ u b := by
-  funext y
-  simp only [mulVec, dotProduct, Matrix.piKron_apply, prodVec, ← Finset.prod_mul_distrib]
-  exact (Fintype.prod_sum fun b x => M b (y b) x * u b x).symm
-
-omit [DecidableEq β] in
-/-- A basis state of several blocks is the product of basis states of the blocks. -/
-theorem single_eq_prodVec [DecidableEq Xb] (x : β → Xb) :
-    (Pi.single x 1 : (β → Xb) → ℂ) = prodVec fun b => Pi.single (x b) 1 := by
-  funext y
-  simp only [prodVec, Pi.single_apply, Finset.prod_boole, Finset.mem_univ, true_implies,
-    funext_iff]
 
 section Sesquilinear
 
@@ -284,14 +265,15 @@ theorem decodeOut_eq_of_mem_span {B' : Type*} [Fintype B'] {S : Set (X → ℂ)}
 
 /-- The decoded output of blocks decoded and acted on separately, on product vectors, is the
 tensor product of the decoded outputs of the blocks. -/
-theorem decodeOut_piKron_prodVec (D : Kb → Matrix Λb Xb ℂ) (V : β → Bb → Matrix Xb Xb ℂ)
+theorem decodeOut_piKronecker_productVector (D : Kb → Matrix Λb Xb ℂ) (V : β → Bb → Matrix Xb Xb ℂ)
     (u v : β → Xb → ℂ) :
-    decodeOut (fun k : β → Kb => Matrix.piKron fun b => D (k b))
-        (fun c : β → Bb => Matrix.piKron fun b => V b (c b)) (prodVec u) (prodVec v) =
+    decodeOut (fun k : β → Kb => Matrix.piKronecker fun b => D (k b))
+        (fun c : β → Bb => Matrix.piKronecker fun b => V b (c b)) (productVector u)
+        (productVector v) =
       Matrix.of fun l l' => ∏ b, decodeOut D (V b) (u b) (v b) (l b) (l' b) := by
   ext l l'
-  simp only [decodeOut, Matrix.sum_apply, vecMulVec_apply, piKron_mulVec_prodVec, prodVec,
-    Pi.star_apply, star_prod, ← Finset.prod_mul_distrib, Matrix.of_apply]
+  simp only [decodeOut, Matrix.sum_apply, vecMulVec_apply, piKronecker_mulVec_productVector,
+    productVector, Pi.star_apply, star_prod, ← Finset.prod_mul_distrib, Matrix.of_apply]
   rw [Finset.prod_congr rfl fun b _ => Fintype.sum_prod_type'
     (f := fun k c => (D k *ᵥ (V b c *ᵥ u b)) (l b) * star ((D k *ᵥ (V b c *ᵥ v b)) (l' b))) |>.symm,
     Fintype.prod_sum, ← (Equiv.arrowProdEquivProdArrow β (fun _ => Kb) (fun _ => Bb)).symm.sum_comp,
@@ -314,21 +296,21 @@ theorem IsFTEC.pi {t : ℕ} {R : CodeReg Xb Λb Kb Unit} {E : Gadget (Unit → �
     refine Submodule.sum_mem _ fun x _ => ?_
     have hx : (Pi.single x (v x) : (β → Xb) → ℂ) = v x • Pi.single x 1 := by
       rw [← Pi.single_smul', smul_eq_mul, mul_one]
-    rw [hx, mulVec_smul, single_eq_prodVec, piKron_mulVec_prodVec]
+    rw [hx, mulVec_smul, ← productVector_single, piKronecker_mulVec_productVector]
     exact Submodule.smul_mem _ _ (Submodule.subset_span
       ⟨_, fun b => h.prop (fun _ => σ b) (fun _ => hσ b) _ (hV b) _ _, rfl⟩)
   correct σ r hrσ W hW u hu v hv := by
     obtain ⟨V, hV, rfl⟩ := hW
     refine decodeOut_eq_of_mem_span ?_ hu hv
     rintro _ ⟨u, hu, rfl⟩ _ ⟨v, hv, rfl⟩
-    have hid : decodeOut (R.pi (β := β)).dec (idK (β → Xb)) (prodVec u) (prodVec v) =
-        decodeOut (R.pi (β := β)).dec (fun c : β → Unit => Matrix.piKron fun b => idK Xb (c b))
-          (prodVec u) (prodVec v) := by
-      simp [decodeOut, idK, Matrix.piKron_one]
+    have hid : decodeOut (R.pi (β := β)).dec (idK (β → Xb)) (productVector u) (productVector v) =
+        decodeOut (R.pi (β := β)).dec (fun c : β → Unit => Matrix.piKronecker fun b => idK Xb (c b))
+          (productVector u) (productVector v) := by
+      simp [decodeOut, idK, Matrix.piKronecker_one]
     rw [hid]
-    change decodeOut (fun k : β → Kb => Matrix.piKron fun b => R.dec (k b)) _ _ _ =
-      decodeOut (fun k : β → Kb => Matrix.piKron fun b => R.dec (k b)) _ _ _
-    rw [decodeOut_piKron_prodVec, decodeOut_piKron_prodVec]
+    change decodeOut (fun k : β → Kb => Matrix.piKronecker fun b => R.dec (k b)) _ _ _ =
+      decodeOut (fun k : β → Kb => Matrix.piKronecker fun b => R.dec (k b)) _ _ _
+    rw [decodeOut_piKronecker_productVector, decodeOut_piKronecker_productVector]
     ext l l'
     simp only [Matrix.of_apply]
     refine Finset.prod_congr rfl fun b _ => ?_

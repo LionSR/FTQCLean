@@ -40,8 +40,8 @@ operator `V` and the sentence on transversal `V_L`), with §2.1 (transversal pha
 
 ## Main statements
 
-* `FT.Magic.piKron_offDiag_mulVec_apply`: `W^{⊗n}` on a vector.
-* `FT.Magic.piKron_offDiag_mulVec_cosetState`: `W^{⊗n}` on coset states of constant weight
+* `FT.Magic.piKronecker_offDiag_mulVec_apply`: `W^{⊗n}` on a vector.
+* `FT.Magic.piKronecker_offDiag_mulVec_cosetState`: `W^{⊗n}` on coset states of constant weight
   modulo `4`.
 * `FT.Magic.transversal_offDiag_encodeOne`: on doubly even `C_X`, `W^{⊗n}` acts as the logical
   `offDiag (αⁿ) (cⁿ)`.
@@ -142,8 +142,6 @@ theorem vBarGate_eq : vBarGate = omega • (sGateᴴ * Matrix.pauliX) := by
 
 /-! ### Transversal off-diagonal gates on coset states -/
 
-private theorem sum_F2 (f : F2 → ℂ) : ∑ x, f x = f 0 + f 1 := Fin.sum_univ_two f
-
 omit [DecidableEq ι] in
 private theorem sum_val_eq_hammingNorm (x : ι → F2) : ∑ i, (x i).val = hammingNorm x := by
   simp only [hammingNorm, Finset.card_filter]
@@ -161,15 +159,15 @@ private theorem hammingNorm_one_add_add (x : ι → F2) :
 
 /-- **A transversal off-diagonal gate on a vector.** `(W^{⊗n} ψ)(s) = αⁿ c^{|s|} ψ(s + 1)` for
 `W = α|0⟩⟨1| + αc|1⟩⟨0|` (Trivedi, NAT3045 (2026), Part 3, §2.3). -/
-theorem piKron_offDiag_mulVec_apply (α c : ℂ) (ψ : (ι → F2) → ℂ) (s : ι → F2) :
-    ((Matrix.piKron fun _ : ι ↦ offDiag α c) *ᵥ ψ) s =
+theorem piKronecker_offDiag_mulVec_apply (α c : ℂ) (ψ : (ι → F2) → ℂ) (s : ι → F2) :
+    ((Matrix.piKronecker fun _ : ι ↦ offDiag α c) *ᵥ ψ) s =
       α ^ Fintype.card ι * c ^ hammingNorm s * ψ (s + 1) := by
   rw [mulVec, dotProduct, Finset.sum_eq_single (s + 1)]
-  · rw [Matrix.piKron_apply]
+  · rw [Matrix.piKronecker_apply]
     simp only [offDiag_apply, Pi.add_apply, Pi.one_apply, ite_true, Finset.prod_mul_distrib,
       Finset.prod_const, Finset.card_univ, Finset.prod_pow_eq_pow_sum, sum_val_eq_hammingNorm]
   · intro t _ ht
-    rw [Matrix.piKron_apply, Finset.prod_eq_zero_iff.2, zero_mul]
+    rw [Matrix.piKronecker_apply, Finset.prod_eq_zero_iff.2, zero_mul]
     by_contra h
     push Not at h
     exact ht (funext fun i ↦ by
@@ -183,12 +181,12 @@ theorem piKron_offDiag_mulVec_apply (α c : ℂ) (ψ : (ι → F2) → ℂ) (s :
 /-- **A transversal off-diagonal gate on coset states.** If `c⁴ = 1` and every vector of
 `v + C_X` has the weight of `v` modulo `4`, then `W^{⊗n}|v + 1 + C_X⟩ = αⁿ c^{|v|}|v + C_X⟩`
 (Trivedi, NAT3045 (2026), Part 3, §2.3). -/
-theorem piKron_offDiag_mulVec_cosetState (C : CSSCode ι) {α c : ℂ} (hc : c ^ 4 = 1)
+theorem piKronecker_offDiag_mulVec_cosetState (C : CSSCode ι) {α c : ℂ} (hc : c ^ 4 = 1)
     {v : ι → F2} (hv : ∀ x ∈ C.C_X, hammingNorm (v + x) % 4 = hammingNorm v % 4) :
-    (Matrix.piKron fun _ : ι ↦ offDiag α c) *ᵥ C.cosetState (v + 1) =
+    (Matrix.piKronecker fun _ : ι ↦ offDiag α c) *ᵥ C.cosetState (v + 1) =
       (α ^ Fintype.card ι * c ^ hammingNorm v) • C.cosetState v := by
   funext s
-  rw [piKron_offDiag_mulVec_apply, Pi.smul_apply, smul_eq_mul]
+  rw [piKronecker_offDiag_mulVec_apply, Pi.smul_apply, smul_eq_mul]
   simp only [CSSCode.cosetState]
   have hsub : s + 1 - (v + 1) = s - v := by abel
   rw [hsub]
@@ -208,12 +206,12 @@ theorem piKron_offDiag_mulVec_cosetState (C : CSSCode ι) {α c : ℂ} (hc : c ^
 logical gate `αⁿ|0_L⟩⟨1_L| + αⁿcⁿ|1_L⟩⟨0_L|` (Trivedi, NAT3045 (2026), Part 3, §2.3). -/
 theorem transversal_offDiag_encodeOne (C : CSSCode ι)
     (hDE : ∀ x ∈ C.C_X, 4 ∣ hammingNorm x) {α c : ℂ} (hc : c ^ 4 = 1) (ψ : F2 → ℂ) :
-    (Matrix.piKron fun _ : ι ↦ offDiag α c) *ᵥ C.encodeOne ψ =
+    (Matrix.piKronecker fun _ : ι ↦ offDiag α c) *ᵥ C.encodeOne ψ =
       C.encodeOne (offDiag (α ^ Fintype.card ι) (c ^ Fintype.card ι) *ᵥ ψ) := by
-  have h0 := piKron_offDiag_mulVec_cosetState C (α := α) hc (v := 0) fun x hx ↦ by
+  have h0 := piKronecker_offDiag_mulVec_cosetState C (α := α) hc (v := 0) fun x hx ↦ by
     rw [zero_add, hammingNorm_zero, Nat.zero_mod]
     exact Nat.mod_eq_zero_of_dvd (hDE x hx)
-  have h1 := piKron_offDiag_mulVec_cosetState C (α := α) hc (v := 1) fun x hx ↦ by
+  have h1 := piKronecker_offDiag_mulVec_cosetState C (α := α) hc (v := 1) fun x hx ↦ by
     have h := hammingNorm_one_add_add x
     obtain ⟨k, hk⟩ := hDE x hx
     have h' := hammingNorm_one_add_add (0 : ι → F2)
@@ -227,7 +225,7 @@ theorem transversal_offDiag_encodeOne (C : CSSCode ι)
   rw [hn, ← mul_pow] at h1
   rw [hammingNorm_zero, pow_zero, mul_one] at h0
   simp only [CSSCode.encodeOne, mulVec_add, mulVec_smul, h0, h1, mulVec, dotProduct,
-    sum_F2, offDiag_apply]
+    F2.sum_univ_two, offDiag_apply]
   simp only [show (0 : F2) + 1 = 1 from rfl, show (1 : F2) + 1 = 0 from rfl,
     show (1 : F2) ≠ 0 by decide, show (0 : F2) ≠ 1 by decide, ite_true, ite_false,
     ZMod.val_zero, show (1 : F2).val = 1 from rfl, pow_zero, pow_one, mul_one, zero_mul, zero_add,
@@ -241,7 +239,7 @@ theorem transversal_offDiag_encodeOne (C : CSSCode ι)
 `|1_L⟩ = X^{⊗n}|0_L⟩` (Trivedi, NAT3045 (2026), Part 3, §2.3). -/
 theorem transversal_vGate_encodeOne_of_mod_eight_eq_one (C : CSSCode ι)
     (hDE : ∀ x ∈ C.C_X, 4 ∣ hammingNorm x) (hn : Fintype.card ι % 8 = 1) (ψ : F2 → ℂ) :
-    (Matrix.piKron fun _ : ι ↦ vGate) *ᵥ C.encodeOne ψ = C.encodeOne (vGate *ᵥ ψ) := by
+    (Matrix.piKronecker fun _ : ι ↦ vGate) *ᵥ C.encodeOne ψ = C.encodeOne (vGate *ᵥ ψ) := by
   rw [vGate_eq_offDiag, transversal_offDiag_encodeOne C hDE Complex.I_pow_four]
   rw [← Nat.div_add_mod (Fintype.card ι) 8, hn, pow_add, pow_mul, omegaBar_pow_eight, pow_add,
     pow_mul, show Complex.I ^ 8 = 1 by rw [show (8 : ℕ) = 4 * 2 from rfl, pow_mul,
@@ -256,7 +254,7 @@ theorem transversal_vGate_encodeOne_of_mod_eight_eq_one (C : CSSCode ι)
 `S`; for `n ≡ 7 (mod 8)`, as for the `[[7, 1, 3]]` code, `V^{⊗n}` is `V̄_L = X_L V_L X_L`. -/
 theorem transversal_vGate_encodeOne_of_mod_eight_eq_seven (C : CSSCode ι)
     (hDE : ∀ x ∈ C.C_X, 4 ∣ hammingNorm x) (hn : Fintype.card ι % 8 = 7) (ψ : F2 → ℂ) :
-    (Matrix.piKron fun _ : ι ↦ vGate) *ᵥ C.encodeOne ψ = C.encodeOne (vBarGate *ᵥ ψ) := by
+    (Matrix.piKronecker fun _ : ι ↦ vGate) *ᵥ C.encodeOne ψ = C.encodeOne (vBarGate *ᵥ ψ) := by
   rw [vGate_eq_offDiag, transversal_offDiag_encodeOne C hDE Complex.I_pow_four, vBarGate]
   congr 3
   · rw [← Nat.div_add_mod (Fintype.card ι) 8, hn, pow_add, pow_mul, omegaBar_pow_eight, one_pow,
@@ -276,7 +274,7 @@ theorem transversal_vGate_encodeOne_of_mod_eight_eq_seven (C : CSSCode ι)
 (Trivedi, NAT3045 (2026), Part 3, §2.3, corrected as in the module docstring). -/
 theorem transversal_vBarGate_encodeOne_of_mod_eight_eq_seven (C : CSSCode ι)
     (hDE : ∀ x ∈ C.C_X, 4 ∣ hammingNorm x) (hn : Fintype.card ι % 8 = 7) (ψ : F2 → ℂ) :
-    (Matrix.piKron fun _ : ι ↦ vBarGate) *ᵥ C.encodeOne ψ = C.encodeOne (vGate *ᵥ ψ) := by
+    (Matrix.piKronecker fun _ : ι ↦ vBarGate) *ᵥ C.encodeOne ψ = C.encodeOne (vGate *ᵥ ψ) := by
   have hc : (-Complex.I) ^ 4 = 1 := by rw [neg_pow, Complex.I_pow_four]; norm_num
   rw [vBarGate, transversal_offDiag_encodeOne C hDE hc, vGate_eq_offDiag]
   congr 3
@@ -298,7 +296,7 @@ theorem transversal_vBarGate_encodeOne_of_mod_eight_eq_seven (C : CSSCode ι)
 **Local fix (transversal `V`):** the notes state `V_L = V^{⊗7}`; with transversal `S` acting
 as `S_L†` on this code (§2.1), `V^{⊗7} = e^{iπ/4} S_L† X_L = V̄_L`. -/
 theorem steane_transversal_vGate (ψ : F2 → ℂ) :
-    (Matrix.piKron fun _ : Fin 7 ↦ vGate) *ᵥ Steane713.css.encodeOne ψ =
+    (Matrix.piKronecker fun _ : Fin 7 ↦ vGate) *ᵥ Steane713.css.encodeOne ψ =
       Steane713.css.encodeOne (vBarGate *ᵥ ψ) :=
   transversal_vGate_encodeOne_of_mod_eight_eq_seven _
     (fun x hx ↦ Steane713.isDoublyEven x hx) (by simp) ψ
@@ -307,7 +305,7 @@ theorem steane_transversal_vGate (ψ : F2 → ℂ) :
 `V̄^{⊗7} = (e^{iπ/4} S† X)^{⊗7}` acts as the logical `V_L` (Trivedi, NAT3045 (2026), Part 3,
 §2.3, corrected as in `FT.Magic.steane_transversal_vGate`). -/
 theorem steane_transversal_vBarGate (ψ : F2 → ℂ) :
-    (Matrix.piKron fun _ : Fin 7 ↦ vBarGate) *ᵥ Steane713.css.encodeOne ψ =
+    (Matrix.piKronecker fun _ : Fin 7 ↦ vBarGate) *ᵥ Steane713.css.encodeOne ψ =
       Steane713.css.encodeOne (vGate *ᵥ ψ) :=
   transversal_vBarGate_encodeOne_of_mod_eight_eq_seven _
     (fun x hx ↦ Steane713.isDoublyEven x hx) (by simp) ψ

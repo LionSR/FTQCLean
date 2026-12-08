@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.ZMod.Basic
+import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # The field with two elements
@@ -48,6 +49,11 @@ theorem vec_add_self {ι : Type*} (a : ι → F2) : a + a = 0 :=
 /-- An element of `F2` is zero or one. -/
 theorem eq_zero_or_eq_one (a : F2) : a = 0 ∨ a = 1 := by
   revert a; decide
+
+/-- A sum over the two elements of `F2`; the `F2` spelling of `Fin.sum_univ_two`, which `rw`
+cannot apply to `ZMod 2` directly. -/
+theorem sum_univ_two {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ x, f x = f 0 + f 1 :=
+  Fin.sum_univ_two f
 
 /-- An element of `F2` different from zero is one. -/
 theorem eq_one_of_ne_zero {a : F2} (h : a ≠ 0) : a = 1 :=

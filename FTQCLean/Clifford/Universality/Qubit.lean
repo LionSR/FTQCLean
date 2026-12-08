@@ -95,15 +95,10 @@ theorem toFin2_rot (θ : ℝ) : toFin2 (rot θ) = su2Diag (2 * θ) := by
   rw [toFin2_eq]
   simp [rot, su2Diag, show (1 : F2).val = 1 from rfl]
 
-/-- `(1/√2)² = 1/2`. -/
-private theorem inv_sqrt_two_sq :
-    ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
 /-- The Hadamard matrix is an involution. -/
 theorem hadamardFin2_mul_self : hadamardFin2 * hadamardFin2 = 1 := by
-  have h := inv_sqrt_two_sq
+  have h : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
+    rw [one_div]; exact Complex.invSqrtTwo_mul_self
   ext i j; fin_cases i <;> fin_cases j <;>
     simp [hadamardFin2, mul_apply, Fin.sum_univ_two] <;> linear_combination 2 * h
 
@@ -147,7 +142,8 @@ theorem su2Diag_eq_cos_sin (θ : ℝ) :
 /-- Conjugating a `Z` rotation by the Hadamard gate gives an `X` rotation. -/
 theorem hadamardFin2_mul_su2Diag_mul (θ : ℝ) :
     hadamardFin2 * su2Diag θ * hadamardFin2 = su2Xrot θ := by
-  have h := inv_sqrt_two_sq
+  have h : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
+    rw [one_div]; exact Complex.invSqrtTwo_mul_self
   rw [su2Diag_eq_cos_sin, hadamardFin2, su2Xrot, mul_fin_two, mul_fin_two]
   refine mat2_eq ?_ ?_ ?_ ?_ <;>
     first

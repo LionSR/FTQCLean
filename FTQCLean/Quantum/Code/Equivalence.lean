@@ -111,10 +111,10 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {X : ι → Type*} [∀ i, F
 distance bounds as the code. -/
 theorem distGE_map_iff {Q : QCode (∀ i, X i)} {W : Matrix (∀ i, X i) (∀ i, X i) ℂ}
     (hW : Wᴴ * W = 1)
-    (h₁ : ∀ (S : Finset ι) (E : Matrix (∀ i, X i) (∀ i, X i) ℂ), E.IsSupportedOn S →
-      ∃ T : Finset ι, T.card ≤ S.card ∧ (Wᴴ * E * W).IsSupportedOn T)
-    (h₂ : ∀ (S : Finset ι) (E : Matrix (∀ i, X i) (∀ i, X i) ℂ), E.IsSupportedOn S →
-      ∃ T : Finset ι, T.card ≤ S.card ∧ (W * E * Wᴴ).IsSupportedOn T) {d : ℕ} :
+    (h₁ : ∀ (S : Finset ι) (E : Matrix (∀ i, X i) (∀ i, X i) ℂ), ManyBody.IsSupportedOn E S →
+      ∃ T : Finset ι, T.card ≤ S.card ∧ ManyBody.IsSupportedOn (Wᴴ * E * W) T)
+    (h₂ : ∀ (S : Finset ι) (E : Matrix (∀ i, X i) (∀ i, X i) ℂ), ManyBody.IsSupportedOn E S →
+      ∃ T : Finset ι, T.card ≤ S.card ∧ ManyBody.IsSupportedOn (W * E * Wᴴ) T) {d : ℕ} :
     DistGE (Q.map W.mulVecLin) d ↔ DistGE Q d := by
   constructor
   · intro h S hS F hF
@@ -128,55 +128,40 @@ theorem distGE_map_iff {Q : QCode (∀ i, X i)} {W : Matrix (∀ i, X i) (∀ i,
 omit [∀ i, Fintype (X i)] [∀ i, DecidableEq (X i)] in
 /-- A product operator splits along the cut of the register at `S` as the Kronecker product
 of its factors on `S` and its factors off `S`. -/
-theorem piKron_eq_reindex_kronecker (S : Finset ι) (U : ∀ i, Matrix (X i) (X i) ℂ) :
-    piKron U = reindex (Register.cut X S).symm (Register.cut X S).symm
-      (piKron (fun i : {i // i ∈ S} ↦ U i) ⊗ₖ piKron (fun i : {i // i ∉ S} ↦ U i)) := by
-  ext σ τ
-  simp only [piKron_apply, reindex_apply, Equiv.symm_symm, submatrix_apply, kroneckerMap_apply,
-    Register.cut_apply_fst, Register.cut_apply_snd]
-  convert (Fintype.prod_subtype_mul_prod_subtype (· ∈ S) fun i ↦ U i (σ i) (τ i)).symm
+theorem piKronecker_eq_reindex_kronecker (S : Finset ι) (U : ∀ i, Matrix (X i) (X i) ℂ) :
+    piKronecker U = reindex (ManyBody.cutEquiv X S).symm (ManyBody.cutEquiv X S).symm
+      (piKronecker (fun i : {i // i ∈ S} ↦ U i) ⊗ₖ piKronecker (fun i : {i // i ∉ S} ↦ U i)) := by
+  rw [← ManyBody.reindex_cutEquiv_piKronecker, ← reindex_symm, Equiv.symm_apply_apply]
 
 /-- Conjugating `K ⊗ 1` by product operators whose factors are mutually inverse gives an
 operator of the form `K' ⊗ 1` again. -/
-theorem piKron_mul_placeOn_mul_piKron (S : Finset ι) {U V : ∀ i, Matrix (X i) (X i) ℂ}
+theorem piKronecker_mul_place_mul_piKronecker (S : Finset ι) {U V : ∀ i, Matrix (X i) (X i) ℂ}
     (hVU : ∀ i, V i * U i = 1)
     (K : Matrix (∀ i : {i // i ∈ S}, X i) (∀ i : {i // i ∈ S}, X i) ℂ) :
-    piKron V * placeOn S K * piKron U =
-      placeOn S
-        (piKron (fun i : {i // i ∈ S} ↦ V i) * K * piKron fun i : {i // i ∈ S} ↦ U i) := by
-  rw [piKron_eq_reindex_kronecker S V, piKron_eq_reindex_kronecker S U, placeOn, placeOn]
+    piKronecker V * ManyBody.place S K * piKronecker U =
+      ManyBody.place S
+        (piKronecker (fun i : {i // i ∈ S} ↦ V i) * K *
+          piKronecker fun i : {i // i ∈ S} ↦ U i) := by
+  rw [piKronecker_eq_reindex_kronecker S V, piKronecker_eq_reindex_kronecker S U, ManyBody.place,
+    ManyBody.place]
   simp only [reindex_apply, submatrix_mul_equiv, ← mul_kronecker_mul, Matrix.mul_one,
-    piKron_mul, hVU, piKron_one]
+    piKronecker_mul, hVU, piKronecker_one]
 
 /-- Conjugation by a product operator whose factors are mutually inverse preserves the
 support of an operator. -/
-theorem _root_.Matrix.IsSupportedOn.piKron_mul_mul_piKron {S : Finset ι}
-    {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E.IsSupportedOn S)
+theorem _root_.ManyBody.IsSupportedOn.piKronecker_mul_mul_piKronecker {S : Finset ι}
+    {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : ManyBody.IsSupportedOn E S)
     {U V : ∀ i, Matrix (X i) (X i) ℂ} (hVU : ∀ i, V i * U i = 1) :
-    (piKron V * E * piKron U).IsSupportedOn S := by
-  obtain ⟨K, rfl⟩ := Matrix.isSupportedOn_iff_exists_placeOn.mp hE
-  rw [piKron_mul_placeOn_mul_piKron S hVU]
-  exact Matrix.isSupportedOn_placeOn S _
+    ManyBody.IsSupportedOn (piKronecker V * E * piKronecker U) S := by
+  obtain ⟨K, rfl⟩ := ManyBody.mem_supportedOperators_iff_exists_eq_place.mp hE
+  rw [piKronecker_mul_place_mul_piKronecker S hVU]
+  exact ManyBody.place_mem_supportedOperators _
 
 end Register
 
 section Perm
 
 variable {ι α : Type*}
-
-/-- Relabelling the sites of an operator by a permutation `τ` moves its support `S` to the
-image of `S` under `τ`. -/
-theorem _root_.Matrix.IsSupportedOn.submatrix_comp_perm {S : Finset ι}
-    {E : Matrix (ι → α) (ι → α) ℂ} (hE : E.IsSupportedOn S) (τ : Equiv.Perm ι) :
-    (E.submatrix (fun x ↦ x ∘ τ) (fun x ↦ x ∘ τ)).IsSupportedOn (S.map τ.toEmbedding) := by
-  have hmem : ∀ v, τ v ∈ S.map τ.toEmbedding ↔ v ∈ S := fun v ↦ by simp
-  refine ⟨fun x y ⟨w, hw, hne⟩ ↦ hE.1 _ _ ⟨τ.symm w, ?_, by
-    change x (τ (τ.symm w)) ≠ y (τ (τ.symm w))
-    rwa [τ.apply_symm_apply]⟩,
-    fun x y x' y' h1 h2 h3 h4 ↦ hE.2 _ _ _ _ (fun v hv ↦ h1 _ ((hmem v).mpr hv))
-      (fun v hv ↦ h2 _ ((hmem v).mpr hv)) (fun v hv ↦ h3 _ (fun h ↦ hv ((hmem v).mp h)))
-      (fun v hv ↦ h4 _ (fun h ↦ hv ((hmem v).mp h)))⟩
-  rwa [← hmem, Equiv.apply_symm_apply]
 
 /-- The bijection `x ↦ x ∘ σ` of the configurations induced by a permutation of the sites. -/
 def sitePermEquiv (σ : Equiv.Perm ι) : (ι → α) ≃ (ι → α) :=
@@ -199,7 +184,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : Type*} [Fintype α] [D
 
 /-- The image of the code `Q` under the product operator `⨂ i, U i`. -/
 def localUnitary (U : ι → Matrix α α ℂ) (Q : QCode (ι → α)) : QCode (ι → α) :=
-  Q.map (piKron U).mulVecLin
+  Q.map (piKronecker U).mulVecLin
 
 /-- The image of the code `Q` under the permutation `σ` of the sites: the state `ψ` is sent to
 the state whose amplitude at a configuration `x` is the amplitude of `ψ` at `x ∘ σ`, so that
@@ -228,7 +213,7 @@ theorem permuteSites_eq_map (σ : Equiv.Perm ι) (Q : QCode (ι → α)) :
 /-- The local unitaries by `U = 1` act trivially. -/
 @[simp]
 theorem localUnitary_one (Q : QCode (ι → α)) : localUnitary (fun _ ↦ 1) Q = Q := by
-  rw [localUnitary, piKron_one, Matrix.mulVecLin_one, Submodule.map_id]
+  rw [localUnitary, piKronecker_one, Matrix.mulVecLin_one, Submodule.map_id]
 
 omit [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α] in
 /-- The trivial permutation of the sites acts trivially. -/
@@ -242,7 +227,7 @@ omit [DecidableEq α] in
 theorem localUnitary_localUnitary (U V : ι → Matrix α α ℂ) (Q : QCode (ι → α)) :
     localUnitary V (localUnitary U Q) = localUnitary (fun i ↦ V i * U i) Q := by
   rw [localUnitary, localUnitary, localUnitary, ← Submodule.map_comp, ← Matrix.mulVecLin_mul,
-    piKron_mul]
+    piKronecker_mul]
 
 omit [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α] in
 /-- Two permutations of the sites compose to the permutation by the product. -/
@@ -262,7 +247,7 @@ theorem localUnitary_permuteSites (σ : Equiv.Perm ι) (V : ι → Matrix α α 
   congr 1
   ext v x
   simp only [LinearMap.comp_apply, LinearMap.funLeft_apply, Matrix.mulVecLin_apply, mulVec,
-    dotProduct, piKron_apply]
+    dotProduct, piKronecker_apply]
   refine Fintype.sum_equiv (sitePermEquiv σ) _ _ fun y ↦ ?_
   rw [sitePermEquiv_apply, ← Equiv.prod_comp σ fun i ↦ V i (x i) (y i)]
   rfl
@@ -292,7 +277,8 @@ theorem IsEquivalent.finrank_eq {Q Q' : QCode (ι → α)} (h : IsEquivalent Q Q
     Module.finrank ℂ Q' = Module.finrank ℂ Q := by
   obtain ⟨σ, U, hU, rfl⟩ := h
   have hstar : ∀ i, (U i)ᴴ * U i = 1 := fun i ↦ Matrix.mem_unitaryGroup_iff'.mp (hU i)
-  have hL : (piKron U)ᴴ * piKron U = 1 := by simp [piKron_conjTranspose, piKron_mul, hstar]
+  have hL : (piKronecker U)ᴴ * piKronecker U = 1 := by
+    simp [conjTranspose_piKronecker, piKronecker_mul, hstar]
   rw [permuteSites_eq_map, finrank_map_of_isometry _ (conjTranspose_submatrix_one_mul _),
     localUnitary, finrank_map_of_isometry _ hL]
 
@@ -302,21 +288,22 @@ theorem IsEquivalent.distGE_iff {Q Q' : QCode (ι → α)} (h : IsEquivalent Q Q
   obtain ⟨σ, U, hU, rfl⟩ := h
   have hstar : ∀ i, (U i)ᴴ * U i = 1 := fun i ↦ Matrix.mem_unitaryGroup_iff'.mp (hU i)
   have hstar' : ∀ i, U i * (U i)ᴴ = 1 := fun i ↦ Matrix.mem_unitaryGroup_iff.mp (hU i)
-  have hL : (piKron U)ᴴ * piKron U = 1 := by simp [piKron_conjTranspose, piKron_mul, hstar]
+  have hL : (piKronecker U)ᴴ * piKronecker U = 1 := by
+    simp [conjTranspose_piKronecker, piKronecker_mul, hstar]
   rw [permuteSites_eq_map, distGE_map_iff (conjTranspose_submatrix_one_mul _), localUnitary,
     distGE_map_iff hL]
   · refine fun S E hE ↦ ⟨S, le_rfl, ?_⟩
-    rw [piKron_conjTranspose]
-    exact hE.piKron_mul_mul_piKron hstar
+    rw [conjTranspose_piKronecker]
+    exact hE.piKronecker_mul_mul_piKronecker hstar
   · refine fun S E hE ↦ ⟨S, le_rfl, ?_⟩
-    rw [piKron_conjTranspose]
-    exact hE.piKron_mul_mul_piKron hstar'
+    rw [conjTranspose_piKronecker]
+    exact hE.piKronecker_mul_mul_piKronecker hstar'
   · refine fun S E hE ↦ ⟨S.map σ.symm.toEmbedding, (Finset.card_map _).le, ?_⟩
     rw [conjTranspose_submatrix_one_mul_mul]
-    exact hE.submatrix_comp_perm σ.symm
+    exact hE.submatrix_equiv σ.symm
   · refine fun S E hE ↦ ⟨S.map σ.toEmbedding, (Finset.card_map _).le, ?_⟩
     rw [submatrix_one_mul_mul_conjTranspose]
-    exact hE.submatrix_comp_perm σ
+    exact hE.submatrix_equiv σ
 
 /-- Equivalent codes have the same distance (Gottesman, Proposition 2.13, p. 42). -/
 theorem IsEquivalent.distance_eq {Q Q' : QCode (ι → α)} (h : IsEquivalent Q Q') :

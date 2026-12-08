@@ -130,12 +130,6 @@ theorem eq_rotAxis_axisXZ {u v ψ : ℝ} (huv : u ^ 2 + v ^ 2 = 1)
 /-- The axis `a₃ X - a₁ Z`, orthogonal to `axisXZ a₁ a₃`. -/
 def axisXZPerp (a₁ a₃ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ := !![-(a₁ : ℂ), a₃; a₃, (a₁ : ℂ)]
 
-/-- `(1/√2)² = 1/2`. -/
-private theorem inv_sqrt_two_sq' :
-    ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
 /-- The rotation `D(π) = diag(-i, i)`. -/
 theorem su2Diag_pi : su2Diag Real.pi = !![-Complex.I, 0; 0, Complex.I] := by
   rw [su2Diag_eq_cos_sin, Real.cos_pi_div_two, Real.sin_pi_div_two]; simp
@@ -149,7 +143,8 @@ theorem su2Diag_neg_pi : su2Diag (-Real.pi) = !![Complex.I, 0; 0, -Complex.I] :=
 theorem clifford_conj_axisXZ (a₁ a₃ : ℝ) :
     hadamardFin2 * su2Diag Real.pi * axisXZ a₁ a₃ * (su2Diag (-Real.pi) * hadamardFin2) =
       axisXZPerp a₁ a₃ := by
-  have h : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ 2 = 1 / 2 := by rw [sq]; exact inv_sqrt_two_sq'
+  have h : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ 2 = 1 / 2 := by
+    rw [one_div]; exact Complex.invSqrtTwo_sq
   have hI := Complex.I_sq
   rw [su2Diag_pi, su2Diag_neg_pi, hadamardFin2, axisXZ, axisXZPerp]
   simp only [mul_fin_two]

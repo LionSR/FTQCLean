@@ -305,8 +305,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 /-- The one-qubit gate `K` on qubit `j` of the library is the QICLean placement of `K` at the
 site `j`. -/
 theorem onSite_eq_placeAt (j : ι) (K : Matrix F2 F2 ℂ) :
-    Qubit.onSite j K = placeAt (X := fun _ : ι ↦ F2) j K := by
-  rw [placeAt_eq_piKronecker]
+    Qubit.onSite j K = placeAt (X := fun _ : ι ↦ F2) j K :=
   rfl
 
 omit [Fintype ι] in

@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.NoisyCircuit
-import FTQCLean.Quantum.Channel.Operations
+import QICLean.Channel.KrausMap.KrausFamilyComp
+import QICLean.Channel.KrausMap.KrausFamilyMixture
 import FTQCLean.FT.PauliMeasurement
 
 /-!
@@ -49,20 +50,13 @@ open scoped Kronecker ComplexOrder
 
 namespace FT
 
-/-- The column matrix of a vector, as an operator from the one-dimensional space. -/
-def colOf {m : Type*} (v : m → ℂ) : Matrix m Unit ℂ := Matrix.of fun x _ ↦ v x
-
-theorem colOf_mul_one_mul_conjTranspose {m : Type*} (v : m → ℂ) :
-    colOf v * (1 : Matrix Unit Unit ℂ) * (colOf v)ᴴ = vecMulVec v (star v) := by
+/-- The column matrix of `v`, as an operator from the one-dimensional space, sandwiching the
+identity, is the projector `v v†`. -/
+theorem replicateCol_mul_one_mul_conjTranspose {m : Type*} (v : m → ℂ) :
+    replicateCol Unit v * (1 : Matrix Unit Unit ℂ) * (replicateCol Unit v)ᴴ =
+      vecMulVec v (star v) := by
   ext x y
-  simp [colOf, mul_apply, vecMulVec_apply]
-
-theorem vecMulVec_tensorState {m n : Type*} (ψ φ : m → ℂ) (a b : n → ℂ) :
-    vecMulVec (tensorState ψ a) (star (tensorState φ b)) =
-      vecMulVec ψ (star φ) ⊗ₖ vecMulVec a (star b) := by
-  ext ⟨x, k⟩ ⟨y, k'⟩
-  simp only [vecMulVec_apply, tensorState, Pi.star_apply, star_mul', kronecker_apply]
-  ring
+  simp [mul_apply, vecMulVec_apply]
 
 theorem kronecker_sum_right {m n p q ι : Type*} [Fintype ι] (A : Matrix m n ℂ)
     (B : ι → Matrix p q ℂ) : A ⊗ₖ ∑ c, B c = ∑ c, A ⊗ₖ B c := by
@@ -144,7 +138,8 @@ structure EffReal (Env : Type) [Fintype Env] [DecidableEq Env] (Φ : Finset (Fin
   /-- The effects of the measurement sum to `1`. -/
   sum_effect_meas : ∑ m, (meas m).effect = 1
   /-- An ideal preparation prepares `ψ ⊗ a c`. -/
-  init_good : 0 ∉ Φ → ∃ a : init.Index → Env → ℂ, ∀ c, init.op c = colOf (tensorState C.ψ (a c))
+  init_good : 0 ∉ Φ → ∃ a : init.Index → Env → ℂ, ∀ c,
+    init.op c = replicateCol Unit (vecKronecker C.ψ (a c))
   /-- An ideal gate has operators `U i ⊗ A c`. -/
   gate_good : ∀ i (hi : i < C.n), C.gateLoc hi ∉ Φ →
     ∃ A : (gate i).Index → Matrix Env Env ℂ, ∀ c, (gate i).op c = C.U i ⊗ₖ A c
@@ -198,7 +193,7 @@ theorem exists_state_eq_kronecker (r : C.EffReal Env ∅) {k : ℕ} (hk : k ≤ 
     refine ⟨∑ c, vecMulVec (a c) (star (a c)), ?_⟩
     rw [state, KrausFamily.map_apply, kronecker_sum_right]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
-    rw [ha, colOf_mul_one_mul_conjTranspose, vecMulVec_tensorState]
+    rw [ha, replicateCol_mul_one_mul_conjTranspose, vecMulVec_vecKronecker]
     rfl
   | succ k ih =>
     obtain ⟨ε, hε⟩ := ih (by omega)

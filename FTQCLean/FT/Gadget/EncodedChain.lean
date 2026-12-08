@@ -31,7 +31,7 @@ bad and with `ℓ` otherwise; conjugating every group by the unitary decoder giv
 on logical qubits and syndrome. At a good location the group is correct on inputs with the
 errors left by the preceding error correction, so that it is, on the syndromes these inputs
 can have, the ideal operation tensored with an operation on the syndrome
-(`FT.UnitaryReg.exists_conj_mul_filt_eq_kronecker`, `FT.UnitaryReg.exists_mul_eq_colOf`,
+(`FT.UnitaryReg.exists_conj_mul_filt_eq_kronecker`, `FT.UnitaryReg.exists_mul_eq_replicateCol`,
 `FT.UnitaryReg.trace_effect_mul_eq`); at a bad location it is an arbitrary channel. This is a
 realization of the effective circuit (`FT.Chain.effCircuit`, with the syndrome as environment)
 confined to `bad Φ` with the outcome distribution of the encoded circuit.
@@ -692,7 +692,7 @@ noncomputable def toEff : C.EffReal K (EncodedChain.bad own C.n t Φ) where
             R.ud_mul_conjTranspose]
     · simp_rw [effect_stdMeas, ← kronecker_sum_left, sum_single_self, one_kronecker_one]
   init_good h := by
-    obtain ⟨a, ha⟩ := R.exists_mul_eq_colOf C.norm_ψ r.prepRect (r.decodeOut_prepRect h)
+    obtain ⟨a, ha⟩ := R.exists_mul_eq_replicateCol C.norm_ψ r.prepRect (r.decodeOut_prepRect h)
     exact ⟨a, ha⟩
   gate_good i hi h := by
     have hnb : ¬ r.B (i + 1) := fun hb ↦ h ((EncodedChain.isBad_iff own C.n t Φ _).mp hb)

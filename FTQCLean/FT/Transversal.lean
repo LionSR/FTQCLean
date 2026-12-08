@@ -96,18 +96,17 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Product of single-site operators over a finite set `s` equals the Kronecker product placing
 `U i` on `s` and `1` outside `s`. -/
-private theorem noncommProd_onSite_eq_piKron (U : ι → Matrix F2 F2 ℂ) (s : Finset ι)
+private theorem noncommProd_onSite_eq_piKronecker (U : ι → Matrix F2 F2 ℂ) (s : Finset ι)
     (hcomm : (s : Set ι).Pairwise fun i j =>
       Commute (Qubit.onSite i (U i)) (Qubit.onSite j (U j))) :
     s.noncommProd (fun i => Qubit.onSite i (U i)) hcomm =
-      Matrix.piKron fun i => if i ∈ s then U i else 1 := by
+      Matrix.piKronecker fun i => if i ∈ s then U i else 1 := by
   induction s using Finset.induction with
   | empty =>
-    simp [Matrix.piKron_one]
+    simp [Matrix.piKronecker_one]
   | insert a s ha ih =>
     rw [Finset.noncommProd_insert_of_notMem s a _ _ ha, ih]
-    unfold Qubit.onSite
-    rw [Matrix.piKron_mul]
+    rw [Qubit.onSite_eq_piKronecker, Matrix.piKronecker_mul]
     congr 1
     funext i
     by_cases hia : i = a
@@ -118,25 +117,15 @@ private theorem noncommProd_onSite_eq_piKron (U : ι → Matrix F2 F2 ℂ) (s : 
 /-- Single-site matrices on distinct sites commute. -/
 private theorem pairwise_commute_onSite (U : ι → Matrix F2 F2 ℂ) :
     ((Finset.univ : Finset ι) : Set ι).Pairwise fun i j =>
-      Commute (Qubit.onSite i (U i)) (Qubit.onSite j (U j)) := by
-  intro i _ j _ hij
-  change Qubit.onSite i (U i) * Qubit.onSite j (U j) = Qubit.onSite j (U j) * Qubit.onSite i (U i)
-  unfold Qubit.onSite
-  rw [Matrix.piKron_mul, Matrix.piKron_mul]
-  congr 1
-  funext k
-  by_cases hki : k = i
-  · subst hki; simp [hij]
-  · by_cases hkj : k = j
-    · subst hkj; simp [hij.symm]
-    · simp [hki, hkj]
+      Commute (Qubit.onSite i (U i)) (Qubit.onSite j (U j)) :=
+  fun i _ j _ hij ↦ Qubit.onSite_mul_comm hij (U i) (U j)
 
-/-- The full Kronecker product `Matrix.piKron U` is the commuting product of `Qubit.onSite i (U i)`
-over all sites `i : ι`. -/
-private theorem piKron_eq_noncommProd_onSite (U : ι → Matrix F2 F2 ℂ) :
-    Matrix.piKron U =
+/-- The full Kronecker product `Matrix.piKronecker U` is the commuting product of
+`Qubit.onSite i (U i)` over all sites `i : ι`. -/
+private theorem piKronecker_eq_noncommProd_onSite (U : ι → Matrix F2 F2 ℂ) :
+    Matrix.piKronecker U =
       Finset.univ.noncommProd (fun i => Qubit.onSite i (U i)) (pairwise_commute_onSite U) := by
-  rw [noncommProd_onSite_eq_piKron]
+  rw [noncommProd_onSite_eq_piKronecker]
   congr 1
   funext i
   simp
@@ -213,46 +202,41 @@ variable {ι : Type*} [Fintype ι]
 /-- A single-block transversal operator `⨂ i, U i` applying a one-qubit matrix `U i` independently
 to each qubit `i` of the register (Gottesman, Definition 10.4). -/
 def transversal1 (U : ι → Matrix F2 F2 ℂ) : Matrix (ι → F2) (ι → F2) ℂ :=
-  Matrix.piKron U
+  Matrix.piKronecker U
 
 /-- A single-block transversal operator is unitary whenever each single-qubit factor is unitary. -/
 theorem transversal1_mem_unitaryGroup [DecidableEq ι] {U : ι → Matrix F2 F2 ℂ}
     (hU : ∀ i, U i ∈ Matrix.unitaryGroup F2 ℂ) :
     transversal1 U ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
   rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, transversal1,
-    Matrix.piKron_conjTranspose, Matrix.piKron_mul]
+    Matrix.conjTranspose_piKronecker, Matrix.piKronecker_mul]
   have h1 : (fun i => (U i)ᴴ * U i) = fun _ => (1 : Matrix F2 F2 ℂ) :=
     funext fun i => Unitary.star_mul_self_of_mem (hU i)
-  rw [h1, Matrix.piKron_one]
+  rw [h1, Matrix.piKronecker_one]
 
 /-- **Zero error spread of single-block transversal unitaries** (Gottesman, Chapter 10,
 Definition 10.4): conjugating an operator `E` supported on `T` by a transversal unitary
 `⨂ i, U i` yields an operator still supported on `T`. -/
 theorem isSupportedOn_conj_transversal1 [DecidableEq ι] {U : ι → Matrix F2 F2 ℂ}
     (hU : ∀ i, U i ∈ Matrix.unitaryGroup F2 ℂ) {E : Matrix (ι → F2) (ι → F2) ℂ}
-    {T : Finset ι} (hE : E.IsSupportedOn T) :
-    (transversal1 U * E * (transversal1 U)ᴴ).IsSupportedOn T := by
-  have hmem : E ∈ Submodule.span ℂ (Set.range fun B : (ι → Matrix F2 F2 ℂ) =>
-      Matrix.piKron fun i => if i ∈ T then B i else 1) := by
-    rw [← supportedOperators_eq_span_piKron (X := fun _ => F2) T]
+    {T : Finset ι} (hE : ManyBody.IsSupportedOn E T) :
+    ManyBody.IsSupportedOn (transversal1 U * E * (transversal1 U)ᴴ) T := by
+  have hmem : E ∈ Submodule.span ℂ {A | ∃ m : ι → Matrix F2 F2 ℂ, (∀ v ∉ T, m v = 1) ∧
+      A = Matrix.piKronecker m} := by
+    rw [← ManyBody.supportedOperators_toSubmodule_eq_span (X := fun _ => F2) T]
     exact hE
   clear hE
   induction hmem using Submodule.span_induction with
   | mem A hA =>
-    obtain ⟨B, rfl⟩ := hA
-    rw [transversal1, Matrix.piKron_conjTranspose, Matrix.piKron_mul, Matrix.piKron_mul]
-    have heq : (fun i => U i * (if i ∈ T then B i else 1) * (U i)ᴴ) =
-        fun i => if i ∈ T then U i * B i * (U i)ᴴ else 1 := by
-      funext i
-      by_cases hi : i ∈ T
-      · simp [hi]
-      · simp only [hi, ↓reduceIte, Matrix.mul_one]
-        exact Unitary.mul_star_self_of_mem (hU i)
-    rw [heq]
-    exact Matrix.isSupportedOn_piKron_ite T fun i => U i * B i * (U i)ᴴ
+    obtain ⟨B, hB, rfl⟩ := hA
+    rw [transversal1, Matrix.conjTranspose_piKronecker, Matrix.piKronecker_mul,
+      Matrix.piKronecker_mul]
+    refine ManyBody.piKronecker_mem_supportedOperators fun i hi ↦ ?_
+    rw [hB i hi, Matrix.mul_one]
+    exact Unitary.mul_star_self_of_mem (hU i)
   | zero =>
     simp only [Matrix.mul_zero, Matrix.zero_mul]
-    exact Matrix.IsSupportedOn.zero T
+    exact ManyBody.IsSupportedOn.zero T
   | add A B _ _ hA hB =>
     rw [Matrix.mul_add, Matrix.add_mul]
     exact hA.add hB
@@ -273,7 +257,7 @@ theorem opSupport_conj_transversal1 [DecidableEq ι] {U : ι → Matrix F2 F2 �
     have hback := isSupportedOn_conj_transversal1 hU'
       (Matrix.isSupportedOn_opSupport (transversal1 U * E * (transversal1 U)ᴴ))
     have htr : transversal1 (fun i => (U i)ᴴ) = (transversal1 U)ᴴ := by
-      rw [transversal1, transversal1, Matrix.piKron_conjTranspose]
+      rw [transversal1, transversal1, Matrix.conjTranspose_piKronecker]
     have hunit1 : (transversal1 U)ᴴ * transversal1 U = 1 :=
       Unitary.star_mul_self_of_mem (transversal1_mem_unitaryGroup hU)
     have hcancel : transversal1 (fun i => (U i)ᴴ) * (transversal1 U * E * (transversal1 U)ᴴ) *
@@ -721,8 +705,8 @@ conjugation by `Clifford.transversalCNOT ι` it is supported on
 block errors remain confined to `S.image Prod.snd` (of size `≤ #S`) and never spread between
 distinct qubit indices within a block. -/
 theorem isSupportedOn_conj_cnot_block {E : Matrix (Bool × ι → F2) (Bool × ι → F2) ℂ}
-    {S : Finset (Bool × ι)} (hE : E.IsSupportedOn S) :
-    (Clifford.transversalCNOT ι * E * (Clifford.transversalCNOT ι)ᴴ).IsSupportedOn
+    {S : Finset (Bool × ι)} (hE : ManyBody.IsSupportedOn E S) :
+    ManyBody.IsSupportedOn (Clifford.transversalCNOT ι * E * (Clifford.transversalCNOT ι)ᴴ)
       (S.image (fun p => (false, p.2)) ∪ S.image (fun p => (true, p.2))) := by
   set T : Finset (Bool × ι) := S.image (fun p => (false, p.2)) ∪ S.image (fun p => (true, p.2))
   have hmem_T_iff : ∀ (b : Bool) (i : ι), (b, i) ∈ T ↔ ∃ c : Bool, (c, i) ∈ S := by
@@ -778,7 +762,7 @@ theorem isSupportedOn_conj_cnot_block {E : Matrix (Bool × ι → F2) (Bool × �
 /-- The number of sites in each block touched by an error after transversal CNOT is at most the
 number of distinct qubit indices in the initial error support (hence at most `#S`). -/
 theorem card_filter_block_conj_cnot_le {E : Matrix (Bool × ι → F2) (Bool × ι → F2) ℂ}
-    {S : Finset (Bool × ι)} (hE : E.IsSupportedOn S) (b : Bool) :
+    {S : Finset (Bool × ι)} (hE : ManyBody.IsSupportedOn E S) (b : Bool) :
     ((Clifford.transversalCNOT ι * E * (Clifford.transversalCNOT ι)ᴴ).opSupport.filter
       (fun p => p.1 = b)).card ≤ (S.image Prod.snd).card := by
   have hsub := Matrix.opSupport_subset_iff.2 (isSupportedOn_conj_cnot_block hE)
@@ -1023,18 +1007,18 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- Transversal Hadamard `H^⊗n` on the qubit register `ι` (Gottesman, Section 12.1). -/
 noncomputable def transversalH (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Matrix (ι → F2) (ι → F2) ℂ :=
-  Matrix.piKron fun _ => Qubit.hadamard
+  Matrix.piKronecker fun _ => Qubit.hadamard
 
 /-- Transversal Hadamard is unitary. -/
 theorem transversalH_mem_unitaryGroup :
     transversalH ι ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
-  rw [transversalH, piKron_eq_noncommProd_onSite]
+  rw [transversalH, piKronecker_eq_noncommProd_onSite]
   exact noncommProd_mem_unitaryGroup Finset.univ _ _ fun i _ => hadamard_mem_unitaryGroup i
 
 /-- Transversal Hadamard conjugates every Pauli matrix according to `PauliAut.transversalH ι`. -/
 theorem transversalH_mul_toMatrix (P : Pauli ι) :
     transversalH ι * toMatrix P = toMatrix (PauliAut.transversalH ι P) * transversalH ι := by
-  rw [transversalH, piKron_eq_noncommProd_onSite, PauliAut.transversalH_eq_noncommProd]
+  rw [transversalH, piKronecker_eq_noncommProd_onSite, PauliAut.transversalH_eq_noncommProd]
   exact noncommProd_mul_toMatrix Finset.univ _ _ _ _
     (fun i _ Q => hadamard_mul_toMatrix i Q) P
 
@@ -1266,18 +1250,18 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- Transversal phase gate `(R_{π/4})^⊗n` on the qubit register `ι` (Gottesman, Section 12.1). -/
 noncomputable def transversalS (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Matrix (ι → F2) (ι → F2) ℂ :=
-  Matrix.piKron fun _ => Qubit.rot (Real.pi / 4)
+  Matrix.piKronecker fun _ => Qubit.rot (Real.pi / 4)
 
 /-- Transversal phase gate is unitary. -/
 theorem transversalS_mem_unitaryGroup :
     transversalS ι ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
-  rw [transversalS, piKron_eq_noncommProd_onSite]
+  rw [transversalS, piKronecker_eq_noncommProd_onSite]
   exact noncommProd_mem_unitaryGroup Finset.univ _ _ fun i _ => rot_mem_unitaryGroup (Real.pi / 4) i
 
 /-- Transversal phase gate conjugates every Pauli matrix according to `PauliAut.transversalS ι`. -/
 theorem transversalS_mul_toMatrix (P : Pauli ι) :
     transversalS ι * toMatrix P = toMatrix (PauliAut.transversalS ι P) * transversalS ι := by
-  rw [transversalS, piKron_eq_noncommProd_onSite, PauliAut.transversalS_eq_noncommProd]
+  rw [transversalS, piKronecker_eq_noncommProd_onSite, PauliAut.transversalS_eq_noncommProd]
   exact noncommProd_mul_toMatrix Finset.univ _ _ _ _
     (fun i _ Q => phaseGate_mul_toMatrix i Q) P
 
@@ -1343,12 +1327,12 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 (Gottesman, Chapter 13; Bravyi–Haah; Bluvstein et al.). -/
 noncomputable def transversalT (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Matrix (ι → F2) (ι → F2) ℂ :=
-  Matrix.piKron fun _ => Qubit.rot (Real.pi / 8)
+  Matrix.piKronecker fun _ => Qubit.rot (Real.pi / 8)
 
 /-- Transversal `T` gate is unitary. -/
 theorem transversalT_mem_unitaryGroup :
     transversalT ι ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
-  rw [transversalT, piKron_eq_noncommProd_onSite]
+  rw [transversalT, piKronecker_eq_noncommProd_onSite]
   exact noncommProd_mem_unitaryGroup Finset.univ _ _ fun i _ => rot_mem_unitaryGroup (Real.pi / 8) i
 
 /-- Explicit diagonal form of transversal `T`: on a computational basis state `|s⟩`, `T^⊗n` acts
@@ -1358,7 +1342,7 @@ theorem transversalT_eq_diagonal :
       Complex.exp (-(Fintype.card ι : ℂ) * (Real.pi / 8) * Complex.I) *
         Complex.exp ((hammingNorm s : ℂ) * (Real.pi / 4) * Complex.I) := by
   ext t s
-  rw [transversalT, Matrix.piKron_apply, Matrix.diagonal_apply]
+  rw [transversalT, Matrix.piKronecker_apply, Matrix.diagonal_apply]
   by_cases hts : t = s
   · subst hts
     simp only [↓reduceIte, Qubit.rot, Matrix.diagonal_apply_eq]
@@ -1407,7 +1391,8 @@ theorem transversalT_mul_toMatrix_X (j : ι) :
       ((pairwise_commute_onSite (fun _ => Qubit.rot (Real.pi / 8))).mono (by simp))
   have hprod : transversalT ι = tGate j * rest := by
     dsimp only [rest]
-    rw [transversalT, noncommProd_onSite_eq_piKron, tGate, rot, Qubit.onSite, Matrix.piKron_mul]
+    rw [transversalT, noncommProd_onSite_eq_piKronecker, tGate, rot, Qubit.onSite_eq_piKronecker,
+      Matrix.piKronecker_mul]
     congr 1
     funext i
     by_cases hij : i = j

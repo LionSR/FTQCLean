@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Pauli.Matrix.Qubit
+import QICLean.Analysis.Real.ComplexSqrt
 
 /-!
 # Cat states
@@ -122,10 +123,6 @@ theorem catState_apply_of_ne {s : F2} {t : ι → F2} (h0 : t ≠ 0) (h1 : t ≠
 private theorem sqrt_two_ne_zero : ((Real.sqrt 2 : ℝ) : ℂ) ≠ 0 := by
   exact_mod_cast (Real.sqrt_pos.2 (by norm_num : (0 : ℝ) < 2)).ne'
 
-private theorem inv_sqrt_two_mul_self :
-    ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 2⁻¹ := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]; norm_num
-
 /-- The cat state is normalized (Trivedi, NAT3045 (2026), Part 3, §2.2). -/
 theorem star_catState_dotProduct [Nonempty ι] (s : F2) :
     star (catState ι s) ⬝ᵥ catState ι s = 1 := by
@@ -137,7 +134,8 @@ theorem star_catState_dotProduct [Nonempty ι] (s : F2) :
   have hs : star ((-1 : ℂ) ^ s.val) = (-1) ^ s.val := by simp
   rw [Pi.star_apply, Pi.star_apply, catState_apply_zero, catState_apply_one, star_mul', hc, hs]
   have h := neg_one_pow_val_mul_self s
-  have h2 := inv_sqrt_two_mul_self
+  have h2 : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 2⁻¹ :=
+    Complex.invSqrtTwo_mul_self
   calc ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ +
         ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (-1) ^ s.val * (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (-1) ^ s.val)
       = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ *

@@ -106,7 +106,7 @@ import FTQCLean.ForMathlib.Matrix.FlatteningRank
 import FTQCLean.ForMathlib.Matrix.StarDotProduct
 import FTQCLean.ForMathlib.Probability.BooleanMoebius
 import FTQCLean.ForMathlib.Probability.RateRecursion
-import FTQCLean.ForMathlib.Probability.StatDist
+import FTQCLean.ForMathlib.Probability.TotalVariation
 import FTQCLean.ForMathlib.Probability.UnionBound
 import FTQCLean.ForMathlib.Symplectic.Basic
 import FTQCLean.ForMathlib.Symplectic.Basis
@@ -130,7 +130,6 @@ import FTQCLean.Pauli.Weight
 import FTQCLean.Quantum.Channel.Correction
 import FTQCLean.Quantum.Channel.NoCloning
 import FTQCLean.Quantum.Channel.Noise
-import FTQCLean.Quantum.Channel.Operations
 import FTQCLean.Quantum.Channel.Recovery
 import FTQCLean.Quantum.Code.Basic
 import FTQCLean.Quantum.Code.Bounds
@@ -142,7 +141,9 @@ import FTQCLean.Quantum.Code.Equivalence
 import FTQCLean.Quantum.Code.Erasure
 import FTQCLean.Quantum.Code.LocalIndistinguishability
 import FTQCLean.Quantum.Code.Singleton
-import FTQCLean.Quantum.Register.Basic
+import FTQCLean.Quantum.Register.Blocks
+import FTQCLean.Quantum.Register.PiKronecker
+import FTQCLean.Quantum.Register.RegionMatrix
 import FTQCLean.Quantum.Register.Support
 import FTQCLean.Stabilizer.BPT.Cleaning
 import FTQCLean.Stabilizer.BPT.Correctable

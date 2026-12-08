@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Code.Encoder
 import FTQCLean.Quantum.Code.Distance
+import FTQCLean.Quantum.Register.Blocks
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Matrix.Basis
 
@@ -59,9 +60,9 @@ variable {ι : Type*} [Fintype ι] {X : ι → Type*} [∀ i, DecidableEq (X i)]
 /-- An operator `K ⊗ 1` placed on the sites of `S` is a linear combination of product
 operators: the factor at a site of `S` is a matrix unit, the factor at a site outside `S` is
 the identity. -/
-theorem placeOn_eq_sum_piKron [DecidableEq ι] [∀ i, Fintype (X i)] (S : Finset ι)
+theorem place_eq_sum_piKronecker [DecidableEq ι] [∀ i, Fintype (X i)] (S : Finset ι)
     (K : Matrix (∀ i : {i // i ∈ S}, X i) (∀ i : {i // i ∈ S}, X i) ℂ) :
-    placeOn S K = ∑ a, ∑ b, K a b • piKron fun p ↦
+    ManyBody.place S K = ∑ a, ∑ b, K a b • piKronecker fun p ↦
       if h : p ∈ S then single (a ⟨p, h⟩) (b ⟨p, h⟩) (1 : ℂ) else 1 := by
   ext σ τ
   have hfac : ∀ (a b : ∀ i : {i // i ∈ S}, X i) (p : ι),
@@ -85,20 +86,21 @@ theorem placeOn_eq_sum_piKron [DecidableEq ι] [∀ i, Fintype (X i)] (S : Finse
     · simpa [hv] using h v
     · rintro ⟨⟨rfl, rfl⟩, h⟩ p
       by_cases hp : p ∈ S <;> simp [hp, h]
-  simp only [placeOn_apply, sum_apply, smul_apply, piKron_apply, hfac, Finset.prod_ite_zero,
+  simp only [ManyBody.place_apply, sum_apply, smul_apply, piKronecker_apply, hfac,
+    Finset.prod_ite_zero,
     Finset.prod_const_one, smul_eq_mul, Finset.mem_univ, true_implies, hcond, ite_and,
     mul_ite, mul_one, mul_zero]
   by_cases hst : ∀ v ∉ S, σ v = τ v <;> simp [hst, Finset.sum_ite_eq']
 
 /-- A product operator whose factors outside `T` are multiples of the identity is supported
 on `T`. -/
-theorem isSupportedOn_piKron (K : ∀ i, Matrix (X i) (X i) ℂ) {T : Finset ι}
-    (hK : ∀ i ∉ T, ∃ c : ℂ, K i = c • 1) : (piKron K).IsSupportedOn T := by
+theorem isSupportedOn_piKronecker (K : ∀ i, Matrix (X i) (X i) ℂ) {T : Finset ι}
+    (hK : ∀ i ∉ T, ∃ c : ℂ, K i = c • 1) : ManyBody.IsSupportedOn (piKronecker K) T := by
   refine ⟨fun σ τ ⟨v, hv, hne⟩ ↦ ?_, fun σ τ σ' τ' h1 h2 h3 h4 ↦ ?_⟩
   · obtain ⟨c, hc⟩ := hK v hv
-    rw [piKron_apply]
+    rw [piKronecker_apply]
     exact Finset.prod_eq_zero (Finset.mem_univ v) (by simp [hc, one_apply_ne hne])
-  · simp only [piKron_apply]
+  · simp only [piKronecker_apply]
     refine Finset.prod_congr rfl fun v _ ↦ ?_
     by_cases hv : v ∈ T
     · rw [h1 v hv, h2 v hv]
@@ -110,26 +112,12 @@ end Product
 
 /-- A product operator over the sites `κ × ι` is the product over the blocks of the product
 operators of the blocks. -/
-theorem piKron_prod {κ ι : Type*} [Fintype κ] [Fintype ι] {Y Z : κ × ι → Type*}
+theorem piKronecker_prod {κ ι : Type*} [Fintype κ] [Fintype ι] {Y Z : κ × ι → Type*}
     (M : ∀ p, Matrix (Y p) (Z p) ℂ) :
-    piKron M = (piKron fun k ↦ piKron fun i ↦ M (k, i)).submatrix (Register.blocks Y)
+    piKronecker M = (piKronecker fun k ↦ piKronecker fun i ↦ M (k, i)).submatrix (Register.blocks Y)
       (Register.blocks Z) := by
   ext x y
   simp [Fintype.prod_prod_type]
-
-/-- Relabelling the sites of a register along a bijection `g` carries an operator supported
-on `S` to an operator supported on the image of `S`. -/
-theorem IsSupportedOn.submatrix_comp_equiv {ι ι' α : Type*}
-    {A : Matrix (ι → α) (ι → α) ℂ} {S : Finset ι} (hA : A.IsSupportedOn S) (g : ι ≃ ι') :
-    (A.submatrix (· ∘ g) (· ∘ g) : Matrix (ι' → α) (ι' → α) ℂ).IsSupportedOn
-      (S.map g.toEmbedding) := by
-  refine ⟨fun σ τ ⟨v, hv, hne⟩ ↦ ?_, fun σ τ σ' τ' h1 h2 h3 h4 ↦ ?_⟩
-  · rw [Finset.mem_map_equiv] at hv
-    refine hA.1 _ _ ⟨g.symm v, hv, fun h ↦ hne ?_⟩
-    change (σ : ι' → α) (g (g.symm v)) = (τ : ι' → α) (g (g.symm v)) at h
-    rwa [g.apply_symm_apply] at h
-  · refine hA.2 _ _ _ _ (fun u hu ↦ h1 (g u) ?_) (fun u hu ↦ h2 (g u) ?_)
-      (fun u hu ↦ h3 (g u) ?_) (fun u hu ↦ h4 (g u) ?_) <;> simpa [Finset.mem_map_equiv]
 
 /-- Reindexing the rows of an isometry along a bijection gives an isometry. -/
 theorem isometry_submatrix_equiv {m n k : Type*} [Fintype m] [Fintype n] [DecidableEq k]
@@ -171,7 +159,7 @@ theorem DistGE.range_submatrix_comp {ι ι' α k : Type*} [Fintype ι] [Decidabl
   intro S hS E hE
   let e : (ι' → α) ≃ (ι → α) := g.symm.arrowCongr (Equiv.refl α)
   obtain ⟨c, hc⟩ := (mem_detectable_range_iff hM).mp
-    (h _ (by rwa [Finset.card_map]) (hE.submatrix_comp_equiv g.symm))
+    (h _ (by rwa [Finset.card_map]) (hE.submatrix_equiv g.symm))
   refine (mem_detectable_range_iff (isometry_submatrix_equiv hM e)).mpr ⟨c, ?_⟩
   have hE' : E = (E.submatrix (· ∘ g.symm) (· ∘ g.symm)).submatrix e e := by
     ext x y
@@ -192,7 +180,7 @@ the tensor power `V^{⊗ ι₁}`. Each site is expanded into a block of sites `�
 `i`. -/
 def blockPower [Fintype ι₁] (V : Matrix (ι₂ → α₂) α₁ ℂ) :
     Matrix (ι₁ × ι₂ → α₂) (ι₁ → α₁) ℂ :=
-  (piKron fun _ : ι₁ ↦ V).submatrix (Register.blocks fun _ : ι₁ × ι₂ ↦ α₂) id
+  (piKronecker fun _ : ι₁ ↦ V).submatrix (Register.blocks fun _ : ι₁ × ι₂ ↦ α₂) id
 
 theorem blockPower_apply [Fintype ι₁] (V : Matrix (ι₂ → α₂) α₁ ℂ) (x : ι₁ × ι₂ → α₂)
     (y : ι₁ → α₁) : blockPower V x y = ∏ i, V (fun j ↦ x (i, j)) (y i) :=
@@ -202,20 +190,20 @@ theorem blockPower_apply [Fintype ι₁] (V : Matrix (ι₂ → α₂) α₁ ℂ
 theorem blockPower_isometry [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂]
     [Fintype α₂] [DecidableEq α₁] {V : Matrix (ι₂ → α₂) α₁ ℂ} (hV : Vᴴ * V = 1) :
     (blockPower (ι₁ := ι₁) V)ᴴ * blockPower (ι₁ := ι₁) V = 1 := by
-  rw [blockPower, conjTranspose_submatrix, submatrix_mul_equiv, piKron_conjTranspose,
-    piKron_mul]
-  simp only [hV, piKron_one, submatrix_id_id]
+  rw [blockPower, conjTranspose_submatrix, submatrix_mul_equiv, conjTranspose_piKronecker,
+    piKronecker_mul]
+  simp only [hV, piKronecker_one, submatrix_id_id]
 
 /-- The compression of a product of block operators by the tensor power of `V` is the product
 of the compressions: `(V^{⊗ ι₁})ᴴ (⨂ i, A i) V^{⊗ ι₁} = ⨂ i, Vᴴ A i V`. -/
 theorem conjTranspose_blockPower_mul_mul [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂]
     [DecidableEq ι₂] [Fintype α₂] (V : Matrix (ι₂ → α₂) α₁ ℂ)
     (A : ι₁ → Matrix (ι₂ → α₂) (ι₂ → α₂) ℂ) :
-    (blockPower (ι₁ := ι₁) V)ᴴ * (piKron A).submatrix (Register.blocks fun _ ↦ α₂)
+    (blockPower (ι₁ := ι₁) V)ᴴ * (piKronecker A).submatrix (Register.blocks fun _ ↦ α₂)
       (Register.blocks fun _ ↦ α₂) * blockPower (ι₁ := ι₁) V =
-      piKron fun i ↦ Vᴴ * A i * V := by
+      piKronecker fun i ↦ Vᴴ * A i * V := by
   rw [blockPower, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv,
-    piKron_conjTranspose, piKron_mul, piKron_mul, submatrix_id_id]
+    conjTranspose_piKronecker, piKronecker_mul, piKronecker_mul, submatrix_id_id]
 
 /-- The encoder of the concatenated code: the encoder `U` of the top code followed by the
 encoder `V` of the block code applied to every site (Gottesman, Definition 9.1, p. 141). The
@@ -286,15 +274,15 @@ theorem DistGE.concat [DecidableEq α₂] {Q : QCode (ι₁ → α₁)} {V : Mat
     rw [Finset.card_eq_sum_card_slice S, Finset.card_eq_sum_ones, Finset.sum_mul, one_mul]
     exact (Finset.sum_le_sum fun i hi ↦ (Finset.mem_filter.mp hi).2).trans
       (Finset.sum_le_sum_of_subset (Finset.subset_univ B))
-  obtain ⟨K, rfl⟩ := isSupportedOn_iff_exists_placeOn.mp hE
+  obtain ⟨K, rfl⟩ := ManyBody.mem_supportedOperators_iff_exists_eq_place.mp hE
   refine mem_detectable_map_of (blockPower_isometry hV) ?_
-  rw [placeOn_eq_sum_piKron]
+  rw [place_eq_sum_piKronecker]
   simp only [Matrix.mul_sum, Matrix.sum_mul, Matrix.mul_smul, Matrix.smul_mul]
   refine Submodule.sum_mem _ fun a _ ↦ Submodule.sum_mem _ fun b _ ↦ Submodule.smul_mem _ _ ?_
-  rw [piKron_prod, conjTranspose_blockPower_mul_mul]
-  refine h₁ B hB (isSupportedOn_piKron _ fun i hi ↦ ?_)
+  rw [piKronecker_prod, conjTranspose_blockPower_mul_mul]
+  refine h₁ B hB (isSupportedOn_piKronecker _ fun i hi ↦ ?_)
   refine (mem_detectable_range_iff hV).mp (h₂ _ (by simpa [B] using hi)
-    (isSupportedOn_piKron _ fun j hj ↦ ⟨1, ?_⟩))
+    (isSupportedOn_piKronecker _ fun j hj ↦ ⟨1, ?_⟩))
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
   simp [hj]
 

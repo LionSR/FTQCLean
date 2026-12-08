@@ -126,39 +126,37 @@ def cnotPairRev : Matrix (F2 × F2) (F2 × F2) ℂ :=
   Matrix.of fun a b => if a = (b.1 + b.2, b.2) then 1 else 0
 
 omit [DecidableEq ι] in
-private theorem of_ite_eq_piKron {F : (Bool × ι → F2) → Bool × ι → F2} {g : F2 × F2 → F2 × F2}
+private theorem of_ite_eq_piKronecker {F : (Bool × ι → F2) → Bool × ι → F2} {g : F2 × F2 → F2 × F2}
     (hF : ∀ s i, pairEquiv (F s) i = g (pairEquiv s i)) :
     (Matrix.of fun s' s => if s' = F s then (1 : ℂ) else 0) =
-      (Matrix.piKron fun _ : ι => Matrix.of fun a b => if a = g b then (1 : ℂ) else 0).submatrix
-        pairEquiv pairEquiv := by
+      (Matrix.piKronecker fun _ : ι => Matrix.of fun a b => if a = g b then (1 : ℂ) else 0
+        ).submatrix pairEquiv pairEquiv := by
   ext s' s
-  simp only [of_apply, submatrix_apply, Matrix.piKron_apply, Finset.prod_boole]
+  simp only [of_apply, submatrix_apply, Matrix.piKronecker_apply, Finset.prod_boole]
   congr 1
   apply propext
   rw [← (pairEquiv (ι := ι)).injective.eq_iff, funext_iff]
   simp [hF]
 
-private theorem transversalCNOT_eq_piKron :
-    Clifford.transversalCNOT ι = (Matrix.piKron fun _ : ι => cnotPair).submatrix
+private theorem transversalCNOT_eq_piKronecker :
+    Clifford.transversalCNOT ι = (Matrix.piKronecker fun _ : ι => cnotPair).submatrix
       pairEquiv pairEquiv :=
-  of_ite_eq_piKron fun _ _ => rfl
+  of_ite_eq_piKronecker fun _ _ => rfl
 
 omit [DecidableEq ι] in
-private theorem transversalCNOTRev_eq_piKron :
-    transversalCNOTRev (ι := ι) = (Matrix.piKron fun _ : ι => cnotPairRev).submatrix
+private theorem transversalCNOTRev_eq_piKronecker :
+    transversalCNOTRev (ι := ι) = (Matrix.piKronecker fun _ : ι => cnotPairRev).submatrix
       pairEquiv pairEquiv :=
-  of_ite_eq_piKron fun _ _ => rfl
+  of_ite_eq_piKronecker fun _ _ => rfl
 
-private theorem transversalH_eq_piKron :
-    Clifford.transversalH (Bool × ι) = (Matrix.piKron fun _ : ι =>
+private theorem transversalH_eq_piKronecker :
+    Clifford.transversalH (Bool × ι) = (Matrix.piKronecker fun _ : ι =>
       Qubit.hadamard ⊗ₖ Qubit.hadamard).submatrix pairEquiv pairEquiv := by
   ext s' s
-  simp only [Clifford.transversalH, Matrix.piKron_apply, submatrix_apply, kroneckerMap_apply,
+  simp only [Clifford.transversalH, Matrix.piKronecker_apply, submatrix_apply, kroneckerMap_apply,
     Fintype.prod_prod_type, Fintype.prod_bool, pairEquiv, Equiv.coe_fn_mk,
     Finset.prod_mul_distrib]
   ring
-
-private theorem sum_F2 (f : F2 → ℂ) : ∑ x, f x = f 0 + f 1 := Fin.sum_univ_two f
 
 private theorem hadamard_apply_of_eq_zero_left (b : F2) :
     Qubit.hadamard 0 b = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
@@ -176,7 +174,7 @@ private theorem hadamard_kron_mul_cnotPairRev :
     (Qubit.hadamard ⊗ₖ Qubit.hadamard) * cnotPairRev =
       cnotPair * (Qubit.hadamard ⊗ₖ Qubit.hadamard) := by
   ext ⟨a', b'⟩ ⟨a, b⟩
-  simp only [mul_apply, Fintype.sum_prod_type, sum_F2, kroneckerMap_apply, cnotPair,
+  simp only [mul_apply, Fintype.sum_prod_type, F2.sum_univ_two, kroneckerMap_apply, cnotPair,
     cnotPairRev, of_apply]
   rcases F2.eq_zero_or_eq_one a' with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b' with rfl | rfl <;>
@@ -190,8 +188,9 @@ CNOT_{false → true} H^{⊗2n}`. -/
 theorem transversalH_mul_transversalCNOTRev :
     Clifford.transversalH (Bool × ι) * transversalCNOTRev =
       Clifford.transversalCNOT ι * Clifford.transversalH (Bool × ι) := by
-  rw [transversalH_eq_piKron, transversalCNOTRev_eq_piKron, transversalCNOT_eq_piKron,
-    submatrix_mul_equiv, submatrix_mul_equiv, Matrix.piKron_mul, Matrix.piKron_mul,
+  rw [transversalH_eq_piKronecker, transversalCNOTRev_eq_piKronecker,
+    transversalCNOT_eq_piKronecker, submatrix_mul_equiv, submatrix_mul_equiv,
+    Matrix.piKronecker_mul, Matrix.piKronecker_mul,
     hadamard_kron_mul_cnotPairRev]
 
 /-- Transversal Hadamards on both blocks of a product state act on each block. -/
@@ -207,7 +206,7 @@ theorem transversalH_mulVec_blockState (χ φ : (ι → F2) → ℂ) :
         funext p
         rcases p with ⟨b, i⟩
         cases b <;> rfl }
-  simp only [mulVec, dotProduct, blockState, Clifford.transversalH, Matrix.piKron_apply]
+  simp only [mulVec, dotProduct, blockState, Clifford.transversalH, Matrix.piKronecker_apply]
   rw [← e.sum_comp, Fintype.sum_prod_type, Finset.sum_mul_sum]
   refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
   simp only [e, Equiv.coe_fn_mk, Fintype.prod_prod_type, Fintype.prod_bool, ite_true,

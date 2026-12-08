@@ -228,10 +228,6 @@ private theorem omegaBar_eq : omegaBar = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (1 -
   rw [← conj_omega, omega_eq, map_mul, map_inv₀, Complex.conj_ofReal, map_add, map_one,
     Complex.conj_I, sub_eq_add_neg]
 
-private theorem sqrt_two_inv_mul_self :
-    ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 2⁻¹ := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]; norm_num
-
 /-- The magic state `|M⟩ = (|0⟩ + e^{iπ/4}|1⟩)/√2` (Trivedi, NAT3045 (2026), Part 3, §2.3). -/
 noncomputable def magicM : F2 → ℂ := fun a => ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * omega ^ a.val
 
@@ -251,12 +247,10 @@ private theorem vGate_apply (a b : F2) :
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [show (0 : F2) ≠ 1 by decide]
 
-private theorem sum_F2 (f : F2 → ℂ) : ∑ x, f x = f 0 + f 1 := Fin.sum_univ_two f
-
 /-- **`|M⟩` is the `+1` eigenvector of `V`** (Trivedi, NAT3045 (2026), Part 3, §2.3). -/
 theorem vGate_mulVec_magicM : vGate *ᵥ magicM = magicM := by
   funext a
-  simp only [mulVec, dotProduct, sum_F2, vGate_apply, magicM]
+  simp only [mulVec, dotProduct, F2.sum_univ_two, vGate_apply, magicM]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     simp [show (0 : F2) ≠ 1 by decide, show (1 : F2).val = 1 from rfl]
   · linear_combination ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * omegaBar_mul_omega
@@ -264,15 +258,17 @@ theorem vGate_mulVec_magicM : vGate *ᵥ magicM = magicM := by
 
 /-- `|M⟩` is normalized. -/
 theorem star_magicM_dotProduct : star magicM ⬝ᵥ magicM = 1 := by
-  simp only [dotProduct, sum_F2, Pi.star_apply, magicM, show (0 : F2).val = 0 from rfl,
+  have h2 : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 2⁻¹ :=
+    Complex.invSqrtTwo_mul_self
+  simp only [dotProduct, F2.sum_univ_two, Pi.star_apply, magicM, show (0 : F2).val = 0 from rfl,
     show (1 : F2).val = 1 from rfl, pow_zero, pow_one, mul_one]
   simp only [star_mul', star_inv₀, Complex.star_def, Complex.conj_ofReal, conj_omega]
-  linear_combination (1 + omegaBar * omega) * sqrt_two_inv_mul_self + 2⁻¹ * omegaBar_mul_omega
+  linear_combination (1 + omegaBar * omega) * h2 + 2⁻¹ * omegaBar_mul_omega
 
 /-- **`V² = I`** (Trivedi, NAT3045 (2026), Part 3, §2.3). -/
 theorem vGate_mul_self : vGate * vGate = 1 := by
   ext a b
-  simp only [mul_apply, sum_F2, vGate_apply, one_apply]
+  simp only [mul_apply, F2.sum_univ_two, vGate_apply, one_apply]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [show (0 : F2) ≠ 1 by decide]
 
@@ -289,7 +285,7 @@ theorem vGate_eq_pauliX_add_pauliY :
   ext a b
   rw [vGate_apply]
   simp only [Matrix.pauliX, Matrix.pauliY, Matrix.pauliZ, Matrix.smul_apply, Matrix.add_apply,
-    mul_apply, sum_F2, of_apply, diagonal_apply, smul_eq_mul]
+    mul_apply, F2.sum_univ_two, of_apply, diagonal_apply, smul_eq_mul]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [show (1 + 1 : F2) = 0 from rfl, show (0 : F2) ≠ 1 by decide, omega_eq,
       omegaBar_eq]
@@ -298,6 +294,8 @@ theorem vGate_eq_pauliX_add_pauliY :
 /-- **`(I + V)/2 = |M⟩⟨M|`**: the outcome-`+1` projection of a measurement of `V` prepares `|M⟩`
 (Trivedi, NAT3045 (2026), Part 3, §2.3). -/
 theorem half_one_add_vGate : (2 : ℂ)⁻¹ • (1 + vGate) = vecMulVec magicM (star magicM) := by
+  have h2 : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 2⁻¹ :=
+    Complex.invSqrtTwo_mul_self
   ext a b
   simp only [Matrix.smul_apply, Matrix.add_apply, vGate_apply, one_apply, vecMulVec, of_apply,
     Pi.star_apply, magicM, star_mul', star_inv₀, Complex.star_def, Complex.conj_ofReal,
@@ -305,10 +303,10 @@ theorem half_one_add_vGate : (2 : ℂ)⁻¹ • (1 + vGate) = vecMulVec magicM (
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp only [one_ne_zero, zero_ne_one, ↓reduceIte, and_self, and_false, and_true, zero_add,
       add_zero, ZMod.val_zero, show (1 : F2).val = 1 from rfl, pow_zero, pow_one, mul_one]
-  · rw [sqrt_two_inv_mul_self]
-  · rw [← mul_assoc, sqrt_two_inv_mul_self]
-  · rw [mul_right_comm, sqrt_two_inv_mul_self]
-  · linear_combination (-omega * omegaBar) * sqrt_two_inv_mul_self - 2⁻¹ * omega_mul_omegaBar
+  · rw [h2]
+  · rw [← mul_assoc, h2]
+  · rw [mul_right_comm, h2]
+  · linear_combination (-omega * omegaBar) * h2 - 2⁻¹ * omega_mul_omegaBar
 
 end Magic
 

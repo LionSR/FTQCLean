@@ -27,7 +27,7 @@ In these coordinates the rectangles of an encoded circuit become operations on `
   `FTQCLean.FT.Gadget.UnitaryDecoder`); completing it by `U ⊗ (1 - filt σ)` gives a quantum
   channel of the form `U ⊗ (channel on K)` (`FT.extK`) which agrees with the rectangle on
   the states it receives (`FT.map_extK`);
-* a correct preparation rectangle prepares `ψ ⊗ a c` (`FT.UnitaryReg.exists_mul_eq_colOf`);
+* a correct preparation rectangle prepares `ψ ⊗ a c` (`FT.UnitaryReg.exists_mul_eq_replicateCol`);
 * a correct measurement rectangle measures the logical qubits in the computational basis
   (`FT.UnitaryReg.trace_effect_mul_eq`);
 * error correction satisfying (EC-A) leaves states supported on the syndromes of `filt σ`
@@ -45,7 +45,7 @@ with respect to the unitary decoder; good exRecs become faultless locations).
 
 * `FT.IsFTGate.rect_correct`: correctness of a rectangle on inputs with at most `σ₁` errors.
 * `FT.UnitaryReg.exists_conj_mul_filt_eq_kronecker`: decoded correct gate rectangles.
-* `FT.UnitaryReg.exists_mul_eq_colOf`: decoded correct preparation rectangles.
+* `FT.UnitaryReg.exists_mul_eq_replicateCol`: decoded correct preparation rectangles.
 * `FT.UnitaryReg.trace_effect_mul_eq`: decoded correct measurement rectangles.
 -/
 
@@ -248,13 +248,13 @@ theorem exists_conj_mul_filt_eq_kronecker {U : Matrix Λ Λ ℂ} (hU : Uᴴ * U 
     ∃ A : W.Index → Matrix K K ℂ, ∀ c,
       R.ud * W.op c * R.udᴴ * ((1 : Matrix Λ Λ ℂ) ⊗ₖ R.filt σ) = U ⊗ₖ A c := by
   have hmem : ∀ (ψ : Λ → ℂ) (b : K → ℂ),
-      R.udᴴ *ᵥ tensorState ψ (R.filt σ *ᵥ b) ∈ R.err σ := by
+      R.udᴴ *ᵥ vecKronecker ψ (R.filt σ *ᵥ b) ∈ R.err σ := by
     intro ψ b
     have e : ∀ v, R.ud *ᵥ (R.udᴴ *ᵥ v) = v := fun v ↦ by
       rw [mulVec_mulVec, R.ud_mul_conjTranspose, one_mulVec]
-    rw [R.mem_err_iff, e, kronecker_mulVec_tensorState, one_mulVec, mulVec_mulVec,
+    rw [R.mem_err_iff, e, kronecker_mulVec_vecKronecker, one_mulVec, mulVec_mulVec,
       R.filt_mul_filt]
-  have hS := mem_starCorrect_of_traceRight hU (W := decodedGadget R.ud R.udᴴ W.op)
+  have hS := mem_starCorrect_of_partialTraceRight hU (W := decodedGadget R.ud R.udᴴ W.op)
     (S := LinearMap.range (R.filt σ).mulVecLin) (P := R.filt σ) (fun b ↦ ⟨b, rfl⟩)
     fun ψ φ a ha ↦ by
       obtain ⟨b, rfl⟩ := ha
@@ -272,9 +272,9 @@ theorem exists_conj_mul_filt_eq_kronecker {U : Matrix Λ Λ ℂ} (hU : Uᴴ * U 
 Part 3, §1.3, the state preparation location). If decoding the output of the Kraus family `W`
 from the one-dimensional space gives the normalized state `ψ`, then in decoded coordinates each
 of its operators prepares `ψ ⊗ a c`. -/
-theorem exists_mul_eq_colOf {ψ : Λ → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (W : KrausFamily Unit X)
+theorem exists_mul_eq_replicateCol {ψ : Λ → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (W : KrausFamily Unit X)
     (h : decodeOut R.dec W.op (fun _ ↦ 1) (fun _ ↦ 1) = vecMulVec ψ (star ψ)) :
-    ∃ a : W.Index → K → ℂ, ∀ c, R.ud * W.op c = colOf (tensorState ψ (a c)) := by
+    ∃ a : W.Index → K → ℂ, ∀ c, R.ud * W.op c = replicateCol Unit (vecKronecker ψ (a c)) := by
   set w : W.Index → Λ × K → ℂ := fun c ↦ R.ud *ᵥ (W.op c *ᵥ fun _ ↦ 1) with hw
   let m : Λ → K × W.Index → ℂ := fun l p ↦ w p.2 (l, p.1)
   have hgram : ∀ j k, star (m k) ⬝ᵥ m j = 1 * (ψ j * star (ψ k)) := by
@@ -293,7 +293,7 @@ theorem exists_mul_eq_colOf {ψ : Λ → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (W :
   ext ⟨l, k⟩ u
   have := congrFun (key l) (k, c)
   simp only [m, hw, Pi.smul_apply, smul_eq_mul] at this
-  rw [colOf, of_apply, tensorState, ← this]
+  rw [replicateCol_apply, vecKronecker_apply, ← this]
   simp [mulVec, dotProduct, mul_apply]
 
 /-- **Correctness for the unitary decoder of a measurement rectangle** (Trivedi, NAT3045 (2026),
