@@ -396,4 +396,47 @@ theorem dataOperator_on_input_error (hL : 2 ≤ L) (p : (round L).Index) (E : Pa
   rw [← (checks_generate hL).syndromeSpace_zero] at hψ
   simpa using Pauli.toMatrix_mulVec_mem_syndromeSpace E hψ
 
+/-- Preparation, with only data coordinates on its one-dimensional ancilla input. -/
+noncomputable def prepK (L : ℕ) : Matrix (Bits L) (Edge L → F2) ℂ :=
+  ((prepare L).kraus KrausGate.ev prepIndex).submatrix id dataConfig
+
+/-- The destructive joint readout at a specified classical bit string. -/
+noncomputable def readK (r : Anc L → F2) : Matrix (Edge L → F2) (Bits L) ℂ :=
+  ((readout L).kraus KrausGate.ev (readIndex r)).submatrix dataConfig id
+
+theorem readK_apply (r : Anc L → F2) (s f : Site L → F2) (d y : Edge L → F2) :
+    readK r y (pack s f d) =
+      (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card (Site L) * character (r ∘ Sum.inl) s) *
+      (if f = r ∘ Sum.inr then 1 else 0) * (if y = d then 1 else 0) := by
+  exact readout_apply (readIndex r) s f d y |>.trans (by
+    have h : outcome (readIndex r) = r := by funext a; cases a <;> rfl
+    rw [h])
+
+/-- The actual, single-branch matrix for one time slice of CNOTs. -/
+noncomputable def matchK (L : ℕ) (d : Direction) : Matrix (Bits L) (Bits L) ℂ :=
+  (layer L d).kraus KrausGate.ev (layerIndex d)
+
+/-- Physical factors of a branch in temporal order, with sites exposed for fault insertion. -/
+theorem dataOperator_factor (p : (round L).Index) :
+    dataOperator p = readK (record p) * (matchK L .west * matchK L .south *
+      matchK L .north * matchK L .east) * prepK L := by
+  ext y x
+  change (round L).kraus KrausGate.ev p (dataConfig y) (dataConfig x) = _
+  erw [Circuit.kraus_comp KrausGate.ev (Circuit.ofLayer (prepare L))
+    ((interactions L).comp (Circuit.ofLayer (readout L))) p,
+    Circuit.kraus_comp KrausGate.ev (interactions L) (Circuit.ofLayer (readout L)) _,
+    Circuit.kraus_ofLayer KrausGate.ev (readout L), Circuit.kraus_ofLayer KrausGate.ev (prepare L)]
+  let pr := (lastBranches p).2.1
+  let pi := (lastBranches p).1
+  let pp := (branches p).1.1
+  change (((readout L).kraus KrausGate.ev pr * (interactions L).kraus KrausGate.ev pi) *
+    (prepare L).kraus KrausGate.ev pp) (dataConfig y) (dataConfig x) = _
+  rw [prepIndex_unique pp, ← interactionIndex_unique pi, ← readIndex_outcome pr]
+  change (((readout L).kraus KrausGate.ev (readIndex (record p)) *
+    ((1 : Matrix (Bits L) (Bits L) ℂ) * matchK L .west * matchK L .south * matchK L .north *
+      matchK L .east)) *
+    (prepare L).kraus KrausGate.ev prepIndex) (dataConfig y) (dataConfig x) = _
+  rw [Matrix.one_mul]
+  rfl
+
 end Toric.Extraction
