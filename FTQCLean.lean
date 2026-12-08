@@ -225,3 +225,17 @@ import FTQCLean.Stabilizer.Syndrome
 import FTQCLean.Symplectic.Basic
 import FTQCLean.Symplectic.Reindex
 import FTQCLean.Symplectic.Weight
+import FTQCLean.Classical.Convolutional
+import FTQCLean.Clifford.Counting
+import FTQCLean.FT.Assumptions.Architecture
+import FTQCLean.FT.Assumptions.FreshAncilla
+import FTQCLean.FT.SolovayKitaev
+import FTQCLean.FT.SolovayKitaev.Commutator
+import FTQCLean.Quantum.Channel.ErrorModels
+import FTQCLean.Quantum.Channel.Twirling
+import FTQCLean.Quantum.Code.CoherentInfo
+import FTQCLean.Quantum.Code.InfoTheoretic
+import FTQCLean.Stabilizer.CodeCounting
+import FTQCLean.Stabilizer.Convolutional
+import FTQCLean.FT.Assumptions.NoiseModels
+import FTQCLean.FT.Assumptions.NonMarkovian
