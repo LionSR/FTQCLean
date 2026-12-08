@@ -3,7 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.LogicalCheck.Unique
+import FTQCLean.FT.Tower.Tableau.Unique
+import FTQCLean.FT.Tower.Tableau.Cov
 import FTQCLean.FT.Tower.Noiseless.Logical
 
 /-!
@@ -14,10 +15,10 @@ frame is a Pauli operator applied, on paper, after the encoding). This file coll
 facts used to move frames:
 
 * the entries of `P_v A` for the Pauli operator `P_v = X^{v_x} Z^{v_z}` of a symplectic vector
-  (`LogicalCheck.ofSymp_mul_apply`);
+  (`Tableau.ofSymp_mul_apply`);
 * a frame of the blocks applied to the local encoder of several blocks with fresh ancillas is the
-  local encoder of the blocks with their frames (`LogicalCheck.ofSymp_extendInl_mul_encLoc`);
-* discarding fresh ancillas in `|0…0⟩` (`LogicalCheck.junkMat_inr_delta`).
+  local encoder of the blocks with their frames (`Tableau.ofSymp_extendInl_mul_encLoc`);
+* discarding fresh ancillas in `|0…0⟩` (`Tableau.junkMat_inr_delta`).
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 3.1 (Pauli
 matrices as `X^x Z^z`) and Section 10.1.3 (Pauli frames).
@@ -29,19 +30,11 @@ set_option linter.unusedSectionVars false
 set_option linter.unusedFintypeInType false
 set_option linter.unusedDecidableInType false
 
-namespace FTQCLean.Tower.LogicalCheck
+namespace FTQCLean.Tower.Tableau
 
 open Noiseless
 
 variable {Q X : Type} [Fintype Q] [DecidableEq Q]
-
-theorem F2.add_add_cancel (a b : Q → F2) : a + b + b = a := by
-  funext q
-  simp only [Pi.add_apply]
-  generalize a q = u
-  generalize b q = w
-  revert u w
-  decide
 
 theorem F2.eq_add_iff (y s v : Q → F2) : y = s + v ↔ s = y + v := by
   constructor <;> rintro rfl <;> exact (F2.add_add_cancel _ _).symm
@@ -58,13 +51,6 @@ theorem ofSymp_mul_apply (v : Symp Q F2) (A : Matrix (Q → F2) X ℂ) (y : Q �
     rw [Pauli.toMatrix_apply, ite_eq_right fun h => hs ((F2.eq_add_iff _ _ _).1 (by simpa using h))]
     simp
   · simp
-
-theorem sgnC_sum {ι : Type} (s : Finset ι) (f : ι → F2) :
-    sgnC (∑ i ∈ s, f i) = ∏ i ∈ s, sgnC (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [sum_insert ha, prod_insert ha, sgnC_add, ih]
 
 variable {n : ℕ} {B Anc : Type} [Fintype B] [DecidableEq B] [Fintype Anc] [DecidableEq Anc]
 
@@ -115,4 +101,4 @@ theorem junkMat_inr_delta (ω : Fin n → Matrix (B → F2) F2 ℂ) (c : ℂ) :
     rw [ite_eq_right h', ite_eq_right h]
     simp
 
-end FTQCLean.Tower.LogicalCheck
+end FTQCLean.Tower.Tableau

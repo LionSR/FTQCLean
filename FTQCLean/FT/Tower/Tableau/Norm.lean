@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.LogicalCheck.Frame
+import FTQCLean.FT.Tower.Tableau.Frame
 import FTQCLean.FT.Tower.Noiseless.EncNorm
 
 /-!
@@ -18,8 +18,8 @@ of the input, and every output has the squared norm of its junk state times that
 
 ## Main statements
 
-* `FTQCLean.Tower.LogicalCheck.sum_nsq_locOp_mulVec`: completeness on vectors.
-* `FTQCLean.Tower.LogicalCheck.sum_nsq_junk_eq_one`: the total squared norm of the junk states.
+* `FTQCLean.Tower.Tableau.sum_nsq_locOp_mulVec`: completeness on vectors.
+* `FTQCLean.Tower.Tableau.sum_nsq_junk_eq_one`: the total squared norm of the junk states.
 -/
 
 open Finset Matrix FTQCLean.Semantics
@@ -28,7 +28,7 @@ set_option linter.unusedSectionVars false
 set_option linter.unusedFintypeInType false
 set_option linter.unusedDecidableInType false
 
-namespace FTQCLean.Tower.LogicalCheck
+namespace FTQCLean.Tower.Tableau
 
 open Noiseless
 
@@ -77,4 +77,4 @@ theorem sum_nsq_junk_eq_one (P : Frag (Fin n × B ⊕ Anc)) (E : Matrix (Fin n �
   simp only [h2, ← Finset.sum_mul] at h1
   exact (mul_eq_right₀ hne).1 h1
 
-end FTQCLean.Tower.LogicalCheck
+end FTQCLean.Tower.Tableau

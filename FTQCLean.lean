@@ -1,7 +1,7 @@
 -- The root imports every module of the library, sorted; regenerate with `tools/gen_root.sh`.
 -- Not imported yet (work in progress, built separately): the concrete Steane gadgets of
--- `FTQCLean/FT/Tower/Concrete/` and the stabilizer simulation of `FTQCLean/FT/Tower/LogicalCheck/`;
--- regenerate with `tools/gen_root.sh FTQCLean/FT/Tower/Concrete FTQCLean/FT/Tower/LogicalCheck`.
+-- `FTQCLean/FT/Tower/Concrete/` and the stabilizer simulation for `IsLogical` (under
+-- `FTQCLean/FT/Tower/`); pass their directories to `tools/gen_root.sh` to leave them out.
 import FTQCLean.Binary.EdmondsMatching
 import FTQCLean.Binary.EndpointPairing
 import FTQCLean.Binary.F2

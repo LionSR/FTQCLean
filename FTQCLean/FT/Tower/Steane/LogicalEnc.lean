@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.LogicalCheck.Frame
+import FTQCLean.FT.Tower.Tableau.Frame
 import FTQCLean.FT.Tower.Concrete.Steane
 
 /-!
@@ -15,23 +15,23 @@ the coset `C₃ + w·1111111` of the even subcode `C₃` of the Hamming code (Go
 `X̄ = X^{⊗7}`). In terms of the class of a word (syndrome in the low three bits, parity in the
 fourth), the words of `C₃` have class `0` and those of `C₃ + 1111111` class `8`.
 
-The encoder of a block with Pauli frame `f` is `P_f V` (`LogicalCheck.steaneEnc`).
+The encoder of a block with Pauli frame `f` is `P_f V` (`Tableau.steaneEnc`).
 
 ## Main definitions
 
-* `FTQCLean.Tower.LogicalCheck.steaneV`: the encoding isometry.
-* `FTQCLean.Tower.LogicalCheck.steaneEnc`: the encoder with a Pauli frame.
+* `FTQCLean.Tower.Tableau.steaneV`: the encoding isometry.
+* `FTQCLean.Tower.Tableau.steaneEnc`: the encoder with a Pauli frame.
 
 ## Main statements
 
-* `FTQCLean.Tower.LogicalCheck.steaneEnc_isometry`: the encoders are isometries.
+* `FTQCLean.Tower.Tableau.steaneEnc_isometry`: the encoders are isometries.
 -/
 
 open Finset Matrix FTQCLean.Semantics
 
-namespace FTQCLean.Tower.LogicalCheck
+namespace FTQCLean.Tower.Steane
 
-open Concrete Noiseless
+open Concrete Noiseless _root_.FTQCLean.Tower.Tableau
 
 /-- The normalization `1 / √8`. -/
 noncomputable def c8 : ℂ := ((Real.sqrt 8 : ℝ) : ℂ)⁻¹
@@ -86,4 +86,4 @@ theorem steaneEnc_isometry (f : Symp (Fin 7) F2) : (steaneEnc f)ᴴ * steaneEnc 
     show (Pauli.toMatrix (GenPauli.ofSymp f))ᴴ = star (Pauli.toMatrix (GenPauli.ofSymp f)) from rfl,
     hu, Matrix.one_mul, steaneV_isometry]
 
-end FTQCLean.Tower.LogicalCheck
+end FTQCLean.Tower.Steane

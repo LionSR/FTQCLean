@@ -126,6 +126,25 @@ One directory per code (`FT/Tower/Steane/`): the fragments, the certificate, the
 threshold. No lemma in an instance directory is about anything but the instance; a lemma
 that would apply to another code belongs to layer 2 or 3.
 
+## Circuit types: one semantics, canonical middle layers
+
+The library has several circuit front ends (`CliffordCircuit` and the adaptive `StabCircuit`,
+`FlatCircuit` with a `FaultModel`, `MomentCircuit` and machine schedules, `Frag` and `Circ`,
+the Steane wiring schedules, `LocCircuit`, `Chain`). They share one quantum semantics: every
+one is interpreted in QICLean's `Circuit` (Kraus family and outcome law), through
+`Semantics/CircuitBridge.lean` or `Machine/Schedule.lean`. They do not share syntax, and they
+need not: locations as a type, as list positions or as moments serve different statements.
+What must not be repeated is a theorem. Two middle layers are canonical:
+
+* non-adaptive stabilizer circuits with located Pauli faults: `FlatCircuit` with
+  `FaultModel` (`Circuit/Dem.lean`). Statements about stabilizer evolution (the tableau run
+  of layer 2c and its soundness, detectors, back-propagation of Paulis) are proved for
+  `FlatCircuit`; `Frag` inherits them along `Op.instr`, by which it is defined.
+* adaptive circuits and general noise: QICLean's `Circuit`.
+
+A front end supplies its map to one of the two and the transport of statements along it; it
+does not develop a semantics of its own.
+
 ## Relation to the rest of the library
 
 * `FT/ExRec/*`, `FT/GenericThreshold.lean`: the one-block, frame-level level reduction for

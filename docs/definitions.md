@@ -689,6 +689,6 @@ Tower/BlockFrames, Locality, Rectangles, TruncExRec, Propagation, ZInput, Noisel
 Tower/Tower              迭代编码的塔定理 toleratesRate_iterate（对任意 compile）
 Tower/Threshold          Gadgets.levelReduces_compile、Gadgets.toleratesRate_iterate、
                          Gadgets.totalVariationDistance_out_ideal_le_iterate：|C₀| p (c p)^(2^l − 1)，c = exRecBound.choose 2
-Tower/Concrete/          （进行中，未进根文件）Steane 码的具体控件 Concrete.steane
-Tower/LogicalCheck/      （进行中，未进根文件）位掩码稳定子模拟及其可靠性
+Tower/Concrete/          （进行中，未进根文件）Steane 码的具体控件 Concrete.steane：steane_isWellFormed、steane_isFT、steane_isTracked
+其余进行中的目录          为 IsLogical 写的稳定子模拟（未进根文件）
 ```

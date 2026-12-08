@@ -39,7 +39,7 @@
 **不在承诺范围内**（登记为选项，没有里程碑）：表面码计算阈值（2508.08246v2 定理 7.11）、常数开销定理（同文定理 7.21）、层级约化（先做可行性试验；若做，按 0904.2557v1 定理 9，对照 quant-ph/0703230v2 引理 3）、更紧的连通集计数（1711.08351v2；1002.0115v1）、Eastin–Knill、Bravyi–König、量子 Singleton 界、幻影码的界（n ≥ 2^k − 1（k ≥ 2，k ≠ 4，d ≥ 2）已由 2604.15111 发表〔核〕）、可逆算术的资源计数、与 TNLean 的接口定理。
 
 **书本层的现状**（`docs/architecture.md` §9；不是上表的条目，目标与里程碑见 `docs/gottesman_plan.md`、`docs/trivedi_coverage.md`）〔核〕：
-- 级联阈值：线路级的塔定理 `Gadgets.toleratesRate_iterate`、`Gadgets.totalVariationDistance_out_ideal_le_iterate`（`FT/Tower/Threshold.lean`，Gottesman 定理 10.4，t = 1）对每个良构线路的每一级成立，只以固定片段的六条性质为条件。Steane 码的具体控件已证 `IsWellFormed` 和 `IsFT` 的纠错、门、制备三个字段；测量字段与另外四条性质未证，所以还没有一个无条件的实例。帧级的 `FT/GenericThreshold.lean` 仍以逐级归约为假设，并给出所需级数和多对数开销。
+- 级联阈值：线路级的塔定理 `Gadgets.toleratesRate_iterate`、`Gadgets.totalVariationDistance_out_ideal_le_iterate`（`FT/Tower/Threshold.lean`，Gottesman 定理 10.4，t = 1）对每个良构线路的每一级成立，只以固定片段的六条性质为条件。Steane 码的具体控件已证 `IsWellFormed`、`IsFT`、`IsTracked`；`IsFrameLogical`、`IsLogical`、`SupportedIn` 未证，所以还没有一个无条件的实例。帧级的 `FT/GenericThreshold.lean` 仍以逐级归约为假设，并给出所需级数和多对数开销。
 - 普适性：量子比特上 Clifford+T 的稠密性、Gottesman 定理 6.9 在附加门作用于一个量子比特时的情形已证（`FT/Universality.lean`、`FT/UniversalityGeneral.lean`）；附加门是真正的多比特门（如 Toffoli）的情形和 Solovay–Kitaev 未做。任意维数寄存器上两能级酉矩阵经受控门生成酉群在 `FT/UniversalityQudit.lean`。
 - BPT：稳定子码、二维、开边界的 k d² ≤ 5184 w⁴ n 和 d ≤ w L 已证（`Stabilizer/BPT/`）。
 - QICLean 的复用：见 `docs/qiclean_reuse.md`。
