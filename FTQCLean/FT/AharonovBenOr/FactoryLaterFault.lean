@@ -499,8 +499,9 @@ private theorem conjugate_dit_filter (w : I → (ZMod p)ˣ) (j : I) (q : ZMod p 
 /-- For a single internal predicate gate replacement, every fixed
 slice of the first output comes from its clean zero-label ket by an
 operator supported at the coordinate controlled by the faulty lane.
-The bank and third probe are kept in the slice label. -/
-theorem predicateLocation_beforeTail (α : CodeWord)
+The live bank and third probe are kept in the slice label. Every
+nonzero slice passes the final paired predicate. -/
+theorem predicateLocation_beforeTail_with_pass (α : CodeWord)
     (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
     (hm : Fintype.card I = 3 * d + 1) (j : I)
     (loc : PredicateLocation p (zeroLabelCode α h₀ d : Set CodeWord))
@@ -508,7 +509,9 @@ theorem predicateLocation_beforeTail (α : CodeWord)
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
     ∃ E : Matrix CodeWord CodeWord ℂ, E.IsSupportedOn {j} ∧
       firstSlice p (predicateLocationBeforeTail p α ha h₀ e j loc *ᵥ ψ) s y w bank =
-        E *ᵥ syndromeTarget C := by
+        E *ᵥ syndromeTarget C ∧
+      (E ≠ 0 → PairedReplacement.reject p (zeroLabelCode α h₀ d)
+        (reedSolomon α (2 * d + 1)) (PairedReplacement.packProbe p s.1.2 y) = 0) := by
   classical
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
   let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
@@ -525,7 +528,7 @@ theorem predicateLocation_beforeTail (α : CodeWord)
     firstSlice p (undoFirst p weights *ᵥ (nativeControl p (Spectators R I p) 1 *ᵥ
       (prepareWithPredicateLane p (C : Set _) j K *ᵥ
         headTensor p ψ (syndromeTarget D) (syndromeTarget C) (syndromeTarget D)
-          (shifted p C 0) (syndromeTarget C)))) s y w bank = E *ᵥ syndromeTarget C
+          (shifted p C 0) (syndromeTarget C)))) s y w bank = E *ᵥ syndromeTarget C ∧ _
   rw [shifted_zero, prepareWithPredicateLane_tensor, undoFirst_slice]
   by_cases hb : ∀ i ≠ j, flags p bank i = 0
   · rw [nativeControl_oneFlag_slice p D _ _ _ _ s y w bank j hb]
@@ -533,15 +536,38 @@ theorem predicateLocation_beforeTail (α : CodeWord)
       syndromeTarget D (y - Pi.single j (FlaggedCoupling.increment p 1 (flags p bank j) z - z)) *
       φ w bank * syndromeTarget C s.2
     refine ⟨U.adjoint.op * Matrix.diagonal (fun x : CodeWord => q (x j)) * U.op,
-      conjugate_dit_filter p weights j q, ?_⟩
-    rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hU]
-    congr 1
-    funext x
-    rw [Matrix.mulVec_diagonal]
+      conjugate_dit_filter p weights j q, ?_, ?_⟩
+    · rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hU]
+      congr 1
+      funext x
+      rw [Matrix.mulVec_diagonal]
+    · intro hn
+      obtain ⟨a, ha'⟩ : ∃ a, q a ≠ 0 := by
+        by_contra h
+        push Not at h
+        apply hn
+        rw [show (fun x : CodeWord => q (x j)) = 0 from funext fun x => h (x j)]
+        simp
+      let v : CodeWord := y - Pi.single j
+        (FlaggedCoupling.increment p 1 (flags p bank j) a - a)
+      have hq : s.1.2 ∈ C := by
+        by_contra h
+        exact ha' (by simp [q, show syndromeTarget C s.1.2 = 0 from ite_eq_right h])
+      have hv : v ∈ D := by
+        by_contra h
+        have hv0 : syndromeTarget D v = 0 := ite_eq_right h
+        exact ha' (by unfold q; change _ * _ * syndromeTarget D v * _ * _ = 0; simp [hv0])
+      apply (PairedReplacement.reject_pack p _ _ _ _).mpr
+      refine ⟨PairedProbe.zip s.1.2 v, ⟨hq, hv⟩, ?_⟩
+      simpa only [Finset.card_singleton] using
+        ClassicalCode.hammingDist_le_card_of_forall_notMem
+          (S := ({j} : Finset I)) (fun i hi => by
+            have hne : i ≠ j := by simpa using hi
+            simp [PairedProbe.zip, v, Pi.single_eq_of_ne hne])
   · push Not at hb
     obtain ⟨i, hij, hi⟩ := hb
     have hz : φ w bank = 0 := predicateLaneWeight_zero p C j K w bank i hij hi
-    refine ⟨0, Matrix.IsSupportedOn.zero _, ?_⟩
+    refine ⟨0, Matrix.IsSupportedOn.zero _, ?_, fun h => (h rfl).elim⟩
     rw [Matrix.zero_mulVec]
     have hslice : firstSlice p (nativeControl p (Spectators R I p) 1 *ᵥ
         liveTensor p ψ (syndromeTarget D) (syndromeTarget C) (syndromeTarget D)
@@ -551,6 +577,23 @@ theorem predicateLocation_beforeTail (α : CodeWord)
       simp [hz]
     change U.adjoint.op *ᵥ _ = _
     rw [hslice, Matrix.mulVec_zero]
+
+/-- For a single internal predicate gate replacement, every fixed
+slice of the first output comes from its clean zero-label ket by an
+operator supported at the coordinate controlled by the faulty lane.
+The bank and third probe are kept in the slice label. -/
+theorem predicateLocation_beforeTail (α : CodeWord)
+    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
+    (hm : Fintype.card I = 3 * d + 1) (j : I)
+    (loc : PredicateLocation p (zeroLabelCode α h₀ d : Set CodeWord))
+    (ψ : R → ℂ) (s : Spectators R I p) (y w : CodeWord) (bank : PreBank I p) :
+    let C := (zeroLabelCode α h₀ d).toAddSubgroup
+    ∃ E : Matrix CodeWord CodeWord ℂ, E.IsSupportedOn {j} ∧
+      firstSlice p (predicateLocationBeforeTail p α ha h₀ e j loc *ᵥ ψ) s y w bank =
+        E *ᵥ syndromeTarget C := by
+  obtain ⟨E, hE, hslice, _⟩ := predicateLocation_beforeTail_with_pass p α ha h₀ e hm
+    j loc ψ s y w bank
+  exact ⟨E, hE, hslice⟩
 
 /-- The fully recorded factory with one internal preliminary predicate
 fault and the ideal paired predicate and elementary replacement. -/
