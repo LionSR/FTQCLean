@@ -207,9 +207,7 @@ theorem hammingDist_bitFlipStep_le {Δ dB : ℕ} {lam θ : ℝ} (hG : G.IsRegula
         obtain ⟨h, b, hb, hd, hne⟩ := he
         have hbb : b = b₀ := eq_of_hammingDist_le (hB v) hdB hθ hb hb₀ hd hd₀
         refine ⟨⟨e.1, e.2, h⟩, ?_, rfl⟩
-        simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq, localView_apply]
-        rw [← hbb]
-        exact hne.symm
+        exact Finset.mem_coe.2 (mem_filter.2 ⟨mem_univ _, by rw [← hbb]; exact hne.symm⟩)
   -- (5.5), (5.6): the wrongly flipped edges
   obtain ⟨W, hW⟩ : ∃ W : Finset V, W = univ.filter fun v ↦ ∃ e ∉ S, Recommends B θ dB x v e :=
     ⟨_, rfl⟩
