@@ -365,7 +365,8 @@ private theorem computation_lane (C : LinearCode (ZMod p) I) (q : ℕ) (order : 
   obtain ⟨_, rfl⟩ := reportLane_ports C q i hg' hs
   exact (mem_laneSites i _).mpr rfl
 
-private theorem reportAndUse_lane (C : LinearCode (ZMod p) I) (q : ℕ) (order : List I)
+/-- Each real private report or terminal gate has all its ports in one lane. -/
+theorem reportAndUse_lane (C : LinearCode (ZMod p) I) (q : ℕ) (order : List I)
     {g : FeedbackGate (Site I p) p} (hg : g ∈ reportAndUse C q order) :
     ∃ i ∈ order, g.ports ⊆ laneSites i := by
   rcases List.mem_append.mp hg with hg | hg

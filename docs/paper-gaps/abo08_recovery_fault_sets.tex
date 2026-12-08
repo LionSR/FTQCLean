@@ -1,0 +1,64 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\setlength{\emergencystretch}{14pt}
+
+\title{Simultaneous faults in the polynomial recovery tails}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+The formalized schedule follows the coordinate recovery construction
+of published \S\S4.10--4.12~\cite{abo}. Both repeated extractions and
+both weighted Fourier layers are ideal. Each compiled private report
+and conditional-exchange tail can have any number of individually
+addressed operator replacements, including at scheduled output waits.
+Uniform copy targets and the resident basis reserves are supplied.
+
+A replacement history is a product of operators at the original
+positions. For ideal circuit \(U\), each term factors as \(EU\), with
+\(E\) acting on the output. Its support is contained in
+the union of the marked ports' ideal forward regions. In the compiled
+tail, the union of the corresponding coordinate lanes is closed.
+The joint factor can therefore act on all spectator sites in these
+lanes while affecting only the corresponding data coordinates.
+No probabilistic assumptions enter this calculation.
+
+Let \(D_X,D_Z\) be the sets of distinct original lane coordinates in
+the dit and phase tails. The ideal dit extraction and feedback remove
+the incoming dit error at the ordinary radius. The first faulty tail
+may then add an arbitrary phase word \(t\) supported on \(D_X\).
+For incoming phase word \(z\), the exact worst-case weight over those
+supported labels is
+\[
+     \max_{\operatorname{supp}(t)\subseteq D_X}\operatorname{wt}(z+t)
+       = \bigl|\operatorname{supp}(z)\setminus D_X\bigr|+|D_X|.
+\]
+Outside \(D_X\) the label is fixed. Inside one can obtain phase label
+one at every coordinate by taking \(t_i=1-z_i\). The bound is sharp over
+allowed labels. A particular fault history may have smaller residual
+weight or cancel coherently.
+
+That budget is used before the second extraction. The second tail
+runs after this extraction, so \(D_Z\) contributes output support and
+does not enter the phase budget. The residual data Weyl span lies in
+\(D_X\cup D_Z\). When the phase half is ideal the residual span consists
+only of shifts on \(D_X\). The first bank is regrouped as part of
+the live reference of the second stage. For every pair of actual raw
+records, both spectator banks and the original reference remain
+in the unnormalized ket. The theorem preserves interference across
+Weyl terms of the same raw branch.
+
+The addressed fault-set theorem here concerns the compiled tails.
+Simultaneous faults in extraction, preparation, or the weighted Fourier
+layers require separate propagation arguments.
+
+\begin{thebibliography}{1}
+\bibitem{abo}
+D.~Aharonov and M.~Ben-Or.
+Fault-Tolerant Quantum Computation with Constant Error Rate.
+\emph{SIAM Journal on Computing}, 38(4):1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{Published paper}.
+\end{thebibliography}
+\end{document}

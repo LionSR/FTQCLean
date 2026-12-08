@@ -313,7 +313,8 @@ noncomputable def polynomialJointKet (α : Word) (hα₀ : ∀ i, α i ≠ 0) (d
   fun s => ∑ a : ZMod p, ψ (s.1, a) * polynomialLabelKet α hα₀ d a s.2
 
 omit [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R] in
-private theorem polynomialJointKet_support (α : Word) (hα₀ : ∀ i, α i ≠ 0) (d : ℕ)
+/-- Encoded logical/reference amplitudes are supported on the polynomial evaluation code. -/
+theorem polynomialJointKet_support (α : Word) (hα₀ : ∀ i, α i ≠ 0) (d : ℕ)
     (ψ : R × ZMod p → ℂ) :
     ∀ w, polynomialJointKet α hα₀ d ψ w ≠ 0 → w.2 ∈ reedSolomon α (d + 1) := by
   intro w h

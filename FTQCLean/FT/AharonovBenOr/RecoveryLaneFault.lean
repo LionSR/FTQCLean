@@ -119,32 +119,37 @@ private theorem spectator_sub (y a : Output I p) :
   rw [setData]
   simp only [ite_eq_right s.property]
 
-private theorem lanePauli_action {R : Type} (i : I)
-    (P : QuditPauli p (PrivateReports.Site I p)) (hP : P.support ⊆ PrivateReports.laneSites i)
+/-- A physical Weyl factors across the data coordinates and every other
+output port. Each coefficient includes the full spectator Weyl phase. -/
+theorem outputPauli_dataSpectator {R : Type} (P : QuditPauli p (PrivateReports.Site I p))
     (ψ : R × Word I p → ℂ) (η : OtherPorts I p → ℂ) :
-    outputAction (QuditPauli.toMatrix P) (dataSpectator ψ η) ∈ laneWeylSpan i ψ := by
+    ∃ ζ : OtherPorts I p → ℂ,
+      outputAction (QuditPauli.toMatrix P) (dataSpectator ψ η) =
+        dataSpectator (dataWeyl (readData P.x) (readData P.z) ψ) ζ := by
   classical
-  obtain ⟨hx, hz⟩ := readData_pauli P hP
   let ζ : OtherPorts I p → ℂ := fun w =>
     let v := outputSplit.symm (0, w) - P.x
     QuditPauli.phaseChar p P.phase *
       QuditPauli.phaseChar p (P.z ⬝ᵥ setData v 0) * η (outputSplit v).2
-  have heq : outputAction (QuditPauli.toMatrix P) (dataSpectator ψ η) =
-      dataSpectator
-        (dataWeyl (Pi.single i (readData P.x i)) (Pi.single i (readData P.z i)) ψ) ζ := by
-    funext ⟨r, y⟩
-    change (QuditPauli.toMatrix P).mulVec (fun w => dataSpectator ψ η (r, w)) y = _
-    rw [pauli_mulVec]
-    have hdot : P.z ⬝ᵥ (y - P.x) =
-        (readData P.z ⬝ᵥ readData (y - P.x)) + P.z ⬝ᵥ setData (y - P.x) 0 := by
-      conv_lhs => rw [data_split (y - P.x)]
-      rw [dotProduct_add, dotProduct_onlyData]
-    simp only [dataSpectator, dataWeyl, ζ, spectator_rebuild, setData_sub, spectator_sub,
-      hdot, readData_sub, AddChar.map_add_eq_mul]
-    rw [hx, hz]
-    simp only [Pi.single_eq_same]
-    ring
-  rw [heq]
+  refine ⟨ζ, ?_⟩
+  funext ⟨r, y⟩
+  change (QuditPauli.toMatrix P).mulVec (fun w => dataSpectator ψ η (r, w)) y = _
+  rw [pauli_mulVec]
+  have hdot : P.z ⬝ᵥ (y - P.x) =
+      (readData P.z ⬝ᵥ readData (y - P.x)) + P.z ⬝ᵥ setData (y - P.x) 0 := by
+    conv_lhs => rw [data_split (y - P.x)]
+    rw [dotProduct_add, dotProduct_onlyData]
+  simp only [dataSpectator, dataWeyl, ζ, spectator_rebuild, setData_sub, spectator_sub,
+    hdot, readData_sub, AddChar.map_add_eq_mul]
+  ring
+
+private theorem lanePauli_action {R : Type} (i : I)
+    (P : QuditPauli p (PrivateReports.Site I p)) (hP : P.support ⊆ PrivateReports.laneSites i)
+    (ψ : R × Word I p → ℂ) (η : OtherPorts I p → ℂ) :
+    outputAction (QuditPauli.toMatrix P) (dataSpectator ψ η) ∈ laneWeylSpan i ψ := by
+  obtain ⟨hx, hz⟩ := readData_pauli P hP
+  obtain ⟨ζ, heq⟩ := outputPauli_dataSpectator P ψ η
+  rw [heq, hx, hz]
   exact Submodule.subset_span ⟨((readData P.x i, readData P.z i), ζ), rfl⟩
 
 /-- A physical lane fault, with arbitrary local operator and arbitrary
@@ -255,6 +260,23 @@ theorem inverseFourier_laneWeylSpan {R : Type} (c : I → (ZMod p)ˣ) (i : I)
   exact Submodule.smul_mem _ _
     (Submodule.subset_span ⟨((z / (c i : ZMod p), -(c i : ZMod p) * a), η), rfl⟩)
 
+/-- A fixed raw projection filters the spectator ket of a factorized
+input while preserving its data/reference ket. -/
+theorem selectRaw_dataSpectator {R : Type} (raw : Raw I p) (ψ : R × Word I p → ℂ)
+    (η : OtherPorts I p → ℂ) :
+    ∃ ζ : OtherPorts I p → ℂ, selectRaw raw (dataSpectator ψ η) = dataSpectator ψ ζ := by
+  classical
+  let ζ : OtherPorts I p → ℂ := fun u =>
+    if PrivateReports.readRaw (outputSplit.symm (0, u)) = raw then η u else 0
+  refine ⟨ζ, ?_⟩
+  have hr (y : Output I p) :
+      PrivateReports.readRaw (outputSplit.symm (0, (outputSplit y).2)) =
+        PrivateReports.readRaw y := by
+    rw [spectator_rebuild]
+    rfl
+  funext ⟨r, y⟩
+  simp only [selectRaw, LinearMap.coe_mk, AddHom.coe_mk, dataSpectator, ζ, hr, mul_ite, mul_zero]
+
 /-- Selecting the actual raw record only restricts spectator coefficients.
 This includes branches whose raw report was changed by the fault. -/
 theorem selectRaw_laneWeylSpan {R : Type} (i : I) (ψ : R × Word I p → ℂ)
@@ -264,20 +286,10 @@ theorem selectRaw_laneWeylSpan {R : Type} (i : I) (ψ : R × Word I p → ℂ)
   change w ∈ (laneWeylSpan i ψ).comap (selectRaw raw)
   refine (Submodule.span_le.mpr ?_) hw
   rintro _ ⟨⟨⟨a, z⟩, η⟩, rfl⟩
-  let ζ : OtherPorts I p → ℂ := fun u =>
-    if PrivateReports.readRaw (outputSplit.symm (0, u)) = raw then η u else 0
-  have hr (y : Output I p) :
-      PrivateReports.readRaw (outputSplit.symm (0, (outputSplit y).2)) =
-        PrivateReports.readRaw y := by
-    rw [spectator_rebuild]
-    rfl
   change selectRaw raw (dataSpectator (dataWeyl (Pi.single i a) (Pi.single i z) ψ) η) ∈
     laneWeylSpan i ψ
-  have heq : selectRaw raw (dataSpectator (dataWeyl (Pi.single i a) (Pi.single i z) ψ) η) =
-      dataSpectator (dataWeyl (Pi.single i a) (Pi.single i z) ψ) ζ := by
-    funext ⟨r, y⟩
-    simp only [selectRaw, LinearMap.coe_mk, AddHom.coe_mk, dataSpectator, ζ, hr, mul_ite, mul_zero]
-  rw [heq]
+  obtain ⟨ζ, h⟩ := selectRaw_dataSpectator raw (dataWeyl (Pi.single i a) (Pi.single i z) ψ) η
+  rw [h]
   exact Submodule.subset_span ⟨((a, z), ζ), rfl⟩
 
 end FTQCLean.AharonovBenOr.RecoveryLaneFault

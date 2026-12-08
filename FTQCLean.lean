@@ -92,6 +92,10 @@ import FTQCLean.FT.AharonovBenOr.RecoveryLaneFault
 import FTQCLean.FT.AharonovBenOr.RecoveryFaultLocations
 import FTQCLean.FT.AharonovBenOr.RecoveryFourierFault
 import FTQCLean.FT.AharonovBenOr.StitchedRecoveryLocations
+import FTQCLean.FT.AharonovBenOr.RecoveryWeylSet
+import FTQCLean.FT.AharonovBenOr.RecoveryTailHistory
+import FTQCLean.FT.AharonovBenOr.RecoverySetHeadroom
+import FTQCLean.FT.AharonovBenOr.StitchedTailHistories
 import FTQCLean.FT.AharonovBenOr.PolynomialFourierDual
 import FTQCLean.FT.AharonovBenOr.PolynomialSyndromeCircuit
 import FTQCLean.FT.AharonovBenOr.PolynomialToffoli

@@ -299,13 +299,13 @@ theorem phase_tail_replacement_recovered {R : Type} (C : LinearCode (ZMod p) I) 
   apply inverseFourier_laneWeylSpan
   simpa only [show extendCode C ψ' = _ from extendCode_restrict C _ hψ] using hi raw
 
-/-- Feed arbitrary data amplitudes through the actual complete extraction
-and compiled tail, with identical supplied targets and reserve. -/
-noncomputable def runInput {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
-    (visits : List (I × I)) (order : List I) (b : W) :
+/-- Feed data amplitudes and supplied targets through complete extraction
+and the specified physical tail operator. -/
+noncomputable def runInputWithTail {R : Type} (C : LinearCode (ZMod p) I)
+    (visits : List (I × I)) (b : W) (T : Matrix (Output I p) (Output I p) ℂ) :
     (R × W → ℂ) →ₗ[ℂ] (R × Output I p → ℂ) where
   toFun ψ y := ∑ x : W, ∑ t : I → C,
-    eval (tailGates C q order) y.2 (loaded visits b (wordBasis.symm (x, fun j => (t j).val))) *
+    T y.2 (loaded visits b (wordBasis.symm (x, fun j => (t j).val))) *
       (targetAmplitude C * ψ (y.1, x))
   map_add' ψ φ := by
     funext ⟨r, y⟩
@@ -314,6 +314,32 @@ noncomputable def runInput {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
     funext ⟨r, y⟩
     simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
     simp_rw [mul_left_comm _ c, ← Finset.mul_sum]
+
+/-- The arbitrary-input version of ideal complete extraction and tail. -/
+noncomputable def runInput {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
+    (visits : List (I × I)) (order : List I) (b : W) :
+    (R × W → ℂ) →ₗ[ℂ] (R × Output I p → ℂ) :=
+  runInputWithTail C visits b (eval (tailGates C q order))
+
+/-- Acting on the completed output is exactly left multiplication of
+the chosen tail operator, with the live reference unaffected. -/
+theorem runInputWithTail_mul {R : Type} (C : LinearCode (ZMod p) I)
+    (visits : List (I × I)) (b : W) (ψ : R × W → ℂ)
+    (A T : Matrix (Output I p) (Output I p) ℂ) :
+    runInputWithTail C visits b (A * T) ψ =
+      outputAction A (runInputWithTail C visits b T ψ) := by
+  classical
+  funext ⟨r, y⟩
+  let load (x : W) (t : I → C) := loaded visits b (wordBasis.symm (x, fun j => (t j).val))
+  let k (x : W) := targetAmplitude C * ψ (r, x)
+  change (∑ x : W, ∑ t : I → C, (A * T) y (load x t) * k x) =
+    ∑ v, A y v * ∑ x : W, ∑ t : I → C, T v (load x t) * k x
+  simp only [Matrix.mul_apply, Finset.sum_mul, Finset.mul_sum, mul_assoc]
+  have h (x : W) :
+      (∑ t : I → C, ∑ v : Output I p, A y v * (T v (load x t) * k x)) =
+      ∑ v : Output I p, ∑ t : I → C, A y v * (T v (load x t) * k x) := Finset.sum_comm
+  simp_rw [h]
+  exact Finset.sum_comm
 
 /-- A supported input with a mixed Weyl is recovered at the dit radius
 of the shift. Its phase word and the entire coherent spectator survive. -/
