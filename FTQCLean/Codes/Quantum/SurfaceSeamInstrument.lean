@@ -76,7 +76,7 @@ noncomputable def prepare (m : ℕ) : Layer (geometry m) KrausGate (InSystem m) 
 def readout (m : ℕ) : Layer (geometry m) KrausGate (System m) (OutSystem m) :=
   .ofOnsite readSite
 
-private def outcome (p : (readout m).Index) (r : Row m) : F2 :=
+def outcome (p : (readout m).Index) (r : Row m) : F2 :=
   p.2 ⟨.inl r,by simp [readout,Layer.ofOnsite]⟩
 
 noncomputable def round (m : ℕ) : Circuit (geometry m) KrausGate (InSystem m) (OutSystem m) :=
@@ -94,15 +94,15 @@ noncomputable def record (p : (round m).Index) := outcome (tailParts p).2.1
 private abbrev prepUnique (w : Wire m) : Unique (prepSite w).Index := by
   rcases w with r|(q|i) <;> exact inferInstanceAs (Unique Unit)
 
-private noncomputable def prepIndex : (prepare m).Index :=
+noncomputable def prepIndex : (prepare m).Index :=
   ⟨fun b => False.elim (notMem_empty _ b.2),fun w => (prepUnique w.1).default⟩
 
-private def layerIndex (d : Phase) : (layer m d).Index := ⟨fun _ => (),fun _ => ()⟩
+def layerIndex (d : Phase) : (layer m d).Index := ⟨fun _ => (),fun _ => ()⟩
 
 private theorem uniqueLayer (d : Phase) (p : (layer m d).Index) : layerIndex d = p :=
   Prod.ext (funext fun _ => rfl) (funext fun _ => rfl)
 
-private def readIndex (s : Row m → F2) : (readout m).Index :=
+def readIndex (s : Row m → F2) : (readout m).Index :=
   ⟨fun b => False.elim (notMem_empty _ b.2),fun w => by
     rcases w with ⟨r|q,h⟩
     · exact s r
@@ -157,7 +157,7 @@ private theorem prepare_apply (p : (prepare m).Index) (a : Row m → F2) (d : Da
     ((∏ q, (1 : Matrix F2 F2 ℂ) ((d ∘ Sum.inl) q) (x q)) * ∏ _ : Fin m, plusAmp) = _
   simp only [Matrix.one_apply,delta,prod_const,card_univ,Fintype.card_fin,mul_assoc]
 
-private theorem read_apply (p : (readout m).Index) (a : Row m → F2) (d y : Data m → F2) :
+theorem read_apply (p : (readout m).Index) (a : Row m → F2) (d y : Data m → F2) :
     (readout m).kraus KrausGate.ev p (output y) (Sum.elim a d) =
       (if a = outcome p then 1 else 0) * (if y = d then 1 else 0) := by
   erw [Layer.kraus_ofOnsite (Γ := geometry m) (G := KrausGate) KrausGate.ev readSite p]
