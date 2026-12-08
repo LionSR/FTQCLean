@@ -30,9 +30,12 @@ What an instance supplies (`CSS.Checks`): well-formedness of the preparation and
 error-correction fragments; the vector `L` with `L ∈ C_X^⊥`, the distance, the oddness of the
 exponent of `S`; the decoders (they ignore the stabilizers, correct one error and read `x ⬝ L`
 on the normalizer) with their syndrome rules; the syndrome rules of the preparations and of error
-correction; the single-fault checks of the preparations and of error correction; and the
-certificate of the fault-free fragments (`Gadgets.TableauCert0`) with the vanishing of the
-syndromes on its detector-consistent records.
+correction; the single-fault checks of the preparations and of error correction; and, for the
+fault-free fragments, the parity checks of the code, a numbering of the fragments
+(`CSS.Numbering`), the parities that the rules read, and two finite checks (`Numbering.kindOK`,
+`Numbering.ecOK`). The certificate of the fault-free fragments (`CSS.Checks.cert`, an instance of
+`Numbering.tableauCert0` with the CSS encoder `CSS.enc`) and the vanishing of the syndromes on
+its detector-consistent records (`CSS.Checks.cert_R`, `CSS.Checks.cert_Rec`) are proved here.
 
 **Scope restriction:** self-dual CSS codes, `t = 1`, as for `CSS.gadgets` and
 `Gadgets.Certificate`.
@@ -180,17 +183,23 @@ structure Checks (D : Data) (C : CSSCode D.B) where
   /-- The parities of the record of error correction that its rule reads. -/
   dEC : List (List ℕ)
   /-- The syndrome of the preparation of `|0̄⟩` vanishes when the parities `dZero` do. -/
-  zero_syn : ∀ t, (∀ d ∈ dZero, sgnBit d (posRec D.prepZero t) = 0) → ruleZero.syn t = 0
+  zero_syn : ∀ t, (∀ d ∈ dZero, Tableau.sgnBit d (Tableau.posRec D.prepZero t) = 0) →
+    ruleZero.syn t = 0
   /-- The additive part of the rule of `|0̄⟩` vanishes when the parities `dZero` do. -/
-  zero_lin : ∀ t, (∀ d ∈ dZero, sgnBit d (posRec D.prepZero t) = 0) → ruleZero.lin t = 0
+  zero_lin : ∀ t, (∀ d ∈ dZero, Tableau.sgnBit d (Tableau.posRec D.prepZero t) = 0) →
+    ruleZero.lin t = 0
   /-- The syndrome of the preparation of `|+̄⟩` vanishes when the parities `dPlus` do. -/
-  plus_syn : ∀ t, (∀ d ∈ dPlus, sgnBit d (posRec D.prepPlus t) = 0) → rulePlus.syn t = 0
+  plus_syn : ∀ t, (∀ d ∈ dPlus, Tableau.sgnBit d (Tableau.posRec D.prepPlus t) = 0) →
+    rulePlus.syn t = 0
   /-- The additive part of the rule of `|+̄⟩` vanishes when the parities `dPlus` do. -/
-  plus_lin : ∀ t, (∀ d ∈ dPlus, sgnBit d (posRec D.prepPlus t) = 0) → rulePlus.lin t = 0
+  plus_lin : ∀ t, (∀ d ∈ dPlus, Tableau.sgnBit d (Tableau.posRec D.prepPlus t) = 0) →
+    rulePlus.lin t = 0
   /-- The syndrome of error correction vanishes when the parities `dEC` do. -/
-  ec_syn : ∀ t, (∀ d ∈ dEC, sgnBit d (posRec D.ec t) = 0) → ruleEC.syn t = 0
+  ec_syn : ∀ t, (∀ d ∈ dEC, Tableau.sgnBit d (Tableau.posRec D.ec t) = 0) →
+    ruleEC.syn t = 0
   /-- The additive part of the rule of error correction vanishes when the parities `dEC` do. -/
-  ec_lin : ∀ t, (∀ d ∈ dEC, sgnBit d (posRec D.ec t) = 0) → ruleEC.lin t = 0
+  ec_lin : ∀ t, (∀ d ∈ dEC, Tableau.sgnBit d (Tableau.posRec D.ec t) = 0) →
+    ruleEC.lin t = 0
   /-- The syndrome of the decoder of `Z` vanishes on a word passing the parity checks. -/
   decZ_syn : ∀ u, (∀ ch ∈ checks, (ch.map u).sum = 0) → ruleDecZ.syn u = 0
   /-- The syndrome of the decoder of `X` vanishes on a word passing the parity checks. -/
@@ -273,14 +282,66 @@ theorem tracked : (gadgets D).IsTracked X.R X.Rec :=
     (S' := fun _ => X.SDecZ × X.SDecX) X.gateRule X.measRule X.ruleEC X.track_eq X.ecTrack_eq
     X.readout_eq
 
-theorem cert_R (k : Kind) : X.cert.R k ⊆ X.R k := by
+/-! ### The certificate of the fault-free fragments -/
+
+theorem L_notMem : X.L ∉ C.C_X := notMem_of_dotProduct X.L_mem X.L_dot
+
+theorem eval_eq_zero {M S N : Type*} [AddCommGroup M] [AddCommGroup S] [AddCommGroup N]
+    (ρ : SynRule M S N) {m : M} (hs : ρ.syn m = 0) (hl : ρ.lin m = 0) : ρ.eval m = 0 := by
+  rw [ρ.eval_of_syn_eq_zero hs, hl]
+
+/-- The tracked frame of a preparation is `0` at a record whose listed parities vanish. -/
+theorem trackPrep_zero (k : Kind) (hk : k.IsPrep) (t : (D.gate k).Loc → F2)
+    (h : ∀ d ∈ Numbering.dPrep X.dZero X.dPlus k,
+      Tableau.sgnBit d (Tableau.posRec (D.gate k) t) = 0) :
+    (gadgets D).track k 0 t = 0 := by
+  cases k <;> try exact absurd hk id
+  · refine (X.trackZero_eq 0 t).trans ?_
+    rw [extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero, restrictInl_zero]
+    refine (zero_add _).trans
+      ((congrArg X.ruleZero.eval (add_zero (M := D.prepZero.Loc → F2) t)).trans ?_)
+    exact eval_eq_zero _ (X.zero_syn t h) (X.zero_lin t h)
+  · refine (X.trackPlus_eq 0 t).trans ?_
+    rw [extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero, restrictInl_zero]
+    refine (zero_add _).trans
+      ((congrArg X.rulePlus.eval (add_zero (M := D.prepPlus.Loc → F2) t)).trans ?_)
+    exact eval_eq_zero _ (X.plus_syn t h) (X.plus_lin t h)
+
+/-- The tracked frame of error correction is `0` at a record whose listed parities vanish. -/
+theorem ecTrack_zero (t : D.ec.Loc → F2)
+    (h : ∀ d ∈ X.dEC, Tableau.sgnBit d (Tableau.posRec D.ec t) = 0) : D.ecTrack 0 t = 0 := by
+  rw [X.ecTrack_eq, extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero,
+    restrictInl_zero, add_zero, zero_add]
+  exact eval_eq_zero _ (X.ec_syn t h) (X.ec_lin t h)
+
+/-- The decoders read `x ⬝ L` on the normalizer. -/
+theorem dec_eq (hC : C.IsSelfDual) (k : Kind) (hk : k.IsMeas) (u : D.B → F2)
+    (hu : u ∈ C.C_X.dual) : D.dec k u = dotL X.L u := by
+  cases k <;> try exact absurd hk id
+  · exact X.decZ_logical u (hC ▸ hu)
+  · exact X.decX_logical u hu
+
+/-- **The certificate of the fault-free fragments** (`Numbering.tableauCert0`), read from the
+finite checks `chk` and `chk_ec`. -/
+noncomputable def cert (hC : C.IsSelfDual) : (gadgets D).TableauCert0 :=
+  X.N.tableauCert0 X.enc_checks X.L_notMem hC X.L_mem X.L_dot (X.dec_eq hC) X.chk
+    X.trackPrep_zero X.chk_ec X.ecTrack_zero
+
+theorem cert_R (hC : C.IsSelfDual) (k : Kind) : (X.cert hC).R k ⊆ X.R k := by
   intro t ht
+  have hp (hk : k.IsPrep) := X.N.sgnBit_eq_zero_of_detOK X.checks X.lg k _
+    (X.N.kindOK_prep (X.chk k) hk).2.1 ht
+  have hm (hk : k.IsMeas) := X.N.checks_str X.checks X.lg k hk (X.N.kindOK_meas (X.chk k) hk).1 ht
   cases k
-  case prep0 => exact ⟨Prod.ext (X.cert_prepZero t ht) rfl, fun h => absurd h id⟩
-  case prepPlus => exact ⟨Prod.ext rfl (X.cert_prepPlus t ht), fun h => absurd h id⟩
-  case measZ => exact ⟨rfl, fun _ => Prod.ext (X.cert_measZ t ht) rfl⟩
-  case measX => exact ⟨rfl, fun _ => Prod.ext rfl (X.cert_measX t ht)⟩
+  case prep0 => exact ⟨Prod.ext (X.zero_syn t (hp trivial)) rfl, fun h => absurd h id⟩
+  case prepPlus => exact ⟨Prod.ext rfl (X.plus_syn t (hp trivial)), fun h => absurd h id⟩
+  case measZ => exact ⟨rfl, fun _ => Prod.ext (X.decZ_syn _ (hm trivial)) rfl⟩
+  case measX => exact ⟨rfl, fun _ => Prod.ext rfl (X.decX_syn _ (hm trivial))⟩
   all_goals exact ⟨rfl, fun h => absurd h id⟩
+
+theorem cert_Rec (hC : C.IsSelfDual) : (X.cert hC).Rec ⊆ X.Rec := by
+  intro t ht
+  exact X.ec_syn t (X.N.sgnBit_eq_zero_of_ecDetOK X.checks X.lg _ (X.N.ecOK_parts X.chk_ec).2.1 ht)
 
 /-! ### Preparations -/
 
@@ -310,7 +371,7 @@ action, tracking and the preparations is proved generically; the rest comes from
 code-specific checks.
 
 **Scope restriction:** self-dual CSS codes, `t = 1`. -/
-def certificate {D : Data} {C : CSSCode D.B} (hC : C.IsSelfDual) (X : Checks D C) :
+noncomputable def certificate {D : Data} {C : CSSCode D.B} (hC : C.IsSelfDual) (X : Checks D C) :
     (gadgets D).Certificate where
   V := C.toStabCode.hat
   w k := colAct (colCircuit D.sPow k)
@@ -347,9 +408,9 @@ def certificate {D : Data} {C : CSSCode D.B} (hC : C.IsSelfDual) (X : Checks D C
   meas_single := meas_single D
   frameLogical := isFrameLogical hC X.dist X.L X.L_mem X.sPow_odd X.decZ_logical X.decX_logical
   tracked := X.tracked
-  cert := X.cert
-  cert_R := X.cert_R
-  cert_Rec := X.cert_ec
+  cert := X.cert hC
+  cert_R := X.cert_R hC
+  cert_Rec := X.cert_Rec hC
 
 end CSS
 
