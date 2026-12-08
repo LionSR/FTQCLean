@@ -22,7 +22,7 @@ variable {m : ℕ}
 abbrev incoming (m : ℕ) :=
   (surfaceCode m).toStabCode.sumBlock (surfaceCode m).toStabCode
 
-private theorem restrict_x (r : SurfaceMergeXCheck m) :
+theorem restrict_x (r : SurfaceMergeXCheck m) :
     Pauli.ofX ((surfaceMergeHX m).row r ∘ Sum.inl) ∈ incoming m := by
   let H := hgpHX (openRepCheck m) (openRepCheck m)
   have old (i) : Pauli.ofX (H.row i) ∈ (surfaceCode m).toStabCode :=
@@ -47,9 +47,9 @@ private theorem restrict_x (r : SurfaceMergeXCheck m) :
       cases q <;> rfl
     · rfl
 
-private abbrev OldZ (m : ℕ) := (Fin (m+1) × Fin m) ⊕ (Fin (m+1) × Fin m)
+abbrev OldZ (m : ℕ) := (Fin (m+1) × Fin m) ⊕ (Fin (m+1) × Fin m)
 
-private theorem restrict_z (r : OldZ m) :
+theorem restrict_z (r : OldZ m) :
     Pauli.ofZ ((surfaceMergeHZ m).row (.inl r) ∘ Sum.inl) ∈ incoming m := by
   let H := hgpHZ (openRepCheck m) (openRepCheck m)
   have old (i) : Pauli.ofZ (H.row i) ∈ (surfaceCode m).toStabCode :=
@@ -83,7 +83,7 @@ theorem branch_state (p : (round m).Index) (ψ : (Patches m → F2) → ℂ) (y 
   simp only [Matrix.mulVec,dotProduct,branch_apply]
   by_cases h : syndrome y = record p <;> simp [h,ite_mul]
 
-private theorem translate {Q : Type} [Fintype Q] [DecidableEq Q] (u : Q → F2)
+theorem translate {Q : Type} [Fintype Q] [DecidableEq Q] (u : Q → F2)
     (ψ : (Q → F2) → ℂ) (y : Q → F2) :
     (Pauli.toMatrix (Pauli.ofX u) *ᵥ ψ) y = ψ (y - u) := by
   rw [Matrix.mulVec,dotProduct,sum_eq_single (y-u)]
@@ -93,7 +93,7 @@ private theorem translate {Q : Type} [Fintype Q] [DecidableEq Q] (u : Q → F2)
       zero_mul]
   · simp
 
-private theorem signZ {Q : Type} [Fintype Q] [DecidableEq Q] (u : Q → F2)
+theorem signZ {Q : Type} [Fintype Q] [DecidableEq Q] (u : Q → F2)
     (ψ : (Q → F2) → ℂ) (y : Q → F2) :
     (Pauli.toMatrix (Pauli.ofZ u) *ᵥ ψ) y = (-1 : ℂ) ^ (u ⬝ᵥ y).val * ψ y := by
   simp [Matrix.mulVec,dotProduct,Pauli.toMatrix_apply,ite_mul]
