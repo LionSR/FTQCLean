@@ -34,6 +34,7 @@ import FTQCLean.Codes.Classical.HammingGF4
 import FTQCLean.Codes.Classical.Small
 import FTQCLean.Codes.Quantum.ReedMuller
 import FTQCLean.Codes.Quantum.Small
+import FTQCLean.Codes.Quantum.Code422ErasureRecovery
 import FTQCLean.Codes.Quantum.SurfaceCodes
 import FTQCLean.Codes.Quantum.SurfaceSeamMerge
 import FTQCLean.Codes.Quantum.SurfaceSeamSplitChannel

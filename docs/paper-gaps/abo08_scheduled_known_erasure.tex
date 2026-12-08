@@ -1,0 +1,60 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Scheduled leading recovery for a known qubit erasure}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Circuit and exact recovery}
+The existing four-qubit CSS code uses the repetition code in both CSS
+sectors. In the basis indexed by two logical bits $a,b$, the encoded
+ket is
+\[
+  2^{-1/2}\sum_{e\in\mathbb F_2}
+       \lvert e+a+b,\ e+b,\ e+a,\ e\rangle .
+\]
+The reset replaces site 3 with zero and sums over the old erased
+basis value. The schedule applies four physical CNOTs, in order
+$0\to1$, $0\to2$, $1\to0$, $2\to0$. The first two place $a,b$ on
+wires 1 and 2. The next two return wire 0 to $e$, independent of the
+logical bits. The schedule then discards wires 0 and 3.
+
+Lean derives the full Kraus map from the actual QICLean layers.
+For a fixed auxiliary record and a logical output pair, the recovered
+matrix entry is the corresponding input basis entry. In the normalized
+encoder followed by reset, two surviving discard records each contribute
+one half of the original logical matrix entry. This preserves off-diagonal
+entries as well as normalization. Each CNOT has one location for its
+two outputs, each uncovered site has its own idle, and the terminal
+layer has four distinct onsite locations. The initial complete reset
+on the known erased site is separate from those five layers.
+
+\section{Use in the mixed-block argument}
+The theorem \leanid{Code422.ErasureCircuit.leadingRecovery} uses a
+single joint retained/reference marginal and returns the full
+logical/reference matrix. A complete trace-preserving operation confined
+to site 3 gives this marginal condition. A Bell regression uses a
+physical overwrite of site 3 and recovers the Bell coherence.
+
+The same marginal and reference extension applies to any supplied
+leading recovery with exact reset inversion. The four-qubit schedule
+establishes that inversion for a known erased site and fault-free
+recovery gates. Published Lemma~9 of Aharonov--Ben-Or still requires
+a polynomial-code schedule and a proof that its actual fault
+histories satisfy the required joint marginal condition. In particular,
+internal CNOT faults and conditioning on an individual selected Kraus
+branch need separate arguments.
+
+\begin{thebibliography}{1}
+\bibitem{ABO}
+D. Aharonov and M. Ben-Or.
+\emph{Fault-Tolerant Quantum Computation with Constant Error Rate}.
+SIAM J. Comput. 38(4), 1207--1282, 2008.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}
