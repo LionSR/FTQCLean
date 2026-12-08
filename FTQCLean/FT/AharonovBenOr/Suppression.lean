@@ -56,7 +56,8 @@ theorem eventually_badMass_le {m k v : Nat} {η ε : ℝ} (hη : 0 ≤ η)
     ∃ r₀ : Nat, ∀ r ≥ r₀, ∀ {L : Type} [Fintype L] [DecidableEq L]
       (loc : Fin v → Address m r ↪ L) {w : Finset L → ℝ}
       (_h : IsLocalStochastic w (fun _ => η)),
-      eventMass w (fun φ => ∃ j, Labels.bad k (Address.faultLabels (loc j) φ) = true) ≤ ε := by
+      eventMass w (fun φ => ∃ j,
+        Labels.bad k (Address.faultLabels (loc j) φ) = true) ≤ ε := by
   have ht := (bound_tendsto_zero hη hsmall).const_mul (v : ℝ)
   rw [mul_zero] at ht
   have he := (tendsto_order.mp ht).2 ε hε
