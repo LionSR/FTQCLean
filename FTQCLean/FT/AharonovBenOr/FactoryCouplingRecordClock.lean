@@ -174,6 +174,56 @@ private theorem record_reindex (s : Wire p I) (K : DitOp) :
     simp only [A, one_pair]
     ring
 
+/-- A fourth-word dit operator in the head basis, before the preliminary bank. -/
+noncomputable def fourthHeadOp (i : I) (K : DitOp) : Matrix (Head R I p) (Head R I p) ℂ :=
+  (1 : Matrix ((S × W) × W) ((S × W) × W) ℂ) ⊗ₖ
+    ManyBody.placeAt (X := fun _ : I => ZMod p) i K
+
+omit [Fintype R] in
+private theorem fourth_reindex (i : I) (K : DitOp) :
+    fourthHeadOp (R := R) p i K ⊗ₖ (1 : Matrix Bank Bank ℂ) =
+      couplingHeld (R := R) p (held p (.fourth i) K) := by
+  ext ⟨⟨⟨⟨r, a⟩, c⟩, d⟩, bank⟩ ⟨⟨⟨⟨r', a'⟩, c'⟩, d'⟩, bank'⟩
+  let M := ManyBody.placeAt (X := fun _ : I => ZMod p) i K d d'
+  change ((1 : Matrix ((S × W) × W) ((S × W) × W) ℂ) ((r, a), c) ((r', a'), c') * M) *
+    (1 : Matrix Bank Bank ℂ) bank bank' =
+      (1 : Matrix ((W × W) × W) ((W × W) × W) ℂ)
+        ((flags p bank, a), c) ((flags p bank', a'), c') *
+        (((1 : Matrix S S ℂ) r r' * M) * (1 : Matrix (SpareBank I p) (SpareBank I p) ℂ)
+          (splitFlags p bank).1 (splitFlags p bank').1)
+  rw [bank_identity]
+  simp only [one_pair]
+  ring
+
+private theorem afterCoupling_terminal (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) (s : Wire p I) (K : DitOp) (f : W) :
+    afterTail p α h₀ d f (undoFirst p (polynomialFourierWeights p α ha h₀) *
+      (couplingHeld (R := R) p (held p s K) * FactoryInverseClock.inverseInput p α ha h₀ e)) =
+      ElementaryReplacement.refOutOp (R := TR) (I := I) p ((s.record p).op p K) *
+        nativeFactoryBranch p R α ha h₀ e 0 f := by
+  rw [record_reindex, ← FactoryInverseClock.recordBranch_terminal p α ha h₀ e ⟨0, by omega⟩
+    ((s.record p).op p K), FactoryInverseClock.recordBranch, FactoryInverseClock.heldWait_pull,
+    Matrix.mul_assoc]
+
+/-- The native coherent coupling leaves the fourth word alone.
+The same dit operator entering that coupling reaches the retained record. -/
+theorem fourth_beforeCoupling_terminal (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (i : I) (K : DitOp) (f : W) :
+    afterTail p α h₀ d f (undoFirst p (polynomialFourierWeights p α ha h₀) *
+      (PrivateRejectionFlags.nativeControl p S 1 *
+        ((fourthHeadOp (R := R) p i K ⊗ₖ (1 : Matrix Bank Bank ℂ)) *
+          (PrivateRejectionFlags.prepare p (PrivateRejectionFlags.LiveData S I p)
+            (zeroLabelCode α h₀ d : Set W) * nativeHead p R α ha h₀ e 0)))) =
+      ElementaryReplacement.refOutOp (R := TR) (I := I) p
+        ((FactoryInverseClock.RecordWire.fourth i).op p K) *
+        nativeFactoryBranch p R α ha h₀ e 0 f := by
+  rw [fourth_reindex, ← couplingOp_ideal, ← Matrix.mul_assoc
+      (couplingOp (R := R) p (FlaggedCoupling.circuit p 1).op),
+    (couplingHeld_commute p _ _).eq,
+    Matrix.mul_assoc (couplingHeld (R := R) p (held p (.fourth i) K)),
+    couplingOp_ideal, ← Matrix.mul_assoc (PrivateRejectionFlags.nativeControl p S 1)]
+  exact afterCoupling_terminal p α ha h₀ e (.fourth i) K f
+
 /-- Exact physical branch with one record-wire idle during coupling. -/
 noncomputable def branch (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (t : CouplingTick (I := I) p) (s : Wire p I) (K : DitOp) (f : W) :
@@ -181,7 +231,7 @@ noncomputable def branch (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α
   afterTail p α h₀ d f (undoFirst p (polynomialFourierWeights p α ha h₀) *
     ((t.part p false * couplingHeld p (held p s K) * t.part p true) *
       (PrivateRejectionFlags.prepare p (PrivateRejectionFlags.LiveData S I p)
-        (zeroLabelCode α h₀ d) * nativeHead p R α ha h₀ e 0)))
+        (zeroLabelCode α h₀ d : Set W) * nativeHead p R α ha h₀ e 0)))
 
 /-- The identical terminal operator on each unnormalized report.
 The preliminary flag controls have already run on their original
@@ -195,12 +245,9 @@ theorem branch_terminal (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α 
     unfold CouplingTick.part
     exact couplingHeld_commute p _ _
   unfold branch
-  rw [h.eq, Matrix.mul_assoc (couplingHeld (R := R) p (held p s K)), t.compose,
-    record_reindex]
-  rw [← FactoryInverseClock.recordBranch_terminal p α ha h₀ e ⟨0, by omega⟩
-    ((s.record p).op p K), FactoryInverseClock.recordBranch, FactoryInverseClock.heldWait_pull]
-  simp only [FactoryInverseClock.inverseInput, PrivateRejectionFlags.prepareAndControl,
-    Matrix.mul_assoc]
+  rw [h.eq, Matrix.mul_assoc (couplingHeld (R := R) p (held p s K)), t.compose]
+  simpa only [FactoryInverseClock.inverseInput, PrivateRejectionFlags.prepareAndControl,
+    Matrix.mul_assoc] using afterCoupling_terminal (R := R) p α ha h₀ e s K f
 
 /-- The new lifetime cases in the native schedule. Location indices
 identify a real active occurrence, and the wire constructors encode
