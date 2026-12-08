@@ -366,7 +366,8 @@ theorem gate_cert (k : Kind) (hp : ¬k.IsPrep) (hm : ¬k.IsMeas)
       (gIn0 C L k * (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0) := by
   have hin := N.kindOK_in hok
   rw [N.HIn_of_not_prep hp] at hin
-  have hS : ∀ e ∈ (N.S0 checks lg k).map (decP (N.NG k)), ∀ τ, e.Fixes τ (Tableau.vec (gIn0 C L k)) := by
+  have hS : ∀ e ∈ (N.S0 checks lg k).map (decP (N.NG k)), ∀ τ,
+      e.Fixes τ (Tableau.vec (gIn0 C L k)) := by
     rw [N.S0_of_not_prep hp]
     rw [N.S0_of_not_prep hp] at hin
     exact N.fixes_S0m checks lg hc k hin
@@ -521,13 +522,14 @@ theorem meas_cert (hC : C.IsSelfDual) (hLd : L ∈ C.C_X.dual) (hLL : L ⬝ᵥ L
   · refine (hW _).trans_ne ?_
     cases k <;> try exact absurd hk id
     · rcases F2.eq_zero_or_eq_one m with rfl | rfl
-      · rw [show N.measCm .measZ 0 = 0 from if_pos rfl, decV_zero]
+      · rw [show N.measCm .measZ 0 = 0 by simp [measCm], decV_zero]
         split_ifs with h
         · simp [measPsi]
         · exact absurd rfl h
       · have h1 : decV (N.NG .measZ) (N.measCm .measZ 1) =
             Pi.single (Sum.inr ⟨0, Kind.measZ.arity_pos⟩) 1 := by
-          rw [show N.measCm .measZ 1 = 2 ^ N.gBase .measZ from if_neg (by decide),
+          rw [show N.measCm .measZ 1 = 2 ^ N.gBase .measZ by
+            simp [measCm],
             decV_two_pow _ (N.ι_dq_gBase _), hdq]
         rw [h1, ite_eq_left (funext fun q => by simp)]
         simp [measPsi]
