@@ -125,7 +125,7 @@ complex conjugate of `V`; its `+1` eigenvector is the conjugate magic state
 docstring). -/
 noncomputable def vBarGate : Matrix F2 F2 ℂ := offDiag omega (-Complex.I)
 
-/-- `V̄` is the entrywise complex conjugate of `V`. -/
+/-- `V̄` is the entrywise complex conjugate of `V`. Used for Trivedi, NAT3045 (2026). -/
 theorem vGate_map_conj : vGate.map (starRingEnd ℂ) = vBarGate := by
   ext a b
   rw [vGate_eq_offDiag, vBarGate, map_apply, offDiag_apply, offDiag_apply]

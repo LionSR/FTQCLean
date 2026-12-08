@@ -329,9 +329,10 @@ theorem mul_vecMulVec_mul_conjTranspose (A : Matrix Y X ℂ) (a b : X → ℂ) :
 
 omit [DecidableEq X] in
 /-- The decoded output of a Kraus family depends only on its map. -/
-theorem decodeOut_eq_map {Λ' K' : Type} [Fintype Λ'] [Fintype K'] (D : K' → Matrix Λ' Y ℂ)
+theorem decodeOut_eq_map {Λ' K' : Type} [Finite Λ'] [Fintype K'] (D : K' → Matrix Λ' Y ℂ)
     (W : KrausFamily X Y) (u v : X → ℂ) :
     decodeOut D W.op u v = (⟨K', D⟩ : KrausFamily Y Λ').map (W.map (vecMulVec u (star v))) := by
+  have := Fintype.ofFinite Λ'
   rw [KrausFamily.map_apply, KrausFamily.map_apply, decodeOut]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [Matrix.mul_sum, Matrix.sum_mul]
@@ -340,7 +341,7 @@ theorem decodeOut_eq_map {Λ' K' : Type} [Fintype Λ'] [Fintype K'] (D : K' → 
   rw [mul_vecMulVec_mul_conjTranspose, mul_vecMulVec_mul_conjTranspose]
 
 omit [DecidableEq X] in
-theorem decodeOut_congr {Λ' K' : Type} [Fintype Λ'] [Fintype K'] (D : K' → Matrix Λ' Y ℂ)
+theorem decodeOut_congr {Λ' K' : Type} [Finite Λ'] [Fintype K'] (D : K' → Matrix Λ' Y ℂ)
     {W W' : KrausFamily X Y} (h : ∀ ρ, W.map ρ = W'.map ρ) (u v : X → ℂ) :
     decodeOut D W.op u v = decodeOut D W'.op u v := by
   rw [decodeOut_eq_map, decodeOut_eq_map, h]
@@ -351,7 +352,7 @@ def stdMeas {Λ K : Type} [Fintype K] [DecidableEq Λ] [DecidableEq K] (m : Λ) 
     KrausFamily (Λ × K) Unit :=
   ⟨K, fun k ↦ Matrix.of fun _ q ↦ if q = (m, k) then 1 else 0⟩
 
-theorem effect_stdMeas {Λ K : Type} [Fintype Λ] [Fintype K] [DecidableEq Λ] [DecidableEq K]
+theorem effect_stdMeas {Λ K : Type} [Fintype K] [DecidableEq Λ] [DecidableEq K]
     (m : Λ) : (stdMeas (K := K) m).effect = Matrix.single m m 1 ⊗ₖ 1 := by
   ext ⟨a, b⟩ ⟨c, d⟩
   simp only [KrausFamily.effect, stdMeas, Matrix.sum_apply, mul_apply, conjTranspose_apply,
@@ -362,7 +363,11 @@ theorem effect_stdMeas {Λ K : Type} [Fintype Λ] [Fintype K] [DecidableEq Λ] [
     by_cases h2 : c = a
     · subst h2
       by_cases h3 : b = d
-      · subst h3; simp; exact Finset.mem_univ _
+      · subst h3
+        simp only [true_and, RCLike.star_def, MonoidWithZeroHom.map_ite_one_zero, mul_ite,
+          mul_one, mul_zero, sum_ite_eq, ↓reduceIte, and_self, ite_eq_left_iff, zero_ne_one,
+          imp_false, Decidable.not_not]
+        exact Finset.mem_univ _
       · simp [h3]
     · simp [h2, Ne.symm h2]
   · simp [h1, Ne.symm h1]
