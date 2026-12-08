@@ -48,8 +48,8 @@ variable [Fintype ι] [DecidableEq ι] [Fintype Ω]
 private theorem exists_repeated_of_pos
     {mask : ι → Labels m r} {x : Ω → ι → Labels m r}
     {w : Ω → ℝ} (hw : ∀ ω, 0 ≤ w ω) {p : (ι → Bool) → ℝ}
-    (hview : ∀ v, eventMass w (fun ω => view mask (x ω) = v) =
-      eventMass p (fun b => view mask (repeated r b) = v))
+    (hview : ∀ y, eventMass w (fun ω => view mask (x ω) = view mask y) =
+      eventMass p (fun b => view mask (repeated r b) = view mask y))
     (ω : Ω) (hω : 0 < w ω) :
     ∃ b, view mask (x ω) = view mask (repeated r b) := by
   classical
@@ -65,7 +65,7 @@ private theorem exists_repeated_of_pos
   have hwle : w ω ≤ eventMass w (fun ω' => view mask (x ω') = v) := by
     unfold eventMass
     exact Finset.single_le_sum (fun a _ => hw a) (by simp [v])
-  rw [hview, he] at hwle
+  rw [hview (x ω), he] at hwle
   exact not_lt_of_ge hwle hω
 
 /-- If the joint output distribution after discarding the sparse mask
@@ -75,8 +75,8 @@ theorem decodedLaw_eq_of_clean_marginal (hradius : 2 * k < m)
     {mask : ι → Labels m r} (hs : ∀ i, Labels.Sparse k (mask i))
     {x : Ω → ι → Labels m r} {w : Ω → ℝ} (hw : ∀ ω, 0 ≤ w ω)
     {p : (ι → Bool) → ℝ}
-    (hview : ∀ v, eventMass w (fun ω => view mask (x ω) = v) =
-      eventMass p (fun b => view mask (repeated r b) = v))
+    (hview : ∀ y, eventMass w (fun ω => view mask (x ω) = view mask y) =
+      eventMass p (fun b => view mask (repeated r b) = view mask y))
     (b : ι → Bool) :
     eventMass w (fun ω => (fun i => Labels.majority (x ω i)) = b) = p b := by
   classical
@@ -88,11 +88,13 @@ theorem decodedLaw_eq_of_clean_marginal (hradius : 2 * k < m)
       intro ω _
       by_cases hz : w ω = 0
       · simp [hz]
-      · obtain ⟨c, hc⟩ := exists_repeated_of_pos hw hview ω (lt_of_le_of_ne (hw ω) (Ne.symm hz))
+      · obtain ⟨c, hc⟩ := exists_repeated_of_pos hw hview ω
+          (lt_of_le_of_ne (hw ω) (Ne.symm hz))
         have hd := decoded_of_view_eq hradius hs hc
         have hiff : (fun i => Labels.majority (x ω i)) = b ↔
             view mask (x ω) = view mask (repeated r b) := by
-          exact ⟨fun h => hc.trans (congrArg (fun z => view mask (repeated r z)) (hd.symm.trans h)),
+          exact ⟨fun h =>
+            hc.trans (congrArg (fun z => view mask (repeated r z)) (hd.symm.trans h)),
             decoded_of_view_eq hradius hs⟩
         simp [hiff]
     _ = eventMass p (fun c => view mask (repeated r c) = view mask (repeated r b)) := hview _
