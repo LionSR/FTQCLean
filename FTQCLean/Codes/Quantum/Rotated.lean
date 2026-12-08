@@ -441,7 +441,9 @@ private theorem faceCheck_mulVec_const_right (p : Face L → Prop)
     (hp : ∀ g, p g → 0 < g.2.val ∧ g.2.val < L) (u : Fin L → F2) :
     faceCheck L p *ᵥ (fun v ↦ u v.1 * 1) = 0 := by
   funext g
-  rw [faceCheck_mulVec_mul]
+  have h := faceCheck_mulVec_mul p u (fun _ ↦ 1) g
+  beta_reduce at h
+  rw [h]
   simp only [mul_one]
   rw [sum_openRepCheck_eq_zero _ (hp _ g.2).1 (hp _ g.2).2, mul_zero, Pi.zero_apply]
 
@@ -449,7 +451,9 @@ private theorem faceCheck_mulVec_const_left (p : Face L → Prop)
     (hp : ∀ f, p f → 0 < f.1.val ∧ f.1.val < L) (w : Fin L → F2) :
     faceCheck L p *ᵥ (fun v ↦ 1 * w v.2) = 0 := by
   funext f
-  rw [faceCheck_mulVec_mul]
+  have h := faceCheck_mulVec_mul p (fun _ ↦ 1) w f
+  beta_reduce at h
+  rw [h]
   simp only [mul_one]
   rw [sum_openRepCheck_eq_zero _ (hp _ f.2).1 (hp _ f.2).2, zero_mul, Pi.zero_apply]
 
@@ -500,7 +504,8 @@ theorem xDistance_rotatedCode_le (hL : 1 ≤ L) : (rotatedCode L).xDistance ≤ 
     (IsZFace L) (fun _ h ↦ h) (fun _ h ↦ h))
     (faceCheck_mulVec_const_left (IsXFace L) (fun _ h ↦ ⟨h.1, h.2.1⟩) (lineInd L))
   refine (xDistance_le_of_dotProduct_ne_zero (rotatedCode L) hx hz ?_).trans ?_
-  · rw [dotProduct_lineInd hL _ _ rfl rfl]
+  · have h := dotProduct_lineInd hL (fun _ ↦ 1) (fun _ ↦ 1) rfl rfl
+    rw [h]
     exact one_ne_zero
   · rw [hammingNorm_lineInd_mul_one hL]
 
@@ -515,7 +520,8 @@ theorem zDistance_rotatedCode_le (hL : 1 ≤ L) : (rotatedCode L).zDistance ≤ 
     (faceCheck_mulVec_const_left (IsXFace L) (fun _ h ↦ ⟨h.1, h.2.1⟩) (lineInd L))
   rw [← CSSCode.xDistance_dual]
   refine (xDistance_le_of_dotProduct_ne_zero (rotatedCode L).dual hz hx ?_).trans ?_
-  · rw [dotProduct_comm, dotProduct_lineInd hL _ _ rfl rfl]
+  · have h := dotProduct_lineInd hL (fun _ ↦ 1) (fun _ ↦ 1) rfl rfl
+    rw [dotProduct_comm, h]
     exact one_ne_zero
   · rw [hammingNorm_one_mul_lineInd hL]
 
