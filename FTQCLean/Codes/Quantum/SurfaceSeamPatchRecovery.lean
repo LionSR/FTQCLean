@@ -58,7 +58,7 @@ noncomputable def recovered (e : Word m) (s : Rows m) (rs : List (Rows m))
 
 def parity (s : Rows m) (c : Word m) := (∑ i, s i) + mask m ⬝ᵥ c
 
-private theorem split_once (s : Rows m) (t : Fin m → F2) :
+theorem split_once (s : Rows m) (t : Fin m → F2) :
     Pauli.toMatrix (Split.frame t) * (bridgeRead t * ideal s) =
       Split.scalar s t • Split.parityProj m (∑ i, s i) := by
   simpa [repeated,rereads] using Persistent.constant_ideal s t 0
