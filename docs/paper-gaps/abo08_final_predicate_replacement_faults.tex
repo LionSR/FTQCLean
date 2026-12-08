@@ -202,8 +202,8 @@ coupling and inverse Fourier follow. The final paired copies and
 predicate have separate initialization locations. The last stages
 initialize private swap scratch, run the addressed replacement, hold
 the selected block for one explicit identity slot per dit, and read
-the computed final flags. This is a location list for a specified
-boundary, without a clock model for waiting qudits between other gates.
+the computed final flags. The final-tail idle clocks refine this list
+at the stages described below.
 
 Each charged initializer supplies an arbitrary one-dit output ket
 for a fixed environment component. Other inputs retain their ideal
@@ -253,6 +253,52 @@ flag values. It allows a report different from the computed flag.
 The coherent selection occurs before this report operation. Each of
 these two terminal cases assumes that all earlier locations are ideal.
 
+
+\section{Clocked idles in the final tail}
+
+\noindent\leanid{FactoryTailChronology.HoldCut}\\
+The clock follows the first and spare data blocks through the final copy
+SUMs, workspace attachment, paired predicate, and scratch attachment. The two data words and the reference
+share a fixed basis throughout. The other basis grows by the actual
+rectangular register attachments, and both the raw words and the
+newly allocated work remain in the output.
+\leanid{heldColumns_to_work} moves a single data idle in this part of
+the clock to the selection input. \leanid{dataWait_workOp} identifies the
+same one-dit operator in the addressed swap basis.
+
+\noindent\leanid{FactoryClockedIdle.SwapSlot}\\
+During elementary selection, this clock declares idles on the first,
+spare, flag, and scratch wires outside the active gate's ports.
+
+\leanid{FactoryCompilerClock.schedule_labels} identifies the serial
+paired bank program with the native final-predicate segment. A tick
+identifies a lane and a gate occurrence in that lane. The active gate
+runs before the idle at the tick. A bank-wire idle may be in the
+active lane outside the gate's ports or in any other allocated lane.
+The prefix and suffix together give the original bank matrix.
+\leanid{FactoryCompilerClock.Slot.resolve} projects the cut to the
+faulted wire's lane and absorbs the replacement into its next
+touching arithmetic gate, or its last preceding touch if that lane
+has finished. The first and spare data wires also have idle slots
+at each of these compiler ticks. Their replacements move into
+selection by the same held-data argument.
+
+\noindent\leanid{IdleLocation.factoryBranch_resolve}\\
+\leanid{CompilerIdle.factoryBranch_resolve}\\
+These theorems give one supported native gate replacement for each declared
+idle. The same replacement works for every final report. The equalities act on unnormalized amplitudes
+and retain the original probes, private records, scratch, and live
+reference. The identity-slot theorems recover the original instrument.
+The existing private-copy clocks separately cover the source and
+resident raw-copy wires in their respective copy stages.
+
+A clocked idle is a single local linear replacement at a fixed
+environment output. Further coverage requires a clock for other
+held wires and for waits across earlier stage boundaries. Faulty
+initialization and terminal readout use their separate boundary
+contracts. The clock uses the stated serial gate order and keeps
+the work registers live.
+
 \section{Logical zero in all covered recorded branches}
 
 \leanid{locatedFault_selectedSupport} reduces every covered
@@ -281,8 +327,8 @@ in the native chronological list.
 
 The correction used to identify this logical factor has ideal supplied
 targets and ideal coherent feedback. The initializer contracts cover
-the declared allocations at positive degree. Additional physical waits
-between layers require their own clocked schedule and fault analysis.
+the declared allocations at positive degree. The clocked idles inherit
+the selected-output contract through their exact branch equalities.
 This result concerns the in-circuit factory and its retained fallback.
 
 \section*{Source}
