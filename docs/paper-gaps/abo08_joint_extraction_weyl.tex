@@ -1,0 +1,70 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\setlength{\emergencystretch}{20pt}
+
+\title{A joint extraction fault in polynomial-code dit recovery}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+The repeated extraction, private report computation, and terminal gates
+of published \S\S4.10--4.12~\cite{abo} admit a fixed-record dit recovery
+theorem for one arbitrary replacement at a copy SUM. The input has a
+fixed dit shift \(e\) with \(\operatorname{wt}(e)+1\le q\). Each report is
+supplied in the uniform target ket over the polynomial code \(C\), and
+the reserve is supplied in a basis word. The data may be entangled with
+an arbitrary live reference. All gates other than the specified SUM
+are ideal. The schedule visits each pair of report block and data
+coordinate once. The Reed--Solomon distance bound gives uniqueness of
+the reported error through radius \(q\).
+
+Let \(i\) be the data coordinate of the faulty SUM, and let \(j_0\) be
+the report block meeting it. Expand the two-port replacement after
+multiplication by the ideal SUM adjoint into the supported Weyl basis.
+This uses the original two-port address. For each term, let \(a,b\) be
+the data and report shifts, \(z_D,z_T\) the phase labels, and \(k\) the
+scalar phase label. For an input codeword \(c\), reindex the uniform
+target in each report block as \(t_j-c\). The observed raw word is then
+\[
+  r_j=t_j+e+\delta_j,
+\]
+where \(\delta_j\) is supported at \(i\), with value \(b\) at the directly
+faulted report, \(a\) at reports visited later at that coordinate, and
+zero at earlier reports. Because the shift of each report remains in
+radius, its private computation accepts and identifies \(e+\delta_j\).
+The terminal gates leave the data word \(c\) with the single-coordinate
+residue \(a-\delta_i(i)\) at coordinate \(i\).
+
+The phase at the cut is the product
+\[
+  \chi\!\left(k+z_De(i)+z_T(t_{j_0}(i)+e(i))\right)\,
+  \chi\!\left(z_Dc(i)\right).
+\]
+The first factor is a coefficient of the retained report branch. The
+second is the data phase at \(i\). The compiled reports and terminal
+gates act as basis permutations, so their application preserves these
+coefficients and the joint input coefficient for every reference
+label. The raw record, private control outputs, and clean work sites
+remain in the output. Selecting a raw record is a linear projection.
+The finite Weyl sum is retained in the projected ket, including
+interference between terms with the same record.
+
+In \texttt{JointExtractionFault.lean}, \texttt{weyl\_recovered} gives the
+exact phase factorization. The theorem
+\texttt{replacement\_raw\_recovered} proves containment in the span of
+one-coordinate data Weyls on the initial logical/reference ket for this
+extraction fault and radius promise. A full physical CSS recovery proof still needs the conjugate
+and composed noisy stages, fault-tolerant preparation of the supplied
+resources, and their placement in the complete recovery schedule.
+
+\begin{thebibliography}{1}
+\bibitem{abo}
+D.~Aharonov and M.~Ben-Or.
+Fault-Tolerant Quantum Computation with Constant Error Rate.
+\emph{SIAM Journal on Computing}, 38(4):1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{Published paper},
+\S\S4.10--4.12.
+\end{thebibliography}
+\end{document}
