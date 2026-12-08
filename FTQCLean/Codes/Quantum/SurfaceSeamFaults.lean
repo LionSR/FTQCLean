@@ -81,7 +81,7 @@ noncomputable def runAfter {α : Type} (h : Insertions m) (ds : List Phase)
     (A : Matrix (Bits m) α ℂ) :=
   ds.foldl (fun B d => Pauli.toMatrix (h.after d) * (gateK m d * B)) A
 
-private theorem commute_prefix {α : Type} (h : Insertions m) (ds : List Phase)
+theorem runAfter_pauli {α : Type} (h : Insertions m) (ds : List Phase)
     (P : Pauli (Wire m)) (A : Matrix (Bits m) α ℂ) :
     runAfter h ds (Pauli.toMatrix P * A) = Pauli.toMatrix (frameAfter h ds P) *
       ds.foldl (fun B d => gateK m d * B) A := by
@@ -108,7 +108,7 @@ insertion model, including surviving Pauli, report displacement and sign. -/
 theorem faulty_eq (h : Insertions m) (s : Rows m) : faulty h s = h.readSign s •
     (Pauli.toMatrix h.outputPauli * ideal (s + h.flip)) := by
   unfold faulty
-  rw [commute_prefix,← Matrix.mul_assoc (readK _),read_pauli,Matrix.smul_mul,Matrix.mul_smul,
+  rw [runAfter_pauli,← Matrix.mul_assoc (readK _),read_pauli,Matrix.smul_mul,Matrix.mul_smul,
     ideal_factors]
   simp only [Insertions.readSign,Insertions.outputPauli,Insertions.flip,Insertions.finalFrame,
     map_mul,schedule,List.foldl_cons,List.foldl_nil,Matrix.mul_assoc,add_assoc]
