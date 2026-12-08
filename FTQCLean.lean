@@ -239,3 +239,14 @@ import FTQCLean.Stabilizer.CodeCounting
 import FTQCLean.Stabilizer.Convolutional
 import FTQCLean.FT.Assumptions.NoiseModels
 import FTQCLean.FT.Assumptions.NonMarkovian
+import FTQCLean.Binary.EdmondsMatching
+import FTQCLean.Clifford.QuditGeneration
+import FTQCLean.Codes.Quantum.ToricDefects
+import FTQCLean.FT.LatticeSurgeryMove
+import FTQCLean.FT.PermutationGadgets
+import FTQCLean.Pauli.GaloisQudit
+import FTQCLean.Quantum.Code.LinearProgramming
+import FTQCLean.Quantum.Code.WeightEnumerator
+import FTQCLean.Stabilizer.ConcatDecoding
+import FTQCLean.Stabilizer.MLDecoding
+import FTQCLean.Stabilizer.PrimePower
