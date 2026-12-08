@@ -14,7 +14,7 @@ three-port permutation on every field-valued flag. Each coordinate
 uses its own live flag and two active dits, with no scratch.
 -/
 
-open Matrix FTQCLean.AddressedFaultSupport
+open Matrix ManyBody QuantumCircuit FTQCLean.AddressedFaultSupport
 
 namespace FTQCLean.AharonovBenOr.ElementaryCoupling
 
@@ -73,7 +73,8 @@ noncomputable def CellFault.operators (fault : CellFault p) : List (LocalMatrix 
 
 variable {I : Type} [Fintype I] [DecidableEq I]
 
-private noncomputable def install (i : I) (A : LocalMatrix p) : FlaggedCoupling.CellMatrix p i :=
+/-- Address a local three-port matrix in the cell's indexed basis. -/
+noncomputable def install (i : I) (A : LocalMatrix p) : FlaggedCoupling.CellMatrix p i :=
   A.submatrix (FlaggedCoupling.cellBasis p i) (FlaggedCoupling.cellBasis p i)
 
 omit [Fintype I] in
@@ -94,6 +95,38 @@ private theorem ideal_local_matrix (i : I) :
     FlaggedCoupling.cellPerm, Equiv.trans_apply]
   exact ite_congr (propext ((FlaggedCoupling.cellBasis p i).eq_symm_apply.symm))
     (fun _ => rfl) (fun _ => rfl)
+
+omit [Fintype I] in
+/-- Ideal evaluation in the same cell basis used for faulty operators. -/
+theorem install_cellSteps (i : I) :
+    install p i (eval ((cellSteps p).map (GateSpec.addressed p))) =
+      FlaggedCoupling.cellMatrix p i 1 := by
+  rw [← gateOps_reverse_prod, ideal_local_matrix]
+
+/-- Exact identification of the placed grid with the lane product
+basis, including arbitrary nonunitary local matrices. -/
+def laneGrid : Grid I p ≃ (I → Local p) where
+  toFun x i s := x (i, s)
+  invFun x s := x s.1 s.2
+  left_inv _ := funext fun ⟨_, _⟩ => rfl
+  right_inv _ := rfl
+
+theorem evalLayer_eq_lanes (A : I → LocalMatrix p) :
+    FlaggedCoupling.evalLayer p (fun i => install p i (A i)) =
+      (Matrix.piKronecker A).submatrix (laneGrid p) (laneGrid p) := by
+  ext y x
+  let L := FlaggedCoupling.layer p (fun i => install p i (A i))
+  let ind : L.Index := (fun _ => (), fun _ => ())
+  let : IsEmpty L.Free := ⟨fun s => s.2 (Finset.mem_biUnion.mpr
+    ⟨s.val.1, Finset.mem_univ _, (FlaggedCoupling.mem_cell s.val.1 s.val).mpr rfl⟩)⟩
+  change L.kraus KrausGate.ev ind y x = _
+  rw [Layer.kraus_apply, Matrix.submatrix_apply, Matrix.piKronecker_apply]
+  simp only [Finset.univ_eq_empty, Finset.prod_empty, mul_one]
+  let e : I ≃ L.cells := ⟨fun i => ⟨i, Finset.mem_univ i⟩, Subtype.val,
+    fun _ => rfl, fun i => Subtype.ext rfl⟩
+  apply (Fintype.prod_equiv e _ _ ?_).symm
+  intro i
+  rfl
 
 /-- The exact cell matrix at this physical cut, with the clean prefix
 and suffix on their original addressed ports. -/

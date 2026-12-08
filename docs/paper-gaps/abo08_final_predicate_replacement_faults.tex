@@ -287,9 +287,45 @@ factor with a joint residual amplitude for those records.
 
 The preliminary clock charges the fourth probe and raw lanes during
 copying and the raw and arithmetic sites during predicate execution.
-Coverage still requires a timing model for the other held data wires
-during these stages and for waits in the forward head, weighted
-coupling, and inverse rotation. The allocation faults and terminal
+
+\section{Held data at the coupling frontier}
+
+\noindent\leanid{FactoryFrontierClock.HeldCut.through_coupling}\\
+The first and third data words occupy the same physical sites through
+every native preliminary copy and compiler tick. The compiler workspace
+is attached after the copy gates and stays live. The two words, remaining
+data, and reference form the held register at both sides of that
+allocation. An arbitrary single-dit operator on either word commutes
+across the preparation stages and becomes the same data-port operator
+on entry to the weighted coupling. The rectangular equality retains
+the actual preliminary bank and permits entangled head inputs.
+
+\noindent\leanid{FactoryFrontierClock.CouplingCut.resolve}\\
+The declared coupling clock runs the four elementary gates serially at
+each coordinate in native order. Each tick provides waits on the flag,
+first, and third ports outside the active gate's ports. Those same
+three ports also have an explicit idle cut immediately before the
+inverse rotation. The lane-clock proof absorbs a single wait into a
+real touching gate with its original support. Matrix equality places
+that gate in the actual coherent flag-and-data grid, including the
+other bank sites and the live reference.
+
+\noindent\leanid{FactoryFrontierClock.Idle.resolve}\\
+The preliminary bank idles, the held data idles, and the coupling
+port idles use one branch certificate. The same gate replacement
+works in every final paired report branch. The preliminary flag
+remains on its physical site and the paired report is still generated
+by the original suffix. An identity idle gives the native branch.
+With ideal supplied correction, \leanid{Idle.logicalZero} gives the
+selected logical-zero factor for the declared single idle.
+
+This clock ends at the input to the inverse layer. It still needs
+waits between individual inverse Fourier gates, waits on the second
+and fifth data words during preliminary preparation and coupling,
+and waits on the fourth word and nonflag preliminary workspace during
+the coupling and at its exit. The forward head, other lifetime gaps,
+and hardware schedules with different idle slots require their own
+timing and support statements. The allocation faults and terminal
 readout keep their separate contracts.
 
 \section{Clocked idles in the final tail}

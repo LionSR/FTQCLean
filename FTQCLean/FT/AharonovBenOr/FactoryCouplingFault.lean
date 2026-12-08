@@ -68,7 +68,20 @@ noncomputable def couplingOp
   lift (A.submatrix (wireWords p) (wireWords p)) (couplingRegisters p) (couplingRegisters p)
 
 omit [Fintype R] in
-private theorem couplingOp_ideal (g : CodeWord) :
+/-- A grid operator preserves the untouched register, including all
+nonflag preliminary workspace. -/
+theorem couplingOp_apply
+    (A : Matrix (FlaggedCoupling.Grid I p) (FlaggedCoupling.Grid I p) ℂ)
+    (r s : Spectators R I p) (u x v y w z : CodeWord) (a b : PreBank I p) :
+    couplingOp p A ((((r, u), v), w), a) ((((s, x), y), z), b) =
+      A (FlaggedCoupling.pack p (flags p a) u v) (FlaggedCoupling.pack p (flags p b) x y) *
+        (1 : Matrix CellSpectator CellSpectator ℂ)
+          ((r, w), (splitFlags p a).1) ((s, z), (splitFlags p b).1) :=
+  rfl
+
+omit [Fintype R] in
+/-- The grid lift agrees with the native coupling on the ideal layer. -/
+theorem couplingOp_ideal (g : CodeWord) :
     couplingOp p (R := R) (FlaggedCoupling.circuit p g).op =
       PrivateRejectionFlags.nativeControl p (Spectators R I p) g := by
   apply Matrix.ext
@@ -78,7 +91,8 @@ private theorem couplingOp_ideal (g : CodeWord) :
     Matrix.submatrix_apply, Matrix.submatrix_apply, Matrix.kronecker_apply]
   exact mul_comm (G := ℂ) _ _
 
-private theorem couplingOp_mul
+/-- Composition of grid programs acts on the same physical ports. -/
+theorem couplingOp_mul
     (A B : Matrix (FlaggedCoupling.Grid I p) (FlaggedCoupling.Grid I p) ℂ) :
     couplingOp p (R := R) (A * B) = couplingOp p A * couplingOp p B := by
   unfold couplingOp
