@@ -211,8 +211,13 @@ theorem preparedControl_eigen_slice (C : Set (Word I p)) (D : AddSubgroup (Word 
     · simp [recordedFourth, hb]
   · simp [recordedFourth, Pi.single_eq_of_ne hv]
 
-private def focusFirst : WithPreBank R I p ≃ Word I p ×
-    (((Spectators R I p × Word I p) × Word I p) × PreBank I p) where
+/-- The live complement of the first data word at the inverse
+rotation. It includes the complete preliminary bank. -/
+abbrev FirstRest (R I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
+  (((Spectators R I p × Word I p) × Word I p) × PreBank I p)
+
+/-- Reindex the exact allocated layout to separate the first word. -/
+def focusFirst : WithPreBank R I p ≃ Word I p × FirstRest R I p where
   toFun
     | ((((s, x), y), w), b) => (x, (((s, y), w), b))
   invFun

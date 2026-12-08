@@ -361,6 +361,26 @@ theorem waitingBranch_one (C D : Set W) (c : HoldCut (I := I)) (f : W) :
     ElementaryReplacement.prepareAndReplace, FinalFactoryFault.swapColumns_factor, Matrix.mul_assoc]
   rfl
 
+/-- A fault on the already-live factor at the input of the tail
+has the same joint branch as the corresponding held wait at any of
+its copy or allocation cuts. -/
+theorem waitingBranch_at_input (C D : Set W) (c : HoldCut (I := I))
+    (K : Matrix (Live R I p) (Live R I p) ℂ) (f : W) :
+    waitingBranch p C D c K f = ElementaryReplacement.replacementBranch p R C D f *
+      (K ⊗ₖ (1 : Matrix (Probe I p) (Probe I p) ℂ)) := by
+  have h : heldColumns p C D c K =
+      heldColumns p C D c 1 * (K ⊗ₖ (1 : Matrix (Probe I p) (Probe I p) ℂ)) := by
+    rw [heldColumns_eq, heldColumns_eq]
+    have hp : K ⊗ₖ (1 : Matrix (Probe I p) (Probe I p) ℂ) =
+        ((1 : Matrix (Probe I p) (Probe I p) ℂ) ⊗ₖ K).submatrix
+          (Equiv.prodComm _ _) (Equiv.prodComm _ _) := by
+      ext y x
+      simp only [Matrix.kronecker_apply, Matrix.submatrix_apply, Equiv.prodComm_apply, Prod.swap]
+      exact mul_comm _ _
+    rw [hp, Matrix.submatrix_mul_equiv, ← Matrix.mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul]
+  rw [← waitingBranch_one p C D c f]
+  simp only [waitingBranch, h, Matrix.mul_assoc]
+
 /-- Normalize a held data-wire fault to an actual touching gate of the
 same data wire in the elementary selection schedule. The intervening
 allocations are discharged before using the addressed relocation rule. -/
