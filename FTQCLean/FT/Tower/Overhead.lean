@@ -57,6 +57,7 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out] {I : Type*} [Fintype I]
   {lx lz : Symp G.B F2 →ₗ[F2] F2} {R : (k : Kind) → Set ((G.gate k).Loc → F2)}
   {Rec : Set (G.ec.Loc → F2)}
 
+omit [Fintype Out] [DecidableEq Out] in
 /-- **The size of the level `l` circuit**: at most `rectBound ^ l` times the number of locations
 of `C₀` (Gottesman, Section 14.3.2, p. 272). -/
 theorem card_iterate_compile_le (G : Gadgets) (C₀ : Circ Out) (l : ℕ) :

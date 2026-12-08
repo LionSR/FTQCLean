@@ -46,7 +46,7 @@ The following were found in the author listing but not read: 2610.06828, 2610.03
 
 ## Summary
 
-The tables below have 95 rows: **done** 16, **restricted** 11, **open** 56, **excluded** 12. Excluded rows group the numerical and experimental results of each paper.
+The tables below have 95 rows: **done** 26, **restricted** 12, **open** 45, **excluded** 12. Excluded rows group the numerical and experimental results of each paper.
 
 The library already has the counting core of the algorithmic fault-tolerance theorem in `FTQCLean/FT/AFT.lean`. `AFT.zhou_si_theorem_10` reproduces the printed bound `C (p/p₀)^{d/2t}` with the constants of 2406.17653 SI Theorem 10. However, the transversal distance property `d ≤ t·|f|` for logical fault sets enters as the assumed field `AFTModel.dist_spread`.
 
@@ -63,7 +63,8 @@ Not yet formalized:
 
 | Place | Printed | Correct | Library | Note |
 |---|---|---|---|---|
-| 2312.03982, Methods (CCZ error propagation) | `X⊗I⊗I ↦ ¼(XII + XZI + XIZ − XZZ)` and `CZ = ¼[II + ZI + IZ − ZZ]` | coefficient `½` in both: `CZ = ½(II + ZI + IZ − ZZ)`, and `CCZ (XII) CCZ = X ⊗ CZ` | `Clifford.ccz_mul_toMatrix_X` (operator form only) | to write: `lukin_ccz_propagation_coefficient.tex` (unit 2) |
+| 2312.03982, Methods (CCZ error propagation) | `X⊗I⊗I ↦ ¼(XII + XZI + XIZ − XZZ)` and `CZ = ¼[II + ZI + IZ − ZZ]` | coefficient `½` in both: `CZ = ½(II + ZI + IZ − ZZ)`, and `CCZ (XII) CCZ = X ⊗ CZ` | `Clifford.cz_eq_pauli_sum`, `Clifford.ccz_conj_X_eq_pauli_sum`; the printed `¼` is refuted by `Clifford.ccz_conj_X_ne_quarter` | `docs/paper-gaps/bluvstein_ccz_coefficient.tex` |
+| 2403.03272, §III.A (integer program) | constraint `Σ_{I(C_i)} E_j − 2K_i = ½(1+C_i)`, with `C_i = +1` meaning an even number of errors | right-hand side `½(1−C_i) = σ_i` | `DistProblem.IPFeasible`, `DistProblem.exists_ipFeasible_iff` | `docs/paper-gaps/cain_mle_constraint_sign.tex` |
 | 2406.17653 SI Lemma *trivial action*, Case 2 | a cluster of weight `< d/t` connected to an initialization boundary has logical action in the span of the frame-logical images `P(g_l)` | holds when each code block's initialization fixes a full logical basis (Pauli inputs) and the circuit is Clifford. For general CSS LDPC codes no argument is given that the boundary-truncated action is a frame logical | — | to write: `zhou_aft_boundary_cluster.tex` |
 | 2406.17653 SI Thm 10, decoding with feed-forward | union bound over clusters of the shot-dependent graph `Ξ|_j`, conclusion "logical error probability" | the noise must be independent of the logical randomness, the union bound must run over the graph of the realized branch, and the conclusion is a total-variation bound between the ideal and the noisy output distributions with an abort symbol. None of this is stated | — | to write: `zhou_aft_adaptivity.tex` |
 | 2406.17653 SI, property 1 of the consistency step | any two repairs consistent with the syndrome differ by frame-logical variables | needs every logical degree of freedom of the realized circuit to be either measured deterministically or randomized by an initialization. This is an extra assumption on the circuit | — | as above |
@@ -129,7 +130,7 @@ The exceptions are the loose ancilla-patch proof and the overstated parallel-Cli
 | Def. local stochastic data–syndrome noise | `Pr[F ⊆ fault set] ≤ p^{|F|}` | done | `IsLocalStochastic` (`FT/Counting/Peierls.lean`) |
 | Def. transversal realization, partition size `t` | blocks of `n` qubits; gates act on qubit `i` of each block | restricted | `AFT.TransversalCSSLayer` has identity, H and disjoint pairwise CNOT, but no S, CZ or fold-transversal gates. `card_blockSupport_toPauliAutList_le` gives at most `2^r` blocks |
 | Def. surface-code transversal realization | unrotated, `n = d² + (d−1)²`, `t = 2`, H with reflection, fold-transversal S | open | `Stabilizer/HGP.lean` `surfaceCode m` exists; fold gates are absent |
-| Detector construction per gate | CNOT 3-body detectors `S(i,r−1,X)S(j,r−1,X)S(i,r,X)`, S-gate detectors | open | unit 3 |
+| Detector construction per gate | CNOT 3-body detectors `S(i,r−1,X)S(j,r−1,X)S(i,r,X)`, S-gate detectors | restricted | `TransversalCNOTDem.detectors`, `TransversalCNOTDem.detectors_isDeterministic` (`Circuit/TransversalCNOTDem.lean`): CNOT detectors for any two CSS blocks, with syndrome extraction by ideal Pauli product measurements; S-gate detectors absent |
 | Lemma *transversal* | `|supp P(f)| ≤ t|f|` per block | restricted | `weight_toPauliAutList_le`, `spatialSupport_toPauliAutList` for CSS layers; not stated per block for S/fold gates |
 | Frame variables `g_s`, `g_l`; matrix Λ | `|G| = n − r_Z` per block | open | unit 11 |
 | Lemma *frame_trivial* | frame variables do not change the output distribution | open | unit 11 |
@@ -154,13 +155,13 @@ The exceptions are the loose ancilla-patch proof and the overstated parallel-Cli
 
 | Item | Content | Status | Library / reason |
 |---|---|---|---|
-| Decoding hypergraph | checks are products of consecutive stabilizer measurements through gates | restricted | `Circuit/Dem.lean` `dem` and `diffDetectors` build the detector model of a flat circuit; the transversal-CNOT instance is unit 3 |
-| Irreducible weight-3 hyperedge | a measurement error next to a CNOT flips three checks | open | unit 3 |
-| Minimum-weight decoding as an integer program | `max Σ log p_j E_j + log(1−p_j)(1−E_j)` with `Σ_{I(C_i)} E_j − 2K_i = ½(1+C_i)` | open | unit 4 |
-| HUF satisfaction check | cluster valid iff an `F₂` system is solvable | open | unit 4 |
+| Decoding hypergraph | checks are products of consecutive stabilizer measurements through gates | restricted | `Circuit/Dem.lean` `dem` and `diffDetectors` build the detector model of a flat circuit. `TransversalCNOTDem.hypergraph` is the SE–SE–CNOT–SE instance for any CSS code, with readout errors and single-qubit data errors at three slices only; `mem_hyperedge_data_X_control` gives the copied-error hyperedges |
+| Irreducible weight-3 hyperedge | a measurement error next to a CNOT flips three checks | restricted | `TransversalCNOTDem.hyperedge_readout_control_Z`, `order_readout_control_Z`, `hyperedge_readout_target_X`: the hyperedge is exactly the three detectors. Irreducibility into lower-order hyperedges is not proved; ideal syndrome extraction |
+| Minimum-weight decoding as an integer program | `max Σ log p_j E_j + log(1−p_j)(1−E_j)` with `Σ_{I(C_i)} E_j − 2K_i = ½(1+C_i)` | done | `DistProblem.IPFeasible`, `exists_ipFeasible_iff`, `ipObjective_eq_log`, `IsIPOptimal`, `isIPOptimal_const_iff`, `isMinWeight_of_isIPOptimal` (`FT/Decoding/IntegerProgram.lean`); right-hand side corrected to `σ_i` (erratum above) |
+| HUF satisfaction check | cluster valid iff an `F₂` system is solvable | done | `DistProblem.IsSatisfiable`, `isSatisfiable_iff_exists_mulVec`, `isSatisfiable_iff_forall_vecMul_eq_zero`, `mulVec_sum_eq_of_isSatisfiable` (`FT/Decoding/IntegerProgram.lean`) |
 | HUF complexity `O(M⁴)` / `O(M³ log M)` | — | excluded | algorithmic count, not proved |
 | Weights `w = log(p/(1−p)) r^ε` | — | excluded | heuristic reweighting |
-| CCZ propagation `X⊗I⊗I ↦ X⊗CZ` | — | restricted | `Clifford.ccz_mul_toMatrix_X`; the Pauli expansion is unit 2 |
+| CCZ propagation `X⊗I⊗I ↦ X⊗CZ` | — | done | `Clifford.ccz_conj_X`, `Clifford.ccz_conj_X_eq_pauli_sum` (`Clifford/CCZPropagation.lean`) |
 | Transversal CCZ between three `[[15,7,3]]` codes | — | done | `Codes/Quantum/TransversalCCZ.lean`: `CSSCode.SatisfiesTrilinear`, the QRM15 three-block instance |
 | Thresholds 4.9% / 10.1%, 0.56% / 0.87%; fit `P_L = 32 C n_r α^{(d+1)/2}` | — | excluded | numerics |
 
@@ -214,13 +215,13 @@ The exceptions are the loose ancilla-patch proof and the overstated parallel-Cli
 |---|---|---|---|
 | `[[8,3,2]]` code, `d_X = 4`, `d_Z = 2` | — | done | `quantumReedMuller_0_1_3`, `xDistance = 4`, `zDistance = 2` (`Codes/Quantum/ReedMuller.lean`) |
 | Transversal CCZ by the alternating T/T† pattern | — | done | `Cube832.transversalAltT_mulVec_logicalBasis` (eigenvalue `(−1)^{a₀a₁a₂}`), `map_codeSpace_transversalAltT` |
-| Uniform T† gives `CCZ·CZ₁₂CZ₁₃CZ₂₃·Z₁Z₂Z₃` | — | open | unit 1. Checked by hand: codeword weights lie in `{0,4}`, so the phase is `(−1)^{a∨b∨c}` |
-| T on the top face, T† on the bottom face gives `CCZ·CZ₂₃CZ₁₃·Z₃` | — | open | unit 1 |
-| In-block CZ from an S/S† pattern on a face | — | open | unit 1 |
-| In-block CNOT by a qubit permutation | — | open | unit 1 |
+| Uniform T† gives `CCZ·CZ₁₂CZ₁₃CZ₂₃·Z₁Z₂Z₃` | — | done | `Cube832.transversalTdag_mul_encoder` (`Codes/Quantum/Cube832Gates.lean`) |
+| T on the top face, T† on the bottom face gives `CCZ·CZ₂₃CZ₁₃·Z₃` | — | done | `Cube832.topBottomT_mul_encoder`; the opposite orientation is `topBottomT_swap_mul_encoder` |
+| In-block CZ from an S/S† pattern on a face | — | done | `Cube832.faceS_mul_encoder` |
+| In-block CNOT by a qubit permutation | — | done | `Cube832.qubitPerm_mul_encoder`, `qubitPerm_mulVec_logicalBasis` |
 | Transversal CNOT between blocks | — | done | `transversalCNOT_mulVec_cosetState` (`FT/Transversal.lean`) |
 | Preparation of `|−,+,−⟩` from two GHZ₄ states | — | open | low value |
-| CCZ error propagation (Methods) | — | open | erratum; unit 2 |
+| CCZ error propagation (Methods) | — | done | `Clifford.cz_eq_pauli_sum`, `Clifford.ccz_conj_X_eq_pauli_sum`, with the coefficient `½` (erratum above) |
 | IQP and hypercube IQP circuits; XEB `= 2^N Σ p q − 1` | — | open | unit 17 (definitions) |
 | All experimental fidelities, XEB values and Bell-state results | — | excluded | experiment |
 
@@ -228,8 +229,8 @@ The exceptions are the loose ancilla-patch proof and the overstated parallel-Cli
 
 | Item | Content | Status | Library / reason |
 |---|---|---|---|
-| Bravyi–Kitaev 5-to-1 distillation with `[[5,1,3]]` | acceptance `1/6` at the ideal input, quadratic suppression | open | unit 5. `MagicFactories.lean` cites this paper but formalizes only triorthogonal and 15-to-1 factories |
-| Threshold fidelity `≈ 0.83` | fixed point of the output map | open | unit 5 |
+| Bravyi–Kitaev 5-to-1 distillation with `[[5,1,3]]` | acceptance `1/6` at the ideal input, quadratic suppression | done | `FaceDistillation.protocol135Output_eq`, `acc5_zero`, `err5_eq_sq_mul`, `tendsto_err5_div_sq` (`Codes/Quantum/Distillation.lean`); `err5_le_sq`, `err5_eq_t_form`, `acc5_strictAntiOn` (`FT/FiveToOneDistillation.lean`) |
+| Threshold fidelity `≈ 0.83` | fixed point of the output map | done | `FaceDistillation.bkThreshold_eq`, `err5_eq_self_iff`, `err5_lt_self_iff_lt_threshold`, `one_sub_bkThreshold_mem` (fidelity in `(0.826, 0.828)`) |
 | `[[7,1,3]]` and `[[17,1,5]]` colour codes | — | restricted | Steane code present; `[[17,1,5]]` absent |
 | Experimental fidelities | — | excluded | experiment |
 

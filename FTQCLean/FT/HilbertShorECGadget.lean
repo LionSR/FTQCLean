@@ -266,13 +266,6 @@ section StepPieces
 
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
-omit [DecidableEq ι] [DecidableEq κ] in
-/-- Sums over the basis states of data and ancilla. -/
-theorem sum_sumElim {α : Type*} [AddCommMonoid α] (F : (ι ⊕ κ → F2) → α) :
-    ∑ t, F t = ∑ d, ∑ c, F (Sum.elim d c) := by
-  rw [← (Equiv.sumArrowEquivProdArrow ι κ F2).symm.sum_comp, Fintype.sum_prod_type]
-  rfl
-
 omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 theorem sumElim_eq_sumElim_iff {d d' : ι → F2} {c c' : κ → F2} :
     (Sum.elim d c : ι ⊕ κ → F2) = Sum.elim d' c' ↔ d = d' ∧ c = c' := by
@@ -282,17 +275,18 @@ theorem sumElim_eq_sumElim_iff {d d' : ι → F2} {c c' : κ → F2} :
   · rintro ⟨rfl, rfl⟩
     rfl
 
-omit [DecidableEq ι] in
-theorem contractX_apply (r : κ → F2) (d : ι → F2) (c : κ → F2) (d' : ι → F2) :
-    contractX r d (Sum.elim d' c) = if d = d' then hadRow r c else 0 := by
-  rw [contractX, LinearMap.toMatrix'_apply]
-  change ∑ c', hadRow r c' * Pi.single (M := fun _ => ℂ) (Sum.elim d' c) 1 (Sum.elim d c') = _
+theorem contractX_apply (r : κ → F2) (d : ι → F2) (t : ι ⊕ κ → F2) :
+    contractX r d t =
+      if d = (fun i => t (Sum.inl i)) then hadRow r (fun k => t (Sum.inr k)) else 0 := by
+  have h := contractX_mulVec r (Pi.single t 1) d
+  rw [Matrix.mulVec_single_one] at h
+  rw [show contractX r d t = (contractX r).col t d from rfl, h]
+  conv_lhs => rw [eq_sumElim t]
   simp only [Pi.single_apply, sumElim_eq_sumElim_iff, mul_ite, mul_one, mul_zero]
-  by_cases h : d = d'
-  · simp [h]
-  · simp [h]
+  by_cases hd : d = fun i => t (Sum.inl i)
+  · simp [hd]
+  · simp [hd]
 
-omit [DecidableEq ι] in
 theorem star_hadRow_mul_hadRow_sum (c c' : κ → F2) :
     ∑ r, star (hadRow r c) * hadRow r c' = if c = c' then 1 else 0 := by
   have hs : ∀ v : F2, star (sgn v) = sgn v := fun v => by
@@ -308,41 +302,39 @@ theorem star_hadRow_mul_hadRow_sum (c c' : κ → F2) :
     rw [hadRow, hadRow, star_mul', hs, mul_mul_mul_comm, hsq, ← sgn_add, ← dotProduct_add, sgn,
       Pauli.phaseChar_toPhase]
   simp only [h1, ← Finset.mul_sum, HierarchyTeleportation.sum_neg_one_pow_dotProduct]
+  have hab : ∀ a b : F2, a + b = 0 ↔ a = b := by decide
   have hcc : c + c' = 0 ↔ c = c' := by
     constructor
     · intro h
       funext k
-      have := congrFun h k
-      simp only [Pi.add_apply, Pi.zero_apply] at this
-      exact (CharTwo.add_eq_zero.1 this)
+      exact (hab _ _).1 (congrFun h k)
     · rintro rfl
-      exact CharTwo.add_self_eq_zero c
+      funext k
+      exact (hab _ _).2 rfl
   by_cases h : c = c'
-  · rw [if_pos (hcc.2 h), if_pos h, inv_mul_cancel₀ (pow_ne_zero _ two_ne_zero)]
-  · rw [if_neg (fun h' => h (hcc.1 h')), if_neg h, mul_zero]
+  · rw [ite_eq_left_of_eq_true _ _ (eq_true (hcc.2 h)), ite_eq_left_of_eq_true _ _ (eq_true h)]
+    exact inv_mul_cancel₀ (pow_ne_zero _ (two_ne_zero (α := ℂ)))
+  · simp only [show ¬ c + c' = 0 from fun h' => h (hcc.1 h'), h, ↓reduceIte, mul_zero]
 
-omit [DecidableEq ι] in
 /-- **The transversal `X` readout of the ancilla is a complete measurement.** -/
 theorem sum_conjTranspose_contractX :
     ∑ r : κ → F2, (contractX (ι := ι) r)ᴴ * contractX r = 1 := by
   ext t t'
-  rw [eq_sumElim t, eq_sumElim t']
   simp only [Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply, contractX_apply,
-    Matrix.one_apply, sumElim_eq_sumElim_iff]
+    apply_ite (star : ℂ → ℂ), star_zero, ite_mul, zero_mul, mul_ite, mul_zero]
   rw [Finset.sum_comm]
-  simp only [star_ite, star_zero, ite_mul, zero_mul, mul_ite, mul_zero]
+  simp only [Finset.sum_ite_irrel, Finset.sum_const_zero]
+  rw [Finset.sum_eq_single (fun i => t (Sum.inl i))
+    (fun d _ hd => by simp [hd]) (by simp)]
+  simp only [↓reduceIte]
+  have ht : t = t' ↔ (fun i => t (Sum.inl i)) = (fun i => t' (Sum.inl i)) ∧
+      (fun k => t (Sum.inr k)) = (fun k => t' (Sum.inr k)) := by
+    conv_lhs => rw [eq_sumElim t, eq_sumElim t']
+    exact sumElim_eq_sumElim_iff
   by_cases h : (fun i => t (Sum.inl i)) = fun i => t' (Sum.inl i)
-  · simp only [h, ↓reduceIte, Finset.sum_ite_eq, Finset.mem_univ, true_and]
-    rw [Finset.sum_eq_single (fun i => t' (Sum.inl i)) (fun d _ hd => by simp [Ne.symm hd])
-      (by simp)]
-    simp only [↓reduceIte]
+  · simp only [h, ↓reduceIte, Matrix.one_apply, ht, true_and]
     exact star_hadRow_mul_hadRow_sum _ _
-  · simp only [h, false_and, ↓reduceIte]
-    refine Finset.sum_eq_zero fun d _ => Finset.sum_eq_zero fun r _ => ?_
-    by_cases h1 : d = fun i => t (Sum.inl i)
-    · subst h1
-      simp [h]
-    · simp [Ne.symm h1]
+  · simp only [h, ↓reduceIte, Matrix.one_apply, ht, false_and]
 
 end StepPieces
 

@@ -23,13 +23,14 @@ are compared with the product of the two blocks' checks in the round before, bec
 ## Main results
 
 * `TransversalCNOTDem.circuit`, `TransversalCNOTDem.detectors`, `TransversalCNOTDem.faultModel`:
-  the circuit, its detectors and its fault model. The decoding hypergraph is
-  `dem (circuit HX HZ) (detectors HX HZ obs) (faultModel HX HZ)`.
+  the circuit, its detectors and its fault model. The decoding hypergraph
+  `TransversalCNOTDem.hypergraph` is their detector error model `dem`.
 * `TransversalCNOTDem.detectors_isDeterministic`: without faults every detector is deterministic,
   for every initial stabilizer code.
 * `TransversalCNOTDem.hyperedge_readout_control_Z`, `order_readout_control_Z`: a measurement error
   on a `Z` check of the control block in the round just before the CNOT flips exactly three
   detectors (arXiv:2403.03272v2, §III: "A measurement error on `𝒵ₜ¹` will thus flip three checks").
+  `hyperedge_readout_target_X` is the analogue for an `X` check of the target block.
 * `TransversalCNOTDem.mem_hyperedge_data_X_control`: an `X` error on a control qubit just before
   the CNOT flips the `Z` detectors after the CNOT in both blocks (arXiv:2403.03272v2, Fig. 1(b)).
 
@@ -441,11 +442,8 @@ slice. -/
 abbrev Mech := Fin (circuit HX HZ).numMeas ⊕ (Fin 3 × (Bool × ι) × SinglePauliType)
 
 /-- The fault model: a readout flip of any measurement, and a single-qubit Pauli error on any
-qubit at any of the three slices (`sliceStep`).
-
-**Scope restriction (ideal syndrome extraction):** the sources use a circuit-level noise model on
-ancilla-based syndrome extraction (arXiv:2403.03272v2, §III); this model has readout errors and
-data errors between rounds and around the CNOT. -/
+qubit at any of the three slices (`sliceStep`). It is the restricted noise model of the module
+docstring. -/
 noncomputable def faultModel : FaultModel (circuit HX HZ) where
   Mech := Mech HX HZ
   step := Sum.elim (fun _ => 0) fun a => sliceStep HX HZ a.1
@@ -469,6 +467,11 @@ theorem hypergraph_H_readout (d : CheckIdx rX rZ ⊕ CheckIdx rX rZ)
     (hypergraph HX HZ obs).H d (Sum.inl m) = detRow HX HZ d m := by
   rw [hypergraph_H_apply]
   simp [FaultModel.flipVec, faultModel, Matrix.mulVec, dotProduct_single]
+
+theorem of_detRow_mulVec (v : Fin (circuit HX HZ).numMeas → F2)
+    (d : CheckIdx rX rZ ⊕ CheckIdx rX rZ) :
+    (Matrix.of (detRow HX HZ) *ᵥ v) d = detRow HX HZ d ⬝ᵥ v :=
+  rfl
 
 theorem detRow_inl_meas_one (q q₀ : CheckIdx rX rZ) :
     detRow HX HZ (.inl q) (meas HX HZ 1 q₀) = if q₀ = q then 1 else 0 := by
@@ -527,29 +530,32 @@ theorem cliffordPrefix_sliceStep_one :
 theorem pauliFlipVec_sliceStep_one_meas_zero (E : Pauli (Bool × ι)) (q : CheckIdx rX rZ) :
     (circuit HX HZ).pauliFlipVec (sliceStep HX HZ 1) E (meas HX HZ 0 q) = 0 := by
   have hq := (checkOrder rX rZ q).isLt
-  simp only [pauliFlipVec]
-  rw [if_neg]
-  rw [measStep_meas_zero]
-  simp [sliceStep]
-  omega
+  have h : ¬ (sliceStep HX HZ 1).val ≤ (measStep (circuit HX HZ) (meas HX HZ 0 q)).val := by
+    rw [measStep_meas_zero]
+    simp [sliceStep]
+    omega
+  simp only [pauliFlipVec, h, ↓reduceIte]
 
 theorem pauliFlipVec_sliceStep_one_meas_one (E : Pauli (Bool × ι)) (q : CheckIdx rX rZ) :
     (circuit HX HZ).pauliFlipVec (sliceStep HX HZ 1) E (meas HX HZ 1 q) = 0 := by
   have hq := (checkOrder rX rZ q).isLt
-  simp only [pauliFlipVec]
-  rw [if_neg]
-  rw [measStep_meas_one]
-  simp [sliceStep]
-  omega
+  have h : ¬ (sliceStep HX HZ 1).val ≤ (measStep (circuit HX HZ) (meas HX HZ 1 q)).val := by
+    rw [measStep_meas_one]
+    simp [sliceStep]
+    omega
+  simp only [pauliFlipVec, h, ↓reduceIte]
 
 /-- An error just before the CNOT is seen by the last round after propagation through it. -/
 theorem pauliFlipVec_sliceStep_one_meas_two (E : Pauli (Bool × ι)) (q : CheckIdx rX rZ) :
     (circuit HX HZ).pauliFlipVec (sliceStep HX HZ 1) E (meas HX HZ 2 q) =
       Symp.form (PauliAut.transversalCNOT ι E).toSymp (checkOp HX HZ q).toSymp := by
-  simp only [pauliFlipVec]
-  rw [if_pos (by rw [measStep_meas_two]; simp [sliceStep]; omega), cliffordBetween,
-    (measPauli_meas_two HX HZ q).2, (measPauli_meas_two HX HZ q).1, cliffordPrefix_sliceStep_one,
-    inv_one, mul_one]
+  have h : (sliceStep HX HZ 1).val ≤ (measStep (circuit HX HZ) (meas HX HZ 2 q)).val := by
+    rw [measStep_meas_two]
+    simp [sliceStep]
+    omega
+  simp only [pauliFlipVec, h, ↓reduceIte]
+  rw [cliffordBetween, (measPauli_meas_two HX HZ q).2, (measPauli_meas_two HX HZ q).1,
+    cliffordPrefix_sliceStep_one, inv_one, mul_one]
 
 /-- **Copied errors.** An `X` error on qubit `k` of the control block just before the CNOT flips
 exactly the `Z` detectors across the CNOT, in both blocks, whose check contains `k`: the CNOT
@@ -564,11 +570,12 @@ theorem mem_hyperedge_data_X_control (k : ι) (d : CheckIdx rX rZ ⊕ CheckIdx r
     simp [FaultModel.flipVec, faultModel, SinglePauliType.toPauli]
   rw [hv]
   rcases d with q | q
-  · simp [Matrix.mulVec, detRow, add_dotProduct, single_dotProduct,
+  · rw [of_detRow_mulVec, detRow, add_dotProduct, single_dotProduct, single_dotProduct,
       pauliFlipVec_sliceStep_one_meas_zero, pauliFlipVec_sliceStep_one_meas_one]
-  · simp only [Matrix.mulVec, Matrix.of_apply, detRow, add_dotProduct, sum_dotProduct,
-      single_dotProduct, one_mul, pauliFlipVec_sliceStep_one_meas_one, Finset.sum_const_zero,
-      add_zero, pauliFlipVec_sliceStep_one_meas_two]
+    simp
+  · rw [of_detRow_mulVec, detRow, add_dotProduct, sum_dotProduct, single_dotProduct]
+    simp only [single_dotProduct, one_mul, pauliFlipVec_sliceStep_one_meas_one,
+      Finset.sum_const_zero, add_zero, pauliFlipVec_sliceStep_one_meas_two]
     rcases q with ⟨b, i | j⟩ <;> cases b <;>
       simp [checkOp, blockVec, Pauli.transversalCNOTFun, GenPauli.toSymp, Symp.form_mk,
         dotProduct, Fintype.sum_prod_type, Pi.single_apply]
