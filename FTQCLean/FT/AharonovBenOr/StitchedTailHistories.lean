@@ -39,7 +39,7 @@ noncomputable def TailHistory.phaseRun {R : Type} {C : LinearCode (ZMod p) I} {q
       (wordAction (weightedFourierCircuit p c).op))
 
 omit [DecidableEq I] in
-private theorem forwardPhase_support (c : I → (ZMod p)ˣ) (a : W) :
+theorem wordSupport_forwardPhase (c : I → (ZMod p)ˣ) (a : W) :
     wordSupport (forwardPhase c a) = wordSupport a := by
   ext i
   simp [forwardPhase, mul_eq_zero, (c i).ne_zero]
@@ -80,7 +80,7 @@ theorem TailHistory.phaseRun_weyl {R : Type} {C : LinearCode (ZMod p) I} {q : �
   apply outputAction_union D H.coordinates E hE
   apply dataSpectator_weyl_mem
   · simp [wordSupport]
-  · simpa only [t, forwardPhase_support] using ha
+  · simpa only [t, wordSupport_forwardPhase] using ha
 
 /-- Regroup the first output into its data word and its resident
 spectator ports. The latter become part of the live reference for
@@ -160,6 +160,33 @@ private theorem attached_span_le_stitched {R : Type} (D : Finset I) (ψ : R × W
   funext ⟨⟨r, u⟩, y⟩
   simp only [bothSpectators, dataSpectator, dataWeyl, attachEarlier, mul_assoc]
 
+/-- Lift a linear branch map that controls every incoming Weyl generator
+to the entire preceding branch span. The old spectator ports stay live,
+and their amplitudes multiply the new spectator amplitudes before the
+linear extension. -/
+theorem branch_after_weylSetSpan {R : Type} {C : LinearCode (ZMod p) I}
+    (c : I → (ZMod p)ˣ) (z : W) (D E : Finset I) (ψ : R × W → ℂ)
+    (hψ : ∀ y, wordAction (weightedFourierCircuit p c).op ψ y ≠ 0 → y.2 ∈ C)
+    (L : (((R × Env) × W) → ℂ) →ₗ[ℂ] ((R × Env) × Output I p → ℂ))
+    (hL : ∀ a t, wordSupport a ⊆ D → wordSupport t ⊆ D →
+      ∀ v : (R × Env) × W → ℂ,
+        (∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ C) →
+          L (dataWeyl a (t + z) v) ∈ weylSetSpan E v)
+    (w : R × Output I p → ℂ) (hw : w ∈ weylSetSpan D (dataWeyl 0 z ψ)) :
+    L (keepEarlierPorts w) ∈ stitchedWeylSpan E ψ := by
+  change w ∈ (stitchedWeylSpan E ψ).comap (L.comp keepEarlierPorts)
+  refine (Submodule.span_le.mpr ?_) hw
+  rintro _ ⟨a, t, ha, ht, η, rfl⟩
+  change L (keepEarlierPorts (dataSpectator (dataWeyl a t (dataWeyl 0 z ψ)) η)) ∈
+    stitchedWeylSpan E ψ
+  rw [keepEarlierPorts_dataWeyl]
+  have hp : attachEarlier (dataWeyl 0 z ψ) η = dataWeyl 0 z (attachEarlier ψ η) := by
+    funext ⟨⟨r, u⟩, x⟩
+    simp only [dataWeyl, attachEarlier, sub_zero, mul_assoc]
+  rw [hp, dataWeyl_phase_dataWeyl]
+  exact attached_span_le_stitched _ ψ η
+    (hL a t ha ht _ (attachEarlier_rotated_support C c ψ η hψ))
+
 /-- Apply the second faulty tail to a whole first-stage Weyl span,
 preserving the earlier spectator as part of the reference. The
 incoming phase margin charges the first fault set. The residual data
@@ -174,25 +201,14 @@ theorem TailHistory.after_weylSetSpan {R : Type} {C : LinearCode (ZMod p) I} {q 
     (raw : Raw I p) :
     selectRaw raw (H.phaseRun c b (keepEarlierPorts w)) ∈
       stitchedWeylSpan (D ∪ H.coordinates) ψ := by
-  let L := (selectRaw (R := R × Env) raw).comp ((H.phaseRun c b).comp keepEarlierPorts)
-  change w ∈ (stitchedWeylSpan (D ∪ H.coordinates) ψ).comap L
-  refine (Submodule.span_le.mpr ?_) hw
-  rintro _ ⟨a, t, ha, ht, η, rfl⟩
+  let L := (selectRaw (R := R × Env) raw).comp (H.phaseRun c b)
+  apply branch_after_weylSetSpan c z D (D ∪ H.coordinates) ψ hψ L _ w hw
+  intro a t ha ht v hv
   have h := (hammingNorm_add_le_phaseBudget D z t ht).trans hz
   have hn : 2 * hammingNorm (t + z) + 1 ≤ 2 * q + 1 := by omega
   have hcast : ((2 * hammingNorm (t + z) + 1 : ℕ) : ℕ∞) ≤ ((2 * q + 1 : ℕ) : ℕ∞) := by
     exact_mod_cast hn
-  change selectRaw raw (H.phaseRun c b
-    (keepEarlierPorts (dataSpectator (dataWeyl a t (dataWeyl 0 z ψ)) η))) ∈
-      stitchedWeylSpan (D ∪ H.coordinates) ψ
-  rw [keepEarlierPorts_dataWeyl]
-  have hp : attachEarlier (dataWeyl 0 z ψ) η = dataWeyl 0 z (attachEarlier ψ η) := by
-    funext ⟨⟨r, u⟩, x⟩
-    simp only [dataWeyl, attachEarlier, sub_zero, mul_assoc]
-  rw [hp, dataWeyl_phase_dataWeyl]
-  exact attached_span_le_stitched _ ψ η
-    (H.phaseRun_weyl c b a (t + z) D ha h (hcast.trans hd) _
-      (attachEarlier_rotated_support C c ψ η hψ) raw)
+  exact H.phaseRun_weyl c b a (t + z) D ha h (hcast.trans hd) v hv raw
 
 /-- Simultaneous arbitrary replacements in both actual compiled tails.
 The first ordinary dit correction removes the incoming shift. The

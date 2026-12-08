@@ -103,6 +103,7 @@ import FTQCLean.FT.AharonovBenOr.RecoverySetHeadroom
 import FTQCLean.FT.AharonovBenOr.StitchedTailHistories
 import FTQCLean.FT.AharonovBenOr.ExtractionFaultHistory
 import FTQCLean.FT.AharonovBenOr.ExtractionColumnRecovery
+import FTQCLean.FT.AharonovBenOr.DualExtractionFaultSets
 import FTQCLean.FT.AharonovBenOr.PolynomialFourierDual
 import FTQCLean.FT.AharonovBenOr.PolynomialSyndromeCircuit
 import FTQCLean.FT.AharonovBenOr.PolynomialToffoli

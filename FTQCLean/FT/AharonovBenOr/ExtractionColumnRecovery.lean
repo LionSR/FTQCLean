@@ -266,11 +266,25 @@ theorem runHalf_columnFactor {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ) (s
   simp only [L, LinearMap.comp_apply, LinearMap.mulRight_apply, runHalfLinear_apply]
   exact runHalf_columnWeyl_mem C q s D P hP e b he hd ψ
 
-/-- The simultaneous replacements in one complete half-round can
-occupy arbitrary extraction columns and arbitrary compiled output
-lanes. The extraction set determines the margin, and the union bounds
-the output data support. The actual raw record may change in either
-stage. -/
+/-- The complete half-round keeps its raw registers coherent. The
+extraction set determines the margin, and the union of extraction
+columns and tail lanes bounds the output data support. -/
+theorem extraction_tail_recovered_coherent {R : Type} {C : LinearCode (ZMod p) I} {q : ℕ}
+    {s : Schedule I} {waits : List (PrivateReports.Site I p)}
+    (HX : ExtractionHistory s p) (HT : TailHistory C q s.order waits)
+    (e b : W) (he : phaseBudget HX.coordinates e ≤ q)
+    (hd : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
+    (ψ : R × C → ℂ) :
+    runHalf C e b ψ (evalHistory HX.steps) (evalHistory HT.steps) ∈
+      weylSetSpan (HX.coordinates ∪ HT.coordinates) (extendCode C ψ) := by
+  obtain ⟨M, hM, hx⟩ := HX.factor
+  obtain ⟨E, hE, ht⟩ := HT.factor
+  rw [hx, ht, runHalf_tail_mul]
+  exact outputAction_union HX.coordinates HT.coordinates E hE (extendCode C ψ) _
+    (runHalf_columnFactor C q s HX.coordinates M hM e b he hd ψ)
+
+/-- Each unnormalized raw outcome inherits the complete half-round's
+coordinate bound. Either fault history can change the actual record. -/
 theorem extraction_tail_recovered {R : Type} {C : LinearCode (ZMod p) I} {q : ℕ}
     {s : Schedule I} {waits : List (PrivateReports.Site I p)}
     (HX : ExtractionHistory s p) (HT : TailHistory C q s.order waits)
@@ -278,13 +292,8 @@ theorem extraction_tail_recovered {R : Type} {C : LinearCode (ZMod p) I} {q : �
     (hd : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
     (ψ : R × C → ℂ) (raw : Record) :
     selectRaw raw (runHalf C e b ψ (evalHistory HX.steps) (evalHistory HT.steps)) ∈
-      weylSetSpan (HX.coordinates ∪ HT.coordinates) (extendCode C ψ) := by
-  obtain ⟨M, hM, hx⟩ := HX.factor
-  obtain ⟨E, hE, ht⟩ := HT.factor
-  apply selectRaw_weylSetSpan
-  rw [hx, ht, runHalf_tail_mul]
-  exact outputAction_union HX.coordinates HT.coordinates E hE (extendCode C ψ) _
-    (runHalf_columnFactor C q s HX.coordinates M hM e b he hd ψ)
+      weylSetSpan (HX.coordinates ∪ HT.coordinates) (extendCode C ψ) :=
+  selectRaw_weylSetSpan _ _ _ _ (extraction_tail_recovered_coherent HX HT e b he hd ψ)
 
 /-- Stitch the noisy dit extraction and tail to the real supplied-target
 complementary half with a possibly faulty tail. A fault in the first
