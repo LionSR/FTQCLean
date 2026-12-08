@@ -87,7 +87,7 @@ theorem coset_product (s : Registers) :
   simp only [CSSCode.cosetState, CSSCode.mem_twoBlock_C_X, Pi.sub_def, tensorBlock]
   split_ifs <;> simp_all
 
-private theorem dual_parts {s : Registers} (h : s ∈ css.twoBlock.C_Z.dual) :
+theorem dual_parts {s : Registers} (h : s ∈ css.twoBlock.C_Z.dual) :
     (fun i => s (false, i)) ∈ css.C_Z.dual ∧ (fun i => s (true, i)) ∈ css.C_Z.dual := by
   constructor
   · apply LinearCode.mem_dual.mpr
