@@ -541,12 +541,36 @@ The remaining timed slots in this serial model include the following.
   use the existing separate initialization contracts.
 \item The fourth word during preliminary arithmetic, and the fourth
   word and preliminary bank during final copy and paired arithmetic.
-\item Spectator waits during terminal selected-idle and flag-readout
-  ticks. The selected wire and reported flag have their separate
-  terminal replacement contracts.
+\item Operations on flags after their own readout are outside the
+  quantum wait index. They would require a separate classical record
+  operation.
 \end{itemize}
 Additional inter-stage waits and other hardware timing are outside
 this serial clock.
+
+\section{Terminal delay and individual flag readout}
+
+\noindent\leanid{FactoryTerminalClock.readPart_append}\\
+The specified outcomes of the individual flag measurements compose to
+the factory's original fixed-word projector. At a native readout tick,
+the prefix includes the flag read at the active operation. Every selected
+identity delay is before the first flag read.
+
+\noindent\leanid{FactoryTerminalClock.Slot.branch_terminal}\\
+An arbitrary wait on the nonflag output wires is the same one-wire
+operator at the report boundary. This covers the retained probes and
+work, the earlier records, the spare, the scratch, and the selected data
+dits disjoint from the active operation. The column identity retains
+all output amplitudes. The active selected idle has its separate
+replacement contract.
+
+\noindent\leanid{FactoryTerminalClock.UnreadFlagSlot.columns_at_readout}\\
+A wait on a still-unread flag commutes with the earlier projections and
+resolves immediately before its own physical flag read. Other flag
+reports have their original projectors. Selection has already acted on
+the prior flag values, so the delayed fault never changes how selection
+was controlled. The theorem describes fixed-environment amplitudes and
+keeps the live reference through the actual terminal branch.
 
 \section{Logical zero in all covered recorded branches}
 

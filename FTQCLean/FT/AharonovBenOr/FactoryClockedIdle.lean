@@ -200,6 +200,19 @@ noncomputable def heldOutputOp (E : Matrix Held Held ℂ) :
   FactoryProbes.lift E (FinalFactoryFault.registers p |>.trans (Equiv.prodComm _ _))
     (FinalFactoryFault.registers p |>.trans (Equiv.prodComm _ _))
 
+omit [Fintype R] [DecidableEq R] in
+/-- A held operator has no matrix entry between different physical
+flag words. The same property applies to every partial readout. -/
+theorem heldOutput_offFlag (E : Matrix Held Held ℂ) (y x : TailOutput R I p)
+    (h : PairedReplacement.flags p y.1.2 ≠ PairedReplacement.flags p x.1.2) :
+    heldOutputOp p E y x = 0 := by
+  have hactive : (FinalFactoryFault.registers p y).1 ≠ (FinalFactoryFault.registers p x).1 :=
+    fun he => h (congrArg (fun a : W × (W × W) × W => a.2.1.1) he)
+  change E (FinalFactoryFault.registers p y).2 (FinalFactoryFault.registers p x).2 *
+    (1 : Matrix (W × (W × W) × W) (W × (W × W) × W) ℂ)
+      (FinalFactoryFault.registers p y).1 (FinalFactoryFault.registers p x).1 = 0
+  rw [Matrix.one_apply_ne hactive, mul_zero]
+
 /-- A held fault can be moved through the actual final flag projection.
 Its row and column have the same active coordinates whenever its
 entry is nonzero, even if held records are changed. -/
@@ -212,14 +225,7 @@ theorem heldOutput_commutes_report (E : Matrix Held Held ℂ) (f : W) :
   rw [FinalFactoryFault.projectReport, Matrix.diagonal_mul, Matrix.mul_diagonal]
   by_cases h : PairedReplacement.flags p y.1.2 = PairedReplacement.flags p x.1.2
   · rw [h, mul_comm]
-  · have hactive : (FinalFactoryFault.registers p y).1 ≠ (FinalFactoryFault.registers p x).1 :=
-      fun he => h (congrArg (fun a : W × (W × W) × W => a.2.1.1) he)
-    have hzero : heldOutputOp p E y x = 0 := by
-      change E (FinalFactoryFault.registers p y).2 (FinalFactoryFault.registers p x).2 *
-        (1 : Matrix (W × (W × W) × W) (W × (W × W) × W) ℂ)
-          (FinalFactoryFault.registers p y).1 (FinalFactoryFault.registers p x).1 = 0
-      rw [Matrix.one_apply_ne hactive, mul_zero]
-    rw [hzero, mul_zero, zero_mul]
+  · rw [heldOutput_offFlag p E y x h, mul_zero, zero_mul]
 
 omit [Fintype R] [DecidableEq R] in
 /-- The listed row of the physical factory is unchanged by rewriting it
