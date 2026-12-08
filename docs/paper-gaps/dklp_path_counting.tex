@@ -1,0 +1,70 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Explicit constants in the counting bound for minimum-weight decoding}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{The printed statement}
+Section~5.3 bounds the number of self-avoiding polygons with $\ell$ links
+through a given site by $P_d(\ell)\mu_d^\ell$ with ``$\mu_2\approx 2.638$''
+and ``$\mu_3\approx 4.684$'' and polynomials $P_d$, and concludes that
+minimum-weight decoding has a threshold at $p,q<0.0114$ (noisy measurement)
+and $p<0.0373$ (perfect measurement). The values of $\mu_d$ are numerical
+estimates of connective constants; the rigorous bound for the cubic lattice
+is $\mu_3<4.7387$ (P\"onitz--Tittmann), and the polynomial prefactor
+$P_d(\ell)$ is not known for polygons (Hammersley's supermultiplicativity
+gives $p_\ell\le\mu^\ell$ up to a constant for polygons; Hammersley--Welsh
+gives only $e^{O(\sqrt\ell)}$ for walks). The text also reads
+$\tilde p<1/87.8$ as $p<0.0114$; it gives $p<0.01153$, and $0.0113$ is the
+bound on $\tilde p$. The number of terms ``$2L^4T^2$'' depends on how $H$
+and $V$ are ranged; summing a geometric series gives a prefactor of order
+$L^2T$.
+
+\section{The statement formalized}
+The count uses the crude bound printed in the same section,
+$n(\ell)\le 2d(2d-1)^{\ell-1}$, which the formalization proves for
+non-backtracking walks on any lattice of degree at most $2d$, including the
+parallel links of side length two. Summing over the starting sites by the
+handshake identity (the degrees sum to twice the number of links) gives,
+with $m=\max(p(1-p),q(1-q))$,
+\[
+P_{\rm fail}\le\tfrac65\,T L^2\,\frac{(10\sqrt m)^L}{1-10\sqrt m}
+\quad(10\sqrt m<1,\ \text{so } p,q<0.0101)
+\]
+for $T$ noisy rounds followed by a perfect one (the ledger's prefactor
+$\tfrac65(T+1)L^2$ follows), and, for one slice,
+\[
+P_{\rm fail}\le\tfrac43\,L^2\,\frac{(6\sqrt{p(1-p)})^L}{1-6\sqrt{p(1-p)}}
+\quad(6\sqrt{p(1-p)}<1,\ \text{so } p<0.0286).
+\]
+Both hold for local stochastic noise with the given rates, in particular for
+independent faults, with the decoder's link costs matched to the log-odds.
+
+The perfect-measurement case is stated on the spacetime model with one noisy
+round followed by the perfect readout. No closed set of links contains a
+readout flip of that round, since each site of the last slice meets exactly
+one link, so the readout rate does not enter the bound; with readout rate
+zero this is minimum-weight decoding of one perfect syndrome.
+
+The deviations are local fixes (constants) and a scope restriction (perfect
+measurement as one round). The declarations concerned are
+\leanid{Toric.Spacetime.card_polygons_le},
+\leanid{Toric.Spacetime.prob_logicalFailure_le_pathTail},
+\leanid{Toric.Spacetime.prob_logicalFailure_le_pathTail_succ},
+\leanid{Toric.Spacetime.prob_logicalFailure_le_planeTail},
+\leanid{LabelledCycles.sum_le_of_cycle_witness}.
+
+\begin{thebibliography}{1}
+\bibitem{DKLP02}
+E. Dennis, A. Kitaev, A. Landahl and J. Preskill.
+\emph{Topological quantum memory}.
+J. Math. Phys. 43 (2002) 4452, arXiv:quant-ph/0110143
+(local copy: \texttt{References/arXiv/quant-ph-0110143/toric.tex}).
+\end{thebibliography}
+\end{document}

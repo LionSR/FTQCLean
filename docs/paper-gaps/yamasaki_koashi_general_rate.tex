@@ -1,0 +1,46 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The rate of a concatenation of growing codes}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{The printed statement}
+Theorem \texttt{general\_rate} of~\cite{YK}: for any sequence of
+$[[n_l, k_l, d]]$ codes, the interleaved concatenation is a
+$[[\prod n_l, \prod k_l, d^L]]$ code, and if
+$\sum_{l \ge 1} |(n_l - k_l)/n_l| < \infty$ then
+$\prod_{l=1}^{L} k_l / \prod_{l=1}^{L} n_l > \prod_{l=1}^{\infty} k_l/n_l > 0$.
+
+Two readings need fixing. If some $k_l = 0$ the rate is zero, so the codes
+must encode at least one qubit. The strict inequality needs a code of a later
+level with $k_l < n_l$; every code of distance at least two has one.
+
+\section{The statement formalized}
+For $0 < k_l \le n_l$ with $\sum (n_l - k_l)/n_l < \infty$: the infinite
+product is positive and at most the rate of every finite concatenation; if
+moreover $k_l < n_l$ for all $l$, the inequality is strict. For the quantum
+Hamming codes $[[2^r - 1, 2^r - 1 - 2r, 3]]$ with $r_l = l + 2$, the sum
+converges and the rate is bounded below by a positive constant.
+
+The first statement of the theorem (the parameters of the interleaved
+concatenation of codes with several logical qubits) is not formalized: the
+library's concatenation uses inner codes with one logical qubit. This is a
+scope restriction. The declarations concerned are
+\leanid{ConcatRate.tprod_pos}, \leanid{ConcatRate.tprod_le_rate},
+\leanid{ConcatRate.tprod_lt_rate}, \leanid{ConcatRate.exists_pos_le_rate},
+\leanid{ConcatRate.hamming_tprod_pos},
+\leanid{ConcatRate.hamming_tprod_le_rate}.
+
+\begin{thebibliography}{1}
+\bibitem{YK}
+H. Yamasaki, M. Koashi.
+\emph{Time-Efficient Constant-Space-Overhead Fault-Tolerant Quantum Computation}.
+arXiv:2207.08826v3 (2025).
+\end{thebibliography}
+\end{document}

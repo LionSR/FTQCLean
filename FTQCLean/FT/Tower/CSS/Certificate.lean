@@ -18,7 +18,8 @@ error-correction fragments is proved once:
 * the transversal gates and measurements (`FTQCLean.FT.Tower.CSS.Gadgets`), and well-formedness
   from the well-formedness of the preparation and error-correction fragments;
 * the logical action (`CSS.isFrameLogical`), from the vector `L` of the logical operators, the
-  distance, the oddness of the exponent of the phase gate and the decoders reading `x ⬝ L`;
+  oddness of the exponent of the phase gate and the decoders reading `x ⬝ L`; the distance of the
+  code is the field `Gadgets.Certificate.dist`;
 * tracking (`CSS.Checks.tracked`): the rules of the preparations, of error correction and the
   decoders are rules read through syndromes (`SynRule`), supplied by the instance; the rules of
   the transversal gates read no record; the records with trivial syndromes are tracked
@@ -382,6 +383,7 @@ noncomputable def certificate {D : Data} {C : CSSCode D.B} (hC : C.IsSelfDual) (
   Rec := X.Rec
   wellFormed := isWellFormed D X.prepZeroWF X.prepPlusWF X.ecWF
   iso := C.toStabCode.hat_le_dual
+  dist := StabCode.distGE_iff_frame.1 X.dist
   ec_in := X.ec_in
   ec_shift := X.ec_shift
   S := X.S
@@ -406,7 +408,7 @@ noncomputable def certificate {D : Data} {C : CSSCode D.B} (hC : C.IsSelfDual) (
   dec_V k hk := dec_V D C k hk X.decZ_V X.decX_V
   dec_dual k hk := dec_dual D C k hk X.decZ_dual X.decX_dual
   meas_single := meas_single D
-  frameLogical := isFrameLogical hC X.dist X.L X.L_mem X.sPow_odd X.decZ_logical X.decX_logical
+  frameLogical := isFrameLogical hC X.L X.L_mem X.sPow_odd X.decZ_logical X.decX_logical
   tracked := X.tracked
   cert := X.cert hC
   cert_R := X.cert_R hC

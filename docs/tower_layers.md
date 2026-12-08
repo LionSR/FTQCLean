@@ -2,7 +2,8 @@
 
 `FTQCLean/FT/Tower/` proves the threshold theorem for a tower of circuits
 `k ↦ pauliModel (compile^[k] C₀)` from hypotheses on the gadget fragments of one block
-(`Gadgets.toleratesRate_iterate`). This file fixes the layers through which a code and its
+(`Gadgets.toleratesRate_iterate`, for gadgets fault tolerant for `t` errors of a code of
+distance at least `2 t + 1`). This file fixes the layers through which a code and its
 gadgets discharge those hypotheses. The rule: everything that does not mention a particular
 code is proved once, for every code and every fragment; a code instance consists of
 definitions and of finite checks, and of nothing else.
@@ -16,12 +17,19 @@ Fragments `Frag Q`, circuits `Circ Out`, the noisy model `pauliModel`, the recor
 
 ## Layer 1: the two reductions (done)
 
-* Frame side (`Rectangles` … `FrameReduction`): `IsFT`, `IsFrameLogical`, `IsTracked R Rec`
-  and `RecordsIdeal` give frame covariance on truncated extended rectangles.
+* Frame side (`Rectangles` … `FrameReduction`): `IsFT t`, `DistGE V (2 t + 1)`,
+  `IsFrameLogical`, `IsTracked R Rec` and `RecordsIdeal` give frame covariance on truncated
+  extended rectangles (`Gadgets.hframe_of_isFT`, any `t`; the fault count of a good truncated
+  exRec is `Gadgets.count_le`, and the logical frame of a block within `t` errors is
+  `Gadgets.lfr V t`). The distance is a separate hypothesis, not a field of `IsFrameLogical`.
 * Quantum side (`Noiseless/*`): `IsLogical` gives the simulation relation, hence the
   noiseless simulation, and `IsLogical.SupportedIn R Rec` gives `RecordsIdeal`.
-* `Threshold`: the theorem, with the six hypotheses `IsWellFormed`, `IsFT`,
-  `IsFrameLogical`, `IsTracked`, `IsLogical`, `SupportedIn`.
+* `Threshold`: the theorem, with the hypotheses `IsWellFormed`, `IsFT t`,
+  `DistGE V (2 t + 1)`, `IsFrameLogical`, `IsTracked`, `IsLogical`, `SupportedIn`, below the
+  threshold `exRecBound.choose (t + 1) * p ^ t < 1`, with accuracy
+  `|C₀| p (c p ^ t) ^ (∑ j < l, (t + 1) ^ j)` at level `l`; the `_one` forms are the case
+  `t = 1`. `Overhead`: the doubly exponential form `|C₀| p_th (p / p_th) ^ ((t + 1) ^ l)` and the
+  polylogarithmic overhead with exponent `log rectBound / log (t + 1)` (AGP Theorem 4).
 
 ## Layer 2: generic discharge of the hypotheses (to build)
 
@@ -44,7 +52,9 @@ logical class). Statement: `Frag`-level lemmas `eq_zero_or_single_of_nFaults_le_
 over coset representatives only. Lives in `FT/Tower/SingleFault.lean` (frames, GPP/GCP,
 PPP/PCP); ECRP and ECCP of an error-correction fragment with a rule `T` reduce to syndrome
 representatives and single faults in `FT/Tower/ErrorCorrection.lean`
-(`Frag.isFTEC_of_single`). Status: done for `t = 1`.
+(`Frag.isFTEC_of_single`). Status: done for `t = 1`. For `t ≥ 2` the reduction to single
+faults fails for the nonlinear (syndrome-decoding) parts; the general-`t` replacement is planned
+in `docs/coverage/agp.md`, §4.5 (units 9–12).
 
 ### 2b. Transversal gadgets
 
@@ -130,16 +140,18 @@ by the soundness theorems. `FT/Tower/Reflect/*.lean`; `Reflect/Num.lean` is the 
   reduced checks of layers 2a to 2e, with
   `Gadgets.Certificate.toleratesRate : … → ToleratesRate I (fun k => pauliModel (G.compile^[k] C₀)) p`
   and `Gadgets.Certificate.totalVariationDistance_out_ideal_le`. Status: done
-  (`FT/Tower/Certificate.lean`, `t = 1`). Its fields `prep`, `frameLogical`, `tracked` are
-  still the `IsFT.prep`, `IsFrameLogical`, `IsTracked` statements (an instance proves them
-  through 2a and 2d).
+  (`FT/Tower/Certificate.lean`, `t = 1`; it produces `IsFT 1` and the distance field
+  `dist : DistGE V 3`, and feeds the general-`t` theorem at `t = 1` through the `_one` forms).
+  Its fields `prep`, `frameLogical`, `tracked` are still the `IsFT.prep`, `IsFrameLogical`,
+  `IsTracked` statements (an instance proves them through 2a and 2d).
 * The CSS-family constructor: `FT/Tower/CSS/` (`CSS.Data`, `CSS.gadgets`, `CSS.Checks`,
   `CSS.certificate`). Status: done for self-dual CSS codes and `t = 1`. Proved once
   (`CSS/Gadgets.lean`, `CSS/Logical.lean`, `CSS/Certificate.lean`): the transversal gate and
   measurement fields of the certificate (`gate_transversal`, `gate_track`, `gate_action`,
   `w_V`, `w_dual`, `meas_read`, `meas_flip`, `part_le`, `dec_V`, `dec_dual`, `meas_single`),
   well-formedness from that of the preparation and error-correction fragments, the logical
-  action `frameLogical` (`CSS.isFrameLogical`: logical operators `X^L`, `Z^L`, targets
+  action `frameLogical` (`CSS.isFrameLogical`, which no longer takes the distance: logical
+  operators `X^L`, `Z^L`, targets
   `CSS.prepT`, the `|0̄⟩` and `|+̄⟩` spaces `CSS.zeroSpace`, `CSS.plusSpace`), tracking
   (`CSS.Checks.tracked`, through `Gadgets.isTracked_synRecords` with the rules of the
   transversal fragments `0`), and PPP and PCP of the preparations (`CSS.Checks.prep`, through

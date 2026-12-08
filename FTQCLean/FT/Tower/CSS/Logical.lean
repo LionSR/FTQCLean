@@ -21,10 +21,10 @@ The targets of the preparations are the stabilizer spaces of `|0̄⟩` and `|+̄
 (Gottesman, Section 5.1).
 
 The logical action of the gadgets (`Gadgets.IsFrameLogical`) is then proved once
-(`CSS.isFrameLogical`) from code-level conditions: the distance of the code is at least three,
-`L ∈ C_X^⊥`, the exponent `m` of the transversal phase gate `S ^ m` is odd (on frames `S ^ m`
-acts as `S` exactly when `m` is odd), and the decoders read the logical bit `x ⬝ L` of a
-string of the normalizer.
+(`CSS.isFrameLogical`) from code-level conditions: `L ∈ C_X^⊥`, the exponent `m` of the
+transversal phase gate `S ^ m` is odd (on frames `S ^ m` acts as `S` exactly when `m` is odd),
+and the decoders read the logical bit `x ⬝ L` of a string of the normalizer. The distance of
+the code is not part of the logical action.
 
 **Scope restriction:** self-dual CSS codes with one logical qubit described by one vector `L`
 for both logical operators, as for `CSS.gadgets`.
@@ -157,18 +157,18 @@ variable {D} {C : CSSCode D.B}
 /-- **The logical action of the gadgets of a self-dual CSS code** (Gottesman, Definition 10.8,
 Table 6.1, Section 13.1), with the logical coordinates `CSS.lxOf L` and `CSS.lzOf L` of a vector
 `L ∈ C_X^⊥`, the columnwise action of the transversal gates, the targets `CSS.prepT C`, and the
-readout of the measurements as ideal outcome: from the distance of the code, the oddness of the
-exponent of the transversal phase gate, and the decoders reading `x ⬝ L` on the normalizer.
+readout of the measurements as ideal outcome: from the oddness of the exponent of the
+transversal phase gate and the decoders reading `x ⬝ L` on the normalizer. The distance of the
+code is not needed here; it is a separate hypothesis of the threshold theorem.
 
 **Scope restriction:** self-dual CSS codes, as for `CSS.gadgets`. -/
-theorem isFrameLogical (hC : C.IsSelfDual) (hd : C.toStabCode.DistGE 3) (L : D.B → F2)
+theorem isFrameLogical (hC : C.IsSelfDual) (L : D.B → F2)
     (hL : L ∈ C.C_X.dual) (hS : (D.sPow : F2) = 1)
     (hZ : ∀ l ∈ C.C_Z.dual, D.decZ l = dotL L l) (hX : ∀ l ∈ C.C_X.dual, D.decX l = dotL L l) :
     (gadgets D).IsFrameLogical C.toStabCode.hat
       (fun k => ⇑(colAct (B := D.B) (colCircuit D.sPow k))) (prepT C)
       (fun k ρ l => (gadgets D).readout k l ρ) (lxOf L) (lzOf L) where
   iso := C.toStabCode.hat_le_dual
-  dist := StabCode.distGE_iff_frame.1 hd
   lx_eq_zero v hv := dotL_eq_zero hL (CSSCode.mem_hat_toStabCode.1 hv).1
   lz_eq_zero v hv := dotL_eq_zero hL (hC ▸ (CSSCode.mem_hat_toStabCode.1 hv).2)
   w_dual k _ _ m hm := mem_dual_blockHat.2 fun j =>

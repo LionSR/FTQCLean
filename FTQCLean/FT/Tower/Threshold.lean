@@ -86,6 +86,23 @@ theorem levelReduces_compile {t : ℕ} (hFT : G.IsFT t V w T ideal) (hd : DistGE
     (fun Φ F₁ hF₁ => hframe_of_isFT hFT hd hlog hT hC (fun s hs => hS.recordsIdeal H hC s hs)
       Φ F₁ hF₁) hq
 
+/-- **Level reduction at every level of the tower** `k ↦ G.compile^[k] C₀` of a well-formed
+circuit: `Gadgets.levelReduces_compile` applied to the level `k` circuit, which is well formed. -/
+theorem levelReduces_compile_iterate {t : ℕ} (hG : G.IsWellFormed) (hFT : G.IsFT t V w T ideal)
+    (hd : DistGE V (2 * t + 1)) (hlog : G.IsFrameLogical V w T ideal lx lz)
+    (hT : G.IsTracked R Rec) (H : G.IsLogical) (hS : H.SupportedIn R Rec) (C₀ : Circ Out)
+    (hC₀ : C₀.frag.WellFormed) (k : ℕ) {q : ℝ} (hq : 0 ≤ q) :
+    LevelReduces I (pauliModel (G.compile^[k + 1] C₀)) (pauliModel (G.compile^[k] C₀)) q
+      (G.exRecBound.choose (t + 1) * q ^ (t + 1)) := by
+  have hW : ∀ k, (G.compile^[k] C₀).frag.WellFormed := fun k => by
+    induction k with
+    | zero => exact hC₀
+    | succ k ih =>
+      rw [Function.iterate_succ_apply']
+      exact hG.wellFormed_compile ih
+  rw [Function.iterate_succ_apply']
+  exact levelReduces_compile hFT hd hlog hT H hS _ (hW k) hq
+
 /-- **The threshold theorem for concatenated gadgets** (Gottesman, Theorem 10.4 and
 Section 14.6, threshold eq. (14.50); Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §3–§5 for
 `t = 1` and §9, Theorem 4, for general `t`). Assume gadgets that are well formed, fault tolerant
@@ -118,21 +135,10 @@ theorem totalVariationDistance_out_ideal_le_iterate {t : ℕ} (hG : G.IsWellForm
     totalVariationDistance ν.out (pauliModel C₀).ideal ≤
       Fintype.card C₀.frag.Loc * (p * ((G.exRecBound.choose (t + 1) : ℝ) * p ^ t) ^
         ∑ j ∈ range l, (t + 1) ^ j) := by
-  have hW : ∀ k, (G.compile^[k] C₀).frag.WellFormed := fun k => by
-    induction k with
-    | zero => exact hC₀
-    | succ k ih =>
-      rw [Function.iterate_succ_apply']
-      exact hG.wellFormed_compile ih
-  have key : ∀ C' C : Circ Out, C' = G.compile C → C.frag.WellFormed → ∀ q, 0 ≤ q →
-      LevelReduces I (pauliModel C') (pauliModel C) q
-        (G.exRecBound.choose (t + 1) * q ^ (t + 1)) := by
-    rintro _ C rfl hC q hq
-    exact levelReduces_compile hFT hd hlog hT H hS C hC hq
   exact totalVariationDistance_out_ideal_le_of_levelReduces
     (Loc := fun k => (G.compile^[k] C₀).frag.Loc) (fun k => pauliModel (G.compile^[k] C₀))
     (t := t) (Nat.cast_nonneg _) hp hθ
-    (fun k q hq _ => key _ _ (Function.iterate_succ_apply' G.compile k C₀) (hW k) q hq) l ν hν
+    (fun k q hq _ => levelReduces_compile_iterate hG hFT hd hlog hT H hS C₀ hC₀ k hq) l ν hν
 
 /-! ### The case `t = 1` -/
 

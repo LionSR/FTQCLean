@@ -89,6 +89,8 @@ structure Certificate (G : Gadgets) where
   wellFormed : G.IsWellFormed
   /-- The code is isotropic. -/
   iso : V ≤ Symp.dual V
+  /-- The code has distance at least three. -/
+  dist : DistGE V 3
   /-- The error-correction fragment leaves its input unchanged without faults. -/
   ec_in : ∀ e, restrictInl (G.ec.outFrame (extendInl e) 0) = e
   /-- The rule of error correction does not see the flip of an element of the normalizer. -/
@@ -166,7 +168,7 @@ include Γ
 
 /-- **The gadgets of a certificate are fault tolerant** (Gottesman, Definitions 10.10–10.18,
 `t = 1`). -/
-theorem isFT : G.IsFT Γ.V (fun k => ⇑(Γ.w k)) Γ.T (fun k ρ l => G.readout k l ρ) where
+theorem isFT : G.IsFT 1 Γ.V (fun k => ⇑(Γ.w k)) Γ.T (fun k ρ l => G.readout k l ρ) where
   ec := Frag.isFTEC_of_single Γ.iso Γ.ec_in Γ.ec_shift Γ.rep Γ.rep_spec Γ.ec_rp0 Γ.ec_rp1
     Γ.ec_cp0 Γ.ec_cp1
   gate k hm hp := G.isBlockGPP_GCP_of_transversal k Γ.V 1 (Γ.gate_transversal k hm hp)
@@ -186,8 +188,8 @@ largest extended rectangle (`Gadgets.exRecBound`).
 theorem toleratesRate (C₀ : Circ Out) (hC₀ : C₀.frag.WellFormed) {p : ℝ} (hp : 0 ≤ p)
     (hθ : (G.exRecBound.choose 2 : ℝ) * p < 1) :
     ToleratesRate I (fun k => pauliModel (G.compile^[k] C₀)) p :=
-  toleratesRate_iterate_of_tableauCert0 Γ.wellFormed Γ.isFT Γ.frameLogical Γ.tracked Γ.cert
-    Γ.cert_R Γ.cert_Rec C₀ hC₀ hp hθ
+  toleratesRate_iterate_of_tableauCert0_one Γ.wellFormed Γ.isFT Γ.dist Γ.frameLogical Γ.tracked
+    Γ.cert Γ.cert_R Γ.cert_Rec C₀ hC₀ hp hθ
 
 /-- **The accuracy of the level `l` of the tower from a certificate** (Gottesman, Theorem 10.4
 and eq. (14.57), `t = 1`): for `0 ≤ p` with `C(A, 2) p ≤ 1`, any adversarial local stochastic
@@ -200,7 +202,7 @@ theorem totalVariationDistance_out_ideal_le (C₀ : Circ Out) (hC₀ : C₀.frag
     (ν : AdvNoise (pauliModel (G.compile^[l] C₀)) I) (hν : ∀ L, ν.rate L ≤ p) :
     totalVariationDistance ν.out (pauliModel C₀).ideal ≤
       Fintype.card C₀.frag.Loc * (p * ((G.exRecBound.choose 2 : ℝ) * p) ^ (2 ^ l - 1)) :=
-  totalVariationDistance_out_ideal_le_iterate_of_tableauCert0 Γ.wellFormed Γ.isFT
+  totalVariationDistance_out_ideal_le_iterate_of_tableauCert0_one Γ.wellFormed Γ.isFT Γ.dist
     Γ.frameLogical Γ.tracked Γ.cert Γ.cert_R Γ.cert_Rec C₀ hC₀ hp hθ l ν hν
 
 end Certificate

@@ -1,0 +1,82 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Errata in Breuckmann--Eberhardt, \emph{Quantum low-density parity-check codes}}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+This note collects the errors of the review \cite{BE21} that bear on the statements formalized
+in units BE-1 to BE-6 of \texttt{docs/coverage/breuckmann\_eberhardt.md}. The labels E1, E2,
+E4, E9 and E18 are those of the ledger; line numbers refer to \texttt{main.tex} of the arXiv
+source of version~2. Each deviation is a local fix: the formalized statement is the corrected
+one, and the argument of the review (or of its primary source) proves it.
+
+\section*{E1: the cellulation of the projective plane (\S2.2.3, L293)}
+\paragraph{Printed.} ``Four of the faces are adjacent to two edges and hence give rise to
+$Z$-checks of weight two. One face is adjacent to six edges.''
+\paragraph{Correct.} The cellulation has $3$ vertices, $9$ edges and $7$ faces, and every
+edge lies on two faces, so the face weights add up to $18$. Six faces are bigons and one is a
+hexagon: $6 \cdot 2 + 6 = 18$. Four bigons and one hexagon give only $5$ faces and $14$
+incidences. The Tanner graph of Fig.~3 (source \texttt{shorcodetannertikz.tex}) has indeed six
+$Z$-checks of weight two and one of weight six.
+\paragraph{Lean.} \leanid{ShorProjectivePlane.card_faces_weight_two},
+\leanid{ShorProjectivePlane.code_eq_shor}.
+
+\section*{E2: regular tessellations (\S3.1.1, L343)}
+\paragraph{Printed.} ``Regular polygons with $r$ sides and $s$ polygons meeting at each edge.''
+\paragraph{Correct.} Two polygons meet at each edge; $s$ is the number of polygons at each
+vertex. With $n$ edges, $rF = 2n = sV$, and $k = 2 - \chi = (1 - 2/r - 2/s)n + 2$, or
+$rs\,k = (rs - 2r - 2s)n + 2rs$. The count holds for every connected closed surface, orientable
+or not, because $k = \dim H_1(\Sigma; \mathbb{F}_2) = 2 - \chi$.
+\paragraph{Scope.} For orientable surfaces the statement is proved on combinatorial maps with no
+further hypothesis. For non-orientable surfaces it is proved for cellulations given by incidence
+matrices in which every edge has two distinct ends and lies on two distinct faces (no loops, no
+edge twice on a face), since a loop has a zero column in the incidence matrix.
+\paragraph{Lean.} \leanid{SurfaceCode.CombinatorialMap.mul_numLogical_of_isRegular},
+\leanid{SurfaceCode.CombinatorialMap.numLogical_eq_of_isRegular},
+\leanid{SurfaceCode.mul_numLogical_of_regular}.
+
+\section*{E4: distance of the hypergraph product (\S4.1, L502)}
+\paragraph{Printed.} The hypergraph product of $[n_i, k_i, d_i]$ codes with $r_i$ independent
+checks is an $[[n_1n_2 + r_1r_2, k_1k_2, \min\{d_1, d_2\}]]$ code.
+\paragraph{Correct.} The number of qubits and of logical qubits is right. The distance is at
+least $\min\{d_1, d_2\}$ in all cases, and equal to it when $k_1, k_2 \ge 1$; if $k_1 = 0$ the
+code encodes nothing (its distance is $\top$ by convention). Without independent checks the
+logical count is $k_1k_2 + k_1^Tk_2^T$ (Tillich--Z\'emor \cite{TZ09}, Proposition~14).
+\paragraph{Lean.} \leanid{CSSCode.hgp_parameters},
+\leanid{CSSCode.distance_hgp_of_linearIndependent}.
+
+\section*{E9: logical qubits of the lifted product (App.~A.5, L1062)}
+\paragraph{Printed.} Compared with the hypergraph product of the expanded matrices, the lifted
+product has $\ell$ times fewer $X$-checks, $Z$-checks and logical qubits.
+\paragraph{Correct.} True for checks and physical qubits, false for logical qubits. The
+review's own Fig.~6 code, the lifted product over $\mathbb{F}_2[\mathbb{Z}_3]$ of $(1 + x)$ and
+$\left(\begin{smallmatrix}1 & x\\ 1 & 1\end{smallmatrix}\right)$, is a $[[12, 2, 3]]$ code, while
+the hypergraph product of the $3$-cycle and the $6$-cycle is the $[[36, 2, 3]]$ toric code.
+\paragraph{Lean.} \leanid{TwistedToric.twistedToric_vs_hgpCycles}.
+
+\section*{E18: the tensor product double complex (App.~A.3, L974--975)}
+\paragraph{Printed.} $(C \boxtimes D)_{p,q} = C_p \otimes C_q$, $\partial^v = \partial^C \otimes
+\mathrm{id}_D$, $\partial^h = \mathrm{id}_C \otimes \partial^D$.
+\paragraph{Correct.} $(C \boxtimes D)_{p,q} = C_p \otimes D_q$, and with the review's own
+convention $\partial^v : E_{p,q} \to E_{p,q-1}$ (L929), $\partial^v = \mathrm{id}_C \otimes
+\partial^D$ and $\partial^h = \partial^C \otimes \mathrm{id}_D$. Over $\mathbb{F}_2$ no signs
+are needed, and $\mathrm{Tot}(C \boxtimes D) = C \otimes D$.
+\paragraph{Lean.} \leanid{DoubleComplex.boxTensor}, \leanid{DoubleComplex.totBoxTensorEquiv}.
+
+\begin{thebibliography}{9}
+\bibitem{BE21}
+N.~P. Breuckmann and J.~N. Eberhardt.
+\emph{Quantum low-density parity-check codes}.
+PRX Quantum 2, 040101 (2021), arXiv:2103.06309v2.
+\bibitem{TZ09}
+J.-P. Tillich and G. Z\'emor.
+\emph{Quantum LDPC codes with positive rate and minimum distance proportional to the square
+root of the blocklength}. arXiv:0903.0566.
+\end{thebibliography}
+\end{document}

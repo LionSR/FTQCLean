@@ -52,16 +52,16 @@ gives an alternative proof for distance ≥ 5. Every place where AGP restricts t
 | Good/bad k-exRec, and independence of bad (k−1)-exRecs (l.397; nested opening exRecs excluded, l.400, l.807) | **done** in the Book's per-level form (Procedure 14.1), general `t`. AGP's definition is recursive over all levels at once. The library reduces one level at a time, and truncation plays the role of "independent". The two definitions are not literally the same, but give the same recursion | `FT.truncBad E t` (later bad exRecs removed), `exists_disjoint_witness_truncBad`, `LevelReduction.ofExRec E t` |
 | Lemma 2: `ε^(k) ≤ ε₀ (ε/ε₀)^{2^k}`, with `ε₀⁻¹` the number of pairs | **done** (abstract tower) | `totalVariationDistance_out_ideal_le_of_levelReduces_sq` gives `|C₀|·(cp)^{2^l}/c`; `toleratesRate_of_levelReduces_sq` (`FT/Threshold/Threshold.lean`) |
 | Definition of correctness (l.431) | **done** (frame model and Hilbert space) | Hilbert: `Gadget.IdealDecodeCorrect`, `HilbertStrip.CorrectOn`; frame tower: the frame correction `corrU … = 0` of `FT/Tower/FrameReduction.lean` |
-| exRec-Cor (l.504), Lemma 3 (good ⇒ correct, l.587) | **restricted**: general `t` for one-block circuits; `t = 1` for the multi-block Pauli-frame tower | one-block: `FT/ExRec/Generic`, `LocatedProtocol.goodCorrect_mal`; multi-block frame: `MBProtocol.goodCorrect_mal` (general `t`, *not opened*); tower: `Gadgets.corrU_eq_zero` (`t = 1`) |
-| Lemma 4: a good circuit gives the ideal answer (l.594) | **restricted**: Book Lemma 14.5 / Theorem 14.2 form | tower: `sim_of_frame` (`FT/Tower/Reduction.lean`, generic in the bad set) together with `Gadgets.hframe_of_isFT` (`t = 1`); bit circuits, any `t`: `BitTower.exists_sim`; CSS circuits: `CSSTower.exists_run_x` (`t = 1`); Hilbert one-block: `HilbertStrip.StripSim.Realization.simReal` (correctness assumed) |
-| Property 0′, ancilla preparation (l.603), and the remark that it extends to `t` (l.607) | **done** as PPP/PCP with target `T` (general `t` in the definitions) | `IsPPP`, `IsPCP`; tower field `Gadgets.IsFT.prep` (`t = 1`) |
+| exRec-Cor (l.504), Lemma 3 (good ⇒ correct, l.587) | **done**, general `t`, for one-block circuits and for the multi-block Pauli-frame tower given `IsFT t` (gadget certificates producing `IsFT t` exist only for `t = 1`) | one-block: `FT/ExRec/Generic`, `LocatedProtocol.goodCorrect_mal`; multi-block frame: `MBProtocol.goodCorrect_mal` (general `t`, *not opened*); tower: `Gadgets.corrU_eq_zero` (`IsFT t`, `DistGE V (2t+1)`) |
+| Lemma 4: a good circuit gives the ideal answer (l.594) | **restricted**: Book Lemma 14.5 / Theorem 14.2 form | tower: `sim_of_frame` (`FT/Tower/Reduction.lean`, generic in the bad set) together with `Gadgets.hframe_of_isFT` (general `t`, from `IsFT t`); bit circuits, any `t`: `BitTower.exists_sim`; CSS circuits: `CSSTower.exists_run_x` (`t = 1`); Hilbert one-block: `HilbertStrip.StripSim.Realization.simReal` (correctness assumed) |
+| Property 0′, ancilla preparation (l.603), and the remark that it extends to `t` (l.607) | **done** as PPP/PCP with target `T` (general `t` in the definitions) | `IsPPP`, `IsPCP`; tower field `Gadgets.IsFT.prep` (`IsFT t`) |
 
 ### §4 Theorem 1 (l.642), AGP: t = 1
 
 | AGP item | Status | Lean |
 |---|---|---|
-| `δ ≤ 2 P_fail` | **done**. AGP's `δ` is an L1 distance, which is twice the total variation distance (TV); Lean bounds TV directly | `Gadgets.totalVariationDistance_out_ideal_le_iterate` (`FT/Tower/Threshold.lean`, bound `|C₀| p (c p)^{2^l − 1}`, `c = C(A,2)`); `Steane.totalVariationDistance_out_ideal_le` |
-| Overhead `L* = O(L (log L)^{log₂ ℓ})` | **restricted** (`t = 1`, abstract tower with growth `B`) | `exists_level_totalVariationDistance_le_and_card_le` (`FT/Threshold/Threshold.lean`, takes `c * q ^ 2`); CSS tower size `CSSTower.card_tower_le` (`≤ 450^l`) |
+| `δ ≤ 2 P_fail` | **done**. AGP's `δ` is an L1 distance, which is twice the total variation distance (TV); Lean bounds TV directly | `Gadgets.totalVariationDistance_out_ideal_le_iterate` (`FT/Tower/Threshold.lean`, general `t`, bound `|C₀| p (c p^t)^{Σ_{j<l}(t+1)^j}`, `c = C(A,t+1)`); `_one` form `|C₀| p (c p)^{2^l − 1}`, `c = C(A,2)`; `Steane.totalVariationDistance_out_ideal_le` |
+| Overhead `L* = O(L (log L)^{log₂ ℓ})` | **done** for the tower, general `t` (location count; growth `B = rectBound`) | `Gadgets.exists_level_totalVariationDistance_le_and_card_le` (`FT/Tower/Overhead.lean`, exponent `log_{t+1} B`, on `exists_level_tvDist_le_and_card_le` of `FT/GenericThreshold.lean`); abstract `t = 1`: `exists_level_totalVariationDistance_le_and_card_le` (`FT/Threshold/Threshold.lean`); CSS tower size `CSSTower.card_tower_le` (`≤ 450^l`) |
 
 ### §5 The threshold dance (l.660–l.1070)
 
@@ -108,10 +108,10 @@ All the arithmetic below was re-checked by hand during the audit: 142, 575, `C(5
 | AGP item | Status | Lean |
 |---|---|---|
 | s-filters; syntactic properties 0–3 with `r, s ≤ t` | **done**, general `t` (definitions) | as §2 |
-| Lemma 5: exRec-Cor at level 1, general `t` (AGP proves it for a one-qubit gate) | **done** for one exRec in Hilbert space and for one-block frame protocols; **restricted** (`t = 1`) in the tower | `IsFTGate.rec_correct`, `FT/ExRec/Generic`, `BitTower.inv_step` (bits) |
+| Lemma 5: exRec-Cor at level 1, general `t` (AGP proves it for a one-qubit gate) | **done** for one exRec in Hilbert space, for one-block frame protocols, and in the tower from `IsFT t` (multi-block, block-wise filters) | `IsFTGate.rec_correct`, `FT/ExRec/Generic`, `BitTower.inv_step` (bits); tower: `Gadgets.corrU_eq_zero`, `Gadgets.hframe_of_isFT` |
 | Badness: `t+1` independent bad exRecs | **done**, general `t` | `FT.truncBad E t` |
 | `ε^(k) ≤ A (ε^(k−1))^{t+1}`, `A = C(|exRec|, t+1)`, `ε₀ = A^{-1/t}` | **done** (abstract) | `levelReduces_ofExRec`, `LevelReduction.levelReduces_choose`, `toleratesRate_of_choose`, `totalVariationDistance_out_ideal_le_of_levelReduces`; `levelErr_succ_eq_self_iff` (`ThresholdValue`) |
-| **Theorem 4** (general-`t` threshold, overhead exponents `log ℓ / log(t+1)`, `log d / log(t+1)`) | **restricted**. With no per-level hypothesis it is proved only for classical bit circuits with the repetition code (`BitTower`). For one-block quantum protocols it is proved with a per-level hypothesis (`GenericThreshold.toleratesRate_of_lt_thresholdRate`). For the quantum (Pauli-frame) tower it is open beyond `t = 1`. The overhead form is open for `t > 1` | — |
+| **Theorem 4** (general-`t` threshold, overhead exponents `log ℓ / log(t+1)`, `log d / log(t+1)`) | **restricted**. For the Pauli-frame tower it is proved for every `t` from gadget hypotheses with no per-level hypothesis (`IsFT t`, `DistGE V (2t+1)`, …), threshold `C(A,t+1) p^t < 1`, and with the location overhead `log B / log(t+1)`; the depth overhead is not stated. Certificates discharging `IsFT t` exist only for `t = 1` (units 9–15). Bit circuits: `BitTower`, every `t`. One-block quantum protocols: per-level hypothesis (`toleratesRate_of_lt_thresholdRate`) | `Gadgets.toleratesRate_iterate`, `Gadgets.totalVariationDistance_out_ideal_le_iterate` (`FT/Tower/Threshold.lean`); `Gadgets.totalVariationDistance_out_ideal_le_thresholdRate_pow`, `Gadgets.exists_level_totalVariationDistance_le_and_card_le` (`FT/Tower/Overhead.lean`) |
 | Malignant sets of size `t+1` (mentioned only) | **done** (frame) | `MBProtocol.Mal.lt_card` |
 
 ### §10 Alternative proof (Rec-Cor, Rec-Val, Rec-SemiCor, Lemma 6, Theorem 5)
@@ -136,9 +136,9 @@ All the arithmetic below was re-checked by hand during the audit: 142, 575, `C(5
 * **Abstract layer** (`FT/Threshold/LevelReduction.lean`, `Threshold.lean`). General `t`. Inputs are a level reduction `q ↦ c q^{t+1}` at every level and threshold `c p^t < 1`. Outputs:
   * `ToleratesRate`;
   * the bound `|C₀| p (c p^t)^{Σ_{j<l}(t+1)^j}`;
-  * the overhead form, for `t = 1` only.
+  * the overhead form (`exists_level_tvDist_le_and_card_le`, `FT/GenericThreshold.lean`, any `t ≥ 1`; `exists_level_totalVariationDistance_le_and_card_le`, `t = 1`).
 * **Hilbert exRec layer** (`FT/Gadget/ExRec.lean`, `FT/ThresholdTheorem.lean`). General `t`, one exRec. Good (≤ `t` faults) implies correct (`IsFTGate.rec_correct`), and `truncBad`/`levelReduces_ofExRec` supply the counting `C(A,t+1)q^{t+1}`. There is no circuit-level tower here.
-* **Pauli-frame tower `FT/Tower`.** For `t = 1`, every gadget family with a `Gadgets.Certificate`, and every well-formed circuit, adversarial local stochastic Pauli noise is tolerated below `1/C(A,2)` (`Certificate.toleratesRate`; Steane instance `steane_toleratesRate`, `p < 1/183921`). The model is Pauli faults in the frame semantics only.
+* **Pauli-frame tower `FT/Tower`.** For every `t`, gadgets with `IsFT t` for a code of distance `≥ 2t+1` (plus `IsFrameLogical`, `IsTracked`, `IsLogical`, `SupportedIn`, `IsWellFormed`) tolerate adversarial local stochastic Pauli noise below `C(A,t+1) p^t < 1` on every well-formed circuit (`Gadgets.toleratesRate_iterate`), with the AGP Theorem 4 overhead (`FT/Tower/Overhead.lean`). For `t = 1`, every gadget family with a `Gadgets.Certificate` satisfies these hypotheses, and the threshold is `1/C(A,2)` (`Certificate.toleratesRate`; Steane instance `steane_toleratesRate`, `p < 1/183921`). The model is Pauli faults in the frame semantics only.
 * **CSS quantum tower** (`QuantumThreshold.lean`, `QuantumTower.lean`). Steane, `t = 1`. CSS circuits without H and S, with Born-rule outcomes and Pauli faults: `CSSTower.towerQ_born_statDist_le`, threshold `1/327645`.
 * **Bit tower** (`BitThreshold.lean`). Repetition code, every `t`, classical bit circuits: `BitTower.levelReduction`, unconditional tower.
 * **Coherent non-Markovian tower** (`Coherent.lean`). Bit circuits with arbitrary contractions on the support of a faulty location, plus a bath. Proves Book Theorem 15.5 with exponent `⌊(t+1)/2⌋`; instance `t = 3`, amplitude threshold `1/30000`.
@@ -177,6 +177,11 @@ All the arithmetic below was re-checked by hand during the audit: 142, 575, `C(5
 * Eq. 14.41: the factor should be `(1 − 280p)`, not `(1 − 282p)`.
 
 ## 4. Design: `FT/Tower` from `t = 1` to general `t`
+
+**Status.** Units 1–8 of §6 are implemented: §4.1 items 1 and 2 and the parametric lemmas of
+§4.3 are now stated for general `t` (with `t = 1` forms `…_one` where a `t = 1` statement is used),
+and the essentially single-fault items of §4.3 (`Certificate`, `CSS.Checks`, the `_of_single`
+reductions, the Steane instance) remain `t = 1` and feed the general theorem at `t = 1`.
 
 ### 4.1 Where `t = 1` enters
 
@@ -364,28 +369,28 @@ No deprecated aliases are needed.
 
 Each unit is self-contained and leaves the build green. Sizes: **S** < 300 changed lines, **M** 300–1000, **L** > 1000 or a research step.
 
-1. **Abstract general-`t` tower lemmas** (S).
+1. **Abstract general-`t` tower lemmas** (S). **Done**: the main names take `t`; `t = 1` forms `…_one`.
    * Statement: `toleratesRate_of_levelReduces_tower_of_mem`, `toleratesRate_of_levelReduces_tower`, `Tower.toleratesRate_iterate` with `c * q ^ (t+1)` and `c * p ^ t < 1`, plus the `t = 1` forms as corollaries.
    * Files: `FT/Tower/Tower.lean`. Deps: none.
-2. **Level reduction of one compile step for any `t`** (S).
+2. **Level reduction of one compile step for any `t`** (S). **Done**; `NoiselessSimulation.lean` generalized likewise.
    * Statement: `levelReduces_of_frame t …` giving `A.choose (t+1) * q^(t+1)`; `levelReduces_compile_of_frame t`; `toleratesRate_iterate_of_frame t` and its `IsWellFormed` form.
    * Files: `Reduction.lean`, `Compile.lean`, `GadgetTower.lean`. Deps: 1.
-3. **Fault count of a good truncated exRec** (S).
+3. **Fault count of a good truncated exRec** (S). **Done**.
    * Statement: `count_le` and `cnt_ecOn_le` (`≤ t`); `count_le_one` and `cnt_ecOn_le_one` become one-line specializations.
    * Files: `TruncExRec.lean`, `FrameReduction.lean`. Deps: none.
-4. **Logical frame at radius `t`** (S).
+4. **Logical frame at radius `t`** (S). **Done**; `Gadgets.Certificate` gained the field `dist : DistGE V 3`, `CSS.isFrameLogical` lost its distance argument.
    * Statement: `lfr V t`, `lfr_spec (hd : DistGE V (2t+1)) (hr : r ≤ t)`; move `dist` out of `IsFrameLogical`.
    * Files: `FrameReduction.lean`, `CSS/Logical.lean` (`isFrameLogical`), `CSS/Certificate.lean`, `Certificate.lean`. Coordinate with the CSS editors. Deps: none.
-5. **`Gadgets.IsFT t`** (S).
+5. **`Gadgets.IsFT t`** (S). **Done**.
    * Statement: the structure of §4.4; `IsFT 1` at existing uses.
    * Files: `FrameGadget.lean`, `Certificate.lean`, `Tableau/Threshold.lean`, `CSS/Certificate.lean`. Deps: none.
-6. **Frame covariance for general `t`** (M).
+6. **Frame covariance for general `t`** (M). **Done** (`hd : DistGE V (2 * t + 1)` is a hypothesis of `corrU_eq_zero_of_mid`, `input_decodes`, `input_gather`, `corrU_eq_zero`, `hframe_of_isFT`; `invariant` needs none).
    * Statement: `invariant`, `corrU_eq_zero_of_mid` (`r + cnt ≤ t`), `input_decodes`, `input_gather`, `corrU_eq_zero`, `hframe_of_isFT`, `IsWellFormed.toleratesRate_iterate_of_isFT`, all with `truncBad … t`, `IsFT t` and `DistGE V (2t+1)`.
    * Files: `FrameReduction.lean`. Deps: 2–5.
-7. **Tower threshold and accuracy for general `t`** (S).
+7. **Tower threshold and accuracy for general `t`** (S). **Done**; `t = 1` forms `…_one`, used by `Certificate`.
    * Statement: `levelReduces_compile`, `Gadgets.toleratesRate_iterate`, `totalVariationDistance_out_ideal_le_iterate` and the two `_of_tableauCert0` forms, with `C(A,t+1)` and the bound of §4.6; all `t = 1` statements unchanged as corollaries.
    * Files: `Tower/Threshold.lean`, `Tableau/Threshold.lean`. Deps: 6.
-8. **General-`t` overhead (AGP Theorem 4 form)** (S).
+8. **General-`t` overhead (AGP Theorem 4 form)** (S). **Done** for the tower in `FT/Tower/Overhead.lean`, on top of `exists_level_tvDist_le_and_card_le` (`FT/GenericThreshold.lean`, already general `t`); growth `B = Gadgets.rectBound` (`Gadgets.card_compile_loc_le`).
    * Statement: `exists_level_totalVariationDistance_le_and_card_le` with `c * q^(t+1)` and exponent `log B / log(t+1)`.
    * Files: `FT/Threshold/Threshold.lean`. Deps: none.
 9. **Additive filters and fault-set enumeration** (M).

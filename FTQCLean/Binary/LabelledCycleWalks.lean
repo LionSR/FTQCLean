@@ -45,6 +45,38 @@ theorem incident_other (ends : ι → V × V) (i : ι) (u : V) :
   unfold Incident other
   split_ifs <;> simp
 
+/-- For a label with distinct ends, incidence is the nonvanishing of its endpoint mark. -/
+theorem incident_iff_edgeMark_ne_zero (ends : ι → V × V) (i : ι)
+    (h : (ends i).1 ≠ (ends i).2) (u : V) : Incident ends i u ↔ edgeMark ends i u ≠ 0 := by
+  simp only [Incident, edgeMark, EndpointPairing.mark, Pi.add_apply, Pi.single_apply]
+  by_cases h1 : u = (ends i).1 <;> by_cases h2 : u = (ends i).2
+  · exact absurd (h1.symm.trans h2) h
+  · subst h1
+    simp [h]
+  · subst h2
+    simp [Ne.symm h]
+  · simp [h1, h2, eq_comm]
+
+theorem edgeMark_eq_zero_of_not_incident (ends : ι → V × V) {i : ι} {u : V}
+    (h : ¬Incident ends i u) : edgeMark ends i u = 0 := by
+  simp only [Incident, not_or] at h
+  simp [edgeMark, EndpointPairing.mark, Ne.symm h.1, Ne.symm h.2]
+
+/-- A label that is the only label of `S` at one of its ends does not lie in an even set
+`S`. -/
+theorem notMem_of_forall_incident_eq (ends : ι → V × V) {S : Finset ι}
+    (even : ∑ i ∈ S, edgeMark ends i = 0) {j : ι} {u : V} (hj : Incident ends j u)
+    (hjne : (ends j).1 ≠ (ends j).2) (uniq : ∀ i ∈ S, Incident ends i u → i = j) :
+    j ∉ S := by
+  classical
+  intro hjS
+  have h := congrFun even u
+  rw [Finset.sum_apply, ← add_sum_erase S _ hjS, sum_eq_zero, add_zero] at h
+  · exact (incident_iff_edgeMark_ne_zero ends j hjne u).mp hj h
+  · intro i hi
+    obtain ⟨hij, hiS⟩ := mem_erase.mp hi
+    exact edgeMark_eq_zero_of_not_incident ends fun hu => hij (uniq i hiS hu)
+
 /-- A non-backtracking walk from `u` with labels in `A`: each label is incident to the
 current vertex, and differs from the previous label (`prev` for the first one). -/
 def IsNBWalk (ends : ι → V × V) (A : Finset ι) : V → Option ι → List ι → Prop
