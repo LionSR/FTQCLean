@@ -507,18 +507,43 @@ reference. The identity-slot theorems recover the original instrument.
 The existing private-copy clocks separately cover the source and
 resident raw-copy wires in their respective copy stages.
 
-A clocked idle is a single local linear replacement at a fixed
-environment output. The remaining timed slots in this serial model
-include the following.
+\section{Individual private-bank allocations}
+
+\noindent\leanid{BankAllocationClock.idle_iff}\\
+In either copy-bank initializer list, the source word is live before
+the first allocation and resident targets grow in native visit order.
+An eligible wait is on the source or on a target from an earlier
+initializer. In either workspace initializer list, all copied raw
+sites are already live. Each lane-major tick adds one
+noncopy site. The live set of the affected lane is the projection
+of the global prefix, also when the active initializer is in a
+different lane.
+
+\noindent\leanid{BankAllocationClock.columns_apply}\\
+The local matrix is evaluated on the actual partial basis. Completing
+blank allocation commutes with that matrix on every input column.
+The retained digits can have arbitrary values, including dirty
+raw copies. \leanid{FactoryCopyAllocationClock.Slot.resolve} and
+\leanid{FactoryWorkspaceClock.Slot.bank_resolve} insert the resulting
+operator into the first native SUM or arithmetic gate on that site.
+\leanid{FactoryPrivateBankClock.Wait.resolve} applies all four cases to
+the actual factory branch, preserving the original reports, dirty
+work and live reference. The factory statement describes one local
+wait, and the rectangular equality accepts arbitrary raw input to
+the workspace stage.
+
+The remaining timed slots in this serial model include the following.
 \begin{itemize}
-\item Resident-wire waits during the individual preliminary and final
-  copy-bank and compiler-workspace initializers. A fault on the newly
-  initialized site has its separate initializer contract.
+\item Waits on other held registers during the individual copy-bank
+  or workspace initializers. In particular, the original copy source
+  after its copy stage is a held record during workspace initialization.
+  The raw copies themselves are covered. Faults of the active initializer
+  use the existing separate initialization contracts.
 \item The fourth word during preliminary arithmetic, and the fourth
   word and preliminary bank during final copy and paired arithmetic.
-\item Spectator waits during the terminal selected-idle and flag-readout
-  ticks. The selected wire and reported flag have their own terminal
-  replacement contracts.
+\item Spectator waits during terminal selected-idle and flag-readout
+  ticks. The selected wire and reported flag have their separate
+  terminal replacement contracts.
 \end{itemize}
 Additional inter-stage waits and other hardware timing are outside
 this serial clock.
