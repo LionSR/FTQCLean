@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Steane.Gadgets
 import FTQCLean.FT.Tower.BlockFrames
+import FTQCLean.FT.Tower.CSS.Action
 
 /-!
 # The logical frame action of the transversal gates of the Steane code
@@ -14,11 +15,13 @@ The transversal gates of the Steane code act on Pauli frames of their blocks qub
 `X` part of the control to the target and the `Z` part of the target to the control (Gottesman,
 Table 6.1). The same maps act on logical frames, so they are the logical action `w` of the gate
 gadgets (`FTQCLean.Tower.Steane.wAct`). They preserve the stabilizer space and the normalizer
-of every block.
+of every block: it is the columnwise action of the CSS gadgets with `S ^ 3`
+(`Steane.wAct_eq_colAct`), and the preservation is the generic statement for self-dual CSS codes.
 
 ## Main statements
 
 * `FTQCLean.Tower.Steane.wAct`: the logical frame action of a kind.
+* `FTQCLean.Tower.Steane.wAct_eq_colAct`: the logical action is the columnwise action.
 * `FTQCLean.Tower.Steane.blockFrame_wAct_mem_V`, `blockFrame_wAct_mem_dual`: preservation of
   the stabilizer space and of the normalizer, block by block.
 -/
@@ -91,37 +94,40 @@ def wActHom (k : Kind) : Symp (Fin k.arity × Fin 7) F2 →+ Symp (Fin k.arity �
 
 /-! ### Preservation of the code -/
 
-theorem cls_add_mod (v w : Fin 7 → F2) : cls (v + w) % 8 = cls v % 8 ^^^ cls w % 8 := by
-  rw [cls_add, xor_mod_eight _ _ (cls_lt _) (cls_lt _)]
+/-- **The logical action is the columnwise action of the column circuits** of the CSS gadgets
+with the transversal phase gate `S ^ 3` (`CSS.colCircuit 3`). -/
+theorem wAct_eq_colAct (k : Kind) (e : Symp (Fin k.arity × Fin 7) F2) :
+    wAct k e = Frag.colAct (CSS.colCircuit 3 k) e := by
+  cases k
+  case H =>
+    refine frame_ext_block fun j => ?_
+    rw [CSS.blockFrame_colAct_H]
+    simp only [wAct, blockFrame_gatherFrame, swapXZ]
+  case S =>
+    refine frame_ext_block fun j => ?_
+    rw [CSS.blockFrame_colAct_S]
+    have h3 : ((3 : ℕ) : F2) = 1 := rfl
+    simp only [wAct, blockFrame_gatherFrame, phaseS, h3, one_smul]
+  case cnot =>
+    refine frame_ext_block fun j => ?_
+    rw [CSS.blockFrame_colAct_cnot]
+    simp only [wAct, blockFrame_gatherFrame]
+    split_ifs <;> rfl
+  all_goals exact (CSS.colAct_colCircuit_of_trivial (by simp) 3 e).symm
 
-/-- **The logical action preserves the stabilizer space**, block by block. -/
+/-- **The logical action preserves the stabilizer space**, block by block: the generic statement
+for a self-dual CSS code (`CSS.colAct_mem_hat`). -/
 theorem blockFrame_wAct_mem_V (k : Kind) {e : Symp (Fin k.arity × Fin 7) F2}
     (he : ∀ j, blockFrame e j ∈ V) (j : Fin k.arity) : blockFrame (wAct k e) j ∈ V := by
-  have hv := fun j => (mem_V_iff _).mp (he j)
-  cases k <;> simp only [wAct, blockFrame_gatherFrame] <;> try exact he j
-  · rw [mem_V_iff]; simp only [swapXZ, Symp.x_mk, Symp.z_mk]; exact ⟨(hv j).2, (hv j).1⟩
-  · rw [mem_V_iff]; simp only [phaseS, Symp.x_mk, Symp.z_mk, cls_add]
-    rw [(hv j).1, (hv j).2]; exact ⟨rfl, rfl⟩
-  · rw [mem_V_iff]
-    have h0 := hv ⟨0, by decide⟩
-    have h1 := hv ⟨1, by decide⟩
-    split_ifs <;> simp only [cnotC, cnotT, Symp.x_mk, Symp.z_mk, cls_add, h0.1, h0.2, h1.1, h1.2]
-      <;> simp
+  rw [wAct_eq_colAct]
+  exact CSS.colAct_mem_hat Steane713.css Steane713.isSelfDual 3 k e he j
 
-/-- **The logical action preserves the normalizer**, block by block. -/
+/-- **The logical action preserves the normalizer**, block by block: the generic statement for
+a self-dual CSS code (`CSS.colAct_mem_dual_hat`). -/
 theorem blockFrame_wAct_mem_dual (k : Kind) {e : Symp (Fin k.arity × Fin 7) F2}
     (he : ∀ j, blockFrame e j ∈ Symp.dual V) (j : Fin k.arity) :
     blockFrame (wAct k e) j ∈ Symp.dual V := by
-  have hv := fun j => (mem_dualV_iff _).mp (he j)
-  cases k <;> simp only [wAct, blockFrame_gatherFrame] <;> try exact he j
-  · rw [mem_dualV_iff]; simp only [swapXZ, Symp.x_mk, Symp.z_mk]; exact ⟨(hv j).2, (hv j).1⟩
-  · rw [mem_dualV_iff]; simp only [phaseS, Symp.x_mk, Symp.z_mk, cls_add_mod]
-    rw [(hv j).1, (hv j).2]; exact ⟨rfl, rfl⟩
-  · rw [mem_dualV_iff]
-    have h0 := hv ⟨0, by decide⟩
-    have h1 := hv ⟨1, by decide⟩
-    split_ifs <;>
-      simp only [cnotC, cnotT, Symp.x_mk, Symp.z_mk, cls_add_mod, h0.1, h0.2, h1.1, h1.2]
-      <;> simp
+  rw [wAct_eq_colAct]
+  exact CSS.colAct_mem_dual_hat Steane713.css Steane713.isSelfDual 3 k e he j
 
 end FTQCLean.Tower.Steane

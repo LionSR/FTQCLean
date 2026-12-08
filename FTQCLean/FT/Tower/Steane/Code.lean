@@ -191,30 +191,4 @@ theorem exists_add_mem_V_of (w : Symp (Fin 7) F2)
     cls_vec7]
   exact ⟨h2, h3⟩
 
-/-! ### Errors of weight at most one -/
-
-/-- A Pauli error of weight at most one on a block is the decoding of a mask on one bit. -/
-theorem exists_mask_of_weight_le_one (f : Symp (Fin 7) F2) (hf : Symp.weight f ≤ 1) :
-    ∃ i < 7, ∃ a b : Bool, f = numB.dec (setBit 0 i a, setBit 0 i b) := by
-  obtain ⟨i, hi⟩ : ∃ i : Fin 7, Symp.support f ⊆ {i} := by
-    rcases Finset.card_le_one_iff_subset_singleton.mp hf with ⟨i, hi⟩
-    exact ⟨i, hi⟩
-  have hb : ∀ x : F2, x = b2f (decide (x = 1)) := by decide
-  refine ⟨i, i.isLt, decide (f (.inl i) = 1), decide (f (.inr i) = 1), ?_⟩
-  have hz : ∀ j, j ≠ i → f (.inl j) = 0 ∧ f (.inr j) = 0 := by
-    intro j hj
-    by_contra hne
-    have : j ∈ Symp.support f := by rw [Symp.mem_support]; tauto
-    exact hj (Finset.mem_singleton.mp (hi this))
-  funext k
-  rcases k with j | j <;> simp only [Num.dec_inl, Num.dec_inr, testBit_setBit, Nat.zero_testBit]
-  all_goals
-    by_cases hj : j = i
-    · subst hj
-      simp only [numB, ↓reduceIte]
-      exact hb _
-    · have hj' : ¬ (numB.ι j = i.val) := fun e => hj (Fin.ext e)
-      rw [ite_eq_right hj', b2f_false]
-      first | exact (hz j hj).1 | exact (hz j hj).2
-
 end FTQCLean.Tower.Steane

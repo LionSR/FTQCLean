@@ -642,6 +642,9 @@ import FTQCLean.FT.Tower.BitCircuit
 import FTQCLean.FT.Tower.BitThreshold
 import FTQCLean.FT.Tower.BlockFrames
 import FTQCLean.FT.Tower.BornBridge
+import FTQCLean.FT.Tower.CSS.Action
+import FTQCLean.FT.Tower.CSS.Columnwise
+import FTQCLean.FT.Tower.CSS.Gadgets
 import FTQCLean.FT.Tower.Certificate
 import FTQCLean.FT.Tower.Circuit
 import FTQCLean.FT.Tower.Coherent
@@ -719,6 +722,7 @@ import FTQCLean.FT.Tower.Tracking
 import FTQCLean.FT.Tower.Transversal
 import FTQCLean.FT.Tower.TruncExRec
 import FTQCLean.FT.Tower.WaitingResets
+import FTQCLean.FT.Tower.WellFormedTransversal
 import FTQCLean.FT.Tower.ZInput
 import FTQCLean.FT.Transversal
 import FTQCLean.FT.TransversalExtras

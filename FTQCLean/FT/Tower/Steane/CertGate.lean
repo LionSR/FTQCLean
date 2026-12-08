@@ -68,29 +68,16 @@ theorem posRec_ecFrag_eq_zero (t : ecFrag.Loc → F2) (m : ℕ) (hm : 1000 ≤ m
 
 /-! ### The logical gate on the reference qubits -/
 
+/-- The number of the first reference qubit of the gate fragment of a kind. -/
+def gBase (k : Kind) : ℕ := 7 * k.arity + 14
+
 /-- The numbering of the reference qubits of the gate fragment of a kind. -/
-def NR (k : Kind) : Num (Fin k.arity) := (Num.fin k.arity k.arity_pos).shift (7 * k.arity + 14)
-
-/-- The logical operation of a kind on the reference qubits, as a raw instruction. -/
-def refOp (k : Kind) : RawOp := ⟨k, 7 * k.arity + 14, 7 * k.arity + 14 + (k.arity - 1)⟩
-
-theorem valid_refOp (k : Kind) : ∀ o ∈ [refOp k], (NR k).Valid o := by
-  have : (NR k).Valid (refOp k) := by cases k <;> decide
-  simpa using this
-
-theorem toOp_refOp (k : Kind) :
-    (NR k).toOp (refOp k) ((valid_refOp k) _ List.mem_cons_self) = ⟨k, .refl _⟩ := by
-  cases k <;>
-  · simp only [Num.toOp, refOp, Op.mk.injEq, heq_eq_eq, true_and]
-    ext j
-    simp only [Function.Embedding.refl_apply]
-    rcases j with ⟨j, hj⟩
-    simp only [Kind.arity] at hj
-    interval_cases j <;> rfl
+abbrev NR (k : Kind) : Num (Fin k.arity) := Num.ref k (gBase k)
 
 /-- The description of the output of the gate fragment of a kind, as masks: the logical gate run
 on the reference qubits. -/
-def gateTm (k : Kind) : List MP := (runM (gpos k) [refOp k] 1000 (S0m k)).map (stripM 1000)
+def gateTm (k : Kind) : List MP :=
+  (runM (gpos k) [refOp k (gBase k)] 1000 (S0m k)).map (stripM 1000)
 
 /-- The input with frame `0` of the gate fragment of a kind. -/
 noncomputable def gIn0 (k : Kind) :
@@ -101,35 +88,12 @@ theorem fixes_gateTm (k : Kind) (hk : ¬k.IsPrep) (t : (gateFrag k).Loc → F2) 
     ∀ g ∈ (gateTm k).map (decP (NG k)),
       g.Fixes (posRec (gateFrag k) t)
         (Tableau.vec (gIn0 k * (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0)) := by
-  have h := fixes_runM_ref (NR k) (NG k) (enum_NG k) (fun _ => rfl) [refOp k] (valid_refOp k)
+  have h := fixes_runM_ref (NR k) (NG k) (enum_NG k) (fun _ => rfl) [refOp k (gBase k)]
+    (valid_refOp k (gBase k))
     1000 (posRec (gateFrag k) t) (posRec_gateFrag_eq_zero k t) (S0m k) (gIn0 k)
     (fun e he => fixes_S0m k hk e he _)
   simp only [Num.toOps, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one,
-    toOp_refOp] at h
+    toOp_refOp k (gBase k)] at h
   exact h
-
-/-! ### The base configuration -/
-
-theorem vec_encLoc_mul_zero (a : ℕ) (M : Matrix (Fin a → F2) (Fin a → F2) ℂ) :
-    Tableau.vec (encLoc (fun j (b : Fin 7) => (.inl (j, b) : Fin a × Fin 7 ⊕ Fin 14)) Sum.inr
-      (fun _ => steaneV) * M) 0 = c8 ^ a * M 0 0 := by
-  simp only [Tableau.vec, mul_apply, encLoc, Pi.zero_apply, implies_true, ↓reduceIte, one_mul]
-  rw [Finset.sum_eq_single 0]
-  · simp [steaneV, Finset.prod_const, ← Pi.zero_def]
-  · intro x _ hx
-    obtain ⟨p, hp⟩ : ∃ p, x p ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact hx (funext h)
-    rw [Finset.prod_eq_zero (Finset.mem_univ p), zero_mul]
-    simp only [steaneV]
-    rw [ite_eq_right]
-    intro h
-    apply hp
-    rcases F2.eq_zero_or_eq_one (x p) with h0 | h1
-    · exact h0
-    · rw [h1] at h
-      exact absurd h (by decide)
-  · simp
 
 end FTQCLean.Tower.Steane

@@ -116,10 +116,6 @@ theorem TPlus_le_dual : TPlus ≤ Symp.dual V := fun v hv => by
   rw [mem_dualV_iff, hv.2]
   exact ⟨hv.1, rfl⟩
 
-theorem blockHat_mono {n : ℕ} {W W' : Submodule F2 (Symp (Fin 7) F2)} (h : W ≤ W') :
-    blockHat n W ≤ blockHat n W' := fun _ hv =>
-  mem_blockHat.2 fun j => h (mem_blockHat.1 hv j)
-
 theorem T_logical (k : Kind) (hk : k.IsPrep) (m : Symp (Fin k.arity × Fin 7) F2)
     (hm : m ∈ prepT k) :
     ∃ u, Symp.x u = 0 ∧ (Op.loc k).act u = logFrame lx lz m := by

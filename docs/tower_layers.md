@@ -68,9 +68,13 @@ A code instance then supplies, per transversal gate, one finite check on generat
 `FT/Tower/Transversal.lean` (block GPP and GCP, done). MCP for a measurement read by a
 decoder correcting one error, with single faults flipping at most one outcome:
 `FT/Tower/Measurement.lean` (`Gadgets.meas_of_decoder`, done for `t = 1` and one block); the
-encoders of measured blocks: `FT/Tower/Tableau/MeasEnc.lean` (done). Not yet generic: the
-`IsLogical` field and well-formedness of transversal fragments (an instance still checks them
-by the kernel).
+encoders of measured blocks: `FT/Tower/Tableau/MeasEnc.lean` (done). Well-formedness:
+`FT/Tower/WellFormedTransversal.lean` (`Gadgets.isWellFormed_of_transversal`, done) reduces
+`IsWellFormed` to the preparation and error-correction fragments (`Frag.PrepWF`,
+`Frag.ECWF`, checked through the short lists of kinds on each qubit,
+`Frag.qubitWF_iff_touching`) plus transversality and kind checks on the other gate
+fragments; for columnwise fragments these hold outright (`FT/Tower/CSS/Columnwise.lean`).
+Not yet generic: the `IsLogical` field.
 
 ### 2c. Stabilizer semantics of fragments
 
@@ -128,7 +132,17 @@ by the soundness theorems. `FT/Tower/Reflect/*.lean`; `Reflect/Num.lean` is the 
   and `Gadgets.Certificate.totalVariationDistance_out_ideal_le`. Status: done
   (`FT/Tower/Certificate.lean`, `t = 1`). Its fields `prep`, `frameLogical`, `tracked` are
   still the `IsFT.prep`, `IsFrameLogical`, `IsTracked` statements (an instance proves them
-  through 2a and 2d). The CSS-family constructor is not built.
+  through 2a and 2d).
+* The CSS-family constructor: `FT/Tower/CSS/` (`CSS.gadgets`, `CSS.Checks`,
+  `CSS.certificate`). Status: done for self-dual CSS codes and `t = 1`: the transversal gate
+  and measurement fields of the certificate (`gate_transversal`, `gate_track`,
+  `gate_action`, `w_V`, `w_dual`, `meas_read`, `meas_flip`, `part_le`, `dec_V`, `dec_dual`,
+  `meas_single`) and the well-formedness of the columnwise fragments are proved once; an
+  instance supplies the preparation and error-correction fragments with their rules, two
+  decoders, and `CSS.Checks`. The Steane instance is not yet expressed through it: its gate
+  fragments are numbered instruction lists (`Reflect.Num.frag`) on which its kernel checks
+  run, not the columnwise fragments; it uses the generic preservation of the code
+  (`Steane.wAct_eq_colAct`) and the generic well-formedness reduction.
 
 ## Layer 4: instances
 

@@ -78,6 +78,12 @@ theorem mem_dual_blockHat {v : Symp (Fin n × B) F2} :
   · rw [form_eq_sum_blockFrame]
     exact Finset.sum_eq_zero fun j _ => Symp.mem_dual.1 (h j) _ (mem_blockHat.1 hu j)
 
+omit [Fintype B] in
+/-- The stabilizer space of several blocks is monotone in the code. -/
+theorem blockHat_mono {W W' : Submodule F2 (Symp B F2)} (h : W ≤ W') :
+    blockHat n W ≤ blockHat n W' := fun _ hv =>
+  mem_blockHat.2 fun j => h (mem_blockHat.1 hv j)
+
 theorem blockHat_le_dual (hV : V ≤ Symp.dual V) : blockHat n V ≤ Symp.dual (blockHat n V) :=
   fun _ hv => mem_dual_blockHat.2 fun j => hV (mem_blockHat.1 hv j)
 

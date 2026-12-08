@@ -484,6 +484,32 @@ theorem forall_single_of_masks {Pr : ((N.frag L h).Loc → Symp Q F2) → Prop}
   rw [e]
   exact hc l m hm
 
+omit [DecidableEq Q] in
+/-- **A Pauli error of weight at most one is the decoding of a mask on one bit**: the bits of the
+number of its qubit. -/
+theorem exists_mask_of_weight_le_one [Nonempty Q] (f : Symp Q F2) (hf : Symp.weight f ≤ 1) :
+    ∃ i : Q, ∃ a b : Bool, f = N.dec (setBit 0 (N.ι i) a, setBit 0 (N.ι i) b) := by
+  obtain ⟨i, hi⟩ : ∃ i : Q, Symp.support f ⊆ {i} := by
+    rcases Finset.card_le_one_iff_subset_singleton.mp hf with ⟨i, hi⟩
+    exact ⟨i, hi⟩
+  have hb : ∀ x : F2, x = b2f (decide (x = 1)) := by decide
+  refine ⟨i, decide (f (.inl i) = 1), decide (f (.inr i) = 1), ?_⟩
+  have hz : ∀ j, j ≠ i → f (.inl j) = 0 ∧ f (.inr j) = 0 := by
+    intro j hj
+    by_contra hne
+    have : j ∈ Symp.support f := by rw [Symp.mem_support]; tauto
+    exact hj (Finset.mem_singleton.mp (hi this))
+  funext k
+  rcases k with j | j <;> simp only [dec_inl, dec_inr, testBit_setBit, Nat.zero_testBit]
+  all_goals
+    by_cases hj : j = i
+    · subst hj
+      simp only [↓reduceIte]
+      exact hb _
+    · have hj' : ¬ (N.ι j = N.ι i) := fun e => hj (N.ι_injective e)
+      rw [ite_eq_right hj', b2f_false]
+      first | exact (hz j hj).1 | exact (hz j hj).2
+
 end Num
 
 theorem getD_reverse {α : Type} (l : List α) (m : ℕ) (d : α) (hm : m < l.length) :

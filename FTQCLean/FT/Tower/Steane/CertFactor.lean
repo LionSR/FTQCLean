@@ -70,7 +70,8 @@ theorem gate_cert (k : Kind) (hp : ¬k.IsPrep) (hm : ¬k.IsMeas) (t : (gateFrag 
     obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hn
     exact ⟨⟨i, List.mem_range.1 hi⟩, rfl⟩
   · rw [decV_zero]
-    have h := vec_encLoc_mul_zero k.arity ((⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0)
+    have h := vec_encG_mul_zero (n := k.arity) (Anc := Fin 14) steaneV c8 steaneV_zero
+      ((⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0)
     rw [← steaneEnc_zero] at h
     have h2 := mul_ne_zero (pow_ne_zero k.arity (show c8 ≠ 0 by simp [c8]))
       (locMat_zero_zero_ne_zero k hm)
@@ -81,7 +82,7 @@ theorem gate_cert (k : Kind) (hp : ¬k.IsPrep) (hm : ¬k.IsMeas) (t : (gateFrag 
 
 /-- The logical preparation on the reference qubit followed by a measurement of `Z` with
 outcome `0`, as raw instructions. -/
-def prepL (k : Kind) : List RawOp := [refOp k, ⟨.measZ, 7 * k.arity + 14, 7 * k.arity + 14⟩]
+def prepL (k : Kind) : List RawOp := [refOp k (gBase k), ⟨.measZ, gBase k, gBase k⟩]
 
 /-- The description of the output of a preparation, as masks: the logical preparation run on the
 reference qubit of the input with frame `0`. -/
@@ -140,8 +141,9 @@ theorem prep_cert (k : Kind) (hk : k.IsPrep) (t : (gateFrag k).Loc → F2)
     obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hn
     exact ⟨⟨i, List.mem_range.1 hi⟩, rfl⟩
   · rw [decV_zero]
-    have h := vec_encLoc_mul_zero k.arity ((⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0 *
-      ManyBody.placeAt (X := fun _ : Fin k.arity => F2) ⟨0, k.arity_pos⟩ freshProj)
+    have h := vec_encG_mul_zero (n := k.arity) (Anc := Fin 14) steaneV c8 steaneV_zero
+      ((⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0 *
+        ManyBody.placeAt (X := fun _ : Fin k.arity => F2) ⟨0, k.arity_pos⟩ freshProj)
     rw [← steaneEnc_zero] at h
     have h3 : ((⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0 *
         ManyBody.placeAt (X := fun _ : Fin k.arity => F2) ⟨0, k.arity_pos⟩ freshProj) 0 0 ≠ 0 := by

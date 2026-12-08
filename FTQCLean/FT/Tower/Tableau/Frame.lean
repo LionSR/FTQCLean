@@ -83,6 +83,38 @@ theorem ofSymp_extendInl_mul_encG (v : Symp (Fin n × B) F2) (ω : Fin n → Mat
     rw [ofSymp_mul_apply]
     rfl
 
+/-- **The amplitude at `|0…0⟩` of the local encoder followed by a logical operator**, when the
+encoding isometry `ω₀` has the row `ω₀ 0 = c · ⟨0|` (the all-zero word is a codeword of `|0̄⟩`
+only): `c ^ n M 0 0`. -/
+theorem vec_encG_mul_zero (ω₀ : Matrix (B → F2) F2 ℂ) (c : ℂ)
+    (hω : ∀ w, ω₀ 0 w = if w = 0 then c else 0) (M : Matrix (Fin n → F2) (Fin n → F2) ℂ) :
+    vec (encG (Anc := Anc) (fun _ => ω₀) * M) 0 = c ^ n * M 0 0 := by
+  have hω0 : ∀ w, ω₀ (fun _ => 0) w = if w = 0 then c else 0 := fun w => by
+    rw [← hω]; rfl
+  simp only [vec, mul_apply, encLoc, Prod.fst_zero, Prod.snd_zero, Pi.zero_apply, implies_true,
+    ↓reduceIte, one_mul, hω0]
+  rw [Finset.sum_eq_single 0]
+  · simp [Finset.prod_const]
+  · intro x _ hx
+    obtain ⟨p, hp⟩ : ∃ p, x p ≠ 0 := by
+      by_contra h
+      push Not at h
+      exact hx (funext h)
+    rw [Finset.prod_eq_zero (Finset.mem_univ p) (ite_eq_right_iff.2 fun h => absurd h hp),
+      zero_mul]
+  · simp
+
+/-- **A Pauli frame applied after an encoding isometry is an isometry**: `(P_f V)ᴴ (P_f V) = 1`
+whenever `Vᴴ V = 1` (Gottesman, Section 10.1.3: the encoder of a block with Pauli frame `f`). -/
+theorem ofSymp_mul_isometry {Y : Type} [Fintype Y] [DecidableEq Y] (f : Symp Q F2)
+    {V : Matrix (Q → F2) Y ℂ} (hV : Vᴴ * V = 1) :
+    (Pauli.toMatrix (GenPauli.ofSymp f) * V)ᴴ * (Pauli.toMatrix (GenPauli.ofSymp f) * V) = 1 := by
+  have hu := Pauli.toMatrix_mem_unitaryGroup (GenPauli.ofSymp f : Pauli Q)
+  rw [Matrix.mem_unitaryGroup_iff'] at hu
+  rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc _ _ V,
+    show (Pauli.toMatrix (GenPauli.ofSymp f))ᴴ = star (Pauli.toMatrix (GenPauli.ofSymp f)) from rfl,
+    hu, Matrix.one_mul, hV]
+
 /-- The vector `|0…0⟩`. -/
 def delta0 (J : Type) [Fintype J] [DecidableEq J] : (J → F2) → ℂ := fun z => if z = 0 then 1 else 0
 

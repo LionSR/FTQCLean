@@ -829,6 +829,35 @@ theorem Num.prod_map_toOps_pair {Q : Type} (N₀ : Num Q) (o₁ o₂ : RawOp)
       f (N₀.toOp o₁ (h o₁ List.mem_cons_self)) * f (N₀.toOp o₂ (h o₂ (by simp))) := by
   simp [Num.toOps]
 
+/-! ### The logical operation on reference qubits -/
+
+/-- The numbering of the reference qubits `Fin k.arity` of a fragment from the number `base`
+on (one reference qubit per block, after the qubits of the fragment). -/
+def Num.ref (k : Kind) (base : ℕ) : Num (Fin k.arity) :=
+  (Num.fin k.arity k.arity_pos).shift base
+
+/-- The logical operation of a kind on the reference qubits from `base` on, as a raw
+instruction. -/
+def refOp (k : Kind) (base : ℕ) : RawOp := ⟨k, base, base + (k.arity - 1)⟩
+
+theorem valid_refOp (k : Kind) (base : ℕ) : ∀ o ∈ [refOp k base], (Num.ref k base).Valid o := by
+  simp only [List.mem_singleton, forall_eq]
+  cases k <;> simp [Num.Valid, Num.ref, Num.shift, Num.fin, refOp, Kind.arity]
+
+/-- The operation of `refOp k base` on the reference qubits is the operation of kind `k` on its
+own qubits. -/
+theorem toOp_refOp (k : Kind) (base : ℕ) :
+    (Num.ref k base).toOp (refOp k base) ((valid_refOp k base) _ List.mem_cons_self) =
+      ⟨k, .refl _⟩ := by
+  cases k <;>
+  · simp only [Num.toOp, refOp, Op.mk.injEq, heq_eq_eq, true_and]
+    ext j
+    simp only [Function.Embedding.refl_apply, Num.emb, Function.Embedding.coeFn_mk, Num.ref,
+      Num.shift, Num.fin]
+    rcases j with ⟨j, hj⟩
+    simp only [Kind.arity] at hj
+    interval_cases j <;> simp [Kind.arity]
+
 section Ref
 
 variable {Q₀ Q' : Type} [Fintype Q₀] [DecidableEq Q₀] [Fintype Q'] [DecidableEq Q']

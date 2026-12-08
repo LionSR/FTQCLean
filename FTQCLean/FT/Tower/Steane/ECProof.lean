@@ -447,7 +447,10 @@ set_option maxRecDepth 20000 in
 /-- ECCP without fault, for every input error of weight at most one. -/
 theorem ec_cp0 (f : Symp (Fin 7) F2) (hf : Symp.weight f ≤ 1) :
     ∃ g, Symp.weight g ≤ 1 ∧ ecFrag.ecOut (ecTrack 0) f 0 + g ∈ V := by
-  obtain ⟨i, hi, a', b', rfl⟩ := exists_mask_of_weight_le_one f hf
+  obtain ⟨i, a', b', rfl⟩ := numB.exists_mask_of_weight_le_one f hf
+  change ∃ g, _ ∧ ecFrag.ecOut (ecTrack 0) (numB.dec (setBit 0 i.val a', setBit 0 i.val b')) 0 +
+    g ∈ V
+  have hi : i.val < 7 := i.isLt
   rw [ecOut_zero_eq, numB_dec_add]
   refine exists_add_mem_V_of_inW1V _ ?_
   have hs := ((Bool.and_eq_true _ _).mp ecSmallCheck_eq).2

@@ -79,11 +79,14 @@ theorem steaneV_isometry : steaneVᴴ * steaneV = 1 := by
     norm_num
   · simp [hw, one_apply_ne hw]
 
-theorem steaneEnc_isometry (f : Symp (Fin 7) F2) : (steaneEnc f)ᴴ * steaneEnc f = 1 := by
-  have hu := Pauli.toMatrix_mem_unitaryGroup (GenPauli.ofSymp f : Pauli (Fin 7))
-  rw [Matrix.mem_unitaryGroup_iff'] at hu
-  rw [steaneEnc, conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc _ _ steaneV,
-    show (Pauli.toMatrix (GenPauli.ofSymp f))ᴴ = star (Pauli.toMatrix (GenPauli.ofSymp f)) from rfl,
-    hu, Matrix.one_mul, steaneV_isometry]
+theorem steaneEnc_isometry (f : Symp (Fin 7) F2) : (steaneEnc f)ᴴ * steaneEnc f = 1 :=
+  ofSymp_mul_isometry f steaneV_isometry
+
+/-- The row of `|0…0⟩` of the encoding isometry: only `|0̄⟩` has amplitude there. -/
+theorem steaneV_zero (w : F2) : steaneV 0 w = if w = 0 then c8 else 0 := by
+  fin_cases w
+  · simp [steaneV]
+  · have h : ZMod.val (1 : F2) = 1 := rfl
+    simp [steaneV, h]
 
 end FTQCLean.Tower.Steane
