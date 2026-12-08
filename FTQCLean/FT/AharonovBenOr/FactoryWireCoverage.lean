@@ -3,7 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.FactoryPrivateGateCoverage
+import FTQCLean.FT.AharonovBenOr.FactoryHeadCouplingCoverage
+import FTQCLean.FT.AharonovBenOr.FactoryResourceCoverage
+import FTQCLean.FT.AharonovBenOr.FactorySelectionCoverage
 
 /-!
 # Coverage of position-indexed factory waits
@@ -349,86 +351,323 @@ theorem inverse_wait_complete (α : W) (ha : Function.Injective α)
   | preliminary lane site => exact ⟨.record cut (.preliminary lane site), rfl, rfl⟩
   | paired _ _ | scratch _ => exact hs.elim
 
-/-- Only physical lifetime tests precede the positional partition.
-The remaining phase label is returned directly from the native gate. -/
-inductive WaitRegion where
-  | terminal | inverse | preliminaryCopyAllocation | privateAllocation | privateProgram
-  | remaining (phase : Phase)
-  deriving DecidableEq
+private theorem terminal_start_length (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) :
+    let s := Schedule.nativeSegments p α ha h₀ e
+    terminalStart p α ha h₀ e =
+      ((FactorySelectionCoverage.selectionSlice p s).prior ++ s.swap).length :=
+  rfl
 
-noncomputable def waitRegion (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
-    (t : Occurrence p (nativeSchedule p α ha h₀ e)) : WaitRegion := by
-  classical
-  exact if terminalStart p α ha h₀ e ≤ t.val then .terminal
-    else if inverseStart p α ha h₀ e ≤ t.val ∧
-        t.val < inverseStart p α ha h₀ e + (coordinates I).length then .inverse
-    else if FactoryPrivateWireCoverage.preCopyStart p α ha h₀ e ≤ t.val ∧
-        t.val < FactoryPrivateWireCoverage.preCopyStart p α ha h₀ e +
-          (PrivateRejectionFlags.visits I).length then .preliminaryCopyAllocation
-    else if FactoryPrivateWireCoverage.IsPrivateAllocation p α ha h₀ e t then .privateAllocation
-    else if FactoryPrivateGateCoverage.IsProgram p α ha h₀ e t then .privateProgram
-    else .remaining (phase p (operation p t))
+private theorem inverse_length (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) :
+    (Schedule.nativeSegments p α ha h₀ e).inverse.length = (coordinates I).length :=
+  List.length_map _
 
-/-- Evidence associated with each physical wait region. -/
-def WaitRegion.Covers (α : W) (ha : Function.Injective α)
+private theorem program_intervals (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) (t : Occurrence p (nativeSchedule p α ha h₀ e)) :
+    let s := Schedule.nativeSegments p α ha h₀ e
+    let sl := fun g : FactoryPrivateWireCoverage.ProgramStage => g.slice p s
+    FactoryPrivateGateCoverage.IsProgram p α ha h₀ e t ↔
+      (sl .preCopy).Contains p t ∨ (sl .prePredicate).Contains p t ∨
+      (sl .finalCopy).Contains p t ∨ (sl .finalPredicate).Contains p t := by
+  constructor
+  · rintro ⟨g, h⟩
+    cases g
+    · exact .inl h
+    · exact .inr (.inl h)
+    · exact .inr (.inr (.inl h))
+    · exact .inr (.inr (.inr h))
+  · rintro (h | h | h | h)
+    · exact ⟨.preCopy, h⟩
+    · exact ⟨.prePredicate, h⟩
+    · exact ⟨.finalCopy, h⟩
+    · exact ⟨.finalPredicate, h⟩
+
+open FactoryHeadCouplingCoverage (IsForward IsCoupling)
+open FactorySelectionCoverage (IsScratch IsSelection)
+open FactoryResourceCoverage (IsResource)
+open FactoryPrivateWireCoverage (IsPrivateAllocation ProgramStage)
+
+private def IsInverse (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) (t : Occurrence p (nativeSchedule p α ha h₀ e)) : Prop :=
+  (inverseSlice p (Schedule.nativeSegments p α ha h₀ e)).Contains p t
+
+/-- The stage ranges exhaust the original native list, independently
+of any physical replacement witness. -/
+theorem occurrence_partition (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) (t : Occurrence p (nativeSchedule p α ha h₀ e)) :
+    IsResource p α ha h₀ e t ∨ IsForward p α ha h₀ e t ∨ IsPrivateAllocation p α ha h₀ e t ∨
+      FactoryPrivateGateCoverage.IsProgram p α ha h₀ e t ∨ IsCoupling p α ha h₀ e t ∨
+      IsInverse p α ha h₀ e t ∨ IsScratch p α ha h₀ e t ∨
+      IsSelection p α ha h₀ e t ∨ terminalStart p α ha h₀ e ≤ t.val := by
+  have hp := program_intervals p α ha h₀ e t
+  dsimp only at hp
+  rw [terminal_start_length p α ha h₀ e, hp]
+  simp only [IsResource, FactoryResourceCoverage.resourceSlice, IsForward,
+    FactoryHeadCouplingCoverage.forwardSlice, IsPrivateAllocation,
+    FactoryPrivateWireCoverage.preCopySlice, FactoryPrivateWireCoverage.preWorkSlice,
+    FactoryPrivateWireCoverage.finalCopySlice, FactoryPrivateWireCoverage.finalWorkSlice,
+    IsCoupling, FactoryHeadCouplingCoverage.couplingSlice, IsInverse, inverseSlice, IsScratch,
+    FactorySelectionCoverage.scratchSlice, IsSelection, FactorySelectionCoverage.selectionSlice,
+    ProgramStage.slice, ProgramStage.body, Slice.Contains, List.length_append, List.length_nil]
+  omega
+
+private theorem inverse_ports_live (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (t : Occurrence p (nativeSchedule p α ha h₀ e))
-    (w : Wire p I) : WaitRegion → Prop
-    | .terminal =>
-      ∃ s : TerminalWait p I, s.occurrence p α ha h₀ e = t ∧ s.wire p = w
-    | .inverse =>
-      ∃ j : Fin (coordinates I).length, inverseOccurrence p α ha h₀ e j = t ∧
-        ∃ s : FactoryInverseClock.Idle p I, inverseWire p s = w ∧
-          (match s with
-          | .first k => k.cut.val
-          | .probe k _ | .spare k _ | .record k _ => k.val) = j.val + 1
-    | .preliminaryCopyAllocation | .privateAllocation =>
-      ∃ z : FactoryPrivateBankClock.Wait p I ⊕ FactoryPrivateBankClock.HeldWait p I,
-        FactoryPrivateWireCoverage.occurrence p α ha h₀ e
-          (z.elim (FactoryPrivateBankClock.Wait.tick p) (FactoryPrivateBankClock.HeldWait.tick p)) =
-            t ∧ FactoryPrivateWireCoverage.wire p z = w
-    | .privateProgram =>
-      ∃ z : FactoryPrivateGateCoverage.Wait p (zeroLabelCode α h₀ d : Set W)
-          (reedSolomon α (2 * d + 1) : Set W),
-        FactoryPrivateGateCoverage.occurrence p α ha h₀ e (z.tick p) = t ∧ z.wire p = w
-    | .remaining ph => phase p (operation p t) = ph
+    (hi : IsInverse p α ha h₀ e t) : ports p (operation p t) ⊆ live p (before p t) := by
+  let s := Schedule.nativeSegments p α ha h₀ e
+  obtain ⟨j, rfl⟩ := Slice.at_exists p _ t hi
+  have hj' : j.val < (coordinates I).length := by
+    simpa only [s, inverse_length] using j.isLt
+  intro w hw
+  change w ∈ ports p (operation p ((inverseSlice p s).at p j)) at hw
+  rw [Slice.operation_at] at hw
+  have he : operation p j = Step.inverseFourier ((coordinates I)[j.val]'hj') :=
+    List.getElem_map ..
+  rw [he, ports, Finset.mem_singleton] at hw
+  subst w
+  change Wire.word 0 (coordinates I)[j.val] ∈
+    live p (before p ((inverseSlice p s).at p j))
+  rw [Slice.before_at, live]
+  have hword := (FactoryPrivateWireCoverage.resources_live_iff p α ha h₀ e
+    (Wire.word 0 (coordinates I)[j.val])).mpr ⟨0, _, rfl⟩
+  refine Finset.mem_sdiff.mpr ⟨?_, no_retirement_of_mem p (by intro _ h; cases h)⟩
+  have halloc := (Finset.mem_sdiff.mp hword).1
+  have hb : ∃ a ∈ s.resources, birth p a = some (Wire.word 0 (coordinates I)[j.val]) :=
+    (mem_allocated p).mp halloc
+  obtain ⟨a, hj, ha'⟩ := hb
+  refine (mem_allocated p).mpr ⟨a, ?_, ha'⟩
+  simp only [inverseSlice, List.append_assoc]
+  exact List.mem_append_left _ hj
 
-/-- Every globally live idle is either lifted to an exact local
-descriptor in a verified region or assigned its remaining native
-phase. Regions are decided from positions, not from witnesses. -/
+private theorem terminal_ports_live (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (t : Occurrence p (nativeSchedule p α ha h₀ e))
+    (ht : terminalStart p α ha h₀ e ≤ t.val) : ports p (operation p t) ⊆ live p (before p t) := by
+  let z := terminalPrefix p α ha h₀ e
+  obtain ⟨g, rfl⟩ := z.at_surjective p t ht
+  have hall (w : Wire p I) : w ∈ allocated p z.prior :=
+    (Finset.mem_sdiff.mp (FactorySelectionCoverage.selection_end_live p α ha h₀ e w)).1
+  intro w hw
+  rw [z.operation_at] at hw
+  cases g with
+  | selectedIdle j =>
+    rw [FactoryTerminalClock.Tick.step, ports, Finset.mem_singleton] at hw
+    subst w
+    rw [TerminalPrefix.at, Slice.before_at, live, TerminalPrefix.delaySlice, allocated_append]
+    exact Finset.mem_sdiff.mpr
+      ⟨Finset.mem_union_left _ (hall _), no_retirement_of_mem p (by intro _ h; cases h)⟩
+  | flagReadout j =>
+    rw [FactoryTerminalClock.Tick.step, ports, Finset.mem_singleton] at hw
+    subst w
+    rw [TerminalPrefix.at, Slice.before_at, live, TerminalPrefix.readSlice,
+      allocated_append, retired_append, allocated_append, retired_append, z.noRead]
+    refine Finset.mem_sdiff.mpr ⟨Finset.mem_union_left _ (Finset.mem_union_left _ (hall _)), ?_⟩
+    have hd : retired p (selectedSteps (I := I) p) = ∅ := by
+      simp [retired, selectedSteps, List.filterMap_map, Function.comp_def, retirement]
+    rw [hd, Finset.empty_union, Finset.empty_union]
+    have hnot : (coordinates I)[j.val] ∉ (coordinates I).take j.val := by
+      intro hm
+      have hp := (Finset.nodup_toList (Finset.univ : Finset I)).sublist
+        ((coordinates I).take_sublist (j.val + 1))
+      rw [List.take_succ_eq_append_getElem j.isLt] at hp
+      exact (List.nodup_append.mp hp).2.2 _ hm _ (by simp) rfl
+    simpa [before, retired, readSteps, ← List.map_take, List.filterMap_map,
+      Function.comp_def, retirement, pairedFlag] using hnot
+
+section
+attribute [local irreducible] FactoryWireClock.ports FactoryWireClock.live
+  FactoryWireClock.operation PreparedFactory.Schedule.nativeSchedule
+
+/-- Every nonbirth native port is live before its gate or readout.
+The cases include initially absent workspace and the ordered flag
+retirements. -/
+theorem native_ports_live_or_birth (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (t : Occurrence p (nativeSchedule p α ha h₀ e))
+    (w : Wire p I) (hw : w ∈ ports p (operation p t)) :
+    w ∈ live p (before p t) ∨ birth p (operation p t) = some w := by
+  rcases occurrence_partition p α ha h₀ e t with hr | hf | ha' | hg | hc | hi | hs | hx | ht
+  · exact FactoryResourceCoverage.ports_live_or_birth p α ha h₀ e t hr w hw
+  · exact Or.inl (FactoryHeadCouplingCoverage.forward_ports_live p α ha h₀ e t hf hw)
+  · obtain ⟨v, hb, hp, _⟩ :=
+      FactoryPrivateWireCoverage.private_occurrence_fresh_singleton p α ha h₀ e t ha'
+    rw [hp, Finset.mem_singleton] at hw
+    exact Or.inr (hw.symm ▸ hb)
+  · exact Or.inl (FactoryPrivateGateCoverage.active_ports_at_occurrence p α ha h₀ e t hg hw)
+  · exact Or.inl (FactoryHeadCouplingCoverage.coupling_ports_live p α ha h₀ e t hc hw)
+  · exact Or.inl (inverse_ports_live p α ha h₀ e t hi hw)
+  · exact Or.inr (FactorySelectionCoverage.scratch_ports_are_birth p α ha h₀ e t hs w hw)
+  · exact Or.inl (FactorySelectionCoverage.selection_ports_live p α ha h₀ e t hx hw)
+  · exact Or.inl (terminal_ports_live p α ha h₀ e t ht hw)
+
+end
+
+/-- The physical wait descriptor retains its occurrence as well as
+its wire. Inverse descriptors carry the actual post-gate cut. -/
+inductive NativeWait (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) where
+  | resource (s : FactoryResourceCoverage.Wait p α ha h₀ e)
+  | forward (s : FactoryHeadCouplingCoverage.ForwardWait I)
+  | privateAllocation (s : FactoryPrivateBankClock.Wait p I ⊕ FactoryPrivateBankClock.HeldWait p I)
+  | privateProgram (s : FactoryPrivateGateCoverage.Wait p (zeroLabelCode α h₀ d : Set W)
+      (reedSolomon α (2 * d + 1) : Set W))
+  | coupling (s : FactoryHeadCouplingCoverage.CouplingWait p I)
+  | inverse (j : Fin (coordinates I).length) (s : FactoryInverseClock.Idle p I)
+      (cut : (match s with
+        | .first k => k.cut.val
+        | .probe k _ | .spare k _ | .record k _ => k.val) = j.val + 1)
+  | scratch (s : FactoryScratchClock.Wait p I)
+  | selection (s : FactorySelectionCoverage.SelectionWait p I)
+  | terminal (s : TerminalWait p I)
+
+noncomputable def NativeWait.occurrence {α : W} {ha : Function.Injective α} {h₀ : ∀ i, α i ≠ 0}
+    {d : ℕ} {e : Fin d ↪ I} : NativeWait p α ha h₀ e →
+    Occurrence p (nativeSchedule p α ha h₀ e)
+  | .resource s => FactoryResourceCoverage.occurrence p α ha h₀ e
+      (FactoryResourceCoverage.blockTick (s.block p)) (s.tick p)
+  | .forward s => FactoryHeadCouplingCoverage.forwardOccurrence p α ha h₀ e s.tick
+  | .privateAllocation s => FactoryPrivateWireCoverage.occurrence p α ha h₀ e
+      (s.elim (FactoryPrivateBankClock.Wait.tick p) (FactoryPrivateBankClock.HeldWait.tick p))
+  | .privateProgram s => FactoryPrivateGateCoverage.occurrence p α ha h₀ e (s.tick p)
+  | .coupling s => FactoryHeadCouplingCoverage.couplingOccurrence p α ha h₀ e (s.tick p)
+  | .inverse j .. => inverseOccurrence p α ha h₀ e j
+  | .scratch s => FactorySelectionCoverage.scratchOccurrence p α ha h₀ e
+      (FactorySelectionCoverage.scratchTick p s)
+  | .selection s => FactorySelectionCoverage.selectionOccurrence p α ha h₀ e (s.tick p)
+  | .terminal s => s.occurrence p α ha h₀ e
+
+noncomputable def NativeWait.wire {α : W} {ha : Function.Injective α} {h₀ : ∀ i, α i ≠ 0} {d : ℕ}
+    {e : Fin d ↪ I} : NativeWait p α ha h₀ e → Wire p I
+  | .resource s => s.wire p
+  | .forward s => s.wire p
+  | .privateAllocation s => FactoryPrivateWireCoverage.wire p s
+  | .privateProgram s => s.wire p
+  | .coupling s => s.wire p
+  | .inverse _ s _ => inverseWire p s
+  | .scratch s => FactorySelectionCoverage.scratchWire p s
+  | .selection s => s.wire p
+  | .terminal s => s.wire p
+
+/-- Every declared quantum wait has a descriptor at the identical
+native occurrence and physical wire. Classification uses births,
+retirements and active ports in the native list. -/
 theorem partition_wait (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (t : Occurrence p (nativeSchedule p α ha h₀ e))
     (w : Wire p I) (hw : classify p t w = .wait) :
-    (waitRegion p α ha h₀ e t).Covers p α ha h₀ e t w := by
+    ∃ s : NativeWait p α ha h₀ e, s.occurrence p = t ∧ s.wire p = w := by
   have h := (classify_wait_iff p t w).mp hw
-  unfold waitRegion
-  by_cases ht : terminalStart p α ha h₀ e ≤ t.val
-  · rw [ite_eq_left ht]
-    exact terminal_wait_complete p α ha h₀ e t w ht h
-  rw [ite_eq_right ht]
-  by_cases hi : inverseStart p α ha h₀ e ≤ t.val ∧
-        t.val < inverseStart p α ha h₀ e + (coordinates I).length
-  · rw [ite_eq_left hi]
-    exact inverse_wait_complete p α ha h₀ e t w hi.1 hi.2 h
-  rw [ite_eq_right hi]
-  by_cases hp : FactoryPrivateWireCoverage.preCopyStart p α ha h₀ e ≤ t.val ∧
-        t.val < FactoryPrivateWireCoverage.preCopyStart p α ha h₀ e +
-          (PrivateRejectionFlags.visits I).length
-  · rw [ite_eq_left hp]
-    obtain ⟨j, hj⟩ := FactoryPrivateWireCoverage.preCopy_occurrence_exists p α ha h₀ e t
-      hp.1 hp.2
-    obtain ⟨z, hz, hwire⟩ := FactoryPrivateWireCoverage.preCopy_wait_complete p α ha h₀ e j
-      w (hj.symm ▸ h)
-    exact ⟨z, by rw [hz, hj], hwire⟩
-  rw [ite_eq_right hp]
-  by_cases hpa : FactoryPrivateWireCoverage.IsPrivateAllocation p α ha h₀ e t
-  · rw [ite_eq_left hpa]
-    exact FactoryPrivateWireCoverage.wait_at_occurrence p α ha h₀ e t w hpa h
-  rw [ite_eq_right hpa]
-  by_cases hg : FactoryPrivateGateCoverage.IsProgram p α ha h₀ e t
-  · rw [ite_eq_left hg]
-    exact FactoryPrivateGateCoverage.wait_at_occurrence p α ha h₀ e t w hg h
-  rw [ite_eq_right hg]
-  rfl
+  rcases occurrence_partition p α ha h₀ e t with hr | hf | ha' | hg | hc | hi | hs | hx | ht
+  · obtain ⟨s, ht, hw⟩ := FactoryResourceCoverage.wait_at_occurrence p α ha h₀ e t w hr h
+    exact ⟨.resource s, ht, hw⟩
+  · obtain ⟨s, ht, hw⟩ := FactoryHeadCouplingCoverage.forward_wait p α ha h₀ e t w hf h
+    exact ⟨.forward s, ht, hw⟩
+  · obtain ⟨s, ht, hw⟩ := FactoryPrivateWireCoverage.wait_at_occurrence p α ha h₀ e t w ha' h
+    exact ⟨.privateAllocation s, ht, hw⟩
+  · obtain ⟨s, ht, hw⟩ := FactoryPrivateGateCoverage.wait_at_occurrence p α ha h₀ e t w hg h
+    exact ⟨.privateProgram s, ht, hw⟩
+  · obtain ⟨s, ht, hw⟩ := FactoryHeadCouplingCoverage.coupling_wait p α ha h₀ e t w hc h
+    exact ⟨.coupling s, ht, hw⟩
+  · have hhi : t.val < inverseStart p α ha h₀ e + (coordinates I).length := by
+      simpa only [inverseStart, inverse_length] using hi.2
+    obtain ⟨j, ht, s, hw, hcut⟩ := inverse_wait_complete p α ha h₀ e t w hi.1 hhi h
+    exact ⟨.inverse j s hcut, ht, hw⟩
+  · obtain ⟨s, ht, hw⟩ := FactorySelectionCoverage.scratch_wait p α ha h₀ e t w hs h
+    exact ⟨.scratch s, ht, hw⟩
+  · obtain ⟨s, ht, hw⟩ := FactorySelectionCoverage.selection_wait p α ha h₀ e t w hx h
+    exact ⟨.selection s, ht, hw⟩
+  · obtain ⟨s, ht, hw⟩ := terminal_wait_complete p α ha h₀ e t w ht h
+    exact ⟨.terminal s, ht, hw⟩
+
+/-- A branch normalizes to a covered gate, an operator on a retained
+quantum output, or an operation before the same flag's projection. -/
+inductive WaitWitness (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) where
+  | core (v : FactoryPrivateBankClock.Witness p α ha h₀ e)
+  | held (w : FactorySelectionLifetime.Wire p I)
+  | terminal (w : FactoryTerminalClock.Wire p I)
+  | beforeFlagReadout (i : I)
+
+noncomputable def WaitWitness.branch [Nonempty I] {α : W} {ha : Function.Injective α}
+    {h₀ : ∀ i, α i ≠ 0} {d : ℕ} {e : Fin d ↪ I} (s : WaitWitness p α ha h₀ e)
+    (K : DitOp) (f : W) : Matrix (TailOutput R I p) R ℂ :=
+  match s with
+  | .core v => v.branch p K f
+  | .held w => FactoryClockedIdle.heldOutputOp p (w.op p K) *
+      nativeFactoryBranch p R α ha h₀ e 0 f
+  | .terminal w => w.op p K * nativeFactoryBranch p R α ha h₀ e 0 f
+  | .beforeFlagReadout i => FinalFactoryFault.projectReport p f *
+      (FinalFactoryFault.workOp (R := TailReference R I p) p (ManyBody.placeAt
+        (X := fun _ : ElementarySwap.Site I => ZMod p) (i, some .reject) K) *
+        FactoryTerminalClock.beforeReadout p α ha h₀ e)
+
+/-- Execute the physical clocked branch at its original wait. All
+phase maps retain the original unnormalized report and live reference. -/
+noncomputable def NativeWait.branch {α : W} {ha : Function.Injective α} {h₀ : ∀ i, α i ≠ 0}
+    {d : ℕ} {e : Fin d ↪ I} (s : NativeWait p α ha h₀ e)
+    (K : DitOp) (f : W) : Matrix (TailOutput R I p) R ℂ :=
+  match s with
+  | .resource z => z.branch p α ha h₀ e K f
+  | .forward z => z.branch p α ha h₀ e K f
+  | .privateAllocation (.inl z) => z.branch p α ha h₀ e K f
+  | .privateAllocation (.inr z) => z.branch p α ha h₀ e K f
+  | .privateProgram z => z.branch p α ha h₀ e K f
+  | .coupling z => z.branch p α ha h₀ e K f
+  | .inverse _ z _ => z.branch p α ha h₀ e K f
+  | .scratch z => z.factoryBranch p α ha h₀ e K f
+  | .selection z => z.branch p α ha h₀ e K f
+  | .terminal z => z.branch p α ha h₀ e K f
+
+theorem NativeWait.resolve [Nonempty I] {α : W} {ha : Function.Injective α} {h₀ : ∀ i, α i ≠ 0}
+    {d : ℕ} {e : Fin d ↪ I} (hd : 1 ≤ d) (s : NativeWait p α ha h₀ e) (K : DitOp) :
+    ∃ v : WaitWitness p α ha h₀ e, ∀ f : W, s.branch (R := R) p K f = v.branch p K f := by
+  cases s with
+  | resource z =>
+    obtain ⟨v, hv⟩ := z.resolve (R := R) p α ha h₀ e hd K
+    exact ⟨.core (.gate v), hv⟩
+  | forward z =>
+    obtain ⟨v, hv⟩ := z.resolve (R := R) p α ha h₀ e K
+    exact ⟨.core (.gate v), hv⟩
+  | privateAllocation z =>
+    obtain ⟨v, _, hv⟩ := FactoryPrivateWireCoverage.coverage_at (R := R) p α ha h₀ e z K
+    refine ⟨.core v, ?_⟩
+    cases z <;> exact hv
+  | privateProgram z =>
+    obtain ⟨v, hv⟩ := z.resolve (R := R) p α ha h₀ e K
+    exact ⟨.core v, hv⟩
+  | coupling z =>
+    obtain ⟨v, hv⟩ := z.resolve (R := R) p α ha h₀ e K
+    exact ⟨.core v, hv⟩
+  | inverse _ z _ =>
+    obtain ⟨v, hv⟩ := z.resolve (R := R) p α ha h₀ e K
+    rcases v with v | v
+    · exact ⟨.core (.gate v), hv⟩
+    · exact ⟨.core (.earlyRecord v), hv⟩
+  | scratch z =>
+    obtain ⟨v, hv⟩ := z.resolve (R := R) p α ha h₀ e K
+    rcases v with v | v
+    · exact ⟨.core (.gate v), hv⟩
+    · exact ⟨.held v, hv⟩
+  | selection z =>
+    obtain ⟨v, hv⟩ := z.resolve (R := R) p α ha h₀ e K
+    rcases v with v | v
+    · exact ⟨.core (.gate v), hv⟩
+    · exact ⟨.held v, hv⟩
+  | terminal z =>
+    cases z with
+    | spectator t =>
+      exact ⟨.terminal t.wire, t.branch_terminal (R := R) p α ha h₀ e K⟩
+    | unreadFlag t =>
+      exact ⟨.beforeFlagReadout t.site, t.branch_terminal (R := R) p α ha h₀ e K⟩
+
+/-- Every declared single quantum wait has one branch witness for all
+reports, at its original occurrence and site. The source fault label
+remains distinct even if several waits have the same resolved gate. -/
+theorem native_wait_coverage [Nonempty I] (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (hd : 1 ≤ d)
+    (t : Occurrence p (nativeSchedule p α ha h₀ e)) (w : Wire p I)
+    (hw : IsWait p t w) (K : DitOp) :
+    ∃ s : NativeWait p α ha h₀ e, s.occurrence p = t ∧ s.wire p = w ∧
+      ∃ v : WaitWitness p α ha h₀ e, ∀ f : W, s.branch (R := R) p K f = v.branch p K f := by
+  obtain ⟨s, ht, hs⟩ := partition_wait p α ha h₀ e t w ((classify_wait_iff p t w).mpr hw)
+  exact ⟨s, ht, hs, s.resolve (R := R) p hd K⟩
 
 end FTQCLean.AharonovBenOr.FactoryWireCoverage

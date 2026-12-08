@@ -668,18 +668,14 @@ theorem wait_complete (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i 
   · exact finalCopy_wait_complete p α ha h₀ e j w hw
   · exact finalWorkspace_wait_complete p α ha h₀ e j w hw
 
-def inSlice {xs body : List (Step I p)} (s : Slice p xs body)
-    (j : Occurrence p xs) : Prop :=
-  s.prior.length ≤ j.val ∧ j.val < s.prior.length + body.length
-
 /-- Membership in one of the four private allocation intervals, using
 only the native list boundaries and the global occurrence index. -/
 def IsPrivateAllocation (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
     (j : Occurrence p (nativeSchedule p α ha h₀ e)) : Prop :=
   let s := nativeSegments p α ha h₀ e
-  inSlice p (preCopySlice p s) j ∨ inSlice p (preWorkSlice p s) j ∨
-    inSlice p (finalCopySlice p s) j ∨ inSlice p (finalWorkSlice p s) j
+  (preCopySlice p s).Contains p j ∨ (preWorkSlice p s).Contains p j ∨
+    (finalCopySlice p s).Contains p j ∨ (finalWorkSlice p s).Contains p j
 
 /-- Each occurrence in a private allocation interval has its original
 local tick. This recovers the index without matching gate labels. -/
