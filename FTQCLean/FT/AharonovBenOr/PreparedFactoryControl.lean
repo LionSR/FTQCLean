@@ -144,6 +144,48 @@ theorem preparedControl_tensor (C D : AddSubgroup (Word I p)) (u : Word I p)
   apply preparedControl_invariant
   simpa only [shifted_zero] using shifted_sub p D 0
 
+/-- For a fixed fourth word, an eigenphase under accepted third-block
+translations appears on the first block. A rejecting flag disables
+the addition. The fourth word is still present in the output. -/
+theorem preparedControl_eigen_slice (C : Set (Word I p)) (D : AddSubgroup (Word I p))
+    (ψ : R → ℂ) (b γ e : Word I p → ℂ) (w : Word I p) (χ : Word I p → ℂ)
+    (hγ : ∀ y t, t ∈ D → γ (y - t) = χ t * γ y) :
+    PrivateRejectionFlags.prepareAndControl p (Spectators R I p) C 1 *ᵥ
+      headTensor p ψ (syndromeTarget D) b γ (Pi.single w 1) e =
+    liveTensor p ψ (fun x => if PrivateRejectionFlags.reject p C w = 0 then
+      χ x * syndromeTarget D x else syndromeTarget D x) b γ
+      (recordedFourth p C (Pi.single w 1)) e := by
+  rw [PrivateRejectionFlags.prepareAndControl, ← Matrix.mulVec_mulVec, prep_tensor,
+    PrivateRejectionFlags.nativeControl_eq]
+  funext ⟨⟨⟨⟨s, x⟩, y⟩, v⟩, bank⟩
+  rw [perm_mulVec, control_pull]
+  let off := FlaggedCoupling.offset p 1 (PrivateRejectionFlags.flags p bank) x
+  change ψ s.1.1 * syndromeTarget D x * b s.1.2 * γ (y - off) *
+      recordedFourth p C (Pi.single w 1) v bank * e s.2 =
+    ψ s.1.1 * (if PrivateRejectionFlags.reject p C w = 0 then
+      χ x * syndromeTarget D x else syndromeTarget D x) * b s.1.2 * γ y *
+      recordedFourth p C (Pi.single w 1) v bank * e s.2
+  by_cases hv : v = w
+  · subst v
+    by_cases hb : bank = fun _ => PrivateRejectionFlags.finishedLane p C w
+    · have hflags : PrivateRejectionFlags.flags p bank =
+          fun _ => PrivateRejectionFlags.reject p C w := by rw [hb]; rfl
+      rcases reject_binary p C w with hz | hz
+      · have h : off = x := by
+          funext i
+          simp [off, FlaggedCoupling.offset, FlaggedCoupling.increment, hflags, hz]
+        rw [ite_eq_left hz, h]
+        by_cases hx : x ∈ D
+        · rw [hγ y x hx]; ring
+        · have he : syndromeTarget D x = 0 := ite_eq_right hx
+          simp [he]
+      · have h : off = 0 := by
+          funext i
+          simp [off, FlaggedCoupling.offset, FlaggedCoupling.increment, hflags, hz]
+        simp [h, hz]
+    · simp [recordedFourth, hb]
+  · simp [recordedFourth, Pi.single_eq_of_ne hv]
+
 private def focusFirst : WithPreBank R I p ≃ Word I p ×
     (((Spectators R I p × Word I p) × Word I p) × PreBank I p) where
   toFun

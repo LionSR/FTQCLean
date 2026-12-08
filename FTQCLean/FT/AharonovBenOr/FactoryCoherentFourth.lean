@@ -47,31 +47,40 @@ noncomputable def rotatedThirdSlice (α : Word I p) (ha : Function.Injective α)
   (weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)).op *ᵥ
     (fun z => syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup z * β (w - z))
 
-/-- The rotated third slice is invariant under every allowed
-translation from the rotated first block. -/
-theorem rotatedThirdSlice_invariant (α : Word I p) (ha : Function.Injective α)
+/-- The weighted Fourier of any ket supported on the zero-label code
+is invariant under translations from its weighted annihilator. -/
+theorem zeroLabelFourier_invariant (α : Word I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1)
-    (β : Word I p → ℂ) (w y t : Word I p) (ht : t ∈ reedSolomon α (2 * d + 1)) :
-    rotatedThirdSlice p α ha h₀ d β w (y - t) = rotatedThirdSlice p α ha h₀ d β w y := by
+    (k : Word I p → ℂ) (hk : ∀ x, k x ≠ 0 → x ∈ zeroLabelCode α h₀ d)
+    (y t : Word I p) (ht : t ∈ reedSolomon α (2 * d + 1)) :
+    let F := (weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)).op
+    (F *ᵥ k) (y - t) = (F *ᵥ k) y := by
   let C := zeroLabelCode α h₀ d
   let D := reedSolomon α (2 * d + 1)
   let c := polynomialFourierWeights p α ha h₀
-  let k : Word I p → ℂ := fun z => syndromeTarget C.toAddSubgroup z * β (w - z)
   have hdim : Fintype.card I - d = 2 * d + 1 := by omega
   have ho : ∀ t ∈ D, ∀ x ∈ C, x ⬝ᵥ weightedFourierWord c t = 0 := by
     intro u hu
     apply (weightedAnnihilator_iff_reedSolomon α ha h₀ (by omega) u).mpr
     rwa [hdim]
-  have hs (x : Unit × Word I p) (hx : (1 : ℂ) * k x.2 ≠ 0) : x.2 ∈ C := by
-    by_contra hn
-    have hz : syndromeTarget C.toAddSubgroup x.2 = 0 := ite_eq_right hn
-    exact hx (by simp [k, hz])
+  have hs (x : Unit × Word I p) (hx : (1 : ℂ) * k x.2 ≠ 0) : x.2 ∈ C :=
+    hk x.2 (by simpa only [one_mul] using hx)
   have hi := referenceFourier_invariant_of_support (R := Unit) c D C ho
     (fun x => (1 : ℂ) * k x.2) hs () (y - t) t ht
   rw [sub_add_cancel, referenceWeightedFourier,
     Matrix.kronecker_mulVec_prod (1 : Matrix Unit Unit ℂ) _ (fun _ => 1) k,
     Matrix.one_mulVec] at hi
-  simpa only [one_mul, rotatedThirdSlice, c, k] using hi.symm
+  simpa only [one_mul, c] using hi.symm
+
+theorem rotatedThirdSlice_invariant (α : Word I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1)
+    (β : Word I p → ℂ) (w y t : Word I p) (ht : t ∈ reedSolomon α (2 * d + 1)) :
+    rotatedThirdSlice p α ha h₀ d β w (y - t) = rotatedThirdSlice p α ha h₀ d β w y := by
+  apply zeroLabelFourier_invariant p α ha h₀ hm _ _ y t ht
+  intro x hx
+  by_contra hn
+  have hz : syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup x = 0 := ite_eq_right hn
+  exact hx (by rw [hz, zero_mul])
 
 /-- A phase on the fourth resource contributes its character on the
 retained fourth word and the opposite phase on block three. After the
@@ -206,8 +215,36 @@ banks and the clean swap scratch. -/
 noncomputable def coherentImage (C D : Set (Word I p)) : TailInput R I p ↪ TailOutput R I p :=
   (PairedReplacement.replaced p C D).trans (ElementaryReplacement.appendScratch p)
 
-/-- The branch filter uses the official shared-coordinate predicate
-on the two actual probe registers. It preserves all surviving words. -/
+/-- Apply the actual shared-coordinate predicate and elementary
+replacement to a proved input amplitude in the physical layout. -/
+theorem afterTail_mulVec (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
+    (M : Matrix (WithPreBank R I p) R ℂ) (ψ : R → ℂ) (φ : TailInput R I p → ℂ)
+    (hφ : M *ᵥ ψ = φ ∘ tailLayout p) (f : Word I p) :
+    let C : Set (Word I p) := zeroLabelCode α h₀ d
+    let D : Set (Word I p) := reedSolomon α (2 * d + 1)
+    afterTail p α h₀ d f M *ᵥ ψ =
+      Matrix.basisInclusion (coherentImage p C D) *ᵥ fun x =>
+        if (fun _ : I => PairedReplacement.reject p C D x.2) = f
+        then φ x else 0 := by
+  dsimp only
+  have hM : (M.submatrix (tailLayout p).symm id) *ᵥ ψ =
+      φ := by
+    rw [show (id : R → R) = Equiv.refl R from rfl, Matrix.submatrix_mulVec_equiv]
+    change (M *ᵥ ψ) ∘ (tailLayout p).symm = _
+    rw [hφ]
+    funext x
+    change φ (tailLayout p ((tailLayout p).symm x)) = _
+    rw [Equiv.apply_symm_apply]
+  rw [afterTail, ← Matrix.mulVec_mulVec, hM,
+    ElementaryReplacement.publishedBranch_eq, PairedReplacement.publishedBranch,
+    PairedReplacement.replacementBranch_eq, ← Matrix.mul_assoc,
+    Matrix.basisInclusion_mul_basisInclusion, ← Matrix.mulVec_mulVec]
+  congr 1
+  funext x
+  rw [Matrix.mulVec_diagonal]
+  split_ifs <;> simp
+
+/-- Exact amplitudes for an arbitrary fourth resource. -/
 theorem factoryWithFourth_mulVec (α : Word I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
     (β : Word I p → ℂ) (ψ : R → ℂ) (f : Word I p) :
@@ -216,26 +253,8 @@ theorem factoryWithFourth_mulVec (α : Word I p) (ha : Function.Injective α)
     factoryWithFourth p R α ha h₀ e β f *ᵥ ψ =
       Matrix.basisInclusion (coherentImage p C D) *ᵥ fun x =>
         if (fun _ : I => PairedReplacement.reject p C D x.2) = f
-        then coherentTailKet p α ha h₀ d β ψ x else 0 := by
-  dsimp only
-  let M := beforeTail p α ha h₀ d (attachHeadWithFourth p R α ha h₀ e β)
-  have hM : (M.submatrix (tailLayout p).symm id) *ᵥ ψ =
-      coherentTailKet p α ha h₀ d β ψ := by
-    rw [show (id : R → R) = Equiv.refl R from rfl, Matrix.submatrix_mulVec_equiv]
-    change (M *ᵥ ψ) ∘ (tailLayout p).symm = _
-    rw [show M *ᵥ ψ = coherentTailKet p α ha h₀ d β ψ ∘ tailLayout p from
-      beforeTail_coherentFourth_mulVec p α ha h₀ e hm β ψ]
-    funext x
-    change coherentTailKet p α ha h₀ d β ψ (tailLayout p ((tailLayout p).symm x)) = _
-    rw [Equiv.apply_symm_apply]
-  rw [factoryWithFourth, afterTail, ← Matrix.mulVec_mulVec, hM,
-    ElementaryReplacement.publishedBranch_eq, PairedReplacement.publishedBranch,
-    PairedReplacement.replacementBranch_eq, ← Matrix.mul_assoc,
-    Matrix.basisInclusion_mul_basisInclusion, ← Matrix.mulVec_mulVec]
-  congr 1
-  funext x
-  rw [Matrix.mulVec_diagonal]
-  split_ifs <;> simp
+        then coherentTailKet p α ha h₀ d β ψ x else 0 :=
+  afterTail_mulVec p α h₀ d _ ψ _ (beforeTail_coherentFourth_mulVec p α ha h₀ e hm β ψ) f
 
 /-- The two outgoing blocks have their exact prepared amplitudes in
 every surviving final flag sector. In the rejection sector the

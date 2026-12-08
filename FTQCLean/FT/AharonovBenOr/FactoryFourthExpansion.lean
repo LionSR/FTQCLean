@@ -107,27 +107,57 @@ noncomputable def fourthBranchLinear (R : Type) [Fintype R] [DecidableEq R]
     simp only [factoryWithFourth, beforeTail, afterTail, attach_smul, Matrix.mul_smul,
       Matrix.submatrix_smul, Pi.smul_apply, RingHom.id_apply]
 
+/-- Linear resource preparation through an actual SUM cut. -/
+noncomputable def fillReplacementLinear (e : Fin d ↪ I)
+    (before after : List (FeedbackGate I p)) (g : FeedbackGate I p) :
+    Matrix (Ports p g.ports) (Ports p g.ports) ℂ →ₗ[ℂ] (Word I p → ℂ) where
+  toFun := fourthReplacement p e before after g
+  map_add' K L := by
+    rw [fourthReplacement, Matrix.placeOn_add, Matrix.add_mulVec, Matrix.mulVec_add]
+    rfl
+  map_smul' c K := by
+    rw [RingHom.id_apply, fourthReplacement, Matrix.placeOn_smul, Matrix.smul_mulVec,
+      Matrix.mulVec_smul]
+    rfl
+
 /-- The linear map from a physical replacement on the declared ports
 to the complete fixed-record factory amplitude. -/
 noncomputable def replacementBranchLinear (R : Type) [Fintype R] [DecidableEq R]
     (α : Word I p) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
     (before after : List (FeedbackGate I p)) (g : FeedbackGate I p) (f : Word I p) :
     Matrix (Ports p g.ports) (Ports p g.ports) ℂ →ₗ[ℂ] Matrix (TailOutput R I p) R ℂ :=
-  (fourthBranchLinear p R α ha h₀ e f).comp
-    { toFun := fourthReplacement p e before after g
-      map_add' K L := by
-        rw [fourthReplacement, Matrix.placeOn_add, Matrix.add_mulVec, Matrix.mulVec_add]
-        rfl
-      map_smul' c K := by
-        rw [RingHom.id_apply, fourthReplacement, Matrix.placeOn_smul, Matrix.smul_mulVec,
-          Matrix.mulVec_smul]
-        rfl }
+  (fourthBranchLinear p R α ha h₀ e f).comp (fillReplacementLinear p e before after g)
 
 theorem replacementBranchLinear_apply (α : Word I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (before after : List (FeedbackGate I p))
     (g : FeedbackGate I p) (f : Word I p) (K : Matrix (Ports p g.ports) (Ports p g.ports) ℂ) :
     replacementBranchLinear p R α ha h₀ e before after g f K =
       factoryWithFourth p R α ha h₀ e (fourthReplacement p e before after g K) f := rfl
+
+omit [Fintype R] [DecidableEq R] in
+/-- Matrix-unit expansion for a linear fixed-record operator. -/
+theorem branch_matrixUnits {P O : Type} [Fintype P] [DecidableEq P]
+    (B : Matrix P P ℂ →ₗ[ℂ] Matrix O R ℂ) (K : Matrix P P ℂ) :
+    B K = ∑ z : P × P, K z.1 z.2 • B (Matrix.single z.1 z.2 1) := by
+  classical
+  have hK : K = ∑ z : P × P, K z.1 z.2 • Matrix.single z.1 z.2 1 := by
+    conv_lhs => rw [Matrix.matrix_eq_sum_single K]
+    rw [Fintype.sum_prod_type]
+    refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
+    rw [Matrix.smul_single, smul_eq_mul, mul_one]
+  conv_lhs => rw [hK]
+  simp only [map_sum, map_smul]
+
+omit [DecidableEq R] in
+/-- Coherent matrix-unit expansion of an unnormalized record. -/
+theorem branch_crossTerms {P O : Type} [Fintype P] [DecidableEq P]
+    (B : Matrix P P ℂ →ₗ[ℂ] Matrix O R ℂ) (K : Matrix P P ℂ) (ρ : Matrix R R ℂ) :
+    let A := fun z : P × P => K z.1 z.2 • B (Matrix.single z.1 z.2 1)
+    (KrausFamily.single (B K)).map ρ = ∑ z, ∑ z', A z * ρ * (A z')ᴴ := by
+  dsimp only
+  rw [KrausFamily.map_single, branch_matrixUnits B K]
+  simp only [Matrix.sum_mul, Matrix.conjTranspose_sum, Matrix.mul_sum]
+  exact Finset.sum_comm
 
 /-- Matrix-unit expansion on just the gate ports, before taking a
 norm or applying the branch to a density matrix. -/
@@ -137,15 +167,7 @@ theorem replacementBranch_matrixUnits (α : Word I p) (ha : Function.Injective �
     replacementBranchLinear p R α ha h₀ e before after g f K =
       ∑ z : Ports p g.ports × Ports p g.ports, K z.1 z.2 •
         replacementBranchLinear p R α ha h₀ e before after g f (Matrix.single z.1 z.2 1) := by
-  classical
-  have hK : K = ∑ z : Ports p g.ports × Ports p g.ports, K z.1 z.2 •
-      Matrix.single z.1 z.2 1 := by
-    conv_lhs => rw [Matrix.matrix_eq_sum_single K]
-    rw [Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-    rw [Matrix.smul_single, smul_eq_mul, mul_one]
-  conv_lhs => rw [hK]
-  simp only [map_sum, map_smul]
+  exact branch_matrixUnits _ K
 
 /-- For a fixed Kraus operator and record, every ordered pair of local
 matrix units contributes. In particular the reference coherences and
@@ -158,9 +180,6 @@ theorem replacementBranch_crossTerms (α : Word I p) (ha : Function.Injective α
     let A := fun z : Ports p g.ports × Ports p g.ports => K z.1 z.2 •
       B (Matrix.single z.1 z.2 1)
     (KrausFamily.single (B K)).map ρ = ∑ z, ∑ z', A z * ρ * (A z')ᴴ := by
-  dsimp only
-  rw [KrausFamily.map_single, replacementBranch_matrixUnits]
-  simp only [Matrix.sum_mul, Matrix.conjTranspose_sum, Matrix.mul_sum]
-  exact Finset.sum_comm
+  exact branch_crossTerms _ K ρ
 
 end FTQCLean.AharonovBenOr.PreparedFactory
