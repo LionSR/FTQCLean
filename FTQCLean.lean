@@ -51,6 +51,7 @@ import FTQCLean.FT.Threshold.StarCorrect
 import FTQCLean.FT.Threshold.SteaneVerification
 import FTQCLean.FT.Threshold.SteaneSyndromeRounds
 import FTQCLean.FT.Threshold.SteaneScheduledEC
+import FTQCLean.FT.Threshold.SteaneHadamardOverlap
 import FTQCLean.FT.Threshold.Threshold
 import FTQCLean.FT.Transversal
 import FTQCLean.ForMathlib.Coding.Hamming
