@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Tower.Tableau.Threshold
 import FTQCLean.FT.Tower.Steane.FrameLogical
 import FTQCLean.FT.Tower.Steane.WellFormed
+import FTQCLean.FT.Tower.Steane.CertFactor
 
 /-!
 # The threshold theorem for the Steane code
@@ -34,8 +35,8 @@ The fault tolerance, frame logic, tracking and well-formedness of the gadgets ar
 (`Steane.steane_isFT`, `Steane.steane_isFrameLogical`, `Steane.steane_isTracked`,
 `Steane.steane_isWellFormed`). The fault-free action of the fragments on encoded blocks enters
 through certificates per fragment at frame `0` (`Gadgets.TableauCert0`) whose
-detector-consistent records have trivial syndromes; this is `Steane.Certified`, the one
-hypothesis of the theorems below.
+detector-consistent records have trivial syndromes (`Steane.Certified`), proved by finite checks
+(`Steane.steane_certified`).
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Theorem 10.4 and its
 proof in Section 14.3, Sections 12.3 and 13.1 (the Steane code); Aliferis–Gottesman–Preskill,
@@ -48,6 +49,7 @@ quant-ph/0504218, §3–§5.
 
 ## Main statements
 
+* `FTQCLean.Tower.Steane.steane_certified`: the certificates exist.
 * `FTQCLean.Tower.Steane.steane_toleratesRate`: the threshold theorem for the Steane code.
 * `FTQCLean.Tower.Steane.totalVariationDistance_out_ideal_le`: the accuracy at level `l`.
 -/
@@ -62,6 +64,9 @@ at frame `0` (`Gadgets.TableauCert0`) whose detector-consistent records have tri
 def Certified : Prop :=
   ∃ Θ : steane.TableauCert0, (∀ k, Θ.R k ⊆ recR k) ∧ Θ.Rec ⊆ recEC
 
+/-- **The fault-free fragments of the Steane gadgets are certified** (`Steane.steaneCert`). -/
+theorem steane_certified : Certified := ⟨steaneCert, steaneCert_R, steaneCert_Rec⟩
+
 theorem cast_choose_exRecBound : (steane.exRecBound.choose 2 : ℝ) = 183921 := by
   rw [steane_exRecBound, Nat.choose_two_right]
   norm_num
@@ -71,10 +76,10 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out] {I : Type*} [Fintype I]
 /-- **The threshold theorem for the Steane code** (Gottesman, Theorem 10.4, `t = 1`): for every
 well-formed circuit `C₀`, the tower `k ↦ pauliModel (steane.compile^[k] C₀)` tolerates every
 rate `0 ≤ p < 1 / 183921` of adversarial local stochastic Pauli noise. -/
-theorem steane_toleratesRate (hcert : Certified) (C₀ : Circ Out) (hC₀ : C₀.frag.WellFormed)
+theorem steane_toleratesRate (C₀ : Circ Out) (hC₀ : C₀.frag.WellFormed)
     {p : ℝ} (hp : 0 ≤ p) (hθ : (183921 : ℝ) * p < 1) :
     ToleratesRate I (fun k => pauliModel (steane.compile^[k] C₀)) p := by
-  obtain ⟨Θ, hR, hRec⟩ := hcert
+  obtain ⟨Θ, hR, hRec⟩ := steane_certified
   exact Gadgets.toleratesRate_iterate_of_tableauCert0 steane_isWellFormed steane_isFT
     steane_isFrameLogical steane_isTracked Θ hR hRec C₀ hC₀ hp
     (by rwa [cast_choose_exRecBound])
@@ -83,12 +88,12 @@ theorem steane_toleratesRate (hcert : Certified) (C₀ : Circ Out) (hC₀ : C₀
 eq. (14.57), `t = 1`): for `0 ≤ p` with `183921 p ≤ 1`, any adversarial local stochastic Pauli
 noise of rates at most `p` on the level `l` circuit gives an output distribution within
 `|C₀| p (183921 p) ^ (2 ^ l - 1)` of the ideal output distribution of `C₀`. -/
-theorem totalVariationDistance_out_ideal_le (hcert : Certified) (C₀ : Circ Out)
+theorem totalVariationDistance_out_ideal_le (C₀ : Circ Out)
     (hC₀ : C₀.frag.WellFormed) {p : ℝ} (hp : 0 ≤ p) (hθ : (183921 : ℝ) * p ≤ 1) (l : ℕ)
     (ν : AdvNoise (pauliModel (steane.compile^[l] C₀)) I) (hν : ∀ L, ν.rate L ≤ p) :
     totalVariationDistance ν.out (pauliModel C₀).ideal ≤
       Fintype.card C₀.frag.Loc * (p * ((183921 : ℝ) * p) ^ (2 ^ l - 1)) := by
-  obtain ⟨Θ, hR, hRec⟩ := hcert
+  obtain ⟨Θ, hR, hRec⟩ := steane_certified
   have h := Gadgets.totalVariationDistance_out_ideal_le_iterate_of_tableauCert0
     steane_isWellFormed steane_isFT steane_isFrameLogical steane_isTracked Θ hR hRec C₀ hC₀ hp
     (by rwa [cast_choose_exRecBound]) l ν hν

@@ -34,6 +34,9 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
 
 open Finset Matrix
 
+set_option linter.unusedSectionVars false
+set_option linter.unusedDecidableInType false
+
 namespace FTQCLean.Tower.Tableau
 
 /-! ### Signs -/
@@ -85,6 +88,58 @@ theorem sgnBit_append (r r' : List ℕ) (u : ℕ → F2) :
 @[simp] theorem sgnBit_singleton (n : ℕ) (u : ℕ → F2) : sgnBit [n] u = u n := by
   simp [sgnBit]
 
+/-- A list of positions in which every position occurs an even number of times has sign bit `0`
+at every record. -/
+theorem sgnBit_eq_zero_of_even (r : List ℕ) (h : ∀ n ∈ r, r.count n % 2 = 0) (u : ℕ → F2) :
+    sgnBit r u = 0 := by
+  have key : ∀ r : List ℕ, sgnBit r u = ∑ n ∈ r.toFinset, (r.count n : F2) * u n := by
+    intro r
+    induction r with
+    | nil => simp
+    | cons a r ih =>
+      rw [show sgnBit (a :: r) u = u a + sgnBit r u by simp [sgnBit], ih]
+      by_cases ha : a ∈ r
+      · rw [List.toFinset_cons, Finset.insert_eq_of_mem (List.mem_toFinset.2 ha),
+          ← Finset.add_sum_erase _ _ (List.mem_toFinset.2 ha),
+          ← Finset.add_sum_erase _ (fun n => ((a :: r).count n : F2) * u n)
+            (List.mem_toFinset.2 ha)]
+        rw [List.count_cons_self]
+        have : ∑ x ∈ r.toFinset.erase a, ((r.count x : ℕ) : F2) * u x =
+            ∑ x ∈ r.toFinset.erase a, (((a :: r).count x : ℕ) : F2) * u x := by
+          refine Finset.sum_congr rfl fun x hx => ?_
+          have hxa : x ≠ a := Finset.ne_of_mem_erase hx
+          simp [Ne.symm hxa]
+        rw [this]
+        push_cast
+        ring
+      · rw [List.toFinset_cons, Finset.sum_insert (fun h => ha (List.mem_toFinset.1 h)),
+          List.count_cons_self, List.count_eq_zero_of_not_mem ha]
+        have : ∑ x ∈ r.toFinset, ((r.count x : ℕ) : F2) * u x =
+            ∑ x ∈ r.toFinset, (((a :: r).count x : ℕ) : F2) * u x := by
+          refine Finset.sum_congr rfl fun x hx => ?_
+          have hxa : x ≠ a := fun e => ha (e ▸ List.mem_toFinset.1 hx)
+          simp [Ne.symm hxa]
+        rw [this]
+        push_cast
+        ring
+  rw [key]
+  refine Finset.sum_eq_zero fun n hn => ?_
+  have h2 := h n (List.mem_toFinset.1 hn)
+  have : ((r.count n : ℕ) : F2) = 0 := by
+    rw [← Nat.mod_add_div (r.count n) 2, h2]
+    push_cast
+    rw [show (2 : F2) = 0 from rfl]
+    ring
+  rw [this, zero_mul]
+
+/-- Two lists of positions whose concatenation has every position an even number of times have
+the same sign bit at every record. -/
+theorem sgnBit_eq_of_even_append (r r' : List ℕ) (h : ∀ n ∈ r ++ r', (r ++ r').count n % 2 = 0)
+    (u : ℕ → F2) : sgnBit r u = sgnBit r' u := by
+  have h0 := sgnBit_eq_zero_of_even _ h u
+  rw [sgnBit_append] at h0
+  exact (CharTwo.add_eq_zero.1 h0)
+
 /-- A Pauli operator on `Q` with the sign `(-1)^{∑_{n ∈ r} u n}`, affine in the record `u` of a
 flat circuit (outcomes indexed by positions). -/
 structure SPauli (Q : Type) where
@@ -117,6 +172,35 @@ theorem Fixes.smul {e : SPauli Q} {u : ℕ → F2} {ψ : (Q → F2) → ℂ} (he
     e.Fixes u (c • ψ) := by
   unfold Fixes at *
   rw [mulVec_smul, he, smul_comm]
+
+/-- The signed Pauli operator `1` with no sign positions. -/
+def one : SPauli Q := ⟨1, []⟩
+
+/-- The product of a list of signed Pauli operators, the first factor leftmost. -/
+def prod (l : List (SPauli Q)) : SPauli Q := l.foldr mul one
+
+@[simp] theorem prod_nil : prod ([] : List (SPauli Q)) = one := rfl
+
+@[simp] theorem prod_cons (e : SPauli Q) (l : List (SPauli Q)) :
+    prod (e :: l) = e.mul (prod l) := rfl
+
+theorem fixes_one (u : ℕ → F2) (ψ : (Q → F2) → ℂ) : (one : SPauli Q).Fixes u ψ := by
+  simp [Fixes, one]
+
+/-- **Products of fixing operators fix.** -/
+theorem fixes_prod {l : List (SPauli Q)} {u : ℕ → F2} {ψ : (Q → F2) → ℂ}
+    (h : ∀ e ∈ l, e.Fixes u ψ) : (prod l).Fixes u ψ := by
+  induction l with
+  | nil => exact fixes_one u ψ
+  | cons e l ih =>
+    exact (h e List.mem_cons_self).mul (ih fun f hf => h f (List.mem_cons_of_mem _ hf))
+
+/-- Fixing depends on the sign positions only through their sign bit. -/
+theorem Fixes.of_sgnBit {e f : SPauli Q} {u : ℕ → F2} {ψ : (Q → F2) → ℂ} (he : e.Fixes u ψ)
+    (hp : e.p = f.p) (hr : sgnBit e.r u = sgnBit f.r u) : f.Fixes u ψ := by
+  unfold Fixes at *
+  rw [← hp, ← hr]
+  exact he
 
 /-- **A detector**: an operator with Pauli part `1` forces `ψ = 0` unless its sign bit is `0`. -/
 theorem Fixes.eq_zero_of_detector {e : SPauli Q} {u : ℕ → F2} {ψ : (Q → F2) → ℂ}

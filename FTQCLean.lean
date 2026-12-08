@@ -488,9 +488,15 @@ import FTQCLean.FT.Tower.NoiselessSimulation
 import FTQCLean.FT.Tower.Propagation
 import FTQCLean.FT.Tower.Rectangles
 import FTQCLean.FT.Tower.Reduction
+import FTQCLean.FT.Tower.Reflect.Cert
 import FTQCLean.FT.Tower.Reflect.Num
 import FTQCLean.FT.Tower.Reflect.Tableau
 import FTQCLean.FT.Tower.SingleFault
+import FTQCLean.FT.Tower.Steane.CertDet
+import FTQCLean.FT.Tower.Steane.CertEnc
+import FTQCLean.FT.Tower.Steane.CertFactor
+import FTQCLean.FT.Tower.Steane.CertGate
+import FTQCLean.FT.Tower.Steane.CertInput
 import FTQCLean.FT.Tower.Steane.Code
 import FTQCLean.FT.Tower.Steane.EC
 import FTQCLean.FT.Tower.Steane.ECCheck
@@ -513,6 +519,7 @@ import FTQCLean.FT.Tower.Tableau.Norm
 import FTQCLean.FT.Tower.Tableau.Run
 import FTQCLean.FT.Tower.Tableau.Signed
 import FTQCLean.FT.Tower.Tableau.Sound
+import FTQCLean.FT.Tower.Tableau.Target
 import FTQCLean.FT.Tower.Tableau.Threshold
 import FTQCLean.FT.Tower.Tableau.Unique
 import FTQCLean.FT.Tower.Threshold

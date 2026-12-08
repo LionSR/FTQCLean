@@ -28,8 +28,8 @@ data, for an arbitrary fragment and an arbitrary encoder, without computing an a
   one base configuration (Gottesman, Section 3.2: a complete stabilizer fixes one state up to a
   scalar).
 * **Detector-consistent records** (`Tableau.detRecords`). The records of a fragment at which
-  every element of its tableau run with Pauli part `±1` has the sign of its Pauli part. A record
-  at which the branch operator of the fragment does not annihilate the input is
+  every product of elements of its tableau run with Pauli part `±1` has the sign of its Pauli
+  part. A record at which the branch operator of the fragment does not annihilate the input is
   detector-consistent (`Tableau.mem_detRecords_of_ne_zero`), and so is the record corrected by
   the flip of an input frame (`Tableau.add_flipIn_mem_detRecords`) (Gottesman, Section 6.4:
   detectors are parities of outcomes fixed in the absence of faults).
@@ -44,7 +44,9 @@ data, for an arbitrary fragment and an arbitrary encoder, without computing an a
 * `FTQCLean.Tower.Tableau.SPauli.isEchelon_stabData`,
   `FTQCLean.Tower.Tableau.SPauli.fixes_stabData`.
 * `FTQCLean.Tower.Tableau.eq_junkMat_of_fixes`, `FTQCLean.Tower.Tableau.exists_junk_of_cert`.
-* `FTQCLean.Tower.Tableau.mem_detRecords_of_ne_zero`,
+* `FTQCLean.Tower.Tableau.factorCert_of_run`, `FTQCLean.Tower.Tableau.factorCert_of_target`.
+* `FTQCLean.Tower.Tableau.sgnBit_eq_zero_of_mem_detRecords`,
+  `FTQCLean.Tower.Tableau.mem_detRecords_of_ne_zero`,
   `FTQCLean.Tower.Tableau.add_flipIn_mem_detRecords`.
 -/
 
@@ -270,18 +272,22 @@ theorem exists_junk_of_cert (P : Frag Q) (a : J ↪ Q) (E : Matrix (Q → F2) (R
 
 
 /-- An element of a final tableau is *usable* for slices along the ancillas `a` if it acts
-trivially on the ancillas and belongs to the tableau run, or if it is a diagonal operator
-supported on the ancillas with phase `1` and no sign positions. -/
+trivially on the ancillas and has the Pauli part and the sign bits of a product of elements of
+the tableau run, or if it is a diagonal operator supported on the ancillas with phase `1` and no
+sign positions. -/
 def Usable (P : Frag Q) (a : J ↪ Q) (S : List (SPauli (Q ⊕ R))) (e : SPauli (Q ⊕ R)) : Prop :=
-  (e ∈ run (fragCirc P R) 0 S ∧ (∀ j, e.p.x (.inl (a j)) = 0) ∧ ∀ j, e.p.z (.inl (a j)) = 0) ∨
+  ((∃ l : List (SPauli (Q ⊕ R)), (∀ f ∈ l, f ∈ run (fragCirc P R) 0 S) ∧
+      (SPauli.prod l).p = e.p ∧ ∀ u, sgnBit (SPauli.prod l).r u = sgnBit e.r u) ∧
+      (∀ j, e.p.x (.inl (a j)) = 0) ∧ ∀ j, e.p.z (.inl (a j)) = 0) ∨
     (e.p.x = 0 ∧ e.p.phase = 0 ∧ e.r = [] ∧ ∀ q, (∀ j, Sum.inl (a j) ≠ q) → e.p.z q = 0)
 
 theorem Usable.fixes_slice {P : Frag Q} {a : J ↪ Q} {S : List (SPauli (Q ⊕ R))}
     {e : SPauli (Q ⊕ R)} (he : Usable P a S e) (t : P.Loc → F2) (E : Matrix (Q → F2) (R → F2) ℂ)
     (hE : ∀ e ∈ S, e.Fixes (posRec P t) (vec E)) (α : J → F2) :
     e.Fixes (posRec P t) (slice (a.trans Function.Embedding.inl) α (vec (P.locOp t * E))) := by
-  rcases he with ⟨hrun, hx, hz⟩ | ⟨hx, hph, hr, hz⟩
-  · exact (frag_sound P t S E hE e hrun).slice _ hx hz α
+  rcases he with ⟨⟨l, hl, hp, hr⟩, hx, hz⟩ | ⟨hx, hph, hr, hz⟩
+  · have h := SPauli.fixes_prod fun f hf => frag_sound P t S E hE f (hl f hf)
+    exact (h.of_sgnBit hp (hr _)).slice _ hx hz α
   · exact SPauli.fixes_slice_diag _ hx hph hr (fun q hq => hz q hq) _ α _
 
 /-- **A certificate of factorization from the tableau run**: diagonal operators `dg` and
@@ -316,6 +322,28 @@ theorem factorCert_of_run {r s : ℕ} (P : Frag Q) (a : J ↪ Q) (S : List (SPau
      z_c := hc.1
      c_c := hc.2.1
      W_c := hc.2.2 }⟩
+
+/-- **A certificate of factorization from the tableau run and a description of the output**:
+`Tableau.factorCert_of_run` with the output `W` described by the operators `dg` and `tr`
+themselves, and the diagonal constraints at the base configuration read off from them
+(`Tableau.SPauli.Fixes.diag`). -/
+theorem factorCert_of_target {r s : ℕ} (P : Frag Q) (a : J ↪ Q) (S : List (SPauli (Q ⊕ R)))
+    (E W : Matrix (Q → F2) (R → F2) ℂ) (t : P.Loc → F2)
+    (hE : ∀ e ∈ S, e.Fixes (posRec P t) (vec E))
+    (dg : Fin r → SPauli (Q ⊕ R)) (av : Fin r → F2) (tr : Fin s → SPauli (Q ⊕ R))
+    (rd : Fin s → Q ⊕ R → F2)
+    (hdu : ∀ i, Usable P a S (dg i)) (htu : ∀ j, Usable P a S (tr j))
+    (hdx : ∀ i, (dg i).p.x = 0) (hda : ∀ i, (dg i).p.phase = 2 * ((av i).val : ZMod 4))
+    (hcx : ∀ j k, rd j ⬝ᵥ (tr k).p.x = if j = k then 1 else 0)
+    (hzx : ∀ i j, (dg i).p.z ⬝ᵥ (tr j).p.x = 0)
+    (α : Q ⊕ R → Fin r → F2) (β : Q ⊕ R → Fin s → F2)
+    (hspan : ∀ q q', (∑ i, α q i * (dg i).p.z q') + ∑ j, β q j * rd j q' =
+      if q' = q then 1 else 0)
+    (hdW : ∀ i, (dg i).Fixes (posRec P t) (vec W)) (htW : ∀ j, (tr j).Fixes (posRec P t) (vec W))
+    (c : Q ⊕ R → F2) (hrc : ∀ j, rd j ⬝ᵥ c = 0) (hc : vec W c ≠ 0) :
+    Nonempty (FactorCert a (P.locOp t * E) W) :=
+  factorCert_of_run P a S E W t hE dg av tr rd hdu htu hdx hda hcx hzx α β hspan ⟨hdW, htW⟩ c
+    ⟨fun i => (hdW i).diag (hdx i) (av i) (hda i) c hc, hrc, hc⟩
 
 /-- The **generic junk state** of a fragment `P` on the input `E` with outputs `W t`: the ratio
 `tabJunk` at the base configuration of a chosen certificate of factorization, and `0` at a record
@@ -377,12 +405,21 @@ theorem sum_nsq_junk_mul {X : Type} [Fintype X] (P : Frag Q) (a : J ↪ Q)
 /-! ### Detector-consistent records -/
 
 /-- The **detector-consistent records** of a fragment `P` for the initial tableau `S`: the records
-at which every element of the tableau run of the flat circuit of `P` with Pauli part `1` has
-sign bit `0`, and every element with Pauli part `-1` has sign bit `1`. -/
+at which every product of elements of the tableau run of the flat circuit of `P` with Pauli part
+`1` has sign bit `0`, and every such product with Pauli part `-1` has sign bit `1`. -/
 def detRecords (P : Frag Q) (R : Type) [Fintype R] [DecidableEq R] (S : List (SPauli (Q ⊕ R))) :
     Set (P.Loc → F2) :=
-  {t | ∀ e ∈ run (fragCirc P R) 0 S, (e.p = 1 → sgnBit e.r (posRec P t) = 0) ∧
-    (e.p = -1 → sgnBit e.r (posRec P t) = 1)}
+  {t | ∀ l : List (SPauli (Q ⊕ R)), (∀ f ∈ l, f ∈ run (fragCirc P R) 0 S) →
+    ((SPauli.prod l).p = 1 → sgnBit (SPauli.prod l).r (posRec P t) = 0) ∧
+    ((SPauli.prod l).p = -1 → sgnBit (SPauli.prod l).r (posRec P t) = 1)}
+
+/-- **A detector vanishes on the detector-consistent records**: a product of elements of the
+tableau run with Pauli part `1` has sign bit `0`. -/
+theorem sgnBit_eq_zero_of_mem_detRecords {P : Frag Q} {S : List (SPauli (Q ⊕ R))}
+    {t : P.Loc → F2} (ht : t ∈ detRecords P R S) (l : List (SPauli (Q ⊕ R)))
+    (hl : ∀ f ∈ l, f ∈ run (fragCirc P R) 0 S) (hp : (SPauli.prod l).p = 1) :
+    sgnBit (SPauli.prod l).r (posRec P t) = 0 :=
+  (ht l hl).1 hp
 
 /-- **A record at which the branch operator does not annihilate the input is
 detector-consistent.** -/
@@ -395,13 +432,13 @@ theorem mem_detRecords_of_ne_zero (P : Frag Q) (S : List (SPauli (Q ⊕ R)))
     apply h
     ext y x
     simpa [vec] using congrFun h0 (Sum.elim y x)
-  intro e he
-  have hf := frag_sound P t S A hA e he
+  intro l hl
+  have hf := SPauli.fixes_prod fun f hf => frag_sound P t S A hA f (hl f hf)
   refine ⟨fun hp => ?_, fun hp => ?_⟩
-  · rcases F2.eq_zero_or_eq_one (sgnBit e.r (posRec P t)) with h0 | h1
+  · rcases F2.eq_zero_or_eq_one (sgnBit (SPauli.prod l).r (posRec P t)) with h0 | h1
     · exact h0
     · exact absurd (hf.eq_zero_of_detector hp h1) hv
-  · rcases F2.eq_zero_or_eq_one (sgnBit e.r (posRec P t)) with h0 | h1
+  · rcases F2.eq_zero_or_eq_one (sgnBit (SPauli.prod l).r (posRec P t)) with h0 | h1
     · exact absurd (hf.eq_zero_of_detector_neg hp h0) hv
     · exact h1
 
