@@ -122,11 +122,12 @@ theorem synProj_mulVec_of_mem {s' : κ → F2} {w : (ι → F2) → ℂ}
     | cons k l ih =>
       rw [List.map_cons, List.prod_cons, ← mulVec_mulVec, ih]
       by_cases h : ∀ k ∈ l, s k = s' k
-      · by_cases hk : s k = s' k <;>
-          simp [h, hk, measProj_mulVec_of_mem F hw]
-      · simp [h]
-  rw [synProj, key, funext_iff]
-  simp
+      · rw [ite_cond_eq_true _ _ (eq_true h), measProj_mulVec_of_mem F hw]
+        by_cases hk : s k = s' k <;> simp [h, hk]
+      · rw [ite_cond_eq_false _ _ (eq_false h), mulVec_zero]
+        simp [h]
+  rw [synProj, key]
+  simp [funext_iff]
 
 omit [DecidableEq lam] [Fintype κ] [DecidableEq κ] in
 /-- A Pauli operator passes through the measurement of a generator, changing the outcome by its
@@ -138,11 +139,10 @@ theorem measProj_mul_toMatrix (k : κ) (b : F2) (E : Pauli ι) :
   have hc : toMatrix (F.gen k) * toMatrix E =
       (-1 : ℂ) ^ (F.syndrome E k).val • (toMatrix E * toMatrix (F.gen k)) := by
     rw [GenPauli.toMatrix_mul_comm, ← syndrome_apply, phaseChar_toPhase]
-    rcases F2.eq_zero_or_eq_one (Pauli.syndrome F.gen E k) with h | h <;>
-      simp [h, F2.toPhase, show (1 : F2).val = 1 from rfl]
   have hs : (-1 : ℂ) ^ (b + F.syndrome E k).val = (-1) ^ b.val * (-1) ^ (F.syndrome E k).val := by
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-      rcases F2.eq_zero_or_eq_one (F.syndrome E k) with h | h <;> rw [h] <;> decide
+      rcases F2.eq_zero_or_eq_one (F.syndrome E k) with h | h <;> rw [h] <;>
+      simp [show (1 + 1 : F2) = 0 from rfl, show (1 : F2).val = 1 from rfl]
   rw [measProj, measProj, Matrix.smul_mul, Matrix.mul_smul, add_mul, mul_add, Matrix.one_mul,
     Matrix.mul_one, Matrix.smul_mul, hc, smul_smul, Matrix.mul_smul, hs]
 
