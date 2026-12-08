@@ -465,3 +465,13 @@ import FTQCLean.FT.MeasurementFree.LevelReduction
 import FTQCLean.Stabilizer.GraphMeasurement
 import FTQCLean.Stabilizer.LCEquivalence
 import FTQCLean.Stabilizer.MBQCCluster
+import FTQCLean.FT.Assumptions.ErrorClass
+import FTQCLean.FT.Assumptions.SelfSimilarLayout
+import FTQCLean.FT.Assumptions.SpreadGadgets
+import FTQCLean.Quantum.Channel.Capacity
+import FTQCLean.Quantum.Channel.NoCloningCapacity
+import FTQCLean.Quantum.Code.ApproximateQEC
+import FTQCLean.Quantum.Code.OperatorQEC
+import FTQCLean.Quantum.NoiselessSubsystem
+import FTQCLean.Stabilizer.BaconShorExtraction
+import FTQCLean.Stabilizer.DegenerateHashing
