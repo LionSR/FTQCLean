@@ -84,9 +84,8 @@ theorem steaneEnc_isometry (f : Symp (Fin 7) F2) : (steaneEnc f)ᴴ * steaneEnc 
 
 /-- The row of `|0…0⟩` of the encoding isometry: only `|0̄⟩` has amplitude there. -/
 theorem steaneV_zero (w : F2) : steaneV 0 w = if w = 0 then c8 else 0 := by
-  fin_cases w
-  · simp [steaneV]
-  · have h : ZMod.val (1 : F2) = 1 := rfl
-    simp [steaneV, h]
+  by_cases hw : w = 0
+  · subst hw; simp [steaneV]
+  · simp [steaneV, hw]
 
 end FTQCLean.Tower.Steane
