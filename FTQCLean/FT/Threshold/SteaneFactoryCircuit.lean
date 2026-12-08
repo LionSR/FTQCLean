@@ -78,7 +78,7 @@ theorem encoder_fault_run (b : Bool) (l : EncoderLoc) (F : l.Error) :
     · simpa [v, vacuum, damagedEncoder, encoded, cnot_split] using drop (n.val + 1) (F.val *ᵥ v) v
     · simpa [v, vacuum, damagedEncoder, encoded, cnot_split] using drop (n.val + 1) v (F.val *ᵥ v)
 
-private theorem delta_product {ι α : Type} [Fintype ι] [DecidableEq α]
+theorem delta_product {ι α : Type} [Fintype ι] [DecidableEq α]
     (u v : ι → α) : (∏ j, if u j = v j then (1 : ℂ) else 0) = if u = v then 1 else 0 := by
   classical
   by_cases h : u = v
@@ -116,7 +116,7 @@ noncomputable def checkCX : Matrix Cell Cell ℂ :=
   let g := CliffordGate.CNOT false true Bool.false_ne_true
   ((StabGate.cliffLayer g).kraus StabGate.ev default).submatrix bitPair bitPair
 
-private theorem checkCX_entry (p q : Cell) : checkCX p q = if q = cx p then 1 else 0 := by
+theorem checkCX_entry (p q : Cell) : checkCX p q = if q = cx p then 1 else 0 := by
   simp only [checkCX, StabGate.kraus_cliffLayer, CliffordGate.toMatrix, Clifford.cnot,
     Matrix.submatrix_apply, Matrix.of_apply]
   have he : bitPair p = Function.update (bitPair q) true (q.2 + q.1) ↔ p = cx q := by

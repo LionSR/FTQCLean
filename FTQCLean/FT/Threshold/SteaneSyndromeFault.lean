@@ -115,7 +115,7 @@ theorem ideal_preserves (a : Axis) (m : Word) {ψ d : Ket} (hψ : ψ ∈ code.co
   · exact (errorSpan ψ).smul_mem _ (act_mem h ψ)
   · exact (errorSpan ψ).zero_mem
 
-private theorem wt_left_right (x z : Word) :
+theorem wt_left_right (x z : Word) :
     (Pauli.ofX x : Pauli Wire).weight ≤ (xz x z).weight ∧
     (Pauli.ofZ z : Pauli Wire).weight ≤ (xz x z).weight := by
   simp only [GenPauli.weight_eq_card_support]

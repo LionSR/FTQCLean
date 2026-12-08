@@ -20,7 +20,7 @@ namespace Steane713.Syndrome.Layout.ThreeRound
 
 def dataBitFlip : Matrix F2 F2 ℂ := Matrix.of fun a b => if a = b + 1 then 1 else 0
 
-private theorem onWire_flip (i : Wire) :
+theorem onWire_flip (i : Wire) :
     (onWire i dataBitFlip).val = Pauli.toMatrix (Pauli.X i) := by
   ext t s
   change Qubit.onSite i dataBitFlip t s = _
