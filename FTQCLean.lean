@@ -1,4 +1,5 @@
 import FTQCLean.Binary.F2
+import FTQCLean.Cert.Checker
 import FTQCLean.Circuit.Dem
 import FTQCLean.Circuit.KrausMarginals
 import FTQCLean.Circuit.Loss
@@ -33,9 +34,10 @@ import FTQCLean.Clifford.Tableau
 import FTQCLean.Codes.Classical.Hamming743
 import FTQCLean.Codes.Classical.HammingGF4
 import FTQCLean.Codes.Classical.Small
+import FTQCLean.Codes.Quantum.Code422ErasureRecovery
+import FTQCLean.Codes.Quantum.MagicFactories
 import FTQCLean.Codes.Quantum.ReedMuller
 import FTQCLean.Codes.Quantum.Small
-import FTQCLean.Codes.Quantum.Code422ErasureRecovery
 import FTQCLean.Codes.Quantum.SurfaceCodes
 import FTQCLean.Codes.Quantum.SurfaceSeamBulkSignal
 import FTQCLean.Codes.Quantum.SurfaceSeamMerge
@@ -58,11 +60,16 @@ import FTQCLean.FT.AharonovBenOr.CoherentRate
 import FTQCLean.FT.AharonovBenOr.FourierSyndrome
 import FTQCLean.FT.AharonovBenOr.OpeningFaults
 import FTQCLean.FT.AharonovBenOr.PolynomialCSS
+import FTQCLean.FT.AharonovBenOr.PolynomialCorrection
+import FTQCLean.FT.AharonovBenOr.PolynomialCorrectionRange
 import FTQCLean.FT.AharonovBenOr.PolynomialErasure
+import FTQCLean.FT.AharonovBenOr.PolynomialFeedbackCircuit
+import FTQCLean.FT.AharonovBenOr.PolynomialFourierDual
 import FTQCLean.FT.AharonovBenOr.PolynomialSyndromeCircuit
 import FTQCLean.FT.AharonovBenOr.PolynomialToffoli
 import FTQCLean.FT.AharonovBenOr.ProbabilisticSimulation
 import FTQCLean.FT.AharonovBenOr.SpreadBudget
+import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.Peierls
 import FTQCLean.FT.Counting.RectangleExpansion
@@ -178,11 +185,13 @@ import FTQCLean.Stabilizer.Basic
 import FTQCLean.Stabilizer.BivariateBicycle
 import FTQCLean.Stabilizer.Bounds
 import FTQCLean.Stabilizer.CSS
+import FTQCLean.Stabilizer.CWS
 import FTQCLean.Stabilizer.ColorCode
 import FTQCLean.Stabilizer.Concatenation
 import FTQCLean.Stabilizer.Distance
 import FTQCLean.Stabilizer.EAQECC
 import FTQCLean.Stabilizer.Equivalence
+import FTQCLean.Stabilizer.Floquet
 import FTQCLean.Stabilizer.Frame
 import FTQCLean.Stabilizer.GF4
 import FTQCLean.Stabilizer.Generators
@@ -195,6 +204,7 @@ import FTQCLean.Stabilizer.Hilbert.Detection
 import FTQCLean.Stabilizer.Hilbert.Encoder
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
 import FTQCLean.Stabilizer.Hilbert.Sectors
+import FTQCLean.Stabilizer.Homological
 import FTQCLean.Stabilizer.Logical
 import FTQCLean.Stabilizer.MacWilliams
 import FTQCLean.Stabilizer.Normalizer
@@ -206,9 +216,3 @@ import FTQCLean.Stabilizer.Syndrome
 import FTQCLean.Symplectic.Basic
 import FTQCLean.Symplectic.Reindex
 import FTQCLean.Symplectic.Weight
-import FTQCLean.Cert.Checker
-import FTQCLean.Codes.Quantum.MagicFactories
-import FTQCLean.FT.ConstantOverhead
-import FTQCLean.Stabilizer.CWS
-import FTQCLean.Stabilizer.Floquet
-import FTQCLean.Stabilizer.Homological

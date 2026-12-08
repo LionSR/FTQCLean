@@ -1,0 +1,75 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
+
+\title{Ideal coherent feedback and the shared-selector spread obstruction}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Verdict.} The raw-record feedback table has an exact
+bounded-arity realization. The shared-selector realization fails the
+single-fault spread-one requirement even for one row of the actual
+minimum-weight table. This is an obstruction to substituting this
+realization in the published correction schedule.
+
+\section{Ideal bounded-arity realization}
+Fix a candidate raw record \(k\), with field coordinates indexed by
+\(i\). For a retained raw record \(r\), compute
+\[
+  P_k(r)=\prod_i\prod_{b\in\mathbb F_p,\ b\ne k_i}(r_i-b).
+\]
+The value is zero off \(k\), and \(P_k(k)\ne0\). A SUM into a clean
+factor qudit, a one-qudit shift, and a multiplication-add gate into
+a fresh prefix qudit implement each factor. Reverse the factor
+calculation before reusing that scratch. For coordinate \(i\), a
+multiplication-add gate into the data qudit adds
+\(P_k(r)\delta(k)_i/P_k(k)\), with a separate qudit holding the constant.
+Reverse the comparison after the data updates. Processing all finite
+rows serially realizes the fixed correction table by taking
+\(\delta(k)=-\operatorname{leader}(k)\). Every ideal row restores all
+workspace for the next row. This uses the arithmetic gates in
+published \S4.2~\cite{abo}.
+
+\section{A local fault on the selector}
+The row schedule has a one-qudit wait between the comparison and
+the updates. On an input with \(r\ne k\), replace this single wait by
+the dit shift \(P_k(k)\). Each update now adds \(\delta(k)_i\) as
+though the row matched. The final reverse comparison touches no data
+qudit, so it leaves these shifts on the row output.
+
+For \(p=5\), use the four nonzero nodes, the degree-one evaluation
+code, the actual minimum-weight table, and the nonmatching zero
+record. Choose the row \(k_i=\alpha_i^2\). Its leader is nonzero because
+the quadratic word does not come from a polynomial of degree at most
+one. The leader lies in the degree-two evaluation code by coset
+agreement. That code has minimum distance two, so the single selector
+fault changes at least two data qudits regardless of the decoder's tie
+choice.
+
+\section{Remaining source obligation}
+Published \S4.10 computes the reported correction in separate
+ancilla blocks for the separate output coordinates. Section 4.11 adds
+coordinate-local indications and conditional replacements using a
+zero code block. The witness concerns the shared selector above.
+A proof of the published schedule requires physical allocation for
+the separate report blocks and a fault-support calculation that
+includes their extraction, workspace and conditional replacements.
+
+\section{Lean artifacts}
+\path{correctionSchedule_matrix} and \path{scheduledFeedbackChannel_eq}
+give the exact arbitrary-reference ideal semantics.
+\path{rowSelectorFault_data} proves the single-wait calculation.
+\path{tests/AharonovBenOrPolynomialFeedbackCircuit.lean} verifies the
+\(\mathbb F_5\) instance with the actual table.
+
+\begin{thebibliography}{1}
+\bibitem{abo}
+D.~Aharonov and M.~Ben-Or.
+Fault-Tolerant Quantum Computation with Constant Error Rate.
+\emph{SIAM Journal on Computing}, 38(4):1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{DOI link}.
+\end{thebibliography}
+\end{document}
