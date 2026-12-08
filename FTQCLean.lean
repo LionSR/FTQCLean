@@ -26,6 +26,7 @@ import FTQCLean.Clifford.Matrix.Group
 import FTQCLean.Clifford.Matrix.Quotient
 import FTQCLean.Clifford.Matrix.Stabilizer
 import FTQCLean.Clifford.PauliAut
+import FTQCLean.Clifford.QuditClifford
 import FTQCLean.Clifford.Tableau
 import FTQCLean.Codes.Classical.Hamming743
 import FTQCLean.Codes.Classical.HammingGF4
@@ -34,8 +35,10 @@ import FTQCLean.Codes.Quantum.ReedMuller
 import FTQCLean.Codes.Quantum.Small
 import FTQCLean.Codes.Quantum.TransversalCCZ
 import FTQCLean.Codes.Quantum.TransversalInstances
+import FTQCLean.FT.AFT
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.Peierls
+import FTQCLean.FT.EastinKnill
 import FTQCLean.FT.FowlerThreshold
 import FTQCLean.FT.Gadgets
 import FTQCLean.FT.GateTeleportation
@@ -102,12 +105,15 @@ import FTQCLean.Quantum.Code.Erasure
 import FTQCLean.Quantum.Code.Singleton
 import FTQCLean.Quantum.Register.Basic
 import FTQCLean.Quantum.Register.Support
+import FTQCLean.Semantics.CircuitBridge
 import FTQCLean.Stabilizer.Basic
 import FTQCLean.Stabilizer.BivariateBicycle
 import FTQCLean.Stabilizer.Bounds
 import FTQCLean.Stabilizer.CSS
+import FTQCLean.Stabilizer.ColorCode
 import FTQCLean.Stabilizer.Concatenation
 import FTQCLean.Stabilizer.Distance
+import FTQCLean.Stabilizer.EAQECC
 import FTQCLean.Stabilizer.Equivalence
 import FTQCLean.Stabilizer.Frame
 import FTQCLean.Stabilizer.GF4
