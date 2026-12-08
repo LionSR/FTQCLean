@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.EndpointPairing
 import FTQCLean.Codes.Quantum.ToricPairDecoding
 import Mathlib.Data.List.Nodup
 
@@ -35,64 +36,19 @@ def matchingCost (ps : List (Site L × Site L)) : ℕ :=
 def matchingSyndrome (ps : List (Site L × Site L)) : Site L → F2 :=
   (ps.map fun p => pairSyndrome p.1 p.2).sum
 
-private theorem take_endpoint (hL : 2 ≤ L) {ps : List (Site L × Site L)} {x : Site L}
-    (hx : x ∈ endpoints ps) : ∃ y qs,
-      (endpoints ps).Perm (x :: y :: endpoints qs) ∧
-      ps.length = qs.length + 1 ∧
-      matchingCost ps = pairCost x y + matchingCost qs ∧
-      matchingSyndrome ps = pairSyndrome x y + matchingSyndrome qs := by
-  obtain ⟨⟨u, v⟩, hp, hv⟩ := List.mem_flatMap.mp hx
-  have hp' := List.perm_cons_erase hp
-  let qs := ps.erase (u, v)
-  have he : (endpoints ps).Perm (u :: v :: endpoints qs) :=
-    hp'.flatMap_right (fun p : Site L × Site L => [p.1, p.2])
-  have hc : matchingCost ps = pairCost u v + matchingCost qs := by
-    simpa only [matchingCost, List.map_cons, List.sum_cons] using
-      (hp'.map (fun p : Site L × Site L => pairCost p.1 p.2)).sum_eq
-  have hs : matchingSyndrome ps = pairSyndrome u v + matchingSyndrome qs := by
-    simpa only [matchingSyndrome, List.map_cons, List.sum_cons] using
-      (hp'.map (fun p : Site L × Site L => pairSyndrome p.1 p.2)).sum_eq
-  rcases List.mem_cons.mp hv with rfl | hv
-  · exact ⟨v, qs, he, hp'.length_eq, hc, hs⟩
-  · have h := List.mem_singleton.mp hv
-    subst x
-    refine ⟨u, qs, he.trans (.swap _ _ _), hp'.length_eq, ?_, ?_⟩
-    · rw [hc, pairCost_comm hL u v]
-    · rw [hs, show pairSyndrome u v = pairSyndrome v u from add_comm _ _]
-
 /-- Shorten any list of paths to a pairing of distinct odd endpoints with no greater cost.
 A repeated vertex in one pair drops out. A vertex shared by two pairs joins their other ends. -/
 theorem exists_nodup_pairing (hL : 2 ≤ L) (ps : List (Site L × Site L)) :
     ∃ qs, (endpoints qs).Nodup ∧ matchingSyndrome qs = matchingSyndrome ps ∧
       matchingCost qs ≤ matchingCost ps := by
-  by_cases hn : (endpoints ps).Nodup
-  · exact ⟨ps, hn, rfl, le_rfl⟩
-  rw [List.nodup_iff_count_le_one, not_forall] at hn
-  obtain ⟨x, hx⟩ := hn
-  obtain ⟨a, rs, hp, hlen, hc, hs⟩ := take_endpoint hL
-    (List.count_pos_iff.mp (show 0 < (endpoints ps).count x by omega))
-  by_cases ha : a = x
-  · subst a
-    obtain ⟨qs, hq, hsq, hcq⟩ := exists_nodup_pairing hL rs
-    refine ⟨qs, hq, ?_, by omega⟩
-    simpa only [hs, pairSyndrome, F2.vec_add_self, zero_add] using hsq
-  · have hx' := List.perm_iff_count.mp hp x
-    simp only [List.count_cons_self, List.count_cons_of_ne ha] at hx'
-    obtain ⟨b, ts, _, htlen, hct, hst⟩ := take_endpoint hL
-      (List.count_pos_iff.mp (show 0 < (endpoints rs).count x by omega))
-    let joined := (a, b) :: ts
-    have hshort : joined.length < ps.length := by simp only [joined, List.length_cons]; omega
-    obtain ⟨qs, hq, hsq, hcq⟩ := exists_nodup_pairing hL joined
-    refine ⟨qs, hq, hsq.trans ?_, hcq.trans ?_⟩
-    · change pairSyndrome a b + matchingSyndrome ts = _
-      rw [hs, hst, ← add_assoc, show pairSyndrome x a = pairSyndrome a x from add_comm _ _,
-        pairSyndrome_add]
-    · change pairCost a b + matchingCost ts ≤ _
-      have hd := pairCost_triangle hL a x b
-      rw [pairCost_comm hL a x] at hd
-      omega
-termination_by ps.length
-decreasing_by all_goals omega
+  apply EndpointPairing.normalize id (fun p : Site L × Site L => pairCost p.1 p.2)
+    (fun _ => Nat.zero_le _) _ _ ps
+  · intro p
+    exact ⟨p.swap,rfl,pairCost_comm hL _ _⟩
+  · rintro ⟨x,a⟩ ⟨y,b⟩ eq
+    change x = y at eq
+    subst y
+    exact ⟨(a,b),rfl,(pairCost_comm hL x a) ▸ pairCost_triangle hL a x b⟩
 
 /-- The two incident vertices of a horizontal or vertical HGP qubit. -/
 def edgeEnds : Edge L → Site L × Site L
@@ -150,15 +106,8 @@ theorem nodup_defects (s : Site L → F2) : (defects s).Nodup :=
   ((List.nodup_finRange L).product (List.nodup_finRange L)).filter _
 
 private theorem matchingSyndrome_count (ps : List (Site L × Site L)) (v : Site L) :
-    matchingSyndrome ps v = ((endpoints ps).count v : F2) := by
-  induction ps with
-  | nil => rfl
-  | cons p ps ih =>
-    rcases p with ⟨a, b⟩
-    change ((Pi.single a 1 : Site L → F2) v + (Pi.single b 1 : Site L → F2) v) +
-      matchingSyndrome ps v = ((a :: b :: endpoints ps).count v : F2)
-    by_cases ha : a = v <;> by_cases hb : b = v <;>
-      simp [ih, ha, hb, Ne.symm, add_comm, add_assoc]
+    matchingSyndrome ps v = ((endpoints ps).count v : F2) :=
+  EndpointPairing.syndrome_count id ps v
 
 /-- Every measured defect belongs to exactly one pair and no other vertex is used. -/
 def IsPerfectPairing (s : Site L → F2) (ps : List (Site L × Site L)) : Prop :=
@@ -217,7 +166,14 @@ private theorem exists_enumerated_of_perm (hL : 2 ≤ L) (vs : List (Site L))
     | cons p ps => simp [endpoints] at hp
   | cons x xs =>
     rw [hvs] at hp
-    obtain ⟨y, rs, hr, _, hc, _⟩ := take_endpoint hL (hp.mem_iff.mpr List.mem_cons_self)
+    obtain ⟨⟨u,y⟩,rs,hu,hr,_,hc,_⟩ := EndpointPairing.take_endpoint id
+      (fun p : Site L × Site L => pairCost p.1 p.2)
+      (fun p => ⟨p.swap,rfl,pairCost_comm hL _ _⟩) (ps := ps) (x := x)
+      (hp.mem_iff.mpr List.mem_cons_self)
+    change u = x at hu
+    subst u
+    change (endpoints ps).Perm (x :: y :: endpoints rs) at hr
+    change matchingCost ps = pairCost x y + matchingCost rs at hc
     have ht := (hr.symm.trans hp).cons_inv
     have hy := ht.mem_iff.mp List.mem_cons_self
     have hr' := (ht.trans (List.perm_cons_erase hy)).cons_inv
