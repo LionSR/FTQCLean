@@ -160,7 +160,8 @@ noncomputable def round (HX : Matrix (Fin rX) ι F2) (HZ : Matrix (Fin rZ) ι F2
   (List.ofFn fun k => checkOp HX HZ ((checkOrder rX rZ).symm k)).map CircuitInstr.mpp
 
 /-- The transversal CNOT layer, block `false` controlling block `true`. -/
-noncomputable def cnotLayer (ι : Type*) [Fintype ι] [DecidableEq ι] : List (CliffordGate (Bool × ι)) :=
+noncomputable def cnotLayer (ι : Type*) [Fintype ι] [DecidableEq ι] :
+    List (CliffordGate (Bool × ι)) :=
   (Finset.univ : Finset ι).toList.reverse.map fun i =>
     CliffordGate.CNOT (false, i) (true, i) (by simp)
 
@@ -198,11 +199,13 @@ omit [Fintype ι] [DecidableEq ι] in
 private theorem noncommProd_eq_prod_toList {α β : Type*} [Monoid β] (s : Finset α) (f : α → β)
     (comm) : s.noncommProd f comm = (s.toList.map f).prod := by
   classical
-  have key : ∀ (t : Finset α) (_ : t = s) (c : (t : Set α).Pairwise fun a b => Commute (f a) (f b)),
+  have key : ∀ (t : Finset α) (_ : t = s)
+      (c : (t : Set α).Pairwise fun a b => Commute (f a) (f b)),
       t.noncommProd f c = s.noncommProd f comm := by
     rintro t rfl c
     rfl
-  rw [← key s.toList.toFinset (Finset.toList_toFinset s) (by rw [Finset.toList_toFinset]; exact comm),
+  rw [← key s.toList.toFinset (Finset.toList_toFinset s)
+      (by rw [Finset.toList_toFinset]; exact comm),
     Finset.noncommProd_toFinset _ _ _ (Finset.nodup_toList s)]
 
 theorem cliffordAut_cnotLayer :
@@ -235,55 +238,81 @@ theorem meas_inj {t t' : Fin 3} {q q' : CheckIdx rX rZ} :
   · rintro ⟨rfl, rfl⟩
     rfl
 
+omit [Fintype ι] [DecidableEq ι] in
 theorem measPauli_round (k : Fin (numMeas (round HX HZ))) :
     measPauli (round HX HZ) k =
-      checkOp HX HZ ((checkOrder rX rZ).symm ⟨k.val, by simpa using k.isLt⟩) := by
-  rw [round, measPauli_map_mpp]
-  simp
+      checkOp HX HZ ((checkOrder rX rZ).symm ⟨k.val, by simpa using k.isLt⟩) :=
+  (measPauli_map_mpp _ k).trans (by simp)
 
+omit [Fintype ι] [DecidableEq ι] in
 theorem measStep_round (k : Fin (numMeas (round HX HZ))) :
     (measStep (round HX HZ) k).val = k.val :=
   measStep_map_mpp _ k
 
-/-- The `k`-th measurement of a round, as a measurement index of `round`. -/
+/-- The measurement of check `q` within one round. -/
 noncomputable def roundIdx (q : CheckIdx rX rZ) : Fin (numMeas (round HX HZ)) :=
   ⟨checkOrder rX rZ q, by simp⟩
 
-/-- Every measurement of `circuit` measures its check, and the Clifford gates before it are the
-transversal CNOT in the last round and trivial before. -/
-theorem measPauli_meas (t : Fin 3) (q : CheckIdx rX rZ) :
-    measPauli (circuit HX HZ) (meas HX HZ t q) = checkOp HX HZ q ∧
-      cliffordPrefix (circuit HX HZ) (measStep (circuit HX HZ) (meas HX HZ t q)).val =
-        if t = 2 then PauliAut.transversalCNOT ι else 1 := by
-  have hP : measPauli (round HX HZ) (roundIdx HX HZ q) = checkOp HX HZ q := by
-    rw [measPauli_round]
-    simp [roundIdx]
-  have hS : (measStep (round HX HZ) (roundIdx HX HZ q)).val = checkOrder rX rZ q :=
-    measStep_round _ _ _
-  have hq := (checkOrder rX rZ q).isLt
-  fin_cases t
-  · obtain ⟨h1, h2⟩ := measPauli_measStep_append_left _ _ (meas HX HZ 0 q) (roundIdx HX HZ q)
-      (by simp [meas, roundIdx])
-    refine ⟨h1.trans hP, ?_⟩
-    rw [circuit, h2, hS, cliffordPrefix_append_of_le _ _ (by simp; omega)]
-    simp [cliffordPrefix_round, cliffordAut_round]
-  · obtain ⟨h1, h2⟩ := measPauli_measStep_append_right _ _ (meas HX HZ 1 q)
-      ⟨checkOrder rX rZ q, by simp [numMeas_append]; omega⟩ (by simp [meas])
-    obtain ⟨h3, h4⟩ := measPauli_measStep_append_left _ _ _ (roundIdx HX HZ q) rfl
-    refine ⟨h1.trans (h3.trans hP), ?_⟩
-    rw [circuit, h2, h4, hS, cliffordPrefix_length_add,
-      cliffordPrefix_append_of_le _ _ (by simp; omega)]
-    simp [cliffordPrefix_round, cliffordAut_round]
-  · obtain ⟨h1, h2⟩ := measPauli_measStep_append_right _ _ (meas HX HZ 2 q)
-      ⟨numChecks rX rZ + checkOrder rX rZ q, by simp [numMeas_append]; omega⟩
-      (by simp [meas]; ring)
-    obtain ⟨h3, h4⟩ := measPauli_measStep_append_right _ _ _
-      ⟨checkOrder rX rZ q, by simp [numMeas_append]; omega⟩ (by simp)
-    obtain ⟨h5, h6⟩ := measPauli_measStep_append_right _ _ _ (roundIdx HX HZ q)
-      (by simp [roundIdx])
-    refine ⟨h1.trans (h3.trans (h5.trans hP)), ?_⟩
-    rw [circuit, h2, h4, h6, hS, cliffordPrefix_length_add, cliffordPrefix_length_add,
-      cliffordPrefix_length_add]
-    simp [cliffordPrefix_round, cliffordAut_round, cliffordAut_cnotLayer]
+omit [Fintype ι] [DecidableEq ι] in
+theorem measPauli_roundIdx (q : CheckIdx rX rZ) :
+    measPauli (round HX HZ) (roundIdx HX HZ q) = checkOp HX HZ q := by
+  rw [measPauli_round]
+  simp [roundIdx]
 
+omit [Fintype ι] [DecidableEq ι] in
+theorem measStep_roundIdx (q : CheckIdx rX rZ) :
+    (measStep (round HX HZ) (roundIdx HX HZ q)).val = checkOrder rX rZ q :=
+  measStep_round _ _ _
+
+theorem measPauli_meas_zero (q : CheckIdx rX rZ) :
+    measPauli (circuit HX HZ) (meas HX HZ 0 q) = checkOp HX HZ q ∧
+      cliffordPrefix (circuit HX HZ) (measStep (circuit HX HZ) (meas HX HZ 0 q)).val = 1 := by
+  have hq := (checkOrder rX rZ q).isLt
+  obtain ⟨h1, h2⟩ := measPauli_measStep_append_left _ _ (meas HX HZ 0 q) (roundIdx HX HZ q)
+    (by simp [meas, roundIdx])
+  refine ⟨h1.trans (measPauli_roundIdx _ _ _), ?_⟩
+  rw [show (measStep (circuit HX HZ) (meas HX HZ 0 q)).val = checkOrder rX rZ q from
+    h2.trans (measStep_roundIdx _ _ _)]
+  exact (cliffordPrefix_append_of_le _ _ (by simp)).trans (cliffordPrefix_round _ _ _)
+
+theorem measPauli_meas_one (q : CheckIdx rX rZ) :
+    measPauli (circuit HX HZ) (meas HX HZ 1 q) = checkOp HX HZ q ∧
+      cliffordPrefix (circuit HX HZ) (measStep (circuit HX HZ) (meas HX HZ 1 q)).val = 1 := by
+  have hq := (checkOrder rX rZ q).isLt
+  let m₁ : Fin (numMeas (round HX HZ ++ ((cnotLayer ι).map CircuitInstr.gate ++ round HX HZ))) :=
+    ⟨checkOrder rX rZ q, by simp [numMeas_append]; omega⟩
+  obtain ⟨h1, h2⟩ := measPauli_measStep_append_right _ _ (meas HX HZ 1 q) m₁ (by simp [meas, m₁])
+  obtain ⟨h3, h4⟩ := measPauli_measStep_append_left _ _ m₁ (roundIdx HX HZ q) rfl
+  refine ⟨h1.trans (h3.trans (measPauli_roundIdx _ _ _)), ?_⟩
+  rw [show (measStep (circuit HX HZ) (meas HX HZ 1 q)).val =
+      (round HX HZ).length + checkOrder rX rZ q from
+      h2.trans (by rw [h4, measStep_roundIdx])]
+  refine (cliffordPrefix_length_add _ _ _).trans ?_
+  rw [cliffordPrefix_append_of_le _ _ (by simp), cliffordPrefix_round, cliffordAut_round,
+    one_mul]
+
+theorem measPauli_meas_two (q : CheckIdx rX rZ) :
+    measPauli (circuit HX HZ) (meas HX HZ 2 q) = checkOp HX HZ q ∧
+      cliffordPrefix (circuit HX HZ) (measStep (circuit HX HZ) (meas HX HZ 2 q)).val =
+        PauliAut.transversalCNOT ι := by
+  have hq := (checkOrder rX rZ q).isLt
+  let m₁ : Fin (numMeas (round HX HZ ++ ((cnotLayer ι).map CircuitInstr.gate ++ round HX HZ))) :=
+    ⟨numChecks rX rZ + checkOrder rX rZ q, by simp [numMeas_append]⟩
+  let m₂ : Fin (numMeas ((cnotLayer ι).map CircuitInstr.gate ++ round HX HZ)) :=
+    ⟨checkOrder rX rZ q, by simp [numMeas_append]⟩
+  obtain ⟨h1, h2⟩ := measPauli_measStep_append_right _ _ (meas HX HZ 2 q) m₁
+    (by simp [meas, m₁]; ring)
+  obtain ⟨h3, h4⟩ := measPauli_measStep_append_right _ _ m₁ m₂ (by simp [m₁, m₂])
+  obtain ⟨h5, h6⟩ := measPauli_measStep_append_right _ _ m₂ (roundIdx HX HZ q)
+    (by simp [m₂, roundIdx])
+  refine ⟨h1.trans (h3.trans (h5.trans (measPauli_roundIdx _ _ _))), ?_⟩
+  rw [show (measStep (circuit HX HZ) (meas HX HZ 2 q)).val = (round HX HZ).length +
+      ((round HX HZ).length + (((cnotLayer ι).map CircuitInstr.gate).length +
+        checkOrder rX rZ q)) from h2.trans (by rw [h4, h6, measStep_roundIdx])]
+  refine (cliffordPrefix_length_add _ _ _).trans ?_
+  rw [cliffordPrefix_length_add, cliffordPrefix_length_add, cliffordPrefix_round,
+    cliffordAut_round, cliffordAut_cnotLayer]
+  simp
+
+end TransversalCNOTDem
 end TransversalCNOTDem

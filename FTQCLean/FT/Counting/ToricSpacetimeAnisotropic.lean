@@ -44,27 +44,31 @@ satisfies `∑_{i ≠ j at x} u i g i ≤ ρ g j` and `g ≥ 1`, then the walks 
 theorem sum_walks_some_le {ends : ι → V × V} {A : Finset ι} (u g : ι → ℝ)
     (hu : ∀ i, 0 ≤ u i) (hg : ∀ i ∈ A, 1 ≤ g i) {ρ : ℝ}
     (cert : ∀ j ∈ A, ∀ x, Incident ends j x →
-      ∑ i ∈ A.filter (fun i => Incident ends i x ∧ some j ≠ some i), u i * g i ≤ ρ * g j) :
+      ∑ i ∈ A.filter (fun i => Incident ends i x ∧ i ≠ j), u i * g i ≤ ρ * g j) :
     ∀ (n : ℕ) {x : V} {j : ι}, j ∈ A → Incident ends j x →
       ∑ l ∈ walks ends A n x (some j), (l.map u).prod ≤ ρ ^ n * g j
   | 0, _, _, hj, _ => by simp [walks, hg _ hj]
   | n + 1, x, j, hjA, hj => by
     rw [walks]
+    have hfilter : A.filter (fun i => Incident ends i x ∧ some j ≠ some i) =
+        A.filter fun i => Incident ends i x ∧ i ≠ j :=
+      filter_congr fun _ _ => by simp [eq_comm]
+    rw [hfilter]
     have nonneg (l : List ι) : 0 ≤ (l.map u).prod :=
       List.prod_nonneg fun a ha => by
         obtain ⟨i, _, rfl⟩ := List.mem_map.mp ha
         exact hu i
-    calc _ ≤ ∑ i ∈ A.filter (fun i => Incident ends i x ∧ some j ≠ some i),
+    calc _ ≤ ∑ i ∈ A.filter (fun i => Incident ends i x ∧ i ≠ j),
           ∑ l ∈ (walks ends A n (other ends i x) (some i)).image (List.cons i), (l.map u).prod :=
           sum_biUnion_le_sum_of_nonneg _ _ _ nonneg
-      _ ≤ ∑ i ∈ A.filter (fun i => Incident ends i x ∧ some j ≠ some i),
+      _ ≤ ∑ i ∈ A.filter (fun i => Incident ends i x ∧ i ≠ j),
           u i * (ρ ^ n * g i) := by
           refine sum_le_sum fun i hi => ?_
           refine (sum_image_le_sum_of_nonneg _ _ _ nonneg).trans ?_
           simp only [List.map_cons, List.prod_cons, ← mul_sum]
           exact mul_le_mul_of_nonneg_left (sum_walks_some_le u g hu hg cert n
             (mem_filter.mp hi).1 (incident_other ends i x)) (hu i)
-      _ = ρ ^ n * ∑ i ∈ A.filter (fun i => Incident ends i x ∧ some j ≠ some i), u i * g i := by
+      _ = ρ ^ n * ∑ i ∈ A.filter (fun i => Incident ends i x ∧ i ≠ j), u i * g i := by
           rw [mul_sum]
           exact sum_congr rfl fun i _ => by ring
       _ ≤ ρ ^ n * (ρ * g j) := by
@@ -73,7 +77,7 @@ theorem sum_walks_some_le {ends : ι → V × V} {A : Finset ι} (u g : ι → �
           rcases (le_or_gt 0 ρ) with hρ | hρ
           · exact pow_nonneg hρ _
           · exfalso
-            have hsum : 0 ≤ ∑ i ∈ A.filter (fun i => Incident ends i x ∧ some j ≠ some i),
+            have hsum : 0 ≤ ∑ i ∈ A.filter (fun i => Incident ends i x ∧ i ≠ j),
                 u i * g i := sum_nonneg fun i hi =>
               mul_nonneg (hu i) (by linarith [hg i (mem_filter.mp hi).1])
             have := cert j hjA x hj
@@ -86,7 +90,7 @@ theorem sum_walks_some_le {ends : ι → V × V} {A : Finset ι} (u g : ι → �
 theorem sum_walks_none_le {ends : ι → V × V} {A : Finset ι} (u g : ι → ℝ)
     (hu : ∀ i, 0 ≤ u i) (hg : ∀ i ∈ A, 1 ≤ g i) {ρ : ℝ}
     (cert : ∀ j ∈ A, ∀ x, Incident ends j x →
-      ∑ i ∈ A.filter (fun i => Incident ends i x ∧ some j ≠ some i), u i * g i ≤ ρ * g j)
+      ∑ i ∈ A.filter (fun i => Incident ends i x ∧ i ≠ j), u i * g i ≤ ρ * g j)
     (n : ℕ) (x : V) :
     ∑ l ∈ walks ends A (n + 1) x none, (l.map u).prod ≤
       ρ ^ n * ∑ i ∈ A.filter (fun i => Incident ends i x), u i * g i := by
@@ -139,7 +143,7 @@ theorem sum_le_of_cycle_witness_weighted [Fintype ι] [Finite V] (ends : ι → 
     (A : Finset ι) (good : ∀ i ∈ A, (ends i).1 ≠ (ends i).2) (u g : ι → ℝ)
     (hu : ∀ i, 0 ≤ u i) (hg : ∀ i ∈ A, 1 ≤ g i) {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ : ρ < 1)
     (cert : ∀ j ∈ A, ∀ x, Incident ends j x →
-      ∑ i ∈ A.filter (fun i => Incident ends i x ∧ some j ≠ some i), u i * g i ≤ ρ * g j)
+      ∑ i ∈ A.filter (fun i => Incident ends i x ∧ i ≠ j), u i * g i ≤ ρ * g j)
     (w : Finset ι → ℝ) (hw : ∀ F, 0 ≤ w F) (bad : Finset ι → Prop) [DecidablePred bad]
     (heavy : Finset ι → Finset ι → Prop) [∀ C, DecidablePred (heavy C)] {L : ℕ} (hL : 1 ≤ L)
     (witness : ∀ F, bad F → ∃ C ⊆ A, IsSimpleCycle ends C ∧ L ≤ C.card ∧ heavy C F)
@@ -182,9 +186,11 @@ theorem sum_le_of_cycle_witness_weighted [Fintype ι] [Finite V] (ends : ι → 
     _ = ∑ ℓ ∈ Ico L (Fintype.card ι + 1), ρ ^ (ℓ - 1) * (2 * ∑ i ∈ A, u i * g i) := by
         rw [sum_product]
         refine sum_congr rfl fun ℓ _ => ?_
+        dsimp only
         rw [← mul_sum, sum_sum_incident ends A good]
     _ = 2 * (∑ i ∈ A, u i * g i) * ∑ ℓ ∈ Ico L (Fintype.card ι + 1), ρ ^ (ℓ - 1) := by
-        rw [mul_comm, sum_mul]
+        rw [mul_sum]
+        exact sum_congr rfl fun _ _ => mul_comm (G := ℝ) _ _
     _ ≤ 2 * (∑ i ∈ A, u i * g i) * (ρ ^ (L - 1) / (1 - ρ)) := by
         refine mul_le_mul_of_nonneg_left (sum_pow_pred_le hρ0 hρ hL) ?_
         have : 0 ≤ ∑ i ∈ A, u i * g i := sum_nonneg fun i hi =>
@@ -220,7 +226,7 @@ theorem card_readout_incident_le_two (x : Fin (T + 1) × Site L) :
       · rcases hi with ⟨h, _⟩ | ⟨h, _⟩
         · exact mem_union_left _ (mem_filter.mpr ⟨mem_univ _, h⟩)
         · exact mem_union_right _ (mem_filter.mpr ⟨mem_univ _, h⟩)
-      · rcases hi with ⟨_, h⟩ | ⟨_, h⟩ <;> rw [h]
+      · rcases hi with ⟨_, h⟩ | ⟨_, h⟩ <;> rw [show w = v from Prod.ext h.1 h.2]
   calc _ ≤ _ := card_le_card sub
     _ ≤ (S₁ ∪ S₂).card := card_image_le
     _ ≤ S₁.card + S₂.card := card_union_le _ _
@@ -259,9 +265,9 @@ theorem stepCertificate (hL : 2 ≤ L) {a b xh xv ρ : ℝ} (ha : 0 ≤ a) (hb :
     (hxh : 0 ≤ xh) (hxv : 0 ≤ xv)
     (c₁ : 3 * a * xh + 2 * b * xv ≤ ρ * xh) (c₂ : 4 * a * xh + b * xv ≤ ρ * xv)
     (j : Location L T) (x : Fin (T + 1) × Site L) (hj : LabelledCycles.Incident linkEnds j x) :
-    ∑ i ∈ univ.filter (fun i => LabelledCycles.Incident linkEnds i x ∧ some j ≠ some i),
+    ∑ i ∈ univ.filter (fun i => LabelledCycles.Incident linkEnds i x ∧ i ≠ j),
       linkWeight a b i * linkWeight xh xv i ≤ ρ * linkWeight xh xv j := by
-  set s := univ.filter fun i => LabelledCycles.Incident linkEnds i x ∧ some j ≠ some i
+  set s := univ.filter fun i => LabelledCycles.Incident linkEnds i x ∧ i ≠ j
   have prod (i : Location L T) : linkWeight a b i * linkWeight xh xv i =
       linkWeight (a * xh) (b * xv) i := by
     rcases i with _ | _ <;> rfl
@@ -272,12 +278,12 @@ theorem stepCertificate (hL : 2 ≤ L) {a b xh xv ρ : ℝ} (ha : 0 ≤ a) (hb :
       (univ.filter fun i => i.isLeft ∧ LabelledCycles.Incident linkEnds i x).erase j := by
     intro i hi
     simp only [s, mem_filter, mem_univ, true_and, mem_erase] at hi ⊢
-    exact ⟨fun h => hi.1.2 (by rw [h]), hi.2, hi.1.1⟩
+    exact ⟨hi.1.2, hi.2, hi.1.1⟩
   have hR' : s.filter (fun i => ¬i.isLeft) ⊆
       (univ.filter fun i => ¬i.isLeft ∧ LabelledCycles.Incident linkEnds i x).erase j := by
     intro i hi
     simp only [s, mem_filter, mem_univ, true_and, mem_erase] at hi ⊢
-    exact ⟨fun h => hi.1.2 (by rw [h]), hi.2, hi.1.1⟩
+    exact ⟨hi.1.2, hi.2, hi.1.1⟩
   have cL := card_le_card hL'
   have cR := card_le_card hR'
   have pa : 0 ≤ a * xh := mul_nonneg ha hxh

@@ -137,6 +137,81 @@ theorem sum_conj_restrictLin (he : Function.Injective e) {D : Finset Q}
 
 end Restrict
 
+/-! ### Trace preservation of circuits with records -/
+
+section Circuits
+
+universe u
+
+/-- Decidable equality of the locations of `n` circuits in a row. -/
+@[instance_reducible] def SeqLoc.decEq (L : Type u) [DecidableEq L] :
+    (n : ℕ) → DecidableEq (SeqLoc L n)
+  | 0 => fun a => (show PEmpty from a).elim
+  | n + 1 => @instDecidableEqSum _ _ (SeqLoc.decEq L n) _
+
+instance (L : Type u) [DecidableEq L] (n : ℕ) : DecidableEq (SeqLoc L n) := SeqLoc.decEq L n
+
+variable {Q ι : Type*} [Fintype Q] [DecidableEq Q] [Fintype ι] [DecidableEq ι]
+
+/-- **A trace-preserving circuit with records.** For every choice of trace-preserving CP maps at
+the locations, given by Kraus operators supported on the qubits of the locations, the Kraus
+operators of the circuit, over all its records `r` and all choices `a` of a Kraus operator per
+location, form a trace-preserving family. -/
+def IsTPGadget {T L : Type*} [Fintype T] [Fintype L] [DecidableEq L]
+    (G : T → LocGadget Q L (Matrix (ι → F2) (ι → F2) ℂ)) : Prop :=
+  ∀ (A : L → Type) [∀ l, Fintype (A l)] (K : ∀ l, A l → Matrix (Q → F2) (Q → F2) ℂ),
+    (∀ l, ∑ a, (K l a)ᴴ * K l a = 1) →
+    (∀ r l a, ManyBody.IsSupportedOn (K l a) ((G r).supp l)) →
+    ∑ r, ∑ a : (∀ l, A l), ((G r).krausOp K a)ᴴ * (G r).krausOp K a = 1
+
+theorem sum_conj_mul_of_tp₂ {X Y Z I J₁ J₂ : Type*} [Fintype Y] [Fintype Z] [Fintype I]
+    [Fintype J₁] [Fintype J₂] [DecidableEq Y] (f : I → Matrix Y X ℂ)
+    (g : I → J₁ → J₂ → Matrix Z Y ℂ) (hg : ∀ i, ∑ j₁, ∑ j₂, (g i j₁ j₂)ᴴ * g i j₁ j₂ = 1) :
+    ∑ i, ∑ j₁, ∑ j₂, (g i j₁ j₂ * f i)ᴴ * (g i j₁ j₂ * f i) = ∑ i, (f i)ᴴ * f i := by
+  have h := sum_conj_mul_of_tp f (fun i (p : J₁ × J₂) => g i p.1 p.2) fun i => by
+    rw [Fintype.sum_prod_type]; exact hg i
+  simpa only [Fintype.sum_prod_type] using h
+
+/-- The Kraus operators of a circuit after another split into those of the two parts. -/
+theorem sum_krausOp_then {L₁ L₂ : Type*} [Fintype L₁] [DecidableEq L₁] [Fintype L₂]
+    [DecidableEq L₂] (A : LocGadget Q L₁ (Matrix (ι → F2) (ι → F2) ℂ))
+    (B : LocGadget Q L₂ (Matrix (ι → F2) (ι → F2) ℂ)) (Aty : L₁ ⊕ L₂ → Type)
+    [∀ l, Fintype (Aty l)] (K : ∀ l, Aty l → Matrix (Q → F2) (Q → F2) ℂ) :
+    ∑ a : (∀ l, Aty l), ((thenGadget A B).krausOp K a)ᴴ * (thenGadget A B).krausOp K a =
+      ∑ a₁ : (∀ l, Aty (Sum.inl l)), ∑ a₂ : (∀ l, Aty (Sum.inr l)),
+        (B.krausOp (fun l => K (Sum.inr l)) a₂ * A.krausOp (fun l => K (Sum.inl l)) a₁)ᴴ *
+          (B.krausOp (fun l => K (Sum.inr l)) a₂ * A.krausOp (fun l => K (Sum.inl l)) a₁) := by
+  rw [← (Equiv.sumPiEquivProdPi Aty).symm.sum_comp, Fintype.sum_prod_type]
+  rfl
+
+/-- **Trace preservation of one circuit after another**, the second chosen from the records of
+the first. -/
+theorem IsTPGadget.then {T₁ T₂ L₁ L₂ : Type*} [Fintype T₁] [Fintype T₂] [Nonempty T₂]
+    [Fintype L₁] [DecidableEq L₁] [Fintype L₂] [DecidableEq L₂]
+    {A : T₁ → LocGadget Q L₁ (Matrix (ι → F2) (ι → F2) ℂ)}
+    {B : T₁ → T₂ → LocGadget Q L₂ (Matrix (ι → F2) (ι → F2) ℂ)} (hA : IsTPGadget A)
+    (hB : ∀ r, IsTPGadget (B r)) :
+    IsTPGadget fun p : T₁ × T₂ => thenGadget (A p.1) (B p.1 p.2) := by
+  intro Aty _ K hK hS
+  rw [Fintype.sum_prod_type]
+  simp only [sum_krausOp_then]
+  have h1 : ∀ r₁, ∑ r₂ : T₂, ∑ a₁ : (∀ l, Aty (Sum.inl l)), ∑ a₂ : (∀ l, Aty (Sum.inr l)),
+      ((B r₁ r₂).krausOp (fun l => K (Sum.inr l)) a₂ *
+        (A r₁).krausOp (fun l => K (Sum.inl l)) a₁)ᴴ *
+      ((B r₁ r₂).krausOp (fun l => K (Sum.inr l)) a₂ *
+        (A r₁).krausOp (fun l => K (Sum.inl l)) a₁) =
+      ∑ a₁ : (∀ l, Aty (Sum.inl l)), ((A r₁).krausOp (fun l => K (Sum.inl l)) a₁)ᴴ *
+        (A r₁).krausOp (fun l => K (Sum.inl l)) a₁ := fun r₁ => by
+    rw [Finset.sum_comm]
+    exact sum_conj_mul_of_tp₂ _ (fun _ r₂ a₂ => (B r₁ r₂).krausOp (fun l => K (Sum.inr l)) a₂)
+      fun _ => hB r₁ (fun l => Aty (Sum.inr l)) (fun l => K (Sum.inr l)) (fun l => hK _)
+        fun r₂ l a => hS (r₁, r₂) (Sum.inr l) a
+  simp only [h1]
+  exact hA (fun l => Aty (Sum.inl l)) (fun l => K (Sum.inl l)) (fun l => hK _)
+    fun r₁ l a => hS (r₁, Classical.arbitrary T₂) (Sum.inl l) a
+
+end Circuits
+
 end AncCircuit
 
 end PauliFrame
