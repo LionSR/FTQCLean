@@ -50,7 +50,8 @@ theorem copyClock_ideal (visits : List (J × I)) :
     eval (copyClock p visits) = eval (addressedExtraction (p := p) visits) :=
   AddressedIdle.eval_clock _ _
 
-private theorem copy_address (visits : List (J × I)) :
+/-- The labelled clock uses the original extraction gates and their ports. -/
+theorem copy_address (visits : List (J × I)) :
     addressedExtraction (p := p) visits = visits.map (copyGate p) := by
   simp [addressedExtraction, RepeatedExtraction.extractionSchedule, Function.comp_def]
 
