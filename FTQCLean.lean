@@ -600,3 +600,12 @@ import FTQCLean.FT.Tower.AdaptiveDecoder
 import FTQCLean.FT.Tower.AdaptiveThreshold
 import FTQCLean.FT.Tower.QuantumLocal
 import FTQCLean.FT.Tower.QuantumLocalTower
+import FTQCLean.FT.BaconShorCircuits
+import FTQCLean.FT.ExactSynthesis.GridProblem
+import FTQCLean.FT.ExactSynthesis.ZRotation
+import FTQCLean.FT.GeneralCode.DistillationGadget
+import FTQCLean.FT.Tower.InputBorn
+import FTQCLean.FT.Tower.InputSteane
+import FTQCLean.FT.Tower.MagicTower
+import FTQCLean.FT.VerifiedCat
+import FTQCLean.Quantum.Channel.FlaggedMixtureConverse
