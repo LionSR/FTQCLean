@@ -36,12 +36,20 @@ inductive Initializer (e : Fin d ↪ I) where
   | finalWorkspace (lane : I) (s : WorkspaceSite (Bool × I) p)
   | scratch (i : I)
 
-private def resourceBlock : SourceResource ⊕ ProbeResource → Fin 5
+/-- Physical block number of one of the five resources. -/
+def resourceBlock : SourceResource ⊕ ProbeResource → Fin 5
   | .inl .first => 0
   | .inl .second => 1
   | .inr .third => 2
   | .inr .fourth => 3
   | .inl .spare => 4
+
+/-- Recover the resource of a physical block number. -/
+def blockResource : Fin 5 → SourceResource ⊕ ProbeResource :=
+  ![.inl .first, .inl .second, .inr .third, .inr .fourth, .inl .spare]
+
+@[simp] theorem resourceBlock_blockResource (b : Fin 5) :
+    resourceBlock (blockResource b) = b := by fin_cases b <;> rfl
 
 /-- Hardware label of the initializer in the literal native list. -/
 def Initializer.step {e : Fin d ↪ I} : Initializer p e → Schedule.Step I p

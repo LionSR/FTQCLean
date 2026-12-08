@@ -52,7 +52,8 @@ local instance finalFintypeLaneNonflag :
 local instance finalFintypeSpare : Fintype (SpareBank I p) := inferInstance
 local instance finalFintypeRest : Fintype Rest := inferInstance
 
-private def wires : Words ≃ Basis where
+/-- Identify the four addressed output words with their physical swap-grid sites. -/
+def wires : Words ≃ Basis where
   toFun a := ElementarySwap.withScratch p (FlaggedCoupling.pack p a.2.1.1 a.1 a.2.1.2) a.2.2
   invFun t := (fun i => t (i, some .data),
     ((fun i => t (i, some .reject), fun i => t (i, some .target)), fun i => t (i, none)))

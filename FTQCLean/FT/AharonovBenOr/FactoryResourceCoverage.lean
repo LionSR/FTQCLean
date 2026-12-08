@@ -143,7 +143,7 @@ def IsResource (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (t : Occurrence p (nativeSchedule p α ha h₀ e)) : Prop :=
   (resourceSlice p (nativeSegments p α ha h₀ e)).Contains p t
 
-private theorem occurrence_exists (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+theorem occurrence_exists (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (t : Occurrence p (nativeSchedule p α ha h₀ e))
     (h : IsResource p α ha h₀ e t) : ∃ b j, occurrence p α ha h₀ e b j = t := by
   obtain ⟨k, rfl⟩ := Slice.at_exists p _ t h
@@ -167,6 +167,31 @@ private theorem occurrence_operation (α : W) (ha : Function.Injective α)
   rw [List.getElem_of_eq (resource_labels p α ha h₀ e), List.getElem_map]
   rw [(laneTick p b t).getElem_position]
   exact congrArg (label p e (coordinates (Fin 5))[b.val]) (getElem_localBody p t)
+
+/-- The physical label at a seed Fourier tick of a resource block. -/
+theorem seed_operation (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) (b : BlockTick) (j : Fin (seedSites e).length) :
+    operation p (occurrence p α ha h₀ e b (.seed j)) =
+      .seedFourier (coordinates (Fin 5))[b.val] (seedSites e)[j.val] :=
+  occurrence_operation p α ha h₀ e b (.seed j)
+
+/-- The physical label at one addressed fill gate. -/
+theorem fill_operation (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) (b : BlockTick) (j : Fin (Fill p α ha h₀ e).length) :
+    operation p (occurrence p α ha h₀ e b (.fill j)) =
+      .fill (coordinates (Fin 5))[b.val] (Fill p α ha h₀ e)[j.val] :=
+  occurrence_operation p α ha h₀ e b (.fill j)
+
+open scoped Classical in
+/-- Both seed and nonseed resource allocations are the native birth
+of the coordinate named by their tick. -/
+theorem allocation_operation (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) (b : BlockTick) (j : Fin (coordinates I).length) :
+    let k := (coordinates (Fin 5))[b.val]
+    let i := (coordinates I)[j.val]
+    operation p (occurrence p α ha h₀ e b (.allocate j)) =
+      if i ∈ Set.range e then .initializeSeed k i else .initializeResource k i :=
+  occurrence_operation p α ha h₀ e b (.allocate j)
 
 private theorem label_birth {d : ℕ} (e : Fin d ↪ I) (b : Fin 5) (u : LocalStep p I) :
     birth p (label p e b u) = match u with

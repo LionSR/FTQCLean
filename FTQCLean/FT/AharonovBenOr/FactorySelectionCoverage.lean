@@ -55,13 +55,13 @@ noncomputable def selectionOccurrence (α : W) (ha : Function.Injective α) (h�
     Occurrence p (nativeSchedule p α ha h₀ e) :=
   (selectionSlice p _).at p ⟨j.val, by simpa only [nativeSegments, List.length_map] using j.isLt⟩
 
-private theorem scratchOccurrence_exists (α : W) (ha : Function.Injective α)
+theorem scratchOccurrence_exists (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (t : Occurrence p (nativeSchedule p α ha h₀ e))
     (h : IsScratch p α ha h₀ e t) : ∃ j, scratchOccurrence p α ha h₀ e j = t := by
   obtain ⟨j, rfl⟩ := Slice.at_exists p _ t h
   exact ⟨⟨j.val, by simpa only [nativeSegments, List.length_map] using j.isLt⟩, rfl⟩
 
-private theorem selectionOccurrence_exists (α : W) (ha : Function.Injective α)
+theorem selectionOccurrence_exists (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (t : Occurrence p (nativeSchedule p α ha h₀ e))
     (h : IsSelection p α ha h₀ e t) : ∃ j, selectionOccurrence p α ha h₀ e j = t := by
   obtain ⟨j, rfl⟩ := Slice.at_exists p _ t h
