@@ -1,0 +1,168 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{Located single faults in the final paired factory tail}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+In the final stage of journal \S4.13.1, each paired predicate computes
+its indication on a private lane. The elementary controlled
+replacement uses that lane's physical flag and its own scratch.
+First consider two alternative fault locations. One is an addressed
+arithmetic gate in a resident paired predicate lane. The other is
+one of the eleven elementary swap gates at a coordinate. A replacement
+is an arbitrary linear operator confined to the declared ports.
+All earlier resource and interaction locations are ideal.
+
+\section{Predicate and replacement locations}
+
+For a predicate fault, the original paired probe remains live. All
+intact lanes have flag zero on any probe pair in the ideal accepting
+support. At the faulty lane \(j\), the flag can take any field value.
+The actual elementary schedule uses that value and retains its scratch.
+At every other coordinate the zero flag and clean scratch make
+the elementary update exactly the identity. The matrix on this
+support therefore equals the literal cell \(j\) schedule.
+
+For a fault during elementary replacement, the existing addressed-gate
+transfer gives a residual after the ideal schedule supported on the
+first, spare, flag and scratch ports of one cell. The intact compiler
+provides zero flags on the input support. The same local schedule
+identity now confines the product of this residual and the ideal
+schedule to the charged cell. The location theorem identifies the
+cell containing the ports of the replaced gate.
+
+\section{The unnormalized retained output}
+
+The first-block ket may be any separated ket. The spare, probes,
+and live reference can be in an arbitrary coherent joint payload
+supported on passing probe pairs. Fix all output registers except
+the first block. Coherently summing over the incoming spare, flag
+and scratch words gives a first-block matrix supported on the
+charged coordinate. Its nonzero entries between agreeing configurations
+depend only on the two first-block dits there. Report selection
+reads the actual output flag and is independent of the remaining
+first-block word. A branch with nonzero flag or scratch outside
+the charged coordinate has zero amplitude.
+
+\noindent\leanid{branch_outputSlice}\\
+states this contract for every field-valued report.
+
+\noindent\leanid{factoryBranch_outputSlice}\\
+instantiates the theorem using the physical five-block probe circuit.
+It supplies the clean encoded zero first ket and the admissible
+coherent payload, so the retained block differs by an operator on
+at most one site. Reports can be nonzero in these two cases.
+
+\section{Final copy SUM locations}
+
+The final copy network copies each dit of both labelled probes into each
+resident lane. Split the actual addressed list at the unique replaced SUM.
+On every nonzero computational matrix entry, the original and copied probe
+dits agree with the incoming words away from the single labelled source dit.
+The two incoming words belong to the zero-label and double-degree probe
+codes. Every raw lane therefore passes the paired predicate with its single
+shared-coordinate budget, even if it has a different faulty dit from another
+lane. This uses support on the codes themselves at the input. An input
+which was already one coordinate from the codes has a different budget.
+
+\noindent\leanid{copyBranch_mulVec}\\
+composes the exact faulty copy matrix with the resident predicate bank,
+the elementary swap and the projector on the actual final flag word. The
+all-accept branch keeps both data words and appends clean swap scratch.
+Every other final report has zero amplitude. The unnormalized all-accept
+amplitude retains all coherent paths through the copies and any live
+reference. The probability follows from the replacement instrument's own
+normalization when one is supplied.
+
+\noindent\leanid{nativeCopyBranch_clean_blocks}\\
+instantiates the branch on the native earlier five-block circuit. It gives
+the clean zero-label factor on both data blocks and factors the live
+reference out of the modified probe and bank coefficient.
+
+\section{Coverage of the partial location index}
+
+\noindent\leanid{LocatedFault.branch}\\
+indexes the available physical branch operators for third and fourth probe
+preparation, the preliminary copying and predicate checks, an addressed
+weighted coupling cell, final copying, the final predicate and the
+elementary replacement. It also includes native source preparation in
+blocks one, two and five and the four forward head operations. These branches
+have hypotheses and conclusions
+specific to their locations. For example, the two copy cases have a common
+zero-amplitude theorem for every final report other than all-accept.
+A complete elementary location certificate still needs the inverse rotation fault contract and any preparation,
+readout and idle
+locations outside the declared schedules. The weighted coupling proof
+charges the entire addressed cell. Its elementary native decomposition
+and location accounting are separate obligations. The branch results by
+themselves supply no retry-rate or whole-factory threshold theorem.
+
+\section{Native source preparations for blocks one, two and five}
+
+The one-fault construction of journal \S4.13.1 prepares five independent
+resources with an encoder that can spread a fault. Replace one seed Fourier
+or one scheduled fill SUM in one of blocks one, two or five by an arbitrary
+operator on its ports. The remaining preparation and verification locations
+run ideally. There is no locality hypothesis on the resulting faulty block.
+
+At fixed output words of the two probe interactions, the computational
+probe fixes a coset of the zero-label code for the first ket. This uses the
+clean partner in the first SUM. The third word fixes a coset in the rotated
+basis because its initial resource is clean and the fourth word enables the
+ideal controlled SUM. Within the rotated coset the first amplitudes are
+proportional to a single Fourier character. Undoing the weighted rotation
+gives a scalar multiple of the zero-label state with paired dit and phase
+displacements. The accepting predicate bounds their union by one site.
+
+\noindent\leanid{nativeSource_selected_supported}\\
+fixes the actual final flag word, both probe records, the other data word,
+and the live workspace. In an accepting record it applies the one-site
+contract to the retained first block. In a rejecting record caused by a
+fault in block one or two the swap selects the clean fifth block. If the
+fault is in block five, both probe records from the first four blocks lie
+in their codes, so the rejecting branch has zero amplitude. The reference
+remains in the unnormalized branch.
+
+Journal \S4.13.2 treats the case where more than one fault is allowed. The
+lower-level verified preparations supply the five resources and the outer
+paired predicate uses the enlarged shared error budget. This source-fault
+result assumes a single replacement across the five resources and suffix.
+A proof with simultaneous damaged sources or a higher-level preparation
+requires the additional protection and location accounting of that section.
+
+\section{Native faults in the forward head}
+
+The initial two transversal SUMs and the two forward weighted rotations
+admit a common grouping of the four active dits at each coordinate. A
+replacement acts on only the originally named two SUM ports or one Fourier
+port. The factorization into coordinates moves the replacement to an exact
+operator on that coordinate at the head output. The spare and reference
+are spectators throughout this calculation.
+
+Every nonzero amplitude in the fourth probe differs from a codeword at
+most at that coordinate. Its private check therefore enables the ideal
+conditional SUM. The clean first and third words lie in the rotated code,
+which is closed under their addition. Thus the shifted third word and the
+second word can pass the paired predicate using the same coordinate.
+\leanid{factoryWithHeadFault_mulVec} proves that all final flags accept on
+the actual physical branch with its complete record.
+
+The fixed third word also defines a one-site contraction on the first
+word. The uniform rotated code is invariant under additions from the
+clean first word, so the third factor depends on the first word's changed
+dit only at the charged coordinate. Onsite conjugation by the ideal
+inverse rotation preserves the support. The result
+\leanid{factoryWithHeadFault_accepted} gives the selected-block one-site
+bound for the four initial location classes. The theorem assumes the
+inverse rotation and the weighted coupling are ideal. A replacement in
+the inverse rotation remains a separate location class.
+
+\section*{Source}
+D.~Aharonov and M.~Ben-Or, \emph{Fault-Tolerant Quantum Computation with
+Constant Error Rate}, SIAM J.~Comput. 38 (2008), 1207--1282,
+\href{https://doi.org/10.1137/S0097539799359385}{DOI link}.
+\end{document}

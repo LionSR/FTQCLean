@@ -95,6 +95,33 @@ theorem sum12_tensor (C : AddSubgroup (Word I p)) (ψ : R → ℂ)
       (fun z => a z.1 * syndromeTarget C z.2)
     (fun z => ψ z.1.1.1 * e z.1.1.2 * c z.1.2 * d z.2), hPair]
 
+/-- Fixing the actual second word after the first SUM leaves the
+corresponding conditional first ket. The slices are summed coherently. -/
+theorem sum12_tensor_slices (ψ : R → ℂ) (a β c d e : Word I p → ℂ) :
+    sum12 p *ᵥ headTensor p ψ a β c d e =
+      ∑ w : Word I p,
+        headTensor p ψ (fun z => a z * β (w - z)) (Pi.single w 1) c d e := by
+  have hProduct : headTensor p ψ a β c d e =
+      fun t => (a (firstSecond p t).1.1 * β (firstSecond p t).1.2) *
+        (ψ (firstSecond p t).2.1.1.1 * e (firstSecond p t).2.1.1.2 *
+          c (firstSecond p t).2.1.2 * d (firstSecond p t).2.2) := by
+    funext t
+    dsimp [headTensor, firstSecond]
+    ring
+  rw [sum12, hProduct, lift_mulVec (pairSUM p) (firstSecond (R := R) p) (firstSecond p)
+      (fun z => a z.1 * β z.2) (fun z => ψ z.1.1.1 * e z.1.1.2 * c z.1.2 * d z.2),
+    pairSUM_eq, forwardMatrix_mulVec]
+  funext ⟨⟨⟨⟨⟨r, b⟩, v⟩, x⟩, y⟩, w⟩
+  change a x * β (b - x) * (ψ r * e v * c y * d w) =
+    (∑ j : Word I p, headTensor p ψ (fun z => a z * β (j - z)) (Pi.single j 1) c d e)
+      (((((r, b), v), x), y), w)
+  rw [Finset.sum_apply, Finset.sum_eq_single b]
+  · simp only [headTensor, Pi.single_eq_same, mul_one]
+    ring
+  · intro j _ hj
+    simp [headTensor, Pi.single_eq_of_ne hj.symm]
+  · exact fun h => (h (Finset.mem_univ _)).elim
+
 theorem sum34_tensor (C : AddSubgroup (Word I p)) (u : Word I p)
     (ψ : R → ℂ) (a b c e : Word I p → ℂ) (hc : ∀ x ∉ C, c x = 0) :
     sum34 p *ᵥ headTensor p ψ a b c (shifted p C u) e =
@@ -239,5 +266,111 @@ theorem nativeHead_mulVec (α : Word I p) (hα : Function.Injective α)
     attachHead_mulVec, sum12_tensor p C _ _ _ _ _ hs, sum34_tensor p C _ _ _ _ _ _ hs,
     rotate13_tensor]
   rw [hFourier]
+
+section ByCoordinate
+
+local notation "Dit" => ZMod p
+local notation "Pair" => Dit × Dit
+local notation "Cell" => Pair × Pair
+local notation "Word" => FactoryProbes.Word I p
+
+/-- Group the four interacted block dits at each coordinate. The live
+reference and spare fifth block stay in an independent register. -/
+def headByCoordinate : Head R I p ≃ (I → Cell) × (R × Word) where
+  toFun
+    | (((((r, b), e), a), c), d) => (fun i => ((a i, b i), (c i, d i)), (r, e))
+  invFun
+    | (g, (r, e)) => (((((r, fun i => (g i).1.2), e), fun i => (g i).1.1),
+        fun i => (g i).2.1), fun i => (g i).2.2)
+  left_inv _ := rfl
+  right_inv t := by
+    obtain ⟨g, ⟨r, e⟩⟩ := t
+    exact Prod.ext (funext fun i => by obtain ⟨⟨a, b⟩, ⟨c, d⟩⟩ := g i; rfl) rfl
+
+/-- Act on the four active words in coordinate order, keeping the
+reference and spare word fixed. -/
+noncomputable def headCoordinateOp (A : Matrix (I → Cell) (I → Cell) ℂ) :
+    Matrix (Head R I p) (Head R I p) ℂ :=
+  lift A (headByCoordinate p) (headByCoordinate p)
+
+theorem headCoordinateOp_mul (A B : Matrix (I → Cell) (I → Cell) ℂ) :
+    headCoordinateOp p (R := R) (A * B) = headCoordinateOp p A * headCoordinateOp p B :=
+  lift_mul A B (headByCoordinate p)
+
+/-- The native computational SUM on the two dits of one coordinate. -/
+noncomputable def ditSUM : Matrix Pair Pair ℂ :=
+  Qudit.permMatrix (controlledAdd (id : Dit → Dit))
+
+theorem ditSUM_unitary : ditSUM p ∈ Matrix.unitaryGroup Pair ℂ :=
+  Qudit.permMatrix_mem_unitaryGroup _
+
+private theorem pairSUM_entry_product (a b c e : Word) :
+    pairSUM p (a, b) (c, e) = ∏ i, ditSUM p (a i, b i) (c i, e i) := by
+  rw [pairSUM_eq, ditSUM]
+  simp only [forwardMatrix, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, Equiv.toPEquiv_apply,
+    Option.mem_def, Option.some.injEq, Equiv.symm_apply_eq, Qudit.permMatrix_apply,
+    controlledAdd_apply, id_eq, Prod.mk.injEq, Fintype.prod_boole]
+  apply ite_congr (propext ?_) (fun _ => rfl) (fun _ => rfl)
+  constructor
+  · intro h i
+    exact ⟨congrFun h.1 i, congrFun h.2 i⟩
+  · intro h
+    exact ⟨funext fun i => (h i).1, funext fun i => (h i).2⟩
+
+private theorem identity_pair_entry {A B : Type} [DecidableEq A] [DecidableEq B]
+    (a c : A) (b e : B) : (1 : Matrix (A × B) (A × B) ℂ) (a, b) (c, e) =
+      (1 : Matrix A A ℂ) a c * (1 : Matrix B B ℂ) b e := by
+  by_cases h₁ : a = c <;> by_cases h₂ : b = e <;> simp [Matrix.one_apply, h₁, h₂]
+
+omit [DecidableEq I] [Fact p.Prime] in
+private theorem identity_word_entry (a b : Word) :
+    (1 : Matrix Word Word ℂ) a b = ∏ i, (1 : Matrix Dit Dit ℂ) (a i) (b i) := by
+  rw [← Matrix.piKronecker_one]
+  rfl
+
+omit [Fintype R] in
+/-- Exact regrouping of the original two-port native SUM layer. -/
+theorem sum12_coordinate : sum12 p (R := R) = headCoordinateOp p
+    (Matrix.piKronecker fun _ : I => ditSUM p ⊗ₖ (1 : Matrix Pair Pair ℂ)) := by
+  ext ⟨⟨⟨⟨⟨r, b⟩, e⟩, a⟩, c⟩, d⟩ ⟨⟨⟨⟨⟨r', b'⟩, e'⟩, a'⟩, c'⟩, d'⟩
+  rw [sum12, headCoordinateOp]
+  simp only [lift, Matrix.submatrix_apply, Matrix.kronecker_apply, firstSecond, headByCoordinate,
+    Equiv.coe_fn_mk, Matrix.piKronecker_apply]
+  rw [pairSUM_entry_product, identity_pair_entry, identity_pair_entry,
+    identity_word_entry p c c', identity_word_entry p d d']
+  simp only [identity_pair_entry, Finset.prod_mul_distrib]
+  ring
+
+omit [Fintype R] in
+/-- Exact regrouping of the native SUM from block three to block four. -/
+theorem sum34_coordinate : sum34 p (R := R) = headCoordinateOp p
+    (Matrix.piKronecker fun _ : I => (1 : Matrix Pair Pair ℂ) ⊗ₖ ditSUM p) := by
+  ext ⟨⟨⟨⟨⟨r, b⟩, e⟩, a⟩, c⟩, d⟩ ⟨⟨⟨⟨⟨r', b'⟩, e'⟩, a'⟩, c'⟩, d'⟩
+  rw [sum34, headCoordinateOp]
+  simp only [lift, Matrix.submatrix_apply, Matrix.kronecker_apply, thirdFourth, headByCoordinate,
+    Equiv.coe_fn_mk, Matrix.piKronecker_apply]
+  rw [pairSUM_entry_product, identity_pair_entry, identity_pair_entry, identity_pair_entry,
+    identity_word_entry p a a', identity_word_entry p b b']
+  simp only [identity_pair_entry, Finset.prod_mul_distrib]
+  ring
+
+omit [Fintype R] in
+/-- Exact regrouping of the two native rotations. Each factor acts on
+its own dit and leaves the other two active block dits unchanged. -/
+theorem rotate13_coordinate (c : I → (ZMod p)ˣ) : rotate13 (R := R) p c =
+    headCoordinateOp p (Matrix.piKronecker fun i =>
+      (weightedFourier p (c i) ⊗ₖ (1 : Matrix Dit Dit ℂ)) ⊗ₖ
+        (weightedFourier p (c i) ⊗ₖ (1 : Matrix Dit Dit ℂ))) := by
+  ext ⟨⟨⟨⟨⟨r, b⟩, e⟩, a⟩, v⟩, d⟩ ⟨⟨⟨⟨⟨r', b'⟩, e'⟩, a'⟩, v'⟩, d'⟩
+  rw [rotate13, headCoordinateOp]
+  simp only [lift, Matrix.submatrix_apply, Matrix.kronecker_apply, firstThird, headByCoordinate,
+    Equiv.coe_fn_mk, Matrix.piKronecker_apply]
+  simp only [weightedFourierCircuit, QuantumCircuit.UnitaryCircuit.op_onsite]
+  rw [identity_pair_entry, identity_pair_entry, identity_pair_entry,
+    identity_word_entry p b b', identity_word_entry p d d']
+  simp only [Matrix.piKronecker_apply, Finset.prod_mul_distrib, identity_pair_entry]
+  ring
+
+end ByCoordinate
 
 end FTQCLean.AharonovBenOr.PreparedFactory

@@ -150,6 +150,21 @@ def layout : Output R I p ≃ Spectator R I p × Grid I p where
 def replacePerm : Equiv.Perm (Output R I p) :=
   (layout p).trans ((Equiv.prodCongr (Equiv.refl _) (gridSwap p)).trans (layout p).symm)
 
+omit [DecidableEq R] in
+/-- Zero flags leave both data blocks and the bank fixed. -/
+theorem replacePerm_of_zero_flags (x : Output R I p) (h : flags p x.2 = 0) :
+    replacePerm p x = x := by
+  have hg : gridSwap p (layout p x).2 = (layout p x).2 := by
+    funext ⟨i, b⟩
+    have hf : (layout p x).2 (i, .reject) = 0 := congrFun h i
+    change localSwap p (fun s => (layout p x).2 (i, s)) b = (layout p x).2 (i, b)
+    change (if (layout p x).2 (i, .reject) = 1 then
+      (layout p x).2 (i, otherPort b) else (layout p x).2 (i, b)) = _
+    rw [hf, ite_eq_right zero_ne_one]
+  change (layout p).symm ((layout p x).1, gridSwap p (layout p x).2) = x
+  rw [hg]
+  exact (layout p).symm_apply_apply x
+
 noncomputable def nativeSwap (R : Type) [DecidableEq R] :
     Matrix (Output R I p) (Output R I p) ℂ :=
   ((1 : Matrix (Spectator R I p) (Spectator R I p) ℂ) ⊗ₖ

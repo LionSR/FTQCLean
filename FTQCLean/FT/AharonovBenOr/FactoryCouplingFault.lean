@@ -79,13 +79,8 @@ private theorem couplingOp_ideal (g : CodeWord) :
 private theorem couplingOp_mul
     (A B : Matrix (FlaggedCoupling.Grid I p) (FlaggedCoupling.Grid I p) ℂ) :
     couplingOp p (R := R) (A * B) = couplingOp p A * couplingOp p B := by
-  let c : WithPreBank R I p ≃ WireWords × CellSpectator := couplingRegisters p
-  let e := wireWords (I := I) p
-  change (((A * B).submatrix e e) ⊗ₖ (1 : Matrix CellSpectator _ ℂ)).submatrix c c =
-    ((A.submatrix e e) ⊗ₖ (1 : Matrix CellSpectator _ ℂ)).submatrix c c *
-      ((B.submatrix e e) ⊗ₖ (1 : Matrix CellSpectator _ ℂ)).submatrix c c
-  rw [Matrix.submatrix_mul_equiv _ _ c c c, ← Matrix.mul_kronecker_mul, Matrix.one_mul,
-    Matrix.submatrix_mul_equiv A B e e e]
+  unfold couplingOp
+  rw [← lift_mul, Matrix.submatrix_mul_equiv]
 
 /-- Replace the actual addressed cell of the conditional layer. The
 operator acts on the flag, data and target ports at that coordinate. -/
@@ -111,19 +106,8 @@ private theorem couplingOp_mulVec
     (couplingOp p A *ᵥ φ) t = ∑ a : WireWords,
       A (wireWords p (couplingRegisters p t).1) (wireWords p a) *
         φ ((couplingRegisters p).symm (a, (couplingRegisters p t).2)) := by
-  rw [couplingOp, lift, Matrix.submatrix_mulVec_equiv]
-  change (((A.submatrix (wireWords p) (wireWords p)) ⊗ₖ (1 : Matrix _ _ ℂ)) *ᵥ
-    (φ ∘ (couplingRegisters p).symm)) (couplingRegisters p t) = _
-  simp only [Matrix.mulVec, dotProduct]
-  rw [Fintype.sum_prod_type]
-  apply Finset.sum_congr rfl
-  intro a _
-  rw [Finset.sum_eq_single (couplingRegisters p t).2]
-  · rw [Matrix.kronecker_apply, Matrix.submatrix_apply, Matrix.one_apply_eq, mul_one]
-    rfl
-  · intro z _ hz
-    rw [Matrix.kronecker_apply, Matrix.one_apply_ne' hz, mul_zero, zero_mul]
-  · exact fun hh => (hh (Finset.mem_univ _)).elim
+  rw [couplingOp, lift_mulVec_fiber]
+  rfl
 
 /-- Fix the output flag and target words, and coherently contract their
 inputs. The first-word ports remain the two indices of this operator. -/

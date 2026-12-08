@@ -122,9 +122,11 @@ theorem nativeBeforeTail_mulVec (α : Word I p) (hα : Function.Injective α)
   rw [Equiv.symm_apply_apply]
 
 omit [Fintype R] [DecidableEq R] in
-private theorem tailKet_accepts (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (u : Word I p)
+/-- Every nonzero input to the final compiler has both probes in their codes. -/
+theorem tailKet_probeCodes (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (u : Word I p)
     (ψ : R → ℂ) (x : TailInput R I p) (h : tailKet p α h₀ d u ψ x ≠ 0) :
-    PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1)) x.2 = 0 := by
+    (fun i => x.2 (false, i)) ∈ zeroLabelCode α h₀ d ∧
+      (fun i => x.2 (true, i)) ∈ reedSolomon α (2 * d + 1) := by
   classical
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
   let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
@@ -142,6 +144,16 @@ private theorem tailKet_accepts (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (u : 
     apply h
     change _ * _ * _ * syndromeTarget D c * _ * _ = 0
     simp [hz]
+  exact ⟨hb, hc⟩
+
+omit [Fintype R] [DecidableEq R] in
+theorem tailKet_accepts (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (u : Word I p)
+    (ψ : R → ℂ) (x : TailInput R I p) (h : tailKet p α h₀ d u ψ x ≠ 0) :
+    PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1)) x.2 = 0 := by
+  classical
+  let b : Word I p := fun i => x.2 (false, i)
+  let c : Word I p := fun i => x.2 (true, i)
+  obtain ⟨hb, hc⟩ := tailKet_probeCodes p α h₀ u ψ x h
   have he : PairedReplacement.packProbe p b c = x.2 := by
     funext ⟨i, j⟩
     cases i <;> rfl
@@ -205,6 +217,19 @@ noncomputable def nativeFactoryBranch (R : Type) [Fintype R] [DecidableEq R]
     (u f : Word I p) : Matrix (TailOutput R I p) R ℂ :=
   afterTail p α h₀ d f (nativeBeforeTail p R α hα h₀ e u)
 
+/-- Evaluate the earlier physical circuit in its final compiler layout. -/
+theorem nativeTailInput_mulVec (α : Word I p) (hα : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+    (u : Word I p) (ψ : R → ℂ) :
+    ((nativeBeforeTail p R α hα h₀ e u).submatrix (tailLayout p).symm id) *ᵥ ψ =
+      tailKet p α h₀ d u ψ := by
+  rw [show (id : R → R) = Equiv.refl R from rfl, Matrix.submatrix_mulVec_equiv]
+  change (nativeBeforeTail p R α hα h₀ e u *ᵥ ψ) ∘ (tailLayout p).symm = _
+  rw [nativeBeforeTail_mulVec p α hα h₀ e hm]
+  funext x
+  change tailKet p α h₀ d u ψ (tailLayout p ((tailLayout p).symm x)) = _
+  rw [Equiv.apply_symm_apply]
+
 /-- The fully wired factory on an arbitrary reference ket. Only the
 accepting final flag sector survives, even when the fourth resource has
 an arbitrary dit translation and its preliminary flags reject. -/
@@ -216,16 +241,8 @@ theorem nativeFactoryBranch_mulVec (α : Word I p) (hα : Function.Injective α)
         (keepEmbedding p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1))) *ᵥ
           tailKet p α h₀ d u ψ else 0 := by
   let : Nonempty I := Fintype.card_pos_iff.mp (by omega)
-  have h :
-      ((nativeBeforeTail p R α hα h₀ e u).submatrix (tailLayout p).symm id) *ᵥ ψ =
-        tailKet p α h₀ d u ψ := by
-    rw [show (id : R → R) = Equiv.refl R from rfl, Matrix.submatrix_mulVec_equiv]
-    change (nativeBeforeTail p R α hα h₀ e u *ᵥ ψ) ∘ (tailLayout p).symm = _
-    rw [nativeBeforeTail_mulVec p α hα h₀ e hm]
-    funext x
-    change tailKet p α h₀ d u ψ (tailLayout p ((tailLayout p).symm x)) = _
-    rw [Equiv.apply_symm_apply]
-  rw [nativeFactoryBranch, afterTail, ← Matrix.mulVec_mulVec, h,
+  rw [nativeFactoryBranch, afterTail, ← Matrix.mulVec_mulVec,
+    nativeTailInput_mulVec p α hα h₀ e hm,
     ElementaryReplacement.publishedBranch]
   exact final_on_supported p _ _ f _ fun x hx => tailKet_accepts p α h₀ u ψ x hx
 

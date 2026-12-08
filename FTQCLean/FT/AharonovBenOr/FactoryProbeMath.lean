@@ -42,6 +42,34 @@ theorem lift_mulVec {A B S X Y : Type} [DecidableEq S] [Fintype X] [Fintype A] [
   rw [h, Matrix.kronecker_mulVec_prod, Matrix.one_mulVec]
   rfl
 
+/-- Multiplication of gates embedded in the same basis keeps the untouched register fixed. -/
+theorem lift_mul {A S X : Type} [Fintype A] [Finite S] [Fintype X] [DecidableEq S]
+    (M N : Matrix A A ℂ) (e : X ≃ A × S) :
+    lift (M * N) e e = lift M e e * lift N e e := by
+  let : Fintype S := Fintype.ofFinite S
+  simp only [lift, Matrix.submatrix_mul_equiv _ _ e e e, ← Matrix.mul_kronecker_mul,
+    Matrix.one_mul]
+
+/-- A fixed spectator record can be sliced before applying an embedded gate. -/
+theorem lift_mulVec_fiber {A B S X Y : Type}
+    [Fintype A] [Finite S] [Fintype X] [DecidableEq S]
+    (M : Matrix B A ℂ) (src : X ≃ A × S) (dst : Y ≃ B × S) (φ : X → ℂ) (y : Y) :
+    (lift M src dst *ᵥ φ) y =
+      (M *ᵥ fun a => φ (src.symm (a, (dst y).2))) (dst y).1 := by
+  let : Fintype S := Fintype.ofFinite S
+  rw [lift, Matrix.submatrix_mulVec_equiv]
+  change ((M ⊗ₖ (1 : Matrix S S ℂ)) *ᵥ (φ ∘ src.symm)) (dst y) = _
+  simp only [Matrix.mulVec, dotProduct]
+  rw [Fintype.sum_prod_type]
+  apply Finset.sum_congr rfl
+  intro a _
+  rw [Finset.sum_eq_single (dst y).2]
+  · rw [Matrix.kronecker_apply, Matrix.one_apply_eq, mul_one]
+    rfl
+  · intro z _ hz
+    rw [Matrix.kronecker_apply, Matrix.one_apply_ne' hz, mul_zero, zero_mul]
+  · exact fun h => (h (Finset.mem_univ _)).elim
+
 /-- The uniform ket in the coset reached by a dit shift. -/
 noncomputable def shifted (C : AddSubgroup (Word I p)) (u : Word I p) (x : Word I p) : ℂ :=
   syndromeTarget C (x - u)

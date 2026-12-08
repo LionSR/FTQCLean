@@ -137,6 +137,24 @@ theorem swapColumns_binary_eq :
     rfl
   · simp [h]
 
+/-- The physical eleven-gate schedule is clean scratch attachment
+on coherent kets supported entirely on the zero flag word. -/
+theorem swapColumns_mulVec_zero_flags (φ : Output R I p → ℂ)
+    (hφ : ∀ x, φ x ≠ 0 → PairedReplacement.flags p x.2 = 0) :
+    swapColumns p R *ᵥ φ = Matrix.basisInclusion (appendScratch p) *ᵥ φ := by
+  classical
+  funext y
+  simp only [Matrix.mulVec, dotProduct]
+  apply Finset.sum_congr rfl
+  intro x _
+  by_cases hx : φ x = 0
+  · simp [hx]
+  · have h := hφ x hx
+    have hbinary : ElementarySwap.BinaryFlags p (layout p x).2 :=
+      fun i => Or.inl (congrFun h i)
+    rw [swapColumns_apply p y x hbinary, PairedReplacement.replacePerm_of_zero_flags p x h]
+    rfl
+
 /-- The composed physical factory tail with eleven elementary swap
 locations per coordinate, retaining the scratch output. -/
 noncomputable def prepareAndReplace (R : Type) [Fintype R] [DecidableEq R]
