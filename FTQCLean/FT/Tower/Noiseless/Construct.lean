@@ -49,12 +49,14 @@ variable {Q B Anc : Type} [Fintype Q] [DecidableEq Q] [Fintype B] [DecidableEq B
 theorem enc_freshEnc_mulVec_vac :
     enc (Anc := Anc) (fun _ : Q => freshEnc B) *ᵥ Gadgets.vac Q = Gadgets.vac (Q × B ⊕ Anc) := by
   funext y
-  change (enc _ *ᵥ Pi.single 0 1) y = Pi.single (0 : Q × B ⊕ Anc → F2) (1 : ℂ) y
+  change (enc _ *ᵥ (Pi.single 0 1 : (Q → F2) → ℂ)) y =
+    (Pi.single 0 1 : (Q × B ⊕ Anc → F2) → ℂ) y
   rw [mulVec_single_one, col_apply, Pi.single_apply]
   simp only [enc, freshEnc, Pi.zero_apply, and_true]
   by_cases hy : y = 0
   · subst hy
-    simp [blk]
+    simp only [Pi.zero_apply, implies_true, ↓reduceIte, one_mul]
+    exact prod_eq_one fun q _ => ite_eq_left rfl
   · rw [ite_eq_right hy]
     by_cases h1 : ∀ a, y (.inr a) = 0
     · obtain ⟨q, hq⟩ : ∃ q, blk y q ≠ 0 := by
@@ -72,7 +74,7 @@ theorem enc_freshEnc_mulVec_vac :
 theorem placeAt_freshProj_mulVec_vac (q : Q) :
     ManyBody.placeAt (X := fun _ : Q => F2) q freshProj *ᵥ Gadgets.vac Q = Gadgets.vac Q := by
   funext σ
-  change (_ *ᵥ Pi.single 0 1) σ = Pi.single (0 : Q → F2) (1 : ℂ) σ
+  change (_ *ᵥ (Pi.single 0 1 : (Q → F2) → ℂ)) σ = (Pi.single 0 1 : (Q → F2) → ℂ) σ
   rw [mulVec_single_one, col_apply, Pi.single_apply, ManyBody.placeAt_apply]
   simp only [freshProj, Pi.zero_apply, and_true]
   by_cases hσ : σ = 0
@@ -84,6 +86,17 @@ theorem placeAt_freshProj_mulVec_vac (q : Q) :
       intro hq
       exact hσ (funext fun u => if hu : u = q then hu ▸ hq else h u hu)
     · rw [ite_eq_right h]
+
+
+/-- A sum of products of functions of the rows of a configuration, each summing to `1`. -/
+theorem sum_prod_curry_eq_one {ι E : Type} [Fintype ι] [DecidableEq ι] [Fintype E]
+    [DecidableEq E] (h : ι → (E → F2) → ℝ) (hsum : ∀ i, ∑ t, h i t = 1) :
+    ∑ u : ι × E → F2, ∏ i, h i (fun e => u (i, e)) = 1 := by
+  calc ∑ u : ι × E → F2, ∏ i, h i (fun e => u (i, e))
+      = ∑ v : ι → E → F2, ∏ i, h i (v i) :=
+        Fintype.sum_equiv (Equiv.curry ι E F2) _ _ fun _ => rfl
+    _ = ∏ i, ∑ t, h i t := (Fintype.prod_sum _).symm
+    _ = 1 := by simp [hsum]
 
 end Noiseless
 
@@ -99,37 +112,39 @@ variable (H : G.IsLogical)
 theorem sum_wt (L : C.Loc) (f : C.Q → Symp G.B F2) (b : F2)
     (hb : (C.frag.op L).locMat b ≠ 0) :
     ∑ x with (G.frameStep C L f x).2 = b, H.wt L f x = 1 := by
-  set k := (C.frag.op L).kind with hk
-  set fin := gatherFrame fun j => f ((C.frag.op L).qubit j)
-  have hsplit : ∀ P : (G.RectLoc k → F2) → Prop, ∀ [DecidablePred P], ∀ F : _ → ℝ,
-      ∑ x with P x, F x = ∑ g : (G.gate k).Loc → F2, ∑ u : Fin k.outArity × G.ec.Loc → F2,
-        if P (Sum.elim g u) then F (Sum.elim g u) else 0 := by
+  have hsplit : ∀ P : (G.RectLoc (C.frag.op L).kind → F2) → Prop, ∀ [DecidablePred P],
+      ∀ F : _ → ℝ, ∑ x with P x, F x = ∑ g : (G.gate (C.frag.op L).kind).Loc → F2,
+        ∑ u : Fin (C.frag.op L).kind.outArity × G.ec.Loc → F2,
+          if P (Sum.elim g u) then F (Sum.elim g u) else 0 := by
     intro P _ F
     rw [sum_filter, ← Fintype.sum_prod_type']
     refine Fintype.sum_equiv (Equiv.sumArrowEquivProdArrow _ _ _) _ _ fun x => ?_
-    simp only [Equiv.sumArrowEquivProdArrow_apply_fst, Equiv.sumArrowEquivProdArrow_apply_snd,
-      Sum.elim_comp_inl_inr]
-  by_cases hm : k.IsMeas
-  · have hE : ∀ j : Fin k.outArity, False := fun j => by
+    change _ = ite (P (Sum.elim (x ∘ Sum.inl) (x ∘ Sum.inr)))
+      (F (Sum.elim (x ∘ Sum.inl) (x ∘ Sum.inr))) 0
+    rw [Sum.elim_comp_inl_inr]
+  by_cases hm : (C.frag.op L).kind.IsMeas
+  · have hE : ∀ j : Fin (C.frag.op L).kind.outArity, False := fun j => by
       have := j.2
       have h0 := Kind.outArity_of_isMeas hm
       omega
-    have : IsEmpty (Fin k.outArity × G.ec.Loc) := ⟨fun p => hE p.1⟩
+    have : IsEmpty (Fin (C.frag.op L).kind.outArity × G.ec.Loc) := ⟨fun p => hE p.1⟩
     have hw : ∀ x, H.wt L f x = H.gateWt L f x := fun x => by
       rw [wt, prod_eq_one (fun j _ => (hE j).elim), mul_one]
-    simp only [hw, gateWt, frameStep_snd]
+    simp only [hw, gateWt, frameStep_snd, hm, ↓reduceIte]
     rw [hsplit]
-    simp only [← hk, ite_eq_left hm, Sum.elim_inl, Fintype.sum_unique]
-    rw [← sum_filter]
-    exact H.sum_measJunk k hm fin b
+    simp only [Sum.elim_inl, Fintype.sum_unique]
+    exact (Finset.sum_filter _ _).symm.trans (H.sum_measJunk _ hm _ b)
   · have hb0 : b = 0 := by
       rcases Fin.exists_fin_two.1 ⟨b, rfl⟩ with h | h
       · exact h
       · refine absurd ?_ hb
         rw [h]
-        obtain ⟨kk, qq⟩ := C.frag.op L
-        exact Op.locMat_one_of_not_isMeas hm qq
-    sorry
+        exact Op.locMat_one_of_not_isMeas hm (C.frag.op L).qubit
+    subst hb0
+    rw [hsplit]
+    simp only [frameStep_snd, hm, ↓reduceIte, wt, gateWt, Sum.elim_inl, Sum.elim_inr,
+      ← mul_sum, sum_prod_curry_eq_one _ fun j => H.sum_ecJunk _, mul_one]
+    exact H.sum_gateJunk _ hm _
 
 end IsLogical
 
