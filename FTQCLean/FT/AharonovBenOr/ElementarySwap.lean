@@ -159,6 +159,14 @@ def cellImage (x : Wire → ZMod p) : Wire → ZMod p :=
     | some .reject => x flag
     | none => -δ + x flag * (a - b)
 
+omit [DecidableEq I] in
+/-- A zero flag and clean scratch make the literal basis update the identity. -/
+theorem cellImage_zero_flag (x : Wire → ZMod p) (hf : x (some .reject) = 0)
+    (hw : x none = 0) (s : Wire) : cellImage p x s = x s := by
+  rcases s with _ | s
+  · simp [cellImage, hf, hw]
+  · cases s <;> simp [cellImage, hf, hw]
+
 theorem cellSteps_at (i j : I) (x : Basis I p) (s : Wire) :
     schedulePerm p (cellSteps p i) x (j, s) =
       if j = i then cellImage p (fun t => x (j, t)) s else x (j, s) := by
@@ -253,7 +261,7 @@ def cell (i : I) : Finset (Site I) := Finset.univ.filter (fun s => s.1 = i)
 
 @[simp] theorem mem_cell (i : I) (s : Site I) : s ∈ cell i ↔ s.1 = i := by simp [cell]
 
-private theorem cellSteps_ports (i : I) (g : GateSpec (Site I) p) (h : g ∈ cellSteps p i) :
+theorem cellSteps_ports (i : I) (g : GateSpec (Site I) p) (h : g ∈ cellSteps p i) :
     (g.addressed p).ports ⊆ cell i := by
   simp only [cellSteps, List.mem_cons, List.mem_nil_iff, or_false] at h
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>

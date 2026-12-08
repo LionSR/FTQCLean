@@ -1,0 +1,67 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{One located fault in the final paired factory tail}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+In the final stage of journal \S4.13.1, each paired predicate computes
+its indication on a private lane. The elementary controlled
+replacement uses that lane's physical flag and its own scratch.
+We consider two alternative fault locations. One is an addressed
+arithmetic gate in a resident paired predicate lane. The other is
+one of the eleven elementary swap gates at a coordinate. A replacement
+is an arbitrary linear operator confined to the declared ports.
+The copies feeding the final predicates and all earlier resource
+and interaction locations are ideal.
+
+\section{Two faults considered separately}
+
+For a predicate fault, the original paired probe remains live. All
+intact lanes have flag zero on any probe pair in the ideal accepting
+support. At the faulty lane \(j\), the flag can take any field value.
+The actual elementary schedule uses that value and retains its scratch.
+At every other coordinate the zero flag and clean scratch make
+the elementary update exactly the identity. The matrix on this
+support therefore equals the literal cell \(j\) schedule.
+
+For a fault during elementary replacement, the existing addressed-gate
+transfer gives a residual after the ideal schedule supported on the
+first, spare, flag and scratch ports of one cell. The intact compiler
+provides zero flags on the input support. The same local schedule
+identity now confines the product of this residual and the ideal
+schedule to the charged cell. The location theorem identifies the
+cell containing the ports of the replaced gate.
+
+\section{The unnormalized retained output}
+
+The first-block ket may be any separated ket. The spare, probes,
+and live reference can be in an arbitrary coherent joint payload
+supported on passing probe pairs. Fix all output registers except
+the first block. Coherently summing over the incoming spare, flag
+and scratch words gives a first-block matrix supported on the
+charged coordinate. Its nonzero entries between agreeing configurations
+depend only on the two first-block dits there. Report selection
+reads the actual output flag and is independent of the remaining
+first-block word. A branch with nonzero flag or scratch outside
+the charged coordinate has zero amplitude.
+
+\noindent\leanid{branch_outputSlice}\\
+states this contract for every field-valued report.
+
+\noindent\leanid{factoryBranch_outputSlice}\\
+instantiates the theorem using the physical five-block probe circuit.
+It supplies the clean encoded zero first ket and the admissible
+coherent payload, so the retained block differs by an operator on
+at most one site. Reports need not all be zero. The statement does
+not model restart or infer a threshold. Faults in the final copy
+SUMs are a distinct location class outside this proof.
+
+\section*{Source}
+D.~Aharonov and M.~Ben-Or, \emph{Fault-Tolerant Quantum Computation with
+Constant Error Rate}, SIAM J.~Comput. 38 (2008), 1207--1282,
+\href{https://doi.org/10.1137/S0097539799359385}{DOI link}.
+\end{document}

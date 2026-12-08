@@ -122,7 +122,7 @@ theorem nativeBeforeTail_mulVec (α : Word I p) (hα : Function.Injective α)
   rw [Equiv.symm_apply_apply]
 
 omit [Fintype R] [DecidableEq R] in
-private theorem tailKet_accepts (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (u : Word I p)
+theorem tailKet_accepts (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (u : Word I p)
     (ψ : R → ℂ) (x : TailInput R I p) (h : tailKet p α h₀ d u ψ x ≠ 0) :
     PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1)) x.2 = 0 := by
   classical
