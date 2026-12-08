@@ -35,6 +35,7 @@ import FTQCLean.Codes.Classical.HammingGF4
 import FTQCLean.Codes.Classical.Small
 import FTQCLean.Codes.Quantum.ReedMuller
 import FTQCLean.Codes.Quantum.Small
+import FTQCLean.Codes.Quantum.Code422ErasureRecovery
 import FTQCLean.Codes.Quantum.SurfaceCodes
 import FTQCLean.Codes.Quantum.SurfaceSeamBulkSignal
 import FTQCLean.Codes.Quantum.SurfaceSeamMerge
@@ -167,6 +168,7 @@ import FTQCLean.Quantum.Code.Distance
 import FTQCLean.Quantum.Code.Encoder
 import FTQCLean.Quantum.Code.Equivalence
 import FTQCLean.Quantum.Code.Erasure
+import FTQCLean.Quantum.Code.ErasureRecovery
 import FTQCLean.Quantum.Code.Singleton
 import FTQCLean.Quantum.Register.Basic
 import FTQCLean.Quantum.Register.Support
