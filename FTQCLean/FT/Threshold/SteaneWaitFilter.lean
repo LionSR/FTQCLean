@@ -1,0 +1,136 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.Threshold.SteaneWaitInstrument
+
+/-!
+# Residual support at a shared EC
+
+Only the wait columns change the physical data between the six observations.
+On arbitrary input the syndrome representative at the exit is supported on the
+faulty columns if there is at most one such column. With at most one column in
+the union of incoming error and waits, the actual output satisfies that bound.
+-/
+
+open Matrix Finset Steane713.Ancilla
+open Steane713.Syndrome.Layout.ThreeRound Steane713.Syndrome.HadamardRect
+open Steane713.Syndrome.PauliHistory
+
+namespace Steane713.Syndrome.WaitHistory
+
+def EC.columns (h : EC) : Finset Wire := univ.filter fun j =>
+  ∃ p a k, j ∈ (pauli ((h p a).waits k)).support
+
+theorem EC.mem_columns (h : EC) (j : Wire) : j ∈ h.columns ↔
+    ∃ p a k, j ∈ (pauli ((h p a).waits k)).support := by simp [EC.columns]
+
+def atWire (P : Pauli Wire) (j : Wire) : F2 × F2 := (P.x j,P.z j)
+
+private theorem clock_quiet {w : Waits} {j : Wire} (quiet : ∀ k, j ∉ (pauli (w k)).support)
+    (cs : List Clock) (P : Pauli Wire) : atWire (accumulate w cs P) j = atWire P j := by
+  induction cs generalizing P with
+  | nil => rfl
+  | cons k ks ih =>
+    have hz := quiet k
+    simp only [GenPauli.mem_support, not_or, not_not] at hz
+    change atWire (accumulate w ks (pauli (w k) * P)) j = _
+    rw [ih]
+    simp [atWire, hz.1, hz.2]
+
+private theorem half_quiet {h : Half} {j : Wire} (quiet : ∀ k, j ∉ (pauli (h.waits k)).support)
+    (P : Pauli Wire) : atWire (h.seen P) j = atWire P j ∧ atWire (h.out P) j = atWire P j :=
+  ⟨clock_quiet quiet _ P, (clock_quiet quiet _ _).trans (clock_quiet quiet _ P)⟩
+
+private theorem round_quiet {h : Round} {j : Wire}
+    (quiet : ∀ a k, j ∉ (pauli ((h a).waits k)).support) (P : Pauli Wire) :
+    ((h.words P).1 j,(h.words P).2 j) = atWire P j ∧ atWire (h.out P) j = atWire P j := by
+  obtain ⟨ba,bb⟩ := half_quiet (quiet .bit) P
+  obtain ⟨za,zb⟩ := half_quiet (quiet .phase) ((h .bit).out P)
+  refine ⟨?_, zb.trans bb⟩
+  have first := congrArg (fun (x : F2 × F2) => x.1) ba
+  have second := congrArg (fun (x : F2 × F2) => x.2) (za.trans bb)
+  exact Prod.ext first second
+
+theorem EC.quiet {h : EC} {j : Wire} (hj : j ∉ h.columns) (P : Pauli Wire) :
+    ((h.picked P).1 j,(h.picked P).2 j) = atWire P j ∧
+      atWire (h.beforeFrame P) j = atWire P j := by
+  have q (p a k) : j ∉ (pauli ((h p a).waits k)).support := fun hk =>
+    hj ((h.mem_columns j).mpr ⟨p,a,k,hk⟩)
+  obtain ⟨_,b₁⟩ := round_quiet (q .first) P
+  obtain ⟨a₂,b₂⟩ := round_quiet (q .middle) (h.middleIn P)
+  obtain ⟨a₃,b₃⟩ := round_quiet (q .last) (h.lastIn P)
+  have prev := b₂.trans b₁
+  refine ⟨?_, b₃.trans prev⟩
+  dsimp only [EC.picked]
+  split
+  · exact a₂.trans b₁
+  · exact a₃.trans prev
+
+private theorem recover {x : Word} {S : Finset Wire} (hs : S.card ≤ 1)
+    (zero : ∀ j ∉ S, x j = 0) : Hamming743.decoder (report x) = x := by
+  apply Hamming743.isSyndromeDecoder_decoder
+  apply (Finset.card_le_card (t := S) ?_).trans hs
+  intro j hj
+  by_contra out
+  exact (mem_filter.mp hj).2 (zero j out)
+
+private theorem correction_report (u x : Word) :
+    report (-Hamming743.decoder (report u) + x) = report (x - u) := by
+  change Hamming743.checkMatrix *ᵥ _ = Hamming743.checkMatrix *ᵥ _
+  rw [mulVec_add, mulVec_neg, mulVec_sub]
+  change -report (Hamming743.decoder (report u)) + report x = _
+  change -report (Hamming743.decoder (report u)) + report x = report x - report u
+  rw [report_decoder, sub_eq_add_neg, add_comm]
+
+/-- Canonical representative used at a bad producer's retained output. -/
+def canon (P : Pauli Wire) := representative (syndromeOf P)
+
+private theorem filter_columns (S : Finset Wire) (P F : Pauli Wire) (W : Label)
+    (quiet : ∀ j ∉ S, (W.1 j, W.2 j) = atWire P j ∧ atWire F j = atWire P j) :
+    let Q := (representative (labelSector W))⁻¹ * F
+    (S.card ≤ 1 → (canon Q).support ⊆ S) ∧ ((P.support ∪ S).card ≤ 1 → Q.support ⊆ S) := by
+  dsimp only
+  have qx (j : Wire) (hj : j ∉ S) : F.x j = W.1 j := by
+    have eq := (quiet j hj).2.trans (quiet j hj).1.symm
+    exact congrArg Prod.fst eq
+  have qz (j : Wire) (hj : j ∉ S) : F.z j = W.2 j := by
+    have eq := (quiet j hj).2.trans (quiet j hj).1.symm
+    exact congrArg Prod.snd eq
+  constructor
+  · intro one
+    have delta {x u : Word} (hz : ∀ j ∉ S, x j = u j) :
+        Hamming743.decoder (report (-Hamming743.decoder (report u) + x)) = x - u := by
+      rw [correction_report]
+      exact recover one fun j hj => by simp [hz j hj]
+    intro j hj
+    by_contra out
+    simp only [canon, representative, syndromeOf, xz, GenPauli.mul_x,
+      GenPauli.mul_z, GenPauli.inv_x, GenPauli.inv_z, GenPauli.ofX_x, GenPauli.ofX_z,
+      GenPauli.ofZ_x, GenPauli.ofZ_z, zero_add, add_zero, GenPauli.mem_support] at hj
+    simp [delta qx, delta qz, qx j out, qz j out] at hj
+  · intro one
+    have zero (j : Wire) (hj : j ∉ P.support ∪ S) : W.1 j = 0 ∧ W.2 j = 0 := by
+      obtain ⟨hp,hw⟩ := not_or.mp (fun hh => hj (mem_union.mpr hh))
+      simp only [GenPauli.mem_support, not_or, not_not] at hp
+      have eq := (quiet j hw).1
+      exact ⟨(congrArg Prod.fst eq).trans hp.1, (congrArg Prod.snd eq).trans hp.2⟩
+    have hx := recover one (x := W.1) fun j hj => (zero j hj).1
+    have hz := recover one (x := W.2) fun j hj => (zero j hj).2
+    intro j hj
+    by_contra out
+    simp [representative, xz, hx, hz, qx j out, qz j out,
+      CharTwo.add_self_eq_zero] at hj
+
+theorem EC.canon_support (h : EC) (P : Pauli Wire) (one : h.columns.card ≤ 1) :
+    (canon (h.out P)).support ⊆ h.columns :=
+  (filter_columns h.columns P (h.beforeFrame P) (h.picked P) (fun _ hj => h.quiet hj P)).1 one
+
+/-- A correctable input followed by waits whose total column support is correctable
+leaves errors only where data actually waited faultily. This also covers pristine input. -/
+theorem EC.out_support (h : EC) (P : Pauli Wire) (one : (P.support ∪ h.columns).card ≤ 1) :
+    (h.out P).support ⊆ h.columns :=
+  (filter_columns h.columns P (h.beforeFrame P) (h.picked P) (fun _ hj => h.quiet hj P)).2 one
+
+end Steane713.Syndrome.WaitHistory
