@@ -525,3 +525,14 @@ import FTQCLean.FT.Tower.QuantumTowerBookkeeping
 import FTQCLean.FT.SurfaceRoughWitness
 import FTQCLean.FT.SurfaceInjectionSoundness
 import FTQCLean.FT.SurfaceComputationSoundness
+import FTQCLean.Crypto.AuthenticationKeyLength
+import FTQCLean.Crypto.BB84EndToEnd
+import FTQCLean.Crypto.VerifiableSharingVerification
+import FTQCLean.FT.KempeRegevUngerDeWolfCircuits
+import FTQCLean.FT.KnillLocatedTeleport
+import FTQCLean.FT.RobustSuppression
+import FTQCLean.Quantum.ExchangeAndRouting
+import FTQCLean.Stabilizer.MBQCComposition
+import FTQCLean.FT.HilbertCliffordTeleport
+import FTQCLean.FT.HilbertKnillConversion
+import FTQCLean.FT.HilbertMagicInjection
