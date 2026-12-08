@@ -67,7 +67,7 @@ namespace FT
 def colOf {m : Type*} (v : m → ℂ) : Matrix m Unit ℂ := Matrix.of fun x _ => v x
 
 theorem colOf_mul_one_mul_conjTranspose {m : Type*} (v : m → ℂ) :
-    colOf v * 1 * (colOf v)ᴴ = vecMulVec v (star v) := by
+    colOf v * (1 : Matrix Unit Unit ℂ) * (colOf v)ᴴ = vecMulVec v (star v) := by
   ext x y
   simp [colOf, mul_apply, vecMulVec_apply]
 
@@ -77,6 +77,11 @@ theorem vecMulVec_tensorState {m n : Type*} (ψ φ : m → ℂ) (a b : n → ℂ
   ext ⟨x, k⟩ ⟨y, k'⟩
   simp only [vecMulVec_apply, tensorState, Pi.star_apply, star_mul', kronecker_apply]
   ring
+
+theorem kronecker_sum_right {m n p q ι : Type*} [Fintype ι] (A : Matrix m n ℂ)
+    (B : ι → Matrix p q ℂ) : A ⊗ₖ ∑ c, B c = ∑ c, A ⊗ₖ B c := by
+  ext ⟨x, k⟩ ⟨y, k'⟩
+  simp [Matrix.sum_apply, Finset.mul_sum]
 
 theorem kronecker_mul_vecMulVec_mul {m n : Type*} [Fintype m] [Fintype n] (U : Matrix m m ℂ)
     (A : Matrix n n ℂ) (φ : m → ℂ) (ε : Matrix n n ℂ) :
@@ -90,7 +95,7 @@ theorem kronecker_mul_vecMulVec_mul {m n : Type*} [Fintype m] [Fintype n] (U : M
 normalized and the gates are unitary. Its locations are `Fin (n + 2)`: `0` the preparation,
 `i + 1` the gate `U i`, and `n + 1` the measurement (Trivedi, NAT3045 (2026), Part 3, §1.3: the
 circuit `C` whose locations are replaced by rectangles). -/
-structure Chain (Λ : Type) [Fintype Λ] where
+structure Chain (Λ : Type) [Fintype Λ] [DecidableEq Λ] where
   /-- The number of gates. -/
   n : ℕ
   /-- The prepared state. -/
@@ -109,14 +114,13 @@ variable {Λ : Type} [Fintype Λ] [DecidableEq Λ] (C : Chain Λ)
 /-- The ideal state after the first `k` gates. -/
 def idealVec : ℕ → Λ → ℂ
   | 0 => C.ψ
-  | k + 1 => C.U k *ᵥ C.idealVec k
+  | k + 1 => C.U k *ᵥ idealVec k
 
 theorem norm_idealVec (k : ℕ) : star (C.idealVec k) ⬝ᵥ C.idealVec k = 1 := by
   induction k with
   | zero => exact C.norm_ψ
   | succ k ih =>
-    rw [idealVec, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, ← vecMul_conjTranspose,
-      ← dotProduct_mulVec, mulVec_mulVec, C.unitary, one_mulVec, ih]
+    rw [idealVec, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, C.unitary, one_mulVec, ih]
 
 /-- The ideal outcome distribution of the chain: the probabilities `|(U (n - 1) ⋯ U 0 ψ) m|²`
 of the measurement of the final state in the computational basis. -/
@@ -206,7 +210,7 @@ theorem exists_state_eq_kronecker (r : C.EffReal Env ∅) {k : ℕ} (hk : k ≤ 
   | zero =>
     obtain ⟨a, ha⟩ := r.init_good (Finset.notMem_empty _)
     refine ⟨∑ c, vecMulVec (a c) (star (a c)), ?_⟩
-    rw [state, KrausFamily.map_apply, kronecker_sum]
+    rw [state, KrausFamily.map_apply, kronecker_sum_right]
     refine Finset.sum_congr rfl fun c _ => ?_
     rw [ha, colOf_mul_one_mul_conjTranspose, vecMulVec_tensorState]
     rfl
@@ -214,7 +218,7 @@ theorem exists_state_eq_kronecker (r : C.EffReal Env ∅) {k : ℕ} (hk : k ≤ 
     obtain ⟨ε, hε⟩ := ih (by omega)
     obtain ⟨A, hA⟩ := r.gate_good k (by omega) (Finset.notMem_empty _)
     refine ⟨∑ c, A c * ε * (A c)ᴴ, ?_⟩
-    rw [state, KrausFamily.map_apply, kronecker_sum, hε]
+    rw [state, KrausFamily.map_apply, kronecker_sum_right, hε]
     refine Finset.sum_congr rfl fun c _ => ?_
     rw [hA, kronecker_mul_vecMulVec_mul]
     rfl
@@ -228,7 +232,7 @@ theorem out_eq_ideal (r : C.EffReal Env ∅) : r.out = C.ideal := by
   rw [hε, trace_kronecker, hφ, one_mul] at htr
   funext m
   rw [out, KrausFamily.trace_map_eq_trace_effect_mul, r.meas_good (Finset.notMem_empty _), hε,
-    ← mul_kronecker_mul, trace_kronecker, htr, mul_one, trace_single_mul, ideal]
+    ← mul_kronecker_mul, trace_kronecker, Matrix.one_mul, htr, mul_one, trace_single_mul, ideal]
   simp [vecMulVec_apply, Complex.mul_conj]
 
 end EffReal

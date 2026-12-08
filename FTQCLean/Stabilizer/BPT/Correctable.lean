@@ -302,8 +302,9 @@ theorem IsCorrectable.logicalDim_compl [DecidableEq ι] {S : StabCode ι} {M : F
   exact this
 
 /-- The whole system is correctable exactly when the stabilizer encodes no qubit. -/
-theorem isCorrectable_univ_iff [DecidableEq ι] {S : StabCode ι} :
+theorem isCorrectable_univ_iff {S : StabCode ι} :
     S.IsCorrectable Set.univ ↔ S.numLogical = 0 := by
+  classical
   have h := S.logicalDim_add_logicalDim_compl Finset.univ
   have h0 : S.logicalDim (((Finset.univ : Finset ι)ᶜ : Finset ι) : Set ι) = 0 := by
     rw [Finset.compl_univ, Finset.coe_empty, ← isCorrectable_iff_logicalDim_eq_zero]
