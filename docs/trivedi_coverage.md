@@ -20,6 +20,17 @@ Status values: **open**, **done** (declaration named), **excluded** (reason give
 | Part 2, §3 | concatenated distance `> d₁d₂` | `≥ d₁d₂` | `StabCode.DistGE.concat` |
 | Part 2, Thm 6.7 | check weight ≤ max of the classical weights | ≤ sum of a row and a column weight | `rowWeightLe_hgpHX` and its three companions |
 | Part 2, §6.4 | `n_Q = 2n(n−k)` | `n_Q = n² + (n−k)²` | — |
+| Part 1, Thm 2.10 | any two codewords | normalized codewords (the proof uses unit norm) | `QCode.DistGE.reducedOn_eq_of_card_le` |
+| Part 2, §2.3 | every syndrome has a preimage of weight `≤ d/2` | false in general; a decoder returning a word no heavier than the error suffices | `CSSCode.exists_toMatrix_mulVec_eq_of_two_mul_lt` |
+| Part 2, §4.1 | the classical toric codes have distance 4 | `min(4, L)` (only the upper bound is formalized) | `minDist_ofCheck_starCheck_le` |
+| Part 2, §5.6 | rotated code before boundary checks has `d = 2` | `d = 1` (a corner qubit lies in one face) | `distance_rotatedBulkCode` |
+| Part 2, Thm 6.7 | `k = k_A k_B + k_Aᵀ k_Bᵀ` | `k_A k_Bᵀ + k_Aᵀ k_B` | `numLogical_toCSS_product` |
+| Part 3, §2 | outcome `−1` of the `ZZ`-measurement protocol gives `R_θ|ψ⟩` | `e^{iθ} R_{−θ}|ψ⟩` | `zz_teleportation_one` |
+| Recap, (3.2) | `k/n > 1 − (log₂ Vol − 1)/n` | `k ≥ n − 1 − log₂ Vol` | `LinearCode.varshamov_clog` |
+| HGP notes, (2.6) | `C₁ ⊗ C₂` as the set of pure tensors | their span | `LinearCode.productCode` |
+| HGP notes, §3.1 | `C_B = Cᵀ` with `k_Q = k²` | `C_B = Cᵀ` gives `k_Q = 0`; `k²` holds for `C_B = C` | `numLogical_hgp_transpose_eq_zero`, `hgp_self_of_linearIndependent` |
+| HGP notes, Lemma 3.1 proof | `H = [A Q]`, `P` of size `n × r` | after a column permutation; `P` is `n × (n−r)` | `add_hgpZDecoder_mem_C_Z` |
+| Quantum Tanner notes, §1 | B-edges `((g,10),(gb,11))` | `((g,01),(gb,11))` | `LeftRightCayley.edgesB` |
 | Preliminaries, Def 1.3 | `P_i P_j = δ_ij I`, "positive-definite" | `δ_ij P_i`, positive semidefinite | — |
 | Preliminaries, Def 1.7 | fidelity as `min |⟨ψ_ρ|ψ_σ⟩|²` over purifications | `max`, unsquared (to agree with Thm 1.8) | — |
 
@@ -32,15 +43,15 @@ docstring of the declaration concerned.
 |---|---|---|---|---|
 | T-EXP | NAT7038 Recap §2 (Lemma 2.2); Part 2 Thm 6.9 | spectral expanders, expander mixing lemma, edge count of subgraphs with large minimum degree | `ForMathlib/Combinatorics/ExpanderMixing.lean` | done |
 | T-TAN | NAT7038 Recap Def 2.1, Lemma 2.3; Part 2 Def 6.8, Thm 6.10 | Tanner codes, rate bound `r ≥ 2 r_B − 1`, distance bound | `Classical/Tanner.lean` | done |
-| P1-A | Part 1 §1, §2 | three-qubit bit-flip code (codewords, encoder, corrects one `X`, fails on `Z₁` and `X₁X₂`, nondegenerate); explicit Shor codewords and their span; Shor corrects single-qubit errors and the channels they span, as named theorems; Thm 2.10 (local indistinguishability) | `Codes/Quantum/Repetition.lean`, `Codes/Quantum/ShorStates.lean`, `Quantum/Code/LocalIndistinguishability.lean` | open |
-| P1-B | Part 1 §3, §4 | the `2m`-bit code with `k = 2`, `d = m`; rates of repetition and Hamming codes; classical code as a `Z`-type stabilizer code; GHZ as a stabilizer state; Def 4.6 in multiplicative form; Shor weight-9 logical operators and the syndrome examples | `Codes/Classical/DoubledRepetition.lean`, `Stabilizer/OfClassical.lean`, `Stabilizer/GeneratorsMul.lean` | open |
-| P2-A | Part 2 §1–§3 | additive-not-linear example; quantum Hamming family (Thm 1.8) for all `r`; `StabCode.IsCSS` and "the five-qubit code is not CSS"; Thm 2.4 (CSS correction of `X` and `Z` parts separately); CSS-type logical frame; Hadamard-basis codewords; Shor code as a concatenation | `Codes/Quantum/Hamming.lean`, `Stabilizer/CSSCorrection.lean`, `Stabilizer/CSSLogical.lean` | open |
-| P2-B | Part 2 §4–§5 | toric code on lattice coordinates and its identification with the product form; the classical codes `[2L², L²+1, 4]`; rectangular planar code `[[2L², 1, L]]`; all-smooth lattice has `k = 0`; holes give `k = m + 1`; rotated code `[[L², 1, L]]` and the `k = 2L − 1`, `d = 2` code before the boundary checks | `Codes/Quantum/ToricLattice.lean`, `Codes/Quantum/Planar.lean`, `Codes/Quantum/Rotated.lean` | open |
-| P2-C | Part 2 §6.1–§6.2 | chain complexes over `F₂`, homology and cohomology, `H₁ ≅` logical `Z`, the product complex and Thm 6.6 as an isomorphism; product code `C₁ ⊗ C₂` and identity (2.8) of the NAT7038 notes | `Stabilizer/ChainComplex.lean`, `Classical/ProductCode.lean` | open |
-| HR-A | NAT7038 Recap §3–§5; Part 2 §6.3–§6.4 | bit-flip decoder and Thm 5.1 (parallel decoding); Varshamov form of the Gilbert–Varshamov bound; good LDPC codes from a Ramanujan family (hypothesis: Lemma 3.1, stated in the notes without proof); the final code `[[n², k², ≥ d]]` with bounded check weight | `Classical/TannerDecoding.lean`, `Classical/GoodLDPC.lean`, `Stabilizer/QuantumExpander.lean` | open |
-| HR-B | NAT7038 HGP notes §3 | Lemma 3.1: a decoder for the hypergraph product from a classical decoder | `Stabilizer/HGPDecoder.lean` | open |
-| HR-C | NAT7038 quantum Tanner notes | Cayley graphs, left–right Cayley complex, `|Q(v)| = Δ²`, the code, Thm 1.1, the rate bound | `Stabilizer/QuantumTanner.lean` | open |
-| P3-A | Part 3 §2; 2025 notes on magic states | `e^{iθ} I` is Clifford; `eᵀe = 1` for self-dual `k = 1` and transversal `H` as logical `H`; `[[4,2,2]]`: `H^{⊗4}` is `SWAP ∘ H ⊗ H`; one-ancilla Pauli measurement; cat state, its stabilizer, cat-state measurement identity, effect of `X`, `Y`, `Z` errors on the cat; `[[5,1,3]]` syndrome example; `ZZ`-measurement teleportation of `R_θ`; the state `|M⟩` and `V = e^{−iπ/4} S X` | `FT/CatState.lean`, `FT/PauliMeasurement.lean`, `FT/TransversalExtras.lean`, `FT/MagicM.lean` | open |
+| P1-A | Part 1 §1, §2 | three-qubit bit-flip code (codewords, encoder, corrects one `X`, fails on `Z₁` and `X₁X₂`, nondegenerate); explicit Shor codewords and their span; Shor corrects single-qubit errors and the channels they span, as named theorems; Thm 2.10 (local indistinguishability) | `Codes/Quantum/Repetition.lean`, `Codes/Quantum/ShorStates.lean`, `Quantum/Code/LocalIndistinguishability.lean` | done |
+| P1-B | Part 1 §3, §4 | the `2m`-bit code with `k = 2`, `d = m`; rates of repetition and Hamming codes; classical code as a `Z`-type stabilizer code; GHZ as a stabilizer state; Def 4.6 in multiplicative form; Shor weight-9 logical operators and the syndrome examples | `Codes/Classical/DoubledRepetition.lean`, `Codes/Classical/Rate.lean`, `Stabilizer/OfClassical.lean`, `Stabilizer/GeneratorsMul.lean`, `Codes/Quantum/GHZ.lean`, `Codes/Quantum/ShorLogicals.lean` | done |
+| P2-A | Part 2 §1–§3 | additive-not-linear example; quantum Hamming family (Thm 1.8) for all `r`; `StabCode.IsCSS` and "the five-qubit code is not CSS"; Thm 2.4 (CSS correction of `X` and `Z` parts separately); CSS-type logical frame; Hadamard-basis codewords; Shor code as a concatenation | `Codes/Quantum/HammingFamily.lean`, `Stabilizer/CSSGenerators.lean`, `Stabilizer/CSSCorrection.lean`, `Stabilizer/CSSLogical.lean`, `Codes/Quantum/CSSExamples.lean` | done |
+| P2-B | Part 2 §4–§5 | toric code on lattice coordinates and its identification with the product form; the classical codes `[2L², L²+1, 4]`; rectangular planar code `[[2L², 1, L]]`; all-smooth lattice has `k = 0`; holes give `k = m + 1`; rotated code `[[L², 1, L]]` and the `k = 2L − 1`, `d = 2` code before the boundary checks | `Codes/Quantum/CSSReindex.lean`, `Codes/Quantum/ToricLattice.lean`, `Codes/Quantum/Planar.lean`, `Codes/Quantum/Rotated.lean` | done |
+| P2-C | Part 2 §6.1–§6.2 | chain complexes over `F₂`, homology and cohomology, `H₁ ≅` logical `Z`, the product complex and Thm 6.6 as an isomorphism; product code `C₁ ⊗ C₂` and identity (2.8) of the NAT7038 notes | `Stabilizer/ChainComplex.lean`, `Classical/ProductCode.lean` | done |
+| HR-A | NAT7038 Recap §3–§5; Part 2 §6.3–§6.4 | bit-flip decoder and Thm 5.1 (parallel decoding); Varshamov form of the Gilbert–Varshamov bound; good LDPC codes from a Ramanujan family (hypothesis: Lemma 3.1, stated in the notes without proof); the final code `[[n², k², ≥ d]]` with bounded check weight | `Classical/Varshamov.lean`, `Classical/GoodLDPC.lean`, `Classical/TannerDecoding.lean`, `Stabilizer/QuantumExpander.lean` | done |
+| HR-B | NAT7038 HGP notes §3 | Lemma 3.1: a decoder for the hypergraph product from a classical decoder | `Stabilizer/HGPDecoder.lean`, `Stabilizer/QuantumExpanderDecoder.lean`, `Stabilizer/HGPTannerGraph.lean` | done |
+| HR-C | NAT7038 quantum Tanner notes | left–right Cayley complex, `|Q(v)| = |A||B|`, the code, Thm 1.1 (the construction is a CSS code), the rate bound (2.2); the notes' sections on distance and decoding are unwritten | `ForMathlib/Combinatorics/LeftRightCayley.lean`, `Stabilizer/QuantumTanner.lean` | done |
+| P3-A | Part 3 §2; 2025 notes on magic states | `e^{iθ} I` is Clifford; `eᵀe = 1` for self-dual `k = 1` and transversal `H` as logical `H`; `[[4,2,2]]`: `H^{⊗4}` is `SWAP ∘ H ⊗ H`; one-ancilla Pauli measurement; cat state, its stabilizer, cat-state measurement identity, effect of `X`, `Y`, `Z` errors on the cat; `[[5,1,3]]` syndrome example; `ZZ`-measurement teleportation of `R_θ`; the state `|M⟩` and `V = e^{−iπ/4} S X` | `FT/CatState.lean`, `FT/PauliMeasurement.lean`, `FT/TransversalExtras.lean`, `FT/MagicM.lean`, `FT/FiveQubitSyndrome.lean` | done |
 | P3-B | Part 3 §1.2–§1.3, §2.2–§2.4 | fault-tolerance conditions for gate, preparation, measurement and error-correction gadgets; good extended rectangle ⇒ correct rectangle; passage from the ideal to the unitary decoder; Shor error correction for `t = 1`; Steane error correction for CSS codes; choice of level and overhead for general `t` | `FT/Gadget/*.lean` | open |
 | QI | Preliminaries | belongs in QICLean: Uhlmann (vector form, and the upper bound in Thm 1.8), properties of fidelity, Thm 1.9, Fuchs–van de Graaf, classical Holevo–Helstrom, Thm 1.13 assembled, induced trace norm of channels, diamond norm and its properties, the telescoping bound | QICLean | open |
 
@@ -54,3 +65,15 @@ docstring of the declaration concerned.
 | Part 2 §6.3 and Recap §4, random regular graphs have `λ₂ ≲ 2√(Δ−1)`; Recap Lemma 3.1, Ramanujan graphs exist | Quoted without proof; enters as a hypothesis |
 | Part 3 remark, Clifford circuits of `O(n²/log n)` gates | Quoted without proof |
 | Part 3, universality of `{H, S, CNOT, R_{π/4}}` | Quoted without proof; Gottesman §15.1 (Solovay–Kitaev) is the source to follow |
+
+## Left open inside finished units
+
+| Item | State |
+|---|---|
+| Part 1 §1: majority-vote decoder and recovery circuits | correction is stated through Knill–Laflamme |
+| Part 2 §3: distances of the two three-qubit codes | only `k = 1` is proved |
+| Part 2 §4.1: distance of the classical toric codes | upper bound `min(4, L)` only |
+| Part 2 §5.5: distance of planar codes with holes | only the number of logical qubits |
+| Part 2 Def 6.1: complexes of general dimension | one and two steps only |
+| NAT7038 §3: efficient decoder for the quantum expander code | minimum-weight decoding is used; the bit-flip decoder is not yet connected |
+| 2025 notes: transversal `V` as logical `V` | depends on the code and phase conventions |
