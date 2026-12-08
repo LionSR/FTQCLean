@@ -32,7 +32,7 @@ private theorem u_row (v : State) (c t : Word) : (U *ᵥ v) (pack c t) = v (pack
   let p : Gate.ideal.circuit.Index := ⟨(onsite Gate.ideal.siteOp).index,()⟩
   simpa only [Gate.kraus_eq,Gate.matrix_ideal] using gate_row p v c t
 
-private theorem pair_phase (P : WaitHistory.Frames) (c t : Word) :
+theorem pair_phase (P : WaitHistory.Frames) (c t : Word) :
     coefficient (P false) c * coefficient (P true) (t+c) =
       coefficient (WaitHistory.Gate.cnot.propagate P false) c *
         coefficient (WaitHistory.Gate.cnot.propagate P true) t := by

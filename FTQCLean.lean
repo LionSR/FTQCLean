@@ -72,6 +72,7 @@ import FTQCLean.FT.Threshold.SteaneFactoryPauliReduction
 import FTQCLean.FT.Threshold.SteaneBareReduction
 import FTQCLean.FT.Threshold.SteaneNestedReadNoise
 import FTQCLean.FT.Threshold.SteanePrepRecovery
+import FTQCLean.FT.Threshold.SteaneOuterRecordedRates
 import FTQCLean.FT.Threshold.SteanePrepDistribution
 import FTQCLean.FT.Threshold.SteanePrepWitness
 import FTQCLean.FT.Threshold.SteaneWiringCNOT

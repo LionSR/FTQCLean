@@ -31,7 +31,7 @@ theorem signed_twice (v : Batch) (p : Path v) (d : Old → ℂ) :
     simp only [row,prod_mul_distrib,applyFrames,inputFrames]
   rw [branch,input,outer_frames,twice_zero]
 
-private theorem empty_seed {v : Seed} (empty : v.path = ∅) : v = clean := by
+theorem empty_seed {v : Seed} (empty : v.path = ∅) : v = clean := by
   have no {s : Site} : s ∉ v.path := by simp [empty]
   have hist := eq_zero_of_empty (h := v.history) (eq_empty_iff_forall_notMem.mpr
     (fun _ h => no (inl_mem_disjSum.mpr h)))
