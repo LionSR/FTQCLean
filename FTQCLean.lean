@@ -69,6 +69,7 @@ import FTQCLean.FT.AharonovBenOr.PolynomialCorrectionRange
 import FTQCLean.FT.AharonovBenOr.PolynomialErasure
 import FTQCLean.FT.AharonovBenOr.PolynomialFeedbackCircuit
 import FTQCLean.FT.AharonovBenOr.CoordinateRecovery
+import FTQCLean.FT.AharonovBenOr.RepeatedExtraction
 import FTQCLean.FT.AharonovBenOr.PolynomialFourierDual
 import FTQCLean.FT.AharonovBenOr.PolynomialSyndromeCircuit
 import FTQCLean.FT.AharonovBenOr.PolynomialToffoli
