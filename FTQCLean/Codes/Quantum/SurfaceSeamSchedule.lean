@@ -54,7 +54,7 @@ def geometry (m : ℕ) : Geometry (Wire m) where
   cell := cell
   cost _ := 1
 
-private theorem slots {a b : Link m} (hp : phase a = phase b)
+theorem slots {a b : Link m} (hp : phase a = phase b)
     (hit : target a = target b ∨ control a = control b) : a = b := by
   rcases a with a | (a | (a | a)) <;> rcases b with b | (b | (b | b)) <;>
     simp_all [phase,target,control]
@@ -157,7 +157,7 @@ theorem layer_kraus (d : Phase) (p : (layer m d).Index) (y x : Wire m → F2) :
 def syndrome (x : Data m → F2) (r : Row m) : F2 :=
   (surfaceMergeHZ m).row (.inr r) ⬝ᵥ x
 
-private theorem incidence (r : Row m) (q : Data m) :
+theorem incidence (r : Row m) (q : Data m) :
     (∑ b : Link m, if control b = q then (if target b = r then (1 : F2) else 0) else 0) =
       surfaceMergeHZ m (.inr r) q := by
   simp only [Fintype.sum_sum_type]

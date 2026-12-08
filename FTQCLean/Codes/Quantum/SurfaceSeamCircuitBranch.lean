@@ -100,7 +100,7 @@ noncomputable def splitOperator (h : SplitFaults m) (t : Fin m → F2) :=
   Pauli.toMatrix (sites h.terminal) * (Pauli.toMatrix (sites h.afterFrame) *
     (Pauli.toMatrix (Split.frame t) * (bridgeRead (h.braWord t) * Pauli.toMatrix (sites h.atRead))))
 
-private theorem split_matrix (h : SplitFaults m) (s : Rows m) (t : Fin m → F2) (F : Frame m) :
+theorem split_matrix (h : SplitFaults m) (s : Rows m) (t : Fin m → F2) (F : Frame m) :
     splitOperator h t * (Pauli.toMatrix F.data * ideal s) =
       (bitSign (h.braWord t ⬝ᵥ ((h.data F).x ∘ Sum.inr)) * Split.scalar s (h.idealWord t F)) •
         (Pauli.toMatrix (h.output t F) * Split.parityProj m (Time.bit s)) := by

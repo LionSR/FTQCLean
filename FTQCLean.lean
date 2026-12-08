@@ -39,7 +39,7 @@ import FTQCLean.Codes.Quantum.SurfaceSeamSplitChannel
 import FTQCLean.Codes.Quantum.SurfaceSeamReadNoise
 import FTQCLean.Codes.Quantum.SurfaceSeamBulkSignal
 import FTQCLean.Codes.Quantum.SurfaceSeamPatchChannel
-import FTQCLean.Codes.Quantum.SurfaceSeamSerialExposure
+import FTQCLean.Codes.Quantum.SurfaceSeamParallelWitness
 import FTQCLean.Codes.Quantum.SurfaceSeamTimeTail
 import FTQCLean.Codes.Quantum.ToricCircuitDistance
 import FTQCLean.Codes.Quantum.ToricDestructiveReadout
