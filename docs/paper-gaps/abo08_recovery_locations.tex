@@ -16,7 +16,8 @@ includes the extraction SUMs, private report gates, terminal correction
 and conditional exchange, the two weighted onsite Fourier layers
 of the complementary half, and waits at specified physical ports
 after the compiled tail or after the inverse Fourier layer.
-The other half is ideal in the stitched statements.
+The standalone half results allow an ideal companion. The factory
+attachment supplies an explicit compiled companion in both cases.
 
 \section{Private output lanes}
 An ideal repeated extraction at the ordinary radius can be reindexed
@@ -46,19 +47,50 @@ post-layer form. The disturbance follows ideal recovery and therefore
 needs no extra incoming phase margin.
 
 A dit extraction fault needs one unit of dit headroom. The dit tail
-and final wait need the ordinary dit radius. When followed by an ideal
+and final wait need the ordinary dit radius. When followed by a clean compiled
 phase half, a noisy dit half needs one unit of phase headroom for the
-phase it may introduce at its fault coordinate. An ideal dit half
+phase it may introduce at its fault coordinate. A clean compiled dit half
 followed by a noisy phase half uses the ordinary dit radius. The
 phase headroom is one for forward Fourier and extraction and zero for
 the remaining classified phase locations.
 
-The result uses supplied repeated uniform copy targets and a fixed
-basis reserve. The ideal opposite half uses the supplied-target
-syndrome instrument and ideal reversible feedback. The interface covers
-the scheduled locations enumerated above. Fault-tolerant preparation,
-additional waits amid extraction, and multiple simultaneous faults
-remain separate obligations.
+\section{Attaching recovery to the five-block factory}
+The clean attachment runs the addressed extraction and compiled tail
+for the degree-$d$ evaluation code, runs the onsite weighted Fourier
+layer on the same data, extracts and compiles the complementary
+degree-$2d$ code, and applies the inverse onsite layer. Its rectangular
+output retains the raw records, private compiler workspace, and reserve
+words from both recovery halves. At length $3d+1$, the two bounded
+distance radii used by the attachment are $d$ and $\lfloor d/2\rfloor$.
+
+For $d\ge 2$, the theorem has two disjoint budgets.
+\begin{itemize}
+\item One original quantum factory location may fail, followed by a
+  clean compiled attachment. The selected block can come from either
+  factory selection branch. Linearity in the original one-site error
+  operator preserves coherent sums of Weyl terms. The compiled output
+  factors as the encoded zero word times the live factory and recovery
+  registers. The code-space label adjoint takes that word to logical zero.
+\item A clean factory may be followed by one classified replacement
+  in the attachment. Every fixed pair of raw recovery records lies
+  in the Weyl span of one data coordinate. A separate ideal
+  polynomial recovery and code-label adjoint therefore decodes
+  each branch to logical zero. A replacement of the final data
+  identity slot can directly shift that dit, so the faulty compiled
+  attachment itself is only required to leave a correctable residual.
+\end{itemize}
+
+The statements keep arbitrary finite factory references and the
+unnormalized complex amplitudes. The output projection fixes raw
+words as ordinary basis values and keeps all other ports. Resource
+preparation for the two repeated uniform target banks and the basis
+reserves is supplied, as is fresh private compiler workspace. The
+budgets exclude faults in these preparation operations, unenumerated
+in-extraction waits, already-classical corruption of records, off-clock
+delays, and simultaneous factory and attachment faults. The label
+adjoint and the ideal analysis in the second budget have no native
+fault contract in this result. No normalized conditional channel or
+recursive factory is part of this statement.
 
 \begin{thebibliography}{1}
 \bibitem{abo}
