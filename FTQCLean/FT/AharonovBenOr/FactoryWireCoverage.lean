@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.FactoryPrivateWireCoverage
+import FTQCLean.FT.AharonovBenOr.FactoryPrivateGateCoverage
 
 /-!
 # Coverage of position-indexed factory waits
@@ -352,7 +352,8 @@ theorem inverse_wait_complete (α : W) (ha : Function.Injective α)
 /-- Only physical lifetime tests precede the positional partition.
 The remaining phase label is returned directly from the native gate. -/
 inductive WaitRegion where
-  | terminal | inverse | preliminaryCopyAllocation | privateAllocation | remaining (phase : Phase)
+  | terminal | inverse | preliminaryCopyAllocation | privateAllocation | privateProgram
+  | remaining (phase : Phase)
   deriving DecidableEq
 
 noncomputable def waitRegion (α : W) (ha : Function.Injective α)
@@ -366,15 +367,13 @@ noncomputable def waitRegion (α : W) (ha : Function.Injective α)
         t.val < FactoryPrivateWireCoverage.preCopyStart p α ha h₀ e +
           (PrivateRejectionFlags.visits I).length then .preliminaryCopyAllocation
     else if FactoryPrivateWireCoverage.IsPrivateAllocation p α ha h₀ e t then .privateAllocation
+    else if FactoryPrivateGateCoverage.IsProgram p α ha h₀ e t then .privateProgram
     else .remaining (phase p (operation p t))
 
-/-- Every globally live idle is either lifted to an exact local
-descriptor in a verified region or assigned its remaining native
-phase. Regions are decided from positions, not from witnesses. -/
-theorem partition_wait (α : W) (ha : Function.Injective α)
+/-- Evidence associated with each physical wait region. -/
+def WaitRegion.Covers (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (t : Occurrence p (nativeSchedule p α ha h₀ e))
-    (w : Wire p I) (hw : classify p t w = .wait) :
-    match waitRegion p α ha h₀ e t with
+    (w : Wire p I) : WaitRegion → Prop
     | .terminal =>
       ∃ s : TerminalWait p I, s.occurrence p α ha h₀ e = t ∧ s.wire p = w
     | .inverse =>
@@ -388,28 +387,48 @@ theorem partition_wait (α : W) (ha : Function.Injective α)
         FactoryPrivateWireCoverage.occurrence p α ha h₀ e
           (z.elim (FactoryPrivateBankClock.Wait.tick p) (FactoryPrivateBankClock.HeldWait.tick p)) =
             t ∧ FactoryPrivateWireCoverage.wire p z = w
-    | .remaining ph => phase p (operation p t) = ph := by
+    | .privateProgram =>
+      ∃ z : FactoryPrivateGateCoverage.Wait p (zeroLabelCode α h₀ d : Set W)
+          (reedSolomon α (2 * d + 1) : Set W),
+        FactoryPrivateGateCoverage.occurrence p α ha h₀ e (z.tick p) = t ∧ z.wire p = w
+    | .remaining ph => phase p (operation p t) = ph
+
+/-- Every globally live idle is either lifted to an exact local
+descriptor in a verified region or assigned its remaining native
+phase. Regions are decided from positions, not from witnesses. -/
+theorem partition_wait (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (t : Occurrence p (nativeSchedule p α ha h₀ e))
+    (w : Wire p I) (hw : classify p t w = .wait) :
+    (waitRegion p α ha h₀ e t).Covers p α ha h₀ e t w := by
   have h := (classify_wait_iff p t w).mp hw
+  unfold waitRegion
   by_cases ht : terminalStart p α ha h₀ e ≤ t.val
-  · simp only [waitRegion, ite_eq_left ht]
+  · rw [ite_eq_left ht]
     exact terminal_wait_complete p α ha h₀ e t w ht h
-  · by_cases hi : inverseStart p α ha h₀ e ≤ t.val ∧
+  rw [ite_eq_right ht]
+  by_cases hi : inverseStart p α ha h₀ e ≤ t.val ∧
         t.val < inverseStart p α ha h₀ e + (coordinates I).length
-    · simp only [waitRegion, ite_eq_right ht, ite_eq_left hi]
-      exact inverse_wait_complete p α ha h₀ e t w hi.1 hi.2 h
-    · by_cases hp : FactoryPrivateWireCoverage.preCopyStart p α ha h₀ e ≤ t.val ∧
-          t.val < FactoryPrivateWireCoverage.preCopyStart p α ha h₀ e +
-            (PrivateRejectionFlags.visits I).length
-      · simp only [waitRegion, ite_eq_right ht, ite_eq_right hi, ite_eq_left hp]
-        obtain ⟨j, hj⟩ := FactoryPrivateWireCoverage.preCopy_occurrence_exists p α ha h₀ e t
-          hp.1 hp.2
-        obtain ⟨z, hz, hwire⟩ := FactoryPrivateWireCoverage.preCopy_wait_complete p α ha h₀ e j
-          w (hj.symm ▸ h)
-        exact ⟨z, by rw [hz, hj], hwire⟩
-      · by_cases hpa : FactoryPrivateWireCoverage.IsPrivateAllocation p α ha h₀ e t
-        · simp only [waitRegion, ite_eq_right ht, ite_eq_right hi, ite_eq_right hp, ite_eq_left hpa]
-          exact FactoryPrivateWireCoverage.wait_at_occurrence p α ha h₀ e t w hpa h
-        · simp only [waitRegion, ite_eq_right ht, ite_eq_right hi, ite_eq_right hp,
-            ite_eq_right hpa]
+  · rw [ite_eq_left hi]
+    exact inverse_wait_complete p α ha h₀ e t w hi.1 hi.2 h
+  rw [ite_eq_right hi]
+  by_cases hp : FactoryPrivateWireCoverage.preCopyStart p α ha h₀ e ≤ t.val ∧
+        t.val < FactoryPrivateWireCoverage.preCopyStart p α ha h₀ e +
+          (PrivateRejectionFlags.visits I).length
+  · rw [ite_eq_left hp]
+    obtain ⟨j, hj⟩ := FactoryPrivateWireCoverage.preCopy_occurrence_exists p α ha h₀ e t
+      hp.1 hp.2
+    obtain ⟨z, hz, hwire⟩ := FactoryPrivateWireCoverage.preCopy_wait_complete p α ha h₀ e j
+      w (hj.symm ▸ h)
+    exact ⟨z, by rw [hz, hj], hwire⟩
+  rw [ite_eq_right hp]
+  by_cases hpa : FactoryPrivateWireCoverage.IsPrivateAllocation p α ha h₀ e t
+  · rw [ite_eq_left hpa]
+    exact FactoryPrivateWireCoverage.wait_at_occurrence p α ha h₀ e t w hpa h
+  rw [ite_eq_right hpa]
+  by_cases hg : FactoryPrivateGateCoverage.IsProgram p α ha h₀ e t
+  · rw [ite_eq_left hg]
+    exact FactoryPrivateGateCoverage.wait_at_occurrence p α ha h₀ e t w hg h
+  rw [ite_eq_right hg]
+  rfl
 
 end FTQCLean.AharonovBenOr.FactoryWireCoverage

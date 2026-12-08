@@ -89,6 +89,69 @@ theorem Tick.split (t : Tick (I := I) gates) :
   conv_rhs => rw [← hc, List.flatMap_append, List.flatMap_append, List.flatMap_singleton]
   simp only [Tick.activeLane, List.append_assoc]
 
+omit [Fintype I] in
+private theorem length_lanes (lanes : List I) :
+    (lanes.flatMap (fun j => inLane j gates)).length = lanes.length * gates.length := by
+  induction lanes with
+  | nil => simp
+  | cons j js ih =>
+    rw [List.flatMap_cons, List.length_append, ih]
+    simp only [inLane, List.length_map, List.length_cons, Nat.succ_mul]
+    exact Nat.add_comm _ _
+
+theorem length_schedule :
+    (schedule (I := I) gates).length = (coordinates I).length * gates.length :=
+  length_lanes gates (coordinates I)
+
+/-- The actual serial list position of a lane visit and its addressed
+gate. The position distinguishes equal gate labels. -/
+def Tick.position (t : Tick (I := I) gates) : ℕ :=
+  t.lane.val * gates.length + t.gate.val
+
+theorem Tick.position_lt (t : Tick (I := I) gates) :
+    t.position gates < (schedule (I := I) gates).length := by
+  have h := Nat.mul_le_mul_right gates.length (Nat.succ_le_of_lt t.lane.isLt)
+  rw [Nat.succ_mul] at h
+  have hg := t.gate.isLt
+  rw [length_schedule, Tick.position]
+  omega
+
+theorem Tick.getElem_position (t : Tick (I := I) gates) :
+    (schedule (I := I) gates)[t.position gates]'(t.position_lt gates) =
+      (t.activeLane gates, t.activeGate gates) := by
+  let prior := ((coordinates I).take t.lane.val).flatMap (fun j => inLane j gates) ++
+    inLane (t.activeLane gates) (gates.take t.gate.val)
+  have hp : prior.length = t.position gates := by
+    dsimp only [prior]
+    rw [List.length_append, length_lanes]
+    simp only [inLane, List.length_map, List.length_take,
+      Nat.min_eq_left (Nat.le_of_lt t.lane.isLt),
+      Nat.min_eq_left (Nat.le_of_lt t.gate.isLt), Tick.position]
+  have hs : schedule (I := I) gates =
+      prior ++ (t.activeLane gates, t.activeGate gates) :: t.after gates := by
+    rw [← t.split, t.before_snoc, List.append_assoc]
+    rfl
+  have he : (schedule (I := I) gates)[t.position gates]? =
+      some (t.activeLane gates, t.activeGate gates) := by
+    rw [hs, List.getElem?_append_right (Nat.le_of_eq hp), hp, Nat.sub_self]
+    rfl
+  exact Option.some.inj ((List.getElem?_eq_getElem (t.position_lt gates)).symm.trans he)
+
+/-- Recover the lane and gate from a genuine serial list position.
+An empty lane program has no serial positions. -/
+theorem exists_tick_at (n : Fin (schedule (I := I) gates).length) :
+    ∃ t : Tick (I := I) gates, t.position gates = n.val := by
+  have hn : n.val < (coordinates I).length * gates.length := by
+    simpa only [length_schedule] using n.isLt
+  have hg : 0 < gates.length := by
+    by_contra h
+    have hz : gates.length = 0 := by omega
+    simp [hz] at hn
+  refine ⟨⟨⟨n.val / gates.length, ?_⟩, ⟨n.val % gates.length, Nat.mod_lt _ hg⟩⟩, ?_⟩
+  · exact (Nat.div_lt_iff_lt_mul hg).mpr hn
+  · simp only [Tick.position]
+    rw [Nat.mul_comm, Nat.div_add_mod]
+
 variable [DecidableEq I]
 
 /-- Restrict a labelled gate list to the locations in one lane. -/
