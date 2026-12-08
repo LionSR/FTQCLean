@@ -351,3 +351,15 @@ import FTQCLean.Stabilizer.ConvolutionalDecoding
 import FTQCLean.Stabilizer.ConvolutionalEncoding
 import FTQCLean.Stabilizer.Hilbert.AncillaMeasurement
 import FTQCLean.Stabilizer.SmallExamples
+import FTQCLean.Codes.Quantum.TransversalCliffords
+import FTQCLean.FT.Assumptions.NonUnitalCooling
+import FTQCLean.FT.LogicalClifford
+import FTQCLean.FT.MeasurementFree.ClassicalRepetition
+import FTQCLean.FT.MeasurementFree.SteaneEC
+import FTQCLean.FT.TransversalPower
+import FTQCLean.Quantum.Channel.DiamondNorm
+import FTQCLean.Quantum.Channel.IndependentNoise
+import FTQCLean.Quantum.Channel.PhysicalNoise
+import FTQCLean.Quantum.Channel.UnitaryAverages
+import FTQCLean.Quantum.Code.ClassicalCoherentInfo
+import FTQCLean.Stabilizer.ConcatFiveQubit
