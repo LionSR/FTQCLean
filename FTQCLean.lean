@@ -317,3 +317,16 @@ import FTQCLean.FT.Assumptions.BiasGadgets
 import FTQCLean.FT.Assumptions.EntropyFresh
 import FTQCLean.FT.Assumptions.NonMarkovianOverhead
 import FTQCLean.FT.SolovayKitaev.LowerBound
+import FTQCLean.Binary.BipartiteMatching
+import FTQCLean.Codes.Quantum.PlanarBoundaries
+import FTQCLean.Codes.Quantum.ToricMatchingReduction
+import FTQCLean.FT.CatPreparation
+import FTQCLean.FT.EncodedDistillation
+import FTQCLean.FT.ExRec.Located
+import FTQCLean.FT.ExRec.Magic
+import FTQCLean.FT.ExRec.MultiBlock
+import FTQCLean.FT.ExRec.MultiBlockSimulation
+import FTQCLean.FT.LatticeSurgeryXX
+import FTQCLean.FT.MalignantCounts
+import FTQCLean.FT.VerifiedCSSPrep
+import FTQCLean.Codes.Quantum.ToricHamiltonian
