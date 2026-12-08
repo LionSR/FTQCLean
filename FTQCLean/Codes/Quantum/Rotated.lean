@@ -197,6 +197,7 @@ private theorem val_ne_of_ne {p : Face L → Prop} {f g : {f // p f}} (h : g ≠
 theorem linearIndependent_faceCheck_even (p : Face L → Prop)
     (hp : ∀ f, p f → 0 < f.1.val ∧ f.1.val < L ∧ (f.1.val + f.2.val) % 2 = 0) :
     LinearIndependent F2 (faceCheck L p).row := by
+  have := Fintype.ofFinite {f // p f}
   refine linearIndependent_row_of_triangular _
     (fun f ↦ (⟨f.1.1.val - 1, by have := hp _ f.2; omega⟩,
       ⟨f.1.2.val - 1, by have := hp _ f.2; have := f.1.2.isLt; omega⟩))
@@ -223,6 +224,7 @@ theorem linearIndependent_faceCheck_even (p : Face L → Prop)
 theorem linearIndependent_faceCheck_odd (p : Face L → Prop)
     (hp : ∀ f, p f → 0 < f.2.val ∧ f.2.val < L ∧ (f.1.val + f.2.val) % 2 = 1) :
     LinearIndependent F2 (faceCheck L p).row := by
+  have := Fintype.ofFinite {f // p f}
   refine linearIndependent_row_of_triangular _
     (fun f ↦ (⟨f.1.1.val - 1, by have := hp _ f.2; have := f.1.1.isLt; omega⟩,
       ⟨f.1.2.val - 1, by have := hp _ f.2; omega⟩))
