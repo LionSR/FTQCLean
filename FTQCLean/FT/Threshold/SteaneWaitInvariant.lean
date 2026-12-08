@@ -108,12 +108,13 @@ private theorem misses {i : Fin n} {e : E} (cut : atCut s e (i.val + 1))
 variable [Fintype E]
 
 private theorem good_entered {i : Fin n} {P : Frames} (ok : Safe s l h Φ i.val P)
-    (conf : h.Confined Φ) (good : i ∉ bad s.wire Φ) {b : Bool} (act : (whichGate s l i).active b) :
+    (conf : h.DataConfined Φ) (good : i ∉ bad s.wire Φ) {b : Bool}
+    (act : (whichGate s l i).active b) :
     (((assembly s l h i).start.out P) b).support ⊆ budget s Φ i := by
   obtain ⟨e,he⟩ := active_edge s l false act
   obtain ⟨bank,endpoint⟩ := edge_bank s l he
   have cut := input_cut s endpoint
-  have inc := wait_budget s Φ conf ((s.wire e).retained_iff _ i |>.mpr (Or.inl endpoint))
+  have inc := wait_budget_data s Φ conf ((s.wire e).retained_iff _ i |>.mpr (Or.inl endpoint))
   have small := budget_one s Φ good
   by_cases initial : (s.wire e).source = none
   · have empty : P b = 1 := bank ▸ ok.pristine e cut initial
@@ -129,12 +130,13 @@ private theorem good_entered {i : Fin n} {P : Frames} (ok : Safe s l h Φ i.val 
     | some k => simpa [assembly, Banks.out, he, src, Slot.out, bank] using smallIn
 
 private theorem good_gated {i : Fin n} {P : Frames} (ok : Safe s l h Φ i.val P)
-    (conf : h.Confined Φ) (good : i ∉ bad s.wire Φ) {b : Bool} (act : (whichGate s l i).active b) :
+    (conf : h.DataConfined Φ) (good : i ∉ bad s.wire Φ) {b : Bool}
+    (act : (whichGate s l i).active b) :
     ((assembly s l h i).gated P b).support ⊆ budget s Φ i := by
   let v := assembly s l h i
   have prop := v.gate.prop_support (v.start.out P) b (fun _ hc =>
     good_entered s l h Φ ok conf good hc) act
-  have gate := gate_budget s Φ conf i b
+  have gate := gate_budget_data s Φ conf i b
   change ((v.gate.errors v.labels b) * _).support ⊆ _
   have mul (A B : Pauli Wire) : (A * B).support ⊆ A.support ∪ B.support := by
     rw [GenPauli.support_def, GenPauli.toSymp_mul]
@@ -145,7 +147,7 @@ private theorem good_gated {i : Fin n} {P : Frames} (ok : Safe s l h Φ i.val P)
 
 omit [Fintype E] in
 private theorem good_exit [Finite E] {i : Fin n} {P : Frames} (ok : Safe s l h Φ i.val P)
-    (conf : h.Confined Φ) (good : i ∉ bad s.wire Φ) {e : E} {b : Bool}
+    (conf : h.DataConfined Φ) (good : i ∉ bad s.wire Φ) {e : E} {b : Bool}
     (he : edgeAt s l true i b = some e) (ret : ¬ future s Φ e) :
     (((assembly s l h i).rest (ownsOutput s l Φ i) P) b).support ⊆ (h.ec e).columns ∧
       (h.ec e).columns.card ≤ 1 := by
@@ -153,7 +155,7 @@ private theorem good_exit [Finite E] {i : Fin n} {P : Frames} (ok : Safe s l h �
   have act : (whichGate s l i).active b := by rw [← edge_active s l true, he]; rfl
   have src := (edge_bank s l he).2
   have keep := (s.wire e).retained_iff _ i |>.mpr (Or.inr ⟨src, fun j hj hb => ret ⟨j,hj,hb⟩⟩)
-  have inc := wait_budget s Φ conf keep
+  have inc := wait_budget_data s Φ conf keep
   have cnt := budget_one s Φ good
   have one := (card_le_card (union_subset (good_gated s l h Φ ok conf good act) inc)).trans cnt
   refine ⟨?_,(card_le_card inc).trans cnt⟩
@@ -177,8 +179,8 @@ private theorem bad_exit {i : Fin n} {b : Bool} {e : E} (P : Frames) (flag : i �
   simp only [Banks.out, assembly, he, Option.map_some, Slot.out]
 
 omit [Fintype E] in
-theorem safe_step [Finite E] {i : Fin n} {P : Frames} (ok : Safe s l h Φ i.val P)
-    (conf : h.Confined Φ) :
+theorem safe_step_data [Finite E] {i : Fin n} {P : Frames} (ok : Safe s l h Φ i.val P)
+    (conf : h.DataConfined Φ) :
     Safe s l h Φ (i.val + 1) ((assembly s l h i).rest (ownsOutput s l Φ i) P) where
   pristine e cut init := by
     have old : (s.wire e).source ≠ some i := by simp [init]
@@ -193,7 +195,7 @@ theorem safe_step [Finite E] {i : Fin n} {P : Frames} (ok : Safe s l h Φ i.val 
         simpa [future,ht] using good
       by_cases badHere : i ∈ bad s.wire Φ
       · rw [bad_exit s l h Φ P badHere he ret]
-        have inc := wait_budget s Φ conf ((s.wire e).retained_iff _ j |>.mpr
+        have inc := wait_budget_data s Φ conf ((s.wire e).retained_iff _ j |>.mpr
           (Or.inl (Option.mem_def.mp term)))
         exact (h.ec e).canon_support _ ((card_le_card inc).trans (budget_one s Φ good))
       · exact (good_exit s l h Φ ok conf badHere he ret).1
@@ -227,5 +229,11 @@ theorem safe_step [Finite E] {i : Fin n} {P : Frames} (ok : Safe s l h Φ i.val 
         have act : (whichGate s l i).active b := by rw [← edge_active s l false, seen]; rfl
         obtain ⟨a,mem⟩ := active_edge s l true act
         simp [he] at mem
+
+omit [Fintype E] in
+theorem safe_step [Finite E] {i : Fin n} {P : Frames} (ok : Safe s l h Φ i.val P)
+    (conf : h.Confined Φ) :
+    Safe s l h Φ (i.val + 1) ((assembly s l h i).rest (ownsOutput s l Φ i) P) :=
+  safe_step_data s l h Φ ok conf.data
 
 end Steane713.Syndrome.WaitHistory

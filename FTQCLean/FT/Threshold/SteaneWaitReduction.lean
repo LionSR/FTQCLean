@@ -27,12 +27,17 @@ variable {E Ref Out : Type*} [DecidableEq E] {n : ℕ} [Fintype Ref]
 variable [DecidableEq Out]
 variable (s : Schedule E n) (l : Resident s) (decode : Registers → Out) (d : Input Ref)
 
-theorem safe_prefix [Finite E] (Φ : Finset (Wiring.Site E n)) {h : History E n}
-    (conf : h.Confined Φ) (k : ℕ) (hk : k ≤ n) :
+theorem safe_prefix_data [Finite E] (Φ : Finset (Wiring.Site E n)) {h : History E n}
+    (conf : h.DataConfined Φ) (k : ℕ) (hk : k ≤ n) :
     Safe s l h Φ k (frames (assembly s l h) (ownsOutput s l Φ) k hk) := by
   induction k with
   | zero => exact safe_zero ..
-  | succ k ih => exact safe_step s l h Φ (i := ⟨k,hk⟩) (ih (Nat.le_of_succ_le hk)) conf
+  | succ k ih => exact safe_step_data s l h Φ (i := ⟨k,hk⟩) (ih (Nat.le_of_succ_le hk)) conf
+
+theorem safe_prefix [Finite E] (Φ : Finset (Wiring.Site E n)) {h : History E n}
+    (conf : h.Confined Φ) (k : ℕ) (hk : k ≤ n) :
+    Safe s l h Φ k (frames (assembly s l h) (ownsOutput s l Φ) k hk) :=
+  safe_prefix_data s l Φ conf.data k hk
 
 def normals (Φ : Finset (Wiring.Site E n)) (h : History E n) :=
   noiseAt (assembly s l h) (ownsOutput s l Φ)
@@ -41,17 +46,21 @@ theorem good_normal {Φ : Finset (Wiring.Site E n)} (h : History E n) {i : Fin n
     (good : i ∉ bad s.wire Φ) (b : Bool) : normals s l Φ h i b = 1 := by
   simp [normals, noiseAt, Vertex.noise, Vertex.take, good_owns s l Φ good, normal]
 
-theorem output_eq [Finite E] {Φ : Finset (Wiring.Site E n)} {h : History E n}
-    (conf : h.Confined Φ) : distribution (assembly s l h) decode d =
+theorem output_eq_data [Finite E] {Φ : Finset (Wiring.Site E n)} {h : History E n}
+    (conf : h.DataConfined Φ) : distribution (assembly s l h) decode d =
       logicalOut decode d (coarse s l (normals s l Φ h)) := by
   rw [distribution_eq _ (ownsOutput s l Φ) decode d
-    (safe_final s l h Φ (safe_prefix s l Φ conf n le_rfl))]
+    (safe_final s l h Φ (safe_prefix_data s l Φ conf n le_rfl))]
   apply congrArg (logicalOut decode d)
   unfold coarse
   apply congrArg (fun f => (List.finRange n).map f)
   funext i
   cases hg : s.ports i <;>
     simp [coarseAt, assembly, whichGate, coarseGate, hg, Gate.logical, normals]
+
+theorem output_eq [Finite E] {Φ : Finset (Wiring.Site E n)} {h : History E n}
+    (conf : h.Confined Φ) : distribution (assembly s l h) decode d =
+      logicalOut decode d (coarse s l (normals s l Φ h)) := output_eq_data s l decode d conf.data
 
 variable [Fintype E] [Fintype Out]
 
@@ -79,6 +88,14 @@ noncomputable def reduction :
       (output_eq s l decode d r.property).symm⟩
   exists_disjoint_witness Φ := disjoint_witness s.wire Φ Subset.rfl (empty_subset _)
 
+theorem pair_enumerator (i : Fin n) (q : ℝ) :
+    (reduction s l decode d).enumerator i q = (s.ports i).pairs * q ^ 2 := by
+  let R := reduction s l decode d
+  rw [R.enumerator_eq_card_mul (t := 1) (fun _ h => (mem_powersetCard.mp h).2)]
+  change (((region (EC := Layout.ThreeRound.Address) (Gate := Wire) s.wire ∅ i).powersetCard
+    2).card : ℝ) * q ^ 2 = _
+  rw [card_powersetCard, s.full_pairs]
+
 theorem reduce_history {I : Type*} [Fintype I]
     (ν : AdvNoise (physicalModel s l decode d) I) {q : ℝ} (rates : ∀ a, ν.rate a ≤ q) :
     let R := reduction s l decode d
@@ -87,11 +104,7 @@ theorem reduce_history {I : Type*} [Fintype I]
   let R := reduction s l decode d
   refine ⟨rfl, fun _ => rfl, R.reduce_out ν, fun i => ?_⟩
   calc (R.reduce ν).rate i ≤ R.enumerator i q := R.rate_le_enumerator ν.rate_nonneg rates i
-    _ = _ := by
-      rw [R.enumerator_eq_card_mul (t := 1) (fun _ h => (mem_powersetCard.mp h).2)]
-      change (((region (EC := Layout.ThreeRound.Address) (Gate := Wire) s.wire ∅ i).powersetCard
-        2).card : ℝ) * q ^ 2 = _
-      rw [card_powersetCard, s.full_pairs]
+    _ = _ := pair_enumerator s l decode d i q
 
 theorem one_level (I : Type*) [Fintype I] (q : ℝ) :
     LevelReduces I (physicalModel s l decode d) (logicalModel s l decode d)

@@ -281,27 +281,27 @@ private noncomputable def beforeMeasure : Attempt → JointKet
 
 /-- The executable native circuit for a single attempted preparation, including its raw
 instrument. The input has dimension one and the output consists of seven qubits. -/
-noncomputable def factory (a : Attempt) : QuantumCircuit.Circuit geometry KrausGate
+noncomputable def factoryWith (cs : List Clock) : QuantumCircuit.Circuit geometry KrausGate
     (fun _ => Unit) (fun _ => F2) :=
-  .step init fun _ => (schedule (clocks a)).comp (.ofLayer measureLayer)
+  .step init fun _ => (schedule cs).comp (.ofLayer measureLayer)
 
-noncomputable def record (a : Attempt) (p : (factory a).Index) : Word :=
-  raw (((schedule (clocks a)).compIndexEquiv (.ofLayer measureLayer) p.2).2.1)
+noncomputable def rawWith (cs : List Clock) (p : (factoryWith cs).Index) : Word :=
+  raw (((schedule cs).compIndexEquiv (.ofLayer measureLayer) p.2).2.1)
 
-noncomputable def path (a : Attempt) (m : Word) : (factory a).Index :=
-  ⟨initIndex, ((schedule (clocks a)).compIndexEquiv (.ofLayer measureLayer)).symm
+noncomputable def pathWith (cs : List Clock) (m : Word) : (factoryWith cs).Index :=
+  ⟨initIndex, ((schedule cs).compIndexEquiv (.ofLayer measureLayer)).symm
     ⟨scheduleIndex _, ⟨measureIndex m, ()⟩⟩⟩
 
-@[simp] theorem record_path (a : Attempt) (m : Word) : record a (path a m) = m := by
-  simp only [record, path, Equiv.apply_symm_apply]
+@[simp] theorem rawWith_pathWith (cs : List Clock) (m : Word) : rawWith cs (pathWith cs m) = m := by
+  simp only [rawWith, pathWith, Equiv.apply_symm_apply]
   rfl
 
 /-- There is precisely one path per seven-bit verifier record. In particular the
 amplitude formula does not hide any multiplicity of Kraus paths. -/
-noncomputable def recordEquiv (a : Attempt) : (factory a).Index ≃ Word where
-  toFun := record a
-  invFun := path a
-  right_inv := record_path a
+noncomputable def equivWith (cs : List Clock) : (factoryWith cs).Index ≃ Word where
+  toFun := rawWith cs
+  invFun := pathWith cs
+  right_inv := rawWith_pathWith cs
   left_inv p := by
     obtain ⟨i,p⟩ := p
     have hi : i = initIndex := Prod.ext
@@ -309,38 +309,51 @@ noncomputable def recordEquiv (a : Attempt) : (factory a).Index ≃ Word where
       (funext fun _ => @Subsingleton.elim Unit _ _ _)
     subst i
     apply congrArg (Sigma.mk initIndex)
-    apply ((schedule (clocks a)).compIndexEquiv (.ofLayer measureLayer)).injective
+    apply ((schedule cs).compIndexEquiv (.ofLayer measureLayer)).injective
     rw [Equiv.apply_symm_apply]
     apply Prod.ext (scheduleIndex_unique _ _).symm
-    let k := (((schedule (clocks a)).compIndexEquiv (.ofLayer measureLayer)) p).2
+    let k := (((schedule cs).compIndexEquiv (.ofLayer measureLayer)) p).2
     change (⟨measureIndex (raw k.1), ()⟩ : (Circuit.ofLayer measureLayer).Index) = k
     obtain ⟨r,t⟩ := k
     have he : measureIndex (raw r) = r := Prod.ext
       (funext fun b => (Finset.notMem_empty _ b.property).elim) (funext fun _ => rfl)
     exact Sigma.ext he (by cases t; rfl)
 
+/-- The noisy history and the single-location instrument use the same physical
+preparation and measurement layers and the same indexing of all raw rows. -/
+theorem factoryWith_kraus (cs : List Clock) (w : JointKet) (run : Runs cs (product vacuum vacuum) w)
+    (p : (factoryWith cs).Index) :
+    ((factoryWith cs).kraus KrausGate.ev p).col (fun _ => ()) = read (rawWith cs p) w := by
+  let q := (schedule cs).compIndexEquiv (.ofLayer measureLayer) p.2
+  have first := Circuit.kraus_comp KrausGate.ev (schedule cs) (.ofLayer measureLayer) p.2
+  change (_ * init.kraus KrausGate.ev p.1).col _ = _
+  rw [Matrix.col_mul_eq_mulVec_col, init_ket, first, ← Matrix.mulVec_mulVec,
+    Circuit.kraus_ofLayer, measure_run]
+  exact congrArg (read (rawWith cs p)) (run q.1)
+
+noncomputable abbrev factory (a : Attempt) := factoryWith (clocks a)
+noncomputable abbrev record (a : Attempt) := rawWith (clocks a)
+noncomputable abbrev path (a : Attempt) := pathWith (clocks a)
+noncomputable abbrev recordEquiv (a : Attempt) := equivWith (clocks a)
+
+@[simp] theorem record_path (a : Attempt) (m : Word) : record a (path a m) = m :=
+  rawWith_pathWith _ _
+
 /-- Exact, unnormalized equality for every native circuit path, including rejected and
 zero-amplitude records. The conditional input operator can be arbitrary at the one
 specified fault location. -/
 theorem factory_kraus (a : Attempt) (p : (factory a).Index) :
     ((factory a).kraus KrausGate.ev p).col (fun _ => ()) = a.output (record a p) := by
-  let q := (schedule (clocks a)).compIndexEquiv (.ofLayer measureLayer) p.2
-  have first := QuantumCircuit.Circuit.kraus_comp KrausGate.ev (schedule (clocks a))
-    (.ofLayer measureLayer) p.2
-  change (_ * init.kraus KrausGate.ev p.1).col _ = _
-  rw [Matrix.col_mul_eq_mulVec_col, init_ket, first, ← Matrix.mulVec_mulVec,
-    QuantumCircuit.Circuit.kraus_ofLayer, measure_run]
-  change read (record a p) ((schedule (clocks a)).kraus KrausGate.ev q.1 *ᵥ _) = _
   have clean : Runs encoder (product vacuum vacuum) (product encoded encoded) := by
     simpa only [vacuum, Matrix.mulVec_single_one] using encoder_run vacuum vacuum
   trans read (record a p) (beforeMeasure a)
-  · apply congrArg (read (record a p))
+  · apply factoryWith_kraus (clocks a) (beforeMeasure a) _ p
     cases a with
-    | ideal => exact clean.append (checks_run univ _) q.1
+    | ideal => exact clean.append (checks_run univ _)
     | faulty l F =>
       cases l with
-      | encode b l => exact (encoder_fault_run b l F).append (checks_run univ _) q.1
-      | check l => exact clean.append (check_fault_run l F _) q.1
+      | encode b l => exact (encoder_fault_run b l F).append (checks_run univ _)
+      | check l => exact clean.append (check_fault_run l F _)
   · cases a with
     | ideal => rfl
     | faulty l F => cases l with

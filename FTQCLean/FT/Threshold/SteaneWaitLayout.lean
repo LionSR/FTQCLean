@@ -37,6 +37,18 @@ structure History.Confined (h : History E n) (Φ : Finset (Wiring.Site E n)) : P
     .inl (e,p,a,t.site b j) ∈ Φ
   phase : ∀ e p a t b j, (h.ec e p a).labels.phase t b j ≠ 0 → .inl (e,p,a,t.site b j) ∈ Φ
 
+/-- Support assumptions used by the data invariant. Physical confinement also
+charges detector and central-phase insertions at their actual addresses. -/
+structure History.DataConfined (h : History E n) (Φ : Finset (Wiring.Site E n)) : Prop where
+  gate : ∀ i b j, j ∈ (pauli (h.gates i b)).support → .inr (i,j) ∈ Φ
+  wait : ∀ e p a k j, j ∈ (pauli ((h.ec e p a).waits k)).support → waitSite e p a k j ∈ Φ
+  extraction : ∀ e p a t b j, j ∈ (pauli ((h.ec e p a).labels t b)).support →
+    .inl (e,p,a,t.site b j) ∈ Φ
+
+omit [DecidableEq E] in
+theorem History.Confined.data {h : History E n} {Φ : Finset (Wiring.Site E n)}
+    (hc : h.Confined Φ) : h.DataConfined Φ := ⟨hc.gate,hc.wait,hc.extraction⟩
+
 def siteColumn : Wiring.Site E n → Wire
   | .inr (_,j) => j
   | .inl (_,_,_,.factoryWait _ j) | .inl (_,_,_,.convert _ j)
@@ -108,7 +120,7 @@ theorem budget_one {i : Fin n} (good : i ∉ bad s.wire Φ) : (budget s Φ i).ca
   have small := mt (flag_rule s.wire Φ i).mpr good
   exact card_image_le.trans (by omega)
 
-theorem wait_budget {h : History E n} (conf : h.Confined Φ) {i : Fin n} {e : E}
+theorem wait_budget_data {h : History E n} (conf : h.DataConfined Φ) {i : Fin n} {e : E}
     (here : (s.wire e).retained (bad s.wire Φ) i) : (h.ec e).columns ⊆ budget s Φ i := by
   intro j hj
   obtain ⟨p,a,hit⟩ := ((h.ec e).mem_columns j).mp hj
@@ -119,10 +131,17 @@ theorem wait_budget {h : History E n} (conf : h.Confined Φ) {i : Fin n} {e : E}
   · exact ⟨.inl (e,p,a,t.site b j), mem_inter.mpr ⟨conf.extraction e p a t b j mem,
       (mem_region s.wire _ _ _).mpr here⟩,by cases t <;> rfl⟩
 
-theorem gate_budget {h : History E n} (conf : h.Confined Φ) (i : Fin n) (b : Bool) :
+theorem gate_budget_data {h : History E n} (conf : h.DataConfined Φ) (i : Fin n) (b : Bool) :
     (pauli (h.gates i b)).support ⊆ budget s Φ i := by
   intro j hj
   exact mem_image.mpr ⟨.inr (i,j),mem_inter.mpr ⟨conf.gate i b j hj,by simp [retained]⟩,rfl⟩
+
+theorem wait_budget {h : History E n} (conf : h.Confined Φ) {i : Fin n} {e : E}
+    (here : (s.wire e).retained (bad s.wire Φ) i) : (h.ec e).columns ⊆ budget s Φ i :=
+  wait_budget_data s Φ conf.data here
+
+theorem gate_budget {h : History E n} (conf : h.Confined Φ) (i : Fin n) (b : Bool) :
+    (pauli (h.gates i b)).support ⊆ budget s Φ i := gate_budget_data s Φ conf.data i b
 
 def future (e : E) : Prop := ∃ j ∈ (s.wire e).target, j ∈ bad s.wire Φ
 
