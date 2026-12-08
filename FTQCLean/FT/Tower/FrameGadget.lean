@@ -43,8 +43,9 @@ this case is a property of the classical rules, not stated here.
 
 ## Main definitions
 
-* `FTQCLean.Tower.Frag.outFrame`, `FTQCLean.Tower.Frag.flipIn`, `FTQCLean.Tower.Frag.nFaults`:
-  propagation of an input error and faults through a fragment, and the fault count.
+* `FTQCLean.Tower.Frag.outFrame`, `FTQCLean.Tower.Frag.flipIn`, `FTQCLean.Tower.Frag.nFaults`
+  (in `FTQCLean.FT.Tower.Propagation`): propagation of an input error and faults through a
+  fragment, and the fault count.
 * `FTQCLean.Tower.Gadgets.ecGadget`, `gateGadget`, `prepGadget`, `measGadget`: the induced frame
   gadgets.
 * `FTQCLean.Tower.blockHat`: the stabilizer space of `n` blocks of a code.
@@ -54,65 +55,6 @@ this case is a property of the classical rules, not stated here.
 open Finset PauliFrame
 
 namespace FTQCLean.Tower
-
-/-! ### Pauli errors on blocks and ancillas -/
-
-/-- The part on the blocks `κ` of a Pauli error on blocks and ancillas. -/
-def restrictInl {κ X : Type} (v : Symp (κ ⊕ X) F2) : Symp κ F2 :=
-  Symp.mk (fun k => Symp.x v (.inl k)) (fun k => Symp.z v (.inl k))
-
-/-- A Pauli error on the blocks `κ`, as a Pauli error on blocks and ancillas. -/
-def extendInl {κ X : Type} (v : Symp κ F2) : Symp (κ ⊕ X) F2 :=
-  Symp.mk (Sum.elim (Symp.x v) 0) (Sum.elim (Symp.z v) 0)
-
-@[simp] theorem restrictInl_extendInl {κ X : Type} (v : Symp κ F2) :
-    restrictInl (extendInl (X := X) v) = v := by
-  refine Symp.ext_xz ?_ ?_ <;> rfl
-
-/-- The stabilizer space of `n` blocks of a code with stabilizer space `V`: every block is in
-`V`. -/
-def blockHat {B : Type} (n : ℕ) (V : Submodule F2 (Symp B F2)) :
-    Submodule F2 (Symp (Fin n × B) F2) :=
-  ⨅ j : Fin n, V.comap (LinearMap.funLeft F2 F2 (Sum.map (fun b => (j, b)) fun b => (j, b)))
-
-/-! ### Propagation through a fragment -/
-
-namespace Frag
-
-variable {Q : Type} [Fintype Q] [DecidableEq Q] (P : Frag Q)
-
-/-- The Pauli operators injected at every step: the input error `v` before the first
-instruction, and the faults `F` at their locations. -/
-def stepFaultIn (v : Symp Q F2) (F : P.Loc → Symp Q F2) (t : Fin (P.flat.length + 1)) :
-    Pauli Q :=
-  GenPauli.ofSymp ((if t = 0 then v else 0) + ∑ l with P.faultStep l = t, F l)
-
-/-- The Pauli error at the end of the fragment, from the input error `v` and the faults `F`. -/
-def outFrame (v : Symp Q F2) (F : P.Loc → Symp Q F2) : Symp Q F2 :=
-  (P.flat.cumErr (P.stepFaultIn v F) (Fin.last _)).toSymp
-
-/-- The flip of the record of the fragment caused by the input error `v` and the faults `F`. -/
-def flipIn (v : Symp Q F2) (F : P.Loc → Symp Q F2) : P.Loc → F2 :=
-  P.locRecord (P.flat.recordShift (P.stepFaultIn v F) 0)
-
-/-- The number of faulty locations: those with a nontrivial Pauli operator. -/
-def nFaults (F : P.Loc → Symp Q F2) : ℕ := #{l | F l ≠ 0}
-
-omit [DecidableEq Q] in
-@[simp] theorem nFaults_zero : P.nFaults 0 = 0 := by simp [nFaults]
-
-omit [Fintype Q] in
-theorem stepFaultIn_zero (F : P.Loc → Symp Q F2) : P.stepFaultIn 0 F = P.stepFault F := by
-  funext t
-  simp [stepFaultIn, stepFault]
-
-theorem flipIn_zero (F : P.Loc → Symp Q F2) : P.flipIn 0 F = P.flip F := by
-  rw [flipIn, stepFaultIn_zero, flip]
-
-/-- The branches of a fragment: faults on the qubits of their locations. -/
-abbrev Branch : Type := {F : P.Loc → Symp Q F2 // P.Adm univ F}
-
-end Frag
 
 /-! ### The induced frame gadgets -/
 

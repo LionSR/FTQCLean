@@ -283,9 +283,9 @@ whose flip it decodes to on the ideal records (frame covariance). Then adversari
 theorem levelReduces_compile_of_frame {I : Type*} [Fintype I]
     (hlaw : ∀ s₀, ∑ s₁ with G.decode C s₁ = s₀, (G.compile C).frag.recLaw s₁ = C.frag.recLaw s₀)
     (hframe : ∀ Φ F₁, (G.compile C).frag.Adm Φ F₁ →
-      ∃ F₀, C.frag.Adm (FT.truncBad (G.exRec C) 1 C.frag.order Φ) F₀ ∧
+      ∃ F₀ v, C.frag.Adm (FT.truncBad (G.exRec C) 1 C.frag.order Φ) F₀ ∧ Symp.x v = 0 ∧
         ∀ s₁, (G.compile C).frag.recLaw s₁ ≠ 0 →
-          G.decode C (s₁ + (G.compile C).frag.flip F₁) = G.decode C s₁ + C.frag.flip F₀)
+          G.decode C (s₁ + (G.compile C).frag.flip F₁) = G.decode C s₁ + C.frag.flipIn v F₀)
     {q : ℝ} (hq : 0 ≤ q) :
     LevelReduces I (pauliModel (G.compile C)) (pauliModel C) q
       (G.exRecBound.choose 2 * q ^ 2) :=
