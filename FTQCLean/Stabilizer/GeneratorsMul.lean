@@ -126,7 +126,8 @@ theorem isIndependent_iff_forall_subsetProd_eq_one_or_neg_one
   rw [isIndependent_iff_forall_toSymp_subsetProd (hc := hc)]
   refine forall_congr' fun s ↦ ⟨fun h h1 ↦ h ?_, fun h h0 ↦ h ?_⟩
   · rcases h1 with h1 | h1 <;> rw [h1] <;> simp
-  · have hsq := subsetProd_mul_self (hc := hc) (fun i ↦ GenPauli.isHermitian_iff_mul_self.1 (hH i)) s
+  · have hsq := subsetProd_mul_self (hc := hc)
+      (fun i ↦ GenPauli.isHermitian_iff_mul_self.1 (hH i)) s
     rw [GenPauli.toSymp_eq_zero_iff.1 h0, ← GenPauli.scalar_add, GenPauli.scalar_eq_one] at hsq
     rw [GenPauli.toSymp_eq_zero_iff.1 h0, GenPauli.neg_one_eq_scalar, ← GenPauli.scalar_zero,
       GenPauli.scalar_inj, GenPauli.scalar_inj]

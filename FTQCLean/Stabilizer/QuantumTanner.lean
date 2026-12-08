@@ -36,7 +36,8 @@ construction and Theorem 1.1) and Section 2.1 (equations (2.1)–(2.2)).
 ## Main statements
 
 * `QuantumTanner.place_dotProduct`: the placement at `v` is adjoint to reading the local view.
-* `QuantumTanner.dotProduct_place_eq_zero`: an `X`-check and a `Z`-check commute.
+* `QuantumTanner.dotProduct_place_eq_zero`, `QuantumTanner.commute_ofX_place_ofZ_place`: an
+  `X`-check and a `Z`-check commute.
 * `QuantumTanner.checkX_le_dual_checkZ`: Theorem 1.1, the CSS orthogonality condition.
 * `QuantumTanner.card_le_numLogical_add`: equation (2.1) in the form
   `n ≤ k + 2 |G| (k_A k_B + (|A| - k_A)(|B| - k_B))`.
@@ -150,12 +151,24 @@ theorem dotProduct_place_eq_zero (CA : LinearCode F2 A) (CB : LinearCode F2 B)
     rw [dotProduct_comm] at hcol
     exact fun _ ↦ hcol
 
+/-- Theorem 1.1 for single checks: the `X`-check `X^h` at `v` and the `Z`-check `Z^{h'}` at `w`
+commute, for `h ∈ C_A ⊗ C_B`, `h' ∈ C_A^⊥ ⊗ C_B^⊥` and labels of `v`, `w` differing in exactly
+one place (Trivedi, NAT7038 (2026), *Quantum Tanner codes*, Theorem 1.1). -/
+theorem commute_ofX_place_ofZ_place (CA : LinearCode F2 A) (CB : LinearCode F2 B)
+    {x z : A × B → F2} (hx : x ∈ LinearCode.productCode CA CB)
+    (hz : z ∈ LinearCode.productCode CA.dual CB.dual) {v w : G × Bool × Bool}
+    (hvw : (v.2.1 = w.2.1 ∧ v.2.2 ≠ w.2.2) ∨ (v.2.1 ≠ w.2.1 ∧ v.2.2 = w.2.2)) :
+    Commute (Pauli.ofX (place v x) : Pauli (G × A × B)) (Pauli.ofZ (place w z)) :=
+  (CSSCode.commute_ofX_ofZ_iff _ _).2 (dotProduct_place_eq_zero CA CB hx hz hvw)
+
 /-! ### The code -/
 
-/-- The `X`-check vertex `(g, 00)` or `(g, 11)` of index `(g, i)`. -/
+/-- The `X`-check vertex `(g, 00)` or `(g, 11)` of index `(g, i)` (Trivedi, NAT7038 (2026),
+*Quantum Tanner codes*, Section 1). -/
 def xVertex (p : G × Bool) : G × Bool × Bool := (p.1, p.2, p.2)
 
-/-- The `Z`-check vertex `(g, 10)` or `(g, 01)` of index `(g, i)`. -/
+/-- The `Z`-check vertex `(g, 10)` or `(g, 01)` of index `(g, i)` (Trivedi, NAT7038 (2026),
+*Quantum Tanner codes*, Section 1). -/
 def zVertex (p : G × Bool) : G × Bool × Bool := (p.1, p.2, !p.2)
 
 variable (CA : LinearCode F2 A) (CB : LinearCode F2 B)

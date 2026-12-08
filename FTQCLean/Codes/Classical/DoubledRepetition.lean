@@ -67,7 +67,8 @@ theorem hammingNorm_eq (c : Fin 2 → ZMod 2) :
 
 /-- The distance of the code is `m` (Trivedi, NAT3045 (2026), Part 1, Section 3.2: "the
 minimum weight of a non-zero code word, i.e. `m`"). -/
-theorem minDist_code (hm : 1 ≤ m) : ClassicalCode.minDist (code m : Set (Fin 2 × Fin m → ZMod 2)) = m := by
+theorem minDist_code (hm : 1 ≤ m) :
+    ClassicalCode.minDist (code m : Set (Fin 2 × Fin m → ZMod 2)) = m := by
   refine le_antisymm ?_ ((LinearCode.natCast_le_minDist_iff _).2 fun x hx hx0 ↦ ?_)
   · have h0 : (fun p : Fin 2 × Fin m ↦ (Pi.single 0 1 : Fin 2 → ZMod 2) p.1) ∈ code m :=
       mem_code_iff.2 ⟨_, rfl⟩

@@ -88,8 +88,8 @@ theorem tendsto_rate_binaryHammingCode :
     Tendsto (fun r : ℕ ↦ (binaryHammingCode (Fin r)).rate) atTop (𝓝 1) := by
   have h0 : Tendsto (fun r : ℕ ↦ (r : ℝ) / (2 ^ r - 1)) atTop (𝓝 0) := by
     have hlim : Tendsto (fun r : ℕ ↦ 2 * ((r : ℝ) ^ 1 / 2 ^ r)) atTop (𝓝 0) := by
-      simpa using (tendsto_pow_const_div_const_pow_of_one_lt 1 (by norm_num : (1 : ℝ) < 2)).const_mul
-        2
+      simpa using
+        (tendsto_pow_const_div_const_pow_of_one_lt 1 (by norm_num : (1 : ℝ) < 2)).const_mul 2
     refine squeeze_zero' (eventually_atTop.2 ⟨1, fun r hr ↦ ?_⟩)
       (eventually_atTop.2 ⟨1, fun r hr ↦ ?_⟩) hlim
     · have : (2 : ℝ) ≤ 2 ^ r := by
