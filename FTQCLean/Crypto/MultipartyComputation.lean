@@ -31,10 +31,11 @@ Consequently a circuit of such gates evaluated transversally on the shares maps 
 any logical state to the encoding of the output state (`circuit_mul_encoder`,
 `circuit_mulVec_encoder`): the sharing is preserved.
 
-The Fourier transform and the quadratic phase gate, which complete the Clifford group, map the
-polynomial code of degree less than `k` to the code of the dual degree; Crépeau-Gottesman-Smith
-handle them by a degree-reduction step, which is not formalized here, nor is the treatment of
-non-Clifford gates by magic states.
+The Fourier transform maps the polynomial code of degree less than `k` to the code of the dual
+degree; Crépeau-Gottesman-Smith handle it by a degree-reduction step, which is not formalized here.
+The quadratic phase gate needs no degree reduction: it is transversal once `n ≥ 2k - 1`
+(`transversalQuad_mul_encoder` in `FTQCLean.Crypto.MultipartyMagic`), which module also treats
+non-Clifford gates by magic-state injection on the shares.
 
 ## Sources
 
