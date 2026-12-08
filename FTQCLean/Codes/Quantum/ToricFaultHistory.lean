@@ -20,11 +20,6 @@ namespace Toric.Extraction
 
 variable {L : ℕ}
 
-/-- Superpose two lists of insertions at the same physical time slices. -/
-def Insertions.combine (h k : Insertions L) : Insertions L :=
-  ⟨h.prepared * k.prepared, fun d => h.afterCnot d * k.afterCnot d,
-    h.readError + k.readError, h.outputIdle * k.outputIdle⟩
-
 def install (fs : List (Fault L)) : Insertions L :=
   fs.foldr (fun f h => f.insert.combine h) (quiet L)
 
@@ -54,6 +49,30 @@ theorem output_combine (s : Sector) (h k : Insertions L) :
   rw [component_mul, hf]
   change (_ + _) + (data (s.component h.finalFrame) + data (s.component k.finalFrame)) = _
   abel
+
+/-- Classical record flips of simultaneous physical insertions add, even when
+the underlying Pauli operators anticommute. -/
+theorem flip_combine (h k : Insertions L) :
+    (h.combine k).flip = h.flip + k.flip := by
+  have hf (s : Sector) := frame_combine s h k schedule _ _ _ (component_mul s h.prepared k.prepared)
+  funext a
+  cases a with
+  | inl v =>
+    have e := congrFun (hf .z) (.inl (.inl v))
+    change (h.readError (.inl v) + k.readError (.inl v)) +
+      (h.combine k).finalFrame.z (.inl (.inl v)) = _
+    change (h.combine k).finalFrame.z (.inl (.inl v)) = _ + _ at e
+    rw [e]
+    change (_ : F2) = (h.readError _ + _) + (k.readError _ + _)
+    abel
+  | inr v =>
+    have e := congrFun (hf .x) (.inl (.inr v))
+    change (h.readError (.inr v) + k.readError (.inr v)) +
+      (h.combine k).finalFrame.x (.inl (.inr v)) = _
+    change (h.combine k).finalFrame.x (.inl (.inr v)) = _ + _ at e
+    rw [e]
+    change (_ : F2) = (h.readError _ + _) + (k.readError _ + _)
+    abel
 
 /-- Physical data damage of simultaneous insertions is additive in each sector.
 Individual factors may anticommute, so this theorem only forgets their global phases. -/

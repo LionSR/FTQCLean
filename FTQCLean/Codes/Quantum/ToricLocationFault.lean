@@ -346,6 +346,90 @@ def Fault.slot : Fault L → Slot L
   | .readIdle e _ => .readIdle e
   | .finalIdle e _ => .finalIdle e
 
+/-- Superpose two lists of insertions at the same physical time slices. -/
+def Insertions.combine (h k : Insertions L) : Insertions L :=
+  ⟨h.prepared * k.prepared, fun d => h.afterCnot d * k.afterCnot d,
+    h.readError + k.readError, h.outputIdle * k.outputIdle⟩
+
+private theorem sitePauli_mul {ι : Type} [Fintype ι] [DecidableEq ι] (i : ι) (P Q : Pauli Unit) :
+    sitePauli i (P * Q) = sitePauli i P * sitePauli i Q := by
+  apply GenPauli.ext_iff.mpr
+  simp [sitePauli, Pi.single_add, dotProduct, Pi.single_apply]
+
+private theorem cellPauli_mul (d : Direction) (a : Anc L) (P Q : Pauli Bool) :
+    cellPauli d a (P * Q) = cellPauli d a P * cellPauli d a Q := by
+  apply GenPauli.ext_iff.mpr
+  refine ⟨?_, ?_, ?_⟩
+  · funext w
+    cases w <;> simp [cellPauli, seed, Pi.single_add]
+  · funext w
+    cases w <;> simp [cellPauli, seed, Pi.single_add]
+  · simp [cellPauli, seed, dotProduct, Fintype.sum_sum_type,
+      Pi.single_apply, add_comm]
+
+/-- At one hardware slot the product of two arbitrary insertion labels is a
+single allowed label. This includes different nonidentity two-output Paulis
+and retains the phase of their ordered product. -/
+theorem Fault.exists_product (f g : Fault L) (same : f.slot = g.slot) :
+    ∃ h : Fault L, h.slot = f.slot ∧ h.insert = f.insert.combine g.insert := by
+  cases f <;> cases g <;> simp_all only [slot, Slot.prep.injEq, Slot.cnot.injEq, Slot.read.injEq,
+    Slot.readIdle.injEq, Slot.finalIdle.injEq, reduceCtorEq] <;> obtain ⟨⟩ := same
+  case prep.prep w P Q =>
+    exact ⟨.prep w (P * Q), rfl, by simp [insert, Insertions.combine, quiet, sitePauli_mul]⟩
+  case cnot.cnot =>
+    subst_vars
+    rename_i P d a Q
+    refine ⟨.cnot d a (P * Q), rfl, ?_⟩
+    simp only [insert, Insertions.combine, quiet, one_mul, add_zero, Insertions.mk.injEq,
+      true_and, and_true, cellPauli_mul]
+    funext j
+    by_cases h : j = d <;> simp [h]
+  case read.read a p q =>
+    exact ⟨.read a (p+q), rfl, by simp [insert, Insertions.combine, quiet, Pi.single_add]⟩
+  case readIdle.readIdle e P Q =>
+    exact ⟨.readIdle e (P * Q), rfl, by simp [insert, Insertions.combine, quiet, sitePauli_mul]⟩
+  case finalIdle.finalIdle e P Q =>
+    exact ⟨.finalIdle e (P * Q), rfl, by simp [insert, Insertions.combine, quiet, sitePauli_mul]⟩
+
+/-- The physical wire identifying a location in the four-layer schedule.
+For a CNOT this is the ancilla; the data output is its matching partner. -/
+def Slot.anchor : Slot L → Wire L
+  | .prep w => w
+  | .cnot _ a | .read a => .inl a
+  | .readIdle e | .finalIdle e => .inr e
+
+theorem Fault.prepared_off (f : Fault L) (s : Sector) {w : Wire L}
+    (hw : w ≠ f.slot.anchor) : s.component f.insert.prepared w = 0 := by
+  cases f <;> cases s <;> simp_all [slot, Slot.anchor, insert, quiet, sitePauli, Sector.component]
+
+theorem Fault.afterCnot_off (f : Fault L) (s : Sector) (d : Direction) {w : Wire L}
+    (hw : w ≠ f.slot.anchor) (hm : (Sum.elim (fun a => Sum.inr (partner d a))
+      (fun e => Sum.inl ((partner d).symm e)) w : Wire L) ≠ f.slot.anchor) :
+    s.component (f.insert.afterCnot d) w = 0 := by
+  cases f with
+  | cnot j a Q =>
+    by_cases h : d = j
+    · subst j
+      cases w with
+      | inl b =>
+        have hb : b ≠ a := fun e => hw (congrArg Sum.inl e)
+        cases s <;> simp [insert, cellPauli, seed, Sector.component, hb]
+      | inr e =>
+        have he : e ≠ partner d a := by
+          rintro rfl
+          exact hm (by simp [slot, Slot.anchor])
+        cases s <;> simp [insert, cellPauli, seed, Sector.component, he]
+    · cases s <;> simp [insert, h, Sector.component]
+  | _ => cases s <;> rfl
+
+theorem Fault.outputIdle_off (f : Fault L) (s : Sector) {e : Edge L}
+    (he : Sum.inr e ≠ f.slot.anchor) : s.component f.insert.outputIdle e = 0 := by
+  cases f <;> cases s <;> simp_all [slot, Slot.anchor, insert, quiet, sitePauli, Sector.component]
+
+theorem Fault.readError_off (f : Fault L) {a : Anc L}
+    (ha : Sum.inl a ≠ f.slot.anchor) : f.insert.readError a = 0 := by
+  cases f <;> simp_all [slot, Slot.anchor, insert, quiet]
+
 /-- A charged history lists each faulty hardware location at most once per round.
 The additional final idle layer is available only after the last round. -/
 def Admissible : List (List (Fault L)) → Prop
