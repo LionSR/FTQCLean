@@ -131,7 +131,7 @@ theorem mul_pauli {ι κ : Type} [Fintype ι] [DecidableEq ι]
       A y (x + P.x) * (Complex.I ^ P.phase.val * bitSign (P.z ⬝ᵥ x)) := by
   simp [Matrix.mul_apply, Pauli.toMatrix_apply, mul_ite, bitSign]
 
-private theorem pauli_mul {ι κ : Type} [Fintype ι] [DecidableEq ι]
+theorem pauli_mul {ι κ : Type} [Fintype ι] [DecidableEq ι]
     (P : Pauli ι) (A : Matrix (ι → F2) κ ℂ) (y : ι → F2) (x : κ) :
     (Pauli.toMatrix P * A) y x =
       (Complex.I ^ P.phase.val * bitSign (P.z ⬝ᵥ (y + P.x))) * A (y + P.x) x := by
