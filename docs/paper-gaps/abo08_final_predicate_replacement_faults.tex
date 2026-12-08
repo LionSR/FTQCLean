@@ -389,11 +389,42 @@ terminal-record operator on each unnormalized branch. It can change
 the retained amplitudes. The selected data ket still factors as the
 zero-label ket under the existing code-size assumptions.
 
-The declared clocks still leave waits on the fourth word and nonflag
-preliminary workspace during the weighted coupling open. They also
-leave waits within and between resource preparations, other
-inter-stage gaps, and hardware schedules with different idle slots
-outside the combined certificate. Allocation faults and terminal
+\section{Preparation and coupling record waits}
+
+\noindent\leanid{FactoryResourceClock.Cut.resolve}\\
+Each resource allocates its dits first, then runs the seed Fourier
+gates and the actual encoder fill list. The same-resource idle
+index starts after its allocation and charges disjoint waits
+during its seed and fill ticks. Those cuts resolve to an actual
+touching gate. An unused fill wire at positive degree is a seed
+wire, so a late idle there can move back to its own Fourier.
+The partially allocated basis is used for a different, already
+completed block waiting during initialization.
+
+\noindent\leanid{FactoryResourceClock.Cut.earlierColumns_eq}\\
+An earlier resource can wait during initialization, seed Fourier,
+or fill of a later resource. Earlier is defined by position in the
+native block traversal. The active block still has its actual cut
+basis, and the earlier block has its full word. The joint rectangular
+matrix factors through the unchanged later preparation and the same
+operator on the earlier block. Both outputs enter the head in their
+original positions. \leanid{FactoryResourceClock.Slot.resolve} gives
+one original preparation location for every paired report.
+
+\noindent\leanid{FactoryCouplingRecordClock.branch_terminal}\\
+During the native coupling ticks, the fourth word and each nonflag
+preliminary-bank site are held. The explicit split of a bank lane
+keeps its real flag port separate. A local operator on a nonflag
+site in that split basis is the same unsplit-bank operator with
+identity on the flags. These waits propagate to their original
+terminal record dits without replacing or re-reading a flag
+control. The resulting branch preserves all joint amplitudes.
+
+\noindent\leanid{FactoryCouplingRecordClock.Idle.resolve}\\
+The declared preparation and coupling-record cases have one
+fixed-report certificate. Waiting on a dit of the block currently
+being allocated, other inter-stage gaps, and alternative hardware
+clocks remain outside the index. Allocation faults and terminal
 readout keep their separate contracts.
 
 \section{Clocked idles in the final tail}
