@@ -86,7 +86,7 @@ noncomputable def Round.run : Round → RoundRecord → Ket → Ket
   | .phaseFault l F, r, d => faulty .phase r.phaseFactory r.phaseRaw
       (idealCheck .bit r.bitFactory r.bitRaw d) l F
 
-private theorem run_smul (q : Round) (r : RoundRecord) (c : ℂ) (d : Ket) :
+theorem Round.run_smul (q : Round) (r : RoundRecord) (c : ℂ) (d : Ket) :
     q.run r (c • d) = c • q.run r d := by
   cases q <;> simp only [Round.run, map_smul, faulty_smul]
 
@@ -181,7 +181,7 @@ theorem twice_one_fault (p q : Round) (budget : p = .ideal ∨ q = .ideal)
     {r s : RoundRecord} (hr : r.Accepted) (hs : s.Accepted) {ψ : Ket} (hψ : ψ ∈ code.codeSpace) :
     twice p q r s ψ ∈ errorSpan ψ := by
   rcases budget with rfl | rfl
-  · rw [twice, Round.run, perfect_clean _ hψ, run_smul, map_smul]
+  · rw [twice, Round.run, perfect_clean _ hψ, Round.run_smul, map_smul]
     by_cases hzero : r.reports = 0
     · apply (errorSpan ψ).smul_mem
       by_cases he : r.reports = s.reports
