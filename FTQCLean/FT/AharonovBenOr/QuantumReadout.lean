@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.BasisPartition
-import QICLean.Algebra.PartialTrace
-import Mathlib.Basic.Complex.BigOperators
+import FTQCLean.Circuit.BornMarginal
 
 /-!
 # Quantum marginal step of the published Aharonov–Ben-Or Lemma 10
@@ -27,12 +26,7 @@ private theorem eventMass_fst {C D : Type} [Fintype C] [Fintype D]
     eventMass (fun a : C × D => (ρ a a).re) (fun a => a.1 = c) =
       (ρ.partialTraceRight c c).re := by
   classical
-  rw [eventMass, Finset.sum_filter, Fintype.sum_prod_type, Matrix.partialTraceRight_apply,
-    Complex.re_sum]
-  have h (c' : C) : (∑ d : D, if c' = c then (ρ (c', d) (c', d)).re else 0) =
-      if c' = c then ∑ d : D, (ρ (c', d) (c', d)).re else 0 := by
-    by_cases hc : c' = c <;> simp [hc]
-  simp only [h, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  exact FTQCLean.sum_diagonal_fst ρ c
 
 private theorem eventMass_fiberwise {X Y : Type} [Fintype X] [Fintype Y]
     (w : X → ℝ) (f : X → Y) (P : Y → Prop) :
