@@ -172,6 +172,8 @@ import FTQCLean.FT.Threshold.SteaneWiringCNOT
 import FTQCLean.FT.Threshold.SteaneWiringSites
 import FTQCLean.FT.Threshold.Threshold
 import FTQCLean.FT.ThresholdTheorem
+import FTQCLean.FT.Tower.Reduction
+import FTQCLean.FT.Tower.Tower
 import FTQCLean.FT.Transversal
 import FTQCLean.FT.Universality
 import FTQCLean.ForMathlib.Coding.Hamming
