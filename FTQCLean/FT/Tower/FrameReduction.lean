@@ -26,16 +26,19 @@ Aliferis, Gottesman and Preskill, in the Pauli-frame model:
   equal the change of its decoded outcome (`Gadgets.corr`);
 * at a location with a good truncated exRec the correction vanishes (`Gadgets.corrU_eq_zero`):
   its leading error corrections, gate gadget and counted trailing error corrections contain at
-  most one fault (`Gadgets.count_le_one`), so ECRP, ECCP, GPP, GCP, PPP, PCP and MCP carry the
-  logical frames of its input blocks to those of its output blocks, as `C` carries `Λ`;
+  most `t` faults (`Gadgets.count_le`), so ECRP, ECCP, GPP, GCP, PPP, PCP and MCP carry the
+  logical frames of its input blocks to those of its output blocks, as `C` carries `Λ`; the
+  logical frame of a block is well defined within `t` errors since the code has distance at
+  least `2 t + 1` (`Gadgets.IsFrameLogical.lfr_spec`);
 * the preparations contribute a `Z`-type input error `v` (a good preparation of `|0⟩` or `|+⟩`
   may leave the logical frame `Z` or `X`, which acts trivially on the prepared state).
 
-Source: Aliferis–Gottesman–Preskill, quant-ph/0504218, §§3–5 (exRecs, truncation, and the
-level-reduction lemma); Gottesman, *Surviving as a Quantum Computer in a Classical World*,
-Theorem 10.1, Corollary 10.2, Section 10.1.3 and Theorem 14.6.
+Source: Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §§3–5 (exRecs, truncation, and the
+level-reduction lemma, `t = 1`) and §9 (Lemma 5 and the level reduction for general `t`);
+Gottesman, *Surviving as a Quantum Computer in a Classical World*, Theorem 10.1, Corollary 10.2,
+Section 10.1.3, Procedure 14.1, Theorems 14.1 and 14.6.
 
-**Scope restriction:** the statements are for `t = 1` in the Pauli-frame model of
+**Scope restriction:** the statements are in the Pauli-frame model of
 `FTQCLean.FT.Tower.FrameGadget`, with the scope restrictions of `FTQCLean.FT.Tower.Compile`.
 
 ## Main definitions
@@ -44,7 +47,8 @@ Theorem 10.1, Corollary 10.2, Section 10.1.3 and Theorem 14.6.
 
 ## Main statements
 
-* `FTQCLean.Tower.Gadgets.hframe_of_isFT`: frame covariance of one level of encoding.
+* `FTQCLean.Tower.Gadgets.hframe_of_isFT`: frame covariance of one level of encoding, for a
+  code of distance at least `2 t + 1` and gadgets fault tolerant for `t` errors.
 * `FTQCLean.Tower.Gadgets.IsWellFormed.toleratesRate_iterate_of_isFT`: the threshold theorem
   with frame covariance discharged.
 -/
@@ -58,8 +62,9 @@ namespace Gadgets
 variable (G : Gadgets)
 
 /-- **The logical action of the gadgets** on logical frames, for logical coordinates `lx` and
-`lz` of one block vanishing on the stabilizer space `V` of a code of distance three
-(Gottesman, Theorem 3.4 and Definition 10.8): the gate kinds act on the logical frames of their
+`lz` of one block vanishing on the stabilizer space `V` (Gottesman, Theorem 3.4 and
+Definition 10.8). The distance of the code is not part of it: the frame covariance takes
+`DistGE V (2 * t + 1)` as a separate hypothesis. the gate kinds act on the logical frames of their
 blocks by `w k` as the operation of their kind acts on Pauli errors; the target stabilizer
 space `T k` of a preparation lies between the stabilizer space and its dual, and its logical
 frames are, up to a `Z`-type error before the operation, the image of the preparation; the
@@ -71,8 +76,6 @@ structure IsFrameLogical (V : Submodule F2 (Symp G.B F2))
     (lx lz : Symp G.B F2 →ₗ[F2] F2) : Prop where
   /-- The stabilizer space is isotropic. -/
   iso : V ≤ Symp.dual V
-  /-- The code has distance at least three. -/
-  dist : DistGE V 3
   /-- The logical `X` coordinate vanishes on the stabilizer space. -/
   lx_eq_zero : ∀ v ∈ V, lx v = 0
   /-- The logical `Z` coordinate vanishes on the stabilizer space. -/
@@ -130,25 +133,26 @@ section Logical
 variable (V : Submodule F2 (Symp G.B F2))
 
 open Classical in
-/-- A logical frame within one error of the frame `e`, if there is one. -/
-noncomputable def lfr (e : Symp G.B F2) : Symp G.B F2 :=
-  if h : ∃ l ∈ Symp.dual V, Decodes V 1 e l then h.choose else 0
+/-- A logical frame within `t` errors of the frame `e`, if there is one. -/
+noncomputable def lfr (t : ℕ) (e : Symp G.B F2) : Symp G.B F2 :=
+  if h : ∃ l ∈ Symp.dual V, Decodes V t e l then h.choose else 0
 
 variable {V} {w : (k : Kind) → Symp (Fin k.arity × G.B) F2 → Symp (Fin k.arity × G.B) F2}
   {T : (k : Kind) → Submodule F2 (Symp (Fin k.arity × G.B) F2)}
   {ideal : (k : Kind) → ((G.gate k).Loc → F2) → Symp (Fin k.arity × G.B) F2 → F2}
   {lx lz : Symp G.B F2 →ₗ[F2] F2}
 
-/-- **The logical frame of a block is well defined** within the correction radius: every
-logical frame within one error of `e` has the logical coordinates of `lfr V e`. -/
-theorem IsFrameLogical.lfr_spec (hlog : G.IsFrameLogical V w T ideal lx lz) {r : ℕ}
-    {e l : Symp G.B F2}
-    (hl : l ∈ Symp.dual V) (h : Decodes V r e l) (hr : r ≤ 1) :
-    lx (lfr V e) = lx l ∧ lz (lfr V e) = lz l := by
-  have hex : ∃ l ∈ Symp.dual V, Decodes V 1 e l := ⟨l, hl, h.mono hr⟩
+/-- **The logical frame of a block is well defined** within the correction radius: for a code of
+distance at least `2 t + 1`, every logical frame within `r ≤ t` errors of `e` has the logical
+coordinates of `lfr V t e` (Gottesman, Theorem 3.4 and Definition 10.8). -/
+theorem IsFrameLogical.lfr_spec (hlog : G.IsFrameLogical V w T ideal lx lz) {t : ℕ}
+    (hd : DistGE V (2 * t + 1)) {r : ℕ} {e l : Symp G.B F2}
+    (hl : l ∈ Symp.dual V) (h : Decodes V r e l) (hr : r ≤ t) :
+    lx (lfr V t e) = lx l ∧ lz (lfr V t e) = lz l := by
+  have hex : ∃ l ∈ Symp.dual V, Decodes V t e l := ⟨l, hl, h.mono hr⟩
   have hspec := hex.choose_spec
   have hsum : hex.choose + l ∈ V :=
-    Decodes.add_mem_of_decodes hlog.iso hlog.dist hspec.2 h hspec.1 hl (by omega)
+    Decodes.add_mem_of_decodes hlog.iso hd hspec.2 h hspec.1 hl (by omega)
   simp only [lfr, hex, ↓reduceDIte]
   refine ⟨f2_eq_of_add_eq_zero ?_, f2_eq_of_add_eq_zero ?_⟩
   · rw [← map_add]; exact hlog.lx_eq_zero _ hsum
@@ -160,7 +164,7 @@ end Logical
 
 section Construction
 
-variable (V : Submodule F2 (Symp G.B F2)) (lx lz : Symp G.B F2 →ₗ[F2] F2)
+variable (V : Submodule F2 (Symp G.B F2)) (t : ℕ) (lx lz : Symp G.B F2 →ₗ[F2] F2)
   (T : (k : Kind) → Submodule F2 (Symp (Fin k.arity × G.B) F2))
   {Out : Type} {C : Circ Out} (F₁ : G.EncLoc C → Symp (G.EncQ C) F2) (Bad : Finset C.Loc)
 
@@ -181,24 +185,24 @@ noncomputable def corrU (L : C.Loc) (Λ : Symp C.Q F2) : Symp (Fin (C.frag.op L)
   if (C.frag.op L).kind.IsMeas then (outcome F₁ L + (C.frag.op L).bit Λ) • Symp.mk 1 1
   else Symp.mk
     (fun i => if h : i.val < (C.frag.op L).kind.outArity then
-      if NextGood Bad L ⟨i, h⟩ then lx (lfr V (effOut F₁ L i)) +
+      if NextGood Bad L ⟨i, h⟩ then lx (lfr V t (effOut F₁ L i)) +
         Symp.x ((C.frag.op L).act Λ) ((C.frag.op L).qubit i) else 0 else 0)
     (fun i => if h : i.val < (C.frag.op L).kind.outArity then
-      if NextGood Bad L ⟨i, h⟩ then lz (lfr V (effOut F₁ L i)) +
+      if NextGood Bad L ⟨i, h⟩ then lz (lfr V t (effOut F₁ L i)) +
         Symp.z ((C.frag.op L).act Λ) ((C.frag.op L).qubit i) else 0 else 0)
 
 /-- The correction at `L` as a Pauli error on the qubits of `C`. -/
 noncomputable def corr (L : C.Loc) (Λ : Symp C.Q F2) : Symp C.Q F2 :=
-  (C.frag.op L).push (corrU V lx lz F₁ Bad L Λ)
+  (C.frag.op L).push (corrU V t lx lz F₁ Bad L Λ)
 
 /-- **The Pauli error on the qubits of `C`** after the locations `pre`, from the input error
 `v`: propagation through every location followed by its correction. -/
 noncomputable def lam (v : Symp C.Q F2) (pre : List C.Loc) : Symp C.Q F2 :=
-  pre.foldl (fun Λ L => (C.frag.op L).act Λ + corr V lx lz F₁ Bad L Λ) v
+  pre.foldl (fun Λ L => (C.frag.op L).act Λ + corr V t lx lz F₁ Bad L Λ) v
 
 /-- The faults of `C`: the correction at every location. -/
 noncomputable def faults₀ (v : Symp C.Q F2) (L : C.Loc) : Symp C.Q F2 :=
-  corr V lx lz F₁ Bad L (lam V lx lz F₁ Bad v (preLoc L))
+  corr V t lx lz F₁ Bad L (lam V t lx lz F₁ Bad v (preLoc L))
 
 open Classical in
 /-- The logical frame left by the preparation `L`: an element of its target within the number
@@ -220,16 +224,16 @@ noncomputable def vIn : Symp C.Q F2 :=
     else 0
 
 theorem lam_append (v : Symp C.Q F2) (pre : List C.Loc) (L : C.Loc) :
-    lam V lx lz F₁ Bad v (pre ++ [L]) =
-      (C.frag.op L).act (lam V lx lz F₁ Bad v pre) + corr V lx lz F₁ Bad L
-        (lam V lx lz F₁ Bad v pre) := by
+    lam V t lx lz F₁ Bad v (pre ++ [L]) =
+      (C.frag.op L).act (lam V t lx lz F₁ Bad v pre) + corr V t lx lz F₁ Bad L
+        (lam V t lx lz F₁ Bad v pre) := by
   simp [lam]
 
 /-- The error of `C` before `L`, with the input `v` and the faults `faults₀`, is `lam`. -/
 theorem errBefore_faults₀ (v : Symp C.Q F2) (L : C.Loc) :
-    C.frag.errBefore v (faults₀ V lx lz F₁ Bad v) L = lam V lx lz F₁ Bad v (preLoc L) := by
-  have key : ∀ n, (C.frag.order.take n).foldl (errStep C.frag.op (faults₀ V lx lz F₁ Bad v)) v =
-      lam V lx lz F₁ Bad v (C.frag.order.take n) := by
+    C.frag.errBefore v (faults₀ V t lx lz F₁ Bad v) L = lam V t lx lz F₁ Bad v (preLoc L) := by
+  have key : ∀ n, (C.frag.order.take n).foldl (errStep C.frag.op (faults₀ V t lx lz F₁ Bad v)) v =
+      lam V t lx lz F₁ Bad v (C.frag.order.take n) := by
     intro n
     induction n with
     | zero => rfl
@@ -238,7 +242,7 @@ theorem errBefore_faults₀ (v : Symp C.Q F2) (L : C.Loc) :
       · have htw := List.takeWhile_ne_getElem C.frag.nodup hn
         rw [take_succ_order hn, List.foldl_append, ih, lam_append, List.foldl_cons,
           List.foldl_nil, errStep, faults₀]
-        exact congrArg (fun p => _ + corr V lx lz F₁ Bad _ (lam V lx lz F₁ Bad v p)) htw
+        exact congrArg (fun p => _ + corr V t lx lz F₁ Bad _ (lam V t lx lz F₁ Bad v p)) htw
       · rwa [List.take_of_length_le (by omega), ← List.take_of_length_le (l := C.frag.order)
           (by omega : C.frag.order.length ≤ n)]
   have := key (C.frag.order.idxOf L)
@@ -256,7 +260,7 @@ theorem x_vIn : Symp.x (vIn V lx lz T F₁ Bad) = 0 := by
   · exact map_zero _
 
 theorem support_corr (L : C.Loc) (Λ : Symp C.Q F2) :
-    Symp.support (corr V lx lz F₁ Bad L Λ) ⊆ (C.frag.op L).support :=
+    Symp.support (corr V t lx lz F₁ Bad L Λ) ⊆ (C.frag.op L).support :=
   Op.support_push _ _
 
 end Construction
@@ -295,15 +299,15 @@ theorem lead_eq_of_prev {L L₀ : C.Loc} {q : C.Q} (h : C.frag.prev L q = some L
     G.lead C L q = G.ecOn C L₀ q := by
   unfold lead; rw [h]
 
-/-- The trailing error correction of a block whose next location is good has at most one
-fault. -/
-theorem cnt_ecOn_le_one {Φ : Finset (G.EncLoc C)} (hΦ : ∀ x ∉ Φ, F₁ x = 0) {L : C.Loc}
+/-- The trailing error correction of a block whose next location is good has at most `t`
+faults (Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §9). -/
+theorem cnt_ecOn_le {t : ℕ} {Φ : Finset (G.EncLoc C)} (hΦ : ∀ x ∉ Φ, F₁ x = 0) {L : C.Loc}
     {j : Fin (C.frag.op L).kind.outArity}
-    (hj : NextGood (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ) L j) :
-    cnt F₁ (G.ecOn C L (ecQ L j)) ≤ 1 := by
+    (hj : NextGood (_root_.FT.truncBad (G.exRec C) t C.frag.order Φ) L j) :
+    cnt F₁ (G.ecOn C L (ecQ L j)) ≤ t := by
   obtain ⟨L', hL', hq, hp⟩ := hj
   obtain ⟨i, -, hi⟩ := mem_map.1 hq
-  have := count_le_one F₁ hΦ hL'
+  have := count_le F₁ hΦ hL'
   have hle : cnt F₁ (G.lead C L' ((C.frag.op L').qubit i)) ≤
       ∑ i, cnt F₁ (G.lead C L' ((C.frag.op L').qubit i)) :=
     single_le_sum (f := fun i => cnt F₁ (G.lead C L' ((C.frag.op L').qubit i)))
@@ -311,13 +315,20 @@ theorem cnt_ecOn_le_one {Φ : Finset (G.EncLoc C)} (hΦ : ∀ x ∉ Φ, F₁ x =
   rw [show (C.frag.op L').qubit i = ecQ L j from hi, lead_eq_of_prev hp] at hle
   omega
 
+/-- `Gadgets.cnt_ecOn_le` for `t = 1`. -/
+theorem cnt_ecOn_le_one {Φ : Finset (G.EncLoc C)} (hΦ : ∀ x ∉ Φ, F₁ x = 0) {L : C.Loc}
+    {j : Fin (C.frag.op L).kind.outArity}
+    (hj : NextGood (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ) L j) :
+    cnt F₁ (G.ecOn C L (ecQ L j)) ≤ 1 :=
+  cnt_ecOn_le hΦ hj
+
 end Faults
 
 /-! ### The invariant along the locations of `C` -/
 
 section Invariant
 
-variable {V : Submodule F2 (Symp G.B F2)}
+variable {V : Submodule F2 (Symp G.B F2)} {t : ℕ}
   {w : (k : Kind) → Symp (Fin k.arity × G.B) F2 → Symp (Fin k.arity × G.B) F2}
   {T : (k : Kind) → Submodule F2 (Symp (Fin k.arity × G.B) F2)}
   {ideal : (k : Kind) → ((G.gate k).Loc → F2) → Symp (Fin k.arity × G.B) F2 → F2}
@@ -337,20 +348,20 @@ theorem lastOn_append (pre : List C.Loc) (L : C.Loc) (q : C.Q) :
 theorem prev_eq_lastOn (L : C.Loc) (q : C.Q) : C.frag.prev L q = lastOn (preLoc L) q := rfl
 
 theorem comap_corr (L : C.Loc) (Λ : Symp C.Q F2) (Bad : Finset C.Loc) :
-    Symp.comap (C.frag.op L).qubit (corr V lx lz F₁ Bad L Λ) = corrU V lx lz F₁ Bad L Λ :=
+    Symp.comap (C.frag.op L).qubit (corr V t lx lz F₁ Bad L Λ) = corrU V t lx lz F₁ Bad L Λ :=
   Op.comap_push _ _
 
 theorem corrU_inl_of_nextGood {Bad : Finset C.Loc} {L : C.Loc} {Λ : Symp C.Q F2}
     {j : Fin (C.frag.op L).kind.outArity} (hj : NextGood Bad L j) :
-    corrU V lx lz F₁ Bad L Λ (.inl (Fin.castLE (Kind.outArity_le_arity _) j)) =
-      lx (lfr V (effOut F₁ L (Fin.castLE (Kind.outArity_le_arity _) j))) +
+    corrU V t lx lz F₁ Bad L Λ (.inl (Fin.castLE (Kind.outArity_le_arity _) j)) =
+      lx (lfr V t (effOut F₁ L (Fin.castLE (Kind.outArity_le_arity _) j))) +
         Symp.x ((C.frag.op L).act Λ) (ecQ L j) := by
   simp [corrU, not_isMeas_of_outArity j, Symp.mk, hj]
 
 theorem corrU_inr_of_nextGood {Bad : Finset C.Loc} {L : C.Loc} {Λ : Symp C.Q F2}
     {j : Fin (C.frag.op L).kind.outArity} (hj : NextGood Bad L j) :
-    corrU V lx lz F₁ Bad L Λ (.inr (Fin.castLE (Kind.outArity_le_arity _) j)) =
-      lz (lfr V (effOut F₁ L (Fin.castLE (Kind.outArity_le_arity _) j))) +
+    corrU V t lx lz F₁ Bad L Λ (.inr (Fin.castLE (Kind.outArity_le_arity _) j)) =
+      lz (lfr V t (effOut F₁ L (Fin.castLE (Kind.outArity_le_arity _) j))) +
         Symp.z ((C.frag.op L).act Λ) (ecQ L j) := by
   simp [corrU, not_isMeas_of_outArity j, Symp.mk, hj]
 
@@ -368,17 +379,17 @@ theorem effOut_eq_ecGadget (hF : ∀ x, Symp.support (F₁ x) ⊆ (G.encOp C x).
 not yet touched the error is the input error and the effective frame vanishes; on a qubit whose
 next location is good, the effective frame of its block passes the filter of the faults of its
 last error correction and the error is the logical frame of the block. -/
-theorem invariant (hFT : G.IsFT V w T ideal) (hF : ∀ x, Symp.support (F₁ x) ⊆
+theorem invariant (hFT : G.IsFT t V w T ideal) (hF : ∀ x, Symp.support (F₁ x) ⊆
     (G.encOp C x).support) (hΦ : ∀ x ∉ Φ, F₁ x = 0) (v : Symp C.Q F2) (n : ℕ) (q : C.Q) :
-    let Bad := _root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ
+    let Bad := _root_.FT.truncBad (G.exRec C) t C.frag.order Φ
     let pre := C.frag.order.take n
-    (lastOn pre q = none → lam V lx lz F₁ Bad v pre (.inl q) = v (.inl q) ∧
-      lam V lx lz F₁ Bad v pre (.inr q) = v (.inr q) ∧ effAfter F₁ pre q = 0) ∧
+    (lastOn pre q = none → lam V t lx lz F₁ Bad v pre (.inl q) = v (.inl q) ∧
+      lam V t lx lz F₁ Bad v pre (.inr q) = v (.inr q) ∧ effAfter F₁ pre q = 0) ∧
     ∀ (L₀ : C.Loc) (j : Fin (C.frag.op L₀).kind.outArity), lastOn pre q = some L₀ →
       ecQ L₀ j = q → NextGood Bad L₀ j →
         PassesFilter V (cnt F₁ (G.ecOn C L₀ q)) (effAfter F₁ pre q) ∧
-        lam V lx lz F₁ Bad v pre (.inl q) = lx (lfr V (effAfter F₁ pre q)) ∧
-        lam V lx lz F₁ Bad v pre (.inr q) = lz (lfr V (effAfter F₁ pre q)) := by
+        lam V t lx lz F₁ Bad v pre (.inl q) = lx (lfr V t (effAfter F₁ pre q)) ∧
+        lam V t lx lz F₁ Bad v pre (.inr q) = lz (lfr V t (effAfter F₁ pre q)) := by
   intro Bad pre
   induction n generalizing q with
   | zero =>
@@ -412,38 +423,38 @@ theorem invariant (hFT : G.IsFT V w T ideal) (hF : ∀ x, Symp.support (F₁ x) 
         (C.frag.op L).qubit.injective.extend_apply _ _ _
       rw [hE]
       have hout := effOut_eq_ecGadget hF j
-      have hc := cnt_ecOn_le_one hΦ hgood
+      have hc := cnt_ecOn_le hΦ hgood
       have hfa := (nFaults_ecFaults_le (F₁ := F₁) L j)
       have hrp : PassesFilter V (G.ec.nFaults (ecFaults F₁ L j)) (G.ecGadget.out
           (blockFrame (G.gateEff _ (effIn F₁ L) (gateFaults F₁ L))
             (Fin.castLE (Kind.outArity_le_arity _) j)) ⟨ecFaults F₁ L j, adm_ecFaults hF L j⟩) :=
         hFT.ec.ecrp _ ⟨ecFaults F₁ L j, adm_ecFaults hF L j⟩ (hfa.trans hc)
       refine ⟨hout ▸ hrp.mono hfa, ?_, ?_⟩
-      · have h1 : corr V lx lz F₁ Bad L (lam V lx lz F₁ Bad v (preLoc L))
+      · have h1 : corr V t lx lz F₁ Bad L (lam V t lx lz F₁ Bad v (preLoc L))
             (.inl ((C.frag.op L).qubit (Fin.castLE (Kind.outArity_le_arity _) j))) =
-            corrU V lx lz F₁ Bad L (lam V lx lz F₁ Bad v (preLoc L))
+            corrU V t lx lz F₁ Bad L (lam V t lx lz F₁ Bad v (preLoc L))
               (.inl (Fin.castLE (Kind.outArity_le_arity _) j)) :=
           congrFun (comap_corr L _ Bad) (.inl _)
         rw [Pi.add_apply, h1, corrU_inl_of_nextGood hgood]
         exact (add_left_comm _ _ _).trans ((congrArg _ (f2_add_self _)).trans (add_zero _))
-      · have h1 : corr V lx lz F₁ Bad L (lam V lx lz F₁ Bad v (preLoc L))
+      · have h1 : corr V t lx lz F₁ Bad L (lam V t lx lz F₁ Bad v (preLoc L))
             (.inr ((C.frag.op L).qubit (Fin.castLE (Kind.outArity_le_arity _) j))) =
-            corrU V lx lz F₁ Bad L (lam V lx lz F₁ Bad v (preLoc L))
+            corrU V t lx lz F₁ Bad L (lam V t lx lz F₁ Bad v (preLoc L))
               (.inr (Fin.castLE (Kind.outArity_le_arity _) j)) :=
           congrFun (comap_corr L _ Bad) (.inr _)
         rw [Pi.add_apply, h1, corrU_inr_of_nextGood hgood]
         exact (add_left_comm _ _ _).trans ((congrArg _ (f2_add_self _)).trans (add_zero _))
     · -- `q` is not a qubit of `L`
       rw [ite_eq_right hq]
-      have hact := Op.act_apply_of_notMem (C.frag.op L) hq (lam V lx lz F₁ Bad v (preLoc L))
+      have hact := Op.act_apply_of_notMem (C.frag.op L) hq (lam V t lx lz F₁ Bad v (preLoc L))
       have hpush := Op.push_apply_of_notMem (C.frag.op L)
-        (corrU V lx lz F₁ Bad L (lam V lx lz F₁ Bad v (preLoc L))) hq
+        (corrU V t lx lz F₁ Bad L (lam V t lx lz F₁ Bad v (preLoc L))) hq
       have hE : effStep F₁ (effAfter F₁ (preLoc L)) L q = effAfter F₁ (preLoc L) q :=
         Function.extend_apply' _ _ _ fun ⟨i, hi⟩ => hq (hi ▸ mem_map_of_mem _ (mem_univ i))
       have hl : ∀ c : C.Q ⊕ C.Q, (c = .inl q ∨ c = .inr q) →
-          ((C.frag.op L).act (lam V lx lz F₁ Bad v (preLoc L)) +
-            corr V lx lz F₁ Bad L (lam V lx lz F₁ Bad v (preLoc L))) c =
-          lam V lx lz F₁ Bad v (preLoc L) c := by
+          ((C.frag.op L).act (lam V t lx lz F₁ Bad v (preLoc L)) +
+            corr V t lx lz F₁ Bad L (lam V t lx lz F₁ Bad v (preLoc L))) c =
+          lam V t lx lz F₁ Bad v (preLoc L) c := by
         rintro c (rfl | rfl)
         · rw [Pi.add_apply, hact.1]; exact (congrArg _ hpush.1).trans (add_zero _)
         · rw [Pi.add_apply, hact.2]; exact (congrArg _ hpush.2).trans (add_zero _)
@@ -454,9 +465,10 @@ theorem invariant (hFT : G.IsFT V w T ideal) (hF : ∀ x, Symp.support (F₁ x) 
 
 /-- **The output blocks of a good rectangle**: if the gate gadget leaves a frame within `r`
 errors of a logical frame `m` whose logical frame is the image of the error of `C` before `L`,
-and the counted trailing error corrections keep the count at most one, no correction is
+and the counted trailing error corrections keep the count at most `t`, no correction is
 needed at `L`. -/
-theorem corrU_eq_zero_of_mid (hFT : G.IsFT V w T ideal) (hlog : G.IsFrameLogical V w T ideal lx lz)
+theorem corrU_eq_zero_of_mid (hFT : G.IsFT t V w T ideal) (hd : DistGE V (2 * t + 1))
+    (hlog : G.IsFrameLogical V w T ideal lx lz)
     (hF : ∀ x, Symp.support (F₁ x) ⊆ (G.encOp C x).support) {Bad : Finset C.Loc} {L : C.Loc}
     (hm : ¬(C.frag.op L).kind.IsMeas) {Λ : Symp C.Q F2} {r : ℕ}
     {m : Symp (Fin (C.frag.op L).kind.arity × G.B) F2}
@@ -464,22 +476,22 @@ theorem corrU_eq_zero_of_mid (hFT : G.IsFT V w T ideal) (hlog : G.IsFrameLogical
     (hmid : ∀ i, Decodes V r (blockFrame (G.gateEff _ (effIn F₁ L) (gateFaults F₁ L)) i)
       (blockFrame m i))
     (hlogm : logFrame lx lz m = (Op.loc _).act (Symp.comap (C.frag.op L).qubit Λ))
-    (hcount : ∀ j, NextGood Bad L j → r + cnt F₁ (G.ecOn C L (ecQ L j)) ≤ 1) :
-    corrU V lx lz F₁ Bad L Λ = 0 := by
+    (hcount : ∀ j, NextGood Bad L j → r + cnt F₁ (G.ecOn C L (ecQ L j)) ≤ t) :
+    corrU V t lx lz F₁ Bad L Λ = 0 := by
   have hj : ∀ j, NextGood Bad L j →
-      lx (lfr V (effOut F₁ L (Fin.castLE (Kind.outArity_le_arity _) j))) =
+      lx (lfr V t (effOut F₁ L (Fin.castLE (Kind.outArity_le_arity _) j))) =
         Symp.x ((C.frag.op L).act Λ) (ecQ L j) ∧
-      lz (lfr V (effOut F₁ L (Fin.castLE (Kind.outArity_le_arity _) j))) =
+      lz (lfr V t (effOut F₁ L (Fin.castLE (Kind.outArity_le_arity _) j))) =
         Symp.z ((C.frag.op L).act Λ) (ecQ L j) := by
     intro j hg
     set i := Fin.castLE (Kind.outArity_le_arity (C.frag.op L).kind) j
     have hfa := nFaults_ecFaults_le (F₁ := F₁) L j
     have hc := hcount j hg
-    have hd := hFT.ec.decodes hlog.iso hlog.dist (mem_dual_blockHat.1 hmd i)
+    have hdec := hFT.ec.decodes hlog.iso hd (mem_dual_blockHat.1 hmd i)
       (hmid i) (r := r) (φ := ⟨ecFaults F₁ L j, adm_ecFaults hF L j⟩)
       ((Nat.add_le_add_left hfa r).trans hc)
-    rw [← effOut_eq_ecGadget hF j] at hd
-    obtain ⟨h1, h2⟩ := hlog.lfr_spec (mem_dual_blockHat.1 hmd i) hd (hfa.trans (by omega))
+    rw [← effOut_eq_ecGadget hF j] at hdec
+    obtain ⟨h1, h2⟩ := hlog.lfr_spec hd (mem_dual_blockHat.1 hmd i) hdec (hfa.trans (by omega))
     have hcomap := Op.comap_act_map (Op.loc (C.frag.op L).kind) (C.frag.op L).qubit Λ
     rw [← hcomap] at hlogm
     refine ⟨h1.trans ?_, h2.trans ?_⟩
@@ -509,16 +521,17 @@ theorem preLoc_eq_take (L : C.Loc) : preLoc L = C.frag.order.take (C.frag.order.
 /-- **An input block of a good rectangle** that is not prepared by it: its effective frame
 decodes, with the faults of its leading error correction, to a logical frame whose logical
 coordinates are the error on its qubit. -/
-theorem input_decodes (hFT : G.IsFT V w T ideal) (hlog : G.IsFrameLogical V w T ideal lx lz)
+theorem input_decodes (hFT : G.IsFT t V w T ideal) (hd : DistGE V (2 * t + 1))
+    (hlog : G.IsFrameLogical V w T ideal lx lz)
     (hF : ∀ x, Symp.support (F₁ x) ⊆ (G.encOp C x).support) (hΦ : ∀ x ∉ Φ, F₁ x = 0)
     (hC : ∀ q, C.frag.QubitWF q) (v : Symp C.Q F2) {L : C.Loc}
-    (hL : L ∉ _root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ)
+    (hL : L ∉ _root_.FT.truncBad (G.exRec C) t C.frag.order Φ)
     (hp : ¬(C.frag.op L).kind.IsPrep) (i : Fin (C.frag.op L).kind.arity) :
     ∃ l ∈ Symp.dual V, Decodes V (cnt F₁ (G.lead C L ((C.frag.op L).qubit i)))
       (effAfter F₁ (preLoc L) ((C.frag.op L).qubit i)) l ∧
-      lam V lx lz F₁ (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ) v (preLoc L)
+      lam V t lx lz F₁ (_root_.FT.truncBad (G.exRec C) t C.frag.order Φ) v (preLoc L)
         (.inl ((C.frag.op L).qubit i)) = lx l ∧
-      lam V lx lz F₁ (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ) v (preLoc L)
+      lam V t lx lz F₁ (_root_.FT.truncBad (G.exRec C) t C.frag.order Φ) v (preLoc L)
         (.inr ((C.frag.op L).qubit i)) = lz l := by
   have hqL : (C.frag.op L).qubit i ∈ (C.frag.op L).support := mem_map_of_mem _ (mem_univ i)
   obtain ⟨L₀, hL₀⟩ := Option.ne_none_iff_exists'.1 ((hC _).prev_ne_none hp hqL)
@@ -527,40 +540,41 @@ theorem input_decodes (hFT : G.IsFT V w T ideal) (hlog : G.IsFrameLogical V w T 
   have hlt : i₀.val < (C.frag.op L₀).kind.outArity := by
     simp only [Kind.outArity, hm₀, ↓reduceIte]; exact i₀.isLt
   have hj : ecQ L₀ ⟨i₀, hlt⟩ = (C.frag.op L).qubit i := (congrArg _ (Fin.ext rfl)).trans hi₀
-  have hgood : NextGood (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ) L₀ ⟨i₀, hlt⟩ :=
+  have hgood : NextGood (_root_.FT.truncBad (G.exRec C) t C.frag.order Φ) L₀ ⟨i₀, hlt⟩ :=
     ⟨L, hL, by rw [hj]; exact hqL, by rw [hj]; exact hL₀⟩
   have hinv := (invariant (lx := lx) (lz := lz) hFT hF hΦ v (C.frag.order.idxOf L)
     ((C.frag.op L).qubit i)).2 L₀ ⟨i₀, hlt⟩
   rw [← preLoc_eq_take] at hinv
   obtain ⟨hpf, hx, hz⟩ := hinv (by rw [← prev_eq_lastOn]; exact hL₀) hj hgood
-  obtain ⟨l, hl, hd⟩ := hpf.exists_decodes
-  have hc := cnt_ecOn_le_one hΦ hgood
+  obtain ⟨l, hl, hdec⟩ := hpf.exists_decodes
+  have hc := cnt_ecOn_le hΦ hgood
   rw [hj] at hc
-  obtain ⟨h1, h2⟩ := hlog.lfr_spec hl hd hc
+  obtain ⟨h1, h2⟩ := hlog.lfr_spec hd hl hdec hc
   refine ⟨l, hl, ?_, hx.trans h1, hz.trans h2⟩
   rw [lead_eq_of_prev hL₀]
-  exact hd
+  exact hdec
 
 /-- **The input blocks of a good rectangle** that is not a preparation decode together, with the
 faults of the leading error corrections, to a logical frame whose logical frame is the error
 before the rectangle on its qubits. -/
-theorem input_gather (hFT : G.IsFT V w T ideal) (hlog : G.IsFrameLogical V w T ideal lx lz)
+theorem input_gather (hFT : G.IsFT t V w T ideal) (hd : DistGE V (2 * t + 1))
+    (hlog : G.IsFrameLogical V w T ideal lx lz)
     (hF : ∀ x, Symp.support (F₁ x) ⊆ (G.encOp C x).support) (hΦ : ∀ x ∉ Φ, F₁ x = 0)
     (hC : ∀ q, C.frag.QubitWF q) (v : Symp C.Q F2) {L : C.Loc}
-    (hL : L ∉ _root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ)
+    (hL : L ∉ _root_.FT.truncBad (G.exRec C) t C.frag.order Φ)
     (hp : ¬(C.frag.op L).kind.IsPrep) :
     ∃ m ∈ Symp.dual (blockHat _ V), Decodes (blockHat _ V)
       (∑ i, cnt F₁ (G.lead C L ((C.frag.op L).qubit i))) (effIn F₁ L) m ∧
       (∀ i, Decodes V (cnt F₁ (G.lead C L ((C.frag.op L).qubit i))) (blockFrame (effIn F₁ L) i)
         (blockFrame m i)) ∧
       logFrame lx lz m = Symp.comap (C.frag.op L).qubit
-        (lam V lx lz F₁ (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ) v (preLoc L)) := by
-  choose l hl hd hx hz using input_decodes hFT hlog hF hΦ hC v hL hp
+        (lam V t lx lz F₁ (_root_.FT.truncBad (G.exRec C) t C.frag.order Φ) v (preLoc L)) := by
+  choose l hl hdec hx hz using input_decodes hFT hd hlog hF hΦ hC v hL hp
   refine ⟨gatherFrame l, mem_dual_blockHat.2 fun j => by rw [blockFrame_gatherFrame]; exact hl j,
-    decodes_gatherFrame hd, fun i => ?_, ?_⟩
+    decodes_gatherFrame hdec, fun i => ?_, ?_⟩
   · rw [blockFrame_gatherFrame]
     exact (blockFrame_gatherFrame (fun j => effAfter F₁ (preLoc L) ((C.frag.op L).qubit j)) i).symm
-      ▸ hd i
+      ▸ hdec i
   funext s
   rcases s with j | j
   · change lx (blockFrame (gatherFrame l) j) = _
@@ -592,16 +606,18 @@ quant-ph/0504218, Lemma 2 and §5; Gottesman, Theorem 14.6): at a location whose
 is good, the error built along `C` from the input error `vIn` is carried by the operation of the
 location as the frame gadgets carry the logical frames of its blocks, and a measurement records
 the change of its decoded outcome. -/
-theorem corrU_eq_zero (hFT : G.IsFT V w T ideal) (hlog : G.IsFrameLogical V w T ideal lx lz)
+theorem corrU_eq_zero (hFT : G.IsFT t V w T ideal) (hd : DistGE V (2 * t + 1))
+    (hlog : G.IsFrameLogical V w T ideal lx lz)
     (hF : ∀ x, Symp.support (F₁ x) ⊆ (G.encOp C x).support) (hΦ : ∀ x ∉ Φ, F₁ x = 0)
     (hC : ∀ q, C.frag.QubitWF q) {L : C.Loc}
-    (hL : L ∉ _root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ) :
-    corrU V lx lz F₁ (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ) L
-      (lam V lx lz F₁ (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ)
-        (vIn V lx lz T F₁ (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ)) (preLoc L)) = 0 := by
-  set Bad := _root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ with hBad
+    (hL : L ∉ _root_.FT.truncBad (G.exRec C) t C.frag.order Φ) :
+    corrU V t lx lz F₁ (_root_.FT.truncBad (G.exRec C) t C.frag.order Φ) L
+      (lam V t lx lz F₁ (_root_.FT.truncBad (G.exRec C) t C.frag.order Φ)
+        (vIn V lx lz T F₁ (_root_.FT.truncBad (G.exRec C) t C.frag.order Φ)) (preLoc L)) =
+          0 := by
+  set Bad := _root_.FT.truncBad (G.exRec C) t C.frag.order Φ with hBad
   set v := vIn V lx lz T F₁ Bad
-  have hcnt := count_le_one F₁ hΦ hL
+  have hcnt := count_le F₁ hΦ hL
   rw [← hBad] at hcnt
   have hgate := nFaults_gateFaults_le (F₁ := F₁) L
   have hec : ∀ j, NextGood Bad L j → cnt F₁ (G.ecOn C L (ecQ L j)) ≤
@@ -611,9 +627,9 @@ theorem corrU_eq_zero (hFT : G.IsFT V w T ideal) (hlog : G.IsFrameLogical V w T 
   by_cases hp : (C.frag.op L).kind.IsPrep
   · -- a preparation
     have hm := Kind.not_isMeas_of_isPrep hp
-    have hzero : ∀ i, lam V lx lz F₁ Bad v (preLoc L) (.inl ((C.frag.op L).qubit i)) =
+    have hzero : ∀ i, lam V t lx lz F₁ Bad v (preLoc L) (.inl ((C.frag.op L).qubit i)) =
           v (.inl ((C.frag.op L).qubit i)) ∧
-        lam V lx lz F₁ Bad v (preLoc L) (.inr ((C.frag.op L).qubit i)) =
+        lam V t lx lz F₁ Bad v (preLoc L) (.inr ((C.frag.op L).qubit i)) =
           v (.inr ((C.frag.op L).qubit i)) ∧
         effAfter F₁ (preLoc L) ((C.frag.op L).qubit i) = 0 := by
       intro i
@@ -630,16 +646,16 @@ theorem corrU_eq_zero (hFT : G.IsFT V w T ideal) (hlog : G.IsFrameLogical V w T 
         rw [(hzero j).2.2]; rfl
       · change Symp.z (effAfter F₁ (preLoc L) ((C.frag.op L).qubit j)) b = 0
         rw [(hzero j).2.2]; rfl
-    have hcomap : Symp.comap (C.frag.op L).qubit (lam V lx lz F₁ Bad v (preLoc L)) =
+    have hcomap : Symp.comap (C.frag.op L).qubit (lam V t lx lz F₁ Bad v (preLoc L)) =
         uPrep V lx lz T F₁ L := by
       rw [← comap_vIn hC hp hL]
       funext s
       rcases s with j | j
       · exact (hzero j).1
       · exact (hzero j).2.1
-    have hfa : (G.gate _).nFaults (gateFaults F₁ L) ≤ 1 := by omega
+    have hfa : (G.gate _).nFaults (gateFaults F₁ L) ≤ t := by omega
     obtain ⟨f, hf, hmf⟩ := PrepGadget.decodes_of_isPPP_of_isPCP (blockHat_le_dual hlog.iso)
-      (hlog.T_ge _ hp) (hlog.T_le _ hp) (distGE_blockHat hlog.dist) (hFT.prep _ hp).1
+      (hlog.T_ge _ hp) (hlog.T_le _ hp) (distGE_blockHat hd) (hFT.prep _ hp).1
       (hFT.prep _ hp).2 ⟨gateFaults F₁ L, adm_gateFaults hF L⟩ hfa
     rw [add_zero] at hmf
     have hex : ∃ m ∈ T _, Decodes (blockHat _ V) ((G.gate _).nFaults (gateFaults F₁ L))
@@ -656,20 +672,20 @@ theorem corrU_eq_zero (hFT : G.IsFT V w T ideal) (hlog : G.IsFrameLogical V w T 
       unfold uPrep
       split_ifs
       exact hex'.choose_spec.2
-    refine corrU_eq_zero_of_mid hFT hlog hF hm (hlog.T_le _ hp hmP.1)
+    refine corrU_eq_zero_of_mid hFT hd hlog hF hm (hlog.T_le _ hp hmP.1)
       (fun i => decodes_blockFrame (heff ▸ hmP.2) i) ?_
       fun j hj => ?_
     · rw [hcomap, hu]
     · have := hec j hj
       omega
-  · obtain ⟨m₀, hm₀d, hm₀, hm₀b, hlog₀⟩ := input_gather hFT hlog hF hΦ hC v hL hp
+  · obtain ⟨m₀, hm₀d, hm₀, hm₀b, hlog₀⟩ := input_gather hFT hd hlog hF hΦ hC v hL hp
     have hrs : ∑ i, cnt F₁ (G.lead C L ((C.frag.op L).qubit i)) +
-        (G.gate _).nFaults (gateFaults F₁ L) ≤ 1 := by omega
+        (G.gate _).nFaults (gateFaults F₁ L) ≤ t := by omega
     by_cases hm : (C.frag.op L).kind.IsMeas
     · -- a measurement
       have hmcp := hFT.meas _ hm _ (effIn F₁ L) m₀ ⟨gateFaults F₁ L, adm_gateFaults hF L⟩
         hm₀d hm₀ hrs
-      have hout : outcome F₁ L = (C.frag.op L).bit (lam V lx lz F₁ Bad v (preLoc L)) := by
+      have hout : outcome F₁ L = (C.frag.op L).bit (lam V t lx lz F₁ Bad v (preLoc L)) := by
         have h1 : outcome F₁ L = (G.measGadget _).outcome 0 (effIn F₁ L)
             ⟨gateFaults F₁ L, adm_gateFaults hF L⟩ := by
           change _ = G.readout _ 0 (0 + _)
@@ -679,15 +695,15 @@ theorem corrU_eq_zero (hFT : G.IsFT V w T ideal) (hlog : G.IsFrameLogical V w T 
       simp only [corrU, ite_eq_left hm]
       rw [hout, f2_add_self, zero_smul]
     · -- a gate
-      have hmid := (hFT.gate _ hm hp).2.decodes (hFT.gate _ hm hp).1 hlog.iso hlog.dist
+      have hmid := (hFT.gate _ hm hp).2.decodes (hFT.gate _ hm hp).1 hlog.iso hd
         (fun l hl j => mem_dual_blockHat.1 (hlog.w_dual _ hm hp l (mem_dual_blockHat.2 hl)) j)
         (fun j => mem_dual_blockHat.1 hm₀d j) hm₀b
         (φ := ⟨gateFaults F₁ L, adm_gateFaults hF L⟩) hrs
-      refine corrU_eq_zero_of_mid hFT hlog hF hm (hlog.w_dual _ hm hp _ hm₀d) hmid ?_
+      refine corrU_eq_zero_of_mid hFT hd hlog hF hm (hlog.w_dual _ hm hp _ hm₀d) hmid ?_
         fun j hj => ?_
       · rw [hlog.w_logical _ hm hp _ hm₀d, hlog₀]
       · have := hec j hj
-        change _ + (G.gate _).nFaults (gateFaults F₁ L) + _ ≤ 1
+        change _ + (G.gate _).nFaults (gateFaults F₁ L) + _ ≤ t
         omega
 
 end Invariant
@@ -696,7 +712,7 @@ end Invariant
 
 section Frame
 
-variable {V : Submodule F2 (Symp G.B F2)}
+variable {V : Submodule F2 (Symp G.B F2)} {t : ℕ}
   {w : (k : Kind) → Symp (Fin k.arity × G.B) F2 → Symp (Fin k.arity × G.B) F2}
   {T : (k : Kind) → Submodule F2 (Symp (Fin k.arity × G.B) F2)}
   {ideal : (k : Kind) → ((G.gate k).Loc → F2) → Symp (Fin k.arity × G.B) F2 → F2}
@@ -706,11 +722,11 @@ variable {V : Submodule F2 (Symp G.B F2)}
 decoded outcome of `L`. -/
 theorem bit_add_corr (F₁ : G.EncLoc C → Symp (G.EncQ C) F2) (Bad : Finset C.Loc) (L : C.Loc)
     (Λ : Symp C.Q F2) :
-    (C.frag.op L).bit (Λ + corr V lx lz F₁ Bad L Λ) =
+    (C.frag.op L).bit (Λ + corr V t lx lz F₁ Bad L Λ) =
       if (C.frag.op L).kind.IsMeas then outcome F₁ L else 0 := by
   split_ifs with hm
-  · have hb : (C.frag.op L).bit (corr V lx lz F₁ Bad L Λ) =
-        (Op.loc _).bit (corrU V lx lz F₁ Bad L Λ) := by
+  · have hb : (C.frag.op L).bit (corr V t lx lz F₁ Bad L Λ) =
+        (Op.loc _).bit (corrU V t lx lz F₁ Bad L Λ) := by
       rw [← comap_corr L Λ Bad]
       exact Op.bit_map (Op.loc _) (C.frag.op L).qubit _
     rw [Op.bit_add, hb]
@@ -721,29 +737,31 @@ theorem bit_add_corr (F₁ : G.EncLoc C → Symp (G.EncQ C) F2) (Bad : Finset C.
 
 /-- **Frame covariance of one level of encoding from fault-tolerant gadgets** (the `hframe`
 hypothesis of `Gadgets.levelReduces_compile_of_frame`; Aliferis–Gottesman–Preskill,
-quant-ph/0504218, §5; Gottesman, Theorem 14.6 and eq. (14.54), `t = 1`). If the gadgets are
-fault tolerant (`Gadgets.IsFT`) with logical action `Gadgets.IsFrameLogical`, the classical rules
+quant-ph/0504218v3, §5 and §9; Gottesman, Theorems 14.1 and 14.6). If the code has distance at
+least `2 t + 1`, the gadgets are fault tolerant for `t` errors (`Gadgets.IsFT t`) with logical
+action `Gadgets.IsFrameLogical`, the classical rules
 are frame-aware and additive on the ideal records (`Gadgets.IsTracked`), `C` is well formed and its
 ideal encoded records are code-space records (`Gadgets.RecordsIdeal`), then every admissible
-fault of `compile C` on `Φ` has an admissible fault of `C` on the bad truncated exRecs and a
+fault of `compile C` on `Φ` has an admissible fault of `C` on the truncated exRecs with more
+than `t` faults and a
 `Z`-type input error whose flip it decodes to on the ideal records. -/
 theorem hframe_of_isFT {R : (k : Kind) → Set ((G.gate k).Loc → F2)} {Rec : Set (G.ec.Loc → F2)}
-    (hFT : G.IsFT V w T ideal) (hlog : G.IsFrameLogical V w T ideal lx lz) (hT : G.IsTracked R Rec)
-    (hC : C.frag.WellFormed)
+    (hFT : G.IsFT t V w T ideal) (hd : DistGE V (2 * t + 1))
+    (hlog : G.IsFrameLogical V w T ideal lx lz) (hT : G.IsTracked R Rec) (hC : C.frag.WellFormed)
     (hR : ∀ s₁, (G.compile C).frag.recLaw s₁ ≠ 0 → G.RecordsIdeal R Rec C s₁)
     (Φ : Finset (G.EncLoc C)) (F₁ : G.EncLoc C → Symp (G.EncQ C) F2)
     (hF₁ : (G.compile C).frag.Adm Φ F₁) :
-    ∃ F₀ v, C.frag.Adm (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ) F₀ ∧ Symp.x v = 0 ∧
+    ∃ F₀ v, C.frag.Adm (_root_.FT.truncBad (G.exRec C) t C.frag.order Φ) F₀ ∧ Symp.x v = 0 ∧
       ∀ s₁ : G.EncLoc C → F2, (G.compile C).frag.recLaw s₁ ≠ 0 →
         G.decode C (s₁ + encFlip F₁) = G.decode C s₁ + C.frag.flipIn v F₀ := by
   have hCq := (Frag.wellFormed_iff _).1 hC
-  refine ⟨faults₀ V lx lz F₁ (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ)
-      (vIn V lx lz T F₁ (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ)),
-    vIn V lx lz T F₁ (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ),
-    ⟨fun L hL => ?_, fun L => support_corr V lx lz F₁ _ L _⟩, x_vIn V lx lz T F₁ _,
+  refine ⟨faults₀ V t lx lz F₁ (_root_.FT.truncBad (G.exRec C) t C.frag.order Φ)
+      (vIn V lx lz T F₁ (_root_.FT.truncBad (G.exRec C) t C.frag.order Φ)),
+    vIn V lx lz T F₁ (_root_.FT.truncBad (G.exRec C) t C.frag.order Φ),
+    ⟨fun L hL => ?_, fun L => support_corr V t lx lz F₁ _ L _⟩, x_vIn V lx lz T F₁ _,
     fun s₁ hs₁ => ?_⟩
-  · change (C.frag.op L).push (corrU V lx lz F₁ _ L _) = 0
-    rw [corrU_eq_zero hFT hlog hF₁.2 hF₁.1 hCq hL, Op.push_zero]
+  · change (C.frag.op L).push (corrU V t lx lz F₁ _ L _) = 0
+    rw [corrU_eq_zero hFT hd hlog hF₁.2 hF₁.1 hCq hL, Op.push_zero]
   · funext L
     change G.decode C (s₁ + encFlip F₁) L = G.decode C s₁ L + C.frag.flipIn _ _ L
     rw [decode_add_flip hT hF₁.2 (hR s₁ hs₁) L, Frag.flipIn_eq, errBefore_faults₀, faults₀,
@@ -761,30 +779,32 @@ namespace Gadgets
 variable {Out : Type} [Fintype Out] [DecidableEq Out] {I : Type*} [Fintype I]
 
 /-- **The threshold theorem for iterated encoding by fault-tolerant gadgets** (Gottesman,
-Theorem 10.4, for `t = 1`; Aliferis–Gottesman–Preskill, quant-ph/0504218, Theorem 1). If the
-gadgets are well formed, fault tolerant (`Gadgets.IsFT`) with logical action
-`Gadgets.IsFrameLogical`, with frame-aware classical rules additive on the ideal records
-(`Gadgets.IsTracked`), and one level of encoding of every well-formed circuit has noiseless
-simulation (`hlaw`) with code-space ideal records (`Gadgets.RecordsIdeal`), then for every
-well-formed circuit `C₀` the tower `k ↦ pauliModel (G.compile^[k] C₀)` tolerates every rate
-`0 ≤ p` with `exRecBound.choose 2 * p < 1`. -/
-theorem IsWellFormed.toleratesRate_iterate_of_isFT {G : Gadgets} (hG : G.IsWellFormed)
+Theorem 10.4; Aliferis–Gottesman–Preskill, quant-ph/0504218v3, Theorem 1 for `t = 1` and §9 for
+general `t`). If the gadgets are well formed, fault tolerant for `t` errors (`Gadgets.IsFT t`)
+for a code of distance at least `2 t + 1`, with logical action `Gadgets.IsFrameLogical`, with
+frame-aware classical rules additive on the ideal records (`Gadgets.IsTracked`), and one level of
+encoding of every well-formed circuit has noiseless simulation (`hlaw`) with code-space ideal
+records (`Gadgets.RecordsIdeal`), then for every well-formed circuit `C₀` the tower
+`k ↦ pauliModel (G.compile^[k] C₀)` tolerates every rate `0 ≤ p` with
+`exRecBound.choose (t + 1) * p ^ t < 1`. -/
+theorem IsWellFormed.toleratesRate_iterate_of_isFT {G : Gadgets} (hG : G.IsWellFormed) {t : ℕ}
     {V : Submodule F2 (Symp G.B F2)}
     {w : (k : Kind) → Symp (Fin k.arity × G.B) F2 → Symp (Fin k.arity × G.B) F2}
     {T : (k : Kind) → Submodule F2 (Symp (Fin k.arity × G.B) F2)}
     {ideal : (k : Kind) → ((G.gate k).Loc → F2) → Symp (Fin k.arity × G.B) F2 → F2}
     {lx lz : Symp G.B F2 →ₗ[F2] F2} {R : (k : Kind) → Set ((G.gate k).Loc → F2)}
     {Rec : Set (G.ec.Loc → F2)}
-    (hFT : G.IsFT V w T ideal) (hlog : G.IsFrameLogical V w T ideal lx lz) (hT : G.IsTracked R Rec)
+    (hFT : G.IsFT t V w T ideal) (hd : DistGE V (2 * t + 1))
+    (hlog : G.IsFrameLogical V w T ideal lx lz) (hT : G.IsTracked R Rec)
     (hlaw : ∀ C : Circ Out, C.frag.WellFormed → ∀ s₀, ∑ s₁ with G.decode C s₁ = s₀,
       (G.compile C).frag.recLaw s₁ = C.frag.recLaw s₀)
     (hR : ∀ C : Circ Out, C.frag.WellFormed → ∀ s₁, (G.compile C).frag.recLaw s₁ ≠ 0 →
       G.RecordsIdeal R Rec C s₁)
     (C₀ : Circ Out) (hC₀ : C₀.frag.WellFormed) {p : ℝ} (hp : 0 ≤ p)
-    (hθ : (G.exRecBound.choose 2 : ℝ) * p < 1) :
+    (hθ : (G.exRecBound.choose (t + 1) : ℝ) * p ^ t < 1) :
     ToleratesRate I (fun k => pauliModel (G.compile^[k] C₀)) p :=
-  hG.toleratesRate_iterate_of_frame hlaw
-    (fun C hC Φ F₁ hF₁ => hframe_of_isFT hFT hlog hT hC (hR C hC) Φ F₁ hF₁) C₀ hC₀ hp hθ
+  hG.toleratesRate_iterate_of_frame t hlaw
+    (fun C hC Φ F₁ hF₁ => hframe_of_isFT hFT hd hlog hT hC (hR C hC) Φ F₁ hF₁) C₀ hC₀ hp hθ
 
 end Gadgets
 

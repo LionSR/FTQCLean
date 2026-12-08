@@ -10,12 +10,13 @@ import FTQCLean.FT.Tower.Locality
 # Good truncated extended rectangles
 
 For a fault path `Φ` of the encoded circuit `compile C`, the locations of `C` whose truncated
-exRec is bad are `FT.truncBad (G.exRec C) 1 C.frag.order Φ`. This file extracts what a good
-location `L` gives: the faults in its leading error corrections, its gate fragment and those of
-its trailing error corrections whose next location is good number at most one
-(`Gadgets.count_le_one`). This is the count of the truncated exRec of Aliferis, Gottesman and
-Preskill: a trailing error correction is counted in the exRec of `L` unless the next exRec on
-its block is bad, in which case it belongs to that one.
+exRec has more than `t` faults are `FT.truncBad (G.exRec C) t C.frag.order Φ`. This file
+extracts what a good location `L` gives: the faults in its leading error corrections, its gate
+fragment and those of its trailing error corrections whose next location is good number at most
+`t` (`Gadgets.count_le`; `Gadgets.count_le_one` for `t = 1`). This is the count of the
+truncated exRec of Aliferis, Gottesman and Preskill: a trailing error correction is counted in
+the exRec of `L` unless the next exRec on its block is bad, in which case it belongs to that
+one.
 
 The argument uses the order of the locations of `C` on each qubit: the previous location on a
 qubit (`Frag.prev`) determines the next one (`Frag.prev_inj`), and in a well-formed circuit the
@@ -29,7 +30,7 @@ Section 14.3; Trivedi, NAT3045 (2026), Part 3, §1.3.
 
 * `FTQCLean.Tower.Frag.prev_inj`: two locations on a qubit with the same previous location are
   equal.
-* `FTQCLean.Tower.Gadgets.count_le_one`: the fault count of a good truncated exRec.
+* `FTQCLean.Tower.Gadgets.count_le`: the fault count of a good truncated exRec.
 -/
 
 open Finset
@@ -255,22 +256,23 @@ variable (F₁ : G.EncLoc C → Symp (G.EncQ C) F2) {Φ : Finset (G.EncLoc C)}
 
 open Classical in
 /-- **The fault count of a good truncated exRec** (Aliferis–Gottesman–Preskill,
-quant-ph/0504218, §5): if the truncated exRec of `L` is good, the faults of `F₁` in its leading
-error corrections, its gate fragment and the trailing error corrections whose next location is
-good number at most one. -/
-theorem count_le_one (hΦ : ∀ x ∉ Φ, F₁ x = 0) {L : C.Loc}
-    (hL : L ∉ _root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ) :
+quant-ph/0504218v3, §5 for `t = 1` and §9 for general `t`; Gottesman, Procedure 14.1): if the
+truncated exRec of `L` has at most `t` faults, the faults of `F₁` in its leading error
+corrections, its gate fragment and the trailing error corrections whose next location is good
+number at most `t`. -/
+theorem count_le {t : ℕ} (hΦ : ∀ x ∉ Φ, F₁ x = 0) {L : C.Loc}
+    (hL : L ∉ _root_.FT.truncBad (G.exRec C) t C.frag.order Φ) :
     ∑ i, cnt F₁ (G.lead C L ((C.frag.op L).qubit i)) + cnt F₁ (gateSet L) +
-      ∑ j ∈ univ.filter (NextGood (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ) L),
-        cnt F₁ (G.ecOn C L (ecQ L j)) ≤ 1 := by
-  set Bad := _root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ
+      ∑ j ∈ univ.filter (NextGood (_root_.FT.truncBad (G.exRec C) t C.frag.order Φ) L),
+        cnt F₁ (G.ecOn C L (ecQ L j)) ≤ t := by
+  set Bad := _root_.FT.truncBad (G.exRec C) t C.frag.order Φ
   obtain ⟨B, hB⟩ := C.frag.order_eq_pre L
   have hnd : (C.frag.pre L ++ L :: B).Nodup := hB ▸ C.frag.nodup
   have hLB : L ∉ B := (List.nodup_cons.1 (List.nodup_append.1 hnd).2.1).1
   have hAB : ∀ x ∈ C.frag.pre L, x ∉ B := fun x hx hxB =>
     (List.nodup_append.1 hnd).2.2 _ hx _ (List.mem_cons_of_mem _ hxB) rfl
   -- the bad locations after `L`
-  have hBad : ∀ L' ∈ _root_.FT.truncBad (G.exRec C) 1 B Φ, L' ∈ B ∧ L' ∈ Bad := by
+  have hBad : ∀ L' ∈ _root_.FT.truncBad (G.exRec C) t B Φ, L' ∈ B ∧ L' ∈ Bad := by
     intro L' hL'
     have hmB : L' ∈ B := List.mem_toFinset.1 (_root_.FT.truncBad_subset _ _ _ _ hL')
     refine ⟨hmB, ?_⟩
@@ -278,9 +280,9 @@ theorem count_le_one (hΦ : ∀ x ∉ Φ, F₁ x = 0) {L : C.Loc}
     change L' ∈ _root_.FT.truncBad _ _ C.frag.order Φ
     rw [hB, FT.mem_truncBad_append hL'A, FT.mem_truncBad_cons]
     exact Or.inr hL'
-  have hD : #(Φ ∩ (G.exRec C L \ (_root_.FT.truncBad (G.exRec C) 1 B Φ).biUnion (G.exRec C)))
-      ≤ 1 := by
-    have h : L ∉ _root_.FT.truncBad (G.exRec C) 1 (L :: B) Φ := by
+  have hD : #(Φ ∩ (G.exRec C L \ (_root_.FT.truncBad (G.exRec C) t B Φ).biUnion (G.exRec C)))
+      ≤ t := by
+    have h : L ∉ _root_.FT.truncBad (G.exRec C) t (L :: B) Φ := by
       have := hL
       change L ∉ _root_.FT.truncBad _ _ C.frag.order Φ at this
       rwa [hB, FT.mem_truncBad_append (C.frag.not_mem_pre L)] at this
@@ -332,7 +334,7 @@ theorem count_le_one (hΦ : ∀ x ∉ Φ, F₁ x = 0) {L : C.Loc}
     exact (hS₂ x hx).2 (isRight_of_mem_ecOn hj)
   -- the parts lie in the truncated exRec
   have hsub : S₁ ∪ S₂ ∪ S₃ ⊆
-      Φ ∩ (G.exRec C L \ (_root_.FT.truncBad (G.exRec C) 1 B Φ).biUnion (G.exRec C)) := by
+      Φ ∩ (G.exRec C L \ (_root_.FT.truncBad (G.exRec C) t B Φ).biUnion (G.exRec C)) := by
     intro x hx
     have hF : F₁ x ≠ 0 := by
       rcases mem_union.1 hx with hx | hx
@@ -385,7 +387,16 @@ theorem count_le_one (hΦ : ∀ x ∉ Φ, F₁ x = 0) {L : C.Loc}
         rw [h₁, h₃, card_union_of_disjoint (disjoint_union_left.2 ⟨hd₁₃, hd₂₃⟩),
           card_union_of_disjoint hd₁₂]
         rfl
-    _ ≤ 1 := (card_le_card hsub).trans hD
+    _ ≤ t := (card_le_card hsub).trans hD
+
+open Classical in
+/-- `Gadgets.count_le` for `t = 1`: a good truncated exRec has at most one fault. -/
+theorem count_le_one (hΦ : ∀ x ∉ Φ, F₁ x = 0) {L : C.Loc}
+    (hL : L ∉ _root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ) :
+    ∑ i, cnt F₁ (G.lead C L ((C.frag.op L).qubit i)) + cnt F₁ (gateSet L) +
+      ∑ j ∈ univ.filter (NextGood (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ) L),
+        cnt F₁ (G.ecOn C L (ecQ L j)) ≤ 1 :=
+  count_le F₁ hΦ hL
 
 end Gadgets
 

@@ -25,9 +25,9 @@ fragment; the *effective* frame of the output blocks, the one the frame model sp
 the physical error on the blocks plus the tracked frame. For a measurement the outcome is the
 readout rule applied to the ideal record plus the flip.
 
-With these definitions, `Gadgets.IsFT` states the fault-tolerance properties of Gottesman,
-Definitions 10.10–10.18, for `t = 1`, of the induced gadgets: ECRP and ECCP for error
-correction, GPP and GCP for gates (with their logical action on frames), PPP and PCP for
+With these definitions, `Gadgets.IsFT t` states the fault-tolerance properties of Gottesman,
+Definitions 10.10–10.18, for a code correcting `t` errors, of the induced gadgets: ECRP and ECCP
+for error correction, GPP and GCP for gates (with their logical action on frames), PPP and PCP for
 preparations (with their target stabilizer space) and MCP for measurements (with their ideal
 outcome). This is the hypothesis on the fragments of a single block, independent of the circuit
 being encoded, from which the frame covariance of `Gadgets.levelReduces_compile_of_frame` is to
@@ -37,9 +37,9 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
 (Definitions 10.7–10.18, Theorem 10.1 and Corollary 10.2); Aliferis–Gottesman–Preskill,
 quant-ph/0504218, §3.
 
-**Scope restriction:** the properties are stated for `t = 1`, in the Pauli-frame model, with
-the tracked frame of the input set to `0`; the passage from a nonzero tracked input frame to
-this case is a property of the classical rules, not stated here.
+**Scope restriction:** the properties are stated in the Pauli-frame model, with the tracked frame
+of the input set to `0`; the passage from a nonzero tracked input frame to this case is a
+property of the classical rules, not stated here.
 
 ## Main definitions
 
@@ -51,7 +51,7 @@ this case is a property of the classical rules, not stated here.
 * `FTQCLean.Tower.blockHat`: the stabilizer space of `n` blocks of a code.
 * `FTQCLean.Tower.IsBlockGPP`, `FTQCLean.Tower.IsBlockGCP`: GPP and GCP of a gate on several
   blocks, with filters block by block.
-* `FTQCLean.Tower.Gadgets.IsFT`: the fault-tolerance properties of the induced gadgets.
+* `FTQCLean.Tower.Gadgets.IsFT t`: the fault-tolerance properties of the induced gadgets.
 -/
 
 open Finset PauliFrame
@@ -141,35 +141,35 @@ namespace Gadgets
 
 variable (G : Gadgets)
 
-/-- **The fault-tolerance properties of the gadget fragments for `t = 1`** (Gottesman,
-Definitions 10.10–10.18; Aliferis–Gottesman–Preskill, quant-ph/0504218, §3), for the code with
-stabilizer space `V` on one block: the induced error correction satisfies ECRP and ECCP; the
-induced gate gadget of every gate kind satisfies GPP and GCP block by block (the filters count
-errors in each block separately, as for two-block gates in AGP) for the logical action `w k` on
-frames of its blocks; the induced preparation gadgets satisfy PPP and PCP for the target
-stabilizer space `T k`; the induced measurement gadgets satisfy MCP for the ideal outcome
-`ideal k` on the record `0`.
+/-- **The fault-tolerance properties of the gadget fragments** for `t` errors (Gottesman,
+Definitions 10.10–10.18; Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §3 for `t = 1` and §9
+for general `t`), for the code with stabilizer space `V` on one block: the induced error
+correction satisfies ECRP and ECCP; the induced gate gadget of every gate kind satisfies GPP and
+GCP block by block (the filters count errors in each block separately, as for two-block gates in
+AGP) for the logical action `w k` on frames of its blocks; the induced preparation gadgets
+satisfy PPP and PCP for the target stabilizer space `T k`; the induced measurement gadgets
+satisfy MCP for the ideal outcome `ideal k` on the record `0`.
 
 The record `0` is the record of the fragment relative to which the flips of the faults are
 measured: the outcome on an ideal record `s₀ + δ` is that of `s₀` plus that of `δ` when the
 readout rule is additive on ideal records (`Gadgets.IsTracked.readout_add`), so MCP is needed
 on the record `0` only; over all records it would force a degenerate ideal outcome. -/
-structure IsFT (V : Submodule F2 (Symp G.B F2))
+structure IsFT (t : ℕ) (V : Submodule F2 (Symp G.B F2))
     (w : (k : Kind) → Symp (Fin k.arity × G.B) F2 → Symp (Fin k.arity × G.B) F2)
     (T : (k : Kind) → Submodule F2 (Symp (Fin k.arity × G.B) F2))
     (ideal : (k : Kind) → ((G.gate k).Loc → F2) → Symp (Fin k.arity × G.B) F2 → F2) : Prop where
   /-- Error correction: ECRP and ECCP (Definitions 10.16–10.18). -/
-  ec : G.ecGadget.IsFTEC V 1
+  ec : G.ecGadget.IsFTEC V t
   /-- Gates: GPP and GCP block by block (Definitions 10.10 and 10.11). -/
   gate : ∀ k, ¬ k.IsMeas → ¬ k.IsPrep →
-    IsBlockGPP (G.gateGadget k) V 1 ∧ IsBlockGCP (G.gateGadget k) V 1 (w k)
+    IsBlockGPP (G.gateGadget k) V t ∧ IsBlockGCP (G.gateGadget k) V t (w k)
   /-- Preparations: PPP and PCP (Definitions 10.13 and 10.14). -/
   prep : ∀ k, k.IsPrep →
-    (G.prepGadget k).IsPPP (blockHat k.arity V) 1 ∧ (G.prepGadget k).IsPCP (T k) 1
+    (G.prepGadget k).IsPPP (blockHat k.arity V) t ∧ (G.prepGadget k).IsPCP (T k) t
   /-- Measurements: MCP on the record `0` (Definition 10.15). -/
   meas : ∀ k, k.IsMeas → ∀ (r : ℕ) (e l : Symp (Fin k.arity × G.B) F2) (φ : (G.gate k).Branch),
     l ∈ Symp.dual (blockHat k.arity V) → Decodes (blockHat k.arity V) r e l →
-      r + (G.measGadget k).faults φ ≤ 1 → (G.measGadget k).outcome 0 e φ = ideal k 0 l
+      r + (G.measGadget k).faults φ ≤ t → (G.measGadget k).outcome 0 e φ = ideal k 0 l
 
 end Gadgets
 
