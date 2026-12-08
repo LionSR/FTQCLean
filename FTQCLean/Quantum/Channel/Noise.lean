@@ -212,9 +212,9 @@ kept, and with probability `p` it is replaced by the flag state `none`
 operators are `√(1 - p)` times the inclusion and, for each basis state `a`, `√p` times the
 operator that sends `a` to the flag.
 
-**Book erratum:** equation (1.27) prints the Kraus operators with the factors `1 - p` and
-`p`; they are not trace preserving for `0 < p < 1`. The factors are `√(1 - p)` and `√p`, as
-here.
+**Book note:** the 2024 draft printed equation (1.27) with the factors `1 - p` and `p`, which
+are not trace preserving for `0 < p < 1`; the 2026 draft has the correct factors `√(1 - p)` and
+`√p`, as here.
 
 **Book ambiguity:** Definition 1.6 calls an erasure error an operator that maps all states of
 the qubit to the flag state. A single such operator is not trace preserving; the channel that
