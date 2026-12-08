@@ -37,6 +37,8 @@ same example in the Summer 2025 notes *GF(4) stabilizer codes, concatenated code
 * `FiveQubit513.not_isCSS_cyclic`: the five-qubit code is not CSS.
 * `ShorConcatenation.numLogical_phaseFlip`, `ShorConcatenation.numLogical_bitFlip`: both codes
   encode one qubit.
+* `ShorConcatenation.distance_phaseFlip`, `ShorConcatenation.distance_bitFlip`: both codes have
+  distance one, so both are `[[3, 1, 1]]` codes.
 * `ShorConcatenation.shor_eq_concat`: Shor's code is the concatenation of the phase-flip code
   with the bit-flip code.
 -/
@@ -124,6 +126,41 @@ theorem numLogical_bitFlip : bitFlip.numLogical = 1 := by
     finrank_ofGenerator_noChecks, Fintype.card_fin] at h
   change bitFlip.numLogical + 0 + 2 = 3 at h
   omega
+
+/-- The vector `(1, 0, 0)` is not a sum of rows of the check matrix `(110; 011)`. -/
+private theorem single_zero_notMem_ofGenerator_checkMatrix :
+    (Pi.single 0 1 : Fin 3 → F2) ∉ LinearCode.ofGenerator checkMatrix := by
+  rw [LinearCode.mem_ofGenerator]
+  decide
+
+/-- The vector `(1, 0, 0)` has weight one. -/
+private theorem hammingNorm_single_zero : hammingNorm (Pi.single 0 1 : Fin 3 → F2) = 1 := by
+  decide
+
+/-- A stabilizer that is not at distance at least `2` has distance `1`. -/
+private theorem distance_eq_one_of_not_distGE_two {S : StabCode (Fin 3)} (h : ¬ S.DistGE 2) :
+    S.distance = 1 := by
+  refine le_antisymm ?_ (by exact_mod_cast StabCode.le_distance_iff.2 (StabCode.distGE_one S))
+  by_contra hlt
+  exact h (StabCode.le_distance_iff.1 (Order.add_one_le_of_lt (not_le.1 hlt)))
+
+/-- **Trivedi, NAT3045 (2026), Part 2, §3, Example.** The phase-flip code has distance `1`: the
+single-qubit operator `X₁` commutes with the stabilizer `⟨X₁X₂, X₂X₃⟩` and is not in it. With
+`numLogical_phaseFlip` it is a `[[3, 1, 1]]` code. -/
+theorem distance_phaseFlip : phaseFlip.distance = 1 := by
+  refine distance_eq_one_of_not_distGE_two fun h ↦ ?_
+  rw [phaseFlip, phaseFlipCSS, CSSCode.distGE_toStabCode_iff, CSSCode.xDistGE_ofCheck_iff] at h
+  exact single_zero_notMem_ofGenerator_checkMatrix
+    (h.1 _ (by decide) (by rw [hammingNorm_single_zero]; decide))
+
+/-- **Trivedi, NAT3045 (2026), Part 2, §3, Example.** The bit-flip code has distance `1`: the
+single-qubit operator `Z₁` commutes with the stabilizer `⟨Z₁Z₂, Z₂Z₃⟩` and is not in it. With
+`numLogical_bitFlip` it is a `[[3, 1, 1]]` code. -/
+theorem distance_bitFlip : bitFlip.distance = 1 := by
+  refine distance_eq_one_of_not_distGE_two fun h ↦ ?_
+  rw [bitFlip, bitFlipCSS, CSSCode.distGE_toStabCode_iff, CSSCode.zDistGE_ofCheck_iff] at h
+  exact single_zero_notMem_ofGenerator_checkMatrix
+    (h.2 _ (by decide) (by rw [hammingNorm_single_zero]; decide))
 
 /-- The logical frame of the bit-flip code with `X̄ = X₁X₂X₃` (as in the notes) and `Z̄ = Z₁`. -/
 def bitFlipFrame : bitFlip.LogicalFrame Unit :=

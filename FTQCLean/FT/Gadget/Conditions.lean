@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.FT.Location.FaultExpansion
+import FTQCLean.Quantum.Register.Basic
 
 /-!
 # Fault-tolerance conditions for gadgets
@@ -48,12 +49,17 @@ output `∑_k ∑_c D_k W_c u v† W_c† D_k†` of the gadget `W` on `u v†`.
 * `FT.CodeReg`, `StabCode.Frame.codeReg`: registers of encoded blocks.
 * `FT.Gadget`, `FT.Gadget.ofLocCircuit`: gadgets.
 * `FT.IsFTGate`, `FT.IsFTPrep`, `FT.IsFTMeas`, `FT.IsFTEC`.
+* `FT.CodeReg.pi`, `FT.Gadget.pi`: the register of several copies of one block, and a
+  single-block gadget applied to every block side by side.
 
 ## Main statements
 
 * `FT.decodeOut_kcomp`: the decoded output of a composite.
 * `StabCode.Frame.decodeOut_toMatrix_mulVec_encoderMatrix`: the ideal decoder after a Pauli
   error returns the logical action of the error (the decoder of the notes).
+* `FT.decodeOut_eq_of_mem_span`: the decoded output is determined on a spanning set.
+* `FT.IsFTEC.pi`: single-block error-correction gadgets side by side satisfy (EC-A) and (EC-B)
+  on the register of all the blocks.
 * `FT.Gadget.prop_ofLocCircuit_of_pauli`: propagation holds for all faults as soon as it
   holds for Pauli faults (the linearity remark of the notes).
 -/
@@ -178,6 +184,157 @@ structure IsFTEC (t : ℕ) (R : CodeReg X Λ K β) (E : Gadget (β → ℕ) X X 
     ∀ v ∈ R.err r, decodeOut R.dec W u v = decodeOut R.dec (idK X) u v
 
 end Conditions
+
+/-! ### Error correction on several blocks -/
+
+section Blocks
+
+variable {Xb Λb Kb Bb : Type*}
+
+/-- The product vector `⊗_b u b` of a family of vectors on the blocks `β`. -/
+def prodVec [Fintype β] (u : β → Xb → ℂ) : (β → Xb) → ℂ :=
+  fun x => ∏ b, u b (x b)
+
+/-- The register of the blocks `β`, each a copy of the register `R` of one block: the states
+with at most `r b` errors on the block `b` are spanned by the product states whose factor on `b`
+has at most `r b` errors, and the ideal decoder decodes every block (Trivedi, NAT3045 (2026),
+Part 3, §1.2: `P_r` on several blocks). -/
+def CodeReg.pi [Fintype β] (R : CodeReg Xb Λb Kb Unit) :
+    CodeReg (β → Xb) (β → Λb) (β → Kb) β where
+  err r := Submodule.span ℂ
+    {w | ∃ u : β → Xb → ℂ, (∀ b, u b ∈ R.err fun _ => r b) ∧ w = prodVec u}
+  dec k := Matrix.piKron fun b => R.dec (k b)
+
+/-- The layer of error correction made of the single-block gadget `E` applied to every block
+side by side: with `σ b` faults on the block `b`, it realizes the tensor products of Kraus
+families realized by `E` with `σ b` faults (Trivedi, NAT3045 (2026), Part 3, §1.2). -/
+def Gadget.pi [Fintype β] (E : Gadget (Unit → ℕ) Xb Xb Bb) :
+    Gadget (β → ℕ) (β → Xb) (β → Xb) (β → Bb) :=
+  fun σ => {W | ∃ V : β → Bb → Matrix Xb Xb ℂ, (∀ b, V b ∈ E fun _ => σ b) ∧
+    W = fun c => Matrix.piKron fun b => V b (c b)}
+
+variable [Fintype β] [DecidableEq β]
+
+/-- A tensor product of operators acts factorwise on a product vector. -/
+theorem piKron_mulVec_prodVec {Yb : Type*} [Fintype Xb] (M : β → Matrix Yb Xb ℂ)
+    (u : β → Xb → ℂ) :
+    Matrix.piKron M *ᵥ prodVec u = prodVec fun b => M b *ᵥ u b := by
+  funext y
+  simp only [mulVec, dotProduct, Matrix.piKron_apply, prodVec, ← Finset.prod_mul_distrib]
+  exact (Fintype.prod_sum fun b x => M b (y b) x * u b x).symm
+
+omit [DecidableEq β] in
+/-- A basis state of several blocks is the product of basis states of the blocks. -/
+theorem single_eq_prodVec [DecidableEq Xb] (x : β → Xb) :
+    (Pi.single x 1 : (β → Xb) → ℂ) = prodVec fun b => Pi.single (x b) 1 := by
+  funext y
+  simp only [prodVec, Pi.single_apply, Finset.prod_boole, Finset.mem_univ, true_implies,
+    funext_iff]
+
+section Sesquilinear
+
+variable [Fintype Xb] [Fintype Kb] [Fintype Bb] [Fintype X] [Fintype Y]
+  [Fintype K] [Fintype B]
+
+theorem decodeOut_add_left (D : K → Matrix Λ Y ℂ) (W : B → Matrix Y X ℂ) (u₁ u₂ v : X → ℂ) :
+    decodeOut D W (u₁ + u₂) v = decodeOut D W u₁ v + decodeOut D W u₂ v := by
+  simp only [decodeOut, mulVec_add, add_vecMulVec, Finset.sum_add_distrib]
+
+theorem decodeOut_smul_left (D : K → Matrix Λ Y ℂ) (W : B → Matrix Y X ℂ) (a : ℂ)
+    (u v : X → ℂ) : decodeOut D W (a • u) v = a • decodeOut D W u v := by
+  simp only [decodeOut, mulVec_smul, smul_vecMulVec, Finset.smul_sum]
+
+theorem decodeOut_add_right (D : K → Matrix Λ Y ℂ) (W : B → Matrix Y X ℂ) (u v₁ v₂ : X → ℂ) :
+    decodeOut D W u (v₁ + v₂) = decodeOut D W u v₁ + decodeOut D W u v₂ := by
+  simp only [decodeOut, mulVec_add, star_add, vecMulVec_add, Finset.sum_add_distrib]
+
+theorem decodeOut_smul_right (D : K → Matrix Λ Y ℂ) (W : B → Matrix Y X ℂ) (a : ℂ)
+    (u v : X → ℂ) : decodeOut D W u (a • v) = star a • decodeOut D W u v := by
+  simp only [decodeOut, mulVec_smul, star_smul, vecMulVec_smul, Finset.smul_sum]
+
+@[simp]
+theorem decodeOut_zero_left (D : K → Matrix Λ Y ℂ) (W : B → Matrix Y X ℂ) (v : X → ℂ) :
+    decodeOut D W 0 v = 0 := by
+  simp [decodeOut]
+
+@[simp]
+theorem decodeOut_zero_right (D : K → Matrix Λ Y ℂ) (W : B → Matrix Y X ℂ) (u : X → ℂ) :
+    decodeOut D W u 0 = 0 := by
+  simp [decodeOut]
+
+/-- Two Kraus families with the same decoded outputs on a spanning set of vectors have the same
+decoded outputs on its span: the decoded output is sesquilinear (Trivedi, NAT3045 (2026),
+Part 3, §1.2: the diagrams are equalities on all operators supported in an error space). -/
+theorem decodeOut_eq_of_mem_span {B' : Type*} [Fintype B'] {S : Set (X → ℂ)}
+    {D : K → Matrix Λ Y ℂ} {W : B → Matrix Y X ℂ} {W' : B' → Matrix Y X ℂ}
+    (h : ∀ u ∈ S, ∀ v ∈ S, decodeOut D W u v = decodeOut D W' u v) {u v : X → ℂ}
+    (hu : u ∈ Submodule.span ℂ S) (hv : v ∈ Submodule.span ℂ S) :
+    decodeOut D W u v = decodeOut D W' u v := by
+  have h1 : ∀ v ∈ S, decodeOut D W u v = decodeOut D W' u v := fun v hv => by
+    induction hu using Submodule.span_induction with
+    | mem u hu => exact h u hu v hv
+    | zero => simp
+    | add u₁ u₂ _ _ h₁ h₂ => rw [decodeOut_add_left, decodeOut_add_left, h₁, h₂]
+    | smul a u _ hu => rw [decodeOut_smul_left, decodeOut_smul_left, hu]
+  induction hv using Submodule.span_induction with
+  | mem v hv => exact h1 v hv
+  | zero => simp
+  | add v₁ v₂ _ _ h₁ h₂ => rw [decodeOut_add_right, decodeOut_add_right, h₁, h₂]
+  | smul a v _ hv => rw [decodeOut_smul_right, decodeOut_smul_right, hv]
+
+/-- The decoded output of blocks decoded and acted on separately, on product vectors, is the
+tensor product of the decoded outputs of the blocks. -/
+theorem decodeOut_piKron_prodVec (D : Kb → Matrix Λb Xb ℂ) (V : β → Bb → Matrix Xb Xb ℂ)
+    (u v : β → Xb → ℂ) :
+    decodeOut (fun k : β → Kb => Matrix.piKron fun b => D (k b))
+        (fun c : β → Bb => Matrix.piKron fun b => V b (c b)) (prodVec u) (prodVec v) =
+      Matrix.of fun l l' => ∏ b, decodeOut D (V b) (u b) (v b) (l b) (l' b) := by
+  ext l l'
+  simp only [decodeOut, Matrix.sum_apply, vecMulVec_apply, piKron_mulVec_prodVec, prodVec,
+    Pi.star_apply, star_prod, ← Finset.prod_mul_distrib, Matrix.of_apply]
+  rw [Finset.prod_congr rfl fun b _ => Fintype.sum_prod_type'
+    (f := fun k c => (D k *ᵥ (V b c *ᵥ u b)) (l b) * star ((D k *ᵥ (V b c *ᵥ v b)) (l' b))) |>.symm,
+    Fintype.prod_sum, ← (Equiv.arrowProdEquivProdArrow β (fun _ => Kb) (fun _ => Bb)).symm.sum_comp,
+    Fintype.sum_prod_type]
+  rfl
+
+end Sesquilinear
+
+variable [Fintype Xb] [DecidableEq Xb] [Fintype Kb] [Fintype Bb]
+
+/-- **Error correction on several blocks** (Trivedi, NAT3045 (2026), Part 3, §1.2). If a gadget
+of error correction on one block satisfies (EC-A) and (EC-B), then the same gadget applied to
+every block of a register side by side, with `σ b` faults on the block `b`, satisfies (EC-A) and
+(EC-B) for the register of all the blocks. -/
+theorem IsFTEC.pi {t : ℕ} {R : CodeReg Xb Λb Kb Unit} {E : Gadget (Unit → ℕ) Xb Xb Bb}
+    (h : IsFTEC t R E) : IsFTEC t (R.pi (β := β)) (Gadget.pi E) where
+  prop σ hσ W hW c v := by
+    obtain ⟨V, hV, rfl⟩ := hW
+    rw [← Finset.univ_sum_single v, mulVec_sum]
+    refine Submodule.sum_mem _ fun x _ => ?_
+    have hx : (Pi.single x (v x) : (β → Xb) → ℂ) = v x • Pi.single x 1 := by
+      rw [← Pi.single_smul', smul_eq_mul, mul_one]
+    rw [hx, mulVec_smul, single_eq_prodVec, piKron_mulVec_prodVec]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span
+      ⟨_, fun b => h.prop (fun _ => σ b) (fun _ => hσ b) _ (hV b) _ _, rfl⟩)
+  correct σ r hrσ W hW u hu v hv := by
+    obtain ⟨V, hV, rfl⟩ := hW
+    refine decodeOut_eq_of_mem_span ?_ hu hv
+    rintro _ ⟨u, hu, rfl⟩ _ ⟨v, hv, rfl⟩
+    have hid : decodeOut (R.pi (β := β)).dec (idK (β → Xb)) (prodVec u) (prodVec v) =
+        decodeOut (R.pi (β := β)).dec (fun c : β → Unit => Matrix.piKron fun b => idK Xb (c b))
+          (prodVec u) (prodVec v) := by
+      simp [decodeOut, idK, Matrix.piKron_one]
+    rw [hid]
+    change decodeOut (fun k : β → Kb => Matrix.piKron fun b => R.dec (k b)) _ _ _ =
+      decodeOut (fun k : β → Kb => Matrix.piKron fun b => R.dec (k b)) _ _ _
+    rw [decodeOut_piKron_prodVec, decodeOut_piKron_prodVec]
+    ext l l'
+    simp only [Matrix.of_apply]
+    refine Finset.prod_congr rfl fun b _ => ?_
+    rw [h.correct (fun _ => σ b) (fun _ => r b) (fun _ => hrσ b) _ (hV b) _ (hu b) _ (hv b)]
+
+end Blocks
 
 /-! ### Gadgets from circuits, and Pauli faults -/
 

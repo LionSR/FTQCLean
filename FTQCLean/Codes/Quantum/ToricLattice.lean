@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.CSSReindex
 import FTQCLean.Stabilizer.HGP
@@ -29,6 +30,9 @@ vertex and the plaquette check at a face are the sums of the one-hot vectors of 
   classical codes `C_X` and `C_Z` of Definition 4.1 have dimension `L² + 1`.
 * `ToricLattice.minDist_ofCheck_starCheck_le`, `ToricLattice.minDist_ofCheck_plaquetteCheck_le`:
   their distance is at most `4` and at most `L`.
+* `ToricLattice.le_minDist_ofCheck_starCheck`, `ToricLattice.le_minDist_ofCheck_plaquetteCheck`,
+  `ToricLattice.minDist_ofCheck_starCheck`, `ToricLattice.minDist_ofCheck_plaquetteCheck`: their
+  distance is exactly `min 4 L`.
 * `ToricLattice.toricLatticeCode_eq_reindex`: the lattice code is the hypergraph product
   `toricCode L hL` after relabelling the qubits.
 * `ToricLattice.numLogical_toricLatticeCode`, `ToricLattice.distance_toricLatticeCode`: the toric
@@ -435,5 +439,204 @@ theorem minDist_ofCheck_plaquetteCheck_le [NeZero L] (hL : 2 ≤ L) :
         fun _ ↦ rfl
     refine (LinearCode.minDist_le_hammingNorm _ hmem (line_ne_zero Prod.fst rfl)).trans ?_
     rw [hammingNorm_sum_elim_zero, hammingNorm_line_fst]
+
+/-! ### The lower bound for the distance of the classical codes -/
+
+section LowerBound
+
+variable [NeZero L]
+
+/-- The star relation at every vertex: every vertex meets an even number of edges of the support
+of `x` (Trivedi, NAT3045 (2026), Part 2, Definition 4.1(1)). -/
+private def IsCycle (x : Edge L → F2) : Prop :=
+  ∀ v : ZMod L × ZMod L, x (Sum.inr v) + x (Sum.inr (v.1, v.2 - 1)) + x (Sum.inl v) +
+    x (Sum.inl (v.1 - 1, v.2)) = 0
+
+private theorem isCycle_of_mulVec_starCheck_eq_zero {x : Edge L → F2}
+    (hx : starCheck L *ᵥ x = 0) : IsCycle x := fun v ↦ by
+  have h := congrFun hx v
+  simpa only [mulVec, starCheck, of_apply, add_dotProduct, single_dotProduct, one_mul,
+    Pi.zero_apply] using h
+
+/-- The reflection of the torus in its diagonal, exchanging horizontal and vertical edges. -/
+private def swapEdge : Edge L ≃ Edge L :=
+  (Equiv.sumCongr (Equiv.prodComm _ _) (Equiv.prodComm _ _)).trans (Equiv.sumComm _ _)
+
+omit [NeZero L] in
+private theorem IsCycle.comp_swapEdge {x : Edge L → F2} (hx : IsCycle x) :
+    IsCycle (x ∘ swapEdge) := fun ⟨a, b⟩ ↦ by
+  have h := hx (b, a)
+  simp only [Function.comp, swapEdge, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inl,
+    Sum.map_inr, Equiv.prodComm_apply, Prod.swap_prod_mk, Equiv.sumComm_apply, Sum.swap_inl,
+    Sum.swap_inr] at h ⊢
+  linear_combination h
+
+private theorem apply_eq_apply_zero {α : Type*} {g : ZMod L → α} (hg : ∀ c, g c = g (c - 1))
+    (c : ZMod L) : g c = g 0 := by
+  rw [← ZMod.natCast_zmod_val c]
+  generalize c.val = n
+  induction n with
+  | zero => simp
+  | succ n ih => rw [hg, Nat.cast_succ, add_sub_cancel_right, ih]
+
+private theorem le_hammingNorm_of_injective (x : Edge L → F2) {f : ZMod L → Edge L}
+    (hf : Function.Injective f) (hx : ∀ c, x (f c) ≠ 0) : L ≤ hammingNorm x := by
+  have h := Finset.card_le_card_of_injOn f (s := Finset.univ)
+    (t := Finset.univ.filter fun e ↦ x e ≠ 0) (fun c _ ↦ by simp [hx c]) hf.injOn
+  simpa [hammingNorm, ZMod.card] using h
+
+/-- A word of weight less than `L` satisfying the star relations, with no vertical edges, is
+zero: along every row the horizontal letters are constant. -/
+private theorem inl_eq_zero_of_inr_eq_zero {x : Edge L → F2} (hx : IsCycle x)
+    (hwL : hammingNorm x < L) (hv : ∀ e, x (Sum.inr e) = 0) (e : ZMod L × ZMod L) :
+    x (Sum.inl e) = 0 := by
+  have hc : ∀ c, x (Sum.inl (c, e.2)) = x (Sum.inl (c - 1, e.2)) := fun c ↦ by
+    have h := hx (c, e.2)
+    rw [hv, hv, zero_add, zero_add] at h
+    exact CharTwo.add_eq_zero.1 h
+  by_contra hne
+  refine absurd (le_hammingNorm_of_injective x (f := fun c ↦ Sum.inl (c, e.2))
+    (fun a b h ↦ congrArg Prod.fst (Sum.inl_injective h)) fun c ↦ ?_) (not_le.2 hwL)
+  rw [apply_eq_apply_zero (g := fun c ↦ x (Sum.inl (c, e.2))) hc c,
+    ← apply_eq_apply_zero (g := fun c ↦ x (Sum.inl (c, e.2))) hc e.1]
+  exact hne
+
+/-- A word of weight less than `L` satisfying the star relations has an even number of
+horizontal edges of its support between two consecutive columns of vertices. -/
+private theorem sum_inl_eq_zero {x : Edge L → F2} (hx : IsCycle x) (hwL : hammingNorm x < L)
+    (c : ZMod L) : ∑ j, x (Sum.inl (c, j)) = 0 := by
+  have hc : ∀ c, ∑ j, x (Sum.inl (c, j)) = ∑ j, x (Sum.inl (c - 1, j)) := fun c ↦ by
+    have h := Finset.sum_eq_zero (s := Finset.univ) fun j _ ↦ hx (c, j)
+    simp only [Finset.sum_add_distrib] at h
+    have hs : ∑ j : ZMod L, x (Sum.inr (c, j - 1)) = ∑ j, x (Sum.inr (c, j)) :=
+      (Equiv.subRight (1 : ZMod L)).sum_comp fun j ↦ x (Sum.inr (c, j))
+    rw [hs, CharTwo.add_self_eq_zero, zero_add] at h
+    exact CharTwo.add_eq_zero.1 h
+  by_contra hne
+  have hall : ∀ c', ∑ j, x (Sum.inl (c', j)) ≠ 0 := fun c' ↦ by
+    rwa [apply_eq_apply_zero (g := fun c ↦ ∑ j, x (Sum.inl (c, j))) hc c',
+      ← apply_eq_apply_zero (g := fun c ↦ ∑ j, x (Sum.inl (c, j))) hc c]
+  choose j hj using fun c' ↦ Finset.exists_ne_zero_of_sum_ne_zero (hall c')
+  exact absurd (le_hammingNorm_of_injective x (f := fun c ↦ Sum.inl (c, j c))
+    (fun a b h ↦ congrArg Prod.fst (Sum.inl_injective h)) fun c ↦ (hj c).2) (not_le.2 hwL)
+
+private theorem natCast_hammingNorm_eq_sum {α : Type*} [Fintype α] (y : α → F2) :
+    (hammingNorm y : F2) = ∑ a, y a := by
+  rw [hammingNorm, Finset.card_filter, Nat.cast_sum]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rcases F2.eq_zero_or_eq_one (y a) with h | h <;> simp [h]
+
+private theorem even_hammingNorm_comp_inl {x : Edge L → F2} (hx : IsCycle x)
+    (hwL : hammingNorm x < L) : Even (hammingNorm (x ∘ Sum.inl)) := by
+  rw [← ZMod.natCast_eq_zero_iff_even, natCast_hammingNorm_eq_sum, Fintype.sum_prod_type]
+  exact Finset.sum_eq_zero fun c _ ↦ sum_inl_eq_zero hx hwL c
+
+private theorem hammingNorm_comp_swapEdge (x : Edge L → F2) :
+    hammingNorm (x ∘ swapEdge) = hammingNorm x :=
+  hammingNorm_comp_equiv _ x
+
+private theorem hammingNorm_eq_add (x : Edge L → F2) :
+    hammingNorm x = hammingNorm (x ∘ Sum.inl) + hammingNorm (x ∘ Sum.inr) := by
+  simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Function.comp]
+
+/-- A nonzero word satisfying the star relations has weight at least `min 4 L`: a word of weight
+less than `L` has an even number of horizontal and of vertical edges, so with weight at most `3`
+it has no edges of one of the two kinds, and then none of the other. -/
+private theorem min_le_hammingNorm {x : Edge L → F2} (hx : IsCycle x) (hx0 : x ≠ 0) :
+    min 4 L ≤ hammingNorm x := by
+  by_contra hlt
+  rw [not_le, lt_min_iff] at hlt
+  obtain ⟨hw4, hwL⟩ := hlt
+  have hswL : hammingNorm (x ∘ swapEdge) < L := by rwa [hammingNorm_comp_swapEdge]
+  obtain ⟨a, ha⟩ := even_hammingNorm_comp_inl hx hwL
+  obtain ⟨b, hb⟩ := even_hammingNorm_comp_inl hx.comp_swapEdge hswL
+  have hsw : hammingNorm ((x ∘ swapEdge) ∘ Sum.inl) = hammingNorm (x ∘ Sum.inr) := by
+    have h := hammingNorm_comp_equiv (Equiv.prodComm (ZMod L) (ZMod L)) (x ∘ Sum.inr)
+    rw [← h]
+    rfl
+  rw [hsw] at hb
+  have hsum := hammingNorm_eq_add x
+  have hab : a = 0 ∨ b = 0 := by omega
+  apply hx0
+  have hzero : (∀ e, x (Sum.inl e) = 0) → x = 0 := fun hh ↦ by
+    have hv : ∀ e, x (Sum.inr e) = 0 := fun e ↦ by
+      have := inl_eq_zero_of_inr_eq_zero hx.comp_swapEdge hswL
+        (fun e' ↦ hh (e'.2, e'.1)) (e.2, e.1)
+      simpa [swapEdge] using this
+    funext e
+    rcases e with e | e
+    · exact hh e
+    · exact hv e
+  rcases hab with ha0 | hb0
+  · refine hzero fun e ↦ ?_
+    have h0 : x ∘ Sum.inl = 0 := hammingNorm_eq_zero.1 (by omega)
+    exact congrFun h0 e
+  · have h0 : x ∘ Sum.inr = 0 := hammingNorm_eq_zero.1 (by omega)
+    exact hzero (inl_eq_zero_of_inr_eq_zero hx hwL fun e ↦ congrFun h0 e)
+
+/-- **Trivedi, NAT3045 (2026), Part 2, first remark after Definition 4.1: the distance of `C_X`.**
+Every nonzero word in the kernel of the star checks has weight at least `min 4 L`.
+
+**Local fix (distance of the classical codes, Part 2, §4.1):** the notes state the distance `4`;
+it is `min 4 L` (`ToricLattice.minDist_ofCheck_starCheck`). -/
+theorem le_minDist_ofCheck_starCheck :
+    min 4 (L : ℕ∞) ≤
+      ClassicalCode.minDist (LinearCode.ofCheck (starCheck L) : Set (Edge L → F2)) := by
+  rw [show min 4 (L : ℕ∞) = ((min 4 L : ℕ) : ℕ∞) by norm_cast, LinearCode.natCast_le_minDist_iff]
+  intro x hx hx0
+  exact min_le_hammingNorm (isCycle_of_mulVec_starCheck_eq_zero (LinearCode.mem_ofCheck.1 hx)) hx0
+
+/-- The translation of the edges carrying the plaquette relations to the star relations. -/
+private def dualEdge : Edge L ≃ Edge L :=
+  (Equiv.sumCongr (Equiv.prodCongr (Equiv.refl _) (Equiv.subRight 1))
+    (Equiv.prodCongr (Equiv.subRight 1) (Equiv.refl _))).trans (Equiv.sumComm _ _)
+
+private theorem isCycle_of_mulVec_plaquetteCheck_eq_zero {y : Edge L → F2}
+    (hy : plaquetteCheck L *ᵥ y = 0) : IsCycle (y ∘ dualEdge) := fun v ↦ by
+  have h := congrFun hy (v.1 - 1, v.2 - 1)
+  simp only [mulVec, plaquetteCheck, of_apply, add_dotProduct, single_dotProduct, one_mul,
+    Pi.zero_apply, sub_add_cancel] at h
+  simp only [Function.comp, dualEdge, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inl,
+    Sum.map_inr, Equiv.prodCongr_apply, Prod.map, Equiv.refl_apply, Equiv.subRight_apply,
+    Equiv.sumComm_apply, Sum.swap_inl, Sum.swap_inr]
+  linear_combination h
+
+/-- **Trivedi, NAT3045 (2026), Part 2, first remark after Definition 4.1: the distance of `C_Z`.**
+Every nonzero word in the kernel of the plaquette checks has weight at least `min 4 L`.
+
+**Local fix (distance of the classical codes, Part 2, §4.1):** the notes state the distance `4`;
+it is `min 4 L` (`ToricLattice.minDist_ofCheck_plaquetteCheck`). -/
+theorem le_minDist_ofCheck_plaquetteCheck :
+    min 4 (L : ℕ∞) ≤
+      ClassicalCode.minDist (LinearCode.ofCheck (plaquetteCheck L) : Set (Edge L → F2)) := by
+  rw [show min 4 (L : ℕ∞) = ((min 4 L : ℕ) : ℕ∞) by norm_cast, LinearCode.natCast_le_minDist_iff]
+  intro y hy hy0
+  have h := min_le_hammingNorm
+    (isCycle_of_mulVec_plaquetteCheck_eq_zero (LinearCode.mem_ofCheck.1 hy)) fun h0 ↦ hy0 ?_
+  · rwa [hammingNorm_comp_equiv] at h
+  · funext e
+    simpa using congrFun h0 (dualEdge.symm e)
+
+/-- **Trivedi, NAT3045 (2026), Part 2, first remark after Definition 4.1.** The classical code
+`C_X` has distance exactly `min 4 L`.
+
+**Local fix (distance of the classical codes, Part 2, §4.1):** the notes state `4`, which fails
+for `L ≤ 3`. -/
+theorem minDist_ofCheck_starCheck (hL : 2 ≤ L) :
+    ClassicalCode.minDist (LinearCode.ofCheck (starCheck L) : Set (Edge L → F2)) =
+      min 4 (L : ℕ∞) :=
+  le_antisymm (minDist_ofCheck_starCheck_le hL) le_minDist_ofCheck_starCheck
+
+/-- **Trivedi, NAT3045 (2026), Part 2, first remark after Definition 4.1.** The classical code
+`C_Z` has distance exactly `min 4 L`.
+
+**Local fix (distance of the classical codes, Part 2, §4.1):** the notes state `4`, which fails
+for `L ≤ 3`. -/
+theorem minDist_ofCheck_plaquetteCheck (hL : 2 ≤ L) :
+    ClassicalCode.minDist (LinearCode.ofCheck (plaquetteCheck L) : Set (Edge L → F2)) =
+      min 4 (L : ℕ∞) :=
+  le_antisymm (minDist_ofCheck_plaquetteCheck_le hL) le_minDist_ofCheck_plaquetteCheck
+
+end LowerBound
 
 end ToricLattice

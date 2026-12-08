@@ -71,17 +71,11 @@ docstring of the declaration concerned.
 
 | Item | State |
 |---|---|
-| Part 1 §1: majority-vote decoder and recovery circuits | correction is stated through Knill–Laflamme |
-| Part 2 §3: distances of the two three-qubit codes | only `k = 1` is proved |
-| Part 2 §4.1: distance of the classical toric codes | upper bound `min(4, L)` only |
 | Part 2 §5.5: distance of planar codes with holes | only the number of logical qubits |
 | Part 2 Def 6.1: complexes of general dimension | one and two steps only |
-| NAT7038 §3: efficient decoder for the quantum expander code | minimum-weight decoding is used; the bit-flip decoder is not yet connected |
 | 2025 notes: transversal `V` as logical `V` | depends on the code and phase conventions |
 | Part 3 §1.3: simulation of the encoded circuit by the effective one | hypothesis `sim` of `LevelReduction.ofExRec`; needs a semantics of whole encoded circuits |
-| Part 3 §1.2: error correction on several blocks from single-block gadgets | multi-block condition assumed directly |
 | Part 3 §2.2: Shor error correction as an operator-level gadget | EC-A and EC-B proved at the level of Pauli errors |
-| Part 3 §2.4: Steane error correction for phase flips | bit-flip syndrome only |
 | Part 3 §2.3: preparation by verification | stated informally in the notes |
 | Preliminaries Thm 1.9 (fidelity as the minimum Bhattacharyya overlap) | open; needs the Fuchs–Caves measurement |
 | Preliminaries, lower Fuchs–van de Graaf bound `1 − F ≤ δ` | open; upper bound done |
