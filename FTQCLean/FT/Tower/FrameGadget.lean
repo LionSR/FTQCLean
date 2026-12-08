@@ -147,11 +147,6 @@ def measGadget (k : Kind) :
   outcome ρ e φ := G.readout k 0 (ρ + (G.gate k).flipIn (extendInl e) φ.1)
   faults φ := (G.gate k).nFaults φ.1
 
-/-- Preparations. -/
-def _root_.FTQCLean.Tower.Kind.IsPrep : Kind → Prop
-  | .prep0 | .prepPlus => True
-  | _ => False
-
 /-- **The fault-tolerance properties of the gadget fragments for `t = 1`** (Gottesman,
 Definitions 10.10–10.18), for the code with stabilizer space `V` on one block: the induced
 error correction satisfies ECRP and ECCP; the induced gate gadget of every gate kind satisfies

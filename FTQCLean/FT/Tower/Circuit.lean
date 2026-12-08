@@ -60,6 +60,8 @@ non-adaptive, all corrections being tracked classically in the output map.
 * `FTQCLean.Tower.Kind`, `FTQCLean.Tower.Op`: the elementary operations.
 * `FTQCLean.Tower.Frag`: locations in time order with their operations, on a fixed set of qubits.
 * `FTQCLean.Tower.Circ`: a circuit with its qubits, locations and classical output map.
+* `FTQCLean.Tower.Frag.WellFormed`: every qubit is prepared once before use and not used after
+  measurement.
 * `FTQCLean.Tower.Frag.flip`, `FTQCLean.Tower.Frag.recLaw`: the flip of the record caused by
   faults, and the law of the ideal record.
 * `FTQCLean.Tower.Circ.out`: the outcome distribution of the circuit with given faults.
@@ -69,6 +71,8 @@ non-adaptive, all corrections being tracked classically in the output map.
 
 * `FTQCLean.Tower.Circ.out_eq`: the outcome distribution is the ideal law shifted by the flip.
 * `FTQCLean.Tower.Circ.isProbDist_out`: outcome distributions are probability distributions.
+* `FTQCLean.Tower.Frag.flip_eq_sum`, `FTQCLean.Tower.Frag.flip_add`: the flip is linear in the
+  faults.
 -/
 
 open Finset Matrix QuantumCircuit FTQCLean.Semantics
@@ -118,6 +122,13 @@ def IsMeas : Kind → Prop
   | _ => False
 
 instance : DecidablePred IsMeas := fun k => by cases k <;> unfold IsMeas <;> infer_instance
+
+/-- Preparations. -/
+def IsPrep : Kind → Prop
+  | prep0 | prepPlus => True
+  | _ => False
+
+instance : DecidablePred IsPrep := fun k => by cases k <;> unfold IsPrep <;> infer_instance
 
 /-- The number of code blocks an operation of a kind leaves: none for a measurement, otherwise
 all the blocks it acts on. -/
@@ -319,6 +330,17 @@ theorem Adm.eq_zero {F : P.Loc → Symp Q F2} (h : P.Adm ∅ F) : F = 0 :=
 theorem Adm.mono {Φ Ψ : Finset P.Loc} {F : P.Loc → Symp Q F2} (h : P.Adm Φ F) (hΦΨ : Φ ⊆ Ψ) :
     P.Adm Ψ F :=
   ⟨fun l hl => h.1 l fun h' => hl (hΦΨ h'), h.2⟩
+
+/-- The locations acting on the qubit `q`, in time order. -/
+def touching (q : Q) : List P.Loc := P.order.filter fun l => q ∈ (P.op l).support
+
+/-- A fragment is *well formed* if on every qubit the first operation is a preparation, no later
+operation is a preparation, and no operation follows a measurement: every qubit is prepared
+once, before it is used, and is not used after it is measured (Gottesman, Definition 10.1). -/
+def WellFormed : Prop :=
+  ∀ q, (∀ h : 0 < (P.touching q).length, (P.op ((P.touching q)[0])).kind.IsPrep) ∧
+    ∀ (i j : ℕ) (hi : i < (P.touching q).length) (hj : j < (P.touching q).length), i < j →
+      ¬ (P.op ((P.touching q)[j])).kind.IsPrep ∧ ¬ (P.op ((P.touching q)[i])).kind.IsMeas
 
 theorem measHermitian_flat : FlatCircuit.MeasHermitian P.flat := by
   unfold flat

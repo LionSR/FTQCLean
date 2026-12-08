@@ -31,7 +31,8 @@ namespace FTQCLean.Tower.Gadgets
 variable (G : Gadgets) {Out : Type} [Fintype Out] [DecidableEq Out] {I : Type*} [Fintype I]
 
 /-- **The threshold theorem for iterated encoding** (Gottesman, Theorem 10.4, for `t = 1`). Let
-`W` be a class of circuits closed under `G.compile` on which one level of encoding has noiseless
+`W` be a class of circuits closed under `G.compile` (such as the circuits whose fragment is
+`Frag.WellFormed`, when the gadget fragments are) on which one level of encoding has noiseless
 simulation (`hlaw`) and frame covariance for the bad truncated exRecs (`hframe`). Then for every
 circuit `C₀` of `W` the tower `k ↦ pauliModel (G.compile^[k] C₀)` tolerates every rate
 `0 ≤ p` with `exRecBound.choose 2 * p < 1`. -/
