@@ -25,11 +25,11 @@ private theorem mul_sub (P Q : Pauli Wire) (s : Finset Wire)
   apply (lift _).mp
   exact (GenPauli.supportedOn (s : Set Wire)).mul_mem ((lift _).mpr hp) ((lift _).mpr hq)
 
-private theorem mul_supported {E F : Frames} {s : Finset Wire}
+theorem mul_supported {E F : Frames} {s : Finset Wire}
     (h : Supported E s) (k : Supported F s) : Supported (E*F) s :=
   fun j => mul_sub _ _ _ (h j) (k j)
 
-private theorem sources {l : Labels} {s : Finset Wire} (hit : ∀ j i, l j i ≠ 1 → i ∈ s) :
+theorem sources {l : Labels} {s : Finset Wire} (hit : ∀ j i, l j i ≠ 1 → i ∈ s) :
     Supported (words l) s := by
   intro j i hi
   apply hit j i

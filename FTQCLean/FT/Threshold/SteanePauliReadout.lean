@@ -82,7 +82,7 @@ theorem readout_born {Ref : Type*} [Fintype Ref] (z : Ref → Bits → ℂ) (b :
   simp only [term, ← mul_sum, show ∑ x, Complex.normSq (basisPair b x) = 1 from basisPair_mass b,
     mul_one]
 
-private theorem bitKet_encoded (b : F2) : bitKet b ∈ code.codeSpace := by
+theorem bitKet_encoded (b : F2) : bitKet b ∈ code.codeSpace := by
   apply code.codeSpace.smul_mem
   apply css.cosetState_mem_codeSpace
   change (fun _ : Wire => b) ∈ S.dual

@@ -32,7 +32,7 @@ noncomputable def finish (a : Axis) (v : BareRead.Bank) :
     Layer geometry KrausGate (fun _ => F2) (fun _ => F2) :=
   Layer.ofOnsite fun j => KrausFamily.single (Bare.matrix (v j) * BareRead.basis a)
 
-private def finishIndex (a : Axis) (v : BareRead.Bank) : (finish a v).Index :=
+def finishIndex (a : Axis) (v : BareRead.Bank) : (finish a v).Index :=
   ⟨fun s => (notMem_empty _ s.property).elim, fun _ => ()⟩
 
 noncomputable def instrument (a : Axis) (v : Seed) :=

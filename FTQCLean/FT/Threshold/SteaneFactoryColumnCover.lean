@@ -77,13 +77,13 @@ private theorem half_budget {h : LayoutHistory E n} {Φ : Finset (Wiring.Site E 
   have eq := card_le_one_iff.mp (physical_one s good) (both x hx) (both y hy)
   simpa using eq
 
-private theorem wait_hit (v : HalfHistory) (k : WaitHistory.Clock) (j : Wire)
+theorem wait_hit (v : HalfHistory) (k : WaitHistory.Clock) (j : Wire)
     (hit : j ∈ (pauli (v.waits k)).support) : k.site j ∈ v.charged := by
   apply mem_union_left
   apply mem_union_right
   exact mem_image.mpr ⟨(k,j),mem_filter.mpr ⟨mem_univ _,hit⟩,rfl⟩
 
-private theorem external_hit (v : HalfHistory) (t : Pin) (b : Bool) (j : Wire)
+theorem external_hit (v : HalfHistory) (t : Pin) (b : Bool) (j : Wire)
     (hit : j ∈ (pauli (v.extraction t b)).support) : t.site b j ∈ v.charged := by
   apply mem_union_right
   exact mem_image.mpr ⟨(t,b,j),mem_filter.mpr ⟨mem_univ _,Or.inl hit⟩,rfl⟩
