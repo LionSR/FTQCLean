@@ -449,6 +449,18 @@ theorem branch_swap_eq_program (C D : Set Word) (loc : SwapCut (I := I) p) (f : 
     branch (R := R) p C D (.swap loc) f =
       swapBranchWithProgram p C D (eval loc.after * loc.replacement * eval loc.before) f := rfl
 
+/-- Run a physical program on the allocated paired bank. The existing
+copy, scratch attachment, selection and final flag report are retained. -/
+noncomputable def predicateBranchWithProgram (B : Matrix (Bank I p) (Bank I p) ℂ)
+    (f : Word) : Matrix Work (Input R I p) ℂ :=
+  projectReport p f *
+    (workOp p (eval (ElementarySwap.addressedSteps p (coordinates I))) *
+      (Matrix.basisInclusion (appendScratch p) * byBank p B))
+
+theorem branch_predicate_eq_program (C D : Set Word) (j : I) (loc : PredicateCut p C D)
+    (f : Word) : branch (R := R) p C D (.predicate j loc) f =
+      predicateBranchWithProgram p (predicateWithFault p C D j loc) f := rfl
+
 private theorem local_factor (C D : Set Word) (fault : Fault p C D) (a : Word → ℂ)
     (η : R → Probe I p → Word → ℂ)
     (hη : ∀ r raw v, η r raw v ≠ 0 → PairedReplacement.reject p C D raw = 0) :

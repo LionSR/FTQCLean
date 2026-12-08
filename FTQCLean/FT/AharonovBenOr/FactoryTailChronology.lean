@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Circuit.HeldRegister
-import FTQCLean.FT.AharonovBenOr.FactoryClockedIdle
+import FTQCLean.FT.AharonovBenOr.FactoryCompilerClock
 
 /-!
 # Cross-stage clock for the two data blocks at the final factory tail
@@ -12,12 +12,11 @@ import FTQCLean.FT.AharonovBenOr.FactoryClockedIdle
 The same two data blocks are carried through the final copy SUMs,
 workspace creation, paired predicate, and scratch creation. They
 then enter the addressed elementary selection stage. This clock
-charges one idle on a data dit while it is held, in addition to
-the in-selection idles of the addressed clock.
+charges one idle on a data dit while it is held, including at each
+compiler tick. It also covers in-bank and in-selection idles.
 
 The probe factor changes type at each allocation. Its output
-records are retained, and its clock is separate from the held
-data slots. The report is the original final flag instrument.
+records are retained. The report is the original final flag instrument.
 -/
 
 open Matrix
@@ -389,8 +388,8 @@ theorem waitingBranch_resolve (C D : Set W) (c : HoldCut (I := I))
 
 /-- A waiting data slot or an in-selection addressed idle. The waiting
 clock includes the copy ticks and the workspace, predicate and scratch
-boundaries. The grouped predicate stage has no internal ticks in this
-clock. Readout and lifetime-changing preparations use their own models. -/
+boundaries. See `CompilerIdle` for the internal arithmetic ticks.
+Readout and lifetime-changing preparations use their own models. -/
 inductive IdleLocation
   | waiting (cut : HoldCut (I := I)) (spare : Bool) (coordinate : I)
   | selection (slot : FactoryClockedIdle.SwapSlot p I)
@@ -463,5 +462,122 @@ theorem IdleLocation.factoryBranch_resolve (α : W) (ha : Function.Injective α)
   exact ⟨r, fun f => congrArg (fun M => M *
     (PreparedFactory.nativeBeforeTail p R α ha h₀ e 0).submatrix
       (PreparedFactory.tailLayout p).symm id) (hr f)⟩
+
+/-- Insert a held data operator at a literal compiler arithmetic tick.
+The two compiler slices act on the allocated bank and retain its
+original probe. The scratch is still allocated only after both slices. -/
+noncomputable def compilerDataColumns (C D : Set W) (t : FactoryCompilerClock.Tick p C D)
+    (K : Matrix (Live R I p) (Live R I p) ℂ) :
+    Matrix (WithWork R I p) (Input R I p) ℂ :=
+  let carryProbe := fun B : Matrix (Bank I p) (Bank I p) ℂ =>
+    (1 : Matrix (Probe I p) (Probe I p) ℂ) ⊗ₖ B
+  let pre := carryProbe (FactoryCompilerClock.run p (t.before p C D)) *
+    (HoldCut.workspace (I := I)).before p C D
+  let post := (HoldCut.predicate (I := I)).after p C D *
+    carryProbe (FactoryCompilerClock.run p (t.after p C D))
+  ((post ⊗ₖ (1 : Matrix (Live R I p) (Live R I p) ℂ)) *
+    ((1 : Matrix Compiler Compiler ℂ) ⊗ₖ K) *
+    (pre ⊗ₖ (1 : Matrix (Live R I p) (Live R I p) ℂ))).submatrix
+      (workLayout p) (Equiv.prodComm _ _)
+
+theorem compilerDataColumns_eq (C D : Set W) (t : FactoryCompilerClock.Tick p C D)
+    (K : Matrix (Live R I p) (Live R I p) ℂ) :
+    compilerDataColumns p C D t K = heldColumns p C D HoldCut.workspace K := by
+  dsimp only [compilerDataColumns]
+  rw [HeldRegister.idle_at_cut, heldColumns_eq]
+  apply congrArg (fun M => (M ⊗ₖ K).submatrix (workLayout p) (Equiv.prodComm _ _))
+  rw [← (HoldCut.workspace (I := I)).compose p C D]
+  simp only [HoldCut.after]
+  let pre := FactoryCompilerClock.run p (t.before p C D)
+  let post := FactoryCompilerClock.run p (t.after p C D)
+  let attach := Matrix.basisInclusion (scratchAlloc (I := I) p)
+  let A := (HoldCut.workspace (I := I)).before p C D
+  let J : Matrix (Probe I p) (Probe I p) ℂ := 1
+  have hid : (J ⊗ₖ post) * (J ⊗ₖ pre) = predicateOp p C D := by
+    rw [← Matrix.mul_kronecker_mul, show J * J = J from Matrix.one_mul _,
+      show post * pre = PairedReplacement.predicateBank p C D from t.ideal p C D]
+    rfl
+  change (attach * (J ⊗ₖ post)) * ((J ⊗ₖ pre) * A) =
+    attach * predicateOp p C D * A
+  rw [← Matrix.mul_assoc (attach * (J ⊗ₖ post)), Matrix.mul_assoc attach, hid]
+
+/-- During the compiler the data words and the entire paired bank are
+already live. In-bank idles carry a port exclusion witness. -/
+inductive CompilerIdle (C D : Set W)
+  | data (tick : FactoryCompilerClock.Tick p C D) (spare : Bool) (coordinate : I)
+  | bank (slot : FactoryCompilerClock.Slot p C D)
+
+/-- Run the actual final-tail instrument under a single declared
+compiler-tick idle, with all copied words, work and reference retained. -/
+noncomputable def CompilerIdle.branch (C D : Set W) (j : CompilerIdle p C D)
+    (K : Matrix (ZMod p) (ZMod p) ℂ) (f : W) :
+    Matrix (WithWork R I p) (Input R I p) ℂ :=
+  match j with
+  | .data t spare i => FinalFactoryFault.projectReport p f *
+      (FinalFactoryFault.workOp p (eval (ElementarySwap.addressedSteps p (coordinates I))) *
+        compilerDataColumns p C D t (dataWaitOp p spare i K))
+  | .bank s => FinalFactoryFault.predicateBranchWithProgram p (s.run p C D K) f
+
+private theorem compilerData_branch_eq (C D : Set W) (t : FactoryCompilerClock.Tick p C D)
+    (spare : Bool) (i : I) (K : Matrix (ZMod p) (ZMod p) ℂ) (f : W) :
+    (CompilerIdle.data t spare i).branch (R := R) p C D K f =
+      waitingBranch p C D HoldCut.workspace (dataWaitOp p spare i K) f := by
+  dsimp only [CompilerIdle.branch, waitingBranch]
+  rw [compilerDataColumns_eq]
+
+/-- At an ideal idle the exact original report and output matrix are
+recovered for every declared internal compiler slot. -/
+theorem CompilerIdle.branch_one (C D : Set W) (j : CompilerIdle p C D) (f : W) :
+    j.branch p C D 1 f = ElementaryReplacement.replacementBranch p R C D f := by
+  cases j with
+  | data t spare i =>
+    rw [compilerData_branch_eq]
+    exact (IdleLocation.waiting HoldCut.workspace spare i).branch_one p C D f
+  | bank s =>
+    dsimp only [CompilerIdle.branch]
+    rw [s.run_one p C D, ← waitingBranch_one p C D HoldCut.workspace,
+      waitingBranch, heldColumns_one]
+    rfl
+
+/-- Normalize each actual internal compiler idle to an existing
+covered gate replacement, uniformly in the final reported flag word. -/
+theorem CompilerIdle.resolve (C D : Set W) (j : CompilerIdle p C D)
+    (K : Matrix (ZMod p) (ZMod p) ℂ) :
+    ∃ fault : FinalFactoryFault.Fault p C D, ∀ f : W,
+      j.branch (R := R) p C D K f = FinalFactoryFault.branch p C D fault f := by
+  cases j with
+  | data t spare i =>
+    obtain ⟨r, hr⟩ := waitingBranch_resolve (R := R) p C D HoldCut.workspace spare i K
+    exact ⟨.swap r, fun f => (compilerData_branch_eq p C D t spare i K f).trans (hr f)⟩
+  | bank s =>
+    obtain ⟨r, hr⟩ := s.resolve p C D K
+    refine ⟨.predicate s.lane r, ?_⟩
+    intro f
+    dsimp only [CompilerIdle.branch]
+    rw [hr, FinalFactoryFault.branch_predicate_eq_program]
+
+/-- Run the earlier native stages, then the final-tail branch with the
+specified internal compiler idle. No intermediate branch is normalized. -/
+noncomputable def CompilerIdle.factoryBranch (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
+    (j : CompilerIdle p (zeroLabelCode α h₀ d : Set W) (reedSolomon α (2 * d + 1) : Set W))
+    (K : Matrix (ZMod p) (ZMod p) ℂ) (f : W) : Matrix (PreparedFactory.TailOutput R I p) R ℂ :=
+  j.branch p _ _ K f * (PreparedFactory.nativeBeforeTail p R α ha h₀ e 0).submatrix
+    (PreparedFactory.tailLayout p).symm id
+
+/-- The normalized compiler idle is one covered fault of the full
+native factory with its original final report and quantum outputs. -/
+theorem CompilerIdle.factoryBranch_resolve (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
+    (j : CompilerIdle p (zeroLabelCode α h₀ d : Set W) (reedSolomon α (2 * d + 1) : Set W))
+    (K : Matrix (ZMod p) (ZMod p) ℂ) :
+    ∃ fault : FinalFactoryFault.Fault p (zeroLabelCode α h₀ d : Set W)
+      (reedSolomon α (2 * d + 1) : Set W),
+      ∀ f : W, j.factoryBranch (R := R) p α ha h₀ e K f =
+        FinalFactoryFault.factoryBranch p α ha h₀ e fault f := by
+  obtain ⟨fault, hf⟩ := j.resolve (R := PreparedFactory.TailReference R I p) p _ _ K
+  exact ⟨fault, fun f => congrArg (fun M =>
+    M * (PreparedFactory.nativeBeforeTail p R α ha h₀ e 0).submatrix
+      (PreparedFactory.tailLayout p).symm id) (hf f)⟩
 
 end FTQCLean.AharonovBenOr.FactoryTailChronology
