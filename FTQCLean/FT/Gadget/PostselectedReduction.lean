@@ -81,7 +81,8 @@ theorem acceptProb_le_one (W : B → Matrix Y Unit ℂ) (hW : ∑ c, (W c)ᴴ * 
   unfold acceptProb
   calc ∑ c : {c // acc c}, star (W c *ᵥ fun _ => 1) ⬝ᵥ (W c *ᵥ fun _ => 1)
       = ∑ c ∈ univ.filter acc, star (W c *ᵥ fun _ => 1) ⬝ᵥ (W c *ᵥ fun _ => 1) :=
-        (Finset.sum_subtype _ (fun _ => by simp) _).symm
+        (Finset.sum_subtype (p := acc) (univ.filter acc) (fun _ => by simp)
+          fun c => star (W c *ᵥ fun _ => 1) ⬝ᵥ (W c *ᵥ fun _ => 1)).symm
     _ ≤ ∑ c, star (W c *ᵥ fun _ => 1) ⬝ᵥ (W c *ᵥ fun _ => 1) :=
         Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
           fun _ _ _ => dotProduct_star_self_nonneg _
