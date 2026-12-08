@@ -1,0 +1,168 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.AharonovBenOr.PreparedFactoryHead
+
+/-!
+# Live preliminary flags and the weighted phase interaction
+
+On the clean third-block resource, an arbitrary late dit shift of the
+fourth block can change the preliminary flag word. Both flag values
+leave the uniform rotated third probe invariant under the controlled
+interaction. The physical fourth register and compiler stay live.
+-/
+
+open Matrix
+open scoped Kronecker
+
+namespace FTQCLean.AharonovBenOr.PreparedFactory
+
+open FactoryProbes
+
+variable {I R : Type} [Fintype I] [DecidableEq I] [DecidableEq R]
+variable (p : ℕ) [Fact p.Prime]
+
+abbrev PreBank (I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
+  PrivateRejectionFlags.Bank I p
+abbrev WithPreBank (R I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
+  PrivateRejectionFlags.ControlOutput (Spectators R I p) I p
+
+local instance : DecidableEq (Word I p) := inferInstance
+local instance : DecidableEq (Spectators R I p) := inferInstance
+local instance : DecidableEq (PrivateRejectionFlags.LiveData (Spectators R I p) I p) :=
+  inferInstance
+local instance : DecidableEq (Head R I p) := inferInstance
+local instance : DecidableEq (PreBank I p) := inferInstance
+local instance : DecidableEq (WithPreBank R I p) := inferInstance
+
+def liveTensor (ψ : R → ℂ) (a b c : Word I p → ℂ)
+    (φ : Word I p → PreBank I p → ℂ) (e : Word I p → ℂ) (t : WithPreBank R I p) : ℂ :=
+  ψ t.1.1.1.1.1.1 * a t.1.1.1.2 * b t.1.1.1.1.1.2 * c t.1.1.2 *
+    φ t.1.2 t.2 * e t.1.1.1.1.2
+
+private theorem graph_mulVec {A B : Type} [Fintype A] [DecidableEq A] [DecidableEq B]
+    (f : A → B) (ψ : A → ℂ) (a : A) (b : B) :
+    (Matrix.basisInclusion
+        (⟨fun x => (x, f x), fun _ _ he => congrArg Prod.fst he⟩ : A ↪ A × B) *ᵥ ψ)
+        (a, b) = if b = f a then ψ a else 0 := by
+  rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single a]
+  · change (if (a, b) = (a, f a) then (1 : ℂ) else 0) * ψ a = _
+    simp [Prod.mk.injEq, ite_mul]
+  · intro x _ hx
+    change (if (a, b) = (x, f x) then (1 : ℂ) else 0) * ψ x = 0
+    simp [Prod.mk.injEq, Ne.symm hx]
+  · exact fun h => (h (Finset.mem_univ _)).elim
+
+private theorem perm_mulVec {A : Type} [Fintype A] [DecidableEq A] (e : Equiv.Perm A)
+    (ψ : A → ℂ) (a : A) :
+    (Qudit.permMatrix e *ᵥ ψ) a = ψ (e.symm a) := by
+  rw [Matrix.mulVec, dotProduct]
+  simp only [Qudit.permMatrix_apply, ← e.symm_apply_eq, ite_mul, one_mul, zero_mul,
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+
+omit [DecidableEq R] in
+private theorem control_pull (g : Word I p) (s : Spectators R I p) (x y w : Word I p)
+    (b : PreBank I p) :
+    (PrivateRejectionFlags.controlPerm p g).symm
+        ((((s, x), y), w), b) =
+      ((((s, x), y - FlaggedCoupling.offset p g (PrivateRejectionFlags.flags p b) x), w), b) := by
+  change ((((s, x), y - FlaggedCoupling.offset p g (PrivateRejectionFlags.flags p b) x), w),
+    (PrivateRejectionFlags.splitFlags p).symm (PrivateRejectionFlags.splitFlags p b)) = _
+  rw [Equiv.symm_apply_apply]
+
+variable [Fintype R]
+
+private theorem prep_tensor (C : AddSubgroup (Word I p)) (u : Word I p)
+    (ψ : R → ℂ) (a b c e : Word I p → ℂ) :
+    PrivateRejectionFlags.prepare p (PrivateRejectionFlags.LiveData (Spectators R I p) I p)
+      (C : Set (Word I p)) *ᵥ headTensor p ψ a b c (shifted p C u) e =
+        liveTensor p ψ a b c (probeProfile p C u) e := by
+  rw [PrivateRejectionFlags.prepare_eq]
+  funext ⟨x, bank⟩
+  let f : Head R I p → PreBank I p :=
+    fun a => fun _ => PrivateRejectionFlags.finishedLane p (C : Set (Word I p)) a.2
+  have hg :
+      (Matrix.basisInclusion (PrivateRejectionFlags.prepared p (C : Set (Word I p))) *ᵥ
+        headTensor p ψ a b c (shifted p C u) e) (x, bank) =
+      (if bank = f x then headTensor p ψ a b c (shifted p C u) e x else 0) :=
+    graph_mulVec f _ x bank
+  rw [hg]
+  dsimp only [f]
+  by_cases h : bank = fun _ => PrivateRejectionFlags.finishedLane p (C : Set (Word I p)) x.2
+  · simp [h, headTensor, liveTensor, probeProfile]
+  · simp [h, liveTensor, probeProfile]
+
+/-- The physical preliminary predicate and the literal conditional SUM
+leave the rotated probe unchanged if it is uniform on the same code
+as the rotated first block. The fourth probe can have any dit shift. -/
+theorem preparedControl_tensor (C D : AddSubgroup (Word I p)) (u : Word I p)
+    (ψ : R → ℂ) (b e : Word I p → ℂ) :
+    PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (Word I p)) 1 *ᵥ
+        headTensor p ψ (syndromeTarget D) b (syndromeTarget D) (shifted p C u) e =
+      liveTensor p ψ (syndromeTarget D) b (syndromeTarget D) (probeProfile p C u) e := by
+  rw [PrivateRejectionFlags.prepareAndControl, ← Matrix.mulVec_mulVec, prep_tensor,
+    PrivateRejectionFlags.nativeControl_eq]
+  funext ⟨⟨⟨⟨s, x⟩, y⟩, w⟩, bank⟩
+  rw [perm_mulVec, control_pull]
+  let off := FlaggedCoupling.offset p 1 (PrivateRejectionFlags.flags p bank) x
+  change ψ s.1.1 * syndromeTarget D x * b s.1.2 * syndromeTarget D (y - off) *
+      probeProfile p C u w bank * e s.2 =
+    ψ s.1.1 * syndromeTarget D x * b s.1.2 * syndromeTarget D y *
+      probeProfile p C u w bank * e s.2
+  by_cases hx : x ∈ D
+  · by_cases hf : probeProfile p C u w bank = 0
+    · simp [hf]
+    · have hflags := profile_flags p C u w bank hf
+      have hoff : off ∈ D := by
+        rcases reject_binary p (C : Set (Word I p)) u with hz | hz
+        · have h : off = x := by
+            funext i
+            simp [off, FlaggedCoupling.offset, FlaggedCoupling.increment, hflags, hz]
+          exact h ▸ hx
+        · have h : off = 0 := by
+            funext i
+            simp [off, FlaggedCoupling.offset, FlaggedCoupling.increment, hflags, hz]
+          exact h ▸ D.zero_mem
+      have h := shifted_sub p D 0 y off hoff
+      rw [shifted_zero] at h
+      rw [h]
+  · have hz : syndromeTarget D x = 0 := ite_eq_right hx
+    simp [hz]
+
+private def focusFirst : WithPreBank R I p ≃ Word I p ×
+    (((Spectators R I p × Word I p) × Word I p) × PreBank I p) where
+  toFun
+    | ((((s, x), y), w), b) => (x, (((s, y), w), b))
+  invFun
+    | (x, (((s, y), w), b)) => ((((s, x), y), w), b)
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- The literal adjoint of the onsite weighted rotation on the first
+block. The third probe stays in its rotated basis for the paired test. -/
+noncomputable def undoFirst (w : I → (ZMod p)ˣ) :
+    Matrix (WithPreBank R I p) (WithPreBank R I p) ℂ :=
+  lift (weightedFourierCircuit p w).adjoint.op (focusFirst p) (focusFirst p)
+
+theorem undoFirst_tensor (w : I → (ZMod p)ˣ) (ψ : R → ℂ)
+    (a b c : Word I p → ℂ) (φ : Word I p → PreBank I p → ℂ) (e : Word I p → ℂ) :
+    undoFirst p w *ᵥ liveTensor p ψ a b c φ e =
+      liveTensor p ψ ((weightedFourierCircuit p w).adjoint.op *ᵥ a) b c φ e := by
+  have hProduct : liveTensor p ψ a b c φ e = fun t =>
+      a (focusFirst p t).1 * (ψ (focusFirst p t).2.1.1.1.1.1 *
+        b (focusFirst p t).2.1.1.1.1.2 * c (focusFirst p t).2.1.1.2 *
+        φ (focusFirst p t).2.1.2 (focusFirst p t).2.2 * e (focusFirst p t).2.1.1.1.2) := by
+    funext t
+    dsimp [liveTensor, focusFirst]
+    ring
+  rw [undoFirst, hProduct,
+    lift_mulVec (weightedFourierCircuit p w).adjoint.op (focusFirst (R := R) p)
+      (focusFirst p) a
+      (fun z => ψ z.1.1.1.1.1 * b z.1.1.1.1.2 * c z.1.1.2 * φ z.1.2 z.2 * e z.1.1.1.2)]
+  funext t
+  dsimp [focusFirst, liveTensor]
+  ring
+
+end FTQCLean.AharonovBenOr.PreparedFactory

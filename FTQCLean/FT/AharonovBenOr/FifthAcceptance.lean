@@ -62,7 +62,7 @@ noncomputable def kept (C D : Set (Word I p)) :
     fun _ _ h => congrArg (fun a => a.1.1) h⟩
 
 omit [DecidableEq R] in
-private theorem replaced_accept [Nonempty I] (C D : Set (Word I p)) (x : Input R I p)
+theorem replaced_accept [Nonempty I] (C D : Set (Word I p)) (x : Input R I p)
     (h : (fun _ : I => PairedReplacement.reject p C D x.2) = 0) :
     PairedReplacement.replaced p C D x = PairedReplacement.prepared p C D x := by
   obtain ⟨i⟩ := ‹Nonempty I›
