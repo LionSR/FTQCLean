@@ -114,6 +114,29 @@ theorem preliminaryBranch_terminal (α : W) (ha : Function.Injective α)
       (FactoryCouplingRecordClock.fourthHeadOp p i K ⊗ₖ (1 : Matrix Bank Bank ℂ))]
   exact FactoryCouplingRecordClock.fourth_beforeCoupling_terminal p α ha h₀ e i K f
 
+/-- During preliminary workspace allocation the fourth word is
+already copied. Its wait leaves the populated raw lanes in place. -/
+noncomputable def preliminaryAllocationBranch (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
+    (t : Fin (FactoryWorkspaceClock.allocationOrder (J := I) (A := I) p).length)
+    (i : I) (K : DitOp) (f : W) : Matrix (TailOutput R I p) R ℂ :=
+  finish p α ha h₀ e
+    (FactoryWorkspaceClock.heldPreliminary p (zeroLabelCode α h₀ d) t
+      (FactoryCouplingRecordClock.fourthHeadOp p i K)) f
+
+theorem preliminaryAllocationBranch_terminal (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
+    (t : Fin (FactoryWorkspaceClock.allocationOrder (J := I) (A := I) p).length)
+    (i : I) (K : DitOp) (f : W) :
+    preliminaryAllocationBranch (R := R) p α ha h₀ e t i K f =
+      ElementaryReplacement.refOutOp (R := TR) (I := I) p
+        ((FactoryInverseClock.RecordWire.fourth i).op p K) *
+        nativeFactoryBranch p R α ha h₀ e 0 f := by
+  rw [preliminaryAllocationBranch, FactoryWorkspaceClock.heldPreliminary_push, finish,
+    Matrix.mul_assoc
+      (FactoryCouplingRecordClock.fourthHeadOp p i K ⊗ₖ (1 : Matrix Bank Bank ℂ))]
+  exact FactoryCouplingRecordClock.fourth_beforeCoupling_terminal p α ha h₀ e i K f
+
 private noncomputable def tailLiveOp (E : Matrix TR TR ℂ) : Matrix TLive TLive ℂ :=
   (E ⊗ₖ (1 : Matrix W W ℂ)) ⊗ₖ (1 : Matrix W W ℂ)
 
@@ -147,23 +170,52 @@ noncomputable def FinalTick.branch {C D : Set W} (t : FinalTick p C D)
         (AddressedFaultSupport.eval (ElementarySwap.addressedSteps p
           (ElementaryReplacement.coordinates I))) * compilerDataColumns p C D t (tailLiveOp p E))
 
+private theorem waitingBranch_transport (C D : Set W) (c : HoldCut (I := I))
+    (E : Matrix TR TR ℂ) (f : W) :
+    waitingBranch p C D c (tailLiveOp p E) f =
+      ElementaryReplacement.refOutOp (I := I) p E *
+        ElementaryReplacement.replacementBranch p TR C D f := by
+  rw [FactoryTailChronology.waitingBranch_at_input, tailLiveOp_eq,
+    ElementaryReplacement.replacementBranch_ref_transport]
+
 /-- The same record operation can be moved to the output of the final
 instrument for every fixed report and any joint input matrix. -/
 theorem FinalTick.branch_transport {C D : Set W} (t : FinalTick p C D)
     (E : Matrix TR TR ℂ) (f : W) :
     t.branch p E f = ElementaryReplacement.refOutOp (I := I) p E *
       ElementaryReplacement.replacementBranch p TR C D f := by
-  have ht (c : HoldCut (I := I)) :
-      waitingBranch p C D c (tailLiveOp p E) f =
-        ElementaryReplacement.refOutOp (I := I) p E *
-          ElementaryReplacement.replacementBranch p TR C D f := by
-    rw [FactoryTailChronology.waitingBranch_at_input, tailLiveOp_eq,
-      ElementaryReplacement.replacementBranch_ref_transport]
   cases t with
-  | copy n => exact ht (.raw ⟨n.val + 1, by omega⟩)
+  | copy n => exact waitingBranch_transport p C D (.raw ⟨n.val + 1, by omega⟩) E f
   | compiler t =>
     rw [FinalTick.branch, FactoryTailChronology.compilerDataColumns_eq]
-    exact ht .workspace
+    exact waitingBranch_transport p C D .workspace E f
+
+/-- Fourth-word and preliminary-bank sites survive either partial
+paired allocation. Earlier flag controls have already acted. -/
+theorem allocationBranch_transport (C D : Set W)
+    (t : FactoryTailChronology.AllocationTick p I) (E : Matrix TR TR ℂ) (f : W) :
+    t.branch p C D (tailLiveOp p E) f = ElementaryReplacement.refOutOp (I := I) p E *
+      ElementaryReplacement.replacementBranch p TR C D f := by
+  rw [t.branch_eq, waitingBranch_transport]
+
+/-- A fault on one retained early-record wire during either final
+private allocation, run through the complete native factory. -/
+noncomputable def finalAllocationBranch (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
+    (t : FactoryTailChronology.AllocationTick p I) (s : FactoryInverseClock.RecordWire p I)
+    (K : DitOp) (f : W) : Matrix (TailOutput R I p) R ℂ :=
+  t.branch p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1)) (tailLiveOp p (s.op p K)) f *
+    (nativeBeforeTail p R α ha h₀ e 0).submatrix (tailLayout p).symm id
+
+theorem finalAllocationBranch_terminal (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
+    (t : FactoryTailChronology.AllocationTick p I) (s : FactoryInverseClock.RecordWire p I)
+    (K : DitOp) (f : W) :
+    finalAllocationBranch p α ha h₀ e t s K f =
+      ElementaryReplacement.refOutOp (R := TR) (I := I) p (s.op p K) *
+        nativeFactoryBranch p R α ha h₀ e 0 f := by
+  rw [finalAllocationBranch, allocationBranch_transport, Matrix.mul_assoc]
+  rfl
 
 /-- The actual final gate sequence with one wait on the fourth word
 or any preliminary bank site, including a preliminary flag after its
@@ -248,6 +300,30 @@ theorem pairedCompilerColumns_transport (C D : Set W) (t : FactoryCompilerClock.
       (E ⊗ₖ (1 : Matrix PBank PBank ℂ)) * PairedReplacement.prepare p TR C D := by
   rw [pairedCompilerColumns, compilerWaitColumns_transport, t.ideal]
   simp only [PairedReplacement.prepare, Matrix.mul_assoc]
+
+/-- The original probe survives workspace allocation as an
+independent dit, after the copies used by the predicate already exist. -/
+noncomputable def pairedProbeAllocationBranch (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
+    (t : Fin (FactoryWorkspaceClock.allocationOrder (J := I) (A := Bool × I) p).length)
+    (i : Bool × I) (K : DitOp) (f : W) : Matrix (TailOutput R I p) R ℂ :=
+  (FinalFactoryFault.projectReport p f * ElementaryReplacement.swapColumns p TR) *
+    (FactoryWorkspaceClock.heldPaired p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1))
+      t (originalProbeOp p i K) *
+      (nativeBeforeTail p R α ha h₀ e 0).submatrix (tailLayout p).symm id)
+
+theorem pairedProbeAllocationBranch_terminal (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
+    (t : Fin (FactoryWorkspaceClock.allocationOrder (J := I) (A := Bool × I) p).length)
+    (i : Bool × I) (K : DitOp) (f : W) :
+    pairedProbeAllocationBranch (R := R) p α ha h₀ e t i K f =
+      FactoryClockedIdle.heldOutputOp p ((FactorySelectionLifetime.Wire.probe i).op p K) *
+        nativeFactoryBranch p R α ha h₀ e 0 f := by
+  rw [pairedProbeAllocationBranch, FactoryWorkspaceClock.heldPaired_push, originalProbeOp_reindex,
+    ← Matrix.mul_assoc, ← Matrix.mul_assoc, FactorySelectionLifetime.reportSwap_transport]
+  simp only [nativeFactoryBranch, afterTail, ElementaryReplacement.publishedBranch,
+    ElementaryReplacement.replacementBranch, ElementaryReplacement.prepareAndReplace,
+    FinalFactoryFault.projectReport, Matrix.mul_assoc]
 
 /-- The original probe dit waits after the chosen paired arithmetic
 gate. Selection still uses the actual computed paired flags. -/

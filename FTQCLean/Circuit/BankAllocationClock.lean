@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Circuit.BlankAllocation
+import FTQCLean.Circuit.HeldRegister
 
 /-!
 # Individual blank allocations with a live input register
@@ -15,6 +16,7 @@ The allocation maps retain arbitrary amplitudes on resident sites.
 -/
 
 open Matrix
+open scoped Kronecker
 
 namespace FTQCLean.BankAllocationClock
 
@@ -39,6 +41,20 @@ theorem idle_iff (resident : Finset S) (order : List S) (j : Fin order.length) (
   rw [live, live, List.take_succ_eq_append_getElem j.isLt]
   simp only [Finset.mem_union, List.mem_toFinset, List.mem_append, List.mem_singleton]
   tauto
+
+/-- At one initializer tick a bank coordinate is either the active
+initializer, already resident and disjoint, or absent from the physical basis. -/
+inductive SiteCase (resident : Finset S) (order : List S) (t : Fin order.length) (s : S)
+  | initializer (active : s = order[t.val])
+  | waiting (present : s ∈ live resident order (t.val + 1)) (disjoint : s ≠ order[t.val])
+  | absent (missing : s ∉ live resident order (t.val + 1))
+
+/-- The finite bank index classifies each coordinate at an actual tick. -/
+def classify (resident : Finset S) (order : List S) (t : Fin order.length) (s : S) :
+    SiteCase resident order t s :=
+  if active : s = order[t.val] then .initializer active
+  else if present : s ∈ live resident order (t.val + 1) then .waiting present active
+  else .absent present
 
 variable [Zero A]
 
@@ -82,5 +98,26 @@ theorem columns_apply (l : Finset S) (F : X ↪ (S → A)) (hF : ∀ x s, s ∉ 
     columns l F hF s K M y x = (M * ManyBody.placeAt (X := fun _ : S => A) s.val K) y (F x) := by
   rw [columns, Matrix.mul_basisInclusion_apply, BlankAllocation.appendZero_transport_entry,
     complete_prefix]
+
+variable {H : Type} [Fintype H] [DecidableEq H]
+
+/-- Insert an operator on a wholly retained factor at the actual partial-allocation cut. -/
+noncomputable def untouchedColumns (l : Finset S) (F : X ↪ (S → A))
+    (hF : ∀ x s, s ∉ l → F x s = 0) (M : Matrix Y (S → A) ℂ) (E : Matrix H H ℂ) :
+    Matrix (Y × H) (X × H) ℂ :=
+  let pre := Matrix.basisInclusion (restrictInput l F hF)
+  let post := M * Matrix.basisInclusion (BlankAllocation.appendZero (A := A) (· ∈ l))
+  let J : Matrix H H ℂ := 1
+  (post ⊗ₖ J) * ((1 : Matrix ({s // s ∈ l} → A) ({s // s ∈ l} → A) ℂ) ⊗ₖ E) * (pre ⊗ₖ J)
+
+/-- The held replacement is independent of the partial allocation mask.
+All initially populated inputs and the joint amplitudes are preserved. -/
+theorem untouchedColumns_split (l : Finset S) (F : X ↪ (S → A))
+    (hF : ∀ x s, s ∉ l → F x s = 0) (M : Matrix Y (S → A) ℂ) (E : Matrix H H ℂ) :
+    untouchedColumns l F hF M E = (M * Matrix.basisInclusion F) ⊗ₖ E := by
+  have h : (restrictInput l F hF).trans (BlankAllocation.appendZero (A := A) (· ∈ l)) = F :=
+    Function.Embedding.ext fun x => complete_prefix l F hF x
+  rw [untouchedColumns, HeldRegister.idle_at_cut, Matrix.mul_assoc,
+    Matrix.basisInclusion_mul_basisInclusion, h]
 
 end FTQCLean.BankAllocationClock

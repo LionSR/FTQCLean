@@ -71,6 +71,71 @@ private theorem lane_zero_off (s : Slot p J A) (j : J) (x : RawWord) (t : LaneSi
     exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [he]; rfl⟩
   exact workspace_blank p (⟨t, ht⟩ : WorkspaceSite A p) x
 
+/-- Populate all raw lanes and use a global addressed workspace basis. -/
+def bankInput : (J → RawWord) ↪ ((J × LaneSite) → ZMod p) where
+  toFun x s := laneInput p (x s.1) s.2
+  inj' := by
+    intro x y h
+    funext j a
+    exact congrFun h (j, .raw (some a))
+
+private theorem bankInput_zero_off (n : ℕ) (x : J → RawWord) (s : J × LaneSite)
+    (hs : s ∉ BankAllocationClock.live (copiedSites p) (allocationOrder p) n) :
+    bankInput p x s = 0 := by
+  apply workspace_blank p ⟨s.2, ?_⟩ (x s.1)
+  intro a ha
+  apply hs
+  exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [ha]; rfl⟩)
+
+/-- Curry the completed workspace into its physical compiler lanes. -/
+def bankBasis : ((J × LaneSite) → ZMod p) ≃ (J → Lane) where
+  toFun x j s := x (j, s)
+  invFun x s := x s.1 s.2
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- Wait on a held factor during the lane-major allocation of a compiler bank. -/
+noncomputable def heldColumns {H : Type} [Fintype H] [DecidableEq H]
+    (t : Fin (allocationOrder (J := J) (A := A) p).length) (E : Matrix H H ℂ) :
+    Matrix (H × (J → Lane)) (H × (J → RawWord)) ℂ :=
+  let l := BankAllocationClock.live (copiedSites (J := J) (A := A) p)
+    (allocationOrder p) (t.val + 1)
+  let M := Matrix.basisInclusion (bankBasis p).toEmbedding
+  (BankAllocationClock.untouchedColumns l (bankInput p) (bankInput_zero_off p (t.val + 1))
+    M E).submatrix (Equiv.prodComm _ _) (Equiv.prodComm _ _)
+
+theorem heldColumns_split {H : Type} [Fintype H] [DecidableEq H]
+    (t : Fin (allocationOrder (J := J) (A := A) p).length) (E : Matrix H H ℂ) :
+    heldColumns p t E =
+      E ⊗ₖ Matrix.basisInclusion ⟨fun b j => laneInput p (b j),
+        fun _ _ h => funext fun j => (laneInput p).injective (congrFun h j)⟩ := by
+  rw [heldColumns, BankAllocationClock.untouchedColumns_split,
+    Matrix.basisInclusion_mul_basisInclusion]
+  ext y x
+  simp only [Matrix.submatrix_apply, Matrix.kronecker_apply, Equiv.prodComm_apply, Prod.swap]
+  exact mul_comm _ _
+
+/-- After allocation, an arithmetic suffix can only affect the bank.
+The allocation embedding carries the arbitrary held basis and populated raw lanes. -/
+theorem heldColumns_push {H : Type} [Fintype H] [DecidableEq H]
+    (t : Fin (allocationOrder (J := J) (A := A) p).length) (E : Matrix H H ℂ)
+    (B : Matrix (J → Lane) (J → Lane) ℂ) (F : (H × (J → RawWord)) ↪ (H × (J → Lane)))
+    (hF : ∀ x, F x = (x.1, fun j => laneInput p (x.2 j))) :
+    ((1 : Matrix H H ℂ) ⊗ₖ B) * heldColumns p t E =
+      (E ⊗ₖ (1 : Matrix (J → Lane) (J → Lane) ℂ)) *
+        (((1 : Matrix H H ℂ) ⊗ₖ B) * Matrix.basisInclusion F) := by
+  have h : Matrix.basisInclusion F =
+      (1 : Matrix H H ℂ) ⊗ₖ Matrix.basisInclusion ⟨fun b j => laneInput p (b j),
+        fun _ _ h => funext fun j => (laneInput p).injective (congrFun h j)⟩ := by
+    ext ⟨y, b⟩ ⟨x, a⟩
+    simp only [Matrix.basisInclusion, Matrix.submatrix_apply, Matrix.kronecker_apply,
+      Matrix.one_apply, id_eq, hF, Prod.mk.injEq]
+    change (if y = x ∧ b = (fun j => laneInput p (a j)) then (1 : ℂ) else 0) =
+      (if y = x then 1 else 0) * (if b = (fun j => laneInput p (a j)) then 1 else 0)
+    by_cases he : y = x <;> simp [he]
+  rw [heldColumns_split, h, ← Matrix.mul_assoc]
+  simp only [← Matrix.mul_kronecker_mul, Matrix.one_mul, Matrix.mul_one]
+
 /-- The bank map at an individual workspace initializer, up to and
 including the lane arithmetic. The affected lane uses a rectangular
 prefix and suffix from its actual partial basis. The other lanes'
@@ -151,6 +216,57 @@ local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype Input := inferInstance
 local instance : Fintype Output := inferInstance
 local instance : Fintype (TailOutput R I p) := inferInstance
+
+/-- The preliminary workspace allocates around the complete live head. -/
+noncomputable def heldPreliminary (C : Set W)
+    (t : Fin (allocationOrder (J := I) (A := I) p).length)
+    (E : Matrix (Head R I p) (Head R I p) ℂ) : Matrix (WithPreBank R I p) (Head R I p) ℂ :=
+  ((1 : Matrix (Head R I p) (Head R I p) ℂ) ⊗ₖ PrivateRejectionFlags.predicateBank p C) *
+    (heldColumns p t E * PrivateRejectionFlags.copyColumns p Held)
+
+theorem heldPreliminary_push (C : Set W)
+    (t : Fin (allocationOrder (J := I) (A := I) p).length)
+    (E : Matrix (Head R I p) (Head R I p) ℂ) :
+    heldPreliminary p C t E =
+      (E ⊗ₖ (1 : Matrix (PreBank I p) (PreBank I p) ℂ)) *
+        PrivateRejectionFlags.prepare p Held C := by
+  rw [heldPreliminary, ← Matrix.mul_assoc, heldColumns_push p t E
+    (PrivateRejectionFlags.predicateBank p C) (PrivateRejectionFlags.allocateBank p) (fun _ => rfl)]
+  rw [PrivateRejectionFlags.prepare, Matrix.mul_assoc]
+
+section Paired
+
+variable {X : Type} [Fintype X] [DecidableEq X]
+
+local notation "In" => PairedReplacement.Input X I p
+local notation "Out" => PairedReplacement.Output X I p
+
+local instance : DecidableEq (PairedReplacement.Live X I p) := inferInstance
+local instance : DecidableEq In := inferInstance
+local instance : DecidableEq Out := inferInstance
+local instance : Fintype (PairedReplacement.Live X I p) := inferInstance
+local instance : Fintype In := inferInstance
+local instance : Fintype Out := inferInstance
+
+/-- The paired workspace allocates around its original input, including
+the original probe and the entire retained preliminary bank. -/
+noncomputable def heldPaired (C D : Set W)
+    (t : Fin (allocationOrder (J := I) (A := Bool × I) p).length)
+    (E : Matrix In In ℂ) : Matrix Out In ℂ :=
+  ((1 : Matrix In In ℂ) ⊗ₖ PairedReplacement.predicateBank p C D) *
+    (heldColumns p t E * PairedReplacement.copyColumns p X)
+
+theorem heldPaired_push (C D : Set W)
+    (t : Fin (allocationOrder (J := I) (A := Bool × I) p).length)
+    (E : Matrix In In ℂ) :
+    heldPaired p C D t E =
+      (E ⊗ₖ (1 : Matrix (PairedReplacement.Bank I p) (PairedReplacement.Bank I p) ℂ)) *
+        PairedReplacement.prepare p X C D := by
+  rw [heldPaired, ← Matrix.mul_assoc, heldColumns_push p t E
+    (PairedReplacement.predicateBank p C D) (PairedReplacement.allocateBank p) (fun _ => rfl)]
+  rw [PairedReplacement.prepare, Matrix.mul_assoc]
+
+end Paired
 
 /-- Actual preliminary workspace columns before weighted coupling. -/
 noncomputable def preliminaryColumns (s : Preliminary p I) (C : Set W)
