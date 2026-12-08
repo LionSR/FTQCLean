@@ -106,8 +106,8 @@ theorem phaseRot_eq_rot (θ : ℝ) :
     phaseRot θ = Complex.exp ((θ / 2 : ℝ) * Complex.I) • Qubit.rot (θ / 2) := by
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [phaseRot, Qubit.rot, show (1 : F2).val = 1 from rfl, ← Complex.exp_add] <;>
-    ring_nf
+    simp [phaseRot, Qubit.rot, show (1 : F2).val = 1 from rfl, ← Complex.exp_add]
+  ring_nf
 
 /-- `R_{π/2} = S`: for `θ = π/4` the correction `R_{2θ}` is the Clifford phase gate (Trivedi,
 NAT3045 (2026), Part 3, §2). -/
@@ -141,7 +141,8 @@ theorem zz_teleportation_zero (θ : ℝ) (ψ : F2 → ℂ) :
   generalize s 0 = x
   generalize s 1 = y
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
-    simp [show (1 + 1 : F2) = 0 from rfl] <;> ring
+    simp [show (1 + 1 : F2) = 0 from rfl]
+  ring
 
 /-- **`ZZ`-measurement teleportation, outcome `−1`.** Measuring `Z ⊗ Z` on `|ψ⟩ ⊗ |A_θ⟩` with
 outcome `−1` and applying `CNOT` gives `e^{iθ} R_{−θ}|ψ⟩ ⊗ |1⟩`; the correction `R_{2θ}` then
@@ -176,23 +177,38 @@ theorem zz_teleportation_one (θ : ℝ) (ψ : F2 → ℂ) :
 /-- The phase `ω = e^{iπ/4}`. -/
 noncomputable def omega : ℂ := Complex.exp (Real.pi / 4 * Complex.I)
 
-/-- `ω̄ = e^{−iπ/4}`. -/
-theorem star_omega : star omega = Complex.exp (-(Real.pi / 4) * Complex.I) := by
-  rw [omega, Complex.star_def, ← Complex.exp_conj]
-  simp [Complex.conj_ofReal, Complex.conj_I]
-  ring_nf
+/-- The phase `ω̄ = e^{−iπ/4}`. -/
+noncomputable def omegaBar : ℂ := Complex.exp (-(Real.pi / 4) * Complex.I)
+
+/-- `ω̄` is the complex conjugate of `ω`. -/
+@[simp] theorem conj_omega : starRingEnd ℂ omega = omegaBar := by
+  rw [omega, omegaBar, ← Complex.exp_conj]
+  congr 1
+  rw [map_mul, map_div₀, Complex.conj_ofReal, Complex.conj_I, map_ofNat]
+  ring
+
+@[simp] theorem conj_omegaBar : starRingEnd ℂ omegaBar = omega := by
+  rw [← conj_omega, Complex.conj_conj]
+
+@[simp] theorem star_omega : star omega = omegaBar := conj_omega
+
+@[simp] theorem star_omegaBar : star omegaBar = omega := conj_omegaBar
 
 private theorem omega_mul_omega : omega * omega = Complex.I := by
-  rw [omega, ← Complex.exp_add, ← Complex.exp_pi_div_two_mul_I]; ring_nf
+  rw [omega, ← Complex.exp_add]
+  convert Complex.exp_pi_div_two_mul_I using 2
+  ring
 
-private theorem star_omega_mul_omega : star omega * omega = 1 := by
-  rw [star_omega, omega, ← Complex.exp_add, ← Complex.exp_zero]; ring_nf
+@[simp] private theorem omegaBar_mul_omega : omegaBar * omega = 1 := by
+  rw [omega, omegaBar, ← Complex.exp_add]
+  convert Complex.exp_zero using 2
+  ring
 
-private theorem omega_mul_star_omega : omega * star omega = 1 := by
-  rw [mul_comm, star_omega_mul_omega]
+@[simp] private theorem omega_mul_omegaBar : omega * omegaBar = 1 := by
+  rw [mul_comm, omegaBar_mul_omega]
 
-private theorem star_omega_mul_I : star omega * Complex.I = omega := by
-  rw [← omega_mul_omega, ← mul_assoc, star_omega_mul_omega, one_mul]
+private theorem omegaBar_mul_I : omegaBar * Complex.I = omega := by
+  rw [← omega_mul_omega, ← mul_assoc, omegaBar_mul_omega, one_mul]
 
 private theorem omega_eq : omega = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (1 + Complex.I) := by
   have hc : Complex.cos (Real.pi / 4) = ((Real.sqrt 2 / 2 : ℝ) : ℂ) := by
@@ -208,6 +224,10 @@ private theorem omega_eq : omega = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (1 + Compl
   push_cast
   linear_combination (1 + Complex.I) * h2 / 2
 
+private theorem omegaBar_eq : omegaBar = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (1 - Complex.I) := by
+  rw [← conj_omega, omega_eq, map_mul, map_inv₀, Complex.conj_ofReal, map_add, map_one,
+    Complex.conj_I, sub_eq_add_neg]
+
 private theorem sqrt_two_inv_mul_self :
     ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 2⁻¹ := by
   rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]; norm_num
@@ -215,24 +235,21 @@ private theorem sqrt_two_inv_mul_self :
 /-- The magic state `|M⟩ = (|0⟩ + e^{iπ/4}|1⟩)/√2` (Trivedi, NAT3045 (2026), Part 3, §2.3). -/
 noncomputable def magicM : F2 → ℂ := fun a => ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * omega ^ a.val
 
-/-- The operator `V = e^{−iπ/4} S X`, with `e^{−iπ/4} = ω̄` (`FT.Magic.star_omega`) (Trivedi,
-NAT3045 (2026), Part 3, §2.3). -/
-noncomputable def vGate : Matrix F2 F2 ℂ := star omega • (sGate * Matrix.pauliX)
+/-- The operator `V = e^{−iπ/4} S X` (Trivedi, NAT3045 (2026), Part 3, §2.3). -/
+noncomputable def vGate : Matrix F2 F2 ℂ := omegaBar • (sGate * Matrix.pauliX)
 
 /-- **`V = e^{−iπ/4}|0⟩⟨1| + e^{iπ/4}|1⟩⟨0|`** (Trivedi, NAT3045 (2026), Part 3, §2.3). -/
-theorem vGate_eq_single :
-    vGate = Matrix.single 0 1 (star omega) + Matrix.single 1 0 omega := by
+theorem vGate_eq_single : vGate = Matrix.single 0 1 omegaBar + Matrix.single 1 0 omega := by
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [vGate, sGate, Matrix.pauliX, Matrix.single_apply, mul_apply,
-      show (1 + 1 : F2) = 0 from rfl, show (1 : F2).val = 1 from rfl,
-      show (0 : F2) ≠ 1 by decide, star_omega_mul_I]
+    simp [vGate, sGate, Matrix.pauliX, mul_apply, show (1 + 1 : F2) = 0 from rfl,
+      show (1 : F2).val = 1 from rfl, show (0 : F2) ≠ 1 by decide, omegaBar_mul_I]
 
 private theorem vGate_apply (a b : F2) :
-    vGate a b = if a = 0 ∧ b = 1 then star omega else if a = 1 ∧ b = 0 then omega else 0 := by
+    vGate a b = if a = 0 ∧ b = 1 then omegaBar else if a = 1 ∧ b = 0 then omega else 0 := by
   rw [vGate_eq_single]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [Matrix.single_apply, show (0 : F2) ≠ 1 by decide]
+    simp [show (0 : F2) ≠ 1 by decide]
 
 private theorem sum_F2 (f : F2 → ℂ) : ∑ x, f x = f 0 + f 1 := Fin.sum_univ_two f
 
@@ -242,23 +259,22 @@ theorem vGate_mulVec_magicM : vGate *ᵥ magicM = magicM := by
   simp only [mulVec, dotProduct, sum_F2, vGate_apply, magicM]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     simp [show (0 : F2) ≠ 1 by decide, show (1 : F2).val = 1 from rfl]
-  · linear_combination ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * star_omega_mul_omega
+  · linear_combination ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * omegaBar_mul_omega
   · ring
 
 /-- `|M⟩` is normalized. -/
 theorem star_magicM_dotProduct : star magicM ⬝ᵥ magicM = 1 := by
-  simp only [dotProduct, sum_F2, Pi.star_apply, magicM, star_mul', star_inv₀,
-    show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl, pow_zero, pow_one, star_one,
-    Complex.star_def, Complex.conj_ofReal]
-  rw [← Complex.star_def, mul_one, mul_one]
-  linear_combination sqrt_two_inv_mul_self + sqrt_two_inv_mul_self * star_omega_mul_omega
+  simp only [dotProduct, sum_F2, Pi.star_apply, magicM, show (0 : F2).val = 0 from rfl,
+    show (1 : F2).val = 1 from rfl, pow_zero, pow_one, mul_one]
+  simp only [star_mul', star_inv₀, Complex.star_def, Complex.conj_ofReal, conj_omega]
+  linear_combination (1 + omegaBar * omega) * sqrt_two_inv_mul_self + 2⁻¹ * omegaBar_mul_omega
 
 /-- **`V² = I`** (Trivedi, NAT3045 (2026), Part 3, §2.3). -/
 theorem vGate_mul_self : vGate * vGate = 1 := by
   ext a b
   simp only [mul_apply, sum_F2, vGate_apply, one_apply]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (0 : F2) ≠ 1 by decide, star_omega_mul_omega, omega_mul_star_omega]
+    simp [show (0 : F2) ≠ 1 by decide]
 
 /-- **`V` is Hermitian** (Trivedi, NAT3045 (2026), Part 3, §2.3). -/
 theorem conjTranspose_vGate : vGateᴴ = vGate := by
@@ -270,15 +286,14 @@ theorem conjTranspose_vGate : vGateᴴ = vGate := by
 /-- `V = (X + Y)/√2`. -/
 theorem vGate_eq_pauliX_add_pauliY :
     vGate = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (Matrix.pauliX + Matrix.pauliY) := by
-  have hω' : star omega = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (1 - Complex.I) := by
-    rw [omega_eq, star_mul', star_inv₀, Complex.star_def, Complex.conj_ofReal, star_add,
-      star_one, Complex.star_def, Complex.conj_I, sub_eq_add_neg]
   ext a b
   rw [vGate_apply]
   simp only [Matrix.pauliX, Matrix.pauliY, Matrix.pauliZ, Matrix.smul_apply, Matrix.add_apply,
     mul_apply, sum_F2, of_apply, diagonal_apply, smul_eq_mul]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 + 1 : F2) = 0 from rfl, show (0 : F2) ≠ 1 by decide, omega_eq, hω'] <;> ring
+    simp [show (1 + 1 : F2) = 0 from rfl, show (0 : F2) ≠ 1 by decide, omega_eq,
+      omegaBar_eq]
+  ring
 
 /-- **`(I + V)/2 = |M⟩⟨M|`**: the outcome-`+1` projection of a measurement of `V` prepares `|M⟩`
 (Trivedi, NAT3045 (2026), Part 3, §2.3). -/
@@ -286,11 +301,14 @@ theorem half_one_add_vGate : (2 : ℂ)⁻¹ • (1 + vGate) = vecMulVec magicM (
   ext a b
   simp only [Matrix.smul_apply, Matrix.add_apply, vGate_apply, one_apply, vecMulVec, of_apply,
     Pi.star_apply, magicM, star_mul', star_inv₀, Complex.star_def, Complex.conj_ofReal,
-    smul_eq_mul]
-  rw [← Complex.star_def]
+    smul_eq_mul, map_pow, conj_omega]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (0 : F2) ≠ 1 by decide, show (1 : F2).val = 1 from rfl]
-  all_goals sorry
+    simp only [one_ne_zero, zero_ne_one, ↓reduceIte, and_self, and_false, and_true, zero_add,
+      add_zero, ZMod.val_zero, show (1 : F2).val = 1 from rfl, pow_zero, pow_one, mul_one]
+  · rw [sqrt_two_inv_mul_self]
+  · rw [← mul_assoc, sqrt_two_inv_mul_self]
+  · rw [mul_right_comm, sqrt_two_inv_mul_self]
+  · linear_combination (-omega * omegaBar) * sqrt_two_inv_mul_self - 2⁻¹ * omega_mul_omegaBar
 
 end Magic
 

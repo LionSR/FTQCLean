@@ -492,7 +492,9 @@ noncomputable def homologyProductEquiv (HA : Matrix a₀ a₁ F2) (HB : Matrix b
     (hB : IsCompl QB (LinearMap.range HB.mulVecLin)) :
     ((LinearCode.ofCheck HA ⊗[F2] QB) × (QA ⊗[F2] LinearCode.ofCheck HB)) ≃ₗ[F2]
       (product HA HB).Homology :=
-  (product HA HB).homologyEquivOfMap (kunnethMap HA HB QA QB)
+  (product HA HB).homologyEquivOfMap
+    (M := (LinearCode.ofCheck HA ⊗[F2] QB) × (QA ⊗[F2] LinearCode.ofCheck HB))
+    (kunnethMap HA HB QA QB)
     (kunnethMap_mem_cycles HA HB QA QB) (kunnethMap_eq_zero_of_mem_boundaries HA HB hA hB)
     (finrank_kunneth_domain HA HB hA hB)
 
@@ -527,7 +529,7 @@ theorem kunnethCoMap_mem_cycles (HA : Matrix a₀ a₁ F2) (HB : Matrix b₀ b�
   have hV := LinearCode.mem_ofCheck.1
     (tensorEmb_mapIncl_col_mem (LinearCode.ofCheck HAᵀ) SB t j)
   simp only [product, dual_d₁, Matrix.transpose_fromRows, Matrix.fromCols_mulVec, Pi.add_apply,
-    Pi.zero_apply, Matrix.kronecker_transpose, Matrix.transpose_one, Sum.elim_comp_inl,
+    Pi.zero_apply, ← Matrix.kroneckerMap_transpose, Matrix.transpose_one, Sum.elim_comp_inl,
     Sum.elim_comp_inr, kronecker_one_mulVec_apply, one_kronecker_mulVec_apply]
   rw [hU, hV, Pi.zero_apply, Pi.zero_apply, add_zero]
 
@@ -542,7 +544,7 @@ theorem kunnethCoMap_eq_zero_of_mem_boundaries (HA : Matrix a₀ a₁ F2) (HB : 
   obtain ⟨w, hw⟩ := (mem_boundaries _).1 hm
   rw [kunnethCoMap_apply] at hw
   simp only [product, dual_d₂, Matrix.transpose_fromCols, Matrix.fromRows_mulVec,
-    Matrix.kronecker_transpose, Matrix.transpose_one] at hw
+    ← Matrix.kroneckerMap_transpose, Matrix.transpose_one] at hw
   have hU : tensorEmb (mapIncl SA (LinearCode.ofCheck HBᵀ) s) = 0 := by
     funext ⟨i, β⟩
     have hcol := tensorEmb_mapIncl_col_mem SA (LinearCode.ofCheck HBᵀ) s β
@@ -579,14 +581,15 @@ noncomputable def cohomologyProductEquiv (HA : Matrix a₀ a₁ F2) (HB : Matrix
     (hB : IsCompl SB (LinearMap.range HBᵀ.mulVecLin)) :
     ((SA ⊗[F2] LinearCode.ofCheck HBᵀ) × (LinearCode.ofCheck HAᵀ ⊗[F2] SB)) ≃ₗ[F2]
       (product HA HB).Cohomology :=
-  (product HA HB).dual.homologyEquivOfMap (kunnethCoMap HA HB SA SB)
+  (product HA HB).dual.homologyEquivOfMap
+    (M := (SA ⊗[F2] LinearCode.ofCheck HBᵀ) × (LinearCode.ofCheck HAᵀ ⊗[F2] SB))
+    (kunnethCoMap HA HB SA SB)
     (kunnethCoMap_mem_cycles HA HB SA SB) (kunnethCoMap_eq_zero_of_mem_boundaries HA HB hA hB)
     (by
       rw [show finrank F2 (product HA HB).dual.Homology = _ from
         (product HA HB).finrank_cohomology, numLogical_toCSS_product, Module.finrank_prod,
         Module.finrank_tensorProduct, Module.finrank_tensorProduct, finrank_compl_range HAᵀ hA,
         finrank_compl_range HBᵀ hB]
-      simp only [Matrix.transpose_transpose]
-      ring)
+      rfl)
 
 end F2Complex

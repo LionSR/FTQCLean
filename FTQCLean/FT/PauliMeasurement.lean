@@ -166,6 +166,7 @@ private theorem sgn_mul_val (x y : F2) : (-1 : ℂ) ^ (x.val * y.val) = sgn (x *
     rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
       simp [sgn, show (1 : F2).val = 1 from rfl]
 
+omit [DecidableEq ι] in
 private theorem prod_sgn (f : ι → F2) : ∏ i, sgn (f i) = sgn (∑ i, f i) := by
   classical
   induction (Finset.univ : Finset ι) using Finset.induction with

@@ -29,6 +29,7 @@ Source: R. Trivedi, NAT3045 lecture notes (2026), Part 3, §2.2 (the stabilizers
 ## Main statements
 
 * `Pauli.toMatrix_mulVec_apply`: the action of a Pauli matrix on an arbitrary vector.
+* `FT.catState_apply_zero`, `FT.catState_apply_one`, `FT.catState_apply_of_ne`: the entries.
 * `FT.star_catState_dotProduct`: the cat state is normalized.
 * `FT.toMatrix_ofX_one_mulVec_catState`, `FT.toMatrix_Z_mul_Z_mulVec_catState`: the stabilizers
   `X^{⊗n}` and `Z_i Z_j`.
