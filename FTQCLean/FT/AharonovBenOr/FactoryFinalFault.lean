@@ -91,7 +91,20 @@ def registers : Work ≃ Words × Rest where
 noncomputable def workOp (E : Matrix Basis Basis ℂ) : Matrix Work Work ℂ :=
   lift (E.submatrix (wires p) (wires p)) (registers p) (registers p)
 
-private theorem workOp_mul (E F : Matrix Basis Basis ℂ) :
+omit [Fintype R] in
+/-- Entry of the common addressed grid operator in the physical output
+layout, with the reference and all nonflag probe workspace carried. -/
+theorem workOp_apply (E : Matrix Basis Basis ℂ) (y x : Work) :
+    workOp p E y x =
+      E (ElementarySwap.withScratch p (PairedReplacement.layout p y.1).2 y.2)
+        (ElementarySwap.withScratch p (PairedReplacement.layout p x.1).2 x.2) *
+      (1 : Matrix Rest Rest ℂ) (PairedReplacement.layout p y.1).1
+        (PairedReplacement.layout p x.1).1 := by
+  rw [workOp, lift, Matrix.submatrix_apply, Matrix.kronecker_apply, Matrix.submatrix_apply]
+  rfl
+
+/-- The addressed work embedding preserves chronological composition. -/
+theorem workOp_mul (E F : Matrix Basis Basis ℂ) :
     workOp p (R := R) (E * F) = workOp p E * workOp p F := by
   unfold workOp
   rw [← lift_mul, Matrix.submatrix_mul_equiv]
