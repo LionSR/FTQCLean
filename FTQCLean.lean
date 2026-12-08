@@ -50,6 +50,8 @@ import FTQCLean.Codes.Quantum.ToricSpacetimePauliDEM
 import FTQCLean.Codes.Quantum.TransversalCCZ
 import FTQCLean.Codes.Quantum.TransversalInstances
 import FTQCLean.FT.AFT
+import FTQCLean.FT.AharonovBenOr.CoherentDegreeReduction
+import FTQCLean.FT.AharonovBenOr.OpeningFaults
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.Peierls
 import FTQCLean.FT.Counting.ToricCircuitThreshold
