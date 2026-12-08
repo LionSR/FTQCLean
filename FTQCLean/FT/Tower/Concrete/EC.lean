@@ -35,7 +35,7 @@ check suffices for `A`, two are needed for `B`: an `X` error of `B` met by a fau
 check would otherwise be either missed or confused with a check fault.
 
 The design was found and checked by an exhaustive search over single faults; here it is checked
-again by the kernel on the bit-mask simulation (`Concrete.ecCheck`).
+again by the kernel on the bit-mask simulation (`Concrete.branchOK_ec`).
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Sections 12.3
 (Steane error correction) and 13.1 (verified ancillas); Aliferis–Gottesman–Preskill,
