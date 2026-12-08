@@ -139,6 +139,7 @@ import FTQCLean.FT.SolovayKitaev.Commutator
 import FTQCLean.FT.Threshold.LevelReduction
 import FTQCLean.FT.Threshold.NoisyCircuit
 import FTQCLean.FT.Threshold.ProfiledReduction
+import FTQCLean.FT.Threshold.VerifiedRestart
 import FTQCLean.FT.Threshold.ReplacementBudget
 import FTQCLean.FT.Threshold.StarCorrect
 import FTQCLean.FT.Threshold.SteaneBareReduction
@@ -188,6 +189,7 @@ import FTQCLean.ForMathlib.Probability.BooleanMoebius
 import FTQCLean.ForMathlib.Probability.DecodeMarginal
 import FTQCLean.ForMathlib.Probability.ProfiledRecursion
 import FTQCLean.ForMathlib.Probability.RateRecursion
+import FTQCLean.ForMathlib.Probability.AdaptiveRestart
 import FTQCLean.ForMathlib.Probability.StatDist
 import FTQCLean.ForMathlib.Probability.UnionBound
 import FTQCLean.ForMathlib.Symplectic.Basic
