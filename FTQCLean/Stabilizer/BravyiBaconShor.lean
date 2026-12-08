@@ -48,7 +48,8 @@ Recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
 
 * `BravyiBaconShor.numLogical_code`: `k = rank A`.
 * `BravyiBaconShor.dressedDistGE_code_iff`, `BravyiBaconShor.dressedDistance_code`: the distance.
-* `BravyiBaconShor.yoder_min_le_card_qubits`, `BravyiBaconShor.yoder_numLogical`, `BravyiBaconShor.yoder_dressedDistance`,
+* `BravyiBaconShor.yoder_min_le_card_qubits`, `BravyiBaconShor.yoder_numLogical`,
+  `BravyiBaconShor.yoder_dressedDistance`,
   `BravyiBaconShor.supportCard_mul_le_card`, `BravyiBaconShor.yoder_max_le_card_qubits`,
   `BravyiBaconShor.printed_qubit_bound_false`.
 -/
