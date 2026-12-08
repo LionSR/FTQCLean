@@ -501,6 +501,188 @@ theorem corrU_eq_zero_of_mid (hFT : G.IsFT V w T ideal) (hlog : G.IsLogical V w 
     · rfl
     · rfl
 
+theorem Kind.not_isMeas_of_isPrep {k : Kind} (h : k.IsPrep) : ¬k.IsMeas := by
+  cases k <;> simp_all [Kind.IsPrep, Kind.IsMeas]
+
+theorem preLoc_eq_take (L : C.Loc) : preLoc L = C.frag.order.take (C.frag.order.idxOf L) :=
+  List.takeWhile_ne_eq_take_idxOf (C.frag.mem_order L)
+
+/-- **An input block of a good rectangle** that is not prepared by it: its effective frame
+decodes, with the faults of its leading error correction, to a logical frame whose logical
+coordinates are the error on its qubit. -/
+theorem input_decodes (hFT : G.IsFT V w T ideal) (hlog : G.IsLogical V w T ideal lx lz)
+    (hF : ∀ x, Symp.support (F₁ x) ⊆ (G.encOp C x).support) (hΦ : ∀ x ∉ Φ, F₁ x = 0)
+    (hC : ∀ q, C.frag.QubitWF q) (v : Symp C.Q F2) {L : C.Loc}
+    (hL : L ∉ _root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ)
+    (hp : ¬(C.frag.op L).kind.IsPrep) (i : Fin (C.frag.op L).kind.arity) :
+    ∃ l ∈ Symp.dual V, Decodes V (cnt F₁ (G.lead C L ((C.frag.op L).qubit i)))
+      (effAfter F₁ (preLoc L) ((C.frag.op L).qubit i)) l ∧
+      lam V lx lz F₁ (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ) v (preLoc L)
+        (.inl ((C.frag.op L).qubit i)) = lx l ∧
+      lam V lx lz F₁ (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ) v (preLoc L)
+        (.inr ((C.frag.op L).qubit i)) = lz l := by
+  have hqL : (C.frag.op L).qubit i ∈ (C.frag.op L).support := mem_map_of_mem _ (mem_univ i)
+  obtain ⟨L₀, hL₀⟩ := Option.ne_none_iff_exists'.1 ((hC _).prev_ne_none hp hqL)
+  have hm₀ := (hC _).not_isMeas_of_prev hqL hL₀
+  obtain ⟨i₀, -, hi₀⟩ := mem_map.1 (C.frag.prev_eq_some hL₀).2
+  have hlt : i₀.val < (C.frag.op L₀).kind.outArity := by
+    simp only [Kind.outArity, hm₀, ↓reduceIte]; exact i₀.isLt
+  have hj : ecQ L₀ ⟨i₀, hlt⟩ = (C.frag.op L).qubit i := (congrArg _ (Fin.ext rfl)).trans hi₀
+  have hgood : NextGood (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ) L₀ ⟨i₀, hlt⟩ :=
+    ⟨L, hL, by rw [hj]; exact hqL, by rw [hj]; exact hL₀⟩
+  have hinv := (invariant (lx := lx) (lz := lz) hFT hF hΦ v (C.frag.order.idxOf L)
+    ((C.frag.op L).qubit i)).2 L₀ ⟨i₀, hlt⟩
+  rw [← preLoc_eq_take] at hinv
+  obtain ⟨hpf, hx, hz⟩ := hinv (by rw [← prev_eq_lastOn]; exact hL₀) hj hgood
+  obtain ⟨l, hl, hd⟩ := hpf.exists_decodes
+  have hc := cnt_ecOn_le_one hΦ hgood
+  rw [hj] at hc
+  obtain ⟨h1, h2⟩ := hlog.lfr_spec hl hd hc
+  refine ⟨l, hl, ?_, hx.trans h1, hz.trans h2⟩
+  rw [lead_eq_of_prev hL₀]
+  exact hd
+
+/-- **The input blocks of a good rectangle** that is not a preparation decode together, with the
+faults of the leading error corrections, to a logical frame whose logical frame is the error
+before the rectangle on its qubits. -/
+theorem input_gather (hFT : G.IsFT V w T ideal) (hlog : G.IsLogical V w T ideal lx lz)
+    (hF : ∀ x, Symp.support (F₁ x) ⊆ (G.encOp C x).support) (hΦ : ∀ x ∉ Φ, F₁ x = 0)
+    (hC : ∀ q, C.frag.QubitWF q) (v : Symp C.Q F2) {L : C.Loc}
+    (hL : L ∉ _root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ)
+    (hp : ¬(C.frag.op L).kind.IsPrep) :
+    ∃ m ∈ Symp.dual (blockHat _ V), Decodes (blockHat _ V)
+      (∑ i, cnt F₁ (G.lead C L ((C.frag.op L).qubit i))) (effIn F₁ L) m ∧
+      logFrame lx lz m = Symp.comap (C.frag.op L).qubit
+        (lam V lx lz F₁ (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ) v (preLoc L)) := by
+  choose l hl hd hx hz using input_decodes hFT hlog hF hΦ hC v hL hp
+  refine ⟨gatherFrame l, mem_dual_blockHat.2 fun j => by rw [blockFrame_gatherFrame]; exact hl j,
+    decodes_gatherFrame hd, ?_⟩
+  funext s
+  rcases s with j | j
+  · change lx (blockFrame (gatherFrame l) j) = _
+    rw [blockFrame_gatherFrame, ← hx j]; rfl
+  · change lz (blockFrame (gatherFrame l) j) = _
+    rw [blockFrame_gatherFrame, ← hz j]; rfl
+
+/-- The input error `vIn` on the qubits of a good preparation is its `Z`-type error. -/
+theorem comap_vIn (hC : ∀ q, C.frag.QubitWF q) {Bad : Finset C.Loc} {L : C.Loc}
+    (hp : (C.frag.op L).kind.IsPrep) (hL : L ∉ Bad) :
+    Symp.comap (C.frag.op L).qubit (vIn V lx lz T F₁ Bad) = uPrep V lx lz T F₁ L := by
+  rw [vIn, map_sum, Finset.sum_eq_single L]
+  · rw [ite_eq_left ⟨hp, hL⟩]; exact Op.comap_push _ _
+  · intro L' _ hne
+    split_ifs with h
+    · funext s
+      rcases s with j | j <;>
+      · have hn : (C.frag.op L).qubit j ∉ (C.frag.op L').support := fun hm =>
+          hne ((hC _).eq_of_isPrep h.1 hp hm (mem_map_of_mem _ (mem_univ j)))
+        first
+        | exact (Op.push_apply_of_notMem _ _ hn).1
+        | exact (Op.push_apply_of_notMem _ _ hn).2
+    · exact map_zero _
+  · intro h; exact absurd (mem_univ L) h
+
+open Classical in
+/-- **A good truncated exRec needs no correction** (Aliferis–Gottesman–Preskill,
+quant-ph/0504218, Lemma 2 and §5; Gottesman, Theorem 14.6): at a location whose truncated exRec
+is good, the error built along `C` from the input error `vIn` is carried by the operation of the
+location as the frame gadgets carry the logical frames of its blocks, and a measurement records
+the change of its decoded outcome. -/
+theorem corrU_eq_zero (hFT : G.IsFT V w T ideal) (hlog : G.IsLogical V w T ideal lx lz)
+    (hF : ∀ x, Symp.support (F₁ x) ⊆ (G.encOp C x).support) (hΦ : ∀ x ∉ Φ, F₁ x = 0)
+    (hC : ∀ q, C.frag.QubitWF q) {L : C.Loc}
+    (hL : L ∉ _root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ) :
+    corrU V lx lz F₁ (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ) L
+      (lam V lx lz F₁ (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ)
+        (vIn V lx lz T F₁ (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ)) (preLoc L)) = 0 := by
+  set Bad := _root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ with hBad
+  set v := vIn V lx lz T F₁ Bad
+  have hcnt := count_le_one F₁ hΦ hL
+  have hgate := nFaults_gateFaults_le (F₁ := F₁) L
+  have hec : ∀ j, NextGood Bad L j → cnt F₁ (G.ecOn C L (ecQ L j)) ≤
+      ∑ j ∈ univ.filter (NextGood Bad L), cnt F₁ (G.ecOn C L (ecQ L j)) := fun j hj =>
+    single_le_sum (f := fun j => cnt F₁ (G.ecOn C L (ecQ L j))) (fun _ _ => Nat.zero_le _)
+      (mem_filter.2 ⟨mem_univ j, hj⟩)
+  by_cases hp : (C.frag.op L).kind.IsPrep
+  · -- a preparation
+    have hm := Kind.not_isMeas_of_isPrep hp
+    have hzero : ∀ i, lam V lx lz F₁ Bad v (preLoc L) (.inl ((C.frag.op L).qubit i)) =
+          v (.inl ((C.frag.op L).qubit i)) ∧
+        lam V lx lz F₁ Bad v (preLoc L) (.inr ((C.frag.op L).qubit i)) =
+          v (.inr ((C.frag.op L).qubit i)) ∧
+        effAfter F₁ (preLoc L) ((C.frag.op L).qubit i) = 0 := by
+      intro i
+      have hinv := (invariant (lx := lx) (lz := lz) hFT hF hΦ v (C.frag.order.idxOf L)
+        ((C.frag.op L).qubit i)).1
+      rw [← preLoc_eq_take] at hinv
+      have hn : C.frag.prev L ((C.frag.op L).qubit i) = none :=
+        (hC _).prev_eq_none_of_isPrep hp (mem_map_of_mem _ (mem_univ i))
+      exact hinv hn
+    have heff : effIn F₁ L = 0 := by
+      funext s
+      rcases s with ⟨j, b⟩ | ⟨j, b⟩
+      · change Symp.x (effAfter F₁ (preLoc L) ((C.frag.op L).qubit j)) b = 0
+        rw [(hzero j).2.2]; rfl
+      · change Symp.z (effAfter F₁ (preLoc L) ((C.frag.op L).qubit j)) b = 0
+        rw [(hzero j).2.2]; rfl
+    have hcomap : Symp.comap (C.frag.op L).qubit (lam V lx lz F₁ Bad v (preLoc L)) =
+        uPrep V lx lz T F₁ L := by
+      rw [← comap_vIn hC hp hL]
+      funext s
+      rcases s with j | j
+      · exact (hzero j).1
+      · exact (hzero j).2.1
+    have hfa : (G.gate _).nFaults (gateFaults F₁ L) ≤ 1 := by omega
+    obtain ⟨f, hf, hmf⟩ := PrepGadget.decodes_of_isPPP_of_isPCP (blockHat_le_dual hlog.iso)
+      (hlog.T_ge _ hp) (hlog.T_le _ hp) (distGE_blockHat hlog.dist) (hFT.prep _ hp).1
+      (hFT.prep _ hp).2 ⟨gateFaults F₁ L, adm_gateFaults hF L⟩ hfa
+    rw [add_zero] at hmf
+    have hex : ∃ m ∈ T _, Decodes (blockHat _ V) ((G.gate _).nFaults (gateFaults F₁ L))
+        (G.gateEff _ 0 (gateFaults F₁ L)) m :=
+      ⟨_, hmf, f, hf, by convert Submodule.zero_mem _; exact f2_add_self _⟩
+    have hmP : mPrep V T F₁ L ∈ T _ ∧ Decodes (blockHat _ V)
+        ((G.gate _).nFaults (gateFaults F₁ L)) (G.gateEff _ 0 (gateFaults F₁ L))
+        (mPrep V T F₁ L) := by
+      unfold mPrep
+      split_ifs
+      exact hex.choose_spec
+    have hu : (Op.loc _).act (uPrep V lx lz T F₁ L) = logFrame lx lz (mPrep V T F₁ L) := by
+      have hex' := hlog.T_logical _ hp _ hmP.1
+      unfold uPrep
+      split_ifs
+      exact hex'.choose_spec.2
+    refine corrU_eq_zero_of_mid hFT hlog hF hm (hlog.T_le _ hp hmP.1) (heff ▸ hmP.2) ?_
+      fun j hj => ?_
+    · rw [hcomap, hu]
+    · have := hec j hj
+      omega
+  · obtain ⟨m₀, hm₀d, hm₀, hlog₀⟩ := input_gather hFT hlog hF hΦ hC v hL hp
+    have hrs : ∑ i, cnt F₁ (G.lead C L ((C.frag.op L).qubit i)) +
+        (G.gate _).nFaults (gateFaults F₁ L) ≤ 1 := by omega
+    by_cases hm : (C.frag.op L).kind.IsMeas
+    · -- a measurement
+      have hmcp := hFT.meas _ hm 0 _ (effIn F₁ L) m₀ ⟨gateFaults F₁ L, adm_gateFaults hF L⟩
+        hm₀d hm₀ hrs
+      have hout : outcome F₁ L = (C.frag.op L).bit (lam V lx lz F₁ Bad v (preLoc L)) := by
+        have h1 : outcome F₁ L = (G.measGadget _).outcome 0 (effIn F₁ L)
+            ⟨gateFaults F₁ L, adm_gateFaults hF L⟩ := by
+          change _ = G.readout _ 0 (0 + _)
+          rw [zero_add]; rfl
+        rw [h1, hmcp, hlog.ideal_logical _ hm _ hm₀d, hlog₀]
+        exact (Op.bit_map (Op.loc _) (C.frag.op L).qubit _).symm
+      simp only [corrU, ite_eq_left hm]
+      rw [hout, f2_add_self, zero_smul]
+    · -- a gate
+      have hmid := (hFT.gate _ hm hp).decodes (blockHat_le_dual hlog.iso)
+        (distGE_blockHat hlog.dist) (hlog.w_dual _ hm hp) hm₀d hm₀
+        (φ := ⟨gateFaults F₁ L, adm_gateFaults hF L⟩) hrs
+      refine corrU_eq_zero_of_mid hFT hlog hF hm (hlog.w_dual _ hm hp _ hm₀d) hmid ?_
+        fun j hj => ?_
+      · rw [hlog.w_logical _ hm hp _ hm₀d, hlog₀]
+      · have := hec j hj
+        change _ + (G.gate _).nFaults (gateFaults F₁ L) + _ ≤ 1
+        omega
+
 end Invariant
 
 end Gadgets

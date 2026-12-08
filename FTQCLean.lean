@@ -177,6 +177,7 @@ import FTQCLean.FT.Tower.FrameGadget
 import FTQCLean.FT.Tower.GadgetTower
 import FTQCLean.FT.Tower.Propagation
 import FTQCLean.FT.Tower.ZInput
+import FTQCLean.FT.Tower.NoiselessSimulation
 import FTQCLean.FT.Transversal
 import FTQCLean.FT.Universality
 import FTQCLean.ForMathlib.Coding.Hamming
