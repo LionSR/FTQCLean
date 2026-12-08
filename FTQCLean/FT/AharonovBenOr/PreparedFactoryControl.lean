@@ -74,49 +74,53 @@ private theorem control_pull (g : Word I p) (s : Spectators R I p) (x y w : Word
 
 variable [Fintype R]
 
-private theorem prep_tensor (C : AddSubgroup (Word I p)) (u : Word I p)
-    (ψ : R → ℂ) (a b c e : Word I p → ℂ) :
+/-- Keep the entire preliminary bank for the computed fourth word. -/
+noncomputable def recordedFourth (C : Set (Word I p)) (β : Word I p → ℂ)
+    (w : Word I p) (bank : PreBank I p) : ℂ :=
+  if bank = (fun _ => PrivateRejectionFlags.finishedLane p C w) then β w else 0
+
+private theorem prep_tensor (C : Set (Word I p)) (ψ : R → ℂ) (a b c β e : Word I p → ℂ) :
     PrivateRejectionFlags.prepare p (PrivateRejectionFlags.LiveData (Spectators R I p) I p)
-      (C : Set (Word I p)) *ᵥ headTensor p ψ a b c (shifted p C u) e =
-        liveTensor p ψ a b c (probeProfile p C u) e := by
+      C *ᵥ headTensor p ψ a b c β e =
+        liveTensor p ψ a b c (recordedFourth p C β) e := by
   rw [PrivateRejectionFlags.prepare_eq]
   funext ⟨x, bank⟩
   let f : Head R I p → PreBank I p :=
-    fun a => fun _ => PrivateRejectionFlags.finishedLane p (C : Set (Word I p)) a.2
+    fun a => fun _ => PrivateRejectionFlags.finishedLane p C a.2
   have hg :
       (Matrix.basisInclusion (PrivateRejectionFlags.prepared p (C : Set (Word I p))) *ᵥ
-        headTensor p ψ a b c (shifted p C u) e) (x, bank) =
-      (if bank = f x then headTensor p ψ a b c (shifted p C u) e x else 0) :=
+        headTensor p ψ a b c β e) (x, bank) =
+      (if bank = f x then headTensor p ψ a b c β e x else 0) :=
     graph_mulVec f _ x bank
   rw [hg]
   dsimp only [f]
   by_cases h : bank = fun _ => PrivateRejectionFlags.finishedLane p (C : Set (Word I p)) x.2
-  · simp [h, headTensor, liveTensor, probeProfile]
-  · simp [h, liveTensor, probeProfile]
+  · simp [h, headTensor, liveTensor, recordedFourth]
+  · simp [h, liveTensor, recordedFourth]
 
-/-- The physical preliminary predicate and the literal conditional SUM
-leave the rotated probe unchanged if it is uniform on the same code
-as the rotated first block. The fourth probe can have any dit shift. -/
-theorem preparedControl_tensor (C D : AddSubgroup (Word I p)) (u : Word I p)
-    (ψ : R → ℂ) (b e : Word I p → ℂ) :
-    PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (Word I p)) 1 *ᵥ
-        headTensor p ψ (syndromeTarget D) b (syndromeTarget D) (shifted p C u) e =
-      liveTensor p ψ (syndromeTarget D) b (syndromeTarget D) (probeProfile p C u) e := by
+/-- For any fourth input, its compiled flags are uniform on a fixed
+fourth word. The resulting controlled addition preserves any third
+ket invariant under the rotated first-block code. -/
+theorem preparedControl_invariant (C : Set (Word I p)) (D : AddSubgroup (Word I p))
+    (ψ : R → ℂ) (b c β e : Word I p → ℂ)
+    (hc : ∀ y t, t ∈ D → c (y - t) = c y) :
+    PrivateRejectionFlags.prepareAndControl p (Spectators R I p) C 1 *ᵥ
+        headTensor p ψ (syndromeTarget D) b c β e =
+      liveTensor p ψ (syndromeTarget D) b c (recordedFourth p C β) e := by
   rw [PrivateRejectionFlags.prepareAndControl, ← Matrix.mulVec_mulVec, prep_tensor,
     PrivateRejectionFlags.nativeControl_eq]
   funext ⟨⟨⟨⟨s, x⟩, y⟩, w⟩, bank⟩
   rw [perm_mulVec, control_pull]
   let off := FlaggedCoupling.offset p 1 (PrivateRejectionFlags.flags p bank) x
-  change ψ s.1.1 * syndromeTarget D x * b s.1.2 * syndromeTarget D (y - off) *
-      probeProfile p C u w bank * e s.2 =
-    ψ s.1.1 * syndromeTarget D x * b s.1.2 * syndromeTarget D y *
-      probeProfile p C u w bank * e s.2
+  change ψ s.1.1 * syndromeTarget D x * b s.1.2 * c (y - off) *
+      recordedFourth p C β w bank * e s.2 =
+    ψ s.1.1 * syndromeTarget D x * b s.1.2 * c y * recordedFourth p C β w bank * e s.2
   by_cases hx : x ∈ D
-  · by_cases hf : probeProfile p C u w bank = 0
-    · simp [hf]
-    · have hflags := profile_flags p C u w bank hf
+  · by_cases hb : bank = fun _ => PrivateRejectionFlags.finishedLane p C w
+    · have hflags : PrivateRejectionFlags.flags p bank =
+          fun _ => PrivateRejectionFlags.reject p C w := by rw [hb]; rfl
       have hoff : off ∈ D := by
-        rcases reject_binary p (C : Set (Word I p)) u with hz | hz
+        rcases reject_binary p C w with hz | hz
         · have h : off = x := by
             funext i
             simp [off, FlaggedCoupling.offset, FlaggedCoupling.increment, hflags, hz]
@@ -125,11 +129,20 @@ theorem preparedControl_tensor (C D : AddSubgroup (Word I p)) (u : Word I p)
             funext i
             simp [off, FlaggedCoupling.offset, FlaggedCoupling.increment, hflags, hz]
           exact h ▸ D.zero_mem
-      have h := shifted_sub p D 0 y off hoff
-      rw [shifted_zero] at h
-      rw [h]
+      rw [hc y off hoff]
+    · simp [recordedFourth, hb]
   · have hz : syndromeTarget D x = 0 := ite_eq_right hx
     simp [hz]
+
+/-- The clean uniform third ket is the special case of a translated
+fourth resource whose third-to-fourth SUM has already factored. -/
+theorem preparedControl_tensor (C D : AddSubgroup (Word I p)) (u : Word I p)
+    (ψ : R → ℂ) (b e : Word I p → ℂ) :
+    PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (Word I p)) 1 *ᵥ
+        headTensor p ψ (syndromeTarget D) b (syndromeTarget D) (shifted p C u) e =
+      liveTensor p ψ (syndromeTarget D) b (syndromeTarget D) (probeProfile p C u) e := by
+  apply preparedControl_invariant
+  simpa only [shifted_zero] using shifted_sub p D 0
 
 private def focusFirst : WithPreBank R I p ≃ Word I p ×
     (((Spectators R I p × Word I p) × Word I p) × PreBank I p) where

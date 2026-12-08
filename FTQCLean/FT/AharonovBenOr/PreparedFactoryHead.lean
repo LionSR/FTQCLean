@@ -110,6 +110,34 @@ theorem sum34_tensor (C : AddSubgroup (Word I p)) (u : Word I p)
       (fun z => c z.1 * shifted p C u z.2)
     (fun z => ψ z.1.1.1 * b z.1.1.2 * e z.1.2 * a z.2), pairSUM_product p C u c hc]
 
+/-- Exact fourth-word slices after the native third-to-fourth SUM.
+The slice is retained coherently as a basis vector of block four. -/
+theorem sum34_tensor_slices (ψ : R → ℂ) (a b c β e : Word I p → ℂ) :
+    sum34 p *ᵥ headTensor p ψ a b c β e =
+      ∑ w : Word I p,
+        headTensor p ψ a b (fun z => c z * β (w - z)) (Pi.single w 1) e := by
+  have hProduct : headTensor p ψ a b c β e =
+      fun t => (c (thirdFourth p t).1.1 * β (thirdFourth p t).1.2) *
+        (ψ (thirdFourth p t).2.1.1.1 * b (thirdFourth p t).2.1.1.2 *
+          e (thirdFourth p t).2.1.2 * a (thirdFourth p t).2.2) := by
+    funext t
+    dsimp [headTensor, thirdFourth]
+    ring
+  rw [sum34, hProduct, lift_mulVec (pairSUM p) (thirdFourth (R := R) p) (thirdFourth p)
+      (fun z => c z.1 * β z.2)
+      (fun z => ψ z.1.1.1 * b z.1.1.2 * e z.1.2 * a z.2),
+    pairSUM_eq, forwardMatrix_mulVec]
+  funext ⟨⟨⟨s, x⟩, y⟩, w⟩
+  change c y * β (w - y) * (ψ s.1.1 * b s.1.2 * e s.2 * a x) =
+    (∑ j : Word I p, headTensor p ψ a b (fun z => c z * β (j - z)) (Pi.single j 1) e)
+      (((s, x), y), w)
+  rw [Finset.sum_apply, Finset.sum_eq_single w]
+  · simp only [headTensor, Pi.single_eq_same, mul_one]
+    ring
+  · intro j _ hj
+    simp [headTensor, Pi.single_eq_of_ne hj.symm]
+  · exact fun h => (h (Finset.mem_univ _)).elim
+
 theorem rotate13_tensor (w : I → (ZMod p)ˣ) (ψ : R → ℂ) (a b c d e : Word I p → ℂ) :
     rotate13 p w *ᵥ headTensor p ψ a b c d e =
       headTensor p ψ ((weightedFourierCircuit p w).op *ᵥ a) b
@@ -148,6 +176,24 @@ noncomputable def attachHead (R : Type) [DecidableEq R] (α : Word I p)
   attachHeadWithFourth p R α hα h₀ e
     (forwardMatrix (Equiv.addRight u) *ᵥ fun x => FifthPreparation.preparationOp p α hα h₀ e x 0)
 
+/-- Attaching a physical fourth ket is the identity on every live
+reference amplitude and prepares the other four resources natively. -/
+theorem attachHeadWithFourth_mulVec (α : Word I p) (hα : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (β : Word I p → ℂ) (ψ : R → ℂ) :
+    attachHeadWithFourth p R α hα h₀ e β *ᵥ ψ =
+      let a := syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup
+      headTensor p ψ a a a β a := by
+  have hket : (fun x => FifthPreparation.preparationOp p α hα h₀ e x 0) =
+      syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup := by
+    funext x
+    rw [FifthPreparation.preparationOp_zero, polynomialLabelKet,
+      show (fun _ : I => (0 : ZMod p)) = (0 : Word I p) from rfl, sub_zero]
+  rw [attachHeadWithFourth, hket]
+  funext t
+  simp only [Matrix.mulVec, dotProduct, headTensor]
+  simp only [ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+  ring
+
 private theorem attachHead_mulVec (α : Word I p) (hα : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (u : Word I p) (ψ : R → ℂ) :
     attachHead p R α hα h₀ e u *ᵥ ψ =
@@ -159,26 +205,12 @@ private theorem attachHead_mulVec (α : Word I p) (hα : Function.Injective α)
     funext x
     rw [FifthPreparation.preparationOp_zero, polynomialLabelKet,
       show (fun _ : I => (0 : ZMod p)) = (0 : Word I p) from rfl, sub_zero]
-  have hs (a : Word I p → ℂ) :
-      forwardMatrix (Equiv.addRight u) *ᵥ a = fun x => a (x - u) := by
-    rw [forwardMatrix_mulVec]
-    funext x
-    congr 1
-    apply (Equiv.addRight u).injective
-    rw [Equiv.apply_symm_apply]
-    exact (sub_add_cancel x u).symm
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  let a := syndromeTarget C
-  have hAttach : attachHead p R α hα h₀ e u =
-      fun t r => headTensor p (fun s => if s = r then 1 else 0) a a a (shifted p C u) a t := by
-    dsimp only [attachHead, attachHeadWithFourth]
-    rw [hket, hs]
-    rfl
-  rw [hAttach]
-  funext t
-  simp only [Matrix.mulVec, dotProduct, headTensor]
-  simp only [ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-  ring
+  have hs : (fun x => syndromeTarget C ((Equiv.addRight u).symm x)) = shifted p C u := by
+    funext x
+    change syndromeTarget C ((Equiv.addRight u).symm x) = syndromeTarget C (x - u)
+    rw [Equiv.addRight_symm_apply, sub_eq_add_neg]
+  rw [attachHead, hket, attachHeadWithFourth_mulVec, forwardMatrix_mulVec, hs]
 
 /-- Literal order of the four-register probe head, with the fifth block
 carried as a spectator after its preparation. -/

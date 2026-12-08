@@ -90,7 +90,7 @@ import FTQCLean.FT.AharonovBenOr.PrivateFlagFaults
 import FTQCLean.FT.AharonovBenOr.CopyPhaseTransfer
 import FTQCLean.FT.AharonovBenOr.PairedReplacement
 import FTQCLean.FT.AharonovBenOr.ElementaryReplacement
-import FTQCLean.FT.AharonovBenOr.FactoryFourthFault
+import FTQCLean.FT.AharonovBenOr.FactoryCoherentFourth
 import FTQCLean.FT.AharonovBenOr.FifthAcceptance
 import FTQCLean.FT.AharonovBenOr.PrivateReports
 import FTQCLean.FT.AharonovBenOr.PolynomialFourierDual
