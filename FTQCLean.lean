@@ -381,3 +381,13 @@ import FTQCLean.FT.LatticeSurgeryXXFaults
 import FTQCLean.FT.Tower.Circuit
 import FTQCLean.FT.Tower.Repetition
 import FTQCLean.FT.Tower.Threshold
+import FTQCLean.Clifford.HierarchyLevels
+import FTQCLean.FT.Assumptions.PinskerLogDepth
+import FTQCLean.FT.Assumptions.WaitingAncillas
+import FTQCLean.FT.CompilingBudget
+import FTQCLean.FT.HilbertECCircuits
+import FTQCLean.FT.HilbertKnillCircuit
+import FTQCLean.FT.MeasurementFree.ClassicalThreshold
+import FTQCLean.FT.PauliFrameTracking
+import FTQCLean.FT.SteaneYDistillation
+import FTQCLean.FT.UniversalityToffoli
