@@ -54,7 +54,7 @@ docstring of the declaration concerned.
 | HR-C | NAT7038 quantum Tanner notes | left–right Cayley complex, `|Q(v)| = |A||B|`, the code, Thm 1.1 (the construction is a CSS code), the rate bound (2.2); the notes' sections on distance and decoding are unwritten | `ForMathlib/Combinatorics/LeftRightCayley.lean`, `Stabilizer/QuantumTanner.lean` | done |
 | P3-A | Part 3 §2; 2025 notes on magic states | `e^{iθ} I` is Clifford; `eᵀe = 1` for self-dual `k = 1` and transversal `H` as logical `H`; `[[4,2,2]]`: `H^{⊗4}` is `SWAP ∘ H ⊗ H`; one-ancilla Pauli measurement; cat state, its stabilizer, cat-state measurement identity, effect of `X`, `Y`, `Z` errors on the cat; `[[5,1,3]]` syndrome example; `ZZ`-measurement teleportation of `R_θ`; the state `|M⟩` and `V = e^{−iπ/4} S X` | `FT/CatState.lean`, `FT/PauliMeasurement.lean`, `FT/TransversalExtras.lean`, `FT/MagicM.lean`, `FT/FiveQubitSyndrome.lean` | done |
 | P3-B | Part 3 §1.2–§1.3, §2.2–§2.4 | fault-tolerance conditions for gate, preparation, measurement and error-correction gadgets; good extended rectangle ⇒ correct rectangle; passage from the ideal to the unitary decoder; Shor error correction for `t = 1`; Steane error correction for CSS codes; choice of level and overhead for general `t` | `FT/Gadget/Conditions.lean`, `ExRec.lean`, `UnitaryDecoder.lean`, `Overhead.lean`, `ShorEC.lean`, `SteaneEC.lean` | done (see open items) |
-| QI | Preliminaries | belongs in QICLean: Uhlmann (vector form, and the upper bound in Thm 1.8), properties of fidelity, Thm 1.9, Fuchs–van de Graaf, classical Holevo–Helstrom, Thm 1.13 assembled, induced trace norm of channels, diamond norm and its properties, the telescoping bound | QICLean: `Channel/Distance/InducedTraceNorm.lean`, `DiamondNorm.lean`, `Fidelity.lean`, `Channel/POVM/Helstrom.lean`, `PVM.lean` | done (see open items) |
+| QI | Preliminaries | belongs in QICLean: Uhlmann (vector form, and the upper bound in Thm 1.8), properties of fidelity, Thm 1.9, Fuchs–van de Graaf, classical Holevo–Helstrom, Thm 1.13 assembled, induced trace norm of channels, diamond norm and its properties, the telescoping bound | QICLean: `Channel/Distance/InducedTraceNorm.lean`, `DiamondNorm.lean`, `Fidelity.lean`, `PositiveInducedTraceNorm.lean`, `DiamondNormTensor.lean`, `Channel/POVM/Helstrom.lean`, `PVM.lean`, `FuchsCaves.lean` | done (see open items) |
 
 ## Excluded
 
@@ -77,7 +77,4 @@ docstring of the declaration concerned.
 | Part 3 §1.3: simulation of the encoded circuit by the effective one | hypothesis `sim` of `LevelReduction.ofExRec`; needs a semantics of whole encoded circuits |
 | Part 3 §2.2: Shor error correction as an operator-level gadget | EC-A and EC-B proved at the level of Pauli errors |
 | Part 3 §2.3: preparation by verification | stated informally in the notes |
-| Preliminaries Thm 1.9 (fidelity as the minimum Bhattacharyya overlap) | open; needs the Fuchs–Caves measurement |
-| Preliminaries, lower Fuchs–van de Graaf bound `1 − F ≤ δ` | open; upper bound done |
-| Preliminaries Prop 3 for positive trace-preserving maps | proved for completely positive maps |
-| Preliminaries, multiplicativity of the diamond norm under tensor products | open |
+| Preliminaries, diamond norm property 5 (supremum over pure states for Hermiticity-preserving maps) | left as a tutorial problem in the notes |
