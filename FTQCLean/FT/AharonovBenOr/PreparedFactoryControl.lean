@@ -252,6 +252,17 @@ theorem undoFirst_slice (w : I → (ZMod p)ˣ) (φ : WithPreBank R I p → ℂ)
     rw [Matrix.one_apply_ne' hu, mul_zero, zero_mul]
   · exact fun h => (h (Finset.mem_univ _)).elim
 
+/-- A nonzero output of the inverse rotation has a nonzero input
+with the same fixed probe, bank, and spectator record. -/
+theorem undoFirst_exists_input (weights : I → (ZMod p)ˣ) (φ : WithPreBank R I p → ℂ)
+    (s : Spectators R I p) (y w : Word I p) (bank : PreBank I p) (x : Word I p)
+    (ho : firstSlice p (undoFirst p weights *ᵥ φ) s y w bank x ≠ 0) :
+    ∃ z, φ ((((s, z), y), w), bank) ≠ 0 := by
+  by_contra! hz
+  have h : firstSlice p φ s y w bank = 0 := funext hz
+  rw [undoFirst_slice, h, Matrix.mulVec_zero] at ho
+  exact ho rfl
+
 theorem nativeControl_firstSlice (g : Word I p) (ψ : R → ℂ)
     (a b c e : Word I p → ℂ) (φ : Word I p → PreBank I p → ℂ)
     (s : Spectators R I p) (y w : Word I p) (bank : PreBank I p) :
@@ -264,6 +275,44 @@ theorem nativeControl_firstSlice (g : Word I p) (ψ : R → ℂ)
   funext x
   rw [firstSlice, perm_mulVec, control_pull]
   rfl
+
+/-- On an arbitrary coherent head ket whose fourth words pass the
+preliminary check, the physical controlled addition pulls back along
+unconditional SUM on the active sector. All work registers are retained. -/
+theorem preparedControl_pass_slice (C : Set (Word I p)) (φ : Head R I p → ℂ)
+    (hφ : ∀ t, φ t ≠ 0 → PrivateRejectionFlags.reject p C t.2 = 0)
+    (s : Spectators R I p) (y w : Word I p) (bank : PreBank I p) :
+    firstSlice p (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) C 1 *ᵥ φ)
+      s y w bank = fun x => if bank = (fun _ => PrivateRejectionFlags.finishedLane p C w)
+        then φ (((s, x), y - x), w) else 0 := by
+  rw [PrivateRejectionFlags.prepareAndControl, ← Matrix.mulVec_mulVec,
+    PrivateRejectionFlags.nativeControl_eq]
+  funext x
+  rw [firstSlice, perm_mulVec, control_pull, PrivateRejectionFlags.prepare_eq]
+  let off := FlaggedCoupling.offset p 1 (PrivateRejectionFlags.flags p bank) x
+  let z : Head R I p := (((s, x), y - off), w)
+  let f : Head R I p → PreBank I p := fun t => fun _ => PrivateRejectionFlags.finishedLane p C t.2
+  have hg : (Matrix.basisInclusion (PrivateRejectionFlags.prepared p C) *ᵥ φ) (z, bank) =
+      if bank = f z then φ z else 0 := graph_mulVec f φ z bank
+  change (Matrix.basisInclusion (PrivateRejectionFlags.prepared p C) *ᵥ φ) (z, bank) = _
+  rw [hg]
+  change (if bank = (fun _ => PrivateRejectionFlags.finishedLane p C w) then φ z else 0) = _
+  split_ifs with hb
+  · by_cases hw : PrivateRejectionFlags.reject p C w = 0
+    · have ho : off = x := by
+        funext i
+        have hflags := congrFun (congrArg (PrivateRejectionFlags.flags p) hb) i
+        change PrivateRejectionFlags.flags p bank i = PrivateRejectionFlags.reject p C w at hflags
+        simp [off, FlaggedCoupling.offset, FlaggedCoupling.increment, hflags, hw]
+      simp only [z, ho]
+    · have hleft : φ z = 0 := by
+        by_contra h
+        exact hw (hφ z h)
+      have hright : φ (((s, x), y - x), w) = 0 := by
+        by_contra h
+        exact hw (hφ _ h)
+      rw [hleft, hright]
+  · rfl
 
 /-- A clean fourth resource enables the actual controlled SUM. At a
 fixed third record it multiplies the first ket by the corresponding

@@ -5,13 +5,14 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.FactoryFinalCopyFault
 import FTQCLean.FT.AharonovBenOr.FactorySourcePreparation
+import FTQCLean.FT.AharonovBenOr.FactoryHeadFault
 
 /-!
 # Located single-fault branches of the verified-zero factory
 
-The index enumerates the available physical interfaces. The two initial
-transversal SUMs, the weighted Fourier layers, and preparation, idle and
-readout locations outside the indexed schedules still require contracts. The
+The index enumerates the available physical interfaces. The inverse weighted
+rotation and preparation, idle and readout locations outside the indexed
+schedules still require contracts. The
 weighted coupling entry treats a whole addressed cell as one replacement and
 has no elementary decomposition here.
 -/
@@ -45,6 +46,7 @@ inductive LocatedFault (α : Word I p) (ha : Function.Injective α)
       (K : Matrix (loc.Local p) (loc.Local p) ℂ)
   | sourcePreparation (block : SourceResource) (loc : NativePreparationLocation p α ha h₀ e)
       (K : Matrix (loc.Local p) (loc.Local p) ℂ)
+  | initialGate (i : I) (fault : HeadGateFault p)
   | preliminaryCopy (loc : PreliminaryCopyCut (I := I) p)
   | preliminaryPredicate (i : I) (loc : PredicateLocation p (zeroLabelCode α h₀ d : Set (Word I p)))
   | weightedCell (i : I) (K : FlaggedCoupling.CellMatrix p i)
@@ -61,6 +63,7 @@ noncomputable def LocatedFault.branch [Nonempty I]
   match loc with
   | .probePreparation block whereAt K => preparationFaultBranch p R α ha h₀ e whereAt block f K
   | .sourcePreparation block whereAt K => nativeSourceBranch p R α ha h₀ e block whereAt K f
+  | .initialGate i fault => factoryWithHeadFault p α ha h₀ e i fault f
   | .preliminaryCopy cut => factoryWithCopyFault p α ha h₀ e cut.before cut.after cut.replacement f
   | .preliminaryPredicate i whereAt => factoryWithPredicateLocation p α ha h₀ e i whereAt f
   | .weightedCell i K => factoryWithCouplingCell p α ha h₀ e i K f
