@@ -31,8 +31,8 @@ The *extended rectangle* (exRec) of `L` (`Gadgets.exRec`) is its rectangle toget
 error corrections, at the end of the previous rectangles, of the blocks of its qubits. Its size
 is at most `Gadgets.exRecBound`, the size of the largest rectangle plus two error corrections,
 independently of `C`. `Gadgets.levelReduces_compile_of_frame` is the level reduction of
-`compile C` to `C` with the rate `exRecBound.choose 2 * q ^ 2`, under noiseless simulation and
-frame covariance of the decoder for the bad truncated exRecs.
+`compile C` to `C` with the rate `exRecBound.choose (t + 1) * q ^ (t + 1)`, under noiseless
+simulation and frame covariance of the decoder for the bad truncated exRecs.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 10.1.3
 (Definitions 10.4 and 10.5: rectangles and extended rectangles), Section 14.3 (Procedure 14.1,
@@ -53,6 +53,8 @@ but tracked in the classical decoder (Pauli-frame tracking).
 ## Main statements
 
 * `FTQCLean.Tower.Gadgets.card_exRec_le`: every exRec has at most `exRecBound` locations.
+* `FTQCLean.Tower.Gadgets.card_compile_loc_le`: one level of encoding multiplies the number of
+  locations by at most `rectBound`.
 * `FTQCLean.Tower.Gadgets.levelReduces_compile_of_frame`: level reduction from frame covariance.
 -/
 
@@ -269,28 +271,44 @@ theorem card_exRec_le (L : C.Loc) : #(G.exRec C L) ≤ G.exRecBound := by
       _ = (C.frag.op L).kind.arity * Fintype.card G.ec.Loc := by simp
       _ ≤ 2 * Fintype.card G.ec.Loc := Nat.mul_le_mul_right _ (Kind.arity_le_two _)
 
+/-- A bound on the size of every rectangle: the largest rectangle. -/
+def rectBound : ℕ :=
+  univ.sup fun k => Fintype.card (G.RectLoc k)
+
+/-- **One level of encoding multiplies the number of locations by at most `rectBound`**, the
+size of the largest rectangle (Gottesman, Definition 10.6 and Section 14.3.2, p. 272). -/
+theorem card_compile_loc_le :
+    Fintype.card (G.compile C).Loc ≤ G.rectBound * Fintype.card C.Loc := by
+  change Fintype.card (G.EncLoc C) ≤ _
+  rw [Fintype.card_sigma]
+  calc ∑ L, Fintype.card (G.RectLoc (C.frag.op L).kind)
+      ≤ ∑ _L : C.frag.Loc, G.rectBound :=
+        sum_le_sum fun L _ => le_sup (f := fun k => Fintype.card (G.RectLoc k)) (mem_univ _)
+    _ = G.rectBound * Fintype.card C.Loc := by rw [sum_const, card_univ, smul_eq_mul, mul_comm]
+
 /-! ### Level reduction -/
 
 variable [Fintype Out] [DecidableEq Out]
 
 /-- **Level reduction of one level of encoding from frame covariance** (Gottesman, Theorem 14.6
-with eq. (14.54), `t = 1`). Suppose the decoder pushes the ideal record law of `compile C` to
-that of `C` (noiseless simulation), and every admissible fault of `compile C` on a fault path
-`Φ` has an admissible fault of `C` on the locations whose truncated exRec contains two faults,
-whose flip it decodes to on the ideal records (frame covariance). Then adversarial noise of rate
-`q` on `pauliModel (compile C)` is simulated by adversarial noise of rate
-`exRecBound.choose 2 * q ^ 2` on `pauliModel C`, with a constant independent of `C`. -/
-theorem levelReduces_compile_of_frame {I : Type*} [Fintype I]
+with eq. (14.49); Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §5 and §9). Suppose the
+decoder pushes the ideal record law of `compile C` to that of `C` (noiseless simulation), and
+every admissible fault of `compile C` on a fault path `Φ` has an admissible fault of `C` on the
+locations whose truncated exRec contains `t + 1` faults, whose flip it decodes to on the ideal
+records (frame covariance). Then adversarial noise of rate `q` on `pauliModel (compile C)` is
+simulated by adversarial noise of rate `exRecBound.choose (t + 1) * q ^ (t + 1)` on
+`pauliModel C`, with a constant independent of `C`. -/
+theorem levelReduces_compile_of_frame (t : ℕ) {I : Type*} [Fintype I]
     (hlaw : ∀ s₀, ∑ s₁ with G.decode C s₁ = s₀, (G.compile C).frag.recLaw s₁ = C.frag.recLaw s₀)
     (hframe : ∀ Φ F₁, (G.compile C).frag.Adm Φ F₁ →
-      ∃ F₀ v, C.frag.Adm (FT.truncBad (G.exRec C) 1 C.frag.order Φ) F₀ ∧ Symp.x v = 0 ∧
+      ∃ F₀ v, C.frag.Adm (FT.truncBad (G.exRec C) t C.frag.order Φ) F₀ ∧ Symp.x v = 0 ∧
         ∀ s₁, (G.compile C).frag.recLaw s₁ ≠ 0 →
           G.decode C (s₁ + (G.compile C).frag.flip F₁) = G.decode C s₁ + C.frag.flipIn v F₀)
     {q : ℝ} (hq : 0 ≤ q) :
     LevelReduces I (pauliModel (G.compile C)) (pauliModel C) q
-      (G.exRecBound.choose 2 * q ^ 2) :=
-  levelReduces_of_frame (C₁ := G.compile C) (G.decode C) (fun _ => rfl) hlaw (G.exRec C) hframe
-    (G.card_exRec_le C) hq
+      (G.exRecBound.choose (t + 1) * q ^ (t + 1)) :=
+  levelReduces_of_frame t (C₁ := G.compile C) (G.decode C) (fun _ => rfl) hlaw (G.exRec C)
+    hframe (G.card_exRec_le C) hq
 
 end Gadgets
 

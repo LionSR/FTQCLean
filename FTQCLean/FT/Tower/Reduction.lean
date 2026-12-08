@@ -42,7 +42,7 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
 * `FTQCLean.Tower.Circ.out_eq_of_frame`: noiseless simulation and frame covariance give equal
   outcome distributions.
 * `FTQCLean.Tower.levelReduces_of_frame`: level reduction of `pauliModel C₁` to `pauliModel C₀`
-  with the rate `A.choose 2 * q ^ 2`, for exRecs of at most `A` locations.
+  with the rate `A.choose (t + 1) * q ^ (t + 1)`, for exRecs of at most `A` locations.
 -/
 
 open Finset
@@ -110,22 +110,23 @@ theorem sim_of_frame {C₁ C₀ : Circ Out} (dec : (C₁.Loc → F2) → (C₀.L
   obtain ⟨F₀, v, hF₀, hv, hcov⟩ := hframe Φ r.1 r.2
   exact ⟨⟨F₀, hF₀⟩, (Circ.out_eq_of_frame dec hpost hlaw hv hcov).symm⟩
 
-/-- **Level reduction from frame covariance** (Gottesman, Theorem 14.6 with eq. (14.54), for
-`t = 1`). Let the exRecs `E L` of the locations of `C₀` have at most `A` locations of `C₁`, and
-let the bad locations be those whose truncated exRec contains at least two faults
-(`FT.truncBad`, along the time order of `C₀`). Under noiseless simulation and frame covariance
-for these bad locations, adversarial noise of rate `q` on `pauliModel C₁` is simulated by
-adversarial noise of rate `A.choose 2 * q ^ 2` on `pauliModel C₀`. -/
-theorem levelReduces_of_frame {I : Type*} [Fintype I] {C₁ C₀ : Circ Out}
+/-- **Level reduction from frame covariance** (Gottesman, Theorem 14.6 with eq. (14.49);
+Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §5 for `t = 1` and §9 for general `t`). Let the
+exRecs `E L` of the locations of `C₀` have at most `A` locations of `C₁`, and let the bad
+locations be those whose truncated exRec contains at least `t + 1` faults (`FT.truncBad`, along
+the time order of `C₀`). Under noiseless simulation and frame covariance for these bad
+locations, adversarial noise of rate `q` on `pauliModel C₁` is simulated by adversarial noise of
+rate `A.choose (t + 1) * q ^ (t + 1)` on `pauliModel C₀`. -/
+theorem levelReduces_of_frame (t : ℕ) {I : Type*} [Fintype I] {C₁ C₀ : Circ Out}
     (dec : (C₁.Loc → F2) → (C₀.Loc → F2)) (hpost : ∀ s, C₁.post s = C₀.post (dec s))
     (hlaw : ∀ s₀, ∑ s₁ with dec s₁ = s₀, C₁.frag.recLaw s₁ = C₀.frag.recLaw s₀)
     (E : C₀.Loc → Finset C₁.Loc)
     (hframe : ∀ Φ F₁, C₁.frag.Adm Φ F₁ → ∃ F₀ v,
-      C₀.frag.Adm (FT.truncBad E 1 C₀.frag.order Φ) F₀ ∧ Symp.x v = 0 ∧
+      C₀.frag.Adm (FT.truncBad E t C₀.frag.order Φ) F₀ ∧ Symp.x v = 0 ∧
       ∀ s₁, C₁.frag.recLaw s₁ ≠ 0 → dec (s₁ + C₁.frag.flip F₁) = dec s₁ + C₀.frag.flipIn v F₀)
     {A : ℕ} (hA : ∀ L, #(E L) ≤ A) {q : ℝ} (hq : 0 ≤ q) :
-    LevelReduces I (pauliModel C₁) (pauliModel C₀) q (A.choose 2 * q ^ 2) :=
-  FT.levelReduces_ofExRec E 1 C₀.frag.order C₀.frag.nodup
+    LevelReduces I (pauliModel C₁) (pauliModel C₀) q (A.choose (t + 1) * q ^ (t + 1)) :=
+  FT.levelReduces_ofExRec E t C₀.frag.order C₀.frag.nodup
     (fun r => sim_of_frame dec hpost hlaw _ hframe r) hA hq
 
 end FTQCLean.Tower

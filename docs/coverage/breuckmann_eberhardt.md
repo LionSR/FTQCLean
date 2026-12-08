@@ -1,0 +1,493 @@
+# Coverage of Breuckmann and Eberhardt, "Quantum low-density parity-check codes"
+
+**Status.** Working ledger for the formalization of N. P. Breuckmann and J. N. Eberhardt,
+*Quantum low-density parity-check codes*, PRX Quantum 2 (2021) 040101, arXiv:2103.06309.
+Source version audited: the arXiv TeX source of **v2** (`https://arxiv.org/src/2103.06309v2`,
+archive dated 26 October 2021), mirrored locally in `References/arXiv/2103.06309v2/`
+(git-ignored); the text is `main.tex`, and "L" numbers below are its line numbers. The figure
+sources `shorcodetannertikz.tex` and `shorcodesimplicialtikz.tex` were also read. Primary sources
+were consulted only for the abstracts and bibliography entries named below.
+
+Audit revision: `203bc03` (HEAD at the time of writing, 2026-12-08; the audit started at
+`187416e`). Other work was being merged during the audit, so later revisions may have moved
+declarations; names below were read at the revision stated.
+
+Status values: **done** (Lean declaration and file named, statement read), **restricted**
+(a narrower or differently phrased Lean statement exists; the restriction is named),
+**open** (with the unit of work that covers it), **excluded** (reason given).
+
+The paper is a review. Most of its quantitative content is quoted from other papers, and most
+of those results rest on random constructions, Riemannian geometry or Ramanujan graphs and
+complexes; these are excluded below as full theorems. The review's own mathematical content is
+§2 (stabilizer and CSS codes, chain complexes, Tanner graphs, cellulations), the examples, and
+the appendix (double complexes, tensor products, fiber bundle, lifted and balanced products).
+
+## Section-by-section status
+
+### §1 Introduction, notation, Table 1
+
+| Item | Status | Library / reason |
+|---|---|---|
+| L85–88: surface codes, `k = 1`, `d ∝ √n` | **done** | `Stabilizer/HGP.lean`: `surfaceCode`, `card_qubits_surfaceCode`, `numLogical_surfaceCode`, `distance_surfaceCode` (`[[(m+1)² + m², 1, m+1]]`). |
+| L91–92: good (non-LDPC) quantum codes exist (Calderbank–Shor, Ashikhmin et al.) | **done** (stabilizer form) | `Stabilizer/CodeCounting.lean`: `StabCode.exists_distGE_of_gilbertVarshamov_entropy` (quantum Gilbert–Varshamov, every length). A CSS-specific version is not needed by the review. |
+| L109: random sparse classical codes are good with high probability | **excluded** | Probabilistic, quoted. The library reaches good LDPC codes explicitly: `Classical/GoodLDPC.lean`, `LinearCode.exists_good_tannerCode` (the expander graph is a hypothesis). |
+| L112: surface and color codes have `k = O(1)`, `d = O(√n)` at best | **excluded** | Informal survey statement; the quantitative content is the Bravyi–Poulin–Terhal bound, §3.4 below. |
+| L137–146: asymptotic notation | **excluded** | Notation. |
+| Table 1 (L149–177) | — | Each row is treated in its section. Row "Lifted product codes" is misprinted (E3). |
+
+### §2.1 Quantum codes
+
+| Item | Status | Library / reason |
+|---|---|---|
+| L191–195: stabilizer code (abelian, `−I ∉ S`), `n − k` generators, logical operators, distance | **done** | `Stabilizer/Basic.lean`: `StabCode` (field `neg_one_notMem'`), `StabCode.numLogical` (`card − rank`); `Stabilizer/Distance.lean`: `StabCode.DistGE`, `StabCode.distance`. |
+| L197: subsystem codes, gauge qubits | **done** | `Stabilizer/Subsystem.lean`: `SubsystemCode`, `numGauge`, `numLogical`, `dressedDistance`, `bareDistance`. |
+| L200–206: CSS code from `C_X ⊂ C_Z^⊥`; eq. (1) `H_Z H_Xᵀ = 0` | **done** | `Stabilizer/CSS.lean`: `CSSCode`, `CSSCode.ofCheck` (hypothesis `HX * HZᵀ = 0`); the equivalence is `LinearCode.ofGenerator_le_ofCheck_iff` (`Classical/Linear.lean`). |
+| L208: every `[[n, k, d]]` stabilizer code maps to a `[[4n, 2k, 2d]]` CSS code (Bravyi–Terhal–Leemhuis) | **open** | Unit BE-6. |
+| L215–219: LDPC families (bounded row and column weights) | **done** | `Stabilizer/HGP.lean`: `Matrix.RowWeightLe`, `Matrix.ColWeightLe`; for families, `GoodLDPCFamily` (`FT/ConstantOverhead.lean`, fields `hrow`, `hcol`). LDPC codes defined by commuting projectors (L218) are only mentioned; excluded. |
+| L221–226: "good" means `k, d ∈ Θ(n)`; two random sparse matrices violate eq. (1); history | **excluded** | Heuristic and historical. |
+
+### §2.2 Perspectives on CSS codes
+
+| Item | Status | Library / reason |
+|---|---|---|
+| L235–245: chain complexes, cycles, boundaries, homology, cohomology | **done** | `Stabilizer/ChainComplexGeneral.lean`: `F2ChainComplex`, `cycles`, `boundaries`, `Homology`, `cocycles`, `coboundaries`, `Cohomology`; `Stabilizer/Homological.lean`: `BasedComplex`, `betti`. |
+| L248: a classical code is a complex of length two | **done** | `BasedComplex.ofMatrix`; `F2Complex` one-step case and `cokerEquivOfCheckTranspose` (`Stabilizer/ChainComplex.lean`). |
+| L248–254: CSS code of `C₂ → C₁ → C₀` with `∂₂ = H_Zᵀ`, `∂₁ = H_X`; `H₁ ≅` logical `Z`, `H¹ ≅` logical `X`; `k = dim H₁ = dim H¹` | **done** | `Stabilizer/ChainComplex.lean`: `F2Complex.toCSS`, `homologyEquivLogicalZ`, `cohomologyEquivLogicalX`, `finrank_homology`, `finrank_cohomology`; any length: `F2ChainComplex.toCSS`, `F2ChainComplex.finrank_homology`, `F2ChainComplex.finrank_cohomology`; `BasedComplex.numLogical_css_eq_betti`. |
+| L255–256: `d_Z`, `d_X` are the least weights of nontrivial homology and cohomology classes | **done** | Definitional: `CSSCode.zDistance` is the infimum over `C_X^⊥ \ C_Z` (`Stabilizer/CSS.lean`), and for `toCSS`, `C_X^⊥ = ker ∂₁` (`LinearCode.dual_ofGenerator`, `Classical/Dual.lean`) and `C_Z = im ∂₂` (`toCSS_C_Z`). |
+| L257: any two consecutive boundary maps give a CSS code | **done** | `BasedComplex.css`, `F2ChainComplex.toCSS`. |
+| L263–265: Tanner graph of a classical code | **done** | `Stabilizer/HGPTannerGraph.lean`: `tannerGraph`. |
+| L273–282: three-layer Tanner graph of a CSS code; eq. (1) holds iff every `X`-check and `Z`-check share an even number of qubits | **open** | Unit BE-1 (one lemma). |
+| Fig. 2, Fig. 3 (Tanner graphs of the `[7,4,3]` Hamming and the Shor code) | **excluded** | Figures. |
+| L286–288: toric code from the square tessellation of the torus | **done** | `toricCode`, `card_qubits_toricCode`, `numLogical_toricCode`, `distance_toricCode` (`Stabilizer/HGP.lean`, `[[2L², 2, L]]`); `CombinatorialMap.torus1` (`Codes/Quantum/ClosedSurfaceCodes.lean`). |
+| L290–295, Fig. 4: Shor's `[[9,1,3]]` code from a cellulation of the real projective plane (3 vertices, 9 edges, 7 faces) | **open** | Unit BE-3. The printed face count is wrong (E1). The analogous hemicube cellulation of `ℝP²` is `SurfaceCode.Hemicube` (`numLogical_code = 1`). |
+| L298–304: codes from cellulations of `D`-manifolds; the cellular chain complex | **restricted** | Closed orientable surfaces: `CombinatorialMap.code`, `CombinatorialMap.complex` (`ClosedSurfaceCodes.lean`); surfaces with boundary: `BoundedSurface.Cellulation.code` (`BoundedSurfaceCodes.lean`); any cell complex given by its boundary matrices: `BasedComplex.css`. Manifolds as such are not formalized. |
+| L307–309: distance and the `i`-systole | **restricted** | Combinatorial systole on surfaces: `CombinatorialMap.distance_eq_min_systole`, `Cellulation.distance_eq`. Riemannian systoles: excluded. |
+
+### §3 Geometrical constructions
+
+| Item | Status | Library / reason |
+|---|---|---|
+| L329–332: Gauss–Bonnet–Chern gives `dim H_i` linear in volume | **excluded** | Riemannian geometry. Its combinatorial form on surfaces, `k = 2 − χ`, is done: `CombinatorialMap.natCast_numLogical`, `numLogical_eq_two_mul_genus`; non-orientable example `SurfaceCode.Hemicube.numLogical_code`. |
+| L334–336: toric code has two minimal logical classes; the 4D toric code has six (2-tori) | **restricted** | Counts done: `numLogical_toricCode` (= 2), `BasedComplex.numLogical_toric4D_css` (= 6), `betti_toricComplex` (`D.choose k`). The 4D distance `L²` is not formalized. |
+| L343: for a regular `{r, s}` cellulation, `k = (1 − 2/r − 2/s) n + 2` | **open** | Unit BE-4. "s polygons meeting at each edge" is a slip (E2). |
+| L344: check weights `r` (`Z`) and `s` (`X`) | **open** | Unit BE-4. |
+| L345: hyperbolic surface codes with check weights 4 and 5 exist | **open** | Unit BE-13 (one instance). |
+| L350–357: logarithmic distance, threshold for minimum-weight decoding (Kovalev–Pryadko), decoders, numerics, schedules, weight-3 subsystem version, hyperbolic color codes | **excluded** | Quoted; geometric, probabilistic or numerical. |
+| Fig. 5: Klein quartic code, `n = 84`, `k = 6`, `d_X = 4`, `d_Z = 8` | **open** | Unit BE-13. The numbers are consistent with the formula of L343 for `{7,3}`. |
+| L375–386: 4D hyperbolic codes (Guth–Lubotzky `α > 0.1`, `α < 0.3` arithmetic; Hastings decoder; Londe–Leverrier `R ≥ 17/360`; Breuckmann–Londe `R ≥ 13/72`) | **excluded** | Hyperbolic 4-manifolds; quoted. |
+| §3.2 L390–411: Freedman–Meyer–Luo `[[n, 2, Ω(log^{1/4} n · √n)]]` | **excluded** | Riemannian geometry and surgery; quoted. |
+| §3.3 L428–438: Haah's cubic code, `k` depends on `L`, `Ω(n^{1/3}) ≤ d ≤ O(n^{2/3})`; self-correction | **excluded** | Quoted; the distance is an open problem in the review. |
+| L449: Fetaya, `d² ≤ O(n)` for surface codes | **open** | Unit BE-19. |
+| L450: Delfosse, `k d² ≤ O(log²(k) n)` for surface codes | **open** | Unit BE-19. |
+| L452: Bravyi–Poulin–Terhal, `k d^{2/(D−1)} ≤ O(n)` on a `D`-dimensional lattice | **restricted** | `D = 2`, stabilizer codes on the `L × L` grid with open boundary and generators in `w × w` squares: `StabCode.numLogical_mul_sq_le` (`k d² ≤ 5184 w⁴ n`) and `StabCode.le_mul_of_isLocal2D` (`d ≤ w L`), `Stabilizer/BPT/Lattice.lean`. `D ≥ 3`: unit BE-18. |
+| L453, L455: hyperbolic codes violate the bound in `D = 2`; Devakul–Williamson | **excluded** | Remark following from L343 and L350; conjecture. |
+
+### §4 Product constructions
+
+| Item | Status | Library / reason |
+|---|---|---|
+| L478–487: history of product constructions | **excluded** | Historical. |
+| L497–499: tensor product of chain complexes | **done** | `BasedComplex.tensor` (`Stabilizer/Homological.lean`). |
+| L502: hypergraph product of `[n_i, k_i, d_i]` codes with `r_i` independent checks is `[[n₁n₂ + r₁r₂, k₁k₂, min{d₁, d₂}]]` | **done** (in pieces) | `CSSCode.hgp` (qubits `(n₁ × n₂) ⊕ (r₁ × r₂)`), `CSSCode.numLogical_hgp` (`k₁k₂ + k₁ᵀk₂ᵀ`), `CSSCode.ofCheck_transpose_eq_bot` (independent rows give `kᵢᵀ = 0`, `Stabilizer/QuantumExpander.lean`), `CSSCode.min_minDist_le_distance_hgp`, upper bounds `CSSCode.xDistance_hgp_le_right`, `CSSCode.zDistance_hgp_le_left` (need `kᵢ ≥ 1`). Packaged only for `H₁ = H₂`: `CSSCode.hgp_self_of_linearIndependent`. Packaging for two codes: unit BE-1. The equality `d = min{d₁, d₂}` needs `k₁, k₂ ≥ 1` (E4). |
+| L503: hypergraph products of LDPC codes: constant rate, `d ∈ Θ(√n)` | **done** (graph as hypothesis) | `CSSCode.exists_hgp_tannerCode` (`Stabilizer/QuantumExpander.lean`): `n² + (n−k)²` qubits, `k²` logical qubits, distance linear in `n`, bounded weights, for the Tanner code of any regular spectral expander. Existence of Ramanujan graphs is quoted. |
+| L504: quantum expander codes (Leverrier–Tillich–Zémor; Fawzi–Grospellier–Leverrier) | **restricted** | Construction and a decoder from the classical bit-flip decoder: `CSSCode.exists_hgp_tannerCode_bitFlipCorrection` (`Stabilizer/QuantumExpanderDecoder.lean`). Small-set-flip decoder: unit BE-17. |
+| L505: Kovalev–Pryadko improvements; Zeng–Pryadko higher-dimensional products | **excluded** | Cited only. Iterated products are `BasedComplex.tensor` (`toricComplex`). |
+| L507–508: the hypergraph product is the tensor product of the two complexes (Bravyi–Hastings, Audoux–Couvreur) | **done** | `tensor_twoTerm_css_C_X`, `tensor_twoTerm_css_C_Z`, `tensor_twoTerm_css_numLogical`, `tensor_twoTerm_css_distance` (`Homological.lean`); `F2Complex.toCSS_product` (`ChainComplex.lean`). |
+| L510: distance balancing (Hastings; Evra–Kaufman–Zémor), `[[nm + r_X r, kl, d_X, d_Z d]]` | **open** | Unit BE-10. Printed statement imprecise (E5). |
+| L512–514: Ramanujan complexes, `d_X ∈ Θ(log n)`, `d_Z ∈ Θ(n)`; EKZ codes with `d ≈ √n log n` | **excluded** | Ramanujan complexes; quoted. "`O`" should be "`Ω`" (E6). |
+| L516: Kaufman–Tessler, `d ≈ √n logᵐ n` | **excluded** | Quoted (E6). |
+| L523–526, App. L1018–1029: fiber bundle codes (twisted boundary maps) | **open** | Unit BE-9. Printed boundary map wrong (E10). |
+| L528: twisted toric code | **open** | Units BE-2, BE-9. |
+| L541–542: Hastings–Haah–O'Donnell `k ∈ Θ(n^{3/5}/polylog n)`, `d ∈ Ω(n^{3/5}/polylog n)` | **excluded** | Random base code and random twists. Only the construction and the dimension statement (BE-9) are proposed; the distance proof is probabilistic and large. |
+| L550–554, App. L1042–1052: lifted product from block matrices with commuting blocks; it is a CSS code | **done** | `Stabilizer/PermLift.lean`: `lpHX`, `lpHZ`, `lpHX_mul_lpHZ_transpose` (blocks of `A` commute with blocks of `B`), `CSSCode.liftedProduct`; over a group algebra, `CSSCode.groupLiftedProduct`; hypergraph product at trivial lift: `lpHX_unit_eq_submatrix_hgpHX`, `CSSCode.numLogical_liftedProduct_unit`. The library follows Panteleev–Kalachev; the review's formulas and "collapse" description are wrong (E7, E8). |
+| L555: the lifted product has `ℓ` times fewer physical qubits than the hypergraph product | **done** | `card_liftedProduct` (`(\|nA\|\|mB\| + \|mA\|\|nB\|)·\|G\|`, against `ℓ²` times the same for the hypergraph product of the expanded matrices). The appendix's extension of the claim to logical qubits is false (E9). |
+| L557–558, App. L1066–1067: Panteleev–Kalachev codes: cyclic `ℓ`-lift of an `s`-regular graph with a local code, lifted with `1 + x` | **open** | Unit BE-15. "adjacency matrix of the cycle graph" should be its incidence matrix (E19). |
+| L561–563: Panteleev–Kalachev parameters | **excluded** (full) | Random graph, cover and local code. Construction and parameters under an expansion hypothesis: unit BE-15. Printed parameters wrong (E3). |
+| App. L1064: lifted product as tensor product over `R` | **open** | Unit BE-8. |
+| L573–574: quotient of a classical code by a group acting on bits and checks | **open** | Unit BE-7. |
+| L575–576, App. L1076–1078: balanced product `C ⊗_H D` of codes and of complexes | **open** | Unit BE-7. |
+| L578–580, Fig. 6: balanced product of the 3- and 6-cycles over `ℤ₃` is a `[[12, 2, 3]]` twisted toric code | **open** | Unit BE-2. Checked by machine during the audit: the lifted product over `F₂[ℤ₃]` of `A = (1 + x)` and `B = [[1, x], [1, 1]]` (Panteleev–Kalachev form) has `n = 12`, `k = 2`, `d_X = d_Z = 3`. |
+| Fig. 6 caption: the same code is a fiber bundle code and a lifted product of the two boundary maps | **open** | Units BE-2, BE-8, BE-9. |
+| L584–585: Breuckmann–Eberhardt codes, `k ∈ Θ(n^{4/5})`, `d ∈ Ω(n^{3/5})`, explicit | **open** (under hypothesis) | Unit BE-16; the Ramanujan property of the Lubotzky–Phillips–Sarnak graphs is quoted and enters as a hypothesis. |
+| L601–602: abelian twists are "in some sense" optimal (PK §IV C) | **excluded** | Informal. |
+| L605–607: non-abelian balanced products give linear rate | **open** | Unit BE-16. |
+| L609: open problem (good codes from balanced products of Cayley-graph expander codes) | **excluded** | Open problem. |
+| L611–612: balanced products are symmetric in their factors, so codes isomorphic to their duals arise | **open** | Unit BE-7. |
+| App. L1081–1082: Künneth formula for `C ⊗_G D` when `\|G\|` is odd | **open** | Unit BE-11. The statement is correct (`F₂[G]` is semisimple by Maschke). |
+| App. L1083: abelian group acting freely: balanced product = lifted product | **open** | Unit BE-8. |
+| App. L1085: Cayley graphs of `PGL(2, q)` | **open** (hypothesis) | Unit BE-16 (E12). |
+| L617–620: XYZ product of three classical codes (Leverrier–Apers–Vuillot) | **open** | Unit BE-14 (E20 for the author name). |
+| L621–622: distance possibly `Θ(n^{2/3})`; no lower bounds known | **excluded** | Conjecture. |
+| L623: Chamon code (XYZ product of three repetition codes) encodes `4 gcd(n₁, n₂, n₃)` qubits | **open** | Unit BE-14. |
+| L624: XZZX code under biased noise | **excluded** | Numerical. |
+
+### §5 Other constructions
+
+| Item | Status | Library / reason |
+|---|---|---|
+| L637–641: Bravyi–Hastings random homological products, `[[n, Θ(n), Θ(n)]]` with weights `Θ(√n)` | **excluded** | Probabilistic. Additivity of weights under products (L641) is done: `hammingNorm_row_hgpHX`, `rowWeightLe_hgpHX` (`HGP.lean`). |
+| L644: Hastings, codes from a geometric conjecture | **excluded** | Conditional on a conjecture. |
+| L652–655: Bravyi–Bacon–Shor codes from a binary matrix `A` | **open** | Unit BE-12. The case `A` = all ones is `SubsystemCode.baconShor` (`[[mn, 1, min m n]]`, `Stabilizer/Subsystem.lean`). |
+| L656: `k = rank A`, `d` = least weight of a nonzero vector in the row or column space of `A` | **open** | Unit BE-12. |
+| L658–659: Yoder, `A = G₁ᵀ Q G₂`: `k`, `d = min{d₁, d₂}`, number of qubits | **open** | Unit BE-12. The lower bound on the number of qubits is wrong as printed (E13). |
+| L660–661: optimal scaling for 2D subsystem codes; inherited decoder | **excluded** | Quoted. |
+| §5.3 L668–680: Bacon–Flammia–Harrow–Shi subsystem codes from circuits | **excluded** | Quoted; large. |
+| §5.4 L687–701: Bohdanowicz et al. approximate codes; Movassagh–Ouyang | **excluded** | Non-stabilizer, Hamiltonian spectral gaps; quoted. |
+
+### §6 Challenges and opportunities
+
+| Item | Status | Library / reason |
+|---|---|---|
+| L712: threshold theorem with polylogarithmic overhead | **restricted** | `exists_level_tvDist_le_and_card_le` (`FT/GenericThreshold.lean`): for a tower of levels each reducing the rate `q ↦ c q^{t+1}`, accuracy `ε` with overhead polylogarithmic in `T/ε`. The level-reduction property is a hypothesis there. |
+| L716–719: Gottesman's constant-overhead theorem (a)–(c) | **restricted** | `gottesman_constant_overhead_threshold`, `gottesman_asymptotic_overhead_threshold` (`FT/ConstantOverhead.lean`): for a `GoodLDPCFamily` (rate `R > 0`, row and column weights bounded, super-logarithmic distance, `n(m+1) ≤ γ n(m)` instead of (b)), under local stochastic noise below `(2eΔ)⁻²`, overhead `2κ/R`, or `(1+η)κ/R`. The decoder is minimum weight, analysed by a Peierls argument, not an efficient decoder as in (c); circuit-level extraction in `FT/ConstantOverheadCircuit.lean`. The rate is misprinted (E14). |
+| L724: Fawzi–Grospellier–Leverrier, quantum expander codes satisfy Gottesman's hypotheses | **open** (adversarial part) | Unit BE-17 covers the small-set-flip decoder against adversarial errors; the local stochastic analysis is excluded (large, quoted). |
+| L725–729, L733–735: open problems, remarks | **excluded** | Not statements. |
+| L737–739: Bravyi–König (2D local codes have only Clifford constant-depth gates) | **excluded** | Quoted; would need the cleaning lemma in `D` dimensions and a model of local circuits. |
+| L744–749: code deformation (hyperbolic, Krishna–Poulin), Burton–Browne, Jochym-O'Connor | **excluded** | Quoted. |
+| L753: Iyer–Poulin, optimal decoding is #P-complete | **excluded** | Complexity theory. |
+| L754–772: MWPM, belief propagation, BP+OSD, numerics | **excluded** | Heuristic and numerical. |
+| L774: Sipser–Spielman greedy decoding of expander codes | **done** | `LinearCode.isSyndromeDecoder_bitFlipSyndromeDecoder` (`Stabilizer/QuantumExpanderDecoder.lean`, with `Classical/TannerDecoding.lean`). |
+| L776: Leverrier–Tillich–Zémor small-set-flip decoder | **open** | Unit BE-17. |
+| L777–786: Hastings' local decoder, union-find (Delfosse et al.), Delfosse–Hastings, Kovalev et al. | **excluded** | Quoted; numerical bounds. |
+| L788–792: single-shot decoding | **excluded** | The review reports numerics only. The library has Campbell's framework (`IsSound`, `singleShotDecode`, `Homological.lean`). |
+| §6.4 L797–830: hardware, weight reduction, book embeddings, schedules | **excluded** | Engineering; quoted graph theory. |
+
+### §7 Applications outside quantum error correction
+
+| Item | Status | Library / reason |
+|---|---|---|
+| L839–850: QMA, local Hamiltonian problem, quantum PCP, NLTS, Anshu–Nirkhe | **excluded** | Complexity theory; quoted (E15). |
+| L857–859: Freedman–Hastings manifolds from codes | **excluded** | Geometry; quoted. |
+
+### Appendix A: constructions for chain complexes
+
+| Item | Status | Library / reason |
+|---|---|---|
+| L891–898: chain complex | **done** | `F2ChainComplex`, `BasedComplex` (E16 for the printed identity). |
+| L900–906: `Z_i`, `B_i`, `H_i` | **done** | `F2ChainComplex.cycles`, `boundaries`, `Homology`; `cycles_eq_ker`, `boundaries_eq_range`. |
+| L908–915: cochains, `Z^i`, `B^i`, `H^i` | **done** | `F2ChainComplex.cocycles`, `coboundaries`, `Cohomology`; `dualHomologyEquiv`. |
+| L916–917: `B^i = Z_i^⊥`, nondegenerate pairing of `H_i` and `H^i`, `dim H_i = dim H^i` | **restricted** | `B^i = Z_i^⊥` is `LinearCode.dual_ofGenerator` / `dual_ofCheck` (`Classical/Dual.lean`); the dimensions agree for the interior degrees through the CSS code (`F2ChainComplex.finrank_homology`, `finrank_cohomology`). The pairing itself is not defined. |
+| L919–921: a CSS code at every degree | **done** | `F2ChainComplex.toCSS`, `BasedComplex.css` (E17 for the printed degrees). |
+| L925–954: double complexes and their total complex | **open** | Unit BE-5. |
+| L971–976: `C ⊗ D = Tot(C ⊠ D)`, length `n + m − 1` | **restricted** | `BasedComplex.tensor` is defined directly (cells `Σ` over the antidiagonal); the identification with a total complex is unit BE-5 (E18 for the printed definition). |
+| L978–991: tensor product of two complexes of length two | **done** | `F2Complex.product` (`ChainComplex.lean`: `∂₂ = [I ⊗ ∂_B; ∂_A ⊗ I]`, `∂₁ = [∂_A ⊗ I, I ⊗ ∂_B]`). |
+| L993–1000: hypergraph product check matrices | **done** | `hgpHX`, `hgpHZ`; `tensor_twoTerm_d0`, `tensor_twoTerm_d1_transpose`. The review's matrices are these with the qubit blocks in the other order. |
+| L1002–1004: Künneth formula | **done** | Dimensions, any length: `BasedComplex.betti_tensor_eq`; isomorphisms for two one-step complexes: `F2Complex.homologyProductEquiv`, `cohomologyProductEquiv`. |
+| L1006, Fig. 8: iterated tensor products | **done** | `BasedComplex.toricComplex`, `betti_toricComplex`, `toric3D`, `toric4D`. |
+| L1013, L1070–1072, L1089–1094: topological fiber bundles, balanced products of spaces, the Klein bottle | **excluded** | Topology; the review uses them as motivation. |
+| L1018–1033: fiber bundle codes and `H¹(B ⊗_φ F) = H¹(B)` | **open** | Unit BE-9 (E10, E11). |
+| L1042–1062: lifted product | see §4 | Done in PK's form (E7, E8, E9). |
+| L1076–1085: tensor product over `G`, balanced product complexes, Künneth for odd `\|G\|`, relation to lifted products, `PGL(2, q)` | see §4 | Units BE-7, BE-8, BE-11, BE-16. |
+
+### Summary counts
+
+Counting the table rows above (a "see §4" row is not counted again; Table 1 is not counted):
+**done 28** (two of them "in pieces" or "graph as hypothesis"), **restricted 9**, **open 33**
+(three of them proposed only under a stated hypothesis or for the adversarial part),
+**excluded 37**; 107 rows. Errors found: 21 (E1–E21). Units of work: 19.
+
+## Errors and imprecisions in the source found by the audit
+
+| # | Place | Printed | Correct |
+|---|---|---|---|
+| E1 | §2.2.3, L293 (Fig. 4) | "Four of the faces are adjacent to two edges" | Six. The cellulation has 7 faces: six of weight 2 and one of weight 6 (`6·2 + 6 = 18 = 2·9`, each edge on two faces); the Tanner graph source `shorcodetannertikz.tex` has six weight-2 `Z`-checks and one of weight 6. |
+| E2 | §3.1.1, L343 | "`s` polygons meeting at each edge" | At each vertex (two polygons meet at each edge). Then `rF = sV = 2n` and `k = 2 − χ = (1 − 2/r − 2/s) n + 2`; this holds for every connected closed surface, orientable or not, since `k = dim H₁(Σ; F₂) = 2 − χ`. |
+| E3 | §4.3, L562 and L602; Table 1, L168 | `d ∈ Ω(n^{1−α/2} log n)` (text), `Ω(n^{1−α}/log n)` (table) | `k ∈ Θ(n^α log n)`, `d ∈ Ω(n^{1−α/2}/log n)`, `0 ≤ α < 1` (arXiv:2012.04068, abstract; `α = 0` gives the "almost linear" `Θ(n/log n)`). |
+| E4 | §4.1, L502 | `[[n₁n₂ + r₁r₂, k₁k₂, min{d₁, d₂}]]` | Correct as a lower bound `d ≥ min{d₁, d₂}` always; equality needs `k₁, k₂ ≥ 1` (if `k₁ = 0` the code encodes nothing). |
+| E5 | §4.1, L510 | quantum `[[n, k, d_X, d_Z]]` with `r_X` `X`-checks ⊗ classical `[m, l, d]` with `r` checks is `[[nm + r_X r, kl, d_X, d_Z d]]` | With the qubits `C₁ ⊗ bits ⊕ C₀ ⊗ checks` that the count `nm + r_X r` fixes, Künneth gives `k' = kl + (r_X − rank H_X)(r − rank H)`, which is `kl` only when the `X`-checks or the classical checks are independent; and it is the cohomology (logical `X`) classes that contain `x ⊗ c` with `c` a classical codeword, so the multiplied distance is `d_X`: `d_X' ≥ d_X d`, `d_Z' = d_Z`. This orientation is also the one the next paragraph needs (L513–514: `d_X ∈ Θ(log n)` is the distance to be raised). The labels to be fixed against EKZ (arXiv:2004.07935) in unit BE-10. |
+| E6 | §4.1, L514, L516 | `d ∈ O(√n log n)`, `d ∈ O(√n log(n)^m)` | `Ω` (these are distance records; Kaufman–Tessler's title has `Ω(√n logᵏ n)`). |
+| E7 | §4.3, L551–552; App. A.5, L1054–1060 | the lifted product collapses each `ℓ² × ℓ²` block of the hypergraph product to `ℓ × ℓ` "by adding all of its `ℓ × ℓ` submatrices" | For a block `u ⊗ v` (Kronecker product of `ℓ × ℓ` matrices) the sum of its `ℓ × ℓ` subblocks is `\|u\| · v` (mod 2), where `\|u\|` is the number of ones of `u`: for `I ⊗ b` it is `ℓ b`, zero for even `ℓ`, and for `a ⊗ I` it forgets `a`. The correct collapse is the quotient by the diagonal `ℤ_ℓ`-action, `u ⊗ v ↦ u v` (so `x^a ⊗ x^b ↦ x^{a+b}`). |
+| E8 | App. A.5, L1047–1052 | `H_X = (I_m ⊗_R B, A ⊗_R I_l)`, `H_Z = (A ⊗_R I_k, I_n ⊗_R B)` | The two blocks of `H_X` have `mk` and `nl` rows, which differ in general, and there is no conjugate transpose, so `H_X H_Zᵀ ≠ 0` in general. Panteleev–Kalachev: for `A ∈ R^{m_A × n_A}`, `B ∈ R^{m_B × n_B}`, `H_X = [A ⊗ I_{m_B} \| I_{m_A} ⊗ B]`, `H_Z = [I_{n_A} ⊗ B* \| A* ⊗ I_{n_B}]`, `M*` the conjugate transpose (the transpose of the expanded binary matrix). This is `lpHX`, `lpHZ`. |
+| E9 | App. A.5, L1062 | the numbers of `X`-checks, `Z`-checks and logical qubits are smaller by a factor `ℓ` | True for checks and physical qubits, false for logical qubits: the review's own Fig. 6 code is `[[12, 2, 3]]`, while the hypergraph product of the 3- and 6-cycles is the `3 × 6` toric code `[[36, 2, 3]]`. |
+| E10 | App. A.4, L1023 | second boundary map `(∂_φ, ∂^B_1 ⊗ id_{F₀})` | `(id_{B₀} ⊗ ∂^F_1, ∂_φ)` on `B₀ ⊗ F₁ ⊕ B₁ ⊗ F₀`: `∂_φ` is defined on `B₁ ⊗ F`, and it replaces `∂^B ⊗ id`. For `∂² = 0` each `φ(b¹, b⁰)` must be a chain automorphism of `F` (commute with `∂^F`). |
+| E11 | App. A.4, L1031–1033 | `H¹(B ⊗_φ F) = H¹(B)` when `∂^B_1` is surjective "and technical conditions" | Even with trivial twist, Künneth gives `H¹(B ⊗ F) ≅ H¹(B) ⊗ H⁰(F)` when `∂^B` is surjective; the stated form presumes `H⁰(F) ≅ F₂` (the cyclic repetition fiber of HHO) and twists acting trivially on `H⁰(F)`. |
+| E12 | App. A.6, L1085; §4.4, L584 | Cayley graphs of `PGL(2, q)`, "whose automorphism[s] are exactly this group"; §4.4 says `PSL(2, q)` | The LPS graphs are Cayley graphs of `PSL(2, q)` or `PGL(2, q)` according to a Legendre symbol. The automorphism group of a Cayley graph contains the group acting freely by translations, but is in general larger; the construction needs only the free action. |
+| E13 | §5.2, L659 | the code has between `min{n₁d₂, d₁n₂}` and `n₁n₂` physical qubits | Every nonzero row of `A = G₁ᵀ Q G₂` is a nonzero codeword of `C₂` and there are `s₁` such rows (`s₁` = support size of `C₁`), so `\|A\| ≥ max{s₁d₂, s₂d₁}`, which is `max{n₁d₂, n₂d₁}` when no coordinate of `C₁`, `C₂` is identically zero. Without that assumption the printed bound fails: `C₁ = C₂ = span{110}` gives `A` with 4 ones and `min{n₁d₂, d₁n₂} = 6`. |
+| E14 | §6.1, L717 | constant rate `liminf n_i/k_i = R > 0` | `liminf k_i/n_i = R > 0` (the bound `ηk/R` on physical qubits uses `R` as a rate). |
+| E15 | §7.1, L845 | NLTS: "the energy of any trivial state is below a universal constant" | Every trivial state has energy at least a universal constant (times the number of qubits, above the ground energy). |
+| E16 | App. A.1, L897 | `∂_{i+1} ∂_i = 0` | `∂_i ∂_{i+1} = 0` (as in §2.2.1, L241). |
+| E17 | App. A.1, L920 | `X`-checks, qubits, `Z`-checks correspond to `(i+1)`-, `i`-, `(i−1)`-cells | `(i−1)`-, `i`-, `(i+1)`-cells, since `H_X = ∂_i : C_i → C_{i−1}` (consistent with L300). |
+| E18 | App. A.3, L974–975 | `(C ⊠ D)_{p,q} = C_p ⊗ C_q`, `∂^v = ∂^C ⊗ id`, `∂^h = id ⊗ ∂^D` | `C_p ⊗ D_q`; with `∂^v : E_{p,q} → E_{p,q−1}` (L929), `∂^v = id ⊗ ∂^D` and `∂^h = ∂^C ⊗ id`. |
+| E19 | §4.3, L558 | lifted product with "the adjacency matrix of the cycle graph of size `ℓ`" | The incidence (boundary) matrix `1 + x`, the check matrix of the cyclic repetition code (as in App. L1067); the adjacency matrix is `x + x⁻¹`. |
+| E20 | §4.6, L617 | Leverrier–Alpers–Vuillot | Leverrier–Apers–Vuillot (arXiv:2011.09746; the review's own bibliography has "Apers"). |
+| E21 | L244, L1089, L1087 | `H^i(X)`; `X/H`; families "described in §4.1" | `H^i(C)`; `X/G`; §§4.2–4.4. Typos. |
+
+No paper-gap notes exist yet for these; a unit that formalizes a corrected statement should add
+one under `docs/paper-gaps/` (`be21_<topic>.tex`) and a **Local fix** marker on the declaration.
+
+## Units of work
+
+Ordered by value per cost. Sizes: S (one file, under ~300 lines), M (~300–1000), L (more, or
+needs new infrastructure). "Full proof" means the source theorem with its own hypotheses; where
+only a construction and its parameters under a hypothesis are feasible, the hypothesis is named.
+
+### BE-1. Hypergraph product parameters for two codes; Tanner graph of a CSS code (S)
+
+* **Statements.** (a) If `H₁ : 𝔽₂^{r₁×n₁}`, `H₂ : 𝔽₂^{r₂×n₂}` have linearly independent rows
+  and `kᵢ = dim ker Hᵢ ≥ 1`, `dᵢ = d(ker Hᵢ)`, then `CSSCode.hgp H₁ H₂` has `n₁n₂ + r₁r₂` qubits,
+  `numLogical = k₁k₂`, `xDistance = d₂`, `zDistance = d₁`, `distance = min{d₁, d₂}`; without
+  `kᵢ ≥ 1` the lower bound `min{d₁, d₂} ≤ distance` still holds. (b) For `HX`, `HZ`,
+  `(HX HZᵀ)_{ij} = |N(i) ∩ N(j)| mod 2`, so `HX HZᵀ = 0` iff every `X`-check and `Z`-check share
+  an even number of qubits (three-layer Tanner graph).
+* **Source.** §4.1, L502; §2.2.2, L273–282. Primary: Tillich–Zémor arXiv:0903.0566, Thm 15.
+* **Target.** `FTQCLean/Stabilizer/HGPParameters.lean`.
+* **Builds on.** `CSSCode.numLogical_hgp`, `CSSCode.ofCheck_transpose_eq_bot`,
+  `CSSCode.min_minDist_le_xDistance_hgp`, `min_minDist_le_zDistance_hgp`,
+  `xDistance_hgp_le_right`, `zDistance_hgp_le_left`, `tannerGraph`.
+* **Depends on.** —
+
+### BE-2. The `[[12, 2, 3]]` twisted toric code (S)
+
+* **Statements.** Over `G = ℤ₃` with circulants, the lifted product of `A = (1 + x)` (`1 × 1`,
+  the 3-cycle) and `B = [[1, x], [1, 1]]` (`2 × 2`, the 6-cycle with `ℤ₃` acting by rotation by
+  two steps) has 12 qubits, `numLogical = 2`, `xDistance = zDistance = 3`. The hypergraph product
+  of the 3-cycle and the 6-cycle (`ringRepCheck 3`, `ringRepCheck 6`) has 36 qubits and
+  `numLogical = 2` (the witness for E9).
+* **Source.** §4.4, L578–580 and Fig. 6; App. L1062.
+* **Target.** `FTQCLean/Codes/Quantum/TwistedToric.lean`.
+* **Builds on.** `CSSCode.liftedProduct` / `CSSCode.groupLiftedProduct`, `card_liftedProduct`,
+  `circMatrix` (`BivariateBicycle.lean`), `CSSCode.numLogical_hgp`, `finrank_ofCheck_ringRepCheck`,
+  `finrank_ofCheck_ringRepCheck_transpose`; distances by decision on 12 bits.
+* **Depends on.** — (BE-7, BE-8, BE-9 later identify it as a balanced product and a fiber bundle).
+
+### BE-3. Shor's code on the real projective plane (S)
+
+* **Statements.** A cellulation of `ℝP²` with 3 vertices, 9 edges, 7 faces (six faces of two
+  edges, one of six; each edge on exactly two faces; `χ = 1`), `∂₁∂₂ = 0`; its code (vertex
+  `X`-checks, face `Z`-checks) has the same `C_X`, `C_Z` as `Shor913.code` under the
+  identification of edges with `Fin 3 × Fin 3`; `numLogical = 1`, `distance = 3`.
+* **Source.** §2.2.3, L290–295, Fig. 4 (E1). Primary: Freedman–Meyer, quant-ph/9810055.
+* **Target.** `FTQCLean/Codes/Quantum/ShorProjectivePlane.lean`.
+* **Builds on.** `SurfaceCode.twoComplex`, the `SurfaceCode.Hemicube` pattern
+  (`ClosedSurfaceCodes.lean`), `Shor913.code`.
+* **Depends on.** —
+
+### BE-4. Regular cellulations: `k = (1 − 2/r − 2/s) n + 2` (S)
+
+* **Statements.** For a connected combinatorial map whose faces all have `r` darts and vertices
+  `s` darts: `r|F| = s|V| = 2n` and `r s · numLogical = (rs − 2r − 2s) n + 2rs`; if no edge
+  occurs twice on a face or at a vertex, every `Z`-check has weight `r` and every `X`-check
+  weight `s`. Same count for the non-orientable `twoComplex` case with `k = 2 − χ`.
+* **Source.** §3.1.1, L343–344 (E2).
+* **Target.** `FTQCLean/Codes/Quantum/RegularSurfaceCodes.lean`.
+* **Builds on.** `CombinatorialMap.natCast_numLogical`, `numLogical_eq_two_mul_genus`,
+  `card_darts`, `card_orbits`.
+* **Depends on.** —
+
+### BE-5. Double complexes and total complexes (S–M)
+
+* **Statements.** A double complex over `F₂` (finite bases `E p q`, `∂^v`, `∂^h` with
+  `(∂^v)² = (∂^h)² = 0`, `∂^v∂^h = ∂^h∂^v`); `Tot E` as a `BasedComplex`, `∂² = 0`; the tensor
+  double complex `C ⊠ D` with `(C ⊠ D)_{p,q} = C_p ⊗ D_q`; `BasedComplex.tensor C D ≅ Tot(C ⊠ D)`
+  (isomorphism of based complexes).
+* **Source.** App. A.2–A.3, L925–976 (E18).
+* **Target.** `FTQCLean/Stabilizer/DoubleComplex.lean`.
+* **Builds on.** `BasedComplex`, `BasedComplex.tensor`, `tensorBlock`, `BasedComplex.ChainEquiv`.
+* **Depends on.** —
+
+### BE-6. Stabilizer codes to CSS codes: `[[n, k, d]] ↦ [[4n, 2k, 2d]]` (M)
+
+* **Statements.** Send a one-qubit Pauli to `𝔽₂⁴` by `X ↦ 1100`, `Z ↦ 0110`, `Y ↦ 1010`
+  (linear: `(x, z) ↦ (x, x + z, z, 0)`), blockwise on `n` qubits; the dot product of images is
+  the symplectic form. For a stabilizer `S` let `C` be the span of the images of `S` and of the
+  `n` block vectors `1111`; then `C` is weakly self-dual, `dim C = 2n − k`, the CSS code
+  `CSSCode.ofWeaklySelfDual C` has `4n` qubits, `numLogical = 2k`, and distance `2 d(S)`
+  (a vector of `C^⊥` is even on every block, hence the image of a Pauli of at most half its
+  weight, and it lies in `C` iff that Pauli is in `S`).
+* **Source.** §2.1.1, L208. Primary: Bravyi–Terhal–Leemhuis, arXiv:1004.3791. Full proof feasible.
+* **Target.** `FTQCLean/Stabilizer/MajoranaCSS.lean`.
+* **Builds on.** `CSSCode.ofWeaklySelfDual`, `CSSCode.numLogical_ofWeaklySelfDual_add`,
+  `StabCode` (`hat`, `rank`, `DistGE`), `Symp.form`.
+* **Depends on.** —
+
+### BE-7. Group actions on complexes, quotient codes, balanced products (M)
+
+* **Statements.** A finite group `G` acting on a `BasedComplex` by permutations of the cells
+  commuting with the boundary matrices; the quotient complex `C/G` (cells the orbits,
+  `∂̄([a], [b]) = Σ_{a' ∈ [a]} ∂(a', b)`, independent of `b`), `∂̄² = 0`, and the projection is a
+  chain map; for a free action `|cells_i(C/G)| = |cells_i(C)|/|G|`. The classical quotient code
+  is the case of length two. The balanced product `C ⊗_G D := (C ⊗ D)/G` for the diagonal
+  action `(c, d) ↦ (c g⁻¹, g d)`; its CSS code; `C ⊗_G D ≅ D' ⊗_G C'` for the opposite actions
+  (the symmetry of L611–612).
+* **Source.** §4.4, L573–576, L611–612; App. A.6, L1076–1078. Primary: Breuckmann–Eberhardt,
+  arXiv:2012.09271, §III.
+* **Target.** `FTQCLean/Stabilizer/BalancedProduct.lean`.
+* **Builds on.** `BasedComplex`, `BasedComplex.tensor`, `BasedComplex.css`.
+* **Depends on.** BE-5 (optional).
+
+### BE-8. Balanced product equals lifted product (M)
+
+* **Statements.** For a finite group `G` and matrices `A`, `B` over `F₂[G]`, read as length-two
+  complexes with free right and left `G`-actions, the CSS code of their balanced product equals
+  `CSSCode.groupLiftedProduct` up to a relabelling of qubits and checks; for abelian `G` it is
+  `CSSCode.liftedProduct` with circulant blocks, and the collapse map is `u ⊗ v ↦ u v` (E7). The
+  hypergraph product is the case `G = 1`. Instance: the BE-2 code is the balanced product of the
+  3- and 6-cycles over `ℤ₃`.
+* **Source.** §4.3, L550–555; App. L1064, L1083; Fig. 6 caption.
+* **Target.** `FTQCLean/Stabilizer/BalancedLifted.lean`.
+* **Builds on.** `CSSCode.groupLiftedProduct`, `leftRegMatrix`, `rightRegMatrix`,
+  `leftRegMatrix_mul_rightRegMatrix`, `lpHX_unit_eq_submatrix_hgpHX`.
+* **Depends on.** BE-7; BE-2 for the instance.
+
+### BE-9. Fiber bundle codes (M)
+
+* **Statements.** For one-step complexes `B` (base) and `F` (fiber) and a twist `φ` assigning to
+  each incident pair `(b¹, b⁰)` a chain automorphism of `F`, the complex `B ⊗_φ F` with
+  `∂₂ = (∂_φ; id ⊗ ∂^F)`, `∂₁ = (id ⊗ ∂^F, ∂_φ)` (E10); `∂² = 0`; `φ = 1` gives
+  `BasedComplex.tensor`. If `∂^B` is surjective, `F` is the cycle complex and every twist is a
+  cyclic shift, then `dim H¹(B ⊗_φ F) = dim H¹(B)` (E11). Twisted toric codes as instances,
+  including the BE-2 code as a bundle over the 2-cycle with fiber the 3-cycle.
+* **Source.** §4.2, L523–530; App. A.4, L1018–1033. Primary: Hastings–Haah–O'Donnell,
+  arXiv:2009.03921 (construction and the homology lemma). Their distance bound is
+  probabilistic and is not proposed.
+* **Target.** `FTQCLean/Stabilizer/FiberBundle.lean`.
+* **Builds on.** `BasedComplex`, `BasedComplex.circleComplex`, `betti_tensor_eq`.
+* **Depends on.** BE-5.
+
+### BE-10. Distance balancing (M–L)
+
+* **Statements.** For the complex `C₂ → C₁ → C₀` of a CSS code `[[n, k, d_X, d_Z]]` (`r_X = |C₀|`)
+  and a classical code with check matrix `H : 𝔽₂^{r×m}`, `dim ker H = l`, distance `d`, the CSS
+  code at degree 1 of `C ⊗ A`, `A = (𝔽₂^r → 𝔽₂^m, Hᵀ)`, has `nm + r_X r` qubits,
+  `k' = kl + (r_X − rank H_X)(r − rank H)`, `d_X' ≥ d_X d` and `d_Z' = d_Z` (when `l ≥ 1`), with
+  the orientation fixed against the primary source (E5); LDPC weights bounded by sums.
+* **Source.** §4.1, L510. Primary: Evra–Kaufman–Zémor, arXiv:2004.07935 (tensoring with a
+  classical code); Hastings, arXiv:1611.03790. Full proof feasible.
+* **Target.** `FTQCLean/Stabilizer/DistanceBalancing.lean`.
+* **Builds on.** `BasedComplex.tensor`, `betti_tensor_eq`, `numLogical_css_eq_betti`, the
+  projection argument of `CSSCode.min_minDist_le_xDistance_hgp`.
+* **Depends on.** —
+
+### BE-11. Künneth formula for balanced products of odd order (M–L)
+
+* **Statements.** If `|G|` is odd and `G` acts freely on `C` (right) and `D` (left), then
+  `dim H_n(C ⊗_G D) = Σ_{p+q=n} dim (H_p(C) ⊗_{F₂[G]} H_q(D))`; optionally the isomorphism, and
+  an example with `|G| = 2` where the formula fails.
+* **Source.** App. A.6, L1081–1082. Primary: Breuckmann–Eberhardt, arXiv:2012.09271.
+* **Target.** `FTQCLean/Stabilizer/BalancedKunneth.lean`.
+* **Builds on.** BE-7; Mathlib's Maschke theorem (`Mathlib/RepresentationTheory/Maschke.lean`).
+* **Depends on.** BE-7.
+
+### BE-12. Bravyi–Bacon–Shor codes (M)
+
+* **Statements.** For `A ∈ 𝔽₂^{m₁×m₂}`, qubits at the ones of `A`, gauge group generated by `XX`
+  on consecutive qubits of a column and `ZZ` on consecutive qubits of a row
+  (`SubsystemCode.ofCSS`): `n = |A|`, `numLogical = rank A`, `dressedDistance` = least weight of a
+  nonzero vector of the column space or the row space of `A`. Corollary (Yoder): for generator
+  matrices `G₁ : k × n₁`, `G₂ : k × n₂` of full rank and invertible `Q`, `A = G₁ᵀ Q G₂` gives
+  `k` logical qubits, distance `min{d₁, d₂}`, and `max{s₁d₂, s₂d₁} ≤ |A| ≤ n₁n₂` (E13, with the
+  counterexample). Consistency: `A` all ones is `SubsystemCode.baconShor`.
+* **Source.** §5.2, L652–659. Primary: Bravyi, arXiv:1008.1029; Yoder, arXiv:1901.06319. Full
+  proof feasible.
+* **Target.** `FTQCLean/Stabilizer/BravyiBaconShor.lean`.
+* **Builds on.** `SubsystemCode.ofCSS`, `SubsystemCode.numLogical`, `dressedDistance`,
+  `SubsystemCode.baconShor`.
+* **Depends on.** —
+
+### BE-13. Klein quartic code and a `{5,4}` code (M)
+
+* **Statements.** A connected combinatorial map of type `{7,3}` on 168 darts (the Klein
+  quartic): `n = 84`, `k = 6`; `zDistance = 8`, `xDistance = 4` through
+  `distance_eq_min_systole` and a finite search; one regular `{5,4}` map with its parameters.
+* **Source.** §3.1.1, L345, Fig. 5.
+* **Target.** `FTQCLean/Codes/Quantum/KleinQuartic.lean`.
+* **Builds on.** `CombinatorialMap`, `zDistance_eq_iInf_simpleLoop`,
+  `xDistance_eq_iInf_dualSimpleLoop`.
+* **Depends on.** BE-4.
+
+### BE-14. XYZ product codes and the Chamon code (M–L)
+
+* **Statements.** The XYZ product of three check matrices as a stabilizer (non-CSS) code: the
+  generators commute, qubit count; the Chamon code as the XYZ product of three cyclic
+  repetition codes, and its number of logical qubits `4 gcd(·,·,·)` in the lattice convention of
+  the primary source (on the `2d_x × 2d_y × 2d_z` lattice, `4 gcd(d_x, d_y, d_z)`; the review's
+  "block lengths `n₁, n₂, n₃`" must be matched to it).
+* **Source.** §4.6, L617–623. Primary: Leverrier–Apers–Vuillot, arXiv:2011.09746;
+  Bravyi–Leemhuis–Terhal, arXiv:1006.4871. Full proof feasible; the `gcd` count is the large part.
+* **Target.** `FTQCLean/Stabilizer/XYZProduct.lean`.
+* **Builds on.** `StabCode`, `Pauli`, `ringRepCheck`.
+* **Depends on.** —
+
+### BE-15. Panteleev–Kalachev lifted products of expander codes (L)
+
+* **Statements.** Cyclic `ℓ`-lift of a `Δ`-regular graph by a voltage assignment, Tanner code of
+  the lift with a local code as a matrix over `F₂[ℤ_ℓ]`, lifted product with `1 + x`: CSS code,
+  length, LDPC weights, the lower bound on `k`; distance bounds under the hypothesis that the
+  lifted Tanner code and its dual are expanding in PK's sense. The random existence (and hence
+  the parameters of E3) is excluded.
+* **Source.** §4.3, L557–563; App. L1066–1067. Primary: arXiv:2012.04068, §IV.
+* **Target.** `FTQCLean/Stabilizer/LiftedExpander.lean`.
+* **Builds on.** `CSSCode.liftedProduct`, `LinearCode.tannerCode`,
+  `SimpleGraph.IsSpectralExpander` (`ForMathlib/Combinatorics/ExpanderMixing.lean`).
+* **Depends on.** BE-8 (optional).
+
+### BE-16. Breuckmann–Eberhardt balanced product codes (L)
+
+* **Statements.** Tanner code on a Cayley graph of a finite group with a cyclic subgroup acting
+  freely, balanced product with a cyclic repetition code: length, LDPC weights,
+  `k ∈ Θ(n^{4/5})`, `d ∈ Ω(n^{3/5})`, under the hypothesis that the Cayley graphs form a
+  spectral-expander family (the LPS Ramanujan property is quoted); the dimension count for the
+  non-abelian balanced product of two Tanner codes (`k ∈ Θ(n)`, L605–607).
+* **Source.** §4.4, L584–585, L605–607; App. L1085. Primary: arXiv:2012.09271, §§IV–VI.
+* **Target.** `FTQCLean/Stabilizer/BalancedProductCodes.lean`.
+* **Builds on.** BE-7, BE-8, `LinearCode.tannerCode`, `LeftRightCayley.lean`,
+  `ExpanderMixing.lean`.
+* **Depends on.** BE-7, BE-8 (BE-11 if the dimension count uses it).
+
+### BE-17. Small-set-flip decoder for quantum expander codes (L)
+
+* **Statements.** For the hypergraph product of two codes whose Tanner graphs are left and right
+  vertex expanders with the constants of the primary source, the small-set-flip decoder
+  corrects every error of weight at most `c · min(n_A, n_B)` (adversarial). The local stochastic
+  analysis of Fawzi–Grospellier–Leverrier is excluded.
+* **Source.** §4.1, L504; §6.3, L776; §6.1, L724. Primary: Leverrier–Tillich–Zémor,
+  arXiv:1504.00822, Thm 2; Fawzi–Grospellier–Leverrier, arXiv:1808.03821.
+* **Target.** `FTQCLean/Stabilizer/SmallSetFlip.lean`.
+* **Builds on.** `CSSCode.hgp`, `hgpHX_ne_zero_iff_adj`, `tannerGraph`, `CSSCode.hgpSyndrome_eq`.
+* **Depends on.** BE-1.
+
+### BE-18. Bravyi–Poulin–Terhal in `D` dimensions (L)
+
+* **Statements.** Stabilizer codes on `[L]^D` with generators in cubes of side `w`:
+  `d ≤ w L^{D−1}` and `k d^{2/(D−1)} ≤ c_D(w) n`.
+* **Source.** §3.4, L452. Primary: Bravyi–Poulin–Terhal arXiv:0909.5200; Bravyi–Terhal
+  arXiv:0810.1983. Full proof feasible.
+* **Target.** `FTQCLean/Stabilizer/BPT/LatticeD.lean`.
+* **Builds on.** `Stabilizer/BPT/Correctable.lean`, `Cleaning.lean`, `Tradeoff.lean`,
+  `Lattice.lean`.
+* **Depends on.** —
+
+### BE-19. Tradeoffs for surface codes (L)
+
+* **Statements.** For the code of a connected combinatorial map (and of bounded cellulations):
+  `d² ≤ C n` (Fetaya) and `k d² ≤ C (log k)² n` (Delfosse), with explicit constants.
+* **Source.** §3.4, L449–450. Primary: Delfosse arXiv:1301.6588; Fetaya, J. Math. Phys. 53
+  (2012) 062202. Full proof feasible (combinatorial).
+* **Target.** `FTQCLean/Codes/Quantum/SurfaceTradeoff.lean`.
+* **Builds on.** `CombinatorialMap.distance_eq_min_systole`, `numLogical_eq_two_mul_genus`,
+  `BoundedSurface.Cellulation.distance_eq`.
+* **Depends on.** BE-4 (optional).
+
+### Dependencies
+
+BE-4 → BE-13; BE-5 → BE-7 (optional), BE-9; BE-7 → BE-8, BE-11, BE-16; BE-8 → BE-15
+(optional), BE-16; BE-1 → BE-17; BE-2 is identified with a balanced product in BE-8 and a
+fiber bundle in BE-9. All other units are independent.
+
+### Feasibility of the cited results
+
+| Result | Full proof | Proposed |
+|---|---|---|
+| Distance balancing (Hastings; EKZ) | feasible | full (BE-10) |
+| Bravyi–Terhal–Leemhuis `[[4n, 2k, 2d]]` | feasible | full (BE-6) |
+| Bravyi, Yoder (BBS) | feasible | full (BE-12) |
+| Balanced product construction, Künneth for odd `\|G\|` (BE) | feasible | full (BE-7, BE-11) |
+| BE codes `Θ(n^{4/5})`, `Ω(n^{3/5})` | needs the LPS Ramanujan property (deep) | construction + parameters under a spectral hypothesis (BE-16) |
+| Panteleev–Kalachev almost linear distance | random lifts | construction + parameters under PK's expansion hypothesis (BE-15) |
+| Hastings–Haah–O'Donnell | random twists | construction + homology only (BE-9) |
+| Leverrier–Tillich–Zémor small-set-flip | feasible | adversarial theorem (BE-17) |
+| Bravyi–Poulin–Terhal, any `D` | feasible | full (BE-18) |
+| Fetaya, Delfosse | feasible | full (BE-19) |
+| Chamon `k = 4 gcd` | feasible | full (BE-14) |
+| EKZ / Kaufman–Tessler Ramanujan complexes, Guth–Lubotzky, FML, Haah | no (deep geometry or open) | excluded |
+| Bravyi–Hastings random products, Bohdanowicz et al., Bacon et al. | no (probabilistic, large) | excluded |
