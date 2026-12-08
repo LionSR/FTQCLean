@@ -113,7 +113,8 @@ private theorem propagate_one (d : Direction) : propagate d (1 : Pauli (Wire L))
     rcases w with a | e <;> simp [act]
   exact GenPauli.ext_iff.mpr ⟨h _, h _, rfl⟩
 
-private def later : Direction → List Direction
+/-- Remaining CNOT matchings after an insertion on the specified gate outputs. -/
+def later : Direction → List Direction
   | .east => [.north, .south, .west]
   | .north => [.south, .west]
   | .south => [.west]
@@ -254,7 +255,7 @@ private theorem prep_frame (w : Wire L) (Q : Pauli Unit) :
     (Fault.prep w Q).insert.finalFrame = tailPauli schedule (sitePauli w Q) := by
   simp [Insertions.finalFrame, frameAfter, Fault.insert, quiet, schedule, tailPauli]
 
-private theorem quiet_frame : (quiet L).finalFrame = 1 := by
+theorem quiet_frame : (quiet L).finalFrame = 1 := by
   simp [Insertions.finalFrame, frameAfter, quiet, schedule, propagate_one]
 
 theorem quiet_output : (quiet L).output = 1 := by
@@ -266,6 +267,31 @@ theorem quiet_flip : (quiet L).flip = 0 := by
   change 0 + readFlip (quiet L).finalFrame = 0
   rw [quiet_frame, zero_add]
   funext a; cases a <;> rfl
+
+private theorem tail_component (s : Sector) (ds : List Direction) (P : Pauli (Wire L)) :
+    s.component (tailPauli ds P) = ds.foldl (fun u d => act s d u) (s.component P) := by
+  induction ds generalizing P with
+  | nil => rfl
+  | cons d ds ih =>
+    change s.component (tailPauli ds (propagate d P)) = _
+    rw [ih]
+    cases s <;> rfl
+
+theorem prep_frame_component (s : Sector) (w : Wire L) (Q : Pauli Unit) :
+    s.component (Fault.prep w Q).insert.finalFrame =
+      schedule.foldl (fun u d => act s d u) (Pi.single w (s.component Q ())) := by
+  rw [prep_frame, tail_component, component_site]
+
+theorem cnot_frame_component (s : Sector) (d : Direction) (a : Anc L) (Q : Pauli Bool) :
+    s.component (Fault.cnot d a Q).insert.finalFrame =
+      (later d).foldl (fun u j => act s j u)
+        (Pi.single (.inl a) (s.component Q false) +
+          Pi.single (.inr (partner d a)) (s.component Q true)) := by
+  rw [cnot_frame, tail_component]
+  congr 1
+  funext w
+  rcases w with b | e <;> cases s <;>
+    simp [cellPauli, seed, Sector.component, Pi.single_apply]
 
 private theorem oneEach_zero (hL : 2 ≤ L) : OneEach (0 : Edge L → F2) := by
   have : NeZero L := ⟨by omega⟩
