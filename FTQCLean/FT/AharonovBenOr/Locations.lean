@@ -70,8 +70,8 @@ theorem card_support {m r : Nat} (x : Labels m r) :
   classical
   induction r with
   | zero =>
-      cases x <;> simp [get, Labels.weight]
-      exact Fintype.card_unit
+      have hunit : Fintype.card (Address m 0) = 1 := Fintype.card_unit
+      cases x <;> simp [get, Labels.weight, hunit]
   | succ r ih =>
       have h := Finset.sum_boole (R := ℕ) (fun a : Address m (r + 1) =>
         get x a = true) univ
@@ -119,7 +119,8 @@ theorem hasLocalBound_of_stochastic {L : Type} [Fintype L] [DecidableEq L]
     HasLocalBound w (Address.faultLabels loc) η := by
   classical
   intro s
-  simpa [eventMass, ← Address.support_subset_iff loc s] using h.sum_superset_le (Address.support loc s)
+  simpa [eventMass, ← Address.support_subset_iff loc s] using
+    h.sum_superset_le (Address.support loc s)
 
 /-- The circuit bound uses the original fault set law directly and applies
 to a correlated family of rectangles. -/
