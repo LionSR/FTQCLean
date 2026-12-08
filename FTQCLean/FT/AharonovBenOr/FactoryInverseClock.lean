@@ -265,7 +265,8 @@ theorem recordBranch_selectedScalar (α : W) (ha : Function.Injective α)
 
 -- Unlike reference-side operators, these are still active at the
 -- paired copy or selection stages. Preserve the labelled probe pair.
-private noncomputable def payloadOnRest (B : Matrix W W ℂ)
+/-- Extend an operator on the spare and paired probe words over the inverse complement. -/
+noncomputable def payloadOnRest (B : Matrix W W ℂ)
     (P : Matrix (Probe I p) (Probe I p) ℂ) : Matrix Rest Rest ℂ :=
   ((B ⊗ₖ P) ⊗ₖ (1 : Matrix TRef TRef ℂ)).submatrix (restLayout p) (restLayout p)
 
@@ -293,7 +294,8 @@ private theorem payloadOnRest_reindex (B : Matrix W W ℂ)
   simp only [hx, hy, Prod.mk.injEq]
   by_cases ha : a = c <;> by_cases hr : r = s <;> simp [ha, hr]
 
-private noncomputable def spareWait (j : I) (K : DitOp) : Matrix Rest Rest ℂ :=
+/-- The same physical spare dit in the inverse complement. -/
+noncomputable def spareWait (j : I) (K : DitOp) : Matrix Rest Rest ℂ :=
   payloadOnRest p (ManyBody.placeAt (X := fun _ : I => ZMod p) j K) 1
 
 /-- Exact physical spare-wire idle through the inverse layer, before
@@ -327,7 +329,8 @@ theorem spareBranch_resolve [Nonempty I] (α : W) (ha : Function.Injective α)
   rw [← FactoryTailChronology.waitingBranch_at_input p C D c, hr]
   rfl
 
-private noncomputable def probeWait (q : Bool × I) (K : DitOp) : Matrix Rest Rest ℂ :=
+/-- The same labelled physical probe source in the inverse complement. -/
+noncomputable def probeWait (q : Bool × I) (K : DitOp) : Matrix Rest Rest ℂ :=
   payloadOnRest p 1 (ManyBody.placeAt (X := fun _ : Bool × I => ZMod p) q K)
 
 omit [DecidableEq I] [Fintype R] in

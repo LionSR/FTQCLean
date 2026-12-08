@@ -108,6 +108,7 @@ import FTQCLean.FT.AharonovBenOr.FactoryTailChronology
 import FTQCLean.FT.AharonovBenOr.FactoryPreliminaryChronology
 import FTQCLean.FT.AharonovBenOr.FactoryFrontierClock
 import FTQCLean.FT.AharonovBenOr.FactoryInverseClock
+import FTQCLean.FT.AharonovBenOr.FactoryEarlyLifetimes
 import FTQCLean.FT.AharonovBenOr.FifthAcceptance
 import FTQCLean.FT.AharonovBenOr.PrivateReports
 import FTQCLean.FT.AharonovBenOr.JointExtractionFault
