@@ -24,20 +24,30 @@ variable {L T : ℕ}
 /-- The repeated-measurement circuit orders the physical stars by their lattice coordinates. -/
 def stars (hL : 2 ≤ L) (i : Fin (L * L)) := checks hL (.inl (finProdFinEquiv.symm i))
 
-/-- Flatten the complete physical record in the order of `repeatMeasCircuit`. -/
-def circuitRecord (hL : 2 ≤ L) (f : History L T)
-    (m : Fin (repeatMeasCircuit (stars hL) (T + 2)).numMeas) : F2 :=
-  let p := finProdFinEquiv.symm (Fin.cast (numMeas_repeatMeasCircuit _ _) m)
-  record f p.1 (finProdFinEquiv.symm p.2)
+/-- Flatten a family of round records in the measurement order of `repeatMeasCircuit`. -/
+def flattenRecord {ι : Type*} {r n : ℕ} (M : Fin r → Pauli ι) (bits : Fin n → Fin r → F2)
+    (m : Fin (repeatMeasCircuit M n).numMeas) : F2 :=
+  let p := finProdFinEquiv.symm (Fin.cast (numMeas_repeatMeasCircuit M n) m)
+  bits p.1 p.2
 
-theorem circuitRecord_at (hL : 2 ≤ L) (f : History L T) (t : Fin (T + 2)) (i : Fin (L * L)) :
-    circuitRecord hL f (repeatMeasFin (stars hL) t i) = record f t (finProdFinEquiv.symm i) := by
-  have h : Fin.cast (numMeas_repeatMeasCircuit _ _) (repeatMeasFin (stars hL) t i) =
+@[simp] theorem flattenRecord_at {ι : Type*} {r n : ℕ} (M : Fin r → Pauli ι)
+    (bits : Fin n → Fin r → F2) (t : Fin n) (i : Fin r) :
+    flattenRecord M bits (repeatMeasFin M t i) = bits t i := by
+  have h : Fin.cast (numMeas_repeatMeasCircuit _ _) (repeatMeasFin M t i) =
       finProdFinEquiv (t, i) := by
     apply Fin.ext
     change _ * _ + _ = _ + _ * _
     ac_rfl
-  simp only [circuitRecord, h, Equiv.symm_apply_apply]
+  simp only [flattenRecord, h, Equiv.symm_apply_apply]
+
+/-- Flatten the complete star record for the circuit. -/
+def circuitRecord (hL : 2 ≤ L) (f : History L T) :
+    Fin (repeatMeasCircuit (stars hL) (T + 2)).numMeas → F2 :=
+  flattenRecord (stars hL) fun t i => record f t (finProdFinEquiv.symm i)
+
+theorem circuitRecord_at (hL : 2 ≤ L) (f : History L T) (t : Fin (T + 2)) (i : Fin (L * L)) :
+    circuitRecord hL f (repeatMeasFin (stars hL) t i) = record f t (finProdFinEquiv.symm i) :=
+  flattenRecord_at _ _ _ _
 
 /-- Applying the library circuit detector matrix to these records gives the toric
 spacetime boundary, with exactly the same time and check labels. -/
