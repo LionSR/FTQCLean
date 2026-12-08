@@ -35,6 +35,7 @@ import FTQCLean.Codes.Quantum.ReedMuller
 import FTQCLean.Codes.Quantum.Small
 import FTQCLean.Codes.Quantum.SurfaceCodes
 import FTQCLean.Codes.Quantum.SurfaceSeamMerge
+import FTQCLean.Codes.Quantum.SurfaceSeamSplitChannel
 import FTQCLean.Codes.Quantum.ToricCircuitDistance
 import FTQCLean.Codes.Quantum.ToricDestructiveReadout
 import FTQCLean.Codes.Quantum.ToricDetectorMatching

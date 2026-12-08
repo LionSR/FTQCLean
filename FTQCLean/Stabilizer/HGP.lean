@@ -1150,7 +1150,7 @@ row `i` checks the adjacent pair of bits `(i, i + 1)`. -/
 def openRepCheck (m : ℕ) : Matrix (Fin m) (Fin (m + 1)) F2 :=
   Matrix.of fun i j => if j.val = i.val ∨ j.val = i.val + 1 then 1 else 0
 
-private theorem openRepCheck_mulVec_apply (m : ℕ) (x : Fin (m + 1) → F2) (i : Fin m) :
+theorem openRepCheck_mulVec_apply (m : ℕ) (x : Fin (m + 1) → F2) (i : Fin m) :
     (openRepCheck m *ᵥ x) i = x i.castSucc + x i.succ := by
   simp only [Matrix.mulVec, dotProduct, openRepCheck, Matrix.of_apply]
   have hne : i.castSucc ≠ i.succ := by
