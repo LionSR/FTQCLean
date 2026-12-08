@@ -709,11 +709,31 @@ result for the listed initializers via their exact gate substitutions.
 \leanid{Initializer.step_mem} verifies the matching allocation label
 in the native chronological list.
 
-The correction used to identify this logical factor has ideal supplied
-targets and ideal coherent feedback. The initializer contracts cover
-the declared allocations at positive degree. The clocked idles inherit
-the selected-output contract through their exact branch equalities.
-This result concerns the in-circuit factory and its retained fallback.
+\noindent\leanid{FactoryNativeRecovery.active_at}\\
+\leanid{FactoryNativeRecovery.wait_at}\\
+These theorems cover the original declared quantum locations. The native gate index uses the exact list cut,
+including repeated gates in one lane. The initializer index keeps the
+original position and identifies its matching allocation. The terminal
+readout replacement is inserted before its own projector while the
+other physical projections keep their original report. An operator
+on a retained nonselected wire combines complete selected slices.
+On a selected wire the terminal insertion contributes one site of
+error. The selected first physical output may be the fifth resource
+after rejection.
+
+\noindent\leanid{FactoryNativeRecovery.decoded_logicalZero} applies
+the ideal coherent correction and then the adjoint of the polynomial
+label encoder. For $m=3d+1$ and $d\geq 2$, the resulting amplitude
+vanishes at every nonzero logical label. The zero-label coefficient
+keeps all retained records, both syndrome words and the arbitrary
+finite live reference. This holds for each fixed unnormalized
+report and environment component, including zero-amplitude branches.
+
+The correction uses ideal supplied targets, ideal feedback and an
+ideal code-space label adjoint. The theorem concerns the declared
+serial factory with one faulty quantum location. Noise in a compiled
+correction circuit, faults in already classical reports, and delays
+outside this clock are separate obligations.
 
 \section*{Source}
 D.~Aharonov and M.~Ben-Or, \emph{Fault-Tolerant Quantum Computation with
