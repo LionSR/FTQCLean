@@ -85,8 +85,9 @@ theorem mem_ofClassical {C : LinearCode F2 ι} {P : Pauli ι} :
 
 /-- **The rows of a parity check matrix give generators** `Z_1^{H_{i,1}} ⋯ Z_n^{H_{i,n}}` of
 the stabilizer of the code `ker H` (Trivedi, NAT3045 (2026), Part 1, Section 4.1). -/
-theorem ofClassical_ofCheck_isGeneratedBy [Fintype κ] (H : Matrix κ ι F2) :
+theorem ofClassical_ofCheck_isGeneratedBy [Finite κ] (H : Matrix κ ι F2) :
     (ofClassical (LinearCode.ofCheck H)).IsGeneratedBy fun i ↦ ofZ (H.row i) := by
+  have := Fintype.ofFinite κ
   have h0 : (0 : Matrix Empty ι F2) * Hᵀ = 0 := by
     ext i
     exact i.elim
@@ -135,7 +136,7 @@ theorem codeSpace_ofClassical [DecidableEq ι] (C : LinearCode F2 ι) :
 /-- **The quantum syndrome of a bit flip is the classical syndrome**: `X^e` commutes with the
 generator `Z^{H_i}` exactly when the bit `i` of `H e` vanishes (Trivedi, NAT3045 (2026), Part 1,
 Section 4.1, and Section 3.2 for the classical syndrome). -/
-theorem commute_ofX_ofZ_row_iff [Fintype κ] (H : Matrix κ ι F2) (e : ι → F2) (i : κ) :
+theorem commute_ofX_ofZ_row_iff (H : Matrix κ ι F2) (e : ι → F2) (i : κ) :
     Commute (ofX e : Pauli ι) (ofZ (H.row i)) ↔ (H *ᵥ e) i = 0 := by
   rw [CSSCode.commute_ofX_ofZ_iff, dotProduct_comm]
   rfl

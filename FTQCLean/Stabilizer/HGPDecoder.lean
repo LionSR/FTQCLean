@@ -118,7 +118,7 @@ theorem vecMul_hgpHZ (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) (
       simp [hi']
     · simp
 
-omit [DecidableEq r₁] [DecidableEq n₁] [DecidableEq r₂] [DecidableEq n₂] in
+omit [Fintype κ] [DecidableEq r₁] [DecidableEq n₁] [DecidableEq r₂] [DecidableEq n₂] in
 /-- Every column of `E_v M` has weight at most the weight of `e`: it is supported on the nonzero
 rows of `E_v` (Trivedi, NAT7038 (2026), HGP notes, proof of Lemma 3.1). -/
 theorem hammingNorm_col_hgpVBlock_mul_le (e : (n₁ × n₂) ⊕ (r₁ × r₂) → F2)
@@ -202,5 +202,97 @@ theorem add_hgpZDecoder_mem_C_Z {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂
   · simp only [Sum.elim_inr, Pi.add_apply]
     rw [← hC]
     rfl
+
+/-- **The decoder of `X` errors of Lemma 3.1** (Trivedi, NAT7038 (2026), HGP notes, proof of
+Lemma 3.1, "a similar analysis can be performed for `X` errors"). It is the decoder of `Z` errors
+of `CSSCode.hgp H₂ H₁`, transported along the exchange of the two factors: from the `Z`-syndrome
+`s`, decode with the classical decoder `D` of `H₂` and the data `G`, `P`, `R` of `H₁`. -/
+def hgpXDecoder (D : (r₂ → F2) → n₂ → F2) (G : Matrix n₁ r₁ F2) (P : Matrix n₁ κ F2)
+    (R : Matrix κ n₁ F2) (s : n₁ × r₂ → F2) : (n₁ × n₂) ⊕ (r₁ × r₂) → F2 :=
+  hgpZDecoder D G P R (s ∘ Prod.swap) ∘ hgpSwapEquiv r₁ n₁ r₂ n₂
+
+/-- **Trivedi, NAT7038 (2026), HGP notes, Lemma 3.1 (the `X` errors).** Let `D` be a decoder of
+`H₂` correcting every error of weight at most `t`, and let `H₁ G = 1`, `H₁ P = 0` and
+`G H₁ + P R = 1`. For every `X` error `e` of weight at most `t`, the residual `e + ê` of the
+decoded error `ê = hgpXDecoder D G P R (H_Z e)` lies in the `X` stabilizer space of
+`CSSCode.hgp H₁ H₂`. -/
+theorem add_hgpXDecoder_mem_C_X {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2} {t : ℕ}
+    {D : (r₂ → F2) → n₂ → F2} (hD : LinearCode.IsSyndromeDecoder H₂ {x | hammingNorm x ≤ t} D)
+    {G : Matrix n₁ r₁ F2} {P : Matrix n₁ κ F2} {R : Matrix κ n₁ F2} (hG : H₁ * G = 1)
+    (hP : H₁ * P = 0) (hPR : G * H₁ + P * R = 1) {e : (n₁ × n₂) ⊕ (r₁ × r₂) → F2}
+    (he : hammingNorm e ≤ t) :
+    e + hgpXDecoder D G P R (hgpHZ H₁ H₂ *ᵥ e) ∈ (CSSCode.hgp H₁ H₂).C_X := by
+  obtain ⟨σ, hσ⟩ : ∃ σ, σ = hgpSwapEquiv r₁ n₁ r₂ n₂ := ⟨_, rfl⟩
+  have he' : hammingNorm (e ∘ σ.symm) ≤ t := by rwa [hammingNorm_comp_equiv]
+  have hs : (hgpHZ H₁ H₂ *ᵥ e) ∘ Prod.swap = hgpHX H₂ H₁ *ᵥ (e ∘ σ.symm) := by
+    rw [hgpHZ_eq_submatrix_hgpHX, submatrix_mulVec_equiv, hσ]
+    funext p
+    simp
+  have h := add_hgpZDecoder_mem_C_Z hD hG hP hPR he'
+  rw [← hs, hgp, ofCheck_C_Z, LinearCode.mem_ofGenerator] at h
+  obtain ⟨c, hc⟩ := h
+  rw [hgp, ofCheck_C_X, LinearCode.mem_ofGenerator]
+  refine ⟨c ∘ Prod.swap, ?_⟩
+  rw [hgpHX_eq_submatrix_hgpHZ, ← Equiv.coe_prodComm, submatrix_vecMul_equiv, ← hσ]
+  have hc' : (c ∘ ⇑(Equiv.prodComm r₁ n₂)) ∘ ⇑(Equiv.prodComm r₁ n₂).symm = c := by
+    funext p
+    simp
+  rw [hc', hc, hgpXDecoder, ← hσ]
+  funext q
+  simp
+
+/-- A matrix with linearly independent rows has a right inverse `G`, and `P = 1 - G H`,
+`R = 1` satisfy `H P = 0` and `G H + P R = 1` (Trivedi, NAT7038 (2026), HGP notes, eq. (3.2) and
+the identities after it). -/
+theorem exists_rightInverse_data {r n : Type*} [Fintype r] [Fintype n] [DecidableEq r]
+    [DecidableEq n] {H : Matrix r n F2} (hH : LinearIndependent F2 H.row) :
+    ∃ G : Matrix n r F2, H * G = 1 ∧ H * (1 - G * H) = 0 ∧ G * H + (1 - G * H) * 1 = 1 := by
+  obtain ⟨G, hG⟩ := mulVec_surjective_iff_exists_right_inverse.1 hH.mulVec_surjective
+  refine ⟨G, hG, ?_, by rw [Matrix.mul_one, add_sub_cancel]⟩
+  rw [Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, hG, Matrix.one_mul, sub_self]
+
+/-- **Trivedi, NAT7038 (2026), HGP notes, Lemma 3.1.** Let `CSSCode.hgp H H` be the hypergraph
+product of the code checked by `H` with itself, where `H` has full row rank, and let `D` be a
+decoder of `H` correcting every error of weight at most `t` (`D (H e) = e` when `|e| ≤ t`).
+Then there are decoders of the `X`-syndromes and of the `Z`-syndromes that also correct every
+error of weight at most `t`: the decoded error differs from the actual one by a stabilizer. -/
+theorem exists_hgp_decoders {r n : Type*} [Fintype r] [Fintype n] [DecidableEq r]
+    [DecidableEq n] {H : Matrix r n F2} (hH : LinearIndependent F2 H.row) {t : ℕ}
+    {D : (r → F2) → n → F2} (hD : LinearCode.IsSyndromeDecoder H {x | hammingNorm x ≤ t} D) :
+    ∃ (decZ : (r × n → F2) → (n × n) ⊕ (r × r) → F2)
+      (decX : (n × r → F2) → (n × n) ⊕ (r × r) → F2),
+      (∀ e, hammingNorm e ≤ t → e + decZ (hgpHX H H *ᵥ e) ∈ (CSSCode.hgp H H).C_Z) ∧
+      ∀ e, hammingNorm e ≤ t → e + decX (hgpHZ H H *ᵥ e) ∈ (CSSCode.hgp H H).C_X := by
+  obtain ⟨G, hG, hP, hPR⟩ := exists_rightInverse_data hH
+  exact ⟨hgpZDecoder D G (1 - G * H) 1, hgpXDecoder D G (1 - G * H) 1,
+    fun e he ↦ add_hgpZDecoder_mem_C_Z hD hG hP hPR he,
+    fun e he ↦ add_hgpXDecoder_mem_C_X hD hG hP hPR he⟩
+
+/-- **Trivedi, NAT7038 (2026), HGP notes, Lemma 3.1 (Pauli form).** Under the hypotheses of
+Lemma 3.1, there is a correction, a function of the measured syndrome, that undoes every Pauli
+error `E` whose `X` part and `Z` part have weight at most `t`: applied to `E |ψ⟩` it returns
+`|ψ⟩` up to a global phase, for every code state `|ψ⟩` of `CSSCode.hgp H H`. -/
+theorem exists_hgpCorrection {r n : Type*} [Fintype r] [Fintype n] [DecidableEq r]
+    [DecidableEq n] {H : Matrix r n F2} (hH : LinearIndependent F2 H.row) {t : ℕ}
+    {D : (r → F2) → n → F2} (hD : LinearCode.IsSyndromeDecoder H {x | hammingNorm x ≤ t} D) :
+    ∃ corr : ((r × n) ⊕ (n × r) → F2) → Pauli ((n × n) ⊕ (r × r)),
+      ∀ E : Pauli ((n × n) ⊕ (r × r)), hammingNorm E.x ≤ t → hammingNorm E.z ≤ t →
+        ∀ ψ ∈ (CSSCode.hgp H H).toStabCode.codeSpace, ∃ k : ZMod 4,
+          Pauli.toMatrix (corr (Pauli.syndrome (checkGenerators (hgpHX H H) (hgpHZ H H)) E)) *ᵥ
+            (Pauli.toMatrix E *ᵥ ψ) = Complex.I ^ k.val • ψ := by
+  obtain ⟨decZ, decX, hZ, hX⟩ := exists_hgp_decoders hH hD
+  refine ⟨fun s ↦ Pauli.ofZ (decZ (s ∘ Sum.inl)) * Pauli.ofX (decX (s ∘ Sum.inr)),
+    fun E hEx hEz ψ hψ ↦ ?_⟩
+  have hmem : (Pauli.ofZ (decZ (hgpHX H H *ᵥ E.z)) * Pauli.ofX (decX (hgpHZ H H *ᵥ E.x)) *
+      E).toSymp ∈ (CSSCode.hgp H H).toStabCode.hat := by
+    rw [mem_hat_toStabCode]
+    simp only [GenPauli.toSymp_mul, map_add, GenPauli.x_toSymp, GenPauli.z_toSymp,
+      GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofZ_x, GenPauli.ofZ_z, zero_add, add_zero]
+    exact ⟨add_comm E.x _ ▸ hX E.x hEx, add_comm E.z _ ▸ hZ E.z hEz⟩
+  obtain ⟨k, hk⟩ := StabCode.exists_toMatrix_mulVec_eq_of_toSymp_mem_hat hmem hψ
+  refine ⟨k, ?_⟩
+  rw [syndrome_checkGenerators]
+  rw [map_mul, ← Matrix.mulVec_mulVec] at hk
+  exact hk
 
 end CSSCode
