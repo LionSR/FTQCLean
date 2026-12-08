@@ -54,6 +54,7 @@ import FTQCLean.Clifford.Frame
 import FTQCLean.Clifford.Gate
 import FTQCLean.Clifford.Generation
 import FTQCLean.Clifford.Hierarchy
+import FTQCLean.Clifford.HierarchyCount
 import FTQCLean.Clifford.HierarchyLevels
 import FTQCLean.Clifford.LogicalEncoder
 import FTQCLean.Clifford.Matrix.Encoder
@@ -76,6 +77,7 @@ import FTQCLean.Codes.Classical.Hamming743
 import FTQCLean.Codes.Classical.HammingGF4
 import FTQCLean.Codes.Classical.Rate
 import FTQCLean.Codes.Classical.Small
+import FTQCLean.Codes.Quantum.BinaryHamming
 import FTQCLean.Codes.Quantum.BoundedSurfaceCodes
 import FTQCLean.Codes.Quantum.CSSExamples
 import FTQCLean.Codes.Quantum.CSSReindex
@@ -84,6 +86,7 @@ import FTQCLean.Codes.Quantum.Code422ErasureCircuit
 import FTQCLean.Codes.Quantum.Code422ErasureRecovery
 import FTQCLean.Codes.Quantum.Cube832Gates
 import FTQCLean.Codes.Quantum.Distillation
+import FTQCLean.Codes.Quantum.DistillationCostBound
 import FTQCLean.Codes.Quantum.DistillationHilbert
 import FTQCLean.Codes.Quantum.FiveQubitFacts
 import FTQCLean.Codes.Quantum.GHZ
@@ -207,6 +210,10 @@ import FTQCLean.Crypto.QKD
 import FTQCLean.Crypto.SecretSharing
 import FTQCLean.Crypto.VerifiableSharing
 import FTQCLean.FT.AFT
+import FTQCLean.FT.AFTCircuit
+import FTQCLean.FT.AFTConsistency
+import FTQCLean.FT.AFTFrame
+import FTQCLean.FT.AFTTransversalSpread
 import FTQCLean.FT.AharonovBenOr.AlphabetBasis
 import FTQCLean.FT.AharonovBenOr.AlphabetMajority
 import FTQCLean.FT.AharonovBenOr.AlphabetReadout
@@ -393,6 +400,7 @@ import FTQCLean.FT.Counting.ToricSpacetimePathThreshold
 import FTQCLean.FT.Counting.ToricSpacetimePeierls
 import FTQCLean.FT.Counting.ToricSpacetimePolygon
 import FTQCLean.FT.Counting.ToricSpacetimeWitness
+import FTQCLean.FT.Counting.ToricTimeBoundaryThreshold
 import FTQCLean.FT.Decoding.IntegerProgram
 import FTQCLean.FT.DynamicalDecoupling
 import FTQCLean.FT.EastinKnill
@@ -428,6 +436,8 @@ import FTQCLean.FT.Gadget.DistThreeChain
 import FTQCLean.FT.Gadget.EffectiveChain
 import FTQCLean.FT.Gadget.EncodedChain
 import FTQCLean.FT.Gadget.ExRec
+import FTQCLean.FT.Gadget.HilbertVerifiedCatPost
+import FTQCLean.FT.Gadget.PostselectedCat
 import FTQCLean.FT.Gadget.PostselectedPrep
 import FTQCLean.FT.Gadget.ShorEC
 import FTQCLean.FT.Gadget.ShorECGadget
@@ -438,6 +448,7 @@ import FTQCLean.FT.Gadget.TransversalGate
 import FTQCLean.FT.Gadget.TransversalMeas
 import FTQCLean.FT.Gadget.UnitaryDecoder
 import FTQCLean.FT.Gadget.UnitaryReg
+import FTQCLean.FT.Gadget.VerifiedCatPost
 import FTQCLean.FT.Gadget.VerifiedPrep
 import FTQCLean.FT.Gadgets
 import FTQCLean.FT.GateTeleportation
@@ -675,6 +686,7 @@ import FTQCLean.FT.Tower.CSS.Logical
 import FTQCLean.FT.Tower.CSS.NumCert
 import FTQCLean.FT.Tower.CSS.NumData
 import FTQCLean.FT.Tower.Certificate
+import FTQCLean.FT.Tower.CertificateT
 import FTQCLean.FT.Tower.Circuit
 import FTQCLean.FT.Tower.Coherent
 import FTQCLean.FT.Tower.Compile
@@ -860,6 +872,7 @@ import FTQCLean.Stabilizer.BalancedProduct
 import FTQCLean.Stabilizer.Basic
 import FTQCLean.Stabilizer.BivariateBicycle
 import FTQCLean.Stabilizer.Bounds
+import FTQCLean.Stabilizer.BravyiBaconShor
 import FTQCLean.Stabilizer.CSS
 import FTQCLean.Stabilizer.CSSCorrection
 import FTQCLean.Stabilizer.CSSGenerators

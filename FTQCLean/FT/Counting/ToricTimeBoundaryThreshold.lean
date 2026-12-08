@@ -175,14 +175,14 @@ theorem marks_eq_chainBoundary (S : Finset (Loc L T)) (t : Fin (T + 1)) (v : Sit
       | succ k =>
         by_cases h1 : k + 1 = (s : ℕ) <;> by_cases h2 : k = (s : ℕ) <;>
           simp [below, h1, h2, edgeMark, ends, EndpointPairing.mark, Pi.single_apply, lay,
-            Fin.ext_iff, h] <;> omega
+            Fin.ext_iff, h]
     · rw [ofSet_init_single]
       simp only [chainBoundary, map_zero, zero_add, Pi.add_apply, Pi.zero_apply]
       cases h : (t : ℕ) with
       | zero =>
-        simp [below, edgeMark, ends, EndpointPairing.mark, Pi.single_apply, lay, Fin.ext_iff, h]
+        simp [below, edgeMark, ends, EndpointPairing.mark, Pi.single_apply, lay, h]
       | succ k =>
-        simp [below, edgeMark, ends, EndpointPairing.mark, Pi.single_apply, lay, Fin.ext_iff, h]
+        simp [below, edgeMark, ends, EndpointPairing.mark, lay, Fin.ext_iff, h]
 
 /-- At the initial time boundary the parity is the reference error. -/
 theorem marks_initial (S : Finset (Loc L T)) (v : Site L) :
@@ -190,15 +190,23 @@ theorem marks_initial (S : Finset (Loc L T)) (v : Site L) :
   refine induction_marks (fun f => f.init v) rfl (fun _ _ => rfl) _ ?_ S
   rintro (⟨s, q⟩ | ⟨s, w⟩ | w)
   · rw [ofSet_data_single]
-    have h0 : (0 : Fin (T + 3)) ≠ lay s := by simp [lay, Fin.ext_iff]
-    simp [edgeMark, ends, EndpointPairing.mark, Pi.single_apply, h0]
+    have h0 : (0 : Fin (T + 3)) ≠ lay s := fun h => by
+      have := congrArg Fin.val h
+      rw [Fin.val_zero] at this
+      exact Nat.succ_ne_zero _ this.symm
+    simp [edgeMark, ends, EndpointPairing.mark, h0]
   · rw [ofSet_readout_single]
-    have h0 : (0 : Fin (T + 3)) ≠ lay s := by simp [lay, Fin.ext_iff]
-    have h1 : (0 : Fin (T + 3)) ≠ ⟨s + 2, by omega⟩ := by simp [Fin.ext_iff]
-    simp [edgeMark, ends, EndpointPairing.mark, Pi.single_apply, h0, h1]
+    have h0 : (0 : Fin (T + 3)) ≠ lay s := fun h => by
+      have := congrArg Fin.val h
+      rw [Fin.val_zero] at this
+      exact Nat.succ_ne_zero _ this.symm
+    have h1 : (0 : Fin (T + 3)) ≠ ⟨s + 2, by omega⟩ := fun h => by
+      have := congrArg Fin.val h
+      rw [Fin.val_zero] at this
+      exact Nat.succ_ne_zero _ this.symm
+    simp [edgeMark, ends, EndpointPairing.mark, h0, h1]
   · rw [ofSet_init_single]
-    have h1 : (0 : Fin (T + 3)) ≠ ⟨1, by omega⟩ := by simp [Fin.ext_iff]
-    simp [edgeMark, ends, EndpointPairing.mark, Pi.single_apply, h1]
+    simp [edgeMark, ends, EndpointPairing.mark, Pi.single_apply]
 
 /-- At the final time boundary the parity is the readout flip of the last round. -/
 theorem marks_final (S : Finset (Loc L T)) (v : Site L) :
@@ -210,19 +218,112 @@ theorem marks_final (S : Finset (Loc L T)) (v : Site L) :
       have := s.isLt
       simp [lay, Fin.ext_iff]
       omega
-    simp [edgeMark, ends, EndpointPairing.mark, Pi.single_apply, h0]
+    simp [edgeMark, ends, EndpointPairing.mark, h0]
   · rw [ofSet_readout_single]
     have h0 : Fin.last (T + 2) ≠ lay s := by
       have := s.isLt
       simp [lay, Fin.ext_iff]
       omega
     have h1 : Fin.last (T + 2) = ⟨s + 2, by omega⟩ ↔ T = s := by
-      simp [Fin.ext_iff, eq_comm]
+      simp [Fin.ext_iff]
     by_cases hs : T = (s : ℕ) <;> simp [edgeMark, ends, EndpointPairing.mark, Pi.single_apply,
       h0, h1, hs]
   · rw [ofSet_init_single]
     have h0 : Fin.last (T + 2) ≠ 0 := by simp [Fin.ext_iff]
-    have h1 : Fin.last (T + 2) ≠ ⟨1, by omega⟩ := by simp [Fin.ext_iff]
-    simp [edgeMark, ends, EndpointPairing.mark, Pi.single_apply, h0, h1]
+    have h1 : Fin.last (T + 2) ≠ 1 := fun h => by
+      have := congrArg Fin.val h
+      rw [Fin.val_last, Fin.val_one] at this
+      omega
+    simp [edgeMark, ends, EndpointPairing.mark, h0, h1]
+
+/-! ### The decoding graph -/
+
+private theorem rotate_ne' (hL : 2 ≤ L) (i : Fin L) : finRotate L i ≠ i := by
+  intro heq
+  have := i.neZero
+  have h := congrArg Fin.val heq
+  rw [finRotate_apply] at h
+  simp only [Fin.val_add] at h
+  have h1 : ((1 : Fin L) : ℕ) = 1 := by
+    rw [Fin.val_one']
+    exact Nat.mod_eq_of_lt (by omega)
+  rw [h1] at h
+  by_cases hi : i.val + 1 < L
+  · rw [Nat.mod_eq_of_lt hi] at h
+    omega
+  · have hi' : i.val + 1 = L := by omega
+    rw [hi', Nat.mod_self] at h
+    omega
+
+/-- Every link has two distinct ends. -/
+theorem ends_ne (hL : 2 ≤ L) (i : Loc L T) : (ends i).1 ≠ (ends i).2 := by
+  rcases i with ⟨t, ⟨a, b⟩ | ⟨a, b⟩⟩ | ⟨t, w⟩ | w
+  · intro h
+    have h' : a = (finRotate L).symm a := congrArg (fun x => x.2.1) h
+    exact rotate_ne' hL a (by rw [h', Equiv.apply_symm_apply, ← h'])
+  · intro h
+    have h' : b = finRotate L b := congrArg (fun x => x.2.2) h
+    exact rotate_ne' hL b h'.symm
+  · intro h
+    have := congrArg (fun x => x.1.val) h
+    simp [ends, lay] at this
+  · intro h
+    have := congrArg (fun x => x.1.val) h
+    simp [ends] at this
+
+/-- The type of a link: horizontal, vertical, or temporal. -/
+def linkType : Loc L T → Fin 3
+  | .inl (_, .inl _) => 0
+  | .inl (_, .inr _) => 1
+  | .inr _ => 2
+
+/-- Recovering a link from its type and its first end. -/
+def recFst (k : Fin 3) (x : Fin (T + 3) × Site L) : Loc L T :=
+  match k with
+  | 0 => .inl (⟨(x.1 - 1) % (T + 1), Nat.mod_lt _ (by omega)⟩, .inl x.2)
+  | 1 => .inl (⟨(x.1 - 1) % (T + 1), Nat.mod_lt _ (by omega)⟩, .inr x.2)
+  | 2 => if (x.1 : ℕ) = 0 then .inr (.inr x.2)
+      else .inr (.inl (⟨(x.1 - 1) % (T + 1), Nat.mod_lt _ (by omega)⟩, x.2))
+
+/-- Recovering a link from its type and its second end. -/
+def recSnd (k : Fin 3) (x : Fin (T + 3) × Site L) : Loc L T :=
+  match k with
+  | 0 => .inl (⟨(x.1 - 1) % (T + 1), Nat.mod_lt _ (by omega)⟩, .inl (finRotate L x.2.1, x.2.2))
+  | 1 => .inl (⟨(x.1 - 1) % (T + 1), Nat.mod_lt _ (by omega)⟩,
+      .inr (x.2.1, (finRotate L).symm x.2.2))
+  | 2 => if (x.1 : ℕ) = 1 then .inr (.inr x.2)
+      else .inr (.inl (⟨(x.1 - 2) % (T + 1), Nat.mod_lt _ (by omega)⟩, x.2))
+
+private theorem fin_key (t : Fin (T + 1)) (k : ℕ) :
+    (⟨((t : ℕ) + k - k) % (T + 1), Nat.mod_lt _ (by omega)⟩ : Fin (T + 1)) = t :=
+  Fin.ext (by simp [Nat.mod_eq_of_lt t.isLt])
+
+theorem recFst_ends (i : Loc L T) : recFst (linkType i) (ends i).1 = i := by
+  rcases i with ⟨t, ⟨a, b⟩ | ⟨a, b⟩⟩ | ⟨t, w⟩ | w
+  · simp only [recFst, linkType, ends, spEnds, lay]
+    rw [fin_key t 1]
+  · simp only [recFst, linkType, ends, spEnds, lay]
+    rw [fin_key t 1]
+  · simp only [recFst, linkType, ends, lay, Nat.add_one_ne_zero, ↓reduceIte]
+    rw [fin_key t 1]
+  · simp only [recFst, linkType, ends, Fin.val_zero, ↓reduceIte]
+
+theorem recSnd_ends (i : Loc L T) : recSnd (linkType i) (ends i).2 = i := by
+  rcases i with ⟨t, ⟨a, b⟩ | ⟨a, b⟩⟩ | ⟨t, w⟩ | w
+  · simp only [recSnd, linkType, ends, spEnds, lay, Equiv.apply_symm_apply]
+    rw [fin_key t 1]
+  · simp only [recSnd, linkType, ends, spEnds, lay, Equiv.symm_apply_apply]
+    rw [fin_key t 1]
+  · have h : (t : ℕ) + 2 ≠ 1 := by omega
+    simp only [recSnd, linkType, ends, h, ↓reduceIte]
+    rw [fin_key t 2]
+  · simp only [recSnd, linkType, ends, ↓reduceIte]
+
+/-- Every vertex meets at most six links (DKLP §5.3, `2d = 6`). -/
+theorem degreeIn_le_six (x : Fin (T + 3) × Site L) :
+    degreeIn ends (univ : Finset (Loc L T)) x ≤ 6 :=
+  degreeIn_le_of_type ends univ linkType
+    (fun i j hty h => by rw [← recFst_ends i, ← recFst_ends j, hty, h])
+    (fun i j hty h => by rw [← recSnd_ends i, ← recSnd_ends j, hty, h]) x
 
 end Toric.TimeBoundary

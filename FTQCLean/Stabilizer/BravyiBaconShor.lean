@@ -71,6 +71,7 @@ namespace SubsystemCode
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+omit [DecidableEq ι] in
 /-- **The number of logical qubits of a CSS subsystem code**: `k = dim G_Z^⊥ − dim S_X`, in the
 form `k + dim G_Z + dim (G_X ∩ G_Z^⊥) = n`. -/
 theorem ofCSS_numLogical_add (G_X G_Z : LinearCode F2 ι) :
@@ -108,10 +109,12 @@ def pullback : (γ → F2) →ₗ[F2] (Q → F2) where
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
+omit [Fintype γ] in
 @[simp] theorem fibreSum_apply (x : Q → F2) (j : γ) :
     fibreSum π x j = ∑ q ∈ univ.filter (fun q => π q = j), x q :=
   rfl
 
+omit [Fintype Q] [Fintype γ] [DecidableEq γ] in
 @[simp] theorem pullback_apply (c : γ → F2) (q : Q) : pullback π c q = c (π q) :=
   rfl
 
@@ -125,8 +128,8 @@ theorem pullback_dotProduct (c : γ → F2) (x : Q → F2) :
 /-- The vectors with even sums along every fibre are the dual of the vectors constant along
 every fibre. -/
 theorem dual_ker_fibreSum :
-    (LinearMap.ker (fibreSum π)).dual = LinearMap.range (pullback π) := by
-  suffices h : (LinearMap.range (pullback π)).dual = LinearMap.ker (fibreSum π) by
+    LinearCode.dual (LinearMap.ker (fibreSum π)) = LinearMap.range (pullback π) := by
+  suffices h : LinearCode.dual (LinearMap.range (pullback π)) = LinearMap.ker (fibreSum π) by
     rw [← h, LinearCode.dual_dual]
   ext x
   rw [LinearCode.mem_dual, LinearMap.mem_ker]
@@ -155,53 +158,52 @@ fibre sums. -/
 theorem exists_lift (v : γ → F2) (hv : ∀ j, v j ≠ 0 → ∃ q, π q = j) :
     ∃ x : Q → F2, fibreSum π x = v ∧ hammingNorm x = hammingNorm v := by
   classical
-  by_cases hv0 : v = 0
-  · exact ⟨0, by rw [map_zero, hv0], by rw [hv0, hammingNorm_zero, hammingNorm_zero]⟩
-  obtain ⟨j₀, hj₀⟩ : ∃ j, v j ≠ 0 := by
-    by_contra h
-    push_neg at h
-    exact hv0 (funext h)
-  obtain ⟨q₀, -⟩ := hv j₀ hj₀
-  let sec : γ → Q := fun j => if h : ∃ q, π q = j then h.choose else q₀
-  have hsec : ∀ j, v j ≠ 0 → π (sec j) = j := fun j hj => by
-    simp only [sec, dif_pos (hv j hj)]
-    exact (hv j hj).choose_spec
-  let x : Q → F2 := fun q => if v (π q) ≠ 0 ∧ sec (π q) = q then 1 else 0
+  rcases isEmpty_or_nonempty Q with hQ | hQ
+  · have hv0 : v = 0 := funext fun j => by
+      by_contra h
+      obtain ⟨q, -⟩ := hv j h
+      exact hQ.elim q
+    exact ⟨0, by rw [map_zero, hv0], by rw [hv0, hammingNorm_zero, hammingNorm_zero]⟩
+  let S : Finset γ := univ.filter fun j => v j ≠ 0
+  choose! sec hsec using hv
+  let T : Finset Q := S.image sec
+  have hinj : Set.InjOn sec S := fun a ha b hb h => by
+    rw [← hsec a (Finset.mem_filter.1 ha).2, ← hsec b (Finset.mem_filter.1 hb).2, h]
+  have hmemT : ∀ q, q ∈ T ↔ v (π q) ≠ 0 ∧ sec (π q) = q := by
+    intro q
+    constructor
+    · intro hq
+      obtain ⟨j, hj, rfl⟩ := Finset.mem_image.1 hq
+      have hj' := (Finset.mem_filter.1 hj).2
+      rw [hsec j hj']
+      exact ⟨hj', rfl⟩
+    · rintro ⟨h1, h2⟩
+      exact Finset.mem_image.2 ⟨π q, Finset.mem_filter.2 ⟨Finset.mem_univ _, h1⟩, h2⟩
+  let x : Q → F2 := fun q => if q ∈ T then 1 else 0
   refine ⟨x, funext fun j => ?_, ?_⟩
   · rw [fibreSum_apply]
     by_cases hj : v j = 0
-    · refine (Finset.sum_eq_zero fun q hq => ?_).trans hj.symm
-      rw [(Finset.mem_filter.1 hq).2]
-      simp [x, hj]
-    · rw [Finset.sum_eq_single (sec j)]
-      · have := hsec j hj
-        simp only [x, this, ne_eq, hj, not_false_eq_true, and_self, if_true]
-        rcases F2.eq_zero_or_eq_one (v j) with h | h
-        · exact absurd h hj
-        · exact h.symm
+    · rw [hj]
+      refine Finset.sum_eq_zero fun q hq => ?_
+      have hq' := (Finset.mem_filter.1 hq).2
+      have : q ∉ T := fun h => ((hmemT q).1 h).1 (hq' ▸ hj)
+      simp [x, this]
+    · have hsj := hsec j hj
+      rw [Finset.sum_eq_single (sec j)]
+      · have : sec j ∈ T := (hmemT _).2 ⟨by rw [hsj]; exact hj, by rw [hsj]⟩
+        simp only [x, this]
+        exact (F2.eq_one_of_ne_zero hj).symm
       · intro q hq hne
-        rw [(Finset.mem_filter.1 hq).2]
-        simp [x, Ne.symm hne]
+        have hq' := (Finset.mem_filter.1 hq).2
+        have : q ∉ T := fun h => hne (by rw [← ((hmemT q).1 h).2, hq'])
+        simp [x, this]
       · intro h
-        exact absurd (Finset.mem_filter.2 ⟨Finset.mem_univ _, hsec j hj⟩) h
-  · unfold hammingNorm
-    refine Finset.card_nbij' π sec ?_ ?_ ?_ ?_
-    · intro q hq
-      have hq' : v (π q) ≠ 0 ∧ sec (π q) = q := by
-        by_contra hn
-        simp [x, hn] at hq
-      simp [hq'.1]
-    · intro j hj
-      have hj' : v j ≠ 0 := (Finset.mem_filter.1 (Finset.mem_coe.1 hj)).2
-      have := hsec j hj'
-      simp [x, this, hj']
-    · intro q hq
-      have hq' : v (π q) ≠ 0 ∧ sec (π q) = q := by
-        by_contra hn
-        simp [x, hn] at hq
-      exact hq'.2
-    · intro j hj
-      exact hsec j (Finset.mem_filter.1 (Finset.mem_coe.1 hj)).2
+        simp [hsj] at h
+  · have hx : (univ.filter fun q => x q ≠ 0) = T := by
+      ext q
+      by_cases h : q ∈ T <;> simp [x, h]
+    unfold hammingNorm
+    rw [hx, Finset.card_image_of_injOn hinj]
 
 end Fibre
 
@@ -220,12 +222,12 @@ nonzero vector of the row space of `M` has weight at least `d`. -/
 theorem xPart_iff (π₁ : Q → ι) (π₂ : Q → κ) (M : Matrix ι κ F2)
     (hM : ∀ c, fibreSum π₁ (pullback π₂ c) = M *ᵥ c)
     (hfib : ∀ i j, M i j ≠ 0 → ∃ q, π₂ q = j) (d : ℕ) :
-    (∀ x ∈ ((LinearMap.ker (fibreSum π₁) : LinearCode F2 Q) ⊓
-        (LinearMap.ker (fibreSum π₂) : LinearCode F2 Q).dual).dual,
+    (∀ x ∈ LinearCode.dual (LinearMap.ker (fibreSum π₁) ⊓
+        LinearCode.dual (LinearMap.ker (fibreSum π₂))),
         hammingNorm x < d → x ∈ (LinearMap.ker (fibreSum π₂) : LinearCode F2 Q)) ↔
       ∀ v ∈ LinearCode.ofGenerator M, v ≠ 0 → d ≤ hammingNorm v := by
-  have hdual : ∀ x : Q → F2, x ∈ ((LinearMap.ker (fibreSum π₁) : LinearCode F2 Q) ⊓
-      (LinearMap.ker (fibreSum π₂) : LinearCode F2 Q).dual).dual ↔
+  have hdual : ∀ x : Q → F2, x ∈ LinearCode.dual (LinearMap.ker (fibreSum π₁) ⊓
+      LinearCode.dual (LinearMap.ker (fibreSum π₂))) ↔
         fibreSum π₂ x ∈ LinearCode.ofGenerator M := by
     intro x
     rw [← LinearCode.dual_ofCheck, LinearCode.mem_dual, LinearCode.mem_dual, dual_ker_fibreSum]
@@ -291,12 +293,14 @@ codes `gaugeX A` and `gaugeZ A`. -/
 noncomputable def code (A : Matrix ι κ F2) : SubsystemCode (Qubit A) :=
   SubsystemCode.ofCSS (gaugeX A) (gaugeZ A)
 
+omit [DecidableEq ι] [DecidableEq κ] in
 /-- The number of physical qubits is the number of ones of `A`
 (Breuckmann–Eberhardt, arXiv:2103.06309v2, §5.2, L655). -/
 theorem card_qubit (A : Matrix ι κ F2) :
     Fintype.card (Qubit A) = (univ.filter fun p : ι × κ => A p.1 p.2 = 1).card :=
   Fintype.card_subtype _
 
+omit [DecidableEq ι] [DecidableEq κ] in
 theorem sum_qubit_eq (A : Matrix ι κ F2) (f : ι × κ → F2) :
     ∑ q : Qubit A, f q.1 = ∑ p : ι × κ, A p.1 p.2 * f p := by
   rw [← Finset.sum_subtype (univ.filter fun p : ι × κ => A p.1 p.2 = 1) (by simp) f,
@@ -304,27 +308,32 @@ theorem sum_qubit_eq (A : Matrix ι κ F2) (f : ι × κ → F2) :
   refine Finset.sum_congr rfl fun p _ => ?_
   rcases F2.eq_zero_or_eq_one (A p.1 p.2) with h | h <;> simp [h]
 
+omit [DecidableEq κ] in
 theorem fibreSum_row_pullback_col (A : Matrix ι κ F2) (c : κ → F2) :
     fibreSum (row A) (pullback (col A) c) = A *ᵥ c := by
   funext i
   rw [fibreSum_apply, Finset.sum_filter]
   simp only [pullback_apply, row, col]
-  rw [sum_qubit_eq A (fun p => if p.1 = i then c p.2 else 0), Fintype.sum_prod_type]
+  refine (sum_qubit_eq A (fun p => if p.1 = i then c p.2 else 0)).trans ?_
+  rw [Fintype.sum_prod_type]
   simp [Matrix.mulVec, dotProduct]
 
+omit [DecidableEq ι] in
 theorem fibreSum_col_pullback_row (A : Matrix ι κ F2) (c : ι → F2) :
     fibreSum (col A) (pullback (row A) c) = Aᵀ *ᵥ c := by
   funext j
   rw [fibreSum_apply, Finset.sum_filter]
   simp only [pullback_apply, row, col]
-  rw [sum_qubit_eq A (fun p => if p.2 = j then c p.1 else 0), Fintype.sum_prod_type]
-  simp only [mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, if_true]
-  simp [Matrix.mulVec, dotProduct, mul_comm]
+  refine (sum_qubit_eq A (fun p => if p.2 = j then c p.1 else 0)).trans ?_
+  rw [Fintype.sum_prod_type]
+  simp [Matrix.mulVec, dotProduct]
 
+omit [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ] in
 theorem exists_col_eq (A : Matrix ι κ F2) (i : ι) (j : κ) (h : A i j ≠ 0) :
     ∃ q : Qubit A, col A q = j :=
   ⟨⟨(i, j), (F2.eq_zero_or_eq_one _).resolve_left h⟩, rfl⟩
 
+omit [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ] in
 theorem exists_row_eq (A : Matrix ι κ F2) (j : κ) (i : ι) (h : Aᵀ j i ≠ 0) :
     ∃ q : Qubit A, row A q = i :=
   ⟨⟨(i, j), (F2.eq_zero_or_eq_one _).resolve_left h⟩, rfl⟩
@@ -355,6 +364,7 @@ theorem dressedDistance_code (A : Matrix ι κ F2) :
 /-- **Bravyi's formula for the number of logical qubits** (Breuckmann–Eberhardt,
 arXiv:2103.06309v2, §5.2, L656; Bravyi, arXiv:1008.1029): `k = rank A`. -/
 theorem numLogical_code (A : Matrix ι κ F2) : (code A).numLogical = A.rank := by
+  rw [code]
   have h1 := SubsystemCode.ofCSS_numLogical_add (gaugeX A) (gaugeZ A)
   have h2 := LinearCode.finrank_dual_add_finrank (gaugeZ A)
   rw [gaugeZ, dual_ker_fibreSum] at h2
@@ -389,6 +399,7 @@ theorem numLogical_code (A : Matrix ι κ F2) : (code A).numLogical = A.rank := 
     rfl
   rw [hS] at h1
   have hn : Fintype.card (Qubit A) = Fintype.card (Qubit A) := rfl
+  trace_state
   omega
 
 /-! ### Yoder's construction -/
@@ -410,16 +421,17 @@ theorem ofGenerator_yoder (G₁ : Matrix k n₁ F2) (Q : Matrix k k F2) (G₂ : 
   rw [LinearCode.mem_ofGenerator, LinearCode.mem_ofGenerator]
   constructor
   · rintro ⟨c, rfl⟩
-    exact ⟨(c ᵥ* G₁ᵀ) ᵥ* Q, by rw [Matrix.vecMul_vecMul, Matrix.vecMul_vecMul]⟩
+    exact ⟨(c ᵥ* G₁ᵀ) ᵥ* Q, by rw [Matrix.vecMul_vecMul, Matrix.vecMul_vecMul, Matrix.mul_assoc]⟩
   · rintro ⟨u, rfl⟩
     obtain ⟨w, hw⟩ := hsQ u
     obtain ⟨c, hc⟩ := hs₁ w
     refine ⟨c, ?_⟩
-    rw [← Matrix.vecMul_vecMul, ← Matrix.vecMul_vecMul, ← Matrix.mulVec_transpose,
-      Matrix.transpose_transpose, hc, ← Matrix.mulVec_transpose, hw]
+    rw [← Matrix.vecMul_vecMul, ← Matrix.vecMul_vecMul, Matrix.vecMul_transpose, hc,
+      ← Matrix.mulVec_transpose Q w, hw]
 
 variable (G₁ : Matrix k n₁ F2) (Q : Matrix k k F2) (G₂ : Matrix k n₂ F2)
 
+omit [Fintype n₁] [Fintype n₂] [DecidableEq k] [DecidableEq n₁] [DecidableEq n₂] in
 theorem transpose_yoder : (G₁ᵀ * Q * G₂)ᵀ = G₂ᵀ * Qᵀ * G₁ := by
   rw [Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc]
 
@@ -445,6 +457,7 @@ theorem yoder_dressedDistance (hG₁ : G₁.rank = Fintype.card k) (hG₂ : G₂
   rw [dressedDistance_code, ofGenerator_yoder G₁ Q G₂ hG₁ hQ, transpose_yoder,
     ofGenerator_yoder G₂ Qᵀ G₁ hG₂ (by rw [Matrix.rank_transpose]; exact hQ), min_comm]
 
+omit [DecidableEq k] [DecidableEq n₁] [DecidableEq n₂] in
 /-- At most `n₁ n₂` physical qubits (Breuckmann–Eberhardt, arXiv:2103.06309v2, §5.2, L659). -/
 theorem card_qubit_le (A : Matrix n₁ n₂ F2) :
     Fintype.card (Qubit A) ≤ Fintype.card n₁ * Fintype.card n₂ := by
@@ -453,6 +466,7 @@ theorem card_qubit_le (A : Matrix n₁ n₂ F2) :
 
 /-- The support size `s(C)` of a code: the number of coordinates on which some codeword is
 nonzero. -/
+open Classical in
 noncomputable def supportCard {n : Type*} [Fintype n] (C : LinearCode F2 n) : ℕ :=
   (univ.filter fun i => ∃ c ∈ C, c i ≠ 0).card
 
