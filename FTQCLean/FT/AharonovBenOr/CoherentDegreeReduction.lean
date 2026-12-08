@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.DegreeReduction
+import FTQCLean.Circuit.ReversibleArithmetic
 import Mathlib.Basic.Complex.BigOperators
 import Mathlib.Data.Fintype.BigOperators
 
@@ -163,5 +164,18 @@ theorem degreeReduction_coherent_source [Fintype K] [DecidableEq K]
   rw [PolyFiber.eval_zero] at he
   simp only [permuteAmplitude] at he
   rw [he]
+
+/-- The basis permutation acts by its actual matrix on the coherent
+encoded-source superposition, not just on a sampled basis label. -/
+theorem degreeReduction_matrix_coherent_source [Fintype K] [DecidableEq K]
+    [Fintype J] [DecidableEq J]
+    (α : I → K) (hα : Function.Injective α) (β : J → K) {dSource : Nat}
+    (hdeg : dSource < Fintype.card I) (d : Nat) (a b : K)
+    (amplitude : PolyFiber K dSource a → ℂ) :
+    (ReversibleArithmetic.forwardMatrix (degreeReductionPerm (zeroWeight α))).mulVec
+      (∑ f, amplitude f • reductionAmplitude α β f.poly d b) =
+      ∑ f, amplitude f • reductionAmplitude α β f.poly d (b + a) := by
+  rw [ReversibleArithmetic.forwardMatrix_mulVec]
+  exact degreeReduction_coherent_source α hα β hdeg d a b amplitude
 
 end FTQCLean.AharonovBenOr
