@@ -25,7 +25,7 @@ def internal : Finset Address := univ.filter fun s => lowerInternal s = true
 set_option maxRecDepth 100000 in
 theorem internal_count : internal.card = 3374 := by decide +kernel
 
-private theorem rejected_hit (h : History) {Φ : Finset Address} (ins : Confined h Φ)
+theorem rejected_hit (h : History) {Φ : Finset Address} (ins : Confined h Φ)
     (bad : ¬ LowerOK h) : (Φ ∩ internal).Nonempty := by
   unfold LowerOK at bad
   push Not at bad

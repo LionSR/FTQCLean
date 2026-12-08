@@ -74,6 +74,8 @@ import FTQCLean.FT.Threshold.SteaneNestedReadNoise
 import FTQCLean.FT.Threshold.SteanePrepRecovery
 import FTQCLean.FT.Threshold.SteaneOuterResidentNoise
 import FTQCLean.FT.Threshold.SteaneOuterResidentRead
+import FTQCLean.FT.Threshold.SteaneOuterRetryNoise
+import FTQCLean.FT.Threshold.SteaneOuterRetryRead
 import FTQCLean.FT.Threshold.SteanePrepDistribution
 import FTQCLean.FT.Threshold.SteanePrepWitness
 import FTQCLean.FT.Threshold.SteaneWiringCNOT
