@@ -40,6 +40,7 @@ import FTQCLean.Codes.Quantum.TransversalInstances
 import FTQCLean.FT.AFT
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.Peierls
+import FTQCLean.FT.Counting.ToricSpacetimeWitness
 import FTQCLean.FT.EastinKnill
 import FTQCLean.FT.FowlerThreshold
 import FTQCLean.FT.Gadgets
