@@ -1,5 +1,6 @@
 import FTQCLean.Binary.F2
 import FTQCLean.Circuit.Dem
+import FTQCLean.Circuit.KrausMarginals
 import FTQCLean.Circuit.Loss
 import FTQCLean.Classical.Bounds
 import FTQCLean.Classical.Certificate

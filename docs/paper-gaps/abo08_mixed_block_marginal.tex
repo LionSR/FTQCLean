@@ -1,0 +1,72 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The joint retained marginal in leading block-local correction}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{The induction step}
+In the published Aharonov--Ben-Or proof of Lemma~9, Assertions~1 and~2
+distinguish input blocks already close to the code from problematic input
+blocks. Pages 1265--1267 use a leading correction on the latter while
+continuing to reason about the former. To use such a step for an arbitrary
+joint input, include all good blocks and any external reference in a single
+retained system $A$. Write $B$ for the arbitrary bad input. Individual
+good-block marginals would leave correlations between those blocks and the
+reference unspecified.
+
+\section{Verified identity and witness}
+Let $P:A\to A'$ and $Q:B\to B'$ be finite Kraus families, with $Q$
+trace preserving. For every joint operator $\rho$, the following equality
+holds:
+\[
+  \operatorname{Tr}_{B'}((P\otimes Q)(\rho)) =
+     P(\operatorname{Tr}_{B}\rho).
+\]
+QICLean provides the product Kraus family, its action on elementary
+Kronecker products, the right partial trace and trace preservation.
+Both sides are linear. Kronecker products span the entire operator space,
+so checking them proves the displayed identity for correlated inputs too.
+
+For a density matrix $\rho$, choose a clean density matrix $\tau$ on the
+replacement logical input and use the joint witness
+$\xi=(\operatorname{Tr}_B\rho)\otimes\tau$. It has trace one and is
+positive semidefinite. Applying $P$ on the retained part and a
+trace-preserving clean encoder $E$ on the replacement gives the very same
+output marginal on $A'$ as the actual $(P\otimes Q)(\rho)$.
+More generally, if a logical good/reference state $\gamma$ and its
+encoder $G$ satisfy $G(\gamma)=P(\operatorname{Tr}_B\rho)$,
+use $\gamma\otimes\tau$ as the clean logical input to $G\otimes E$.
+
+The declarations are
+\leanid{KrausFamily.partialTraceRight_map_prod},
+\leanid{KrausFamily.cleanEncoding_extension}, and
+\leanid{KrausFamily.leadingCorrection_clean_witness}.
+The Bell regression checks that discarding the second factor is legitimate,
+whereas selecting its zero outcome changes the first factor's density
+matrix. The one-outcome entry vanishes on that selected branch and is
+$1/2$ in the unconditional marginal. Rescaling the branch leaves the
+vanishing entry unchanged.
+
+\section{Remaining circuit obligation}
+This establishes the algebra of one product layer. Its use in the
+recursive proof still needs a physical correction schedule realizing the
+product across the chosen cut, trace preservation of the complete
+discarded channel, and an encoded good-path invariant yielding the
+required matching joint marginal after subsequent gates. In particular, a
+later gate crossing the cut can move a difference back into the retained
+system. The witness equality is on the retained subsystem at this step.
+
+\begin{thebibliography}{1}
+\bibitem{ABO}
+D. Aharonov and M. Ben-Or.
+\emph{Fault-Tolerant Quantum Computation with Constant Error Rate}.
+SIAM J. Comput. 38(4), 1207--1282, 2008.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}
