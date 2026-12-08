@@ -1,0 +1,94 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{Accepted cat errors in the physical data coupling}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\section{Fault order and the native layer}
+
+The phase test and the independently addressed adjacent comparisons
+operate in the original repetition-cat basis. Acceptance means the
+zero report for each. The candidate is then Fourier transformed
+coordinatewise. The data coordinates are the \emph{controls}, and the
+Fourier-transformed candidate coordinates are the SUM \emph{targets}.
+Computational readout of the candidate gives a word whose sum is the
+reported syndrome. This is the direction in the CSS construction of
+\S4.6. The field analogue \S5.1.3 adds a weighted data word. The
+Lean construction invokes the existing native QICLean unit-coefficient
+transversal layer. Its branch calculation is parametrized by the word
+added into the target, including weighted offsets.
+
+With ideal verification of a dirty incoming candidate, the two
+zero reports have clean-cat range. This statement is about a supplied
+candidate ket with arbitrary amplitudes. The comparison-fault
+theorem starts instead with ideal preparation and a clean candidate
+entering the adjacent comparisons. There is one Weyl fault just after
+one signed native SUM, on that SUM's two outputs, with the rest of
+the comparisons, the subsequent Fourier layer, coupling and readout
+ideal. The same fresh verifier preparation and readout matrices as
+the fault-free schedule are used. All candidate branch amplitudes
+and all joint data/reference matrices retain their unnormalized
+weights.
+
+\section{Syndrome and data error}
+
+Write an original-frame residual as a shift word $u$ following a
+phase of total exponent $z$ on the repetition cat. Only the sum of
+the phases contributes because the ideal cat is supported on
+constant words. With a physical raw word $r$ and the data contribution
+$w(a)$ to the target, a nonzero branch requires
+$\operatorname{sum}(r)=\operatorname{sum}(w(a))-z$. Its matrix is the
+ideal branch for the report with sum increased by $z$, multiplied
+on the data by the diagonal phase $\chi(-w(a)\cdot u)$ and a
+record-dependent global scalar of modulus one. The scalar cancels
+on conjugation, including for arbitrary mixed data with a live
+reference. With unit coefficients a shift supported at one candidate
+site therefore yields one data clock error. Its inverse is the clock
+with negated exponent.
+
+In the addressed comparison fault, the native conjugations leave
+the candidate shift vector supported on the one faulty candidate
+output. The phase vector may extend to both endpoints of that
+comparison. A candidate phase can move the apparent syndrome while
+leaving an entire clean data/reference syndrome sector unchanged
+up to its raw branch weight. A candidate shift may leave an actual
+one-site data phase. This gives a bound on the data error independently
+of the correctness of the report.
+
+\section{An exact counterexample and the scope of a repair}
+
+On a two-qutrit cat, put $Z^2$ on the root and $Z$ on the fresh
+verifier after the inverse SUM from the root. The subsequent forward
+SUM sends the latter phase back to the leaf as $Z^{-1}=Z^2$.
+Both candidate phases survive the zero verifier report and total
+$1$ modulo $3$. On zero data the physical word of parity $2$ has
+nonzero amplitude, whereas the same branch is zero with a clean cat.
+The data/reference matrix on the true syndrome sector is retained.
+The final comparison placement therefore controls propagation of
+the earlier shared-probe shift but does not guarantee an accurate
+syndrome from a single extraction.
+
+For a stable syndrome and at most one corrupt reading, two readings
+are ambiguous and three suffice by agreement. This repair theorem
+concerns the report model with independent reads, each containing
+a fresh candidate. In particular, duplicating a corrupted report
+does not establish that model. The paper replicates classical
+control information per data coordinate and computes the correction
+coordinates from separately obtained syndromes. Gate-level
+verification of those replicated flags, their conditional coupling,
+and full correction still requires a fault analysis. The one-site
+result above covers the specified comparison locations, without
+assuming a budget for other preparation, coupling or feedback faults.
+
+\begin{thebibliography}{1}
+\bibitem{ABO}
+D. Aharonov and M. Ben-Or.
+\emph{Fault-Tolerant Quantum Computation with Constant Error Rate}.
+SIAM J. Comput. 38(4), 1207--1282, 2008.
+\href{https://arxiv.org/abs/quant-ph/9906129}{Author preprint}.
+\end{thebibliography}
+\end{document}

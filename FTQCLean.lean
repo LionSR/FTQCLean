@@ -56,6 +56,7 @@ import FTQCLean.Codes.Quantum.ToricSpacetimePauliDecoding
 import FTQCLean.Codes.Quantum.TransversalCCZ
 import FTQCLean.Codes.Quantum.TransversalInstances
 import FTQCLean.FT.AFT
+import FTQCLean.FT.AharonovBenOr.CatAcceptedCoupling
 import FTQCLean.FT.AharonovBenOr.CatEqualityFaultSupport
 import FTQCLean.FT.AharonovBenOr.CatProbeVerification
 import FTQCLean.FT.AharonovBenOr.CatVerification

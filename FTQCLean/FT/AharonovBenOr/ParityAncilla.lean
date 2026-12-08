@@ -64,7 +64,7 @@ theorem parityCode_card :
 noncomputable def parityFourier : UnitaryCircuit (geometry I) (System I p) :=
   UnitaryCircuit.onsite (fun _ => weightedFourier p 1) fun _ => weightedFourier_unitary p 1
 
-private theorem parityFourier_entry (x y : Word I p) :
+theorem parityFourier_entry (x y : Word I p) :
     (parityFourier p).op y x =
       amplitude p ^ (Fintype.card I + 1) *
         QuditPauli.phaseChar p (∑ s, y s * x s) := by
