@@ -550,3 +550,14 @@ import FTQCLean.Stabilizer.PrimePowerCodesExtra
 import FTQCLean.Quantum.Code.ImpureCodeQuditShadow
 import FTQCLean.FT.Tower.LocalBitTower
 import FTQCLean.FT.Tower.LineBitTower
+import FTQCLean.FT.PatchRotationAllL
+import FTQCLean.FT.PatchRotationGeneral
+import FTQCLean.FT.SurfaceUniversality
+import FTQCLean.FT.Tower.CoherentTruncated
+import FTQCLean.FT.Tower.PhaseCircuit
+import FTQCLean.FT.Tower.PhaseIdeal
+import FTQCLean.FT.Tower.PhaseJoint
+import FTQCLean.FT.Tower.PhaseStep
+import FTQCLean.FT.Tower.PhaseThreshold
+import FTQCLean.Quantum.Channel.MutualInfoAdditivity
+import FTQCLean.Quantum.Channel.PauliEACapacity
