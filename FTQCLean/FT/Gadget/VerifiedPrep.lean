@@ -43,9 +43,9 @@ gadget (`FT.ShorPrep.gadget`) from the Shor error-correction gadget of `S'` and 
 propagation half of `FT.IsFTPrep` (`FT.ShorPrep.prop`): with `s ≤ 1` faults the output has at
 most `s` errors with respect to the code `S`, whatever the input. For the correctness half, if
 the code space of `S'` is the line of `|0̄⟩`, the decoded output is `|0⟩⟨0|` scaled by the total
-weight `∑_c ‖W_c‖²` of the Kraus operators (`FT.ShorPrep.decodeOut_eq_smul`); `FT.IsFTPrep`
-itself requires this weight to be one, that is, trace preservation of the Shor gadget, which is
-not proved here.
+weight `∑_c ‖W_c‖²` of the Kraus operators (`FT.ShorPrep.decodeOut_eq_smul`). This weight is
+one by trace preservation of the Shor gadget, proved in `FTQCLean.FT.Gadget.ShorTP`, which
+assembles the full `FT.IsFTPrep 1` instance (`FT.ShorPrep.isFTPrep`).
 
 Source: R. Trivedi, NAT3045 lecture notes (2026), Part 3, §2.2 (the verification of the cat state,
 cases (1)–(3)) and §2.3 (preparation of `|0_L⟩` with `{G₁, …, G_{n−1}, Z_L}`); D. Gottesman,
@@ -66,7 +66,8 @@ figure 12.4 and equation (12.6)) and Section 13.1.1 (Theorem 13.1).
 * `FT.toMatrix_Z_mul_Z_mulVec_of_support`: the parity checks are deterministic.
 * `FT.CatCheck.Run.exists_weight_le_one`: the verification lemma.
 * `FT.ShorPrep.prop`: propagation for preparation by Shor error correction.
-* `FT.ShorPrep.decodeOut_eq_smul`: correctness of that preparation up to normalization.
+* `FT.ShorPrep.decodeOut_eq_smul`: correctness of that preparation, scaled by the total weight
+  of the Kraus operators.
 -/
 
 open Finset Pauli Matrix
