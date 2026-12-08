@@ -40,6 +40,16 @@ variable {S : Type} [DecidableEq S]
 def target : FeedbackGate S p → S
   | .shift t _ | .sum _ t _ | .multiplyAdd _ _ t _ _ _ => t
 
+/-- Every input/output port of this physical gate, including its controls. -/
+def ports : FeedbackGate S p → Finset S
+  | .shift t _ => {t}
+  | .sum c t _ => {c, t}
+  | .multiplyAdd l r t _ _ _ => {l, r, t}
+
+omit [Fact p.Prime] in
+theorem target_mem_ports (g : FeedbackGate S p) : g.target ∈ g.ports := by
+  cases g <;> simp [ports, target]
+
 def offset : FeedbackGate S p → (S → ZMod p) → ZMod p
   | .shift _ a => fun _ => a
   | .sum c _ _ => fun x => x c
@@ -529,6 +539,113 @@ noncomputable def tableSchedule (offsetWord : Word I p → Word I p) :
     Gates I p (factorCount I p) :=
   (Finset.univ : Finset (Word I p)).toList.flatMap fun key =>
     rowSchedule key (offsetWord key)
+
+
+omit [Fintype I] [DecidableEq I] in
+private theorem prefix_initial_mem (coords : Fin n → I × ZMod p) (key : Word I p)
+    (k : ℕ) (hk : k ≤ n) :
+    (.shift (.product 0) 1 : FeedbackGate (Site I n) p) ∈ prefixSchedule coords key k hk := by
+  induction k with
+  | zero => simp [prefixSchedule]
+  | succ k ih =>
+    rw [prefixSchedule]
+    exact List.mem_append_left _ (ih (by omega))
+
+omit [Fintype I] [DecidableEq I] in
+private theorem prefix_step_mem (coords : Fin n → I × ZMod p) (key : Word I p)
+    (j : Fin n) (k : ℕ) (hk : k ≤ n) (hj : j.val < k)
+    {g : FeedbackGate (Site I n) p} (hg : g ∈ prefixStep key (coords j) j) :
+    g ∈ prefixSchedule coords key k hk := by
+  induction k with
+  | zero => omega
+  | succ k ih =>
+    rw [prefixSchedule]
+    by_cases h : j.val = k
+    · have hj' : j = ⟨k, by omega⟩ := Fin.ext h
+      exact List.mem_append_right _ (hj' ▸ hg)
+    · exact List.mem_append_left _ (ih (by omega) (by omega))
+
+omit [DecidableEq I] in
+private theorem row_contains_comparison (key offsetWord : Word I p) {g : FeedbackGate
+    (Site I (factorCount I p)) p} (hg : g ∈ compareSchedule key) :
+    g ∈ rowSchedule key offsetWord := by
+  simp only [rowSchedule, rowWithSelectorShift]
+  simp [hg]
+
+omit [DecidableEq I] in
+private theorem row_contains_update (key offsetWord : Word I p) {g : FeedbackGate
+    (Site I (factorCount I p)) p} (i : I)
+    (hg : g ∈ updateCoordinate i (offsetWord i / selectorScale key)) :
+    g ∈ rowSchedule key offsetWord := by
+  have hm : g ∈ dataUpdates key offsetWord := by
+    exact List.mem_flatMap.mpr ⟨i, by simp, hg⟩
+  simp only [rowSchedule, rowWithSelectorShift]
+  simp [hm]
+
+/-- Every allocated compiler dit has an actual addressed occurrence.
+This uses the literal, unoptimized list, including zero shifts and
+the updates whose table offsets are zero. -/
+theorem tableSchedule_touches [Nonempty I] (offsetWord : Word I p → Word I p)
+    (s : Site I (factorCount I p)) : ∃ g ∈ tableSchedule offsetWord, s ∈ g.ports := by
+  classical
+  let key : Word I p := 0
+  suffices ∃ g ∈ rowSchedule key (offsetWord key), s ∈ g.ports by
+    obtain ⟨g, hg, hs⟩ := this
+    exact ⟨g, List.mem_flatMap.mpr ⟨key, by simp, hg⟩, hs⟩
+  cases s with
+  | data i =>
+    let g : FeedbackGate (Site I (factorCount I p)) p :=
+      .multiplyAdd (.product (Fin.last (factorCount I p))) .coefficient (.data i)
+      (by intro h; cases h) (by intro h; cases h) (by intro h; cases h)
+    exact ⟨g, row_contains_update key _ i (by simp [g, updateCoordinate]), by
+      simp [g, FeedbackGate.ports]⟩
+  | coefficient =>
+    let i : I := Classical.choice inferInstance
+    let g : FeedbackGate (Site I (factorCount I p)) p :=
+      .shift .coefficient (offsetWord key i / selectorScale key)
+    exact ⟨g, row_contains_update key _ i (by simp [g, updateCoordinate]), by
+      simp [g, FeedbackGate.ports]⟩
+  | product j =>
+    by_cases h : j.val = 0
+    · have hj : j = 0 := Fin.ext h
+      subst j
+      exact ⟨.shift (.product 0) 1, row_contains_comparison key _
+        (prefix_initial_mem factorOrder key _ (le_refl _)), by simp [FeedbackGate.ports]⟩
+    · let k : Fin (factorCount I p) := ⟨j.val - 1, by omega⟩
+      have hk : k.succ = j := Fin.ext (by dsimp [k]; omega)
+      obtain ⟨g, hg, hs⟩ : ∃ g ∈ prefixStep key (factorOrder k) k,
+          Site.product k.succ ∈ g.ports := by
+        unfold prefixStep
+        split
+        · refine ⟨_, List.mem_cons_self, ?_⟩
+          simp [FeedbackGate.ports]
+        · let g : FeedbackGate (Site I (factorCount I p)) p :=
+            .multiplyAdd (.product k.castSucc) .factor (.product k.succ)
+              (by intro h; cases h) (product_sites_ne k) (by intro h; cases h)
+          exact ⟨g, by simp [g], by simp [g, FeedbackGate.ports]⟩
+      exact ⟨g, row_contains_comparison key _
+        (prefix_step_mem factorOrder key k _ (le_refl _) k.isLt hg), hk ▸ hs⟩
+  | raw i =>
+    obtain ⟨j, hj⟩ := (factorOrder (I := I) (p := p)).surjective (i, key i + 1)
+    let g : FeedbackGate (Site I (factorCount I p)) p := .sum (.raw i) .factor (by intro h; cases h)
+    have hg : g ∈ prefixStep key (factorOrder j) j := by
+      rw [hj]
+      have h : key i + 1 ≠ key i := by simp
+      simp [prefixStep, factorPreparation, h, g]
+    exact ⟨g, row_contains_comparison key _
+      (prefix_step_mem factorOrder key j _ (le_refl _) j.isLt hg), by
+      simp [g, FeedbackGate.ports]⟩
+  | factor =>
+    let i : I := Classical.choice inferInstance
+    obtain ⟨j, hj⟩ := (factorOrder (I := I) (p := p)).surjective (i, key i + 1)
+    let g : FeedbackGate (Site I (factorCount I p)) p := .sum (.raw i) .factor (by intro h; cases h)
+    have hg : g ∈ prefixStep key (factorOrder j) j := by
+      rw [hj]
+      have h : key i + 1 ≠ key i := by simp
+      simp [prefixStep, factorPreparation, h, g]
+    exact ⟨g, row_contains_comparison key _
+      (prefix_step_mem factorOrder key j _ (le_refl _) j.isLt hg), by
+      simp [g, FeedbackGate.ports]⟩
 
 private theorem rowSchedules_apply (offsetWord : Word I p → Word I p)
     (keys : List (Word I p)) (data raw : Word I p) :

@@ -55,7 +55,8 @@ inductive Step (I : Type) [Fintype I] [DecidableEq I] (p : ℕ) [Fact p.Prime] w
   | selectedIdle (i : I)
   | flagReadout (i : I)
 
-private def isCopySite {A : Type} {n : ℕ} : FeedbackCircuit.Site (Option A) n → Bool
+/-- Raw workspace coordinates filled by a live copy SUM. -/
+def isCopySite {A : Type} {n : ℕ} : FeedbackCircuit.Site (Option A) n → Bool
   | .raw (some _) => true
   | _ => false
 
@@ -104,20 +105,25 @@ theorem nativeSchedule_suffix (α : Word I p) (ha : Function.Injective α)
   unfold nativeSchedule
   exact ⟨_, rfl⟩
 
-/-- Evolution covered by the source circuit and terminal boundary model.
-The unmodeled initialization sites are present in the chronological
-list, with their zero states assumed in the current branch constructors. -/
+/-- The physical operation family associated with a listed slot.
+The nonseed initialization contract uses positive code degree. -/
 inductive FaultStatus where
   | coveredGate
   | seedInitialization
+  | nonseedInitialization
+  | copyInitialization
+  | workspaceInitialization
+  | scratchInitialization
   | selectedIdle
   | flagInstrument
   | unmodeled
   deriving DecidableEq
 
 def Step.faultStatus : Step I p → FaultStatus
-  | .initializeResource .. | .initializePreCopy .. | .initializePreWorkspace ..
-  | .initializeFinalCopy .. | .initializeFinalWorkspace .. | .initializeSwapScratch .. => .unmodeled
+  | .initializeResource .. => .nonseedInitialization
+  | .initializePreCopy .. | .initializeFinalCopy .. => .copyInitialization
+  | .initializePreWorkspace .. | .initializeFinalWorkspace .. => .workspaceInitialization
+  | .initializeSwapScratch .. => .scratchInitialization
   | .initializeSeed .. => .seedInitialization
   | .selectedIdle _ => .selectedIdle
   | .flagReadout _ => .flagInstrument

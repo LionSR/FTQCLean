@@ -205,17 +205,42 @@ the selected block for one explicit identity slot per dit, and read
 the computed final flags. This is a location list for a specified
 boundary, without a clock model for waiting qudits between other gates.
 
-A charged seed initializer supplies one arbitrary output ket for a
-fixed environment component. Its first interaction is its onsite
-Fourier.
+Each charged initializer supplies an arbitrary one-dit output ket
+for a fixed environment component. Other inputs retain their ideal
+initialization. For a blank site \(s\), write its input ket as
+\(\sum_b a_b\lvert b\rangle_s\). \leanid{initializedColumn} gives the
+actual sum of native input columns and keeps every output coordinate.
 
-\leanid{seedInitialization_eq} identifies the resulting encoder output
-with the existing seed-gate replacement on the ideal blank input. Preparing nonseed
-resource dits, the raw copy targets, private predicate workspace and
-swap scratch still uses zero-state assumptions in this model. These
-are listed initialization sites without a proved faulty contract.
-Their fault behavior remains open. Implicit hardware waits also
-require a clocked schedule and a fault analysis.
+\leanid{FirstTouch.eval_replacement} factors the native list at the
+first gate \(G\) that touches \(s\). The prefix commutes with the local input
+operator \(E\) with zero-input column \(a\). Replacing \(G\) by
+\(GE\) therefore gives the exact operator of the circuit with
+faulty initialization. The replacement stays within the declared
+ports of \(G\). The equality acts on amplitudes before selecting
+any report, including when a generated record stays dirty.
+
+\begin{itemize}
+\item The existing seed case absorbs the initializer into its local
+Fourier. For \(d\geq1\), the polynomial \(X\) gives a nonzero
+evaluation at every nonseed. Systematic encoding then implies that
+some fill coefficient for that target is nonzero. The first fill
+SUM at the target absorbs its initializer after the seed layer.
+\leanid{nonseed_preparation_eq} retains the full resource ket.
+\item Each private raw-copy target belongs to exactly its own
+labelled SUM. \leanid{initializedCopyColumns_eq} compares the full
+native dirty-input broadcast with the gate replacement, retaining
+both the original probe and all resident raw words. It applies
+to both the preliminary bank and the final paired bank.
+\item The private compiler workspace excludes the already copied
+raw sites. The actual table schedule visits every workspace site,
+including the padded raw dit, the flag and the prefix products.
+Both initialized-bank equalities keep the copied raw input live
+and feed the dirty output of the affected lane to later gates.
+\item The scratch dit in each swap cell first appears at its
+first multiply-add. \leanid{swapScratchInitialization_eq} compares
+the swap and report branch with the gate replacement, retaining
+the final scratch.
+\end{itemize}
 
 A charged terminal identity has an arbitrary local linear replacement
 on the selected output. A terminal flag read first acts on the
@@ -249,15 +274,16 @@ incoherent error terms is required. \leanid{locatedFault_logicalZero}
 gives the encoded logical-zero factor and a joint junk amplitude for
 the actual records, reference and correction targets. The two
 terminal fault theorems give the same factor with ideal earlier
-locations. Seed initialization uses the same logical-zero result
-via its exact substitution into the existing seed fault.
+locations. \leanid{Initializer.location} uses the same logical-zero
+result for the listed initializers via their exact gate substitutions.
+\leanid{Initializer.step_mem} verifies the matching allocation label
+in the native chronological list.
 
 The correction used to identify this logical factor has ideal supplied
-targets and ideal coherent feedback. The schedule still needs
-exhaustive initialization and timing contracts before one can
-charge a pair of distinct physical faults for every bad factory
-output. No claim about extra parallel resources or external retries
-is needed for this in-circuit fallback result.
+targets and ideal coherent feedback. The initializer contracts cover
+the declared allocations at positive degree. Additional physical waits
+between layers require their own clocked schedule and fault analysis.
+This result concerns the in-circuit factory and its retained fallback.
 
 \section*{Source}
 D.~Aharonov and M.~Ben-Or, \emph{Fault-Tolerant Quantum Computation with

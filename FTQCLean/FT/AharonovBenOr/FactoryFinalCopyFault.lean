@@ -82,7 +82,8 @@ private theorem copies_agree (loc : CopyCut (I := I) p) (v : Probe I p × Raw) (
     (loc.cut ▸ Finset.nodup_toList _) (loc.cut ▸ fun _ => by simp [PairedReplacement.visits])
     loc.replacement loc.support v x hv t ht
 
-private noncomputable def copyColumnsWithFault (loc : CopyCut (I := I) p) :
+/-- The output columns of the physical pair-copy circuit with one faulty gate. -/
+noncomputable def copyColumnsWithFault (loc : CopyCut (I := I) p) :
     Matrix (Input R I p × Raw) (Input R I p) ℂ :=
   Matrix.of fun y x => (1 : Matrix (Live R I p) (Live R I p) ℂ) y.1.1 x.1 *
     faultColumns loc.before loc.after loc.replacement (y.1.2, y.2) x.2
