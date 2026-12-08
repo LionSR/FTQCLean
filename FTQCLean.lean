@@ -45,6 +45,7 @@ import FTQCLean.FT.AFT
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.Peierls
 import FTQCLean.FT.Counting.ToricCircuitThreshold
+import FTQCLean.FT.Counting.ToricMatchingThreshold
 import FTQCLean.FT.Counting.ToricPauliFailure
 import FTQCLean.FT.EastinKnill
 import FTQCLean.FT.FowlerThreshold

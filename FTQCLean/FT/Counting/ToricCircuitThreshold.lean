@@ -47,7 +47,7 @@ theorem referenceEstimate_spec (hL : 2 ≤ L) (A : FaultAssignment L T) :
 def occupiedSites (A : FaultAssignment L T) : Finset (ChargedLocation L T) :=
   univ.filter fun i => (A i).isSome
 
-private theorem occupied_inter (A : FaultAssignment L T) (C : Finset (ChargedLocation L T)) :
+theorem occupied_inter (A : FaultAssignment L T) (C : Finset (ChargedLocation L T)) :
     (C ∩ occupiedSites A).card = occupied A C := by
   unfold occupied
   congr 1
@@ -101,6 +101,24 @@ theorem circuitFailureMass_le (hL : 2 ≤ L) {Ω : Type*} [Fintype Ω]
     _ ≤ _ := G.prob_exists_halfFaulty_connected_le (Δ := 115200)
       (detectorOverlap_degree_le hL) (by decide) (by omega) noise hr
 
+/-- Geometric suppression dominates the number of charged hardware sites
+for any polynomial number of toric memory rounds. -/
+theorem charged_geometric_tendsto_zero {T : ℕ → ℕ} {Δ d : ℕ} {r c : ℝ}
+    (hΔ : 1 ≤ Δ) (h₀ : 0 ≤ r) (hr : r < 1)
+    (time : ∀ n, (T n : ℝ) ≤ c * ((n + 2 : ℕ) : ℝ) ^ d) :
+    Tendsto (fun n => (Fintype.card (ChargedLocation (n+2) (T n)) : ℝ) /
+      (Real.exp 1 * Δ) * r ^ (n+2) / (1-r)) atTop (nhds 0) := by
+  apply AFT.tendsto_zero_of_poly_in_dist (Δ := Δ) (A := 18 * c) (a := d + 2)
+    hΔ h₀ hr (fun _ => by positivity)
+  · intro n
+    calc
+      _ ≤ 18 * (T n : ℝ) * ((n + 2 : ℕ) : ℝ) ^ 2 := by exact_mod_cast card_chargedLocation_le
+      _ ≤ 18 * (c * ((n + 2 : ℕ) : ℝ) ^ d) * ((n + 2 : ℕ) : ℝ) ^ 2 := by
+        gcongr
+        exact time n
+      _ = _ := by rw [pow_add]; ring
+  · exact tendsto_add_atTop_nat 2
+
 /-- With polynomially many extraction rounds, the reference decoder's failure
 probability tends to zero at every rate below the stated conservative constant.
 The finite sample space and distribution of Pauli labels may vary with size. -/
@@ -115,15 +133,6 @@ theorem circuitFailureMass_tendsto_zero {T : ℕ → ℕ} {Ω : ℕ → Type*} [
   have hr := two_mul_exp_mul_sqrt_lt_one_of_lt_inv_sq (Δ := 115200) (by decide) hp small
   apply squeeze_zero (fun n => Finset.sum_nonneg fun ω _ => hw n ω)
     (fun n => circuitFailureMass_le (by omega) (A n) (w n) (hw n) (noise n) hr)
-  apply AFT.tendsto_zero_of_poly_in_dist (Δ := 115200) (A := 18 * c) (a := d + 2)
-    (by decide) (by positivity) hr (fun _ => by positivity)
-  · intro n
-    calc
-      _ ≤ 18 * (T n : ℝ) * ((n + 2 : ℕ) : ℝ) ^ 2 := by exact_mod_cast card_chargedLocation_le
-      _ ≤ 18 * (c * ((n + 2 : ℕ) : ℝ) ^ d) * ((n + 2 : ℕ) : ℝ) ^ 2 := by
-        gcongr
-        exact time n
-      _ = _ := by rw [pow_add]; ring
-  · exact tendsto_add_atTop_nat 2
+  exact charged_geometric_tendsto_zero (Δ := 115200) (by decide) (by positivity) hr time
 
 end Toric.Extraction

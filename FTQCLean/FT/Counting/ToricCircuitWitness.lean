@@ -52,13 +52,13 @@ private theorem merged_insert {i : ChargedLocation L T} (f g : LocationLabel i) 
     (mergedLabel f g).val.insert = f.val.insert.combine g.val.insert :=
   (f.val.exists_product g.val (f.property.trans g.property.symm)).choose_spec.2
 
-private noncomputable def labelProduct {i : ChargedLocation L T} :
+noncomputable def labelProduct {i : ChargedLocation L T} :
     Option (LocationLabel i) → Option (LocationLabel i) → Option (LocationLabel i)
   | none, q => q
   | some f, none => some f
   | some f, some g => some (mergedLabel f g)
 
-private theorem labelProduct_add {i : ChargedLocation L T} (p q : Option (LocationLabel i))
+theorem labelProduct_add {i : ChargedLocation L T} (p q : Option (LocationLabel i))
     {M : Type*} [AddZeroClass M] (v : Insertions L → M)
     (h : ∀ f g, v (f.combine g) = v f + v g) :
     fromLabel (labelProduct p q) (fun f => v f.insert) =
@@ -74,7 +74,7 @@ noncomputable def componentDifference (C : Finset (ChargedLocation L T))
 /-- No occupied fault locations in any round. -/
 def emptyAssignment (L T : ℕ) : FaultAssignment L T := fun _ => none
 
-private theorem cost_componentDifference_le (C : Finset (ChargedLocation L T))
+theorem cost_componentDifference_le (C : Finset (ChargedLocation L T))
     (A B : FaultAssignment L T) :
     cost (assignedRounds (componentDifference C A B)) ≤ C.card := by
   rw [cost_assignedRounds]

@@ -80,7 +80,8 @@ private def locate : Wire L → Kind × Site L
   | .inr (.inl p) => (.horizontal,p)
   | .inr (.inr p) => (.vertical,p)
 
-private def form : Fault L → Site L × Shape
+/-- Anchor and local Z pulse type of a physical fault. -/
+def form : Fault L → Site L × Shape
   | .prep w Q => ((locate w).2, .prep (locate w).1 (on (Q.z ())))
   | .cnot d (.inl p) Q => (p, .cnot d false (on (Q.z false)) (on (Q.z true)))
   | .cnot d (.inr p) Q => (p, .cnot d true (on (Q.z false)) (on (Q.z true)))
@@ -156,7 +157,8 @@ private theorem late_correct (hL : 2 ≤ L) (f : Fault L) :
 
 abbrev Detector (L T : ℕ) := Fin (T + 1) × Site L
 
-private def time (t : Fin T) (b : Bool) : Fin (T + 1) := if b then t.succ else t.castSucc
+/-- Place a local endpoint at its immediate or delayed detector time. -/
+def time (t : Fin T) (b : Bool) : Fin (T + 1) := if b then t.succ else t.castSucc
 
 private theorem parity_time (o : Site L) (t : Fin T) (b : Bool) (ps : List Point)
     (k : Fin (T + 1)) (u : Site L) :
@@ -252,7 +254,7 @@ private theorem ports_spec (g : Shape) :
   | cnot d b c q => cases d <;> cases b <;> cases c <;> cases q <;> decide
   | read b z | idle b z => cases b <;> cases z <;> decide
 
-private theorem nonzero_mem {α β : Type*} [DecidableEq β] (p : α → β) (xs : List α) (u : β)
+theorem nonzero_mem {α β : Type*} [DecidableEq β] (p : α → β) (xs : List α) (u : β)
     (hn : parity p xs u ≠ 0) : ∃ x ∈ xs, p x = u := by
   induction xs with
   | nil => contradiction
