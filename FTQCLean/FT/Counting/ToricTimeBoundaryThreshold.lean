@@ -345,13 +345,10 @@ theorem isRelClosed_iff (F G : Finset (Loc L T)) :
     exact CharTwo.add_eq_zero.mp this
   · intro h x hx
     obtain ⟨k, v⟩ := x
-    have hk1 : 1 ≤ (k : ℕ) := by
-      by_contra h0
-      exact hx (Or.inl (by omega))
-    have hk2 : (k : ℕ) ≤ T + 1 := by
-      have := k.isLt
-      by_contra h0
-      exact hx (Or.inr (by omega))
+    simp only [bd, not_or] at hx
+    have := k.isLt
+    have hk1 : 1 ≤ (k : ℕ) := by omega
+    have hk2 : (k : ℕ) ≤ T + 1 := by omega
     have hkt : k = lay ⟨(k : ℕ) - 1, by omega⟩ := Fin.ext (by simp [lay]; omega)
     rw [hkt, marks_symmDiff, Pi.add_apply, marks_eq_chainBoundary, marks_eq_chainBoundary, h]
     exact F2.add_self _
@@ -391,7 +388,8 @@ theorem winding_project_union (cut : Site L) {A B : Finset (Loc L T)} (h : Disjo
 theorem sum_data_le_card (C : Finset (Loc L T)) :
     ∑ t ∈ range (T + 1), hammingNorm ((ofSet C).data t) ≤ C.card := by
   rw [sum_range (fun t => hammingNorm ((ofSet C).data t))]
-  let A (t : Fin (T + 1)) : Finset (Edge L) := univ.filter fun q => (.inl (t, q)) ∈ C
+  let A (t : Fin (T + 1)) : Finset (Edge L) :=
+    univ.filter fun q => (Sum.inl (t, q) : Loc L T) ∈ C
   have hA (t : Fin (T + 1)) : hammingNorm ((ofSet C).data t) = (A t).card := by
     unfold hammingNorm
     congr 1
@@ -399,7 +397,7 @@ theorem sum_data_le_card (C : Finset (Loc L T)) :
     simp [A, ofSet, t.isLt]
   simp only [hA]
   rw [← card_sigma]
-  refine card_le_card_of_injOn (fun x => (.inl (x.1, x.2) : Loc L T)) ?_ ?_
+  refine card_le_card_of_injOn (t := C) (fun x => (Sum.inl (x.1, x.2) : Loc L T)) ?_ ?_
   · intro x hx
     exact (mem_filter.mp (mem_sigma.mp hx).2).2
   · intro x _ y _ hxy
@@ -478,7 +476,7 @@ theorem prob_relPolygon_le {w : Finset (Loc L T) → ℝ} {p q r : ℝ}
     (hr : 10 * Real.sqrt (max (p * (1 - p)) (q * (1 - q))) < 1)
     (dec : Finset (Loc L T) → Finset (Loc L T))
     (hsyn : ∀ F (t : Fin (T + 1)), chainBoundary (ofSet (dec F)) t = chainBoundary (ofSet F) t)
-    (hmin : ∀ F G, (∀ t : Fin (T + 1), chainBoundary (ofSet G) t = chainBoundary (ofSet F) t) →
+    (hmin : ∀ F G : Finset (Loc L T), (∀ t : Fin (T + 1), chainBoundary (ofSet G) t = chainBoundary (ofSet F) t) →
       labelCost (linkCost h v) (dec F) ≤ labelCost (linkCost h v) G)
     {ℓ : ℕ} (hℓ : 1 ≤ ℓ) :
     ∑ F with (∃ C ⊆ F ∆ dec F, IsRelClosed ends bd C ∧ IsWalkSet ends C ∧ ℓ ≤ C.card), w F ≤
@@ -512,7 +510,7 @@ theorem prob_closedWinding_le {w : Finset (Loc L T) → ℝ} {p q r : ℝ}
     (hr : 10 * Real.sqrt (max (p * (1 - p)) (q * (1 - q))) < 1)
     (dec : Finset (Loc L T) → Finset (Loc L T))
     (hsyn : ∀ F (t : Fin (T + 1)), chainBoundary (ofSet (dec F)) t = chainBoundary (ofSet F) t)
-    (hmin : ∀ F G, (∀ t : Fin (T + 1), chainBoundary (ofSet G) t = chainBoundary (ofSet F) t) →
+    (hmin : ∀ F G : Finset (Loc L T), (∀ t : Fin (T + 1), chainBoundary (ofSet G) t = chainBoundary (ofSet F) t) →
       labelCost (linkCost h v) (dec F) ≤ labelCost (linkCost h v) G) :
     ∑ F with (∃ C ⊆ F ∆ dec F, marks ends C = 0 ∧ winding cut (project (ofSet C) T) ≠ 0),
         w F ≤
