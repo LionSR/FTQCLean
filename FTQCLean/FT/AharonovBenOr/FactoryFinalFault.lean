@@ -537,6 +537,22 @@ theorem swapColumns_factor :
     Matrix.kronecker_apply]
   exact mul_comm (G := ℂ) _ _
 
+/-- Pass an actual rectangular compiler result to the physical scratch,
+selection and report instrument. -/
+noncomputable def predicateBranchWithColumns (A : Matrix (Output R I p) (Input R I p) ℂ)
+    (f : Word) : Matrix Work (Input R I p) ℂ :=
+  projectReport p f * (ElementaryReplacement.swapColumns p R * A)
+
+/-- The rectangular interface agrees with supplying a full-bank program
+at the existing allocation boundary. -/
+theorem predicateBranchWithColumns_bank (B : Matrix (Bank I p) (Bank I p) ℂ) (f : Word) :
+    predicateBranchWithColumns (R := R) p
+      ((((1 : Matrix (Input R I p) (Input R I p) ℂ) ⊗ₖ B) *
+        Matrix.basisInclusion (PairedReplacement.allocateBank p)) *
+          PairedReplacement.copyColumns p R) f = predicateBranchWithProgram p B f := by
+  simp only [predicateBranchWithColumns, predicateBranchWithProgram, byBank, swapColumns_factor,
+    Matrix.mul_assoc]
+
 /-- The published probe circuit followed by the faulted physical final
 tail, with the actual final report recorded after the swap. -/
 noncomputable def factoryBranch (α : Word) (ha : Function.Injective α)
