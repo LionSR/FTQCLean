@@ -1,0 +1,81 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{Paired probe test and addressed replacement for the polynomial factory}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+In the journal article's \S4.13.1 (pp.~1243--1245), the second block
+supplies the dit probe and the rotated third block supplies the phase
+probe. Let $u,v$ be the resulting computational words. A final
+indication bit accepts when an edit to at most one \emph{common}
+coordinate can put $u$ in the degree-$d$ zero-label code $C_2$ and
+$v$ in the full degree-$2d$ code. The paper supplies one private copy
+of this indication to each controlled swap between blocks one and five.
+
+\section{One radius over a paired alphabet}
+
+\leanid{PairedProbe.near} tests the paired word $(u_i,v_i)_i$ against
+the product code. For a codeword pair $(x,y)$, its distance is
+\[
+ \bigl|\{i:x_i\ne u_i\}\mathbin{\cup}\{i:y_i\ne v_i\}\bigr|.
+\]
+\leanid{near_iff_shared_support} identifies this with the shared
+edit budget. Independent decoding gives the same test when the
+nearby codeword of each probe is unique and the final test uses
+the union of the two edit supports. The formal uniqueness bound
+uses Reed--Solomon separation. The tests also give an ambiguous
+binary example in which selecting two other valid nearby witnesses
+loses a feasible common edit.
+
+For a concrete polynomial instance, take seven evaluation labels
+$1,\ldots,7$ in $\mathbb F_{11}$ with $d=2$ and radius one.
+The two codes give zero as the unique nearby codeword for each
+single-coordinate error in the regression. Errors on the same
+coordinate accept and keep the first block. Errors on different
+coordinates reject and exchange the first and fifth blocks.
+
+\section{The physical branch}
+
+The implementation starts from the supplied probe registers and both
+candidate blocks. Native SUMs copy the two probe words into separate
+resident lanes. The reversible table compiler acts independently in
+each lane and restores its scratch sites. The two probe letters use
+distinct physical dits even when they share a symbol in the distance
+calculation.
+
+A layout equivalence attaches the actual compiler output dits to the
+three-port controlled-swap layer. The layer is transversal and the
+flag label one exchanges the two data dits in that cell. The
+fixed-flag operator is a basis inclusion of the exact prepared and
+swapped image, composed with the diagonal flag filter.
+\leanid{replacementBranch_map_on_image} consequently gives the
+unnormalized branch on arbitrary matrices, with coherent probes,
+both blocks and a live reference. \leanid{publishedBranch} instantiates
+the operator with the two polynomial probe codes.
+
+\section{Exact fault boundary}
+
+\leanid{swap_fault} replaces one three-port swap cell by an arbitrary
+Kraus operator. The resulting layer factors as the ideal swap layer
+followed by an operator supported in that cell. In particular it can
+touch only the corresponding coordinate of the first block; the
+claim holds for coherent flags and arbitrary input states.
+
+The proof starts after the earlier probe interactions. Preparation
+of the five input blocks, propagation of faults through probe
+extraction and private predicate lanes, any elementary synthesis
+within the three-port swap cell, and overlapping faults remain
+separate obligations for a full factory theorem.
+
+\begin{thebibliography}{1}
+\bibitem{ABO}
+D. Aharonov and M. Ben-Or.
+\emph{Fault-Tolerant Quantum Computation with Constant Error Rate}.
+SIAM J. Comput. 38(4), 1207--1282, 2008.
+\href{https://epubs.siam.org/doi/pdf/10.1137/S0097539799359385#page=38}{Journal article}.
+\end{thebibliography}
+\end{document}

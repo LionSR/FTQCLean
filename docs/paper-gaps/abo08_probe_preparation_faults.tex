@@ -1,0 +1,94 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{Located faults in the two polynomial probe preparations}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+Use the five-block factory of journal \S4.13.1 with the same
+weighted Fourier, compiled predicates, and elementary replacement.
+Let \(C\) be the degree-at-most-\(d\) zero-label code and
+\(D\) its weighted annihilator, the full degree-at-most-\(2d\)
+evaluation code at \(m=3d+1\) distinct nonzero nodes. A preparation
+location is either a selected seed Fourier or a cut in the actual
+SUM list. The local input is an arbitrary complex operator on the
+location's ports. All other gates and preparations run ideally.
+
+\section{Physical preparation and coherence}
+
+Replacing a seed Fourier changes its own factor of the onsite
+matrix. Every other factor stays ideal. The blank-input column
+still vanishes unless all nonseed sites are zero. The literal
+SUM fill maps each remaining basis word into \(C\).
+\leanid{seedReplacement_supported} proves this for arbitrary
+matrices on the selected seed site.
+
+Both probe resources use the same location interface. For every
+fixed final flag word, \leanid{preparationFault_crossTerms}
+retains all ordered pairs of local matrix units in the
+unnormalized density branch. The reference and both compiler
+banks are live. Fourth-resource faults have the exact clean
+first-block factor already proved for an arbitrary supplied
+fourth ket. Seed faults on the third resource also preserve the
+exact first-block factor in the kept branch.
+
+\section{Third preparation back-action}
+
+When the third resource supplies amplitudes \(\beta\) and the
+fourth starts ideally, a fixed fourth word \(w\) leaves the
+third slice \(x\mapsto\beta(x)S_C(w-x)\), supported on \(w+C\).
+Write the slice as a translation by \(w\) of a ket supported on
+\(C\). Its Fourier transform is the transformed centered ket
+times the positive weighted character of \(w\). The centered
+transform is invariant under translations by \(D\).
+
+When the preliminary test enables the conditional SUM, pulling back
+the third word by the rotated first word picks up the negative
+character of \(w\) on the first. The inverse Fourier converts that
+character into a dit translation by \(-w\). When the preliminary
+test rejects, the conditional SUM is disabled and this translation
+is absent. If the preliminary test accepts, there is \(c\in C\)
+at Hamming distance at most one from \(w\), so the first ket
+translated by \(-w\) equals that ket translated by \(c-w\).
+For a third resource supported on \(C\), which includes the seed
+case, only \(w\in C\) contributes and the translation is trivial.
+
+\leanid{preparationFault_third_accepted} bounds the recorded dit
+frame in the literal all-accept final branch. The exact
+mixed-reference statement keeps the factor from each raw record
+on its own side of the density matrix. A general third SUM fault
+can leave a genuine nonzero frame even when both tests accept.
+
+\section{Accepted counterexample}
+
+At the last fill SUM of the third preparation, shift one output dit
+by one. This translates the resource to \(u+C\) for a coordinate
+word \(u\notin C\). At fourth word \(w=u\) the preliminary test
+accepts. A zero pair of final probe words has nonzero amplitude
+and passes the compiled paired test. The retained first word
+\(-u\) has nonzero amplitude and lies outside \(C\).
+
+\leanid{thirdPreparation_accepted_counterexample} realizes this
+branch on the actual schedule whenever \(d>0\) and the stated
+length and evaluation hypotheses hold. The proof uses the
+projected kept branch with its original weight.
+
+The result treats one preparation replacement in block three or
+four. It leaves out simultaneous changes to both resources,
+faults in the weighted interaction or predicate circuits, and
+faults coupled to shared live hardware. The radius-one conclusion
+describes the recorded frame and its support. A full fault-tolerant
+factory statement also needs the remaining location classes and
+their composition.
+
+\begin{thebibliography}{1}
+\bibitem{ABO}
+D. Aharonov and M. Ben-Or.
+\emph{Fault-Tolerant Quantum Computation with Constant Error Rate}.
+SIAM J. Comput. 38(4), 1207--1282, 2008.
+\href{https://epubs.siam.org/doi/pdf/10.1137/S0097539799359385#page=37}{Journal article}.
+\end{thebibliography}
+\end{document}

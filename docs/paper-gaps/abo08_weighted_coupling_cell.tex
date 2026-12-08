@@ -1,0 +1,68 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{One faulty weighted coupling cell in the five-block factory}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+The conditional interaction in journal \S4.13.1 is a transversal layer.
+Its cell at coordinate \(j\) uses the preliminary predicate output,
+the rotated first-block dit, and the rotated third-block dit. The
+weights occur in the onsite Fourier layers. The controlled addition
+uses unit gain. In this fault case all five resources, the preliminary
+copy and predicate circuits, the inverse Fourier, and the final paired
+test and replacement are ideal. The single charged cell is replaced
+by an arbitrary linear operator on its three physical ports.
+
+\section{The live flag and the first-block error}
+
+Factor the replacement as the ideal layer followed by an operator
+supported on those three ports. This is a matrix identity on the
+original physical layout, with the spare register, compiler work,
+fourth block and reference untouched. In the ideal layer both rotated
+states are uniform on the full degree-at-most-\(2d\) code \(D\).
+The preliminary flag is zero. The addition of a word in \(D\) fixes
+the uniform target ket. Thus for a fixed output record the faulty
+first-block amplitude is obtained by applying a matrix to the ideal
+rotated first ket. Its entries sum coherently over the incoming
+flag and third words. The actual outgoing flag is held at its recorded
+value, which can be any field value at \(j\).
+
+All entries of this first-block matrix vanish between words differing
+off \(j\), and depend only on the two dits at \(j\) when those words
+agree off \(j\). Conjugating by the first block's onsite weighted
+Fourier gives the same single-site support in the original basis.
+\leanid{couplingCell_beforeTail} states this for the unnormalized
+slice and proves that all nonzero slices have zero flags outside \(j\).
+The operator can vary with the fixed record. It need not be a
+unitary or a Pauli.
+
+\section{The physical paired test}
+
+The second word remains in the zero-label code \(C\). The faulty
+third word agrees with a word in \(D\) off \(j\). The joint
+shared-coordinate predicate therefore accepts every pair carrying
+nonzero amplitude. The actual final replacement keeps the first
+block and the full record.
+
+\noindent\leanid{factoryWithCouplingCell_mulVec}\\
+gives the exact output on every final report.
+
+\noindent\leanid{factoryWithCouplingCell_accepted}\\
+gives first-block support on \(j\) in each accepting record, with
+no normalization and an arbitrary live reference.
+
+This settles one replacement of the full native weighted cell.
+The result does not charge a simultaneous resource or compiler
+fault, nor analyze separate faults at elementary locations inside
+the cell's implementation or the final predicate and replacement.
+No stochastic or coherent threshold bound is asserted.
+
+\section*{Source}
+D.~Aharonov and M.~Ben-Or, \emph{Fault-Tolerant Quantum Computation with
+Constant Error Rate}, SIAM J.~Comput. 38 (2008), 1207--1282,
+\href{https://doi.org/10.1137/S0097539799359385}{DOI link}.
+\end{document}
