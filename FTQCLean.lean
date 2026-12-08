@@ -85,6 +85,17 @@ import FTQCLean.FT.AharonovBenOr.PolynomialFeedbackCircuit
 import FTQCLean.FT.AharonovBenOr.CoordinateRecovery
 import FTQCLean.FT.AharonovBenOr.RepeatedExtraction
 import FTQCLean.FT.AharonovBenOr.PrivateReports
+import FTQCLean.FT.AharonovBenOr.JointExtractionFault
+import FTQCLean.FT.AharonovBenOr.JointPhaseExtractionFault
+import FTQCLean.FT.AharonovBenOr.JointRecoveryComposition
+import FTQCLean.FT.AharonovBenOr.RecoveryLaneFault
+import FTQCLean.FT.AharonovBenOr.RecoveryFaultLocations
+import FTQCLean.FT.AharonovBenOr.RecoveryFourierFault
+import FTQCLean.FT.AharonovBenOr.StitchedRecoveryLocations
+import FTQCLean.FT.AharonovBenOr.RecoveryWeylSet
+import FTQCLean.FT.AharonovBenOr.RecoveryTailHistory
+import FTQCLean.FT.AharonovBenOr.RecoverySetHeadroom
+import FTQCLean.FT.AharonovBenOr.StitchedTailHistories
 import FTQCLean.FT.AharonovBenOr.PolynomialFourierDual
 import FTQCLean.FT.AharonovBenOr.PolynomialSyndromeCircuit
 import FTQCLean.FT.AharonovBenOr.PolynomialToffoli
