@@ -116,7 +116,8 @@ def readData (y : Output I p) : Word I p := fun i => y (i, .inr 0)
 def setData (y : Output I p) (x : Word I p) : Output I p :=
   fun (i, s) => if s = .inr 0 then x i else y (i, s)
 
-private theorem setData_reported (C : LinearCode (ZMod p) I) (q : ℕ)
+/-- Replacing the reported data word keeps every spectator port. -/
+theorem setData_reported (C : LinearCode (ZMod p) I) (q : ℕ)
     (x d b : Word I p) (raw : Raw I p) :
     setData (PrivateReports.reported C q ((d, b), raw)) x =
       PrivateReports.reported C q ((x, b), raw) := by
@@ -344,7 +345,8 @@ theorem rawContribution_atRaw {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
     exact ite_eq_right fun hv => h hv.1
 
 omit [Fintype I] in
-private theorem inverseShift_single (c : I → (ZMod p)ˣ) (i : I) (z : ZMod p) :
+/-- Weighted inverse shift keeps a single coordinate. -/
+theorem inverseShift_single (c : I → (ZMod p)ˣ) (i : I) (z : ZMod p) :
     inverseShift c (Pi.single i z) = Pi.single i (z / (c i : ZMod p)) := by
   funext j
   by_cases h : j = i
@@ -353,7 +355,8 @@ private theorem inverseShift_single (c : I → (ZMod p)ˣ) (i : I) (z : ZMod p) 
   · simp [inverseShift, Pi.single_eq_of_ne h]
 
 omit [Fintype I] in
-private theorem inversePhase_single (c : I → (ZMod p)ˣ) (i : I) (a : ZMod p) :
+/-- Weighted inverse phase keeps a single coordinate. -/
+theorem inversePhase_single (c : I → (ZMod p)ˣ) (i : I) (a : ZMod p) :
     inversePhase c (Pi.single i a) = Pi.single i (-(c i : ZMod p) * a) := by
   funext j
   by_cases h : j = i
@@ -361,7 +364,8 @@ private theorem inversePhase_single (c : I → (ZMod p)ˣ) (i : I) (a : ZMod p) 
     simp [inversePhase]
   · simp [inversePhase, Pi.single_eq_of_ne h]
 
-private theorem wordFourier_cancel {R : Type} (c : I → (ZMod p)ˣ)
+/-- Undo the native data rotation with the reference untouched. -/
+theorem wordFourier_cancel {R : Type} (c : I → (ZMod p)ˣ)
     (ψ : R × Word I p → ℂ) :
     wordAction (weightedFourierCircuit p c).adjoint.op
       (wordAction (weightedFourierCircuit p c).op ψ) = ψ := by

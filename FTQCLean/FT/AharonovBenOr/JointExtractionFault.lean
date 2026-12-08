@@ -135,7 +135,8 @@ noncomputable def terminal (C : LinearCode (ZMod p) I) (q : ℕ) (order : List I
   schedulePerm (PrivateReports.reportAndUse C q order)
     (PrivateReports.prepared (payload v reserve))
 
-private theorem terminal_accept (C : LinearCode (ZMod p) I) (q : ℕ) (order : List I)
+/-- The full compiled terminal action when every private report accepts. -/
+theorem terminal_accept (C : LinearCode (ZMod p) I) (q : ℕ) (order : List I)
     (ho : order.Nodup) (hoa : ∀ j, j ∈ order) (v : Input I p) (reserve : Word I p)
     (hr : ∀ j, hammingNorm (correctionLeader C (fun i => v (some j, i))) ≤ q) :
     terminal C q order reserve v =
