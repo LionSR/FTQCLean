@@ -19,7 +19,7 @@ namespace LatticeSurgery.Seam
 
 variable {m : ℕ}
 
-private theorem zproj {Q : Type} [Fintype Q] [DecidableEq Q] (u : Q → F2) (s : F2) :
+theorem zproj {Q : Type} [Fintype Q] [DecidableEq Q] (u : Q → F2) (s : F2) :
     Pauli.measProj (Pauli.ofZ u) s =
       diagonal (fun x => if u ⬝ᵥ x = s then (1 : ℂ) else 0) := by
   ext y x
