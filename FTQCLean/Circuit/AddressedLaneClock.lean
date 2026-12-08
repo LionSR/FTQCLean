@@ -137,6 +137,38 @@ theorem Tick.getElem_position (t : Tick (I := I) gates) :
     rfl
   exact Option.some.inj ((List.getElem?_eq_getElem (t.position_lt gates)).symm.trans he)
 
+/-- Map the exact native prefix, separating completed lanes from the
+current lane's gate prefix. This also applies to changing wire bases. -/
+theorem Tick.take_position_map {T : Type} (t : Tick (I := I) gates)
+    (label : I → G → T) (after : Bool) :
+    ((schedule gates).map (fun x => label x.1 x.2)).take (t.position gates + after.toNat) =
+      ((coordinates I).take t.lane.val).flatMap (fun j => gates.map (label j)) ++
+        (gates.take (t.gate.val + after.toNat)).map (label (t.activeLane gates)) := by
+  have hlen : (t.before gates).length = t.position gates + 1 := by
+    unfold Tick.before Tick.position
+    rw [List.length_append, length_lanes]
+    simp only [List.length_take, inLane, List.length_map,
+      Nat.min_eq_left (Nat.le_of_lt t.lane.isLt), Nat.min_eq_left t.gate.isLt]
+    omega
+  have htake : (schedule gates).take (t.position gates + 1) = t.before gates := by
+    rw [← t.split, ← hlen, List.take_left]
+  cases after with
+  | true =>
+    simp only [Bool.toNat_true, ← List.map_take, htake, Tick.before, List.map_append,
+      List.map_flatMap, inLane, List.map_map, Function.comp_def]
+  | false =>
+    have hs := congrArg (List.take (t.position gates)) htake
+    rw [List.take_take, Nat.min_eq_left (Nat.le_succ _), t.before_snoc] at hs
+    have hp : (((coordinates I).take t.lane.val).flatMap (fun j => inLane j gates) ++
+        inLane (t.activeLane gates) (gates.take t.gate.val)).length = t.position gates := by
+      rw [List.length_append, length_lanes]
+      simp only [inLane, List.length_map, List.length_take,
+        Nat.min_eq_left (Nat.le_of_lt t.lane.isLt),
+        Nat.min_eq_left (Nat.le_of_lt t.gate.isLt), Tick.position]
+    rw [← hp, List.take_left, hp] at hs
+    simp only [Bool.toNat_false, Nat.add_zero, ← List.map_take, hs, List.map_append,
+      List.map_flatMap, inLane, List.map_map, Function.comp_def]
+
 /-- Recover the lane and gate from a genuine serial list position.
 An empty lane program has no serial positions. -/
 theorem exists_tick_at (n : Fin (schedule (I := I) gates).length) :

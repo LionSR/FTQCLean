@@ -29,27 +29,27 @@ variable (p : ℕ) [Fact p.Prime]
 local notation "W" => I → ZMod p
 local notation "DitOp" => Matrix (ZMod p) (ZMod p) ℂ
 
-private def preCopySlice (s : NativeSegments p I) : Slice p (s.steps p) s.preCopyAlloc where
+def preCopySlice (s : NativeSegments p I) : Slice p (s.steps p) s.preCopyAlloc where
   prior := s.resources ++ s.forward
   suffix := s.preCopy ++ s.preWorkAlloc ++ s.preArithmetic ++ s.coupling ++ s.inverse ++
     s.finalCopyAlloc ++ s.finalCopy ++ s.finalWorkAlloc ++ s.finalArithmetic ++ s.scratch ++
     s.swap ++ s.delay ++ s.read
   split := by simp only [NativeSegments.steps, List.append_assoc]
 
-private def preWorkSlice (s : NativeSegments p I) : Slice p (s.steps p) s.preWorkAlloc where
+def preWorkSlice (s : NativeSegments p I) : Slice p (s.steps p) s.preWorkAlloc where
   prior := s.resources ++ s.forward ++ s.preCopyAlloc ++ s.preCopy
   suffix := s.preArithmetic ++ s.coupling ++ s.inverse ++ s.finalCopyAlloc ++ s.finalCopy ++
     s.finalWorkAlloc ++ s.finalArithmetic ++ s.scratch ++ s.swap ++ s.delay ++ s.read
   split := by simp only [NativeSegments.steps, List.append_assoc]
 
-private def finalCopySlice (s : NativeSegments p I) : Slice p (s.steps p) s.finalCopyAlloc where
+def finalCopySlice (s : NativeSegments p I) : Slice p (s.steps p) s.finalCopyAlloc where
   prior := s.resources ++ s.forward ++ s.preCopyAlloc ++ s.preCopy ++ s.preWorkAlloc ++
     s.preArithmetic ++ s.coupling ++ s.inverse
   suffix := s.finalCopy ++ s.finalWorkAlloc ++ s.finalArithmetic ++ s.scratch ++ s.swap ++
     s.delay ++ s.read
   split := by simp only [NativeSegments.steps, List.append_assoc]
 
-private def finalWorkSlice (s : NativeSegments p I) : Slice p (s.steps p) s.finalWorkAlloc where
+def finalWorkSlice (s : NativeSegments p I) : Slice p (s.steps p) s.finalWorkAlloc where
   prior := s.resources ++ s.forward ++ s.preCopyAlloc ++ s.preCopy ++ s.preWorkAlloc ++
     s.preArithmetic ++ s.coupling ++ s.inverse ++ s.finalCopyAlloc ++ s.finalCopy
   suffix := s.finalArithmetic ++ s.scratch ++ s.swap ++ s.delay ++ s.read
@@ -668,7 +668,7 @@ theorem wait_complete (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i 
   · exact finalCopy_wait_complete p α ha h₀ e j w hw
   · exact finalWorkspace_wait_complete p α ha h₀ e j w hw
 
-private def inSlice {xs body : List (Step I p)} (s : Slice p xs body)
+def inSlice {xs body : List (Step I p)} (s : Slice p xs body)
     (j : Occurrence p xs) : Prop :=
   s.prior.length ≤ j.val ∧ j.val < s.prior.length + body.length
 
