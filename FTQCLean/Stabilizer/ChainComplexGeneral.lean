@@ -218,7 +218,7 @@ theorem dual_boundaries (i : Fin (d + 1)) : A.dual.boundaries i = A.coboundaries
   Fin.rev_surjective.iSup_comp fun j ↦ LinearMap.range (A.bd j i.rev)ᵀ.mulVecLin
 
 /-- Two subquotients `P / N` and `P' / N'` with `N = N'` and `P = P'` are isomorphic.
-Used for Trivedi, NAT3045 (2026). -/
+Used for Trivedi, NAT3045 (2026), Part 2, Definition 6.1. -/
 private def subquotEquivOfEq' {M : Type*} [AddCommGroup M] [Module F2 M]
     {N N' P P' : Submodule F2 M} (hN : N = N') (hP : P = P') :
     (P ⧸ N.comap P.subtype) ≃ₗ[F2] (P' ⧸ N'.comap P'.subtype) := by
@@ -246,25 +246,25 @@ def toCSS (i : ℕ) (h : i + 2 ≤ d) : CSSCode (A.obj ⟨i + 1, by omega⟩) :=
   (A.three i h).toCSS
 
 /-- The cycles of the two-step complex are the cycles of the complex in degree `i + 1`.
-Used for Trivedi, NAT3045 (2026). -/
+Used for Trivedi, NAT3045 (2026), Part 2, Definition 6.1. -/
 theorem three_cycles (i : ℕ) (h : i + 2 ≤ d) :
     (A.three i h).cycles = A.cycles ⟨i + 1, by omega⟩ :=
   (A.cycles_eq_ker (j := ⟨i, by omega⟩) rfl).symm
 
 /-- The boundaries of the two-step complex are the boundaries of the complex in degree
-`i + 1`. Used for Trivedi, NAT3045 (2026). -/
+`i + 1`. Used for Trivedi, NAT3045 (2026), Part 2, Definition 6.1. -/
 theorem three_boundaries (i : ℕ) (h : i + 2 ≤ d) :
     (A.three i h).boundaries = A.boundaries ⟨i + 1, by omega⟩ :=
   (A.boundaries_eq_range (k := ⟨i + 2, by omega⟩) rfl).symm
 
 /-- The cocycles of the two-step complex are the cocycles of the complex in degree `i + 1`.
-Used for Trivedi, NAT3045 (2026). -/
+Used for Trivedi, NAT3045 (2026), Part 2, Definition 6.1. -/
 theorem three_dual_cycles (i : ℕ) (h : i + 2 ≤ d) :
     (A.three i h).dual.cycles = A.cocycles ⟨i + 1, by omega⟩ :=
   (A.cocycles_eq_ker (k := ⟨i + 2, by omega⟩) rfl).symm
 
 /-- The coboundaries of the two-step complex are the coboundaries of the complex in degree
-`i + 1`. Used for Trivedi, NAT3045 (2026). -/
+`i + 1`. Used for Trivedi, NAT3045 (2026), Part 2, Definition 6.1. -/
 theorem three_dual_boundaries (i : ℕ) (h : i + 2 ≤ d) :
     (A.three i h).dual.boundaries = A.coboundaries ⟨i + 1, by omega⟩ :=
   (A.coboundaries_eq_range (j := ⟨i, by omega⟩) rfl).symm
@@ -304,7 +304,7 @@ namespace F2Complex
 variable {ι₂ ι₁ ι₀ : Type u} [Fintype ι₂] [Fintype ι₁] [Fintype ι₀] (C : F2Complex ι₂ ι₁ ι₀)
 
 /-- The spaces `A₀ = F2^{ι₀}`, `A₁ = F2^{ι₁}`, `A₂ = F2^{ι₂}` of a two-step complex.
-Used for Trivedi, NAT3045 (2026). -/
+Used for Trivedi, NAT3045 (2026), Part 2, Definition 6.1. -/
 private def obj3 (ι₂ ι₁ ι₀ : Type u) : Fin 3 → Type u
   | ⟨0, _⟩ => ι₀
   | ⟨1, _⟩ => ι₁
@@ -316,7 +316,7 @@ private instance fintypeObj3 : ∀ i, Fintype (obj3 ι₂ ι₁ ι₀ i)
   | ⟨_ + 2, _⟩ => ‹Fintype ι₂›
 
 /-- The boundary matrices of a two-step complex, indexed by pairs of degrees.
-Used for Trivedi, NAT3045 (2026). -/
+Used for Trivedi, NAT3045 (2026), Part 2, Definition 6.1. -/
 private def bd3 : ∀ i j : Fin 3, Matrix (obj3 ι₂ ι₁ ι₀ i) (obj3 ι₂ ι₁ ι₀ j) F2
   | ⟨0, _⟩, ⟨1, _⟩ => C.d₁
   | ⟨1, _⟩, ⟨2, _⟩ => C.d₂
@@ -334,19 +334,20 @@ def toChainComplex : F2ChainComplex.{u} 2 where
       first | exact C.d₁_mul_d₂ | exact Matrix.zero_mul _ | exact Matrix.mul_zero _
 
 /-- The three consecutive spaces of the complex of geometric dimension `2` form the original
-two-step complex. Used for Trivedi, NAT3045 (2026). -/
+two-step complex. Used for Trivedi, NAT3045 (2026), Part 2, Definition 6.1. -/
 theorem toChainComplex_three : C.toChainComplex.three 0 le_rfl = C := rfl
 
 /-- The CSS code of the complex of geometric dimension `2` is the CSS code of the two-step
 complex (Trivedi, NAT3045 (2026), Part 2, remark after Definition 6.1). -/
 theorem toChainComplex_toCSS : C.toChainComplex.toCSS 0 le_rfl = C.toCSS := rfl
 
-/-- The cycles in degree `1` are those of the two-step complex. Used for Trivedi, NAT3045 (2026). -/
+/-- The cycles in degree `1` are those of the two-step complex.
+Used for Trivedi, NAT3045 (2026), Part 2, Definition 6.1. -/
 theorem toChainComplex_cycles_one : C.toChainComplex.cycles 1 = C.cycles :=
   (C.toChainComplex.three_cycles 0 le_rfl).symm
 
 /-- The boundaries in degree `1` are those of the two-step complex.
-Used for Trivedi, NAT3045 (2026). -/
+Used for Trivedi, NAT3045 (2026), Part 2, Definition 6.1. -/
 theorem toChainComplex_boundaries_one : C.toChainComplex.boundaries 1 = C.boundaries :=
   (C.toChainComplex.three_boundaries 0 le_rfl).symm
 

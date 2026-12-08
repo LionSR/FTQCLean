@@ -61,17 +61,21 @@ def equivFin2 : F2 ≃ Fin 2 := Equiv.refl _
 noncomputable def toFin2 : Matrix F2 F2 ℂ ≃ₐ[ℂ] Matrix (Fin 2) (Fin 2) ℂ :=
   Matrix.reindexAlgEquiv ℂ ℂ equivFin2
 
+/-- The identification `Qubit.toFin2`, entry by entry. -/
 theorem toFin2_eq (M : Matrix F2 F2 ℂ) : toFin2 M = !![M 0 0, M 0 1; M 1 0, M 1 1] := by
   ext i j; fin_cases i <;> fin_cases j <;> rfl
 
+/-- The identification `Qubit.toFin2` commutes with the conjugate transpose. -/
 theorem toFin2_conjTranspose (M : Matrix F2 F2 ℂ) : toFin2 Mᴴ = (toFin2 M)ᴴ := by
   simp only [toFin2, coe_reindexAlgEquiv, conjTranspose_reindex]
 
+/-- The inverse of `Qubit.toFin2` commutes with the conjugate transpose. -/
 theorem toFin2_symm_conjTranspose (M : Matrix (Fin 2) (Fin 2) ℂ) :
     toFin2.symm Mᴴ = (toFin2.symm M)ᴴ := by
   apply toFin2.injective
   rw [toFin2_conjTranspose, AlgEquiv.apply_symm_apply, AlgEquiv.apply_symm_apply]
 
+/-- The inverse of `Qubit.toFin2` preserves unitarity. -/
 theorem toFin2_symm_mem_unitaryGroup {M : Matrix (Fin 2) (Fin 2) ℂ}
     (hM : M ∈ unitaryGroup (Fin 2) ℂ) : toFin2.symm M ∈ unitaryGroup F2 ℂ := by
   rw [mem_unitaryGroup_iff, star_eq_conjTranspose, ← toFin2_symm_conjTranspose, ← map_mul,
@@ -82,6 +86,7 @@ noncomputable def hadamardFin2 : Matrix (Fin 2) (Fin 2) ℂ :=
   !![((Real.sqrt 2 : ℝ) : ℂ)⁻¹, ((Real.sqrt 2 : ℝ) : ℂ)⁻¹;
     ((Real.sqrt 2 : ℝ) : ℂ)⁻¹, -((Real.sqrt 2 : ℝ) : ℂ)⁻¹]
 
+/-- The Hadamard gate of the library is `Qubit.hadamardFin2` on `Fin 2`. -/
 theorem toFin2_hadamard : toFin2 hadamard = hadamardFin2 := by
   rw [toFin2_eq]; simp [hadamard, hadamardFin2, show (1 : F2).val = 1 from rfl]
 
@@ -90,20 +95,24 @@ theorem toFin2_rot (θ : ℝ) : toFin2 (rot θ) = su2Diag (2 * θ) := by
   rw [toFin2_eq]
   simp [rot, su2Diag, show (1 : F2).val = 1 from rfl]
 
+/-- `(1/√2)² = 1/2`. -/
 private theorem inv_sqrt_two_sq :
     ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
   rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
   norm_num
 
+/-- The Hadamard matrix is an involution. -/
 theorem hadamardFin2_mul_self : hadamardFin2 * hadamardFin2 = 1 := by
   have h := inv_sqrt_two_sq
   ext i j; fin_cases i <;> fin_cases j <;>
     simp [hadamardFin2, mul_apply, Fin.sum_univ_two] <;> linear_combination 2 * h
 
+/-- The diagonal rotations form a one-parameter group. -/
 theorem su2Diag_mul_su2Diag (θ φ : ℝ) : su2Diag θ * su2Diag φ = su2Diag (θ + φ) := by
   ext i j; fin_cases i <;> fin_cases j <;>
     simp [su2Diag, mul_apply, Fin.sum_univ_two, ← Complex.exp_add] <;> congr 1 <;> ring
 
+/-- The diagonal rotation `D(θ)` is `4π`-periodic in `θ`. -/
 theorem su2Diag_add_four_pi (θ : ℝ) : su2Diag (θ + 4 * Real.pi) = su2Diag θ := by
   have h1 : Complex.exp (-(((θ + 4 * Real.pi : ℝ) : ℂ) / 2) * Complex.I) =
       Complex.exp (-((θ : ℂ) / 2) * Complex.I) := by
@@ -147,6 +156,8 @@ theorem hadamardFin2_mul_su2Diag_mul (θ : ℝ) :
 
 /-! ### The Euler decomposition of `SU(2)` -/
 
+/-- The entries of a special unitary `2 × 2` matrix: `V = [[a, b], [-b̄, ā]]` with
+`|a|² + |b|² = 1`. -/
 theorem su2_entries {V : Matrix (Fin 2) (Fin 2) ℂ} (hV : V ∈ specialUnitaryGroup (Fin 2) ℂ) :
     V 1 0 = -star (V 0 1) ∧ V 1 1 = star (V 0 0) ∧
       V 0 0 * star (V 0 0) + V 0 1 * star (V 0 1) = 1 := by

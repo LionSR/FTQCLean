@@ -252,18 +252,22 @@ open SpinCover
 /-- The bit flip `X = [[0, 1], [1, 0]]` on one qubit (Gottesman, eq. (6.1)). -/
 def xGate : Matrix F2 F2 ℂ := of fun a b ↦ if a = b then 0 else 1
 
+/-- The bit flip of the library is `Qubit.pauliXFin2` on `Fin 2`. -/
 theorem toFin2_xGate : toFin2 xGate = pauliXFin2 := by
   rw [toFin2_eq]
   simp [xGate, pauliXFin2]
 
+/-- The bit flip on `Fin 2` corresponds to `Qubit.xGate`. -/
 theorem toFin2_symm_pauliXFin2 : toFin2.symm pauliXFin2 = xGate := by
   rw [AlgEquiv.symm_apply_eq, toFin2_xGate]
 
+/-- The Hadamard matrix is Hermitian. -/
 theorem hadamardFin2_conjTranspose : hadamardFin2ᴴ = hadamardFin2 := by
   rw [hadamardFin2]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [conjTranspose_apply]
 
+/-- The Hadamard matrix is unitary. -/
 theorem hadamardFin2_mem_unitaryGroup : hadamardFin2 ∈ unitaryGroup (Fin 2) ℂ := by
   rw [mem_unitaryGroup_iff, star_eq_conjTranspose, hadamardFin2_conjTranspose,
     hadamardFin2_mul_self]
@@ -274,6 +278,7 @@ theorem conjTranspose_fin_two' (M : Matrix (Fin 2) (Fin 2) ℂ) :
   ext i j
   fin_cases i <;> fin_cases j <;> rfl
 
+/-- The bit flip is unitary. -/
 theorem pauliXFin2_mem_unitaryGroup : pauliXFin2 ∈ unitaryGroup (Fin 2) ℂ := by
   rw [mem_unitaryGroup_iff, star_eq_conjTranspose, conjTranspose_fin_two', pauliXFin2]
   simp [one_fin_two]
@@ -305,6 +310,8 @@ theorem onSite_eq_placeAt (j : ι) (K : Matrix F2 F2 ℂ) :
   rfl
 
 omit [Fintype ι] in
+/-- Two configurations agreeing away from `t` are equal to an update at `t` exactly when
+they agree at `t`. -/
 private theorem eq_update_iff {x y : ι → F2} {t : ι} (hxy : ∀ v, v ≠ t → x v = y v) (a : F2) :
     x = Function.update y t a ↔ x t = a := by
   refine ⟨fun h ↦ by rw [h, Function.update_self], fun h ↦ funext fun v ↦ ?_⟩

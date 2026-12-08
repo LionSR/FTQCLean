@@ -71,9 +71,9 @@ docstring of the declaration concerned.
 
 | Item | State |
 |---|---|
-| Part 2 §5.5: distance of planar codes with holes | only the number of logical qubits |
-| Part 2 Def 6.1: complexes of general dimension | one and two steps only |
-| 2025 notes: transversal `V` as logical `V` | depends on the code and phase conventions |
+| Part 2 §5.5: distance of planar codes with holes | single removed face: exact `X`, `Z` and code distance (`PlanarHole.distance_planarHoleCode_singleton`); rectangular hole `planarRectHoleCode` (Fig. 5): logical pair and upper bounds `d_X ≤ min (a₀ + 1) (m − a₀ − a_x)`, `d_Z ≤ 2(a_x + 1) + 2(a_y + 1)` (`FTQCLean/Codes/Quantum/PlanarHoles.lean`); open: `k` and lower bounds for the rectangular hole |
+| Part 2 Def 6.1: complexes of general dimension | done in `FTQCLean/Stabilizer/ChainComplexGeneral.lean` (`F2ChainComplex`: homology, cohomology, dual complex with `dualHomologyEquiv`, CSS code `toCSS` of three consecutive terms, `F2Complex.toChainComplex`); open: `dual_dual` (only up to `Fin.rev_rev`), one universe for all terms |
+| Part 3 §2.3: transversal `V` as logical `V` | done in `FTQCLean/FT/TransversalV.lean`: on doubly even CSS codes `V^{⊗n}` is `V_L` for `n ≡ 1 (mod 8)` and `V̄_L = e^{iπ/4} S_L† X_L` for `n ≡ 7 (mod 8)`; on the Steane code `V^{⊗7}` acts as `V̄_L` and `V̄^{⊗7}` as `V_L` (Local fix in the module docstring) |
 | Part 3 §1.3: simulation of the encoded circuit by the effective one | hypothesis `sim` of `LevelReduction.ofExRec`; needs a semantics of whole encoded circuits |
 | Part 3 §2.2: Shor error correction for non-Pauli faults | `FT.ShorEC.isFTEC` holds for Pauli faults at the level of rounds; EC-A extends to their span, EC-B does not lift by linearity; the round-level fault model is not derived from a gate-level circuit |
 | Part 3 §2.3: preparation as an `IsFTPrep` instance | cat verification (`FT.CatCheck.Run.exists_weight_le_one`) and the propagation half are proved; correctness holds up to the normalization `∑ ‖W_c v‖²` (trace preservation of the gadget is open); `IsFTPrep` has no slot for postselection |

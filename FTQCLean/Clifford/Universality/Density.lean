@@ -68,11 +68,13 @@ theorem mul_rotAxis_mul {M N A : Matrix n n ℂ} (hMN : M * N = 1) (θ : ℝ) :
   simp only [rotAxis, mul_sub, sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, hMN]
 
 omit [Fintype n] in
+/-- The rotation `R_A(θ)` is `2π`-periodic in `θ`. -/
 theorem rotAxis_add_int_mul_two_pi (A : Matrix n n ℂ) (θ : ℝ) (k : ℤ) :
     rotAxis A (θ + k * (2 * Real.pi)) = rotAxis A θ := by
   simp only [rotAxis, Real.cos_add_int_mul_two_pi, Real.sin_add_int_mul_two_pi]
 
 omit [Fintype n] in
+/-- The rotation `R_A(θ)` depends continuously on `θ`. -/
 theorem continuous_rotAxis (A : Matrix n n ℂ) : Continuous (rotAxis A) := by
   unfold rotAxis
   fun_prop

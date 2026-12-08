@@ -49,26 +49,31 @@ def pauliXFin2 : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; 1, 0]
 /-- The axis `a₁ X + a₃ Z` of the `X Z` plane. -/
 def axisXZ (a₁ a₃ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ := !![(a₃ : ℂ), a₁; a₁, -(a₃ : ℂ)]
 
+/-- The rotation about the axis `[[a, b], [c, d]]`, entry by entry. -/
 theorem rotAxis_fin_two (a b c d : ℂ) (θ : ℝ) :
     rotAxis !![a, b; c, d] θ =
       !![(Real.cos θ : ℂ) - Real.sin θ * Complex.I * a, -(Real.sin θ * Complex.I * b);
         -(Real.sin θ * Complex.I * c), (Real.cos θ : ℂ) - Real.sin θ * Complex.I * d] := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [rotAxis]
 
+/-- The axis `a₁ X + a₃ Z` squares to the identity when `a₁² + a₃² = 1`. -/
 theorem axisXZ_mul_self {a₁ a₃ : ℝ} (h : a₁ ^ 2 + a₃ ^ 2 = 1) :
     axisXZ a₁ a₃ * axisXZ a₁ a₃ = 1 := by
   have h' : (a₁ : ℂ) ^ 2 + (a₃ : ℂ) ^ 2 = 1 := by exact_mod_cast h
   rw [axisXZ, mul_fin_two, one_fin_two]
   refine mat2_eq ?_ ?_ ?_ ?_ <;> first | linear_combination h' | ring
 
+/-- The diagonal rotation `D(θ)` is the rotation `R_Z(θ/2)` about `Z`. -/
 theorem su2Diag_eq_rotAxis (θ : ℝ) : su2Diag θ = rotAxis pauliZFin2 (θ / 2) := by
   rw [su2Diag_eq_cos_sin, pauliZFin2, rotAxis_fin_two]
   refine mat2_eq ?_ ?_ ?_ ?_ <;> ring
 
+/-- The rotation `X(θ)` is the rotation `R_X(θ/2)` about `X`. -/
 theorem su2Xrot_eq_rotAxis (θ : ℝ) : su2Xrot θ = rotAxis pauliXFin2 (θ / 2) := by
   rw [su2Xrot, pauliXFin2, rotAxis_fin_two]
   refine mat2_eq ?_ ?_ ?_ ?_ <;> ring
 
+/-- Reversing the axis reverses the angle: `R_{-A}(θ) = R_A(-θ)`. -/
 theorem rotAxis_neg_axis {n : Type*} [DecidableEq n] (A : Matrix n n ℂ) (θ : ℝ) :
     rotAxis (-A) θ = rotAxis A (-θ) := by
   simp only [rotAxis, Real.cos_neg, Real.sin_neg, smul_neg, Complex.ofReal_neg, neg_mul,
@@ -125,14 +130,17 @@ theorem eq_rotAxis_axisXZ {u v ψ : ℝ} (huv : u ^ 2 + v ^ 2 = 1)
 /-- The axis `a₃ X - a₁ Z`, orthogonal to `axisXZ a₁ a₃`. -/
 def axisXZPerp (a₁ a₃ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ := !![-(a₁ : ℂ), a₃; a₃, (a₁ : ℂ)]
 
+/-- `(1/√2)² = 1/2`. -/
 private theorem inv_sqrt_two_sq' :
     ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
   rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
   norm_num
 
+/-- The rotation `D(π) = diag(-i, i)`. -/
 theorem su2Diag_pi : su2Diag Real.pi = !![-Complex.I, 0; 0, Complex.I] := by
   rw [su2Diag_eq_cos_sin, Real.cos_pi_div_two, Real.sin_pi_div_two]; simp
 
+/-- The rotation `D(-π) = diag(i, -i)`. -/
 theorem su2Diag_neg_pi : su2Diag (-Real.pi) = !![Complex.I, 0; 0, -Complex.I] := by
   rw [su2Diag_eq_cos_sin, show -Real.pi / 2 = -(Real.pi / 2) by ring, Real.cos_neg,
     Real.sin_neg, Real.cos_pi_div_two, Real.sin_pi_div_two]; simp
@@ -147,6 +155,7 @@ theorem clifford_conj_axisXZ (a₁ a₃ : ℝ) :
   simp only [mul_fin_two]
   refine mat2_eq ?_ ?_ ?_ ?_ <;> ring_nf <;> rw [hI, h] <;> ring
 
+/-- The Clifford element `H D(π)` and `D(-π) H` are inverse to each other. -/
 theorem clifford_mul_inv :
     hadamardFin2 * su2Diag Real.pi * (su2Diag (-Real.pi) * hadamardFin2) = 1 := by
   rw [Matrix.mul_assoc, ← Matrix.mul_assoc (su2Diag Real.pi), su2Diag_mul_su2Diag, add_neg_cancel,
@@ -156,21 +165,25 @@ theorem clifford_mul_inv :
 /-- The real rotation `[[p, -q], [q, p]]`. -/
 def frame (p q : ℝ) : Matrix (Fin 2) (Fin 2) ℂ := !![(p : ℂ), -(q : ℂ); q, p]
 
+/-- The conjugate transpose of the real rotation `W = [[p, -q], [q, p]]`. -/
 theorem frame_conjTranspose (p q : ℝ) : (frame p q)ᴴ = !![(p : ℂ), q; -(q : ℂ), p] := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [frame]
 
+/-- The real rotation `W` is unitary: `W W† = 1`. -/
 theorem frame_mul_conjTranspose {p q : ℝ} (h : p ^ 2 + q ^ 2 = 1) :
     frame p q * (frame p q)ᴴ = 1 := by
   have h' : (p : ℂ) ^ 2 + (q : ℂ) ^ 2 = 1 := by exact_mod_cast h
   rw [frame_conjTranspose, frame, mul_fin_two, one_fin_two]
   refine mat2_eq ?_ ?_ ?_ ?_ <;> first | linear_combination h' | ring
 
+/-- The real rotation `W` is unitary: `W† W = 1`. -/
 theorem conjTranspose_mul_frame {p q : ℝ} (h : p ^ 2 + q ^ 2 = 1) :
     (frame p q)ᴴ * frame p q = 1 := by
   have h' : (p : ℂ) ^ 2 + (q : ℂ) ^ 2 = 1 := by exact_mod_cast h
   rw [frame_conjTranspose, frame, mul_fin_two, one_fin_two]
   refine mat2_eq ?_ ?_ ?_ ?_ <;> first | linear_combination h' | ring
 
+/-- The real rotation `W` maps `Z` to the axis `A = a₁ X + a₃ Z`. -/
 theorem frame_mul_pauliZ {p q a₁ a₃ : ℝ} (h3 : p ^ 2 - q ^ 2 = a₃) (h1 : 2 * p * q = a₁) :
     frame p q * pauliZFin2 * (frame p q)ᴴ = axisXZ a₁ a₃ := by
   have h3' : (p : ℂ) ^ 2 - (q : ℂ) ^ 2 = a₃ := by exact_mod_cast h3
@@ -182,6 +195,7 @@ theorem frame_mul_pauliZ {p q a₁ a₃ : ℝ} (h3 : p ^ 2 - q ^ 2 = a₃) (h1 :
   · linear_combination h1'
   · linear_combination -h3'
 
+/-- The real rotation `W` maps `X` to the orthogonal axis `B = a₃ X - a₁ Z`. -/
 theorem frame_mul_pauliX {p q a₁ a₃ : ℝ} (h3 : p ^ 2 - q ^ 2 = a₃) (h1 : 2 * p * q = a₁) :
     frame p q * pauliXFin2 * (frame p q)ᴴ = axisXZPerp a₁ a₃ := by
   have h3' : (p : ℂ) ^ 2 - (q : ℂ) ^ 2 = a₃ := by exact_mod_cast h3
@@ -243,6 +257,7 @@ theorem exists_eq_rotAxis_mul {a₁ a₃ : ℝ} (h : a₁ ^ 2 + a₃ ^ 2 = 1) (h
 private noncomputable def σT : ℝ :=
   √(Real.sin (Real.pi / 8) ^ 2 + Real.cos (Real.pi / 8) ^ 2 * Real.sin (Real.pi / 4) ^ 2)
 
+/-- The axis of the word `T (H T H) T` is nonzero. -/
 private theorem σT_sq_pos :
     0 < Real.sin (Real.pi / 8) ^ 2 + Real.cos (Real.pi / 8) ^ 2 * Real.sin (Real.pi / 4) ^ 2 := by
   have : 0 < Real.sin (Real.pi / 8) :=

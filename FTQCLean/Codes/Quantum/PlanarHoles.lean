@@ -82,13 +82,14 @@ theorem openRepCheck_mulVec_apply' (k : ℕ) (x : Fin (k + 1) → F2) (i : Fin k
     simp [h1, h2]
 
 /-- Every row of `openRepCheck k` has two entries `1`, so `openRepCheck k` kills the all-ones
-vector. Used for Trivedi, NAT3045 (2026). -/
+vector. Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 theorem openRepCheck_mulVec_one (k : ℕ) : openRepCheck k *ᵥ (fun _ ↦ (1 : F2)) = 0 := by
   funext i
   rw [openRepCheck_mulVec_apply']
   rfl
 
-/-- The entries of `(openRepCheck k)ᵀ *ᵥ g` add up to `0`. Used for Trivedi, NAT3045 (2026). -/
+/-- The entries of `(openRepCheck k)ᵀ *ᵥ g` add up to `0`.
+Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 theorem sum_openRepCheck_transpose_mulVec (k : ℕ) (g : Fin k → F2) :
     ∑ i, ((openRepCheck k)ᵀ *ᵥ g) i = 0 := by
   have h := dotProduct_mulVec (fun _ ↦ (1 : F2)) (openRepCheck k)ᵀ g
@@ -96,7 +97,7 @@ theorem sum_openRepCheck_transpose_mulVec (k : ℕ) (g : Fin k → F2) :
   simpa [dotProduct] using h
 
 /-- A nonzero vector of the form `(openRepCheck k)ᵀ *ᵥ g` has weight at least `2`.
-Used for Trivedi, NAT3045 (2026). -/
+Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 theorem two_le_hammingNorm_openRepCheck_transpose_mulVec (k : ℕ) {g : Fin k → F2}
     (hg : g ≠ 0) : 2 ≤ hammingNorm ((openRepCheck k)ᵀ *ᵥ g) := by
   set v := (openRepCheck k)ᵀ *ᵥ g with hv
@@ -194,13 +195,13 @@ theorem mem_planarHoleCode_C_Z_of_vecMul {S : Finset (Fin m × Fin (n + 1))}
 /-! ### The `X`-strings from a removed face to the rough boundary -/
 
 /-- The `X`-string along the row `b` of vertical edges from the left rough boundary to the face
-`(a, b)`: the edges `(i, b)` with `i ≤ a`. Used for Trivedi, NAT3045 (2026). -/
+`(a, b)`: the edges `(i, b)` with `i ≤ a`. Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 def leftString (a : Fin m) (b : Fin (n + 1)) :
     (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1)) → F2 :=
   Sum.elim 0 fun q ↦ if q.2 = b ∧ q.1.val ≤ a.val then 1 else 0
 
 /-- The `X`-string along the row `b` of vertical edges from the face `(a, b)` to the right rough
-boundary: the edges `(i, b)` with `a < i`. Used for Trivedi, NAT3045 (2026). -/
+boundary: the edges `(i, b)` with `a < i`. Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 def rightString (a : Fin m) (b : Fin (n + 1)) :
     (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1)) → F2 :=
   Sum.elim 0 fun q ↦ if q.2 = b ∧ a.val < q.1.val then 1 else 0
@@ -271,7 +272,7 @@ private theorem f2_add_eq_zero_iff {u v : F2} : u + v = 0 ↔ u = v := by
   revert u v; decide
 
 /-- A vector on `0, …, m` that is constant except for one jump between `a` and `a + 1` has weight
-at least `min (a + 1) (m - a)`. Used for Trivedi, NAT3045 (2026). -/
+at least `min (a + 1) (m - a)`. Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 theorem min_le_hammingNorm_of_jump (y : Fin (m + 1) → F2) (a : Fin m)
     (hy : ∀ a' : Fin m, y a'.castSucc + y a'.succ = if a' = a then 1 else 0) :
     min (a.val + 1) (m - a.val) ≤ hammingNorm y := by
@@ -323,7 +324,7 @@ theorem min_le_hammingNorm_of_jump (y : Fin (m + 1) → F2) (a : Fin m)
     exact this
 
 /-- Summing a vector on the vertical edges over each row of edges does not increase its
-weight. Used for Trivedi, NAT3045 (2026). -/
+weight. Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 theorem hammingNorm_rowSum_le (x : (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1)) → F2) :
     hammingNorm (fun i ↦ ∑ b, x (Sum.inr (i, b))) ≤ hammingNorm x := by
   classical
@@ -334,7 +335,7 @@ theorem hammingNorm_rowSum_le (x : (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n +
   exact Finset.mem_image.2 ⟨Sum.inr (i, b), by simpa using hb, rfl⟩
 
 /-- The face checks of a vector commuting with all faces of `planarCode m n` except `p`, but not
-with `p`, form the indicator of `p`. Used for Trivedi, NAT3045 (2026). -/
+with `p`, form the indicator of `p`. Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 theorem faceCheck_mulVec_eq_single {p : Fin m × Fin (n + 1)}
     {x : (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1)) → F2}
     (hx : x ∈ (planarHoleCode m n {p}).C_Z.dual) (hne : faceCheck m n *ᵥ x ≠ 0) :
@@ -411,12 +412,12 @@ theorem xDistance_planarHoleCode_singleton (a : Fin m) (b : Fin (n + 1)) :
 /-! ### The `Z`-distance of a code with one removed face -/
 
 /-- The horizontal edges `j` on the boundary of a face in row `b`: `j = b - 1` (if `b ≠ 0`) and
-`j = b` (if `b ≠ n`). Used for Trivedi, NAT3045 (2026). -/
+`j = b` (if `b ≠ n`). Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 def faceNeighbors (b : Fin (n + 1)) : Finset (Fin n) :=
   Finset.univ.filter fun j ↦ b.val = j.val ∨ b.val = j.val + 1
 
 /-- The row of faces on the other side of the horizontal edge `j` from row `b`.
-Used for Trivedi, NAT3045 (2026). -/
+Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 def otherRow (b : Fin (n + 1)) (j : Fin n) : Fin (n + 1) :=
   if j.castSucc = b then j.succ else j.castSucc
 
@@ -442,7 +443,7 @@ theorem card_faceNeighbors (b : Fin (n + 1)) :
 
 /-- The length of the `Z`-loop around a removed face `(a, b)`, its boundary, is
 `2 + |faceNeighbors b|`: `4` for a face away from the smooth boundaries.
-Used for Trivedi, NAT3045 (2026). -/
+Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 theorem hammingNorm_faceCheck_row (a : Fin m) (b : Fin (n + 1)) :
     hammingNorm ((faceCheck m n).row (a, b)) = 2 + (faceNeighbors b).card := by
   rw [faceCheck, hammingNorm_row_hgpHZ, add_comm]
@@ -601,7 +602,7 @@ theorem distance_planarHoleCode_singleton (a : Fin m) (b : Fin (n + 1)) :
 /-! ### Rectangular holes -/
 
 /-- `((openRepCheck k)ᵀ *ᵥ g) i = g (i - 1) + g i`, the terms present when `1 ≤ i` and `i < k`.
-Used for Trivedi, NAT3045 (2026). -/
+Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 theorem openRepCheck_transpose_mulVec_apply (k : ℕ) (g : Fin k → F2) (i : Fin (k + 1)) :
     ((openRepCheck k)ᵀ *ᵥ g) i = (if h : 0 < i.val then g ⟨i.val - 1, by omega⟩ else 0) +
       (if h : i.val < k then g ⟨i.val, h⟩ else 0) := by
@@ -640,35 +641,36 @@ namespace RectHole
 
 variable (H : RectHole m n)
 
-/-- The removed faces. Used for Trivedi, NAT3045 (2026). -/
+/-- The removed faces. Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 def IsFace (f : Fin m × Fin (n + 1)) : Prop :=
   H.a₀ ≤ f.1.val ∧ f.1.val ≤ H.a₀ + H.ax ∧ H.b₀ ≤ f.2.val ∧ f.2.val ≤ H.b₀ + H.ay
 
 /-- The removed vertices, the `a_x × a_y` vertices inside the hole.
-Used for Trivedi, NAT3045 (2026). -/
+Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 def IsVertex (v : Fin (m + 1) × Fin n) : Prop :=
   H.a₀ < v.1.val ∧ v.1.val ≤ H.a₀ + H.ax ∧ H.b₀ ≤ v.2.val ∧ v.2.val + 1 ≤ H.b₀ + H.ay
 
 /-- The removed qubits, the `(a_x + 1) a_y + a_x (a_y + 1)` edges at the removed vertices.
-Used for Trivedi, NAT3045 (2026). -/
+Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 def IsQubit : (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1)) → Prop
   | Sum.inl (a, j) => H.a₀ ≤ a.val ∧ a.val ≤ H.a₀ + H.ax ∧ H.b₀ ≤ j.val ∧ j.val + 1 ≤ H.b₀ + H.ay
   | Sum.inr (i, b) => H.a₀ < i.val ∧ i.val ≤ H.a₀ + H.ax ∧ H.b₀ ≤ b.val ∧ b.val ≤ H.b₀ + H.ay
 
-/-- Decidability of the removed faces. Used for Trivedi, NAT3045 (2026). -/
+/-- Decidability of the removed faces. Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 instance : DecidablePred H.IsFace := fun _ ↦ by unfold IsFace; infer_instance
 
-/-- Decidability of the removed vertices. Used for Trivedi, NAT3045 (2026). -/
+/-- Decidability of the removed vertices. Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 instance : DecidablePred H.IsVertex := fun _ ↦ by unfold IsVertex; infer_instance
 
-/-- Decidability of the removed qubits. Used for Trivedi, NAT3045 (2026). -/
+/-- Decidability of the removed qubits. Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 instance : DecidablePred H.IsQubit := fun q ↦ by
   rcases q with ⟨a, j⟩ | ⟨i, b⟩ <;> unfold IsQubit <;> infer_instance
 
-/-- The first removed face `(a₀, b₀)`. Used for Trivedi, NAT3045 (2026). -/
+/-- The first removed face `(a₀, b₀)`. Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 def corner : Fin m × Fin (n + 1) := (⟨H.a₀, by have := H.ha; omega⟩, ⟨H.b₀, by have := H.hb; omega⟩)
 
-/-- The last removed face of the bottom row, `(a₀ + a_x, b₀)`. Used for Trivedi, NAT3045 (2026). -/
+/-- The last removed face of the bottom row, `(a₀ + a_x, b₀)`.
+Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 def corner' : Fin m × Fin (n + 1) :=
   (⟨H.a₀ + H.ax, H.ha⟩, ⟨H.b₀, by have := H.hb; omega⟩)
 
@@ -680,7 +682,8 @@ theorem isFace_corner : H.IsFace H.corner := by
 theorem isFace_corner' : H.IsFace H.corner' := by
   simp [IsFace, corner']
 
-/-- An edge inside the hole meets only faces of the hole. Used for Trivedi, NAT3045 (2026). -/
+/-- An edge inside the hole meets only faces of the hole.
+Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 theorem faceCheck_eq_zero {f : Fin m × Fin (n + 1)} (hf : ¬ H.IsFace f)
     {q : (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1))} (hq : H.IsQubit q) :
     faceCheck m n f q = 0 := by
@@ -699,7 +702,7 @@ theorem hgpHX_mul_faceCheck_transpose (m n : ℕ) :
   hgpHX_mul_hgpHZ_transpose _ _
 
 /-- A sum over the kept qubits of a product vanishing on the removed qubits is the sum over all
-qubits. Used for Trivedi, NAT3045 (2026). -/
+qubits. Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 theorem RectHole.sum_kept (H : RectHole m n)
     (g : (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1)) → F2)
     (hg : ∀ q, H.IsQubit q → g q = 0) : ∑ q : {q // ¬ H.IsQubit q}, g q.1 = ∑ q, g q := by
@@ -710,7 +713,8 @@ theorem RectHole.sum_kept (H : RectHole m n)
 /-- **The planar code with a rectangular hole.** The `a_x × a_y` vertices inside the block of
 faces of `H` are removed together with their `(a_x + 1) a_y + a_x (a_y + 1)` edges and the
 `(a_x + 1)(a_y + 1)` faces around them, which leaves a smooth hole (Trivedi, NAT3045 (2026),
-Part 2, §5.3, Fig. 5). For `a_x = a_y = 0` no qubit and no vertex is removed and only the face `(a₀, b₀)` is,
+Part 2, §5.3, Fig. 5). For `a_x = a_y = 0` no qubit and no vertex is removed and only the
+face `(a₀, b₀)` is,
 as in `planarHoleCode m n {(a₀, b₀)}`. -/
 def planarRectHoleCode (H : RectHole m n) : CSSCode {q // ¬ H.IsQubit q} :=
   CSSCode.ofCheck
@@ -729,11 +733,11 @@ namespace RectHole
 
 variable (H : RectHole m n)
 
-/-- The indicator of the removed faces. Used for Trivedi, NAT3045 (2026). -/
+/-- The indicator of the removed faces. Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 def faceInd : Fin m × Fin (n + 1) → F2 := fun f ↦ if H.IsFace f then 1 else 0
 
 /-- The `Z`-loop around the hole on the full lattice: the boundary of the block of removed
-faces. Used for Trivedi, NAT3045 (2026). -/
+faces. Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 def zLoopFull : (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1)) → F2 :=
   H.faceInd ᵥ* faceCheck m n
 
@@ -755,13 +759,15 @@ theorem zLoopFull_eq_zero {q} (hq : H.IsQubit q) : H.zLoopFull q = 0 := by
     rfl
 
 /-- The `Z`-loop around the hole, `Z` on the boundary edges of the hole.
-Used for Trivedi, NAT3045 (2026). -/
+Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 def zLoop : {q // ¬ H.IsQubit q} → F2 := fun q ↦ H.zLoopFull q.1
 
-/-- The `X`-string from the hole to the left rough boundary. Used for Trivedi, NAT3045 (2026). -/
+/-- The `X`-string from the hole to the left rough boundary.
+Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 def xLeft : {q // ¬ H.IsQubit q} → F2 := fun q ↦ leftString H.corner.1 H.corner.2 q.1
 
-/-- The `X`-string from the hole to the right rough boundary. Used for Trivedi, NAT3045 (2026). -/
+/-- The `X`-string from the hole to the right rough boundary.
+Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 def xRight : {q // ¬ H.IsQubit q} → F2 := fun q ↦ rightString H.corner'.1 H.corner'.2 q.1
 
 /-- The left `X`-string avoids the removed edges (Trivedi, NAT3045 (2026), Part 2, §5.4). -/
@@ -849,7 +855,8 @@ theorem logical_pair :
   have hl : H.zLoop ⬝ᵥ H.xLeft = 1 :=
     H.zLoop_dotProduct_of (fun _ hq ↦ H.leftString_eq_zero hq) H.isFace_corner
     (faceCheck_mulVec_leftString _ _)
-  have hr : H.zLoop ⬝ᵥ H.xRight = 1 := H.zLoop_dotProduct_of (fun _ hq ↦ H.rightString_eq_zero hq) H.isFace_corner'
+  have hr : H.zLoop ⬝ᵥ H.xRight = 1 :=
+    H.zLoop_dotProduct_of (fun _ hq ↦ H.rightString_eq_zero hq) H.isFace_corner'
     (faceCheck_mulVec_rightString _ _)
   refine ⟨H.zLoop_mem_C_X_dual, fun hmem ↦ ?_, H.xLeft_mem_C_Z_dual, fun hmem ↦ ?_,
     H.xRight_mem_C_Z_dual, fun hmem ↦ ?_⟩
@@ -869,7 +876,7 @@ theorem logical_pair :
     exact one_ne_zero this
 
 /-- Restricting a vector to a subset of the coordinates does not increase its weight.
-Used for Trivedi, NAT3045 (2026). -/
+Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 theorem hammingNorm_subtype_le {ι : Type*} [Fintype ι] (P : ι → Prop) [DecidablePred P]
     (x : ι → F2) : hammingNorm (fun q : {q // P q} ↦ x q.1) ≤ hammingNorm x :=
   Finset.card_le_card_of_injOn Subtype.val (fun q hq ↦ by simpa using hq)
@@ -881,7 +888,8 @@ private theorem card_filter_fin_le_of_val_mem {k : ℕ} (p : Fin k → Prop) [De
     (fun _ _ _ _ h ↦ Fin.ext h)
 
 /-- The `Z`-loop around the hole has at most `2 (a_x + 1) + 2 (a_y + 1)` edges, the perimeter
-of the hole (with equality away from the smooth boundaries). Used for Trivedi, NAT3045 (2026). -/
+of the hole (with equality away from the smooth boundaries).
+Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 theorem hammingNorm_zLoopFull_le :
     hammingNorm H.zLoopFull ≤ 2 * (H.ax + 1) + 2 * (H.ay + 1) := by
   let SA : Finset (Fin m) := Finset.univ.filter fun a ↦ H.a₀ ≤ a.val ∧ a.val ≤ H.a₀ + H.ax
