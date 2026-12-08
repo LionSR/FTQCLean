@@ -23,13 +23,15 @@ circuit being simulated or to a level of the tower.
   with probability at most the product of the rates.
 * One level of encoding replaces every location by its rectangle (`Gadgets.compile`): the gate
   fragment of its kind followed by error correction of every block it leaves. A classical
-  decoder tracks a Pauli frame per block. The code corrects one error (`t = 1`).
+  decoder tracks a Pauli frame per block. The code corrects `t` errors: its distance is at least
+  `2 t + 1`.
 
 **Hypotheses on the gadgets.** Each is a statement about the fixed fragments `G.gate k` and
 `G.ec`:
 * `Gadgets.IsWellFormed`: the fragments are well formed and the encoded circuit is well formed.
-* `Gadgets.IsFT V w T ideal`: fault tolerance of the fragments for a code of distance three
-  with stabilizer space `V` (Gottesman, Definitions 10.8–10.10).
+* `Gadgets.IsFT t V w T ideal`: fault tolerance of the fragments for `t` errors, for a code
+  with stabilizer space `V` of distance at least `2 t + 1` (`DistGE V (2 * t + 1)`; Gottesman,
+  Definitions 10.10–10.18).
 * `Gadgets.IsFrameLogical V w T ideal lx lz`: the logical action of the fragments on Pauli
   frames.
 * `Gadgets.IsTracked R Rec`: the classical frame rules are frame-aware and additive on the
@@ -40,22 +42,26 @@ circuit being simulated or to a level of the tower.
   the flip of its input frame, lie in `R k` or `Rec`.
 
 **Conclusion.** For every well-formed circuit `C₀`, the tower `k ↦ pauliModel (G.compile^[k] C₀)`
-tolerates every physical rate `0 ≤ p` with `c p < 1`, where `c` is the number of pairs of
-locations of the largest extended rectangle. Quantitatively, at level `l` the output
-distribution is within `|C₀| p (c p) ^ (2 ^ l - 1)` of the ideal output distribution of `C₀`,
-where `|C₀|` is the number of locations of `C₀`.
+tolerates every physical rate `0 ≤ p` with `c p ^ t < 1`, where `c` is the number of sets of
+`t + 1` locations of the largest extended rectangle. Quantitatively, at level `l` the output
+distribution is within `|C₀| p (c p ^ t) ^ (∑ j < l, (t + 1) ^ j)` of the ideal output
+distribution of `C₀`, where `|C₀|` is the number of locations of `C₀`. For `t = 1` the bound
+is `|C₀| p (c p) ^ (2 ^ l - 1)` (the `_one` forms).
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Theorem 10.4 and its
-proof in Section 14.3; Aliferis–Gottesman–Preskill, quant-ph/0504218, §3–§5.
+proof in Sections 14.3 and 14.6; Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §3–§5
+(`t = 1`) and §9 (general `t`).
 
 ## Main statements
 
 * `FTQCLean.Tower.Gadgets.toleratesRate_iterate`: the threshold theorem.
 * `FTQCLean.Tower.Gadgets.totalVariationDistance_out_ideal_le_iterate`: the accuracy at
   level `l`.
+* `FTQCLean.Tower.Gadgets.toleratesRate_iterate_one`,
+  `FTQCLean.Tower.Gadgets.totalVariationDistance_out_ideal_le_iterate_one`: the case `t = 1`.
 -/
 
-open Finset
+open Finset PauliFrame
 
 namespace FTQCLean.Tower.Gadgets
 
@@ -68,43 +74,50 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out] {I : Type*} [Fintype I]
   {Rec : Set (G.ec.Loc → F2)}
 
 /-- **Level reduction of one level of encoding** under the hypotheses on the gadgets: noise of
-rate `q` on the encoded circuit is simulated by noise of rate `c q ^ 2` on the circuit
-(Gottesman, Theorem 14.6 with eq. (14.54), `t = 1`). -/
-theorem levelReduces_compile (hFT : G.IsFT V w T ideal) (hlog : G.IsFrameLogical V w T ideal lx lz)
-    (hT : G.IsTracked R Rec) (H : G.IsLogical) (hS : H.SupportedIn R Rec) (C : Circ Out)
-    (hC : C.frag.WellFormed) {q : ℝ} (hq : 0 ≤ q) :
+rate `q` on the encoded circuit is simulated by noise of rate `c q ^ (t + 1)` on the circuit,
+`c = exRecBound.choose (t + 1)` (Gottesman, Theorem 14.6 with eq. (14.49);
+Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §9). -/
+theorem levelReduces_compile {t : ℕ} (hFT : G.IsFT t V w T ideal) (hd : DistGE V (2 * t + 1))
+    (hlog : G.IsFrameLogical V w T ideal lx lz) (hT : G.IsTracked R Rec) (H : G.IsLogical)
+    (hS : H.SupportedIn R Rec) (C : Circ Out) (hC : C.frag.WellFormed) {q : ℝ} (hq : 0 ≤ q) :
     LevelReduces I (pauliModel (G.compile C)) (pauliModel C) q
-      (G.exRecBound.choose 2 * q ^ 2) :=
-  G.levelReduces_compile_of_frame C (H.simRel hC).sum_decode_recLaw
-    (fun Φ F₁ hF₁ => hframe_of_isFT hFT hlog hT hC (fun s hs => hS.recordsIdeal H hC s hs)
+      (G.exRecBound.choose (t + 1) * q ^ (t + 1)) :=
+  G.levelReduces_compile_of_frame C t (H.simRel hC).sum_decode_recLaw
+    (fun Φ F₁ hF₁ => hframe_of_isFT hFT hd hlog hT hC (fun s hs => hS.recordsIdeal H hC s hs)
       Φ F₁ hF₁) hq
 
-/-- **The threshold theorem for concatenated gadgets** (Gottesman, Theorem 10.4, for `t = 1`;
-Aliferis–Gottesman–Preskill, §3–§5). Assume gadgets that are well formed, fault tolerant,
-logical on frames, tracked, logical without faults, and supported on ideal records. Then for
-every well-formed circuit `C₀`, the tower `k ↦ pauliModel (G.compile^[k] C₀)` tolerates every
-rate `0 ≤ p` with `exRecBound.choose 2 * p < 1`. -/
-theorem toleratesRate_iterate (hG : G.IsWellFormed) (hFT : G.IsFT V w T ideal)
-    (hlog : G.IsFrameLogical V w T ideal lx lz) (hT : G.IsTracked R Rec) (H : G.IsLogical)
-    (hS : H.SupportedIn R Rec) (C₀ : Circ Out) (hC₀ : C₀.frag.WellFormed) {p : ℝ} (hp : 0 ≤ p)
-    (hθ : (G.exRecBound.choose 2 : ℝ) * p < 1) :
-    ToleratesRate I (fun k => pauliModel (G.compile^[k] C₀)) p :=
-  hG.toleratesRate_iterate_of_isFT hFT hlog hT (fun _ hC s₀ => (H.simRel hC).sum_decode_recLaw s₀)
-    (fun _ hC s hs => hS.recordsIdeal H hC s hs) C₀ hC₀ hp hθ
-
-/-- **The accuracy of the level `l` of the tower** (Gottesman, Theorem 10.4 and eq. (14.57),
-`t = 1`). Under the hypotheses of `Gadgets.toleratesRate_iterate`, assume `c p ≤ 1` with
-`c = exRecBound.choose 2`. Then any adversarial noise of rates at most `p` on the level `l`
-circuit `G.compile^[l] C₀` gives an output distribution within `|C₀| p (c p) ^ (2 ^ l - 1)` of
-the ideal output distribution of `C₀`. -/
-theorem totalVariationDistance_out_ideal_le_iterate (hG : G.IsWellFormed)
-    (hFT : G.IsFT V w T ideal) (hlog : G.IsFrameLogical V w T ideal lx lz)
+/-- **The threshold theorem for concatenated gadgets** (Gottesman, Theorem 10.4 and
+Section 14.6, threshold eq. (14.50); Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §3–§5 for
+`t = 1` and §9, Theorem 4, for general `t`). Assume gadgets that are well formed, fault tolerant
+for `t` errors for a code of distance at least `2 t + 1`, logical on frames, tracked, logical
+without faults, and supported on ideal records. Then for every well-formed circuit `C₀`, the
+tower `k ↦ pauliModel (G.compile^[k] C₀)` tolerates every rate `0 ≤ p` with
+`exRecBound.choose (t + 1) * p ^ t < 1`, that is `p < exRecBound.choose (t + 1) ^ (-1 / t)`. -/
+theorem toleratesRate_iterate {t : ℕ} (hG : G.IsWellFormed) (hFT : G.IsFT t V w T ideal)
+    (hd : DistGE V (2 * t + 1)) (hlog : G.IsFrameLogical V w T ideal lx lz)
     (hT : G.IsTracked R Rec) (H : G.IsLogical) (hS : H.SupportedIn R Rec) (C₀ : Circ Out)
     (hC₀ : C₀.frag.WellFormed) {p : ℝ} (hp : 0 ≤ p)
-    (hθ : (G.exRecBound.choose 2 : ℝ) * p ≤ 1) (l : ℕ)
+    (hθ : (G.exRecBound.choose (t + 1) : ℝ) * p ^ t < 1) :
+    ToleratesRate I (fun k => pauliModel (G.compile^[k] C₀)) p :=
+  hG.toleratesRate_iterate_of_isFT hFT hd hlog hT
+    (fun _ hC s₀ => (H.simRel hC).sum_decode_recLaw s₀)
+    (fun _ hC s hs => hS.recordsIdeal H hC s hs) C₀ hC₀ hp hθ
+
+/-- **The accuracy of the level `l` of the tower** (Gottesman, Theorem 10.4 and eq. (14.57);
+Aliferis–Gottesman–Preskill, quant-ph/0504218v3, Theorem 1 and §9). Under the hypotheses of
+`Gadgets.toleratesRate_iterate`, assume `c p ^ t ≤ 1` with `c = exRecBound.choose (t + 1)`. Then
+any adversarial noise of rates at most `p` on the level `l` circuit `G.compile^[l] C₀` gives an
+output distribution within `|C₀| p (c p ^ t) ^ (∑ j < l, (t + 1) ^ j)` of the ideal output
+distribution of `C₀`; the exponent is `((t + 1) ^ l - 1) / t` for `t ≥ 1`. -/
+theorem totalVariationDistance_out_ideal_le_iterate {t : ℕ} (hG : G.IsWellFormed)
+    (hFT : G.IsFT t V w T ideal) (hd : DistGE V (2 * t + 1))
+    (hlog : G.IsFrameLogical V w T ideal lx lz) (hT : G.IsTracked R Rec) (H : G.IsLogical)
+    (hS : H.SupportedIn R Rec) (C₀ : Circ Out) (hC₀ : C₀.frag.WellFormed) {p : ℝ} (hp : 0 ≤ p)
+    (hθ : (G.exRecBound.choose (t + 1) : ℝ) * p ^ t ≤ 1) (l : ℕ)
     (ν : AdvNoise (pauliModel (G.compile^[l] C₀)) I) (hν : ∀ L, ν.rate L ≤ p) :
     totalVariationDistance ν.out (pauliModel C₀).ideal ≤
-      Fintype.card C₀.frag.Loc * (p * ((G.exRecBound.choose 2 : ℝ) * p) ^ (2 ^ l - 1)) := by
+      Fintype.card C₀.frag.Loc * (p * ((G.exRecBound.choose (t + 1) : ℝ) * p ^ t) ^
+        ∑ j ∈ range l, (t + 1) ^ j) := by
   have hW : ∀ k, (G.compile^[k] C₀).frag.WellFormed := fun k => by
     induction k with
     | zero => exact hC₀
@@ -112,13 +125,40 @@ theorem totalVariationDistance_out_ideal_le_iterate (hG : G.IsWellFormed)
       rw [Function.iterate_succ_apply']
       exact hG.wellFormed_compile ih
   have key : ∀ C' C : Circ Out, C' = G.compile C → C.frag.WellFormed → ∀ q, 0 ≤ q →
-      LevelReduces I (pauliModel C') (pauliModel C) q (G.exRecBound.choose 2 * q ^ 2) := by
+      LevelReduces I (pauliModel C') (pauliModel C) q
+        (G.exRecBound.choose (t + 1) * q ^ (t + 1)) := by
     rintro _ C rfl hC q hq
-    exact levelReduces_compile hFT hlog hT H hS C hC hq
-  have h := totalVariationDistance_out_ideal_le_of_levelReduces
+    exact levelReduces_compile hFT hd hlog hT H hS C hC hq
+  exact totalVariationDistance_out_ideal_le_of_levelReduces
     (Loc := fun k => (G.compile^[k] C₀).frag.Loc) (fun k => pauliModel (G.compile^[k] C₀))
-    (t := 1) (Nat.cast_nonneg _) hp (by rwa [pow_one])
+    (t := t) (Nat.cast_nonneg _) hp hθ
     (fun k q hq _ => key _ _ (Function.iterate_succ_apply' G.compile k C₀) (hW k) q hq) l ν hν
+
+/-! ### The case `t = 1` -/
+
+/-- **The threshold theorem for concatenated gadgets, `t = 1`** (Gottesman, Theorem 10.4;
+Aliferis–Gottesman–Preskill, §3–§5): `Gadgets.toleratesRate_iterate` for a code of distance at
+least three, below the threshold `exRecBound.choose 2 * p < 1`. -/
+theorem toleratesRate_iterate_one (hG : G.IsWellFormed) (hFT : G.IsFT 1 V w T ideal)
+    (hd : DistGE V 3) (hlog : G.IsFrameLogical V w T ideal lx lz) (hT : G.IsTracked R Rec)
+    (H : G.IsLogical) (hS : H.SupportedIn R Rec) (C₀ : Circ Out) (hC₀ : C₀.frag.WellFormed)
+    {p : ℝ} (hp : 0 ≤ p) (hθ : (G.exRecBound.choose 2 : ℝ) * p < 1) :
+    ToleratesRate I (fun k => pauliModel (G.compile^[k] C₀)) p :=
+  toleratesRate_iterate hG hFT hd hlog hT H hS C₀ hC₀ hp (by rwa [pow_one])
+
+/-- **The accuracy of the level `l` of the tower, `t = 1`** (Gottesman, Theorem 10.4 and
+eq. (14.57)): `Gadgets.totalVariationDistance_out_ideal_le_iterate` with `c = exRecBound.choose 2`
+and the bound `|C₀| p (c p) ^ (2 ^ l - 1)`. -/
+theorem totalVariationDistance_out_ideal_le_iterate_one (hG : G.IsWellFormed)
+    (hFT : G.IsFT 1 V w T ideal) (hd : DistGE V 3) (hlog : G.IsFrameLogical V w T ideal lx lz)
+    (hT : G.IsTracked R Rec) (H : G.IsLogical) (hS : H.SupportedIn R Rec) (C₀ : Circ Out)
+    (hC₀ : C₀.frag.WellFormed) {p : ℝ} (hp : 0 ≤ p)
+    (hθ : (G.exRecBound.choose 2 : ℝ) * p ≤ 1) (l : ℕ)
+    (ν : AdvNoise (pauliModel (G.compile^[l] C₀)) I) (hν : ∀ L, ν.rate L ≤ p) :
+    totalVariationDistance ν.out (pauliModel C₀).ideal ≤
+      Fintype.card C₀.frag.Loc * (p * ((G.exRecBound.choose 2 : ℝ) * p) ^ (2 ^ l - 1)) := by
+  have h := totalVariationDistance_out_ideal_le_iterate hG hFT hd hlog hT H hS C₀ hC₀ hp
+    (by rwa [pow_one]) l ν hν
   have hsum : ∑ j ∈ range l, (1 + 1) ^ j = 2 ^ l - 1 := by
     rw [Nat.geomSum_eq le_rfl l]
     simp
