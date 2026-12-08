@@ -169,6 +169,7 @@ import FTQCLean.FT.Threshold.ProfiledReduction
 import FTQCLean.FT.Threshold.VerifiedRestart
 import FTQCLean.FT.Threshold.CorrelatedFactory
 import FTQCLean.FT.Threshold.CorrelatedFactoryReduction
+import FTQCLean.FT.Threshold.WitnessOverlap
 import FTQCLean.FT.Threshold.ReplacementBudget
 import FTQCLean.FT.Threshold.StarCorrect
 import FTQCLean.FT.Threshold.SteaneBareReduction
