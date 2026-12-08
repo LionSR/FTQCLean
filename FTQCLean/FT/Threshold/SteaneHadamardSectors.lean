@@ -24,7 +24,7 @@ abbrev Sector := Report × Report
 def representative (s : Sector) := xz (Hamming743.decoder s.1) (Hamming743.decoder s.2)
 def syndromeOf (P : Pauli Wire) : Sector := (report P.x, report P.z)
 
-private theorem report_decoder : ∀ t : Report, report (Hamming743.decoder t) = t := by decide
+theorem report_decoder : ∀ t : Report, report (Hamming743.decoder t) = t := by decide
 
 /-- Removing the representative of the actual syndrome leaves a normalizer Pauli,
 possibly with nontrivial logical action. No weight restriction is imposed. -/
