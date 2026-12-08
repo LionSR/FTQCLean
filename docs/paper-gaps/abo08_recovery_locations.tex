@@ -92,6 +92,46 @@ adjoint and the ideal analysis in the second budget have no native
 fault contract in this result. No normalized conditional channel or
 recursive factory is part of this statement.
 
+\section{Prepared recovery targets and initialization}
+A systematic Fourier and SUM preparation for the zero-label code with
+$k$ seeds, followed by onsite inverse node scaling, gives the normalized
+uniform target of the full dimension-$k$ Reed--Solomon code. The
+recovery uses $k=d+1$ and $k=2d+1$, with one separately prepared block at
+each copy input. Both fault-free loads agree with the compiled
+attachment above. Reserve and workspace are allocated after extraction;
+their replacement columns keep the actual incoming report and data
+wires at their original addresses.
+
+An addressed target disturbance is carried through the complete
+extraction in its original column set. A reserve or workspace
+replacement is carried only through its terminal lane set. Write
+$D_X,D_Z$ for the target column sets of the two halves and $F_X,F_Z$
+for the corresponding tail initialization lane sets. For an incoming
+shift $e$ and phase $z$, the checked bounds are
+\[
+  |\operatorname{supp}(e)\cup D_X|\le d,\qquad
+  |\operatorname{supp}(z)\cup D_X\cup F_X\cup D_Z|
+     \le \lfloor d/2\rfloor .
+\]
+In each fixed pair of reports the unnormalized output belongs to the
+data Weyl span on $D_X\cup F_X\cup D_Z\cup F_Z$. The support statement
+allows coherent errors and keeps the complete reference and both banks.
+It supplies a correctable residual when the union contains one site.
+
+An arbitrary target-bank entry is a fault on an already prepared site's
+boundary. A faulty native seed initializer is also covered. The seed
+Fourier column is nonzero everywhere, and the systematic fill keeps the
+seed's value. Thus the faulty seed column divided by the clean seed
+column gives a diagonal multiplier on that original seed after the
+onsite rescaling. The wired half-round equality retains that multiplier
+at every fixed report. A fault in a preparation SUM can propagate along
+the remaining targets of a seed. Other initializer cuts inside target
+preparation and arbitrary faults in the native fill still require
+their own transport proofs. Repeating reports does not turn correlated disturbances of
+their target blocks into independent errors. The stated proof uses the
+support of each actual report and applies no out-of-radius decoder
+claim.
+
 \begin{thebibliography}{1}
 \bibitem{abo}
 D.~Aharonov and M.~Ben-Or.
