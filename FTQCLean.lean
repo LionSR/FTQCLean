@@ -89,6 +89,7 @@ import FTQCLean.FT.AharonovBenOr.PrivateFlagControl
 import FTQCLean.FT.AharonovBenOr.PrivateFlagFaults
 import FTQCLean.FT.AharonovBenOr.CopyPhaseTransfer
 import FTQCLean.FT.AharonovBenOr.PairedReplacement
+import FTQCLean.FT.AharonovBenOr.ElementaryReplacement
 import FTQCLean.FT.AharonovBenOr.PrivateReports
 import FTQCLean.FT.AharonovBenOr.PolynomialFourierDual
 import FTQCLean.FT.AharonovBenOr.PolynomialSyndromeCircuit
