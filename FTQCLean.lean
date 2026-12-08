@@ -536,3 +536,13 @@ import FTQCLean.Stabilizer.MBQCComposition
 import FTQCLean.FT.HilbertCliffordTeleport
 import FTQCLean.FT.HilbertKnillConversion
 import FTQCLean.FT.HilbertMagicInjection
+import FTQCLean.FT.ExRec.HilbertBlockCode
+import FTQCLean.FT.ExRec.HilbertSteaneMB
+import FTQCLean.Quantum.Channel.RegularizedConverse
+import FTQCLean.Quantum.Code.InfoTheoreticRecovery
+import FTQCLean.Stabilizer.SideInfoHashing
+import FTQCLean.Stabilizer.ConvolutionalMostLikely
+import FTQCLean.Stabilizer.PrimePowerCodesExtra
+import FTQCLean.Quantum.Code.ImpureCodeQuditShadow
+import FTQCLean.FT.Tower.LocalBitTower
+import FTQCLean.FT.Tower.LineBitTower
