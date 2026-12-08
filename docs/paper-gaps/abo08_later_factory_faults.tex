@@ -1,0 +1,75 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{Single physical faults in the private predicate source}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+This supplements the five-block construction of journal \S4.13.1.
+Write \(C\) for the degree-at-most-(d) zero-label code and \(D\)
+for the degree-at-most-(2d) full evaluation code. For distinct
+nonzero evaluation nodes and \(m=3d+1\), the weighted first and third
+Fourier layers send the clean zero-label ket \(S_C\) to \(S_D\).
+The results below begin with five ideal resource preparations.
+
+\section{One fault in the private source}
+
+A fault at any addressed copying SUM may replace its two-port gate
+by any linear operator. On each input fourth word in \(C\), every
+copied word stays within one coordinate of that same codeword. The
+intact preliminary predicates therefore all accept, even for a
+coherent replacement. The retained fourth word can change too. The
+conditional additions on the third block now translate by the
+first word, which is in \(D\). They leave \(S_D\) invariant.
+The first inverse Fourier restores \(S_C\), and both final probes
+still belong to their tested codes. \leanid{factoryWithCopyFault_mulVec}
+describes the entire unnormalized output with the fourth word, raw
+predicate work and reference retained. Only the all-accept final
+word has support, and both output blocks are clean.
+
+For one internal arithmetic gate replacement in preliminary lane
+\(j\), the intact lanes all accept. Write \(x\) for a rotated first
+word and \(y\) for a fixed third output word. The offset to the third
+block agrees with \(x\) off \(j\). On the support \(x\in D\), one
+can subtract \(x\) from that offset without changing the \(S_D\)
+coefficient. The surviving multiplier depends on \(x_j\) alone.
+Conjugating its diagonal matrix by the literal onsite Fourier
+leaves its support in \(\{j\}\). The paired test does not depend on
+the first word and its all-accept branch leaves that block in place.
+\leanid{factoryWithPredicateLocation_accepted} gives a linear
+one-site operator applied to \(S_C\) for the entire first ket
+at each fixed accepting environment record. The local operator
+can depend on the record and need not be unitary.
+
+\section{Scope of the one-fault budget}
+
+These are alternative one-fault cases alongside the third- and
+fourth-preparation theorems
+\leanid{preparationFault_third_accepted} and
+\leanid{preparationFault_fourth_map}. The third preparation case
+exposes a record-dependent dit frame of radius at most one. The
+fourth preparation case leaves the first and spare factors clean.
+The private copy case also gives clean factors. The internal
+preliminary predicate case allows an arbitrary one-coordinate
+operator on the kept output. These gates are modeled as local
+linear replacements, so the branch arguments keep phases and
+coherent sums. A fixed record may have zero amplitude.
+
+Faults in the first, second and spare resource preparations, the
+head SUMs and Fourier layers, the conditional coupling cells,
+the final paired compiler and elementary replacement, and charged
+allocations, idles or readouts still require coverage. The
+one-fault results do not establish an acceptance rate, a noisy
+restart contract, or the threshold theorem.
+
+\begin{thebibliography}{1}
+\bibitem{ABO}
+D. Aharonov and M. Ben-Or.
+\emph{Fault-Tolerant Quantum Computation with Constant Error Rate}.
+SIAM J. Comput. 38(4), 1207--1282, 2008.
+\href{https://epubs.siam.org/doi/pdf/10.1137/S0097539799359385#page=37}{Journal article}.
+\end{thebibliography}
+\end{document}

@@ -134,6 +134,31 @@ theorem preparedControl_invariant (C : Set (Word I p)) (D : AddSubgroup (Word I 
   · have hz : syndromeTarget D x = 0 := ite_eq_right hx
     simp [hz]
 
+/-- The physical control acts trivially on the clean first and third
+blocks if the preliminary flag source feeds only all-accept flags.
+The fourth word and the full bank need not be ideal. -/
+theorem nativeControl_zeroFlags (D : AddSubgroup (Word I p)) (ψ : R → ℂ)
+    (b e : Word I p → ℂ) (φ : Word I p → PreBank I p → ℂ)
+    (hφ : ∀ w bank, PrivateRejectionFlags.flags p bank ≠ 0 → φ w bank = 0) :
+    PrivateRejectionFlags.nativeControl p (Spectators R I p) 1 *ᵥ
+        liveTensor p ψ (syndromeTarget D) b (syndromeTarget D) φ e =
+      liveTensor p ψ (syndromeTarget D) b (syndromeTarget D) φ e := by
+  rw [PrivateRejectionFlags.nativeControl_eq]
+  funext ⟨⟨⟨⟨s, x⟩, y⟩, w⟩, bank⟩
+  rw [perm_mulVec, control_pull]
+  by_cases hb : PrivateRejectionFlags.flags p bank = 0
+  · have hoff : FlaggedCoupling.offset p 1 (PrivateRejectionFlags.flags p bank) x = x := by
+      funext i
+      simp [FlaggedCoupling.offset, FlaggedCoupling.increment, hb]
+    rw [hoff]
+    by_cases hx : x ∈ D
+    · have h := shifted_sub p D 0 y x hx
+      simp only [shifted_zero] at h
+      simp only [liveTensor, h]
+    · have hz : syndromeTarget D x = 0 := ite_eq_right hx
+      simp [liveTensor, hz]
+  · simp [liveTensor, hφ w bank hb]
+
 /-- The clean uniform third ket is the special case of a translated
 fourth resource whose third-to-fourth SUM has already factored. -/
 theorem preparedControl_tensor (C D : AddSubgroup (Word I p)) (u : Word I p)
@@ -195,11 +220,82 @@ private def focusFirst : WithPreBank R I p ≃ Word I p ×
   left_inv _ := rfl
   right_inv _ := rfl
 
+/-- Fix all output words except the first block. -/
+def firstSlice (φ : WithPreBank R I p → ℂ) (s : Spectators R I p)
+    (y w : Word I p) (bank : PreBank I p) (x : Word I p) : ℂ :=
+  φ ((((s, x), y), w), bank)
+
 /-- The literal adjoint of the onsite weighted rotation on the first
 block. The third probe stays in its rotated basis for the paired test. -/
 noncomputable def undoFirst (w : I → (ZMod p)ˣ) :
     Matrix (WithPreBank R I p) (WithPreBank R I p) ℂ :=
   lift (weightedFourierCircuit p w).adjoint.op (focusFirst p) (focusFirst p)
+
+theorem undoFirst_slice (w : I → (ZMod p)ˣ) (φ : WithPreBank R I p → ℂ)
+    (s : Spectators R I p) (y v : Word I p) (bank : PreBank I p) :
+    firstSlice p (undoFirst p w *ᵥ φ) s y v bank =
+      (weightedFourierCircuit p w).adjoint.op *ᵥ firstSlice p φ s y v bank := by
+  funext x
+  simp only [firstSlice, undoFirst, lift, Matrix.submatrix_mulVec_equiv]
+  change ((weightedFourierCircuit p w).adjoint.op ⊗ₖ (1 : Matrix _ _ ℂ) *ᵥ
+      (φ ∘ (focusFirst p).symm)) (x, (((s, y), v), bank)) = _
+  simp only [Matrix.mulVec, dotProduct]
+  rw [Fintype.sum_prod_type]
+  apply Finset.sum_congr rfl
+  intro z _
+  rw [Finset.sum_eq_single (((s, y), v), bank)]
+  · rw [Matrix.kronecker_apply, Matrix.one_apply_eq, mul_one]
+    rfl
+  · intro u _ hu
+    rw [Matrix.kronecker_apply]
+    change _ * (1 : Matrix _ _ ℂ) (((s, y), v), bank) u * _ = 0
+    rw [Matrix.one_apply_ne' hu, mul_zero, zero_mul]
+  · exact fun h => (h (Finset.mem_univ _)).elim
+
+theorem nativeControl_firstSlice (g : Word I p) (ψ : R → ℂ)
+    (a b c e : Word I p → ℂ) (φ : Word I p → PreBank I p → ℂ)
+    (s : Spectators R I p) (y w : Word I p) (bank : PreBank I p) :
+    firstSlice p (PrivateRejectionFlags.nativeControl p (Spectators R I p) g *ᵥ
+        liveTensor p ψ a b c φ e) s y w bank =
+      fun x => ψ s.1.1 * a x * b s.1.2 *
+        c (y - FlaggedCoupling.offset p g (PrivateRejectionFlags.flags p bank) x) *
+        φ w bank * e s.2 := by
+  rw [PrivateRejectionFlags.nativeControl_eq]
+  funext x
+  rw [firstSlice, perm_mulVec, control_pull]
+  rfl
+
+/-- With at most one possibly faulty lane, conditional coupling only
+multiplies a rotated first-block slice by a function of that lane's dit. -/
+theorem nativeControl_oneFlag_slice (D : AddSubgroup (Word I p)) (ψ : R → ℂ)
+    (b e : Word I p → ℂ) (φ : Word I p → PreBank I p → ℂ)
+    (s : Spectators R I p) (y w : Word I p) (bank : PreBank I p) (j : I)
+    (hb : ∀ i ≠ j, PrivateRejectionFlags.flags p bank i = 0) :
+    firstSlice p (PrivateRejectionFlags.nativeControl p (Spectators R I p) 1 *ᵥ
+        liveTensor p ψ (syndromeTarget D) b (syndromeTarget D) φ e) s y w bank =
+      fun x => (ψ s.1.1 * b s.1.2 *
+        syndromeTarget D (y - Pi.single j
+          (FlaggedCoupling.increment p 1 (PrivateRejectionFlags.flags p bank j) (x j) - x j)) *
+        φ w bank * e s.2) * syndromeTarget D x := by
+  rw [nativeControl_firstSlice]
+  funext x
+  let δ : Word I p := Pi.single j
+    (FlaggedCoupling.increment p 1 (PrivateRejectionFlags.flags p bank j) (x j) - x j)
+  have hoff : FlaggedCoupling.offset p 1 (PrivateRejectionFlags.flags p bank) x = x + δ := by
+    funext i
+    by_cases hi : i = j
+    · subst i
+      simp [δ, FlaggedCoupling.offset]
+    · simp [δ, FlaggedCoupling.offset, FlaggedCoupling.increment, hb i hi, hi]
+  by_cases hx : x ∈ D
+  · have h' : syndromeTarget D (y - (x + δ)) = syndromeTarget D (y - δ) := by
+      rw [show y - (x + δ) = (y - δ) - x by abel]
+      simpa only [shifted_zero] using shifted_sub p D 0 (y - δ) x hx
+    rw [hoff]
+    rw [h']
+    ring
+  · have hz : syndromeTarget D x = 0 := ite_eq_right hx
+    simp [hz]
 
 theorem undoFirst_tensor (w : I → (ZMod p)ˣ) (ψ : R → ℂ)
     (a b c : Word I p → ℂ) (φ : Word I p → PreBank I p → ℂ) (e : Word I p → ℂ) :
