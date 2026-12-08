@@ -55,6 +55,7 @@ docstring of the declaration concerned.
 | P3-A | Part 3 §2; 2025 notes on magic states | `e^{iθ} I` is Clifford; `eᵀe = 1` for self-dual `k = 1` and transversal `H` as logical `H`; `[[4,2,2]]`: `H^{⊗4}` is `SWAP ∘ H ⊗ H`; one-ancilla Pauli measurement; cat state, its stabilizer, cat-state measurement identity, effect of `X`, `Y`, `Z` errors on the cat; `[[5,1,3]]` syndrome example; `ZZ`-measurement teleportation of `R_θ`; the state `|M⟩` and `V = e^{−iπ/4} S X` | `FT/CatState.lean`, `FT/PauliMeasurement.lean`, `FT/TransversalExtras.lean`, `FT/MagicM.lean`, `FT/FiveQubitSyndrome.lean` | done |
 | P3-B | Part 3 §1.2–§1.3, §2.2–§2.4 | fault-tolerance conditions for gate, preparation, measurement and error-correction gadgets; good extended rectangle ⇒ correct rectangle; passage from the ideal to the unitary decoder; Shor error correction for `t = 1`; Steane error correction for CSS codes; choice of level and overhead for general `t` | `FT/Gadget/Conditions.lean`, `ExRec.lean`, `UnitaryDecoder.lean`, `Overhead.lean`, `ShorEC.lean`, `SteaneEC.lean` | done (see open items) |
 | BPT | Part 2 §6 intro (quoted); Bravyi–Poulin–Terhal, arXiv:0909.5200; Bravyi–Terhal, arXiv:0810.1983 | correctable regions, cleaning lemma, union and expansion lemmas, `k ≤ |C|`, and for stabilizer codes on the `L × L` grid with generators in `w × w` squares: `k d² ≤ 5184 w⁴ n` and `d ≤ w L` | `Stabilizer/BPT/Correctable.lean`, `Cleaning.lean`, `Tradeoff.lean`, `Lattice.lean` | done (stabilizer codes, two dimensions, open boundary) |
+| UNIV | Part 3 (quoted); Gottesman Thm 6.9; Nielsen–Chuang §4.5 | every unitary on `n` qubits is a limit of phases times products of `H`, `S`, `CNOT`, `T`; `SU(2ⁿ)` lies in the closure of any closed group containing the Clifford group and `T` | `Clifford/Universality/Density.lean`, `Qubit.lean`, `OneQubit.lean`, `Register.lean`, `CliffordT.lean` | done for `T`; Thm 6.9 for an arbitrary non-Clifford gate and Solovay–Kitaev are open |
 | QI | Preliminaries | belongs in QICLean: Uhlmann (vector form, and the upper bound in Thm 1.8), properties of fidelity, Thm 1.9, Fuchs–van de Graaf, classical Holevo–Helstrom, Thm 1.13 assembled, induced trace norm of channels, diamond norm and its properties, the telescoping bound | QICLean: `Channel/Distance/InducedTraceNorm.lean`, `DiamondNorm.lean`, `Fidelity.lean`, `PositiveInducedTraceNorm.lean`, `DiamondNormTensor.lean`, `DiamondNormHermitian.lean`, `Channel/POVM/Helstrom.lean`, `PVM.lean`, `FuchsCaves.lean` | done (see open items) |
 
 ## Excluded
@@ -65,7 +66,6 @@ docstring of the declaration concerned.
 | Part 2 §5.5 topological rules (i)–(iv) | Stated informally in the notes, without a definition of the class of lattices they apply to |
 | Part 2 §6.3 and Recap §4, random regular graphs have `λ₂ ≲ 2√(Δ−1)`; Recap Lemma 3.1, Ramanujan graphs exist | Quoted without proof; enters as a hypothesis |
 | Part 3 remark, Clifford circuits of `O(n²/log n)` gates | Quoted without proof |
-| Part 3, universality of `{H, S, CNOT, R_{π/4}}` | Quoted without proof; Gottesman §15.1 (Solovay–Kitaev) is the source to follow |
 
 ## Left open inside finished units
 

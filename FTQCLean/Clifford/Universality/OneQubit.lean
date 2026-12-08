@@ -17,7 +17,7 @@ matrices of the library).
 The steps (Nielsen and Chuang, Section 4.5.2):
 
 1. `T (H T H) T = R_A(α)` with `A = a₁ X + a₃ Z`, `a₁, a₃ > 0`, `cos α = cos (π/8) cos (π/4)`
-   (`Qubit.su2Diag_mul_su2Xrot_mul_su2Diag_eq_rotAxis`);
+   (`Qubit.su2Diag_mul_su2Xrot_mul_su2Diag`, `Qubit.eq_rotAxis_axisXZ`);
 2. `α / 2π` is irrational, so the set contains `R_A(θ)` for all `θ`;
 3. conjugation by `H R_{π/2}` gives the rotations `R_B(θ)` about `B = a₃ X - a₁ Z`;
 4. the real rotation `W` with `W Z W† = A`, `W X W† = B` transports the Euler decomposition of
