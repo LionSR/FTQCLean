@@ -126,6 +126,7 @@ import FTQCLean.Quantum.Code.Distance
 import FTQCLean.Quantum.Code.Encoder
 import FTQCLean.Quantum.Code.Equivalence
 import FTQCLean.Quantum.Code.Erasure
+import FTQCLean.Quantum.Code.ErasureRecovery
 import FTQCLean.Quantum.Code.Singleton
 import FTQCLean.Quantum.Register.Basic
 import FTQCLean.Quantum.Register.Support
