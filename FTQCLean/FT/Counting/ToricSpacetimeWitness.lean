@@ -31,7 +31,8 @@ theorem faultVector_ofSet (S : Finset (Location L T)) :
   funext i
   cases i <;> rfl
 
-private theorem ofSet_support (f : History L T) : ofSet (F2.support (faultVector f)) = f := by
+/-- The full binary support reconstructs the data and readout histories exactly. -/
+theorem ofSet_support (f : History L T) : ofSet (F2.support (faultVector f)) = f := by
   unfold ofSet
   rw [F2.indicator_support]
   rfl
@@ -234,6 +235,20 @@ theorem half_weight_product_bound {w : Finset (Location L T) → ℝ} {p : Locat
   field_simp
   ring
 
+/-- The normalized exponential-moment factor for a binary location of cost `c`,
+local-stochastic rate `p`, and moment base `b ≥ 1`. -/
+noncomputable def momentFactor (b : ℝ) (c : ℕ) (p : ℝ) : ℝ := (1 - p) / b ^ c + p * b ^ c
+
+/-- At matched odds the per-edge factor is twice the geometric mean of the two probabilities. -/
+theorem momentFactor_of_odds {p b : ℝ} {c : ℕ} (hp : 0 ≤ p) (hb : 1 ≤ b)
+    (odds : p * b ^ (2 * c) = 1 - p) : momentFactor b c p = 2 * Real.sqrt (p * (1 - p)) := by
+  have hpow := pow_pos (show 0 < b by linarith) c
+  rw [two_mul, pow_add] at odds
+  have root : p * (1 - p) = (p * b ^ c) ^ 2 := by rw [← odds]; ring
+  rw [momentFactor, root, Real.sqrt_sq (mul_nonneg hp hpow.le), ← odds]
+  field_simp
+  ring
+
 /-- For odds matched to the integer costs, the fixed-witness factor is
 `2 √(p (1-p))` per location, valid also for correlated local-stochastic faults. -/
 theorem half_weight_odds_bound {w : Finset (Location L T) → ℝ} {p : Location L T → ℝ}
@@ -245,14 +260,7 @@ theorem half_weight_odds_bound {w : Finset (Location L T) → ℝ} {p : Location
   apply le_trans (half_weight_product_bound noise h v S hb)
   apply le_of_eq (prod_congr rfl ?_)
   intro i hi
-  have hb0 : 0 < b := by linarith
-  have hpow := pow_pos hb0 (edgeCost h v i)
-  have hi' := odds i hi
-  rw [two_mul, pow_add] at hi'
-  have root : p i * (1 - p i) = (p i * b ^ edgeCost h v i) ^ 2 := by rw [← hi']; ring
-  rw [root, Real.sqrt_sq (mul_nonneg (hp i hi) hpow.le), ← hi']
-  field_simp
-  ring
+  exact momentFactor_of_odds (hp i hi) hb (odds i hi)
 
 /-- An executable logical-failure flag for the fitted history at the given cut. -/
 def logicalFailure (cut : Site L) (h v : ℕ) (F : Finset (Location L T)) : Bool :=
