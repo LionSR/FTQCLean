@@ -58,6 +58,7 @@ import FTQCLean.FT.AFT
 import FTQCLean.FT.AharonovBenOr.CoherentDegreeReduction
 import FTQCLean.FT.AharonovBenOr.CoherentRate
 import FTQCLean.FT.AharonovBenOr.FourierSyndrome
+import FTQCLean.FT.AharonovBenOr.ParityAncillaReadout
 import FTQCLean.FT.AharonovBenOr.OpeningFaults
 import FTQCLean.FT.AharonovBenOr.PolynomialCSS
 import FTQCLean.FT.AharonovBenOr.PolynomialCorrection
