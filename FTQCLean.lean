@@ -34,7 +34,8 @@ import FTQCLean.Codes.Classical.Small
 import FTQCLean.Codes.Quantum.ReedMuller
 import FTQCLean.Codes.Quantum.Small
 import FTQCLean.Codes.Quantum.SurfaceCodes
-import FTQCLean.Codes.Quantum.ToricPauliDecoding
+import FTQCLean.Codes.Quantum.ToricSpacetimeDecoding
+import FTQCLean.Codes.Quantum.ToricSpacetimeDEM
 import FTQCLean.Codes.Quantum.TransversalCCZ
 import FTQCLean.Codes.Quantum.TransversalInstances
 import FTQCLean.FT.AFT
