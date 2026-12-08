@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Circuit.HeldRegister
-import FTQCLean.FT.AharonovBenOr.FactoryPreliminaryChronology
+import FTQCLean.FT.AharonovBenOr.FactoryCopyAllocationClock
+import FTQCLean.FT.AharonovBenOr.FactoryWorkspaceClock
 
 /-!
 # Held data and addressed coupling idles at the inverse frontier
@@ -239,6 +240,10 @@ private noncomputable abbrev copyGates :=
 /-- Copy ticks are counted on the native source-to-private-copy SUM
 list. Compiler ticks start only after allocating the workspace. -/
 inductive HeldCut (C : Set W)
+  | copyAllocation (tick : Fin (FactoryCopyAllocationClock.targets
+      (PrivateRejectionFlags.visits I)).length)
+  | workspaceAllocation
+      (tick : Fin (FactoryWorkspaceClock.allocationOrder (J := I) (A := I) p).length)
   | copying (tick : Fin (copyGates (I := I) p).length)
   | compiling (tick : FactoryLaneClock.Tick (I := I) p (laneSchedule p C))
 
@@ -281,6 +286,15 @@ private noncomputable def heldOp (s : DataPort) (j : I) (K : DitOp) : Matrix Hel
       (1 : Matrix (Spectators R I p × W) (Spectators R I p × W) ℂ)
         (y.1.1, otherWord p s y) (x.1.1, otherWord p s x)
 
+/-- Extend the same held matrix after the physical allocation. -/
+noncomputable def onHeldOutput (E : Matrix Held Held ℂ) :
+    Matrix (WithPreBank R I p) (WithPreBank R I p) ℂ :=
+  ((1 : Matrix Compiled Compiled ℂ) ⊗ₖ E).submatrix (outputLayout p) (outputLayout p)
+
+/-- Extend the held matrix before the physical allocation. -/
+noncomputable def onHeldInput (E : Matrix Held Held ℂ) : Matrix (Head R I p) (Head R I p) ℂ :=
+  ((1 : Matrix W W ℂ) ⊗ₖ E).submatrix (inputLayout p) (inputLayout p)
+
 /-- Exact rectangular program at the selected cut. Raw copies are
 already present at the copy ticks. Compiler workspace first appears
 after all copy SUMs. The held map is allowed to be nonunitary. -/
@@ -288,20 +302,26 @@ noncomputable def HeldCut.columnsWithHeld (C : Set W) (cut : HeldCut p C)
     (E : Matrix Held Held ℂ) : Matrix (WithPreBank R I p) (Head R I p) ℂ :=
   let B := Matrix.basisInclusion (allocate (I := I) p)
   let J : Matrix Held Held ℂ := 1
-  let factors : Matrix (Compiled × Held) (W × Held) ℂ :=
-    match cut with
-    | .copying t =>
-      let pre := copyEval p ((copyGates (I := I) p).take (t.val + 1)) * blank p
-      let post := withBank p (predicateBank p C) * B *
-        copyEval p ((copyGates (I := I) p).drop (t.val + 1))
-      (post ⊗ₖ J) * ((1 : Matrix Copied Copied ℂ) ⊗ₖ E) * (pre ⊗ₖ J)
-    | .compiling t =>
-      let gs := laneSchedule p C
-      let pre := withBank p (FactoryLaneClock.run p (t.before p gs)) * B *
-        (copyEval p (copyGates (I := I) p) * blank p)
-      let post := withBank p (FactoryLaneClock.run p (t.after p gs))
-      (post ⊗ₖ J) * ((1 : Matrix Compiled Compiled ℂ) ⊗ₖ E) * (pre ⊗ₖ J)
-  factors.submatrix (outputLayout p) (inputLayout p)
+  match cut with
+  | .copyAllocation t =>
+    let M := withBank p (predicateBank p C) * B *
+      (eval (copyGates (I := I) p)).submatrix RepeatedExtraction.wordBasis.symm id
+    (FactoryCopyAllocationClock.heldColumns p (PrivateRejectionFlags.visits I) t M E).submatrix
+      (outputLayout p) (inputLayout p)
+  | .workspaceAllocation t => FactoryWorkspaceClock.heldPreliminary p C t (onHeldInput p E)
+  | .copying t =>
+    let pre := copyEval p ((copyGates (I := I) p).take (t.val + 1)) * blank p
+    let post := withBank p (predicateBank p C) * B *
+      copyEval p ((copyGates (I := I) p).drop (t.val + 1))
+    ((post ⊗ₖ J) * ((1 : Matrix Copied Copied ℂ) ⊗ₖ E) * (pre ⊗ₖ J)).submatrix
+      (outputLayout p) (inputLayout p)
+  | .compiling t =>
+    let gs := laneSchedule p C
+    let pre := withBank p (FactoryLaneClock.run p (t.before p gs)) * B *
+      (copyEval p (copyGates (I := I) p) * blank p)
+    let post := withBank p (FactoryLaneClock.run p (t.after p gs))
+    ((post ⊗ₖ J) * ((1 : Matrix Compiled Compiled ℂ) ⊗ₖ E) * (pre ⊗ₖ J)).submatrix
+      (outputLayout p) (inputLayout p)
 
 /-- An idle on the first or third data word is one instance of a
 replacement on the register held over the copy and compiler. -/
@@ -317,29 +337,6 @@ private theorem copyEval_comp (pre post : List (AddressedFaultSupport.Gate
 private theorem withBank_comp (A B : Matrix (PreBank I p) (PreBank I p) ℂ) :
     withBank p A * withBank p B = withBank p (A * B) := by
   simp [withBank, ← Matrix.mul_kronecker_mul]
-
-private theorem HeldCut.columnsWithHeld_eq (C : Set W) (cut : HeldCut p C)
-    (E : Matrix Held Held ℂ) :
-    cut.columnsWithHeld p C E =
-      (prepareProbe p C ⊗ₖ E).submatrix (outputLayout p) (inputLayout p) := by
-  cases cut with
-  | copying t =>
-    simp only [HeldCut.columnsWithHeld, HeldRegister.idle_at_cut]
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc (copyEval (I := I) p _) (copyEval p _) (blank p),
-      copyEval_comp, List.take_append_drop]
-    rfl
-  | compiling t =>
-    simp only [HeldCut.columnsWithHeld, HeldRegister.idle_at_cut]
-    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, ← Matrix.mul_assoc, withBank_comp, t.ideal]
-    simp only [prepareProbe, ← Matrix.mul_assoc]
-    rfl
-
-theorem HeldCut.columns_eq (C : Set W) (cut : HeldCut p C)
-    (s : DataPort) (j : I) (K : DitOp) :
-    cut.columns (R := R) p C s j K =
-      (prepareProbe p C ⊗ₖ heldOp (R := R) p s j K).submatrix
-        (outputLayout p) (inputLayout p) :=
-  cut.columnsWithHeld_eq p C _
 
 private theorem prepareProbe_entry (C : Set W) (w : W) (b : PreBank I p) (v : W) :
     prepareProbe p C (w, b) v = if w = v ∧ b = (fun _ => PrivateRejectionFlags.finishedLane
@@ -375,14 +372,51 @@ private theorem prepareProbe_physical (C : Set W) :
     then 1 else 0
   by_cases hh : h = k <;> simp [hh]
 
-/-- Extend the same held matrix after the physical allocation. -/
-noncomputable def onHeldOutput (E : Matrix Held Held ℂ) :
-    Matrix (WithPreBank R I p) (WithPreBank R I p) ℂ :=
-  ((1 : Matrix Compiled Compiled ℂ) ⊗ₖ E).submatrix (outputLayout p) (outputLayout p)
+omit [Fintype R] [DecidableEq I] [DecidableEq R] in
+private theorem onHeldOutput_tensor (E : Matrix Held Held ℂ) :
+    onHeldOutput p E = onHeldInput p E ⊗ₖ (1 : Matrix (PreBank I p) (PreBank I p) ℂ) := by
+  classical
+  ext ⟨⟨h, w⟩, b⟩ ⟨⟨k, v⟩, a⟩
+  change (1 : Matrix Compiled Compiled ℂ) (w, b) (v, a) * E h k =
+    ((1 : Matrix W W ℂ) w v * E h k) * (1 : Matrix (PreBank I p) (PreBank I p) ℂ) b a
+  rw [← Matrix.one_kronecker_one, Matrix.kronecker_apply]
+  ring
 
-/-- Extend the held matrix before the physical allocation. -/
-noncomputable def onHeldInput (E : Matrix Held Held ℂ) : Matrix (Head R I p) (Head R I p) ℂ :=
-  ((1 : Matrix W W ℂ) ⊗ₖ E).submatrix (inputLayout p) (inputLayout p)
+private theorem HeldCut.columnsWithHeld_eq (C : Set W) (cut : HeldCut p C)
+    (E : Matrix Held Held ℂ) :
+    cut.columnsWithHeld p C E =
+      (prepareProbe p C ⊗ₖ E).submatrix (outputLayout p) (inputLayout p) := by
+  cases cut with
+  | copyAllocation t =>
+    simp only [HeldCut.columnsWithHeld, FactoryCopyAllocationClock.heldColumns_split]
+    apply congrArg (fun M => (M ⊗ₖ E).submatrix (outputLayout p) (inputLayout p))
+    rw [prepareProbe, Matrix.mul_assoc]
+    congr 1
+    ext y x
+    rw [Matrix.mul_basisInclusion_apply, blank, Matrix.mul_basisInclusion_apply,
+      copyEval, Matrix.submatrix_apply, Matrix.submatrix_apply]
+    rfl
+  | workspaceAllocation t =>
+    rw [HeldCut.columnsWithHeld, FactoryWorkspaceClock.heldPreliminary_push,
+      ← onHeldOutput_tensor, ← prepareProbe_physical, onHeldOutput, lift,
+      Matrix.submatrix_mul_equiv, ← Matrix.mul_kronecker_mul, Matrix.one_mul, Matrix.mul_one]
+  | copying t =>
+    simp only [HeldCut.columnsWithHeld, HeldRegister.idle_at_cut]
+    rw [Matrix.mul_assoc, ← Matrix.mul_assoc (copyEval (I := I) p _) (copyEval p _) (blank p),
+      copyEval_comp, List.take_append_drop]
+    rfl
+  | compiling t =>
+    simp only [HeldCut.columnsWithHeld, HeldRegister.idle_at_cut]
+    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, ← Matrix.mul_assoc, withBank_comp, t.ideal]
+    simp only [prepareProbe, ← Matrix.mul_assoc]
+    rfl
+
+theorem HeldCut.columns_eq (C : Set W) (cut : HeldCut p C)
+    (s : DataPort) (j : I) (K : DitOp) :
+    cut.columns (R := R) p C s j K =
+      (prepareProbe p C ⊗ₖ heldOp (R := R) p s j K).submatrix
+        (outputLayout p) (inputLayout p) :=
+  cut.columnsWithHeld_eq p C _
 
 theorem HeldCut.push (C : Set W) (z : HeldCut p C) (E : Matrix Held Held ℂ) :
     z.columnsWithHeld p C E =

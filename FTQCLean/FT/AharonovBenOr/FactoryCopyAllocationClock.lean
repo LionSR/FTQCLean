@@ -48,6 +48,21 @@ private theorem source_zero_off (visits : List (J × I)) (n : ℕ) (x : Word I p
   · exact (h (Finset.mem_union_left _ (by simp [sources]))).elim
   · rfl
 
+/-- A wait on a separate factor after one of the raw-target initializers. -/
+noncomputable def heldColumns {H Y : Type} [Fintype H] [DecidableEq H]
+    (visits : List (J × I)) (t : Fin (targets visits).length)
+    (M : Matrix Y (Basis I J p) ℂ) (E : Matrix H H ℂ) :
+    Matrix (Y × H) (Word I p × H) ℂ :=
+  let l := BankAllocationClock.live sources (targets visits) (t.val + 1)
+  BankAllocationClock.untouchedColumns l
+    (sourceEmbedding p) (source_zero_off p visits (t.val + 1)) M E
+
+theorem heldColumns_split {H Y : Type} [Fintype H] [DecidableEq H]
+    (visits : List (J × I)) (t : Fin (targets visits).length)
+    (M : Matrix Y (Basis I J p) ℂ) (E : Matrix H H ℂ) :
+    heldColumns p visits t M E = (M * Matrix.basisInclusion (sourceEmbedding p)) ⊗ₖ E :=
+  BankAllocationClock.untouchedColumns_split _ _ _ _ _
+
 /-- Run the original copy SUM list from the true partial raw-bank cut.
 Every original source and raw register remains in the output. -/
 noncomputable def Slot.columns {visits : List (J × I)} (s : Slot visits)

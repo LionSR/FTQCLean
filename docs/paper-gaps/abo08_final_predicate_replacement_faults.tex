@@ -556,22 +556,46 @@ compiler gates, rectangular scratch attachment, elementary selection
 and the paired readout projector. Selection uses the existing paired
 flags and preserves the original probe as a distinct output.
 
-The remaining timed slots in this serial model include the following.
-\begin{itemize}
-\item Waits on other held registers during the individual copy-bank
-  or workspace initializers. In particular, the original copy source
-  after its copy stage is a held record during workspace initialization.
-  The raw copies themselves are covered. To apply the arithmetic
-  transport there, a physical cut must retain the held register with
-  the partially allocated bank, and the remaining allocation and
-  gates must act trivially on that held register. Faults of the active
-  initializer use the separate initialization contracts.
-\item Operations on flags after their own readout are outside the
-  quantum wait index. They would require a separate classical record
-  operation.
-\end{itemize}
-Additional inter-stage waits and other hardware timing are outside
-this serial clock.
+\section{Held wires during individual private initializers}
+
+\noindent\leanid{BankAllocationClock.untouchedColumns_split}\\
+The live prefix contains the resident sites and precisely the elapsed
+initializers. Restriction to that partial configuration and later
+zero extension compose to the original populated embedding. An
+operator on an independent held factor therefore splits from the
+rest of the allocation and its suffix. This holds on all input
+columns, including joint amplitudes with populated resident lanes.
+
+\begin{center}
+\begin{tabular}{l p{0.60\linewidth}}
+\textbf{Allocation clock} & \textbf{Additional held waits} \\
+Preliminary copy targets & First, second, third, and fifth words \\
+Preliminary workspace & All five words \\
+Paired copy targets & First and fifth words, fourth-word record, and preliminary bank \\
+Paired workspace & First and fifth words, fourth-word record, preliminary bank, and both original probes \\
+\end{tabular}
+\end{center}
+
+\noindent\leanid{FactoryPrivateBankClock.coverage}\\
+For each declared allocation wait, one witness works for every
+unnormalized final report. Active data waits resolve to physical
+coupling, copy, or selection gates. Retained record and probe waits
+act on the named terminal dit, with the original report controls and
+live reference preserved. A source still participating in copying is
+handled by the in-bank clock, as are already allocated copy targets
+and workspace sites.
+
+\noindent\leanid{BankAllocationClock.classify}\\
+\leanid{FactoryPrivateBankClock.initializer_step_mem}\\
+The allocation index distinguishes the active initializer, a disjoint
+live bank coordinate, and an absent site. The four tick families are
+indexed by the native initializer lists, and each active step belongs
+to the native chronology. This coverage is for the declared private
+allocation clocks. A separate global proof relating all quantum
+timing families to one wire-lifetime index is still open.
+Operations on already-read flags require a classical record model.
+Additional inter-stage waits and other hardware timing are outside the
+declared serial clock.
 
 \section{Terminal delay and individual flag readout}
 
