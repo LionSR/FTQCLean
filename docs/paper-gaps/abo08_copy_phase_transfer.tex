@@ -1,0 +1,90 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{Faults at a copying SUM in the preliminary polynomial check}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+In the journal article's \S4.13.1 (pp.~1243--1245), the third block
+first controls a transversal SUM into the fourth block. Copies of
+the resulting fourth-block word supply the private predicates.
+The third block is the target of the later conditional coupling.
+The original fourth block remains a separate register at that
+coupling. The formal circuit slice here starts after the preliminary
+third-to-fourth SUM, with the fourth block and arbitrary reference
+still live and the copy destinations blank.
+
+\section{Phase on either port}
+
+For the addressed gate $U|s,t\rangle=|s,t+s\rangle$, where
+$Z^a|s\rangle=\chi(as)|s\rangle$, the forward transport law is
+\[
+ U(Z_s^a Z_t^b)=(Z_s^{a-b} Z_t^b)U.
+\]
+The negative source exponent is necessary for a phase already on
+the target at the time of the gate. For a blank target, an incoming
+target clock acts trivially on that initialized input.
+An inserted clock \emph{after} the gate stays on its two physical
+ports through the remaining copy SUMs. Every target is visited once
+and the source basis value stays fixed. These two identities need
+no promise on the input word.
+
+On the blank-copy image, the source and its target have equal basis
+values. Thus after-SUM port exponents $a,b$ give the same coherent
+state as a source clock of exponent $a+b$ before ideal copying.
+\leanid{copyClockBranch_map_on_image} retains this phase in the
+unnormalized joint flag branch, with the original probe, copies and
+arbitrary reference all live. For example, a single post-SUM target
+clock over $\mathbb F_3$ changes an off-diagonal entry between two
+accepted words, even when the accept flag is certain.
+
+The physical conditional SUM acts on a distinct third block and
+leaves the fourth probe untouched.
+\leanid{copyClock_branch_coupled} places the residual clock on the
+fourth block after the native coupling on any fixed flag branch.
+\leanid{copyClock_controlBranch_marginal} gives the ideal
+unnormalized joint data, third-block and reference marginal after
+discarding the fourth probe and all private workspace. This argument
+uses the actual register layout. A clock on a target \emph{before}
+an earlier data-to-probe SUM can transfer to the other block. The
+marginal proof cannot erase that transferred phase by tracing out
+the probe later.
+
+\section{Arbitrary replacement of one copying SUM}
+
+For each supported Kraus operator replacing one physical SUM, the
+output of the copy schedule factors through an operator supported
+on that word coordinate in the original probe and all copies. The
+copy suffix can spread a shift among the resident words, while
+preserving every other coordinate. On a source word in $C_2$, all
+raw words in each nonzero matrix entry therefore pass the
+radius-one test. \leanid{prepareCopyReplacement_accepts} expresses
+this as equality of operators after inserting the tested-code input
+projector and all-accept output projector. The equality applies to
+coherent inputs and to every Kraus branch without normalization.
+It asserts acceptance, and arbitrary replacements may change the
+raw record and the retained probe.
+
+\section{Remaining circuit obligations}
+
+This result covers a clock or arbitrary localized replacement at a
+copying SUM with ideal following predicates and coupling. It does
+not analyze third- or fourth-block ancilla preparation, a fault in
+the preceding transversal SUM, faults in the private predicates,
+or the final replacement stage. The paper's later rejection test
+requires a single shared error coordinate for the pair of words.
+Separate radius-one tests can accept a pair whose two errors occur
+at distinct sites, so the preliminary single-word predicate is
+insufficient for that stage.
+
+\begin{thebibliography}{1}
+\bibitem{ABO}
+D. Aharonov and M. Ben-Or.
+\emph{Fault-Tolerant Quantum Computation with Constant Error Rate}.
+SIAM J. Comput. 38(4), 1207--1282, 2008.
+\href{https://epubs.siam.org/doi/pdf/10.1137/S0097539799359385#page=39}{Journal article}.
+\end{thebibliography}
+\end{document}

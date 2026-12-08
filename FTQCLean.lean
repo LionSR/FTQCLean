@@ -74,6 +74,7 @@ import FTQCLean.FT.AharonovBenOr.CatVerifierFaults
 import FTQCLean.FT.AharonovBenOr.CoherentDegreeReduction
 import FTQCLean.FT.AharonovBenOr.CoherentRate
 import FTQCLean.FT.AharonovBenOr.CoherentReadout
+import FTQCLean.FT.AharonovBenOr.FlaggedTargetFaults
 import FTQCLean.FT.AharonovBenOr.FourierSyndrome
 import FTQCLean.FT.AharonovBenOr.OpeningFaults
 import FTQCLean.FT.AharonovBenOr.ParityAncillaReadout
@@ -84,6 +85,9 @@ import FTQCLean.FT.AharonovBenOr.PolynomialErasure
 import FTQCLean.FT.AharonovBenOr.PolynomialFeedbackCircuit
 import FTQCLean.FT.AharonovBenOr.CoordinateRecovery
 import FTQCLean.FT.AharonovBenOr.RepeatedExtraction
+import FTQCLean.FT.AharonovBenOr.PrivateFlagControl
+import FTQCLean.FT.AharonovBenOr.PrivateFlagFaults
+import FTQCLean.FT.AharonovBenOr.CopyPhaseTransfer
 import FTQCLean.FT.AharonovBenOr.PrivateReports
 import FTQCLean.FT.AharonovBenOr.JointExtractionFault
 import FTQCLean.FT.AharonovBenOr.JointPhaseExtractionFault

@@ -1,0 +1,97 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{Coordinate-local flags in the polynomial phase check}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\section{The published construction and its coordinate action}
+
+In the SIAM journal article, \S4.13.1 (pp.~1243--1245) starts
+with five length-$m$ zero-label blocks. Blocks one and two are used
+for the initial dit check. Block three is the phase-check candidate,
+block four tests it before rotation, and block five is reserved for
+replacement. The first and third blocks are rotated using the
+semitransversal Fourier gates of \S4.5, equation (4.7).
+On coordinate $i$ the rotation is $W(c_i)$ with positive character
+$\chi(c_i x y)$ and normalization $p^{-1/2}$. The $c_i$ are
+the Lagrange interpolation coefficients at zero from (4.3), at
+distinct nonzero evaluation points $\alpha_j$:
+\[
+ c_i = \prod_{j\ne i}\frac{-\alpha_j}{\alpha_i-\alpha_j}.
+\]
+Both original degree-$d$ zero-label blocks rotate into the
+degree-$2d$ target code when $m=3d+1$, as applicable to the
+candidate prepared in the zero label.
+
+Each of the $m$ preliminary indication dits controls the SUM at its
+own coordinate. Write $r_i=0$ for acceptance and $r_i=1$ for rejection,
+in agreement with the preliminary distance test. For dual-basis
+data control $x_i$, rejection dit $r_i$, and candidate target $y_i$,
+the action is
+\[
+ (x_i,r_i,y_i)\longmapsto (x_i,r_i,y_i+(1-r_i)x_i).
+\]
+It is the generalized Toffoli of \S4.2 with enable dit $1-r_i$;
+a local change of flag basis before and after the gate expresses this
+using the rejection convention. Only the first block is rotated back
+after coupling. The code-degree test of the third block uses the
+rotated basis.
+
+The author preprint (quant-ph/9906129, \S4.6 and \S5.1.3) instead
+describes cat-based CSS syndrome extraction and its field analogue.
+In that description the weights enter the parity-row additions.
+This is a different circuit from the journal's five-block
+preparation. The reusable implementation permits a field gain
+$g_i$ multiplying $(1-r_i)x_i$. The journal specialization fixes
+$g_i=1$ and places the interpolation weights only in the Fourier
+layers.
+
+\section{Native branch and fault scope}
+
+Each native cell has an explicit data, flag, and target site. The
+conditional addition needs no scratch site. The journal's
+preliminary indicator computation is a separate stage: each dit of
+the checked word is copied into $m$ distinct registers, giving $m$
+private word copies, and each lane computes its own indication dit.
+The verifier arithmetic and copying workspace are outside the
+three-port layer implemented here.
+
+For fixed raw candidate word $v$, the branch in the dual basis is
+diagonal on data and the still-live flags. Its diagonal amplitude is
+$\phi(v-g(1-r)x)$, for the supplied rotated candidate ket $\phi$.
+Conjugation by the native weighted data Fourier gives the branch in
+the original basis. The resulting formula retains the actual
+unnormalized amplitudes and allows arbitrary joint data, flags, and
+reference matrices, including off-diagonal flag coherences. Slicing
+the target is a branch calculation for the later coherent use of
+the raw word. The journal's procedure does not require measuring it.
+
+One arbitrary replacement at a coupling cell factors as a residual
+operator on that same cell after the ideal coupling. That cell
+contains only one data coordinate. Separately, an original-basis
+candidate dit shift $e_i$ becomes a dual-basis clock of exponent
+$c_i e_i$. A target clock of exponent $z_i$ feeds back the diagonal
+factor $\chi(-z_i g_i(1-r_i)x_i)$ on the two controls in that cell,
+apart from its raw-word phase. A target dit shift changes only the
+chosen raw word. These statements retain the branch weight and
+require the stated supplied flag and candidate inputs. Faults in
+preparation, the replicated broadcast and private indication
+circuits, and the subsequent swap test still need their separate
+hypotheses and proofs.
+
+\begin{thebibliography}{2}
+\bibitem{ABO}
+D. Aharonov and M. Ben-Or.
+\emph{Fault-Tolerant Quantum Computation with Constant Error Rate}.
+SIAM J. Comput. 38(4), 1207--1282, 2008.
+\href{https://epubs.siam.org/doi/pdf/10.1137/S0097539799359385}{Journal article}.
+\bibitem{preprint}
+D. Aharonov and M. Ben-Or.
+\emph{Fault-Tolerant Quantum Computation with Constant Error Rate}.
+\href{https://arxiv.org/abs/quant-ph/9906129}{Author preprint}, 1999.
+\end{thebibliography}
+\end{document}

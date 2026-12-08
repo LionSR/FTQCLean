@@ -208,7 +208,7 @@ theorem coherentFourierSyndromeOp_eq_circuits (c : I → (ZMod p)ˣ)
   dsimp only
   rw [coherentFourierSyndromeOp, referenceWeightedFourier_adjoint, coherentSyndromeOp_eq_circuit]
 
-private theorem recordSlice_mul_kronecker_one {A W : Type}
+theorem recordSlice_mul_kronecker_one {A W : Type}
     [DecidableEq A] [Fintype W] [DecidableEq W]
     (B : Matrix A A ℂ) (r : W) [Fintype A] :
     (KrausFamily.traceRight A W).op r * (B ⊗ₖ (1 : Matrix W W ℂ)) =

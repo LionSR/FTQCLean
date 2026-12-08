@@ -1,0 +1,90 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{Private rejection flags for the preliminary polynomial-state check}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\section{Physical origin of the flags}
+
+In the journal article, \S4.13.1 (pp.~1243--1245), the third block
+is checked against the fourth block before the dual-basis phase
+coupling. A transversal SUM puts the raw probe word in the fourth
+block. Each probe coordinate controls a sequence of SUMs into
+separate blank destinations. The destinations form $m$ resident
+copies of the raw word. Each copy has its own reversible computation
+of the predicate that the word lies at Hamming distance strictly
+greater than one from $C_2$. The flag is one on rejection and zero
+on acceptance. The code $C_2$ here is the zero-label polynomial
+evaluation code. There is one resulting flag wire per coordinate of
+the subsequent conditional SUM. The raw sources are shared during
+copying, so the resident words can be correlated. Their predicate
+circuits and output wires are physically separate.
+
+The implementation starts at the supplied raw probe word. The
+copy addresses use the existing physical SUM schedule. The
+predicate circuits use the bounded-arity reversible arithmetic
+compiler with a finite table. Each lane owns its padded raw input,
+flag output, and clean workspace. For a word of length $m$, the
+compiler uses $2(m+1)+(m+1)p+3$ sites per lane, including
+the $m$ copied probe destinations, one padded raw site, and
+one designated flag site. The unused output sites stay zero on
+ideal input. The table avoids assuming an efficient reversible
+nearest-word algorithm.
+
+\section{Exact preparation and use}
+
+The ideal source maps each computational probe word to an output
+that retains that word, every copy, all restored workspace, and the
+private predicate values. The prepared operator is a basis inclusion
+on the whole live input, including an arbitrary reference. The
+fixed-flag branch retains precisely the matrix entries whose two
+probe words have the specified flag vector. Its physical amplitudes
+are unnormalized. The branch is a calculation on coherent flags
+rather than an intermediate measurement required by the paper.
+
+The physical output sites of the private predicates are reindexed
+as the actual controls of the native conditional layer. In the
+rotated basis it applies $y\mapsto y+g(1-r)x$, coordinatewise.
+The probe, remaining workspace, and live reference are retained.
+The composed ideal operator is again an exact basis inclusion
+and preserves the input joint matrix on its output image.
+
+\section{A checked copying fault and the shared-output obstruction}
+
+For a single location fault modeled by after-SUM dit shifts on both
+its source and target ports, the remaining copies of that source
+can all be shifted. The directly affected target can also have its
+own shift. The exact schedule changes every resident raw word only
+at the same word coordinate. If the original probe word is in $C_2$,
+all private predicates therefore still accept. This includes the
+ideal preliminary probe $u+v$ for $u,v\in C_2$. The proof separates
+the known input-codeword premise from the oracle-free ideal
+preparation of the flags.
+
+Computing a single predicate and distributing its output is a
+different circuit. A single dit shift on that shared output before
+copying changes every destination. In a two-lane example a shared
+rejection value of one and a shift by minus one give two accept
+flags. Both previously disabled conditional additions then fire.
+The regression realizes the late shift and the fanout as physical
+arithmetic gates.
+
+Faults in the third or fourth block's preparation, faults in the
+preliminary SUM, phase faults in the copy circuit, and the complete
+five-block replacement procedure remain separate obligations.
+The acceptance lemma does not cover a bad probe word and a
+copying fault simultaneously. The ideal private computations do not
+constitute a full fault analysis inside the predicate compiler.
+
+\begin{thebibliography}{1}
+\bibitem{ABO}
+D. Aharonov and M. Ben-Or.
+\emph{Fault-Tolerant Quantum Computation with Constant Error Rate}.
+SIAM J. Comput. 38(4), 1207--1282, 2008.
+\href{https://epubs.siam.org/doi/pdf/10.1137/S0097539799359385}{Journal article}.
+\end{thebibliography}
+\end{document}
