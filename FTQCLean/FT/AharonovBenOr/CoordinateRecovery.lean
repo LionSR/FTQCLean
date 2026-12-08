@@ -288,7 +288,8 @@ private theorem undo_single_ports {S : Type} [DecidableEq S]
     subst h
     rfl
 
-private theorem laneSchedule_ports (i : I) (g : FeedbackGate (Site I) p)
+/-- Each primitive in the terminal lane uses only physical ports of that lane. -/
+theorem laneSchedule_ports (i : I) (g : FeedbackGate (Site I) p)
     (hg : g ∈ laneSchedule i) : g.ports ⊆ laneSites i := by
   unfold laneSchedule guardedAdd difference at hg
   simp only [List.mem_append, List.mem_singleton] at hg
