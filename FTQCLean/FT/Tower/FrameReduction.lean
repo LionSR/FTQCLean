@@ -463,7 +463,8 @@ theorem corrU_eq_zero_of_mid (hFT : G.IsFT V w T ideal) (hlog : G.IsLogical V w 
     (hm : ¬(C.frag.op L).kind.IsMeas) {Λ : Symp C.Q F2} {r : ℕ}
     {m : Symp (Fin (C.frag.op L).kind.arity × G.B) F2}
     (hmd : m ∈ Symp.dual (blockHat _ V))
-    (hmid : Decodes (blockHat _ V) r (G.gateEff _ (effIn F₁ L) (gateFaults F₁ L)) m)
+    (hmid : ∀ i, Decodes V r (blockFrame (G.gateEff _ (effIn F₁ L) (gateFaults F₁ L)) i)
+      (blockFrame m i))
     (hlogm : logFrame lx lz m = (Op.loc _).act (Symp.comap (C.frag.op L).qubit Λ))
     (hcount : ∀ j, NextGood Bad L j → r + cnt F₁ (G.ecOn C L (ecQ L j)) ≤ 1) :
     corrU V lx lz F₁ Bad L Λ = 0 := by
@@ -477,7 +478,7 @@ theorem corrU_eq_zero_of_mid (hFT : G.IsFT V w T ideal) (hlog : G.IsLogical V w 
     have hfa := nFaults_ecFaults_le (F₁ := F₁) L j
     have hc := hcount j hg
     have hd := hFT.ec.decodes hlog.iso hlog.dist (mem_dual_blockHat.1 hmd i)
-      (decodes_blockFrame hmid i) (r := r) (φ := ⟨ecFaults F₁ L j, adm_ecFaults hF L j⟩)
+      (hmid i) (r := r) (φ := ⟨ecFaults F₁ L j, adm_ecFaults hF L j⟩)
       ((Nat.add_le_add_left hfa r).trans hc)
     rw [← effOut_eq_ecGadget hF j] at hd
     obtain ⟨h1, h2⟩ := hlog.lfr_spec (mem_dual_blockHat.1 hmd i) hd (hfa.trans (by omega))
@@ -552,11 +553,16 @@ theorem input_gather (hFT : G.IsFT V w T ideal) (hlog : G.IsLogical V w T ideal 
     (hp : ¬(C.frag.op L).kind.IsPrep) :
     ∃ m ∈ Symp.dual (blockHat _ V), Decodes (blockHat _ V)
       (∑ i, cnt F₁ (G.lead C L ((C.frag.op L).qubit i))) (effIn F₁ L) m ∧
+      (∀ i, Decodes V (cnt F₁ (G.lead C L ((C.frag.op L).qubit i))) (blockFrame (effIn F₁ L) i)
+        (blockFrame m i)) ∧
       logFrame lx lz m = Symp.comap (C.frag.op L).qubit
         (lam V lx lz F₁ (_root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ) v (preLoc L)) := by
   choose l hl hd hx hz using input_decodes hFT hlog hF hΦ hC v hL hp
   refine ⟨gatherFrame l, mem_dual_blockHat.2 fun j => by rw [blockFrame_gatherFrame]; exact hl j,
-    decodes_gatherFrame hd, ?_⟩
+    decodes_gatherFrame hd, fun i => ?_, ?_⟩
+  · rw [blockFrame_gatherFrame]
+    exact (blockFrame_gatherFrame (fun j => effAfter F₁ (preLoc L) ((C.frag.op L).qubit j)) i).symm
+      ▸ hd i
   funext s
   rcases s with j | j
   · change lx (blockFrame (gatherFrame l) j) = _
@@ -598,6 +604,7 @@ theorem corrU_eq_zero (hFT : G.IsFT V w T ideal) (hlog : G.IsLogical V w T ideal
   set Bad := _root_.FT.truncBad (G.exRec C) 1 C.frag.order Φ with hBad
   set v := vIn V lx lz T F₁ Bad
   have hcnt := count_le_one F₁ hΦ hL
+  rw [← hBad] at hcnt
   have hgate := nFaults_gateFaults_le (F₁ := F₁) L
   have hec : ∀ j, NextGood Bad L j → cnt F₁ (G.ecOn C L (ecQ L j)) ≤
       ∑ j ∈ univ.filter (NextGood Bad L), cnt F₁ (G.ecOn C L (ecQ L j)) := fun j hj =>
@@ -651,17 +658,18 @@ theorem corrU_eq_zero (hFT : G.IsFT V w T ideal) (hlog : G.IsLogical V w T ideal
       unfold uPrep
       split_ifs
       exact hex'.choose_spec.2
-    refine corrU_eq_zero_of_mid hFT hlog hF hm (hlog.T_le _ hp hmP.1) (heff ▸ hmP.2) ?_
+    refine corrU_eq_zero_of_mid hFT hlog hF hm (hlog.T_le _ hp hmP.1)
+      (fun i => decodes_blockFrame (heff ▸ hmP.2) i) ?_
       fun j hj => ?_
     · rw [hcomap, hu]
     · have := hec j hj
       omega
-  · obtain ⟨m₀, hm₀d, hm₀, hlog₀⟩ := input_gather hFT hlog hF hΦ hC v hL hp
+  · obtain ⟨m₀, hm₀d, hm₀, hm₀b, hlog₀⟩ := input_gather hFT hlog hF hΦ hC v hL hp
     have hrs : ∑ i, cnt F₁ (G.lead C L ((C.frag.op L).qubit i)) +
         (G.gate _).nFaults (gateFaults F₁ L) ≤ 1 := by omega
     by_cases hm : (C.frag.op L).kind.IsMeas
     · -- a measurement
-      have hmcp := hFT.meas _ hm 0 _ (effIn F₁ L) m₀ ⟨gateFaults F₁ L, adm_gateFaults hF L⟩
+      have hmcp := hFT.meas _ hm _ (effIn F₁ L) m₀ ⟨gateFaults F₁ L, adm_gateFaults hF L⟩
         hm₀d hm₀ hrs
       have hout : outcome F₁ L = (C.frag.op L).bit (lam V lx lz F₁ Bad v (preLoc L)) := by
         have h1 : outcome F₁ L = (G.measGadget _).outcome 0 (effIn F₁ L)
@@ -673,8 +681,9 @@ theorem corrU_eq_zero (hFT : G.IsFT V w T ideal) (hlog : G.IsLogical V w T ideal
       simp only [corrU, ite_eq_left hm]
       rw [hout, f2_add_self, zero_smul]
     · -- a gate
-      have hmid := (hFT.gate _ hm hp).decodes (blockHat_le_dual hlog.iso)
-        (distGE_blockHat hlog.dist) (hlog.w_dual _ hm hp) hm₀d hm₀
+      have hmid := (hFT.gate _ hm hp).2.decodes (hFT.gate _ hm hp).1 hlog.iso hlog.dist
+        (fun l hl j => mem_dual_blockHat.1 (hlog.w_dual _ hm hp l (mem_dual_blockHat.2 hl)) j)
+        (fun j => mem_dual_blockHat.1 hm₀d j) hm₀b
         (φ := ⟨gateFaults F₁ L, adm_gateFaults hF L⟩) hrs
       refine corrU_eq_zero_of_mid hFT hlog hF hm (hlog.w_dual _ hm hp _ hm₀d) hmid ?_
         fun j hj => ?_
