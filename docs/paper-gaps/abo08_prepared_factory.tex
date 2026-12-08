@@ -1,0 +1,83 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{Native probe preparation in the five-block polynomial factory}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+In the journal's \S4.13.1, the five resources start in the
+polynomial logical-zero state \(\lvert S_0\rangle\).
+The native systematic encoder prepares each resource with
+Fourier gates on the information coordinates and addressed SUMs
+from the seed dits to the nonseed dits. The formalization uses a
+prime field, distinct nonzero evaluation points and \(m=3d+1\).
+Write \(C\) for the degree-at-most-\(d\) zero-label evaluation
+code, and \(D\) for the full degree-at-most-\(2d\) evaluation
+code. The weighted Fourier transform sends the uniform ket of
+\(C\) to the uniform ket of \(D\).
+
+Blocks one and three control SUMs into blocks two and four,
+respectively. The fourth block feeds the disjoint preliminary
+predicate lanes. The weighted Fourier transforms on one and three
+can occur before the preliminary copy and predicate operations
+because their physical registers are disjoint. Those
+flags control the literal coordinate-wise SUM from one into three
+in the weighted bases. The inverse weighted Fourier transform returns
+block one to its original basis. The private paired predicate uses
+the two live probe words from blocks two and three, with the
+shared-coordinate radius-one test for \(C\times D\).
+Its output drives the existing elementary controlled swaps with
+block five. The fifth block, both probe words, all predicate lanes
+and the clean swap scratch remain in the output layout.
+
+\section{Exact branch with reference}
+
+\leanid{nativeFactoryBranch_mulVec} gives the exact output ket
+before any discards. The second probe is uniform on \(C\) and the
+third is uniform on \(D\), so only the all-zero final flag word
+survives and the elementary swap keeps block one.
+\leanid{nativeFactoryBranch_map} gives the resulting unnormalized
+joint branch for an arbitrary mixed reference matrix.
+
+\section{A located fault in the fourth preparation}
+
+Place an after-location dit displacement on either or both output
+ports of any addressed SUM in the fourth resource encoder.
+\leanid{fourth_sum_fault} proves that the altered gate is supported
+on its actual ports, and that the literal SUM suffix transports
+the displacement to a resource-boundary word \(u\). This word
+can have support larger than that of the initial fault.
+
+The third-to-fourth ideal SUM leaves the fourth probe uniform on
+the coset \(C+u\). Distance to \(C\) is constant on that coset,
+so all preliminary flags are the same. If they accept, any
+conditional addition to block three is a translation by a word
+in \(D\), and its uniform ket is invariant. If they reject,
+the conditional SUM is disabled. In either case the final paired
+probe has ideal support, and the exact accepted branch
+\leanid{factory_fourth_sum_fault} keeps block one. The retained
+fourth word and its preliminary records may depend on the fault.
+The \(\mathbb F_7\) tests include a two-output displacement on
+the last physical fill SUM whose preliminary flag rejects even
+though the final paired flag accepts. A separate test shows a
+local control displacement growing under a later SUM.
+
+This fault theorem covers dit displacements in fourth-block
+preparation SUMs. Phase or general operator replacements in those
+SUMs, faults on Fourier seed gates, faults in the third preparation
+or subsequent probe couplings and predicates, and overlap between
+preparation and replacement faults still need separate analysis.
+This branch statement uses fresh zero-label resources. A factory
+acceptance bound for the full physical fault set is still open.
+
+\begin{thebibliography}{1}
+\bibitem{ABO}
+D. Aharonov and M. Ben-Or.
+\emph{Fault-Tolerant Quantum Computation with Constant Error Rate}.
+SIAM J. Comput. 38(4), 1207--1282, 2008.
+\href{https://epubs.siam.org/doi/pdf/10.1137/S0097539799359385#page=37}{Journal article}.
+\end{thebibliography}
+\end{document}

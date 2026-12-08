@@ -146,6 +146,14 @@ noncomputable def schedule (e : Fin d ↪ I) (L : Seed d p →ₗ[ZMod p] Word I
   classical
   exact fillSchedule e L (univ : Finset (Fin d × Outside e)).toList
 
+/-- Every location of the native linear fill is a physical SUM. -/
+theorem schedule_mem_sum (e : Fin d ↪ I) (L : Seed d p →ₗ[ZMod p] Word I p)
+    {g : FeedbackGate I p} (hg : g ∈ schedule e L) : ∃ (c t : I) (h : c ≠ t), g = .sum c t h := by
+  classical
+  rw [schedule, fillSchedule] at hg
+  obtain ⟨a, _, ha⟩ := List.mem_flatMap.mp hg
+  exact ⟨e a.1, a.2.val, fun h => a.2.2 ⟨a.1, h⟩, List.eq_of_mem_replicate ha⟩
+
 open scoped Classical in
 theorem schedule_apply (e : Fin d ↪ I) (L : Seed d p →ₗ[ZMod p] Word I p)
     (x : Word I p) (i : I) :
