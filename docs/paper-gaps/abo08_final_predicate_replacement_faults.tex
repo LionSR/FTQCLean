@@ -591,11 +591,8 @@ The allocation index distinguishes the active initializer, a disjoint
 live bank coordinate, and an absent site. The four tick families are
 indexed by the native initializer lists, and each active step belongs
 to the native chronology. This coverage is for the declared private
-allocation clocks. A separate global proof relating all quantum
-timing families to one wire-lifetime index is still open.
-Operations on already-read flags require a classical record model.
-Additional inter-stage waits and other hardware timing are outside the
-declared serial clock.
+allocation clocks. The position-indexed lift below places their
+witnesses in the full native schedule.
 
 \section{Terminal delay and individual flag readout}
 
@@ -620,6 +617,45 @@ reports have their original projectors. Selection has already acted on
 the prior flag values, so the delayed fault never changes how selection
 was controlled. The theorem describes fixed-environment amplitudes and
 keeps the live reference through the actual terminal branch.
+
+\section{Global wire lifetimes and positional coverage}
+
+\noindent\leanid{FactoryWireClock.classify}\\
+The global occurrence index is a position in the literal native list,
+with a distinct index for repeated gate labels. The wire index uses
+physical word, bank and scratch addresses. Allocating a raw copy
+creates its eventual compiler raw wire. Swapping data changes values
+at the same addresses. Retirement removes the measured paired flag
+from the quantum live set. A wait is an address live after the
+occurrence and disjoint from its physical ports. The other cases
+separately identify the active initializer, active readout, active
+gate, previously measured site, absent site, and a declared port
+without a live input.
+
+\noindent\leanid{FactoryWireCoverage.partition_wait}\\
+Every global wait during preliminary raw-copy allocation, inverse
+Fourier, selected delays, or ordered paired-flag readout has a local
+descriptor at the same position and address. These descriptors resolve
+through the existing private, inverse and terminal branch theorems.
+In the terminal region a live flag is necessarily still unread,
+whereas a retained nonflag wire can wait through later readouts.
+
+\noindent\leanid{FactoryPrivateWireCoverage.coverage_at}\\
+Declared waits in all four private allocations now have exact
+native occurrence offsets and physical wire names. The reverse
+global-to-local lift is complete for preliminary raw-copy allocation.
+The other three allocation regions retain their existing branch
+certificates; their global reverse checks are still open.
+
+The remaining live waits are partitioned by the actual operation
+phase. They include resource preparation, forward head gates,
+preliminary workspace allocation, preliminary copy and arithmetic,
+weighted coupling, paired bank allocation, final copy and arithmetic,
+scratch allocation, and elementary selection. Local certificates for
+these phases remain in their corresponding modules. A global proof
+that all active gate ports are live is also a separate obligation.
+Already measured flags require a classical record fault model.
+Delays outside the declared clock have no native occurrence index.
 
 \section{Logical zero in all covered recorded branches}
 

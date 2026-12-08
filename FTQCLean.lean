@@ -115,6 +115,8 @@ import FTQCLean.FT.AharonovBenOr.FactoryTerminalClock
 import FTQCLean.FT.AharonovBenOr.FactoryHeldRecordClock
 import FTQCLean.FT.AharonovBenOr.FactoryScratchClock
 import FTQCLean.FT.AharonovBenOr.FactoryPrivateBankClock
+import FTQCLean.FT.AharonovBenOr.FactoryPrivateWireCoverage
+import FTQCLean.FT.AharonovBenOr.FactoryWireCoverage
 import FTQCLean.FT.AharonovBenOr.FifthAcceptance
 import FTQCLean.FT.AharonovBenOr.PrivateReports
 import FTQCLean.FT.AharonovBenOr.JointExtractionFault

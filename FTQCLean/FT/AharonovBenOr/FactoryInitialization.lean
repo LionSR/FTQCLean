@@ -73,7 +73,7 @@ theorem Initializer.step_mem (α : Word I p) (ha : Function.Injective α)
     simp [ElementaryReplacement.coordinates]
   cases init with
   | seed b j =>
-    unfold Schedule.nativeSchedule
+    unfold Schedule.nativeSchedule Schedule.NativeSegments.steps Schedule.nativeSegments
     repeat apply List.mem_append_left
     apply List.mem_flatMap.mpr
     refine ⟨resourceBlock b, by simp, ?_⟩
@@ -81,7 +81,7 @@ theorem Initializer.step_mem (α : Word I p) (ha : Function.Injective α)
     refine List.mem_map.mpr ⟨e j, hc _, ?_⟩
     simp [Initializer.step, show e j ∈ Set.range e from ⟨j, rfl⟩]
   | nonseed b s hs =>
-    unfold Schedule.nativeSchedule
+    unfold Schedule.nativeSchedule Schedule.NativeSegments.steps Schedule.nativeSegments
     repeat apply List.mem_append_left
     apply List.mem_flatMap.mpr
     refine ⟨resourceBlock b, by simp, ?_⟩
@@ -89,7 +89,8 @@ theorem Initializer.step_mem (α : Word I p) (ha : Function.Injective α)
     refine List.mem_map.mpr ⟨s, hc _, ?_⟩
     simp [Initializer.step, hs]
   | preliminaryCopy lane source =>
-    simp [Schedule.nativeSchedule, Initializer.step, PrivateRejectionFlags.visits]
+    simp [Schedule.nativeSchedule, Schedule.NativeSegments.steps, Schedule.nativeSegments,
+      Initializer.step, PrivateRejectionFlags.visits]
   | preliminaryWorkspace lane s =>
     have hw : Schedule.Step.initializePreWorkspace (p := p) lane s.val ∈
         (ElementaryReplacement.coordinates I).flatMap
@@ -97,9 +98,11 @@ theorem Initializer.step_mem (α : Word I p) (ha : Function.Injective α)
             (fun t => !Schedule.isCopySite t)).map (Schedule.Step.initializePreWorkspace i)) := by
       exact List.mem_flatMap.mpr ⟨lane, hc _, List.mem_map.mpr
         ⟨s.val, by simp [workspace_not_copy p s], rfl⟩⟩
-    simp [Schedule.nativeSchedule, Initializer.step, hw]
+    simp [Schedule.nativeSchedule, Schedule.NativeSegments.steps, Schedule.nativeSegments,
+      Initializer.step, hw]
   | finalCopy lane source =>
-    simp [Schedule.nativeSchedule, Initializer.step, PairedReplacement.visits]
+    simp [Schedule.nativeSchedule, Schedule.NativeSegments.steps, Schedule.nativeSegments,
+      Initializer.step, PairedReplacement.visits]
   | finalWorkspace lane s =>
     have hw : Schedule.Step.initializeFinalWorkspace (p := p) lane s.val ∈
         (ElementaryReplacement.coordinates I).flatMap
@@ -107,9 +110,11 @@ theorem Initializer.step_mem (α : Word I p) (ha : Function.Injective α)
             (fun t => !Schedule.isCopySite t)).map (Schedule.Step.initializeFinalWorkspace i)) := by
       exact List.mem_flatMap.mpr ⟨lane, hc _, List.mem_map.mpr
         ⟨s.val, by simp [workspace_not_copy p s], rfl⟩⟩
-    simp [Schedule.nativeSchedule, Initializer.step, hw]
+    simp [Schedule.nativeSchedule, Schedule.NativeSegments.steps, Schedule.nativeSegments,
+      Initializer.step, hw]
   | scratch i =>
-    simp [Schedule.nativeSchedule, Initializer.step, hc]
+    simp [Schedule.nativeSchedule, Schedule.NativeSegments.steps, Schedule.nativeSegments,
+      Initializer.step, hc]
 
 /-- Resolve the arbitrary fixed-environment local initialization ket
 to its exact supported replacement at an existing physical location.

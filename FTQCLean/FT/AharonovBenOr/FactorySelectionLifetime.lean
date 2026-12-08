@@ -219,7 +219,8 @@ theorem Tick.step_mem (t : Tick p I) (α : W) (ha : Function.Injective α)
     have h : Schedule.Step.swap (p := p) (selectionGates (I := I) p)[j.val] ∈
         (selectionGates (I := I) p).map Schedule.Step.swap :=
       List.mem_map.mpr ⟨_, List.getElem_mem j.isLt, rfl⟩
-    simp [Tick.step, Schedule.nativeSchedule, h]
+    simp [Tick.step, Schedule.nativeSchedule, Schedule.NativeSegments.steps,
+      Schedule.nativeSegments, h]
 
 /-- Exact physical columns from the generated paired bank through the
 remaining allocation, selection, and chosen report. -/

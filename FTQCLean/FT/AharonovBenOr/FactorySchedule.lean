@@ -60,11 +60,36 @@ def isCopySite {A : Type} {n : ℕ} : FeedbackCircuit.Site (Option A) n → Bool
   | .raw (some _) => true
   | _ => false
 
-/-- Compile the actual five-resource schedule into one chronological
-list, including the boundary locations. The two separate zero banks
-are allocated at their respective first use. -/
-noncomputable def nativeSchedule (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) : List (Step I p) := by
+/-- The chronological segments of the native factory. Each list
+retains its individual positions, including repeated gate labels. -/
+structure NativeSegments (I : Type) [Fintype I] [DecidableEq I] where
+  resources : List (Step I p)
+  forward : List (Step I p)
+  preCopyAlloc : List (Step I p)
+  preCopy : List (Step I p)
+  preWorkAlloc : List (Step I p)
+  preArithmetic : List (Step I p)
+  coupling : List (Step I p)
+  inverse : List (Step I p)
+  finalCopyAlloc : List (Step I p)
+  finalCopy : List (Step I p)
+  finalWorkAlloc : List (Step I p)
+  finalArithmetic : List (Step I p)
+  scratch : List (Step I p)
+  swap : List (Step I p)
+  delay : List (Step I p)
+  read : List (Step I p)
+
+/-- Assemble the native lists in their original order. -/
+def NativeSegments.steps (s : NativeSegments p I) : List (Step I p) :=
+  s.resources ++ s.forward ++ s.preCopyAlloc ++ s.preCopy ++ s.preWorkAlloc ++ s.preArithmetic ++
+    s.coupling ++ s.inverse ++ s.finalCopyAlloc ++ s.finalCopy ++ s.finalWorkAlloc ++
+    s.finalArithmetic ++ s.scratch ++ s.swap ++ s.delay ++ s.read
+
+/-- Compile the actual five-resource schedule, including both
+allocations of each private bank and the terminal measurement order. -/
+noncomputable def nativeSegments (α : Word I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) : NativeSegments p I := by
   classical
   let ix := coordinates I
   let blocks := (Finset.univ : Finset (Fin 5)).toList
@@ -75,26 +100,36 @@ noncomputable def nativeSchedule (α : Word I p) (ha : Function.Injective α)
   let D := reedSolomon α (2 * d + 1)
   let preWork := (Finset.univ : Finset (PrivateRejectionFlags.CompilerSite I p)).toList
   let finWork := (Finset.univ : Finset (PairedReplacement.LaneSite I p)).toList
-  exact blocks.flatMap (fun b => ix.map (fun i =>
+  exact {
+    resources := blocks.flatMap (fun b => ix.map (fun i =>
       if i ∈ Set.range e then .initializeSeed b i else .initializeResource b i) ++
       seeds.map (fun j => .seedFourier b (e j)) ++
-      (ZeroLabelEncoder.schedule e (ZeroLabelEncoder.encode α ha h₀ e)).map (.fill b)) ++
-    [HeadGate.sum12, .sum34, .firstFourier, .thirdFourier].flatMap (fun g => ix.map (.head g)) ++
-    pre.map (fun v => .initializePreCopy v.1 v.2) ++
-    pre.map (fun v => .preliminaryCopy v.1 v.2) ++
-    ix.flatMap (fun i =>
-      (preWork.filter (fun s => !isCopySite s)).map (.initializePreWorkspace i)) ++
-    ix.flatMap (fun i => (PrivateRejectionFlags.laneSchedule p C).map (.prePredicate i)) ++
-    ix.flatMap (fun i => (ElementaryCoupling.cellSteps p).map (.coupling i)) ++
-    ix.map .inverseFourier ++
-    fin.map (fun v => .initializeFinalCopy v.1 v.2) ++
-    fin.map (fun v => .finalCopy v.1 v.2) ++
-    ix.flatMap (fun i =>
-      (finWork.filter (fun s => !isCopySite s)).map (.initializeFinalWorkspace i)) ++
-    ix.flatMap (fun i => (PairedReplacement.laneSchedule p C D).map (.finalPredicate i)) ++
-    ix.map .initializeSwapScratch ++
-    (ElementarySwap.addressedSteps p ix).map .swap ++
-    ix.map (Step.selectedIdle (p := p)) ++ ix.map (Step.flagReadout (p := p))
+      (ZeroLabelEncoder.schedule e (ZeroLabelEncoder.encode α ha h₀ e)).map (.fill b))
+    forward := [HeadGate.sum12, .sum34, .firstFourier, .thirdFourier].flatMap
+      (fun g => ix.map (.head g))
+    preCopyAlloc := pre.map (fun v => .initializePreCopy v.1 v.2)
+    preCopy := pre.map (fun v => .preliminaryCopy v.1 v.2)
+    preWorkAlloc := ix.flatMap (fun i =>
+      (preWork.filter (fun s => !isCopySite s)).map (.initializePreWorkspace i))
+    preArithmetic := ix.flatMap
+      (fun i => (PrivateRejectionFlags.laneSchedule p C).map (.prePredicate i))
+    coupling := ix.flatMap (fun i => (ElementaryCoupling.cellSteps p).map (.coupling i))
+    inverse := ix.map .inverseFourier
+    finalCopyAlloc := fin.map (fun v => .initializeFinalCopy v.1 v.2)
+    finalCopy := fin.map (fun v => .finalCopy v.1 v.2)
+    finalWorkAlloc := ix.flatMap (fun i =>
+      (finWork.filter (fun s => !isCopySite s)).map (.initializeFinalWorkspace i))
+    finalArithmetic := ix.flatMap
+      (fun i => (PairedReplacement.laneSchedule p C D).map (.finalPredicate i))
+    scratch := ix.map .initializeSwapScratch
+    swap := (ElementarySwap.addressedSteps p ix).map .swap
+    delay := ix.map (Step.selectedIdle (p := p))
+    read := ix.map (Step.flagReadout (p := p))
+  }
+
+noncomputable def nativeSchedule (α : Word I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) : List (Step I p) :=
+  (nativeSegments p α ha h₀ e).steps p
 
 /-- Hold then read. The selected data idles begin after replacement
 and every report read comes after that declared delay. -/
@@ -102,7 +137,7 @@ theorem nativeSchedule_suffix (α : Word I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) :
     ∃ earlier, nativeSchedule p α ha h₀ e = earlier ++
       (coordinates I).map Step.selectedIdle ++ (coordinates I).map Step.flagReadout := by
-  unfold nativeSchedule
+  unfold nativeSchedule NativeSegments.steps nativeSegments
   exact ⟨_, rfl⟩
 
 /-- The physical operation family associated with a listed slot.
