@@ -136,11 +136,11 @@ theorem sgnC_inj {a b : F2} (h : sgnC a = sgnC b) : a = b := by
 
 namespace SPauli
 
-variable {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L]
+variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
 /-- The factor of the translation of a signed Pauli operator. -/
-noncomputable def factor (e : SPauli Q L) (τ : L → F2) (u : Q → F2) : ℂ :=
-  sgnC (e.r ⬝ᵥ τ) * Complex.I ^ e.p.phase.val * sgnC (e.p.z ⬝ᵥ u)
+noncomputable def factor (e : SPauli Q) (τ : ℕ → F2) (u : Q → F2) : ℂ :=
+  sgnC (sgnBit e.r τ) * Complex.I ^ e.p.phase.val * sgnC (e.p.z ⬝ᵥ u)
 
 theorem toMatrix_mulVec_apply (p : Pauli Q) (ψ : (Q → F2) → ℂ) (u : Q → F2) :
     (Pauli.toMatrix p *ᵥ ψ) u =
@@ -154,22 +154,22 @@ theorem toMatrix_mulVec_apply (p : Pauli Q) (ψ : (Q → F2) → ℂ) (u : Q →
   · simp
 
 /-- **The translation of a fixing operator**: `ψ (u + x) = factor u · ψ u`. -/
-theorem Fixes.translate {e : SPauli Q L} {τ : L → F2} {ψ : (Q → F2) → ℂ} (he : e.Fixes τ ψ)
+theorem Fixes.translate {e : SPauli Q} {τ : ℕ → F2} {ψ : (Q → F2) → ℂ} (he : e.Fixes τ ψ)
     (u : Q → F2) : ψ (u + e.p.x) = e.factor τ u * ψ u := by
   have h := congrFun he (u + e.p.x)
   rw [toMatrix_mulVec_apply, F2.add_add_cancel, Pi.smul_apply, smul_eq_mul] at h
-  have hσ := sgnC_mul_self (e.r ⬝ᵥ τ)
+  have hσ := sgnC_mul_self (sgnBit e.r τ)
   unfold factor
-  linear_combination (-sgnC (e.r ⬝ᵥ τ)) * h - ψ (u + e.p.x) * hσ
+  linear_combination (-sgnC (sgnBit e.r τ)) * h - ψ (u + e.p.x) * hσ
 
 /-- **The diagonal constraint of a fixing operator without `X` part and with phase `i^{2a}`**:
 `ψ u ≠ 0 → z ⬝ u = a + r ⬝ τ`. -/
-theorem Fixes.diag {e : SPauli Q L} {τ : L → F2} {ψ : (Q → F2) → ℂ} (he : e.Fixes τ ψ)
+theorem Fixes.diag {e : SPauli Q} {τ : ℕ → F2} {ψ : (Q → F2) → ℂ} (he : e.Fixes τ ψ)
     (hx : e.p.x = 0) (a : F2) (ha : e.p.phase = 2 * (a.val : ZMod 4)) (u : Q → F2)
-    (hu : ψ u ≠ 0) : e.p.z ⬝ᵥ u = a + e.r ⬝ᵥ τ := by
+    (hu : ψ u ≠ 0) : e.p.z ⬝ᵥ u = a + sgnBit e.r τ := by
   have h := congrFun he u
   rw [toMatrix_mulVec_apply, hx, add_zero, Pi.smul_apply, smul_eq_mul] at h
-  have h' : Complex.I ^ e.p.phase.val * sgnC (e.p.z ⬝ᵥ u) = sgnC (e.r ⬝ᵥ τ) :=
+  have h' : Complex.I ^ e.p.phase.val * sgnC (e.p.z ⬝ᵥ u) = sgnC (sgnBit e.r τ) :=
     mul_right_cancel₀ hu h
   have hI : Complex.I ^ e.p.phase.val = sgnC a := by
     rw [ha]

@@ -9,15 +9,17 @@ import FTQCLean.Clifford.Circuit
 /-!
 # The tableau run of a list of instructions
 
-The Gottesman–Knill update of a list of signed Pauli operators fixing a state, through a list
-of instructions with their locations (Gottesman, Procedure 6.4, Section 6.2.3):
+The Gottesman–Knill update, stated for the canonical non-adaptive circuit type `FlatCircuit`
+(`Circuit/Dem.lean`) with outcomes indexed by positions; fragments inherit it along `Op.instr`
+(`Tableau.frag_sound`). The update of a list of signed Pauli operators fixing a state, through
+the instructions of a flat circuit (Gottesman, Procedure 6.4, Section 6.2.3):
 
 * a Clifford gate `g` conjugates every operator: `p ↦ g p g†` (`CliffordGate.apply`), with the
   same sign mask;
-* a measurement of a Pauli operator `M` at the location `l` keeps the operators commuting with
+* a measurement of a Pauli operator `M` at the position `n` keeps the operators commuting with
   `M`; if some operator `g` anticommutes with `M`, every other anticommuting operator `e` is
   replaced by `e g` (which commutes with `M`) and `g` is dropped; finally `M` with the sign
-  mask of `l` is added (after the measurement the state is fixed by `(-1)^{τ l} M`).
+  of the position `n` is added (after it the state is fixed by `(-1)^{u n} M`).
 
 When no operator anticommutes with `M`, the outcome is determined by the operators of the list up
 to the signs: `M` (or `-M`) is a product of operators of the list, and the product of these with
@@ -34,36 +36,38 @@ open Finset Matrix
 
 namespace FTQCLean.Tower.Tableau
 
-variable {Q L : Type} [Fintype Q] [DecidableEq Q] [DecidableEq L]
+variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
 /-- Whether `p` anticommutes with `M`. -/
 def anti (M p : Pauli Q) : Bool := decide (Symp.form p.toSymp M.toSymp ≠ 0)
 
-/-- The update of a measurement of `M` at the location `l`. -/
-def measStep (M : Pauli Q) (l : L) (S : List (SPauli Q L)) : List (SPauli Q L) :=
+/-- The update of a measurement of `M` at the position `n`. -/
+def measStep (M : Pauli Q) (n : ℕ) (S : List (SPauli Q)) : List (SPauli Q) :=
   match S.find? (fun e => anti M e.p) with
-  | none => S ++ [⟨M, Pi.single l 1⟩]
+  | none => S ++ [⟨M, [n]⟩]
   | some g => S.filter (fun e => !anti M e.p) ++
-      (S.filter (fun e => anti M e.p)).map (fun e => e.mul g) ++ [⟨M, Pi.single l 1⟩]
+      (S.filter (fun e => anti M e.p)).map (fun e => e.mul g) ++ [⟨M, [n]⟩]
 
-/-- The update of one instruction at the location `l`. -/
-def stepI : CircuitInstr Q → L → List (SPauli Q L) → List (SPauli Q L)
+/-- The update of one instruction at the position `n`. -/
+def stepI : CircuitInstr Q → ℕ → List (SPauli Q) → List (SPauli Q)
   | .gate g, _, S => S.map fun e => ⟨g.apply e.p, e.r⟩
-  | .mpp M, l, S => measStep M l S
+  | .mpp M, n, S => measStep M n S
 
-/-- **The tableau run** of a list of instructions with their locations, the first instruction
-first. -/
-def run (ls : List (CircuitInstr Q × L)) (S : List (SPauli Q L)) : List (SPauli Q L) :=
-  ls.foldl (fun S il => stepI il.1 il.2 S) S
+/-- **The tableau run** of a flat circuit whose first instruction is at the position `k`, the
+first instruction first. -/
+def run : FlatCircuit Q → ℕ → List (SPauli Q) → List (SPauli Q)
+  | [], _, S => S
+  | i :: c, k, S => run c (k + 1) (stepI i k S)
 
-@[simp] theorem run_nil (S : List (SPauli Q L)) : run [] S = S := rfl
+@[simp] theorem run_nil (k : ℕ) (S : List (SPauli Q)) : run [] k S = S := rfl
 
-theorem run_append_single (ls : List (CircuitInstr Q × L)) (il : CircuitInstr Q × L)
-    (S : List (SPauli Q L)) : run (ls ++ [il]) S = stepI il.1 il.2 (run ls S) := by
-  simp [run]
-
-theorem run_append (ls ls' : List (CircuitInstr Q × L)) (S : List (SPauli Q L)) :
-    run (ls ++ ls') S = run ls' (run ls S) := by
-  simp [run]
+theorem run_append (c c' : FlatCircuit Q) (k : ℕ) (S : List (SPauli Q)) :
+    run (c ++ c') k S = run c' (k + c.length) (run c k S) := by
+  induction c generalizing k S with
+  | nil => simp
+  | cons i c ih =>
+    simp only [List.cons_append, run, ih, List.length_cons]
+    congr 1
+    omega
 
 end FTQCLean.Tower.Tableau

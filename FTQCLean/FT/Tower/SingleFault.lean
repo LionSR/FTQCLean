@@ -37,6 +37,8 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
   logical action plus an error of the faults.
 * `FTQCLean.Tower.Gadgets.isBlockGPP_GCP_of_single`: block-wise GPP and GCP from single faults.
 * `FTQCLean.Tower.Gadgets.isPPP_PCP_of_single`: PPP and PCP from single faults.
+* `FTQCLean.Tower.passesFilter_blockHat_one`, `FTQCLean.Tower.decodes_blockHat_one`: filters and
+  decoding of one block.
 -/
 
 open Finset PauliFrame
@@ -62,6 +64,11 @@ theorem symp_add_self {ι : Type} (v : Symp ι F2) : v + v = 0 := by
 @[simp] theorem blockFrame_zero {n : ℕ} {B : Type} (j : Fin n) :
     blockFrame (0 : Symp (Fin n × B) F2) j = 0 := by
   funext s; rcases s <;> rfl
+
+theorem frame_ext_block {n : ℕ} {B : Type} {v w : Symp (Fin n × B) F2}
+    (h : ∀ j, blockFrame v j = blockFrame w j) : v = w := by
+  rw [← gatherFrame_blockFrame v, ← gatherFrame_blockFrame w]
+  exact congrArg gatherFrame (funext h)
 
 /-- The extension of a frame of the blocks by the identity on the ancillas, as an additive
 map. -/
@@ -250,6 +257,30 @@ theorem isBlockGPP_GCP_of_out (g : GateGadget (Fin n × B) Φ) (V : Submodule F2
       rw [blockFrame_add, blockFrame_add, blockFrame_gatherFrame]; exact hfm j') j
 
 end BlockWise
+
+/-! ### One block -/
+
+section OneBlock
+
+theorem passesFilter_blockHat_one {n : ℕ} (hn : n = 1) {B : Type} [Fintype B]
+    {W : Submodule F2 (Symp B F2)} {r : ℕ} {v : Symp (Fin n × B) F2} (j : Fin n)
+    (h : PassesFilter W r (blockFrame v j)) :
+    PassesFilter (blockHat n W) r v := by
+  subst hn
+  obtain ⟨f, hf, hm⟩ := h
+  refine ⟨gatherFrame fun _ => f, ?_, mem_dual_blockHat.2 fun j' => ?_⟩
+  · rw [weight_eq_sum_blockFrame]; simpa using hf
+  · rw [blockFrame_add, blockFrame_gatherFrame, Subsingleton.elim j' j]; exact hm
+
+theorem decodes_blockHat_one {n : ℕ} (hn : n = 1) {B : Type} [Fintype B]
+    {W : Submodule F2 (Symp B F2)} {r : ℕ} {v l : Symp (Fin n × B) F2} (j : Fin n)
+    (h : Decodes W r (blockFrame v j) (blockFrame l j)) : Decodes (blockHat n W) r v l := by
+  subst hn
+  have := decodes_gatherFrame (r := fun _ => r) (e := blockFrame v) (l := blockFrame l)
+    (fun j' => by rw [Subsingleton.elim j' j]; exact h)
+  simpa using this
+
+end OneBlock
 
 /-! ### The induced gadgets -/
 
