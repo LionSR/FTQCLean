@@ -60,10 +60,10 @@ module text, a rough measure of how much of the chapter is touched.
 | 6 | Clifford group, encoders | T1 Part 3 §2 (Thm 2.2, 2.3) | `Clifford` | 143 | — |
 | 7 | Bounds | T2 Recap Lemma 3.2 | `Stabilizer/Bounds`, `MacWilliams`, `Quantum/Code/Singleton` | 45 | Linear-programming bound, if G has it |
 | 8 | Qudits and generalizations | — | `Pauli/Qudit` | 22 | Qudit stabilizer codes beyond the Pauli group |
-| 9 | Concatenated codes (9.1), convolutional codes (9.2), information-theoretic approach (9.3) | T1 Part 2 §3 | `Stabilizer/Concatenation`, `Quantum/Code/Concatenation` | 46 | 9.2 and 9.3. The library cites "Section 9.3" for subsystem codes, which is the 2024 numbering; in the 2026 draft subsystem coding is 18.3, an unwritten section |
+| 9 | Concatenated codes (9.1), convolutional codes (9.2), information-theoretic approach (9.3) | T1 Part 2 §3 | `Stabilizer/Concatenation`, `Quantum/Code/Concatenation` | 46 | 9.2 and 9.3. The library cites "Section 9.3" for subsystem codes, which is wrong in both drafts; subsystem coding is 18.3, an unwritten section |
 | 10 | Basics of fault tolerance: the scenario, formal definition, statement of the threshold theorem for the basic model | T1 Part 3 §1.1–1.2 | `FT/Location`, `FT/Noise` | 28 | The formal definition (10.2) for gate, error-correction, preparation and measurement gadgets with composition lemmas |
 | 11 | Transversal gates: for stabilizer codes, the 7-qubit code, CSS codes and measurement | T1 Part 3 §2.1 | `FT/Transversal` (cited under Chapters 10, 12, 13) | 0 | Re-cite; 11.2–11.5 compared item by item |
-| 12 | Fault-tolerant Pauli measurement (12.1), Shor (12.2), Steane (12.3), Knill (12.4) error correction, efficiency (12.5) | T1 Part 3 §2.2–2.4; T1′ notes 12 | — (the 9 cites are to the old 12.1) | 9 | The whole chapter |
+| 12 | Fault-tolerant Pauli measurement (12.1), Shor (12.2), Steane (12.3), Knill (12.4) error correction, efficiency (12.5) | T1 Part 3 §2.2–2.4; T1′ notes 12 | — (the 9 cites to "12.1" are about transversal gates) | 9 | The whole chapter |
 | 13 | Preparation of encoded stabilizer states (13.1), gate teleportation (13.2–13.3), Clifford eigenstates by measurement (13.4), magic state distillation (13.5) | T1 Part 3 §2.3; T1′ notes 11 | `Clifford/Hierarchy`, `FT/GateTeleportation`, `Codes/Quantum/TransversalInstances` | 30 | 13.1, 13.3, 13.4 |
 | 14 | Threshold theorem: adversarial errors, good and bad extended rectangles, correctness, incorrectness, probability of a bad rectangle, level reduction, concatenation | T1 Part 3 §1.3 | `FT/Threshold`, `FT/Counting` | 35 | The theorem is proved from an abstract level-reduction hypothesis. No concrete gadget set discharges it |
 | 15 | Assumptions re-examined: Solovay–Kitaev, short-range gates, slow measurement, fresh ancillas, parallelism, leakage, biased errors, non-Markovian errors | — | `FT/Noise/Amplitude` | 2 | Nearly all of the chapter (42 pages) |
@@ -78,10 +78,13 @@ Two findings from this table decide the order of work.
   where the threshold theorem needs it.** `FT/Threshold` proves the conclusion from level
   reduction, and nothing in the library builds gadgets that satisfy it. Chapters 11 and 12
   are the missing link.
-- **The source lines follow the 2024 numbering, and the 2026 draft has moved.** 27 modules name
-  the 7 May 2024 draft, others name no draft. Transversal gates are now Chapter 11 (cited as
-  12.1), subsystem codes are now 18.3 (cited as 9.3), level reduction is now 14.6 (cited as
-  14.3). Every citation from Chapter 9 on has to be redone.
+- **Some source lines match neither draft.** Chapters 1–15 have the same sections and the same
+  count of numbered results per chapter in the 7 May 2024 and 31 March 2026 drafts, so the
+  numbering has not moved. But transversal gates are cited as Section 12.1 (they are Chapter
+  11), subsystem codes as Section 9.3 (9.3 is the information-theoretic approach; subsystem
+  coding is an unwritten section, 17.2 in 2024 and 18.3 in 2026), and level reduction as
+  Section 14.3 (it is 14.6). Every citation has to be checked against the text, not
+  renumbered mechanically.
 - **The book ends, in substance, at Chapters 15 and 17.** Chapters 16 and 18–21 are section
   titles only, and there is no chapter on LDPC codes. For W6 the book is not a source at all.
 
