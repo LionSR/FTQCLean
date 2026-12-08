@@ -122,7 +122,8 @@ private theorem project_fault (f : Fault L) :
   | read a b => cases a <;> rfl
   | _ => rfl
 
-private theorem pure_of_dual (A : FaultAssignment L T)
+/-- Pull a projected star history back to a purely X-sector physical history. -/
+theorem pure_of_dual (A : FaultAssignment L T)
     (pure : ∀ i, projectLabel (history (physical L) A i) = history (physical L) A i) : PureX A := by
   intro i f occ
   have h := pure (location (physical L) i)
