@@ -490,3 +490,11 @@ import FTQCLean.FT.Tower.WaitingResets
 import FTQCLean.Stabilizer.ConvolutionalTermination
 import FTQCLean.FT.ExRec.HilbertLevelReduction
 import FTQCLean.FT.Threshold.EnumeratorFixedPoint
+import FTQCLean.FT.Assumptions.NonMarkovianLimit
+import FTQCLean.FT.ClosedSubgroupTangent
+import FTQCLean.FT.SurfaceComputation
+import FTQCLean.FT.SurfaceFactory
+import FTQCLean.FT.Tower.Coherent
+import FTQCLean.FT.UniversalityInfinite
+import FTQCLean.Quantum.Channel.StinespringContinuity
+import FTQCLean.Quantum.WedderburnStructure
