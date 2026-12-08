@@ -231,26 +231,27 @@ noncomputable def undoFirst (w : I → (ZMod p)ˣ) :
     Matrix (WithPreBank R I p) (WithPreBank R I p) ℂ :=
   lift (weightedFourierCircuit p w).adjoint.op (focusFirst p) (focusFirst p)
 
+/-- An addressed first-word operator in the live output layout. The
+reference and every probe and flag register remain spectators. -/
+noncomputable def firstBlockOp (A : Matrix (Word I p) (Word I p) ℂ) :
+    Matrix (WithPreBank R I p) (WithPreBank R I p) ℂ :=
+  lift A (focusFirst p) (focusFirst p)
+
+theorem firstBlockOp_mul (A B : Matrix (Word I p) (Word I p) ℂ) :
+    firstBlockOp p (R := R) (A * B) = firstBlockOp p A * firstBlockOp p B :=
+  lift_mul A B (focusFirst p)
+
+theorem firstBlockOp_slice (A : Matrix (Word I p) (Word I p) ℂ) (φ : WithPreBank R I p → ℂ)
+    (s : Spectators R I p) (y w : Word I p) (bank : PreBank I p) :
+    firstSlice p (firstBlockOp p A *ᵥ φ) s y w bank = A *ᵥ firstSlice p φ s y w bank := by
+  funext x
+  exact lift_mulVec_fiber A (focusFirst p) (focusFirst p) φ ((((s, x), y), w), bank)
+
 theorem undoFirst_slice (w : I → (ZMod p)ˣ) (φ : WithPreBank R I p → ℂ)
     (s : Spectators R I p) (y v : Word I p) (bank : PreBank I p) :
     firstSlice p (undoFirst p w *ᵥ φ) s y v bank =
-      (weightedFourierCircuit p w).adjoint.op *ᵥ firstSlice p φ s y v bank := by
-  funext x
-  simp only [firstSlice, undoFirst, lift, Matrix.submatrix_mulVec_equiv]
-  change ((weightedFourierCircuit p w).adjoint.op ⊗ₖ (1 : Matrix _ _ ℂ) *ᵥ
-      (φ ∘ (focusFirst p).symm)) (x, (((s, y), v), bank)) = _
-  simp only [Matrix.mulVec, dotProduct]
-  rw [Fintype.sum_prod_type]
-  apply Finset.sum_congr rfl
-  intro z _
-  rw [Finset.sum_eq_single (((s, y), v), bank)]
-  · rw [Matrix.kronecker_apply, Matrix.one_apply_eq, mul_one]
-    rfl
-  · intro u _ hu
-    rw [Matrix.kronecker_apply]
-    change _ * (1 : Matrix _ _ ℂ) (((s, y), v), bank) u * _ = 0
-    rw [Matrix.one_apply_ne' hu, mul_zero, zero_mul]
-  · exact fun h => (h (Finset.mem_univ _)).elim
+      (weightedFourierCircuit p w).adjoint.op *ᵥ firstSlice p φ s y v bank :=
+  firstBlockOp_slice p _ φ s y v bank
 
 /-- A nonzero output of the inverse rotation has a nonzero input
 with the same fixed probe, bank, and spectator record. -/

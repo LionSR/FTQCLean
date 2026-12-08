@@ -6,15 +6,14 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.AharonovBenOr.FactoryFinalCopyFault
 import FTQCLean.FT.AharonovBenOr.FactorySourcePreparation
 import FTQCLean.FT.AharonovBenOr.FactoryHeadFault
+import FTQCLean.FT.AharonovBenOr.FactoryLateGateFault
 
 /-!
 # Located single-fault branches of the verified-zero factory
 
-The index enumerates the available physical interfaces. The inverse weighted
-rotation and preparation, idle and readout locations outside the indexed
-schedules still require contracts. The
-weighted coupling entry treats a whole addressed cell as one replacement and
-has no elementary decomposition here.
+The index records the available physical interfaces, including the elementary
+weighted coupling and the inverse weighted rotation. Preparation, idle, and
+readout locations outside the indexed schedules still require contracts.
 -/
 
 open Matrix
@@ -50,6 +49,7 @@ inductive LocatedFault (α : Word I p) (ha : Function.Injective α)
   | preliminaryCopy (loc : PreliminaryCopyCut (I := I) p)
   | preliminaryPredicate (i : I) (loc : PredicateLocation p (zeroLabelCode α h₀ d : Set (Word I p)))
   | weightedCell (i : I) (K : FlaggedCoupling.CellMatrix p i)
+  | lateGate (fault : LateGateFault I p)
   | finalCopy (loc : CopyCut (I := I) p)
   | finalTail (loc : Fault p (zeroLabelCode α h₀ d : Set (Word I p))
       (reedSolomon α (2 * d + 1) : Set (Word I p)))
@@ -67,6 +67,7 @@ noncomputable def LocatedFault.branch [Nonempty I]
   | .preliminaryCopy cut => factoryWithCopyFault p α ha h₀ e cut.before cut.after cut.replacement f
   | .preliminaryPredicate i whereAt => factoryWithPredicateLocation p α ha h₀ e i whereAt f
   | .weightedCell i K => factoryWithCouplingCell p α ha h₀ e i K f
+  | .lateGate fault => factoryWithLateGateFault p α ha h₀ e fault f
   | .finalCopy cut => nativeCopyBranch p α ha h₀ e cut f
   | .finalTail whereAt => FinalFactoryFault.factoryBranch p α ha h₀ e whereAt f
 

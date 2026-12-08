@@ -90,16 +90,13 @@ indexes the available physical branch operators for third and fourth probe
 preparation, the preliminary copying and predicate checks, an addressed
 weighted coupling cell, final copying, the final predicate and the
 elementary replacement. It also includes native source preparation in
-blocks one, two and five and the four forward head operations. These branches
-have hypotheses and conclusions
-specific to their locations. For example, the two copy cases have a common
-zero-amplitude theorem for every final report other than all-accept.
-A complete elementary location certificate still needs the inverse rotation fault contract and any preparation,
-readout and idle
-locations outside the declared schedules. The weighted coupling proof
-charges the entire addressed cell. Its elementary native decomposition
-and location accounting are separate obligations. The branch results by
-themselves supply no retry-rate or whole-factory threshold theorem.
+blocks one, two and five, the four forward head operations, the elementary
+weighted coupling, and the inverse weighted rotation. The two copy cases
+have a common zero-amplitude theorem for every final report other than
+all-accept. The index has no exhaustiveness proof for a continuous physical
+schedule with register initialization, idles and readout. A higher factory
+with protected preparations and a budget for multiple faults requires a
+separate proof.
 
 \section{Native source preparations for blocks one, two and five}
 
@@ -158,8 +155,41 @@ dit only at the charged coordinate. Onsite conjugation by the ideal
 inverse rotation preserves the support. The result
 \leanid{factoryWithHeadFault_accepted} gives the selected-block one-site
 bound for the four initial location classes. The theorem assumes the
-inverse rotation and the weighted coupling are ideal. A replacement in
-the inverse rotation remains a separate location class.
+inverse rotation and the weighted coupling are ideal.
+
+\section{Elementary weighted coupling and inverse rotation}
+
+The forward rotations supply the weights. The conditional interaction at
+coordinate \(j\) acts on three live ports \((r,a,t)\), where \(r\) is
+the preliminary flag, \(a\) the rotated first dit, and \(t\) the
+rotated third dit. The unit-gain interaction is
+\(t\mapsto t+(1-r)a\). The native schedule adds \(a\) to \(t\),
+negates \(a\), adds the product of \(r\) and the negated \(a\) to
+\(t\), and negates \(a\) again. It uses no scratch and realizes the
+same permutation for every field-valued flag, including when the
+field has characteristic two. The fault record chooses a gate occurrence
+in this list and allows any linear replacement on that gate's ports.
+
+\leanid{fault_schedule_eq} groups the full faulted elementary schedule
+into its three-port cells. One elementary replacement changes only its
+own cell matrix. The fixed-record theorem for that cell applies even if
+the replacement changes the live preliminary flag at \(j\). The raw
+third word agrees with a codeword off \(j\), so the final paired
+predicate accepts. Its report and the preliminary flag are separate
+registers.
+
+The inverse rotation is onsite and acts only on block one. Replacing the
+inverse Fourier at \(j\) by \(F\) gives the exact clean circuit followed
+by \(F U_j\) at that coordinate, where \(U_j\) is the corresponding
+forward weighted Fourier. Every nonzero branch retains clean preliminary
+flags and an original passing probe pair.
+\leanid{factoryWithLateGateFault_mulVec} gives the complete unnormalized
+amplitude in the all-accept branch for either replacement, retaining the
+arbitrary live reference and every record. Other final reports have zero
+amplitude. \leanid{factoryWithLateGateFault_accepted} gives one-site
+support on the physically retained first block in each fixed record. Each
+case charges a single replacement with ideal preparations and all other
+locations ideal.
 
 \section*{Source}
 D.~Aharonov and M.~Ben-Or, \emph{Fault-Tolerant Quantum Computation with

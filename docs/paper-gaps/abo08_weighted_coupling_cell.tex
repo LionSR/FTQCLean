@@ -55,11 +55,11 @@ gives the exact output on every final report.
 gives first-block support on \(j\) in each accepting record, with
 no normalization and an arbitrary live reference.
 
-This settles one replacement of the full native weighted cell.
-The result does not charge a simultaneous resource or compiler
-fault, nor analyze separate faults at elementary locations inside
-the cell's implementation or the final predicate and replacement.
-No stochastic or coherent threshold bound is asserted.
+The companion note on the final predicate and replacement gives the
+four-gate native implementation and its elementary fault contract. The
+whole-cell replacement used here allows any linear operator on all three
+ports. Each elementary occurrence instead charges only its own ports.
+The two analyses allow one replacement with the other locations ideal.
 
 \section*{Source}
 D.~Aharonov and M.~Ben-Or, \emph{Fault-Tolerant Quantum Computation with
