@@ -6,23 +6,25 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Tower.FrameGadget
 
 /-!
-# Fragments from instruction lists and their Pauli-frame simulation
+# Fragments from instruction lists and their bit-mask simulation
 
 A concrete gadget fragment is written as a list of *raw instructions*: a kind and one or two
-qubits. `Concrete.frag` turns such a list into a `Frag` whose locations are the positions of the
-list, in list order. For these fragments the propagated input error and the flip of the record
-(`Frag.outFrame`, `Frag.flipIn`) are computed by a step-by-step symplectic simulation
-(`Concrete.state`): a fault at a measurement is applied before the measurement and every other
-fault after its operation, the Clifford operations act on symplectic vectors by their binary
-symplectic matrices, and the outcome of a measurement of `Z` (of `X`) flips when the propagated
-error has an `X` (a `Z`) component on the measured qubit (Delfosse–Paetznick, Proposition 1).
+qubits, numbered by natural numbers. A numbering `N : Concrete.Num Q` of the qubits `Q` of the
+fragment (an injective map `N.ι : Q → ℕ` with a left inverse `N.dq`) turns such a list into a
+`Frag` (`Concrete.Num.frag`) whose locations are the positions of the list, in list order.
 
-The simulation is then run on bit masks: a symplectic vector on the qubits `Q` is stored as two
-natural numbers, the bits of the `X` and `Z` parts at the positions `ι q` for an injective
-numbering `ι` of the qubits (`Concrete.dec`). `Concrete.natRun` is the bit-mask simulation of a
-list of instructions with a list of faults; `Concrete.outFrame_dec` and `Concrete.flipIn_dec`
-identify its results with `Frag.outFrame` and `Frag.flipIn`. The kernel evaluates `natRun`
-quickly, which is what the finite checks of the concrete gadgets use.
+A symplectic vector on `Q` is stored as two natural numbers, the bit masks of its `X` and `Z`
+parts at the positions `N.ι q` (`Concrete.Num.dec`). On bit masks the binary symplectic action of
+the operations (Gottesman, Table 6.1) and the flip of a measurement outcome are computed by
+`Concrete.natAct` and `Concrete.natBit`; `Concrete.run` simulates a list of instructions with a
+list of faults, a fault at a measurement before it and every other fault after its operation,
+and returns the final error and the flips of all outcomes. `Concrete.Num.outFrame_frag` and
+`Concrete.Num.flipIn_frag` identify these with `Frag.outFrame` and `Frag.flipIn` (through the
+location-by-location propagation `Frag.outFrame_eq`, `Frag.flipIn_eq`).
+
+The simulation is written so that the kernel evaluates it quickly: the masks are reduced to
+numerals after every step (`Concrete.force`), so no unevaluated term is duplicated. This is what
+the finite checks of the concrete gadgets use.
 
 Source: N. Delfosse and A. Paetznick, *Spacetime codes of Clifford circuits* (`2304.05943v2`),
 Proposition 1; Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 6.4
@@ -30,380 +32,468 @@ Proposition 1; Gottesman, *Surviving as a Quantum Computer in a Classical World*
 
 ## Main definitions
 
-* `FTQCLean.Tower.Concrete.RawOp`, `FTQCLean.Tower.Concrete.frag`: fragments from instruction
-  lists.
-* `FTQCLean.Tower.Concrete.state`: the propagated error before every step.
-* `FTQCLean.Tower.Concrete.natRun`: the bit-mask simulation.
+* `FTQCLean.Tower.Concrete.RawOp`, `FTQCLean.Tower.Concrete.Num.frag`: fragments from
+  instruction lists.
+* `FTQCLean.Tower.Concrete.run`: the bit-mask simulation.
 
 ## Main statements
 
-* `FTQCLean.Tower.Concrete.outFrame_eq_state`, `FTQCLean.Tower.Concrete.flipIn_eq_state`: the
-  propagation through a fragment is the step-by-step simulation.
-* `FTQCLean.Tower.Concrete.outFrame_dec`, `FTQCLean.Tower.Concrete.flipIn_dec`: and it is
-  computed by the bit-mask simulation.
-* `FTQCLean.Tower.Concrete.outFrame_add`, `FTQCLean.Tower.Concrete.flipIn_add`: linearity.
+* `FTQCLean.Tower.Concrete.Num.outFrame_frag`, `FTQCLean.Tower.Concrete.Num.flipIn_frag`: the
+  propagation through a fragment is computed by the bit-mask simulation.
+* `FTQCLean.Tower.Concrete.Num.exists_faultMask`: a fault on the qubits of a location is the
+  decoding of a mask on the bits of these qubits.
 -/
 
 open Finset
 
 namespace FTQCLean.Tower.Concrete
 
+/-! ### Bit masks -/
+
+/-- A bit as an element of `F2`. -/
+def b2f (b : Bool) : F2 := if b then 1 else 0
+
+@[simp] theorem b2f_false : b2f false = 0 := rfl
+
+@[simp] theorem b2f_true : b2f true = 1 := rfl
+
+@[simp] theorem b2f_xor (a b : Bool) : b2f (a ^^ b) = b2f a + b2f b := by
+  cases a <;> cases b <;> decide
+
+/-- The mask `n` with its bit `i` set to `b`. -/
+def setBit (n i : ℕ) (b : Bool) : ℕ := if n.testBit i = b then n else n ^^^ 2 ^ i
+
+theorem testBit_setBit (n i j : ℕ) (b : Bool) :
+    (setBit n i b).testBit j = if j = i then b else n.testBit j := by
+  unfold setBit
+  split_ifs with h1 h2 h2
+  · subst h2; exact h1
+  · rfl
+  · subst h2
+    rw [Nat.testBit_xor, Nat.testBit_two_pow_self]
+    cases hb : n.testBit j <;> cases b <;> simp_all
+  · rw [Nat.testBit_xor, Nat.testBit_two_pow_of_ne (Ne.symm h2), Bool.xor_false]
+
+/-- The componentwise exclusive or of two pairs of masks. -/
+def xor2 (s t : ℕ × ℕ) : ℕ × ℕ := (s.1 ^^^ t.1, s.2 ^^^ t.2)
+
+/-- Reduce a natural number to a numeral before continuing: `force n k = k n`, but the kernel
+evaluates `n` once. -/
+def force {α : Type} (n : ℕ) (k : ℕ → α) : α :=
+  match n with
+  | 0 => k 0
+  | m + 1 => k (m + 1)
+
+theorem force_eq {α : Type} (n : ℕ) (k : ℕ → α) : force n k = k n := by
+  cases n <;> rfl
+
 /-! ### Raw instructions -/
 
-/-- A raw instruction: a kind and its qubits; the second qubit is used only by `cnot`, where the
-first is the control and the second the target. -/
-structure RawOp (Q : Type) where
+/-- A raw instruction: a kind and its qubits as natural numbers; the second qubit is used only by
+`cnot`, where the first is the control and the second the target. -/
+structure RawOp where
   /-- The kind of the instruction. -/
   kind : Kind
   /-- The first qubit (the control of a `cnot`). -/
-  q0 : Q
-  /-- The second qubit (the target of a `cnot`; ignored otherwise). -/
-  q1 : Q
+  q0 : ℕ
+  /-- The second qubit (the target of a `cnot`; equal to the first otherwise). -/
+  q1 : ℕ
 
-namespace RawOp
+/-- The binary symplectic action of a raw instruction on a pair of masks (Gottesman,
+Table 6.1): `H` (and the preparation of `|+⟩`) exchanges the `x` and `z` bits of its qubit, `S`
+adds the `x` bit to the `z` bit, the controlled-NOT adds the `x` bit of the control to the target
+and the `z` bit of the target to the control, and the other instructions act trivially. -/
+def natAct (o : RawOp) (s : ℕ × ℕ) : ℕ × ℕ :=
+  match o.kind with
+  | .prepPlus | .H => (setBit s.1 o.q0 (s.2.testBit o.q0), setBit s.2 o.q0 (s.1.testBit o.q0))
+  | .S => (s.1, setBit s.2 o.q0 (s.2.testBit o.q0 ^^ s.1.testBit o.q0))
+  | .cnot => (setBit s.1 o.q1 (s.1.testBit o.q1 ^^ s.1.testBit o.q0),
+      setBit s.2 o.q0 (s.2.testBit o.q0 ^^ s.2.testBit o.q1))
+  | _ => s
 
-variable {Q : Type}
+/-- The flip of the outcome of a raw instruction on the error `s` just before it: the `x` bit of
+the measured qubit for a measurement of `Z`, its `z` bit for a measurement of `X`. -/
+def natBit (o : RawOp) (s : ℕ × ℕ) : Bool :=
+  match o.kind with
+  | .measZ => s.1.testBit o.q0
+  | .measX => s.2.testBit o.q0
+  | _ => false
 
-/-- A raw instruction is valid if a `cnot` acts on two distinct qubits. -/
-def Valid [DecidableEq Q] (o : RawOp Q) : Prop := o.kind = .cnot → o.q0 ≠ o.q1
+/-- One step of propagation: the instruction acts, then its fault is added. -/
+def natStep (p : RawOp × (ℕ × ℕ)) (s : ℕ × ℕ) : ℕ × ℕ := xor2 (natAct p.1 s) p.2
 
-instance [DecidableEq Q] (o : RawOp Q) : Decidable o.Valid := by unfold Valid; infer_instance
+/-- The flip recorded at a step: the bit of the instruction on the error before it plus its
+fault. -/
+def natBitAt (p : RawOp × (ℕ × ℕ)) (s : ℕ × ℕ) : Bool := natBit p.1 (xor2 s p.2)
 
-/-- The qubits of a valid raw instruction, as an embedding. -/
-def emb [DecidableEq Q] (o : RawOp Q) (h : o.Valid) : Fin o.kind.arity ↪ Q where
-  toFun i := if i.val = 0 then o.q0 else o.q1
+/-- The propagation of the error `s` through instructions with faults. -/
+def natFold (ps : List (RawOp × (ℕ × ℕ))) (s : ℕ × ℕ) : ℕ × ℕ :=
+  ps.foldl (fun s p => natStep p s) s
+
+/-- The flips of the outcomes along instructions with faults, from the error `s`. -/
+def bitsSpec : List (RawOp × (ℕ × ℕ)) → ℕ × ℕ → List Bool
+  | [], _ => []
+  | p :: ps, s => natBitAt p s :: bitsSpec ps (natStep p s)
+
+/-- One step of the fast simulation, reducing the masks to numerals. -/
+def runStep (acc : (ℕ × ℕ) × List Bool) (p : RawOp × (ℕ × ℕ)) : (ℕ × ℕ) × List Bool :=
+  match acc with
+  | (s, bs) =>
+    force (natStep p s).1 fun x => force (natStep p s).2 fun z => ((x, z), natBitAt p s :: bs)
+
+/-- **The bit-mask simulation**: the final error and the flips of the outcomes, in reverse
+order. -/
+def run (ps : List (RawOp × (ℕ × ℕ))) (s : ℕ × ℕ) : (ℕ × ℕ) × List Bool :=
+  ps.foldl runStep (s, [])
+
+theorem foldl_runStep (ps : List (RawOp × (ℕ × ℕ))) (s : ℕ × ℕ) (bs : List Bool) :
+    ps.foldl runStep (s, bs) = (natFold ps s, (bitsSpec ps s).reverse ++ bs) := by
+  induction ps generalizing s bs with
+  | nil => rfl
+  | cons p ps ih =>
+    rw [List.foldl_cons]
+    have : runStep (s, bs) p = (natStep p s, natBitAt p s :: bs) := by
+      simp only [runStep, force_eq]
+    rw [this, ih]
+    simp [natFold, bitsSpec]
+
+theorem run_eq (ps : List (RawOp × (ℕ × ℕ))) (s : ℕ × ℕ) :
+    run ps s = (natFold ps s, (bitsSpec ps s).reverse) := by
+  rw [run, foldl_runStep, List.append_nil]
+
+theorem length_bitsSpec (ps : List (RawOp × (ℕ × ℕ))) (s : ℕ × ℕ) :
+    (bitsSpec ps s).length = ps.length := by
+  induction ps generalizing s with
+  | nil => rfl
+  | cons p ps ih => simp [bitsSpec, ih]
+
+theorem getElem_bitsSpec (ps : List (RawOp × (ℕ × ℕ))) (s : ℕ × ℕ) (m : ℕ)
+    (hm : m < ps.length) :
+    (bitsSpec ps s)[m]'(by rwa [length_bitsSpec]) = natBitAt ps[m] (natFold (ps.take m) s) := by
+  induction ps generalizing s m with
+  | nil => simp at hm
+  | cons p ps ih =>
+    cases m with
+    | zero => rfl
+    | succ m =>
+      simp only [bitsSpec, List.getElem_cons_succ, List.take_succ_cons]
+      rw [ih _ _ (by simpa using hm)]
+      rfl
+
+theorem getD_reverse_run (ps : List (RawOp × (ℕ × ℕ))) (s : ℕ × ℕ) (m : ℕ)
+    (hm : m < ps.length) :
+    (run ps s).2.reverse.getD m false = natBitAt ps[m] (natFold (ps.take m) s) := by
+  rw [run_eq, List.reverse_reverse, List.getD_eq_getElem?_getD,
+    List.getElem?_eq_getElem (by rwa [length_bitsSpec]), Option.getD_some, getElem_bitsSpec]
+
+/-- The instructions of a list paired with the faults `fn (i + k)` at their positions `i`. -/
+def pairsFrom (fn : ℕ → ℕ × ℕ) : List RawOp → ℕ → List (RawOp × (ℕ × ℕ))
+  | [], _ => []
+  | o :: L, k => (o, fn k) :: pairsFrom fn L (k + 1)
+
+/-- The instructions of a list paired with the faults `fn i` at their positions. -/
+def pairs (L : List RawOp) (fn : ℕ → ℕ × ℕ) : List (RawOp × (ℕ × ℕ)) := pairsFrom fn L 0
+
+theorem length_pairsFrom (fn : ℕ → ℕ × ℕ) (L : List RawOp) (k : ℕ) :
+    (pairsFrom fn L k).length = L.length := by
+  induction L generalizing k with
+  | nil => rfl
+  | cons o L ih => simp [pairsFrom, ih]
+
+@[simp] theorem length_pairs (L : List RawOp) (fn : ℕ → ℕ × ℕ) :
+    (pairs L fn).length = L.length := length_pairsFrom _ _ _
+
+theorem getElem_pairsFrom (fn : ℕ → ℕ × ℕ) (L : List RawOp) (k i : ℕ)
+    (hi : i < (pairsFrom fn L k).length) :
+    (pairsFrom fn L k)[i] = (L[i]'(by rwa [length_pairsFrom] at hi), fn (i + k)) := by
+  induction L generalizing k i with
+  | nil => simp [pairsFrom] at hi
+  | cons o L ih =>
+    cases i with
+    | zero => simp [pairsFrom]
+    | succ i =>
+      simp only [pairsFrom, List.getElem_cons_succ]
+      rw [ih]
+      simp [Nat.add_assoc, Nat.add_comm 1 k]
+
+theorem getElem_pairs (L : List RawOp) (fn : ℕ → ℕ × ℕ) (i : ℕ) (hi : i < (pairs L fn).length) :
+    (pairs L fn)[i] = (L[i]'(by simpa using hi), fn i) := by
+  have := getElem_pairsFrom fn L 0 i hi
+  simp only [Nat.add_zero] at this
+  exact this
+
+/-! ### Numberings of qubits -/
+
+/-- A numbering of the qubits `Q`: an injective map to `ℕ` with a left inverse. -/
+structure Num (Q : Type) where
+  /-- The number of a qubit. -/
+  ι : Q → ℕ
+  /-- The qubit of a number. -/
+  dq : ℕ → Q
+  dq_ι : ∀ q, dq (ι q) = q
+
+namespace Num
+
+variable {Q : Type} (N : Num Q)
+
+theorem ι_injective : Function.Injective N.ι := fun a b h => by
+  rw [← N.dq_ι a, h, N.dq_ι]
+
+theorem eq_dq_iff {n : ℕ} (hn : N.ι (N.dq n) = n) (q : Q) : q = N.dq n ↔ N.ι q = n := by
+  constructor
+  · rintro rfl; exact hn
+  · rintro rfl; exact (N.dq_ι q).symm
+
+/-- The symplectic vector of a pair of masks. -/
+def dec (s : ℕ × ℕ) : Symp Q F2 :=
+  Symp.mk (fun q => b2f (s.1.testBit (N.ι q))) (fun q => b2f (s.2.testBit (N.ι q)))
+
+@[simp] theorem dec_inl (s : ℕ × ℕ) (q : Q) : N.dec s (.inl q) = b2f (s.1.testBit (N.ι q)) := rfl
+
+@[simp] theorem dec_inr (s : ℕ × ℕ) (q : Q) : N.dec s (.inr q) = b2f (s.2.testBit (N.ι q)) := rfl
+
+theorem dec_xor2 (s t : ℕ × ℕ) : N.dec (xor2 s t) = N.dec s + N.dec t := by
+  funext i
+  rcases i with q | q <;> simp [xor2, Nat.testBit_xor]
+
+@[simp] theorem dec_zero : N.dec (0, 0) = 0 := by
+  funext i
+  rcases i with q | q <;> simp
+
+/-- A raw instruction is valid for the numbering if its qubits are numbers of qubits, the two
+qubits of a `cnot` are distinct, and the second qubit of any other instruction is its first. -/
+def Valid (o : RawOp) : Prop :=
+  N.ι (N.dq o.q0) = o.q0 ∧ N.ι (N.dq o.q1) = o.q1 ∧ (o.kind = .cnot → o.q0 ≠ o.q1) ∧
+    (o.kind ≠ .cnot → o.q1 = o.q0)
+
+instance (o : RawOp) : Decidable (N.Valid o) := by
+  unfold Valid; infer_instance
+
+/-- The qubits of a valid raw instruction. -/
+def emb (o : RawOp) (h : N.Valid o) : Fin o.kind.arity ↪ Q where
+  toFun i := N.dq (if i.val = 0 then o.q0 else o.q1)
   inj' := by
     intro i j hij
     rcases o with ⟨k, q0, q1⟩
     have hi := i.isLt
     have hj := j.isLt
     cases k <;> simp only [Kind.arity] at hi hj <;> try exact Fin.ext (by omega)
-    have h' : q0 ≠ q1 := h rfl
+    have h0 : N.ι (N.dq q0) = q0 := h.1
+    have h1 : N.ι (N.dq q1) = q1 := h.2.1
+    have h' : q0 ≠ q1 := h.2.2.1 rfl
+    have hne : N.dq q0 ≠ N.dq q1 := fun e => h' (by rw [← h0, ← h1, e])
     apply Fin.ext
     by_cases h0 : i.val = 0 <;> by_cases h1 : j.val = 0 <;> simp only [h0, h1, ↓reduceIte] at hij
     · omega
-    · exact absurd hij h'
-    · exact absurd hij.symm h'
+    · exact absurd hij hne
+    · exact absurd hij.symm hne
     · omega
 
 /-- The operation of a valid raw instruction. -/
-def toOp [DecidableEq Q] (o : RawOp Q) (h : o.Valid) : Op Q := ⟨o.kind, o.emb h⟩
+def toOp (o : RawOp) (h : N.Valid o) : Op Q := ⟨o.kind, N.emb o h⟩
 
-/-- The action of the operation of a raw instruction on symplectic vectors (its binary
-symplectic matrix): `H` exchanges the `x` and `z` bits of its qubit, `S` adds the `x` bit to
-the `z` bit, the controlled-NOT adds the `x` bit of the control to the target and the `z` bit
-of the target to the control; preparations of `|0⟩`, waits and measurements act trivially, and
-preparation of `|+⟩` is `H` on a fresh qubit. -/
-def act [DecidableEq Q] (o : RawOp Q) (v : Symp Q F2) : Symp Q F2 :=
-  match o.kind with
-  | .prepPlus | .H => Symp.mk (Function.update (Symp.x v) o.q0 (Symp.z v o.q0))
-      (Function.update (Symp.z v) o.q0 (Symp.x v o.q0))
-  | .S => Symp.mk (Symp.x v) (Function.update (Symp.z v) o.q0 (Symp.z v o.q0 + Symp.x v o.q0))
-  | .cnot => Symp.mk (Function.update (Symp.x v) o.q1 (Symp.x v o.q1 + Symp.x v o.q0))
-      (Function.update (Symp.z v) o.q0 (Symp.z v o.q0 + Symp.z v o.q1))
-  | _ => v
+@[simp] theorem emb_apply (o : RawOp) (h : N.Valid o) (i : Fin o.kind.arity) :
+    N.emb o h i = N.dq (if i.val = 0 then o.q0 else o.q1) := rfl
 
-/-- The flip of the outcome of a measurement caused by the error `v` just before it: the `x` bit
-of the measured qubit for a measurement of `Z`, the `z` bit for a measurement of `X`, and `0`
-for an instruction that is not a measurement. -/
-def measBit (o : RawOp Q) (v : Symp Q F2) : F2 :=
-  match o.kind with
-  | .measZ => Symp.x v o.q0
-  | .measX => Symp.z v o.q0
-  | _ => 0
-
-theorem act_add [DecidableEq Q] (o : RawOp Q) (v w : Symp Q F2) :
-    o.act (v + w) = o.act v + o.act w := by
+theorem bit_dec (o : RawOp) (h : N.Valid o) (s : ℕ × ℕ) :
+    (N.toOp o h).bit (N.dec s) = b2f (natBit o s) := by
   rcases o with ⟨k, q0, q1⟩
-  cases k <;> simp only [act]
+  have h0 : N.ι (N.dq q0) = q0 := h.1
+  cases k <;> simp [toOp, Op.bit, natBit, emb, h0]
+
+variable [DecidableEq Q]
+
+theorem act_dec (o : RawOp) (h : N.Valid o) (s : ℕ × ℕ) :
+    (N.toOp o h).act (N.dec s) = N.dec (natAct o s) := by
+  rcases o with ⟨k, q0, q1⟩
+  have h0 : N.ι (N.dq q0) = q0 := h.1
+  have h1 : N.ι (N.dq q1) = q1 := h.2.1
+  have e0 := N.eq_dq_iff h0
+  have e1 := N.eq_dq_iff h1
+  cases k <;> simp only [toOp, Op.act, natAct]
   all_goals
-    refine Symp.ext_xz ?_ ?_ <;> funext q <;>
-      simp only [Symp.x_mk, Symp.z_mk, map_add, Pi.add_apply, Function.update_apply] <;>
-      split_ifs <;> ring
-
-@[simp] theorem act_zero [DecidableEq Q] (o : RawOp Q) : o.act 0 = 0 := by
-  have h := o.act_add 0 0
-  rw [add_zero] at h
-  exact (add_eq_left.mp h.symm)
-
-theorem measBit_add (o : RawOp Q) (v w : Symp Q F2) :
-    o.measBit (v + w) = o.measBit v + o.measBit w := by
-  rcases o with ⟨k, q0, q1⟩
-  cases k <;> simp [measBit]
-
-@[simp] theorem measBit_zero (o : RawOp Q) : o.measBit 0 = 0 := by
-  have h := o.measBit_add 0 0
-  rw [add_zero] at h
-  exact (add_eq_left.mp h.symm)
-
-theorem measBit_of_not_isMeas (o : RawOp Q) (hk : ¬ o.kind.IsMeas) (v : Symp Q F2) :
-    o.measBit v = 0 := by
-  rcases o with ⟨k, q0, q1⟩
-  cases k <;> simp [measBit, Kind.IsMeas] at hk ⊢
-
-/-- The symplectic action of the instruction of the operation of a raw instruction. -/
-theorem toSymp_instr [Fintype Q] [DecidableEq Q] (o : RawOp Q) (h : o.Valid) (P : Pauli Q) :
-    ((o.toOp h).instr.toPauliAut P).toSymp = o.act P.toSymp := by
-  rcases o with ⟨k, q0, q1⟩
-  cases k <;>
-    simp [toOp, Op.instr, act, CircuitInstr.toPauliAut, CliffordGate.toPauliAut, emb,
-      Pauli.hadamardFun, Pauli.phaseFun, Pauli.cnotFun, GenPauli.toSymp]
-
-/-- The flip of a measurement outcome is the commutation bit with the measured Pauli
-operator. -/
-theorem form_measured [Fintype Q] [DecidableEq Q] (o : RawOp Q) (v : Symp Q F2) :
-    (o.kind = .measZ → Symp.form v (Pauli.Z o.q0 : Pauli Q).toSymp = o.measBit v) ∧
-    (o.kind = .measX → Symp.form v (Pauli.X o.q0 : Pauli Q).toSymp = o.measBit v) := by
-  rcases o with ⟨k, q0, q1⟩
-  refine ⟨fun hk => ?_, fun hk => ?_⟩ <;> subst hk <;>
-    simp [measBit, Symp.form_apply, Pauli.Z, Pauli.X, GenPauli.toSymp_ofZ,
-      GenPauli.toSymp_ofX]
-
-theorem instr_of_measZ [DecidableEq Q] (o : RawOp Q) (h : o.Valid) (hk : o.kind = .measZ) :
-    (o.toOp h).instr = .mpp (Pauli.Z o.q0) := by
-  rcases o with ⟨k, q0, q1⟩
-  subst hk
-  simp [toOp, Op.instr, emb]
-
-theorem instr_of_measX [DecidableEq Q] (o : RawOp Q) (h : o.Valid) (hk : o.kind = .measX) :
-    (o.toOp h).instr = .mpp (Pauli.X o.q0) := by
-  rcases o with ⟨k, q0, q1⟩
-  subst hk
-  simp [toOp, Op.instr, emb]
-
-theorem instr_of_not_isMeas [DecidableEq Q] (o : RawOp Q) (h : o.Valid)
-    (hk : ¬ o.kind.IsMeas) : ∃ g, (o.toOp h).instr = .gate g := by
-  rcases o with ⟨k, q0, q1⟩
-  cases k <;> simp [toOp, Op.instr, Kind.IsMeas] at hk ⊢
-
-end RawOp
-
+    funext i
+    rcases i with q | q <;>
+      simp only [hAct, sAct, cnotAct, Symp.mk_inl, Symp.mk_inr, Symp.x_apply, Symp.z_apply,
+        dec_inl, dec_inr, Function.update_apply, testBit_setBit, emb,
+        Function.Embedding.coeFn_mk, ↓reduceIte, h0, e0] <;>
+      split_ifs <;> simp_all
 /-! ### Fragments from instruction lists -/
-
-variable {Q : Type}
 
 /-- The fragment of a list of valid raw instructions: its locations are the positions of the list,
 in list order. -/
-def frag [DecidableEq Q] (L : List (RawOp Q)) (h : ∀ o ∈ L, o.Valid) : Frag Q where
+def frag (L : List RawOp) (h : ∀ o ∈ L, N.Valid o) : Frag Q where
   Loc := Fin L.length
-  op i := (L.get i).toOp (h _ (List.get_mem L i))
+  op i := N.toOp L[i] (h _ (List.getElem_mem _))
   order := List.finRange L.length
   nodup := List.nodup_finRange _
   mem_order := List.mem_finRange
 
-/-! ### The step-by-step simulation -/
+variable (L : List RawOp) (h : ∀ o ∈ L, N.Valid o)
 
-section State
+omit [DecidableEq Q] in
+theorem op_frag (i : Fin L.length) :
+    (N.frag L h).op i = N.toOp L[i] (h _ (List.getElem_mem _)) := rfl
 
-variable (L : List (RawOp Q))
+variable [Fintype Q]
 
-/-- The fault injected just before the instruction at position `k`: the fault of a
-measurement. -/
-def preFault (F : Fin L.length → Symp Q F2) (k : ℕ) : Symp Q F2 :=
-  if hk : k < L.length then (if (L.get ⟨k, hk⟩).kind.IsMeas then F ⟨k, hk⟩ else 0) else 0
-
-/-- The fault injected just after the instruction at position `k`: the fault of an instruction
-that is not a measurement. -/
-def postFault (F : Fin L.length → Symp Q F2) (k : ℕ) : Symp Q F2 :=
-  if hk : k < L.length then (if (L.get ⟨k, hk⟩).kind.IsMeas then 0 else F ⟨k, hk⟩) else 0
-
-/-- The action of the instruction at position `k` (the identity past the end). -/
-def actAt [DecidableEq Q] (k : ℕ) (v : Symp Q F2) : Symp Q F2 :=
-  if hk : k < L.length then (L.get ⟨k, hk⟩).act v else v
-
-/-- The propagated error just before the instruction at position `k`, including the fault
-injected there: the input error `v` and the faults `F` propagated through the instructions
-before position `k`. -/
-def state [DecidableEq Q] (v : Symp Q F2) (F : Fin L.length → Symp Q F2) : ℕ → Symp Q F2
-  | 0 => v + preFault L F 0
-  | k + 1 => preFault L F (k + 1) + postFault L F k + actAt L k (state v F k)
-
-theorem preFault_add (F G : Fin L.length → Symp Q F2) (k : ℕ) :
-    preFault L (F + G) k = preFault L F k + preFault L G k := by
-  unfold preFault; split_ifs <;> simp
-
-theorem postFault_add (F G : Fin L.length → Symp Q F2) (k : ℕ) :
-    postFault L (F + G) k = postFault L F k + postFault L G k := by
-  unfold postFault; split_ifs <;> simp
-
-theorem actAt_add [DecidableEq Q] (k : ℕ) (v w : Symp Q F2) :
-    actAt L k (v + w) = actAt L k v + actAt L k w := by
-  unfold actAt; split_ifs
-  · exact RawOp.act_add _ _ _
-  · rfl
-
-/-- The simulation is linear in the input error and the faults. -/
-theorem state_add [DecidableEq Q] (v w : Symp Q F2) (F G : Fin L.length → Symp Q F2) (k : ℕ) :
-    state L (v + w) (F + G) k = state L v F k + state L w G k := by
+omit [Fintype Q] in
+theorem foldl_take_frag (op : Fin L.length → Op Q)
+    (hop : ∀ i, op i = N.toOp L[i] (h _ (List.getElem_mem _))) (fn : ℕ → ℕ × ℕ)
+    (F : Fin L.length → Symp Q F2) (hF : ∀ i : Fin L.length, F i = N.dec (fn i)) (s : ℕ × ℕ)
+    (k : ℕ) (hk : k ≤ L.length) :
+    ((List.finRange L.length).take k).foldl (errStep op F) (N.dec s) =
+      N.dec (natFold ((pairs L fn).take k) s) := by
   induction k with
-  | zero => simp only [state, preFault_add]; abel
-  | succ k ih => simp only [state, preFault_add, postFault_add, ih, actAt_add]; abel
-
-end State
-
-/-! ### The simulation computes the propagation through the fragment -/
-
-section Bridge
-
-variable [Fintype Q] [DecidableEq Q] (L : List (RawOp Q)) (h : ∀ o ∈ L, o.Valid)
-
-omit [Fintype Q] in
-theorem length_flat_frag : (frag L h).flat.length = L.length := by
-  simp [Frag.flat, frag]
-
-omit [Fintype Q] in
-theorem getElem_flat_frag (k : ℕ) (hk : k < (frag L h).flat.length) :
-    (frag L h).flat[k] = ((L.get ⟨k, by simpa [length_flat_frag] using hk⟩).toOp
-      (h _ (List.get_mem _ _))).instr := by
-  simp [Frag.flat, frag]
-
-omit [Fintype Q] in
-theorem val_step_frag (l : (frag L h).Loc) :
-    ((frag L h).step l).val = (l : Fin L.length).val := by
-  change List.idxOf l (List.finRange L.length) = l.val
-  exact List.idxOf_finRange l
-
-omit [Fintype Q] in
-theorem val_faultStep_frag (l : (frag L h).Loc) :
-    ((frag L h).faultStep l).val =
-      if (L.get l).kind.IsMeas then (l : Fin L.length).val else (l : Fin L.length).val + 1 := by
-  have hs := val_step_frag L h l
-  have hk : ((frag L h).op l).kind = (L.get l).kind := rfl
-  unfold Frag.faultStep
-  rw [hk]
-  split_ifs <;> simp [hs]
-
-theorem sum_ite_val_eq {n : ℕ} {M : Type*} [AddCommMonoid M] (P : Fin n → Prop)
-    [DecidablePred P] (f : Fin n → M) (k : ℕ) :
-    ∑ l : Fin n, (if l.val = k ∧ P l then f l else 0) =
-      if hk : k < n then (if P ⟨k, hk⟩ then f ⟨k, hk⟩ else 0) else 0 := by
-  split_ifs with hk hP
-  · rw [sum_eq_single ⟨k, hk⟩]
-    · simp [hP]
-    · intro b _ hb
-      rw [if_neg]
-      rintro ⟨h1, -⟩
-      exact hb (Fin.ext h1)
-    · simp
-  · refine sum_eq_zero fun b _ => ?_
-    rw [if_neg]
-    rintro ⟨h1, h2⟩
-    obtain rfl : b = ⟨k, hk⟩ := Fin.ext h1
-    exact hP h2
-  · refine sum_eq_zero fun b _ => ?_
-    rw [if_neg]
-    rintro ⟨h1, -⟩
-    exact hk (h1 ▸ b.isLt)
-
-omit [Fintype Q] in
-/-- The faults injected at a step: the fault of the measurement at that position and the fault
-of the instruction before it when it is not a measurement. -/
-theorem sum_faultStep_frag (F : Fin L.length → Symp Q F2)
-    (t : Fin ((frag L h).flat.length + 1)) :
-    ∑ l with (frag L h).faultStep l = t, F l =
-      preFault L F t.val + (if t.val = 0 then 0 else postFault L F (t.val - 1)) := by
-  rw [sum_filter]
-  have hsplit : ∀ l : Fin L.length, (if (frag L h).faultStep l = t then F l else 0) =
-      (if (l.val = t.val ∧ (L.get l).kind.IsMeas) then F l else 0) +
-      (if (l.val = t.val - 1 ∧ t.val ≠ 0 ∧ ¬ (L.get l).kind.IsMeas) then F l else 0) := by
-    intro l
-    have hv := val_faultStep_frag L h l
-    by_cases hm : (L.get l).kind.IsMeas
-    · have e : ((frag L h).faultStep l = t) ↔ l.val = t.val := by
-        rw [Fin.ext_iff, hv, if_pos hm]
-      simp only [e, hm, and_true, not_true_eq_false, and_false, if_false, add_zero]
-    · have e : ((frag L h).faultStep l = t) ↔ (l.val = t.val - 1 ∧ t.val ≠ 0) := by
-        rw [Fin.ext_iff, hv, if_neg hm]
-        omega
-      simp only [e, hm, and_false, if_false, zero_add, not_false_eq_true, and_true]
-  rw [sum_congr rfl fun l _ => hsplit l, sum_add_distrib, sum_ite_val_eq]
-  congr 1
-  · rfl
-  · rw [sum_ite_val_eq]
-    unfold postFault
-    by_cases ht : t.val = 0 <;> simp [ht]
-
-omit [Fintype Q] in
-theorem toSymp_stepFaultIn_frag (v : Symp Q F2) (F : Fin L.length → Symp Q F2)
-    (t : Fin ((frag L h).flat.length + 1)) :
-    ((frag L h).stepFaultIn v F t).toSymp =
-      (if t = 0 then v else 0) + preFault L F t.val +
-        (if t.val = 0 then 0 else postFault L F (t.val - 1)) := by
-  rw [Frag.stepFaultIn, GenPauli.toSymp_ofSymp, sum_faultStep_frag, add_assoc]
-
-/-- **The cumulative error of the fragment is the simulated state.** -/
-theorem toSymp_cumErr_frag (v : Symp Q F2) (F : Fin L.length → Symp Q F2) (k : ℕ)
-    (hk : k < (frag L h).flat.length + 1) :
-    ((frag L h).flat.cumErr ((frag L h).stepFaultIn v F) ⟨k, hk⟩).toSymp = state L v F k := by
-  induction k with
-  | zero =>
-    change ((frag L h).stepFaultIn v F 0).toSymp = _
-    rw [toSymp_stepFaultIn_frag]
-    simp [state]
+  | zero => rfl
   | succ k ih =>
-    have hk' : k < (frag L h).flat.length := by omega
-    have e1 : (⟨k + 1, hk⟩ : Fin ((frag L h).flat.length + 1)) =
-        (⟨k, hk'⟩ : Fin (frag L h).flat.length).succ := rfl
-    rw [e1, FlatCircuit.cumErr_succ, GenPauli.toSymp_mul, getElem_flat_frag,
-      RawOp.toSymp_instr, ← e1, toSymp_stepFaultIn_frag]
-    have e2 : (⟨k, hk'⟩ : Fin (frag L h).flat.length).castSucc = ⟨k, by omega⟩ := rfl
-    rw [e2, ih (by omega)]
-    have hkL : k < L.length := by rwa [length_flat_frag] at hk'
-    simp [state, actAt, hkL, Fin.ext_iff]
+    have hk' : k < L.length := by omega
+    have e1 : (List.finRange L.length).take (k + 1) =
+        (List.finRange L.length).take k ++ [⟨k, hk'⟩] := by
+      rw [List.take_add_one, List.getElem?_eq_getElem (by simpa using hk')]
+      simp
+    have e2 : (pairs L fn).take (k + 1) = (pairs L fn).take k ++ [(L[k], fn k)] := by
+      rw [List.take_add_one, List.getElem?_eq_getElem (by simpa using hk'), getElem_pairs]
+      rfl
+    rw [e1, e2, List.foldl_append, ih (by omega)]
+    simp only [natFold, List.foldl_append, List.foldl_cons, List.foldl_nil, errStep, natStep,
+      dec_xor2, hop, act_dec, hF]
+    rfl
 
-/-- **The propagated error at the end of the fragment is the simulated state at the end.** -/
-theorem outFrame_eq_state (v : Symp Q F2) (F : Fin L.length → Symp Q F2) :
-    (frag L h).outFrame v F = state L v F L.length := by
-  unfold Frag.outFrame
-  rw [show Fin.last (frag L h).flat.length = ⟨(frag L h).flat.length, by omega⟩ from rfl,
-    toSymp_cumErr_frag, length_flat_frag]
+/-- **The final error of the fragment is computed by the bit-mask simulation.** -/
+theorem outFrame_frag (fn : ℕ → ℕ × ℕ) (F : (N.frag L h).Loc → Symp Q F2)
+    (hF : ∀ i : Fin L.length, F i = N.dec (fn i)) (s : ℕ × ℕ) :
+    (N.frag L h).outFrame (N.dec s) F = N.dec (run (pairs L fn) s).1 := by
+  rw [Frag.outFrame_eq, run_eq]
+  have := N.foldl_take_frag L h (N.frag L h).op (fun _ => rfl) fn F hF s L.length le_rfl
+  rw [List.take_of_length_le (by simp), List.take_of_length_le (by simp)] at this
+  exact this
 
-/-- **The flip of the record of the fragment is the measured bit of the simulated state.** -/
-theorem flipIn_eq_state (v : Symp Q F2) (F : Fin L.length → Symp Q F2) (l : (frag L h).Loc) :
-    (frag L h).flipIn v F l = (L.get l).measBit (state L v F (l : Fin L.length).val) := by
-  have hl := val_step_frag L h l
-  have hlt : (l : Fin L.length).val < (frag L h).flat.length := by
-    rw [length_flat_frag]; exact l.isLt
-  unfold Frag.flipIn Frag.locRecord
-  rw [sum_filter]
-  by_cases hm : (L.get l).kind.IsMeas
-  · obtain ⟨P, hP, hform⟩ : ∃ P : Pauli Q,
-        ((L.get l).toOp (h _ (List.get_mem _ _))).instr = .mpp P ∧
-          ∀ w, Symp.form w P.toSymp = (L.get l).measBit w := by
-      rcases hk : (L.get l).kind with _ | _ | _ | _ | _ | _ | _ | _ <;>
-        simp only [Kind.IsMeas, hk] at hm
-      · exact ⟨_, RawOp.instr_of_measZ _ _ hk, fun w => ((L.get l).form_measured w).1 hk⟩
-      · exact ⟨_, RawOp.instr_of_measX _ _ hk, fun w => ((L.get l).form_measured w).2 hk⟩
-    have hstep : (frag L h).flat[((frag L h).step l).val]'((frag L h).step l).isLt =
-        .mpp P := by
-      rw [getElem_flat_frag, ← hP]
-      congr 2
-      exact Fin.ext hl
-    obtain ⟨m, hm1, hm2⟩ := FlatCircuit.exists_measStep_eq _ hstep
-    rw [sum_eq_single m]
-    · rw [if_pos hm1, FlatCircuit.recordShift, Pi.zero_apply, add_zero, hm2, hform]
-      have e : (FlatCircuit.measStep (frag L h).flat m).castSucc =
-          ⟨(l : Fin L.length).val, by omega⟩ := by
-        ext; simp [hm1, hl]
-      rw [e, toSymp_cumErr_frag]
-    · intro b _ hb
-      rw [if_neg]
-      intro hb'
-      exact hb (FlatCircuit.measStep_injective _ (hb'.trans hm1.symm))
-    · simp
-  · rw [RawOp.measBit_of_not_isMeas _ hm]
-    refine sum_eq_zero fun m _ => ?_
-    rw [if_neg]
-    intro hm1
-    obtain ⟨g, hg⟩ := RawOp.instr_of_not_isMeas (L.get l) (h _ (List.get_mem _ _)) hm
-    have h1 := FlatCircuit.getElem_measStep (frag L h).flat m
-    have h2 : (frag L h).flat[(FlatCircuit.measStep (frag L h).flat m).val] = .gate g := by
-      rw [getElem_flat_frag, ← hg]
-      congr 2
-      exact Fin.ext (by simp [hm1, hl])
-    rw [h1] at h2
-    cases h2
+/-- **The flip of the record of the fragment is computed by the bit-mask simulation.** -/
+theorem flipIn_frag (fn : ℕ → ℕ × ℕ) (F : (N.frag L h).Loc → Symp Q F2)
+    (hF : ∀ i : Fin L.length, F i = N.dec (fn i)) (s : ℕ × ℕ) (m : (N.frag L h).Loc) :
+    (N.frag L h).flipIn (N.dec s) F m =
+      b2f ((run (pairs L fn) s).2.reverse.getD (m : Fin L.length).val false) := by
+  have hm : (m : Fin L.length).val < (pairs L fn).length := by
+    simpa using (m : Fin L.length).isLt
+  rw [Frag.flipIn_eq, Frag.errBefore, getD_reverse_run _ _ _ hm]
+  change Op.bit ((N.frag L h).op m) _ = _
+  obtain ⟨mv, hmv⟩ : ∃ m' : Fin L.length, m' = m := ⟨m, rfl⟩
+  have e : List.takeWhile (fun x : Fin L.length => decide (x ≠ mv)) (List.finRange L.length) =
+      (List.finRange L.length).take mv.val := by
+    rw [List.takeWhile_ne_eq_take_idxOf (List.mem_finRange _), List.idxOf_finRange]
+  subst hmv
+  rw [show (N.frag L h).order = List.finRange L.length from rfl]
+  erw [e]
+  erw [N.foldl_take_frag L h (N.frag L h).op (fun _ => rfl) fn F hF s _ (by omega)]
+  rw [hF, ← dec_xor2, op_frag, bit_dec, getElem_pairs]
+  rfl
 
-end Bridge
+/-! ### Faults on the qubits of a location -/
+
+/-- The mask of the fault with `x` bits `a`, `c` and `z` bits `b`, `d` on the two qubits of an
+instruction. -/
+def faultMask (o : RawOp) (a b c d : Bool) : ℕ × ℕ :=
+  (setBit (setBit 0 o.q0 a) o.q1 c, setBit (setBit 0 o.q0 b) o.q1 d)
+
+/-- A fault on the qubits of a valid instruction is the decoding of a mask on their bits; for an
+instruction on one qubit the bits of the second qubit repeat those of the first. -/
+theorem exists_faultMask (o : RawOp) (ho : N.Valid o) (p : Symp Q F2)
+    (hp : Symp.support p ⊆ (N.toOp o ho).support) :
+    ∃ a b c d : Bool, (o.kind ≠ .cnot → c = a ∧ d = b) ∧ p = N.dec (faultMask o a b c d) := by
+  have hsupp : ∀ q, q ≠ N.dq o.q0 → q ≠ N.dq o.q1 → p (.inl q) = 0 ∧ p (.inr q) = 0 := by
+    intro q hq0 hq1
+    by_contra hne
+    have hq : q ∈ Symp.support p := by
+      rw [Symp.mem_support]; tauto
+    have := hp hq
+    simp only [Op.support, toOp, Finset.mem_map] at this
+    obtain ⟨i, -, hi⟩ := this
+    change N.dq (if i.val = 0 then o.q0 else o.q1) = q at hi
+    split_ifs at hi
+    · exact hq0 hi.symm
+    · exact hq1 hi.symm
+  obtain ⟨h0, h1, -, h3⟩ := ho
+  have e0 := N.eq_dq_iff h0
+  have e1 := N.eq_dq_iff h1
+  have hb : ∀ x : F2, x = b2f (decide (x = 1)) := by decide
+  refine ⟨decide (p (.inl (N.dq o.q0)) = 1), decide (p (.inr (N.dq o.q0)) = 1),
+    decide (p (.inl (N.dq o.q1)) = 1), decide (p (.inr (N.dq o.q1)) = 1), fun hk => ?_, ?_⟩
+  · rw [h3 hk]; exact ⟨rfl, rfl⟩
+  · funext i
+    rcases i with q | q <;>
+      simp only [dec_inl, dec_inr, faultMask, testBit_setBit, Nat.zero_testBit]
+    · by_cases hq1 : N.ι q = o.q1
+      · rw [ite_eq_left hq1, ← hb, ← (e1 q).2 hq1]
+      · by_cases hq0 : N.ι q = o.q0
+        · rw [ite_eq_right hq1, ite_eq_left hq0, ← hb, ← (e0 q).2 hq0]
+        · rw [ite_eq_right hq1, ite_eq_right hq0, b2f_false]
+          exact (hsupp q (fun e => hq0 ((e0 q).1 e)) (fun e => hq1 ((e1 q).1 e))).1
+    · by_cases hq1 : N.ι q = o.q1
+      · rw [ite_eq_left hq1, ← hb, ← (e1 q).2 hq1]
+      · by_cases hq0 : N.ι q = o.q0
+        · rw [ite_eq_right hq1, ite_eq_left hq0, ← hb, ← (e0 q).2 hq0]
+        · rw [ite_eq_right hq1, ite_eq_right hq0, b2f_false]
+          exact (hsupp q (fun e => hq0 ((e0 q).1 e)) (fun e => hq1 ((e1 q).1 e))).2
+
+/-- The single fault at the position `l` with mask `p`. -/
+def _root_.FTQCLean.Tower.Concrete.single (l : ℕ) (p : ℕ × ℕ) : ℕ → ℕ × ℕ :=
+  fun i => if i = l then p else (0, 0)
+
+/-- The masks of the faults at a location: all Paulis on its qubits. -/
+def _root_.FTQCLean.Tower.Concrete.masksAt (o : RawOp) : List (ℕ × ℕ) :=
+  if o.kind = .cnot then
+    [false, true].flatMap fun a => [false, true].flatMap fun b => [false, true].flatMap fun c =>
+      [false, true].map fun d => faultMask o a b c d
+  else [false, true].flatMap fun a => [false, true].map fun b => faultMask o a b a b
+
+/-- A single fault on the qubits of a location of the fragment is given by one of the masks of
+the location. -/
+theorem exists_single (l : Fin L.length) (p : Symp Q F2)
+    (hp : Symp.support p ⊆ ((N.frag L h).op l).support) :
+    ∃ m ∈ masksAt L[l], ∀ i : Fin L.length,
+      (Pi.single l p : Fin L.length → Symp Q F2) i = N.dec (single l.val m i.val) := by
+  obtain ⟨a, b, c, d, hcd, rfl⟩ := N.exists_faultMask _ _ p hp
+  refine ⟨faultMask L[l] a b c d, ?_, fun i => ?_⟩
+  · unfold masksAt
+    split_ifs with hk
+    · cases a <;> cases b <;> cases c <;> cases d <;> simp
+    · obtain ⟨rfl, rfl⟩ := hcd hk
+      cases c <;> cases d <;> simp
+  · by_cases hi : i = l
+    · subst hi; simp [single]
+    · rw [Pi.single_eq_of_ne hi]
+      simp [single, Fin.val_ne_of_ne hi]
+
+end Num
+
+theorem getD_reverse {α : Type} (l : List α) (m : ℕ) (d : α) (hm : m < l.length) :
+    l.reverse.getD m d = l.getD (l.length - 1 - m) d := by
+  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_reverse hm]
+
+/-! ### At most one fault -/
+
+/-- A fault assignment with at most one faulty location is zero or a single fault. -/
+theorem eq_zero_or_single_of_nFaults_le_one {Q : Type} [Fintype Q]
+    (P : Frag Q) (F : P.Loc → Symp Q F2) (hF : P.nFaults F ≤ 1) :
+    F = 0 ∨ ∃ l, F = Pi.single l (F l) ∧ F l ≠ 0 := by
+  by_cases h0 : F = 0
+  · exact Or.inl h0
+  · right
+    obtain ⟨l, hl⟩ := Function.ne_iff.mp h0
+    refine ⟨l, ?_, hl⟩
+    funext l'
+    by_cases e : l' = l
+    · subst e; simp
+    · rw [Pi.single_eq_of_ne e]
+      by_contra hne
+      have h2 : ({l, l'} : Finset P.Loc) ⊆ Finset.univ.filter (fun l => F l ≠ 0) := by
+        intro x hx
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+        rcases hx with rfl | rfl <;> simpa
+      have := Finset.card_le_card h2
+      rw [Finset.card_pair (Ne.symm e)] at this
+      unfold Frag.nFaults at hF
+      omega
 
 end FTQCLean.Tower.Concrete
