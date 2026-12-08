@@ -69,6 +69,8 @@ import FTQCLean.FT.Threshold.SteaneScheduleBranches
 import FTQCLean.FT.Threshold.SteanePauliReduction
 import FTQCLean.FT.Threshold.SteaneWaitReduction
 import FTQCLean.FT.Threshold.SteaneFactoryPauliReduction
+import FTQCLean.FT.Threshold.SteaneBareReduction
+import FTQCLean.FT.Threshold.SteaneNestedReadNoise
 import FTQCLean.FT.Threshold.SteaneWiringCNOT
 import FTQCLean.FT.Threshold.SteaneWiringSites
 import FTQCLean.FT.Threshold.Threshold
