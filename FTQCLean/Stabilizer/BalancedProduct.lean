@@ -81,7 +81,7 @@ theorem permMat_mul_apply {k : ℕ} {ι : Type*} (f : C.Cell k ≃ C'.Cell k)
     simp [permMat, this]
   · intro h; exact absurd (Finset.mem_univ _) h
 
-theorem mul_permMat_apply {k : ℕ} {ι : Type*} [Fintype ι] (f : C.Cell k ≃ C'.Cell k)
+theorem mul_permMat_apply {k : ℕ} {ι : Type*} (f : C.Cell k ≃ C'.Cell k)
     (M : Matrix ι (C'.Cell k) F2) (a : ι) (c : C.Cell k) :
     (M * permMat f) a c = M a (f c) := by
   rw [Matrix.mul_apply, Finset.sum_eq_single (f c)]
@@ -196,6 +196,9 @@ theorem orbit_eq_iff {i : ℕ} {a b : C.Cell i} :
     A.orbit i a = A.orbit i b ↔ ∃ g : G, A.act i g a = b :=
   Quotient.eq
 
+@[simp] theorem orbit_out (i : ℕ) (q : A.Orbit i) : A.orbit i q.out = q :=
+  Quotient.out_eq q
+
 @[simp] theorem orbit_act (i : ℕ) (g : G) (a : C.Cell i) :
     A.orbit i (A.act i g a) = A.orbit i a :=
   (A.orbit_eq_iff.2 ⟨g⁻¹, A.act_inv_act i g a⟩)
@@ -240,9 +243,10 @@ noncomputable def sect (i : ℕ) : Matrix (C.Cell i) (A.Orbit i) F2 :=
 theorem proj_mul_sect (i : ℕ) : A.proj i * A.sect i = 1 := by
   ext q q'
   rw [Matrix.mul_apply, Finset.sum_eq_single q'.out]
-  · have h : A.orbit i q'.out = q' := Quotient.out_eq q'
-    simp only [proj, sect, Matrix.of_apply, Matrix.one_apply, h, mul_one]
-    exact if_congr eq_comm rfl rfl
+  · by_cases hq : q = q'
+    · subst hq
+      simp [proj, sect]
+    · simp [proj, sect, Ne.symm hq, hq]
   · intro a _ ha
     simp [sect, ha]
   · intro h; exact absurd (Finset.mem_univ _) h
@@ -251,8 +255,11 @@ theorem proj_mul_sect (i : ℕ) : A.proj i * A.sect i = 1 := by
 theorem proj_mul_d (i : ℕ) : A.quotientD i * A.proj (i + 1) = A.proj i * C.d i := by
   ext q b
   have h1 : (A.quotientD i * A.proj (i + 1)) q b = A.quotientD i q (A.orbit (i + 1) b) := by
-    simp only [proj, Matrix.mul_apply, Matrix.of_apply, mul_ite, mul_one, mul_zero,
-      Finset.sum_ite_eq', Finset.mem_univ, if_true]
+    rw [Matrix.mul_apply, Finset.sum_eq_single (A.orbit (i + 1) b)]
+    · simp [proj]
+    · intro q' _ hq'
+      simp [proj, Ne.symm hq']
+    · intro h; exact absurd (Finset.mem_univ _) h
   rw [h1, quotientD_mk]
   simp only [proj, Matrix.mul_apply, Matrix.of_apply, ite_mul, one_mul, zero_mul]
   rw [Finset.sum_filter]
@@ -299,7 +306,7 @@ theorem card_cell_eq_card_orbit_mul [Fintype G] (hA : A.IsFree) (i : ℕ) :
       Fintype.card {a : C.Cell i // A.orbit i a = q} = Fintype.card G := by
     intro q
     refine (Fintype.card_congr (Equiv.ofBijective
-      (fun g : G => (⟨A.act i g q.out, by rw [orbit_act]; exact Quotient.out_eq q⟩ :
+      (fun g : G => (⟨A.act i g q.out, by rw [orbit_act, orbit_out]⟩ :
         {a : C.Cell i // A.orbit i a = q})) ⟨fun g h hgh => ?_, fun a => ?_⟩)).symm
     · have hgh' : A.act i g q.out = A.act i h q.out := congrArg Subtype.val hgh
       have : A.act i (h⁻¹ * g) q.out = q.out := by
@@ -307,7 +314,7 @@ theorem card_cell_eq_card_orbit_mul [Fintype G] (hA : A.IsFree) (i : ℕ) :
       have h1 := hA i _ _ this
       rw [inv_mul_eq_one] at h1
       exact h1.symm
-    · have : A.orbit i q.out = A.orbit i a.1 := by rw [Quotient.out_eq]; exact a.2.symm
+    · have : A.orbit i q.out = A.orbit i a.1 := by rw [orbit_out]; exact a.2.symm
       obtain ⟨g, hg⟩ := A.orbit_eq_iff.1 this
       exact ⟨g, Subtype.ext hg⟩
   rw [← Fintype.card_congr (Equiv.sigmaFiberEquiv (A.orbit i)), Fintype.card_sigma]
@@ -382,12 +389,12 @@ theorem tensorBlock_act (g : G) (a b a' b' : ℕ) (x : C.Cell a) (y : D.Cell b)
   by_cases h1 : a' = a + 1 ∧ b' = b
   · obtain ⟨rfl, rfl⟩ := h1
     rw [BasedComplex.tensorBlock_succ_left]
-    simp only [Matrix.kroneckerMap_apply, Matrix.one_apply, (B.act b g).injective.eq_iff,
+    simp only [Matrix.kroneckerMap_apply, Matrix.one_apply, EmbeddingLike.apply_eq_iff_eq,
       A.d_act]
   · by_cases h2 : a' = a ∧ b' = b + 1
     · obtain ⟨rfl, rfl⟩ := h2
       rw [BasedComplex.tensorBlock_succ_right]
-      simp only [Matrix.kroneckerMap_apply, Matrix.one_apply, (A.act a g).injective.eq_iff,
+      simp only [Matrix.kroneckerMap_apply, Matrix.one_apply, EmbeddingLike.apply_eq_iff_eq,
         B.d_act]
     · rw [BasedComplex.tensorBlock_eq_zero C D h1 h2]
       rfl
@@ -398,14 +405,12 @@ left action `g ↦ (· g⁻¹)`, this is `g · (c, d) = (c g⁻¹, g d)`. -/
 def tensor : ComplexAction G (C.tensor D) where
   act k :=
     { toFun := A.tensorPerm B k
-      map_one' := by
-        ext c
-        rcases c with ⟨p, x, y⟩
-        simp [tensorPerm_apply]
-      map_mul' := fun g h => by
-        ext c
-        rcases c with ⟨p, x, y⟩
-        simp [tensorPerm_apply, act_mul_apply] }
+      map_one' := Equiv.ext fun c => by
+        simp only [tensorPerm, map_one]
+        rfl
+      map_mul' := fun g h => Equiv.ext fun c => by
+        simp only [tensorPerm, map_mul]
+        rfl }
   d_act k g c c' := by
     rcases c with ⟨⟨⟨a, b⟩, hab⟩, x, y⟩
     rcases c' with ⟨⟨⟨a', b'⟩, hab'⟩, x', y'⟩
@@ -455,6 +460,7 @@ theorem tensorBlock_swap (C D : BasedComplex) (a b a' b' : ℕ) (x : C.Cell a) (
     · rw [BasedComplex.tensorBlock_eq_zero C D h1 h2,
         BasedComplex.tensorBlock_eq_zero D C (fun h => h2 ⟨h.2, h.1⟩)
           (fun h => h1 ⟨h.2, h.1⟩)]
+      rfl
 
 /-- The exchange of factors is a cellular isomorphism `C ⊗ D ≅ D ⊗ C`. -/
 def tensorComm (C D : BasedComplex) : BasedComplex.CellIso (C.tensor D) (D.tensor C) where

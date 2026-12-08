@@ -135,6 +135,35 @@ theorem sum_conj_restrictLin (he : Function.Injective e) {D : Finset Q}
   simp only [← restrictLin_conjTranspose, ← restrictLin_mul he hD (hsupp _).conjTranspose,
     ← map_sum, hK, restrictLin_one he]
 
+omit [Fintype Q] [Fintype Q₁] [DecidableEq Q₁] in
+/-- **The restriction of an operator supported on the image of a set is supported on the set.** -/
+theorem restrictLin_isSupportedOn (he : Function.Injective e) {D : Finset Q₁}
+    {M : Matrix (Q → F2) (Q → F2) ℂ} (hM : ManyBody.IsSupportedOn M (D.image e)) :
+    ManyBody.IsSupportedOn (restrictLin e M) D := by
+  have hext : ∀ (σ τ : Q₁ → F2) (q : Q), q ∉ D.image e → (∀ v ∉ D, σ v = τ v) →
+      extendZero e σ q = extendZero e τ q := fun σ τ q hq h => by
+    by_cases hqe : q ∈ Set.range e
+    · obtain ⟨v, rfl⟩ := hqe
+      rw [extendZero_apply he, extendZero_apply he]
+      exact h v fun hv => hq (Finset.mem_image_of_mem e hv)
+    · rw [extendZero_apply_of_notMem _ hqe, extendZero_apply_of_notMem _ hqe]
+  refine ⟨fun σ τ ⟨v, hv, hne⟩ => hM.1 _ _ ⟨e v, fun h => hv ?_, ?_⟩, fun σ τ σ' τ' h1 h2 h3 h4 =>
+    hM.2 _ _ _ _ ?_ ?_ (fun q hq => hext σ τ q hq h3) fun q hq => hext σ' τ' q hq h4⟩
+  · obtain ⟨w, hw, hwv⟩ := Finset.mem_image.1 h
+    exact he hwv ▸ hw
+  · change extendZero e σ (e v) ≠ extendZero e τ (e v)
+    rwa [extendZero_apply he, extendZero_apply he]
+  · intro q hq
+    obtain ⟨w, hw, rfl⟩ := Finset.mem_image.1 hq
+    change extendZero e σ (e w) = extendZero e σ' (e w)
+    rw [extendZero_apply he, extendZero_apply he]
+    exact h1 w hw
+  · intro q hq
+    obtain ⟨w, hw, rfl⟩ := Finset.mem_image.1 hq
+    change extendZero e τ (e w) = extendZero e τ' (e w)
+    rw [extendZero_apply he, extendZero_apply he]
+    exact h2 w hw
+
 end Restrict
 
 /-! ### Trace preservation of circuits with records -/
@@ -336,7 +365,315 @@ theorem sum_conjTranspose_contractX :
     exact star_hadRow_mul_hadRow_sum _ _
   · simp only [h, ↓reduceIte, Matrix.one_apply, ht, false_and]
 
+/-- Sums over the basis states of data and ancilla. -/
+theorem sum_sumElim {α : Type*} [AddCommMonoid α] (F : (ι ⊕ κ → F2) → α) :
+    ∑ t, F t = ∑ d, ∑ c, F (Sum.elim d c) := by
+  rw [← (Equiv.sumArrowEquivProdArrow ι κ F2).symm.sum_comp, Fintype.sum_prod_type]
+  rfl
+
+theorem CtrlLayer.mat_apply (L : CtrlLayer ι κ) (d c d' c') :
+    L.mat (Sum.elim d c) (Sum.elim d' c') =
+      if c = c' then Pauli.toMatrix (L.word c) d d' else 0 := by
+  have h := L.mat_mulVec_sumElim (Pi.single (Sum.elim d' c') 1) d c
+  rw [Matrix.mulVec_single_one] at h
+  rw [show L.mat (Sum.elim d c) (Sum.elim d' c') = L.mat.col (Sum.elim d' c') (Sum.elim d c)
+    from rfl, h]
+  have hg : (fun d'' => (Pi.single (Sum.elim d' c') (1 : ℂ) : (ι ⊕ κ → F2) → ℂ)
+      (Sum.elim d'' c)) = if c = c' then Pi.single d' 1 else 0 := by
+    funext d''
+    by_cases hc : c = c'
+    · simp [Pi.single_apply, sumElim_eq_sumElim_iff, hc]
+    · simp [sumElim_eq_sumElim_iff, hc]
+  rw [hg]
+  by_cases hc : c = c'
+  · simp only [hc, ↓reduceIte, Matrix.mulVec_single_one]
+    rfl
+  · simp only [hc, ↓reduceIte, Matrix.mulVec_zero, Pi.zero_apply]
+
+/-- **The controlled layer is unitary.** -/
+theorem CtrlLayer.conjTranspose_mat_mul (L : CtrlLayer ι κ) : (L.mat)ᴴ * L.mat = 1 := by
+  ext t t'
+  rw [eq_sumElim t, eq_sumElim t']
+  generalize (fun i => t (Sum.inl i)) = d
+  generalize (fun k => t (Sum.inr k)) = c
+  generalize (fun i => t' (Sum.inl i)) = d'
+  generalize (fun k => t' (Sum.inr k)) = c'
+  rw [Matrix.mul_apply, sum_sumElim, Finset.sum_comm]
+  simp only [conjTranspose_apply, CtrlLayer.mat_apply, apply_ite (star : ℂ → ℂ), star_zero,
+    ite_mul, zero_mul, mul_ite, mul_zero, Finset.sum_ite_irrel, Finset.sum_const_zero,
+    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, Matrix.one_apply, sumElim_eq_sumElim_iff]
+  by_cases hc : c' = c
+  · subst hc
+    have hu := Matrix.mem_unitaryGroup_iff'.1 (Pauli.toMatrix_mem_unitaryGroup (L.word c'))
+    rw [Matrix.star_eq_conjTranspose] at hu
+    have := congrFun (congrFun hu d) d'
+    rw [Matrix.mul_apply, Matrix.one_apply] at this
+    simpa only [and_true, ↓reduceIte, conjTranspose_apply] using this
+  · simp only [hc, Ne.symm hc, and_false, ↓reduceIte]
+
+omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
+theorem embedX_sumElim (ζ : (κ → F2) → ℂ) (x d : ι → F2) (b : κ → F2) :
+    embedX ζ (Sum.elim x b) d = if x = d then ζ b else 0 :=
+  rfl
+
+/-- **Attaching the ancilla multiplies the norm by that of the ancilla state.** -/
+theorem conjTranspose_embedX_mul (ζ : (κ → F2) → ℂ) :
+    (embedX (ι := ι) ζ)ᴴ * embedX ζ = (star ζ ⬝ᵥ ζ) • (1 : Matrix (ι → F2) (ι → F2) ℂ) := by
+  ext d d'
+  have key : ∀ x b, star (embedX ζ (Sum.elim x b) d) * embedX ζ (Sum.elim x b) d' =
+      if x = d then (if x = d' then star (ζ b) * ζ b else 0) else 0 := fun x b => by
+    rw [embedX_sumElim, embedX_sumElim]
+    split_ifs <;> simp
+  rw [Matrix.mul_apply, sum_sumElim]
+  simp only [conjTranspose_apply, key, Finset.sum_ite_irrel, Finset.sum_const_zero,
+    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, Matrix.smul_apply, Matrix.one_apply,
+    smul_eq_mul, dotProduct, Pi.star_apply]
+  split_ifs <;> simp
+
 end StepPieces
+
+/-! ### Trace preservation of one step -/
+
+section StepTP
+
+variable {ι κ Lc : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype Lc] [DecidableEq Lc]
+
+/-- **A trace-preserving preparation circuit**: for trace-preserving CP maps at its locations
+(supported on their qubits) the prepared states, over all choices of Kraus operators, have total
+squared norm one. -/
+def IsTPPrep (Pc : LocGadget κ Lc ((κ → F2) → ℂ)) : Prop :=
+  ∀ (A : Lc → Type) [∀ l, Fintype (A l)] (K : ∀ l, A l → Matrix (κ → F2) (κ → F2) ℂ),
+    (∀ l, ∑ a, (K l a)ᴴ * K l a = 1) →
+    (∀ l a, ManyBody.IsSupportedOn (K l a) (Pc.supp l)) →
+    ∑ a : (∀ l, A l), star (Pc.krausOp K a) ⬝ᵥ Pc.krausOp K a = 1
+
+omit [Fintype Lc] [DecidableEq Lc] in
+theorem stepGadget_krausOp (L : CtrlLayer ι κ) (pos : κ → ι)
+    (Pc : LocGadget κ Lc ((κ → F2) → ℂ)) (r : κ → F2) (A : StepLoc Lc κ → Type)
+    (K : ∀ l, A l → Matrix (ι ⊕ κ → F2) (ι ⊕ κ → F2) ℂ) (a : ∀ l, A l) :
+    (stepGadget L pos Pc r).krausOp K a =
+      contractX r * (prodML κ _ (fun k => K (Sum.inr (Sum.inr k)) (a (Sum.inr (Sum.inr k)))) *
+        1 * (prodML κ _ (fun k => K (Sum.inr (Sum.inl k)) (a (Sum.inr (Sum.inl k)))) * L.mat)) *
+        embedX (Pc.eval fun l => restrictLin Sum.inr (K (Sum.inl l) (a (Sum.inl l)))) := by
+  simp only [LocGadget.krausOp, stepGadget, mlSumElim_apply, seqBilQ, LinearMap.flip_apply,
+    LinearMap.mul_apply', layerQ, LinearMap.compMultilinearMap_apply, LinearMap.mulRight_apply,
+    stepBil, LinearMap.mk₂_apply, MultilinearMap.compLinearMap_apply]
+
+/-- **Trace preservation of one step**, over all records of its readout. -/
+theorem isTPGadget_step (L : CtrlLayer ι κ) (pos : κ → ι) (Pc : LocGadget κ Lc ((κ → F2) → ℂ))
+    (hPc : IsTPPrep Pc) : IsTPGadget fun r : κ → F2 => stepGadget L pos Pc r := by
+  intro A _ K hK hS
+  simp only [stepGadget_krausOp]
+  set ζ : (∀ l, A l) → (κ → F2) → ℂ :=
+    fun a => Pc.eval fun l => restrictLin Sum.inr (K (Sum.inl l) (a (Sum.inl l)))
+  set U : (∀ l, A l) → Matrix (ι ⊕ κ → F2) (ι ⊕ κ → F2) ℂ := fun a =>
+    prodML κ _ (fun k => K (Sum.inr (Sum.inr k)) (a (Sum.inr (Sum.inr k)))) * 1 *
+      (prodML κ _ (fun k => K (Sum.inr (Sum.inl k)) (a (Sum.inr (Sum.inl k)))) * L.mat)
+  -- the readout
+  have h1 : ∑ r : κ → F2, ∑ a : (∀ l, A l), (contractX r * U a * embedX (ι := ι) (ζ a))ᴴ *
+      (contractX r * U a * embedX (ζ a)) =
+      ∑ a : (∀ l, A l), (U a * embedX (ι := ι) (ζ a))ᴴ * (U a * embedX (ζ a)) := by
+    rw [Finset.sum_comm]
+    simp only [Matrix.mul_assoc (contractX _)]
+    exact sum_conj_mul_of_tp (fun a => U a * embedX (ζ a)) (fun _ r => contractX r)
+      fun _ => sum_conjTranspose_contractX
+  rw [h1]
+  -- split the Kraus indices
+  rw [← (Equiv.sumPiEquivProdPi A).symm.sum_comp, Fintype.sum_prod_type]
+  -- the layers
+  have hU : ∀ a₁ : (∀ l, A (Sum.inl l)), ∑ a₂ : (∀ l, A (Sum.inr l)),
+      (U ((Equiv.sumPiEquivProdPi A).symm (a₁, a₂)))ᴴ *
+        U ((Equiv.sumPiEquivProdPi A).symm (a₁, a₂)) = 1 := fun a₁ => by
+    rw [← (Equiv.sumPiEquivProdPi fun l => A (Sum.inr l)).symm.sum_comp, Fintype.sum_prod_type]
+    have hM := sum_conj_prodML (fun k => A (Sum.inr (Sum.inr k)))
+      (fun k => K (Sum.inr (Sum.inr k))) fun k => hK _
+    have hG := sum_conj_prodML (fun k => A (Sum.inr (Sum.inl k)))
+      (fun k => K (Sum.inr (Sum.inl k))) fun k => hK _
+    have h2 := sum_conj_mul_of_tp
+      (fun b : (∀ k, A (Sum.inr (Sum.inl k))) =>
+        prodML κ _ (fun k => K (Sum.inr (Sum.inl k)) (b k)) * L.mat)
+      (fun _ (b : ∀ k, A (Sum.inr (Sum.inr k))) =>
+        prodML κ _ (fun k => K (Sum.inr (Sum.inr k)) (b k)) * 1)
+      fun _ => by simpa only [Matrix.mul_one] using hM
+    refine Eq.trans ?_ (h2.trans ?_)
+    · rfl
+    · calc _ = (L.mat)ᴴ * (∑ b : (∀ k, A (Sum.inr (Sum.inl k))),
+            (prodML κ _ fun k => K (Sum.inr (Sum.inl k)) (b k))ᴴ *
+              prodML κ _ fun k => K (Sum.inr (Sum.inl k)) (b k)) * L.mat := by
+            rw [Matrix.mul_sum, Matrix.sum_mul]
+            refine Finset.sum_congr rfl fun b _ => ?_
+            simp only [conjTranspose_mul, Matrix.mul_assoc]
+        _ = 1 := by rw [hG, Matrix.mul_one, CtrlLayer.conjTranspose_mat_mul]
+  have h3 : ∀ a₁ : (∀ l, A (Sum.inl l)), ∑ a₂ : (∀ l, A (Sum.inr l)),
+      (U ((Equiv.sumPiEquivProdPi A).symm (a₁, a₂)) *
+        embedX (ι := ι) (ζ ((Equiv.sumPiEquivProdPi A).symm (a₁, a₂))))ᴴ *
+      (U ((Equiv.sumPiEquivProdPi A).symm (a₁, a₂)) *
+        embedX (ζ ((Equiv.sumPiEquivProdPi A).symm (a₁, a₂)))) =
+      (star (Pc.krausOp (fun l => restrictLin Sum.inr ∘ K (Sum.inl l)) a₁) ⬝ᵥ
+        Pc.krausOp (fun l => restrictLin Sum.inr ∘ K (Sum.inl l)) a₁) • 1 := fun a₁ => by
+    have hζ : ∀ a₂ : (∀ l, A (Sum.inr l)), ζ ((Equiv.sumPiEquivProdPi A).symm (a₁, a₂)) =
+        Pc.krausOp (fun l => restrictLin Sum.inr ∘ K (Sum.inl l)) a₁ := fun _ => rfl
+    simp only [hζ]
+    set E := embedX (ι := ι) (Pc.krausOp (fun l => restrictLin Sum.inr ∘ K (Sum.inl l)) a₁)
+    calc _ = Eᴴ * (∑ a₂ : (∀ l, A (Sum.inr l)), (U ((Equiv.sumPiEquivProdPi A).symm (a₁, a₂)))ᴴ *
+          U ((Equiv.sumPiEquivProdPi A).symm (a₁, a₂))) * E := by
+          rw [Matrix.mul_sum, Matrix.sum_mul]
+          refine Finset.sum_congr rfl fun b _ => ?_
+          simp only [conjTranspose_mul, Matrix.mul_assoc]
+      _ = _ := by rw [hU, Matrix.mul_one, conjTranspose_embedX_mul]
+  simp only [h3, ← Finset.sum_smul]
+  rw [hPc (fun l => A (Sum.inl l)) _ (fun l => ?_) (fun l a => ?_), one_smul]
+  · exact sum_conj_restrictLin Sum.inr_injective (D := (Pc.supp l).image Sum.inr)
+      (fun q hq => by
+        obtain ⟨w, _, rfl⟩ := Finset.mem_image.1 hq
+        exact ⟨w, rfl⟩) _ (hK _) fun a => hS 0 (Sum.inl l) a
+  · exact restrictLin_isSupportedOn Sum.inr_injective (hS 0 (Sum.inl l) a)
+
+end StepTP
+
+/-! ### Trace preservation of the correction and of the Shor EC circuit -/
+
+section ShorTP
+
+variable {ι κ Lc : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype Lc] [DecidableEq Lc]
+
+/-- **Trace preservation of the transversal correction.** -/
+theorem isTPGadget_corr (D : Symp ι F2) :
+    IsTPGadget fun _ : Unit => corrGadget (κ := κ) D := by
+  intro A _ K hK hS
+  have hrest : ∀ i, ∑ a, (restrictLin Sum.inl (K i a))ᴴ * restrictLin Sum.inl (K i a) = 1 :=
+    fun i => sum_conj_restrictLin Sum.inl_injective (D := {Sum.inl i})
+      (fun q hq => by rw [Finset.mem_singleton.1 hq]; exact ⟨i, rfl⟩) _ (hK i)
+      fun a => hS () i a
+  have hprod := sum_conj_prodML A (fun i a => restrictLin Sum.inl (K i a)) hrest
+  have hu : (Pauli.toMatrix (GenPauli.ofSymp D))ᴴ * Pauli.toMatrix (GenPauli.ofSymp D) = 1 := by
+    have h := Matrix.mem_unitaryGroup_iff'.1 (Pauli.toMatrix_mem_unitaryGroup (GenPauli.ofSymp D))
+    rwa [Matrix.star_eq_conjTranspose] at h
+  rw [Fintype.sum_unique]
+  simp only [LocGadget.krausOp, corrGadget, LinearMap.compMultilinearMap_apply,
+      LinearMap.mulRight_apply, MultilinearMap.compLinearMap_apply, conjTranspose_mul]
+  calc _ = (Pauli.toMatrix (GenPauli.ofSymp D))ᴴ * (∑ a : (∀ i, A i),
+        (prodML ι _ fun i => restrictLin Sum.inl (K i (a i)))ᴴ *
+          prodML ι _ fun i => restrictLin Sum.inl (K i (a i))) *
+        Pauli.toMatrix (GenPauli.ofSymp D) := by
+        rw [Matrix.mul_sum, Matrix.sum_mul]
+        refine Finset.sum_congr rfl fun a _ => ?_
+        simp only [Matrix.mul_assoc]
+    _ = 1 := by rw [hprod, Matrix.mul_one, hu]
+
+/-- **Trace preservation of the Shor EC circuit**: with a trace-preserving cat preparation and
+trace-preserving CP maps at all locations, the Kraus operators of the noisy circuit over all
+records of the cat readouts form a trace-preserving family. -/
+theorem isTPGadget_shor (L : ℕ → CtrlLayer ι κ) (C : ℕ → CatCircuit ι κ)
+    (Pc : LocGadget κ Lc ((κ → F2) → ℂ)) (hPc : IsTPPrep Pc) (m : ℕ)
+    (δ : (Fin m → F2) → Symp ι F2) (t N : ℕ) :
+    IsTPGadget fun p : (Fin N → Fin m → κ → F2) × Unit =>
+      shorCircuit L C Pc m δ t N fun i => extRec (extRec p.1 i) := by
+  have hR : ∀ _ : ℕ, IsTPGadget fun ρr : Fin m → κ → F2 => roundGadget L C Pc m (extRec ρr) :=
+    fun _ => isTPGadget_seq (fun j r => stepGadget (L j) (C j).pos Pc r)
+      (fun j => isTPGadget_step (L j) (C j).pos Pc hPc) m
+  have hS := isTPGadget_seq (fun (_ : ℕ) (ρr : Fin m → κ → F2) =>
+    roundGadget L C Pc m (extRec ρr)) hR N
+  exact IsTPGadget.then (T₂ := Unit) (A := fun ρ' : Fin N → Fin m → κ → F2 =>
+    seqGadget (fun i => roundGadget L C Pc m (extRec (extRec ρ' i))) N)
+    (B := fun ρ' _ => corrGadget (δ (agreed N t (recSynd m fun i => extRec (extRec ρ' i)))))
+    hS fun _ => isTPGadget_corr _
+
+end ShorTP
+
+/-! ### The Shor EC circuit as a gadget -/
+
+section ShorGadget
+
+variable {ι κ Lc lam κs : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype Lc] [DecidableEq Lc] [Fintype lam] [DecidableEq lam]
+
+/-- A trace-preserving family has a member. -/
+theorem nonempty_of_sum_conj_eq_one {A : Type*} [Fintype A]
+    {K : A → Matrix (ι → F2) (ι → F2) ℂ} (h : ∑ a, (K a)ᴴ * K a = 1) : Nonempty A := by
+  by_contra hA
+  rw [not_nonempty_iff] at hA
+  rw [Finset.univ_eq_empty, Finset.sum_empty] at h
+  have := congrFun (congrFun h 0) 0
+  simp at this
+
+/-- **The Kraus operators of CP faults act on the qubits of their locations**, as soon as every
+location has a Kraus operator. -/
+theorem isSupportedOn_of_isKrausFault {Q Loc W : Type*} [Fintype Q] [DecidableEq Q]
+    [AddCommMonoid W] [Module ℂ W] [DecidableEq Loc] {G : LocGadget Q Loc W} {Φ : Finset Loc}
+    {A : Loc → Type*} {K : ∀ l, A l → Matrix (Q → F2) (Q → F2) ℂ} (hK : G.IsKrausFault Φ K)
+    (hne : ∀ l, Nonempty (A l)) (l : Loc) (x : A l) :
+    ManyBody.IsSupportedOn (K l x) (G.supp l) := by
+  have h := hK (Function.update (fun l' => Classical.choice (hne l')) l x)
+  by_cases hl : l ∈ Φ
+  · simpa only [Function.update_self] using h.1 l hl
+  · have h2 := h.2 l hl
+    simp only [Function.update_self] at h2
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 h2
+    rw [← hc]
+    exact (ManyBody.isSupportedOn_one _).smul c
+
+set_option synthInstance.maxSize 256 in
+/-- **The Shor EC gadget** (Gottesman, Sections 12.2.1–12.2.2; Trivedi, NAT3045 (2026), Part 3,
+§2.2): with `σ ()` faults, its Kraus families are indexed by the records `ρ` of all cat readouts
+and a choice `a` of a Kraus operator at every location, and are the families
+`(ρ, a) ↦ K_{ρ, a}` of the noisy Shor EC circuit for a fault path `Φ` of `σ ()` locations
+carrying trace-preserving CP maps (Kraus operators `K l`), the same for all records. -/
+def shorGadget (L : ℕ → CtrlLayer ι κ) (C : ℕ → CatCircuit ι κ)
+    (Pc : LocGadget κ Lc ((κ → F2) → ℂ)) (m : ℕ) (δ : (Fin m → F2) → Symp ι F2) (t N : ℕ)
+    (A : SeqLoc (SeqLoc (StepLoc Lc κ) m) N ⊕ ι → Type) [∀ l, Fintype (A l)] :
+    FT.Gadget (Unit → ℕ) (ι → F2) (ι → F2) ((Fin N → Fin m → κ → F2) × ∀ l, A l) :=
+  fun σ => {W | ∃ (Φ : Finset (SeqLoc (SeqLoc (StepLoc Lc κ) m) N ⊕ ι))
+    (K : ∀ l, A l → Matrix (ι ⊕ κ → F2) (ι ⊕ κ → F2) ℂ), Φ.card = σ () ∧
+    (∀ l, ∑ a, (K l a)ᴴ * K l a = 1) ∧
+    (∀ ρ : Fin N → Fin m → κ → F2,
+      (shorCircuit L C Pc m δ t N fun i => extRec (extRec ρ i)).IsKrausFault Φ K) ∧
+    W = fun c => (shorCircuit L C Pc m δ t N fun i => extRec (extRec c.1 i)).krausOp K c.2}
+
+set_option synthInstance.maxSize 256 in
+/-- **The Shor EC gadget is trace preserving** when its cat preparation is. -/
+theorem shorGadget_tp {L : ℕ → CtrlLayer ι κ} {C : ℕ → CatCircuit ι κ}
+    {Pc : LocGadget κ Lc ((κ → F2) → ℂ)} (hTPc : IsTPPrep Pc) {m : ℕ}
+    {δ : (Fin m → F2) → Symp ι F2} {t N : ℕ}
+    {A : SeqLoc (SeqLoc (StepLoc Lc κ) m) N ⊕ ι → Type} [∀ l, Fintype (A l)] (σ : Unit → ℕ)
+    {W : (Fin N → Fin m → κ → F2) × (∀ l, A l) → Matrix (ι → F2) (ι → F2) ℂ}
+    (hW : W ∈ shorGadget L C Pc m δ t N A σ) : ∑ c, (W c)ᴴ * W c = 1 := by
+  obtain ⟨Φ, K, -, hK, hKF, rfl⟩ := hW
+  have hne : ∀ l, Nonempty (A l) := fun l => nonempty_of_sum_conj_eq_one (hK l)
+  have h := isTPGadget_shor L C Pc hTPc m δ t N A K hK
+    fun p l a => isSupportedOn_of_isKrausFault (hKF p.1) hne l a
+  rw [Fintype.sum_prod_type] at h ⊢
+  simpa only [Fintype.sum_unique] using h
+
+set_option synthInstance.maxSize 256 in
+/-- **Theorem 12.3 for the Shor EC gadget, as the conditions (EC-A) and (EC-B) on channels**
+(Trivedi, NAT3045 (2026), Part 3, §2.2; Gottesman, Theorem 12.3 and Definitions 10.17–10.18):
+under the hypotheses of `shorCircuit_hilbert_isFTECH` and a trace-preserving cat preparation,
+the Shor EC gadget is a `t`-fault-tolerant error correction gadget for the code register of
+every frame of least weight. -/
+theorem shorGadget_isFTEC [Fintype κs] [DecidableEq κs]
+    {S : StabCode ι} {L : ℕ → CtrlLayer ι κ} {C : ℕ → CatCircuit ι κ}
+    (hLC : ∀ j k, ((L j).op k).toSymp = push (C j).pos (mask (Pi.single k 1) (C j).ctrl))
+    (hS : ∀ j, (L j).word (fun _ => 1) ∈ S) {m t N : ℕ} {δ : (Fin m → F2) → Symp ι F2}
+    (hM : Submodule.span F2 (Set.range fun j : Fin m => (C j).pauli) = S.hat)
+    (hd : S.DistGE (2 * t + 1)) (hN : (t + 1) * (t + 1) ≤ N)
+    (hδ : IsSympDecoder (fun j : Fin m => (C j).pauli) t δ) {Φc : Type*} {Gc : PrepGadget κ Φc}
+    (hGc : ∀ φ, Gc.faults φ ≤ t → Decodes (catHat κ) (Gc.faults φ) (Gc.out φ) 0)
+    {Pc : LocGadget κ Lc ((κ → F2) → ℂ)}
+    (hPc : ∀ (Ψ : Finset Lc) (Pf : Lc → Pauli κ), Pc.IsPauliFault Ψ Pf →
+      RealizesPrep Gc Ψ.card (subState (catCode κ)) (Pc.pauliBranch Pf))
+    (hTPc : IsTPPrep Pc) (F : S.Frame lam κs) (z : F.toLogicalFrame.ZeroState)
+    (hMin : F.IsMinWeight) (A : SeqLoc (SeqLoc (StepLoc Lc κ) m) N ⊕ ι → Type)
+    [∀ l, Fintype (A l)] :
+    FT.IsFTEC t (F.codeReg z) (shorGadget L C Pc m δ t N A) := by
+  refine FT.isFTEC_of_isFTECH F z (fun σ W hW c => ?_) fun σ W hW => shorGadget_tp hTPc σ hW
+  obtain ⟨Φ, K, hΦ, -, hKF, rfl⟩ := hW
+  rw [← hΦ]
+  exact shorCircuit_hilbert_isFTECH hLC hS hM hd hN hδ hGc hPc F z hMin _ (hKF c.1) c.2
+
+end ShorGadget
 
 end AncCircuit
 

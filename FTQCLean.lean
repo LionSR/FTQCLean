@@ -90,6 +90,7 @@ import FTQCLean.Codes.Quantum.GHZ
 import FTQCLean.Codes.Quantum.HammingFamily
 import FTQCLean.Codes.Quantum.KnillC4C6
 import FTQCLean.Codes.Quantum.MagicFactories
+import FTQCLean.Codes.Quantum.MagicPolytope
 import FTQCLean.Codes.Quantum.MagicTwirl
 import FTQCLean.Codes.Quantum.Planar
 import FTQCLean.Codes.Quantum.PlanarBoundaries
@@ -374,6 +375,7 @@ import FTQCLean.FT.Counting.OrderedFaultExpansion
 import FTQCLean.FT.Counting.Peierls
 import FTQCLean.FT.Counting.RectangleExpansion
 import FTQCLean.FT.Counting.RectangleOrdering
+import FTQCLean.FT.Counting.RelativeCyclePeierls
 import FTQCLean.FT.Counting.SurfaceSeamThreshold
 import FTQCLean.FT.Counting.ToricCircuitThreshold
 import FTQCLean.FT.Counting.ToricCircuitWitness
@@ -680,10 +682,13 @@ import FTQCLean.FT.Tower.CompileWellFormed
 import FTQCLean.FT.Tower.DelayedMeasurement
 import FTQCLean.FT.Tower.EffectiveFrame
 import FTQCLean.FT.Tower.ErrorCorrection
+import FTQCLean.FT.Tower.FaultSets
 import FTQCLean.FT.Tower.FrameGadget
 import FTQCLean.FT.Tower.FrameReduction
 import FTQCLean.FT.Tower.GadgetTower
 import FTQCLean.FT.Tower.HadamardNoGo
+import FTQCLean.FT.Tower.LevelTower
+import FTQCLean.FT.Tower.LevelTower.Steane
 import FTQCLean.FT.Tower.Locality
 import FTQCLean.FT.Tower.Measurement
 import FTQCLean.FT.Tower.Noiseless.Construct
@@ -849,6 +854,7 @@ import FTQCLean.Stabilizer.BPT.Correctable
 import FTQCLean.Stabilizer.BPT.Lattice
 import FTQCLean.Stabilizer.BPT.Tradeoff
 import FTQCLean.Stabilizer.BaconShorExtraction
+import FTQCLean.Stabilizer.BalancedLifted
 import FTQCLean.Stabilizer.BalancedProduct
 import FTQCLean.Stabilizer.Basic
 import FTQCLean.Stabilizer.BivariateBicycle
@@ -901,6 +907,7 @@ import FTQCLean.Stabilizer.Hilbert.Encoder
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
 import FTQCLean.Stabilizer.Hilbert.Sectors
 import FTQCLean.Stabilizer.Homological
+import FTQCLean.Stabilizer.InterleavedConcatenation
 import FTQCLean.Stabilizer.LCEquivalence
 import FTQCLean.Stabilizer.LocalComplementation
 import FTQCLean.Stabilizer.Logical
