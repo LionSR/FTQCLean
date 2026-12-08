@@ -128,12 +128,8 @@ noncomputable def live (n : ℕ) : Finset I := ((coordinates I).take n).toFinset
 abbrev Partial (n : ℕ) := {i : I // i ∈ live n} → ZMod p
 
 /-- Allocate precisely the missing sites in their blank basis state. -/
-noncomputable def extendBlank (n : ℕ) : Partial (I := I) p n ↪ W where
-  toFun x i := if h : i ∈ live n then x ⟨i, h⟩ else 0
-  inj' := by
-    intro x y h
-    funext i
-    simpa [i.2] using congrFun h i.1
+noncomputable def extendBlank (n : ℕ) : Partial (I := I) p n ↪ W :=
+  BlankAllocation.appendZero (fun i : I => i ∈ live n)
 
 private theorem extendBlank_apply (n : ℕ) (x : Partial (I := I) p n) (i : I) :
     extendBlank p n x i = if h : i ∈ live n then x ⟨i, h⟩ else 0 := rfl
@@ -240,16 +236,11 @@ noncomputable def Cut.waitColumn {e : Fin d ↪ I} {gs : List (FeedbackGate I p)
 private theorem extendBlank_update_zero (n : ℕ) (s : {i : I // i ∈ live n}) (a : ZMod p) :
     extendBlank p n (Function.update (0 : Partial (I := I) p n) s a) =
       Function.update (0 : W) s.val a := by
-  funext i
-  rw [extendBlank_apply]
-  by_cases hi : i = s.val
-  · subst i
-    simp [s.2]
-  · by_cases hl : i ∈ live n
-    · have hsub : (⟨i, hl⟩ : {j : I // j ∈ live n}) ≠ s :=
-        fun eq => hi (congrArg Subtype.val eq)
-      simp [hl, Function.update_of_ne hi, Function.update_of_ne hsub]
-    · simp [hl, Function.update_of_ne hi]
+  have h := BlankAllocation.appendZero_update (fun i : I => i ∈ live n)
+    (0 : Partial (I := I) p n) s a
+  change extendBlank p n (Function.update (0 : Partial (I := I) p n) s a) =
+    Function.update (extendBlank p n 0) s.val a at h
+  simpa only [extendBlank_zero] using h
 
 /-- A wait on an allocated dit has the same full output column as
 applying that operator at the start of the seed layer. -/
@@ -422,13 +413,9 @@ def Tick.touches {e : Fin d ↪ I} {gs : List (FeedbackGate I p)} :
   | .seed t, i => i = (seedSites e)[t.val]
   | .fill t, i => i ∈ gs[t.val].addressed.ports
 
-/-- During an initializer tick, the idle sites are exactly the
-previously allocated sites. The new site is the active port. -/
-theorem Tick.allocation_idle_iff {e : Fin d ↪ I} {gs : List (FeedbackGate I p)}
-    (n : Fin (coordinates I).length) (s : I) :
-    let t := Tick.allocate (p := p) (e := e) (gs := gs) n
-    (t.cut p).Live p s ∧ ¬ t.touches p s ↔ s ∈ live n.val := by
-  change s ∈ live (n.val + 1) ∧ s ≠ (coordinates I)[n.val] ↔ s ∈ live n.val
+/-- The current initializer is the unique site added to the live prefix. -/
+theorem mem_live_succ_and_ne_iff (n : Fin (coordinates I).length) (s : I) :
+    s ∈ live (n.val + 1) ∧ s ≠ (coordinates I)[n.val] ↔ s ∈ live n.val := by
   have ht := List.take_succ_eq_append_getElem n.isLt
   have hn : (coordinates I).Nodup := Finset.nodup_toList _
   have hp := hn.sublist ((coordinates I).take_sublist (n.val + 1))
@@ -438,6 +425,14 @@ theorem Tick.allocation_idle_iff {e : Fin d ↪ I} {gs : List (FeedbackGate I p)
   simp only [List.mem_toFinset, ht, List.mem_append, List.mem_singleton]
   exact ⟨fun ⟨h, hne⟩ => h.resolve_right hne,
     fun h => ⟨Or.inl h, fun eq => hdisj s h _ (by simp) eq⟩⟩
+
+/-- During an initializer tick, the idle sites are exactly the
+previously allocated sites. The new site is the active port. -/
+theorem Tick.allocation_idle_iff {e : Fin d ↪ I} {gs : List (FeedbackGate I p)}
+    (n : Fin (coordinates I).length) (s : I) :
+    let t := Tick.allocate (p := p) (e := e) (gs := gs) n
+    (t.cut p).Live p s ∧ ¬ t.touches p s ↔ s ∈ live n.val :=
+  mem_live_succ_and_ne_iff n s
 
 /-- The same block traversal as the native schedule. Completion is
 ordered by actual list position, with no assumed numeric ordering. -/
