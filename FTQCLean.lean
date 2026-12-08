@@ -11,6 +11,7 @@ import FTQCLean.Classical.ReedMuller.Basic
 import FTQCLean.Classical.ReedMuller.Distance
 import FTQCLean.Classical.ReedSolomon
 import FTQCLean.Classical.Singleton
+import FTQCLean.Classical.Tanner
 import FTQCLean.Clifford.Circuit
 import FTQCLean.Clifford.Encoding
 import FTQCLean.Clifford.Frame
@@ -50,6 +51,7 @@ import FTQCLean.ForMathlib.Coding.RankCertificate
 import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
 import FTQCLean.ForMathlib.Combinatorics.BinomialTail
 import FTQCLean.ForMathlib.Combinatorics.ConnectedSetCount
+import FTQCLean.ForMathlib.Combinatorics.ExpanderMixing
 import FTQCLean.ForMathlib.Combinatorics.Krawtchouk
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
