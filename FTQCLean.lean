@@ -141,6 +141,7 @@ import FTQCLean.FT.Threshold.NoisyCircuit
 import FTQCLean.FT.Threshold.ProfiledReduction
 import FTQCLean.FT.Threshold.ReplacementBudget
 import FTQCLean.FT.Threshold.StarCorrect
+import FTQCLean.FT.Threshold.SteaneBareLevel
 import FTQCLean.FT.Threshold.SteaneBareReduction
 import FTQCLean.FT.Threshold.SteaneBathCrossing
 import FTQCLean.FT.Threshold.SteaneBoundaryOwnership
