@@ -1,0 +1,79 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\setlength{\emergencystretch}{14pt}
+
+\title{Column-supported extraction faults in polynomial recovery}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+The copy SUMs of the repeated extraction schedule in published
+\S\S4.10--4.12~\cite{abo} meet one data wire and one report wire at
+a common coordinate. A fault can spread across later report blocks
+in that column. The union of columns at the original faulty SUMs is
+closed under every later extraction gate. The exact chronological
+replacement product is therefore a supported output factor times the
+ideal extraction. This applies to any number of replacements and
+includes arbitrary local matrices at the original two-port locations.
+
+For a Weyl term in that output factor, write \(a\) for the data shift,
+\(b_j\) for the shift of report \(j\), and \(s\) for the data phase label.
+For an input codeword \(c\) and a known incoming dit shift \(e\),
+reindex the supplied uniform targets as \(t_j-c\). The complete ideal
+extraction gives data \(c+e\) and report words \(t_j+e\) before the Weyl.
+After the Weyl the observed report is \(t_j+e+b_j\).
+Its exact phase factors into the data character \(\chi(s\cdot c)\)
+and a scalar depending on the recentered targets and the fixed
+offset. The latter remains part of the joint output amplitude.
+
+Each report's shift \(b_j\) is supported on the extraction column set
+\(D\). The exact worst-case weight of \(e+b_j\), over all labels
+supported on \(D\), is
+\[
+    |\operatorname{supp}(e)\setminus D| + |D|.
+\]
+At this budget the ideal compiled reports choose the true leaders
+\(e+b_j\). Their terminal gates subtract from lane \(i\) the
+\(i\)th coordinate of the leader of report \(i\). The residual data
+shift is \(a_i-b_i(i)\), which is supported on \(D\).
+
+With simultaneous faults in the private reports, terminal gates or
+waits, factor their replacement product at the tail output. The resulting
+operator acts in the union of the marked tail lanes. The data Weyl span
+is then confined to the union of extraction columns and tail lanes.
+A fixed raw projection can select a report changed by either stage.
+The original reference and all raw-branch amplitudes remain coherent.
+
+The physical weighted Fourier layers transport the same result to
+the complementary extraction. Their nonzero coordinate weights leave
+each Weyl label's support invariant under the basis change. A dit
+disturbance becomes a phase in the rotated basis. The original phase
+and the incoming residual phase combine into the dit label corrected
+there. The proof retains the scalar from changing Weyl order and
+regroups the earlier spectator ports into the reference.
+
+Let \(D_X,T_X,D_Z,T_Z\) be the charged extraction columns and tail
+lanes of the two halves, and let \(z\) be the original phase word.
+The uniform bound used for the second extraction is
+\[
+  |\operatorname{supp}(z)\cup D_X\cup T_X\cup D_Z|.
+\]
+Within that radius the final span uses \(D_X\cup T_X\cup D_Z\cup T_Z\).
+For the published length \(3d+1\), the two radii are \(d\) and
+\(\lfloor d/2\rfloor\). The fixed raw outcomes retain both spectator
+banks and the reference, with the original complex coefficients.
+Uniform copy targets and fixed basis reserves are supplied. Replacements
+at the Fourier layers, fault-tolerant resource preparation, and maps
+directly acting on several physical locations at once are outside this
+composition.
+
+\begin{thebibliography}{1}
+\bibitem{abo}
+D.~Aharonov and M.~Ben-Or.
+Fault-Tolerant Quantum Computation with Constant Error Rate.
+\emph{SIAM Journal on Computing}, 38(4):1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{Published paper}.
+\end{thebibliography}
+\end{document}

@@ -42,6 +42,24 @@ private theorem support_union_outside_card (D : Finset I) (z : W) :
     Finset.disjoint_left.mpr fun i hi hz => (Finset.mem_sdiff.mp hz).2 hi
   rw [Finset.card_union_of_disjoint hd, phaseBudget, Nat.add_comm]
 
+/-- Incoming support and all charged coordinates form one distinct set. -/
+theorem phaseBudget_eq_card_union (D : Finset I) (z : W) :
+    phaseBudget D z = (wordSupport z ∪ D).card := by
+  rw [← Finset.sdiff_union_self_eq_union, Finset.union_comm, support_union_outside_card]
+
+/-- A previous disturbance consumes headroom together with the current
+extraction. Their shared coordinates require only one unit of radius. -/
+theorem phaseBudget_add_le_union (D E : Finset I) (z t : W) (ht : wordSupport t ⊆ D) :
+    phaseBudget E (t + z) ≤ phaseBudget (D ∪ E) z := by
+  simp only [phaseBudget_eq_card_union]
+  apply Finset.card_le_card
+  intro i hi
+  rcases Finset.mem_union.mp hi with hi | hi
+  · rcases Finset.mem_union.mp (wordSupport_add t z hi) with hd | hz
+    · exact Finset.mem_union_right _ (Finset.mem_union_left _ (ht hd))
+    · exact Finset.mem_union_left _ hz
+  · exact Finset.mem_union_right _ (Finset.mem_union_right _ hi)
+
 /-- The exact worst-case phase budget bounds every actual label in the
 Weyl expansion of a whole fault history. -/
 theorem hammingNorm_add_le_phaseBudget (D : Finset I) (z t : W)
