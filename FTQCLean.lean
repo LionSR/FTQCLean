@@ -7,6 +7,7 @@ import FTQCLean.Circuit.Dem
 import FTQCLean.Circuit.KrausMarginals
 import FTQCLean.Circuit.Loss
 import FTQCLean.Circuit.ReversibleArithmetic
+import FTQCLean.Circuit.AddressedFaultSupport
 import FTQCLean.Classical.Bounds
 import FTQCLean.Classical.Certificate
 import FTQCLean.Classical.Code
@@ -81,6 +82,9 @@ import FTQCLean.FT.AharonovBenOr.PolynomialCorrection
 import FTQCLean.FT.AharonovBenOr.PolynomialCorrectionRange
 import FTQCLean.FT.AharonovBenOr.PolynomialErasure
 import FTQCLean.FT.AharonovBenOr.PolynomialFeedbackCircuit
+import FTQCLean.FT.AharonovBenOr.CoordinateRecovery
+import FTQCLean.FT.AharonovBenOr.RepeatedExtraction
+import FTQCLean.FT.AharonovBenOr.PrivateReports
 import FTQCLean.FT.AharonovBenOr.PolynomialFourierDual
 import FTQCLean.FT.AharonovBenOr.PolynomialSyndromeCircuit
 import FTQCLean.FT.AharonovBenOr.PolynomialToffoli

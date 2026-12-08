@@ -1,0 +1,74 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
+\setlength{\emergencystretch}{12pt}
+
+\title{Private report computation and the extraction fault boundary}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent\textbf{Verdict.} The separate nearest-word reports and their
+terminal use admit an addressed bounded-arity realization. An arbitrary
+single physical replacement operator inside this realization has an
+output factor contained in one coordinate lane. The extraction circuit
+requires a separate analysis because a physical coordinate column can
+meet different report blocks.
+
+\section{Resident reports and private workspace}
+In published \S\S4.10--4.11~\cite{abo}, the \(j\)th report block supplies
+the correction and rejection indicator for data coordinate \(j\).
+The compiler uses a finite truth table for the fixed minimum-weight
+coset leader \(e(r)\) on its own raw word \(r\). It writes
+\(-e(r)_j\) and the indicator of \(\operatorname{wt}(e(r))>q\) to two
+distinct physical target dits. These targets are the ports of the
+terminal circuit. Every gate has one, two, or three addressed ports,
+and the workspace returns to zero in exact ideal evolution.
+
+The proof retains the raw record and every complex coefficient.
+It applies to states entangled across report blocks, data, the reserve
+block and a reference. The truth-table synthesis is exponential in
+the raw word length. It supplies a finite reversible realization of the
+classical report rule.
+
+\section{Three fault statements}
+A local fault inside the compiled report or its terminal use may be
+any operator on the affected gate ports. Its forward support is
+contained in the lane of those ports. This includes phase faults.
+An existing input operator can use the same closed-lane argument when
+its entire support is within a single lane.
+
+A fault in a copy SUM has a different support bound. One coordinate
+column can contain a wire in each report block. The current proof
+covers the joint dit-shift fault from the repeated extraction
+schedule and the decoder's radius promise. The exact same raw words
+now pass through the compiled reports and terminal gates. Every
+unaffected data coordinate is restored under that promise.
+
+A diagonal phase depending only on the raw reports is carried to the
+same retained raw word through ideal computation and use. Phases may
+be correlated across the raw registers and the other registers may
+be entangled. A unit-modulus phase of this form disappears when
+tracing over precisely the physical raw sites. The reference,
+outputs, padding and work banks are on the retained side of this cut.
+
+\section{Remaining obligation}
+A general extraction fault need not be confined to one private report
+lane. The raw-only phase result does not by itself cover a phase
+coupling data and report wires at an extraction location. The remaining
+proof requires a treatment of these joint extraction faults through
+the ideal report and terminal circuits, together with the required
+guarantees for the encoded report and reserve resources. The
+shared-indicator counterexample concerns a different circuit and does
+not disprove the published construction.
+
+\begin{thebibliography}{1}
+\bibitem{abo}
+D.~Aharonov and M.~Ben-Or.
+Fault-Tolerant Quantum Computation with Constant Error Rate.
+\emph{SIAM Journal on Computing}, 38(4):1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{Published paper},
+\S\S4.10--4.11.
+\end{thebibliography}
+\end{document}

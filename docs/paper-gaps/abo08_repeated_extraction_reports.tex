@@ -1,0 +1,80 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
+
+\title{Repeated extraction and the scope of independent reports}
+\author{}
+\date{}
+\setlength{\emergencystretch}{12pt}
+\begin{document}
+\maketitle
+
+\noindent\textbf{Verdict.} The repeated SUM stage of published \S4.10~\cite{abo}
+has an exact coordinate-column support bound. A coordinate column
+and a decoder's report block index different parts of the circuit.
+A shared rejection dit broadcast to all output lanes admits a
+one-location, four-coordinate disturbance in an explicit instance.
+
+\section{Repeated physical extraction}
+A SUM at address \((j,i)\) couples data coordinate \(i\) to coordinate
+\(i\) of report block \(j\). In the ideal complete schedule, each raw
+word is translated by the data word once. The fixed-raw matrix
+formula applies to arbitrary input amplitudes and an untouched
+reference. It includes supplied target states with correlations.
+
+The forward support of a local replacement operator at this SUM
+lies in coordinate column \(i\). In particular, the bound includes
+the same coordinate of later report blocks. It does not put the
+operator in a single report block. Under a joint dit-shift
+replacement, the report fault in each raw word is concentrated at
+\(i\). Chronology decides which reports receive the data shift
+and which report receives the direct target shift. At most one
+extra bad coordinate is therefore needed for the minimum-weight
+radius of each report. In that radius all independently computed
+rejection dits are zero and the actual terminal correction
+preserves every unaffected data coordinate.
+
+\section{A shared rejection dit}
+The published schedule prepares separate report blocks and assigns
+each correction and indication to its own terminal coordinate.
+Consider instead generating one rejection dit and broadcasting
+it with SUM gates into all the local rejection ports. Start with
+the constant-one data word, zero corrections, a zero indication
+and the zero replacement word over \(\mathbb F_5\) on four
+coordinates. A single shift on the shared indication wait before
+the broadcast flips all four local decisions. The coordinate-local
+exchange circuit now swaps all four data coordinates with zeros.
+The same shift on one independently supplied indication exchanges
+just its own coordinate. These are statements about the actual
+gate lists under this specific input, including their work qudits.
+
+\section{Remaining proof obligation}
+The reported obstruction is to the common-indicator substitution.
+For the published schedule, the extraction support alone is
+insufficient to justify final kept-data containment: the relevant
+column can intersect several report decoders. An end-to-end proof
+needs the physical independent report circuits, a coherent
+analysis of the effect of one faulty extraction through those
+circuits for general local errors (including phase), and the
+appropriate guarantees for preparation of the report and reserve
+blocks. The dit-shift result above uses ideal independent
+minimum-weight report computation, supplied code target words and
+the radius promise.
+
+\section{Lean artifacts}
+\path{extraction_raw_branch}, \path{extraction_one_fault},
+\path{shiftAtCopyLocation}, \path{shiftAtCut_raw_branch}, and
+\path{shiftAtCut_coordinateRecovery} distinguish these boundaries.
+The shared and separate indication tests use the same terminal gate
+list.\par
+\path{tests/AharonovBenOrRepeatedExtraction.lean}
+
+\begin{thebibliography}{1}
+\bibitem{abo}
+D.~Aharonov and M.~Ben-Or.
+Fault-Tolerant Quantum Computation with Constant Error Rate.
+\emph{SIAM Journal on Computing}, 38(4):1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{Published paper},
+\S\S4.10--4.11.
+\end{thebibliography}
+\end{document}
