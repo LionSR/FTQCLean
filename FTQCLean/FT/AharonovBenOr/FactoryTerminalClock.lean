@@ -96,7 +96,7 @@ inductive Wire (I : Type) [Fintype I] where
   | spare (i : I)
   | scratch (i : I)
 
-private noncomputable def portOp (s : Site) (K : DitOp) : Matrix Work Work ℂ :=
+noncomputable def portOp (s : Site) (K : DitOp) : Matrix Work Work ℂ :=
   FinalFactoryFault.workOp p (ManyBody.placeAt (X := fun _ : Site => ZMod p) s K)
 
 /-- The physical one-dit operator on the named retained wire. -/
@@ -151,7 +151,7 @@ theorem Wire.commutes_readPart (w : Wire p I) (K : DitOp) (is : List I) (f : W) 
     congrFun (not_ne_iff.mp fun h => he (w.offFlag p K y x h)) i
 
 /-- A flag operation also commutes with the readouts of other flags. -/
-private theorem flag_commutes_readPart (j : I) (K : DitOp) (is : List I) (f : W) (hj : j ∉ is) :
+theorem flag_commutes_readPart (j : I) (K : DitOp) (is : List I) (f : W) (hj : j ∉ is) :
     Commute (readPart (R := R) p is f) (portOp p (j, some .reject) K) := by
   apply commutes_readPart_of_preserves
   intro y x he i hi

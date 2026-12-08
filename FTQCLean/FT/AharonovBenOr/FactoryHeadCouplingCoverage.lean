@@ -91,7 +91,7 @@ def IsCoupling (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (t : Occurrence p (nativeSchedule p α ha h₀ e)) : Prop :=
   (couplingSlice p (nativeSegments p α ha h₀ e)).Contains p t
 
-private theorem forward_occurrence_exists (α : W) (ha : Function.Injective α)
+theorem forward_occurrence_exists (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
     (t : Occurrence p (nativeSchedule p α ha h₀ e)) (ht : IsForward p α ha h₀ e t) :
     ∃ j, forwardOccurrence p α ha h₀ e j = t := by
@@ -100,7 +100,7 @@ private theorem forward_occurrence_exists (α : W) (ha : Function.Injective α)
   have hj := j.isLt
   simpa only [forward_labels p α ha h₀ e, List.length_map] using hj
 
-private theorem coupling_occurrence_exists (α : W) (ha : Function.Injective α)
+theorem coupling_occurrence_exists (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
     (t : Occurrence p (nativeSchedule p α ha h₀ e)) (ht : IsCoupling p α ha h₀ e t) :
     ∃ j, couplingOccurrence p α ha h₀ e j = t := by

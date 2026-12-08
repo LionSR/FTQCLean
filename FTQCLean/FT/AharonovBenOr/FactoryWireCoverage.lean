@@ -185,6 +185,23 @@ noncomputable def terminalStart (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) : ℕ :=
   (terminalPrefix p α ha h₀ e).prior.length
 
+/-- The global position of a selected delay or physical flag read. -/
+noncomputable def terminalOccurrence (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (s : FactoryTerminalClock.Tick I) :
+    Occurrence p (nativeSchedule p α ha h₀ e) :=
+  (terminalPrefix p α ha h₀ e).at p s
+
+theorem terminalOccurrence_operation (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (s : FactoryTerminalClock.Tick I) :
+    operation p (terminalOccurrence p α ha h₀ e s) = s.step p :=
+  (terminalPrefix p α ha h₀ e).operation_at p s
+
+theorem terminalOccurrence_exists (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (t : Occurrence p (nativeSchedule p α ha h₀ e))
+    (ht : terminalStart p α ha h₀ e ≤ t.val) :
+    ∃ s, terminalOccurrence p α ha h₀ e s = t :=
+  (terminalPrefix p α ha h₀ e).at_surjective p t ht
+
 noncomputable def TerminalWait.occurrence (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (s : TerminalWait p I) :
     Occurrence p (nativeSchedule p α ha h₀ e) :=
@@ -388,9 +405,16 @@ open FactorySelectionCoverage (IsScratch IsSelection)
 open FactoryResourceCoverage (IsResource)
 open FactoryPrivateWireCoverage (IsPrivateAllocation ProgramStage)
 
-private def IsInverse (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+def IsInverse (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (t : Occurrence p (nativeSchedule p α ha h₀ e)) : Prop :=
   (inverseSlice p (Schedule.nativeSegments p α ha h₀ e)).Contains p t
+
+theorem inverseOccurrence_exists (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (t : Occurrence p (nativeSchedule p α ha h₀ e))
+    (h : IsInverse p α ha h₀ e t) :
+    ∃ j, inverseOccurrence p α ha h₀ e j = t := by
+  obtain ⟨j, rfl⟩ := Slice.at_exists p _ t h
+  exact ⟨⟨j.val, by simpa only [inverse_length] using j.isLt⟩, rfl⟩
 
 /-- The stage ranges exhaust the original native list, independently
 of any physical replacement witness. -/
