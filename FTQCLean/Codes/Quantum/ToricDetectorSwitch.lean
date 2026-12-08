@@ -171,17 +171,11 @@ is charged once, including when both histories use different labels there. -/
 def occupied (A : FaultAssignment L T) (C : Finset (ChargedLocation L T)) : ℕ :=
   (C.filter fun i => (A i).isSome).card
 
-/-- An exhaustive minimum-count reference estimate has no more occupied sites
-than the actual history on *each* detector-separated component. -/
-theorem minimum_occupied_on_cut (hL : 2 ≤ L) (A B : FaultAssignment L T)
-    (C : Finset (ChargedLocation L T))
-    (same : records hL (assignedRounds A) 1 = records hL (assignedRounds B) 1)
-    (cut : DetectorCut hL A B C)
-    (minimum : ∀ F : FaultAssignment L T,
-      records hL (assignedRounds F) 1 = records hL (assignedRounds B) 1 →
-      occupied B univ ≤ occupied F univ) : occupied B C ≤ occupied A C := by
+/-- At a switch, the outside charges cancel. -/
+theorem occupied_le_of_switch (A B : FaultAssignment L T) (C : Finset (ChargedLocation L T))
+    (h : occupied B univ ≤ occupied (switchAssignment A B C) univ) :
+    occupied B C ≤ occupied A C := by
   classical
-  have h := minimum _ (switch_records_eq hL A B C same cut)
   have split (F : FaultAssignment L T) : occupied F univ = occupied F C + occupied F Cᶜ := by
     rw [← Finset.union_compl C]
     simp only [occupied, Finset.filter_union]
@@ -197,6 +191,18 @@ theorem minimum_occupied_on_cut (hL : 2 ≤ L) (A B : FaultAssignment L T)
     congr 1
     exact Finset.filter_congr fun i hi => by simp [switchAssignment, Finset.mem_compl.mp hi]
   omega
+
+/-- An exhaustive minimum-count reference estimate has no more occupied sites
+than the actual history on *each* detector-separated component. -/
+theorem minimum_occupied_on_cut (hL : 2 ≤ L) (A B : FaultAssignment L T)
+    (C : Finset (ChargedLocation L T))
+    (same : records hL (assignedRounds A) 1 = records hL (assignedRounds B) 1)
+    (cut : DetectorCut hL A B C)
+    (minimum : ∀ F : FaultAssignment L T,
+      records hL (assignedRounds F) 1 = records hL (assignedRounds B) 1 →
+      occupied B univ ≤ occupied F univ) :
+    occupied B C ≤ occupied A C := by
+  exact occupied_le_of_switch A B C (minimum _ (switch_records_eq hL A B C same cut))
 
 private theorem assignedRound_slots (A : FaultAssignment L T) (t : ℕ) :
     (assignedRound A t).map Fault.slot =
@@ -289,6 +295,18 @@ theorem exists_minimum_assignment (hL : 2 ≤ L) (A : FaultAssignment L T) :
   obtain ⟨B,hB,hcost⟩ := Nat.find_spec hex
   exact ⟨B,hB,fun F hF => hcost ▸ Nat.find_min' hex ⟨F,hF,rfl⟩⟩
 
+/-- Differing nonempty labels at a shared site charge each history once. -/
+theorem half_actual_of_occupied (A B : FaultAssignment L T) (C : Finset (ChargedLocation L T))
+    (hdiff : ∀ i ∈ C, A i ≠ B i) (hm : occupied B C ≤ occupied A C) :
+    C.card ≤ 2 * occupied A C := by
+  have cover : C ⊆ (C.filter fun i => (A i).isSome) ∪ (C.filter fun i => (B i).isSome) := by
+    intro i hi
+    have hd := hdiff i hi
+    cases ha : A i <;> cases hb : B i <;> simp_all
+  have hcount : C.card ≤ occupied A C + occupied B C :=
+    (Finset.card_le_card cover).trans (Finset.card_union_le _ _)
+  omega
+
 /-- At least half the differing sites on a separated component are actual
 faults. A site with two different nonempty labels is counted once per history. -/
 theorem half_actual_on_cut (hL : 2 ≤ L) (A B : FaultAssignment L T)
@@ -298,13 +316,6 @@ theorem half_actual_on_cut (hL : 2 ≤ L) (A B : FaultAssignment L T)
     (minimum : ∀ F : FaultAssignment L T,
       records hL (assignedRounds F) 1 = records hL (assignedRounds B) 1 →
       occupied B univ ≤ occupied F univ) : C.card ≤ 2 * occupied A C := by
-  have cover : C ⊆ (C.filter fun i => (A i).isSome) ∪ (C.filter fun i => (B i).isSome) := by
-    intro i hi
-    have hd := hdiff i hi
-    cases ha : A i <;> cases hb : B i <;> simp_all
-  have hcount : C.card ≤ occupied A C + occupied B C :=
-    (Finset.card_le_card cover).trans (Finset.card_union_le _ _)
-  have hm := minimum_occupied_on_cut hL A B C same cut minimum
-  omega
+  exact half_actual_of_occupied A B C hdiff (minimum_occupied_on_cut hL A B C same cut minimum)
 
 end Toric.Extraction

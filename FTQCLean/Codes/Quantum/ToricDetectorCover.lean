@@ -88,6 +88,12 @@ def site (o : Site L) (p : Point) : Site L := (shift o.1 p.1, shift o.2 p.2)
 
 @[simp] theorem site_origin (o : Site L) : site o (0,0) = o := by simp [site, shift]
 
+/-- With the offset fixed, translating a physical anchor is injective on every torus. -/
+theorem site_injective (p : Point) : Function.Injective (fun o : Site L => site o p) := by
+  intro a b h
+  exact Prod.ext (((finRotate L) ^ p.1).injective (congrArg Prod.fst h))
+    (((finRotate L) ^ p.2).injective (congrArg Prod.snd h))
+
 def wire (o : Site L) : LiftWire → Wire L
   | (.star,p) => .inl (.inl (site o p))
   | (.face,p) => .inl (.inr (site o p))
