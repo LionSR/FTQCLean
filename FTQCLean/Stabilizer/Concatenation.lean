@@ -1084,7 +1084,8 @@ product of their matrices across the blocks. -/
 theorem toMatrix_blockProd (M : ι₁ → Pauli ι₂) :
     Pauli.toMatrix (Pauli.blockProd M) =
       (Matrix.piKronecker fun i => Pauli.toMatrix (M i)).submatrix
-        (Register.blocks fun _ : ι₁ × ι₂ => F2) (Register.blocks fun _ : ι₁ × ι₂ => F2) := by
+        (ManyBody.prodBlockConfigEquiv fun _ : ι₁ × ι₂ => F2) (ManyBody.prodBlockConfigEquiv fun _
+            : ι₁ × ι₂ => F2) := by
   ext t s
   rw [Matrix.submatrix_apply, Matrix.piKronecker_apply, GenPauli.toMatrix_apply]
   change _ = ∏ i, Pauli.toMatrix (M i) (fun j => t (i, j)) (fun j => s (i, j))
@@ -1116,7 +1117,7 @@ on each block independently. -/
 theorem toMatrix_blockProd_mul_blockPower (M : ι₁ → Pauli ι₂) (V : Matrix (ι₂ → F2) F2 ℂ) :
     Pauli.toMatrix (Pauli.blockProd M) * Matrix.blockPower V =
       (Matrix.piKronecker fun i => Pauli.toMatrix (M i) * V).submatrix
-        (Register.blocks fun _ : ι₁ × ι₂ => F2) id := by
+        (ManyBody.prodBlockConfigEquiv fun _ : ι₁ × ι₂ => F2) id := by
   rw [toMatrix_blockProd, Matrix.blockPower, Matrix.submatrix_mul_equiv, Matrix.piKronecker_mul]
 
 end Pauli
@@ -1220,7 +1221,7 @@ theorem toMatrix_encodeTop_mul_blockPower (z : L.ZeroState) (P : Pauli ι₁) :
   rw [← Matrix.piKronecker_mul,
     ← Matrix.submatrix_mul_equiv (Matrix.piKronecker fun _ : ι₁ => V')
       (Matrix.piKronecker fun i => qMat (site P i))
-      (Register.blocks fun _ : ι₁ × ι₂ => F2) (Equiv.refl _) id]
+      (ManyBody.prodBlockConfigEquiv fun _ : ι₁ × ι₂ => F2) (Equiv.refl _) id]
   change phaseChar P.phase • (Matrix.blockPower V' * Matrix.piKronecker fun i => qMat (site P i)) =
     Matrix.blockPower V' * toMatrix P
   rw [← Matrix.mul_smul, hP]

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Circuit.Loss
 import FTQCLean.Stabilizer.Distance
 import FTQCLean.Symplectic.Weight
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -36,9 +37,7 @@ is the negation of correctability.
 
 ## Main statements
 
-* `Symp.finrank_supported`: the vectors supported on `s` form a space of dimension `2 |s|`.
-* `Symp.dual_supported`: the dual of the vectors supported on `s` is the space of vectors
-  supported on the complement.
+* `Symp.finrank_supported'`: the vectors supported on `s` form a space of dimension `2 |s|`.
 * `StabCode.isCorrectable_iff`: the Pauli form of the definition.
 * `StabCode.isCorrectable_of_card_lt`: a region of fewer than `d` qubits is correctable (BPT,
   remark after Eq. (7)).
@@ -53,16 +52,6 @@ namespace Symp
 
 variable {ι K : Type*} [Fintype ι] [Field K]
 
-/-- The dual of a sum of subspaces is the intersection of the duals. -/
-theorem dual_sup (V W : Submodule K (Symp ι K)) : dual (V ⊔ W) = dual V ⊓ dual W := by
-  refine le_antisymm (le_inf (dual_le_dual le_sup_left) (dual_le_dual le_sup_right)) ?_
-  intro w hw
-  obtain ⟨hV, hW⟩ := Submodule.mem_inf.1 hw
-  rw [mem_dual] at hV hW ⊢
-  intro u hu
-  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 hu
-  rw [map_add, LinearMap.add_apply, hV a ha, hW b hb, add_zero]
-
 /-- A vector is orthogonal to a spanned subspace exactly when it is orthogonal to the spanning
 family. -/
 theorem mem_dual_span_iff {s : Set (Symp ι K)} {w : Symp ι K} :
@@ -71,26 +60,6 @@ theorem mem_dual_span_iff {s : Set (Symp ι K)} {w : Symp ι K} :
   have hle : Submodule.span K s ≤ LinearMap.ker (form.flip w) :=
     Submodule.span_le.2 fun v hv => by simpa using h v hv
   exact mem_dual.2 fun v hv => by simpa using hle hv
-
-/-- The dual of the space of vectors supported on `s` is the space of vectors supported on the
-complement of `s`. -/
-theorem dual_supported (s : Set ι) :
-    dual (supported s : Submodule K (Symp ι K)) = supported sᶜ := by
-  classical
-  refine le_antisymm (fun w hw i hi => ?_) (fun w hw => mem_dual.2 fun v hv =>
-    form_eq_zero_of_disjoint disjoint_compl_right hv hw)
-  rw [Set.mem_compl_iff, not_not] at hi
-  have hmem : ∀ j : ι ⊕ ι, (j = Sum.inl i ∨ j = Sum.inr i) →
-      (Pi.single j 1 : Symp ι K) ∈ supported s := by
-    rintro j hj l hl
-    have hli : l ≠ i := fun h => hl (h ▸ hi)
-    rcases hj with rfl | rfl <;> simp [hli]
-  have h1 := mem_dual.1 hw _ (hmem _ (Or.inl rfl))
-  have h2 := mem_dual.1 hw _ (hmem _ (Or.inr rfl))
-  simp only [form_apply, dotProduct, x_apply, z_apply, Pi.single_apply, Sum.inl.injEq,
-    Sum.inr.injEq, reduceCtorEq, ite_false, zero_mul, Finset.sum_const_zero, ite_mul, one_mul,
-    Finset.sum_ite_eq', Finset.mem_univ, ite_true, zero_sub, neg_eq_zero, sub_zero] at h1 h2
-  exact ⟨h2, h1⟩
 
 omit [Fintype ι] in
 /-- Restricting a vector supported on the complement of `s` to `s` gives zero. -/
@@ -124,7 +93,7 @@ theorem mem_supported_of_union_of_compl {s t : Set ι} {v : Symp ι K}
 
 omit [Fintype ι] in
 /-- The vectors supported on a set `s` of sites form a space of dimension `2 |s|`. -/
-theorem finrank_supported (s : Finset ι) :
+theorem finrank_supported' (s : Finset ι) :
     finrank K (supported (s : Set ι) : Submodule K (Symp ι K)) = 2 * s.card := by
   classical
   let f : supported (s : Set ι) →ₗ[K] Symp s K :=
@@ -171,7 +140,7 @@ theorem finrank_dual_inf_supported [DecidableEq ι] (H : Submodule K (Symp ι K)
   have h₁ := finrank_add_finrank_dual (H ⊔ supported ((sᶜ : Finset ι) : Set ι))
   have h₂ := Submodule.finrank_sup_add_finrank_inf_eq H
     (supported ((sᶜ : Finset ι) : Set ι) : Submodule K (Symp ι K))
-  rw [finrank_supported] at h₂
+  rw [finrank_supported'] at h₂
   rw [hd]
   omega
 

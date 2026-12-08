@@ -541,7 +541,8 @@ private lemma sum_Icc_pow_le_div {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (d N : 
       | succ k ih => rw [sum_range_succ, add_mul, ih]; ring
     linarith [hgeom (N + 1 - d), pow_nonneg hr0 (N + 1 - d)]
 
-private lemma sum_cluster_le_geom {Ω : Type*} (𝒞 : Finset (Finset Ω))
+/-- Sum fixed-cluster exponential bounds by grouping clusters of equal size. -/
+lemma sum_cluster_le_geom {Ω : Type*} (𝒞 : Finset (Finset Ω))
     {f : Finset Ω → ℝ} {q A lam : ℝ} {d : ℕ}
     (hq0 : 0 ≤ q) (hA : 0 ≤ A) (hlam : 0 ≤ lam) (hr : lam * q < 1)
     (hf : ∀ C ∈ 𝒞, f C ≤ q ^ C.card)

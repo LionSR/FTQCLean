@@ -204,42 +204,13 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 informal remark. The predicate here takes `t` as an argument and makes no choice. -/
 def IsDegenerateFor {X : ι → Type*} [∀ i, Fintype (X i)] [∀ i, DecidableEq (X i)]
     (Q : QCode (∀ i, X i)) (t : ℕ) : Prop :=
-  IsDegenerate Q (siteErrors X t : Set (Matrix (∀ i, X i) (∀ i, X i) ℂ))
+  IsDegenerate Q (ManyBody.weightAtMostOperators X t : Set (Matrix (∀ i, X i) (∀ i, X i) ℂ))
 
 end Register
 
 end QCode
 
 namespace Matrix
-
-section PiKronSpan
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {X : ι → Type*}
-
-variable [∀ i, DecidableEq (X i)]
-
-omit [DecidableEq ι] in
-/-- A matrix unit of the register is the product of the matrix units of the sites. -/
-theorem single_eq_piKronecker (x y : ∀ i, X i) :
-    single x y (1 : ℂ) = piKronecker fun i ↦ single (x i) (y i) 1 := by
-  ext σ τ
-  simp only [single_apply, piKronecker_apply, Finset.prod_ite_zero, Finset.prod_const_one,
-    Finset.mem_univ, forall_const, funext_iff, forall_and]
-
-omit [DecidableEq ι] [∀ i, DecidableEq (X i)] in
-/-- The product operators span all operators on the register. -/
-theorem span_range_piKronecker [∀ i, Finite (X i)] :
-    Submodule.span ℂ (Set.range fun K : ∀ i, Matrix (X i) (X i) ℂ ↦ piKronecker K) = ⊤ := by
-  classical
-  have := fun i ↦ Fintype.ofFinite (X i)
-  refine eq_top_iff.mpr fun A _ ↦ ?_
-  rw [matrix_eq_sum_single A]
-  refine Submodule.sum_mem _ fun x _ ↦ Submodule.sum_mem _ fun y _ ↦ ?_
-  rw [show single x y (A x y) = A x y • single x y 1 by rw [smul_single, smul_eq_mul, mul_one],
-    single_eq_piKronecker]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
-
-end PiKronSpan
 
 section BasisWithOne
 
@@ -380,7 +351,7 @@ theorem card_filter_card_ne_le [DecidableEq ι] [Fintype β] [DecidableEq β] (b
 at most `t` factors different from the identity. -/
 theorem siteErrors_eq_span_piKronecker_basisWithOne [DecidableEq ι] [Fintype α] [DecidableEq α]
     (a₀ : α) (t : ℕ) :
-    siteErrors (fun _ : ι ↦ α) t = Submodule.span ℂ (Set.range
+    ManyBody.weightAtMostOperators (fun _ : ι ↦ α) t = Submodule.span ℂ (Set.range
       fun s : {s : ι → α × α // (Finset.univ.filter fun i ↦ s i ≠ (a₀, a₀)).card ≤ t} ↦
         piKronecker fun i ↦ Matrix.basisWithOne a₀ (s.1 i)) := by
   set e := Matrix.basisWithOne a₀
@@ -414,7 +385,7 @@ theorem siteErrors_eq_span_piKronecker_basisWithOne [DecidableEq ι] [Fintype α
     | smul c K _ hK => rw [ManyBody.place_smul]; exact Submodule.smul_mem _ _ hK
   · refine Submodule.span_le.mpr ?_
     rintro _ ⟨⟨s, hs⟩, rfl⟩
-    refine ManyBody.IsSupportedOn.mem_siteErrors ?_ hs
+    refine ManyBody.IsSupportedOn.mem_weightAtMostOperators ?_ hs
     have : (piKronecker fun i ↦ e (s i)) =
         ManyBody.place (Finset.univ.filter fun i ↦ s i ≠ (a₀, a₀))
           (piKronecker fun v ↦ e (s v)) := by
@@ -438,7 +409,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : Type*} [Fintype α] [D
 `∑ j ≤ t, (n choose j) (q² - 1)^j` (Gottesman, proof of Theorem 7.2, p. 111, where the
 count is made with Pauli operators for `q = 2`). -/
 theorem finrank_siteErrors [Nonempty α] (t : ℕ) :
-    Module.finrank ℂ (siteErrors (fun _ : ι ↦ α) t) =
+    Module.finrank ℂ (ManyBody.weightAtMostOperators (fun _ : ι ↦ α) t) =
       ∑ j ∈ Finset.range (t + 1),
         (Fintype.card ι).choose j * (Fintype.card α ^ 2 - 1) ^ j := by
   obtain ⟨a₀⟩ := ‹Nonempty α›

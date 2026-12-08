@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.FT.Location.FaultExpansion
-import FTQCLean.Quantum.Register.PiKronecker
+import QICLean.Algebra.Kronecker.PiKronecker
 import QICLean.ManyBody.Sites.Product.ProductVector
 
 /-!

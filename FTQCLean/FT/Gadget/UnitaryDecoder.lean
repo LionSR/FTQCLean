@@ -110,15 +110,6 @@ section Uhlmann
 
 variable {L L' R R' : Type*} [Fintype L] [Fintype L'] [Fintype R] [Fintype R']
 
-omit [Fintype L] in
-theorem partialTraceRight_vecMulVec_vecKronecker (ψ φ : L → ℂ) (a : R → ℂ) :
-    partialTraceRight (vecMulVec (vecKronecker ψ a) (star (vecKronecker φ a))) =
-      (∑ r, a r * star (a r)) • vecMulVec ψ (star φ) := by
-  ext x y
-  simp only [partialTraceRight_apply, vecMulVec_apply, vecKronecker, Pi.star_apply, star_mul',
-    Matrix.smul_apply, smul_eq_mul, Finset.sum_mul]
-  exact Finset.sum_congr rfl fun _ _ => by ring
-
 /-- **The operator form of the Uhlmann step** (Trivedi, NAT3045 (2026), Part 3, §1.3). Let `U`
 be an isometry and `S` a subspace of the second factor. If the operator `W` satisfies
 `Tr_{R'} (W ρ W†) = U Tr_R (ρ) U†` for the operators `ρ = (ψ ⊗ a)(φ ⊗ a)†` with `a ∈ S`, then

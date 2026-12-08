@@ -1,0 +1,69 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Known-site reset and joint erasure recovery}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{A physical replacement for declared erasures}
+For a declared set $S$ and a prepared basis vector $|b_0\rangle$ on $S$,
+the reset has Kraus operators $|b_0\rangle\langle b|$ on $S$, tensored
+with the identity on its complement. Here $b$ ranges over the full erased
+basis. The products of two such Kraus operators, with the first adjointed,
+are exactly the placed matrix units on $S$. Therefore the supported reset
+and the flagged erasure of the same set have identical Knill--Laflamme
+conditions. Lean proves this equivalence by the existing matrix-unit span
+and flagged-erasure lemmas. A sum over all $b$ implements a trace-preserving
+reset.
+
+\section{Reference-stable decoding}
+Keep all retained sites and an arbitrary reference $R$ together in the
+first factor of the register cut. The full reset output in this factor
+order is
+\[
+  \operatorname{Tr}_{S}\rho\;\otimes\;|b_0\rangle\langle b_0|.
+\]
+In particular, if an arbitrary input and an encoded density matrix share
+one retained/reference marginal, the whole matrices are equal after the
+reset. The input may have been correlated with $S$. Any complete local
+trace-preserving channel on $S$ preserves this marginal.
+
+Suppose a supplied decoder inverts encoding followed by this reset on
+every normalized logical density matrix, with no reference in the
+assumption. Positive operators are positive scalar multiples of density
+matrices or zero, and their complex span is the whole operator space.
+The channel equality therefore extends by linearity to arbitrary logical
+operators and to the identity extension on $R$. Applying the decoder
+after the reset returns the full logical/reference matrix.
+
+The declarations are
+\leanid{QCode.corrects_resetSites_iff},
+\leanid{Register.map_resetSites_ref}, and
+\leanid{Register.decode_resetSites_of_retainedMarginal}.
+The two-site regression recovers a Bell density matrix after overwriting
+its discarded auxiliary. A separate correlated mixture gives different
+decoded outputs when a selected branch precedes the reset.
+
+\section{Remaining circuit obligation}
+This gives the fixed-set implication needed when employing a
+leading correction in the mixed-block argument of Aharonov--Ben-Or,
+published Lemma~9. Its use with that circuit requires a physical
+schedule realizing an exact leading recovery and a joint marginal
+invariant for the set declared erased. The fixed-set Knill--Laflamme
+condition and the supplied operational recovery are distinct inputs
+to that larger argument. Postselection on an intermediate syndrome
+branch can change the joint marginal used by the decoder.
+
+\begin{thebibliography}{1}
+\bibitem{ABO}
+D. Aharonov and M. Ben-Or.
+\emph{Fault-Tolerant Quantum Computation with Constant Error Rate}.
+SIAM J. Comput. 38(4), 1207--1282, 2008.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

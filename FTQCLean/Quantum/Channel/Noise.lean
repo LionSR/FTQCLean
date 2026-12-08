@@ -233,8 +233,9 @@ theorem isTP_erasureChannel (α : Type) [Fintype α] [DecidableEq α] {p : ℝ} 
     simp only [conjTranspose_single, star_one, single_mul_single_same, mul_one]
     exact Matrix.sum_single_one
   rw [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect]
-  unfold erasureChannel
+  change (∑ j : Option α, ((erasureChannel α p).op j)ᴴ * (erasureChannel α p).op j) = 1
   rw [Fintype.sum_option]
+  dsimp only [erasureChannel]
   simp only [Option.elim_none, Option.elim_some, conjTranspose_smul, Matrix.smul_mul,
     Matrix.mul_smul, smul_smul, Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul,
     Real.mul_self_sqrt hp, Real.mul_self_sqrt (sub_nonneg.mpr hp1), hV, ← Finset.smul_sum, hF]
@@ -252,7 +253,7 @@ supported on at most `t` sites (Gottesman, Definition 1.9, p. 18). A trace-prese
 of this kind is a `t`-site error channel, and a general one a `t`-site error map. The
 property belongs to the family; a map has it when some Kraus family of the map does. -/
 def KrausFamily.IsSiteErrors (K : KrausFamily (∀ i, X i) (∀ i, X i)) (t : ℕ) : Prop :=
-  ∀ j, K.op j ∈ siteErrors X t
+  ∀ j, K.op j ∈ ManyBody.weightAtMostOperators X t
 
 omit [∀ i, Fintype (X i)] in
 /-- Every Kraus operator of the family erases a definite set of at most `t` sites: it is a
@@ -266,21 +267,7 @@ def KrausFamily.IsErasures (K : KrausFamily (∀ i, X i) (∀ i, Option (X i))) 
 map: the weights of the Kraus operators add (Gottesman, Definition 1.9, p. 18). -/
 theorem KrausFamily.IsSiteErrors.comp {L K : KrausFamily (∀ i, X i) (∀ i, X i)} {s t : ℕ}
     (hL : L.IsSiteErrors s) (hK : K.IsSiteErrors t) : (L.comp K).IsSiteErrors (s + t) :=
-  fun p ↦ mul_mem_siteErrors (hL p.1) (hK p.2)
-
-omit [∀ i, Fintype (X i)] in
-/-- A product operator whose factors off `S` are multiples of the identity is a multiple of
-the product operator with the same factors on `S` and the identity elsewhere. -/
-theorem piKronecker_eq_smul_piKronecker_ite (S : Finset ι) (B : ∀ i, Matrix (X i) (X i) ℂ)
-    (c : ι → ℂ) (hc : ∀ i ∉ S, B i = c i • 1) :
-    piKronecker B =
-      (∏ i, if i ∈ S then 1 else c i) • piKronecker fun i ↦ if i ∈ S then B i else 1 := by
-  ext x y
-  simp only [piKronecker_apply, Matrix.smul_apply, smul_eq_mul, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  by_cases hi : i ∈ S
-  · simp [hi]
-  · simp [hi, hc i hi, one_apply]
+  fun p ↦ ManyBody.mul_mem_weightAtMostOperators (hL p.1) (hK p.2)
 
 /-- An independent product of Kraus families in which every site outside a set `S` of at most
 `t` sites carries only multiples of the identity is a `t`-site error map
@@ -295,7 +282,7 @@ theorem KrausFamily.isSiteErrors_prodFamily {K : ∀ i, KrausFamily (X i) (X i)}
   rw [piKronecker_eq_smul_piKronecker_ite S _
     (fun i ↦ if h : i ∈ S then 1 else c i h (j i)) fun i hi ↦ by simp [hi, hc i hi]]
   exact (ManyBody.IsSupportedOn.smul _ (ManyBody.piKronecker_mem_supportedOperators
-    fun i hi ↦ ite_eq_right hi)).mem_siteErrors hS
+    fun i hi ↦ ite_eq_right hi)).mem_weightAtMostOperators hS
 
 /-- A decoder for the errors `𝓔` acts on encoded states, after any Kraus family whose
 operators lie in `𝓔`, as multiplication by one scalar (Gottesman, Proposition 2.2, p. 31,
@@ -316,7 +303,8 @@ Theorem 2.6, p. 34): a decoder for all `t`-site errors undoes, on encoded states
 one scalar, every map whose Kraus operators are errors on at most `t` sites. -/
 theorem KrausFamily.IsSiteErrors.exists_map_map_eq_smul {k : Type} [Fintype k]
     {U : Matrix (∀ i, X i) k ℂ} {D : KrausFamily (∀ i, X i) k} {t : ℕ}
-    (hD : IsQECCWith U D (siteErrors X t)) {K : KrausFamily (∀ i, X i) (∀ i, X i)}
+    (hD : IsQECCWith U D (ManyBody.weightAtMostOperators X t))
+    {K : KrausFamily (∀ i, X i) (∀ i, X i)}
     (hK : K.IsSiteErrors t) :
     ∃ c : ℂ, ∀ ρ : Matrix k k ℂ, D.map (K.map (U * ρ * Uᴴ)) = c • ρ :=
   hD.exists_map_map_eq_smul hK

@@ -1,0 +1,98 @@
+\documentclass{article}
+
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The ordered expansion and rate in the Aharonov--Ben-Or general-noise proof}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\noindent\textbf{Verdict: regrouping obligation (open); scalar correction (resolved).}
+
+\section{Ordered rectangle operators}
+
+In the general-noise proof of Aharonov and Ben-Or~\cite{AharonovBenOr2008},
+Lemma~12 groups the chronological operations into topologically ordered
+rectangles before expanding their good and bad summands. This yields
+Eq.~(8.7). The step needs a physical ordering argument, not merely a
+partition of the fault addresses. For example, on a classical bit let
+$A$ flip the bit and let $B$ reset it to zero. Then chronologically
+interleaving $B$ between two copies of $A$ differs from putting the two
+copies of $A$ together:
+\begin{align}
+  A(B(A(0))) &= 1,\label{eq:abo08_aba}\\
+  A(A(B(0))) &= 0.\label{eq:abo08_aab}
+\end{align}
+Equations~\eqref{eq:abo08_aba}--\eqref{eq:abo08_aab} refute arbitrary
+regrouping. They do not refute regrouping for the particular source
+construction. One sufficient route is a schedule certificate consisting
+of adjacent swaps of locations from distinct rectangles. Every such swap
+must commute for both choices of summand at each location, on the full
+system in the adopted noise model. The checked certificate keeps the
+original address and proves equality term by term for a fixed choice of
+fault subset.\footnote{Formal declarations:
+\leanid{BranchShuffle.branchProduct_eq} and
+\leanid{interleaving_can_change_result} in
+\path{FTQCLean/FT/Counting/RectangleOrdering.lean}.}
+
+\section{An ordered noncommutative estimate}
+
+Suppose the ordered factors already exist. Let $F_i=G_i+B_i$ be the
+full, good and bad factors, with $\|F_i\|\leq 1$ and $\|B_i\|\leq b$.
+Then $\|G_i\|\leq 1+b$. Do not sum overlapping probability-style
+events. Instead partition by the first $h$ bad factors, keeping the
+remaining suffix unexpanded. Writing $T_h$ for the sum of terms with
+at least $h$ bad factors and using the product order as notation, the
+exact recurrence on a list $L$ is
+\begin{align}
+  T_0(L)&=\prod_{i\in L}F_i,\label{eq:abo08_full}\\
+  T_{h+1}(i::L)&=G_iT_{h+1}(L)+B_iT_h(L).\label{eq:abo08_count_recurrence}
+\end{align}
+The induction uses \eqref{eq:abo08_full} at the first unrestricted
+suffix and \eqref{eq:abo08_count_recurrence} at each constrained step.
+For $A$ factors it gives
+\begin{align}
+  \|T_h(L)\| &\leq \binom{A}{h}b^h(1+b)^{A-h}.
+  \label{eq:abo08_ordered_bound}
+\end{align}
+Equation~\eqref{eq:abo08_ordered_bound} gives the analogue of Eq.~(8.10)
+of the source without commutative multiplication or a probabilistic
+union bound. Recursive norm suppression is proved when the ordered
+factorization is supplied. The actual primitive superoperator norm,
+physical schedule certificate, and good-term correctness for general
+noise are separate obligations.\footnote{Formal declarations:
+\leanid{badSum_eq_pathMass}, \leanid{norm_badSum_le},
+and \leanid{Rectangle.collapse_norm_bounds}.}
+
+\section{Scalar fixed point}
+
+Definition~24 gives Eq.~(8.5) and then explicitly solves it in
+Eq.~(8.6). With $c=e\binom{A}{k+1}$ and $k>0$, the positive fixed point
+of Eq.~(8.5) solves
+\begin{align}
+  c(2\eta)^{k+1}=2\eta
+  &\quad\Longleftrightarrow\quad c(2\eta)^k=1,\label{eq:abo08_fixed}\\
+  \eta &= \tfrac12 c^{-1/k}.\label{eq:abo08_correct_root}
+\end{align}
+The printed Eq.~(8.6) instead uses $\tfrac12 c^{-k}$.
+For $k>1$ and $c>1$ that value is strictly smaller than
+\eqref{eq:abo08_correct_root}; it can be conservative, but does not
+solve \eqref{eq:abo08_fixed}. At $k=1$ the two values coincide.
+The proof uses the contraction inequality directly and retains the
+corrected root only as a derived scalar statement.\footnote{
+\leanid{generalNoise_rate_decreases_iff} and
+\leanid{printed_generalNoise_rate_lt_corrected} in
+\path{FTQCLean/FT/AharonovBenOr/CoherentRate.lean}.}
+
+\begin{thebibliography}{9}
+\bibitem{AharonovBenOr2008}
+D. Aharonov and M. Ben-Or.
+Fault-Tolerant Quantum Computation with Constant Error Rate.
+\emph{SIAM J. Comput.}, 38(4):1207--1282, 2008.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+
+\end{document}

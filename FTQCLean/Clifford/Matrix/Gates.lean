@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.Matrix.Group
 import FTQCLean.Clifford.Circuit
-import FTQCLean.Quantum.Register.PiKronecker
+import QICLean.Algebra.Kronecker.PiKronecker
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import QICLean.Analysis.Real.ComplexSqrt
 import QICLean.ManyBody.Sites.Placement.PlaceAlong

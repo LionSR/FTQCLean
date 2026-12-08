@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Code.Encoder
 import FTQCLean.Quantum.Code.Distance
-import FTQCLean.Quantum.Register.Blocks
+import QICLean.ManyBody.Sites.Block
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Matrix.Basis
 
@@ -114,8 +114,9 @@ end Product
 operators of the blocks. -/
 theorem piKronecker_prod {κ ι : Type*} [Fintype κ] [Fintype ι] {Y Z : κ × ι → Type*}
     (M : ∀ p, Matrix (Y p) (Z p) ℂ) :
-    piKronecker M = (piKronecker fun k ↦ piKronecker fun i ↦ M (k, i)).submatrix (Register.blocks Y)
-      (Register.blocks Z) := by
+    piKronecker M = (piKronecker fun k ↦ piKronecker fun i ↦ M (k,
+        i)).submatrix (ManyBody.prodBlockConfigEquiv Y)
+      (ManyBody.prodBlockConfigEquiv Z) := by
   ext x y
   simp [Fintype.prod_prod_type]
 
@@ -180,7 +181,7 @@ the tensor power `V^{⊗ ι₁}`. Each site is expanded into a block of sites `�
 `i`. -/
 def blockPower [Fintype ι₁] (V : Matrix (ι₂ → α₂) α₁ ℂ) :
     Matrix (ι₁ × ι₂ → α₂) (ι₁ → α₁) ℂ :=
-  (piKronecker fun _ : ι₁ ↦ V).submatrix (Register.blocks fun _ : ι₁ × ι₂ ↦ α₂) id
+  (piKronecker fun _ : ι₁ ↦ V).submatrix (ManyBody.prodBlockConfigEquiv fun _ : ι₁ × ι₂ ↦ α₂) id
 
 theorem blockPower_apply [Fintype ι₁] (V : Matrix (ι₂ → α₂) α₁ ℂ) (x : ι₁ × ι₂ → α₂)
     (y : ι₁ → α₁) : blockPower V x y = ∏ i, V (fun j ↦ x (i, j)) (y i) :=
@@ -199,8 +200,9 @@ of the compressions: `(V^{⊗ ι₁})ᴴ (⨂ i, A i) V^{⊗ ι₁} = ⨂ i, V�
 theorem conjTranspose_blockPower_mul_mul [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂]
     [DecidableEq ι₂] [Fintype α₂] (V : Matrix (ι₂ → α₂) α₁ ℂ)
     (A : ι₁ → Matrix (ι₂ → α₂) (ι₂ → α₂) ℂ) :
-    (blockPower (ι₁ := ι₁) V)ᴴ * (piKronecker A).submatrix (Register.blocks fun _ ↦ α₂)
-      (Register.blocks fun _ ↦ α₂) * blockPower (ι₁ := ι₁) V =
+    (blockPower (ι₁ := ι₁) V)ᴴ * (piKronecker A).submatrix (ManyBody.prodBlockConfigEquiv fun _ ↦
+        α₂)
+      (ManyBody.prodBlockConfigEquiv fun _ ↦ α₂) * blockPower (ι₁ := ι₁) V =
       piKronecker fun i ↦ Vᴴ * A i * V := by
   rw [blockPower, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv,
     conjTranspose_piKronecker, piKronecker_mul, piKronecker_mul, submatrix_id_id]

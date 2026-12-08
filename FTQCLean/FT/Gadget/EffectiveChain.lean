@@ -50,25 +50,10 @@ open scoped Kronecker ComplexOrder
 
 namespace FT
 
-/-- The column matrix of `v`, as an operator from the one-dimensional space, sandwiching the
-identity, is the projector `v v†`. -/
-theorem replicateCol_mul_one_mul_conjTranspose {m : Type*} (v : m → ℂ) :
-    replicateCol Unit v * (1 : Matrix Unit Unit ℂ) * (replicateCol Unit v)ᴴ =
-      vecMulVec v (star v) := by
-  ext x y
-  simp [mul_apply, vecMulVec_apply]
-
 theorem kronecker_sum_right {m n p q ι : Type*} [Fintype ι] (A : Matrix m n ℂ)
     (B : ι → Matrix p q ℂ) : A ⊗ₖ ∑ c, B c = ∑ c, A ⊗ₖ B c := by
   ext ⟨x, k⟩ ⟨y, k'⟩
   simp [Matrix.sum_apply, Finset.mul_sum]
-
-theorem kronecker_mul_vecMulVec_mul {m n : Type*} [Fintype m] [Fintype n] (U : Matrix m m ℂ)
-    (A : Matrix n n ℂ) (φ : m → ℂ) (ε : Matrix n n ℂ) :
-    (U ⊗ₖ A) * (vecMulVec φ (star φ) ⊗ₖ ε) * (U ⊗ₖ A)ᴴ =
-      vecMulVec (U *ᵥ φ) (star (U *ᵥ φ)) ⊗ₖ (A * ε * Aᴴ) := by
-  rw [conjTranspose_kronecker, ← mul_kronecker_mul, ← mul_kronecker_mul, mul_vecMulVec,
-    vecMulVec_mul, ← star_mulVec]
 
 /-- A chain of locations on a register with basis `Λ`: the preparation of `ψ`, the gates
 `U 0, …, U (n - 1)`, and the measurement of the register in the computational basis. The state is

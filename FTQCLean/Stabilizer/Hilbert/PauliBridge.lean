@@ -187,8 +187,8 @@ most `t` sites (Gottesman, Corollary 2.5 and the remark after it, pp. 33-34). -/
 theorem span_toMatrix_weight_le [Finite A] (χ : AddChar A ℂ)
     (hψ : (χ.compAddMonoidHom φ).IsPrimitive) (t : ℕ) :
     Submodule.span ℂ ((fun P : GenPauli ι φ => toMatrix χ P) '' {P | P.weight ≤ t}) =
-      siteErrors (fun _ : ι => K) t := by
-  unfold siteErrors
+      ManyBody.weightAtMostOperators (fun _ : ι => K) t := by
+  unfold ManyBody.weightAtMostOperators
   simp_rw [← span_toMatrix_support_subset (φ := φ) χ hψ, ← Submodule.span_iUnion,
     ← Set.image_iUnion]
   refine congrArg (Submodule.span ℂ) (congrArg _ ?_)
@@ -215,14 +215,14 @@ theorem opWeight_toMatrix (P : Pauli ι) :
 
 /-- A Pauli matrix of weight at most `t` is an error on at most `t` qubits. -/
 theorem toMatrix_mem_siteErrors {P : Pauli ι} {t : ℕ} (h : P.weight ≤ t) :
-    toMatrix P ∈ siteErrors (fun _ : ι => F2) t :=
-  (isSupportedOn_toMatrix P).mem_siteErrors h
+    toMatrix P ∈ ManyBody.weightAtMostOperators (fun _ : ι => F2) t :=
+  (isSupportedOn_toMatrix P).mem_weightAtMostOperators h
 
 /-- The Pauli matrices of weight at most `t` span the errors on at most `t` qubits (Gottesman,
 Corollary 2.5 and the remark after it, pp. 33-34). -/
 theorem span_toMatrix_weight_le (t : ℕ) :
     Submodule.span ℂ (toMatrix '' {P : Pauli ι | P.weight ≤ t}) =
-      siteErrors (fun _ : ι => F2) t :=
+      ManyBody.weightAtMostOperators (fun _ : ι => F2) t :=
   GenPauli.span_toMatrix_weight_le phaseChar isPrimitive_phaseChar_toPhase t
 
 end Pauli
@@ -235,7 +235,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 Pauli operators of weight at most `t`
 (Gottesman, Corollary 2.5, p. 33, in the form of the remark after it). -/
 theorem corrects_siteErrors_iff_pauli {Q : QCode (ι → F2)} {t : ℕ} :
-    Corrects Q (siteErrors (fun _ : ι => F2) t : Set (Matrix (ι → F2) (ι → F2) ℂ)) ↔
+    Corrects Q (ManyBody.weightAtMostOperators (fun _ : ι => F2) t :
+        Set (Matrix (ι → F2) (ι → F2) ℂ)) ↔
       Corrects Q (Pauli.toMatrix '' {P : Pauli ι | P.weight ≤ t}) := by
   rw [← Pauli.span_toMatrix_weight_le, corrects_span_iff]
 

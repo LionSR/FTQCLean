@@ -24,10 +24,11 @@ rev = "v4.36.0-rc1"
 [[require]]
 name = "QICLean"
 git = "https://github.com/LionSR/QICLean"
-rev = "1afef2d2e47b2874533165b9567d771a48cf83f3"
+rev = "ece1340b5ce7bf89da8f471d0768e22ea20646c4"
 
 [[lean_lib]]
 name = "FTQCLean"
+moreLeanArgs = ["-DwarningAsError=true"]
 
 # The frontier: definitions and target statements whose proofs are still `sorry`. It is not part
 # of the library and is not built by `lake build`; the library never imports it. Build one module

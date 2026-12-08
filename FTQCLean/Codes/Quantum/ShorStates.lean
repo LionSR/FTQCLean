@@ -225,7 +225,7 @@ most one qubit, that is, for every linear combination of `1` and the operators `
 `Z_i`. Hence it corrects every channel whose Kraus operators are such combinations. -/
 theorem corrects_siteErrors :
     QCode.Corrects codeSpan
-      (siteErrors (fun _ : Fin 3 × Fin 3 ↦ F2) 1 :
+      (ManyBody.weightAtMostOperators (fun _ : Fin 3 × Fin 3 ↦ F2) 1 :
         Set (Matrix (Fin 3 × Fin 3 → F2) (Fin 3 × Fin 3 → F2) ℂ)) := by
   rw [codeSpan_eq_codeSpace]
   exact QCode.distGE_iff_corrects_siteErrors.1 (StabCode.distGE_codeSpace_iff.2 distGE_code)

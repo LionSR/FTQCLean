@@ -55,55 +55,6 @@ theorem exists_regionMatrix_vecMulVec_eq [∀ i, DecidableEq (X i)] {Q : QCode (
   rw [Matrix.smul_apply, of_apply, smul_eq_mul, mul_comm, ← hc a b ψ hψ φ hφ,
     star_dotProduct_mulVec_eq_trace_vecMulVec, ManyBody.trace_place_mul, trace_single_mul, one_smul]
 
-omit [Fintype ι] [∀ i, Fintype (X i)] in
-/-- The configuration equal to `(a, y)` on `S` and to `(b, z)` off `S` is `(a, z)`. -/
-theorem piecewise_cut_symm (S : Finset ι) (a b : ∀ i : {i // i ∈ S}, X i)
-    (y z : ∀ i : {i // i ∉ S}, X i) :
-    S.piecewise ((ManyBody.cutEquiv X S).symm (a, y)) ((ManyBody.cutEquiv X S).symm (b, z)) =
-      (ManyBody.cutEquiv X S).symm (a, z) := by
-  funext i
-  by_cases hi : i ∈ S
-  · simp [Finset.piecewise, hi]
-  · simp [Finset.piecewise, hi]
-
-/-- A sum of products of four vectors, in which two of the configurations are exchanged on the
-sites of `S`, is the trace of a product of two partial traces over the sites outside `S`. -/
-theorem sum_piecewise_eq_trace (S : Finset ι) (φ₁ ψ₁ φ₂ ψ₂ : (∀ i, X i) → ℂ) :
-    ∑ σ, ∑ τ, φ₁ σ * star (ψ₁ (S.piecewise τ σ)) * (φ₂ τ * star (ψ₂ (S.piecewise σ τ))) =
-      (ManyBody.regionMatrix (vecMulVec φ₁ (star ψ₁)) S *
-        ManyBody.regionMatrix (vecMulVec φ₂ (star ψ₂)) S).trace := by
-  simp only [trace, diag_apply, mul_apply, ManyBody.regionMatrix_apply, vecMulVec_apply,
-    Pi.star_apply,
-    Finset.sum_mul_sum, ManyBody.sum_cutEquiv S, piecewise_cut_symm]
-  exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_comm
-
-open scoped ComplexOrder in
-/-- The algebraic core of the no-cloning bound: if the partial trace of `|φ⟩⟨ψ|` over the
-sites outside `S` vanishes and `φ`, `ψ` have the same reduced state on the complement of `S`,
-then `φ = 0`. -/
-theorem eq_zero_of_regionMatrix_eq (S : Finset ι) {φ ψ : (∀ i, X i) → ℂ}
-    (h₁ : ManyBody.regionMatrix (vecMulVec φ (star ψ)) S = 0)
-    (h₂ : ManyBody.regionMatrix (vecMulVec φ (star φ)) Sᶜ =
-      ManyBody.regionMatrix (vecMulVec ψ (star ψ)) Sᶜ) :
-    φ = 0 := by
-  set G := ManyBody.regionMatrix (vecMulVec φ (star φ)) Sᶜ with hGdef
-  have hG : Gᴴ = G := by
-    rw [hGdef, ManyBody.regionMatrix_conjTranspose, conjTranspose_vecMulVec, star_star]
-  have key : (Gᴴ * G).trace = 0 := by
-    conv_lhs => rw [hG]; arg 1; arg 2; rw [h₂]
-    rw [hGdef, ← sum_piecewise_eq_trace]
-    have h0 := sum_piecewise_eq_trace S φ ψ ψ φ
-    rw [h₁, Matrix.zero_mul, trace_zero] at h0
-    rw [← h0]
-    refine Finset.sum_congr rfl fun σ _ ↦ Finset.sum_congr rfl fun τ _ ↦ ?_
-    rw [Finset.piecewise_compl, Finset.piecewise_compl]
-    ring
-  rw [trace_conjTranspose_mul_self_eq_zero_iff] at key
-  have htr := congrArg Matrix.trace key
-  rw [hGdef, ManyBody.trace_regionMatrix, trace_vecMulVec, trace_zero] at htr
-  rw [dotProduct_comm] at htr
-  exact star_dotProduct_self_eq_zero.mp htr
-
 end NoCloning
 
 /-- A code of dimension at least two and distance at least `δ + 1` has more than `2 δ` sites
@@ -134,7 +85,8 @@ theorem two_mul_add_one_le_card_of_distGE {X : ι → Type*} [∀ i, Fintype (X 
     · subst hjj
       simp [Pi.single_apply, dotProduct]
     · simp [hjj, Ne.symm hjj, Pi.single_apply, dotProduct]
-  have h0 := eq_zero_of_regionMatrix_eq S (φ := V *ᵥ Pi.single j₀ 1) (ψ := V *ᵥ Pi.single j₁ 1)
+  have h0 := ManyBody.eq_zero_of_regionMatrix_eq S (φ := V *ᵥ Pi.single j₀ 1) (ψ := V *ᵥ Pi.single
+      j₁ 1)
     (by rw [hρS _ (hmem _) _ (hmem _), hinner]; simp [hj.symm])
     (by rw [hρT _ (hmem _) _ (hmem _), hρT _ (hmem _) _ (hmem _), hinner, hinner]; simp)
   have h1 := hinner j₀ j₀

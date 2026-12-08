@@ -281,9 +281,10 @@ theorem opWeight_conj_transversal1 [DecidableEq ι] {U : ι → Matrix F2 F2 ℂ
 /-- Conjugation by a single-block transversal unitary preserves the space of `t`-qubit errors. -/
 theorem conj_transversal1_mem_siteErrors [DecidableEq ι] {U : ι → Matrix F2 F2 ℂ}
     (hU : ∀ i, U i ∈ Matrix.unitaryGroup F2 ℂ) {E : Matrix (ι → F2) (ι → F2) ℂ} {t : ℕ}
-    (hE : E ∈ siteErrors (fun _ : ι => F2) t) :
-    transversal1 U * E * (transversal1 U)ᴴ ∈ siteErrors (fun _ : ι => F2) t := by
-  rw [siteErrors_eq_span] at hE ⊢
+    (hE : E ∈ ManyBody.weightAtMostOperators (fun _ : ι => F2) t) :
+    transversal1 U * E * (transversal1 U)ᴴ ∈
+      ManyBody.weightAtMostOperators (fun _ : ι => F2) t := by
+  rw [ManyBody.weightAtMostOperators_eq_span] at hE ⊢
   induction hE using Submodule.span_induction with
   | mem A hA =>
     exact Submodule.subset_span (by simpa [opWeight_conj_transversal1 hU] using hA)

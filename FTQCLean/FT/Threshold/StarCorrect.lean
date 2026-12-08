@@ -209,17 +209,6 @@ section Vectors
 
 variable [Fintype L] [Fintype R]
 
-/-- A Kronecker product of matrices acts factorwise on a product vector. To move upstream to
-QICLean (`Algebra/Kronecker/Vectors.lean`). -/
-theorem Matrix.kronecker_mulVec_vecKronecker (G : Matrix L' L ℂ) (A : Matrix R' R ℂ)
-    (ψ : L → ℂ) (a : R → ℂ) :
-    (G ⊗ₖ A) *ᵥ vecKronecker ψ a = vecKronecker (G *ᵥ ψ) (A *ᵥ a) := by
-  funext i
-  simp only [vecKronecker, mulVec, dotProduct, Fintype.sum_prod_type, Finset.sum_mul_sum]
-  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun r _ => ?_
-  rw [kroneckerMap_apply]
-  ring
-
 /-- A correct operator maps a product vector whose rest passes the filter to a product vector
 whose logical factor is the image under `G` of the logical factor of the input; the rest factor
 of the output does not depend on the logical input. -/
