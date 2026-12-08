@@ -1,0 +1,73 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
+
+\title{The target code in the Aharonov--Ben-Or Fourier syndrome check}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Verdict.} Claim~2 is verified. The literal use of the
+original zero-label code \(C_2\) as the target of the rotated SUM check
+requires correction.
+
+\section{Published convention and degree requirement}
+
+In the published SIAM paper~\cite{abo}, \S3.6 defines \(C_2\) by zero
+evaluation at the origin. In \S4.5, Claim~2 uses the weighted Fourier
+transform with the positive character exponent. For \(m\) distinct
+nonzero evaluation nodes and degree \(d<m\), it maps label \(a\)
+to the logical Fourier superposition in degree \(m-d-1\). The
+identification of this complementary degree with \(2d\) in \S4.6
+requires the paper's block-length choice \(m=3d+1\).
+
+\section{The code after rotation}
+
+Write \(C_1(e)\) for all evaluations of degree at most \(e\), and
+\(C_2(e)\) for its zero-label subcode. The weighted dual of \(C_2(d)\)
+is \(C_1(m-d-1)\). Low-degree interpolation gives inclusion. The
+dimensions are both \(m-d\). The additive character restricted to
+\(C_2(d)\) is trivial precisely on this dual. Thus the physical
+Fourier kernel cancels off the dual, and on label \(b\) leaves the
+coefficient \(p^{-1/2}\omega^{ab}\) times the normalized fiber.
+Fourier sends the zero-label ket to the uniform ket of the entire
+dual code.
+
+Consequently the rotated check in \S4.10 uses
+\(C_1(m-d-1)\) in the raw-record basis. The reference there to
+classical correction via \(C_2\) is consistent with this instrument
+when it refers to the weighted dual associated with the original
+\(C_2(d)\). Directly using the original \(C_2(d)\) as the target
+fails the intended coset comparison.
+
+For \(p=5\), \(m=4\), \(d=1\), and nodes \(1,2,3,4\),
+the all-ones word belongs to \(C_1(2)\) and is excluded from
+\(C_2(1)\). It is an ideal basis word of the rotated zero-label
+input. If the initial target is uniform on \(C_2(1)\), that word
+shifts its reports into the disjoint coset \(\mathbf{1}+C_2(1)\).
+The correct target \(C_1(2)\) gives the same raw coset for the zero
+word and the all-ones word.
+
+\section{Lean artifacts}
+
+The declarations \path{weightedAnnihilator_iff_reedSolomon},
+\path{polynomialDual_characterSum} and
+\path{polynomialFourier_labelKet_eq_sum} establish Claim~2.
+The two zero-label target conversions at \(m=3d+1\) specialize
+\path{polynomialFourier_zeroLabel_eq_target}.
+The regression in \path{tests/AharonovBenOrPolynomialFourierDual.lean}
+checks the code distinction, a zero amplitude off the dual, and
+the positive exponent on a nonzero output label. The input zero-label
+ket is supplied as a resource. Fault-tolerant preparation and coherent
+syndrome feedback are separate obligations.
+
+\begin{thebibliography}{1}
+\bibitem{abo}
+D.~Aharonov and M.~Ben-Or.
+Fault-Tolerant Quantum Computation with Constant Error Rate.
+\emph{SIAM Journal on Computing}, 38(4):1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{DOI link}.
+\end{thebibliography}
+\end{document}

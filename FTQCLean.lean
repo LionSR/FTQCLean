@@ -55,6 +55,7 @@ import FTQCLean.FT.AharonovBenOr.CoherentDegreeReduction
 import FTQCLean.FT.AharonovBenOr.FourierSyndrome
 import FTQCLean.FT.AharonovBenOr.OpeningFaults
 import FTQCLean.FT.AharonovBenOr.PolynomialErasure
+import FTQCLean.FT.AharonovBenOr.PolynomialFourierDual
 import FTQCLean.FT.AharonovBenOr.PolynomialSyndromeCircuit
 import FTQCLean.FT.AharonovBenOr.PolynomialToffoli
 import FTQCLean.FT.Counting.BadFamily
