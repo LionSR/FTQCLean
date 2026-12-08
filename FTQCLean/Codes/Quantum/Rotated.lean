@@ -532,4 +532,50 @@ theorem distance_rotatedCode_le (hL : 1 ≤ L) : (rotatedCode L).toStabCode.dist
   rw [CSSCode.distance_toStabCode]
   exact min_le_of_left_le (xDistance_rotatedCode_le hL)
 
+private theorem sum_openRepCheck_mul_lineInd (hL : 1 ≤ L) (a : Fin (L + 1)) :
+    ∑ x, openRepCheck L x a * lineInd L x = if a.val ≤ 1 then 1 else 0 := by
+  rw [Finset.sum_eq_single ⟨0, hL⟩]
+  · simp only [openRepCheck_apply, lineInd, ite_true, mul_one, zero_add]
+    exact if_congr (by omega) rfl rfl
+  · intro x _ hx
+    have : x.val ≠ 0 := fun h ↦ hx (Fin.ext h)
+    simp [lineInd, this]
+  · simp
+
+/-- **Local fix (distance before the boundary checks, Part 2, §5.6):** the notes state that the
+code with the checks of the `(L - 1)²` faces only has distance `2`. A corner qubit lies in a
+single face, so the single-qubit operator of the other type at that corner commutes with every
+check; it anticommutes with the row of `Z` along the top boundary, which also commutes with every
+check, so it is a logical operator of weight `1`. The distance is `1` (Trivedi, NAT3045 (2026),
+Part 2, §5.6). -/
+theorem distance_rotatedBulkCode (hL : 1 ≤ L) : (rotatedBulkCode L).toStabCode.distance = 1 := by
+  have hz := mem_dual_ofCheck_C_X (h := faceCheck_mul_faceCheck_transpose (IsXBulkFace L)
+    (IsZBulkFace L) (fun _ h ↦ h.1) (fun _ h ↦ h.1))
+    (faceCheck_mulVec_const_left (IsXBulkFace L) (fun _ h ↦ ⟨h.1.1, h.1.2.1⟩) (lineInd L))
+  have hx : (fun v : Fin L × Fin L ↦ lineInd L v.1 * lineInd L v.2) ∈
+      (rotatedBulkCode L).C_Z.dual := by
+    refine mem_dual_ofCheck_C_Z ?_
+    funext g
+    rw [faceCheck_mulVec_mul, sum_openRepCheck_mul_lineInd hL,
+      sum_openRepCheck_mul_lineInd hL, Pi.zero_apply]
+    obtain ⟨⟨hb0, hbL, hpar⟩, ha0, haL⟩ := g.2
+    by_cases ha : g.1.1.val ≤ 1
+    · rw [ite_eq_right (by omega : ¬ g.1.2.val ≤ 1), mul_zero]
+    · rw [ite_eq_right ha, zero_mul]
+  have hxz := dotProduct_lineInd hL (fun _ ↦ 1) (lineInd L) rfl (by simp [lineInd])
+  beta_reduce at hxz
+  have hle := xDistance_le_of_dotProduct_ne_zero (rotatedBulkCode L) hx hz
+    (by rw [hxz]; exact one_ne_zero)
+  have hw : hammingNorm (fun v : Fin L × Fin L ↦ lineInd L v.1 * lineInd L v.2) = 1 := by
+    have h : (Finset.univ.filter fun v : Fin L × Fin L ↦ lineInd L v.1 * lineInd L v.2 ≠ 0) =
+        {(⟨0, hL⟩, ⟨0, hL⟩)} := by
+      ext ⟨x, y⟩
+      simp only [lineInd, mul_ite, mul_one, mul_zero, ne_eq, Finset.mem_filter, Finset.mem_univ,
+        true_and, Finset.mem_singleton, Prod.mk.injEq, Fin.ext_iff]
+      split_ifs <;> simp_all
+    rw [hammingNorm, h, Finset.card_singleton]
+  rw [hw, Nat.cast_one] at hle
+  rw [CSSCode.distance_toStabCode, le_antisymm hle (one_le_xDistance _)]
+  exact min_eq_left (one_le_zDistance _)
+
 end Rotated
