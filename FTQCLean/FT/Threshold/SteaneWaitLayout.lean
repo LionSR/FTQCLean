@@ -143,6 +143,28 @@ theorem wait_budget {h : History E n} (conf : h.Confined Φ) {i : Fin n} {e : E}
 theorem gate_budget {h : History E n} (conf : h.Confined Φ) (i : Fin n) (b : Bool) :
     (pauli (h.gates i b)).support ⊆ budget s Φ i := gate_budget_data s Φ conf.data i b
 
+/-- Column bounds at an unflagged rectangle. An encoder fault may change
+a column different from its physical address. The stochastic flags are
+calculated before any column representative is chosen. -/
+structure ColumnCover (h : History E n) where
+  edge : E → Finset Wire
+  localCols : Fin n → Finset Wire
+  small : ∀ i, i ∉ bad s.wire Φ → (localCols i).card ≤ 1
+  retained : ∀ i, i ∉ bad s.wire Φ → ∀ e, (s.wire e).retained (bad s.wire Φ) i →
+    edge e ⊆ localCols i
+  gate : ∀ i, i ∉ bad s.wire Φ → ∀ b, (pauli (h.gates i b)).support ⊆ localCols i
+  canon : ∀ e P, (edge e).card ≤ 1 → (WaitHistory.canon ((h.ec e).out P)).support ⊆ edge e
+  exit : ∀ e P, (P.support ∪ edge e).card ≤ 1 → ((h.ec e).out P).support ⊆ edge e
+
+def History.DataConfined.cover {h : History E n} (c : h.DataConfined Φ) : ColumnCover s Φ h where
+  edge e := (h.ec e).columns
+  localCols := budget s Φ
+  small _ := budget_one s Φ
+  retained _ _ _ := wait_budget_data s Φ c
+  gate i _ := gate_budget_data s Φ c i
+  canon e := (h.ec e).canon_support
+  exit e := (h.ec e).out_support
+
 def future (e : E) : Prop := ∃ j ∈ (s.wire e).target, j ∈ bad s.wire Φ
 
 def ownsOutput (i : Fin n) (b : Bool) : Bool :=

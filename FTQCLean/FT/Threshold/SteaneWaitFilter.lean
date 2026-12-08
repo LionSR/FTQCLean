@@ -42,14 +42,14 @@ private theorem clock_quiet {w : Waits} {j : Wire} (quiet : ∀ k, j ∉ (pauli 
     simp [atWire, hz.1, hz.2]
 
 private theorem added_quiet (f : Extraction.Labels) (a : Axis) (b : Bool) (j : Wire)
-    (clean : ∀ t c, j ∉ (pauli (f t c)).support) :
+    (clean : ∀ t, j ∉ (pauli (f t b)).support) :
     atWire (Extraction.dataWord f a b) j = 0 ∧ (Extraction.measuredWord f a b).x j = 0 := by
-  have x t c : (pauli (f t c)).x j = 0 := by
-    have h := clean t c
+  have x t : (pauli (f t b)).x j = 0 := by
+    have h := clean t
     simp only [GenPauli.mem_support, not_or, not_not] at h
     exact h.1
-  have z t c : (pauli (f t c)).z j = 0 := by
-    have h := clean t c
+  have z t : (pauli (f t b)).z j = 0 := by
+    have h := clean t
     simp only [GenPauli.mem_support, not_or, not_not] at h
     exact h.2
   cases a <;> cases b <;>
@@ -59,7 +59,7 @@ private theorem added_quiet (f : Extraction.Labels) (a : Axis) (b : Bool) (j : W
 
 private theorem half_quiet (c : Check) (a : Axis) {j : Wire}
     (quiet : ∀ k, j ∉ (pauli (c.waits k)).support)
-    (clean : ∀ t b, j ∉ (pauli (c.labels t b)).support) (P : Pauli Wire) :
+    (clean : ∀ t, j ∉ (pauli (c.labels t c.backup)).support) (P : Pauli Wire) :
     c.word a P j = component a P.x P.z j ∧ atWire (c.exiting a P) j = atWire P j := by
   let h := c.toHalf
   have seen : atWire (h.seen P) j = atWire P j := clock_quiet quiet _ P
@@ -92,7 +92,7 @@ private theorem half_quiet (c : Check) (a : Axis) {j : Wire}
 
 private theorem round_quiet {h : Round} {j : Wire}
     (quiet : ∀ a k, j ∉ (pauli ((h a).waits k)).support)
-    (clean : ∀ a t b, j ∉ (pauli ((h a).labels t b)).support) (P : Pauli Wire) :
+    (clean : ∀ a t, j ∉ (pauli ((h a).labels t (h a).backup)).support) (P : Pauli Wire) :
     ((h.words P).1 j,(h.words P).2 j) = atWire P j ∧ atWire (h.out P) j = atWire P j := by
   obtain ⟨ba,bb⟩ := half_quiet (h .bit) .bit (quiet .bit) (clean .bit) P
   obtain ⟨za,zb⟩ := half_quiet (h .phase) .phase (quiet .phase) (clean .phase)
@@ -100,13 +100,27 @@ private theorem round_quiet {h : Round} {j : Wire}
   have second := congrArg (fun v : F2 × F2 => v.2) bb
   exact ⟨Prod.ext ba (za.trans second), zb.trans bb⟩
 
-theorem EC.quiet {h : EC} {j : Wire} (hj : j ∉ h.columns) (P : Pauli Wire) :
+/-- Only the coupled bank can change the data or syndrome word. Its spare
+still contributes to the measured amplitude in the physical branch. -/
+def EC.activeColumns (h : EC) : Finset Wire := univ.filter fun j =>
+  ∃ p a, (∃ k, j ∈ (pauli ((h p a).waits k)).support) ∨
+    ∃ t, j ∈ (pauli ((h p a).labels t (h p a).backup)).support
+
+theorem EC.active_subset (h : EC) : h.activeColumns ⊆ h.columns := by
+  intro j hj
+  obtain ⟨p,a,hit⟩ := (mem_filter.mp hj).2
+  apply (h.mem_columns j).mpr
+  refine ⟨p,a,hit.imp_right ?_⟩
+  rintro ⟨t,ht⟩
+  exact ⟨t,_,ht⟩
+
+theorem EC.quiet_active {h : EC} {j : Wire} (hj : j ∉ h.activeColumns) (P : Pauli Wire) :
     ((h.picked P).1 j,(h.picked P).2 j) = atWire P j ∧
       atWire (h.beforeFrame P) j = atWire P j := by
   have q (p a k) : j ∉ (pauli ((h p a).waits k)).support := fun hk =>
-    hj ((h.mem_columns j).mpr ⟨p,a,Or.inl ⟨k,hk⟩⟩)
-  have c (p a t b) : j ∉ (pauli ((h p a).labels t b)).support := fun hk =>
-    hj ((h.mem_columns j).mpr ⟨p,a,Or.inr ⟨t,b,hk⟩⟩)
+    hj (mem_filter.mpr ⟨mem_univ _,p,a,Or.inl ⟨k,hk⟩⟩)
+  have c (p a t) : j ∉ (pauli ((h p a).labels t (h p a).backup)).support := fun ht =>
+    hj (mem_filter.mpr ⟨mem_univ _,p,a,Or.inr ⟨t,ht⟩⟩)
   obtain ⟨_,b₁⟩ := round_quiet (q .first) (c .first) P
   obtain ⟨a₂,b₂⟩ := round_quiet (q .middle) (c .middle) (h.middleIn P)
   obtain ⟨a₃,b₃⟩ := round_quiet (q .last) (c .last) (h.lastIn P)
@@ -116,6 +130,10 @@ theorem EC.quiet {h : EC} {j : Wire} (hj : j ∉ h.columns) (P : Pauli Wire) :
   split
   · exact a₂.trans b₁
   · exact a₃.trans prev
+
+theorem EC.quiet {h : EC} {j : Wire} (hj : j ∉ h.columns) (P : Pauli Wire) :
+    ((h.picked P).1 j,(h.picked P).2 j) = atWire P j ∧
+      atWire (h.beforeFrame P) j = atWire P j := h.quiet_active (fun m => hj (h.active_subset m)) P
 
 private theorem recover {x : Word} {S : Finset Wire} (hs : S.card ≤ 1)
     (zero : ∀ j ∉ S, x j = 0) : Hamming743.decoder (report x) = x := by
@@ -171,6 +189,11 @@ private theorem filter_columns (S : Finset Wire) (P F : Pauli Wire) (W : Label)
     by_contra out
     simp [representative, xz, hx, hz, qx j out, qz j out,
       CharTwo.add_self_eq_zero] at hj
+
+theorem EC.active_bounds (h : EC) (P : Pauli Wire) :
+    (h.activeColumns.card ≤ 1 → (canon (h.out P)).support ⊆ h.activeColumns) ∧
+    ((P.support ∪ h.activeColumns).card ≤ 1 → (h.out P).support ⊆ h.activeColumns) :=
+  filter_columns h.activeColumns P (h.beforeFrame P) (h.picked P) (fun _ hj => h.quiet_active hj P)
 
 theorem EC.canon_support (h : EC) (P : Pauli Wire) (one : h.columns.card ≤ 1) :
     (canon (h.out P)).support ⊆ h.columns :=

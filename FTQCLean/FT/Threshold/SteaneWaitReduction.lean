@@ -27,6 +27,13 @@ variable {E Ref Out : Type*} [DecidableEq E] {n : ℕ} [Fintype Ref]
 variable [DecidableEq Out]
 variable (s : Schedule E n) (l : Resident s) (decode : Registers → Out) (d : Input Ref)
 
+theorem safe_prefix_cover [Finite E] (Φ : Finset (Wiring.Site E n)) {h : History E n}
+    (c : ColumnCover s Φ h) (k : ℕ) (hk : k ≤ n) :
+    SafeOn s l Φ c.edge k (frames (assembly s l h) (ownsOutput s l Φ) k hk) := by
+  induction k with
+  | zero => exact safe_zero_on ..
+  | succ k ih => exact safe_step_cover s l h Φ (i := ⟨k,hk⟩) c (ih (Nat.le_of_succ_le hk))
+
 theorem safe_prefix_data [Finite E] (Φ : Finset (Wiring.Site E n)) {h : History E n}
     (conf : h.DataConfined Φ) (k : ℕ) (hk : k ≤ n) :
     Safe s l h Φ k (frames (assembly s l h) (ownsOutput s l Φ) k hk) := by
@@ -46,17 +53,23 @@ theorem good_normal {Φ : Finset (Wiring.Site E n)} (h : History E n) {i : Fin n
     (good : i ∉ bad s.wire Φ) (b : Bool) : normals s l Φ h i b = 1 := by
   simp [normals, noiseAt, Vertex.noise, Vertex.take, good_owns s l Φ good, normal]
 
-theorem output_eq_data [Finite E] {Φ : Finset (Wiring.Site E n)} {h : History E n}
-    (conf : h.DataConfined Φ) : distribution (assembly s l h) decode d =
+theorem output_eq_cover [Finite E] {Φ : Finset (Wiring.Site E n)} {h : History E n}
+    (c : ColumnCover s Φ h) : distribution (assembly s l h) decode d =
       logicalOut decode d (coarse s l (normals s l Φ h)) := by
   rw [distribution_eq _ (ownsOutput s l Φ) decode d
-    (safe_final s l h Φ (safe_prefix_data s l Φ conf n le_rfl))]
+    (safe_final_on s l Φ (safe_prefix_cover s l Φ c n le_rfl))]
   apply congrArg (logicalOut decode d)
   unfold coarse
   apply congrArg (fun f => (List.finRange n).map f)
   funext i
   cases hg : s.ports i <;>
     simp [coarseAt, assembly, whichGate, coarseGate, hg, Gate.logical, normals]
+
+theorem output_eq_data [Finite E] {Φ : Finset (Wiring.Site E n)} {h : History E n}
+    (conf : h.DataConfined Φ) : distribution (assembly s l h) decode d =
+      logicalOut decode d (coarse s l (normals s l Φ h)) := by
+  let _ := Fintype.ofFinite E
+  exact output_eq_cover s l decode d (conf.cover s Φ)
 
 theorem output_eq [Finite E] {Φ : Finset (Wiring.Site E n)} {h : History E n}
     (conf : h.Confined Φ) : distribution (assembly s l h) decode d =
