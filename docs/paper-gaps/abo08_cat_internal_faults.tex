@@ -1,0 +1,91 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Internal faults in two cat-state verifier circuits}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{The verifier in the published proof}
+
+The Aharonov--Ben-Or author preprint, \S4.6, compares disjoint
+neighboring pairs in alternating layers. Each difference comparison
+can therefore be assigned its own fresh probe. The proof separately
+replicates the control flags used in the subsequent correction so
+that a shared control fault cannot disable every check at once.
+Its CSS analysis allows an accepted comparator fault to affect up to
+four cat qubits and accounts for that spread in the surrounding
+correction. Section 5.1.3 describes the corresponding field-valued
+procedure. The shared Fourier probe used for the phase test in this
+repository has a different circuit. The results below analyze its
+actual gate order and the addressed field differences, leaving the
+published replicated controls and spread accounting to a separate
+proof.
+
+\section{An internal fault on the shared probe}
+
+Prepare the phase probe in $\lvert 0\rangle$, apply Fourier, apply
+one native SUM from the probe to each addressed candidate wire, and
+read the probe after inverse Fourier. Split the SUM list into the
+prefix and suffix at the faulty location. Insert the probe-output
+Pauli $X^e Z^z$, with the phase applied before the shift. Write $S$
+for the suffix set and $K_r$ for the ideal report operator. For a
+candidate input vector $\psi$, the faulty report operator is
+\[
+ (B_r\psi)(y)=\chi(-re)(K_{r-z}\psi)(y-e\mathbf 1_S).
+\]
+The shift of the probe control feeds into every later candidate
+target. Its phase changes the interpretation of the report. The
+formula holds for every report. With a live reference $R$, an
+arbitrary joint matrix $\rho$ has unnormalized branch
+$(B_r\otimes I_R)\rho(B_r\otimes I_R)^\dagger$.
+
+On a four-wire qutrit cat, insert $X$ on the probe just after the
+second SUM. Report zero then has nonzero amplitude at $(0,0,1,1)$.
+Every word in the resulting translated cat is at dit distance at
+least two from every constant word. Testing all fresh neighboring
+differences \emph{after} the phase probe rejects any nonzero shared
+probe shift on a nonempty proper suffix of an initially clean cat.
+This follows because a proper nonzero suffix translate is
+nonconstant, and the all-zero difference report projects onto
+constant words. The theorem assumes every location following the
+fault is ideal. An empty suffix gives no candidate shift and the
+full suffix translates all wires uniformly.
+
+\section{Addressed comparisons and outstanding obligations}
+
+Each comparison has its own fresh verifier register. A signed SUM
+from candidate control $c$ to verifier target $t$ transforms Pauli
+labels by $x_t' = x_t + s x_c$ and $z_c' = z_c - s z_t$.
+The theorem uses conjugation by the same native gate matrices as
+the circuit. Through the remaining gates, a Pauli on both outputs
+of one comparison interaction leaves the candidate shift vector
+unchanged and can affect candidate phases only on the two endpoints
+of that comparison. A classical report shift on one verifier
+selects the corresponding translated difference fiber, including on
+a joint matrix with arbitrary reference. A late candidate phase
+can pass every final dit comparison. Reordering the two tests
+therefore repairs the exhibited shared-probe fault class while
+leaving the accepted-error and replicated-flag analysis of the
+published correction open.
+
+Principal declarations are \leanid{Probe.Fault.physicalBranch_eq},
+\leanid{Probe.Fault.reference_after_comparisons},
+\leanid{Probe.Fault.corrected_zero_cat},
+\leanid{Equality.contained_suffix}, and
+\leanid{Equality.misreportedReference_map}, in namespace
+\leanid{FTQCLean.AharonovBenOr.Cat}.
+
+\begin{thebibliography}{1}
+\bibitem{ABO}
+D. Aharonov and M. Ben-Or.
+\emph{Fault-Tolerant Quantum Computation with Constant Error Rate}.
+SIAM J. Comput. 38(4), 1207--1282, 2008.
+\href{https://doi.org/10.1137/S0097539799359385}{Published article}.
+\href{https://arxiv.org/abs/quant-ph/9906129}{Author preprint}.
+\end{thebibliography}
+\end{document}

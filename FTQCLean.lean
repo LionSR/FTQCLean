@@ -56,8 +56,10 @@ import FTQCLean.Codes.Quantum.ToricSpacetimePauliDecoding
 import FTQCLean.Codes.Quantum.TransversalCCZ
 import FTQCLean.Codes.Quantum.TransversalInstances
 import FTQCLean.FT.AFT
+import FTQCLean.FT.AharonovBenOr.CatEqualityFaultSupport
 import FTQCLean.FT.AharonovBenOr.CatProbeVerification
 import FTQCLean.FT.AharonovBenOr.CatVerification
+import FTQCLean.FT.AharonovBenOr.CatVerifierFaults
 import FTQCLean.FT.AharonovBenOr.CoherentDegreeReduction
 import FTQCLean.FT.AharonovBenOr.CoherentRate
 import FTQCLean.FT.AharonovBenOr.CoherentReadout

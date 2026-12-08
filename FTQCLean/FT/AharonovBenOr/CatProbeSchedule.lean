@@ -92,7 +92,7 @@ private theorem seed_entry (y x : Data I p) (r a : ZMod p) :
     Fintype.prod_boole, ← funext_iff]
   by_cases he : y = x <;> simp [he]
 
-private theorem unseed_entry (y x : Data I p) (r a : ZMod p) :
+theorem unseed_entry (y x : Data I p) (r a : ZMod p) :
     (seed p).adjoint.op (pack p y r) (pack p x a) =
       if y = x then (weightedFourier p 1)ᴴ r a else 0 := by
   rw [UnitaryCircuit.op_adjoint, conjTranspose_apply, seed_entry]
@@ -101,7 +101,7 @@ private theorem unseed_entry (y x : Data I p) (r a : ZMod p) :
     rw [ite_eq_left rfl, ite_eq_left rfl, conjTranspose_apply]
   · rw [ite_eq_right (fun h => he h.symm), ite_eq_right he, star_zero]
 
-private theorem onProbe_mulVec (U : Matrix (Word I p) (Word I p) ℂ)
+theorem onProbe_mulVec (U : Matrix (Word I p) (Word I p) ℂ)
     (F : Matrix (ZMod p) (ZMod p) ℂ)
     (h : ∀ y x r a, U (pack p y r) (pack p x a) = if y = x then F r a else 0)
     (ψ : Word I p → ℂ) (y : Data I p) (r : ZMod p) :
@@ -122,7 +122,7 @@ noncomputable def zeroProbe (φ : Data I p → ℂ) (x : Word I p) : ℂ :=
 def backShift (a : ZMod p) (y : Data I p) : Data I p :=
   fun i => y i - a
 
-private theorem seed_zeroProbe (φ : Data I p → ℂ) (y : Data I p) (a : ZMod p) :
+theorem seed_zeroProbe (φ : Data I p → ℂ) (y : Data I p) (a : ZMod p) :
     ((seed p).op *ᵥ zeroProbe p φ) (pack p y a) = amplitude p * φ y := by
   rw [onProbe_mulVec p _ _ (seed_entry p)]
   change (∑ b : ZMod p, weightedFourier p 1 a b * (if b = 0 then φ y else 0)) = _
@@ -130,7 +130,7 @@ private theorem seed_zeroProbe (φ : Data I p → ℂ) (y : Data I p) (a : ZMod 
     weightedFourier_apply, AddChar.map_zero_eq_one, mul_one, amplitude]
 
 omit [Fact p.Prime] in
-private theorem amplitude_sq :
+theorem amplitude_sq :
     amplitude p * amplitude p = (p : ℂ)⁻¹ := by
   rw [amplitude, ← mul_inv, ← Complex.ofReal_mul,
     Real.mul_self_sqrt (Nat.cast_nonneg p), Complex.ofReal_natCast]

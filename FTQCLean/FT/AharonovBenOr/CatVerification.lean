@@ -56,7 +56,7 @@ section Reference
 
 variable {R : Type} [Fintype R] [DecidableEq R]
 
-private theorem single_refMap (A : Matrix (Candidate I p) (Candidate I p) ℂ)
+theorem single_refMap (A : Matrix (Candidate I p) (Candidate I p) ℂ)
     (ρ : Matrix (Candidate I p × R) (Candidate I p × R) ℂ) :
     ((KrausFamily.single A).tensorRight R).map ρ =
       (A ⊗ₖ (1 : Matrix R R ℂ)) * ρ * (A ⊗ₖ (1 : Matrix R R ℂ))ᴴ := by
