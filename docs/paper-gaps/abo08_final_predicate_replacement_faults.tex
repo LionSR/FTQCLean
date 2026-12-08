@@ -89,16 +89,49 @@ reference out of the modified probe and bank coefficient.
 indexes the available physical branch operators for third and fourth probe
 preparation, the preliminary copying and predicate checks, an addressed
 weighted coupling cell, final copying, the final predicate and the
-elementary replacement. These branches have hypotheses and conclusions
+elementary replacement. It also includes native source preparation in
+blocks one, two and five. These branches have hypotheses and conclusions
 specific to their locations. For example, the two copy cases have a common
 zero-amplitude theorem for every final report other than all-accept.
-A complete elementary location certificate still needs the resource
-preparations for blocks one, two and five, the initial transversal SUMs,
+A complete elementary location certificate still needs the initial transversal SUMs,
 the weighted Fourier layers, and any preparation, readout and idle
 locations outside the declared schedules. The weighted coupling proof
 charges the entire addressed cell. Its elementary native decomposition
 and location accounting are separate obligations. The branch results by
 themselves supply no retry-rate or whole-factory threshold theorem.
+
+\section{Native source preparations for blocks one, two and five}
+
+The one-fault construction of journal \S4.13.1 prepares five independent
+resources with an encoder that can spread a fault. Replace one seed Fourier
+or one scheduled fill SUM in one of blocks one, two or five by an arbitrary
+operator on its ports. The remaining preparation and verification locations
+run ideally. There is no locality hypothesis on the resulting faulty block.
+
+At fixed output words of the two probe interactions, the computational
+probe fixes a coset of the zero-label code for the first ket. This uses the
+clean partner in the first SUM. The third word fixes a coset in the rotated
+basis because its initial resource is clean and the fourth word enables the
+ideal controlled SUM. Within the rotated coset the first amplitudes are
+proportional to a single Fourier character. Undoing the weighted rotation
+gives a scalar multiple of the zero-label state with paired dit and phase
+displacements. The accepting predicate bounds their union by one site.
+
+\noindent\leanid{nativeSource_selected_supported}\\
+fixes the actual final flag word, both probe records, the other data word,
+and the live workspace. In an accepting record it applies the one-site
+contract to the retained first block. In a rejecting record caused by a
+fault in block one or two the swap selects the clean fifth block. If the
+fault is in block five, both probe records from the first four blocks lie
+in their codes, so the rejecting branch has zero amplitude. The reference
+remains in the unnormalized branch.
+
+Journal \S4.13.2 treats the case where more than one fault is allowed. The
+lower-level verified preparations supply the five resources and the outer
+paired predicate uses the enlarged shared error budget. This source-fault
+result assumes a single replacement across the five resources and suffix.
+A proof with simultaneous damaged sources or a higher-level preparation
+requires the additional protection and location accounting of that section.
 
 \section*{Source}
 D.~Aharonov and M.~Ben-Or, \emph{Fault-Tolerant Quantum Computation with

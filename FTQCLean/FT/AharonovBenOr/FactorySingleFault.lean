@@ -4,16 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.FactoryFinalCopyFault
-import FTQCLean.FT.AharonovBenOr.FactoryPreparationFault
+import FTQCLean.FT.AharonovBenOr.FactorySourcePreparation
 
 /-!
 # Located single-fault branches of the verified-zero factory
 
-The index enumerates the available physical interfaces. Preparation of blocks
-one, two and five, the two initial transversal SUMs, the weighted Fourier layers,
-and preparation, idle and readout locations outside the indexed schedules still
-require contracts. The weighted coupling entry treats a whole addressed cell
-as one replacement and has no elementary decomposition here.
+The index enumerates the available physical interfaces. The two initial
+transversal SUMs, the weighted Fourier layers, and preparation, idle and
+readout locations outside the indexed schedules still require contracts. The
+weighted coupling entry treats a whole addressed cell as one replacement and
+has no elementary decomposition here.
 -/
 
 open Matrix
@@ -43,6 +43,8 @@ inductive LocatedFault (α : Word I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) where
   | probePreparation (block : ProbeResource) (loc : NativePreparationLocation p α ha h₀ e)
       (K : Matrix (loc.Local p) (loc.Local p) ℂ)
+  | sourcePreparation (block : SourceResource) (loc : NativePreparationLocation p α ha h₀ e)
+      (K : Matrix (loc.Local p) (loc.Local p) ℂ)
   | preliminaryCopy (loc : PreliminaryCopyCut (I := I) p)
   | preliminaryPredicate (i : I) (loc : PredicateLocation p (zeroLabelCode α h₀ d : Set (Word I p)))
   | weightedCell (i : I) (K : FlaggedCoupling.CellMatrix p i)
@@ -58,6 +60,7 @@ noncomputable def LocatedFault.branch [Nonempty I]
     Matrix (TailOutput R I p) R ℂ :=
   match loc with
   | .probePreparation block whereAt K => preparationFaultBranch p R α ha h₀ e whereAt block f K
+  | .sourcePreparation block whereAt K => nativeSourceBranch p R α ha h₀ e block whereAt K f
   | .preliminaryCopy cut => factoryWithCopyFault p α ha h₀ e cut.before cut.after cut.replacement f
   | .preliminaryPredicate i whereAt => factoryWithPredicateLocation p α ha h₀ e i whereAt f
   | .weightedCell i K => factoryWithCouplingCell p α ha h₀ e i K f

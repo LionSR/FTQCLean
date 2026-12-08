@@ -265,6 +265,36 @@ theorem nativeControl_firstSlice (g : Word I p) (ψ : R → ℂ)
   rw [firstSlice, perm_mulVec, control_pull]
   rfl
 
+/-- A clean fourth resource enables the actual controlled SUM. At a
+fixed third record it multiplies the first ket by the corresponding
+coset mask, for any first and second amplitudes. -/
+theorem preparedControl_cleanFourth_firstSlice (C D : AddSubgroup (Word I p))
+    (ψ : R → ℂ) (a b e : Word I p → ℂ) (s : Spectators R I p)
+    (y w : Word I p) (bank : PreBank I p) :
+    firstSlice p (PrivateRejectionFlags.prepareAndControl p (Spectators R I p)
+      (C : Set (Word I p)) 1 *ᵥ headTensor p ψ a b (syndromeTarget D) (syndromeTarget C) e)
+      s y w bank = fun x => ψ s.1.1 * a x * b s.1.2 * syndromeTarget D (y - x) *
+        probeProfile p C 0 w bank * e s.2 := by
+  rw [PrivateRejectionFlags.prepareAndControl, ← Matrix.mulVec_mulVec, prep_tensor,
+    nativeControl_firstSlice]
+  have hprofile : recordedFourth p (C : Set (Word I p)) (syndromeTarget C) =
+      probeProfile p C 0 := by
+    unfold recordedFourth probeProfile
+    rw [shifted_zero]
+  rw [hprofile]
+  by_cases h : probeProfile p C 0 w bank = 0
+  · simp [h]
+  · have hflag := profile_flags p C 0 w bank h
+    have hz := PrivateRejectionFlags.reject_of_near p (C : Set (Word I p)) 0 0 C.zero_mem
+      (by simp)
+    rw [hz] at hflag
+    have hoff (x : Word I p) :
+        FlaggedCoupling.offset p 1 (PrivateRejectionFlags.flags p bank) x = x := by
+      funext i
+      simp [FlaggedCoupling.offset, FlaggedCoupling.increment, hflag]
+    funext x
+    rw [hoff]
+
 /-- With at most one possibly faulty lane, conditional coupling only
 multiplies a rotated first-block slice by a function of that lane's dit. -/
 theorem nativeControl_oneFlag_slice (D : AddSubgroup (Word I p)) (ψ : R → ℂ)

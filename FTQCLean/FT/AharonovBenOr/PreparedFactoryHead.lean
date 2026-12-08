@@ -95,6 +95,33 @@ theorem sum12_tensor (C : AddSubgroup (Word I p)) (ψ : R → ℂ)
       (fun z => a z.1 * syndromeTarget C z.2)
     (fun z => ψ z.1.1.1 * e z.1.1.2 * c z.1.2 * d z.2), hPair]
 
+/-- Fixing the actual second word after the first SUM leaves the
+corresponding conditional first ket. The slices are summed coherently. -/
+theorem sum12_tensor_slices (ψ : R → ℂ) (a β c d e : Word I p → ℂ) :
+    sum12 p *ᵥ headTensor p ψ a β c d e =
+      ∑ w : Word I p,
+        headTensor p ψ (fun z => a z * β (w - z)) (Pi.single w 1) c d e := by
+  have hProduct : headTensor p ψ a β c d e =
+      fun t => (a (firstSecond p t).1.1 * β (firstSecond p t).1.2) *
+        (ψ (firstSecond p t).2.1.1.1 * e (firstSecond p t).2.1.1.2 *
+          c (firstSecond p t).2.1.2 * d (firstSecond p t).2.2) := by
+    funext t
+    dsimp [headTensor, firstSecond]
+    ring
+  rw [sum12, hProduct, lift_mulVec (pairSUM p) (firstSecond (R := R) p) (firstSecond p)
+      (fun z => a z.1 * β z.2) (fun z => ψ z.1.1.1 * e z.1.1.2 * c z.1.2 * d z.2),
+    pairSUM_eq, forwardMatrix_mulVec]
+  funext ⟨⟨⟨⟨⟨r, b⟩, v⟩, x⟩, y⟩, w⟩
+  change a x * β (b - x) * (ψ r * e v * c y * d w) =
+    (∑ j : Word I p, headTensor p ψ (fun z => a z * β (j - z)) (Pi.single j 1) c d e)
+      (((((r, b), v), x), y), w)
+  rw [Finset.sum_apply, Finset.sum_eq_single b]
+  · simp only [headTensor, Pi.single_eq_same, mul_one]
+    ring
+  · intro j _ hj
+    simp [headTensor, Pi.single_eq_of_ne hj.symm]
+  · exact fun h => (h (Finset.mem_univ _)).elim
+
 theorem sum34_tensor (C : AddSubgroup (Word I p)) (u : Word I p)
     (ψ : R → ℂ) (a b c e : Word I p → ℂ) (hc : ∀ x ∉ C, c x = 0) :
     sum34 p *ᵥ headTensor p ψ a b c (shifted p C u) e =
