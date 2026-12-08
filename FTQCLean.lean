@@ -439,6 +439,7 @@ import FTQCLean.FT.Gadget.ExRec
 import FTQCLean.FT.Gadget.HilbertVerifiedCatPost
 import FTQCLean.FT.Gadget.PostselectedCat
 import FTQCLean.FT.Gadget.PostselectedPrep
+import FTQCLean.FT.Gadget.PostselectedReduction
 import FTQCLean.FT.Gadget.ShorEC
 import FTQCLean.FT.Gadget.ShorECGadget
 import FTQCLean.FT.Gadget.ShorTP

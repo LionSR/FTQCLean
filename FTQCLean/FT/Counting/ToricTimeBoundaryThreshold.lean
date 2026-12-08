@@ -387,6 +387,7 @@ theorem winding_project_union (cut : Site L) {A B : Finset (Loc L T)} (h : Disjo
 /-- The data errors of a set of links number at most its links. -/
 theorem sum_data_le_card (C : Finset (Loc L T)) :
     ∑ t ∈ range (T + 1), hammingNorm ((ofSet C).data t) ≤ C.card := by
+  classical
   rw [sum_range (fun t => hammingNorm ((ofSet C).data t))]
   let A (t : Fin (T + 1)) : Finset (Edge L) :=
     univ.filter fun q => (Sum.inl (t, q) : Loc L T) ∈ C
@@ -394,7 +395,9 @@ theorem sum_data_le_card (C : Finset (Loc L T)) :
     unfold hammingNorm
     congr 1
     ext q
-    simp [A, ofSet, t.isLt]
+    have := t.isLt
+    simp [A, ofSet]
+    omega
   simp only [hA]
   rw [← card_sigma]
   refine card_le_card_of_injOn (t := C) (fun x => (Sum.inl (x.1, x.2) : Loc L T)) ?_ ?_
@@ -476,7 +479,8 @@ theorem prob_relPolygon_le {w : Finset (Loc L T) → ℝ} {p q r : ℝ}
     (hr : 10 * Real.sqrt (max (p * (1 - p)) (q * (1 - q))) < 1)
     (dec : Finset (Loc L T) → Finset (Loc L T))
     (hsyn : ∀ F (t : Fin (T + 1)), chainBoundary (ofSet (dec F)) t = chainBoundary (ofSet F) t)
-    (hmin : ∀ F G : Finset (Loc L T), (∀ t : Fin (T + 1), chainBoundary (ofSet G) t = chainBoundary (ofSet F) t) →
+    (hmin : ∀ F G : Finset (Loc L T),
+      (∀ t : Fin (T + 1), chainBoundary (ofSet G) t = chainBoundary (ofSet F) t) →
       labelCost (linkCost h v) (dec F) ≤ labelCost (linkCost h v) G)
     {ℓ : ℕ} (hℓ : 1 ≤ ℓ) :
     ∑ F with (∃ C ⊆ F ∆ dec F, IsRelClosed ends bd C ∧ IsWalkSet ends C ∧ ℓ ≤ C.card), w F ≤
@@ -510,7 +514,8 @@ theorem prob_closedWinding_le {w : Finset (Loc L T) → ℝ} {p q r : ℝ}
     (hr : 10 * Real.sqrt (max (p * (1 - p)) (q * (1 - q))) < 1)
     (dec : Finset (Loc L T) → Finset (Loc L T))
     (hsyn : ∀ F (t : Fin (T + 1)), chainBoundary (ofSet (dec F)) t = chainBoundary (ofSet F) t)
-    (hmin : ∀ F G : Finset (Loc L T), (∀ t : Fin (T + 1), chainBoundary (ofSet G) t = chainBoundary (ofSet F) t) →
+    (hmin : ∀ F G : Finset (Loc L T),
+      (∀ t : Fin (T + 1), chainBoundary (ofSet G) t = chainBoundary (ofSet F) t) →
       labelCost (linkCost h v) (dec F) ≤ labelCost (linkCost h v) G) :
     ∑ F with (∃ C ⊆ F ∆ dec F, marks ends C = 0 ∧ winding cut (project (ofSet C) T) ≠ 0),
         w F ≤

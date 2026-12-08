@@ -590,6 +590,286 @@ theorem dist_spread {d : ℕ}
   · rw [Finset.not_nonempty_iff_eq_empty.1 hne]
     exact Nat.zero_le _
 
+/-! ### The degree of the adjacency graph -/
+
+/-- A fault flips detector `d` only if it is a data error of slot `d.1` on block `d.2.1` at a
+qubit of check `d.2.2`, a readout flip of round `d.1` on block `d.2.1`, or a readout flip of round
+`d.1 - 1` on a block that the layer couples to `d.2.1`. -/
+theorem H_ne_zero_cases (d : S.Det) (μ : S.Mech) (h : S.recordModel.problem.H d μ ≠ 0) :
+    (∃ q, S.check d.2.2 q ≠ 0 ∧ μ = .inl (d.1, d.2.1, q)) ∨
+      (∃ s : Fin (S.T + 1), (s : ℕ) = d.1 ∧ μ = .inr (s, d.2.1, d.2.2)) ∨
+      (∃ (s : Fin (S.T + 1)) (c : β), (s : ℕ) + 1 = d.1 ∧ S.lay s d.2.1 c ≠ 0 ∧
+        μ = .inr (s, c, d.2.2)) := by
+  have hentry : S.recordModel.problem.H d μ = (S.recordModel.problem.H *ᵥ Pi.single μ 1) d := by
+    simp [mulVec, dotProduct, Pi.single_apply]
+  rw [hentry, problem_H_mulVec_apply] at h
+  obtain ⟨⟨t, ht⟩, b, j⟩ := d
+  simp only at h ⊢
+  split_ifs at h with ha h0
+  · simp only [Matrix.add_apply, add_zero] at h
+    by_cases h1 : S.syn (S.dataErr (Pi.single μ 1) t) b j = 0
+    · rw [h1, zero_add] at h
+      right; left
+      simp only [roErr] at h
+      split_ifs at h with hlt
+      · refine ⟨⟨t, hlt⟩, rfl, ?_⟩
+        by_contra hne
+        exact h (by simp [Pi.single_apply, Ne.symm hne])
+      · exact absurd rfl h
+    · left
+      obtain ⟨q, -, hq⟩ := Finset.exists_ne_zero_of_sum_ne_zero h1
+      simp only [dataErr, dif_pos ht] at hq
+      refine ⟨q, right_ne_zero_of_mul hq, ?_⟩
+      by_contra hne
+      exact hq (by simp [Pi.single_apply, Ne.symm hne])
+  · simp only [Matrix.add_apply] at h
+    by_cases h1 : S.syn (S.dataErr (Pi.single μ 1) t) b j = 0
+    · rw [h1, zero_add] at h
+      by_cases h2 : S.roErr (Pi.single μ 1) t b j = 0
+      · rw [h2, zero_add] at h
+        right; right
+        obtain ⟨c, -, hc⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+        simp only [roErr] at hc
+        split_ifs at hc with hlt
+        · refine ⟨⟨t - 1, hlt⟩, c, by simp; omega, left_ne_zero_of_mul hc, ?_⟩
+          by_contra hne
+          exact hc (by simp [Pi.single_apply, Ne.symm hne])
+        · exact absurd (mul_zero _) hc
+      · right; left
+        simp only [roErr] at h2
+        split_ifs at h2 with hlt
+        · refine ⟨⟨t, hlt⟩, rfl, ?_⟩
+          by_contra hne
+          exact h2 (by simp [Pi.single_apply, Ne.symm hne])
+        · exact absurd rfl h2
+    · left
+      obtain ⟨q, -, hq⟩ := Finset.exists_ne_zero_of_sum_ne_zero h1
+      simp only [dataErr, dif_pos ht] at hq
+      refine ⟨q, right_ne_zero_of_mul hq, ?_⟩
+      by_contra hne
+      exact hq (by simp [Pi.single_apply, Ne.symm hne])
+  · exact absurd rfl h
+
+variable {a : ℕ}
+
+theorem card_lay_row_le (ha : 1 ≤ a) (hl : ∀ n, (S.layer n).RowWeightLe a) (n : ℕ) (b : β) :
+    #{c | S.lay n b c ≠ 0} ≤ a := by
+  unfold lay
+  split_ifs with h
+  · exact hl ⟨n, h⟩ b
+  · refine (Finset.card_le_one.2 fun x hx y hy => ?_).trans ha
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Matrix.one_apply] at hx hy
+    split_ifs at hx hy with h1 h2 <;> simp_all
+
+theorem card_lay_col_le (ha : 1 ≤ a) (hl : ∀ n, (S.layer n).ColWeightLe a) (n : ℕ) (c : β) :
+    #{b | S.lay n b c ≠ 0} ≤ a := by
+  unfold lay
+  split_ifs with h
+  · exact hl ⟨n, h⟩ c
+  · refine (Finset.card_le_one.2 fun x hx y hy => ?_).trans ha
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Matrix.one_apply] at hx hy
+    split_ifs at hx hy with h1 h2 <;> simp_all
+
+/-- Row weight of the detector model: at most `r + 1 + a`. -/
+theorem hammingNorm_row_le {r : ℕ} (ha : 1 ≤ a) (hrow : S.check.RowWeightLe r)
+    (hl : ∀ n, (S.layer n).RowWeightLe a) (d : S.Det) :
+    hammingNorm (S.recordModel.problem.H.row d) ≤ r + 1 + a := by
+  obtain ⟨t, b, j⟩ := d
+  set A : Finset S.Mech := (univ.filter fun q => S.check j q ≠ 0).image fun q => .inl (t, b, q)
+  set R1 : Finset (Fin (S.T + 1) × β) := univ.filter fun p => (p.1 : ℕ) = t ∧ p.2 = b
+  set R2 : Finset (Fin (S.T + 1) × β) :=
+    univ.filter fun p => (p.1 : ℕ) + 1 = t ∧ S.lay p.1 b p.2 ≠ 0
+  have hsub : (univ.filter fun μ => S.recordModel.problem.H.row (t, b, j) μ ≠ 0) ⊆
+      A ∪ (R1 ∪ R2).image fun p => .inr (p.1, p.2, j) := by
+    intro μ hμ
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Matrix.row] at hμ
+    rcases S.H_ne_zero_cases _ μ hμ with ⟨q, hq, rfl⟩ | ⟨s, hs, rfl⟩ | ⟨s, c, hs, hc, rfl⟩
+    · exact Finset.mem_union_left _ (Finset.mem_image.2 ⟨q, by simpa using hq, rfl⟩)
+    · exact Finset.mem_union_right _ (Finset.mem_image.2
+        ⟨(s, b), Finset.mem_union_left _ (by simp [R1, hs]), rfl⟩)
+    · exact Finset.mem_union_right _ (Finset.mem_image.2
+        ⟨(s, c), Finset.mem_union_right _ (by simp [R2, hs, hc]), rfl⟩)
+  have hA : #A ≤ r := Finset.card_image_le.trans (hrow j)
+  have hR1 : #R1 ≤ 1 := Finset.card_le_one.2 fun x hx y hy => by
+    simp only [R1, Finset.mem_filter, Finset.mem_univ, true_and] at hx hy
+    exact Prod.ext (Fin.ext (by omega)) (hx.2.trans hy.2.symm)
+  have hR2 : #R2 ≤ a := by
+    refine (Finset.card_le_card_of_injOn (fun p => p.2) (t := univ.filter fun c =>
+      S.lay ((t : ℕ) - 1) b c ≠ 0) ?_ ?_).trans (S.card_lay_row_le ha hl _ b)
+    · intro p hp
+      simp only [R2, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hp
+      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq]
+      rw [show (t : ℕ) - 1 = p.1 by omega]
+      exact hp.2
+    · intro x hx y hy hxy
+      simp only [R2, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hx hy
+      exact Prod.ext (Fin.ext (by omega)) hxy
+  calc hammingNorm (S.recordModel.problem.H.row (t, b, j))
+      ≤ #(A ∪ (R1 ∪ R2).image fun p => (.inr (p.1, p.2, j) : S.Mech)) := Finset.card_le_card hsub
+    _ ≤ #A + #(R1 ∪ R2) := (Finset.card_union_le _ _).trans
+        (Nat.add_le_add_left Finset.card_image_le _)
+    _ ≤ r + (1 + a) := Nat.add_le_add hA ((Finset.card_union_le _ _).trans (Nat.add_le_add hR1 hR2))
+    _ = r + 1 + a := by ring
+
+/-- Column weight of the detector model: at most `max c (a + 1)`. -/
+theorem hammingNorm_col_le {c : ℕ} (ha : 1 ≤ a) (hcol : S.check.ColWeightLe c)
+    (hl : ∀ n, (S.layer n).ColWeightLe a) (μ : S.Mech) :
+    hammingNorm (S.recordModel.problem.H.col μ) ≤ max c (a + 1) := by
+  rcases μ with ⟨u, cb, q⟩ | ⟨s, cb, j⟩
+  · have hsub : (univ.filter fun d => S.recordModel.problem.H.col (.inl (u, cb, q)) d ≠ 0) ⊆
+        (univ.filter fun j => S.check j q ≠ 0).image fun j => (u, cb, j) := by
+      intro d hd
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Matrix.col] at hd
+      rcases S.H_ne_zero_cases d _ hd with ⟨q', hq, he⟩ | ⟨s, -, he⟩ | ⟨s, c', -, -, he⟩
+      · simp only [Sum.inl.injEq, Prod.mk.injEq] at he
+        obtain ⟨rfl, rfl, rfl⟩ := he
+        exact Finset.mem_image.2 ⟨d.2.2, by simpa using hq, rfl⟩
+      · exact absurd he (by simp)
+      · exact absurd he (by simp)
+    exact (Finset.card_le_card hsub).trans (Finset.card_image_le.trans
+      ((hcol q).trans (le_max_left _ _)))
+  · set C1 : Finset (Fin (S.T + 2) × β) := univ.filter fun p => (p.1 : ℕ) = s ∧ p.2 = cb
+    set C2 : Finset (Fin (S.T + 2) × β) :=
+      univ.filter fun p => (p.1 : ℕ) = s + 1 ∧ S.lay s p.2 cb ≠ 0
+    have hsub : (univ.filter fun d => S.recordModel.problem.H.col (.inr (s, cb, j)) d ≠ 0) ⊆
+        (C1 ∪ C2).image fun p => (p.1, p.2, j) := by
+      intro d hd
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Matrix.col] at hd
+      rcases S.H_ne_zero_cases d _ hd with ⟨q', -, he⟩ | ⟨s', hs, he⟩ | ⟨s', c', hs, hc, he⟩
+      · exact absurd he (by simp)
+      · simp only [Sum.inr.injEq, Prod.mk.injEq] at he
+        obtain ⟨rfl, rfl, rfl⟩ := he
+        exact Finset.mem_image.2 ⟨(d.1, d.2.1), Finset.mem_union_left _ (by simp [C1, hs]),
+          rfl⟩
+      · simp only [Sum.inr.injEq, Prod.mk.injEq] at he
+        obtain ⟨rfl, rfl, rfl⟩ := he
+        exact Finset.mem_image.2 ⟨(d.1, d.2.1), Finset.mem_union_right _
+          (by simp [C2, hc]; omega), rfl⟩
+    have hC1 : #C1 ≤ 1 := Finset.card_le_one.2 fun x hx y hy => by
+      simp only [C1, Finset.mem_filter, Finset.mem_univ, true_and] at hx hy
+      exact Prod.ext (Fin.ext (by omega)) (hx.2.trans hy.2.symm)
+    have hC2 : #C2 ≤ a := by
+      refine (Finset.card_le_card_of_injOn (fun p => p.2) (t := univ.filter fun b =>
+        S.lay s b cb ≠ 0) ?_ ?_).trans (S.card_lay_col_le ha hl _ cb)
+      · intro p hp
+        simp only [C2, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hp
+        simpa using hp.2
+      · intro x hx y hy hxy
+        simp only [C2, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hx hy
+        exact Prod.ext (Fin.ext (by omega)) hxy
+    calc hammingNorm (S.recordModel.problem.H.col (.inr (s, cb, j)))
+        ≤ #((C1 ∪ C2).image fun p => ((p.1, p.2, j) : S.Det)) := Finset.card_le_card hsub
+      _ ≤ #C1 + #C2 := Finset.card_image_le.trans (Finset.card_union_le _ _)
+      _ ≤ 1 + a := Nat.add_le_add hC1 hC2
+      _ ≤ max c (a + 1) := by omega
+
+/-- **Degree bound.** Checks of row weight `≤ r` and column weight `≤ c` and layers of row and
+column weight `≤ a` give adjacency degree at most `(r + a) · max c (a + 1)`. -/
+theorem degree_le {r c : ℕ} (ha : 1 ≤ a) (hrow : S.check.RowWeightLe r)
+    (hcol : S.check.ColWeightLe c) (hlr : ∀ n, (S.layer n).RowWeightLe a)
+    (hlc : ∀ n, (S.layer n).ColWeightLe a) (μ : S.Mech) :
+    (S.recordModel.problem.adjGraph.neighborFinset μ).card ≤ (r + a) * max c (a + 1) := by
+  have := S.recordModel.problem.degree_adjGraph_le (r := r + 1 + a) (c := max c (a + 1))
+    (S.hammingNorm_row_le ha hrow hlr) (S.hammingNorm_col_le ha hcol hlc) μ
+  simpa [show r + 1 + a - 1 = r + a by omega] using this
+
+/-! ### The `AFTModel` and the total-variation theorem of the sector -/
+
+/-- **The `AFTModel` of the sector**, with `t = 1` and `dist_spread` proved
+(`SectorCircuit.dist_spread`). -/
+def aftModel {d r c : ℕ} (hd : 0 < d) (ha : 1 ≤ a) (hrow : S.check.RowWeightLe r)
+    (hcol : S.check.ColWeightLe c) (hlr : ∀ n, (S.layer n).RowWeightLe a)
+    (hlc : ∀ n, (S.layer n).ColWeightLe a)
+    (hdist : ∀ x : ι → F2, S.check *ᵥ x = 0 → ∀ ℓ, S.logical ℓ ⬝ᵥ x ≠ 0 → d ≤ hammingNorm x)
+    (hind : LinearIndependent F2 fun ℓ => S.logical ℓ) :
+    AFTModel S.Det S.recordModel.ReliableParity S.Mech :=
+  S.recordModel.aftModel d 1 ((r + a) * max c (a + 1)) hd one_pos
+    (fun f hf => S.dist_spread hdist hind f hf)
+    (Nat.one_le_iff_ne_zero.2 (Nat.mul_ne_zero (by omega) (by omega)))
+    (S.degree_le ha hrow hcol hlr hlc)
+
+/-- **Zhou et al., arXiv:2406.17653v2, SI Theorem 10, total-variation form, for one Pauli sector
+of a non-adaptive transversal CNOT circuit on a CSS code of distance `d`** (with `t = 1`, all
+hypotheses of the printed theorem other than the circuit class discharged). With checks of row
+weight `≤ r` and column weight `≤ c`, layers of row and column weight `≤ a` (`a = 2` for
+transversal CNOT layers), local stochastic noise of rate `p < (121/144) p₀`,
+`p₀ = zhouThreshold (max c (a + 1)) (r + a)`, and a minimum-weight decoder, the decoded output
+distribution of the sector is within `|faults| / (4 e (max c (a + 1)) (r + a)) · (p/p₀)^{d/2}` of
+the ideal one in total variation. -/
+theorem tvDist_le_zhou {d r c : ℕ} (hd : 0 < d) (ha : 1 ≤ a) (hrow : S.check.RowWeightLe r)
+    (hcol : S.check.ColWeightLe c) (hlr : ∀ n, (S.layer n).RowWeightLe a)
+    (hlc : ∀ n, (S.layer n).ColWeightLe a)
+    (hdist : ∀ x : ι → F2, S.check *ᵥ x = 0 → ∀ ℓ, S.logical ℓ ⬝ᵥ x ≠ 0 → d ≤ hammingNorm x)
+    (hind : LinearIndependent F2 fun ℓ => S.logical ℓ)
+    {dec : Decoder S.recordModel.problem} (hdec : dec.IsMinWeight)
+    {w : Finset S.Mech → ℝ} {p : ℝ} (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p)
+    (hp : p < (121 / 144 : ℝ) * zhouThreshold (max c (a + 1)) (r + a)) :
+    tvDist (S.recordModel.noisyDist w dec.decode) S.recordModel.idealDist ≤
+      (Fintype.card S.Mech : ℝ) / (4 * Real.exp 1 * ((max c (a + 1) : ℕ) : ℝ) * ((r + a : ℕ) : ℝ)) *
+        (p / zhouThreshold (max c (a + 1)) (r + a)) ^ ((d : ℝ) / 2) := by
+  have h := S.recordModel.tvDist_le_zhou (d := d) (t := 1) (c := max c (a + 1)) (r := r + a)
+    (le_max_of_le_right (by omega)) (by omega) hd one_pos
+    (fun f hf => S.dist_spread hdist hind f hf)
+    (fun μ => (S.degree_le ha hrow hcol hlr hlc μ).trans (by
+      rw [show 48 * max c (a + 1) * (r + a) = (r + a) * max c (a + 1) * 48 by ring]
+      exact Nat.le_mul_of_pos_right _ (by norm_num)))
+    hdec hw hp0 hp
+  simpa using h
+
 end SectorCircuit
+
+/-! ### The surface-code instance -/
+
+/-- The `X` sector of a non-adaptive circuit of transversal layers on `B` blocks of the unrotated
+surface code `surfaceCode m`: `Z` checks, the logical `Z̄` read by transversal `Z` measurement,
+frame variables on the blocks initialized in `|+⟩`. -/
+def surfaceSector (m B T : ℕ) (layer : Fin T → Matrix (Fin B) (Fin B) F2)
+    (plusBlk zMeasBlk : Fin B → Bool) :
+    SectorCircuit (Fin B) (SurfaceQubit m) (Fin (surfaceNumZ m)) Unit where
+  T := T
+  layer := layer
+  check := surfaceCodeHZ m
+  logical := fun _ => surfaceCodeZLog m
+  frameBlk := plusBlk
+  measBlk := zMeasBlk
+
+theorem surfaceCodeZLog_ne_zero (m : ℕ) : surfaceCodeZLog m ≠ 0 := by
+  intro h
+  have := surfaceCodeZLog_dotProduct_xLog m
+  rw [h, zero_dotProduct] at this
+  exact zero_ne_one this
+
+/-- **Surface-code instance** (Zhou et al., arXiv:2406.17653v2, SI Theorem 11, restricted to
+transversal CNOT layers and one sector, with `t = 1` and `d = m + 1`): for layers of row and
+column weight `≤ a` (`a = 2` for transversal CNOT layers), the decoded `Z̄` outputs of the `X`
+sector are within `|faults| / (4 e (a + 1) (4 + a)) · (p/p₀)^{(m+1)/2}` of the ideal ones in total
+variation, `p₀ = zhouThreshold (a + 1) (4 + a)`. -/
+theorem surfaceSector_tvDist_le {m B T a : ℕ} (layer : Fin T → Matrix (Fin B) (Fin B) F2)
+    (plusBlk zMeasBlk : Fin B → Bool) (ha : 1 ≤ a) (hlr : ∀ n, (layer n).RowWeightLe a)
+    (hlc : ∀ n, (layer n).ColWeightLe a)
+    {dec : Decoder (surfaceSector m B T layer plusBlk zMeasBlk).recordModel.problem}
+    (hdec : dec.IsMinWeight)
+    {w : Finset (surfaceSector m B T layer plusBlk zMeasBlk).Mech → ℝ} {p : ℝ}
+    (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p)
+    (hp : p < (121 / 144 : ℝ) * zhouThreshold (a + 1) (4 + a)) :
+    tvDist ((surfaceSector m B T layer plusBlk zMeasBlk).recordModel.noisyDist w dec.decode)
+        (surfaceSector m B T layer plusBlk zMeasBlk).recordModel.idealDist ≤
+      (Fintype.card (surfaceSector m B T layer plusBlk zMeasBlk).Mech : ℝ) /
+          (4 * Real.exp 1 * ((a + 1 : ℕ) : ℝ) * ((4 + a : ℕ) : ℝ)) *
+        (p / zhouThreshold (a + 1) (4 + a)) ^ (((m + 1 : ℕ) : ℝ) / 2) := by
+  have hmax : max 2 (a + 1) = a + 1 := max_eq_right (by omega)
+  have h := (surfaceSector m B T layer plusBlk zMeasBlk).tvDist_le_zhou (d := m + 1) (r := 4)
+    (c := 2) (Nat.succ_pos m) ha (rowWeightLe_surfaceCodeHZ m) (colWeightLe_surfaceCodeHZ m)
+    hlr hlc (fun x hx _ hl => surfaceCode_xDistance_of_zLog_dotProduct_ne_zero m hx hl)
+    (by
+      rw [Fintype.linearIndependent_iff]
+      intro g hg u
+      have hg' : g () • surfaceCodeZLog m = 0 := by simpa using hg
+      rcases smul_eq_zero.1 hg' with h0 | h0
+      · cases u; exact h0
+      · exact absurd h0 (surfaceCodeZLog_ne_zero m))
+    hdec hw hp0 (by rwa [hmax])
+  rw [hmax] at h
+  exact h
 
 end AFT
