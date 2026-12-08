@@ -155,7 +155,7 @@ theorem basis_encoded (m : ℕ) (a b : F2) : basis m a b ∈ (incoming m).codeSp
   tensorSum_mem_codeSpace_sumBlock ((surfaceLogicalBlock m).ket_mem_codeSpace a)
     ((surfaceLogicalBlockLeft m).ket_mem_codeSpace b)
 
-private theorem basis_mass (m : ℕ) (a b : F2) :
+theorem basis_mass (m : ℕ) (a b : F2) :
     star (basis m a b) ⬝ᵥ basis m a b = 1 := by
   rw [basis,star_tensorSum_dotProduct,LogicalBlock.star_ket_dotProduct,
     LogicalBlock.star_ket_dotProduct]
