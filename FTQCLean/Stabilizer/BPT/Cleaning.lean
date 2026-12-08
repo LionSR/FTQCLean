@@ -90,7 +90,7 @@ theorem toSymp_mul_eq_sub (P Q : Pauli ι) : (P * Q).toSymp = P.toSymp - Q.toSym
 /-! ### The Cleaning Lemma -/
 
 /-- If `M` is correctable, the restriction to `M` of every element of the dual of `S.hat` is the
-restriction of an element of `S.hat` (BT, proof of Lemma 1, Eq. (11)). -/
+restriction of an element of `S.hat` (BT, proof of Lemma 1). -/
 theorem IsCorrectable.exists_restrict_eq {S : StabCode ι} {M : Set ι} [DecidablePred (· ∈ M)]
     (hM : S.IsCorrectable M) {v : Symp ι F2} (hv : v ∈ dual S.hat) :
     ∃ h ∈ S.hat, restrict M h = restrict M v := by
@@ -201,7 +201,7 @@ theorem IsCorrectable.union {S : StabCode ι} {G : κ → Pauli ι} (hG : S.IsGe
   simpa using add_mem hr₁ hr₂
 
 /-- The union of finitely many correctable regions, no two of which are met by a common
-generator, is correctable (BPT, Lemma 2, applied repeatedly; see the remark after Eq. (9)). -/
+generator, is correctable (BPT, Lemma 2, applied repeatedly, as in the discussion of Fig. 1). -/
 theorem isCorrectable_biUnion {τ : Type*} {S : StabCode ι} {G : κ → Pauli ι}
     (hG : S.IsGeneratedBy G) {M : τ → Set ι} (T : Finset τ)
     (hM : ∀ t ∈ T, S.IsCorrectable (M t))

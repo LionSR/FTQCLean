@@ -16,7 +16,7 @@ operators are supported on the complement of `A`, and since `B` is correctable, 
 survives on `B` alone, so they are told apart by their restrictions to `C`.
 
 Source: S. Bravyi, D. Poulin, B. Terhal, *Tradeoffs for reliable quantum information storage in
-2D systems*, Phys. Rev. Lett. 104, 050503 (2010), arXiv:0909.5200 (cited as BPT), Eqs. (9)-(10)
+2D systems*, Phys. Rev. Lett. 104, 050503 (2010), arXiv:0909.5200 (cited as BPT), Eqs. (9)-(12)
 and Fig. 1.
 
 ## Main statements
@@ -24,7 +24,7 @@ and Fig. 1.
 * `StabCode.numLogical_add_card_add_card_le`: for disjoint correctable regions `A` and `B`,
   `k + |A| + |B| ≤ n`.
 * `StabCode.numLogical_le_card_of_cover`: if `A ∪ B ∪ C` is the whole system and `A`, `B` are
-  correctable, then `k ≤ |C|` (BPT, Eq. (10)).
+  correctable, then `k ≤ |C|` (BPT, Eq. (12)).
 -/
 
 open Module Symp
@@ -35,7 +35,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 omit [DecidableEq ι] in
 /-- For disjoint correctable regions `A` and `B` of a stabilizer code on `n` qubits encoding `k`
-qubits, `k + |A| + |B| ≤ n` (the stabilizer form of BPT, Eqs. (9)-(10), with `C` the rest). -/
+qubits, `k + |A| + |B| ≤ n` (the stabilizer form of BPT, Eqs. (9)-(12), with `C` the rest). -/
 theorem numLogical_add_card_add_card_le {S : StabCode ι} {A B : Finset ι}
     (hA : S.IsCorrectable (A : Set ι)) (hB : S.IsCorrectable (B : Set ι)) (hAB : Disjoint A B) :
     S.numLogical + A.card + B.card ≤ Fintype.card ι := by
@@ -67,7 +67,7 @@ theorem numLogical_add_card_add_card_le {S : StabCode ι} {A B : Finset ι}
   rw [finrank_supported] at h₂ h₃
   omega
 
-/-- **The partition bound** (BPT, Eq. (10)). If the qubits of a stabilizer code are covered by
+/-- **The partition bound** (BPT, Eq. (12)). If the qubits of a stabilizer code are covered by
 regions `A`, `B` and `C` with `A` and `B` correctable, then the number `k` of encoded qubits is
 at most the number of qubits of `C`. -/
 theorem numLogical_le_card_of_cover {S : StabCode ι} {A B C : Finset ι}
