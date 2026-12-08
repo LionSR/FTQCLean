@@ -147,7 +147,10 @@ by the soundness theorems. `FT/Tower/Reflect/*.lean`; `Reflect/Num.lean` is the 
   `CSS.certificate Steane713.isSelfDual steaneChecks`. Its kernel checks run on numbered copies
   of the transversal fragments (`Reflect.Num.frag`), carried to the columnwise fragments by a
   fragment isomorphism (`Frag.Iso`, `Reflect/Iso.lean`) built from a decided equality of the
-  lists of kinds and qubits (`Frag.Iso.ofCodes`).
+  lists of kinds and qubits (`Frag.Iso.ofCodes`). The masks, the descriptions of the outputs
+  and the checks are generic (`CSS.Numbering.kindOK`, `CSS.Numbering.ecOK`); the Steane
+  instance supplies the numbering `Steane.steaneNum` and the listed parities
+  (`Steane/Cert.lean`).
 
 ### Checklist for a new self-dual CSS instance
 
@@ -175,15 +178,32 @@ An instance provides a `CSSCode B` `C` with `C.IsSelfDual`, data `D : CSS.Data` 
    faults).
 7. Preparations: `prepZero_single`, `prepPlus_single` (a single fault leaves an output that
    passes the `1`-filter and decodes with one error to `CSS.zeroSpace C`, `CSS.plusSpace C`).
-8. The fault-free fragments: `cert : (gadgets D).TableauCert0` (the encoder, its isometry and
-   frame law, the encoders of measured blocks, and the factorization of every fragment through
-   its ideal output up to junk), and the vanishing of the syndromes on its detector-consistent
-   records: `cert_prepZero`, `cert_prepPlus`, `cert_measZ`, `cert_measX`, `cert_ec`.
+8. The fault-free fragments, as data and two Boolean checks; the certificate
+   `CSS.Checks.cert hC : (gadgets D).TableauCert0` and the vanishing of the syndromes on its
+   detector-consistent records (`CSS.Checks.cert_R`, `CSS.Checks.cert_Rec`) are proved once
+   (`CSS/Encoder.lean`, `CSS/NumData.lean`, `CSS/NumCert.lean`, `CSS/Certificate.lean`), with
+   the CSS encoder `CSS.enc C L` (`|x̄⟩ ↦ |C_X|^{-1/2} Σ_{c ∈ C_X} |c + xL⟩`, its isometry,
+   frame law and stabilizers proved generically). The instance supplies:
+   * `L_dot : L ⬝ᵥ L = 1` (decidable);
+   * `checks`, `lg` (data: parity checks of `C_X` and the support of the logical parity) and
+     `enc_checks` (`y + wL ∈ C_X` iff the checks and the logical parity vanish; decidable once
+     membership in `C_X` is);
+   * `N : CSS.Numbering D` (data: numberings, instruction lists, isomorphisms to the
+     fragments, ancilla lists; its covering fields are decidable);
+   * `dZero`, `dPlus`, `dEC` (data: the parities of the records read by the rules) and
+     `zero_syn`, `zero_lin`, `plus_syn`, `plus_lin`, `ec_syn`, `ec_lin` (the rule's syndrome
+     and additive part vanish when those parities do; statements about the instance's rules,
+     not decidable as stated since they quantify over all records, but a rewriting of the
+     syndrome into the listed parities);
+   * `decZ_syn`, `decX_syn` (the decoder syndrome vanishes on words passing `checks`;
+     decidable);
+   * `chk : ∀ k, N.kindOK checks lg dZero dPlus k = true` and
+     `chk_ec : N.ecOK checks lg dEC = true` (kernel decisions: the initial tableaus fix the
+     inputs, the listed parities are detectors, and every factorization).
 
-Items 2 and 5 to 8 are finite checks on the instance (kernel decisions in the Steane instance);
-items 3 and 4 are finite checks on the code. `cert` stays code-specific: the factorization is
-a statement about the encoder of the code, and its masks and elimination data
-(`Reflect.factorCert_of_checkCert`) depend on the code generators.
+Items 2, 5 to 7 and the checks of 8 are finite checks on the instance (kernel decisions in the
+Steane instance); items 3 and 4 are finite checks on the code. `ec_in` and `ec_shift` (item 6)
+remain instance statements.
 
 ## Layer 4: instances
 

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Steane.WellFormed
-import FTQCLean.FT.Tower.Steane.CertFactor
+import FTQCLean.FT.Tower.Steane.Cert
 
 /-!
 # The threshold theorem for the Steane code
@@ -34,9 +34,9 @@ The gadgets carry a certificate (`Gadgets.Certificate`, `Steane.steaneCertificat
 certificate `CSS.certificate` of a self-dual CSS code built from the code-specific checks
 `Steane.steaneChecks` (`CSS.Checks`): well-formedness of the preparations and of error
 correction, the logical vector `1111111`, the Hamming decoder of the measurements, the syndrome
-rules, the single faults of the preparations and of error correction, and the certificate of the
-fault-free fragments. The threshold theorem is then the generic
-`Gadgets.Certificate.toleratesRate`.
+rules, the single faults of the preparations and of error correction, and the finite checks of the
+fault-free fragments, whose certificate is the generic one with the CSS encoder. The threshold
+theorem is then the generic `Gadgets.Certificate.toleratesRate`.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Theorem 10.4 and its
 proof in Section 14.3, Sections 12.3 and 13.1 (the Steane code); Aliferis–Gottesman–Preskill,
@@ -64,8 +64,9 @@ code, the Hamming decoder `Steane.logicalValue` of both measurements with its ru
 `Steane.decRule`, the rules of the preparations and of error correction (`Steane.gateRule`,
 `Steane.ecRule`), the error correction reduced to its syndrome representatives and single faults
 (`Steane.ec_rp0`, `Steane.ec_rp1`, `Steane.ec_cp0`, `Steane.ec_cp1`), the single faults of the
-preparations (`Steane.prepZero_single`, `Steane.prepPlus_single`) and the certificate of the
-fault-free fragments (`Steane.steaneCert`). -/
+preparations (`Steane.prepZero_single`, `Steane.prepPlus_single`), and the data and kernel checks
+of the fault-free fragments (`Steane.steaneNum`, `Steane.kindOK_steane`,
+`Steane.ecOK_steane`). -/
 noncomputable def steaneChecks : CSS.Checks steaneData Steane713.css where
   prepZeroWF := prepWF_prep0
   prepPlusWF := prepWF_prepPlus
@@ -106,16 +107,24 @@ noncomputable def steaneChecks : CSS.Checks steaneData Steane713.css where
   ec_cp1 l p _ hs := ec_cp1 l p hs
   prepZero_single := prepZero_single
   prepPlus_single := prepPlus_single
-  cert := steaneCert
-  cert_prepZero _ ht := gateRule_syn_of_det .prep0 trivial ht
-  cert_prepPlus _ ht := gateRule_syn_of_det .prepPlus trivial ht
-  cert_measZ t ht := by
-    rw [str_eq_strG .measZ trivial t]
-    exact synVec_strG_of_det .measZ trivial (((isoG .measZ id).mem_detRecords_iff _ _ t).1 ht)
-  cert_measX t ht := by
-    rw [str_eq_strG .measX trivial t]
-    exact synVec_strG_of_det .measX trivial (((isoG .measX id).mem_detRecords_iff _ _ t).1 ht)
-  cert_ec _ ht := ecRule_syn_of_det ht
+  L_dot := by decide
+  checks := stChecks
+  lg := stLg
+  enc_checks := enc_checks
+  N := steaneNum
+  dZero := dPrepS
+  dPlus := dPrepS
+  dEC := dECS
+  zero_syn := gateRule_syn .prep0
+  zero_lin _ _ := rfl
+  plus_syn := gateRule_syn .prepPlus
+  plus_lin _ _ := rfl
+  ec_syn := ecRule_syn
+  ec_lin _ _ := rfl
+  decZ_syn := synVec_eq_zero
+  decX_syn := synVec_eq_zero
+  chk := kindOK_steane
+  chk_ec := ecOK_steane
 
 /-- **The certificate of the gadgets of the Steane code** (`Gadgets.Certificate`): the generic
 certificate of the gadgets of a self-dual CSS code (`CSS.certificate`) from the checks
