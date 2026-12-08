@@ -44,6 +44,28 @@ noncomputable def allocationOrder : List (J × LaneSite) :=
   (coordinates J).flatMap fun j =>
     ((Finset.univ : Finset LaneSite).toList.filter (fun s => !Schedule.isCopySite s)).map (j, ·)
 
+omit [DecidableEq A] [DecidableEq J] in
+/-- A workspace initializer visits each lane/site at most once. -/
+theorem allocationOrder_nodup : (allocationOrder (J := J) (A := A) p).Nodup := by
+  unfold allocationOrder
+  refine List.nodup_flatMap.mpr ⟨fun j _ => ?_, ?_⟩
+  · exact ((Finset.nodup_toList _).filter _).map
+      (fun _ _ h => congrArg Prod.snd h)
+  · apply (Finset.nodup_toList (s := (Finset.univ : Finset J))).imp
+    intro a b hab z ha hb
+    obtain ⟨x, _, rfl⟩ := List.mem_map.mp ha
+    obtain ⟨y, _, he⟩ := List.mem_map.mp hb
+    exact hab (congrArg Prod.fst he).symm
+
+omit [DecidableEq A] [DecidableEq J] in
+/-- Workspace initialization excludes the physical raw copy sites
+that already carry the copy outputs. -/
+theorem allocationOrder_noncopy {s : J × LaneSite}
+    (hs : s ∈ allocationOrder (J := J) (A := A) p) : Schedule.isCopySite s.2 = false := by
+  obtain ⟨j, _, hj⟩ := List.mem_flatMap.mp hs
+  obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hj
+  simpa using (List.mem_filter.mp hq).2
+
 abbrev Slot (J A : Type) [Fintype J] [DecidableEq J] [Fintype A] [DecidableEq A] :=
   BankAllocationClock.Slot (copiedSites (J := J) (A := A) p) (allocationOrder p)
 

@@ -633,29 +633,37 @@ gate, previously measured site, absent site, and a declared port
 without a live input.
 
 \noindent\leanid{FactoryWireCoverage.partition_wait}\\
-Every global wait during preliminary raw-copy allocation, inverse
-Fourier, selected delays, or ordered paired-flag readout has a local
-descriptor at the same position and address. These descriptors resolve
-through the existing private, inverse and terminal branch theorems.
-In the terminal region a live flag is necessarily still unread,
-whereas a retained nonflag wire can wait through later readouts.
+Every global wait during any private allocation, inverse Fourier,
+selected delays, or ordered paired-flag readout has a local descriptor
+at the same occurrence and address. The terminal region distinguishes
+still-unread flags from retained nonflag wires.
+
+\noindent\leanid{FactoryPrivateWireCoverage.wait_at_occurrence}\\
+The four allocation slices share a prefix inventory computed from
+the native schedule. It contains the resource words and the raw
+copies and workspace sites allocated so far. The reverse lift covers
+the original copy sources and resident copy targets, compiler sites
+as they become live, and the words and records held across each
+allocation.
 
 \noindent\leanid{FactoryPrivateWireCoverage.coverage_at}\\
-Declared waits in all four private allocations now have exact
-native occurrence offsets and physical wire names. The reverse
-global-to-local lift is complete for preliminary raw-copy allocation.
-The other three allocation regions retain their existing branch
-certificates; their global reverse checks are still open.
+The existing certificate gives an exact branch witness for the same
+wire and tick.
 
-The remaining live waits are partitioned by the actual operation
-phase. They include resource preparation, forward head gates,
-preliminary workspace allocation, preliminary copy and arithmetic,
-weighted coupling, paired bank allocation, final copy and arithmetic,
-scratch allocation, and elementary selection. Local certificates for
-these phases remain in their corresponding modules. A global proof
-that all active gate ports are live is also a separate obligation.
-Already measured flags require a classical record fault model.
-Delays outside the declared clock have no native occurrence index.
+\noindent\leanid{FactoryPrivateWireCoverage.private_occurrence_fresh_singleton}\\
+The active port of each private initializer is exactly its designated
+new site. The site is absent from the allocated prefix before the
+visit and live immediately afterward. Raw targets are visited once,
+and each workspace list visits distinct noncopy lane/site addresses.
+
+The remaining global reverse lifts are for resource preparation,
+forward head gates, preliminary copying and arithmetic,
+weighted coupling, final copying and arithmetic, scratch allocation,
+and elementary selection. The corresponding local certificates stay
+in their phase modules. A global liveness proof for active gate ports
+outside the private initializers is a separate obligation. Already
+measured flags require a classical record fault model. Delays outside
+the declared clock have no native occurrence index.
 
 \section{Logical zero in all covered recorded branches}
 
