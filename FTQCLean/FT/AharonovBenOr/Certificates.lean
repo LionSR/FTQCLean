@@ -87,7 +87,8 @@ theorem mask_bad {m k r : Nat} (c : Certificate m k r) :
         · simp [mask, hi, ih]
         · simp [mask, hi, show Labels.bad k (Labels.constant (m := m) false r) =
             false from Labels.sparse_empty]
-      change decide (k < tally (fun i : Fin m => Labels.bad k (@mask m k (r + 1) (Sigma.mk s c) i))) = true
+      change decide (k < tally (fun i : Fin m =>
+        Labels.bad k (@mask m k (r + 1) (Sigma.mk s c) i))) = true
       rw [hf, tally_eq_filter_card]
       simp [hs]
 
