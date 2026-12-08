@@ -119,8 +119,22 @@ noncomputable def fillSchedule (e : Fin d ↪ I) (L : Seed d p →ₗ[ZMod p] Wo
     (sites : List (Fin d × Outside e)) : List (FeedbackGate I p) :=
   sites.flatMap (fun a => List.replicate (coeff L a.1 a.2.val).val (siteSUM e a))
 
+omit [Fintype I] [DecidableEq I] in
+/-- The block for one seed and one target is a repeated physical SUM. -/
+theorem fillSchedule_cons (e : Fin d ↪ I) (L : Seed d p →ₗ[ZMod p] Word I p)
+    (a : Fin d × Outside e) (rest : List (Fin d × Outside e)) :
+    fillSchedule e L (a :: rest) =
+      List.replicate (coeff L a.1 a.2.val).val
+        (.sum (e a.1) a.2.val (fun h => a.2.2 ⟨a.1, h⟩)) ++ fillSchedule e L rest := rfl
+
+omit [Fintype I] [DecidableEq I] in
+theorem fillSchedule_append (e : Fin d ↪ I) (L : Seed d p →ₗ[ZMod p] Word I p)
+    (l r : List (Fin d × Outside e)) :
+    fillSchedule e L (l ++ r) = fillSchedule e L l ++ fillSchedule e L r :=
+  List.flatMap_append
+
 omit [Fintype I] in
-private theorem fillSchedule_apply (e : Fin d ↪ I) (L : Seed d p →ₗ[ZMod p] Word I p)
+theorem fillSchedule_apply (e : Fin d ↪ I) (L : Seed d p →ₗ[ZMod p] Word I p)
     (sites : List (Fin d × Outside e)) (x : Word I p) (i : I) :
     schedulePerm (fillSchedule e L sites) x i =
       x i + (sites.map (fun a => if i = a.2.val then coeff L a.1 a.2.val * x (e a.1)

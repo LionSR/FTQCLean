@@ -55,6 +55,18 @@ private theorem sumSchedule_add (gs : List (FeedbackGate I p))
       · simp [FeedbackGate.offset, FeedbackGate.target, hi]
     rw [hg, ih (fun a ha => hs a (List.mem_cons_of_mem _ ha))]
 
+omit [Fintype I] in
+theorem sumSchedule_neg (gs : List (FeedbackGate I p))
+    (hs : ∀ g ∈ gs, ∃ (c t : I) (h : c ≠ t), g = .sum c t h) (x : Word I p) :
+    schedulePerm gs (-x) = -schedulePerm gs x := by
+  have h := sumSchedule_add p gs hs
+  have hzero : schedulePerm gs (0 : Word I p) = 0 := by
+    have hz := h 0 0
+    rw [zero_add] at hz
+    exact add_left_cancel (show _ + _ = _ + (0 : Word I p) by simpa only [add_zero] using hz.symm)
+  apply eq_neg_of_add_eq_zero_left
+  rw [← h, neg_add_cancel, hzero]
+
 /-- Transport an arbitrary dit displacement through a native SUM
 suffix. This is an exact ket identity on arbitrary input amplitudes. -/
 theorem shift_through_sum_suffix (gs : List (FeedbackGate I p))

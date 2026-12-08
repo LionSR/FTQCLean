@@ -23,7 +23,7 @@ open FactoryProbes
 variable {I : Type} [Fintype I] [DecidableEq I]
 variable (p : ℕ) [Fact p.Prime] {d : ℕ}
 
-private theorem target_zero_ne {A : Type} [AddCommGroup A] [Finite A] (C : AddSubgroup A) :
+theorem target_zero_ne {A : Type} [AddCommGroup A] [Finite A] (C : AddSubgroup A) :
     syndromeTarget C (0 : A) ≠ 0 := by
   rw [syndromeTarget, ite_eq_left C.zero_mem]
   unfold syndromeAmplitude
@@ -113,6 +113,45 @@ theorem thirdShift_accepted_noncode (α : Word I p) (ha : Function.Injective α)
       target_zero_ne C.toAddSubgroup, target_zero_ne D.toAddSubgroup⟩,
       target_zero_ne C.toAddSubgroup⟩
 
+/-- A supported dit displacement gives a physical replacement at
+a native fill cut and propagates through its actual suffix. -/
+theorem fill_displacement (α : Word I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
+    (before after : List (FeedbackGate I p)) (g : FeedbackGate I p)
+    (cut : ZeroLabelEncoder.schedule e (ZeroLabelEncoder.encode α ha h₀ e) = before ++ g :: after)
+    (u : Word I p) (hport : ∀ i ∉ g.ports, u i = 0) :
+    ∃ K : Matrix (Ports p g.ports) (Ports p g.ports) ℂ,
+      forwardMatrix (Equiv.addRight u) * g.addressed.op = Matrix.placeOn g.ports K ∧
+      fourthReplacement p e before after g K =
+        shifted p (zeroLabelCode α h₀ d).toAddSubgroup (FeedbackGate.schedulePerm after u) := by
+  let C := (zeroLabelCode α h₀ d).toAddSubgroup
+  obtain ⟨K, hK⟩ := afterLocation_as_replacement p g (forwardMatrix (Equiv.addRight u))
+    (displacement_supported p g.ports u hport)
+  refine ⟨K, hK, ?_⟩
+  have hphys : fourthReplacement p e before after g K = faultedFourth p e before after g u := by
+    simp only [fourthReplacement, faultedFourth, ← hK, Matrix.mulVec_mulVec, Matrix.mul_assoc]
+  rw [hphys, (fourth_sum_fault p α ha h₀ e before after g cut u hport).2]
+  change forwardMatrix (Equiv.addRight (FeedbackGate.schedulePerm after u)) *ᵥ
+    (fun y => FifthPreparation.preparationOp p α ha h₀ e y 0) = _
+  rw [forwardMatrix_mulVec]
+  funext x
+  rw [FifthPreparation.preparationOp_zero, labelZero_eq, shifted,
+    Equiv.addRight_symm_apply, sub_eq_add_neg]
+
+/-- At a last native fill SUM, a displacement supported on its
+ports is an allowed local replacement and reaches the block boundary
+without further propagation. -/
+theorem lastFill_displacement (α : Word I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
+    (before : List (FeedbackGate I p)) (g : FeedbackGate I p)
+    (cut : ZeroLabelEncoder.schedule e (ZeroLabelEncoder.encode α ha h₀ e) = before ++ [g])
+    (u : Word I p) (hport : ∀ i ∉ g.ports, u i = 0) :
+    ∃ K : Matrix (Ports p g.ports) (Ports p g.ports) ℂ,
+      forwardMatrix (Equiv.addRight u) * g.addressed.op = Matrix.placeOn g.ports K ∧
+      fourthReplacement p e before [] g K =
+        shifted p (zeroLabelCode α h₀ d).toAddSubgroup u :=
+  fill_displacement p α ha h₀ e before [] g cut u hport
+
 /-- Realize the nonclean accepted branch by one local replacement
 at a last physical SUM of third-block preparation. -/
 theorem thirdLastSUM_accepted_noncode (α : Word I p) (ha : Function.Injective α)
@@ -126,35 +165,20 @@ theorem thirdLastSUM_accepted_noncode (α : Word I p) (ha : Function.Injective �
       o.1.1.1.1.2 ∉ zeroLabelCode α h₀ d ∧
       preparationFaultBranch p Unit α ha h₀ e loc .third 0 K o () ≠ 0 := by
   dsimp only
-  let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  obtain ⟨K, hK⟩ := afterLocation_as_replacement p g (forwardMatrix (Equiv.addRight u))
-    (displacement_supported p g.ports u hport)
+  obtain ⟨K, _, hβ⟩ := lastFill_displacement p α ha h₀ e before g cut u hport
   refine ⟨K, ?_⟩
-  have hβ : fourthReplacement p e before [] g K = shifted p C u := by
-    have hphys : fourthReplacement p e before [] g K = faultedFourth p e before [] g u := by
-      simp only [fourthReplacement, faultedFourth, ← hK, Matrix.mulVec_mulVec, Matrix.mul_assoc]
-    rw [hphys, (fourth_sum_fault p α ha h₀ e before [] g cut u hport).2]
-    change forwardMatrix (Equiv.addRight u) *ᵥ
-      (fun y => FifthPreparation.preparationOp p α ha h₀ e y 0) = _
-    rw [forwardMatrix_mulVec]
-    funext x
-    rw [FifthPreparation.preparationOp_zero, labelZero_eq, shifted,
-      Equiv.addRight_symm_apply, sub_eq_add_neg]
   change ∃ o : TailOutput Unit I p, o.1.1.1.1.2 ∉ zeroLabelCode α h₀ d ∧
     factoryWithThird p Unit α ha h₀ e (fourthReplacement p e before [] g K) 0 o () ≠ 0
   rw [hβ]
   exact thirdShift_accepted_noncode p α ha h₀ e hm u hu hC
 
-/-- With at least one seed, there actually is a native preparation
-SUM, and a one-site displacement at its last occurrence gives the
-nonclean accepted branch. -/
-theorem thirdPreparation_accepted_counterexample (α : Word I p) (ha : Function.Injective α)
+/-- A positive-degree native preparation has a last actual SUM. -/
+theorem nativeFill_lastSUM (α : Word I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : 0 < d)
     (hm : Fintype.card I = 3 * d + 1) :
-    ∃ (loc : NativePreparationLocation p α ha h₀ e)
-      (K : Matrix (loc.Local p) (loc.Local p) ℂ) (o : TailOutput Unit I p),
-      o.1.1.1.1.2 ∉ zeroLabelCode α h₀ d ∧
-      preparationFaultBranch p Unit α ha h₀ e loc .third 0 K o () ≠ 0 := by
+    ∃ (before : List (FeedbackGate I p)) (g : FeedbackGate I p) (c t : I) (hct : c ≠ t),
+      ZeroLabelEncoder.schedule e (ZeroLabelEncoder.encode α ha h₀ e) = before ++ [g] ∧
+        g = .sum c t hct := by
   classical
   let C := zeroLabelCode α h₀ d
   let gs := ZeroLabelEncoder.schedule e (ZeroLabelEncoder.encode α ha h₀ e)
@@ -183,6 +207,20 @@ theorem thirdPreparation_accepted_counterexample (α : Word I p) (ha : Function.
   have hcut : gs = before ++ [g] := (List.dropLast_concat_getLast hne).symm
   have hg : g ∈ gs := List.getLast_mem hne
   obtain ⟨c, t, hct, hgate⟩ := ZeroLabelEncoder.schedule_mem_sum e _ hg
+  exact ⟨before, g, c, t, hct, hcut, hgate⟩
+
+/-- With at least one seed, there actually is a native preparation
+SUM, and a one-site displacement at its last occurrence gives the
+nonclean accepted branch. -/
+theorem thirdPreparation_accepted_counterexample (α : Word I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : 0 < d)
+    (hm : Fintype.card I = 3 * d + 1) :
+    ∃ (loc : NativePreparationLocation p α ha h₀ e)
+      (K : Matrix (loc.Local p) (loc.Local p) ℂ) (o : TailOutput Unit I p),
+      o.1.1.1.1.2 ∉ zeroLabelCode α h₀ d ∧
+      preparationFaultBranch p Unit α ha h₀ e loc .third 0 K o () ≠ 0 := by
+  let C := zeroLabelCode α h₀ d
+  obtain ⟨before, g, c, t, hct, hcut, hgate⟩ := nativeFill_lastSUM p α ha h₀ e hd hm
   let u : Word I p := Pi.single t 1
   have hu : hammingNorm u = 1 := hammingNorm_single t one_ne_zero
   have hC : u ∉ C := by

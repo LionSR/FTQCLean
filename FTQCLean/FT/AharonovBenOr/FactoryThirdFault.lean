@@ -306,6 +306,25 @@ theorem factoryWithThird_on_image (α : Word I p) (ha : Function.Injective α)
     rw [ite_eq_right (fun h => hy (J.injective h).symm), zero_mul]
   · exact fun h => (h (Finset.mem_univ _)).elim
 
+/-- Exact reference entry if both rows keep only their own
+reference coordinates. This avoids summing away the other outputs. -/
+theorem reference_row_map {O : Type} (B : Matrix O R ℂ) (ρ : Matrix R R ℂ)
+    (x y : O) (r s : R) (u v : ℂ)
+    (hx : ∀ i, B x i = if r = i then u else 0)
+    (hy : ∀ i, B y i = if s = i then v else 0) :
+    (KrausFamily.single B).map ρ x y = u * ρ r s * star v := by
+  classical
+  rw [KrausFamily.map_single, Matrix.mul_apply, Finset.sum_eq_single s]
+  · rw [Matrix.conjTranspose_apply, hy, ite_eq_left rfl, Matrix.mul_apply,
+      Finset.sum_eq_single r]
+    · rw [hx, ite_eq_left rfl]
+    · intro j _ hj
+      rw [hx, ite_eq_right hj.symm, zero_mul]
+    · exact fun h => (h (Finset.mem_univ _)).elim
+  · intro j _ hj
+    rw [Matrix.conjTranspose_apply, hy, ite_eq_right hj.symm, star_zero, mul_zero]
+  · exact fun h => (h (Finset.mem_univ _)).elim
+
 theorem factoryWithThird_map_on_image (α : Word I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
     (β : Word I p → ℂ) (ρ : Matrix R R ℂ) (f : Word I p) (x y : TailInput R I p) :
@@ -326,17 +345,7 @@ theorem factoryWithThird_map_on_image (α : Word I p) (ha : Function.Injective �
     change B (J z) r = _ at h
     rw [h]
     by_cases hr : z.1.1.1.1.1 = r <;> simp [A, hr]
-  change (KrausFamily.single B).map ρ (J x) (J y) = _
-  rw [KrausFamily.map_single, Matrix.mul_apply, Finset.sum_eq_single y.1.1.1.1.1]
-  · rw [Matrix.conjTranspose_apply, hB, ite_eq_left rfl, Matrix.mul_apply,
-      Finset.sum_eq_single x.1.1.1.1.1]
-    · rw [hB, ite_eq_left rfl]
-    · intro r _ hr
-      rw [hB, ite_eq_right hr.symm, zero_mul]
-    · exact fun h => (h (Finset.mem_univ _)).elim
-  · intro r _ hr
-    rw [Matrix.conjTranspose_apply, hB, ite_eq_right hr.symm, star_zero, mul_zero]
-  · exact fun h => (h (Finset.mem_univ _)).elim
+  exact reference_row_map B ρ (J x) (J y) _ _ _ _ (hB x) (hB y)
 
 /-- Everything in the kept branch other than the output first block
 and the reference. In particular the physical probes remain live. -/
