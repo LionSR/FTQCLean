@@ -259,3 +259,16 @@ import FTQCLean.Stabilizer.Syndrome
 import FTQCLean.Symplectic.Basic
 import FTQCLean.Symplectic.Reindex
 import FTQCLean.Symplectic.Weight
+import FTQCLean.Codes.Quantum.Distillation
+import FTQCLean.Codes.Quantum.MagicTwirl
+import FTQCLean.Crypto.Authentication
+import FTQCLean.Crypto.QKD
+import FTQCLean.Crypto.SecretSharing
+import FTQCLean.FT.DynamicalDecoupling
+import FTQCLean.FT.ErrorMitigation
+import FTQCLean.FT.FrameGadgets
+import FTQCLean.FT.FTErrorCorrection
+import FTQCLean.FT.FTMeasurement
+import FTQCLean.Quantum.DecoherenceFree
+import FTQCLean.Quantum.EntanglementDistillation
+import FTQCLean.Stabilizer.HashingBound
