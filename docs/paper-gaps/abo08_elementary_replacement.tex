@@ -1,0 +1,67 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{Elementary controlled swaps in the polynomial factory}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+The last step in the journal article's \S4.13.1 exchanges the
+first and fifth dits at each coordinate when its private indication
+dit is one. The construction here replaces that three-dit cell
+operation with eleven native locations from \(G_1\), the gate
+alphabet in \S4.2. It uses four generalized Toffoli gates, two
+SUM gates and five multiplications by the unit \(-1\). The
+multiplications supply the signs with a fixed gate count. Each
+cell uses one additional private scratch dit initialized to zero.
+
+\section{Exact coherent action}
+
+Write \(a,b\) for the first and fifth dits, \(f\) for the flag and
+\(s\) for the initial scratch. The actual schedule computes
+\[
+ \delta=s+f(b-a),\qquad a'=a+\delta,\qquad b'=b-\delta,
+ \qquad s'=-\delta+f(a'-b').
+\]
+The flag is unchanged. With \(s=0\) and \(f=0\) or \(1\), this
+keeps or exchanges the two dits and restores the scratch to zero.
+The identities hold over every prime field, including
+characteristic two. The implementation has a different extension
+on other flag labels. In the \(\mathbb F_3\) regression a flag
+of two and clean scratch can produce nonzero scratch.
+
+\leanid{swapColumns_binary_eq} gives operator equality on the
+entire binary flag subspace. The private predicate compiler's
+output lies in this subspace even when the flags are entangled
+with a live reference. The elementary published branch has the
+same unnormalized transformation as the original addressed
+replacement branch with an appended clean scratch. The regression
+checks a coherent off-diagonal entry between different flag sectors.
+
+\section{Elementary faults}
+
+The elementary gates carry their actual one-, two-, or three-port
+addresses. \leanid{replace_one_elementary} proves an exact output
+factorization for an arbitrary Kraus replacement at any one such
+location. The residual is contained in the four wires of that
+coordinate, including its scratch and flag. This uses the disjoint
+cell geometry and holds with arbitrary flags and scratch values.
+It therefore applies before discarding any workspace. An identity
+in place of one generalized Toffoli can leave dirty scratch, even
+with an ideal binary input.
+
+Each cell has eleven charged gate locations. Scratch initialization
+is a clean input boundary. Faults during probe extraction, private
+predicates and scratch preparation remain open, as do overlapping
+faults across the stages.
+
+\begin{thebibliography}{1}
+\bibitem{ABO}
+D. Aharonov and M. Ben-Or.
+\emph{Fault-Tolerant Quantum Computation with Constant Error Rate}.
+SIAM J. Comput. 38(4), 1207--1282, 2008.
+\href{https://epubs.siam.org/doi/pdf/10.1137/S0097539799359385#page=38}{Journal article}.
+\end{thebibliography}
+\end{document}

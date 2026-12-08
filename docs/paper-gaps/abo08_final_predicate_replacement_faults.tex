@@ -1,0 +1,444 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{Located single faults in the final paired factory tail}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+In the final stage of journal \S4.13.1, each paired predicate computes
+its indication on a private lane. The elementary controlled
+replacement uses that lane's physical flag and its own scratch.
+First consider two alternative fault locations. One is an addressed
+arithmetic gate in a resident paired predicate lane. The other is
+one of the eleven elementary swap gates at a coordinate. A replacement
+is an arbitrary linear operator confined to the declared ports.
+All earlier resource and interaction locations are ideal.
+
+\section{Predicate and replacement locations}
+
+For a predicate fault, the original paired probe remains live. All
+intact lanes have flag zero on any probe pair in the ideal accepting
+support. At the faulty lane \(j\), the flag can take any field value.
+The actual elementary schedule uses that value and retains its scratch.
+At every other coordinate the zero flag and clean scratch make
+the elementary update exactly the identity. The matrix on this
+support therefore equals the literal cell \(j\) schedule.
+
+For a fault during elementary replacement, the existing addressed-gate
+transfer gives a residual after the ideal schedule supported on the
+first, spare, flag and scratch ports of one cell. The intact compiler
+provides zero flags on the input support. The same local schedule
+identity now confines the product of this residual and the ideal
+schedule to the charged cell. The location theorem identifies the
+cell containing the ports of the replaced gate.
+
+\section{The unnormalized retained output}
+
+The first-block ket may be any separated ket. The spare, probes,
+and live reference can be in an arbitrary coherent joint payload
+supported on passing probe pairs. Fix all output registers except
+the first block. Coherently summing over the incoming spare, flag
+and scratch words gives a first-block matrix supported on the
+charged coordinate. Its nonzero entries between agreeing configurations
+depend only on the two first-block dits there. Report selection
+reads the actual output flag and is independent of the remaining
+first-block word. A branch with nonzero flag or scratch outside
+the charged coordinate has zero amplitude.
+
+\noindent\leanid{branch_outputSlice}\\
+states this contract for every field-valued report.
+
+\noindent\leanid{factoryBranch_outputSlice}\\
+instantiates the theorem using the physical five-block probe circuit.
+It supplies the clean encoded zero first ket and the admissible
+coherent payload, so the retained block differs by an operator on
+at most one site. Reports can be nonzero in these two cases.
+
+\section{Final copy SUM locations}
+
+The final copy network copies each dit of both labelled probes into each
+resident lane. Split the actual addressed list at the unique replaced SUM.
+On every nonzero computational matrix entry, the original and copied probe
+dits agree with the incoming words away from the single labelled source dit.
+The two incoming words belong to the zero-label and double-degree probe
+codes. Every raw lane therefore passes the paired predicate with its single
+shared-coordinate budget, even if it has a different faulty dit from another
+lane. This uses support on the codes themselves at the input. An input
+which was already one coordinate from the codes has a different budget.
+
+\noindent\leanid{copyBranch_mulVec}\\
+composes the exact faulty copy matrix with the resident predicate bank,
+the elementary swap and the projector on the actual final flag word. The
+all-accept branch keeps both data words and appends clean swap scratch.
+Every other final report has zero amplitude. The unnormalized all-accept
+amplitude retains all coherent paths through the copies and any live
+reference. The probability follows from the replacement instrument's own
+normalization when one is supplied.
+
+\noindent\leanid{nativeCopyBranch_clean_blocks}\\
+instantiates the branch on the native earlier five-block circuit. It gives
+the clean zero-label factor on both data blocks and factors the live
+reference out of the modified probe and bank coefficient.
+
+\section{Coverage of the partial location index}
+
+\noindent\leanid{LocatedFault.branch}\\
+indexes the available physical branch operators for third and fourth probe
+preparation, the preliminary copying and predicate checks, an addressed
+weighted coupling cell, final copying, the final predicate and the
+elementary replacement. It also includes native source preparation in
+blocks one, two and five, the four forward head operations, the elementary
+weighted coupling, and the inverse weighted rotation. The two copy cases
+have a common zero-amplitude theorem for every final report other than
+all-accept. The chronological schedule and its boundary contracts are
+described below. A higher factory with protected preparations and a
+budget for multiple faults requires a separate proof.
+
+\section{Native source preparations for blocks one, two and five}
+
+The one-fault construction of journal \S4.13.1 prepares five independent
+resources with an encoder that can spread a fault. Replace one seed Fourier
+or one scheduled fill SUM in one of blocks one, two or five by an arbitrary
+operator on its ports. The remaining preparation and verification locations
+run ideally. There is no locality hypothesis on the resulting faulty block.
+
+At fixed output words of the two probe interactions, the computational
+probe fixes a coset of the zero-label code for the first ket. This uses the
+clean partner in the first SUM. The third word fixes a coset in the rotated
+basis because its initial resource is clean and the fourth word enables the
+ideal controlled SUM. Within the rotated coset the first amplitudes are
+proportional to a single Fourier character. Undoing the weighted rotation
+gives a scalar multiple of the zero-label state with paired dit and phase
+displacements. The accepting predicate bounds their union by one site.
+
+\noindent\leanid{nativeSource_selected_supported}\\
+fixes the actual final flag word, both probe records, the other data word,
+and the live workspace. In an accepting record it applies the one-site
+contract to the retained first block. In a rejecting record caused by a
+fault in block one or two the swap selects the clean fifth block. If the
+fault is in block five, both probe records from the first four blocks lie
+in their codes, so the rejecting branch has zero amplitude. The reference
+remains in the unnormalized branch.
+
+Journal \S4.13.2 treats the case where more than one fault is allowed. The
+lower-level verified preparations supply the five resources and the outer
+paired predicate uses the enlarged shared error budget. This source-fault
+result assumes a single replacement across the five resources and suffix.
+A proof with simultaneous damaged sources or a higher-level preparation
+requires the additional protection and location accounting of that section.
+
+\section{Native faults in the forward head}
+
+The initial two transversal SUMs and the two forward weighted rotations
+admit a common grouping of the four active dits at each coordinate. A
+replacement acts on only the originally named two SUM ports or one Fourier
+port. The factorization into coordinates moves the replacement to an exact
+operator on that coordinate at the head output. The spare and reference
+are spectators throughout this calculation.
+
+Every nonzero amplitude in the fourth probe differs from a codeword at
+most at that coordinate. Its private check therefore enables the ideal
+conditional SUM. The clean first and third words lie in the rotated code,
+which is closed under their addition. Thus the shifted third word and the
+second word can pass the paired predicate using the same coordinate.
+\leanid{factoryWithHeadFault_mulVec} proves that all final flags accept on
+the actual physical branch with its complete record.
+
+The fixed third word also defines a one-site contraction on the first
+word. The uniform rotated code is invariant under additions from the
+clean first word, so the third factor depends on the first word's changed
+dit only at the charged coordinate. Onsite conjugation by the ideal
+inverse rotation preserves the support. The result
+\leanid{factoryWithHeadFault_accepted} gives the selected-block one-site
+bound for the four initial location classes. The theorem assumes the
+inverse rotation and the weighted coupling are ideal.
+
+\section{Elementary weighted coupling and inverse rotation}
+
+The forward rotations supply the weights. The conditional interaction at
+coordinate \(j\) acts on three live ports \((r,a,t)\), where \(r\) is
+the preliminary flag, \(a\) the rotated first dit, and \(t\) the
+rotated third dit. The unit-gain interaction is
+\(t\mapsto t+(1-r)a\). The native schedule adds \(a\) to \(t\),
+negates \(a\), adds the product of \(r\) and the negated \(a\) to
+\(t\), and negates \(a\) again. It uses no scratch and realizes the
+same permutation for every field-valued flag, including when the
+field has characteristic two. The fault record chooses a gate occurrence
+in this list and allows any linear replacement on that gate's ports.
+
+\leanid{fault_schedule_eq} groups the full faulted elementary schedule
+into its three-port cells. One elementary replacement changes only its
+own cell matrix. The fixed-record theorem for that cell applies even if
+the replacement changes the live preliminary flag at \(j\). The raw
+third word agrees with a codeword off \(j\), so the final paired
+predicate accepts. Its report and the preliminary flag are separate
+registers.
+
+The inverse rotation is onsite and acts only on block one. Replacing the
+inverse Fourier at \(j\) by \(F\) gives the exact clean circuit followed
+by \(F U_j\) at that coordinate, where \(U_j\) is the corresponding
+forward weighted Fourier. Every nonzero branch retains clean preliminary
+flags and an original passing probe pair.
+\leanid{factoryWithLateGateFault_mulVec} gives the complete unnormalized
+amplitude in the all-accept branch for either replacement, retaining the
+arbitrary live reference and every record. Other final reports have zero
+amplitude. \leanid{factoryWithLateGateFault_accepted} gives one-site
+support on the physically retained first block in each fixed record. Each
+case charges a single replacement with ideal preparations and all other
+locations ideal.
+
+\section{Chronological locations and terminal boundary}
+
+\leanid{Schedule.nativeSchedule} lists the native gate occurrences in
+chronological order. It prepares five independent resources by
+initialization, the seed Fourier gates and the actual fill SUM list.
+The two transversal SUMs and two forward Fourier layers precede
+preliminary copy-bank initialization, copy SUMs, workspace
+initialization and the private predicate schedules. The elementary
+coupling and inverse Fourier follow. The final paired copies and
+predicate have separate initialization locations. The last stages
+initialize private swap scratch, run the addressed replacement, hold
+the selected block for one explicit identity slot per dit, and read
+the computed final flags. The preliminary and final-tail idle clocks
+refine this list at the stages described below.
+
+Each charged initializer supplies an arbitrary one-dit output ket
+for a fixed environment component. Other inputs retain their ideal
+initialization. For a blank site \(s\), write its input ket as
+\(\sum_b a_b\lvert b\rangle_s\). \leanid{initializedColumn} gives the
+actual sum of native input columns and keeps every output coordinate.
+
+\leanid{FirstTouch.eval_replacement} factors the native list at the
+first gate \(G\) that touches \(s\). The prefix commutes with the local input
+operator \(E\) with zero-input column \(a\). Replacing \(G\) by
+\(GE\) therefore gives the exact operator of the circuit with
+faulty initialization. The replacement stays within the declared
+ports of \(G\). The equality acts on amplitudes before selecting
+any report, including when a generated record stays dirty.
+
+\begin{itemize}
+\item The existing seed case absorbs the initializer into its local
+Fourier. For \(d\geq1\), the polynomial \(X\) gives a nonzero
+evaluation at every nonseed. Systematic encoding then implies that
+some fill coefficient for that target is nonzero. The first fill
+SUM at the target absorbs its initializer after the seed layer.
+\leanid{nonseed_preparation_eq} retains the full resource ket.
+\item Each private raw-copy target belongs to exactly its own
+labelled SUM. \leanid{initializedCopyColumns_eq} compares the full
+native dirty-input broadcast with the gate replacement, retaining
+both the original probe and all resident raw words. It applies
+to both the preliminary bank and the final paired bank.
+\item The private compiler workspace excludes the already copied
+raw sites. The actual table schedule visits every workspace site,
+including the padded raw dit, the flag and the prefix products.
+Both initialized-bank equalities keep the copied raw input live
+and feed the dirty output of the affected lane to later gates.
+\item The scratch dit in each swap cell first appears at its
+first multiply-add. \leanid{swapScratchInitialization_eq} compares
+the swap and report branch with the gate replacement, retaining
+the final scratch.
+\end{itemize}
+
+A charged terminal identity has an arbitrary local linear replacement
+on the selected output. A terminal flag read first acts on the
+already computed local flag register and then projects on the reported
+value.
+
+\leanid{flagReadout_logicalZero} uses matrix amplitudes for a
+fixed environment output and sums coherently over the possible old
+flag values. It allows a report different from the computed flag.
+The coherent selection occurs before this report operation. Each of
+these two terminal cases assumes that all earlier locations are ideal.
+
+
+\section{Preliminary copy and compiler clock}
+
+The preliminary clock starts its copy stage with the fourth probe and
+the blank resident raw copies available. A copy idle acts on one wire
+of that register. The copy matrix retains all raw outputs. Only then
+does the actual bank allocation attach the remaining workspace.
+The compiler runs the same labelled lane traversal used in the final
+clock, instantiated on the literal single-word predicate program.
+Its idle acts on an allocated lane wire outside the active gate's
+ports, including a wire in a lane that has yet to start or has finished.
+
+\noindent\leanid{FactoryPreliminaryChronology.Idle.resolve_columns}\\
+This equality compares the whole rectangular map from the head input
+to the preliminary bank output with the corresponding native gate
+fault. For a copy idle it uses the clocked copy columns and runs the
+ideal compiler on their actual dirty raw words. For a compiler idle
+it uses the ideal copy, the actual workspace attachment, and a
+replacement at a touching gate in the idle wire's own lane.
+An identity replacement gives the original preparation matrix.
+Equality at this boundary holds for arbitrary joint inputs and can be
+composed with a later circuit.
+
+\noindent\leanid{FactoryPreliminaryChronology.Idle.factoryBranch_resolve}\\
+The physical weighted coupling reads the actual preliminary flags as
+coherent controls. Its output, the first inverse rotation, and the
+paired replacement keep the original preliminary bank and reference.
+Each declared idle therefore has the same native branch for every
+final paired report as one covered gate fault. With ideal supplied
+correction, \leanid{Idle.logicalZero} obtains the selected logical-zero
+factor with a joint residual amplitude for those records.
+
+The preliminary clock charges the fourth probe and raw lanes during
+copying and the raw and arithmetic sites during predicate execution.
+
+\section{Held data at the coupling frontier}
+
+\noindent\leanid{FactoryFrontierClock.HeldCut.through_coupling}\\
+The first and third data words occupy the same physical sites through
+every native preliminary copy and compiler tick. The compiler workspace
+is attached after the copy gates and stays live. The two words, remaining
+data, and reference form the held register at both sides of that
+allocation. An arbitrary single-dit operator on either word commutes
+across the preparation stages and becomes the same data-port operator
+on entry to the weighted coupling. The rectangular equality retains
+the actual preliminary bank and permits entangled head inputs.
+
+\noindent\leanid{FactoryFrontierClock.CouplingCut.resolve}\\
+The declared coupling clock runs the four elementary gates serially at
+each coordinate in native order. Each tick provides waits on the flag,
+first, and third ports outside the active gate's ports. Those same
+three ports also have an explicit idle cut immediately before the
+inverse rotation. The lane-clock proof absorbs a single wait into a
+real touching gate with its original support. Matrix equality places
+that gate in the actual coherent flag-and-data grid, including the
+other bank sites and the live reference.
+
+\noindent\leanid{FactoryFrontierClock.Idle.resolve}\\
+The preliminary bank idles, the held data idles, and the coupling
+port idles use one branch certificate. The same gate replacement
+works in every final paired report branch. The preliminary flag
+remains on its physical site and the paired report is still generated
+by the original suffix. An identity idle gives the native branch.
+With ideal supplied correction, \leanid{Idle.logicalZero} gives the
+selected logical-zero factor for the declared single idle.
+
+\section{Serial inverse Fourier and held wires}
+
+\noindent\leanid{FactoryInverseClock.FirstSlot.resolve}\\
+The inverse stage visits each coordinate once and applies the actual
+weighted adjoint on the first word. The prefix and suffix are the
+corresponding serial onsite products. A wait at a disjoint first-word
+site goes into the weighted inverse at that site, with the idle
+operator on its input or output side according to the cut.
+
+\noindent\leanid{FactoryInverseClock.probeBranch_resolve}\\
+The second and third words survive the inverse layer as distinct
+sources of the final paired copy SUMs. An idle on either source can
+be charged to its first touching copy SUM. This identity keeps the
+raw copy outputs and the full final predicate and selection, and
+holds for every final paired report.
+
+\noindent\leanid{FactoryInverseClock.spareBranch_resolve}\\
+The fifth word is unchanged by the inverse and the paired compiler.
+The reference-stable held-register identity carries a spare idle
+over the actual paired allocations to a touching elementary
+selection gate. In particular, the fifth word still participates in
+the replacement and cannot yet be treated as a terminal record.
+
+\noindent\leanid{FactoryInverseClock.recordBranch_terminal}\\
+The fourth word and every allocated preliminary bank dit, including
+its flags, are past their last active gate when the inverse stage
+begins. The final paired instrument is a rectangular matrix
+tensored with identity on this portion of its live reference.
+A local replacement on any of those sites is therefore an exact
+terminal-record operator on each unnormalized branch. It can change
+the retained amplitudes. The selected data ket still factors as the
+zero-label ket under the existing code-size assumptions.
+
+The inverse clock starts at the input to the inverse layer. Second-
+and fifth-word waits during preliminary preparation and coupling,
+and fourth-word and nonflag preliminary workspace waits during
+coupling, require separate earlier-stage transport. The forward
+head, other lifetime gaps, and schedules with different idle slots
+require their own timing and support statements. Allocation faults
+and terminal readout keep their separate contracts.
+
+\section{Clocked idles in the final tail}
+
+\noindent\leanid{FactoryTailChronology.HoldCut}\\
+The clock follows the first and spare data blocks through the final copy
+SUMs, workspace attachment, paired predicate, and scratch attachment. The two data words and the reference
+share a fixed basis throughout. The other basis grows by the actual
+rectangular register attachments, and both the raw words and the
+newly allocated work remain in the output.
+\leanid{heldColumns_to_work} moves a single data idle in this part of
+the clock to the selection input. \leanid{dataWait_workOp} identifies the
+same one-dit operator in the addressed swap basis.
+
+\noindent\leanid{FactoryClockedIdle.SwapSlot}\\
+During elementary selection, this clock declares idles on the first,
+spare, flag, and scratch wires outside the active gate's ports.
+
+\leanid{FactoryCompilerClock.schedule_labels} identifies the serial
+paired bank program with the native final-predicate segment. A tick
+identifies a lane and a gate occurrence in that lane. The active gate
+runs before the idle at the tick. A bank-wire idle may be in the
+active lane outside the gate's ports or in any other allocated lane.
+The prefix and suffix together give the original bank matrix.
+\leanid{FactoryCompilerClock.Slot.resolve} projects the cut to the
+faulted wire's lane and absorbs the replacement into its next
+touching arithmetic gate, or its last preceding touch if that lane
+has finished. The first and spare data wires also have idle slots
+at each of these compiler ticks. Their replacements move into
+selection by the same held-data argument.
+
+\noindent\leanid{IdleLocation.factoryBranch_resolve}\\
+\leanid{CompilerIdle.factoryBranch_resolve}\\
+These theorems give one supported native gate replacement for each declared
+idle. The same replacement works for every final report. The equalities act on unnormalized amplitudes
+and retain the original probes, private records, scratch, and live
+reference. The identity-slot theorems recover the original instrument.
+The existing private-copy clocks separately cover the source and
+resident raw-copy wires in their respective copy stages.
+
+A clocked idle is a single local linear replacement at a fixed
+environment output. Further coverage requires a clock for other
+held wires and for waits across earlier stage boundaries. Faulty
+initialization and terminal readout use their separate boundary
+contracts. The clock uses the stated serial gate order and keeps
+the work registers live.
+
+\section{Logical zero in all covered recorded branches}
+
+\leanid{locatedFault_selectedSupport} reduces every covered
+\leanid{LocatedFault} branch to the linear space spanned by operators
+on at most one selected data site. It includes the source and probe
+preparations, the head, both private copy interfaces, both predicate
+interfaces, the weighted coupling and inverse rotation, and the
+elementary replacement. The first physical output is also the data
+output when the coherent predicate selects block five. Both reports
+and work registers remain in the output index, including the
+possibly faulty final bank and scratch.
+
+For \(d\geq 2\), \leanid{correctSlice_siteErrors} applies the ideal
+dit and phase correction of the polynomial code to the full
+one-site error space. It uses the exact polynomial ket theorem on
+each Weyl generator. Its linearity is on amplitude vectors and
+error operators. No decomposition of a density matrix into
+incoherent error terms is required. \leanid{locatedFault_logicalZero}
+gives the encoded logical-zero factor and a joint junk amplitude for
+the actual records, reference and correction targets. The two
+terminal fault theorems give the same factor with ideal earlier
+locations. \leanid{Initializer.location} uses the same logical-zero
+result for the listed initializers via their exact gate substitutions.
+\leanid{Initializer.step_mem} verifies the matching allocation label
+in the native chronological list.
+
+The correction used to identify this logical factor has ideal supplied
+targets and ideal coherent feedback. The initializer contracts cover
+the declared allocations at positive degree. The clocked idles inherit
+the selected-output contract through their exact branch equalities.
+This result concerns the in-circuit factory and its retained fallback.
+
+\section*{Source}
+D.~Aharonov and M.~Ben-Or, \emph{Fault-Tolerant Quantum Computation with
+Constant Error Rate}, SIAM J.~Comput. 38 (2008), 1207--1282,
+\href{https://doi.org/10.1137/S0097539799359385}{DOI link}.
+\end{document}

@@ -147,26 +147,39 @@ private theorem cellPerm_restrict (g : Word I p) (x : Grid I p) (i : I) :
   subst j
   cases s <;> simp [cellPerm, cellBasis, localPerm, portAt, shift, pack]
 
-theorem coherent_entry (g : Word I p) (y x : Grid I p) :
-    (circuit p g).op y x = if y = shift p g x then 1 else 0 := by
+/-- The raw branch of the layer when its cell matrices need not be
+unitary. This lets a single replacement be an arbitrary Kraus operator. -/
+noncomputable def evalLayer (M : (i : I) → CellMatrix p i) :
+    Matrix (Grid I p) (Grid I p) ℂ :=
+  (layer p M).kraus KrausGate.ev (fun _ => (), fun _ => ())
+
+/-- Local permutation matrices evaluate to the permutation of the full
+basis when their cell restrictions agree with that basis update. -/
+theorem evalLayer_perm_entry (e : (i : I) →
+    Equiv.Perm (Config (fun _ : (geometry I).cell i => ZMod p)))
+    (update : Grid I p → Grid I p)
+    (hupdate : ∀ x i, e i (fun s => x s.val) = fun s => update x s.val)
+    (y x : Grid I p) :
+    evalLayer p (fun i => Qudit.permMatrix (e i)) y x = if y = update x then 1 else 0 := by
   classical
-  let L := layer p (fun i => cellMatrix p i (g i))
+  let L := layer p (fun i => Qudit.permMatrix (e i))
   let ind : L.Index := (fun _ => (), fun _ => ())
   let : IsEmpty L.Free := ⟨fun s => s.2 (Finset.mem_biUnion.mpr
     ⟨s.val.1, Finset.mem_univ _, (mem_cell s.val.1 s.val).mpr rfl⟩)⟩
-  rw [circuit, UnitaryCircuit.op_ofLayer _ _ ind, Layer.kraus_apply]
+  change L.kraus KrausGate.ev ind y x = _
+  rw [Layer.kraus_apply]
   simp only [Finset.univ_eq_empty, Finset.prod_empty, mul_one]
   have hcell (b : L.cells) :
       KrausGate.ev (L.gate b) (ind.1 b) (fun s => y s.val) (fun s => x s.val) =
-        if ∀ s ∈ (geometry I).cell b.val, y s = shift p g x s then 1 else 0 := by
-    change cellMatrix p b.val (g b.val) (fun s => y s.val) (fun s => x s.val) = _
-    rw [cellMatrix, Qudit.permMatrix_apply, cellPerm_restrict]
+        if ∀ s ∈ (geometry I).cell b.val, y s = update x s then 1 else 0 := by
+    change Qudit.permMatrix (e b.val) (fun s => y s.val) (fun s => x s.val) = _
+    rw [Qudit.permMatrix_apply, hupdate]
     apply ite_congr _ (fun _ => rfl) (fun _ => rfl)
     exact propext ⟨fun h s hs => congrFun h ⟨s, hs⟩, fun h => funext fun s => h s.val s.2⟩
   simp only [hcell]
   rw [Fintype.prod_boole]
-  have h : (∀ b : L.cells, ∀ s ∈ (geometry I).cell b.val, y s = shift p g x s) ↔
-      y = shift p g x := by
+  have h : (∀ b : L.cells, ∀ s ∈ (geometry I).cell b.val, y s = update x s) ↔
+      y = update x := by
     constructor
     · intro h
       funext s
@@ -175,13 +188,15 @@ theorem coherent_entry (g : Word I p) (y x : Grid I p) :
       exact congrFun h s
   exact ite_congr (propext h) (fun _ => rfl) (fun _ => rfl)
 
-/-- The raw branch of the layer when its cell matrices need not be
-unitary. This lets a single replacement be an arbitrary Kraus operator. -/
-noncomputable def evalLayer (M : (i : I) → CellMatrix p i) :
-    Matrix (Grid I p) (Grid I p) ℂ :=
-  (layer p M).kraus KrausGate.ev (fun _ => (), fun _ => ())
+theorem coherent_entry (g : Word I p) (y x : Grid I p) :
+    (circuit p g).op y x = if y = shift p g x then 1 else 0 := by
+  rw [circuit, UnitaryCircuit.op_ofLayer _ _ (fun _ => (), fun _ => ())]
+  exact evalLayer_perm_entry p (fun i => cellPerm p i (g i)) (shift p g)
+    (fun x i => cellPerm_restrict p g x i) y x
 
-private theorem evalLayer_prod (M : (i : I) → CellMatrix p i)
+/-- The real cell layer evaluates to the product of the placed cell
+operators in any complete ordering of its disjoint coordinates. -/
+theorem evalLayer_prod (M : (i : I) → CellMatrix p i)
     (ls : List I) (hn : ls.Nodup) (ha : ∀ j, j ∈ ls) :
     evalLayer p M =
       (ls.map (fun j => ManyBody.place (X := System I p) ((geometry I).cell j) (M j))).prod := by
@@ -210,13 +225,13 @@ def replaceAt (M : (i : I) → CellMatrix p i) (i : I)
     (A : CellMatrix p i) (j : I) : CellMatrix p j :=
   if h : i = j then h ▸ A else M j
 
-/-- One charged cell may be replaced by an arbitrary local Kraus operator.
-Its exact residual at the layer output is supported on that same cell,
-so it touches at most one data coordinate. -/
-theorem replace_one_cell (g : Word I p) (i : I) (A : CellMatrix p i) :
+/-- Replacing one cell of a disjoint unitary layer by an arbitrary local
+Kraus operator produces an exact residual supported on that cell. -/
+theorem evalLayer_replace_one_cell (M : (i : I) → CellMatrix p i)
+    (i : I) (hM : M i ∈ Matrix.unitaryGroup
+      (Config (fun _ : (geometry I).cell i => ZMod p)) ℂ) (A : CellMatrix p i) :
     ∃ E ∈ ManyBody.supportedOperators (System I p) ((geometry I).cell i),
-      evalLayer p (replaceAt p (fun j => cellMatrix p j (g j)) i A) = E * (circuit p g).op := by
-  let M := fun j => cellMatrix p j (g j)
+      evalLayer p (replaceAt p M i A) = E * evalLayer p M := by
   let D := (geometry I).cell i
   let E := ManyBody.place (X := System I p) D (A * (M i)ᴴ)
   refine ⟨E, place_mem_supportedOperators _, ?_⟩
@@ -232,17 +247,24 @@ theorem replace_one_cell (g : Word I p) (i : I) (A : CellMatrix p i) :
     refine List.map_congr_left fun j hj => ?_
     have hij : i ≠ j := fun e => hnot (e ▸ hj)
     simp [replaceAt, hij]
-  rw [← evalLayer_ideal, evalLayer_prod p _ ls hn hall, evalLayer_prod p _ ls hn hall]
+  rw [evalLayer_prod p _ ls hn hall, evalLayer_prod p _ ls hn hall]
   change (List.map (fun j => ManyBody.place (X := System I p) ((geometry I).cell j)
       (replaceAt p M i A j)) (i :: tail)).prod =
       E * (List.map (fun j => ManyBody.place (X := System I p) ((geometry I).cell j)
         (M j)) (i :: tail)).prod
   simp only [List.map_cons, List.prod_cons]
   rw [htail, show replaceAt p M i A i = A from by simp [replaceAt]]
-  have hu : (M i)ᴴ * M i = 1 :=
-    Matrix.mem_unitaryGroup_iff'.mp (Qudit.permMatrix_mem_unitaryGroup _)
+  have hu : (M i)ᴴ * M i = 1 := Matrix.mem_unitaryGroup_iff'.mp hM
   change _ = ManyBody.place (X := System I p) D (A * (M i)ᴴ) *
     (ManyBody.place (X := System I p) D (M i) * _)
   rw [← Matrix.mul_assoc, ← place_mul, Matrix.mul_assoc A, hu, Matrix.mul_one]
+
+/-- The conditional SUM instance of the local replacement law. -/
+theorem replace_one_cell (g : Word I p) (i : I) (A : CellMatrix p i) :
+    ∃ E ∈ ManyBody.supportedOperators (System I p) ((geometry I).cell i),
+      evalLayer p (replaceAt p (fun j => cellMatrix p j (g j)) i A) = E * (circuit p g).op := by
+  rw [← evalLayer_ideal]
+  exact evalLayer_replace_one_cell p (fun j => cellMatrix p j (g j)) i
+    (Qudit.permMatrix_mem_unitaryGroup _) A
 
 end FTQCLean.AharonovBenOr.FlaggedCoupling

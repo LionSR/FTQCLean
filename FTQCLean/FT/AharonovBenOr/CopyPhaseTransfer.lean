@@ -211,21 +211,14 @@ theorem replacementColumns_support (before after : List (I × I)) (j i : I)
     (hne : replacementColumns p R before after F y x ≠ 0)
     (s : Site I I) (hi : s.2 ≠ i) :
     wordBasis.symm (y.1.2, y.2) s = wordBasis.symm (x.2, fun _ => x.2) s := by
-  obtain ⟨E, hE, h⟩ := extraction_one_fault before after (j, i) F hF
-  have he : schedulePerm (extractionSchedule (p := p) (visits I)) (blankCopies p x.2) =
-      wordBasis.symm (x.2, fun _ => x.2) := by
-    apply wordBasis.injective
-    rw [extraction_complete (visits I) visits_nodup visits_all, Equiv.apply_symm_apply]
-    simp [blankCopies, repeatedSUM, ReversibleArithmetic.controlledAdd_apply]
-  have hentry : replacementColumns p R before after F y x =
-      (1 : Matrix R R ℂ) y.1.1 x.1 *
-        E (wordBasis.symm (y.1.2, y.2)) (wordBasis.symm (x.2, fun _ => x.2)) := by
-    rw [replacementColumns, Matrix.kronecker_apply, h, ← hs, addressedExtraction,
-      eval_addressed, Qudit.mul_permMatrix_apply, he]
-  by_contra hsite
-  exact hne (by
-    rw [hentry, ManyBody.apply_eq_zero_of_mem_supportedOperators hE (by simpa using hi) hsite,
-      mul_zero])
+  have hu : faultColumns before after F (y.1.2, y.2) x.2 ≠ 0 := by
+    intro hz
+    apply hne
+    rw [replacementColumns, Matrix.kronecker_apply]
+    change _ * faultColumns before after F (y.1.2, y.2) x.2 = 0
+    rw [hz, mul_zero]
+  exact faultColumns_support before after (j, i) (hs ▸ visits_nodup) (hs ▸ visits_all)
+    F hF (y.1.2, y.2) x.2 hu s hi
 
 /-- Run the native predicate bank after one arbitrary local replacement
 of a copy-SUM, with clean predicate workspaces as in the ideal schedule. -/

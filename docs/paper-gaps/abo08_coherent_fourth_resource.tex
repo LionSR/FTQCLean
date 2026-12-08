@@ -1,0 +1,89 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{Coherent fourth-resource faults in the five-block factory}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+The journal's \S4.13.1 factory starts from five fresh polynomial
+zero-label resources. In this slice blocks one, two, three and five
+are prepared ideally. The physical fourth resource may be replaced
+by an arbitrary ket. The native SUMs, weighted Fourier gates, both
+private compiler banks and the elementary final replacement are the
+same as in the prepared factory.
+
+\section{Located fault and record semantics}
+
+\leanid{fourthReplacement} inserts a local complex matrix on the
+ports of a named preparation SUM. The prefix, suffix and seed
+Fourier are those of the scheduled encoder. Given the actual cut,
+\leanid{fourthReplacement_boundary} connects the replacement to
+an output operator with the existing addressed suffix support bound.
+An after-location operator on those ports gives a local replacement
+after multiplication by the ideal gate. In particular this includes
+a diagonal phase on the ports and an arbitrary selected Kraus
+operator, with no restriction on its matrix-unit coefficients.
+
+For a fixed final flag word the branch amplitude is linear in the
+replacement matrix. If \(K=\sum_j k_j E_j\) in the local matrix-unit
+basis, the density branch is
+\[
+  \sum_{j,k} (k_j B_f(E_j))\,\rho\,(k_k B_f(E_k))^\dagger.
+\]
+Both bank records remain in the output. The expansion includes
+\(j\ne k\) and arbitrary off-diagonal entries of the live reference
+matrix. A sum over separate Kraus outcomes is an additional operation.
+
+\section{Why the first block stays clean}
+
+Let \(C\) be the zero-label code and \(D\) the complementary
+degree-at-most-\(2d\) code. Write \(S_C\) for the computational
+amplitudes of the uniform zero-label ket. At fourth word \(w\),
+the third-to-fourth SUM yields the third slice
+\(x\mapsto S_C(x)\beta(w-x)\) for an arbitrary fourth ket \(\beta\).
+This slice is supported on \(C\). After its weighted Fourier it is
+translation invariant along \(D\), which is the weighted annihilator
+of \(C\). It need not have support in \(D\).
+For a word phase \(z\) on the fourth resource the character of
+\(z\) appears on \(w\), and the opposite character acts on the
+third slice. With the positive Fourier convention the third probe
+is shifted by \(z_i/c_i\), where \(c_i\) are the published weights.
+
+Each private preliminary predicate computes the same value on a
+fixed \(w\). The controlled SUM therefore either adds the whole
+rotated first word, which lies in \(D\), or adds zero. Translation
+invariance leaves the third slice unchanged in either case and
+prevents phase back-action on block one. Its inverse Fourier
+returns it to the same zero-label ket.
+
+The official paired predicate still tests the two raw probe words
+using one shared coordinate budget. On an accepting record the
+swap keeps the first block. On a rejecting record it exchanges the
+two blocks, each with the same clean zero-label amplitude.
+\leanid{factoryWithFourth_map_on_image} gives the exact unnormalized
+density entry for arbitrary reference inputs, including the two
+clean amplitude factors on both sides. Rows outside the elementary
+recorded image vanish. The final flag value or branch weight may
+depend on the fourth fault.
+
+This result covers an arbitrary operator at one physical SUM cut
+in fourth preparation, with the other stages ideal. The property
+at the fourth-resource boundary is stronger and allows any fourth
+ket there. A physical fault splice for seed Fourier gates, faults
+acting across blocks or with a shared live environment, faults in
+the probe interactions and predicate banks, and faults in preparing
+or selecting the spare lie outside the located claim. A full
+factory fault-tolerance and acceptance-rate theorem still requires
+those cases and their composition.
+
+\begin{thebibliography}{1}
+\bibitem{ABO}
+D. Aharonov and M. Ben-Or.
+\emph{Fault-Tolerant Quantum Computation with Constant Error Rate}.
+SIAM J. Comput. 38(4), 1207--1282, 2008.
+\href{https://epubs.siam.org/doi/pdf/10.1137/S0097539799359385#page=37}{Journal article}.
+\end{thebibliography}
+\end{document}

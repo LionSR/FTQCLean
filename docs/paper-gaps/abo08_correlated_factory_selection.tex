@@ -1,0 +1,70 @@
+\documentclass{article}
+
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{First accepted selection with one globally correlated fault law}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Verdict: the ordered selection estimate is proved for a
+single global local-stochastic law. The physical certificate is separate.}
+
+\section{Disjoint location witnesses}
+
+Let the slots of a finite ordered bank be pairwise disjoint sets of
+physical locations. A joint law on physical fault sets and verification
+records may correlate all of the records. The only stochastic premise is
+a local-stochastic bound on the fault-set marginal. For every record
+of positive joint mass, a rejection at slot $i$ requires some witness
+in a family $\mathcal R_i$ of subsets of that slot. A bad acceptance at
+that slot requires a witness from $\mathcal B_i$. Write $q_i$ and $b_i$
+for the corresponding sums of products of physical rates.
+
+If the first accepted output is bad at $i$, every slot $j<i$ supplies a
+rejection witness and slot $i$ supplies a bad-accept witness. These
+witnesses are disjoint, so the global stochastic law bounds the mass by
+$b_i\prod_{j<i} q_j$. Exhaustion uses one rejection witness from every
+slot. Consequently the failure mass is at most
+\[
+  \prod_i q_i + \sum_i b_i\prod_{j<i}q_j.
+\]
+In particular, with $q_i\le q<1$, $b_i\le b$ and $n$ slots, the bound is
+$q^n+b/(1-q)$. Gottesman's Eq.~(14.33) uses this joint-witness approach to
+the bad-accept part. The separate exhaustion term is required if not
+delivering an output is counted as failure.
+
+\section{What the certificate does not show}
+
+Unlike the conditional-rate restart theorem, global local stochasticity
+suffices here because witness locations are disjoint across the bank.
+Shared physical locations, overwriting slots, or charging the same
+location twice invalidate this argument unless a new disjoint-witness
+assignment is proved. The work bound charges only the cost of sequential
+inspection when reached. An actually parallel bank still pays for
+preparing all its slots.
+
+This classical record law does not derive the physics of the protected
+factory in Aharonov--Ben-Or. Its coherent controls, discarded registers,
+joint fault-path representation, actual resource selection, and accepted
+logical correctness must be verified before an application. This is not
+a bound for a coherent sum of general-noise fault operators.
+
+\section{Lean}
+\path{FTQCLean/FT/Threshold/CorrelatedFactory.lean} proves the lift of
+the existing disjoint-witness bound to record events and the geometric
+failure and work estimates in the \leanid{OrderedFactoryWitnesses}
+namespace.
+
+\section*{Sources}
+D.~Gottesman, \emph{Surviving as a Quantum Computer in a Classical World},
+Eq.~(14.33), 2026 draft. D.~Aharonov and M.~Ben-Or,
+\emph{Fault-Tolerant Quantum Computation with Constant Error Rate},
+SIAM J.~Comput. 38 (2008), 1207--1282,
+\href{https://doi.org/10.1137/S0097539799359385}{DOI link}.
+
+\end{document}

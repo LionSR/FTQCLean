@@ -1,0 +1,84 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{Native fifth-block preparation and the accepted branch}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+The journal's \S4.13.1 starts each of its five physical blocks of
+\(m=3d+1\) qudits in the polynomial logical-zero state
+\(\lvert S_0\rangle\). Blocks two and three collect the dit and dual
+phase probes for block one. Before the dual probe, block four is the
+target of the SUM from block three. Copies of that fourth-block word
+feed the independent preliminary rejection predicates. After the
+dual probe, copies of both final probe words feed the private
+paired predicates. The fifth block is the spare exchanged with block
+one at coordinates whose private final flags reject.
+
+The preliminary predicate bank needs a resident copy of the fourth
+word in each of \(m\) lanes and private arithmetic workspace for
+each predicate. The final predicate bank needs two resident probe
+words in each lane and its own private workspace. The elementary
+final swap uses one more clean scratch dit per coordinate. All of
+these are distinct from the fifth output block.
+
+\section{The fifth encoded resource}
+
+Choose \(d\) distinct evaluation sites of the fifth block. A
+zero-label polynomial of degree at most \(d\) has prescribed
+values at these sites and at zero. The existing interpolation
+and rank results show that arbitrary values at the \(d\) sites
+extend uniquely. The inverse of evaluation at these sites is
+therefore a systematic linear encoder.
+
+\leanid{seedFourier} applies the native field Fourier gate at each
+information site of the all-zero block. The verified addressed SUM
+schedule fills the other \(m-d\) sites with the resulting polynomial
+word. A coefficient is realized by its canonical number of
+forward SUMs in the prime field. The seed dits stay in their output
+positions. This preparation uses the \(m\) output sites and no
+separate coefficient or verification register.
+\leanid{preparationOp_zero} proves the exact normalized amplitude on
+each output word, and \leanid{prepare_eq} gives the corresponding
+physical resource attachment with arbitrary live reference.
+
+\section{The accepted branch}
+
+The fixed all-zero indication branch of the elementary final
+replacement factors in the physical layout as the first-block
+keep branch tensored with the identity on the fifth block.
+After discarding that unused block the exact unnormalized retained
+state includes the first block, probes, predicate workspace, swap
+scratch and live reference. This factorization uses the actual
+elementary swap, with scratch initialized at its stated boundary.
+
+\leanid{accepted_after_fifth_channel} permits an arbitrary
+trace-preserving operation on the fifth input, even with an
+entangled input. Trace preservation is applied to the sum over its
+Kraus outcomes. A conditioned outcome on the discarded fifth block
+need not preserve a correlated marginal.
+
+\leanid{accepted_with_prepared_fifth} connects the physical ideal
+preparation to the paired polynomial branch. The result captures
+why a fault confined to the fifth preparation cannot change the
+accepted first-block output after that spare is discarded.
+
+The upstream probe circuits still have to establish their promises
+under physical preparation and extraction faults. The result also
+leaves open simultaneous faults that corrupt both a fifth
+preparation and flags that select it. It supplies the native spare
+preparation and its accepted isolation, while a complete
+five-block factory theorem requires those earlier stages and their
+composition.
+
+\begin{thebibliography}{1}
+\bibitem{ABO}
+D. Aharonov and M. Ben-Or.
+\emph{Fault-Tolerant Quantum Computation with Constant Error Rate}.
+SIAM J. Comput. 38(4), 1207--1282, 2008.
+\href{https://epubs.siam.org/doi/pdf/10.1137/S0097539799359385#page=37}{Journal article}.
+\end{thebibliography}
+\end{document}

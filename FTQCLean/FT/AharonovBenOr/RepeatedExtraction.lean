@@ -429,4 +429,34 @@ theorem shiftAtCut_coordinateRecovery (before after : List (I × I)) (j₀ i₀ 
     rw [Pi.single_eq_of_ne hj]
     simp
 
+/-- A physical copy-SUM replacement on the columns with fresh copies zero.
+Both the original source and all resident copies remain in the row index. -/
+noncomputable def faultColumns (before after : List (J × I))
+    (F : Matrix (Basis I J p) (Basis I J p) ℂ) :
+    Matrix (Word I p × (J → Word I p)) (Word I p) ℂ :=
+  let M : Matrix (Basis I J p) (Basis I J p) ℂ :=
+    eval (addressedExtraction after) * F * eval (addressedExtraction before)
+  Matrix.of fun y x => M (wordBasis.symm y) (wordBasis.symm (x, 0))
+
+/-- Each nonzero column entry of a located copy fault agrees with the
+same original word off the charged source coordinate on every wire. -/
+theorem faultColumns_support (before after : List (J × I)) (v : J × I)
+    (hn : (before ++ v :: after).Nodup) (hall : ∀ w, w ∈ before ++ v :: after)
+    (F : Matrix (Basis I J p) (Basis I J p) ℂ)
+    (hF : F ∈ ManyBody.supportedOperators (fun _ : Site I J => ZMod p)
+      (addressed (extractionGate (p := p) v)).ports)
+    (y : Word I p × (J → Word I p)) (x : Word I p)
+    (hne : faultColumns before after F y x ≠ 0) (s : Site I J) (hs : s.2 ≠ v.2) :
+    wordBasis.symm y s = wordBasis.symm (x, fun _ => x) s := by
+  obtain ⟨E, hE, heq⟩ := extraction_one_fault before after v F hF
+  have hcopy : schedulePerm (extractionSchedule (before ++ v :: after))
+      (wordBasis.symm (x, (0 : J → Word I p))) = wordBasis.symm (x, fun _ => x) := by
+    apply wordBasis.injective
+    rw [extraction_complete _ hn hall, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+    simp [repeatedSUM, ReversibleArithmetic.controlledAdd_apply]
+  rw [faultColumns, Matrix.of_apply, heq, addressedExtraction, eval_addressed,
+    Qudit.mul_permMatrix_apply, hcopy] at hne
+  by_contra hdiff
+  exact hne (ManyBody.apply_eq_zero_of_mem_supportedOperators hE (by simpa using hs) hdiff)
+
 end FTQCLean.AharonovBenOr.RepeatedExtraction
