@@ -633,10 +633,15 @@ gate, previously measured site, absent site, and a declared port
 without a live input.
 
 \noindent\leanid{FactoryWireCoverage.partition_wait}\\
-Every global wait during any private allocation, inverse Fourier,
-selected delays, or ordered paired-flag readout has a local descriptor
-at the same occurrence and address. The terminal region distinguishes
-still-unread flags from retained nonflag wires.
+Every declared quantum wait has a local descriptor at the same
+occurrence and physical wire. The intervals come from the native
+list and exhaust it even when gate labels repeat or a segment is
+empty. Resource preparation distinguishes a wire in the partly
+allocated active block from a wire in an earlier completed block.
+The forward head, both copy and arithmetic programs, coupling,
+inverse Fourier, scratch allocation and selection use their
+addressed clocks. The terminal region distinguishes still-unread
+flags from retained nonflag wires.
 
 \noindent\leanid{FactoryPrivateWireCoverage.wait_at_occurrence}\\
 The four allocation slices share a prefix inventory computed from
@@ -656,14 +661,27 @@ new site. The site is absent from the allocated prefix before the
 visit and live immediately afterward. Raw targets are visited once,
 and each workspace list visits distinct noncopy lane/site addresses.
 
-The remaining global reverse lifts are for resource preparation,
-forward head gates, preliminary copying and arithmetic,
-weighted coupling, final copying and arithmetic, scratch allocation,
-and elementary selection. The corresponding local certificates stay
-in their phase modules. A global liveness proof for active gate ports
-outside the private initializers is a separate obligation. Already
-measured flags require a classical record fault model. Delays outside
-the declared clock have no native occurrence index.
+\noindent\leanid{FactoryWireCoverage.native_ports_live_or_birth}\\
+Every declared port is already live or is the site introduced by
+that initializer. In particular the currently measured paired flag
+is live before its own readout, and the readout retires it for
+subsequent ticks.
+
+\noindent\leanid{FactoryWireCoverage.native_wait_coverage}\\
+For positive polynomial degree, one exact operator replacement
+resolves each declared single quantum wait simultaneously for every
+unnormalized paired-report branch and any finite live reference.
+Resolution uses a physical gate, a retained output, or the same
+flag immediately before its readout projection. The original
+occurrence and wire are preserved in the theorem. Distinct
+original waits can resolve to the same effective gate, so any
+probability argument must track the original locations and account
+for their multiplicities.
+
+Already measured flags are classical records. Faults in those
+classical records, and waits outside the declared serial clock,
+require separate location models. The finite coverage theorem
+does not assert coverage for other hardware schedules.
 
 \section{Logical zero in all covered recorded branches}
 

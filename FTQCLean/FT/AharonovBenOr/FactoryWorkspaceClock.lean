@@ -66,6 +66,16 @@ theorem allocationOrder_noncopy {s : J × LaneSite}
   obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hj
   simpa using (List.mem_filter.mp hq).2
 
+omit [DecidableEq A] [DecidableEq J] in
+/-- Every noncopy lane/site is allocated by the workspace list. -/
+theorem mem_allocationOrder (s : J × LaneSite) :
+    s ∈ allocationOrder (J := J) (A := A) p ↔ Schedule.isCopySite s.2 = false := by
+  constructor
+  · exact allocationOrder_noncopy p
+  · intro h
+    exact List.mem_flatMap.mpr ⟨s.1, by simp [coordinates],
+      List.mem_map.mpr ⟨s.2, by simp [h], by cases s; rfl⟩⟩
+
 abbrev Slot (J A : Type) [Fintype J] [DecidableEq J] [Fintype A] [DecidableEq A] :=
   BankAllocationClock.Slot (copiedSites (J := J) (A := A) p) (allocationOrder p)
 

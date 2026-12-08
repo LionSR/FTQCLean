@@ -29,27 +29,27 @@ variable (p : ℕ) [Fact p.Prime]
 local notation "W" => I → ZMod p
 local notation "DitOp" => Matrix (ZMod p) (ZMod p) ℂ
 
-private def preCopySlice (s : NativeSegments p I) : Slice p (s.steps p) s.preCopyAlloc where
+def preCopySlice (s : NativeSegments p I) : Slice p (s.steps p) s.preCopyAlloc where
   prior := s.resources ++ s.forward
   suffix := s.preCopy ++ s.preWorkAlloc ++ s.preArithmetic ++ s.coupling ++ s.inverse ++
     s.finalCopyAlloc ++ s.finalCopy ++ s.finalWorkAlloc ++ s.finalArithmetic ++ s.scratch ++
     s.swap ++ s.delay ++ s.read
   split := by simp only [NativeSegments.steps, List.append_assoc]
 
-private def preWorkSlice (s : NativeSegments p I) : Slice p (s.steps p) s.preWorkAlloc where
+def preWorkSlice (s : NativeSegments p I) : Slice p (s.steps p) s.preWorkAlloc where
   prior := s.resources ++ s.forward ++ s.preCopyAlloc ++ s.preCopy
   suffix := s.preArithmetic ++ s.coupling ++ s.inverse ++ s.finalCopyAlloc ++ s.finalCopy ++
     s.finalWorkAlloc ++ s.finalArithmetic ++ s.scratch ++ s.swap ++ s.delay ++ s.read
   split := by simp only [NativeSegments.steps, List.append_assoc]
 
-private def finalCopySlice (s : NativeSegments p I) : Slice p (s.steps p) s.finalCopyAlloc where
+def finalCopySlice (s : NativeSegments p I) : Slice p (s.steps p) s.finalCopyAlloc where
   prior := s.resources ++ s.forward ++ s.preCopyAlloc ++ s.preCopy ++ s.preWorkAlloc ++
     s.preArithmetic ++ s.coupling ++ s.inverse
   suffix := s.finalCopy ++ s.finalWorkAlloc ++ s.finalArithmetic ++ s.scratch ++ s.swap ++
     s.delay ++ s.read
   split := by simp only [NativeSegments.steps, List.append_assoc]
 
-private def finalWorkSlice (s : NativeSegments p I) : Slice p (s.steps p) s.finalWorkAlloc where
+def finalWorkSlice (s : NativeSegments p I) : Slice p (s.steps p) s.finalWorkAlloc where
   prior := s.resources ++ s.forward ++ s.preCopyAlloc ++ s.preCopy ++ s.preWorkAlloc ++
     s.preArithmetic ++ s.coupling ++ s.inverse ++ s.finalCopyAlloc ++ s.finalCopy
   suffix := s.finalArithmetic ++ s.scratch ++ s.swap ++ s.delay ++ s.read
@@ -133,11 +133,11 @@ theorem operation_occurrence (α : W) (ha : Function.Injective α)
     rw [List.getElem_of_eq (finalWork_steps p α ha h₀ e)]
     simp [FactoryPrivateBankClock.initializer, FactoryInitialization.Initializer.step]
 
-private def preCopyWire : RepeatedExtraction.Site I I → Wire p I
+def preCopyWire : RepeatedExtraction.Site I I → Wire p I
   | (none, i) => .word 3 i
   | (some j, i) => .preliminary j (.raw (some i))
 
-private def finalCopyWire : RepeatedExtraction.Site (Bool × I) I → Wire p I
+def finalCopyWire : RepeatedExtraction.Site (Bool × I) I → Wire p I
   | (none, i) => pairedSource p i
   | (some j, i) => .paired j (.raw (some i))
 
@@ -668,18 +668,14 @@ theorem wait_complete (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i 
   · exact finalCopy_wait_complete p α ha h₀ e j w hw
   · exact finalWorkspace_wait_complete p α ha h₀ e j w hw
 
-private def inSlice {xs body : List (Step I p)} (s : Slice p xs body)
-    (j : Occurrence p xs) : Prop :=
-  s.prior.length ≤ j.val ∧ j.val < s.prior.length + body.length
-
 /-- Membership in one of the four private allocation intervals, using
 only the native list boundaries and the global occurrence index. -/
 def IsPrivateAllocation (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
     (j : Occurrence p (nativeSchedule p α ha h₀ e)) : Prop :=
   let s := nativeSegments p α ha h₀ e
-  inSlice p (preCopySlice p s) j ∨ inSlice p (preWorkSlice p s) j ∨
-    inSlice p (finalCopySlice p s) j ∨ inSlice p (finalWorkSlice p s) j
+  (preCopySlice p s).Contains p j ∨ (preWorkSlice p s).Contains p j ∨
+    (finalCopySlice p s).Contains p j ∨ (finalWorkSlice p s).Contains p j
 
 /-- Each occurrence in a private allocation interval has its original
 local tick. This recovers the index without matching gate labels. -/
@@ -772,5 +768,193 @@ theorem coverage_at [Nonempty I] (α : W) (ha : Function.Injective α)
         | .inr h => h.branch (R := R) p α ha h₀ e K f) = v.branch p K f := by
   obtain ⟨v, _, hv⟩ := FactoryPrivateBankClock.coverage (R := R) p z α ha h₀ e K
   exact ⟨v, operation_occurrence p α ha h₀ e _, hv⟩
+
+/-- The allocated private copy and arithmetic segments. -/
+inductive ProgramStage where
+  | preCopy | prePredicate | finalCopy | finalPredicate
+  deriving DecidableEq
+
+def ProgramStage.body (s : NativeSegments p I) : ProgramStage → List (Step I p)
+  | .preCopy => s.preCopy
+  | .prePredicate => s.preArithmetic
+  | .finalCopy => s.finalCopy
+  | .finalPredicate => s.finalArithmetic
+
+/-- The gate lists in their original global positions and with their
+actual allocation prefixes. -/
+def ProgramStage.slice (s : NativeSegments p I) (g : ProgramStage) :
+    Slice p (s.steps p) (g.body p s) :=
+  match g with
+  | .preCopy =>
+    ⟨s.resources ++ s.forward ++ s.preCopyAlloc,
+      s.preWorkAlloc ++ s.preArithmetic ++ s.coupling ++ s.inverse ++ s.finalCopyAlloc ++
+        s.finalCopy ++ s.finalWorkAlloc ++ s.finalArithmetic ++ s.scratch ++ s.swap ++
+        s.delay ++ s.read,
+      by simp only [NativeSegments.steps, ProgramStage.body, List.append_assoc]⟩
+  | .prePredicate =>
+    ⟨s.resources ++ s.forward ++ s.preCopyAlloc ++ s.preCopy ++ s.preWorkAlloc,
+      s.coupling ++ s.inverse ++ s.finalCopyAlloc ++ s.finalCopy ++ s.finalWorkAlloc ++
+        s.finalArithmetic ++ s.scratch ++ s.swap ++ s.delay ++ s.read,
+      by simp only [NativeSegments.steps, ProgramStage.body, List.append_assoc]⟩
+  | .finalCopy =>
+    ⟨s.resources ++ s.forward ++ s.preCopyAlloc ++ s.preCopy ++ s.preWorkAlloc ++
+        s.preArithmetic ++ s.coupling ++ s.inverse ++ s.finalCopyAlloc,
+      s.finalWorkAlloc ++ s.finalArithmetic ++ s.scratch ++ s.swap ++ s.delay ++ s.read,
+      by simp only [NativeSegments.steps, ProgramStage.body, List.append_assoc]⟩
+  | .finalPredicate =>
+    ⟨s.resources ++ s.forward ++ s.preCopyAlloc ++ s.preCopy ++ s.preWorkAlloc ++
+        s.preArithmetic ++ s.coupling ++ s.inverse ++ s.finalCopyAlloc ++ s.finalCopy ++
+        s.finalWorkAlloc,
+      s.scratch ++ s.swap ++ s.delay ++ s.read,
+      by simp only [NativeSegments.steps, ProgramStage.body, List.append_assoc]⟩
+
+/-- The expected physical support of the live basis after completed
+allocation. Raw copies keep the same address in the compiler. -/
+def ProgramStage.Ready (g : ProgramStage) : Wire p I → Prop
+  | .word .. => True
+  | .preliminary _ site => g ≠ .preCopy ∨ Schedule.isCopySite site = true
+  | .paired _ site => g = .finalPredicate ∨ g = .finalCopy ∧ Schedule.isCopySite site = true
+  | .scratch _ => False
+
+private theorem word_allocated (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) (b : Fin 5) (i : I) :
+    Wire.word (p := p) b i ∈ allocated p (nativeSegments p α ha h₀ e).resources := by
+  classical
+  let a : Step I p := if i ∈ Set.range e then .initializeSeed b i else .initializeResource b i
+  refine (mem_allocated p).mpr ⟨a, ?_, ?_⟩
+  · apply List.mem_flatMap.mpr
+    refine ⟨b, Finset.mem_toList.mpr (Finset.mem_univ b), ?_⟩
+    apply List.mem_append_left
+    apply List.mem_append_left
+    exact List.mem_map.mpr ⟨i, by simp [ElementaryReplacement.coordinates], rfl⟩
+  · dsimp only [a]
+    split <;> rfl
+
+private theorem preRaw_mem (j : I) (s : preLane (I := I) p) :
+    Wire.preliminary j s ∈ ((PrivateRejectionFlags.visits I).map (rawPre p)).toFinset ↔
+      Schedule.isCopySite s = true := by
+  simp only [List.mem_toFinset, List.mem_map, rawPre, Prod.exists]
+  cases s with
+  | raw o => cases o <;> simp [Schedule.isCopySite, PrivateRejectionFlags.visits]
+  | data _ | product _ | factor | coefficient => simp [Schedule.isCopySite]
+
+private theorem finalRaw_mem (j : I) (s : finalLane (I := I) p) :
+    Wire.paired j s ∈ ((PairedReplacement.visits I).map (rawFinal p)).toFinset ↔
+      Schedule.isCopySite s = true := by
+  simp only [List.mem_toFinset, List.mem_map, rawFinal, Prod.exists]
+  cases s with
+  | raw o => cases o <;> simp [Schedule.isCopySite, PairedReplacement.visits]
+  | data _ | product _ | factor | coefficient => simp [Schedule.isCopySite]
+
+private theorem preWork_mem (j : I) (s : preLane (I := I) p) :
+    Wire.preliminary j s ∈ ((preOrder (I := I) p).map (workPre p)).toFinset ↔
+      Schedule.isCopySite s = false := by
+  simp [List.mem_map, workPre, preOrder, FactoryWorkspaceClock.mem_allocationOrder]
+
+private theorem finalWork_mem (j : I) (s : finalLane (I := I) p) :
+    Wire.paired j s ∈ ((finalOrder (I := I) p).map (workFinal p)).toFinset ↔
+      Schedule.isCopySite s = false := by
+  simp [List.mem_map, workFinal, finalOrder, FactoryWorkspaceClock.mem_allocationOrder]
+
+/-- All five words, and no private sites, are live after native
+resource preparation. -/
+theorem resources_live_iff (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) (w : Wire p I) :
+    w ∈ live p (nativeSegments p α ha h₀ e).resources ↔
+      ∃ b i, w = Wire.word b i := by
+  constructor
+  · intro h
+    exact resources_word_only p α ha h₀ e (Finset.mem_sdiff.mp h).1
+  · rintro ⟨b, i, rfl⟩
+    exact Finset.mem_sdiff.mpr
+      ⟨word_allocated p α ha h₀ e b i, no_retirement_of_mem p (by intro _ h; cases h)⟩
+
+/-- No birth occurs inside the copy or predicate program. The actual
+global gate prefix carries exactly the completed allocation inventory. -/
+theorem ProgramStage.allocated_prefix_iff (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (g : ProgramStage) (n : ℕ) (w : Wire p I) :
+    let s := nativeSegments p α ha h₀ e
+    w ∈ allocated p ((g.slice p s).prior ++ (g.body p s).take n) ↔ g.Ready p w := by
+  let s := nativeSegments p α ha h₀ e
+  have hsil := no_births_between_allocations p α ha h₀ e
+  dsimp only at hsil
+  change allocated p s.forward = ∅ ∧ allocated p s.preCopy = ∅ ∧ allocated p s.preArithmetic = ∅ ∧
+    allocated p s.coupling = ∅ ∧ allocated p s.inverse = ∅ ∧ allocated p s.finalCopy = ∅ at hsil
+  obtain ⟨hf, hc, hp, hcouple, hi, hfin⟩ := hsil
+  have hpre := preCopy_births p α ha h₀ e s.preCopyAlloc.length
+  have hwpre := preWork_births p α ha h₀ e s.preWorkAlloc.length
+  have hraw := finalCopy_births p α ha h₀ e s.finalCopyAlloc.length
+  have hwfin := finalWork_births p α ha h₀ e s.finalWorkAlloc.length
+  have hl₁ : s.preCopyAlloc.length = (PrivateRejectionFlags.visits I).length := List.length_map _
+  have hl₂ : s.preWorkAlloc.length = (preOrder (I := I) p).length := by
+    dsimp only [s]
+    rw [preWork_steps, List.length_map]
+    rfl
+  have hl₃ : s.finalCopyAlloc.length = (PairedReplacement.visits I).length := List.length_map _
+  have hl₄ : s.finalWorkAlloc.length = (finalOrder (I := I) p).length := by
+    dsimp only [s]
+    rw [finalWork_steps, List.length_map]
+    rfl
+  rw [List.take_length, hl₁, List.take_length] at hpre
+  rw [List.take_length, hl₂, List.take_length] at hwpre
+  rw [List.take_length, hl₃, List.take_length] at hraw
+  rw [List.take_length, hl₄, List.take_length] at hwfin
+  have hempty (g : ProgramStage) : allocated p (g.body p s) = ∅ := by
+    cases g
+    · exact hc
+    · exact hp
+    · exact hfin
+    · simp [ProgramStage.body, s, nativeSegments, allocated, birth, List.filterMap_flatMap,
+        List.filterMap_map, Function.comp_def]
+  have htake : allocated p ((g.body p s).take n) = ∅ := by
+    apply Finset.eq_empty_iff_forall_notMem.mpr
+    intro k hk
+    obtain ⟨a, ha', h⟩ := (mem_allocated p).mp hk
+    have hall := (mem_allocated p).mpr ⟨a, List.mem_of_mem_take ha', h⟩
+    rw [hempty] at hall
+    exact Finset.notMem_empty _ hall
+  have hword (b : Fin 5) (i : I) : Wire.word (p := p) b i ∈ allocated p s.resources :=
+    word_allocated p α ha h₀ e b i
+  have hresource (w : Wire p I) : w ∈ allocated p s.resources ↔ ∃ b i, w = .word b i :=
+    ⟨resources_word_only p α ha h₀ e, fun ⟨b, i, he⟩ => he ▸ hword b i⟩
+  change w ∈ allocated p ((g.slice p s).prior ++ (g.body p s).take n) ↔ _
+  rw [allocated_append, htake, Finset.union_empty]
+  cases g <;>
+    simp only [ProgramStage.slice, allocated_append, hf, hc, hp, hcouple, hi, hfin,
+      hpre, hwpre, hraw, hwfin, Finset.union_empty] <;>
+    cases w <;>
+    simp only [Finset.mem_union, hresource, preRaw_mem, preWork_mem,
+      finalRaw_mem, finalWork_mem] <;>
+    simp [ProgramStage.Ready, List.mem_map, rawPre, rawFinal, workPre, workFinal]
+
+theorem ProgramStage.retired_prefix (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (g : ProgramStage) (n : ℕ) :
+    let s := nativeSegments p α ha h₀ e
+    retired p ((g.slice p s).prior ++ (g.body p s).take n) = ∅ := by
+  classical
+  let s := nativeSegments p α ha h₀ e
+  have hr : retired p ((g.slice p s).prior ++ g.body p s) = ∅ := by
+    cases g <;>
+      simp only [s, ProgramStage.slice, ProgramStage.body, nativeSegments, retired,
+        List.filterMap_append, List.filterMap_flatMap, List.filterMap_map,
+        Function.comp_def, apply_ite] <;> simp [retirement]
+  ext w
+  simp only [Finset.notMem_empty, iff_false]
+  intro hm
+  obtain ⟨a, ha', he⟩ := (mem_retired p).mp hm
+  have ha'' := List.mem_append.mp ha'
+  have hbad : w ∈ retired p ((g.slice p s).prior ++ g.body p s) :=
+    (mem_retired p).mpr ⟨a, List.mem_append.mpr (ha''.imp id List.mem_of_mem_take), he⟩
+  simp [hr] at hbad
+
+/-- The same exact physical inventory is live on both sides of all
+copy and predicate gates in these slices. -/
+theorem ProgramStage.live_prefix_iff (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (g : ProgramStage) (n : ℕ) (w : Wire p I) :
+    let s := nativeSegments p α ha h₀ e
+    w ∈ live p ((g.slice p s).prior ++ (g.body p s).take n) ↔ g.Ready p w := by
+  dsimp only
+  rw [live, g.retired_prefix p α ha h₀ e, Finset.sdiff_empty]
+  exact g.allocated_prefix_iff p α ha h₀ e n w
 
 end FTQCLean.AharonovBenOr.FactoryPrivateWireCoverage

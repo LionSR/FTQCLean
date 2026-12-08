@@ -231,6 +231,38 @@ theorem Slice.at_injective {xs body : List (Step I p)} (s : Slice p xs body) :
   change s.prior.length + t.val = s.prior.length + u.val at h'
   omega
 
+/-- Membership is determined by the position, even when two gates
+carry the same label. -/
+def Slice.Contains {xs body : List (Step I p)} (s : Slice p xs body)
+    (t : Occurrence p xs) : Prop :=
+  s.prior.length ≤ t.val ∧ t.val < s.prior.length + body.length
+
+theorem Slice.at_exists {xs body : List (Step I p)} (s : Slice p xs body)
+    (t : Occurrence p xs) (h : s.Contains p t) : ∃ j, s.at p j = t := by
+  obtain ⟨hl, hr⟩ := h
+  refine ⟨⟨t.val - s.prior.length, by omega⟩, Fin.ext ?_⟩
+  exact Nat.add_sub_of_le hl
+
+/-- Gates with no allocation or readout preserve the incoming live
+inventory at every internal prefix. -/
+theorem live_append_quiet (prior body : List (Step I p)) (n : ℕ)
+    (hb : ∀ g ∈ body, birth p g = none)
+    (hr : ∀ g ∈ body, retirement p g = none) :
+    live p (prior ++ body.take n) = live p prior := by
+  have h₁ : allocated p (body.take n) = ∅ := by
+    apply Finset.eq_empty_iff_forall_notMem.mpr
+    intro w hw
+    obtain ⟨g, hg, he⟩ := (mem_allocated p).mp hw
+    rw [hb g (List.mem_of_mem_take hg)] at he
+    cases he
+  have h₂ : retired p (body.take n) = ∅ := by
+    apply Finset.eq_empty_iff_forall_notMem.mpr
+    intro w hw
+    obtain ⟨g, hg, he⟩ := (mem_retired p).mp hw
+    rw [hr g (List.mem_of_mem_take hg)] at he
+    cases he
+  simp only [live, allocated_append, retired_append, h₁, h₂, Finset.union_empty]
+
 theorem Slice.operation_at {xs body : List (Step I p)} (s : Slice p xs body)
     (t : Occurrence p body) : operation p (s.at p t) = operation p t := by
   have h := congrArg (fun ys : List (Step I p) => ys[s.prior.length + t.val]?) s.split
