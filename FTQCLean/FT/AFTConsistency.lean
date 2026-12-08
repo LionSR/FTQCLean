@@ -20,10 +20,10 @@ Two linear-algebra ingredients of the decoding strategy for transversal logical 
    (`AFT.RecordModel.exists_complete_basis`).
 2. **The consistency step** (Zhou et al., arXiv:2406.17653v2, SI Definition *decoding strategy*,
    step 2, and SI Lemma *logical_error_weight*). At stage `j` the decoder solves
-   `(Λ g_l)_{1..j−1} = (b⁽¹⁾_j)_{1..j−1} ⊕ b_{j−1}` and commits `b_j = b⁽¹⁾_j ⊕ Λ g_l`, aborting when
-   no solution exists (`AFT.commit`). If every partial decoding is correct up to a frame image on
-   the measurements it interprets, no stage aborts, committed values are never changed, and the
-   final committed outputs differ from the true ideal outputs by a frame image
+   `(Λ g_l)_{1..j−1} = (b⁽¹⁾_j)_{1..j−1} ⊕ b_{j−1}` and commits `b_j = b⁽¹⁾_j ⊕ Λ g_l`, aborting
+   when no solution exists (`AFT.commit`). If every partial decoding is correct up to a frame
+   image on the measurements it interprets, no stage aborts, committed values are never changed,
+   and the final committed outputs differ from the true ideal outputs by a frame image
    (`AFT.commit_spec`, `AFT.commit_eq_some_of_forall`).
 
 **Scope restriction (non-adaptive circuits):** the stages decode a fixed non-adaptive circuit; the
@@ -34,6 +34,8 @@ feed-forward of the SI, which changes the circuit with the committed values, is 
 open Finset Matrix
 
 set_option linter.unusedSectionVars false
+set_option linter.unusedDecidableInType false
+set_option linter.unusedFintypeInType false
 
 namespace AFT
 
@@ -41,27 +43,28 @@ namespace AFT
 
 section Reliable
 
-variable {I Out : Type*} [Fintype I] [Fintype Out]
+variable {I Out : Type*} [Fintype I] [DecidableEq I] [Fintype Out]
 
 /-- The span of the reliable initialization bases: the unit vectors `e_i` with `rel i`
 (arXiv:2505.13587v2, the set `B`). -/
-def reliableInitSpan (rel : I → Prop) : Submodule F2 (I → F2) :=
+def reliableInitSpan (rel : I → Prop) [DecidablePred rel] : Submodule F2 (I → F2) :=
   Submodule.span F2 (Set.range fun i : {i // rel i} => (Pi.single (i : I) (1 : F2) : I → F2))
 
 /-- **Cain et al., arXiv:2505.13587v2, Definition *reliable product*.** A product `v` of logical
 measurements, with back-propagation matrix `B` to the logical initializations, is reliable when
 `B v ∈ span B_rel`. -/
-def IsReliableProduct (B : Matrix I Out F2) (rel : I → Prop) (v : Out → F2) : Prop :=
+def IsReliableProduct (B : Matrix I Out F2) (rel : I → Prop) [DecidablePred rel]
+    (v : Out → F2) : Prop :=
   B *ᵥ v ∈ reliableInitSpan rel
 
-theorem mem_reliableInitSpan_iff [DecidableEq I] (rel : I → Prop) (x : I → F2) :
+theorem mem_reliableInitSpan_iff (rel : I → Prop) [DecidablePred rel] (x : I → F2) :
     x ∈ reliableInitSpan rel ↔ ∀ i, ¬ rel i → x i = 0 := by
   constructor
   · intro hx
     refine Submodule.span_induction (p := fun x _ => ∀ i, ¬ rel i → x i = 0) ?_ ?_ ?_ ?_ hx
     · rintro _ ⟨j, rfl⟩ i hi
       have : (j : I) ≠ i := fun h => hi (h ▸ j.2)
-      simp [Pi.single_apply, this.symm]
+      simp [this.symm]
     · intro i _; rfl
     · intro a b _ _ ha hb i hi
       simp [ha i hi, hb i hi]
@@ -75,13 +78,13 @@ theorem mem_reliableInitSpan_iff [DecidableEq I] (rel : I → Prop) (x : I → F
         · simp
         · intro b _ hb
           have : (b : I) ≠ i := fun h => hb (Subtype.ext h)
-          simp [Pi.single_apply, this.symm]
+          simp [this.symm]
         · simp
       · rw [hx i hi, Finset.sum_apply]
         symm
         refine Finset.sum_eq_zero fun b _ => ?_
         have : (b : I) ≠ i := fun h => hi (h ▸ b.2)
-        simp [Pi.single_apply, this.symm]
+        simp [this.symm]
     rw [hsum]
     exact Submodule.sum_mem _ fun j _ =>
       Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
@@ -90,9 +93,10 @@ theorem mem_reliableInitSpan_iff [DecidableEq I] (rel : I → Prop) (x : I → F
 are the initialization directions outside the reliable bases, flipping output `o` exactly when the
 back-propagation of `o` meets them (`Λ o g = B (φ g) o`), then the reliable products of
 arXiv:2505.13587v2 are exactly the reliable parities `cᵀ Λ = 0` of the record model. -/
-theorem mem_reliable_iff_isReliable [DecidableEq I] {Meas G Det ι : Type*} [Fintype Meas]
+theorem mem_reliable_iff_isReliable {Meas G Det ι : Type*} [Fintype Meas]
     [Fintype G] [DecidableEq G] [Fintype Det] [DecidableEq Out] [Fintype ι]
     (M : RecordModel Meas G Det Out ι) (B : Matrix I Out F2) (rel : I → Prop)
+    [DecidablePred rel]
     (φ : G ≃ {i // ¬ rel i}) (hΛ : ∀ o g, M.frameLogical o g = B (φ g) o) (v : Out → F2) :
     v ∈ M.reliable ↔ IsReliableProduct B rel v := by
   rw [IsReliableProduct, mem_reliableInitSpan_iff, M.mem_reliable]
@@ -126,7 +130,7 @@ def productValues {r : ℕ} (W : Fin r → Out → F2) : (G → F2) →ₗ[F2] (
   map_smul' a g := by funext i; simp [mulVec_smul, dotProduct_smul]
 
 /-- Products spanning a complement of the reliable parities have surjective joint frame flips. -/
-theorem productValues_surjective {r : ℕ} (W : Fin r → Out → F2) (hW : LinearIndependent F2 W)
+theorem productValues_surjective {r : ℕ} (W : Fin r → Out → F2)
     (hdisj : ∀ a : Fin r → F2, ∑ i, a i • W i ∈ M.reliable → a = 0) :
     Function.Surjective (M.productValues W) := by
   rw [← LinearMap.range_eq_top]
@@ -138,7 +142,7 @@ theorem productValues_surjective {r : ℕ} (W : Fin r → Out → F2) (hW : Line
     intro ha
     apply hf0
     ext y
-    simp [linearMap_eq_dotProduct f y, show (fun i => f (Pi.single i 1)) = a from rfl, ha]
+    exact congrFun ha y
   apply ha
   apply hdisj
   rw [mem_reliable_iff_const]
@@ -147,8 +151,8 @@ theorem productValues_surjective {r : ℕ} (W : Fin r → Out → F2) (hW : Line
   rw [linearMap_eq_dotProduct] at hg
   have : (∑ i, a i • W i) ⬝ᵥ (M.frameLogical *ᵥ g) = 0 := by
     rw [← hg, sum_dotProduct]
-    simp only [smul_dotProduct, smul_eq_mul, dotProduct, productValues, LinearMap.coe_mk,
-      AddHom.coe_mk]
+    simp only [smul_eq_mul, dotProduct, productValues, LinearMap.coe_mk,
+      AddHom.coe_mk, Pi.smul_apply, Finset.mul_sum, mul_assoc]
     rfl
   rw [mulVec_add, dotProduct_add, mulVec_mulVec]
   change _ + (∑ i, a i • W i) ⬝ᵥ (M.frameLogical *ᵥ g) = _
@@ -193,8 +197,8 @@ theorem exists_complete_basis :
       have := hC.disjoint
       rw [Submodule.disjoint_def] at this
       exact this _ ha hmemC
-    exact (Fintype.linearIndependent_iff.1 hWv) a h0
-  have hsurj := M.productValues_surjective Wv hWv hdisj
+    exact funext ((Fintype.linearIndependent_iff.1 hWv) a h0)
+  have hsurj := M.productValues_surjective Wv hdisj
   set b' : Fin r → F2 := fun i => b i + Wv i ⬝ᵥ (M.out *ᵥ M.ref)
   have hset : (univ.filter fun g : G → F2 =>
       ∀ i, Wv i ⬝ᵥ (M.out *ᵥ (M.ref + M.frame *ᵥ g)) = b i) =
@@ -209,11 +213,12 @@ theorem exists_complete_basis :
     · intro h
       funext i
       simp only [b']
-      rw [← h i, hval, ← add_assoc, F2.add_self, zero_add]
+      rw [← h i, hval]
+      linear_combination -(F2.add_self (Wv i ⬝ᵥ (M.out *ᵥ M.ref)))
     · intro h i
       rw [hval, h]
       simp only [b']
-      rw [add_comm (b i), ← add_assoc, F2.add_self, zero_add]
+      linear_combination F2.add_self (Wv i ⬝ᵥ (M.out *ᵥ M.ref))
   change #(univ.filter fun g : G → F2 =>
       ∀ i, Wv i ⬝ᵥ (M.out *ᵥ (M.ref + M.frame *ᵥ g)) = b i) * 2 ^ r = _
   rw [hset]
@@ -261,18 +266,17 @@ theorem commit_spec (Λ : Matrix (Fin N) G F2) (b1 : ℕ → Fin N → F2) (o : 
     obtain ⟨hj, hhj⟩ := hstage (n + 1) le_rfl
     have hsolv : ∃ g, AgreeBelow n (Λ *ᵥ g) (b1 (n + 1) + bn) := by
       refine ⟨hj + h', fun i hi => ?_⟩
-      rw [hhj i (by omega), hh' i hi, mulVec_add]
+      rw [Pi.add_apply, hhj i (by omega), hh' i hi, mulVec_add]
       simp only [Pi.add_apply]
-      abel_nf
-      simp [F2.add_self, two_smul, CharTwo.add_self_eq_zero]
+      linear_combination -(F2.add_self (o i))
     classical
     refine ⟨b1 (n + 1) + Λ *ᵥ hsolv.choose, ?_, hj + hsolv.choose, fun i hi => ?_⟩
     · simp only [commit, hbn, Option.bind_some]
-      rw [dif_pos hsolv]
+      simp [hsolv]
     · simp only [Pi.add_apply, mulVec_add]
       rw [hhj i hi]
       simp only [Pi.add_apply]
-      abel
+      ring
 
 /-- Committing never changes values committed at an earlier stage: if stage `j + 1` does not
 abort, its committed outputs agree with those of stage `j` on the first `j` measurements. -/

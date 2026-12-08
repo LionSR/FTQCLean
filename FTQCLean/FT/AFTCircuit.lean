@@ -40,6 +40,8 @@ ideal one. The decoding problem whose logical failures are exactly the remaining
 open Finset Matrix
 
 set_option linter.unusedSectionVars false
+set_option linter.unusedDecidableInType false
+set_option linter.unusedFintypeInType false
 
 namespace AFT
 
@@ -57,8 +59,9 @@ theorem tvDist_mixture_le {Ω α : Type*} [Fintype Ω] [Fintype α] (w : Ω → 
     tvDist (fun a => ∑ ω, w ω * Q ω a) I ≤ ∑ ω with bad ω, w ω := by
   have hdiff : ∀ a, (∑ ω, w ω * Q ω a) - I a = ∑ ω with bad ω, w ω * (Q ω a - I a) := by
     intro a
-    have : I a = ∑ ω, w ω * I a := by rw [← Finset.sum_mul, hw1, one_mul]
-    rw [this, ← Finset.sum_sub_distrib, Finset.sum_filter]
+    have : (∑ ω, w ω * Q ω a) - I a = ∑ ω, (w ω * Q ω a - w ω * I a) := by
+      rw [Finset.sum_sub_distrib, ← Finset.sum_mul, hw1, one_mul]
+    rw [this, Finset.sum_filter]
     refine Finset.sum_congr rfl fun ω _ => ?_
     split_ifs with hb
     · ring

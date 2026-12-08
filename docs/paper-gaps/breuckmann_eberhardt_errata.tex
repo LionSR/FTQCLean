@@ -11,10 +11,13 @@
 \maketitle
 
 This note collects the errors of the review \cite{BE21} that bear on the statements formalized
-in units BE-1 to BE-6 of \texttt{docs/coverage/breuckmann\_eberhardt.md}. The labels E1, E2,
-E4, E9 and E18 are those of the ledger; line numbers refer to \texttt{main.tex} of the arXiv
+in units BE-1 to BE-12 of \texttt{docs/coverage/breuckmann\_eberhardt.md}. The labels E1, E2,
+E4, E7, E9, E10, E11, E13 and E18 are those of the ledger; line numbers refer to
+\texttt{main.tex} of the arXiv
 source of version~2. Each deviation is a local fix: the formalized statement is the corrected
-one, and the argument of the review (or of its primary source) proves it.
+one, and the argument of the review (or of its primary source) proves it. The exception is
+E13, a printed claim that is false: it is recorded with a formal counterexample, and the
+formalized statement is the corrected one.
 
 \section*{E1: the cellulation of the projective plane (\S2.2.3, L293)}
 \paragraph{Printed.} ``Four of the faces are adjacent to two edges and hence give rise to
@@ -69,6 +72,66 @@ convention $\partial^v : E_{p,q} \to E_{p,q-1}$ (L929), $\partial^v = \mathrm{id
 are needed, and $\mathrm{Tot}(C \boxtimes D) = C \otimes D$.
 \paragraph{Lean.} \leanid{DoubleComplex.boxTensor}, \leanid{DoubleComplex.totBoxTensorEquiv}.
 
+\section*{E7: the collapse map of the lifted product (\S4.3, L551--552; App.~A.5, L1054--1060)}
+\paragraph{Printed.} The lifted product collapses each $\ell^2 \times \ell^2$ block of the
+hypergraph product of the expanded matrices to an $\ell \times \ell$ block ``by adding all of
+its $\ell \times \ell$ submatrices''.
+\paragraph{Correct.} For a block $u \otimes v$ the sum of its $\ell \times \ell$ subblocks is
+$|u| \cdot v$ (mod $2$), where $|u|$ is the number of ones of $u$; for $a \otimes I$ it forgets
+$a$, and for $I \otimes b$ it is $\ell b$, which vanishes for even $\ell$. The correct collapse
+is the quotient by the diagonal group action, $u \otimes v \mapsto uv$, so that
+$x^a \otimes x^b \mapsto x^{a+b}$. With this collapse the balanced product of the expanded
+matrices over $G$ is the lifted product over $\mathbb{F}_2[G]$ of Panteleev--Kalachev, whose check
+matrices are those of E8 (the review's own matrices of L1047--1052 are not orthogonal in
+general).
+\paragraph{Lean.} \leanid{BalancedLifted.collapse_eq_iff},
+\leanid{BalancedLifted.balancedProduct_d_zero}, \leanid{BalancedLifted.balancedProduct_d_one},
+\leanid{BalancedLifted.balancedProductCSS_eq_groupLiftedProduct},
+\leanid{TwistedToric.balancedProductCSS_eq_code}.
+
+\section*{E10: the boundary maps of a fibre bundle (App.~A.4, L1023)}
+\paragraph{Printed.} The boundary maps of $B \otimes_\varphi F$ are
+$\left(\begin{smallmatrix}\partial_\varphi \\ \mathrm{id}_{B_1} \otimes \partial^F_1
+\end{smallmatrix}\right)$ and $(\partial_\varphi,\ \partial^B_1 \otimes \mathrm{id}_{F_0})$.
+\paragraph{Correct.} The map $\partial_\varphi$ is defined on $B_1 \otimes F$ and replaces
+$\partial^B \otimes \mathrm{id}$; the map out of $B_1 \otimes F_0 \oplus B_0 \otimes F_1$ is
+$(\partial_\varphi,\ \mathrm{id}_{B_0} \otimes \partial^F_1)$. The relation $\partial^2 = 0$ holds
+when every $\varphi(b^1, b^0)$ is a chain map of the fibre, $\partial^F \varphi_1 = \varphi_0
+\partial^F$; with the trivial twist the code is the hypergraph product.
+\paragraph{Lean.} \leanid{FiberBundle.Twist}, \leanid{FiberBundle.complex},
+\leanid{FiberBundle.d0_mul_d1}, \leanid{FiberBundle.css_trivialTwist}.
+
+\section*{E11: the homology of a fibre bundle (App.~A.4, L1031--1033)}
+\paragraph{Printed.} $H^1(B \otimes_\varphi F) = H^1(B)$ when $\partial^B_1$ is surjective ``and
+some additional technical conditions''.
+\paragraph{Correct.} Already for the trivial twist the K\"unneth formula gives
+$H^1(B \otimes F) \cong H^1(B) \otimes H^0(F)$ when $\partial^B$ is surjective, so a condition on
+the fibre is needed. A sufficient one, proved here: the fibre has one-dimensional homology at
+both ends, $\ker \partial^F = \langle u \rangle$ and $\operatorname{im} \partial^F = \ker \omega$
+with $u, \omega \ne 0$, and every twist fixes $u$ and $\omega$. Then $\dim H_1(B \otimes_\varphi
+F) = |B_1| - |B_0| = \dim \ker \partial^B$. This covers the cyclic repetition fibre of
+Hastings--Haah--O'Donnell \cite{HHO20} with twists by permutation matrices, in particular cyclic
+shifts.
+\paragraph{Lean.} \leanid{FiberBundle.betti_one_complex},
+\leanid{FiberBundle.numLogical_css_complex},
+\leanid{FiberBundle.betti_one_complex_ringRepCheck}.
+
+\section*{E13: the number of qubits of Yoder's codes (\S5.2, L659)}
+\paragraph{Printed.} For full-rank generator matrices $G_1$, $G_2$ of $[n_1, k, d_1]$ and
+$[n_2, k, d_2]$ codes and a full-rank $Q$, the Bravyi--Bacon--Shor code of $A = G_1^T Q G_2$
+has between $\min\{n_1d_2, d_1n_2\}$ and $n_1n_2$ physical qubits.
+\paragraph{Correct.} Every nonzero row of $A$ is a nonzero codeword of $C_2$, and the nonzero rows
+are indexed by the support of $C_1$, so $|A| \ge s_1 d_2$ and symmetrically $|A| \ge s_2 d_1$,
+where $s_i$ is the number of coordinates on which some codeword of $C_i$ is nonzero. When no
+coordinate vanishes on every codeword, $|A| \ge \max\{n_1d_2, n_2d_1\}$, which implies the printed
+bound. Without that assumption the printed bound fails: $G_1 = G_2 = (1\ 1\ 0)$ and $Q = (1)$
+give $A$ with four ones, while $\min\{n_1d_2, d_1n_2\} = 6$. The counts $k = \operatorname{rank}
+A$ and $d = \min\{d_1, d_2\}$ hold as printed.
+\paragraph{Lean.} \leanid{BravyiBaconShor.supportCard_mul_le_card},
+\leanid{BravyiBaconShor.yoder_max_le_card_qubits},
+\leanid{BravyiBaconShor.yoder_min_le_card_qubits},
+\leanid{BravyiBaconShor.printed_qubit_bound_false}.
+
 \begin{thebibliography}{9}
 \bibitem{BE21}
 N.~P. Breuckmann and J.~N. Eberhardt.
@@ -78,5 +141,9 @@ PRX Quantum 2, 040101 (2021), arXiv:2103.06309v2.
 J.-P. Tillich and G. Z\'emor.
 \emph{Quantum LDPC codes with positive rate and minimum distance proportional to the square
 root of the blocklength}. arXiv:0903.0566.
+\bibitem{HHO20}
+M.~B. Hastings, J.~Haah and R.~O'Donnell.
+\emph{Fiber bundle codes: breaking the $N^{1/2}\operatorname{polylog}(N)$ barrier for quantum
+LDPC codes}. arXiv:2009.03921.
 \end{thebibliography}
 \end{document}

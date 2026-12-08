@@ -47,6 +47,8 @@ from the Hilbert-space semantics (`StabCircuit`) is not formalized here. See
 open Finset Matrix
 
 set_option linter.unusedSectionVars false
+set_option linter.unusedDecidableInType false
+set_option linter.unusedFintypeInType false
 
 namespace AFT
 

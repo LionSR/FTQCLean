@@ -81,7 +81,7 @@ theorem fst_inj (x y : Loc L T) (hty : linkType x = linkType y)
   rcases x with ⟨t, i, j⟩ | ⟨t, i, j⟩ | ⟨t, i, j⟩ <;>
     rcases y with ⟨t', i', j'⟩ | ⟨t', i', j'⟩ | ⟨t', i', j'⟩
   all_goals first
-    | exact absurd hty (by decide)
+    | (simp [linkType] at hty; done)
     | (simp [ends, Prod.ext_iff, Fin.ext_iff] at h; simp [Fin.ext_iff]; omega)
 
 theorem snd_inj (x y : Loc L T) (hty : linkType x = linkType y)
@@ -89,7 +89,7 @@ theorem snd_inj (x y : Loc L T) (hty : linkType x = linkType y)
   rcases x with ⟨t, i, j⟩ | ⟨t, i, j⟩ | ⟨t, i, j⟩ <;>
     rcases y with ⟨t', i', j'⟩ | ⟨t', i', j'⟩ | ⟨t', i', j'⟩
   all_goals first
-    | exact absurd hty (by decide)
+    | (simp [linkType] at hty; done)
     | (simp [ends, Prod.ext_iff, Fin.ext_iff] at h; simp [Fin.ext_iff]; omega)
 
 theorem degreeIn_le_six (x : Vtx L T) : degreeIn ends (univ : Finset (Loc L T)) x ≤ 6 :=
@@ -97,7 +97,10 @@ theorem degreeIn_le_six (x : Vtx L T) : degreeIn ends (univ : Finset (Loc L T)) 
 
 theorem col_adj (i : Loc L T) :
     col (ends i).1 ≤ col (ends i).2 + 1 ∧ col (ends i).2 ≤ col (ends i).1 + 1 := by
-  rcases i with ⟨t, i, j⟩ | ⟨t, i, j⟩ | ⟨t, i, j⟩ <;> simp [col, ends]
+  rcases i with ⟨t, i, j⟩ | ⟨t, i, j⟩ | ⟨t, i, j⟩
+  · simp only [col, ends, Fin.val_castSucc, Fin.val_succ]; omega
+  · simp [col, ends]
+  · simp [col, ends]
 
 /-- **Distance.** A relatively closed set of links crossing the first column an odd number of
 times has at least `L` links. -/

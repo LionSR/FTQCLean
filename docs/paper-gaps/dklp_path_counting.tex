@@ -75,6 +75,24 @@ measurement as one round). The declarations concerned are
 \leanid{Toric.Spacetime.prob_logicalFailure_le_anisotropic},
 \leanid{Toric.Spacetime.exists_anisotropic_threshold}.
 
+
+\section{The count of polygons as a hypothesis}
+The bound through a connective constant is stated conditionally: if the
+simple cycles of $n\ge L$ links of the spacetime lattice number at most
+$K\mu^n$ (the paper's $L^2T\,P_3(\ell)\mu_3^\ell$, with the polynomial
+absorbed in $K$ or in a slightly larger $\mu$), then
+\[
+P_{\rm fail}\le K\,\frac{(2\mu\sqrt m)^L}{1-2\mu\sqrt m}
+\quad(2\mu\sqrt m<1).
+\]
+The count itself is not proved; it is a scope restriction. The declarations
+concerned are \leanid{sum_le_of_count} and
+\leanid{Toric.Spacetime.prob_logicalFailure_le_of_count}.
+
+For a memory of $T\le CL^k$ rounds the explicit bound
+$\tfrac65 TL^2(10\sqrt m)^L/(1-10\sqrt m)$ tends to zero as $L\to\infty$ below
+the threshold (\leanid{Toric.Spacetime.eventually_prob_logicalFailure_le}).
+
 \begin{thebibliography}{1}
 \bibitem{DKLP02}
 E. Dennis, A. Kitaev, A. Landahl and J. Preskill.

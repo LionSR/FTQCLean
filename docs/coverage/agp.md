@@ -228,7 +228,8 @@ The abstract layer (`LevelReduction`, `truncBad`, `levelReduces_ofExRec`, `toler
   * `meas_of_decoder`;
   * `isBlockGPP_GCP_of_single` (parametric when the tracked rule of the gate is additive);
   * abstract: `exists_level_totalVariationDistance_le_and_card_le`.
-* **Essentially single-fault:**
+* **Essentially single-fault** (each now has a general-`t` counterpart, units 9–13; the names below
+  are the `t = 1` front ends):
   * `eq_zero_or_single_of_nFaults_le_one`, `induction_single`;
   * `isECRP_of_single`, `isECCP_of_single`, `isFTEC_of_single`, `isPPP_PCP_of_single`;
   * `Certificate` (fields `ec_rp1`, `ec_cp0`, `ec_cp1`, `dec_dual`, `meas_single`) with `Certificate.isFT`, `Certificate.toleratesRate`, `Certificate.totalVariationDistance_out_ideal_le`;
@@ -407,7 +408,7 @@ Each unit is self-contained and leaves the build green. Sizes: **S** < 300 chang
 12. **Syndrome-linear EC and signature reduction** (M). **Done** (`FT/Tower/SynLinear.lean`): `Frag.IsSynLinear`, `Frag.isSynLinear_of_rule`, `IsSynLinear.ecOut_eq_add`, `IsSynLinear.isECRP/isECCP/isFTEC` (input-free checks), `Frag.sigs`, `Frag.inSigs`, `Frag.isECRP_of_sigs`, `Frag.isECCP_of_sigs`, `Frag.isFTEC_of_sigs` (checks on Minkowski sums of signatures).
     * Statement: `IsSynLinear`; `isFTEC_of_synLinear` (ECRP/ECCP equivalent to the signature checks of §4.5, with no input enumeration); Minkowski-closure soundness.
     * Files: new `FT/Tower/SynLinear.lean`. Deps: 9, 11.
-13. **General certificate** (M). **Done** (`FT/Tower/CertificateT.lean`): `Gadgets.CertificateT t` (error correction and preparations as the properties `IsFTEC … t`, `IsPPP/IsPCP … t`, proved by an instance through units 11–12; transversal gates and measurements generic in `t`), `CertificateT.isFT`, `CertificateT.toleratesRate`, `CertificateT.totalVariationDistance_out_ideal_le`; `Certificate.toCertificateT : G.CertificateT 1`, and `Certificate.isFT`, `Certificate.toleratesRate` are proved through it (statements unchanged).
+13. **General certificate** (M). **Done** (`FT/Tower/CertificateT.lean`): `Gadgets.CertificateT t` (error correction and preparations as the properties `IsFTEC … t`, `IsPPP/IsPCP … t`, proved by an instance through units 11–12; transversal gates and measurements generic in `t`), `CertificateT.isFT`, `CertificateT.toleratesRate`, `CertificateT.totalVariationDistance_out_ideal_le`; `Certificate.toCertificateT : G.CertificateT 1`, and `Certificate.isFT`, `Certificate.toleratesRate` are proved through it (statements unchanged). CSS: `CSS.ChecksCore` (the `t`-independent checks, extended by `CSS.Checks`), `CSS.ChecksT D C t` and `CSS.certificateT hC X : (gadgets D).CertificateT t` (`FT/Tower/CSS/CertificateT.lean`), with the transversal gate and measurement fields generic in `t`; an instance supplies `DistGE (2t+1)`, decoders correcting `t` errors, `IsFTEC … t` of error correction, and the fault-set checks of the two preparations.
     * Statement: `Gadgets.CertificateT t` with fault-set (or signature) fields; `CertificateT.isFT : G.IsFT t …`; `toleratesRate` under `C(A,t+1) p^t < 1`. `Certificate` (the `t = 1` front end) builds a `CertificateT 1`, and its statements are unchanged.
     * Files: `Certificate.lean`. Deps: 7, 10–12.
 14. **Bit-packed signature checker** (L).

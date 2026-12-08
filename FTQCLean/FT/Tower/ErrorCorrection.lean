@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Tower.SingleFault
 
 /-!
-# The single-fault reduction of error correction
+# The fault-set and single-fault reductions of error correction
 
 The frame gadget of an error-correction fragment `P` on a block `κ` and ancillas, with the rule
 `T` computing the tracked frame from the record (`Frag.ecGadget`, of which `Gadgets.ecGadget` is
@@ -17,23 +17,24 @@ without faults
 of the normalizer (the syndrome bits it reads vanish on the normalizer), an element `n` of the
 normalizer passes through: `ecOut (n + e) F = n + ecOut e F` (`Frag.ecOut_add_of_mem_dual`).
 
-Hence, for `t = 1`, ECRP and ECCP (Gottesman, Definitions 10.17 and 10.18) reduce to finitely
-many instances:
+Hence ECRP and ECCP (Gottesman, Definitions 10.17 and 10.18) reduce to finitely many instances,
+for every `t`:
 
 * ECRP: the input is taken modulo the normalizer, one representative per syndrome, and the
-  faults are none or one Pauli operator on the qubits of one location
-  (`Frag.isECRP_of_single`);
-* ECCP: the input is taken modulo the normalizer as well; with `r + s ≤ 1` either there is no
-  fault and the input is an error of weight at most one, or there is one fault and no input
-  error (`Frag.isECCP_of_single`).
+  faults are the fault sets of at most `t` locations (`Frag.isECRP_of_faultSets`);
+* ECCP: the input is taken modulo the normalizer as well, to an error `f`, and the faults are the
+  fault sets of `s` locations with `wt f + s ≤ t` (`Frag.isECCP_of_faultSets`).
+
+For `t = 1` the fault sets are no fault or one Pauli operator on the qubits of one location
+(`Frag.isECRP_of_single`, `Frag.isECCP_of_single`): either there is no fault and the input is an
+error of weight at most one, or there is one fault and no input error.
 
 Each instance is a statement about one frame of one block, which a code instance decides by a
 finite check.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Definitions 10.16–10.18
-and Section 12.3 (Steane error correction); Aliferis–Gottesman–Preskill, quant-ph/0504218, §3.
-
-**Scope restriction:** `t = 1`.
+and Section 12.3 (Steane error correction); Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §3
+and §9.
 
 ## Main definitions
 
@@ -44,8 +45,10 @@ and Section 12.3 (Steane error correction); Aliferis–Gottesman–Preskill, qua
 
 * `FTQCLean.Tower.Gadgets.ecGadget_eq`: the error-correction gadget of a set of gadgets.
 * `FTQCLean.Tower.Frag.ecOut_add_of_mem_dual`: the normalizer passes through.
+* `FTQCLean.Tower.Frag.isECRP_of_faultSets`, `FTQCLean.Tower.Frag.isECCP_of_faultSets`,
+  `FTQCLean.Tower.Frag.isFTEC_of_faultSets`: ECRP and ECCP from fault sets (any `t`).
 * `FTQCLean.Tower.Frag.isECRP_of_single`, `FTQCLean.Tower.Frag.isECCP_of_single`,
-  `FTQCLean.Tower.Frag.isFTEC_of_single`: ECRP and ECCP from single faults.
+  `FTQCLean.Tower.Frag.isFTEC_of_single`: ECRP and ECCP from single faults (`t = 1`).
 -/
 
 open Finset PauliFrame
@@ -178,8 +181,8 @@ theorem isFTEC_of_faultSets (hiso : V ≤ Symp.dual V)
     (P.ecGadget T).IsFTEC V t :=
   ⟨isECRP_of_faultSets hin hsh rep hrep t hrp, isECCP_of_faultSets hiso hin hsh t hcp⟩
 
-/-- **ECRP and ECCP from single faults** (`t = 1`): `Gadgets.isECRP_of_single` and
-`Gadgets.isECCP_of_single`. -/
+/-- **ECRP and ECCP from single faults** (`t = 1`): `Frag.isECRP_of_single` and
+`Frag.isECCP_of_single`. -/
 theorem isFTEC_of_single (hiso : V ≤ Symp.dual V)
     (hin : ∀ e, restrictInl (P.outFrame (extendInl e) 0) = e)
     (hsh : ∀ n ∈ Symp.dual V, ∀ ρ, T (P.flipIn (extendInl n) 0 + ρ) = T ρ)

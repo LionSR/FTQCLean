@@ -156,7 +156,8 @@ by the soundness theorems. `FT/Tower/Reflect/*.lean`; `Reflect/Num.lean` is the 
   Its fields `prep`, `frameLogical`, `tracked` are still the `IsFT.prep`, `IsFrameLogical`,
   `IsTracked` statements (an instance proves them through 2a and 2d).
 * The CSS-family constructor: `FT/Tower/CSS/` (`CSS.Data`, `CSS.gadgets`, `CSS.Checks`,
-  `CSS.certificate`). Status: done for self-dual CSS codes and `t = 1`. Proved once
+  `CSS.certificate`; for `t` errors `CSS.ChecksT` and `CSS.certificateT` in
+  `CSS/CertificateT.lean`, sharing the `t`-independent checks `CSS.ChecksCore`). Status: done for self-dual CSS codes and `t = 1`. Proved once
   (`CSS/Gadgets.lean`, `CSS/Logical.lean`, `CSS/Certificate.lean`): the transversal gate and
   measurement fields of the certificate (`gate_transversal`, `gate_track`, `gate_action`,
   `w_V`, `w_dual`, `meas_read`, `meas_flip`, `part_le`, `dec_V`, `dec_dual`, `meas_single`),

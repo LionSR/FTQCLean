@@ -27,6 +27,10 @@ error-correction fragments is proved once:
 * PPP and PCP of the preparations, from the single faults of the preparation fragments
   (`Gadgets.isPPP_PCP_of_single`), with the targets `CSS.prepT C`.
 
+The checks are split: `CSS.ChecksCore` holds those that do not depend on the number of corrected
+errors (shared with `CSS.ChecksT`, the checks for `t` errors in
+`FTQCLean.FT.Tower.CSS.CertificateT`), and `CSS.Checks` extends it with the checks for `t = 1`.
+
 What an instance supplies (`CSS.Checks`): well-formedness of the preparation and
 error-correction fragments; the vector `L` with `L ∈ C_X^⊥`, the distance, the oddness of the
 exponent of `S`; the decoders (they ignore the stabilizers, correct one error and read `x ⬝ L`
@@ -46,6 +50,7 @@ proof in Section 14.3, Definitions 10.8–10.18, Sections 5.1, 6.4 and 13.1.
 
 ## Main definitions
 
+* `FTQCLean.Tower.CSS.ChecksCore`: the checks that do not depend on `t`.
 * `FTQCLean.Tower.CSS.Checks`: the code-specific part of a certificate.
 * `FTQCLean.Tower.CSS.certificate`: the certificate of the gadgets.
 -/
@@ -58,12 +63,12 @@ namespace CSS
 
 open Frag
 
-/-- **The code-specific part of a certificate of the gadgets of a CSS code `C`**: finite checks
-on the code, on the preparation and error-correction fragments, on the decoders, and the
-certificate of the fault-free fragments.
-
-**Scope restriction:** `t = 1`, as for `Gadgets.Certificate`. -/
-structure Checks (D : Data) (C : CSSCode D.B) where
+/-- **The part of the code-specific checks of a CSS code `C` that does not depend on the number
+of corrected errors**: well-formedness of the preparation and error-correction fragments, the
+logical vector, the decoders' behaviour on stabilizers and logical strings, the syndrome rules,
+and the certificate of the fault-free fragments. `CSS.Checks` (`t = 1`) and `CSS.ChecksT` (any
+`t`) extend it. -/
+structure ChecksCore (D : Data) (C : CSSCode D.B) where
   /-- Well-formedness of the preparation of `|0̄⟩`. -/
   prepZeroWF : D.prepZero.PrepWF
   /-- Well-formedness of the preparation of `|+̄⟩`. -/
@@ -74,18 +79,12 @@ structure Checks (D : Data) (C : CSSCode D.B) where
   L : D.B → F2
   /-- The logical operators commute with the stabilizers. -/
   L_mem : L ∈ C.C_X.dual
-  /-- The code has distance at least three. -/
-  dist : C.toStabCode.DistGE 3
   /-- The exponent of the transversal phase gate is odd. -/
   sPow_odd : (D.sPow : F2) = 1
   /-- The decoder of `Z` ignores the `X`-stabilizers. -/
   decZ_V : ∀ c ∈ C.C_X, ∀ u, D.decZ (c + u) = D.decZ u
   /-- The decoder of `X` ignores the `Z`-stabilizers. -/
   decX_V : ∀ c ∈ C.C_Z, ∀ u, D.decX (c + u) = D.decX u
-  /-- The decoder of `Z` corrects one error on a logical string. -/
-  decZ_dual : ∀ l ∈ C.C_Z.dual, ∀ d : D.B → F2, hammingNorm d ≤ 1 → D.decZ (l + d) = D.decZ l
-  /-- The decoder of `X` corrects one error on a logical string. -/
-  decX_dual : ∀ l ∈ C.C_X.dual, ∀ d : D.B → F2, hammingNorm d ≤ 1 → D.decX (l + d) = D.decX l
   /-- The decoder of `Z` reads the logical bit of a string of the normalizer. -/
   decZ_logical : ∀ l ∈ C.C_Z.dual, D.decZ l = dotL L l
   /-- The decoder of `X` reads the logical bit of a string of the normalizer. -/
@@ -128,44 +127,6 @@ structure Checks (D : Data) (C : CSSCode D.B) where
   decZ_eq : ∀ u, D.decZ u = ruleDecZ.eval u
   /-- The decoder of `X` is its rule. -/
   decX_eq : ∀ u, D.decX u = ruleDecX.eval u
-  /-- Error correction leaves its input unchanged without faults. -/
-  ec_in : ∀ e, restrictInl ((gadgets D).ec.outFrame (extendInl e) 0) = e
-  /-- The rule of error correction does not see the flip of an element of the normalizer. -/
-  ec_shift : ∀ n ∈ Symp.dual C.toStabCode.hat, ∀ ρ,
-    (gadgets D).ecTrack 0 ((gadgets D).ec.flipIn (extendInl n) 0 + ρ) = (gadgets D).ecTrack 0 ρ
-  /-- The index type of the syndrome representatives. -/
-  S : Type
-  /-- The syndrome representatives. -/
-  rep : S → Symp D.B F2
-  /-- Every error is a representative up to the normalizer. -/
-  rep_spec : ∀ e, ∃ s, e + rep s ∈ Symp.dual C.toStabCode.hat
-  /-- ECRP without fault, on the representatives. -/
-  ec_rp0 : ∀ s, PassesFilter C.toStabCode.hat 0
-    ((gadgets D).ec.ecOut ((gadgets D).ecTrack 0) (rep s) 0)
-  /-- ECRP with one fault, on the representatives. -/
-  ec_rp1 : ∀ s l p, p ≠ 0 → Symp.support p ⊆ ((gadgets D).ec.op l).support →
-    PassesFilter C.toStabCode.hat 1
-      ((gadgets D).ec.ecOut ((gadgets D).ecTrack 0) (rep s) (Pi.single l p))
-  /-- ECCP without fault, on the errors of weight at most one. -/
-  ec_cp0 : ∀ f, Symp.weight f ≤ 1 → ∃ g, Symp.weight g ≤ 1 ∧
-    (gadgets D).ec.ecOut ((gadgets D).ecTrack 0) f 0 + g ∈ C.toStabCode.hat
-  /-- ECCP with one fault and no input error. -/
-  ec_cp1 : ∀ l p, p ≠ 0 → Symp.support p ⊆ ((gadgets D).ec.op l).support → ∃ g,
-    Symp.weight g ≤ 1 ∧
-      (gadgets D).ec.ecOut ((gadgets D).ecTrack 0) 0 (Pi.single l p) + g ∈ C.toStabCode.hat
-  /-- A single fault of the preparation of `|0̄⟩` leaves an output that passes the `1`-filter and
-  decodes with one error to the stabilizer space of `|0̄⟩`. -/
-  prepZero_single : ∀ (l : ((gadgets D).gate .prep0).Loc) p, p ≠ 0 →
-    Symp.support p ⊆ (((gadgets D).gate .prep0).op l).support →
-    PassesFilter (blockHat 1 C.toStabCode.hat) 1 ((gadgets D).faultOut .prep0 (Pi.single l p)) ∧
-      Decodes (blockHat 1 (zeroSpace C)) 1 ((gadgets D).faultOut .prep0 (Pi.single l p)) 0
-  /-- A single fault of the preparation of `|+̄⟩` leaves an output that passes the `1`-filter and
-  decodes with one error to the stabilizer space of `|+̄⟩`. -/
-  prepPlus_single : ∀ (l : ((gadgets D).gate .prepPlus).Loc) p, p ≠ 0 →
-    Symp.support p ⊆ (((gadgets D).gate .prepPlus).op l).support →
-    PassesFilter (blockHat 1 C.toStabCode.hat) 1
-        ((gadgets D).faultOut .prepPlus (Pi.single l p)) ∧
-      Decodes (blockHat 1 (plusSpace C)) 1 ((gadgets D).faultOut .prepPlus (Pi.single l p)) 0
   /-- The logical operator `X̄ = X^L` anticommutes with `Z̄ = Z^L`. -/
   L_dot : L ⬝ᵥ L = 1
   /-- The parity checks of `C_X`, as lists of qubits. -/
@@ -210,12 +171,63 @@ structure Checks (D : Data) (C : CSSCode D.B) where
   /-- The finite check of error correction (`Numbering.ecOK`). -/
   chk_ec : N.ecOK checks lg dEC = true
 
-namespace Checks
+/-- **The code-specific part of a certificate of the gadgets of a CSS code `C`**: finite checks
+on the code, on the preparation and error-correction fragments, on the decoders, and the
+certificate of the fault-free fragments.
+
+**Scope restriction:** `t = 1`, as for `Gadgets.Certificate`. -/
+structure Checks (D : Data) (C : CSSCode D.B) extends ChecksCore D C where
+  /-- The code has distance at least three. -/
+  dist : C.toStabCode.DistGE 3
+  /-- The decoder of `Z` corrects one error on a logical string. -/
+  decZ_dual : ∀ l ∈ C.C_Z.dual, ∀ d : D.B → F2, hammingNorm d ≤ 1 → D.decZ (l + d) = D.decZ l
+  /-- The decoder of `X` corrects one error on a logical string. -/
+  decX_dual : ∀ l ∈ C.C_X.dual, ∀ d : D.B → F2, hammingNorm d ≤ 1 → D.decX (l + d) = D.decX l
+  /-- Error correction leaves its input unchanged without faults. -/
+  ec_in : ∀ e, restrictInl ((gadgets D).ec.outFrame (extendInl e) 0) = e
+  /-- The rule of error correction does not see the flip of an element of the normalizer. -/
+  ec_shift : ∀ n ∈ Symp.dual C.toStabCode.hat, ∀ ρ,
+    (gadgets D).ecTrack 0 ((gadgets D).ec.flipIn (extendInl n) 0 + ρ) = (gadgets D).ecTrack 0 ρ
+  /-- The index type of the syndrome representatives. -/
+  S : Type
+  /-- The syndrome representatives. -/
+  rep : S → Symp D.B F2
+  /-- Every error is a representative up to the normalizer. -/
+  rep_spec : ∀ e, ∃ s, e + rep s ∈ Symp.dual C.toStabCode.hat
+  /-- ECRP without fault, on the representatives. -/
+  ec_rp0 : ∀ s, PassesFilter C.toStabCode.hat 0
+    ((gadgets D).ec.ecOut ((gadgets D).ecTrack 0) (rep s) 0)
+  /-- ECRP with one fault, on the representatives. -/
+  ec_rp1 : ∀ s l p, p ≠ 0 → Symp.support p ⊆ ((gadgets D).ec.op l).support →
+    PassesFilter C.toStabCode.hat 1
+      ((gadgets D).ec.ecOut ((gadgets D).ecTrack 0) (rep s) (Pi.single l p))
+  /-- ECCP without fault, on the errors of weight at most one. -/
+  ec_cp0 : ∀ f, Symp.weight f ≤ 1 → ∃ g, Symp.weight g ≤ 1 ∧
+    (gadgets D).ec.ecOut ((gadgets D).ecTrack 0) f 0 + g ∈ C.toStabCode.hat
+  /-- ECCP with one fault and no input error. -/
+  ec_cp1 : ∀ l p, p ≠ 0 → Symp.support p ⊆ ((gadgets D).ec.op l).support → ∃ g,
+    Symp.weight g ≤ 1 ∧
+      (gadgets D).ec.ecOut ((gadgets D).ecTrack 0) 0 (Pi.single l p) + g ∈ C.toStabCode.hat
+  /-- A single fault of the preparation of `|0̄⟩` leaves an output that passes the `1`-filter and
+  decodes with one error to the stabilizer space of `|0̄⟩`. -/
+  prepZero_single : ∀ (l : ((gadgets D).gate .prep0).Loc) p, p ≠ 0 →
+    Symp.support p ⊆ (((gadgets D).gate .prep0).op l).support →
+    PassesFilter (blockHat 1 C.toStabCode.hat) 1 ((gadgets D).faultOut .prep0 (Pi.single l p)) ∧
+      Decodes (blockHat 1 (zeroSpace C)) 1 ((gadgets D).faultOut .prep0 (Pi.single l p)) 0
+  /-- A single fault of the preparation of `|+̄⟩` leaves an output that passes the `1`-filter and
+  decodes with one error to the stabilizer space of `|+̄⟩`. -/
+  prepPlus_single : ∀ (l : ((gadgets D).gate .prepPlus).Loc) p, p ≠ 0 →
+    Symp.support p ⊆ (((gadgets D).gate .prepPlus).op l).support →
+    PassesFilter (blockHat 1 C.toStabCode.hat) 1
+        ((gadgets D).faultOut .prepPlus (Pi.single l p)) ∧
+      Decodes (blockHat 1 (plusSpace C)) 1 ((gadgets D).faultOut .prepPlus (Pi.single l p)) 0
+
+namespace ChecksCore
 
 attribute [instance] addCommGroupSZero addCommGroupSPlus addCommGroupSEC addCommGroupSDecZ
   addCommGroupSDecX
 
-variable {D : Data} {C : CSSCode D.B} (X : Checks D C)
+variable {D : Data} {C : CSSCode D.B} (X : ChecksCore D C)
 
 /-! ### Tracking -/
 
@@ -344,12 +356,18 @@ theorem cert_Rec (hC : C.IsSelfDual) : (X.cert hC).Rec ⊆ X.Rec := by
   intro t ht
   exact X.ec_syn t (X.N.sgnBit_eq_zero_of_ecDetOK X.checks X.lg _ (X.N.ecOK_parts X.chk_ec).2.1 ht)
 
-/-! ### Preparations -/
-
 include X in
 theorem track_zero_zero (k : Kind) : (gadgets D).track k 0 0 = 0 := by
   rw [X.track_eq, extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero,
     restrictInl_zero, add_zero, SynRule.eval_zero, add_zero]
+
+end ChecksCore
+
+namespace Checks
+
+variable {D : Data} {C : CSSCode D.B} (X : Checks D C)
+
+/-! ### Preparations -/
 
 include X in
 /-- **PPP and PCP of the preparations** with the targets `CSS.prepT C`, from their single

@@ -397,11 +397,13 @@ import FTQCLean.FT.Counting.ToricReadoutOverlap
 import FTQCLean.FT.Counting.ToricReadoutThreshold
 import FTQCLean.FT.Counting.ToricReadoutWitness
 import FTQCLean.FT.Counting.ToricSpacetimeAnisotropic
+import FTQCLean.FT.Counting.ToricSpacetimeConnective
 import FTQCLean.FT.Counting.ToricSpacetimePathThreshold
 import FTQCLean.FT.Counting.ToricSpacetimePeierls
 import FTQCLean.FT.Counting.ToricSpacetimePolygon
 import FTQCLean.FT.Counting.ToricSpacetimeWitness
 import FTQCLean.FT.Counting.ToricTimeBoundaryThreshold
+import FTQCLean.FT.Counting.ToricTransversalCNOT
 import FTQCLean.FT.Decoding.IntegerProgram
 import FTQCLean.FT.DynamicalDecoupling
 import FTQCLean.FT.EastinKnill
@@ -494,6 +496,7 @@ import FTQCLean.FT.Overhead.ConcatenatedOverhead
 import FTQCLean.FT.PatchRotation
 import FTQCLean.FT.PauliFrameTracking
 import FTQCLean.FT.PauliMeasurement
+import FTQCLean.FT.PauliProductInjection
 import FTQCLean.FT.PauliRotationCalculus
 import FTQCLean.FT.PermutationGadgets
 import FTQCLean.FT.PersistentEnvironment
@@ -679,6 +682,7 @@ import FTQCLean.FT.Tower.BlockFrames
 import FTQCLean.FT.Tower.BornBridge
 import FTQCLean.FT.Tower.CSS.Action
 import FTQCLean.FT.Tower.CSS.Certificate
+import FTQCLean.FT.Tower.CSS.CertificateT
 import FTQCLean.FT.Tower.CSS.Columnwise
 import FTQCLean.FT.Tower.CSS.Encoder
 import FTQCLean.FT.Tower.CSS.Gadgets
@@ -898,6 +902,7 @@ import FTQCLean.Stabilizer.EAHashingBound
 import FTQCLean.Stabilizer.EAQECC
 import FTQCLean.Stabilizer.Equivalence
 import FTQCLean.Stabilizer.EvenField
+import FTQCLean.Stabilizer.FiberBundle
 import FTQCLean.Stabilizer.Floquet
 import FTQCLean.Stabilizer.Frame
 import FTQCLean.Stabilizer.GF4

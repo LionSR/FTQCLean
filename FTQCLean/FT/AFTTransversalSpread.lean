@@ -63,6 +63,8 @@ separate decoding problem (a `Y` error is one fault in each sector). See
 open Finset Matrix
 
 set_option linter.unusedSectionVars false
+set_option linter.unusedDecidableInType false
+set_option linter.unusedFintypeInType false
 
 namespace AFT
 

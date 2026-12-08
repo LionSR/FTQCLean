@@ -24,8 +24,14 @@ normalizer of one block, and one weight bound per single fault; for preparations
 and PCP (`Gadgets.isPPP_PCP_of_single`) from one filter and one decoding condition per single
 fault.
 
+For general `t` (with `FTQCLean.FT.Tower.FaultSets`): a gate whose rule is additive satisfies
+block-wise GPP and GCP for every `t` from the same single-fault bounds
+(`Gadgets.isBlockGPP_GCP_of_additive`), and a preparation satisfies PPP and PCP for `t` errors
+from its fault sets of at most `t` locations (`Gadgets.isPPP_PCP_of_faultSets`), of which
+`Gadgets.isPPP_PCP_of_single` is the case `t = 1`.
+
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 10.2
-(Definitions 10.10–10.14); Aliferis–Gottesman–Preskill, quant-ph/0504218, §3.
+(Definitions 10.10–10.14); Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §3 and §9.
 
 ## Main statements
 
@@ -37,6 +43,8 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
   logical action plus an error of the faults.
 * `FTQCLean.Tower.Gadgets.isBlockGPP_GCP_of_single`: block-wise GPP and GCP from single faults.
 * `FTQCLean.Tower.Gadgets.isPPP_PCP_of_single`: PPP and PCP from single faults.
+* `FTQCLean.Tower.Gadgets.isBlockGPP_GCP_of_additive`: block-wise GPP and GCP for every `t`.
+* `FTQCLean.Tower.Gadgets.isPPP_PCP_of_faultSets`: PPP and PCP from fault sets.
 * `FTQCLean.Tower.passesFilter_blockHat_one`, `FTQCLean.Tower.decodes_blockHat_one`: filters and
   decoding of one block.
 -/
