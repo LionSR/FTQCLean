@@ -157,4 +157,71 @@ theorem gateFaultOK_S : gateFaultOK .S := by unfold gateFaultOK; decide +kernel
 set_option maxRecDepth 20000 in
 theorem gateFaultOK_cnot : gateFaultOK .cnot := by unfold gateFaultOK; decide +kernel
 
+/-! ### Block-wise GPP and GCP -/
+
+theorem add_add_add_self {ι : Type} (a b d : Symp ι F2) : a + d + (b + d) = a + b := by
+  rw [show a + d + (b + d) = a + b + (d + d) by abel, symp_add_self, add_zero]
+
+/-- **Block-wise GPP and GCP from the logical action and the error of the faults.** If the
+output of a gate gadget is the logical action of the input plus an error `D φ` of the faults
+with at most `s` errors on every block, the gadget satisfies block-wise GPP and GCP. -/
+theorem blockGPP_GCP_of {Φ : Type} (k : Kind) (g : GateGadget (Fin k.arity × Fin 7) Φ)
+    (D : Φ → Symp (Fin k.arity × Fin 7) F2) (hout : ∀ e φ, g.out e φ = wAct k e + D φ)
+    (hD : ∀ φ, g.faults φ ≤ 1 → ∀ j, Symp.weight (blockFrame (D φ) j) ≤ g.faults φ) :
+    IsBlockGPP g V 1 ∧ IsBlockGCP g V 1 (wAct k) := by
+  have hwF : ∀ f : Fin k.arity → Symp (Fin 7) F2, ∀ r : Fin k.arity → ℕ,
+      (∀ j, Symp.weight (f j) ≤ r j) → Symp.weight (gatherFrame f) ≤ ∑ j, r j := by
+    intro f r hf
+    rw [weight_eq_sum_blockFrame]
+    exact sum_le_sum fun j _ => by rw [blockFrame_gatherFrame]; exact hf j
+  refine ⟨fun r e φ hp hs j => ?_, fun r e l φ hl hd hs j => ?_⟩
+  · choose f hf hfm using hp
+    have hs1 : g.faults φ ≤ 1 := by omega
+    refine ⟨blockFrame (wAct k (gatherFrame f)) j + blockFrame (D φ) j,
+      (Symp.weight_add_le _ _).trans (add_le_add ((weight_blockFrame_wAct_le k _ j).trans
+        (hwF f r hf)) (hD φ hs1 j)), ?_⟩
+    rw [hout, blockFrame_add, add_add_add_self, ← blockFrame_add, ← wAct_add]
+    exact blockFrame_wAct_mem_dual k (fun j' => by
+      rw [blockFrame_add, blockFrame_gatherFrame]; exact hfm j') j
+  · choose f hf hfm using hd
+    have hs1 : g.faults φ ≤ 1 := by omega
+    refine ⟨blockFrame (wAct k (gatherFrame f)) j + blockFrame (D φ) j,
+      ((Symp.weight_add_le _ _).trans (add_le_add ((weight_blockFrame_wAct_le k _ j).trans
+        (hwF f r hf)) (hD φ hs1 j))).trans hs, ?_⟩
+    rw [hout, blockFrame_add, add_add_add_self, ← blockFrame_add, ← blockFrame_add, ← wAct_add,
+      ← wAct_add]
+    exact blockFrame_wAct_mem_V k (fun j' => by
+      rw [blockFrame_add, blockFrame_add, blockFrame_gatherFrame]; exact hfm j') j
+
+theorem gateTrack_zero_of_gate (k : Kind) (hk : ¬k.IsMeas) (hk' : ¬k.IsPrep)
+    (ρ : (gateFrag k).Loc → F2) : gateTrack k 0 ρ = 0 := by
+  unfold gateTrack
+  rw [Concrete.extendInl_zero, frag_outFrame_zero, restrictInl_zero, zero_add]
+  cases k <;> first | exact absurd trivial hk | exact absurd trivial hk' | rfl
+
+/-- **The output of a gate gadget**: the logical action of the input plus the error of the
+faults. -/
+theorem gate_out (k : Kind) (hk : ¬k.IsMeas) (hk' : ¬k.IsPrep)
+    (e : Symp (Fin k.arity × Fin 7) F2) (φ : (gateFrag k).Branch) :
+    (steane.gateGadget k).out e φ = wAct k e + gateD k φ.1 := by
+  change restrictInl ((gateFrag k).outFrame (extendInl e) φ.1) +
+    gateTrack k 0 ((gateFrag k).flipIn (extendInl e) φ.1) = _
+  have h := (gateFrag k).outFrame_add (extendInl e) 0 0 φ.1
+  rw [add_zero, zero_add] at h
+  rw [gateTrack_zero_of_gate k hk hk', add_zero, h, (gate_action k hk hk' e).1, restrictInl_add,
+    restrictInl_extendInl, gateD]
+
+theorem gateFaultOK_of_gate (k : Kind) (hk : ¬k.IsMeas) (hk' : ¬k.IsPrep) : gateFaultOK k := by
+  cases k
+  all_goals first
+    | exact absurd trivial hk | exact absurd trivial hk'
+    | exact gateFaultOK_wait | exact gateFaultOK_H | exact gateFaultOK_S | exact gateFaultOK_cnot
+
+/-- **Block-wise GPP and GCP of the gate gadgets** for `t = 1`, with the logical action
+`Concrete.wAct`: the field `Gadgets.IsFT.gate`. -/
+theorem steane_gate (k : Kind) (hk : ¬k.IsMeas) (hk' : ¬k.IsPrep) :
+    IsBlockGPP (steane.gateGadget k) V 1 ∧ IsBlockGCP (steane.gateGadget k) V 1 (wAct k) :=
+  blockGPP_GCP_of k (steane.gateGadget k) (fun φ => gateD k φ.1) (gate_out k hk hk')
+    (fun φ hφ j => gateD_weight k (gateFaultOK_of_gate k hk hk') φ.1 φ.2 hφ j)
+
 end FTQCLean.Tower.Concrete
