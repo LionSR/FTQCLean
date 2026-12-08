@@ -136,8 +136,10 @@ for concatenation by a fixed set of gadgets is proved at circuit level
 (`FTQCLean.Tower.Gadgets.toleratesRate_iterate`, `FT/Tower/Threshold.lean`, `t = 1`), with no
 hypothesis on the circuit or on a level, under six hypotheses on the fixed fragments. For the
 [[7,1,3]] gadgets of `FT/Tower/Steane/`, `IsWellFormed`, `IsFT`, `IsFrameLogical` and
-`IsTracked` are proved; `IsLogical` and `SupportedIn` are not. The exit below
-is not yet reached.
+`IsTracked`, `IsLogical` and `SupportedIn` are all proved, so the threshold theorem holds for
+the Steane code with no hypothesis (`FTQCLean.Tower.Steane.steane_toleratesRate`, rates
+`p < 1/183921`). The exit below is reached for the model of `FT/Tower` (non-adaptive
+stabilizer circuits, Pauli faults).
 Show that the W3 gadget set for [[7,1,3]] satisfies the level-reduction hypothesis of
 `FT/Threshold/LevelReduction`: good extended rectangles are correct (T1 §1.3, G Chapter 14).
 Exit: a threshold theorem with no hypothesis about gadgets, for concatenated [[7,1,3]], under

@@ -122,7 +122,7 @@ by the soundness theorems. `FT/Tower/Reflect/*.lean`; `Reflect/Num.lean` is the 
 ## Layer 4: instances
 
 One directory per code (`FT/Tower/Steane/`): the fragments, the certificate, the numerical
-threshold. No lemma in an instance directory is about anything but the instance; a lemma
+threshold. The Steane instance is complete (`steane_toleratesRate`, no hypothesis). No lemma in an instance directory is about anything but the instance; a lemma
 that would apply to another code belongs to layer 2 or 3.
 
 ## Circuit types: one semantics, canonical middle layers
