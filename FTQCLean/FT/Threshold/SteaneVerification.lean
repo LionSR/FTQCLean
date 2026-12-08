@@ -21,6 +21,9 @@ The first two clocks prepare the wires and apply H or idle. Nine encoder CNOT cl
 parallel across the two blocks. Seven verification CNOTs run in sequence, followed by one
 clock of verifier readout and candidate waits. An error matrix is inserted after the ideal
 gate, after preparation or immediately before destructive measurement. Registers are qubits.
+The native QICLean implementation is `Steane713.Ancilla.QIC.factory` in
+`SteaneFactoryCircuit`. Its `factory_kraus` theorem identifies every circuit branch
+with the unnormalized ket computed here.
 -/
 
 open Matrix Finset
