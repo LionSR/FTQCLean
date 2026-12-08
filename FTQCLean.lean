@@ -507,3 +507,6 @@ import FTQCLean.Quantum.Channel.CapacityConverse
 import FTQCLean.Quantum.Channel.ErasureAchievability
 import FTQCLean.Quantum.Channel.ErasureCapacity
 import FTQCLean.Quantum.Channel.ErasureConverse
+import FTQCLean.FT.ExRec.HilbertCodeSim
+import FTQCLean.FT.ExRec.HilbertMultiBlock
+import FTQCLean.FT.ExRec.HilbertTInjection
