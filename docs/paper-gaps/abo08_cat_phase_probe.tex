@@ -1,0 +1,70 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{A nondestructive phase probe for the qudit cat}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+A fresh probe starts in computational zero. Apply the positive
+qudit Fourier gate to the probe and use it as the common control of
+one SUM into each candidate wire. Then apply inverse Fourier to the
+probe and read it in the computational basis. All candidate wires
+remain live and have identity gates at the preparation and readout
+boundaries. The SUM gates and their ownership are the original
+native layers used in cat preparation, with the probe in the
+root position. Lean also proves that the raw probe dit bijectively labels
+the physical circuit branches.
+
+Let $X_a$ be the common addition of $a$ on every wire of the candidate,
+and write $\chi$ for the positive character of $\mathbb F_p$. The
+physical Kraus operator for probe report $r$ is
+\[
+  K_r = \frac{1}{p}\sum_{a\in\mathbb F_p}\chi(-ra)X_a .
+\]
+For an arbitrary joint density operator with a live reference $R$ the
+unnormalized branch is
+$(K_r\otimes I_R)\rho(K_r^\dagger\otimes I_R)$.
+In the sector where $X_a$ acts by $\chi(-za)$, only report $-z$
+survives. That branch returns the incoming state and its original
+trace. The checked two-wire qutrit example keeps the correct
+amplitude even when the reference is correlated with the phase
+sector.
+
+A phase of nonzero exponent $z$ inserted at any one candidate wire
+after ideal cat preparation shifts the report to $-z$. Thus it is
+rejected by a zero report. A nonzero dit shift on one leaf gives a
+different cat that is still in the zero sector. The corresponding
+physical zero-report branch accepts that changed state.
+The fault statements place one insertion at the input of an otherwise
+ideal verifier. A faulty shared probe or a faulty readout is outside
+this model.
+
+\section*{Relation to the published preparation}
+The equality checks on neighboring cat symbols in the
+Aharonov--Ben--Or author preprint address a different property. They
+test that support is on constant words, allowing a relative phase
+error. The polynomial construction uses the qudit analogue. The
+present probe tests the common-shift phase. The formal undetected
+leaf shift shows why it cannot replace the equality checks.
+A joint verification schedule with bounded fault propagation remains
+a separate obligation.
+
+The main declarations are \leanid{Cat.Probe.physicalBranch_eq},
+\leanid{Cat.Probe.physicalReference_map},
+\leanid{Cat.Probe.physicalReference_accept}, and
+\leanid{Cat.Probe.leaf_ditFault_accepted}.
+
+\begin{thebibliography}{1}
+\bibitem{ABO}
+D. Aharonov and M. Ben-Or.
+\emph{Fault-Tolerant Quantum Computation with Constant Error Rate}.
+SIAM J. Comput. 38(4), 1207--1282, 2008.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\href{https://arxiv.org/abs/quant-ph/9906129}{Author preprint}.
+\end{thebibliography}
+\end{document}
