@@ -500,3 +500,10 @@ import FTQCLean.FT.Tower.Coherent
 import FTQCLean.FT.UniversalityInfinite
 import FTQCLean.Quantum.Channel.StinespringContinuity
 import FTQCLean.Quantum.WedderburnStructure
+import FTQCLean.FT.ExactSynthesis
+import FTQCLean.FT.ExactSynthesis.Approximation
+import FTQCLean.FT.ExactSynthesis.Ring
+import FTQCLean.Quantum.Channel.CapacityConverse
+import FTQCLean.Quantum.Channel.ErasureAchievability
+import FTQCLean.Quantum.Channel.ErasureCapacity
+import FTQCLean.Quantum.Channel.ErasureConverse
