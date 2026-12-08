@@ -319,14 +319,46 @@ by the original suffix. An identity idle gives the native branch.
 With ideal supplied correction, \leanid{Idle.logicalZero} gives the
 selected logical-zero factor for the declared single idle.
 
-This clock ends at the input to the inverse layer. It still needs
-waits between individual inverse Fourier gates, waits on the second
-and fifth data words during preliminary preparation and coupling,
-and waits on the fourth word and nonflag preliminary workspace during
-the coupling and at its exit. The forward head, other lifetime gaps,
-and hardware schedules with different idle slots require their own
-timing and support statements. The allocation faults and terminal
-readout keep their separate contracts.
+\section{Serial inverse Fourier and held wires}
+
+\noindent\leanid{FactoryInverseClock.FirstSlot.resolve}\\
+The inverse stage visits each coordinate once and applies the actual
+weighted adjoint on the first word. The prefix and suffix are the
+corresponding serial onsite products. A wait at a disjoint first-word
+site goes into the weighted inverse at that site, with the idle
+operator on its input or output side according to the cut.
+
+\noindent\leanid{FactoryInverseClock.probeBranch_resolve}\\
+The second and third words survive the inverse layer as distinct
+sources of the final paired copy SUMs. An idle on either source can
+be charged to its first touching copy SUM. This identity keeps the
+raw copy outputs and the full final predicate and selection, and
+holds for every final paired report.
+
+\noindent\leanid{FactoryInverseClock.spareBranch_resolve}\\
+The fifth word is unchanged by the inverse and the paired compiler.
+The reference-stable held-register identity carries a spare idle
+over the actual paired allocations to a touching elementary
+selection gate. In particular, the fifth word still participates in
+the replacement and cannot yet be treated as a terminal record.
+
+\noindent\leanid{FactoryInverseClock.recordBranch_terminal}\\
+The fourth word and every allocated preliminary bank dit, including
+its flags, are past their last active gate when the inverse stage
+begins. The final paired instrument is a rectangular matrix
+tensored with identity on this portion of its live reference.
+A local replacement on any of those sites is therefore an exact
+terminal-record operator on each unnormalized branch. It can change
+the retained amplitudes. The selected data ket still factors as the
+zero-label ket under the existing code-size assumptions.
+
+The inverse clock starts at the input to the inverse layer. Second-
+and fifth-word waits during preliminary preparation and coupling,
+and fourth-word and nonflag preliminary workspace waits during
+coupling, require separate earlier-stage transport. The forward
+head, other lifetime gaps, and schedules with different idle slots
+require their own timing and support statements. Allocation faults
+and terminal readout keep their separate contracts.
 
 \section{Clocked idles in the final tail}
 
