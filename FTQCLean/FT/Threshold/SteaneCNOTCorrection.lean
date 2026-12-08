@@ -48,15 +48,18 @@ private theorem preimage_h {x : Ket} (hx : x ∈ code.codeSpace) :
 
 /-- Single-block branch coefficients indexed by the actual transcript, common to
 all encoded inputs. Precomposition with the logical Hadamard reuses the one-block proof. -/
-theorem single_expansion (b : Transcript) (c : Circuit) :
-    ∃ a : Shift → ℂ, ∀ x ∈ code.codeSpace, b.branch c x = ∑ e, a e • act e.pauli x := by
-  obtain ⟨a, ha⟩ := common_error ((b.branch c).comp H.mulVecLin) fun _ hx =>
-    b.clean c (hadamard_encoded hx)
+theorem expansion_of_errorSpan (L : EndBlock) (h : ∀ x ∈ code.codeSpace, L x ∈ errorSpan x) :
+    ∃ a : Shift → ℂ, ∀ x ∈ code.codeSpace, L x = ∑ e, a e • act e.pauli x := by
+  obtain ⟨a, ha⟩ := common_error (L.comp H.mulVecLin) fun _ hx => h _ (hadamard_encoded hx)
   refine ⟨a, fun x hx => ?_⟩
   obtain ⟨y, hy, rfl⟩ := preimage_h hx
   exact ha y hy
 
-private theorem single_scalar (b : Transcript) (E : EndBlock)
+theorem single_expansion (b : Transcript) (c : Circuit) :
+    ∃ a : Shift → ℂ, ∀ x ∈ code.codeSpace, b.branch c x = ∑ e, a e • act e.pauli x :=
+  expansion_of_errorSpan _ fun _ hx => b.clean c hx
+
+theorem single_scalar (b : Transcript) (E : EndBlock)
     (h : ∀ x ∈ code.codeSpace, E x ∈ errorSpan x) :
     ∃ a : ℂ, ∀ x ∈ code.codeSpace, b.branch .ideal (E x) = a • x := by
   let L := (b.branch .ideal).comp (E.comp H.mulVecLin)

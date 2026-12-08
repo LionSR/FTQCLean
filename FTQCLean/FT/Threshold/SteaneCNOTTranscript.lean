@@ -56,6 +56,16 @@ theorem zero_record_nonzero : scalar zeroLog ≠ 0 := by
     Event.coeff, Event.spectator, idealBranch_eq, zeroLog, Record.spare, amplitude, Log.selected,
     Record.used, zeroKet_apply, scale_ne_zero]
 
+theorem repeat_zero (x : Ket) (hx : x ∈ code.codeSpace) :
+    (repeated zeroLog).branch .ideal x = scalar zeroLog ^ 3 • x := by
+  have h0 : representative (sector zeroLog) = 1 := by decide
+  simpa only [h0, act, map_one, one_mulVec] using repeat_correct zeroLog x hx
+
+theorem repeat_flip (x : Ket) (hx : x ∈ code.codeSpace) :
+    (repeated flipLog).branch .ideal (act (Pauli.X 0) x) = scalar zeroLog ^ 3 • x := by
+  have hX : representative (sector flipLog) = Pauli.X 0 := by decide
+  simpa only [hX, show scalar flipLog = scalar zeroLog from rfl] using repeat_correct flipLog x hx
+
 /-- The unnormalized branch amplitude of the four EC transcripts is the product
 of twelve nonzero round amplitudes. Both raw bit reports change at the faulty gate. -/
 theorem both_flip_transcript :
@@ -65,20 +75,13 @@ theorem both_flip_transcript :
         scalar zeroLog ^ 12 • (U *ᵥ d) := by
   refine ⟨by decide, pow_ne_zero _ zero_record_nonzero, fun d hd => ?_⟩
   let k := scalar zeroLog ^ 3
-  have zero (x : Ket) (hx : x ∈ code.codeSpace) : (repeated zeroLog).branch .ideal x = k • x := by
-    have h0 : representative (sector zeroLog) = 1 := by decide
-    simpa only [h0, act, map_one, one_mulVec] using repeat_correct zeroLog x hx
-  have flip (x : Ket) (hx : x ∈ code.codeSpace) :
-      (repeated flipLog).branch .ideal (act (Pauli.X 0) x) = k • x := by
-    have hX : representative (sector flipLog) = Pauli.X 0 := by decide
-    simpa only [hX, show scalar flipLog = scalar zeroLog from rfl] using repeat_correct flipLog x hx
   have pre := blocks_scalar_on_code ((repeated zeroLog).branch .ideal)
     ((repeated zeroLog).branch .ideal) LinearMap.id LinearMap.id LinearMap.id k k
-    (fun _ _ => rfl) zero zero d hd
+    (fun _ _ => rfl) repeat_zero repeat_zero d hd
   have post := blocks_scalar_on_code ((repeated flipLog).branch .ideal)
     ((repeated flipLog).branch .ideal) (Pauli.toMatrix (Pauli.X 0)).mulVecLin
     (Pauli.toMatrix (Pauli.X 0)).mulVecLin (errorOp (Pauli.X 0) (Pauli.X 0)) k k
-    (error_product _ _) flip flip (U *ᵥ d) (logical_encoded hd)
+    (error_product _ _) repeat_flip repeat_flip (U *ᵥ d) (logical_encoded hd)
   change (bothBanks flipLog).ideal
     ((Gate.fault 0 bothFlip).matrix *ᵥ (bothBanks zeroLog).ideal d) = _
   change (bothBanks zeroLog).ideal d = _ at pre

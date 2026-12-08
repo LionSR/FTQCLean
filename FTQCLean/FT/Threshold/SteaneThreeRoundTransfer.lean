@@ -70,14 +70,11 @@ private theorem transfer_row (L : Ket →ₗ[ℂ] Ket) (u : Sector) (d : Ket) :
   conv_lhs => rw [← assemble_coordinates d, assemble_apply, map_sum, map_sum]
   rfl
 
-/-- The sum ranges over all 64 incoming logical components, including for a faulty leading EC.
-This exact replacement before an arbitrary continuation omits the 42 forbidden output
-sectors. It allows logical maps depending on both syndrome labels. -/
-theorem truncated_all_inputs {V : Type*} [AddCommGroup V] [Module ℂ V]
-    (p : Arm) (b : Transcript) (next : Ket →ₗ[ℂ] V) (d : Ket) :
-    next (p.prefix b d) = ∑ u ∈ correctableSectors, ∑ s : Sector,
-      next (embedSector u (transfer (p.prefix b) u s (sectorCoordinates d s))) := by
-  let L := p.prefix b
+/-- Resolve a physical map with filtered range into its actual syndrome transfer entries. -/
+theorem filtered_transfer {V : Type*} [AddCommGroup V] [Module ℂ V]
+    (L : Ket →ₗ[ℂ] Ket) (hf : ∀ d, L d ∈ code.errorSpace 1) (next : Ket →ₗ[ℂ] V) (d : Ket) :
+    next (L d) = ∑ u ∈ correctableSectors, ∑ s : Sector,
+      next (embedSector u (transfer L u s (sectorCoordinates d s))) := by
   have restore : next (L d) = ∑ u : Sector, next (embedSector u (row u (L d))) := by
     conv_lhs => rw [← assemble_coordinates (L d), assemble_apply, map_sum]
     rfl
@@ -86,7 +83,16 @@ theorem truncated_all_inputs {V : Type*} [AddCommGroup V] [Module ℂ V]
     intro u _
     rw [transfer_row, map_sum, map_sum]
   · intro u _ hu
-    have hz : row u (L d) = 0 := filter_row_zero hu (p.prefix_arbitrary b d)
+    have hz : row u (L d) = 0 := filter_row_zero hu (hf d)
     rw [hz, map_zero, map_zero]
+
+/-- The sum ranges over all 64 incoming logical components, including for a faulty leading EC.
+This exact replacement before an arbitrary continuation omits the 42 forbidden output
+sectors. It allows logical maps depending on both syndrome labels. -/
+theorem truncated_all_inputs {V : Type*} [AddCommGroup V] [Module ℂ V]
+    (p : Arm) (b : Transcript) (next : Ket →ₗ[ℂ] V) (d : Ket) :
+    next (p.prefix b d) = ∑ u ∈ correctableSectors, ∑ s : Sector,
+      next (embedSector u (transfer (p.prefix b) u s (sectorCoordinates d s))) :=
+  filtered_transfer _ (p.prefix_arbitrary b) next d
 
 end Steane713.Syndrome.Layout.ThreeRound.Hadamard

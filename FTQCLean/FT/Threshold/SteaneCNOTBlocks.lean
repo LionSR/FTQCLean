@@ -54,7 +54,8 @@ def blocks (L R : EndBlock) : EndPair where
   exact congrFun (L.map_smul (R y _) x) _ |>.trans (mul_comm ..)
 
 /-- Computational product kets span the entire register, including unencoded inputs. -/
-theorem product_ext (L R : EndPair) (prod : ∀ x y, L (tensorBlock x y) = R (tensorBlock x y)) :
+theorem product_ext {V : Type*} [AddCommGroup V] [Module ℂ V] (L R : State →ₗ[ℂ] V)
+    (prod : ∀ x y, L (tensorBlock x y) = R (tensorBlock x y)) :
     L = R := by
   apply LinearMap.ext
   intro d
@@ -78,7 +79,7 @@ theorem product_ext (L R : EndPair) (prod : ∀ x y, L (tensorBlock x y) = R (te
     split_ifs <;> simp_all
   rw [basis, prod]
 
-private theorem coset_product (s : Registers) :
+theorem coset_product (s : Registers) :
     css.twoBlock.cosetState s =
       tensorBlock (css.cosetState fun i => s (false, i)) (css.cosetState fun i => s (true, i)) := by
   classical

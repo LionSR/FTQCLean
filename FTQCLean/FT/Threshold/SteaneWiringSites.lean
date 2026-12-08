@@ -11,9 +11,8 @@ import FTQCLean.FT.Threshold.SteaneWiring
 Each physical H or CNOT fault location is sent to its actual EC edge or its
 gate column. For either rectangle the resulting map is injective and its
 image is precisely the full search region. On a good CNOT the retained faults
-also determine an optional local address. Physical replacement at a split still
-requires evaluating the retained trailing ECs with identity on the omitted banks
-and passing the resulting fixed-transcript residual into a joint continuation.
+also determine an optional local address. The companion module `SteaneWiringCNOT` uses this address
+to transfer the physical residual into a joint continuation at a split.
 -/
 
 open Finset ExRecWiring Steane713.Ancilla
