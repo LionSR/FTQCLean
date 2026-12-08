@@ -269,6 +269,37 @@ private lemma sum_restrict_components {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 end PeierlsPrivate
 
+/-- If a sum over a finite set of graph vertices is nonzero, some connected
+component contributes a nonzero sum. The component is isolated in the
+induced graph, including when it consists of a vertex of degree zero. -/
+theorem SimpleGraph.exists_isolated_connected_sum_ne_zero {V M : Type*} [DecidableEq V]
+    [AddCommMonoid M] (G : SimpleGraph V) (S : Finset V) (f : V → M)
+    (hne : ∑ v ∈ S, f v ≠ 0) :
+    ∃ C : Finset V, C ⊆ S ∧ G.IsConnectedFinset C ∧
+      (∀ i ∈ C, ∀ j ∈ S \ C, ¬ G.Adj i j) ∧ ∑ v ∈ C, f v ≠ 0 := by
+  classical
+  let comp := PeierlsPrivate.componentOf G S
+  let parts := S.image comp
+  have fiber {C : Finset V} (hC : C ∈ parts) : S.filter (fun j => comp j = C) = C := by
+    obtain ⟨u,hu,rfl⟩ := mem_image.mp hC
+    ext v
+    constructor
+    · intro hv
+      obtain ⟨hS,he⟩ := mem_filter.mp hv
+      exact he ▸ PeierlsPrivate.self_mem_componentOf (G := G) hS
+    · intro hv
+      exact mem_filter.mpr ⟨PeierlsPrivate.componentOf_subset G S u hv,
+        PeierlsPrivate.componentOf_eq_of_mem hv⟩
+  have hsum : ∑ C ∈ parts, ∑ v ∈ C, f v = ∑ v ∈ S, f v := by
+    rw [← Finset.sum_fiberwise_of_maps_to (g := comp) (t := parts)
+      (fun i (hi : i ∈ S) => Finset.mem_image_of_mem _ hi) f]
+    exact Finset.sum_congr rfl fun C hC => by rw [fiber hC]
+  obtain ⟨C,hC,hf⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hsum ▸ hne)
+  obtain ⟨u,hu,rfl⟩ := mem_image.mp hC
+  exact ⟨comp u, PeierlsPrivate.componentOf_subset G S u,
+    PeierlsPrivate.isConnectedFinset_componentOf hu, PeierlsPrivate.componentOf_isolated, hf⟩
+
+
 /-! ### Binary distance problems and adjacency graphs -/
 
 /-- A binary linear distance problem: parity checks `H` and logical observables `L` on

@@ -91,7 +91,7 @@ private theorem evolved_bound (hs : List (List (Fault L))) (hL : 2 ≤ L) (s : S
     simp only [cost, List.flatten_cons, List.length_append]
     omega
 
-private theorem last_record (hs : List (List (Fault L))) (hL : 2 ≤ L) (E : Pauli (Edge L)) :
+theorem last_record (hs : List (List (Fault L))) (hL : 2 ≤ L) (E : Pauli (Edge L)) :
     (records hL hs E).getLast? = some (Pauli.syndrome (checks hL) (evolved hs E)) := by
   induction hs generalizing E with
   | nil => rfl
