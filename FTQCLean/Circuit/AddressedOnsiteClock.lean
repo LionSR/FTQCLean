@@ -80,4 +80,52 @@ theorem run_split (U : I → LocalOp) (pre post : List I)
   · have hp : i ∉ pre := fun hp => hd i hp i hs rfl
     simp [hp, hs]
 
+section Labelled
+
+variable {G : Type}
+
+/-- The chronological occurrences that act on the chosen lane. -/
+def project (i : I) (xs : List (I × G)) : List G :=
+  xs.filterMap fun (j, g) => if j = i then some g else none
+
+omit [Fintype I] in
+theorem project_append (i : I) (xs ys : List (I × G)) :
+    project i (xs ++ ys) = project i xs ++ project i ys :=
+  List.filterMap_append
+
+/-- A labelled tick acts on just its own lane. Repeated labels may
+appear at different positions or act on different lanes. -/
+noncomputable def runLabelled (U : I → G → LocalOp) : List (I × G) → WordOp
+  | [] => 1
+  | (j, g) :: xs => runLabelled U xs * ManyBody.placeAt (X := fun _ : I => A) j (U j g)
+
+/-- The same chronological product in the local basis. -/
+noncomputable def runLocal (U : G → LocalOp) : List G → LocalOp
+  | [] => 1
+  | g :: xs => runLocal U xs * U g
+
+theorem runLocal_append (U : G → LocalOp) (xs ys : List G) :
+    runLocal U (xs ++ ys) = runLocal U ys * runLocal U xs := by
+  induction xs with
+  | nil => simp [runLocal]
+  | cons g xs ih => simp [runLocal, ih, Matrix.mul_assoc]
+
+theorem runLabelled_eq (U : I → G → LocalOp) (xs : List (I × G)) :
+    runLabelled U xs = Matrix.piKronecker (fun i => runLocal (U i) (project i xs)) := by
+  induction xs with
+  | nil =>
+    simpa only [runLabelled, project, List.filterMap_nil, runLocal] using
+      Matrix.piKronecker_one.symm
+  | cons x xs ih =>
+    obtain ⟨j, g⟩ := x
+    rw [runLabelled, ih, ManyBody.placeAt_eq_piKronecker, Matrix.piKronecker_mul]
+    congr 1
+    funext i
+    by_cases h : i = j
+    · subst i
+      simp [project, runLocal]
+    · simp [project, h, Ne.symm h]
+
+end Labelled
+
 end FTQCLean.AddressedOnsiteClock

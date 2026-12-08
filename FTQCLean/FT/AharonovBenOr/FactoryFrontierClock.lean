@@ -284,9 +284,8 @@ private noncomputable def heldOp (s : DataPort) (j : I) (K : DitOp) : Matrix Hel
 /-- Exact rectangular program at the selected cut. Raw copies are
 already present at the copy ticks. Compiler workspace first appears
 after all copy SUMs. The held map is allowed to be nonunitary. -/
-noncomputable def HeldCut.columns (C : Set W) (cut : HeldCut p C)
-    (s : DataPort) (j : I) (K : DitOp) : Matrix (WithPreBank R I p) (Head R I p) ℂ :=
-  let E := heldOp (R := R) p s j K
+noncomputable def HeldCut.columnsWithHeld (C : Set W) (cut : HeldCut p C)
+    (E : Matrix Held Held ℂ) : Matrix (WithPreBank R I p) (Head R I p) ℂ :=
   let B := Matrix.basisInclusion (allocate (I := I) p)
   let J : Matrix Held Held ℂ := 1
   let factors : Matrix (Compiled × Held) (W × Held) ℂ :=
@@ -304,6 +303,12 @@ noncomputable def HeldCut.columns (C : Set W) (cut : HeldCut p C)
       (post ⊗ₖ J) * ((1 : Matrix Compiled Compiled ℂ) ⊗ₖ E) * (pre ⊗ₖ J)
   factors.submatrix (outputLayout p) (inputLayout p)
 
+/-- An idle on the first or third data word is one instance of a
+replacement on the register held over the copy and compiler. -/
+noncomputable def HeldCut.columns (C : Set W) (cut : HeldCut p C)
+    (s : DataPort) (j : I) (K : DitOp) : Matrix (WithPreBank R I p) (Head R I p) ℂ :=
+  cut.columnsWithHeld p C (heldOp (R := R) p s j K)
+
 private theorem copyEval_comp (pre post : List (AddressedFaultSupport.Gate
     (fun _ : RepeatedExtraction.Site I I => ZMod p))) :
     copyEval p post * copyEval p pre = copyEval p (pre ++ post) := by
@@ -313,22 +318,28 @@ private theorem withBank_comp (A B : Matrix (PreBank I p) (PreBank I p) ℂ) :
     withBank p A * withBank p B = withBank p (A * B) := by
   simp [withBank, ← Matrix.mul_kronecker_mul]
 
-theorem HeldCut.columns_eq (C : Set W) (cut : HeldCut p C)
-    (s : DataPort) (j : I) (K : DitOp) :
-    cut.columns (R := R) p C s j K =
-      (prepareProbe p C ⊗ₖ heldOp (R := R) p s j K).submatrix
-        (outputLayout p) (inputLayout p) := by
+private theorem HeldCut.columnsWithHeld_eq (C : Set W) (cut : HeldCut p C)
+    (E : Matrix Held Held ℂ) :
+    cut.columnsWithHeld p C E =
+      (prepareProbe p C ⊗ₖ E).submatrix (outputLayout p) (inputLayout p) := by
   cases cut with
   | copying t =>
-    simp only [HeldCut.columns, HeldRegister.idle_at_cut]
+    simp only [HeldCut.columnsWithHeld, HeldRegister.idle_at_cut]
     rw [Matrix.mul_assoc, ← Matrix.mul_assoc (copyEval (I := I) p _) (copyEval p _) (blank p),
       copyEval_comp, List.take_append_drop]
     rfl
   | compiling t =>
-    simp only [HeldCut.columns, HeldRegister.idle_at_cut]
+    simp only [HeldCut.columnsWithHeld, HeldRegister.idle_at_cut]
     rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, ← Matrix.mul_assoc, withBank_comp, t.ideal]
     simp only [prepareProbe, ← Matrix.mul_assoc]
     rfl
+
+theorem HeldCut.columns_eq (C : Set W) (cut : HeldCut p C)
+    (s : DataPort) (j : I) (K : DitOp) :
+    cut.columns (R := R) p C s j K =
+      (prepareProbe p C ⊗ₖ heldOp (R := R) p s j K).submatrix
+        (outputLayout p) (inputLayout p) :=
+  cut.columnsWithHeld_eq p C _
 
 private theorem prepareProbe_entry (C : Set W) (w : W) (b : PreBank I p) (v : W) :
     prepareProbe p C (w, b) v = if w = v ∧ b = (fun _ => PrivateRejectionFlags.finishedLane
@@ -363,6 +374,28 @@ private theorem prepareProbe_physical (C : Set W) :
   change _ = if ((h, w), b) = ((k, v), fun _ => PrivateRejectionFlags.finishedLane p C v)
     then 1 else 0
   by_cases hh : h = k <;> simp [hh]
+
+/-- Extend the same held matrix after the physical allocation. -/
+noncomputable def onHeldOutput (E : Matrix Held Held ℂ) :
+    Matrix (WithPreBank R I p) (WithPreBank R I p) ℂ :=
+  ((1 : Matrix Compiled Compiled ℂ) ⊗ₖ E).submatrix (outputLayout p) (outputLayout p)
+
+/-- Extend the held matrix before the physical allocation. -/
+noncomputable def onHeldInput (E : Matrix Held Held ℂ) : Matrix (Head R I p) (Head R I p) ℂ :=
+  ((1 : Matrix W W ℂ) ⊗ₖ E).submatrix (inputLayout p) (inputLayout p)
+
+theorem HeldCut.push (C : Set W) (z : HeldCut p C) (E : Matrix Held Held ℂ) :
+    z.columnsWithHeld p C E =
+      onHeldOutput p E * PrivateRejectionFlags.prepare p Held C := by
+  rw [z.columnsWithHeld_eq, ← prepareProbe_physical, onHeldOutput, lift,
+    Matrix.submatrix_mul_equiv, ← Matrix.mul_kronecker_mul, Matrix.one_mul, Matrix.mul_one]
+
+theorem prepare_transport (C : Set W) (E : Matrix Held Held ℂ) :
+    PrivateRejectionFlags.prepare p Held C * onHeldInput p E =
+      onHeldOutput p E * PrivateRejectionFlags.prepare p Held C := by
+  rw [← prepareProbe_physical]
+  simp only [onHeldInput, onHeldOutput, lift, Matrix.submatrix_mul_equiv,
+    ← Matrix.mul_kronecker_mul, Matrix.one_mul, Matrix.mul_one]
 
 omit [Fintype I] [DecidableEq I] [Fact p.Prime] [DecidableEq R] [Fintype R] in
 private theorem pack_off (s : DataPort) (j : I)
@@ -439,6 +472,28 @@ private theorem heldOp_coupling (s : DataPort) (j : I) (K : DitOp) :
 private theorem gridOp_mul (A B : Matrix (I → Local) (I → Local) ℂ) :
     gridOp p (A * B) = gridOp p A * gridOp p B := by
   simp only [gridOp, Matrix.submatrix_mul_equiv]
+
+/-- The indexed occurrence of a native coupling gate, irrespective of
+which spectator wire is idle alongside it. -/
+abbrev CouplingTick := AddressedLaneClock.Tick (I := I) (cellSteps p)
+
+/-- Each factor is the actual prefix or suffix on the allocated grid,
+including its coherent private controls. -/
+noncomputable def CouplingTick.part (t : CouplingTick (I := I) p) (before : Bool) :
+    Matrix (WithPreBank R I p) (WithPreBank R I p) ℂ :=
+  couplingOp p (gridOp p (AddressedLaneClock.run p address
+    (if before then t.before (cellSteps p) else t.after (cellSteps p))))
+
+theorem CouplingTick.compose (t : CouplingTick (I := I) p) :
+    t.part (R := R) p false * t.part p true =
+      PrivateRejectionFlags.nativeControl p (Spectators R I p) 1 := by
+  simp only [CouplingTick.part, Bool.false_eq_true, ite_false, ite_true]
+  rw [← couplingOp_mul, ← gridOp_mul, AddressedLaneClock.Tick.ideal]
+  have he := (CouplingCut.exit (p := p) (t.activeLane (cellSteps p)) .data).operator_one
+    (R := R) p
+  rw [CouplingCut.operator, CouplingCut.run, idlePort_one, Matrix.one_mul,
+    AddressedLaneClock.run_schedule] at he
+  exact he
 
 /-- Cross the actual preliminary allocation into the elementary
 coupling. The wait becomes a physical entry cut without measuring

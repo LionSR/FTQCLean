@@ -319,6 +319,43 @@ by the original suffix. An identity idle gives the native branch.
 With ideal supplied correction, \leanid{Idle.logicalZero} gives the
 selected logical-zero factor for the declared single idle.
 
+\section{Forward ticks and long-lived words}
+
+\noindent\leanid{FactoryForwardClock.Slot.resolve}\\
+The serial head visits every coordinate in each of the four native
+layers, in the order SUM 1--2, SUM 3--4, first Fourier and third
+Fourier. The active occurrence precedes each disjoint idle. Projecting
+the prefix and suffix to the idle's own coordinate gives a cut of the
+four actual cell operations. The idle is absorbed in the next touching
+gate or, if its final use in this stage has passed, in the output of
+its last touching gate. The resolved arity is the original one or two
+ports, including when an idle on the second or fourth word moves back
+to its pair SUM.
+
+\noindent\leanid{FactoryEarlyLifetimes.beforeInverse_eq}\\
+The fifth word is already allocated throughout the head. It and the
+second word are held during all declared preliminary copy and
+compiler ticks and the elementary coupling ticks. The rectangular
+copy and compiler program retains the held factor across workspace
+allocation. The exact change to the coupling basis separates the
+physical preliminary flags from the rest of their bank, leaving the
+second and fifth sites in the held factor. Their replacements
+therefore commute through each relevant prefix and suffix, with
+the other output coordinates retained.
+
+\noindent\leanid{FactoryEarlyLifetimes.Slot.branch_eq}\\
+The same second-word dit is the labelled source of the first
+touching downstream paired copy SUM. The same fifth-word dit
+participates in the elementary selection. The early wait has the
+exact branch of the corresponding inverse-entry idle, so those
+downstream gate contracts apply to every paired report without
+discarding a preliminary flag, raw copy or reference.
+
+\noindent\leanid{FactoryEarlyLifetimes.Idle.resolve}\\
+The forward, held and preliminary/coupling idle indices have one
+branch certificate. The existing correction theorem gives the chosen
+logical-zero factor for every declared early single idle.
+
 \section{Serial inverse Fourier and held wires}
 
 \noindent\leanid{FactoryInverseClock.FirstSlot.resolve}\\
@@ -352,13 +389,12 @@ terminal-record operator on each unnormalized branch. It can change
 the retained amplitudes. The selected data ket still factors as the
 zero-label ket under the existing code-size assumptions.
 
-The inverse clock starts at the input to the inverse layer. Second-
-and fifth-word waits during preliminary preparation and coupling,
-and fourth-word and nonflag preliminary workspace waits during
-coupling, require separate earlier-stage transport. The forward
-head, other lifetime gaps, and schedules with different idle slots
-require their own timing and support statements. Allocation faults
-and terminal readout keep their separate contracts.
+The declared clocks still leave waits on the fourth word and nonflag
+preliminary workspace during the weighted coupling open. They also
+leave waits within and between resource preparations, other
+inter-stage gaps, and hardware schedules with different idle slots
+outside the combined certificate. Allocation faults and terminal
+readout keep their separate contracts.
 
 \section{Clocked idles in the final tail}
 
