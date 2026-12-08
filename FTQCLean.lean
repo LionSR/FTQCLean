@@ -426,3 +426,10 @@ import FTQCLean.FT.UniversalityPauliRotation
 import FTQCLean.Pauli.SelfDualBasis
 import FTQCLean.Quantum.Code.QuditLinearProgramming
 import FTQCLean.Stabilizer.PrimePowerCodes
+import FTQCLean.Clifford.LogicalEncoder
+import FTQCLean.Codes.Quantum.DistillationHilbert
+import FTQCLean.FT.EncodedDistillationGadgets
+import FTQCLean.FT.HilbertShorEC
+import FTQCLean.FT.HilbertVerifiedPrep
+import FTQCLean.FT.Threshold.OverheadBookkeeping
+import FTQCLean.Stabilizer.ConvolutionalGeneral
