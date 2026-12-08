@@ -299,29 +299,35 @@ theorem extendCode_restrict {R : Type} (C : LinearCode (ZMod p) I)
   · rw [show ψ (r, x) = 0 from not_not.mp (fun hne => h (hψ (r, x) hne))]
     simp [extendCode, h]
 
-theorem rawContribution_atRaw {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
-    (b : Word I p) (i : I) (ψ : R × C → ℂ) (raw : Raw I p) (a z : ZMod p) :
-    rawContribution C q b i ψ raw a z =
-      atRaw C q b raw (dataWeyl (Pi.single i a) (Pi.single i z) (extendCode C ψ)) := by
+section
+noncomputable local instance codeFintype (C : LinearCode (ZMod p) I) : Fintype C :=
+  Fintype.ofFinite C
+
+/-- A fixed raw branch is the coherent sum over codewords translated
+by a physical data Weyl. -/
+theorem atRaw_weyl_sum {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
+    (b : Word I p) (ψ : R × C → ℂ) (raw : Raw I p) (a z : Word I p) :
+    (fun y : R × Output I p => ∑ t : C,
+      if y.2 = PrivateReports.reported C q ((t.val + a, b), raw) then
+        QuditPauli.phaseChar p (z ⬝ᵥ t.val) * ψ (y.1, t) else 0) =
+      atRaw C q b raw (dataWeyl a z (extendCode C ψ)) := by
   classical
   funext ⟨r, y⟩
-  let x := readData y - Pi.single i a
+  let x := readData y - a
   have htag (t : C) :
-      y = PrivateReports.reported C q ((t.val + Pi.single i a, b), raw) ↔
+      y = PrivateReports.reported C q ((t.val + a, b), raw) ↔
         y = PrivateReports.reported C q ((readData y, b), raw) ∧ t.val = x := by
     constructor
     · intro h
-      have hread : readData y = t.val + Pi.single i a := congrArg readData h
+      have hread : readData y = t.val + a := congrArg readData h
       exact ⟨by rw [hread, h], eq_sub_of_add_eq hread.symm⟩
     · rintro ⟨h, hx⟩
       rwa [hx, sub_add_cancel]
-  let _ : Fintype C := Fintype.ofFinite C
-  change (∑ t : C, if y = PrivateReports.reported C q ((t.val + Pi.single i a, b), raw) then
-    QuditPauli.phaseChar p (z * t.val i) * ψ (r, t) else 0) = _
+  change (∑ t : C, if y = PrivateReports.reported C q ((t.val + a, b), raw) then
+    QuditPauli.phaseChar p (z ⬝ᵥ t.val) * ψ (r, t) else 0) = _
   simp_rw [htag]
   change _ = if y = PrivateReports.reported C q ((readData y, b), raw) then
-    QuditPauli.phaseChar p (Pi.single i z ⬝ᵥ x) * extendCode C ψ (r, x) else 0
-  rw [single_dotProduct]
+    QuditPauli.phaseChar p (z ⬝ᵥ x) * extendCode C ψ (r, x) else 0
   by_cases h : y = PrivateReports.reported C q ((readData y, b), raw)
   · rw [ite_eq_left h]
     have ht (t : C) : (y = PrivateReports.reported C q ((readData y, b), raw) ∧
@@ -343,6 +349,16 @@ theorem rawContribution_atRaw {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
     apply Finset.sum_eq_zero
     intro t _
     exact ite_eq_right fun hv => h hv.1
+
+end
+
+theorem rawContribution_atRaw {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
+    (b : Word I p) (i : I) (ψ : R × C → ℂ) (raw : Raw I p) (a z : ZMod p) :
+    rawContribution C q b i ψ raw a z =
+      atRaw C q b raw (dataWeyl (Pi.single i a) (Pi.single i z) (extendCode C ψ)) := by
+  rw [← atRaw_weyl_sum]
+  simp only [single_dotProduct]
+  rfl
 
 omit [Fintype I] in
 /-- Weighted inverse shift keeps a single coordinate. -/
