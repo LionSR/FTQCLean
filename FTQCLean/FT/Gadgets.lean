@@ -1629,7 +1629,7 @@ theorem ancXProj_mulVec_tensorBlock [DecidableEq ι] (m : ι → F2) (χ φ : (�
 open Classical in
 /-- Character orthogonality over a binary linear code `L`: `∑ u ∈ L, (-1)^{v · u}` equals `|L|`
 if `v ∈ L.dual` and `0` otherwise. -/
-private theorem sum_neg_one_dotProduct_linearCode [DecidableEq ι] (L : LinearCode F2 ι)
+theorem sum_neg_one_dotProduct_linearCode [DecidableEq ι] (L : LinearCode F2 ι)
     (v : ι → F2) :
     ∑ u ∈ Finset.univ.filter (· ∈ L), (-1 : ℂ) ^ (v ⬝ᵥ u).val =
       if v ∈ L.dual then (Nat.card L : ℂ) else 0 := by

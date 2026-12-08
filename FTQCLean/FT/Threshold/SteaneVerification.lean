@@ -147,20 +147,31 @@ private theorem update_snd (x m : Word) (i : Wire) (u : Cell) :
   funext j
   by_cases h : j = i <;> simp [h, config, Function.update_of_ne]
 
-/-- A sliced arbitrary pair fault on the ideal product is a sum of one-wire errors on
-the candidate. This proof retains the actual complex entries of the faulty gate. -/
-theorem pair_mem (i : Wire) (F : Matrix Cell Cell ℂ) (m : Word) :
-    read m (pairAt i F (product zeroKet zeroKet)) ∈ oneError := by
-  let A (u : Cell) := replaceBit i u.1 fun a => F (a, m i) u * zeroKet (Function.update m i u.2)
-  have h : read m (pairAt i F (product zeroKet zeroKet)) = ∑ u, A u *ᵥ zeroKet := by
+/-- Slicing an arbitrary two-wire fault on a product state induces one matrix on the
+corresponding data wire. Its coefficients depend only on the fault, ancilla and record. -/
+theorem read_pair_product (v : Ket) (i : Wire) (F : Matrix Cell Cell ℂ) (m : Word) :
+    ∃ K : Matrix Word Word ℂ, K.IsSupportedOn {i} ∧
+      ∀ d : Ket, read m (pairAt i F (product d v)) = K *ᵥ d := by
+  let A (u : Cell) := replaceBit i u.1 fun a => F (a, m i) u * v (Function.update m i u.2)
+  refine ⟨∑ u, A u, ?_, ?_⟩
+  · exact (supportedOperators (fun _ : Wire => F2) {i}).sum_mem fun u _ =>
+      replaceBit_local i u.1 _
+  · intro d
+    rw [Matrix.sum_mulVec]
     funext x
     simp only [read, pairAt, product, Finset.sum_apply, update_fst, update_snd, A, replaceBit_apply]
     apply Finset.sum_congr rfl
     intro u _
     simp only [config]
     ring
+
+/-- A sliced arbitrary pair fault on the ideal product is a sum of one-wire errors on
+the candidate. This proof retains the actual complex entries of the faulty gate. -/
+theorem pair_mem (i : Wire) (F : Matrix Cell Cell ℂ) (m : Word) :
+    read m (pairAt i F (product zeroKet zeroKet)) ∈ oneError := by
+  obtain ⟨K, hK, h⟩ := read_pair_product zeroKet i F m
   rw [h]
-  exact oneError.sum_mem fun u _ => local_mem (replaceBit_local i u.1 _)
+  exact local_mem hK
 
 /-- In a CNOT clock the target is omitted from the six slot labels. The control labels the
 two-wire gate, and the other five labels denote one-wire waits. -/
@@ -294,6 +305,17 @@ theorem accepted_one_fault {m : Word} (hm : accepts m = true) (l : Location) (F 
     simp only [faultBranch, encoder_ideal, couple_pairAt, couple_all, couple_ideal]
     apply pair_mem
 
+open Kronecker in
+/-- The raw branch after an arbitrary one-qubit deviation on the measured register. -/
+theorem read_target_op (i : Wire) (F : Matrix F2 F2 ℂ) (d v : Ket) (m : Word) :
+    read m (pairAt i (1 ⊗ₖ F) (product d v)) =
+      (∑ a, F (m i) a * v (Function.update m i a)) • d := by
+  funext x
+  simp only [read, pairAt, product, update_fst, update_snd,
+    kroneckerMap_apply, config, Fintype.sum_prod_type, Matrix.one_apply, Pi.smul_apply,
+    smul_eq_mul, ite_mul, one_mul, zero_mul, Finset.sum_mul]
+  simp [mul_left_comm, mul_comm]
+
 /-- A faulty final verifier readout changes the raw record amplitude and leaves the
 candidate proportional to the intended zero ancilla, even on a rejected record. -/
 theorem readout_amplitude (i : Wire) (F : Matrix F2 F2 ℂ) (m : Word) :
@@ -301,11 +323,7 @@ theorem readout_amplitude (i : Wire) (F : Matrix F2 F2 ℂ) (m : Word) :
       (∑ a, F (m i) a * zeroKet (Function.update m i a)) • zeroKet := by
   have empty_couple (v : JointKet) : couple ∅ v = v := by funext p; simp [couple, flipAt]
   simp only [faultBranch, encoder_ideal, CheckLoc.later, compl_empty, couple_ideal, empty_couple]
-  funext x
-  simp only [CheckLoc.wire, CheckLoc.pairOp, read, pairAt, product, update_fst, update_snd,
-    kroneckerMap_apply, config, Fintype.sum_prod_type, Matrix.one_apply, Pi.smul_apply,
-    smul_eq_mul, ite_mul, one_mul, zero_mul, Finset.sum_mul]
-  simp [mul_left_comm, mul_comm]
+  exact read_target_op i F zeroKet zeroKet m
 
 /-- Allow the local error to act jointly with an environment. For a fixed output environment
 index, each input index selects a local matrix block at the same physical location. Contracting
