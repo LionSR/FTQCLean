@@ -65,6 +65,10 @@ def eval (m : M) : N := ρ.lin m + ρ.corr (ρ.syn m)
 @[simp] theorem eval_zero : ρ.eval 0 = 0 := by
   rw [eval, map_zero, map_zero, ρ.corr_zero, add_zero]
 
+/-- At a record with trivial syndrome a rule is its linear part. -/
+theorem eval_of_syn_eq_zero {m : M} (h : ρ.syn m = 0) : ρ.eval m = ρ.lin m := by
+  rw [eval, h, ρ.corr_zero, add_zero]
+
 /-- **A rule read through a syndrome is additive at a record with trivial syndrome.** -/
 theorem eval_add {s₀ : M} (h : ρ.syn s₀ = 0) (δ : M) : ρ.eval (s₀ + δ) = ρ.eval s₀ + ρ.eval δ := by
   simp only [eval, map_add, h, zero_add, ρ.corr_zero, add_zero]

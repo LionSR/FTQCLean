@@ -59,12 +59,6 @@ theorem n4_mod_eight (u : Fin 4 → F2) : n4 u % 8 = n3 fun i => u i.castSucc :=
 theorem cls_mod_eight (w : Fin 7 → F2) : cls w % 8 = n3 (synVec w) := by
   rw [cls_eq_n4, n4_mod_eight]; rfl
 
-/-- The outcomes of seven measurements of a gate fragment, as an additive map of records. -/
-def strGHom (k : Kind) (s : ℕ) : ((gateFrag k).Loc → F2) →+ (Fin 7 → F2) where
-  toFun ρ := strG k ρ s
-  map_zero' := strG_zero k s
-  map_add' ρ ρ' := strG_add k ρ ρ' s
-
 /-- The outcomes of seven measurements of error correction, as an additive map of records. -/
 def strVHom (s : ℕ) : (Fin ecOps.length → F2) →+ (Fin 7 → F2) where
   toFun ρ := strV ρ s
@@ -150,12 +144,6 @@ def recR : (k : Kind) → Set ((gateFrag k).Loc → F2) :=
 blocks and the classes of the three verification blocks vanish. -/
 def recEC : Set (Fin ecOps.length → F2) := steane.synRecordsEC ecRule
 
-theorem readout_frame (k : Kind) (hk : k.IsMeas) (f : Symp (Fin k.arity × Fin 7) F2)
-    (r : (gateFrag k).Loc → F2) :
-    readout k f r = readout k 0 (r + (gateFrag k).flipIn (extendInl f) 0) := by
-  rw [readout_eq k hk, readout_eq k hk, meas_flip k hk, strG_add, strG_measFlip k hk,
-    blockFrame_zero, map_zero, add_zero]
-
 theorem gateTrack_eq (k : Kind) (f : Symp (Fin k.arity × Fin 7) F2) (r : (gateFrag k).Loc → F2) :
     gateTrack k f r = restrictInl ((gateFrag k).outFrame (extendInl f) 0) +
       (gateRule k).eval (r + (gateFrag k).flipIn (extendInl f) 0) := by
@@ -171,7 +159,10 @@ theorem ecTrack_eq (f : Symp (Fin 7) F2) (r : ecFrag.Loc → F2) :
 theorem readout_eq_eval (k : Kind) (hk : k.IsMeas) (f : Symp (Fin k.arity × Fin 7) F2)
     (r : (gateFrag k).Loc → F2) :
     readout k f r = (measRule k).eval (r + (gateFrag k).flipIn (extendInl f) 0) := by
-  rw [measRule_eval k hk, readout_frame k hk]
+  rw [measRule_eval k hk]
+  exact steane.readout_frame_of_decoder k (strGHom k 0) (part k).toAddMonoidHom logicalValue
+    (readout_eq k hk) (fun e => (congrArg (strG k · 0) (meas_flip k hk e)).trans
+      (strG_measFlip k hk e)) f r
 
 set_option maxRecDepth 2000 in
 /-- **The tracking rules of the gadgets of the Steane code track Pauli frames**, with the records

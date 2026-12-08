@@ -23,8 +23,7 @@ of `C₃` are even. In these coordinates
   the Hamming decoder leaves the parity of a word of the Hamming code unchanged.
 
 This is `Gadgets.IsFrameLogical` for the gadgets of the Steane code
-(`Steane.steane_isFrameLogical`); with `Steane.steane_isFT` and `Steane.steane_isTracked` it
-gives the frame hypotheses of the threshold theorem.
+(`Steane.steane_isFrameLogical`), a field of the certificate `Steane.steaneCertificate`.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Sections 5.1 (the
 logical operators of the Steane code) and 10.2 (Definition 10.8).
@@ -36,7 +35,6 @@ logical operators of the Steane code) and 10.2 (Definition 10.8).
 ## Main statements
 
 * `FTQCLean.Tower.Steane.steane_isFrameLogical`: the logical action of the gadgets.
-* `FTQCLean.Tower.Steane.steane_isFT`: the gadgets are fault tolerant.
 -/
 
 open Finset PauliFrame Matrix
@@ -170,18 +168,5 @@ theorem steane_isFrameLogical : steane.IsFrameLogical V wAct prepT ideal lx lz w
     all_goals exact absurd hk id
   T_logical := T_logical
   ideal_logical := ideal_logical
-
-/-! ### Fault tolerance -/
-
-/-- **The gadgets of the Steane code are fault tolerant** for the stabilizer space `Steane.V`,
-the logical action `Steane.wAct` of the gates, the targets `Steane.prepT` of the preparations
-and the ideal outcome `Steane.ideal` of the measurements: ECRP and ECCP of error correction,
-block-wise GPP and GCP of the gates, PPP and PCP of the preparations and MCP of the
-measurements on the record `0`, all for `t = 1` (Gottesman, Definitions 10.10–10.18). -/
-theorem steane_isFT : steane.IsFT V wAct prepT ideal where
-  ec := steane_ec
-  gate := steane_gate
-  prep := steane_prep
-  meas := steane_meas
 
 end FTQCLean.Tower.Steane

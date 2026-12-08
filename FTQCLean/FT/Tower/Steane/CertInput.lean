@@ -194,14 +194,6 @@ theorem indCheck_encS0m (k : Kind) (hk : k.arity = 1) :
 theorem indCheck_ecS0m : (ecS0m.all fun m => indCheck epos HE m (indSearch HE m)) = true := by
   decide +kernel
 
-theorem fixes_of_all {Q' : Type} [Fintype Q'] [DecidableEq Q'] (N : Num Q') {pos : List ℕ}
-    (hpos : Enum N pos) (H : List ℕ) (c : ℂ) (L : List MP)
-    (h : (L.all fun m => indCheck pos H m (indSearch H m)) = true) :
-    ∀ e ∈ L.map (decP N), ∀ τ, e.Fixes τ (kerInd N H c) := by
-  intro e he τ
-  obtain ⟨m, hm, rfl⟩ := List.mem_map.1 he
-  exact fixes_of_indCheck N hpos H c m _ (List.all_eq_true.1 h m hm) τ
-
 /-- **The initial tableau of a gate fragment that does not prepare fixes its input.** -/
 theorem fixes_S0m (k : Kind) (hk : ¬k.IsPrep) :
     ∀ e ∈ (S0m k).map (decP (NG k)), ∀ τ,

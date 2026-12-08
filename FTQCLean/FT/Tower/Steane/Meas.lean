@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Steane.Prep
+import FTQCLean.FT.Tower.Measurement
 
 /-!
 # Measurements of the gadgets of the Steane code
@@ -13,11 +14,16 @@ The transversal measurements of the gadgets of the Steane code satisfy MCP on th
 measurement of `Z` is the `X` part of the error on the block plus the flips of the faults, and
 the readout decodes it with the Hamming decoder and returns its parity. With `r + s ≤ 1` the
 string differs from the `X` part of the logical frame by a codeword of `C₃` and an error of
-weight at most one, which the decoder removes.
+weight at most one, which the decoder removes. This is the generic statement
+`Gadgets.meas_of_decoder`; the instance supplies the decoder identities (finite checks on the
+classes of words) and the check that a single fault flips at most one outcome
+(`Steane.meas_single`, by the kernel on the masks of every location); the generic statement is
+applied through the certificate `Steane.steaneCertificate`.
 
 ## Main statements
 
-* `FTQCLean.Tower.Steane.steane_meas`: MCP of the measurement gadgets on the record `0`.
+* `FTQCLean.Tower.Steane.readout_eq`: the readout decodes the string of outcomes.
+* `FTQCLean.Tower.Steane.meas_single`: a single fault flips at most one outcome.
 -/
 
 open Finset PauliFrame
@@ -43,21 +49,6 @@ theorem lvN_xor_small (cu cd : ℕ) (hu : cu < 16) (hu8 : cu % 8 = 0) (hd : cd <
   have key : ∀ cu < 16, cu % 8 = 0 → ∀ cd < 16, Small cd → lvN (cu ^^^ cd) = lvN cu := by
     decide
   exact key cu hu hu8 cd hd hs
-
-theorem lvN_xor (cu cd : ℕ) (hu : cu < 16) (hu8 : cu % 8 = 0) (hd : cd < 16) :
-    lvN (cu ^^^ cd) = lvN cu + lvN cd := by
-  have key : ∀ cu < 16, cu % 8 = 0 → ∀ cd < 16, lvN (cu ^^^ cd) = lvN cu + lvN cd := by
-    decide
-  exact key cu hu hu8 cd hd
-
-theorem small_cls_of_weight_le_one (v : Symp (Fin 7) F2) (hv : Symp.weight v ≤ 1) :
-    Small (cls (Symp.x v)) ∧ Small (cls (Symp.z v)) := by
-  obtain ⟨i, hi, a, b, rfl⟩ := exists_mask_of_weight_le_one v hv
-  rw [cls_numB_x, cls_numB_z]
-  have key : ∀ i < 7, ∀ a b : Bool,
-      Small (clsOf (setBit 0 i a).testBit) ∧ Small (clsOf (setBit 0 i b).testBit) := by
-    decide
-  exact key i hi a b
 
 theorem strG_add (k : Kind) (ρ ρ' : (gateFrag k).Loc → F2) (s : ℕ) :
     strG k (ρ + ρ') s = strG k ρ s + strG k ρ' s := by
@@ -100,29 +91,6 @@ theorem strG_measFlip (k : Kind) (hk : k.IsMeas) (e : Symp (Fin k.arity × Fin 7
     part, Nat.mod_eq_of_lt i.isLt]
   split_ifs <;> rfl
 
-/-- The finite check of the single faults of a measurement fragment: the flips of the outcomes
-form a string of weight at most one. -/
-def measFaultOK (k : Kind) : Prop :=
-  ∀ l : Fin (gateOps k).length, ∀ m ∈ masksAt (gateOps k)[l],
-    Small (cls (strG k ((gateFrag k).flipIn 0 fun i : Fin (gateOps k).length =>
-      (numG k).dec (single l.val m i.val)) 0))
-
-set_option maxRecDepth 20000 in
-theorem measFaultOK_measZ : measFaultOK .measZ := by unfold measFaultOK; decide +kernel
-
-set_option maxRecDepth 20000 in
-theorem measFaultOK_measX : measFaultOK .measX := by unfold measFaultOK; decide +kernel
-
-theorem meas_fault (k : Kind) (hc : measFaultOK k)
-    (F : (gateFrag k).Loc → Symp (Fin k.arity × Fin 7 ⊕ Fin 14) F2)
-    (hAdm : (gateFrag k).Adm univ F) (l : (gateFrag k).Loc) (hl : F = Pi.single l (F l)) :
-    Small (cls (strG k ((gateFrag k).flipIn 0 F) 0)) := by
-  obtain ⟨m, hm, hmF⟩ := (numG k).exists_single (gateOps k) (valid_gateOps k) l (F l) (hAdm.2 l)
-  have hFe : F = fun i : Fin (gateOps k).length => (numG k).dec (single l.val m i.val) := by
-    funext i; rw [hl]; exact hmF i
-  rw [hFe]
-  exact hc l m hm
-
 theorem readout_eq (k : Kind) (hk : k.IsMeas) (f : Symp (Fin k.arity × Fin 7) F2)
     (ρ : (gateFrag k).Loc → F2) :
     readout k f ρ = logicalValue (strG k ρ 0 + part k (blockFrame f ⟨0, Kind.arity_pos k⟩)) := by
@@ -141,64 +109,56 @@ theorem cls_part_dual (k : Kind) {v : Symp (Fin 7) F2} (hv : v ∈ Symp.dual V) 
   · exact hv.2
   · exact hv.1
 
-theorem small_part (k : Kind) (v : Symp (Fin 7) F2) (hv : Symp.weight v ≤ 1) :
-    Small (cls (part k v)) := by
-  have := small_cls_of_weight_le_one v hv
+/-! ### The decoder -/
+
+/-- The outcomes of the seven measurements of a gate fragment from `s` on, as an additive map. -/
+def strGHom (k : Kind) (s : ℕ) : ((gateFrag k).Loc → F2) →+ (Fin 7 → F2) where
+  toFun ρ := strG k ρ s
+  map_zero' := strG_zero k s
+  map_add' ρ ρ' := strG_add k ρ ρ' s
+
+theorem small_of_hammingNorm_le_one :
+    ∀ d : Fin 7 → F2, hammingNorm d ≤ 1 → Small (cls d) := by decide +kernel
+
+theorem hammingNorm_part_le (k : Kind) (v : Symp (Fin 7) F2) :
+    hammingNorm (part k v) ≤ Symp.weight v := by
   unfold part; split_ifs
-  · exact this.2
-  · exact this.1
+  · exact hammingNorm_z_le v
+  · exact hammingNorm_x_le v
 
-/-- **MCP of a measurement gadget on the record `0`.** -/
-theorem meas_mcp (k : Kind) (hk : k.IsMeas) (hc : measFaultOK k) (r : ℕ)
-    (e l : Symp (Fin k.arity × Fin 7) F2) (φ : (steane.gate k).Branch)
-    (hl : l ∈ Symp.dual (blockHat k.arity V)) (hd : Decodes (blockHat k.arity V) r e l)
-    (hrs : r + (steane.measGadget k).faults φ ≤ 1) :
-    (steane.measGadget k).outcome 0 e φ = ideal k 0 l := by
-  have j0 : Fin k.arity := ⟨0, Kind.arity_pos k⟩
-  have hfa : (steane.measGadget k).faults φ = (gateFrag k).nFaults φ.1 := rfl
-  rw [hfa] at hrs
-  change readout k 0 (0 + (gateFrag k).flipIn (extendInl e) φ.1) = readout k l 0
-  have h2 : (gateFrag k).flipIn (extendInl e) φ.1 =
-      (gateFrag k).flipIn (extendInl e) 0 + (gateFrag k).flipIn 0 φ.1 :=
-    Frag.flipIn_split _ _ _
-  rw [zero_add, h2, readout_eq k hk, readout_eq k hk, meas_flip k hk, strG_add, strG_measFlip k hk,
-    strG_zero, zero_add, blockFrame_zero, map_zero, add_zero]
-  obtain ⟨f, hf, hm⟩ := hd
-  set j : Fin k.arity := ⟨0, Kind.arity_pos k⟩
-  have hn := cls_part_V k (mem_blockHat.1 hm j)
-  have hl0 := cls_part_dual k (mem_dual_blockHat.1 hl j)
-  -- the string is `part l₀ + part n₀ + part f₀ + δ`
-  have hsplit : part k (blockFrame e j) = part k (blockFrame (e + f + l) j) +
-      part k (blockFrame f j) + part k (blockFrame l j) := by
-    rw [blockFrame_add, blockFrame_add, map_add, map_add]
-    rw [show ∀ a b c : Fin 7 → F2, a + b + c + b + c = a by
-      intro a b c; funext i; simp only [Pi.add_apply]
-      generalize a i = x; generalize b i = y; generalize c i = z; revert x y z; decide]
-  have hsmall : Small (cls (part k (blockFrame f j) + strG k ((gateFrag k).flipIn 0 φ.1) 0)) := by
-    rcases Frag.eq_zero_or_single_of_nFaults_le_one (gateFrag k) φ.1 (by omega) with
-      h0 | ⟨l', hl', hne⟩
-    · rw [h0, Frag.flipIn_zero_zero, strG_zero, add_zero]
-      exact small_part k _ ((weight_blockFrame_le f j).trans (hf.trans (by
-        rw [h0, Frag.nFaults_zero] at hrs; omega)))
-    · have hr : r = 0 := by rw [hl', Frag.nFaults_single _ l' _ hne] at hrs; omega
-      have hf0 : f = 0 := Symp.weight_eq_zero.mp (Nat.le_zero.mp (hr ▸ hf))
-      rw [hf0, blockFrame_zero, map_zero, zero_add]
-      exact meas_fault k hc φ.1 φ.2 l' hl'
-  rw [logicalValue_eq, logicalValue_eq, hsplit,
-    show ∀ a b c d : Fin 7 → F2, a + b + c + d = c + (a + (b + d)) by intros; abel, cls_add,
-    cls_add, hn, Nat.zero_xor]
-  exact lvN_xor_small _ _ (cls_lt _) hl0 (cls_lt _) hsmall
+/-- The decoder ignores the measured parts of the stabilizer space. -/
+theorem logicalValue_part_add (k : Kind) {n : Symp (Fin 7) F2} (hn : n ∈ V) (u : Fin 7 → F2) :
+    logicalValue (part k n + u) = logicalValue u := by
+  rw [logicalValue_eq, logicalValue_eq, cls_add, cls_part_V k hn, Nat.zero_xor]
 
+/-- The decoder corrects one error on the measured part of a logical frame. -/
+theorem logicalValue_part_add_small (k : Kind) {l : Symp (Fin 7) F2} (hl : l ∈ Symp.dual V)
+    (d : Fin 7 → F2) (hd : hammingNorm d ≤ 1) :
+    logicalValue (part k l + d) = logicalValue (part k l) := by
+  rw [logicalValue_eq, logicalValue_eq, cls_add]
+  exact lvN_xor_small _ _ (cls_lt _) (cls_part_dual k hl) (cls_lt _)
+    (small_of_hammingNorm_le_one d hd)
+
+/-- The finite check of the single faults of a measurement fragment: they flip at most one
+outcome. -/
+def measFaultOK (k : Kind) : Prop :=
+  ∀ l : Fin (gateOps k).length, ∀ m ∈ masksAt (gateOps k)[l],
+    hammingNorm (strG k ((gateFrag k).flipIn 0 fun i : Fin (gateOps k).length =>
+      (numG k).dec (single l.val m i.val)) 0) ≤ 1
+
+set_option maxRecDepth 20000 in
 theorem measFaultOK_of_meas (k : Kind) (hk : k.IsMeas) : measFaultOK k := by
-  cases k
-  all_goals first
-    | exact absurd hk id | exact measFaultOK_measZ | exact measFaultOK_measX
+  unfold measFaultOK
+  cases k <;> first | exact absurd hk id | decide +kernel
 
-/-- **MCP of the measurement gadgets on the record `0`**: the field `Gadgets.IsFT.meas`. -/
-theorem steane_meas (k : Kind) (hk : k.IsMeas) (r : ℕ) (e l : Symp (Fin k.arity × steane.B) F2)
-    (φ : (steane.gate k).Branch) (hl : l ∈ Symp.dual (blockHat k.arity V))
-    (hd : Decodes (blockHat k.arity V) r e l) (hrs : r + (steane.measGadget k).faults φ ≤ 1) :
-    (steane.measGadget k).outcome 0 e φ = ideal k 0 l :=
-  meas_mcp k hk (measFaultOK_of_meas k hk) r e l φ hl hd hrs
+/-- **A single fault of a measurement fragment flips at most one outcome**, from the finite
+check on the masks of every location (`Reflect.Num.forall_single_of_masks`). -/
+theorem meas_single (k : Kind) (hk : k.IsMeas) (l : (gateFrag k).Loc)
+    (p : Symp (Fin k.arity × Fin 7 ⊕ Fin 14) F2) (_ : p ≠ 0)
+    (hs : Symp.support p ⊆ ((gateFrag k).op l).support) :
+    hammingNorm (strG k ((gateFrag k).flipIn 0 (Pi.single l p)) 0) ≤ 1 :=
+  (numG k).forall_single_of_masks (gateOps k) (valid_gateOps k)
+    (Pr := fun F => hammingNorm (strG k ((gateFrag k).flipIn 0 F) 0) ≤ 1)
+    (measFaultOK_of_meas k hk) l p hs
 
 end FTQCLean.Tower.Steane

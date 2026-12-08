@@ -689,8 +689,9 @@ Tower/BlockFrames, Locality, Rectangles, TruncExRec, Propagation, ZInput, Noisel
 Tower/Tower              迭代编码的塔定理 toleratesRate_iterate（对任意 compile）
 Tower/Threshold          Gadgets.levelReduces_compile、Gadgets.toleratesRate_iterate、
                          Gadgets.totalVariationDistance_out_ideal_le_iterate：|C₀| p (c p)^(2^l − 1)，c = exRecBound.choose 2
-Tower/Steane/            Steane 码的实例 Steane.steane：steane_isWellFormed、steane_isFT、steane_isFrameLogical、steane_isTracked（IsLogical、SupportedIn 未证）
-Tower/{SingleFault,Transversal,Tracking}  通用判据：单故障约化、横向控件、追踪规则
+Tower/Certificate        Gadgets.Certificate、Certificate.isFT、Certificate.toleratesRate
+Tower/Steane/            Steane 码的实例 Steane.steane 与证书 Steane.steaneCertificate
+Tower/{SingleFault,ErrorCorrection,Measurement,Transversal,Tracking}  通用判据：单故障约化、纠错的单故障约化、译码测量、横向控件、追踪规则
 Tower/Tableau/           FlatCircuit 上的 tableau 运行、可靠性、探测器、唯一性、因式分解
 Tower/Reflect/           可计算镜像
 其余进行中的目录          为 IsLogical 写的稳定子模拟（未进根文件）

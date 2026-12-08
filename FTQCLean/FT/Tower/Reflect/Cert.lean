@@ -232,7 +232,6 @@ theorem fixes_of_indCheck {pos : List ℕ} (hpos : Enum N pos) (H : List ℕ) (c
     rw [I_pow_mul_sgnC_eq_one _ _ hph, one_mul]
   · rw [ite_eq_right (mt hcond.1 hu), ite_eq_right hu, mul_zero]
 
-
 theorem decV_zero : decV N 0 = 0 := by
   funext q
   simp [decV]
@@ -874,5 +873,14 @@ theorem fixes_runM_ref (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o) (n : �
   exact h.of_sgnBit rfl (sgnBit_filter_lt m.r n τ hτ).symm
 
 end RefFrag
+
+/-- **Every operator of a list fixes the indicator of a kernel**, from the check `indCheck` on
+each of them. -/
+theorem fixes_of_all {pos : List ℕ} (hpos : Enum N pos) (H : List ℕ) (c : ℂ) (L : List MP)
+    (h : (L.all fun m => indCheck pos H m (indSearch H m)) = true) :
+    ∀ e ∈ L.map (decP N), ∀ τ, e.Fixes τ (kerInd N H c) := by
+  intro e he τ
+  obtain ⟨m, hm, rfl⟩ := List.mem_map.1 he
+  exact fixes_of_indCheck N hpos H c m _ (List.all_eq_true.1 h m hm) τ
 
 end FTQCLean.Tower.Reflect

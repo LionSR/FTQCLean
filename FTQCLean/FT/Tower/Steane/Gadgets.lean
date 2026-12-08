@@ -49,7 +49,6 @@ is `1 / C(607, 2) = 1 / 183921 ≈ 5.4 · 10⁻⁶`.
 ## Main statements
 
 * `FTQCLean.Tower.Steane.steane`: the gadgets.
-* `FTQCLean.Tower.Steane.steane_ec`: ECRP and ECCP of its error correction for `t = 1`.
 * `FTQCLean.Tower.Steane.steane_exRecBound`: `exRecBound = 607`.
 -/
 
@@ -170,13 +169,6 @@ def steane : Gadgets where
   track := gateTrack
   ecTrack := ecTrack
   readout := readout
-
-theorem steane_ecGadget : steane.ecGadget = ecG := rfl
-
-/-- **ECRP and ECCP of the error correction of the gadgets of the Steane code** for `t = 1`: the
-field `Gadgets.IsFT.ec`. -/
-theorem steane_ec : steane.ecGadget.IsFTEC V 1 := by
-  rw [steane_ecGadget]; exact ecG_isFTEC
 
 /-- **The bound on the size of an extended rectangle**: the rectangle of `cnot` (`7` locations
 and two error corrections of `150`) and two leading error corrections. -/

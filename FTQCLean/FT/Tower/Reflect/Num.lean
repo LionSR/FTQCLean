@@ -470,6 +470,20 @@ theorem exists_single (l : Fin L.length) (p : Symp Q F2)
     · rw [Pi.single_eq_of_ne hi]
       simp [single, Fin.val_ne_of_ne hi]
 
+/-- **A property of the single faults from their masks**: a property of the faults of the
+fragment that holds for the single fault of every mask at every location holds for every single
+fault on the qubits of a location. The hypothesis is a finite check. -/
+theorem forall_single_of_masks {Pr : ((N.frag L h).Loc → Symp Q F2) → Prop}
+    (hc : ∀ l : Fin L.length, ∀ m ∈ masksAt L[l],
+      Pr fun i : Fin L.length => N.dec (single l.val m i.val))
+    (l : (N.frag L h).Loc) (p : Symp Q F2)
+    (hp : Symp.support p ⊆ ((N.frag L h).op l).support) : Pr (Pi.single l p) := by
+  obtain ⟨m, hm, hF⟩ := N.exists_single L h l p hp
+  have e : (Pi.single l p : (N.frag L h).Loc → Symp Q F2) =
+      fun i : Fin L.length => N.dec (single l.val m i.val) := funext hF
+  rw [e]
+  exact hc l m hm
+
 end Num
 
 theorem getD_reverse {α : Type} (l : List α) (m : ℕ) (d : α) (hm : m < l.length) :

@@ -41,8 +41,10 @@ and the input may be taken modulo the stabilizer group (one representative per s
 logical class). Statement: `Frag`-level lemmas `eq_zero_or_single_of_nFaults_le_one`,
 `outFrame_add`, `flipIn_add`, and for each property a theorem
 `IsX_of_single` whose hypotheses quantify over `Loc × (Pauli labels of one location)` and
-over coset representatives only. Lives in `FT/Tower/SingleFault.lean`; the present
-done.
+over coset representatives only. Lives in `FT/Tower/SingleFault.lean` (frames, GPP/GCP,
+PPP/PCP); ECRP and ECCP of an error-correction fragment with a rule `T` reduce to syndrome
+representatives and single faults in `FT/Tower/ErrorCorrection.lean`
+(`Frag.isFTEC_of_single`). Status: done for `t = 1`.
 
 ### 2b. Transversal gadgets
 
@@ -63,7 +65,12 @@ exponent for `S`). Theorems, for every such fragment:
   record) and `SupportedIn` (trivially).
 
 A code instance then supplies, per transversal gate, one finite check on generators.
-`FT/Tower/Transversal.lean`.
+`FT/Tower/Transversal.lean` (block GPP and GCP, done). MCP for a measurement read by a
+decoder correcting one error, with single faults flipping at most one outcome:
+`FT/Tower/Measurement.lean` (`Gadgets.meas_of_decoder`, done for `t = 1` and one block); the
+encoders of measured blocks: `FT/Tower/Tableau/MeasEnc.lean` (done). Not yet generic: the
+`IsLogical` field and well-formedness of transversal fragments (an instance still checks them
+by the kernel).
 
 ### 2c. Stabilizer semantics of fragments
 
@@ -115,14 +122,19 @@ by the soundness theorems. `FT/Tower/Reflect/*.lean`; `Reflect/Num.lean` is the 
   check; Steane error correction and verified preparation of `|0̄⟩`, `|+̄⟩` as functions of
   the two classical codes and of an encoding circuit, non-adaptive (verification outcomes
   enter the frame), with their fault tolerance reduced by 2a to a finite check per code.
-* A certificate: `structure Gadgets.Certificate` bundling the definitions and the decidable
-  checks of layers 2a to 2e, with
-  `Gadgets.Certificate.toleratesRate : … → ToleratesRate I (fun k => pauliModel (G.compile^[k] C₀)) p`.
+* A certificate: `structure Gadgets.Certificate` bundling the definitions and the
+  reduced checks of layers 2a to 2e, with
+  `Gadgets.Certificate.toleratesRate : … → ToleratesRate I (fun k => pauliModel (G.compile^[k] C₀)) p`
+  and `Gadgets.Certificate.totalVariationDistance_out_ideal_le`. Status: done
+  (`FT/Tower/Certificate.lean`, `t = 1`). Its fields `prep`, `frameLogical`, `tracked` are
+  still the `IsFT.prep`, `IsFrameLogical`, `IsTracked` statements (an instance proves them
+  through 2a and 2d). The CSS-family constructor is not built.
 
 ## Layer 4: instances
 
 One directory per code (`FT/Tower/Steane/`): the fragments, the certificate, the numerical
-threshold. The Steane instance is complete (`steane_toleratesRate`, no hypothesis). No lemma in an instance directory is about anything but the instance; a lemma
+threshold. The Steane instance is complete: `Steane.steaneCertificate : steane.Certificate`,
+and `steane_toleratesRate` is `steaneCertificate.toleratesRate` (no hypothesis). No lemma in an instance directory is about anything but the instance; a lemma
 that would apply to another code belongs to layer 2 or 3.
 
 ## Circuit types: one semantics, canonical middle layers

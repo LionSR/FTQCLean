@@ -13,13 +13,14 @@ transversal (`Steane.isTransversal_gate`), act on an input frame by the logical 
 `Steane.wAct` and return their ancillas untouched (`Steane.gate_action`), and track no frame
 from their records; the first two are finite checks evaluated by the kernel. Block-wise GPP and
 GCP (Gottesman, Definitions 10.10 and 10.11) are then the generic statement for transversal
-gadgets, `Gadgets.isBlockGPP_GCP_of_transversal`, with the preservation of the stabilizer space
-and of the normalizer by `Steane.wAct`.
+gadgets, `Gadgets.isBlockGPP_GCP_of_transversal`, applied through the certificate
+`Steane.steaneCertificate`, with the preservation of the stabilizer space and of the normalizer
+by `Steane.wAct`.
 
 ## Main statements
 
 * `FTQCLean.Tower.Steane.gate_action`: the fault-free action of a gate fragment.
-* `FTQCLean.Tower.Steane.steane_gate`: block-wise GPP and GCP of the gate gadgets.
+* `FTQCLean.Tower.Steane.isTransversal_gate`: the gate fragments are transversal.
 -/
 
 open Finset PauliFrame
@@ -60,15 +61,11 @@ theorem gateTrack_zero_of_gate (k : Kind) (hk : ¬k.IsMeas) (hk' : ¬k.IsPrep)
   rw [extendInl_zero, Frag.outFrame_zero_zero, restrictInl_zero, zero_add]
   cases k <;> first | exact absurd trivial hk | exact absurd trivial hk' | rfl
 
-/-- **Block-wise GPP and GCP of the gate gadgets** for `t = 1`, with the logical action
-`Steane.wAct`: the field `Gadgets.IsFT.gate`. -/
-theorem steane_gate (k : Kind) (hk : ¬k.IsMeas) (hk' : ¬k.IsPrep) :
-    IsBlockGPP (steane.gateGadget k) V 1 ∧ IsBlockGCP (steane.gateGadget k) V 1 (wAct k) :=
-  steane.isBlockGPP_GCP_of_transversal k V 1 (isTransversal_gate k hk hk')
-    (gateTrack_zero_of_gate k hk hk') (wActHom k)
-    (fun e => by
-      change restrictInl ((gateFrag k).outFrame (extendInl e) 0) = wAct k e
-      rw [(gate_action k hk hk' e).1, restrictInl_extendInl])
-    (fun _ he j => blockFrame_wAct_mem_V k he j) (fun _ he j => blockFrame_wAct_mem_dual k he j)
+/-- The fault-free action of a gate fragment on the frames of its blocks. -/
+theorem restrictInl_gate_action (k : Kind) (hk : ¬k.IsMeas) (hk' : ¬k.IsPrep)
+    (e : Symp (Fin k.arity × Fin 7) F2) :
+    restrictInl ((gateFrag k).outFrame (extendInl e) 0) = wActHom k e := by
+  change _ = wAct k e
+  rw [(gate_action k hk hk' e).1, restrictInl_extendInl]
 
 end FTQCLean.Tower.Steane

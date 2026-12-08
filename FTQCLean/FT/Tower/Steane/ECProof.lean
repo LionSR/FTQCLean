@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Steane.ECCheck
+import FTQCLean.FT.Tower.ErrorCorrection
 
 /-!
 # Fault tolerance of the error-correction fragment
@@ -12,24 +13,24 @@ The frame gadget of the error-correction fragment `FTQCLean.Tower.Steane.ecFrag`
 tracked frame `FTQCLean.Tower.Steane.ecTrack` satisfies ECRP and ECCP for the Steane code and
 `t = 1` (Gottesman, Definitions 10.16–10.18).
 
-The proof is a reduction to the finite checks of `FTQCLean.FT.Tower.Steane.ECCheck`. By
+The proof applies the single-fault reduction of the generic layer (`Frag.isFTEC_of_single`):
+the fragment leaves its input unchanged without faults (`Steane.ec_input`), the rule reads only
+syndromes (`Steane.ecTrack_flip_dual`), and the remaining cases (no fault or one fault, for each
+syndrome representative) reduce to the finite checks of `FTQCLean.FT.Tower.Steane.ECCheck`. By
 linearity of propagation, the output for the input error `e` and the faults `F` is
 `e + D + T(r(e) + R)`, where `D` and `R` are the final data error and the flip of the record
 caused by `F` alone, `r(e)` is the flip caused by `e` (its `X` part on the measurements of `A`,
 its `Z` part on those of `B`), and `T` is the correction computed from a record
 (`Steane.ecT`). The correction depends on the record only through the syndromes and classes
 of the measured blocks, which are additive; so it depends on `e` only through its two syndromes.
-Writing `e = n + c` with `n` in the normalizer and `c` the correction of weight at most one of
-the syndromes of `e`, ECRP reduces to the checked condition on `c + D + T(…)` for each of the
-64 syndrome pairs. For ECCP, `e = n + f + l` with `n ∈ V`, `f` of weight at most `r` and `l` the
-logical frame; at most one of `f` and `F` is nonzero, and the check states that `f + D + T(…)`
-is at most one error away from `V`. At most one fault means no fault or a single fault, and a
-single fault is one of the finitely many masks of its location (`Reflect.Num.exists_single`).
+The representatives of the 64 syndrome pairs are the corrections of weight at most one
+(`Steane.rep`); a single fault is one of the finitely many masks of its location
+(`Reflect.Num.exists_single`).
 
 ## Main statements
 
-* `FTQCLean.Tower.Steane.ecG_out`: the output of the error-correction gadget.
-* `FTQCLean.Tower.Steane.ecG_isFTEC`: ECRP and ECCP for `t = 1`.
+* `FTQCLean.Tower.Steane.ecOut_eq`: the output of the error-correction gadget.
+* `FTQCLean.Tower.Steane.ec_isFTEC`: ECRP and ECCP for `t = 1`.
 -/
 
 open Finset PauliFrame
@@ -146,17 +147,6 @@ theorem ecCorr_xor_mod (a c a0 b d b0 b1 : ℕ) (ha : a < 16) (hc : c < 16) (hb 
     ecCorr (a ^^^ c) a0 (b ^^^ d) b0 b1 = ecCorr (a ^^^ c % 8) a0 (b ^^^ d % 8) b0 b1 := by
   rw [← ecCorr_mod, ← ecCorr_mod (a ^^^ c % 8), xor_mod_eight _ _ ha hc, xor_mod_eight _ _ hb hd,
     xor_mod_eight _ _ ha (by omega), xor_mod_eight _ _ hb (by omega), Nat.mod_mod, Nat.mod_mod]
-
-/-! ### The gadget -/
-
-/-- The frame gadget of the error-correction fragment with the tracked frame `ecTrack`. -/
-def ecG : ECGadget (Fin 7) ecFrag.Branch where
-  out e φ := restrictInl (ecFrag.outFrame (extendInl e) φ.1) +
-    ecTrack 0 (ecFrag.flipIn (extendInl e) φ.1)
-  faults φ := ecFrag.nFaults φ.1
-
-theorem ecG_faults (φ : ecFrag.Branch) : ecG.faults φ = ecFrag.nFaults φ.1 := by
-  unfold ecG; dsimp only
 
 theorem length_run (ps : List (RawOp × (ℕ × ℕ))) (s : ℕ × ℕ) : (run ps s).2.length = ps.length := by
   rw [run_eq]; simp [length_bitsSpec]
@@ -291,29 +281,18 @@ theorem ec_input (e : Symp (Fin 7) F2) :
 def ecRec (F : ecFrag.Loc → Symp (Fin 7 ⊕ Fin 35) F2) : Fin ecOps.length → F2 :=
   ecFrag.flipIn 0 F
 
-/-- **The reduced data of a branch with at most one fault**: the final data error `(x, z)` and
-the classes read from the record of the faults alone, which vanish without a fault and pass the
-checks of `Steane.branchOK` with one fault. -/
-theorem ec_branch (F : ecFrag.Loc → Symp (Fin 7 ⊕ Fin 35) F2) (hAdm : ecFrag.Adm univ F)
-    (hF : ecFrag.nFaults F ≤ 1) :
+/-- **The reduced data of a single fault**: the final data error `(x, z)` and the classes read
+from the record of the fault alone, which pass the checks of `Steane.branchOK`. -/
+theorem ec_single (l : ecFrag.Loc) (p : Symp (Fin 7 ⊕ Fin 35) F2)
+    (hs : Symp.support p ⊆ (ecFrag.op l).support) :
     ∃ x z a a0 b b0 b1 : ℕ, a < 16 ∧ b < 16 ∧
-      restrictInl (ecFrag.outFrame 0 F) = numB.dec (x, z) ∧
-      cls (strV (ecRec F) 53) = a ∧ cls (strV (ecRec F) 39) = a0 ∧
-      cls (strV (ecRec F) 143) = b ∧ cls (strV (ecRec F) 99) = b0 ∧
-      cls (strV (ecRec F) 129) = b1 ∧
-      ((F = 0 ∧ x = 0 ∧ z = 0 ∧ a = 0 ∧ a0 = 0 ∧ b = 0 ∧ b0 = 0 ∧ b1 = 0) ∨
-        (ecFrag.nFaults F = 1 ∧ ecrpOK true x z a a0 b b0 b1 = true ∧
-          eccpOK x z a a0 b b0 b1 = true)) := by
-  rcases Frag.eq_zero_or_single_of_nFaults_le_one ecFrag F hF with h0 | ⟨l, hl, hne⟩
-  · subst h0
-    refine ⟨0, 0, 0, 0, 0, 0, 0, by norm_num, by norm_num,
-      by simp [Frag.outFrame_zero_zero, restrictInl_zero], ?_, ?_, ?_, ?_, ?_,
-      Or.inl ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩⟩ <;>
-      rw [ecRec, Frag.flipIn_zero_zero] <;> exact (congrArg cls (strV_zero _)).trans cls_zero
-  obtain ⟨m, hm, hmF⟩ := numE.exists_single ecOps valid_ecOps l (F l) (hAdm.2 l)
-  have hFi : ∀ i : Fin ecOps.length, F i = numE.dec (single l.val m i.val) := fun i => by
-    rw [hl]; exact hmF i
-  obtain ⟨hs1, hs2⟩ := ec_sim (single l.val m) F hFi (0, 0)
+      restrictInl (ecFrag.outFrame 0 (Pi.single l p)) = numB.dec (x, z) ∧
+      cls (strV (ecRec (Pi.single l p)) 53) = a ∧ cls (strV (ecRec (Pi.single l p)) 39) = a0 ∧
+      cls (strV (ecRec (Pi.single l p)) 143) = b ∧ cls (strV (ecRec (Pi.single l p)) 99) = b0 ∧
+      cls (strV (ecRec (Pi.single l p)) 129) = b1 ∧
+      ecrpOK true x z a a0 b b0 b1 = true ∧ eccpOK x z a a0 b b0 b1 = true := by
+  obtain ⟨m, hm, hFi⟩ := numE.exists_single ecOps valid_ecOps l p hs
+  obtain ⟨hs1, hs2⟩ := ec_sim (single l.val m) _ hFi (0, 0)
   rw [Num.dec_zero] at hs1 hs2
   have hb := branchOK_ec l.val (lt_of_lt_of_eq (l.isLt : l.val < ecOps.length) length_ecOps) m
     (by rw [List.getD_eq_getElem _ _ l.isLt]; exact hm)
@@ -323,12 +302,11 @@ theorem ec_branch (F : ecFrag.Loc → Symp (Fin 7 ⊕ Fin 35) F2) (hAdm : ecFrag
   obtain ⟨⟨x, z⟩, bs⟩ := r
   simp only [branchOK, force_eq, Bool.and_eq_true] at hb
   have hc := fun start (hs : start + 7 ≤ 150) =>
-    cls_strV_of (ecFrag.flipIn 0 F) bs hlen hs2 start hs
-  refine ⟨x, z, _, _, _, _, _, clsAt_lt _ _, clsAt_lt _ _, ?_, hc 53 (by norm_num),
-    hc 39 (by norm_num), hc 143 (by norm_num), hc 99 (by norm_num), hc 129 (by norm_num),
-    Or.inr ⟨?_, hb.1, hb.2⟩⟩
-  · rw [hs1, restrictInl_numE_dec]
-  · rw [hl]; exact Frag.nFaults_single _ l (F l) hne
+    cls_strV_of (ecFrag.flipIn 0 (Pi.single l p)) bs hlen hs2 start hs
+  exact ⟨x, z, _, _, _, _, _, clsAt_lt _ _, clsAt_lt _ _,
+    (congrArg restrictInl hs1).trans (restrictInl_numE_dec _),
+    hc 53 (by norm_num), hc 39 (by norm_num), hc 143 (by norm_num), hc 99 (by norm_num),
+    hc 129 (by norm_num), hb.1, hb.2⟩
 
 /-! ### The output of the gadget -/
 
@@ -341,18 +319,17 @@ theorem ecTrack_zero (ρ : Fin ecOps.length → F2) : ecTrack 0 ρ = ecT ρ := b
 
 /-- **The output of the error-correction gadget**: the input, the final data error of the faults,
 and the correction read from the record of the input error and the faults. -/
-theorem ecG_out (e : Symp (Fin 7) F2) (φ : ecFrag.Branch) :
-    ecG.out e φ =
-      e + restrictInl (ecFrag.outFrame 0 φ.1) + ecT (rinE e + ecRec φ.1) := by
-  have h1 := ecFrag.outFrame_add (extendInl e) 0 0 φ.1
-  have h2 := ecFrag.flipIn_add (extendInl e) 0 0 φ.1
+theorem ecOut_eq' (e : Symp (Fin 7) F2) (F : ecFrag.Loc → Symp (Fin 7 ⊕ Fin 35) F2) :
+    ecFrag.ecOut (ecTrack 0) e F =
+      e + restrictInl (ecFrag.outFrame 0 F) + ecT (rinE e + ecRec F) := by
+  have h1 := ecFrag.outFrame_add (extendInl e) 0 0 F
+  have h2 := ecFrag.flipIn_add (extendInl e) 0 0 F
   rw [add_zero, zero_add] at h1 h2
-  have h3 : @Eq (Fin ecOps.length → F2) (ecFrag.flipIn (extendInl e) φ.1)
-      (rinE e + ecRec φ.1) := by
+  have h3 : @Eq (Fin ecOps.length → F2) (ecFrag.flipIn (extendInl e) F) (rinE e + ecRec F) := by
     funext m
     exact (congrFun h2 m).trans (by rw [Pi.add_apply, (ec_input e).2]; rfl)
-  unfold ecG
-  dsimp only
+  change restrictInl (ecFrag.outFrame (extendInl e) F) + ecTrack 0 (ecFrag.flipIn (extendInl e) F) =
+    _
   rw [h1, restrictInl_add, (ec_input e).1, h3, ecTrack_zero]
 
 theorem ecT_rinE_add (e : Symp (Fin 7) F2) (ρ : Fin ecOps.length → F2) :
@@ -362,20 +339,33 @@ theorem ecT_rinE_add (e : Symp (Fin 7) F2) (ρ : Fin ecOps.length → F2) :
     strV_rinE_zero e 39 (Or.inl (by norm_num)), strV_rinE_zero e 99 (Or.inr (by norm_num)),
     strV_rinE_zero e 129 (Or.inr (by norm_num)), cls_zero, Nat.zero_xor]
 
-/-- The output of the gadget in terms of the reduced data of the branch and the syndromes of
+/-- The output of the gadget in terms of the reduced data of the faults and the syndromes of
 the input. -/
-theorem ecG_out_eq (e : Symp (Fin 7) F2) (φ : ecFrag.Branch) (x z a a0 b b0 b1 : ℕ)
-    (ha : a < 16) (hb : b < 16)
-    (hD : restrictInl (ecFrag.outFrame 0 φ.1) = numB.dec (x, z))
-    (h53 : cls (strV (ecRec φ.1) 53) = a) (h39 : cls (strV (ecRec φ.1) 39) = a0)
-    (h143 : cls (strV (ecRec φ.1) 143) = b) (h99 : cls (strV (ecRec φ.1) 99) = b0)
-    (h129 : cls (strV (ecRec φ.1) 129) = b1) :
-    ecG.out e φ = e + numB.dec
+theorem ecOut_eq (e : Symp (Fin 7) F2) (F : ecFrag.Loc → Symp (Fin 7 ⊕ Fin 35) F2)
+    (x z a a0 b b0 b1 : ℕ) (ha : a < 16) (hb : b < 16)
+    (hD : restrictInl (ecFrag.outFrame 0 F) = numB.dec (x, z))
+    (h53 : cls (strV (ecRec F) 53) = a) (h39 : cls (strV (ecRec F) 39) = a0)
+    (h143 : cls (strV (ecRec F) 143) = b) (h99 : cls (strV (ecRec F) 99) = b0)
+    (h129 : cls (strV (ecRec F) 129) = b1) :
+    ecFrag.ecOut (ecTrack 0) e F = e + numB.dec
       (x ^^^ (ecCorr (a ^^^ cls (Symp.x e) % 8) a0 (b ^^^ cls (Symp.z e) % 8) b0 b1).1,
         z ^^^ (ecCorr (a ^^^ cls (Symp.x e) % 8) a0 (b ^^^ cls (Symp.z e) % 8) b0 b1).2) := by
-  rw [ecG_out, ecT_rinE_add, hD, h53, h39, h143, h99, h129, add_assoc, numB_dec_add,
+  rw [ecOut_eq', ecT_rinE_add, hD, h53, h39, h143, h99, h129, add_assoc, numB_dec_add,
     Nat.xor_comm (cls (Symp.x e)), Nat.xor_comm (cls (Symp.z e)),
     ecCorr_xor_mod _ _ _ _ _ _ _ ha (cls_lt _) hb (cls_lt _)]
+
+/-- The output of the gadget without fault. -/
+theorem ecOut_zero_eq (e : Symp (Fin 7) F2) :
+    ecFrag.ecOut (ecTrack 0) e 0 = e + numB.dec
+      ((ecCorr (cls (Symp.x e) % 8) 0 (cls (Symp.z e) % 8) 0 0).1,
+        (ecCorr (cls (Symp.x e) % 8) 0 (cls (Symp.z e) % 8) 0 0).2) := by
+  have hr : ecRec 0 = 0 := Frag.flipIn_zero_zero _
+  have h0 : ∀ start, cls (strV (ecRec 0) start) = 0 := fun start => by
+    rw [hr, strV_zero, cls_zero]
+  rw [ecOut_eq e 0 0 0 0 0 0 0 0 (by norm_num) (by norm_num)
+    (by rw [Frag.outFrame_zero_zero, restrictInl_zero, Num.dec_zero]) (h0 _) (h0 _) (h0 _) (h0 _)
+    (h0 _)]
+  simp only [Nat.zero_xor]
 
 theorem ecCorr_fst (a a0 b b' b0 b1 : ℕ) :
     (ecCorr a a0 b b0 b1).1 = (ecCorr a a0 b' b0 b1).1 := rfl
@@ -391,94 +381,97 @@ theorem cls_numB_x (s : ℕ × ℕ) : cls (Symp.x (numB.dec s)) = clsOf s.1.test
 theorem cls_numB_z (s : ℕ × ℕ) : cls (Symp.z (numB.dec s)) = clsOf s.2.testBit := by
   rw [z_numB_dec, cls_vec7]
 
-/-! ### ECRP and ECCP -/
+/-! ### The hypotheses of the single-fault reduction -/
+
+/-- The rule does not see the flip of an element of the normalizer: it reads only the syndromes
+of the input block. -/
+theorem ecTrack_flip_dual {n : Symp (Fin 7) F2} (hn : n ∈ Symp.dual V) (ρ : ecFrag.Loc → F2) :
+    ecTrack 0 (ecFrag.flipIn (extendInl n) 0 + ρ) = ecTrack 0 ρ := by
+  have hn' := (mem_dualV_iff n).1 hn
+  have h : ∀ ρ' : Fin ecOps.length → F2, ecTrack 0 (rinE n + ρ') = ecTrack 0 ρ' := fun ρ' => by
+    rw [ecTrack_zero, ecTrack_zero, ecT_rinE_add, ecT,
+      Nat.xor_comm (cls (Symp.x n)), Nat.xor_comm (cls (Symp.z n)),
+      ecCorr_xor_mod _ _ _ _ _ _ _ (cls_lt _) (cls_lt _) (cls_lt _) (cls_lt _), hn'.1, hn'.2,
+      Nat.xor_zero, Nat.xor_zero]
+  have e2 : (ecFrag.flipIn (extendInl n) 0 : Fin ecOps.length → F2) = rinE n := (ec_input n).2
+  exact (congrArg (fun x : Fin ecOps.length → F2 =>
+    ecTrack 0 (x + show Fin ecOps.length → F2 from ρ)) e2).trans (h ρ)
+
+/-- The representatives of the syndromes: the correction of weight at most one of a pair of
+Hamming syndromes. -/
+def rep (s : Fin 8 × Fin 8) : Symp (Fin 7) F2 := numB.dec (decN s.1, decN s.2)
+
+theorem exists_rep (e : Symp (Fin 7) F2) : ∃ s, e + rep s ∈ Symp.dual V :=
+  ⟨(⟨cls (Symp.x e) % 8, Nat.mod_lt _ (by norm_num)⟩, ⟨cls (Symp.z e) % 8,
+    Nat.mod_lt _ (by norm_num)⟩), by
+      simpa only [rep, decN_mod] using add_rep_mem_dual e⟩
+
+theorem cls_rep_x (s : Fin 8 × Fin 8) : cls (Symp.x (rep s)) % 8 = s.1 := by
+  rw [rep, cls_numB_x, clsOf_decN, Nat.mod_eq_of_lt s.1.isLt]
+
+theorem cls_rep_z (s : Fin 8 × Fin 8) : cls (Symp.z (rep s)) % 8 = s.2 := by
+  rw [rep, cls_numB_z, clsOf_decN, Nat.mod_eq_of_lt s.2.isLt]
 
 set_option maxRecDepth 20000 in
-/-- **ECRP** for the error-correction gadget and `t = 1`. -/
-theorem ecG_ecrp : ecG.IsECRP V 1 := by
-  intro e φ hφ
-  obtain ⟨x, z, a, a0, b, b0, b1, ha, hb, hD, h53, h39, h143, h99, h129, hcase⟩ :=
-    ec_branch φ.1 φ.2 hφ
-  rw [ecG_out_eq e φ x z a a0 b b0 b1 ha hb hD h53 h39 h143 h99 h129]
-  set c := numB.dec (decN (cls (Symp.x e)), decN (cls (Symp.z e))) with hc
-  have split : ∀ w : Symp (Fin 7) F2, e + w = (e + c) + (c + w) := fun w => by
-    rw [show e + c + (c + w) = e + (c + c) + w by abel, symp_add_self, add_zero]
-  rw [split]
-  rw [add_comm (e + c)]
-  refine PassesFilter.add_mem_dual ?_ (add_rep_mem_dual e)
-  rw [hc, numB_dec_add, ← decN_mod (cls (Symp.x e)), ← decN_mod (cls (Symp.z e)),
-    ecCorr_fst _ _ _ b, ecCorr_snd _ a]
-  have hx8 := Nat.mod_lt (cls (Symp.x e)) (by norm_num : 0 < 8)
-  have hz8 := Nat.mod_lt (cls (Symp.z e)) (by norm_num : 0 < 8)
-  generalize cls (Symp.x e) % 8 = sx at hx8 ⊢
-  generalize cls (Symp.z e) % 8 = sz at hz8 ⊢
-  rcases hcase with ⟨hF0, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨h1, hk, -⟩
-  · have hk := (Bool.and_eq_true _ _).mp ecSmallCheck_eq |>.1
-    simp only [ecrpOK, List.all_eq_true, List.mem_range, force_eq, Bool.false_eq_true,
-      ↓reduceIte, Bool.and_eq_true, beq_iff_eq] at hk
-    obtain ⟨hx, hz⟩ := hk sx hx8 sz hz8
-    have hφ0 : ecG.faults φ = 0 := by
-      rw [ecG_faults, hF0, Frag.nFaults_zero]
-    rw [hφ0]
-    apply passesFilter_zero_of
-    · rw [cls_numB_x]; simpa [Nat.xor_zero, Nat.zero_xor] using hx
-    · rw [cls_numB_z]; simpa [Nat.xor_zero, Nat.zero_xor] using hz
-  · simp only [ecrpOK, List.all_eq_true, List.mem_range, force_eq, ↓reduceIte] at hk
-    have hφ1 : ecG.faults φ = 1 := by rw [ecG_faults, h1]
-    rw [hφ1]
-    apply passesFilter_one_of
-    rw [cls_numB_x, cls_numB_z]
-    simpa [Nat.xor_assoc] using hk sx hx8 sz hz8
-
-theorem mod_eight_eq_of_xor (p q s : ℕ) (hp : p < 16) (hq : q < 16) (hs : s < 16)
-    (h : p ^^^ q ^^^ s = 0) (hs8 : s % 8 = 0) : p % 8 = q % 8 := by
-  have key : ∀ p < 16, ∀ q < 16, ∀ s < 16, p ^^^ q ^^^ s = 0 → s % 8 = 0 → p % 8 = q % 8 := by
-    decide +kernel
-  exact key p hp q hq s hs h hs8
+/-- ECRP without fault, for every syndrome. -/
+theorem ec_rp0 (s : Fin 8 × Fin 8) : PassesFilter V 0 (ecFrag.ecOut (ecTrack 0) (rep s) 0) := by
+  rw [ecOut_zero_eq, cls_rep_x, cls_rep_z, rep, numB_dec_add]
+  have hk := (Bool.and_eq_true _ _).mp ecSmallCheck_eq |>.1
+  simp only [ecrpOK, List.all_eq_true, List.mem_range, force_eq, Bool.false_eq_true,
+    ↓reduceIte, Bool.and_eq_true, beq_iff_eq] at hk
+  obtain ⟨hx, hz⟩ := hk s.1 s.1.isLt s.2 s.2.isLt
+  apply passesFilter_zero_of
+  · rw [cls_numB_x, ecCorr_fst _ _ _ 0]; simpa [Nat.xor_zero, Nat.zero_xor] using hx
+  · rw [cls_numB_z, ecCorr_snd _ 0]; simpa [Nat.xor_zero, Nat.zero_xor] using hz
 
 set_option maxRecDepth 20000 in
-/-- **ECCP** for the error-correction gadget and `t = 1`. -/
-theorem ecG_eccp : ecG.IsECCP V 1 := by
-  intro r e l φ hl ⟨f, hf, hn⟩ hr
-  rw [ecG_faults] at hr
-  obtain ⟨x, z, a, a0, b, b0, b1, ha, hb, hD, h53, h39, h143, h99, h129, hcase⟩ :=
-    ec_branch φ.1 φ.2 (by omega)
-  rw [ecG_out_eq e φ x z a a0 b b0 b1 ha hb hD h53 h39 h143 h99 h129]
-  have hn' := (mem_V_iff _).mp hn
-  rw [mem_dualV_iff] at hl
-  simp only [map_add, cls_add] at hn'
-  rw [mod_eight_eq_of_xor _ _ _ (cls_lt _) (cls_lt _) (cls_lt _) hn'.1 hl.1,
-    mod_eight_eq_of_xor _ _ _ (cls_lt _) (cls_lt _) (cls_lt _) hn'.2 hl.2]
-  have fin : ∀ X fm : ℕ × ℕ, f = numB.dec fm →
-      inW1V (clsOf (fm.1 ^^^ X.1).testBit) (clsOf (fm.2 ^^^ X.2).testBit) = true →
-      Decodes V 1 (e + numB.dec X) l := by
-    intro X fm hfm hw
-    obtain ⟨g, hg, hgV⟩ := exists_add_mem_V_of (f + numB.dec X)
-      (by rw [hfm, numB_dec_add, cls_numB_x, cls_numB_z]; exact hw)
-    refine ⟨g, hg, ?_⟩
-    have e1 : e + numB.dec X + g + l = (e + f + l) + (f + numB.dec X + g) := by
-      rw [show (e + f + l) + (f + numB.dec X + g) = e + (f + f) + numB.dec X + g + l by abel,
-        symp_add_self, add_zero]
-    rw [e1]
-    exact V.add_mem hn hgV
-  rcases hcase with ⟨hF0, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨h1, -, hk⟩
-  · have hr1 : r ≤ 1 := by rw [hF0, Frag.nFaults_zero] at hr; omega
-    obtain ⟨i, hi, a', b', rfl⟩ := exists_mask_of_weight_le_one f (hf.trans hr1)
-    refine fin _ _ rfl ?_
-    have hs := ((Bool.and_eq_true _ _).mp ecSmallCheck_eq).2
-    simp only [List.all_eq_true, List.mem_range, List.mem_cons, List.not_mem_nil,
-      or_false] at hs
-    have h := hs i hi a' (by cases a' <;> simp) b' (by cases b' <;> simp)
-    simpa only [cls_numB_x, cls_numB_z, Nat.zero_xor, ecCorr_mod] using h
-  · have hr0 : r = 0 := by omega
-    subst hr0
-    have hf0 : f = 0 := Symp.weight_eq_zero.mp (Nat.le_zero.mp hf)
-    subst hf0
-    refine fin _ (0, 0) (by rw [Num.dec_zero]) ?_
-    simpa only [map_zero, cls_zero, Nat.zero_mod, Nat.xor_zero, Nat.zero_xor, eccpOK] using hk
+/-- ECRP with one fault, for every syndrome. -/
+theorem ec_rp1 (s : Fin 8 × Fin 8) (l : ecFrag.Loc) (p : Symp (Fin 7 ⊕ Fin 35) F2)
+    (hs : Symp.support p ⊆ (ecFrag.op l).support) :
+    PassesFilter V 1 (ecFrag.ecOut (ecTrack 0) (rep s) (Pi.single l p)) := by
+  obtain ⟨x, z, a, a0, b, b0, b1, ha, hb, hD, h53, h39, h143, h99, h129, hk, -⟩ :=
+    ec_single l p hs
+  rw [ecOut_eq _ _ x z a a0 b b0 b1 ha hb hD h53 h39 h143 h99 h129, cls_rep_x, cls_rep_z, rep,
+    numB_dec_add, ecCorr_fst _ _ _ b, ecCorr_snd _ a]
+  simp only [ecrpOK, List.all_eq_true, List.mem_range, force_eq, ↓reduceIte] at hk
+  apply passesFilter_one_of
+  rw [cls_numB_x, cls_numB_z]
+  simpa [Nat.xor_assoc] using hk s.1 s.1.isLt s.2 s.2.isLt
+
+theorem exists_add_mem_V_of_inW1V (X : ℕ × ℕ)
+    (hw : inW1V (clsOf X.1.testBit) (clsOf X.2.testBit) = true) :
+    ∃ g, Symp.weight g ≤ 1 ∧ numB.dec X + g ∈ V :=
+  exists_add_mem_V_of _ (by rw [cls_numB_x, cls_numB_z]; exact hw)
+
+set_option maxRecDepth 20000 in
+/-- ECCP without fault, for every input error of weight at most one. -/
+theorem ec_cp0 (f : Symp (Fin 7) F2) (hf : Symp.weight f ≤ 1) :
+    ∃ g, Symp.weight g ≤ 1 ∧ ecFrag.ecOut (ecTrack 0) f 0 + g ∈ V := by
+  obtain ⟨i, hi, a', b', rfl⟩ := exists_mask_of_weight_le_one f hf
+  rw [ecOut_zero_eq, numB_dec_add]
+  refine exists_add_mem_V_of_inW1V _ ?_
+  have hs := ((Bool.and_eq_true _ _).mp ecSmallCheck_eq).2
+  simp only [List.all_eq_true, List.mem_range, List.mem_cons, List.not_mem_nil,
+    or_false] at hs
+  have h := hs i hi a' (by cases a' <;> simp) b' (by cases b' <;> simp)
+  simpa only [cls_numB_x, cls_numB_z, Nat.zero_xor, ecCorr_mod] using h
+
+/-- ECCP with one fault and no input error. -/
+theorem ec_cp1 (l : ecFrag.Loc) (p : Symp (Fin 7 ⊕ Fin 35) F2)
+    (hs : Symp.support p ⊆ (ecFrag.op l).support) :
+    ∃ g, Symp.weight g ≤ 1 ∧ ecFrag.ecOut (ecTrack 0) 0 (Pi.single l p) + g ∈ V := by
+  obtain ⟨x, z, a, a0, b, b0, b1, ha, hb, hD, h53, h39, h143, h99, h129, -, hk⟩ :=
+    ec_single l p hs
+  rw [ecOut_eq _ _ x z a a0 b b0 b1 ha hb hD h53 h39 h143 h99 h129, zero_add]
+  refine exists_add_mem_V_of_inW1V _ ?_
+  simpa only [map_zero, cls_zero, Nat.zero_mod, Nat.xor_zero, eccpOK] using hk
 
 /-- **The error-correction gadget is fault tolerant** for the Steane code and `t = 1`: ECRP
-and ECCP (Gottesman, Definitions 10.16–10.18). -/
-theorem ecG_isFTEC : ecG.IsFTEC V 1 := ⟨ecG_ecrp, ecG_eccp⟩
+and ECCP (Gottesman, Definitions 10.16–10.18), by the single-fault reduction
+`Frag.isFTEC_of_single`. -/
+theorem ec_isFTEC : (ecFrag.ecGadget (ecTrack 0)).IsFTEC V 1 :=
+  Frag.isFTEC_of_single Steane713.code.hat_le_dual (fun e => (ec_input e).1)
+    (fun _ hn ρ => ecTrack_flip_dual hn ρ) rep exists_rep ec_rp0
+    (fun s l p _ hs => ec_rp1 s l p hs) ec_cp0 (fun l p _ hs => ec_cp1 l p hs)
 
 end FTQCLean.Tower.Steane
