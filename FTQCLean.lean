@@ -2,6 +2,7 @@ import FTQCLean.Binary.F2
 import FTQCLean.Circuit.Dem
 import FTQCLean.Circuit.KrausMarginals
 import FTQCLean.Circuit.Loss
+import FTQCLean.Circuit.ReversibleArithmetic
 import FTQCLean.Classical.Bounds
 import FTQCLean.Classical.Certificate
 import FTQCLean.Classical.Code
@@ -51,7 +52,11 @@ import FTQCLean.Codes.Quantum.ToricSpacetimePauliDecoding
 import FTQCLean.Codes.Quantum.TransversalCCZ
 import FTQCLean.Codes.Quantum.TransversalInstances
 import FTQCLean.FT.AFT
+import FTQCLean.FT.AharonovBenOr.CoherentDegreeReduction
 import FTQCLean.FT.AharonovBenOr.CoherentRate
+import FTQCLean.FT.AharonovBenOr.OpeningFaults
+import FTQCLean.FT.AharonovBenOr.PolynomialErasure
+import FTQCLean.FT.AharonovBenOr.PolynomialToffoli
 import FTQCLean.FT.AharonovBenOr.ProbabilisticSimulation
 import FTQCLean.FT.AharonovBenOr.SpreadBudget
 import FTQCLean.FT.Counting.BadFamily
