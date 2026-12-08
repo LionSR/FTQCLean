@@ -30,16 +30,6 @@ namespace FeedbackGate
 
 variable {S : Type} [DecidableEq S]
 
-/-- Every input/output port of this physical gate, including its controls. -/
-def ports : FeedbackGate S p → Finset S
-  | .shift t _ => {t}
-  | .sum c t _ => {c, t}
-  | .multiplyAdd l r t _ _ _ => {l, r, t}
-
-omit [Fact p.Prime] in
-theorem target_mem_ports (g : FeedbackGate S p) : g.target ∈ g.ports := by
-  cases g <;> simp [ports, target]
-
 private theorem offset_eq_on_ports (g : FeedbackGate S p) {x y : S → ZMod p}
     (h : ∀ s ∈ g.ports, x s = y s) : g.offset x = g.offset y := by
   cases g with

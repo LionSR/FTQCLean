@@ -340,7 +340,8 @@ def Fault.onCoordinate {C D : Set Word} (fault : Fault p C D) (i : I) : Prop :=
   | .predicate j _ => i = j
   | .swap loc => loc.gate.ports ⊆ ElementarySwap.cell i
 
-private noncomputable def predicateWithFault (C D : Set Word) (j : I)
+/-- The physical private bank with exactly one compiler gate replaced. -/
+noncomputable def predicateWithFault (C D : Set Word) (j : I)
     (loc : PredicateCut p C D) : Matrix (Bank I p) (Bank I p) ℂ :=
   Matrix.piKronecker fun i =>
     if i = j then
@@ -422,6 +423,18 @@ elementary replacement, keeping the other outputs including scratch. -/
 noncomputable def branch (C D : Set Word) (fault : Fault p C D) (f : Word) :
     Matrix Work (Input R I p) ℂ :=
   projectReport p f * unrecorded p C D fault
+
+/-- Install a physical swap program on the first, spare, flag and
+scratch wires. The projective report, paired predicate and entire
+generated bank are the same as in the factory. -/
+noncomputable def swapBranchWithProgram (C D : Set Word) (V : Matrix Basis Basis ℂ)
+    (f : Word) : Matrix Work (Input R I p) ℂ :=
+  projectReport p f * (workOp p V *
+    (Matrix.basisInclusion (appendScratch p) * byBank p (PairedReplacement.predicateBank p C D)))
+
+theorem branch_swap_eq_program (C D : Set Word) (loc : SwapCut (I := I) p) (f : Word) :
+    branch (R := R) p C D (.swap loc) f =
+      swapBranchWithProgram p C D (eval loc.after * loc.replacement * eval loc.before) f := rfl
 
 private theorem local_factor (C D : Set Word) (fault : Fault p C D) (a : Word → ℂ)
     (η : R → Probe I p → Word → ℂ)

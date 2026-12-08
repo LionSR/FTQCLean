@@ -256,6 +256,14 @@ theorem addressedSteps_length (coords : List I) :
     (addressedSteps p coords).length = 11 * coords.length := by
   rw [addressedSteps, List.length_map, steps_length]
 
+/-- The private scratch is used by the first multiply-add in its cell. -/
+theorem addressedSteps_touches_scratch (coords : List I) (i : I) (hi : i ∈ coords) :
+    ∃ g ∈ addressedSteps p coords, (i, none) ∈ g.ports := by
+  let g := productAt p i flag first scratch (by decide) (by decide) (by decide)
+  refine ⟨g.addressed p, List.mem_map.mpr ⟨g, ?_, rfl⟩, ?_⟩
+  · exact List.mem_flatMap.mpr ⟨i, hi, by simp [cellSteps, g]⟩
+  · simp [g, productAt, GateSpec.addressed, FeedbackGate.addressed, FeedbackGate.ports, scratch]
+
 /-- Physical region of one coordinate, including its private scratch. -/
 def cell (i : I) : Finset (Site I) := Finset.univ.filter (fun s => s.1 = i)
 
