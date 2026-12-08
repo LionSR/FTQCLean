@@ -33,6 +33,7 @@ import FTQCLean.Codes.Classical.HammingGF4
 import FTQCLean.Codes.Classical.Small
 import FTQCLean.Codes.Quantum.ReedMuller
 import FTQCLean.Codes.Quantum.Small
+import FTQCLean.Codes.Quantum.SurfaceCodes
 import FTQCLean.Codes.Quantum.ToricMatching
 import FTQCLean.Codes.Quantum.TransversalCCZ
 import FTQCLean.Codes.Quantum.TransversalInstances
@@ -43,6 +44,7 @@ import FTQCLean.FT.EastinKnill
 import FTQCLean.FT.FowlerThreshold
 import FTQCLean.FT.Gadgets
 import FTQCLean.FT.GateTeleportation
+import FTQCLean.FT.LatticeSurgery
 import FTQCLean.FT.Location.Basic
 import FTQCLean.FT.Location.FaultExpansion
 import FTQCLean.FT.Location.Kind
@@ -53,7 +55,9 @@ import FTQCLean.FT.Threshold.LevelReduction
 import FTQCLean.FT.Threshold.NoisyCircuit
 import FTQCLean.FT.Threshold.StarCorrect
 import FTQCLean.FT.Threshold.Threshold
+import FTQCLean.FT.ThresholdTheorem
 import FTQCLean.FT.Transversal
+import FTQCLean.FT.Universality
 import FTQCLean.ForMathlib.Coding.Hamming
 import FTQCLean.ForMathlib.Coding.RankCertificate
 import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
@@ -73,6 +77,7 @@ import FTQCLean.ForMathlib.Symplectic.Basic
 import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.ForMathlib.Symplectic.Counting
 import FTQCLean.Machine.AtomArray
+import FTQCLean.Machine.Schedule
 import FTQCLean.Pauli.Basic
 import FTQCLean.Pauli.Hermitian
 import FTQCLean.Pauli.Image
@@ -106,6 +111,7 @@ import FTQCLean.Quantum.Code.Singleton
 import FTQCLean.Quantum.Register.Basic
 import FTQCLean.Quantum.Register.Support
 import FTQCLean.Semantics.CircuitBridge
+import FTQCLean.Semantics.LossSemantics
 import FTQCLean.Stabilizer.Basic
 import FTQCLean.Stabilizer.BivariateBicycle
 import FTQCLean.Stabilizer.Bounds
