@@ -1,0 +1,65 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\setlength{\emergencystretch}{15pt}
+
+\title{The complementary polynomial-code recovery half with one extraction fault}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+The complementary half uses the coordinate weights of published
+\S4.5, equation (4.6), and the recovery schedule of
+\S\S4.10--4.12~\cite{abo}. The data is Fourier rotated, passed through
+the repeated copy and private-report schedule, and rotated back.
+The inverse acts on the designated data coordinates of the actual
+output layout. Reserve, records, workspace, and any reference are
+spectators. In particular selection of a fixed raw record commutes
+with the inverse rotation.
+
+With the positive Fourier character and the convention that
+\(X^a Z^z\) phases the input before translation, the inverse acts as
+\[
+  U^\dagger X^a Z^z U =
+  \chi(-z\mathbin{\cdot}a) X^{z/c} Z^{-ca},
+\]
+where division and multiplication by the nonzero weights \(c\) are
+coordinatewise. This exact coefficient transports each term of the
+retained Weyl span of a two-port copy-SUM replacement. At block length
+\(3d+1\), the published weights take any degree-\(d\) encoded
+logical/reference ket to the degree-\(2d\) evaluation code. The supplied
+degree-\(d\) zero-label target rotates to the uniform target over that
+code. The inverse applies only to the data after the compiled
+private reports and terminal gates.
+
+Let \(e,z\) be the incoming dit and phase words, and let \(q_X,q_Z\)
+be the classical correction radii. When the dit half is ideal, it
+uses \(\operatorname{wt}(e)\le q_X\). Its fixed raw coefficient,
+including zero, feeds the phase half. The faulty phase half needs
+\(\operatorname{wt}(z)+1\le q_Z\). When the extraction fault occurs
+in the dit half, its sufficient bound is
+\(\operatorname{wt}(e)+1\le q_X\). Its residual Weyl can add a phase
+at the same physical coordinate. The subsequent ideal phase half
+therefore still needs \(\operatorname{wt}(z)+1\le q_Z\).
+It removes the total phase and leaves only shifts at the fault
+coordinate. For the published degrees one may take \(q_X=d\) and
+\(q_Z=\lfloor d/2\rfloor\).
+
+These claims concern joint unnormalized amplitudes, including
+interference between contributions sharing a raw record. The ideal
+opposite half uses the supplied uniform target and exact reversible
+feedback. The noisy half uses supplied uniform repeated targets and
+a supplied basis reserve. The scope leaves fault-tolerant preparation
+of those resources, faults in the Fourier and feedback gates in the
+same combined schedule, and the general noisy recovery theorem open.
+
+\begin{thebibliography}{1}
+\bibitem{abo}
+D.~Aharonov and M.~Ben-Or.
+Fault-Tolerant Quantum Computation with Constant Error Rate.
+\emph{SIAM Journal on Computing}, 38(4):1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{Published paper},
+\S4.5 and \S\S4.10--4.12.
+\end{thebibliography}
+\end{document}

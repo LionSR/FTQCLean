@@ -86,6 +86,8 @@ import FTQCLean.FT.AharonovBenOr.CoordinateRecovery
 import FTQCLean.FT.AharonovBenOr.RepeatedExtraction
 import FTQCLean.FT.AharonovBenOr.PrivateReports
 import FTQCLean.FT.AharonovBenOr.JointExtractionFault
+import FTQCLean.FT.AharonovBenOr.JointPhaseExtractionFault
+import FTQCLean.FT.AharonovBenOr.JointRecoveryComposition
 import FTQCLean.FT.AharonovBenOr.PolynomialFourierDual
 import FTQCLean.FT.AharonovBenOr.PolynomialSyndromeCircuit
 import FTQCLean.FT.AharonovBenOr.PolynomialToffoli
