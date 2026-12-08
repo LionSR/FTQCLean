@@ -204,3 +204,9 @@ import FTQCLean.Stabilizer.Syndrome
 import FTQCLean.Symplectic.Basic
 import FTQCLean.Symplectic.Reindex
 import FTQCLean.Symplectic.Weight
+import FTQCLean.Cert.Checker
+import FTQCLean.Codes.Quantum.MagicFactories
+import FTQCLean.FT.ConstantOverhead
+import FTQCLean.Stabilizer.CWS
+import FTQCLean.Stabilizer.Floquet
+import FTQCLean.Stabilizer.Homological
