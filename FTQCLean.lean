@@ -48,6 +48,7 @@ import FTQCLean.FT.Noise.LocalStochastic
 import FTQCLean.FT.Threshold.LevelReduction
 import FTQCLean.FT.Threshold.NoisyCircuit
 import FTQCLean.FT.Threshold.StarCorrect
+import FTQCLean.FT.Threshold.SteaneVerification
 import FTQCLean.FT.Threshold.Threshold
 import FTQCLean.FT.Transversal
 import FTQCLean.ForMathlib.Coding.Hamming
