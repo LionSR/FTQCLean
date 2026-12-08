@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Threshold.ExRecCounting
 import FTQCLean.FT.Threshold.ExRecStrip
 import FTQCLean.FT.Threshold.LevelReduction
 
@@ -26,17 +27,9 @@ fault set and the region retained by the actual backward scan. -/
 theorem owned_witness (Φ : Finset (Site E G n)) :
     ∃ g : Fin n → Finset (Site E G n),
       (∀ i ∈ bad Φ, g i ⊆ Φ ∩ region i (nextIn (bad Φ) i) ∧ (g i).card = 2) ∧
-      ∀ i ∈ bad Φ, ∀ j ∈ bad Φ, i ≠ j → Disjoint (g i) (g j) := by
-  classical
-  have pair (i : Fin n) (hi : i ∈ bad Φ) :
-      ∃ S ⊆ Φ ∩ region i (nextIn (bad Φ) i), S.card = 2 :=
-    exists_subset_card_eq ((flag_rule Φ i).mp hi)
-  let g (i : Fin n) := if hi : i ∈ bad Φ then (pair i hi).choose else ∅
-  have spec (i : Fin n) (hi : i ∈ bad Φ) :
-      g i ⊆ Φ ∩ region i (nextIn (bad Φ) i) ∧ (g i).card = 2 := by
-    simpa only [g, dite_eq_left hi] using (pair i hi).choose_spec
-  exact ⟨g, spec, fun i hi j hj hne => (regions_disjoint (bad Φ) hi hj hne).mono
-    ((spec i hi).1.trans inter_subset_right) ((spec j hj).1.trans inter_subset_right)⟩
+      ∀ i ∈ bad Φ, ∀ j ∈ bad Φ, i ≠ j → Disjoint (g i) (g j) :=
+  ExRecCounting.choose_pairs Φ (bad Φ) _ (fun i hi => (flag_rule Φ i).mp hi)
+    (fun _ hi _ hj ne => regions_disjoint _ hi hj ne)
 
 /-- The same disjoint pairs lie in search regions fixed by the requested subset,
 independently of all the other flags on a physical path. -/
@@ -60,12 +53,8 @@ theorem fault_count [Finite E] [Finite G] (Φ : Finset (Site E G n)) (T : Finset
   let := Fintype.ofFinite E
   let := Fintype.ofFinite G
   obtain ⟨g, hg, hd⟩ := disjoint_witness Φ T h
-  have pairwise : (T : Set (Fin n)).PairwiseDisjoint g := fun i hi j hj => hd i hi j hj
-  calc
-    2 * T.card = ∑ _i ∈ T, 2 := by simp [Nat.mul_comm]
-    _ = ∑ i ∈ T, (g i).card := sum_congr rfl fun i hi => (mem_powersetCard.mp (hg i hi).1).2.symm
-    _ = (T.biUnion g).card := (card_biUnion pairwise).symm
-    _ ≤ Φ.card := card_le_card (biUnion_subset.mpr fun i hi => (hg i hi).2)
+  exact ExRecCounting.fault_count Φ T g (fun i hi => (mem_powersetCard.mp (hg i hi).1).2)
+    (fun i hi => (hg i hi).2) (fun i hi j hj => hd i hi j hj)
 
 /-- A witness for the full set of flags, in the exact shape required by
 `LevelReduction.exists_disjoint_witness`. Every physical pair is eligible. -/
@@ -119,23 +108,19 @@ theorem uniform_runs {w : Finset (Site E G n) → ℝ} {q : ℝ}
 
 /-- Law of the entire set of flags, including the empty outcome. -/
 def flagWeight (w : Finset (Site E G n) → ℝ) (B : Finset (Fin n)) : ℝ :=
-  ∑ Φ with bad Φ = B, w Φ
+  ExRecCounting.pushWeight bad w B
 
 /-- Local-stochastic subset domination pushes forward to heterogeneous logical
 rates obtained by summing products of the two physical rates in each full pair. -/
 theorem flag_noise {w : Finset (Site E G n) → ℝ} {p : Site E G n → ℝ}
     (h : IsLocalStochastic w p) : IsLocalStochastic (flagWeight w)
-      (fun i => ∑ S ∈ (region i false).powersetCard 2, ∏ a ∈ S, p a) where
-  nonneg _ := sum_nonneg fun Φ _ => h.nonneg Φ
-  sum_eq_one := (sum_fiberwise_of_maps_to (g := bad) (fun _ _ => mem_univ _) w).trans h.sum_eq_one
-  sum_superset_le T := by
-    unfold flagWeight
-    rw [sum_fiberwise_eq_sum_filter]
-    simp only [mem_filter, mem_univ, true_and]
-    apply h.sum_le_prod_of_disjoint_witness T _ _
-    intro Φ hΦ
-    obtain ⟨g, hg, hd⟩ := full_witness Φ
-    exact ⟨g, fun i hi => hg i (hΦ hi), fun i hi j hj => hd i (hΦ hi) j (hΦ hj)⟩
+      (fun i => ∑ S ∈ (region i false).powersetCard 2, ∏ a ∈ S, p a) := by
+  apply ExRecCounting.push_noise bad h
+  intro T
+  apply h.sum_le_prod_of_disjoint_witness T _ _
+  intro Φ hΦ
+  obtain ⟨g, hg, hd⟩ := full_witness Φ
+  exact ⟨g, fun i hi => hg i (hΦ hi), fun i hi j hj => hd i (hΦ hi) j (hΦ hj)⟩
 
 theorem uniform_flag_noise {w : Finset (Site E G n) → ℝ} {q : ℝ}
     (h : IsLocalStochastic w (fun _ => q)) : IsLocalStochastic (flagWeight w)

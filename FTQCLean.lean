@@ -62,6 +62,7 @@ import FTQCLean.FT.Threshold.SteaneHadamardSectors
 import FTQCLean.FT.Threshold.SteaneThreeRoundTranscript
 import FTQCLean.FT.Threshold.SteaneThreeRoundStrip
 import FTQCLean.FT.Threshold.SteaneCNOTTranscript
+import FTQCLean.FT.Threshold.SteaneWiringSites
 import FTQCLean.FT.Threshold.Threshold
 import FTQCLean.FT.ThresholdTheorem
 import FTQCLean.FT.Transversal
