@@ -155,7 +155,8 @@ noncomputable instance {e : Fin d ↪ I} {gs : List (FeedbackGate I p)} (c : Cut
 noncomputable instance {e : Fin d ↪ I} {gs : List (FeedbackGate I p)} (c : Cut p e gs) :
     DecidableEq (c.Basis p) := by cases c <;> exact inferInstanceAs (DecidableEq _)
 
-private theorem extendBlank_zero (n : ℕ) : extendBlank (I := I) p n 0 = 0 := by
+/-- Completing a blank register leaves the whole word blank. -/
+theorem extendBlank_zero (n : ℕ) : extendBlank (I := I) p n 0 = 0 := by
   funext i
   rw [extendBlank_apply]
   split_ifs <;> rfl

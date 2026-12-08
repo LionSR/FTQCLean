@@ -432,15 +432,7 @@ control. The resulting branch preserves all joint amplitudes.
 \noindent\leanid{FactoryCouplingRecordClock.Idle.resolve}\\
 The declared preparation and coupling-record cases share one
 fixed-report certificate, with the original work and arbitrary
-live reference. The remaining unindexed cases include spectator
-waits at the individual initializers of the preliminary and final
-copy banks, their compiler workspaces, and the swap scratch. The
-separate initializer contracts act on the newly allocated sites
-themselves. Additional inter-stage delays and spectator waits
-during terminal flag readout are also open. The selected output
-idle and terminal flag replacement keep their separate contracts. These branch
-equalities describe the indexed serial clock cases, with other
-timing schedules still open.
+live reference.
 
 \section{Clocked idles in the final tail}
 
@@ -457,6 +449,25 @@ same one-dit operator in the addressed swap basis.
 \noindent\leanid{FactoryClockedIdle.SwapSlot}\\
 During elementary selection, this clock declares idles on the first,
 spare, flag, and scratch wires outside the active gate's ports.
+
+\noindent\leanid{FactorySelectionLifetime.Tick.step_mem}\\
+The paired flag bank is complete before scratch initialization.
+At each scratch initializer tick its scratch factor consists of the
+coordinates initialized so far, in the native order. The original
+paired probe words, nonflag paired workspace, fourth word, and entire
+preliminary bank are held. \leanid{scratchWaitColumns_terminal} moves
+a local matrix on any of these sites through the rectangular
+completion of scratch allocation.
+
+\noindent\leanid{FactorySelectionLifetime.factoryBranch_terminal}\\
+At each elementary selection tick those same sites are held, while
+the addressed gates use first and spare data, paired flags and scratch.
+The held matrix commutes with the actual flag projection and acts on
+the same terminal site for every paired flag record. This may change
+the retained amplitudes of the original probes and either bank.
+At the polynomial code length, \leanid{factoryBranch_selectedScalar}
+recovers the exact selected zero-label ket in every joint record slice,
+with the unnormalized coefficient set by the fault and input reference.
 
 \leanid{FactoryCompilerClock.schedule_labels} identifies the serial
 paired bank program with the native final-predicate segment. A tick
@@ -481,11 +492,18 @@ The existing private-copy clocks separately cover the source and
 resident raw-copy wires in their respective copy stages.
 
 A clocked idle is a single local linear replacement at a fixed
-environment output. Further coverage requires a clock for other
-held wires and for waits across earlier stage boundaries. Faulty
-initialization and terminal readout use their separate boundary
-contracts. The clock uses the stated serial gate order and keeps
-the work registers live.
+environment output. The remaining unindexed cases include waits on
+resident wires during individual preliminary and final copy-bank and
+compiler-workspace initializers. Inside scratch initialization the
+data words, paired flags and already-allocated scratch still require
+individual tick contracts. The existing data holds cover the scratch
+boundary and the initializer contracts cover the newly allocated site.
+Further gaps include the fourth word during preliminary arithmetic,
+the fourth word and preliminary bank during final copy and paired
+arithmetic ticks, and spectator waits during terminal flag readout.
+Additional inter-stage waits and other hardware timing are outside
+this serial clock. The selected output idle and terminal flag
+replacement have their own boundary contracts.
 
 \section{Logical zero in all covered recorded branches}
 
