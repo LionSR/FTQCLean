@@ -239,6 +239,58 @@ private theorem coherentImage_eq_keep [Nonempty I]
   simp only [Function.Embedding.trans_apply,
     FifthAcceptance.replaced_accept (R := TailReference R I p) p C D x hx]
 
+/-- An input supported on passing probe pairs has only the all-accept
+report in the literal tail circuit, which keeps the first block. -/
+theorem afterTail_supported_accept [Nonempty I] (α : FactoryProbes.Word I p)
+    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (M : Matrix (WithPreBank R I p) R ℂ)
+    (ψ : R → ℂ) (φ : TailInput R I p → ℂ)
+    (hφ : M *ᵥ ψ = φ ∘ tailLayout p)
+    (hpair : ∀ x, φ x ≠ 0 →
+      PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1)) x.2 = 0)
+    (f : FactoryProbes.Word I p) :
+    let C : Set (FactoryProbes.Word I p) := zeroLabelCode α h₀ d
+    let D : Set (FactoryProbes.Word I p) := reedSolomon α (2 * d + 1)
+    afterTail p α h₀ d f M *ᵥ ψ =
+      if f = 0 then Matrix.basisInclusion (keepEmbedding p C D) *ᵥ φ else 0 := by
+  classical
+  let C : Set (FactoryProbes.Word I p) := zeroLabelCode α h₀ d
+  let D : Set (FactoryProbes.Word I p) := reedSolomon α (2 * d + 1)
+  change afterTail p α h₀ d f M *ᵥ ψ =
+    if f = 0 then Matrix.basisInclusion (keepEmbedding p C D) *ᵥ φ else 0
+  rw [afterTail_mulVec p α h₀ d M ψ φ hφ]
+  by_cases hf : f = 0
+  · subst f
+    rw [ite_eq_left rfl]
+    funext y
+    rw [Matrix.mulVec, dotProduct, Matrix.mulVec, dotProduct]
+    apply Finset.sum_congr rfl
+    intro x _
+    by_cases hx : φ x = 0
+    · simp [hx]
+    have ht : (fun _ : I => PairedReplacement.reject p C D x.2) = 0 :=
+      congrArg (fun z => fun _ : I => z) (hpair x hx)
+    have he := coherentImage_eq_keep p C D x ht
+    change (if y = coherentImage p C D x then (1 : ℂ) else 0) *
+        (if (fun _ : I => PairedReplacement.reject p C D x.2) = 0
+          then φ x else 0) =
+      (if y = keepEmbedding p C D x then (1 : ℂ) else 0) * φ x
+    rw [ite_eq_left ht, he]
+  · rw [ite_eq_right hf]
+    funext y
+    rw [Matrix.mulVec, dotProduct]
+    apply Finset.sum_eq_zero
+    intro x _
+    by_cases hx : φ x = 0
+    · simp [hx]
+    · have ht : (fun _ : I => PairedReplacement.reject p C D x.2) = 0 :=
+        congrArg (fun z => fun _ : I => z) (hpair x hx)
+      change (if y = coherentImage p C D x then (1 : ℂ) else 0) *
+        (if (fun _ : I => PairedReplacement.reject p C D x.2) = f
+          then φ x else 0) = 0
+      have hbad : (fun _ : I => PairedReplacement.reject p C D x.2) ≠ f :=
+        fun h => hf (h.symm.trans ht)
+      rw [ite_eq_right hbad, mul_zero]
+
 open RepeatedExtraction in
 /-- Only the all-accept final report has support. It leaves the first
 and fifth blocks clean while preserving the full faulty work amplitude
@@ -295,40 +347,7 @@ theorem factoryWithCopyFault_mulVec [Nonempty I] (α : FactoryProbes.Word I p)
     rw [← he]
     exact (PairedReplacement.reject_pack p _ _ b c).mpr
       ⟨PairedProbe.zip b c, ⟨hb, hc⟩, by simp⟩
-  change afterTail p α h₀ d f _ *ᵥ ψ = if f = 0 then _ *ᵥ φ else 0
-  rw [afterTail_mulVec p α h₀ d _ ψ φ hφ]
-  by_cases hf : f = 0
-  · subst f
-    rw [ite_eq_left rfl]
-    funext y
-    rw [Matrix.mulVec, dotProduct, Matrix.mulVec, dotProduct]
-    apply Finset.sum_congr rfl
-    intro x _
-    by_cases hx : φ x = 0
-    · simp [hx]
-    have ht : (fun _ : I => PairedReplacement.reject p (C : Set _) (D : Set _) x.2) = 0 :=
-      congrArg (fun z => fun _ : I => z) (hpair x hx)
-    have he := coherentImage_eq_keep p (C : Set _) (D : Set _) x ht
-    change (if y = coherentImage p (C : Set _) (D : Set _) x then (1 : ℂ) else 0) *
-        (if (fun _ : I => PairedReplacement.reject p (C : Set _) (D : Set _) x.2) = 0
-          then φ x else 0) =
-      (if y = keepEmbedding p (C : Set _) (D : Set _) x then (1 : ℂ) else 0) * φ x
-    rw [ite_eq_left ht, he]
-  · rw [ite_eq_right hf]
-    funext y
-    rw [Matrix.mulVec, dotProduct]
-    apply Finset.sum_eq_zero
-    intro x _
-    by_cases hx : φ x = 0
-    · simp [hx]
-    · have ht : (fun _ : I => PairedReplacement.reject p (C : Set _) (D : Set _) x.2) = 0 :=
-        congrArg (fun z => fun _ : I => z) (hpair x hx)
-      change (if y = coherentImage p (C : Set _) (D : Set _) x then (1 : ℂ) else 0) *
-        (if (fun _ : I => PairedReplacement.reject p (C : Set _) (D : Set _) x.2) = f
-          then φ x else 0) = 0
-      have hbad : (fun _ : I => PairedReplacement.reject p (C : Set _) (D : Set _) x.2) ≠ f :=
-        fun h => hf (h.symm.trans ht)
-      rw [ite_eq_right hbad, mul_zero]
+  exact afterTail_supported_accept p α h₀ d _ ψ φ hφ hpair f
 
 section PredicateLane
 
@@ -438,6 +457,19 @@ noncomputable def predicateLocationBeforeTail (α : CodeWord)
         (predicateLocationMatrix p loc.before loc.after loc.replacement) *
         nativeHead p R α ha h₀ e 0))
 
+/-- The weighted onsite Fourier layer preserves the support of first-block operators. -/
+theorem weightedFourier_conjugate_supported {S : Finset I} (w : I → (ZMod p)ˣ)
+    (E : Matrix CodeWord CodeWord ℂ) (hE : E.IsSupportedOn S) :
+    let U := weightedFourierCircuit p w
+    (U.adjoint.op * E * U.op).IsSupportedOn S := by
+  change ((weightedFourierCircuit p w).adjoint.op * E *
+    (weightedFourierCircuit p w).op).IsSupportedOn S
+  rw [QuantumCircuit.UnitaryCircuit.op_adjoint, weightedFourierCircuit,
+    QuantumCircuit.UnitaryCircuit.op_onsite, Matrix.conjTranspose_piKronecker]
+  apply hE.piKron_mul_mul_piKron
+  intro i
+  exact Matrix.mem_unitaryGroup_iff'.mp (weightedFourier_unitary p (w i))
+
 private theorem conjugate_dit_filter (w : I → (ZMod p)ˣ) (j : I) (q : ZMod p → ℂ) :
     let U := weightedFourierCircuit p w
     (U.adjoint.op * Matrix.diagonal (fun x : CodeWord => q (x j)) * U.op).IsSupportedOn {j} := by
@@ -462,13 +494,7 @@ private theorem conjugate_dit_filter (w : I → (ZMod p)ˣ) (j : I) (q : ZMod p 
           · exact hxy' i (by simpa)
         rw [he₁, he₂, hj, hyy j (Finset.mem_singleton_self j)]
       simp only [E, Matrix.diagonal_apply, he, hj]
-  change ((weightedFourierCircuit p w).adjoint.op * E *
-    (weightedFourierCircuit p w).op).IsSupportedOn {j}
-  rw [QuantumCircuit.UnitaryCircuit.op_adjoint, weightedFourierCircuit,
-    QuantumCircuit.UnitaryCircuit.op_onsite, Matrix.conjTranspose_piKronecker]
-  apply hE.piKron_mul_mul_piKron
-  intro i
-  exact Matrix.mem_unitaryGroup_iff'.mp (weightedFourier_unitary p (w i))
+  exact weightedFourier_conjugate_supported p w E hE
 
 /-- For a single internal predicate gate replacement, every fixed
 slice of the first output comes from its clean zero-label ket by an
@@ -534,39 +560,28 @@ noncomputable def factoryWithPredicateLocation [Nonempty I] (α : CodeWord)
     Matrix (TailOutput R I p) R ℂ :=
   afterTail p α h₀ d f (predicateLocationBeforeTail p α ha h₀ e j loc)
 
-/-- At an accepting paired record, the physical replacement retains
-the first block. The branch's entire first-block ket has at most the
-one-site error contributed by the faulty preliminary predicate lane. -/
-theorem factoryWithPredicateLocation_accepted [Nonempty I] (α : CodeWord)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
-    (hm : Fintype.card I = 3 * d + 1) (j : I)
-    (loc : PredicateLocation p (zeroLabelCode α h₀ d : Set CodeWord))
+/-- The literal all-accept paired branch keeps the first block. This equality
+holds for any incoming joint amplitude, with every probe and flag fixed. -/
+theorem afterTail_keptSlice [Nonempty I] (α : CodeWord)
+    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (M : Matrix (WithPreBank R I p) R ℂ)
     (ψ : R → ℂ) (s : Spectators R I p) (y w : CodeWord) (bank : PreBank I p)
     (haccept : PairedReplacement.reject p (zeroLabelCode α h₀ d)
       (reedSolomon α (2 * d + 1)) (PairedReplacement.packProbe p s.1.2 y) = 0) :
     let C := zeroLabelCode α h₀ d
     let D := reedSolomon α (2 * d + 1)
-    ∃ E : Matrix CodeWord CodeWord ℂ, E.IsSupportedOn {j} ∧
-      (fun x => (factoryWithPredicateLocation p α ha h₀ e j loc 0 *ᵥ ψ)
-        (keepEmbedding p (C : Set CodeWord) (D : Set CodeWord)
-          (tailLayout p ((((s, x), y), w), bank)))) =
-          E *ᵥ syndromeTarget C.toAddSubgroup := by
+    (fun x => (afterTail p α h₀ d 0 M *ᵥ ψ)
+      (keepEmbedding p (C : Set CodeWord) (D : Set CodeWord)
+        (tailLayout p ((((s, x), y), w), bank)))) =
+      firstSlice p (M *ᵥ ψ) s y w bank := by
   classical
   let C := zeroLabelCode α h₀ d
   let D := reedSolomon α (2 * d + 1)
-  let M : Matrix (WithPreBank R I p) R ℂ := predicateLocationBeforeTail p α ha h₀ e j loc
   let φ : TailInput R I p → ℂ := (M *ᵥ ψ) ∘ (tailLayout p).symm
   have hφ : M *ᵥ ψ = φ ∘ tailLayout p := by
     funext t
     change _ = (M *ᵥ ψ) ((tailLayout p).symm (tailLayout p t))
     rw [Equiv.symm_apply_apply]
-  obtain ⟨E, hE, hslice⟩ := predicateLocation_beforeTail p α ha h₀ e hm j loc ψ s y w bank
-  refine ⟨E, hE, ?_⟩
-  change (fun x => (afterTail p α h₀ d 0 M *ᵥ ψ)
-    (keepEmbedding p (C : Set CodeWord) (D : Set CodeWord)
-      (tailLayout p ((((s, x), y), w), bank)))) =
-      E *ᵥ syndromeTarget C.toAddSubgroup
-  rw [afterTail_mulVec p α h₀ d M ψ φ hφ, ← hslice]
+  rw [afterTail_mulVec p α h₀ d M ψ φ hφ]
   funext a
   let t : TailInput R I p := tailLayout p ((((s, a), y), w), bank)
   let J := coherentImage (R := R) p (C : Set CodeWord) (D : Set CodeWord)
@@ -592,6 +607,29 @@ theorem factoryWithPredicateLocation_accepted [Nonempty I] (α : CodeWord)
     change (if J t = J z then (1 : ℂ) else 0) * _ = 0
     rw [ite_eq_right (fun he => hz (J.injective he).symm), zero_mul]
   · exact fun hn => (hn (Finset.mem_univ _)).elim
+
+/-- At an accepting paired record, the physical replacement retains
+the first block. The branch's entire first-block ket has at most the
+one-site error contributed by the faulty preliminary predicate lane. -/
+theorem factoryWithPredicateLocation_accepted [Nonempty I] (α : CodeWord)
+    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
+    (hm : Fintype.card I = 3 * d + 1) (j : I)
+    (loc : PredicateLocation p (zeroLabelCode α h₀ d : Set CodeWord))
+    (ψ : R → ℂ) (s : Spectators R I p) (y w : CodeWord) (bank : PreBank I p)
+    (haccept : PairedReplacement.reject p (zeroLabelCode α h₀ d)
+      (reedSolomon α (2 * d + 1)) (PairedReplacement.packProbe p s.1.2 y) = 0) :
+    let C := zeroLabelCode α h₀ d
+    let D := reedSolomon α (2 * d + 1)
+    ∃ E : Matrix CodeWord CodeWord ℂ, E.IsSupportedOn {j} ∧
+      (fun x => (factoryWithPredicateLocation p α ha h₀ e j loc 0 *ᵥ ψ)
+        (keepEmbedding p (C : Set CodeWord) (D : Set CodeWord)
+          (tailLayout p ((((s, x), y), w), bank)))) =
+          E *ᵥ syndromeTarget C.toAddSubgroup := by
+  obtain ⟨E, hE, hslice⟩ :=
+    predicateLocation_beforeTail p α ha h₀ e hm j loc ψ s y w bank
+  refine ⟨E, hE, ?_⟩
+  unfold factoryWithPredicateLocation
+  rw [afterTail_keptSlice p α h₀ d _ ψ s y w bank haccept, hslice]
 
 end PredicateLane
 

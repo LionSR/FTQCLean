@@ -92,6 +92,7 @@ import FTQCLean.FT.AharonovBenOr.PairedReplacement
 import FTQCLean.FT.AharonovBenOr.ElementaryReplacement
 import FTQCLean.FT.AharonovBenOr.FactorySimultaneousSpread
 import FTQCLean.FT.AharonovBenOr.FactoryLaterFault
+import FTQCLean.FT.AharonovBenOr.FactoryCouplingFault
 import FTQCLean.FT.AharonovBenOr.FifthAcceptance
 import FTQCLean.FT.AharonovBenOr.PrivateReports
 import FTQCLean.FT.AharonovBenOr.PolynomialFourierDual
