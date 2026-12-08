@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.MagicTwirl
 
@@ -260,7 +261,11 @@ private theorem sGate_mul_conjTranspose : sGate * sGateᴴ = 1 := by mat2
 
 private theorem sGate_conj (i : Fin 3) :
     sGate * sigma i * sGateᴴ = ![(1 : ℝ), -1, 1] i • sigma (Equiv.swap 0 1 i) := by
-  fin_cases i <;> simp [sigma, Equiv.swap_apply_of_ne_of_ne] <;> mat2
+  fin_cases i <;>
+    simp only [sigma, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val,
+      cons_val_zero, cons_val_one, Equiv.swap_apply_left, Equiv.swap_apply_right, neg_smul,
+      one_smul, Equiv.swap_apply_of_ne_of_ne (show (2 : Fin 3) ≠ 0 by decide)
+        (show (2 : Fin 3) ≠ 1 by decide)] <;> mat2
 
 theorem isCliffordOne_sGate : IsCliffordOne sGate := by
   refine ⟨sGate_mul_conjTranspose, fun i ↦ ⟨_, _, ?_, sGate_conj i⟩⟩
@@ -334,8 +339,9 @@ private theorem sign_mul {t : ℝ} (ht : t = 1 ∨ t = -1) (c : ℝ) :
 
 private theorem ite_inj {a a' : Bool} {c : ℝ} (hc : c ≠ 0)
     (h : (if a then c else -c) = if a' then c else -c) : a = a' := by
-  cases a <;> cases a' <;> simp at h ⊢ <;> [skip; skip] <;>
-    exact hc (by linarith)
+  cases a <;> cases a' <;> first
+    | rfl
+    | (exfalso; simp only [ite_true, ite_false, Bool.false_eq_true] at h; exact hc (by linarith))
 
 /-! ### `T`-type magic states -/
 

@@ -3,10 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.Tableau.Threshold
-import FTQCLean.FT.Tower.ErrorCorrection
-import FTQCLean.FT.Tower.Measurement
-import FTQCLean.FT.Tower.Transversal
+import FTQCLean.FT.Tower.CertificateT
 
 /-!
 # Certificates of concatenated gadgets
@@ -28,7 +25,10 @@ checks the generic layer reduces the hypotheses to:
 
 From a certificate, the gadgets are fault tolerant (`Gadgets.Certificate.isFT`) and the tower of
 concatenated circuits tolerates every rate below `1 / C(A, 2)`, with `A` the size of the largest
-extended rectangle (`Gadgets.Certificate.toleratesRate`).
+extended rectangle (`Gadgets.Certificate.toleratesRate`). The certificate is the front end for
+`t = 1` of the certificate for `t` errors (`Gadgets.CertificateT`): it produces a
+`CertificateT 1` (`Gadgets.Certificate.toCertificateT`), with error correction from single faults
+in place of fault sets, and its theorems are those of `CertificateT` at `t = 1`.
 
 The fields `wellFormed`, `prep`, `frameLogical` and `tracked` are the hypotheses
 `Gadgets.IsWellFormed`, the field `Gadgets.IsFT.prep`, `Gadgets.IsFrameLogical` and
@@ -50,6 +50,7 @@ Aliferis–Gottesman–Preskill, quant-ph/0504218, §3–§5.
 ## Main definitions
 
 * `FTQCLean.Tower.Gadgets.Certificate`: a certificate of a family of gadgets.
+* `FTQCLean.Tower.Gadgets.Certificate.toCertificateT`: the certificate for `t = 1` errors.
 
 ## Main statements
 
@@ -166,16 +167,47 @@ namespace Certificate
 variable {G : Gadgets} (Γ : G.Certificate)
 include Γ
 
-/-- **The gadgets of a certificate are fault tolerant** (Gottesman, Definitions 10.10–10.18,
-`t = 1`). -/
-theorem isFT : G.IsFT 1 Γ.V (fun k => ⇑(Γ.w k)) Γ.T (fun k ρ l => G.readout k l ρ) where
+/-- **The certificate for `t = 1` errors of a certificate** (`Gadgets.CertificateT 1`): error
+correction from single faults (`Frag.isFTEC_of_single`, the case `t = 1` of
+`Frag.isFTEC_of_faultSets`); every other field is a field of `Γ`. -/
+def toCertificateT : G.CertificateT 1 where
+  V := Γ.V
+  w := Γ.w
+  T := Γ.T
+  lx := Γ.lx
+  lz := Γ.lz
+  R := Γ.R
+  Rec := Γ.Rec
+  wellFormed := Γ.wellFormed
+  iso := Γ.iso
+  dist := Γ.dist
   ec := Frag.isFTEC_of_single Γ.iso Γ.ec_in Γ.ec_shift Γ.rep Γ.rep_spec Γ.ec_rp0 Γ.ec_rp1
     Γ.ec_cp0 Γ.ec_cp1
-  gate k hm hp := G.isBlockGPP_GCP_of_transversal k Γ.V 1 (Γ.gate_transversal k hm hp)
-    (Γ.gate_track k hm hp) (Γ.w k) (Γ.gate_action k hm hp) (Γ.w_V k hm hp) (Γ.w_dual k hm hp)
+  gate_transversal := Γ.gate_transversal
+  gate_track := Γ.gate_track
+  gate_action := Γ.gate_action
+  w_V := Γ.w_V
+  w_dual := Γ.w_dual
   prep := Γ.prep
-  meas k hk := G.meas_of_decoder Γ.V 1 k (Γ.str k) (Γ.part k) (Γ.dec k) (Γ.meas_read k hk)
-    (Γ.meas_flip k hk) (Γ.part_le k hk) (Γ.dec_V k hk) (Γ.dec_dual k hk) (Γ.meas_single k hk)
+  str := Γ.str
+  part := Γ.part
+  dec := Γ.dec
+  meas_read := Γ.meas_read
+  meas_flip := Γ.meas_flip
+  part_le := Γ.part_le
+  dec_V := Γ.dec_V
+  dec_dual := Γ.dec_dual
+  meas_single := Γ.meas_single
+  frameLogical := Γ.frameLogical
+  tracked := Γ.tracked
+  cert := Γ.cert
+  cert_R := Γ.cert_R
+  cert_Rec := Γ.cert_Rec
+
+/-- **The gadgets of a certificate are fault tolerant** (Gottesman, Definitions 10.10–10.18,
+`t = 1`): `Gadgets.CertificateT.isFT` of `Gadgets.Certificate.toCertificateT`. -/
+theorem isFT : G.IsFT 1 Γ.V (fun k => ⇑(Γ.w k)) Γ.T (fun k ρ l => G.readout k l ρ) :=
+  Γ.toCertificateT.isFT
 
 variable {Out : Type} [Fintype Out] [DecidableEq Out] {I : Type*} [Fintype I]
 
@@ -184,12 +216,13 @@ well-formed circuit `C₀`, the tower `k ↦ pauliModel (G.compile^[k] C₀)` to
 `0 ≤ p < 1 / C(A, 2)` of adversarial local stochastic Pauli noise, with `A` the size of the
 largest extended rectangle (`Gadgets.exRecBound`).
 
+This is `Gadgets.CertificateT.toleratesRate` at `t = 1`.
+
 **Scope restriction:** `t = 1`, as for `Gadgets.Certificate`. -/
 theorem toleratesRate (C₀ : Circ Out) (hC₀ : C₀.frag.WellFormed) {p : ℝ} (hp : 0 ≤ p)
     (hθ : (G.exRecBound.choose 2 : ℝ) * p < 1) :
     ToleratesRate I (fun k => pauliModel (G.compile^[k] C₀)) p :=
-  toleratesRate_iterate_of_tableauCert0_one Γ.wellFormed Γ.isFT Γ.dist Γ.frameLogical Γ.tracked
-    Γ.cert Γ.cert_R Γ.cert_Rec C₀ hC₀ hp hθ
+  Γ.toCertificateT.toleratesRate C₀ hC₀ hp (by simpa using hθ)
 
 /-- **The accuracy of the level `l` of the tower from a certificate** (Gottesman, Theorem 10.4
 and eq. (14.57), `t = 1`): for `0 ≤ p` with `C(A, 2) p ≤ 1`, any adversarial local stochastic
