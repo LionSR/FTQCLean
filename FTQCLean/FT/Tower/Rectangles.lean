@@ -156,14 +156,14 @@ theorem encBlock_castLE_eq (L : C.Loc) (j : Fin (C.frag.op L).kind.outArity)
   funext s; rcases s with b | b <;> rfl
 
 /-- The qubit of `C` whose block the `j`-th error correction of `L` acts on. -/
-def ecQubit (L : C.Loc) (j : Fin (C.frag.op L).kind.outArity) : C.Q :=
+def ecBlockQ (L : C.Loc) (j : Fin (C.frag.op L).kind.outArity) : C.Q :=
   (C.frag.op L).qubit (Fin.castLE (Kind.outArity_le_arity _) j)
 
 /-- The index of the ancillas of the `j`-th error correction of `L`. -/
 def ecIdx {k : Kind} (j : Fin k.outArity) : Fin 2 :=
   Fin.castLE ((Kind.outArity_le_arity _).trans (Kind.arity_le_two _)) j
 
-theorem ecQubit_injective (L : C.Loc) : Function.Injective (ecQubit (C := C) L) := fun _ _ h =>
+theorem ecBlockQ_injective (L : C.Loc) : Function.Injective (ecBlockQ (C := C) L) := fun _ _ h =>
   Fin.castLE_injective _ ((C.frag.op L).qubit.injective h)
 
 theorem ecIdx_injective (k : Kind) : Function.Injective (ecIdx (k := k)) := fun _ _ h =>
@@ -293,7 +293,7 @@ theorem comap_eAnc_gateFold (L : C.Loc) (i : Fin 2) (e : Symp (G.EncQ C) F2) :
     (fun _ _ => hF _) e
 
 theorem encBlock_ecOne {L : C.Loc} {j : Fin (C.frag.op L).kind.outArity} {q : C.Q}
-    (hq : ecQubit L j ≠ q) (e : Symp (G.EncQ C) F2) :
+    (hq : ecBlockQ L j ≠ q) (e : Symp (G.EncQ C) F2) :
     G.encBlock C (ecOne F₁ L j e) q = G.encBlock C e q :=
   comap_foldl_errStep_of_disjoint _ _ _ (fun _ _ b => blockEmb_notMem_inr hq b)
     (fun _ _ => hF _) e
@@ -310,9 +310,9 @@ the block before; the other blocks and the ancillas of the other error correctio
 change. -/
 theorem ecFold_spec (L : C.Loc) (J : List (Fin (C.frag.op L).kind.outArity)) (hJ : J.Nodup)
     (e : Symp (G.EncQ C) F2) (he : ∀ j ∈ J, Symp.comap (G.eAncEmb C L (ecIdx j)) e = 0) :
-    (∀ j ∈ J, G.encBlock C (ecFold F₁ L J e) (ecQubit L j) =
-      restrictInl (G.ec.outFrame (extendInl (G.encBlock C e (ecQubit L j))) (ecFaults F₁ L j))) ∧
-    (∀ q, (∀ j ∈ J, ecQubit L j ≠ q) → G.encBlock C (ecFold F₁ L J e) q = G.encBlock C e q) ∧
+    (∀ j ∈ J, G.encBlock C (ecFold F₁ L J e) (ecBlockQ L j) =
+      restrictInl (G.ec.outFrame (extendInl (G.encBlock C e (ecBlockQ L j))) (ecFaults F₁ L j))) ∧
+    (∀ q, (∀ j ∈ J, ecBlockQ L j ≠ q) → G.encBlock C (ecFold F₁ L J e) q = G.encBlock C e q) ∧
     (∀ i, (∀ j ∈ J, ecIdx j ≠ i) →
       Symp.comap (G.eAncEmb C L i) (ecFold F₁ L J e) = Symp.comap (G.eAncEmb C L i) e) := by
   induction J generalizing e with
@@ -323,15 +323,15 @@ theorem ecFold_spec (L : C.Loc) (J : List (Fin (C.frag.op L).kind.outArity)) (hJ
     obtain ⟨h1, h2, h3⟩ := ih hJ' (ecOne F₁ L j e) fun j' hj' => by
       rw [comap_eAnc_ecOne hF (fun h => hne j' hj' (ecIdx_injective _ h).symm)]
       exact he j' (List.mem_cons_of_mem _ hj')
-    have hj : G.encBlock C (ecOne F₁ L j e) (ecQubit L j) =
-        restrictInl (G.ec.outFrame (extendInl (G.encBlock C e (ecQubit L j)))
+    have hj : G.encBlock C (ecOne F₁ L j e) (ecBlockQ L j) =
+        restrictInl (G.ec.outFrame (extendInl (G.encBlock C e (ecBlockQ L j)))
           (ecFaults F₁ L j)) := by
-      rw [ecQubit, encBlock_castLE_eq, comap_ecOne, comap_embEC (he j List.mem_cons_self)]
+      rw [ecBlockQ, encBlock_castLE_eq, comap_ecOne, comap_embEC (he j List.mem_cons_self)]
     rw [ecFold_cons]
     refine ⟨fun j' hj' => ?_, fun q hq => ?_, fun i hi => ?_⟩
     · rcases List.mem_cons.1 hj' with rfl | hj'
-      · rw [h2 _ fun j'' h'' e'' => hne j'' h'' (ecQubit_injective L e''), hj]
-      · rw [h1 j' hj', encBlock_ecOne hF fun e'' => hne j' hj' (ecQubit_injective L e'').symm]
+      · rw [h2 _ fun j'' h'' e'' => hne j'' h'' (ecBlockQ_injective L e''), hj]
+      · rw [h1 j' hj', encBlock_ecOne hF fun e'' => hne j' hj' (ecBlockQ_injective L e'').symm]
     · rw [h2 q fun j' hj' => hq j' (List.mem_cons_of_mem _ hj'),
         encBlock_ecOne hF (hq j List.mem_cons_self)]
     · rw [h3 i fun j' hj' => hi j' (List.mem_cons_of_mem _ hj'),
@@ -368,7 +368,7 @@ theorem encBlock_encAfter_append {pre : List C.Loc} {L : C.Loc} (hL : L ∉ pre)
   · obtain ⟨j, rfl⟩ := hq
     rw [(C.frag.op L).qubit.injective.extend_apply, rectOut]
     split_ifs with hj
-    · have hq' : ecQubit L ⟨j, hj⟩ = (C.frag.op L).qubit j := rfl
+    · have hq' : ecBlockQ L ⟨j, hj⟩ = (C.frag.op L).qubit j := rfl
       rw [← hq', h1 _ (List.mem_finRange _), hq', encBlock_gateFold_qubit hF hL]
     · rw [h2 _ fun j' _ h => hj ?_, encBlock_gateFold_qubit hF hL]
       have := congrArg Fin.val ((C.frag.op L).qubit.injective h)
@@ -489,8 +489,8 @@ theorem flip_inr (L : C.Loc) (j : Fin (C.frag.op L).kind.outArity) (e : G.ec.Loc
         (ecFold F₁ L Jpre (gateFold F₁ L (encAfter F₁ pre))) = 0 := by
       rw [h3 _ fun j' hj' h => hjJ j' hj' (ecIdx_injective _ h)]
       exact comap_eAnc_gateFold_encAfter hF hL _
-    rw [comap_embEC hanc, ← ecQubit,
-      h2 _ fun j' hj' h => hjJ j' hj' (ecQubit_injective L h), ecQubit,
+    rw [comap_embEC hanc, ← ecBlockQ,
+      h2 _ fun j' hj' h => hjJ j' hj' (ecBlockQ_injective L h), ecBlockQ,
       encBlock_gateFold_qubit hF hL]
 
 end Gadgets

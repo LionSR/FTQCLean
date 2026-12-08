@@ -174,6 +174,12 @@ import FTQCLean.FT.Threshold.Threshold
 import FTQCLean.FT.ThresholdTheorem
 import FTQCLean.FT.Tower.CompileWellFormed
 import FTQCLean.FT.Tower.FrameGadget
+import FTQCLean.FT.Tower.Locality
+import FTQCLean.FT.Tower.Rectangles
+import FTQCLean.FT.Tower.EffectiveFrame
+import FTQCLean.FT.Tower.BlockFrames
+import FTQCLean.FT.Tower.TruncExRec
+import FTQCLean.FT.Tower.FrameReduction
 import FTQCLean.FT.Tower.GadgetTower
 import FTQCLean.FT.Tower.Propagation
 import FTQCLean.FT.Tower.ZInput
