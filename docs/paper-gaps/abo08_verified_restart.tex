@@ -30,9 +30,9 @@ acceptance or exhaustion is at most
 The expected work is at most $C/(1-q)$ if the expected cost of an attempt
 conditional on reaching it is at most $C$. Alternatively, a bound
 $b_i\le\epsilon(1-q_i)$ yields conditional error at most $\epsilon$ given
-acceptance at any cap with positive acceptance mass. The constant-rate
-geometric estimate is the specialization in Gottesman's Eq.~(14.33);
-the Lean result uses conditional, possibly varying rates.
+acceptance at any cap with positive acceptance mass. Gottesman's Eq.~(14.33) has the same geometric form, using joint fault
+witnesses across ordered parallel attempts. Here the hypotheses instead
+bound the conditional and possibly varying rates.
 
 \section{Physical certificates required}
 
@@ -63,12 +63,12 @@ a threshold in the general-noise model.
 \path{FTQCLean/ForMathlib/Probability/AdaptiveRestart.lean} proves
 mass accounting, ratio and cap bounds, work and eventual acceptance.
 \path{FTQCLean/FT/Threshold/VerifiedRestart.lean} provides
-\leanid{VerifiedAttempt.restart_capped_failure} and
-\leanid{VerifiedAttempt.restart_capped_failure_of_fault_count}.
+\leanid{VerifiedAttempt.restart_capped_failure} and the fault-count
+corollary in the same namespace.
 
 \section*{Source}
 D.~Aharonov and M.~Ben-Or, \emph{Fault-Tolerant Quantum Computation with
 Constant Error Rate}, SIAM J.~Comput. 38 (2008), 1207--1282,
-\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\href{https://doi.org/10.1137/S0097539799359385}{DOI link}.
 
 \end{document}
