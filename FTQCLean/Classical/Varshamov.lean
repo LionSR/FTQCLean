@@ -37,7 +37,8 @@ namespace LinearCode
 
 variable {K : Type*} [Field K] [Fintype K] [DecidableEq K]
 
-/-- The volume of a Hamming ball grows with the length. -/
+/-- The volume of a Hamming ball grows with the length (used in Trivedi, NAT7038 Recap, proof
+of Lemma 3.2, equation (3.5)). -/
 theorem hammingBallCard_mono_length (q : ℕ) {m n : ℕ} (h : m ≤ n) (t : ℕ) :
     hammingBallCard q m t ≤ hammingBallCard q n t :=
   sum_le_sum fun j _ ↦ Nat.mul_le_mul_left _ (Nat.choose_le_choose j h)

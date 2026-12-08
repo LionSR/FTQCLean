@@ -32,7 +32,7 @@ open Finset Matrix Module
 namespace CSSCode
 
 /-- The code checked by `Hᵀ` is zero when the rows of `H` are linearly independent. -/
-theorem ofCheck_transpose_eq_bot {r : ℕ} {ι : Type*} [Fintype ι] {H : Matrix (Fin r) ι F2}
+theorem ofCheck_transpose_eq_bot {r : ℕ} {ι : Type*} {H : Matrix (Fin r) ι F2}
     (hli : LinearIndependent F2 H.row) : LinearCode.ofCheck Hᵀ = ⊥ := by
   rw [eq_bot_iff]
   intro y hy

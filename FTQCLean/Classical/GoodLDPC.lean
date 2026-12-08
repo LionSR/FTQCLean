@@ -110,7 +110,7 @@ end Rows
 variable {V : Type*} {G : SimpleGraph V}
 
 /-- The edges at the vertex `v`, as edges of `G` containing `v`, are the elements of the
-incidence set of `v`. -/
+incidence set of `v` (the `Δ` bits seen by `v` in Trivedi, NAT7038 Recap, Definition 2.1). -/
 def incidenceEquiv (v : V) : {e : G.edgeSet // v ∈ (e : Sym2 V)} ≃ G.incidenceSet v where
   toFun e := ⟨e.1.1, e.1.2, e.2⟩
   invFun f := ⟨⟨f.1, f.2.1⟩, f.2.2⟩
@@ -172,7 +172,8 @@ theorem hammingNorm_row_tannerCheck_le [DecidableEq K] {r : ℕ}
   by_contra h
   exact he (by simp [tannerCheck, Matrix.row, h])
 
-/-- Every edge has at most two endpoints. -/
+/-- Every edge has at most two endpoints (Trivedi, NAT3045 (2026), Part 2, Section 6.4,
+item (2)). -/
 theorem card_filter_mem_sym2_le (z : Sym2 V) : #{v | v ∈ z} ≤ 2 := by
   induction z using Sym2.ind with
   | h a b =>
@@ -202,7 +203,8 @@ theorem hammingNorm_col_tannerCheck_le [DecidableEq K] {r : ℕ}
 /-! ### Good LDPC codes -/
 
 omit [DecidableEq V] in
-/-- The number of edges of a `Δ`-regular graph is `Δ |V| / 2`. -/
+/-- The number of edges of a `Δ`-regular graph is `Δ |V| / 2` (Trivedi, NAT7038 Recap,
+remark after Definition 2.1). -/
 theorem two_mul_card_edgeFinset {Δ : ℕ} (hG : G.IsRegularOfDegree Δ) :
     2 * #G.edgeFinset = Δ * Fintype.card V := by
   rw [← G.sum_degrees_eq_twice_card_edges]

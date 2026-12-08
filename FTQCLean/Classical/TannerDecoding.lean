@@ -48,7 +48,8 @@ section Counting
 variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
 
 omit [Fintype V] [DecidableRel G.Adj] in
-/-- An edge has exactly two endpoints. -/
+/-- An edge has exactly two endpoints (Trivedi, NAT7038 Recap, proof of Theorem 5.1:
+`∑_v h_v = 2 |S_t|`). -/
 theorem card_filter_mem_edge [Fintype V] (e : G.edgeSet) : #{v | v ∈ (e : Sym2 V)} = 2 := by
   obtain ⟨z, hz⟩ := e
   induction z using Sym2.ind with
@@ -58,22 +59,27 @@ theorem card_filter_mem_edge [Fintype V] (e : G.edgeSet) : #{v | v ∈ (e : Sym2
     exact card_pair hab
 
 omit [DecidableRel G.Adj] in
-/-- Every edge of a set `T` of edges is counted at its two endpoints. -/
+/-- Every edge of a set `T` of edges is counted at its two endpoints (Trivedi, NAT7038 Recap,
+proof of Theorem 5.1: `∑_v h_v = 2 |S_t|`). -/
 theorem sum_card_filter_mem (T : Finset G.edgeSet) :
     ∑ v, #(T.filter fun e : G.edgeSet ↦ v ∈ (e : Sym2 V)) = 2 * #T := by
   simp_rw [card_filter]
   rw [sum_comm]
   simp_rw [← card_filter, card_filter_mem_edge, sum_const, smul_eq_mul, mul_comm]
 
+omit [Fintype V] [DecidableEq V] in
 /-- If every endpoint of every edge of `T` lies in `U`, then `2 |T|` is at most the number of
-ordered adjacent pairs inside `U`. -/
-theorem two_mul_card_le_card_adj_within {T : Finset G.edgeSet} {U : Finset V}
+ordered adjacent pairs inside `U` (Trivedi, NAT7038 Recap, proof of Theorem 5.1, item (2)). -/
+theorem two_mul_card_le_card_adj_within [Finite V] {T : Finset G.edgeSet} {U : Finset V}
     (hU : ∀ e ∈ T, ∀ v ∈ (e : Sym2 V), v ∈ U) :
     2 * #T ≤ #{p ∈ U ×ˢ U | G.Adj p.1 p.2} := by
+  classical
+  have := Fintype.ofFinite V
   have hpairs : #{p ∈ U ×ˢ U | G.Adj p.1 p.2} = ∑ v ∈ U, #{u ∈ U | G.Adj v u} := by
     rw [card_filter, sum_product]
     exact sum_congr rfl fun v _ ↦ (card_filter _ _).symm
-  have h0 : ∀ v ∈ (univ : Finset V), v ∉ U → #(T.filter fun e : G.edgeSet ↦ v ∈ (e : Sym2 V)) = 0 := by
+  have h0 : ∀ v ∈ (univ : Finset V), v ∉ U →
+      #(T.filter fun e : G.edgeSet ↦ v ∈ (e : Sym2 V)) = 0 := by
     intro v _ hv
     rw [card_eq_zero, filter_eq_empty_iff]
     exact fun e he hve ↦ hv (hU e he v hve)
@@ -95,11 +101,13 @@ theorem two_mul_card_le_card_adj_within {T : Finset G.edgeSet} {U : Finset V}
     exact Subtype.ext hspec
 
 /-- The letters of `x` and `c` at the vertex `v` differ on as many edges as there are edges
-at `v` on which `x` and `c` differ. -/
+at `v` on which `x` and `c` differ: `h_v = d(x|_v, c|_v)` (Trivedi, NAT7038 Recap, proof of
+Theorem 5.1). -/
 theorem hammingDist_localView {K : Type*} [Field K] [DecidableEq K] (x c : G.edgeSet → K)
     (v : V) :
     hammingDist (localView G v x) (localView G v c) =
-      #((univ.filter fun e : G.edgeSet ↦ x e ≠ c e).filter fun e : G.edgeSet ↦ v ∈ (e : Sym2 V)) := by
+      #((univ.filter fun e : G.edgeSet ↦ x e ≠ c e).filter
+        fun e : G.edgeSet ↦ v ∈ (e : Sym2 V)) := by
   rw [hammingDist]
   refine card_bij (fun f _ ↦ (⟨f.1, G.incidenceSet_subset v f.2⟩ : G.edgeSet)) ?_ ?_ ?_
   · intro f hf
@@ -150,8 +158,6 @@ theorem eq_of_hammingDist_le {ι : Type*} [Fintype ι] {C : LinearCode F2 ι} {d
   have hdB' : (0 : ℝ) < dB := by exact_mod_cast hdB
   nlinarith
 
-variable [DecidableEq V]
-
 /-- **One round of the decoder** (Trivedi, NAT7038 Recap, proof of Theorem 5.1, equations
 (5.5)–(5.10)): if `x` differs from the codeword `c` on `s` edges, then after one round it
 differs from `c` on at most `s (2θ / (1 - θ) + λ / (θ d_B) + Δ² s / (θ² d_B² |E|))` edges. -/
@@ -173,8 +179,10 @@ theorem hammingDist_bitFlipStep_le {Δ dB : ℕ} {lam θ : ℝ} (hG : G.IsRegula
     ⟨_, rfl⟩
   have hs : hammingDist x c = #S := by rw [hS]; rfl
   have hloc : ∀ v, hammingDist (localView G v x) (localView G v c) =
-      #(S.filter fun e : G.edgeSet ↦ v ∈ (e : Sym2 V)) := fun v ↦ by rw [hS]; exact hammingDist_localView x c v
-  have hsum : ∑ v, #(S.filter fun e : G.edgeSet ↦ v ∈ (e : Sym2 V)) = 2 * #S := sum_card_filter_mem S
+      #(S.filter fun e : G.edgeSet ↦ v ∈ (e : Sym2 V)) := fun v ↦ by
+    rw [hS]; exact hammingDist_localView x c v
+  have hsum : ∑ v, #(S.filter fun e : G.edgeSet ↦ v ∈ (e : Sym2 V)) = 2 * #S :=
+    sum_card_filter_mem S
   -- (5.9): the new wrong edges are the wrongly flipped and the wrongly unflipped edges
   have hstep : hammingDist (bitFlipStep B θ dB x) c ≤ #(F \ S) + #(S \ F) := by
     have key : ∀ a b : F2, a + 1 ≠ b ↔ a = b := by decide
@@ -188,7 +196,8 @@ theorem hammingDist_bitFlipStep_le {Δ dB : ℕ} {lam θ : ℝ} (hG : G.IsRegula
     · exact Or.inl ⟨h, by rw [key] at he; exact not_not.2 he⟩
     · exact Or.inr ⟨he, h⟩
   -- the edges recommended by one vertex
-  obtain ⟨R, hR⟩ : ∃ R : V → Finset G.edgeSet, R = fun v ↦ univ.filter fun e ↦ Recommends B θ dB x v e :=
+  obtain ⟨R, hR⟩ : ∃ R : V → Finset G.edgeSet,
+      R = fun v ↦ univ.filter fun e ↦ Recommends B θ dB x v e :=
     ⟨_, rfl⟩
   have hRcard : ∀ v, (#(R v) : ℝ) ≤ θ * dB := by
     intro v
@@ -372,7 +381,9 @@ theorem hammingDist_bitFlipStep_iterate_le {Δ dB : ℕ} {lam θ α : ℝ}
       θ ^ 2 * dB ^ 2 / Δ ^ 2 * ((1 - 3 * θ) / (1 - θ) - lam / (θ * dB)))
     (hα : α = (1 - 3 * θ) / (1 - θ) - lam / (θ * dB) -
       Δ ^ 2 * hammingDist x c / (θ ^ 2 * dB ^ 2 * #G.edgeFinset)) (t : ℕ) :
-    0 < α ∧ (hammingDist ((bitFlipStep B θ dB)^[t] x) c : ℝ) ≤ hammingDist x c * (1 - α) ^ t := by
+    0 < α ∧
+      (hammingDist ((bitFlipStep B θ dB)^[t] x) c : ℝ) ≤ hammingDist x c * (1 - α) ^ t := by
+  classical
   set s₀ : ℝ := (hammingDist x c : ℝ)
   set nE : ℝ := (#G.edgeFinset : ℝ)
   obtain ⟨X, hX'⟩ : ∃ X, X = (1 - 3 * θ) / (1 - θ) - lam / (θ * dB) := ⟨_, rfl⟩
@@ -398,7 +409,8 @@ theorem hammingDist_bitFlipStep_iterate_le {Δ dB : ℕ} {lam θ α : ℝ}
     simp [h] at hcpos
   have hdBr : (0 : ℝ) < dB := by exact_mod_cast hdB
   -- the term `Δ² s / (θ² d_B² |E|)` is `(s / |E|) / (θ² d_B² / Δ²)`
-  have hterm : ∀ s : ℝ, Δ ^ 2 * s / (θ ^ 2 * dB ^ 2 * nE) = (s / nE) / (θ ^ 2 * dB ^ 2 / Δ ^ 2) := by
+  have hterm : ∀ s : ℝ,
+      Δ ^ 2 * s / (θ ^ 2 * dB ^ 2 * nE) = (s / nE) / (θ ^ 2 * dB ^ 2 / Δ ^ 2) := by
     intro s
     rw [div_div_eq_mul_div]
     ring
@@ -455,6 +467,7 @@ theorem bitFlipStep_iterate_eq {Δ dB : ℕ} {lam θ α : ℝ}
       Δ ^ 2 * hammingDist x c / (θ ^ 2 * dB ^ 2 * #G.edgeFinset)) {t : ℕ}
     (ht : Real.log #G.edgeFinset < α * t) :
     (bitFlipStep B θ dB)^[t] x = c := by
+  classical
   obtain ⟨hα0, hdist⟩ :=
     hammingDist_bitFlipStep_iterate_le hG hexp hlam hB hθ0 hθ hc x hS₀ hα t
   rw [← hammingDist_eq_zero]
