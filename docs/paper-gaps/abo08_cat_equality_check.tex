@@ -1,0 +1,75 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Nondestructive dit comparisons and cat verification}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{The raw dit comparisons}
+For each addressed pair $(l_j,u_j)$ prepare an independent verifier
+dit in zero. Apply inverse SUM from $l_j$ and SUM from $u_j$ into that
+verifier. A read of only the verifier registers gives the vector
+$d_j(x)=x_{u_j}-x_{l_j}$. For raw report $r$ the branch on candidate and
+reference is
+\[
+  (E_r\otimes I_R)\rho(E_r\otimes I_R)^\dagger,
+  \qquad E_r|x\rangle=\mathbf{1}[d(x)=r]|x\rangle .
+\]
+This expression is unnormalized. Its trace is the report weight.
+Both matrix indices must match the report, and coherences within a
+matching fiber are retained. The record vector labels the physical
+branches bijectively.
+
+Addressing consecutive candidate sites from the root to the last
+leaf realizes the neighboring comparisons in the Aharonov--Ben-Or
+author preprint, \S4.6. The qudit correction in \S5.1.3 uses the
+field analogue. Here the native SUM pairs run in a serial order and
+the full differences are read. The published procedure also
+replicates the subsequent control bits and analyzes their use in
+correction. That part of the procedure is a separate obligation.
+
+\section{Combining the two checks}
+On the original computational basis, the zero report of the
+adjacent comparisons projects onto constant words. The subsequent
+phase probe of \leanid{Cat.Probe} measures the common-shift character
+on this same basis. Each paired physical report has branch operator
+$K_sE_r$ and is lifted by the identity on the live reference. No
+Fourier change of the candidate basis is inserted between these stages.
+
+The clean cat is unchanged on joint acceptance. A nonzero phase on
+one incoming wire has constant-word support, so it passes the
+dit check. The phase probe rejects it. A nonzero dit shift on any
+incoming wire of a cat with at least two wires makes every supported
+word nonconstant, so the first stage rejects it. The same support
+argument covers a shift together with a phase. In particular, the
+accepted branches of the two checks in isolation have different
+fault blind spots. On a single wire a dit shift fixes the uniform cat
+state, so there can be no rejection guarantee for that case.
+
+These are fixed-input fault statements. The addressed gates, fresh
+verifier preparation, readout, and phase probe run ideally throughout
+verification. A shared control, an erroneous verifier report, or a
+fault between the two stages requires its own propagation analysis.
+The result therefore supplies the ideal verification instrument and
+an incoming-fault detection theorem for the polynomial ancilla path.
+
+The main declarations are \leanid{Cat.Equality.reference_map},
+\leanid{Cat.Equality.composed_reference_map},
+\leanid{Cat.Equality.physical_accepting},
+\leanid{Cat.Equality.accepting_phase}, and
+\leanid{Cat.Equality.accepting_shift}.
+
+\begin{thebibliography}{1}
+\bibitem{ABO}
+D. Aharonov and M. Ben-Or.
+\emph{Fault-Tolerant Quantum Computation with Constant Error Rate}.
+SIAM J. Comput. 38(4), 1207--1282, 2008.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\href{https://arxiv.org/abs/quant-ph/9906129}{Author preprint}.
+\end{thebibliography}
+\end{document}
