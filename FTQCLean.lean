@@ -1,6 +1,7 @@
 import FTQCLean.Binary.F2
 import FTQCLean.Circuit.Dem
 import FTQCLean.Circuit.Loss
+import FTQCLean.Circuit.ReversibleArithmetic
 import FTQCLean.Classical.Bounds
 import FTQCLean.Classical.Certificate
 import FTQCLean.Classical.Code
@@ -52,6 +53,7 @@ import FTQCLean.Codes.Quantum.TransversalInstances
 import FTQCLean.FT.AFT
 import FTQCLean.FT.AharonovBenOr.CoherentDegreeReduction
 import FTQCLean.FT.AharonovBenOr.OpeningFaults
+import FTQCLean.FT.AharonovBenOr.PolynomialToffoli
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.Peierls
 import FTQCLean.FT.Counting.ToricCircuitThreshold
