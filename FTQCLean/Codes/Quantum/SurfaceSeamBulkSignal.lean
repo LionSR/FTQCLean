@@ -44,7 +44,7 @@ def neighbor (r : Row (m + 1)) : OldZ (m + 1) := .inl (r,Fin.last m)
 @[simp] theorem incident_neighbor (r : Row (m + 1)) : incident r (neighbor r) = 1 := by
   simp [incident,neighbor]
 
-private theorem read_eigen {Q : Type} [Fintype Q] [DecidableEq Q] (u : Q → F2)
+theorem read_eigen {Q : Type} [Fintype Q] [DecidableEq Q] (u : Q → F2)
     (e b : F2) (ψ : (Q → F2) → ℂ)
     (fixed : Pauli.toMatrix (Pauli.ofZ u) *ᵥ ψ = (-1 : ℂ) ^ e.val • ψ) :
     Bulk.read u b *ᵥ ψ = if b=e then ψ else 0 := by

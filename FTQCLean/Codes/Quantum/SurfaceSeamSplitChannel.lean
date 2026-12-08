@@ -109,7 +109,7 @@ theorem count_records (m : ℕ) (b : F2) :
     ← Fintype.card_congr (gaugeEquiv m b)]
   simp [F2]
 
-private theorem scalar_norm (s : Row m → F2) (t : Fin m → F2) :
+theorem scalar_norm (s : Row m → F2) (t : Fin m → F2) :
     scalar s t * star (scalar s t) = ((2 : ℂ)⁻¹ ^ m) * ((2 : ℂ)⁻¹ ^ m) := by
   have realSign : star (globalSign s t) = globalSign s t := by simp [globalSign,bitSign]
   have realPower : star ((2 : ℂ)⁻¹ ^ m) = (2 : ℂ)⁻¹ ^ m := by simp
