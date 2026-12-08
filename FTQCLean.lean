@@ -412,3 +412,15 @@ import FTQCLean.FT.GeneralCode.MultiBlock
 import FTQCLean.FT.GeneralCode.Protocol
 import FTQCLean.FT.MultiBlockTeleport
 import FTQCLean.FT.VerifiedCatProtocol
+import FTQCLean.Codes.Quantum.BoundedSurfaceCodes
+import FTQCLean.Codes.Quantum.SurfaceHoles
+import FTQCLean.FT.CompilingMultiQubit
+import FTQCLean.FT.ExRec.HilbertCorrect
+import FTQCLean.FT.ExRec.StarPurification
+import FTQCLean.FT.PersistentEnvironment
+import FTQCLean.FT.SolovayKitaev.RunningTime
+import FTQCLean.FT.SolovayKitaev.SpecialUnitary
+import FTQCLean.FT.UniversalityPauliRotation
+import FTQCLean.Pauli.SelfDualBasis
+import FTQCLean.Quantum.Code.QuditLinearProgramming
+import FTQCLean.Stabilizer.PrimePowerCodes
