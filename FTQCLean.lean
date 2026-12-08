@@ -330,3 +330,15 @@ import FTQCLean.FT.LatticeSurgeryXX
 import FTQCLean.FT.MalignantCounts
 import FTQCLean.FT.VerifiedCSSPrep
 import FTQCLean.Codes.Quantum.ToricHamiltonian
+import FTQCLean.Classical.Viterbi
+import FTQCLean.Clifford.Matrix.LogicalMeasurement
+import FTQCLean.Clifford.Synthesis
+import FTQCLean.Clifford.TableauSim
+import FTQCLean.Codes.Quantum.FiveQubitFacts
+import FTQCLean.FT.Assumptions.FrameRefinement
+import FTQCLean.FT.Assumptions.LocalArchitecture
+import FTQCLean.FT.Assumptions.Synchronization
+import FTQCLean.Stabilizer.ConvolutionalDecoding
+import FTQCLean.Stabilizer.ConvolutionalEncoding
+import FTQCLean.Stabilizer.Hilbert.AncillaMeasurement
+import FTQCLean.Stabilizer.SmallExamples
