@@ -52,9 +52,16 @@ logical class). Statement: `Frag`-level lemmas `eq_zero_or_single_of_nFaults_le_
 over coset representatives only. Lives in `FT/Tower/SingleFault.lean` (frames, GPP/GCP,
 PPP/PCP); ECRP and ECCP of an error-correction fragment with a rule `T` reduce to syndrome
 representatives and single faults in `FT/Tower/ErrorCorrection.lean`
-(`Frag.isFTEC_of_single`). Status: done for `t = 1`. For `t ≥ 2` the reduction to single
-faults fails for the nonlinear (syndrome-decoding) parts; the general-`t` replacement is planned
-in `docs/coverage/agp.md`, §4.5 (units 9–12).
+(`Frag.isFTEC_of_single`). Status: done for `t = 1`. For general `t`
+(`FT/Tower/FaultSets.lean`): the branches with at most `t` faults are the fault sets of at most `t`
+locations (`Frag.forall_nFaults_le_iff`), with induction on faults (`Frag.induction_faults`);
+filters and decoding are subadditive, so additive parts reduce to single faults at every `t`
+(`Frag.additive_of_single`, `Gadgets.isBlockGPP_GCP_of_additive`, `Gadgets.meas_of_decoder`);
+nonlinear parts are checked over fault sets (`Frag.isFTEC_of_faultSets`,
+`Gadgets.isPPP_PCP_of_faultSets`), of which the `_of_single` forms are the case `t = 1`.
+Syndrome-linear error correction (`FT/Tower/SynLinear.lean`, `Frag.IsSynLinear`) reduces ECRP
+and ECCP to input-free checks, and those to checks on Minkowski sums of the signatures of single
+faults and of input errors of weight one (`Frag.isFTEC_of_sigs`).
 
 ### 2b. Transversal gadgets
 
@@ -142,6 +149,10 @@ by the soundness theorems. `FT/Tower/Reflect/*.lean`; `Reflect/Num.lean` is the 
   and `Gadgets.Certificate.totalVariationDistance_out_ideal_le`. Status: done
   (`FT/Tower/Certificate.lean`, `t = 1`; it produces `IsFT 1` and the distance field
   `dist : DistGE V 3`, and feeds the general-`t` theorem at `t = 1` through the `_one` forms).
+  For general `t`: `Gadgets.CertificateT t` (`FT/Tower/CertificateT.lean`), with
+  `DistGE V (2 t + 1)`, error correction and preparations as their `t`-properties (proved through
+  2a), and `CertificateT.toleratesRate` under `C(A, t + 1) p ^ t < 1`; `Certificate` is its
+  front end for `t = 1` (`Certificate.toCertificateT`).
   Its fields `prep`, `frameLogical`, `tracked` are still the `IsFT.prep`, `IsFrameLogical`,
   `IsTracked` statements (an instance proves them through 2a and 2d).
 * The CSS-family constructor: `FT/Tower/CSS/` (`CSS.Data`, `CSS.gadgets`, `CSS.Checks`,

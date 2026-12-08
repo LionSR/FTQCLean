@@ -178,7 +178,9 @@ All the arithmetic below was re-checked by hand during the audit: 142, 575, `C(5
 
 ## 4. Design: `FT/Tower` from `t = 1` to general `t`
 
-**Status.** Units 1–8 of §6 are implemented: §4.1 items 1 and 2 and the parametric lemmas of
+**Status.** Units 1–13 of §6 are implemented (units 9–13: fault sets, additive gadgets at any `t`,
+error correction and preparations from fault sets, syndrome-linear error correction with the
+signature reduction, and `Gadgets.CertificateT t`; see §6). Units 1–8: §4.1 items 1 and 2 and the parametric lemmas of
 §4.3 are now stated for general `t` (with `t = 1` forms `…_one` where a `t = 1` statement is used),
 and the essentially single-fault items of §4.3 (`Certificate`, `CSS.Checks`, the `_of_single`
 reductions, the Steane instance) remain `t = 1` and feed the general theorem at `t = 1`.
@@ -393,19 +395,19 @@ Each unit is self-contained and leaves the build green. Sizes: **S** < 300 chang
 8. **General-`t` overhead (AGP Theorem 4 form)** (S). **Done** for the tower in `FT/Tower/Overhead.lean`, on top of `exists_level_tvDist_le_and_card_le` (`FT/GenericThreshold.lean`, already general `t`); growth `B = Gadgets.rectBound` (`Gadgets.card_compile_loc_le`).
    * Statement: `exists_level_totalVariationDistance_le_and_card_le` with `c * q^(t+1)` and exponent `log B / log(t+1)`.
    * Files: `FT/Threshold/Threshold.lean`. Deps: none.
-9. **Additive filters and fault-set enumeration** (M).
+9. **Additive filters and fault-set enumeration** (M). **Done** (`FT/Tower/FaultSets.lean`): `PassesFilter.add`, `Decodes.add`, `hammingNorm_add_le`, `Frag.faultSet`, `Frag.IsFaultSet`, `Frag.faultSet_eq_sum`, `Frag.forall_nFaults_le_iff`, `Frag.faultSets_le_one`, `Frag.induction_faults`, `Frag.additive_of_single`, `sumPow`, `Frag.mem_sumPow_singleSigs`, `Symp.mem_sumPow_weightOne`; `induction_single` is now the case `t = 1`. Decidability comes from `Fintype` of the quantified data; no dedicated instance.
    * Statement: `PassesFilter.add`, `Decodes.add`; `Frag.forall_nFaults_le_iff` (fault sets of size ≤ `t` as sums of singles over `powersetCard`); decidability instances.
    * Files: new `FT/Tower/FaultSets.lean`; `SingleFault.lean` (`induction_single` as the `t = 1` case). Deps: none.
-10. **Additive gadgets at any `t`** (S).
+10. **Additive gadgets at any `t`** (S). **Done**: `Gadgets.isBlockGPP_GCP_of_additive` (`SingleFault.lean`), `Gadgets.meas_of_decoder V t …` (`Measurement.lean`, the old statement is `t := 1`).
     * Statement: `isBlockGPP_GCP_of_additive t` (additive tracked rule, single-fault certificate); `meas_of_decoder t` (decoder corrects `t`, singles flip ≤ 1 outcome).
     * Files: `SingleFault.lean`, `Measurement.lean`. Deps: 9.
-11. **Nonlinear EC and preparation from fault sets** (M).
+11. **Nonlinear EC and preparation from fault sets** (M). **Done**: `Frag.isECRP_of_faultSets`, `Frag.isECCP_of_faultSets`, `Frag.isFTEC_of_faultSets` (`ErrorCorrection.lean`), `Gadgets.isPPP_PCP_of_faultSets` (`SingleFault.lean`); the `_of_single` versions are proved from them at `t = 1`, statements unchanged.
     * Statement: `isECRP_of_faultSets`, `isECCP_of_faultSets`, `isPPP_PCP_of_faultSets` (hypotheses over fault sets of size ≤ `t`); the `_of_single` versions as `t = 1` corollaries.
     * Files: `ErrorCorrection.lean`, `SingleFault.lean`. Deps: 9.
-12. **Syndrome-linear EC and signature reduction** (M).
+12. **Syndrome-linear EC and signature reduction** (M). **Done** (`FT/Tower/SynLinear.lean`): `Frag.IsSynLinear`, `Frag.isSynLinear_of_rule`, `IsSynLinear.ecOut_eq_add`, `IsSynLinear.isECRP/isECCP/isFTEC` (input-free checks), `Frag.sigs`, `Frag.inSigs`, `Frag.isECRP_of_sigs`, `Frag.isECCP_of_sigs`, `Frag.isFTEC_of_sigs` (checks on Minkowski sums of signatures).
     * Statement: `IsSynLinear`; `isFTEC_of_synLinear` (ECRP/ECCP equivalent to the signature checks of §4.5, with no input enumeration); Minkowski-closure soundness.
     * Files: new `FT/Tower/SynLinear.lean`. Deps: 9, 11.
-13. **General certificate** (M).
+13. **General certificate** (M). **Done** (`FT/Tower/CertificateT.lean`): `Gadgets.CertificateT t` (error correction and preparations as the properties `IsFTEC … t`, `IsPPP/IsPCP … t`, proved by an instance through units 11–12; transversal gates and measurements generic in `t`), `CertificateT.isFT`, `CertificateT.toleratesRate`, `CertificateT.totalVariationDistance_out_ideal_le`; `Certificate.toCertificateT : G.CertificateT 1`, and `Certificate.isFT`, `Certificate.toleratesRate` are proved through it (statements unchanged).
     * Statement: `Gadgets.CertificateT t` with fault-set (or signature) fields; `CertificateT.isFT : G.IsFT t …`; `toleratesRate` under `C(A,t+1) p^t < 1`. `Certificate` (the `t = 1` front end) builds a `CertificateT 1`, and its statements are unchanged.
     * Files: `Certificate.lean`. Deps: 7, 10–12.
 14. **Bit-packed signature checker** (L).
