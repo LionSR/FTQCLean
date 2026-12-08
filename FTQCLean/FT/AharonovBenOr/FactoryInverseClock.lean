@@ -180,7 +180,8 @@ private def restLayout : Rest ≃ Free × TRef where
       ((r, w), bank)) = ((e, raw), ((r, w), bank))
     exact Prod.ext (Prod.ext rfl (funext fun ⟨b, i⟩ => by cases b <;> rfl)) rfl
 
-private noncomputable def refOnRest (E : Matrix TRef TRef ℂ) : Matrix Rest Rest ℂ :=
+/-- The terminal reference as a held operator in the inverse complement. -/
+noncomputable def refOnRest (E : Matrix TRef TRef ℂ) : Matrix Rest Rest ℂ :=
   ((1 : Matrix Free Free ℂ) ⊗ₖ E).submatrix (restLayout p) (restLayout p)
 
 omit [Fintype R] [DecidableEq I] [DecidableEq R] in
