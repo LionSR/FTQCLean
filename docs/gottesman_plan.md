@@ -135,8 +135,8 @@ proved to satisfy its condition.
 for concatenation by a fixed set of gadgets is proved at circuit level
 (`FTQCLean.Tower.Gadgets.toleratesRate_iterate`, `FT/Tower/Threshold.lean`, `t = 1`), with no
 hypothesis on the circuit or on a level, under six hypotheses on the fixed fragments. For the
-[[7,1,3]] gadgets of `FT/Tower/Concrete/` (in progress), `IsWellFormed`, `IsFT` and
-`IsTracked` are proved; `IsFrameLogical`, `IsLogical` and `SupportedIn` are not. The exit below
+[[7,1,3]] gadgets of `FT/Tower/Steane/`, `IsWellFormed`, `IsFT`, `IsFrameLogical` and
+`IsTracked` are proved; `IsLogical` and `SupportedIn` are not. The exit below
 is not yet reached.
 Show that the W3 gadget set for [[7,1,3]] satisfies the level-reduction hypothesis of
 `FT/Threshold/LevelReduction`: good extended rectangles are correct (T1 §1.3, G Chapter 14).

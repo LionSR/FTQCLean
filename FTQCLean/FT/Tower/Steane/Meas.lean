@@ -10,10 +10,10 @@ import FTQCLean.FT.Tower.Steane.Prep
 
 The transversal measurements of the gadgets of the Steane code satisfy MCP on the record `0`
 (Gottesman, Definition 10.15, in the form of `Gadgets.IsFT.meas`): the outcome string of a
-measurement of `Z` is the `X` part of the error on the block plus the flips of the faults, and the readout
-decodes it with the Hamming decoder and returns its parity. With `r + s ≤ 1` the string differs
-from the `X` part of the logical frame by a codeword of `C₃` and an error of weight at most one,
-which the decoder removes.
+measurement of `Z` is the `X` part of the error on the block plus the flips of the faults, and
+the readout decodes it with the Hamming decoder and returns its parity. With `r + s ≤ 1` the
+string differs from the `X` part of the logical frame by a codeword of `C₃` and an error of
+weight at most one, which the decoder removes.
 
 ## Main statements
 
@@ -61,7 +61,10 @@ theorem small_cls_of_weight_le_one (v : Symp (Fin 7) F2) (hv : Symp.weight v ≤
 
 theorem strG_add (k : Kind) (ρ ρ' : (gateFrag k).Loc → F2) (s : ℕ) :
     strG k (ρ + ρ') s = strG k ρ s + strG k ρ' s := by
-  funext i; unfold strG; split_ifs <;> simp
+  funext i
+  by_cases h : s + i.val < (gateOps k).length
+  · simp only [strG, h, dite_true, Pi.add_apply]; rfl
+  · simp [strG, h]
 
 @[simp] theorem strG_zero (k : Kind) (s : ℕ) : strG k 0 s = 0 := by
   funext i; unfold strG; split_ifs <;> rfl
@@ -82,7 +85,7 @@ def measFlip (k : Kind) : Symp (Fin k.arity × Fin 7) F2 →+ ((gateFrag k).Loc 
 set_option maxRecDepth 20000 in
 theorem meas_flip (k : Kind) (hk : k.IsMeas) (e : Symp (Fin k.arity × Fin 7) F2) :
     (gateFrag k).flipIn (extendInl e) 0 = measFlip k e := by
-  refine flipIn_of_basis _ _ ?_ e
+  refine Frag.flipIn_of_basis _ _ ?_ e
   cases k <;> first | exact absurd hk id | decide +kernel
 
 theorem length_meas (k : Kind) (hk : k.IsMeas) : (gateOps k).length = 7 := by
@@ -92,9 +95,9 @@ theorem strG_measFlip (k : Kind) (hk : k.IsMeas) (e : Symp (Fin k.arity × Fin 7
     strG k (measFlip k e) 0 = part k (blockFrame e ⟨0, Kind.arity_pos k⟩) := by
   funext i
   have hl := length_meas k hk
-  have h1 : 0 + i.val < (gateOps k).length := by omega
-  simp only [strG, h1, ↓reduceDIte, measFlip, AddMonoidHom.coe_mk, ZeroHom.coe_mk, part,
-    zero_add, Nat.mod_eq_of_lt i.isLt]
+  have h1 : i.val < (gateOps k).length := by omega
+  simp only [strG, zero_add, h1, ↓reduceDIte, measFlip, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
+    part, Nat.mod_eq_of_lt i.isLt]
   split_ifs <;> rfl
 
 /-- The finite check of the single faults of a measurement fragment: the flips of the outcomes
@@ -155,8 +158,9 @@ theorem meas_mcp (k : Kind) (hk : k.IsMeas) (hc : measFaultOK k) (r : ℕ)
   have hfa : (steane.measGadget k).faults φ = (gateFrag k).nFaults φ.1 := rfl
   rw [hfa] at hrs
   change readout k 0 (0 + (gateFrag k).flipIn (extendInl e) φ.1) = readout k l 0
-  have h2 := (gateFrag k).flipIn_add (extendInl e) 0 0 φ.1
-  rw [add_zero, zero_add] at h2
+  have h2 : (gateFrag k).flipIn (extendInl e) φ.1 =
+      (gateFrag k).flipIn (extendInl e) 0 + (gateFrag k).flipIn 0 φ.1 :=
+    Frag.flipIn_split _ _ _
   rw [zero_add, h2, readout_eq k hk, readout_eq k hk, meas_flip k hk, strG_add, strG_measFlip k hk,
     strG_zero, zero_add, blockFrame_zero, map_zero, add_zero]
   obtain ⟨f, hf, hm⟩ := hd
@@ -168,8 +172,8 @@ theorem meas_mcp (k : Kind) (hk : k.IsMeas) (hc : measFaultOK k) (r : ℕ)
       part k (blockFrame f j) + part k (blockFrame l j) := by
     rw [blockFrame_add, blockFrame_add, map_add, map_add]
     rw [show ∀ a b c : Fin 7 → F2, a + b + c + b + c = a by
-      intro a b c; rw [show a + b + c + b + c = a + (b + b) + (c + c) by abel]
-      simp only [CharTwo.add_self_eq_zero, add_zero]]
+      intro a b c; funext i; simp only [Pi.add_apply]
+      generalize a i = x; generalize b i = y; generalize c i = z; revert x y z; decide]
   have hsmall : Small (cls (part k (blockFrame f j) + strG k ((gateFrag k).flipIn 0 φ.1) 0)) := by
     rcases Frag.eq_zero_or_single_of_nFaults_le_one (gateFrag k) φ.1 (by omega) with
       h0 | ⟨l', hl', hne⟩

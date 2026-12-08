@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Tableau.Frame
-import FTQCLean.FT.Tower.Concrete.Steane
+import FTQCLean.FT.Tower.Steane.Code
 
 /-!
 # The encoder of the Steane code
@@ -31,7 +31,7 @@ open Finset Matrix FTQCLean.Semantics
 
 namespace FTQCLean.Tower.Steane
 
-open Concrete Noiseless _root_.FTQCLean.Tower.Tableau
+open Reflect Noiseless _root_.FTQCLean.Tower.Tableau
 
 /-- The normalization `1 / √8`. -/
 noncomputable def c8 : ℂ := ((Real.sqrt 8 : ℝ) : ℂ)⁻¹

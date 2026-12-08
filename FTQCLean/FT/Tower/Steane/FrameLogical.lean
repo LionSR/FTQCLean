@@ -95,7 +95,7 @@ theorem w_logical (k : Kind) (hk : ¬k.IsMeas) (hk' : ¬k.IsPrep)
       simp [logFrame, wAct, Op.act, Op.loc, sAct, phaseS, lx, lz]
   case cnot =>
     rcases s with j | j <;> fin_cases j <;>
-      simp [logFrame, wAct, Op.act, Op.loc, cnotAct, cnotC, cnotT, lx, lz, Function.update_apply]
+      simp [logFrame, wAct, Op.act, Op.loc, cnotAct, cnotC, cnotT, lx, lz, Fin.ext_iff]
   all_goals first | exact absurd trivial hk | exact absurd trivial hk'
 
 theorem V_le_T0 : V ≤ T0 := fun v hv => by

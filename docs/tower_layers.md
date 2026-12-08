@@ -42,7 +42,7 @@ logical class). Statement: `Frag`-level lemmas `eq_zero_or_single_of_nFaults_le_
 `outFrame_add`, `flipIn_add`, and for each property a theorem
 `IsX_of_single` whose hypotheses quantify over `Loc × (Pauli labels of one location)` and
 over coset representatives only. Lives in `FT/Tower/SingleFault.lean`; the present
-`Concrete/Sim.lean` statements move there in generic form.
+done.
 
 ### 2b. Transversal gadgets
 
@@ -107,8 +107,7 @@ stated over `Symp` and finite types; kernel evaluation needs lists and bit masks
 generic bridge: a numbering `Num` of the qubits of a fragment, computable mirrors of the
 functions above, and equalities between the mirrors and the abstract functions, proved once.
 A check is then a `decide` on a closed term. Long fragments are checked in chunks composed
-by the soundness theorems. `FT/Tower/Reflect/*.lean`; `Concrete/Sim.lean` is the present
-prototype.
+by the soundness theorems. `FT/Tower/Reflect/*.lean`; `Reflect/Num.lean` is the frame part.
 
 ## Layer 3: constructions for families of codes (to build, after layer 2)
 

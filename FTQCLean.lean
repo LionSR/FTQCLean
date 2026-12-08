@@ -1,7 +1,4 @@
 -- The root imports every module of the library, sorted; regenerate with `tools/gen_root.sh`.
--- Not imported yet (work in progress, built separately): the concrete Steane gadgets of
--- `FTQCLean/FT/Tower/Concrete/` and the stabilizer simulation for `IsLogical` (under
--- `FTQCLean/FT/Tower/`); pass their directories to `tools/gen_root.sh` to leave them out.
 import FTQCLean.Binary.EdmondsMatching
 import FTQCLean.Binary.EndpointPairing
 import FTQCLean.Binary.F2
@@ -491,8 +488,34 @@ import FTQCLean.FT.Tower.NoiselessSimulation
 import FTQCLean.FT.Tower.Propagation
 import FTQCLean.FT.Tower.Rectangles
 import FTQCLean.FT.Tower.Reduction
+import FTQCLean.FT.Tower.Reflect.Num
+import FTQCLean.FT.Tower.SingleFault
+import FTQCLean.FT.Tower.Steane.Code
+import FTQCLean.FT.Tower.Steane.EC
+import FTQCLean.FT.Tower.Steane.ECCheck
+import FTQCLean.FT.Tower.Steane.ECProof
+import FTQCLean.FT.Tower.Steane.FrameLogical
+import FTQCLean.FT.Tower.Steane.Gadgets
+import FTQCLean.FT.Tower.Steane.Gate
+import FTQCLean.FT.Tower.Steane.Logical
+import FTQCLean.FT.Tower.Steane.LogicalEnc
+import FTQCLean.FT.Tower.Steane.Meas
+import FTQCLean.FT.Tower.Steane.Prep
+import FTQCLean.FT.Tower.Steane.Tracked
+import FTQCLean.FT.Tower.Steane.WellFormed
+import FTQCLean.FT.Tower.Tableau.Cov
+import FTQCLean.FT.Tower.Tableau.Frame
+import FTQCLean.FT.Tower.Tableau.Gadgets
+import FTQCLean.FT.Tower.Tableau.Logical
+import FTQCLean.FT.Tower.Tableau.Norm
+import FTQCLean.FT.Tower.Tableau.Run
+import FTQCLean.FT.Tower.Tableau.Signed
+import FTQCLean.FT.Tower.Tableau.Sound
+import FTQCLean.FT.Tower.Tableau.Unique
 import FTQCLean.FT.Tower.Threshold
 import FTQCLean.FT.Tower.Tower
+import FTQCLean.FT.Tower.Tracking
+import FTQCLean.FT.Tower.Transversal
 import FTQCLean.FT.Tower.TruncExRec
 import FTQCLean.FT.Tower.ZInput
 import FTQCLean.FT.Transversal

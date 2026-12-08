@@ -268,11 +268,63 @@ theorem exists_junk_of_cert (P : Frag Q) (a : J ↪ Q) (E : Matrix (Q → F2) (R
     ext y x
     simp [junkMat]
 
-/-- Discarding ancillas commutes with multiplication on the right. -/
-theorem junkMat_mul {X Y : Type} [Fintype X] (a : J ↪ Q) (χ : (J → F2) → ℂ)
-    (M : Matrix (Q → F2) X ℂ) (U : Matrix X Y ℂ) : junkMat a χ (M * U) = junkMat a χ M * U := by
-  ext y x
-  simp only [junkMat, Matrix.mul_apply, Finset.mul_sum, mul_assoc]
+
+/-- The **generic junk state** of a fragment `P` on the input `E` with outputs `W t`: the ratio
+`tabJunk` at the base configuration of a chosen certificate of factorization, and `0` at a record
+without certificate. -/
+noncomputable def certJunk (P : Frag Q) (a : J ↪ Q) (E : Matrix (Q → F2) (R → F2) ℂ)
+    (W : (P.Loc → F2) → Matrix (Q → F2) (R → F2) ℂ) (t : P.Loc → F2) : (J → F2) → ℂ :=
+  open scoped Classical in
+  if h : Nonempty (FactorCert a (P.locOp t * E) (W t)) then
+    tabJunk a (P.locOp t * E) (W t) (Classical.choice h).c else 0
+
+theorem tabJunk_of_eq_zero (a : J ↪ Q) {M : Matrix (Q → F2) (R → F2) ℂ} (hM : M = 0)
+    (W : Matrix (Q → F2) (R → F2) ℂ) (c : Q ⊕ R → F2) : tabJunk a M W c = 0 := by
+  subst hM
+  funext α
+  simp [tabJunk, slice, vec]
+
+/-- **The generic junk state factorizes the fragment**, given certificates at every record at
+which the branch operator does not annihilate the input. -/
+theorem certJunk_spec (P : Frag Q) (a : J ↪ Q) (E : Matrix (Q → F2) (R → F2) ℂ)
+    (W : (P.Loc → F2) → Matrix (Q → F2) (R → F2) ℂ)
+    (hcert : ∀ t, P.locOp t * E ≠ 0 → Nonempty (FactorCert a (P.locOp t * E) (W t)))
+    (t : P.Loc → F2) : P.locOp t * E = junkMat a (certJunk P a E W t) (W t) := by
+  classical
+  unfold certJunk
+  split_ifs with h
+  · set C := Classical.choice h
+    exact eq_junkMat_of_fixes C.D C.isEchelon a _ _ C.fixes_W C.fixes_slice C.c C.z_c C.c_c C.W_c
+  · have h0 : P.locOp t * E = 0 := by
+      by_contra h0
+      exact h (hcert t h0)
+    rw [h0]
+    ext y x
+    simp [junkMat]
+
+/-- **A nonzero generic junk state comes from a branch that does not annihilate the input.** -/
+theorem locOp_mul_ne_zero_of_certJunk (P : Frag Q) (a : J ↪ Q) (E : Matrix (Q → F2) (R → F2) ℂ)
+    (W : (P.Loc → F2) → Matrix (Q → F2) (R → F2) ℂ) (t : P.Loc → F2)
+    (h : certJunk P a E W t ≠ 0) : P.locOp t * E ≠ 0 := by
+  classical
+  intro h0
+  apply h
+  unfold certJunk
+  split_ifs
+  · exact tabJunk_of_eq_zero a h0 _ _
+  · rfl
+
+/-- **The weights of the junk states**: if every branch operator maps `E` to `W t` with the
+ancillas discarded in `χ t`, then `∑ t, ‖χ t‖² ‖W t ψ‖² = ‖E ψ‖²` (completeness of the branch
+operators, `Frag.sum_conjTranspose_locOp_mul`). -/
+theorem sum_nsq_junk_mul {X : Type} [Fintype X] (P : Frag Q) (a : J ↪ Q)
+    (E : Matrix (Q → F2) X ℂ) (χ : (P.Loc → F2) → (J → F2) → ℂ)
+    (W : (P.Loc → F2) → Matrix (Q → F2) X ℂ) (h : ∀ t, P.locOp t * E = junkMat a (χ t) (W t))
+    (ψ : X → ℂ) (hv : ∀ t, VanishOff (univ.map a) (W t *ᵥ ψ)) :
+    ∑ t, nsq (χ t) * nsq (W t *ᵥ ψ) = nsq (E *ᵥ ψ) := by
+  rw [← sum_nsq_locOp_mulVec P (E *ᵥ ψ)]
+  refine Finset.sum_congr rfl fun t _ => ?_
+  rw [mulVec_mulVec, h, junkMat_mulVec, nsq_junk _ _ _ (hv t)]
 
 /-! ### Detector-consistent records -/
 

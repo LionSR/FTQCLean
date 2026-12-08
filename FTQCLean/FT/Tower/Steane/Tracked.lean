@@ -92,7 +92,7 @@ def gateRule (k : Kind) :
 
 theorem gateRule_eval (k : Kind) (ρ : (gateFrag k).Loc → F2) :
     (gateRule k).eval ρ = prepCorr k ρ := by
-  simp only [SynRule.eval, AddMonoidHom.zero_apply, zero_add]
+  rw [SynRule.eval, show (gateRule k).lin ρ = 0 from rfl, zero_add]
   cases k <;> rfl
 
 /-- The parity of the Hamming correction of a syndrome. -/
@@ -132,9 +132,10 @@ def ecRule : SynRule (Fin ecOps.length → F2)
   corr := ecCorrOf
   corr_zero := by decide +kernel
 
+set_option maxRecDepth 2000 in
 theorem ecRule_eval (ρ : Fin ecOps.length → F2) : ecRule.eval ρ = ecT ρ := by
-  rw [SynRule.eval, ecT, ← ecCorr_mod, cls_mod_eight, cls_mod_eight]
-  simp only [AddMonoidHom.zero_apply, zero_add]
+  rw [SynRule.eval, show ecRule.lin ρ = 0 from rfl, zero_add, ecT, ← ecCorr_mod, cls_mod_eight,
+    cls_mod_eight]
   rfl
 
 /-! ### Tracking -/
@@ -155,22 +156,30 @@ theorem readout_frame (k : Kind) (hk : k.IsMeas) (f : Symp (Fin k.arity × Fin 7
   rw [readout_eq k hk, readout_eq k hk, meas_flip k hk, strG_add, strG_measFlip k hk,
     blockFrame_zero, map_zero, add_zero]
 
+theorem gateTrack_eq (k : Kind) (f : Symp (Fin k.arity × Fin 7) F2) (r : (gateFrag k).Loc → F2) :
+    gateTrack k f r = restrictInl ((gateFrag k).outFrame (extendInl f) 0) +
+      (gateRule k).eval (r + (gateFrag k).flipIn (extendInl f) 0) := by
+  rw [gateRule_eval]; rfl
+
+set_option maxRecDepth 2000 in
+theorem ecTrack_eq (f : Symp (Fin 7) F2) (r : ecFrag.Loc → F2) :
+    ecTrack f r = restrictInl (ecFrag.outFrame (extendInl f) 0) +
+      ecRule.eval (r + ecFrag.flipIn (extendInl f) 0) := by
+  rw [(ec_input f).1, (ec_input f).2]
+  exact congrArg (f + ·) (ecRule_eval _).symm
+
+theorem readout_eq_eval (k : Kind) (hk : k.IsMeas) (f : Symp (Fin k.arity × Fin 7) F2)
+    (r : (gateFrag k).Loc → F2) :
+    readout k f r = (measRule k).eval (r + (gateFrag k).flipIn (extendInl f) 0) := by
+  rw [measRule_eval k hk, readout_frame k hk]
+
+set_option maxRecDepth 2000 in
 /-- **The tracking rules of the gadgets of the Steane code track Pauli frames**, with the records
 of trivial syndromes `Steane.recR` and `Steane.recEC`: the generic statement
 `Gadgets.isTracked_of_synRule` for the rules `Steane.gateRule`, `Steane.measRule` and
 `Steane.ecRule`. -/
 theorem steane_isTracked : steane.IsTracked recR recEC :=
   steane.isTracked_synRecords (S := fun _ => (Fin 4 → F2) × (Fin 4 → F2))
-    (S' := fun _ => Fin 3 → F2) gateRule measRule ecRule
-    (fun k f r => by
-      change gateTrack k f r = _ + (gateRule k).eval _
-      rw [gateRule_eval]; rfl)
-    (fun f r => by
-      change ecTrack f r = restrictInl (ecFrag.outFrame (extendInl f) 0) +
-        ecRule.eval (r + ecFrag.flipIn (extendInl f) 0)
-      rw [(ec_input f).1, (ec_input f).2, ecRule_eval]; rfl)
-    (fun k hk f r => by
-      change readout k f r = (measRule k).eval (r + (gateFrag k).flipIn (extendInl f) 0)
-      rw [measRule_eval k hk, readout_frame k hk])
+    (S' := fun _ => Fin 3 → F2) gateRule measRule ecRule gateTrack_eq ecTrack_eq readout_eq_eval
 
 end FTQCLean.Tower.Steane
