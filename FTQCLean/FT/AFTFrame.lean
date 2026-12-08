@@ -67,7 +67,7 @@ theorem linearMap_eq_dotProduct [DecidableEq m] (f : (m → F2) →ₗ[F2] F2) (
   funext j
   by_cases h : i = j
   · subst h; simp
-  · simp [h, Pi.single_apply, Ne.symm h]
+  · simp [h, Ne.symm h]
 
 /-- **Duality over `F₂`.** A vector `u` is in the range of `A` if and only if `c ⬝ u = 0` for
 every `c` with `cᵀ A = 0`. -/
@@ -230,7 +230,6 @@ theorem frameLaw_correctedObs (e κ : ι → F2) (lam : G → F2) (o : Out → F
     simp only [mulVec_add]
     abel
   rw [hX, frameLaw_add_const, M.frameLaw_ideal_add lam]
-  rfl
 
 /-- **Zhou et al., arXiv:2406.17653v2, SI Lemma *frame_trivial* (frame variables do not affect
 the measurement distribution).** For a fixed fault configuration `f = e ⊕ κ`, the corrected
@@ -258,11 +257,11 @@ theorem frameLaw_correctedObs_eq_ideal (e κ : ι → F2) (lam : G → F2) {h : 
 def reliable : Submodule F2 (Out → F2) where
   carrier := {c | c ᵥ* M.frameLogical = 0}
   add_mem' {a b} ha hb := by
-    simp only [Set.mem_setOf_eq] at *
+    simp only [Set.mem_ofPred_eq] at *
     rw [add_vecMul, ha, hb, add_zero]
   zero_mem' := by simp
   smul_mem' r c hc := by
-    simp only [Set.mem_setOf_eq] at *
+    simp only [Set.mem_ofPred_eq] at *
     rw [smul_vecMul, hc, smul_zero]
 
 theorem mem_reliable {c : Out → F2} : c ∈ M.reliable ↔ c ᵥ* M.frameLogical = 0 :=

@@ -24,11 +24,11 @@ Computation*, arXiv:2207.08826v3, Section "Concatenated code constructed from a 
 quantum Hamming codes", eqs. `n`, `infinite_product`, `infinite_sum`, `rate`, and Theorem
 `general_rate`.
 
-**Scope restriction (Yamasaki–Koashi, Theorem `general_rate`):** this file proves the rate
-statement of the theorem, for the numbers `n_l`, `k_l`. The first statement of the theorem, that
-the interleaved concatenation of `[[n_l, k_l, d]]` codes is a `[[∏ n_l, ∏ k_l, d^L]]` code, is
-not formalized: the library's concatenation (`StabCode.concat`) uses inner codes with one
-logical qubit. Documented in `docs/paper-gaps/yamasaki_koashi_general_rate.tex`.
+This file proves the rate statement of the theorem, for the numbers `n_l`, `k_l`. The first
+statement, that the interleaved concatenation of `[[n_l, k_l, d]]` codes has parameters
+`∏ n_l`, `∏ k_l` and distance at least `d^L`, is proved for Calderbank–Shor–Steane codes in
+`FTQCLean/Stabilizer/InterleavedConcatenation.lean`; see
+`docs/paper-gaps/yamasaki_koashi_general_rate.tex`.
 
 **Local fix (Yamasaki–Koashi, Theorem `general_rate`):** the printed theorem allows `k_l = 0`,
 in which case the rate is zero; the codes are taken to encode at least one qubit. The strict

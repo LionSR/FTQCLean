@@ -92,8 +92,10 @@ theorem pow_card_le_errRate {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1)
 theorem log_div_log_le_of_pow_le {p ε : ℝ} {C : ℕ} (hp : 0 < p) (hp1 : p < 1)
     (h : p ^ C ≤ ε) : Real.log (1 / ε) / Real.log (1 / p) ≤ C := by
   have hε : 0 < ε := (pow_pos hp C).trans_le h
-  have hlp : 0 < Real.log (1 / p) := Real.log_pos (by rw [one_div]; exact one_lt_inv_iff₀.mpr
-    ⟨hp, hp1⟩)
+  have hinv : 1 < 1 / p := by
+    rw [one_div]
+    exact one_lt_inv_iff₀.mpr ⟨hp, hp1⟩
+  have hlp : 0 < Real.log (1 / p) := Real.log_pos hinv
   rw [div_le_iff₀ hlp]
   have hlog := Real.log_le_log (pow_pos hp C) h
   rw [Real.log_pow] at hlog

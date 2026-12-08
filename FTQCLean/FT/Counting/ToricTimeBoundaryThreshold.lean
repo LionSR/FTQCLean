@@ -326,4 +326,210 @@ theorem degreeIn_le_six (x : Fin (T + 3) × Site L) :
     (fun i j hty h => by rw [← recFst_ends i, ← recFst_ends j, hty, h])
     (fun i j hty h => by rw [← recSnd_ends i, ← recSnd_ends j, hty, h]) x
 
+private theorem not_bd_lay (t : Fin (T + 1)) (v : Site L) : ¬bd (lay t, v) := by
+  have := t.isLt
+  simp only [bd, lay]
+  omega
+
+/-- **Detectors and relative closedness.** Two fault sets have the same detectors in every
+round `0, …, T` exactly when their symmetric difference is closed relative to the time
+boundaries. -/
+theorem isRelClosed_iff (F G : Finset (Loc L T)) :
+    IsRelClosed ends bd (F ∆ G) ↔
+      ∀ t : Fin (T + 1), chainBoundary (ofSet F) t = chainBoundary (ofSet G) t := by
+  constructor
+  · intro h t
+    funext v
+    have := h (lay t, v) (not_bd_lay t v)
+    rw [marks_symmDiff, Pi.add_apply, marks_eq_chainBoundary, marks_eq_chainBoundary] at this
+    exact CharTwo.add_eq_zero.mp this
+  · intro h x hx
+    obtain ⟨k, v⟩ := x
+    have hk1 : 1 ≤ (k : ℕ) := by
+      by_contra h0
+      exact hx (Or.inl (by omega))
+    have hk2 : (k : ℕ) ≤ T + 1 := by
+      have := k.isLt
+      by_contra h0
+      exact hx (Or.inr (by omega))
+    have hkt : k = lay ⟨(k : ℕ) - 1, by omega⟩ := Fin.ext (by simp [lay]; omega)
+    rw [hkt, marks_symmDiff, Pi.add_apply, marks_eq_chainBoundary, marks_eq_chainBoundary, h]
+    exact F2.add_self _
+
+private theorem ind_union {α : Type*} [DecidableEq α] {A B : Finset α} (h : Disjoint A B)
+    (j : α) : (if j ∈ A ∪ B then 1 else 0 : F2) =
+      (if j ∈ A then 1 else 0) + (if j ∈ B then 1 else 0) := by
+  by_cases ha : j ∈ A
+  · have hb : j ∉ B := disjoint_left.mp h ha
+    simp [ha, hb]
+  · by_cases hb : j ∈ B <;> simp [ha, hb]
+
+theorem ofSet_union {A B : Finset (Loc L T)} (h : Disjoint A B) :
+    ofSet (A ∪ B) = ofSet A + ofSet B := by
+  ext t q
+  · simp only [ofSet, add_data, Pi.add_apply]
+    by_cases ht : t < T + 1
+    · simp only [ht, ↓reduceDIte]
+      exact ind_union h _
+    · simp [ht]
+  · simp only [ofSet, add_readout, Pi.add_apply]
+    by_cases ht : t < T + 1
+    · simp only [ht, ↓reduceDIte]
+      exact ind_union h _
+    · simp [ht]
+  · exact ind_union h _
+
+/-- The projected winding is additive over disjoint sets of links. -/
+theorem winding_project_union (cut : Site L) {A B : Finset (Loc L T)} (h : Disjoint A B) :
+    winding cut (project (ofSet (A ∪ B)) T) =
+      winding cut (project (ofSet A) T) + winding cut (project (ofSet B) T) := by
+  rw [← map_add, ofSet_union h]
+  congr 1
+  simp only [project, acc, add_data, Pi.add_apply, sum_add_distrib]
+
+/-- The data errors of a set of links number at most its links. -/
+theorem sum_data_le_card (C : Finset (Loc L T)) :
+    ∑ t ∈ range (T + 1), hammingNorm ((ofSet C).data t) ≤ C.card := by
+  rw [sum_range (fun t => hammingNorm ((ofSet C).data t))]
+  let A (t : Fin (T + 1)) : Finset (Edge L) := univ.filter fun q => (.inl (t, q)) ∈ C
+  have hA (t : Fin (T + 1)) : hammingNorm ((ofSet C).data t) = (A t).card := by
+    unfold hammingNorm
+    congr 1
+    ext q
+    simp [A, ofSet, t.isLt]
+  simp only [hA]
+  rw [← card_sigma]
+  refine card_le_card_of_injOn (fun x => (.inl (x.1, x.2) : Loc L T)) ?_ ?_
+  · intro x hx
+    exact (mem_filter.mp (mem_sigma.mp hx).2).2
+  · intro x _ y _ hxy
+    simp only [Sum.inl.injEq, Prod.mk.injEq] at hxy
+    exact Sigma.ext hxy.1 (heq_of_eq hxy.2)
+
+/-- **Distance of closed polygons.** A set of links closed at every vertex, including the time
+boundaries, whose projected data error winds around the torus has at least `L` links. -/
+theorem card_le_of_closed_winding (hL : 2 ≤ L) (cut : Site L) {C : Finset (Loc L T)}
+    (closed : marks ends C = 0) (hw : winding cut (project (ofSet C) T) ≠ 0) :
+    L ≤ C.card := by
+  have hcb (t : ℕ) (ht : t ∈ range (T + 1)) : chainBoundary (ofSet C) t = 0 := by
+    funext v
+    have := marks_eq_chainBoundary C ⟨t, mem_range.mp ht⟩ v
+    rw [closed] at this
+    exact this.symm
+  have hte : timeEdges (ofSet C) T = 0 := by
+    funext v
+    have h0 := marks_initial C v
+    have h1 := marks_final C v
+    rw [closed] at h0 h1
+    simp only [timeEdges, Pi.add_apply, ← h0, ← h1]
+    rfl
+  have hbd : boundary (project (ofSet C) T) = 0 := by
+    have := sum_chainBoundary (ofSet C) T
+    rw [sum_eq_zero hcb, hte, add_zero] at this
+    exact this.symm
+  have hd : (toricCode L hL).ZDistGE L :=
+    CSSCode.le_zDistance_iff.mp (by rw [zDistance_toricCode])
+  by_contra hlt
+  push Not at hlt
+  have hweight := (weight_project_le (ofSet C) T).trans (sum_data_le_card C)
+  have hz := hd _ ((mem_dual_xStabilizers_iff hL _).2 hbd) (by omega)
+  obtain ⟨a, ha⟩ := (mem_zStabilizers_iff hL _).1 hz
+  exact hw (ha ▸ winding_faceBoundary cut a)
+
+/-! ### The threshold -/
+
+/-- The cost of a link: `h` per data error, `v` per readout flip or reference error, as in
+`TimeBoundary.cost`. -/
+def linkCost (h v : ℕ) : Loc L T → ℕ := Sum.elim (fun _ => h) (fun _ => v)
+
+/-- The rates of the links: `p` per data error, `q` per readout flip, `r` per reference
+error. -/
+def linkRate (p q r : ℝ) : Loc L T → ℝ := Sum.elim (fun _ => p) (Sum.elim (fun _ => q) fun _ => r)
+
+theorem card_loc : Fintype.card (Loc L T) = (3 * T + 4) * L ^ 2 := by
+  simp [Loc, Edge, Site, Fintype.card_sum, Fintype.card_prod]
+  ring
+
+private theorem factor_le {p q r : ℝ} {h v : ℕ} {b : ℝ} (hb : 1 ≤ b) (hp : 0 ≤ p)
+    (hq : 0 ≤ q) (hr0 : 0 ≤ r) (hrq : r ≤ q)
+    (oh : p * b ^ (2 * h) = 1 - p) (ov : q * b ^ (2 * v) = 1 - q) (i : Loc L T) :
+    (1 - linkRate p q r i) / b ^ linkCost h v i + linkRate p q r i * b ^ linkCost h v i ≤
+      2 * Real.sqrt (max (p * (1 - p)) (q * (1 - q))) := by
+  rcases i with _ | _ | _
+  · exact (momentFactor_le_of_odds hp le_rfl hb oh).trans
+      (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (le_max_left _ _)) zero_le_two)
+  · exact (momentFactor_le_of_odds hq le_rfl hb ov).trans
+      (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (le_max_right _ _)) zero_le_two)
+  · exact (momentFactor_le_of_odds hr0 hrq hb ov).trans
+      (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (le_max_right _ _)) zero_le_two)
+
+open scoped Classical in
+/-- **Long relative polygons in the residual** (DKLP §6.1, with the counting of §5.3). Let
+`dec` be any decoder that returns, for the fault set `F` of rounds `0, …, T`, a fault set with
+the same detectors (`TimeBoundary.chainBoundary`) and minimum cost among all such. For local
+stochastic noise with rates `p` (data), `q` (readout) and `r ≤ q` (reference), costs matched to
+the log-odds of `p` and `q`, and `10 √m < 1`, `m = max(p (1 - p), q (1 - q))`, the residual
+`F ∆ dec F` contains a relatively closed relative polygon of at least `ℓ` links with probability
+at most `(2/5) (3T + 4) L² (10 √m) ^ ℓ / (1 - 10 √m)`. -/
+theorem prob_relPolygon_le {w : Finset (Loc L T) → ℝ} {p q r : ℝ}
+    (noise : IsLocalStochastic w (linkRate p q r)) (hL : 2 ≤ L) (h v : ℕ) {b : ℝ}
+    (hb : 1 ≤ b) (oh : p * b ^ (2 * h) = 1 - p) (ov : q * b ^ (2 * v) = 1 - q)
+    (hr0 : 0 ≤ r) (hrq : r ≤ q)
+    (hr : 10 * Real.sqrt (max (p * (1 - p)) (q * (1 - q))) < 1)
+    (dec : Finset (Loc L T) → Finset (Loc L T))
+    (hsyn : ∀ F (t : Fin (T + 1)), chainBoundary (ofSet (dec F)) t = chainBoundary (ofSet F) t)
+    (hmin : ∀ F G, (∀ t : Fin (T + 1), chainBoundary (ofSet G) t = chainBoundary (ofSet F) t) →
+      labelCost (linkCost h v) (dec F) ≤ labelCost (linkCost h v) G)
+    {ℓ : ℕ} (hℓ : 1 ≤ ℓ) :
+    ∑ F with (∃ C ⊆ F ∆ dec F, IsRelClosed ends bd C ∧ IsWalkSet ends C ∧ ℓ ≤ C.card), w F ≤
+      2 * ((3 * T + 4) * L ^ 2 : ℝ) / 5 *
+        (10 * Real.sqrt (max (p * (1 - p)) (q * (1 - q)))) ^ ℓ /
+        (1 - 10 * Real.sqrt (max (p * (1 - p)) (q * (1 - q)))) := by
+  set s := Real.sqrt (max (p * (1 - p)) (q * (1 - q)))
+  have hp : 0 ≤ p := noise.rate_nonneg (.inl (0, .inl (⟨0, by omega⟩, ⟨0, by omega⟩)))
+  have hq : 0 ≤ q := noise.rate_nonneg (.inr (.inl (0, (⟨0, by omega⟩, ⟨0, by omega⟩))))
+  have h10 : ((5 : ℕ) : ℝ) * (2 * s) = 10 * s := by push_cast; ring
+  have bound := sum_le_of_minCost ends (ends_ne hL) bd (D := 5) (by norm_num)
+    (fun x => degreeIn_le_six x) (linkCost h v) noise hb (by positivity)
+    (factor_le hb hp hq hr0 hrq oh ov) (by rw [h10]; exact hr) dec
+    (fun F => (isRelClosed_iff F (dec F)).2 fun t => (hsyn F t).symm)
+    (fun F G hG => hmin F G fun t => ((isRelClosed_iff F G).1 hG t).symm) _ hℓ
+    (fun F hF => hF)
+  rw [h10, card_loc] at bound
+  refine bound.trans (le_of_eq ?_)
+  push_cast
+  ring
+
+open scoped Classical in
+/-- **Closed winding polygons in the residual** (DKLP §5.2 and §6.1). Under the hypotheses of
+`prob_relPolygon_le`, the residual contains a set of links closed at every vertex, time
+boundaries included, whose projected data error winds around the torus with probability at
+most `(2/5) (3T + 4) L² (10 √m) ^ L / (1 - 10 √m)`. -/
+theorem prob_closedWinding_le {w : Finset (Loc L T) → ℝ} {p q r : ℝ}
+    (noise : IsLocalStochastic w (linkRate p q r)) (hL : 2 ≤ L) (cut : Site L) (h v : ℕ)
+    {b : ℝ} (hb : 1 ≤ b) (oh : p * b ^ (2 * h) = 1 - p) (ov : q * b ^ (2 * v) = 1 - q)
+    (hr0 : 0 ≤ r) (hrq : r ≤ q)
+    (hr : 10 * Real.sqrt (max (p * (1 - p)) (q * (1 - q))) < 1)
+    (dec : Finset (Loc L T) → Finset (Loc L T))
+    (hsyn : ∀ F (t : Fin (T + 1)), chainBoundary (ofSet (dec F)) t = chainBoundary (ofSet F) t)
+    (hmin : ∀ F G, (∀ t : Fin (T + 1), chainBoundary (ofSet G) t = chainBoundary (ofSet F) t) →
+      labelCost (linkCost h v) (dec F) ≤ labelCost (linkCost h v) G) :
+    ∑ F with (∃ C ⊆ F ∆ dec F, marks ends C = 0 ∧ winding cut (project (ofSet C) T) ≠ 0),
+        w F ≤
+      2 * ((3 * T + 4) * L ^ 2 : ℝ) / 5 *
+        (10 * Real.sqrt (max (p * (1 - p)) (q * (1 - q)))) ^ L /
+        (1 - 10 * Real.sqrt (max (p * (1 - p)) (q * (1 - q)))) := by
+  refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun F _ _ => noise.nonneg F)
+    (prob_relPolygon_le noise hL h v hb oh ov hr0 hrq hr dec hsyn hmin (ℓ := L) (by omega))
+  intro F hF
+  obtain ⟨C, sub, closed, hw⟩ := (mem_filter.mp hF).2
+  obtain ⟨C', sub', cyc, even, hw'⟩ := exists_isSimpleCycle_of_additive ends
+    (fun A => winding cut (project (ofSet A) T)) (fun _ _ => winding_project_union cut) C
+    (fun i _ => ends_ne hL i) closed hw
+  refine mem_filter.mpr ⟨mem_univ _, C', sub'.trans sub, fun x _ => ?_,
+    isWalkSet_of_isSimpleCycle cyc, card_le_of_closed_winding hL cut even hw'⟩
+  change (∑ i ∈ C', edgeMark ends i) x = 0
+  rw [even]
+  rfl
+
 end Toric.TimeBoundary

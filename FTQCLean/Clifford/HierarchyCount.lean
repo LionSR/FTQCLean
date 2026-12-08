@@ -89,7 +89,7 @@ theorem phaseClass_eq_iff {U V : Matrix.unitaryGroup (ι → F2) ℂ} :
 theorem phaseClasses_hierarchy_finite (k : ℕ) : (phaseClasses (hierarchy ι k)).Finite := by
   obtain ⟨F, hF, hrep⟩ := hierarchy_finite_mod_phase (ι := ι) k
   refine (hF.image phaseClass).subset ?_
-  show phaseClass '' hierarchy ι k ⊆ _
+  change phaseClass '' hierarchy ι k ⊆ _
   rintro _ ⟨U, hU, rfl⟩
   obtain ⟨V, hV, c, hc⟩ := hrep U hU
   exact ⟨V, hV, phaseClass_eq_iff.mpr ⟨c, hc⟩⟩
@@ -204,7 +204,8 @@ theorem ncard_phaseClasses_hierarchy_add_two_le (k : ℕ) :
       rw [coe_conj, coe_conj, toMatrix_scalar, Matrix.mul_smul, Matrix.mul_one,
         Matrix.smul_mul, mul_conjTranspose_self, Matrix.mul_smul, Matrix.mul_one,
         Matrix.smul_mul, mul_conjTranspose_self]
-    have hP : ∀ P : Pauli ι, (R C : Matrix (ι → F2) (ι → F2) ℂ) * toMatrix P * (R C : Matrix _ _ ℂ)ᴴ =
+    have hP : ∀ P : Pauli ι,
+        (R C : Matrix (ι → F2) (ι → F2) ℂ) * toMatrix P * (R C : Matrix _ _ ℂ)ᴴ =
         (R C' : Matrix (ι → F2) (ι → F2) ℂ) * toMatrix P * (R C' : Matrix _ _ ℂ)ᴴ := by
       intro P
       have := congrArg Subtype.val (DFunLike.congr_fun hhom P)
@@ -229,7 +230,7 @@ theorem ncard_phaseClasses_hierarchy_one_le :
   let f : (ι → F2) × (ι → F2) → Set (Matrix.unitaryGroup (ι → F2) ℂ) := fun p ↦
     phaseClass (Pauli.toUnitary (GenPauli.ofX p.1 * GenPauli.ofZ p.2))
   have hsub : phaseClasses (hierarchy ι 1) ⊆ f '' Set.univ := by
-    show phaseClass '' hierarchy ι 1 ⊆ _
+    change phaseClass '' hierarchy ι 1 ⊆ _
     rintro _ ⟨U, ⟨c, Q, hQ⟩, rfl⟩
     refine ⟨(Q.x, Q.z), Set.mem_univ _, (phaseClass_eq_iff.mpr ⟨c * Complex.I ^ Q.phase.val, ?_⟩)⟩
     rw [hQ, coe_toUnitary]
