@@ -76,7 +76,7 @@ private theorem keepRead_add (s : Sector) (a : Anc L) (p q : F2) :
     s.keepRead a (p+q) = s.keepRead a p + s.keepRead a q := by
   cases s <;> cases a <;> simp [Sector.keepRead]
 
-private theorem flip_project (s : Sector) (h : Insertions L) (a : Anc L) :
+theorem flip_project (s : Sector) (h : Insertions L) (a : Anc L) :
     (h.project s).flip a = s.keepRead a (h.flip a) := by
   have hf : (h.project s).finalFrame = s.projectPauli h.finalFrame :=
     projected_frame s h schedule _
