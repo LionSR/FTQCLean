@@ -391,15 +391,24 @@ zero-label ket under the existing code-size assumptions.
 
 \section{Preparation and coupling record waits}
 
-\noindent\leanid{FactoryResourceClock.Cut.resolve}\\
+\noindent\leanid{FactoryResourceClock.Tick.allocation_idle_iff}\\
 Each resource allocates its dits first, then runs the seed Fourier
-gates and the actual encoder fill list. The same-resource idle
-index starts after its allocation and charges disjoint waits
-during its seed and fill ticks. Those cuts resolve to an actual
-touching gate. An unused fill wire at positive degree is a seed
-wire, so a late idle there can move back to its own Fourier.
-The partially allocated basis is used for a different, already
-completed block waiting during initialization.
+and encoder fill lists. During an initializer tick, eligible idle
+sites in the active resource are exactly the earlier sites in its
+initializer list. The new site is the active port. Sites still to
+be initialized have no wire in the cut basis.
+
+\noindent\leanid{FactoryResourceClock.Cut.allocate_wait_eq}\\
+An arbitrary local matrix on an already allocated dit acts on the
+actual partial basis. The remaining blank allocations embed the
+single-coordinate columns into the same full-word columns. The
+rectangular output therefore equals the output with the same local
+operator applied at the start of the seed layer.
+\leanid{FactoryResourceClock.Cut.resolve} then substitutes a
+native seed or fill gate at positive degree. A seed wire with no
+fill interaction uses its own Fourier.
+\leanid{FactoryResourceClock.Cut.waitColumn_one} recovers the
+original preparation when the idle is ideal.
 
 \noindent\leanid{FactoryResourceClock.Cut.earlierColumns_eq}\\
 An earlier resource can wait during initialization, seed Fourier,
@@ -421,11 +430,17 @@ terminal record dits without replacing or re-reading a flag
 control. The resulting branch preserves all joint amplitudes.
 
 \noindent\leanid{FactoryCouplingRecordClock.Idle.resolve}\\
-The declared preparation and coupling-record cases have one
-fixed-report certificate. Waiting on a dit of the block currently
-being allocated, other inter-stage gaps, and alternative hardware
-clocks remain outside the index. Allocation faults and terminal
-readout keep their separate contracts.
+The declared preparation and coupling-record cases share one
+fixed-report certificate, with the original work and arbitrary
+live reference. The remaining unindexed cases include spectator
+waits at the individual initializers of the preliminary and final
+copy banks, their compiler workspaces, and the swap scratch. The
+separate initializer contracts act on the newly allocated sites
+themselves. Additional inter-stage delays and spectator waits
+during terminal flag readout are also open. The selected output
+idle and terminal flag replacement keep their separate contracts. These branch
+equalities describe the indexed serial clock cases, with other
+timing schedules still open.
 
 \section{Clocked idles in the final tail}
 
