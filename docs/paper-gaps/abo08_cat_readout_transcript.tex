@@ -1,0 +1,87 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{Successive cat parity reads with a late data and report fault}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\section{Physical order and recorded branches}
+
+A round prepares a fresh parity target by coordinate Fourier of the
+clean cat, applies the native unit-coefficient transversal qudit SUM,
+and reads every target dit. Between SUM and readout we insert the
+unitary onsite shifts $X^d$ on data and $X^b$ on the target. A single
+fault in this model has both shifts supported at the same coordinate,
+so it belongs to the two outputs of one SUM location. A zero
+exponent is permitted on either output. The other gates and reads
+are ideal, and there is no feedback between rounds.
+
+Write $\sigma(x)$ for the sum of the data word and $C$ for the
+zero-sum target subgroup. In a fixed raw word $r$, the faulted
+Kraus operator is
+\[
+  T_d K_{r-b},
+  \qquad
+  K_v\lvert x\rangle =
+    |C|^{-1/2}\mathbf 1[\sigma(v)=\sigma(x)]\lvert x\rangle ,
+\]
+where $T_d$ translates the data word. The actual native SUM
+matrix, onsite shift layer, and fresh target give this formula.
+The reference is untouched. Summing over all words of any round
+is trace preserving, including after the outcome permutation.
+
+For a full transcript of length $N$, the test at each step uses the
+syndrome \emph{before} that step's data shift. The output data
+translation is the sum of all data shifts. The fixed branch on an
+arbitrary joint input $\rho$ is
+\[
+  |C|^{-N}(I_R\otimes T) P\rho P(I_R\otimes T)^\dagger ,
+\]
+where $P$ is the mask on initial sectors compatible with the
+entire ordered transcript. This is an unnormalized equality.
+A state already in one initial syndrome passes the mask unchanged
+or has zero branch weight. The nonzero output is supported in that
+initial sector translated by the sum of the data shifts. For
+a one-location fault, the inverse data translation is
+a one-site correction. Applied in the known fault frame, it
+restores the entire input joint state at the same record weight.
+
+\section{What the raw history can tell a decoder}
+
+For two qutrit candidate coordinates, the first two rounds measure
+zero on zero data. At the final SUM location a data shift by one and
+a target shift by two allow a nonzero branch with reported parities
+$(0,0,2)$ and final data sector $1$. Their majority is $0$.
+An ideal subsequent read correctly sees sector $1$.
+
+Terminal data-only faults give a stronger obstruction. Following
+any finite prefix, a data-only shift after the last SUM leaves the
+same raw list, all compatibility tests, and the weight of every
+raw transcript as an ideal last round, while changing the output frame by that shift. In particular it can
+change the final syndrome while leaving all reports unchanged.
+No decoder using this raw record alone can in general identify the
+post-fault sector. A known fault frame or a separately justified
+endpoint read is extra information. An ideal final read is analyzed
+as such, rather than counted as a faultable layer and assumed correct.
+
+The preprint's CSS construction in \S4.6 physically replicates
+control flags per data coordinate and independently obtains
+syndrome information for the separate correction decisions.
+Section 5.1.3 uses corresponding field-valued weighted additions.
+The result here is an instrument for successive unit-coefficient
+parity reads, and its chronological record theorem is classical.
+Physical replicated controls, weighted conditional coupling,
+phase faults at these late locations, and a complete feedback
+gadget are separate obligations.
+
+\begin{thebibliography}{1}
+\bibitem{ABO}
+D. Aharonov and M. Ben-Or.
+\emph{Fault-Tolerant Quantum Computation with Constant Error Rate}.
+SIAM J. Comput. 38(4), 1207--1282, 2008.
+\href{https://arxiv.org/abs/quant-ph/9906129}{Author preprint}.
+\end{thebibliography}
+\end{document}

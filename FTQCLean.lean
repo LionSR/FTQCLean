@@ -69,6 +69,7 @@ import FTQCLean.FT.AharonovBenOr.AlphabetReadout
 import FTQCLean.FT.AharonovBenOr.CatAcceptedCoupling
 import FTQCLean.FT.AharonovBenOr.CatEqualityFaultSupport
 import FTQCLean.FT.AharonovBenOr.CatProbeVerification
+import FTQCLean.FT.AharonovBenOr.CatReadoutRecovery
 import FTQCLean.FT.AharonovBenOr.CatVerification
 import FTQCLean.FT.AharonovBenOr.CatVerifierFaults
 import FTQCLean.FT.AharonovBenOr.CoherentDegreeReduction
