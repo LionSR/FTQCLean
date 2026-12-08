@@ -105,7 +105,7 @@ noncomputable def memoryOperator : List (List (Fault L)) → List (Anc L → F2)
   | _ :: _, [] => 0
   | fs :: rest, r :: rs => memoryOperator rest rs * faultyOperator (install fs) r
 
-private theorem one_round (hL : 2 ≤ L) (h : Insertions L) (r : Anc L → F2) (E : Pauli (Edge L))
+theorem one_round (hL : 2 ≤ L) (h : Insertions L) (r : Anc L → F2) (E : Pauli (Edge L))
     {ψ : (Edge L → F2) → ℂ} (hψ : ψ ∈ (toricCode L hL).toStabCode.codeSpace) :
     faultyOperator h r *ᵥ (Pauli.toMatrix E *ᵥ ψ) =
       if r = Pauli.syndrome (checks hL) E + h.flip then

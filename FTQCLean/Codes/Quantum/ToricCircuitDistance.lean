@@ -19,7 +19,7 @@ namespace Toric.Extraction
 
 variable {L : ℕ}
 
-private def primal (s : Sector) (e : Edge L → F2) : Edge L → F2 :=
+def primal (s : Sector) (e : Edge L → F2) : Edge L → F2 :=
   match s with | .z => e | .x => dualChain e
 
 /-- Word of intersection parities at all parallel cuts of a chosen orientation. -/
@@ -27,13 +27,13 @@ def cutWord (s : Sector) (horiz : Bool) (e : Edge L → F2) (i : Fin L) : F2 :=
   let w := winding (i,i) (primal s e)
   if horiz then w.1 else w.2
 
-private theorem cut_add (s : Sector) (o : Bool) (u v : Edge L → F2) :
+theorem cut_add (s : Sector) (o : Bool) (u v : Edge L → F2) :
     cutWord s o (u + v) = cutWord s o u + cutWord s o v := by
   have hl : primal s (u+v) = primal s u + primal s v := by cases s <;> rfl
   funext i
   cases o <;> simp [cutWord, hl]
 
-private theorem cut_zero (s : Sector) (o : Bool) : cutWord s o (0 : Edge L → F2) = 0 := by
+theorem cut_zero (s : Sector) (o : Bool) : cutWord s o (0 : Edge L → F2) = 0 := by
   have h := cut_add s o (0 : Edge L → F2) 0
   simpa using h
 
@@ -47,7 +47,7 @@ private theorem cut_of_stabilizer (s : Sector) (hL : 2 ≤ L) (o : Bool)
   funext i
   simp [cutWord, ← ha, winding_faceBoundary]
 
-private theorem support_cut (s : Sector) (o : Bool) {e : Edge L → F2} (he : OneEach e) :
+theorem support_cut (s : Sector) (o : Bool) {e : Edge L → F2} (he : OneEach e) :
     hammingNorm (cutWord s o e) ≤ 1 := by
   obtain ⟨⟨i,j⟩, ⟨u,v⟩, b, c, rfl⟩ := he
   apply hammingNorm_le_iff_exists_finset.mpr
@@ -77,7 +77,7 @@ private theorem install_bound (fs : List (Fault L)) (hL : 2 ≤ L) (s : Sector) 
     rw [output_combine, cut_add]
     exact (hammingNorm_add_le _ _).trans (by have h := f.cutWeight hL s o; simp; omega)
 
-private theorem evolved_bound (hs : List (List (Fault L))) (hL : 2 ≤ L) (s : Sector) (o : Bool)
+theorem evolved_bound (hs : List (List (Fault L))) (hL : 2 ≤ L) (s : Sector) (o : Bool)
     (E : Pauli (Edge L)) : hammingNorm (cutWord s o (s.component (evolved hs E))) ≤
       cost hs + hammingNorm (cutWord s o (s.component E)) := by
   induction hs generalizing E with
@@ -101,7 +101,7 @@ theorem last_record (hs : List (List (Fault L))) (hL : 2 ≤ L) (E : Pauli (Edge
     | nil => simp [he] at h
     | cons r rs => simpa [records, evolved, he] using h
 
-private theorem short_closed (hL : 2 ≤ L) (s : Sector) (e : Edge L → F2)
+theorem short_closed (hL : 2 ≤ L) (s : Sector) (e : Edge L → F2)
     (hc : boundary (primal s e) = 0) (hw : ∀ o, hammingNorm (cutWord s o e) < L) :
     winding (⟨0, by omega⟩, ⟨0, by omega⟩) (primal s e) = 0 := by
   let origin : Site L := (⟨0, by omega⟩, ⟨0, by omega⟩)

@@ -98,13 +98,15 @@ private theorem dot_pack (u : Bits L) (a b : Site L → F2) (c : Edge L → F2) 
   simp only [dotProduct, Fintype.sum_sum_type]
   rfl
 
-private def bitSign (a : F2) : ℂ := (-1 : ℂ) ^ a.val
+def bitSign (a : F2) : ℂ := (-1 : ℂ) ^ a.val
 
-private theorem sign_add (a b : F2) : bitSign (a+b) = bitSign a * bitSign b := by
+theorem sign_add (a b : F2) : bitSign (a+b) = bitSign a * bitSign b := by
   simp only [bitSign, ← Pauli.phaseChar_toPhase, map_add, AddChar.map_add_eq_mul]
 
-private theorem character_eq (r a : Site L → F2) : character r a = bitSign (r ⬝ᵥ a) := by
-  have h (s : Finset (Site L)) : (∏ v ∈ s, (-1 : ℂ) ^ ((r v).val * (a v).val)) =
+theorem prod_character {ι : Type} [Fintype ι] (r a : ι → F2) :
+    (∏ v, (-1 : ℂ) ^ ((r v).val * (a v).val)) = bitSign (r ⬝ᵥ a) := by
+  classical
+  have h (s : Finset ι) : (∏ v ∈ s, (-1 : ℂ) ^ ((r v).val * (a v).val)) =
       bitSign (∑ v ∈ s, r v * a v) := by
     induction s using Finset.induction_on with
     | empty => simp [bitSign]
@@ -115,12 +117,15 @@ private theorem character_eq (r a : Site L → F2) : character r a = bitSign (r 
         show (1 : F2).val = 1 from rfl]
   exact h univ
 
+private theorem character_eq (r a : Site L → F2) : character r a = bitSign (r ⬝ᵥ a) :=
+  prod_character r a
+
 private theorem add_eq_iff {ι : Type*} (u v w : ι → F2) : u + v = w ↔ u = w + v := by
   constructor <;> intro h
   · rw [← h, add_assoc, F2.vec_add_self, add_zero]
   · rw [h, add_assoc, F2.vec_add_self, add_zero]
 
-private theorem mul_pauli {ι κ : Type} [Fintype ι] [DecidableEq ι]
+theorem mul_pauli {ι κ : Type} [Fintype ι] [DecidableEq ι]
     (A : Matrix κ (ι → F2) ℂ) (P : Pauli ι) (y : κ) (x : ι → F2) :
     (A * Pauli.toMatrix P) y x =
       A y (x + P.x) * (Complex.I ^ P.phase.val * bitSign (P.z ⬝ᵥ x)) := by

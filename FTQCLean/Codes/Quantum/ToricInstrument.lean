@@ -63,7 +63,7 @@ def outcome (p : (readout L).Index) (a : Anc L) : F2 := by
   | inl v => exact p.2 ⟨.inl (.inl v), by simp [readout, Layer.ofOnsite]⟩
   | inr v => exact p.2 ⟨.inl (.inr v), by simp [readout, Layer.ofOnsite]⟩
 
-private theorem prod_delta {α : Type} [Fintype α] (x y : α → F2) :
+theorem prod_delta {α : Type} [Fintype α] (x y : α → F2) :
     (∏ v, if x v = y v then (1 : ℂ) else 0) = if x = y then 1 else 0 := by
   classical
   by_cases h : x = y
