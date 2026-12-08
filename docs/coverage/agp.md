@@ -1,0 +1,428 @@
+# Coverage of Aliferis–Gottesman–Preskill by FTQCLean, and a plan for general `t`
+
+## 1. Source and revision
+
+**Source.** P. Aliferis, D. Gottesman, J. Preskill, *Quantum accuracy threshold for concatenated
+distance-3 codes*, arXiv:quant-ph/0504218v3 (source tarball of 21 October 2005; Quantum Inf.
+Comput. 6, 97–165 (2006)). The LaTeX source is mirrored locally at
+`References/arXiv/quant-ph-0504218/threshold_v3.tex` (2677 lines). That directory is git-ignored
+and also holds the figures and `agp.pdf`. Line numbers below refer to this file and are written
+`l.NNN`.
+
+**Secondary sources** for the general-`t` statements. The first is D. Gottesman, *Surviving as a
+Quantum Computer in a Classical World* (`References/Gottesman/QECCbook-2026.pdf`, draft of
+31 March 2026), Chapters 10 and 14, cited as "Book". The second is AGP's own Sections 9 and 10.
+Aliferis's thesis (quant-ph/0703230) and the postselection paper (quant-ph/0703264) were not
+read for this audit; where they are mentioned, they are only pointed to.
+
+**Revision audited.** FTQCLean working tree at `caf6e73` (commit of 8 December 2026). Other
+agents were editing `FTQCLean/FT/Tower/CSS/**` and `FTQCLean/FT/Tower/Steane/**` during the
+audit, so statements in those directories were read but may since have moved.
+
+**Method.** All of AGP was read, plus Book Chapters 10 and 14. For each AGP item the library was
+searched by citation (`0504218`, `Aliferis`, Book theorem numbers) and by content, and the main
+Lean statement was opened. Items marked *not opened* were accepted from module docstrings only.
+
+**Status vocabulary.**
+
+* **done**: a Lean statement whose hypotheses are those of the source or weaker.
+* **restricted (R)**: done only under the named restriction R. Typical restrictions are `t = 1`,
+  one-block circuits, the Pauli-frame model, bit circuits, or a per-level hypothesis.
+* **open**: no Lean statement.
+* **excluded**: heuristic or non-rigorous in the source.
+
+AGP is a distance-3 paper (`t = 1`) except in §9, which sketches general `t`, and §10, which
+gives an alternative proof for distance ≥ 5. Every place where AGP restricts to `t = 1` is marked
+"AGP: t = 1".
+
+## 2. Ledger
+
+### §2 Level-1 simulation (l.154–l.330), AGP: t = 1
+
+| AGP item | Status | Lean |
+|---|---|---|
+| Properties 0–4 of gadgets (l.224–230) | **done**, general `t`, in the Book's form (Defs 10.10–10.18) | `PassesFilter`, `Decodes`, `DistGE` in `FT/FrameGadgets.lean`; `IsBlockGPP g V t`, `IsBlockGCP g V t w` in `FT/Tower/FrameGadget.lean`; `IsECRP`/`IsECCP`/`IsFTEC V t` in the same frame layer |
+| Lemma 1, exRec-Cor at level 1 (l.295; proved only for `t = 1`) | **done**, general `t`, one exRec in Hilbert space | `IsFTGate.rec_correct`, `IsFTPrep.rec_correct`, `IsFTMeas.rec_correct` (`FT/Gadget/ExRec.lean`, implicit `{t}`); `exRec_correct_on_avoiding` (`FT/ThresholdTheorem.lean`, takes the hypothesis `#(Φ ∩ R) ≤ t`) |
+| `P_fail ≤ L A ε²` (l.320) | **done**, general `t` | `exRec_t_bound`, `exRec_pair_bound` (`FT/ThresholdTheorem.lean`); `levelReduces_ofExRec E t` (`FT/Gadget/ExRec.lean`) |
+
+### §3 Concatenation (l.397–l.610), AGP: t = 1
+
+| AGP item | Status | Lean |
+|---|---|---|
+| Good/bad k-exRec, and independence of bad (k−1)-exRecs (l.397; nested opening exRecs excluded, l.400, l.807) | **done** in the Book's per-level form (Procedure 14.1), general `t`. AGP's definition is recursive over all levels at once. The library reduces one level at a time, and truncation plays the role of "independent". The two definitions are not literally the same, but give the same recursion | `FT.truncBad E t` (later bad exRecs removed), `exists_disjoint_witness_truncBad`, `LevelReduction.ofExRec E t` |
+| Lemma 2: `ε^(k) ≤ ε₀ (ε/ε₀)^{2^k}`, with `ε₀⁻¹` the number of pairs | **done** (abstract tower) | `totalVariationDistance_out_ideal_le_of_levelReduces_sq` gives `|C₀|·(cp)^{2^l}/c`; `toleratesRate_of_levelReduces_sq` (`FT/Threshold/Threshold.lean`) |
+| Definition of correctness (l.431) | **done** (frame model and Hilbert space) | Hilbert: `Gadget.IdealDecodeCorrect`, `HilbertStrip.CorrectOn`; frame tower: the frame correction `corrU … = 0` of `FT/Tower/FrameReduction.lean` |
+| exRec-Cor (l.504), Lemma 3 (good ⇒ correct, l.587) | **restricted**: general `t` for one-block circuits; `t = 1` for the multi-block Pauli-frame tower | one-block: `FT/ExRec/Generic`, `LocatedProtocol.goodCorrect_mal`; multi-block frame: `MBProtocol.goodCorrect_mal` (general `t`, *not opened*); tower: `Gadgets.corrU_eq_zero` (`t = 1`) |
+| Lemma 4: a good circuit gives the ideal answer (l.594) | **restricted**: Book Lemma 14.5 / Theorem 14.2 form | tower: `sim_of_frame` (`FT/Tower/Reduction.lean`, generic in the bad set) together with `Gadgets.hframe_of_isFT` (`t = 1`); bit circuits, any `t`: `BitTower.exists_sim`; CSS circuits: `CSSTower.exists_run_x` (`t = 1`); Hilbert one-block: `HilbertStrip.StripSim.Realization.simReal` (correctness assumed) |
+| Property 0′, ancilla preparation (l.603), and the remark that it extends to `t` (l.607) | **done** as PPP/PCP with target `T` (general `t` in the definitions) | `IsPPP`, `IsPCP`; tower field `Gadgets.IsFT.prep` (`t = 1`) |
+
+### §4 Theorem 1 (l.642), AGP: t = 1
+
+| AGP item | Status | Lean |
+|---|---|---|
+| `δ ≤ 2 P_fail` | **done**. AGP's `δ` is an L1 distance, which is twice the total variation distance (TV); Lean bounds TV directly | `Gadgets.totalVariationDistance_out_ideal_le_iterate` (`FT/Tower/Threshold.lean`, bound `|C₀| p (c p)^{2^l − 1}`, `c = C(A,2)`); `Steane.totalVariationDistance_out_ideal_le` |
+| Overhead `L* = O(L (log L)^{log₂ ℓ})` | **restricted** (`t = 1`, abstract tower with growth `B`) | `exists_level_totalVariationDistance_le_and_card_le` (`FT/Threshold/Threshold.lean`, takes `c * q ^ 2`); CSS tower size `CSSTower.card_tower_le` (`≤ 450^l`) |
+
+### §5 The threshold dance (l.660–l.1070)
+
+| AGP item | Status | Lean |
+|---|---|---|
+| Truncation and nonindependent pairs (l.803) | **done**, general `t` | `FT.truncBad` |
+| *-decoder; `D M D⁻¹ = M_ideal ⊗ M_syn` (l.846–882) | **done** for one exRec; Book Proposition 14.3 / Corollary 14.4 | `HilbertExRec.exists_starIsometry_of_partialTraceRight_eq`, `Gadget.exRec_exists_starIsometry_of_good` (`FT/ExRec/StarPurification.lean`) |
+| A bad exRec acts as a faulty 0-Ga, `F = D N D⁻¹` (l.928) | **restricted**. Frame model: multi-block, `t = 1` (tower) and any `t` (bit circuits). Hilbert space: one-block only, with correctness of good exRecs as a hypothesis | `LevelReduction.sim`; `HilbertStrip.StripSim.Realization.simReal` |
+| Remark that the argument works at distance `2t+1` with "≤ t independent bad exRecs" (l.1069) | **restricted**: as in §9 below | — |
+
+### §6 Benign and malignant sets (l.1077–l.1135)
+
+| AGP item | Status | Lean |
+|---|---|---|
+| Benign/malignant (l.1077); revised goodness (l.1082) | **done** in the Pauli-frame model, one-block and multi-block; Hilbert benign for one exRec | `LocatedProtocol.Mal`, `MBProtocol.Mal`, `HilbertExRec.IsBenign` (`FT/ExRec/Malignant*.lean`, `FT/PersistentEnvironment.lean`) |
+| Recursion `ε^(k) ≤ A ε² + B ε³`, threshold `A' = ½A(1+√(1+4B/A²))` | **restricted**. Lean has the fixed point of the general malignant enumerator `∑ M_r p^r` and the truncated count `M_{t+1}p^{t+1} + C(A,t+2)p^{t+2}`. The closed form `A'` itself is not stated | `MalignantEnumerator.fixedThreshold`, `exists_fixedPoint` (`FT/Threshold/EnumeratorFixedPoint.lean`); `FT/Threshold/ThresholdValue.lean` (eq. 14.32, *not opened*) |
+| Theorem 2, threshold from malignant pairs (l.1123) | **restricted**: abstract tower, and one-block or multi-block Pauli frame; **not** for the tower `FT/Tower` | `toleratesRate_of_enumerator_le`, `LocatedProtocol.malLevelReduces_of_enumerator_le`, `MBProtocol.malLevelReduction` |
+| Nondeterministic ancillas, Bayes' rule (l.1130) | **done**, in the Book's corrected form (eq. 14.33 plus the all-rejected term) | `PostSelect.Layout.sum_bad_le`, `sum_bad_le_div`, `sum_bad_le_choose` (`FT/MalignantCounts.lean`) |
+
+### §7 Gadgets (l.1140–l.1420)
+
+| AGP item | Status | Lean |
+|---|---|---|
+| Steane EC from encoded ancillas | **restricted** (`t = 1`, Steane code, frame model) | `FT/Tower/Steane/EC.lean`, `ECProof.lean` |
+| Cat-state preparation and verification | **done**, *not opened* | `FT/CatState.lean`, `FT/VerifiedCatProtocol.lean`, `FT/HilbertCatPreparation.lean` |
+| Knill EC | *not opened* | `FT/HilbertKnillCircuit.lean`, `FT/KnillPostselection.lean` |
+| Argument for property 0′ ("s faults ⇒ weight s", any `t`, l.1302–1318) | **done** for transversal gates and any `t` | `Frag.IsTransversal.weight_blockFrame_le_nFaults`, `isBlockGPP_GCP_of_transversal … t` (`FT/Tower/Transversal.lean`) |
+| T-gadget / `|A_{π/4}⟩` | **restricted** (Hilbert, one-block), *not opened* | `FT/MagicM.lean`, `FT/ExRec/Magic.lean`, `FT/GateTeleportation.lean` |
+| CSS preparation | *not opened* | `FT/VerifiedCSSPrep.lean` |
+
+### §8 The [[7,1,3]] numbers (l.1430–l.1680), AGP: t = 1
+
+All the arithmetic below was re-checked by hand during the audit: 142, 575, `C(575,3) = 31,519,775`, `A = 35,235`, `A' ≈ 36,108`, `A'' ≈ 36,511`, `ε₀ ≥ 2.739·10⁻⁵`; without storage 487 and 22,701; the `|A⟩` exRec 521, 2,330, 6,144, 6,713.
+
+| AGP item | Status | Lean |
+|---|---|---|
+| Location counts of AGP's layout (1-EC 142, CNOT exRec 575, …) | **open**. The library formalizes the *Book's* layout instead (EC 182, exRecs 371/189/245/735/672; `Steane7Counts`) and the tower's own layout (`steane.exRecBound` with `C(·,2) = 183921`, i.e. 607 locations; the CSS tower has 810) | `FT/MalignantCounts.lean`, `FT/Tower/Steane/Threshold.lean` |
+| Malignant-pair matrix α, `A = 35,235` | **open** | — |
+| **Theorem 3**: `ε₀ ≥ 2.73·10⁻⁵` | **open**. The best tower thresholds proved are `1/183921 ≈ 5.44·10⁻⁶` (`steane_toleratesRate`, Pauli frame, all Clifford-tower gates) and `1/327645` (`CSSTower.tower_toleratesRate`, Born rule, CSS circuits). Both come from pair counting, not malignant counting | — |
+| Depolarizing estimate `9.376·10⁻⁵` | **excluded** (AGP calls it non-rigorous) | — |
+
+### §9 Higher distance (l.1686–l.1960)
+
+| AGP item | Status | Lean |
+|---|---|---|
+| s-filters; syntactic properties 0–3 with `r, s ≤ t` | **done**, general `t` (definitions) | as §2 |
+| Lemma 5: exRec-Cor at level 1, general `t` (AGP proves it for a one-qubit gate) | **done** for one exRec in Hilbert space and for one-block frame protocols; **restricted** (`t = 1`) in the tower | `IsFTGate.rec_correct`, `FT/ExRec/Generic`, `BitTower.inv_step` (bits) |
+| Badness: `t+1` independent bad exRecs | **done**, general `t` | `FT.truncBad E t` |
+| `ε^(k) ≤ A (ε^(k−1))^{t+1}`, `A = C(|exRec|, t+1)`, `ε₀ = A^{-1/t}` | **done** (abstract) | `levelReduces_ofExRec`, `LevelReduction.levelReduces_choose`, `toleratesRate_of_choose`, `totalVariationDistance_out_ideal_le_of_levelReduces`; `levelErr_succ_eq_self_iff` (`ThresholdValue`) |
+| **Theorem 4** (general-`t` threshold, overhead exponents `log ℓ / log(t+1)`, `log d / log(t+1)`) | **restricted**. With no per-level hypothesis it is proved only for classical bit circuits with the repetition code (`BitTower`). For one-block quantum protocols it is proved with a per-level hypothesis (`GenericThreshold.toleratesRate_of_lt_thresholdRate`). For the quantum (Pauli-frame) tower it is open beyond `t = 1`. The overhead form is open for `t > 1` | — |
+| Malignant sets of size `t+1` (mentioned only) | **done** (frame) | `MBProtocol.Mal.lt_card` |
+
+### §10 Alternative proof (Rec-Cor, Rec-Val, Rec-SemiCor, Lemma 6, Theorem 5)
+
+**open.** No Lean declaration mentions Rec-validity or semicorrectness. The Aharonov–Ben-Or development (`FT/AharonovBenOr/`) formalizes AB-O's own rectangle argument (published Lemma 11, Definitions 23–24). It is related in spirit but is not AGP's Theorem 5.
+
+### §11 Non-Markovian noise (l.2330–l.2660)
+
+| AGP item | Status | Lean |
+|---|---|---|
+| Hamiltonian model `H = H_S + H_B + Σ H_SB,a` (l.2330) and the Local Noise definition `‖E(I_r)‖ ≤ η^r` (l.2377) | **done** in discrete form: the superset sums of fault-path operators are bounded by products of rates. The continuous-time discretization is not formalized | `IsLocallyBounded` (`FT/Noise/Amplitude.lean`); `CoherentTower.CoherentNoise`; `FT/Assumptions/NonMarkovianModel.lean` (*not opened*) |
+| Lemma 7, inclusion–exclusion | **done** | `IsLocallyBounded.norm_sum_inter_eq_le`; `AmplitudeRep.hasRep_indicator` |
+| Lemmas 8–9, the level map `η ↦ C·C(A,s)η^s` | **restricted** to one-block circuits with truncated exRecs (`StripCoherent`), where the level map carries an extra factor `ρ(1+2ρ)`. For multi-block bit circuits the exponent drops to `⌊(t+1)/2⌋`, so `t ≥ 3` is needed | `FT/Assumptions/NonMarkovianLevelReduction.lean`; `CoherentTower.norm_sum_superset_ubad_le`, `mul_card_le_of_subset_ubad` (`FT/Tower/Coherent.lean`) |
+| §11.3 overlapping rectangles | **restricted**. AGP's argument is incomplete (see §3 below). It is repaired for one-block circuits; multi-block circuits get only the halved exponent | as above |
+| Accuracy `δ ≤ 2‖B‖ ≤ 2eLη^(k)` | **restricted** (bit circuits, `t = 3`) | `CoherentTower.wrongProb_tower_le`, `statDist_tower_le` |
+| **Theorem 6** (`t = 1`, quantum circuits, threshold `η₀⁻¹/e` pairs) | **open**. No multi-block quantum non-Markovian tower exists, and Coherent.lean needs `t ≥ 3` | — |
+| Lemma 10 (malignant pairs, `η^(1) = Bη² + (C+1)C(A,3)η³`) | **restricted** (bit circuits) | `CoherentTower.norm_sum_superset_mbad_le` |
+| §11.7, decoherence of the syndrome, `η₀⁻¹ = eM√N` | **excluded** (heuristic, no theorem) | — |
+
+### What main proves, theorem by theorem, for general `t` and general noise
+
+* **Abstract layer** (`FT/Threshold/LevelReduction.lean`, `Threshold.lean`). General `t`. Inputs are a level reduction `q ↦ c q^{t+1}` at every level and threshold `c p^t < 1`. Outputs:
+  * `ToleratesRate`;
+  * the bound `|C₀| p (c p^t)^{Σ_{j<l}(t+1)^j}`;
+  * the overhead form, for `t = 1` only.
+* **Hilbert exRec layer** (`FT/Gadget/ExRec.lean`, `FT/ThresholdTheorem.lean`). General `t`, one exRec. Good (≤ `t` faults) implies correct (`IsFTGate.rec_correct`), and `truncBad`/`levelReduces_ofExRec` supply the counting `C(A,t+1)q^{t+1}`. There is no circuit-level tower here.
+* **Pauli-frame tower `FT/Tower`.** For `t = 1`, every gadget family with a `Gadgets.Certificate`, and every well-formed circuit, adversarial local stochastic Pauli noise is tolerated below `1/C(A,2)` (`Certificate.toleratesRate`; Steane instance `steane_toleratesRate`, `p < 1/183921`). The model is Pauli faults in the frame semantics only.
+* **CSS quantum tower** (`QuantumThreshold.lean`, `QuantumTower.lean`). Steane, `t = 1`. CSS circuits without H and S, with Born-rule outcomes and Pauli faults: `CSSTower.towerQ_born_statDist_le`, threshold `1/327645`.
+* **Bit tower** (`BitThreshold.lean`). Repetition code, every `t`, classical bit circuits: `BitTower.levelReduction`, unconditional tower.
+* **Coherent non-Markovian tower** (`Coherent.lean`). Bit circuits with arbitrary contractions on the support of a faulty location, plus a bath. Proves Book Theorem 15.5 with exponent `⌊(t+1)/2⌋`; instance `t = 3`, amplitude threshold `1/30000`.
+* **One-block non-Markovian with truncation** (`Assumptions/NonMarkovianLevelReduction.lean`). Book Lemma 15.7 for `FT(C)` of a one-block circuit; Theorem 15.5 for a tower of such level reductions given as a hypothesis.
+* **Hilbert level reduction** (`ExRec/HilbertLevelReduction.lean`). One-block circuits with arbitrary isometries (Clifford and T), CP faults and a persistent environment. Lemma 14.5 and Theorem 14.6 hold given the correctness of good exRecs as a hypothesis.
+* **Theorem 10.3** (`PersistentEnvironment.lean`). Pauli expansion of interactions with a persistent environment, per gadget property.
+* **Malignant sets** (`ExRec/Malignant*.lean`). Theorem 14.6 and Theorem 14.7 with minimal malignant sets, one-block and multi-block, frame model.
+
+## 3. Errors and imprecisions in the sources
+
+### AGP
+
+1. **Independence of bad exRecs (§3, l.397–l.420; Lemma 2).** "Independent" is defined informally, via truncation of the shared EC and exclusion of nested opening exRecs. Lemma 2's induction tacitly needs two facts: badness is monotone under the truncation, and the probability that two independent bad exRecs both occur factors into a product. Under adversarial local stochastic noise the second fact is not a product of probabilities; it is a bound on the sum over fault sets containing a disjoint union of witnesses. The Book's Procedure 14.1, and `FT.exists_disjoint_witness_truncBad`, supply exactly this. §9 measures independence "on the earlier k-ECGa", which agrees with §3 for `t = 1` but is not spelled out for overlapping chains of `t+1` exRecs.
+2. **Postselection (§6, l.1130).** The Bayes-rule recursion conditions on acceptance and then treats the conditional bad events as independent. Conditioning on acceptance correlates them. AGP's later paper on postselection (quant-ph/0703264) addresses this. The Book's eq. 14.33 has a related gap, the case where every attempt is rejected (`FT/MalignantCounts.lean`).
+3. **Theorem 3 (§8).**
+   * It assumes the CNOT exRec dominates. Only the CNOT and `|A⟩` exRecs are counted; the H, measurement and preparation exRecs are argued to be smaller, not counted.
+   * "2.73·10⁻⁵" truncates the computed 2.739·10⁻⁵. This is conservative, hence harmless.
+   * The overhead is random (repeated postselection), which Theorem 1 as stated does not allow for.
+   * The bound `ε₀⁻¹ = C(A,2)` of §3 treats every pair as malignant. §6 refines this, but the refinement silently uses the truncated malignancy of overlapping exRecs (item 7 below).
+4. **Lemma 5 (§9)** is proved for a one-qubit gate only. The two-block case needs the block-wise filters of Book Definitions 10.10–10.11, which AGP does not state.
+5. **§11.3, overlapping rectangles, is incomplete.** Truncation is decided by the badness of *later* exRecs, so the event "exRec `j` is bad" is not local to the exRec of `j`. The product structure `E(I_r)` with `‖E(I_r)‖ ≤ η^r` therefore does not apply to it, and an operator sum over a larger set cannot be bounded by monotonicity. The library has a two-location counterexample for `t = 1` (`NonMarkovianLevel.badness_not_local`). It is repaired for one-block circuits by truncation chains; for multi-block circuits it is replaced by untruncated badness with exponent `⌊(t+1)/2⌋`.
+6. **§11, other steps.**
+   * The discretization of the Hamiltonian neglects `O(Δ²)` terms without a bound.
+   * "The good part is correct" is applied to operators that are not trace preserving (the terms `E(I_r)`). This needs the linear extension of correctness, which is not stated.
+   * Lemma 9 asks `C ≥ e^{(A−s)η}` while the level-`k` step uses `η^(k)`. This is harmless because `η^(k) ≤ η`, but it is unstated.
+   * Theorem 6 is stated for `t = 1` only.
+7. **Malignancy of truncated exRecs (§6, l.1082).** A pair malignant for a *truncated* exRec is taken to be counted among the malignant pairs of the full exRec. In the Book this is eq. 14.15, which does not follow from ECRP and ECCP for inputs outside the correction radius (`PauliFrame.twistedEC_not_ideal`). AGP's α-matrix count (§8) inherits this assumption; it is valid for codes whose covering radius is ≤ `t`, such as the perfect [[7,1,3]] code (`hasIdealFaultFreeEC_of_passesFilter`).
+
+### Gottesman (Chapters 10 and 14)
+
+* Procedure 14.1: "If t = 0, end" should read "If s = 0, end".
+* Theorem 10.4 is proved only for distance 3 (`p_T = 1/C(A,2)`, recursion in `2^l`).
+* Theorem 14.7's monotonicity step needs both truncated and untruncated malignant sets ("Book erratum" in `toleratesRate_of_enumerator_le`, `FT/ExRec/Malignant.lean`).
+* Eqs. 10.28 and 10.31 drop the phases of Pauli products (`PersistentEnv.eq_10_31_counterexample`).
+* Eq. 15.85 double-counts faults in shared EC gadgets (`FT/Tower/Coherent.lean`).
+* Eq. 14.41: the factor should be `(1 − 280p)`, not `(1 − 282p)`.
+
+## 4. Design: `FT/Tower` from `t = 1` to general `t`
+
+### 4.1 Where `t = 1` enters
+
+The abstract layer (`LevelReduction`, `truncBad`, `levelReduces_ofExRec`, `toleratesRate_of_levelReduces`) and the gadget predicates (`IsBlockGPP/GCP`, `IsFTEC`, `IsPPP/PCP`) are already parametric in `t`. The constant `1` enters the tower at four kinds of place:
+
+1. **Fixed parameters.**
+   * The fields of `Gadgets.IsFT`;
+   * `IsFrameLogical.dist : DistGE V 3`;
+   * `lfr` (`Decodes V 1`);
+   * `truncBad … 1` in every frame-reduction statement;
+   * `q ^ 2` and `choose 2` in `Tower.lean`, `Reduction.lean`, `Compile.lean`, `GadgetTower.lean`, `Threshold.lean`, `Tableau/Threshold.lean`.
+2. **Arithmetic closed by `omega`** on `… ≤ 1`: `count_le_one`, `cnt_ecOn_le_one`, `corrU_eq_zero_of_mid`, `corrU_eq_zero`.
+3. **Genuine single-fault reductions:** `eq_zero_or_single_of_nFaults_le_one`, `induction_single`, `isECRP_of_single`, `isECCP_of_single`, `isPPP_PCP_of_single`. These remain true only because a branch with ≤ 1 fault is either fault-free or a single `Pi.single l p`.
+4. **Code-specific certificates:** `Certificate`, `CSS.Checks` (`dist : DistGE 3`, `prepZero_single`, `ec_rp*`, `ec_cp*`), the Steane instance.
+
+### 4.2 The `t`-independent lemmas (unchanged)
+
+* `Circuit.lean`, `Propagation.lean`: `outFrame`, `flipIn`, `nFaults`, `Adm`.
+* `Locality.lean`, `BlockFrames.lean` (`distGE_blockHat` is already in `d`), `Rectangles.lean`.
+* `EffectiveFrame.lean`: `decFrames_add`, `decode_add_flip`, `IsTracked`.
+* `Tracking.lean`, `Noiseless/*`, and `Tableau/*` except `Tableau/Threshold.lean`.
+* `Compile.lean`: `exRec`, `exRecBound`, `card_exRec_le`, `ecOn`, `lead`.
+* `Reduction.lean`: `out_eq_of_frame`, `sim_of_frame` (generic in the bad set).
+* `TruncExRec.lean`: `pre`, `prev`, `mem_truncBad_cons`, `mem_truncBad_append`, `cnt`, `NextGood`.
+* `SingleFault.lean`: `symp_add_self`, `outFrame_split`, `flipIn_split`, `outHom`, `flipHom`, `outFrame_of_basis`, `flipIn_of_basis`, `nFaults_single`, `isBlockGPP_GCP_of_out` (already takes `t`), `gateGadget_out`, `faultOut`, `passesFilter_blockHat_one`, `decodes_blockHat_one` (the `1` there is one block, not `t`).
+* `ErrorCorrection.lean`: `ecOut`, `ecGadget`, `ecOut_add_of_mem_dual`.
+* `Measurement.lean`: `readout_frame_of_decoder`.
+* `Transversal.lean`: everything, including `isBlockGPP_GCP_of_transversal … t`.
+* `FrameReduction.lean`: the constructions `corrU`, `corr`, `lam`, `effOut_eq_ecGadget`, the `comap_*` lemmas, `corrU_inl_of_nextGood`, `corrU_inr_of_nextGood`.
+
+### 4.3 The `t = 1`-essential lemmas, by name
+
+* **Parametric only** (the proof goes through with `t`, adding `+`/`≤ t` bookkeeping):
+  * `Gadgets.IsFT`;
+  * `IsFrameLogical.dist`, `lfr`, `IsFrameLogical.lfr_spec`;
+  * `count_le_one`, `cnt_ecOn_le_one`;
+  * `invariant`, `corrU_eq_zero_of_mid`, `input_decodes`, `input_gather`, `corrU_eq_zero`, `hframe_of_isFT`, `IsWellFormed.toleratesRate_iterate_of_isFT`;
+  * `levelReduces_of_frame`, `levelReduces_compile_of_frame`, `levelReduces_compile`;
+  * `toleratesRate_of_levelReduces_tower(_of_mem)` and `Tower.toleratesRate_iterate`;
+  * `toleratesRate_iterate_of_frame`, `IsWellFormed.toleratesRate_iterate_of_frame`;
+  * `Gadgets.toleratesRate_iterate`, `totalVariationDistance_out_ideal_le_iterate`, `toleratesRate_iterate_of_tableauCert0`, `totalVariationDistance_out_ideal_le_iterate_of_tableauCert0`;
+  * `meas_of_decoder`;
+  * `isBlockGPP_GCP_of_single` (parametric when the tracked rule of the gate is additive);
+  * abstract: `exists_level_totalVariationDistance_le_and_card_le`.
+* **Essentially single-fault:**
+  * `eq_zero_or_single_of_nFaults_le_one`, `induction_single`;
+  * `isECRP_of_single`, `isECCP_of_single`, `isFTEC_of_single`, `isPPP_PCP_of_single`;
+  * `Certificate` (fields `ec_rp1`, `ec_cp0`, `ec_cp1`, `dec_dual`, `meas_single`) with `Certificate.isFT`, `Certificate.toleratesRate`, `Certificate.totalVariationDistance_out_ideal_le`;
+  * `CSS.Checks`, `CSS.certificate`, `CSS.isFrameLogical (hd : DistGE 3)`, `CSS.meas_single`, `NumCert`;
+  * the `Steane/*` instance.
+
+  The tracked rules (the decoder applied to the syndrome record) are nonlinear functions of the record. So a check on single faults does not imply the check on fault sets of size `s ≥ 2`, as it does for the additive parts.
+
+### 4.4 General-`t` statements (Lean sketches)
+
+```lean
+-- FrameGadget.lean
+structure Gadgets.IsFT (t : ℕ) (V : Submodule F2 (Symp G.B F2)) (w T ideal) : Prop where
+  ec : G.ecGadget.IsFTEC V t
+  gate : ∀ k, ¬k.IsMeas → ¬k.IsPrep →
+    IsBlockGPP (G.gateGadget k) V t ∧ IsBlockGCP (G.gateGadget k) V t (w k)
+  prep : ∀ k, k.IsPrep →
+    (G.prepGadget k).IsPPP (blockHat k.arity V) t ∧ (G.prepGadget k).IsPCP (T k) t
+  meas : ∀ k, k.IsMeas → ∀ r e l φ, l ∈ Symp.dual (blockHat k.arity V) →
+    Decodes (blockHat k.arity V) r e l → r + (G.measGadget k).faults φ ≤ t →
+      (G.measGadget k).outcome 0 e φ = ideal k 0 l
+
+-- FrameReduction.lean: `dist` leaves `IsFrameLogical`; it becomes a hypothesis
+noncomputable def lfr (t : ℕ) (e : Symp G.B F2) : Symp G.B F2 :=
+  if h : ∃ l ∈ Symp.dual V, Decodes V t e l then h.choose else 0
+theorem lfr_spec (hd : DistGE V (2 * t + 1)) (hr : r ≤ t) (hl : l ∈ Symp.dual V)
+    (h : Decodes V r e l) : lfr V t e + l ∈ V      -- uniqueness modulo V at radius t
+
+-- TruncExRec.lean
+theorem count_le (hΦ : ∀ x ∉ Φ, F₁ x = 0) {L} (hL : L ∉ FT.truncBad (G.exRec C) t C.frag.order Φ) :
+    ∑ i, cnt F₁ (G.lead C L _) + cnt F₁ (gateSet L) +
+      ∑ j ∈ univ.filter (NextGood (FT.truncBad (G.exRec C) t C.frag.order Φ) L),
+        cnt F₁ (G.ecOn C L (ecQ L j)) ≤ t
+theorem cnt_ecOn_le (hj : NextGood (FT.truncBad (G.exRec C) t C.frag.order Φ) L j) :
+    cnt F₁ (G.ecOn C L (ecQ L j)) ≤ t
+
+-- FrameReduction.lean
+theorem hframe_of_isFT (hFT : G.IsFT t V w T ideal) (hd : DistGE V (2 * t + 1))
+    (hlog : G.IsFrameLogical V w T ideal lx lz) (hT : G.IsTracked R Rec) (hC : C.frag.WellFormed)
+    (hR : …) (Φ F₁) (hF : (G.compile C).frag.Adm Φ F₁) :
+    ∃ F₀ v, C.frag.Adm (FT.truncBad (G.exRec C) t C.frag.order Φ) F₀ ∧ Symp.x v = 0 ∧ …
+
+-- Reduction.lean / Compile.lean
+theorem levelReduces_of_frame (t : ℕ) … (hframe : … FT.truncBad E t …) (hA : ∀ L, #(E L) ≤ A)
+    (hq : 0 ≤ q) :
+    LevelReduces I (pauliModel C₁) (pauliModel C₀) q (A.choose (t + 1) * q ^ (t + 1))
+
+-- Tower/Threshold.lean
+theorem toleratesRate_iterate (hG : G.IsWellFormed) (hFT : G.IsFT t V w T ideal)
+    (hd : DistGE V (2 * t + 1)) (hlog …) (hT …) … (C₀) (hC₀) (hp : 0 ≤ p)
+    (hθ : (G.exRecBound.choose (t + 1) : ℝ) * p ^ t < 1) :
+    ToleratesRate I (fun k => pauliModel (G.compile^[k] C₀)) p
+theorem totalVariationDistance_out_ideal_le_iterate … (hθ : (c : ℝ) * p ^ t ≤ 1) (l) (ν) (hν) :
+    totalVariationDistance ν.out (pauliModel C₀).ideal
+      ≤ #C₀.Loc * (p * ((c : ℝ) * p ^ t) ^ ∑ j ∈ range l, (t + 1) ^ j)
+  -- c = G.exRecBound.choose (t + 1)
+```
+
+**Proof of the invariant for general `t`.** This is Book Theorem 14.1. For a good truncated exRec at `L`:
+
+1. `count_le` gives `Σ_i r_i + s_gate + Σ_{j next good} s_j ≤ t`, where `r_i` counts the leading EC of input block `i`.
+2. The invariant gives that block `i` passes the `r_i`-filter (ECRP of that EC, `s ≤ t`), using `cnt_ecOn_le`.
+3. Block-wise GPP/GCP with `Σ r_i + s_gate ≤ t` gives every output block decoding with radius `r := Σ r_i + s_gate` (the "exact count" lemma after `IsBlockGCP`).
+4. ECCP with `r + s_j ≤ t` on each trailing EC of a next-good block gives `Decodes V t`.
+5. `lfr_spec` with `DistGE V (2t+1)` identifies the logical frame.
+
+The changes from the `t = 1` proof are the `omega` steps, which become linear arithmetic over the three sums, and `hfa.trans hc`, which becomes `≤ t`. Nothing in the frame-covariance argument (`decode_add_flip`, `IsTracked`) depends on `t`.
+
+### 4.5 Replacing the single-fault reductions
+
+A fault set of size ≤ `t` is a finite object: `F` with `nFaults F ≤ t` is `∑_{l ∈ S} Pi.single l (p l)` with `#S ≤ t` and `p l ≠ 0` supported on `op l`. Provide:
+
+```lean
+theorem Frag.forall_nFaults_le_iff {Pr} :
+    (∀ F, P.Adm univ F → P.nFaults F ≤ t → Pr F) ↔
+    ∀ S ∈ (univ : Finset P.Loc).powersetCard' (≤ t),
+      ∀ p : S → nonzero Paulis on the support, Pr (∑ l ∈ S, Pi.single l (p l))
+```
+
+The count is `Σ_{s ≤ t} C(N, s) · 15^s` for two-qubit locations, where `N` is the number of locations of the gadget. Then:
+
+* **Additive parts reduce to singles for every `t`.** `PassesFilter V r a → PassesFilter V s b → PassesFilter V (r+s) (a+b)`, and likewise for `Decodes`, since `weight` is subadditive. So these keep their single-fault certificates unchanged at any `t`:
+  * transversal gates (already: `isBlockGPP_GCP_of_transversal … t`);
+  * `meas_of_decoder` with `str` additive (`hammingNorm (str (flipIn 0 F)) ≤ nFaults F` from the singles, together with a decoder correcting `t` errors in place of `dec_dual`);
+  * `isBlockGPP_GCP_of_single` with additive tracked rules.
+* **Error correction (nonlinear).** Two routes:
+  1. **Brute force** (`isECRP_of_faultSets`, `isECCP_of_faultSets`). Same hypotheses as `isECRP_of_single`/`isECCP_of_single`, with `h1` quantified over fault sets of size `s ≤ t` and ECCP over input errors of weight `r` with `r + s ≤ t`. The cost is `|S| · Σ_{s≤t} C(N,s)15^s` for ECRP and `Σ_{r+s≤t} C(n,r)3^r C(N,s)15^s` for ECCP.
+  2. **Syndrome-linear EC** (`IsSynLinear`). Suppose `ecOut T e F = e + ρ F + corr (syn e + σ F)` with `ρ, σ` additive and `syn (corr u) = u`. This holds for Steane- and Knill-type EC that decode one syndrome. Then `e + corr (syn e) ∈ N(S)` and `corr u + corr (u + σ) ≡ corr σ (mod N(S))`, so ECRP reduces to the input-free check `∀ F, nFaults F ≤ t → PassesFilter V (nFaults F) (ρ F + corr (σ F))`. ECCP becomes the same check with the input error treated as faults at virtual input locations, radius `t`, target `0`. The pairs `(σ F, [ρ F])` form the **signature set**, which is contained in the `s`-fold Minkowski sums of the single-fault signatures. Checking the radius-`s` property on the `s`-fold sums is sufficient, because two singles at one location sum to a single, and filters are monotone in the radius. Signatures are deduplicated, and the filter test is a lookup in a table of coset-leader weights of `Symp/N(S)` (size `2^{n−k}`) and of `Symp/V` (size `2^{n+k}`).
+  * **Preparations** (PPP/PCP with nonlinear verification rules): the same two routes.
+* **Feasibility.**
+  * `t = 1` (Steane): unchanged, a few thousand single checks.
+  * `t = 2` (the [[17,1,5]] color code, `N` a few hundred): `C(N,2)·225 ≈ 10⁷` raw pairs. This is out of reach of `decide` on library definitions. It is feasible for a bit-packed kernel checker in the style of `FTQCLean/Cert/Checker.lean` (GMP `Nat.xor`, `decide +kernel`, tied to the library by an entrywise bridge). For CSS codes with CSS-type EC it is feasible after splitting into `X` and `Z` parts (3 labels per qubit instead of 15, and two independent half checks).
+  * `t = 3` (Golay [[23,1,7]], `N ≈ 500`): `C(N,3) ≈ 2·10⁷` locations times `27` labels after the CSS split. This is borderline and needs the signature deduplication.
+
+### 4.6 Bound, threshold, accuracy
+
+* Level reduction: `q ↦ C(A, t+1) q^{t+1}`, with `A = exRecBound` (the largest rectangle plus two leading EC gadgets).
+* Threshold: `p_th = C(A,t+1)^{−1/t}`. The hypothesis is `C(A,t+1) p^t < 1`, which is `toleratesRate_of_levelReduces` verbatim.
+* Accuracy at level `l`: `|C₀| p (c p^t)^{((t+1)^l − 1)/t} = |C₀| p_th (p/p_th)^{(t+1)^l}`.
+* Overhead: blow-up `B` per level and `l = ⌈log_{t+1}(log(|C₀|p_th/ε)/log(p_th/p))⌉` give size `O(|C₀| (log(|C₀|/ε))^{log B / log(t+1)})`. This is AGP Theorem 4, and needs a general-`t` `exists_level_totalVariationDistance_le_and_card_le`.
+
+### 4.7 The `t = 1` results as corollaries
+
+**User-facing theorems keep their statements verbatim.** These are `Certificate.toleratesRate`, `Certificate.totalVariationDistance_out_ideal_le`, `steane_toleratesRate`, `Steane.totalVariationDistance_out_ideal_le` and `toleratesRate_iterate_of_tableauCert0`, with hypotheses `C(A,2) p < 1` and bound `|C₀| p (C(A,2) p)^{2^l − 1}`. Each is proved from the general theorem at `t := 1`; `1 + 1 = 2`, `p ^ 1 = p` and `Σ_{j<l} 2^j = 2^l − 1` are discharged by `norm_num` and `Nat.geomSum_eq`.
+
+**Intermediate structures change shape.**
+* `Gadgets.IsFT` gains an explicit `t`, written `IsFT 1` at the `t = 1` call sites.
+* `IsFrameLogical` loses `dist`, and `DistGE V 3` becomes a separate hypothesis `DistGE V (2*1+1)`.
+* `Gadgets.Certificate` stays as the `t = 1` single-fault front end and produces `IsFT 1`.
+* `CSS.Checks.dist` stays `DistGE 3`.
+
+No deprecated aliases are needed.
+
+## 5. Non-Pauli and non-Markovian extensions
+
+**What main has** (§2, last list):
+* Theorem 10.3 per gadget;
+* Hilbert level reduction for one-block circuits (correctness assumed);
+* a coherent non-Markovian tower for bit circuits (exponent `⌊(t+1)/2⌋`);
+* one-block truncated non-Markovian level reduction;
+* the Born-rule CSS tower with Pauli faults;
+* `HadamardNoGo`: the two-bit sampling semantics cannot carry `H`.
+
+**Missing for AGP's Theorems 1 and 6 on the full Clifford tower:** a Hilbert semantics for `FT/Tower` circuits that includes `H` and `S`, and a lift from Pauli frames to arbitrary faults.
+
+1. **Clifford semantics of `Circ`.** A Born-rule state-vector semantics of tower circuits, with a Gottesman–Knill bridge: for Pauli faults, the Born law of a Clifford circuit equals the frame law `pauliModel` pushed through the tableau, using `Tableau/Sound.lean`. This generalizes `BornBridge`, which covers CSS circuits only, and removes the `HadamardNoGo` obstruction because the bridge goes through the tableau, not the two-bit model.
+2. **Non-Pauli, Markovian (CPTP faults on `Φ`).**
+   * Expand each faulty location's Kraus operators in the Pauli basis, as in Book eq. 10.25 and `PersistentEnv.eq_sum_envCoeff`. The noisy channel of `FT(C)` on fault path `Φ` is then a sum, over pairs of Pauli fault configurations supported on `Φ`, of the corresponding two-sided operators.
+   * `hframe_of_isFT` gives, *for each* Pauli configuration, logical faults supported on `truncBad … Φ`. That set depends only on `Φ`, not on the Pauli labels. So the decoded channel is a linear combination of channels of `C` faulty on `bad Φ`.
+   * The frame correction (`corrU`) depends on the syndrome, so the decoding must keep the syndrome. This is the *-decoder of Proposition 14.3 (`StarPurification`), applied multi-block.
+   * The new theorem is the Hilbert form of `hframe`: "`D ∘ N_Φ = (N₀ on bad Φ) ⊗ (syndrome map)`".
+   * This is AGP Theorem 1 for arbitrary local stochastic channels, and Book Theorem 10.4 in full generality.
+3. **Non-Markovian (`IsLocallyBounded`).** Combine (1) and (2) with the operator-valued level map.
+   * The truncation chains of `NonMarkovianLevelReduction` are stated on the line order of one-block circuits. Multi-block wiring has up to two successors per exRec, so a chain becomes a tree.
+   * The geometric series picks up a branching factor of 2 per step, so the level map is roughly `C(A,t+1)(4eq)^{t+1}ρ(1+2ρ)`.
+   * Whether truncation chains close for DAG wiring is not settled in the sources. AGP §11.3 hand-waves it, and the Book's eq. 15.85 is wrong.
+   * Fallback, already in main: untruncated badness, which needs `t ≥ 3` and so a distance-7 code (Golay) — hence the general-`t` tower first.
+
+## 6. Units of work (ordered)
+
+Each unit is self-contained and leaves the build green. Sizes: **S** < 300 changed lines, **M** 300–1000, **L** > 1000 or a research step.
+
+1. **Abstract general-`t` tower lemmas** (S).
+   * Statement: `toleratesRate_of_levelReduces_tower_of_mem`, `toleratesRate_of_levelReduces_tower`, `Tower.toleratesRate_iterate` with `c * q ^ (t+1)` and `c * p ^ t < 1`, plus the `t = 1` forms as corollaries.
+   * Files: `FT/Tower/Tower.lean`. Deps: none.
+2. **Level reduction of one compile step for any `t`** (S).
+   * Statement: `levelReduces_of_frame t …` giving `A.choose (t+1) * q^(t+1)`; `levelReduces_compile_of_frame t`; `toleratesRate_iterate_of_frame t` and its `IsWellFormed` form.
+   * Files: `Reduction.lean`, `Compile.lean`, `GadgetTower.lean`. Deps: 1.
+3. **Fault count of a good truncated exRec** (S).
+   * Statement: `count_le` and `cnt_ecOn_le` (`≤ t`); `count_le_one` and `cnt_ecOn_le_one` become one-line specializations.
+   * Files: `TruncExRec.lean`, `FrameReduction.lean`. Deps: none.
+4. **Logical frame at radius `t`** (S).
+   * Statement: `lfr V t`, `lfr_spec (hd : DistGE V (2t+1)) (hr : r ≤ t)`; move `dist` out of `IsFrameLogical`.
+   * Files: `FrameReduction.lean`, `CSS/Logical.lean` (`isFrameLogical`), `CSS/Certificate.lean`, `Certificate.lean`. Coordinate with the CSS editors. Deps: none.
+5. **`Gadgets.IsFT t`** (S).
+   * Statement: the structure of §4.4; `IsFT 1` at existing uses.
+   * Files: `FrameGadget.lean`, `Certificate.lean`, `Tableau/Threshold.lean`, `CSS/Certificate.lean`. Deps: none.
+6. **Frame covariance for general `t`** (M).
+   * Statement: `invariant`, `corrU_eq_zero_of_mid` (`r + cnt ≤ t`), `input_decodes`, `input_gather`, `corrU_eq_zero`, `hframe_of_isFT`, `IsWellFormed.toleratesRate_iterate_of_isFT`, all with `truncBad … t`, `IsFT t` and `DistGE V (2t+1)`.
+   * Files: `FrameReduction.lean`. Deps: 2–5.
+7. **Tower threshold and accuracy for general `t`** (S).
+   * Statement: `levelReduces_compile`, `Gadgets.toleratesRate_iterate`, `totalVariationDistance_out_ideal_le_iterate` and the two `_of_tableauCert0` forms, with `C(A,t+1)` and the bound of §4.6; all `t = 1` statements unchanged as corollaries.
+   * Files: `Tower/Threshold.lean`, `Tableau/Threshold.lean`. Deps: 6.
+8. **General-`t` overhead (AGP Theorem 4 form)** (S).
+   * Statement: `exists_level_totalVariationDistance_le_and_card_le` with `c * q^(t+1)` and exponent `log B / log(t+1)`.
+   * Files: `FT/Threshold/Threshold.lean`. Deps: none.
+9. **Additive filters and fault-set enumeration** (M).
+   * Statement: `PassesFilter.add`, `Decodes.add`; `Frag.forall_nFaults_le_iff` (fault sets of size ≤ `t` as sums of singles over `powersetCard`); decidability instances.
+   * Files: new `FT/Tower/FaultSets.lean`; `SingleFault.lean` (`induction_single` as the `t = 1` case). Deps: none.
+10. **Additive gadgets at any `t`** (S).
+    * Statement: `isBlockGPP_GCP_of_additive t` (additive tracked rule, single-fault certificate); `meas_of_decoder t` (decoder corrects `t`, singles flip ≤ 1 outcome).
+    * Files: `SingleFault.lean`, `Measurement.lean`. Deps: 9.
+11. **Nonlinear EC and preparation from fault sets** (M).
+    * Statement: `isECRP_of_faultSets`, `isECCP_of_faultSets`, `isPPP_PCP_of_faultSets` (hypotheses over fault sets of size ≤ `t`); the `_of_single` versions as `t = 1` corollaries.
+    * Files: `ErrorCorrection.lean`, `SingleFault.lean`. Deps: 9.
+12. **Syndrome-linear EC and signature reduction** (M).
+    * Statement: `IsSynLinear`; `isFTEC_of_synLinear` (ECRP/ECCP equivalent to the signature checks of §4.5, with no input enumeration); Minkowski-closure soundness.
+    * Files: new `FT/Tower/SynLinear.lean`. Deps: 9, 11.
+13. **General certificate** (M).
+    * Statement: `Gadgets.CertificateT t` with fault-set (or signature) fields; `CertificateT.isFT : G.IsFT t …`; `toleratesRate` under `C(A,t+1) p^t < 1`. `Certificate` (the `t = 1` front end) builds a `CertificateT 1`, and its statements are unchanged.
+    * Files: `Certificate.lean`. Deps: 7, 10–12.
+14. **Bit-packed signature checker** (L).
+    * Statement: a kernel-sound checker for the signature conditions of unit 12, with an entrywise bridge to the library's `ecOut`, in the style of `FTQCLean/Cert/Checker.lean`; the CSS `X`/`Z` split.
+    * Files: new `FT/Tower/SigCheck.lean`. Deps: 12.
+15. **A `t = 2` instance** (L).
+    * Statement: gadgets for the self-dual [[17,1,5]] color code (Steane EC with verified ancillas), its `CertificateT 2`, and a threshold `C(A,3)^{−1/2}`.
+    * Files: new `FT/Tower/Color17/*`; CSS generalization of `CSS.Checks` to `DistGE (2t+1)`. Deps: 13, 14.
+16. **Malignant-set level reduction for the tower** (M).
+    * Statement: `LevelReduction` of `pauliModel (G.compile C)` to `pauliModel C` with the minimal malignant sets of truncated and untruncated exRecs; `toleratesRate_of_enumerator_le` for the tower (AGP Theorem 2 in the tower).
+    * Files: new `FT/Tower/Malignant.lean`. Deps: 6.
+17. **AGP §8 counts** (M).
+    * Statement: AGP's [[7,1,3]] layout (1-EC 142, CNOT exRec 575, …), the α matrix sum `A = 35,235`, and Theorem 3 (`ε₀ ≥ 2.73·10⁻⁵`) relative to that layout.
+    * Files: new `FT/Threshold/AGPCounts.lean`. Deps: 16 for a tower statement; the counts alone have none.
+18. **Clifford Hilbert semantics of tower circuits** (L).
+    * Statement: the Born law of `Circ` with Pauli faults equals the frame law, through the tableau (Gottesman–Knill).
+    * Files: new `FT/Tower/Born/*`; `BornBridge.lean` as the CSS special case. Deps: none.
+19. **Arbitrary CPTP faults on the tower** (L).
+    * Statement: the Hilbert form of `hframe` with the *-decoder; the tower tolerates adversarial local stochastic CP noise (AGP Theorem 1, Book Theorem 10.4 in full).
+    * Files: new `FT/Tower/Born/Channel.lean`; uses `PersistentEnvironment.lean`, `StarPurification.lean`. Deps: 7, 18.
+20. **Multi-block non-Markovian tower** (L, research).
+    * Statement: truncation chains on DAG wiring under `IsLocallyBounded`; AGP Theorem 6 for the Clifford tower at `t = 1`, or with untruncated badness at `t ≥ 3` (needs 15 for a Golay instance).
+    * Files: new `FT/Tower/Coherent/*`; extends `Assumptions/NonMarkovianLevelReduction.lean`. Deps: 18, 19.
+
+AGP §10 (Rec-validity proof, Theorem 5) and §11.7 are not scheduled. The first is an alternative proof of results covered by units 6–13; the second has no theorem.
