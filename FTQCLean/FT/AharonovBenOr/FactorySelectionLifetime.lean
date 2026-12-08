@@ -161,6 +161,41 @@ private theorem held_commutes_work (V : Matrix (ElementarySwap.Basis I p)
 
 private noncomputable abbrev selectionGates := ElementarySwap.addressedSteps p (coordinates I)
 
+/-- A held operator at the compiler output passes through scratch
+attachment, the elementary selection and the fixed report projector. -/
+theorem reportSwap_transport (E : Matrix Held Held ℂ) (f : W) :
+    (FinalFactoryFault.projectReport (R := TRef) p f * ElementaryReplacement.swapColumns p TRef :
+      Matrix Work Out ℂ) * beforeScratchOp p E =
+        heldOutputOp p E *
+          (FinalFactoryFault.projectReport (R := TRef) p f *
+            ElementaryReplacement.swapColumns p TRef) := by
+  let P := FinalFactoryFault.projectReport (R := TRef) p f
+  let V := FinalFactoryFault.workOp (R := TRef) p (eval (selectionGates (I := I) p))
+  let A := Matrix.basisInclusion (appendScratch (I := I) (R := TRef) p)
+  let H := heldOutputOp p E
+  have h : A * beforeScratchOp p E = H * A := by
+    ext ⟨y, v⟩ x
+    by_cases hv : v = 0
+    · subst v
+      rw [show (y, 0) = appendScratch p y from rfl, Matrix.basisInclusion_mul_apply_self,
+        Matrix.mul_basisInclusion_apply, show H = _ from heldOutputOp_eq_kronecker p E,
+        Matrix.kronecker_apply]
+      change beforeScratchOp p E y x = beforeScratchOp p E y x * (1 : Matrix W W ℂ) 0 0
+      rw [Matrix.one_apply_eq, mul_one]
+    · have hno : (y, v) ∉ Set.range (appendScratch (I := I) (R := TRef) p) := by
+        rintro ⟨q, hq⟩
+        exact hv (congrArg Prod.snd hq).symm
+      rw [Matrix.basisInclusion_mul_apply_of_notMem _ _ hno,
+        Matrix.mul_basisInclusion_apply, show H = _ from heldOutputOp_eq_kronecker p E,
+        Matrix.kronecker_apply]
+      change 0 = beforeScratchOp p E y x * (1 : Matrix W W ℂ) v 0
+      rw [Matrix.one_apply_ne hv, mul_zero]
+  rw [FinalFactoryFault.swapColumns_factor]
+  change (P * (V * A)) * beforeScratchOp p E = H * (P * (V * A))
+  rw [Matrix.mul_assoc P, Matrix.mul_assoc V, h, ← Matrix.mul_assoc V,
+    (held_commutes_work p _ E).eq, Matrix.mul_assoc H, ← Matrix.mul_assoc P,
+    (heldOutput_commutes_report p E f).eq, Matrix.mul_assoc]
+
 /-- The active occurrence precedes the idle. Scratch ticks use the
 initializer order, while selection ticks use the native addressed list. -/
 inductive Tick (I : Type) [Fintype I] [DecidableEq I] where
