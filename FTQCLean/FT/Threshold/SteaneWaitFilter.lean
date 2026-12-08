@@ -8,9 +8,9 @@ import FTQCLean.FT.Threshold.SteaneWaitInstrument
 /-!
 # Residual support at a shared EC
 
-Only the wait columns change the physical data between the six observations.
+Data waits, coupling faults and candidate faults can change the data or a report.
 On arbitrary input the syndrome representative at the exit is supported on the
-faulty columns if there is at most one such column. With at most one column in
+affected columns if there is at most one such column. With at most one column in
 the union of incoming error and waits, the actual output satisfies that bound.
 -/
 
@@ -21,10 +21,12 @@ open Steane713.Syndrome.PauliHistory
 namespace Steane713.Syndrome.WaitHistory
 
 def EC.columns (h : EC) : Finset Wire := univ.filter fun j =>
-  ∃ p a k, j ∈ (pauli ((h p a).waits k)).support
+  ∃ p a, (∃ k, j ∈ (pauli ((h p a).waits k)).support) ∨
+    ∃ t b, j ∈ (pauli ((h p a).labels t b)).support
 
 theorem EC.mem_columns (h : EC) (j : Wire) : j ∈ h.columns ↔
-    ∃ p a k, j ∈ (pauli ((h p a).waits k)).support := by simp [EC.columns]
+    ∃ p a, (∃ k, j ∈ (pauli ((h p a).waits k)).support) ∨
+      ∃ t b, j ∈ (pauli ((h p a).labels t b)).support := by simp [EC.columns]
 
 def atWire (P : Pauli Wire) (j : Wire) : F2 × F2 := (P.x j,P.z j)
 
@@ -39,28 +41,75 @@ private theorem clock_quiet {w : Waits} {j : Wire} (quiet : ∀ k, j ∉ (pauli 
     rw [ih]
     simp [atWire, hz.1, hz.2]
 
-private theorem half_quiet {h : Half} {j : Wire} (quiet : ∀ k, j ∉ (pauli (h.waits k)).support)
-    (P : Pauli Wire) : atWire (h.seen P) j = atWire P j ∧ atWire (h.out P) j = atWire P j :=
-  ⟨clock_quiet quiet _ P, (clock_quiet quiet _ _).trans (clock_quiet quiet _ P)⟩
+private theorem added_quiet (f : Extraction.Labels) (a : Axis) (b : Bool) (j : Wire)
+    (clean : ∀ t c, j ∉ (pauli (f t c)).support) :
+    atWire (Extraction.dataWord f a b) j = 0 ∧ (Extraction.measuredWord f a b).x j = 0 := by
+  have x t c : (pauli (f t c)).x j = 0 := by
+    have h := clean t c
+    simp only [GenPauli.mem_support, not_or, not_not] at h
+    exact h.1
+  have z t c : (pauli (f t c)).z j = 0 := by
+    have h := clean t c
+    simp only [GenPauli.mem_support, not_or, not_not] at h
+    exact h.2
+  cases a <;> cases b <;>
+    simp [Extraction.dataWord, Extraction.measuredWord, Extraction.inBasis,
+      Extraction.propagatedData, Extraction.pre, Extraction.post, Extraction.candidateWord,
+      atWire, Extraction.Labels.operator, Extraction.signed, Pauli.transversalHFun, x, z]
+
+private theorem half_quiet (c : Check) (a : Axis) {j : Wire}
+    (quiet : ∀ k, j ∉ (pauli (c.waits k)).support)
+    (clean : ∀ t b, j ∉ (pauli (c.labels t b)).support) (P : Pauli Wire) :
+    c.word a P j = component a P.x P.z j ∧ atWire (c.exiting a P) j = atWire P j := by
+  let h := c.toHalf
+  have seen : atWire (h.seen P) j = atWire P j := clock_quiet quiet _ P
+  have proj : component a (h.seen P).x (h.seen P).z j = component a P.x P.z j := by
+    have hx := congrArg (fun v : F2 × F2 => v.1) seen
+    have hz := congrArg (fun v : F2 × F2 => v.2) seen
+    cases a with
+    | bit => exact hx
+    | phase => exact hz
+  cases eq : c.extraction with
+  | none =>
+    exact ⟨by simpa only [Check.word,eq] using proj, by
+      simpa only [Check.exiting,eq,Half.out] using (clock_quiet quiet _ (h.seen P)).trans seen⟩
+  | some f =>
+    have loc := added_quiet f a h.backup j (by simpa only [Check.labels,eq,Option.getD_some]
+      using clean)
+    have dx := congrArg (fun v : F2 × F2 => v.1) loc.1
+    have dz := congrArg (fun v : F2 × F2 => v.2) loc.1
+    change (Extraction.dataWord f a h.backup).x j = 0 at dx
+    change (Extraction.dataWord f a h.backup).z j = 0 at dz
+    have unchanged : atWire (Extraction.dataWord f a h.backup * h.seen P) j =
+        atWire (h.seen P) j := by simp [atWire, dx, dz]
+    constructor
+    · simp only [Check.word, eq, Extraction.observed, Pi.add_apply]
+      change component a (h.seen P).x (h.seen P).z j + _ = _
+      rw [show (Extraction.measuredWord f a c.backup).x j = 0 from loc.2, add_zero]
+      exact proj
+    · simpa only [Check.exiting, eq, Extraction.out] using
+        (clock_quiet quiet _ _).trans (unchanged.trans seen)
 
 private theorem round_quiet {h : Round} {j : Wire}
-    (quiet : ∀ a k, j ∉ (pauli ((h a).waits k)).support) (P : Pauli Wire) :
+    (quiet : ∀ a k, j ∉ (pauli ((h a).waits k)).support)
+    (clean : ∀ a t b, j ∉ (pauli ((h a).labels t b)).support) (P : Pauli Wire) :
     ((h.words P).1 j,(h.words P).2 j) = atWire P j ∧ atWire (h.out P) j = atWire P j := by
-  obtain ⟨ba,bb⟩ := half_quiet (quiet .bit) P
-  obtain ⟨za,zb⟩ := half_quiet (quiet .phase) ((h .bit).out P)
-  refine ⟨?_, zb.trans bb⟩
-  have first := congrArg (fun (x : F2 × F2) => x.1) ba
-  have second := congrArg (fun (x : F2 × F2) => x.2) (za.trans bb)
-  exact Prod.ext first second
+  obtain ⟨ba,bb⟩ := half_quiet (h .bit) .bit (quiet .bit) (clean .bit) P
+  obtain ⟨za,zb⟩ := half_quiet (h .phase) .phase (quiet .phase) (clean .phase)
+    ((h .bit).exiting .bit P)
+  have second := congrArg (fun v : F2 × F2 => v.2) bb
+  exact ⟨Prod.ext ba (za.trans second), zb.trans bb⟩
 
 theorem EC.quiet {h : EC} {j : Wire} (hj : j ∉ h.columns) (P : Pauli Wire) :
     ((h.picked P).1 j,(h.picked P).2 j) = atWire P j ∧
       atWire (h.beforeFrame P) j = atWire P j := by
   have q (p a k) : j ∉ (pauli ((h p a).waits k)).support := fun hk =>
-    hj ((h.mem_columns j).mpr ⟨p,a,k,hk⟩)
-  obtain ⟨_,b₁⟩ := round_quiet (q .first) P
-  obtain ⟨a₂,b₂⟩ := round_quiet (q .middle) (h.middleIn P)
-  obtain ⟨a₃,b₃⟩ := round_quiet (q .last) (h.lastIn P)
+    hj ((h.mem_columns j).mpr ⟨p,a,Or.inl ⟨k,hk⟩⟩)
+  have c (p a t b) : j ∉ (pauli ((h p a).labels t b)).support := fun hk =>
+    hj ((h.mem_columns j).mpr ⟨p,a,Or.inr ⟨t,b,hk⟩⟩)
+  obtain ⟨_,b₁⟩ := round_quiet (q .first) (c .first) P
+  obtain ⟨a₂,b₂⟩ := round_quiet (q .middle) (c .middle) (h.middleIn P)
+  obtain ⟨a₃,b₃⟩ := round_quiet (q .last) (c .last) (h.lastIn P)
   have prev := b₂.trans b₁
   refine ⟨?_, b₃.trans prev⟩
   dsimp only [EC.picked]
@@ -127,8 +176,8 @@ theorem EC.canon_support (h : EC) (P : Pauli Wire) (one : h.columns.card ≤ 1) 
     (canon (h.out P)).support ⊆ h.columns :=
   (filter_columns h.columns P (h.beforeFrame P) (h.picked P) (fun _ hj => h.quiet hj P)).1 one
 
-/-- A correctable input followed by waits whose total column support is correctable
-leaves errors only where data actually waited faultily. This also covers pristine input. -/
+/-- A correctable input and local faults whose total column support is correctable
+leaves errors only on affected columns. This also covers pristine input. -/
 theorem EC.out_support (h : EC) (P : Pauli Wire) (one : (P.support ∪ h.columns).card ≤ 1) :
     (h.out P).support ⊆ h.columns :=
   (filter_columns h.columns P (h.beforeFrame P) (h.picked P) (fun _ hj => h.quiet hj P)).2 one

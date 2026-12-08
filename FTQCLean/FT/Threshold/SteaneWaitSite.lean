@@ -19,13 +19,14 @@ open scoped Kronecker
 
 namespace Steane713.Syndrome.WaitHistory
 
-private theorem slice (i : Wire) (M : Matrix F2 F2 ℂ) (v : Ket) (x : Word) :
-    ((onWire i M).val *ᵥ v) x = ∑ a : F2, M (x i) a * v (Function.update x i a) := by
-  have entries (y : Word) : (onWire i M).val x y * v y =
-      ∑ a : F2, if y = Function.update x i a then M (x i) a * v y else 0 := by
+theorem onsite_slice {B : Type*} [Fintype B] [DecidableEq B] (i : Wire) (M : Matrix B B ℂ)
+    (v : (Wire → B) → ℂ) (x : Wire → B) :
+    ((piKron (Function.update (fun _ : Wire => 1) i M)) *ᵥ v) x =
+      ∑ a : B, M (x i) a * v (Function.update x i a) := by
+  have entries (y : Wire → B) : (piKron (Function.update (fun _ : Wire => 1) i M)) x y * v y =
+      ∑ a : B, if y = Function.update x i a then M (x i) a * v y else 0 := by
     rw [sum_eq_single (y i)]
-    · change Qubit.onSite i M x y * v y = _
-      rw [Qubit.onSite, piKron_update_apply]
+    · rw [piKron_update_apply]
       simp only [Matrix.one_apply, prod_ite_zero, prod_const_one, mem_compl, mem_singleton,
         mul_ite, mul_one, mul_zero]
       have iff : y = Function.update x i (y i) ↔ ∀ j ≠ i, x j = y j := by
@@ -43,7 +44,7 @@ private theorem slice (i : Wire) (M : Matrix F2 F2 ℂ) (v : Ket) (x : Word) :
         ne (by simpa using (congrFun eq i).symm)
       simp [diff]
     · simp
-  change (∑ y, (onWire i M).val x y * v y) = _
+  change (∑ y, (piKron (Function.update (fun _ : Wire => 1) i M)) x y * v y) = _
   simp_rw [entries]
   rw [sum_comm]
   simp
@@ -51,7 +52,8 @@ private theorem slice (i : Wire) (M : Matrix F2 F2 ℂ) (v : Ket) (x : Word) :
 private theorem read_data (i : Wire) (M : Matrix F2 F2 ℂ) (u : JointKet) (m : Word) :
     read m (pairAt i (M ⊗ₖ 1) u) = (onWire i M).val *ᵥ read m u := by
   funext x
-  rw [slice]
+  change _ = ((piKron (Function.update (fun _ : Wire => 1) i M)) *ᵥ read m u) x
+  rw [onsite_slice]
   have conf (a : F2) : Function.update (config x m) i (a,m i) =
       config (Function.update x i a) m := by
     funext j

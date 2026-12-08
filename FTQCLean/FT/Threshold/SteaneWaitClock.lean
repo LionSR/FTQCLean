@@ -82,10 +82,9 @@ private theorem verifier_coset (v : Label) (m : Word) (nz : verifier v m ≠ 0) 
     rw [← eq', zeroKet_apply, ite_eq_right out, mul_zero]
   · simp [Pauli.toMatrix_apply, pauli, xz, eq]
 
-theorem port_eq (h : Half) (r : HalfRaw) (nz : factor h.detector r ≠ 0) :
+theorem port_of_primary (h : Half) (r : HalfRaw) (nz : verifier (h.detector false) r.1 ≠ 0) :
     (halfRecord r).port = h.backup := by
-  unfold factor at nz
-  have mem := verifier_coset (h.detector false) r.1 (left_ne_zero_of_mul (left_ne_zero_of_mul nz))
+  have mem := verifier_coset (h.detector false) r.1 nz
   have iff : r.1 ∈ S ↔ (h.detector false).1 ∈ S := by
     constructor
     · intro hm
@@ -96,6 +95,10 @@ theorem port_eq (h : Half) (r : HalfRaw) (nz : factor h.detector r ≠ 0) :
   apply congrArg Bool.not
   apply Bool.eq_iff_iff.mpr
   simpa only [accepts_iff] using iff
+
+theorem port_eq (h : Half) (r : HalfRaw) (nz : factor h.detector r ≠ 0) :
+    (halfRecord r).port = h.backup :=
+  port_of_primary h r (left_ne_zero_of_mul (left_ne_zero_of_mul nz))
 
 def Half.seen (h : Half) (P : Pauli Wire) := accumulate h.waits (early h.backup) P
 
@@ -130,7 +133,7 @@ theorem half_hardware (h : Half) (a : Axis) (r : HalfRaw) (d : Ket) :
   rw [run, run, half_physical]
   rfl
 
-private theorem half_pauli (f : Detector) (a : Axis) (r : HalfRaw) (P : Pauli Wire) {d : Ket}
+theorem half_pauli (f : Detector) (a : Axis) (r : HalfRaw) (P : Pauli Wire) {d : Ket}
     (hd : d ∈ code.codeSpace) : half f a r (act P d) =
       halfAmp f (Syndrome.report (component a P.x P.z)) r • act P d := by
   rw [act_normal P, map_smul, smul_comm]

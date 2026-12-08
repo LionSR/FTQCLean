@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Threshold.SteaneWaitClock
+import FTQCLean.FT.Threshold.SteaneExtractionCheck
 
 /-!
 # The complete three-round instrument with data-changing waits
@@ -19,42 +19,37 @@ open Steane713.Syndrome.HadamardRect Steane713.Syndrome.PauliHistory
 
 namespace Steane713.Syndrome.WaitHistory
 
-abbrev Round := Axis → Half
+abbrev Round := Axis → Check
 abbrev EC := Position → Round
 
 def Round.words (h : Round) (P : Pauli Wire) : Label :=
-  (((h .bit).seen P).x, ((h .phase).seen ((h .bit).out P)).z)
+  ((h .bit).word .bit P, (h .phase).word .phase ((h .bit).exiting .bit P))
 
-def Round.out (h : Round) (P : Pauli Wire) := (h .phase).out ((h .bit).out P)
+def Round.out (h : Round) (P : Pauli Wire) := (h .phase).exiting .phase ((h .bit).exiting .bit P)
 
 noncomputable def Round.amp (h : Round) (P : Pauli Wire) (r : RoundRaw) : ℂ :=
-  (h .bit).amp .bit P r.1 * (h .phase).amp .phase ((h .bit).out P) r.2
+  (h .bit).weight .bit P r.1 * (h .phase).weight .phase ((h .bit).exiting .bit P) r.2
 
 noncomputable def Round.branch (h : Round) (r : RoundRaw) : CNOT.EndBlock :=
-  ((h .phase).branch .phase r.2).comp ((h .bit).branch .bit r.1)
+  ((h .phase).run .phase r.2).comp ((h .bit).run .bit r.1)
 
 theorem Round.transfer (h : Round) (r : RoundRaw) (P : Pauli Wire) {d : Ket}
     (hd : d ∈ code.codeSpace) : h.branch r (act P d) = h.amp P r • act (h.out P) d := by
-  simp only [Round.branch, LinearMap.comp_apply, half_transfer _ _ _ _ hd, map_smul, smul_smul]
+  simp only [Round.branch, LinearMap.comp_apply, Check.transfer _ _ _ _ hd, map_smul, smul_smul]
   rfl
 
 theorem Round.mass (h : Round) (P : Pauli Wire) : ∑ r, Complex.normSq (h.amp P r) = 1 :=
-  product_mass _ _ (half_mass _ _) (half_mass _ _)
-
-private theorem half_report {h : Half} {a : Axis} {P : Pauli Wire} {r : HalfRaw}
-    (hn : h.amp a P r ≠ 0) : Syndrome.report r.2.2.1 = h.report a P := by
-  by_contra hx
-  exact hn (by simp [Half.amp, halfAmp, hx])
+  product_mass _ _ ((h .bit).mass .bit P) ((h .phase).mass .phase ((h .bit).exiting .bit P))
 
 theorem Round.records {h : Round} {r : RoundRaw} {P : Pauli Wire} (nz : h.amp P r ≠ 0) :
     sector (roundLog r) = labelSector (h.words P) := by
   unfold Round.amp at nz
-  have hb : (h .bit).amp .bit P r.1 ≠ 0 := left_ne_zero_of_mul nz
-  have hz : (h .phase).amp .phase ((h .bit).out P) r.2 ≠ 0 := right_ne_zero_of_mul nz
-  have bx := @half_report (h .bit) .bit P r.1 hb
-  have bz := @half_report (h .phase) .phase ((h .bit).out P) r.2 hz
+  have hb : (h .bit).weight .bit P r.1 ≠ 0 := left_ne_zero_of_mul nz
+  have hz : (h .phase).weight .phase ((h .bit).exiting .bit P) r.2 ≠ 0 := right_ne_zero_of_mul nz
+  have bx := @Check.reported (h .bit) .bit P r.1 hb
+  have bz := @Check.reported (h .phase) .phase ((h .bit).exiting .bit P) r.2 hz
   simp only [sector, roundLog, halfRecord, Log.selected, RoundRecord.reports, labelSector,
-    Round.words, Half.report, component] at bx bz ⊢
+    Round.words] at bx bz ⊢
   exact Prod.ext bx bz
 
 def EC.middleIn (h : EC) (P : Pauli Wire) := (h .first).out P

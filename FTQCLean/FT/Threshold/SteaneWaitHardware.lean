@@ -68,7 +68,7 @@ theorem h_hardware (b : Bool) (labels : Bool → Label) (k : (hLayer (labels b))
     LinearMap.comp_apply, CNOT.bankMap, CNOT.blocks_product, CNOT.error_product, LinearMap.id_apply,
     Bool.false_eq_true, ite_false, ite_true] <;> simp [act]
 
-def silent (f : ECLabel) : EC := fun p a => ⟨f p a,0⟩
+def silent (f : ECLabel) : EC := fun p a => .ofHalf ⟨f p a,0⟩
 
 theorem no_clocks (cs : List Clock) (P : Pauli Wire) : accumulate 0 cs P = P := by
   induction cs generalizing P with
@@ -83,7 +83,7 @@ theorem quiet_half (f : Detector) (a : Axis) (r : HalfRaw) :
   simp [Half.branch, no_clocks]
 
 theorem detector_only (f : ECLabel) (r : ECRaw) : (silent f).branch r = ec f r := by
-  simp only [EC.branch, Round.branch, silent, quiet_half, ec, roundMap]
+  simp only [EC.branch, Round.branch, silent, Check.run, Check.ofHalf, quiet_half, ec, roundMap]
 
 def pulse (q : Clock) (v : Label) : Waits := fun k => if k = q then v else 0
 
@@ -101,19 +101,20 @@ theorem first_counts : ∀ b : Bool,
     (early b).count (.factory 0) = 1 ∧ (late b).count (.factory 0) = 0 := by decide
 
 def entrance (f : ECLabel) (v : Label) : EC
-  | .first, .bit => ⟨f .first .bit, pulse (.factory 0) v⟩
-  | p, a => ⟨f p a,0⟩
+  | .first, .bit => .ofHalf ⟨f .first .bit, pulse (.factory 0) v⟩
+  | p, a => .ofHalf ⟨f p a,0⟩
 
 theorem entrance_operator (f : ECLabel) (v : Label) (r : ECRaw) (d : Ket) :
     (entrance f v).branch r d = ec f r (act (pauli v) d) := by
   have first (t : HalfRaw) (x : Ket) :
-      ((entrance f v .first .bit).branch .bit t) x =
+      ((entrance f v .first .bit).run .bit t) x =
         half (f .first .bit) .bit t (act (pauli v) x) := by
-    simp only [entrance, Half.branch, accumulate_pulse, (first_counts _).1, (first_counts _).2,
+    simp only [entrance, Check.run, Check.ofHalf, Half.branch, accumulate_pulse,
+      (first_counts _).1, (first_counts _).2,
       pow_zero, pow_one, mul_one, map_one, LinearMap.comp_apply, Matrix.mulVecLin_apply,
       one_mulVec, act]
   simp only [EC.branch, Round.branch, ec, roundMap, LinearMap.comp_apply, first]
-  simp only [entrance, quiet_half]
+  simp only [entrance, Check.run, Check.ofHalf, quiet_half]
 
 theorem entrance_sector (f : ECLabel) (v : Label) (r : ECRaw) (s : Sector) (x : code.codeSpace) :
     (entrance f v).branch r (act (representative s) x.val) =

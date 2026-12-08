@@ -33,11 +33,15 @@ structure History.Confined (h : History E n) (Φ : Finset (Wiring.Site E n)) : P
   detector : ∀ e p a b j, j ∈ (pauli ((h.ec e p a).detector b)).support →
     readSite e p a b j ∈ Φ
   wait : ∀ e p a k j, j ∈ (pauli ((h.ec e p a).waits k)).support → waitSite e p a k j ∈ Φ
+  extraction : ∀ e p a t b j, j ∈ (pauli ((h.ec e p a).labels t b)).support →
+    .inl (e,p,a,t.site b j) ∈ Φ
+  phase : ∀ e p a t b j, (h.ec e p a).labels.phase t b j ≠ 0 → .inl (e,p,a,t.site b j) ∈ Φ
 
 def siteColumn : Wiring.Site E n → Wire
   | .inr (_,j) => j
   | .inl (_,_,_,.factoryWait _ j) | .inl (_,_,_,.convert _ j)
-  | .inl (_,_,_,.disabledWait _ j) | .inl (_,_,_,.read _ j) => j
+  | .inl (_,_,_,.disabledWait _ j) | .inl (_,_,_,.read _ j)
+  | .inl (_,_,_,.enabled j) | .inl (_,_,_,.enabledSpareWait j) => j
   | _ => 0
 
 omit [DecidableEq E] in
@@ -107,11 +111,13 @@ theorem budget_one {i : Fin n} (good : i ∉ bad s.wire Φ) : (budget s Φ i).ca
 theorem wait_budget {h : History E n} (conf : h.Confined Φ) {i : Fin n} {e : E}
     (here : (s.wire e).retained (bad s.wire Φ) i) : (h.ec e).columns ⊆ budget s Φ i := by
   intro j hj
-  obtain ⟨p,a,k,mem⟩ := ((h.ec e).mem_columns j).mp hj
+  obtain ⟨p,a,hit⟩ := ((h.ec e).mem_columns j).mp hj
   apply mem_image.mpr
-  exact ⟨waitSite e p a k j, mem_inter.mpr ⟨conf.wait e p a k j mem,
-    (mem_region s.wire _ _ _).mpr here⟩,
-    wait_column ..⟩
+  rcases hit with ⟨k,mem⟩ | ⟨t,b,mem⟩
+  · exact ⟨waitSite e p a k j, mem_inter.mpr ⟨conf.wait e p a k j mem,
+      (mem_region s.wire _ _ _).mpr here⟩,wait_column ..⟩
+  · exact ⟨.inl (e,p,a,t.site b j), mem_inter.mpr ⟨conf.extraction e p a t b j mem,
+      (mem_region s.wire _ _ _).mpr here⟩,by cases t <;> rfl⟩
 
 theorem gate_budget {h : History E n} (conf : h.Confined Φ) (i : Fin n) (b : Bool) :
     (pauli (h.gates i b)).support ⊆ budget s Φ i := by

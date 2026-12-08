@@ -3,17 +3,19 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Threshold.SteaneExtractionReadout
 import FTQCLean.FT.Threshold.SteaneWaitEndpoints
 import FTQCLean.FT.Threshold.SteaneWaitProgram
 import FTQCLean.FT.Threshold.SteaneWaitInvariant
 
 /-!
-# One-level reduction with data-changing Pauli waits
+# One-level reduction with physical extraction and data-wait Pauli faults
 
 A history fixes arbitrary jointly correlated Pauli labels on the transversal
-gates, verifier detectors and all scheduled data waits. The physical and logical
-laws agree after correcting and reading the final data. The selected gates and
-their disjoint physical pairs are exactly those of the original layout.
+gates, verifier detectors, data waits, both candidate lanes and the enabled
+extraction CNOTs. The physical and logical laws agree after correcting and
+reading the final data. Both factors of a joint extraction fault use its
+original address when assigning flags and disjoint physical pairs.
 -/
 
 open Finset ExRecWiring Steane713.Ancilla Steane713.Syndrome.Wiring
