@@ -111,7 +111,7 @@ theorem blockFrame_wAct_mem_V (k : Kind) {e : Symp (Fin k.arity × Fin 7) F2}
     have h0 := hv ⟨0, by decide⟩
     have h1 := hv ⟨1, by decide⟩
     split_ifs <;> simp only [cnotC, cnotT, Symp.x_mk, Symp.z_mk, cls_add, h0.1, h0.2, h1.1, h1.2]
-      <;> exact ⟨rfl, rfl⟩
+      <;> simp
 
 /-- **The logical action preserves the normalizer**, block by block. -/
 theorem blockFrame_wAct_mem_dual (k : Kind) {e : Symp (Fin k.arity × Fin 7) F2}
@@ -127,9 +127,18 @@ theorem blockFrame_wAct_mem_dual (k : Kind) {e : Symp (Fin k.arity × Fin 7) F2}
     have h1 := hv ⟨1, by decide⟩
     split_ifs <;>
       simp only [cnotC, cnotT, Symp.x_mk, Symp.z_mk, cls_add_mod, h0.1, h0.2, h1.1, h1.2]
-      <;> exact ⟨rfl, rfl⟩
+      <;> simp
 
 /-! ### Errors do not spread across positions -/
+
+theorem wAct_apply_eq_zero (k : Kind) (f : Symp (Fin k.arity × Fin 7) F2) (b : Fin 7)
+    (hx : ∀ j', f (.inl (j', b)) = 0) (hz : ∀ j', f (.inr (j', b)) = 0) (j : Fin k.arity) :
+    wAct k f (.inl (j, b)) = 0 ∧ wAct k f (.inr (j, b)) = 0 := by
+  cases k
+  case cnot =>
+    simp only [wAct, gatherFrame, blockFrame, cnotC, cnotT]
+    by_cases h : j.val = 0 <;> simp [h, hx, hz]
+  all_goals simp [wAct, gatherFrame, blockFrame, swapXZ, phaseS, hx, hz]
 
 theorem support_blockFrame_wAct_subset (k : Kind) (f : Symp (Fin k.arity × Fin 7) F2)
     (j : Fin k.arity) :
@@ -139,25 +148,8 @@ theorem support_blockFrame_wAct_subset (k : Kind) (f : Symp (Fin k.arity × Fin 
   by_contra hn
   simp only [mem_biUnion, mem_univ, true_and, not_exists, Symp.mem_support, not_or,
     not_not] at hn
-  have hx : ∀ j', blockFrame f j' (.inl b) = 0 := fun j' => (hn j').1
-  have hz : ∀ j', blockFrame f j' (.inr b) = 0 := fun j' => (hn j').2
-  apply (Symp.mem_support.mp hb).elim <;> intro h <;> apply h
-  all_goals
-    cases k <;> simp only [wAct, blockFrame_gatherFrame] <;> try first | exact hx j | exact hz j
-  all_goals
-    first
-    | (simp only [swapXZ, Symp.mk_inl, Symp.mk_inr]
-       first | exact hz j | exact hx j)
-    | (simp only [phaseS, Symp.mk_inl, Symp.mk_inr, Pi.add_apply]
-       first | exact hx j | (change blockFrame f j (.inr b) + blockFrame f j (.inl b) = 0
-                             rw [hx j, hz j, add_zero]))
-    | (split_ifs <;> simp only [cnotC, cnotT, Symp.mk_inl, Symp.mk_inr, Pi.add_apply]
-       all_goals first
-         | exact hx _ | exact hz _
-         | (change blockFrame f _ (.inr b) + blockFrame f _ (.inr b) = 0
-            rw [hz, hz, add_zero])
-         | (change blockFrame f _ (.inl b) + blockFrame f _ (.inl b) = 0
-            rw [hx, hx, add_zero]))
+  obtain ⟨h1, h2⟩ := wAct_apply_eq_zero k f b (fun j' => (hn j').1) (fun j' => (hn j').2) j
+  exact (Symp.mem_support.mp hb).elim (fun h => h h1) (fun h => h h2)
 
 /-- **No block of the image of an error is heavier than the error.** -/
 theorem weight_blockFrame_wAct_le (k : Kind) (f : Symp (Fin k.arity × Fin 7) F2)
