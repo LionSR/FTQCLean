@@ -35,6 +35,12 @@ remarks between them (CSS code of a complex).
 * `F2ChainComplex.cocycles`, `F2ChainComplex.coboundaries`, `F2ChainComplex.Cohomology`:
   `ker ∂ᵢ₊₁ᵀ`, `im ∂ᵢᵀ` and `Hⁱ` (Definition 6.4).
 * `F2ChainComplex.dual`: the co-chain complex, reindexed as a chain complex (Definition 6.3).
+* `F2ChainComplex.Iso`, `F2ChainComplex.Iso.homologyEquiv`, `F2ChainComplex.Iso.cohomologyEquiv`:
+  isomorphisms of complexes (bijections of the bases in each degree matching the boundary
+  matrices) and the isomorphisms they induce on homology and cohomology.
+* `F2ChainComplex.dualDualIso`: the isomorphism `A** ≅ A`; the space of `A**` in degree `i` is
+  `A_{d-(d-i)}`, equal to `A_i` only along `Fin.rev_rev`, so `A** = A` is not a definitional
+  equation and the comparison is an isomorphism of complexes.
 * `F2ChainComplex.three`, `F2ChainComplex.toCSS`: the two-step complex and the CSS code of three
   consecutive spaces.
 * `F2Complex.toChainComplex`: a two-step complex as a complex of geometric dimension `2`.
@@ -45,7 +51,12 @@ remarks between them (CSS code of a complex).
   `F2ChainComplex.boundaries_eq_range`, `F2ChainComplex.boundaries_last`: the cycles and
   boundaries in terms of the single boundary maps, with `∂₀ = ∂_{d+1} = 0`.
 * `F2ChainComplex.dual_cycles`, `F2ChainComplex.dual_boundaries`,
-  `F2ChainComplex.dualHomologyEquiv`: `Hᵢ(A*) ≅ H^{d-i}(A)`.
+  `F2ChainComplex.dualHomologyEquiv`: `Hᵢ(A*) ≅ H^{d-i}(A)`; `F2ChainComplex.dual_cocycles`,
+  `F2ChainComplex.dual_coboundaries`, `F2ChainComplex.dualCohomologyEquiv`: `Hⁱ(A*) ≅ H_{d-i}(A)`.
+* `F2ChainComplex.Iso.dualHomologyEquiv_trans`: `Hᵢ(A*) ≅ H^{d-i}(A)` is natural in isomorphisms
+  of complexes; `F2ChainComplex.dualDualIso_homologyEquiv_trans`: the isomorphism
+  `Hᵢ(A) ≅ Hᵢ(A**)` induced by `A** ≅ A`, followed by `dualHomologyEquiv` of `A*`,
+  `dualCohomologyEquiv` and `d - (d - i) = i`, is the identity.
 * `F2ChainComplex.homologyEquivLogicalZ`, `F2ChainComplex.cohomologyEquivLogicalX`,
   `F2ChainComplex.finrank_homology`, `F2ChainComplex.finrank_cohomology`: for the CSS code of
   `A_{i+2} → A_{i+1} → A_i`, `H_{i+1}` and `H^{i+1}` are its logical `Z` and `X` operators and
@@ -225,12 +236,35 @@ degree `d - i` (Trivedi, NAT3045 (2026), Part 2, Definitions 6.3 and 6.4). -/
 theorem dual_boundaries (i : Fin (d + 1)) : A.dual.boundaries i = A.coboundaries i.rev :=
   Fin.rev_surjective.iSup_comp fun j ↦ LinearMap.range (A.bd j i.rev)ᵀ.mulVecLin
 
+/-- The subquotients `P' / N'` and `P / N` are isomorphic along a linear equivalence `ψ` with
+`x ∈ P' ↔ ψ x ∈ P` and `x ∈ N' ↔ ψ x ∈ N`. Used for Trivedi, NAT3045 (2026), Part 2,
+Definition 6.2. -/
+def subquotEquivOfIff {M M' : Type*} [AddCommGroup M] [Module F2 M] [AddCommGroup M']
+    [Module F2 M'] (ψ : M' ≃ₗ[F2] M) {N P : Submodule F2 M} {N' P' : Submodule F2 M'}
+    (hP : ∀ x, x ∈ P' ↔ ψ x ∈ P) (hN : ∀ x, x ∈ N' ↔ ψ x ∈ N) :
+    (P' ⧸ N'.comap P'.subtype) ≃ₗ[F2] (P ⧸ N.comap P.subtype) :=
+  Submodule.Quotient.equiv _ _ (ψ.ofSubmodules P' P (by
+      ext x
+      rw [Submodule.mem_map_equiv, hP, LinearEquiv.apply_symm_apply])) (by
+    ext ⟨x, hx⟩
+    rw [Submodule.mem_map_equiv, Submodule.mem_comap, Submodule.mem_comap,
+      Submodule.subtype_apply, Submodule.subtype_apply, hN]
+    simp)
+
+/-- `subquotEquivOfIff` sends the class of `x` to the class of `ψ x`. Used for Trivedi, NAT3045
+(2026), Part 2, Definition 6.2. -/
+theorem subquotEquivOfIff_mk {M M' : Type*} [AddCommGroup M] [Module F2 M] [AddCommGroup M']
+    [Module F2 M'] (ψ : M' ≃ₗ[F2] M) {N P : Submodule F2 M} {N' P' : Submodule F2 M'}
+    (hP : ∀ x, x ∈ P' ↔ ψ x ∈ P) (hN : ∀ x, x ∈ N' ↔ ψ x ∈ N) (x : P') :
+    subquotEquivOfIff ψ hP hN (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk ⟨ψ x, (hP x).1 x.2⟩ := rfl
+
 /-- Two subquotients `P / N` and `P' / N'` with `N = N'` and `P = P'` are isomorphic.
 Used for Trivedi, NAT3045 (2026), Part 2, Definition 6.1. -/
 private def subquotEquivOfEq' {M : Type*} [AddCommGroup M] [Module F2 M]
     {N N' P P' : Submodule F2 M} (hN : N = N') (hP : P = P') :
-    (P ⧸ N.comap P.subtype) ≃ₗ[F2] (P' ⧸ N'.comap P'.subtype) := by
-  subst hN; subst hP; exact LinearEquiv.refl _ _
+    (P ⧸ N.comap P.subtype) ≃ₗ[F2] (P' ⧸ N'.comap P'.subtype) :=
+  subquotEquivOfIff (LinearEquiv.refl F2 M) (fun _ ↦ by rw [hP]; rfl) (fun _ ↦ by rw [hN]; rfl)
 
 /-- **Homology of the dual complex is cohomology:** `Hᵢ(A*) ≅ H^{d-i}(A)` (Trivedi, NAT3045
 (2026), Part 2, Definitions 6.3 and 6.4). -/
@@ -280,6 +314,8 @@ Used for Trivedi, NAT3045 (2026), Part 2, Definition 6.2. -/
 def pull (i : Fin (d + 1)) : (B.obj i → F2) ≃ₗ[F2] (A.obj i → F2) :=
   LinearEquiv.funCongrLeft F2 F2 (f.e i)
 
+/-- The pullback is precomposition with `e i`. Used for Trivedi, NAT3045 (2026), Part 2,
+Definition 6.2. -/
 theorem pull_apply (i : Fin (d + 1)) (w : B.obj i → F2) : f.pull i w = w ∘ f.e i := rfl
 
 /-- `∂ (w ∘ e) = (∂ w) ∘ e` for matrices corresponding under bijections.
@@ -310,8 +346,7 @@ private theorem map_range {α β α' β' : Type*} [Fintype β] [Fintype β'] (ea
       LinearMap.range M.mulVecLin := by
   ext w
   rw [Submodule.mem_map_equiv, LinearEquiv.symm_symm]
-  simp only [LinearMap.mem_range, mulVecLin_apply, LinearEquiv.funCongrLeft_apply,
-    LinearMap.funLeft_apply]
+  simp only [LinearMap.mem_range, mulVecLin_apply, LinearEquiv.funCongrLeft_apply]
   constructor
   · rintro ⟨u, hu⟩
     refine ⟨u ∘ eb.symm, funext fun y ↦ ?_⟩
@@ -355,27 +390,6 @@ theorem mem_coboundaries_iff (i : Fin (d + 1)) (w : B.obj i → F2) :
 
 end Iso
 
-/-- The subquotients `P' / N'` and `P / N` are isomorphic along a linear equivalence `ψ` with
-`x ∈ P' ↔ ψ x ∈ P` and `x ∈ N' ↔ ψ x ∈ N`. Used for Trivedi, NAT3045 (2026), Part 2,
-Definition 6.2. -/
-def subquotEquivOfIff {M M' : Type*} [AddCommGroup M] [Module F2 M] [AddCommGroup M']
-    [Module F2 M'] (ψ : M' ≃ₗ[F2] M) {N P : Submodule F2 M} {N' P' : Submodule F2 M'}
-    (hP : ∀ x, x ∈ P' ↔ ψ x ∈ P) (hN : ∀ x, x ∈ N' ↔ ψ x ∈ N) :
-    (P' ⧸ N'.comap P'.subtype) ≃ₗ[F2] (P ⧸ N.comap P.subtype) :=
-  Submodule.Quotient.equiv _ _ (ψ.ofSubmodules P' P (by
-      ext x
-      rw [Submodule.mem_map_equiv, hP, LinearEquiv.apply_symm_apply])) (by
-    ext ⟨x, hx⟩
-    rw [Submodule.mem_map_equiv, Submodule.mem_comap, Submodule.mem_comap,
-      Submodule.subtype_apply, Submodule.subtype_apply, hN]
-    simp)
-
-theorem subquotEquivOfIff_mk {M M' : Type*} [AddCommGroup M] [Module F2 M] [AddCommGroup M']
-    [Module F2 M'] (ψ : M' ≃ₗ[F2] M) {N P : Submodule F2 M} {N' P' : Submodule F2 M'}
-    (hP : ∀ x, x ∈ P' ↔ ψ x ∈ P) (hN : ∀ x, x ∈ N' ↔ ψ x ∈ N) (x : P') :
-    subquotEquivOfIff ψ hP hN (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨ψ x, (hP x).1 x.2⟩ := rfl
-
 namespace Iso
 
 variable {A} {B : F2ChainComplex.{v} d} (f : Iso A B)
@@ -392,12 +406,6 @@ def cohomologyEquiv (i : Fin (d + 1)) : B.Cohomology i ≃ₗ[F2] A.Cohomology i
 
 end Iso
 
-private theorem subquotEquivOfEq'_mk {M : Type*} [AddCommGroup M] [Module F2 M]
-    {N N' P P' : Submodule F2 M} (hN : N = N') (hP : P = P') (x : P) :
-    subquotEquivOfEq' hN hP (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨x.1, hP ▸ x.2⟩ := by
-  subst hN; subst hP; rfl
-
 /-- **`Hᵢ(A*) ≅ H^{d-i}(A)` is natural** with respect to isomorphisms of complexes (Trivedi,
 NAT3045 (2026), Part 2, Definitions 6.3 and 6.4). -/
 theorem Iso.dualHomologyEquiv_trans {B : F2ChainComplex.{v} d} (f : Iso A B)
@@ -406,21 +414,18 @@ theorem Iso.dualHomologyEquiv_trans {B : F2ChainComplex.{v} d} (f : Iso A B)
       (f.dual.homologyEquiv i).trans (A.dualHomologyEquiv i) := by
   refine LinearEquiv.ext fun x ↦ ?_
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-  rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, dualHomologyEquiv, dualHomologyEquiv,
-    Iso.homologyEquiv, Iso.cohomologyEquiv, subquotEquivOfEq'_mk, subquotEquivOfIff_mk,
-    subquotEquivOfIff_mk, subquotEquivOfEq'_mk]
   rfl
 
 /-- The cocycles of the dual complex in degree `i` are the cycles of the complex in degree
 `d - i` (Trivedi, NAT3045 (2026), Part 2, Definitions 6.3 and 6.4). -/
 theorem dual_cocycles (i : Fin (d + 1)) : A.dual.cocycles i = A.cycles i.rev := by
-  simp only [cocycles, cycles, dual_bd, transpose_transpose]
+  simp only [cocycles, cycles, dual_bd]
   exact Fin.rev_surjective.iInf_comp fun j ↦ LinearMap.ker (A.bd j i.rev).mulVecLin
 
 /-- The coboundaries of the dual complex in degree `i` are the boundaries of the complex in degree
 `d - i` (Trivedi, NAT3045 (2026), Part 2, Definitions 6.3 and 6.4). -/
 theorem dual_coboundaries (i : Fin (d + 1)) : A.dual.coboundaries i = A.boundaries i.rev := by
-  simp only [coboundaries, boundaries, dual_bd, transpose_transpose]
+  simp only [coboundaries, boundaries, dual_bd]
   exact Fin.rev_surjective.iSup_comp fun k ↦ LinearMap.range (A.bd i.rev k).mulVecLin
 
 /-- **Cohomology of the dual complex is homology:** `Hⁱ(A*) ≅ H_{d-i}(A)` (Trivedi, NAT3045
@@ -458,10 +463,8 @@ theorem dualDualIso_homologyEquiv_trans (i : Fin (d + 1)) :
     ((A.dualDualIso.homologyEquiv i).trans (A.dual.dualHomologyEquiv i)).trans
         ((A.dualCohomologyEquiv i.rev).trans (A.homologyCongr (Fin.rev_rev i))) =
       LinearEquiv.refl F2 _ := by
-  ext x
+  refine LinearEquiv.ext fun x ↦ ?_
   obtain ⟨⟨w, hw⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-  simp only [LinearEquiv.trans_apply, dualHomologyEquiv, dualCohomologyEquiv,
-    Iso.homologyEquiv, subquotEquivOfEq'_mk, subquotEquivOfIff_mk, LinearEquiv.refl_apply]
   exact A.homologyCongr_mk_comp_cast (Fin.rev_rev i) w hw _
 
 /-! ### The CSS code of three consecutive spaces -/

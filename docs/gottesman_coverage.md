@@ -267,3 +267,208 @@ Sections: 8.1–8.4 direct (all four were "not found" in the old audit except 8.
 
 Sections: 9.1–9.3 direct (9.2 and 9.3 were "not found" in the old audit).
 
+
+## Chapter 10. The basic framework of fault tolerance
+
+| Item | Status | Lean declaration (file) | Restriction or gap |
+|---|---|---|---|
+| Def 10.1 locations, circuits | done | `LocKind`, `Kind`, `CircuitLayout` (`FT/Location`) | |
+| Def 10.2 noisy circuit, fault paths | done | `NoisyCircuit`, `faultWeight`, `map_mixture_eq_sum_faultWeight` | |
+| Def 10.3 basic (independent) noise model | done | `basicFaultWeight` (`FT/Noise/BasicModel.lean`) | |
+| Def 10.4 transversal gadget | done | `transversal1` and variants | |
+| Def 10.5 fault-tolerant protocol | done | `QCode.FTProtocol` (`FT/GeneralCode/Protocol.lean`), `PauliFrame.FTProtocol` | |
+| Def 10.6 simulation | done | `CircuitLayout`, `Sim` | |
+| Defs 10.7–10.18 filters, ideal decoder, GPP/GCP, PPP/PCP, MPP/MCP, ECRP/ECCP | done | `filterSpace`, `IdealDecoder`, `IsFTGate`, `IsFTPrep`, `IsFTMeas`, `IsFTEC` (`FT/GeneralCode/Gadgets.lean`) | Stated for every QECC on qudits |
+| Thm 10.1 linearity in the fault | done | `LocGadget.eval_update_linearComb` (`FT/HilbertLift.lean`), `Satisfies.of_span` (`FT/Location/FaultExpansion.lean`) | |
+| Cor 10.2 Pauli faults suffice | done | `LocGadget.mem_of_forall_pauli`, `krausOp_mem_of_forall_pauli`, `isFTGate_of_forall_pauli` and the analogues for the other gadget types | |
+| Thm 10.3 persistent environment | done | `PersistentEnv.SeqGadget.envBlock_mem_of_forall_pauli`, `partialTraceRight_mulVec_mem_of_forall_pauli` (`FT/PersistentEnvironment.lean`) | Book eqs. (10.28) and (10.31) are false as printed; counterexample and corrected argument in the file |
+| Thm 10.4 threshold theorem, basic model | restricted | `steane_toleratesRate` (`FT/Tower/Steane/Threshold.lean`, `p < 1/183921`); `towerQ_born_toleratesRate`, `towerQ_born_statDist_le` (`FT/Tower/QuantumTower.lean`, `p_th = 1/327645`); `CircuitLayout.exists_level_statDist_le_and_overheads_le` (`FT/Threshold/SpaceTimeOverhead.lean`) | Unconditional only for non-adaptive Clifford (CSS-tower) circuits under adversarial local stochastic Pauli noise, `t = 1`. For universal circuits only conditional forms: `HilbertStrip.StripSim.toleratesRate_tower` (`FT/ExRec/HilbertLevelReduction.lean`, assumes good-exRec correctness at every level, one block) and `toleratesRate_of_lt_thresholdRate` (`FT/GenericThreshold.lean`). Polylog overhead unconditional for the classical repetition tower (`FT/Tower/BitThreshold`), conditional otherwise |
+
+Sections: 10.1 direct; 10.2 direct; 10.3 partial (Theorem 10.4 restricted); 10.4 (methods of
+computing the threshold and overhead, no numbered items) direct through
+`FT/Threshold/ThresholdValue.lean`, `FT/Threshold/SpaceTimeOverhead.lean` and `FT/Counting`.
+
+## Chapter 11. Transversal gates
+
+| Item | Status | Lean declaration (file) | Restriction or gap |
+|---|---|---|---|
+| Def 11.1 transversal operation | done | `transversalOp` (`FT/GeneralCode/MultiBlock.lean`) | |
+| Prop 11.1 transversal gates are fault tolerant | done | `transversal_isFTBlockGate` | Every code |
+| Prop 11.2 composition of FT gadgets | done | `IsFTGate.comp`, `DecodeCorrectWith.comp` | |
+| Thm 11.3 logical action ⇔ normalizer | done | `map_codeSpace_eq_iff` (`FT/LogicalClifford.lean`) | |
+| Cor 11.4 checking on generators | done | `mapAut_eq_of_forall_apply_mem` | One inclusion suffices; the generator form is immediate, not stated separately |
+| Thm 11.5 transversal CNOT ⇔ CSS | done | `mapAut_transversalCNOT_blockPower_iff`, `map_codeSpace_transversalCNOT_iff` (`FT/PermutationGadgets.lean`), `CSSCode.map_codeSpace_transversalCNOT` (`FT/Transversal.lean`) | |
+| Thm 11.6 transversal measurement for CSS codes | done | `CSSCode.transversalZ_isFTMeas`, `transversalZ_hilbert_isMCPH` | |
+| Thm 11.7 Eastin–Knill | done | `EastinKnill.finite_logicalQuotient`, `not_dense_logicalAction` (`FT/EastinKnill.lean`) | Distance `≥ 2`, `K ≥ 2` as in the book; finiteness of the quotient is stronger than discreteness |
+
+Sections: 11.1–11.5 direct (11.3 via `Codes/Quantum/SteaneTransversalClifford.lean`; 11.5 via
+`Codes/Quantum/TransversalCliffords.lean`, `Codes/Quantum/ReedMuller.lean`).
+
+## Chapter 12. Fault-tolerant error correction and measurement
+
+All items hold for every stabilizer (resp. CSS) code and every `t`, both in the Pauli-frame model
+and in Hilbert space with arbitrary CP faults.
+
+| Item | Status | Lean declaration (file) | Restriction or gap |
+|---|---|---|---|
+| Thm 12.1 FT Pauli measurement by repeated cat-state measurement | done | `catRepeatedMeas_isMCP`; `catRepeatedMeas_hilbert_isMCPH`, `catRepeatedMeas_knill_hilbert_isMCPH` (`FT/HilbertCatMeasurement.lean`) | |
+| Lemma 12.2 cat-state measurement circuit | done | `catMeasCircuit_hilbert` | |
+| Thm 12.3 Shor error correction | done | `shorEC_isFTEC` (`FT/FTErrorCorrection.lean`, `(t+1)²` rounds); `shorCircuit_hilbert_isFTECH`, `exists_shorCircuit_hilbert_isFTECH` (`FT/HilbertShorEC.lean`) | |
+| Claim 12.4 | done | `roundTraj_spec`, `stepGadget_realizes` | |
+| Thm 12.5 Steane error correction and measurement | done | `steaneEC_isFTEC`, `steaneMeas_isNDMCP`, `steaneMeas_isMPP`; `steaneCircuit_hilbert_isFTECH`, `exists_steaneMeasCircuit_hilbert` | Ancilla preparation is an abstract PPP+PCP gadget, as in the book |
+| Thm 12.6 Knill error correction and measurement | done | `knillEC_isFTEC`, `knillMeas_isMCP`; `knillCircuit_hilbert_isFTECH`, `knillMeasCircuit_hilbert_isMCPH` | |
+
+Sections: 12.1–12.5 direct (12.5 through `FT/Threshold/OverheadBookkeeping.lean` and
+`FT/PauliFrameTracking.lean`). 12.2–12.4 were "not found" in the old audit.
+
+## Chapter 13. Fault-tolerant gates and universality
+
+| Item | Status | Lean declaration (file) | Restriction or gap |
+|---|---|---|---|
+| Thm 13.1 FT preparation of stabilizer states | done | `shorPrep_isPPP`, `shorPrep_isPCP` (`FT/FTPreparation.lean`); `exists_shorCircuit_hilbert_isPrep` | |
+| Protocol 13.1 gate teleportation | done | `gate_teleportation`, `hierarchy_gate_teleportation` (`FT/HierarchyTeleportation.lean`) | |
+| Def 13.1 Clifford hierarchy | done | `Clifford/HierarchyLevels.lean`, `teleportCorr_mem_hierarchy` | |
+| Thm 13.2 FT Clifford gates by teleportation | restricted | `cliffordGadget_isFTGate`, `cliffordTeleport_isFTGate`, `blockCliffordGadget_isFTGate` | Pauli-frame model only; no Hilbert-space teleportation gadget |
+| Thm 13.3 universal FT gate set | restricted | `PauliFrame.exists_ftProtocol` (`FT/FTProtocol.lean`) | Frame model; the `T` gadget is split into its frame part (`magicTeleport`) and an exact logical identity. No Hilbert-space non-Clifford gadget (`FT/GeneralCode/Protocol.lean`, "Left out") |
+| Prop 13.4 | done | `conj_mem_hierarchy`, `exists_eq_smul_of_mem_conjFixedSpace` | |
+| Lemma 13.5 Clifford-eigenstate preparation by measurement | restricted | `FT/CliffordMeasurement.lean`, `magic_preparation_deterministic`, `magicBell_*`, `verMagic` | Fault-tolerant gadget only for the `T` magic Bell state in the frame model; the general statement is unencoded. Erratum recorded (the Clifford group is not finite) |
+| Protocols 13.2–13.5 distillation | done | `Codes/Quantum/DistillationHilbert.lean` (`protocol132`, `protocol133`), `FT/EncodedDistillation.lean`, `FT/EncodedDistillationGadgets.lean` (`protocol134`), `Codes/Quantum/Distillation.lean` (`protocol135Output`, `err5`) | not verified in detail |
+| Thm 13.6 twirling to the diagonal | done | `IsSpectralFamily.twirlList_eq_pinch` (`Codes/Quantum/MagicTwirl.lean`) | |
+
+Sections: 13.1 direct; 13.2 partial; 13.3 direct (`compressed_teleportation`); 13.4 partial
+(was "not found" in the old audit); 13.5 direct.
+
+## Chapter 14. The threshold theorem
+
+| Item | Status | Lean declaration (file) | Restriction or gap |
+|---|---|---|---|
+| Def 14.1 adversarial local stochastic noise | done | `AdvNoise` (`FT/Threshold/NoisyCircuit.lean`), `IsLocalStochastic` | |
+| Defs 14.2–14.8 exRecs, truncation, good/bad, correctness, malignant/benign, \*-decoder | done | `GateGadget.exRec`, `truncExRec` (`FT/ExRec/Generic.lean`), `countBad` (`FT/ExRec/BadRectangles.lean`), `ExRecCorrect`, `TruncCorrect`, `Malignant`, `Benign`, `starCorrect` (`FT/Threshold/StarCorrect.lean`) | |
+| Thm 14.1 good exRecs are correct | done | `exRecCorrect_of_good`, `truncCorrect_of_good`; Hilbert `exRec_rectCorrect_of_good` (`FT/ExRec/HilbertCorrect.lean`), `PersistentEnv.envExRec_correct_of_card_le` | Hilbert version for gadgets realizing frame gadgets (Clifford), not for a Hilbert `T` gadget |
+| Thm 14.2 simulation with a bad exRec | restricted | `flip_eq_zero_of_good` (`FT/ExRec/Simulation.lean`, `MultiBlockSimulation.lean`); Hilbert one-block `Realization.out_eq_ideal` | Frame model; Hilbert form for one block only |
+| Prop 14.3, Cor 14.4 \*-decoder purification | done | `exRec_exists_starIsometry_of_good` (`FT/ExRec/StarPurification.lean`), `exRec_mem_correctOn_of_good` | |
+| Proc 14.1 level reduction | restricted | `exists_logFlip_eq`, `reduce_rate`; `FT/Tower/Reduction.lean` | Frame model, located one-block protocols with deterministic outcomes (`IsDeterministic`), and concatenated Clifford circuits |
+| Lemma 14.5 | restricted | as Procedure 14.1; Hilbert `simReal_out` | As above; the Hilbert version is one block and conditional on good-exRec correctness |
+| Thm 14.6 level reduction for noise | restricted | `reduce_rate`, `exists_reduced_noise` | As above |
+| Defs 14.9, 14.10 concatenated protocol, threshold | done | `tower`, `towerQ`; `ProtocolFamily`, `threshold`, `codeThreshold` (`FT/Threshold/ThresholdValue.lean`) | |
+| Thm 14.7 threshold theorem | conditional | `MalignantEnumerator.toleratesRate_of_lt_fixedThreshold` (`FT/Threshold/EnumeratorFixedPoint.lean`) | Takes the level reductions as hypotheses; discharged unconditionally only for the Steane and CSS towers of Clifford circuits and the classical bit tower. Book remark corrected (the fixed point lies in `(0,1]`) |
+
+Sections: 14.1–14.3 direct; 14.4 partial (Theorem 14.2); 14.5 direct (`FT/MalignantCounts.lean`
+for 14.5.2–14.5.3, `FT/Threshold/ThresholdValue.lean` for eq. (14.32), `FT/Tower/Steane.lean`);
+14.6 partial; 14.7 partial.
+
+## Chapter 15. Other assumptions
+
+| Item | Status | Lean declaration (file) | Restriction or gap |
+|---|---|---|---|
+| Thm 15.1 Solovay–Kitaev | done | `solovayKitaev_su2`, `IsNet.solovayKitaev_polylog`, `solovayKitaev_cliffordT` (`FT/SolovayKitaev.lean`, `FT/SolovayKitaev/*`) | Proof for `SU(2)`; the recursion is stated for `SU(n)` given balanced commutators (`HasBalancedCommutators`), proved only for `n = 2`. Running time in `FT/SolovayKitaev/RunningTime.lean` |
+| Thm 15.2 optimal `O(log 1/δ)` Clifford+T synthesis | missing | lower bound only: `IsNet.log_inv_le` (`FT/SolovayKitaev/LowerBound.lean`) | The upper bound (exact synthesis over `ℤ[1/√2, i]`) and the `polylog(1/δ)` classical running time are not formalized (`FT/CompilingBudget.lean` states this) |
+| Prop 15.3 nearest-neighbour circuits | done | `NearestNeighbor.length_compile_le`, `NearestNeighbor.locations_compile_le` (`FT/Assumptions/Architecture.lean`) | On a line; fault-tolerant strip and grid layouts as location refinements in `FT/Assumptions/LocalArchitecture.lean` |
+| Thm 15.4 no fresh ancillas | done | `FT/Assumptions/FreshAncilla.lean` | Proof in Hilbert–Schmidt norm instead of entropy; conclusion (approach to the maximally mixed state, exponentially) as in the book |
+| Def 15.1 composed fault paths | done | level maps in `FT/Tower/Coherent.lean` | |
+| Def 15.2 non-Markovian error model | restricted | `CoherentTower.CoherentNoise` (`FT/Tower/Coherent.lean`), `FT/Assumptions/NonMarkovianModel.lean` | Discrete time steps; the Hamiltonian model enters through step operators `exp(-iδH)` with `δ` fixed |
+| Thm 15.5 non-Markovian threshold | restricted | `NonMarkovianLevel.norm_bad_le_tower`, `exists_level_tower_lt` (`FT/Assumptions/NonMarkovianLevelReduction.lean`); `CoherentTower.statDist_tower_le`, `exists_level_wrongProb_le`, `exists_level_polylog_seven` (`FT/Tower/Coherent.lean`) | Unconditional (with polylog overhead) only for concatenated repetition-code bit circuits; for a general protocol the per-level reduction is a hypothesis (`hstep`), discharged for one level of a one-block circuit (`exists_strip_threshold`) |
+| Lemma 15.6 fault-path expansion | restricted | `FT/Assumptions/NonMarkovian.lean`; `CoherentTower.suppBy_prod_reverse`, `CoherentNoise.suppBy_pathOp` | Exact at every step size; the limit `δ → 0` and the Trotter formula (15.43) are not formalized |
+| Lemma 15.7 | restricted | `StripCoherent.norm_sum_superset_bad_le`, `PauliFrame.LocatedProtocol.nonMarkovian_levelReduction` (`NonMarkovianLevelReduction.lean`); `norm_sum_superset_ubad_le` (`Coherent.lean`) | One-block located protocols and multi-block bit circuits. Erratum: eq. (15.72) fails with truncation (`NonMarkovianLevel.badness_not_local`); the repaired rate carries an extra factor `ρ(1+2ρ) ≤ 5` |
+| Claim 15.8 inclusion–exclusion | done | `AmplitudeRep.hasRep_indicator`, `AmplitudeRep.norm_sum_smul_le` | |
+
+Sections: 15.1 partial (Theorem 15.2 missing); 15.2 direct (`Architecture.lean`,
+`LocalArchitecture.lean`, `SelfSimilarLayout.lean`); 15.3 direct (`FreshAncilla.lean`,
+`FT/MeasurementFree/*`, including a measurement-free level reduction for the Steane code,
+`mfProtocol_levelReduces`); 15.4 direct (`FreshAncilla.lean`, `EntropyFresh.lean`,
+`NonUnitalCooling.lean`); 15.5 direct (`Synchronization.lean`, `WaitingAncillas.lean`,
+`FT/AncillaFactory.lean` for pipelining); 15.6 direct (leakage-reduction units, `Leakage.*` in
+`NoiseModels.lean`); 15.7 direct (`BiasGadgets.lean`, `PhaseCodeGadgets.lean`,
+`PhaseCodeThreshold.lean`, every `t`); 15.8 partial (Theorem 15.5 and Lemmas 15.6–15.7
+restricted). 15.1 and 15.4–15.7 were "not found" in the old audit.
+
+## Chapter 17. Topological codes
+
+| Item | Status | Lean declaration (file) | Restriction or gap |
+|---|---|---|---|
+| Prop 17.1 products of plaquettes are closed loops | done | `ToricGeometry.mem_dual_xStabilizers_iff`, `homologous_loops` (`Codes/Quantum/ToricGeometry.lean`) | Stated as the cycle/boundary characterization over `F₂` |
+| Prop 17.2 closed loops are in the normalizer | done | same file; `ToricLattice.distance_toricLatticeCode` (`Codes/Quantum/ToricLattice.lean`, distance `L`) | |
+| Def 17.1 cycle | done | `ToricLattice` (`IsCycle`), `ToricGeometry` | |
+| Def 17.2 surface code of a cellulated surface | done | `Codes/Quantum/ClosedSurfaceCodes.lean` (rotation systems; `k = 2g`), `BoundedSurfaceCodes.lean` | |
+| Defs 17.3–17.6 graph, planted tree, augmenting path, blossom | done | `PlantedTree` (`Binary/EdmondsMatching.lean`), `Binary/BlossomStructure.lean`, `Binary/BlossomAlgorithm.lean` | |
+| Algorithm 17.6 Edmonds | done | `Blossom.algorithm_correct` (`Binary/BlossomTermination.lean`), with Subroutines 17.1–17.5 and the dual certificate `Edmonds.isMaxWeight_of_slack` | |
+| Protocol 17.7 magic-state growth | done | `LatticeSurgery.protocol_17_7`, `grow_by_merge` (`FT/LatticeSurgeryXX.lean`) | |
+
+Sections: 17.1 direct (`ToricLattice`, `Planar`, `PlanarHoles`, `Rotated`, `ClosedSurfaceCodes`);
+17.2 direct (Edmonds, `ToricMatching*`, `ToricSpacetime*`, `FT/FowlerThreshold.lean`); 17.3 direct
+(`FT/LatticeSurgery*.lean`, `FT/SurfaceComputation.lean`, `FT/SurfaceFactory.lean`). The §17.3.5
+threshold for a whole Clifford+T surface-code computation (`FT/SurfaceFactory.lean`) carries one
+semantic hypothesis, `IsFactorySlot`: a distillation round whose Clifford gadgets all succeed acts
+as the ideal round.
+
+---
+
+## Summary by chapter
+
+| Chapter | Sections | direct | partial | not found | Items | done | restricted | conditional | missing |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 4 | 3 | 1 | 0 | 13 | 12 | 1 | 0 | 0 |
+| 2 | 6 | 6 | 0 | 0 | 20 | 20 | 0 | 0 | 0 |
+| 3 | 5 | 5 | 0 | 0 | 28 | 28 | 0 | 0 | 0 |
+| 4 | 5 | 5 | 0 | 0 | 34 | 34 | 0 | 0 | 0 |
+| 5 | 2 | 2 | 0 | 0 | 5 | 5 | 0 | 0 | 0 |
+| 6 | 5 | 4 | 1 | 0 | 16 | 15 | 1 | 0 | 0 |
+| 7 | 4 | 4 | 0 | 0 | 13 | 13 | 0 | 0 | 0 |
+| 8 | 4 | 4 | 0 | 0 | 18 | 18 | 0 | 0 | 0 |
+| 9 | 3 | 3 | 0 | 0 | 13 | 12 | 1 | 0 | 0 |
+| 10 | 4 | 3 | 1 | 0 | 22 | 21 | 1 | 0 | 0 |
+| 11 | 5 | 5 | 0 | 0 | 8 | 8 | 0 | 0 | 0 |
+| 12 | 5 | 5 | 0 | 0 | 6 | 6 | 0 | 0 | 0 |
+| 13 | 5 | 3 | 2 | 0 | 13 | 10 | 3 | 0 | 0 |
+| 14 | 7 | 4 | 3 | 0 | 18 | 13 | 4 | 1 | 0 |
+| 15 | 8 | 6 | 2 | 0 | 10 | 5 | 4 | 0 | 1 |
+| 17 | 3 | 3 | 0 | 0 | 10 | 10 | 0 | 0 | 0 |
+| **Total** | **75** | **65** | **10** | **0** | **247** | **230** | **15** | **1** | **1** |
+
+Grouped rows (e.g. "Defs 10.7–10.18") count every item in the range. Compared with the old audit
+(33 direct, 28 partial, 14 not found), all 14 "not found" sections now have Lean content: 8.2–8.4,
+9.2, 9.3, 12.2–12.4 and 15.1, 15.4–15.7 are direct, 13.4 is partial.
+
+## Remaining gaps, ranked
+
+1. **Threshold theorem for universal circuits (Thm 10.4, Thm 14.7).** Unconditional only for
+   Clifford/CSS towers (and the classical bit tower). The universal version takes good-exRec
+   correctness or level reductions at every level as hypotheses.
+2. **Hilbert-space non-Clifford gadget (Thm 13.3, and Thm 14.1 for `T`).** The `T` gadget exists
+   only in the frame model plus an exact logical identity; there is no Hilbert-space `T` exRec,
+   so Cor 10.2 cannot be applied to it.
+3. **Multi-block level reduction in Hilbert space (Thm 14.2, Proc 14.1, Lemma 14.5, Thm 14.6).**
+   Frame model for multi-block circuits; Hilbert form for one block, conditional.
+4. **Non-Markovian threshold for general protocols (Thm 15.5, Lemma 15.7).** Unconditional only
+   for repetition-code bit circuits; the general tower takes `hstep` as a hypothesis.
+5. **Theorem 15.2** (optimal `O(log 1/δ)` Clifford+T synthesis, exact synthesis over
+   `ℤ[1/√2, i]`): missing; only the matching lower bound is proved.
+6. **Clifford teleportation in Hilbert space (Thm 13.2)** and the general **Lemma 13.5**
+   (only the `T` magic Bell state is encoded).
+7. **Theorem 6.9 for `n ≥ 2`** (maximality of the Clifford group in the unitary group modulo
+   phases): only `n = 1`, groups infinite modulo phases, and specific gates.
+8. **Continuous-time limit of Lemma 15.6 / Def 15.2** (`δ → 0`, Trotter formula (15.43)).
+9. **Theorem 1.1 constant**: proved with a weaker constant and a stronger smallness hypothesis
+   than printed (book proof gaps recorded).
+10. **Solovay–Kitaev for `SU(d)`, `d > 2` (Thm 15.1)**: the balanced-commutator step is proved
+    only for `SU(2)`; also the §17.3.5 surface-code threshold assumes `IsFactorySlot` (ideal
+    action of a successful distillation round).
+
+Not gaps: Prop 9.3 and Lemma 15.7 differ from the printed statements because the printed
+statements are false; the corrected forms are proved.
+
+## Chapters 16 and 18–21
+
+These chapters are titles only in the 2026 draft. The library covers several of their topics
+independently of the book:
+
+* **Ch. 18 (other codes / entanglement):** subsystem codes (`Stabilizer/Subsystem.lean`), entanglement
+  distillation (`Quantum/EntanglementDistillation.lean`).
+* **Ch. 19 (capacities):** no-cloning bound on capacity (`Quantum/Channel/NoCloningCapacity.lean`),
+  hashing bound (`Stabilizer/HashingBound.lean`).
+* **Ch. 20 (graph states):** `Stabilizer/GraphState.lean`.
+* **Ch. 21 (cryptography):** quantum secret sharing (`Crypto/SecretSharing.lean`) and multiparty
+  computation (`Crypto/MultipartyComputation.lean`).
+* **Ch. 16:** power-law correlated noise in `FT/Assumptions/PowerLawThreshold.lean` cites §16.3.
+* Outside the book: qLDPC families (hypergraph product `Stabilizer/HGP.lean`, quantum Tanner, bivariate bicycle),
+  Fowler's matching threshold (`FT/FowlerThreshold.lean`), Aharonov–Ben-Or (`FT/AharonovBenOr`).
