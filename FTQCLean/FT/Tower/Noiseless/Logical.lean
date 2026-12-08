@@ -140,12 +140,14 @@ structure IsLogical where
           fun j => enc (blockFrame (G.track k (gatherFrame g) t) j)) *
         (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0
   /-- **Preparations**: the gate fragment of a preparation maps the blocks and logical qubits in
-  `|0…0⟩` to the prepared encoded blocks, with the tracked frames. -/
-  gate_prep : ∀ k, k.IsPrep → ∀ (g : Fin k.arity → Symp G.B F2) t,
+  `|0…0⟩` to the prepared encoded blocks, with the tracked frames. A preparation acts on fresh
+  blocks, which no earlier location touched, so its tracked input frame is the initial frame `0`
+  (in a well-formed circuit; see `Gadgets.IsLogical.Inv`). -/
+  gate_prep : ∀ k, k.IsPrep → ∀ t,
     (G.gate k).locOp t * encLoc (G.gateBlk k) Sum.inr (fun _ => freshEnc G.B) =
-      junkMat Function.Embedding.inr (gateJunk k (gatherFrame g) t)
+      junkMat Function.Embedding.inr (gateJunk k 0 t)
         (encLoc (G.gateBlk k) Sum.inr
-          fun j => enc (blockFrame (G.track k (gatherFrame g) t) j)) *
+          fun j => enc (blockFrame (G.track k 0 t) j)) *
         ((⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0 *
           ManyBody.placeAt (X := fun _ : Fin k.arity => F2) ⟨0, k.arity_pos⟩ freshProj)
   /-- The junk states of a gate fragment that is not a measurement have total squared norm `1`. -/

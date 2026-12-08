@@ -54,6 +54,48 @@ theorem foldl_decodeStep_fst (s : G.EncLoc C → F2) :
   | [], _ => rfl
   | L :: l, st => foldl_decodeStep_fst s l (G.decodeStep C s st L)
 
+theorem foldl_decodeStep_fst_eq_zero (s : G.EncLoc C → F2) (q : C.Q) :
+    ∀ (l : List C.Loc), (∀ L ∈ l, q ∉ (C.frag.op L).support) →
+      ∀ st : (C.Q → Symp G.B F2) × (C.Loc → F2), st.1 q = 0 →
+        (l.foldl (G.decodeStep C s) st).1 q = 0
+  | [], _, _, h => h
+  | L :: l, hl, st, h => by
+    refine foldl_decodeStep_fst_eq_zero s q l (fun L' hL' => hl L' (List.mem_cons_of_mem _ hL'))
+      _ ?_
+    have hq : ¬∃ j, (C.frag.op L).qubit j = q := fun ⟨j, hj⟩ =>
+      hl L List.mem_cons_self (hj ▸ Finset.mem_map_of_mem _ (Finset.mem_univ j))
+    simp only [decodeStep]
+    rw [Function.extend_apply' _ _ _ hq]
+    exact h
+
+/-- **A preparation starts from the initial frame.** In a well-formed circuit no location before
+a preparation touches its qubit, so the tracked frame of its block is the initial frame `0`. -/
+theorem decFin_eq_zero_of_isPrep (hC : C.frag.WellFormed) (s : G.EncLoc C → F2) {L : C.Loc}
+    (hp : (C.frag.op L).kind.IsPrep) : decFin s L = 0 := by
+  obtain ⟨B, hAB⟩ : ∃ B, C.frag.order = preLoc L ++ L :: B :=
+    ⟨_, (List.eq_takeWhile_append_cons (C.frag.mem_order L)).choose_spec⟩
+  have hz : ∀ j, (decState s (preLoc L)).1 ((C.frag.op L).qubit j) = 0 := by
+    intro j
+    refine foldl_decodeStep_fst_eq_zero s _ _ (fun l hl hq => ?_) _ rfl
+    set q := (C.frag.op L).qubit j
+    set p : C.Loc → Bool := fun l => decide (q ∈ (C.frag.op l).support)
+    have hL : p L = true := decide_eq_true (Finset.mem_map_of_mem _ (Finset.mem_univ j))
+    have ht : C.frag.touching q = (preLoc L).filter p ++ L :: B.filter p := by
+      rw [Frag.touching, hAB, List.filter_append, List.filter_cons_of_pos hL]
+    have hpos : 0 < ((preLoc L).filter p).length :=
+      List.length_pos_of_mem (List.mem_filter.2 ⟨hl, decide_eq_true hq⟩)
+    have hlen : ((preLoc L).filter p).length < (C.frag.touching q).length := by
+      rw [ht, List.length_append, List.length_cons]; omega
+    have := ((hC q).2 0 _ (hpos.trans hlen) hlen hpos).1
+    apply this
+    have : (C.frag.touching q)[((preLoc L).filter p).length] = L := by
+      simp only [ht, List.getElem_append_right (le_refl _), Nat.sub_self, List.getElem_cons_zero]
+    rw [this]; exact hp
+  unfold decFin
+  rw [show (fun j => (decState s (preLoc L)).1 ((C.frag.op L).qubit j)) = fun _ => 0 from
+    funext hz]
+  funext p
+  rcases p with ⟨_, _⟩ | ⟨_, _⟩ <;> rfl
 namespace SimRel
 
 variable (R : G.SimRel C) (s : G.EncLoc C → F2)
@@ -102,8 +144,9 @@ lies in `R k` for a gate fragment of kind `k` and in `Rec` for error correction.
 statement about one fixed fragment. -/
 structure SupportedIn (R : (k : Kind) → Set ((G.gate k).Loc → F2)) (Rec : Set (G.ec.Loc → F2)) :
     Prop where
-  /-- Gate fragments that are not measurements. -/
-  gate : ∀ k, ¬k.IsMeas → ∀ fin t, H.gateJunk k fin t ≠ 0 →
+  /-- Gate fragments that are not measurements. A preparation is only ever entered with the
+  initial frame `0` (`decFin_eq_zero_of_isPrep`), so for preparations only `fin = 0` is asked. -/
+  gate : ∀ k, ¬k.IsMeas → ∀ fin t, (k.IsPrep → fin = 0) → H.gateJunk k fin t ≠ 0 →
     t + (G.gate k).flipIn (extendInl fin) 0 ∈ R k
   /-- Measurement fragments. -/
   meas : ∀ k, k.IsMeas → ∀ fin t, H.measJunk k fin t ≠ 0 →
@@ -144,7 +187,7 @@ theorem SupportedIn.recordsIdeal {R : (k : Kind) → Set ((G.gate k).Loc → F2)
     · rw [ite_eq_left hm] at hg
       exact hS.meas _ hm _ _ (ne_zero_of_nsq_ne_zero hg)
     · rw [ite_eq_right hm] at hg
-      exact hS.gate _ hm _ _ (ne_zero_of_nsq_ne_zero hg)
+      exact hS.gate _ hm _ _ (decFin_eq_zero_of_isPrep hC s) (ne_zero_of_nsq_ne_zero hg)
   · exact hS.ec _ _ (ne_zero_of_nsq_ne_zero (prod_ne_zero_iff.1 hec j (mem_univ j)))
 
 end IsLogical

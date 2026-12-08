@@ -155,7 +155,8 @@ vector is an encoded state of the simulated vector whose
 * discarded ancillas are ancillas of locations not in `ℓ`;
 * encoder of a qubit whose next location is a preparation is `|0…0⟩⟨0|`, and the encoder with
   the tracked frame if the next location is not a preparation;
-* encoders have projections fixing the simulated vector. -/
+* encoders have projections fixing the simulated vector;
+* tracked frame of a qubit whose next location is a preparation is `0`. -/
 def Inv (ℓ : List C.Loc) (f : C.Q → Symp G.B F2) (c : ℝ) (Φ : (G.EncQ C → F2) → ℂ)
     (ψ : (C.Q → F2) → ℂ) : Prop :=
   ℓ.Nodup ∧
@@ -167,14 +168,17 @@ def Inv (ℓ : List C.Loc) (f : C.Q → Symp G.B F2) (c : ℝ) (Φ : (G.EncQ C �
     (∀ L a, (.inr (L, a) : G.EncQ C) ∈ D → L ∉ ℓ) ∧
     (∀ q L, ℓ.find? (fun L => q ∈ (C.frag.op L).support) = some L →
       ω q = if (C.frag.op L).kind.IsPrep then freshEnc G.B else H.enc (f q)) ∧
-    ∀ q, ManyBody.placeAt (X := fun _ : C.Q => F2) q ((ω q)ᴴ * ω q) *ᵥ ψ = ψ
+    (∀ q, ManyBody.placeAt (X := fun _ : C.Q => F2) q ((ω q)ᴴ * ω q) *ᵥ ψ = ψ) ∧
+    ∀ q L, ℓ.find? (fun L => q ∈ (C.frag.op L).support) = some L → (C.frag.op L).kind.IsPrep →
+      f q = 0
 
 /-- The invariant holds initially for a well-formed circuit. -/
 theorem inv_init (hC : C.frag.WellFormed) :
     H.Inv C.frag.order (fun _ => 0) 1 (vac (G.EncQ C)) (vac C.Q) := by
   have hwf := (Frag.wellFormed_iff _).1 hC
   refine ⟨C.frag.nodup, fun q => (hwf q).2, ∅, fun _ => freshEnc G.B, ?_,
-    fun q b h => by simp at h, fun L a h => by simp at h, fun q L hL => ?_, fun q => ?_⟩
+    fun q b h => by simp at h, fun L a h => by simp at h, fun q L hL => ?_, fun q => ?_,
+    fun _ _ _ _ => rfl⟩
   · rw [← enc_freshEnc_mulVec_vac (Anc := C.Loc × (G.GAnc ⊕ Fin 2 × G.EAnc))]
     exact EncState.init _ _
   · rw [ite_eq_left ((hwf q).1 L hL)]
@@ -186,7 +190,7 @@ theorem inv_step (L : C.Loc) (ℓ : List C.Loc) (f : C.Q → Symp G.B F2) (c : �
     (h : H.Inv (L :: ℓ) f c Φ ψ) :
     H.Inv ℓ (G.frameStep C L f x).1 (c * H.wt L f x) (G.rectOp C L x *ᵥ Φ)
       ((C.frag.op L).locMat (G.frameStep C L f x).2 *ᵥ ψ) := by
-  obtain ⟨hnd, hpw, D, ω, hE, hI1, hI2, hI3, hI4⟩ := h
+  obtain ⟨hnd, hpw, D, ω, hE, hI1, hI2, hI3, hI4, hI5⟩ := h
   have hLsupp : ∀ j, (C.frag.op L).qubit j ∈ (C.frag.op L).support :=
     fun j => mem_map_of_mem _ (mem_univ j)
   have hin : ∀ j, ω ((C.frag.op L).qubit j) = if (C.frag.op L).kind.IsPrep then freshEnc G.B
@@ -205,14 +209,16 @@ theorem inv_step (L : C.Loc) (ℓ : List C.Loc) (f : C.Q → Symp G.B F2) (c : �
     intro hp j
     have := hI4 ((C.frag.op L).qubit j)
     rwa [hin j, ite_eq_left hp, conjTranspose_freshEnc_mul] at this
-  obtain ⟨D', ω', hE', hsub, hnew, hval, hoff⟩ := H.rect_step L f x hE hin hD hDec hfresh
+  have hzero : (C.frag.op L).kind.IsPrep → ∀ j, f ((C.frag.op L).qubit j) = 0 :=
+    fun hp j => hI5 _ L (List.find?_cons_of_pos (by simpa using hLsupp j)) hp
+  obtain ⟨D', ω', hE', hsub, hnew, hval, hoff⟩ := H.rect_step L f x hE hin hD hDec hfresh hzero
   have hmeasLast : (C.frag.op L).kind.IsMeas → ∀ j, ∀ L' ∈ ℓ,
       (C.frag.op L).qubit j ∉ (C.frag.op L').support := fun hm j L' hL' hq =>
     ((List.pairwise_cons.1 (hpw _)).1 L' hL' (hLsupp j) hq).2 hm
   have hnotL : ∀ q, q ∉ (C.frag.op L).support → ¬∃ j, (C.frag.op L).qubit j = q :=
     fun q hq ⟨j, hj⟩ => hq (hj ▸ hLsupp j)
   refine ⟨(List.nodup_cons.1 hnd).2, fun q => (List.pairwise_cons.1 (hpw q)).2, D', ω', hE',
-    ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_⟩
   · intro q b hqb
     by_cases hold : (.inl (q, b) : G.EncQ C) ∈ D
     · obtain ⟨h1, h2⟩ := hI1 q b hold
@@ -261,12 +267,21 @@ theorem inv_step (L : C.Loc) (ℓ : List C.Loc) (f : C.Q → Symp G.B F2) (c : �
         obtain ⟨j, -, hj⟩ := mem_map.1 h2
         exact hq ⟨j, hj⟩
       rw [hoff q hq, mulVec_mulVec, hc.eq, ← mulVec_mulVec, hI4 q]
+  · intro q L' hL' hp'
+    have hL'mem := List.mem_of_find?_eq_some hL'
+    have hqL' : q ∈ (C.frag.op L').support := by simpa using List.find?_some hL'
+    by_cases hq : ∃ j, (C.frag.op L).qubit j = q
+    · obtain ⟨j, rfl⟩ := hq
+      exact absurd hp' ((List.pairwise_cons.1 (hpw _)).1 L' hL'mem (hLsupp j) hqL').1
+    · have hqL : q ∉ (C.frag.op L).support := fun hs => hq (by simpa [Op.support] using hs)
+      rw [frameStep_fst_of_not _ _ _ _ hq]
+      exact hI5 q L' (by rw [List.find?_cons_of_neg (by simpa using hqL)]; exact hL') hp'
 
 /-- At the end, the squared norm of the encoded vector is the weight times the squared norm of
 the simulated vector. -/
 theorem inv_nsq_eq {f : C.Q → Symp G.B F2} {c : ℝ} {Φ : (G.EncQ C → F2) → ℂ}
     {ψ : (C.Q → F2) → ℂ} (h : H.Inv (C := C) [] f c Φ ψ) : nsq Φ = c * nsq ψ := by
-  obtain ⟨-, -, D, ω, hE, hI1, -, -, hI4⟩ := h
+  obtain ⟨-, -, D, ω, hE, hI1, -, -, hI4, -⟩ := h
   exact hE.nsq_eq (vanishOff_enc ω ψ D fun q b hqb => (hI1 q b hqb).2) hI4
 
 /-- **The simulation relation of logical gadgets** for a well-formed circuit. -/

@@ -5,47 +5,51 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Tableau.Logical
 import FTQCLean.FT.Tower.Noiseless.Support
+import FTQCLean.FT.Tower.SingleFault
 
 /-!
-# Logical gadgets from tableau certificates
+# Logical gadgets from tableau certificates at frame `0`
 
 A set of gadgets is logical (`Gadgets.IsLogical`) if its fragments map encoded blocks to encoded
 blocks with their ancillas discarded in junk states. This file derives every field of
 `Gadgets.IsLogical`, and the support of the junk states on detector-consistent records
-(`Gadgets.IsLogical.SupportedIn`), from *certificates per fragment*
-(`Gadgets.TableauCert`): for every input frame and every record at which the branch operator of
-the fragment does not annihilate the input, a certificate of factorization through the output
+(`Gadgets.IsLogical.SupportedIn`), from *certificates per fragment at frame `0`*
+(`Gadgets.TableauCert0`): for every record at which the branch operator of the fragment does not
+annihilate its input with frame `0`, a certificate of factorization through the output
 (`Tableau.FactorCert`), and an initial tableau of the input with frame `0` for the detectors.
 
-The junk states are defined generically (`Tableau.certJunk`); their total squared norm is `1` by
-completeness of the branch operators (`Tableau.sum_nsq_junk_mul`). A junk state is nonzero only at
-a record at which the branch operator does not annihilate the input; with the input frame moved
-through the fragment (`Frag.locOp_mul_toMatrix`), the record corrected by the flip of the input
-frame is detector-consistent (`Tableau.add_flipIn_mem_detRecords`).
+**Other frames.** The input with frame `f` is `P_f` times the input with frame `0`. Moving `P_f`
+through the fragment (`Frag.locOp_mul_toMatrix`) turns the branch operator of the record `t` into a
+phase times `P_v` after the branch operator of `t + flip(f)`, with `v` the propagated frame. On a
+factorized state the part of `P_v` on the ancillas acts on the junk state
+(`Tableau.ofSymp_mul_junkMat_inr`, `Tableau.ofSymp_mul_junkMat_refl`), and its part on the blocks
+adds to the tracked frame of the output; by the frame laws of a tracked set of gadgets
+(`Gadgets.IsTracked`) the sum is the tracked frame of `t` at `f`. The junk states are chosen
+factorizations (`Tableau.specJunk`); their total squared norm is `1` by completeness of the branch
+operators (`Tableau.sum_nsq_junk_mul`). A junk state is nonzero only at a record at which the
+branch operator does not annihilate the input, and then the record corrected by the flip of the
+input frame is detector-consistent (`Tableau.add_flipIn_mem_detRecords`).
 
-**Preparations.** The input of a preparation fragment is a fresh block, which does not carry the
-input frame, while `IsLogical.SupportedIn` corrects its record by the flip of the input frame. The
-support is therefore stated against any sets of records that contain the detector-consistent
-records and, for preparations, their corrections by the flips of input frames
-(`Gadgets.TableauCert.supportedIn_of`); against the detector-consistent records themselves it
-needs them to be closed under these corrections (`Gadgets.TableauCert.supportedIn`).
+**Preparations.** The input of a preparation fragment is a fresh block, entered with the initial
+frame `0` in a well-formed circuit (`Gadgets.decFin_eq_zero_of_isPrep`); `Gadgets.IsLogical`
+and `IsLogical.SupportedIn` ask a preparation only for that frame.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 3.2 (a
 complete stabilizer fixes one state), Section 6.4 (detectors), Sections 10.1.3 and 14.3
-(correctness of gadgets); Aliferis–Gottesman–Preskill, quant-ph/0504218, §3.
+(correctness of gadgets, Pauli frames); Aliferis–Gottesman–Preskill, quant-ph/0504218, §3.
 
 ## Main definitions
 
-* `FTQCLean.Tower.Gadgets.TableauCert`: certificates per fragment.
-* `FTQCLean.Tower.Gadgets.TableauCert.R`, `FTQCLean.Tower.Gadgets.TableauCert.Rec`: the
+* `FTQCLean.Tower.Gadgets.TableauCert0`: certificates per fragment at frame `0`.
+* `FTQCLean.Tower.Gadgets.TableauCert0.R`, `FTQCLean.Tower.Gadgets.TableauCert0.Rec`: the
   detector-consistent records of the gate fragments and of error correction.
 
 ## Main statements
 
-* `FTQCLean.Tower.Gadgets.TableauCert.isLogical`: the gadgets are logical.
-* `FTQCLean.Tower.Gadgets.TableauCert.supportedIn_of`,
-  `FTQCLean.Tower.Gadgets.TableauCert.supportedIn`: their junk states are supported on
-  detector-consistent records.
+* `FTQCLean.Tower.Gadgets.TableauCert0.isLogical`: the gadgets are logical.
+* `FTQCLean.Tower.Gadgets.TableauCert0.supportedIn_of`,
+  `FTQCLean.Tower.Gadgets.TableauCert0.supportedIn`: their junk states are supported on the
+  detector-consistent records and on any larger sets of records.
 -/
 
 open Finset Matrix FTQCLean.Semantics
@@ -231,6 +235,147 @@ theorem placeAt_freshProj_mulVec {n : ℕ} (i : Fin n) :
       simp [freshProj, hi]
     · rfl
 
+
+/-! ### Pauli frames on junk states -/
+
+/-- The product of the Pauli operators of two symplectic vectors is a multiple of the Pauli
+operator of their sum. -/
+theorem toMatrix_ofSymp_mul_ofSymp {Q : Type} [Fintype Q] [DecidableEq Q] (v w : Symp Q F2) :
+    ∃ d : ℂ, Pauli.toMatrix (GenPauli.ofSymp v) * Pauli.toMatrix (GenPauli.ofSymp w) =
+      d • Pauli.toMatrix (GenPauli.ofSymp (v + w)) := by
+  obtain ⟨a, ha⟩ := GenPauli.toSymp_eq_iff.1 (show (GenPauli.ofSymp (v + w) : Pauli Q).toSymp =
+    (GenPauli.ofSymp v * GenPauli.ofSymp w : Pauli Q).toSymp by simp)
+  refine ⟨Complex.I ^ a.val, ?_⟩
+  rw [← map_mul, ha, map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul]
+
+/-- The entries of a Pauli operator applied to a vector. -/
+theorem ofSymp_mulVec_apply {Q : Type} [Fintype Q] [DecidableEq Q] (v : Symp Q F2)
+    (χ : (Q → F2) → ℂ) (y : Q → F2) :
+    (Pauli.toMatrix (GenPauli.ofSymp v) *ᵥ χ) y =
+      sgnC (Symp.z v ⬝ᵥ (y + Symp.x v)) * χ (y + Symp.x v) := by
+  rw [mulVec, dotProduct, Finset.sum_eq_single (y + Symp.x v)]
+  · rw [Pauli.toMatrix_apply]
+    simp [F2.add_add_cancel, neg_one_pow_val]
+  · intro s _ hs
+    rw [Pauli.toMatrix_apply, ite_eq_right fun h => hs ((F2.eq_add_iff _ _ _).1 (by simpa using h))]
+    simp
+  · simp
+
+
+/-- **A Pauli operator on a state with every qubit discarded** acts on the junk state. -/
+theorem ofSymp_mul_junkMat_refl {T X : Type} [Fintype T] [DecidableEq T] (v : Symp T F2)
+    (χ : (T → F2) → ℂ) (W : Matrix (T → F2) X ℂ) :
+    Pauli.toMatrix (GenPauli.ofSymp v) * junkMat (Function.Embedding.refl T) χ W =
+      junkMat (Function.Embedding.refl T) (Pauli.toMatrix (GenPauli.ofSymp v) *ᵥ χ) W := by
+  ext y x
+  rw [ofSymp_mul_apply]
+  simp only [junkMat, ofSymp_mulVec_apply]
+  have hz : ∀ u : T → F2, zeroOn (univ.map (Function.Embedding.refl T)) u = 0 := fun u =>
+    funext fun t => by simp [zeroOn]
+  rw [hz, hz, ← mul_assoc]
+  rfl
+
+/-- **A Pauli operator on a state with discarded ancillas**: its part on the ancillas acts on
+the junk state, its part on the other qubits on the state. -/
+theorem ofSymp_mul_junkMat_inr {S A X : Type} [Fintype S] [DecidableEq S] [Fintype A]
+    [DecidableEq A] (v : Symp (S ⊕ A) F2) (χ : (A → F2) → ℂ) (W : Matrix (S ⊕ A → F2) X ℂ) :
+    Pauli.toMatrix (GenPauli.ofSymp v) * junkMat Function.Embedding.inr χ W =
+      junkMat Function.Embedding.inr
+        (Pauli.toMatrix (GenPauli.ofSymp (Symp.comap Sum.inr v)) *ᵥ χ)
+        (Pauli.toMatrix (GenPauli.ofSymp (extendInl (X := A) (restrictInl v))) * W) := by
+  ext y x
+  rw [ofSymp_mul_apply]
+  simp only [junkMat, ofSymp_mulVec_apply, ofSymp_mul_apply]
+  have h1 : (y + Symp.x v) ∘ Function.Embedding.inr =
+      y ∘ Function.Embedding.inr + Symp.x (Symp.comap Sum.inr v) := rfl
+  have h2 : zeroOn (univ.map (Function.Embedding.inr : A ↪ S ⊕ A)) (y + Symp.x v) =
+      zeroOn (univ.map Function.Embedding.inr) y +
+        Symp.x (extendInl (X := A) (restrictInl v)) := by
+    funext t
+    rcases t with s | a <;> simp [zeroOn, extendInl, restrictInl]
+  have h3 : Symp.z v ⬝ᵥ (y + Symp.x v) =
+      Symp.z (Symp.comap Sum.inr v) ⬝ᵥ
+        (y ∘ Function.Embedding.inr + Symp.x (Symp.comap Sum.inr v)) +
+      Symp.z (extendInl (X := A) (restrictInl v)) ⬝ᵥ
+        (zeroOn (univ.map Function.Embedding.inr) y +
+          Symp.x (extendInl (X := A) (restrictInl v))) := by
+    simp [dotProduct, Fintype.sum_sum_type, zeroOn, extendInl, restrictInl, add_comm]
+  rw [h1, h2, h3, sgnC_add]
+  ring
+
+theorem smul_junkMat {T J X : Type} [DecidableEq T] [Fintype J] [DecidableEq J] (a : J ↪ T)
+    (c : ℂ) (χ : (J → F2) → ℂ) (W : Matrix (T → F2) X ℂ) :
+    c • junkMat a χ W = junkMat a (c • χ) W := by
+  ext y x
+  simp only [junkMat, Matrix.smul_apply, Pi.smul_apply, smul_eq_mul, mul_assoc]
+
+theorem junkMat_smul {T J X : Type} [DecidableEq T] [Fintype J] [DecidableEq J] (a : J ↪ T)
+    (c : ℂ) (χ : (J → F2) → ℂ) (W : Matrix (T → F2) X ℂ) :
+    junkMat a χ (c • W) = junkMat a (c • χ) W := by
+  ext y x
+  simp only [junkMat, Matrix.smul_apply, Pi.smul_apply, smul_eq_mul]
+  ring
+
+theorem junkMat_zero {T J X : Type} [DecidableEq T] [Fintype J] [DecidableEq J] (a : J ↪ T)
+    (W : Matrix (T → F2) X ℂ) : junkMat a 0 W = 0 := by
+  ext y x
+  simp [junkMat]
+
+/-- Scalars on the encoders of the blocks multiply the local encoder. -/
+theorem encLoc_smul {P B S A : Type} [Fintype P] [DecidableEq P] [Fintype B] [Fintype A]
+    (blkL : P → B → S) (ancL : A → S) (d : P → ℂ) (ω : P → Matrix (B → F2) F2 ℂ) :
+    encLoc blkL ancL (fun p => d p • ω p) = (∏ p, d p) • encLoc blkL ancL ω := by
+  ext z w
+  simp only [encLoc, Matrix.smul_apply, smul_eq_mul, Finset.prod_mul_distrib]
+  ring
+
+/-! ### Junk states from factorizations -/
+
+section SpecJunk
+
+variable {Q J X : Type} [Fintype Q] [DecidableEq Q] [Fintype J] [DecidableEq J]
+
+/-- A junk state factorizing the branch operator `P.locOp t` on the input `E` through the output
+`W t`, chosen when one exists and the branch operator does not annihilate the input, and `0`
+otherwise. -/
+noncomputable def specJunk (P : Frag Q) (a : J ↪ Q) (E : Matrix (Q → F2) X ℂ)
+    (W : (P.Loc → F2) → Matrix (Q → F2) X ℂ) (t : P.Loc → F2) : (J → F2) → ℂ :=
+  open scoped Classical in
+  if h : P.locOp t * E ≠ 0 ∧ ∃ χ, P.locOp t * E = junkMat a χ (W t) then h.2.choose else 0
+
+theorem specJunk_spec (P : Frag Q) (a : J ↪ Q) (E : Matrix (Q → F2) X ℂ)
+    (W : (P.Loc → F2) → Matrix (Q → F2) X ℂ)
+    (hex : ∀ t, P.locOp t * E ≠ 0 → ∃ χ, P.locOp t * E = junkMat a χ (W t)) (t : P.Loc → F2) :
+    P.locOp t * E = junkMat a (specJunk P a E W t) (W t) := by
+  classical
+  unfold specJunk
+  split_ifs with h
+  · exact h.2.choose_spec
+  · by_cases h0 : P.locOp t * E = 0
+    · rw [junkMat_zero, h0]
+    · exact absurd ⟨h0, hex t h0⟩ h
+
+theorem locOp_mul_ne_zero_of_specJunk (P : Frag Q) (a : J ↪ Q) (E : Matrix (Q → F2) X ℂ)
+    (W : (P.Loc → F2) → Matrix (Q → F2) X ℂ) (t : P.Loc → F2) (h : specJunk P a E W t ≠ 0) :
+    P.locOp t * E ≠ 0 := by
+  classical
+  intro h0
+  apply h
+  unfold specJunk
+  split_ifs with h'
+  · exact absurd h0 h'.1
+  · rfl
+
+/-- A certificate of factorization gives a junk state. -/
+theorem exists_eq_junkMat_of_cert {R : Type} [Fintype R] [DecidableEq R] {a : J ↪ Q}
+    {M W : Matrix (Q → F2) (R → F2) ℂ} (h : Nonempty (FactorCert a M W)) :
+    ∃ χ, M = junkMat a χ W := by
+  obtain ⟨C⟩ := h
+  exact ⟨_, eq_junkMat_of_fixes C.D C.isEchelon a _ _ C.fixes_W C.fixes_slice C.c C.z_c C.c_c
+    C.W_c⟩
+
+end SpecJunk
+
 end Tableau
 
 namespace Gadgets
@@ -242,11 +387,16 @@ noncomputable def gFresh (k : Kind) :
     Matrix (Fin k.arity × G.B ⊕ G.GAnc → F2) (Fin k.arity → F2) ℂ :=
   encLoc (G.gateBlk k) Sum.inr (fun _ => freshEnc G.B)
 
-/-- **Certificates per fragment** for a set of gadgets: the data of `Gadgets.IsLogical` that are
-not junk states, certificates of factorization for every fragment, input frame and record at
-which the branch operator does not annihilate the input, and initial tableaus of the inputs with
-frame `0`, which define the detector-consistent records. -/
-structure TableauCert where
+/-- **Certificates per fragment at frame `0`** for a set of gadgets: the data of
+`Gadgets.IsLogical` that are not junk states, a factorization of every fragment on its input
+with frame `0` through its output with discarded ancillas, at every record at which the branch
+operator does not annihilate that input (such a record is detector-consistent,
+`Tableau.mem_detRecords_of_ne_zero`; a factorization follows from a certificate
+`Tableau.FactorCert` by `Tableau.exists_eq_junkMat_of_cert`), and
+initial tableaus of the inputs with frame `0`, which define the detector-consistent records.
+The factorizations at the other input frames follow from the frame laws of a tracked set of
+gadgets (`Gadgets.IsTracked`). -/
+structure TableauCert0 where
   /-- The encoder of one block with a Pauli frame. -/
   enc : Symp G.B F2 → Matrix (G.B → F2) F2 ℂ
   /-- The encoders are isometries. -/
@@ -262,33 +412,32 @@ structure TableauCert where
     ManyBody.placeAt (X := fun _ : Fin k.arity => F2) j ((measEnc k m)ᴴ * measEnc k m) *
         (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat m =
       (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat m
-  /-- Certificates for the gate fragments of kinds that neither prepare nor measure. -/
-  gate_cert : ∀ k, ¬k.IsPrep → ¬k.IsMeas → ∀ fin t,
-    (G.gate k).locOp t * encLoc (G.gateBlk k) Sum.inr (fun j => enc (blockFrame fin j)) ≠ 0 →
-    Nonempty (FactorCert Function.Embedding.inr
-      ((G.gate k).locOp t * encLoc (G.gateBlk k) Sum.inr (fun j => enc (blockFrame fin j)))
-      (encLoc (G.gateBlk k) Sum.inr (fun j => enc (blockFrame (G.track k fin t) j)) *
-        (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0))
-  /-- Certificates for the gate fragments of preparations. -/
-  prep_cert : ∀ k, k.IsPrep → ∀ fin t,
+  /-- Factorizations for the gate fragments of kinds that neither prepare nor measure. -/
+  gate_cert : ∀ k, ¬k.IsPrep → ¬k.IsMeas → ∀ t,
+    (G.gate k).locOp t * encLoc (G.gateBlk k) Sum.inr (fun _ => enc 0) ≠ 0 →
+    ∃ χ, (G.gate k).locOp t * encLoc (G.gateBlk k) Sum.inr (fun _ => enc 0) =
+      junkMat Function.Embedding.inr χ
+        (encLoc (G.gateBlk k) Sum.inr (fun j => enc (blockFrame (G.track k 0 t) j)) *
+        (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0)
+  /-- Factorizations for the gate fragments of preparations. -/
+  prep_cert : ∀ k, k.IsPrep → ∀ t,
     (G.gate k).locOp t * encLoc (G.gateBlk k) Sum.inr (fun _ => freshEnc G.B) ≠ 0 →
-    Nonempty (FactorCert Function.Embedding.inr
-      ((G.gate k).locOp t * encLoc (G.gateBlk k) Sum.inr (fun _ => freshEnc G.B))
-      (encLoc (G.gateBlk k) Sum.inr (fun j => enc (blockFrame (G.track k fin t) j)) *
+    ∃ χ, (G.gate k).locOp t * encLoc (G.gateBlk k) Sum.inr (fun _ => freshEnc G.B) =
+      junkMat Function.Embedding.inr χ
+        (encLoc (G.gateBlk k) Sum.inr (fun j => enc (blockFrame (G.track k 0 t) j)) *
         ((⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0 *
-          ManyBody.placeAt (X := fun _ : Fin k.arity => F2) ⟨0, k.arity_pos⟩ freshProj)))
-  /-- Certificates for the gate fragments of measurements. -/
-  meas_cert : ∀ k, k.IsMeas → ∀ fin t,
-    (G.gate k).locOp t * encLoc (G.gateBlk k) Sum.inr (fun j => enc (blockFrame fin j)) ≠ 0 →
-    Nonempty (FactorCert (Function.Embedding.refl _)
-      ((G.gate k).locOp t * encLoc (G.gateBlk k) Sum.inr (fun j => enc (blockFrame fin j)))
-      (encLoc (G.gateBlk k) Sum.inr (fun _ => measEnc k (G.readout k fin t)) *
-        (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat (G.readout k fin t)))
-  /-- Certificates for error correction. -/
-  ec_cert : ∀ f t, G.ec.locOp t * encLoc G.ecBlk Sum.inr (fun _ => enc f) ≠ 0 →
-    Nonempty (FactorCert Function.Embedding.inr
-      (G.ec.locOp t * encLoc G.ecBlk Sum.inr (fun _ => enc f))
-      (encLoc G.ecBlk Sum.inr (fun _ => enc (G.ecTrack f t))))
+          ManyBody.placeAt (X := fun _ : Fin k.arity => F2) ⟨0, k.arity_pos⟩ freshProj))
+  /-- Factorizations for the gate fragments of measurements. -/
+  meas_cert : ∀ k, k.IsMeas → ∀ t,
+    (G.gate k).locOp t * encLoc (G.gateBlk k) Sum.inr (fun _ => enc 0) ≠ 0 →
+    ∃ χ, (G.gate k).locOp t * encLoc (G.gateBlk k) Sum.inr (fun _ => enc 0) =
+      junkMat (Function.Embedding.refl _) χ
+        (encLoc (G.gateBlk k) Sum.inr (fun _ => measEnc k (G.readout k 0 t)) *
+        (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat (G.readout k 0 t))
+  /-- Factorizations for error correction. -/
+  ec_cert : ∀ t, G.ec.locOp t * encLoc G.ecBlk Sum.inr (fun _ => enc 0) ≠ 0 →
+    ∃ χ, G.ec.locOp t * encLoc G.ecBlk Sum.inr (fun _ => enc 0) =
+      junkMat Function.Embedding.inr χ (encLoc G.ecBlk Sum.inr (fun _ => enc (G.ecTrack 0 t)))
   /-- The initial tableau of a gate fragment. -/
   S₀ : (k : Kind) → List (SPauli ((Fin k.arity × G.B ⊕ G.GAnc) ⊕ Fin k.arity))
   /-- The initial tableau of error correction. -/
@@ -303,9 +452,9 @@ structure TableauCert where
   /-- The initial tableau of error correction fixes its input with frame `0`. -/
   ecS₀_fixes : ∀ e ∈ ecS₀, ∀ τ, e.Fixes τ (vec (encLoc G.ecBlk Sum.inr (fun _ => enc 0)))
 
-namespace TableauCert
+namespace TableauCert0
 
-variable {G} (T : G.TableauCert)
+variable {G} (T : G.TableauCert0)
 
 /-- The detector-consistent records of the gate fragments. -/
 def R (k : Kind) : Set ((G.gate k).Loc → F2) := detRecords (G.gate k) (Fin k.arity) (T.S₀ k)
@@ -340,33 +489,42 @@ noncomputable def mOut (k : Kind) (fin : Symp (Fin k.arity × G.B) F2)
 noncomputable def eIn (f : Symp G.B F2) : Matrix (G.B ⊕ G.EAnc → F2) (Unit → F2) ℂ :=
   encLoc G.ecBlk Sum.inr (fun _ => T.enc f)
 
-/-- The generic junk state of a gate fragment that does not measure. -/
+/-- The output of error correction. -/
+noncomputable def eOut (f : Symp G.B F2) (t : G.ec.Loc → F2) :
+    Matrix (G.B ⊕ G.EAnc → F2) (Unit → F2) ℂ :=
+  encLoc G.ecBlk Sum.inr (fun _ => T.enc (G.ecTrack f t))
+
+/-- The junk state of a gate fragment that does not measure; a preparation is entered with the
+initial frame `0`, so its junk state does not depend on `fin`. -/
 noncomputable def gateJunk (k : Kind) (fin : Symp (Fin k.arity × G.B) F2)
     (t : (G.gate k).Loc → F2) : (G.GAnc → F2) → ℂ :=
-  certJunk (G.gate k) Function.Embedding.inr (if k.IsPrep then G.gFresh k else T.gIn k fin)
-    (T.gOut k fin) t
+  if k.IsPrep then specJunk (G.gate k) Function.Embedding.inr (G.gFresh k) (T.gOut k 0) t
+  else specJunk (G.gate k) Function.Embedding.inr (T.gIn k fin) (T.gOut k fin) t
 
-/-- The generic junk state of a measurement fragment. -/
+/-- The junk state of a measurement fragment. -/
 noncomputable def measJunk (k : Kind) (fin : Symp (Fin k.arity × G.B) F2)
     (t : (G.gate k).Loc → F2) : (Fin k.arity × G.B ⊕ G.GAnc → F2) → ℂ :=
-  certJunk (G.gate k) (Function.Embedding.refl _) (T.gIn k fin) (T.mOut k fin) t
+  specJunk (G.gate k) (Function.Embedding.refl _) (T.gIn k fin) (T.mOut k fin) t
 
-/-- The generic junk state of error correction. -/
+/-- The junk state of error correction. -/
 noncomputable def ecJunk (f : Symp G.B F2) (t : G.ec.Loc → F2) : (G.EAnc → F2) → ℂ :=
-  certJunk G.ec Function.Embedding.inr (T.eIn f)
-    (fun t => encLoc G.ecBlk Sum.inr (fun _ => T.enc (G.ecTrack f t))) t
+  specJunk G.ec Function.Embedding.inr (T.eIn f) (T.eOut f) t
+
+theorem gIn_zero (k : Kind) :
+    T.gIn k 0 = encLoc (G.gateBlk k) Sum.inr (fun _ => T.enc 0) := by
+  unfold gIn
+  congr 1
+  funext j
+  congr 1
+  funext s
+  rcases s with b | b <;> rfl
 
 theorem gIn_frame (k : Kind) (fin : Symp (Fin k.arity × G.B) F2) :
     T.gIn k fin = Pauli.toMatrix (GenPauli.ofSymp (extendInl fin)) * T.gIn k 0 := by
   have h := ofSymp_extendInl_mul_encG (Anc := G.GAnc) fin (fun _ => T.enc 0)
-  have h0 : (fun j : Fin k.arity => T.enc (blockFrame (0 : Symp (Fin k.arity × G.B) F2) j)) =
-      fun _ => T.enc 0 := by
-    funext j
-    congr 1
-    funext s
-    rcases s with b | b <;> rfl
+  rw [T.gIn_zero]
   unfold gIn
-  rw [h0, show (fun j => T.enc (blockFrame fin j)) =
+  rw [show (fun j => T.enc (blockFrame fin j)) =
     fun j => Pauli.toMatrix (GenPauli.ofSymp (blockFrame fin j)) * T.enc 0 from
       funext fun j => T.enc_frame _]
   exact h.symm
@@ -379,38 +537,125 @@ theorem eIn_frame (f : Symp G.B F2) :
   rw [T.enc_frame]
   rfl
 
+/-- A frame applied to an encoder with a frame is a multiple of the encoder with the sum of the
+frames. -/
+theorem exists_ofSymp_mul_enc (f g : Symp G.B F2) :
+    ∃ d : ℂ, Pauli.toMatrix (GenPauli.ofSymp f) * T.enc g = d • T.enc (f + g) := by
+  obtain ⟨d, hd⟩ := toMatrix_ofSymp_mul_ofSymp f g
+  refine ⟨d, ?_⟩
+  rw [T.enc_frame g, ← Matrix.mul_assoc, hd, Matrix.smul_mul, ← T.enc_frame]
+
+theorem exists_ofSymp_mul_gEnc (k : Kind) (a b : Symp (Fin k.arity × G.B) F2) :
+    ∃ d : ℂ, Pauli.toMatrix (GenPauli.ofSymp (extendInl (X := G.GAnc) a)) *
+        encLoc (G.gateBlk k) Sum.inr (fun j => T.enc (blockFrame b j)) =
+      d • encLoc (G.gateBlk k) Sum.inr (fun j => T.enc (blockFrame (a + b) j)) := by
+  have h := ofSymp_extendInl_mul_encG (Anc := G.GAnc) a (fun j => T.enc (blockFrame b j))
+  choose d hd using fun j => T.exists_ofSymp_mul_enc (blockFrame a j) (blockFrame b j)
+  refine ⟨∏ j, d j, h.trans ?_⟩
+  rw [← encLoc_smul]
+  change encLoc (G.gateBlk k) Sum.inr _ = _
+  congr 1
+  funext j
+  rw [hd j, blockFrame_add]
+
+theorem exists_ofSymp_mul_eEnc (a b : Symp G.B F2) :
+    ∃ d : ℂ, Pauli.toMatrix (GenPauli.ofSymp (extendInl (X := G.EAnc) a)) *
+        encLoc G.ecBlk Sum.inr (fun _ => T.enc b) =
+      d • encLoc G.ecBlk Sum.inr (fun _ => T.enc (a + b)) := by
+  have h := ofSymp_extendInl_mul_encE (A := G.EAnc) a (T.enc b)
+  obtain ⟨d, hd⟩ := T.exists_ofSymp_mul_enc a b
+  refine ⟨d, h.trans ?_⟩
+  have e := encLoc_smul G.ecBlk Sum.inr (fun _ => d) (fun _ => T.enc (a + b))
+  simp only [Finset.univ_unique, Finset.prod_singleton] at e
+  rw [hd]
+  exact e
+
+section Frames
+
+variable {R : (k : Kind) → Set ((G.gate k).Loc → F2)} {Rec : Set (G.ec.Loc → F2)}
+  (hT : G.IsTracked R Rec)
+include hT
+
+/-- **Gates at every frame** from the certificates at frame `0`. -/
+theorem exists_gate (k : Kind) (hp : ¬k.IsPrep) (hm : ¬k.IsMeas)
+    (fin : Symp (Fin k.arity × G.B) F2) (t : (G.gate k).Loc → F2)
+    (h : (G.gate k).locOp t * T.gIn k fin ≠ 0) :
+    ∃ χ, (G.gate k).locOp t * T.gIn k fin = junkMat Function.Embedding.inr χ (T.gOut k fin t) := by
+  set v := (G.gate k).outFrame (extendInl fin) 0
+  set t' := t + (G.gate k).flipIn (extendInl fin) 0
+  obtain ⟨c, hc⟩ := (G.gate k).locOp_mul_toMatrix (extendInl fin) t
+  have e1 : (G.gate k).locOp t * T.gIn k fin =
+      c • (Pauli.toMatrix (GenPauli.ofSymp v) * ((G.gate k).locOp t' * T.gIn k 0)) := by
+    rw [T.gIn_frame, ← Matrix.mul_assoc, hc, Matrix.smul_mul, Matrix.mul_assoc]
+  have h' : (G.gate k).locOp t' * T.gIn k 0 ≠ 0 := fun h0 => h (by
+    rw [e1, h0, Matrix.mul_zero, smul_zero])
+  rw [T.gIn_zero] at h'
+  obtain ⟨χ₀, hχ₀⟩ := T.gate_cert k hp hm t' h'
+  obtain ⟨d, hd⟩ := T.exists_ofSymp_mul_gEnc k (restrictInl v) (G.track k 0 t')
+  refine ⟨c • d • (Pauli.toMatrix (GenPauli.ofSymp (Symp.comap Sum.inr v)) *ᵥ χ₀), ?_⟩
+  rw [e1, T.gIn_zero, hχ₀, ofSymp_mul_junkMat_inr, ← Matrix.mul_assoc, hd, Matrix.smul_mul,
+    junkMat_smul, smul_junkMat, gOut, ite_eq_right hp, hT.track_frame k fin t]
+
+/-- **Measurements at every frame** from the certificates at frame `0`. -/
+theorem exists_meas (k : Kind) (hm : k.IsMeas) (fin : Symp (Fin k.arity × G.B) F2)
+    (t : (G.gate k).Loc → F2) (h : (G.gate k).locOp t * T.gIn k fin ≠ 0) :
+    ∃ χ, (G.gate k).locOp t * T.gIn k fin =
+      junkMat (Function.Embedding.refl _) χ (T.mOut k fin t) := by
+  set v := (G.gate k).outFrame (extendInl fin) 0
+  set t' := t + (G.gate k).flipIn (extendInl fin) 0
+  obtain ⟨c, hc⟩ := (G.gate k).locOp_mul_toMatrix (extendInl fin) t
+  have e1 : (G.gate k).locOp t * T.gIn k fin =
+      c • (Pauli.toMatrix (GenPauli.ofSymp v) * ((G.gate k).locOp t' * T.gIn k 0)) := by
+    rw [T.gIn_frame, ← Matrix.mul_assoc, hc, Matrix.smul_mul, Matrix.mul_assoc]
+  have h' : (G.gate k).locOp t' * T.gIn k 0 ≠ 0 := fun h0 => h (by
+    rw [e1, h0, Matrix.mul_zero, smul_zero])
+  rw [T.gIn_zero] at h'
+  obtain ⟨χ₀, hχ₀⟩ := T.meas_cert k hm t' h'
+  refine ⟨c • (Pauli.toMatrix (GenPauli.ofSymp v) *ᵥ χ₀), ?_⟩
+  rw [e1, T.gIn_zero, hχ₀, ofSymp_mul_junkMat_refl, smul_junkMat, mOut,
+    hT.readout_frame k hm fin t]
+
+/-- **Error correction at every frame** from the certificates at frame `0`. -/
+theorem exists_ec (f : Symp G.B F2) (t : G.ec.Loc → F2) (h : G.ec.locOp t * T.eIn f ≠ 0) :
+    ∃ χ, G.ec.locOp t * T.eIn f = junkMat Function.Embedding.inr χ (T.eOut f t) := by
+  set v := G.ec.outFrame (extendInl f) 0
+  set t' := t + G.ec.flipIn (extendInl f) 0
+  obtain ⟨c, hc⟩ := G.ec.locOp_mul_toMatrix (extendInl f) t
+  have e1 : G.ec.locOp t * T.eIn f =
+      c • (Pauli.toMatrix (GenPauli.ofSymp v) * (G.ec.locOp t' * T.eIn 0)) := by
+    rw [T.eIn_frame, ← Matrix.mul_assoc, hc, Matrix.smul_mul, Matrix.mul_assoc]
+  have h' : G.ec.locOp t' * T.eIn 0 ≠ 0 := fun h0 => h (by
+    rw [e1, h0, Matrix.mul_zero, smul_zero])
+  obtain ⟨χ₀, hχ₀⟩ := T.ec_cert t' h'
+  obtain ⟨d, hd⟩ := T.exists_ofSymp_mul_eEnc (restrictInl v) (G.ecTrack 0 t')
+  refine ⟨c • d • (Pauli.toMatrix (GenPauli.ofSymp (Symp.comap Sum.inr v)) *ᵥ χ₀), ?_⟩
+  rw [e1, eIn, hχ₀, ofSymp_mul_junkMat_inr, hd, junkMat_smul, smul_junkMat, eOut,
+    hT.ecTrack_frame f t]
+
 theorem gate_spec (k : Kind) (hp : ¬k.IsPrep) (hm : ¬k.IsMeas) (fin) (t) :
     (G.gate k).locOp t * T.gIn k fin = junkMat Function.Embedding.inr (T.gateJunk k fin t)
       (T.gOut k fin t) := by
-  have h := certJunk_spec (G.gate k) Function.Embedding.inr (T.gIn k fin) (T.gOut k fin)
-    (fun t ht => by simp only [gOut, hp, ↓reduceIte]; exact T.gate_cert k hp hm fin t ht) t
-  simpa only [gateJunk, hp, ↓reduceIte] using h
-
-theorem prep_spec (k : Kind) (hp : k.IsPrep) (fin) (t) :
-    (G.gate k).locOp t * G.gFresh k = junkMat Function.Embedding.inr (T.gateJunk k fin t)
-      (T.gOut k fin t) := by
-  have h := certJunk_spec (G.gate k) Function.Embedding.inr (G.gFresh k) (T.gOut k fin)
-    (fun t ht => by simp only [gOut, hp, ↓reduceIte]; exact T.prep_cert k hp fin t ht) t
-  simpa only [gateJunk, hp, ↓reduceIte] using h
+  rw [gateJunk, ite_eq_right hp]
+  exact specJunk_spec _ _ _ _ (T.exists_gate hT k hp hm fin) t
 
 theorem meas_spec (k : Kind) (hm : k.IsMeas) (fin) (t) :
     (G.gate k).locOp t * T.gIn k fin = junkMat (Function.Embedding.refl _) (T.measJunk k fin t)
       (T.mOut k fin t) :=
-  certJunk_spec (G.gate k) _ (T.gIn k fin) (T.mOut k fin) (fun t ht => T.meas_cert k hm fin t ht) t
+  specJunk_spec _ _ _ _ (T.exists_meas hT k hm fin) t
 
 theorem ec_spec (f) (t) :
-    G.ec.locOp t * T.eIn f = junkMat Function.Embedding.inr (T.ecJunk f t)
-      (encLoc G.ecBlk Sum.inr (fun _ => T.enc (G.ecTrack f t))) :=
-  certJunk_spec G.ec _ (T.eIn f) _ (fun t ht => T.ec_cert f t ht) t
+    G.ec.locOp t * T.eIn f = junkMat Function.Embedding.inr (T.ecJunk f t) (T.eOut f t) :=
+  specJunk_spec _ _ _ _ (T.exists_ec hT f) t
 
-theorem gIn_zero (k : Kind) :
-    T.gIn k 0 = encLoc (G.gateBlk k) Sum.inr (fun _ => T.enc 0) := by
-  unfold gIn
-  congr 1
-  funext j
-  congr 1
-  funext s
-  rcases s with b | b <;> rfl
+end Frames
+
+theorem prep_spec (k : Kind) (hp : k.IsPrep) (fin) (t) :
+    (G.gate k).locOp t * G.gFresh k = junkMat Function.Embedding.inr (T.gateJunk k fin t)
+      (T.gOut k 0 t) := by
+  rw [gateJunk, ite_eq_left hp]
+  refine specJunk_spec _ _ _ _ (fun t ht => ?_) t
+  rw [gOut, ite_eq_left hp]
+  exact T.prep_cert k hp t ht
 
 theorem nsq_enc_mulVec (k : Kind) (fs : Fin k.arity → Symp G.B F2)
     (φ : (Fin k.arity → F2) → ℂ) :
@@ -421,13 +666,19 @@ theorem nsq_eIn_mulVec (f : Symp G.B F2) (ψ : (Unit → F2) → ℂ) :
     nsq (T.eIn f *ᵥ ψ) = nsq (T.eIn 0 *ᵥ ψ) := by
   rw [T.eIn_frame f, ← mulVec_mulVec, nsq_toMatrix_mulVec]
 
+section Frames
+
+variable {R : (k : Kind) → Set ((G.gate k).Loc → F2)} {Rec : Set (G.ec.Loc → F2)}
+  (hT : G.IsTracked R Rec)
+include hT
+
 /-- The junk states of a gate fragment that does not measure have total squared norm `1`. -/
 theorem sum_gateJunk (k : Kind) (hm : ¬k.IsMeas) (fin : Symp (Fin k.arity × G.B) F2) :
     ∑ t, nsq (T.gateJunk k fin t) = 1 := by
   have hU := Tableau.locMat_zero_isometry hm
   by_cases hp : k.IsPrep
   · have hE : G.gFresh k *ᵥ Pi.single 0 1 = Pi.single 0 1 := encLoc_fresh_mulVec
-    refine sum_nsq_eq_one_of_junk (G.gate k) _ (G.gFresh k) _ (T.gOut k fin)
+    refine sum_nsq_eq_one_of_junk (G.gate k) _ (G.gFresh k) _ (T.gOut k 0)
       (T.prep_spec k hp fin) (Pi.single 0 1) (fun t => ?_) (fun t => ?_) ?_
     · simp only [gOut, hp, ↓reduceIte]
       rw [← mulVec_mulVec]
@@ -438,7 +689,7 @@ theorem sum_gateJunk (k : Kind) (hm : ¬k.IsMeas) (fin : Symp (Fin k.arity × G.
     · rw [hE, nsq_single_one]
       exact one_ne_zero
   · refine sum_nsq_eq_one_of_junk (G.gate k) _ (T.gIn k fin) _ (T.gOut k fin)
-      (T.gate_spec k hp hm fin) (Pi.single 0 1) (fun t => ?_) (fun t => ?_) ?_
+      (T.gate_spec hT k hp hm fin) (Pi.single 0 1) (fun t => ?_) (fun t => ?_) ?_
     · simp only [gOut, hp, ↓reduceIte]
       rw [← mulVec_mulVec]
       exact vanishOff_encLoc _ _ _
@@ -479,7 +730,7 @@ theorem sum_measJunk (k : Kind) (hm : k.IsMeas) (fin : Symp (Fin k.arity × G.B)
       have hr' : G.readout k fin t = b + 1 := key _ _ hr
       rw [ite_eq_right hr, hr', hψb1, mulVec_zero, nsq_zero]
   have h1 := sum_nsq_junk_mul (G.gate k) (Function.Embedding.refl _) (T.gIn k fin)
-    (T.measJunk k fin) (T.mOut k fin) (T.meas_spec k hm fin) ψ hv
+    (T.measJunk k fin) (T.mOut k fin) (T.meas_spec hT k hm fin) ψ hv
   simp only [hW, mul_ite, mul_zero] at h1
   rw [← Finset.sum_filter, ← Finset.sum_mul, gIn, T.nsq_enc_mulVec] at h1
   exact (mul_eq_right₀ (nsq_ne_zero hψ0)).1 h1
@@ -497,7 +748,7 @@ theorem sum_ecJunk (f : Symp G.B F2) : ∑ t, nsq (T.ecJunk f t) = 1 := by
     refine nsq_ne_zero fun h => hyw ?_
     have h' := congrFun h (Sum.elim y 0)
     simpa [ψ, mulVec_single_one, eIn, encLoc, Gadgets.ecBlk] using h'
-  refine sum_nsq_eq_one_of_junk G.ec _ (T.eIn f) _ _ (T.ec_spec f) ψ
+  refine sum_nsq_eq_one_of_junk G.ec _ (T.eIn f) _ _ (T.ec_spec hT f) ψ
     (fun t => vanishOff_encLoc _ _ _) (fun t => ?_) (by rwa [T.nsq_eIn_mulVec])
   exact (T.nsq_eIn_mulVec _ ψ).trans (T.nsq_eIn_mulVec f ψ).symm
 
@@ -510,63 +761,59 @@ noncomputable def isLogical : G.IsLogical where
   measEnc_proj := T.measEnc_proj
   gateJunk := T.gateJunk
   gate_unitary k hp hm g t := by
-    have h := T.gate_spec k hp hm (gatherFrame g) t
+    have h := T.gate_spec hT k hp hm (gatherFrame g) t
     simp only [gIn, gOut, hp, ↓reduceIte, blockFrame_gatherFrame, ← Noiseless.junkMat_mul] at h
     exact h
-  gate_prep k hp g t := by
-    have h := T.prep_spec k hp (gatherFrame g) t
+  gate_prep k hp t := by
+    have h := T.prep_spec k hp 0 t
     simp only [gFresh, gOut, hp, ↓reduceIte, ← Noiseless.junkMat_mul] at h
     exact h
-  sum_gateJunk := T.sum_gateJunk
+  sum_gateJunk := T.sum_gateJunk hT
   measJunk := T.measJunk
   gate_meas k hm g t := by
-    have h := T.meas_spec k hm (gatherFrame g) t
+    have h := T.meas_spec hT k hm (gatherFrame g) t
     simp only [gIn, mOut, blockFrame_gatherFrame, ← Noiseless.junkMat_mul] at h
     exact h
-  sum_measJunk := T.sum_measJunk
+  sum_measJunk := T.sum_measJunk hT
   ecJunk := T.ecJunk
-  ec_correct f t := T.ec_spec f t
-  sum_ecJunk := T.sum_ecJunk
-
-theorem not_isPrep_of_isMeas {k : Kind} (hk : k.IsMeas) : ¬k.IsPrep := by
-  cases k <;> first | exact absurd hk id | exact id
+  ec_correct f t := T.ec_spec hT f t
+  sum_ecJunk := T.sum_ecJunk hT
 
 /-- **The junk states of the gadgets are supported on any sets of records containing the
-detector-consistent records**, and, for a preparation, their corrections by the flips of input
-frames. -/
-theorem supportedIn_of (R : (k : Kind) → Set ((G.gate k).Loc → F2)) (Rec : Set (G.ec.Loc → F2))
-    (hR : ∀ k, ¬k.IsPrep → T.R k ⊆ R k)
-    (hprep : ∀ k, k.IsPrep → ∀ fin, ∀ t ∈ T.R k, t + (G.gate k).flipIn (extendInl fin) 0 ∈ R k)
-    (hRec : T.Rec ⊆ Rec) : T.isLogical.SupportedIn R Rec where
-  gate k hm fin t h := by
-    have hne := locOp_mul_ne_zero_of_certJunk _ _ _ _ t h
+detector-consistent records.** -/
+theorem supportedIn_of (R' : (k : Kind) → Set ((G.gate k).Loc → F2)) (Rec' : Set (G.ec.Loc → F2))
+    (hR : ∀ k, T.R k ⊆ R' k) (hRec : T.Rec ⊆ Rec') : (T.isLogical hT).SupportedIn R' Rec' where
+  gate k hm fin t hfin h := by
+    change T.gateJunk k fin t ≠ 0 at h
     by_cases hp : k.IsPrep
-    · simp only [hp, ↓reduceIte] at hne
-      exact hprep k hp fin t (mem_detRecords_of_ne_zero (G.gate k) (T.S₀ k) (G.gFresh k) t
+    · rw [gateJunk, ite_eq_left hp] at h
+      have hne := locOp_mul_ne_zero_of_specJunk _ _ _ _ t h
+      rw [hfin hp, extendInl_zero, Frag.flipIn_zero_zero, add_zero]
+      exact hR k (mem_detRecords_of_ne_zero (G.gate k) (T.S₀ k) (G.gFresh k) t
         (fun e he => T.S₀_fixes_prep k hp e he _) hne)
-    · simp only [hp, ↓reduceIte] at hne
+    · rw [gateJunk, ite_eq_right hp] at h
+      have hne := locOp_mul_ne_zero_of_specJunk _ _ _ _ t h
       rw [T.gIn_frame] at hne
-      exact hR k hp (add_flipIn_mem_detRecords (G.gate k) (T.S₀ k) (T.gIn k 0)
+      exact hR k (add_flipIn_mem_detRecords (G.gate k) (T.S₀ k) (T.gIn k 0)
         (fun e he τ => by rw [T.gIn_zero]; exact T.S₀_fixes k hp e he τ) _ t hne)
   meas k hm fin t h := by
-    have hne := locOp_mul_ne_zero_of_certJunk _ _ _ _ t h
+    have hne := locOp_mul_ne_zero_of_specJunk _ _ _ _ t h
     rw [T.gIn_frame] at hne
-    have hp := not_isPrep_of_isMeas hm
-    exact hR k hp (add_flipIn_mem_detRecords (G.gate k) (T.S₀ k) (T.gIn k 0)
+    have hp := Kind.not_isPrep_of_isMeas hm
+    exact hR k (add_flipIn_mem_detRecords (G.gate k) (T.S₀ k) (T.gIn k 0)
       (fun e he τ => by rw [T.gIn_zero]; exact T.S₀_fixes k hp e he τ) _ t hne)
   ec f t h := by
-    have hne := locOp_mul_ne_zero_of_certJunk G.ec Function.Embedding.inr (T.eIn f)
-      (fun t => encLoc G.ecBlk Sum.inr (fun _ => T.enc (G.ecTrack f t))) t h
+    have hne := locOp_mul_ne_zero_of_specJunk _ _ _ _ t h
     rw [T.eIn_frame] at hne
     exact hRec (add_flipIn_mem_detRecords G.ec T.ecS₀ (T.eIn 0) T.ecS₀_fixes _ t hne)
 
-/-- **The junk states are supported on the detector-consistent records**, if those of every
-preparation are closed under the flips of input frames. -/
-theorem supportedIn (hprep : ∀ k, k.IsPrep → ∀ fin, ∀ t ∈ T.R k,
-    t + (G.gate k).flipIn (extendInl fin) 0 ∈ T.R k) : T.isLogical.SupportedIn T.R T.Rec :=
-  T.supportedIn_of T.R T.Rec (fun _ _ => subset_rfl) hprep subset_rfl
+/-- **The junk states are supported on the detector-consistent records.** -/
+theorem supportedIn : (T.isLogical hT).SupportedIn T.R T.Rec :=
+  T.supportedIn_of hT T.R T.Rec (fun _ => subset_rfl) subset_rfl
 
-end TableauCert
+end Frames
+
+end TableauCert0
 
 end Gadgets
 

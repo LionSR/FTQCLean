@@ -176,7 +176,8 @@ theorem gate_step (L : C.Loc) (f : C.Q → Symp G.B F2) (x : G.RectLoc (C.frag.o
       else H.enc (f ((C.frag.op L).qubit j)))
     (hD : ∀ s, G.embGate C L s ∉ D)
     (hfresh : (C.frag.op L).kind.IsPrep → ∀ j,
-      ManyBody.placeAt (X := fun _ : C.Q => F2) ((C.frag.op L).qubit j) freshProj *ᵥ ψ = ψ) :
+      ManyBody.placeAt (X := fun _ : C.Q => F2) ((C.frag.op L).qubit j) freshProj *ᵥ ψ = ψ)
+    (hzero : (C.frag.op L).kind.IsPrep → ∀ j, f ((C.frag.op L).qubit j) = 0) :
     ∃ (D' : Finset (G.EncQ C)) (ω' : C.Q → Matrix (G.B → F2) F2 ℂ), EncState D' ω'
       (c * H.gateWt L f x)
       (ManyBody.placeAlong (X := fun _ : G.EncQ C => F2) (G.embGate C L)
@@ -237,8 +238,12 @@ theorem gate_step (L : C.Loc) (f : C.Q → Symp G.B F2) (x : G.RectLoc (C.frag.o
     by_cases hp : (C.frag.op L).kind.IsPrep
     · have hin' : (fun p => ω (r.ι p)) = fun _ => freshEnc G.B :=
         funext fun j => (hin j).trans (ite_eq_left hp)
-      have hK := H.gate_prep _ hp g t
-      rw [← hin'] at hK
+      have hg0 : gatherFrame g = 0 := by
+        rw [show g = fun _ => 0 from funext (hzero hp)]
+        funext p
+        rcases p with ⟨_, _⟩ | ⟨_, _⟩ <;> rfl
+      have hK := H.gate_prep _ hp t
+      rw [← hin', ← hg0] at hK
       have h1 := h.lift r hD _ _ _ _ _ hK
       have hψ : (C.frag.op L).locMat (G.frameStep C L f x).2 *ᵥ ψ =
           ManyBody.placeAlong (X := fun _ : C.Q => F2) r.ι
@@ -284,7 +289,8 @@ theorem rect_step (L : C.Loc) (f : C.Q → Symp G.B F2) (x : G.RectLoc (C.frag.o
       else H.enc (f ((C.frag.op L).qubit j)))
     (hD : ∀ s, G.embGate C L s ∉ D) (hDec : ∀ j s, G.embEC C L j s ∉ D)
     (hfresh : (C.frag.op L).kind.IsPrep → ∀ j,
-      ManyBody.placeAt (X := fun _ : C.Q => F2) ((C.frag.op L).qubit j) freshProj *ᵥ ψ = ψ) :
+      ManyBody.placeAt (X := fun _ : C.Q => F2) ((C.frag.op L).qubit j) freshProj *ᵥ ψ = ψ)
+    (hzero : (C.frag.op L).kind.IsPrep → ∀ j, f ((C.frag.op L).qubit j) = 0) :
     ∃ (D' : Finset (G.EncQ C)) (ω' : C.Q → Matrix (G.B → F2) F2 ℂ), EncState D' ω'
       (c * H.wt L f x) (G.rectOp C L x *ᵥ Φ)
       ((C.frag.op L).locMat (G.frameStep C L f x).2 *ᵥ ψ) ∧
@@ -294,7 +300,7 @@ theorem rect_step (L : C.Loc) (f : C.Q → Symp G.B F2) (x : G.RectLoc (C.frag.o
         H.measEnc (C.frag.op L).kind (G.frameStep C L f x).2
         else H.enc ((G.frameStep C L f x).1 ((C.frag.op L).qubit j))) ∧
       ∀ q, (¬∃ j, (C.frag.op L).qubit j = q) → ω' q = ω q := by
-  obtain ⟨D1, ω1, h1, hsub1, hnew1, hon1, hoff1⟩ := H.gate_step L f x h hin hD hfresh
+  obtain ⟨D1, ω1, h1, hsub1, hnew1, hon1, hoff1⟩ := H.gate_step L f x h hin hD hfresh hzero
   set mid := G.track _ (gatherFrame fun j => f ((C.frag.op L).qubit j)) (fun y => x (.inl y))
   have hEmpty : (C.frag.op L).kind.IsMeas → ∀ j : Fin (C.frag.op L).kind.outArity, False :=
     fun hm j => by

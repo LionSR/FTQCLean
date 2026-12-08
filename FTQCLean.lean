@@ -502,6 +502,7 @@ import FTQCLean.FT.Tower.Steane.Logical
 import FTQCLean.FT.Tower.Steane.LogicalEnc
 import FTQCLean.FT.Tower.Steane.Meas
 import FTQCLean.FT.Tower.Steane.Prep
+import FTQCLean.FT.Tower.Steane.Threshold
 import FTQCLean.FT.Tower.Steane.Tracked
 import FTQCLean.FT.Tower.Steane.WellFormed
 import FTQCLean.FT.Tower.Tableau.Cov
@@ -512,6 +513,7 @@ import FTQCLean.FT.Tower.Tableau.Norm
 import FTQCLean.FT.Tower.Tableau.Run
 import FTQCLean.FT.Tower.Tableau.Signed
 import FTQCLean.FT.Tower.Tableau.Sound
+import FTQCLean.FT.Tower.Tableau.Threshold
 import FTQCLean.FT.Tower.Tableau.Unique
 import FTQCLean.FT.Tower.Threshold
 import FTQCLean.FT.Tower.Tower
