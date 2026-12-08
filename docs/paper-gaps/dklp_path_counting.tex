@@ -52,13 +52,28 @@ readout flip of that round, since each site of the last slice meets exactly
 one link, so the readout rate does not enter the bound; with readout rate
 zero this is minimum-weight decoding of one perfect syndrome.
 
+For unequal rates the paper leaves the count open. With
+$a=2\sqrt{p(1-p)}$ and $b=2\sqrt{q(1-q)}$, a non-backtracking walk continues
+after a spatial link along at most three spatial and two temporal links, and
+after a temporal link along at most four spatial links and one temporal link,
+so weighted walk sums are governed by the step matrix
+$M=\begin{pmatrix}3a&2b\\4a&b\end{pmatrix}$. For $D=1-3a-b-5ab>0$ the vector
+$x=((1+b)/D,(1+a)/D)$ solves $Mx=x-\mathbf 1$ and has entries at least one, so
+$Mx\le\rho x$ with $\rho=1-D/(1+\max(a,b))<1$, and
+\[
+P_{\rm fail}\le 2TL^2\,(2a x_h+b x_v)\,\frac{\rho^{L-1}}{1-\rho}.
+\]
+The region $3a+b+5ab<1$ is exactly where the Perron root of $M$ is below one.
+
 The deviations are local fixes (constants) and a scope restriction (perfect
 measurement as one round). The declarations concerned are
 \leanid{Toric.Spacetime.card_polygons_le},
 \leanid{Toric.Spacetime.prob_logicalFailure_le_pathTail},
 \leanid{Toric.Spacetime.prob_logicalFailure_le_pathTail_succ},
 \leanid{Toric.Spacetime.prob_logicalFailure_le_planeTail},
-\leanid{LabelledCycles.sum_le_of_cycle_witness}.
+\leanid{LabelledCycles.sum_le_of_cycle_witness},
+\leanid{Toric.Spacetime.prob_logicalFailure_le_anisotropic},
+\leanid{Toric.Spacetime.exists_anisotropic_threshold}.
 
 \begin{thebibliography}{1}
 \bibitem{DKLP02}

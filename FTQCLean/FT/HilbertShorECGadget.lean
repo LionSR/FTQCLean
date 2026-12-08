@@ -210,7 +210,141 @@ theorem IsTPGadget.then {T₁ T₂ L₁ L₂ : Type*} [Fintype T₁] [Fintype T�
   exact hA (fun l => Aty (Sum.inl l)) (fun l => K (Sum.inl l)) (fun l => hK _)
     fun r₁ l a => hS (r₁, Classical.arbitrary T₂) (Sum.inl l) a
 
+/-- A record of `n` circuits in a row, extended by a default value after the `n`-th. -/
+def extRec {T : Type*} [Inhabited T] {n : ℕ} (ρ : Fin n → T) (i : ℕ) : T :=
+  if h : i < n then ρ ⟨i, h⟩ else default
+
+theorem extRec_snoc_of_lt {T : Type*} [Inhabited T] {n : ℕ} (ρ : Fin n → T) (x : T) {i : ℕ}
+    (hi : i < n) : extRec (Fin.snoc ρ x : Fin (n + 1) → T) i = extRec ρ i := by
+  have h1 : i < n + 1 := by omega
+  simp only [extRec, h1, hi, ↓reduceDIte]
+  exact Fin.snoc_castSucc (α := fun _ => T) x ρ ⟨i, hi⟩
+
+theorem extRec_snoc_self {T : Type*} [Inhabited T] {n : ℕ} (ρ : Fin n → T) (x : T) :
+    extRec (Fin.snoc ρ x : Fin (n + 1) → T) n = x := by
+  simp only [extRec, Nat.lt_add_one, ↓reduceDIte]
+  exact Fin.snoc_last (α := fun _ => T) x ρ
+
+/-- `n` circuits in a row only depend on the first `n` circuits. -/
+theorem seqGadget_congr {L : Type*} {G G' : ℕ → LocGadget Q L (Matrix (ι → F2) (ι → F2) ℂ)} :
+    ∀ {n : ℕ}, (∀ i < n, G i = G' i) → seqGadget G n = seqGadget G' n
+  | 0, _ => rfl
+  | n + 1, h => by
+    change thenGadget (seqGadget G n) (G n) = thenGadget (seqGadget G' n) (G' n)
+    rw [seqGadget_congr fun i hi => h i (by omega), h n (by omega)]
+
+/-- **Trace preservation of circuits in a row**, each with its own records. -/
+theorem isTPGadget_seq {T L : Type*} [Fintype T] [Inhabited T] [Fintype L] [DecidableEq L]
+    (G : ℕ → T → LocGadget Q L (Matrix (ι → F2) (ι → F2) ℂ)) (hG : ∀ i, IsTPGadget (G i)) :
+    ∀ n, IsTPGadget fun ρ : Fin n → T => seqGadget (fun i => G i (extRec ρ i)) n
+  | 0 => by
+    intro A _ K _ _
+    simp [LocGadget.krausOp, seqGadget]
+  | n + 1 => by
+    intro A instA K hK hS
+    have key : ∀ p : (Fin n → T) × T,
+        seqGadget (fun i => G i (extRec (Fin.snoc p.1 p.2 : Fin (n + 1) → T) i)) (n + 1) =
+          thenGadget (seqGadget (fun i => G i (extRec p.1 i)) n) (G n p.2) := fun p => by
+      change thenGadget _ (G n (extRec (Fin.snoc p.1 p.2 : Fin (n + 1) → T) n)) = _
+      rw [seqGadget_congr fun i hi => by rw [extRec_snoc_of_lt _ _ hi], extRec_snoc_self]
+    let _ : ∀ l : SeqLoc L n ⊕ L, Fintype (A l) := instA
+    have hthen := IsTPGadget.then (isTPGadget_seq G hG n) (fun (_ : Fin n → T) => hG n) A K hK
+      fun p l a => by simpa only [key p] using hS (Fin.snoc p.1 p.2) l a
+    rw [Fintype.sum_prod_type] at hthen
+    rw [← (Fin.snocEquiv fun _ => T).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
+    refine Eq.trans (Finset.sum_congr rfl fun ρ' _ => Finset.sum_congr rfl fun x _ => ?_) hthen
+    rw [Fin.snocEquiv_apply]
+    dsimp only
+    rw [key (ρ', x)]
+    rfl
+
 end Circuits
+
+/-! ### The pieces of one step -/
+
+section StepPieces
+
+variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+
+omit [DecidableEq ι] [DecidableEq κ] in
+/-- Sums over the basis states of data and ancilla. -/
+theorem sum_sumElim {α : Type*} [AddCommMonoid α] (F : (ι ⊕ κ → F2) → α) :
+    ∑ t, F t = ∑ d, ∑ c, F (Sum.elim d c) := by
+  rw [← (Equiv.sumArrowEquivProdArrow ι κ F2).symm.sum_comp, Fintype.sum_prod_type]
+  rfl
+
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
+theorem sumElim_eq_sumElim_iff {d d' : ι → F2} {c c' : κ → F2} :
+    (Sum.elim d c : ι ⊕ κ → F2) = Sum.elim d' c' ↔ d = d' ∧ c = c' := by
+  constructor
+  · intro h
+    exact ⟨funext fun i => congrFun h (Sum.inl i), funext fun k => congrFun h (Sum.inr k)⟩
+  · rintro ⟨rfl, rfl⟩
+    rfl
+
+omit [DecidableEq ι] in
+theorem contractX_apply (r : κ → F2) (d : ι → F2) (c : κ → F2) (d' : ι → F2) :
+    contractX r d (Sum.elim d' c) = if d = d' then hadRow r c else 0 := by
+  rw [contractX, LinearMap.toMatrix'_apply]
+  change ∑ c', hadRow r c' * Pi.single (M := fun _ => ℂ) (Sum.elim d' c) 1 (Sum.elim d c') = _
+  simp only [Pi.single_apply, sumElim_eq_sumElim_iff, mul_ite, mul_one, mul_zero]
+  by_cases h : d = d'
+  · simp [h]
+  · simp [h]
+
+omit [DecidableEq ι] in
+theorem star_hadRow_mul_hadRow_sum (c c' : κ → F2) :
+    ∑ r, star (hadRow r c) * hadRow r c' = if c = c' then 1 else 0 := by
+  have hs : ∀ v : F2, star (sgn v) = sgn v := fun v => by
+    rw [sgn, Pauli.phaseChar_toPhase]
+    simp
+  have hsq : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card κ) *
+      ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card κ = ((2 : ℂ) ^ Fintype.card κ)⁻¹ := by
+    rw [star_pow, star_inv₀, Complex.star_def, Complex.conj_ofReal, ← mul_pow, ← mul_inv,
+      ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num), inv_pow]
+    norm_num
+  have h1 : ∀ r, star (hadRow r c) * hadRow r c' =
+      ((2 : ℂ) ^ Fintype.card κ)⁻¹ * (-1 : ℂ) ^ (r ⬝ᵥ (c + c')).val := fun r => by
+    rw [hadRow, hadRow, star_mul', hs, mul_mul_mul_comm, hsq, ← sgn_add, ← dotProduct_add, sgn,
+      Pauli.phaseChar_toPhase]
+  simp only [h1, ← Finset.mul_sum, HierarchyTeleportation.sum_neg_one_pow_dotProduct]
+  have hcc : c + c' = 0 ↔ c = c' := by
+    constructor
+    · intro h
+      funext k
+      have := congrFun h k
+      simp only [Pi.add_apply, Pi.zero_apply] at this
+      exact (CharTwo.add_eq_zero.1 this)
+    · rintro rfl
+      exact CharTwo.add_self_eq_zero c
+  by_cases h : c = c'
+  · rw [if_pos (hcc.2 h), if_pos h, inv_mul_cancel₀ (pow_ne_zero _ two_ne_zero)]
+  · rw [if_neg (fun h' => h (hcc.1 h')), if_neg h, mul_zero]
+
+omit [DecidableEq ι] in
+/-- **The transversal `X` readout of the ancilla is a complete measurement.** -/
+theorem sum_conjTranspose_contractX :
+    ∑ r : κ → F2, (contractX (ι := ι) r)ᴴ * contractX r = 1 := by
+  ext t t'
+  rw [eq_sumElim t, eq_sumElim t']
+  simp only [Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply, contractX_apply,
+    Matrix.one_apply, sumElim_eq_sumElim_iff]
+  rw [Finset.sum_comm]
+  simp only [star_ite, star_zero, ite_mul, zero_mul, mul_ite, mul_zero]
+  by_cases h : (fun i => t (Sum.inl i)) = fun i => t' (Sum.inl i)
+  · simp only [h, ↓reduceIte, Finset.sum_ite_eq, Finset.mem_univ, true_and]
+    rw [Finset.sum_eq_single (fun i => t' (Sum.inl i)) (fun d _ hd => by simp [Ne.symm hd])
+      (by simp)]
+    simp only [↓reduceIte]
+    exact star_hadRow_mul_hadRow_sum _ _
+  · simp only [h, false_and, ↓reduceIte]
+    refine Finset.sum_eq_zero fun d _ => Finset.sum_eq_zero fun r _ => ?_
+    by_cases h1 : d = fun i => t (Sum.inl i)
+    · subst h1
+      simp [h]
+    · simp [Ne.symm h1]
+
+end StepPieces
 
 end AncCircuit
 

@@ -18,7 +18,8 @@ spatial and two temporal links; after a temporal link, along at most four spatia
 temporal link. So the weighted walk sums are governed by the step matrix
 `M = [[3a, 2b], [4a, b]]`. A positive vector `(x_h, x_v)` with `M x ≤ ρ x` certifies
 geometric decay at rate `ρ`; such a vector with `ρ < 1` exists exactly when
-`3a + b < 2` and `8ab < (1 - 3a)(1 - b)` (`exists_stepCertificate`).
+`8ab < (1 - 3a)(1 - b)` with `3a, b < 1`, that is, when `3a + b + 5ab < 1`
+(`stepCertificate_explicit` gives it).
 
 * `LabelledCycles.sum_le_of_cycle_witness_weighted`: the Peierls bound over simple cycles with
   link-dependent weights and a certificate `g` (a positive left eigenvector bound).
@@ -189,8 +190,8 @@ theorem sum_le_of_cycle_witness_weighted [Fintype ι] [Finite V] (ends : ι → 
         dsimp only
         rw [← mul_sum, sum_sum_incident ends A good]
     _ = 2 * (∑ i ∈ A, u i * g i) * ∑ ℓ ∈ Ico L (Fintype.card ι + 1), ρ ^ (ℓ - 1) := by
-        rw [mul_sum]
-        exact sum_congr rfl fun _ _ => mul_comm (G := ℝ) _ _
+        rw [← sum_mul]
+        ring
     _ ≤ 2 * (∑ i ∈ A, u i * g i) * (ρ ^ (L - 1) / (1 - ρ)) := by
         refine mul_le_mul_of_nonneg_left (sum_pow_pred_le hρ0 hρ hL) ?_
         have : 0 ≤ ∑ i ∈ A, u i * g i := sum_nonneg fun i hi =>
@@ -355,5 +356,78 @@ theorem prob_logicalFailure_le_anisotropic {w : Finset (Location L T) → ℝ} {
       (fun i _ => by cases i <;> assumption)).trans (le_of_eq ?_)
     refine prod_congr rfl fun i _ => ?_
     rcases i with _ | _ <;> rfl
+
+/-- The explicit certificate for the step matrix `[[3a, 2b], [4a, b]]`: with
+`D = 1 - 3a - b - 5ab > 0`, the vector `x = ((1 + b) / D, (1 + a) / D)` solves `M x = x - 1`,
+so `M x ≤ ρ x` for `ρ = 1 - D / (1 + max a b)`. -/
+theorem stepCertificate_explicit {a b : ℝ} (ha : 0 ≤ a)
+    (hD : 0 < 1 - 3 * a - b - 5 * a * b) :
+    3 * a * ((1 + b) / (1 - 3 * a - b - 5 * a * b)) +
+        2 * b * ((1 + a) / (1 - 3 * a - b - 5 * a * b)) ≤
+      (1 - (1 - 3 * a - b - 5 * a * b) / (1 + max a b)) *
+        ((1 + b) / (1 - 3 * a - b - 5 * a * b)) ∧
+    4 * a * ((1 + b) / (1 - 3 * a - b - 5 * a * b)) +
+        b * ((1 + a) / (1 - 3 * a - b - 5 * a * b)) ≤
+      (1 - (1 - 3 * a - b - 5 * a * b) / (1 + max a b)) *
+        ((1 + a) / (1 - 3 * a - b - 5 * a * b)) := by
+  set D := 1 - 3 * a - b - 5 * a * b with hDdef
+  have hm : 0 < 1 + max a b := by positivity
+  have e₁ : 3 * a * ((1 + b) / D) + 2 * b * ((1 + a) / D) = (1 + b) / D - 1 := by
+    field_simp
+    ring
+  have e₂ : 4 * a * ((1 + b) / D) + b * ((1 + a) / D) = (1 + a) / D - 1 := by
+    field_simp
+    ring
+  have f (c : ℝ) : (1 - D / (1 + max a b)) * ((1 + c) / D) =
+      (1 + c) / D - (1 + c) / (1 + max a b) := by
+    field_simp
+  rw [e₁, e₂, f, f]
+  constructor
+  · have : (1 + b) / (1 + max a b) ≤ 1 :=
+      (div_le_one hm).mpr (by linarith [le_max_right a b])
+    linarith
+  · have : (1 + a) / (1 + max a b) ≤ 1 :=
+      (div_le_one hm).mpr (by linarith [le_max_left a b])
+    linarith
+
+/-- **Anisotropic threshold** (DKLP §5.3). Write `a = 2 √(p (1 - p))`, `b = 2 √(q (1 - q))`.
+If `3a + b + 5ab < 1`, there are `ρ < 1` and `K`, depending only on `p` and `q`, such that
+minimum-weight decoding of `T` noisy rounds of the `L × L` toric code fails with probability
+at most `K T L² ρ ^ (L - 1)`. Explicitly `ρ = 1 - D / (1 + max a b)` and
+`K = 2 (2a (1 + b) + b (1 + a)) (1 + max a b) / D²` with `D = 1 - 3a - b - 5ab`. The
+condition is the Perron root of `[[3a, 2b], [4a, b]]` lying below one. -/
+theorem exists_anisotropic_threshold {p q : ℝ}
+    (hr : 3 * (2 * Real.sqrt (p * (1 - p))) + 2 * Real.sqrt (q * (1 - q)) +
+      5 * (2 * Real.sqrt (p * (1 - p))) * (2 * Real.sqrt (q * (1 - q))) < 1) :
+    ∃ ρ K : ℝ, ρ < 1 ∧ ∀ (L T : ℕ) (w : Finset (Location L T) → ℝ),
+      IsLocalStochastic w (Sum.elim (fun _ => p) (fun _ => q)) → 2 ≤ L →
+      ∀ (cut : Site L) (h v : ℕ) (r : ℝ), 1 ≤ r → p * r ^ (2 * h) = 1 - p →
+        q * r ^ (2 * v) = 1 - q →
+        ∑ F with logicalFailure cut h v F, w F ≤ K * T * L ^ 2 * ρ ^ (L - 1) := by
+  set a := 2 * Real.sqrt (p * (1 - p))
+  set b := 2 * Real.sqrt (q * (1 - q))
+  have ha : 0 ≤ a := by positivity
+  have hb : 0 ≤ b := by positivity
+  set D := 1 - 3 * a - b - 5 * a * b with hDdef
+  have hD : 0 < D := by linarith
+  have hD1 : D ≤ 1 := by nlinarith
+  set m := max a b
+  have hm : 0 < 1 + m := by positivity
+  have hρ : 1 - D / (1 + m) < 1 := by
+    have : 0 < D / (1 + m) := div_pos hD hm
+    linarith
+  refine ⟨1 - D / (1 + m), 2 * (2 * a * (1 + b) + b * (1 + a)) * (1 + m) / D ^ 2, hρ,
+    fun L T w noise hL cut h v r hr1 oh ov => ?_⟩
+  obtain ⟨c₁, c₂⟩ := stepCertificate_explicit ha hD
+  have hxh : 1 ≤ (1 + b) / D := (one_le_div hD).mpr (by linarith)
+  have hxv : 1 ≤ (1 + a) / D := (one_le_div hD).mpr (by linarith)
+  refine (prob_logicalFailure_le_anisotropic noise hL cut h v hr1 oh ov hxh hxv hρ
+    c₁ c₂).trans
+    (le_of_eq ?_)
+  have hsub : 1 - (1 - D / (1 + m)) = D / (1 + m) := by ring
+  rw [hsub]
+  field_simp
+  simp only [a, b]
+  ring
 
 end Toric.Spacetime
