@@ -489,6 +489,7 @@ import FTQCLean.FT.Tower.Propagation
 import FTQCLean.FT.Tower.Rectangles
 import FTQCLean.FT.Tower.Reduction
 import FTQCLean.FT.Tower.Reflect.Num
+import FTQCLean.FT.Tower.Reflect.Tableau
 import FTQCLean.FT.Tower.SingleFault
 import FTQCLean.FT.Tower.Steane.Code
 import FTQCLean.FT.Tower.Steane.EC

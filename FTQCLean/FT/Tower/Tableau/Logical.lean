@@ -269,6 +269,54 @@ theorem exists_junk_of_cert (P : Frag Q) (a : J ↪ Q) (E : Matrix (Q → F2) (R
     simp [junkMat]
 
 
+/-- An element of a final tableau is *usable* for slices along the ancillas `a` if it acts
+trivially on the ancillas and belongs to the tableau run, or if it is a diagonal operator
+supported on the ancillas with phase `1` and no sign positions. -/
+def Usable (P : Frag Q) (a : J ↪ Q) (S : List (SPauli (Q ⊕ R))) (e : SPauli (Q ⊕ R)) : Prop :=
+  (e ∈ run (fragCirc P R) 0 S ∧ (∀ j, e.p.x (.inl (a j)) = 0) ∧ ∀ j, e.p.z (.inl (a j)) = 0) ∨
+    (e.p.x = 0 ∧ e.p.phase = 0 ∧ e.r = [] ∧ ∀ q, (∀ j, Sum.inl (a j) ≠ q) → e.p.z q = 0)
+
+theorem Usable.fixes_slice {P : Frag Q} {a : J ↪ Q} {S : List (SPauli (Q ⊕ R))}
+    {e : SPauli (Q ⊕ R)} (he : Usable P a S e) (t : P.Loc → F2) (E : Matrix (Q → F2) (R → F2) ℂ)
+    (hE : ∀ e ∈ S, e.Fixes (posRec P t) (vec E)) (α : J → F2) :
+    e.Fixes (posRec P t) (slice (a.trans Function.Embedding.inl) α (vec (P.locOp t * E))) := by
+  rcases he with ⟨hrun, hx, hz⟩ | ⟨hx, hph, hr, hz⟩
+  · exact (frag_sound P t S E hE e hrun).slice _ hx hz α
+  · exact SPauli.fixes_slice_diag _ hx hph hr (fun q hq => hz q hq) _ α _
+
+/-- **A certificate of factorization from the tableau run**: diagonal operators `dg` and
+translations `tr` that are usable for slices, in echelon form with readers `rd`, fixing the Choi
+vector of the output `W` at the record, with a base configuration at which `W` does not
+vanish. Every hypothesis but `hW` and `hc` is about the Pauli parts of the final tableau, a finite
+check on the mirrored run (`Reflect.decP_runM`). -/
+theorem factorCert_of_run {r s : ℕ} (P : Frag Q) (a : J ↪ Q) (S : List (SPauli (Q ⊕ R)))
+    (E W : Matrix (Q → F2) (R → F2) ℂ) (t : P.Loc → F2)
+    (hE : ∀ e ∈ S, e.Fixes (posRec P t) (vec E))
+    (dg : Fin r → SPauli (Q ⊕ R)) (av : Fin r → F2) (tr : Fin s → SPauli (Q ⊕ R))
+    (rd : Fin s → Q ⊕ R → F2)
+    (hdu : ∀ i, Usable P a S (dg i)) (htu : ∀ j, Usable P a S (tr j))
+    (hdx : ∀ i, (dg i).p.x = 0) (hda : ∀ i, (dg i).p.phase = 2 * ((av i).val : ZMod 4))
+    (hcx : ∀ j k, rd j ⬝ᵥ (tr k).p.x = if j = k then 1 else 0)
+    (hzx : ∀ i j, (dg i).p.z ⬝ᵥ (tr j).p.x = 0)
+    (α : Q ⊕ R → Fin r → F2) (β : Q ⊕ R → Fin s → F2)
+    (hspan : ∀ q q', (∑ i, α q i * (dg i).p.z q') + ∑ j, β q j * rd j q' =
+      if q' = q then 1 else 0)
+    (hW : (∀ i, (dg i).Fixes (posRec P t) (vec W)) ∧ ∀ j, (tr j).Fixes (posRec P t) (vec W))
+    (c : Q ⊕ R → F2) (hc : (∀ i, (dg i).p.z ⬝ᵥ c = av i + sgnBit (dg i).r (posRec P t)) ∧
+      (∀ j, rd j ⬝ᵥ c = 0) ∧ vec W c ≠ 0) :
+    Nonempty (FactorCert a (P.locOp t * E) W) :=
+  ⟨{ r := r
+     s := s
+     D := SPauli.stabData dg av tr rd (posRec P t)
+     c := c
+     isEchelon := SPauli.isEchelon_stabData dg av tr rd _ hcx hzx α β hspan
+     fixes_W := SPauli.fixes_stabData dg av tr rd hdx hda hW.1 hW.2
+     fixes_slice := fun α' => SPauli.fixes_stabData dg av tr rd hdx hda
+       (fun i => (hdu i).fixes_slice t E hE α') (fun j => (htu j).fixes_slice t E hE α')
+     z_c := hc.1
+     c_c := hc.2.1
+     W_c := hc.2.2 }⟩
+
 /-- The **generic junk state** of a fragment `P` on the input `E` with outputs `W t`: the ratio
 `tabJunk` at the base configuration of a chosen certificate of factorization, and `0` at a record
 without certificate. -/
