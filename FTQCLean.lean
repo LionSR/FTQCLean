@@ -85,6 +85,8 @@ import FTQCLean.FT.AharonovBenOr.PolynomialErasure
 import FTQCLean.FT.AharonovBenOr.PolynomialFeedbackCircuit
 import FTQCLean.FT.AharonovBenOr.CoordinateRecovery
 import FTQCLean.FT.AharonovBenOr.RepeatedExtraction
+import FTQCLean.FT.AharonovBenOr.PrivateFlagControl
+import FTQCLean.FT.AharonovBenOr.PrivateFlagFaults
 import FTQCLean.FT.AharonovBenOr.PrivateReports
 import FTQCLean.FT.AharonovBenOr.PolynomialFourierDual
 import FTQCLean.FT.AharonovBenOr.PolynomialSyndromeCircuit
