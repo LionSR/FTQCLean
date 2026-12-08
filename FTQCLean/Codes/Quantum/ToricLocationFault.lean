@@ -271,7 +271,7 @@ private theorem oneEach_zero (hL : 2 ≤ L) : OneEach (0 : Edge L → F2) := by
   have : NeZero L := ⟨by omega⟩
   exact ⟨(0,0), (0,0), 0, 0, by simp⟩
 
-private theorem oneEach_single (e : Edge L) (b : F2) : OneEach (Pi.single e b) := by
+theorem oneEach_single (e : Edge L) (b : F2) : OneEach (Pi.single e b) := by
   cases e with
   | inl i => exact ⟨i, i, b, 0, by simp⟩
   | inr j => exact ⟨j, j, 0, b, by simp⟩
@@ -441,5 +441,68 @@ theorem finalIdle_component (s : Sector) (e : Edge L) (Q : Pauli Unit) :
     s.component (Fault.finalIdle e Q).insert.output = Pi.single e (s.component Q ()) := by
   change s.component (sitePauli e Q * dataPauli (quiet L).finalFrame) = _
   rw [quiet_frame, show dataPauli (1 : Pauli (Wire L)) = 1 from rfl, mul_one, component_site]
+
+/-- Keep the indicated binary Pauli component and drop its irrelevant phase. -/
+def Sector.projectPauli {ι : Type} (s : Sector) (P : Pauli ι) : Pauli ι :=
+  match s with | .x => Pauli.ofX P.x | .z => Pauli.ofZ P.z
+
+/-- Only face measurements can be flipped in the X-only circuit; only stars
+in the Z-only circuit. -/
+def Sector.keepRead (s : Sector) (a : Anc L) (b : F2) : F2 :=
+  match s, a with
+  | .x, .inr _ | .z, .inl _ => b
+  | _, _ => 0
+
+def Insertions.project (s : Sector) (h : Insertions L) : Insertions L :=
+  ⟨s.projectPauli h.prepared, fun d => s.projectPauli (h.afterCnot d),
+   fun a => s.keepRead a (h.readError a), s.projectPauli h.outputIdle⟩
+
+/-- Project both outputs of every CNOT at the same physical slot. Inert
+projected labels are permitted and still cost at most the original history. -/
+def Fault.project (s : Sector) : Fault L → Fault L
+  | .prep w Q => .prep w (s.projectPauli Q)
+  | .cnot d a Q => .cnot d a (s.projectPauli Q)
+  | .read a b => .read a (s.keepRead a b)
+  | .readIdle e Q => .readIdle e (s.projectPauli Q)
+  | .finalIdle e Q => .finalIdle e (s.projectPauli Q)
+
+@[simp] theorem Fault.slot_project (s : Sector) (f : Fault L) :
+    (f.project s).slot = f.slot := by cases f <;> rfl
+
+@[simp] theorem projectPauli_one {ι : Type} (s : Sector) :
+    s.projectPauli (1 : Pauli ι) = 1 := by cases s <;> rfl
+
+private theorem project_site {ι : Type} [DecidableEq ι] (s : Sector) (i : ι) (Q : Pauli Unit) :
+    sitePauli i (s.projectPauli Q) = s.projectPauli (sitePauli i Q) := by
+  cases s <;> apply GenPauli.ext_iff.mpr <;> simp [sitePauli, Sector.projectPauli]
+
+private theorem project_cell (s : Sector) (d : Direction) (a : Anc L) (Q : Pauli Bool) :
+    cellPauli d a (s.projectPauli Q) = s.projectPauli (cellPauli d a Q) := by
+  have hz (a : Anc L) (e : Edge L) : seed a e 0 0 = 0 := by
+    funext w
+    cases w <;> simp [seed]
+  cases s <;> apply GenPauli.ext_iff.mpr <;> simp [cellPauli, Sector.projectPauli, hz]
+
+theorem Fault.insert_project (s : Sector) (f : Fault L) :
+    (f.project s).insert = f.insert.project s := by
+  have hz : (fun a : Anc L => s.keepRead a 0) = 0 := by
+    funext a
+    cases s <;> cases a <;> rfl
+  cases f with
+  | prep w Q | readIdle w Q | finalIdle w Q =>
+    simp [project, insert, quiet, Insertions.project, project_site, hz]
+  | cnot d a Q =>
+    simp only [project, insert, Insertions.project, quiet, projectPauli_one, Pi.zero_apply, hz,
+      project_cell, Insertions.mk.injEq, true_and, and_true]
+    funext j
+    by_cases h : j = d <;> simp [h]
+  | read a b =>
+    simp only [project, insert, quiet, Insertions.project, projectPauli_one, Insertions.mk.injEq,
+      true_and, and_true]
+    funext v
+    by_cases h : v = a
+    · subst v
+      simp
+    · cases s <;> cases v <;> simp [Pi.single_eq_of_ne h, Sector.keepRead]
 
 end Toric.Extraction
