@@ -524,7 +524,7 @@ theorem rowMat_ancillaRowOf_mulVec_eq_zero (HA : Matrix rA mA F2) (HB : Matrix r
     have hj := congrFun hB1 j
     simp only [Matrix.mulVec, dotProduct, Pi.one_apply, mul_one, Pi.zero_apply] at hj
     simp only [Matrix.mul_apply, Matrix.transpose_apply, Fintype.sum_sum_type, rowMat,
-      Matrix.of_apply, ancillaRowOf, reduceCtorEq, if_false, zero_mul, Finset.sum_const_zero,
+      Matrix.of_apply, ancillaRowOf, reduceCtorEq, ite_false, zero_mul, Finset.sum_const_zero,
       add_zero, Fintype.sum_prod_type, Option.some.injEq, hgpHX_apply_inl, Matrix.zero_apply]
     by_cases ha : a' = a
     · subst ha
@@ -532,7 +532,8 @@ theorem rowMat_ancillaRowOf_mulVec_eq_zero (HA : Matrix rA mA F2) (HB : Matrix r
     · refine Finset.sum_eq_zero fun b _ => Finset.sum_eq_zero fun a'' _ => ?_
       by_cases h : a'' = a
       · subst h; simp [ha]
-      · simp [Ne.symm h]
+      · simp only [h, if_neg, not_false_eq_true, ite_false]
+        split_ifs <;> simp_all
   rw [h0, Matrix.zero_mulVec]
 
 /-- The column `ℓ` of the ancilla patch as a pushed-forward all-ones vector: `X̄_C = e_ℓ ⊗ 𝟏`. -/
@@ -636,6 +637,7 @@ theorem dressedDistGE_hgpSurgery (HX : Matrix ρX ι F2) (HZ : Matrix ρZ ι F2)
     (hdC : (CSSCode.hgp HB HA).ZDistGE d) :
     (surgeryCode (CSSCode.ofCheck HX HZ h) (CSSCode.hgp HB HA) e
       (fun i => (Sum.inl (ℓ, i) : (mB × mA) ⊕ (rB × rA))) HA zA).DressedDistGE d := by
+  have : Nonempty mB := ⟨ℓ⟩
   have hpx : pushMat e *ᵥ 1 = x := by
     funext q; rw [hx q]; simp [Matrix.mulVec, dotProduct, pushMat]
   refine dressedDistGE_surgery (rowOf := ancillaRowOf)
