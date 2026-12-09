@@ -32,9 +32,9 @@ the decoder clears the syndrome, and its output differs from `e` by a `Z`-stabil
 condition `|e| < w₀`, that is `3 (1 + Δ_B) |e| < min(γ_A n_A, γ_B n_B)`, implies ours, so LTZ's
 Theorem 1 is the case `H₁ = H₂`.
 
-**Scope restriction (Z-errors, adversarial):** only `Z`-errors are stated (`X`-errors follow by
-exchanging the two factors), and neither the running time nor the local stochastic analysis of
-Fawzi–Grospellier–Leverrier is formalized; recorded in
+**Scope restriction (adversarial errors):** this file states `Z`-errors; `X`-errors are in
+`FTQCLean/Stabilizer/SmallSetFlipHGPDual.lean`. Neither the running time nor the local stochastic
+analysis of Fawzi–Grospellier–Leverrier is formalized; recorded in
 `docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section BE-17.
 
 **Proof** (LTZ, Appendices A–B). An error of weight at most `min(m₁, m₂)` with nonzero syndrome

@@ -41,11 +41,9 @@ All facts about the instances are finite checks against certificates proved gene
   with `60` edges, `k = 8`, `Z`-checks of weight `5`, `X`-checks of weight `4`, `d_Z ≤ 6`,
   `d_X ≤ 4`.
 
-**Scope restriction (distance lower bounds):** only the upper bounds `d_Z ≤ 8` and `d_X ≤ 4`
-of Fig. 5 are proved. The lower bounds (no homologically nontrivial loop of the graph shorter
-than `8`, none of the dual graph shorter than `4`) were checked by an exhaustive computer search
-during the formalization but are not formalized
-(`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, BE-13).
+Only the upper bounds `d_Z ≤ 8` and `d_X ≤ 4` of Fig. 5 are proved in this file; the matching
+lower bounds are proved in `FTQCLean/Codes/Quantum/HyperbolicSurfaceDistance.lean`
+(`KleinQuartic.zDistance_code`, `KleinQuartic.xDistance_code`).
 -/
 
 open Equiv Equiv.Perm Finset Matrix

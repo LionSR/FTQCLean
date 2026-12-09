@@ -758,8 +758,8 @@ theorem tvDist_born_le (hCSS : C.HX * C.HZᵀ = 0)
         (p / zhouThreshold (max (max c 3) (2 * w * c)) (r + 2 + r * K)) ^ ((d : ℝ) / 2) := by
   have hle : (r + 2 + r * K) * max (max c 3) (2 * w * c) ≤
       48 * max (max c 3) (2 * w * c) * (r + 2 + r * K) := by
-    rw [mul_comm (r + 2 + r * K), mul_assoc]
-    exact Nat.le_mul_of_pos_left _ (by norm_num : 0 < 48)
+    rw [mul_comm (r + 2 + r * K)]
+    exact Nat.mul_le_mul_right _ (Nat.le_mul_of_pos_left _ (by norm_num : 0 < 48))
   have h := L.tvDist_born_le_zhou (F.detPE π) (F.detOKE π hCSS) (F.outPE π) (t := 1)
     (c := max (max c 3) (2 * w * c)) (r := r + 2 + r * K)
     (le_max_of_le_left (le_max_of_le_right (by norm_num))) (by omega) hd one_pos
