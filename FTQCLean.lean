@@ -73,6 +73,7 @@ import FTQCLean.Clifford.Synthesis
 import FTQCLean.Clifford.Tableau
 import FTQCLean.Clifford.TableauSim
 import FTQCLean.Codes.CSSPermutationCNOT
+import FTQCLean.Codes.CSSPermutationCNOTCircuit
 import FTQCLean.Codes.Classical.DoubledRepetition
 import FTQCLean.Codes.Classical.Hamming743
 import FTQCLean.Codes.Classical.HammingGF4
@@ -977,6 +978,7 @@ import FTQCLean.Stabilizer.Hilbert.Sectors
 import FTQCLean.Stabilizer.Homological
 import FTQCLean.Stabilizer.InterleavedConcatenation
 import FTQCLean.Stabilizer.LCEquivalence
+import FTQCLean.Stabilizer.LiftedExpander
 import FTQCLean.Stabilizer.LocalComplementation
 import FTQCLean.Stabilizer.Logical
 import FTQCLean.Stabilizer.MBQC
