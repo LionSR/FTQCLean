@@ -132,6 +132,7 @@ import FTQCLean.FT.AharonovBenOr.RecoveryComplementaryFactory
 import FTQCLean.FT.AharonovBenOr.RecoveryComplementaryClock
 import FTQCLean.FT.AharonovBenOr.RecoveryComplementaryBirth
 import FTQCLean.FT.AharonovBenOr.RecoveryComplementaryAllocationWait
+import FTQCLean.FT.AharonovBenOr.RecoveryComplementaryHeldWait
 import FTQCLean.FT.AharonovBenOr.RecoveryTargetVerification
 import FTQCLean.FT.AharonovBenOr.FifthAcceptance
 import FTQCLean.FT.AharonovBenOr.PrivateReports

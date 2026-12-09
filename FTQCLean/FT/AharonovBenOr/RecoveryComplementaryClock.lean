@@ -272,7 +272,8 @@ private theorem located_wait [Nonempty I] (α : W) (ha : Function.Injective α)
   rw [funext hm, funext (RecoveryComplementaryEarly.ofOriginal_recompile p α ha h₀ e old g hg)]
   exact Fault.support p α ha h₀ e hk g ψ t
 
-private theorem refOut_clean_support (α : W) (ha : Function.Injective α)
+/-- An arbitrary operation on the retained early record preserves the clean selected ray. -/
+theorem refOut_clean_support (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin k ↪ I) (hk : k < Fintype.card I)
     (E : Matrix TRef TRef ℂ) (ψ : R → ℂ) (t : FactoryOutputRecord R I p) :
     SelectedSupport p (syndromeTarget (zeroLabelCode α h₀ k).toAddSubgroup)

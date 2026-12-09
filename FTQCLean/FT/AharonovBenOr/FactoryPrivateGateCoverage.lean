@@ -314,13 +314,10 @@ private theorem preCopy_bank (α : W) (ha : Function.Injective α) (h₀ : ∀ i
       using h
   exact ⟨.preCopy ⟨n, s, copy_idle p _ n s (preCopyWire p) hd⟩, rfl, rfl⟩
 
-private theorem finalCopy_bank (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (e : Fin d ↪ I) (n : Fin (PairedReplacement.visits I).length)
+private theorem finalCopy_bank {C D : Set W} (n : Fin (PairedReplacement.visits I).length)
     (s : RepeatedExtraction.Site (Bool × I) I)
-    (h : finalCopyWire p s ∉ ports p (operation p (occurrence p α ha h₀ e (.inr (.copy n))))) :
-    Describes p (D := (reedSolomon α (2 * d + 1) : Set W))
-      (C := (zeroLabelCode α h₀ d : Set W)) (.inr (.copy n)) (finalCopyWire p s) := by
-  rw [operation_occurrence] at h
+    (h : finalCopyWire p s ∉ ports p (Tick.label p (C := C) (D := D) (.inr (.copy n)))) :
+    Describes p (D := D) (C := C) (.inr (.copy n)) (finalCopyWire p s) := by
   have hd : finalCopyWire p s ≠ finalCopyWire p (none, (PairedReplacement.visits I)[n.val].2) ∧
       finalCopyWire p s ≠
         finalCopyWire p (some (PairedReplacement.visits I)[n.val].1,
@@ -328,6 +325,44 @@ private theorem finalCopy_bank (α : W) (ha : Function.Injective α) (h₀ : ∀
     simpa only [finalCopyWire, Tick.label, ports, Finset.mem_insert, Finset.mem_singleton, not_or]
       using h
   exact ⟨.finalCopy ⟨n, s, copy_idle p _ n s (finalCopyWire p) hd⟩, rfl, rfl⟩
+
+/-- The final local clock depends only on the physical live set and
+current gate, not on the algebraic choice of the paired predicate. -/
+theorem finalWait_of_inventory {C D : Set W} (t : FinalTick p C D) (w : Wire p I)
+    (hl : (Tick.stage p (.inr t)).Ready p w)
+    (hd : w ∉ ports p (Tick.label p (.inr t))) :
+    ∃ z : Wait p C D, z.tick p = .inr t ∧ z.wire p = w := by
+  rcases t with j | j
+  · cases w with
+    | word b i =>
+      fin_cases b
+      · exact ⟨.finalData (.copy j) false i, rfl, rfl⟩
+      · exact finalCopy_bank p j (none, (false, i)) hd
+      · exact finalCopy_bank p j (none, (true, i)) hd
+      · exact ⟨.finalRecord (.copy j) (.fourth i), rfl, rfl⟩
+      · exact ⟨.finalData (.copy j) true i, rfl, rfl⟩
+    | preliminary lane site => exact ⟨.finalRecord (.copy j) (.preliminary lane site), rfl, rfl⟩
+    | paired lane site =>
+      have hr : Schedule.isCopySite site = true := by
+        simpa [Tick.stage, ProgramStage.Ready] using hl
+      obtain ⟨a, rfl⟩ := raw_of_copySite hr
+      exact finalCopy_bank p j (some lane, a) hd
+    | scratch _ => exact hl.elim
+  · cases w with
+    | word b i =>
+      fin_cases b
+      · exact ⟨.finalData (.compiler j) false i, rfl, rfl⟩
+      · exact ⟨.finalProbe j (false, i), rfl, rfl⟩
+      · exact ⟨.finalProbe j (true, i), rfl, rfl⟩
+      · exact ⟨.finalRecord (.compiler j) (.fourth i), rfl, rfl⟩
+      · exact ⟨.finalData (.compiler j) true i, rfl, rfl⟩
+    | preliminary lane site =>
+      exact ⟨.finalRecord (.compiler j) (.preliminary lane site), rfl, rfl⟩
+    | paired lane site =>
+      have hdis := lane_idle p (j.activeGate p _ _) lane (j.activeLane p _ _) site
+        (fun a b => Wire.paired a b) hd
+      exact ⟨.finalCompiler ⟨j, lane, site, hdis⟩, rfl, rfl⟩
+    | scratch _ => exact hl.elim
 
 /-- Every live disjoint wire has an exact local descriptor in each
 copy and predicate stage. -/
@@ -366,37 +401,10 @@ theorem wait_complete (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i 
       exact ⟨.preCompiler ⟨j, lane, site, hdis⟩, rfl, rfl⟩
     | paired _ _ => simp [Tick.stage, ProgramStage.Ready] at hl
     | scratch _ => exact hl.elim
-  · cases w with
-    | word b i =>
-      fin_cases b
-      · exact ⟨.finalData (.copy j) false i, rfl, rfl⟩
-      · exact finalCopy_bank p α ha h₀ e j (none, (false, i)) hd
-      · exact finalCopy_bank p α ha h₀ e j (none, (true, i)) hd
-      · exact ⟨.finalRecord (.copy j) (.fourth i), rfl, rfl⟩
-      · exact ⟨.finalData (.copy j) true i, rfl, rfl⟩
-    | preliminary lane site => exact ⟨.finalRecord (.copy j) (.preliminary lane site), rfl, rfl⟩
-    | paired lane site =>
-      have hr : Schedule.isCopySite site = true := by
-        simpa [Tick.stage, ProgramStage.Ready] using hl
-      obtain ⟨a, rfl⟩ := raw_of_copySite hr
-      exact finalCopy_bank p α ha h₀ e j (some lane, a) hd
-    | scratch _ => exact hl.elim
-  · cases w with
-    | word b i =>
-      fin_cases b
-      · exact ⟨.finalData (.compiler j) false i, rfl, rfl⟩
-      · exact ⟨.finalProbe j (false, i), rfl, rfl⟩
-      · exact ⟨.finalProbe j (true, i), rfl, rfl⟩
-      · exact ⟨.finalRecord (.compiler j) (.fourth i), rfl, rfl⟩
-      · exact ⟨.finalData (.compiler j) true i, rfl, rfl⟩
-    | preliminary lane site =>
-      exact ⟨.finalRecord (.compiler j) (.preliminary lane site), rfl, rfl⟩
-    | paired lane site =>
-      rw [operation_occurrence] at hd
-      have hdis := lane_idle p (j.activeGate p _ _) lane (j.activeLane p _ _) site
-        (fun a b => Wire.paired a b) hd
-      exact ⟨.finalCompiler ⟨j, lane, site, hdis⟩, rfl, rfl⟩
-    | scratch _ => exact hl.elim
+  · exact finalWait_of_inventory p (.copy j) w hl
+      (by rwa [← operation_occurrence p α ha h₀ e (.inr (.copy j))])
+  · exact finalWait_of_inventory p (.compiler j) w hl
+      (by rwa [← operation_occurrence p α ha h₀ e (.inr (.compiler j))])
 
 /-- Global version of the reverse lift, preserving both position and wire. -/
 theorem wait_at_occurrence (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
@@ -431,7 +439,8 @@ local instance : DecidableEq (PairedReplacement.Output TR I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output TR I p) := inferInstance
 local instance : Fintype (TailOutput R I p) := inferInstance
 
-private noncomputable def finalCopyColumns (z : FactoryClockedIdle.FinalSlot p I) (K : DitOp) :
+/-- Native final-copy columns with a replacement at a disjoint resident slot. -/
+noncomputable def finalCopyColumns (z : FactoryClockedIdle.FinalSlot p I) (K : DitOp) :
     Matrix (In × Raw) In ℂ :=
   let E := ManyBody.placeAt (X := fun _ : RepeatedExtraction.Site (Bool × I) I => ZMod p)
     z.wire K

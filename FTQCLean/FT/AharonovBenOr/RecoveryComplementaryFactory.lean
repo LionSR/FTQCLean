@@ -343,6 +343,40 @@ theorem unreadFlag_wait_support (α : W) (ha : Function.Injective α)
   exact projectedGrid_support p (syndromeTarget (zeroLabelCode α h₀ k).toAddSubgroup) _ ψ
     (beforeReadout_scalar p α ha h₀ e hk ψ) _ K t
 
+/-- An operation on the complete unmeasured spectator factor changes
+only the scalar of the selected word in every fixed raw record. This
+also applies to a wait transported from before conditional selection. -/
+theorem heldOutput_support (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin k ↪ I) (hk : k < Fintype.card I)
+    (E : Matrix (PairedReplacement.Spectator TRef I p)
+      (PairedReplacement.Spectator TRef I p) ℂ)
+    (ψ : R → ℂ) (t : FactoryOutputRecord R I p) :
+    SelectedSupport p (syndromeTarget (zeroLabelCode α h₀ k).toAddSubgroup)
+      (branchSlice p (fun f => FactoryClockedIdle.heldOutputOp p E *
+        cleanBranch (R := R) p α ha h₀ e f) ψ t) := by
+  let S := syndromeTarget (zeroLabelCode α h₀ k).toAddSubgroup
+  let M := cleanBranch (R := R) p α ha h₀ e t.report *ᵥ ψ
+  let v := ((PairedReplacement.flags p t.bank, t.other), t.scratch)
+  let s := ((t.reference, t.probes), (PairedReplacement.splitFlags p t.bank).1)
+  have h := FactoryClockedIdle.heldOutput_factor p S M E v s (fun u => by
+    exact clean_selectedScalar p α ha h₀ e hk ψ ⟨t.report, u.1.1, t.other, u.1.2,
+      (PairedReplacement.splitFlags p).symm (u.2, v.1.1), t.scratch⟩)
+  obtain ⟨a, ha'⟩ := h
+  have he (x : W) : (FinalFactoryFault.registers p).symm ((x, v), s) =
+      selectedOutputRow p t.reference t.other t.probes t.bank t.scratch x := by
+    change selectedOutputRow p t.reference t.other t.probes
+      ((PairedReplacement.splitFlags p).symm (PairedReplacement.splitFlags p t.bank))
+      t.scratch x = _
+    rw [Equiv.symm_apply_apply]
+  unfold branchSlice
+  rw [← Matrix.mulVec_mulVec]
+  simp only [he] at ha'
+  change SelectedSupport p S (fun x =>
+    (FactoryClockedIdle.heldOutputOp p E *ᵥ M)
+      (selectedOutputRow p t.reference t.other t.probes t.bank t.scratch x))
+  rw [ha']
+  exact SelectedSupport.clean p S a
+
 /-- A wait on a retained site during the terminal segment. The
 chronological slot fixes which flag projections precede the wait. -/
 theorem retained_wait_support (α : W) (ha : Function.Injective α)
@@ -374,27 +408,7 @@ theorem retained_wait_support (α : W) (ha : Function.Injective α)
   | spare i => exact hgrid (.spare i) (i, some .target) rfl
   | scratch i => exact hgrid (.scratch i) (i, none) rfl
   | record w =>
-    let M := cleanBranch (R := R) p α ha h₀ e t.report *ᵥ ψ
-    let v := ((PairedReplacement.flags p t.bank, t.other), t.scratch)
-    let s := ((t.reference, t.probes), (PairedReplacement.splitFlags p t.bank).1)
-    have h := FactoryClockedIdle.heldOutput_factor p S M (w.op p K) v s (fun u => by
-      exact clean_selectedScalar p α ha h₀ e hk ψ ⟨t.report, u.1.1, t.other, u.1.2,
-        (PairedReplacement.splitFlags p).symm (u.2, v.1.1), t.scratch⟩)
-    obtain ⟨a, ha'⟩ := h
-    have he (x : W) : (FinalFactoryFault.registers p).symm ((x, v), s) =
-        selectedOutputRow p t.reference t.other t.probes t.bank t.scratch x := by
-      change selectedOutputRow p t.reference t.other t.probes
-        ((PairedReplacement.splitFlags p).symm (PairedReplacement.splitFlags p t.bank))
-        t.scratch x = _
-      rw [Equiv.symm_apply_apply]
-    unfold branchSlice
-    rw [← Matrix.mulVec_mulVec]
-    simp only [he] at ha'
-    change SelectedSupport p S (fun x =>
-      (FactoryClockedIdle.heldOutputOp p (w.op p K) *ᵥ M)
-        (selectedOutputRow p t.reference t.other t.probes t.bank t.scratch x))
-    rw [ha']
-    exact SelectedSupport.clean p S a
+    exact heldOutput_support p α ha h₀ e hk (w.op p K) ψ t
 
 /-- The fixed-record operator for a genuinely live terminal wait. -/
 noncomputable def terminalWaitBranch (α : W) (ha : Function.Injective α)
