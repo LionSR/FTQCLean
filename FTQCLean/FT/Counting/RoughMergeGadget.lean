@@ -262,9 +262,9 @@ theorem IsMergeXX.witnessed {R : Finset Loc} {E : Ω → Prop} {d Δ : ℕ} {c p
   refine walkBound_le_uniformBound (by positivity) ?_ (by norm_num) h5 (by omega) hd hr
   have h6 : (Fintype.card (Lab (RoughQubit (d - 1)) (Fin (d - 1 + 1)) (Old (d - 1)) (d - 1)) : ℝ)
       ≤ 6 * (d : ℝ) ^ 3 := by
-    have := card_lab_le (d - 1)
-    rw [Nat.sub_add_cancel hd] at this
-    exact_mod_cast this
+    have e : ((d - 1 + 1 : ℕ) : ℝ) = d := by rw [Nat.sub_add_cancel hd]
+    calc _ ≤ ((6 * (d - 1 + 1) ^ 3 : ℕ) : ℝ) := by exact_mod_cast card_lab_le (d - 1)
+      _ = 6 * (d : ℝ) ^ 3 := by rw [Nat.cast_mul, Nat.cast_pow, e]; norm_num
   calc 2 * (Fintype.card (Lab (RoughQubit (d - 1)) (Fin (d - 1 + 1)) (Old (d - 1)) (d - 1)) : ℝ)
       ≤ 12 * (d : ℝ) ^ 3 := by linarith
     _ ≤ c * (d : ℝ) ^ 3 := by gcongr
