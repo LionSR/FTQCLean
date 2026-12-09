@@ -39,7 +39,8 @@ The `X` part is the same statement on the dual graph; no file instantiates the d
 | Theorem 1/2, peeling finds `A`, independently of the leaf order; peeling completes | **done** | `Peeling.Run.correct`, `Peeling.Run.eq_of_isForest`, `Peeling.exists_isLeaf` (progress, by a rank count), `Peeling.exists_run`, `Peeling.peeling_decoder` |
 | Theorem 1/2, maximum likelihood | **done** | `Peeling.peeling_isML` (`FTQCLean/Binary/PeelingML.lean`) |
 | Theorem 1/2, linear running time | **excluded** | no cost model; the source's argument is informal |
-| Instance on the surface codes of the library (`BoundedSurface.Cellulation`, toric codes), `X` part on the dual | **open** | — |
+| Instance on the toric code, `Z` part | **done** | `Toric.relBd_toricEnds` (the graph's relative boundary is `Toric.boundary`), `Toric.toric_peeling_isML` (`FTQCLean/Codes/Quantum/ToricErasure.lean`) |
+| Instance on `BoundedSurface.Cellulation` (open boundaries), `X` part on the dual | **open** | — |
 
 ## DN, arXiv:1709.06218v3
 
@@ -50,7 +51,7 @@ The `X` part is the same statement on the dual graph; no file instantiates the d
 | Algorithm 1: odd clusters grow by half-edges, fusion, stop when no odd cluster | **done** | `UnionFind.halfGraph`, `IsOdd`, `grow`, `finalHalves`, `ufErasure` (`FTQCLean/Binary/UnionFind.lean`). Clusters meeting an open vertex do not grow: the source does not state a boundary rule |
 | Algorithm 1: the growth stops with no odd cluster | **done** | `UnionFind.not_isOdd_of_grow_eq` (an odd cluster always has a half-edge to grow), `not_isOdd_finalHalves`, `grow_finalHalves` (fixed point after `2|E|` rounds) |
 | Algorithm 1, step 8: peeling returns a consistent correction | **done** | `UnionFind.realisable_ufErasure`, `UnionFind.uf_consistent` |
-| Theorem 1, `t + 2s < d`, case `s = 0` (`t < d` erasures) | **done** | `UnionFind.uf_corrects_erasure`; `d` enters by its meaning (every relative cycle of weight `< d` is a stabilizer) |
+| Theorem 1, `t + 2s < d`, case `s = 0` (`t < d` erasures) | **done** | `UnionFind.uf_corrects_erasure`; `d` enters by its meaning (every relative cycle of weight `< d` is a stabilizer). Toric instance with `d = L`: `Toric.toric_uf_corrects_erasure` |
 | Theorem 1, `t + 2s < d`, case `s > 0` | **open** | Reduced to a statement on the grown erasure: `UnionFind.uf_corrects_of`. The printed proof has a gap: `docs/paper-gaps/dn_cluster_diameter.tex` |
 | "after at most `2s` rounds of growth" | **open** | not needed for consistency; the fixed point is reached after at most `2|E|` rounds |
 | Algorithm 2, Union–Find data structure, `O(n α(n))` | **excluded** | complexity, no cost model |

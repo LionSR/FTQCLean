@@ -5,6 +5,7 @@ import FTQCLean.Binary.PeelingML
 import FTQCLean.Binary.ErasureML
 import FTQCLean.Binary.ClusterParity
 import FTQCLean.Binary.UnionFind
+import FTQCLean.Codes.Quantum.ToricErasure
 import FTQCLean.Cert.Checker
 import FTQCLean.Circuit.BornMarginal
 import FTQCLean.Circuit.DecodedTraceReadout
