@@ -31,14 +31,13 @@ inserted in these identities.
 
 \paragraph{Clock and scope.}
 The raw and workspace allocation prefixes retain their original
-positions and physical live sets. A reverse lift finds the original raw or workspace allocation tick
-from an arbitrary master-list index in those intervals, with the
-original wire and one branch witness for all subsequent joint output
-records. The generic probe rule also transports a held original
-probe at a supplied paired arithmetic tick. Global final copy and
-arithmetic dispatch still need to be attached to the recompiled
-clock and checked as a single theorem. Separate clocks handle
-scratch initialization, selection and terminal measurement.
+positions and physical live sets. In final arithmetic, each
+position is computed from its lane and local index against the
+recompiled predicate, without identifying gates by label. The
+reverse lifts cover both allocation intervals and every final copy
+or predicate position, with the original wire and one descriptor
+for all input vectors and joint output records. Separate clocks
+handle scratch initialization, selection and terminal measurement.
 Joint faults across clocks and full mixed-state recovery and
 concatenated level reduction of Section 7.5 remain open. Nothing here
 asserts a threshold for the published gadget.
