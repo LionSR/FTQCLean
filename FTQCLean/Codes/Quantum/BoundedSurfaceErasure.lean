@@ -29,8 +29,12 @@ therefore `R`, and the syndrome of a `Z` error is its relative boundary with `O 
   surface code with boundaries: the union-find decoder corrects every `Z` error inside an
   erasure of fewer than `d_Z` edges.
 
-The `X` part is the same statement for the dual cellulation, `K.dual.code S R`, which is the
-original code with `X` and `Z` exchanged (`Cellulation.code_dual`).
+* `surface_peeling_isML_X`, `surface_uf_corrects_erasure_X`: the `X` part, from the dual
+  cellulation `K.dual.code S R`, which is the original code with `X` and `Z` exchanged
+  (`Cellulation.code_dual`): the syndrome of an `X` error is its relative boundary in the graph
+  `K.sides`, with the smooth boundaries `S` open.
+* `surface_peeling_isML_pauli`, `surface_uf_corrects_pauli_erasure`: the two parts together, for
+  Pauli errors `(x, z)` supported in the erasure.
 
 Sources: N. Delfosse and G. Zémor, arXiv:1703.01517v1, Algorithm 2, Theorem 2; N. Delfosse and
 N. H. Nickerson, arXiv:1709.06218v3, Theorem 1; Gottesman (2026 draft), §17.1.4.
@@ -112,5 +116,98 @@ theorem surface_uf_corrects_erasure [DecidableEq E] {d : ℕ}
   have hD := CSSCode.le_zDistance_iff.mp hd
   exact UnionFind.uf_corrects_erasure
     (fun w hw0 hw => hD w ((K.mem_C_X_dual_iff_relBd R S w).2 hw0) hw) hz ht hF hs hrun
+
+/-! ### The `X` part and Pauli errors, through the dual cellulation -/
+
+/-- **Theorem 2 of Delfosse–Zémor for surface codes with boundaries, `X` part.** The syndrome
+of an `X` error is its relative boundary in the dual cellulation (edges join the faces on their
+two sides), the smooth boundaries `S` being the open vertices. Peeling a spanning relative
+forest of the erasure in that graph is a maximum-likelihood erasure decoder for `X` errors. -/
+theorem surface_peeling_isML_X [DecidableEq E] {ε F₀ : Finset E}
+    (hF : IsForest K.sides (· ∈ S) F₀) (hs : Spans K.sides (· ∈ S) ε F₀)
+    {D₀ : (F → F2) → (E → F2)}
+    (hD₀ : ∀ σ ∈ ErasureML.realised (supp ε).toAddSubgroup
+        (relBd K.sides (· ∈ S)).toAddMonoidHom,
+      ∃ σ', Run K.sides (· ∈ S) (F₀, σ, 0) (∅, σ', D₀ σ))
+    (D : (F → F2) → (E → F2)) :
+    ErasureML.success (supp ε).toAddSubgroup (K.code R S).C_X.toAddSubgroup
+      (relBd K.sides (· ∈ S)).toAddMonoidHom D ≤
+    ErasureML.success (supp ε).toAddSubgroup (K.code R S).C_X.toAddSubgroup
+      (relBd K.sides (· ∈ S)).toAddMonoidHom D₀ :=
+  K.dual.surface_peeling_isML S R hF hs hD₀ D
+
+/-- The syndrome map of Pauli errors `(x, z)` on a surface code with boundaries: the relative
+boundary of `x` in the dual cellulation (open vertices `S`) and of `z` in the cellulation (open
+vertices `R`). -/
+noncomputable def pauliSyndrome :
+    (E → F2) × (E → F2) →+ (F → F2) × (V → F2) :=
+  (relBd K.sides (· ∈ S)).toAddMonoidHom.prodMap (relBd K.ends (· ∈ R)).toAddMonoidHom
+
+/-- **Theorem 2 of Delfosse–Zémor for surface codes with boundaries, Pauli errors.** Peeling the
+`X` syndrome on a spanning relative forest `Fx` of the erasure in the dual cellulation and the
+`Z` syndrome on a spanning relative forest `Fz` in the cellulation succeeds, up to stabilizers, on
+at least as many Pauli errors `(x, z)` supported in the erasure as any decoder: under uniformly
+random Pauli errors on the erasure it is a maximum-likelihood decoder. -/
+theorem surface_peeling_isML_pauli [DecidableEq E] {ε Fx Fz : Finset E}
+    (hFx : IsForest K.sides (· ∈ S) Fx) (hsx : Spans K.sides (· ∈ S) ε Fx)
+    (hFz : IsForest K.ends (· ∈ R) Fz) (hsz : Spans K.ends (· ∈ R) ε Fz)
+    {Dx : (F → F2) → (E → F2)} {Dz : (V → F2) → (E → F2)}
+    (hDx : ∀ σ, ∃ σ', Run K.sides (· ∈ S) (Fx, σ, 0) (∅, σ', Dx σ))
+    (hDz : ∀ σ, ∃ σ', Run K.ends (· ∈ R) (Fz, σ, 0) (∅, σ', Dz σ))
+    (D : (F → F2) × (V → F2) → (E → F2) × (E → F2)) :
+    ErasureML.success ((supp ε).toAddSubgroup.prod (supp ε).toAddSubgroup)
+      ((K.code R S).C_X.toAddSubgroup.prod (K.code R S).C_Z.toAddSubgroup)
+      (K.pauliSyndrome R S) D ≤
+    ErasureML.success ((supp ε).toAddSubgroup.prod (supp ε).toAddSubgroup)
+      ((K.code R S).C_X.toAddSubgroup.prod (K.code R S).C_Z.toAddSubgroup)
+      (K.pauliSyndrome R S) (fun σ => (Dx σ.1, Dz σ.2)) := by
+  classical
+  refine ErasureML.success_le_success ?_ (fun σ hσ => ?_) D
+  · intro xz hxz
+    rw [AddSubgroup.mem_prod] at hxz
+    exact Prod.ext (K.dual.C_Z_le_ker S R hxz.1) (K.C_Z_le_ker R S hxz.2)
+  · unfold ErasureML.realised at hσ
+    obtain ⟨⟨x, z⟩, hxz, rfl⟩ := Finset.mem_image.1 hσ
+    have hxz : x ∈ supp ε ∧ z ∈ supp ε := by simpa [AddSubgroup.mem_prod] using hxz
+    obtain ⟨σx, hrx⟩ := hDx (relBd K.sides (· ∈ S) x)
+    obtain ⟨σz, hrz⟩ := hDz (relBd K.ends (· ∈ R) z)
+    obtain ⟨-, hAx, hσx⟩ := (peeling_decoder hFx hsx hxz.1).2.1 σx _ hrx
+    obtain ⟨-, hAz, hσz⟩ := (peeling_decoder hFz hsz hxz.2).2.1 σz _ hrz
+    exact ⟨AddSubgroup.mem_prod.2 ⟨hAx, hAz⟩, Prod.ext hσx hσz⟩
+
+/-- **Theorem 1 of Delfosse–Nickerson with `s = 0` for surface codes with boundaries, `X`
+part.** If the `X` error `x` lies inside an erasure `ε` with fewer than `d` edges, where
+`d ≤ d_X`, union-find on the dual cellulation corrects it. -/
+theorem surface_uf_corrects_erasure_X [DecidableEq E] {d : ℕ}
+    (hd : (d : ℕ∞) ≤ (K.code R S).xDistance) {x : E → F2} {ε F₀ : Finset E}
+    (hx : x ∈ supp ε) (ht : ε.card < d)
+    (hF : IsForest K.sides (· ∈ S) F₀)
+    (hs : Spans K.sides (· ∈ S)
+      (UnionFind.ufErasure K.sides (· ∈ S) (relBd K.sides (· ∈ S) x) ε) F₀)
+    {σ' : F → F2} {C : E → F2}
+    (hrun : Run K.sides (· ∈ S) (F₀, relBd K.sides (· ∈ S) x, 0) (∅, σ', C)) :
+    x + C ∈ (K.code R S).C_X :=
+  K.dual.surface_uf_corrects_erasure S R hd hx ht hF hs hrun
+
+/-- **Theorem 1 of Delfosse–Nickerson with `s = 0` for surface codes with boundaries, Pauli
+errors.** If both parts of a Pauli error lie inside an erasure with fewer than `d` edges, where
+`d` is at most the distance, union-find on the dual cellulation and on the cellulation corrects
+it up to stabilizers. -/
+theorem surface_uf_corrects_pauli_erasure [DecidableEq E] {d : ℕ}
+    (hd : (d : ℕ∞) ≤ (K.code R S).toStabCode.distance) {x z : E → F2} {ε Fx Fz : Finset E}
+    (hx : x ∈ supp ε) (hz : z ∈ supp ε) (ht : ε.card < d)
+    (hFx : IsForest K.sides (· ∈ S) Fx)
+    (hsx : Spans K.sides (· ∈ S)
+      (UnionFind.ufErasure K.sides (· ∈ S) (relBd K.sides (· ∈ S) x) ε) Fx)
+    (hFz : IsForest K.ends (· ∈ R) Fz)
+    (hsz : Spans K.ends (· ∈ R)
+      (UnionFind.ufErasure K.ends (· ∈ R) (relBd K.ends (· ∈ R) z) ε) Fz)
+    {σx : F → F2} {σz : V → F2} {Cx Cz : E → F2}
+    (hrx : Run K.sides (· ∈ S) (Fx, relBd K.sides (· ∈ S) x, 0) (∅, σx, Cx))
+    (hrz : Run K.ends (· ∈ R) (Fz, relBd K.ends (· ∈ R) z, 0) (∅, σz, Cz)) :
+    x + Cx ∈ (K.code R S).C_X ∧ z + Cz ∈ (K.code R S).C_Z := by
+  rw [CSSCode.distance_toStabCode] at hd
+  exact ⟨K.surface_uf_corrects_erasure_X R S (hd.trans (min_le_left _ _)) hx ht hFx hsx hrx,
+    K.surface_uf_corrects_erasure R S (hd.trans (min_le_right _ _)) hz ht hFz hsz hrz⟩
 
 end BoundedSurface.Cellulation
