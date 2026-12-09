@@ -12,7 +12,7 @@
 
 This note collects the errors of the review \cite{BE21} that bear on the statements formalized
 in units BE-1 to BE-12 of \texttt{docs/coverage/breuckmann\_eberhardt.md}. The labels E1, E2,
-E4, E7, E9, E10, E11, E13 and E18 are those of the ledger; line numbers refer to
+E4, E5, E7, E9, E10, E11, E13 and E18 are those of the ledger; line numbers refer to
 \texttt{main.tex} of the arXiv
 source of version~2. Each deviation is a local fix: the formalized statement is the corrected
 one, and the argument of the review (or of its primary source) proves it. The exception is
@@ -71,6 +71,21 @@ convention $\partial^v : E_{p,q} \to E_{p,q-1}$ (L929), $\partial^v = \mathrm{id
 \partial^D$ and $\partial^h = \partial^C \otimes \mathrm{id}_D$. Over $\mathbb{F}_2$ no signs
 are needed, and $\mathrm{Tot}(C \boxtimes D) = C \otimes D$.
 \paragraph{Lean.} \leanid{DoubleComplex.boxTensor}, \leanid{DoubleComplex.totBoxTensorEquiv}.
+
+\section*{E5: distance balancing (\S4.1, L510)}
+\paragraph{Printed.} A quantum $[[n, k, d_X, d_Z]]$ code with $r_X$ $X$-checks tensored with a
+classical $[m, l, d]$ code with $r$ checks is an $[[nm + r_Xr, kl, d_X, d_Zd]]$ code.
+\paragraph{Correct.} The qubit count $nm + r_Xr$ fixes the qubits $C_1 \otimes \mathbb{F}_2^m
+\oplus C_0 \otimes \mathbb{F}_2^r$ of $C \otimes A$, $A = (\mathbb{F}_2^r \xrightarrow{H^T}
+\mathbb{F}_2^m)$. In this orientation the logical classes containing $x \otimes c$ with $c$ a
+classical codeword are cohomology (logical $X$) classes, and the multiplied distance is the
+$X$-distance: $d_X' \ge d_X d$. Evra--Kaufman--Z\'emor \cite{EKZ20} (Theorem \texttt{thm:product})
+assume that the classical checks are independent ($H_2(Y) = 0$), and then $k' = kl$; in general
+the K\"unneth formula gives $k' = kl + (r_X - \operatorname{rank} H_X)(r - \operatorname{rank} H)$.
+They state the theorem for the co-complex, which exchanges the roles of $X$ and $Z$.
+\paragraph{Lean.} \leanid{DistanceBalancing.code}, \leanid{DistanceBalancing.card_qubits},
+\leanid{DistanceBalancing.xDistGE_code}, \leanid{DistanceBalancing.le_xDistance_code}. The
+logical count and $d_Z' = d_Z$ are not yet formalized.
 
 \section*{E7: the collapse map of the lifted product (\S4.3, L551--552; App.~A.5, L1054--1060)}
 \paragraph{Printed.} The lifted product collapses each $\ell^2 \times \ell^2$ block of the
@@ -141,6 +156,10 @@ PRX Quantum 2, 040101 (2021), arXiv:2103.06309v2.
 J.-P. Tillich and G. Z\'emor.
 \emph{Quantum LDPC codes with positive rate and minimum distance proportional to the square
 root of the blocklength}. arXiv:0903.0566.
+\bibitem{EKZ20}
+S.~Evra, T.~Kaufman and G.~Z\'emor.
+\emph{Decodable quantum LDPC codes beyond the $\sqrt{n}$ distance barrier using high dimensional
+expanders}. arXiv:2004.07935.
 \bibitem{HHO20}
 M.~B. Hastings, J.~Haah and R.~O'Donnell.
 \emph{Fiber bundle codes: breaking the $N^{1/2}\operatorname{polylog}(N)$ barrier for quantum

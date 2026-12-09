@@ -93,28 +93,28 @@ the appendix (double complexes, tensor products, fiber bundle, lifted and balanc
 | L504: quantum expander codes (Leverrier–Tillich–Zémor; Fawzi–Grospellier–Leverrier) | **restricted** | Construction and a decoder from the classical bit-flip decoder: `CSSCode.exists_hgp_tannerCode_bitFlipCorrection` (`Stabilizer/QuantumExpanderDecoder.lean`). Small-set-flip decoder: unit BE-17. |
 | L505: Kovalev–Pryadko improvements; Zeng–Pryadko higher-dimensional products | **excluded** | Cited only. Iterated products are `BasedComplex.tensor` (`toricComplex`). |
 | L507–508: the hypergraph product is the tensor product of the two complexes (Bravyi–Hastings, Audoux–Couvreur) | **done** | `tensor_twoTerm_css_C_X`, `tensor_twoTerm_css_C_Z`, `tensor_twoTerm_css_numLogical`, `tensor_twoTerm_css_distance` (`Homological.lean`); `F2Complex.toCSS_product` (`ChainComplex.lean`). |
-| L510: distance balancing (Hastings; Evra–Kaufman–Zémor), `[[nm + r_X r, kl, d_X, d_Z d]]` | **open** | Unit BE-10. Printed statement imprecise (E5). |
+| L510: distance balancing (Hastings; Evra–Kaufman–Zémor), `[[nm + r_X r, kl, d_X, d_Z d]]` | **restricted** | `Stabilizer/DistanceBalancing.lean`: `DistanceBalancing.code` (CSS code at degree 1 of `C ⊗ A`, `A = (𝔽₂^r → 𝔽₂^m, Hᵀ)`), `card_qubits` (`nm + r_X r`), `xDistGE_code`, `le_xDistance_code` (`d_X' ≥ d_X d` for independent classical checks, EKZ Thm `thm:product`). The orientation is corrected (E5). Not yet formalized: `k' = kl` and `d_Z' = d_Z` (unit BE-10). |
 | L512–514: Ramanujan complexes, `d_X ∈ Θ(log n)`, `d_Z ∈ Θ(n)`; EKZ codes with `d ≈ √n log n` | **excluded** | Ramanujan complexes; quoted. "`O`" should be "`Ω`" (E6). |
 | L516: Kaufman–Tessler, `d ≈ √n logᵐ n` | **excluded** | Quoted (E6). |
-| L523–526, App. L1018–1029: fiber bundle codes (twisted boundary maps) | **open** | Unit BE-9. Printed boundary map wrong (E10). |
+| L523–526, App. L1018–1029: fiber bundle codes (twisted boundary maps) | **done** | `Stabilizer/FiberBundle.lean`: `FiberBundle.Twist` (chain maps of the fibre), `d0`, `d1`, `complex`, `d0_mul_d1` (`∂² = 0`), `css_trivialTwist` (trivial twist = `CSSCode.hgp`). Printed boundary map corrected (E10). |
 | L528: twisted toric code | **open** | Units BE-2, BE-9. |
 | L541–542: Hastings–Haah–O'Donnell `k ∈ Θ(n^{3/5}/polylog n)`, `d ∈ Ω(n^{3/5}/polylog n)` | **excluded** | Random base code and random twists. Only the construction and the dimension statement (BE-9) are proposed; the distance proof is probabilistic and large. |
 | L550–554, App. L1042–1052: lifted product from block matrices with commuting blocks; it is a CSS code | **done** | `Stabilizer/PermLift.lean`: `lpHX`, `lpHZ`, `lpHX_mul_lpHZ_transpose` (blocks of `A` commute with blocks of `B`), `CSSCode.liftedProduct`; over a group algebra, `CSSCode.groupLiftedProduct`; hypergraph product at trivial lift: `lpHX_unit_eq_submatrix_hgpHX`, `CSSCode.numLogical_liftedProduct_unit`. The library follows Panteleev–Kalachev; the review's formulas and "collapse" description are wrong (E7, E8). |
 | L555: the lifted product has `ℓ` times fewer physical qubits than the hypergraph product | **done** | `card_liftedProduct` (`(\|nA\|\|mB\| + \|mA\|\|nB\|)·\|G\|`, against `ℓ²` times the same for the hypergraph product of the expanded matrices). The appendix's extension of the claim to logical qubits is false (E9). |
 | L557–558, App. L1066–1067: Panteleev–Kalachev codes: cyclic `ℓ`-lift of an `s`-regular graph with a local code, lifted with `1 + x` | **open** | Unit BE-15. "adjacency matrix of the cycle graph" should be its incidence matrix (E19). |
 | L561–563: Panteleev–Kalachev parameters | **excluded** (full) | Random graph, cover and local code. Construction and parameters under an expansion hypothesis: unit BE-15. Printed parameters wrong (E3). |
-| App. L1064: lifted product as tensor product over `R` | **open** | Unit BE-8. |
-| L573–574: quotient of a classical code by a group acting on bits and checks | **open** | Unit BE-7. |
-| L575–576, App. L1076–1078: balanced product `C ⊗_H D` of codes and of complexes | **open** | Unit BE-7. |
-| L578–580, Fig. 6: balanced product of the 3- and 6-cycles over `ℤ₃` is a `[[12, 2, 3]]` twisted toric code | **restricted** | `Codes/Quantum/TwistedToric.lean`: `TwistedToric.code` (lifted product), `card_qubits`, `numLogical`, `distance`, comparison `twistedToric_vs_hgpCycles` (E9); identification with the balanced product is BE-8. Checked by machine during the audit: the lifted product over `F₂[ℤ₃]` of `A = (1 + x)` and `B = [[1, x], [1, 1]]` (Panteleev–Kalachev form) has `n = 12`, `k = 2`, `d_X = d_Z = 3`. |
-| Fig. 6 caption: the same code is a fiber bundle code and a lifted product of the two boundary maps | **open** | Units BE-2, BE-8, BE-9. |
+| App. L1064: lifted product as tensor product over `R` | **done** | `Stabilizer/BalancedLifted.lean`: `BalancedLifted.balancedProduct_d_zero`, `balancedProduct_d_one`, `balancedProductCSS_eq_groupLiftedProduct` (the balanced product over `G` of the expanded matrices is `CSSCode.groupLiftedProduct` up to relabelling), `numLogical_balancedProductCSS`, `distance_balancedProductCSS`; collapse `u ⊗ v ↦ uv` (`collapse_eq_iff`, E7). |
+| L573–574: quotient of a classical code by a group acting on bits and checks | **done** | `Stabilizer/BalancedProduct.lean`: `BasedComplex.ComplexAction`, `ComplexAction.quotient` (cells the orbits, `quotient_d_mk`, `proj_mul_d`, `quotientD_sq`), `card_cell_eq_card_orbit_mul` (free actions), `ComplexAction.ofMatrix` (the classical code). |
+| L575–576, App. L1076–1078: balanced product `C ⊗_H D` of codes and of complexes | **done** | `ComplexAction.tensor` (diagonal action), `ComplexAction.balancedProduct`, `balancedProductCSS` (`Stabilizer/BalancedProduct.lean`). |
+| L578–580, Fig. 6: balanced product of the 3- and 6-cycles over `ℤ₃` is a `[[12, 2, 3]]` twisted toric code | **done** | `Codes/Quantum/TwistedToric.lean`: `TwistedToric.code` (lifted product), `card_qubits`, `numLogical`, `distance`, comparison `twistedToric_vs_hgpCycles` (E9); identification with the balanced product: `TwistedToric.balancedProductCSS_eq_code`, `numLogical_balancedProductCSS`, `distance_balancedProductCSS` (`Stabilizer/BalancedLifted.lean`). Checked by machine during the audit: the lifted product over `F₂[ℤ₃]` of `A = (1 + x)` and `B = [[1, x], [1, 1]]` (Panteleev–Kalachev form) has `n = 12`, `k = 2`, `d_X = d_Z = 3`. |
+| Fig. 6 caption: the same code is a fiber bundle code and a lifted product of the two boundary maps | **restricted** | Lifted product and balanced product: `TwistedToric.balancedProductCSS_eq_code` (BE-8). The fiber bundle description (a twist of the 2-cycle by the 3-cycle) is not yet formalized (unit BE-9). |
 | L584–585: Breuckmann–Eberhardt codes, `k ∈ Θ(n^{4/5})`, `d ∈ Ω(n^{3/5})`, explicit | **open** (under hypothesis) | Unit BE-16; the Ramanujan property of the Lubotzky–Phillips–Sarnak graphs is quoted and enters as a hypothesis. |
 | L601–602: abelian twists are "in some sense" optimal (PK §IV C) | **excluded** | Informal. |
 | L605–607: non-abelian balanced products give linear rate | **open** | Unit BE-16. |
 | L609: open problem (good codes from balanced products of Cayley-graph expander codes) | **excluded** | Open problem. |
-| L611–612: balanced products are symmetric in their factors, so codes isomorphic to their duals arise | **open** | Unit BE-7. |
+| L611–612: balanced products are symmetric in their factors, so codes isomorphic to their duals arise | **done** | `ComplexAction.balancedProductComm` (a cellular isomorphism `C ⊗_G D ≅ D ⊗_G C`), `css_balancedProduct_comm`, `betti_balancedProduct_comm` (`Stabilizer/BalancedProduct.lean`). |
 | App. L1081–1082: Künneth formula for `C ⊗_G D` when `\|G\|` is odd | **open** | Unit BE-11. The statement is correct (`F₂[G]` is semisimple by Maschke). |
-| App. L1083: abelian group acting freely: balanced product = lifted product | **open** | Unit BE-8. |
+| App. L1083: abelian group acting freely: balanced product = lifted product | **done** | `BalancedLifted.balancedProductCSS_eq_groupLiftedProduct`, for any finite group (`Stabilizer/BalancedLifted.lean`). |
 | App. L1085: Cayley graphs of `PGL(2, q)` | **open** (hypothesis) | Unit BE-16 (E12). |
 | L617–620: XYZ product of three classical codes (Leverrier–Apers–Vuillot) | **open** | Unit BE-14 (E20 for the author name). |
 | L621–622: distance possibly `Θ(n^{2/3})`; no lower bounds known | **excluded** | Conjecture. |
@@ -127,9 +127,9 @@ the appendix (double complexes, tensor products, fiber bundle, lifted and balanc
 |---|---|---|
 | L637–641: Bravyi–Hastings random homological products, `[[n, Θ(n), Θ(n)]]` with weights `Θ(√n)` | **excluded** | Probabilistic. Additivity of weights under products (L641) is done: `hammingNorm_row_hgpHX`, `rowWeightLe_hgpHX` (`HGP.lean`). |
 | L644: Hastings, codes from a geometric conjecture | **excluded** | Conditional on a conjecture. |
-| L652–655: Bravyi–Bacon–Shor codes from a binary matrix `A` | **open** | Unit BE-12. The case `A` = all ones is `SubsystemCode.baconShor` (`[[mn, 1, min m n]]`, `Stabilizer/Subsystem.lean`). |
-| L656: `k = rank A`, `d` = least weight of a nonzero vector in the row or column space of `A` | **open** | Unit BE-12. |
-| L658–659: Yoder, `A = G₁ᵀ Q G₂`: `k`, `d = min{d₁, d₂}`, number of qubits | **open** | Unit BE-12. The lower bound on the number of qubits is wrong as printed (E13). |
+| L652–655: Bravyi–Bacon–Shor codes from a binary matrix `A` | **done** | `Stabilizer/BravyiBaconShor.lean`: `BravyiBaconShor.Qubit`, `gaugeX`, `gaugeZ`, `code` (`SubsystemCode.ofCSS`), `card_qubit` (`n = \|A\|`). The case `A` = all ones is `SubsystemCode.baconShor` (`[[mn, 1, min m n]]`, `Stabilizer/Subsystem.lean`). |
+| L656: `k = rank A`, `d` = least weight of a nonzero vector in the row or column space of `A` | **done** | `BravyiBaconShor.numLogical_code`, `dressedDistGE_code_iff`, `dressedDistance_code` (`Stabilizer/BravyiBaconShor.lean`). |
+| L658–659: Yoder, `A = G₁ᵀ Q G₂`: `k`, `d = min{d₁, d₂}`, number of qubits | **done** | `BravyiBaconShor.yoder_numLogical`, `yoder_dressedDistance`, `card_qubit_le` (`≤ n₁n₂`), `supportCard_mul_le_card`, `yoder_max_le_card_qubits`, `yoder_min_le_card_qubits` (printed bound for codes of full support). The printed lower bound is false in general: `printed_qubit_bound_false` (E13). |
 | L660–661: optimal scaling for 2D subsystem codes; inherited decoder | **excluded** | Quoted. |
 | §5.3 L668–680: Bacon–Flammia–Harrow–Shi subsystem codes from circuits | **excluded** | Quoted; large. |
 | §5.4 L687–701: Bohdanowicz et al. approximate codes; Movassagh–Ouyang | **excluded** | Non-stabilizer, Hamiltonian spectral gaps; quoted. |
@@ -175,14 +175,14 @@ the appendix (double complexes, tensor products, fiber bundle, lifted and balanc
 | L1002–1004: Künneth formula | **done** | Dimensions, any length: `BasedComplex.betti_tensor_eq`; isomorphisms for two one-step complexes: `F2Complex.homologyProductEquiv`, `cohomologyProductEquiv`. |
 | L1006, Fig. 8: iterated tensor products | **done** | `BasedComplex.toricComplex`, `betti_toricComplex`, `toric3D`, `toric4D`. |
 | L1013, L1070–1072, L1089–1094: topological fiber bundles, balanced products of spaces, the Klein bottle | **excluded** | Topology; the review uses them as motivation. |
-| L1018–1033: fiber bundle codes and `H¹(B ⊗_φ F) = H¹(B)` | **open** | Unit BE-9 (E10, E11). |
+| L1018–1033: fiber bundle codes and `H¹(B ⊗_φ F) = H¹(B)` | **done** | `FiberBundle.complex`, `d0_mul_d1` (E10); `FiberBundle.betti_one_complex`, `numLogical_css_complex` (`k = dim ker ∂^B` for a surjective base boundary and a fibre with one-dimensional homology at both ends fixed by the twists), `betti_one_complex_ringRepCheck` (cyclic fibre, permutation twists); the "technical conditions" are made explicit (E11). |
 | L1042–1062: lifted product | see §4 | Done in PK's form (E7, E8, E9). |
 | L1076–1085: tensor product over `G`, balanced product complexes, Künneth for odd `\|G\|`, relation to lifted products, `PGL(2, q)` | see §4 | Units BE-7, BE-8, BE-11, BE-16. |
 
 ### Summary counts
 
 Counting the table rows above (a "see §4" row is not counted again; Table 1 is not counted):
-**done 28** (two of them "in pieces" or "graph as hypothesis"), **restricted 9**, **open 33**
+**done 45** (two of them "in pieces" or "graph as hypothesis"), **restricted 11**, **open 14**
 (three of them proposed only under a stated hypothesis or for the adversarial part),
 **excluded 37**; 107 rows. Errors found: 21 (E1–E21). Units of work: 19.
 
@@ -314,6 +314,7 @@ only a construction and its parameters under a hypothesis are feasible, the hypo
 * **Target.** `FTQCLean/Stabilizer/BalancedProduct.lean`.
 * **Builds on.** `BasedComplex`, `BasedComplex.tensor`, `BasedComplex.css`.
 * **Depends on.** BE-5 (optional).
+* **Status.** Done: `Stabilizer/BalancedProduct.lean` (builds).
 
 ### BE-8. Balanced product equals lifted product (M)
 
@@ -328,6 +329,7 @@ only a construction and its parameters under a hypothesis are feasible, the hypo
 * **Builds on.** `CSSCode.groupLiftedProduct`, `leftRegMatrix`, `rightRegMatrix`,
   `leftRegMatrix_mul_rightRegMatrix`, `lpHX_unit_eq_submatrix_hgpHX`.
 * **Depends on.** BE-7; BE-2 for the instance.
+* **Status.** Done: `Stabilizer/BalancedLifted.lean` (builds), including the Fig. 6 instance `TwistedToric.balancedProductCSS_eq_code`. The abelian circulant form `CSSCode.liftedProduct` and the case `G = 1` are not stated separately.
 
 ### BE-9. Fiber bundle codes (M)
 
@@ -343,6 +345,7 @@ only a construction and its parameters under a hypothesis are feasible, the hypo
 * **Target.** `FTQCLean/Stabilizer/FiberBundle.lean`.
 * **Builds on.** `BasedComplex`, `BasedComplex.circleComplex`, `betti_tensor_eq`.
 * **Depends on.** BE-5.
+* **Status.** Done except the twisted toric instance: `Stabilizer/FiberBundle.lean` (builds). Twists are chain maps given by matrices; `φ = 1` is compared with `CSSCode.hgp` rather than with `BasedComplex.tensor`. Open: the BE-2 code as a bundle over the 2-cycle.
 
 ### BE-10. Distance balancing (M–L)
 
@@ -357,6 +360,7 @@ only a construction and its parameters under a hypothesis are feasible, the hypo
 * **Builds on.** `BasedComplex.tensor`, `betti_tensor_eq`, `numLogical_css_eq_betti`, the
   projection argument of `CSSCode.min_minDist_le_xDistance_hgp`.
 * **Depends on.** —
+* **Status.** Partly done: `Stabilizer/DistanceBalancing.lean` (builds), with the code, the qubit count and `d_X' ≥ d_X d` for `rank H = r` (EKZ's hypothesis). Open: `k'` (Künneth, via an identification with `BasedComplex.tensor`), `d_Z' = d_Z`, LDPC weights.
 
 ### BE-11. Künneth formula for balanced products of odd order (M–L)
 
@@ -383,6 +387,7 @@ only a construction and its parameters under a hypothesis are feasible, the hypo
 * **Builds on.** `SubsystemCode.ofCSS`, `SubsystemCode.numLogical`, `dressedDistance`,
   `SubsystemCode.baconShor`.
 * **Depends on.** —
+* **Status.** Done: `Stabilizer/BravyiBaconShor.lean` (builds), with the counterexample `printed_qubit_bound_false` (E13).
 
 ### BE-13. Klein quartic code and a `{5,4}` code (M)
 

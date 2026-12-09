@@ -79,6 +79,7 @@ import FTQCLean.Codes.Classical.Rate
 import FTQCLean.Codes.Classical.Small
 import FTQCLean.Codes.Quantum.BinaryHamming
 import FTQCLean.Codes.Quantum.BoundedSurfaceCodes
+import FTQCLean.Codes.Quantum.BravyiHaahOutputErrors
 import FTQCLean.Codes.Quantum.CSSExamples
 import FTQCLean.Codes.Quantum.CSSReindex
 import FTQCLean.Codes.Quantum.ClosedSurfaceCodes
@@ -897,6 +898,7 @@ import FTQCLean.Stabilizer.ConvolutionalGeneral
 import FTQCLean.Stabilizer.ConvolutionalTermination
 import FTQCLean.Stabilizer.DegenerateHashing
 import FTQCLean.Stabilizer.Distance
+import FTQCLean.Stabilizer.DistanceBalancing
 import FTQCLean.Stabilizer.DoubleComplex
 import FTQCLean.Stabilizer.EAHashingBound
 import FTQCLean.Stabilizer.EAQECC
