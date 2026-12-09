@@ -394,12 +394,9 @@ theorem sum_check_mul (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fi
     (Fin L₃) // ¬parity y = 1}) _ => by rw [dite_eq_right y.2, zero_mul]), add_zero]
   exact Finset.sum_congr rfl fun x _ => by rw [dite_eq_left x.2]
 
-variable (h₁ : 2 ≤ L₁) (h₂ : 2 ≤ L₂) (h₃ : 2 ≤ L₃)
-include h₁ h₂ h₃
-
 /-- The `X`-part of the generators of the Chamon code at a cell is the shift sum along axis `1`
 of the extended coefficients (review §4.6, L617–623). -/
-theorem sum_dir₁ (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
+theorem sum_dir₁ (h₁ : 2 ≤ L₁) (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
     (q : Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) :
     ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃),
         c x * dir₁ (ringRepCheck L₁ h₁) x.1 q =
@@ -412,7 +409,7 @@ theorem sum_dir₁ (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L
   rw [Fintype.sum_eq_single q.2 (fun p hp => by simp [dir₁, hp])]
   simp [dir₁, mul_comm]
 
-theorem sum_dir₂ (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
+theorem sum_dir₂ (h₂ : 2 ≤ L₂) (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
     (q : Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) :
     ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃),
         c x * dir₂ (ringRepCheck L₂ h₂) x.1 q =
@@ -426,7 +423,7 @@ theorem sum_dir₂ (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L
   rw [Fintype.sum_eq_single q.2.2 (fun d hd => by simp [dir₂, hd])]
   simp [dir₂, mul_comm]
 
-theorem sum_dir₃ (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
+theorem sum_dir₃ (h₃ : 2 ≤ L₃) (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
     (q : Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) :
     ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃),
         c x * dir₃ (ringRepCheck L₃ h₃) x.1 q =
@@ -439,6 +436,130 @@ theorem sum_dir₃ (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L
       (axisEquiv L₂ q.2.1) t) q.2.2]
   refine Finset.sum_congr rfl fun d _ => ?_
   simp [dir₃, mul_comm]
+
+omit [NeZero L₁] [NeZero L₂] [NeZero L₃] in
+/-- The `X`-part of a product of generators of an XYZ product (review §4.6, L617–620). -/
+theorem genMap_inl (H₁ : Matrix (Fin L₁) (Fin L₁) F2) (H₂ : Matrix (Fin L₂) (Fin L₂) F2)
+    (H₃ : Matrix (Fin L₃) (Fin L₃) F2)
+    (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
+    (q : Qubit (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) :
+    genMap H₁ H₂ H₃ c (Sum.inl q) =
+      (∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃), c x * dir₁ H₁ x.1 q.1) +
+      ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃), c x * dir₂ H₂ x.1 q.1 := by
+  simp only [genMap, Fintype.linearCombination_apply, Finset.sum_apply, Pi.smul_apply, gen,
+    Symp.mk, Sum.elim_inl, smul_eq_mul, mul_add, Finset.sum_add_distrib]
+
+omit [NeZero L₁] [NeZero L₂] [NeZero L₃] in
+/-- The `Z`-part of a product of generators of an XYZ product (review §4.6, L617–620). -/
+theorem genMap_inr (H₁ : Matrix (Fin L₁) (Fin L₁) F2) (H₂ : Matrix (Fin L₂) (Fin L₂) F2)
+    (H₃ : Matrix (Fin L₃) (Fin L₃) F2)
+    (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
+    (q : Qubit (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) :
+    genMap H₁ H₂ H₃ c (Sum.inr q) =
+      (∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃), c x * dir₂ H₂ x.1 q.1) +
+      ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃), c x * dir₃ H₃ x.1 q.1 := by
+  simp only [genMap, Fintype.linearCombination_apply, Finset.sum_apply, Pi.smul_apply, gen,
+    Symp.mk, Sum.elim_inr, smul_eq_mul, mul_add, Finset.sum_add_distrib]
+
+/-- **Relations of the Chamon code are odd solutions on the torus** (review §4.6, L617–623;
+Bravyi–Leemhuis–Terhal, arXiv:1006.4871): a combination `c` of generators is trivial exactly
+when its extension by zero satisfies `X r = Y r = Z r` on the torus. -/
+theorem mem_ker_genMap_iff (h₁ : 2 ≤ L₁) (h₂ : 2 ≤ L₂) (h₃ : 2 ≤ L₃)
+    (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2) :
+    c ∈ LinearMap.ker (genMap (ringRepCheck L₁ h₁) (ringRepCheck L₂ h₂) (ringRepCheck L₃ h₃)) ↔
+      extendCheck L₁ L₂ L₃ c ∈ torusSol L₁ L₂ L₃ := by
+  set R := extendCheck L₁ L₂ L₃ c
+  have hR := extendCheck_mem_supp c
+  rw [LinearMap.mem_ker, mem_torusSol_iff]
+  constructor
+  · intro hc
+    have key : ∀ q : Qubit (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃),
+        genMap (ringRepCheck L₁ h₁) (ringRepCheck L₂ h₂) (ringRepCheck L₃ h₃) c (Sum.inl q) = 0 ∧
+        genMap (ringRepCheck L₁ h₁) (ringRepCheck L₂ h₂) (ringRepCheck L₃ h₃) c (Sum.inr q) = 0 :=
+      fun q => ⟨congrFun hc _, congrFun hc _⟩
+    have hodd : ∀ i j k, par i j k = 1 →
+        R (i + 1) j k = 0 ∧ R (i - 1) j k = 0 ∧ R i (j + 1) k = 0 ∧ R i (j - 1) k = 0 ∧
+          R i j (k + 1) = 0 ∧ R i j (k - 1) = 0 := by
+      intro i j k h
+      refine ⟨hR _ _ _ ?_, hR _ _ _ ?_, hR _ _ _ ?_, hR _ _ _ ?_, hR _ _ _ ?_, hR _ _ _ ?_⟩ <;>
+      · simp only [par, cast2_add_one, cast2_sub_one] at h ⊢
+        grind
+    refine ⟨fun i j k => ?_, fun i j k => ?_⟩
+    · obtain ⟨a, rfl⟩ := (axisEquiv L₁).surjective i
+      obtain ⟨b, rfl⟩ := (axisEquiv L₂).surjective j
+      obtain ⟨d, rfl⟩ := (axisEquiv L₃).surjective k
+      rcases zmod2_eq_zero_or_one (parity ((a, b, d) :
+        Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃))) with hp | hp
+      · have h := (key ⟨(a, b, d), hp⟩).1
+        rw [genMap_inl, sum_dir₁ h₁, sum_dir₂ h₂] at h
+        exact eq_of_add_eq_zero h
+      · rw [parity_eq_par] at hp
+        obtain ⟨e1, e2, e3, e4, -, -⟩ := hodd _ _ _ hp
+        simp only [R] at e1 e2 e3 e4 ⊢
+        rw [e1, e2, e3, e4]
+    · obtain ⟨a, rfl⟩ := (axisEquiv L₁).surjective i
+      obtain ⟨b, rfl⟩ := (axisEquiv L₂).surjective j
+      obtain ⟨d, rfl⟩ := (axisEquiv L₃).surjective k
+      rcases zmod2_eq_zero_or_one (parity ((a, b, d) :
+        Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃))) with hp | hp
+      · have h := (key ⟨(a, b, d), hp⟩).2
+        rw [genMap_inr, sum_dir₂ h₂, sum_dir₃ h₃] at h
+        exact eq_of_add_eq_zero h
+      · rw [parity_eq_par] at hp
+        obtain ⟨-, -, e3, e4, e5, e6⟩ := hodd _ _ _ hp
+        simp only [R] at e3 e4 e5 e6 ⊢
+        rw [e3, e4, e5, e6]
+  · rintro ⟨ha, hb⟩
+    funext v
+    rcases v with q | q
+    · rw [genMap_inl, sum_dir₁ h₁, sum_dir₂ h₂, ha, CycleTransfer.add_self_eq_zero]; rfl
+    · rw [genMap_inr, sum_dir₂ h₂, sum_dir₃ h₃, hb, CycleTransfer.add_self_eq_zero]; rfl
+
+theorem extendCheck_injective :
+    Function.Injective (extendCheck L₁ L₂ L₃) := by
+  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+  intro c hc
+  funext x
+  have h := congrFun (congrFun (congrFun hc (axisEquiv L₁ x.1.1)) (axisEquiv L₂ x.1.2.1))
+    (axisEquiv L₃ x.1.2.2)
+  rw [extendCheck_apply, dite_eq_left x.2] at h
+  exact h
+
+/-- **The relations of the Chamon code** are the odd solutions on the torus (review §4.6,
+L617–623; Bravyi–Leemhuis–Terhal, arXiv:1006.4871). -/
+theorem map_ker_genMap (h₁ : 2 ≤ L₁) (h₂ : 2 ≤ L₂) (h₃ : 2 ≤ L₃) :
+    (LinearMap.ker (genMap (ringRepCheck L₁ h₁) (ringRepCheck L₂ h₂)
+      (ringRepCheck L₃ h₃))).map (extendCheck L₁ L₂ L₃) = oddSol L₁ L₂ L₃ := by
+  apply le_antisymm
+  · rintro _ ⟨c, hc, rfl⟩
+    exact ⟨(mem_ker_genMap_iff h₁ h₂ h₃ c).mp hc, extendCheck_mem_supp c⟩
+  · rintro r ⟨hr, hsupp⟩
+    let c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2 :=
+      fun x => r (axisEquiv L₁ x.1.1) (axisEquiv L₂ x.1.2.1) (axisEquiv L₃ x.1.2.2)
+    have hext : extendCheck L₁ L₂ L₃ c = r := by
+      funext i j k
+      obtain ⟨a, rfl⟩ := (axisEquiv L₁).surjective i
+      obtain ⟨b, rfl⟩ := (axisEquiv L₂).surjective j
+      obtain ⟨d, rfl⟩ := (axisEquiv L₃).surjective k
+      rw [extendCheck_apply (y := (a, b, d))]
+      split_ifs with hp
+      · rfl
+      · rw [parity_eq_par] at hp
+        exact (hsupp _ _ _ hp).symm
+    refine ⟨c, ?_, hext⟩
+    rw [SetLike.mem_coe, mem_ker_genMap_iff h₁ h₂ h₃, hext]
+    exact hr
+
+/-- **The Chamon code encodes `4 gcd(L₁, L₂, L₃)` logical qubits** (Bravyi–Leemhuis–Terhal,
+arXiv:1006.4871; Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.6, L623): the XYZ product of the
+cyclic repetition codes of lengths `L₁, L₂, L₃ ≥ 2`, on the `2L₁ × 2L₂ × 2L₃` torus. -/
+theorem numLogical_chamon (L₁ L₂ L₃ : ℕ) (h₁ : 2 ≤ L₁) (h₂ : 2 ≤ L₂) (h₃ : 2 ≤ L₃) :
+    (chamon L₁ L₂ L₃ h₁ h₂ h₃).numLogical = 4 * Nat.gcd (Nat.gcd L₁ L₂) L₃ := by
+  have : NeZero L₁ := ⟨by omega⟩
+  have : NeZero L₂ := ⟨by omega⟩
+  have : NeZero L₃ := ⟨by omega⟩
+  rw [numLogical_chamon_eq_finrank_relations, ← finrank_oddSol, ← map_ker_genMap h₁ h₂ h₃]
+  exact (Submodule.equivMapOfInjective _ extendCheck_injective _).finrank_eq
 
 end Chamon
 

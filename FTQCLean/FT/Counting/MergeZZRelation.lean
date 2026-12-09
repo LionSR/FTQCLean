@@ -75,9 +75,14 @@ def slotOf : SLab m T → Seam.Time.Detector.Slot m T
   | .inr (i, c) => .inl (.inr (i, (checkEquiv m).symm c))
 
 theorem slotOf_injective : Function.Injective (slotOf (m := m) (T := T)) := by
-  rintro (⟨i, q⟩ | ⟨i, c⟩) (⟨i', q'⟩ | ⟨i', c'⟩) h <;> simp [slotOf] at h ⊢
-  · exact h
-  · exact ⟨h.1, h.2⟩
+  rintro (⟨i, q⟩ | ⟨i, c⟩) (⟨i', q'⟩ | ⟨i', c'⟩) h
+  · simp only [slotOf, Sum.inl.injEq, Prod.mk.injEq] at h ⊢
+    exact h
+  · simp [slotOf] at h
+  · simp [slotOf] at h
+  · simp only [slotOf, Sum.inl.injEq, Sum.inr.injEq, Prod.mk.injEq,
+      EmbeddingLike.apply_eq_iff_eq] at h ⊢
+    exact h
 
 /-- The embedding of the links into the detector slots (Horsman et al. §3). -/
 def slotEmb : SLab m T ↪ Seam.Time.Detector.Slot m T := ⟨slotOf, slotOf_injective⟩
@@ -97,7 +102,8 @@ def recOf (o : SeamReadout.Tape (Fin (m + 1)) (RoughSeam.Old m) T) : Seam.Time.T
 
 /-- A detector record read as a seam readout record. -/
 def tapeOf (o : Seam.Time.Tape m T) : SeamReadout.Tape (Fin (m + 1)) (RoughSeam.Old m) T :=
-  fun i => (fun a => o i ((checkEquiv m).symm (.inl a)), fun r => o i ((checkEquiv m).symm (.inr r)))
+  fun i => (fun a => o i ((checkEquiv m).symm (.inl a)),
+    fun r => o i ((checkEquiv m).symm (.inr r)))
 
 theorem tapeOf_recOf (o : SeamReadout.Tape (Fin (m + 1)) (RoughSeam.Old m) T) :
     tapeOf (recOf o) = o := by
@@ -107,15 +113,31 @@ theorem tapeOf_recOf (o : SeamReadout.Tape (Fin (m + 1)) (RoughSeam.Old m) T) :
 theorem recOf_tapeOf (o : Seam.Time.Tape m T) : recOf (tapeOf o) = o := by
   funext i c
   simp only [recOf, tapeOf]
-  rcases e : checkEquiv m c with a | r <;> simp [← e]
+  obtain ⟨x, hx⟩ : ∃ x, checkEquiv m c = x := ⟨_, rfl⟩
+  have hc : c = (checkEquiv m).symm x := by rw [← hx, Equiv.symm_apply_apply]
+  rw [hx, hc]
+  rcases x with a | r <;> rfl
+
+/-- Reading a detector history as a seam readout history and back keeps its flips. -/
+theorem flip_ofDetector (h : Seam.Time.History m T) (i : Fin (T + 1))
+    (c : SurfaceMergeZCheck m) : (ofDetector h).flip i (checkEquiv m c) = h.flip i c := by
+  obtain ⟨x, hx⟩ : ∃ x, checkEquiv m c = x := ⟨_, rfl⟩
+  have hc : c = (checkEquiv m).symm x := by rw [← hx, Equiv.symm_apply_apply]
+  rw [hx, hc]
+  rcases x with a | r <;> rfl
+
+theorem toDetector_ofDetector (h : Seam.Time.History m T) :
+    toDetector (ofDetector h) = ⟨h.data, h.flip, 0⟩ := by
+  simp only [toDetector, flip_ofDetector]
+  rfl
 
 /-- The detector check values are the seam readout check words (DKLP §5.2; Gottesman §17.3.3). -/
-theorem expected_eq (s : Seam.Rows m) (v : Seam.DataBits m) (c : SurfaceMergeZCheck m) :
+theorem expected_eq (s : Rows m) (v : DataBits m) (c : SurfaceMergeZCheck m) :
     Seam.Time.expected s v c = Sum.elim (fun _ => 0) s c + (surfaceMergeHZ m *ᵥ v) c := by
   cases c with
   | inl j =>
     simp only [Seam.Time.expected, Sum.elim_inl, zero_add]
-    exact (Early.bulk_dot j v).symm
+    exact (Seam.Early.bulk_dot j v).symm
   | inr r => rfl
 
 theorem sum_elim_checkEquiv (c : SurfaceMergeZCheck m) (s : Fin (m + 1) → F2) :
@@ -136,34 +158,32 @@ theorem tape_toDetector (h : SHist m T) (s : Fin (m + 1) → F2) :
   funext i c
   have hw := word_checkEquiv m (h.acc i) c
   simp only [SeamReadout.Model.word, AddMonoidHom.coe_mk, ZeroHom.coe_mk] at hw
-  simp only [Seam.Time.tape, Pi.add_apply, expected_eq, recOf, SeamReadout.tape, toDetector]
-  rw [sum_elim_checkEquiv, ← hw]
-  change _ + _ + SeamReadout.History.flip h i (checkEquiv m c) = _
-  rcases checkEquiv m c with a | r
-  · simp [SeamReadout.History.flip]
-  · simp [SeamReadout.History.flip]
-    abel
+  change Seam.Time.expected s (h.acc i) c + h.flip i (checkEquiv m c) =
+    Sum.elim (SeamReadout.tape (model m) h s i).1 (SeamReadout.tape (model m) h s i).2
+      (checkEquiv m c)
+  rw [expected_eq, sum_elim_checkEquiv, ← hw]
+  simp only [SeamReadout.tape, SeamReadout.History.flip]
+  generalize checkEquiv m c = x
+  rcases x with a | r
+  · simp
+  · simp only [Sum.elim_inr, Pi.add_apply]
 
 theorem tape_ofDetector (h : Seam.Time.History m T) (s : Fin (m + 1) → F2) :
     SeamReadout.tape (model m) (ofDetector h) s = tapeOf (Seam.Time.tape h s) := by
-  have e : toDetector (ofDetector h) = ⟨h.data, h.flip, 0⟩ := by
-    simp only [toDetector, ofDetector]
-    congr
-    funext i c
-    rcases e : checkEquiv m c with a | r <;>
-      simp [SeamReadout.History.flip, ← e]
+  have e := toDetector_ofDetector h
   have t : Seam.Time.tape (⟨h.data, h.flip, 0⟩ : Seam.Time.History m T) s =
       Seam.Time.tape h s := rfl
   rw [← tapeOf_recOf (SeamReadout.tape (model m) (ofDetector h) s), ← tape_toDetector, e, t]
 
 theorem hammingNorm_comp_equiv {α β : Type*} [Fintype α] [Fintype β] (f : β → F2)
     (e : α ≃ β) : hammingNorm (f ∘ e) = hammingNorm f := by
-  unfold hammingNorm
-  exact card_equiv (e.subtypeEquiv fun _ => Iff.rfl |>.trans (by simp)) (by simp) |>.trans rfl
+  simp only [hammingNorm, card_filter, Function.comp_apply]
+  exact e.sum_comp fun b => if f b ≠ 0 then 1 else 0
 
 theorem hammingNorm_sum_elim {α β : Type*} [Fintype α] [Fintype β] (f : α → F2) (g : β → F2) :
     hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
   simp only [hammingNorm, card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
+  rfl
 
 /-- **Costs are preserved** (DKLP §5.2): the transported history has the cost of the original. -/
 theorem cost_toDetector (h : SHist m T) : (toDetector h).cost = h.cost := by
@@ -177,15 +197,10 @@ theorem cost_toDetector (h : SHist m T) : (toDetector h).cost = h.cost := by
   ring
 
 theorem cost_ofDetector_le (h : Seam.Time.History m T) : (ofDetector h).cost ≤ h.cost := by
-  have e : toDetector (ofDetector h) = ⟨h.data, h.flip, 0⟩ := by
-    simp only [toDetector, ofDetector]
-    congr
-    funext i c
-    rcases e : checkEquiv m c with a | r <;>
-      simp [SeamReadout.History.flip, ← e]
-  rw [← cost_toDetector, e]
+  rw [← cost_toDetector, toDetector_ofDetector]
   simp [Seam.Time.History.cost]
 
+open scoped Classical in
 /-- **The fault pattern of the transported history is the image of its links** (DKLP §5.3):
 `pack (toDetector h)` is the indicator of `(links h).map slotEmb`. -/
 theorem pack_toDetector (h : SHist m T) :
@@ -195,18 +210,18 @@ theorem pack_toDetector (h : SHist m T) :
   rcases x with (⟨i, q⟩ | ⟨i, c⟩) | q
   · have : (Sum.inl (Sum.inl (i, q)) : Seam.Time.Detector.Slot m T) =
         slotEmb (.inl (i, q)) := rfl
-    rw [F2.indicator, this, mem_map' slotEmb, SeamReadout.mem_links]
+    rw [F2.indicator_apply, this, mem_map' slotEmb, SeamReadout.mem_links]
     change h.data i q = _
     rw [SeamReadout.History.val_inl]
-    rcases F2_cases (h.data i q) with e | e <;> simp [e]
+    rcases F2.eq_zero_or_eq_one (h.data i q) with e | e <;> simp [e]
   · have : (Sum.inl (Sum.inr (i, c)) : Seam.Time.Detector.Slot m T) =
         slotEmb (.inr (i, checkEquiv m c)) := by
       simp [slotEmb, slotOf]
-    rw [F2.indicator, this, mem_map' slotEmb, SeamReadout.mem_links]
+    rw [F2.indicator_apply, this, mem_map' slotEmb, SeamReadout.mem_links]
     change h.flip i (checkEquiv m c) = _
     rw [SeamReadout.History.val_inr]
-    rcases F2_cases (h.flip i (checkEquiv m c)) with e | e <;> simp [e]
-  · simp only [F2.indicator, mem_map, slotEmb, Function.Embedding.coeFn_mk]
+    rcases F2.eq_zero_or_eq_one (h.flip i (checkEquiv m c)) with e | e <;> simp [e]
+  · simp only [F2.indicator_apply, mem_map, slotEmb, Function.Embedding.coeFn_mk]
     change (0 : F2) = _
     rw [if_neg]
     rintro ⟨l, -, hl⟩
@@ -222,8 +237,8 @@ def SeamAmbiguous (h : SHist m T) (s : Fin (m + 1) → F2) : Prop :=
       SeamReadout.bit s' ≠ SeamReadout.bit s
 
 /-- **Ambiguity in the detector model** (DKLP §5.2): the same, for detector histories. -/
-def DetAmbiguous (h : Seam.Time.History m T) (s : Seam.Rows m) : Prop :=
-  ∃ (h' : Seam.Time.History m T) (s' : Seam.Rows m),
+def DetAmbiguous (h : Seam.Time.History m T) (s : Rows m) : Prop :=
+  ∃ (h' : Seam.Time.History m T) (s' : Rows m),
     Seam.Time.tape h' s' = Seam.Time.tape h s ∧ h'.cost ≤ h.cost ∧
       Seam.Time.bit s' ≠ Seam.Time.bit s
 
@@ -247,17 +262,14 @@ theorem detAmbiguous_toDetector_iff (h : SHist m T) (s : Fin (m + 1) → F2) :
 /-- A detector history without terminal flips that is ambiguous gives an ambiguous seam readout
 history (DKLP §5.2). -/
 theorem seamAmbiguous_ofDetector (h : Seam.Time.History m T) (h0 : h.terminal = 0)
-    (s : Seam.Rows m) (amb : DetAmbiguous h s) : SeamAmbiguous (ofDetector h) s := by
+    (s : Rows m) (amb : DetAmbiguous h s) : SeamAmbiguous (ofDetector h) s := by
   have e : toDetector (ofDetector h) = h := by
+    rw [toDetector_ofDetector]
     cases h with
     | mk data flip terminal =>
       simp only at h0
       subst h0
-      simp only [toDetector, ofDetector]
-      congr
-      funext i c
-      rcases e : checkEquiv m c with a | r <;>
-        simp [SeamReadout.History.flip, ← e]
+      rfl
   rw [← detAmbiguous_toDetector_iff, e]
   exact amb
 
@@ -276,7 +288,7 @@ theorem seamAmbiguous_of_decode_ne (h : SHist m T) (s : Fin (m + 1) → F2)
   exact ⟨_, _, hs', hc'.trans_le hmin, bad⟩
 
 /-- **A failure of the detector decoder (selector `raw`) is ambiguous** (DKLP §5.2). -/
-theorem detAmbiguous_of_decode_ne (h : Seam.Time.History m T) (s : Seam.Rows m)
+theorem detAmbiguous_of_decode_ne (h : Seam.Time.History m T) (s : Rows m)
     (bad : Seam.Time.decode (Seam.Time.tape h s) ≠ Seam.Time.bit s) : DetAmbiguous h s :=
   ⟨_, _, Seam.Time.estimate_fits _, Seam.Time.estimate_cost h s, bad⟩
 
@@ -288,6 +300,7 @@ open LatticeSurgery LatticeSurgery.SmoothSeam
 
 variable {Loc Ω : Type*} {path : Ω → Finset Loc}
 
+open scoped Classical in
 /-- **A failure of the smooth merge in the seam readout model implies the ambiguity event of the
 detector model** (DKLP §5.2; Horsman et al. §3): for an `IsMergeZZPath` gadget there are an
 embedding of its links into `R` and link sets `F ω` inside the fault path such that every failing
@@ -304,6 +317,7 @@ theorem IsMergeZZPath.exists_detAmbiguous {R : Finset Loc} {E : Ω → Prop} {d 
   exact seamAmbiguous_of_decode_ne _ _ (hE ω bad)
 
 open Seam.Time.Detector in
+open scoped Classical in
 /-- **A failure of the library's smooth merge with the selector `raw` implies the ambiguity
 event of the seam readout model** (DKLP §5.2), when the run's fault pattern has no terminal flip
 (the patch flips after the split, absent from the seam readout model). -/
@@ -314,7 +328,8 @@ theorem seamAmbiguous_of_mergeZZFails {m T : ℕ} (loc : Ω → Finset (Slot m T
   obtain ⟨s, hs⟩ := bad
   refine ⟨s, seamAmbiguous_ofDetector _ ?_ s (detAmbiguous_of_decode_ne _ s hs)⟩
   funext q
-  simp [history, F2.indicator, h0 q]
+  simp only [history, F2.indicator_apply, h0 q, if_false]
+  rfl
 
 end SurfaceComputation
 
@@ -341,8 +356,8 @@ theorem exists_tie (M : Model P S O) (r : S) (s : S → F2) :
   have ht : tape M h s = tape M h' (s + Pi.single r 1) := by
     funext i
     fin_cases i <;> simp [tape, h, h', History.acc]
-    · abel_nf
-      simp [CharTwo.two_eq_zero]
+    funext x
+    simp [two_mul]
   have norm1 : hammingNorm (Pi.single r (1 : F2) : S → F2) = 1 :=
     hammingNorm_single _ (by decide)
   refine ⟨h, h', ht, ?_, ?_, hbit, ?_⟩
