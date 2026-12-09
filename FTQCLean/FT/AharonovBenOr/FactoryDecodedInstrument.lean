@@ -76,6 +76,28 @@ theorem outcome_zero (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i �
   rintro k hk ⟨l, r, z, y⟩ a hl
   exact decode_off_zero p α ha h₀ hm hd K k a r (hs k hk a r) l hl z y
 
+/-- Convert the native branch support statement to an assertion about
+each individual column of the actual measured instrument. The
+discarded workspace remains part of its hidden Kraus index. -/
+theorem terminal_slice_support (α : W) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
+    (K : KrausFamily R Work)
+    (hs : ∀ (k : K.Index) (ψ : R → ℂ) (t : FactoryOutputRecord R I p),
+      SelectedSupport p (syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup)
+        (branchSlice p (fun b =>
+          FinalFactoryFault.projectReport (R := TailReference R I p) p b * K.op k) ψ t)) :
+    ∀ (i : (FactoryInstrumentBoundary.terminal p K).Index) a r,
+      SelectedSupport p (syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup)
+        (fun x => (FactoryInstrumentBoundary.terminal p K).op i (x, r) a) := by
+  intro i a r
+  change (Σ _ : Σ _ : K.Index, W, FactoryInstrumentBoundary.Junk I p) at i
+  rcases i with ⟨⟨k, b⟩, j⟩
+  have h := hs k (Pi.single a 1) (FactoryInstrumentBoundary.sliceRecord p b r j)
+  unfold branchSlice at h
+  simp only [Matrix.mulVec_single_one, Matrix.col_apply] at h
+  convert h using 1
+  funext x
+  exact FactoryInstrumentBoundary.terminal_entry p K k b j x r a
+
 /-- The explicit terminal instrument uses exactly the original selected
 amplitude support predicate. The hypothesis is per physical alternative,
 and includes impossible raw outcomes (their amplitudes vanish). -/
@@ -93,15 +115,7 @@ theorem terminal_zero (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i 
       (Matrix.single 0 0 (1 : ℂ)) ⊗ₖ outcome (restrictLabel result 0) rpt ρ f := by
   dsimp only
   apply outcome_zero p α ha h₀ hm hd
-  intro i _ a r
-  change (Σ _ : Σ _ : K.Index, W, FactoryInstrumentBoundary.Junk I p) at i
-  rcases i with ⟨⟨k, b⟩, j⟩
-  have h := hs k (Pi.single a 1) (FactoryInstrumentBoundary.sliceRecord p b r j)
-  unfold branchSlice at h
-  simp only [Matrix.mulVec_single_one, Matrix.col_apply] at h
-  convert h using 1
-  funext x
-  exact FactoryInstrumentBoundary.terminal_entry p K k b j x r a
+  exact fun i _ => terminal_slice_support p α h₀ d K hs i
 
 section TerminalFault
 
