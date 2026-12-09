@@ -62,6 +62,8 @@ stochastic noise on the two-qubit gates): one for every CNOT pair of every layer
 nontrivial two-qubit Pauli operator. -/
 abbrev GateMech := {g : C.GateData // C.IsGateFault g}
 
+instance : DecidableEq C.GateMech := fun a b => decidable_of_iff (a.1 = b.1) Subtype.ext_iff.symm
+
 /-- **The gate faults as transversal correlated faults**: the fault `((n, t, q), ((x_c, x_t),
 (z_c, z_t)))` applies `X^{x_c} Z^{z_c}` to the control `(partner t, q)` and `X^{x_t} Z^{z_t}` to
 the target `(t, q)` right after layer `n`, that is at the start of fault slot `n + 1`. -/
@@ -76,7 +78,8 @@ def gateFaults : C.CorrFaults C.GateMech where
 /-- A pattern supported on the target and its partner touches at most two blocks. -/
 theorem card_pat_le (L : TransversalCSSLayer B) (t : Fin B) (a a' : F2) :
     #(univ.filter fun b => (if b = t then a else if b = L.partner t then a' else 0) ≠ 0) ≤ 2 := by
-  refine (card_le_card (s₂ := {t, L.partner t}) fun b hb => ?_).trans card_le_two
+  refine (card_le_card (t := ({t, L.partner t} : Finset (Fin B))) fun b hb => ?_).trans
+    card_le_two
   simp only [mem_filter, mem_univ, true_and] at hb
   simp only [mem_insert, mem_singleton]
   by_contra h
@@ -101,11 +104,11 @@ theorem eq_of_mem_pair (L : TransversalCSSLayer B) {t₁ t₂ c₁ c₂ b : Fin 
   rw [TransversalCSSLayer.partner_of_tgt L h₂] at hb₂
   have hc₁ := (L.tgt_pair _ _ h₁).2
   have hc₂ := (L.tgt_pair _ _ h₂).2
-  rcases hb₁ with rfl | rfl <;> rcases hb₂ with h | h
-  · exact h.symm
-  · subst h; rw [h₁] at hc₂; cases hc₂
-  · subst h; rw [h₂] at hc₁; cases hc₁
-  · subst h; rw [hc₁] at hc₂; cases hc₂; rfl
+  rcases hb₁ with e₁ | e₁ <;> rcases hb₂ with e₂ | e₂
+  · exact e₁.symm.trans e₂
+  · rw [← e₁] at h₁; rw [← e₂, h₁] at hc₂; cases hc₂
+  · rw [← e₂] at h₂; rw [← e₁, h₂] at hc₁; cases hc₁
+  · rw [← e₁] at hc₁; rw [← e₂, hc₁] at hc₂; exact BlockGate.cnotCtrl.inj hc₂
 
 /-- **Counting the gate faults of a slot and position that touch a block**: at most `8`, for
 any choice of the Pauli part through the selectors `sel` (the part read) and `oth` (the other
@@ -121,8 +124,11 @@ theorem card_gate_le (sel oth : (F2 × F2) × (F2 × F2) → F2 × F2)
   have hcard : Fintype.card (F2 × F2 × F2) = 8 := by simp [ZMod.card]
   refine (card_le_card_of_injOn φ (t := univ) (fun _ _ => mem_univ _) ?_).trans
     (by rw [card_univ, hcard])
-  rintro ⟨⟨n₁, t₁, q₁, x₁⟩, ⟨c₁, hc₁⟩, -⟩ h₁ ⟨⟨n₂, t₂, q₂, x₂⟩, ⟨c₂, hc₂⟩, -⟩ h₂ hφ
-  simp only [coe_filter, mem_univ, true_and, Set.mem_setOf_eq] at h₁ h₂
+  intro g₁ h₁ g₂ h₂ hφ
+  replace h₁ := (mem_filter.1 (mem_coe.1 h₁)).2
+  replace h₂ := (mem_filter.1 (mem_coe.1 h₂)).2
+  obtain ⟨⟨n₁, t₁, q₁, x₁⟩, ⟨c₁, hc₁⟩, -⟩ := g₁
+  obtain ⟨⟨n₂, t₂, q₂, x₂⟩, ⟨c₂, hc₂⟩, -⟩ := g₂
   obtain ⟨hu₁, rfl, hb₁⟩ := h₁
   obtain ⟨hu₂, rfl, hb₂⟩ := h₂
   have hn : n₁ = n₂ := Fin.ext (by omega)
