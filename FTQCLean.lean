@@ -4,6 +4,7 @@ import FTQCLean.Cert.Checker
 import FTQCLean.Circuit.BornMarginal
 import FTQCLean.Circuit.DecodedTraceReadout
 import FTQCLean.Circuit.FixedQuantumOutput
+import FTQCLean.Circuit.MatrixIsometry
 import FTQCLean.Circuit.ProjectiveRecord
 import FTQCLean.Circuit.QuantumRecordInstrument
 import FTQCLean.Circuit.RecordedKraus
@@ -129,6 +130,9 @@ import FTQCLean.FT.AharonovBenOr.FactoryGateIndex
 import FTQCLean.FT.AharonovBenOr.FactoryOutputRecovery
 import FTQCLean.FT.AharonovBenOr.FactoryDecodedInstrument
 import FTQCLean.FT.AharonovBenOr.FactoryInstrumentBoundary
+import FTQCLean.FT.AharonovBenOr.FactoryMatrixIsometry
+import FTQCLean.FT.AharonovBenOr.FactoryCleanNormalization
+import FTQCLean.FT.AharonovBenOr.FactoryNormalizedInstrument
 import FTQCLean.FT.AharonovBenOr.FactoryNativeRecovery
 import FTQCLean.FT.AharonovBenOr.FactoryCompiledRecovery
 import FTQCLean.FT.AharonovBenOr.RecoveryPreparedAttachment
