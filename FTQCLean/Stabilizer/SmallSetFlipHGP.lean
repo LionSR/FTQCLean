@@ -187,8 +187,15 @@ theorem exists_reduced {ι ρX ρZ : Type*} [Fintype ι]
   classical
   have hHX : ∀ v ∈ LinearCode.ofGenerator HZ, HX *ᵥ v = 0 := by
     intro v hv
-    obtain ⟨c, rfl⟩ := LinearCode.mem_ofGenerator.1 hv
-    rw [← mulVec_transpose, mulVec_mulVec, h, zero_mulVec]
+    induction hv using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨g, rfl⟩ := hx
+      have := congrFun h g
+      ext i
+      simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using congrFun this i
+    | zero => exact mulVec_zero _
+    | add x y _ _ hx hy => rw [mulVec_add, hx, hy, add_zero]
+    | smul a x _ hx => rw [mulVec_smul, hx, smul_zero]
   obtain ⟨v, hv, hmin⟩ := exists_min_image
     ((univ : Finset (ι → F2)).filter (· ∈ LinearCode.ofGenerator HZ))
     (fun v ↦ hammingNorm (ε + v)) ⟨0, mem_filter.2 ⟨mem_univ _, zero_mem _⟩⟩
@@ -215,7 +222,7 @@ theorem card_filter_inr_le (e : (n₁ × n₂) ⊕ (r₁ × r₂) → F2) :
   obtain ⟨p, hp, rfl⟩ := mem_map.1 hq
   exact mem_filter.2 ⟨mem_univ _, (mem_filter.1 hp).2⟩
 
-omit [DecidableEq r₂] [DecidableEq n₂] in
+omit [DecidableEq r₂] [DecidableEq n₂] [DecidableEq n₁] in
 /-- **First half of the critical generator** (LTZ, arXiv:1504.00822, Appendix A). For a nonzero
 error `e` of weight at most `m₁` there is a bit `j₁` of `H₁` and a set `G_C` of checks on `j₁`,
 containing more than two thirds of them, such that no other bit of a check of `G_C` carries a
@@ -258,7 +265,7 @@ theorem exists_critical_left {H₁ : Matrix r₁ n₁ F2} {Δ₁ m₁ : ℕ} {δ
     by_contra h
     exact hne (eq_of_mem_uniqueNbr hi₁ hj₁P (mem_filter.2 ⟨mem_univ _, j₂, h⟩) hH)
 
-omit [DecidableEq r₁] [DecidableEq n₁] in
+omit [DecidableEq r₁] [DecidableEq n₁] [DecidableEq r₂] in
 /-- **Second half of the critical generator** (LTZ, arXiv:1504.00822, Appendix A). Given the
 bit `j₁` and the rows `G_C`, there is a check `i₂` of `H₂` and a set `G_V` of its bits,
 containing more than two thirds of them, such that no other check of a bit of `G_V` carries a

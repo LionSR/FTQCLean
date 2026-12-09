@@ -288,6 +288,29 @@ arXiv:2207.08826v3, eq. `k_Q_l`). It adds to the core and changes nothing in it.
   the product of the lane laws), and `IsLogical.SupportedIn.recordsIdeal` the records condition.
   `RLogicalCertT` is `RCertificateT` with these two fields replaced by `IsLogical` and
   `SupportedIn`; `RLogicalCertT.toRCertificateT`, `isLaneFT`, `exists_level`.
+- `Register/NoiselessTableau.lean`: the per-gadget logical data from stabilizer tableaus, for
+  every number `μ` of logical qubits. `RGadgets.RTableauCert0` (the register form of the
+  one-qubit `TableauCert0`: an isometric encoder fixed by the stabilizers, and for every gadget a
+  frame-0 tableau whose reference qubits are `Fin k.arity × μ`, with the logical Paulis of every
+  lane) gives `RGadgets.IsLogical` (`RTableauCert0.isLogical`, under the frame laws
+  `RGadgets.FrameLaws`, which follow from tracking on every lane, `frameLaws_of_tracked`) and
+  `IsLogical.SupportedIn` for any records containing the detector-consistent ones
+  (`RTableauCert0.supportedIn_of`).
+- `Register/TableauCertificate.lean`: `RTableauCertT` is `RLogicalCertT` with the logical and
+  support fields replaced by `RTableauCert0` and two inclusions of records;
+  `RTableauCertT.toRLogicalCertT`, `isLaneFT`, `RTableauCertT.exists_level`.
+- `Register/CSS.lean`: register gadgets of a self-dual CSS code with several logical qubits
+  (`CSS.rgadgets`, the gadgets `CSS.gadgets` with one decoder pair per logical qubit). Every
+  frame field of `RTableauCertT` is proved generically from the code-specific checks
+  `CSS.RChecks` (well-formedness, logical vectors `L a`, decoders read through one shared
+  syndrome, rules and single-fault checks of preparation and error correction) and a fault-free
+  certificate `RTableauCert0` (`CSS.rcertificate`, `CSS.exists_level_reg`). The exRec bound
+  `CSS.exRecBound_le` (`≤ |B| max(m,1) + |prep0| + |prep+| + 4 |EC|`) and
+  `CSS.exRecBound_le_mul_two_pow` (`≤ (s + 1 + 6 c) 2^{b r}`).
+- `Hamming/TableauTower.lean`, `Hamming/CSSTower.lean`: the Hamming threshold from tableau
+  certificates (`Hamming.exists_level_of_tableau`) and from register CSS gadgets with
+  `a = 4 + 6 c` (`Hamming.exists_level_of_css`, `Hamming.exRecBound_le_of_css`). No instance
+  for `Q_r` is constructed.
 - `Hamming/LogicalTower.lean`: the Hamming accuracy and threshold from `RLogicalCertT` of the
   levels (`Hamming.totalVariationDistance_out_ideal_le_of_logical`,
   `Hamming.exists_level_of_logical`).
@@ -297,7 +320,9 @@ arXiv:2207.08826v3, eq. `k_Q_l`). It adds to the core and changes nothing in it.
 
 The scope is in `docs/paper-gaps/yamasaki_koashi_registers.tex`: product lane semantics, uniform
 lanes, the noiseless register law derived from per-gadget logical data (`RGadgets.IsLogical`),
-which is not yet derived from tableaus for `K > 1`, and no gadget set of `Q_r` constructed.
+derived in turn from tableau certificates (`RGadgets.RTableauCert0`), and no gadget set of `Q_r`
+constructed (its code-specific checks, fault-free certificates and fragment sizes are hypotheses
+of `Hamming.exists_level_of_css`).
 
 ## Circuit types: one semantics, canonical middle layers
 
