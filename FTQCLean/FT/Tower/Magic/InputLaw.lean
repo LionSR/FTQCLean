@@ -124,7 +124,6 @@ noncomputable def outFrom (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) (F : C.Loc
     (x : Out) : ℝ :=
   (C.faulted F).outcomeProb StabGate.ev (C.readout F) ρ x
 
-omit [Fintype Out] [DecidableEq Out] in
 theorem outFrom_ρ₀ : C.outFrom Frag.ρ₀ = C.out := rfl
 
 omit [Fintype Out] [DecidableEq Out] in
@@ -174,7 +173,6 @@ theorem outFrom_eq (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) (F : C.Loc → Sy
   refine sum_congr rfl fun s _ => sum_congr rfl fun r hr => ?_
   rw [(mem_filter.mp hr).2]
 
-omit [Fintype Out] [DecidableEq Out] in
 /-- Outcome probabilities from a pure input are nonnegative. -/
 theorem outFrom_vecMulVec_nonneg (ψ : (C.Q → F2) → ℂ) (F : C.Loc → Symp C.Q F2) (x : Out) :
     0 ≤ C.outFrom (vecMulVec ψ (star ψ)) F x := by
