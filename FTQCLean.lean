@@ -730,3 +730,7 @@ import FTQCLean.FT.Tower.CausalTower
 import FTQCLean.FT.Tower.CoherentCliffordLiftPieces
 import FTQCLean.FT.Tower.CoherentCliffordLiftWalk
 import FTQCLean.FT.Tower.CoherentCliffordLiftLines
+import FTQCLean.FT.ExRec.HilbertSteaneFTEC
+import FTQCLean.FT.ExRec.HilbertSteaneFTECProj
+import FTQCLean.FT.ExRec.HilbertSteaneVerifiedPrep
+import FTQCLean.FT.Tower.CompiledDistilled
