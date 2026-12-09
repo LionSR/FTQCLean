@@ -79,6 +79,7 @@ theorem card_qubits_le (H : Matrix r n F2) (hT : LinearCode.ofCheck Hᵀ = ⊥) 
     pow_le_pow_left₀ (by positivity) hrate 2
   push_cast
   rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+  have hr2 := mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hn0 hr 2) (sq_nonneg R)
   nlinarith
 
 /-- **Constant space overhead, the qubit count** (arXiv:2308.08648, SI § *Parallel teleportation*):
@@ -139,7 +140,7 @@ theorem pairwise_disjoint_of_injective (hA : (LinearCode.ofCheck A).IsInfoSet I)
     Pairwise fun i j => ∀ x, hgpCanonicalX hA hA (g i) x * hgpCanonicalX hA hA (g j) x = 0 :=
   fun _ _ hij x => hgpCanonicalX_mul_eq_zero hA (fun h => hij (hg h)) x
 
-omit [Fintype r] [DecidableEq r] in
+omit [Fintype r] [DecidableEq r] [DecidableEq n] in
 /-- At most `k₀ = √k` logical qubits can be chosen with pairwise distinct lines. -/
 theorem card_le_of_injective (hA : (LinearCode.ofCheck A).IsInfoSet I) {ι : Type*} [Fintype ι]
     (g : ι → I × I) (hg : Function.Injective fun i => (g i).1) :
