@@ -25,9 +25,8 @@ path. The used copies of all locations agree in this sense (`Gadgets.selCompat_u
 used faults of the extended rectangle of `L` lie in the extended rectangle of the used copy of
 `L`. Agreement is required below common *selected* slots only: the unselected locations of an
 error correction carry the index `0`, while the selected ones of the same site carry the used
-attempt, and both lie in the extended rectangles of the following locations
-(`Gadgets.Compat`, which compares indices below a common site, does not contain the used
-faults).
+attempt, and both lie in the extended rectangles of the following locations, so agreement below
+every common site would leave used faults outside the extended rectangle of the used copy.
 
 **The count** (`Gadgets.countGood_usedBad`). Let `Bad` be the set of locations whose used copy is
 bad. A location outside `Bad` has, among the faults counted in its good exRec, at most `t`

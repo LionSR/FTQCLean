@@ -1037,7 +1037,6 @@ import FTQCLean.FT.Tower.Post.SelLevelAcc
 import FTQCLean.FT.Tower.Post.SelLevelBad
 import FTQCLean.FT.Tower.Post.SelLevelCount
 import FTQCLean.FT.Tower.Post.SelLevelSite
-import FTQCLean.FT.Tower.Post.SelLevelStep
 import FTQCLean.FT.Tower.Post.SelTower
 import FTQCLean.FT.Tower.Post.Select
 import FTQCLean.FT.Tower.Post.SelectEC
