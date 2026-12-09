@@ -8,18 +8,20 @@ import FTQCLean.Classical.Singleton
 import FTQCLean.Codes.Classical.Small
 import FTQCLean.Codes.Classical.Hamming743
 import FTQCLean.Codes.Quantum.ReedMuller
-import FTQCLean.Codes.Quantum.BinaryHamming
 
 /-!
 # Relations between classical codes recorded in the Error Correction Zoo
 
 Identities between the classical code definitions of the library that the Error Correction Zoo
 records as relations between its entries. A code is compared with another one on other
-coordinates through `LinearCode.restrict` along a bijection of the coordinates.
+coordinates through `LinearCode.restrict` along a bijection of the coordinates. Shortening a
+code `D` on the points of `F₂^m` at the point `0` is written
+`LinearCode.restrict Subtype.val (D ⊓ ker (proj 0))`: the words of `D` vanishing at `0`, read on
+the nonzero points.
 
 Zoo entries related here (ids of <https://errorcorrectionzoo.org/c/ID>): `repetition`,
-`q-ary_repetition`, `reed_solomon`, `reed_muller`, `parity_check`, `spc_4_3_2`, `hamming`,
-`hamming743`, `hamming844`, `simplex`.
+`q-ary_repetition`, `reed_solomon`, `reed_muller`, `parity_check`, `spc_4_3_2`,
+`hamming`.
 
 ## Main statements
 
@@ -34,15 +36,14 @@ Zoo entries related here (ids of <https://errorcorrectionzoo.org/c/ID>): `repeti
 * `CodeRelations.binaryHammingCode_eq_puncturedReedMuller`: the binary Hamming code with
   `s + 2` checks is the punctured Reed-Muller code `R*(s, s + 2)`;
   `CodeRelations.binaryHammingCode_two_eq_repetitionCode` for `s = 0`.
-* `CodeRelations.simplex_eq_puncturedReedMullerEven_one`: the simplex code is the punctured
-  first-order Reed-Muller code without constants.
-* `CodeRelations.hamming743_eq_restrict_binaryHammingCode`: the `[7, 4, 3]` code is the binary
-  Hamming code with three checks, relabelled.
-* `CodeRelations.hamming743_eq_restrict_extendedHamming844`: puncturing the `[8, 4, 4]`
-  extended Hamming code at one coordinate gives the `[7, 4, 3]` code.
+* `CodeRelations.puncturedReedMullerEven_eq_shortened`: the punctured Reed-Muller code without
+  constants is `R(r, m)` shortened at the point `0`.
+
+The relations involving the simplex code and the `[7, 4, 3]` code are in
+`FTQCLean.Codes.Relations.Hamming`.
 -/
 
-open Module
+open Matrix Module
 
 namespace CodeRelations
 
@@ -89,11 +90,12 @@ theorem dual_restrict_equiv (e : κ ≃ ι) (C : LinearCode K ι) :
   constructor
   · intro h x hx
     have h1 := h (x ∘ e) ((mem_restrict_equiv e).2 (by simpa [Function.comp_assoc] using hx))
-    rwa [← Matrix.comp_equiv_symm_dotProduct, Function.comp_assoc, Equiv.self_comp_symm,
-      Function.comp_id] at h1
+    rw [dotProduct_comm, comp_equiv_symm_dotProduct, dotProduct_comm]
+    exact h1
   · intro h x hx
     have h1 := h _ ((mem_restrict_equiv e).1 hx)
-    rwa [Matrix.comp_equiv_symm_dotProduct] at h1
+    rw [comp_equiv_symm_dotProduct] at h1
+    simpa [Function.comp_assoc] using h1
 
 omit [Fintype ι] [Fintype κ] in
 /-- The repetition code read along any map is the repetition code. -/
@@ -112,13 +114,13 @@ evaluation points is the repetition code.
 Error Correction Zoo: <https://errorcorrectionzoo.org/c/q-ary_repetition> ⊂
 <https://errorcorrectionzoo.org/c/reed_solomon> -/
 theorem reedSolomon_one_eq_repetitionCode (α : ι → K) :
-    LinearCode.reedSolomon α 1 = LinearCode.repetitionCode K ι := by
+    reedSolomon α 1 = LinearCode.repetitionCode K ι := by
   ext x
-  rw [LinearCode.mem_reedSolomon, LinearCode.mem_repetitionCode]
+  rw [mem_reedSolomon, LinearCode.mem_repetitionCode]
   constructor
   · rintro ⟨f, hf, hx⟩
     refine ⟨f.coeff 0, funext fun i => ?_⟩
-    rw [← hx i, Polynomial.eq_C_of_degree_lt_one hf]
+    rw [← hx i, Polynomial.eq_C_of_degree_le_zero (Nat.WithBot.lt_one_iff_le_zero.1 hf)]
     simp
   · rintro ⟨a, rfl⟩
     exact ⟨Polynomial.C a, (Polynomial.degree_C_le).trans_lt (by norm_num), fun i => by simp⟩
@@ -144,7 +146,7 @@ theorem reedMuller_zero_eq_repetitionCode (m : ℕ) :
   rw [reedMuller, LinearCode.repetitionCode]
   congr 1
   ext f
-  simp only [Set.mem_image, Set.mem_setOf_eq, nonpos_iff_eq_zero, Finset.card_eq_zero,
+  simp only [Set.mem_image, Set.mem_ofPred_eq, nonpos_iff_eq_zero, Finset.card_eq_zero,
     exists_eq_left, reedMullerMonomial_empty, Set.mem_singleton_iff]
   exact eq_comm
 
@@ -169,7 +171,8 @@ Error Correction Zoo: <https://errorcorrectionzoo.org/c/spc_4_3_2> ⊂
 theorem reedMuller12_eq_dual_repetitionCode :
     ReedMuller12.code = (LinearCode.repetitionCode (ZMod 2) (Fin 4)).dual := by
   rw [← ReedMuller12.restrict_reedMuller, reedMuller_eq_dual_repetitionCode,
-    dual_restrict_equiv, restrict_repetitionCode]
+    ← dual_restrict_equiv, restrict_repetitionCode]
+  rfl
 
 /-- **The `[8, 7, 2]` code is the single parity-check code of length eight**, the dual of the
 repetition code. With `reedMuller12_eq_dual_repetitionCode`, the `[4, 3, 2]` and `[8, 7, 2]`
@@ -182,7 +185,8 @@ Error Correction Zoo: <https://errorcorrectionzoo.org/c/spc_4_3_2> ⊂
 theorem reedMuller23_eq_dual_repetitionCode :
     ReedMuller23.code = (LinearCode.repetitionCode (ZMod 2) (Fin 8)).dual := by
   rw [← ReedMuller23.restrict_reedMuller, reedMuller_eq_dual_repetitionCode,
-    dual_restrict_equiv, restrict_repetitionCode]
+    ← dual_restrict_equiv, restrict_repetitionCode]
+  rfl
 
 /-! ### Hamming, simplex and punctured Reed-Muller codes -/
 
@@ -209,48 +213,60 @@ theorem binaryHammingCode_two_eq_repetitionCode :
   rw [binaryHammingCode_eq_puncturedReedMuller 0, puncturedReedMuller,
     reedMuller_zero_eq_repetitionCode, restrict_repetitionCode]
 
-/-- **Simplex codes are punctured first-order Reed-Muller codes**: the simplex code with `r`
-rows is the span of the punctured monomials of degree one, `R*(1, r)` without the all-ones word.
+/-! ### Shortening Reed-Muller codes at the point `0` -/
 
-Error Correction Zoo: <https://errorcorrectionzoo.org/c/reed_muller> ~
-<https://errorcorrectionzoo.org/c/simplex> -/
-theorem simplex_eq_puncturedReedMullerEven_one (r : ℕ) :
-    BinaryHamming.simplex r = puncturedReedMullerEven 1 r := by
-  rw [puncturedReedMullerEven_one_eq_dual_binaryHammingCode, ← BinaryHamming.dual_simplex,
-    LinearCode.dual_dual]
+/-- The words of `D` that vanish at the point `0`, read on the nonzero points: the shortening
+of a code on the points of `F₂^m` at `0`. -/
+theorem mem_shortened {m : ℕ} {D : LinearCode (ZMod 2) (Fin m → ZMod 2)}
+    {y : {x : Fin m → ZMod 2 // x ≠ 0} → ZMod 2} :
+    y ∈ LinearCode.restrict Subtype.val (D ⊓ LinearMap.ker (LinearMap.proj 0)) ↔
+      ∃ x ∈ D, x 0 = 0 ∧ x ∘ Subtype.val = y := by
+  simp [LinearCode.mem_restrict, and_assoc]
 
-/-- **The `[7, 4, 3]` code is the binary Hamming code with three checks**, with the coordinates
-numbered along the columns of its parity-check matrix (`BinaryHamming.steaneEquiv`).
-
-Error Correction Zoo: <https://errorcorrectionzoo.org/c/hamming743> ⊂
-<https://errorcorrectionzoo.org/c/hamming> -/
-theorem hamming743_eq_restrict_binaryHammingCode :
-    Hamming743.code =
-      LinearCode.restrict BinaryHamming.steaneEquiv (binaryHammingCode (Fin 3)) := by
-  have h := congrArg CSSCode.C_X BinaryHamming.reindex_css_three
-  have hd : Hamming743.code.dual =
-      LinearCode.restrict BinaryHamming.steaneEquiv (BinaryHamming.simplex 3) := by
-    rw [← comap_funCongrLeft_eq_restrict, Equiv.symm_symm] at *
-    exact h.symm
-  rw [← LinearCode.dual_dual Hamming743.code, hd, dual_restrict_equiv,
-    BinaryHamming.dual_simplex]
-
-/-- **Puncturing the `[8, 4, 4]` extended Hamming code gives the `[7, 4, 3]` code.** Deleting
-the coordinate `0` (the point `0` of `R(1, 3)`) of `ExtendedHamming844.code` and numbering the
-seven remaining coordinates along the columns of the parity-check matrix of the `[7, 4, 3]` code
-gives `Hamming743.code`.
-
-Error Correction Zoo: <https://errorcorrectionzoo.org/c/hamming743> ~
-<https://errorcorrectionzoo.org/c/hamming844> -/
-theorem hamming743_eq_restrict_extendedHamming844 :
-    Hamming743.code = LinearCode.restrict
-      (fun j => (ReedMuller.bookPoint 3).symm (BinaryHamming.steaneEquiv j).1)
-      ExtendedHamming844.code := by
-  rw [← ExtendedHamming844.restrict_reedMuller, restrict_restrict,
-    hamming743_eq_restrict_binaryHammingCode, binaryHammingCode_eq_puncturedReedMuller 1,
-    puncturedReedMuller, restrict_restrict]
-  congr 1
-  funext j
-  simp
+/-- **Shortened Reed-Muller codes**: the punctured Reed-Muller code without constants,
+`puncturedReedMullerEven r m`, is `R(r, m)` shortened at the point `0`. -/
+theorem puncturedReedMullerEven_eq_shortened (r m : ℕ) :
+    puncturedReedMullerEven r m = LinearCode.restrict Subtype.val
+      (reedMuller r m ⊓ LinearMap.ker (LinearMap.proj 0)) := by
+  apply le_antisymm
+  · rw [puncturedReedMullerEven, Submodule.span_le]
+    rintro _ ⟨S, ⟨h1, hr⟩, rfl⟩
+    refine mem_shortened.2 ⟨reedMullerMonomial S, reedMullerMonomial_mem_reedMuller hr, ?_, rfl⟩
+    obtain ⟨i, hi⟩ := Finset.card_pos.1 h1
+    rw [reedMullerMonomial_apply]
+    exact Finset.prod_eq_zero hi rfl
+  · intro y hy
+    obtain ⟨x, hx, hx0, rfl⟩ := mem_shortened.1 hy
+    have key : ∀ z ∈ reedMuller r m,
+        (z - z 0 • (1 : (Fin m → ZMod 2) → ZMod 2)) ∘ Subtype.val ∈
+          puncturedReedMullerEven r m := by
+      intro z hz
+      induction hz using Submodule.span_induction with
+      | mem z hz =>
+        obtain ⟨S, hS, rfl⟩ := hz
+        rcases S.eq_empty_or_nonempty with rfl | ⟨i, hi⟩
+        · simp [reedMullerMonomial_empty]
+        · have h0 : reedMullerMonomial S 0 = 0 := by
+            rw [reedMullerMonomial_apply]
+            exact Finset.prod_eq_zero hi rfl
+          rw [h0, zero_smul, sub_zero]
+          exact puncturedMonomial_mem_puncturedReedMullerEven
+            (Finset.card_pos.2 ⟨i, hi⟩) hS
+      | zero => simp
+      | add a b _ _ ha hb =>
+        have h := (puncturedReedMullerEven r m).add_mem ha hb
+        convert h using 1
+        funext p
+        simp only [Function.comp_apply, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+          Pi.one_apply, mul_one]
+        ring
+      | smul c a _ ha =>
+        have h := (puncturedReedMullerEven r m).smul_mem c ha
+        convert h using 1
+        funext p
+        simp only [Function.comp_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.one_apply,
+          mul_one]
+        ring
+    simpa [hx0] using key x hx
 
 end CodeRelations

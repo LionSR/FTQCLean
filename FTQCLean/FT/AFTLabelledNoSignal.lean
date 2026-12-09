@@ -75,6 +75,31 @@ noncomputable abbrev branch (ops : List (LOp ι Mech Lbl)) (v : Fin (FOp.nMeas (
     Matrix (ι → F2) (ι → F2) ℂ :=
   StabCircuit.branchOp (FOp.toStab 0 (circ ops)) (List.ofFn v)
 
+/-- The labelled record of a measurement followed by a circuit. -/
+theorem push_cons_meas (ℓ : Lbl) (P : Pauli ι) (ops : List (LOp ι Mech Lbl)) (b : F2)
+    (w : Fin (FOp.nMeas (circ ops)) → F2) :
+    push (meas ℓ P :: ops) (Fin.cons b w : Fin (FOp.nMeas (circ ops) + 1) → F2) =
+      Pi.single ℓ b + push ops w := by
+  simp only [push, Fin.cons_zero, Fin.tail_cons]
+
+/-- The branch operator of a measurement followed by a circuit. -/
+theorem branch_cons_meas (ℓ : Lbl) (P : Pauli ι) (ops : List (LOp ι Mech Lbl)) (b : F2)
+    (w : Fin (FOp.nMeas (circ ops)) → F2) :
+    StabCircuit.branchOp (FOp.toStab 0 (circ (meas ℓ P :: ops)))
+      (List.ofFn (n := FOp.nMeas (circ (meas ℓ P :: ops)))
+        (Fin.cons b w : Fin (FOp.nMeas (circ ops) + 1) → F2)) =
+      StabCircuit.branchOp (FOp.toStab 0 (circ ops)) (List.ofFn w) * measProj P b := by
+  change StabCircuit.branchOp (StabCircuit.measure P fun _ => FOp.toStab 0 (circ ops))
+    (List.ofFn (n := FOp.nMeas (circ ops) + 1) (Fin.cons b w)) = _
+  rw [List.ofFn_succ]
+  simp only [Fin.cons_zero, Fin.cons_succ]
+  rfl
+
+theorem sum_fun_succ {n : ℕ} {M : Type*} [AddCommMonoid M] (F : (Fin (n + 1) → F2) → M) :
+    ∑ v, F v = ∑ b : F2, ∑ w : Fin n → F2, F (Fin.cons b w) := by
+  rw [← (Fin.consEquiv fun _ : Fin (n + 1) => F2).sum_comp, Fintype.sum_prod_type]
+  rfl
+
 /-- **The effect is the sum over the branches** (2406.17653 SI §B, Born rule):
 `eff ops Φ = ∑_v K_vᴴ Φ(push v) K_v`. -/
 theorem sum_branchOp (ops : List (LOp ι Mech Lbl))
@@ -82,8 +107,12 @@ theorem sum_branchOp (ops : List (LOp ι Mech Lbl))
     ∑ v, (branch ops v)ᴴ * Φ (push ops v) * branch ops v = eff ops Φ := by
   induction ops generalizing Φ with
   | nil =>
-    rw [Fintype.sum_unique]
-    simp [branch, eff, push, FOp.toStab, StabCircuit.branchOp]
+    have h0 : ∀ v : Fin (FOp.nMeas (circ ([] : List (LOp ι Mech Lbl)))) → F2, List.ofFn v = [] :=
+      fun v => List.eq_nil_of_length_eq_zero (by rw [List.length_ofFn]; rfl)
+    refine (Fintype.sum_unique (ι := Fin 0 → F2) _).trans ?_
+    simp only [branch]
+    erw [h0 default]
+    simp [eff, push, FOp.toStab, StabCircuit.branchOp]
   | cons op ops ih =>
     cases op with
     | gate g =>
@@ -105,19 +134,13 @@ theorem sum_branchOp (ops : List (LOp ι Mech Lbl))
       rw [h]
       exact ih Φ
     | meas ℓ P =>
-      change ∑ v : Fin (FOp.nMeas (circ ops) + 1) → F2,
-        (StabCircuit.branchOp (.measure P fun _ => FOp.toStab 0 (circ ops)) (List.ofFn v))ᴴ *
-          Φ (Pi.single ℓ (v 0) + push ops (Fin.tail v)) *
-          StabCircuit.branchOp (.measure P fun _ => FOp.toStab 0 (circ ops)) (List.ofFn v) =
-        ∑ b : F2, (measProj P b)ᴴ * eff ops (fun f => Φ (Pi.single ℓ b + f)) * measProj P b
-      rw [← (Fin.consEquiv fun _ : Fin (FOp.nMeas (circ ops) + 1) => F2).sum_comp,
-        Fintype.sum_prod_type]
+      refine (sum_fun_succ (n := FOp.nMeas (circ ops)) _).trans ?_
+      simp only [branch_cons_meas, push_cons_meas]
+      simp only [eff]
       refine Finset.sum_congr rfl fun b _ => ?_
       rw [← ih, Finset.mul_sum, Finset.sum_mul]
       refine Finset.sum_congr rfl fun w _ => ?_
-      simp only [Fin.consEquiv_apply, Fin.cons_zero, Fin.tail_cons, List.ofFn_succ,
-        Fin.cons_succ, StabCircuit.branchOp, conjTranspose_mul, Matrix.mul_assoc]
-      rfl
+      simp only [conjTranspose_mul, Matrix.mul_assoc]
 
 /-- The Born-rule probability of a branch as an expectation of `K_vᴴ K_v`. -/
 theorem star_mulVec_dotProduct (K : Matrix (ι → F2) (ι → F2) ℂ) (ψ : (ι → F2) → ℂ) :
@@ -156,6 +179,7 @@ theorem single_zero_mem_fixedSpace :
       star (Pi.single 0 1 : (ι → F2) → ℂ) ⬝ᵥ Pi.single 0 1 = 1 := by
   refine ⟨fun P hP => ?_, by simp⟩
   obtain ⟨z, rfl⟩ := hP
+  change toMatrix (GenPauli.ofZ (Multiplicative.toAdd z)) *ᵥ _ = _
   funext t
   simp only [mulVec, dotProduct, Pi.single_apply, mul_ite, mul_one, mul_zero,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true, toMatrix_apply]
@@ -252,11 +276,14 @@ theorem cm_measProj {A : ι → Prop} {P : Pauli ι} (hP : SuppIn A P) (b : F2) 
 
 theorem signed_mul_self {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
     signed b P * signed b P = 1 := by
-  rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · rw [signed_zero]
-    exact GenPauli.isHermitian_iff_mul_self.1 hP
-  · rw [signed_one, neg_mul_neg]
-    exact GenPauli.isHermitian_iff_mul_self.1 hP
+  have h : (signed b P).IsHermitian := by
+    rw [isHermitian_iff_phase] at hP ⊢
+    change P.phase + F2.toPhase b + (P.phase + F2.toPhase b) = F2.toPhase (P.z ⬝ᵥ P.x)
+    rw [← hP]
+    have : F2.toPhase b + F2.toPhase b = 0 := by
+      rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> decide
+    linear_combination this
+  exact GenPauli.isHermitian_iff_mul_self.1 h
 
 theorem conjTranspose_measProj {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
     (measProj P b)ᴴ = measProj P b := by
@@ -268,11 +295,13 @@ theorem measProj_mul_self {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
     measProj P b * measProj P b = measProj P b := by
   have hT : toMatrix (signed b P) * toMatrix (signed b P) = 1 := by
     rw [← map_mul, signed_mul_self hP b, map_one]
-  simp only [measProj, Matrix.smul_mul, Matrix.mul_smul, Matrix.add_mul, Matrix.mul_add,
-    Matrix.one_mul, Matrix.mul_one, hT, smul_smul]
-  rw [show (1 : Matrix (ι → F2) (ι → F2) ℂ) + toMatrix (signed b P) +
-    (toMatrix (signed b P) + 1) = (2 : ℂ) • (1 + toMatrix (signed b P)) by
-      rw [two_smul]; abel, smul_smul]
+  have e : (1 + toMatrix (signed b P)) * (1 + toMatrix (signed b P)) =
+      (2 : ℂ) • (1 + toMatrix (signed b P)) := by
+    rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one,
+      Matrix.one_mul, hT, two_smul]
+    abel
+  rw [measProj, Matrix.smul_mul, Matrix.mul_smul, e, smul_smul, smul_smul]
+  congr 1
   norm_num
 
 theorem sum_measProj (P : Pauli ι) : ∑ b : F2, measProj P b = 1 := by
@@ -339,9 +368,8 @@ theorem eff_eq_eff_qpart (A : ι → Prop) (Λ : Set Lbl) (ops : List (LOp ι Me
         have hsh : ∀ b : F2, (fun f => Φ (Pi.single ℓ b + f)) = Φ := fun b => funext fun f =>
           hinv _ _ fun ℓ' hℓ' => by
             have : ℓ' ≠ ℓ := fun e => hℓ (e ▸ hℓ')
-            simp [Pi.single_apply, this]
-        change ∑ b : F2, (measProj P b)ᴴ * eff ops (fun f => Φ (Pi.single ℓ b + f)) *
-          measProj P b = _
+            rw [Pi.add_apply, Pi.single_eq_of_ne this, zero_add]
+        simp only [eff]
         simp only [hsh, ih hG' Φ hΦ hinv]
         have hE := (cm_eff_qpart A Λ ops hG' Φ hΦ).2
         have hb : ∀ b : F2, (measProj P b)ᴴ * eff (qpart A ops) Φ * measProj P b =

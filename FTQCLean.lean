@@ -36,9 +36,11 @@ import FTQCLean.Classical.Convolutional
 import FTQCLean.Classical.Decoding
 import FTQCLean.Classical.Dual
 import FTQCLean.Classical.GoodLDPC
+import FTQCLean.Classical.Griesmer
 import FTQCLean.Classical.HammingCode
 import FTQCLean.Classical.Linear
 import FTQCLean.Classical.MacWilliams
+import FTQCLean.Classical.Plotkin
 import FTQCLean.Classical.ProductCode
 import FTQCLean.Classical.ReedMuller.Basic
 import FTQCLean.Classical.ReedMuller.Distance
@@ -75,6 +77,8 @@ import FTQCLean.Clifford.StandardEncoder
 import FTQCLean.Clifford.Synthesis
 import FTQCLean.Clifford.Tableau
 import FTQCLean.Clifford.TableauSim
+import FTQCLean.Codes.Bounds.QuantumMDS
+import FTQCLean.Codes.Bounds.QuantumSaturation
 import FTQCLean.Codes.CSSPermutationCNOT
 import FTQCLean.Codes.CSSPermutationCNOTCircuit
 import FTQCLean.Codes.Classical.DoubledRepetition
@@ -237,6 +241,9 @@ import FTQCLean.Codes.Quantum.Triorthogonal
 import FTQCLean.Codes.Quantum.TriorthogonalClifford
 import FTQCLean.Codes.Quantum.TwistedToric
 import FTQCLean.Codes.Quantum.TwistedToricBundle
+import FTQCLean.Codes.Relations.Classical
+import FTQCLean.Codes.Relations.ReedMuller
+import FTQCLean.Codes.Zoo.PackedStabilizer
 import FTQCLean.Crypto.AccessStructure
 import FTQCLean.Crypto.Authentication
 import FTQCLean.Crypto.AuthenticationProtocol
@@ -270,6 +277,7 @@ import FTQCLean.FT.AFTJointLayers
 import FTQCLean.FT.AFTJointSurface
 import FTQCLean.FT.AFTLabelled
 import FTQCLean.FT.AFTLabelledGates
+import FTQCLean.FT.AFTLabelledNoSignal
 import FTQCLean.FT.AFTMeasFlip
 import FTQCLean.FT.AFTMidAdaptiveBorn
 import FTQCLean.FT.AFTMidBorn
@@ -894,8 +902,7 @@ import FTQCLean.FT.Tower.Hamming.Q15Checks
 import FTQCLean.FT.Tower.Hamming.Q15Code
 import FTQCLean.FT.Tower.Hamming.Q15Decoders
 import FTQCLean.FT.Tower.Hamming.Q15ECCheck
-import FTQCLean.FT.Tower.Hamming.Q15ECIndA
-import FTQCLean.FT.Tower.Hamming.Q15ECIndB
+import FTQCLean.FT.Tower.Hamming.Q15ECInput
 import FTQCLean.FT.Tower.Hamming.Q15ECRun
 import FTQCLean.FT.Tower.Hamming.Q15Lists
 import FTQCLean.FT.Tower.Hamming.Q15Num
@@ -1170,6 +1177,7 @@ import FTQCLean.Stabilizer.Frame
 import FTQCLean.Stabilizer.GF4
 import FTQCLean.Stabilizer.GHZCheckTri7
 import FTQCLean.Stabilizer.GHZControlledMeasurement
+import FTQCLean.Stabilizer.GHZDoubleCheckTGate
 import FTQCLean.Stabilizer.GHZDoubleCheckTri7
 import FTQCLean.Stabilizer.GHZDoubleCheckTri7Full
 import FTQCLean.Stabilizer.GaloisCodewords

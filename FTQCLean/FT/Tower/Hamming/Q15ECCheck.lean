@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.Hamming.Q15ECIndB
+import FTQCLean.FT.Tower.Hamming.Q15ECInput
 
 /-!
 # The kernel check of error correction of `Q_4` on its seven logical qubits
@@ -13,9 +13,8 @@ The Boolean check of the fault-free error-correction fragment of the register ga
 arXiv:2207.08826v3, the gadgets of `Q_{r_l}` on its `K_{r_l}` logical qubits; Gottesman,
 *Surviving as a Quantum Computer in a Classical World*, Section 12.4), evaluated by the kernel
 in pieces small enough for its memory: the run (`FTQCLean.FT.Tower.Hamming.Q15ECRun`), the
-encoded input (`FTQCLean.FT.Tower.Hamming.Q15ECIndA`, `FTQCLean.FT.Tower.Hamming.Q15ECIndB`),
-and here the detector check on six slices of nine parities (`Q15.detOK_ec`) and the
-factorization once (`Q15.certOK_ec`).
+encoded input (`FTQCLean.FT.Tower.Hamming.Q15ECInput`), and here the detector check on six
+slices of nine parities (`Q15.detOK_ec`) and the factorization once (`Q15.certOK_ec`).
 
 ## Main statements
 

@@ -62,8 +62,9 @@ Source: D. Litinski, *A Game of Surface Codes*, Quantum 3 (2019) 128, arXiv:1808
 ## Scope
 
 **Scope restriction (concrete sizes, two tracked logical operators):** the certificates are
-checked for `r = 3`, `L = 3` and `r = 4`, `L = 2`, not for all `r` and `L` (the layout is defined
-for all); the deformation framework tracks one logical pair (`X̄₀ X̄₁`, `Z̄₁`), the other
+checked here for `r = 3`, `L = 3` and `r = 4`, `L = 2`; for every number of patches and every
+distance the stacked layout is proved in `FTQCLean/FT/LatticeSurgeryMultiLayout.lean`
+(`stripProtocol_ok`); the deformation framework tracks one logical pair (`X̄₀ X̄₁`, `Z̄₁`), the other
 logical operators commuting with the measurement are not tracked; faults are not modelled. See
 `docs/paper-gaps/horsman_merge_logical_level.tex`.
 -/

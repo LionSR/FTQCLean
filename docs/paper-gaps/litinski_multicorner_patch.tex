@@ -7,8 +7,10 @@
 \author{}
 \date{}
 
+\input{command}
 \begin{document}
 \maketitle
+\gapnote{scope-restriction}{open}
 
 \section{The printed statement}
 Litinski~\cite{L19}, Appendix ``Extended rules'' and Fig.~\texttt{oldpatches}:
@@ -28,14 +30,33 @@ the first $N$ dashed (solid) edges generate all $X$-type ($Z$-type) operators
 (\leanid{MultiCornerPatch.span_xEdge_castSucc},
 \leanid{MultiCornerPatch.span_zEdge_castSucc}).
 
+\section{The patch as a code}
+A patch with $2N+2$ corners is constructed as a CSS code in
+\texttt{FT/MultiCornerPatchCode.lean}: the comb of $N+1$ distance-$m$
+surface-code patches stacked and joined along their right columns by a strip of
+$N(m+1)+m$ qubits (\leanid{MultiCornerPatch.combCode}). Its boundary alternates
+between $N+1$ segments carrying the left $\bar Z$ column of one tooth and $N+1$
+segments carrying $\bar X_p\bar X_{p'}$ of two adjacent teeth joined through
+the strip. Proved: the code encodes $N$ logical qubits
+(\leanid{MultiCornerPatch.numLogical_combCode}); the boundary strings commute
+with all checks (\leanid{MultiCornerPatch.zStr_mem},
+\leanid{MultiCornerPatch.xStr_mem}); for $N\ge 1$ a dashed and a solid string
+anticommute exactly as the corresponding edges
+(\leanid{MultiCornerPatch.xStr_dotProduct_zStr}: the symplectic pairing equals
+that of \leanid{xEdge}, \leanid{zEdge}); the dashed strings multiply to the
+identity (\leanid{MultiCornerPatch.sum_xStr}) and the solid strings to a
+stabilizer (\leanid{MultiCornerPatch.sum_zStr_mem}).
+
 \section{The restriction}
-The surface-code patch itself is not constructed: no stabilizer code with
-$2N+2$ alternating rough and smooth boundary segments is defined, and the
-boundary strings are not shown to be logical operators of such a code equal to
-the assigned Paulis. This is a scope restriction, not a deviation: the
-statements proved hold as stated. Elimination: build the planar patch with
-$2N+2$ boundary segments as a stabilizer code and identify the boundary
-strings with the edge operators above, which then carry the logical frame.
+The patch is the comb geometry above, not an arbitrary planar region with
+$2N+2$ boundary segments, and the identification with the edge operators is
+through the pairing and the products of the strings, not through an explicit
+isomorphism of the logical space with $N$ qubits; the code distance is not
+computed. This is a scope restriction, not a deviation: the statements proved
+hold as stated. Elimination: show that the first $N$ strings of each kind are
+independent modulo stabilizers (which follows from the pairing, since the
+pairing matrix of \leanid{xEdge}, \leanid{zEdge} restricted to the first $N$
+edges is invertible) and record the resulting logical basis.
 
 \begin{thebibliography}{1}
 \bibitem{L19}

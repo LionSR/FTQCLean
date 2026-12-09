@@ -1,0 +1,34 @@
+% Shared commands for notes in docs/paper-gaps/.
+%
+% A note loads this file with \input{command} on the line directly before
+% \begin{document}, after its own preamble. Every command is defined with
+% \providecommand, so a definition already made in the note's preamble stays
+% authoritative and this file never clashes with it; the file loads no
+% package, so a note compiles with whatever packages its own preamble loads.
+
+\providecommand{\Lean}{\textsc{Lean}}
+
+% Formal declaration names and module paths. The note-local definition used
+% by most notes is the same one.
+\providecommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\providecommand{\tr}{\operatorname{tr}}
+\providecommand{\ket}[1]{|#1\rangle}
+\providecommand{\bra}[1]{\langle #1|}
+\providecommand{\braket}[2]{\langle #1|#2\rangle}
+
+% Links into the repository (require hyperref, loaded by almost every note).
+\providecommand{\ftqcleanBlobBase}{https://github.com/LionSR/FTQCLean/blob/main/}
+\providecommand{\ftqcleanIssueBase}{https://github.com/LionSR/FTQCLean/issues/}
+\providecommand{\ftqcleanPrBase}{https://github.com/LionSR/FTQCLean/pull/}
+\providecommand{\srcfile}[1]{\href{\ftqcleanBlobBase#1}{\texttt{\detokenize{#1}}}}
+\providecommand{\ghissue}[1]{\href{\ftqcleanIssueBase#1}{GitHub issue~\##1}}
+\providecommand{\ghpr}[1]{\href{\ftqcleanPrBase#1}{PR~\##1}}
+
+% Verdict marker: \gapnote{<kind>}{<status>}, on the line directly after
+% \maketitle. Kind is the policy classification (clarification,
+% local-correction, scope-restriction, unfaithful, false-source, open-gap);
+% status is open, wip (elimination underway), resolved, or historical.
+% Machine-read by `texra-blueprint paper-gaps` (site index and check);
+% prints a verdict line.
+\providecommand{\gapnote}[2]{\par\noindent\textbf{Verdict:} #1 (#2).\par}

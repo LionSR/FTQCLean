@@ -8,8 +8,10 @@
 \author{}
 \date{}
 
+\input{command}
 \begin{document}
 \maketitle
+\gapnote{scope-restriction}{open}
 
 \section{The printed statements}
 Horsman, Fowler, Devitt and Van Meter~\cite{HFDV12}, \S3, describe the rough
@@ -165,10 +167,29 @@ for $(r,L)=(3,3)$ (\leanid{MultiPatch.rounds_check}) and $(4,2)$
 states, through \leanid{CodeDeformation.protocol_sound}, that every state of
 the initial stage is carried to the final stage, where $\bar Z_0\bar Z_1\bar
 Z_2$ acts by the recorded sign, and that the tracked logical operators $\bar
-X_0\bar X_1$ and $\bar Z_1$ are preserved up to the frame. Scope
-restriction: concrete sizes, not all $r$ and $L$ (a proof of the protocol
-conditions for a parametric layout is missing; the kernel check covers each
-size separately), and one tracked logical pair.
+X_0\bar X_1$ and $\bar Z_1$ are preserved up to the frame. These kernel
+checks cover each size separately; the parametric layout below covers all
+sizes.
+
+In \texttt{FTQCLean/FT/LatticeSurgeryMultiLayout.lean} the protocol conditions
+are proved for every number of patches and every distance by a structural
+proof. A certificate is built from span membership
+(\leanid{CodeDeformation.stepOK_spanCert}), and the merge of patches through an
+ancilla in $\ket{+}$ is certified for any families of checks satisfying six
+orthogonality and sum relations
+(\leanid{LatticeSurgery.kProtocolOK_mRounds}). The instance: $R+1$ patches
+\leanid{surfaceCode} $m$ stacked and joined along their right columns by a
+strip of $R(m+1)+m$ qubits. For $j<j'$ and any patch $k_0$,
+\leanid{LatticeSurgery.stripProtocol_ok} proves
+$\mathrm{ProtocolOK}$ for the rounds ``measure the merged checks'' and
+``measure the strip in $X$'', with tracked logicals $\bar X_j\bar X_{j'}$ and
+$\bar Z_{k_0}$; \leanid{LatticeSurgery.stripProtocol_measurement} states that
+every state of the initial stage is carried to the final stage, where
+$\prod_p\bar Z_p$ acts by the recorded sign, and the two tracked logicals are
+preserved up to the frame; \leanid{LatticeSurgery.stripProtocol_nonvacuous}
+shows some branch is nonzero. Scope restriction: one tracked logical pair per
+statement (any pair, by choice of $j,j',k_0$), $\bar Z$ products of all stacked
+patches only, and the stacked layout with one strip.
 
 For any number of patches the measurement is proved on the full state, outcome
 by outcome, in \texttt{FTQCLean/FT/LatticeSurgeryMultiStrip.lean}. If new
@@ -185,7 +206,7 @@ the $\bar Z\cdots\bar Z$ forms with the ancilla in $\ket{+}$ read in the $X$
 basis are \leanid{LatticeSurgery.ancillaMerge_split_Z} and
 \leanid{LatticeSurgery.stripMerge_split_Z}. The data register is arbitrary, so
 these statements do not certify that a planar layout realizes the strip with
-commuting checks; that is the part decided only at the two sizes above.
+commuting checks; that is the part supplied by the stacked layout above.
 
 \begin{thebibliography}{1}
 \bibitem{HFDV12}

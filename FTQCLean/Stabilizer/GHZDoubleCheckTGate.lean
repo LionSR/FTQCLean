@@ -71,10 +71,9 @@ theorem tM_mul_tM (hω : ω ^ 2 = I) : tM ω * tM ω = sM := by
 
 /-- `T = T† S`. -/
 theorem tM_eq (hω : ω ^ 2 = I) (hu : conj ω * ω = 1) : tM ω = (tM ω)ᴴ * sM := by
+  have h : conj ω * (ω * ω) = ω := by rw [← mul_assoc, hu, one_mul]
   ext i j; fin_cases i <;> fin_cases j <;>
-    simp [tM, sM, Matrix.mul_apply, Fin.sum_univ_two, conjTranspose_apply, ← hω, sq,
-      ← mul_assoc]
-  rw [hu, one_mul]
+    simp [tM, sM, Matrix.mul_apply, Fin.sum_univ_two, conjTranspose_apply, ← hω, sq, h]
 
 /-- `T† = S† T`. -/
 theorem conjTranspose_tM_eq (hω : ω ^ 2 = I) (hu : conj ω * ω = 1) :

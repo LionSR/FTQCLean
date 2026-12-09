@@ -7,8 +7,10 @@
 \author{}
 \date{}
 
+\input{command}
 \begin{document}
 \maketitle
+\gapnote{scope-restriction}{open}
 
 \section{The statement}
 Gidney, Shutty and Jones~\cite{GSJ24}, \S2.3 and errata, use that the
@@ -130,7 +132,37 @@ $(X\pm Y)/\sqrt2$); a reduction of single faults to the Clifford proxy would
 expand $T^\dagger P T$ as a sum of two Pauli operators and use linearity of
 the detector-and-observable outcome in the injected operator, which requires a
 Hilbert-space semantics of the flat circuit with non-Pauli insertions; that
-semantics is not in the library, so no such reduction is proved. The injection
+semantics is not in the library, so no such reduction is proved.
+
+Why the reduction does not go through, made precise in
+\texttt{FTQCLean/Stabilizer/GHZDoubleCheckTGate.lean}. Since $T=T^\dagger S$
+and $T^\dagger=S^\dagger T$ (\leanid{GHZDoubleCheckT.tM_eq},
+\leanid{GHZDoubleCheckT.conjTranspose_tM_eq}), conjugation by $T$ is
+conjugation by $S$ followed by $T^\dagger\cdot T$
+(\leanid{GHZDoubleCheckT.conj_eq_conj_proxy}); on the data register the $T$
+circuit is therefore the Clifford proxy conjugated by the transversal $T$, and
+its observable $H_{XY}=TXT^\dagger$ is mapped to $Y$
+(\leanid{GHZDoubleCheckT.tM_mul_xM_mul_conjTranspose},
+\leanid{GHZDoubleCheckT.tM_conj_hxyM}). Two obstructions remain. First, a
+Pauli fault in the core whose propagated data part has $X$-support $A$ reaches
+the output as a superposition of $2^{|A|}$ Pauli operators, those obtained by
+multiplying by $Z$ on subsets of $A$, since
+$H_{XY}=\bar\omega\bigl(\tfrac{1+i}{2}X+\tfrac{1-i}{2}ZX\bigr)$
+(\leanid{GHZDoubleCheckT.hxyM_eq}); the proxy follows one component, and the
+others are not single faults of the proxy model, so the proxy enumeration does
+not cover them. Second, the observable $\bar H_{XY}$ is not a Pauli operator:
+an undetected residual $\bar X$ or $\bar Y$ does not flip it but makes its
+outcome uniformly random, so the proxy criterion ``does not flip $\bar Y$''
+is not the right notion of harmless. The fault model needed is an arbitrary
+operator at one location, with the property that the postselected output (all
+detectors zero) is proportional to the ideal output. That property is linear
+in the fault operator and reduces to the Pauli basis at each location of the
+$T$ circuit itself, but there it requires every undetected Pauli component to
+act as a stabilizer of the output, a stronger enumeration than the proxy's, and
+a Hilbert-space semantics of the circuit with the $T$ layers. Neither is
+proved, so the single-fault statement for the $T$ circuit remains open.
+
+The injection
 and growth stages of cultivation are excluded or open in the coverage file.
 The noiseless GHZ measurement for $\mathrm{tri7}$ is
 \leanid{GHZCheck.parityProj_ctrlTransversal_ghz_tri7}
