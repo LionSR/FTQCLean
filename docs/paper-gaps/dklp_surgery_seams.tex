@@ -1,0 +1,74 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Seam gadgets of lattice surgery: merges, splits and the surgery CNOT}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{The sources}
+Dennis, Kitaev, Landahl and Preskill (arXiv:quant-ph/0110143, Sections~5.2--5.3 and~6.1) bound
+the failure of minimum-weight decoding by counting relative polygons of the spacetime decoding
+graph. Horsman, Fowler, Devitt and Van Meter (arXiv:1111.4022, Sections~3--4) build a logical
+CNOT from a smooth merge, a split, a rough merge and a split of planar patches with an ancilla
+patch. The source states the merges and splits as exact code deformations and argues their fault
+tolerance by the distance of the deformed code and repeated syndrome rounds; it gives no fault
+model of a split.
+
+\section{The statements formalized}
+\begin{itemize}
+\item \textbf{Splits by time reversal}
+  (\texttt{FTQCLean/FT/Counting/SeamSplitGadget.lean}). The merged patch is measured for $T+1$
+  noisy rounds; then the seam is cut and the inherited checks are read once more. The split
+  must learn the parity of the seam checks at the cut. The record of a split history is the
+  record of the time-reversed merge history read backwards
+  (\leanid{LatticeSurgery.SeamReadout.splitTape_eq_tape_rev},
+  \leanid{LatticeSurgery.SeamReadout.splitTape_eq_iff}), so the split has distance
+  $\min(d,T+1)$ (\leanid{LatticeSurgery.SeamReadout.split_pair_bound},
+  \leanid{LatticeSurgery.SeamReadout.decodeSplit_correct}) and the failure of the minimum-cost
+  split decoder is witnessed with the merge's path weight
+  (\leanid{LatticeSurgery.SeamReadout.Graph.witnessedSplit}).
+\item \textbf{The smooth merge by transposition}
+  (\texttt{FTQCLean/FT/Counting/SmoothSeamGadget.lean}). The $Z$ checks of a hypergraph product
+  are the $X$ checks of the transposed product (\leanid{hgpHZ_mulVec}); the smooth merge is the
+  rough seam model relabelled along this transposition
+  (\leanid{LatticeSurgery.SmoothSeam.model}, \leanid{LatticeSurgery.SmoothSeam.word_checkEquiv},
+  \leanid{LatticeSurgery.SmoothSeam.mask_eq}), with distance $m+1$ and at most $6(m+1)^3$
+  links.
+\item \textbf{Gadgets and threshold.} \leanid{SurfaceComputation.IsSurgeryGadget} (rough or
+  smooth merge or split) and \leanid{SurfaceComputation.IsSurgeryCNOT} (four seam gadgets) are
+  witnessed with weight $\mathrm{uniformBound}(c,\Delta,p,d)$, resp.\ four times that, for
+  $\Delta\ge2$, $c\ge12$, $2e\Delta\sqrt p<1$.
+  \leanid{SurfaceComputation.surface_threshold_surgery_split} admits these gadgets in the
+  surface-code threshold theorem; \leanid{SurfaceComputation.surface_threshold_clifford} drops
+  every magic-state factory hypothesis for computations with no magic state.
+\end{itemize}
+
+\section{The deviation}
+A scope restriction, not an error of the source.
+\begin{enumerate}
+\item The reference layers of the seam models are perfect: the inherited checks before the first
+  round of a merge and after the cut of a split belong to the neighbouring gadget.
+\item A seam gadget fails only through a wrong seam parity (merge: the announced eigenvalue;
+  split: the frame bit of the outgoing patches). Logical errors of the merged patch during its
+  rounds and the preparation and readout of the CNOT ancilla are separate gadgets, to be supplied
+  as basic gadgets of the computation.
+\item The soundness of the computation (correct output whenever no gadget fails) remains the
+  field \texttt{sound} of the computation; for computations with magic states the factory
+  hypothesis \texttt{IsFactorySlot} remains. Neither is derived from the exact surgery CNOT
+  (\leanid{LatticeSurgery.surfaceCode_latticeSurgeryCNOT}).
+\item The library's earlier smooth merge \leanid{SurfaceComputation.IsMergeZZ} (detector model
+  with a cluster bound, $\Delta\ge10$) is not identified with the new path model
+  \leanid{SurfaceComputation.IsMergeZZPath}.
+\end{enumerate}
+
+\section{Elimination plan}
+Fold the merged-patch memory into the seam model by adding the inherited logical string to the
+failure event (the decoding graph is unchanged); derive \texttt{sound} for a circuit of surgery
+CNOTs from the exact CNOT identity and the frame bits; relate the two smooth-merge models.
+
+\end{document}

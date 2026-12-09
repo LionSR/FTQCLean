@@ -537,6 +537,7 @@ import FTQCLean.FT.HilbertShorECGadget
 import FTQCLean.FT.HilbertVerifiedPrep
 import FTQCLean.FT.IQPCollision
 import FTQCLean.FT.IQPGateSequence
+import FTQCLean.FT.IQPHypercube
 import FTQCLean.FT.IQPXEB
 import FTQCLean.FT.KempeRegevUngerDeWolf
 import FTQCLean.FT.KnillPostselection
@@ -1086,6 +1087,7 @@ import FTQCLean.Stabilizer.SmallSetFlipNoisy
 import FTQCLean.Stabilizer.Subsystem
 import FTQCLean.Stabilizer.Syndrome
 import FTQCLean.Stabilizer.XYZProduct
+import FTQCLean.Stabilizer.XYZProductRelations
 import FTQCLean.Symplectic.Basic
 import FTQCLean.Symplectic.Reindex
 import FTQCLean.Symplectic.Weight

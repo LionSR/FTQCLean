@@ -27,9 +27,10 @@ layer act on disjoint qubits, so this is the same as right after its own gate.
 * `AFT.CNOTCircuit.surface_tvDist_born_le_gate`: on `surfaceCode m`, the bound
   `|faults| / (1216 e) · (p/p₀)^{(m+1)/2}`, `p₀ = (29184 e)^{-2}`, for `0 ≤ p ≤ 1.3 · 10⁻¹⁰`.
 
-**Scope restriction (noise model):** readout errors are modelled by a single-qubit error on a pivot
-qubit of the check before and after its measurement, not by a flip of the recorded bit; the
-syndrome-extraction circuits are not written out. Documented in
+**Scope restriction (noise model):** readout errors are a single-qubit error on a pivot qubit of
+the check before and after its measurement, which flips the recorded outcome only
+(`AFT.FOp.simP_measFlip`, `FT/AFTMeasFlip.lean`); the syndrome-extraction circuits are not
+written out. Documented in
 `docs/paper-gaps/zhou_aft_frame_model.tex`.
 -/
 

@@ -152,14 +152,16 @@ theorem hX_mulVec_alongZ (A : mA → nA → (G → F2)) (s : G) (i₀ : mA) :
     exact F2.add_self _
   · simp [hi]
 
+omit [Fintype mA] in
 /-- **`alongX` is not a stabilizer** (Panteleev–Kalachev, arXiv:2012.04068v2, §IV; review §4.3,
 L557–558): if `A(1) b = 0` and `b j₀ = 1`, then `alongX j₀` is not a combination of `X`-checks.
 A combination `u` vanishing on the right block is constant along `G` in every row, and then its
 restriction to the left block is `A(1)ᵀ y`, orthogonal to `b`. -/
-theorem alongX_notMem_C_X (A : mA → nA → (G → F2)) {s : G}
+theorem alongX_notMem_C_X [Finite mA] (A : mA → nA → (G → F2)) {s : G}
     (hs : ∀ g, g ∈ Subgroup.zpowers s) {b : nA → F2} (hb : augMatrix A *ᵥ b = 0)
     {j₀ : nA} (hj₀ : b j₀ = 1) :
     alongX G mA j₀ ∉ LinearCode.ofGenerator (hX A s) := by
+  have := Fintype.ofFinite mA
   rw [LinearCode.mem_ofGenerator]
   rintro ⟨u, hu⟩
   have hinv : ∀ i h, u (i, (), h) = u (i, (), h * s⁻¹) := by
@@ -203,14 +205,16 @@ theorem alongX_notMem_C_X (A : mA → nA → (G → F2)) {s : G}
   simp only [mul_ite, mul_one, mul_zero, sum_ite_eq', mem_univ, ↓reduceIte, hj₀] at hpair
   exact one_ne_zero hpair
 
+omit [Fintype nA] in
 /-- **`alongZ` is not a stabilizer** (Panteleev–Kalachev, arXiv:2012.04068v2, §IV; review §4.3,
 L557–558): if `yᵀ A(1) = 0` and `y i₀ = 1`, then `alongZ i₀` is not a combination of
 `Z`-checks. A combination `v` vanishing on the left block is constant along `G` in every row, and
 then its restriction to the right block is `A(1) c`, orthogonal to `y`. -/
-theorem alongZ_notMem_C_Z (A : mA → nA → (G → F2)) {s : G}
+theorem alongZ_notMem_C_Z [Finite nA] (A : mA → nA → (G → F2)) {s : G}
     (hs : ∀ g, g ∈ Subgroup.zpowers s) {y : mA → F2} (hy : (augMatrix A)ᵀ *ᵥ y = 0)
     {i₀ : mA} (hi₀ : y i₀ = 1) :
     alongZ G nA i₀ ∉ LinearCode.ofGenerator (hZ A s) := by
+  have := Fintype.ofFinite nA
   rw [LinearCode.mem_ofGenerator]
   rintro ⟨v, hv⟩
   have hinv : ∀ j h, v (j, (), h * s) = v (j, (), h) := by
@@ -255,5 +259,101 @@ theorem alongZ_notMem_C_Z (A : mA → nA → (G → F2)) {s : G}
           rw [this, mul_zero]
   simp only [mul_ite, mul_one, mul_zero, sum_ite_eq', mem_univ, ↓reduceIte, hi₀] at hpair
   exact one_ne_zero hpair
+
+end LiftedExpander
+
+open LiftedExpander
+
+section DistanceBounds
+
+variable {G : Type*} [Group G] [Fintype G] [DecidableEq G]
+variable {mA nA : Type*} [Fintype mA] [Fintype nA] [DecidableEq mA] [DecidableEq nA]
+
+/-- **`d_X ≤ |G|` for `LP(A, 1 + s)`** (Panteleev–Kalachev, arXiv:2012.04068v2, §IV: the upper
+half of `d = Θ(ℓ)`; Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.3, L557–563): if `s` generates
+`G` and the augmented matrix `A(1)` has a nonzero kernel vector, the `X`-distance of the lifted
+product of `A` with `1 + s` is at most `|G|`. -/
+theorem CSSCode.xDistance_groupLiftedProduct_onePlus_le (A : mA → nA → (G → F2)) {s : G}
+    (hs : ∀ g, g ∈ Subgroup.zpowers s) {b : nA → F2} (hb : augMatrix A *ᵥ b = 0)
+    (hb0 : b ≠ 0) :
+    (CSSCode.groupLiftedProduct A (fun (_ : Unit) (_ : Unit) => onePlus s)).xDistance ≤
+      Fintype.card G := by
+  obtain ⟨j₀, hj₀⟩ := Function.ne_iff.1 hb0
+  have hj : b j₀ = 1 := F2.eq_one_of_ne_zero hj₀
+  rw [CSSCode.xDistance]
+  refine iInf_le_of_le ⟨alongX G mA j₀, ?_, ?_⟩ ?_
+  · change alongX G mA j₀ ∈ (LinearCode.ofGenerator (hZ A s)).dual
+    rw [LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
+    exact hZ_mulVec_alongX A s j₀
+  · exact alongX_notMem_C_X A hs hb hj
+  · rw [hammingNorm_alongX]
+
+/-- **`d_Z ≤ |G|` for `LP(A, 1 + s)`** (Panteleev–Kalachev, arXiv:2012.04068v2, §IV: the upper
+half of `d = Θ(ℓ)`; Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.3, L557–563): if `s` generates
+`G` and `A(1)ᵀ` has a nonzero kernel vector, the `Z`-distance of the lifted product of `A` with
+`1 + s` is at most `|G|`. -/
+theorem CSSCode.zDistance_groupLiftedProduct_onePlus_le (A : mA → nA → (G → F2)) {s : G}
+    (hs : ∀ g, g ∈ Subgroup.zpowers s) {y : mA → F2} (hy : (augMatrix A)ᵀ *ᵥ y = 0)
+    (hy0 : y ≠ 0) :
+    (CSSCode.groupLiftedProduct A (fun (_ : Unit) (_ : Unit) => onePlus s)).zDistance ≤
+      Fintype.card G := by
+  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.1 hy0
+  have hi : y i₀ = 1 := F2.eq_one_of_ne_zero hi₀
+  rw [CSSCode.zDistance]
+  refine iInf_le_of_le ⟨alongZ G nA i₀, ?_, ?_⟩ ?_
+  · change alongZ G nA i₀ ∈ (LinearCode.ofGenerator (hX A s)).dual
+    rw [LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
+    exact hX_mulVec_alongZ A s i₀
+  · exact alongZ_notMem_C_Z A hs hy hi
+  · rw [hammingNorm_alongZ]
+
+/-- **`d ≤ |G|` for `LP(A, 1 + s)` encoding a qubit** (Panteleev–Kalachev, arXiv:2012.04068v2,
+§IV; Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.3, L557–563): if `s` generates `G` and the
+lifted product encodes at least one logical qubit, its distance is at most `|G|`. Since
+`k = dim ker A(1) + dim ker A(1)ᵀ` (`CSSCode.numLogical_groupLiftedProduct_onePlus_eq`), one of
+the two previous bounds applies. -/
+theorem CSSCode.distance_groupLiftedProduct_onePlus_le (A : mA → nA → (G → F2)) {s : G}
+    (hs : ∀ g, g ∈ Subgroup.zpowers s)
+    (hk : (CSSCode.groupLiftedProduct A
+      (fun (_ : Unit) (_ : Unit) => onePlus s)).toStabCode.numLogical ≠ 0) :
+    (CSSCode.groupLiftedProduct A (fun (_ : Unit) (_ : Unit) => onePlus s)).toStabCode.distance ≤
+      Fintype.card G := by
+  rw [CSSCode.numLogical_groupLiftedProduct_onePlus_eq A hs] at hk
+  rw [CSSCode.distance_toStabCode]
+  by_cases h1 : finrank F2 (LinearMap.ker (augMatrix A).mulVecLin) = 0
+  · rw [h1, zero_add] at hk
+    obtain ⟨y, hy, hy0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+      (p := LinearMap.ker (augMatrix A)ᵀ.mulVecLin) (fun h => hk (by rw [h, finrank_bot]))
+    rw [LinearMap.mem_ker, Matrix.mulVecLin_apply] at hy
+    exact (min_le_right _ _).trans (CSSCode.zDistance_groupLiftedProduct_onePlus_le A hs hy hy0)
+  · obtain ⟨b, hb, hb0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+      (p := LinearMap.ker (augMatrix A).mulVecLin) (fun h => h1 (by rw [h, finrank_bot]))
+    rw [LinearMap.mem_ker, Matrix.mulVecLin_apply] at hb
+    exact (min_le_left _ _).trans (CSSCode.xDistance_groupLiftedProduct_onePlus_le A hs hb hb0)
+
+end DistanceBounds
+
+namespace LiftedExpander
+
+variable {G : Type*} [Group G] [Fintype G] [DecidableEq G]
+variable {V E ι : Type*} [Fintype V] [Fintype E] [Fintype ι] [DecidableEq V] [DecidableEq E]
+variable {r : ℕ}
+
+/-- **Panteleev–Kalachev codes have `d ≤ |G|`** (arXiv:2012.04068v2, §IV, the upper half of
+`d = Θ(ℓ)`; Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.3, L557–563): if `s` generates `G` and
+the Tanner code of the base graph is nonzero, the `X`-distance, and hence the distance, of the
+code `pkCode` of the voltage graph is at most the order of the lift. -/
+theorem pkCode_distance_le (inc : V → ι → E) (σ : V → ι → G) (h : Matrix (Fin r) ι F2)
+    {s : G} (hs : ∀ g, g ∈ Subgroup.zpowers s) {x : E → F2}
+    (hx : tannerMatrix inc h *ᵥ x = 0) (hx0 : x ≠ 0) :
+    (pkCode inc σ h s).xDistance ≤ Fintype.card G ∧
+      (pkCode inc σ h s).toStabCode.distance ≤ Fintype.card G := by
+  have hb : augMatrix (tannerLift inc σ h) *ᵥ x = 0 := by
+    rw [augMatrix_tannerLift]
+    exact hx
+  have hX := CSSCode.xDistance_groupLiftedProduct_onePlus_le (tannerLift inc σ h) hs hb hx0
+  refine ⟨hX, ?_⟩
+  rw [pkCode, CSSCode.distance_toStabCode]
+  exact (min_le_left _ _).trans hX
 
 end LiftedExpander

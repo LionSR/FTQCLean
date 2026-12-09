@@ -28,10 +28,9 @@ list is computed.
   bits the sum of the contributions of its gates.
 * `AFT.apply_foldSGates`: **the carried operator of fold-transversal `S`**: for an involution
   `σ`, `(x, z) ↦ (x, z + x ∘ σ) = foldS σ (x, z)` modulo phases.
-* `AFT.apply_hLayerGates`, `AFT.foldH_eq_relabel`: transversal `H` exchanges the `x` and `z`
+* `AFT.apply_hLayerGates`: transversal `H` exchanges the `x` and `z`
   bits, and fold `H` is transversal `H` followed by the relabelling of the qubits by `σ`.
-* `AFT.LOp.fwdS_foldSGates`, `AFT.LOp.fwdS_hLayerGates`: the same for the Pauli frame carried
-  through the labelled circuit.
+* `AFT.fwdS_foldSGates`: the same for the Pauli frame carried through the labelled circuit.
 
 **Scope restriction (fold gates, symplectic level):** phases are not tracked; the fold `H`
 permutation is a relabelling of the qubits, not a list of `SWAP` gates. The circuit with these
@@ -81,15 +80,15 @@ theorem apply_diagGates (l : List (CliffordGate ι)) (hl : ∀ g ∈ l, IsDiag g
       | S j =>
         funext i
         by_cases h : i = j
-        · subst h; simp [CliffordGate.apply, phaseFun, diagZ]
-        · simp [CliffordGate.apply, phaseFun, diagZ, h]
+        · subst h; simp [CliffordGate.apply, Pauli.phaseFun, diagZ]
+        · simp [CliffordGate.apply, Pauli.phaseFun, diagZ, h]
       | CZ a b hab =>
         funext i
         by_cases ha : i = a
-        · subst ha; simp [CliffordGate.apply, czFun, diagZ, hab]
+        · subst ha; simp [CliffordGate.apply, Pauli.czFun, diagZ, hab]
         · by_cases hb : i = b
-          · subst hb; simp [CliffordGate.apply, czFun, diagZ, ha]
-          · simp [CliffordGate.apply, czFun, diagZ, ha, hb]
+          · subst hb; simp [CliffordGate.apply, Pauli.czFun, diagZ, ha]
+          · simp [CliffordGate.apply, Pauli.czFun, diagZ, ha, hb]
       | _ => exact absurd hg id
     rw [h1, hx, hgx]
     refine ⟨rfl, ?_⟩
@@ -104,10 +103,11 @@ def foldPairGate (σ : ι ≃ ι) (q : ι) : CliffordGate ι :=
 
 /-- **Fold-transversal `S` as gates** (Zhou et al., arXiv:2406.17653v2, surface-code transversal
 realization): `S` on every qubit fixed by `σ`, then `CZ` on every pair `q < σ q`. -/
-def foldSGates (σ : ι ≃ ι) : List (CliffordGate ι) :=
+noncomputable def foldSGates (σ : ι ≃ ι) : List (CliffordGate ι) :=
   (univ.filter fun q => σ q = q).toList.map CliffordGate.S ++
     (univ.filter fun q => q < σ q).toList.map (foldPairGate σ)
 
+/-- The gates of fold `S` are diagonal. -/
 theorem isDiag_foldSGates (σ : ι ≃ ι) : ∀ g ∈ foldSGates σ, IsDiag g := by
   intro g hg
   simp only [foldSGates, List.mem_append, List.mem_map] at hg
@@ -123,18 +123,16 @@ theorem sum_diagZ_foldSGates {σ : ι ≃ ι} (hσ : ∀ q, σ (σ q) = q) (x : 
   rw [Finset.sum_map_toList, Finset.sum_map_toList, Finset.sum_apply, Finset.sum_apply]
   have hpair : ∀ q ∈ univ.filter fun q => q < σ q,
       ((fun g => diagZ g x) ∘ foldPairGate σ) q i =
-        (if q = i then x (σ q) else 0) + (if σ q = i then x q else 0) := by
+        (if i = q then x (σ q) else 0) + (if σ i = q then x q else 0) := by
     intro q hq
     have hne : q ≠ σ q := (mem_filter.1 hq).2.ne
+    have hinv : (i = σ q) ↔ (σ i = q) :=
+      ⟨fun h => by rw [h, hσ], fun h => by rw [← h, hσ]⟩
     simp only [Function.comp, foldPairGate, hne, ne_eq, not_false_eq_true, dite_true, diagZ,
-      Pi.add_apply, Pi.single_apply]
-    split_ifs <;> simp_all
+      Pi.add_apply, Pi.single_apply, hinv]
   rw [Finset.sum_congr rfl hpair, Finset.sum_add_distrib]
-  simp only [Function.comp, diagZ, Pi.single_apply, Finset.sum_filter]
-  have hinv : ∀ q, σ q = i ↔ q = σ i := fun q =>
-    ⟨fun h => by rw [← h, hσ], fun h => by rw [h, hσ]⟩
-  simp only [hinv, ite_and, Finset.sum_ite_eq', Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-  rw [hσ]
+  simp only [Function.comp, diagZ, Pi.single_apply, Finset.sum_ite_eq, mem_filter, mem_univ,
+    true_and, hσ]
   rcases lt_trichotomy i (σ i) with h | h | h
   · simp [h, h.ne', not_lt.2 h.le]
   · simp [← h]
@@ -150,5 +148,34 @@ theorem apply_foldSGates {σ : ι ≃ ι} (hσ : ∀ q, σ (σ q) = q) (P : Paul
   rw [hx, hz]
   refine Prod.ext rfl (funext fun i => ?_)
   simp only [Pi.add_apply, sum_diagZ_foldSGates hσ, foldS, Function.comp]
+
+/-- **The carried frame of fold-transversal `S` in a labelled circuit** (Zhou et al.,
+arXiv:2406.17653v2): the Pauli frame carried through the gates of fold `S` is the image of the
+frame under `foldS σ`, modulo phases. -/
+theorem fwdS_foldSGates {Mech Lbl : Type*} [Fintype Lbl] [DecidableEq Lbl] {σ : ι ≃ ι}
+    (hσ : ∀ q, σ (σ q) = q) (e : Mech → F2) (P : Pauli ι) :
+    LOp.fwdS e (LOp.gates (foldSGates σ) : List (LOp ι Mech Lbl)) P.toSymp =
+      (CliffordCircuit.apply (foldSGates σ) P).toSymp ∧
+      ((CliffordCircuit.apply (foldSGates σ) P).x, (CliffordCircuit.apply (foldSGates σ) P).z) =
+        foldS σ (P.x, P.z) :=
+  ⟨LOp.fwdS_gates e _ P, apply_foldSGates hσ P⟩
+
+/-- **Transversal `H` as gates**: `H` on every qubit. -/
+noncomputable def hLayerGates : List (CliffordGate ι) :=
+  LOp.hadGates (univ : Finset ι).toList
+
+/-- **The carried operator of transversal `H`**: it exchanges the `x` and `z` bits; fold `H` is
+transversal `H` followed by the relabelling of the qubits by `σ` (Zhou et al.,
+arXiv:2406.17653v2, surface-code transversal realization). -/
+theorem apply_hLayerGates (σ : ι ≃ ι) (P : Pauli ι) :
+    ((CliffordCircuit.apply hLayerGates P).x, (CliffordCircuit.apply hLayerGates P).z) =
+      (P.z, P.x) ∧
+    foldH σ (P.x, P.z) =
+      ((CliffordCircuit.apply hLayerGates P).x ∘ σ,
+        (CliffordCircuit.apply hLayerGates P).z ∘ σ) := by
+  have h := LOp.apply_hadGates (univ : Finset ι).toList (Finset.nodup_toList _) P
+  have h' : CliffordCircuit.apply hLayerGates P = _ := h
+  rw [h']
+  simp [foldH]
 
 end AFT

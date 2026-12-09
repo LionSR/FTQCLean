@@ -29,9 +29,9 @@ staged form of SI Theorem 10 for the Born-rule distributions.
   readout is within `(N + 1) · |faults| / (1216 e) · (p/p₀)^{(m+1)/2}`, `p₀ = (29184 e)^{-2}`, of
   the ideal readout, for `0 ≤ p ≤ 1.3 · 10⁻¹⁰`.
 
-**Scope restriction (noise model):** readout errors are modelled by a single-qubit error on a pivot
-qubit of the check before and after its measurement; the syndrome-extraction circuits are not
-written out. **Scope restriction (non-adaptive circuits):** the circuit is fixed and its logical
+**Scope restriction (noise model):** the checks are measured ideally, with readout errors as
+measurement errors (`FT/AFTMeasFlip.lean`); the syndrome-extraction circuits are not written
+out. **Scope restriction (non-adaptive circuits):** the circuit is fixed and its logical
 measurements are all in the last round. Documented in
 `docs/paper-gaps/zhou_aft_frame_model.tex` and `docs/paper-gaps/zhou_aft_adaptivity.tex`.
 -/

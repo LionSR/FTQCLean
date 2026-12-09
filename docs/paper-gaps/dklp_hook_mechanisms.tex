@@ -123,4 +123,35 @@ with one kind it is the proved degree $60$
 (\leanid{Toric.Extraction.DetectorGraph.sectorFailureMass_le_weighted_uniform}). The binomial
 count of hook positions and the printed region with $(p_s)_c>1.7\times10^{-4}$ are not derived.
 
+\section{Typed incidence counts (2026-12-09)}
+The second ingredient is now formalized for the four hardware location kinds of the circuit
+(preparation, CNOT, measurement, storage) in \texttt{FT/Counting/ToricTypedDegree.lean}. The
+stencil count of the untyped degree is refined by kind: at every detector there are at most
+$d_p=6$ preparation links, $d_{\rm CNOT}=44$ CNOT links, $d_m=2$ measurement links and $d_s=8$
+storage links (\leanid{Toric.Extraction.DetectorGraph.typed_degree_le},
+\leanid{Toric.Extraction.DetectorGraph.kindCount}; total $60$). Every hook and every diagonal
+detector pair is a CNOT link. Instantiating the weighted bound
+(\leanid{Toric.Extraction.DetectorGraph.sectorFailureMass_le_hardware}) gives two explicit
+regions:
+\begin{itemize}
+\item minimum-location decoder (unit costs,
+  \leanid{Toric.Extraction.DetectorGraph.sectorFailureMass_le_hardware_linear}):
+  \[ 6p_p+44p_{\rm CNOT}+2p_m+8p_s<\tfrac1{240}, \]
+  with $P_{\rm fail}\le(T+1)L^2\rho^L/(1-\rho)$, $\rho=2\sqrt{60t}$, $t$ the midpoint of the
+  rate sum and $1/240$. One rate: $p<1/14400\approx6.9\times10^{-5}$; storage only:
+  $p_s<1/1920\approx5.2\times10^{-4}$; CNOT only: $p_{\rm CNOT}<1/10560\approx9.5\times10^{-5}$.
+\item log-odds-weighted decoder with exactly realized weights $b^{2c_k}p_k=1$
+  (\leanid{Toric.Extraction.DetectorGraph.sectorFailureMass_le_hardware_sqrt}):
+  \[ 6\sqrt{p_p}+44\sqrt{p_{\rm CNOT}}+2\sqrt{p_m}+8\sqrt{p_s}<\tfrac12 . \]
+  The exactness hypothesis requires all $p_k>0$ with rational ratios of logarithms.
+\end{itemize}
+What remains of the scope restriction: the kinds are hardware locations, not DKLP's mechanisms
+$p_{\rm single}$, $p_{\rm hook}$; the counts are stencil upper bounds; each sector is decoded
+separately; and the binomial count of hook positions is not used. DKLP's region and
+$(p_s)_c>1.7\times10^{-4}$, $3p_{\rm CNOT}+2p_s<3.5\times10^{-4}$ concern a different circuit
+model (storage faults at every step of the four-step schedule) and are \emph{not} derived; the
+formalized storage-only region $p_s<5.2\times10^{-4}$ is for the circuit of
+\leanid{Toric.Extraction}, with its own count of storage locations, and is not comparable to
+DKLP's number as a statement about the same model.
+
 \end{document}

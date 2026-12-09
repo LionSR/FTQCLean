@@ -48,8 +48,7 @@ maps are treated. Recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex` 
 ## Main statements
 
 * `CombinatorialMap.zDistance_eq_systole`, `CombinatorialMap.xDistance_eq_systole_dual`.
-* `CombinatorialMap.sq_le_mul_of_le_distance`: `d² ≤ a b` for lower bounds `a ≤ d_Z`, `b ≤ d_X`
-  attained by `d`.
+* `CombinatorialMap.le_systole_of_le_distance`: a lower bound on `d` bounds both systoles.
 * `CombinatorialMap.sq_le_of_systolicProductLe`: Fetaya's bound `d² ≤ c n`.
 * `CombinatorialMap.numLogical_mul_sq_le_of_gromovSystolicLe`: Delfosse's bound
   `k d² ≤ 2c (log k)² n`.

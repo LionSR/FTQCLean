@@ -31,7 +31,9 @@ refined by kind:
   `p < 1/14400 ≈ 6.9 × 10⁻⁵`; with storage faults only, `p_s < 1/1920 ≈ 5.2 × 10⁻⁴`; with CNOT
   faults only, `p_CNOT < 1/10560 ≈ 9.5 × 10⁻⁵`.
 * `sectorFailureMass_le_hardware_sqrt`: for the decoder weighted by the log-odds
-  (`b ^ (2 c k) p k = 1`), the region `6 √p_p + 44 √p_CNOT + 2 √p_m + 8 √p_s < 1/2`.
+  (`b ^ (2 c k) p k = 1`), the region `6 √p_p + 44 √p_CNOT + 2 √p_m + 8 √p_s < 1/2`. The
+  exact log-odds hypothesis needs every `p k > 0` and the ratios `log p k / log p k'` rational;
+  with one rate it gives again `p < 1/14400`.
 
 **Scope restriction (typed degrees):** the kinds are the hardware location kinds of the circuit,
 not DKLP's fault mechanisms (`p_single`, `p_hook`): a CNOT location carries single links and hooks
