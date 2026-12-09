@@ -151,6 +151,22 @@ model of a split.
   $12d^3$ links each) is witnessed with twice the uniform bound for $c\ge24$
   (\leanid{SurfaceComputation.IsPlanarGrowth.witnessed});
   \leanid{SurfaceComputation.surface_threshold_surgery_growth} admits growth steps as gadgets.
+\item \textbf{The growth graph read on the checks of each round}
+  (\texttt{FTQCLean/FT/Counting/RectSpacetimeCode.lean}). The rectangle with $a+1$ columns and
+  $b+1$ rows is identified with \leanid{Planar.planarCode}~$a\,b$: the detector marks of a link set,
+  summed over the time slices, give the $Z$-check syndrome of its projection
+  (\leanid{RectSpacetime.sum_marks_eq_syndrome}), and a relatively closed set whose projection is
+  not an $X$-stabilizer has at least $a+1$ links (\leanid{RectSpacetime.card_le_of_notMem_C_X}).
+  For the growing rectangle, at every round $t$ the mark at an interior check is the syndrome in
+  \leanid{Planar.planarCode}~$(A_t)\,(B_t)$ of the data of layer~$t$ plus the measurement flips
+  (\leanid{GrowSpacetime.marks_eq_layer}).
+\item \textbf{Faults in the growth CNOT layers as extra sources}
+  (\texttt{FTQCLean/FT/Counting/PlanarGrowthFaults.lean}).
+  \leanid{SurfaceComputation.IsNoisyGrowthSector}~$k$: every link of a growth sector has a set of
+  at most $k$ fault locations as sources, every location is a source of at most two links, and a
+  flipped link has a faulty source; failure is witnessed with
+  $\mathrm{walkBound}(12d^3,5,d,k\,p^{1/2})$ when $10\sqrt{k\,p^{1/2}}<1$
+  (\leanid{SurfaceComputation.IsNoisyGrowthSector.witnessed}); a growth sector is the case $k=1$.
 \item \textbf{Standard circuits}
   (\texttt{FTQCLean/FT/Counting/SurgeryFrameStandard.lean}). A circuit given by gadget kinds
   (memory, preparation, readout, CNOT), regions and discrepancy bits only
@@ -202,20 +218,28 @@ A scope restriction, not an error of the source.
 \item Growth (local fix, parallel rows): DKLP grow the code by single plaquette and site
   moves; the formalization applies the moves of one column (or row) in two parallel CNOT layers.
   The Clifford and the resulting code are the same. Scope restriction: the boundary moves only
-  between syndrome rounds, faults inside the growth CNOT layers are not modelled, and the decoder
-  of a growth sector is stated on the time-dependent graph, which is not identified with the
-  checks of the growing code (only the constant square case is, through
-  \texttt{PlanarSpacetimeCode}).
+  between syndrome rounds. The detector marks of each round are identified with the checks of
+  the code of that round (\texttt{RectSpacetimeCode.lean}), but data errors are not transported
+  across the growth CNOT layers (only the exact span statements of \texttt{PlanarGrowthMoves}),
+  so the decoder of a growth sector is still stated on the time-dependent graph. Faults inside
+  the CNOT layers enter only as a hypothesis: the sources of each link and their bounded degree
+  (\leanid{SurfaceComputation.IsNoisyGrowthSector}) are assumed, not derived from the CNOT
+  schedule.
 \item In standard circuits the CNOT kind uses the CNOT injection, whose split bits are still
-  defined (item~3).
+  defined (item~3). No decoded-outcome identity for a split was stated: the library has no
+  physical split (a measurement of the seam qubits with an outcome and a correction), only the
+  inclusion of the merged code space in the sum of the split blocks
+  (\leanid{LatticeSurgery.mergeStab_codeSpace_le_sumBlock}).
 \end{enumerate}
 
 \section{Elimination plan}
 State a seam readout model of a merge followed by its split (the graph is derived:
 \texttt{SeamRectangle.lean}) and identify its minimum-cost decoder with the decoder of
 \leanid{SurfaceComputation.IsSeamPatchMemory}; derive the frame injection of the split bits from a decoded-outcome
-form of the split; compare the selector \texttt{detector} of the detector model; model the growth CNOT layers as
-noisy rounds of the time-dependent graph and identify that graph with the checks of the growing
-code by extending the detector marks of \texttt{PlanarSpacetimeCode} to $L_t\times W_t$.
+form of the split, after stating the split as a measurement of the seam qubits with an
+outcome; compare the selector \texttt{detector} of the detector model; transport data errors
+across the growth CNOT layers by the symplectic maps \texttt{colX}, \texttt{colZ},
+\texttt{rowX}, \texttt{rowZ}, and derive the fault sources of
+\leanid{SurfaceComputation.IsNoisyGrowthSector} from the CNOT schedule.
 
 \end{document}

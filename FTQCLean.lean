@@ -92,6 +92,7 @@ import FTQCLean.Codes.PhantomMatrixSum
 import FTQCLean.Codes.PhantomPuncturedDistance
 import FTQCLean.Codes.PhantomPuncturedHypercube
 import FTQCLean.Codes.PhantomQRM
+import FTQCLean.Codes.Quantum.AlternatingBoundary
 import FTQCLean.Codes.Quantum.BH49
 import FTQCLean.Codes.Quantum.BH49Enumerator
 import FTQCLean.Codes.Quantum.BinaryHamming
@@ -263,6 +264,7 @@ import FTQCLean.FT.AFTStabRecord
 import FTQCLean.FT.AFTStabStages
 import FTQCLean.FT.AFTStageModels
 import FTQCLean.FT.AFTStages
+import FTQCLean.FT.AFTSurfaceSI11
 import FTQCLean.FT.AFTTransversalSpread
 import FTQCLean.FT.AharonovBenOr.AlphabetBasis
 import FTQCLean.FT.AharonovBenOr.AlphabetMajority
@@ -456,6 +458,7 @@ import FTQCLean.FT.Counting.SeamRectangle
 import FTQCLean.FT.Counting.SeamSplitGadget
 import FTQCLean.FT.Counting.SmoothSeamGadget
 import FTQCLean.FT.Counting.SpacetimeGaugeModel
+import FTQCLean.FT.Counting.SplitDecodedOutcome
 import FTQCLean.FT.Counting.SurfaceComputationPaths
 import FTQCLean.FT.Counting.SurfaceGadgetPaths
 import FTQCLean.FT.Counting.SurfaceSeamThreshold
@@ -1092,6 +1095,7 @@ import FTQCLean.Stabilizer.Frame
 import FTQCLean.Stabilizer.GF4
 import FTQCLean.Stabilizer.GHZCheckTri7
 import FTQCLean.Stabilizer.GHZControlledMeasurement
+import FTQCLean.Stabilizer.GHZDoubleCheckTri7
 import FTQCLean.Stabilizer.GaloisCodewords
 import FTQCLean.Stabilizer.GaloisReduction
 import FTQCLean.Stabilizer.Generators

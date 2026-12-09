@@ -33,6 +33,11 @@ exception, since the only invertible `1 × 1` binary matrix is `(1)` and `1 + 1 
   `Codes/PhantomInterblockCNOT.lean`, for every finite index type.
 * `CSSCode.Interblock.exists_upper'`, `exists_lower'`, `exists_of_det_toBlocks₁₁_ne_zero'`,
   `exists_submatrix_eq_eval'`: the depth bounds without `hsum`.
+* `CSSCode.Interblock.exists_perm_det_toBlocks₁₁_ne_zero`: the row-permutation step of the
+  footnote to eq. `PLDU` (an invertible `2λ × 2λ` matrix has `λ` rows whose top-left block is
+  invertible), the hypothesis `hP`.
+* `CSSCode.Interblock.exists_submatrix_eq_eval_of_det_ne_zero`: the two-block lemma with no
+  hypothesis beyond invertibility.
 -/
 
 open Matrix
@@ -212,8 +217,8 @@ Lemma `lemma:phantom_css_interblock_cnot_circuits_two_codeblocks`, first part), 
 discharged: up to a permutation of the logical qubits, every invertible `X` is in-block layers
 and at most four transversal `CNOT`s.
 
-**Scope restriction (cited matrix fact):** the row-permutation step of the footnote to eq.
-`PLDU` remains the hypothesis `hP`; see `docs/paper-gaps/phantom_codes_scope.tex`. -/
+The row-permutation hypothesis `hP` is supplied by `exists_perm_det_toBlocks₁₁_ne_zero`, which
+gives the hypothesis-free form `exists_submatrix_eq_eval_of_det_ne_zero`. -/
 theorem exists_submatrix_eq_eval' {X : Matrix (lam ⊕ lam) (lam ⊕ lam) F2} (hX : X.det ≠ 0)
     (hP : ∃ σ : Equiv.Perm (lam ⊕ lam), (X.submatrix σ id).toBlocks₁₁.det ≠ 0) :
     ∃ σ : Equiv.Perm (lam ⊕ lam), ∃ L : List (Gate lam),

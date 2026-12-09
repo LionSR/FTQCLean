@@ -51,8 +51,10 @@ uses `α < 1` as Panteleev–Kalachev do ("and α < 1"), and with only `B(A)` ex
 fails for large `α` (for `A = (1, 1)ᵀ` over `𝔽₂[ℤ_ℓ]`, `B(A)` is `(α, 2)`-expanding for every
 `α`, `w = 2`, and `[0, j_ℓ e₁]` is a nontrivial `Z`-logical of weight `ℓ < α ℓ / 8` once
 `α > 8`). Parts 2 and 3 of their Proposition 2 (`d_Z ≥ γ ℓ n` when `A(1)ᵀ` has trivial kernel,
-`d_X ≥ γ ℓ m` when `A(1)` does) and their Theorem 1 (existence of such `A`, Proposition 1) are
-not formalized. Recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex` (BE-15).
+`d_X ≥ γ ℓ m` when `A(1)` does) are in `Stabilizer/LiftedExpanderFullRank.lean`
+(`CSSCode.pk_prop2_part2`, `CSSCode.pk_prop2_part3`, without `α ≤ 1`); their Theorem 1
+(existence of such `A`, Proposition 1) is not formalized. Recorded in
+`docs/paper-gaps/breuckmann_eberhardt_errata.tex` (BE-15).
 
 ## Main statements
 

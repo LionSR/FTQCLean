@@ -22,10 +22,11 @@ This file completes **step 1**: with `W_n = {z ∈ Z_n | g z + z ∈ B_n for all
 preimage in the cycles of the `G`-invariant homology classes, `W_n = (Z_n ∩ E_n^G) + B_n` for
 `|G|` odd (averaging over the group), so `b_n(E/G) = dim W_n − dim B_n = dim H_n(E)^G`.
 
-**Scope restriction (balanced Künneth, step 2):** the identification of the invariant homology
-`H_n(C ⊗ D)^G` with `⊕_{p+q=n} H_p(C) ⊗_G H_q(D)` (an equivariant Künneth formula for
-`BasedComplex.tensor` and the comparison of invariants with coinvariants) is not formalized;
-recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section "BE-11".
+The second step, the identification of the invariant homology `H_n(C ⊗ D)^G` with
+`⊕_{p+q=n} H_p(C) ⊗_G H_q(D)` (an equivariant Künneth formula for `BasedComplex.tensor` and the
+comparison of invariants with coinvariants), is in `Stabilizer/BalancedKunnethFormula.lean`
+(`ComplexAction.betti_balancedProduct_eq_sum`); see
+`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section "BE-11".
 
 ## Main definitions
 

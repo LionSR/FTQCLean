@@ -227,7 +227,7 @@ theorem flip_eq_bitAt (l : List (MInstr n)) (t : ℕ) (E : Pauli (Fin n)) (s : �
       · cases t with
         | zero =>
           rw [flips]
-          show (if (0 : ℕ) ≤ 0 then Symp.form ((1 : PauliAut (Fin n)) E).toSymp
+          change (if (0 : ℕ) ≤ 0 then Symp.form ((1 : PauliAut (Fin n)) E).toSymp
             (maskPauli n mx mz).toSymp else 0) = bitAt (Nat.bit (formBit n s mx mz) _) 0
           simp only [le_refl, ite_true, PauliAut.one_apply, hE, toSymp_maskPauli,
             form_eq_formBit, bitAt_bit_zero]
@@ -310,6 +310,40 @@ theorem toSymp_Y (q : Fin n) : (Pauli.Y q).toSymp = sympOf n (2 ^ q.val, 2 ^ q.v
 theorem sympOf_xor (s s' : ℕ × ℕ) :
     sympOf n (s.1 ^^^ s'.1, s.2 ^^^ s'.2) = sympOf n s + sympOf n s' := by
   simp [sympOf, vecOfMask_xor]
+
+@[simp] theorem vecOfMask_zero : vecOfMask n 0 = 0 := funext fun _ => bitAt_zero _
+
+/-- The masks of the single-qubit Pauli `τ` on qubit `q`. -/
+def spMask (q : Fin n) : SinglePauliType → ℕ × ℕ
+  | .X => (2 ^ q.val, 0)
+  | .Z => (0, 2 ^ q.val)
+  | .Y => (2 ^ q.val, 2 ^ q.val)
+
+theorem toSymp_toPauli (q : Fin n) (τ : SinglePauliType) :
+    (τ.toPauli q).toSymp = sympOf n (spMask q τ) := by
+  cases τ
+  · exact toSymp_X q
+  · exact toSymp_Z q
+  · exact toSymp_Y q
+
+/-- The single-qubit Pauli `τ` on `q`, or the identity for `none`. -/
+def optPauli (q : Fin n) : Option SinglePauliType → Pauli (Fin n)
+  | none => 1
+  | some τ => τ.toPauli q
+
+/-- The masks of `optPauli q a`. -/
+def optMask (q : Fin n) : Option SinglePauliType → ℕ × ℕ
+  | none => (0, 0)
+  | some τ => spMask q τ
+
+/-- The componentwise exclusive or of two pairs of masks (the product of Pauli operators). -/
+def xorMask (s s' : ℕ × ℕ) : ℕ × ℕ := (s.1 ^^^ s'.1, s.2 ^^^ s'.2)
+
+theorem toSymp_optPauli (q : Fin n) (a : Option SinglePauliType) :
+    (optPauli q a).toSymp = sympOf n (optMask q a) := by
+  cases a with
+  | none => simp [optPauli, optMask, sympOf, vecOfMask_zero]
+  | some τ => exact toSymp_toPauli q τ
 
 /-- **Determinism from the input faults**: if no single fault `X_q` or `Z_q` at the start of the
 circuit flips the parity check `w`, then `w` back-propagates to `0`, so it is deterministic for

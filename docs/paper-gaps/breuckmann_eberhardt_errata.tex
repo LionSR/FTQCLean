@@ -17,7 +17,7 @@ E4, E5, E7, E9, E10, E11, E12, E13, E18 and E19 are those of the ledger; line nu
 \texttt{main.tex} of the arXiv
 source of version~2. Each deviation is a local fix: the formalized statement is the corrected
 one, and the argument of the review (or of its primary source) proves it. The sections on
-BE-11, BE-15, BE-16, BE-17 and BE-19 record scope restrictions as well (BE-13 and BE-14 record
+BE-15, BE-16, BE-17 and BE-19 record scope restrictions as well (BE-11, BE-13 and BE-14 record
 completed formalizations). The exception is
 E13, a printed claim that is false: it is recorded with a formal counterexample, and the
 formalized statement is the corrected one.
@@ -141,8 +141,8 @@ shifts.
 \section*{BE-11: the balanced K\"unneth formula (App.~A.6, L1081--1082)}
 \paragraph{Printed.} For a finite group $G$ of odd order,
 $H_n(C \otimes_G D) = \bigoplus_{p+q=n} H_p(C) \otimes_G H_q(D)$.
-\paragraph{Scope restriction.} The printed statement is not contradicted. Formalized is its
-first step, the reduction of the left side to the invariant homology of $C \otimes D$: for $|G|$
+\paragraph{Formalized (no deviation).} The printed statement is formalized, without a freeness
+hypothesis. The first step is the reduction of the left side to the invariant homology of $C \otimes D$: for $|G|$
 odd, pulling back chains along the orbit map is an injective chain map from $E/G$ onto the
 $G$-invariant chains of a complex $E$, so
 $\dim H_n(E/G) = \dim (Z_n(E) \cap E_n^G) - \dim (B_n(E) \cap E_n^G)$; and, averaging over the
@@ -155,14 +155,28 @@ with the boundaries and inverts the orbit sums on invariant chains, and $|G| \eq
 average of an invariant class a representative of it. It is needed: $\mathbb{Z}/2$ acting
 freely on $\mathbb{F}_2[\mathbb{Z}/2] \xrightarrow{1+g} \mathbb{F}_2[\mathbb{Z}/2]$ gives a
 quotient with zero boundary and $b_0 = 1$, while every invariant $0$-chain is a boundary
-(formalized: \leanid{ComplexAction.OrderTwo.betti_quotient_ne}). Not formalized: the second
-step, $H_n(C \otimes D)^G \cong \bigoplus_{p+q=n} H_p(C) \otimes_G H_q(D)$, which needs an
-equivariant K\"unneth formula for the tensor product of based complexes of arbitrary length
-(the library has it only for two-term complexes) and the comparison
-$(M \otimes N)^G \cong M \otimes_G N$ for $|G|$ invertible. Elimination: split each complex
-equivariantly into its homology and a contractible part (Maschke's theorem, Mathlib's
-\texttt{RepresentationTheory/Maschke}), so that $C \otimes D$ is equivariantly homotopy
-equivalent to $H(C) \otimes H(D)$ with zero boundary.
+(formalized: \leanid{ComplexAction.OrderTwo.betti_quotient_ne}). The second step,
+$H_n(C \otimes D)^G \cong \bigoplus_{p+q=n} (H_p(C) \otimes H_q(D))_G$, is formalized through a
+K\"unneth isomorphism for based complexes of arbitrary length: the cross product
+$[z] \otimes [w] \mapsto [z \times w]$ is injective on $\bigoplus_{p+q=n} H_p(C) \otimes H_q(D)$,
+since the cross products of cocycles pair with cross products of cycles as products of the two
+pairings and cocycles separate homology classes; it is bijective because both sides have the
+same dimension (the dimension-only K\"unneth formula). The map commutes with the diagonal
+action, so $\dim H_n(C \otimes D)^G = \sum_{p+q=n} \dim (H_p(C) \otimes H_q(D))^G$. For $|G|$ odd
+the sum over the group identifies invariants and coinvariants of any finite-dimensional
+representation over $\mathbb{F}_2$, and $M \otimes_{\mathbb{F}_2[G]} N$ is the space of
+coinvariants of $M \otimes N$. The isomorphism is obtained from the dimension count.
+\paragraph{Lean (second step).} \leanid{BasedComplex.cross},
+\leanid{BasedComplex.cross_dotProduct_cross}, \leanid{BasedComplex.kunnethMap_injective},
+\leanid{BasedComplex.kunnethEquiv} (\texttt{Stabilizer/KunnethCross.lean},
+\texttt{Stabilizer/KunnethHomology.lean});
+\leanid{Representation.finrank_coinvariants_eq_finrank_invariants},
+\leanid{ComplexAction.kunnethMap_tprod},
+\leanid{ComplexAction.finrank_invariants_homologyRep_tensor},
+\leanid{ComplexAction.betti_balancedProduct_eq_sum},
+\leanid{ComplexAction.numLogical_balancedProductCSS},
+\leanid{ComplexAction.nonempty_homology_balancedProduct_equiv}
+(\texttt{Stabilizer/BalancedKunnethFormula.lean}).
 \paragraph{Lean.} \leanid{ComplexAction.betti_quotient},
 \leanid{ComplexAction.betti_balancedProduct}, \leanid{ComplexAction.map_pullback_cycles},
 \leanid{ComplexAction.map_pullback_boundaries}, \leanid{ComplexAction.range_pullback};
@@ -300,13 +314,21 @@ and $d = \infty$; the Lean statement carries no hypothesis $\alpha \le 1$. The o
 $A = (1, 1)^T$ over $\mathbb{F}_2[\mathbb{Z}_\ell]$, $B(A)$ is $(\alpha, 2)$-expanding for every
 $\alpha$ with $w = 2$, while $[0, j_\ell e_1]$ is a nontrivial $Z$-logical of weight
 $\ell < \alpha\ell/8 = \gamma\ell$ once $\alpha > 8$.
-\paragraph{Scope restriction (BE-15, distance).} Not formalized: parts~2 and~3 of
-Proposition~2 ($d_Z \ge \gamma\ell n$ when $\ker A(1)^T = 0$, $d_X \ge \gamma\ell m$ when
-$\ker A(1) = 0$), and the existence of $w$-limited $A$ with $A$ and $A^T$ expanding for random
-lifts (their Proposition~1 and Theorem~1), so the printed parameters (E3) stay excluded. The
+\paragraph{Parts 2 and 3.} Formalized as printed
+(\leanid{CSSCode.pk_prop2_part2}, \leanid{CSSCode.pk_prop2_part3},
+\texttt{Stabilizer/LiftedExpanderFullRank.lean}): $d_Z \ge \lceil\gamma\ell n\rceil$ when
+$\ker A(1)^T = 0$ and $d_X \ge \lceil\gamma\ell m\rceil$ when $\ker A(1) = 0$. If the kernel is
+trivial every $G$-constant vector is the image of a constant vector, so case~2 of the proof
+cannot occur; the bound then holds with the case-1 constant $\min(\alpha/2, \alpha\beta/4)$,
+from $\beta > 0$ and the expansion of one matrix alone, with no hypothesis $\alpha \le 1$
+(\leanid{CSSCode.le_zDistance_groupLiftedProduct_onePlus_of_ker_transpose},
+\leanid{CSSCode.le_xDistance_groupLiftedProduct_onePlus_of_ker}).
+\paragraph{Scope restriction (BE-15, distance).} Not formalized: the existence of $w$-limited
+$A$ with $A$ and $A^T$ expanding for random lifts (their Proposition~1 and Theorem~1), so the
+printed parameters (E3) stay excluded. The
 module docstring of \texttt{LiftedExpanderDistance.lean} still says that the lower bound is not
 formalized; it is superseded by \leanid{CSSCode.le_distance_groupLiftedProduct_onePlus}.
-Elimination: formalize parts~2 and~3 (case~1 of the same argument) and Proposition~1.
+Elimination: formalize Proposition~1 (a probabilistic count over random lifts).
 \paragraph{Lean.} \leanid{CSSCode.numLogical_groupLiftedProduct_onePlus},
 \leanid{CSSCode.numLogical_groupLiftedProduct_onePlus_eq}, \leanid{LiftedExpander.tannerLift},
 \leanid{LiftedExpander.pkCode}, \leanid{LiftedExpander.card_qubits_pkCode},

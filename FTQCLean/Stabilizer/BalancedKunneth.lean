@@ -36,8 +36,9 @@ Applied to the diagonal action on `C ⊗ D`, this computes the homology of the b
 `H_n(C ⊗_G D) ≅ ⊕_{p+q=n} H_p(C) ⊗_G H_q(D)` for `|G|` odd (App. A.6, L1081–1082, after
 arXiv:2012.09271). Formalized here is only the reduction of the homology of `C ⊗_G D` to the
 `G`-invariant homology of `C ⊗ D`; the identification of the invariant homology with
-`⊕ H_p(C) ⊗_G H_q(D)` is not formalized. The odd order is used: for `ℤ/2` acting freely on the
-two-term complex `𝔽₂[ℤ/2] → 𝔽₂[ℤ/2]`, multiplication by `1 + g`, the quotient has zero
+`⊕ H_p(C) ⊗_G H_q(D)` is in `Stabilizer/BalancedKunnethFormula.lean`
+(`ComplexAction.betti_balancedProduct_eq_sum`). The odd order is used: for `ℤ/2` acting freely
+on the two-term complex `𝔽₂[ℤ/2] → 𝔽₂[ℤ/2]`, multiplication by `1 + g`, the quotient has zero
 boundary, so `b_0(C/G) = 1`, while every invariant `0`-chain is a boundary
 (`ComplexAction.OrderTwo.betti_quotient_ne`). Recorded in
 `docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section "BE-11: the balanced Künneth
