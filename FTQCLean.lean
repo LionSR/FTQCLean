@@ -942,6 +942,7 @@ import FTQCLean.FT.Tower.Certificate
 import FTQCLean.FT.Tower.CertificateT
 import FTQCLean.FT.Tower.Circuit
 import FTQCLean.FT.Tower.Coherent
+import FTQCLean.FT.Tower.CoherentTruncated
 import FTQCLean.FT.Tower.Compile
 import FTQCLean.FT.Tower.CompileWellFormed
 import FTQCLean.FT.Tower.CosetTable
