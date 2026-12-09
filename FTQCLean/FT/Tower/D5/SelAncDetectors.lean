@@ -203,10 +203,8 @@ theorem ecAccFlip_add_of_recLaw_ne_zero (s f : selA.Loc → F2) (hs : selA.recLa
 
 /-- **The postselected certificate of the `[[17, 1, 5]]` gadgets** with Steane error correction
 by verified ancillas (`D5.certificatePE` at `D5.core`). -/
-noncomputable abbrev certPE : (gadgets (data ecFrag ecTrack)).CertificatePE 2 :=
+noncomputable def certPE : (gadgets (data ecFrag ecTrack)).CertificatePE 2 :=
   certificatePE ecFrag ecTrack ecSelG ecAcc core ecAcc_zero ec_isFTEC
-
-instance : DecidablePred certPE.ecSel := inferInstanceAs (DecidablePred ecSelG)
 
 /-- **The selection data of the `[[17, 1, 5]]` gadgets** (Gottesman, Section 13.1): the
 verified preparations and the verified ancillas of error correction, read on records by their
