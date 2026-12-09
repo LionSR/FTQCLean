@@ -153,7 +153,6 @@ theorem xor_zzPlus_tKet :
     first
     | ring1
     | linear_combination (Real.sin beta : ℂ) ^ 2 * exp_pi_div_four_sq
-    | linear_combination (-(Real.sin beta : ℂ) ^ 2) * exp_pi_div_four_sq
 
 /-- **The outcome `+1` has probability `2/3`** (BK, arXiv:quant-ph/0403025v2, §3:
 `p₊ = cos⁴β + sin⁴β = 2/3`). -/
@@ -172,9 +171,10 @@ theorem zzPlus_tKet_prob :
     Complex.ofReal_one, Complex.ofReal_inv, Complex.ofReal_ofNat] at hc hs
   simp only [dotProduct, Fintype.sum_prod_type, sum_F2, zzPlus, tensorVec, tKet, Pi.star_apply,
     ite_true, show (1 : F2) ≠ 0 from by decide, show (0 : F2) ≠ 1 from by decide, ite_false,
-    star_zero, mul_zero, add_zero, zero_add, star_mul', Complex.star_def, Complex.conj_ofReal]
+    mul_zero, add_zero, zero_add, Complex.star_def]
   generalize Complex.exp (((Real.pi / 4 : ℝ) : ℂ) * Complex.I) = z at hz ⊢
-  simp only [star_mul', Complex.star_def, Complex.conj_ofReal] at hz ⊢
+  simp only [Complex.star_def] at hz
+  simp only [map_mul, Complex.conj_ofReal]
   have hr : (((√3 : ℝ) : ℂ)⁻¹) ^ 2 = 1 / 3 := by rw [inv_pow, h3]; norm_num
   linear_combination ((Real.cos beta : ℂ) ^ 2 + (1 + ((√3 : ℝ) : ℂ)⁻¹) / 2) * hc +
     ((starRingEnd ℂ) z * z + 1) * (Real.sin beta : ℂ) ^ 4 * hz +
@@ -190,7 +190,7 @@ theorem sqrt_two_thirds_mul_cos_pi_div_twelve :
   have h2 : √2 * √2 = (2 : ℝ) := Real.mul_self_sqrt (by norm_num)
   have h3 : √3 * √3 = (3 : ℝ) := Real.mul_self_sqrt (by norm_num)
   field_simp
-  linear_combination (√3 + 1) * h2 - (√2 * √2 / 3 + 0) * 0 + (0 : ℝ) * h3
+  linear_combination h2
 
 theorem sqrt_two_thirds_mul_sin_pi_div_twelve :
     √(2 / 3) * Real.sin (Real.pi / 12) = Real.sin beta ^ 2 := by
@@ -200,7 +200,7 @@ theorem sqrt_two_thirds_mul_sin_pi_div_twelve :
   have h2 : √2 * √2 = (2 : ℝ) := Real.mul_self_sqrt (by norm_num)
   have h3 : √3 * √3 = (3 : ℝ) := Real.mul_self_sqrt (by norm_num)
   field_simp
-  linear_combination (√3 - 1) * h2 + (0 : ℝ) * h3
+  linear_combination (√3 - 1) * h2
 
 /-- **`H(cos²β|0⟩ + i sin²β|1⟩) = √(2/3) e^{iπ/12} |A_{−π/6}⟩`** (BK, arXiv:quant-ph/0403025v2,
 §3, `|Ψ₃⟩ = H|Ψ₂⟩`), with `|A_θ⟩ = (1/√2)(|0⟩ + e^{iθ}|1⟩)`; the factor `√(2/3)` is the
@@ -226,9 +226,12 @@ theorem hadamard_gammaKet :
     rw [← hc, ← hs]
     ring_nf
   · simp only [val_one, pow_one]
-    rw [mul_assoc (((√(2 / 3) : ℝ) : ℂ) * _), mul_comm ((((√2 : ℝ) : ℂ))⁻¹),
-      ← mul_assoc, mul_assoc (((√(2 / 3) : ℝ) : ℂ)), hexp, exp_ofReal_mul_I, Real.cos_neg,
-      Real.sin_neg, ← hc, ← hs]
+    rw [show ((√(2 / 3) : ℝ) : ℂ) * Complex.exp (((Real.pi / 12 : ℝ) : ℂ) * Complex.I) *
+        ((√2 : ℝ) : ℂ)⁻¹ * Complex.exp (((-(Real.pi / 6) : ℝ) : ℂ) * Complex.I) =
+        ((√(2 / 3) : ℝ) : ℂ) * ((√2 : ℝ) : ℂ)⁻¹ *
+          (Complex.exp (((Real.pi / 12 : ℝ) : ℂ) * Complex.I) *
+            Complex.exp (((-(Real.pi / 6) : ℝ) : ℂ) * Complex.I)) by ring, hexp,
+      exp_ofReal_mul_I, Real.cos_neg, Real.sin_neg, ← hc, ← hs]
     push_cast
     ring
 
