@@ -22,9 +22,9 @@ where `R` is the space of **relations** among the generators, the kernel of
 counted (`XYZProduct.card_check`); for the Chamon code there are as many odd as even cells,
 `4 L₁ L₂ L₃`, so `k = dim R` (`XYZProduct.numLogical_chamon_eq_finrank_relations`).
 
-**Scope restriction (BE-14, Chamon count):** the computation `dim R = 4 gcd(L₁, L₂, L₃)` for three
-cyclic repetition codes is not formalized; only its reduction to the relation space is. Recorded
-in `docs/paper-gaps/breuckmann_eberhardt_errata.tex` (BE-14).
+The computation `dim R = 4 gcd(L₁, L₂, L₃)` for three cyclic repetition codes is
+`XYZProduct.numLogical_chamon` in `FTQCLean/Stabilizer/ChamonCount.lean`; this file contains its
+reduction to the relation space.
 
 ## Main definitions
 
@@ -101,8 +101,7 @@ theorem card_check_chamon (L₁ L₂ L₃ : ℕ) :
 its generators** (Bravyi–Leemhuis–Terhal, arXiv:1006.4871; Breuckmann–Eberhardt,
 arXiv:2103.06309v2, §4.6, L623): there are as many generators as qubits.
 
-**Scope restriction (BE-14, Chamon count):** the value `4 gcd(L₁, L₂, L₃)` of this dimension is
-not formalized (`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, BE-14). -/
+The value `4 gcd(L₁, L₂, L₃)` of this dimension is `XYZProduct.numLogical_chamon`. -/
 theorem numLogical_chamon_eq_finrank_relations (L₁ L₂ L₃ : ℕ) (h₁ : 2 ≤ L₁) (h₂ : 2 ≤ L₂)
     (h₃ : 2 ≤ L₃) :
     (chamon L₁ L₂ L₃ h₁ h₂ h₃).numLogical =

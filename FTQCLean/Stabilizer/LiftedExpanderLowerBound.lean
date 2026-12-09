@@ -37,19 +37,33 @@ logical candidate is a pair `(u, v)` with `M u = (1 + s) v`; it is a stabilizer 
   the first power `sʳ` with `|(1 + sʳ) h| ≥ α ℓ / (2 w)` contradicts `|u| + |v| < γ₂ ℓ`
   (`caseTwo`).
 
-**Local fix (BE-15, `α ≤ 1`):** Panteleev–Kalachev state Proposition 2 for positive `α, β`, but
-their proof of case 2 uses `α < 1` (arXiv:2012.04068v2, §V, "and α < 1"), and the statement fails
-for large `α`: for `A = (1, 1)ᵀ` over `𝔽₂[ℤ_ℓ]` the block matrix is `(2, 2)`-expanding for every
-`α`, while `[0, j_ℓ e₁]` is a nontrivial `Z`-logical of weight `ℓ`. The hypothesis `α ≤ 1` is
-therefore added. Recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex` (BE-15).
+The degenerate parameters are handled separately: for `α > 1` both `B(A)` and `B(A)ᵀ` are
+injective (`injective_of_isExpanding`), hence bijective, so every logical candidate is a
+stabilizer (`exists_eq_of_bijective`); for `w = 0` the constant `γ` is `0`. The combined
+statement `CSSCode.le_distance_groupLiftedProduct_onePlus` therefore carries exactly the
+hypotheses of Panteleev–Kalachev: `s` generates `G`, `B(A)` is `w`-limited, and `B(A)` and
+`B(A)ᵀ` are `(α, β)`-expanding with `α, β > 0`.
+
+**Scope restriction (BE-15, one-sided bounds and parts 2–3):** the one-sided bounds
+`CSSCode.le_zDistance_groupLiftedProduct_onePlus` and
+`CSSCode.le_xDistance_groupLiftedProduct_onePlus` assume `0 < α ≤ 1` and `w > 0`; their proof
+uses `α < 1` as Panteleev–Kalachev do ("and α < 1"), and with only `B(A)` expanding the bound
+fails for large `α` (for `A = (1, 1)ᵀ` over `𝔽₂[ℤ_ℓ]`, `B(A)` is `(α, 2)`-expanding for every
+`α`, `w = 2`, and `[0, j_ℓ e₁]` is a nontrivial `Z`-logical of weight `ℓ < α ℓ / 8` once
+`α > 8`). Parts 2 and 3 of their Proposition 2 (`d_Z ≥ γ ℓ n` when `A(1)ᵀ` has trivial kernel,
+`d_X ≥ γ ℓ m` when `A(1)` does) and their Theorem 1 (existence of such `A`, Proposition 1) are
+not formalized. Recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex` (BE-15).
 
 ## Main statements
 
 * `LiftedExpanderBound.le_hammingNorm_add`: the combinatorial core on translation-invariant
   matrices.
-* `CSSCode.le_zDistance_groupLiftedProduct_onePlus`: `γ ℓ ≤ d_Z (LP(A, 1 + s))`.
-* `CSSCode.le_xDistance_groupLiftedProduct_onePlus`: `γ ℓ ≤ d_X (LP(A, 1 + s))`.
-* `CSSCode.le_distance_groupLiftedProduct_onePlus`: `γ ℓ ≤ d (LP(A, 1 + s))`.
+* `CSSCode.le_zDistance_groupLiftedProduct_onePlus`: `⌈γ ℓ⌉ ≤ d_Z (LP(A, 1 + s))` if `B(A)` is
+  expanding (`α ≤ 1`).
+* `CSSCode.le_xDistance_groupLiftedProduct_onePlus`: `⌈γ ℓ⌉ ≤ d_X (LP(A, 1 + s))` if `B(A)ᵀ` is
+  expanding (`α ≤ 1`).
+* `CSSCode.le_distance_groupLiftedProduct_onePlus`: Panteleev–Kalachev, Proposition 2, part 1,
+  `⌈γ ℓ⌉ ≤ d (LP(A, 1 + s))`.
 -/
 
 open Finset Matrix
@@ -700,6 +714,54 @@ theorem vecMul_hX_inr (A : mA → nA → (G → F2)) (s : G) (c : mA × Unit × 
 
 end LiftedProduct
 
+section Degenerate
+
+variable {G : Type*} [Group G] [Fintype G] {ι κ : Type*} [Fintype ι] [Fintype κ]
+
+/-- An `(α, β)`-expanding matrix with `α ≥ 1` and `β > 0` is injective: every vector satisfies the
+size condition (review §4.3, L557–558; arXiv:2012.04068v2, §IV.B: `d(C(H)) > α n`). -/
+theorem injective_of_isExpanding {ρ c : Type*} [Fintype ρ] [Fintype c] {H : Matrix ρ c F2}
+    {α β : ℝ} (hexp : IsExpanding H α β) (hα : 1 ≤ α) (hβ : 0 < β) :
+    Function.Injective H.mulVec := by
+  intro x y hxy
+  have h0 : H *ᵥ (x - y) = 0 := by rw [mulVec_sub, hxy, sub_self]
+  have hle : (hammingNorm (x - y) : ℝ) ≤ α * Fintype.card c := by
+    have : (hammingNorm (x - y) : ℝ) ≤ Fintype.card c := by
+      exact_mod_cast hammingNorm_le_card_fintype
+    nlinarith [(Nat.cast_nonneg _ : (0 : ℝ) ≤ Fintype.card c)]
+  have h1 := hexp _ hle
+  rw [h0, hammingNorm_zero, Nat.cast_zero] at h1
+  have h2 : (hammingNorm (x - y) : ℝ) = 0 :=
+    le_antisymm (by nlinarith [(Nat.cast_nonneg _ : (0 : ℝ) ≤ hammingNorm (x - y))])
+      (Nat.cast_nonneg _)
+  exact sub_eq_zero.1 (hammingNorm_eq_zero.1 (by exact_mod_cast h2))
+
+/-- A binary matrix whose transpose is injective is surjective (review §4.3, L557–558). -/
+theorem mulVec_surjective_of_injective_transpose {ρ c : Type*} [Fintype ρ] [Fintype c]
+    (M : Matrix ρ c F2) (h : Function.Injective Mᵀ.mulVec) : Function.Surjective M.mulVec := by
+  have hk : LinearMap.ker Mᵀ.mulVecLin = ⊥ := LinearMap.ker_eq_bot.2 h
+  have hr := LiftedExpander.rank_add_finrank_ker_transpose M
+  rw [hk, finrank_bot, add_zero] at hr
+  have htop : LinearMap.range M.mulVecLin = ⊤ := Submodule.eq_top_of_finrank_eq (by
+    rw [Module.finrank_fintype_fun_eq_card, ← hr]
+    rfl)
+  intro y
+  obtain ⟨x, hx⟩ := LinearMap.mem_range.1 (htop ▸ Submodule.mem_top : y ∈ LinearMap.range _)
+  exact ⟨x, hx⟩
+
+omit [Fintype κ] in
+/-- If an invariant `M` is bijective, every pair with `M u = (1 + s) v` is `((1 + s) h, M h)`
+(review §4.3, L557–558; arXiv:2012.04068v2, §V: when `B(A)` and `B(A)ᵀ` are injective the code
+has no logical qubits). -/
+theorem exists_eq_of_bijective {M : Matrix (κ × G) (ι × G) F2} (hM : IsRtInvariant M)
+    (hinj : Function.Injective M.mulVec) (hsurj : Function.Surjective M.mulVec) {s : G}
+    {u : ι × G → F2} {v : κ × G → F2} (huv : M *ᵥ u = v + rt s v) :
+    ∃ h, u = h + rt s h ∧ v = M *ᵥ h := by
+  obtain ⟨h, rfl⟩ := hsurj v
+  exact ⟨h, hinj (by rw [huv, mulVec_add, mulVec_rt hM]), rfl⟩
+
+end Degenerate
+
 end LiftedExpanderBound
 
 section DistanceLowerBound
@@ -709,10 +771,74 @@ open LiftedExpander LiftedExpanderBound
 variable {G : Type*} [Group G] [Fintype G] [DecidableEq G]
 variable {mA nA : Type*} [Fintype mA] [Fintype nA] [DecidableEq mA] [DecidableEq nA]
 
+namespace LiftedExpanderBound
+
+/-- A `Z`-logical candidate `z` of `LP(A, 1 + s)` satisfies `B(A) u = (1 + s) v` for its blocks
+(Panteleev–Kalachev, arXiv:2012.04068v2, §V, eq. (25); review §4.3, L557–558). -/
+theorem blockMatrix_mulVec_of_mem_dual (A : mA → nA → (G → F2)) (s : G)
+    {z : (nA × Unit × G) ⊕ (mA × Unit × G) → F2}
+    (hz : z ∈ (CSSCode.groupLiftedProduct A (fun (_ : Unit) (_ : Unit) => onePlus s)).C_X.dual) :
+    blockMatrix A *ᵥ (fun p => z (Sum.inl (p.1, (), p.2))) =
+      (fun p => z (Sum.inr (p.1, (), p.2))) + rt s (fun p => z (Sum.inr (p.1, (), p.2))) := by
+  change z ∈ (LinearCode.ofGenerator (hX A s)).dual at hz
+  rw [LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck] at hz
+  funext ⟨i, g⟩
+  have := congrFun hz (i, (), g)
+  rw [hX_mulVec_apply] at this
+  exact LiftedExpander.f2_eq_of_add_eq_zero this
+
+/-- A pair `((1 + s) h, B(A) h)` is a `Z`-stabilizer of `LP(A, 1 + s)` (Panteleev–Kalachev,
+arXiv:2012.04068v2, §V, Lemma 4; review §4.3, L557–558). -/
+theorem mem_C_Z_of_eq (A : mA → nA → (G → F2)) (s : G)
+    {z : (nA × Unit × G) ⊕ (mA × Unit × G) → F2} (h : nA × G → F2)
+    (hu : (fun p => z (Sum.inl (p.1, (), p.2))) = h + rt s h)
+    (hv : (fun p => z (Sum.inr (p.1, (), p.2))) = blockMatrix A *ᵥ h) :
+    z ∈ (CSSCode.groupLiftedProduct A (fun (_ : Unit) (_ : Unit) => onePlus s)).C_Z := by
+  change z ∈ LinearCode.ofGenerator (hZ A s)
+  refine LinearCode.mem_ofGenerator.2 ⟨fun q => h (q.1, q.2.2), ?_⟩
+  funext q
+  rcases q with ⟨j, ⟨⟩, k⟩ | ⟨i, ⟨⟩, k⟩
+  · rw [vecMul_hZ_inl]
+    exact (congrFun hu (j, k)).symm
+  · rw [vecMul_hZ_inr]
+    exact (congrFun hv (i, k)).symm
+
+/-- An `X`-logical candidate `x` of `LP(A, 1 + s)` satisfies `B(A)ᵀ v = (1 + s⁻¹) u` for its
+blocks (Panteleev–Kalachev, arXiv:2012.04068v2, §V, eq. (16); review §4.3, L557–558). -/
+theorem blockMatrix_transpose_mulVec_of_mem_dual (A : mA → nA → (G → F2)) (s : G)
+    {x : (nA × Unit × G) ⊕ (mA × Unit × G) → F2}
+    (hx : x ∈ (CSSCode.groupLiftedProduct A (fun (_ : Unit) (_ : Unit) => onePlus s)).C_Z.dual) :
+    (blockMatrix A)ᵀ *ᵥ (fun p => x (Sum.inr (p.1, (), p.2))) =
+      (fun p => x (Sum.inl (p.1, (), p.2))) + rt s⁻¹ (fun p => x (Sum.inl (p.1, (), p.2))) := by
+  change x ∈ (LinearCode.ofGenerator (hZ A s)).dual at hx
+  rw [LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck] at hx
+  funext ⟨j, k⟩
+  have := congrFun hx (j, (), k)
+  rw [hZ_mulVec_apply, add_comm] at this
+  exact LiftedExpander.f2_eq_of_add_eq_zero this
+
+/-- A pair `(B(A)ᵀ h, (1 + s⁻¹) h)` is an `X`-stabilizer of `LP(A, 1 + s)` (Panteleev–Kalachev,
+arXiv:2012.04068v2, §V; review §4.3, L557–558). -/
+theorem mem_C_X_of_eq (A : mA → nA → (G → F2)) (s : G)
+    {x : (nA × Unit × G) ⊕ (mA × Unit × G) → F2} (h : mA × G → F2)
+    (hu : (fun p => x (Sum.inr (p.1, (), p.2))) = h + rt s⁻¹ h)
+    (hv : (fun p => x (Sum.inl (p.1, (), p.2))) = (blockMatrix A)ᵀ *ᵥ h) :
+    x ∈ (CSSCode.groupLiftedProduct A (fun (_ : Unit) (_ : Unit) => onePlus s)).C_X := by
+  change x ∈ LinearCode.ofGenerator (hX A s)
+  refine LinearCode.mem_ofGenerator.2 ⟨fun q => h (q.1, q.2.2), ?_⟩
+  funext q
+  rcases q with ⟨j, ⟨⟩, k⟩ | ⟨i, ⟨⟩, k⟩
+  · rw [vecMul_hX_inl]
+    exact (congrFun hv (j, k)).symm
+  · rw [vecMul_hX_inr]
+    exact (congrFun hu (i, k)).symm
+
+end LiftedExpanderBound
+
 /-- **Weight of `Z`-logicals of `LP(A, 1 + s)`** (Panteleev–Kalachev, arXiv:2012.04068v2, §V,
-Proposition 2, part 1 for `d_Z`; Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.3, L557–558). If
+proof of Proposition 2 for `d_Z`; Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.3, L557–558). If
 `s` generates `G`, the block matrix `B(A)` has column weights at most `w > 0` and is
-`(α, β)`-expanding with `0 < α ≤ 1 < ∞` and `β > 0`, every nontrivial `Z`-logical has weight at
+`(α, β)`-expanding with `0 < α ≤ 1` and `β > 0`, every nontrivial `Z`-logical has weight at
 least `γ |G|`, `γ = min (min (α / 2) (α β / 4)) (α min (β, 1) / (4 w))`. -/
 theorem CSSCode.le_hammingNorm_of_mem_dual_C_X_groupLiftedProduct_onePlus
     (A : mA → nA → (G → F2)) {s : G} (hs : ∀ g, g ∈ Subgroup.zpowers s) {α β : ℝ} {w : ℕ}
@@ -722,33 +848,16 @@ theorem CSSCode.le_hammingNorm_of_mem_dual_C_X_groupLiftedProduct_onePlus
     (hz : z ∈ (CSSCode.groupLiftedProduct A (fun (_ : Unit) (_ : Unit) => onePlus s)).C_X.dual)
     (hz' : z ∉ (CSSCode.groupLiftedProduct A (fun (_ : Unit) (_ : Unit) => onePlus s)).C_Z) :
     min (min (α / 2) (α * β / 4)) (α * min β 1 / (4 * w)) * Fintype.card G ≤ hammingNorm z := by
-  change z ∈ (LinearCode.ofGenerator (hX A s)).dual at hz
-  change z ∉ LinearCode.ofGenerator (hZ A s) at hz'
-  rw [LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck] at hz
-  have huv : blockMatrix A *ᵥ (fun p => z (Sum.inl (p.1, (), p.2))) =
-      (fun p => z (Sum.inr (p.1, (), p.2))) + rt s (fun p => z (Sum.inr (p.1, (), p.2))) := by
-    funext ⟨i, g⟩
-    have := congrFun hz (i, (), g)
-    rw [hX_mulVec_apply] at this
-    exact LiftedExpander.f2_eq_of_add_eq_zero this
-  have hnt : ¬ ∃ h, (fun p => z (Sum.inl (p.1, (), p.2))) = h + rt s h ∧
-      (fun p => z (Sum.inr (p.1, (), p.2))) = blockMatrix A *ᵥ h := by
-    rintro ⟨h, hu, hv⟩
-    refine hz' (LinearCode.mem_ofGenerator.2 ⟨fun q => h (q.1, q.2.2), ?_⟩)
-    funext q
-    rcases q with ⟨j, ⟨⟩, k⟩ | ⟨i, ⟨⟩, k⟩
-    · rw [vecMul_hZ_inl]
-      exact (congrFun hu (j, k)).symm
-    · rw [vecMul_hZ_inr]
-      exact (congrFun hv (i, k)).symm
   rw [hammingNorm_sum_blocks, Nat.cast_add]
-  exact le_hammingNorm_add (isRtInvariant_blockMatrix A) hs hα hα1 hβ hw hcol hexp huv hnt
+  exact le_hammingNorm_add (isRtInvariant_blockMatrix A) hs hα hα1 hβ hw hcol hexp
+    (blockMatrix_mulVec_of_mem_dual A s hz)
+    fun ⟨h, hu, hv⟩ => hz' (mem_C_Z_of_eq A s h hu hv)
 
 /-- **Weight of `X`-logicals of `LP(A, 1 + s)`** (Panteleev–Kalachev, arXiv:2012.04068v2, §V,
-Proposition 2, part 1 for `d_X`, "using exactly the same arguments" for `Aᵀ`; Breuckmann–Eberhardt,
-arXiv:2103.06309v2, §4.3, L557–558). If `s` generates `G`, `B(A)` has row weights at most
-`w > 0` and `B(A)ᵀ` is `(α, β)`-expanding with `0 < α ≤ 1` and `β > 0`, every nontrivial
-`X`-logical has weight at least `γ |G|`. -/
+proof of Proposition 2 for `d_X`, "using exactly the same arguments" for `Aᵀ`;
+Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.3, L557–558). If `s` generates `G`, `B(A)` has row
+weights at most `w > 0` and `B(A)ᵀ` is `(α, β)`-expanding with `0 < α ≤ 1` and `β > 0`, every
+nontrivial `X`-logical has weight at least `γ |G|`. -/
 theorem CSSCode.le_hammingNorm_of_mem_dual_C_Z_groupLiftedProduct_onePlus
     (A : mA → nA → (G → F2)) {s : G} (hs : ∀ g, g ∈ Subgroup.zpowers s) {α β : ℝ} {w : ℕ}
     (hα : 0 < α) (hα1 : α ≤ 1) (hβ : 0 < β) (hw : 0 < w)
@@ -757,34 +866,17 @@ theorem CSSCode.le_hammingNorm_of_mem_dual_C_Z_groupLiftedProduct_onePlus
     (hx : x ∈ (CSSCode.groupLiftedProduct A (fun (_ : Unit) (_ : Unit) => onePlus s)).C_Z.dual)
     (hx' : x ∉ (CSSCode.groupLiftedProduct A (fun (_ : Unit) (_ : Unit) => onePlus s)).C_X) :
     min (min (α / 2) (α * β / 4)) (α * min β 1 / (4 * w)) * Fintype.card G ≤ hammingNorm x := by
-  change x ∈ (LinearCode.ofGenerator (hZ A s)).dual at hx
-  change x ∉ LinearCode.ofGenerator (hX A s) at hx'
-  rw [LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck] at hx
   have hs' : ∀ g, g ∈ Subgroup.zpowers s⁻¹ := fun g => by
     rw [Subgroup.zpowers_inv]; exact hs g
-  have huv : (blockMatrix A)ᵀ *ᵥ (fun p => x (Sum.inr (p.1, (), p.2))) =
-      (fun p => x (Sum.inl (p.1, (), p.2))) + rt s⁻¹ (fun p => x (Sum.inl (p.1, (), p.2))) := by
-    funext ⟨j, k⟩
-    have := congrFun hx (j, (), k)
-    rw [hZ_mulVec_apply, add_comm] at this
-    exact LiftedExpander.f2_eq_of_add_eq_zero this
-  have hnt : ¬ ∃ h, (fun p => x (Sum.inr (p.1, (), p.2))) = h + rt s⁻¹ h ∧
-      (fun p => x (Sum.inl (p.1, (), p.2))) = (blockMatrix A)ᵀ *ᵥ h := by
-    rintro ⟨h, hu, hv⟩
-    refine hx' (LinearCode.mem_ofGenerator.2 ⟨fun q => h (q.1, q.2.2), ?_⟩)
-    funext q
-    rcases q with ⟨j, ⟨⟩, k⟩ | ⟨i, ⟨⟩, k⟩
-    · rw [vecMul_hX_inl]
-      exact (congrFun hv (j, k)).symm
-    · rw [vecMul_hX_inr]
-      exact (congrFun hu (i, k)).symm
   rw [hammingNorm_sum_blocks, Nat.cast_add, add_comm]
   exact le_hammingNorm_add (isRtInvariant_blockMatrix A).transpose hs' hα hα1 hβ hw
-    (fun c => hrow c) hexp huv hnt
+    (fun c => hrow c) hexp (blockMatrix_transpose_mulVec_of_mem_dual A s hx)
+    fun ⟨h, hu, hv⟩ => hx' (mem_C_X_of_eq A s h hu hv)
 
-/-- **`d_Z (LP(A, 1 + s)) ≥ γ |G|`** (Panteleev–Kalachev, arXiv:2012.04068v2, §V,
-Proposition 2, part 1; Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.3, L557–558), under the
-hypotheses of `CSSCode.le_hammingNorm_of_mem_dual_C_X_groupLiftedProduct_onePlus`. -/
+/-- **`d_Z (LP(A, 1 + s)) ≥ γ |G|`** (Panteleev–Kalachev, arXiv:2012.04068v2, §V, proof of
+Proposition 2; Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.3, L557–558), under the hypotheses
+of `CSSCode.le_hammingNorm_of_mem_dual_C_X_groupLiftedProduct_onePlus`. Only `B(A)` is assumed
+expanding, so `α ≤ 1` is needed (see the module docstring). -/
 theorem CSSCode.le_zDistance_groupLiftedProduct_onePlus
     (A : mA → nA → (G → F2)) {s : G} (hs : ∀ g, g ∈ Subgroup.zpowers s) {α β : ℝ} {w : ℕ}
     (hα : 0 < α) (hα1 : α ≤ 1) (hβ : 0 < β) (hw : 0 < w)
@@ -798,9 +890,9 @@ theorem CSSCode.le_zDistance_groupLiftedProduct_onePlus
     hcol hexp hz hz'
   exact absurd (Nat.ceil_le.2 this) (not_le.2 hlt)
 
-/-- **`d_X (LP(A, 1 + s)) ≥ γ |G|`** (Panteleev–Kalachev, arXiv:2012.04068v2, §V,
-Proposition 2, part 1; Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.3, L557–558), under the
-hypotheses of `CSSCode.le_hammingNorm_of_mem_dual_C_Z_groupLiftedProduct_onePlus`. -/
+/-- **`d_X (LP(A, 1 + s)) ≥ γ |G|`** (Panteleev–Kalachev, arXiv:2012.04068v2, §V, proof of
+Proposition 2; Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.3, L557–558), under the hypotheses
+of `CSSCode.le_hammingNorm_of_mem_dual_C_Z_groupLiftedProduct_onePlus`. -/
 theorem CSSCode.le_xDistance_groupLiftedProduct_onePlus
     (A : mA → nA → (G → F2)) {s : G} (hs : ∀ g, g ∈ Subgroup.zpowers s) {α β : ℝ} {w : ℕ}
     (hα : 0 < α) (hα1 : α ≤ 1) (hβ : 0 < β) (hw : 0 < w)
@@ -816,24 +908,49 @@ theorem CSSCode.le_xDistance_groupLiftedProduct_onePlus
 
 /-- **Panteleev–Kalachev, Proposition 2, part 1: `d (LP(A, 1 + s)) ≥ γ ℓ`** (arXiv:2012.04068v2,
 §V; Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.3, L557–558). If `s` generates `G` (so `G` is
-cyclic of order `ℓ`), the block matrix `B(A)` is `w`-limited with `w > 0`, and `B(A)` and
-`B(A)ᵀ` are both `(α, β)`-expanding with `0 < α ≤ 1` and `β > 0`, then the distance of the lifted
-product of `A` with `1 + s` is at least `γ ℓ`,
-`γ = min (min (α / 2) (α β / 4)) (α min (β, 1) / (4 w))`.
+cyclic of order `ℓ`), the block matrix `B(A)` is `w`-limited, and `B(A)` and `B(A)ᵀ` are both
+`(α, β)`-expanding with `α, β > 0`, then the distance of the lifted product of `A` with `1 + s`
+is at least `γ ℓ`, `γ = min (min (α / 2) (α β / 4)) (α min (β, 1) / (4 w))`.
 
-**Local fix (BE-15, `α ≤ 1`):** the hypothesis `α ≤ 1` is used, but not stated, by
-Panteleev–Kalachev, and the statement fails without it; see the module docstring and
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex` (BE-15). -/
+For `α ≤ 1` and `w > 0` this is the argument of Panteleev and Kalachev. For `α > 1` both `B(A)`
+and `B(A)ᵀ` are injective, so every logical candidate is a stabilizer and both distances are
+`⊤`; for `w = 0`, `γ = 0` in Lean's convention `x / 0 = 0`. -/
 theorem CSSCode.le_distance_groupLiftedProduct_onePlus
     (A : mA → nA → (G → F2)) {s : G} (hs : ∀ g, g ∈ Subgroup.zpowers s) {α β : ℝ} {w : ℕ}
-    (hα : 0 < α) (hα1 : α ≤ 1) (hβ : 0 < β) (hw : 0 < w)
+    (hα : 0 < α) (hβ : 0 < β)
     (hrow : (blockMatrix A).RowWeightLe w) (hcol : (blockMatrix A).ColWeightLe w)
     (hexp : IsExpanding (blockMatrix A) α β) (hexpT : IsExpanding (blockMatrix A)ᵀ α β) :
     (⌈min (min (α / 2) (α * β / 4)) (α * min β 1 / (4 * w)) * Fintype.card G⌉₊ : ℕ∞) ≤
       (CSSCode.groupLiftedProduct A
         (fun (_ : Unit) (_ : Unit) => onePlus s)).toStabCode.distance := by
   rw [CSSCode.distance_toStabCode]
-  exact le_min (CSSCode.le_xDistance_groupLiftedProduct_onePlus A hs hα hα1 hβ hw hrow hexpT)
-    (CSSCode.le_zDistance_groupLiftedProduct_onePlus A hs hα hα1 hβ hw hcol hexp)
+  rcases Nat.eq_zero_or_pos w with hw | hw
+  · have : min (min (α / 2) (α * β / 4)) (α * min β 1 / (4 * w)) * Fintype.card G ≤ 0 := by
+      rw [hw, Nat.cast_zero, mul_zero, div_zero]
+      exact mul_nonpos_of_nonpos_of_nonneg (min_le_right _ _) (Nat.cast_nonneg _)
+    rw [Nat.ceil_eq_zero.2 this, Nat.cast_zero]
+    exact bot_le
+  by_cases hα1 : α ≤ 1
+  · exact le_min (CSSCode.le_xDistance_groupLiftedProduct_onePlus A hs hα hα1 hβ hw hrow hexpT)
+      (CSSCode.le_zDistance_groupLiftedProduct_onePlus A hs hα hα1 hβ hw hcol hexp)
+  push Not at hα1
+  have hinj := injective_of_isExpanding hexp hα1.le hβ
+  have hinjT := injective_of_isExpanding hexpT hα1.le hβ
+  have hsurj := mulVec_surjective_of_injective_transpose _ hinjT
+  have hsurjT := mulVec_surjective_of_injective_transpose (blockMatrix A)ᵀ
+    (by rwa [transpose_transpose])
+  have hs' : ∀ g, g ∈ Subgroup.zpowers s⁻¹ := fun g => by
+    rw [Subgroup.zpowers_inv]; exact hs g
+  refine le_min ?_ ?_
+  · rw [CSSCode.le_xDistance_iff]
+    intro x hx _
+    obtain ⟨h, hu, hv⟩ := exists_eq_of_bijective (isRtInvariant_blockMatrix A).transpose hinjT
+      hsurjT (blockMatrix_transpose_mulVec_of_mem_dual A s hx)
+    exact mem_C_X_of_eq A s h hu hv
+  · rw [CSSCode.le_zDistance_iff]
+    intro z hz _
+    obtain ⟨h, hu, hv⟩ := exists_eq_of_bijective (isRtInvariant_blockMatrix A) hinj hsurj
+      (blockMatrix_mulVec_of_mem_dual A s hz)
+    exact mem_C_Z_of_eq A s h hu hv
 
 end DistanceLowerBound

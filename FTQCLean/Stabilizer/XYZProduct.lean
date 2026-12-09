@@ -46,10 +46,10 @@ generators as its classes (signs `+1`).
 * `XYZProduct.card_qubit`: `n₁n₂n₃ + n₁m₂m₃ + m₁n₂m₃ + m₁m₂n₃` qubits.
 * `XYZProduct.card_qubit_chamon`: `4 n₁n₂n₃` qubits for the Chamon code.
 
-**Scope restriction (XYZ products):** only the construction, the commutation of the generators
-and the number of physical qubits are formalized; the number `4 gcd(n₁, n₂, n₃)` of logical
-qubits of the Chamon code (L623, after Bravyi–Leemhuis–Terhal) is not
-(`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, BE-14).
+This file contains the construction, the commutation of the generators and the number of
+physical qubits. The number `4 gcd(n₁, n₂, n₃)` of logical qubits of the Chamon code (L623, after
+Bravyi–Leemhuis–Terhal) is `XYZProduct.numLogical_chamon` in
+`FTQCLean/Stabilizer/ChamonCount.lean`.
 -/
 
 open Finset Matrix

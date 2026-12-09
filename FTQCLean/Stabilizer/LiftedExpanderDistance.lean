@@ -32,11 +32,15 @@ repetition code `1 + s`), and on the left block it then reads `A(1)ᵀ y`, which
 the base graph (`augMatrix_tannerLift`), so `d ≤ |G|` as soon as the base Tanner code is nonzero
 (`pkCode_distance_le`).
 
-**Scope restriction (BE-15, distance):** the lower bound `d = Ω(ℓ)` of Panteleev–Kalachev
-(arXiv:2012.04068v2, Theorem 2), under their expansion hypothesis on the lifted Tanner code and
-its dual, is not formalized. It does not follow from the classical distances alone: small
-lifted products with `d_Z < min(d(ker A), ℓ)` exist (checked by machine during the work on this
-unit). Recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex` (BE-15).
+The lower bound `d ≥ γ ℓ` of Panteleev–Kalachev (arXiv:2012.04068v2, Proposition 2, part 1),
+under their expansion hypothesis on the block matrix and its transpose, is
+`CSSCode.le_distance_groupLiftedProduct_onePlus` in
+`FTQCLean/Stabilizer/LiftedExpanderLowerBound.lean`. It does not follow from the classical
+distances alone: small lifted products with `d_Z < min(d(ker A), ℓ)` exist.
+
+**Scope restriction (BE-15, existence):** the random existence of expanding matrices
+(Panteleev–Kalachev Proposition 1, Theorem 1) is not formalized, so the printed parameters are
+not derived. Recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex` (BE-15).
 
 ## Main statements
 

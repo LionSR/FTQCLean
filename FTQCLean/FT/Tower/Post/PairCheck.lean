@@ -279,6 +279,34 @@ theorem postCheck2_sound {R : ℕ} {good : ℕ → ℕ → Bool} {A : List ℕ}
             (shiftRight_xor_eq_zero hR) hab
       · omega
 
+/-- **Soundness of the postselected check in parts**: the check `postCheck2` on each part of `A`
+by the residue of the bits from `R` on modulo `m` gives the conclusion of `postCheck2_sound` for
+`A` (two elements with equal bits from `R` on lie in the same part; the parts are checked
+separately to bound the size of each kernel evaluation). -/
+theorem postCheck2_sound_mod {R m : ℕ} {good : ℕ → ℕ → Bool} {A : List ℕ} (hm : 0 < m)
+    (h : ∀ i < m, postCheck2 R good (A.filter fun a => (a >>> R) % m == i) = true) :
+    ∀ s ≤ 2, ∀ y, XorSum A s y → y >>> R = 0 → good s y = true := by
+  have hmem : ∀ a ∈ A, ∀ i, (a >>> R) % m = i →
+      a ∈ A.filter fun a => (a >>> R) % m == i := fun a ha i hi => by
+    simp [ha, hi]
+  intro s hs y hy hR
+  rcases hy with _ | ⟨hy, ha⟩
+  · exact postCheck2_sound (h 0 hm) 0 (by omega) 0 .zero hR
+  · rename_i s' y' a
+    rcases hy with _ | ⟨hy', hb⟩
+    · have ha' := hmem a ha _ rfl
+      exact postCheck2_sound (h _ (Nat.mod_lt _ hm)) 1 (by omega) _ (.step .zero ha') hR
+    · rename_i s'' y'' b
+      rcases hy' with _ | ⟨_, _⟩
+      · have hab : b >>> R = a >>> R := by
+          rw [Nat.zero_xor] at hR
+          exact shiftRight_xor_eq_zero hR
+        have ha' := hmem a ha _ rfl
+        have hb' := hmem b hb ((a >>> R) % m) (by rw [hab])
+        exact postCheck2_sound (h _ (Nat.mod_lt _ hm)) 2 le_rfl _
+          (.step (.step .zero hb') ha') hR
+      · omega
+
 end Post
 
 /-! ### Accepted fault sets of a preparation -/
@@ -291,9 +319,10 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q] (P : Frag Q) {κ : Type} [Fintyp
 /-- **The fault-set conditions of a postselected preparation from a Boolean check** (two faults;
 Gottesman, Section 13.1 with Definitions 10.13–10.14): if the output of a branch is its residual
 error `ρ F`, an accepted branch has trivial detector values `σ F`, and the encoding `c` of a
-signature with trivial detector values has no bits from `R` on, then the check `postCheck2` of the
-test `good` on the encoded single-fault signatures `A` gives the filter and the decoding on every
-accepted set of at most two faults. -/
+signature with trivial detector values has no bits from `R` on, then the test `good` on the
+exclusive ors of at most two encoded single-fault signatures `A` with no bits from `R` on (the
+conclusion of `Post.postCheck2_sound` or `Post.postCheck2_sound_mod`) gives the filter and the
+decoding on every accepted set of at most two faults. -/
 theorem faultSetsPost_of_check2 (out : (P.Loc → Symp Q F2) → Symp κ F2)
     (ρ : (P.Loc → Symp Q F2) →+ Symp κ F2) (σ : (P.Loc → Symp Q F2) →+ U)
     (hout : ∀ F, out F = ρ F) (acc : (P.Loc → Symp Q F2) → Prop) (hacc : ∀ F, acc F → σ F = 0)
@@ -302,14 +331,14 @@ theorem faultSetsPost_of_check2 (out : (P.Loc → Symp Q F2) → Symp κ F2)
     (hR : ∀ x : U × Symp κ F2, x.1 = 0 → c x >>> R = 0)
     (A : List ℕ) (hA : ∀ x ∈ P.singleSigs (σ.prod ρ), c x ∈ A) (good : ℕ → ℕ → Bool)
     (hgood : ∀ s x, good s (c x) = true → PassesFilter W s x.2 ∧ Decodes T 2 x.2 0)
-    (hchk : Post.postCheck2 R good A = true) :
+    (hchk : ∀ s ≤ 2, ∀ y, XorSum A s y → y >>> R = 0 → good s y = true) :
     ∀ S : Finset P.Loc, #S ≤ 2 → ∀ p, P.IsFaultSet S p → acc (P.faultSet S p) →
       PassesFilter W #S (out (P.faultSet S p)) ∧ Decodes T 2 (out (P.faultSet S p)) 0 := by
   intro S hS p hp ha
   have hm := P.mem_sumPow_singleSigs (σ.prod ρ) _ hp.adm
   rw [hp.nFaults] at hm
   have hx := xorSum_of_mem_sumPow c hc0 hc hA _ _ hm
-  have hg := Post.postCheck2_sound hchk _ hS _ hx (hR _ (hacc _ ha))
+  have hg := hchk _ hS _ hx (hR _ (hacc _ ha))
   have := hgood _ _ hg
   simpa [hout] using this
 

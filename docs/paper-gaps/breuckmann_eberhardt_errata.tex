@@ -280,13 +280,33 @@ constant along $G$ in every row, and then reads $A(1)^T y$ on the left block, or
 Hence $d_X \le |G|$; symmetrically $d_Z \le |G|$ when $\ker A(1)^T \neq 0$, and $d \le |G|$
 whenever $k \ge 1$. For the Panteleev--Kalachev code, $d \le |G|$ as soon as the base Tanner
 code is nonzero. This is the upper half of their $d = \Theta(\ell)$.
-\paragraph{Scope restriction (BE-15, distance).} The lower bound of Panteleev--Kalachev
-(Thm.~2 of arXiv:2012.04068), which assumes that the lifted Tanner code and its dual are
-expanding and is applied to random lifts, is not formalized. It does not follow from the
-classical distances alone: small examples over $\mathbb{Z}_4$ and $\mathbb{Z}_5$ found by
-machine have $d_Z < \min(d(\ker A), \ell)$ and $d_X < \min(d(\ker A^*), \ell)$. Elimination:
-formalize the expansion hypothesis and PK's distance argument; the random existence stays
-excluded.
+\paragraph{Formalized (distance, lower half).} Proposition~2, part~1, of Panteleev--Kalachev
+(arXiv:2012.04068v2, \S V), the distance argument behind their Theorem~1: if $s$ generates $G$
+(so $G \cong \mathbb{Z}_\ell$), the binary block matrix $B(A)$, $B(A)_{(i,g),(j,h)} =
+A_{ij}(gh^{-1})$, is $w$-limited, and $B(A)$ and $B(A)^T$ are $(\alpha,\beta)$-expanding
+($|x| \le \alpha \cdot \#\text{columns} \Rightarrow |Hx| \ge \beta|x|$) with $\alpha, \beta > 0$,
+then $d(\mathrm{LP}(A, 1+s)) \ge \lceil\gamma\ell\rceil$ with
+$\gamma = \min(\alpha/2, \alpha\beta/4, \alpha\min(\beta,1)/(4w))$. The proof is theirs: a
+$Z$-logical $[u, v]$ has $B(A)u = (1+s)v$; if some row sum of $u$ is nonzero, the partial sums
+$j_t u$ cross the expansion threshold $\alpha\ell n$ and force $|u| \ge \alpha\ell n/2$ or
+$|v| \ge \alpha\beta\ell n/4$; otherwise $u = (1+s)h$ with rows of $h$ of weight at most $\ell/2$,
+their Lemma~5 gives a shift $t$ with $|(1+x^t)h| \ge |h|$, and expansion at the first large shift
+contradicts $|u| + |v| < \gamma_2\ell$. The $X$-side is the same argument for $B(A)^T$ and $s^{-1}$.
+\paragraph{Remark ($\alpha \le 1$).} The proof of case~2 uses $\alpha < 1$, which the statement
+of Proposition~2 does not assume. For the two-sided statement nothing is lost: when $\alpha > 1$
+both $B(A)$ and $B(A)^T$ are injective, hence bijective, every logical candidate is a stabilizer
+and $d = \infty$; the Lean statement carries no hypothesis $\alpha \le 1$. The one-sided bounds
+($d_Z$ from expansion of $B(A)$ alone, $d_X$ from $B(A)^T$ alone) do need it: for
+$A = (1, 1)^T$ over $\mathbb{F}_2[\mathbb{Z}_\ell]$, $B(A)$ is $(\alpha, 2)$-expanding for every
+$\alpha$ with $w = 2$, while $[0, j_\ell e_1]$ is a nontrivial $Z$-logical of weight
+$\ell < \alpha\ell/8 = \gamma\ell$ once $\alpha > 8$.
+\paragraph{Scope restriction (BE-15, distance).} Not formalized: parts~2 and~3 of
+Proposition~2 ($d_Z \ge \gamma\ell n$ when $\ker A(1)^T = 0$, $d_X \ge \gamma\ell m$ when
+$\ker A(1) = 0$), and the existence of $w$-limited $A$ with $A$ and $A^T$ expanding for random
+lifts (their Proposition~1 and Theorem~1), so the printed parameters (E3) stay excluded. The
+module docstring of \texttt{LiftedExpanderDistance.lean} still says that the lower bound is not
+formalized; it is superseded by \leanid{CSSCode.le_distance_groupLiftedProduct_onePlus}.
+Elimination: formalize parts~2 and~3 (case~1 of the same argument) and Proposition~1.
 \paragraph{Lean.} \leanid{CSSCode.numLogical_groupLiftedProduct_onePlus},
 \leanid{CSSCode.numLogical_groupLiftedProduct_onePlus_eq}, \leanid{LiftedExpander.tannerLift},
 \leanid{LiftedExpander.pkCode}, \leanid{LiftedExpander.card_qubits_pkCode},
@@ -298,7 +318,14 @@ excluded.
 \leanid{CSSCode.zDistance_groupLiftedProduct_onePlus_le},
 \leanid{CSSCode.distance_groupLiftedProduct_onePlus_le},
 \leanid{LiftedExpander.pkCode_distance_le}
-(\texttt{FTQCLean/Stabilizer/LiftedExpanderDistance.lean}).
+(\texttt{FTQCLean/Stabilizer/LiftedExpanderDistance.lean});
+\leanid{LiftedExpanderBound.le_hammingNorm_add}, \leanid{LiftedExpanderBound.caseOne},
+\leanid{LiftedExpanderBound.caseTwo},
+\leanid{LiftedExpanderBound.exists_le_hammingNorm_add_rt},
+\leanid{CSSCode.le_zDistance_groupLiftedProduct_onePlus},
+\leanid{CSSCode.le_xDistance_groupLiftedProduct_onePlus},
+\leanid{CSSCode.le_distance_groupLiftedProduct_onePlus}
+(\texttt{FTQCLean/Stabilizer/LiftedExpanderLowerBound.lean}).
 
 \section*{BE-16 and E12: Breuckmann--Eberhardt balanced product codes (\S4.4, L584--585,
 L605--607; App.~A.6, L1085)}

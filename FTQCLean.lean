@@ -247,6 +247,7 @@ import FTQCLean.FT.AFTFoldGates
 import FTQCLean.FT.AFTFrame
 import FTQCLean.FT.AFTJoint
 import FTQCLean.FT.AFTJointDet
+import FTQCLean.FT.AFTJointLayers
 import FTQCLean.FT.AFTJointSurface
 import FTQCLean.FT.AFTLabelled
 import FTQCLean.FT.AFTLabelledGates
@@ -557,6 +558,7 @@ import FTQCLean.FT.IQPCollision
 import FTQCLean.FT.IQPCubicCollision
 import FTQCLean.FT.IQPGateSequence
 import FTQCLean.FT.IQPHypercube
+import FTQCLean.FT.IQPHypercubePreparation
 import FTQCLean.FT.IQPXEB
 import FTQCLean.FT.KempeRegevUngerDeWolf
 import FTQCLean.FT.KnillPostselection
@@ -798,6 +800,7 @@ import FTQCLean.FT.Tower.D5.FilterDecodes
 import FTQCLean.FT.Tower.D5.PostCheck
 import FTQCLean.FT.Tower.D5.PostData
 import FTQCLean.FT.Tower.D5.PostPrep
+import FTQCLean.FT.Tower.D5.PostSigs
 import FTQCLean.FT.Tower.D5.SteaneEC
 import FTQCLean.FT.Tower.D5.Verification
 import FTQCLean.FT.Tower.DelayedMeasurement
@@ -815,6 +818,7 @@ import FTQCLean.FT.Tower.Hamming.LogicalTower
 import FTQCLean.FT.Tower.Hamming.Q15Checks
 import FTQCLean.FT.Tower.Hamming.Q15Code
 import FTQCLean.FT.Tower.Hamming.Q15Decoders
+import FTQCLean.FT.Tower.Hamming.Q15Lists
 import FTQCLean.FT.Tower.Hamming.Q15Num
 import FTQCLean.FT.Tower.Hamming.Q15Parities
 import FTQCLean.FT.Tower.Hamming.Q15Rules

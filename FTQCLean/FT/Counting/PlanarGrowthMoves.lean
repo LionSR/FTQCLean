@@ -179,9 +179,12 @@ theorem sum_succ_eq {n : ℕ} (f : Fin n → F2) (i : Fin (n + 1)) :
 
 /-- Close an identity of bit vectors on the planar lattice after its entries have been unfolded
 into conditions on coordinates. -/
-macro "grow_tac" : tactic =>
+macro "grow_core" : tactic =>
   `(tactic| ((try split_ifs) <;> (try simp) <;> (try decide) <;>
     (try simp only [Fin.lt_def, Fin.val_zero] at *) <;> omega))
+
+/-- `grow_core` after unfolding equalities of finite indices into equalities of values. -/
+macro "grow_tac" : tactic => `(tactic| ((try simp [Fin.ext_iff]) <;> grow_core))
 
 /-! ### The checks of the planar code -/
 
@@ -218,9 +221,8 @@ theorem hZ_inr {m n : ℕ} (j : Fin m) (k : Fin (n + 1)) (i : Fin (m + 1)) (k' :
   simp only [hgpHZ_apply_inr, transpose_apply, openRepCheck, of_apply]
   split_ifs <;> tauto
 
-/-- A logical `X̄` of `planarCode m n` (DKLP §3.2): `X` on the vertical links of the site row
-`0`, a string joining the two smooth... sides crossed by every plaquette an even number of
-times. -/
+/-- A logical `X̄` of `planarCode m n` (DKLP §3.2): `X` on the vertical links `(i, 0)` of all
+`m + 1` site columns, met by every plaquette check an even number of times. -/
 def xBar (m n : ℕ) : Qb m n → F2
   | .inl _ => 0
   | .inr (_, k) => if k.val = 0 then 1 else 0
@@ -354,7 +356,7 @@ theorem colX_inr_new (b : Fin n) :
   funext q
   rcases q with ⟨j, b'⟩ | ⟨i, k⟩ <;>
     simp only [colX, colInitX, hX_inl, hX_inr, Pi.single_apply] <;>
-    simp [Fin.ext_iff] <;> grow_tac
+    grow_tac
 
 theorem colX_inl_old (a : Fin (m + 1)) (ha : a ≠ Fin.last m) (b : Fin n) :
     colX m n (colInitX m n (.inl (a, b))) =
@@ -366,7 +368,7 @@ theorem colX_inl_old (a : Fin (m + 1)) (ha : a ≠ Fin.last m) (b : Fin n) :
   funext q
   rcases q with ⟨j, b'⟩ | ⟨i, k⟩ <;>
     simp only [colX, colInitX, pushCol, hX_inl, hX_inr] <;>
-    simp [Fin.ext_iff] <;> grow_tac
+    grow_tac
 
 theorem colX_inl_last (b : Fin n) :
     colX m n (colInitX m n (.inl (Fin.last m, b))) =
@@ -375,7 +377,7 @@ theorem colX_inl_last (b : Fin n) :
   funext q
   rcases q with ⟨j, b'⟩ | ⟨i, k⟩ <;>
     simp only [colX, colInitX, pushCol, hX_inl, hX_inr, Pi.add_apply] <;>
-    simp [Fin.ext_iff] <;> grow_tac
+    grow_tac
 
 theorem colZ_inl_old (j : Fin m) (k : Fin (n + 1)) :
     colZ m n (colInitZ m n (.inl (j, k))) =
@@ -383,7 +385,7 @@ theorem colZ_inl_old (j : Fin m) (k : Fin (n + 1)) :
   funext q
   rcases q with ⟨j', b⟩ | ⟨i, k'⟩ <;>
     simp only [colZ, colInitZ, pushCol, hZ_inl, hZ_inr] <;>
-    simp [Fin.ext_iff] <;> grow_tac
+    grow_tac
 
 theorem colZ_inr_new (k : Fin (n + 1)) :
     colZ m n (colInitZ m n (.inr k)) =
@@ -391,31 +393,39 @@ theorem colZ_inr_new (k : Fin (n + 1)) :
   funext q
   rcases q with ⟨j', b⟩ | ⟨i, k'⟩ <;>
     simp only [colZ, colInitZ, hZ_inl, hZ_inr, Pi.single_apply] <;>
-    simp [Fin.ext_iff] <;> grow_tac
+    grow_tac
 
 /-- **The logical `X̄` is carried to the logical `X̄`** (DKLP §8.3): the row of vertical links is
 extended by the new link of the column `m + 1`. -/
 theorem colX_pushCol_xBar : colX m n (pushCol m n (xBar m n)) = xBar (m + 1) n := by
   funext q
-  rcases q with ⟨j, b⟩ | ⟨i, k⟩ <;> simp only [colX, pushCol, xBar] <;>
-    simp only [Fin.ext_iff, Fin.val_last, Fin.coe_castSucc, dite_eq_ite, ite_self] <;> grow_tac
+  rcases q with ⟨j, b⟩ | ⟨i, k⟩
+  · simp only [colX, pushCol, xBar, dite_eq_ite, ite_self]
+  · simp only [colX, pushCol, xBar, Fin.ext_iff, Fin.val_last, Fin.val_castSucc, dite_eq_ite,
+      ite_self]
+    grow_core
 
 /-- **The logical `Z̄` is carried to the logical `Z̄`** (DKLP §8.3). -/
 theorem colZ_pushCol_zBar : colZ m n (pushCol m n (zBar m n)) = zBar (m + 1) n := by
   funext q
   rcases q with ⟨j, b⟩ | ⟨i, k⟩ <;> simp only [colZ, pushCol, zBar] <;>
-    simp only [Fin.ext_iff, Fin.val_last, Fin.coe_castSucc, dite_eq_ite, ite_self] <;> grow_tac
+    simp only [Fin.ext_iff, Fin.val_last, Fin.val_castSucc, dite_eq_ite, ite_self] <;> grow_core
 
 /-- The `x` part of the column schedule as a linear map (DKLP §8.3). -/
 def colXₗ : (Qb (m + 1) n → F2) →ₗ[F2] (Qb (m + 1) n → F2) where
   toFun := colX m n
   map_add' x y := by
     funext q
-    rcases q with ⟨j, b⟩ | ⟨i, k⟩ <;> simp only [colX, Pi.add_apply] <;> split_ifs <;> ring
+    rcases q with ⟨j, b⟩ | ⟨i, k⟩
+    · simp only [colX, Pi.add_apply]
+    · simp only [colX, Pi.add_apply]
+      split_ifs <;> ring
   map_smul' c x := by
     funext q
-    rcases q with ⟨j, b⟩ | ⟨i, k⟩ <;> simp only [colX, Pi.smul_apply, smul_eq_mul,
-      RingHom.id_apply] <;> split_ifs <;> ring
+    rcases q with ⟨j, b⟩ | ⟨i, k⟩
+    · simp only [colX, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+    · simp only [colX, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+      split_ifs <;> ring
 
 /-- The `z` part of the column schedule as a linear map (DKLP §8.3). -/
 def colZₗ : (Qb (m + 1) n → F2) →ₗ[F2] (Qb (m + 1) n → F2) where
@@ -464,7 +474,9 @@ theorem map_span_colInitX :
         have e : hgpHX (openRepCheck (m + 1))ᵀ (openRepCheck n)ᵀ ((Fin.last m).castSucc, b) =
             colX m n (colInitX m n (.inl (Fin.last m, b))) +
               colX m n (colInitX m n (.inr b)) := by
-          rw [colX_inl_last, colX_inr_new, add_assoc, CharTwo.add_self_eq_zero, add_zero]
+          rw [colX_inl_last, colX_inr_new]
+          funext q
+          simp only [Pi.add_apply, add_assoc, CharTwo.add_self_eq_zero, add_zero]
         change hgpHX _ _ _ ∈ Submodule.span F2 _
         rw [e]
         exact add_mem (mem _) (mem _)
@@ -519,5 +531,327 @@ theorem colCnots_pauli (P : Pauli (Qb (m + 1) n)) :
     (colCnots_z m n _), foldl_cnotFun_phase _ P⟩
 
 end Column
+
+/-! ### The row step -/
+
+section Row
+
+variable (m n : ℕ)
+
+/-- **The row schedule** (DKLP §8.3), as controlled-NOTs `(control, target)` on the qubits of
+`planarCode m (n + 1)`: the corner moves with the new vertical link `(i, n + 1)` as control onto
+`(i, n)`, then the plaquette moves from `(j, n + 1)` and `(j + 1, n + 1)` onto the new horizontal
+link `(j, n)`. -/
+def rowCnots : List (Qb m (n + 1) × Qb m (n + 1)) :=
+  List.ofFn (fun i : Fin (m + 1) =>
+      ((Sum.inr (i, Fin.last (n + 1)) : Qb m (n + 1)), Sum.inr (i, (Fin.last n).castSucc))) ++
+    (List.ofFn (fun j : Fin m =>
+      ((Sum.inr (j.castSucc, Fin.last (n + 1)) : Qb m (n + 1)), Sum.inl (j, Fin.last n))) ++
+    List.ofFn (fun j : Fin m =>
+      ((Sum.inr (j.succ, Fin.last (n + 1)) : Qb m (n + 1)), Sum.inl (j, Fin.last n))))
+
+/-- The `x` part of the row schedule in closed form (DKLP §8.3). -/
+def rowX (x : Qb m (n + 1) → F2) : Qb m (n + 1) → F2
+  | .inl (j, b) => x (.inl (j, b)) + if b = Fin.last n then
+      x (.inr (j.castSucc, Fin.last (n + 1))) + x (.inr (j.succ, Fin.last (n + 1))) else 0
+  | .inr (i, k) => x (.inr (i, k)) +
+      if k = (Fin.last n).castSucc then x (.inr (i, Fin.last (n + 1))) else 0
+
+/-- The `z` part of the row schedule in closed form (DKLP §8.3). -/
+def rowZ (z : Qb m (n + 1) → F2) : Qb m (n + 1) → F2
+  | .inl q => z (.inl q)
+  | .inr (i, k) => z (.inr (i, k)) + if k = Fin.last (n + 1) then
+      z (.inr (i, (Fin.last n).castSucc)) +
+        (if h : i.val < m then z (.inl (⟨i.val, h⟩, Fin.last n)) else 0) +
+        (if h : 0 < i.val then z (.inl (⟨i.val - 1, by omega⟩, Fin.last n)) else 0)
+    else 0
+
+theorem rowCnots_x (x : Qb m (n + 1) → F2) :
+    runAdds ((rowCnots m n).map Prod.swap) x = rowX m n x := by
+  funext q
+  rw [runAdds_apply]
+  · rcases q with ⟨j, b⟩ | ⟨i, k⟩
+    · simp only [rowCnots, List.map_append, List.sum_append, List.map_ofFn, List.sum_ofFn,
+        Function.comp_def, Prod.swap, Sum.inl.injEq, Prod.mk.injEq, reduceCtorEq, rowX]
+      by_cases hb : b = Fin.last n
+      · subst hb
+        simp
+      · simp [hb, Ne.symm hb]
+    · simp only [rowCnots, List.map_append, List.sum_append, List.map_ofFn, List.sum_ofFn,
+        Function.comp_def, Prod.swap, Sum.inr.injEq, Prod.mk.injEq, reduceCtorEq, rowX]
+      by_cases hk : k = (Fin.last n).castSucc
+      · subst hk
+        simp
+      · simp [hk, Ne.symm hk]
+  · intro g hg g' hg'
+    simp only [rowCnots, List.map_append, List.mem_append, List.map_ofFn, List.mem_ofFn,
+      Function.comp_def, Prod.swap] at hg hg'
+    rcases hg with ⟨a, rfl⟩ | ⟨a, rfl⟩ | ⟨a, rfl⟩ <;>
+      rcases hg' with ⟨b, rfl⟩ | ⟨b, rfl⟩ | ⟨b, rfl⟩ <;> simp [Fin.ext_iff]
+
+theorem rowCnots_z (z : Qb m (n + 1) → F2) : runAdds (rowCnots m n) z = rowZ m n z := by
+  funext q
+  rw [runAdds_apply]
+  · rcases q with ⟨j, b⟩ | ⟨i, k⟩
+    · simp [rowCnots, rowZ, List.sum_ofFn]
+    · simp only [rowCnots, List.map_append, List.sum_append, List.map_ofFn, List.sum_ofFn,
+        Function.comp_def, Sum.inr.injEq, Prod.mk.injEq, rowZ]
+      by_cases hk : k = Fin.last (n + 1)
+      · subst hk
+        simp only [and_true, Finset.sum_ite_eq', Finset.mem_univ, ite_true, sum_castSucc_eq,
+          sum_succ_eq]
+        ring
+      · simp [hk, Ne.symm hk]
+  · intro g hg g' hg'
+    simp only [rowCnots, List.mem_append, List.mem_ofFn] at hg hg'
+    rcases hg with ⟨a, rfl⟩ | ⟨a, rfl⟩ | ⟨a, rfl⟩ <;>
+      rcases hg' with ⟨b, rfl⟩ | ⟨b, rfl⟩ | ⟨b, rfl⟩ <;> simp [Fin.ext_iff]
+
+/-- The links of `planarCode m n` inside `planarCode m (n + 1)` (DKLP §8.3: the old lattice is
+the lower part of the new one). -/
+def rowEmb : Qb m n → Qb m (n + 1)
+  | .inl (j, b) => .inl (j, b.castSucc)
+  | .inr (i, k) => .inr (i, k.castSucc)
+
+/-- A vector on the old lattice extended by zero to the new one (DKLP §8.3). -/
+def pushRow (x : Qb m n → F2) : Qb m (n + 1) → F2
+  | .inl (j, b) => if h : b.val < n then x (.inl (j, ⟨b.val, h⟩)) else 0
+  | .inr (i, k) => if h : k.val < n + 1 then x (.inr (i, ⟨k.val, h⟩)) else 0
+
+theorem pushRow_rowEmb (x : Qb m n → F2) (q : Qb m n) : pushRow m n x (rowEmb m n q) = x q := by
+  rcases q with ⟨j, b⟩ | ⟨i, k⟩
+  · simp [pushRow, rowEmb]
+  · simp [pushRow, rowEmb, k.isLt]
+
+theorem pushRow_eq_zero (x : Qb m n → F2) (q : Qb m (n + 1)) (h : ∀ q', rowEmb m n q' ≠ q) :
+    pushRow m n x q = 0 := by
+  rcases q with ⟨j, b⟩ | ⟨i, k⟩
+  · simp only [pushRow]
+    split_ifs with hb
+    · exact absurd (by simp [rowEmb]) (h (.inl (j, ⟨b.val, hb⟩)))
+    · rfl
+  · simp only [pushRow]
+    split_ifs with hk
+    · exact absurd (by simp [rowEmb]) (h (.inr (i, ⟨k.val, hk⟩)))
+    · rfl
+
+/-- **The `X` stabilizers before the row step** (DKLP §8.3): the site checks of `planarCode m n`
+on the old lattice, and `X = 1` on each new vertical link `(i, n + 1)`. -/
+def rowInitX : (Fin (m + 1) × Fin n) ⊕ Fin (m + 1) → Qb m (n + 1) → F2
+  | .inl v => pushRow m n (hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ v)
+  | .inr i => Pi.single (Sum.inr (i, Fin.last (n + 1))) 1
+
+/-- **The `Z` stabilizers before the row step** (DKLP §8.3): the plaquette checks of
+`planarCode m n` on the old lattice, and `Z = 1` on each new horizontal link `(j, n)`. -/
+def rowInitZ : (Fin m × Fin (n + 1)) ⊕ Fin m → Qb m (n + 1) → F2
+  | .inl v => pushRow m n (hgpHZ (openRepCheck m)ᵀ (openRepCheck n)ᵀ v)
+  | .inr j => Pi.single (Sum.inl (j, Fin.last n)) 1
+
+theorem rowX_inl_old (a : Fin (m + 1)) (b : Fin n) :
+    rowX m n (rowInitX m n (.inl (a, b))) =
+      hgpHX (openRepCheck m)ᵀ (openRepCheck (n + 1))ᵀ (a, b.castSucc) := by
+  funext q
+  rcases q with ⟨j, b'⟩ | ⟨i, k⟩ <;>
+    simp only [rowX, rowInitX, pushRow, hX_inl, hX_inr] <;>
+    grow_tac
+
+theorem rowX_inr_new (i : Fin (m + 1)) :
+    rowX m n (rowInitX m n (.inr i)) =
+      hgpHX (openRepCheck m)ᵀ (openRepCheck (n + 1))ᵀ (i, Fin.last n) := by
+  funext q
+  rcases q with ⟨j, b'⟩ | ⟨i', k⟩ <;>
+    simp only [rowX, rowInitX, hX_inl, hX_inr, Pi.single_apply] <;>
+    grow_tac
+
+theorem rowZ_inl_old (j : Fin m) (k : Fin (n + 1)) (hk : k ≠ Fin.last n) :
+    rowZ m n (rowInitZ m n (.inl (j, k))) =
+      hgpHZ (openRepCheck m)ᵀ (openRepCheck (n + 1))ᵀ (j, k.castSucc) := by
+  have hk' : k.val < n := by
+    have := k.isLt
+    have : k.val ≠ n := fun h => hk (Fin.ext (by simp [h]))
+    omega
+  funext q
+  rcases q with ⟨j', b⟩ | ⟨i, k'⟩ <;>
+    simp only [rowZ, rowInitZ, pushRow, hZ_inl, hZ_inr] <;>
+    grow_tac
+
+theorem rowZ_inl_last (j : Fin m) :
+    rowZ m n (rowInitZ m n (.inl (j, Fin.last n))) =
+      hgpHZ (openRepCheck m)ᵀ (openRepCheck (n + 1))ᵀ (j, (Fin.last n).castSucc) +
+        hgpHZ (openRepCheck m)ᵀ (openRepCheck (n + 1))ᵀ (j, Fin.last (n + 1)) := by
+  funext q
+  rcases q with ⟨j', b⟩ | ⟨i, k'⟩ <;>
+    simp only [rowZ, rowInitZ, pushRow, hZ_inl, hZ_inr, Pi.add_apply] <;>
+    grow_tac
+
+theorem rowZ_inr_new (j : Fin m) :
+    rowZ m n (rowInitZ m n (.inr j)) =
+      hgpHZ (openRepCheck m)ᵀ (openRepCheck (n + 1))ᵀ (j, Fin.last (n + 1)) := by
+  funext q
+  rcases q with ⟨j', b⟩ | ⟨i, k'⟩ <;>
+    simp only [rowZ, rowInitZ, hZ_inl, hZ_inr, Pi.single_apply] <;>
+    grow_tac
+
+/-- **The logical `X̄` is carried to the logical `X̄`** (DKLP §8.3). -/
+theorem rowX_pushRow_xBar : rowX m n (pushRow m n (xBar m n)) = xBar m (n + 1) := by
+  funext q
+  rcases q with ⟨j, b⟩ | ⟨i, k⟩
+  · simp only [rowX, pushRow, xBar, Fin.ext_iff, Fin.val_last, dite_eq_ite, ite_self]
+    grow_tac
+  · simp only [rowX, pushRow, xBar, Fin.ext_iff, Fin.val_last, Fin.val_castSucc]
+    grow_core
+
+/-- **The logical `Z̄` is carried to the logical `Z̄`** (DKLP §8.3): the column of vertical links
+is extended by the new link of the row `n + 1`. -/
+theorem rowZ_pushRow_zBar : rowZ m n (pushRow m n (zBar m n)) = zBar m (n + 1) := by
+  funext q
+  rcases q with ⟨j, b⟩ | ⟨i, k⟩
+  · simp only [rowZ, pushRow, zBar, dite_eq_ite, ite_self]
+  · simp only [rowZ, pushRow, zBar, Fin.ext_iff, Fin.val_last, Fin.val_castSucc, dite_eq_ite,
+      ite_self]
+    grow_core
+
+/-- The `x` part of the row schedule as a linear map (DKLP §8.3). -/
+def rowXₗ : (Qb m (n + 1) → F2) →ₗ[F2] (Qb m (n + 1) → F2) where
+  toFun := rowX m n
+  map_add' x y := by
+    funext q
+    rcases q with ⟨j, b⟩ | ⟨i, k⟩ <;> simp only [rowX, Pi.add_apply] <;> split_ifs <;> ring
+  map_smul' c x := by
+    funext q
+    rcases q with ⟨j, b⟩ | ⟨i, k⟩ <;> simp only [rowX, Pi.smul_apply, smul_eq_mul,
+      RingHom.id_apply] <;> split_ifs <;> ring
+
+/-- The `z` part of the row schedule as a linear map (DKLP §8.3). -/
+def rowZₗ : (Qb m (n + 1) → F2) →ₗ[F2] (Qb m (n + 1) → F2) where
+  toFun := rowZ m n
+  map_add' x y := by
+    funext q
+    rcases q with ⟨j, b⟩ | ⟨i, k⟩
+    · simp only [rowZ, Pi.add_apply]
+    · simp only [rowZ, Pi.add_apply]
+      split_ifs <;> ring
+  map_smul' c x := by
+    funext q
+    rcases q with ⟨j, b⟩ | ⟨i, k⟩
+    · simp only [rowZ, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+    · simp only [rowZ, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+      split_ifs <;> ring
+
+/-- **The row step on `X` stabilizers** (DKLP §8.3): the schedule carries the `X`-stabilizer
+space of `planarCode m n` together with `X = 1` on the new vertical links exactly onto the
+`X`-stabilizer space of `planarCode m (n + 1)`. -/
+theorem map_span_rowInitX :
+    (Submodule.span F2 (Set.range (rowInitX m n))).map (rowXₗ m n) =
+      (planarCode m (n + 1)).C_X := by
+  rw [Submodule.map_span, ← Set.range_comp]
+  change _ = Submodule.span F2 (Set.range (hgpHX (openRepCheck m)ᵀ (openRepCheck (n + 1))ᵀ).row)
+  refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
+  · rintro _ ⟨v, rfl⟩
+    rcases v with ⟨a, b⟩ | i
+    · change rowX m n _ ∈ _
+      rw [rowX_inl_old]
+      exact Submodule.subset_span ⟨_, rfl⟩
+    · change rowX m n _ ∈ _
+      rw [rowX_inr_new]
+      exact Submodule.subset_span ⟨_, rfl⟩
+  · rintro _ ⟨⟨a, b⟩, rfl⟩
+    by_cases hb : b = Fin.last n
+    · subst hb
+      exact Submodule.subset_span ⟨.inr a, rowX_inr_new m n a⟩
+    · have hb' : b.val < n := by
+        have := b.isLt
+        have : b.val ≠ n := fun h => hb (Fin.ext (by simp [h]))
+        omega
+      exact Submodule.subset_span ⟨.inl (a, ⟨b.val, hb'⟩), rowX_inl_old m n a ⟨b.val, hb'⟩⟩
+
+/-- **The row step on `Z` stabilizers** (DKLP §8.3): the schedule carries the `Z`-stabilizer
+space of `planarCode m n` together with `Z = 1` on the new horizontal links exactly onto the
+`Z`-stabilizer space of `planarCode m (n + 1)`. -/
+theorem map_span_rowInitZ :
+    (Submodule.span F2 (Set.range (rowInitZ m n))).map (rowZₗ m n) =
+      (planarCode m (n + 1)).C_Z := by
+  rw [Submodule.map_span, ← Set.range_comp]
+  change _ = Submodule.span F2 (Set.range (hgpHZ (openRepCheck m)ᵀ (openRepCheck (n + 1))ᵀ).row)
+  refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
+  · rintro _ ⟨v, rfl⟩
+    rcases v with ⟨j, k⟩ | j
+    · by_cases hk : k = Fin.last n
+      · subst hk
+        change rowZ m n _ ∈ _
+        rw [rowZ_inl_last]
+        exact add_mem (Submodule.subset_span ⟨_, rfl⟩) (Submodule.subset_span ⟨_, rfl⟩)
+      · change rowZ m n _ ∈ _
+        rw [rowZ_inl_old m n j k hk]
+        exact Submodule.subset_span ⟨_, rfl⟩
+    · change rowZ m n _ ∈ _
+      rw [rowZ_inr_new]
+      exact Submodule.subset_span ⟨_, rfl⟩
+  · rintro _ ⟨⟨j, k⟩, rfl⟩
+    have mem (v) : rowZ m n (rowInitZ m n v) ∈
+        Submodule.span F2 (Set.range (⇑(rowZₗ m n) ∘ rowInitZ m n)) :=
+      Submodule.subset_span ⟨v, rfl⟩
+    by_cases h1 : k = Fin.last (n + 1)
+    · subst h1
+      change hgpHZ _ _ _ ∈ Submodule.span F2 _
+      rw [← rowZ_inr_new]
+      exact mem _
+    · by_cases h2 : k = (Fin.last n).castSucc
+      · subst h2
+        have e : hgpHZ (openRepCheck m)ᵀ (openRepCheck (n + 1))ᵀ (j, (Fin.last n).castSucc) =
+            rowZ m n (rowInitZ m n (.inl (j, Fin.last n))) +
+              rowZ m n (rowInitZ m n (.inr j)) := by
+          rw [rowZ_inl_last, rowZ_inr_new]
+          funext q
+          simp only [Pi.add_apply, add_assoc, CharTwo.add_self_eq_zero, add_zero]
+        change hgpHZ _ _ _ ∈ Submodule.span F2 _
+        rw [e]
+        exact add_mem (mem _) (mem _)
+      · have hk : k.val < n := by
+          have := k.isLt
+          have e1 : k.val ≠ n + 1 := fun h => h1 (Fin.ext (by simp [h]))
+          have e2 : k.val ≠ n := fun h => h2 (Fin.ext (by simp [h]))
+          omega
+        have hne : (⟨k.val, by omega⟩ : Fin (n + 1)) ≠ Fin.last n := by
+          simp [Fin.ext_iff]
+          omega
+        have e := rowZ_inl_old m n j ⟨k.val, by omega⟩ hne
+        change hgpHZ _ _ (j, k) ∈ Submodule.span F2 _
+        rw [show k = (⟨k.val, by omega⟩ : Fin (n + 1)).castSucc from Fin.ext rfl, ← e]
+        exact mem _
+
+/-- **The row schedule, as controlled-NOTs on Pauli operators** (DKLP §8.3): its action on the
+`x` and `z` parts is `rowX` and `rowZ`, and the phase is unchanged. -/
+theorem rowCnots_pauli (P : Pauli (Qb m (n + 1))) :
+    ((rowCnots m n).foldl (fun Q g => Pauli.cnotFun g.1 g.2 Q) P).x = rowX m n P.x ∧
+      ((rowCnots m n).foldl (fun Q g => Pauli.cnotFun g.1 g.2 Q) P).z = rowZ m n P.z ∧
+      ((rowCnots m n).foldl (fun Q g => Pauli.cnotFun g.1 g.2 Q) P).phase = P.phase :=
+  ⟨(foldl_cnotFun_x _ P).trans (rowCnots_x m n _), (foldl_cnotFun_z _ P).trans
+    (rowCnots_z m n _), foldl_cnotFun_phase _ P⟩
+
+end Row
+
+/-! ### Growth from distance `L` to `L + 1` -/
+
+/-- **Growth of the planar code from distance `m + 1` to `m + 2`** (DKLP §8.3, Figure 16, with the
+planar code of §3.2: `planarCode m m` has `L² + (L − 1)²` qubits and distance `L = m + 1`). The
+column step carries `planarCode m m` with its prepared qubits onto `planarCode (m + 1) m`, and the
+row step carries that code with its prepared qubits onto `planarCode (m + 1) (m + 1)`, both in the
+`X` and in the `Z` stabilizers; the distance grows from `m + 1` to `m + 2`. -/
+theorem grow_planarCode (m : ℕ) :
+    (Submodule.span F2 (Set.range (colInitX m m))).map (colXₗ m m) =
+        (planarCode (m + 1) m).C_X ∧
+      (Submodule.span F2 (Set.range (colInitZ m m))).map (colZₗ m m) =
+        (planarCode (m + 1) m).C_Z ∧
+      (Submodule.span F2 (Set.range (rowInitX (m + 1) m))).map (rowXₗ (m + 1) m) =
+        (planarCode (m + 1) (m + 1)).C_X ∧
+      (Submodule.span F2 (Set.range (rowInitZ (m + 1) m))).map (rowZₗ (m + 1) m) =
+        (planarCode (m + 1) (m + 1)).C_Z ∧
+      (planarCode m m).toStabCode.distance = ((m + 1 : ℕ) : ℕ∞) ∧
+      (planarCode (m + 1) (m + 1)).toStabCode.distance = ((m + 2 : ℕ) : ℕ∞) := by
+  refine ⟨map_span_colInitX m m, map_span_colInitZ m m, map_span_rowInitX (m + 1) m,
+    map_span_rowInitZ (m + 1) m, ?_, ?_⟩
+  · rw [distance_planarCode, min_self]
+  · rw [distance_planarCode, min_self]
 
 end PlanarGrowth
