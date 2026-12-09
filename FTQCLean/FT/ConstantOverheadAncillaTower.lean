@@ -162,7 +162,8 @@ fails within `N` stages is at most the initial failure probability plus
 theorem IsSSFSector.gateChain_fails_le_of_steaneTower (hH : IsSSFSector H 𝓕 S G c W M Δ D V')
     {d : ℕ} (hd1 : 1 ≤ d) (hdW : d ≤ W + 1) {Ω : Type*} [Fintype Ω] {w : Ω → ℝ}
     (hw0 : ∀ ω, 0 ≤ w ω) (hw1 : ∑ ω, w ω = 1) (γ : GateChain Ω (Q ⊕ Q) C T)
-    {reg : Finset (Q ⊕ Q) → (Q ⊕ Q → F2) → Finset (Bit (Q ⊕ Q) C T) → Finset (Q ⊕ Q)} {ρ : ℝ}
+    {reg : Finset (Q ⊕ Q) → (Q ⊕ Q → F2) → Finset (ConstantOverheadCircuit.Bit (Q ⊕ Q) C T) →
+      Finset (Q ⊕ Q)} {ρ : ℝ}
     (hρ : ρ ≤ memResRate D (1 + M * Δ))
     (hrule : IsMemRule H 𝓕 S reg w γ.bits ρ (memPeierls (Fintype.card (Q ⊕ Q)) D d))
     (hinit : IsLocalStochasticSet w γ.initReg ρ)
