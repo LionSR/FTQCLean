@@ -32,12 +32,15 @@ The number operator `n̂ |n⟩ = n |n⟩` generates dephasing, the other error o
 
 * `Fock.lossOp D ℓ`: the matrix of `a^ℓ` on the truncated Fock space.
 * `Fock.annihilation D`: the annihilation operator `a`.
+* `Fock.gainOp D g`, `Fock.creation D`: the matrices of `(a†)^g` and `a†`, the adjoints of
+  `a^g` and `a`.
 * `Fock.numOp D`: the number operator `n̂`.
 
 ## Main statements
 
 * `Fock.annihilation_pow`: `a^ℓ = lossOp D ℓ`.
 * `Fock.lossOp_mulVec_apply`: `(a^ℓ ψ) m = √(desc(m + ℓ, ℓ)) ψ (m + ℓ)`.
+* `Fock.gainOp_mulVec_apply`: `((a†)^g ψ) m = √(desc(m, g)) ψ (m - g)`.
 * `Fock.sum_even_choose_eval_eq_sum_odd`: the parity identity for polynomials of degree `≤ N`.
 * `Fock.sum_even_choose_descFactorial_eq_sum_odd`: its case for descending factorials.
 -/
@@ -202,6 +205,46 @@ theorem lossOp_mulVec_apply (D ℓ : ℕ) (f : ℕ → ℂ) (hf : ∀ n, D ≤ n
     simp only [lossOp]
     rw [ite_eq_right, zero_mul]
     intro h; have := k.isLt; omega
+
+/-! ## Photon gain -/
+
+/-- The matrix of `(a†)^g`, the adjoint of `a^g`, on the truncated Fock space: it maps `|n⟩` to
+`√((n+1) ⋯ (n+g)) |n + g⟩` when `n + g < D` and to `0` otherwise. -/
+noncomputable def gainOp (D g : ℕ) : Matrix (Fin D) (Fin D) ℂ := (lossOp D g)ᴴ
+
+/-- The creation operator `a†` on the truncated Fock space. -/
+noncomputable def creation (D : ℕ) : Matrix (Fin D) (Fin D) ℂ := (annihilation D)ᴴ
+
+theorem creation_pow (D g : ℕ) : creation D ^ g = gainOp D g := by
+  rw [creation, gainOp, ← annihilation_pow, Matrix.conjTranspose_pow]
+
+theorem gainOp_zero (D : ℕ) : gainOp D 0 = 1 := by
+  rw [gainOp, lossOp_zero, Matrix.conjTranspose_one]
+
+theorem gainOp_apply (D g : ℕ) (m n : Fin D) :
+    gainOp D g m n =
+      if (n : ℕ) + g = m then ((Real.sqrt ((m : ℕ).descFactorial g) : ℝ) : ℂ) else 0 := by
+  rw [gainOp, Matrix.conjTranspose_apply, lossOp]
+  split_ifs <;> simp [Complex.conj_ofReal]
+
+/-- The action of `(a†)^g`: `((a†)^g ψ) m = √(desc(m, g)) ψ (m - g)`, which is `0` for `m < g`. -/
+theorem gainOp_mulVec_apply (D g : ℕ) (f : ℕ → ℂ) (m : Fin D) :
+    (gainOp D g *ᵥ fun n => f n) m =
+      ((Real.sqrt ((m : ℕ).descFactorial g) : ℝ) : ℂ) * f ((m : ℕ) - g) := by
+  rw [Matrix.mulVec, dotProduct]
+  simp only [gainOp_apply]
+  by_cases hm : g ≤ (m : ℕ)
+  · rw [Finset.sum_eq_single ⟨(m : ℕ) - g, by omega⟩]
+    · rw [ite_eq_left (by simp; omega)]
+    · intro k _ hk
+      rw [ite_eq_right, zero_mul]
+      intro h; exact hk (Fin.ext (by simp; omega))
+    · simp
+  · rw [Nat.descFactorial_eq_zero_iff_lt.2 (by omega)]
+    simp only [Nat.cast_zero, Real.sqrt_zero, Complex.ofReal_zero, zero_mul]
+    refine Finset.sum_eq_zero fun k _ => ?_
+    rw [ite_eq_right, zero_mul]
+    intro h; omega
 
 /-! ## Dephasing -/
 
