@@ -188,9 +188,11 @@ theorem frame_of_lanes {t : ℕ} (C : RCirc (μ × κ) Out) (hC : C.frag.WellFor
   have hfl : (G.toGadgets.encFrag C.base).flip F₁ = Gadgets.encFlip (G := G.lane a) F₁ :=
     eq_of_heq (Frag.flip_heq (he a).symm HEq.rfl)
   have hc := hcov a s₁ fun h0 => hs₁ ((Frag.recLaw_heq (he a) HEq.rfl).symm.trans h0)
-  have h1 := G.decodeLane_eq_decode_lane C (s₁ + (G.toGadgets.encFrag C.base).flip F₁) a
-  rw [hfl] at h1
-  exact h1.trans (hc.trans (congrArg (· + _) (G.decodeLane_eq_decode_lane C s₁ a).symm))
+  refine (congrArg
+    (fun x : (G.toGadgets.encFrag C.base).Loc → F2 => G.decodeLane C (s₁ + x) a)
+    hfl).trans ?_
+  exact (G.decodeLane_eq_decode_lane C _ a).trans (hc.trans
+    (congrArg (· + _) (G.decodeLane_eq_decode_lane C s₁ a).symm))
 
 end RGadgets
 

@@ -223,6 +223,7 @@ import FTQCLean.FT.AFTCircuit
 import FTQCLean.FT.AFTConsistency
 import FTQCLean.FT.AFTFold
 import FTQCLean.FT.AFTFrame
+import FTQCLean.FT.AFTLabelled
 import FTQCLean.FT.AFTStabRecord
 import FTQCLean.FT.AFTStageModels
 import FTQCLean.FT.AFTStages
@@ -502,6 +503,7 @@ import FTQCLean.FT.IQPCollision
 import FTQCLean.FT.KempeRegevUngerDeWolf
 import FTQCLean.FT.KnillPostselection
 import FTQCLean.FT.LatticeSurgery
+import FTQCLean.FT.LatticeSurgeryMergeIsometry
 import FTQCLean.FT.LatticeSurgeryMove
 import FTQCLean.FT.LatticeSurgeryXX
 import FTQCLean.FT.LatticeSurgeryXXFaults
@@ -956,6 +958,7 @@ import FTQCLean.Stabilizer.GraphMeasurement
 import FTQCLean.Stabilizer.GraphState
 import FTQCLean.Stabilizer.HGP
 import FTQCLean.Stabilizer.HGPDecoder
+import FTQCLean.Stabilizer.HGPGridPPM
 import FTQCLean.Stabilizer.HGPHomomorphism
 import FTQCLean.Stabilizer.HGPHorizontalPPM
 import FTQCLean.Stabilizer.HGPLogicalBasis

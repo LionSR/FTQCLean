@@ -141,7 +141,15 @@ A check is then a `decide` on a closed term. Long fragments are checked in chunk
 by the soundness theorems. `FT/Tower/Reflect/*.lean`; `Reflect/Num.lean` is the frame part.
 `Reflect.Num.mem_sigList` (`FT/Tower/SigCheck.lean`) lists the encoded single-fault signatures of
 a numbered fragment; `Steane/SigCheck.lean` uses it to re-derive the `t = 1` error correction of
-the Steane instance (`Steane.ec_isFTEC_sigCheck`).
+the Steane instance (`Steane.ec_isFTEC_sigCheck`). `FT/Tower/SigSweep.lean` computes the same
+signatures by one backward sweep of the fragment (`Reflect.sweepSigs`,
+`Reflect.Num.mem_sweepSigs`): the signature is read through functionals (a Pauli mask paired with
+the final frame plus a parity of the record), propagated backwards through the instructions. The
+Steane instances `Steane.ec_isFTEC_sweep` (`Steane/SweepCheck.lean`) and
+`Steane.prepZero_faultSets_sweep` (`Steane/PrepSweep.lean`, an instance of
+`Frag.faultSets_of_check`) use it. `FT/Tower/CosetTable.lean` reads `PassesFilter` and `Decodes`
+off two coset-leader tables of masks indexed by syndromes, with the test of each lookup in the
+check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
 
 ## Layer 3: constructions for families of codes (to build, after layer 2)
 

@@ -447,4 +447,133 @@ theorem exists_rep_eq_of_isRelClosed {h k : History P S O T} (s : S → F2)
     intro c
     rw [rep_succ G, rep_succ G, ih c, hm _ (not_bd_succ i c)]
 
+/-! ### The observable -/
+
+variable (M) in
+/-- **The observable of a link set**: the flip of the measured parity by its data errors of round
+`0`, plus the parity of its seam flips in round `0`. The announced parity of the minimum-cost
+decoder is wrong iff the residual has odd observable (`bit_add_bit_eq_obs`). -/
+def obs (F : Finset (Lab P S O T)) : F2 :=
+  M.mask (fun q => if Sum.inl (0, q) ∈ F then 1 else 0) +
+    ∑ r, if Sum.inr (0, Sum.inr r) ∈ F then (1 : F2) else 0
+
+omit [Fintype P] [Fintype S] [Fintype O] [DecidableEq P] [DecidableEq S] [DecidableEq O] in
+theorem ite_mem_symmDiff {ι : Type*} [DecidableEq ι] (A B : Finset ι) (l : ι) :
+    (if l ∈ A ∆ B then (1 : F2) else 0) =
+      (if l ∈ A then 1 else 0) + if l ∈ B then 1 else 0 := by
+  by_cases ha : l ∈ A <;> by_cases hb : l ∈ B <;> simp [mem_symmDiff, ha, hb]
+  decide
+
+omit [Fintype P] [Fintype O] in
+theorem obs_symmDiff (A B : Finset (Lab P S O T)) : obs M (A ∆ B) = obs M A + obs M B := by
+  simp only [obs, ite_mem_symmDiff, sum_add_distrib]
+  rw [show (fun q => (if Sum.inl (0, q) ∈ A then (1 : F2) else 0) +
+      if Sum.inl (0, q) ∈ B then 1 else 0) =
+      (fun q => if Sum.inl (0, q) ∈ A then (1 : F2) else 0) +
+      (fun q => if Sum.inl (0, q) ∈ B then (1 : F2) else 0) from rfl, map_add]
+  abel
+
+theorem obs_union (A B : Finset (Lab P S O T)) (h : Disjoint A B) :
+    obs M (A ∪ B) = obs M A + obs M B := by
+  rw [← obs_symmDiff, h.symmDiff_eq_sup, sup_eq_union]
+
+theorem obs_links (h : History P S O T) :
+    obs M (links h) = M.mask (h.data 0) + ∑ r, h.flipSeam 0 r := by
+  simp only [obs, ite_mem_links, History.val_inl, History.val_inr]
+  rfl
+
+/-- The seam reports of round `0` add up to the observable plus the announced parity. -/
+theorem sum_rep_zero (h : History P S O T) (s : S → F2) :
+    ∑ r, rep M h s 0 (.inr r) = obs M (links h) + bit s := by
+  simp only [rep, acc_zero, Pi.add_apply, Model.word, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
+    Sum.elim_inr, History.flip, sum_add_distrib, obs_links, bit]
+  rw [M.parity]
+
+/-- **Two histories with the same record**: the observable of the difference of their link sets
+is the sum of their announced parities. -/
+theorem bit_add_bit_eq_obs {h k : History P S O T} {s u : S → F2}
+    (e : ∀ i c, rep M h s i c = rep M k u i c) :
+    obs M (links h ∆ links k) = bit s + bit u := by
+  have e0 : ∑ r, rep M h s 0 (.inr r) = ∑ r, rep M k u 0 (.inr r) :=
+    sum_congr rfl fun r _ => e 0 (.inr r)
+  rw [sum_rep_zero, sum_rep_zero] at e0
+  rw [obs_symmDiff]
+  have h2 : (2 : F2) = 0 := by decide
+  linear_combination e0 + (obs M (links k) - bit s) * h2
+
+/-! ### Distance and the decoder -/
+
+omit [DecidableEq P] [DecidableEq S] [DecidableEq O] in
+theorem cost_quiet : (quiet P S O T).cost = 0 := by
+  simp [History.cost, History.slice, quiet]
+
+/-- **Distance of the decoding graph.** If the model protects to distance `d`, a relatively
+closed set of links with odd observable has at least `min d (T + 1)` links (from `pair_bound`). -/
+theorem Graph.distance {d : ℕ} (hd : M.Protects d) (C : Finset (Lab P S O T))
+    (closed : IsRelClosed G.ends bd C) (hC : obs M C ≠ 0) : min d (T + 1) ≤ C.card := by
+  by_contra hlt
+  push Not at hlt
+  have closed' : IsRelClosed G.ends bd (links (quiet P S O T) ∆ links (histOf C)) := by
+    rwa [links_quiet, links_histOf, ← bot_eq_empty, bot_symmDiff]
+  obtain ⟨u, hu⟩ := exists_rep_eq_of_isRelClosed G 0 closed'
+  have ht : tape M (histOf C) u = tape M (quiet P S O T) 0 := (tape_eq_iff _ _ _ _).mpr hu
+  have hb := pair_bound M hd (histOf C) (quiet P S O T) u 0 ht
+    (by rw [cost_histOf, cost_quiet, add_zero]; exact hlt)
+  have ho := bit_add_bit_eq_obs hu
+  rw [links_histOf, links_quiet, ← bot_eq_empty, symmDiff_bot, hb] at ho
+  exact hC (ho.trans (F2.add_self _))
+
+omit [DecidableEq P] [DecidableEq S] [DecidableEq O] in
+open Classical in
+/-- What the minimum-cost decoder `decode` returns: the parity of an explanation of the record
+of least cost. -/
+theorem exists_decode (h : History P S O T) (s : S → F2) :
+    ∃ (h' : History P S O T) (s' : S → F2), tape M h' s' = tape M h s ∧
+      decode M (tape M h s) = bit s' ∧ ∀ k u, tape M k u = tape M h s → h'.cost ≤ k.cost := by
+  have hx : ∃ n, ∃ (h' : History P S O T) (s' : S → F2),
+      tape M h' s' = tape M h s ∧ h'.cost = n := ⟨_, h, s, rfl, rfl⟩
+  obtain ⟨hs', hc'⟩ := Classical.choose_spec (Classical.choose_spec (Nat.find_spec hx))
+  refine ⟨_, _, hs', ?_, fun k u hk => ?_⟩
+  · simp only [decode, hx, ↓reduceDIte]
+  · rw [hc']
+    exact Nat.find_min' hx ⟨k, u, hk, rfl⟩
+
+include G in
+/-- **The failure of the minimum-cost seam decoder is witnessed** (DKLP §5.2–5.3, with the
+relative chains of §6.1). Let a seam readout model protecting to distance `d` carry a graph
+presentation, and let the links of its spacetime graph sit at distinct locations (`emb`), every
+link of the run's history being a faulty location. Under local stochastic noise of rate `p` with
+`10 √p < 1`, the event that `decode` announces the wrong parity is witnessed with weight
+`walkBound |links| 5 (min d (T + 1)) p`. -/
+theorem Graph.witnessed {Loc Ω : Type*} [DecidableEq Loc] {path : Ω → Finset Loc} {d : ℕ}
+    (hd : M.Protects d) (hdT : 1 ≤ min d (T + 1)) (emb : Lab P S O T ↪ Loc)
+    (h : Ω → History P S O T) (s : Ω → S → F2) (hloc : ∀ ω, (links (h ω)).map emb ⊆ path ω)
+    {p : ℝ} (hp : 0 ≤ p) (hr : 5 * (2 * Real.sqrt p) < 1) :
+    SurfaceComputation.Witnessed path (fun _ => p) (univ.map emb)
+      (fun ω => decode M (tape M (h ω) (s ω)) ≠ bit (s ω))
+      (SurfaceComputation.walkBound (Fintype.card (Lab P S O T)) 5 (min d (T + 1)) p) := by
+  have hp1 : p ≤ 1 := by nlinarith [Real.sq_sqrt hp, Real.sqrt_nonneg p]
+  refine SurfaceComputation.Witnessed.ofWalkSets G.ends G.ends_ne (D := 5) (by norm_num)
+    (fun x => G.degree_le x) emb hp hp1 (by exact_mod_cast hr) hdT (fun ω => links (h ω)) hloc
+    fun ω bad => ?_
+  obtain ⟨h', s', ht, hdec, hmin⟩ := exists_decode (M := M) (h ω) (s ω)
+  have e := (tape_eq_iff _ _ _ _).mp ht
+  have closedR : IsRelClosed G.ends bd (links (h ω) ∆ links h') :=
+    isRelClosed_of_rep_eq G fun i c => (e i c).symm
+  have hobs := bit_add_bit_eq_obs fun i c => (e i c).symm
+  have hne : obs M (links (h ω) ∆ links h') ≠ 0 := by
+    rw [hobs]
+    intro h0
+    exact bad (hdec.trans (CharTwo.add_eq_zero.mp h0).symm)
+  obtain ⟨C, sub, closed, walk, hC⟩ := exists_relPolygon_of_additive G.ends bd (obs M)
+    (obs_union) _ (fun i _ => G.ends_ne i) closedR hne
+  have half := half_weight_of_minCost G.ends bd (fun _ => 1) closedR (fun H hH => by
+      rw [SurfaceComputation.labelCost_one, SurfaceComputation.labelCost_one]
+      obtain ⟨u, hu⟩ := exists_rep_eq_of_isRelClosed G (h := h ω) (k := histOf H) (s ω)
+        (by rwa [links_histOf])
+      have := hmin (histOf H) u ((tape_eq_iff _ _ _ _).mpr hu)
+      rwa [cost_histOf, cost_eq_card] at this) sub closed
+  rw [SurfaceComputation.labelCost_one, SurfaceComputation.labelCost_one] at half
+  exact ⟨C, walk, G.distance hd C closed hC, half⟩
+
 end LatticeSurgery.SeamReadout

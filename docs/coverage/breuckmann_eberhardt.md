@@ -71,15 +71,15 @@ the appendix (double complexes, tensor products, fiber bundle, lifted and balanc
 | L334–336: toric code has two minimal logical classes; the 4D toric code has six (2-tori) | **restricted** | Counts done: `numLogical_toricCode` (= 2), `BasedComplex.numLogical_toric4D_css` (= 6), `betti_toricComplex` (`D.choose k`). The 4D distance `L²` is not formalized. |
 | L343: for a regular `{r, s}` cellulation, `k = (1 − 2/r − 2/s) n + 2` | **restricted** | `Codes/Quantum/RegularSurfaceCodes.lean`: `CombinatorialMap.numLogical_eq_of_isRegular` (connected orientable maps), `SurfaceCode.mul_numLogical_of_regular` (cellulations without loops; scope restriction in the errata note). "s polygons meeting at each edge" is a slip (E2). |
 | L344: check weights `r` (`Z`) and `s` (`X`) | **done** | `CombinatorialMap.hammingNorm_faceCheck_of_isRegular`, `hammingNorm_starCheck_of_isRegular` (`Codes/Quantum/RegularSurfaceCodes.lean`). |
-| L345: hyperbolic surface codes with check weights 4 and 5 exist | **open** | Unit BE-13 (one instance). |
+| L345: hyperbolic surface codes with check weights 4 and 5 exist | **restricted** | `Codes/Quantum/KleinQuartic.lean`: `SurfaceCode.BringSurface.map` (a connected `{5,4}` map on `120` darts, the regular action of `S₅`), `map_isRegular`, `card_edge` (`n = 60`), `numLogical_code` (`k = 8`), `hammingNorm_faceCheck` (`Z`-checks of weight 5), `hammingNorm_starCheck` (`X`-checks of weight 4), `zDistance_code_le` (`d_Z ≤ 6`), `xDistance_code_le` (`d_X ≤ 4`). Distance lower bounds not formalized (BE-13). |
 | L350–357: logarithmic distance, threshold for minimum-weight decoding (Kovalev–Pryadko), decoders, numerics, schedules, weight-3 subsystem version, hyperbolic color codes | **excluded** | Quoted; geometric, probabilistic or numerical. |
-| Fig. 5: Klein quartic code, `n = 84`, `k = 6`, `d_X = 4`, `d_Z = 8` | **open** | Unit BE-13. The numbers are consistent with the formula of L343 for `{7,3}`. |
+| Fig. 5: Klein quartic code, `n = 84`, `k = 6`, `d_X = 4`, `d_Z = 8` | **restricted** | `Codes/Quantum/KleinQuartic.lean`: `SurfaceCode.KleinQuartic.map` (a connected `{7,3}` map on `168` darts, the regular action of `PSL(2, 7)`), `map_connected`, `map_isRegular`, `card_edge` (`n = 84`), `numLogical_code` (`k = 6`), `zDistance_code_le` (`d_Z ≤ 8`), `xDistance_code_le` (`d_X ≤ 4`). The lower bounds `d_Z ≥ 8`, `d_X ≥ 4` were checked by computer search only (BE-13). |
 | L375–386: 4D hyperbolic codes (Guth–Lubotzky `α > 0.1`, `α < 0.3` arithmetic; Hastings decoder; Londe–Leverrier `R ≥ 17/360`; Breuckmann–Londe `R ≥ 13/72`) | **excluded** | Hyperbolic 4-manifolds; quoted. |
 | §3.2 L390–411: Freedman–Meyer–Luo `[[n, 2, Ω(log^{1/4} n · √n)]]` | **excluded** | Riemannian geometry and surgery; quoted. |
 | §3.3 L428–438: Haah's cubic code, `k` depends on `L`, `Ω(n^{1/3}) ≤ d ≤ O(n^{2/3})`; self-correction | **excluded** | Quoted; the distance is an open problem in the review. |
 | L449: Fetaya, `d² ≤ O(n)` for surface codes | **open** | Unit BE-19. |
 | L450: Delfosse, `k d² ≤ O(log²(k) n)` for surface codes | **open** | Unit BE-19. |
-| L452: Bravyi–Poulin–Terhal, `k d^{2/(D−1)} ≤ O(n)` on a `D`-dimensional lattice | **restricted** | `D = 2`, stabilizer codes on the `L × L` grid with open boundary and generators in `w × w` squares: `StabCode.numLogical_mul_sq_le` (`k d² ≤ 5184 w⁴ n`) and `StabCode.le_mul_of_isLocal2D` (`d ≤ w L`), `Stabilizer/BPT/Lattice.lean`. `D ≥ 3`: unit BE-18. |
+| L452: Bravyi–Poulin–Terhal, `k d^{2/(D−1)} ≤ O(n)` on a `D`-dimensional lattice | **restricted** | `D = 2`, stabilizer codes on the `L × L` grid with open boundary and generators in `w × w` squares: `StabCode.numLogical_mul_sq_le` (`k d² ≤ 5184 w⁴ n`) and `StabCode.le_mul_of_isLocal2D` (`d ≤ w L`), `Stabilizer/BPT/Lattice.lean`. Any `D`, the distance bound only: `StabCode.le_mul_pow_of_isLocal` (`d ≤ w L^{D−1}` on `[L]^D` with generators of side `w`, `Stabilizer/BPT/LatticeD.lean`). The tradeoff for `D ≥ 3`: unit BE-18. |
 | L453, L455: hyperbolic codes violate the bound in `D = 2`; Devakul–Williamson | **excluded** | Remark following from L343 and L350; conjecture. |
 
 ### §4 Product constructions
@@ -113,12 +113,12 @@ the appendix (double complexes, tensor products, fiber bundle, lifted and balanc
 | L605–607: non-abelian balanced products give linear rate | **open** | Unit BE-16. |
 | L609: open problem (good codes from balanced products of Cayley-graph expander codes) | **excluded** | Open problem. |
 | L611–612: balanced products are symmetric in their factors, so codes isomorphic to their duals arise | **done** | `ComplexAction.balancedProductComm` (a cellular isomorphism `C ⊗_G D ≅ D ⊗_G C`), `css_balancedProduct_comm`, `betti_balancedProduct_comm` (`Stabilizer/BalancedProduct.lean`). |
-| App. L1081–1082: Künneth formula for `C ⊗_G D` when `\|G\|` is odd | **restricted** | `Stabilizer/BalancedKunneth.lean`: `ComplexAction.betti_quotient`, `ComplexAction.betti_balancedProduct` (for `\|G\|` odd, `b_n(C ⊗_G D) = dim (Z_n ∩ (C ⊗ D)_n^G) − dim (B_n ∩ (C ⊗ D)_n^G)`, the invariant homology of `C ⊗ D`), via `map_pullback_cycles`, `map_pullback_boundaries`. Not formalized: the identification of the invariant homology with `⊕ H_p(C) ⊗_G H_q(D)` (unit BE-11). |
+| App. L1081–1082: Künneth formula for `C ⊗_G D` when `\|G\|` is odd | **restricted** | `Stabilizer/BalancedKunneth.lean`: `ComplexAction.betti_quotient`, `ComplexAction.betti_balancedProduct` (for `\|G\|` odd, `b_n(C ⊗_G D) = dim (Z_n ∩ (C ⊗ D)_n^G) − dim (B_n ∩ (C ⊗ D)_n^G)`, the invariant homology of `C ⊗ D`), via `map_pullback_cycles`, `map_pullback_boundaries`. Oddness is needed: `ComplexAction.OrderTwo.betti_quotient_ne` (the swap on the code with check matrix all ones, `\|G\| = 2`). Not formalized: the identification of the invariant homology with `⊕ H_p(C) ⊗_G H_q(D)` (unit BE-11). |
 | App. L1083: abelian group acting freely: balanced product = lifted product | **done** | `BalancedLifted.balancedProductCSS_eq_groupLiftedProduct`, for any finite group (`Stabilizer/BalancedLifted.lean`). |
 | App. L1085: Cayley graphs of `PGL(2, q)` | **open** (hypothesis) | Unit BE-16 (E12). |
-| L617–620: XYZ product of three classical codes (Leverrier–Apers–Vuillot) | **open** | Unit BE-14 (E20 for the author name). |
+| L617–620: XYZ product of three classical codes (Leverrier–Apers–Vuillot) | **done** | `Stabilizer/XYZProduct.lean`: `XYZProduct.Qubit` (even cells of `(n₁ ⊕ m₁) × (n₂ ⊕ m₂) × (n₃ ⊕ m₃)`), `gen` (one generator per odd cell), `form_gen` (the generators commute), `code` (`StabCode.ofSigns`), `card_qubit` (`n₁n₂n₃ + n₁m₂m₃ + m₁n₂m₃ + m₁m₂n₃`), `numLogical_code_add` (`k` = qubits − rank of the generators). E20 for the author name. |
 | L621–622: distance possibly `Θ(n^{2/3})`; no lower bounds known | **excluded** | Conjecture. |
-| L623: Chamon code (XYZ product of three repetition codes) encodes `4 gcd(n₁, n₂, n₃)` qubits | **open** | Unit BE-14. |
+| L623: Chamon code (XYZ product of three repetition codes) encodes `4 gcd(n₁, n₂, n₃)` qubits | **open** | Construction only: `XYZProduct.chamon` (three cyclic repetition codes), `card_qubit_chamon` (`4 L₁L₂L₃` qubits). The count `4 gcd` is unit BE-14. |
 | L624: XZZX code under biased noise | **excluded** | Numerical. |
 
 ### §5 Other constructions
@@ -182,7 +182,7 @@ the appendix (double complexes, tensor products, fiber bundle, lifted and balanc
 ### Summary counts
 
 Counting the table rows above (a "see §4" row is not counted again; Table 1 is not counted):
-**done 48** (three of them "in pieces", "graph as hypothesis" or "corrected"), **restricted 10**, **open 12**
+**done 49** (three of them "in pieces", "graph as hypothesis" or "corrected"), **restricted 12**, **open 9**
 (three of them proposed only under a stated hypothesis or for the adversarial part),
 **excluded 37**; 107 rows. Errors found: 21 (E1–E21). Units of work: 19.
 
@@ -371,7 +371,7 @@ only a construction and its parameters under a hypothesis are feasible, the hypo
 * **Target.** `FTQCLean/Stabilizer/BalancedKunneth.lean`.
 * **Builds on.** BE-7; Mathlib's Maschke theorem (`Mathlib/RepresentationTheory/Maschke.lean`).
 * **Depends on.** BE-7.
-* **Status.** Partly done: `Stabilizer/BalancedKunneth.lean` (builds). For `|G|` odd (no freeness needed), the pullback along the orbit map is an injective chain map onto the invariant chains (`d_mulVec_pullback`, `range_pullback`), so `b_n(C/G)` is the dimension of the invariant homology (`betti_quotient`), and for the diagonal action `b_n(C ⊗_G D)` is that of `C ⊗ D` (`betti_balancedProduct`). Open: the identification of the invariant homology of `C ⊗ D` with `⊕ H_p(C) ⊗_G H_q(D)`, and a formal `|G| = 2` counterexample (the hand computation is in the module docstring).
+* **Status.** Partly done: `Stabilizer/BalancedKunneth.lean` (builds). For `|G|` odd (no freeness needed), the pullback along the orbit map is an injective chain map onto the invariant chains (`d_mulVec_pullback`, `range_pullback`), so `b_n(C/G)` is the dimension of the invariant homology (`betti_quotient`), and for the diagonal action `b_n(C ⊗_G D)` is that of `C ⊗ D` (`betti_balancedProduct`). The `|G| = 2` counterexample is formal (`ComplexAction.OrderTwo`: the swap on the code with check matrix all ones; `betti_zero_quotient` gives `b_0 = 1` for the quotient, `betti_quotient_ne` shows it differs from the invariant homology). Open: the identification of the invariant homology of `C ⊗ D` with `⊕ H_p(C) ⊗_G H_q(D)`, even its dimension.
 
 ### BE-12. Bravyi–Bacon–Shor codes (M)
 
@@ -400,6 +400,7 @@ only a construction and its parameters under a hypothesis are feasible, the hypo
 * **Builds on.** `CombinatorialMap`, `zDistance_eq_iInf_simpleLoop`,
   `xDistance_eq_iInf_dualSimpleLoop`.
 * **Depends on.** BE-4.
+* **Status.** Partly done: `Codes/Quantum/KleinQuartic.lean` (builds). Both maps are given by dart tables (faces numbered consecutively, `CombinatorialMap.ofFaceEdge`); connectivity, regularity, `n`, `k` and check weights are proved by kernel decision against generic certificates (`card_fiber_of_period`, `connected_of_tree`, `numLogical_code_eq`), and the distance upper bounds by an explicit cycle and cocycle with odd overlap (`distance_certificate`, `CSSCode.zDistance_le_and_xDistance_le_of_dotProduct_ne_zero`). Klein quartic: `n = 84`, `k = 6`, `d_Z ≤ 8`, `d_X ≤ 4`. `{5,4}` map: `n = 60`, `k = 8`, `d_Z ≤ 6`, `d_X ≤ 4`. Open: the lower bounds `d_Z ≥ 8`, `d_X ≥ 4` (resp. `6`, `4`); they need a certified enumeration of short homologically nontrivial cycles. **Scope restriction** recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
 
 ### BE-14. XYZ product codes and the Chamon code (M–L)
 
@@ -413,6 +414,7 @@ only a construction and its parameters under a hypothesis are feasible, the hypo
 * **Target.** `FTQCLean/Stabilizer/XYZProduct.lean`.
 * **Builds on.** `StabCode`, `Pauli`, `ringRepCheck`.
 * **Depends on.** —
+* **Status.** Partly done: `Stabilizer/XYZProduct.lean` (builds). The XYZ product of any three check matrices: qubits, generators, commutation (`form_gen`, from the symmetry of the pairwise overlaps `overlap₁₂`, `overlap₁₃`, `overlap₂₃`), the stabilizer code (`code`) and the count `numLogical_code_add`; the Chamon code `chamon` with `card_qubit_chamon`. Open: the count `k = 4 gcd` for the Chamon code. **Scope restriction** recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
 
 ### BE-15. Panteleev–Kalachev lifted products of expander codes (L)
 
@@ -462,6 +464,7 @@ only a construction and its parameters under a hypothesis are feasible, the hypo
 * **Builds on.** `Stabilizer/BPT/Correctable.lean`, `Cleaning.lean`, `Tradeoff.lean`,
   `Lattice.lean`.
 * **Depends on.** —
+* **Status.** Partly done: `Stabilizer/BPT/LatticeD.lean` (builds). `StabCode.IsLocal` (every generator has support of extent less than `w` in each coordinate) and `StabCode.le_mul_pow_of_isLocal` (Bravyi–Terhal: a code on `[L]^{D+1}` with `k ≥ 1` and distance at least `d` has `d ≤ w L^D`), from the covering of the lattice by correctable slabs. Open: `k d^{2/(D−1)} ≤ c_D(w) n` for `D ≥ 3`. **Scope restriction** recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
 
 ### BE-19. Tradeoffs for surface codes (L)
 

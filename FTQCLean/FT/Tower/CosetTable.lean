@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.SigSweep
+import FTQCLean.FT.Tower.Reflect.Cert
 
 /-!
 # Coset-leader tables of stabilizer codes on bit masks
@@ -154,6 +155,33 @@ theorem decodes_of_lookOK {pos : List ℕ} (hpos : Enum N pos) {V : Submodule F2
   rcases List.mem_append.1 hg with hg | hg
   · exact (N.synA_eq_zero_iff gA _).1 ha g hg
   · exact (N.synA_eq_zero_iff gB _).1 hb g hg
+
+/-- The pairing with a `Z`-free mask of a list of qubits. -/
+theorem pairA_zero_maskQ (qs : List Q) (v : Symp Q F2) :
+    N.pairA (0, maskQ N qs) v = (qs.map (Symp.x v)).sum := by
+  classical
+  have h0 : (fun q : Q => b2f ((0 : ℕ).testBit (N.ι q))) = 0 := by funext q; simp
+  unfold Num.pairA
+  dsimp only
+  rw [h0, zero_dotProduct, zero_add]
+  exact dotProduct_decV_maskQ N qs (Symp.x v)
+
+/-- The pairing with an `X`-free mask of a list of qubits. -/
+theorem pairA_maskQ_zero (qs : List Q) (v : Symp Q F2) :
+    N.pairA (maskQ N qs, 0) v = (qs.map (Symp.z v)).sum := by
+  classical
+  have h0 : (fun q : Q => b2f ((0 : ℕ).testBit (N.ι q))) = 0 := by funext q; simp
+  unfold Num.pairA
+  dsimp only
+  rw [h0, zero_dotProduct, add_zero]
+  exact dotProduct_decV_maskQ N qs (Symp.z v)
+
+theorem pairA_zero_zero (v : Symp Q F2) :
+    N.pairA (0, 0) v = 0 := by
+  have h0 : (fun q : Q => b2f ((0 : ℕ).testBit (N.ι q))) = 0 := by funext q; simp
+  unfold Num.pairA
+  dsimp only
+  rw [h0, zero_dotProduct, zero_dotProduct, add_zero]
 
 /-- The pairing with a pair of masks is the symplectic form with its vector. -/
 theorem pairA_eq_form (P : ℕ × ℕ) (v : Symp Q F2) : N.pairA P v = Symp.form (N.dec P) v := by

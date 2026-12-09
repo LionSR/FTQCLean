@@ -73,7 +73,8 @@ omit [Fintype D] [DecidableEq D] in
 /-- If `π^[r] d = d` with `r > 0`, the points in the cycle of `π` through `d` are
 `π^[i] d` for `i < r`. -/
 theorem sameCycle_iff_exists_lt_of_iterate [Finite D] {π : Perm D} {r : ℕ} {d : D}
-    (hr : π^[r] d = d) (hr0 : 0 < r) {d' : D} : SameCycle π d d' ↔ ∃ i < r, π^[i] d = d' := by
+    (hr : π^[r] d = d)
+    (hr0 : 0 < r) {d' : D} : SameCycle π d d' ↔ ∃ i < r, π^[i] d = d' := by
   constructor
   · intro h
     obtain ⟨i, -, hi⟩ := h.exists_pow_eq'

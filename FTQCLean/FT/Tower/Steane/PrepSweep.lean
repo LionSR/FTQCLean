@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Steane.Prep
 import FTQCLean.FT.Tower.Steane.SweepCheck
+import FTQCLean.FT.Tower.CosetTable
 
 /-!
 # The preparation of the Steane `|0̄⟩` through the fault-set check and the backward sweep
@@ -149,40 +150,6 @@ def zFP : List Fn :=
 
 /-- The `16` functionals of the signature of the preparation of `|0̄⟩`, in the order of `cP`. -/
 def FsP : List Fn := clsF 55 ++ (clsF 69 ++ (xFP ++ zFP))
-
-section Generic
-
-variable {Q : Type} [Fintype Q] [DecidableEq Q] (N : Num Q)
-
-omit [DecidableEq Q] in
-theorem _root_.FTQCLean.Tower.Reflect.Num.pairA_zero_maskQ (qs : List Q) (v : Symp Q F2) :
-    N.pairA (0, maskQ N qs) v = (qs.map (Symp.x v)).sum := by
-  classical
-  have h0 : (fun q : Q => b2f ((0 : ℕ).testBit (N.ι q))) = 0 := by funext q; simp
-  unfold Num.pairA
-  dsimp only
-  rw [h0, zero_dotProduct, zero_add]
-  exact dotProduct_decV_maskQ N qs (Symp.x v)
-
-omit [DecidableEq Q] in
-theorem _root_.FTQCLean.Tower.Reflect.Num.pairA_maskQ_zero (qs : List Q) (v : Symp Q F2) :
-    N.pairA (maskQ N qs, 0) v = (qs.map (Symp.z v)).sum := by
-  classical
-  have h0 : (fun q : Q => b2f ((0 : ℕ).testBit (N.ι q))) = 0 := by funext q; simp
-  unfold Num.pairA
-  dsimp only
-  rw [h0, zero_dotProduct, add_zero]
-  exact dotProduct_decV_maskQ N qs (Symp.z v)
-
-omit [DecidableEq Q] in
-theorem _root_.FTQCLean.Tower.Reflect.Num.pairA_zero_zero (v : Symp Q F2) :
-    N.pairA (0, 0) v = 0 := by
-  have h0 : (fun q : Q => b2f ((0 : ℕ).testBit (N.ι q))) = 0 := by funext q; simp
-  unfold Num.pairA
-  dsimp only
-  rw [h0, zero_dotProduct, zero_dotProduct, add_zero]
-
-end Generic
 
 theorem sum_x_blk (v : Symp (Fin Kind.prep0.arity × Fin 7 ⊕ Fin 14) F2) (l : List (Fin 7)) :
     ((l.map fun b => (Sum.inl (j0, b) : Fin Kind.prep0.arity × Fin 7 ⊕ Fin 14)).map
