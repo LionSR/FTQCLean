@@ -64,6 +64,22 @@ formalized here. The declarations concerned are
 \leanid{exists_threshold_of_summable_log},
 \leanid{totalVariationDistance_out_ideal_le_of_le_two_rpow_mul}.
 
+\section{The bound on $A(l)$}
+The source bounds the number of level-$(l-1)$ locations of a level-$l$
+extended rectangle by
+$[8(N_{r_l}+8) + 4(N_{r_{l+1}}+8)(3N_{r_l}+2)]\,G(l)$ (eq.~\texttt{exrec\_bound},
+lines 2178--2225), with $G(l) = O(\mathrm{poly}(N_{r_l}))$, and concludes
+$A(l) \le 2^{\alpha l}$. For $r_l = l + 2$ and $G(l) \le a N_{r_l}^b$, $a \ge 1$,
+the bracket is at most $70 \cdot 4^{l+2}$, so the count is at most
+$70 a\, 2^{(b+2)(l+2)}$ and $A(l) \le 2^{\alpha l}$ for $l \ge 1$ with
+$\alpha = 6(\log_2(70a) + b + 2)$. The count of locations itself (registers per
+gadget, error-correction gadgets per period, the depth $G(l)$) is a hypothesis:
+the source's gadgets are not constructed. This is a scope restriction. The
+declarations concerned are
+\leanid{FTQCLean.Tower.ykExRecFactor},
+\leanid{FTQCLean.Tower.ykExRecFactor_mul_le},
+\leanid{FTQCLean.Tower.choose_two_le_of_ykExRec}.
+
 \begin{thebibliography}{2}
 \bibitem{YK}
 H. Yamasaki, M. Koashi.

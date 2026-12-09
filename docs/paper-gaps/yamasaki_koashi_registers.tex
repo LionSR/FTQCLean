@@ -179,7 +179,9 @@ needs the growing family.
   weight $\equiv 1 \pmod 4$ (the masks $428, 689, 794, 2198, 2339, 2573, 3008$);
   that it is orthonormal, in the normalizer, independent of the stabilizers and
   of weights $\equiv 1 \pmod 4$ is checked formally. For general $r$ such a
-  basis exists only if $r \equiv 0, 3 \pmod 4$ (Section on uniformity in $r$). This condition lives
+  basis exists only if $r \equiv 0, 3 \pmod 4$
+  (\leanid{BinaryHamming.hammingNorm_mod_four_of_forall_eq}; Section on uniformity in
+  $r$). This condition lives
   inside the tableau certificate of the fault-free fragments, which is a
   hypothesis of the tower; for $Q_4$ it is checked by the kernel with the other
   fault-free checks. Gates on single logical qubits of a block (gate teleportation in
@@ -272,7 +274,16 @@ The declarations concerned are
 \leanid{Hamming.Q15.regLevelCompile_toleratesRate},
 \leanid{Hamming.Q15.card_lanes_eq_rate_mul},
 \leanid{Hamming.Q15.card_compile_q},
-\leanid{Hamming.Q15.card_regLevelCompile_q_le}.
+\leanid{Hamming.Q15.card_regLevelCompile_q_le},
+\leanid{BinaryHamming.I_pow_hammingNorm_add},
+\leanid{BinaryHamming.sum_I_pow_hammingNorm},
+\leanid{BinaryHamming.I_pow_hammingNorm_add_sum},
+\leanid{BinaryHamming.prod_one_add_I_pow_hammingNorm},
+\leanid{BinaryHamming.card_filter_hammingNorm_mod_four_eq_three_add},
+\leanid{BinaryHamming.hammingNorm_mod_four_of_forall_eq},
+\leanid{BinaryHamming.not_forall_hammingNorm_mod_four_eq},
+\leanid{BinaryHamming.not_forall_I_pow_mul_hammingNorm_eq},
+\leanid{BinaryHamming.exists_I_pow_hammingNorm_mul_neg_one_pow_eq}.
 
 The precise statement that would remove restriction~1 is the following. Run the
 fragment of a register circuit on the qubits $Q \times \kappa$, lane after lane,
@@ -315,29 +326,68 @@ $r = 4$ sizes whose checks already need up to $10$ GB.
 
 There is moreover an obstruction to the gadget set as it stands, independent
 of the method of proof. The library's gadgets include the transversal phase
-gate $S^m$ acting in the same way on every lane, which needs an orthonormal
-basis $L_a$ of $C_r / C_r^\perp$ whose weights agree modulo $4$. The weight
-modulo $4$ is a quadratic refinement of the dot product on $C_r / C_r^\perp$:
-$\mathrm{wt}(x + y) \equiv \mathrm{wt}\,x + \mathrm{wt}\,y + 2\, x \cdot y
-\pmod 4$, invariant under adding $C_r^\perp$ (its words have weight divisible
-by $4$). For an orthonormal basis with residues $q_a \in \{1, 3\}$ the Gauss
-sum factors, $\sum_{x \in C_r/C_r^\perp} i^{\mathrm{wt}\,x} = \prod_a (1 +
-i^{q_a}) = 2^{K_r/2} e^{i\pi(n_1 - n_3)/4}$, with $n_1$, $n_3$ the numbers of
-residues $1$ and $3$. The MacWilliams identity with the weight enumerator of
-the simplex code gives $\sum_{x \in C_r} i^{\mathrm{wt}\,x} = 2^{-r}
-\bigl((1+i)^{N_r} + N_r (1+i)^{(N_r-1)/2} (1-i)^{(N_r+1)/2}\bigr) =
-2^{N_r/2} e^{-i\pi/4}$ for $r \ge 3$, hence $n_1 - n_3 \equiv -1 \pmod 8$. A
-basis of common residue needs $K_r \equiv \pm 1 \pmod 8$, and
-$K_r = 2^r - 1 - 2r \equiv -1 - 2r \pmod 8$: it can exist only for
-$r \equiv 0, 3 \pmod 4$ (residue $1$ for $r \equiv 0$, as found for $r = 4$;
-residue $3$ for $r \equiv 3$, as for the Steane code). For $r \equiv 1, 2
-\pmod 4$ (so $r = 5, 6$ in the family $r_l = l + 2$) no orthonormal basis
-makes the transversal phase gate act as the same $S^{\pm m}$, $m$ odd, on every
-lane; the source has no transversal phase gate (it abbreviates Cliffords by
-teleportation), so the varying family needs a gadget set without the uniform
-phase gate, or gadgets that address single lanes. A uniform proof in $r$ is
-not within reach of the present library; the elimination plan below lists
-the pieces.
+gate $S^m$, $m$ odd, the same power of $S$ on every physical qubit, required to
+act in the same way on every lane. The weight modulo $4$ is a quadratic
+refinement of the dot product, $\mathrm{wt}(x + y) \equiv \mathrm{wt}\,x +
+\mathrm{wt}\,y + 2\, x \cdot y \pmod 4$
+(\leanid{BinaryHamming.I_pow_hammingNorm_add}), invariant under adding
+$C_r^\perp$, whose words have weight divisible by $4$. For words $L_a \in C_r$
+with $L_a \cdot L_b = \delta_{ab}$, $s \in C_r^\perp$ and $t \in
+\mathbb{F}_2^{K_r}$ it follows that $i^{\mathrm{wt}(s + \sum_a t_a L_a)} =
+\prod_a i^{t_a \mathrm{wt}\,L_a}$
+(\leanid{BinaryHamming.I_pow_hammingNorm_add_sum}): $S^{\otimes N_r}$ acts as
+$S^{\mathrm{wt}\,L_a}$ on the lane $a$, so as $S$ or $S^\dagger$ lane by lane.
+The Gauss sum of the Hamming code is $\sum_{x \in C_r} i^{\mathrm{wt}\,x} =
+(1 + i)^{N_r}$ for $r \ge 3$ (\leanid{BinaryHamming.sum_I_pow_hammingNorm}; by
+orthogonality of the characters of $\mathbb{F}_2^r$, the simplex word $cH$ being
+$0$ for $c = 0$ and of weight $2^{r-1}$ otherwise). The words
+$s + \sum_a t_a L_a$ are distinct and $2^r 2^{K_r} = |C_r|$ in number, so the
+same sum equals $2^r \prod_a (1 + i^{\mathrm{wt}\,L_a})$, and
+$\prod_a (1 + i^{\mathrm{wt}\,L_a}) = i^r (1 + i)^{K_r}$
+(\leanid{BinaryHamming.prod_one_add_I_pow_hammingNorm}). Every weight
+$\mathrm{wt}\,L_a$ is odd, $1 + i^3 = -i (1 + i)$, and hence the number $n_3$ of
+words of weight $\equiv 3 \pmod 4$ satisfies
+\[
+  n_3 \equiv -r \pmod 4
+\]
+for every such basis
+(\leanid{BinaryHamming.card_filter_hammingNorm_mod_four_eq_three_add}).
+A common residue $c$ therefore needs $n_3 = 0$, $c = 1$, $r \equiv 0 \pmod 4$
+(as found for $r = 4$), or $n_3 = K_r$, $c = 3$, and, since
+$K_r = 2^r - 1 - 2r$, $r \equiv 3 \pmod 4$ (as for the Steane code)
+(\leanid{BinaryHamming.hammingNorm_mod_four_of_forall_eq}). For
+$r \equiv 1, 2 \pmod 4$ (so $r = 5, 6$ in the family $r_l = l + 2$) no orthonormal
+basis makes $S^{m \otimes N_r}$, $m$ odd, act as the same phase gate on every
+lane (\leanid{BinaryHamming.not_forall_hammingNorm_mod_four_eq},
+\leanid{BinaryHamming.not_forall_I_pow_mul_hammingNorm_eq}). Only necessity is
+proved; that a basis of common residue exists for every $r \equiv 0, 3 \pmod 4$
+is not.
+
+The obstruction is to the uniform physical gate, not to transversal logical
+phase gates. With $M = \sum_{a : \mathrm{wt}\,L_a \equiv 3} L_a \in C_r$, the
+product $\bigotimes_j S^{1 + 2 M_j}$ ($S$ off $M$, $S^\dagger$ on $M$)
+multiplies $|x\rangle$ by $i^{\mathrm{wt}\,x} (-1)^{x \cdot M}$, which on the
+words $s + \sum_a t_a L_a$ is $\prod_a i^{t_a}$: it acts as $S$ on every lane,
+for every $r \ge 3$
+(\leanid{BinaryHamming.exists_I_pow_hammingNorm_mul_neg_one_pow_eq}).
+
+\emph{Effect on the source.} The source does not use a transversal phase gate on
+the Hamming levels. Its level-$l$ gadgets apply transversally only $H$,
+\textsc{CNOT}, $CZ$ and Pauli gates (\texttt{main\_file.tex}, lines 378--383 and
+1491--1500, Fig.~\texttt{transversal\_gate}); logical $CZ$ is transversal for
+any dot-orthonormal basis, since $(-1)^{x \cdot y} = \prod_a (-1)^{t_a u_a}$ on
+the words $x = s + \sum_a t_a L_a$, $y = s' + \sum_a u_a L_a$. The phase gate
+$S$ appears only in the original circuit and on physical qubits (lines 180, 457,
+579, 2320); at the levels $l \ge 1$ the rounds of $S$ gates of a Clifford unitary
+are performed by two-register Clifford abbreviations, that is, by gate
+teleportation (lines 354--356 and 1789--1792). The obstruction therefore does not
+affect the construction of~\cite{YK}. It affects only the library's register
+gadget set, whose phase kind is the same power $S^m$ on every physical qubit:
+for $r \equiv 1, 2 \pmod 4$ no choice of logical basis and of $m$ gives it a
+fault-free tableau certificate. A gadget set for those $r$ must drop the
+phase kind, as the source does, or replace it by the column pattern
+$S^{1 + 2 M_j}$ above. A uniform proof in $r$ is not within reach of the present
+library; the elimination plan below lists the pieces.
 
 \section{Elimination plan}
 Prove the product law equal to the quantum output on $Q \times \kappa$ (the
@@ -345,8 +395,9 @@ statement above); prove the single-fault checks and rules of the preparation and
 error-correction fragments of $Q_r$ generically in $r$ (done for $Q_4$ by
 kernel evaluation of the single-fault sweeps), construct the rules and evaluate the Boolean
 checks of the fault-free tableau certificate for $r \neq 4$ (done for $Q_4$), an orthonormal basis
-of $C_r/C_r^\perp$ of common weight modulo $4$ for $r \equiv 0, 3 \pmod 4$ and a gadget set
-without the uniform phase gate for $r \equiv 1, 2 \pmod 4$, and the tableau certificate of
+of $C_r/C_r^\perp$ of common weight modulo $4$ for $r \equiv 0, 3 \pmod 4$ and, for
+$r \equiv 1, 2 \pmod 4$, a gadget set without the uniform phase gate (none is possible, as
+shown above) or with the column pattern $S^{1 + 2 M_j}$, and the tableau certificate of
 the fault-free fragments on $K_r$ logical qubits (the frame fields and the
 derivation of the per-gadget logical data from tableaus are done); add
 adaptive gadgets for addressing single logical qubits.

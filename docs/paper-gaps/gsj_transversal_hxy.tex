@@ -194,12 +194,45 @@ obstructions above is thereby avoided: a core fault with a mixed data $X$ part,
 the case that expands into a superposition, is always caught by a detector or
 a face check.
 
-Still missing for the single-fault statement of the $T$ circuit: (i) the
-noiseless analysis, that $T_D K_r T_D^\dagger$ on a code state with the
-partners in $|+\rangle$ gives the eigenprojection of $\bar H_{XY}$, which turns
-the third case into ``harmless''; (ii) Pauli faults before $T^\dagger$ or after
-$T$ on a data qubit, which are the non-Pauli operators $T^\dagger PT$ or
-$TPT^\dagger$ inside the core; (iii) the postselection statistics.
+\section{The noiseless check and data faults at the $T$ layers}
+In \leanid{FTQCLean/Stabilizer/GHZDoubleCheckTNoiseless.lean}, for every state
+$v$ with the partners in $|+\rangle$ and every record $r$,
+\[
+  T_D K_r T_D^\dagger\, v =
+  \begin{cases}
+    \tfrac12\bigl(v+(-1)^{r_{\mathrm{root}}}\bar H_{XY} v\bigr)
+      & \text{if every record but the root is } 0,\\
+    0 & \text{otherwise}
+  \end{cases}
+\]
+(\leanid{GHZDoubleCheckT.tBranch_mulVec}), so the noiseless check is the
+eigenprojection of $\bar H_{XY}$ with eigenvalue $(-1)^{r_{\mathrm{root}}}$
+(\leanid{GHZDoubleCheckT.hbarXY_mulVec_tBranch}). In the third case of the
+single-fault statement, a fault whose propagated operator $P$ has data $X$ part
+$0$ or all of the data gives the output $\pm Q$ times the ideal output of the
+shifted record, where $Q$ has no $X$ part on the data and the data $Z$ part of
+$P$ (\leanid{GHZDoubleCheckT.tCheck_mulVec_of_x_const}): a $Z$-type operator on
+the data whose support, by the third case, has odd overlap with a face or lies
+in the span of the faces.
+
+Data faults at the $T$ layers. A $Z$-type fault commutes with $T_D$, so before
+$T^\dagger$ or after $T$ it is a fault of the core at its first or last step
+(\leanid{GHZDoubleCheckT.tLayer_conj_mul_of_x_zero}). For $X_q$ on a data qubit
+before $T^\dagger$,
+\[
+  T K T^\dagger X_q = \tfrac{\omega+\bar\omega}{2}\, T(KX_q)T^\dagger
+    + \tfrac{\bar\omega-\omega}{2}\, T(KX_qZ_q)T^\dagger
+\]
+(\leanid{GHZDoubleCheckT.tLayer_conj_mul_X}): a combination of the two core
+faults $X_q$ and $X_qZ_q$ at the first step, each covered by
+\leanid{GHZDoubleCheckT.tCheck_single_fault}. A fault after $T$ acts on the
+output as a Pauli operator.
+
+Still missing for the single-fault statement of the $T$ circuit: the code
+space after a fault in the third case is described only through $Q$, not as a
+statement on the code; the postselection statistics; and the identification of
+the branch operator with a fault at step $0$ with the faulted Kraus operator of
+the circuit semantics.
 
 The injection
 and growth stages of cultivation are excluded or open in the coverage file.
