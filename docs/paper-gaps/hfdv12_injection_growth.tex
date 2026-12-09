@@ -11,11 +11,11 @@
 \input{command}
 \begin{document}
 \maketitle
-\gapnote{false-source}{open}
+\gapnote{false-source}{resolved}
 
 \section{The printed statements}
 Horsman, Fowler, Devitt and Van Meter~\cite{HFDV12}, \S4 (subsection ``State
-injection'', Fig.~7, lines 262--286 of the local \texttt{Planar.tex}), inject
+injection'', Fig.~7, lines 262--289 of the local \texttt{Planar.tex}), inject
 $\ket\Psi=\alpha\ket0+\beta\ket1$ into a planar patch in two stages.
 \begin{enumerate}
 \item[(a)--(c)] All data qubits of a distance-3 patch but one start in
@@ -93,11 +93,48 @@ $\bar Z'=\bar Z_1\bar Z_2$ (\leanid{LatticeSurgery.grow_by_merge} in
 \texttt{FTQCLean/FT/LatticeSurgeryXX.lean}, at the level of logical blocks);
 growth across the other boundary is its Hadamard dual.
 
+\section{The counterexample and the correction, formalized}
+Both are proved on the physical qubits of the planar code of every distance
+$m+1$, in \texttt{FTQCLean/FT/LatticeSurgeryGrowth.lean}. The library draws
+the patch transposed, so the logical $X$ strings are rows and the growth past
+their ends adds a column: the grown patch is the rectangular planar code
+$\mathrm{HGP}(H_m,H_{m+1})$ of the open repetition checks
+(\leanid{PatchGrowth.colGrownCode}), with $m+1$ new data qubits in the new
+column and $m$ new dual qubits.
+\begin{itemize}
+\item The operator identity~\eqref{eq:hfdv12_injection_growth_product}: the
+  bit strings of the new faces sum to the old right column plus the new column
+  (\leanid{PatchGrowth.newFaces_sum}), so the product of the new face checks is
+  $Z(\text{old right column})\,Z(\text{new column})$
+  (\leanid{PatchGrowth.prod_newFaces}).
+\item With the small patch in any state and every new qubit in $\ket0$, every
+  outcome branch of the checks of the grown patch is fixed by
+  $\bar Z=Z(\text{new column})$ of the grown patch
+  (\leanid{PatchGrowth.growZero_logZ_fixed}). A state fixed by $\bar Z$ equals
+  $c\,P\ket{\bar+}$ for a Pauli operator $P$ only if $c=0$
+  (\leanid{PatchGrowth.coeff_eq_zero_of_logZ_fixed}). For the input
+  $\ket{\bar+}$ ($\alpha=\beta$) some outcome has a nonzero branch, and that
+  branch is no Pauli-frame image of $\ket{\bar+}$
+  (\leanid{PatchGrowth.growZero_ketPlus_not_frame}): the printed claim fails.
+\item The corrected growth, with every new qubit in $\ket+$: for every
+  $\alpha,\beta$ and every outcome, the branch is
+  $c\,X(w)(\alpha\ket{\bar0}+\beta\ket{\bar1})$ in the grown patch, with
+  $w$ chosen by the outcomes (\leanid{PatchGrowth.surfaceGrow_frame}). It is
+  the planar instance of code deformation of a CSS code with one logical qubit
+  (\leanid{PatchGrowth.deform_frame}): if $W$ contains the $X$ stabilizers of
+  the new code and is orthogonal to its $\bar Z$, then measuring the checks on
+  $\alpha\ket{W}+\beta\ket{\bar x+W}$ preserves the logical state up to an
+  $X$ frame. Here $W$ is the set of configurations whose restriction to the
+  small patch is an $X$ stabilizer, and $\bar Z$ is the left column, which the
+  growth does not touch.
+\end{itemize}
+
 \section{Not formalized}
-The counterexample to the growth stage and the corrected growth on the
-physical qubits of the planar code are not formalized. The injection itself
-is formalized for every distance directly, so the growth stage is not needed
-to obtain an injected patch of any distance; faults are not modelled.
+The growth past the ends of the logical $Z$ strings is formalized only at the
+level of logical blocks (\leanid{LatticeSurgery.grow_by_merge}), not on the
+physical qubits. The injection itself is formalized for every distance
+directly, so the growth stage is not needed to obtain an injected patch of any
+distance; faults are not modelled.
 
 \begin{thebibliography}{1}
 \bibitem{HFDV12}

@@ -1033,6 +1033,7 @@ import FTQCLean.FT.Tower.LevelTower.Q15Register
 import FTQCLean.FT.Tower.LevelTower.Register
 import FTQCLean.FT.Tower.LevelTower.Steane
 import FTQCLean.FT.Tower.Locality
+import FTQCLean.FT.Tower.Magic.DistillBlock
 import FTQCLean.FT.Tower.Magic.InputLaw
 import FTQCLean.FT.Tower.Measurement
 import FTQCLean.FT.Tower.Noiseless.Construct

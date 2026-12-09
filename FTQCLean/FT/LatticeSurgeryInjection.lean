@@ -48,8 +48,8 @@ The source routes the copies through the syndrome qubits above and below the inj
 then swaps them into the data qubits; on the data qubits this is the fanout of controlled-NOT
 gates used here. The source's logical `X̄` is a column of its figure; the library's planar code
 is drawn transposed, with `X̄` along a row. Growing the injected patch to a larger distance
-(Fig. 7(d)–(e)) is not treated here: as printed, with every new qubit in `|0⟩`, the growth past
-the ends of the logical `X` strings measures the logical `Z̄`
+(Fig. 7(d)–(e)) is treated in `FTQCLean.FT.LatticeSurgeryGrowth`: as printed, with every new
+qubit in `|0⟩`, the growth past the ends of the logical `X` strings measures the logical `Z̄`
 (`docs/paper-gaps/hfdv12_injection_growth.tex`); injection at the full distance does not need
 it. Faults are not modelled.
 -/

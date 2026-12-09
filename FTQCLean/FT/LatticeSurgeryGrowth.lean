@@ -11,9 +11,9 @@ import FTQCLean.Stabilizer.InterleavedConcatenation
 # Growing an injected planar patch on the physical qubits
 
 Horsman, Fowler, Devitt and Van Meter, *Surface code quantum computing by lattice surgery*
-(arXiv:1111.4022, §4.2, Fig. 7(d)–(e), lines 286–292 of `Planar.tex`) grow an injected patch to
-a larger distance: "Additional physical qubits are prepared in `|0⟩` … the surface is then
-stabilized … preserving the state `α|0⟩_L + β|1⟩_L`".
+(arXiv:1111.4022, §4.2, Fig. 7(d)–(e), line 289 of `Planar.tex`) grow an injected patch to a
+larger distance: "Additional physical qubits are prepared in `|0⟩`, …, and then merged into the
+original logical qubit to give a distance-4 logical qubit in state `α|0⟩_L + β|1⟩_L`".
 
 **Corrected (false-source):** the printed growth is false when the patch is grown past the ends
 of its logical `X̄` strings. With every new qubit in `|0⟩`, the product of the new face checks is
@@ -27,11 +27,13 @@ logical state `α|0̄⟩ + β|1̄⟩` up to a Pauli frame `X(w)` chosen by the o
 (`surfaceGrow_frame`), for any `α`, `β`. The generic statement is code deformation of a CSS code
 by qubits in `|+⟩` (`deform_frame`). Documented in `docs/paper-gaps/hfdv12_injection_growth.tex`.
 
-The grown patch is the rectangular planar code `CSSCode.hgp (openRepCheck m) (openRepCheck
-(m + 1))` (`colGrownCode m`): `surfaceCode m` with one more column of data qubits and one more column
-of dual qubits, on the right, where the logical `X̄` rows end. The source draws the patch
-transposed; its growth "in all directions" is this step applied on each side. Faults are not
-modelled.
+The grown patch is the rectangular planar code
+`CSSCode.hgp (openRepCheck m) (openRepCheck (m + 1))` (`colGrownCode m`): `surfaceCode m` with one
+more column of data qubits and one more column of dual qubits, on the right, where the logical
+`X̄` rows end. The source draws the patch transposed, with `X̄` along a column, and its Fig. 7(d)
+adds qubits beyond the bottom boundary, where those columns end (and beyond the right boundary,
+where the logical `Z̄` strings end, which is the growth of `LatticeSurgery.grow_by_merge`). Faults
+are not modelled.
 
 ## Main declarations
 
@@ -41,7 +43,7 @@ modelled.
 * `PatchGrowth.coeff_eq_zero_of_logZ_fixed`: a state fixed by `Z̄` is a Pauli-frame image of
   `|+̄⟩` only if it is zero.
 * `PatchGrowth.deform_frame`: **code deformation.** Measuring the checks of a CSS code with one
-  logical qubit on `α|x⁰ + W⟩ + β|x + W⟩`, where `W` contains `C_X` and is orthogonal to `Z̄`,
+  logical qubit on `α|W⟩ + β|x + W⟩`, where `W` contains `C_X` and is orthogonal to `Z̄`,
   gives `c X(w) (α|0̄⟩ + β|1̄⟩)` in every branch.
 * `PatchGrowth.newFaces_sum`, `PatchGrowth.prod_newFaces`: the operator identity
   `∏ (new faces) = Z(old right column) Z(new column)`.
@@ -547,8 +549,9 @@ theorem zeroPad_ne_zero {ψ : (SurfaceQubit m → F2) → ℂ} (hψ : ψ ≠ 0) 
   simp only [zeroPad, Pi.zero_apply, hz, implies_true, and_self, ↓reduceIte, pushZero_comp_emb]
   exact hv
 
-/-- **The printed growth is false** (Horsman et al., arXiv:1111.4022, §4.2, Fig. 7(d)–(e): "the
-surface is then stabilized … preserving the state `α|0⟩_L + β|1⟩_L`"). Take the small patch in
+/-- **The printed growth is false** (Horsman et al., arXiv:1111.4022, §4.2, Fig. 7(d)–(e), line 289
+of `Planar.tex`: "Additional physical qubits are prepared in `|0⟩` … to give a distance-4 logical
+qubit in state `α|0⟩_L + β|1⟩_L`"). Take the small patch in
 `|+̄⟩` (`α = β`) and every new qubit in `|0⟩`. Some outcome of the checks of the grown patch occurs
 with nonzero amplitude, and its branch is not `c P |+̄⟩` for any Pauli frame `P` and scalar `c`:
 the logical state is not preserved. -/
