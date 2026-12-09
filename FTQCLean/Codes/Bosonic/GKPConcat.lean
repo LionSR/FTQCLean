@@ -28,6 +28,8 @@ number of levels and any symplectic subspace, are this library's.
 We prove, for every symplectic subspace `V`:
 
 * `Λ_B(V)` is symplectically integral when `V` is isotropic, and `Λ_B(V)^⊥ = Λ_B(V^⊥)`;
+* `[Λ_B(W) : Λ_B(V)] = p^{dim W - dim V}` for `V ≤ W`, since `Λ_B(V)` is the preimage of `V` under
+  the surjective class map;
 * if every element of `V^⊥ \ V` has weight at least `d`, every vector of `Λ_B(V^⊥) \ Λ_B(V)` has
   length at least `√d δ`: a nontrivial logical vector acts nontrivially on at least `d` modes, and
   on each of them it is a nontrivial logical vector of `B`.
@@ -47,6 +49,8 @@ distance `d` gives a GKP code of distance at least `√d · 3^{-1/4}`.
 
 * `GKP.symplecticDual_concat`: `Λ_B(V)^⊥ = Λ_B(V^⊥)`.
 * `GKP.distGE_concat`: the distance bound `√d δ`.
+* `GKP.relIndex_concat`: `[Λ_B(W) : Λ_B(V)] = p^{dim W - dim V}`, so a stabilizer code with `k`
+  logical qudits gives `p^k` levels (`StabCode.relIndex_concat`, `QuditStabCode.relIndex_concat`).
 * `StabCode.distGE_hexConcat`: a qubit stabilizer code of distance `d` concatenated with the
   hexagonal code has distance at least `√d · 3^{-1/4}`.
 -/
@@ -292,6 +296,55 @@ theorem distGE_concat (hB : B.numLevels = p) {V W : Submodule (ZMod p) (Symp ι 
     rw [Real.sqrt_mul (Nat.cast_nonneg _), Real.sqrt_sq hδ], ← Real.sqrt_sq (pnorm_nonneg y)]
   exact Real.sqrt_le_sqrt hfin
 
+/-! ### Index -/
+
+variable (B p) in
+/-- The vectors all of whose components lie in `L_B^⊥`, as an additive subgroup. -/
+noncomputable def compDual : AddSubgroup (Symp ι ℝ) := (concat B p ⊤).toAddSubgroup
+
+variable (B p) in
+/-- The class vector, as an additive map on `compDual B p`. -/
+noncomputable def classHom : compDual (ι := ι) B p →+ Symp ι (ZMod p) where
+  toFun y := classVec B p y.1
+  map_zero' := classVec_zero
+  map_add' x y := classVec_add x.2.1 y.2.1
+
+omit [Fintype ι] in
+theorem classHom_surjective : Function.Surjective (classHom (ι := ι) B p) := by
+  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
+  intro v
+  choose z hz hz1 hz2 using fun j => B.exists_syn_eq ((v (Sum.inl j)).val : ℤ)
+    ((v (Sum.inr j)).val : ℤ)
+  refine ⟨⟨glue z, fun j => by rw [comp_glue]; exact hz j, Submodule.mem_top⟩, ?_⟩
+  funext k
+  rcases k with j | j <;> simp [classHom, classVec, comp_glue, hz1, hz2]
+
+omit [Fintype ι] in
+theorem toAddSubgroup_concat (V : Submodule (ZMod p) (Symp ι (ZMod p))) :
+    (concat B p V).toAddSubgroup =
+      (V.toAddSubgroup.comap (classHom B p)).map (compDual B p).subtype := by
+  ext y
+  simp only [Submodule.mem_toAddSubgroup, AddSubgroup.mem_map, AddSubgroup.mem_comap,
+    AddSubgroup.coe_subtype]
+  constructor
+  · intro hy
+    exact ⟨⟨y, hy.1, Submodule.mem_top⟩, hy.2, rfl⟩
+  · rintro ⟨z, hz, rfl⟩
+    exact ⟨z.2.1, hz⟩
+
+omit [Fintype ι] in
+/-- **Index.** For `V ≤ W`, `[Λ_B(W) : Λ_B(V)] = p^{dim W - dim V}`. In particular, for a
+stabilizer code with `k` logical qudits the concatenated code has `p^k` levels:
+`[Λ_B(V)^⊥ : Λ_B(V)] = (p^k)²`. -/
+theorem relIndex_concat [Finite ι] {V W : Submodule (ZMod p) (Symp ι (ZMod p))} (h : V ≤ W) :
+    (concat B p V).toAddSubgroup.relIndex (concat B p W).toAddSubgroup =
+      p ^ (finrank (ZMod p) W - finrank (ZMod p) V) := by
+  rw [toAddSubgroup_concat, toAddSubgroup_concat,
+    AddSubgroup.relIndex_map_map_of_injective _ _ (compDual B p).subtype_injective,
+    AddSubgroup.relIndex_comap,
+    AddSubgroup.map_comap_eq_self_of_surjective classHom_surjective]
+  exact relIndex_toAddSubgroup_zmod h
+
 end GKP
 
 /-! ## Concatenation with qubit and qudit stabilizer codes -/
@@ -308,6 +361,20 @@ noncomputable def concat (B : GKP.Code Unit) (S : StabCode ι) : Submodule ℤ (
 theorem symplecticDual_concat {B : GKP.Code Unit} (hB : B.numLevels = 2) (S : StabCode ι) :
     GKP.symplecticDual (S.concat B) = GKP.concat B 2 (Symp.dual S.hat) :=
   GKP.symplecticDual_concat hB S.hat
+
+/-- **Levels of the concatenated code**: a qubit stabilizer code with `k` logical qubits
+concatenated with a single-mode qubit code has `2^k` levels: `[Λ^⊥ : Λ] = (2^k)²`. -/
+theorem relIndex_concat {B : GKP.Code Unit} (hB : B.numLevels = 2) (S : StabCode ι) :
+    (S.concat B).toAddSubgroup.relIndex (GKP.symplecticDual (S.concat B)).toAddSubgroup =
+      (2 ^ S.numLogical) ^ 2 := by
+  rw [symplecticDual_concat hB, concat, GKP.relIndex_concat S.hat_le_dual]
+  have h := Symp.finrank_add_finrank_dual S.hat
+  have hk := S.rank_add_numLogical
+  rw [rank] at hk
+  rw [← pow_mul]
+  congr 1
+  simp only [F2] at h hk ⊢
+  omega
 
 theorem concat_le_symplecticDual {B : GKP.Code Unit} (hB : B.numLevels = 2) (S : StabCode ι) :
     S.concat B ≤ GKP.symplecticDual (S.concat B) :=
@@ -347,6 +414,19 @@ theorem symplecticDual_concat {B : GKP.Code Unit} (hB : B.numLevels = p)
     (S : QuditStabCode p ι) :
     GKP.symplecticDual (S.concat B) = GKP.concat B p (Symp.dual S.hat) :=
   GKP.symplecticDual_concat hB S.hat
+
+/-- **Levels of the concatenated code**: a qudit stabilizer code with `k` logical qudits
+concatenated with a single-mode code with `p` levels has `p^k` levels: `[Λ^⊥ : Λ] = (p^k)²`. -/
+theorem relIndex_concat {B : GKP.Code Unit} (hB : B.numLevels = p) (S : QuditStabCode p ι) :
+    (S.concat B).toAddSubgroup.relIndex (GKP.symplecticDual (S.concat B)).toAddSubgroup =
+      (p ^ S.numLogical) ^ 2 := by
+  rw [symplecticDual_concat hB, concat, GKP.relIndex_concat S.hat_le_dual]
+  have h := Symp.finrank_add_finrank_dual S.hat
+  have hk := S.rank_add_numLogical
+  rw [rank] at hk
+  rw [← pow_mul]
+  congr 1
+  omega
 
 /-- **Distance of the concatenated code**: a qudit stabilizer code of distance at least `d`
 concatenated with a single-mode code with `p` levels and distance at least `δ` has distance at

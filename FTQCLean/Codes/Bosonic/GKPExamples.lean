@@ -100,6 +100,12 @@ theorem sqrt_three_mul_inv_sqrt_sqrt_three :
       = Real.sqrt (Real.sqrt 3) ^ 2 * (Real.sqrt (Real.sqrt 3))⁻¹ := by rw [← h2]
     _ = Real.sqrt (Real.sqrt 3) := by rw [sq, mul_assoc, mul_inv_cancel₀ hs.ne', mul_one]
 
+/-- The five-qubit code concatenated with the hexagonal GKP code encodes one qubit. -/
+theorem fiveQubit_hexConcat_relIndex :
+    (FiveQubit513.cyclic.concat hexCode).toAddSubgroup.relIndex
+      (symplecticDual (FiveQubit513.cyclic.concat hexCode)).toAddSubgroup = 4 := by
+  rw [StabCode.relIndex_concat hexCode_numLevels, FiveQubit513.numLogical_cyclic]; norm_num
+
 /-- The five-qubit code concatenated with the hexagonal GKP code has distance at least
 `3^{1/4} = √3 · 3^{-1/4}` (`StabCode.distGE_hexConcat`). -/
 theorem fiveQubit_hexConcat_distGE :
