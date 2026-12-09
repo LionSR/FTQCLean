@@ -202,8 +202,40 @@ of the final error of $v$ on the outputs of $C_0$ lies in $S$.
   $S_p$ of the gate stages. It suffices to check the single-qubit $Z$ input errors
   (\leanid{OutCirc.sec_comap_outFrame_mem_of_zAt}); for a circuit without measurements the
   hypothesis holds for the sector of the stabilizer of the output state at any record
-  (\leanid{OutCirc.sec_comap_outFrame_mem_stateStabSector}).
+  (\leanid{OutCirc.sec_comap_outFrame_mem_stateStabSector}). Done for the Steane code, open for
+  the hypergraph product codes (next paragraph).
 \end{enumerate}
+
+\paragraph{The encoded Bell pair.} The residual vectors of the chain are $Z$-type errors, read by
+the $X$ checks $H$ and taken modulo $S=C_Z$; the sector is the $Z$ part
+(\leanid{zSector}). For the graph subspace $\{(a,b) : Ha=0,\ b+L a\in S\}$ the hypothesis at
+level $0$ follows from the single-qubit $Z$ errors (\leanid{OutCirc.h0_graphStab_of_zAt}). For a
+CSS code $C$ on $Q$, the stabilizer group of the encoded Bell pair on $Q\sqcup Q$ is the
+symplectic subspace \leanid{CSSCode.bellStab}: $Z$ part $(a,b)$ with $a\in C_X^\perp$,
+$a+b\in C_Z$, and $X$ part $(c,d)$ with $c\in C_Z^\perp$, $c+d\in C_X$. It is isotropic
+(\leanid{CSSCode.form_eq_zero_of_mem_bellStab}), contains $\bar P\otimes\bar P$ exactly for
+$\bar P$ in the normalizer of $C$ and $1\otimes s$ exactly for stabilizers $s$, and every element is
+one of each (\leanid{CSSCode.eq_pairDiag_add_onSnd}); its $Z$ part lies in the graph subspace of
+the identity for every $H$ vanishing on $C_X^\perp$
+(\leanid{CSSCode.zSector_mem_graphStab_of_mem_bellStab}). So the hypothesis at level $0$ holds for a
+preparation whose single-qubit $Z$ errors propagate into this subspace
+(\leanid{OutCirc.h0_bellStab_of_zAt}). For the Steane code the preparation
+\leanid{Steane.steaneBell} ($|\bar+\rangle$ and $|\bar0\rangle$ by the encoders of the Steane
+gadgets, then a transversal \textsc{cnot}; no measurement) satisfies it by a kernel check of
+fourteen bit-mask simulations (\leanid{Steane.steaneBell_mem_bellStab},
+\leanid{Steane.steaneBell_h0}), and \leanid{Steane.steaneBell_ancillaQuality_lev} gives the
+ancilla hypothesis and the pairing hypothesis of the gate stages with only the probabilistic
+hypotheses left. \leanid{CircuitMemory.IsSSFSector.gateChain_fails_le_of_steaneTower} and
+\leanid{CSSCode.hgp_composed_tv_le_of_steaneTower} feed the Steane tower into the chain and the
+composition on $\mathrm{hgp}(H_1,H_2)$; besides $h_0$ for each preparation, they take three
+identifications as equations: the correction of the gate is the linear correction of the graph
+subspace, the ancilla residual of the chain is the $Z$ sector of the residual of the tower, and the
+ancilla region is the bad region of the unencoding gadget of the tower. Missing for the hypergraph
+product codes: an encoding circuit of $\mathrm{hgp}(H_1,H_2)$ (or of an arbitrary CSS code, for
+instance from a standard form of its check matrices) as a fragment of the tower, with a proof that
+its single-qubit $Z$ errors propagate into \leanid{CSSCode.bellStab}; the standard-form encoder of
+the library (\leanid{StdEncoder.stdEncoder}) is a circuit of another type, with controlled-$Z$
+and Pauli gates.
 
 \paragraph{The Steane instance.} The certificates of a decoding gadget reduce to finite checks:
 \leanid{Gadgets.Unenc.IsDecoding.of_checks} derives the correction clauses from the fault-free
@@ -226,9 +258,10 @@ the probabilistic ones.
 
 \section{Elimination}
 
-Instantiate the hypothesis at level $0$ for a measurement-free Clifford preparation of the
-encoded Bell pair, and show that the sector of the stabilizer of its output state lies in the
-subspace of the gate stages.
+Construct an encoding circuit of the hypergraph product code as a fragment of the tower and prove
+that its single-qubit $Z$ errors propagate into the stabilizer group of the encoded Bell pair;
+\leanid{OutCirc.h0_bellStab_of_zAt} then gives the hypothesis at level $0$, as
+\leanid{Steane.steaneBell_h0} does for the Steane code.
 
 \begin{thebibliography}{3}
 \bibitem{G14}

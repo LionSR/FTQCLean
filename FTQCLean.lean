@@ -494,6 +494,7 @@ import FTQCLean.FT.ConcatenatedBellDistillation
 import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.ConstantOverheadAncilla
 import FTQCLean.FT.ConstantOverheadAncillaHGP
+import FTQCLean.FT.ConstantOverheadAncillaTower
 import FTQCLean.FT.ConstantOverheadCircuit
 import FTQCLean.FT.ConstantOverheadConditions
 import FTQCLean.FT.ConstantOverheadGate
@@ -1109,6 +1110,7 @@ import FTQCLean.FT.Tower.Steane.SweepCheck
 import FTQCLean.FT.Tower.Steane.Threshold
 import FTQCLean.FT.Tower.Steane.Tracked
 import FTQCLean.FT.Tower.Steane.Unencode
+import FTQCLean.FT.Tower.Steane.UnencodeBell
 import FTQCLean.FT.Tower.Steane.UnencodeDecoding
 import FTQCLean.FT.Tower.Steane.UnencodeTower
 import FTQCLean.FT.Tower.Steane.WellFormed
@@ -1133,6 +1135,7 @@ import FTQCLean.FT.Tower.Transversal
 import FTQCLean.FT.Tower.TruncExRec
 import FTQCLean.FT.Tower.Unencode
 import FTQCLean.FT.Tower.UnencodeBad
+import FTQCLean.FT.Tower.UnencodeBell
 import FTQCLean.FT.Tower.UnencodeCriteria
 import FTQCLean.FT.Tower.UnencodeMarginal
 import FTQCLean.FT.Tower.UnencodeOutput

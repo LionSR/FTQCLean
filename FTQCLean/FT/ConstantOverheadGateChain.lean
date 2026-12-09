@@ -46,7 +46,8 @@ failure not decaying with the block length); every ancilla block pair is assumed
 `AncillaQuality` at a rate at most `memResRate D k` (its residual supported, up to an element of
 the stabilizer subspace `Sp k` of the pair, in a random region of the two blocks, local
 stochastic jointly with all other errors, except with probability `δ k`), and its preparation
-(Gottesman Section 6, lines 449–502; FGL `1808.03821`, Lemma 5, link 7) is not formalized. The
+(Gottesman Section 6, lines 449–502; FGL `1808.03821`, Lemma 5, link 7) is in
+`FT/Tower/Unencode*.lean` and `FT/ConstantOverheadAncillaTower.lean`. The
 readout flips of a gate stage are the readout bits of that stage's bit pattern, and the logical
 action of the gates enters only through `IsPairStab`, with the one-sector restriction recorded
 in `FT/ConstantOverheadGate.lean`.

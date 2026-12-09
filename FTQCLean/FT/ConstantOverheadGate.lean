@@ -78,7 +78,7 @@ local stochastic at a rate at most the memory residual rate `memResRate D k` (on
 probability space as all other errors, no independence assumed), and that this support fails
 with a given probability `δ` (`CircuitMemory.AncillaQuality`). Their preparation by a
 concatenated code and unencoding (Gottesman Section 6, lines 449–502; FGL `1808.03821`, Lemma 5)
-is link 7 and is not formalized.
+is link 7, in `FT/Tower/Unencode*.lean` and `FT/ConstantOverheadAncillaTower.lean`.
 The statements are about Pauli errors and decoded outcomes; the logical action of the gate
 enters only through `IsPairStab`, and a protocol is called exact when every stage succeeds in
 this sense.
