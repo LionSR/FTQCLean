@@ -63,6 +63,7 @@ inductive SlotKind
   | idle
   deriving DecidableEq, Repr
 
+/-- The four kinds of circuit location form a finite type (DKLP §7). -/
 instance : Fintype SlotKind :=
   ⟨{.prep, .cnot, .read, .idle}, fun x => by cases x <;> simp⟩
 
@@ -107,6 +108,7 @@ def shapeList : List Shape :=
   (bitList.flatMap fun b => bitList.map (.read b)) ++
   (bitList.flatMap fun b => bitList.map (.idle b))
 
+/-- Every fault shape occurs in the shape list (DKLP §7, Fig. 15). -/
 theorem mem_shapeList (g : Shape) : g ∈ shapeList := by
   cases g with
   | prep k z => cases k <;> cases z <;> decide
@@ -123,6 +125,7 @@ def clockList : Shape → List Bool
   | .idle .. => bitList
   | _ => [false]
 
+/-- The final-round flag of a fault lies in the clock list of its form (DKLP §7). -/
 theorem finalFlag_mem (f : Fault L) : finalFlag f ∈ clockList (form f).2 := by
   cases f with
   | prep w P => rcases w with (p | p) | (p | p) <;> simp [finalFlag, form, clockList]
@@ -166,10 +169,12 @@ def kindCount : SlotKind → ℕ
   | .read => 2
   | .idle => 8
 
+/-- Each kind occurs in the stencil marks exactly `kindCount` times (DKLP §7). -/
 theorem markList_filter_length (k : SlotKind) :
     (markList.filter fun m => shapeKind m.1 = k).length = kindCount k := by
   cases k <;> decide
 
+/-- Every location incident to a detector carries a stencil mark of its kind (DKLP §7). -/
 theorem has_kindMark (hL : 2 ≤ L) (v : Detector L T) (e : Incident hL v) :
     ∃ (f : LocationLabel e.val.1) (q : Bool × Point),
       zSignature hL e.val.1.val.1 f.val = e.val.2.val ∧ q ∈ stencil (form f.val).2 ∧
@@ -180,6 +185,7 @@ theorem has_kindMark (hL : 2 ≤ L) (v : Detector L T) (e : Incident hL v) :
   obtain ⟨q, hq, hv⟩ := nonzero_mem _ _ _ hv
   exact ⟨f, q, hf, hq, hv⟩
 
+/-- The detector time stamp is injective in the round (DKLP §7). -/
 theorem time_inj (b : Bool) : Function.Injective (fun t : Fin T => time t b) := by
   cases b <;> intro t u h <;> apply Fin.ext
   all_goals have eq := congrArg Fin.val h; simp_all [time]
@@ -291,6 +297,7 @@ theorem momentFactor_le {r b : ℝ} (c : ℕ) (hr : 0 ≤ r) (hb : 1 ≤ b) :
 /-- The weighted rate sum `6 p_p + 44 p_CNOT + 2 p_m + 8 p_s` (DKLP §7). -/
 noncomputable def rateSum (p : SlotKind → ℝ) : ℝ := ∑ k, (kindCount k : ℝ) * p k
 
+/-- The stencil has `6 + 44 + 2 + 8 = 60` marks in all (DKLP §7). -/
 theorem sum_kindCount : ∑ k : SlotKind, (kindCount k : ℝ) = 60 := by
   rw [show (univ : Finset SlotKind) = {.prep, .cnot, .read, .idle} from rfl]
   simp [kindCount]

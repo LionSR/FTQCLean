@@ -236,6 +236,7 @@ import FTQCLean.FT.AFTCNOTStages
 import FTQCLean.FT.AFTCircuit
 import FTQCLean.FT.AFTConsistency
 import FTQCLean.FT.AFTFold
+import FTQCLean.FT.AFTFoldGates
 import FTQCLean.FT.AFTFrame
 import FTQCLean.FT.AFTLabelled
 import FTQCLean.FT.AFTLabelledGates

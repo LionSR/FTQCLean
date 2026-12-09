@@ -77,15 +77,16 @@ theorem hammingNorm_alongX (j₀ : nA) : hammingNorm (alongX G mA j₀) = Fintyp
   have : (univ.filter fun q => alongX G mA j₀ q ≠ 0) =
       univ.map ⟨fun g => Sum.inl (j₀, (), g), fun g g' h => by simpa using h⟩ := by
     ext q
-    simp only [mem_filter, mem_univ, true_and, mem_map, Function.Embedding.coeFn_mk]
+    simp only [mem_filter, mem_univ, true_and, mem_map]
     rcases q with ⟨j, ⟨⟩, g⟩ | ⟨i, ⟨⟩, g⟩
     · constructor
       · intro h
         have hj : j = j₀ := by
           by_contra hj
           exact h (by simp [alongX, hj])
-        exact ⟨g, by rw [hj]⟩
+        exact ⟨g, by subst hj; rfl⟩
       · rintro ⟨g', hg'⟩
+        change Sum.inl (j₀, (), g') = Sum.inl (j, (), g) at hg'
         simp only [Sum.inl.injEq, Prod.mk.injEq] at hg'
         simp [alongX, ← hg'.1]
     · simp [alongX]
@@ -98,7 +99,7 @@ theorem hammingNorm_alongZ (i₀ : mA) : hammingNorm (alongZ G nA i₀) = Fintyp
   have : (univ.filter fun q => alongZ G nA i₀ q ≠ 0) =
       univ.map ⟨fun g => Sum.inr (i₀, (), g), fun g g' h => by simpa using h⟩ := by
     ext q
-    simp only [mem_filter, mem_univ, true_and, mem_map, Function.Embedding.coeFn_mk]
+    simp only [mem_filter, mem_univ, true_and, mem_map]
     rcases q with ⟨j, ⟨⟩, g⟩ | ⟨i, ⟨⟩, g⟩
     · simp [alongZ]
     · constructor
@@ -106,22 +107,24 @@ theorem hammingNorm_alongZ (i₀ : mA) : hammingNorm (alongZ G nA i₀) = Fintyp
         have hi : i = i₀ := by
           by_contra hi
           exact h (by simp [alongZ, hi])
-        exact ⟨g, by rw [hi]⟩
+        exact ⟨g, by subst hi; rfl⟩
       · rintro ⟨g', hg'⟩
+        change Sum.inr (i₀, (), g') = Sum.inr (i, (), g) at hg'
         simp only [Sum.inr.injEq, Prod.mk.injEq] at hg'
         simp [alongZ, ← hg'.1]
   rw [this, card_map, card_univ]
 
+omit [DecidableEq mA] in
 /-- `alongX` commutes with every `Z`-check: each `Z`-check meets the left block in the
 repetition check `1 + s` of one row (review App. A.5, L1066–1067). -/
 theorem hZ_mulVec_alongX (A : mA → nA → (G → F2)) (s : G) (j₀ : nA) :
     hZ A s *ᵥ alongX G mA j₀ = 0 := by
   funext ⟨j, ⟨⟩, k⟩
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type,
-    Fintype.univ_unit, sum_singleton, lpHZ_apply_inl, lpHZ_apply_inr, alongX, mul_zero,
+    Fintype.univ_unit, sum_singleton, lpHZ_apply_inl, alongX, mul_zero,
     sum_const_zero, add_zero, Pi.zero_apply, rightRegMatrix_apply, ite_mul, zero_mul]
-  rw [sum_ite_eq]
-  simp only [mem_univ, ↓reduceIte]
+  rw [sum_comm]
+  simp only [sum_ite_eq, mem_univ, ↓reduceIte]
   by_cases hj : j = j₀
   · simp only [hj, ↓reduceIte, mul_one]
     have := sum_onePlus_inv_mul s (fun _ => (1 : F2)) k
@@ -130,16 +133,17 @@ theorem hZ_mulVec_alongX (A : mA → nA → (G → F2)) (s : G) (j₀ : nA) :
     exact F2.add_self _
   · simp [hj]
 
+omit [DecidableEq nA] in
 /-- `alongZ` commutes with every `X`-check: each `X`-check meets the right block in the
 repetition check `1 + s` of one row (review App. A.5, L1066–1067). -/
 theorem hX_mulVec_alongZ (A : mA → nA → (G → F2)) (s : G) (i₀ : mA) :
     hX A s *ᵥ alongZ G nA i₀ = 0 := by
   funext ⟨i, ⟨⟩, g⟩
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type,
-    Fintype.univ_unit, sum_singleton, lpHX_apply_inl, lpHX_apply_inr, alongZ, mul_zero,
+    Fintype.univ_unit, sum_singleton, lpHX_apply_inr, alongZ, mul_zero,
     sum_const_zero, zero_add, Pi.zero_apply, rightRegMatrix_apply, ite_mul, zero_mul]
-  rw [sum_ite_eq]
-  simp only [mem_univ, ↓reduceIte]
+  rw [sum_comm]
+  simp only [sum_ite_eq, mem_univ, ↓reduceIte]
   by_cases hi : i = i₀
   · simp only [hi, ↓reduceIte, mul_one]
     have := sum_onePlus_inv_mul' s (fun _ => (1 : F2)) g
@@ -170,7 +174,7 @@ theorem alongX_notMem_C_X (A : mA → nA → (G → F2)) {s : G}
         sum_onePlus_inv_mul] at h1
       exact f2_eq_of_add_eq_zero h1
     · intro i' _ hi'
-      simp [Ne.symm hi']
+      exact sum_eq_zero fun _ _ => ite_eq_right hi'
     · simp
   have hconst : ∀ i h, u (i, (), h) = u (i, (), 1) := fun i =>
     eq_of_mul_invariant hs (fun h => u (i, (), h)) fun h => by
@@ -186,14 +190,16 @@ theorem alongX_notMem_C_X (A : mA → nA → (G → F2)) {s : G}
     simp_rw [hconst i, ← mul_sum, inv_one, mul_one]
     rfl
   have hpair : ∑ j, b j * (if j = j₀ then 1 else 0) = 0 := by
-    simp_rw [← hleft, mul_sum, ← mul_assoc]
-    rw [sum_comm]
-    refine sum_eq_zero fun i _ => ?_
-    have := congrFun hb i
-    simp only [Matrix.mulVec, dotProduct, Pi.zero_apply] at this
-    rw [← this, mul_sum]
-    refine sum_congr rfl fun j _ => ?_
-    ring
+    simp_rw [← hleft]
+    calc ∑ j, b j * ∑ i, u (i, (), 1) * augMatrix A i j
+        = ∑ i, u (i, (), 1) * ∑ j, augMatrix A i j * b j := by
+          simp_rw [mul_sum]
+          rw [sum_comm]
+          exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => by ring
+      _ = 0 := sum_eq_zero fun i _ => by
+          have := congrFun hb i
+          simp only [Matrix.mulVec, dotProduct, Pi.zero_apply] at this
+          rw [this, mul_zero]
   simp only [mul_ite, mul_one, mul_zero, sum_ite_eq', mem_univ, ↓reduceIte, hj₀] at hpair
   exact one_ne_zero hpair
 
@@ -219,7 +225,7 @@ theorem alongZ_notMem_C_Z (A : mA → nA → (G → F2)) {s : G}
         sum_onePlus_inv_mul' (v := fun k => v (j, (), k))] at h1
       exact (f2_eq_of_add_eq_zero h1).symm
     · intro j' _ hj'
-      simp [Ne.symm hj']
+      exact sum_eq_zero fun _ _ => ite_eq_right hj'
     · simp
   have hconst : ∀ j h, v (j, (), h) = v (j, (), 1) := fun j =>
     eq_of_mul_invariant hs (fun h => v (j, (), h)) (hinv j)
@@ -231,18 +237,22 @@ theorem alongZ_notMem_C_Z (A : mA → nA → (G → F2)) {s : G}
       sum_singleton, lpHZ_apply_inr, leftRegMatrix_apply, ↓reduceIte, alongZ] at h1
     rw [← h1]
     refine sum_congr rfl fun j _ => ?_
-    simp_rw [hconst j, ← sum_mul, mul_comm]
-    congr 1
-    rw [← sum_mul_inv_eq_augmentation (A i j) 1]
-    simp
+    rw [show (∑ x, v (j, (), x) * A i j (1 * x⁻¹)) = v (j, (), 1) * ∑ x, A i j (1 * x⁻¹) by
+      rw [mul_sum]
+      exact sum_congr rfl fun x _ => by rw [hconst j x],
+      sum_mul_inv_eq_augmentation', mul_comm]
+    rfl
   have hpair : ∑ i, y i * (if i = i₀ then 1 else 0) = 0 := by
-    simp_rw [← hright, mul_sum, ← mul_assoc]
-    rw [sum_comm]
-    refine sum_eq_zero fun j _ => ?_
-    have := congrFun hy j
-    simp only [Matrix.mulVec, dotProduct, Pi.zero_apply, Matrix.transpose_apply] at this
-    rw [← sum_mul, show ∑ i, y i * augMatrix A i j = ∑ i, augMatrix A i j * y i from
-      sum_congr rfl fun _ _ => mul_comm _ _, this, zero_mul]
+    simp_rw [← hright]
+    calc ∑ i, y i * ∑ j, augMatrix A i j * v (j, (), 1)
+        = ∑ j, v (j, (), 1) * ∑ i, augMatrix A i j * y i := by
+          simp_rw [mul_sum]
+          rw [sum_comm]
+          exact sum_congr rfl fun j _ => sum_congr rfl fun i _ => by ring
+      _ = 0 := sum_eq_zero fun j _ => by
+          have := congrFun hy j
+          simp only [Matrix.mulVec, dotProduct, Pi.zero_apply, Matrix.transpose_apply] at this
+          rw [this, mul_zero]
   simp only [mul_ite, mul_one, mul_zero, sum_ite_eq', mem_univ, ↓reduceIte, hi₀] at hpair
   exact one_ne_zero hpair
 

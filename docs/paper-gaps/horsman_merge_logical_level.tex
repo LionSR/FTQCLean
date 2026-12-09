@@ -54,6 +54,22 @@ into more than three patches remain open. Elimination: transport the
 block-level statements along the embedding of two surface-code patches and
 the seam into the merged patch.
 
+\section{Merges of several patches at the level of checks}
+In \texttt{FTQCLean/FT/LatticeSurgeryMulti.lean}, for any number $r$ of merge
+checks $c_1,\dots,c_r$ on data and ancilla qubits, the syndrome projectors
+of all outcome strings of parity $b$ sum to the projector onto the
+$(-1)^b$ eigenspace of $c_1\cdots c_r$
+(\leanid{LatticeSurgery.sum_synProj_eq_measProj}). If the product is
+$P\otimes 1$, measuring the checks on $\psi\otimes\phi$ and recording the
+parity measures $P$ on the data
+(\leanid{LatticeSurgery.sum_synProj_mulVec_joint}, Born weights
+\leanid{LatticeSurgery.sum_prob_synProj_joint}). The instance
+\leanid{LatticeSurgery.stripMerge_mulVec_joint} has $n+1$ $Z$-type checks
+along an ancilla strip of $n$ qubits and measures $\prod_j Z(z_j)$ (Litinski
+\S2, Fig.~5). Scope restriction as above: this is stated on checks, not as a
+certified sequence of code deformations of planar patches; the split is not
+treated.
+
 \begin{thebibliography}{1}
 \bibitem{HFDV12}
 C. Horsman, A. G. Fowler, S. Devitt and R. Van Meter.
