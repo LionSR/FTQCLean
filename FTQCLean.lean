@@ -435,6 +435,7 @@ import FTQCLean.FT.Counting.ToricReadoutMatching
 import FTQCLean.FT.Counting.ToricReadoutOverlap
 import FTQCLean.FT.Counting.ToricReadoutThreshold
 import FTQCLean.FT.Counting.ToricReadoutWitness
+import FTQCLean.FT.Counting.ToricSlabSchedule
 import FTQCLean.FT.Counting.ToricSpacetimeAnisotropic
 import FTQCLean.FT.Counting.ToricSpacetimeConnective
 import FTQCLean.FT.Counting.ToricSpacetimePathThreshold

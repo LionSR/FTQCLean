@@ -9,6 +9,7 @@ These scripts are the evidence behind the design reported for unit 15 in
 | `check2.cpp` | Exhaustive checker for every set of at most two faults. Faults are grouped by their detector bits; within a group it searches for a correction modulo `C^⊥` of weight at most the number of faults (the filter, PPP or ECRP). Within each subgroup sharing the input-syndrome coordinate, it searches for one logical class that decodes to the target within 2 errors (PCP or ECCP). A group with no valid choice is reported as bad. |
 | `run2.py` | Driver: `prep_singles` and `ec_singles` (for EC, a change of detector basis into the input-syndrome coordinates and the rest), and `run_dec2`, which calls `check2`. |
 | `design.py` | The designs: random and deterministic encoders, the recursive verified ancilla `anc`, the preparations `ZERO` and `PLUS`, Steane EC, the deterministic encoder mixes, and the negative designs. |
+| `kernel_bench.py` | Writes a Lean file that checks, by `decide +kernel`, a coset-table test on every sum of two of the first `K` single-fault signatures of the `|0̄⟩` preparation. It measures the cost of the pair check (`K = 150`, 11,325 sums: about 70 s, about 160 sums per second). |
 | `lead_table.py` | Builds the coset-leader table `leadTbl` of `FTQCLean/FT/Tower/D5/Code.lean`. |
 
 A verified ancilla `(enc, [(typ, child), ...])` encodes a block and then checks it with
