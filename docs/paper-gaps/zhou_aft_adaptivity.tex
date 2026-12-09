@@ -81,10 +81,51 @@ problem has the distance property and adjacency degree at most $48cr$.
 
 The deviation is a scope restriction to non-adaptive circuits.
 
+\section{Feed-forward between completely measured segments}
+For the surface code a restricted form of feed-forward is formalized. A
+\emph{program} is a sequence of segments; segment $k$ is a joint-frame
+circuit of transversal CNOT, fold $H$ and fold $S$ layers on fresh blocks,
+measured completely at its end, and its list of layers (and its
+initialization and measurement bases) is an arbitrary function of the
+decoded outcomes of segments $1,\dots,k-1$
+(\leanid{AFT.SurfaceProgram}). The fault distribution of each segment is
+local stochastic and independent of the logical randomness; the noisy law
+of the outcome sequence is the composition of the per-segment decoded Born
+laws, the ideal law the composition of the ideal Born laws
+(\leanid{AFT.seqLaw}). Each prefix is the marginal of the longer sequence
+(\leanid{AFT.SurfaceProgram.sum_seqLaw_noisy_snoc},
+\leanid{AFT.SurfaceProgram.sum_seqLaw_ideal_snoc}). The conclusion,
+derived and not assumed branch by branch, is
+\[
+  d_{\mathrm{TV}}(\text{decoded sequence}, \text{ideal sequence}) \le
+  \sum_{k<N} \frac{|\text{faults}_k|}{72e}\Bigl(\frac{p}{p_0}\Bigr)^{d/2},
+  \qquad p_0=(1728e)^{-2},\ p\le 3.8\cdot 10^{-8},
+\]
+with $|\text{faults}_k|$ bounded through the maximal number of layers of
+segment $k$ over all branches (\leanid{AFT.SurfaceProgram.tvDist_le});
+with the printed constants of SI Theorem~11 the summand is
+$|\text{faults}_k|/(64e)\,(p/p_0)^{d/4}$, $p_0=(1536e)^{-2}$
+(\leanid{AFT.SurfaceProgram.tvDist_le_si11}). The proof composes the
+per-segment bounds by \leanid{AFT.tvDist_seqLaw_le}, the iteration of
+\leanid{AFT.tvDist_feedForward_le}.
+
+\textbf{Scope restriction (segments measured completely).} Blocks are not
+carried unmeasured from one segment to the next, so a logical qubit cannot
+survive a measurement that steers a later gate on it; the source allows
+this. Magic-state inputs are not modelled. Each segment is decoded on its
+own record, not jointly with later rounds. The composition of the segment laws is the
+model of the program (the segments act on disjoint fresh registers, the
+noise of a segment independent of the earlier noise given the history); it
+is not derived from one stabilizer simulation of the whole program.
+
 \section{Elimination}
-Model a circuit with feed-forward as a tree of non-adaptive record models
-indexed by the committed outcomes, with noise independent of the frame
-variables, and prove the coupling bound branch by branch.
+Extend the joint-frame circuit so that a subset of blocks is measured
+transversally at an intermediate layer while the rest continue, with
+per-stage record models of the single physical circuit; derive the
+deterministic detectors and the distance property for such circuits;
+then model feed-forward as a tree of these record models indexed by the
+committed outcomes, with noise independent of the frame variables, and
+compose by \leanid{AFT.tvDist_seqLaw_le} as for segments.
 
 \begin{thebibliography}{1}
 \bibitem{Z25}

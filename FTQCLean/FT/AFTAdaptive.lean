@@ -37,7 +37,7 @@ decoded logical outcomes.
   derived from `AFT.FoldCode.surface_tvDist_born_le`.
 * `AFT.SurfaceProgram.tvDist_le`: **SI Theorems 10 and 11 for surface-code feed-forward
   circuits**: the joint law of the decoded logical outputs of the first `N` segments is within
-  `∑_{k < N} (T_k + 2)·2B·n + (T_k + 1)·2B·r) / (72 e) · (p/p₀)^{(m+1)/2}` of the ideal joint law,
+  `∑_{k < N} ((T_k + 2)·2B·n + (T_k + 1)·2B·r) / (72 e) · (p/p₀)^{(m+1)/2}` of the ideal joint law,
   with no branch-wise hypothesis.
 * `AFT.SurfaceProgram.sum_seqLaw_noisy_snoc`: the prefix lemma for the decoded outputs.
 

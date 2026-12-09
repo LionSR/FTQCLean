@@ -49,7 +49,8 @@ $\lvert i\rangle$ preparation from \cite[Secs.~\texttt{sec:transversal\_H},
 The corrected statement is: \emph{on a symmetric HGP code ($H_1 = H_2$) the
 gadgets of Table~\texttt{tab:HGP\_gadgets}, excluding translations, generate the
 logical Clifford group}. Its proof is a constructive sketch; it is not
-formalized.
+formalized. The fold-transversal gadgets themselves are formalized at the
+binary level (Section~5).
 
 \section{What is formalized}
 Module \texttt{FTQCLean/Stabilizer/HGPCliffordGeneration.lean} works with the
@@ -75,8 +76,45 @@ horizontal and grid PPMs at the level of logical classes
 \texttt{Stabilizer/HGPGridPPM.lean}, \texttt{Stabilizer/HGPGridPPMReadout.lean}).
 The composition of these physical statements with the logical model, the
 discarding of ancilla blocks (restriction of the stabilizer subspace), the
-H-SWAP and CZ-S gadgets, the positive generation statement for symmetric codes
-and the $O(k^{3/4})$ depth count are not formalized.
+positive generation statement for symmetric codes and the $O(k^{3/4})$ depth
+count are not formalized.
+
+\section{The fold-transversal gadgets of a symmetric code}
+Module \texttt{FTQCLean/Stabilizer/HGPFoldGadgets.lean} treats H-SWAP and CZ-S
+at the binary (sign-free) stabilizer level on $\mathrm{HGP}(H,H)$, with qubits
+$(n\times n)\sqcup(r\times r)$ and the transpose
+$\tau:(a,b)\mapsto(b,a)$ (\leanid{HGPFold.transpose}):
+\begin{itemize}
+\item the transpose exchanges the check matrices, $Z$-check $(j,c)$ $=$
+  $X$-check $(c,j)$ composed with $\tau$
+  (\leanid{HGPFold.hgpHZ_eq_submatrix}), so $v\circ\tau\in C_Z\iff v\in C_X$
+  and $v\circ\tau\in C_Z^\perp\iff v\in C_X^\perp$
+  (\leanid{HGPFold.comp_transpose_mem_C_Z_iff},
+  \leanid{HGPFold.comp_transpose_mem_dual_C_Z_iff});
+\item H-SWAP $(x,z)\mapsto(z\circ\tau,x\circ\tau)$
+  (\leanid{HGPFold.hSwap}) and CZ-S $(x,z)\mapsto(x,z+x\circ\tau)$
+  (\leanid{HGPFold.czS}; $\mathrm{CZ}$ on the pairs $\{q,\tau q\}$, $S$ on the
+  fixed points) are symplectic involutions (\leanid{HGPFold.form_hSwap},
+  \leanid{HGPFold.form_czS}) mapping the stabilizer group onto itself
+  (\leanid{HGPFold.map_hSwap_hat}, \leanid{HGPFold.map_czS_hat});
+\item with one information set $I$ on both factors, on the canonical basis
+  $\bar X_{ij}\mapsto\bar Z_{ji}$, $\bar Z_{ij}\mapsto\bar X_{ji}$ (H-SWAP) and
+  $\bar X_{ij}\mapsto\bar X_{ij}\bar Z_{ji}$, $\bar Z_{ij}\mapsto\bar Z_{ij}$
+  (CZ-S), as exact identities of binary vectors
+  (\leanid{HGPFold.hSwap_canonicalX}, \leanid{HGPFold.hSwap_canonicalZ},
+  \leanid{HGPFold.czS_canonicalX}, \leanid{HGPFold.czS_canonicalZ});
+\item in the logical model, the logical CZ-S (\leanid{HGPFold.logicalCZS}) maps
+  the CSS state $\lvert+\rangle_{(i,i)}\lvert0\rangle^{\otimes\mathrm{rest}}$ to
+  the non-CSS state $S_{(i,i)}\lvert+\rangle_{(i,i)}\lvert0\rangle^{\otimes
+  \mathrm{rest}}$ (\leanid{HGPFold.map_logicalCZS_plusZeroState},
+  \leanid{HGPFold.not_isCSS_phaseZeroState}); it is not a CSS map
+  (\leanid{HGPFold.not_isCSSMap_logicalCZS}). So the obstruction of the
+  previous section disappears on symmetric codes.
+\end{itemize}
+\textbf{Scope restriction (binary stabilizer level).} Signs are dropped (in
+particular the choice between $S$ and $S^\dagger$ on the fixed points of
+$\tau$). Generation of the whole logical Clifford group by H-SWAP, CZ-S, PPMs
+and in-block CNOTs is not formalized.
 
 \section{The depth count}
 The second claim, $O(k^{3/4})$ logical cycles for a layer of $\Theta(k)$

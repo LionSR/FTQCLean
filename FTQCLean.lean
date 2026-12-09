@@ -249,6 +249,7 @@ import FTQCLean.FT.AFTCNOTStages
 import FTQCLean.FT.AFTCircuit
 import FTQCLean.FT.AFTConsistency
 import FTQCLean.FT.AFTFold
+import FTQCLean.FT.AFTFoldEncoder
 import FTQCLean.FT.AFTFoldGates
 import FTQCLean.FT.AFTFrame
 import FTQCLean.FT.AFTJoint
@@ -572,6 +573,7 @@ import FTQCLean.FT.IQPCubicCollision
 import FTQCLean.FT.IQPGateSequence
 import FTQCLean.FT.IQPHypercube
 import FTQCLean.FT.IQPHypercubePreparation
+import FTQCLean.FT.IQPSparseAnticoncentration
 import FTQCLean.FT.IQPSparseCollision
 import FTQCLean.FT.IQPXEB
 import FTQCLean.FT.KempeRegevUngerDeWolf
@@ -864,7 +866,9 @@ import FTQCLean.FT.Tower.PauliCircuit
 import FTQCLean.FT.Tower.PhasePoint
 import FTQCLean.FT.Tower.Post.Attempts
 import FTQCLean.FT.Tower.Post.Certificate
+import FTQCLean.FT.Tower.Post.CertificatePE
 import FTQCLean.FT.Tower.Post.CertificatePW
+import FTQCLean.FT.Tower.Post.FrameEC
 import FTQCLean.FT.Tower.Post.PairCheck
 import FTQCLean.FT.Tower.Post.Prep
 import FTQCLean.FT.Tower.Post.Select
@@ -1105,6 +1109,7 @@ import FTQCLean.Stabilizer.GraphState
 import FTQCLean.Stabilizer.HGP
 import FTQCLean.Stabilizer.HGPCliffordGeneration
 import FTQCLean.Stabilizer.HGPDecoder
+import FTQCLean.Stabilizer.HGPFoldGadgets
 import FTQCLean.Stabilizer.HGPGridPPM
 import FTQCLean.Stabilizer.HGPGridPPMReadout
 import FTQCLean.Stabilizer.HGPHomomorphism
@@ -1127,6 +1132,7 @@ import FTQCLean.Stabilizer.HomologyPairing
 import FTQCLean.Stabilizer.InterleavedConcatenation
 import FTQCLean.Stabilizer.KunnethCross
 import FTQCLean.Stabilizer.KunnethHomology
+import FTQCLean.Stabilizer.KunnethSystole
 import FTQCLean.Stabilizer.LCEquivalence
 import FTQCLean.Stabilizer.LiftedExpander
 import FTQCLean.Stabilizer.LiftedExpanderDistance

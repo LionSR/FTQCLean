@@ -285,6 +285,36 @@ distance at least $2$ it sends the $X$ check at the corner $(0,0)$ to
 $-1$ times the product of that $X$ check with the $Z$ check of the same
 index (\leanid{AFT.foldSGates_surface_xCheck_neg}).
 
+\section{Fold gates on the code space, printed constants, segments}
+The gate lists of fold $H$ and of fold $S$ (with $S$ and $S^\dagger$ on
+the two diagonal sublattices) on $B$ blocks of the surface code preserve
+the stabilizer group, signs included
+(\leanid{AFT.FoldEncoder.mapAut_layer}), send $\bar X_b \mapsto \bar Z_b$,
+$\bar Z_b\mapsto \bar X_b$ (fold $H$) and $\bar X_b\mapsto i\bar X_b\bar
+Z_b$, $\bar Z_b\mapsto\bar Z_b$ (fold $S$) for the logical frame
+$\bar X = X(\bar x)$, $\bar Z = Z(\bar z)$, and therefore satisfy
+$UE = EV$ for the encoder $E$ and a Clifford unitary $V$ acting as the
+Hadamard gate, resp.\ the phase gate, on the encoded qubit of block $b$
+(\leanid{AFT.FoldEncoder.foldH_encoder},
+\leanid{AFT.FoldEncoder.foldS_encoder}). No Pauli frame is needed.
+
+With the distance property in physical coordinates ($t=2$,
+\leanid{AFT.JointCircuit.dist_spread_two}) and the degree bound $18\le
+48\cdot 4\cdot 4$, SI Theorem~10 with $(c,r,t)=(4,4,2)$ gives SI
+Theorem~11 with the printed constants on the printed range: for $0\le p <
+\tfrac{121}{144}p_0$, $p_0=(1536e)^{-2}$, the distance is at most
+$|\text{faults}|/(64e)\,(p/p_0)^{d/4}$
+(\leanid{AFT.FoldCode.surface_tvDist_born_le_si11}).
+
+A surface-code program is a sequence of segments, each a joint-frame
+circuit on fresh blocks measured completely at its end, whose layers are
+any function of the decoded outcomes of the earlier segments. The law of
+the decoded outcome sequence is the composition of the per-segment Born
+laws; it is within $\sum_k$ (bound of segment $k$) of the ideal law, with
+no branch-wise hypothesis
+(\leanid{AFT.SurfaceProgram.tvDist_le},
+\leanid{AFT.SurfaceProgram.tvDist_le_si11}).
+
 \section{What remains}
 \begin{enumerate}
 \item \emph{Noise model.} Faults of the CNOT gates, Pauli faults of one time
@@ -294,14 +324,13 @@ index (\leanid{AFT.foldSGates_surface_xCheck_neg}).
   are measured ideally.
 \item The count $|G| = n - r_Z$ of frame variables per block of the
   sector models is not proved.
-\item Fold-transversal $S$ and fold $H$ enter the joint-frame circuits of
-  the previous section only through the layer hypotheses \texttt{hlay},
-  \texttt{hinv}, \texttt{hstab} and the weight bounds; gate lists
-  discharging them for the surface code are not formalized. Logical
-  measurements before the last round (per-stage record models for the
-  joint circuits) are not formalized.
-\item Adaptive circuits with feed-forward and magic-state inputs are not
-  written as labelled stabilizer circuits.
+\item Logical measurements of some blocks inside one joint-frame circuit
+  while other blocks continue, and fresh blocks prepared in the middle of
+  such a circuit, are not formalized: the joint-frame circuits measure all
+  blocks in the last round. Feed-forward is formalized only between
+  segments that are prepared on fresh blocks and measured completely
+  (\leanid{AFT.SurfaceProgram.tvDist_le}; see the note on adaptivity).
+\item Magic-state inputs are not modelled.
 \end{enumerate}
 The declarations still carrying the restriction are
 \leanid{AFT.RecordModel} and \leanid{AFT.SectorCircuit.recordModel} as
@@ -314,6 +343,10 @@ syndrome extraction only; the joint-frame theorems of
 \texttt{FTQCLean/FT/AFTJoint.lean}, \texttt{FTQCLean/FT/AFTJointDet.lean}
 and \texttt{FTQCLean/FT/AFTJointSurface.lean} carry it together with the
 layer hypotheses.
+The theorems of \texttt{FTQCLean/FT/AFTJointLayers.lean},
+\texttt{FTQCLean/FT/AFTAdaptive.lean} and
+\texttt{FTQCLean/FT/AFTSurfaceSI11.lean} carry the restriction to ideal
+syndrome extraction without layer hypotheses.
 
 \begin{thebibliography}{1}
 \bibitem{Z25}
