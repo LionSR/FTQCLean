@@ -96,12 +96,18 @@ def embT : (τ → F2) →ₗ[F2] (JoinQubit ι κ τ → F2) where
   map_add' v w := by funext q; rcases q with q | q | q <;> simp
   map_smul' a v := by funext q; rcases q with q | q | q <;> simp
 
+omit [Fintype ι] [Fintype κ] [Fintype τ] [Fintype m] [DecidableEq ι] [DecidableEq κ]
+  [DecidableEq m] in
 @[simp] theorem embA_apply (v : ι → F2) (q : JoinQubit ι κ τ) :
     embA v q = Sum.elim v (0 : κ ⊕ τ → F2) q := rfl
 
+omit [Fintype ι] [Fintype κ] [Fintype τ] [Fintype m] [DecidableEq ι] [DecidableEq κ]
+  [DecidableEq m] in
 @[simp] theorem embC_apply (v : κ → F2) (q : JoinQubit ι κ τ) :
     embC v q = Sum.elim (0 : ι → F2) (Sum.elim v (0 : τ → F2)) q := rfl
 
+omit [Fintype ι] [Fintype κ] [Fintype τ] [Fintype m] [DecidableEq ι] [DecidableEq κ]
+  [DecidableEq m] in
 @[simp] theorem embT_apply (v : τ → F2) (q : JoinQubit ι κ τ) :
     embT v q = Sum.elim (0 : ι → F2) (Sum.elim (0 : κ → F2) v) q := rfl
 
@@ -167,6 +173,7 @@ theorem hammingNorm_resC_le (v : JoinQubit ι κ τ → F2) :
     hammingNorm (fun k => v (.inr (.inl k))) ≤ hammingNorm v := by
   have := hammingNorm_resA_add_resC_le v; omega
 
+omit [DecidableEq m] in
 theorem hammingNorm_pushMat_mulVec_le {α : Type*} [Fintype α] [DecidableEq α] (e : m → α)
     (l : m → F2) : hammingNorm (pushMat e *ᵥ l) ≤ hammingNorm l := by
   classical
@@ -185,6 +192,7 @@ theorem hammingNorm_pushMat_mulVec_le {α : Type*} [Fintype α] [DecidableEq α]
     · rfl
   exact (Finset.card_le_card hsub).trans Finset.card_image_le
 
+omit [DecidableEq κ] in
 theorem hammingNorm_rowMat_mulVec_le (rowOf : κ → Option m) (v : κ → F2) :
     hammingNorm (rowMat rowOf *ᵥ v) ≤ hammingNorm v := by
   classical
@@ -235,20 +243,24 @@ theorem embA_resA_add {v : JoinQubit ι κ τ → F2} :
       embT (fun t => v (.inr (.inr t))) := by
   funext q; rcases q with q | q | q <;> simp
 
+omit [DecidableEq ι] [DecidableEq κ] in
 theorem dotProduct_embA (a : ι → F2) (v : JoinQubit ι κ τ → F2) :
     embA a ⬝ᵥ v = a ⬝ᵥ fun q => v (.inl q) := by
   simp [dotProduct, Fintype.sum_sum_type]
 
+omit [DecidableEq ι] [DecidableEq κ] in
 theorem dotProduct_embC (a : κ → F2) (v : JoinQubit ι κ τ → F2) :
     embC a ⬝ᵥ v = a ⬝ᵥ fun k => v (.inr (.inl k)) := by
   simp [dotProduct, Fintype.sum_sum_type]
 
+omit [DecidableEq ι] [DecidableEq κ] in
 theorem resA_mem_dual {D : LinearCode F2 ι} {v : JoinQubit ι κ τ → F2}
     (hv : v ∈ LinearCode.dual (D.map (embA (κ := κ) (τ := τ)))) : (fun q => v (.inl q)) ∈ D.dual :=
   LinearCode.mem_dual.2 fun a ha => by
     rw [← dotProduct_embA]
     exact LinearCode.mem_dual.1 hv _ (Submodule.mem_map_of_mem ha)
 
+omit [DecidableEq ι] [DecidableEq κ] in
 theorem resC_mem_dual {D : LinearCode F2 κ} {v : JoinQubit ι κ τ → F2}
     (hv : v ∈ LinearCode.dual (D.map (embC (ι := ι) (τ := τ)))) :
     (fun k => v (.inr (.inl k))) ∈ D.dual :=
@@ -256,7 +268,8 @@ theorem resC_mem_dual {D : LinearCode F2 κ} {v : JoinQubit ι κ τ → F2}
     rw [← dotProduct_embC]
     exact LinearCode.mem_dual.1 hv _ (Submodule.mem_map_of_mem ha)
 
-theorem resT_eq_zero [DecidableEq τ] {v : JoinQubit ι κ τ → F2}
+omit [DecidableEq ι] [DecidableEq κ] in
+theorem resT_eq_zero {v : JoinQubit ι κ τ → F2}
     (hv : v ∈ LinearCode.dual (LinearMap.range (embT (ι := ι) (κ := κ) (τ := τ)))) (t : τ) :
     v (.inr (.inr t)) = 0 := by
   have h := LinearCode.mem_dual.1 hv (embT (Pi.single t 1)) (LinearMap.mem_range_self _ _)
@@ -270,7 +283,7 @@ def rowTransfer (e : m → ι) (rowOf : κ → Option m) (v : JoinQubit ι κ τ
     ι → F2 :=
   (fun q => v (.inl q)) + pushMat e *ᵥ (rowMat rowOf *ᵥ fun k => v (.inr (.inl k)))
 
-omit [Fintype τ] in
+omit [DecidableEq κ] [Fintype ι] [Fintype τ] in
 theorem rowTransfer_add (e : m → ι) (rowOf : κ → Option m)
     (v w : JoinQubit ι κ τ → F2) :
     rowTransfer e rowOf (v + w) = rowTransfer e rowOf v + rowTransfer e rowOf w := by
@@ -281,6 +294,7 @@ theorem rowTransfer_add (e : m → ι) (rowOf : κ → Option m)
   simp only [Pi.add_apply]
   abel
 
+omit [DecidableEq κ] [Fintype τ] in
 theorem hammingNorm_rowTransfer_le (e : m → ι) (rowOf : κ → Option m)
     (v : JoinQubit ι κ τ → F2) : hammingNorm (rowTransfer e rowOf v) ≤ hammingNorm v := by
   refine (hammingNorm_add_le _ _).trans ?_
@@ -292,6 +306,7 @@ theorem hammingNorm_rowTransfer_le (e : m → ι) (rowOf : κ → Option m)
 /-- The row-parity transfer sends the `X`-gauge code into the `X`-stabilizers of `A`: it kills
 the ancilla `X`-checks (even row parity) and the interface checks (each meets `Ā` and its own row
 once). -/
+omit [Fintype τ] in
 theorem rowTransfer_mem_of_mem_gaugeX {A : CSSCode ι} {C : CSSCode κ}
     {e : m → ι} {c : m → κ} {H : Matrix τ m F2} {rowOf : κ → Option m}
     (hρC : ∀ v ∈ C.C_X, rowMat rowOf *ᵥ v = 0) (hrow : ∀ i, rowOf (c i) = some i)
@@ -418,6 +433,7 @@ theorem xPart_dressedDistGE [Nonempty m] {A : CSSCode ι} {C : CSSCode κ}
 weight below `d ≤ min(d_Z(A), d_Z(C))` is a `Z`-gauge operator: its restrictions to `A` and to
 the ancilla commute with the respective `X`-stabilizers, so they are `Z`-stabilizers, and every
 `Z` on the interface is a gauge operator. -/
+omit [DecidableEq m] in
 theorem zPart_dressedDistGE {A : CSSCode ι} {C : CSSCode κ} {e : m → ι} {c : m → κ}
     {H : Matrix τ m F2} {zA : ι → F2} (hzA : zA ∈ A.C_X.dual) {d : ℕ} (hdA : A.ZDistGE d)
     (hdC : C.ZDistGE d) :
@@ -514,12 +530,14 @@ def ancillaRowOf : (mB × mA) ⊕ (rB × rA) → Option mA
 `𝟏 ∈ ker H_B̄` (arXiv:2308.08648, SI, proof of Thm. `prop:subsystem-distance`). -/
 theorem rowMat_ancillaRowOf_mulVec_eq_zero (HA : Matrix rA mA F2) (HB : Matrix rB mB F2)
     (hB1 : HB *ᵥ 1 = 0) :
-    ∀ v ∈ (CSSCode.hgp HB HA).C_X, rowMat (ancillaRowOf (rA := rA) (rB := rB) (mA := mA) (mB := mB)) *ᵥ v = 0 := by
+    ∀ v ∈ (CSSCode.hgp HB HA).C_X,
+      rowMat (ancillaRowOf (rA := rA) (rB := rB) (mA := mA) (mB := mB)) *ᵥ v = 0 := by
   intro v hv
   rw [CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.mem_ofGenerator] at hv
   obtain ⟨u, rfl⟩ := hv
   rw [← Matrix.mulVec_transpose, Matrix.mulVec_mulVec]
-  have h0 : rowMat (ancillaRowOf (rA := rA) (rB := rB) (mA := mA) (mB := mB)) * (hgpHX HB HA)ᵀ = 0 := by
+  have h0 : rowMat (ancillaRowOf (rA := rA) (rB := rB) (mA := mA) (mB := mB)) *
+      (hgpHX HB HA)ᵀ = 0 := by
     ext a ⟨j, a'⟩
     have hj := congrFun hB1 j
     simp only [Matrix.mulVec, dotProduct, Pi.one_apply, mul_one, Pi.zero_apply] at hj
@@ -532,11 +550,11 @@ theorem rowMat_ancillaRowOf_mulVec_eq_zero (HA : Matrix rA mA F2) (HB : Matrix r
     · refine Finset.sum_eq_zero fun b _ => Finset.sum_eq_zero fun a'' _ => ?_
       by_cases h : a'' = a
       · subst h; simp [ha]
-      · simp only [h, if_neg, not_false_eq_true, ite_false]
-        split_ifs <;> simp_all
+      · split_ifs <;> simp_all
   rw [h0, Matrix.zero_mulVec]
 
 /-- The column `ℓ` of the ancilla patch as a pushed-forward all-ones vector: `X̄_C = e_ℓ ⊗ 𝟏`. -/
+omit [Fintype rA] [Fintype rB] [Fintype mB] in
 theorem pushMat_column_mulVec_one (ℓ : mB) :
     pushMat (fun i : mA => (Sum.inl (ℓ, i) : (mB × mA) ⊕ (rB × rA))) *ᵥ 1 = xRep ℓ := by
   funext k
@@ -548,6 +566,7 @@ theorem pushMat_column_mulVec_one (ℓ : mB) :
   · simp [Matrix.mulVec, dotProduct, pushMat, xRep]
 
 /-- The interface checks of `mergedHX` are the columns of `interfaceMat`. -/
+omit [Fintype ι] [Fintype rA] [Fintype mB] in
 theorem interfaceMat_mulVec_eq_vecMul (HX : Matrix ρX ι F2) (HA : Matrix rA mA F2)
     (HB : Matrix rB mB F2) (e : mA → ι) (ℓ : mB) (l : mA → F2) :
     interfaceMat e (fun i => (Sum.inl (ℓ, i) : (mB × mA) ⊕ (rB × rA))) HA *ᵥ l =

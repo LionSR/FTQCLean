@@ -30,10 +30,8 @@ information storage in 2D systems*, arXiv:0909.5200.
 
 * `StabCode.le_mul_pow_of_isLocal`: if `k ≥ 1` then `d ≤ w L^{D-1}` on `[L]^D`, `D ≥ 1`.
 
-**Scope restriction (BPT in `D` dimensions):** the tradeoff `k d^{2/(D-1)} = O(n)` of
-Bravyi–Poulin–Terhal is formalized only for `D = 2` (`StabCode.numLogical_mul_sq_le`); in
-`D ≥ 3` only the distance bound `d ≤ w L^{D-1}` is
-(`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, BE-18).
+The tradeoff `k d^{2/(D-1)} = O(n)` for every `D ≥ 2` is
+`StabCode.numLogical_pow_mul_sq_le` in `FTQCLean/Stabilizer/BPT/LatticeDTradeoff.lean`.
 -/
 
 open Symp

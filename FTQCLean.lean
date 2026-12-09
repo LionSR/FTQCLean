@@ -495,6 +495,7 @@ import FTQCLean.FT.GeneralCode.Protocol
 import FTQCLean.FT.GenericThreshold
 import FTQCLean.FT.HGPSurgery
 import FTQCLean.FT.HGPSurgeryDressed
+import FTQCLean.FT.HGPSurgeryMerged
 import FTQCLean.FT.HarrowNielsen
 import FTQCLean.FT.HierarchyTeleportation
 import FTQCLean.FT.HilbertCatMeasurement
@@ -779,8 +780,11 @@ import FTQCLean.FT.Tower.Register.Certificate
 import FTQCLean.FT.Tower.Register.Circuit
 import FTQCLean.FT.Tower.Register.Compile
 import FTQCLean.FT.Tower.Register.Lanes
+import FTQCLean.FT.Tower.Register.NoiselessCertificate
 import FTQCLean.FT.Tower.Register.NoiselessEncoder
 import FTQCLean.FT.Tower.Register.NoiselessLogical
+import FTQCLean.FT.Tower.Register.NoiselessSim
+import FTQCLean.FT.Tower.Register.NoiselessSupport
 import FTQCLean.FT.Tower.Register.Tower
 import FTQCLean.FT.Tower.Repetition
 import FTQCLean.FT.Tower.SigCheck
@@ -827,6 +831,7 @@ import FTQCLean.FT.Transversal
 import FTQCLean.FT.TransversalExtras
 import FTQCLean.FT.TransversalPower
 import FTQCLean.FT.TransversalV
+import FTQCLean.FT.TriorthogonalRotations
 import FTQCLean.FT.Universality
 import FTQCLean.FT.UniversalityGeneral
 import FTQCLean.FT.UniversalityInfinite

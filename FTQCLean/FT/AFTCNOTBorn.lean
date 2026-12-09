@@ -239,6 +239,9 @@ abbrev Lbl := (Fin (C.T + 1) × Fin B × κZ) ⊕ (Fin (C.T + 1) × Fin B × κX
 /-- The fault mechanisms: those of the two sectors. -/
 abbrev PMech := C.xSector.Mech ⊕ C.zSector.Mech
 
+instance : DecidableEq C.PMech := by
+  unfold PMech SectorCircuit.Mech; infer_instance
+
 /-- The labelled operations of the circuit. -/
 abbrev POp := LOp (Fin B × ι) C.PMech C.Lbl
 
@@ -535,6 +538,116 @@ theorem SectorCircuit.xErr_eq_pre_add {β ι κ Lg : Type*} [Fintype β] [Decida
   | zero => exact (zero_add _).symm
   | succ n => rfl
 
+namespace SectorCircuit
+
+variable {β ι κ Lg : Type*} [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq ι]
+  [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] (S : SectorCircuit β ι κ Lg)
+
+theorem vsyn_congr {z z' : S.Meas → F2} (h1 : ∀ m, z (.inl m) = z' (.inl m)) {n : ℕ}
+    (hn : n < S.T + 1) : S.vsyn z n = S.vsyn z' n := by
+  simp only [vsyn, hn, ↓reduceDIte]
+  ext b j; exact h1 _
+
+/-- The detectors read the final record only on the measured blocks. -/
+theorem detFun_congr {z z' : S.Meas → F2} (h1 : ∀ m, z (.inl m) = z' (.inl m))
+    (h2 : ∀ p : β × ι, S.measBlk p.1 = true → z (.inr p) = z' (.inr p)) :
+    S.detFun z = S.detFun z' := by
+  funext d
+  obtain ⟨⟨t, ht⟩, b, j⟩ := d
+  simp only [detFun]
+  split_ifs with ha h0
+  · simp only [Matrix.add_apply]
+    rw [S.vsyn_congr h1 (by omega)]
+  · simp only [Matrix.add_apply]
+    rw [S.vsyn_congr (z := z) (z' := z') h1 (n := t - 1) (by omega)]
+    congr 1
+    by_cases htT : t < S.T + 1
+    · rw [S.vsyn_congr h1 htT]
+    · have hb := ha.2 (by omega)
+      simp only [vsyn, htT, ↓reduceDIte, syn, Matrix.mul_apply, Matrix.of_apply]
+      exact Finset.sum_congr rfl fun q _ => by rw [h2 (b, q) hb]
+  · rfl
+
+theorem outLin_congr {z z' : S.Meas → F2}
+    (h2 : ∀ p : β × ι, S.measBlk p.1 = true → z (.inr p) = z' (.inr p)) :
+    S.outLin z = S.outLin z' := by
+  funext o
+  change (if S.measBlk o.1 then _ else _) = (if S.measBlk o.1 then _ else _)
+  split_ifs with h
+  · exact Finset.sum_congr rfl fun q _ => by rw [h2 (o.1, q) h]
+  · rfl
+
+theorem detFun_single_inl (m : Fin (S.T + 1) × β × κ) (d : S.Det) :
+    S.detFun (Pi.single (Sum.inl m) 1) d =
+      if S.active d.1 d.2.1 then
+        (if (m.1 : ℕ) = d.1 ∧ m.2.1 = d.2.1 ∧ m.2.2 = d.2.2 then 1 else 0) +
+          (if (d.1 : ℕ) ≠ 0 ∧ (m.1 : ℕ) = d.1 - 1 ∧ m.2.2 = d.2.2 then
+            S.lay (d.1 - 1) d.2.1 m.2.1 else 0)
+      else 0 := by
+  obtain ⟨⟨t, ht⟩, b, j⟩ := d
+  obtain ⟨⟨m, hm⟩, c, j'⟩ := m
+  have hv : ∀ n b, S.vsyn (Pi.single (Sum.inl (⟨m, hm⟩, c, j')) 1) n b j =
+      if m = n ∧ c = b ∧ j' = j then 1 else 0 := by
+    intro n b
+    by_cases hn : n < S.T + 1
+    · simp only [vsyn, hn, ↓reduceDIte, Matrix.of_apply, Pi.single_apply, Sum.inl.injEq,
+        Prod.mk.injEq, Fin.mk.injEq]
+      exact if_congr ⟨fun ⟨a, b, c⟩ => ⟨a.symm, b.symm, c.symm⟩,
+        fun ⟨a, b, c⟩ => ⟨a.symm, b.symm, c.symm⟩⟩ rfl rfl
+    · have : ¬ (m = n) := by omega
+      simp only [vsyn, hn, ↓reduceDIte, this, false_and, ite_false, syn, Matrix.mul_apply,
+        Matrix.of_apply]
+      exact Finset.sum_eq_zero fun q _ => by simp
+  simp only [detFun]
+  by_cases ha : S.active t b
+  · simp only [ha, ↓reduceIte]
+    by_cases h0 : t = 0
+    · subst h0
+      simp [hv]
+    · simp only [h0, ↓reduceIte, Matrix.add_apply, hv, Matrix.mul_apply, ne_eq,
+        not_false_eq_true, true_and]
+      congr 1
+      rw [Finset.sum_eq_single c]
+      · by_cases h1 : m = t - 1 <;> by_cases h3 : j' = j <;> simp [h1, h3]
+      · intro c' _ hc'; simp [hc'.symm]
+      · simp
+  · simp [ha]
+
+theorem detFun_single_inr (p : β × ι) (d : S.Det) :
+    S.detFun (Pi.single (Sum.inr p) 1) d =
+      if S.active d.1 d.2.1 ∧ (d.1 : ℕ) = S.T + 1 ∧ p.1 = d.2.1 then S.check d.2.2 p.2
+      else 0 := by
+  obtain ⟨⟨t, ht⟩, b, j⟩ := d
+  obtain ⟨c, q⟩ := p
+  have h0 : ∀ n, n < S.T + 1 → S.vsyn (Pi.single (Sum.inr (c, q)) 1) n = 0 := by
+    intro n hn
+    simp only [vsyn, hn, ↓reduceDIte]
+    ext b j; simp
+  simp only [detFun]
+  by_cases ha : S.active t b
+  · simp only [ha, true_and, ↓reduceIte]
+    by_cases htT : t = S.T + 1
+    · subst htT
+      have hne : S.T + 1 ≠ 0 := by omega
+      simp only [hne, ↓reduceIte, Nat.add_sub_cancel]
+      rw [h0 S.T (by omega), Matrix.mul_zero, add_zero]
+      simp only [vsyn, lt_irrefl, ↓reduceDIte, syn, Matrix.mul_apply, Matrix.of_apply,
+        Matrix.transpose_apply, Pi.single_apply, Sum.inr.injEq, Prod.mk.injEq, true_and]
+      by_cases hc : c = b
+      · subst hc
+        rw [Finset.sum_eq_single q]
+        · simp
+        · intro q' _ hq'; simp [hq']
+        · simp
+      · simp [hc, Ne.symm hc]
+    · simp only [htT, false_and, ↓reduceIte, h0 t (by omega)]
+      split_ifs
+      · rfl
+      · rw [h0 (t - 1) (by omega)]; simp
+  · simp [ha]
+
+end SectorCircuit
+
 namespace CNOTCircuit
 
 variable {B : ℕ} {ι κX κZ LX LZ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κX]
@@ -592,6 +705,131 @@ theorem lflip_ops (e : C.PMech → F2) : LOp.lflip e (C.ops π) 0 = C.physFlip e
       Pi.zero_apply, Finset.sum_const_zero, zero_add, add_zero]
     simp only [physFlip, Sum.elim_inr, SectorCircuit.faultFun, Sum.elim_inr]
     rfl
+
+
+/-! ### Detectors, outputs and fault flips -/
+
+/-- The records of the `X` sector read through the labels. -/
+def rhoX : (C.Lbl → F2) →ₗ[F2] (C.xSector.Meas → F2) where
+  toFun u := Sum.elim (fun m => u (Sum.inl m)) (fun p => u (Sum.inr (Sum.inr p)))
+  map_add' u u' := by funext m; rcases m with m | m <;> rfl
+  map_smul' a u := by funext m; rcases m with m | m <;> rfl
+
+/-- The records of the `Z` sector read through the labels. -/
+def rhoZ : (C.Lbl → F2) →ₗ[F2] (C.zSector.Meas → F2) where
+  toFun u := Sum.elim (fun m => u (Sum.inr (Sum.inl m))) (fun p => u (Sum.inr (Sum.inr p)))
+  map_add' u u' := by funext m; rcases m with m | m <;> rfl
+  map_smul' a u := by funext m; rcases m with m | m <;> rfl
+
+/-- The detectors of the circuit: those of the two sectors. -/
+abbrev PDet := C.xSector.Det ⊕ C.zSector.Det
+
+/-- The logical outputs of the circuit: those of the two sectors. -/
+abbrev POut (_C : CNOTCircuit B ι κX κZ LX LZ) := (Fin B × LZ) ⊕ (Fin B × LX)
+
+/-- The detectors as a linear map of the labelled record. -/
+def detLinP : (C.Lbl → F2) →ₗ[F2] (C.PDet → F2) where
+  toFun u := Sum.elim (C.xSector.detLin (C.rhoX u)) (C.zSector.detLin (C.rhoZ u))
+  map_add' u u' := by funext d; rcases d with d | d <;> simp
+  map_smul' a u := by funext d; rcases d with d | d <;> simp
+
+/-- The outputs as a linear map of the labelled record. -/
+def outLinP : (C.Lbl → F2) →ₗ[F2] (C.POut → F2) where
+  toFun u := Sum.elim (C.xSector.outLin (C.rhoX u)) (C.zSector.outLin (C.rhoZ u))
+  map_add' u u' := by funext d; rcases d with d | d <;> simp
+  map_smul' a u := by funext d; rcases d with d | d <;> simp
+
+/-- **The detector matrix of the circuit**: the detectors of both sectors as parities of the
+record. -/
+noncomputable def detP : Matrix C.PDet (Fin (FOp.nMeas (LOp.circ (C.ops π)))) F2 :=
+  LOp.lmat (C.ops π) fun d ℓ => C.detLinP (Pi.single ℓ 1) d
+
+/-- **The output matrix of the circuit**: the logical outputs of both sectors as parities of the
+record. -/
+noncomputable def outP : Matrix C.POut (Fin (FOp.nMeas (LOp.circ (C.ops π)))) F2 :=
+  LOp.lmat (C.ops π) fun o ℓ => C.outLinP (Pi.single ℓ 1) o
+
+theorem detP_mulVec (v : Fin (FOp.nMeas (LOp.circ (C.ops π))) → F2) :
+    C.detP π *ᵥ v = C.detLinP (LOp.push (C.ops π) v) := by
+  funext d
+  rw [detP, LOp.lmat_mulVec]
+  exact (linearMap_eq_dotProduct (LinearMap.proj d ∘ₗ C.detLinP) _).symm
+
+theorem outP_mulVec (v : Fin (FOp.nMeas (LOp.circ (C.ops π))) → F2) :
+    C.outP π *ᵥ v = C.outLinP (LOp.push (C.ops π) v) := by
+  funext d
+  rw [outP, LOp.lmat_mulVec]
+  exact (linearMap_eq_dotProduct (LinearMap.proj d ∘ₗ C.outLinP) _).symm
+
+theorem push_fault_mulVec (e : C.PMech → F2) :
+    LOp.push (C.ops π) (LinearMap.toMatrix' (FOp.faultLin (LOp.circ (C.ops π))) *ᵥ e) =
+      C.physFlip e := by
+  rw [LinearMap.toMatrix'_mulVec]
+  change LOp.push (C.ops π) (FOp.faultFlip e (LOp.circ (C.ops π))) = _
+  rw [LOp.push_faultFlip, lflip_ops]
+
+theorem detLinP_physFlip (e : C.PMech → F2) :
+    C.detLinP (C.physFlip e) =
+      Sum.elim (C.xSector.detLin (C.xSector.faultFun (C.fX e)))
+        (C.zSector.detLin (C.zSector.faultFun (C.fZ e))) := by
+  change Sum.elim (C.xSector.detFun _) (C.zSector.detFun _) = Sum.elim (C.xSector.detFun _)
+    (C.zSector.detFun _)
+  congr 1
+  · refine C.xSector.detFun_congr (fun m => rfl) fun p hp => ?_
+    have : C.xMeasBlk p.1 = false := by simpa [xSector] using hp
+    simp [rhoX, physFlip, this]
+  · refine C.zSector.detFun_congr (fun m => rfl) fun p hp => ?_
+    have : C.xMeasBlk p.1 = true := hp
+    simp [rhoZ, physFlip, this]
+
+theorem outLinP_physFlip (e : C.PMech → F2) :
+    C.outLinP (C.physFlip e) =
+      Sum.elim (C.xSector.outLin (C.xSector.faultFun (C.fX e)))
+        (C.zSector.outLin (C.zSector.faultFun (C.fZ e))) := by
+  change Sum.elim (C.xSector.outLin _) (C.zSector.outLin _) = Sum.elim (C.xSector.outLin _)
+    (C.zSector.outLin _)
+  congr 1
+  · refine C.xSector.outLin_congr fun p hp => ?_
+    have : C.xMeasBlk p.1 = false := by simpa [xSector] using hp
+    simp [rhoX, physFlip, this]
+  · refine C.zSector.outLin_congr fun p hp => ?_
+    have : C.xMeasBlk p.1 = true := hp
+    simp [rhoZ, physFlip, this]
+
+theorem measHerm_ops : FOp.MeasHerm (LOp.circ (C.ops π)) := by
+  refine LOp.measHerm_circ _ fun ℓ P h => ?_
+  simp only [ops, List.mem_append] at h
+  rcases h with ((h | h) | h) | h
+  · obtain ⟨g, -, hg⟩ := LOp.mem_gates h; cases hg
+  · obtain ⟨n, -, h⟩ := List.mem_flatMap.1 h
+    simp only [stage, List.mem_append] at h
+    rcases h with ((h | h) | h) | h
+    · unfold slot at h; split_ifs at h
+      · rcases List.mem_append.1 h with h | h <;>
+          (obtain ⟨a, -, ha⟩ := LOp.mem_faults h; cases ha)
+      · simp at h
+    · unfold zRound at h; split_ifs at h
+      · obtain ⟨a, -, ha | ha⟩ := LOp.mem_trips h
+        · cases ha
+        · cases ha; exact LOp.isHermitian_ofZ _
+      · simp at h
+    · unfold xRound at h; split_ifs at h
+      · obtain ⟨a, -, ha | ha⟩ := LOp.mem_trips h
+        · cases ha
+        · cases ha; exact LOp.isHermitian_ofX _
+      · simp at h
+    · unfold layerOps at h; split_ifs at h
+      · obtain ⟨g, -, hg⟩ := LOp.mem_gates h; cases hg
+      · simp at h
+  · unfold slot at h; split_ifs at h
+    · rcases List.mem_append.1 h with h | h <;>
+        (obtain ⟨a, -, ha⟩ := LOp.mem_faults h; cases ha)
+    · simp at h
+  · obtain ⟨p, -, hp⟩ := LOp.mem_meass h
+    cases hp
+    split_ifs
+    · exact LOp.isHermitian_ofX _
+    · exact LOp.isHermitian_ofZ _
 
 end CNOTCircuit
 
