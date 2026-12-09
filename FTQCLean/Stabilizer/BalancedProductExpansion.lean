@@ -96,6 +96,8 @@ def halfEdgeSwap (t : J → G) : G × (J ⊕ J) ≃ G × (J ⊕ J) where
     obtain ⟨x, k⟩ := p
     simp [cayleyOther_cayleyOther]
 
+/-- The half-edge involution sends `(x, k)` to `(cayleyOther t x k, k.swap)`
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.6, L1085). -/
 @[simp] theorem halfEdgeSwap_apply (t : J → G) (p : G × (J ⊕ J)) :
     halfEdgeSwap t p = (cayleyOther t p.1 p.2, p.2.swap) :=
   rfl

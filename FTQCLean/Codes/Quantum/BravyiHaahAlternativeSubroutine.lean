@@ -62,7 +62,7 @@ trivial `Z`-syndrome). -/
 theorem projZ_eq_diagonal :
     C.projZ = diagonal fun y => if y ∈ C.C_Z.dual then 1 else 0 := by
   ext t s
-  have h := congrFun (C.projZ_mulVec_apply (Pi.single s 1)) t
+  have h := C.projZ_mulVec_apply (Pi.single s 1) t
   rw [Matrix.mulVec_single_one] at h
   rw [Matrix.diagonal_apply]
   change C.projZ t s = _ at h
