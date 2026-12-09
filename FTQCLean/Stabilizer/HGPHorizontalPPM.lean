@@ -81,6 +81,7 @@ theorem hgp_rowSpace_tensor_mem_C_X (A : Matrix rA nA F2) (B : Matrix rB nB F2) 
 
 /-! ### Kronecker products with the identity -/
 
+omit [Fintype nA] [DecidableEq nA] in
 theorem kronecker_one_mulVec_apply {k : Type*} [Fintype k] (M : Matrix nA k F2)
     (f : k × nB → F2) (i : nA) (j : nB) :
     ((M ⊗ₖ (1 : Matrix nB nB F2)) *ᵥ f) (i, j) = (M *ᵥ fun i' => f (i', j)) i := by
@@ -88,10 +89,11 @@ theorem kronecker_one_mulVec_apply {k : Type*} [Fintype k] (M : Matrix nA k F2)
     Matrix.one_apply, mul_ite, mul_one, mul_zero, ite_mul, zero_mul, Finset.sum_ite_eq,
     Finset.mem_univ, ↓reduceIte]
 
+omit [DecidableEq nA] in
 theorem vecMul_kronecker_one_apply {k : Type*} (M : Matrix nA k F2) (f : nA × nB → F2) (i : k)
     (j : nB) : (f ᵥ* (M ⊗ₖ (1 : Matrix nB nB F2))) (i, j) = ((fun i' => f (i', j)) ᵥ* M) i := by
   simp only [Matrix.vecMul, dotProduct, Fintype.sum_prod_type, Matrix.kroneckerMap_apply,
-    Matrix.one_apply, mul_ite, mul_one, mul_zero, ite_mul, zero_mul, Finset.sum_ite_eq',
+    Matrix.one_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
     Finset.mem_univ, ↓reduceIte]
 
 /-! ### Hyperedges and the ancilla code -/
@@ -120,9 +122,11 @@ def punct : Finset nA :=
 abbrev RepIndex : Type _ :=
   {p : τ × nA // p.2 ∈ 𝓔.E p.1 ∧ p.2 ≠ 𝓔.root p.1}
 
+omit [Fintype nA] [DecidableEq τ] in
 theorem mem_punct {a : nA} : a ∈ 𝓔.punct ↔ a ∈ IA ∧ ∀ t, a ∉ 𝓔.E t := by
   simp [punct]
 
+omit [Fintype nA] [DecidableEq τ] in
 theorem notMem_punct_of_mem {t : τ} {a : nA} (ha : a ∈ 𝓔.E t) : a ∉ 𝓔.punct :=
   fun h => (𝓔.mem_punct.1 h).2 t ha
 
@@ -151,6 +155,7 @@ theorem mapAut_homCNOT_ppmMap (A : Matrix rA nA F2) (B : Matrix rB nB F2) :
       ((CSSCode.hgp A B).blockSum (CSSCode.hgp (𝓔.ancillaCheck A) B)).toStabCode :=
   mapAut_homCNOT_hgp_punctureAugment A B 𝓔.punct 𝓔.repCheck
 
+omit [Fintype rA] [DecidableEq rA] [DecidableEq τ] in
 /-- The classical factor of the ancilla has distance at least that of `A` (proof of Theorem
 `horizontal_PPMs_FT`, "the distance of `H₂'` is preserved"). -/
 theorem minDist_le_minDist_ancillaCheck (A : Matrix rA nA F2) :
@@ -167,12 +172,14 @@ variable {A : Matrix rA nA F2} (hA : (LinearCode.ofCheck A).IsInfoSet IA)
 noncomputable def merged (t : τ) : nA → F2 :=
   ∑ a : IA, if a.1 ∈ 𝓔.E t then LinearCode.infoVec hA a else 0
 
+omit [Fintype rA] [Fintype τ] [DecidableEq rA] [DecidableEq τ] in
 theorem merged_mem (t : τ) : 𝓔.merged hA t ∈ LinearCode.ofCheck A := by
   refine Submodule.sum_mem _ fun a _ => ?_
   split_ifs
   · exact LinearCode.infoVec_mem hA a
   · exact Submodule.zero_mem _
 
+omit [Fintype rA] [Fintype τ] [DecidableEq rA] [DecidableEq τ] in
 theorem merged_apply_of_mem (t : τ) {i : nA} (hi : i ∈ IA) :
     𝓔.merged hA t i = if i ∈ 𝓔.E t then 1 else 0 := by
   simp only [merged, Finset.sum_apply]
@@ -182,15 +189,17 @@ theorem merged_apply_of_mem (t : τ) {i : nA} (hi : i ∈ IA) :
   · intro a _ ha
     have := LinearCode.infoVec_apply hA a ⟨i, hi⟩
     split_ifs with h
-    · rw [this, if_neg (fun h' => ha h'.symm)]
+    · rw [this, ite_eq_right_of_eq_false _ _ (eq_false fun h' => ha h'.symm)]
     · rfl
   · intro h; exact absurd (Finset.mem_univ _) h
 
+omit [Fintype rA] [DecidableEq rA] [DecidableEq τ] in
 theorem merged_eq_zero_of_mem_punct (t : τ) {i : nA} (hi : i ∈ 𝓔.punct) :
     𝓔.merged hA t i = 0 := by
   obtain ⟨hiI, hE⟩ := 𝓔.mem_punct.1 hi
-  rw [𝓔.merged_apply_of_mem hA t hiI, if_neg (hE t)]
+  rw [𝓔.merged_apply_of_mem hA t hiI, ite_eq_right_of_eq_false _ _ (eq_false (hE t))]
 
+omit [Fintype rA] [DecidableEq rA] [DecidableEq τ] in
 /-- Extending the restricted merged codeword by zero recovers it. -/
 theorem punctureIncl_mulVec_merged (t : τ) :
     punctureIncl 𝓔.punct *ᵥ (fun j : {j // j ∉ 𝓔.punct} => 𝓔.merged hA t j.1) =
@@ -201,15 +210,19 @@ theorem punctureIncl_mulVec_merged (t : τ) :
   · exact (𝓔.merged_eq_zero_of_mem_punct hA t h).symm
   · rfl
 
+omit [Fintype rA] [Fintype τ] [DecidableEq rA] [DecidableEq τ] in
 /-- On two members of one hyperedge `E t'`, the merged codeword of `E t` takes the same value. -/
 theorem merged_apply_eq (t : τ) {t' : τ} {a a' : nA} (ha : a ∈ 𝓔.E t') (ha' : a' ∈ 𝓔.E t') :
     𝓔.merged hA t a = 𝓔.merged hA t a' := by
+  classical
   rw [𝓔.merged_apply_of_mem hA t (𝓔.subset t' ha), 𝓔.merged_apply_of_mem hA t (𝓔.subset t' ha')]
   by_cases htt : t' = t
   · subst htt; simp [ha, ha']
   · have hd := 𝓔.disjoint t' t htt
-    rw [if_neg (Finset.disjoint_left.1 hd ha), if_neg (Finset.disjoint_left.1 hd ha')]
+    rw [ite_eq_right_of_eq_false _ _ (eq_false (Finset.disjoint_left.1 hd ha)),
+      ite_eq_right_of_eq_false _ _ (eq_false (Finset.disjoint_left.1 hd ha'))]
 
+omit [Fintype rA] [DecidableEq rA] [DecidableEq τ] in
 /-- The restricted merged codeword lies in the kernel of the ancilla check matrix
 (arXiv:2407.18490, proof of Theorem `horizontal_PPMs_FT`:
 `ker H₂' = span {(∑_{j ∈ e_i} b_j)|_{[n₂] ∖ S}}`). -/
@@ -255,6 +268,7 @@ theorem ancillaX_mem (t : τ) (b : IB) :
     𝓔.ancillaX B hB t b ∈ (CSSCode.hgp (𝓔.ancillaCheck A) B).C_Z.dual :=
   hgpLogicalX_mem_dual_C_Z _ B _ (LinearCode.infoVec_mem hB b)
 
+omit [DecidableEq rA] [DecidableEq rB] in
 /-- **Canonical pairing of the ancilla logicals**: `X̄'_{t,b} ⬝ᵥ Z̄'_{t',b'} = δ_{tt'} δ_{bb'}`. -/
 theorem ancillaX_dotProduct_ancillaZ (t t' : τ) (b b' : IB) :
     𝓔.ancillaX B hB t b ⬝ᵥ 𝓔.ancillaZ hA t' b' = if (t, b) = (t', b') then 1 else 0 := by
@@ -272,23 +286,27 @@ theorem ancillaX_dotProduct_ancillaZ (t t' : τ) (b b' : IB) :
 
 /-! ### The logical action -/
 
+omit [DecidableEq τ] in
 /-- `γ` maps the ancilla `Z`-logical `Z̄'_{t,b}` to `∑_{a ∈ E t} Z̄_{a,b}`. -/
 theorem ppmMap_mulVec_ancillaZ (t : τ) (b : IB) :
     𝓔.ppmMap *ᵥ 𝓔.ancillaZ hA t b = hgpLogicalZ rA rB (𝓔.merged hA t) b.1 := by
   funext p
   rcases p with ⟨i, j⟩ | ⟨r, c⟩
   · rw [ppmMap, hgpChainMap, Matrix.fromBlocks_mulVec]
-    simp only [Sum.elim_inl, Matrix.zero_mulVec, add_zero, Pi.add_apply]
+    simp only [Sum.elim_inl, Matrix.zero_mulVec, add_zero]
     rw [kronecker_one_mulVec_apply]
     simp only [ancillaZ, hgpLogicalZ, Sum.elim_inl, Function.comp_apply]
     by_cases hj : j = b.1
     · subst hj
       simp only [↓reduceIte]
       exact congrFun (𝓔.punctureIncl_mulVec_merged hA t) i
-    · simp [hj]
+    · simp only [hj, ↓reduceIte]
+      exact congrFun (Matrix.mulVec_zero _) i
   · rw [ppmMap, hgpChainMap, Matrix.fromBlocks_mulVec]
     simp [ancillaZ, hgpLogicalZ]
 
+omit [Fintype rA] [Fintype rB] [Fintype τ] [DecidableEq rA] [DecidableEq rB]
+  [DecidableEq τ] in
 /-- `∑_{a ∈ E t} Z̄_{a,b}` is the product vector `(∑_{a ∈ E t} b^A_a) ⊗ e_b`. -/
 theorem sum_canonicalZ (t : τ) (b : IB) :
     ∑ a : IA, (if a.1 ∈ 𝓔.E t then hgpCanonicalZ hA hB (a, b) else 0) =
@@ -304,6 +322,7 @@ theorem sum_canonicalZ (t : τ) (b : IB) :
   · simp only [Finset.sum_apply, hgpCanonicalZ, hgpLogicalZ, Sum.elim_inr, Pi.zero_apply]
     exact Finset.sum_eq_zero fun a _ => by split_ifs <;> rfl
 
+omit [DecidableEq τ] in
 /-- **Logical action on the ancilla `Z`-logicals** (arXiv:2407.18490, eq. (logical_action_Z)):
 the homomorphic CNOT maps `Z̄'_{t,b}` to `(∏_{a ∈ E t} Z̄_{a,b}) ⊗ Z̄'_{t,b}`. -/
 theorem homCNOT_ancillaZ (t : τ) (b : IB) :
@@ -311,8 +330,9 @@ theorem homCNOT_ancillaZ (t : τ) (b : IB) :
       Pauli.ofZ (Sum.elim
         (∑ a : IA, if a.1 ∈ 𝓔.E t then hgpCanonicalZ hA hB (a, b) else 0)
         (𝓔.ancillaZ hA t b)) := by
-  rw [CSSCode.homCNOT_ofZ_inr, 𝓔.ppmMap_mulVec_ancillaZ, 𝓔.sum_canonicalZ hA hB]
+  rw [CSSCode.homCNOT_ofZ_inr, 𝓔.ppmMap_mulVec_ancillaZ, ← 𝓔.sum_canonicalZ hA B hB]
 
+omit [DecidableEq τ] in
 /-- `X̄_{a,b} γ` is `X̄_{a,b}` restricted to the remaining coordinates. -/
 theorem hgpLogicalX_vecMul_ppmMap (a : nA) (v : nB → F2) :
     hgpLogicalX rA rB a v ᵥ* 𝓔.ppmMap =
@@ -320,20 +340,23 @@ theorem hgpLogicalX_vecMul_ppmMap (a : nA) (v : nB → F2) :
   funext p
   rcases p with ⟨i, j⟩ | ⟨r, c⟩
   · rw [ppmMap, hgpChainMap, Matrix.vecMul_fromBlocks]
-    simp only [Sum.elim_inl, Matrix.zero_vecMul, add_zero, Pi.add_apply]
+    simp only [Sum.elim_inl, Pi.add_apply]
     rw [vecMul_kronecker_one_apply, vecMul_punctureIncl]
-    simp only [hgpLogicalX, Sum.elim_inl, Function.comp_apply]
-    split_ifs with h1 h2 h2 <;> simp_all [Subtype.ext_iff]
+    by_cases h2 : a ∈ 𝓔.punct
+    · have : i.1 ≠ a := fun h => i.2 (h ▸ h2)
+      simp [hgpLogicalX, h2, this]
+    · simp [hgpLogicalX, h2, Subtype.ext_iff]
   · rw [ppmMap, hgpChainMap, Matrix.vecMul_fromBlocks]
     simp only [Sum.elim_inr, hgpLogicalX]
     split_ifs <;> simp
 
+omit [DecidableEq τ] in
 /-- **Logical `X̄_{a,b}` outside the hyperedges is unchanged** (arXiv:2407.18490, proof of
 Theorem `horizontal_PPMs_FT`, "other logical operators … remain unchanged"). -/
 theorem homCNOT_canonicalX_of_mem_punct (a : nA) (ha : a ∈ 𝓔.punct) (v : nB → F2) :
     PauliAut.homCNOT 𝓔.ppmMap (Pauli.ofX (Sum.elim (hgpLogicalX rA rB a v) 0)) =
       Pauli.ofX (Sum.elim (hgpLogicalX rA rB a v) 0) := by
-  rw [CSSCode.homCNOT_ofX_inl, 𝓔.hgpLogicalX_vecMul_ppmMap, dif_pos ha]
+  rw [CSSCode.homCNOT_ofX_inl, 𝓔.hgpLogicalX_vecMul_ppmMap, dite_eq_left_of_eq_true (eq_true ha)]
 
 /-- **Logical action on `X̄_{a,b}` for `a` in a hyperedge** (arXiv:2407.18490,
 eq. (logical_action_X)): for `a ∈ E t`, the homomorphic CNOT maps `X̄_{a,b}` to
@@ -343,7 +366,7 @@ theorem homCNOT_canonicalX_of_mem (t : τ) {a : IA} (ha : a.1 ∈ 𝓔.E t) (b :
       PauliAut.homCNOT 𝓔.ppmMap (Pauli.ofX (Sum.elim (hgpCanonicalX hA hB (a, b)) 0)) =
         Pauli.ofX (Sum.elim (hgpCanonicalX hA hB (a, b)) (𝓔.ancillaX B hB t b + s)) := by
   rw [CSSCode.homCNOT_ofX_inl, hgpCanonicalX, 𝓔.hgpLogicalX_vecMul_ppmMap,
-    dif_neg (𝓔.notMem_punct_of_mem ha)]
+    dite_eq_right_of_eq_false (eq_false (𝓔.notMem_punct_of_mem ha))]
   set v := LinearCode.infoVec hB b
   have hv : B *ᵥ v = 0 := LinearCode.mem_ofCheck.1 (LinearCode.infoVec_mem hB b)
   by_cases hroot : a.1 = 𝓔.root t
@@ -358,18 +381,14 @@ theorem homCNOT_canonicalX_of_mem (t : τ) {a : IA} (ha : a.1 ∈ 𝓔.E t) (b :
     congr 2
     funext q
     rcases q with ⟨j, k⟩ | ⟨r, c⟩
-    · simp only [ancillaX, hgpLogicalX, Pi.add_apply, Sum.elim_inl,
-        Matrix.single_one_vecMul_eq_row]
-      simp only [ancillaCheck, punctureAugment, Matrix.fromRows_apply_inr, repCheck, p]
-      by_cases h1 : j = ⟨a.1, 𝓔.notMem_punct_of_mem ha⟩
-      · subst h1
-        simp [Subtype.ext_iff, hroot]
+    · simp only [ancillaX, hgpLogicalX, Pi.add_apply, Sum.elim_inl, Matrix.single_one_vecMul,
+        Matrix.row_apply, ancillaCheck, punctureAugment, Matrix.fromRows_apply_inr, repCheck, p]
+      by_cases h1 : j.1 = a.1
+      · have h2 : j.1 ≠ 𝓔.root t := h1 ▸ hroot
+        simp [Subtype.ext_iff, h1, hroot]
       · by_cases h2 : j.1 = 𝓔.root t
-        · have h2' : j = ⟨𝓔.root t, 𝓔.notMem_punct_of_mem (𝓔.root_mem t)⟩ := Subtype.ext h2
-          subst h2'
-          simp [Subtype.ext_iff, Ne.symm hroot]
-        · have h1' : j.1 ≠ a.1 := fun h => h1 (Subtype.ext h)
-          simp [Subtype.ext_iff, h1', h2, h1]
+        · simp [Subtype.ext_iff, h2, Ne.symm hroot, v, CharTwo.add_self_eq_zero]
+        · simp [Subtype.ext_iff, h1, h2]
     · simp [ancillaX, hgpLogicalX]
 
 end HorizontalHyperedges

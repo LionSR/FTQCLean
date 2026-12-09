@@ -494,3 +494,119 @@ theorem bravyiHaah_two_postSelected_output_expansion (a : Fin (2 * 2)) {p : ℝ}
   convert bravyiHaah_abs_acceptProb_sub_le 2 hp0 hp1 using 2
 
 end BravyiHaah
+
+/-! ### Expansions to any order -/
+
+namespace CSSCode
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- **Leading-order probability of an event of at least `d` faults.** If every fault path in `S`
+has at least `d` faults, then under independent faults of rate `p`,
+`|P(S) − N_d p^d| ≤ (n N_d + |S|) p^{d+1}`, where `N_d` is the number of fault paths in `S` with
+exactly `d` faults (Bravyi–Haah, arXiv:1209.2426v1, Appendix `app49`: the leading term
+`q₄₉(p) = 1411 p⁵ + ⋯`). For `d = 2` this is `abs_sum_faultWeight_sub_le`. -/
+theorem abs_sum_faultWeight_sub_le_pow (S : Finset (Finset ι)) (d : ℕ) (hS : ∀ Φ ∈ S, d ≤ #Φ)
+    {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    |∑ Φ ∈ S, faultWeight (fun _ => p) Φ - #(S.filter fun Φ => #Φ = d) * p ^ d| ≤
+      (Fintype.card ι * #(S.filter fun Φ => #Φ = d) + #S) * p ^ (d + 1) := by
+  set n := Fintype.card ι
+  set N := #(S.filter fun Φ => #Φ = d)
+  rw [← sum_filter_add_sum_filter_not S (fun Φ => #Φ = d)]
+  have h2 : ∑ Φ ∈ S.filter (fun Φ => #Φ = d), faultWeight (fun _ => p) Φ =
+      N * (p ^ d * (1 - p) ^ (n - d)) := by
+    rw [sum_congr rfl fun Φ hΦ => by rw [faultWeight_const, (mem_filter.1 hΦ).2], sum_const,
+      nsmul_eq_mul]
+  have hrest : ∑ Φ ∈ S.filter (fun Φ => ¬ #Φ = d), faultWeight (fun _ => p) Φ ≤
+      #S * p ^ (d + 1) := by
+    calc ∑ Φ ∈ S.filter (fun Φ => ¬ #Φ = d), faultWeight (fun _ => p) Φ
+        ≤ ∑ _Φ ∈ S.filter (fun Φ => ¬ #Φ = d), p ^ (d + 1) := by
+          refine sum_le_sum fun Φ hΦ => ?_
+          obtain ⟨hmem, hne⟩ := mem_filter.1 hΦ
+          refine (faultWeight_const_le_pow hp0 hp1 Φ).trans ?_
+          exact pow_le_pow_of_le_one hp0 hp1 (by have := hS Φ hmem; omega)
+      _ = #(S.filter fun Φ => ¬ #Φ = d) * p ^ (d + 1) := by rw [sum_const, nsmul_eq_mul]
+      _ ≤ #S * p ^ (d + 1) := by
+          gcongr
+          exact filter_subset _ _
+  have hrest0 : 0 ≤ ∑ Φ ∈ S.filter (fun Φ => ¬ #Φ = d), faultWeight (fun _ => p) Φ :=
+    sum_nonneg fun Φ _ => faultWeight_nonneg (fun _ => hp0) (fun _ => hp1) Φ
+  obtain ⟨hb0, hb1⟩ := one_sub_pow_bounds hp0 hp1 (n - d)
+  have hq : (1 - p) ^ (n - d) ≤ 1 := pow_le_one₀ (by linarith) (by linarith)
+  have hn2 : ((n - d : ℕ) : ℝ) ≤ n := by exact_mod_cast Nat.sub_le n d
+  have hN : (0 : ℝ) ≤ N := Nat.cast_nonneg N
+  have hlow : 1 - n * p ≤ (1 - p) ^ (n - d) := by nlinarith
+  have hpd : 0 ≤ p ^ d := pow_nonneg hp0 d
+  have hpd1 : p ^ (d + 1) = p ^ d * p := pow_succ p d
+  rw [h2, abs_le]
+  constructor
+  · have : (N : ℝ) * p ^ d * (1 - n * p) ≤ N * (p ^ d * (1 - p) ^ (n - d)) := by
+      rw [← mul_assoc]; exact mul_le_mul_of_nonneg_left hlow (by positivity)
+    have hS0 : (0 : ℝ) ≤ #S * p ^ (d + 1) := by positivity
+    rw [hpd1] at hS0 ⊢
+    nlinarith
+  · have : (N : ℝ) * (p ^ d * (1 - p) ^ (n - d)) ≤ N * p ^ d := by
+      rw [← mul_assoc]; exact mul_le_of_le_one_right (by positivity) hq
+    have hn0 : (0 : ℝ) ≤ n * N * p ^ (d + 1) := by positivity
+    nlinarith
+
+open Classical in
+/-- **Total undetected logical error to order `d`**: for a code with `Z`-distance at least `d`,
+`|P_L − N_d p^d| ≤ (n N_d + 2^n) p^{d+1}`, where `N_d` is the number of undetected logical errors
+of weight `d`. -/
+theorem abs_logicalZErrProb_sub_le_pow (C : CSSCode ι) {d : ℕ} (hd : C.ZDistGE d) {p : ℝ}
+    (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    |C.logicalZErrProb p - #({Φ | #Φ = d ∧ faultVec Φ ∈ C.C_X.dual ∧ faultVec Φ ∉ C.C_Z} :
+        Finset (Finset ι)) * p ^ d| ≤
+      (Fintype.card ι * #({Φ | #Φ = d ∧ faultVec Φ ∈ C.C_X.dual ∧ faultVec Φ ∉ C.C_Z} :
+        Finset (Finset ι)) + 2 ^ Fintype.card ι) * p ^ (d + 1) := by
+  set S := (univ : Finset (Finset ι)).filter fun Φ => faultVec Φ ∈ C.C_X.dual ∧
+    faultVec Φ ∉ C.C_Z
+  have hS : ∀ Φ ∈ S, d ≤ #Φ := fun Φ hΦ => by
+    obtain ⟨hmem, hnot⟩ := (mem_filter.1 hΦ).2
+    by_contra hlt
+    push Not at hlt
+    exact hnot (hd _ hmem (by rw [hammingNorm_faultVec]; exact hlt))
+  have hfilt : S.filter (fun Φ => #Φ = d) =
+      ({Φ | #Φ = d ∧ faultVec Φ ∈ C.C_X.dual ∧ faultVec Φ ∉ C.C_Z} : Finset (Finset ι)) := by
+    ext Φ; simp [S, and_comm]
+  have h := abs_sum_faultWeight_sub_le_pow S d hS hp0 hp1
+  rw [hfilt] at h
+  refine h.trans (mul_le_mul_of_nonneg_right ?_ (pow_nonneg hp0 _))
+  gcongr
+  calc (#S : ℝ) ≤ #(univ : Finset (Finset ι)) := by exact_mod_cast card_le_card (subset_univ _)
+    _ = 2 ^ Fintype.card ι := by rw [card_univ, Fintype.card_finset]; push_cast; rfl
+
+/-- **Errors conditioned on acceptance, to order `d ≥ 1`.** If an unnormalized error
+probability is `N p^d` up to `A p^{d+1}`, and the acceptance probability is `1 − n p` up to
+`B p²`, then for `1/2 ≤ P` and `0 ≤ p ≤ 1` the error conditioned on acceptance is `N p^d` up to
+`2 (A + N (n + B)) p^{d+1}`. For `d = 2` this is `abs_div_acceptProb_sub_le`. -/
+theorem abs_div_acceptProb_sub_le_pow {E P N A n B p : ℝ} {d : ℕ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (hN : 0 ≤ N) (hn : 0 ≤ n) (hB : 0 ≤ B)
+    (hE : |E - N * p ^ d| ≤ A * p ^ (d + 1)) (hP : |P - (1 - n * p)| ≤ B * p ^ 2)
+    (hPpos : 1 / 2 ≤ P) :
+    |E / P - N * p ^ d| ≤ 2 * (A + N * (n + B)) * p ^ (d + 1) := by
+  have hP0 : 0 < P := by linarith
+  have hkey : E / P - N * p ^ d = ((E - N * p ^ d) + N * p ^ d * (1 - P)) / P := by
+    field_simp; ring
+  have h1P : |1 - P| ≤ n * p + B * p ^ 2 := by
+    have hnp0 : 0 ≤ n * p := mul_nonneg hn hp0
+    rw [abs_le] at hP ⊢
+    constructor <;> linarith [hP.1, hP.2]
+  rw [hkey, abs_div, abs_of_pos hP0, div_le_iff₀ hP0]
+  have hp2 : p ^ 2 ≤ p := by nlinarith
+  have hpd : 0 ≤ p ^ d := pow_nonneg hp0 d
+  have hA : 0 ≤ (A + N * (n + B)) * p ^ (d + 1) := by
+    have h0 := (abs_nonneg _).trans hE
+    have hNB : 0 ≤ N * (n + B) * p ^ (d + 1) := by positivity
+    nlinarith
+  calc |E - N * p ^ d + N * p ^ d * (1 - P)|
+      ≤ |E - N * p ^ d| + |N * p ^ d * (1 - P)| := abs_add_le _ _
+    _ = |E - N * p ^ d| + N * p ^ d * |1 - P| := by
+        rw [abs_mul, abs_of_nonneg (show 0 ≤ N * p ^ d by positivity)]
+    _ ≤ A * p ^ (d + 1) + N * p ^ d * (n * p + B * p ^ 2) := by gcongr
+    _ ≤ A * p ^ (d + 1) + N * p ^ d * (n * p + B * p) := by gcongr
+    _ = (A + N * (n + B)) * p ^ (d + 1) := by ring
+    _ ≤ 2 * (A + N * (n + B)) * p ^ (d + 1) * P := by nlinarith
+
+end CSSCode

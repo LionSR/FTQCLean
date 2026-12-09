@@ -73,9 +73,9 @@ Not yet formalized:
 | 2406.17653 SI Thm 10, exponent | `(p/p₀)^{d/2t}` | `(p/p₀)^{⌈d/t⌉/2}`; the cluster weight is an integer `≥ ⌈d/t⌉`. The printed bound is weaker and follows from it | `AFT.effDist`, `AFT.zhou_si_theorem_10_nat` | local fix, no note needed |
 | 2406.17653 main text, patch growth and single-shot codes | the distance `d₁` of the grown patch replaces `d` | asserted, no proof | — | heuristic |
 | 2406.17653 Methods, multi-stage distillation | protection is additive (`d_in + f`) | a sketch by counterexample, not a theorem | — | heuristic |
-| 2308.08648 SI, Prop. (ancilla patch) | "length at most `ker H_Ā`" | dimension of `ker H_Ā`. The proof also does not separate the stabilizer case from the logical case; both are fixable | — | to write with unit 8 |
+| 2308.08648 SI, Prop. (ancilla patch) | "length at most `ker H_Ā`" | dimension of `ker H_Ā`. The proof also does not separate the stabilizer case from the logical case; both are fixable | `HGPSurgery.mem_ker_restrictToSupport_iff` | `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex` |
 | 2407.18490 Thm (parallel Cliffords) | the gadgets generate the logical Clifford group of a *generic* HGP code in `O(k^{3/4})` cycles | the H-SWAP and CZ-S gadgets need `H₁ = H₂` (symmetric HGP). The proof is a constructive sketch with `m = Θ(k^{1/4})`, and the depth count is not proved | — | to write: `xu_hgp_clifford_generation.tex` |
-| 2407.18490 Prop. (puncture–augment homomorphism) | `Hγ₁ = H^S = γ₀ H^{S,+H₀}` | assumes `H` has full row rank `n − k`. The same holds for the canonical HGP logical basis (full-rank `H₁`, `H₂`) | — | local fix |
+| 2407.18490 Prop. (puncture–augment homomorphism) | `Hγ₁ = H^S = γ₀ H^{S,+H₀}` | assumes `H` has full row rank `n − k`. The same holds for the canonical HGP logical basis (full-rank `H₁`, `H₂`) | `mul_punctureIncl_eq` (any `H`), `card_canonical_eq_numLogical_hgp` | `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex` |
 | 2403.03272 HUF complexity | `O(M⁴)`, improved to `O(M³ log M)` | a worst-case count of Gaussian eliminations. The improvement assumes incremental elimination and is not proved | — | excluded |
 
 ### What is rigorous, what is heuristic
@@ -174,16 +174,16 @@ The exceptions are the loose ancilla-patch proof and the overstated parallel-Cli
 | Def. circuit-level depolarizing noise | — | open | `FaultModel` in `Circuit/Dem.lean` is per-location but not depolarizing at the circuit level |
 | Def. local stochastic syndrome–data noise | — | done | `IsLocalStochastic` |
 | Thm (cited, Pattison Thm 5.4): circuit noise is local stochastic at rate `Δ2^{Δ+1} p^{1/(2Δ+2)}` | — | open | cited result |
-| Def. reduced weight; Def. confinement | — | open | unit 9 |
+| Def. reduced weight; Def. confinement | — | done | `FTQC.Greedy.reducedWeight`, `FTQC.Greedy.IsLinearConfined` (`FT/Decoding/Greedy.lean`); confinement uses the plain syndrome weight, local fix in `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex` |
 | Thm (cited, Quintavalle Thm 2): confinement gives a single-shot threshold | — | open | cited result |
-| Def. local greedy decoder; Lemma: an `(s,c)`-greedy decoder gives `(s,1/c)`-confinement | proof given | open | unit 9 |
-| Thm: qLDPC codes with greedy decoders are single-shot | — | open | follows from the two above |
+| Def. local greedy decoder; Lemma: an `(s,c)`-greedy decoder gives `(s,1/c)`-confinement | proof given | done | `FTQC.Greedy.IsLocalGreedyDecoder`, `reducedWeight_le_mul_of_isLocalGreedyDecoder`, `isLinearConfined_of_isLocalGreedyDecoder` |
+| Thm: qLDPC codes with greedy decoders are single-shot | — | open | follows from the greedy lemma (done) and the cited Quintavalle theorem (open) |
 | Def. HGP `H_Z = (I⊗H_Bᵀ, H_A⊗I)`, `H_X = (H_Aᵀ⊗I, I⊗H_B)` | — | done | `hgpHX`, `hgpHZ`, `CSSCode.hgp`, `numLogical_hgp` (`Stabilizer/HGP.lean`) |
 | HGP distance `min(d_A, d_B, d_Aᵀ, d_Bᵀ)` | — | done | `min_minDist_le_distance_hgp`, `xDistance_hgp_le_right` |
-| Def. ancilla patch; Prop. `k = 1`, `d = min(|X̄_A|, |Z̄_B|)` | — | open | unit 8 |
-| Def. merged patch; Prop. stabilizers commute and `X̄_C X̄_A ∈ ⟨S_M⟩` | — | open | unit 8 |
+| Def. ancilla patch; Prop. `k = 1`, `d = min(|X̄_A|, |Z̄_B|)` | — | restricted | `HGPSurgery.mem_ker_restrictToSupport_iff` (`ker H_Ā = {0, 𝟏}`), `finrank_ker_restrictToSupport`, `numLogical_ancillaPatch` (`k = 1`), `xDistance_ancillaPatch` (`d_X = m_A`), `zDistance_ancillaPatch_le` (`d_Z ≤ m_B`) in `FT/HGPSurgery.lean`; the lower bound `d_Z ≥ m_B` is open |
+| Def. merged patch; Prop. stabilizers commute and `X̄_C X̄_A ∈ ⟨S_M⟩` | — | open | unit 8 (not started) |
 | Def. subsystem code, dressed distance | — | done | `Stabilizer/Subsystem.lean` |
-| Thm: dressed distance of the merged code `≥ min(d_A, d_B)` | — | open | unit 8 |
+| Thm: dressed distance of the merged code `≥ min(d_A, d_B)` | — | open | unit 8 (not started) |
 | Surface-code lattice surgery (comparison) | — | done | `FT/LatticeSurgery*.lean` |
 | Parallel teleportation for HGP `(H,H)` with `k₀ = √k` | — | open | unit 10 |
 | Constant space overhead claim | — | open | depends on the cited threshold theorems |
@@ -194,20 +194,20 @@ The exceptions are the loose ancilla-patch proof and the overstated parallel-Cli
 | Item | Content | Status | Library / reason |
 |---|---|---|---|
 | Def. product complex, total complex | — | done | `Stabilizer/Homological.lean` `BasedComplex` tensor product, Künneth |
-| Def. homomorphic CNOT from a chain map `γ : Q′ → Q` | — | open | unit 6. `Stabilizer/ChainComplexGeneral.lean` has isomorphisms only |
-| Prop. tensor product of classical homomorphisms is a product-complex homomorphism | — | open | unit 6 |
-| Prop. it induces a total-complex homomorphism | — | open | unit 6 |
-| Def. puncturing, augmenting, expurgating | — | open | unit 6 |
-| Prop. puncture–augment homomorphism `Hγ₁ = H^S = γ₀ H^{S,+H₀}` | needs full-rank `H` | open | unit 6 |
-| Puncturing on information bits preserves distance | — | open | unit 7 |
-| HGP canonical logical basis `X̄_{ij} = b¹_i ⊗ e_j`, `Z̄_{ij} = e_i ⊗ b²_j`, dual pairing `δδ` | — | open | unit 7 |
+| Def. homomorphic CNOT from a chain map `γ : Q′ → Q` | — | done | `PauliAut.homCNOT`, `CSSCode.mapAut_homCNOT_iff`, `BasedComplex.ChainMap`, `ChainMap.mapAut_homCNOT` (`Stabilizer/HGPHomomorphism.lean`) |
+| Prop. tensor product of classical homomorphisms is a product-complex homomorphism | — | done | `ChainMap.tensor`, `ChainMap.mapAut_homCNOT_tensor` |
+| Prop. it induces a total-complex homomorphism | — | done | `hgpChainMap`, `mapAut_homCNOT_hgp` |
+| Def. puncturing, augmenting, expurgating | — | restricted | `punctureAugment` (puncturing followed by augmenting); shortening and expurgating as separate operations are absent |
+| Prop. puncture–augment homomorphism `Hγ₁ = H^S = γ₀ H^{S,+H₀}` | needs full-rank `H` | done | `mul_punctureIncl_eq` (any `H`, local fix), `mapAut_homCNOT_hgp_punctureAugment` |
+| Puncturing on information bits preserves distance | — | done | `minDist_le_minDist_punctureAugment` (any punctured set), `LinearCode.IsInfoSet.puncture`, `finrank_ofCheck_puncture_add_card` (`Stabilizer/HGPLogicalBasis.lean`) |
+| HGP canonical logical basis `X̄_{ij} = b¹_i ⊗ e_j`, `Z̄_{ij} = e_i ⊗ b²_j`, dual pairing `δδ` | — | done | `LinearCode.IsInfoSet`, `exists_isInfoSet`, `hgpCanonicalX`, `hgpCanonicalZ`, `hgp_canonical_dotProduct`, `hgp_canonical_X_independent`, `hgp_canonical_Z_independent`, `card_canonical_eq_numLogical_hgp` (full rank) |
 | HGP parameters `[[n₁n₂ + r₁r₂, k₁k₂, min(d₁,d₂)]]` | — | done | `numLogical_hgp`, `min_minDist_le_distance_hgp` |
-| Alg. horizontal PPM; Thm: `k₁ × |E_h|` PPMs in parallel, fault-tolerantly | — | open | unit 10 (logical action only) |
-| Def. grid PPMs; Alg. GPPM | — | open | unit 10 |
+| Alg. horizontal PPM; Thm: `k₁ × |E_h|` PPMs in parallel, fault-tolerantly | — | restricted | logical action: `HorizontalHyperedges.mapAut_homCNOT_ppmMap`, `homCNOT_ancillaZ`, `homCNOT_canonicalX_of_mem`, `homCNOT_canonicalX_of_mem_punct`, `ancillaX_dotProduct_ancillaZ`, `minDist_le_minDist_ancillaCheck` (`Stabilizer/HGPHorizontalPPM.lean`); completeness of the ancilla basis, the readout and fault tolerance are open |
+| Def. grid PPMs; Alg. GPPM | — | open | unit 10 (not started) |
 | Table of HGP gadgets (H-SWAP, CZ-S need `H₁ = H₂`) | — | open | fold-transversal gates absent |
 | Thm (parallel Cliffords), `O(k^{3/4})` cycles | — | open | overstated, see above |
-| Defs. reduced weight, soundness, single-shot preparation | — | restricted | `IsSound` (Campbell) in `Stabilizer/Homological.lean`; single-shot preparation absent |
-| Lemma: soundness gives single-shot preparation with `q = ½ min(t, d_SS)` | proof given | open | unit 9 |
+| Defs. reduced weight, soundness, single-shot preparation | — | done | `FTQC.Greedy.checkReducedWeight`, `isSound_iff_checkReducedWeight_le`, `FTQC.Greedy.IsSingleShotPrep` (`FT/Decoding/Greedy.lean`) |
+| Lemma: soundness gives single-shot preparation with `q = ½ min(t, d_SS)` | proof given | done | `FTQC.Greedy.isSingleShotPrep_of_isSound`, `singleShotDecode_matches_of_isExactBelow`; typos recorded in `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex` |
 | Prop. 4D homological product, `q = d₁/2`, `f = x³/4` (cites Campbell) | — | restricted | 4D toric complexes and `IsSound` exist; the product statement is absent |
 | Resource estimates, quasi-cyclic code tables, numerics | — | excluded | numerics |
 
@@ -247,7 +247,7 @@ The exceptions are the loose ancilla-patch proof and the overstated parallel-Cli
 | 2404.19005 collision probability `3·2^{−n} − 2^{−2n+1}` of random degree-2 IQP | open | unit 17 |
 | 2404.19005 anticoncentration, conditional hardness, XEB vs fidelity | excluded | complexity-theoretic and conditional |
 | 2601.20927 only CNOT circuits arise from permutations in a CSS basis; phantom codes | open | unit 17 |
-| 2610.10731 `(1+g)c′ = u` solvable iff `N_g u = 0`; fault distance `min(d, d_X, d_Z)` | open | unit 17 |
+| 2610.10731 `(1+g)c′ = u` solvable iff `N_g u = 0`; fault distance `min(d, d_X, d_Z)` | restricted | solvability done: `GroupAlgebraNorm.exists_one_add_single_mul_eq_iff` (`Codes/GroupAlgebraNorm.lean`); the coset description of the solutions and the fault distance are open |
 | 2508.10714 tricycle codes, distance bound, soundness over `F_{2^k}` | open | outside the scope of this ledger's units |
 | 2510.06159 batched SE action, code switching | open | depends on units 6–7 |
 | 2610.06749 squared-log overhead theorem | open | depends on the threshold theorems |
@@ -264,15 +264,15 @@ The units are ordered by value against cost. Small, complete units come first. S
 | 3 | Detector model of SE–CNOT–SE | 2406.17653 SI; 2403.03272 | For two CSS blocks with one SE round before and one after a transversal CNOT, the products `S(i,r−1,X)S(j,r−1,X)S(i,r,X)` (and the Z analogue) are deterministic detectors, and a measurement error on block `j` flips three of them | `FTQCLean/Circuit/TransversalCNOTDem.lean` | `FlatCircuit`, `IsDeterministic`, `diffDetectors`, `mapAut_transversalCNOT` | M | — |
 | 4 | Minimum-weight decoding as linear algebra | 2403.03272 §III | On a detector model, the minimum-weight error with a given syndrome equals the optimum of the integer program with slack `K_i`; a cluster admits a valid local correction iff its restricted `F₂` system is solvable | `FTQCLean/FT/Decoding/IntegerProgram.lean` | `dem`, `Decoder` | S | — |
 | 5 | Bravyi–Kitaev 5-to-1 distillation | 2412.15165; Bravyi–Kitaev 2005 | For a depolarized `T`-type input of error `ε`, postselected `[[5,1,3]]` decoding has acceptance `1/6` at `ε = 0`, output error `O(ε²)` with explicit rational coefficients, and a fixed point at input fidelity about `0.83` | `FTQCLean/FT/FiveToOneDistillation.lean` | `FT/SteaneYDistillation.lean` pattern, `[[5,1,3]]` code | M | — |
-| 6 | Homomorphic CNOT from chain maps | 2407.18490 §II and App. A | A chain map `γ : Q′ → Q` of CSS complexes gives a CNOT pattern preserving both stabilizer groups; tensor products of classical homomorphisms are chain maps of the total complex; the puncture–augment homomorphism (full-rank `H`) | `FTQCLean/Stabilizer/ChainMap.lean` | `F2ChainComplex`, `BasedComplex` tensor product, `transversalCNOT` | M | — |
-| 7 | Canonical HGP logical basis | 2407.18490 App. B | For full-rank `H₁`, `H₂`: `X̄_{ij} = b¹_i ⊗ e_j`, `Z̄_{ij} = e_i ⊗ b²_j` are logical and dually paired; puncturing on information bits preserves distance | `FTQCLean/Stabilizer/HGPLogicalBasis.lean` | `hgpHX`, `hgpHZ`, `numLogical_hgp` | M | — |
-| 8 | HGP ancilla and merged patches | 2308.08648 SI §IV | Non-degenerate ancilla patch has `k = 1`, `d = min(|X̄_A|, |Z̄_B|)`; merged-patch stabilizers commute and `X̄_C X̄_A ∈ ⟨S_M⟩`; dressed distance `≥ min(d_A, d_B)` | `FTQCLean/FT/HGPSurgery.lean` | `CSSCode.hgp`, `Stabilizer/Subsystem.lean` | M | 7 |
-| 9 | Greedy decoders, confinement, single-shot preparation | 2308.08648 SI §II; 2407.18490 App. D | An `(s,c)`-greedy decoder gives `(s,1/c)`-confinement; soundness gives single-shot preparation with `q = ½ min(t, d_SS)` | `FTQCLean/FT/Confinement.lean` | `IsSound`, the Campbell single-shot repair | S | — |
-| 10 | Logical action of grid Pauli product measurements | 2407.18490 §III | The horizontal PPM gadget on HGP measures the products `∏_{j∈E} X̄_{ij}` for `k₁` rows in parallel; GPPMs measure grid products | `FTQCLean/FT/HGPGridPPM.lean` | units 7, 8 | M | 7, 8 |
+| 6 | Homomorphic CNOT from chain maps | 2407.18490 §II and App. A | A chain map `γ : Q′ → Q` of CSS complexes gives a CNOT pattern preserving both stabilizer groups; tensor products of classical homomorphisms are chain maps of the total complex; the puncture–augment homomorphism (full-rank `H`) | `FTQCLean/Stabilizer/HGPHomomorphism.lean` (done) | `F2ChainComplex`, `BasedComplex` tensor product, `transversalCNOT` | M | — |
+| 7 | Canonical HGP logical basis | 2407.18490 App. B | For full-rank `H₁`, `H₂`: `X̄_{ij} = b¹_i ⊗ e_j`, `Z̄_{ij} = e_i ⊗ b²_j` are logical and dually paired; puncturing on information bits preserves distance | `FTQCLean/Stabilizer/HGPLogicalBasis.lean` (done) | `hgpHX`, `hgpHZ`, `numLogical_hgp` | M | — |
+| 8 | HGP ancilla and merged patches | 2308.08648 SI §IV | Non-degenerate ancilla patch has `k = 1`, `d = min(|X̄_A|, |Z̄_B|)`; merged-patch stabilizers commute and `X̄_C X̄_A ∈ ⟨S_M⟩`; dressed distance `≥ min(d_A, d_B)` | `FTQCLean/FT/HGPSurgery.lean` (ancilla patch `k = 1`, restricted kernel and `X`-distance done; `Z`-distance lower bound, merged patch, dressed distance open) | `CSSCode.hgp`, `Stabilizer/Subsystem.lean` | M | 7 |
+| 9 | Greedy decoders, confinement, single-shot preparation | 2308.08648 SI §II; 2407.18490 App. D | An `(s,c)`-greedy decoder gives `(s,1/c)`-confinement; soundness gives single-shot preparation with `q = ½ min(t, d_SS)` | `FTQCLean/FT/Decoding/Greedy.lean` (done) | `IsSound`, the Campbell single-shot repair | S | — |
+| 10 | Logical action of grid Pauli product measurements | 2407.18490 §III | The horizontal PPM gadget on HGP measures the products `∏_{j∈E} X̄_{ij}` for `k₁` rows in parallel; GPPMs measure grid products | `FTQCLean/Stabilizer/HGPHorizontalPPM.lean` (horizontal PPM logical action done; GPPMs open) | units 7, 8 | M | 7, 8 |
 | 11 | Frame variables | 2406.17653 SI §B | For a stabilizer circuit with random-outcome initializations, the frame variables (`g_s`, `g_l`) parametrize equally likely outcome patterns; adding a frame variable leaves the output distribution unchanged | `FTQCLean/FT/AFTFrame.lean` | `IsStateDeterministic`, `recordShift_eq_sum_pauliFlipVec` | M | — |
 | 12 | Distance property for transversal CSS circuits | 2406.17653 SI Lemma *transversal*, *trivial action* Case 1 | For a non-adaptive circuit of `TransversalCSSLayer`s with Pauli initialization, every logical fault set `f` of its detector model satisfies `d ≤ t·|f|`, discharging `AFTModel.dist_spread` | `FTQCLean/FT/AFTTransversalSpread.lean` | `weight_toPauliAutList_le`, `card_blockSupport_toPauliAutList_le`, `AFTModel` | L | 3 |
 | 13 | Consistency step | 2406.17653 SI §C; 2505.13587 Lemma 1 | Solvability of `(Λ g_l)_{1..j−1} = b`, and the reliable-product basis (full-rank `V` whose columns are deterministic or independent uniform) | `FTQCLean/FT/AFTConsistency.lean` | `backPropSymp` | M | 11 |
 | 14 | Non-adaptive AFT theorem with TVD conclusion | 2406.17653 SI Thm 10 (restricted) | For non-adaptive transversal CSS Clifford circuits with Pauli inputs, the decoded output distribution is within `C (p/p₀)^{⌈d/t⌉/2}` in total variation of the ideal one; surface-code instance | `FTQCLean/FT/AFTCircuit.lean` | `zhou_si_theorem_10`, units 11–13 | L | 11, 12, 13 |
 | 15 | Fold-transversal H and S on the surface code | 2406.17653 Def. surface-code realization | Fold-transversal S and H-with-reflection implement logical S and H on `surfaceCode m`, with spread `t = 2` | `FTQCLean/FT/AFTFold.lean` (logical action and spread modulo phases done; joint two-sector `dist_spread` open) | `surfaceCode`, `transversalS`, `toPauliAut` | L | — |
 | 16 | Adaptive AFT with feed-forward and `|T⟩` inputs | 2406.17653 SI Thm 10 (full) | Coupling version of unit 14 for adaptive circuits with perfectly encoded magic inputs and noise independent of logical randomness | `FTQCLean/FT/AFTAdaptive.lean` | unit 14 | L | 14, 15 |
-| 17 | Small follow-up statements | 2404.19005; 2601.20927; 2610.10731 | Collision probability `3·2^{−n} − 2^{−2n+1}` of random degree-2 IQP; permutation automorphisms of a CSS code act as CNOT circuits; `(1+g)c′ = u` solvable iff `N_g u = 0` in `F₂[G]` | separate files under `FTQCLean/FT/` and `FTQCLean/Codes/` | — | S each | — |
+| 17 | Small follow-up statements | 2404.19005; 2601.20927; 2610.10731 | Collision probability `3·2^{−n} − 2^{−2n+1}` of random degree-2 IQP; permutation automorphisms of a CSS code act as CNOT circuits; `(1+g)c′ = u` solvable iff `N_g u = 0` in `F₂[G]` | separate files under `FTQCLean/FT/` and `FTQCLean/Codes/` (`(1+g)c′ = u` done in `Codes/GroupAlgebraNorm.lean`; IQP collision probability and CSS permutation automorphisms open) | — | S each | — |

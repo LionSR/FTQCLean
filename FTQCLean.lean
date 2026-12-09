@@ -77,7 +77,9 @@ import FTQCLean.Codes.Classical.Hamming743
 import FTQCLean.Codes.Classical.HammingGF4
 import FTQCLean.Codes.Classical.Rate
 import FTQCLean.Codes.Classical.Small
+import FTQCLean.Codes.GroupAlgebraNorm
 import FTQCLean.Codes.Quantum.BH49
+import FTQCLean.Codes.Quantum.BH49Enumerator
 import FTQCLean.Codes.Quantum.BinaryHamming
 import FTQCLean.Codes.Quantum.BoundedSurfaceCodes
 import FTQCLean.Codes.Quantum.BravyiHaahOutputErrors
@@ -93,6 +95,7 @@ import FTQCLean.Codes.Quantum.DistillationHilbert
 import FTQCLean.Codes.Quantum.FiveQubitFacts
 import FTQCLean.Codes.Quantum.GHZ
 import FTQCLean.Codes.Quantum.HammingFamily
+import FTQCLean.Codes.Quantum.KleinQuartic
 import FTQCLean.Codes.Quantum.KnillC4C6
 import FTQCLean.Codes.Quantum.MagicFactories
 import FTQCLean.Codes.Quantum.MagicPolytope
@@ -201,6 +204,7 @@ import FTQCLean.Codes.Quantum.TransversalCCZ
 import FTQCLean.Codes.Quantum.TransversalCliffords
 import FTQCLean.Codes.Quantum.TransversalInstances
 import FTQCLean.Codes.Quantum.Triorthogonal
+import FTQCLean.Codes.Quantum.TriorthogonalClifford
 import FTQCLean.Codes.Quantum.TwistedToric
 import FTQCLean.Codes.Quantum.TwistedToricBundle
 import FTQCLean.Crypto.AccessStructure
@@ -218,6 +222,8 @@ import FTQCLean.FT.AFTCircuit
 import FTQCLean.FT.AFTConsistency
 import FTQCLean.FT.AFTFold
 import FTQCLean.FT.AFTFrame
+import FTQCLean.FT.AFTStabRecord
+import FTQCLean.FT.AFTStageModels
 import FTQCLean.FT.AFTStages
 import FTQCLean.FT.AFTTransversalSpread
 import FTQCLean.FT.AharonovBenOr.AlphabetBasis
@@ -474,6 +480,7 @@ import FTQCLean.FT.GeneralCode.Gadgets
 import FTQCLean.FT.GeneralCode.MultiBlock
 import FTQCLean.FT.GeneralCode.Protocol
 import FTQCLean.FT.GenericThreshold
+import FTQCLean.FT.HGPSurgery
 import FTQCLean.FT.HarrowNielsen
 import FTQCLean.FT.HierarchyTeleportation
 import FTQCLean.FT.HilbertCatMeasurement
@@ -748,8 +755,11 @@ import FTQCLean.FT.Tower.Reflect.Cert
 import FTQCLean.FT.Tower.Reflect.Iso
 import FTQCLean.FT.Tower.Reflect.Num
 import FTQCLean.FT.Tower.Reflect.Tableau
+import FTQCLean.FT.Tower.Register.Circuit
+import FTQCLean.FT.Tower.Register.Compile
 import FTQCLean.FT.Tower.Repetition
 import FTQCLean.FT.Tower.SigCheck
+import FTQCLean.FT.Tower.SigSweep
 import FTQCLean.FT.Tower.SingleFault
 import FTQCLean.FT.Tower.Steane
 import FTQCLean.FT.Tower.Steane.Cert
@@ -935,6 +945,7 @@ import FTQCLean.Stabilizer.GraphState
 import FTQCLean.Stabilizer.HGP
 import FTQCLean.Stabilizer.HGPDecoder
 import FTQCLean.Stabilizer.HGPHomomorphism
+import FTQCLean.Stabilizer.HGPHorizontalPPM
 import FTQCLean.Stabilizer.HGPLogicalBasis
 import FTQCLean.Stabilizer.HGPParameters
 import FTQCLean.Stabilizer.HGPTannerGraph
