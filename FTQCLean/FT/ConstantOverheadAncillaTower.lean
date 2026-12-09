@@ -27,21 +27,25 @@ subspace `graphStab H S (Lc k)` of the Pauli-frame correction `Lc k` of the gate
   variables and raised to larger rates and failure bounds.
 * `CircuitMemory.IsSSFSector.gateChain_fails_le_of_steaneTower`: the chain with ancillas from the
   Steane tower.
-* `CSSCode.hgp_composed_tv_le_of_steaneTower`: the composition on `hgp H₁ H₂` under circuit
-  noise with ancillas from the Steane tower.
+* `CSSCode.hgp_composed_tv_le_of_steaneTower`: the run on `hgp H₁ H₂` under circuit noise with
+  ancillas from the Steane tower and a final transversal readout, in total variation.
 
 ## What remains a hypothesis
 
 The certificates of the tower (fault tolerance of the Steane gadgets, the decoding gadget, the
 record certificates) are discharged. The hypotheses left are: those of the chain itself (the
-memory stages, `hideal` that the ideal outcomes have zero syndrome, `hstages` that the protocol
-is ideal when no stage fails, the noise and rate hypotheses); the circuit hypotheses on each
+memory stages, `hideal` that the ideal outcomes have zero syndrome, the noise and rate
+hypotheses) and of its final readout (`hfin` that the ideal final string has zero syndrome, the
+law of the readout flips, a logical readout vanishing on the stabilizers); the circuit
+hypotheses on each
 preparation `X k` (well formed, every output qubit acted on and never measured) and its
 hypothesis `h0` at level `0` (all four discharged for the encoded Bell pair of any CSS code, in
 particular of `hgp H₁ H₂`, by the preparation `cssBell` of `FT/Tower/CSSBell.lean`); the
 probabilistic hypotheses of the tower (faults admissible on their locations,
 records of zero probability excluded, a local stochastic fault set of rate `p` with
-`levelRatio 1 p ≤ 1/2` and `40 p ≤ memResRate D k₀`); and three identifications, stated as
+`levelRatio 1 p ≤ 1/2` and `40 p ≤ memResRate D k₀`: the fault paths `Φ k`, faults `F k` and
+records `s k` are arbitrary functions of the sample, and their law `hΦ` is a hypothesis, not
+derived from the circuit noise of the extraction rounds); and three identifications, stated as
 equations: the correction `γ.corr k` of the chain is the linear correction `Lc k`, the ancilla
 residual `γ.anc k ω` is the `Z` sector of the residual of the tower at the fault path of `ω`, and
 the ancilla region `γ.ancReg k ω` is the bad region of the unencoding gadget of the tower.
@@ -208,8 +212,10 @@ Section 6, lines 441–502; FGL `1808.03821`, Lemma 5 and the proof of Theorem 1
 (Lc k)` for linear corrections `Lc k` preserving `C_Z` (`Lc k = id` for the encoded Bell pair),
 its pairing hypothesis discharged by `isPairStab_graphStab`, and its ancilla hypothesis by the
 Steane tower (`GateChain.ancillaQuality_of_steaneTower`) on the joint law of the memory faults
-and the extra variable, for `40 p ≤ memResRate D k₀`. The output is within total variation
-`∑_{k < N} (T ε + [k ∈ gate] (|X k| p · levelRatio 1 p ^ (2 ^ n k - 1) + ε))` of ideal.
+and the extra variable, for `40 p ≤ memResRate D k₀`. The law of the logical outcome of the run
+from a perfect block, read out transversally after `N` stages, is within total variation
+`∑_{k < N} (T ε + [k ∈ gate] (|X k| p · levelRatio 1 p ^ (2 ^ n k - 1) + ε)) + ε` of the law of
+the logical readout of the ideal final string.
 
 This is the general statement, for arbitrary preparations `X k` and corrections `Lc k`, from
 which `CSSCode.hgp_composed_tv_le_of_cssBellTower` (`FT/Tower/CSSBellTower.lean`) is derived for
@@ -265,23 +271,26 @@ theorem hgp_composed_tv_le_of_steaneTower {H₁ : Matrix r₁ n₁ F2} {H₂ : M
       (steaneUnenc.frLev (X k) decTrX decTrZ (n k)) (F k ω) (s k ω)))
     (hreg : ∀ k ∈ γ.gate, ∀ ω,
       γ.ancReg k ω = (steaneUnenc.unencodeGadget 1 (X k) (n k)).region (Φ k ω))
-    {Out' : Type*} [Fintype Out']
-    {run : Finset (Σ _ : Fin N, Bit ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) T) × Ξ →
-      OptionOutLaw Out'}
-    {ideal : Out' → ℝ}
-    (hstages : ∀ ω, ¬ γ.onStages.Fails (hgpHX H₁ H₂) (hgpFlips H₁ H₂)
-      (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d (CSSCode.hgp H₁ H₂).C_Z
-      (fun k ↦ graphStab (hgpHX H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z (Lc k)) N ω →
-      run ω = liftIdeal ideal)
-    (hrun : ∀ ω, IsProbDist (run ω)) (hideal' : IsProbDist ideal) :
-    tvDist (fun x ↦ ∑ ω, inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) ω.1 * ν ω.1 ω.2 *
-        run ω x) (liftIdeal ideal) ≤
+    {K : Type*} [Fintype K] [DecidableEq K]
+    (ρ : GateChain.Readout (Finset (Σ _ : Fin N, Bit ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) T) × Ξ)
+      ((n₁ × n₂) ⊕ (r₁ × r₂)) K)
+    (hℓ : ∀ s ∈ (CSSCode.hgp H₁ H₂).C_Z, ρ.logical s = 0)
+    (hfin : ∀ ω, hgpHX H₁ H₂ *ᵥ ρ.final ω = 0) (hm : ∀ ω q, ρ.flip ω q ≠ 0 → q ∈ ρ.flipReg ω)
+    (hflip : IsLocalStochasticSet
+      (fun ω ↦ inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) ω.1 * ν ω.1 ω.2) ρ.flipReg
+      (memResRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂))) :
+    tvDist (fun x ↦ ∑ ω with γ.onStages.outcome (hgpHX H₁ H₂) (hgpFlips H₁ H₂)
+          (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d ρ N ω = x,
+          inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) ω.1 * ν ω.1 ω.2)
+        (fun x ↦ ∑ ω with ρ.logical (ρ.final ω) = x,
+          inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) ω.1 * ν ω.1 ω.2) ≤
       ∑ k ∈ range N, (T * memPeierls (Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂)))
           (hgpDeg Δ₁ Δ₂ w₁ w₂) d +
         if k ∈ γ.gate then
           Fintype.card (X k).circ.Loc * (p * steane.levelRatio 1 p ^ (2 ^ n k - 1)) +
             memPeierls (Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂))) (hgpDeg Δ₁ Δ₂ w₁ w₂) d
-        else 0) := by
+        else 0) +
+        memPeierls (Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂))) (hgpDeg Δ₁ Δ₂ w₁ w₂) d := by
   have hI0 : ∀ E, 0 ≤ inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) E := fun E ↦
     sum_nonneg fun Φ _ ↦ sum_nonneg fun x _ ↦ by
       split_ifs
@@ -293,6 +302,6 @@ theorem hgp_composed_tv_le_of_steaneTower {H₁ : Matrix r₁ n₁ F2} {H₂ : M
   exact hgp_composed_tv_le_of_gates hL hw₁ hw₂ hw₁0 hd1 hdm τ hw hκ0 hκ1 hp0 hr0 hr hKp hν0
     hν1 γ hideal (fun k hk ↦ by rw [hcorr k hk]; exact isPairStab_graphStab (hLc k hk)) _
     (γ.ancillaQuality_of_steaneTower hW0 Lc X n hX hXout hmeas h0 Φ F s hadm hs0 hp0 hΦ hc hb
-      hanc hreg) hstages hrun hideal'
+      hanc hreg) ρ hℓ hfin hm hflip
 
 end CSSCode

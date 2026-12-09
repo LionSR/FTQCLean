@@ -662,7 +662,12 @@ core and changes nothing in it.
   `CSSCode.hgp_composed_tv_le_of_cssBellTower`, derived from the general statement, the
   composition on `hgp H₁ H₂` with the ancillas `cssBell (hgp H₁ H₂)` and the identity correction,
   stated on the primitive data of the chain, without the circuit hypotheses, `h0` and the three
-  identifications.
+  identifications. The fault paths, faults and records of the towers are arbitrary functions of
+  the sample, with their fault laws as the hypothesis `hΦ` (not derived from the circuit noise);
+  the chain starts from a perfect block (`init = 0`, `initReg = ∅`); the conclusion is the
+  coupling bound of `FT/ConstantOverheadChainRun.lean` between the law of the logical outcome of
+  the run, with a final transversal readout, and the law of the ideal logical outcome (ideal
+  outcome strings as data of zero syndrome, the law of the readout flips a hypothesis).
 
 ## Circuit types: one semantics, canonical middle layers
 

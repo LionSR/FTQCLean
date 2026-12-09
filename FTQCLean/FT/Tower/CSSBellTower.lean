@@ -9,17 +9,19 @@ import FTQCLean.FT.Tower.CSSBell
 /-!
 # Encoded Bell pairs of CSS codes from the Steane unencoding tower
 
-The composition on quantum expander codes under circuit noise with ancillas from the Steane
-unencoding tower (`CSSCode.hgp_composed_tv_le_of_steaneTower`) is stated for an arbitrary chain
-of stages and arbitrary preparations `X k`. It takes as hypotheses that every preparation is
-well formed, acts on and never measures its outputs, and satisfies the hypothesis `h0` at
-level `0`, and it identifies the ancilla residual, the ancilla region and the correction of the
-chain with those of the tower. For the teleported gates whose ancilla is the encoded Bell pair
-(Gottesman, `arXiv:1310.2984v3`, Section 6, lines 441–449, with the identity correction), all of
-these are discharged here: the preparation is `cssBell C` of `FTQCLean/FT/Tower/CSSBell.lean`,
-built for every CSS code `C` (the circuit is our choice), and the chain `cssBellChain` is built
-from the tower, so that its ancilla residual, its ancilla region and its correction are those of
-the tower by definition.
+The run of a chain of stages on quantum expander codes under circuit noise with ancillas from
+the Steane unencoding tower and a final readout (`CSSCode.hgp_composed_tv_le_of_steaneTower`) is
+stated for an arbitrary chain of stages and arbitrary preparations `X k`. It takes as hypotheses
+that every preparation is well formed, acts on and never measures its outputs, and satisfies the
+hypothesis `h0` at level `0`, and three equations identifying the ancilla residual, the ancilla
+region and the correction of the chain with those of the tower. For the teleported gates whose
+ancilla is the encoded Bell pair (Gottesman, `arXiv:1310.2984v3`, Section 6, lines 441–449,
+with the identity correction), all of these are discharged here: the preparation is `cssBell C`
+of `FTQCLean/FT/Tower/CSSBell.lean`, built for every CSS code `C` (the circuit is our choice),
+and the chain `cssBellChain` is built from the tower, so that its ancilla residual, its ancilla
+region and its correction are those of the tower by definition. What is not discharged is the
+law of the tower faults (the hypothesis `hΦ`), the law of the final readout flips, and the ideal
+outcome strings, which are data of zero syndrome.
 
 ## Main statements
 
@@ -28,14 +30,18 @@ the tower by definition.
   graph subspace of the identity, of the gate teleportation, and that subspace is a pair
   stabilizer of the identity correction.
 * `cssBellChain`: the chain of stages whose gates are fed with these encoded Bell pairs.
-* `CSSCode.hgp_composed_tv_le_of_cssBellTower`: the composition on `hgp H₁ H₂` with the encoded
-  Bell pairs of `hgp H₁ H₂` as ancillas, stated on the primitive data of the chain (the stages
+* `CSSCode.hgp_composed_tv_le_of_cssBellTower`: the run on `hgp H₁ H₂` from a perfect block,
+  with the encoded Bell pairs of `hgp H₁ H₂` as ancillas and a final transversal readout, in total
+  variation from the ideal logical outcome, stated on the primitive data of the chain (the stages
   followed by a gate, the ideal outcome strings, the levels, and the fault paths, faults and
   records of each tower), without the circuit hypotheses, `h0` and the identifications.
 
-**Scope restriction (identity correction):** every gate stage uses the encoded Bell pair, so the
-Pauli-frame correction of every gate is the identity; teleported gates with another correction
-need another ancilla (`docs/paper-gaps/gottesman_unencoding.tex`).
+**Scope restriction (identity correction; tower fault laws):** every gate stage uses the encoded
+Bell pair, so the Pauli-frame correction of every gate is the identity; teleported gates with
+another correction need another ancilla. The fault paths, faults and records of the towers are
+arbitrary functions of the sample, and their law (`hΦ`, local stochastic of rate `p` on the
+joint law) is a hypothesis, not derived from the circuit noise of the extraction rounds
+(`docs/paper-gaps/gottesman_unencoding.tex`).
 -/
 
 open Finset Matrix
@@ -117,14 +123,17 @@ encoded Bell pairs of the hypergraph product code as ancillas** (Gottesman `1310
 Sections 5 to 7, the ancillas of Section 6, lines 441–502; FGL `1808.03821`, Lemma 5 and the
 proof of Theorem 1). The specialization of the general statement
 `CSSCode.hgp_composed_tv_le_of_steaneTower` to the chain `cssBellChain` on the stages of the
-sample `ω = (E, ξ)` (bits `stageBitsAt E k`, from a fresh block), whose every ancilla is prepared
+sample `ω = (E, ξ)` (bits `stageBitsAt E k`, from a perfect block), whose every ancilla is prepared
 by `cssBell (hgp H₁ H₂)` (our choice of circuit) and unencoded at level `n k` of the Steane
 tower, with the identity correction. The circuit hypotheses are `cssBell_wellFormed`,
 `cssBell_out_mem` and `cssBell_not_isMeas`, `h0` is `cssBell_h0` with
 `hgpHX_mulVec_eq_zero_of_mem_dual`, and the identifications of the ancilla residual, the
-ancilla region and the correction hold by definition of `cssBellChain`.
+ancilla region and the correction hold by definition of `cssBellChain`. The law of the logical
+outcome of the run, read out transversally after `N` stages, is within total variation
+`∑_{k < N} (T ε + [k ∈ gate] (|cssBell| p · levelRatio 1 p ^ (2 ^ n k - 1) + ε)) + ε` of the law
+of the logical readout of the ideal final string.
 
-**Scope restriction (identity correction):** see the module docstring. -/
+**Scope restriction (identity correction; tower fault laws):** see the module docstring. -/
 theorem hgp_composed_tv_le_of_cssBellTower {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2}
     {Δ₁ Δ₂ m₁ m₂ : ℕ} {δ₁ δ₂ : ℝ} (hL : IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ₁ δ₂) {w₁ w₂ : ℕ}
     (hw₁ : H₁.RowWeightLe w₁) (hw₂ : H₂.ColWeightLe w₂) (hw₁0 : 1 ≤ w₁) {d : ℕ} (hd1 : 1 ≤ d)
@@ -159,25 +168,28 @@ theorem hgp_composed_tv_le_of_cssBellTower {H₁ : Matrix r₁ n₁ F2} {H₂ : 
       (fun ω ↦ inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) ω.1 * ν ω.1 ω.2) (Φ k) p)
     (hc : steane.levelRatio 1 p ≤ 1 / 2)
     (hb : 40 * p ≤ memResRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂))
-    {Out' : Type*} [Fintype Out']
-    {run : Finset (Σ _ : Fin N, Bit ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) T) × Ξ →
-      OptionOutLaw Out'}
-    {ideal : Out' → ℝ}
-    (hstages : ∀ ω, ¬ (cssBellChain (CSSCode.hgp H₁ H₂) (fun ω k ↦ stageBitsAt ω.1 k) gate
-      idealOut (fun _ ↦ 0) (fun _ ↦ ∅) n Φ F s).Fails (hgpHX H₁ H₂) (hgpFlips H₁ H₂)
-      (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d (CSSCode.hgp H₁ H₂).C_Z
-      (fun _ ↦ graphStab (hgpHX H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z LinearMap.id) N ω →
-      run ω = liftIdeal ideal)
-    (hrun : ∀ ω, IsProbDist (run ω)) (hideal' : IsProbDist ideal) :
-    tvDist (fun x ↦ ∑ ω, inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) ω.1 * ν ω.1 ω.2 *
-        run ω x) (liftIdeal ideal) ≤
+    {K : Type*} [Fintype K] [DecidableEq K]
+    (ρ : GateChain.Readout (Finset (Σ _ : Fin N, Bit ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) T) × Ξ)
+      ((n₁ × n₂) ⊕ (r₁ × r₂)) K)
+    (hℓ : ∀ s ∈ (CSSCode.hgp H₁ H₂).C_Z, ρ.logical s = 0)
+    (hfin : ∀ ω, hgpHX H₁ H₂ *ᵥ ρ.final ω = 0) (hm : ∀ ω q, ρ.flip ω q ≠ 0 → q ∈ ρ.flipReg ω)
+    (hflip : IsLocalStochasticSet
+      (fun ω ↦ inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) ω.1 * ν ω.1 ω.2) ρ.flipReg
+      (memResRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂))) :
+    tvDist (fun x ↦ ∑ ω with (cssBellChain (CSSCode.hgp H₁ H₂) (fun ω k ↦ stageBitsAt ω.1 k)
+          gate idealOut (fun _ ↦ 0) (fun _ ↦ ∅) n Φ F s).outcome (hgpHX H₁ H₂) (hgpFlips H₁ H₂)
+          (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d ρ N ω = x,
+          inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) ω.1 * ν ω.1 ω.2)
+        (fun x ↦ ∑ ω with ρ.logical (ρ.final ω) = x,
+          inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) ω.1 * ν ω.1 ω.2) ≤
       ∑ k ∈ range N, (T * memPeierls (Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂)))
           (hgpDeg Δ₁ Δ₂ w₁ w₂) d +
         if k ∈ gate then
           Fintype.card (cssBell (CSSCode.hgp H₁ H₂)).circ.Loc *
               (p * steane.levelRatio 1 p ^ (2 ^ n k - 1)) +
             memPeierls (Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂))) (hgpDeg Δ₁ Δ₂ w₁ w₂) d
-        else 0) :=
+        else 0) +
+        memPeierls (Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂))) (hgpDeg Δ₁ Δ₂ w₁ w₂) d :=
   hgp_composed_tv_le_of_steaneTower hL hw₁ hw₂ hw₁0 hd1 hdm τ hw hκ0 hκ1 hp0 hr0 hr hKp hν0 hν1
     (cssBellChain (CSSCode.hgp H₁ H₂) (fun ω k ↦ stageBitsAt ω.1 k) gate idealOut (fun _ ↦ 0)
       (fun _ ↦ ∅) n Φ F s)
@@ -185,6 +197,6 @@ theorem hgp_composed_tv_le_of_cssBellTower {H₁ : Matrix r₁ n₁ F2} {H₂ : 
     (fun _ ↦ cssBell (CSSCode.hgp H₁ H₂)) n (fun _ _ ↦ cssBell_wellFormed _)
     (fun _ _ ↦ cssBell_out_mem _) (fun _ _ ↦ cssBell_not_isMeas _)
     (fun _ _ ↦ cssBell_h0 _ (hgpHX_mulVec_eq_zero_of_mem_dual H₁ H₂)) Φ F s hadm hs0 hΦ hc hb
-    (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) hstages hrun hideal'
+    (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) ρ hℓ hfin hm hflip
 
 end CSSCode

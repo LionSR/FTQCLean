@@ -32,8 +32,9 @@ rate `p` for every `E`, is a special case (`isLocalStochastic_marginal`).
 * `SmallSetFlip.isLocalStochasticSet_snd`, `SmallSetFlip.isLocalStochastic_marginal`: the fault
   set `ξ` of the ancilla preparations is local stochastic on the joint space when its marginal is.
 * `CSSCode.hgp_composed_tv_le_of_unencode`: the composition with small-set-flip memory and
-  teleported gates on `hgp H₁ H₂` under circuit noise, with unencoded ancillas, within total
-  variation `∑_{k < N} (T ε + [k ∈ gate] (η k + ε))` of ideal.
+  teleported gates on `hgp H₁ H₂` under circuit noise, with unencoded ancillas, followed by a
+  transversal readout: the law of the logical outcome is within total variation
+  `∑_{k < N} (T ε + [k ∈ gate] (η k + ε)) + ε` of the law of the ideal logical outcome.
 
 **Scope restriction (unencoding interface; FGL single-shot constants; one sector per
 circuit):** the concatenated computation and its unencoding are not constructed. What is assumed
@@ -46,9 +47,11 @@ element of a subspace `Sp k` that matches the correction of the gate (`IsPairSta
 constants of the memory stages are those of BE-17 in
 `docs/paper-gaps/breuckmann_eberhardt_errata.tex` (threshold depending on the cluster radius
 `d`, failure not decaying with the block length). As in `CSSCode.hgp_composed_tv_le_of_gates`,
-the protocol acts on one sector, the ideal outcomes are assumed to have zero syndrome, and the
+the run acts on one sector from a perfect block, the ideal gate and final outcome strings are
+data assumed to have zero syndrome, the law of the final readout flips is a hypothesis, and the
 logical action of the gates enters only through `IsPairStab`, with the one-sector restriction
-recorded in `FT/ConstantOverheadGate.lean`.
+recorded in `FT/ConstantOverheadGate.lean` and the frame-level restriction recorded in
+`FT/ConstantOverheadChainRun.lean`.
 -/
 
 open Finset Matrix
@@ -122,9 +125,10 @@ If at every gate stage `k`
   the correction of the gate (`IsPairStab`; Gottesman `1310.2984v3`, Section 6, lines
   441–449);
 
-and the protocol produces the ideal output whenever no stage of the chain fails, then its output
-is within total variation `∑_{k < N} (T ε + [k ∈ gate] (η k + ε))` of ideal,
-`ε = n / (e D) · (1/2)^d / (1 - 1/2)`.
+and the block is read out transversally after the `N` stages (`ρ`, as in
+`CSSCode.hgp_composed_tv_le_of_gates`), then the law of the logical outcome of the run from a
+perfect block is within total variation `∑_{k < N} (T ε + [k ∈ gate] (η k + ε)) + ε` of the law
+of the logical readout of the ideal final string, `ε = n / (e D) · (1/2)^d / (1 - 1/2)`.
 
 **Scope restriction (unencoding interface; FGL single-shot constants; one sector per
 circuit):** see the module docstring. -/
@@ -162,21 +166,26 @@ theorem hgp_composed_tv_le_of_unencode {H₁ : Matrix r₁ n₁ F2} {H₂ : Matr
     (hsupp : ∀ k ∈ γ.gate, ∀ ω, ¬ fail k ω → IsSupportedMod (Sp k) (γ.anc k ω) (γ.ancReg k ω))
     (hη : ∀ k ∈ γ.gate, ∑ ω with fail k ω,
       inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) ω.1 * ν ω.1 ω.2 ≤ η k)
-    {Out : Type*} [Fintype Out]
-    {run : Finset (Σ _ : Fin N, Bit ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) T) × Finset Λ →
-      OptionOutLaw Out}
-    {ideal : Out → ℝ}
-    (hstages : ∀ ω, ¬ γ.onStages.Fails (hgpHX H₁ H₂) (hgpFlips H₁ H₂)
-      (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d (CSSCode.hgp H₁ H₂).C_Z Sp N ω →
-      run ω = liftIdeal ideal)
-    (hrun : ∀ ω, IsProbDist (run ω)) (hideal' : IsProbDist ideal) :
-    tvDist (fun x ↦ ∑ ω, inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) ω.1 * ν ω.1 ω.2 *
-        run ω x) (liftIdeal ideal) ≤
+    {K : Type*} [Fintype K] [DecidableEq K]
+    (ρ : GateChain.Readout
+      (Finset (Σ _ : Fin N, Bit ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) T) × Finset Λ)
+      ((n₁ × n₂) ⊕ (r₁ × r₂)) K)
+    (hℓ : ∀ s ∈ (CSSCode.hgp H₁ H₂).C_Z, ρ.logical s = 0)
+    (hfin : ∀ ω, hgpHX H₁ H₂ *ᵥ ρ.final ω = 0) (hm : ∀ ω q, ρ.flip ω q ≠ 0 → q ∈ ρ.flipReg ω)
+    (hflip : IsLocalStochasticSet
+      (fun ω ↦ inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) ω.1 * ν ω.1 ω.2) ρ.flipReg
+      (memResRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂))) :
+    tvDist (fun x ↦ ∑ ω with γ.onStages.outcome (hgpHX H₁ H₂) (hgpFlips H₁ H₂)
+          (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d ρ N ω = x,
+          inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) ω.1 * ν ω.1 ω.2)
+        (fun x ↦ ∑ ω with ρ.logical (ρ.final ω) = x,
+          inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) ω.1 * ν ω.1 ω.2) ≤
       ∑ k ∈ range N, (T * memPeierls (Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂)))
           (hgpDeg Δ₁ Δ₂ w₁ w₂) d +
         if k ∈ γ.gate then
           η k + memPeierls (Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂))) (hgpDeg Δ₁ Δ₂ w₁ w₂) d
-        else 0) := by
+        else 0) +
+        memPeierls (Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂))) (hgpDeg Δ₁ Δ₂ w₁ w₂) d := by
   have hI0 : ∀ E, 0 ≤ inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) E := fun E ↦
     sum_nonneg fun Φ _ ↦ sum_nonneg fun x _ ↦ by
       split_ifs
@@ -188,6 +197,6 @@ theorem hgp_composed_tv_le_of_unencode {H₁ : Matrix r₁ n₁ F2} {H₂ : Matr
   have hanc := γ.ancillaQuality_of_unencode hW0 U Prod.snd fail
     η hp0 hc hcb (isLocalStochasticSet_snd hμ) henum hreg hsupp hη
   exact hgp_composed_tv_le_of_gates hL hw₁ hw₂ hw₁0 hd1 hdm τ hw hκ0 hκ1 hp0 hr0 hr hKp hν0
-    hν1 γ hideal hSp η hanc hstages hrun hideal'
+    hν1 γ hideal hSp η hanc ρ hℓ hfin hm hflip
 
 end CSSCode

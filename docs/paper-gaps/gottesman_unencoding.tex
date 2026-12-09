@@ -254,7 +254,12 @@ correction is the identity, so the three identifications hold by definition.
 composition on $\mathrm{hgp}(H_1,H_2)$ with these preparations as ancillas and the identity
 correction, stated on the primitive data of the chain (the stages followed by a gate, the ideal
 outcome strings, and the levels, fault paths, faults and records of the towers): the circuit
-hypotheses, $h_0$ and the three identifications are discharged.
+hypotheses, $h_0$ and the three identifications are discharged. The fault paths, faults and
+records of the towers are arbitrary functions of the sample, and their fault laws are a
+hypothesis (local stochastic of rate $p$ on the joint law), not derived from the circuit noise of
+the extraction rounds; the chain starts from a perfect block; and the conclusion compares, by a
+coupling, the law of the logical outcome of the run followed by a transversal readout with the
+law of the ideal logical outcome (section \emph{The run of the chain}).
 
 \paragraph{The Steane instance.} The certificates of a decoding gadget reduce to finite checks:
 \leanid{Gadgets.Unenc.IsDecoding.of_checks} derives the correction clauses from the fault-free
@@ -275,6 +280,38 @@ Steane tower with every certificate discharged: its remaining hypotheses are tho
 circuit (well formed, outputs acted on and never measured, and the hypothesis at level $0$) and
 the probabilistic ones.
 
+\section{The run of the chain}
+
+Gottesman's Main Theorem (lines 139--154) bounds the total variation distance between the output
+of the encoded circuit and the ideal output, and Section~6 (lines 441--502) ends every logical
+block with a transversal measurement whose outcomes are decoded classically. The library runs the
+chain of memory and teleported-gate stages at the level of Pauli frames in one sector and appends
+that readout: the outcome string is the ideal final string plus the residual after the last stage
+plus the readout flips, corrected by small-set-flip on its classically computed syndrome and read
+by a linear logical readout vanishing on the stabilizers
+(\leanid{CircuitMemory.GateChain.outcome}). If the chain has not failed and the last region
+together with the readout flips is sparse, the logical outcome is the logical readout of the
+ideal final string (\leanid{CircuitMemory.IsSSFSector.outcome_eq_of_not_fails}); by the coupling
+bound (\leanid{ComposableFT.tvDist_map_le_of_agree}) the two laws are within total variation the
+failure probability of the chain plus one more Peierls bound for the readout
+(\leanid{CircuitMemory.IsSSFSector.gateChain_outcome_tv_le}). The statements on
+$\mathrm{hgp}(H_1,H_2)$ (\leanid{CSSCode.hgp_gateChain_tv_le},
+\leanid{CSSCode.hgp_composed_tv_le_of_gates}, \leanid{CSSCode.hgp_composed_tv_le_of_unencode},
+\leanid{CSSCode.hgp_composed_tv_le_of_steaneTower},
+\leanid{CSSCode.hgp_composed_tv_le_of_cssBellTower}) are in this form; they no longer take an
+output law and the hypothesis that it is ideal whenever no stage fails.
+
+\textbf{Scope restriction (frame level; initial block; one sector).} The ideal run is represented
+by its outcome strings as data (the ideal outcomes of the gates and the ideal final string), whose
+zero syndrome is a hypothesis; there is no state-level semantics of the circuit, and the
+comparison is a coupling, the actual and the ideal outcome being functions of the same sample.
+Equality of the two outcomes needs the initial residual to be supported in the initial region up
+to a stabilizer, so the circuit statements start from a perfect block: a residual logical
+$\bar Z$ on the initial block would change the outcome undetectably. The law of the final readout
+flips is a hypothesis. Only the $Z$-error sector is run; for a circuit of CSS-preserving gates
+ending in a transversal $X$-basis readout only that sector affects the outcome, which is a remark,
+not a formalized statement.
+
 \section{Elimination}
 
 The hypothesis at level $0$ for the encoded Bell pair of the hypergraph product codes is
@@ -282,7 +319,10 @@ discharged (\leanid{cssBell_h0}), and the three identifications of the ancilla d
 with the tower hold by construction of the chain (\leanid{cssBellChain},
 \leanid{CSSCode.hgp_composed_tv_le_of_cssBellTower}). What remains is the restriction to the
 identity correction: a teleported gate with another correction needs another ancilla pair, for
-which the general statements apply with its own preparation and $h_0$.
+which the general statements apply with its own preparation and $h_0$; the restrictions of the run
+of the chain (frame level, perfect initial block, one sector, the law of the tower faults and of
+the final readout flips as hypotheses); and a state-level semantics that would identify the ideal
+outcome strings with the outcomes of the ideal circuit.
 
 \begin{thebibliography}{3}
 \bibitem{G14}
