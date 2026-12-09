@@ -34,23 +34,27 @@ theorem branchOp_map_mpp_mulVec (Ps : List (Pauli ι)) (v : (ι → F2) → ℂ)
     (r : Fin (numMeas (Ps.map CircuitInstr.mpp)) → F2) :
     branchOp (Ps.map CircuitInstr.mpp) r *ᵥ v = if ∀ m, r m = 0 then v else 0 := by
   induction Ps with
-  | nil => simp [branchOp]
+  | nil =>
+    rw [ite_eq_left fun m => m.elim0]
+    exact Matrix.one_mulVec v
   | cons P Ps ih =>
-    change (branchOp (Ps.map CircuitInstr.mpp) (fun m => r m.succ) *
-      Pauli.measProj P (r 0)) *ᵥ v = _
-    have hP : Pauli.measProj P (r 0) *ᵥ v = if r 0 = 0 then v else 0 := by
+    let n := numMeas (Ps.map CircuitInstr.mpp)
+    let r' : Fin (n + 1) → F2 := r
+    change (branchOp (Ps.map CircuitInstr.mpp) (fun m => r' m.succ) *
+      Pauli.measProj P (r' 0)) *ᵥ v = if ∀ m, r' m = 0 then v else 0
+    have hP : Pauli.measProj P (r' 0) *ᵥ v = if r' 0 = 0 then v else 0 := by
       rw [Pauli.measProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec,
         toMatrix_signed_eq_smul, Matrix.smul_mulVec, hv P (List.mem_cons_self ..)]
-      rcases (show ∀ b : F2, b = 0 ∨ b = 1 by decide) (r 0) with hb | hb
-      · rw [hb, if_pos rfl]
+      rcases (show ∀ b : F2, b = 0 ∨ b = 1 by decide) (r' 0) with hb | hb
+      · rw [hb, ite_eq_left rfl]
         simp only [ZMod.val_zero, pow_zero, one_smul]
         rw [← two_smul ℂ v, smul_smul]
         norm_num
-      · rw [hb, if_neg (by decide)]
+      · rw [hb, ite_eq_right (by decide)]
         simp [show (1 : F2).val = 1 from rfl]
     rw [← Matrix.mulVec_mulVec, hP]
-    by_cases h0 : r 0 = 0
-    · rw [if_pos h0, ih (fun P hP => hv P (List.mem_cons_of_mem _ hP))]
+    by_cases h0 : r' 0 = 0
+    · rw [ite_eq_left h0, ih (fun P hP => hv P (List.mem_cons_of_mem _ hP))]
       congr 1
       apply propext
       constructor
@@ -58,7 +62,7 @@ theorem branchOp_map_mpp_mulVec (Ps : List (Pauli ι)) (v : (ι → F2) → ℂ)
         refine Fin.cases h0 (fun m => h m) m
       · intro h m
         exact h m.succ
-    · rw [if_neg h0, Matrix.mulVec_zero, if_neg (fun h => h0 (h 0))]
+    · rw [ite_eq_right h0, Matrix.mulVec_zero, ite_eq_right (fun h => h0 (h 0))]
 
 /-- The matrix of a circuit of involutions followed by the same gates in reverse order is the
 identity. -/
@@ -150,22 +154,22 @@ theorem toFlat_partnerPrep : toFlat partnerPrep = prepPaulis.map CircuitInstr.mp
   decide +kernel
 
 /-- The root measurement `X_5`. -/
-theorem toFlat_root : toFlat [MInstr.mpp (2 ^ 5) 0] = [CircuitInstr.mpp (Pauli.X 5)] := by
+theorem toFlat_root : toFlat [MInstr.mpp (2 ^ 5) 0] = [CircuitInstr.mpp (Pauli.X (5 : Fin 13))] := by
   change [CircuitInstr.mpp (maskPauli 13 (2 ^ 5) 0)] = _
   congr 3
   decide +kernel
 
 /-- `X` on the data and on the partners `1, 6, 9, 12`: the root `X_5` measured after the folding
 gates, pulled back to their input. -/
-def rootBack : Pauli (Fin 13) := xOn dataSet * (Pauli.X 1 * Pauli.X 6 * Pauli.X 9 * Pauli.X 12)
+def rootBack : Pauli (Fin 13) := xOn dataSet * (Pauli.X (1 : Fin 13) * Pauli.X 6 * Pauli.X 9 * Pauli.X 12)
 
 theorem foldCirc_apply_signed (b : F2) :
-    foldCirc.apply (Pauli.signed b rootBack) = Pauli.signed b (Pauli.X 5) := by
+    foldCirc.apply (Pauli.signed b rootBack) = Pauli.signed b (Pauli.X (5 : Fin 13)) := by
   revert b
   decide +kernel
 
 theorem measProj_root_mul (b : F2) :
-    Pauli.measProj (Pauli.X 5) b * CliffordCircuit.toMatrix foldCirc =
+    Pauli.measProj (Pauli.X (5 : Fin 13)) b * CliffordCircuit.toMatrix foldCirc =
       CliffordCircuit.toMatrix foldCirc * Pauli.measProj rootBack b := by
   simp only [Pauli.measProj, Matrix.smul_mul, Matrix.mul_smul, Matrix.add_mul, Matrix.mul_add,
     Matrix.one_mul, Matrix.mul_one, CliffordCircuit.toMatrix_mul_toMatrix, foldCirc_apply_signed]
