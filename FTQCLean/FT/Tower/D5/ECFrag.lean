@@ -96,24 +96,32 @@ def colE (i : Fin 17) : Fin 3 ↪ EQ where
 
 @[simp] theorem pEmb_inr (a : Fin 51) : pEmb (.inr a) = .inr ⟨85 + a.val, by omega⟩ := rfl
 
+/-- The qubits of the column `i`: the data qubit `i` and the qubits `i` of the two ancillas. -/
 theorem colE_apply (i : Fin 17) (a : Fin 3) :
     colE i a = ![.inl i, .inr ⟨i.val, by omega⟩, .inr ⟨68 + i.val, by omega⟩] a := rfl
 
+/-- The second qubit of a column is a qubit of the `|0̄⟩` ancilla. -/
 theorem colE_one (i : Fin 17) : colE i 1 = zEmb (.inl (0, i)) := rfl
 
+/-- The third qubit of a column is a qubit of the `|+̄⟩` ancilla. -/
 theorem colE_two (i : Fin 17) : colE i 2 = pEmb (.inl (0, i)) := rfl
 
+/-- The first qubit of a column is a data qubit. -/
 theorem colE_zero (i : Fin 17) : colE i 0 = .inl i := rfl
 
+/-- The qubits of the two preparations are disjoint. -/
 theorem zEmb_ne_pEmb (a b : Fin 1 × Fin 17 ⊕ Fin 51) : zEmb a ≠ pEmb b := by
   rcases a with ⟨_, a⟩ | a <;> rcases b with ⟨_, b⟩ | b <;> simp [Fin.ext_iff] <;> omega
 
+/-- The data qubits are not qubits of the preparation of `|0̄⟩`. -/
 theorem inl_ne_zEmb (i : Fin 17) (a : Fin 1 × Fin 17 ⊕ Fin 51) : (.inl i : EQ) ≠ zEmb a := by
   rcases a with _ | _ <;> simp
 
+/-- The data qubits are not qubits of the preparation of `|+̄⟩`. -/
 theorem inl_ne_pEmb (i : Fin 17) (a : Fin 1 × Fin 17 ⊕ Fin 51) : (.inl i : EQ) ≠ pEmb a := by
   rcases a with _ | _ <;> simp
 
+/-- Distinct columns act on disjoint qubits. -/
 theorem colE_ne_colE {i j : Fin 17} (h : i ≠ j) (a b : Fin 3) : colE i a ≠ colE j b := by
   intro e
   have h' : i.val ≠ j.val := Fin.val_ne_of_ne h
@@ -152,6 +160,7 @@ def prepOrder : List ELoc := zeroFrag.order.map .inl ++ plusFrag.order.map (.inr
 /-- The locations of the columns, column after column. -/
 def tailOrder : List ELoc := (List.finRange 17).flatMap chunk
 
+/-- The locations of the two preparations are listed once each. -/
 theorem nodup_prepOrder : prepOrder.Nodup := by
   refine List.nodup_append.2 ⟨zeroFrag.nodup.map Sum.inl_injective,
     plusFrag.nodup.map (Sum.inr_injective.comp Sum.inl_injective), ?_⟩
@@ -161,6 +170,7 @@ theorem nodup_prepOrder : prepOrder.Nodup := by
   obtain ⟨z, -, rfl⟩ := hb
   cases e
 
+/-- The locations of the columns are listed once each. -/
 theorem nodup_tailOrder : tailOrder.Nodup := by
   refine List.nodup_flatMap.2 ⟨fun i _ => (List.nodup_finRange 4).map fun _ _ h => by
     simpa [tl] using h, ?_⟩
@@ -194,6 +204,7 @@ abbrev ecFrag : Frag EQ where
     · simp only [prepOrder, tailOrder, chunk, List.mem_append, List.mem_flatMap, List.mem_map]
       exact .inr ⟨i, List.mem_finRange _, k, List.mem_finRange _, rfl⟩
 
+/-- The operations of the fragment. -/
 theorem ecFrag_op (l : ELoc) : ecFrag.op l = ecOp l := rfl
 
 /-! ### The rule -/
@@ -216,6 +227,7 @@ def synEC : (ELoc → F2) →+ (Fin 8 → F2) × (Fin 8 → F2) where
     simp only [Prod.mk_add_mk, ← mulVec_add]
     rfl
 
+/-- The decoder `D5.synDec` corrects nothing on the trivial syndrome. -/
 theorem synDec_zero : synDec 0 = 0 := by
   funext i
   revert i
@@ -232,6 +244,8 @@ def ruleEC : SynRule (ELoc → F2) ((Fin 8 → F2) × (Fin 8 → F2)) (Symp (Fin
     funext q
     rcases q with i | i <;> simp [synDec_zero]
 
+/-- The correction of the rule: the decoded syndromes of the two strings of outcomes
+(Gottesman, eq. (12.40)). -/
 theorem ruleEC_eval (ρ : ELoc → F2) :
     ruleEC.eval ρ = Symp.mk (synDec (H *ᵥ strZ ρ)) (synDec (H *ᵥ strX ρ)) := by
   simp only [SynRule.eval, ruleEC, AddMonoidHom.zero_apply, zero_add]
@@ -242,6 +256,7 @@ read on the record plus the flip of the propagated frame (the form of `CSS.Check
 def ecTrack (f : Symp (Fin 17) F2) (r : ecFrag.Loc → F2) : Symp (Fin 17) F2 :=
   restrictInl (ecFrag.outFrame (extendInl f) 0) + ruleEC.eval (r + ecFrag.flipIn (extendInl f) 0)
 
+/-- On the error-free input the tracked frame is the correction of the rule. -/
 theorem ecTrack_zero (r : ecFrag.Loc → F2) : ecTrack 0 r = ruleEC.eval r := by
   simp [ecTrack]
 
@@ -257,6 +272,7 @@ def isPrepLoc : ELoc → Bool
 preparations (Gottesman, Section 13.1 and Section 14.5.2). -/
 def ecSel (l : ecFrag.Loc) : Prop := isPrepLoc l = true
 
+/-- Whether a location is selected is decidable. -/
 instance : DecidablePred ecSel := fun l => inferInstanceAs (Decidable (isPrepLoc l = true))
 
 /-- The faults of the preparation of `|0̄⟩`, read from the faults at the selected locations. -/

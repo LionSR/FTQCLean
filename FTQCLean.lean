@@ -268,6 +268,7 @@ import FTQCLean.FT.AFTJointSurface
 import FTQCLean.FT.AFTLabelled
 import FTQCLean.FT.AFTLabelledGates
 import FTQCLean.FT.AFTMeasFlip
+import FTQCLean.FT.AFTMidBorn
 import FTQCLean.FT.AFTMidCircuit
 import FTQCLean.FT.AFTMidStages
 import FTQCLean.FT.AFTMidSurface
@@ -448,6 +449,7 @@ import FTQCLean.FT.ConstantOverheadCircuit
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.CyclePeierls
 import FTQCLean.FT.Counting.DKLPCodeMoves
+import FTQCLean.FT.Counting.DKLPEffectiveRates
 import FTQCLean.FT.Counting.DKLPGadgets
 import FTQCLean.FT.Counting.DKLPGadgetsAncilla
 import FTQCLean.FT.Counting.DKLPHashingRate
@@ -611,6 +613,7 @@ import FTQCLean.FT.LatticeSurgeryMultiProtocol
 import FTQCLean.FT.LatticeSurgeryMultiStrip
 import FTQCLean.FT.LatticeSurgerySeam
 import FTQCLean.FT.LatticeSurgerySeamFrame
+import FTQCLean.FT.LatticeSurgerySmoothMergeSplit
 import FTQCLean.FT.LatticeSurgerySmoothSeam
 import FTQCLean.FT.LatticeSurgerySmoothSplit
 import FTQCLean.FT.LatticeSurgeryXX
@@ -628,6 +631,7 @@ import FTQCLean.FT.MeasurementFree.ClassicalThreshold
 import FTQCLean.FT.MeasurementFree.LevelReduction
 import FTQCLean.FT.MeasurementFree.SteaneEC
 import FTQCLean.FT.MultiBlockTeleport
+import FTQCLean.FT.MultiCornerPatch
 import FTQCLean.FT.Noise.Amplitude
 import FTQCLean.FT.Noise.BasicModel
 import FTQCLean.FT.Noise.LocalStochastic
@@ -844,6 +848,7 @@ import FTQCLean.FT.Tower.CompileWellFormed
 import FTQCLean.FT.Tower.CosetTable
 import FTQCLean.FT.Tower.D5.Certificate
 import FTQCLean.FT.Tower.D5.CertificateE
+import FTQCLean.FT.Tower.D5.CertificateEC
 import FTQCLean.FT.Tower.D5.Code
 import FTQCLean.FT.Tower.D5.ECFT
 import FTQCLean.FT.Tower.D5.ECFrag
@@ -1103,6 +1108,7 @@ import FTQCLean.Stabilizer.BalancedProduct
 import FTQCLean.Stabilizer.BalancedProductCodes
 import FTQCLean.Stabilizer.BalancedProductDistance
 import FTQCLean.Stabilizer.BalancedProductExpansion
+import FTQCLean.Stabilizer.BalancedProductParameters
 import FTQCLean.Stabilizer.Basic
 import FTQCLean.Stabilizer.BivariateBicycle
 import FTQCLean.Stabilizer.Bounds
@@ -1118,6 +1124,7 @@ import FTQCLean.Stabilizer.ChamonCount
 import FTQCLean.Stabilizer.ChamonTransfer
 import FTQCLean.Stabilizer.CodeCounting
 import FTQCLean.Stabilizer.ColorCode
+import FTQCLean.Stabilizer.ColorCodeGrowth
 import FTQCLean.Stabilizer.ColorCodeHXY
 import FTQCLean.Stabilizer.ColorCodeHXYLogical
 import FTQCLean.Stabilizer.ConcatDecoding
@@ -1216,6 +1223,7 @@ import FTQCLean.Stabilizer.SmallSetFlipStochastic
 import FTQCLean.Stabilizer.Subsystem
 import FTQCLean.Stabilizer.Syndrome
 import FTQCLean.Stabilizer.ToricDistance
+import FTQCLean.Stabilizer.TricycleCode
 import FTQCLean.Stabilizer.XYZProduct
 import FTQCLean.Stabilizer.XYZProductRelations
 import FTQCLean.Symplectic.Basic

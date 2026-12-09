@@ -25,10 +25,14 @@ condition `4 μ₂² p̃ < 1` gives `p < 0.0373`.
   `2 μ √(max (p (1 - p)) (q (1 - q))) < 1`; in particular for `p, q < 0.0114` as printed.
 * `Toric.Spacetime.prob_logicalFailure_le_of_polygonCount_numeric`: the failure bound at
   `p, q ≤ 0.0115` from `PolygonCount` with `μ ≤ 4.684`.
+* `Toric.Spacetime.polygonCount_five`: **the count proved for `μ = 5`**, `K = (6/5) T L²`, by
+  non-backtracking walks (`card_polygons_le`); `prob_logicalFailure_le_of_polygonCount_five`:
+  the resulting threshold `p, q ≤ 0.0101` (from `p̃ < 1/100`).
 * `Toric.two_mul_mu_sqrt_lt_one_plane`: **the printed 2D threshold, derived.** For `μ ≤ 2.638`
   and `0 ≤ p ≤ 0.0373`, `2 μ √(p (1 - p)) < 1`.
 
-**Scope restriction (counting hypothesis):** `PolygonCount` is not proved; the values
+**Scope restriction (counting hypothesis):** `PolygonCount` is proved only for `μ = 5`
+(`polygonCount_five`), which gives `p, q ≤ 0.0101`; for `μ ≤ 4.684` it is not proved; the values
 `μ₃ ≈ 4.684`, `μ₂ ≈ 2.638` are numerical estimates (rigorously `μ₃ < 4.7387`, Pönitz–Tittmann),
 and only the arithmetic from the count to the printed thresholds is derived here. The 2D
 statement is the arithmetic only: no count-conditional failure bound for the plane is stated
@@ -118,6 +122,52 @@ theorem prob_logicalFailure_le_of_polygonCount_numeric {w : Finset (Location L T
         (1 - 2 * μ * Real.sqrt (max (p * (1 - p)) (q * (1 - q)))) := by
   have hr := two_mul_mu_sqrt_lt_one hμ0 hμ hp0 hp hq
   exact ⟨hr, prob_logicalFailure_le_of_polygonCount noise hL cut h v hb oh ov hμ0 hK count hr⟩
+
+open scoped Classical in
+/-- **The polygon count with `μ = 5`, proved** (DKLP §5.3, eq. (saw_3) with the elementary bound
+`n_SAP(ℓ) ≤ 2d (2d - 1)^(ℓ - 1)`, toric.tex lines 896–905, `d = 3`): every
+simple cycle of `n ≥ 1` links is a non-backtracking walk from one of its ends, so there are at
+most `6 T L² · 5 ^ (n - 1)` of them (`card_polygons_le`), that is `PolygonCount L T 5 K` with
+`K = (6/5) T L²`. -/
+theorem polygonCount_five (hL : 2 ≤ L) : PolygonCount L T 5 (6 / 5 * T * L ^ 2) := by
+  intro n hn
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+  have hc := card_polygons_le (T := T) hL
+    (univ.filter fun C => LabelledCycles.IsSimpleCycle linkEnds C)
+    (fun C hC => (mem_filter.mp hC).2) k
+  rw [filter_filter] at hc
+  calc ((univ.filter fun C : Finset (Location L T) =>
+        LabelledCycles.IsSimpleCycle linkEnds C ∧ C.card = k + 1).card : ℝ)
+      ≤ 6 * T * L ^ 2 * 5 ^ k := by exact_mod_cast hc
+    _ = 6 / 5 * T * L ^ 2 * 5 ^ (k + 1) := by ring
+
+open scoped Classical in
+/-- **The three-dimensional threshold with the proved count `μ = 5`** (DKLP §5.3,
+eqs. (saw_3), (threshold_iso), toric.tex lines 896–940). `PolygonCount L T 5 ((6/5) T L²)` is
+`polygonCount_five`; the condition `4 μ² p̃ < 1` reads `p̃ < 1/100`, which holds for
+`0 ≤ p ≤ 0.0101` and `q ≤ 0.0101` (`0.0101 · 0.9899 < 0.01`; the exact bound on `p` is
+`(1 - √0.96)/2 = 0.010102…`). Minimum-weight decoding then fails with probability at most
+`(6/5) T L² (10 √m) ^ L / (1 - 10 √m)`, `m = max (p (1 - p)) (q (1 - q))`. The printed
+`p, q < 0.0114` needs `μ ≤ 4.684`, which stays the hypothesis of
+`prob_logicalFailure_le_of_polygonCount_numeric`. -/
+theorem prob_logicalFailure_le_of_polygonCount_five {w : Finset (Location L T) → ℝ} {p q : ℝ}
+    (noise : IsLocalStochastic w (Sum.elim (fun _ => p) (fun _ => q)))
+    (hL : 2 ≤ L) (cut : Site L) (h v : ℕ) {b : ℝ} (hb : 1 ≤ b)
+    (oh : p * b ^ (2 * h) = 1 - p) (ov : q * b ^ (2 * v) = 1 - q)
+    (hp0 : 0 ≤ p) (hp : p ≤ 101 / 10000) (hq : q ≤ 101 / 10000) :
+    2 * 5 * Real.sqrt (max (p * (1 - p)) (q * (1 - q))) < 1 ∧
+    ∑ F with logicalFailure cut h v F, w F ≤
+      6 / 5 * T * L ^ 2 * (2 * 5 * Real.sqrt (max (p * (1 - p)) (q * (1 - q)))) ^ L /
+        (1 - 2 * 5 * Real.sqrt (max (p * (1 - p)) (q * (1 - q)))) := by
+  have h1 := mul_one_sub_le_of_le hp (by norm_num)
+  have h2 := mul_one_sub_le_of_le hq (by norm_num)
+  have hm0 : 0 ≤ max (p * (1 - p)) (q * (1 - q)) := le_max_of_le_left (by nlinarith)
+  have hm : max (p * (1 - p)) (q * (1 - q)) < 1 / 100 :=
+    max_lt (lt_of_le_of_lt h1 (by norm_num)) (lt_of_le_of_lt h2 (by norm_num))
+  have hr : 2 * 5 * Real.sqrt (max (p * (1 - p)) (q * (1 - q))) < 1 :=
+    two_mul_mul_sqrt_lt_one_of_sq (by norm_num) hm0 (by nlinarith)
+  exact ⟨hr, prob_logicalFailure_le_of_polygonCount noise hL cut h v hb oh ov (by norm_num)
+    (by positivity) (polygonCount_five hL) hr⟩
 
 end Toric.Spacetime
 

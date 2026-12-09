@@ -36,16 +36,22 @@ namespace FTQCLean.Tower.D5
 
 /-! ### One column -/
 
+/-- The first step of a column is the `CNOT` from the `|0̄⟩` ancilla to the data qubit. -/
 theorem tOp_act0 (u : Symp (Fin 3) F2) : (tOp 0).act u = cnotAct 1 0 u := rfl
 
+/-- The second step of a column (an `X` measurement) does not propagate errors. -/
 theorem tOp_act1 (u : Symp (Fin 3) F2) : (tOp 1).act u = u := rfl
 
+/-- The third step of a column is the `CNOT` from the data qubit to the `|+̄⟩` ancilla. -/
 theorem tOp_act2 (u : Symp (Fin 3) F2) : (tOp 2).act u = cnotAct 0 2 u := rfl
 
+/-- The fourth step of a column (a `Z` measurement) does not propagate errors. -/
 theorem tOp_act3 (u : Symp (Fin 3) F2) : (tOp 3).act u = u := rfl
 
+/-- The `X` measurement of the `|0̄⟩` ancilla flips on a `Z` error. -/
 theorem tOp_bit1 (u : Symp (Fin 3) F2) : (tOp 1).bit u = u (.inr 1) := rfl
 
+/-- The `Z` measurement of the `|+̄⟩` ancilla flips on an `X` error. -/
 theorem tOp_bit3 (u : Symp (Fin 3) F2) : (tOp 3).bit u = u (.inl 2) := rfl
 
 /-- The `x` part on the data qubit after one column (Gottesman, Table 12.1). -/
@@ -80,6 +86,7 @@ theorem colFlipZ (u : Symp (Fin 3) F2) (f : Fin 4 → Symp (Fin 3) F2) :
 
 /-! ### Lists of locations -/
 
+/-- A list of the elements of `Fin n`, split at `i`. -/
 theorem finRange_split {n : ℕ} (i : Fin n) :
     List.finRange n = (List.finRange n).take i ++ i :: (List.finRange n).drop (i + 1) := by
   have h : i.val < (List.finRange n).length := by simp
@@ -87,12 +94,14 @@ theorem finRange_split {n : ℕ} (i : Fin n) :
   rw [List.drop_eq_getElem_cons h, List.getElem_finRange]
   rfl
 
+/-- The elements before `i` differ from `i`. -/
 theorem ne_of_mem_take_finRange {n : ℕ} {i j : Fin n} (h : j ∈ (List.finRange n).take i) :
     j ≠ i := by
   have hnd := List.nodup_finRange n
   rw [finRange_split i] at hnd
   exact (List.nodup_append.1 hnd).2.2 j h i List.mem_cons_self
 
+/-- The elements after `i` differ from `i`. -/
 theorem ne_of_mem_drop_finRange {n : ℕ} {i j : Fin n}
     (h : j ∈ (List.finRange n).drop (i + 1)) : j ≠ i := by
   have hnd := List.nodup_finRange n
@@ -100,6 +109,7 @@ theorem ne_of_mem_drop_finRange {n : ℕ} {i j : Fin n}
   rintro rfl
   exact (List.nodup_cons.1 (List.nodup_append.1 hnd).2.1).1 h
 
+/-- The columns before `i`, the column `i` and the columns after it. -/
 theorem tailOrder_split (i : Fin 17) :
     tailOrder = ((List.finRange 17).take i).flatMap chunk ++ chunk i ++
       ((List.finRange 17).drop (i + 1)).flatMap chunk := by
@@ -107,6 +117,7 @@ theorem tailOrder_split (i : Fin 17) :
   conv_lhs => rw [finRange_split i]
   simp [List.flatMap_append, List.flatMap_cons, List.append_assoc]
 
+/-- The steps of the column `i` before `k`, the step `k` and the steps after it. -/
 theorem chunk_split (i : Fin 17) (k : Fin 4) :
     chunk i = ((List.finRange 4).take k).map (tl i) ++
       tl i k :: ((List.finRange 4).drop (k + 1)).map (tl i) := by
@@ -116,6 +127,7 @@ theorem chunk_split (i : Fin 17) (k : Fin 4) :
 
 /-! ### Supports -/
 
+/-- A qubit outside the image of an embedding is outside the support of a moved operation. -/
 theorem notMem_support_map {A : Type} {e : A ↪ EQ} {o : Op A} {q : EQ}
     (h : ∀ c, e c ≠ q) : q ∉ (o.map e).support := by
   classical
@@ -123,6 +135,7 @@ theorem notMem_support_map {A : Type} {e : A ↪ EQ} {o : Op A} {q : EQ}
   rintro ⟨c, -, hc⟩
   exact h c hc
 
+/-- A location of the preparations is a location of one of them. -/
 theorem mem_prepOrder {a : ELoc} (ha : a ∈ prepOrder) :
     (∃ y, a = .inl y) ∨ ∃ y, a = .inr (.inl y) := by
   simp only [prepOrder, List.mem_append, List.mem_map, Function.comp_apply] at ha
@@ -130,6 +143,7 @@ theorem mem_prepOrder {a : ELoc} (ha : a ∈ prepOrder) :
   · exact .inl ⟨y, rfl⟩
   · exact .inr ⟨y, rfl⟩
 
+/-- The columns other than `i` do not act on the qubits of the column `i`. -/
 theorem notMem_chunks {i : Fin 17} {js : List (Fin 17)} (hj : ∀ j ∈ js, j ≠ i) :
     ∀ a ∈ js.flatMap chunk, ∀ b, colE i b ∉ (ecOp a).support := by
   intro a ha b
@@ -248,6 +262,8 @@ theorem flipIn_tl (i : Fin 17) (k : Fin 4) (v : Symp EQ F2) :
 /-! ### Faults of the columns -/
 
 omit hF in
+/-- A qubit of the column `i` is in the support of a step of it exactly when it is in the
+support of the step on three qubits. -/
 theorem colE_mem_support_map {i : Fin 17} {k : Fin 4} {c : Fin 3} :
     colE i c ∈ ((tOp k).map (colE i)).support ↔ c ∈ (tOp k).support := by
   rw [Op.support_map, Finset.mem_map' ]

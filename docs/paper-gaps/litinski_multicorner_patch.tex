@@ -1,0 +1,46 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Patches with $2N+2$ corners: boundary operators only}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{The printed statement}
+Litinski~\cite{L19}, Appendix ``Extended rules'' and Fig.~\texttt{oldpatches}:
+a patch with $2N+2$ corners represents $N$ qubits; going clockwise, the dashed
+edges carry $X_1, X_1X_2, \dots, X_{N-1}X_N, X_N$ and, starting to the right of
+$X_1$, the solid edges carry $Z_1, \dots, Z_N$ and $Z_1\cdots Z_N$.
+
+\section{What is formalized}
+The statement is made in the tile game, where a patch is described by its
+boundary operators. The formalization records this assignment as binary
+vectors on $N$ qubits and proves its consistency: for $N\ge 1$ a dashed and a
+solid edge anticommute exactly when they meet at a corner
+(\leanid{MultiCornerPatch.xEdge_dotProduct_zEdge}); the product of all dashed
+edges and the product of all solid edges are the identity
+(\leanid{MultiCornerPatch.sum_xEdge}, \leanid{MultiCornerPatch.sum_zEdge}); and
+the first $N$ dashed (solid) edges generate all $X$-type ($Z$-type) operators
+(\leanid{MultiCornerPatch.span_xEdge_castSucc},
+\leanid{MultiCornerPatch.span_zEdge_castSucc}).
+
+\section{The restriction}
+The surface-code patch itself is not constructed: no stabilizer code with
+$2N+2$ alternating rough and smooth boundary segments is defined, and the
+boundary strings are not shown to be logical operators of such a code equal to
+the assigned Paulis. This is a scope restriction, not a deviation: the
+statements proved hold as stated. Elimination: build the planar patch with
+$2N+2$ boundary segments as a stabilizer code and identify the boundary
+strings with the edge operators above, which then carry the logical frame.
+
+\begin{thebibliography}{1}
+\bibitem{L19}
+D. Litinski.
+\emph{A Game of Surface Codes: large-scale quantum computing with lattice
+surgery}. Quantum 3 (2019) 128, arXiv:1808.02892v3.
+\end{thebibliography}
+\end{document}
