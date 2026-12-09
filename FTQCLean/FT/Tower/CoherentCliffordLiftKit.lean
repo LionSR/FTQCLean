@@ -29,22 +29,17 @@ This file collects the first general tools for constructing such paths.
   both; this is how a representative is chosen to avoid the faults of the two fault paths in a
   good exRec.
 
-## What remains
+## The construction
 
-`QCoh.LiftSymp (towerS C k)` for every `k` (under `PrepFirstH`, which the tower satisfies): a
-statement about binary vectors on the ideal Steane gadgets. The intended construction: one Fano
-line per good exRec (`QCoh.two_lines_avoid`), used as the representative of both `X̄` and `Z̄`
-on all its blocks (so that the transversal `CNOT`, `H`, `S`, `S†` gadgets map encoded bits to
-encoded bits); the data frame of a preparation sourced from a copy of `P0` with a fault-free
-encoder (one of the three); the change of line between consecutive exRecs injected at the EC
-gadget between them (`Z` simplex words from the `|+̄⟩` ancilla of the first half, `X` simplex
-words from the `|0̄⟩` ancilla of the second half, each from the copy `A` of its `P0` only), and
-no change where that encoder is faulty: the exRecs joined by such ECs form paths (each blocking
-fault spends one fault of a good exRec), whose union carries at most two positional faults, so
-one line serves the whole path. The bad locations of `D` lie in `Ψ`, where the path of `D` is
-trivial and `QCoh.spath_of_zero` applies.
-Record flips are then codeword shaped: Hamming codewords of the lines on the transversal
-measurements, simplex words of the injections on the comparisons.
+`QCoh.LiftSymp (towerS C k)` holds for every `k` (under `PrepFirstH`): this is proved in
+`FTQCLean.FT.Tower.CoherentCliffordLiftLines` (`QCoh.liftSymp_towerS`), which gives Theorem 15.5 as
+a statistical distance for every Clifford circuit (`QCoh.exists_level_statDist_le_clifford`). The
+construction: one Fano line per good exRec (`QCoh.two_lines_avoid`), used as the representative of
+both `X̄` and `Z̄` on all its blocks; the data frame of a preparation sourced from a copy of `P0`
+with a fault-free encoder; the change of line between consecutive exRecs injected at the EC gadget
+between them, and no change where that encoder is faulty, the exRecs joined by such ECs carrying at
+most two positional faults per connected component (`QCoh.exists_line_choice`). Record flips are
+then codeword shaped.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3 (Lemma 15.7), Section 13.1.2 (the Steane code and its transversal gates).
