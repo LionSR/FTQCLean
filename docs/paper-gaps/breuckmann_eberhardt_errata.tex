@@ -369,6 +369,17 @@ printed parameters (E3) stay excluded. The
 module docstring of \texttt{LiftedExpanderDistance.lean} still says that the lower bound is not
 formalized; it is superseded by \leanid{CSSCode.le_distance_groupLiftedProduct_onePlus}.
 Elimination: formalize Proposition~1 (a probabilistic count over random lifts).
+\paragraph{Scope restriction (BE-15, random matrices).} The first-moment count is formalized for
+random binary matrices with $w$ ones in every column, uniform over the $\binom{m}{w}^n$ families
+of $w$-subsets (\texttt{FTQCLean/Stabilizer/LiftedExpanderRandom.lean}): by the unique-neighbour
+bound $2|N(S)| \le |Hx| + w|S|$, a vector $x$ of weight $s$ with $|Hx| < \beta s$ forces the
+neighbourhood of its support into a set of size $k_s = \min(\lfloor (w+\beta)s/2 \rfloor, m)$, so
+if $\sum_{s=1}^{\lfloor \alpha n \rfloor} \binom{n}{s}\binom{m}{k_s}\binom{k_s}{w}^s
+\binom{m}{w}^{n-s} < \binom{m}{w}^n$ some such matrix is $(\alpha, \beta)$-expanding. Not
+formalized: the same count for the block matrices $B(A_\sigma)$ of random lifts, the simultaneous
+expansion of the transpose, and an asymptotic estimate showing that the sum is small for fixed
+$w$ and suitable $\alpha, \beta > 0$. Lean: \leanid{LiftedExpanderBound.two_mul_card_nbhd_le},
+\leanid{LiftedExpanderBound.exists_isExpanding_of_sum_lt}.
 \paragraph{Lean.} \leanid{CSSCode.numLogical_groupLiftedProduct_onePlus},
 \leanid{CSSCode.numLogical_groupLiftedProduct_onePlus_eq}, \leanid{LiftedExpander.tannerLift},
 \leanid{LiftedExpander.pkCode}, \leanid{LiftedExpander.card_qubits_pkCode},

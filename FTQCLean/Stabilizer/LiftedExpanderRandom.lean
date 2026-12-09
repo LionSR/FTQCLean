@@ -33,12 +33,12 @@ open Finset Matrix
 
 namespace LiftedExpanderBound
 
-variable {ρ c : Type*} [Fintype ρ] [Fintype c] [DecidableEq ρ] [DecidableEq c]
+variable {ρ c : Type*} [Fintype ρ] [Fintype c] [DecidableEq ρ]
 
 /-- The binary matrix whose column `j` is the indicator vector of `A j`. -/
 def colMatrix (A : c → Finset ρ) : Matrix ρ c F2 := fun i j => if i ∈ A j then 1 else 0
 
-omit [Fintype ρ] [DecidableEq c] in
+omit [Fintype ρ] in
 theorem colMatrix_mulVec_apply (A : c → Finset ρ) (x : c → F2) (i : ρ) :
     (colMatrix A *ᵥ x) i = (#{j | x j ≠ 0 ∧ i ∈ A j} : F2) := by
   rw [Matrix.mulVec, dotProduct, Finset.natCast_card_filter]
@@ -96,7 +96,7 @@ noncomputable def badSize (w : ℕ) (β : ℝ) (m s : ℕ) : ℕ := min ⌊(w + 
 omit [DecidableEq ρ] in
 /-- The families `A` with `|A j| = w` for all `j` and `A j ⊆ T` for `j ∈ S` number
 `C(|T|, w)^{|S|} C(m, w)^{n − |S|}`. -/
-theorem card_piFinset_subset (w : ℕ) (S : Finset c) (T : Finset ρ) :
+theorem card_piFinset_subset [DecidableEq c] (w : ℕ) (S : Finset c) (T : Finset ρ) :
     (Fintype.piFinset fun j => if j ∈ S then T.powersetCard w else
         (univ : Finset ρ).powersetCard w).card =
       (T.card.choose w) ^ S.card * ((Fintype.card ρ).choose w) ^ (Fintype.card c - S.card) := by
@@ -151,8 +151,7 @@ theorem exists_isExpanding_of_sum_lt (w : ℕ) {α β : ℝ}
     rw [hs] at hx hlt
     have hs1 : 1 ≤ s := by
       rcases Nat.eq_zero_or_pos s with h0 | h0
-      · rw [h0] at hlt
-        simp at hlt
+      · rw [h0, Nat.cast_zero, mul_zero] at hlt
         exact absurd hlt (not_lt.2 (Nat.cast_nonneg _))
       · exact h0
     have hsL : s ≤ ⌊α * n⌋₊ := Nat.le_floor hx

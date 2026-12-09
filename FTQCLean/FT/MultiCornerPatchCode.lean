@@ -258,7 +258,7 @@ theorem sum_zStr_mem : ∑ k : Fin (R + 1), zStr (m := m) k ∈ (combCode R m).C
     have hs := Equiv.sum_comp (Equiv.addRight (1 : Fin (R + 1)))
       fun p => onPatch (m := m) p (surfaceZLogLeft m)
     simp only [Equiv.coe_addRight] at hs
-    rw [hs]
+    rw [hs, Finset.sum_const_zero]
     congr 1
     have hgz : ∑ q, stackGZ R m q =
         ∑ p, onPatch p (surfaceZLogLeft m + surfaceZLogRight m) := by
@@ -278,5 +278,88 @@ theorem sum_zStr_mem : ∑ k : Fin (R + 1), zStr (m := m) k ∈ (combCode R m).C
     (Submodule.sum_mem _ fun s _ => ?_)
   · exact LinearCode.row_mem_ofGenerator (combHZ R m) (Sum.inl q)
   · exact LinearCode.row_mem_ofGenerator (combHZ R m) (Sum.inr s)
+
+/-! ### The number of logical qubits -/
+
+theorem linearIndependent_row_of_rank {ρ κ : Type*} [Fintype ρ] [Fintype κ] {H : Matrix ρ κ F2}
+    (h : H.rank = Fintype.card ρ) : LinearIndependent F2 H.row := by
+  rw [linearIndependent_iff_card_eq_finrank_span, ← h, Matrix.rank_eq_finrank_span_row]
+  rfl
+
+/-- The `X` checks of `surfaceCode m` are independent. -/
+theorem linearIndependent_hgpHX_row :
+    LinearIndependent F2 (hgpHX (openRepCheck m) (openRepCheck m)).row := by
+  refine linearIndependent_row_of_rank ?_
+  have h := finrank_mul_add_rank_hgpHX (openRepCheck m) (openRepCheck m)
+  rw [finrank_ofCheck_openRepCheck_transpose, zero_mul, zero_add] at h
+  rw [h, Fintype.card_prod]
+
+/-- The `Z` checks of `surfaceCode m` are independent. -/
+theorem linearIndependent_hgpHZ_row :
+    LinearIndependent F2 (hgpHZ (openRepCheck m) (openRepCheck m)).row := by
+  refine linearIndependent_row_of_rank ?_
+  have h := finrank_mul_add_rank_hgpHZ (openRepCheck m) (openRepCheck m)
+  rw [finrank_ofCheck_openRepCheck_transpose, mul_zero, zero_add] at h
+  rw [h, Fintype.card_prod]
+
+/-- Independent families placed on the patches stay independent. -/
+theorem eq_zero_of_sum_onPatch {ρ : Type*} [Fintype ρ] {v : ρ → SurfaceQubit m → F2}
+    (hv : LinearIndependent F2 v) (c : Fin (R + 1) × ρ → F2)
+    (h : ∑ x, c x • onPatch x.1 (v x.2) = 0) : c = 0 := by
+  funext ⟨p, y⟩
+  have hp : ∑ y, c (p, y) • v y = 0 := by
+    funext q
+    have := congrFun h (p, q)
+    simp only [Finset.sum_apply, Pi.smul_apply, onPatch, smul_eq_mul, mul_ite, mul_zero,
+      Fintype.sum_prod_type, Pi.zero_apply] at this
+    rw [Finset.sum_eq_single p (fun b _ hb => by simp [Ne.symm hb]) (by simp)] at this
+    simpa [Finset.sum_apply] using this
+  exact Fintype.linearIndependent_iff.1 hv _ hp y
+
+theorem linearIndependent_combHX_row : LinearIndependent F2 (combHX R m).row := by
+  rw [Fintype.linearIndependent_iff]
+  intro c hc
+  have hd : ∑ x, c x • onPatch x.1
+      ((hgpHX (openRepCheck m) (openRepCheck m)).row x.2) = 0 := by
+    funext q
+    have := congrFun hc (Sum.inl q)
+    simpa [Finset.sum_apply, combHX, Matrix.row, stackGX] using this
+  exact congrFun (eq_zero_of_sum_onPatch linearIndependent_hgpHX_row c hd)
+
+theorem linearIndependent_combHZ_row : LinearIndependent F2 (combHZ R m).row := by
+  rw [Fintype.linearIndependent_iff]
+  intro c hc
+  have hdata : ∑ q, c (Sum.inl q) • stackGZ R m q + ∑ s, c (Sum.inr s) • stackSZ R m s = 0 := by
+    funext x
+    have := congrFun hc (Sum.inl x)
+    simpa [Finset.sum_apply, combHZ, Matrix.row, Fintype.sum_sum_type] using this
+  have hanc : ∑ s, c (Sum.inr s) • stackSA R m s = 0 := by
+    funext a
+    have := congrFun hc (Sum.inr a)
+    simpa [Finset.sum_apply, combHZ, Matrix.row, Fintype.sum_sum_type] using this
+  let κ : Fin (stripLen R m + 1) → F2 := fun g => c (Sum.inr ((bIdx R m).symm g))
+  have hκ : ∑ g, κ g • stripAnc (stripLen R m) g = 0 := by
+    rw [← hanc, ← Equiv.sum_comp (bIdx R m)]
+    simp [κ, stackSA]
+  have hseam : ∀ s, c (Sum.inr s) = κ (bIdx R m s) := fun s => by simp [κ]
+  have hz : ∀ s, c (Sum.inr s) = 0 := by
+    intro s
+    rcases stripAnc_ker _ κ hκ with h0 | h1
+    · rw [hseam, h0]; rfl
+    · exfalso
+      have hS : ∑ s, c (Sum.inr s) • stackSZ R m s = stackZProd R m := by
+        rw [← stack_hsz]
+        refine Finset.sum_congr rfl fun s _ => ?_
+        rw [hseam, h1, one_smul]
+      rw [hS] at hdata
+      have h := congrArg (· ⬝ᵥ onPatch (0 : Fin (R + 1)) (surfaceXLog m)) hdata
+      simp only [add_dotProduct, sum_dotProduct, smul_dotProduct, zero_dotProduct] at h
+      have h1 : ∀ q, stackGZ R m q ⬝ᵥ onPatch (0 : Fin (R + 1)) (surfaceXLog m) = 0 := by
+        intro q
+        rw [dotProduct_comm]
+        exact stack_hlz 0 0 q ▸ (by
+          rw [stackXL, add_dotProduct, CharTwo.add_self_eq_zero])
+      sorry
+  sorry
 
 end MultiCornerPatch
