@@ -42,7 +42,8 @@ after decoding is the first attempt whose simulated fault is accepted
 preparations. The attempts of the verified ancillas inside error correction are the selected
 locations `ecSel` of the error-correction fragment; the certificate interface
 (`Gadgets.CertificatePE`) neither makes them a well-formed fragment of their own nor states
-their rule `ecAcc` on records, so the same statements need these two fields. The level `k` model
+their rule `ecAcc` on records, so the same statements need these two data; they are proved over
+the extension `Gadgets.ECSelRec` in `FTQCLean.FT.Tower.Post.AttemptFrameEC`. The level `k` model
 with selection at every level and its one-level reductions are not constructed here. Documented
 in `docs/paper-gaps/agp_postselected_preparation.tex`.
 

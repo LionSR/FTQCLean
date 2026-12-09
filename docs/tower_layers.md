@@ -200,9 +200,12 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   or discarded, from its own rectangles (`CertificatePE.frame_attempt`); for a rule on records
   reading parities that vanish on the fault-free records, the acceptance of the decoded record is
   the acceptance of the simulated fault (`CertificatePE.accRec_decode_attempt`,
-  `accRec_decode_attempt_of_good`, `select_decode_attempts`). Scope restriction (preparation
-  sites): the attempts inside error correction need `ecSel` as a well-formed fragment and `ecAcc`
-  as a rule on records; the level `k` model and its reductions are open. The `[[17, 1, 5]]` rate
+  `accRec_decode_attempt_of_good`, `select_decode_attempts`). The attempts inside error
+  correction (`Post/AttemptFrameEC.lean`): over the extension `Gadgets.ECSelRec` (the selected
+  locations as a well-formed fragment `Frag.restrict`, `Frag.restrict_wellFormed`, and `ecAcc` as
+  a rule on their record flip), `CertificatePE.frame_ecAttempt` and
+  `CertificatePE.accRec_decode_ecAttempt`; for `[[17, 1, 5]]`, `D5.ecSelRec`
+  (`D5/ECSelAttempt.lean`). The level `k` model and its reductions are open. The `[[17, 1, 5]]` rate
   recursion with the one-level reductions as a hypothesis: `D5/Tower.lean`
   (`D5.tvDist_le_of_levelReduces`, `D5.toleratesRate_of_levelReduces`, threshold
   `92231275465^{-1/2} > 1/350000`). Fault-set check of a postselected preparation

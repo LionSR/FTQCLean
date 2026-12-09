@@ -563,6 +563,7 @@ import FTQCLean.FT.Decoding.SmallSetFlipRounds
 import FTQCLean.FT.DynamicalDecoupling
 import FTQCLean.FT.EastinKnill
 import FTQCLean.FT.EastinKnillBlocks
+import FTQCLean.FT.EastinKnillLogicalGroup
 import FTQCLean.FT.EncodedDistillation
 import FTQCLean.FT.EncodedDistillationGadgets
 import FTQCLean.FT.ErrorMitigation
@@ -896,6 +897,7 @@ import FTQCLean.FT.Tower.D5.Code
 import FTQCLean.FT.Tower.D5.Core
 import FTQCLean.FT.Tower.D5.ECFT
 import FTQCLean.FT.Tower.D5.ECFrag
+import FTQCLean.FT.Tower.D5.ECSelAttempt
 import FTQCLean.FT.Tower.D5.ECSim
 import FTQCLean.FT.Tower.D5.FilterDecodes
 import FTQCLean.FT.Tower.D5.PostCheck
@@ -985,6 +987,7 @@ import FTQCLean.FT.Tower.Overhead
 import FTQCLean.FT.Tower.PauliCircuit
 import FTQCLean.FT.Tower.PhasePoint
 import FTQCLean.FT.Tower.Post.AttemptFrame
+import FTQCLean.FT.Tower.Post.AttemptFrameEC
 import FTQCLean.FT.Tower.Post.Attempts
 import FTQCLean.FT.Tower.Post.Certificate
 import FTQCLean.FT.Tower.Post.CertificatePE

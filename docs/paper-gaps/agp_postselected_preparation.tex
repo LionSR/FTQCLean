@@ -264,11 +264,28 @@ decoding is the first whose simulated fault is accepted
 (\leanid{CertificatePE.select_decode_attempts}). This is (b) up to the freedom at faulty
 locations: $F_0$ is unconstrained on the bad locations, and the identity holds for that $F_0$.
 
-\emph{Scope restriction (preparation sites).} The attempts of the verified ancillas inside error
-correction are the selected locations of the error-correction fragment. The certificate interface
-does not make them a well-formed fragment of their own (they may share qubits with the rest of
-the fragment), and states their rule on faults rather than on records, so (a) and (b) for them
-need these two fields. Still open: (c) the level-$k$ model, defined recursively on circuits so
+\emph{Error-correction sites (done over an extension of the interface).} The attempts of the
+verified ancillas inside error correction are the selected locations of the error-correction
+fragment. The certificate interface does not make them a well-formed fragment of their own and
+states their rule on faults rather than on records. The extension
+\leanid{Gadgets.ECSelRec} (\path{FTQCLean/FT/Tower/Post/AttemptFrameEC.lean}) carries these two
+data: the selected locations in time order (\leanid{Frag.restrict}) are well formed, and the
+rule on faults is a rule on their record flip, for faults on the qubits of their locations. A
+fragment whose selected locations all come before the others, and which is well formed on the
+qubits they touch, gives the first datum (\leanid{Frag.restrict_wellFormed}). Over it, (a) and
+(b) hold for the error-correction attempts (\leanid{CertificatePE.frame_ecAttempt},
+\leanid{CertificatePE.accRec_decode_ecAttempt},
+\leanid{CertificatePE.accRec_decode_ecAttempt_of_good}), from the statement for any well-formed
+circuit and any rule on flips (\leanid{CertificatePE.accRec_decode_of_wellFormed}). For
+$[[17,1,5]]$ the extension is \leanid{D5.ecSelRec} (\path{FTQCLean/FT/Tower/D5/ECSelAttempt.lean}):
+the two verified preparations come before the Steane columns and act on the ancillas only, and
+the acceptance is the verification rule on the flips of the two preparations, each read by
+itself since they act on disjoint qubits. Hypothesis kept in (b), for both kinds of sites: the
+rule on records reads parities that vanish on the fault-free records ($a_{\rm rec}(s+f)=a(f)$);
+it is the form of verification in Gottesman, Section 13.1, and is not discharged for
+$[[17,1,5]]$.
+
+\emph{Still open.} (c) the level-$k$ model, defined recursively on circuits so
 that the inner sites of a compiled attempt are those of the level-$(k-1)$ model of the attempt
 circuit (the acceptance of a level-$j$ attempt read through $k-j$ levels is then (b) applied to
 the model of the attempt circuit at depth $k-j$), together with the identification of the
