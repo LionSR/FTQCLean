@@ -1,0 +1,200 @@
+# Links between FTQCLean code-family definitions and family entries of the Error Correction Zoo
+# (https://errorcorrectionzoo.org), together with the table instances proved from them. Same
+# record shape as docs/eczoo_small.yml and docs/eczoo_links.yml, whose header documents the
+# fields; records here are not yet merged into that file.
+#
+# Only Zoo `code_id`s, entry names and parameters are used; no Zoo text is copied (the Zoo text
+# is CC BY-SA). `crosscheck` compares the parameters in the Zoo entry name with what the Lean
+# statements prove. A distance written `d <= w` is an upper bound only; the lower bound is not
+# proved in Lean.
+
+links:
+
+- group: Subsystem codes
+  code_id: bacon_shor
+  relation: family
+  file: FTQCLean/Stabilizer/Subsystem.lean
+  lean: [SubsystemCode.baconShor, SubsystemCode.baconShor_numLogical,
+         SubsystemCode.baconShor_numGauge, SubsystemCode.baconShor_rank,
+         SubsystemCode.baconShor_dressedDistance, SubsystemCode.baconShor_bareDistance]
+  proved:
+    - what: "m x n Bacon-Shor code: k = 1, gauge qubits (m-1)(n-1), dressed distance min(m,n)"
+      by: [SubsystemCode.baconShor_numLogical, SubsystemCode.baconShor_numGauge,
+           SubsystemCode.baconShor_dressedDistance]
+  params: "[[mn,1,min(m,n)]]"
+  docstring: existing
+  crosscheck: "Zoo [[m1 m2,1,min(m1,m2)]]; Lean [[mn,1,min(m,n)]]; agree (existing, nothing new)"
+
+- group: Quantum Hamming codes
+  code_id: quantum_hamming
+  relation: family
+  file: FTQCLean/Codes/Families/Gottesman.lean
+  lean: [Gottesman.code, Gottesman.IsAdmissible, Gottesman.card_qubits,
+         Gottesman.numLogical_code, Gottesman.distance_code, Gottesman.shiftMap,
+         Gottesman.isAdmissible_shiftMap, Gottesman.shiftCode, Gottesman.numLogical_shiftCode,
+         Gottesman.distance_shiftCode]
+  proved:
+    - what: "for every linear F and r >= 3: n = 2^r, k = 2^r - r - 2"
+      by: [Gottesman.card_qubits, Gottesman.numLogical_code]
+    - what: "d = 3 for every admissible F (F c = 0 or F c = c only at c = 0)"
+      by: [Gottesman.distance_code]
+    - what: "the shift map is admissible; explicit member [[2^r, 2^r-r-2, 3]] for each r >= 3"
+      by: [Gottesman.isAdmissible_shiftMap, Gottesman.numLogical_shiftCode,
+           Gottesman.distance_shiftCode]
+  params: "[[2^r,2^r-r-2,3]]"
+  docstring: new
+  crosscheck: "Zoo [[2^r,2^r-r-2,3]]; Lean [[2^r,2^r-r-2,3]]; agree"
+  scope: "F ranges over admissible linear maps; the specific F of arXiv:quant-ph/9604038 is not
+    identified with any of them"
+
+- group: Quantum Hamming codes
+  code_id: stab_8_3_3
+  relation: instance
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.Gottesman833]
+  proved: []
+  params: "[[8,3,3]]"
+  docstring: existing
+  crosscheck: "Zoo [[8,3,3]]; Gottesman.shiftCode 3 is [[8,3,3]]; membership of
+    Zoo.Gottesman833 in the family NOT proved: its stabilizer group lacks X^8 and Z^8, and it
+    is equivalent to shiftCode 3 only up to a qubit permutation and local Cliffords (found by
+    computer search, not formalized)"
+
+- group: Color codes
+  code_id: 2d_color
+  relation: family
+  file: FTQCLean/Codes/Families/ColorCode2D.lean
+  lean: [ColorComplex2D.IsClosed, ColorComplex2D.IsClosed.existsUnique,
+         ColorComplex2D.colorVec_vecMul_checkMatrix, ColorComplex2D.even_card_of_isClosed,
+         ColorComplex2D.finrank_C_X_add_two_le, ColorComplex2D.card_add_four_le_numLogical_add,
+         ColorComplex2D.eulerChar, ColorComplex2D.four_sub_two_mul_eulerChar_le_numLogical]
+  proved:
+    - what: "self-dual CSS (existing: ColorComplex2D.isSelfDual)"
+      by: [ColorComplex2D.isSelfDual]
+    - what: "closed 3-colourable 3-valent cellulation: k >= 4 - 2 chi"
+      by: [ColorComplex2D.four_sub_two_mul_eulerChar_le_numLogical]
+  params: "k = 4 - 2 chi (Zoo); Lean proves k >= 4 - 2 chi"
+  docstring: new
+  crosscheck: "Zoo k = 4 - 2 chi on closed surfaces; Lean lower bound only in general; equality
+    proved for the torus family hex666"
+  scope: "upper bound k <= 4 - 2 chi (needs the homology of the surface) not proved in general"
+
+- group: Color codes
+  code_id: 2d_color
+  relation: instance
+  file: FTQCLean/Codes/Families/ColorCode2D.lean
+  lean: [ColorCode2D.hex666_isClosed, ColorCode2D.hex666_eulerChar,
+         ColorCode2D.hex666_numLogical_eq_four_sub_two_mul_eulerChar]
+  proved:
+    - what: "6.6.6 torus colour code: closed, chi = 0, k = 4 = 4 - 2 chi"
+      by: [ColorCode2D.hex666_isClosed, ColorCode2D.hex666_eulerChar,
+           ColorCode2D.hex666_numLogical_eq_four_sub_two_mul_eulerChar]
+  params: "[[18mn,4,-]]"
+  docstring: new
+  crosscheck: "Zoo k = 4 on the torus; Lean k = 4; agree"
+
+- group: Color codes
+  code_id: triangular_color
+  relation: instance
+  file: FTQCLean/Stabilizer/ColorCode.lean
+  lean: [ColorCode2D.tri7_toCSSCode_eq_steane]
+  proved:
+    - what: "distance-3 triangular colour code is the Steane code (existing)"
+      by: [ColorCode2D.tri7_toCSSCode_eq_steane]
+  params: "[[7,1,3]]"
+  docstring: existing
+  crosscheck: "Zoo [[7,1,3]] smallest member; Lean equal to Steane [[7,1,3]]; agree (existing)"
+
+- group: Bivariate bicycle codes
+  code_id: qcga
+  relation: family
+  file: FTQCLean/Stabilizer/BivariateBicycle.lean
+  lean: [CSSCode.bivariateBicycle, card_bivariateBicycle, CSSCode.numLogical_bivariateBicycle,
+         CSSCode.xDistance_eq_zDistance_bivariateBicycle, CSSCode.distance_bivariateBicycle,
+         BivariateBicycleTable.distance_le_of_masks]
+  proved:
+    - what: "n = 2 l m, k = 2 dim(ker A cap ker B), d_X = d_Z (existing)"
+      by: [card_bivariateBicycle, CSSCode.numLogical_bivariateBicycle,
+           CSSCode.xDistance_eq_zDistance_bivariateBicycle]
+    - what: "distance upper bound from a bitmask certificate of an anticommuting logical pair"
+      by: [BivariateBicycleTable.distance_le_of_masks]
+  params: "[[2lm,2 dim(ker A cap ker B),-]]"
+  docstring: new
+  crosscheck: "Zoo family entry has no fixed parameters; agree"
+
+- group: Bivariate bicycle codes
+  code_id: bb72
+  relation: instance
+  file: FTQCLean/Codes/Families/BivariateBicycleTable.lean
+  lean: [BivariateBicycleTable.BB72.css, BivariateBicycleTable.BB72.card_qubits,
+         BivariateBicycleTable.BB72.numLogical, BivariateBicycleTable.BB72.xDistance_eq_zDistance,
+         BivariateBicycleTable.BB72.distance_le]
+  proved:
+    - what: "n = 72, k = 12, d <= 6"
+      by: [BivariateBicycleTable.BB72.card_qubits, BivariateBicycleTable.BB72.numLogical,
+           BivariateBicycleTable.BB72.distance_le]
+  params: "[[72,12,<=6]]"
+  docstring: new
+  crosscheck: "Zoo [[72,12,6]]; Lean n = 72, k = 12, d <= 6; agree on n, k; d >= 6 not proved"
+
+- group: Bivariate bicycle codes
+  code_id: bb90
+  relation: instance
+  file: FTQCLean/Codes/Families/BivariateBicycleTable.lean
+  lean: [BivariateBicycleTable.BB90.css, BivariateBicycleTable.BB90.card_qubits,
+         BivariateBicycleTable.BB90.numLogical, BivariateBicycleTable.BB90.xDistance_eq_zDistance,
+         BivariateBicycleTable.BB90.distance_le]
+  proved:
+    - what: "n = 90, k = 8, d <= 10"
+      by: [BivariateBicycleTable.BB90.card_qubits, BivariateBicycleTable.BB90.numLogical,
+           BivariateBicycleTable.BB90.distance_le]
+  params: "[[90,8,<=10]]"
+  docstring: new
+  crosscheck: "Zoo [[90,8,10]]; Lean n = 90, k = 8, d <= 10; agree on n, k; d >= 10 not proved"
+
+- group: Bivariate bicycle codes
+  code_id: bb108
+  relation: instance
+  file: FTQCLean/Codes/Families/BivariateBicycleTable.lean
+  lean: [BivariateBicycleTable.BB108.css, BivariateBicycleTable.BB108.card_qubits,
+         BivariateBicycleTable.BB108.numLogical,
+         BivariateBicycleTable.BB108.xDistance_eq_zDistance,
+         BivariateBicycleTable.BB108.distance_le]
+  proved:
+    - what: "n = 108, k = 8, d <= 10"
+      by: [BivariateBicycleTable.BB108.card_qubits, BivariateBicycleTable.BB108.numLogical,
+           BivariateBicycleTable.BB108.distance_le]
+  params: "[[108,8,<=10]]"
+  docstring: new
+  crosscheck: "Zoo [[108,8,10]]; Lean n = 108, k = 8, d <= 10; agree on n, k; d >= 10 not proved"
+
+- group: Bivariate bicycle codes
+  code_id: bb288
+  relation: instance
+  file: FTQCLean/Codes/Families/BivariateBicycleTable.lean
+  lean: [BivariateBicycleTable.BB288.css, BivariateBicycleTable.BB288.card_qubits,
+         BivariateBicycleTable.BB288.numLogical,
+         BivariateBicycleTable.BB288.xDistance_eq_zDistance,
+         BivariateBicycleTable.BB288.distance_le]
+  proved:
+    - what: "n = 288, k = 12, d <= 18"
+      by: [BivariateBicycleTable.BB288.card_qubits, BivariateBicycleTable.BB288.numLogical,
+           BivariateBicycleTable.BB288.distance_le]
+  params: "[[288,12,<=18]]"
+  docstring: new
+  crosscheck: "Zoo [[288,12,18]]; Lean n = 288, k = 12, d <= 18; agree on n, k; d >= 18 not
+    proved"
+
+- group: Quantum Tanner codes
+  code_id: quantum_tanner
+  relation: family
+  file: FTQCLean/Stabilizer/QuantumTanner.lean
+  lean: [QuantumTanner.code, QuantumTanner.checkX_le_dual_checkZ, QuantumTanner.card_qubits,
+         QuantumTanner.card_le_numLogical_add, QuantumTanner.rate_bound]
+  proved:
+    - what: "CSS condition, n = |G| |A| |B|, rate bound (existing, nothing new)"
+      by: [QuantumTanner.checkX_le_dual_checkZ, QuantumTanner.card_qubits,
+           QuantumTanner.rate_bound]
+  params: "[[|G| Delta^2, -, -]]"
+  docstring: existing
+  crosscheck: "Zoo family entry; n = |G| Delta^2 when |A| = |B| = Delta; agree"

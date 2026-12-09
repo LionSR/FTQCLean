@@ -89,6 +89,9 @@ import FTQCLean.Codes.Classical.Hamming743
 import FTQCLean.Codes.Classical.HammingGF4
 import FTQCLean.Codes.Classical.Rate
 import FTQCLean.Codes.Classical.Small
+import FTQCLean.Codes.Families.BivariateBicycleTable
+import FTQCLean.Codes.Families.ColorCode2D
+import FTQCLean.Codes.Families.Gottesman
 import FTQCLean.Codes.GroupAlgebraNorm
 import FTQCLean.Codes.HGPGridPPMFaultDistance
 import FTQCLean.Codes.HGPGridPPMFaultDistanceBounds
@@ -249,6 +252,8 @@ import FTQCLean.Codes.Relations.GroupAlgebra
 import FTQCLean.Codes.Relations.Hamming
 import FTQCLean.Codes.Relations.Hypercube
 import FTQCLean.Codes.Relations.Perfect
+import FTQCLean.Codes.Relations.Presentations
+import FTQCLean.Codes.Relations.TriorthogonalQRM15
 import FTQCLean.Codes.Zoo.ClassicalSmall
 import FTQCLean.Codes.Zoo.Distance5
 import FTQCLean.Codes.Zoo.Iceberg
@@ -900,6 +905,7 @@ import FTQCLean.FT.Tower.D5.WCheckE
 import FTQCLean.FT.Tower.D5.WCheckG
 import FTQCLean.FT.Tower.D5.WData
 import FTQCLean.FT.Tower.D5.WNum
+import FTQCLean.FT.Tower.D5.WRun
 import FTQCLean.FT.Tower.D5.WSplit
 import FTQCLean.FT.Tower.D5.WellFormed
 import FTQCLean.FT.Tower.DelayedMeasurement
@@ -915,6 +921,7 @@ import FTQCLean.FT.Tower.Hamming.CSSTower
 import FTQCLean.FT.Tower.Hamming.Gadgets
 import FTQCLean.FT.Tower.Hamming.LogicalTower
 import FTQCLean.FT.Tower.Hamming.Q15Checks
+import FTQCLean.FT.Tower.Hamming.Q15Classes
 import FTQCLean.FT.Tower.Hamming.Q15Code
 import FTQCLean.FT.Tower.Hamming.Q15Decoders
 import FTQCLean.FT.Tower.Hamming.Q15ECCheck
@@ -923,6 +930,7 @@ import FTQCLean.FT.Tower.Hamming.Q15ECRun
 import FTQCLean.FT.Tower.Hamming.Q15Lists
 import FTQCLean.FT.Tower.Hamming.Q15Num
 import FTQCLean.FT.Tower.Hamming.Q15Parities
+import FTQCLean.FT.Tower.Hamming.Q15PrepSweep
 import FTQCLean.FT.Tower.Hamming.Q15Register
 import FTQCLean.FT.Tower.Hamming.Q15Rules
 import FTQCLean.FT.Tower.Hamming.Q15WellFormed

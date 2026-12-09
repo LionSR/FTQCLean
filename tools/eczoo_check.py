@@ -44,7 +44,7 @@ LINKS = os.path.join(ROOT, "docs", "eczoo_links.yml")
 MD = os.path.join(ROOT, "docs", "eczoo.md")
 SRC = os.path.join(ROOT, "FTQCLean")
 URL = "https://errorcorrectionzoo.org/c/"
-RELATIONS = ["same", "instance", "family", "special-case", "generalization"]
+RELATIONS = ["same", "equivalent", "instance", "family", "special-case", "generalization"]
 DOCSTRING = ["edited", "pending"]
 
 # Zoo entries closely tied to the sources this library follows (Gottesman's book, Trivedi's
@@ -428,9 +428,11 @@ def write_md(links, zoo):
     w("[Error Correction Zoo](https://errorcorrectionzoo.org). Only the Zoo identifier, the entry")
     w("name and its URL are used here; the Zoo text itself is licensed CC BY-SA and is not copied.")
     w("")
-    w("Relation of the Lean definition to the Zoo entry: **same** (the same code), **instance** (one")
-    w("member of the Zoo family), **family** (the Lean family is the Zoo family), **special-case**")
-    w("(a proper subfamily), **generalization** (the Lean family contains the Zoo code or family).")
+    w("Relation of the Lean definition to the Zoo entry: **same** (the same code), **equivalent**")
+    w("(a different presentation, proved equivalent to the Zoo code by an explicit Clifford map),")
+    w("**instance** (one member of the Zoo family), **family** (the Lean family is the Zoo family),")
+    w("**special-case** (a proper subfamily), **generalization** (the Lean family contains the Zoo")
+    w("code or family).")
     w("*Docstring* says whether the docstring of the Lean definition carries the Zoo link already")
     w("(`edited`) or not yet (`pending`: the file is shared with ongoing work or imported by many")
     w("modules).")
@@ -521,6 +523,10 @@ def main():
     ap.add_argument("--write-md", action="store_true", help="regenerate docs/eczoo.md")
     args = ap.parse_args()
     links = load_links(LINKS)
+    for extra in ("eczoo_small.yml", "eczoo_families.yml"):
+        path = os.path.join(ROOT, "docs", extra)
+        if os.path.exists(path):
+            links += load_links(path)
     zoo = zoo_entries(args.zoo)
     decls = lean_declarations(SRC)
     errors = check(links, zoo, decls)

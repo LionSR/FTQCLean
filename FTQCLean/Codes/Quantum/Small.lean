@@ -63,7 +63,9 @@ Hamming and Singleton bounds, pp. 111–112).
 * `Shor913.rank_code`, `Shor913.numLogical_code`, `Shor913.xDistance_eq`, `Shor913.zDistance_eq`,
   `Shor913.distance_code`, `Shor913.isDegenerate`, `Shor913.isDegenerateFor_one`.
 * `FiveQubit513.rank_ofGF4`, `FiveQubit513.numLogical_ofGF4`, `FiveQubit513.distance_ofGF4`,
-  `FiveQubit513.isEquivalent_ofGF4_cyclic`, `FiveQubit513.rank_cyclic`,
+  `FiveQubit513.isEquivalent_ofGF4_cyclic`, `FiveQubit513.hat_map_equivalenceAut` (the two
+  presentations have the same stabilizer up to local Cliffords and signs),
+  `FiveQubit513.hat_ofGF4_ne_hat_cyclic` (but differ as stabilizers), `FiveQubit513.rank_cyclic`,
   `FiveQubit513.numLogical_cyclic`, `FiveQubit513.distance_cyclic`,
   `FiveQubit513.not_isDegenerateFor_one_cyclic`, `FiveQubit513.hamming_bound_cyclic_eq`,
   `FiveQubit513.singleton_bound_cyclic_eq`.
@@ -1038,9 +1040,9 @@ theorem numLogical_cyclic : cyclic.numLogical = 1 := by
   omega
 
 /-- The single-qubit Clifford + swap automorphism sending `FiveQubit513.ofGF4.hat` to
-`FiveQubit513.cyclic.hat`: swap qubits `2` and `3`, then apply `S ∘ H` (multiplication by `ω` in
-`GF4`) on qubits `2` and `3`. -/
-private def equivalenceAut : PauliAut (Fin 5) :=
+`FiveQubit513.cyclic.hat` (`FiveQubit513.hat_map_equivalenceAut`): swap qubits `2` and `3`, then
+apply `S ∘ H` (multiplication by `ω` in `GF4`) on qubits `2` and `3`. -/
+def equivalenceAut : PauliAut (Fin 5) :=
   PauliAut.phaseGate 2 * PauliAut.hadamard 2 *
     PauliAut.phaseGate 3 * PauliAut.hadamard 3 * PauliAut.swap 2 3
 
@@ -1053,15 +1055,66 @@ private theorem equivalenceAut_toSymp_congr {P Q : Pauli (Fin 5)} (h : P.toSymp 
   obtain ⟨a, rfl⟩ := GenPauli.toSymp_eq_iff.1 h
   rw [map_mul, PauliAut.apply_scalar, GenPauli.toSymp_mul, GenPauli.toSymp_scalar, zero_add]
 
+/-- `equivalenceAut` fixes the sign `-1`. -/
+theorem equivalenceAut_neg_one :
+    equivalenceAut.toMulAut.toMonoidHom (-1) = (-1 : Pauli (Fin 5)) := by
+  change equivalenceAut (-1) = -1
+  rw [PauliAut.apply_neg, map_one]
+
+/-- **The two presentations of the five-qubit code have the same stabilizer up to local
+Cliffords and signs.** The image of `FiveQubit513.ofGF4` (Gottesman, Section 5.2.4) under the
+qubit swap `(2 3)` followed by `S H` on qubits `2` and `3` has the same symplectic span as the
+cyclic code `FiveQubit513.cyclic` (Gottesman, Table 3.2): the two stabilizers agree as sets of
+Paulis up to sign. -/
+theorem hat_map_equivalenceAut :
+    (ofGF4.map equivalenceAut.toMulAut.toMonoidHom equivalenceAut_neg_one).hat = cyclic.hat := by
+  let f : Pauli (Fin 5) →* Pauli (Fin 5) := equivalenceAut.toMulAut.toMonoidHom
+  refine (Submodule.eq_of_le_of_finrank_eq ?_ ?_).symm
+  · rw [cyclic_isBasis.isGeneratedBy.hat_eq, Submodule.span_le]
+    rintro _ ⟨i, rfl⟩
+    let coeffs : Fin 4 → Fin 2 → GF4 :=
+      ![![GF4.ω, 1], ![1, 0], ![0, 1], ![1, GF4.ω]]
+    let w : Fin 5 → GF4 := coeffs i ᵥ* checkMatrixConj
+    have hw_mem : w ∈ HammingGF4.code.hermitianDual GF4.conj := by
+      rw [hermitianDual_eq_ofGenerator]
+      exact LinearCode.vecMul_mem_ofGenerator checkMatrixConj (coeffs i)
+    have hv_hat : (Symp.gf4Equiv (Fin 5)).symm w ∈ ofGF4.hat := by
+      rw [ofGF4, StabCode.hat_ofLinearGF4, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.apply_symm_apply, Submodule.restrictScalars_mem]
+      exact hw_mem
+    obtain ⟨P, hP, hPsymp⟩ := StabCode.mem_hat.1 hv_hat
+    refine ⟨f P, StabCode.map_mem_map hP, ?_⟩
+    change (equivalenceAut P).toSymp = (cyclicGenerators i).toSymp
+    rw [equivalenceAut_toSymp_congr
+      (hPsymp.trans (GenPauli.toSymp_ofSymp ((Symp.gf4Equiv (Fin 5)).symm w)).symm)]
+    have hcheck : ∀ j : Fin 4,
+        (equivalenceAut (GenPauli.ofSymp ((Symp.gf4Equiv (Fin 5)).symm
+          (coeffs j ᵥ* checkMatrixConj)))).toSymp = (cyclicGenerators j).toSymp := by
+      decide
+    exact hcheck i
+  · have hr : (ofGF4.map f equivalenceAut_neg_one).rank = 4 := by
+      rw [StabCode.rank_map, rank_ofGF4]
+    rw [← StabCode.rank, ← StabCode.rank, rank_cyclic, hr]
+
+/-- The two presentations of the five-qubit code are different stabilizer codes: the generator
+`XZZXI` of `FiveQubit513.cyclic` is, up to sign, not in `FiveQubit513.ofGF4`. -/
+theorem hat_ofGF4_ne_hat_cyclic : ofGF4.hat ≠ cyclic.hat := by
+  intro h
+  have hmem : (cyclicGenerators 0).toSymp ∈ ofGF4.hat := by
+    rw [h, cyclic_isBasis.isGeneratedBy.hat_eq]
+    exact Submodule.subset_span ⟨0, rfl⟩
+  rw [ofGF4, StabCode.hat_ofLinearGF4, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+    Submodule.restrictScalars_mem, hermitianDual_eq_ofGenerator,
+    LinearCode.mem_ofGenerator] at hmem
+  revert hmem
+  decide
+
 /-- The `GF(4)` Hamming construction `FiveQubit513.ofGF4` and the cyclic presentation
 `FiveQubit513.cyclic` are equivalent stabilizer codes (via qubit swap `(2 3)`, single-qubit
 Clifford gates `S H` on qubits `2, 3`, and a Pauli sign adjustment). -/
 theorem isEquivalent_ofGF4_cyclic : ofGF4.IsEquivalent cyclic := by
   let f : Pauli (Fin 5) →* Pauli (Fin 5) := equivalenceAut.toMulAut.toMonoidHom
-  have hf_neg : f (-1) = -1 := by
-    change equivalenceAut (-1) = -1
-    rw [PauliAut.apply_neg, map_one]
-  let mapped : StabCode (Fin 5) := ofGF4.map f hf_neg
+  let mapped : StabCode (Fin 5) := ofGF4.map f equivalenceAut_neg_one
   have heq1 : ofGF4.IsEquivalent mapped := by
     refine ⟨equivalenceAut.toMulAut, PauliAut.apply_scalar equivalenceAut 1,
       weight_equivalenceAut, fun P => ?_⟩
@@ -1069,33 +1122,7 @@ theorem isEquivalent_ofGF4_cyclic : ofGF4.IsEquivalent cyclic := by
     rw [StabCode.mem_map]
     exact ⟨fun ⟨Q, hQ, hQP⟩ => equivalenceAut.injective hQP ▸ hQ,
       fun hP => ⟨P, hP, rfl⟩⟩
-  have hhat_eq : mapped.hat = cyclic.hat := by
-    refine (Submodule.eq_of_le_of_finrank_eq ?_ ?_).symm
-    · rw [cyclic_isBasis.isGeneratedBy.hat_eq, Submodule.span_le]
-      rintro _ ⟨i, rfl⟩
-      let coeffs : Fin 4 → Fin 2 → GF4 :=
-        ![![GF4.ω, 1], ![1, 0], ![0, 1], ![1, GF4.ω]]
-      let w : Fin 5 → GF4 := coeffs i ᵥ* checkMatrixConj
-      have hw_mem : w ∈ HammingGF4.code.hermitianDual GF4.conj := by
-        rw [hermitianDual_eq_ofGenerator]
-        exact LinearCode.vecMul_mem_ofGenerator checkMatrixConj (coeffs i)
-      have hv_hat : (Symp.gf4Equiv (Fin 5)).symm w ∈ ofGF4.hat := by
-        rw [ofGF4, StabCode.hat_ofLinearGF4, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
-          LinearEquiv.apply_symm_apply, Submodule.restrictScalars_mem]
-        exact hw_mem
-      obtain ⟨P, hP, hPsymp⟩ := StabCode.mem_hat.1 hv_hat
-      refine ⟨f P, StabCode.map_mem_map hP, ?_⟩
-      change (equivalenceAut P).toSymp = (cyclicGenerators i).toSymp
-      rw [equivalenceAut_toSymp_congr
-        (hPsymp.trans (GenPauli.toSymp_ofSymp ((Symp.gf4Equiv (Fin 5)).symm w)).symm)]
-      have hcheck : ∀ j : Fin 4,
-          (equivalenceAut (GenPauli.ofSymp ((Symp.gf4Equiv (Fin 5)).symm
-            (coeffs j ᵥ* checkMatrixConj)))).toSymp = (cyclicGenerators j).toSymp := by
-        decide
-      exact hcheck i
-    · have hr : mapped.rank = 4 := by rw [StabCode.rank_map, rank_ofGF4]
-      rw [← StabCode.rank, ← StabCode.rank, rank_cyclic, hr]
-  obtain ⟨E, hE⟩ := StabCode.exists_conj_eq_of_hat_eq hhat_eq
+  obtain ⟨E, hE⟩ := StabCode.exists_conj_eq_of_hat_eq hat_map_equivalenceAut
   have heq2 : mapped.IsEquivalent cyclic := hE ▸ StabCode.isEquivalent_conj E mapped
   exact heq1.trans heq2
 

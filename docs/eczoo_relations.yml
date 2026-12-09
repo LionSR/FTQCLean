@@ -34,9 +34,9 @@
 - child: bacon_shor
   parent: bravyi_bacon_shor
   kind: parent
-  lean: []
-  status: not-done
-  form: "not proved: Bacon-Shor should be the generalized code of the all-ones matrix (transposed convention)"
+  lean: [CodeRelations.gaugeX_allOnes_eq_comap_baconShorGX, CodeRelations.gaugeZ_allOnes_eq_comap_baconShorGZ]
+  status: proved
+  form: "the Bravyi-Bacon-Shor code of the all-ones n x m matrix has the gauge codes of the m x n Bacon-Shor code, grid transposed"
 
 - child: bacon_shor_9
   parent: bacon_shor
@@ -174,9 +174,9 @@
 - child: qubit_stabilizer
   parent: qudit_stabilizer
   kind: parent
-  lean: []
-  status: not-done
-  form: "not proved: no map from qubit stabilizer codes to qudit stabilizer codes with p = 2"
+  lean: [QuditStabCode.ofCSS]
+  status: restricted
+  form: "restricted: at p = 2 the qudit Pauli phases are only +-1, so a stabilizer with an odd number of Y factors in some element is excluded; CSS codes are qudit CSS codes"
 
 - child: qudit_5_1_3
   parent: qudit_stabilizer
@@ -244,9 +244,9 @@
 - child: stab_15_1_3
   parent: quantum_triorthogonal
   kind: parent
-  lean: []
-  status: not-done
-  form: "not proved: the 15-qubit code is not presented as a triorthogonal matrix in Lean"
+  lean: [CodeRelations.qrm15Triorthogonal, CodeRelations.qrm15Triorthogonal_toCSSCode]
+  status: proved
+  form: "QRM15 is the CSS code of the triorthogonal matrix with the all-ones row and the four coordinate rows"
 
 - child: stab_15_7_3
   parent: quantum_hamming_css
@@ -272,9 +272,9 @@
 - child: stab_18_4_4
   parent: triangular_color
   kind: parent
-  lean: []
-  status: not-done
-  form: "not proved: no comparison of BB18.css with a color code"
+  lean: [CodeRelations.hex666_one_one_eq_reindex_bb18]
+  status: restricted
+  form: "restricted: BB18.css is the 6.6.6 color code on the 3 x 3 torus (explicit qubit bijection), a toric, not a triangular, color code"
 
 - child: stab_49_1_5
   parent: quantum_triorthogonal
@@ -538,9 +538,9 @@
 - child: bacon_shor_9
   parent: shor_nine
   kind: cousin
-  lean: []
-  status: not-done
-  form: "not proved: the Shor code as a gauge fixing of Bacon-Shor not formalized"
+  lean: [CodeRelations.shor913_reindex_C_X, CodeRelations.shor913_reindex_C_Z]
+  status: proved
+  form: "with blocks as columns, the Shor code has the X stabilizers and the whole Z gauge code of the 3 x 3 Bacon-Shor code"
 
 - child: balanced_product
   parent: distance_balanced
@@ -650,9 +650,9 @@
 - child: cws
   parent: qubit_stabilizer
   kind: cousin
-  lean: []
-  status: not-done
-  form: "not proved: stabilizer codes as CWS codes not formalized"
+  lean: [CWS.isStabilizerCode_cwsCode]
+  status: restricted
+  form: "restricted: a CWS code with a linear classical code is a stabilizer code; that every stabilizer code is equivalent to a CWS code is not formalized"
 
 - child: distance_balanced
   parent: fiber_bundle
@@ -1014,9 +1014,9 @@
 - child: quantum_repetition
   parent: repetition
   kind: cousin
-  lean: []
-  status: not-done
-  form: "not proved: no theorem relating BitFlip3 to repetitionCode"
+  lean: [CodeRelations.bitFlip3_css_eq_zType_repetitionCode, CodeRelations.phaseFlip3_css_eq_dual_zType_repetitionCode]
+  status: proved
+  form: "the bit-flip code is the Z-type CSS code of the length-3 repetition code; the phase-flip code is its dual"
 
 - child: quantum_repetition
   parent: shor_nine
@@ -1112,9 +1112,9 @@
 - child: qubit_stabilizer
   parent: qubit_subsystem_stabilizer
   kind: cousin
-  lean: []
-  status: not-done
-  form: "not proved: stabilizer codes as subsystem codes with no gauge not formalized"
+  lean: [SubsystemCode.ofStabCode, SubsystemCode.ofStabCode_numGauge, SubsystemCode.ofStabCode_numLogical, SubsystemCode.ofStabCode_dressedDistance]
+  status: existing
+  form: "a stabilizer code is a subsystem code with no gauge qubits, same logical qubits and distance"
 
 - child: qubit_subsystem_stabilizer
   parent: reed_solomon

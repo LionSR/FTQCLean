@@ -7,8 +7,10 @@
 # One record per link. Fields:
 #   group     heading of docs/eczoo.md under which the link is listed
 #   code_id   Zoo entry (checked against a Zoo data checkout by tools/eczoo_check.py)
-#   relation  same | instance | family | special-case | generalization
+#   relation  same | equivalent | instance | family | special-case | generalization
 #               same            the Lean definition is the Zoo code
+#               equivalent      the Lean definition is a different presentation of the Zoo code,
+#                               proved equivalent to it by an explicit Clifford map
 #               instance        the Lean definition is one specific member of the Zoo family
 #               family          the Lean family is the Zoo family
 #               special-case    the Lean family is a proper subfamily of the Zoo family
@@ -110,12 +112,27 @@ links:
   code_id: stab_5_1_3
   relation: same
   file: FTQCLean/Codes/Quantum/Small.lean
-  lean: [FiveQubit513.cyclic, FiveQubit513.ofGF4, FiveQubit513.numLogical_cyclic,
-         FiveQubit513.distance_cyclic, FiveQubit513.numLogical_ofGF4, FiveQubit513.distance_ofGF4]
+  lean: [FiveQubit513.cyclic, FiveQubit513.numLogical_cyclic, FiveQubit513.distance_cyclic]
   proved:
-    - what: "parameters [[5,1,3]] (cyclic presentation and GF(4) presentation)"
-      by: [FiveQubit513.numLogical_cyclic, FiveQubit513.distance_cyclic,
-           FiveQubit513.numLogical_ofGF4, FiveQubit513.distance_ofGF4]
+    - what: "parameters [[5,1,3]] of the cyclic presentation XZZXI"
+      by: [FiveQubit513.numLogical_cyclic, FiveQubit513.distance_cyclic]
+  params: "[[5,1,3]]"
+  docstring: pending
+
+- group: Small quantum codes
+  code_id: stab_5_1_3
+  relation: equivalent
+  file: FTQCLean/Codes/Quantum/Small.lean
+  lean: [FiveQubit513.ofGF4, FiveQubit513.numLogical_ofGF4, FiveQubit513.distance_ofGF4,
+         FiveQubit513.hat_map_equivalenceAut, FiveQubit513.hat_ofGF4_ne_hat_cyclic,
+         FiveQubit513.isEquivalent_ofGF4_cyclic]
+  proved:
+    - what: "parameters [[5,1,3]] of the GF(4) presentation"
+      by: [FiveQubit513.numLogical_ofGF4, FiveQubit513.distance_ofGF4]
+    - what: "a different stabilizer group from the cyclic one, carried onto it by swapping
+        qubits 2 and 3 and applying S H on both"
+      by: [FiveQubit513.hat_ofGF4_ne_hat_cyclic, FiveQubit513.hat_map_equivalenceAut,
+           FiveQubit513.isEquivalent_ofGF4_cyclic]
   params: "[[5,1,3]]"
   docstring: pending
 
@@ -156,6 +173,11 @@ links:
     - what: "distance 1 as stabilizer codes; correct single X (resp. Z) errors"
       by: [BitFlip3.distance_code, BitFlip3.correctsPaulis_singleX,
            PhaseFlip3.correctsPaulis_singleZ]
+    - what: "the bit-flip code is the Z-type CSS code of the classical repetition code; the
+        phase-flip code is its dual"
+      by: [CodeRelations.bitFlip3_css_eq_zType_repetitionCode,
+           CodeRelations.bitFlip3_code_eq_toStabCode_zType_repetitionCode,
+           CodeRelations.phaseFlip3_css_eq_dual_zType_repetitionCode]
   docstring: pending
 
 - group: Small quantum codes
@@ -309,6 +331,8 @@ links:
       by: [QRM15.numLogical_eq, QRM15.distance_eq, QRM15.xDistance_eq, QRM15.zDistance_eq]
     - what: transversal T and CCZ
       by: [QRM15.map_codeSpace_transversalT, QRM15.transversalCCZ_logical]
+    - what: the CSS code of a triorthogonal matrix (all-ones row and four coordinate rows)
+      by: [CodeRelations.qrm15Triorthogonal_toCSSCode]
     - what: "15-to-1 distillation threshold in (0.141, 0.142)"
       by: [BravyiKitaevThresholds.bk15Threshold_mem,
            BravyiKitaevThresholds.distill15Step_bk15Threshold]
@@ -390,6 +414,16 @@ links:
       by: [TriorthogonalMatrix.map_codeSpace_transversalSignedT,
            TriorthogonalMatrix.transversalT_logical]
   docstring: pending
+
+- group: Quantum Reed-Muller and triorthogonal codes
+  code_id: quantum_triorthogonal
+  relation: instance
+  file: FTQCLean/Codes/Relations/TriorthogonalQRM15.lean
+  lean: [CodeRelations.qrm15Triorthogonal, CodeRelations.qrm15Triorthogonal_toCSSCode]
+  proved:
+    - what: "the 5 x 15 triorthogonal matrix whose CSS code is the [[15,1,3]] code QRM15"
+      by: [CodeRelations.qrm15Triorthogonal_toCSSCode]
+  docstring: edited
 
 - group: Quantum Reed-Muller and triorthogonal codes
   code_id: small_triorthogonal
@@ -527,6 +561,9 @@ links:
     - what: "the smallest member hex666 1 1 has parameters [[18,4,4]]"
       by: [ColorCode2D.hex666_1_1_card, ColorCode2D.hex666_1_1_numLogical,
            ColorCode2D.hex666_1_1_distance]
+    - what: "hex666 1 1 is the bivariate bicycle code BB18.css under an explicit qubit
+        bijection"
+      by: [CodeRelations.hex666_one_one_eq_reindex_bb18]
   params: "[[18,4,4]]"
   docstring: pending
 
@@ -696,6 +733,8 @@ links:
   proved:
     - what: "rotated surface code [[(2m+1)^2, 1, 2m+1]] (odd distance)"
       by: [rotatedSurfaceCode_numLogical, rotatedSurfaceCode_distance]
+    - what: "equal to Rotated.rotatedCode (2m+1) after transposing the qubit coordinates"
+      by: [CodeRelations.rotatedSurfaceCode_eq_reindex_rotatedCode]
   docstring: edited
 
 - group: Toric and surface codes
@@ -706,6 +745,8 @@ links:
   proved:
     - what: "rotated surface code [[L^2, 1, L]] for every L >= 1"
       by: [Rotated.numLogical_rotatedCode, Rotated.distance_rotatedCode]
+    - what: "for odd L, equal to rotatedSurfaceCode after transposing the qubit coordinates"
+      by: [CodeRelations.rotatedSurfaceCode_eq_reindex_rotatedCode]
   docstring: edited
 
 - group: Toric and surface codes
@@ -817,6 +858,9 @@ links:
       by: [SubsystemCode.baconShor_dressedDistance, SubsystemCode.baconShor_bareDistance]
     - what: correction from row and column gauge measurements
       by: [BaconShorExtraction.baconShor_correctsPaulis_rowColErrors]
+    - what: "its gauge codes are those of the Bravyi-Bacon-Shor code of the all-ones matrix"
+      by: [CodeRelations.gaugeX_allOnes_eq_comap_baconShorGX,
+           CodeRelations.gaugeZ_allOnes_eq_comap_baconShorGZ]
   docstring: edited
 
 - group: Subsystem codes
@@ -829,6 +873,8 @@ links:
     - what: "nine-qubit Bacon-Shor code: one logical qubit, dressed distance 3"
       by: [SubsystemCode.baconShor33_numLogical, SubsystemCode.baconShor33_dressedDistance,
            SubsystemCode.baconShor_numGauge]
+    - what: "fixing its Z gauge operators gives Shor's code"
+      by: [CodeRelations.shor913_reindex_C_X, CodeRelations.shor913_reindex_C_Z]
   params: "[[9,1,4,3]]"
   docstring: edited
 
@@ -1005,6 +1051,8 @@ links:
   proved:
     - what: "the [[18,4,4]] bivariate bicycle code, self-dual"
       by: [BB18.card_qubits, BB18.numLogical, BB18.distance, BB18.isSelfDual]
+    - what: "equal, under an explicit qubit bijection, to the 6.6.6 color code hex666 1 1"
+      by: [CodeRelations.hex666_one_one_eq_reindex_bb18]
   params: "[[18,4,4]]"
   docstring: edited
 
