@@ -1,5 +1,6 @@
 import FTQCLean.Binary.EdmondsMatching
 import FTQCLean.Binary.F2
+import FTQCLean.Binary.Peeling
 import FTQCLean.Cert.Checker
 import FTQCLean.Circuit.BornMarginal
 import FTQCLean.Circuit.DecodedTraceReadout
