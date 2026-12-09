@@ -27,7 +27,10 @@ The spacetime bits of the two sectors combine into the bits of the direct sum
 (`CircuitMemory.sumBits`), with a local stochastic law of rate `√a + √b` from rates `a` and `b`
 (`SmallSetFlip.IsLocalStochasticSet.sumBits`), and a region of qubits of one block gives the
 region of both sectors (`CircuitMemory.sympRegion`), with rate `√p` from rate `p ≤ 1`
-(`SmallSetFlip.IsLocalStochasticSet.sympRegion`).
+(`SmallSetFlip.IsLocalStochasticSet.sympRegion`). A Pauli error on two blocks is read as a pair
+of Pauli errors of one block (`CircuitMemory.pairSymp`), the form in which the chain of
+teleported gates sees an ancilla, and the region of both sectors is carried along
+(`CircuitMemory.pairRegion`, `CircuitMemory.isSupportedMod_pairSymp`).
 
 ## Main definitions
 
@@ -35,13 +38,16 @@ region of both sectors (`CircuitMemory.sympRegion`), with rate `√p` from rate 
   flips and stabilizers of the direct sum.
 * `CircuitMemory.bitSum`, `CircuitMemory.sumBits`: the spacetime bits of the direct sum.
 * `CircuitMemory.sympRegion`: the region of both sectors over a region of qubits.
+* `CircuitMemory.pairSymp`, `CircuitMemory.pairRegion`: a Pauli error on two blocks as a pair of
+  Pauli errors, and its region.
 
 ## Main statements
 
 * `CircuitMemory.sumCheck_mulVec`: the syndrome of the direct sum is computed block by block.
 * `CircuitMemory.IsSSFSector.sum`: the direct sum of two small-set-flip sectors is one.
 * `SmallSetFlip.IsLocalStochasticSet.sumBits`, `SmallSetFlip.IsLocalStochasticSet.sympRegion`:
-  the local stochastic laws of the combined bits and of the doubled region.
+  the local stochastic laws of the combined bits and of the doubled region;
+  `SmallSetFlip.IsLocalStochasticSet.pairRegion` for the region read in pair coordinates.
 -/
 
 open Finset Matrix

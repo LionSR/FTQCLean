@@ -10,7 +10,8 @@ import FTQCLean.FT.Tower.UnencodeRecords
 
 Soundness of unencoding at level `n` (`Gadgets.Unenc.isUnencodingSound_lev`) asks, at every level
 below `n`, that the residual of a `Z`-type input error without faults (`OutCirc.stabTerm`), a
-Pauli error with `X` and `Z` part, lie in the stabilizer space `S` of Pauli errors. This file proves that hypothesis from its
+Pauli error with `X` and `Z` part, lie in the stabilizer space `S` of Pauli errors. This file
+proves that hypothesis from its
 instance at level `0` (Gottesman, `arXiv:1310.2984v3`, Section 6, lines 449–502; every qubit of
 the circuit of every level starts as a fresh `|0⟩`, which a `Z` error fixes).
 

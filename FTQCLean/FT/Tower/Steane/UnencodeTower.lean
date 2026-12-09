@@ -133,17 +133,17 @@ open Classical in
 (`t = 1`), the decoding gadget `Steane.steaneUnenc` with its majority rules, and the logical
 gadgets of the certificate of the Steane gadgets. Every certificate is discharged; the remaining
 hypotheses are those on the logical circuit `X` (well formed, every output qubit acted on and
-never measured), the hypothesis `h0` on its `Z`-type input errors, and the probabilistic
-hypotheses. -/
+never measured), the hypothesis `h0` on its `Z`-type input errors (full Pauli errors on the two
+output blocks, read as a pair of Pauli errors by `CircuitMemory.pairSymp`), and the probabilistic
+hypotheses. The ancilla error is supported on both sectors of the unencoded region, at rate
+`√(2 · 20 · p)`. -/
 theorem steane_ancillaQuality_lev {Out Q : Type} [Fintype Q] [DecidableEq Q]
     {X : OutCirc Out (Q ⊕ Q)} (hX : X.circ.frag.WellFormed)
     (hXout : ∀ o, ∃ L, X.out o ∈ (X.circ.frag.op L).support)
     (hmeas : ∀ o L, X.out o ∈ (X.circ.frag.op L).support → ¬ (X.circ.frag.op L).kind.IsMeas)
-    (n : ℕ) {sec : Symp (Q ⊕ Q) F2 →+ (Q ⊕ Q → F2)}
-    (hsec : ∀ e e' o, Symp.x e o = Symp.x e' o → Symp.z e o = Symp.z e' o → sec e o = sec e' o)
-    {Sp : Submodule F2 (Q ⊕ Q → F2)}
+    (n : ℕ) {Sp : Submodule F2 ((Q ⊕ Q) ⊕ (Q ⊕ Q) → F2)}
     (h0 : ∀ v : Symp X.circ.Q F2, Symp.x v = 0 →
-      sec (Symp.comap X.out (X.circ.frag.outFrame v 0)) ∈ Sp)
+      CircuitMemory.pairSymp (Symp.comap X.out (X.circ.frag.outFrame v 0)) ∈ Sp)
     {Ω : Type*} [Fintype Ω] {μ : Ω → ℝ} (hμ0 : ∀ ω, 0 ≤ μ ω)
     {Φ : Ω → Finset (steaneUnenc.lev X n).circ.Loc}
     {F : Ω → (steaneUnenc.lev X n).circ.Loc → Symp (steaneUnenc.lev X n).circ.Q F2}
@@ -151,19 +151,19 @@ theorem steane_ancillaQuality_lev {Out Q : Type} [Fintype Q] [DecidableEq Q]
     (hadm : ∀ ω, (steaneUnenc.lev X n).circ.frag.Adm (Φ ω) (F ω))
     (hs0 : ∀ ω, (steaneUnenc.lev X n).circ.frag.recLaw (s ω) = 0 → μ ω = 0) {p : ℝ}
     (hp : 0 ≤ p) (hΦ : SmallSetFlip.IsLocalStochasticSet μ Φ p)
-    (hc : steane.levelRatio 1 p ≤ 1 / 2) :
+    (hc : steane.levelRatio 1 p ≤ 1 / 2) (hp1 : 2 * Fintype.card steaneUnenc.frag.Loc * p ≤ 1) :
     CircuitMemory.AncillaQuality μ Sp
-      (fun ω => sec ((steaneUnenc.lev X n).residual (steaneUnenc.frLev X decTrX decTrZ n) (F ω)
-        (s ω)))
-      (fun ω => (steaneUnenc.unencodeGadget 1 X n).region (Φ ω))
-      (2 * Fintype.card steaneUnenc.frag.Loc * p)
+      (fun ω => CircuitMemory.pairSymp ((steaneUnenc.lev X n).residual
+        (steaneUnenc.frLev X decTrX decTrZ n) (F ω) (s ω)))
+      (fun ω => CircuitMemory.pairRegion ((steaneUnenc.unencodeGadget 1 X n).region (Φ ω)))
+      (Real.sqrt (2 * Fintype.card steaneUnenc.frag.Loc * p))
       (Fintype.card X.circ.Loc * (p * steane.levelRatio 1 p ^ (2 ^ n - 1))) :=
   steaneUnenc.ancillaQuality_lev_of_base 1 steaneCertificate.isFT steaneCertificate.dist
     steaneCertificate.frameLogical steaneCertificate.tracked steaneUnenc_isDecoding
     steaneCertificate.wellFormed steaneUnenc_isWellFormed hX hXout steaneLogical
     (steaneCertificate.cert.supportedIn_of steaneCertificate.tracked steaneCertificate.R
       steaneCertificate.Rec steaneCertificate.cert_R steaneCertificate.cert_Rec)
-    steaneLogical_supportedIn hmeas n hsec h0 hμ0 hadm hs0 hp hΦ le_rfl hc
+    steaneLogical_supportedIn hmeas n h0 hμ0 hadm hs0 hp hΦ le_rfl hc hp1
 
 /-- The decoding gadget has `20` locations. -/
 theorem card_steaneUnenc_loc : Fintype.card steaneUnenc.frag.Loc = 20 := by

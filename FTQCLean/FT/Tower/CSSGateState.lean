@@ -21,8 +21,10 @@ of a pivot basis of `V` and `|0⟩` elsewhere and runs the controlled-NOT networ
 (`FTQCLean/FT/Tower/CSSBellPrep.lean`). Every `Z`-type input error propagates to an operator
 with `X` part in `V` and `Z` part in `V^⊥` (`cssState_mem`): at frame level the output is the
 CSS state with `X` stabilizers `V` and `Z` stabilizers `V^⊥`. Taking `R = Q ⊕ Q` and
-`V = (graphStab H S L)^⊥` gives `cssGate H S L`, whose `Z` sector satisfies the hypothesis `h0`
-of the unencoding tower for `graphStab H S L`, for every linear `L` (`cssGate_h0`).
+`V = (graphStab H S L)^⊥` gives `cssGate H S L`, whose propagated errors have `Z` part in
+`((graphStab H S L)^⊥)^⊥ = graphStab H S L` and `X` part in `(graphStab H S L)^⊥`; the hypothesis
+`h0` of the unencoding tower for both sectors is `cssGate_h0_symp`
+(`FTQCLean/FT/Tower/SympGateState.lean`).
 
 For the identity correction, `H` with kernel exactly `C_X^⊥` and `S = C_Z`, the `X` stabilizers
 `(graphStab H C_Z id)^⊥` are those of the encoded Bell pair (`dual_graphStab_id`), and every
@@ -48,7 +50,6 @@ action on `Z`-type operators is `L` is a statement about states, which is not pr
 * `FTQCLean.Tower.cssState_mem`: `X` part in `V`, `Z` part in `V^⊥`.
 * `FTQCLean.Tower.cssState_wellFormed`, `FTQCLean.Tower.cssState_out_mem`,
   `FTQCLean.Tower.cssState_not_isMeas`: the circuit hypotheses of the tower.
-* `FTQCLean.Tower.cssGate_h0`: the hypothesis `h0` for `graphStab H S L`, for every linear `L`.
 * `FTQCLean.Tower.dual_graphStab_id`, `FTQCLean.Tower.cssGate_id_mem_bellStab`: the
   specialization to the encoded Bell pair.
 * `FTQCLean.Tower.logicalCnotZ_mem`: the logical controlled-NOT preserves the `Z` stabilizers.
@@ -177,19 +178,6 @@ docstring. -/
 noncomputable abbrev cssGate (H : Matrix ρ Q F2) (S : Submodule F2 (Q → F2))
     (L : (Q → F2) →ₗ[F2] (Q → F2)) : OutCirc Unit (Q ⊕ Q) :=
   cssState (LinearCode.dual (graphStab H S L))
-
-/-- **The hypothesis at level `0` for every linear correction** (link 7 of the constant-overhead
-chain; Gottesman `1310.2984v3`, Section 6, lines 441–502): the `Z` sector of the final error on
-the outputs of every `Z`-type input error of `cssGate H S L` lies in `graphStab H S L`. No
-hypothesis on `H`, `S` or `L` is needed: the `Z` stabilizers of the prepared state are
-`((graphStab H S L)^⊥)^⊥ = graphStab H S L`. -/
-theorem cssGate_h0 (H : Matrix ρ Q F2) (S : Submodule F2 (Q → F2))
-    (L : (Q → F2) →ₗ[F2] (Q → F2)) :
-    ∀ v : Symp (cssGate H S L).circ.Q F2, Symp.x v = 0 →
-      zSector (Symp.comap (cssGate H S L).out ((cssGate H S L).circ.frag.outFrame v 0)) ∈
-        graphStab H S L := by
-  intro v hv
-  exact (LinearCode.dual_dual _).le (cssState_mem _ v hv).2
 
 omit [DecidableEq Q] in
 /-- **For the identity correction the `X` stabilizers are those of the encoded Bell pair**: if

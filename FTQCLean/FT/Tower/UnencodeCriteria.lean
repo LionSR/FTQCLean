@@ -24,17 +24,16 @@ the form that a tableau or bit-mask simulation of a concrete gadget can decide.
   (`forall_mem_of_le_span`). A rule `κ ∘ σ + λ` with `σ`, `λ` additive and `κ 0 = 0` is additive
   at the records with `σ = 0` (`rule_add_of_eq_zero`), as for a rule read off a syndrome.
 * `h0`: it suffices to check the input errors `Z` on single qubits
-  (`OutCirc.sec_comap_outFrame_mem_of_zAt`); for a circuit without measurements every `Z`-type
-  input error gives a vector of the sector of the stabilizer of its output state
-  (`OutCirc.sec_comap_outFrame_mem_stateStabSector`).
+  (`OutCirc.comap_outFrame_mem_of_zAt`); for a circuit without measurements every `Z`-type
+  input error gives a vector of the stabilizer of its output state
+  (`OutCirc.comap_outFrame_mem_stateStab`, `FT/Tower/UnencodeMarginal.lean`).
 
 ## Main statements
 
 * `FTQCLean.Tower.Gadgets.Unenc.SupportedIn.of_detRecords`
 * `FTQCLean.Tower.Gadgets.Unenc.IsDecoding.of_checks`
 * `FTQCLean.Tower.Gadgets.Unenc.forall_mem_of_le_span`
-* `FTQCLean.Tower.OutCirc.sec_comap_outFrame_mem_of_zAt`
-* `FTQCLean.Tower.OutCirc.sec_comap_outFrame_mem_stateStabSector`
+* `FTQCLean.Tower.OutCirc.comap_outFrame_mem_of_zAt`
 -/
 
 open Finset PauliFrame
@@ -226,40 +225,25 @@ variable {Out O : Type} (X : OutCirc Out O)
 /-- **The hypothesis at level `0` from single-qubit `Z` errors** (Gottesman `1310.2984v3`,
 Section 6, lines 441–502): the final error of a `Z`-type input error is the sum of those of its
 single-qubit components, so the hypothesis `h0` of `Gadgets.Unenc.ancillaQuality_lev_of_base`
-holds for a subspace `Sp` once it holds for every input error `zAt q`. -/
-theorem sec_comap_outFrame_mem_of_zAt {P : Type} (sec : Symp O F2 →+ (P → F2))
-    {Sp : Submodule F2 (P → F2)}
-    (h : ∀ q, sec (Symp.comap X.out (X.circ.frag.outFrame (zAt q) 0)) ∈ Sp) :
+holds for a subspace `Sp` of Pauli errors once it holds for every input error `zAt q`. -/
+theorem comap_outFrame_mem_of_zAt {Sp : Submodule F2 (Symp O F2)}
+    (h : ∀ q, Symp.comap X.out (X.circ.frag.outFrame (zAt q) 0) ∈ Sp) :
     ∀ v : Symp X.circ.Q F2, Symp.x v = 0 →
-      sec (Symp.comap X.out (X.circ.frag.outFrame v 0)) ∈ Sp := by
+      Symp.comap X.out (X.circ.frag.outFrame v 0) ∈ Sp := by
   intro v hv
   suffices hs : ∀ s : Finset X.circ.Q,
-      sec (Symp.comap X.out (X.circ.frag.outFrame (∑ q ∈ s, zAt q) 0)) ∈ Sp by
+      Symp.comap X.out (X.circ.frag.outFrame (∑ q ∈ s, zAt q) 0) ∈ Sp by
     rw [eq_sum_zAt hv]
     exact hs _
   intro s
   induction s using Finset.induction_on with
   | empty =>
-    rw [sum_empty, Frag.outFrame_zero_zero, map_zero, map_zero]
+    rw [sum_empty, Frag.outFrame_zero_zero, map_zero]
     exact Sp.zero_mem
   | insert q s hq ih =>
     rw [sum_insert hq, ← add_zero (0 : X.circ.frag.Loc → Symp X.circ.Q F2),
-      Frag.outFrame_add, map_add, map_add]
+      Frag.outFrame_add, map_add]
     exact Sp.add_mem (h q) ih
-
-/-- **The hypothesis at level `0` for a circuit without measurements** (Gottesman `1310.2984v3`,
-Section 6, lines 441–502): a `Z`-type input error flips no record, so its final error on the
-outputs is the vector of a Pauli operator fixing the output state at any record
-(`OutCirc.comap_outFrame_mem_stateStab`), and its image under `sec` lies in the sector of the
-stabilizer of that state. -/
-theorem sec_comap_outFrame_mem_stateStabSector [Fintype O] [DecidableEq O]
-    (fr : (X.circ.Loc → F2) → Symp O F2) (sec : Symp O F2 →+ (O → F2))
-    (hX : ∀ l, ¬ (X.circ.frag.op l).kind.IsMeas) (r : X.circ.Loc → F2)
-    (v : Symp X.circ.Q F2) (hv : Symp.x v = 0) :
-    sec (Symp.comap X.out (X.circ.frag.outFrame v 0)) ∈
-      stateStabSector sec (outTrace X.out (X.outState fr r)) :=
-  Submodule.subset_span ⟨_, X.comap_outFrame_mem_stateStab fr hv
-    (Frag.flipIn_eq_zero_of_not_isMeas _ hX v 0) r, rfl⟩
 
 end OutCirc
 

@@ -12,8 +12,7 @@ This file reduces a matrix on all qubits of a circuit to the designated output q
 partial trace over the other qubits (`FTQCLean.Tower.outTrace`, along an embedding of the output
 qubits), and shows that conjugating by a Pauli operator before the partial trace is conjugating
 the reduced matrix by the Pauli operator restricted to the outputs (`outTrace_conj`). It defines
-the symplectic vectors of the Pauli operators that fix a state (`stateStab`) and their image in a
-sector (`stateStabSector`).
+the symplectic vectors of the Pauli operators that fix a state (`stateStab`).
 
 The main statement (`OutCirc.stabTerm_mem_stateStab`) is the state-level content of the
 stabilizer hypothesis of the soundness of unencoding (Gottesman, `arXiv:1310.2984v3`, Section 6,
@@ -31,7 +30,6 @@ of unencoding at every level.
 
 * `FTQCLean.Tower.outTrace`: the partial trace onto the image of an embedding.
 * `FTQCLean.Tower.stateStab`: the symplectic vectors of the Pauli operators fixing a state.
-* `FTQCLean.Tower.stateStabSector`: their image in a sector.
 
 ## Main statements
 
@@ -219,11 +217,6 @@ def stateStab (ρ : Matrix (O → F2) (O → F2) ℂ) : AddSubgroup (Symp O F2) 
     rintro _ ⟨P, rfl, hP⟩
     refine ⟨P, ?_, hP⟩
     rw [ZModModule.neg_eq_self]
-
-/-- **The sector of the stabilizer of a state**: the span of the images under `sec`. -/
-noncomputable def stateStabSector (sec : Symp O F2 →+ (O → F2))
-    (ρ : Matrix (O → F2) (O → F2) ℂ) : Submodule F2 (O → F2) :=
-  Submodule.span F2 (sec '' (stateStab ρ : Set (Symp O F2)))
 
 /-! ### The residual of a `Z`-type input error stabilizes the output -/
 

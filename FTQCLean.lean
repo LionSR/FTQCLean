@@ -484,6 +484,7 @@ import FTQCLean.FT.Assumptions.WaitingAncillas
 import FTQCLean.FT.BravyiKitaevAngles
 import FTQCLean.FT.BravyiKitaevRandomWalk
 import FTQCLean.FT.BravyiKitaevThresholds
+import FTQCLean.FT.CSSCodewordProjectors
 import FTQCLean.FT.CatPreparation
 import FTQCLean.FT.CatState
 import FTQCLean.FT.CircuitDepolarizingNoise
@@ -501,6 +502,7 @@ import FTQCLean.FT.ConstantOverheadChainRun
 import FTQCLean.FT.ConstantOverheadCircuit
 import FTQCLean.FT.ConstantOverheadCircuitBoth
 import FTQCLean.FT.ConstantOverheadCircuitBothHGP
+import FTQCLean.FT.ConstantOverheadCircuitBothWitness
 import FTQCLean.FT.ConstantOverheadConditions
 import FTQCLean.FT.ConstantOverheadGate
 import FTQCLean.FT.ConstantOverheadGateChain

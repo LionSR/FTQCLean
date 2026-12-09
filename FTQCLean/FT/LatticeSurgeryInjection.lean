@@ -30,7 +30,9 @@ case is `m = 2`) with the injected qubit anywhere on any row.
   normalization: every element of `C_X` is the sum of the same number of combinations of the
   generators.
 * `PlanarInjection.synProj_ofX_mulVec_basisVec`: measuring generators of `C_X` on `|v⟩` with the
-  outcomes of the `Z` error `f` gives `|C_X|⁻¹ (-1)^{f·v} Z(f) |v + C_X⟩`.
+  outcomes of the `Z` error `f` gives `|C_X|⁻¹ (-1)^{f·v} Z(f) |v + C_X⟩`;
+  `PlanarInjection.synProj_ofX_mulVec_eq_zero`: an outcome that is the syndrome of no `Z` error
+  annihilates every state, so these are all the outcomes.
 * `PlanarInjection.inject`: **the injection.** For any CSS code with generators `h` of `C_X` and
   any `Z` checks in `C_Z`, a logical `X̄ = X(x)`, and a qubit `q` of its support: after the fanout
   from `q`, measuring the `Z` checks with outcome `s_Z` and the `X` checks with outcome the
@@ -275,6 +277,58 @@ theorem synProj_ofX_mulVec_basisVec (hC : C.C_X = LinearCode.ofGenerator (Matrix
       zero_add])
     simp [basisVec, hne]
   · simp
+
+omit [DecidableEq ι] in
+/-- An outcome that is not the syndrome of any `Z` error violates a relation `∑_j a_j h_j = 0`
+of the generators with `a · s = 1`. -/
+theorem exists_relation_of_not_syndrome (s : Fin r → F2)
+    (hs : ∀ f : ι → F2, (fun j => h j ⬝ᵥ f) ≠ s) :
+    ∃ a : Fin r → F2, ∑ j, a j • h j = 0 ∧ a ⬝ᵥ s = 1 := by
+  have hns : s ∉ LinearCode.ofGenerator (Matrix.of h)ᵀ := by
+    rw [LinearCode.mem_ofGenerator]
+    rintro ⟨c, hc⟩
+    refine hs c ?_
+    rw [← hc, Matrix.vecMul_transpose]
+    rfl
+  rw [← LinearCode.dual_dual (LinearCode.ofGenerator _), LinearCode.dual_ofGenerator,
+    LinearCode.mem_dual] at hns
+  push Not at hns
+  obtain ⟨a, ha, has⟩ := hns
+  refine ⟨a, ?_, ?_⟩
+  · rw [LinearCode.mem_ofCheck] at ha
+    funext i
+    have := congrFun ha i
+    simpa [Matrix.mulVec, dotProduct, Finset.sum_apply, mul_comm] using this
+  · rcases F2.eq_zero_or_eq_one (a ⬝ᵥ s) with e | e
+    · exact absurd e has
+    · exact e
+
+/-- **Outcomes that are not syndromes never occur**: if `s` is not the syndrome `(h_j · f)_j`
+of any `Z` error `f`, the measurement of the generators `X(h_j)` with outcome `s` annihilates
+every state. So the outcomes `h_j · f` of `synProj_ofX_mulVec_basisVec` are all the outcomes. -/
+theorem synProj_ofX_mulVec_eq_zero (s : Fin r → F2) (hs : ∀ f : ι → F2, (fun j => h j ⬝ᵥ f) ≠ s)
+    (ψ : (ι → F2) → ℂ) :
+    AncillaMeas.synProj (fun j => Pauli.ofX (h j)) s *ᵥ ψ = 0 := by
+  obtain ⟨a, ha, has⟩ := exists_relation_of_not_syndrome h s hs
+  funext y
+  rw [synProj_ofX_mulVec_apply, Pi.zero_apply]
+  let F : (Fin r → F2) → ℂ := fun κ =>
+    (-1 : ℂ) ^ (∑ j, κ j * s j).val * ψ (y + ∑ j, κ j • h j)
+  have hS : ∑ κ, F κ = -∑ κ, F κ := by
+    conv_lhs => rw [← Equiv.sum_comp (Equiv.addRight a) F]
+    rw [← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun κ _ => ?_
+    have h1 : ∑ j, (Equiv.addRight a κ) j * s j = ∑ j, κ j * s j + 1 := by
+      rw [← has]
+      simp [add_mul, Finset.sum_add_distrib, dotProduct]
+    have h2 : ∑ j, (Equiv.addRight a κ) j • h j = ∑ j, κ j • h j := by
+      simp [add_smul, Finset.sum_add_distrib, ha]
+    simp only [F]
+    rw [h1, h2, negOnePow_val_add]
+    simp [show (1 : F2).val = 1 from rfl]
+  have hS0 : ∑ κ, F κ = 0 := by linear_combination hS / 2
+  simp only [F] at hS0
+  rw [hS0, mul_zero]
 
 /-! ### The injection -/
 

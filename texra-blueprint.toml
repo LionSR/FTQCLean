@@ -38,6 +38,7 @@ cain24     = "Cain et al., Correlated decoding of logical algorithms with transv
 cain25     = "Cain et al., Fast correlated decoding of transversal logical algorithms, arXiv:2505.13587v2"
 dklp02     = "Dennis, Kitaev, Landahl and Preskill, Topological quantum memory, J. Math. Phys. 43 (2002) 4452, arXiv:quant-ph/0110143"
 fgl17      = "Fawzi, Grospellier and Leverrier, Efficient decoding of random errors for quantum expander codes, arXiv:1711.08351v2"
+fgl18      = "Fawzi, Grospellier and Leverrier, Constant overhead quantum fault-tolerance with quantum expander codes, arXiv:1808.03821"
 gsj24      = "Gidney, Shutty and Jones, Magic state cultivation: growing T states as cheap as CNOT gates, arXiv:2409.17595"
 hfdv12     = "Horsman, Fowler, Devitt and Van Meter, Surface code quantum computing by lattice surgery, New J. Phys. 14 (2012) 123011, arXiv:1111.4022"
 koh26      = "Koh et al., Entangling logical qubits without physical operations (phantom codes), arXiv:2601.20927v1"

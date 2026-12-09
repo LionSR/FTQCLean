@@ -52,6 +52,9 @@ proved (`docs/paper-gaps/gottesman_unencoding.tex`).
 * `FTQCLean.Tower.dual_graphStab_le`: the dual of the `Z`-sector graph subspace lies in the
   `X`-sector one.
 * `FTQCLean.Tower.cssGate_h0_symp`: the hypothesis `h0` of the tower for both sectors.
+* `FTQCLean.Tower.pairSymp_mem_graphStab_of_mem_bellStab`,
+  `FTQCLean.Tower.OutCirc.h0_bellStab_of_zAt`: the encoded Bell pair and the hypothesis `h0` for a
+  preparation whose single-qubit `Z` errors propagate into it.
 * `FTQCLean.Tower.isCSSFramePair_id`, `FTQCLean.Tower.isCSSFramePair_logicalCnot`: instances.
 * `FTQCLean.Tower.sympTransvection_mem_sympStab`: transvections along commuting vectors fix the
   stabilizers.
@@ -191,8 +194,8 @@ theorem mem_graphStab_sympCheck_iff (C : CSSCode Q) {HX : Matrix CX Q F2}
 `1310.2984v3`, Section 6, lines 441–502). Let the kernels of `HX` and `HZ` be `C_X^⊥` and `C_Z^⊥`
 and let `(Lx, Lz)` be a frame pair. Every `Z`-type input error of `cssGate HX C_Z Lz` propagates
 to an error on the two output blocks lying in the joint graph subspace of `cssFrame Lx Lz`: its
-`Z` part lies in `graphStab HX C_Z Lz` (`cssGate_h0`) and its `X` part in the dual of that
-subspace, which lies in `graphStab HZ C_X Lx` (`dual_graphStab_le`). -/
+`Z` part lies in `((graphStab HX C_Z Lz)^⊥)^⊥ = graphStab HX C_Z Lz` and its `X` part in the dual
+of that subspace, which lies in `graphStab HZ C_X Lx` (`dual_graphStab_le`). -/
 theorem cssGate_h0_symp {Q : Type} [Fintype Q] [DecidableEq Q] (C : CSSCode Q)
     {HX : Matrix CX Q F2} {HZ : Matrix CZ Q F2} [Fintype CX] [Fintype CZ]
     (hHX : ∀ z, HX *ᵥ z = 0 ↔ z ∈ C.C_X.dual) (hHZ : ∀ x, HZ *ᵥ x = 0 ↔ x ∈ C.C_Z.dual)
@@ -205,6 +208,37 @@ theorem cssGate_h0_symp {Q : Type} [Fintype Q] [DecidableEq Q] (C : CSSCode Q)
   obtain ⟨hx, hz⟩ := cssState_mem _ v hv
   exact (mem_graphStab_sympCheck_iff C _).2
     ⟨dual_graphStab_le C hHX hHZ h hx, (LinearCode.dual_dual _).le hz⟩
+
+/-- **The encoded Bell pair lies in the joint graph subspace of the identity** (Gottesman
+`1310.2984v3`, Section 6, lines 441–449): for check matrices `HX` vanishing on `C_X^⊥` and `HZ`
+vanishing on `C_Z^⊥` (such as the check matrices of `C`), every element of `CSSCode.bellStab`,
+read as a pair of Pauli errors, lies in the graph subspace of the identity correction for the
+checks and stabilizers of full Pauli errors. -/
+theorem pairSymp_mem_graphStab_of_mem_bellStab (C : CSSCode Q) {HX : Matrix CX Q F2}
+    {HZ : Matrix CZ Q F2} [Fintype CX] [Fintype CZ] (hHX : ∀ z ∈ C.C_X.dual, HX *ᵥ z = 0)
+    (hHZ : ∀ x ∈ C.C_Z.dual, HZ *ᵥ x = 0) {e : Symp (Q ⊕ Q) F2} (he : e ∈ C.bellStab) :
+    pairSymp e ∈ graphStab (CSSCode.sympCheck HX HZ) C.sympStab
+      (cssFrame LinearMap.id LinearMap.id) := by
+  obtain ⟨hz, hzz, hx, hxx⟩ := CSSCode.mem_bellStab.1 he
+  exact (mem_graphStab_sympCheck_iff C e).2 ⟨⟨hHZ _ hx, hxx⟩, ⟨hHX _ hz, hzz⟩⟩
+
+/-- **The hypothesis at level `0` for an encoded Bell pair, in both sectors** (link 7 of the
+constant-overhead chain; Gottesman `1310.2984v3`, Section 6, lines 441–502): if every
+single-qubit `Z` error at the input of the preparation `X` propagates to an element of the
+stabilizer group of the encoded Bell pair of `C` on the outputs, then every `Z`-type input error
+propagates into the joint graph subspace of the identity correction, for all check matrices `HX`
+vanishing on `C_X^⊥` and `HZ` vanishing on `C_Z^⊥`. -/
+theorem OutCirc.h0_bellStab_of_zAt {Out Q : Type} [Fintype Q] (X : OutCirc Out (Q ⊕ Q))
+    (C : CSSCode Q) {HX : Matrix CX Q F2} {HZ : Matrix CZ Q F2} [Fintype CX] [Fintype CZ]
+    (hHX : ∀ z ∈ C.C_X.dual, HX *ᵥ z = 0) (hHZ : ∀ x ∈ C.C_Z.dual, HZ *ᵥ x = 0)
+    (hbell : ∀ q, Symp.comap X.out (X.circ.frag.outFrame (zAt q) 0) ∈ C.bellStab) :
+    ∀ v : Symp X.circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap X.out (X.circ.frag.outFrame v 0)) ∈
+        graphStab (CSSCode.sympCheck HX HZ) C.sympStab (cssFrame LinearMap.id LinearMap.id) :=
+  X.comap_outFrame_mem_of_zAt
+    (Sp := (graphStab (CSSCode.sympCheck HX HZ) C.sympStab
+      (cssFrame LinearMap.id LinearMap.id)).comap (pairSymp (Q := Q)).toLinearMap)
+    fun q => pairSymp_mem_graphStab_of_mem_bellStab C hHX hHZ (hbell q)
 
 end Frame
 
