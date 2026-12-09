@@ -936,7 +936,6 @@ import FTQCLean.FT.Tower.D5.SelAncEC
 import FTQCLean.FT.Tower.D5.SelLevelTower
 import FTQCLean.FT.Tower.D5.SteaneEC
 import FTQCLean.FT.Tower.D5.Threshold
-import FTQCLean.FT.Tower.D5.Tower
 import FTQCLean.FT.Tower.D5.Verification
 import FTQCLean.FT.Tower.D5.WCheckE
 import FTQCLean.FT.Tower.D5.WCheckG

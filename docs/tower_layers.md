@@ -258,10 +258,7 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   `D5.levelReduces_selLevel_succ_uniform` at `2490851156556 q ^ 3`) the threshold theorem for
   every well-formed circuit (`D5/Threshold.lean`: `D5.one_div_lt_thresholdRate_sel`, threshold
   `2490851156556^{-1/2} > 1/1580000`; `D5.tvDist_selLevel_le`,
-  `D5.tvDist_selLevel_le_thresholdRate`, `D5.toleratesRate_selLevel`). The `[[17, 1, 5]]` rate
-  recursion with the one-level reductions as a hypothesis: `D5/Tower.lean`
-  (`D5.tvDist_le_of_levelReduces`, `D5.toleratesRate_of_levelReduces`, threshold
-  `92231275465^{-1/2} > 1/350000`). Fault-set check of a postselected preparation
+  `D5.tvDist_selLevel_le_thresholdRate`, `D5.toleratesRate_selLevel`). Fault-set check of a postselected preparation
   (`Post/PairCheck.lean`: `Frag.faultSetsPost_of_check2`, `Post.postCheck2`,
   `Gadgets.isPPPPost_PCPPost_of_faultSets`, `Reflect.lookAny`, `Reflect.lookW`) and the
   postselected certificate from wide checks (`Post/CertificatePW.lean`: `CSS.ChecksPW`,

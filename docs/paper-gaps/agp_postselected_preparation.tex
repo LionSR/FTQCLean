@@ -22,6 +22,24 @@ noisy models with repeat-until-success attempts at every level, and its level re
 threshold theorem for $[[17,1,5]]$ are proved for it (\path{FTQCLean/FT/Tower/D5/Threshold.lean}),
 under deterministic acceptance.
 
+\noindent\textbf{The restriction against the sources.} Selection at every level is what the sources
+do: AGP verify the level-$k$ ancillas with level-$(k-1)$ gadgets and outcomes decoded through the
+levels below, at every level (\S8.3, the acceptance probability $P^{(k)}_{\rm accept}$), and
+Gottesman's Section~14.5.2 analysis of one exRec is applied at every level of the concatenated
+scheme. The models differ from the sources in four precise points. (a) Each selected site has a
+bounded number $m+1$ of ordered attempts, the first accepted one used, the last one if all are
+rejected, and the exhaustion of all attempts counted as malignant; this is Gottesman's form in
+Section~14.5.2, while AGP assume unboundedly many parallel attempts ``so that a verified ancilla
+is always available'', bound the failure probability conditioned on acceptance by Bayes' rule
+(\S8.3, with independence of the ancillas), and ignore rejection in their proof of the threshold
+(\S10). (b) Acceptance is a function of the record of the attempt; this holds for the parity
+verifications of AGP and of Gottesman, Section~13.1, for Pauli faults. (c) Discarded attempts act
+on fresh qubits and on nothing else, and the used attempt is read on the qubits of attempt $0$,
+the classically controlled routing that the sources leave implicit. (d) Two properties of the
+gadgets, checked for $[[17,1,5]]$: the selected locations of error correction act on ancillas only
+and come first, and error correction acts on every data qubit of its block; both hold for the
+Steane error correction of the sources.
+
 \section{The sources}
 
 Aliferis, Gottesman and Preskill (quant-ph/0504218v3, \S7) verify encoded ancillas by checking
@@ -538,14 +556,6 @@ on its data qubits by the trailing error correction of its rectangle, and the se
 of error correction act on ancillas only), so the index is $0$
 (\leanid{Gadgets.exists_injOn_selCompat}). Hence one free outer index and the innermost index:
 $(m+1)^2$ copies per location of the extended rectangle.
-For $[[17,1,5]]$, \path{FTQCLean/FT/Tower/D5/Tower.lean} proves the rate recursion of a tower
-whose levels reduce at the one-level rate $92231275465\,q^3$: the threshold
-$q_0=92231275465^{-1/2}>1/350000$ (\leanid{D5.one_div_lt_thresholdRate}), the accuracy
-$|C_0|\,q_0(p/q_0)^{3^l}$ (\leanid{D5.tvDist_le_of_levelReduces}) and the threshold theorem
-(\leanid{D5.toleratesRate_of_levelReduces}), with the one-level reductions as the hypothesis
-(scope restriction: selection at every level); the models with selection at every level reduce
-at the smaller rate $2490851156556\,q^3$ and give the threshold theorem without that hypothesis
-(\path{FTQCLean/FT/Tower/D5/Threshold.lean}, above).
 
 \paragraph{Nondeterministic acceptance (done generically, at one level).}
 \path{FTQCLean/FT/Tower/Post/SelTower.lean} treats a noisy circuit with an acceptance flag. In
