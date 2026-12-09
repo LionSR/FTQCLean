@@ -329,24 +329,30 @@ $\nu_o(o)\ge(1-b_o)\,\mu_o(o)$ with $b_o\le N\varepsilon$ the probability that
 some stage fails on branch $o$, and the total variation distance of the
 two adaptive laws is at most $N\,|\text{faults}|/(72e)\,(p/p_0)^{(m+1)/2}$ for
 $p\le 3.8\cdot10^{-8}$ (\leanid{AFT.SurfaceMidProgram.tvDist_born_le}).
-\textbf{Scope restriction (no-signalling hypothesis).} The causality of
-$\mu$ is a hypothesis. It holds physically: two branches that agree before
-stage $n$ apply the same layers up to the measurement of outcome $n$, and
-later layers act only on blocks alive after that time. A proof needs, for
-the stabilizer simulation, that the marginal law of the measurements made
-before a layer does not depend on that layer (with the transversal
-measurements deferred to the end, that layers acting on other blocks
-commute with a block's idle measurement); the library has neither.
+The causality of $\mu$ is proved
+(\leanid{AFT.SurfaceMidProgram.idealPrefixCausal},
+\texttt{FT/AFTMidAdaptiveCausal.lean}), so the bound holds with no
+no-signalling hypothesis
+(\leanid{AFT.SurfaceMidProgram.tvDist_born_le_adaptive}). The proof is in
+the Heisenberg picture (\texttt{FT/AFTLabelledNoSignal.lean}): the Born-rule
+expectation of a function $G$ of the labelled record is
+$\langle\psi,\mathcal E(G)\psi\rangle$, the effect $\mathcal E$ computed
+backwards through the circuit (\leanid{AFT.LOp.sum_probR_mul}). If every
+gate of a circuit fixes the Pauli operators supported on a set $A$ of qubits
+and every measurement is supported on $A$, or off $A$ with an unread
+outcome, the effect of $G$ is that of the measurements on $A$ alone
+(\leanid{AFT.LOp.eff_eq_eff_qpart}). Let $D$ be the measurement time of
+outcome $n$ and $A$ the qubits of the blocks measured by time $D$. Two
+branches that agree before stage $n$ have the same circuit up to time
+step $D$; after it, layers act on blocks alive after $D$, checks are
+supported in one block and final measurements on one qubit, and the first
+$n+1$ outcomes read only final measurements on $A$.
 
 \section{Elimination}
 For one fixed circuit this is done (\texttt{FT/AFTMidBorn.lean}, above),
-and for adaptive surface-code programs up to the no-signalling hypothesis
-(\texttt{FT/AFTMidAdaptiveBorn.lean}). Remaining: prove
-\leanid{AFT.SurfaceMidProgram.IdealPrefixCausal}, from a marginal lemma for
-the stabilizer simulation (the law of the outcomes measured before a
-gate does not depend on the gate, and a gate on other qubits commutes with
-a deferred measurement); add magic-state inputs as further frame
-variables.
+and for adaptive surface-code programs
+(\texttt{FT/AFTMidAdaptiveBorn.lean}, \texttt{FT/AFTMidAdaptiveCausal.lean}).
+Remaining: add magic-state inputs as further frame variables.
 
 \begin{thebibliography}{1}
 \bibitem{Z25}

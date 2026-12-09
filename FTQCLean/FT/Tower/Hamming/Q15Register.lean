@@ -63,16 +63,20 @@ theorem mem_dual_of_hmat_mulVec {v : Fin 15 → F2} (h : hmat *ᵥ v = 0) : v �
   rw [← dotProduct_mulVec, h, dotProduct_zero]
 
 /-- A string plus the representative of its syndrome commutes with the stabilizers. -/
-theorem add_rep1_mem_dual (v : Fin 15 → F2) : v + rep1 (hmat *ᵥ v) ∈ code.C_X.dual :=
-  mem_dual_of_hmat_mulVec (by rw [mulVec_add, hmat_mulVec_rep1]; exact funext fun _ => CharTwo.add_self_eq_zero _)
+theorem add_rep1_mem_dual (v : Fin 15 → F2) : v + rep1 (hmat *ᵥ v) ∈ code.C_X.dual := by
+  refine mem_dual_of_hmat_mulVec ?_
+  rw [mulVec_add, hmat_mulVec_rep1]
+  ext i
+  rw [Pi.add_apply, Pi.zero_apply]
+  exact CharTwo.add_self_eq_zero _
 
 /-- **Every error is a syndrome representative up to the normalizer** of `Q_4`. -/
 theorem exists_repS (e : Symp (Fin 15) F2) :
     ∃ s, e + repS s ∈ Symp.dual code.toStabCode.hat := by
   refine ⟨(hmat *ᵥ Symp.x e, hmat *ᵥ Symp.z e), CSSCode.mem_dual_hat_toStabCode.2 ⟨?_, ?_⟩⟩
-  · rw [map_add]
+  · rw [C_Z_eq, map_add, repS, Symp.x_mk]
     exact add_rep1_mem_dual _
-  · rw [map_add]
+  · rw [map_add, repS, Symp.z_mk]
     exact add_rep1_mem_dual _
 
 /-! ### The hypothesis -/
@@ -230,15 +234,13 @@ theorem cert0_R (hF : SingleFault) (k : Kind) : cert0.R k ⊆ (rchecks hF).R k :
     have hs : hmat *ᵥ data.str .measZ t = 0 := (hmat_mulVec_eq_zero_iff _).2
       (wnum.checks_strR hK chk lgl .measZ trivial
         (wnum.kindOKR_meas hK (kindOKR_q15 .measZ) trivial).1 ht)
-    change AddMonoidHom.inl (Fin 4 → F2) (Fin 4 → F2) ((mulVecLin hmat) (data.str .measZ t)) = 0
-    rw [mulVecLin_apply, hs, map_zero]
+    exact (congrArg (AddMonoidHom.inl (Fin 4 → F2) (Fin 4 → F2)) hs).trans (map_zero _)
   case measX =>
     refine ⟨rfl, fun _ => ?_⟩
     have hs : hmat *ᵥ data.str .measX t = 0 := (hmat_mulVec_eq_zero_iff _).2
       (wnum.checks_strR hK chk lgl .measX trivial
         (wnum.kindOKR_meas hK (kindOKR_q15 .measX) trivial).1 ht)
-    change AddMonoidHom.inr (Fin 4 → F2) (Fin 4 → F2) ((mulVecLin hmat) (data.str .measX t)) = 0
-    rw [mulVecLin_apply, hs, map_zero]
+    exact (congrArg (AddMonoidHom.inr (Fin 4 → F2) (Fin 4 → F2)) hs).trans (map_zero _)
   all_goals exact ⟨rfl, fun h => absurd h id⟩
 
 /-- **The detector-consistent records of error correction have trivial syndrome** for the rule
@@ -255,7 +257,7 @@ qubits).
 **Scope restriction (Yamasaki–Koashi, single-fault sweeps of `Q_4`):** from the hypothesis
 `Q15.SingleFault`; documented in `docs/paper-gaps/yamasaki_koashi_registers.tex`. -/
 noncomputable def rcert (hF : SingleFault) : (rchecks hF).G.RTableauCertT 1 :=
-  rcertificate C_Z_eq.symm (rchecks hF) cert0 (cert0_R hF) (cert0_Rec hF)
+  rcertificate (D := data) (C := code) C_Z_eq.symm (rchecks hF) cert0 (cert0_R hF) (cert0_Rec hF)
 
 /-- **The lane hypotheses of fault tolerance of the register gadgets of `Q_4`** for one error
 (`RGadgets.IsLaneFT`), from the hypothesis `Q15.SingleFault`. -/
@@ -270,6 +272,7 @@ theorem exRecBound_le : (gadgets data).exRecBound ≤ 2145 := by
   obtain ⟨h0, hP, hE⟩ := card_loc_four rules
   have hB : Fintype.card data.B = 15 := Fintype.card_fin _
   rw [h0, hP, hE, hB, sPow_data]
+  norm_num
 
 /-- **The one-level register statement for `Q_4`** (Yamasaki–Koashi, arXiv:2207.08826v3, the
 reduction `p_l ≤ A(l) p_{l-1}^{t+1}` on registers of `K_{r_l} = 7` logical qubits, with
@@ -284,9 +287,11 @@ theorem levelReduces (hF : SingleFault) {κ Out : Type} [Fintype κ] [DecidableE
     (hC : C.frag.WellFormed) {q : ℝ} (hq : 0 ≤ q) :
     LevelReduces I (RCirc.regModel ((rchecks hF).G.compile C)) (RCirc.regModel C) q
       (2299440 * q ^ 2) := by
-  refine ((isLaneFT hF).levelReduces hC hq).mono_right ?_
   have h : (gadgets data).exRecBound.choose 2 ≤ 2299440 :=
     (Nat.choose_le_choose 2 exRecBound_le).trans (by norm_num [Nat.choose_two_right])
+  intro ν hν
+  obtain ⟨ν', hout, hrate⟩ := (isLaneFT hF).levelReduces (I := I) hC hq ν hν
+  refine ⟨ν', hout, fun L => (hrate L).trans ?_⟩
   gcongr
   exact_mod_cast h
 

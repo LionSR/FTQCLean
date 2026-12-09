@@ -40,7 +40,8 @@ open Matrix
 namespace CodeRelations
 
 /-- Relabelling along `e.symm` and then along `e` gives back the code. -/
-theorem reindex_reindex_symm {ι κ : Type*} (e : ι ≃ κ) (C : CSSCode κ) :
+theorem reindex_reindex_symm {ι κ : Type*} [Fintype ι] [Fintype κ] (e : ι ≃ κ)
+    (C : CSSCode κ) :
     (C.reindex e.symm).reindex e = C := by
   apply CSSCode.ext <;> ext y
   · rw [CSSCode.mem_reindex_C_X, CSSCode.mem_reindex_C_X, Function.comp_assoc,
@@ -50,7 +51,7 @@ theorem reindex_reindex_symm {ι κ : Type*} (e : ι ≃ κ) (C : CSSCode κ) :
 
 section GroupAlgebra
 
-variable {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+variable {G : Type*} [AddCommGroup G] [Fintype G]
 
 /-- An abelian two-block code `[A | B]`, `A g h = a (g - h)`, `B g h = b (g - h)`, is the
 two-block group-algebra code over `Multiplicative G` with symbols `a` and `g ↦ b (-g)`, relabelled
@@ -94,21 +95,21 @@ theorem abelianTwoBlock_eq_reindex_twoBlockGroupAlgebra (a b : G → F2) :
 
 end GroupAlgebra
 
-section LiftedProduct
-
-variable {G : Type*} [Group G] [Fintype G] [DecidableEq G]
-
 /-- The identification of `Unit × Unit × G` with `G`. -/
 def unitUnitProdEquiv (G : Type*) : Unit × Unit × G ≃ G :=
   (Equiv.punitProd _).trans (Equiv.punitProd G)
 
-@[simp] theorem unitUnitProdEquiv_apply (p : Unit × Unit × G) :
+@[simp] theorem unitUnitProdEquiv_apply {G : Type*} (p : Unit × Unit × G) :
     unitUnitProdEquiv G p = p.2.2 :=
   rfl
 
-@[simp] theorem unitUnitProdEquiv_symm_apply (g : G) :
+@[simp] theorem unitUnitProdEquiv_symm_apply {G : Type*} (g : G) :
     (unitUnitProdEquiv G).symm g = ((), (), g) :=
   rfl
+
+section LiftedProduct
+
+variable {G : Type*} [Group G] [Fintype G]
 
 /-- The lifted product of the `1 × 1` matrices `(a)` and `(b)` over the group algebra `𝔽₂[G]`
 is the two-block group-algebra code of `a` and `b`, after dropping the trivial `Unit`

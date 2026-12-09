@@ -53,8 +53,10 @@ a `Z`-type stabilizer of the input and leave the ideal Born-rule law unchanged
   `p ≤ 3.8 · 10⁻⁸`.
 
 **Scope restriction (no-signalling hypothesis, deferred idle measurement, noise model):** the
-causality of the Born-rule laws of the ideal outcomes of the branches is a hypothesis
-(`AFT.SurfaceMidProgram.IdealPrefixCausal`); the transversal measurement of a block is performed
+causality of the Born-rule laws of the ideal outcomes of the branches is a hypothesis here
+(`AFT.SurfaceMidProgram.IdealPrefixCausal`); it is proved in
+`FTQCLean/FT/AFTMidAdaptiveCausal.lean` (`idealPrefixCausal`, `tvDist_born_le_adaptive`).
+The transversal measurement of a block is performed
 at the end of the circuit of its branch, the block being idle and noiseless after its measurement
 time; single-qubit faults between layers, pivot readout errors and ideal syndrome extraction. See
 `docs/paper-gaps/zhou_aft_adaptivity.tex` and `docs/paper-gaps/zhou_aft_frame_model.tex`.
@@ -785,7 +787,8 @@ of every stage are chosen from the outcomes before it.
 
 **Scope restriction (no-signalling hypothesis, deferred idle measurement, noise model):** the
 causality of the Born-rule laws of the ideal outcomes of the branches (`IdealPrefixCausal`) is a
-hypothesis; single-qubit faults between layers, pivot readout errors and ideal syndrome
+hypothesis here, discharged in `tvDist_born_le_adaptive`
+(`FTQCLean/FT/AFTMidAdaptiveCausal.lean`); single-qubit faults between layers, pivot readout errors and ideal syndrome
 extraction. See `docs/paper-gaps/zhou_aft_adaptivity.tex` and
 `docs/paper-gaps/zhou_aft_frame_model.tex`. -/
 theorem tvDist_born_le (hcaus : P.IdealPrefixCausal) {w : Finset P.schedule.Mech → ℝ} {p : ℝ}

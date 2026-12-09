@@ -245,10 +245,15 @@ import FTQCLean.Codes.Quantum.TriorthogonalClifford
 import FTQCLean.Codes.Quantum.TwistedToric
 import FTQCLean.Codes.Quantum.TwistedToricBundle
 import FTQCLean.Codes.Relations.Classical
+import FTQCLean.Codes.Relations.GroupAlgebra
 import FTQCLean.Codes.Relations.Hamming
 import FTQCLean.Codes.Relations.Hypercube
+import FTQCLean.Codes.Zoo.Distance5
 import FTQCLean.Codes.Zoo.PackedCSS
 import FTQCLean.Codes.Zoo.PackedStabilizer
+import FTQCLean.Codes.Zoo.Small14to22
+import FTQCLean.Codes.Zoo.Small4to8
+import FTQCLean.Codes.Zoo.Small9to12
 import FTQCLean.Crypto.AccessStructure
 import FTQCLean.Crypto.Authentication
 import FTQCLean.Crypto.AuthenticationProtocol
