@@ -669,3 +669,11 @@ import FTQCLean.FT.KnillHTower
 import FTQCLean.FT.Tower.CoherentCliffordAKP
 import FTQCLean.FT.Tower.CoherentCliffordDD
 import FTQCLean.FT.Tower.QubitBathOps
+import FTQCLean.Crypto.BB84Sifting
+import FTQCLean.Crypto.MultipartyToffoliMixed
+import FTQCLean.Crypto.VerifiableSharingGentle
+import FTQCLean.FT.Tower.BaconShor5EC
+import FTQCLean.FT.Tower.BaconShor5Threshold
+import FTQCLean.FT.Tower.BaconShor5Tower
+import FTQCLean.Quantum.ExchangeOnlyEntangling
+import FTQCLean.Quantum.ExchangeOnlyUniversality
