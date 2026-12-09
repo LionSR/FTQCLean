@@ -239,7 +239,11 @@ abbrev Lbl := (Fin (C.T + 1) × Fin B × κZ) ⊕ (Fin (C.T + 1) × Fin B × κX
 /-- The fault mechanisms: those of the two sectors. -/
 abbrev PMech := C.xSector.Mech ⊕ C.zSector.Mech
 
-instance : DecidableEq C.PMech := by
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ]
+  [Fintype LX] [DecidableEq LX] [Fintype LZ] [DecidableEq LZ] in
+instance instDecidableEqPMech [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX]
+    [Fintype κZ] [DecidableEq κZ] [Fintype LX] [DecidableEq LX] [Fintype LZ] [DecidableEq LZ] :
+    DecidableEq C.PMech := by
   unfold PMech SectorCircuit.Mech; infer_instance
 
 /-- The labelled operations of the circuit. -/

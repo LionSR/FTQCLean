@@ -272,6 +272,7 @@ omit [DecidableEq ι] [DecidableEq κ] in
 theorem resT_eq_zero {v : JoinQubit ι κ τ → F2}
     (hv : v ∈ LinearCode.dual (LinearMap.range (embT (ι := ι) (κ := κ) (τ := τ)))) (t : τ) :
     v (.inr (.inr t)) = 0 := by
+  classical
   have h := LinearCode.mem_dual.1 hv (embT (Pi.single t 1)) (LinearMap.mem_range_self _ _)
   simpa [dotProduct, Fintype.sum_sum_type, Pi.single_apply] using h
 
@@ -294,7 +295,7 @@ theorem rowTransfer_add (e : m → ι) (rowOf : κ → Option m)
   simp only [Pi.add_apply]
   abel
 
-omit [DecidableEq κ] [Fintype τ] in
+omit [DecidableEq κ] in
 theorem hammingNorm_rowTransfer_le (e : m → ι) (rowOf : κ → Option m)
     (v : JoinQubit ι κ τ → F2) : hammingNorm (rowTransfer e rowOf v) ≤ hammingNorm v := by
   refine (hammingNorm_add_le _ _).trans ?_
@@ -303,10 +304,10 @@ theorem hammingNorm_rowTransfer_le (e : m → ι) (rowOf : κ → Option m)
   have h3 := hammingNorm_resA_add_resC_le v
   omega
 
+omit [Fintype τ] in
 /-- The row-parity transfer sends the `X`-gauge code into the `X`-stabilizers of `A`: it kills
 the ancilla `X`-checks (even row parity) and the interface checks (each meets `Ā` and its own row
 once). -/
-omit [Fintype τ] in
 theorem rowTransfer_mem_of_mem_gaugeX {A : CSSCode ι} {C : CSSCode κ}
     {e : m → ι} {c : m → κ} {H : Matrix τ m F2} {rowOf : κ → Option m}
     (hρC : ∀ v ∈ C.C_X, rowMat rowOf *ᵥ v = 0) (hrow : ∀ i, rowOf (c i) = some i)
@@ -428,12 +429,12 @@ theorem xPart_dressedDistGE [Nonempty m] {A : CSSCode ι} {C : CSSCode κ}
 
 /-! #### The `Z` part -/
 
+omit [DecidableEq m] in
 /-- **`Z` part of the dressed distance** (arXiv:2308.08648, SI, Thm. `prop:subsystem-distance`,
 `Z` distance). If `Z̄_A` commutes with the `X`-stabilizers of `A`, every dressed `Z`-logical of
 weight below `d ≤ min(d_Z(A), d_Z(C))` is a `Z`-gauge operator: its restrictions to `A` and to
 the ancilla commute with the respective `X`-stabilizers, so they are `Z`-stabilizers, and every
 `Z` on the interface is a gauge operator. -/
-omit [DecidableEq m] in
 theorem zPart_dressedDistGE {A : CSSCode ι} {C : CSSCode κ} {e : m → ι} {c : m → κ}
     {H : Matrix τ m F2} {zA : ι → F2} (hzA : zA ∈ A.C_X.dual) {d : ℕ} (hdA : A.ZDistGE d)
     (hdC : C.ZDistGE d) :
@@ -553,8 +554,8 @@ theorem rowMat_ancillaRowOf_mulVec_eq_zero (HA : Matrix rA mA F2) (HB : Matrix r
       · split_ifs <;> simp_all
   rw [h0, Matrix.zero_mulVec]
 
-/-- The column `ℓ` of the ancilla patch as a pushed-forward all-ones vector: `X̄_C = e_ℓ ⊗ 𝟏`. -/
 omit [Fintype rA] [Fintype rB] [Fintype mB] in
+/-- The column `ℓ` of the ancilla patch as a pushed-forward all-ones vector: `X̄_C = e_ℓ ⊗ 𝟏`. -/
 theorem pushMat_column_mulVec_one (ℓ : mB) :
     pushMat (fun i : mA => (Sum.inl (ℓ, i) : (mB × mA) ⊕ (rB × rA))) *ᵥ 1 = xRep ℓ := by
   funext k
@@ -565,8 +566,8 @@ theorem pushMat_column_mulVec_one (ℓ : mB) :
     · simp [Matrix.mulVec, dotProduct, pushMat, xRep, hb]
   · simp [Matrix.mulVec, dotProduct, pushMat, xRep]
 
-/-- The interface checks of `mergedHX` are the columns of `interfaceMat`. -/
 omit [Fintype ι] [Fintype rA] [Fintype mB] in
+/-- The interface checks of `mergedHX` are the columns of `interfaceMat`. -/
 theorem interfaceMat_mulVec_eq_vecMul (HX : Matrix ρX ι F2) (HA : Matrix rA mA F2)
     (HB : Matrix rB mB F2) (e : mA → ι) (ℓ : mB) (l : mA → F2) :
     interfaceMat e (fun i => (Sum.inl (ℓ, i) : (mB × mA) ⊕ (rB × rA))) HA *ᵥ l =
