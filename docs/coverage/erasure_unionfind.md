@@ -1,0 +1,57 @@
+# Coverage of the peeling and union-find decoders (Delfosse–Zémor, Delfosse–Nickerson)
+
+**Status.** Working ledger for tracking issue #190, written 2026-12-09.
+
+Sources:
+
+- **DZ**: N. Delfosse and G. Zémor, *Linear-time maximum likelihood decoding of surface codes over
+  the quantum erasure channel*, arXiv:1703.01517v1 (the only arXiv version), Phys. Rev. Research
+  2, 033042 (2020). Read from the arXiv HTML rendering of v1. The paper has no numbered sections;
+  numbered items are Lemmas 1–2, Theorems 1–2, Algorithms 1–2.
+- **DN**: N. Delfosse and N. H. Nickerson, *Almost-linear time decoding algorithm for topological
+  codes*, arXiv:1709.06218v3, Quantum 5, 595 (2021). Read from the arXiv HTML rendering of v3,
+  Sections 1–5. Numbered items in Sections 1–5: Lemma 1, Theorem 1, Algorithms 1–2.
+
+Status values: **done** (Lean declaration named, statement read against the source),
+**restricted** (a narrower or differently phrased Lean statement exists; the restriction is
+named), **open**, **excluded** (reason given).
+
+## The model shared by the Lean files
+
+A graph is `ends : E → V × V` (parallel edges and loops allowed), as in
+`BoundedSurface.Cellulation`; a set of open vertices `O` stands for the open boundary vertices
+of DZ's "Surfaces with boundaries" (they carry no `X_v`). A `Z` error is `z : E → F2`, its
+syndrome the relative boundary `Peeling.relBd ends O z`. `O = ∅` is the closed-surface case.
+The `X` part is the same statement on the dual graph; no file instantiates the dual yet.
+
+## DZ, arXiv:1703.01517v1
+
+| Item | Status | Lean |
+|---|---|---|
+| Model: syndrome `σ = ∂(A)`, restricted to non-open vertices | **done** | `Peeling.relBd` (`FTQCLean/Binary/Peeling.lean`) |
+| Erasure channel: uniform Pauli on erased qubits | **done** (as a counting model) | `ErasureML.count`, `ErasureML.success`: posterior probabilities as counts over the errors supported in the erasure, all equally likely |
+| Lemma 1: any consistent coset `P̃S`, `P̃ ⊂ ℰ`, is a most likely coset | **done**, for any stabilizer code (the source's remark) | `ErasureML.count_le_count`, `ErasureML.count_eq_card` (all consistent cosets equally likely), decoder form `ErasureML.success_le_success` (`FTQCLean/Binary/ErasureML.lean`) |
+| Lemma 2: leaf alternative (R1)/(R2) | **done** | `Peeling.relBd_eq_of_isLeaf` |
+| Algorithm 1, step 1: spanning forest of `ℰ` | **restricted** | `Peeling.exists_spans`: a spanning *relative* forest (largest relative forest in `ℰ`); the tree-growing construction itself is not formalized. The proofs of Theorems 1–2 use only maximality. |
+| Algorithm 1, step 3: peeling with rules R1/R2 | **done** | `Peeling.Step`, `Peeling.Run` (any order of the leaves) |
+| Algorithm 2: open vertices as seeds, pendant vertices non-open | **done** for the peeling loop | `Peeling.IsLeaf.notOpen`; the seed condition is replaced by relative independence (`Peeling.IsForest`), which forbids paths between open vertices inside the forest |
+| Theorem 1/2, existence and uniqueness of `A ⊂ F_ℰ` with `∂A = σ` | **done** | `Peeling.existsUnique_of_spans` |
+| Theorem 1/2, peeling finds `A`, independently of the leaf order; peeling completes | **done** | `Peeling.Run.correct`, `Peeling.Run.eq_of_isForest`, `Peeling.exists_isLeaf` (progress, by a rank count), `Peeling.exists_run`, `Peeling.peeling_decoder` |
+| Theorem 1/2, maximum likelihood | **done** | `Peeling.peeling_isML` (`FTQCLean/Binary/PeelingML.lean`) |
+| Theorem 1/2, linear running time | **excluded** | no cost model; the source's argument is informal |
+| Instance on the surface codes of the library (`BoundedSurface.Cellulation`, toric codes), `X` part on the dual | **open** | — |
+
+## DN, arXiv:1709.06218v3
+
+| Item | Status | Lean |
+|---|---|---|
+| Lemma 1: connected `ε`, `σ ⊂ V(ε)`; realisable in `ε` iff `|σ|` even | **done** | `Peeling.realisable_iff_of_reachable` (`FTQCLean/Binary/ClusterParity.lean`); the source gives no proof ("straightforward") |
+| Lemma 1, form used by the decoder, with open vertices | **done** (generalization; the source states the torus only) | `Peeling.realisable_of_components`, converse `Peeling.components_of_realisable` |
+| Algorithm 1: odd clusters grow by half-edges, fusion, stop when no odd cluster | **done** | `UnionFind.halfGraph`, `IsOdd`, `grow`, `finalHalves`, `ufErasure` (`FTQCLean/Binary/UnionFind.lean`). Clusters meeting an open vertex do not grow: the source does not state a boundary rule |
+| Algorithm 1: the growth stops with no odd cluster | **done** | `UnionFind.not_isOdd_of_grow_eq` (an odd cluster always has a half-edge to grow), `not_isOdd_finalHalves`, `grow_finalHalves` (fixed point after `2|E|` rounds) |
+| Algorithm 1, step 8: peeling returns a consistent correction | **done** | `UnionFind.realisable_ufErasure`, `UnionFind.uf_consistent` |
+| Theorem 1, `t + 2s < d`, case `s = 0` (`t < d` erasures) | **done** | `UnionFind.uf_corrects_erasure`; `d` enters by its meaning (every relative cycle of weight `< d` is a stabilizer) |
+| Theorem 1, `t + 2s < d`, case `s > 0` | **open** | Reduced to a statement on the grown erasure: `UnionFind.uf_corrects_of`. The printed proof has a gap: `docs/paper-gaps/dn_cluster_diameter.tex` |
+| "after at most `2s` rounds of growth" | **open** | not needed for consistency; the fixed point is reached after at most `2|E|` rounds |
+| Algorithm 2, Union–Find data structure, `O(n α(n))` | **excluded** | complexity, no cost model |
+| Section 5 (weighted growth), Section 6 (numerics, 2+1D) | **excluded** for now | numerics; the 2+1D version would sit on the spacetime graphs of `FT/Counting` |
