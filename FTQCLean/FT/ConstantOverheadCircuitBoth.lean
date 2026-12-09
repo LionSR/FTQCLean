@@ -20,8 +20,8 @@ Following Gottesman (`arXiv:1310.2984v3`, `References/arXiv/1310.2984/src/main.t
 "a single ancilla qubit for each syndrome bit and … the same set of controlled-Pauli gates all
 controlled by that ancilla qubit"; for an `(r, c)`-LDPC code "the error can never propagate to
 more than `r` physical qubits") and Fawzi–Grospellier–Leverrier (`arXiv:1808.03821`,
-`References/arXiv/1808.03821/src/main.tex`, the error correction cycle of Section 2.5, after
-line 470: a Hadamard on a fresh ancilla, a controlled-`X` or controlled-`Z` gate from the
+`References/arXiv/1808.03821/src/main.tex`, the error correction cycle of Section 2.5,
+lines 463–465: a Hadamard on a fresh ancilla, a controlled-`X` or controlled-`Z` gate from the
 ancilla to every qubit of the generator, a Hadamard and a measurement), every check `j` has one
 ancilla prepared in `|+⟩`, which controls a gate with each data qubit `q` of `j` at the time step
 `τ j q < S` of the round, and is measured in the `X` basis. The gate is a `CNOT` for an
@@ -62,6 +62,8 @@ own sector and goes no further.
   spacetime problem of that sector (`ConstantOverheadCircuit.physDet_eq`).
 * `sectorPart`: the part of a Pauli fault `(x, z)` seen by a sector: the sector's own part on
   the data and the readout, `z` on its own ancillas, `x` on the other type's ancillas.
+* `BothSample`: the sample space of a fault path on the locations of `N` stages and the Pauli
+  faults chosen at them.
 * `zStageBits`, `xStageBits`: the bit patterns of the two sectors on `N` stages, from the same
   fault path and the same adversarial Pauli faults.
 
@@ -537,7 +539,7 @@ def xStageBits (HX : Matrix CX Q F2) (τX : CX → Q → Fin S) (HZ : Matrix CZ 
 /-- **Both sectors of one interleaved extraction circuit under one circuit-noise law**
 (Gottesman `1310.2984v3`, Main Theorem, line 150: one adversarial local stochastic noise model
 on the whole circuit, and line 432; FGL `1808.03821`, line 380: an error is a pair `(E_X, E_Z)`
-of a Pauli error, and the error correction cycle of Section 2.5). Let `HX` (rows of weight at
+of a Pauli error, and the error correction cycle, lines 463–465). Let `HX` (rows of weight at
 most `r_X`, columns at most `c_X`) and `HZ` (`r_Z`, `c_Z`) be the checks of a CSS code, measured
 in `N` stages of `T` interleaved rounds with schedules `τX`, `τZ` of depth `S`. Let the fault
 path `ω` of the locations be local stochastic of rate `p`, and let an adversary choose the Pauli

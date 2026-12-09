@@ -17,7 +17,7 @@ derives the bits of **both** sectors from one interleaved extraction circuit of 
 locations of a fault path with one local stochastic law (Gottesman `arXiv:1310.2984v3`, Main
 Theorem, `References/arXiv/1310.2984/src/main.tex` line 150; FGL `arXiv:1808.03821`,
 `References/arXiv/1808.03821/src/main.tex` line 380 and the error correction cycle of
-Section 2.5).
+Section 2.5, lines 463–465).
 
 ## Main definitions
 

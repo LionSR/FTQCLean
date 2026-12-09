@@ -140,6 +140,7 @@ import FTQCLean.Codes.Quantum.KnillC4C6
 import FTQCLean.Codes.Quantum.MagicFactories
 import FTQCLean.Codes.Quantum.MagicPolytope
 import FTQCLean.Codes.Quantum.MagicTwirl
+import FTQCLean.Codes.Quantum.PhaseFlip3
 import FTQCLean.Codes.Quantum.Planar
 import FTQCLean.Codes.Quantum.PlanarBoundaries
 import FTQCLean.Codes.Quantum.PlanarHoles
@@ -498,6 +499,7 @@ import FTQCLean.FT.ConstantOverheadAncillaTower
 import FTQCLean.FT.ConstantOverheadChainRun
 import FTQCLean.FT.ConstantOverheadCircuit
 import FTQCLean.FT.ConstantOverheadCircuitBoth
+import FTQCLean.FT.ConstantOverheadCircuitBothHGP
 import FTQCLean.FT.ConstantOverheadConditions
 import FTQCLean.FT.ConstantOverheadGate
 import FTQCLean.FT.ConstantOverheadGateChain
@@ -695,6 +697,7 @@ import FTQCLean.FT.Location.FaultExpansion
 import FTQCLean.FT.Location.Kind
 import FTQCLean.FT.Location.SignedExpansion
 import FTQCLean.FT.LogicalClifford
+import FTQCLean.FT.LogicalCliffordGenerators
 import FTQCLean.FT.MagicM
 import FTQCLean.FT.MagicStateUniversality
 import FTQCLean.FT.MagicStateUniversalityT
@@ -1247,6 +1250,7 @@ import FTQCLean.Quantum.Code.Distance
 import FTQCLean.Quantum.Code.Encoder
 import FTQCLean.Quantum.Code.Equivalence
 import FTQCLean.Quantum.Code.Erasure
+import FTQCLean.Quantum.Code.ErasureFamily
 import FTQCLean.Quantum.Code.ErasureRecovery
 import FTQCLean.Quantum.Code.InfoTheoretic
 import FTQCLean.Quantum.Code.LinearProgramming
