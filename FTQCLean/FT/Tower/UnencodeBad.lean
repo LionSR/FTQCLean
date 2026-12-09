@@ -132,6 +132,17 @@ theorem enumerator_image_map_le {Ω Ω' : Type*} [DecidableEq Ω'] (F : BadFamil
   refine (sum_image_le_of_nonneg fun h _ => prod_nonneg fun _ _ => hp).trans (le_of_eq ?_)
   exact sum_congr rfl fun f _ => prod_map f e fun _ => p
 
+/-- The members of a substitution lie in a set containing every inner member of every location
+of every outer member. -/
+theorem subset_of_mem_compDisj {F : BadFamily Ω₁} {G : Ω₁ → BadFamily Ω₂} {T : Finset Ω₂}
+    (hT : ∀ f ∈ F, ∀ i ∈ f, ∀ g ∈ G i, g ⊆ T) : ∀ h ∈ F.compDisj G, h ⊆ T := by
+  intro h hh
+  obtain ⟨f, hf, hh⟩ := mem_biUnion.1 hh
+  obtain ⟨c, hc, rfl⟩ := mem_image.1 hh
+  intro x hx
+  obtain ⟨⟨i, hi⟩, -, hx⟩ := mem_biUnion.1 hx
+  exact hT f hf i hi (c i hi) (mem_pi.1 (mem_filter.1 hc).1 i hi) hx
+
 end BadFamily
 
 /-! ### Truncated extended rectangles with witnesses in a bad family -/
@@ -213,6 +224,54 @@ theorem enumerator_powersetCard_exRec_le {Out : Type} (C : Circ Out) (L : C.Loc)
           (Nat.cast_le.2 (Nat.choose_le_choose _ (G.card_exRec_le C L))) (pow_nonneg hq _)
     _ = q * G.levelRatio t q := by rw [levelRatio]; ring
 
+/-! ### Qubits of the encoded circuit that belong to qubits of the circuit -/
+
+/-- **The qubits of `G.compile C` that belong to the qubits `P` of `C`**: the blocks of the qubits
+of `P`, the gate ancillas of a location all of whose qubits are in `P`, and the ancillas of the
+error correction of the block of a qubit of `P`. -/
+def ownEnc {Out : Type} (C : Circ Out) (P : C.Q → Prop) : G.EncQ C → Prop
+  | .inl (q, _) => P q
+  | .inr (L, .inl _) => ∀ i, P ((C.frag.op L).qubit i)
+  | .inr (L, .inr (j, _)) =>
+    ∃ i : Fin (C.frag.op L).kind.arity, i.val = j.val ∧ P ((C.frag.op L).qubit i)
+
+/-- **The extended rectangle of a location on the qubits `P` acts on the qubits that belong to
+`P`**: its rectangle, and the error corrections of the blocks of its qubits that precede it. -/
+theorem ownEnc_encOp {Out : Type} {C : Circ Out} {P : C.Q → Prop} {L : C.Loc}
+    (hL : ∀ i, P ((C.frag.op L).qubit i)) {z : G.EncLoc C} (hz : z ∈ G.exRec C L)
+    (i : Fin (G.encOp C z).kind.arity) : G.ownEnc C P ((G.encOp C z).qubit i) := by
+  rcases mem_union.1 hz with hz | hz
+  · obtain ⟨r, -, rfl⟩ := mem_image.1 hz
+    rcases r with g | ⟨j, e⟩
+    · have he : (G.encOp C ⟨L, .inl g⟩).qubit i =
+          G.embGate C L (((G.gate _).op g).qubit i) := rfl
+      rw [he]
+      rcases ((G.gate _).op g).qubit i with ⟨j, b⟩ | a
+      · exact hL j
+      · exact hL
+    · have he : (G.encOp C ⟨L, .inr (j, e)⟩).qubit i = G.embEC C L j ((G.ec.op e).qubit i) :=
+        rfl
+      rw [he]
+      rcases (G.ec.op e).qubit i with b | a
+      · exact hL _
+      · exact ⟨Fin.castLE (Kind.outArity_le_arity _) j, rfl, hL _⟩
+  · obtain ⟨j₀, -, hz⟩ := mem_biUnion.1 hz
+    unfold lead at hz
+    split at hz
+    · exact absurd hz (notMem_empty _)
+    · rename_i L' _
+      obtain ⟨⟨j, e⟩, hje, rfl⟩ := mem_image.1 hz
+      have hq : (C.frag.op L').qubit (Fin.castLE (Kind.outArity_le_arity _) j) =
+          (C.frag.op L).qubit j₀ := (mem_filter.1 hje).2
+      have he : (G.encOp C ⟨L', .inr (j, e)⟩).qubit i = G.embEC C L' j ((G.ec.op e).qubit i) :=
+        rfl
+      rw [he]
+      rcases (G.ec.op e).qubit i with b | a
+      · change P ((C.frag.op L').qubit (Fin.castLE (Kind.outArity_le_arity _) j))
+        rw [hq]
+        exact hL j₀
+      · exact ⟨Fin.castLE (Kind.outArity_le_arity _) j, rfl, hq ▸ hL j₀⟩
+
 /-! ### Effective faults and bad regions along the steps of unencoding -/
 
 namespace Unenc
@@ -227,6 +286,7 @@ def down (X : OutCirc Out O) (Φ : Finset (U.step X).circ.Loc) : Finset X.circ.L
     ((Φ : Finset ((G.compile X.circ).Loc ⊕ O × U.frag.Loc)).preimage Sum.inl
       Sum.inl_injective.injOn)
 
+open Classical in
 /-- The output qubits whose copy of the decoding gadget in `U.step X` contains a fault of `Φ`. -/
 def copies (X : OutCirc Out O) (Φ : Finset (U.step X).circ.Loc) : Finset O :=
   univ.filter fun o => ∃ y : U.frag.Loc,
@@ -312,7 +372,7 @@ theorem not_avoiding_regFam : ∀ (n : ℕ) (Φ : Finset (U.lev X n).circ.Loc) (
     · obtain ⟨f, hf, hfΦ⟩ := (BadFamily.not_avoiding_iff _ _).1
         (not_avoiding_compDisj_exFam t (not_avoiding_regFam n _ o h))
       exact (BadFamily.not_avoiding_iff _ _).2 ⟨f, mem_union_left _ hf, hfΦ⟩
-    · rw [copies, mem_filter] at h
+    · simp only [copies, mem_filter] at h
       obtain ⟨y, hy⟩ := h.2
       exact (BadFamily.not_avoiding_iff _ _).2 ⟨_, mem_union_right _ (mem_image.2
         ⟨y, mem_univ _, rfl⟩), singleton_subset_iff.2 hy⟩
@@ -334,7 +394,9 @@ theorem enumerator_failFam_le (ht : 1 ≤ t) : ∀ (n : ℕ) (L : X.circ.Loc) {q
     G.levelRatio t q ≤ 1 →
       (U.failFam t X n L).enumerator (fun _ => q) ≤ q * G.levelRatio t q ^ (2 ^ n - 1)
   | 0, L, q, _, _ => by
-    simp [failFam, BadFamily.enumerator_singleton]
+    rw [failFam, BadFamily.enumerator_singleton, prod_const, pow_zero, Nat.sub_self, pow_zero,
+      mul_one]
+    exact le_of_eq (by convert pow_one q using 2; exact card_singleton (α := X.circ.Loc) L)
   | n + 1, L, q, hq, hc => by
     have ha0 := G.levelRatio_nonneg t hq
     set a := G.levelRatio t q with ha
@@ -423,6 +485,107 @@ theorem enumerator_regFam_le_two_mul (n : ℕ) (o : O) {q : ℝ} (hq : 0 ≤ q)
       ≤ Fintype.card U.frag.Loc * (q * 2) :=
         mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hsum hq) (Nat.cast_nonneg _)
     _ = 2 * Fintype.card U.frag.Loc * q := by ring
+
+/-! ### Disjoint locations of the output qubits -/
+
+/-- **The qubits that belong to an output qubit** at level `n`: the output qubit itself at level
+`0`; at level `n + 1`, the qubits of the encoded part that belong to the qubits of level `n` that
+belong to it (`Gadgets.ownEnc`), and the qubits of its copy of the decoding gadget. -/
+def own : (n : ℕ) → O → (U.lev X n).circ.Q → Prop
+  | 0, o, q => q = X.out o
+  | n + 1, o, q => Sum.elim (G.ownEnc (U.lev X n).circ (own n o)) (fun x => x.1 = o)
+      (q : (G.compile (U.lev X n).circ).Q ⊕ O × (G.B ⊕ U.UAnc))
+
+/-- **The locations of an output qubit** at level `n`: none at level `0`; at level `n + 1`, the
+extended rectangles of its locations of level `n`, and its copy of the decoding gadget. -/
+def locO : (n : ℕ) → O → Finset (U.lev X n).circ.Loc
+  | 0, _ => ∅
+  | n + 1, o => (((locO n o).biUnion (G.exRec (U.lev X n).circ)).map Function.Embedding.inl :
+      Finset ((G.compile (U.lev X n).circ).Loc ⊕ O × U.frag.Loc)) ∪
+      univ.image fun y => Sum.inr (o, y)
+
+theorem own_out : ∀ (n : ℕ) (o : O), U.own X n o ((U.lev X n).out o)
+  | 0, _ => rfl
+  | n + 1, o => by
+    have h : (U.lev X (n + 1)).out o = .inr (o, .inr U.out) := U.step_out _ o
+    simp only [own, h]
+    exact rfl
+
+theorem own_unique : ∀ (n : ℕ) (o o' : O) (q : (U.lev X n).circ.Q),
+    U.own X n o q → U.own X n o' q → o = o'
+  | 0, _, _, _, h, h' => X.out.injective (h.symm.trans h')
+  | n + 1, o, o', q, h, h' => by
+    rcases q with ((⟨q, b⟩ | ⟨L, a | ⟨j, e⟩⟩) | ⟨o'', u⟩)
+    · exact own_unique n o o' q h h'
+    · exact own_unique n o o' _ (h ⟨0, Kind.arity_pos _⟩) (h' ⟨0, Kind.arity_pos _⟩)
+    · obtain ⟨i, hi, h⟩ := h
+      obtain ⟨i', hi', h'⟩ := h'
+      obtain rfl : i = i' := Fin.ext (hi.trans hi'.symm)
+      exact own_unique n o o' _ h h'
+    · exact h.symm.trans h'
+
+/-- The copy of the decoding gadget of `o` in `U.step Y` acts on qubits that belong to `o` when
+the output qubit of `Y` does. -/
+theorem elim_ownEnc_copy (Y : OutCirc Out O) {P : Y.circ.Q → Prop} {o : O} (hP : P (Y.out o))
+    (y : U.frag.Loc) (i : Fin (U.frag.op y).kind.arity) :
+    Sum.elim (G.ownEnc Y.circ P) (fun x : O × (G.B ⊕ U.UAnc) => x.1 = o)
+      (((U.step Y).circ.frag.op (Sum.inr (o, y))).qubit i :
+        (G.compile Y.circ).Q ⊕ O × (G.B ⊕ U.UAnc)) := by
+  have he : ((U.step Y).circ.frag.op (Sum.inr (o, y))).qubit i =
+      Frag.glueFun (stepInp Y) U.copyInp (o, (U.frag.op y).qubit i) := rfl
+  rw [he]
+  rcases (U.frag.op y).qubit i with b | a
+  · have hc : ((o, .inl b) : O × (G.B ⊕ U.UAnc)) = U.copyInp (o, b) := rfl
+    rw [hc, Frag.glueFun_inp]
+    exact hP
+  · rw [Frag.glueFun_of_notMem _ _ fun x hx => Sum.inl_ne_inr (Prod.mk.inj hx).2]
+    rfl
+
+theorem own_of_mem_locO : ∀ (n : ℕ) (o : O) (x : (U.lev X n).circ.Loc), x ∈ U.locO X n o →
+    ∀ i, U.own X n o (((U.lev X n).circ.frag.op x).qubit i)
+  | 0, _, _, hx, _ => absurd hx (notMem_empty _)
+  | n + 1, o, x, hx, i => by
+    rcases mem_union.1 hx with hx | hx
+    · obtain ⟨z, hz, rfl⟩ := mem_map.1 hx
+      obtain ⟨L, hL, hzL⟩ := mem_biUnion.1 hz
+      exact G.ownEnc_encOp (own_of_mem_locO n o L hL) hzL i
+    · obtain ⟨y, -, rfl⟩ := mem_image.1 hx
+      exact U.elim_ownEnc_copy _ (U.own_out X n o) y i
+
+/-- **The locations of distinct output qubits are disjoint.** -/
+theorem disjoint_locO (n : ℕ) {o o' : O} (h : o ≠ o') :
+    Disjoint (U.locO X n o) (U.locO X n o') :=
+  disjoint_left.2 fun x hx hx' => h (U.own_unique X n o o' _
+    (U.own_of_mem_locO X n o x hx ⟨0, Kind.arity_pos _⟩)
+    (U.own_of_mem_locO X n o' x hx' ⟨0, Kind.arity_pos _⟩))
+
+/-- The members of the bad family of an output qubit lie in its locations. -/
+theorem regFam_subset : ∀ (n : ℕ) (o : O), ∀ f ∈ U.regFam t X n o, f ⊆ U.locO X n o
+  | 0, _, _, hf => absurd hf (notMem_empty _)
+  | n + 1, o, f, hf => by
+    rcases mem_union.1 hf with hf | hf
+    · refine BadFamily.subset_of_mem_compDisj (fun g hg x hx h hh => ?_) f hf
+      obtain ⟨k, hk, rfl⟩ := mem_image.1 hh
+      intro z hz
+      obtain ⟨w, hw, rfl⟩ := mem_map.1 hz
+      exact mem_union_left _ (mem_map_of_mem _ (mem_biUnion.2
+        ⟨x, regFam_subset n o g hg hx, (mem_powersetCard.1 hk).1 hw⟩))
+    · obtain ⟨y, -, rfl⟩ := mem_image.1 hf
+      exact singleton_subset_iff.2 (mem_union_right _ (mem_image.2 ⟨y, mem_univ _, rfl⟩))
+
+/-- **The unencoding gadget of preparation and unencoding at level `n`** (link 7 of the
+constant-overhead chain; Gottesman `1310.2984v3`, Section 6, lines 449–502; FGL `1808.03821`,
+Lemma 5): the output qubit `o` has the locations `locO` and the bad family `regFam`. -/
+def unencodeGadget (n : ℕ) : CircuitMemory.UnencodeGadget (U.lev X n).circ.Loc O where
+  loc := U.locO X n
+  bad := U.regFam t X n
+  bad_subset := U.regFam_subset t X n
+  disjoint _ _ h := U.disjoint_locO X n h
+
+/-- The bad region is contained in the bad region of the unencoding gadget. -/
+theorem region_subset (n : ℕ) (Φ : Finset (U.lev X n).circ.Loc) :
+    U.region t X n Φ ⊆ (U.unencodeGadget t X n).region Φ :=
+  fun o ho => mem_filter.2 ⟨mem_univ _, not_avoiding_regFam t n Φ o ho⟩
 
 end Unenc
 
