@@ -1445,10 +1445,13 @@ links:
   code_id: toric
   relation: family
   file: FTQCLean/Stabilizer/Homological.lean
-  lean: [BasedComplex.toric2D, BasedComplex.card_qubits_toric2D, BasedComplex.numLogical_toric2D_css]
+  lean: [BasedComplex.toric2D, BasedComplex.card_qubits_toric2D, BasedComplex.numLogical_toric2D_css,
+         CodeRelations.toric2D_css_eq_reindex_toricCode, CodeRelations.distance_toric2D_css]
   proved:
     - what: the toric code as the homological code of the 2D toric complex
       by: [BasedComplex.card_qubits_toric2D, BasedComplex.numLogical_toric2D_css]
+    - what: "the homological code of the 2D toric complex is toricCode, relabelled; distance L"
+      by: [CodeRelations.toric2D_css_eq_reindex_toricCode, CodeRelations.distance_toric2D_css]
   docstring: edited
 
 - group: Toric and surface codes
@@ -2044,6 +2047,20 @@ links:
     - what: "prime-dimension qudit stabilizer codes: n = s + k, distance and correction"
       by: [QuditStabCode.rank_add_numLogical, QuditStabCode.distGE_iff_correctsPaulis,
            QuditStabCode.hasParams_codeSpace]
+  docstring: edited
+
+- group: Qudit and Galois-qudit codes
+  code_id: qudit_stabilizer
+  relation: special-case
+  file: FTQCLean/Stabilizer/QuditFull.lean
+  lean: [FullQuditStabCode, FullQuditStabCode.rank_add_numLogical,
+         FullQuditStabCode.equivQuditStabCode, FullQuditStabCode.equivStabCode]
+  proved:
+    - what: "prime-dimension qudit stabilizer codes with full phases, every prime: n = s + k"
+      by: [FullQuditStabCode.rank_add_numLogical]
+    - what: "agrees with the odd-prime qudit and the qubit stabilizer codes"
+      by: [FullQuditStabCode.equivQuditStabCode, FullQuditStabCode.equivStabCode]
+  scope: "prime local dimension only"
   docstring: edited
 
 - group: Qudit and Galois-qudit codes

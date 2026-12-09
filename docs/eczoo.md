@@ -15,7 +15,7 @@ code or family).
 (`edited`) or not yet (`pending`: the file is shared with ongoing work or imported by many
 modules).
 
-175 links to 141 Zoo entries: 76 same, 1 equivalent, 27 instance, 54 family, 14 special-case, 3 generalization.
+176 links to 141 Zoo entries: 76 same, 1 equivalent, 27 instance, 54 family, 15 special-case, 3 generalization.
 
 ## Linked entries
 
@@ -134,7 +134,7 @@ modules).
 |---|---|---|---|---|
 | [Toric code](https://errorcorrectionzoo.org/c/toric) (`toric`) | family | `toricCode`<br>Stabilizer/HGP.lean | parameters [[2L^2, 2, L]]: `card_qubits_toricCode`, `numLogical_toricCode`, `distance_toricCode`<br>minimum-weight and matching decoders correct the correctable errors: `Toric.minCorrection_corrects`, `Toric.decodeMatching_corrects`, `Toric.corrects_of_weight_le`<br>code-capacity threshold of minimum-weight decoding, p < 0.0286 (DKLP Peierls count): `Toric.prob_minWeight_failure_le`<br>phenomenological threshold p, q <= 0.0101 (DKLP, crude walk count): `Toric.Spacetime.prob_logicalFailure_le_of_polygonCount_five` | edited |
 | [Toric code](https://errorcorrectionzoo.org/c/toric) (`toric`) | family | `ToricLattice.toricLatticeCode`<br>Codes/Quantum/ToricLattice.lean | the toric code on the L x L lattice, [[2L^2, 2, L]]: `ToricLattice.card_edge`, `ToricLattice.numLogical_toricLatticeCode`, `ToricLattice.distance_toricLatticeCode` | edited |
-| [Toric code](https://errorcorrectionzoo.org/c/toric) (`toric`) | family | `BasedComplex.toric2D`<br>Stabilizer/Homological.lean | the toric code as the homological code of the 2D toric complex: `BasedComplex.card_qubits_toric2D`, `BasedComplex.numLogical_toric2D_css` | edited |
+| [Toric code](https://errorcorrectionzoo.org/c/toric) (`toric`) | family | `BasedComplex.toric2D`<br>Stabilizer/Homological.lean | the toric code as the homological code of the 2D toric complex: `BasedComplex.card_qubits_toric2D`, `BasedComplex.numLogical_toric2D_css`<br>the homological code of the 2D toric complex is toricCode, relabelled; distance L: `CodeRelations.toric2D_css_eq_reindex_toricCode`, `CodeRelations.distance_toric2D_css` | edited |
 | [Lifted-product (LP) code](https://errorcorrectionzoo.org/c/lifted_product) (`lifted_product`) | instance | `TwistedToric.code`<br>Codes/Quantum/TwistedToric.lean | the [[12,2,3]] twisted toric code as a lifted product over Z_3: `TwistedToric.card_qubits`, `TwistedToric.numLogical`, `TwistedToric.distance` | edited |
 | [Fiber-bundle code](https://errorcorrectionzoo.org/c/fiber_bundle) (`fiber_bundle`) | instance | `TwistedToricBundle.code`<br>Codes/Quantum/TwistedToricBundle.lean | the twisted toric code as a fibre bundle code, with its parameters: `TwistedToricBundle.code_eq_reindex`, `TwistedToricBundle.numLogical_code`, `TwistedToricBundle.distance_code` | edited |
 | [Kitaev surface code](https://errorcorrectionzoo.org/c/surface) (`surface`) | special-case | `surfaceCode`<br>Stabilizer/HGP.lean | planar surface code [[(m+1)^2 + m^2, 1, m+1]] as a hypergraph product: `card_qubits_surfaceCode`, `numLogical_surfaceCode`, `distance_surfaceCode`<br>Fowler's matching threshold, p < 5/6776 (about 7.379e-4): `Fowler.threshold_exact`, `Fowler.exact_threshold_tight_bounds`, `Fowler.rounded_74e_neg4_exceeds_threshold` | edited |
@@ -196,6 +196,7 @@ modules).
 | Zoo entry | Relation | Lean definition | Proved (theorems) | Docstring |
 |---|---|---|---|---|
 | [Modular-qudit stabilizer code](https://errorcorrectionzoo.org/c/qudit_stabilizer) (`qudit_stabilizer`) | special-case | `QuditStabCode`<br>Stabilizer/Qudit.lean | prime-dimension qudit stabilizer codes: n = s + k, distance and correction: `QuditStabCode.rank_add_numLogical`, `QuditStabCode.distGE_iff_correctsPaulis`, `QuditStabCode.hasParams_codeSpace` | edited |
+| [Modular-qudit stabilizer code](https://errorcorrectionzoo.org/c/qudit_stabilizer) (`qudit_stabilizer`) | special-case | `FullQuditStabCode`<br>Stabilizer/QuditFull.lean | prime-dimension qudit stabilizer codes with full phases, every prime: n = s + k: `FullQuditStabCode.rank_add_numLogical`<br>agrees with the odd-prime qudit and the qubit stabilizer codes: `FullQuditStabCode.equivQuditStabCode`, `FullQuditStabCode.equivStabCode` | edited |
 | [[[3,1,2]]\_3 Three-qutrit code](https://errorcorrectionzoo.org/c/stab_3_1_2) (`stab_3_1_2`) | same | `Qutrit312.code`<br>Stabilizer/Qudit.lean | parameters [[3,1,2]]_3: `Qutrit312.numLogical_code`, `Qutrit312.distance_code` | edited |
 | [[[5,1,3]]\_{Z\_q} modular-qudit code](https://errorcorrectionzoo.org/c/qudit_5_1_3) (`qudit_5_1_3`) | special-case | `FiveQudit513.code`<br>Stabilizer/Qudit.lean | parameters [[5,1,3]]_p for every prime p: `FiveQudit513.numLogical_code`, `FiveQudit513.distance_code` | edited |
 | [Galois-qudit stabilizer code](https://errorcorrectionzoo.org/c/galois_stabilizer) (`galois_stabilizer`) | family | `FieldStabCode`<br>Stabilizer/PrimePower.lean | GF(q) stabilizer codes, n = s + k over GF(q); distance in symplectic form: `FieldStabCode.rankF_add_numLogicalF`, `FieldStabCode.distGE_iff_symp`<br>quantum Gilbert-Varshamov bound: `FieldStabCode.exists_hasParams_of_gilbertVarshamov` | edited |

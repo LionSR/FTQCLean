@@ -491,6 +491,7 @@ import FTQCLean.FT.ConstantOverheadCircuit
 import FTQCLean.FT.ConstantOverheadConditions
 import FTQCLean.FT.ConstantOverheadGate
 import FTQCLean.FT.ConstantOverheadGateChain
+import FTQCLean.FT.ConstantOverheadGateHGP
 import FTQCLean.FT.ConstantOverheadMemory
 import FTQCLean.FT.ConstantOverheadMemoryHandoff
 import FTQCLean.FT.ConstantOverheadMemoryStages

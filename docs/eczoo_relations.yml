@@ -1455,9 +1455,9 @@
 - child: extended_golay
   parent: golay
   kind: cousin
-  lean: []
-  status: not-done
-  form: "not proved: no Lean comparison"
+  lean: [CodeRelations.golay_eq_restrict_extendedGolay]
+  status: proved
+  form: "the Golay code is the extended Golay code punctured at its last coordinate"
 
 - child: extended_golay
   parent: hamming844
@@ -1483,9 +1483,9 @@
 - child: golay
   parent: qubit_golay
   kind: cousin
-  lean: []
-  status: not-done
-  form: "not proved: no Lean comparison"
+  lean: [CodeRelations.quantumGolay_C_X_eq_dual_golay, CodeRelations.quantumGolay_C_Z_eq_dual_golay]
+  status: proved
+  form: "both stabilizer codes of the qubit Golay code are the dual of the Golay code"
 
 - child: hamming
   parent: quantum_hamming
@@ -1504,9 +1504,9 @@
 - child: hamming743
   parent: simplex734
   kind: cousin
-  lean: []
-  status: not-done
-  form: "not proved: no Lean comparison"
+  lean: [CodeRelations.simplex734_eq_restrict_dual_hamming743]
+  status: proved
+  form: "the [7,3,4] simplex code is the dual of the [7,4,3] Hamming code, coordinates permuted"
 
 - child: hamming844
   parent: stab_8_3_3
@@ -1546,30 +1546,30 @@
 - child: iceberg
   parent: parity_check
   kind: cousin
-  lean: []
-  status: not-done
-  form: "not proved: no Lean comparison"
+  lean: [CodeRelations.iceberg_C_Z_dual_eq_parityCheck, CodeRelations.iceberg_C_X_eq_repetitionCode]
+  status: proved
+  form: "the iceberg code is the CSS code of the repetition code of length 2m and its dual, the single parity-check code"
 
 - child: iceberg
   parent: quantum_mds
   kind: parent
-  lean: []
-  status: not-done
-  form: "not proved for Zoo.Iceberg.code; the [[n,n-2,2]] codes EvenQubitDistTwo.code are proved quantum MDS but not identified with it"
+  lean: [CodeRelations.iceberg_isQuantumMDS]
+  status: proved
+  form: "every iceberg code [[2m,2m-2,2]] with m >= 2 is quantum MDS"
 
 - child: iceberg
   parent: qubit_stabilizer
   kind: cousin
-  lean: []
-  status: not-done
-  form: "not proved: no Lean comparison"
+  lean: [Zoo.Iceberg.code]
+  status: existing
+  form: "the iceberg code is defined as a qubit stabilizer code (definition)"
 
 - child: iceberg
   parent: repetition
   kind: cousin
-  lean: []
-  status: not-done
-  form: "not proved: no Lean comparison"
+  lean: [CodeRelations.iceberg_C_X_eq_repetitionCode, CodeRelations.iceberg_C_Z_eq_repetitionCode]
+  status: proved
+  form: "both stabilizer codes of the iceberg code are the repetition code of length 2m"
 
 - child: phantom_14_3_3
   parent: phantom
@@ -1658,9 +1658,9 @@
 - child: rm_16_5_8
   parent: stab_16_6_4
   kind: cousin
-  lean: []
-  status: not-done
-  form: "not proved: no Lean comparison"
+  lean: [CodeRelations.qrm114_C_X_eq_rm1658, CodeRelations.qrm114_C_Z_eq_rm1658]
+  status: proved
+  form: "both stabilizer codes of the [[16,6,4]] code are the [16,5,8] first-order Reed-Muller code, coordinates relabelled"
 
 - child: shor_nine
   parent: stab_8_2_2
@@ -1679,37 +1679,37 @@
 - child: simplex734
   parent: simplex
   kind: parent
-  lean: []
-  status: not-done
-  form: "not proved: no Lean comparison"
+  lean: [CodeRelations.simplex734_eq_restrict_simplex]
+  status: proved
+  form: "the [7,3,4] simplex code is the simplex code of 3 bits, coordinates relabelled"
 
 - child: simplex_15_4_8
   parent: simplex
   kind: parent
-  lean: []
-  status: not-done
-  form: "not proved: no Lean comparison"
+  lean: [CodeRelations.simplex1548_eq_restrict_simplex]
+  status: proved
+  form: "the [15,4,8] simplex code is the simplex code of 4 bits, coordinates relabelled"
 
 - child: simplex_15_4_8
   parent: stab_15_4_3
   kind: cousin
-  lean: []
-  status: not-done
-  form: "not proved: no Lean comparison"
+  lean: [CodeRelations.hammingSubcode1543_C_Z_eq_restrict_q15, CodeRelations.q15_C_Z_eq_simplex1548]
+  status: proved
+  form: "the Z-type stabilizer code of the [[15,4,3]] code is the [15,4,8] simplex code, coordinates relabelled"
 
 - child: simplex_15_4_8
   parent: stab_15_6_3
   kind: cousin
-  lean: []
-  status: not-done
-  form: "not proved: no Lean comparison"
+  lean: [CodeRelations.hammingSubcode1563_C_Z_eq_restrict_q15, CodeRelations.q15_C_Z_eq_simplex1548]
+  status: restricted
+  form: "restricted: the Z-type stabilizer code is the [15,4,8] simplex code, relabelled; the X-type code (simplex plus all-ones) is not compared"
 
 - child: simplex_15_4_8
   parent: stab_15_7_3
   kind: cousin
-  lean: []
-  status: not-done
-  form: "not proved: no Lean comparison"
+  lean: [CodeRelations.q15_C_X_eq_simplex1548, CodeRelations.q15_C_Z_eq_simplex1548]
+  status: proved
+  form: "both stabilizer codes of the [[15,7,3]] code are the [15,4,8] simplex code"
 
 - child: stab_10_1_2
   parent: stab_15_1_3
@@ -1784,16 +1784,16 @@
 - child: stab_15_4_3
   parent: stab_15_6_3
   kind: cousin
-  lean: []
-  status: not-done
-  form: "not proved: no Lean comparison"
+  lean: [CodeRelations.hammingSubcode1543_C_Z_eq_hammingSubcode1563_C_Z, CodeRelations.hammingSubcode1563_C_X_le_hammingSubcode1543_C_X]
+  status: restricted
+  form: "restricted: equal Z-type stabilizer codes and the X-type code of the [[15,6,3]] code inside that of the [[15,4,3]] code; the logical identification is not proved"
 
 - child: stab_15_4_3
   parent: stab_15_7_3
   kind: cousin
-  lean: []
-  status: not-done
-  form: "not proved: no Lean comparison"
+  lean: [CodeRelations.hammingSubcode1543_C_Z_eq_restrict_q15]
+  status: restricted
+  form: "restricted: the Z-type stabilizer codes agree up to relabelling; the added X stabilizers are not compared"
 
 - child: stab_15_6_3
   parent: quantum_reed_muller
@@ -1805,9 +1805,9 @@
 - child: stab_15_6_3
   parent: stab_15_7_3
   kind: cousin
-  lean: []
-  status: not-done
-  form: "not proved: no Lean comparison"
+  lean: [CodeRelations.hammingSubcode1563_C_Z_eq_restrict_q15]
+  status: restricted
+  form: "restricted: the Z-type stabilizer codes agree up to relabelling; adjoining the all-ones X stabilizer is not proved"
 
 - child: stab_15_6_3
   parent: stab_16_6_4
@@ -1854,9 +1854,9 @@
 - child: stab_3_1_2
   parent: quantum_mds
   kind: parent
-  lean: []
-  status: not-done
-  form: "not proved: no Lean comparison"
+  lean: [CodeRelations.qutrit312_isQuantumMDS]
+  status: proved
+  form: "the [[3,1,2]]_3 code space is quantum MDS"
 
 - child: stab_4_1_2
   parent: stab_4_2_2
@@ -1875,9 +1875,9 @@
 - child: stab_4_2_2
   parent: iceberg
   kind: parent
-  lean: []
-  status: not-done
-  form: "not proved: no Lean comparison"
+  lean: [CodeRelations.code422_eq_iceberg, CodeRelations.code422_css_eq_iceberg]
+  status: proved
+  form: "the [[4,2,2]] code is the iceberg code with m = 2"
 
 - child: stab_4_2_2
   parent: stab_5_1_2
