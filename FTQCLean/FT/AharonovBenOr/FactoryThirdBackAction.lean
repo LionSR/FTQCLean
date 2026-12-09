@@ -173,9 +173,9 @@ theorem thirdLastSUM_accepted_noncode (α : Word I p) (ha : Function.Injective �
   exact thirdShift_accepted_noncode p α ha h₀ e hm u hu hC
 
 /-- A positive-degree native preparation has a last actual SUM. -/
-theorem nativeFill_lastSUM (α : Word I p) (ha : Function.Injective α)
+theorem nativeFill_lastSUM_of_lt (α : Word I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : 0 < d)
-    (hm : Fintype.card I = 3 * d + 1) :
+    (hm : d < Fintype.card I) :
     ∃ (before : List (FeedbackGate I p)) (g : FeedbackGate I p) (c t : I) (hct : c ≠ t),
       ZeroLabelEncoder.schedule e (ZeroLabelEncoder.encode α ha h₀ e) = before ++ [g] ∧
         g = .sum c t hct := by
@@ -188,7 +188,7 @@ theorem nativeFill_lastSUM (α : Word I p) (ha : Function.Injective α)
     by_contra hn
     push Not at hn
     have hcard := Fintype.card_congr (Equiv.ofBijective e ⟨e.injective, hn⟩)
-    rw [Fintype.card_fin, hm] at hcard
+    rw [Fintype.card_fin] at hcard
     omega
   have hne : gs ≠ [] := by
     intro hnil
@@ -208,6 +208,15 @@ theorem nativeFill_lastSUM (α : Word I p) (ha : Function.Injective α)
   have hg : g ∈ gs := List.getLast_mem hne
   obtain ⟨c, t, hct, hgate⟩ := ZeroLabelEncoder.schedule_mem_sum e _ hg
   exact ⟨before, g, c, t, hct, hcut, hgate⟩
+
+/-- A positive-degree native preparation has a last actual SUM. -/
+theorem nativeFill_lastSUM (α : Word I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : 0 < d)
+    (hm : Fintype.card I = 3 * d + 1) :
+    ∃ (before : List (FeedbackGate I p)) (g : FeedbackGate I p) (c t : I) (hct : c ≠ t),
+      ZeroLabelEncoder.schedule e (ZeroLabelEncoder.encode α ha h₀ e) = before ++ [g] ∧
+        g = .sum c t hct :=
+  nativeFill_lastSUM_of_lt p α ha h₀ e hd (by omega)
 
 /-- With at least one seed, there actually is a native preparation
 SUM, and a one-site displacement at its last occurrence gives the

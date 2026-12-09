@@ -74,20 +74,77 @@ space, so the dit-half target fails the same bound in its output
 basis. The Lean statement is
 \path{RecoveryTargetVerification.dit_target_verifier_counterexample}.
 
+\section{Degree and length in the five-block circuit}
+
+Let the source degree be \(k\), with \(k+1\le m\). The native fill
+interpolates the degree-\(k\) zero-label word from \(k\) nonzero
+nodes. The physical Fourier circuit sends this word's uniform state
+to the uniform state of \(\mathrm{RS}(m-k)\), where the argument is the
+dimension. The identity \(m=3k+1\) gives the convenient specialization
+\(m-k=2k+1\). The journal's predicate uses the complementary degree.
+At \(k=2d\) and \(m=3d+1\), that dimension is \(d+1\).
+
+The existing degree-\(d\) factory specializes the final predicate to
+dimension \(2k+1\). Substituting \(k=2d\) unchanged tests the rotated
+report in \(\mathrm{RS}(4d+1)\), which is the entire ambient word
+space. This is a fault in that substitution. In
+\path{literal_dit_factory_fault}, a two-port phase replacement at the
+last native fill SUM of the first block gives a weight-two displacement
+\(v\) in Fourier coordinates. The retained report pair is \((0,v)\).
+The preliminary compiler has a clean fourth record and its complete
+bank is retained. The accepted branch keeps the first block, and its
+rotated amplitude at \(v\) is nonzero. For \(d\ge2\), every nonzero
+word in the actual complementary code has weight at least \(2d+1\).
+It follows that every one-site error on the target has zero amplitude
+at \(v\). The corrected paired predicate rejects this same report.
+
+\section{Verified repair for the first, second and fifth preparations}
+
+The final paired predicate is an existential common-edit test. Its
+accepted-branch proof only needs the computational coset supplied by
+the clean partner, Fourier annihilation at dimension \(m-k\), and one
+shared edit. It does not need uniqueness of the nearby words. The
+physical fallback uses the uncorrupted fifth block if either of the
+first two is faulty. If the fifth preparation alone is faulty,
+the two clean report words give zero rejecting amplitude. These
+implications use the actual addressed predicate and elementary swap,
+with the full records and reference, under
+\path{nativeSource_complement_selected_supported}.
+Applying the ideal rotation at \(k=2d\) gives
+\path{dit_target_source_support} for native seed Fourier or fill
+replacements in these three preparation blocks.
+
+If independent decoders are used to implement the shared test,
+radius-one uniqueness does require distance at least three in each
+test code. The nonzero word lower bounds are \(m-k+1\) for the
+zero-label code and \(k+1\) for the complementary code. At the
+dit-half parameters these are \(d+2\) and \(2d+1\). These distances
+also explain the two-site witness separation for \(d\ge2\). They do
+not supply propagation theorems for faults in the verifier.
+
 \section{Remaining scope}
 
-This counterexample concerns two raw comparisons with unprotected
-auxiliary preparation. The degree-\(2d\) case of the published
-five-block verifier at this same length remains a separate
-implementation obligation. The current physical factory theorem
-ties the block length to three times its source degree plus one,
-so the degree-\(d\) instance above does not give the needed
-degree-\(2d\) source at length \(3d+1\). A construction must control
-verifier back-action as well as detect errors of the incoming
-candidate. The statements here use fixed unnormalized branches.
-They do not model adaptive reattempts, probability of acceptance,
-extra timing slots in the appended transversal layer, or the
-joint budget when both a preparation and a verifier location fail.
+For the dit half, the corrected source preparation result leaves
+the third and fourth resource faults and the rest of the verifier's
+location proof to be transported to the complementary predicate.
+In particular, the degree change has to propagate consistently
+through the actual private tail program, flag-controlled cells,
+and clocked wait and readout proof. The phase-half theorem retains
+its existing one-fault coverage.
+
+The verified degree-\(d\) factory after rotation also supplies a
+possible auxiliary for building a degree-\(2d\) precursor. It is
+uniform on all polynomial evaluations of degree at most \(2d\).
+The required precursor is the fiber where evaluation at zero is
+zero. Turning this resource into the precursor would require a
+verified extraction of that evaluation label and a verified
+recenter or selection operation. A faulty shared label could
+miscontrol all coordinates. No coverage follows merely from the
+ideal decomposition into fibers.
+
+The statements use fixed unnormalized branches. Adaptive reattempts,
+acceptance probabilities, and faults at multiple locations are
+outside this result.
 
 \begin{thebibliography}{1}
 \bibitem{abo}

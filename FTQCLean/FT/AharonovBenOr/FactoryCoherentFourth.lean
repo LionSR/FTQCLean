@@ -49,20 +49,18 @@ noncomputable def rotatedThirdSlice (α : Word I p) (ha : Function.Injective α)
 
 /-- The weighted Fourier of any ket supported on the zero-label code
 is invariant under translations from its weighted annihilator. -/
-theorem zeroLabelFourier_invariant (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1)
+theorem zeroLabelFourier_invariant_of_lt (α : Word I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (hd : d < Fintype.card I)
     (k : Word I p → ℂ) (hk : ∀ x, k x ≠ 0 → x ∈ zeroLabelCode α h₀ d)
-    (y t : Word I p) (ht : t ∈ reedSolomon α (2 * d + 1)) :
+    (y t : Word I p) (ht : t ∈ reedSolomon α (Fintype.card I - d)) :
     let F := (weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)).op
     (F *ᵥ k) (y - t) = (F *ᵥ k) y := by
   let C := zeroLabelCode α h₀ d
-  let D := reedSolomon α (2 * d + 1)
+  let D := reedSolomon α (Fintype.card I - d)
   let c := polynomialFourierWeights p α ha h₀
-  have hdim : Fintype.card I - d = 2 * d + 1 := by omega
   have ho : ∀ t ∈ D, ∀ x ∈ C, x ⬝ᵥ weightedFourierWord c t = 0 := by
     intro u hu
-    apply (weightedAnnihilator_iff_reedSolomon α ha h₀ (by omega) u).mpr
-    rwa [hdim]
+    exact (weightedAnnihilator_iff_reedSolomon α ha h₀ hd u).mpr hu
   have hs (x : Unit × Word I p) (hx : (1 : ℂ) * k x.2 ≠ 0) : x.2 ∈ C :=
     hk x.2 (by simpa only [one_mul] using hx)
   have hi := referenceFourier_invariant_of_support (R := Unit) c D C ho
@@ -71,6 +69,17 @@ theorem zeroLabelFourier_invariant (α : Word I p) (ha : Function.Injective α)
     Matrix.kronecker_mulVec_prod (1 : Matrix Unit Unit ℂ) _ (fun _ => 1) k,
     Matrix.one_mulVec] at hi
   simpa only [one_mul, c] using hi.symm
+
+/-- The weighted Fourier of any ket supported on the zero-label code
+is invariant under translations from its weighted annihilator. -/
+theorem zeroLabelFourier_invariant (α : Word I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1)
+    (k : Word I p → ℂ) (hk : ∀ x, k x ≠ 0 → x ∈ zeroLabelCode α h₀ d)
+    (y t : Word I p) (ht : t ∈ reedSolomon α (2 * d + 1)) :
+    let F := (weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)).op
+    (F *ᵥ k) (y - t) = (F *ᵥ k) y := by
+  refine zeroLabelFourier_invariant_of_lt p α ha h₀ (by omega) k hk y t ?_
+  rwa [show Fintype.card I - d = 2 * d + 1 by omega]
 
 theorem rotatedThirdSlice_invariant (α : Word I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1)
@@ -217,16 +226,14 @@ noncomputable def coherentImage (C D : Set (Word I p)) : TailInput R I p ↪ Tai
 
 /-- Apply the actual shared-coordinate predicate and elementary
 replacement to a proved input amplitude in the physical layout. -/
-theorem afterTail_mulVec (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
+theorem elementaryTail_mulVec (C D : Set (Word I p))
     (M : Matrix (WithPreBank R I p) R ℂ) (ψ : R → ℂ) (φ : TailInput R I p → ℂ)
     (hφ : M *ᵥ ψ = φ ∘ tailLayout p) (f : Word I p) :
-    let C : Set (Word I p) := zeroLabelCode α h₀ d
-    let D : Set (Word I p) := reedSolomon α (2 * d + 1)
-    afterTail p α h₀ d f M *ᵥ ψ =
+    (ElementaryReplacement.replacementBranch p (TailReference R I p) C D f *
+      M.submatrix (tailLayout p).symm id) *ᵥ ψ =
       Matrix.basisInclusion (coherentImage p C D) *ᵥ fun x =>
         if (fun _ : I => PairedReplacement.reject p C D x.2) = f
         then φ x else 0 := by
-  dsimp only
   have hM : (M.submatrix (tailLayout p).symm id) *ᵥ ψ =
       φ := by
     rw [show (id : R → R) = Equiv.refl R from rfl, Matrix.submatrix_mulVec_equiv]
@@ -235,14 +242,27 @@ theorem afterTail_mulVec (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
     funext x
     change φ (tailLayout p ((tailLayout p).symm x)) = _
     rw [Equiv.apply_symm_apply]
-  rw [afterTail, ← Matrix.mulVec_mulVec, hM,
-    ElementaryReplacement.publishedBranch_eq, PairedReplacement.publishedBranch,
+  rw [← Matrix.mulVec_mulVec, hM,
+    ElementaryReplacement.replacementBranch_eq,
     PairedReplacement.replacementBranch_eq, ← Matrix.mul_assoc,
     Matrix.basisInclusion_mul_basisInclusion, ← Matrix.mulVec_mulVec]
   congr 1
   funext x
   rw [Matrix.mulVec_diagonal]
   split_ifs <;> simp
+
+/-- Apply the actual shared-coordinate predicate and elementary
+replacement to a proved input amplitude in the physical layout. -/
+theorem afterTail_mulVec (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
+    (M : Matrix (WithPreBank R I p) R ℂ) (ψ : R → ℂ) (φ : TailInput R I p → ℂ)
+    (hφ : M *ᵥ ψ = φ ∘ tailLayout p) (f : Word I p) :
+    let C : Set (Word I p) := zeroLabelCode α h₀ d
+    let D : Set (Word I p) := reedSolomon α (2 * d + 1)
+    afterTail p α h₀ d f M *ᵥ ψ =
+      Matrix.basisInclusion (coherentImage p C D) *ᵥ fun x =>
+        if (fun _ : I => PairedReplacement.reject p C D x.2) = f
+        then φ x else 0 :=
+  elementaryTail_mulVec p _ _ M ψ φ hφ f
 
 /-- Exact amplitudes for an arbitrary fourth resource. -/
 theorem factoryWithFourth_mulVec (α : Word I p) (ha : Function.Injective α)

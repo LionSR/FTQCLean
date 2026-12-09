@@ -23,6 +23,7 @@ namespace FTQCLean.AharonovBenOr.RecoveryTargetVerification
 
 open PreparedFactory FactoryProbes JointPhaseExtractionFault RecoveryResourceBoundary
 open RecoveryFaultLocations RecoveryVerifiedTarget RecoveryFaultSets
+open AddressedFaultSupport FTQCLean.ReversibleArithmetic
 
 variable {I : Type} [Fintype I] [DecidableEq I]
 variable {p : ℕ} [Fact p.Prime]
@@ -291,5 +292,264 @@ theorem dit_target_verifier_counterexample (α : W) (ha : Function.Injective α)
     exact zero_ne_one he
   exact (mul_ne_zero (mul_ne_zero hχ (mul_ne_zero (syndromeAmplitude_ne D)
     (syndromeAmplitude_ne C))) (mul_ne_zero hr (target_zero_ne C))) hbranch.symm
+
+omit [DecidableEq I] in
+/-- Beyond the full interpolation dimension, the Reed--Solomon
+membership test accepts every word. -/
+theorem reedSolomon_eq_top_of_card_le (α : W) (ha : Function.Injective α)
+    {k : ℕ} (hk : Fintype.card I ≤ k) :
+    reedSolomon α k = ⊤ := by
+  have htop : reedSolomon α (Fintype.card I) = ⊤ := by
+    apply Submodule.eq_of_le_of_finrank_le le_top
+    rw [finrank_reedSolomon ha le_rfl, finrank_top, Module.finrank_fintype_fun_eq_card]
+  exact top_unique (htop ▸ reedSolomon_mono α hk)
+
+omit [DecidableEq I] in
+/-- At the actual complementary dimension, no word of weight two
+is within one site of a codeword when the source degree is at least
+three. -/
+theorem complementary_word_far (α : W) (ha : Function.Injective α)
+    {k : ℕ} (hk : 3 ≤ k) (v : W) (hv : hammingNorm v = 2) :
+    ∀ x ∈ (reedSolomon α (Fintype.card I - k)).toAddSubgroup, 1 < hammingNorm (v - x) := by
+  intro x hx
+  by_contra! h
+  have hw : hammingNorm x ≤ 3 := by
+    have he := hammingNorm_add_le (x - v) v
+    have hn : hammingNorm (x - v) = hammingNorm (v - x) := by
+      rw [← hammingDist_eq_hammingNorm_sub, hammingDist_comm, hammingDist_eq_hammingNorm_sub]
+    rw [sub_add_cancel, hn, hv] at he
+    omega
+  by_cases hz : x = 0
+  · rw [hz, sub_zero, hv] at h
+    omega
+  · have hh := card_lt_hammingNorm_add_of_mem_reedSolomon ha hx hz
+    have hcard : hammingNorm x ≤ Fintype.card I := by
+      classical
+      exact Finset.card_filter_le _ _
+    omega
+
+omit [DecidableEq I] in
+/-- The corrected complementary test rejects the same report pair
+that the literal dimension bound admits. -/
+theorem complement_rejects_weight_two (α : W) (ha : Function.Injective α)
+    (C : Set W) {k : ℕ} (hk : 3 ≤ k) (q v : W) (hv : hammingNorm v = 2) :
+    PairedReplacement.reject p C (reedSolomon α (Fintype.card I - k))
+      (PairedReplacement.packProbe p q v) = 1 := by
+  apply PairedReplacement.reject_pack_far
+  intro h
+  obtain ⟨_, _, x, hx, J, hJ, he⟩ := (PairedProbe.near_iff_shared_support _ _ _ _ _).mp h
+  have hle : hammingNorm (v - x) ≤ 1 :=
+    (hammingNorm_le_card_of_forall_notMem (x := v - x)
+      (fun i hi => sub_eq_zero.mpr (he i hi).2.symm)).trans hJ
+  exact (not_le_of_gt (complementary_word_far α ha hk v hv x hx)) hle
+
+private theorem lastFill_output_replacement (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {k : ℕ} (e : Fin k ↪ I)
+    (pre : List (FeedbackGate I p)) (g : FeedbackGate I p)
+    (cut : ZeroLabelEncoder.schedule e (ZeroLabelEncoder.encode α ha h₀ e) = pre ++ [g])
+    (E : Matrix W W ℂ) (hE : E.IsSupportedOn g.ports) :
+    let l : NativePreparationLocation p α ha h₀ e := .fill pre [] g cut
+    ∃ K : Matrix (l.Local p) (l.Local p) ℂ, locatedPreparation p α ha h₀ e l K =
+      E *ᵥ syndromeTarget (zeroLabelCode α h₀ k).toAddSubgroup := by
+  obtain ⟨K, hK⟩ := afterLocation_as_replacement p g E
+    (ManyBody.mem_supportedOperators_iff.mpr hE)
+  refine ⟨K, ?_⟩
+  change fourthReplacement p e pre [] g K = _
+  simp only [fourthReplacement, List.map_nil, eval, Matrix.one_mulVec, ← hK,
+    ← Matrix.mulVec_mulVec]
+  congr 1
+  have hF : (fun y => (FifthPreparation.seedFourier p e).op y 0) =
+      (FifthPreparation.seedFourier p e).op *ᵥ Pi.single (0 : W) 1 := by
+    rw [Matrix.mulVec_single_one]
+    rfl
+  have hP : eval ((ZeroLabelEncoder.schedule e (ZeroLabelEncoder.encode α ha h₀ e)).map
+      FeedbackGate.addressed) = g.addressed.op * eval (pre.map FeedbackGate.addressed) := by
+    rw [cut, List.map_append, eval_append]
+    simp [eval]
+  rw [hF, Matrix.mulVec_mulVec, ← hP, Matrix.mulVec_mulVec]
+  change FifthPreparation.preparationOp p α ha h₀ e *ᵥ Pi.single (0 : W) 1 = _
+  funext y
+  rw [Matrix.mulVec_single_one]
+  change FifthPreparation.preparationOp p α ha h₀ e y 0 = _
+  rw [FifthPreparation.preparationOp_zero, labelZero_eq]
+
+private theorem sourceError_rotate (c : I → (ZMod p)ˣ) (C D : AddSubgroup W)
+    (hU : (weightedFourierCircuit p c).op *ᵥ syndromeTarget C = syndromeTarget D) (v : W) :
+    (weightedFourierCircuit p c).op *ᵥ (sourceError p c 0 v *ᵥ syndromeTarget C) =
+      shifted p D v := by
+  have hp : weightedFourierPhaseShift p c (fun i => -(c i : ZMod p) * v i) = v := by
+    funext i
+    change -(-(c i : ZMod p) * v i) / (c i : ZMod p) = v i
+    rw [neg_mul, neg_neg, mul_comm, mul_div_cancel_right₀ _ (c i).ne_zero]
+  have hid : forwardMatrix (Equiv.addRight (0 : W)) = 1 := by
+    ext x y
+    simp [forwardMatrix, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, Matrix.one_apply]
+    rfl
+  rw [sourceError, hid, one_mul, Matrix.mulVec_mulVec, weightedFourierCircuit_phaseError,
+    hp, ← Matrix.mulVec_mulVec, hU, forwardMatrix_mulVec]
+  funext x
+  rw [Equiv.addRight_symm_apply, shifted, sub_eq_add_neg]
+
+/-- In the literal program the paired predicate tests dimension
+`2*k+1`. At source degree `2*d` that predicate is vacuous on the
+Fourier word. One two-port phase at a last fill SUM on block one
+therefore reaches the retained block with two-coordinate support.
+This uses the actual pair report and elementary selection circuit. -/
+theorem literal_dit_factory_fault (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hd : 2 ≤ d) (hm : Fintype.card I = 3 * d + 1)
+    (e : Fin (2 * d) ↪ I) :
+    let C := (zeroLabelCode α h₀ (2 * d)).toAddSubgroup
+    let T := (reedSolomon α (2 * (2 * d) + 1) : Set W)
+    ∃ (l : NativePreparationLocation p α ha h₀ e) (K : Matrix (l.Local p) (l.Local p) ℂ)
+      (y : W), hammingNorm y = 2 ∧
+      PairedReplacement.reject p (C : Set W) T (PairedReplacement.packProbe p 0 y) = 0 ∧
+      PairedReplacement.reject p (C : Set W) (reedSolomon α (d + 1))
+        (PairedReplacement.packProbe p 0 y) = 1 ∧
+      ∀ (R : Type) [Fintype R] [DecidableEq R] (ψ : R → ℂ) (r : R), ψ r ≠ 0 →
+        let bank : PreBank I p := fun _ => PrivateRejectionFlags.finishedLane p (C : Set W) 0
+        ¬ SelectedSupport p (syndromeTarget C) (fun x =>
+          (nativeSourceBranch p R α ha h₀ e .first l K 0 *ᵥ ψ)
+            (selectedSourceRecord p (C : Set W) T ((r, 0), bank) 0 y 0 x)) := by
+  classical
+  intro C T
+  let D := (reedSolomon α (Fintype.card I - 2 * d)).toAddSubgroup
+  let c := polynomialFourierWeights p α ha h₀
+  let S := syndromeTarget C
+  let U := (weightedFourierCircuit p c).op
+  obtain ⟨pre, g, a, b, hab, hcut, rfl⟩ :=
+    nativeFill_lastSUM_of_lt p α ha h₀ e (by omega) (by omega)
+  let g : FeedbackGate I p := .sum a b hab
+  let y : W := Pi.single a 1 + Pi.single b 1
+  have hy : hammingNorm y = 2 := by
+    have hw : wordSupport y = {a, b} := by
+      ext i
+      by_cases hia : i = a
+      · subst i
+        simp [y, mem_wordSupport, Pi.single_eq_of_ne hab]
+      · by_cases hib : i = b
+        · subst i
+          simp [y, mem_wordSupport, Pi.single_eq_of_ne hab.symm]
+        · simp [y, mem_wordSupport, hia, hib, Pi.single_eq_of_ne]
+    rw [hammingNorm_eq_support_card, hw, Finset.card_pair hab]
+  have hports : ∀ i ∉ g.ports, y i = 0 := by
+    intro i hi
+    have hh : i ≠ a ∧ i ≠ b := by simpa [g, FeedbackGate.ports] using hi
+    simp [y, Pi.single_eq_of_ne, hh.1, hh.2]
+  let E := sourceError p c 0 y
+  obtain ⟨K, hK⟩ := lastFill_output_replacement α ha h₀ e pre g hcut E
+    (sourceError_supported p c 0 y _ (fun _ _ => rfl) hports)
+  let l : NativePreparationLocation p α ha h₀ e := .fill pre [] g hcut
+  have hT : reedSolomon α (2 * (2 * d) + 1) = ⊤ :=
+    reedSolomon_eq_top_of_card_le α ha (by omega)
+  have hf : PairedReplacement.reject p (C : Set W) T (PairedReplacement.packProbe p 0 y) = 0 := by
+    apply (PairedReplacement.reject_pack p _ _ _ _).mpr
+    apply (PairedProbe.near_iff_shared_support _ _ 1 _ _).mpr
+    exact ⟨0, C.zero_mem, y, by change y ∈ reedSolomon α (2 * (2 * d) + 1); rw [hT]; trivial,
+      ∅, by simp, fun _ _ => ⟨rfl, rfl⟩⟩
+  have hfix := complement_rejects_weight_two α ha (C : Set W)
+    (k := 2 * d) (by omega) 0 y hy
+  rw [show Fintype.card I - 2 * d = d + 1 by omega] at hfix
+  refine ⟨l, K, y, hy, hf, hfix, ?_⟩
+  intro R _ _ ψ r hr bank hs
+  have hU : U *ᵥ S = syndromeTarget D := by
+    rw [show S = polynomialLabelKet α h₀ (2 * d) 0 from (labelZero_eq p α h₀ (2 * d)).symm]
+    exact polynomialFourier_zeroLabel_eq_target α ha h₀ (by omega)
+  have hf' : ¬ PairedReplacement.reject p (C : Set W) T
+      (PairedReplacement.packProbe p 0 y) = 1 := by rw [hf]; exact zero_ne_one
+  have hclean : (fun x => FifthPreparation.preparationOp p α ha h₀ e x 0) = S := by
+    funext x
+    rw [FifthPreparation.preparationOp_zero, labelZero_eq]
+  have hb : ∀ x, (nativeSourceBranch p R α ha h₀ e .first l K 0 *ᵥ ψ)
+      (selectedSourceRecord p (C : Set W) T ((r, 0), bank) 0 y 0 x) =
+        (ψ r * probeProfile p C 0 0 bank * S 0) * sourceFirst p c D (E *ᵥ S) S 0 y x := by
+    intro x
+    rw [nativeSourceBranch, nativeSourceBranchWithPredicate, hclean, hK, selectedSourceRecord]
+    simp only [SourceResource.kets, hf', ite_false]
+    have he := sourceBranchWithPredicate_on_image p α ha h₀ e D T hU
+      (E *ᵥ S) S S ψ 0 r 0 y 0 x 0 bank
+    change (sourceBranchWithPredicate p R α ha h₀ e T (E *ᵥ S) S S 0 *ᵥ ψ)
+      (coherentImage p (C : Set W) T (((((r, 0), bank), x), 0),
+        PairedReplacement.packProbe p 0 y)) = _ at he
+    rw [he]
+    exact ite_eq_left (funext fun _ => hf)
+  have hrotate : U *ᵥ sourceFirst p c D (E *ᵥ S) S 0 y =
+      (S 0 * syndromeTarget D 0) • shifted p D y := by
+    have hInv : U * (weightedFourierCircuit p c).adjoint.op = 1 := by
+      rw [QuantumCircuit.UnitaryCircuit.op_adjoint]
+      exact Matrix.mem_unitaryGroup_iff.mp (weightedFourierCircuit p c).op_mem_unitaryGroup
+    rw [sourceFirst, Matrix.mulVec_mulVec, hInv, Matrix.one_mulVec]
+    have hb₀ : (fun x => (E *ᵥ S) x * S (0 - x)) = S 0 • (E *ᵥ S) := by
+      funext x
+      by_cases h : x ∈ C
+      · have hneg : 0 - x ∈ C := C.sub_mem C.zero_mem h
+        simp only [S, syndromeTarget, ite_eq_left hneg, ite_eq_left C.zero_mem, Pi.smul_apply,
+          smul_eq_mul, mul_comm]
+      · have hid : forwardMatrix (Equiv.addRight (0 : W)) = 1 := by
+          ext u v
+          simp [forwardMatrix, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, Matrix.one_apply]
+          rfl
+        have hx : (E *ᵥ S) x = 0 := by
+          change (sourceError p c 0 y *ᵥ S) x = 0
+          rw [sourceError, hid, one_mul, syndromePhaseError, Matrix.mulVec_diagonal]
+          exact mul_eq_zero_of_right _ (show S x = 0 from ite_eq_right h)
+        simp [hx]
+    rw [hb₀, Matrix.mulVec_smul, sourceError_rotate c C D hU]
+    funext x
+    by_cases hx : x - y ∈ D
+    · have hn : y - x ∈ D := by rwa [← neg_sub, D.neg_mem_iff]
+      simp only [shifted, syndromeTarget, ite_eq_left hx, ite_eq_left hn, ite_eq_left D.zero_mem,
+        Pi.smul_apply, smul_eq_mul, mul_assoc]
+    · simp [shifted, syndromeTarget, hx]
+  have hs' := rotate_support p .forward c hs
+  rw [fourierLayer_forward, hU, funext hb] at hs'
+  obtain ⟨L, hL, he⟩ := hs'
+  change U *ᵥ ((ψ r * probeProfile p C 0 0 bank * S 0) •
+    sourceFirst p c D (E *ᵥ S) S 0 y) = L *ᵥ syndromeTarget D at he
+  rw [Matrix.mulVec_smul, hrotate] at he
+  have hv := one_site_vanishes D y (complementary_word_far α ha (k := 2 * d) (by omega) y hy) L hL
+  have hn := congrFun he y
+  rw [hv] at hn
+  have hbank : probeProfile p C 0 0 bank = S 0 := by
+    rw [probeProfile, ite_eq_left rfl, shifted_zero]
+  simp only [Pi.smul_apply, smul_eq_mul, hbank, shifted, sub_self] at hn
+  have hS : S 0 ≠ 0 := target_zero_ne C
+  have hD : syndromeTarget D 0 ≠ 0 := target_zero_ne D
+  exact (mul_ne_zero (mul_ne_zero (mul_ne_zero hr hS) hS)
+    (mul_ne_zero (mul_ne_zero hS hD) hD)) hn
+
+/-- Using the actual complementary test in the same addressed
+selection circuit suffices for native preparation faults in block
+one, two or five. This is the dit-half resource after its ideal
+target rotation, with all original records and the reference fixed. -/
+theorem dit_target_source_support {R : Type} [Fintype R] [DecidableEq R]
+    (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
+    (hm : Fintype.card I = 3 * d + 1) (e : Fin (2 * d) ↪ I)
+    (source : SourceResource) (loc : NativePreparationLocation p α ha h₀ e)
+    (K : Matrix (loc.Local p) (loc.Local p) ℂ) (ψ : R → ℂ)
+    (f : W) (r : R) (q y w spare : W) (bank : PreBank I p) :
+    let C := (zeroLabelCode α h₀ (2 * d)).toAddSubgroup
+    let D := (reedSolomon α (d + 1)).toAddSubgroup
+    let c := polynomialFourierWeights p α ha h₀
+    SelectedSupport p (syndromeTarget D)
+      ((weightedFourierCircuit p c).op *ᵥ fun x =>
+        (nativeSourceBranchWithPredicate p R α ha h₀ e (D : Set W) source loc K f *ᵥ ψ)
+          (selectedSourceRecord p (C : Set W) (D : Set W) ((r, w), bank) q y spare x)) := by
+  intro C D c
+  have hdim : Fintype.card I - 2 * d = d + 1 := by omega
+  obtain ⟨J, E, hJ, hE, he⟩ := nativeSource_complement_selected_supported p α ha h₀ e
+    (by omega) source loc K f r q y w spare bank
+  have he' := he ψ
+  simp only [hdim] at he'
+  have hs : SelectedSupport p (syndromeTarget C) (ψ r • (E *ᵥ syndromeTarget C)) := by
+    refine ⟨ψ r • E, (hE.smul _).mem_siteErrors hJ, ?_⟩
+    rw [Matrix.smul_mulVec]
+  have hout := rotate_support p .forward c hs
+  have hU : (weightedFourierCircuit p c).op *ᵥ syndromeTarget C = syndromeTarget D := by
+    rw [show syndromeTarget C = polynomialLabelKet α h₀ (2 * d) 0 from
+      (labelZero_eq p α h₀ (2 * d)).symm]
+    exact polynomialFourier_zeroLabel_twiceDegree_eq_target α ha h₀ hm
+  rw [fourierLayer_forward, hU] at hout
+  rw [he']
+  exact hout
 
 end FTQCLean.AharonovBenOr.RecoveryTargetVerification
