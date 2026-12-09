@@ -16,7 +16,10 @@ element of the normalizer of weight less than `d`, which is a stabilizer.
 This is the step that lets a distance-`5` error-correction gadget built from verified ancilla
 preparations be checked from the preparations: the ancilla leaving a preparation gadget with
 `k ≤ 2` faults passes the `k`-filter and decodes to `|0̄⟩` (or `|+̄⟩`) within `2` errors, so it is
-`k` errors away from the ideal ancilla.
+`k` errors away from the ideal ancilla. For a preparation gadget with PPP and PCP for `t` errors
+the same conclusion is `PauliFrame.PrepGadget.decodes_of_isPPP_of_isPCP` (through
+`PauliFrame.Decodes.sharpen`), which `PauliFrame.steaneEC_isFTEC` uses; the lemma here states it
+for one frame, with the radii `s` and `t` separate.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Definitions 10.7 and
 10.8 (the `t`-filter and the ideal decoder) and Section 14.2 (distance-`5` codes); Aliferis,

@@ -1042,6 +1042,7 @@ import FTQCLean.Stabilizer.ShadowEnumerator
 import FTQCLean.Stabilizer.SmallExamples
 import FTQCLean.Stabilizer.SmallSetFlip
 import FTQCLean.Stabilizer.SmallSetFlipHGP
+import FTQCLean.Stabilizer.SmallSetFlipHGPDual
 import FTQCLean.Stabilizer.SmallSetFlipLocal
 import FTQCLean.Stabilizer.Subsystem
 import FTQCLean.Stabilizer.Syndrome

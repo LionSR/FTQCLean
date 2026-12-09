@@ -69,25 +69,79 @@ The frame variables obtained this way are indexed by the random
 measurements, not by Pauli operators on the initialization boundary as in
 the source; only the distribution, which is the same, is used.
 
-\section{What remains}
-The scope restriction now concerns only the transversal CNOT circuits of
-\texttt{FTQCLean/FT/AFTCNOTLayer.lean}: the matrices $r_0$, $R$, $A$
-derived from the physical circuit (blocks, ideal syndrome rounds as
-measurements of the check operators, transversal CNOT gates, final
-transversal measurements) are not identified with those of
-\leanid{AFT.SectorCircuit.recordModel}, so the distance property proved
-for the sector models is not yet transported to the derived model. The
-count $|G| = n - r_Z$ of frame variables per block is not proved. The
-declarations still carrying the restriction are
-\leanid{AFT.RecordModel}, \leanid{AFT.SectorCircuit.recordModel} and
-the CNOT-circuit instances built on it.
+\section{Transversal CNOT circuits}
+A transversal CNOT circuit (\leanid{AFT.CNOTCircuit}) is written out as a
+labelled stabilizer circuit (\leanid{AFT.CNOTCircuit.ops},
+\texttt{FTQCLean/FT/AFTCNOTBorn.lean}): all qubits start in $|0\rangle$,
+the $|+\rangle$ blocks receive a Hadamard on every qubit; every time step
+has a slot of single-qubit $X$ and $Z$ faults on every qubit, a round of
+ideal $Z$-check and $X$-check measurements, and a transversal CNOT layer
+written as two-qubit CNOTs; the circuit ends with a fault slot and the
+transversal $Z$ or $X$ measurement of every block. A readout error of a
+check is the single-qubit error $X$ (or $Z$) on a pivot qubit of the
+check, applied just before and just after its measurement; it flips that
+outcome only (\leanid{AFT.CNOTCircuit.Pivots}).
 
-\section{Elimination}
-Build the physical stabilizer circuit of a \leanid{AFT.CNOTCircuit} as a
-list of \leanid{AFT.FOp}, compute its flip vectors through the CNOT layers
-as the block matrices of the layers, and show that the two record models
-have the same detectors, fault flips, outputs and reliable parities, hence
-the same decoding problem.
+\paragraph{What is proved.}
+\begin{enumerate}
+\item The record flips of a fault configuration, read through the
+  measurement labels, are those of the two sector circuits
+  (\leanid{AFT.CNOTCircuit.lflip_ops}).
+\item For a CSS code ($H_X H_Z^{\mathsf T} = 0$) the detectors of both
+  sectors vanish on every fault-free record of positive Born-rule
+  probability (\leanid{AFT.CNOTCircuit.detOK},
+  \texttt{FTQCLean/FT/AFTCNOTDet.lean}). For each detector a $Z$-type
+  stabilizer of $|0\ldots0\rangle$ is carried through the circuit,
+  multiplied by the measured operators of the detector, to the identity.
+\item The decoding problem of the derived record model is block diagonal
+  with the decoding problems of the two sectors
+  (\leanid{AFT.CNOTCircuit.col_inl}, \leanid{AFT.CNOTCircuit.col_inr}); a
+  logical fault configuration of the circuit is logical in one sector,
+  because the frame configurations of the sectors are record flips of
+  $Z$-type stabilizers of the input
+  (\leanid{AFT.CNOTCircuit.lflip_frame},
+  \leanid{AFT.CNOTCircuit.isLogical_sector}). Hence the distance property
+  with $t = 1$ and the degree bound $(r+2)\max(c,3)$ hold for the derived
+  model.
+\item Zhou et al.'s SI Theorem~10 in total-variation form for the
+  Born-rule distributions of the circuit, with no hypothesis on the record
+  model (\leanid{AFT.CNOTCircuit.tvDist_born_le},
+  \texttt{FTQCLean/FT/AFTCNOTBornTV.lean}), and the surface-code instance
+  with explicit pivots, bound
+  $|\text{faults}|/(72e)\,(p/p_0)^{(m+1)/2}$, $p_0 = (1728 e)^{-2}$, for
+  $0 \le p \le 3.8\cdot 10^{-8}$
+  (\leanid{AFT.CNOTCircuit.surface_tvDist_born_le}).
+\end{enumerate}
+
+\paragraph{The record laws are not equal.}
+The physical record is not distributed as the record of a sector model.
+The final transversal outcomes of a block are uniformly random in a coset
+of the code space measured, where the sector model has the reference
+record zero; the physical frame has one variable for every random
+measurement, not $n - r_Z$ per block. The identification is therefore made
+at the level the decoding bound uses: detectors, fault flips, outputs, and
+the frame logicals.
+
+\section{What remains}
+\begin{enumerate}
+\item \emph{Noise model.} Faults are single-qubit $X$ and $Z$ errors at
+  every time step and pivot readout errors; faults of the two-qubit gates
+  and correlated two-qubit errors are not separate mechanisms. Checks with
+  an all-zero row have no pivot; the surface code has none.
+\item The count $|G| = n - r_Z$ of frame variables per block of the
+  sector models is not proved.
+\item The staged, committed-readout form (\leanid{AFT.RecordModel.tvDist_commit_le_zhou})
+  is not instantiated for the derived model of a CNOT circuit: it needs the
+  truncations of the derived model at every stage.
+\item Layers with transversal or fold-transversal $H$ and $S$, and
+  adaptive circuits with feed-forward and magic-state inputs, are not
+  written as labelled stabilizer circuits.
+\end{enumerate}
+The declarations still carrying the restriction are
+\leanid{AFT.RecordModel} and \leanid{AFT.SectorCircuit.recordModel} as
+models in their own right; the CNOT-circuit theorems of
+\texttt{FTQCLean/FT/AFTCNOTBornTV.lean} carry the noise-model restriction
+only.
 
 \begin{thebibliography}{1}
 \bibitem{Z25}

@@ -110,6 +110,7 @@ theorem comp_mem_hgpFlipsX {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂
   rw [hgpHX_eq_submatrix_hgpHZ, submatrix_apply, Prod.swap_swap]
   exact hg _ hq
 
+omit [DecidableEq r₁] [DecidableEq n₂] in
 /-- **The `X`-error syndrome of `hgp H₁ H₂` is a `Z`-error syndrome of `hgp H₂ H₁`**
 (Tillich–Zémor's symmetry of the hypergraph product; Breuckmann–Eberhardt, arXiv:2103.06309v2,
 §3.1): `H_Z e = (H_X' (e ∘ σ⁻¹)) ∘ swap`, with `H_X'` the `X`-check matrix of `hgp H₂ H₁` and
@@ -168,7 +169,9 @@ theorem exists_flipX_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F
   have h := robust_submatrix (hgpHX H₂ H₁) (Equiv.prodComm n₁ r₂) (hgpSwapEquiv r₁ n₁ r₂ n₂)
     (hgpFlips H₂ H₁) (hgpFlipsX H₁ H₂) (fun F hF ↦ comp_mem_hgpFlipsX hF)
     (exists_flip_hgp hL)
-  rw [← hgpHZ_eq_submatrix_hgpHX] at h
+  have hHZ : (hgpHX H₂ H₁).submatrix (Equiv.prodComm n₁ r₂) (hgpSwapEquiv r₁ n₁ r₂ n₂) =
+      hgpHZ H₁ H₂ := (hgpHZ_eq_submatrix_hgpHX H₁ H₂).symm
+  rw [hHZ] at h
   exact h ε hε hs
 
 /-- **The small-set-flip decoder corrects adversarial `X`-errors on quantum expander codes**
