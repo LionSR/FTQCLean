@@ -107,10 +107,8 @@ theorem numLogical_code (hm : 1 ≤ m) : (code m).numLogical = 2 * m - 2 := by
 theorem eq_zero_or_eq_one_of_mem {x : Fin (2 * m) → F2} (hx : x ∈ classicalCode m) :
     x = 0 ∨ x = 1 := by
   obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hx
-  have ha : a = 0 ∨ a = 1 := by
-    revert a
-    decide
-  rcases ha with rfl | rfl <;> simp
+  have ha : ∀ b : F2, b = 0 ∨ b = 1 := by decide
+  rcases ha a with rfl | rfl <;> simp
 
 /-- A logical operator of weight `2`: `X` on the first two qubits. -/
 def logicalVec (hm : 2 ≤ m) : Fin (2 * m) → F2 :=
@@ -181,12 +179,16 @@ theorem le_weight_of_mem {P : Pauli (Fin (2 * m))} (hP : P ∈ code m) (hP1 : P 
     have hz1 : P.z = 1 := (eq_zero_or_eq_one_of_mem hz).resolve_left hz0
     have h := hammingNorm_one (m := m)
     rw [← hz1] at h
-    rw [← h, GenPauli.weight_def, Symp.weight, Symp.support, hammingNorm]
+    refine h.symm.le.trans ?_
+    rw [GenPauli.weight_def, Symp.weight, Symp.support, hammingNorm]
     refine Finset.card_le_card fun i hi => ?_
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
     exact Or.inr hi
   · have hx1 : P.x = 1 := (eq_zero_or_eq_one_of_mem hx).resolve_left hx0
-    rw [← hammingNorm_one, ← hx1, GenPauli.weight_def, Symp.weight, Symp.support, hammingNorm]
+    have h := hammingNorm_one (m := m)
+    rw [← hx1] at h
+    refine h.symm.le.trans ?_
+    rw [GenPauli.weight_def, Symp.weight, Symp.support, hammingNorm]
     refine Finset.card_le_card fun i hi => ?_
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
     exact Or.inl hi
