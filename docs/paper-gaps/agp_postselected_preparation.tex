@@ -451,15 +451,38 @@ and the outer levels decode a fault-free record plus a flip to a fault-free reco
 (\leanid{Gadgets.CertificatePE.exists_decN_succ_eq_add_flip},
 \leanid{Gadgets.CertificatePE.siteAcc_succ_iff_of_inner},
 \path{FTQCLean/FT/Tower/Post/SelLevelInner.lean}); the output needs the frame only at the
-innermost level, as in the one-level theorem. What remains is (i) and the induction: the
-simulated fault of a copy must be one function of the copy, while the frame simulation is
-defined per placement, in which the attempts of the other sites carry index $0$ when an attempt
-is judged and their used index otherwise. Acceptance of an attempt depends only on the flips of
-its block on fresh qubits, so the requirement is that the frame simulation restricted to the
-block of an attempt depends only on the faults placed in the block and on the bad set at the
-locations that receive its outputs; for the last locations of an inner attempt this bad set
-differs between placements, so the value at a copy must be taken in the outermost placement
-judging a block that contains it.
+innermost level, as in the one-level theorem. The confinement in every placement of copies is proved
+(\leanid{Gadgets.countGood_copyBad}, \path{FTQCLean/FT/Tower/Post/SelLevelCountAssign.lean}).
+No locality of the frame correction is needed: every copy takes its value from one placement.
+
+\emph{The induction.} Fix a postselected certificate with record rules satisfying the hypotheses
+of \leanid{Gadgets.CertificatePE.exists_siteAcc_succ_iff}. For a set $S$ of copies of the
+level-$k$ model over $X$ and the fault path $\Phi$ of the level-$(k+1)$ model consider:
+(P1) for every placement of copies $\alpha$ (\leanid{Gadgets.IsCopyAssign}) and every fault $F_1$
+of the innermost level whose faulty locations come from $\alpha$-copies in $\Phi$, the count
+\leanid{Gadgets.CountGood} holds for the locations whose $\alpha$-copy is not in $S$;
+(P2) for every placement $\alpha$, the owner of an exhausted innermost site has its $\alpha$-copy
+in $S$. Statement: for every $k$, every well-formed $X$, every fault $F$ of the level-$(k+1)$
+model with fault path $\Phi$ and every $S$ with (P1) and (P2), there is a fault $G'$ of the
+level-$k$ model supported in $S$ with $\mathrm{eff}_k(G')=F_0$, where $F_0$ is a frame simulation,
+with an input error of $Z$ type, of the innermost level of $\mathrm{eff}_{k+1}(F)$. For
+$S=$\leanid{Gadgets.selCopyBad}$\,\Phi$, (P1) is \leanid{Gadgets.countGood_copyBad} and (P2) is
+\leanid{Gadgets.mem_selCopyBad_of_siteEx}. Base case $k=0$:
+\leanid{Gadgets.hframe_of_isFTPostE_bad} with the bad set read off $S$. Step from $k-1$ to $k$,
+peeling the outermost level as the effective fault does: apply the statement over
+$\mathrm{compile}\,X$ to the used placement, giving $G'^u$, and to the placement judging the
+attempt $b$ at the site $s$ ($b$ at $s$, index $0$ at the other selected sites), giving $G'^b$;
+(P1) and (P2) pull back along the lift, which is again a placement of copies. Define
+$G'(y,a_0\cdot a)=G'^u(y,a)$ if $a_0$ is the used index of the site of $y$ ($0$ at unselected
+slots) and $G'^{a_0}(y,a)$ otherwise. At the site $s$ the attempt $b$ is accepted at level $k+1$
+exactly when it is at level $k$: both reduce to depth $0$ with the same fault, by
+\leanid{Gadgets.CertificatePE.siteAcc_succ_iff_of_inner} and the inductive identity for $G'^b$.
+Hence the used attempts agree, $G'$ placed with the used attempts is $G'^u$, and
+$\mathrm{eff}_k(G')=F_0^u$; the outputs agree by the frame at the innermost level. Two locality
+facts are used. (Part 1) The acceptance at a site depends only on the effective fault below the
+site, by the block of the attempt on fresh qubits. (Part 2) The effective fault below a site
+depends only on the faults placed below it, by induction on the depth from part 1, since blocks
+of attempts nest.
 
 (L1) The uniform size bound, under the structural hypothesis that every gadget acts on every data
 qubit of its blocks (a property of the gadget family, checked finitely for $[[17,1,5]]$; this is
