@@ -1,0 +1,98 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The threshold of $\alpha$-percolation under local stochastic noise}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The printed statement}
+Let $\mathcal G = (V, \mathcal E)$ be a graph of degree at most $d$. A set $X$
+is an $\alpha$-subset of $E$ if $|X \cap E| \ge \alpha |X|$, and
+$\mathrm{MaxConn}_\alpha(E)$ is the largest size of a connected $\alpha$-subset
+of $E$ (\cite{FGL17}, Definition~9, line~439; \cite{FGL18}, Definition~13,
+line~808). Theorem~12 of~\cite{FGL17} (\texttt{main.tex}, lines 505--520)
+states: for $\alpha \in (0, 1]$, an integer $t \ge 1$,
+\begin{equation}
+  p_{\mathrm{ls}} = \Bigl(\frac{2^{-h(\alpha)}}{K(d)}\Bigr)^{1/\alpha},
+  \qquad K(d) = (d - 1)\Bigl(1 + \frac{1}{d - 2}\Bigr)^{d - 2},
+  \label{eq:pls}
+\end{equation}
+and a local stochastic random set $E$ of parameter $p < p_{\mathrm{ls}}$,
+\begin{equation}
+  \Pr[\mathrm{MaxConn}_\alpha(E) \ge t]
+  \le C |V| \Bigl(\frac{p}{p_{\mathrm{ls}}}\Bigr)^{\alpha t},
+  \qquad \frac1C = \bigl(1 - 2^{h(\alpha)/\alpha} p\bigr)
+  \Bigl(1 - \Bigl(\frac{p}{p_{\mathrm{ls}}}\Bigr)^{\alpha}\Bigr).
+  \label{eq:probls}
+\end{equation}
+The theorem also states a sharper bound for independent noise,
+eq.~(\texttt{eq:probiid}). Lemma~20 of~\cite{FGL18} (\texttt{lem:perco},
+line~928) cites the theorem in existential form: for every $\alpha \in (0,1]$
+there is $p_{\mathrm{th}}(\alpha, d) > 0$ such that
+$\Pr[\mathrm{MaxConn}_\alpha(E) \ge t] \le C |V| (p/p_{\mathrm{th}})^{\alpha t}$
+for $p < p_{\mathrm{th}}$ and $t \ge 1$.
+
+\section{The statement formalized}
+The proof of~\cite{FGL17} bounds the number of connected sets of $s$ vertices by
+$|V| K(d)^s$ (Corollary~28, through the Raney numbers counting rooted trees with
+$d - 1$ children per vertex). The formal development counts connected sets
+through one vertex by depth-first search with $d$ children per vertex, which
+gives $|V| (e d)^{s - 1}$. With $e d$ in place of $K(d)$ the threshold becomes
+\[
+  p_\alpha = \Bigl(\frac{2^{-h(\alpha)}}{e d}\Bigr)^{1/\alpha} < p_{\mathrm{ls}},
+\]
+since $(1 + 1/(d-2))^{d-2} < e$. The inner sum is bounded by the Chernoff
+inequality $\sum_{m \ge \alpha s} \binom{s}{m} p^m \le x^{-\alpha s}(1 + p x)^s$
+at $x = \alpha/((1 - \alpha) p)$, which equals $(2^{h(\alpha)} p^\alpha)^s$ and
+removes the factor $1 - 2^{h(\alpha)/\alpha} p$ of~(\ref{eq:probls}). The
+theorem proved is: for $d \ge 1$, $\alpha \in (0,1]$, $t \ge 1$ and
+$0 \le p < p_\alpha$,
+\[
+  \Pr[\mathrm{MaxConn}_\alpha(E) \ge t]
+  \le \frac{|V|}{e d \,(1 - (p/p_\alpha)^\alpha)}
+  \Bigl(\frac{p}{p_\alpha}\Bigr)^{\alpha t}.
+\]
+The declarations are \leanid{SimpleGraph.maxConnAlpha},
+\leanid{SimpleGraph.le_maxConnAlpha_iff}, \leanid{sum_powerset_alphaSubset_le},
+\leanid{SimpleGraph.prob_maxConnAlpha_ge_le},
+\leanid{SimpleGraph.prob_maxConnAlpha_ge_le_threshold} and
+\leanid{SimpleGraph.exists_alphaPercolation_threshold}, in
+\texttt{FTQCLean/FT/Counting/AlphaPercolation.lean}.
+
+\section{Scope restriction: the threshold constant}
+The bound has the form of~(\ref{eq:probls}) with $p_\alpha$ in place of
+$p_{\mathrm{ls}}$, and holds only for $p < p_\alpha$; for $p_\alpha \le p < p_{\mathrm{ls}}$ the
+source's statement is not formalized. The existential form, Lemma~20
+of~\cite{FGL18}, names no threshold and is formalized without restriction
+(\leanid{SimpleGraph.exists_alphaPercolation_threshold}). The independent-noise
+bound (\texttt{eq:probiid}) is not formalized. The Lean module carries the
+marker \textbf{Scope restriction (threshold constant)} citing this note.
+
+\section{Elimination}
+The source's constant needs the count $|\mathcal C_s(v)| \le
+\frac{d}{s(d-2)+2}\binom{s(d-1)}{s-1}$ of connected sets through a vertex
+(\cite{FGL17}, Lemma~27), from the injection of connected sets into rooted trees
+whose non-root vertices have at most $d - 1$ children. The library's encoding
+(\texttt{FTQCLean/ForMathlib/Combinatorics/ConnectedSetCount.lean}) allows $d$
+children at every vertex; refining it to $d - 1$ below the root and bounding
+$\binom{s(d-1)}{s} \le 2^{s(d-1)h(1/(d-1))} = K(d)^s$ would give
+(\ref{eq:pls}) exactly.
+
+\begin{thebibliography}{2}
+\bibitem{FGL17}
+O. Fawzi, A. Grospellier, A. Leverrier.
+\emph{Efficient decoding of random errors for quantum expander codes}.
+arXiv:1711.08351v2 (2018).
+\bibitem{FGL18}
+O. Fawzi, A. Grospellier, A. Leverrier.
+\emph{Constant overhead quantum fault-tolerance with quantum expander codes}.
+arXiv:1808.03821v1 (2018).
+\end{thebibliography}
+\end{document}

@@ -70,6 +70,7 @@ import FTQCLean.Clifford.Matrix.Group
 import FTQCLean.Clifford.Matrix.LogicalMeasurement
 import FTQCLean.Clifford.Matrix.Quotient
 import FTQCLean.Clifford.Matrix.Stabilizer
+import FTQCLean.Clifford.OctahedronSimulation
 import FTQCLean.Clifford.PauliAut
 import FTQCLean.Clifford.QuditClifford
 import FTQCLean.Clifford.QuditGeneration
@@ -484,6 +485,7 @@ import FTQCLean.FT.ConcatenatedBellDistillation
 import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.ConstantOverheadCircuit
 import FTQCLean.FT.ConstantOverheadConditions
+import FTQCLean.FT.Counting.AlphaPercolation
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.CyclePeierls
 import FTQCLean.FT.Counting.DKLPCodeMoves
@@ -692,6 +694,7 @@ import FTQCLean.FT.PauliRotationCalculus
 import FTQCLean.FT.PermutationGadgets
 import FTQCLean.FT.PersistentEnvironment
 import FTQCLean.FT.PhiRotationCascade
+import FTQCLean.FT.RecursiveDistillation
 import FTQCLean.FT.SimultaneousClifford
 import FTQCLean.FT.SolovayKitaev
 import FTQCLean.FT.SolovayKitaev.Commutator
@@ -909,6 +912,7 @@ import FTQCLean.FT.Tower.D5.PostCheck
 import FTQCLean.FT.Tower.D5.PostData
 import FTQCLean.FT.Tower.D5.PostPrep
 import FTQCLean.FT.Tower.D5.PostSigs
+import FTQCLean.FT.Tower.D5.SelAncEC
 import FTQCLean.FT.Tower.D5.SteaneEC
 import FTQCLean.FT.Tower.D5.Tower
 import FTQCLean.FT.Tower.D5.Verification
@@ -1009,6 +1013,7 @@ import FTQCLean.FT.Tower.Post.PairCheck
 import FTQCLean.FT.Tower.Post.Prep
 import FTQCLean.FT.Tower.Post.RecordMarginal
 import FTQCLean.FT.Tower.Post.SelLevel
+import FTQCLean.FT.Tower.Post.SelLevelAcc
 import FTQCLean.FT.Tower.Post.SelLevelSite
 import FTQCLean.FT.Tower.Post.SelTower
 import FTQCLean.FT.Tower.Post.Select
@@ -1107,6 +1112,7 @@ import FTQCLean.ForMathlib.Combinatorics.BinomialTail
 import FTQCLean.ForMathlib.Combinatorics.ConnectedSetCount
 import FTQCLean.ForMathlib.Combinatorics.ExpanderMixing
 import FTQCLean.ForMathlib.Combinatorics.ExpanderMixingMatrix
+import FTQCLean.ForMathlib.Combinatorics.GreedyColoring
 import FTQCLean.ForMathlib.Combinatorics.Krawtchouk
 import FTQCLean.ForMathlib.Combinatorics.LeftRightCayley
 import FTQCLean.ForMathlib.FiniteField.GF4

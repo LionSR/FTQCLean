@@ -105,6 +105,7 @@ a registered key followed by `_` and a nonempty topic.
 | `bluvstein24` | Bluvstein et al., *Logical quantum processor based on reconfigurable atom arrays*, Nature 626 (2024), arXiv:2312.03982v1 |
 | `cain24` | Cain et al., *Correlated decoding of logical algorithms with transversal gates*, arXiv:2403.03272v2 |
 | `dklp02` | Dennis, Kitaev, Landahl and Preskill, *Topological quantum memory*, J. Math. Phys. 43 (2002), arXiv:quant-ph/0110143 |
+| `fgl17` | Fawzi, Grospellier and Leverrier, *Efficient decoding of random errors for quantum expander codes*, arXiv:1711.08351v2 |
 | `gsj24` | Gidney, Shutty and Jones, *Magic state cultivation*, arXiv:2409.17595 |
 | `hfdv12` | Horsman, Fowler, Devitt and Van Meter, *Surface code quantum computing by lattice surgery*, New J. Phys. 14 (2012), arXiv:1111.4022 |
 | `koh26` | Koh et al., *Entangling logical qubits without physical operations* (phantom codes), arXiv:2601.20927v1 |
