@@ -1,0 +1,68 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Hook errors in the counting bound: one rate for all fault mechanisms}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{The printed statement}
+Dennis, Kitaev, Landahl and Preskill (arXiv:quant-ph/0110143, Section~7)
+analyse the syndrome-measurement circuit of the toric code. A single fault of
+a CNOT gate or of a storage step can flip two links of the spacetime decoding
+graph at once (a \emph{hook}). They introduce effective rates
+$q_{\rm single}=p_p+4p_{\rm CNOT}+6p_s+p_m$,
+$p_{\rm single}=5p_{\rm CNOT}+7p_s$, $p_{\rm hook}=2p_{\rm CNOT}+p_s$ and
+$q_{\rm hook}=3p_{\rm CNOT}+2p_s$, use that a hook is parallel to one cut
+only, count the positions of the hooks in a polygon binomially, and obtain the
+region
+$p_{\rm hook}<5p_{\rm single}^2(p_{\rm single}^{-1/2}-10)$,
+$q_{\rm hook}<\tfrac52 p_{\rm single}q_{\rm single}(q_{\rm single}^{-1/2}-10)$,
+hence $(p_s)_c>1.7\times10^{-4}$.
+
+\section{The statement formalized}
+The formalization treats the noise as a local stochastic law of rate $p$ on a
+set of \emph{fault mechanisms}, each of which flips at most two links, with at
+most $k$ mechanisms meeting any one link, and makes no use of the geometry of
+the hooks. A relative polygon of $n$ links in the residual of a minimum-weight
+decoder carries at least $n/2$ flipped links; each flipped link belongs to a
+faulty mechanism and a mechanism flips at most two links, so at least $n/4$
+mechanisms are faulty. Choosing, for each flipped link, one of its at most $k$
+mechanisms gives at most $k^{u}$ covering sets for $u$ flipped links, each of
+weight at most $p^{u/2}$; hence the half-flipped subsets of a fixed polygon
+have weight at most $(2\sqrt{k\sqrt p})^n$, and the count of
+non-backtracking walks gives, for the toric spacetime lattice of $T$ rounds,
+\[
+P_{\rm fail}\le\tfrac65\,TL^2\,
+\frac{(10\sqrt{k\sqrt p})^L}{1-10\sqrt{k\sqrt p}},
+\qquad\text{threshold } p<10^{-4}/k^2 .
+\]
+The generic statement is \leanid{SurfaceComputation.sum_le_of_mechanisms}; the
+toric instance is \leanid{Toric.Spacetime.prob_logicalFailure_le_mechanisms}
+(\texttt{FTQCLean/FT/Counting/ToricCircuitHookThreshold.lean}), both built on
+\leanid{SurfaceComputation.Witnessed.ofWalkSetsSources} with $m=2$ labels per
+source.
+
+\section{The deviation}
+This is a scope restriction, not an error of the source. The single and hook
+rates are not separated, and the observation that a hook is parallel to one
+cut only (formalized separately as the distance statement of the circuit,
+\leanid{ToricCircuitDistance}) is not used, so the rate enters through
+$\sqrt{k\sqrt p}$ rather than through DKLP's binomial expansion in
+$p_{\rm single}$ and $p_{\rm hook}$. The bound is correct for any family of
+mechanisms of weight at most two, correlated in any local stochastic way.
+
+\section{Elimination plan}
+Weight the mechanisms by type (single, hook) in the moment factor of a fixed
+polygon, as the anisotropic step matrix does for spatial and temporal links
+(\texttt{FTQCLean/FT/Counting/ToricSpacetimeAnisotropic.lean}), and bound the
+number of hook positions along a polygon by the cut argument of Section~7.
+This would give DKLP's region and $(p_s)_c>1.7\times10^{-4}$; it also needs
+the concrete mechanism list of the four-layer CNOT schedule
+(\leanid{ToricExtraction}) as an instance of the generic statement.
+
+\end{document}
