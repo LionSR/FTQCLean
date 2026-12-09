@@ -48,6 +48,7 @@ import FTQCLean.Codes.Bosonic.GKPHexagonal
 import FTQCLean.Codes.Bosonic.GKPLevels
 import FTQCLean.Codes.Bosonic.GKPOptimal
 import FTQCLean.Codes.Bosonic.GKPStabilizer
+import FTQCLean.Codes.Bosonic.SpacedFock
 import FTQCLean.Codes.Classical.Hamming743
 import FTQCLean.Codes.Classical.HammingGF4
 import FTQCLean.Codes.Classical.Small
