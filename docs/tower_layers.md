@@ -550,14 +550,24 @@ core and changes nothing in it.
   `Gadgets.Unenc.exists_step_frame` (a reduced fault `F₀` and a `Z`-type input error `v` one
   level down, the decoded records covariant, and the output corrected by the step rule `frStep`
   equal to the final error one level down at good output qubits).
+- `UnencodeWellFormed.lean`: well-formedness on one qubit of a list of operations (`KindListWF`);
+  a well-formed decoding gadget (`Gadgets.Unenc.IsWellFormed`: well-formed ancillas, no
+  preparation on the input block, operations on a block qubit that may follow each other, output
+  ancilla acted on and never measured); one step of unencoding is well formed (`wellFormed_step`).
 - `UnencodeSoundLevel.lean`: the encoded circuit as a block on fresh qubits of the step
-  (`stepBlock`, record marginals); the induction step `IsUnencodingSound.step`; soundness at every
-  level for the tracking rule `frLev` (`isUnencodingSound_lev`) and `AncillaQuality` at every
-  level (`ancillaQuality_lev`), with the noiseless simulation and code-space records of the
-  threshold theorem as hypotheses. Open: the hypothesis that the residual of a `Z`-type input error
-  lies in `S` at every level, well-formedness of the circuits of every level, an instance of the
-  certificate (`docs/paper-gaps/gottesman_unencoding.tex`), and an instance of the tower (the
-  Steane modules are not up to date; the `[[15, 7, 3]]` tower is a register tower).
+  (`stepBlock`, record marginals); well-formedness at every level (`wellFormed_lev`) from the
+  gadgets, the decoding gadget and the logical circuit; the induction step
+  `IsUnencodingSound.step`; soundness at level `n` for the tracking rule `frLev`
+  (`isUnencodingSound_lev`), with the record and stabilizer hypotheses needed only below `n`, and
+  with no stabilizer hypothesis modulo the span `stabSpan` of the residuals of `Z`-type input
+  errors below `n` (`isUnencodingSound_lev_stabSpan`); `AncillaQuality` at every level
+  (`ancillaQuality_lev`), with the noiseless simulation and code-space records of the threshold
+  theorem as hypotheses. Open: that the residual of a `Z`-type input error lies in `S` (that
+  `stabSpan` stabilizes the ideal output), and the record hypothesis of the copies, both statements
+  about states that do not reduce in the frame semantics to conditions on the decoding gadget
+  alone; an instance of the certificate (`docs/paper-gaps/gottesman_unencoding.tex`), and an
+  instance of the tower (the Steane modules are not up to date; the `[[15, 7, 3]]` tower is a
+  register tower).
 
 ## Circuit types: one semantics, canonical middle layers
 

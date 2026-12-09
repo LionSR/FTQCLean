@@ -18,7 +18,9 @@ failure event are formalized. Soundness of unencoding (outside the failure event
 the residual is supported in the bad region modulo the stabilizer space of the output) is proved
 at every level for a decoding gadget with a finite certificate, and composed into the ancilla
 hypothesis of the gate stages; that the residual of a $Z$-type input error lies in the stabilizer
-space at every level, and the well-formedness of the circuits of every level, are hypotheses.
+space at every level below the last is a hypothesis, or the stabilizer space is replaced by the
+span of these residuals. The circuits of every level are well formed when the gadgets, the
+decoding gadget and the logical circuit are.
 
 \section{The source}
 
@@ -113,31 +115,49 @@ the output. That its sector lies in $S$, at every level, is a hypothesis of the 
   of level $n+1$ agrees outside the bad region with the residual of $v$ one level down plus the
   residual of level $n$ for $F_0$ at the ideal record shifted by the flip of $v$, whose record law
   is that of the ideal record since $v$ is of $Z$ type.
+\item Well-formedness at every level (\leanid{Gadgets.Unenc.wellFormed_lev}), from one step
+  (\leanid{Gadgets.Unenc.wellFormed_step}): the encoded circuit is well formed by the threshold
+  theorem, the copies of $U$ act on its output blocks, which it never measures, and $U$ is well
+  formed (\leanid{Gadgets.Unenc.IsWellFormed}): its ancillas are well formed, it never prepares a
+  qubit of its input block, any two of its operations on such a qubit may follow each other, and its
+  output ancilla is acted on and never measured.
+\item Soundness at level $n$ modulo the span of the residuals of $Z$-type input errors below
+  level $n$ (\leanid{Gadgets.Unenc.isUnencodingSound_lev_stabSpan},
+  \leanid{Gadgets.Unenc.stabSpan}), with no hypothesis on $S$.
 \item The ancilla hypothesis of the gate stages at every level
   (\leanid{Gadgets.Unenc.ancillaQuality_lev}): with rate $2|U|p$ and failure probability
   $|C_0|\,p\,(\binom{A}{t+1}p^t)^{2^n-1}$.
 \end{enumerate}
 The hypotheses of item~4 beyond the gadgets being fault tolerant, frame-logical and tracked: the
-certificate of the decoding gadget, with no measurement on its output ancilla; the circuits of
-every level well formed; the output qubits of $C_0$ never measured; the noiseless simulation and
+certificate of the decoding gadget; the gadgets, the decoding gadget and $C_0$ well formed; the
+output qubits of $C_0$ acted on and never measured; the noiseless simulation and
 the code-space ideal records of one level of encoding, the two hypotheses of the threshold
-theorem; for every copy of the decoding gadget, its ideal record corrected by the flip of the
-tracked frame in the additivity set of the certificate; the sector map additive and local; and the
-hypothesis on $S$ above.
+theorem; at every level below $n$ and for every copy of the decoding gadget, its ideal record
+corrected by the flip of the tracked frame in the additivity set of the certificate; the sector
+map additive and local; and the hypothesis on $S$ at every level below $n$.
 
 \paragraph{What remains.}
 \begin{enumerate}
-\item The hypothesis on $S$ at every level, from the Clifford semantics of the circuit and the
-  correctness of the tracking rule (a stabilizer lemma generalizing
-  \leanid{Frag.toMatrix_cliffordAut_conj_branch} to the circuits of every level).
-\item Well-formedness of the circuits of every level from that of $C_0$ and of $U$.
-\item An instance of the certificate for a decoding gadget that begins with error correction, and
-  the derivation of the record hypothesis of the copies from properties of the gadgets.
+\item The hypothesis on $S$ at every level, equivalently that the span of the residuals of
+  $Z$-type input errors stabilizes the ideal output, from the Clifford semantics of the circuit and
+  the correctness of the tracking rule (a stabilizer lemma generalizing
+  \leanid{Frag.toMatrix_cliffordAut_conj_branch} to the circuits of every level). It does not
+  reduce, within the frame semantics, to the hypothesis one level down and a condition on $U$
+  alone: a $Z$-type input error of the encoded circuit has arbitrary weight, so fault tolerance of
+  the gadgets does not bound its propagation, and that the residual stabilizes the output rests on
+  the corrected output being independent of the branch, which is a statement about the states of
+  the encoded circuit (its noiseless simulation of the circuit one level down).
+\item The record hypothesis of the copies. It concerns the ideal records of the copies of $U$ on
+  the output blocks of the encoded circuit, so it holds for every level from a condition on $U$
+  alone only when the additivity set is everything; in general it needs that the input of every
+  copy is a code state with the tracked frame, again a statement about states.
+\item An instance of the certificate, and of the well-formedness of the decoding gadget, for a
+  decoding gadget that begins with error correction.
 \end{enumerate}
 
 \section{Elimination}
 
-Prove the stabilizer lemma at every level and the well-formedness of the steps, and instantiate
+Prove the stabilizer lemma at every level from the noiseless state simulation, and instantiate
 the certificate for the Steane tower once its modules are rebuilt.
 
 \begin{thebibliography}{3}

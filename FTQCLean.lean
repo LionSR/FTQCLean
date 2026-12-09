@@ -143,6 +143,7 @@ import FTQCLean.Codes.Quantum.MagicTwirl
 import FTQCLean.Codes.Quantum.Planar
 import FTQCLean.Codes.Quantum.PlanarBoundaries
 import FTQCLean.Codes.Quantum.PlanarHoles
+import FTQCLean.Codes.Quantum.PlanarMultiHoles
 import FTQCLean.Codes.Quantum.ReedMuller
 import FTQCLean.Codes.Quantum.RegularSurfaceCodes
 import FTQCLean.Codes.Quantum.RegularSurfaceConnected
@@ -1134,6 +1135,7 @@ import FTQCLean.FT.Tower.UnencodeSoundEnd
 import FTQCLean.FT.Tower.UnencodeSoundLevel
 import FTQCLean.FT.Tower.UnencodeSoundOne
 import FTQCLean.FT.Tower.UnencodeSoundState
+import FTQCLean.FT.Tower.UnencodeWellFormed
 import FTQCLean.FT.Tower.WaitingResets
 import FTQCLean.FT.Tower.WellFormedTransversal
 import FTQCLean.FT.Tower.ZInput
