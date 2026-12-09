@@ -15,8 +15,11 @@ preparations `X k` and linear corrections `Lc k` preserving the stabilizers `S`,
 hypotheses of each preparation, the hypothesis `h0` and three identifications as hypotheses.
 With the preparation `cssGate H S (Lc k)` of `FTQCLean/FT/Tower/CSSGateState.lean` (Gottesman,
 `arXiv:1310.2984v3`, Section 6, lines 441–443: the ancilla `(I ⊗ U)(|00⟩ + |11⟩)`; the circuit is
-our choice) all of these are discharged here for every such chain of corrections, extending
-`FTQCLean/FT/Tower/CSSBellTower.lean` from the identity correction.
+our choice) all of these are discharged here for every such chain of corrections; the identity
+correction `Lc k = id`, whose ancilla is at frame level the encoded Bell pair
+(`cssGate_id_mem_bellStab`), is one case. The fault laws of the towers are hypotheses here; they
+are derived from one noise law on all locations of the protocol in
+`FT/ConstantOverheadJointNoise.lean`.
 
 ## Main statements
 
@@ -27,6 +30,8 @@ our choice) all of these are discharged here for every such chain of corrections
 * `CircuitMemory.IsSSFSector.cssGateChain_fails_le`: the failure bound of that chain.
 * `FTQCLean.Tower.isPairStab_logicalCnotZ`: the logical controlled-NOT within one block is such a
   correction.
+* `CSSCode.hgp_cssGate_id_mem_bellStab`: for `hgp H₁ H₂` and its `X` check matrix,
+  `cssGate (hgpHX H₁ H₂) C_Z id` prepares the encoded Bell pair at frame level.
 
 **Scope restriction (frame level; one sector):** the correction `Lc k` is the action of the gate
 on `Z`-type operators; that `cssGate H C_Z (Lc k)` prepares the logical state `(I ⊗ Ū)|Φ̄⟩` is not
@@ -168,3 +173,31 @@ theorem IsSSFSector.cssGateChain_fails_le (hH : IsSSFSector H 𝓕 S G c W M Δ 
     (fun _ _ _ ↦ rfl) N
 
 end CircuitMemory
+
+namespace CSSCode
+
+open CircuitMemory FTQCLean.Tower
+
+variable {r₁ n₁ r₂ n₂ : Type} [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂]
+  [DecidableEq r₁] [DecidableEq n₁] [DecidableEq r₂] [DecidableEq n₂]
+
+/-- The kernel of the `X` check matrix of a hypergraph product code is exactly `C_X^⊥`. -/
+theorem hgpHX_mulVec_eq_zero_iff (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2)
+    (z : (n₁ × n₂) ⊕ (r₁ × r₂) → F2) :
+    hgpHX H₁ H₂ *ᵥ z = 0 ↔ z ∈ (CSSCode.hgp H₁ H₂).C_X.dual :=
+  ofCheck_mulVec_eq_zero_iff _ _ _ z
+
+/-- **The ancilla of the identity gate on a hypergraph product code is the encoded Bell pair at
+frame level** (Gottesman `1310.2984v3`, Section 6, lines 441–449): every `Z`-type input error of
+`cssGate (hgpHX H₁ H₂) C_Z id`, the ancilla of the stages with `Lc k = id` in
+`CSSCode.hgp_cssGateChain_outcome_tv_le_of_jointNoise`, propagates into the stabilizer group
+`bellStab` of the encoded Bell pair of `hgp H₁ H₂`. -/
+theorem hgp_cssGate_id_mem_bellStab (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2)
+    (v : Symp (cssGate (hgpHX H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z LinearMap.id).circ.Q F2)
+    (hv : Symp.x v = 0) :
+    Symp.comap (cssGate (hgpHX H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z LinearMap.id).out
+      ((cssGate (hgpHX H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z LinearMap.id).circ.frag.outFrame v 0) ∈
+        (CSSCode.hgp H₁ H₂).bellStab :=
+  cssGate_id_mem_bellStab _ (hgpHX_mulVec_eq_zero_iff H₁ H₂) v hv
+
+end CSSCode

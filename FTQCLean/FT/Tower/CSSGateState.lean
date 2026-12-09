@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.CSSBell
+import FTQCLean.FT.Tower.CSSBellPrep
 
 /-!
 # Preparations of CSS states and the ancillas of sector-preserving teleported gates
@@ -18,17 +18,19 @@ ancilla through the graph subspace `CircuitMemory.graphStab H S L` of the Pauli-
 
 For any binary code `V` on any finite set of qubits `R`, `cssState V` prepares `|+⟩` on the pivots
 of a pivot basis of `V` and `|0⟩` elsewhere and runs the controlled-NOT network of that basis
-(the first half of `CSSBell.ops`). Every `Z`-type input error propagates to an operator with `X`
-part in `V` and `Z` part in `V^⊥` (`cssState_mem`): at frame level the output is the CSS state
-with `X` stabilizers `V` and `Z` stabilizers `V^⊥`. Taking `R = Q ⊕ Q` and
+(`FTQCLean/FT/Tower/CSSBellPrep.lean`). Every `Z`-type input error propagates to an operator
+with `X` part in `V` and `Z` part in `V^⊥` (`cssState_mem`): at frame level the output is the
+CSS state with `X` stabilizers `V` and `Z` stabilizers `V^⊥`. Taking `R = Q ⊕ Q` and
 `V = (graphStab H S L)^⊥` gives `cssGate H S L`, whose `Z` sector satisfies the hypothesis `h0`
 of the unencoding tower for `graphStab H S L`, for every linear `L` (`cssGate_h0`).
 
 For the identity correction, `H` with kernel exactly `C_X^⊥` and `S = C_Z`, the `X` stabilizers
 `(graphStab H C_Z id)^⊥` are those of the encoded Bell pair (`dual_graphStab_id`), and every
-`Z`-type input error propagates into `CSSCode.bellStab` (`cssGate_id_mem_bellStab`), as for
-`cssBell`. The first gate beyond the identity is the logical controlled-NOT between two logical
-qubits of one block (`logicalCnotZ`).
+`Z`-type input error propagates into `CSSCode.bellStab` (`cssGate_id_mem_bellStab`): at frame
+level `cssGate H C_Z id` is the preparation of the encoded Bell pair, the ancilla of the identity
+gate. The first gate beyond the identity is the logical controlled-NOT between two logical qubits
+of one block (`logicalCnotZ`), which is not the identity once both logical operators are nonzero
+(`logicalCnotZ_ne_id`).
 
 **Scope restriction (frame level):** the statements concern the propagation of Pauli errors.
 That `cssGate H C_Z L` prepares the state `(I ⊗ Ū)|Φ̄⟩` for the logical Clifford gate `Ū` whose
@@ -50,6 +52,7 @@ action on `Z`-type operators is `L` is a statement about states, which is not pr
 * `FTQCLean.Tower.dual_graphStab_id`, `FTQCLean.Tower.cssGate_id_mem_bellStab`: the
   specialization to the encoded Bell pair.
 * `FTQCLean.Tower.logicalCnotZ_mem`: the logical controlled-NOT preserves the `Z` stabilizers.
+* `FTQCLean.Tower.logicalCnotZ_ne_id`: it is not the identity for nonzero `xt` and `zc`.
 -/
 
 open Finset Matrix CircuitMemory
@@ -238,8 +241,9 @@ theorem dual_graphStab_id (C : CSSCode Q) {H : Matrix ρ Q F2}
 
 /-- **For the identity correction `cssGate` prepares the encoded Bell pair at frame level**: if
 the kernel of `H` is exactly `C_X^⊥`, every `Z`-type input error of `cssGate H C_Z id`
-propagates into the stabilizer group `CSSCode.bellStab` of the encoded Bell pair, as for
-`cssBell`. -/
+propagates into the stabilizer group `CSSCode.bellStab` of the encoded Bell pair. For
+`hgp H₁ H₂` the kernel condition holds for the `X` check matrix
+(`CSSCode.hgp_cssGate_id_mem_bellStab`). -/
 theorem cssGate_id_mem_bellStab (C : CSSCode Q) {H : Matrix ρ Q F2}
     (hH : ∀ z, H *ᵥ z = 0 ↔ z ∈ C.C_X.dual) (v : Symp (cssGate H C.C_Z LinearMap.id).circ.Q F2)
     (hv : Symp.x v = 0) :
@@ -304,6 +308,23 @@ theorem logicalCnotZ_mem {S : LinearCode F2 Q} {xt : Q → F2} (hx : xt ∈ S.du
   · exact hs
   · rw [dotProduct_comm]
     exact LinearCode.mem_dual.1 hx s hs
+
+/-- **The logical controlled-NOT is not the identity** once the logical `X` operator `xt` of the
+target and the logical `Z` operator `zc` of the control are nonzero: an operator `a` with
+`xt ⬝ᵥ a = 1` is sent to `a + zc ≠ a`. -/
+theorem logicalCnotZ_ne_id {xt zc : Q → F2} (hxt : xt ≠ 0) (hzc : zc ≠ 0) :
+    logicalCnotZ xt zc ≠ LinearMap.id := by
+  classical
+  intro h
+  obtain ⟨q, hq⟩ := Function.ne_iff.1 hxt
+  have hq1 : xt q = 1 := by
+    rcases F2.eq_zero_or_eq_one (xt q) with h0 | h1
+    · exact absurd h0 hq
+    · exact h1
+  have hd : xt ⬝ᵥ Pi.single q 1 = 1 := by rw [dotProduct_single, mul_one, hq1]
+  have e := LinearMap.congr_fun h (Pi.single q 1)
+  rw [logicalCnotZ_apply_of_dotProduct_eq_one hd, LinearMap.id_apply] at e
+  exact hzc (by simpa using e)
 
 end Cnot
 

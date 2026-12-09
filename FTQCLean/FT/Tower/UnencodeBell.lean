@@ -52,8 +52,10 @@ part is the part the chain sees.
   single-qubit `Z` error lies in the Bell-pair subspace.
 
 The statements reduce `h0` to the behaviour of a preparation circuit on single-qubit `Z` errors.
-A preparation satisfying the criterion for every CSS code, in particular for the hypergraph
-product codes, is `cssBell` (`FTQCLean/FT/Tower/CSSBell.lean`).
+A preparation whose every `Z`-type input error propagates into `bellStab`, for every CSS code and
+every `H` with kernel exactly `C_X^⊥` (`CSSCode.ofCheck_mulVec_eq_zero_iff` for the `X` check
+matrix), is `cssGate H C_Z id` (`FTQCLean.Tower.cssGate_id_mem_bellStab`,
+`FTQCLean/FT/Tower/CSSGateState.lean`).
 -/
 
 open Finset PauliFrame Matrix CircuitMemory
@@ -235,13 +237,11 @@ theorem zSector_mem_graphStab_of_mem_bellStab {R : Type*} [Fintype R]
     (he : e ∈ C.bellStab) : Symp.z e ∈ graphStab H C.C_Z LinearMap.id :=
   ⟨hH _ (mem_bellStab.1 he).1, (mem_bellStab.1 he).2.1⟩
 
-/-- The `X` check matrix of `CSSCode.ofCheck HX HZ` vanishes on `C_X^⊥`. -/
-theorem ofCheck_mulVec_eq_zero {ρX ρZ : Type*} [Fintype ρX] [Fintype ρZ]
-    (HX : Matrix ρX Q F2) (HZ : Matrix ρZ Q F2) (h : HX * HZᵀ = 0) :
-    ∀ z ∈ (CSSCode.ofCheck HX HZ h).C_X.dual, HX *ᵥ z = 0 := by
-  intro z hz
-  rw [ofCheck_C_X, LinearCode.dual_ofGenerator] at hz
-  exact LinearCode.mem_ofCheck.1 hz
+/-- The kernel of the `X` check matrix of `CSSCode.ofCheck HX HZ` is exactly `C_X^⊥`. -/
+theorem ofCheck_mulVec_eq_zero_iff {ρX ρZ : Type*} [Fintype ρX] [Fintype ρZ]
+    (HX : Matrix ρX Q F2) (HZ : Matrix ρZ Q F2) (h : HX * HZᵀ = 0) (z : Q → F2) :
+    HX *ᵥ z = 0 ↔ z ∈ (CSSCode.ofCheck HX HZ h).C_X.dual := by
+  rw [ofCheck_C_X, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
 
 end CSSCode
 

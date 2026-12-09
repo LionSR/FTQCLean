@@ -39,8 +39,8 @@ hypotheses) and of its final readout (`hfin` that the ideal final string has zer
 law of the readout flips, a logical readout vanishing on the stabilizers); the circuit
 hypotheses on each
 preparation `X k` (well formed, every output qubit acted on and never measured) and its
-hypothesis `h0` at level `0` (all four discharged for the encoded Bell pair of any CSS code, in
-particular of `hgp H₁ H₂`, by the preparation `cssBell` of `FT/Tower/CSSBell.lean`); the
+hypothesis `h0` at level `0` (all four discharged, for every linear correction `L`, by the
+preparation `cssGate H S L` of `FT/Tower/CSSGateState.lean`); the
 probabilistic hypotheses of the tower (faults admissible on their locations,
 records of zero probability excluded, a local stochastic fault set of rate `p` with
 `levelRatio 1 p ≤ 1/2` and `40 p ≤ memResRate D k₀`: the fault paths `Φ k`, faults `F k` and
@@ -50,10 +50,12 @@ equations: the correction `γ.corr k` of the chain is the linear correction `Lc 
 residual `γ.anc k ω` is the `Z` sector of the residual of the tower at the fault path of `ω`, and
 the ancilla region `γ.ancReg k ω` is the bad region of the unencoding gadget of the tower.
 
-The statements here are general in the preparations `X k` and the corrections `Lc k`. Their
-specialization to the encoded Bell pairs `cssBell (hgp H₁ H₂)`, with the circuit hypotheses,
-`h0` and the three identifications discharged, is `CSSCode.hgp_composed_tv_le_of_cssBellTower`
-(`FT/Tower/CSSBellTower.lean`).
+The statements here are general in the preparations `X k` and the corrections `Lc k`, and the
+tower fault laws are hypotheses on an arbitrary joint law. For the preparations
+`cssGate (hgpHX H₁ H₂) C_Z (Lc k)`, with the circuit hypotheses, `h0` and the three
+identifications discharged and the tower fault laws derived from one noise law on all
+locations, the run is `CSSCode.hgp_cssGateChain_outcome_tv_le_of_jointNoise`
+(`FT/ConstantOverheadJointNoise.lean`).
 
 **Scope restriction (general preparations; one sector; identifications):** for general `X k` the
 circuit hypotheses, `h0` and the identifications above are hypotheses
@@ -196,12 +198,6 @@ open CircuitMemory SmallSetFlip ConstantOverheadCircuit ComposableFT FTQCLean.To
 variable {r₁ n₁ r₂ n₂ : Type} [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂]
   [DecidableEq r₁] [DecidableEq n₁] [DecidableEq r₂] [DecidableEq n₂]
 
-/-- The `X` check matrix of a hypergraph product code vanishes on `C_X^⊥`, the hypothesis of
-`OutCirc.h0_bellStab_of_zAt` for `hgp H₁ H₂`. -/
-theorem hgpHX_mulVec_eq_zero_of_mem_dual (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) :
-    ∀ z ∈ (CSSCode.hgp H₁ H₂).C_X.dual, hgpHX H₁ H₂ *ᵥ z = 0 :=
-  ofCheck_mulVec_eq_zero _ _ _
-
 variable {Ξ : Type*} [Fintype Ξ]
 
 open Classical in
@@ -217,11 +213,10 @@ from a perfect block, read out transversally after `N` stages, is within total v
 `∑_{k < N} (T ε + [k ∈ gate] (|X k| p · levelRatio 1 p ^ (2 ^ n k - 1) + ε)) + ε` of the law of
 the logical readout of the ideal final string.
 
-This is the general statement, for arbitrary preparations `X k` and corrections `Lc k`, from
-which `CSSCode.hgp_composed_tv_le_of_cssBellTower` (`FT/Tower/CSSBellTower.lean`) is derived for
-the encoded Bell pairs `cssBell (hgp H₁ H₂)`, with the circuit hypotheses, `h0` (through
-`OutCirc.h0_bellStab_of_zAt` and `hgpHX_mulVec_eq_zero_of_mem_dual`) and the identifications
-discharged.
+This is the general statement for arbitrary preparations `X k` and corrections `Lc k`, with the
+tower data `Φ`, `F`, `s` arbitrary functions of the sample and their laws as hypotheses. For the
+preparations `cssGate` under one noise law on all locations see
+`CSSCode.hgp_cssGateChain_outcome_tv_le_of_jointNoise`.
 
 **Scope restriction (general preparations; one sector; identifications):** see the module
 docstring. -/

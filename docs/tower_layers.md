@@ -606,8 +606,8 @@ core and changes nothing in it.
   correction by the flip of `f`): the branch operator of one step factors as the copy on the
   output block after the encoded circuit, the other copies acting on disjoint qubits
   (`locOp_step_mulVec_eq_zero`). An instance of a logical circuit with the hypothesis at level
-  `0` is the encoded Bell pair of every CSS code, in particular the hypergraph product codes
-  (`CSSBell.lean`).
+  `0` is the ancilla `cssGate H S L` of every linear correction `L`, which for `L = id` is at
+  frame level the encoded Bell pair of every CSS code (`CSSGateState.lean`).
 - `UnencodeCriteria.lean`: the certificates of a decoding gadget from finite checks:
   `Gadgets.Unenc.SupportedIn.of_detRecords` (a tableau fixing the encoded input whose
   detector-consistent records lie in `RU`), `Gadgets.Unenc.IsDecoding.of_checks` (the
@@ -639,8 +639,9 @@ core and changes nothing in it.
   `GateChain.ancillaQuality_of_steaneTower`,
   `IsSSFSector.gateChain_fails_le_of_steaneTower` and `CSSCode.hgp_composed_tv_le_of_steaneTower`,
   with the ancilla residual, its region and the correction of the gate identified with those of
-  the tower by equations, and the circuit hypotheses and `h0` on each preparation (all discharged
-  for the encoded Bell pair of `hgp H₁ H₂` in `CSSBellTower.lean`).
+  the tower by equations, the circuit hypotheses and `h0` on each preparation, and the tower
+  fault laws as hypotheses (all discharged for the ancillas `cssGate` in `CSSGateTower.lean` and
+  `FT/ConstantOverheadJointNoise.lean`).
 - `CSSBellPrep.lean`: pivot bases of binary codes (`PivotBasis`: coordinates `P` and `g_p ∈ V`
   equal to `δ_p` on `P` with `v = ∑_{p ∈ P} v_p g_p` on `V`; `PivotBasis.nonempty` for every
   `V`), the encoding network `|+⟩` on `P`, `|0⟩` elsewhere, `CNOT p → j` for `(g_p)_j = 1`, which
@@ -648,26 +649,44 @@ core and changes nothing in it.
   (`PivotBasis.encX_mem`, `PivotBasis.encZ_mem`); fragments of lists of operations
   (`Frag.ofOps`, `Frag.outFrame_ofOps`, `Frag.wellFormed_ofOps`), and the propagation through
   preparations and through `CNOT` gates whose controls are never targets
-  (`CSSBell.foldl_prepAt`, `CSSBell.foldl_net`).
-- `CSSBell.lean`: the encoded Bell pair of an arbitrary CSS code, `cssBell C` (our choice of
-  circuit, no measurement): the encoding networks of pivot bases of `C_Z^⊥` and `C_X` on the two
-  blocks, then a transversal `CNOT`; every `Z`-type input error propagates into `bellStab`
-  (`cssBell_mem_bellStab_of_x`, proved for all CSS codes at once, no finite computation), so
-  `h0` holds for `graphStab H C_Z id` with `H` vanishing on `C_X^⊥` (`cssBell_h0`), with the
-  circuit hypotheses `cssBell_wellFormed`, `cssBell_out_mem`, `cssBell_not_isMeas`.
-- `CSSBellTower.lean`: `cssBell_ancillaQuality_lev`, for every CSS code `AncillaQuality` and
-  `IsPairStab` of the pair `cssBell C` unencoded at level `n` with only the probabilistic
-  hypotheses left; `cssBellChain`, the chain whose ancilla residual, ancilla region and
-  correction are those of the tower by definition; and
-  `CSSCode.hgp_composed_tv_le_of_cssBellTower`, derived from the general statement, the
-  composition on `hgp H₁ H₂` with the ancillas `cssBell (hgp H₁ H₂)` and the identity correction,
-  stated on the primitive data of the chain, without the circuit hypotheses, `h0` and the three
-  identifications. The fault paths, faults and records of the towers are arbitrary functions of
-  the sample, with their fault laws as the hypothesis `hΦ` (not derived from the circuit noise);
-  the chain starts from a perfect block (`init = 0`, `initReg = ∅`); the conclusion is the
-  coupling bound of `FT/ConstantOverheadChainRun.lean` between the law of the logical outcome of
-  the run, with a final transversal readout, and the law of the ideal logical outcome (ideal
-  outcome strings as data of zero syndrome, the law of the readout flips a hypothesis).
+  (`CSSBell.foldl_prepAt`, `CSSBell.foldl_net`), and on one block through the network of a pivot
+  basis (`CSSBell.propagate_net_blockPairs`).
+- `CSSGateState.lean`: the preparation `cssState V` of the CSS state of any binary code `V`
+  (our choice of circuit, no measurement: the encoding network of a pivot basis of `V`); every
+  `Z`-type input error propagates to `X` part in `V` and `Z` part in `V^⊥` (`cssState_mem`,
+  proved for all codes at once, no finite computation), with the circuit hypotheses
+  `cssState_wellFormed`, `cssState_out_mem`, `cssState_not_isMeas`. The ancilla of the teleported
+  gate with linear correction `L` is `cssGate H S L = cssState (graphStab H S L)^⊥`; for every
+  linear `L` it discharges `h0` for `graphStab H S L` (`cssGate_h0`). For `L = id`, `S = C_Z` and
+  `ker H = C_X^⊥` it agrees at frame level with the encoded Bell pair: every `Z`-type input error
+  propagates into `bellStab` (`cssGate_id_mem_bellStab`); that `cssGate H C_Z L` prepares
+  `(I ⊗ Ū)|Φ̄⟩` is a state-level statement, not proved. The logical controlled-`NOT` within one
+  block acts on `Z`-type operators by `logicalCnotZ xt zc`, preserves `C_Z` for `xt ∈ C_Z^⊥`
+  (`logicalCnotZ_mem`) and is not the identity for `xt, zc ≠ 0` (`logicalCnotZ_ne_id`).
+- `CSSGateTower.lean`: `cssGate_ancillaQuality_lev`, `AncillaQuality` and `IsPairStab` of the
+  ancilla `cssGate H S L` unencoded at level `n` with only the probabilistic hypotheses left;
+  `cssGateChain`, the chain whose gate of stage `k` uses `cssGate H S (Lc k)` and the correction
+  `Lc k`, with the ancilla residual, ancilla region and correction those of the tower by
+  definition; `IsSSFSector.cssGateChain_fails_le`, its failure bound with the tower fault laws as
+  hypotheses; and `CSSCode.hgp_cssGate_id_mem_bellStab`, the frame-level Bell pair for
+  `hgp H₁ H₂` (`ker hgpHX = C_X^⊥`, `CSSCode.hgpHX_mulVec_eq_zero_iff`).
+- `FT/ConstantOverheadJointNoise.lean`: one adversarial local stochastic noise law on all
+  locations, the extraction locations of the `N` memory stages together with the locations of
+  the `N` Steane unencoding towers (`JointLoc`): tower fault paths are restrictions of the global
+  path, tower faults are the adversary's Pauli choices, admissible by construction, and ideal
+  tower records are sampled independently with the product of the ideal record laws, as in
+  `Circ.out_eq`. The endpoint `CSSCode.hgp_cssGateChain_outcome_tv_le_of_jointNoise`: for any
+  linear corrections `Lc k` preserving `C_Z`, the law of the logical outcome of `cssGateChain` on
+  `hgp H₁ H₂`, read out transversally after `N` stages, is within total variation
+  `∑ stages + ε` of the law of the ideal logical outcome, with the memory rate hypotheses
+  replaced by `p ≤ hgpMemoryThreshold` (`levelRatio 1 p ≤ 1/2` and `40 p ≤ memResRate` remain)
+  and the readout flips the readout bits of the last stage (`jointReadout`), so no hypothesis on
+  the towers or on the readout flips is left; `hgp_logicalCnotChain_outcome_tv_le_of_jointNoise`
+  is the instance with the logical controlled-`NOT` at every gate stage. Scope: one sector (`Z`
+  errors), frame level with ideal outcome strings as data, a perfect initial block, an adversary
+  choosing as a function of the fault path only (not record-adaptive), Pauli faults on tower
+  locations, no separate locations for the teleportation circuit and the final readout, and a
+  threshold depending on the decoding radius `d` (no `ε`, `k₀` form of the Main Theorem yet).
 
 ## Circuit types: one semantics, canonical middle layers
 

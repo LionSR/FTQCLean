@@ -9,9 +9,10 @@ import FTQCLean.FT.Tower.CompileWellFormed
 /-!
 # Pivot bases and fragments of preparations followed by controlled-NOT gates
 
-The generic ingredients of the preparation of the encoded Bell pair of an arbitrary CSS code
-(`FTQCLean/FT/Tower/CSSBell.lean`; Gottesman, `arXiv:1310.2984v3`, Section 6, lines 441–449, where
-the ancillas of a teleported gate are encoded Bell pairs; the circuit is our choice).
+The generic ingredients of the preparations of CSS states, in particular of the ancillas of
+teleported gates and of the encoded Bell pair of an arbitrary CSS code
+(`FTQCLean/FT/Tower/CSSGateState.lean`; Gottesman, `arXiv:1310.2984v3`, Section 6, lines 441–449,
+where the ancillas of a teleported gate are encoded Bell pairs; the circuit is our choice).
 
 For a binary code `V ≤ F₂^Q` a *pivot basis* (`PivotBasis`) is a set `P` of coordinates and
 vectors `g_p ∈ V`, `p ∈ P`, with `g_p` equal to `δ_p` on `P`, such that every `v ∈ V` is
@@ -26,7 +27,8 @@ The second half gives the fragment of a list of operations (`Frag.ofOps`), its f
 fold of `Op.act` (`Frag.outFrame_ofOps`), its well-formedness (`Frag.wellFormed_ofOps`,
 `CSSBell.wellFormed_prep_append`), and the propagation of Pauli errors through preparations on
 distinct qubits (`CSSBell.foldl_prepAt`) and through controlled-NOT gates whose controls are never
-targets (`CSSBell.foldl_cnotOr`, `CSSBell.foldl_net`), in any order of the gates.
+targets (`CSSBell.foldl_cnotOr`, `CSSBell.foldl_net`), in any order of the gates; on one block,
+the network of a pivot basis acts by `encX` and `encZ` (`CSSBell.propagate_net_blockPairs`).
 
 ## Main definitions
 
@@ -42,7 +44,8 @@ targets (`CSSBell.foldl_cnotOr`, `CSSBell.foldl_net`), in any order of the gates
 * `FTQCLean.Tower.PivotBasis.encX_mem`, `FTQCLean.Tower.PivotBasis.encZ_mem`.
 * `FTQCLean.Tower.Frag.outFrame_ofOps`, `FTQCLean.Tower.Frag.wellFormed_ofOps`.
 * `FTQCLean.Tower.CSSBell.foldl_prepAt`, `FTQCLean.Tower.CSSBell.foldl_net`,
-  `FTQCLean.Tower.CSSBell.wellFormed_prep_append`.
+  `FTQCLean.Tower.CSSBell.wellFormed_prep_append`,
+  `FTQCLean.Tower.CSSBell.propagate_net_blockPairs`.
 -/
 
 open Finset Matrix CircuitMemory
@@ -438,6 +441,76 @@ theorem exists_mem_support_prep_append (Pl : Finset R) (l : List R) (hcov : ∀ 
   refine ⟨⟨i, hi'⟩, ?_⟩
   change _ ∈ ((l.map (prepAt Pl) ++ rest)[i]'hi').support
   rw [List.getElem_append_left (by simpa using hi), List.getElem_map, mem_support_prepAt]
+
+/-! ### Propagation through the encoding network of a pivot basis -/
+
+/-- The propagation of an error through a list of operations. -/
+def propagate (ops : List (Op R)) (v : Symp R F2) : Symp R F2 :=
+  ops.foldl (fun e o => o.act e) v
+
+theorem propagate_append (l₁ l₂ : List (Op R)) (v : Symp R F2) :
+    propagate (l₁ ++ l₂) v = propagate l₂ (propagate l₁ v) :=
+  List.foldl_append
+
+variable {Q : Type} [Fintype Q] [DecidableEq Q]
+
+/-- The controlled-NOT gates of the encoding network of a pivot basis on the block `e`. -/
+def blockPairs {V : LinearCode F2 Q} (D : PivotBasis V) (e : Q ↪ R) : Finset (R × R) :=
+  D.pairs.map (e.prodMap e)
+
+variable {V : LinearCode F2 Q} (D : PivotBasis V)
+
+theorem sum_blockPairs_snd (e : Q ↪ R) (f : R → F2) (j : Q) :
+    ∑ pr ∈ blockPairs D e, (if pr.2 = e j then f pr.1 else 0) =
+      ∑ p, if p ∈ D.piv ∧ j ∉ D.piv ∧ D.vec p j = 1 then f (e p) else 0 := by
+  rw [blockPairs, sum_map, PivotBasis.pairs, sum_filter, Fintype.sum_prod_type]
+  refine sum_congr rfl fun p _ => ?_
+  rw [sum_eq_single j]
+  · simp
+  · intro j' _ hj'
+    simp [hj']
+  · simp
+
+theorem sum_blockPairs_fst (e : Q ↪ R) (f : R → F2) (p : Q) :
+    ∑ pr ∈ blockPairs D e, (if pr.1 = e p then f pr.2 else 0) =
+      ∑ j, if p ∈ D.piv ∧ j ∉ D.piv ∧ D.vec p j = 1 then f (e j) else 0 := by
+  rw [blockPairs, sum_map, PivotBasis.pairs, sum_filter, Fintype.sum_prod_type,
+    sum_eq_single p]
+  · simp
+  · intro p' _ hp'
+    refine sum_eq_zero fun j _ => ?_
+    simp [hp']
+  · simp
+
+/-- **The encoding network of a pivot basis on one block**: on the block it acts by
+`PivotBasis.encX` and `PivotBasis.encZ`, elsewhere it does nothing. -/
+theorem propagate_net_blockPairs (e : Q ↪ R) (u : Symp R F2) :
+    (∀ j, propagate (net (blockPairs D e)) u (.inl (e j)) =
+      D.encX (fun q => u (.inl (e q))) j) ∧
+    (∀ p, propagate (net (blockPairs D e)) u (.inr (e p)) =
+      D.encZ (fun q => u (.inr (e q))) p) ∧
+    ∀ a, (∀ q, e q ≠ a) → propagate (net (blockPairs D e)) u (.inl a) = u (.inl a) ∧
+      propagate (net (blockPairs D e)) u (.inr a) = u (.inr a) := by
+  have hs : ∀ pr ∈ blockPairs D e,
+      (fun a => ∃ p ∈ D.piv, e p = a) pr.1 ∧ ¬ (fun a => ∃ p ∈ D.piv, e p = a) pr.2 := by
+    intro pr h
+    obtain ⟨⟨p, j⟩, hpj, rfl⟩ := mem_map.1 h
+    obtain ⟨hp, hj, -⟩ := (mem_filter.1 hpj).2
+    exact ⟨⟨p, hp, rfl⟩, fun ⟨p', hp', he⟩ => hj (e.injective he ▸ hp')⟩
+  rw [propagate, foldl_net (fun a => ∃ p ∈ D.piv, e p = a) _ hs]
+  refine ⟨fun j => ?_, fun p => ?_, fun a ha => ⟨?_, ?_⟩⟩
+  · rw [Symp.mk_inl, sum_blockPairs_snd D e (fun a => u (.inl a)) j]
+    rfl
+  · rw [Symp.mk_inr, sum_blockPairs_fst D e (fun a => u (.inr a)) p]
+    rfl
+  · rw [Symp.mk_inl, sum_eq_zero, add_zero]
+    intro pr h
+    obtain ⟨⟨p, j⟩, -, rfl⟩ := mem_map.1 h
+    simp [ha j]
+  · rw [Symp.mk_inr, sum_eq_zero, add_zero]
+    intro pr h
+    obtain ⟨⟨p, j⟩, -, rfl⟩ := mem_map.1 h
+    simp [ha p]
 
 end CSSBell
 
