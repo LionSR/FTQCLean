@@ -565,6 +565,14 @@ core and changes nothing in it.
   stabilizer; the gate stages now take a pair subspace `Sp` (`CircuitMemory.AncillaQuality`,
   `CircuitMemory.IsPairStab`), and what remains is `stabSpan ≤ Sp`
   (`docs/paper-gaps/gottesman_unencoding.tex`).
+- `UnencodeMarginal.lean`: the partial trace onto the output qubits (`outTrace`) and its Pauli
+  conjugation rule (`outTrace_conj`); the stabilizer of a state (`stateStab`) and its sector
+  (`stateStabSector`); if the corrected output traced onto the outputs is, at every record of
+  positive probability, the probability of the record times one state `ρ`, the residual of every
+  `Z`-type input error stabilizes `ρ` (`OutCirc.stabTerm_mem_stateStab`), which gives `hStab` at
+  every level for `Sp = stateStabSector sec ρ` (`Gadgets.Unenc.stabTerm_mem_stateStabSector_lev`).
+  Open: that record independence at every level (it needs state-level noiseless simulation and a
+  state-level certificate of the decoding gadget), and `IsPairStab` for this `Sp`.
 - `UnencodeSoundLevel.lean`: the encoded circuit as a block on fresh qubits of the step
   (`stepBlock`, record marginals); well-formedness at every level (`wellFormed_lev`) from the
   gadgets, the decoding gadget and the logical circuit; the induction step

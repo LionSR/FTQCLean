@@ -174,6 +174,24 @@ map additive and local; and the hypothesis on $S$ at every level below $n$.
   $\mathrm{stabSpan} \le S_p$ from the states: that the span of the residuals of $Z$-type input
   errors lies in the $Z$ sector of the stabilizer group of the ideal ancilla pair, which is expected
   only when the corrected output is independent of the record.
+  This is now proved from that independence. With the partial trace onto the output qubits
+  (\leanid{outTrace}, and \leanid{outTrace_conj}: tracing out after a Pauli conjugation is
+  conjugating the reduced matrix by the Pauli operator restricted to the outputs), the stabilizer
+  of a state (\leanid{stateStab}, the symplectic vectors of the Pauli operators fixing it) and its
+  sector (\leanid{stateStabSector}): if at every record of positive probability the output
+  corrected by the tracking rule, traced onto the outputs, is the probability of the record times
+  one state $\rho$, then the residual of every $Z$-type input error lies in the stabilizer of
+  $\rho$ (\leanid{OutCirc.stabTerm_mem_stateStab}), so the hypothesis on $S$ holds at every level
+  for $S_p$ the sector of the stabilizer of the ideal output
+  (\leanid{Gadgets.Unenc.stabTerm_mem_stateStabSector_lev}). What remains is the independence of
+  the corrected output from the record at every level below $n$ (correctness of the tracking rule
+  on noiseless states), and that this $S_p$ satisfies the pair hypothesis of the gate stages. The
+  independence does not follow from the hypotheses of the threshold theorem used here: the
+  noiseless simulation is a statement about record laws only, and the certificate of the decoding
+  gadget is a statement about frames; it needs the noiseless simulation of the encoded circuit on
+  states (the branch state of the encoded circuit is the encoding of the branch state one level
+  down) and a state-level certificate of the decoding gadget (on a code state with a tracked frame
+  it outputs the decoded logical state, corrected by the tracked frame).
 \item The record hypothesis of the copies. It concerns the ideal records of the copies of $U$ on
   the output blocks of the encoded circuit, so it holds for every level from a condition on $U$
   alone only when the additivity set is everything; in general it needs that the input of every
