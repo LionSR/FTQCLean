@@ -43,6 +43,7 @@ single-qubit error on a pivot qubit of the check before and after its measuremen
 -/
 
 open Matrix Pauli Finset
+open ComposableFT (tvDist)
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false

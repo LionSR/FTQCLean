@@ -29,6 +29,7 @@ the check before and after its measurement; gate faults are not separate mechani
 -/
 
 open Matrix Pauli Finset
+open ComposableFT (tvDist)
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false

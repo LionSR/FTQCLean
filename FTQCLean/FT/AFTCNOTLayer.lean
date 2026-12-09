@@ -48,6 +48,7 @@ extraction is ideal and the noise phenomenological; see
 -/
 
 open Finset Matrix
+open ComposableFT (tvDist)
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false

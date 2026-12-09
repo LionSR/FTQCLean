@@ -31,7 +31,7 @@ separately, and the sets of checks acting on distinct components are disjoint.
 
 ## Main statements
 
-* `SmallSetFlip.mulVec_restrict_of_mem_checksOn`, `SmallSetFlip.mulVec_restrict_eq_zero`: the
+* `SmallSetFlip.mulVec_restrict_apply_of_exists`, `SmallSetFlip.mulVec_restrict_eq_zero`: the
   syndrome of a restriction to a closed set.
 * `SmallSetFlip.stopped_restrict`: restricting a stopped syndrome to a closed set.
 * `SmallSetFlip.card_le_of_stopped_component`: `a |C| ≤ c₀ |D ∩ Γ(C)|` for a closed set `C` of
@@ -66,7 +66,7 @@ of small-set-flip (FGL, arXiv:1808.03821v1, Lemma 12 (`lem:local`), lines 806–
 def IsCheckClosed (H : Matrix ρ ι F2) (Z K : Finset ι) : Prop :=
   K ⊆ Z ∧ ∀ i, ∀ q ∈ K, ∀ q' ∈ Z, H i q ≠ 0 → H i q' ≠ 0 → q' ∈ K
 
-omit [Fintype ι] [Fintype ρ] [DecidableEq ρ] in
+omit [Fintype ι] [Fintype ρ] [DecidableEq ι] [DecidableEq ρ] in
 /-- A connected component of `Z` is closed in `Z` under sharing a check, in a graph joining the
 qubits of each check. -/
 theorem isCheckClosed_compIn (H : Matrix ρ ι F2) (G : SimpleGraph ι)
@@ -77,13 +77,13 @@ theorem isCheckClosed_compIn (H : Matrix ρ ι F2) (G : SimpleGraph ι)
   · exact hqq ▸ hq
   · exact SimpleGraph.compIn_isolated hq hq' (hcheck i q q' hqq hi hi')
 
-omit [DecidableEq ρ] in
+omit [Fintype ρ] [DecidableEq ρ] in
 /-- On a check acting on a closed set `K`, the syndrome of the restriction to `K` of a vector
 supported in `Z` is the syndrome of the vector (FGL, arXiv:1808.03821v1, proof of Lemma 12). -/
-theorem mulVec_restrict_of_mem_checksOn {H : Matrix ρ ι F2} {Z K : Finset ι}
+theorem mulVec_restrict_apply_of_exists {H : Matrix ρ ι F2} {Z K : Finset ι}
     (hK : IsCheckClosed H Z K) {x : ι → F2} (hx : ∀ q, x q ≠ 0 → q ∈ Z) {i : ρ}
-    (hi : i ∈ checksOn H K) : (H *ᵥ restrict K x) i = (H *ᵥ x) i := by
-  obtain ⟨q, hq, hiq⟩ := mem_checksOn.1 hi
+    (hi : ∃ q ∈ K, H i q ≠ 0) : (H *ᵥ restrict K x) i = (H *ᵥ x) i := by
+  obtain ⟨q, hq, hiq⟩ := hi
   simp only [mulVec, dotProduct, restrict]
   refine (sum_congr rfl fun q' _ ↦ ?_).symm
   by_cases hq' : q' ∈ K
@@ -92,29 +92,29 @@ theorem mulVec_restrict_of_mem_checksOn {H : Matrix ρ ι F2} {Z K : Finset ι}
     by_contra h
     exact hq' (hK.2 i q hq q' (hx q' (right_ne_zero_of_mul h)) hiq (left_ne_zero_of_mul h))
 
-omit [DecidableEq ρ] in
+omit [Fintype ρ] [DecidableEq ρ] in
 /-- The syndrome of a restriction to `K` vanishes on the checks not acting on `K`. -/
-theorem mulVec_restrict_of_notMem_checksOn (H : Matrix ρ ι F2) (K : Finset ι) (x : ι → F2)
-    {i : ρ} (hi : i ∉ checksOn H K) : (H *ᵥ restrict K x) i = 0 := by
+theorem mulVec_restrict_apply_of_not_exists (H : Matrix ρ ι F2) (K : Finset ι) (x : ι → F2)
+    {i : ρ} (hi : ¬ ∃ q ∈ K, H i q ≠ 0) : (H *ᵥ restrict K x) i = 0 := by
   simp only [mulVec, dotProduct, restrict]
   refine sum_eq_zero fun q _ ↦ ?_
   by_cases hq : q ∈ K
   · rw [ite_eq_left hq]
     have hHq : H i q = 0 := by
       by_contra h
-      exact hi (mem_checksOn.2 ⟨q, hq, h⟩)
+      exact hi ⟨q, hq, h⟩
     rw [hHq, zero_mul]
   · rw [ite_eq_right hq, mul_zero]
 
-omit [DecidableEq ρ] in
+omit [Fintype ρ] [DecidableEq ρ] in
 /-- The restriction to a closed set `K` of a vector of zero syndrome supported in `Z` has zero
 syndrome. -/
 theorem mulVec_restrict_eq_zero {H : Matrix ρ ι F2} {Z K : Finset ι} (hK : IsCheckClosed H Z K)
     {x : ι → F2} (hx : ∀ q, x q ≠ 0 → q ∈ Z) (h0 : H *ᵥ x = 0) : H *ᵥ restrict K x = 0 := by
   funext i
-  by_cases hi : i ∈ checksOn H K
-  · rw [mulVec_restrict_of_mem_checksOn hK hx hi, h0]
-  · rw [mulVec_restrict_of_notMem_checksOn H K x hi]
+  by_cases hi : ∃ q ∈ K, H i q ≠ 0
+  · rw [mulVec_restrict_apply_of_exists hK hx hi, h0]
+  · rw [mulVec_restrict_apply_of_not_exists H K x hi]
     rfl
 
 /-- **Restricting a stopped syndrome to a closed set** (FGL, arXiv:1808.03821v1, Lemma 12
@@ -136,9 +136,10 @@ theorem stopped_restrict {H : Matrix ρ ι F2} {𝓕 : Finset (ι → F2)} {Z K 
     have hiK : i ∈ checksOn H K := by
       by_contra hn
       apply hi
-      rw [ha, Pi.add_apply, mulVec_restrict_of_notMem_checksOn H K E hn, F2.indicator_apply,
+      rw [ha, Pi.add_apply, mulVec_restrict_apply_of_not_exists H K E (mt mem_checksOn.2 hn),
+        F2.indicator_apply,
         ite_eq_right fun h ↦ hn (mem_inter.1 h).2, add_zero]
-    have h1 := mulVec_restrict_of_mem_checksOn hK hE hiK
+    have h1 := mulVec_restrict_apply_of_exists hK hE (mem_checksOn.1 hiK)
     have h2 : F2.indicator (errChecks u ∩ checksOn H K) i = u i := by
       rw [F2.indicator_apply]
       by_cases hu : u i = 0
@@ -150,6 +151,7 @@ theorem stopped_restrict {H : Matrix ρ ι F2} {𝓕 : Finset (ι → F2)} {Z K 
   have := hstop F hF
   omega
 
+omit [DecidableEq ι] in
 /-- **One closed set of a reduced residual** (FGL, arXiv:1808.03821v1, Lemma 18
 (`lem:technical lemma noisy synd component`), lines 887–904, for one closed set). Let `E` be
 reduced for the weighted weight `wt` against every vector of zero syndrome, with no flip of `𝓕`
@@ -163,6 +165,7 @@ theorem card_le_of_stopped_component {H : Matrix ρ ι F2} {𝓕 : Finset (ι �
     (hred : ∀ x, H *ᵥ x = 0 → wNorm wt E ≤ wNorm wt (E + x)) (u : ρ → F2)
     (hstop : ∀ F ∈ 𝓕, hammingNorm (H *ᵥ E + u) ≤ hammingNorm (H *ᵥ E + u + H *ᵥ F)) :
     a * C.card ≤ c₀ * (errChecks u ∩ checksOn H C).card := by
+  classical
   have hsupp : F2.support (restrict C E) = C := by
     ext q
     rw [F2.mem_support]
@@ -202,6 +205,7 @@ theorem isClusterCover_biUnion_compIn [DecidableEq ι] (G : SimpleGraph ι) {Z A
     mem_biUnion.2 ⟨q, hq, hx⟩
   exact ⟨q, hq, hr.induce_mono hsub⟩
 
+omit [DecidableEq ι] in
 /-- **Witnesses for the subsets of a reduced residual** (FGL, arXiv:1808.03821v1, Lemma 18
 (`lem:technical lemma noisy synd component`), lines 887–904). Assume the stopped-syndrome bound
 `IsSSFStop H 𝓕 wt W a b c₀` with `c₀ ≤ a c`, a graph `G` joining the qubits of each check, and
@@ -217,6 +221,7 @@ theorem exists_isWitness_of_stopped {H : Matrix ρ ι F2} {𝓕 : Finset (ι →
     (hstop : ∀ F ∈ 𝓕, hammingNorm (H *ᵥ E + u) ≤ hammingNorm (H *ᵥ E + u + H *ᵥ F))
     {A : Finset ι} (hA : A ⊆ F2.support E) :
     ∃ Wt, IsWitness G (checksOn H) c (errChecks u) A Wt := by
+  classical
   set Z := F2.support E with hZ
   set 𝒞 := A.image (G.compIn Z) with h𝒞
   have hcl : ∀ C ∈ 𝒞, IsCheckClosed H Z C := by

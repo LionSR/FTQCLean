@@ -63,6 +63,7 @@ is compared with the sector models `CNOTCircuit.xSector.recordModel` and
 -/
 
 open Matrix Pauli
+open ComposableFT (tvDist)
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false

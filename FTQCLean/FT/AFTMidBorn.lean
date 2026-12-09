@@ -64,6 +64,7 @@ still laws of the frame record model (`AFT.SurfaceMidProgram.tvDist_le`).
 -/
 
 open Finset Matrix
+open ComposableFT (tvDist)
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false

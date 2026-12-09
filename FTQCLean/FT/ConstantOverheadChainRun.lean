@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ConstantOverheadGateChain
+import FTQCLean.FT.Schema.Law
 
 /-!
 # The chain of memory and gate stages followed by a transversal readout
@@ -28,14 +29,13 @@ an output law to the chain.
 
 ## Main statements
 
-* `ComposableFT.tvDist_map_le_of_agree`: the coupling bound, the laws of two random variables on
-  one probability space are within total variation the probability that they differ.
 * `CircuitMemory.IsSSFSector.outcome_eq_of_not_fails`: deterministically, if the chain has not
   failed and the last region together with the readout flips is sparse, the logical outcome is
   the ideal one.
 * `CircuitMemory.IsSSFSector.gateChain_outcome_tv_le`: the law of the logical outcome is within
   total variation the initial failure probability plus `∑_{k < N} (T ε + [k ∈ gate] (δ k + ε))`
-  plus one more Peierls bound `ε` for the final readout of the law of the ideal logical outcome.
+  plus one more Peierls bound `ε` for the final readout of the law of the ideal logical outcome,
+  from the coupling bound `ComposableFT.tvDist_pushforward_le_of_agree`.
 
 **Scope restriction (frame level; initial block; one sector):** the ideal run is represented by
 its ideal outcome strings as data (the strings `ideal k` of the gates and the final string
@@ -51,48 +51,6 @@ sector affects the outcome, which is a remark here, not a theorem. Documented in
 -/
 
 open Finset Matrix
-
-namespace ComposableFT
-
-open Classical in
-/-- **The coupling bound**: the laws of two random variables `f`, `g` on one probability space
-are within total variation the probability that they differ (`w` need not be normalized). -/
-theorem tvDist_map_le_of_agree {Ω α : Type*} [Fintype Ω] [Fintype α] [DecidableEq α]
-    {w : Ω → ℝ} (hw0 : ∀ ω, 0 ≤ w ω) (f g : Ω → α) :
-    tvDist (fun x ↦ ∑ ω with f ω = x, w ω) (fun x ↦ ∑ ω with g ω = x, w ω) ≤
-      ∑ ω with f ω ≠ g ω, w ω := by
-  rw [tvDist_eq_half_mul]
-  have key : ∀ x, |∑ ω with f ω = x, w ω - ∑ ω with g ω = x, w ω| ≤
-      ∑ ω with f ω ≠ g ω, (if f ω = x then w ω else 0) +
-        ∑ ω with f ω ≠ g ω, (if g ω = x then w ω else 0) := by
-    intro x
-    have e : ∑ ω with f ω = x, w ω - ∑ ω with g ω = x, w ω =
-        ∑ ω with f ω ≠ g ω, (if f ω = x then w ω else 0) -
-          ∑ ω with f ω ≠ g ω, (if g ω = x then w ω else 0) := by
-      rw [sum_filter, sum_filter, sum_filter, sum_filter, ← sum_sub_distrib,
-        ← sum_sub_distrib]
-      refine sum_congr rfl fun ω _ ↦ ?_
-      by_cases h : f ω = g ω
-      · simp [h]
-      · simp [h]
-    rw [e]
-    refine (abs_sub _ _).trans (le_of_eq ?_)
-    rw [abs_of_nonneg (sum_nonneg fun ω _ ↦ by split_ifs <;> simp [hw0]),
-      abs_of_nonneg (sum_nonneg fun ω _ ↦ by split_ifs <;> simp [hw0])]
-  have hsum : ∀ h : Ω → α, ∑ x, ∑ ω with f ω ≠ g ω, (if h ω = x then w ω else 0) =
-      ∑ ω with f ω ≠ g ω, w ω := fun h ↦ by
-    rw [sum_comm]
-    exact sum_congr rfl fun ω _ ↦ by simp
-  calc (1 / 2) * ∑ x, |∑ ω with f ω = x, w ω - ∑ ω with g ω = x, w ω|
-      ≤ (1 / 2) * ∑ x, (∑ ω with f ω ≠ g ω, (if f ω = x then w ω else 0) +
-          ∑ ω with f ω ≠ g ω, (if g ω = x then w ω else 0)) := by
-        gcongr with x
-        exact key x
-    _ = ∑ ω with f ω ≠ g ω, w ω := by
-        rw [sum_add_distrib, hsum f, hsum g]
-        ring
-
-end ComposableFT
 
 namespace CircuitMemory
 
@@ -211,8 +169,11 @@ theorem IsSSFSector.gateChain_outcome_tv_le (hH : IsSSFSector H 𝓕 S G c W M �
       by_contra hn
       simp only [not_or] at hn
       exact hne (hH.outcome_eq_of_not_fails hdW γ ρ hℓ (hfin ω) (hm ω) hn.1 hn.2)
-  have hc := tvDist_map_le_of_agree hw0 (fun ω ↦ γ.outcome H 𝓕 G d ρ N ω)
-    (fun ω ↦ ρ.logical (ρ.final ω))
+  have hc : tvDist (fun x ↦ ∑ ω with γ.outcome H 𝓕 G d ρ N ω = x, w ω)
+      (fun x ↦ ∑ ω with ρ.logical (ρ.final ω) = x, w ω) ≤
+        ∑ ω with γ.outcome H 𝓕 G d ρ N ω ≠ ρ.logical (ρ.final ω), w ω :=
+    tvDist_pushforward_le_of_agree hw0 (fun ω ↦ γ.outcome H 𝓕 G d ρ N ω)
+      (fun ω ↦ ρ.logical (ρ.final ω))
   linarith
 
 end CircuitMemory

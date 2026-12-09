@@ -44,6 +44,7 @@ and the outcome law of each branch is the affine record model of `FT/AFTFrame.le
 -/
 
 open Finset Matrix
+open ComposableFT (tvDist)
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false

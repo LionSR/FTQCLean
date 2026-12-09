@@ -61,6 +61,7 @@ separate decoding problem (a `Y` error is one fault in each sector). See
 -/
 
 open Finset Matrix
+open ComposableFT (tvDist)
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false

@@ -27,13 +27,13 @@ statement with an extra hypothesis, a weaker conclusion, or for a sub-case; the 
 named; also used, with "not audited", for content the library has but this audit did not open),
 **open** (nothing, or only preliminaries), **excluded** (not a mathematical claim, or a section
 that is only a title; reason given). A row whose printed claim is false and whose Lean statement is
-the corrected one is **done** with the correction named; none of these corrections has a note in
-`docs/paper-gaps/` (no paper-gap note concerns this book), and they are listed at the end. A
+the corrected one is **done** with the correction named; these corrections are listed at the end
+and, except Prop 15.3, recorded in `docs/paper-gaps/gottesman_errata.tex`. A
 degenerate case (zero code, `K = 1`, `k = 0`) excluded by a library convention is not a
 restriction.
 
 Status count (recounted by script on 2026-12-09): 320 rows of the tables under
-"Chapter-by-chapter status", one status per row; **done** 237, **restricted** 64, **open** 1,
+"Chapter-by-chapter status", one status per row; **done** 243, **restricted** 58, **open** 1,
 **excluded** 18.
 
 ## Chapter-by-chapter status
@@ -68,7 +68,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 |---|---|---|
 | Thm 2.1 (L1154), no-cloning | **done** | `no_cloning`, `no_cloning_linear` (`Quantum/Channel/NoCloning.lean`) |
 | §2.2 (L1193–1271), the 3-qubit bit-flip code corrects one bit flip and no phase flip | **done** | `BitFlip3.corrects_bitFlipErrors`, `BitFlip3.not_corrects_Z` (`Codes/Quantum/Repetition.lean`) |
-| §2.2.3 (L1272), the 3-qubit phase-flip code | **restricted** | Not audited; no declaration found by citation search other than the Hadamard-conjugate remarks in `Codes/Quantum/Repetition.lean` |
+| §2.2.3 (L1272), the 3-qubit phase-flip code | **done** | `PhaseFlip3.corrects_phaseFlipErrors` on `PhaseFlip3.codewordSpan`, the `H^⊗3` image of the bit-flip code, with `PhaseFlip3.toMatrix_phaseFlipError_eq` (`Codes/Quantum/PhaseFlip3.lean`); stabilizer form `PhaseFlip3.code`, `PhaseFlip3.correctsPaulis_singleZ` (`Stabilizer/ConcatDecoding.lean`) |
 | §2.3 (L1313), the 9-qubit code corrects every single-qubit error | **done** | `ShorStates.corrects_siteErrors`, `ShorStates.corrects_pauli_weight_le_one` (`Codes/Quantum/ShorStates.lean`) |
 | §2.4.1 (L1372), continuous phase rotation, discretized | **restricted** | Not audited; a coherent-rotation lemma citing §2.4.1 is in `Quantum/Channel/ErrorModels.lean` (L536) |
 | Def 2.1 (L1417), QECC `(U, ℰ)` | **done** | `IsQECCWith`, `IsQECC` (`Quantum/Channel/Correction.lean`) |
@@ -88,7 +88,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Def 2.7 (L1856), detectable errors | **done** | `QCode.detectable` (`Quantum/Code/Basic.lean`) |
 | Thm 2.10 (L1866), `d − 1` erasures | **done** | `QCode.distGE_succ_iff_corrects_erasureErrors` (`Quantum/Code/Erasure.lean`) |
 | Prop 2.11 (L1885), equivalent forms of the conditions | **done** | `QCode.corrects_iff_diag`, `corrects_iff_self_diag`, `corrects_iff_conjTranspose_mul_self` (`Quantum/Code/Conditions.lean`) |
-| Prop 2.12 (L1941), erasures on `S` corrected iff `ρ_S` is independent of the codeword | **restricted** | `QCode.corrects_erasureOp_iff` with `QCode.detects_supportedOperators_iff_regionMatrix` (`Quantum/Code/Erasure.lean`), `QCode.corrects_traceOut_iff_detects` (`Quantum/Code/InfoTheoretic.lean`): one erased set at a time, and all sets of at most `t` sites (`distGE_succ_iff_corrects_erasureErrors`); an arbitrary family of erased sets, as printed, is not stated |
+| Prop 2.12 (L1941), erasures on `S` corrected iff `ρ_S` is independent of the codeword | **done** | `QCode.corrects_erasureErrorsOn_iff_regionMatrix`, `QCode.corrects_erasureErrorsOn_iff_detects` (`Quantum/Code/ErasureFamily.lean`), for an arbitrary family of erased sets; one set at a time `QCode.corrects_erasureOp_iff`, `QCode.detects_supportedOperators_iff_regionMatrix` (`Quantum/Code/Erasure.lean`) |
 | Def 2.8 (L2018), equivalent codes | **done** | `QCode.IsEquivalent` (`Quantum/Code/Equivalence.lean`), any local dimension |
 | Prop 2.13 (L2023), equivalence preserves `k` and `d` | **done** | `IsEquivalent.finrank_eq`, `IsEquivalent.distance_eq` (`Quantum/Code/Equivalence.lean`) |
 | §2.6 (L1969), what makes a good QECC | **excluded** | Discussion of rates and goals |
@@ -111,7 +111,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Def 3.7 (L2392), normalizer | **done** | `StabCode.normalizer` (`Stabilizer/Normalizer.lean`) |
 | Thm 3.4 (L2416), undetectable errors and distance | **done** | `StabCode.toMatrix_mem_detectable_iff`, `StabCode.distance_codeSpace` (`Stabilizer/Hilbert/Detection.lean`) |
 | Thm 3.5 (L2470), correctable Pauli sets | **done** | `StabCode.corrects_codeSpace_iff` (`Stabilizer/Hilbert/Detection.lean`) |
-| Prop 3.6 (L2501), degenerate for `ℰ` iff `E₁†E₂ ∈ S` | **restricted** | `StabCode.isDegenerateFor_codeSpace_iff`, `StabCode.isDegenerateFor_iff`: only for `ℰ` the Paulis of weight at most `t`; the general error set of the book is not stated, although `QCode.IsDegenerate` is defined for any set |
+| Prop 3.6 (L2501), degenerate for `ℰ` iff `E₁†E₂ ∈ S` | **done** | `StabCode.isDegenerate_codeSpace_iff` (`Stabilizer/Hilbert/Detection.lean`), for an arbitrary set of Pauli errors; correction (in the docstring): `E₁`, `E₂` of different classes and `E₁†E₂ ∈ S` up to phase. Weight-`t` form `StabCode.isDegenerateFor_codeSpace_iff` |
 | Def 3.9 (L2508), degenerate stabilizer code | **done** | `StabCode.IsDegenerate` (`Stabilizer/Distance.lean`) |
 | Def 3.10 (L2525), error syndrome | **done** | `syndrome`, `syndromeHom` (`Stabilizer/Syndrome.lean`) |
 | Prop 3.7 (L2544), properties of `c` and `σ` | **done** | `syndrome_mul`, `Pauli.commute_iff` |
@@ -209,7 +209,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Item | Status | Library / reason |
 |---|---|---|
 | Thm 7.1 (L5381), quantum Gilbert–Varshamov bound | **done** | `StabCode.exists_distGE_of_gilbertVarshamov` (`Stabilizer/Bounds.lean`) |
-| L5388, asymptotic form (7.2) | **restricted** | Not audited; the entropy estimates of `ForMathlib/Combinatorics/BinomialEntropy.lean` cite (7.2) |
+| L5388, asymptotic form (7.2) | **done** | `StabCode.exists_distGE_of_qaryEntropy` (`Stabilizer/GilbertVarshamovEntropy.lean`): `k log 2 + n · qaryEntropy 4 (d/n) ≤ n log 2` gives a stabilizer with `k` encoded qubits and distance at least `d`, for every `n` (no error term), with no hypothesis on `d` (`Real.log_two_le_qaryEntropy_four`) |
 | Thm 7.2 (L5464), quantum Hamming bound (nondegenerate) | **done** | `QCode.hamming_bound` (`Quantum/Code/Bounds.lean`), every `((n, K, 2t+1))_q` code; qudit and stabilizer versions |
 | Thm 7.3 (L5535), quantum Singleton bound | **done** | `QCode.singleton_bound`, `singleton_bound_pow` (`Quantum/Code/Singleton.lean`); `K ≥ 2` (false for `K = 1`) |
 | Lemma 7.4 (L5548), `((n, q, d))_q` forces `n ≥ 2(d − 1) + 1` | **done** | `two_mul_add_one_le_card_of_distGE` |
@@ -307,7 +307,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Prop 11.2 (L9110), products of transversal gate gadgets | **done** | `transversalOp_mul`, `IdealDecoder.IsFTGate.comp` |
 | L9139–9154, transversal Paulis | **restricted** | Not audited; `FT/LogicalClifford.lean` cites §11.2.1 |
 | Thm 11.3 (L9172), a Clifford circuit preserves the code iff it normalizes `S` | **done** | `map_codeSpace_eq_iff` (`FT/LogicalClifford.lean`) |
-| Cor 11.4 (L9181), checking on generators | **restricted** | `mapAut_eq_of_forall_apply_mem` checks every element of `S` (one inclusion); the generator form is not stated |
+| Cor 11.4 (L9181), checking on generators | **done** | `Clifford.map_codeSpace_eq_iff_of_isGeneratedBy`, `StabCode.mapAut_eq_iff_of_isGeneratedBy` (`FT/LogicalCliffordGenerators.lean`), for any generating family |
 | L9227–9263, determining the encoded gate of a Clifford gadget | **restricted** | Not audited; `FT/LogicalClifford.lean` L242 |
 | L9264–9313, transversal gates of the 7-qubit code are Clifford | **done** | `piKron_mem_clifford_of_map_codeSpace`, `mapAut_code_eq` (`Codes/Quantum/SteaneTransversalClifford.lean`) |
 | Thm 11.5 (L9331), transversal CNOT iff CSS; it acts as logical CNOTs | **done** | `mapAut_transversalCNOT_blockPower_iff`, `map_codeSpace_transversalCNOT_iff` (`FT/PermutationGadgets.lean`), logical action in `FT/Transversal.lean` |
@@ -405,7 +405,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Thm 15.5 (L15566), non-Markovian threshold | **restricted** | `NonMarkovianLevel.norm_bad_le_tower`, `exists_level_tower_lt` (`FT/Assumptions/NonMarkovianLevelReduction.lean`): the per-level reduction is a hypothesis (`hstep`), discharged for one level of a one-block circuit (`exists_strip_threshold`); unconditional only for repetition-code bit circuits (`CoherentTower.statDist_tower_le`, `FT/Tower/Coherent.lean`) |
 | Lemma 15.6 (L15573), fault-path expansion | **restricted** | `sum_limitW`, `sum_subset_limitW`, `norm_limitW_le`, `isLocallyBounded_limitW`, `Model.tendsto_faultPathExpansion` (`FT/Assumptions/NonMarkovianLimit.lean`): the limit `δ → 0` exists and satisfies (15.39)–(15.42) for continuous Hamiltonians and a finite-dimensional bath (not audited beyond the module summary) |
 | Lemma 15.7 (L15755), level reduction for non-Markovian noise | **restricted** | `StripCoherent.norm_sum_superset_bad_le`, `PauliFrame.LocatedProtocol.nonMarkovian_levelReduction`; one-block located protocols and multi-block bit circuits. Correction: eq. (15.72) fails with truncation (`NonMarkovianLevel.badness_not_local`); the repaired rate has an extra factor `ρ(1 + 2ρ) ≤ 5` |
-| Claim 15.8 (L15866), inclusion–exclusion for `V_{C,Ξ}` | **restricted** | `AmplitudeRep.hasRep_indicator`, `AmplitudeRep.norm_sum_smul_le` give the amplitude bound the claim is used for; the identity (15.74) itself is not stated |
+| Claim 15.8 (L15866), inclusion–exclusion for `V_{C,Ξ}` | **done** | `AmplitudeRep.sum_inter_eq_alternating`, `AmplitudeRep.sum_inter_eq_sum_powerset_sdiff` (`FT/Assumptions/NonMarkovianInclusionExclusion.lean`): identity (15.74) for weights in any additive group; the bound it feeds is `AmplitudeRep.hasRep_indicator`, `AmplitudeRep.norm_sum_smul_le` |
 | L16083–16189, effect of coherent errors on the threshold | **restricted** | Not audited; `FT/Assumptions/NonMarkovian.lean` |
 | L16190–16286, error models not covered | **excluded** | Discussion of open problems |
 
@@ -456,24 +456,24 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Chapter | Rows | done | restricted | open | excluded |
 |---|---|---|---|---|---|
 | 1 | 16 | 12 | 2 | 0 | 2 |
-| 2 | 26 | 22 | 3 | 0 | 1 |
-| 3 | 32 | 31 | 1 | 0 | 0 |
+| 2 | 26 | 24 | 1 | 0 | 1 |
+| 3 | 32 | 32 | 0 | 0 | 0 |
 | 4 | 34 | 34 | 0 | 0 | 0 |
 | 5 | 7 | 5 | 2 | 0 | 0 |
 | 6 | 18 | 16 | 2 | 0 | 0 |
-| 7 | 15 | 14 | 1 | 0 | 0 |
+| 7 | 15 | 15 | 0 | 0 | 0 |
 | 8 | 20 | 18 | 2 | 0 | 0 |
 | 9 | 14 | 11 | 3 | 0 | 0 |
 | 10 | 25 | 21 | 1 | 0 | 3 |
-| 11 | 13 | 8 | 5 | 0 | 0 |
+| 11 | 13 | 9 | 4 | 0 | 0 |
 | 12 | 11 | 7 | 2 | 0 | 2 |
 | 13 | 15 | 8 | 7 | 0 | 0 |
 | 14 | 26 | 12 | 11 | 0 | 3 |
-| 15 | 21 | 2 | 16 | 1 | 2 |
+| 15 | 21 | 3 | 15 | 1 | 2 |
 | 16 | 1 | 0 | 0 | 0 | 1 |
 | 17 | 22 | 16 | 6 | 0 | 0 |
 | 18–21 | 4 | 0 | 0 | 0 | 4 |
-| Total | 320 | 237 | 64 | 1 | 18 |
+| Total | 320 | 243 | 58 | 1 | 18 |
 
 ## Open and restricted rows
 
@@ -483,13 +483,10 @@ open; they are not repeated here. The rows below are those with a known restrict
 | Row | State |
 |---|---|
 | Thm 1.1 | weaker constant and stronger smallness hypothesis; book proof gaps recorded in the module |
-| Prop 2.12 | one erased set at a time; no statement for an arbitrary family of sets |
-| Prop 3.6 | errors of weight at most `t` only |
 | Thm 6.9 | `n = 1`; for `n ≥ 2`, maximality of the Clifford group is open |
 | Alg 9.2 | lowest-weight variant only |
 | Prop 9.3 | `j ≥ ℓ + 1` (the printed "all `j`" is false), different constant |
 | Thm 10.4 | Clifford circuits, `t = 1`, unconditional; universal circuits conditional |
-| Cor 11.4 | generator form not stated |
 | Thm 13.2, Thm 13.3 | Pauli-frame model; no Hilbert-space non-Clifford gadget |
 | Lemma 13.5, Protocol 13.4 | `T` magic state only; Pauli-frame model |
 | Thm 14.1, Prop 14.3 | Hilbert space only for one-block gate exRecs |
@@ -499,7 +496,6 @@ open; they are not repeated here. The rows below are those with a known restrict
 | Thm 15.2 | open: only the lower bound |
 | Def 15.2, Lemma 15.6 | finite-dimensional bath, continuous Hamiltonians |
 | Thm 15.5, Lemma 15.7 | per-level reduction a hypothesis; unconditional for bit circuits and one-block located protocols |
-| Claim 15.8 | identity (15.74) not stated; the bound it feeds is |
 | §17.3.5 | `IsFactorySlot` hypothesis |
 
 ## Book errata corrected in Lean without a paper-gap note
@@ -509,4 +505,5 @@ is a module or declaration docstring: Thm 2.6 (strict inequality), Thm 3.11 (fra
 Thm 3.12 (first sentence), Prop 9.3 (all `j`), Def 9.4 (literal catastrophic codes), Thm 10.3
 (eqs. (10.28), (10.31)), Protocol 13.3 (normalization of (13.25)), Lemma 13.5 (finiteness of the
 Clifford group), §14.5.3 (280 locations), Thm 14.7 (location of the fixed point), Lemma 15.7
-(eq. (15.72)), Thm 1.1 (eqs. (1.60), (1.63), (1.65)), Prop 15.3 (constant).
+(eq. (15.72)), Thm 1.1 (eqs. (1.60), (1.63), (1.65)), Prop 15.3 (constant). All except
+Prop 15.3 are now collected in the note `docs/paper-gaps/gottesman_errata.tex`.

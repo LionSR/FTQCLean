@@ -37,6 +37,7 @@ and ideal syndrome extraction. See `docs/paper-gaps/zhou_aft_adaptivity.tex` and
 -/
 
 open Finset Matrix
+open ComposableFT (tvDist)
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false

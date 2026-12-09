@@ -35,6 +35,7 @@ locations is that of the joint-frame noise model (`AFT.FoldCode.mechCount`), not
 -/
 
 open Matrix Finset
+open ComposableFT (tvDist)
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false

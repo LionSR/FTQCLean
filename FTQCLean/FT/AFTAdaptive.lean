@@ -52,6 +52,7 @@ Documented in `docs/paper-gaps/zhou_aft_adaptivity.tex`.
 -/
 
 open Matrix Finset
+open ComposableFT (tvDist)
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false

@@ -1,0 +1,190 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Errata in Gottesman, \emph{Surviving as a Quantum Computer in a Classical World}}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{false-source}{open}
+
+This note collects the errors of the draft of 31 March 2026 of the book \cite{Got26} that the
+formal development corrects. Each section gives the printed claim, the reason it fails, the
+statement that is formalized, and the formal declarations. Line numbers $L\cdots$ refer to the
+text extracted by \texttt{pdftotext -layout} from the local copy
+\texttt{References/Gottesman/QECCbook-2026.pdf}, as in the ledger
+\texttt{docs/coverage/gottesman.md}. Most items are false printed claims with a permanent
+corrected statement (\emph{false-source, resolved}); Theorem~1.1 and Lemma~15.7 are gaps in the
+printed proof, where the formalized statement is weaker than the printed one (\emph{open}).
+
+\section*{Theorem 1.1: gaps in the proof (L730--L1060; open)}
+\paragraph{Printed.} For an $n$-qubit independent channel $\mathcal E=\bigotimes_i\mathcal E_i$
+with $\|\mathcal E_i-\mathcal I\|_\diamond<\epsilon\le (t+1)/(n-t-1)$ and $\epsilon\le 1/3$,
+there is a $t$-qubit error map $\tilde{\mathcal E}$ with
+$\|\mathcal E-\tilde{\mathcal E}\|_\diamond<5\binom{n}{t+1}[(4e+2)\epsilon]^{t+1}$ (eq.~(1.30)).
+\paragraph{Why the proof fails.} Eq.~(1.60) applies Lemma~1.2(b) to $2\epsilon$ and eq.~(1.63)
+to $4\epsilon$ on $n-r$ sites; the hypothesis $\epsilon\le(t+1)/(n-t-1)$ gives neither
+$(n-t-1)\,2\epsilon\le t+1$ nor $(n-t-1)\,4\epsilon\le t+1-r$. Eq.~(1.65) bounds the truncated
+Kraus operator $A'_{\{k_i\}}$ by the product of the error factors alone, but the truncated
+expansion of $\bigotimes_i(I+\delta A_i)$ can have norm up to $(1+4\epsilon)^{n-r}$. The
+printed statement is not refuted; it is not proved by the printed argument.
+\paragraph{Formalized.} Under $4\epsilon(n-t-1)\le t+1$ and $\epsilon\le1/3$, a $t$-qubit error
+map with $\|\mathcal E-\tilde{\mathcal E}\|_\diamond\le(1+(1+3\epsilon)^n)\binom{n}{t+1}
+(4e\epsilon)^{t+1}$: a stronger hypothesis and a weaker prefactor (with a better base).
+\paragraph{Lean.} \leanid{theorem_1_1_qubit}, \leanid{theorem_1_1},
+\leanid{theorem_1_1_choose} (\texttt{FTQCLean/Quantum/Channel/IndependentNoise.lean}).
+
+\section*{Theorem 2.6: the strict inequality (L1602)}
+\paragraph{Printed.} With $\|\mathcal E_i-\mathcal I\|_\diamond<\epsilon\le(t+1)/(n-t-1)$ and a
+code correcting $t$-qubit errors, $\|\mathcal D\circ\mathcal E\circ\mathcal U-\mathcal
+I\|_\diamond<2\binom{n}{t+1}(e\epsilon)^{t+1}$ (eq.~(2.44)).
+\paragraph{Why it fails.} When $t\ge n$ the binomial coefficient vanishes and both sides are
+$0$, so the strict inequality is false. The proof also bounds $|1-c|$ in eq.~(2.53) through
+$\|c\,\mathcal I\|_\diamond=c$, which presumes $c\ge0$ and only bounds $|c|$.
+\paragraph{Corrected.} The same bound with $\le$, under $\|\mathcal E_i-\mathcal
+I\|_\diamond\le\epsilon$ and $(n-t-1)\epsilon\le t+1$, for sites of any dimension; $|1-c|$ is
+bounded through the trace.
+\paragraph{Lean.} \leanid{IndependentNoise.diamondNorm_logical_sub_id_le}
+(\texttt{FTQCLean/Quantum/Channel/IndependentNoise.lean}).
+
+\section*{Theorem 3.11: the presentation of the logical Pauli group (L2586, proof at L2855)}
+\paragraph{Printed.} $N(\mathcal S)/\mathcal S\cong\mathcal P_k$, proved by choosing coset
+representatives $\bar X_i,\bar Z_i$ with the commutation relations (3.26)--(3.28), on the
+ground that $\mathcal P_k$ ``is determined \dots\ by its generators and relations''.
+\paragraph{Why the proof fails.} The commutation relations (3.26)--(3.28) are not a presentation
+of $\mathcal P_k$: representatives with the right commutation relations may square to $-I$
+(replace $\bar X_1$ by $i\bar X_1$), and then $\bar X_i,\bar Z_i\mapsto X_i,Z_i$ does not extend
+to a homomorphism. The isomorphism holds, but it requires Hermitian representatives and it
+depends on the chosen logical frame.
+\paragraph{Corrected.} For every logical frame (Hermitian representatives with the commutation
+relations) the induced map $N(\mathcal S)/\mathcal S\to\mathcal P_k$ is an isomorphism.
+\paragraph{Lean.} \leanid{StabCode.LogicalFrame.quotientEquiv}
+(\texttt{FTQCLean/Stabilizer/Logical.lean}).
+
+\section*{Theorem 3.12: syndromes of a nondegenerate code (L2602)}
+\paragraph{Printed.} ``If $\mathcal S$ is a non-degenerate stabilizer code, the error syndromes
+of all errors in the correctable error set $\mathcal E$ are distinct.''
+\paragraph{Why it fails.} The five-qubit code is nondegenerate (Definition~3.9: every nontrivial
+stabilizer element has weight $4\ge d=3$). The set $\{I,M\}$, with $M$ a generator, is
+correctable, since $I^\dagger M=M\in\mathcal S$, but both errors have the trivial syndrome.
+\paragraph{Corrected.} For a correctable set, $E$ and $F$ have the same syndrome iff
+$\hat E^\dagger\hat F\in\hat{\mathcal S}$ (the second sentence of the theorem, for every code);
+for a code of distance at least $2t+1$ that is not degenerate for the errors of weight at most
+$t$, two such errors with the same syndrome have the same class.
+\paragraph{Lean.} \leanid{StabCode.CorrectsPaulis.syndrome_eq_iff},
+\leanid{StabCode.syndrome_injOn_of_not_isDegenerateFor}
+(\texttt{FTQCLean/Stabilizer/Distance.lean}).
+
+\section*{Proposition 9.3: ``for all $j$'' (L7744)}
+\paragraph{Printed.} The distance of every code $Q_j$ of a quantum convolutional code is less
+than $c=r\lceil(3t+r)/s\rceil$, for all $j$.
+\paragraph{Why it fails.} The first codes are produced by the arbitrary initial unitary $W$; for
+small $j$ the code $Q_j$ is an arbitrary block code, whose distance is not bounded by $c$. The
+proof needs $j$ large enough for the bottleneck to appear.
+\paragraph{Corrected.} With $\ell=\lfloor2(t-r)/s\rfloor+1$, every $Q_{j+1}$ with $j\ge\ell+1$
+has distance at most $r\ell$; choosing the erased region as whole emitted blocks gives this
+constant, which is strictly smaller than $c$. (The bound for $j\ge\ell+1$ is the
+restriction recorded in the ledger.)
+\paragraph{Lean.} \leanid{Encoder.distance_code_le}, \leanid{Encoder.not_distGE_code}
+(\texttt{FTQCLean/Stabilizer/ConvolutionalGeneral.lean}).
+
+\section*{Definition 9.4: catastrophic codes (L7797)}
+\paragraph{Printed.} A decoder is catastrophic if some finite-weight Pauli $Q$ has $R_Q$ of
+unbounded weight; ``a stabilizer convolutional code is catastrophic if all decoders for it are
+catastrophic''.
+\paragraph{Why it fails.} The decoder returning a lowest-weight Pauli with the measured syndrome
+has $\operatorname{wt}R_Q\le2\operatorname{wt}Q$, so it is never catastrophic; with the printed
+definition no stabilizer convolutional code is catastrophic.
+\paragraph{Corrected.} The notion is kept for decoders (\leanid{Decoder.IsCatastrophic}); the
+code-level notion is formalized as printed together with the proof that it is vacuous.
+\paragraph{Lean.} \leanid{QConvCode.IsCatastrophic}, \leanid{QConvCode.not_isCatastrophic}
+(\texttt{FTQCLean/Stabilizer/ConvolutionalDecoding.lean}).
+
+\section*{Theorem 10.3: eqs.~(10.28) and (10.31) (L8653, proof at L8690--L8756)}
+\paragraph{Printed.} Writing a unitary interaction as $U_i=\sum_P P\otimes V_{i,P}$ (10.25),
+the proof asserts $\sum_P V_{i,P}^\dagger V_{i,PQ}=0$ for $Q\ne I$ (10.28) and
+$\operatorname{tr}\rho\,(\sum_{P,Q}V_{i,P}^\dagger V_{i,Q})=\operatorname{tr}\rho$ (10.31).
+\paragraph{Why it fails.} Both drop the phases of the products of Pauli operators. For
+$U=(X+Z)/\sqrt2$ on one qubit with a trivial environment, $V_X=V_Z=1/\sqrt2$, so
+$\sum_{P,Q}V_P^\dagger V_Q=2\neq1$, and for $Q=XZ$ the sum in (10.28) is $1\ne0$.
+\paragraph{Corrected.} Only (10.27), $\sum_P V_{i,P}^\dagger V_{i,P}=I$, is used: it gives the
+trace preservation of the environment's dynamics, and the operator form of the fault-tolerance
+properties needs no trace computation. Theorem~10.3 holds as printed.
+\paragraph{Lean.} \leanid{PersistentEnv.SeqGadget.envBlock_mem_of_forall_pauli}; counterexample
+\leanid{eq_10_31_counterexample} (\texttt{FTQCLean/FT/PersistentEnvironment.lean}).
+
+\section*{Protocol 13.3: the normalization in eq.~(13.25) (L11895, L11935)}
+\paragraph{Printed.} $\Pi_{15,Z}|+\rangle^{\otimes15}=\Pi_{15,Z}\Pi_{15,X}|+\rangle^{\otimes15}
+=|\bar+\rangle$.
+\paragraph{Why it fails.} $\Pi_{15,Z}$ is a projector and $|\bar+\rangle$ is normalized, but the
+projection of $|+\rangle^{\otimes15}$ is $2^{-5}|\bar+\rangle$, of norm $2^{-5}$, and Protocol~13.3, which keeps only the trivial syndrome of all $14$
+generators, accepts even perfect magic states with probability $2^{-10}$ (the remark after
+eq.~(13.26)).
+\paragraph{Corrected.} $\Pi_{15,Z}|+\rangle^{\otimes15}=2^{-5}|\bar+\rangle$; the accepted output
+of Protocol~13.3 on twirled inputs is $2^{-10}$ times that of Protocol~13.2, with the same
+normalized output error.
+\paragraph{Lean.} \leanid{DistillationHilbert.projZ_mulVec_plusState},
+\leanid{DistillationHilbert.protocol133Kraus}, \leanid{DistillationHilbert.protocol133_output}
+(\texttt{FTQCLean/Codes/Quantum/DistillationHilbert.lean}).
+
+\section*{Lemma 13.5: finiteness of the Clifford group (L11703)}
+\paragraph{Printed.} In the proof: ``any $U\in\mathcal C_n$ has finite order $r$, since
+$\mathcal C_n$ is a finite group''.
+\paragraph{Why it fails.} By Definition~6.1, $\mathcal C_n$ is the normalizer of $\mathcal P_n$
+in $U(2^n)$; it contains every global phase $e^{i\theta}I$ and is infinite, and $e^{i\theta}I$
+with $\theta/\pi$ irrational has infinite order.
+\paragraph{Corrected.} Every $U\in\mathcal C_n$ has a power that is a scalar multiple of the
+identity, which is what the proof uses.
+\paragraph{Lean.} \leanid{clifford_not_finite}, \leanid{exists_pow_eq_smul_one_of_mem_clifford}
+(\texttt{FTQCLean/FT/CliffordMeasurement.lean}).
+
+\section*{Section 14.5.3: $280$ locations, not $282$ (L13238--L13302)}
+\paragraph{Printed.} The $R_{\pi/8}|+\rangle$ preparation and checking (with its EC step) has
+$47$ single-qubit Clifford gates, $15$ $R_{\pi/8}$ gates, $49$ waits, $43$ preparations, $36$
+measurements and $90$ CNOTs, ``a total of $282$ locations''; eq.~(14.41) has the factor
+$(1-282p)$.
+\paragraph{Why it fails.} $47+15+49+43+36+90=280$, and the total $672$ of the $\pi/8$ exRec is
+consistent with $280$.
+\paragraph{Corrected.} $280$ locations, and the factor $(1-280p)$ in eq.~(14.41).
+\paragraph{Lean.} \leanid{Steane7Counts.magicPrepCheck_total},
+\leanid{Steane7Counts.piEightExRec_total} (\texttt{FTQCLean/FT/MalignantCounts.lean}).
+
+\section*{Theorem 14.7: where the fixed point lies (L13723)}
+\paragraph{Printed.} After the theorem: ``there always is at least one unstable fixed point
+between $0$ and $1$ provided we use a QECC that corrects at least one error''.
+\paragraph{Why it fails.} For a single malignant set of $t+1$ locations, $\sum_r M_rp^r=p^{t+1}$,
+whose fixed points are $0$ and $1$ only: none lies strictly between them. Without malignant sets
+the enumerator vanishes and there is no positive fixed point.
+\paragraph{Corrected.} If there is a malignant set ($\sum_rM_r\ge1$) and $t\ge1$, there is a
+fixed point in $(0,1]$.
+\paragraph{Lean.} \leanid{MalignantEnumerator.exists_fixedPoint}
+(\texttt{FTQCLean/FT/Threshold/EnumeratorFixedPoint.lean}).
+
+\section*{Lemma 15.7: eq.~(15.72) with truncated extended rectangles (L15755; open)}
+\paragraph{Printed.} In the proof, $\{\Phi\mid\exists\,\Xi\supseteq\Omega,\ \Phi\mapsto\Xi\}
+=\{\Phi\mid\Phi\cap C_\Omega\mapsto\Omega\}$ (15.72): whether the exRecs of $\Omega$ are bad is
+determined by the faults inside them.
+\paragraph{Why it fails.} With the truncation of Procedure~14.1, badness of an exRec depends on
+whether the next exRec is bad. For a code with $t=1$, the fault paths $\{\mathrm{prep},
+\mathrm{ec}\}$ and $\{\mathrm{prep},\mathrm{ec},\mathrm{meas}\}$ agree on the preparation exRec,
+which is bad for the first and good (truncated) for the second.
+\paragraph{Corrected.} The indicator of the bad set is expanded along chains
+$[j\text{ bad}]=[b_j]-[c_j][j+1\text{ bad}]$ of events local to the exRecs they cross; the level
+map acquires the factor $\rho(1+2\rho)$, $\rho=(1+2q)^A$, which is at most $5$ for
+$q\le1/(8A)$. The lemma is proved for one-block located protocols and multi-block bit circuits.
+\paragraph{Lean.} \leanid{NonMarkovianLevel.badness_not_local},
+\leanid{StripCoherent.norm_sum_superset_bad_le},
+\leanid{PauliFrame.LocatedProtocol.nonMarkovian_levelReduction}
+(\texttt{FTQCLean/FT/Assumptions/NonMarkovianLevelReduction.lean}).
+
+\begin{thebibliography}{9}
+\bibitem{Got26}
+D.~Gottesman.
+\emph{Surviving as a Quantum Computer in a Classical World}. Book draft of 31 March 2026, local
+copy \texttt{References/Gottesman/QECCbook-2026.pdf}.
+\end{thebibliography}
+\end{document}

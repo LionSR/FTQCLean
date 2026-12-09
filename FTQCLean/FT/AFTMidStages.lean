@@ -44,6 +44,7 @@ Pauli errors propagated by the layers, with every block a code block of the same
 -/
 
 open Finset Matrix
+open ComposableFT (tvDist)
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false

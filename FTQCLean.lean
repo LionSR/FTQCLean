@@ -589,6 +589,7 @@ import FTQCLean.FT.Decoding.IntegerProgram
 import FTQCLean.FT.Decoding.MergedChecks
 import FTQCLean.FT.Decoding.MultiRound
 import FTQCLean.FT.Decoding.SSFWitness
+import FTQCLean.FT.Decoding.SSFWitnessComponents
 import FTQCLean.FT.Decoding.SSFWitnessRounds
 import FTQCLean.FT.Decoding.SmallSetFlipRounds
 import FTQCLean.FT.Decoding.ToricDecodingDegree
