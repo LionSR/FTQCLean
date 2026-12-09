@@ -38,9 +38,14 @@ arbitrary operator at one location, and the property needed is that the postsele
 proportional to the ideal output. That property is linear in the fault operator and so reduces
 to the Pauli basis at each location of the `T` circuit itself, but there it requires every
 undetected Pauli component to act as a stabilizer, a different enumeration over the expanded
-components, together with a Hilbert-space semantics of the flat circuit with `T` layers; neither
-is in the library. **Scope restriction (Clifford proxy):** recorded in
-`docs/paper-gaps/gsj_transversal_hxy.tex`.
+components, together with a Hilbert-space semantics of the flat circuit with `T` layers. For
+Pauli faults of the Clifford core between the `T†` and `T` layers both are in
+`FTQCLean.Stabilizer.GHZDoubleCheckTFaults`: there the `T` check is `T_D K T_D†` with `K` the
+library's Kraus operator of the core, a core fault reaches the output as `T_D P T_D†` with `P`
+its Clifford propagation, and `GHZDoubleCheckT.tCheck_single_fault` enumerates the faults.
+**Scope restriction (Clifford proxy):** the noiseless action of the `T` check on code states,
+faults before `T†` or after `T`, and the postselection statistics are not formalized; recorded
+in `docs/paper-gaps/gsj_transversal_hxy.tex`.
 
 Source: C. Gidney, N. Shutty, C. Jones, *Magic state cultivation: growing T states as cheap as
 CNOT gates*, arXiv:2409.17595, §3 and the figure `cat-check-d3`.

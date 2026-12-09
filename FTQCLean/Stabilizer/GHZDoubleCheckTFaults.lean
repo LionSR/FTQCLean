@@ -43,10 +43,11 @@ two-qubit Pauli after any of its `24` controlled-NOT gates, either
 2. propagates to a `P` anticommuting with a face check `Z(f)`, or
 3. propagates to a `P` whose data `X` part is `0` or all of the data, and whose data `Z` part
    either anticommutes with a face check `X(f)` or lies in the span of the faces.
-In case 3 the `T`-conjugate is `Z(b)` or `Z(b) H̄_XY` on the data, up to a Pauli operator on
-the partners: a face check `X(f)` with `b · f = 1` flips on the code space, and for `b` in the
-face span `Z(b)` is a stabilizer and `H̄_XY` acts on the checked state by its eigenvalue
-(`tCheck_single_fault`).
+The trichotomy is `tCheck_single_fault`. In case 3 the `T`-conjugate is `Z(b)` or
+`Z(b) H̄_XY` on the data, up to a Pauli operator on the partners: a face check `X(f)` with
+`b · f = 1` flips on the code space, and for `b` in the face span `Z(b)` is a stabilizer; that
+`H̄_XY` then acts on the checked state by its eigenvalue is the noiseless analysis excluded
+below.
 
 **Scope restriction (faults of the core):** the faults are the Pauli faults strictly between the
 `T†` and `T` layers; a Pauli fault before `T†` or after `T` on a data qubit is the non-Pauli
@@ -497,7 +498,7 @@ theorem tCheck_single_fault (ω : ℂ) (hu : conj ω * ω = 1) (μ : CoreMech) :
   have hz : P.z = vecOfMask 13 (propMask core μ.stepN μ.masks).2 := congrArg Symp.z hP
   have hs : s = fun m => bitAt (flips core μ.stepN μ.masks) m.val := by
     funext m
-    show cc.recordShift (cc.singleFault μ.step μ.pauli) 0 m = _
+    change cc.recordShift (cc.singleFault μ.step μ.pauli) 0 m = _
     rw [FlatCircuit.recordShift_singleFault]
     exact pauliFlipVec_eq_bitAt core μ.step μ.pauli μ.masks μ.toSymp_pauli m
   have hc := classify_all μ

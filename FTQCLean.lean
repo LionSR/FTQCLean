@@ -967,6 +967,8 @@ import FTQCLean.FT.Tower.Hamming.Q15WellFormed
 import FTQCLean.FT.Tower.Hamming.TableauTower
 import FTQCLean.FT.Tower.Hamming.Tower
 import FTQCLean.FT.Tower.LevelTower
+import FTQCLean.FT.Tower.LevelTower.Q15Register
+import FTQCLean.FT.Tower.LevelTower.Register
 import FTQCLean.FT.Tower.LevelTower.Steane
 import FTQCLean.FT.Tower.Locality
 import FTQCLean.FT.Tower.Measurement
@@ -995,6 +997,7 @@ import FTQCLean.FT.Tower.Post.CertificatePW
 import FTQCLean.FT.Tower.Post.FrameEC
 import FTQCLean.FT.Tower.Post.PairCheck
 import FTQCLean.FT.Tower.Post.Prep
+import FTQCLean.FT.Tower.Post.SelLevel
 import FTQCLean.FT.Tower.Post.SelTower
 import FTQCLean.FT.Tower.Post.Select
 import FTQCLean.FT.Tower.Post.SelectEC

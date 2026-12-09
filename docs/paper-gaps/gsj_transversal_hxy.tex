@@ -131,8 +131,9 @@ before $T^\dagger$ becomes $T^\dagger P T$, a Clifford combination such as
 $(X\pm Y)/\sqrt2$); a reduction of single faults to the Clifford proxy would
 expand $T^\dagger P T$ as a sum of two Pauli operators and use linearity of
 the detector-and-observable outcome in the injected operator, which requires a
-Hilbert-space semantics of the flat circuit with non-Pauli insertions; that
-semantics is not in the library, so no such reduction is proved.
+Hilbert-space semantics of the flat circuit with non-Pauli insertions. The
+reduction is not proved; for faults of the Clifford core the section below
+replaces it by a direct analysis of the $T$ circuit.
 
 Why the reduction does not go through, made precise in
 \texttt{FTQCLean/Stabilizer/GHZDoubleCheckTGate.lean}. Since $T=T^\dagger S$
@@ -159,8 +160,46 @@ detectors zero) is proportional to the ideal output. That property is linear
 in the fault operator and reduces to the Pauli basis at each location of the
 $T$ circuit itself, but there it requires every undetected Pauli component to
 act as a stabilizer of the output, a stronger enumeration than the proxy's, and
-a Hilbert-space semantics of the circuit with the $T$ layers. Neither is
-proved, so the single-fault statement for the $T$ circuit remains open.
+a Hilbert-space semantics of the circuit with the $T$ layers.
+
+\section{Faults of the core of the $T$ circuit}
+In \leanid{FTQCLean/Stabilizer/GHZDoubleCheckTFaults.lean} the $T$ circuit is
+treated directly, without the proxy. A branch of the check is
+$T_D K_r T_D^\dagger$, with $K_r$ the Kraus operator of the Clifford core
+(partner preparations, folding gates, root and partner measurements) in the
+library's Hilbert-space semantics of flat circuits and $T_D$ the transversal
+$T$ on the data. For a Pauli fault $E$ at any step of the core, with
+propagation $P$ to the end of the core and record flips $s$, the faulted branch
+is
+\[
+  T_D K^{E}_r T_D^\dagger
+  =\bigl(T_D P T_D^\dagger\bigr)\,T_D K_{r+s} T_D^\dagger
+\]
+(\leanid{FlatCircuit.conj_toFaultedQICCircuit_kraus}). The $T$-conjugate of
+$P$ is $P$ when the $X$ part of $P$ vanishes on the data
+(\leanid{GHZDoubleCheckT.tLayer_conj_toMatrix_of_x_zero}) and
+$(PX_D)\bar H_{XY}$ when it is $1$ on every data qubit
+(\leanid{GHZDoubleCheckT.tLayer_conj_toMatrix_of_x_one}); $Z$-type operators
+commute with $T_D$ (\leanid{GHZDoubleCheckT.tLayer_conj_anticomm_ofZ}).
+\leanid{GHZDoubleCheckT.tCheck_single_fault}: for every single-qubit Pauli
+before any of the $37$ steps of the core or after the last, and every
+two-qubit Pauli after any of its $24$ controlled-NOT gates, either a detector
+of the core flips, or $P$ anticommutes with a face check $Z(f)$, or the data
+$X$ part of $P$ is $0$ or all of the data and its data $Z$ part has odd
+overlap with a face or agrees on the data with an element of the span of the
+faces. The enumeration runs in the kernel on bit masks
+(\leanid{GHZDoubleCheckT.classify_all}), with the mask propagation justified by
+\leanid{MaskFlip.toSymp_cliffordBetween_length}. The dichotomy of the
+obstructions above is thereby avoided: a core fault with a mixed data $X$ part,
+the case that expands into a superposition, is always caught by a detector or
+a face check.
+
+Still missing for the single-fault statement of the $T$ circuit: (i) the
+noiseless analysis, that $T_D K_r T_D^\dagger$ on a code state with the
+partners in $|+\rangle$ gives the eigenprojection of $\bar H_{XY}$, which turns
+the third case into ``harmless''; (ii) Pauli faults before $T^\dagger$ or after
+$T$ on a data qubit, which are the non-Pauli operators $T^\dagger PT$ or
+$TPT^\dagger$ inside the core; (iii) the postselection statistics.
 
 The injection
 and growth stages of cultivation are excluded or open in the coverage file.
