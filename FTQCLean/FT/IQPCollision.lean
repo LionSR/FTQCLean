@@ -6,7 +6,12 @@ Authors: FTQCLean contributors
 import FTQCLean.Binary.F2
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Matrix.Mul
+import Mathlib.Algebra.Group.AddChar
 import Mathlib.Data.Real.Basic
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 /-!
 # The collision probability of random degree-2 IQP circuits
@@ -64,7 +69,7 @@ theorem sum_sgn_dotProduct {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ι �
             (Fintype.sum_equiv (Equiv.addRight (Pi.single i 1)) _ _ fun _ => rfl).symm
         _ = -T := by
           simp only [add_dotProduct, AddChar.map_add_eq_mul, h1, sgn_apply, one_ne_zero,
-            if_false, mul_neg_one, Finset.sum_neg_distrib, T]
+            ite_false, mul_neg_one, Finset.sum_neg_distrib, T]
     linarith
 
 /-! ### Degree-2 IQP circuits -/
@@ -238,7 +243,7 @@ theorem avgCollision_eq (n : ℕ) :
     avgCollision n = 3 / 2 ^ n - 2 / 2 ^ (2 * n) := by
   classical
   -- expand the fourth power of the amplitude
-  have hx4 : ∀ a b x, prob a b x ^ 2 = ((2 : ℝ) ^ n)⁻¹ ^ 4 *
+  have hx4 : ∀ (a : Fin n → F2) (b : Fin n × Fin n → F2) (x : Fin n → F2), prob a b x ^ 2 = ((2 : ℝ) ^ n)⁻¹ ^ 4 *
       ∑ Z : Fin 4 → Fin n → F2, sgn (b ⬝ᵥ (∑ i, quad (Z i))) * sgn (a ⬝ᵥ (∑ i, Z i)) *
         sgn (x ⬝ᵥ (∑ i, Z i)) := by
     intro a b x
@@ -246,14 +251,56 @@ theorem avgCollision_eq (n : ℕ) :
     congr 1
     refine Finset.sum_congr rfl fun Z _ => ?_
     rw [← AddChar.map_sum_eq_prod, sum_phase, AddChar.map_add_eq_mul, AddChar.map_add_eq_mul]
-  have hswap : ∀ (F : (Fin n → F2) → (Fin n × Fin n → F2) → (Fin n → F2) →
-      (Fin 4 → Fin n → F2) → ℝ),
-      ∑ a, ∑ b, ∑ x, ∑ Z, F a b x Z = ∑ Z, ∑ a, ∑ b, ∑ x, F a b x Z := by
-    intro F
+  -- the character sum over `x`
+  have hsx : ∀ (a : Fin n → F2) (b : Fin n × Fin n → F2),
+      ∑ x : Fin n → F2, ∑ Z : Fin 4 → Fin n → F2, sgn (b ⬝ᵥ (∑ i, quad (Z i))) *
+        sgn (a ⬝ᵥ (∑ i, Z i)) * sgn (x ⬝ᵥ (∑ i, Z i)) =
+      ∑ Z : Fin 4 → Fin n → F2, sgn (a ⬝ᵥ (∑ i, Z i)) * (sgn (b ⬝ᵥ (∑ i, quad (Z i))) *
+        (if ∑ i, Z i = 0 then (2 : ℝ) ^ n else 0)) := by
+    intro a b
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun Z _ => ?_
-    simp_rw [fun a => Finset.sum_comm (f := fun b Z' => ∑ x, F a b x Z')]
-    sorry
-  sorry
+    rw [← Finset.mul_sum, sum_sgn_dotProduct, Fintype.card_fin]
+    ring
+  -- the character sum over `b`
+  have hsb : ∀ a : Fin n → F2,
+      ∑ b : Fin n × Fin n → F2, ∑ Z : Fin 4 → Fin n → F2, sgn (a ⬝ᵥ (∑ i, Z i)) *
+        (sgn (b ⬝ᵥ (∑ i, quad (Z i))) * (if ∑ i, Z i = 0 then (2 : ℝ) ^ n else 0)) =
+      ∑ Z : Fin 4 → Fin n → F2, sgn (a ⬝ᵥ (∑ i, Z i)) *
+        ((if ∑ i, quad (Z i) = 0 then (2 : ℝ) ^ (n * n) else 0) *
+          (if ∑ i, Z i = 0 then (2 : ℝ) ^ n else 0)) := by
+    intro a
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun Z _ => ?_
+    rw [← Finset.mul_sum, ← Finset.sum_mul, sum_sgn_dotProduct, Fintype.card_prod,
+      Fintype.card_fin]
+  -- the character sum over `a`
+  have hsa : ∑ a : Fin n → F2, ∑ Z : Fin 4 → Fin n → F2, sgn (a ⬝ᵥ (∑ i, Z i)) *
+        ((if ∑ i, quad (Z i) = 0 then (2 : ℝ) ^ (n * n) else 0) *
+          (if ∑ i, Z i = 0 then (2 : ℝ) ^ n else 0)) =
+      ∑ Z : Fin 4 → Fin n → F2,
+        if GoodQuad Z then (2 : ℝ) ^ n * (2 ^ (n * n) * 2 ^ n) else 0 := by
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun Z _ => ?_
+    rw [← Finset.sum_mul, sum_sgn_dotProduct, Fintype.card_fin]
+    unfold GoodQuad
+    split_ifs <;> simp_all
+  have hcard := card_goodQuad_add n
+  have hcard' : ((univ.filter (GoodQuad (n := n))).card : ℝ) = 3 * 4 ^ n - 2 * 2 ^ n := by
+    have : ((univ.filter (GoodQuad (n := n))).card : ℝ) + 2 * 2 ^ n = 3 * 4 ^ n := by
+      exact_mod_cast hcard
+    linarith
+  have h4 : (4 : ℝ) ^ n = ((2 : ℝ) ^ n) ^ 2 := by
+    rw [← pow_mul, mul_comm, pow_mul]; norm_num
+  have h2n : (2 : ℝ) ^ (2 * n) = ((2 : ℝ) ^ n) ^ 2 := by
+    rw [← pow_mul, mul_comm]
+  rw [avgCollision]
+  simp_rw [hx4, ← Finset.mul_sum, hsx, hsb]
+  rw [hsa, Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul,
+    hcard', h4, h2n]
+  have ht : (0 : ℝ) < 2 ^ n := by positivity
+  have hs : (0 : ℝ) < 2 ^ (n * n) := by positivity
+  field_simp
+  ring
 
 end IQP

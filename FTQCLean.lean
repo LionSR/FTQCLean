@@ -496,6 +496,7 @@ import FTQCLean.FT.HilbertMeasGadgets
 import FTQCLean.FT.HilbertShorEC
 import FTQCLean.FT.HilbertShorECGadget
 import FTQCLean.FT.HilbertVerifiedPrep
+import FTQCLean.FT.IQPCollision
 import FTQCLean.FT.KempeRegevUngerDeWolf
 import FTQCLean.FT.KnillPostselection
 import FTQCLean.FT.LatticeSurgery
