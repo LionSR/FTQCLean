@@ -233,7 +233,7 @@ theorem exists_two_pow_div_le_of_linear {κ : ℝ} (hκ : 0 ≤ κ) :
           rw [mul_pow, div_pow]; field_simp
       _ ≤ ((n : ℝ) + 1 - m) ^ m / ((m.factorial : ℝ) * 2 ^ m) := by
           have hR1' : (0 : ℝ) ≤ ((R : ℝ) - 1) * m := mul_nonneg hR1 hmr.le
-          apply div_le_div₀ (by positivity) (pow_le_pow_left₀ hR1' hge m)
+          apply div_le_div₀ (pow_nonneg (hR1'.trans hge) m) (pow_le_pow_left₀ hR1' hge m)
             (by positivity)
           exact mul_le_mul_of_nonneg_right hfac (by positivity)
       _ = ((n : ℝ) + 1 - m) ^ m / (m.factorial : ℝ) / 2 ^ m := by rw [div_div]

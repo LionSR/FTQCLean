@@ -105,7 +105,7 @@ theorem levelReducesE [DecidablePred ecSel]
     (C : Circ Out) {m : ℕ} (hm : 2 ≤ m) (hC : C.frag.WellFormed) {q : ℝ} (hq : 0 ≤ q) :
     LevelReduces I ((gadgets (data ec ecTrack)).selModelE C m ecSel (acc ec ecTrack) ecAcc)
       (pauliModel C) q (((m + 1) * (gadgets (data ec ecTrack)).exRecBound).choose 3 * q ^ 3) := by
-  haveI : DecidablePred (certificatePE ec ecTrack ecSel ecAcc core hacc0 hec).ecSel :=
+  let : DecidablePred (certificatePE ec ecTrack ecSel ecAcc core hacc0 hec).ecSel :=
     ‹DecidablePred ecSel›
   exact (certificatePE ec ecTrack ecSel ecAcc core hacc0 hec).levelReduces_selModelE hm
     (three_le_card_prep ec ecTrack) hsizeE hC hq
