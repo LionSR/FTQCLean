@@ -28,9 +28,9 @@ and `(m₂/n_B, δ₂)`-right expanding, which are LTZ's hypotheses.
 
 **Statement.** Every `Z`-error `e` with `(1 + 3 max(Δ₁, Δ₂)) |e| ≤ min(m₁, m₂)` is corrected:
 the decoder clears the syndrome, and its output differs from `e` by a `Z`-stabilizer. With
-`m_i = γ_i n_i` this is LTZ's bound up to the factor `1 + 3Δ` in place of `3 (1 + Δ_B)` (our bound
-is weaker in the constant only through `max(Δ₁, Δ₂)`, which is `Δ_B` when `H₁ = H₂`; and it is
-stronger since `1 + 3Δ_B ≤ 3 + 3Δ_B`).
+`m_i = γ_i n_i` and LTZ's convention `Δ_A ≤ Δ_B` (LTZ, §2), `max(Δ₁, Δ₂) = Δ_B`, and LTZ's
+condition `|e| < w₀`, that is `3 (1 + Δ_B) |e| < min(γ_A n_A, γ_B n_B)`, implies ours, so LTZ's
+Theorem 1 is the case `H₁ = H₂`.
 
 **Proof** (LTZ, Appendices A–B). An error of weight at most `min(m₁, m₂)` with nonzero syndrome
 is replaced by a minimum-weight representative `e'` of its coset (same syndrome). The projection

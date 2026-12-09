@@ -22,7 +22,8 @@ to `γᵀ e` on the ancilla (`CSSCode.homCNOT_ofX_inl`). The hypothesis of
 read-out ancilla `Z`-logical (`HorizontalHyperedges.ppmMap_transpose_mulVec_mem`). Hence the
 `X`-type fault distance of reading out `Z̄'_{t,b}` (horizontal gadget) or
 `∑_{b ∈ F s} Z̄'_{t,b}` (grid gadget) is `min(d, d_X)`
-(`HorizontalHyperedges.xFaultDist_ancillaZ_eq_min`, `HorizontalHyperedges.xFaultDist_gridAncillaZ_eq_min`).
+(`HorizontalHyperedges.xFaultDist_ancillaZ_eq_min`,
+`HorizontalHyperedges.xFaultDist_gridAncillaZ_eq_min`).
 
 **Scope restriction (one read-out logical, `X` faults):** the count is for one read-out ancilla
 logical and for `X` faults, as in `HomMeasFault.xFaultDist_eq_min`; the lower bound of `d_X` in
@@ -65,6 +66,7 @@ theorem ppmMap_transpose_mulVec_mem {s : (nA × nB) ⊕ (rA × rB) → F2}
   rw [dotProduct_comm]
   exact LinearCode.mem_dual.1 hz _ hmem
 
+omit [DecidableEq τ] in
 /-- **`X`-type fault distance of the horizontal gadget** (arXiv:2407.18490, Theorem
 `theorem:horizontal_PPMs_FT`, `X` part, through arXiv:2610.10731, Prop. `prop:fd`): reading out
 `Z̄'_{t,b}` after the homomorphic CNOT `ppmMap`, the least weight of an undetected harmful set of
@@ -87,6 +89,7 @@ theorem gridAncillaZ_mem (t : τ) (s : σ) :
   · exact 𝓔.ancillaZ_mem hA B t b
   · exact Submodule.zero_mem _
 
+omit [DecidableEq τ] in
 /-- **`X`-type fault distance of a grid Pauli product measurement** (arXiv:2407.18490, Alg.
 `alg:HGP_grid_PPMs`, step 5, `X` part, through arXiv:2610.10731, Prop. `prop:fd`): reading out
 `∑_{b ∈ F s} Z̄'_{t,b}` after the homomorphic CNOT `ppmMap`, the least weight of an undetected

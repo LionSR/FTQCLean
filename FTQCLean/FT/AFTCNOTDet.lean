@@ -812,18 +812,18 @@ theorem fwd_cX (hCSS : C.HZ * C.HXᵀ = 0) (d : C.xSector.Det) :
         rw [ite_eq_right_iff]
         rintro ⟨ha, hb⟩
         have := ha.2 h.symm
-        simp [hb, hp] at this
+        rw [← hb, hp] at this; cases this
       · simp [h]
     · rw [cX_final, ite_eq_right_iff]
       rintro ⟨ha, ht, hb⟩
       have := ha.2 ht
-      simp [hb, hp] at this
+      rw [← hb, hp] at this; cases this
   · by_cases h : d.1.val = 0
     · simp only [blockFlat, h, ↓reduceIte, EX_mul_apply]
       rw [ite_eq_right_iff]
       rintro ⟨ha, hb⟩
-      have := ha.1 h
-      simp [hb, hp] at this
+      have := ha.1 (by omega)
+      rw [← hb, hp] at this; cases this
     · simp [blockFlat, h]
 
 /-- **The stabilizer carried by a `Z`-sector detector**: the `Z`-type stabilizer `Z^{h_k}` of
@@ -860,18 +860,18 @@ theorem fwd_cZ (hCSS : C.HX * C.HZᵀ = 0) (d : C.zSector.Det) :
         rw [ite_eq_right_iff]
         rintro ⟨ha, hb⟩
         have := ha.2 h.symm
-        simp [hb, hp] at this
+        rw [← hb, hp] at this; cases this
       · simp [h]
     · rw [cZ_final, ite_eq_right_iff]
       rintro ⟨ha, ht, hb⟩
       have := ha.2 ht
-      simp [hb, hp] at this
+      rw [← hb, hp] at this; cases this
   · by_cases h : d.1.val = 0
     · simp only [blockFlat, h, ↓reduceIte, EZ_mul_apply]
       rw [ite_eq_right_iff]
       rintro ⟨ha, hb⟩
-      have := ha.1 h
-      simp [hb, hp] at this
+      have := ha.1 (by omega)
+      rw [← hb, hp] at this; cases this
     · simp [blockFlat, h]
 
 /-- **The detectors of a transversal CNOT circuit on a CSS code are deterministic** (Zhou et al.,
