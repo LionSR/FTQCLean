@@ -245,18 +245,96 @@ def acceptMass (μ : O × Bool → ℝ) : ℝ := ∑ x, μ (x, true)
 quant-ph/0504218v3, §8.3, Bayes' rule). -/
 noncomputable def condAccept (μ : O × Bool → ℝ) (x : O) : ℝ := μ (x, true) / acceptMass μ
 
-/-- The rejected mass is at most the total variation distance to a distribution that always
-accepts. -/
-theorem sum_reject_le {μ e : O × Bool → ℝ} (hμ : IsProbDist μ) (he : ∀ x, e (x, false) = 0) :
+/-- A sum over outcomes with a flag splits into the accepted and the rejected part. -/
+theorem sum_flag (f : O × Bool → ℝ) : ∑ y, f y = ∑ x, f (x, true) + ∑ x, f (x, false) := by
+  rw [Fintype.sum_prod_type, ← sum_add_distrib]
+  exact sum_congr rfl fun x _ => Fintype.sum_bool _
+
+variable {μ e : O × Bool → ℝ}
+
+/-- The accepted and the rejected mass add to one. -/
+theorem acceptMass_add_reject (hμ : IsProbDist μ) : acceptMass μ + ∑ x, μ (x, false) = 1 := by
+  rw [acceptMass, ← sum_flag, hμ.sum_eq_one]
+
+/-- **The rejected mass is at most the total variation distance** to a distribution that always
+accepts (Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §8.3: the probability of rejection is
+bounded by the probability of a fault). -/
+theorem sum_reject_le (hμ : IsProbDist μ) (he : IsProbDist e) (hef : ∀ x, e (x, false) = 0) :
     ∑ x, μ (x, false) ≤ totalVariationDistance μ e := by
-  have hsum : ∑ y : O × Bool, |μ y - e y| = ∑ x, |μ (x, true) - e (x, true)| +
-      ∑ x, |μ (x, false) - e (x, false)| := by
-    rw [Fintype.sum_prod_type]
-    simp [add_comm]
   have hrej : ∑ x, |μ (x, false) - e (x, false)| = ∑ x, μ (x, false) := by
     refine sum_congr rfl fun x _ => ?_
-    rw [he x, sub_zero, abs_of_nonneg (hμ.nonneg _)]
-  sorry
+    rw [hef x, sub_zero, abs_of_nonneg (hμ.nonneg _)]
+  have he1 : ∑ x, e (x, true) = 1 := by
+    have := sum_flag e
+    simp only [hef, sum_const_zero, add_zero] at this
+    rw [← this, he.sum_eq_one]
+  have hacc : ∑ x, μ (x, false) ≤ ∑ x, |μ (x, true) - e (x, true)| := by
+    have h1 := acceptMass_add_reject hμ
+    rw [acceptMass] at h1
+    calc ∑ x, μ (x, false) = |∑ x, (μ (x, true) - e (x, true))| := by
+          rw [sum_sub_distrib, he1]
+          rw [abs_of_nonpos (by linarith)]
+          linarith
+      _ ≤ ∑ x, |μ (x, true) - e (x, true)| := abs_sum_le_sum_abs _ _
+  rw [totalVariationDistance, sum_flag (fun y => |μ y - e y|), hrej]
+  linarith
+
+/-- **Conditioning on acceptance** (Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §8.3,
+Bayes' rule): if the ideal distribution `e` always accepts, the distribution `μ` conditioned on
+acceptance is within `d(μ, e) / P(accept)` of the accepted part of `e`. -/
+theorem totalVariationDistance_condAccept_le (hμ : IsProbDist μ) (he : IsProbDist e)
+    (hef : ∀ x, e (x, false) = 0) (hP : 0 < acceptMass μ) :
+    totalVariationDistance (condAccept μ) (fun x => e (x, true)) ≤
+      totalVariationDistance μ e / acceptMass μ := by
+  set P := acceptMass μ
+  have hP1 : P ≤ 1 := by
+    have := acceptMass_add_reject hμ
+    have : 0 ≤ ∑ x, μ (x, false) := sum_nonneg fun x _ => hμ.nonneg _
+    linarith
+  have he1 : ∑ x, e (x, true) = 1 := by
+    have := sum_flag e
+    simp only [hef, sum_const_zero, add_zero] at this
+    rw [← this, he.sum_eq_one]
+  have hpt : ∀ x, |condAccept μ x - e (x, true)| ≤
+      (|μ (x, true) - e (x, true)| + (1 - P) * e (x, true)) / P := by
+    intro x
+    rw [le_div_iff₀ hP, condAccept]
+    have : (μ (x, true) / P - e (x, true)) * P =
+        (μ (x, true) - e (x, true)) + (1 - P) * e (x, true) := by
+      field_simp
+      ring
+    calc |μ (x, true) / P - e (x, true)| * P = |(μ (x, true) / P - e (x, true)) * P| := by
+          rw [abs_mul, abs_of_pos hP]
+      _ = |(μ (x, true) - e (x, true)) + (1 - P) * e (x, true)| := by rw [this]
+      _ ≤ |μ (x, true) - e (x, true)| + |(1 - P) * e (x, true)| := abs_add_le _ _
+      _ = |μ (x, true) - e (x, true)| + (1 - P) * e (x, true) := by
+          rw [abs_of_nonneg (mul_nonneg (by linarith) (he.nonneg _))]
+  have hrej : ∑ x, |μ (x, false) - e (x, false)| = 1 - P := by
+    have h1 := acceptMass_add_reject hμ
+    rw [← show ∑ x, μ (x, false) = 1 - P by linarith]
+    refine sum_congr rfl fun x _ => ?_
+    rw [hef x, sub_zero, abs_of_nonneg (hμ.nonneg _)]
+  have hsum : ∑ x, |condAccept μ x - e (x, true)| ≤ (∑ y, |μ y - e y|) / P := by
+    refine (sum_le_sum fun x _ => hpt x).trans ?_
+    rw [← sum_div, sum_add_distrib, ← mul_sum, he1, mul_one, sum_flag (fun y => |μ y - e y|), hrej]
+  unfold totalVariationDistance
+  rw [div_div, mul_comm P 2, ← div_div]
+  exact div_le_div_of_nonneg_right hsum zero_le_two
+
+/-- **The conditional accuracy from the unconditional one**: if `μ` is within `ε < 1` of a
+distribution that always accepts, it accepts with probability at least `1 − ε`, and conditioned on
+acceptance it is within `ε / (1 − ε)` of the accepted part of that distribution
+(Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §8.3). -/
+theorem totalVariationDistance_condAccept_le_div (hμ : IsProbDist μ) (he : IsProbDist e)
+    (hef : ∀ x, e (x, false) = 0) {ε : ℝ} (hε : totalVariationDistance μ e ≤ ε) (hε1 : ε < 1) :
+    1 - ε ≤ acceptMass μ ∧
+      totalVariationDistance (condAccept μ) (fun x => e (x, true)) ≤ ε / (1 - ε) := by
+  have hrej := sum_reject_le hμ he hef
+  have h1 := acceptMass_add_reject hμ
+  have hacc : 1 - ε ≤ acceptMass μ := by linarith
+  have hP : 0 < acceptMass μ := by linarith
+  refine ⟨hacc, (totalVariationDistance_condAccept_le hμ he hef hP).trans ?_⟩
+  exact div_le_div₀ (by linarith [totalVariationDistance_nonneg μ e]) hε (by linarith) hacc
 
 end Conditional
 
