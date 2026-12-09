@@ -358,16 +358,16 @@ theorem ec_rp1 (e : Symp (gadgets data).B F2) : ∀ l p, p ≠ 0 →
 /-- **ECRP of error correction of `Q_4` without fault** (the field `ec_rp0` of `CSS.RChecks`;
 Gottesman, Definition 10.17), for every input error. -/
 theorem ec_rp0 (e : Symp (gadgets data).B F2) :
-    PassesFilter code.toStabCode.hat 0 ((gadgets data).ec.ecOut ((gadgets data).ecTrack 0) e 0) := by
+    PassesFilter code.toStabCode.hat 0
+      ((gadgets data).ec.ecOut ((gadgets data).ecTrack 0) e 0) := by
   rw [ecOut_eq]
   have h0 : ecOutI 0 0 = 0 := by
-    rw [ecOutI, synIn_zero, zero_add, Frag.flipIn_zero_zero, map_zero, ecCorr_zero,
-      Frag.outFrame_zero_zero, restrictInl_zero, add_zero, zero_add]
+    rw [ecOutI, synIn_zero, Frag.flipIn_zero_zero, map_zero, add_zero, ecCorr_zero,
+      Frag.outFrame_zero_zero, restrictInl_zero, add_zero, add_zero]
   have h := ecOutI_add e 0
   rw [h0, add_zero] at h
   refine ⟨0, by simp, ?_⟩
-  convert h using 1
-  exact add_zero _
+  exact (congrArg (· ∈ Symp.dual code.toStabCode.hat) (add_zero (ecOutI e 0))).mpr h
 
 theorem rep1_hmat_of_hammingNorm_le_one {d : Fin 15 → F2} (hd : hammingNorm d ≤ 1) :
     rep1 (hmat *ᵥ d) = d := by
@@ -400,7 +400,7 @@ theorem ec_cp0 : ∀ f, Symp.weight f ≤ 1 → ∃ g, Symp.weight g ≤ 1 ∧
   have key : (gadgets data).ec.ecOut ((gadgets data).ecTrack 0) f 0 = 0 :=
     (ecOut_eq _ _).trans (ecOutI_of_weight_le_one f hf)
   rw [key]
-  convert code.toStabCode.hat.zero_mem using 1
-  exact add_zero _
+  exact (congrArg (· ∈ code.toStabCode.hat) (add_zero (0 : Symp (Fin 15) F2))).mpr
+    code.toStabCode.hat.zero_mem
 
 end FTQCLean.Tower.Hamming.Q15
