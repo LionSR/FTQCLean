@@ -13,32 +13,42 @@ of M. B. Hastings, *Weight reduction for quantum codes*, arXiv:1611.03790, in th
 S. Evra, T. Kaufman and G. Zémor, *Decodable quantum LDPC codes beyond the `√n` distance
 barrier using high dimensional expanders*, arXiv:2004.07935 (Definition `def:product` and
 Theorem `thm:product`, source lines 990–1006): a quantum code is tensored with a classical code,
-and one of the two distances is multiplied by the classical distance. The logical count
-`k' = k l` and the equality `d_Z' = d_Z` are not formalized here.
+and one of the two distances is multiplied by the classical distance.
 
 Here the quantum code is the CSS code of a based complex `C₂ → C₁ → C₀` (`X`-checks `d₀`,
 `Z`-checks `d₁ᵀ`, `n = |C₁|`, `r_X = |C₀|`), the classical code has check matrix
 `H : 𝔽₂^{r × m}`, and the new code is the CSS code at degree `1` of `C ⊗ A` with
 `A = (𝔽₂^r → 𝔽₂^m, Hᵀ)`: qubits `(C₁ × [m]) ⊕ (C₀ × [r])`, `X`-checks on `C₀ × [m]` and
-`Z`-checks on `(C₂ × [m]) ⊕ (C₁ × [r])` (`DistanceBalancing.code`).
+`Z`-checks on `(C₂ × [m]) ⊕ (C₁ × [r])` (`DistanceBalancing.code`). The identification with
+`BasedComplex.tensor C (BasedComplex.ofMatrix Hᵀ)` (`tensor_d_zero`, `tensor_d_one_transpose`)
+gives the logical count from the Künneth formula and the check weights from those of a tensor
+product.
 
 **Local fix (E5):** the review prints the parameters as `[[nm + r_X r, kl, d_X, d_Z d]]`. The
 qubit count fixes the orientation above, and in it the logical classes that contain `x ⊗ c`
 with `c` a classical codeword are the cohomology (logical `X`) classes: the multiplied
-distance is the `X`-distance, `d_X' ≥ d_X d` (`DistanceBalancing.xDistGE_code`). As in EKZ
-(hypothesis `H₂(Y) = 0`, "no redundant rows"), the classical checks are assumed independent,
-`rank H = r`; without it the classes of `H₀(C) ⊗ H₁(A)` can have small weight. EKZ state the
-theorem for the co-complex, which exchanges the roles of `X` and `Z`. Recorded in
+distance is the `X`-distance, `d_X' ≥ d_X d`, and `d_Z' = d_Z`. In general
+`k' = kl + (r_X − rank H_X)(r − rank H)`. As in EKZ (hypothesis `H₂(Y) = 0`, "no redundant
+rows"), the classical checks are assumed independent, `rank H = r`, for the distance statements
+and for `k' = kl`; without it the classes of `H₀(C) ⊗ H₁(A)` can have small weight. EKZ state
+the theorem for the co-complex, which exchanges the roles of `X` and `Z`. Recorded in
 `docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
 
 ## Main definitions
 
 * `DistanceBalancing.checkX`, `DistanceBalancing.checkZ`, `DistanceBalancing.code`.
+* `DistanceBalancing.tensorEquiv₀`, `tensorEquiv₁`, `tensorEquiv₂`: the cells of `C ⊗ A` in
+  degrees `0`, `1`, `2`.
 
 ## Main statements
 
 * `DistanceBalancing.card_qubits`: `nm + r_X r` qubits.
+* `DistanceBalancing.numLogical_code`: `k' = kl + (r_X − rank H_X)(r − rank H)`;
+  `numLogical_code_of_rank`: `k' = kl` for independent classical checks.
 * `DistanceBalancing.xDistGE_code`, `DistanceBalancing.le_xDistance_code`: `d_X' ≥ d_X d`.
+* `DistanceBalancing.zDistGE_code`, `zDistance_code_le`, `zDistance_code`: `d_Z' = d_Z`.
+* `DistanceBalancing.rowWeightLe_checkX`, `rowWeightLe_checkZ`, `colWeightLe_checkX`,
+  `colWeightLe_checkZ`: check weights bounded by sums of those of the two codes.
 -/
 
 open Finset Matrix Module
@@ -687,7 +697,8 @@ theorem tensor_d_one_transpose :
     rw [BasedComplex.tensorBlock_succ_left]
     change (C.d 1 ⊗ₖ (1 : Matrix M M F2)) (i', j') (i, j) =
       checkZ C H (Sum.inl (i, j)) (Sum.inl (i', j'))
-    simp [checkZ, Matrix.kroneckerMap_apply, Matrix.one_apply]
+    simp only [Nat.reduceAdd, kroneckerMap_apply, Matrix.one_apply, mul_ite, mul_one, mul_zero,
+      checkZ, of_apply, Sum.elim_inl]
     split_ifs with h1 h2 h2 <;> first | rfl | exact absurd h1.symm h2 | exact absurd h2.symm h1
   | 2, 0, 0, 1 =>
     rcases p with ⟨i, j⟩
@@ -702,7 +713,8 @@ theorem tensor_d_one_transpose :
     rw [BasedComplex.tensorBlock_succ_right]
     change ((1 : Matrix (C.Cell 1) (C.Cell 1) F2) ⊗ₖ Hᵀ) (i', j') (i, j) =
       checkZ C H (Sum.inr (i, j)) (Sum.inl (i', j'))
-    simp [checkZ, Matrix.kroneckerMap_apply, Matrix.one_apply]
+    simp only [kroneckerMap_apply, Matrix.one_apply, ite_mul, one_mul, zero_mul, checkZ, of_apply,
+      Sum.elim_inr, Sum.elim_inl]
     exact if_congr eq_comm rfl rfl
   | 1, 1, 0, 1 =>
     rcases p with ⟨i, j⟩
@@ -711,7 +723,8 @@ theorem tensor_d_one_transpose :
     rw [BasedComplex.tensorBlock_succ_left]
     change (C.d 0 ⊗ₖ (1 : Matrix R R F2)) (i', j') (i, j) =
       checkZ C H (Sum.inr (i, j)) (Sum.inr (i', j'))
-    simp [checkZ, Matrix.kroneckerMap_apply, Matrix.one_apply]
+    simp only [Nat.reduceAdd, kroneckerMap_apply, Matrix.one_apply, mul_ite, mul_one, mul_zero,
+      checkZ, of_apply, Sum.elim_inr]
     split_ifs with h1 h2 h2 <;> first | rfl | exact absurd h1.symm h2 | exact absurd h2.symm h1
   | 0, 2, _, _ => exact Empty.elim p.2
   | 0, 0, _, _ => omega
@@ -794,5 +807,154 @@ theorem zDistance_code (hH : H.rank = Fintype.card R)
       (CSSCode.zDistance_eq_top_iff).1 h, zero_mul]
   | coe dZ =>
     exact CSSCode.le_zDistance_iff.2 (zDistGE_code hH (CSSCode.le_zDistance_iff.1 h.symm.le))
+
+
+/-! ### Check weights -/
+
+variable (C H) in
+theorem checkX_eq_submatrix :
+    checkX C H = ((C.tensor (BasedComplex.ofMatrix Hᵀ)).d 0).submatrix
+      (tensorEquiv₀ C H).symm (tensorEquiv₁ C H).symm := by
+  rw [tensor_d_zero]; ext; simp
+
+variable (C H) in
+theorem checkZ_eq_submatrix :
+    checkZ C H = ((C.tensor (BasedComplex.ofMatrix Hᵀ)).d 1)ᵀ.submatrix
+      (tensorEquiv₂ C H).symm (tensorEquiv₁ C H).symm := by
+  rw [tensor_d_one_transpose]; ext; simp
+
+omit [DecidableEq R] in
+variable (C H) in
+/-- The weight of the `X`-check `(c₀, a)`: the weight of the `X`-check `c₀` of the original code
+plus the number of classical checks on the bit `a`. -/
+theorem hammingNorm_row_checkX (c0 : C.Cell 0) (a : M) :
+    hammingNorm ((checkX C H).row (c0, a)) =
+      hammingNorm ((C.d 0).row c0) + hammingNorm (H.col a) := by
+  classical
+  rw [checkX_eq_submatrix]
+  change hammingNorm (((C.tensor (BasedComplex.ofMatrix Hᵀ)).d 0).row
+    ⟨Antidiag.mk 0 0 rfl, (c0, a)⟩ ∘ (tensorEquiv₁ C H).symm) = _
+  rw [hammingNorm_comp_equiv]
+  exact (BasedComplex.hammingNorm_row_tensor _ _ _ _).trans rfl
+
+variable (C H) in
+/-- The weight of the `Z`-check `(c₂, a)`: the weight of the `Z`-check `c₂` of the original
+code. -/
+theorem hammingNorm_row_checkZ_inl (c2 : C.Cell 2) (a : M) :
+    hammingNorm ((checkZ C H).row (Sum.inl (c2, a))) = hammingNorm ((C.d 1).col c2) := by
+  rw [checkZ_eq_submatrix]
+  change hammingNorm (((C.tensor (BasedComplex.ofMatrix Hᵀ)).d 1).col
+    ⟨Antidiag.mk 2 0 rfl, (c2, a)⟩ ∘ (tensorEquiv₁ C H).symm) = _
+  rw [hammingNorm_comp_equiv]
+  exact (BasedComplex.hammingNorm_col_tensor _ _ _ _).trans rfl
+
+variable (C H) in
+/-- The weight of the `Z`-check `(c₁, b)`: the number of `X`-checks of the original code on the
+qubit `c₁` plus the weight of the classical check `b`. -/
+theorem hammingNorm_row_checkZ_inr (c1 : C.Cell 1) (b : R) :
+    hammingNorm ((checkZ C H).row (Sum.inr (c1, b))) =
+      hammingNorm ((C.d 0).col c1) + hammingNorm (H.row b) := by
+  rw [checkZ_eq_submatrix]
+  change hammingNorm (((C.tensor (BasedComplex.ofMatrix Hᵀ)).d 1).col
+    ⟨Antidiag.mk 1 1 rfl, (c1, b)⟩ ∘ (tensorEquiv₁ C H).symm) = _
+  rw [hammingNorm_comp_equiv]
+  exact (BasedComplex.hammingNorm_col_tensor _ _ _ _).trans rfl
+
+omit [DecidableEq M] in
+theorem hammingNorm_ite_snd {α β : Type*} [Fintype α] [Fintype β] [DecidableEq β] (b₀ : β)
+    (f : α → F2) :
+    hammingNorm (fun p : α × β => if p.2 = b₀ then f p.1 else 0) = hammingNorm f := by
+  simp only [hammingNorm, Finset.card_filter, Fintype.sum_prod_type_right]
+  rw [Finset.sum_eq_single b₀ (fun b _ hb => by simp [hb]) (by simp)]
+  simp
+
+omit [DecidableEq M] in
+theorem hammingNorm_ite_fst {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α] (a₀ : α)
+    (f : β → F2) :
+    hammingNorm (fun p : α × β => if p.1 = a₀ then f p.2 else 0) = hammingNorm f := by
+  simp only [hammingNorm, Finset.card_filter, Fintype.sum_prod_type]
+  rw [Finset.sum_eq_single a₀ (fun b _ hb => by simp [hb]) (by simp)]
+  simp
+
+omit [Fintype R] [DecidableEq R] in
+variable (C H) in
+/-- The number of `X`-checks on the qubit `(c₁, a)`. -/
+theorem hammingNorm_col_checkX_inl (c1 : C.Cell 1) (a : M) :
+    hammingNorm ((checkX C H).col (Sum.inl (c1, a))) = hammingNorm ((C.d 0).col c1) := by
+  have : (checkX C H).col (Sum.inl (c1, a)) =
+      fun p : C.Cell 0 × M => if p.2 = a then (C.d 0).col c1 p.1 else 0 := by
+    funext p; simp [checkX, Matrix.col]
+  rw [this, hammingNorm_ite_snd]
+
+omit [Fintype R] [DecidableEq R] in
+variable (C H) in
+/-- The number of `X`-checks on the qubit `(c₀, b)`: the weight of the classical check `b`. -/
+theorem hammingNorm_col_checkX_inr (c0 : C.Cell 0) (b : R) :
+    hammingNorm ((checkX C H).col (Sum.inr (c0, b))) = hammingNorm (H.row b) := by
+  have : (checkX C H).col (Sum.inr (c0, b)) =
+      fun p : C.Cell 0 × M => if p.1 = c0 then H.row b p.2 else 0 := by
+    funext p; simp [checkX, Matrix.col, Matrix.row]
+  rw [this, hammingNorm_ite_fst]
+
+variable (C H) in
+/-- The number of `Z`-checks on the qubit `(c₁, a)`. -/
+theorem hammingNorm_col_checkZ_inl (c1 : C.Cell 1) (a : M) :
+    hammingNorm ((checkZ C H).col (Sum.inl (c1, a))) =
+      hammingNorm ((C.d 1).row c1) + hammingNorm (H.col a) := by
+  rw [checkZ_eq_submatrix]
+  change hammingNorm (((C.tensor (BasedComplex.ofMatrix Hᵀ)).d 1).row
+    ⟨Antidiag.mk 1 0 rfl, (c1, a)⟩ ∘ (tensorEquiv₂ C H).symm) = _
+  rw [hammingNorm_comp_equiv]
+  exact (BasedComplex.hammingNorm_row_tensor _ _ _ _).trans rfl
+
+variable (C H) in
+/-- The number of `Z`-checks on the qubit `(c₀, b)`. -/
+theorem hammingNorm_col_checkZ_inr (c0 : C.Cell 0) (b : R) :
+    hammingNorm ((checkZ C H).col (Sum.inr (c0, b))) = hammingNorm ((C.d 0).row c0) := by
+  rw [checkZ_eq_submatrix]
+  change hammingNorm (((C.tensor (BasedComplex.ofMatrix Hᵀ)).d 1).row
+    ⟨Antidiag.mk 0 1 rfl, (c0, b)⟩ ∘ (tensorEquiv₂ C H).symm) = _
+  rw [hammingNorm_comp_equiv]
+  have : hammingNorm (((BasedComplex.ofMatrix Hᵀ).d 1).row b) = 0 :=
+    (hammingNorm_eq_zero).2 (funext fun e => Empty.elim e)
+  exact (BasedComplex.hammingNorm_row_tensor _ _ _ _).trans (congrArg (_ + ·) this)
+
+omit [DecidableEq R] in
+/-- **The balanced code is LDPC** (Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.1, L510; EKZ,
+arXiv:2004.07935, Theorem `thm:product`): the `X`-check weights are at most `w_X + c`, where
+`w_X` bounds the `X`-check weights of the original code and `c` the number of classical checks
+on a bit. -/
+theorem rowWeightLe_checkX {wX c : ℕ} (h0 : (C.d 0).RowWeightLe wX) (hH : H.ColWeightLe c) :
+    (checkX C H).RowWeightLe (wX + c) := fun ⟨c0, a⟩ => by
+  rw [hammingNorm_row_checkX]; exact Nat.add_le_add (h0 c0) (hH a)
+
+/-- The `Z`-check weights of the balanced code are at most `max w_Z (q_X + w)`, where `w_Z`
+bounds the `Z`-check weights of the original code, `q_X` the number of its `X`-checks on a
+qubit, and `w` the weights of the classical checks. -/
+theorem rowWeightLe_checkZ {wZ qX w : ℕ} (h1 : (C.d 1).ColWeightLe wZ)
+    (h0 : (C.d 0).ColWeightLe qX) (hH : H.RowWeightLe w) :
+    (checkZ C H).RowWeightLe (max wZ (qX + w)) := fun i => by
+  rcases i with ⟨c2, a⟩ | ⟨c1, b⟩
+  · rw [hammingNorm_row_checkZ_inl]; exact (h1 c2).trans (le_max_left _ _)
+  · rw [hammingNorm_row_checkZ_inr]
+    exact (Nat.add_le_add (h0 c1) (hH b)).trans (le_max_right _ _)
+
+omit [Fintype R] [DecidableEq R] in
+/-- Every qubit of the balanced code is in at most `max q_X w` `X`-checks. -/
+theorem colWeightLe_checkX {qX w : ℕ} (h0 : (C.d 0).ColWeightLe qX) (hH : H.RowWeightLe w) :
+    (checkX C H).ColWeightLe (max qX w) := fun q => by
+  rcases q with ⟨c1, a⟩ | ⟨c0, b⟩
+  · rw [hammingNorm_col_checkX_inl]; exact (h0 c1).trans (le_max_left _ _)
+  · rw [hammingNorm_col_checkX_inr]; exact (hH b).trans (le_max_right _ _)
+
+/-- Every qubit of the balanced code is in at most `max (q_Z + c) w_X` `Z`-checks, where `q_Z`
+bounds the number of `Z`-checks of the original code on a qubit. -/
+theorem colWeightLe_checkZ {qZ wX c : ℕ} (h1 : (C.d 1).RowWeightLe qZ)
+    (h0 : (C.d 0).RowWeightLe wX) (hH : H.ColWeightLe c) :
+    (checkZ C H).ColWeightLe (max (qZ + c) wX) := fun q => by
+  rcases q with ⟨c1, a⟩ | ⟨c0, b⟩
+  · rw [hammingNorm_col_checkZ_inl]
+    exact (Nat.add_le_add (h1 c1) (hH a)).trans (le_max_left _ _)
+  · rw [hammingNorm_col_checkZ_inr]; exact (h0 c0).trans (le_max_right _ _)
 
 end DistanceBalancing

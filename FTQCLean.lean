@@ -212,6 +212,7 @@ import FTQCLean.Crypto.QKD
 import FTQCLean.Crypto.SecretSharing
 import FTQCLean.Crypto.VerifiableSharing
 import FTQCLean.FT.AFT
+import FTQCLean.FT.AFTCNOTLayer
 import FTQCLean.FT.AFTCircuit
 import FTQCLean.FT.AFTConsistency
 import FTQCLean.FT.AFTFrame
@@ -380,6 +381,7 @@ import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.ConstantOverheadCircuit
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.CyclePeierls
+import FTQCLean.FT.Counting.DKLPGadgets
 import FTQCLean.FT.Counting.OrderedFaultExpansion
 import FTQCLean.FT.Counting.Peierls
 import FTQCLean.FT.Counting.PlanarSpacetimeCode
@@ -389,6 +391,7 @@ import FTQCLean.FT.Counting.RectangleOrdering
 import FTQCLean.FT.Counting.RelativeCyclePeierls
 import FTQCLean.FT.Counting.SurfaceComputationPaths
 import FTQCLean.FT.Counting.SurfaceSeamThreshold
+import FTQCLean.FT.Counting.Toric4DLocalRule
 import FTQCLean.FT.Counting.ToricCircuitThreshold
 import FTQCLean.FT.Counting.ToricCircuitWitness
 import FTQCLean.FT.Counting.ToricDetectorCircuitWitness
@@ -738,6 +741,7 @@ import FTQCLean.FT.Tower.Reflect.Iso
 import FTQCLean.FT.Tower.Reflect.Num
 import FTQCLean.FT.Tower.Reflect.Tableau
 import FTQCLean.FT.Tower.Repetition
+import FTQCLean.FT.Tower.SigCheck
 import FTQCLean.FT.Tower.SingleFault
 import FTQCLean.FT.Tower.Steane
 import FTQCLean.FT.Tower.Steane.Cert

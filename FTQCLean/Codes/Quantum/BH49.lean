@@ -113,9 +113,10 @@ theorem bh49Full_mul_bh49Inv : bh49Full * bh49Inv = 1 := by
   decide +kernel
 
 /-- Rows of a matrix with a right inverse are linearly independent. -/
-theorem linearIndependent_row_of_mul_eq_one {ρ ι : Type*} [Fintype ρ] [Fintype ι]
+theorem linearIndependent_row_of_mul_eq_one {ρ ι : Type*} [Finite ρ] [Fintype ι]
     [DecidableEq ρ] {M : Matrix ρ ι F2} {N : Matrix ι ρ F2} (h : M * N = 1) :
     LinearIndependent F2 M.row := by
+  have := Fintype.ofFinite ρ
   rw [Fintype.linearIndependent_iff]
   intro g hg i
   have hv : g ᵥ* M = 0 := by
@@ -175,6 +176,10 @@ theorem bh49_transversalT_logical (a : Fin 1 → F2) :
 
 /-! ### The distance -/
 
+/-- Row `13` of `G` is the all-ones row. -/
+theorem bh49Row_thirteen : ∀ q : Fin 49, bh49Row 13 q = 1 := by
+  decide +kernel
+
 /-- No column of `G₀` is zero. -/
 theorem bh49G₀_col_ne_zero : ∀ i : Fin 49, ∃ r : Fin 13, bh49G₀ r i ≠ 0 := by
   decide +kernel
@@ -230,7 +235,7 @@ theorem bh49_zDistGE_five : bh49.toCSSCode.ZDistGE 5 := by
     apply hG₁
     ext a
     rw [hzS]
-    have hones : ∀ q, bh49G₁ a q = 1 := by revert a; decide +kernel
+    have hones : ∀ q, bh49G₁ a q = 1 := fun q ↦ bh49Row_thirteen q
     have : (bh49G₁ *ᵥ CSSCode.faultVec S) a = ∑ q ∈ S, (1 : F2) := by
       simp [mulVec, dotProduct, CSSCode.faultVec, Finset.sum_ite_mem, hones]
     change (bh49G₁ *ᵥ CSSCode.faultVec S) a = 0
