@@ -497,6 +497,7 @@ import FTQCLean.FT.ConstantOverheadAncillaHGP
 import FTQCLean.FT.ConstantOverheadAncillaTower
 import FTQCLean.FT.ConstantOverheadChainRun
 import FTQCLean.FT.ConstantOverheadCircuit
+import FTQCLean.FT.ConstantOverheadCircuitBoth
 import FTQCLean.FT.ConstantOverheadConditions
 import FTQCLean.FT.ConstantOverheadGate
 import FTQCLean.FT.ConstantOverheadGateChain
@@ -584,6 +585,8 @@ import FTQCLean.FT.Decoding.Greedy
 import FTQCLean.FT.Decoding.IntegerProgram
 import FTQCLean.FT.Decoding.MergedChecks
 import FTQCLean.FT.Decoding.MultiRound
+import FTQCLean.FT.Decoding.SSFWitness
+import FTQCLean.FT.Decoding.SSFWitnessRounds
 import FTQCLean.FT.Decoding.SmallSetFlipRounds
 import FTQCLean.FT.Decoding.ToricDecodingDegree
 import FTQCLean.FT.DynamicalDecoupling
