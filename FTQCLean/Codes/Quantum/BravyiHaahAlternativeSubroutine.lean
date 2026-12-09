@@ -122,6 +122,7 @@ omit [DecidableEq ι] in
 theorem exists_transversalSignedT_eq_diagonal (sgn : ι → Bool) :
     ∃ d : (ι → F2) → ℂ, Clifford.transversalSignedT sgn = diagonal d ∧
       ∀ y, star (d y) * d y = 1 := by
+  classical
   obtain ⟨d, hd⟩ : ∃ d : (ι → F2) → ℂ, Clifford.transversalSignedT sgn = diagonal d :=
     ⟨_, Clifford.transversalSignedT_eq_diagonal sgn⟩
   refine ⟨d, hd, fun y => ?_⟩
@@ -147,7 +148,8 @@ theorem altKraus_mulVec_ofZ [DecidableEq κ] (T : TriorthogonalMatrix κ σ ι) 
   have hg : T.gState = fun y => if y ∈ T.toCSSCode.C_Z.dual then 1 else 0 := by
     funext y; rw [gState_apply]
   have hB := T.toCSSCode.syndromeCorrection_mulVec hdu w e
-  rw [altKraus, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hd, hB, hu, hg,
+  rw [altKraus, Matrix.mul_assoc (T.toCSSCode.projX * _), ← Matrix.mulVec_mulVec,
+    ← Matrix.mulVec_mulVec, hd, hB, hu, hg,
     Matrix.mulVec_smul, Matrix.mulVec_smul, diagonal_mulVec_ofZ_comm,
     CSSCode.projector_eq_projX_mul_projZ, ← Matrix.mulVec_mulVec]
   congr 2
