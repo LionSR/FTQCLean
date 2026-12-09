@@ -75,8 +75,9 @@ theorem xFaultDist_ancillaZ_eq_min (t : τ) (b : IB) :
     HomMeasFault.xFaultDist (hgpHZ A B) (CSSCode.hgp A B).C_X
         (hgpHZ (𝓔.ancillaCheck A) B) 𝓔.ppmMapᵀ (𝓔.ancillaZ hA t b) =
       min (HomMeasFault.dataDist (hgpHZ A B) (CSSCode.hgp A B).C_X)
-        (HomMeasFault.dX (hgpHZ (𝓔.ancillaCheck A) B) 𝓔.ppmMapᵀ (𝓔.ancillaZ hA t b)) :=
-  HomMeasFault.xFaultDist_eq_min _ _ _ _ _ fun _ hs =>
+        (HomMeasFault.dX (hgpHZ (𝓔.ancillaCheck A) B) 𝓔.ppmMapᵀ (𝓔.ancillaZ hA t b)) := by
+  classical
+  exact HomMeasFault.xFaultDist_eq_min _ _ _ _ _ fun _ hs =>
     𝓔.ppmMap_transpose_mulVec_mem B hs (𝓔.ancillaZ_mem hA B t b)
 
 variable {σ : Type*} (F : σ → Finset nB)
@@ -102,8 +103,9 @@ theorem xFaultDist_gridAncillaZ_eq_min (t : τ) (s : σ) :
         (hgpHZ (𝓔.ancillaCheck A) B) 𝓔.ppmMapᵀ (𝓔.gridAncillaZ hA F IB t s) =
       min (HomMeasFault.dataDist (hgpHZ A B) (CSSCode.hgp A B).C_X)
         (HomMeasFault.dX (hgpHZ (𝓔.ancillaCheck A) B) 𝓔.ppmMapᵀ
-          (𝓔.gridAncillaZ hA F IB t s)) :=
-  HomMeasFault.xFaultDist_eq_min _ _ _ _ _ fun _ hs =>
+          (𝓔.gridAncillaZ hA F IB t s)) := by
+  classical
+  exact HomMeasFault.xFaultDist_eq_min _ _ _ _ _ fun _ hs =>
     𝓔.ppmMap_transpose_mulVec_mem B hs (𝓔.gridAncillaZ_mem hA B F t s)
 
 end HorizontalHyperedges
