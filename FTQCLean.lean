@@ -1071,6 +1071,7 @@ import FTQCLean.FT.Transversal
 import FTQCLean.FT.TransversalExtras
 import FTQCLean.FT.TransversalPower
 import FTQCLean.FT.TransversalV
+import FTQCLean.FT.TriorthogonalLitinski
 import FTQCLean.FT.TriorthogonalRotations
 import FTQCLean.FT.TriorthogonalRotationsQRM15
 import FTQCLean.FT.Universality
@@ -1235,6 +1236,7 @@ import FTQCLean.Stabilizer.Frame
 import FTQCLean.Stabilizer.GF4
 import FTQCLean.Stabilizer.GHZCheckTri7
 import FTQCLean.Stabilizer.GHZControlledMeasurement
+import FTQCLean.Stabilizer.GHZDoubleCheckTFaults
 import FTQCLean.Stabilizer.GHZDoubleCheckTGate
 import FTQCLean.Stabilizer.GHZDoubleCheckTri7
 import FTQCLean.Stabilizer.GHZDoubleCheckTri7Full
