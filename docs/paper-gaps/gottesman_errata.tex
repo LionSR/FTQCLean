@@ -181,6 +181,58 @@ $q\le1/(8A)$. The lemma is proved for one-block located protocols and multi-bloc
 \leanid{PauliFrame.LocatedProtocol.nonMarkovian_levelReduction}
 (\texttt{FTQCLean/FT/Assumptions/NonMarkovianLevelReduction.lean}).
 
+\section*{Table 14.1: the rectangle size $B=492$ (L13838, L13879)}
+\paragraph{Printed.} The largest rectangle of the concatenated $7$-qubit code is the
+$R_{\pi/8}$ rectangle, with ``$B=492$ locations in total''; the overhead column of Table~14.1 is
+$B^l$: $1$, $492$, $242{,}064$, $1.2\times10^8$, $5.9\times10^{10}$, $2.9\times10^{13}$.
+\paragraph{Why it fails.} The rectangle is the checked magic state with its EC step, the
+injection and one trailing EC step. The magic-state part has $47+15+49+43+36+90=280$ locations,
+not the printed $282$ (the erratum to Section~14.5.3 above), the injection $28$ and an EC step
+$182$ (the exRec total $672=280+28+2\cdot182$), so $B=280+28+182=490$; $492$ inherits the
+miscount. The other rectangles are smaller ($371$ for the CNOT, $245$ for a preparation, $189$
+for a one-qubit gate).
+\paragraph{Corrected.} $B=490$ and the overheads $1$, $490$, $240{,}100$, $1.2\times10^8$,
+$5.8\times10^{10}$, $2.8\times10^{13}$; the maximum lengths, which do not depend on $B$, are as
+printed.
+\paragraph{Lean.} \leanid{Steane7Threshold.rectangle_totals},
+\leanid{Steane7Threshold.table_14_1_overhead_corrected}; the printed values
+\leanid{Steane7Threshold.table_14_1_overhead}, \leanid{Steane7Threshold.table_14_1_maxLength}
+(\texttt{FTQCLean/FT/Threshold/ThresholdValue.lean}).
+
+\section*{Eqs.~(14.67)--(14.68): the level-2 rates (L13976--L13978)}
+\paragraph{Printed.} Starting from $(p_{G,0},p_{\mathrm{CNOT},0})=(0,2.88\times10^{-5})$, the
+recursion (14.64) gives $p_{G,2}=1.41\times10^{-5}$ and $p_{\mathrm{CNOT},2}=5.77\times10^{-5}$.
+\paragraph{Why it fails.} These are the numerators of (14.64) evaluated at the level-1 rates
+$p_{G,1}\approx6.761\times10^{-6}$, $p_{\mathrm{CNOT},1}\approx2.874\times10^{-5}$, without the
+factors $(1-Q_2)^{-4}$ and $(1-Q_2)^{-8}$, $Q_2=38p_{G,1}+25p_{\mathrm{CNOT},1}$. With them,
+$p_{G,2}\approx1.416\times10^{-5}$ and $p_{\mathrm{CNOT},2}\approx5.812\times10^{-5}$.
+\paragraph{Corrected.} $1.415\times10^{-5}<p_{G,2}<1.416\times10^{-5}$ and
+$5.811\times10^{-5}<p_{\mathrm{CNOT},2}<5.812\times10^{-5}$. The conclusion drawn from them, that
+both rates increase from level~1 to level~2 and $(0,2.88\times10^{-5})$ lies outside the
+threshold surface, is unaffected.
+\paragraph{Lean.} \leanid{Steane7Surface.level_two_bounds},
+\leanid{Steane7Surface.level_two_numerators}, \leanid{Steane7Surface.not_inside_pseudothreshold}
+(\texttt{FTQCLean/FT/Threshold/ThresholdSurface.lean}).
+
+\section*{Section 17.3.2: classical distance of a surface-code patch (L17447)}
+\paragraph{Printed.} For the rectangular patches with two rough and two smooth boundaries used in
+the rest of Section~17.3, ``the two classical codes comprising the surface code have very low
+distance (just 4) as classical codes''.
+\paragraph{Why it fails.} The cycle code (the kernel of the vertex checks) contains every face
+check, and a face at a rough boundary has only three edges; dually, the cocycle code contains the
+three-edge vertex check at a smooth boundary. Both codes therefore have distance at most $3$
+(exactly $3$ for patches of distance $3$, $4$, $5$ by enumeration; $2$ for the patch of
+distance~$2$). The value $4$ holds on the torus of side $L\ge4$, where every face and vertex check
+has four edges.
+\paragraph{Corrected.} For a patch with boundaries both classical codes have distance at most
+$3$; on the $L\times L$ torus with $L\ge4$ both have distance exactly $4$. The decoding argument of
+the paragraph is unaffected.
+\paragraph{Lean.} \leanid{Planar.minDist_cycleCode_le_three},
+\leanid{Planar.minDist_cocycleCode_le_three}; the torus \leanid{Toric.minDist_cycleCode},
+\leanid{Toric.minDist_cocycleCode}, and \leanid{Toric.minDist_cycleCode_three} for $L=3$
+(\texttt{FTQCLean/Codes/Quantum/SurfaceClassicalDistance.lean}). The bound $3$ is formalized,
+not the equality.
+
 \begin{thebibliography}{9}
 \bibitem{Got26}
 D.~Gottesman.

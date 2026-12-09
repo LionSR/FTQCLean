@@ -16,11 +16,6 @@ This is the book's "none of the three gates directly interacts the two data qubi
 fault model of `SwapCircuit.propagate` (a faulty SWAP may damage both of its wires) one faulty
 gate damages at most one data qubit, as the caption claims.
 
-The circuit `SwapCircuit.viaAncilla` of `FTQCLean.FT.PermutationGadgets`, `(0, 1)`, `(0, 2)`,
-`(0, 1)`, is a different circuit: it keeps the ancilla wire in every gate, so its middle gate acts
-on the state of qubit 1 (then on the ancilla wire) and on qubit 2. It is not the printed figure,
-and its failure (`SwapCircuit.viaAncilla_not_faultTolerant`) is not an erratum of the book.
-
 The same three gates on arbitrary distinct wires are `SafeSwap.safeSwap_perm` and
 `SafeSwap.safeSwap_single_fault` in `FTQCLean.FT.Assumptions.Architecture`, stated for Pauli
 errors.

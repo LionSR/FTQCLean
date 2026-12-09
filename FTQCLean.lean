@@ -460,6 +460,7 @@ import FTQCLean.FT.AharonovBenOr.ZeroLabelEncoder
 import FTQCLean.FT.AncillaFactory
 import FTQCLean.FT.Assumptions.Architecture
 import FTQCLean.FT.Assumptions.BiasGadgets
+import FTQCLean.FT.Assumptions.CoherentPauliMixture
 import FTQCLean.FT.Assumptions.EntropyFresh
 import FTQCLean.FT.Assumptions.ErrorClass
 import FTQCLean.FT.Assumptions.FrameRefinement
@@ -509,6 +510,7 @@ import FTQCLean.FT.ConstantOverheadExistence
 import FTQCLean.FT.ConstantOverheadGate
 import FTQCLean.FT.ConstantOverheadGateChain
 import FTQCLean.FT.ConstantOverheadGateHGP
+import FTQCLean.FT.ConstantOverheadGateWitness
 import FTQCLean.FT.ConstantOverheadJointNoise
 import FTQCLean.FT.ConstantOverheadMemory
 import FTQCLean.FT.ConstantOverheadMemoryFamily

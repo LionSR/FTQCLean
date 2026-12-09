@@ -42,15 +42,15 @@ acted on and never measured) and its hypothesis `h0` at level `0` (all four disc
 gates by the preparation `cssGate` of `FT/Tower/CSSGateState.lean`, `cssGate_h0_symp`); the
 probabilistic hypotheses of the tower (faults admissible on their locations, records of zero
 probability excluded, a local stochastic fault set of rate `p` with `levelRatio 1 p ≤ 1/2` and
-`√(40 p) ≤ ρ ≤ memResRate D k₀` for the rate `ρ` of the memory rule: the fault paths `Φ k`, faults `F k` and records `s k` are arbitrary
-functions of the sample, and their law `hΦ` is a hypothesis); and three identifications, stated
-as equations: the correction `γ.corr k` of the chain is `Λ k`, the ancilla residual `γ.anc k ω`
-is the residual of the tower at the fault path of `ω` in pair coordinates, and the ancilla region
-`γ.ancReg k ω` is the bad region of the unencoding gadget in both sectors (`pairRegion`). The
-rate is `√(40 p)` rather than `40 p` because a region of `m` qubits is a region of `2 m` Pauli
-coordinates (`SmallSetFlip.IsLocalStochasticSet.pairRegion`). For the chain `sympGateChain`,
-with the identifications by definition and the tower fault laws derived from one noise law, the
-run is `CSSCode.hgp_sympGateChain_outcome_tv_le_of_jointNoise`
+`√(40 p) ≤ ρ ≤ memResRate D k₀` for the rate `ρ` of the memory rule: the fault paths `Φ k`,
+faults `F k` and records `s k` are arbitrary functions of the sample, and their law `hΦ` is a
+hypothesis); and three identifications, stated as equations: the correction `γ.corr k` of the chain
+is `Λ k`, the ancilla residual `γ.anc k ω` is the residual of the tower at the fault path of `ω` in
+pair coordinates, and the ancilla region `γ.ancReg k ω` is the bad region of the unencoding gadget
+in both sectors (`pairRegion`). The rate is `√(40 p)` rather than `40 p` because a region of `m`
+qubits is a region of `2 m` Pauli coordinates (`SmallSetFlip.IsLocalStochasticSet.pairRegion`). For
+the chain `sympGateChain`, with the identifications by definition and the tower fault laws derived
+from one noise law, the run is `CSSCode.hgp_sympGateChain_outcome_tv_le_of_jointNoise`
 (`FT/ConstantOverheadJointNoise.lean`).
 
 **Scope restriction (general preparations; identifications):** for general `X k` the circuit

@@ -21,7 +21,8 @@ row of a theorem, proposition, lemma, corollary or claim was checked against the
 not the name or docstring. Definition rows were checked for the existence and shape of the
 definition only. A row marked "not audited" was not opened and its status is provisional; on the
 same date most such rows were opened against the module summaries and the cited declarations, and
-the caveat remains on four rows (L12095, L14262, L16083, Lemma 15.6).
+the last four (L12095, L14262, L16083, Lemma 15.6) were then read against the book and the Lean
+signatures, so that no row now carries the caveat.
 
 Status values: **done** (a Lean statement with no hypothesis absent from the book's statement and
 the same conclusion, or a stronger one; the declaration is named), **restricted** (a Lean
@@ -35,9 +36,10 @@ degenerate case (zero code, `K = 1`, `k = 0`) excluded by a library convention i
 restriction.
 
 Status count (recounted by script on 2026-12-09): 320 rows of the tables under
-"Chapter-by-chapter status", one status per row; **done** 269, **restricted** 32, **open** 1,
-**excluded** 18. The count splits rows on unescaped `|` only: three done rows contain escaped
-`\|` (Prop 3.9, Cor 6.5, Prop 13.4), which a naive split misreads.
+"Chapter-by-chapter status", one status per row; **done** 270, **restricted** 31, **open** 1,
+**excluded** 18. The count splits rows on unescaped `|` only: six rows contain escaped `\|`
+(Prop 3.9, L3867–3944, Cor 6.5, Prop 13.4, L12095–12237, Lemma 15.6), which a naive split
+misreads.
 
 ## Chapter-by-chapter status
 
@@ -316,7 +318,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Thm 11.5 (L9331), transversal CNOT iff CSS; it acts as logical CNOTs | **done** | `mapAut_transversalCNOT_blockPower_iff`, `map_codeSpace_transversalCNOT_iff` (`FT/PermutationGadgets.lean`), logical action in `FT/Transversal.lean` |
 | Thm 11.6 (L9359), transversal measurement of a CSS code is fault tolerant | **done** | `CSSCode.transversalZ_isFTMeas` (`FT/GeneralCode/Protocol.lean`), `transversalZ_hilbert_isMCPH` (`FT/HilbertGadgets.lean`) |
 | L9463–9535, codes with transversal `π/8` gates | **restricted** | 15-qubit instance only: transversal `R_{π/8}` is logical `R_{−π/8}` `QRM15.transversalT_mul_encoder` (`Codes/Quantum/DistillationHilbert.lean`); 3D color codes `ColorComplex3D.map_codeSpace_transversalT_of_numLogical_eq_one`. Not stated: eq. (11.38) for a general CSS code with `C₂⊥` weights `≡ 0 mod 8` and `wt(u·v) ≡ 0 mod 4` |
-| L9536–9591, transversal gates plus permutations | **done** | `StabCode.LogicalFrame.permLogical`, `Code422.permLogical_swap`, eqs. (11.39)–(11.40) `SwapCircuit.card_propagate_noFault`, `SwapCircuit.card_propagate_le` (`FT/PermutationGadgets.lean`); transversal–permutation–transversal `PauliAut.transversalCNOT_perm_X_mul_X`, `weight_blockSlice_transversalCNOT_perm`. Figure 11.2 corrected: one faulty gate of the printed one-ancilla SWAP damages both data qubits (`SwapCircuit.viaAncilla_not_faultTolerant`); two ancillas suffice (`viaTwoAncillas_faultTolerant`) |
+| L9536–9591, transversal gates plus permutations | **done** | `StabCode.LogicalFrame.permLogical`, `Code422.permLogical_swap`, eqs. (11.39)–(11.40) `SwapCircuit.card_propagate_noFault`, `SwapCircuit.card_propagate_le` (`FT/PermutationGadgets.lean`); transversal–permutation–transversal `PauliAut.transversalCNOT_perm_X_mul_X`, `weight_blockSlice_transversalCNOT_perm`. Figure 11.2 as printed (SWAPs on the wires (ancilla, 1), (1, 2), (ancilla, 2)) exchanges the data and one faulty gate damages at most one data qubit: `SwapCircuit.netPerm_figure11_2`, `figure11_2_faultTolerant`, `card_data_figure11_2_le` (`FT/SafeSwapFigure.lean`), and for Pauli errors on any wires `SafeSwap.safeSwap_single_fault` (`FT/Assumptions/Architecture.lean`). |
 | Thm 11.7 (L9598), Eastin–Knill | **done** | `EastinKnill.finite_logicalQuotient`, `not_dense_logicalAction` (`FT/EastinKnill.lean`); `K ≥ 2` (degenerate otherwise); finiteness modulo phases is stronger than discreteness |
 
 ### Chapter 12. Fault-tolerant error correction and measurement
@@ -353,7 +355,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Protocol 13.4 (L11952), encoded distillation | **restricted** | `protocol134`, `protocol134T_isPPP`, `protocol134T_isPCP` (`FT/EncodedDistillation.lean`, `FT/EncodedDistillationGadgets.lean`): Pauli-frame model; no Hilbert form (the Hilbert gadget properties take stabilizer-state targets, the protocol is postselected, and the frame model has no semantics for the teleported `T̄`) |
 | Thm 13.6 (L12015), twirling to the diagonal | **done** | `IsSpectralFamily.twirlList_eq_pinch` (`Codes/Quantum/MagicTwirl.lean`), for any commuting unitaries of finite order, not only Clifford ones |
 | Protocol 13.5 (L12113), 5-to-1 distillation of the face state | **done** | `protocol135Output`, `protocol135Output_eq`, `err5_eq_binomial` (`Codes/Quantum/Distillation.lean`) |
-| L12095–12237, other distillation procedures | **restricted** | Not audited; `Codes/Quantum/Distillation.lean`, `Codes/Quantum/MagicFactories.lean` |
+| L12095–12237, other distillation procedures | **restricted** | §13.5.3 around Protocol 13.5: `R` and its eigenvalues (13.31)–(13.32) `MagicTwirl.rGate_eq_book`, `rGate_eq_spectral`, `rGate_conj_sigmaX`, `rGate_conj_sigmaZ`, `rGate_conj_sigmaY`; (13.33) `faceState`, `projRPlus`; (13.34)–(13.37) `FaceDistillation.trace_piKronecker_faceState_mul_toMatrix`, `projector_cyclic`, `hsign_stabElt`, `trace_piKronecker_faceState_mul_projector`, `trace_perfect_mul_projector`; (13.41) in density-matrix form `decode_faceState` (`Codes/Quantum/MagicTwirl.lean`, `Distillation.lean`); (13.42) and the remark after it, for every set `K` of wrong inputs, `trace_signedFace_mul_projector`, `trace_signedFace_mul_projector_eq_zero_iff` (zero iff `\|K\| ∈ {1, 4}`, `Codes/Quantum/FaceDistillationErrors.lean`); the `O(p²)` output `tendsto_err5_div_sq`. Missing: the Hilbert-space statement that `R^{⊗5}` commutes with `Π₅` and is the logical `R` with `φ = 0` (eqs. (13.38)–(13.40)); the library has the stabilizer invariance only up to signs (`FiveQubit513.omega_closed`) and obtains (13.41) by direct computation |
 
 ### Chapter 14. The threshold theorem
 
@@ -394,7 +396,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Thm 15.1 (L14121), Solovay–Kitaev | **restricted** | `solovayKitaev_su2`, `solovayKitaev_cliffordT` (`FT/SolovayKitaev.lean`): `D = 2` only; the recursion for `SU(D)` needs balanced commutators (`HasBalancedCommutators`), proved only for `D = 2` |
 | Thm 15.2 (L14140), `O(log 1/δ)` Clifford+`T` synthesis in `polylog(1/δ)` time | **open** | Only the matching lower bound of the remark after it, `IsNet.log_inv_le` (`FT/SolovayKitaev/LowerBound.lean`); exact synthesis over `ℤ[1/√2, i]` is not formalized |
 | Prop 15.3 (L14180), nearest-neighbour circuits | **done** | `NearestNeighbor.length_compile_le`, `locations_compile_le` (`FT/Assumptions/Architecture.lean`): on a line, `O(nT)`, better than the printed `O(n³T)` |
-| L14262–14355, architecture of a local fault-tolerant computer; effect on the threshold | **restricted** | Not audited; `FT/Assumptions/LocalArchitecture.lean`, `SelfSimilarLayout.lean` |
+| L14262–14355, architecture of a local fault-tolerant computer; effect on the threshold | **restricted** | Triangles for the safe SWAP: none on a line or a square grid, two offset lines have them (`Geometry.not_hasTriangle_line`, `not_hasTriangle_grid`, `hasTriangle_strip`, `FT/Assumptions/Architecture.lean`); routes of bounded length, `LocalFrame.Layout.strip_length_route`, `grid_length_route_le`; thresholds on two lines and in two dimensions `Layout.strip_toleratesRate_localTower`, `grid_toleratesRate_localTower` (`FT/Assumptions/LocalArchitecture.lean`); the self-similar layout of Figures 15.2–15.3 `SelfSimilar.strip_toleratesRate_selfSimilar`, `grid_toleratesRate_selfSimilar`, `stripHome_mem_region` (`SelfSimilarLayout.lean`); one line with a distance-5 code `LineSpread.toleratesRate_lineTower`, `maj_eq_of_spread`, and distance 3 failing `exists_single_fault_maj_ne` (`SpreadGadgets.lean`). Restriction: the Pauli-frame model, and the level reductions of the simulations are hypotheses of every threshold statement. The numerical thresholds of §15.2.3 are quoted from other work and are not claims |
 | L14356–14644, replacing measurement and classical processing by quantum circuits | **restricted** | §15.3.1: repetition-code classical fault tolerance `ClassicalFT.ft_run`, `decode_run_enc`, Figure 15.4 `ClassicalFT.recompute`, threshold `ClassicalFT.prob_fail_le` (`FT/MeasurementFree/Classical*.lean`); Figure 15.5 for the 7-qubit code, ECRP and ECCP at `t = 1` `mfEC_isFTEC`, and its level reduction `mfProtocol_levelReduces` (`FT/MeasurementFree/SteaneEC.lean`, `LevelReduction.lean`). §15.3.2: no feedback in the Steane tower `tower_run_v_congr`, level-by-level magic-state encoding `accumulated_le` (`FT/Tower/DelayedMeasurement.lean`). Restriction: the measurement-free threshold is for the 7-qubit code and the slow-measurement threshold for the CSS (Clifford) circuit class; "there is still a threshold" for a general protocol, and the error correction while waiting for injection outcomes, are not stated |
 | Thm 15.4 (L14730), without fresh ancillas the state becomes maximally mixed | **done** | `sum_norm_diag_evolve_sub_le` (`FT/UpperBounds.lean`), `log_sub_entropy_evolve_le`, `relEntropy_maxMixed_evolve_le` (`FT/Assumptions/EntropyFresh.lean`), Hilbert–Schmidt form in `FT/Assumptions/FreshAncilla.lean` |
 | L14789–14863, other error models (non-unital noise, cooling) | **done** | Every non-unital qubit channel contracts to a unique non-maximally-mixed fixed point `IsPosTP.isContraction`, `nonUnital_relax` (`FT/Assumptions/NonUnitalQubit.lean`); algorithmic cooling `NonUnital.marg0_compress`, `tendsto_iterate_coolBias`; dephasing `NonUnital.dephasing_no_reset` (`FT/Assumptions/NonUnitalCooling.lean`); the threshold claims as a reduction to the fresh-ancilla threshold, `WaitingAncillas.diamondNorm_sem_wait_sub_target_le`, `waitError_le`, `sem_stored_eq`, `numPreps_le_length` (`FT/Assumptions/WaitingAncillas.lean`) |
@@ -406,10 +408,10 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Def 15.1 (L15508), fault-path operators of composed fault paths | **restricted** | `BitTower.tbadSet`, `BitTower.tcbad` (`FT/Tower/CoherentTruncated.lean`): bit circuits and the repetition code only; `Ω₁` is the book's set of bad truncated exRecs found by Procedure 14.1 / Lemma 14.5 (`DagExRec.Wiring.bad`), `Ω_l` the iterate. Statements attached to the definition: the level map is confined (`exists_confined_tbadSet`), an empty top-level set gives the ideal outcome (`outcome_eq_of_tcbad_eq_empty`), and it is contained in the untruncated version `BitTower.cbad` of `FT/Tower/Coherent.lean` (`tbadSet_subset_ubadSet`, `tcbad_subset_cbad`), so the bounds proved there for `cbad` bound it |
 | Def 15.2 (L15537), non-Markovian error model | **restricted** | `NonMarkovianModel.Model` (`FT/Assumptions/NonMarkovianModel.lean`): the bath is finite-dimensional |
 | Thm 15.5 (L15566), non-Markovian threshold | **restricted** | `NonMarkovianLevel.norm_bad_le_tower`, `exists_level_tower_lt` (`FT/Assumptions/NonMarkovianLevelReduction.lean`): the per-level reduction is a hypothesis (`hstep`), discharged for one level of a one-block circuit (`exists_strip_threshold`); unconditional only for repetition-code bit circuits (`CoherentTower.statDist_tower_le`, `FT/Tower/Coherent.lean`) |
-| Lemma 15.6 (L15573), fault-path expansion | **restricted** | `sum_limitW`, `sum_subset_limitW`, `norm_limitW_le`, `isLocallyBounded_limitW`, `Model.tendsto_faultPathExpansion` (`FT/Assumptions/NonMarkovianLimit.lean`): the limit `δ → 0` exists and satisfies (15.39)–(15.42) for continuous Hamiltonians and a finite-dimensional bath (not audited beyond the module summary) |
+| Lemma 15.6 (L15573), fault-path expansion | **restricted** | `sum_limitW`, `sum_subset_limitW`, `norm_limitW_le`, `isLocallyBounded_limitW`, `Model.tendsto_faultPathExpansion` (`FT/Assumptions/NonMarkovianLimit.lean`): the limit `δ → 0` exists and satisfies (15.39)–(15.42) for continuous Hamiltonians and a finite-dimensional bath. Checked against the signature of `Model.tendsto_faultPathExpansion`: a `1`-local model (`IsLocal 1`) as in the book; extra hypotheses: the Hamiltonian terms are continuous in time, the bath is finite-dimensional; the bound is `∏_{L ∈ Ω} m_L η` in the operator norm, `m_L` the number of (time step, qubit) pairs of `L`, which is `(m p)^{\|Ω\|}` for one-step locations on at most `m` qubits; "ideal outside `Ω`" is `sum_subset_limitW`, `limitW_congr` |
 | Lemma 15.7 (L15755), level reduction for non-Markovian noise | **restricted** | `StripCoherent.norm_sum_superset_bad_le`, `PauliFrame.LocatedProtocol.nonMarkovian_levelReduction`; one-block located protocols and multi-block bit circuits. Correction: eq. (15.72) fails with truncation (`NonMarkovianLevel.badness_not_local`); the repaired rate has an extra factor `ρ(1 + 2ρ) ≤ 5` |
 | Claim 15.8 (L15866), inclusion–exclusion for `V_{C,Ξ}` | **done** | `AmplitudeRep.sum_inter_eq_alternating`, `AmplitudeRep.sum_inter_eq_sum_powerset_sdiff` (`FT/Assumptions/NonMarkovianInclusionExclusion.lean`): identity (15.74) for weights in any additive group; the bound it feeds is `AmplitudeRep.hasRep_indicator`, `AmplitudeRep.norm_sum_smul_le` |
-| L16083–16189, effect of coherent errors on the threshold | **restricted** | Not audited; `FT/Assumptions/NonMarkovian.lean` |
+| L16083–16189, effect of coherent errors on the threshold | **done** | Eq. (15.105) `NonMarkovianThreshold.nmThreshold_one`; the sign average as a stochastic error `Coherent.average_rotation`, with a random axis `Coherent.sum_average_rotation`, and "any Pauli channel" `Coherent.exists_average_rotation_eq` (`FT/Assumptions/CoherentPauliMixture.lean`); eqs. (15.106)–(15.108) `NonMarkovianThreshold.two_sin_sq_lt_of_abs_lt`; Pauli twirling to a Pauli channel `Coherent.twirl_rotation` (`FT/Assumptions/NonMarkovian.lean`). The ratios of the two bounds are arithmetic on the displayed formulas, and the rest of the section is heuristic; the restriction of Theorem 15.5 itself is in its row |
 | L16190–16286, error models not covered | **excluded** | Discussion of open problems |
 
 ### Chapter 16. Other topics in fault tolerance
@@ -441,7 +443,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Subroutine 17.5 (L17156), grow tree | **done** | `Binary/BlossomAlgorithm.lean`, part of `Blossom.algorithm_correct` |
 | Alg 17.6 (L17174), Edmonds' algorithm | **done** | `Blossom.algorithm_correct` (`Binary/BlossomTermination.lean`): termination, reachability of a terminal state, maximum weight with a dual certificate; `Edmonds.isMaxWeight_of_slack` |
 | L17213–17348, robust syndrome decoding | **done** | Spacetime matching of repeated toric measurements (`ToricSpacetime*.lean`), the time boundaries and the crossing failure (`TimeBoundary.detector_eq_chainBoundary`, `Codes/Quantum/ToricTimeBoundary.lean`), the likelihood weights of eqs. (17.11)–(17.13) (`ToricDefects.lean`) |
-| L17358–17600, transversal gates, creation and measurement of logical qubits, lattice surgery | **done** | Transversal Hadamard with the diagonal shift (`ToricDefects.lean`, §17.3.1); preparation by measuring the checks `CSSPrep.translate_of_mem`, torus specializations, `Toric.prepare_zero_any_pairing` (`Codes/Quantum/SurfacePreparation.lean`); destructive measurement, with the printed classical distance `4` corrected to `3` at a rough boundary (`minDist_cycleCode_le_three`, `Codes/Quantum/SurfaceClassicalDistance.lean`); merge and split (`FT/LatticeSurgery*.lean`, `Codes/Quantum/SurfaceSeam*.lean`) |
+| L17358–17600, transversal gates, creation and measurement of logical qubits, lattice surgery | **done** | Transversal Hadamard with the diagonal shift (`ToricDefects.lean`, §17.3.1); preparation by measuring the checks `CSSPrep.translate_of_mem`, torus specializations, `Toric.prepare_zero_any_pairing` (`Codes/Quantum/SurfacePreparation.lean`); destructive measurement, with the printed classical distance `4` corrected to at most `3` (a weight-3 boundary check) (`minDist_cycleCode_le_three`, `Codes/Quantum/SurfaceClassicalDistance.lean`); merge and split (`FT/LatticeSurgery*.lean`, `Codes/Quantum/SurfaceSeam*.lean`) |
 | Protocol 17.7 (L17812), magic states by patch growth | **done** | `LatticeSurgery.protocol_17_7`, `grow_by_merge` (`FT/LatticeSurgeryXX.lean`) for steps 2 and 4, Protocol 13.3 for step 3 |
 | L17829–17885, threshold with surface codes | **restricted** | `FT/SurfaceFactory.lean`: one semantic hypothesis, `IsFactorySlot` (a successful distillation round acts as the ideal one); not re-audited |
 
@@ -472,16 +474,16 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | 12 | 11 | 9 | 0 | 0 | 2 |
 | 13 | 15 | 9 | 6 | 0 | 0 |
 | 14 | 26 | 15 | 8 | 0 | 3 |
-| 15 | 21 | 8 | 10 | 1 | 2 |
+| 15 | 21 | 9 | 9 | 1 | 2 |
 | 16 | 1 | 0 | 0 | 0 | 1 |
 | 17 | 22 | 20 | 2 | 0 | 0 |
 | 18–21 | 4 | 0 | 0 | 0 | 4 |
-| Total | 320 | 269 | 32 | 1 | 18 |
+| Total | 320 | 270 | 31 | 1 | 18 |
 
 ## Open and restricted rows
 
-Restricted rows marked "not audited" above are not repeated here. The rows below are those with
-a known restriction, other than section rows whose restriction is named in the table above.
+The rows below are those with a known restriction, other than section rows whose restriction is
+named in the table above.
 
 | Row | State |
 |---|---|
@@ -507,6 +509,7 @@ Thm 3.12 (first sentence), Prop 9.3 (all `j`), Def 9.4 (literal catastrophic cod
 (eqs. (10.28), (10.31)), Protocol 13.3 (normalization of (13.25)), Lemma 13.5 (finiteness of the
 Clifford group), §14.5.3 (280 locations), Thm 14.7 (location of the fixed point), Lemma 15.7
 (eq. (15.72)), Thm 1.1 (eqs. (1.60), (1.63), (1.65)), Prop 15.3 (constant). All except
-Prop 15.3 are now collected in the note `docs/paper-gaps/gottesman_errata.tex`. Not yet in the
-note: Figure 11.2 (one-ancilla SWAP), Table 14.1 (rectangle size `490`), eqs. (14.67)–(14.68)
-(level-2 rates), §17.3.2 (classical distance `3` at a rough boundary).
+Prop 15.3 are now collected in the note `docs/paper-gaps/gottesman_errata.tex`, together with
+Table 14.1 (rectangle size `490`), eqs. (14.67)–(14.68) (level-2 rates) and §17.3.2 (classical
+distance at most `3`, not `4`, for a patch with boundaries). Figure 11.2, listed here earlier as
+an erratum, is correct as printed (row L9536–9591).
