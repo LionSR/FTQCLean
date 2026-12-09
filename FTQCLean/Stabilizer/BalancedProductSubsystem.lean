@@ -364,20 +364,24 @@ theorem augMatrix_mulVec_rowSum (A : mA → nA → (G → F2)) (s : G)
     augMatrix A *ᵥ rowSum nA mA G z = 0 := by
   have hb := blockMatrix_mulVec_of_mem_dual A s hz
   funext i
-  have h1 : ∑ g, (LiftedExpanderBound.blockMatrix A *ᵥ fun p => z (Sum.inl (p.1, (), p.2))) (i, g) = 0 := by
+  have h1 : ∑ g, (LiftedExpanderBound.blockMatrix A *ᵥ
+      fun p => z (Sum.inl (p.1, (), p.2))) (i, g) = 0 := by
     rw [hb]
     simp only [Pi.add_apply, rt_apply, Finset.sum_add_distrib]
     rw [show ∑ x, z (Sum.inr (i, (), x * s)) = ∑ x, z (Sum.inr (i, (), x)) from
       Equiv.sum_comp (Equiv.mulRight s) (fun g => z (Sum.inr (i, (), g)))]
     exact CharTwo.add_self_eq_zero _
   rw [Pi.zero_apply, ← h1]
-  simp only [Matrix.mulVec, dotProduct, blockMatrix, augMatrix, augmentation, Matrix.of_apply,
-    rowSum_apply, Fintype.sum_prod_type, Finset.sum_mul, Finset.mul_sum]
+  have hj : ∀ j, ∑ g, ∑ h, A i j (g * h⁻¹) * z (Sum.inl (j, (), h)) =
+      augmentation (A i j) * ∑ h, z (Sum.inl (j, (), h)) := fun j => by
+    rw [Finset.sum_comm, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun h _ => ?_
+    rw [← Finset.sum_mul, sum_mul_inv_eq_augmentation]
+  simp only [Matrix.mulVec, dotProduct, LiftedExpanderBound.blockMatrix, Fintype.sum_prod_type]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ => ?_
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun h _ => ?_
-  rw [← Finset.sum_mul, sum_mul_inv_eq_augmentation]
+  rw [hj]
+  rfl
 
 /-- The constant lift of a codeword of the base Tanner code is a `Z`-logical candidate
 (arXiv:2012.09271v3, line 349: `ι` takes values in the horizontal homology). -/
@@ -422,7 +426,8 @@ theorem mem_sup_vertZ_iff (A : mA → nA → (G → F2)) {s : G}
     obtain ⟨h, hh⟩ := exists_eq_add_rt hs (fun p => z (Sum.inl (p.1, (), p.2)))
       (fun j => congrFun hrow j)
     set w : (nA × Unit × G) ⊕ (mA × Unit × G) → F2 :=
-      Sum.elim (fun q => (h + rt s h) (q.1, q.2.2)) (fun q => (LiftedExpanderBound.blockMatrix A *ᵥ h) (q.1, q.2.2))
+      Sum.elim (fun q => (h + rt s h) (q.1, q.2.2))
+        (fun q => (LiftedExpanderBound.blockMatrix A *ᵥ h) (q.1, q.2.2))
       with hw
     have hwZ : w ∈ (lp A s).C_Z := mem_C_Z_of_eq A s h rfl rfl
     have hzw : z + w ∈ vertZ A s := by
@@ -434,7 +439,7 @@ theorem mem_sup_vertZ_iff (A : mA → nA → (G → F2)) {s : G}
       rw [this]
       exact CharTwo.add_self_eq_zero _
     refine Submodule.mem_sup.2 ⟨w, hwZ, z + w, hzw, ?_⟩
-    rw [add_comm z, ← add_assoc, CharTwo.add_self_eq_zero, zero_add]
+    rw [add_comm z, ← add_assoc, f2_add_self', zero_add]
 
 /-- **The horizontal split of `LP(A, 1 + s)` for `|G|` odd** (arXiv:2012.09271v3,
 §`sec:subsystemofourthing`, lines 381–394, with the decomposition of lines 341–365): gauge
@@ -460,7 +465,7 @@ def liftedSplit (A : mA → nA → (G → F2)) {s : G} (hs : ∀ g, g ∈ Subgro
     · have hc := constLeft_mem_dual A s (augMatrix_mulVec_rowSum A s hz)
       refine (mem_sup_vertZ_iff A hs (Submodule.add_mem _ hz hc)).2 ?_
       rw [map_add, rowSum_constLeft_of_odd hodd]
-      exact CharTwo.add_self_eq_zero _
+      exact f2_add_self' _
 
 /-- **Logical qubits of the horizontal subsystem code** (arXiv:2012.09271v3, Theorem
 `thm:encodingratecircle`, lines 367–373): for `s` generating `G` and `|G|` odd it encodes exactly
@@ -490,5 +495,168 @@ theorem numLogical_liftedSplit (A : mA → nA → (G → F2)) {s : G}
       exact Submodule.zero_mem _
 
 end LiftedSplit
+
+/-! ### The Breuckmann–Eberhardt code -/
+
+section BE
+
+variable {G : Type} [Group G] [Fintype G] [DecidableEq G] {J : Type} [Fintype J] [DecidableEq J]
+variable (H : Subgroup G) [DecidablePred (· ∈ H)]
+
+/-- The horizontal split of the Breuckmann–Eberhardt code `C(X, L) ⊗_H C(C_ℓ)` for `|H|` odd
+(arXiv:2012.09271v3, §`sec:subsystemofourthing`; `liftedSplit`). -/
+noncomputable def beSplit {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2) {s : H}
+    (hs : ∀ g, g ∈ Subgroup.zpowers s) (hodd : Odd (Fintype.card H)) :
+    (beCode H t h s).HorizontalSplit :=
+  liftedSplit (tannerLift (quotEdge H t) (quotVoltage H t) h) hs hodd
+
+/-- **The horizontal subsystem balanced product code** of Breuckmann–Eberhardt
+(arXiv:2012.09271v3, §`sec:subsystemofourthing`, lines 381–394): the vertical classes of `beCode`
+are gauge qubits. -/
+noncomputable def beSubsystem {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2) {s : H}
+    (hs : ∀ g, g ∈ Subgroup.zpowers s) (hodd : Odd (Fintype.card H)) :
+    SubsystemCode ((((G ⧸ H) × J) × Unit × H) ⊕ (((G ⧸ H) × Fin r) × Unit × H)) :=
+  (beSplit H t h hs hodd).subsystem
+
+/-- **`K = dim H₁(C(X/H, L))`** (arXiv:2012.09271v3, Theorem `thm:encodingratecircle`, lines
+367–373, and Corollary `cor:distanceboundssybsystemcode`, line 441): the horizontal subsystem code
+encodes exactly as many qubits as the Tanner code of the quotient graph `X/H`. -/
+theorem numLogical_beSubsystem {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2) {s : H}
+    (hs : ∀ g, g ∈ Subgroup.zpowers s) (hodd : Odd (Fintype.card H)) :
+    (beSubsystem H t h hs hodd).numLogical =
+      finrank F2 (LinearMap.ker (tannerMatrix (quotEdge H t) h).mulVecLin) := by
+  have := numLogical_liftedSplit (tannerLift (quotEdge H t) (quotVoltage H t) h) hs hodd
+  rw [augMatrix_tannerLift] at this
+  exact this
+
+/-- **Rate of the horizontal subsystem code** (arXiv:2012.09271v3, Corollary
+`cor:distanceboundssybsystemcode`, line 441: `K ≥ (2k_L/s − 1)|X₁|/ℓ`, here with `r` checks per
+vertex): `(|J| − r) |G| ≤ K |H|`. -/
+theorem card_sub_mul_card_le_numLogical_beSubsystem {r : ℕ} (t : J → G)
+    (h : Matrix (Fin r) (J ⊕ J) F2) {s : H} (hs : ∀ g, g ∈ Subgroup.zpowers s)
+    (hodd : Odd (Fintype.card H)) :
+    (Fintype.card J - r) * Fintype.card G ≤
+      (beSubsystem H t h hs hodd).numLogical * Fintype.card H := by
+  rw [numLogical_beSubsystem]
+  set T := tannerMatrix (quotEdge H t) h
+  have h1 := LinearMap.finrank_range_add_finrank_ker T.mulVecLin
+  have h2 := Matrix.rank_le_card_height T
+  have h3 : T.rank = finrank F2 (LinearMap.range T.mulVecLin) := rfl
+  rw [Module.finrank_fintype_fun_eq_card, Fintype.card_prod] at h1
+  rw [Fintype.card_prod, Fintype.card_fin] at h2
+  rw [← card_quotient_mul_card H]
+  have h4 : Fintype.card (G ⧸ H) * (Fintype.card J - r) ≤
+      finrank F2 (LinearMap.ker T.mulVecLin) := by
+    rw [Nat.mul_sub]; omega
+  calc (Fintype.card J - r) * (Fintype.card (G ⧸ H) * Fintype.card H)
+      = Fintype.card (G ⧸ H) * (Fintype.card J - r) * Fintype.card H := by ring
+    _ ≤ _ := Nat.mul_le_mul_right _ h4
+
+/-- The horizontal subsystem code encodes at most as many qubits as `beCode`. -/
+theorem numLogical_beSubsystem_le {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2) {s : H}
+    (hs : ∀ g, g ∈ Subgroup.zpowers s) (hodd : Odd (Fintype.card H)) :
+    (beSubsystem H t h hs hodd).numLogical ≤ (beCode H t h s).toStabCode.numLogical :=
+  (beSplit H t h hs hodd).numLogical_le
+
+/-- **A light `Z`-candidate of `beCode` is a stabilizer plus a vertical class**
+(arXiv:2012.09271v3, Theorem `thm:distho`, case 1, lines 396–414): if `s` generates `H` and the
+Cayley Tanner matrix is `(α, β)`-expanding with `β > 0`, a `Z`-logical candidate of weight below
+`min(α/2, αβ/4) |J| |G|` has zero horizontal part, so lies in `C_Z + V_Z`. No hypothesis on the
+checks of the quotient Tanner code and none on the parity of `|H|`. -/
+theorem mem_sup_vertZ_beCode_of_lt {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2)
+    {s : H} (hs : ∀ g, g ∈ Subgroup.zpowers s) {α β : ℝ} (hβ : 0 < β)
+    (hexp : IsExpanding (tannerMatrix (cayleyEdge t) h) α β)
+    {z : (((G ⧸ H) × J) × Unit × H) ⊕ (((G ⧸ H) × Fin r) × Unit × H) → F2}
+    (hz : z ∈ (beCode H t h s).C_X.dual)
+    (hw : hammingNorm z < ⌈min (α / 2) (α * β / 4) * (Fintype.card J * Fintype.card G)⌉₊) :
+    z ∈ (beCode H t h s).C_Z ⊔ vertZ (tannerLift (quotEdge H t) (quotVoltage H t) h) s := by
+  by_contra hn
+  have hrow : rowSum _ _ _ z ≠ 0 := fun h0 =>
+    hn ((mem_sup_vertZ_iff (tannerLift (quotEdge H t) (quotVoltage H t) h) hs hz).2 h0)
+  obtain ⟨e, he⟩ := Function.ne_iff.1 hrow
+  have h1 := le_hammingNorm_of_horizontal H t h hs hβ hexp hz ⟨e, he⟩
+  have h2 := Nat.lt_ceil.1 hw
+  linarith
+
+/-- **Dressed `Z`-distance of the horizontal subsystem code** (arXiv:2012.09271v3, Corollary
+`cor:distanceboundssybsystemcode`, lines 435–457, bound on `D_Z`): every dressed `Z`-logical of
+weight below `⌈min(α/2, αβ/4) |J| |G|⌉` is a gauge operator. Linear in the number `|J| |G|` of
+edges of the Cayley graph; the checks of the quotient Tanner code may be dependent. -/
+theorem dressedZ_beSubsystem {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2)
+    {s : H} (hs : ∀ g, g ∈ Subgroup.zpowers s) (hodd : Odd (Fintype.card H)) {α β : ℝ}
+    (hβ : 0 < β) (hexp : IsExpanding (tannerMatrix (cayleyEdge t) h) α β) :
+    ∀ z ∈ (((beCode H t h s).C_X ⊔ (beSplit H t h hs hodd).VX) ⊓
+        ((beCode H t h s).C_Z ⊔ (beSplit H t h hs hodd).VZ).dual).dual,
+      hammingNorm z < ⌈min (α / 2) (α * β / 4) * (Fintype.card J * Fintype.card G)⌉₊ →
+        z ∈ (beCode H t h s).C_Z ⊔ (beSplit H t h hs hodd).VZ :=
+  (beSplit H t h hs hodd).dressedZ fun _ hz hw => mem_sup_vertZ_beCode_of_lt H t h hs hβ hexp hz hw
+
+/-- `X`-distance of `beCode` from the Panteleev–Kalachev bound (`le_distance_beCode`). -/
+theorem xDistGE_beCode {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2)
+    {s : H} (hs : ∀ g, g ∈ Subgroup.zpowers s) {α β : ℝ} {w : ℕ} (hα : 0 < α) (hβ : 0 < β)
+    (hrow : (tannerMatrix (cayleyEdge t) h).RowWeightLe w)
+    (hcol : (tannerMatrix (cayleyEdge t) h).ColWeightLe w)
+    (hexp : IsExpanding (tannerMatrix (cayleyEdge t) h) α β)
+    (hexpT : IsExpanding (tannerMatrix (cayleyEdge t) h)ᵀ α β) :
+    (beCode H t h s).XDistGE
+      ⌈min (min (α / 2) (α * β / 4)) (α * min β 1 / (4 * w)) * Fintype.card H⌉₊ := by
+  refine CSSCode.le_xDistance_iff.1 ((le_distance_beCode H t h hs hα hβ hrow hcol hexp
+    hexpT).trans ?_)
+  rw [CSSCode.distance_toStabCode]
+  exact min_le_left _ _
+
+/-- **Dressed `X`-distance of the horizontal subsystem code** (arXiv:2012.09271v3, Corollary
+`cor:distanceboundssybsystemcode`, bound on `D_X`, from Theorem `thm:distco`): every dressed
+`X`-logical of weight below `⌈γ |H|⌉`, `γ = min(α/2, αβ/4, α min(β, 1)/(4w))`, is a gauge
+operator. -/
+theorem dressedX_beSubsystem {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2)
+    {s : H} (hs : ∀ g, g ∈ Subgroup.zpowers s) (hodd : Odd (Fintype.card H)) {α β : ℝ} {w : ℕ}
+    (hα : 0 < α) (hβ : 0 < β)
+    (hrow : (tannerMatrix (cayleyEdge t) h).RowWeightLe w)
+    (hcol : (tannerMatrix (cayleyEdge t) h).ColWeightLe w)
+    (hexp : IsExpanding (tannerMatrix (cayleyEdge t) h) α β)
+    (hexpT : IsExpanding (tannerMatrix (cayleyEdge t) h)ᵀ α β) :
+    ∀ x ∈ (((beCode H t h s).C_Z ⊔ (beSplit H t h hs hodd).VZ) ⊓
+        ((beCode H t h s).C_X ⊔ (beSplit H t h hs hodd).VX).dual).dual,
+      hammingNorm x < ⌈min (min (α / 2) (α * β / 4)) (α * min β 1 / (4 * w)) * Fintype.card H⌉₊ →
+        x ∈ (beCode H t h s).C_X ⊔ (beSplit H t h hs hodd).VX :=
+  (beSplit H t h hs hodd).dressedX_of_xDistGE
+    (xDistGE_beCode H t h hs hα hβ hrow hcol hexp hexpT)
+
+/-- **Parameters of the horizontal subsystem balanced product code** (arXiv:2012.09271v3,
+Corollary `cor:distanceboundssybsystemcode`, lines 435–457; review §4.4, L584–585). For `s`
+generating `H` with `|H|` odd, a Cayley Tanner matrix with row and column weights at most `w`,
+`(α, β)`-expanding together with its transpose (`α, β > 0`): the subsystem code has
+`(|J| + r)|G|` qubits, `K = dim ker T(X/H)` with `(|J| − r)|G| ≤ K |H| ≤ (|J| + r)|G|`, and dressed
+distance at least `min(⌈γ |H|⌉, ⌈min(α/2, αβ/4) |J| |G|⌉)`. No hypothesis on the checks of the
+quotient Tanner code. -/
+theorem parameters_beSubsystem {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2)
+    {s : H} (hs : ∀ g, g ∈ Subgroup.zpowers s) (hodd : Odd (Fintype.card H)) {α β : ℝ} {w : ℕ}
+    (hα : 0 < α) (hβ : 0 < β)
+    (hrow : (tannerMatrix (cayleyEdge t) h).RowWeightLe w)
+    (hcol : (tannerMatrix (cayleyEdge t) h).ColWeightLe w)
+    (hexp : IsExpanding (tannerMatrix (cayleyEdge t) h) α β)
+    (hexpT : IsExpanding (tannerMatrix (cayleyEdge t) h)ᵀ α β) :
+    Fintype.card ((((G ⧸ H) × J) × Unit × H) ⊕ (((G ⧸ H) × Fin r) × Unit × H)) =
+        (Fintype.card J + r) * Fintype.card G ∧
+      (beSubsystem H t h hs hodd).numLogical =
+        finrank F2 (LinearMap.ker (tannerMatrix (quotEdge H t) h).mulVecLin) ∧
+      (Fintype.card J - r) * Fintype.card G ≤
+        (beSubsystem H t h hs hodd).numLogical * Fintype.card H ∧
+      (beSubsystem H t h hs hodd).numLogical * Fintype.card H ≤
+        (Fintype.card J + r) * Fintype.card G ∧
+      ((min ⌈min (min (α / 2) (α * β / 4)) (α * min β 1 / (4 * w)) * Fintype.card H⌉₊
+          ⌈min (α / 2) (α * β / 4) * (Fintype.card J * Fintype.card G)⌉₊ : ℕ) : ℕ∞) ≤
+        (beSubsystem H t h hs hodd).dressedDistance := by
+  refine ⟨card_qubits_beCode H, numLogical_beSubsystem H t h hs hodd,
+    card_sub_mul_card_le_numLogical_beSubsystem H t h hs hodd,
+    (Nat.mul_le_mul_right _ (numLogical_beSubsystem_le H t h hs hodd)).trans
+      (numLogical_beCode_mul_card_le H t h hs), ?_⟩
+  refine SubsystemCode.le_dressedDistance_iff.2 ((beSplit H t h hs hodd).dressedDistGE ?_ ?_)
+  · exact fun x hx hw => Submodule.mem_sup_left
+      (xDistGE_beCode H t h hs hα hβ hrow hcol hexp hexpT x hx hw)
+  · exact fun z hz hw => mem_sup_vertZ_beCode_of_lt H t h hs hβ hexp hz hw
+
+end BE
 
 end BalancedProductCodes

@@ -114,7 +114,8 @@ theorem balancedCX_eq_sup_avoid :
   congr 2
   ext S
   simp only [balancedSets, coe_filter, mem_univ, true_and, Set.mem_ofPred_eq, Set.mem_union]
-  by_cases h : (0 : Fin (2 + 4)) ∈ S <;> simp [h] <;> omega
+  by_cases h : (0 : Fin (2 + 4)) ∈ S <;> simp [h]
+  omega
 
 /-- Every coordinate but `x_1` of `diag(1, 1, M) v` is a linear form avoiding `x_1`. -/
 theorem qrmBlock_coord_mem_avoidRM (M : Matrix (Fin 4) (Fin 4) (ZMod 2)) (i : Fin (2 + 4))
