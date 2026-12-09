@@ -216,7 +216,9 @@ def ec_corr(fl):
     sb = syn(str_at(EC, fl, 60))
     b0, b1 = cls(str_at(EC, fl, 75)), cls(str_at(EC, fl, 90))
     cx = rep1(sa) ^ (REPC[b0] if b0 == b1 else 0)
-    cz = rep1(sb) ^ (REPC[a0] if a0 == a1 else 0)
+    # a Z error of A reaches the data before B reads its syndrome: when the checks of A agree,
+    # their class corrects it and B corrects only the rest of the syndrome
+    cz = rep1(sb ^ (a0 % 16)) ^ REPC[a0] if a0 == a1 else rep1(sb)
     return cx, cz
 
 
