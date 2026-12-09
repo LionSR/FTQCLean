@@ -491,6 +491,38 @@ of `Hamming.exists_level_of_cssData`; the fragment sizes are proved from the ins
 every `r`; for `Q_4` alone, one level, `RTableauCert0` is instantiated from kernel checks and
 `CSS.RChecks` from the kernel sweeps of the single faults, `Hamming.Q15.singleFault`).
 
+## Unencoding a block (U15 of the constant-overhead coverage, partial)
+
+`FT/Tower/Unencode*.lean` decodes the level-`n` blocks of designated output qubits of a compiled
+circuit to physical qubits, level by level from the top (Gottesman arXiv:1310.2984v3 §6; FGL
+arXiv:1808.03821 Lemma 5; AGP quant-ph/0504218, decoding to the physical level). It adds to the
+core and changes nothing in it.
+
+- `Unencode.lean`: `Frag.glue` (a fragment followed by one whose input qubits are identified with
+  qubits of the first, `Frag.glueMap`), `Frag.par` (copies on disjoint qubits), the level-`n` block
+  of a qubit in `G.compile^[n] C` (`Gadgets.blockMap`, `blockOf`, `blockIn`; the first coordinate
+  is the top-level position). The extension `Gadgets.Unenc` (a decoding gadget for one block,
+  `frag : Frag (B ⊕ UAnc)` with output `out`) gives the unencoder `Gadgets.Unenc.unencoder n`:
+  `unencoder (n + 1)` is `G.compile^[n] U.circ` glued to `unencoder n` on its output block;
+  `prepUnenc C₀ oq n` is `G.compile^[n] C₀` followed by one unencoder per designated qubit.
+- `UnencodeBad.lean`: the bad family of a location at level `n`, `Gadgets.badTree` (`t + 1`
+  locations of its exRec with pairwise disjoint bad sets one level down, `BadFamily.compDisj`);
+  the effective fault path after `n` reductions, `Gadgets.effFaults` (iterated `FT.truncBad`, the
+  bad sets of `levelReduces_compile_of_frame`), with disjoint witnesses in `badTree`
+  (`exists_disjoint_badTree`); `enum_p (badTree n L) ≤ p a^n`, and `≤ p a^(2^n − 1)` for `t ≥ 1`,
+  `a = C(exRecBound, t + 1) p^t ≤ 1` (`Gadgets.levelRatio`). The unencoder's family `unencFam`
+  (union over levels) has enumerator `≤ 2 |U| p` for `a ≤ 1/2`, uniformly in `n`, and gives
+  `Gadgets.Unenc.unencodeGadget : CircuitMemory.UnencodeGadget` (`enumerator_bad_unencodeGadget_le`,
+  `mem_region_of_mem_effFaults`).
+- `UnencodeOutput.lean`: the logical failure probability as an event,
+  `Gadgets.prob_effFaults_nonempty_le` (`≤ |C₀| p a^(2^n − 1)`, local stochastic faults, no
+  independence); the output error `Gadgets.Unenc.outErr` (`Frag.outFrame` at the output qubits)
+  and the `residual` relative to a tracking rule; soundness `IsUnencodingSound` is a hypothesis of
+  `unencode_output_of_sound`. Open: soundness (a decoding gadget beginning with error correction, a
+  tracking rule, the frame theorem for circuits with encoded inputs, the logical half;
+  `docs/paper-gaps/gottesman_unencoding.tex`), and an instance (the Steane modules are not up to
+  date; the `[[15, 7, 3]]` tower is a register tower).
+
 ## Circuit types: one semantics, canonical middle layers
 
 The library has several circuit front ends (`CliffordCircuit` and the adaptive `StabCircuit`,

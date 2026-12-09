@@ -67,6 +67,7 @@ theorem prob_effFaults_nonempty_le {Ω : Type*} [Fintype Ω] {w : Ω → ℝ} (h
     (hF : IsLocalStochasticSet w F p) (ht : 1 ≤ t) (hc : G.levelRatio t p ≤ 1) :
     ∑ ω with (G.effFaults t n C₀ (F ω)).Nonempty, w ω ≤
       Fintype.card C₀.Loc * (p * G.levelRatio t p ^ (2 ^ n - 1)) := by
+  classical
   set 𝒮 : BadFamily (G.compile^[n] C₀).Loc := univ.biUnion (G.badTree t n C₀) with h𝒮
   calc ∑ ω with (G.effFaults t n C₀ (F ω)).Nonempty, w ω
       ≤ ∑ ω ∈ 𝒮.biUnion (fun S => univ.filter fun ω => S ⊆ F ω), w ω := by
@@ -88,8 +89,8 @@ end Gadgets
 
 /-- The marginal on the left summand of a random set with a local stochastic law is local
 stochastic with the same rate. -/
-theorem isLocalStochasticSet_preimage_inl {Ω α β : Type*} [Fintype Ω] [Fintype α]
-    [DecidableEq α] [Fintype β] [DecidableEq β] {w : Ω → ℝ} {F : Ω → Finset (α ⊕ β)} {p : ℝ}
+theorem isLocalStochasticSet_preimage_inl {Ω α β : Type*} [Fintype Ω] [DecidableEq α]
+    [DecidableEq β] {w : Ω → ℝ} {F : Ω → Finset (α ⊕ β)} {p : ℝ}
     (hF : IsLocalStochasticSet w F p) :
     IsLocalStochasticSet w (fun ω => (F ω).preimage Sum.inl Sum.inl_injective.injOn) p := by
   intro A
@@ -108,12 +109,12 @@ variable {G : Gadgets} {Out : Type} (t : ℕ) (U : G.Unenc) (C₀ : Circ Out) {O
   [DecidableEq O] (oq : O ↪ C₀.Q) (n : ℕ)
 
 /-- The qubits of preparation and unencoding at level `n`. -/
-abbrev PQ : Type := (G.compile^[n] C₀).Q ⊕ O × (U.unencoder n).Q
+abbrev PQ (X : Type) : Type := (G.compile^[n] C₀).Q ⊕ X × (U.unencoder n).Q
 
 /-- **The error at the output qubits** of preparation and unencoding with faults `F`: the Pauli
 error at the end of the fragment (`Frag.outFrame`) read at the qubit `prepUnencOut o` of every
 designated output qubit `o`. -/
-def outErr (F : (U.prepUnenc C₀ oq n).Loc → Symp (U.PQ C₀ n) F2) : Symp O F2 :=
+def outErr (F : (U.prepUnenc C₀ oq n).Loc → Symp (U.PQ C₀ n O) F2) : Symp O F2 :=
   Symp.mk (fun o => Symp.x ((U.prepUnenc C₀ oq n).outFrame 0 F) (U.prepUnencOut C₀ oq n o))
     (fun o => Symp.z ((U.prepUnenc C₀ oq n).outFrame 0 F) (U.prepUnencOut C₀ oq n o))
 
@@ -122,7 +123,8 @@ qubits that the classical processing reads from the record): with faults `F` and
 `s`, the error `outErr F`, corrected by the frame read from the noisy record `s + flip F`,
 relative to the frame of the ideal record `s`. -/
 def residual (fr : ((U.prepUnenc C₀ oq n).Loc → F2) → Symp O F2)
-    (F : (U.prepUnenc C₀ oq n).Loc → Symp (U.PQ C₀ n) F2) (s : (U.prepUnenc C₀ oq n).Loc → F2) :
+    (F : (U.prepUnenc C₀ oq n).Loc → Symp (U.PQ C₀ n O) F2)
+    (s : (U.prepUnenc C₀ oq n).Loc → F2) :
     Symp O F2 :=
   U.outErr C₀ oq n F + fr (s + (U.prepUnenc C₀ oq n).flip F) + fr s
 
@@ -132,7 +134,8 @@ theorem outErr_zero : U.outErr C₀ oq n 0 = 0 := by
     rw [add_zero, add_zero] at h2
     exact add_eq_left.mp h2.symm
   rw [outErr, h]
-  rfl
+  funext i
+  rcases i with o | o <;> simp [Symp.mk]
 
 /-- Without faults the residual vanishes. -/
 theorem residual_zero (fr : ((U.prepUnenc C₀ oq n).Loc → F2) → Symp O F2)
@@ -151,7 +154,8 @@ part, then for every ideal record `s` of positive probability the residual relat
 tracking rule `fr` vanishes at every output qubit outside the bad region of `Φ`. This is a
 property, not a theorem of the library (see the module docstring). -/
 def IsUnencodingSound (fr : ((U.prepUnenc C₀ oq n).Loc → F2) → Symp O F2) : Prop :=
-  ∀ (Φ : Finset (U.prepUnenc C₀ oq n).Loc) (F : (U.prepUnenc C₀ oq n).Loc → Symp (U.PQ C₀ n) F2),
+  ∀ (Φ : Finset (U.prepUnenc C₀ oq n).Loc)
+    (F : (U.prepUnenc C₀ oq n).Loc → Symp (U.PQ C₀ n O) F2),
     (U.prepUnenc C₀ oq n).Adm Φ F → ¬ (G.effFaults t n C₀ (U.prepFaults C₀ oq n Φ)).Nonempty →
     ∀ s, (U.prepUnenc C₀ oq n).recLaw s ≠ 0 →
       ∀ o ∉ (U.unencodeGadget t C₀ oq n).region Φ,
@@ -174,7 +178,7 @@ space `(Ω, w)`, with faults `F ω` on them, and let `t ≥ 1` and `C(A, t + 1) 
 module docstring. -/
 theorem unencode_output_of_sound {Ω : Type*} [Fintype Ω] {w : Ω → ℝ} (hw0 : ∀ ω, 0 ≤ w ω)
     {Φ : Ω → Finset (U.prepUnenc C₀ oq n).Loc}
-    {F : Ω → (U.prepUnenc C₀ oq n).Loc → Symp (U.PQ C₀ n) F2}
+    {F : Ω → (U.prepUnenc C₀ oq n).Loc → Symp (U.PQ C₀ n O) F2}
     (hadm : ∀ ω, (U.prepUnenc C₀ oq n).Adm (Φ ω) (F ω)) {p : ℝ} (hp : 0 ≤ p)
     (hΦ : IsLocalStochasticSet w Φ p) (ht : 1 ≤ t) (hc : G.levelRatio t p ≤ 1 / 2)
     {fr : ((U.prepUnenc C₀ oq n).Loc → F2) → Symp O F2}

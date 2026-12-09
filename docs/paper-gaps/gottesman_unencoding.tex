@@ -1,0 +1,102 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Unencoding a block of the concatenation tower}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\noindent\textbf{Verdict: scope restriction (unencoding semantics).} The unencoding circuit, its
+bad families, their enumerator bound uniform in the level, and the probability of the logical
+failure event are formalized. That the output error vanishes outside the bad region on the
+complement of the failure event is a hypothesis.
+
+\section{The source}
+
+Gottesman (arXiv:1310.2984v3, Section~6, lines 449--502 and the figure \texttt{fig:FTprep})
+prepares the encoded ancillas of the constant-overhead scheme by a fault-tolerant simulation in a
+concatenated code, and then decodes the concatenated code ``one level at a time'', separately for
+every physical qubit of the prepared block; the result has ``a physical error rate per physical
+qubit \dots\ bounded by some constant value'' (line 455). Fawzi, Grospellier and Leverrier
+(arXiv:1808.03821v2, Lemma~5, \texttt{lem:concat}) state the consequence: outside a failure event
+of small probability the prepared state is the ideal one up to a local stochastic error of rate
+$O(p)$, and refer to Gottesman for the proof. Neither source writes the argument out. The
+standard one (Aliferis, Gottesman, Preskill, quant-ph/0504218v3, \S5) decodes the top level
+first, by the level-$(n-1)$ simulation of a decoding gadget for one block, and recurses: the
+output qubit is wrong only if, at some level $s<n$, a location of the decoding gadget simulated
+at level $s$ is effectively faulty, of weight at most $p\,(C p^t)^{s}$ with
+$C=\binom{A}{t+1}$ and $A$ the size of an extended rectangle; the sum over $s$ is at most $2p$
+times the size of the gadget when $Cp^t\le 1/2$.
+
+\section{The statement formalized}
+
+For a family of gadgets on a block $B$ and a decoding gadget $U$ for one block
+(\leanid{Gadgets.Unenc}): the level-$n$ unencoder (\leanid{Gadgets.Unenc.unencoder}) is the
+level-$(n-1)$ simulation of $U$ followed by the level-$(n-1)$ unencoder of its output block; the
+circuit \leanid{Gadgets.Unenc.prepUnenc} is the level-$n$ compilation of a logical circuit $C_0$
+followed by one unencoder per designated output qubit. Every output qubit $o$ has its own
+locations and bad family, the union over $s<n$ of the bad families of the locations of $U$ at
+level $s$; a location is bad at level $s+1$ when $t+1$ locations of its extended rectangle have
+pairwise disjoint bad sets at level $s$ (\leanid{Gadgets.badTree}). With $|U|$ the number of
+locations of $U$, for $p\ge0$ and $\binom{A}{t+1}p^t\le 1/2$,
+\[
+  \operatorname{enum}_p(\mathrm{bad}_o)\le 2\,|U|\,p
+\]
+at every level (\leanid{Gadgets.Unenc.enumerator_bad_unencodeGadget_le}), and the effectively
+faulty locations after $s$ level reductions (the iterated truncation of the threshold proof,
+\leanid{Gadgets.effFaults}) have disjoint witnesses in these bad families
+(\leanid{Gadgets.exists_disjoint_badTree}). For $t\ge1$, under faults with a local stochastic law
+of rate $p$ and no independence assumption, the probability that some location of $C_0$ is
+effectively faulty after $n$ reductions is at most
+$|C_0|\,p\,(\binom{A}{t+1}p^t)^{2^n-1}$ (\leanid{Gadgets.prob_effFaults_nonempty_le}). These give
+the interface \leanid{CircuitMemory.UnencodeGadget} of the constant-overhead chain
+(\leanid{Gadgets.Unenc.unencodeGadget}).
+
+\section{Scope restriction: soundness of unencoding}
+
+Not proved: for faults $F$ on a fault path $\Phi$ with no location of $C_0$ effectively faulty,
+and every ideal record $s$ of positive probability, the residual output error
+$\mathrm{outErr}(F)+\mathrm{fr}(s+\mathrm{flip}(F))+\mathrm{fr}(s)$ relative to a tracking rule
+$\mathrm{fr}$ vanishes at every output qubit outside the bad region of $\Phi$
+(\leanid{Gadgets.Unenc.IsUnencodingSound}). The output theorem
+\leanid{Gadgets.Unenc.unencode_output_of_sound} takes it as a hypothesis. Its proof needs:
+\begin{enumerate}
+\item a decoding gadget that begins with error correction of its block, and a tracking rule for
+  the unencoder (neither is a field of \leanid{Gadgets.Unenc});
+\item the frame theorem of the tower for circuits whose inputs are encoded blocks rather than
+  fresh preparations, with extended rectangles that straddle the end of the preparation and the
+  boundary between consecutive levels of the unencoder; the bad families above use the extended
+  rectangles of each level of the unencoder alone, and may have to be enlarged by the leading
+  error corrections at these boundaries (the constant stays independent of $n$);
+\item the logical half: that the frame-corrected ideal output is the ideal output of $C_0$ on the
+  designated qubits, a statement about states, not frames.
+\end{enumerate}
+
+\section{Elimination}
+
+Prove the open-circuit frame theorem for \leanid{Frag.glue} of a compiled circuit and a compiled
+decoding gadget, derive \leanid{Gadgets.Unenc.IsUnencodingSound} from it for gadgets with a
+certificate and a decoding gadget beginning with error correction, and instantiate it for the
+Steane tower once its modules are rebuilt.
+
+\begin{thebibliography}{3}
+\bibitem{G14}
+D. Gottesman.
+\emph{Fault-tolerant quantum computation with constant overhead}.
+Quantum Inf. Comput. 14 (2014) 1338--1372; arXiv:1310.2984v3.
+\bibitem{FGL18}
+O. Fawzi, A. Grospellier, A. Leverrier.
+\emph{Constant overhead quantum fault-tolerance with quantum expander codes}.
+FOCS 2018; arXiv:1808.03821v2.
+\bibitem{AGP06}
+P. Aliferis, D. Gottesman, J. Preskill.
+\emph{Quantum accuracy threshold for concatenated distance-3 codes}.
+Quantum Inf. Comput. 6 (2006) 97--165; arXiv:quant-ph/0504218v3.
+\end{thebibliography}
+\end{document}
