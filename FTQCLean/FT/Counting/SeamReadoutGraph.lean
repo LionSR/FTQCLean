@@ -111,6 +111,7 @@ def Graph.ends (G : Graph M) : Lab P S O T → Vtx P S O T × Vtx P S O T
 def bd (x : Vtx P S O T) : Prop :=
   x.1 = Fin.last (T + 1) ∨ (∃ q, x.2 = .inr q) ∨ (x.1 = 0 ∧ ∃ r, x.2 = .inl (.inr r))
 
+omit [Fintype P] [Fintype O] in
 theorem Graph.ends_ne (G : Graph M) (l : Lab P S O T) : (G.ends l).1 ≠ (G.ends l).2 := by
   rcases l with ⟨i, q⟩ | ⟨i, c⟩
   · intro h
@@ -160,5 +161,98 @@ theorem card_lab : Fintype.card (Lab P S O T) =
     (T + 1) * (Fintype.card P + (Fintype.card O + Fintype.card S)) := by
   simp [Lab, Fintype.card_sum, Fintype.card_prod]
   ring
+
+/-! ### Histories as link sets -/
+
+/-- The flips of the reports of round `i` on all checks. -/
+def History.flip (h : History P S O T) (i : Fin (T + 1)) : O ⊕ S → F2 :=
+  Sum.elim (h.flipOld i) (h.flipSeam i)
+
+/-- The fault value of a history on a link. -/
+def History.val (h : History P S O T) : Lab P S O T → F2
+  | .inl (i, q) => h.data i q
+  | .inr (i, c) => h.flip i c
+
+/-- The link set of a history: its faulty links. -/
+def links (h : History P S O T) : Finset (Lab P S O T) := univ.filter fun l => h.val l ≠ 0
+
+/-- The history of a link set. -/
+def histOf (F : Finset (Lab P S O T)) : History P S O T where
+  data i q := if Sum.inl (i, q) ∈ F then 1 else 0
+  flipOld i o := if Sum.inr (i, .inl o) ∈ F then 1 else 0
+  flipSeam i r := if Sum.inr (i, .inr r) ∈ F then 1 else 0
+
+theorem links_histOf (F : Finset (Lab P S O T)) : links (histOf F) = F := by
+  ext l
+  rcases l with ⟨i, q⟩ | ⟨i, o | r⟩
+  · by_cases h : Sum.inl (i, q) ∈ F <;> simp [links, History.val, histOf, h]
+  · by_cases h : Sum.inr (i, Sum.inl o) ∈ F <;>
+      simp [links, History.val, History.flip, histOf, h]
+  · by_cases h : Sum.inr (i, Sum.inr r) ∈ F <;>
+      simp [links, History.val, History.flip, histOf, h]
+
+theorem ite_mem_links (h : History P S O T) (l : Lab P S O T) :
+    (if l ∈ links h then (1 : F2) else 0) = h.val l := by
+  rcases f2_cases (h.val l) with e | e <;> simp [links, e]
+
+omit [DecidableEq P] [DecidableEq S] [DecidableEq O] in
+theorem cost_eq_card (h : History P S O T) : h.cost = (links h).card := by
+  classical
+  rw [links, card_filter, Fintype.sum_sum_type, Fintype.sum_prod_type, Fintype.sum_prod_type]
+  simp only [History.cost, History.slice, hammingNorm, card_filter, History.val, History.flip,
+    Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, sum_add_distrib]
+  ring
+
+theorem cost_histOf (F : Finset (Lab P S O T)) : (histOf F).cost = F.card := by
+  rw [cost_eq_card, links_histOf]
+
+theorem links_quiet : links (quiet P S O T) = ∅ := by
+  ext l
+  rcases l with ⟨i, q⟩ | ⟨i, o | r⟩ <;> simp [links, History.val, History.flip, quiet]
+
+/-! ### Records and marks -/
+
+/-- The record of round `i` on all checks (the reports of `tape`, with the seam word `s`). -/
+def rep (M : Model P S O) (h : History P S O T) (s : S → F2) (i : Fin (T + 1)) : O ⊕ S → F2 :=
+  M.word (h.acc i) + h.flip i + Sum.elim 0 s
+
+theorem tape_eq_iff (h k : History P S O T) (s u : S → F2) :
+    tape M h s = tape M k u ↔ ∀ i c, rep M h s i c = rep M k u i c := by
+  constructor
+  · intro e i c
+    have hi := congrFun e i
+    simp only [tape, Prod.mk.injEq] at hi
+    rcases c with o | r
+    · simpa [rep, Model.word, History.flip] using congrFun hi.1 o
+    · have := congrFun hi.2 r
+      simp only [Pi.add_apply] at this
+      simp only [rep, Model.word, History.flip, Pi.add_apply, AddMonoidHom.coe_mk,
+        ZeroHom.coe_mk, Sum.elim_inr]
+      linear_combination this
+  · intro e
+    funext i
+    simp only [tape, Prod.mk.injEq]
+    constructor
+    · funext o
+      simpa [rep, Model.word, History.flip] using e i (.inl o)
+    · funext r
+      have := e i (.inr r)
+      simp only [rep, Model.word, History.flip, Pi.add_apply, AddMonoidHom.coe_mk,
+        ZeroHom.coe_mk, Sum.elim_inr] at this
+      simp only [Pi.add_apply]
+      linear_combination this
+
+variable (G : Graph M)
+
+omit [Fintype S] [Fintype O] in
+theorem marks_eq_sum (F : Finset (Lab P S O T)) (x : Vtx P S O T) :
+    marks G.ends F x = ∑ l, (if l ∈ F then (1 : F2) else 0) * edgeMark G.ends l x := by
+  rw [marks, Finset.sum_apply]
+  rw [← sum_filter_add_sum_filter_not univ (· ∈ F)]
+  rw [sum_ite_mem_eq]
+  simp only [filter_mem_eq_inter, univ_inter]
+  rw [← sum_filter_add_sum_filter_not univ (· ∈ F) (fun l => (if l ∈ F then (1 : F2) else 0) *
+    edgeMark G.ends l x)]
+  simp
 
 end LatticeSurgery.SeamReadout

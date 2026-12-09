@@ -63,6 +63,7 @@ theorem star_encode_dotProduct (c c' : F2 → ℂ) :
   simp only [encode, star_add, star_smul, add_dotProduct, dotProduct_add, smul_dotProduct,
     dotProduct_smul, smul_eq_mul, B.star_ket_dotProduct, show (0 : F2) ≠ 1 by decide,
     show (1 : F2) ≠ 0 by decide, ↓reduceIte, mul_zero, mul_one, add_zero, zero_add]
+  ring
 
 theorem encode_mem_codeSpace (c : F2 → ℂ) : B.encode c ∈ B.code.codeSpace :=
   Submodule.add_mem _ (Submodule.smul_mem _ _ (B.ket_mem_codeSpace 0))
