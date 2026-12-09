@@ -74,10 +74,10 @@ theorem tvDist_pushLaw_le [Fintype α] {w : Ω → ℝ} (hw0 : ∀ ω, 0 ≤ w �
     intro a
     rw [pushLaw_eq_sum, pushLaw_eq_sum, ← Finset.sum_sub_distrib, Finset.sum_filter]
     refine Finset.sum_congr rfl fun ω _ => ?_
-    split_ifs with h
-    · ring
-    · rw [not_not] at h
-      simp [ind, h]
+    by_cases h : X ω = Y ω
+    · simp [h]
+    · simp only [ne_eq, h, not_false_eq_true, ite_true, ind]
+      ring
   have habs : ∀ a, |pushLaw w X a - pushLaw w Y a| ≤
       ∑ ω with X ω ≠ Y ω, w ω * (ind X ω a + ind Y ω a) := by
     intro a
