@@ -313,6 +313,109 @@ theorem card_light_le_hammingNorm (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2
   obtain ⟨i, hi⟩ := hex v hv
   exact mem_image.2 ⟨(v, i), by simpa using hi, rfl⟩
 
+/-- **Sipser–Spielman count for the Cayley Tanner matrix** (Sipser–Spielman 1996; Panteleev–
+Kalachev, arXiv:2012.04068v2, §IV.B; Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.4, L584–585).
+Let the Cayley adjacency matrix have spectral bound `lam ≥ 0`, let every nonzero codeword of the
+local code `ker h` have weight at least `d ≥ 1`, and let `|f| ≤ α |G| |J|`. With `Δ = 2 |J|`,
+`(d - lam - α Δ² / d) |f| ≤ d (d - 1) |T f|`. -/
+theorem mul_hammingNorm_le_tannerMatrix_cayley (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2)
+    {lam : ℝ} (hlam : 0 ≤ lam) (hspec : (cayleyAdj t).IsSpectralBound lam) {d : ℕ} (hd : 0 < d)
+    (hloc : ∀ y : J ⊕ J → F2, h *ᵥ y = 0 → y ≠ 0 → d ≤ hammingNorm y) {α : ℝ} (hα : 0 ≤ α)
+    (f : G × J → F2) (hf : (hammingNorm f : ℝ) ≤ α * Fintype.card (G × J)) :
+    (d - lam - α * (2 * Fintype.card J) ^ 2 / d) * hammingNorm f ≤
+      d * (d - 1) * hammingNorm (tannerMatrix (cayleyEdge t) h *ᵥ f) := by
+  set deg : G → ℕ := fun v ↦ hammingNorm (fun k ↦ f (cayleyEdge t v k)) with hdeg
+  set S : Finset G := univ.filter fun v ↦ d ≤ deg v with hSdef
+  set L : Finset G := univ.filter fun v ↦ 0 < deg v ∧ deg v < d with hLdef
+  have hsum : ∑ v, deg v = 2 * hammingNorm f := sum_localWeight t f
+  have hsplit : ∑ v ∈ S, deg v + ∑ v ∈ Sᶜ, deg v = ∑ v, deg v := sum_add_sum_compl S deg
+  have hS : #S * d ≤ ∑ v ∈ S, deg v := by
+    have := Finset.card_nsmul_le_sum S deg d fun v hv ↦ (mem_filter.1 hv).2
+    simpa using this
+  have hbd : ∑ v ∈ S, deg v ≤ ∑ v ∈ S, #{k | cayleyOther t v k ∈ S} + ∑ v ∈ Sᶜ, deg v :=
+    sum_localWeight_le t f S
+  have hL : ∑ v ∈ Sᶜ, deg v + #L ≤ #L * d := by
+    have hsub : L ⊆ Sᶜ := fun v hv ↦ by
+      simp only [hLdef, hSdef, mem_filter, mem_univ, true_and, mem_compl] at hv ⊢
+      omega
+    rw [← Finset.sum_subset hsub fun v hv hvL ↦ by
+      simp only [hLdef, hSdef, mem_filter, mem_univ, true_and, mem_compl, not_and,
+        not_lt] at hv hvL
+      omega]
+    have := Finset.sum_le_card_nsmul L (fun v ↦ deg v + 1) d fun v hv ↦ by
+      simp only [hLdef, mem_filter, mem_univ, true_and] at hv
+      omega
+    simpa [Finset.sum_add_distrib] using this
+  have hLT : #L ≤ hammingNorm (tannerMatrix (cayleyEdge t) h *ᵥ f) :=
+    card_light_le_hammingNorm t h hloc f
+  have hmix := sum_card_within_le t hlam hspec S
+  have hn : (0 : ℝ) < Fintype.card G := by exact_mod_cast Fintype.card_pos
+  have hdR : (0 : ℝ) < d := by exact_mod_cast hd
+  rw [Fintype.card_prod, Nat.cast_mul] at hf
+  set DS := ∑ v ∈ S, deg v
+  set DC := ∑ v ∈ Sᶜ, deg v
+  set W := ∑ u ∈ S, #{k | cayleyOther t u k ∈ S}
+  have r1 : (DS : ℝ) + DC = 2 * (hammingNorm f : ℝ) := by exact_mod_cast hsplit.trans hsum
+  have r2 : (#S : ℝ) * d ≤ DS := by exact_mod_cast hS
+  have r3 : (DS : ℝ) ≤ W + DC := by exact_mod_cast hbd
+  have r4 : (DC : ℝ) + #L ≤ #L * d := by exact_mod_cast hL
+  have r5 : (#L : ℝ) ≤ hammingNorm (tannerMatrix (cayleyEdge t) h *ᵥ f) := by exact_mod_cast hLT
+  have hs0 : (0 : ℝ) ≤ #S := Nat.cast_nonneg _
+  have hJ0 : (0 : ℝ) ≤ Fintype.card J := Nat.cast_nonneg _
+  have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  have hdc0 : (0 : ℝ) ≤ DC := Nat.cast_nonneg _
+  have hl0 : (0 : ℝ) ≤ #L := Nat.cast_nonneg _
+  have hw0 : (0 : ℝ) ≤ W := Nat.cast_nonneg _
+  generalize (hammingNorm f : ℝ) = a at *
+  generalize (hammingNorm (tannerMatrix (cayleyEdge t) h *ᵥ f) : ℝ) = m at *
+  generalize (Fintype.card G : ℝ) = n at *
+  generalize (Fintype.card J : ℝ) = Jc at *
+  generalize (#S : ℝ) = s at *
+  generalize (#L : ℝ) = l at *
+  generalize (W : ℝ) = w at *
+  generalize (DS : ℝ) = ds at *
+  generalize (DC : ℝ) = dc at *
+  generalize (d : ℝ) = dd at *
+  set q : ℝ := α * (2 * Jc) ^ 2 / dd with hq
+  -- `Δ |S| ≤ q n`
+  have e1 : 2 * Jc * s ≤ q * n := by
+    rw [hq, div_mul_eq_mul_div, le_div_iff₀ hdR]
+    have : s * dd ≤ 2 * (α * (n * Jc)) := by linarith
+    nlinarith
+  have e2 : 2 * Jc * s ^ 2 / n ≤ q * s := by
+    rw [div_le_iff₀ hn]
+    nlinarith
+  have hq0 : 0 ≤ q := by positivity
+  have e3 : w ≤ (q + lam) * s := by nlinarith
+  have e4 : dd * w ≤ (q + lam) * (2 * a) := by
+    have : (q + lam) * (s * dd) ≤ (q + lam) * (2 * a) :=
+      mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+    nlinarith
+  have e5 : dd * (dd - 1) * l ≤ dd * (dd - 1) * m :=
+    mul_le_mul_of_nonneg_left r5 (by nlinarith)
+  nlinarith
+
+/-- **The Cayley Tanner matrix is small-set expanding** (Sipser–Spielman 1996; Panteleev–Kalachev,
+arXiv:2012.04068v2, §IV.B; Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.4, L584–585): under the
+hypotheses of `mul_hammingNorm_le_tannerMatrix_cayley`, the Tanner matrix `T` of the Cayley
+multigraph is `(α, β)`-expanding with `β = (d - lam - α Δ² / d) / d²`, `Δ = 2 |J|`. -/
+theorem isExpanding_tannerMatrix_cayley (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2)
+    {lam : ℝ} (hlam : 0 ≤ lam) (hspec : (cayleyAdj t).IsSpectralBound lam) {d : ℕ} (hd : 0 < d)
+    (hloc : ∀ y : J ⊕ J → F2, h *ᵥ y = 0 → y ≠ 0 → d ≤ hammingNorm y) {α : ℝ} (hα : 0 ≤ α) :
+    IsExpanding (tannerMatrix (cayleyEdge t) h) α
+      ((d - lam - α * (2 * Fintype.card J) ^ 2 / d) / d ^ 2) := by
+  intro f hf
+  have key := mul_hammingNorm_le_tannerMatrix_cayley t h hlam hspec hd hloc hα f hf
+  have hdR : (0 : ℝ) < d := by exact_mod_cast hd
+  have ha : (0 : ℝ) ≤ hammingNorm f := Nat.cast_nonneg _
+  have hm : (0 : ℝ) ≤ hammingNorm (tannerMatrix (cayleyEdge t) h *ᵥ f) := Nat.cast_nonneg _
+  set c : ℝ := d - lam - α * (2 * Fintype.card J) ^ 2 / d
+  rcases le_or_gt c 0 with hc | hc
+  · have : c / d ^ 2 ≤ 0 := div_nonpos_of_nonpos_of_nonneg hc (by positivity)
+    nlinarith
+  · rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+    nlinarith
+
 end TannerExpansion
 
 end BalancedProductCodes

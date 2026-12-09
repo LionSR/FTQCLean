@@ -327,6 +327,7 @@ theorem inG_phase_of_ne {i j : κ} (hij : i ≠ j) : InG κ (Symp.phaseMatrix (i
   simp only [Prod.swap_prod_mk, ↓reduceIte, hji] at h1 h2
   have h := ((inG_czS.mul h1).mul inG_czS).mul h2
   rw [czSMatrix, lowerM_mul, lowerM_mul, lowerM_mul] at h
+  rw [phaseMatrix_eq_lowerM]
   convert h using 2
   have e : transposeMatrix κ + (transposeMatrix κ + single (i, j) (i, i) 1 +
       single (i, i) (i, j) 1 + single (i, j) (i, j) 1) + transposeMatrix κ +
@@ -344,12 +345,41 @@ theorem move_single {b q : κ × κ} (hbq : b ≠ q) :
     (1 + single b q (1 : F2)) * ((1 + single q b 1) * single b b 1 * (1 + single b q 1)) *
       (1 + single q b 1) = single q q 1 := by
   simp only [add_mul, mul_add, one_mul, mul_one, Matrix.mul_assoc]
-  simp [single_mul_single_of_ne, hbq, hbq.symm]
-  done
+  have h1 : single b q (1 : F2) * single b b 1 = 0 := by
+    rw [single_mul_single_of_ne (h := hbq.symm)]
+  have h2 : single b q (1 : F2) * single b q 1 = 0 := by
+    rw [single_mul_single_of_ne (h := hbq.symm)]
+  have h3 : single b b (1 : F2) * single q b 1 = 0 := by
+    rw [single_mul_single_of_ne (h := hbq)]
+  simp only [h1, h2, h3, mul_zero, zero_add, add_zero]
+  have e : single b b (1 : F2) + (single q b 1 + single b b 1) +
+      (single b q 1 + (single q q 1 + single b q 1)) +
+      (single b b 1 + (single q b 1 + single b b 1)) = single q q 1 +
+      (single b b 1 + single b b 1) + (single b b 1 + single b b 1) +
+      (single q b 1 + single q b 1) + (single b q 1 + single b q 1) := by
+    abel
+  rw [e]
+  simp only [matrix_add_self, add_zero]
 
 /-- **Every single-qubit phase gate is generated.** -/
 theorem inG_phase (q : κ × κ) : InG κ (Symp.phaseMatrix q) := by
-  sorry
+  by_cases hk : ∃ i j : κ, i ≠ j
+  · obtain ⟨i, j, hij⟩ := hk
+    by_cases hq : q = (i, j)
+    · rw [hq]; exact inG_phase_of_ne hij
+    have h := inG_lowerM_conj (Ne.symm hq) (inG_lowerM_conj hq (inG_phase_of_ne hij))
+    rw [move_single (Ne.symm hq)] at h
+    exact h
+  · push Not at hk
+    have hP : transposeMatrix κ = single q q 1 := by
+      ext u v
+      have h1 : q = u := Prod.ext (hk _ _) (hk _ _)
+      have h2 : q = v := Prod.ext (hk _ _) (hk _ _)
+      have h3 : u = v.swap := Prod.ext (hk _ _) (hk _ _)
+      rw [transposeMatrix_apply, single_apply, ite_cond_eq_true _ _ (eq_true h3),
+        ite_cond_eq_true _ _ (eq_true ⟨h1, h2⟩)]
+    rw [phaseMatrix_eq_lowerM, ← hP]
+    exact inG_czS
 
 /-- **Every upper unipotent matrix of a matrix unit is generated**: conjugation of a phase gate
 by H-SWAP. -/
@@ -381,18 +411,21 @@ theorem closure_gadgetSet : Subgroup.closure (gadgetSet κ) = ⊤ := by
   rw [eq_top_iff, ← Symp.closure_gateSet (κ × κ), Subgroup.closure_le]
   rintro _ ⟨φ, hφ, rfl⟩
   rcases hφ with (⟨j, rfl⟩ | ⟨j, rfl⟩) | ⟨c, t, h, rfl⟩
-  · obtain ⟨_, hm⟩ := inG_hadamard j
-    convert hm using 1
-    apply Subtype.ext
-    exact PauliAut.symplecticMatrix_hadamard j
-  · obtain ⟨_, hm⟩ := inG_phase j
-    convert hm using 1
-    apply Subtype.ext
-    exact PauliAut.symplecticMatrix_phaseGate j
-  · obtain ⟨_, hm⟩ := inG_cnot h
-    convert hm using 1
-    apply Subtype.ext
-    exact PauliAut.symplecticMatrix_cnot c t h
+  · obtain ⟨hmem, hm⟩ := inG_hadamard j
+    have e : PauliAut.toSymplectic (PauliAut.hadamard j) = ⟨_, hmem⟩ :=
+      Subtype.ext (PauliAut.symplecticMatrix_hadamard j)
+    rw [SetLike.mem_coe, e]
+    exact hm
+  · obtain ⟨hmem, hm⟩ := inG_phase j
+    have e : PauliAut.toSymplectic (PauliAut.phaseGate j) = ⟨_, hmem⟩ :=
+      Subtype.ext (PauliAut.symplecticMatrix_phaseGate j)
+    rw [SetLike.mem_coe, e]
+    exact hm
+  · obtain ⟨hmem, hm⟩ := inG_cnot h
+    have e : PauliAut.toSymplectic (PauliAut.cnot c t h) = ⟨_, hmem⟩ :=
+      Subtype.ext (PauliAut.symplecticMatrix_cnot c t h)
+    rw [SetLike.mem_coe, e]
+    exact hm
 
 /-- The gadgets are involutions, so the gadget set is closed under inverses. -/
 theorem inv_mem_gadgetSet {g : symplecticGroup (κ × κ) F2} (hg : g ∈ gadgetSet κ) :

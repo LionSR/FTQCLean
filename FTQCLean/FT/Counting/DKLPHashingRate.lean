@@ -167,20 +167,21 @@ theorem exists_code_failure_le (RX RZ : Finset G) (t : ℕ) (P : Symp G F2 → �
         ∑ v, (if BB84.IsTypical t v then 0 else P v) +
           hammingBallCard 2 (Fintype.card G) t *
             (((2 : ℝ) ^ #RZ)⁻¹ + ((2 : ℝ) ^ #RX)⁻¹) := by
-  set c : ℝ := Fintype.card (Matrix G G F2)ˣ with hc
+  set c : ℝ := ((Fintype.card (Matrix G G F2)ˣ : ℕ) : ℝ) with hc
   have hc0 : 0 < c := by rw [hc]; exact_mod_cast Fintype.card_pos
   set κ : ℝ := ((2 : ℝ) ^ #RZ)⁻¹ + ((2 : ℝ) ^ #RX)⁻¹
-  set V : ℝ := hammingBallCard 2 (Fintype.card G) t
+  set V : ℝ := ((hammingBallCard 2 (Fintype.card G) t : ℕ) : ℝ)
   set A : ℝ := ∑ v, (if BB84.IsTypical t v then 0 else P v)
   have hsum : ∑ M : (Matrix G G F2)ˣ,
-      ∑ v, (if BB84.Decodes M RX RZ t v then 0 else P v) ≤ ∑ _M : (Matrix G G F2)ˣ, (A + V * κ) := by
+      ∑ v, (if BB84.Decodes M RX RZ t v then 0 else P v) ≤
+        ∑ _M : (Matrix G G F2)ˣ, (A + V * κ) := by
     rw [sum_comm, sum_const, card_univ, nsmul_eq_mul, ← hc]
     have hv : ∀ v, ∑ M : (Matrix G G F2)ˣ, (if BB84.Decodes M RX RZ t v then 0 else P v) ≤
         (if BB84.IsTypical t v then P v * (V * c * κ) else c * P v) := by
       intro v
       have he : ∑ M : (Matrix G G F2)ˣ, (if BB84.Decodes M RX RZ t v then 0 else P v) =
           (#{M : (Matrix G G F2)ˣ | ¬ BB84.Decodes M RX RZ t v} : ℝ) * P v := by
-        rw [← sum_filter_not, sum_const, nsmul_eq_mul]
+        rw [sum_ite, sum_const_zero, zero_add, sum_const, nsmul_eq_mul]
       rw [he]
       split_ifs with htyp
       · rw [mul_comm]
@@ -189,10 +190,11 @@ theorem exists_code_failure_le (RX RZ : Finset G) (t : ℕ) (P : Symp G F2 → �
         rw [hc]
         exact_mod_cast card_le_univ _
     calc ∑ v, ∑ M : (Matrix G G F2)ˣ, (if BB84.Decodes M RX RZ t v then 0 else P v)
-        ≤ ∑ v, (if BB84.IsTypical t v then P v * (V * c * κ) else c * P v) := sum_le_sum hv
+        ≤ ∑ v, (if BB84.IsTypical t v then P v * (V * c * κ) else c * P v) :=
+          sum_le_sum fun v _ => hv v
       _ ≤ ∑ v, (P v * (V * c * κ) + c * (if BB84.IsTypical t v then 0 else P v)) := by
           refine sum_le_sum fun v _ => ?_
-          have : 0 ≤ P v * (V * c * κ) := by positivity
+          have : 0 ≤ P v * (V * c * κ) := mul_nonneg (hP v) (by positivity)
           split_ifs <;> nlinarith [hP v]
       _ = c * (A + V * κ) := by
           rw [sum_add_distrib, ← sum_mul, hP1, ← mul_sum]
@@ -284,7 +286,6 @@ theorem css_rate {p R : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 2) (hR0 : 0 ≤ R)
     have hsq : (γ * N) ^ 2 ≤ (t + 1 - p * N) ^ 2 := pow_le_pow_left₀ hγN.le hτ.le 2
     rw [show 2 * (γ ^ 2)⁻¹ * (N : ℝ)⁻¹ = 2 * (N * 1 / (γ * N) ^ 2) by field_simp]
     gcongr
-    · nlinarith
   -- the coding term
   rw [Fintype.card_fin, hRX, hRZ]
   have hV : (hammingBallCard 2 N t : ℝ) ≤ Real.exp (N * Real.binEntropy (p + γ)) := by
@@ -341,7 +342,7 @@ theorem two_binEntropy_at_lt : 2 * Real.binEntropy (11 / 100) < Real.log 2 := by
   simp only [sum_range_succ, sum_range_zero] at a1 a2
   norm_num at a1 a2
   have l2 := Real.log_two_gt_d9
-  rw [Real.binEntropy, e1, show (1 : ℝ) - 11 / 100 = 1 - 11 / 100 from rfl]
+  rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub, Real.negMulLog, Real.negMulLog, e1]
   norm_num at a1 a2 ⊢
   linarith
 
@@ -356,7 +357,7 @@ theorem lt_two_binEntropy_at : Real.log 2 < 2 * Real.binEntropy (1101 / 10000) :
   simp only [sum_range_succ, sum_range_zero] at a1 a2
   norm_num at a1 a2
   have l2 := Real.log_two_lt_d9
-  rw [Real.binEntropy, e1]
+  rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub, Real.negMulLog, Real.negMulLog, e1]
   norm_num at a1 a2 ⊢
   linarith
 
@@ -377,6 +378,7 @@ theorem log_two_lt_two_binEntropy {p : ℝ} (hp : 1101 / 10000 ≤ p) (hp1 : p �
     ⟨by linarith, by linarith⟩ hp
   linarith [lt_two_binEntropy_at]
 
+open Classical in
 /-- **The zero of the CSS rate** (DKLP §4.6, toric.tex lines 690–692, "This rate hits zero when
 `p` has the value `p_c = .1100`"): the rate `1 - 2 H₂(p)` is positive on `[0, 0.1100]` and
 negative on `[0.1101, 1/2]`, so CSS codes of positive rate exist for every `p ≤ 0.1100`. -/
