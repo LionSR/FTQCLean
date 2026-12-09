@@ -122,26 +122,68 @@ measurement, not $n - r_Z$ per block. The identification is therefore made
 at the level the decoding bound uses: detectors, fault flips, outputs, and
 the frame logicals.
 
+\section{Correlated and gate faults}
+A family of Pauli faults on a whole time step
+(\leanid{AFT.CNOTCircuit.CorrFaults}, \texttt{FTQCLean/FT/AFTCNOTCorrFaults.lean})
+is a finite set $G$ of mechanisms, each with a fault slot, a qubit position
+$q$, and $X$ and $Z$ patterns on the blocks; the mechanism applies the
+corresponding Pauli on the qubits $(b, q)$ at the start of that slot. The
+circuit with these faults inserted has the same gates and measurements as
+the circuit without them (\leanid{AFT.LOp.SameSkel},
+\texttt{FTQCLean/FT/AFTSkeleton.lean}), so the detectors still vanish on
+every fault-free record of positive probability
+(\leanid{AFT.CNOTCircuit.CorrFaults.detOKE}); a fault configuration $e$ of
+the enlarged circuit has the record flips of the single-qubit configuration
+$\mathrm{emb}(e)$ of the original circuit
+(\leanid{AFT.CNOTCircuit.CorrFaults.simEq}). A logical configuration of
+weight $|f|$ touches at most $|f|$ qubit positions, and the distance bound
+on qubit positions (\leanid{AFT.SectorCircuit.dist_le_card_of_dataQubits})
+gives $d \le |f|$, so $t = 1$. With at most $w$ blocks in each pattern and
+at most $K$ mechanisms at a slot, position and block, the decoding graph has
+degree at most $(r + 2 + rK)\max(c, 3, 2wc)$, and SI Theorem~10 follows in
+Born-rule form (\leanid{AFT.CNOTCircuit.CorrFaults.tvDist_born_le}).
+
+The two-qubit Pauli faults of the CNOT gates
+(\leanid{AFT.CNOTCircuit.gateFaults},
+\texttt{FTQCLean/FT/AFTCNOTGateFaults.lean}) are the $15$ nontrivial
+two-qubit Paulis on every CNOT pair of every layer, placed after the layer;
+nothing acts between a layer and the next fault slot, so this is the fault
+after the gate. Here $w = 2$, $K = 8$, the threshold is
+$p_0 = \mathrm{zhouThreshold}(\max(c,3,4c), 9r+2)$
+(\leanid{AFT.CNOTCircuit.tvDist_born_le_gate}), and for the surface code
+$p_0 = (29184 e)^{-2}$, with the bound
+$|\text{faults}|/(1216 e)\,(p/p_0)^{(m+1)/2}$ for
+$0 \le p \le 1.3\cdot 10^{-10}$
+(\leanid{AFT.CNOTCircuit.surface_tvDist_born_le_gate}). The constants are
+not optimized.
+
 \section{What remains}
 \begin{enumerate}
-\item \emph{Noise model.} Faults are single-qubit $X$ and $Z$ errors at
-  every time step and pivot readout errors; faults of the two-qubit gates
-  and correlated two-qubit errors are not separate mechanisms. Checks with
-  an all-zero row have no pivot; the surface code has none.
+\item \emph{Noise model.} Faults of the CNOT gates and arbitrary Pauli
+  faults of one time step correlated across blocks at one qubit position
+  are mechanisms (section above). Measurement errors are still modelled by
+  the pivot device: a readout error of a check is an $X$ (or $Z$) error on a
+  pivot qubit before and after the measurement, because a stabilizer
+  circuit here has no operation that flips a recorded outcome. Checks with
+  an all-zero row have no pivot; the surface code has none. Faults of the
+  syndrome-extraction circuit itself (ancillas and their gates) are not
+  modelled; the checks are measured ideally.
 \item The count $|G| = n - r_Z$ of frame variables per block of the
   sector models is not proved.
 \item The staged, committed-readout form (\leanid{AFT.RecordModel.tvDist_commit_le_zhou})
   is not instantiated for the derived model of a CNOT circuit: it needs the
   truncations of the derived model at every stage.
-\item Layers with transversal or fold-transversal $H$ and $S$, and
-  adaptive circuits with feed-forward and magic-state inputs, are not
-  written as labelled stabilizer circuits.
+\item Layers with transversal or fold-transversal $H$ and $S$ (spread
+  $t = 2$), and adaptive circuits with feed-forward and magic-state inputs,
+  are not written as labelled stabilizer circuits.
 \end{enumerate}
 The declarations still carrying the restriction are
 \leanid{AFT.RecordModel} and \leanid{AFT.SectorCircuit.recordModel} as
 models in their own right; the CNOT-circuit theorems of
-\texttt{FTQCLean/FT/AFTCNOTBornTV.lean} carry the noise-model restriction
-only.
+\texttt{FTQCLean/FT/AFTCNOTBornTV.lean},
+\texttt{FTQCLean/FT/AFTCNOTCorrFaults.lean} and
+\texttt{FTQCLean/FT/AFTCNOTGateFaults.lean} carry the noise-model
+restriction only.
 
 \begin{thebibliography}{1}
 \bibitem{Z25}

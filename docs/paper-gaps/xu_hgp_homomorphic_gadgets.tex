@@ -173,10 +173,35 @@ $\mathrm{hgp}(A',B)$ (\leanid{HorizontalHyperedges.ppmMap_transpose_mulVec_mem})
 Hence the $X$-type fault distance of reading out $\bar Z'_{t,b}$ or
 $\sum_{b\in F_s}\bar Z'_{t,b}$ is $\min(d,d_X)$
 (\leanid{HorizontalHyperedges.xFaultDist_ancillaZ_eq_min},
-\leanid{HorizontalHyperedges.xFaultDist_gridAncillaZ_eq_min}). Scope
-restriction: one read-out logical and $X$ faults only; a lower bound on
-$d_X$ in terms of the code distances and the $Z$-type count for these
-gadgets are not formalized.
+\leanid{HorizontalHyperedges.xFaultDist_gridAncillaZ_eq_min}).
+
+The source's conclusion that these gadgets are fault-tolerant (the ancilla
+$\mathrm{hgp}(A',B)$ has distance at least $d$, since ``$H_2'$ is still
+full-rank'') is proved in this fault model; no correction is needed. The
+homomorphic CNOT identifies qubits with equal coordinates, so every row and
+column of the CNOT pattern has at most one nonzero entry and copies errors
+without increasing their weight in either direction
+(\leanid{HorizontalHyperedges.hammingNorm_ppmMap_transpose_mulVec_le},
+\leanid{HorizontalHyperedges.hammingNorm_ppmMap_mulVec_le}). For an
+information set $I_A$ of $\ker A$ containing the hyperedges, a vector of
+$\ker A'^{T}$ vanishes on the repetition checks and restricts to a vector of
+$\ker A^{T}$, so $d(\ker A^{T})\le d(\ker A'^{T})$
+(\leanid{HorizontalHyperedges.minDist_transpose_le_ancillaCheck}). With the
+Tillich--Z\'emor bounds this gives, for every read-out logical in the dual of
+the ancilla $X$-stabilizers,
+$d_X \ge \min(d(\ker B), d(\ker A^{T}))$ and an $X$-type fault distance at
+least $\min(d(\ker B), d(\ker A^{T}))$
+(\leanid{HomMeasFault.le_dX}, \leanid{HorizontalHyperedges.le_xFaultDist},
+\leanid{HorizontalHyperedges.le_xFaultDist_gridAncillaZ}); a $Z$-type fault
+distance at least $\min(d(\ker A), d(\ker B^{T}))$ for every $T$ containing
+the $Z$-stabilizers (\leanid{HomMeasFault.le_zFaultDist},
+\leanid{HorizontalHyperedges.le_zFaultDist}); and a combined fault distance
+at least the minimum of the four classical distances
+(\leanid{HorizontalHyperedges.le_faultDist}), which is $d=\min(d_A,d_B)$ when
+$A$ and $B$ have full rank, as in the source. Scope restriction: one
+read-out logical, and the single-round fault model of Prop.~\emph{fd}; the
+$d$ rounds of ancilla preparation, the mask step and the outcome
+bookkeeping are not modelled.
 
 \section{Merged patch: logical count and dressed distance}
 \cite[SI \S IV, Def.~Merged Patch]{X23} uses without statement that the
@@ -225,12 +250,32 @@ with perfect syndromes an $(s,c)$-local greedy decoder keeps the residual
 in the stabilizer group when every new error has weight at most $s$
 (\leanid{FTQC.MultiRound.reducedWeight_residual_eq_zero_of_isLocalGreedyDecoder}).
 
-Scope restriction (adversarial noise): the source statements
+A third instance is the small-set-flip decoder of hypergraph products of
+expanders under syndrome noise, in the adversarial form of
+\cite[\S 3.2]{FGL18}. For $(\Delta_1,\Delta_2,m_1,m_2,\delta,\delta)$-expanding
+factors with $\delta\ge 0$, a $Z$ error $e$ and a syndrome error $D$ with
+$\max(\Delta_1,\Delta_2)(|e| + (\Delta_1+\Delta_2)(\max(\Delta_1,\Delta_2)|e|
++ |D|)) \le \min(\Delta_1,\Delta_2)\min(m_1,m_2)$, the decoder leaves a residual
+$r$ equivalent modulo $Z$-stabilizers to one of weight $w$ with
+$(1-16\delta)\min(\Delta_1,\Delta_2)\,w\le 4|D|$
+(\leanid{CSSCode.exists_residual_hgp_of_le}), through the robustness bound
+$(1-8\delta)N(e)\le 2|H_Xe|$ for reduced errors with the weighted weight
+$N(e)=\Delta_1|e_V|+\Delta_2|e_C|$ (\leanid{CSSCode.robust_hgp}). The decoder
+is the one of \cite{LTZ}, without the parameter $\beta$ of \cite{FGL18};
+the constant matches \cite[Prop.~error\_qubits\_syn]{FGL18} at $\beta=0$.
+Hence one round contracts with $f(a,b)=Cb$ for any
+$C\ge 4/((1-16\delta)\min(\Delta_1,\Delta_2))$
+(\leanid{FTQC.MultiRound.isRoundContracting_ssf_hgp}), and the reduced
+weight of the residual stays at most $W$ in every round when $Cq\le W$,
+$W+p$ satisfies the size condition, data errors have weight at most $p$ and
+syndrome errors at most $q$
+(\leanid{FTQC.MultiRound.reducedWeight_residual_le_ssf_hgp}).
+
+Scope restriction (adversarial noise, $Z$ errors): the source statements
 \cite[SI \S II]{X23} are thresholds for local stochastic noise; the model is
 adversarial, with every data and syndrome error bounded in weight. The
-one-round contraction of small-set-flip decoders of expander codes under
-syndrome noise is not formalized; it enters as the hypothesis
-\leanid{FTQC.MultiRound.IsRoundContracting} or through soundness.
+small-set-flip instance is stated for $Z$ errors, read by $H_X$, with both
+expansion parameters equal to $\delta$.
 
 \section{Not formalized}
 \begin{itemize}
@@ -245,7 +290,10 @@ above is formalized; confinement alone does not make one adversarial round
 contract unless the confinement constant exceeds one, which is why the
 source uses the stochastic argument.
 \item The mask-code realization of step 4 of the GPPM algorithm, and the
-$Z$-type fault distance of the PPM gadgets.
+fault distance of the PPM gadgets over the $d$ rounds of ancilla
+preparation.
+\item The stochastic threshold of the small-set-flip decoder under
+syndrome noise for local stochastic noise \cite{FGL18}.
 \end{itemize}
 
 \section{Elimination}
@@ -259,10 +307,9 @@ proved (\leanid{HorizontalHyperedges.isInfoSet_rootSet},
 \leanid{HorizontalHyperedges.card_ancillaLogical_eq_numLogical}). The
 remaining scope restrictions are removed by formalizing the mask code with
 its vertical gadgets, the outcome bookkeeping of the transversal readout,
-and the one-round contraction of small-set-flip decoders under syndrome
-noise together with a stochastic noise model.
+and a stochastic noise model for the repeated rounds.
 
-\begin{thebibliography}{3}
+\begin{thebibliography}{5}
 \bibitem{X23}
 Q. Xu, J. P. Bonilla Ataides, C. A. Pattison, N. Raveendran, D. Bluvstein,
 J. Wurtz, B. Vasi\'c, M. D. Lukin, L. Jiang, H. Zhou,
@@ -275,5 +322,11 @@ homological product codes}, arXiv:2407.18490v1 (2024).
 \bibitem{S26}
 \emph{Single-shot magic state factories for quantum LDPC codes},
 arXiv:2610.10731v1 (2026).
+\bibitem{FGL18}
+O. Fawzi, A. Grospellier, A. Leverrier, \emph{Constant overhead quantum
+fault-tolerance with quantum expander codes}, arXiv:1808.03821 (2018).
+\bibitem{LTZ}
+A. Leverrier, J.-P. Tillich, G. Z\'emor, \emph{Quantum expander codes},
+arXiv:1504.00822 (2015).
 \end{thebibliography}
 \end{document}

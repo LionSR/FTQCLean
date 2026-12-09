@@ -124,13 +124,13 @@ theorem card_gate_le (sel oth : (F2 × F2) × (F2 × F2) → F2 × F2)
   have hcard : Fintype.card (F2 × F2 × F2) = 8 := by simp [ZMod.card]
   refine (card_le_card_of_injOn φ (t := univ) (fun _ _ => mem_univ _) ?_).trans
     (by rw [card_univ, hcard])
-  intro g₁ h₁ g₂ h₂ hφ
-  replace h₁ := (mem_filter.1 (mem_coe.1 h₁)).2
-  replace h₂ := (mem_filter.1 (mem_coe.1 h₂)).2
-  obtain ⟨⟨n₁, t₁, q₁, x₁⟩, ⟨c₁, hc₁⟩, -⟩ := g₁
-  obtain ⟨⟨n₂, t₂, q₂, x₂⟩, ⟨c₂, hc₂⟩, -⟩ := g₂
-  obtain ⟨hu₁, rfl, hb₁⟩ := h₁
-  obtain ⟨hu₂, rfl, hb₂⟩ := h₂
+  rintro ⟨⟨n₁, t₁, q₁, x₁⟩, hg₁⟩ h₁ ⟨⟨n₂, t₂, q₂, x₂⟩, hg₂⟩ h₂ hφ
+  obtain ⟨c₁, hc₁⟩ := hg₁.1
+  obtain ⟨c₂, hc₂⟩ := hg₂.1
+  obtain ⟨hu₁, hq₁, hb₁⟩ := (mem_filter.1 (mem_coe.1 h₁)).2
+  obtain ⟨hu₂, hq₂, hb₂⟩ := (mem_filter.1 (mem_coe.1 h₂)).2
+  simp only at hu₁ hq₁ hb₁ hu₂ hq₂ hb₂ hc₁ hc₂ hφ
+  subst hq₁ hq₂
   have hn : n₁ = n₂ := Fin.ext (by omega)
   subst hn
   have hmem : ∀ {t : Fin B} {a a' : F2},

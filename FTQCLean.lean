@@ -423,6 +423,7 @@ import FTQCLean.FT.Counting.RectangleOrdering
 import FTQCLean.FT.Counting.RelativeCyclePeierls
 import FTQCLean.FT.Counting.RoughMergeGadget
 import FTQCLean.FT.Counting.SeamReadoutGraph
+import FTQCLean.FT.Counting.SeamSplitGadget
 import FTQCLean.FT.Counting.SpacetimeGaugeModel
 import FTQCLean.FT.Counting.SurfaceComputationPaths
 import FTQCLean.FT.Counting.SurfaceGadgetPaths
@@ -800,6 +801,7 @@ import FTQCLean.FT.Tower.PauliCircuit
 import FTQCLean.FT.Tower.PhasePoint
 import FTQCLean.FT.Tower.Post.Attempts
 import FTQCLean.FT.Tower.Post.Prep
+import FTQCLean.FT.Tower.Post.Threshold
 import FTQCLean.FT.Tower.Propagation
 import FTQCLean.FT.Tower.QuantumThreshold
 import FTQCLean.FT.Tower.QuantumTower

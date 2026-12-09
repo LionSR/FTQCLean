@@ -12,8 +12,9 @@ import FTQCLean.Stabilizer.SmallSetFlip
 Xu et al. (arXiv:2407.18490, proof of Theorem `theorem:horizontal_PPMs_FT`) conclude that the
 horizontal Pauli product measurement of `hgp A B` is fault-tolerant because the ancilla code
 `hgp A' B`, with `A' = A^{S,+H_rep}`, has distance at least `d`. In the fault model of
-arXiv:2610.10731, Prop. `prop:fd` (formalized in `FTQCLean.Codes.HomomorphicMeasurementFaultDistance`)
-this file proves the claim: the least weight of an undetected harmful set of faults is at least
+arXiv:2610.10731, Prop. `prop:fd` (formalized in
+`FTQCLean.Codes.HomomorphicMeasurementFaultDistance`) this file proves the claim: the least
+weight of an undetected harmful set of faults is at least
 the Tillich–Zémor bound `min(d(ker A), d(ker B), d(ker Aᵀ), d(ker Bᵀ))` of the data code, which is
 `d = min(d_A, d_B)` for full-rank `A` and `B`, the source's setting.
 
@@ -94,6 +95,7 @@ namespace HorizontalHyperedges
 
 variable {IA : Finset nA} (𝓔 : HorizontalHyperedges IA τ)
 
+omit [Fintype nA] [DecidableEq τ] in
 /-- A repetition check has a unique check on each of its non-root bits (arXiv:2407.18490,
 §III.D.2: the rows of `H_rep` are `e_a + e_{root}`, on disjoint hyperedges). -/
 theorem repCheck_eq_zero_of_ne (p p' : 𝓔.RepIndex) (hp : p' ≠ p) :
@@ -111,10 +113,13 @@ theorem repCheck_eq_zero_of_ne (p p' : 𝓔.RepIndex) (hp : p' ≠ p) :
       exact disjoint_left.1 (𝓔.disjoint _ _ hne) (𝓔.root_mem p'.1.1) (h ▸ p.2.1)
     exact (p.2.2 (h.trans (congrArg 𝓔.root ht))).elim
 
+omit [Fintype nA] [DecidableEq τ] in
+/-- A repetition check takes the value one on its own bit (arXiv:2407.18490, §III.D.2). -/
 theorem repCheck_self (p : 𝓔.RepIndex) :
     𝓔.repCheck p ⟨p.1.2, 𝓔.notMem_punct_of_mem p.2.1⟩ = 1 := by
   simp [repCheck]
 
+omit [Fintype nA] [DecidableEq τ] in
 /-- A repetition check vanishes outside the hyperedges. -/
 theorem repCheck_eq_zero_of_notMem (p : 𝓔.RepIndex) (j : {j // j ∉ 𝓔.punct}) (hj : j.1 ∉ IA) :
     𝓔.repCheck p j = 0 := by
@@ -123,6 +128,7 @@ theorem repCheck_eq_zero_of_notMem (p : 𝓔.RepIndex) (j : {j // j ∉ 𝓔.pun
   · exact (hj (h ▸ 𝓔.subset _ p.2.1)).elim
   · exact (hj (h ▸ 𝓔.subset _ (𝓔.root_mem _))).elim
 
+omit [DecidableEq rA] [DecidableEq τ] in
 /-- **The row dependencies of the ancilla check matrix** (arXiv:2407.18490, proof of Theorem
 `theorem:horizontal_PPMs_FT`, "`H₂'` is still full-rank"). For an information set `I_A` of
 `ker A` containing the hyperedges, a vector `y` with `A'ᵀ y = 0` vanishes on the repetition
@@ -141,7 +147,7 @@ theorem ker_ancillaCheck_transpose {A : Matrix rA nA F2}
   set u := Aᵀ *ᵥ (fun r ↦ y (Sum.inl r)) with hu
   have hu_apply : ∀ c, u c = ∑ r, A r c * y (Sum.inl r) := by
     intro c
-    simp [hu, Matrix.mulVec, dotProduct, mul_comm]
+    simp [hu, Matrix.mulVec, dotProduct]
   -- `u` vanishes outside `I_A`
   have hout : ∀ c, c ∉ IA → u c = 0 := by
     intro c hc
@@ -155,8 +161,8 @@ theorem ker_ancillaCheck_transpose {A : Matrix rA nA F2}
   -- `u` is orthogonal to `ker A`, and `I_A` is an information set
   have horth : ∀ x ∈ LinearCode.ofCheck A, u ⬝ᵥ x = 0 := by
     intro x hx
-    rw [hu, Matrix.dotProduct_comm, Matrix.dotProduct_mulVec, Matrix.vecMul_transpose,
-      LinearCode.mem_ofCheck.1 hx, Matrix.dotProduct_zero]
+    rw [hu, dotProduct_comm, dotProduct_mulVec, vecMul_transpose,
+      LinearCode.mem_ofCheck.1 hx, zero_dotProduct]
   have hu0 : u = 0 := by
     funext i
     by_cases hi : i ∈ IA
@@ -182,6 +188,7 @@ theorem ker_ancillaCheck_transpose {A : Matrix rA nA F2}
     at this
   exact this
 
+omit [DecidableEq rA] [DecidableEq τ] in
 /-- **The ancilla's transposed classical code has distance at least that of `A`**
 (arXiv:2407.18490, proof of Theorem `theorem:horizontal_PPMs_FT`): for an information set `I_A`
 of `ker A` containing the hyperedges, `d(ker Aᵀ) ≤ d(ker A'ᵀ)`. For full-rank `A` both are `⊤`
@@ -210,6 +217,7 @@ theorem minDist_transpose_le_ancillaCheck {A : Matrix rA nA F2}
 
 /-! ### The homomorphic CNOT does not increase weights -/
 
+omit [Fintype rA] [Fintype nA] [Fintype rB] [Fintype nB] [DecidableEq τ] in
 /-- The entries of `ppmMap`: it identifies the qubits with equal coordinates (arXiv:2407.18490,
 proof of Theorem `theorem:horizontal_PPMs_FT`, "`γ₁` identifies qubits with the same
 coordinates"). Any two nonzero entries in one row are equal. -/
@@ -217,38 +225,27 @@ theorem ppmMap_row_unique (q : (nA × nB) ⊕ (rA × rB))
     (a a' : ({j // j ∉ 𝓔.punct} × nB) ⊕ ((rA ⊕ 𝓔.RepIndex) × rB))
     (ha : (𝓔.ppmMap : Matrix _ _ F2) q a ≠ 0) (ha' : (𝓔.ppmMap : Matrix _ _ F2) q a' ≠ 0) :
     a = a' := by
-  rcases q with ⟨x, b⟩ | ⟨r, c⟩ <;> rcases a with ⟨j, b₁⟩ | ⟨z, c₁⟩ <;>
-    rcases a' with ⟨j', b₂⟩ | ⟨z', c₂⟩ <;>
-    simp [ppmMap, hgpChainMap, punctureProj, one_apply] at ha ha'
-  · obtain ⟨rfl, h⟩ := ha
-    obtain ⟨rfl, h'⟩ := ha'
-    rw [Subtype.ext (h.trans h'.symm)]
-  · obtain ⟨rfl, h⟩ := ha
-    obtain ⟨rfl, h'⟩ := ha'
-    rcases z with z | z <;> rcases z' with z' | z' <;>
-      simp [fromCols, one_apply] at h h' ⊢
-    rw [← h, h']
+  rcases q with ⟨x, b⟩ | ⟨r, c⟩ <;> rcases a with ⟨j, b₁⟩ | ⟨z | z, c₁⟩ <;>
+    rcases a' with ⟨j', b₂⟩ | ⟨z' | z', c₂⟩ <;>
+    simp_all [ppmMap, hgpChainMap, punctureProj, one_apply, Subtype.ext_iff]
 
+omit [Fintype rA] [Fintype nA] [Fintype rB] [Fintype nB] [DecidableEq τ] in
 /-- Any two nonzero entries in one column of `ppmMap` are equal. -/
 theorem ppmMap_col_unique (a : ({j // j ∉ 𝓔.punct} × nB) ⊕ ((rA ⊕ 𝓔.RepIndex) × rB))
     (q q' : (nA × nB) ⊕ (rA × rB))
     (hq : (𝓔.ppmMap : Matrix _ _ F2) q a ≠ 0) (hq' : (𝓔.ppmMap : Matrix _ _ F2) q' a ≠ 0) :
     q = q' := by
   rcases q with ⟨x, b⟩ | ⟨r, c⟩ <;> rcases q' with ⟨x', b'⟩ | ⟨r', c'⟩ <;>
-    rcases a with ⟨j, b₁⟩ | ⟨z, c₁⟩ <;>
-    simp [ppmMap, hgpChainMap, punctureProj, one_apply] at hq hq'
-  · obtain ⟨rfl, h⟩ := hq
-    obtain ⟨rfl, h'⟩ := hq'
-    rw [← h, ← h']
-  · obtain ⟨rfl, h⟩ := hq
-    obtain ⟨rfl, h'⟩ := hq'
-    rcases z with z | z <;> simp [fromCols, one_apply] at h h' ⊢
-    rw [h, h']
+    rcases a with ⟨j, b₁⟩ | ⟨z | z, c₁⟩ <;>
+    simp_all [ppmMap, hgpChainMap, punctureProj, one_apply]
 
+/-- A vector with at most one nonzero coordinate has weight at most one (used for the row and
+column weights of `ppmMap`, arXiv:2407.18490, proof of Theorem `theorem:horizontal_PPMs_FT`). -/
 theorem hammingNorm_le_one_of_unique {α : Type*} [Fintype α] (f : α → F2)
     (h : ∀ a a', f a ≠ 0 → f a' ≠ 0 → a = a') : hammingNorm f ≤ 1 :=
   card_le_one.2 fun a ha a' ha' ↦ h a a' (mem_filter.1 ha).2 (mem_filter.1 ha').2
 
+omit [DecidableEq τ] in
 /-- **Data `X` errors are copied to the ancilla without increasing their weight**
 (arXiv:2610.10731, proof of Prop. `prop:fd`): `|γᵀ e| ≤ |e|`. -/
 theorem hammingNorm_ppmMap_transpose_mulVec_le (e : (nA × nB) ⊕ (rA × rB) → F2) :
@@ -258,6 +255,7 @@ theorem hammingNorm_ppmMap_transpose_mulVec_le (e : (nA × nB) ⊕ (rA × rB) �
     e
   omega
 
+omit [DecidableEq τ] in
 /-- **Ancilla `Z` errors are copied back to the data without increasing their weight**
 (arXiv:2610.10731, proof of Prop. `prop:fd`): `|γ δ| ≤ |δ|`. -/
 theorem hammingNorm_ppmMap_mulVec_le
@@ -273,6 +271,7 @@ theorem hammingNorm_ppmMap_mulVec_le
 
 variable {A : Matrix rA nA F2} (hA : (LinearCode.ofCheck A).IsInfoSet IA) (B : Matrix rB nB F2)
 
+include hA in
 /-- **`X`-type fault distance of a homomorphic measurement on `hgp A B` through `ppmMap`**
 (arXiv:2407.18490, Theorem `theorem:horizontal_PPMs_FT`, `X` part; arXiv:2610.10731, Prop.
 `prop:fd`). For any read-out ancilla `Z`-logical `z'` (any vector of the dual of the ancilla
@@ -338,6 +337,25 @@ theorem le_zFaultDist (T : Submodule F2 ((nA × nB) ⊕ (rA × rB) → F2))
     rw [CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
     exact hv
 
+include hA in
+omit [DecidableEq τ] in
+/-- **`X`-type fault distance of the grid Pauli product measurement** (arXiv:2407.18490, Alg.
+`alg:HGP_grid_PPMs`, step 5, `X` part; arXiv:2610.10731, Prop. `prop:fd`): reading out the grid
+ancilla operator, the least weight of an undetected harmful set of `X` faults is at least
+`min(d(ker B), d(ker Aᵀ))`. The horizontal read-out `ancillaZ` is covered by `le_xFaultDist`
+with `ancillaZ_mem`.
+
+**Scope restriction (one read-out logical):** see the module docstring and
+`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+theorem le_xFaultDist_gridAncillaZ {IB : Finset nB} {σ : Type*} (F : σ → Finset nB) (t : τ)
+    (s : σ) :
+    min (ClassicalCode.minDist (LinearCode.ofCheck B : Set (nB → F2)))
+        (ClassicalCode.minDist (LinearCode.ofCheck Aᵀ : Set (rA → F2))) ≤
+      HomMeasFault.xFaultDist (hgpHZ A B) (CSSCode.hgp A B).C_X
+        (hgpHZ (𝓔.ancillaCheck A) B) 𝓔.ppmMapᵀ (𝓔.gridAncillaZ hA F IB t s) :=
+  by classical exact 𝓔.le_xFaultDist hA B (𝓔.gridAncillaZ_mem hA B F t s)
+
+include hA in
 /-- **The fault distance of a homomorphic measurement on `hgp A B` through `ppmMap` is at least
 the distance bound of the data code** (arXiv:2407.18490, Theorem `theorem:horizontal_PPMs_FT`:
 "the logical Steane measurement circuit is fault-tolerant"; arXiv:2610.10731, Prop. `prop:fd`).

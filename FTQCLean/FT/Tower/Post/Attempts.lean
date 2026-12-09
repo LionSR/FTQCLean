@@ -5,9 +5,11 @@ Authors: FTQCLean contributors
 -/
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Data.Fintype.Pi
-import Mathlib.Data.Real.Basic
+import Mathlib.Order.Interval.Finset.Fin
+import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -57,8 +59,9 @@ theorem sum_union_le_of_nonneg (s t : Finset α) {f : α → ℝ} (hf : ∀ x, 0
   linarith
 
 /-- A sum of nonnegative terms over an indexed union is at most the sum of the sums. -/
-theorem sum_biUnion_le_of_nonneg {ι : Type*} [DecidableEq ι] (s : Finset ι) (t : ι → Finset α)
+theorem sum_biUnion_le_of_nonneg {ι : Type*} (s : Finset ι) (t : ι → Finset α)
     {f : α → ℝ} (hf : ∀ x, 0 ≤ f x) : ∑ x ∈ s.biUnion t, f x ≤ ∑ i ∈ s, ∑ x ∈ t i, f x := by
+  classical
   induction s using Finset.induction_on with
   | empty => simp
   | insert i s hi ih =>
@@ -171,12 +174,13 @@ theorem card_earlier (σ : Fin r → Fin (m + 1)) : #(earlier σ) = ∑ k, (σ k
   rw [earlier, card_filter, Fintype.sum_prod_type]
   refine sum_congr rfl fun k _ => ?_
   rw [← card_filter]
-  simp
+  change #{i : Fin (m + 1) | i < σ k} = _
+  rw [filter_gt_eq_Iio, Fin.card_Iio]
 
 /-- The number of attempts of one preparation. -/
 theorem card_exhaust (k : Fin r) : #(exhaust (m := m) k) = m + 1 := by
   rw [exhaust, card_filter, Fintype.sum_prod_type]
-  simp
+  simp [apply_ite (fun s : Finset (Fin (m + 1)) => #s)]
 
 /-- **The enumerator of the postselected family** (Gottesman, eq. (14.33), with a bounded number of
 attempts): if the attempts are pairwise disjoint, every malignant set of the simplified exRec of
@@ -185,7 +189,7 @@ total rate at most `Q`, then the family has enumerator at most
 `P (∑_{j ≤ m} Q ^ j) ^ r + r Q ^ (m + 1)`. -/
 theorem sum_prod_postFamily_le (hA : (Set.univ : Set (Fin r × Fin (m + 1))).PairwiseDisjoint A)
     (hW : ∀ σ, ∀ W ∈ M σ, ∀ x ∈ earlier σ, Disjoint W (A x)) {p : α → ℝ} (hp : ∀ x, 0 ≤ p x)
-    {P Q : ℝ} (hP : ∀ σ, ∑ W ∈ M σ, ∏ x ∈ W, p x ≤ P) (hQ0 : 0 ≤ Q)
+    {P Q : ℝ} (hP : ∀ σ, ∑ W ∈ M σ, ∏ x ∈ W, p x ≤ P)
     (hQ : ∀ x, ∑ y ∈ A x, p y ≤ Q) :
     ∑ S ∈ postFamily A M, ∏ x ∈ S, p x ≤
       P * (∑ j ∈ range (m + 1), Q ^ j) ^ r + r * Q ^ (m + 1) := by
@@ -194,7 +198,7 @@ theorem sum_prod_postFamily_le (hA : (Set.univ : Set (Fin r × Fin (m + 1))).Pai
   have hch : ∀ s : Finset (Fin r × Fin (m + 1)),
       ∑ S ∈ choiceSets s A, ∏ x ∈ S, p x ≤ Q ^ #s := fun s =>
     (sum_prod_choiceSets_le s A (hA.subset (Set.subset_univ _)) hp).trans
-      ((prod_le_prod (fun x _ => sum_nonneg fun y _ => hp y) fun x _ => hQ x).trans_eq
+      ((prod_le_prod₀ (fun x _ => sum_nonneg fun y _ => hp y) fun x _ => hQ x).trans_eq
         (prod_const Q))
   -- one selection
   have hσ : ∀ σ, ∑ S ∈ (M σ ×ˢ choiceSets (earlier σ) A).image (fun W => W.1 ∪ W.2),
@@ -215,12 +219,12 @@ theorem sum_prod_postFamily_le (hA : (Set.univ : Set (Fin r × Fin (m + 1))).Pai
           mul_le_mul (hP σ) (hch _) (sum_nonneg fun S _ => hprod S) hP0
   have hsel : ∑ σ : Fin r → Fin (m + 1), Q ^ #(earlier σ) =
       (∑ j ∈ range (m + 1), Q ^ j) ^ r := by
+    have hsel' : ∑ j ∈ range (m + 1), Q ^ j = ∑ j : Fin (m + 1), Q ^ (j : ℕ) :=
+      (Fin.sum_univ_eq_sum_range (fun j => Q ^ j) (m + 1)).symm
+    have : (∑ j ∈ range (m + 1), Q ^ j) ^ r = ∏ _k : Fin r, ∑ j : Fin (m + 1), Q ^ (j : ℕ) := by
+      rw [prod_const, card_univ, Fintype.card_fin, hsel']
+    rw [this, Fintype.prod_sum]
     simp_rw [card_earlier, ← prod_pow_eq_pow_sum]
-    rw [← Fin.prod_const, Finset.prod_univ_sum]
-    refine sum_congr rfl fun σ _ => prod_congr rfl fun k _ => ?_
-    rfl
-  have hsel' : ∑ j ∈ range (m + 1), Q ^ j = ∑ j : Fin (m + 1), Q ^ (j : ℕ) :=
-    (Fin.sum_univ_eq_sum_range (fun j => Q ^ j) (m + 1)).symm
   calc ∑ S ∈ postFamily A M, ∏ x ∈ S, p x
       ≤ ∑ σ : Fin r → Fin (m + 1), P * Q ^ #(earlier σ) + ∑ k : Fin r, Q ^ (m + 1) := by
         refine (sum_union_le_of_nonneg _ _ hprod).trans (add_le_add ?_ ?_)
@@ -250,10 +254,10 @@ theorem postFamily_zero (A : Fin 0 × Fin (m + 1) → Finset α)
     simp [choiceSets]
   ext S
   simp only [postFamily, mem_union, mem_biUnion, mem_univ, true_and, mem_image, mem_product,
-    he, hc, mem_singleton, union_empty, Prod.exists]
+    he, hc, mem_singleton, Prod.exists]
   constructor
   · rintro (⟨σ, W, S', ⟨hW, rfl⟩, rfl⟩ | ⟨k, -⟩)
-    · rw [hσ σ] at hW; exact hW
+    · rw [union_empty, ← hσ σ]; exact hW
     · exact k.elim0
   · intro h
     exact Or.inl ⟨Fin.elim0, S, ∅, ⟨h, rfl⟩, union_empty S⟩
