@@ -82,17 +82,47 @@ $2^n\,\mathbb E\sum_x p(x)^2 = 2^{-n}\sum_{S\in\{0,1,2,3\}^n}
 (\leanid{IQP.Sparse.avgCollisionSparse_eq}, with the intermediate form
 \leanid{IQP.Sparse.avgCollisionSparse_eq_good}), and the lower bound
 $3 - 2^{1-n}$ by the strings of zero $PQ$-weight
-(\leanid{IQP.Sparse.three_sub_le_two_pow_mul_avgCollisionSparse}). The two
-asymptotic conclusions of \texttt{lem:ac}
-($\bar\chi\in 2 - 2^{-n+1} + p(n)2^{-2\ell/n}$ for
-$\ell\ge\frac{11}{4}n\log n$, and $\bar\chi\in\Omega(2^n)$ for
-$\ell\in O(n)$), Corollary \texttt{cor:degree-d anticoncentration} and the
-general statistical-mechanics model of~\cite{H24} are not formalized. Missing
-for the first: the bound
-$\sum_{(k,l,m)\in W_n\setminus W_n^*}\binom{n}{k,l,m}(1 - N(k,l,m)/\binom n2)^\ell
-\le p(n)2^{-2\ell/n}$ (Stirling estimates on the multinomial coefficients);
-for the second, a lower bound on the contribution of strings with
-$\mathrm{pqw}(S)$ of order $n$.
+(\leanid{IQP.Sparse.three_sub_le_two_pow_mul_avgCollisionSparse}).
+
+\emph{Local fix: the printed rate of \texttt{lem:ac}.} The first conclusion,
+$\bar\chi\in 2 - 2^{-n+1} + p(n)2^{-2\ell/n}$ for
+$\ell\ge\frac{11}{4}n\log n$, is false as an upper bound for every polynomial
+$p$, by the exact formula of the source itself. The strings with
+$\mathrm{pqw}(S) = 1$ are those with exactly two non-identity letters, and
+these different; there are $6\binom n2$ of them, so
+\[
+  \bar\chi - (2 - 2^{1-n}) \;\ge\; 6\binom n2\, 2^{-n}
+  \Bigl(1 - \tbinom n2^{-1}\Bigr)^{\ell}.
+\]
+At $\ell = n^3$ the right side is $e^{-2n + O(1)}2^{-n}\cdot\Theta(n^2)$, while
+$p(n)2^{-2\ell/n} = p(n)2^{-2n^2}$; for large $n$ the inequality of the source
+fails. (Numerically, already $n = 10$, $\ell = 200$ gives an excess of about
+$3\cdot10^{-3}$ against $2^{-40}$.) The decay rate of the strings with positive
+$PQ$-weight is $(1-1/\binom n2)^\ell\approx e^{-2\ell/n^2}$, not $2^{-2\ell/n}$.
+This lower-bound analysis is not formalized.
+
+What is formalized instead is an explicit non-asymptotic upper bound
+(\texttt{FTQCLean/FT/IQPSparseAnticoncentration.lean}). At most $3\cdot2^n-2$
+strings have $\mathrm{pqw}(S) = 0$ (\leanid{IQP.Sparse.card_pqw_eq_zero_le}),
+and every other string has $1\le\mathrm{pqw}(S)\le\binom n2$, so for $n\ge2$
+and every $\ell$
+\[
+  2^n\,\mathbb E\sum_x p(x)^2 \le 3 - 2^{1-n}
+  + \bigl(2^n - 3 + 2^{1-n}\bigr)\Bigl(1 - \tbinom n2^{-1}\Bigr)^{\ell}
+\]
+(\leanid{IQP.Sparse.two_pow_mul_avgCollisionSparse_le}). Consequently
+$\bar\chi\le 2+\varepsilon$ for
+$\ell\ge\binom n2\,(n\log 2 + \log(1/\varepsilon))$
+(\leanid{IQP.Sparse.two_pow_mul_avgCollisionSparse_le_three_add}). This
+depth is of order $n^3$, not $n\log n$.
+
+Not formalized: anticoncentration at depth $O(n\log n)$ (which needs the finer
+count of strings by $PQ$-weight, $\mathrm{pqw}(S)\ge s(r-s)$ for $r$
+non-identity letters of which $s$ form the smallest class, and Stirling-type
+estimates), the second conclusion $\bar\chi\in\Omega(2^n)$ for
+$\ell\in O(n)$ (a lower bound on the strings with $\mathrm{pqw}(S)$ of order
+$n$), Corollary \texttt{cor:degree-d anticoncentration} (additional diagonal
+gates) and the general statistical-mechanics model of~\cite{H24}.
 
 \section{Formalized}
 \begin{itemize}
