@@ -765,8 +765,9 @@ instance (m : ℕ) (a : Fin (2 * m)) : DecidableRel (bhOutPartner m a) := fun _ 
 theorem card_outPartner_inl (m : ℕ) (a j : Fin (2 * m)) (t : Fin 3) :
     #(univ.filter (bhOutPartner m a (.inl (j, t)))) = if j = a then 2 * m - 1 else 1 := by
   rw [card_filter, Fintype.sum_sum_type, Fintype.sum_prod_type]
-  simp [bhOutPartner, bhPartner, bhG₁, ite_and, Finset.sum_ite_eq, eq_comm (a := j),
-    Finset.sum_ite, Finset.filter_ne']
+  simp only [bhOutPartner, bhPartner, ne_eq, eq_comm (a := j), bhG₁, of_apply, ite_and, ite_not,
+    sum_ite_eq, mem_univ, ↓reduceIte, sum_ite, sum_const_zero, filter_ne', sum_const,
+    smul_eq_mul, mul_one, zero_add, false_and, add_zero]
   by_cases h : a = j
   · subst h
     simp only [ite_true]

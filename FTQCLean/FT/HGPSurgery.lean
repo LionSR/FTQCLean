@@ -34,9 +34,22 @@ kernel vector `v ∉ {0, 𝟏}` into `v` and `𝟏 + v`, both of weight less tha
 which extends to a nontrivial logical operator. Documented in
 `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`.
 
-The matching lower bound `m_B` on the `Z`-distance (the source's disjoint-representatives
-argument), the merged patch (Def. *Merged Patch*, Prop. `prop:merged-params`) and the dressed
-distance of the surgery subsystem code (Thm. `prop:subsystem-distance`) are not formalized here.
+The matching lower bound on the `Z`-distance follows the source's disjoint-representatives
+argument, proved once for any code with one logical qubit:
+
+* `card_le_zDistance_of_disjoint`: pairwise disjoint nontrivial `X`-logicals of a code with one
+  logical qubit bound its `Z`-distance from below by their number;
+* `card_le_zDistance_ancillaPatch`, `zDistance_ancillaPatch`: `d_Z = m_B`;
+* `distance_ancillaPatch`: `d = min(m_A, m_B)`.
+
+The merged patch (Def. *Merged Patch*) is `mergedCode`, with check matrices `mergedHX` and
+`mergedHZ` built from the code `Q`, the ancilla patch and the interface checks:
+
+* `mergedHX_mul_mergedHZ_transpose`: the merged stabilizers commute;
+* `jointX_mem_mergedCode`, `jointX_mem_mergedCode_restrict`: `X̄_A X̄_C ∈ ⟨S_M⟩`.
+
+The logical count of the merged patch (Prop. `prop:merged-params`) and the dressed distance of the
+surgery subsystem code (Thm. `prop:subsystem-distance`) are not formalized here.
 -/
 
 open Matrix

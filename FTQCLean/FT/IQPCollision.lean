@@ -250,7 +250,8 @@ theorem avgCollision_eq (n : ℕ) :
     avgCollision n = 3 / 2 ^ n - 2 / 2 ^ (2 * n) := by
   classical
   -- expand the fourth power of the amplitude
-  have hx4 : ∀ (a : Fin n → F2) (b : Fin n × Fin n → F2) (x : Fin n → F2), prob a b x ^ 2 = ((2 : ℝ) ^ n)⁻¹ ^ 4 *
+  have hx4 : ∀ (a : Fin n → F2) (b : Fin n × Fin n → F2) (x : Fin n → F2),
+      prob a b x ^ 2 = ((2 : ℝ) ^ n)⁻¹ ^ 4 *
       ∑ Z : Fin 4 → Fin n → F2, sgn (b ⬝ᵥ (∑ i, quad (Z i))) * sgn (a ⬝ᵥ (∑ i, Z i)) *
         sgn (x ⬝ᵥ (∑ i, Z i)) := by
     intro a b x

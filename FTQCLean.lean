@@ -72,6 +72,7 @@ import FTQCLean.Clifford.StandardEncoder
 import FTQCLean.Clifford.Synthesis
 import FTQCLean.Clifford.Tableau
 import FTQCLean.Clifford.TableauSim
+import FTQCLean.Codes.CSSPermutationCNOT
 import FTQCLean.Codes.Classical.DoubledRepetition
 import FTQCLean.Codes.Classical.Hamming743
 import FTQCLean.Codes.Classical.HammingGF4
@@ -401,6 +402,7 @@ import FTQCLean.FT.Counting.PlanarSpacetimePathThreshold
 import FTQCLean.FT.Counting.RectangleExpansion
 import FTQCLean.FT.Counting.RectangleOrdering
 import FTQCLean.FT.Counting.RelativeCyclePeierls
+import FTQCLean.FT.Counting.SeamReadoutGraph
 import FTQCLean.FT.Counting.SpacetimeGaugeModel
 import FTQCLean.FT.Counting.SurfaceComputationPaths
 import FTQCLean.FT.Counting.SurfaceGadgetPaths
@@ -722,6 +724,7 @@ import FTQCLean.FT.Tower.Circuit
 import FTQCLean.FT.Tower.Coherent
 import FTQCLean.FT.Tower.Compile
 import FTQCLean.FT.Tower.CompileWellFormed
+import FTQCLean.FT.Tower.CosetTable
 import FTQCLean.FT.Tower.DelayedMeasurement
 import FTQCLean.FT.Tower.EffectiveFrame
 import FTQCLean.FT.Tower.ErrorCorrection
@@ -761,6 +764,7 @@ import FTQCLean.FT.Tower.Reflect.Num
 import FTQCLean.FT.Tower.Reflect.Tableau
 import FTQCLean.FT.Tower.Register.Circuit
 import FTQCLean.FT.Tower.Register.Compile
+import FTQCLean.FT.Tower.Register.Lanes
 import FTQCLean.FT.Tower.Register.Tower
 import FTQCLean.FT.Tower.Repetition
 import FTQCLean.FT.Tower.SigCheck
@@ -775,6 +779,7 @@ import FTQCLean.FT.Tower.Steane.ECProof
 import FTQCLean.FT.Tower.Steane.Gadgets
 import FTQCLean.FT.Tower.Steane.Meas
 import FTQCLean.FT.Tower.Steane.Prep
+import FTQCLean.FT.Tower.Steane.PrepSweep
 import FTQCLean.FT.Tower.Steane.SigCheck
 import FTQCLean.FT.Tower.Steane.SweepCheck
 import FTQCLean.FT.Tower.Steane.Threshold
