@@ -148,17 +148,19 @@ theorem hdec (a : Fin 7) (k : Kind) (_hk : k.IsMeas) (u : Fin 15 → F2)
 
 /-- The string read by a rule at the position `s` of a fragment numbered by a list is read from
 the positions of its record. -/
-theorem clsV_strAt {Q : Type} (N : Num Q) (L : List RawOp)
+theorem clsV_strAt {Q : Type} [Finite Q] (N : Num Q) (L : List RawOp)
     (hL : ∀ o ∈ L, N.Valid o) (t : (N.frag L hL).Loc → F2) (s : ℕ) (i : Fin 11) :
     clsV (strAt L.length s t) i = sgnBit (rowP s (clsL i)) (posRec (N.frag L hL) t) := by
   rw [clsV_apply, sgnBit, rowP, List.map_map]
   congr 1
   refine List.map_congr_left fun b _ => ?_
+  have := Fintype.ofFinite Q
+  classical
   rw [Function.comp_apply, posRec_frag]
   rfl
 
 /-- The rule of a preparation has trivial syndrome when the parities `Q15.dZero` vanish. -/
-theorem prepSyn_eq_zero {Q : Type} (N : Num Q) (L : List RawOp)
+theorem prepSyn_eq_zero {Q : Type} [Finite Q] (N : Num Q) (L : List RawOp)
     (hL : ∀ o ∈ L, N.Valid o) (t : (N.frag L hL).Loc → F2)
     (h : ∀ d ∈ dZero, sgnBit d (posRec (N.frag L hL) t) = 0) :
     (clsV (strAt L.length 144 t), clsV (strAt L.length 174 t)) = 0 := by
@@ -175,7 +177,8 @@ theorem trackZero_zero (t : (prepZeroFrag 4 hn).Loc → F2)
     ruleZero.eval (t + (prepZeroFrag 4 hn).flipIn (extendInl 0) 0) = 0
   simp only [extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero,
     restrictInl_zero, add_zero, zero_add]
-  have hs : ruleZero.syn t = 0 := prepSyn_eq_zero (prepNum 4 hn) (prepZero 4) (valid_prepZero 4 hn) t h
+  have hs : ruleZero.syn t = 0 :=
+    prepSyn_eq_zero (prepNum 4 hn) (prepZero 4) (valid_prepZero 4 hn) t h
   rw [SynRule.eval_of_syn_eq_zero _ hs]
   rfl
 
@@ -187,7 +190,8 @@ theorem trackPlus_zero (t : (prepPlusFrag 4 hn).Loc → F2)
     rulePlus.eval (t + (prepPlusFrag 4 hn).flipIn (extendInl 0) 0) = 0
   simp only [extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero,
     restrictInl_zero, add_zero, zero_add]
-  have hs : rulePlus.syn t = 0 := prepSyn_eq_zero (prepNum 4 hn) (prepPlus 4) (valid_prepPlus 4 hn) t h
+  have hs : rulePlus.syn t = 0 :=
+    prepSyn_eq_zero (prepNum 4 hn) (prepPlus 4) (valid_prepPlus 4 hn) t h
   rw [SynRule.eval_of_syn_eq_zero _ hs]
   rfl
 
