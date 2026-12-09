@@ -373,9 +373,9 @@ theorem vals_recAdd {pos : List ℕ} (hnd : pos.Nodup) {o : RawOp} (hq : o.q0 �
   rw [Nat.testBit_xor, testBit_vals, testBit_vals]
   have hl := length_recAdd o r G 0
   by_cases h1 : i < G.length
-  · rw [dif_pos (by rwa [hl]), dif_pos h1, getElem_recAdd o r G 0 i h1, Nat.zero_add]
+  · rw [dite_eq_left (by rwa [hl]), dite_eq_left h1, getElem_recAdd o r G 0 i h1, Nat.zero_add]
     by_cases h3 : r.testBit i <;> by_cases h2 : natBit o v <;> simp [h2, h3, sympM_flipM hnd hq]
-  · rw [dif_neg (by rwa [hl]), dif_neg h1]
+  · rw [dite_eq_right (by rwa [hl]), dite_eq_right h1]
     have hr' : r.testBit i = false := Nat.testBit_eq_false_of_lt (lt_of_lt_of_le hr
       (Nat.pow_le_pow_right (by norm_num) (by omega)))
     by_cases h2 : natBit o v <;> simp [h2, hr']
@@ -442,10 +442,10 @@ theorem step_sweep {pos : List ℕ} (hnd : pos.Nodup) {o : RawOp} (ho : Proper p
   by_cases hm : o.kind = .measZ ∨ o.kind = .measX
   · have hc : (fun P => sympM pos P s) ∘ natAct o = fun P => sympM pos P s :=
       funext fun P => by simp [natAct_of_meas hm]
-    rw [atLoc, ite_cond_eq_true _ _ (eq_true hm), natAct_of_meas hm s, natBit_xor2, ite_xor_nat, hc,
+    rw [atLoc, ite_eq_left hm, natAct_of_meas hm s, natBit_xor2, ite_xor_nat, hc,
       vals_recAdd hnd ho.1 G hr, vals_recAdd hnd ho.1 G hr]
     ac_rfl
-  · rw [atLoc, ite_cond_eq_false _ _ (eq_false hm), natBit_of_not_meas hm, if_neg (by simp), Nat.xor_zero]
+  · rw [atLoc, ite_eq_right hm, natBit_of_not_meas hm, ite_eq_right (by simp), Nat.xor_zero]
     congr 2
     funext P
     exact (sympM_natAct hnd ho P s).symm
@@ -467,7 +467,6 @@ theorem specRec_sweep {pos : List ℕ} (hnd : pos.Nodup) (Ps : List (ℕ × ℕ)
     simp only [pairsFrom, sweep]
     generalize sweep rec Ps L (k + 1) = r at ih hlen
     obtain ⟨G, Gs⟩ := r
-    simp only at ih hlen ⊢
     have e : specRec pos Ps rec k ((o, fn k) :: pairsFrom fn L (k + 1)) s =
         specRec pos Ps rec (k + 1) (pairsFrom fn L (k + 1)) (natStep (o, fn k) s) ^^^
           (if natBit o (xor2 s (fn k)) then rec k else 0) := by
@@ -475,7 +474,6 @@ theorem specRec_sweep {pos : List ℕ} (hnd : pos.Nodup) (Ps : List (ℕ × ℕ)
       ac_rfl
     rw [e, ih, faultSum, natStep]
     have := step_sweep hnd (hL o List.mem_cons_self) rec k G (hlen ▸ hrec k) s (fn k)
-    simp only at this
     rw [← Nat.xor_assoc, ← this]
     ac_rfl
 

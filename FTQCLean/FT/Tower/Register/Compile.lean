@@ -241,6 +241,7 @@ theorem decodeLane_toReg (C : RCirc (Unit × κ) Out) (s : G.EncLoc C.base → F
 gadgets**: `G.toReg.compile (ofCirc C) = ofCirc (G.compile C)`. -/
 theorem compile_toReg_ofCirc {κ : Type} [Unique κ] (C : Circ Out) :
     G.toReg.compile (RCirc.ofCirc (Unit × κ) C) = RCirc.ofCirc κ (G.compile C) := by
+  change RCirc.mk (G.EncQ C) (G.encFrag C) _ = RCirc.mk (G.EncQ C) (G.encFrag C) _
   refine congrArg (RCirc.mk (G.EncQ C) (G.encFrag C)) (funext fun s => ?_)
   change C.post (fun L => G.toReg.decodeLane (RCirc.ofCirc (Unit × κ) C) (s default) () L) =
     C.post (G.decode C (s default))
@@ -285,8 +286,8 @@ theorem levelReduces_regCompile (C : RCirc (Unit × κ) Out) (hC : C.frag.WellFo
     refine ⟨fun _ => F₀, fun _ => v, fun _ => hF₀, fun _ => hv, fun s₁ hs₁ => ?_⟩
     funext a
     cases a
-    rw [Pi.add_apply, G.decodeLane_toReg, G.decodeLane_toReg]
-    exact hcov s₁ hs₁
+    exact (G.decodeLane_toReg C _).trans ((hcov s₁ hs₁).trans
+      (congrArg (· + _) (G.decodeLane_toReg C s₁).symm))
 
 end Gadgets.CertificateT
 

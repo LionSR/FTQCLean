@@ -238,9 +238,9 @@ theorem tvDist_commit_le_zhou {r₀ : ℕ} (M : RecordModel Meas G Det (Fin N) �
     (fun ω => M.out *ᵥ (M.ref + M.frame *ᵥ ω.1)) (shotWeight_nonneg hw.nonneg) ε ?_
   · exact hs
   · intro j hj
-    set_option pp.explicit true in
-    trace_state
-    sorry
+    convert key j hj (Classical.decPred _) using 2
+    ext ω
+    simp only [Finset.mem_filter]
 
 end RecordModel
 

@@ -110,7 +110,7 @@ abbrev Loc (C : RCirc κ Out) : Type := C.frag.Loc
 
 /-- The fragment of a register circuit as a circuit with trivial output (one lane, without its
 classical processing). -/
-def base (C : RCirc κ Out) : Circ Unit := ⟨C.Q, C.frag, fun _ => ()⟩
+abbrev base (C : RCirc κ Out) : Circ Unit := ⟨C.Q, C.frag, fun _ => ()⟩
 
 variable [Fintype κ]
 
