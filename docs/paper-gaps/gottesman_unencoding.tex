@@ -149,13 +149,31 @@ theorem at level $n$; it is derived from its instance at level $0$ (item~6 below
   (\leanid{Gadgets.Unenc.ancillaQuality_lev}): with rate $2|U|p$ and failure probability
   $|C_0|\,p\,(\binom{A}{t+1}p^t)^{2^n-1}$, modulo the subspace $S_p$ of the error vectors of the
   two blocks of the pair that the gate stages take.
+\item The record hypothesis of the copies from states. For logical gadgets (the fragments act
+  without faults as the logical operations on blocks encoded by $\mathrm{enc}(f)$ for every frame
+  $f$), the block of a qubit of a well-formed circuit that is acted on and never measured is, at
+  the end of the fault-free encoded circuit, encoded by $\mathrm{enc}(f)$ with the tracked frame
+  $f$ of the decoder: every operator $N$ on the block with $N\,\mathrm{enc}(f)=0$ annihilates the
+  branch of every record (\leanid{Gadgets.IsLogical.placeAlong_blockAt_mulVec_compile_eq_zero}).
+  The branch operator of one step of unencoding factors as the copy of $U$ on the output block of
+  $o$ after the encoded circuit, up to the copies on the other outputs, which act on disjoint
+  qubits. So a record of nonzero probability gives a copy record $r$ at which the branch operator
+  of $U$ does not annihilate the encoded input $\mathrm{enc}(f)\otimes|0\ldots0\rangle$. The
+  certificate \leanid{Gadgets.Unenc.SupportedIn} asks of $U$ alone that every such $r$, corrected
+  by the flip of $f$, lie in the additivity set; it gives the record hypothesis at every level
+  (\leanid{Gadgets.Unenc.SupportedIn.mem_lev}). With the certificate
+  \leanid{Gadgets.IsLogical.SupportedIn} for the noiseless simulation and the code-space records,
+  as in the threshold theorem, the three level-$n$ statements of item~6 take certificates on
+  single fragments in place of these record hypotheses.
 \end{enumerate}
 The hypotheses of item~4 beyond the gadgets being fault tolerant, frame-logical and tracked: the
 certificate of the decoding gadget; the gadgets, the decoding gadget and $C_0$ well formed; the
 output qubits of $C_0$ acted on and never measured; the noiseless simulation and
 the code-space ideal records of one level of encoding, the two hypotheses of the threshold
 theorem; at every level below $n$ and for every copy of the decoding gadget, its ideal record
-corrected by the flip of the tracked frame in the additivity set of the certificate; the sector
+corrected by the flip of the tracked frame in the additivity set of the certificate (in
+\leanid{Gadgets.Unenc.isUnencodingSound_lev_of_base} and its two corollaries these three are
+derived from certificates on single fragments, item~8); the sector
 map additive and local; and the hypothesis on $S$ at every level below $n$, which item~6 reduces
 to $t\ge1$ and the hypothesis at level $0$: for every $Z$-type input error $v$ of $C_0$, the sector
 of the final error of $v$ on the outputs of $C_0$ lies in $S$.
@@ -180,20 +198,19 @@ of the final error of $v$ on the outputs of $C_0$ lies in $S$.
   probability of the record times one state $\rho$, the residual of every $Z$-type input error
   stabilizes $\rho$); record independence of the corrected output is now only its interpretation
   in terms of states.
-\item The record hypothesis of the copies. It concerns the ideal records of the copies of $U$ on
-  the output blocks of the encoded circuit, so it holds for every level from a condition on $U$
-  alone only when the additivity set is everything; in general it needs that the input of every
-  copy is a code state with the tracked frame, again a statement about states.
-\item An instance of the certificate, including its two fields on the ancillas, and of the
-  well-formedness of the decoding gadget, for a decoding gadget that begins with error
-  correction; and an instance of the logical circuit satisfying the hypothesis at level $0$.
+\item An instance of the certificate, including its two fields on the ancillas, of the
+  certificate \leanid{Gadgets.Unenc.SupportedIn} of the records on encoded inputs (a finite
+  statement about one fragment, of the shape of the detector-consistent records of a tableau
+  run), and of the well-formedness of the decoding gadget, for a decoding gadget that begins with
+  error correction; and an instance of the logical circuit satisfying the hypothesis at level
+  $0$.
 \end{enumerate}
 
 \section{Elimination}
 
 Instantiate the certificate for the Steane tower once its modules are rebuilt, and the hypothesis
-at level $0$ for a measurement-free Clifford preparation of the encoded Bell pair. The record
-hypothesis of the copies remains.
+at level $0$ for a measurement-free Clifford preparation of the encoded Bell pair, and the
+certificate of the records of the decoding gadget on encoded inputs.
 
 \begin{thebibliography}{3}
 \bibitem{G14}

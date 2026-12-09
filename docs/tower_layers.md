@@ -23,7 +23,10 @@ Fragments `Frag Q`, circuits `Circ Out`, the noisy model `pauliModel`, the recor
   exRec is `Gadgets.count_le`, and the logical frame of a block within `t` errors is
   `Gadgets.lfr V t`). The distance is a separate hypothesis, not a field of `IsFrameLogical`.
 * Quantum side (`Noiseless/*`): `IsLogical` gives the simulation relation, hence the
-  noiseless simulation, and `IsLogical.SupportedIn R Rec` gives `RecordsIdeal`.
+  noiseless simulation, and `IsLogical.SupportedIn R Rec` gives `RecordsIdeal`;
+  `Noiseless/OutBlock.lean` gives the state of a block that is acted on and never measured at the
+  end of the encoded circuit, the encoder with the tracked frame
+  (`IsLogical.placeAlong_blockAt_mulVec_compile_eq_zero`).
 * `Threshold`: the theorem, with the hypotheses `IsWellFormed`, `IsFT t`,
   `DistGE V (2 t + 1)`, `IsFrameLogical`, `IsTracked`, `IsLogical`, `SupportedIn`, below the
   threshold `exRecBound.choose (t + 1) * p ^ t < 1`, with accuracy
@@ -593,8 +596,16 @@ core and changes nothing in it.
   one fault at a preparation of the encoded circuit, which leaves the bad region empty, so
   soundness at the same level applies (`sec_stabTerm_succ_of_not_anc`). Hence
   `isUnencodingSound_lev_of_base`, `ancillaQuality_lev_of_base`, and
-  `ancillaQuality_lev_graphStab` (`Sp = graphStab H S L`, with `IsPairStab`). Open: the record
-  hypothesis of the copies (`hRU`, a statement about states); an instance of the certificate and
+  `ancillaQuality_lev_graphStab` (`Sp = graphStab H S L`, with `IsPairStab`), whose record
+  hypotheses (noiseless simulation, code-space records, and the records of the copies) are
+  discharged by `IsLogical`, `IsLogical.SupportedIn` and `Gadgets.Unenc.SupportedIn`.
+- `UnencodeRecords.lean`: the record hypothesis of the copies (`hRU`) at every level
+  (`Gadgets.Unenc.SupportedIn.mem_lev`) from logical gadgets and the certificate
+  `Gadgets.Unenc.SupportedIn` (a record of the decoding gadget at which its branch operator does
+  not annihilate the encoded input `H.enc f`, with fresh ancillas, lies in `RU` after the
+  correction by the flip of `f`): the branch operator of one step factors as the copy on the
+  output block after the encoded circuit, the other copies acting on disjoint qubits
+  (`locOp_step_mulVec_eq_zero`). Open: an instance of the certificates and
   of a logical circuit with the hypothesis at level `0`, such as a measurement-free Clifford
   preparation (`docs/paper-gaps/gottesman_unencoding.tex`), and an instance of the tower (the Steane modules are not up to date; the `[[15, 7, 3]]` tower is a
   register tower).

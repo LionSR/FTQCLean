@@ -1012,6 +1012,7 @@ import FTQCLean.FT.Tower.Noiseless.Encoder
 import FTQCLean.FT.Tower.Noiseless.Factor
 import FTQCLean.FT.Tower.Noiseless.LocOp
 import FTQCLean.FT.Tower.Noiseless.Logical
+import FTQCLean.FT.Tower.Noiseless.OutBlock
 import FTQCLean.FT.Tower.Noiseless.Rect
 import FTQCLean.FT.Tower.Noiseless.RectStep
 import FTQCLean.FT.Tower.Noiseless.Run
@@ -1132,6 +1133,7 @@ import FTQCLean.FT.Tower.UnencodeBad
 import FTQCLean.FT.Tower.UnencodeMarginal
 import FTQCLean.FT.Tower.UnencodeOutput
 import FTQCLean.FT.Tower.UnencodeRecState
+import FTQCLean.FT.Tower.UnencodeRecords
 import FTQCLean.FT.Tower.UnencodeSound
 import FTQCLean.FT.Tower.UnencodeSoundEnd
 import FTQCLean.FT.Tower.UnencodeSoundLevel
