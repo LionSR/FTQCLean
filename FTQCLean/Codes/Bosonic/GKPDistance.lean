@@ -26,15 +26,15 @@ below `1/(2√2)`, i.e. `√π / 2` in quadrature units (arXiv:quant-ph/0008040v
 ## Main definitions
 
 * `GKP.pnorm`: the Euclidean length of a phase-space vector.
-* `GKP.Code.IsLogical`, `GKP.Code.DistGE`: nontrivial logical vectors and the predicate
-  "every nontrivial logical vector has length at least `δ`".
+* `GKP.DistGE L δ`: every vector of `L^⊥ \ L` has length at least `δ`; `GKP.Code.DistGE`
+  for the stabilizer lattice of a code, and `GKP.Code.IsLogical` for nontrivial logical vectors.
 * `GKP.squareCode ι d`: the square-lattice code `√d ℤ^{2n}` on `n = |ι|` modes, with `d^n` levels
   (the qudit code of arXiv:quant-ph/0008040v3, §III, on each mode).
 * `GKP.hexCode`: the hexagonal-lattice qubit code on one mode (arXiv:quant-ph/0008040v3, §III).
 
 ## Main statements
 
-* `GKP.Code.sub_mem_of_distGE`: two shifts with the same syndrome and both shorter than `δ/2`
+* `GKP.sub_mem_of_distGE`: two shifts with the same syndrome and both shorter than `δ/2`
   differ by a stabilizer vector, if `DistGE C δ`.
 * `GKP.squareCode_numLevels`: the square code has `d^n` levels.
 * `GKP.squareCode_distGE`, `GKP.squareCode_isLogical`: its distance is `1/√d` (for `d ≥ 2`).
@@ -68,6 +68,23 @@ theorem sq_le_pnorm_sq (y : Symp ι ℝ) (i : ι ⊕ ι) : y i ^ 2 ≤ pnorm y ^
   rw [pnorm_sq]
   exact Finset.single_le_sum (f := fun j => y j ^ 2) (fun j _ => sq_nonneg _) (Finset.mem_univ i)
 
+/-- `DistGE L δ`: every vector of `L^⊥ \ L` (every nontrivial logical vector, for a stabilizer
+lattice `L`) has length at least `δ` (arXiv:2109.14645v2, eq. (22)). -/
+def DistGE (L : Submodule ℤ (Symp ι ℝ)) (δ : ℝ) : Prop :=
+  ∀ y ∈ symplecticDual L, y ∉ L → δ ≤ pnorm y
+
+/-- **Correction of small shifts.** If every nontrivial logical vector has length at least `δ`,
+then two shifts of length below `δ/2` with the same syndrome differ by a stabilizer vector, so
+decoding either one as the other leaves the encoded state unchanged
+(arXiv:quant-ph/0008040v3, §III; arXiv:2109.14645v2, §2.3). -/
+theorem sub_mem_of_distGE {L : Submodule ℤ (Symp ι ℝ)} {δ : ℝ} (hL : DistGE L δ)
+    {e e' : Symp ι ℝ} (he : pnorm e < δ / 2) (he' : pnorm e' < δ / 2)
+    (hsyn : e - e' ∈ symplecticDual L) : e - e' ∈ L := by
+  by_contra hn
+  have h := hL (e - e') hsyn hn
+  have := pnorm_sub_le e e'
+  linarith
+
 variable [DecidableEq ι]
 
 namespace Code
@@ -79,10 +96,8 @@ every stabilizer but acts nontrivially on the code space. -/
 def IsLogical (y : Symp ι ℝ) : Prop :=
   y ∈ symplecticDual C.carrier ∧ y ∉ C.carrier
 
-/-- `DistGE C δ`: every nontrivial logical vector has length at least `δ`
-(arXiv:2109.14645v2, eq. (22)). -/
-def DistGE (δ : ℝ) : Prop :=
-  ∀ y, C.IsLogical y → δ ≤ pnorm y
+/-- `C.DistGE δ`: every nontrivial logical vector of the code has length at least `δ`. -/
+abbrev DistGE (δ : ℝ) : Prop := GKP.DistGE C.carrier δ
 
 /-- Two shifts have the same syndrome, `ω(M i, e) ≡ ω(M i, e') mod 1` for every generator, exactly
 when they differ by an element of `L^⊥`. -/
@@ -92,25 +107,13 @@ theorem sub_mem_symplecticDual_iff (e e' : Symp ι ℝ) :
   rw [Code.carrier, Lattice.mem_symplecticDual_carrier]
   simp only [map_sub]
 
-/-- **Correction of small shifts.** If every nontrivial logical vector has length at least `δ`,
-then two shifts of length below `δ/2` with the same syndrome differ by a stabilizer vector, so
-decoding either one as the other leaves the encoded state unchanged
-(arXiv:quant-ph/0008040v3, §III; arXiv:2109.14645v2, §2.3). -/
-theorem sub_mem_of_distGE {δ : ℝ} (hC : C.DistGE δ) {e e' : Symp ι ℝ}
-    (he : pnorm e < δ / 2) (he' : pnorm e' < δ / 2)
-    (hsyn : e - e' ∈ symplecticDual C.carrier) : e - e' ∈ C.carrier := by
-  by_contra hL
-  have h := hC (e - e') ⟨hsyn, hL⟩
-  have := pnorm_sub_le e e'
-  linarith
-
 /-- The decoder that returns the shortest shift consistent with the syndrome. If the true shift
 `e` is shorter than `δ/2` and the decoder returns a shift `ê` with the same syndrome and
 `pnorm ê ≤ pnorm e`, the residual `e - ê` is a stabilizer vector. -/
 theorem sub_mem_of_distGE_of_le {δ : ℝ} (hC : C.DistGE δ) {e ê : Symp ι ℝ}
     (he : pnorm e < δ / 2) (hle : pnorm ê ≤ pnorm e)
     (hsyn : e - ê ∈ symplecticDual C.carrier) : e - ê ∈ C.carrier :=
-  C.sub_mem_of_distGE hC he (lt_of_le_of_lt hle he) hsyn
+  sub_mem_of_distGE hC he (lt_of_le_of_lt hle he) hsyn
 
 end Code
 
@@ -198,7 +201,7 @@ theorem mem_symplecticDual_squareCode {d : ℕ} {hd : 0 < d} {y : Symp ι ℝ} :
 /-- Every nontrivial logical vector of the square code has length at least `1/√d`. -/
 theorem squareCode_distGE (d : ℕ) (hd : 0 < d) :
     (squareCode ι d hd).DistGE (1 / Real.sqrt d) := by
-  rintro y ⟨hy, hyL⟩
+  intro y hy hyL
   have hy0 : y ≠ 0 := fun h => hyL (h ▸ Submodule.zero_mem _)
   obtain ⟨i, hi⟩ : ∃ i, y i ≠ 0 := by
     by_contra h

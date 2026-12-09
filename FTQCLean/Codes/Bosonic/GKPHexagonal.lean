@@ -181,7 +181,7 @@ theorem exists_of_mem_symplecticDual_hexCode {y : Symp Unit ℝ}
 
 /-- Every nontrivial logical vector of the hexagonal code has length at least `3^{-1/4}`. -/
 theorem hexCode_distGE : hexCode.DistGE (Real.sqrt (Real.sqrt 3))⁻¹ := by
-  rintro y ⟨hy, hyL⟩
+  intro y hy hyL
   obtain ⟨k₁, k₂, h₁, h₂⟩ := exists_of_mem_symplecticDual_hexCode hy
   set a := y (Sum.inl ())
   set b := y (Sum.inr ())
