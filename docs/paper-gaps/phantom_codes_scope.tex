@@ -162,6 +162,31 @@ The general part (depth $4(2^a-1)$ up to a permutation, via a block
 $LU$ decomposition after a permutation of the logical qubits at each level of the
 recursion) is not formalized.
 
+\section{Local fix: the orbit lists of the balanced code}
+Definition \texttt{def:balanced\_64-4-8} splits the $20$ degree-$3$ monomials
+in $x_1,\dots,x_6$ into four orbits of the action of
+$\mathrm{GL}(4,\mathbb F_2)$ on $x_3,\dots,x_6$ (up to monomials of degree at
+most $2$). The printed orbits 2--4 list $5+5+4$ monomials: they omit
+$x_1x_4x_5$, $x_2x_4x_5$ and $x_4x_5x_6$, and list $x_3x_4x_5$ twice. The actual
+orbits are $x_1x_2\cdot\{x_j\}$ (four), $x_1\cdot\{x_ix_j\}$ (six),
+$x_2\cdot\{x_ix_j\}$ (six) and $\{x_ix_jx_k\}$ (four), $3\le i<j<k\le 6$; only
+with these does the code have the printed $32$ $X$-type and $28$ $Z$-type
+stabilizers ($22 + 6 + 4$ and $22 + 6$). The library uses the actual orbits:
+$C_X$ is spanned by the monomials $x_S$ with $|S|\le 2$, or $|S| = 3$ and
+$x_1\notin S$, and $C_Z = (C_X + \langle x_1x_2x_j\rangle)^\perp$. Both
+counts, $k = 4$ and $d_X = d_Z = 8$ are proved
+(\leanid{CSSCode.balancedQRM64}, \leanid{CSSCode.finrank_C_X_balancedQRM64},
+\leanid{CSSCode.finrank_C_Z_balancedQRM64},
+\leanid{CSSCode.numLogical_balancedQRM64},
+\leanid{CSSCode.xDistance_balancedQRM64},
+\leanid{CSSCode.zDistance_balancedQRM64},
+\leanid{CSSCode.distance_balancedQRM64}; module
+\texttt{FTQCLean/Codes/PhantomBalanced64.lean}). The distance bounds come from
+$C_Z^\perp \subseteq \mathrm{RM}(3,6)$ and $C_X^\perp\subseteq
+\mathrm{RM}(2,6)^\perp = \mathrm{RM}(3,6)$, of minimum weight $8$; the one
+finite check (no monomial of $C_X$ pairs with $(1+x_4)(1+x_5)(1+x_6)$) is a
+kernel \texttt{decide}. Phantomness of the balanced code is not formalized.
+
 \section{Formalized}
 \begin{itemize}
 \item The logical action is a homomorphism on permutation automorphisms
@@ -228,9 +253,8 @@ recursion) is not formalized.
 
 \section{Not formalized}
 \begin{itemize}
-\item The balanced $[[64,4,8]]$ code of Definition
-  \texttt{def:balanced\_64-4-8}; the library's $[[64,4,8]]$ is the gauge-fixed
-  quantum Reed--Muller instance above.
+\item Phantomness of the balanced $[[64,4,8]]$ code of Definition
+  \texttt{def:balanced\_64-4-8} (its parameters are formalized, Section~6).
 \item The general part of Theorem
   \texttt{thm:phantom\_css\_interblock\_cnot\_circuits} for $2^a$ blocks (depth
   $4(2^a-1)$ up to a residual permutation of the logical qubits) and Remark
