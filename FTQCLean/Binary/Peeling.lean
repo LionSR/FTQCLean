@@ -181,34 +181,19 @@ theorem existsUnique_of_spans {ε F : Finset E} (hF : IsForest ends O F) (hs : S
   obtain ⟨a, ha, h⟩ := hs.2 z hz
   exact ⟨a, ⟨ha, h⟩, fun b ⟨hb, hb'⟩ => hF.eq_of_relBd_eq hb ha (hb'.trans h.symm)⟩
 
-/-- **A spanning relative forest exists** for every erasure: a relative forest inside `ε` of
-largest cardinality. Every edge `x` of `ε` outside it closes a relative cycle with it, so the
-syndrome of `x` is that of a vector in the forest.
-
-Algorithms 1 and 2 of Delfosse–Zémor build such a forest by growing trees (from the open
-vertices first, in Algorithm 2); their correctness proofs use only that the forest is maximal,
-which is what is constructed here. -/
-theorem exists_spans (ε : Finset E) :
-    ∃ F, IsForest ends O F ∧ Spans ends O ε F := by
-  classical
-  have hne : (ε.powerset.filter (IsForest ends O)).Nonempty :=
-    ⟨∅, mem_filter.2 ⟨empty_mem_powerset ε, fun z hz _ => by
-      rw [supp_empty] at hz; exact (Submodule.mem_bot _).1 hz⟩⟩
-  obtain ⟨F, hFmem, hFmax⟩ := exists_max_image _ Finset.card hne
-  obtain ⟨hFε, hF⟩ := mem_filter.1 hFmem
-  rw [mem_powerset] at hFε
-  refine ⟨F, hF, hFε, ?_⟩
+/-- **A maximal relative forest spans.** If `F ⊆ ε` is a relative forest and no edge of `ε`
+can be added to it without closing a relative cycle, every syndrome of an error supported in `ε`
+is the syndrome of a vector supported in `F`. -/
+theorem spans_of_maximal [DecidableEq E] {ε F : Finset E} (hF : IsForest ends O F)
+    (hFε : F ⊆ ε) (hmax : ∀ x ∈ ε, x ∉ F → ¬ IsForest ends O (insert x F)) :
+    Spans ends O ε F := by
+  refine ⟨hFε, ?_⟩
   -- every edge of `ε` has its syndrome realised in `F`
   have key : ∀ x ∈ ε, ∃ a ∈ supp F, relBd ends O a = relBd ends O (Pi.single x 1) := by
     intro x hx
     by_cases hxF : x ∈ F
     · exact ⟨_, single_mem_supp hxF 1, rfl⟩
-    · have hnot : ¬ IsForest ends O (insert x F) := by
-        intro h
-        have := hFmax (insert x F)
-          (mem_filter.2 ⟨mem_powerset.2 (insert_subset hx hFε), h⟩)
-        rw [card_insert_of_notMem hxF] at this
-        omega
+    · have hnot : ¬ IsForest ends O (insert x F) := hmax x hx hxF
       simp only [IsForest, not_forall] at hnot
       obtain ⟨w, hw, hw0, hwne⟩ := hnot
       have hwx : w x ≠ 0 := by
@@ -241,6 +226,27 @@ theorem exists_spans (ε : Finset E) :
   conv_rhs => rw [hz']
   simp only [map_sum, map_smul]
   exact Finset.sum_congr rfl fun x hx => by rw [hra x hx]
+
+/-- **A spanning relative forest exists** for every erasure: a relative forest inside `ε` of
+largest cardinality. Every edge `x` of `ε` outside it closes a relative cycle with it, so the
+syndrome of `x` is that of a vector in the forest (`spans_of_maximal`).
+
+Algorithms 1 and 2 of Delfosse–Zémor build such a forest by growing trees (from the open
+vertices first, in Algorithm 2); their correctness proofs use only that the forest is maximal.
+A greedy construction is `Peeling.greedyForest` (`FTQCLean/Binary/SpanningForest.lean`). -/
+theorem exists_spans (ε : Finset E) :
+    ∃ F, IsForest ends O F ∧ Spans ends O ε F := by
+  classical
+  have hne : (ε.powerset.filter (IsForest ends O)).Nonempty :=
+    ⟨∅, mem_filter.2 ⟨empty_mem_powerset ε, fun z hz _ => by
+      rw [supp_empty] at hz; exact (Submodule.mem_bot _).1 hz⟩⟩
+  obtain ⟨F, hFmem, hFmax⟩ := exists_max_image _ Finset.card hne
+  obtain ⟨hFε, hF⟩ := mem_filter.1 hFmem
+  rw [mem_powerset] at hFε
+  refine ⟨F, hF, spans_of_maximal hF hFε fun x hx hxF h => ?_⟩
+  have := hFmax (insert x F) (mem_filter.2 ⟨mem_powerset.2 (insert_subset hx hFε), h⟩)
+  rw [card_insert_of_notMem hxF] at this
+  omega
 
 end Forest
 
