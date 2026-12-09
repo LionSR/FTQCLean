@@ -961,6 +961,173 @@ theorem lflip_frame (hX : C.xSector.Frame → F2) (hZ : C.zSector.Frame → F2) 
     ← blockSymp_zero, fwdS_slot, zero_add, zero_add, zero_add, zero_add]
   exact (LOp.lflip_congr _ (fun μ E h => (C.frameE_rest π hX hZ μ E h).symm) _).1
 
+
+/-! ### The record model of the circuit and its decoding problem -/
+
+/-- The detectors vanish on every fault-free record of positive Born-rule probability. -/
+def DetOK : Prop :=
+  ∀ v, FOp.probR 0 (LOp.circ (C.ops π)) (LOp.zeroStab (Fin B × ι)) v ≠ 0 → C.detP π *ᵥ v = 0
+
+section RecordModel
+
+variable {π} (L : FOp.StabLaw (LOp.circ (C.ops π)) (LOp.zeroStab (Fin B × ι))) (hdet : C.DetOK π)
+
+theorem sector_det_fault {β ι' κ Lg : Type*} [Fintype β] [DecidableEq β] [Fintype ι']
+    [DecidableEq ι'] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg]
+    (S : SectorCircuit β ι' κ Lg) (g : S.Mech → F2) :
+    S.recordModel.det *ᵥ (S.recordModel.fault *ᵥ g) = S.detLin (S.faultFun g) := by
+  simp only [SectorCircuit.recordModel, LinearMap.toMatrix'_mulVec]
+  rfl
+
+theorem sector_out_fault {β ι' κ Lg : Type*} [Fintype β] [DecidableEq β] [Fintype ι']
+    [DecidableEq ι'] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg]
+    (S : SectorCircuit β ι' κ Lg) (g : S.Mech → F2) :
+    S.recordModel.out *ᵥ (S.recordModel.fault *ᵥ g) = S.outLin (S.faultFun g) := by
+  simp only [SectorCircuit.recordModel, LinearMap.toMatrix'_mulVec]
+  rfl
+
+/-- **The detectors flipped by a fault configuration are those of the two sectors.** -/
+theorem det_fault_mulVec (f : C.PMech → F2) :
+    (L.recordModel (C.detP π) hdet (C.outP π)).det *ᵥ
+        ((L.recordModel (C.detP π) hdet (C.outP π)).fault *ᵥ f) =
+      Sum.elim (C.xSector.recordModel.det *ᵥ (C.xSector.recordModel.fault *ᵥ C.fX f))
+        (C.zSector.recordModel.det *ᵥ (C.zSector.recordModel.fault *ᵥ C.fZ f)) := by
+  change C.detP π *ᵥ (LinearMap.toMatrix' (FOp.faultLin (LOp.circ (C.ops π))) *ᵥ f) = _
+  rw [detP_mulVec, push_fault_mulVec, detLinP_physFlip, sector_det_fault, sector_det_fault]
+
+/-- **The outputs flipped by a fault configuration are those of the two sectors.** -/
+theorem out_fault_mulVec (f : C.PMech → F2) :
+    (L.recordModel (C.detP π) hdet (C.outP π)).out *ᵥ
+        ((L.recordModel (C.detP π) hdet (C.outP π)).fault *ᵥ f) =
+      Sum.elim (C.xSector.recordModel.out *ᵥ (C.xSector.recordModel.fault *ᵥ C.fX f))
+        (C.zSector.recordModel.out *ᵥ (C.zSector.recordModel.fault *ᵥ C.fZ f)) := by
+  change C.outP π *ᵥ (LinearMap.toMatrix' (FOp.faultLin (LOp.circ (C.ops π))) *ᵥ f) = _
+  rw [outP_mulVec, push_fault_mulVec, outLinP_physFlip, sector_out_fault, sector_out_fault]
+
+/-- **A logical fault configuration of the circuit is logical in one of the sectors.** The
+frame configurations of the sectors are frame flips of the Born-rule record, because the
+corresponding operators stabilize the input `|0…0⟩` (`lflip_frame`). -/
+theorem isLogical_sector (f : C.PMech → F2)
+    (hf : (L.recordModel (C.detP π) hdet (C.outP π)).problem.IsLogical f) :
+    C.xSector.recordModel.problem.IsLogical (C.fX f) ∨
+      C.zSector.recordModel.problem.IsLogical (C.fZ f) := by
+  rw [RecordModel.problem_isLogical_iff, det_fault_mulVec] at hf
+  obtain ⟨hdz, hnl⟩ := hf
+  by_contra hcon
+  rw [not_or, RecordModel.problem_isLogical_iff, RecordModel.problem_isLogical_iff] at hcon
+  obtain ⟨hnx, hnz⟩ := hcon
+  obtain ⟨gX, hgX⟩ := not_not.1 (not_and.1 hnx (funext fun d => congrFun hdz (Sum.inl d)))
+  obtain ⟨gZ, hgZ⟩ := not_not.1 (not_and.1 hnz (funext fun d => congrFun hdz (Sum.inr d)))
+  obtain ⟨g, hg⟩ := L.exists_frame_eq_flipVec LOp.isStabState_zeroStab.1
+    (LOp.ofZ_mem_zeroStab (C.frameW gX gZ))
+  apply hnl
+  refine ⟨g, ?_⟩
+  rw [out_fault_mulVec, RecordModel.frameLogical, ← mulVec_mulVec]
+  change C.outP π *ᵥ (L.frame *ᵥ g) = _
+  rw [hg, outP_mulVec, LOp.push_flipVec, lflip_frame, lflip_ops, outLinP_physFlip, ← hgX,
+    ← hgZ, SectorCircuit.frameLogical_mulVec, SectorCircuit.frameLogical_mulVec]
+  simp only [SectorCircuit.recordModel, LinearMap.toMatrix'_mulVec]
+  rfl
+
+theorem hammingNorm_comp_le {α β : Type*} [Fintype α] [Fintype β] (f : β → F2) {g : α → β}
+    (hg : Function.Injective g) : hammingNorm (f ∘ g) ≤ hammingNorm f := by
+  unfold hammingNorm
+  exact Finset.card_le_card_of_injOn g (fun a ha => by simpa using ha) hg.injOn
+
+theorem hammingNorm_sumElim {α β : Type*} [Fintype α] [Fintype β] (a : α → F2) (b : β → F2) :
+    hammingNorm (Sum.elim a b) = hammingNorm a + hammingNorm b := by
+  unfold hammingNorm
+  rw [← Finset.card_disjSum]
+  congr 1
+  ext x; rcases x with x | x <;> simp
+
+/-- **Transversal spread of the circuit** (Zhou et al., arXiv:2406.17653v2, SI Lemma
+*transversal*, with `t = 1`): a logical fault configuration has weight at least the distance
+`d` of the code. -/
+theorem dist_spread {d : ℕ}
+    (hdistX : ∀ x : ι → F2, C.HZ *ᵥ x = 0 → ∀ ℓ, C.zLog ℓ ⬝ᵥ x ≠ 0 → d ≤ hammingNorm x)
+    (hindZ : LinearIndependent F2 fun ℓ => C.zLog ℓ)
+    (hdistZ : ∀ x : ι → F2, C.HX *ᵥ x = 0 → ∀ ℓ, C.xLog ℓ ⬝ᵥ x ≠ 0 → d ≤ hammingNorm x)
+    (hindX : LinearIndependent F2 fun ℓ => C.xLog ℓ) (f : C.PMech → F2)
+    (hf : (L.recordModel (C.detP π) hdet (C.outP π)).problem.IsLogical f) :
+    d ≤ 1 * hammingNorm f := by
+  rcases C.isLogical_sector L hdet f hf with h | h
+  · refine (C.xSector.dist_spread hdistX hindZ _ h).trans ?_
+    rw [one_mul, one_mul]
+    exact hammingNorm_comp_le f Sum.inl_injective
+  · refine (C.zSector.dist_spread hdistZ hindX _ h).trans ?_
+    rw [one_mul, one_mul]
+    exact hammingNorm_comp_le f Sum.inr_injective
+
+theorem col_eq (f : C.PMech → F2) :
+    (L.recordModel (C.detP π) hdet (C.outP π)).problem.H *ᵥ f =
+      Sum.elim (C.xSector.recordModel.problem.H *ᵥ C.fX f)
+        (C.zSector.recordModel.problem.H *ᵥ C.fZ f) := by
+  rw [RecordModel.problem_H_mulVec, det_fault_mulVec, RecordModel.problem_H_mulVec,
+    RecordModel.problem_H_mulVec]
+
+theorem col_inl (μ : C.xSector.Mech) :
+    (L.recordModel (C.detP π) hdet (C.outP π)).problem.H.col (.inl μ) =
+      Sum.elim (C.xSector.recordModel.problem.H.col μ) (0 : C.zSector.Det → F2) := by
+  rw [← mulVec_single_one, col_eq, ← mulVec_single_one]
+  congr 1
+  · congr 1; funext ν; simp [fX, Pi.single_apply]
+  · rw [show C.fZ (Pi.single (Sum.inl μ) 1) = 0 by funext ν; simp [fZ], mulVec_zero]
+
+theorem col_inr (μ : C.zSector.Mech) :
+    (L.recordModel (C.detP π) hdet (C.outP π)).problem.H.col (.inr μ) =
+      Sum.elim (0 : C.xSector.Det → F2) (C.zSector.recordModel.problem.H.col μ) := by
+  rw [← mulVec_single_one, col_eq, ← mulVec_single_one]
+  congr 1
+  · rw [show C.fX (Pi.single (Sum.inr μ) 1) = 0 by funext ν; simp [fX], mulVec_zero]
+  · congr 1; funext ν; simp [fZ, Pi.single_apply]
+
+theorem row_inl (d : C.xSector.Det) :
+    (L.recordModel (C.detP π) hdet (C.outP π)).problem.H.row (.inl d) =
+      Sum.elim (C.xSector.recordModel.problem.H.row d) (0 : C.zSector.Mech → F2) := by
+  funext μ
+  rcases μ with μ | μ
+  · exact congrFun (C.col_inl L hdet μ) (.inl d)
+  · exact congrFun (C.col_inr L hdet μ) (.inl d)
+
+theorem row_inr (d : C.zSector.Det) :
+    (L.recordModel (C.detP π) hdet (C.outP π)).problem.H.row (.inr d) =
+      Sum.elim (0 : C.xSector.Mech → F2) (C.zSector.recordModel.problem.H.row d) := by
+  funext μ
+  rcases μ with μ | μ
+  · exact congrFun (C.col_inl L hdet μ) (.inr d)
+  · exact congrFun (C.col_inr L hdet μ) (.inr d)
+
+/-- **The degree of the decoding problem of the circuit**: at most `(r + 2) · max c 3` for
+checks of row weight `≤ r` and column weight `≤ c`. -/
+theorem degree_le {r c : ℕ} (hrowX : C.HX.RowWeightLe r) (hcolX : C.HX.ColWeightLe c)
+    (hrowZ : C.HZ.RowWeightLe r) (hcolZ : C.HZ.ColWeightLe c) (μ : C.PMech) :
+    ((L.recordModel (C.detP π) hdet (C.outP π)).problem.adjGraph.neighborFinset μ).card ≤
+      (r + 2) * max c 3 := by
+  have h := (L.recordModel (C.detP π) hdet (C.outP π)).problem.degree_adjGraph_le
+    (r := r + 1 + 2) (c := max c (2 + 1)) (fun k => ?_) (fun i => ?_) μ
+  · simpa [show r + 1 + 2 - 1 = r + 2 by omega] using h
+  · rcases k with d | d
+    · rw [row_inl, hammingNorm_sumElim]
+      simp only [hammingNorm_zero, add_zero]
+      exact C.xSector.hammingNorm_row_le (a := 2) (by norm_num) hrowZ
+        (fun n => (C.layers n).xMat_rowWeightLe) d
+    · rw [row_inr, hammingNorm_sumElim]
+      simp only [hammingNorm_zero, zero_add]
+      exact C.zSector.hammingNorm_row_le (a := 2) (by norm_num) hrowX
+        (fun n => (C.layers n).zMat_rowWeightLe) d
+  · rcases i with ν | ν
+    · rw [col_inl, hammingNorm_sumElim]
+      simp only [hammingNorm_zero, add_zero]
+      exact C.xSector.hammingNorm_col_le (a := 2) (by norm_num) hcolZ
+        (fun n => (C.layers n).xMat_colWeightLe) ν
+    · rw [col_inr, hammingNorm_sumElim]
+      simp only [hammingNorm_zero, zero_add]
+      exact C.zSector.hammingNorm_col_le (a := 2) (by norm_num) hcolX
+        (fun n => (C.layers n).zMat_colWeightLe) ν
+
+end RecordModel
+
 end CNOTCircuit
 
 end AFT

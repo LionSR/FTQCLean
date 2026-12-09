@@ -386,6 +386,7 @@ import FTQCLean.FT.Assumptions.SpreadGadgets
 import FTQCLean.FT.Assumptions.Synchronization
 import FTQCLean.FT.Assumptions.WaitingAncillas
 import FTQCLean.FT.BravyiKitaevAngles
+import FTQCLean.FT.BravyiKitaevThresholds
 import FTQCLean.FT.CatPreparation
 import FTQCLean.FT.CatState
 import FTQCLean.FT.CliffordMeasurement
@@ -402,6 +403,7 @@ import FTQCLean.FT.Counting.DKLPGadgets
 import FTQCLean.FT.Counting.DKLPGadgetsAncilla
 import FTQCLean.FT.Counting.DKLPToffoliAncilla
 import FTQCLean.FT.Counting.FractionalPeierls
+import FTQCLean.FT.Counting.LabelComponents
 import FTQCLean.FT.Counting.OrderedFaultExpansion
 import FTQCLean.FT.Counting.Peierls
 import FTQCLean.FT.Counting.PlanarSpacetimeCode
@@ -438,6 +440,7 @@ import FTQCLean.FT.Counting.ToricSpacetimePolygon
 import FTQCLean.FT.Counting.ToricSpacetimeWitness
 import FTQCLean.FT.Counting.ToricTimeBoundaryThreshold
 import FTQCLean.FT.Counting.ToricTransversalCNOT
+import FTQCLean.FT.Counting.WindowedClusters
 import FTQCLean.FT.Counting.WindowedRecovery
 import FTQCLean.FT.Decoding.Greedy
 import FTQCLean.FT.Decoding.IntegerProgram
@@ -739,6 +742,7 @@ import FTQCLean.FT.Tower.Coherent
 import FTQCLean.FT.Tower.Compile
 import FTQCLean.FT.Tower.CompileWellFormed
 import FTQCLean.FT.Tower.CosetTable
+import FTQCLean.FT.Tower.D5.Code
 import FTQCLean.FT.Tower.DelayedMeasurement
 import FTQCLean.FT.Tower.EffectiveFrame
 import FTQCLean.FT.Tower.ErrorCorrection
@@ -787,6 +791,7 @@ import FTQCLean.FT.Tower.Register.NoiselessEncoder
 import FTQCLean.FT.Tower.Register.NoiselessLogical
 import FTQCLean.FT.Tower.Register.NoiselessSim
 import FTQCLean.FT.Tower.Register.NoiselessSupport
+import FTQCLean.FT.Tower.Register.NoiselessTableau
 import FTQCLean.FT.Tower.Register.Tower
 import FTQCLean.FT.Tower.Repetition
 import FTQCLean.FT.Tower.SigCheck
@@ -1020,6 +1025,7 @@ import FTQCLean.Stabilizer.QuditCodeFamilies
 import FTQCLean.Stabilizer.RandomCodes
 import FTQCLean.Stabilizer.ShadowEnumerator
 import FTQCLean.Stabilizer.SmallExamples
+import FTQCLean.Stabilizer.SmallSetFlip
 import FTQCLean.Stabilizer.Subsystem
 import FTQCLean.Stabilizer.Syndrome
 import FTQCLean.Stabilizer.XYZProduct
