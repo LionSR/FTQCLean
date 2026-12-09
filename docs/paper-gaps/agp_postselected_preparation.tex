@@ -292,10 +292,33 @@ selected site; the effective fault is obtained level by level by placing each fa
 first accepted attempt; acceptance at depth $j$ is the record rule on the record decoded
 through $j$ levels, required for every fault-free record (scope restriction: deterministic
 acceptance). At level $1$ this model and the one-level selection model reduce to each other at
-every rate. The reductions between consecutive levels are not proved: the frame simulation is
-global, so acceptance of an attempt in place needs locality of decoding and of the record law on
-the qubits of the attempt, and the used attempt depends on the fault, whereas the bad set of a
-level reduction may depend only on the fault path.
+every rate.
+
+\emph{Attempts as blocks on fresh qubits.} A sub-fragment whose locations act on qubits that no
+earlier location outside it touches, and which is a prefix of the operations on them, is a block
+on fresh qubits. For such a block a record of nonzero ideal probability restricts to a record of
+nonzero ideal probability of the standalone block (the branch operator factors through the
+block, which acts on $|0\cdots0\rangle$; \path{FTQCLean/FT/Tower/Post/RecordMarginal.lean}), the
+flip of the record restricts to the flip of the standalone block, with other locations
+interleaved in time (\path{Post/BlockLocality.lean}), and so does the decoded record
+(\path{Post/DecodeLocality.lean}). Encoding a block gives a block of the encoded circuit
+(\path{Post/BlockCompile.lean}), so these facts hold through any number of levels. The gate
+fragment of a preparation of a well-formed circuit is such a block (\path{Post/AttemptBlock.lean}).
+The selected locations of an error correction are one when they act on its ancillas only and come
+before its other locations (\path{Post/AttemptBlockEC.lean}; scope restriction: ancilla-only
+verified preparation, a hypothesis absent from the interface of the certificate and satisfied by
+the verified ancillas of AGP \S7). Hence acceptance in place at depth $d+1$ is the acceptance of
+the standalone attempt encoded $d+1$ times, and, when that acceptance is deterministic (a function
+$a$ of the record flip on the fault-free records), it is $a$ applied to the flip of the restricted
+faults (\path{Post/SelLevelSite.lean}).
+
+\emph{Not proved.} The identification of this deterministic acceptance with the acceptance of
+the simulated fault of the attempt at depth $d+1$ (the frame simulation of the attempt circuit
+with its own selection, which needs the level-$d$ model of the attempt circuit to be the
+restriction of the level-$d$ model of the main circuit to the attempt), and the reductions
+between consecutive levels. For the bad sets of these reductions, the extended rectangle of a
+selected site is to contain all $m+1$ attempts, so that the bad set depends on the fault path
+only, as in the one-level model.
 
 \emph{Still open.} (c) the level-$k$ model, defined recursively on circuits so
 that the inner sites of a compiled attempt are those of the level-$(k-1)$ model of the attempt

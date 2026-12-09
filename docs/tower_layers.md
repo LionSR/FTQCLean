@@ -208,7 +208,12 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   (`D5/ECSelAttempt.lean`). The level `k` model `Gadgets.selLevel` (`Post/SelLevel.lean`): locations
   of `compile^[k] C` with one attempt index per level, acceptance at depth `j` read from the record
   decoded through `j` levels, and at level `1` equivalent to `selModelE`
-  (`Gadgets.levelReduces_selLevel_one_selModelE`). Its reductions
+  (`Gadgets.levelReduces_selLevel_one_selModelE`). Blocks on fresh qubits (`Frag.Block`):
+  fault-free records, flips and decoded records restrict to the standalone block
+  (`Post/RecordMarginal.lean`, `Post/BlockLocality.lean`, `Post/DecodeLocality.lean`), also after
+  encoding any number of times (`Post/BlockCompile.lean`); attempts of preparations and of error
+  correction are blocks (`Post/AttemptBlock.lean`, `Post/AttemptBlockEC.lean`); acceptance in
+  place equals deterministic standalone acceptance (`Post/SelLevelSite.lean`). The reductions
   `LevelReduces I M_{k+1} M_k` are open. The `[[17, 1, 5]]` rate
   recursion with the one-level reductions as a hypothesis: `D5/Tower.lean`
   (`D5.tvDist_le_of_levelReduces`, `D5.toleratesRate_of_levelReduces`, threshold
