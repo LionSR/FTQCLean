@@ -65,4 +65,43 @@ This would give DKLP's region and $(p_s)_c>1.7\times10^{-4}$; it also needs
 the concrete mechanism list of the four-layer CNOT schedule
 (\leanid{ToricExtraction}) as an instance of the generic statement.
 
+\section{The circuit detector graph of the extraction circuit}
+A second statement (\texttt{FTQCLean/FT/Counting/ToricCircuitPathThreshold.lean}) uses the
+concrete four-layer CNOT schedule (\leanid{Toric.Extraction}) instead of an abstract list of
+mechanisms. Its decoding graph is the circuit's own detector multigraph: vertices are the star
+detectors of rounds $0,\dots,T$ (the last one perfect), and a link is a pair of a charged
+hardware location and a nonzero two-endpoint detector word of a single Pauli fault there
+(\leanid{Toric.Extraction.DetectorGraph.Lab}). Data links, readout links, hooks and the
+diagonal pairs (one endpoint in each of two consecutive rounds at different sites) are all links
+of this graph, so no link of the phenomenological lattice has to be shared by several faults;
+the library's stencil computation gives degree at most $60$
+(\leanid{Toric.Extraction.DetectorGraph.degree_le}, used as
+\leanid{Toric.Extraction.DetectorGraph.degreeIn_labEnds_le}), and the handshake count gives at
+most $30(T+1)L^2$ links (\leanid{Toric.Extraction.DetectorGraph.card_lab_le}).
+
+\leanid{Toric.Extraction.DetectorGraph.exists_walkSet_of_sectorFailure}: a logical failure of a
+minimum-location fit of one sector's record leaves a simple cycle of at least $L$ links at
+distinct hardware locations, at least half of them faulty. With the generic
+\leanid{SurfaceComputation.Witnessed.ofWalkSetsInjOn} (one source per link, injective on the
+polygon) this gives
+\[
+P_{\rm fail}\le\tfrac{60}{59}(T+1)L^2\,\frac{(118\sqrt p)^L}{1-118\sqrt p},
+\qquad\text{threshold } p<118^{-2}\approx7.2\times10^{-5},
+\]
+for local stochastic noise of rate $p$ on the hardware locations with arbitrary, correlated
+Pauli labels (\leanid{Toric.Extraction.DetectorGraph.sectorFailureMass_le_path}; asymptotic
+form \leanid{Toric.Extraction.DetectorGraph.sectorFailureMass_tendsto_zero_path}). The cluster
+bound of the same decoder (\leanid{Toric.Extraction.DetectorGraph.sectorFailureMass_le}) needs
+$p<(360e)^{-2}\approx1.0\times10^{-6}$.
+
+What remains of the scope restriction: all locations have one rate, and each sector is decoded
+from its own record. DKLP's separate rates need two further ingredients that are not
+formalized: a decoder weighted by the log-odds of the location types (the library's circuit
+decoders minimize the number of locations; \leanid{Toric.Extraction.DetectorGraph.historyCost}
+admits location weights for the matching, but the minimal-circuit witness is proved only at unit
+weight), and the number of incident links of each location type at a detector (the degree bound
+$60$ is proved by an injection into a list of $60$ stencil marks without types). With both, the
+weighted walk count \leanid{LabelledCycles.sum_le_of_cycle_witness_weighted} gives a region of
+DKLP's form.
+
 \end{document}

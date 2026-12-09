@@ -525,7 +525,7 @@ private theorem eq_add_single_iff' (j : ι) (t s : ι → F2) :
     · subst hi; simpa using hj
     · simp [Pi.single_eq_of_ne hi, hne i hi]
 
-omit [Fintype ι] in
+omit [Fintype ι] [DecidableEq ι] in
 private theorem eq_iff' (j : ι) (t s : ι → F2) :
     t = s ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j := by
   constructor
@@ -538,7 +538,6 @@ private theorem inv_sqrt_two : ((√2 : ℝ) : ℂ)⁻¹ = ((√2 / 2 : ℝ) : �
     linear_combination ofReal_sqrt_two_sq / 2
   exact inv_eq_of_mul_eq_one_right h
 
-omit [Fintype ι] in
 theorem commute_Z_X {a b : ι} (hab : a ≠ b) : Commute (Z a : Pauli ι) (X b) := by
   change Z a * X b = X b * Z a
   ext <;> simp [Pi.single_apply, hab, add_comm]
@@ -549,10 +548,10 @@ theorem hadamard_eq (j : ι) :
   ext t s
   rw [Clifford.hadamard, Qubit.onSite_apply, Matrix.smul_apply, Matrix.add_apply,
     toMatrix_X_apply, toMatrix_Z_apply]
-  simp only [eq_add_single_iff' j, eq_iff' j, Qubit.hadamard, Matrix.smul_apply, Matrix.of_apply,
-    inv_sqrt_two]
+  simp only [eq_add_single_iff' j, eq_iff' j, _root_.Qubit.hadamard,
+    Matrix.smul_apply, Matrix.of_apply, inv_sqrt_two]
   by_cases hoff : ∀ i ≠ j, t i = s i
-  · simp only [hoff, true_and, ↓reduceIte]
+  · simp only [iff_true_intro hoff, true_and, ↓reduceIte]
     rcases F2.eq_zero_or_eq_one (s j) with hs | hs <;>
       rcases F2.eq_zero_or_eq_one (t j) with ht | ht <;>
       simp [hs, ht, show (1 : F2).val = 1 from rfl, show (1 : F2) + 1 = 0 from rfl]
@@ -614,7 +613,9 @@ theorem isPhaseRotProd_mul {V W : Mat} (hV : IsPhaseRotProd V) (hW : IsPhaseRotP
     · exact hl' P h
   · rw [List.map_append, List.prod_append, smul_mul_smul_comm]
 
+omit [DecidableEq ι] in
 theorem isHermitian_neg {P : Pauli ι} (hP : P.IsHermitian) : (-P).IsHermitian := by
+  classical
   rw [GenPauli.isHermitian_iff_mul_self] at hP ⊢
   apply toMatrix_injective
   rw [map_mul, toMatrix_neg, neg_mul_neg, ← map_mul, hP]

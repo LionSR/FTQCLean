@@ -138,6 +138,7 @@ noncomputable def quotVoltage (t : J → G) (v : G ⧸ H) : J ⊕ J → H
 
 variable [Fintype G] [DecidableEq G] [DecidablePred (· ∈ H)]
 
+omit [Fintype G] in
 /-- **The Cayley graph is the derived graph of its quotient voltage graph** (Gross–Tucker;
 Breuckmann–Eberhardt, App. A.6, L1076–1085): the expansion over `H` of the Tanner matrix of the
 quotient voltage graph is the Tanner matrix of the Cayley graph, in the coordinates
@@ -177,6 +178,221 @@ theorem liftA_tannerLift_quot {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕
   · exact absurd (key.2 h2) h1
   · rfl
 
+omit [DecidableEq G] in
+/-- The quotient of the Cayley graph carries two half-edges on every edge. -/
+theorem card_quotEdge_le_two (t : J → G) (e : (G ⧸ H) × J) :
+    (Finset.univ.filter fun q : (G ⧸ H) × (J ⊕ J) => quotEdge H t q.1 q.2 = e).card ≤ 2 := by
+  obtain ⟨w, j⟩ := e
+  calc (Finset.univ.filter fun q : (G ⧸ H) × (J ⊕ J) => quotEdge H t q.1 q.2 = (w, j)).card
+      ≤ ({(w, .inl j), (QuotientGroup.mk (t j * w.out), .inr j)} :
+          Finset ((G ⧸ H) × (J ⊕ J))).card := by
+        refine Finset.card_le_card fun q hq => ?_
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
+        simp only [Finset.mem_insert, Finset.mem_singleton]
+        obtain ⟨v, k | k⟩ := q
+        · simp only [quotEdge, Prod.mk.injEq] at hq
+          obtain ⟨rfl, rfl⟩ := hq
+          exact Or.inl rfl
+        · simp only [quotEdge, Prod.mk.injEq] at hq
+          obtain ⟨hv, rfl⟩ := hq
+          refine Or.inr (Prod.ext ?_ rfl)
+          simp only
+          rw [← QuotientGroup.out_eq' v, QuotientGroup.eq]
+          rw [← QuotientGroup.out_eq' w, QuotientGroup.eq] at hv
+          simpa [mul_assoc] using hv
+    _ ≤ 2 := Finset.card_le_two
+
 end Cayley
+
+/-! ### The balanced product with the cyclic repetition code -/
+
+section BECode
+
+variable {J : Type} [Fintype J] [DecidableEq J] (H : Subgroup G)
+variable [Fintype G] [DecidableEq G] [DecidablePred (· ∈ H)]
+
+/-- The **Breuckmann–Eberhardt code** (arXiv:2012.09271, §IV; review §4.4, L584–585): the lifted
+product, over the subgroup `H`, of the Tanner matrix of the quotient of the Cayley graph by `H`
+with `1 + s`. By `beCode_eq_balancedProduct` it is the balanced product over `H` of the Tanner
+code of the Cayley graph and the cyclic repetition code. -/
+noncomputable def beCode {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2) (s : H) :=
+  pkCode (quotEdge H t) (quotVoltage H t) h s
+
+/-- **The Breuckmann–Eberhardt code is a balanced product** (review §4.4, L575–585; App. A.6,
+L1076–1085): it is, up to relabelling the qubits, the balanced product over `H` of the complex
+of `liftA T` (the Tanner code of the Cayley graph, `liftA_tannerLift_quot`, with `H` acting by
+right translation) and the complex of the cyclic repetition code `1 + s`. -/
+theorem beCode_eq_balancedProduct {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2) (s : H) :
+    (actA (tannerLift (quotEdge H t) (quotVoltage H t) h)).balancedProductCSS
+        (actB (fun (_ : Unit) (_ : Unit) => onePlus s)) 0 =
+      (beCode H t h s).reindex (E₁ _ _).symm :=
+  balancedProductCSS_eq_groupLiftedProduct _ _
+
+omit [DecidableEq J] [DecidableEq G] in
+/-- The Breuckmann–Eberhardt code has `n = (|J| + r)|G|` qubits. -/
+theorem card_qubits_beCode {r : ℕ} :
+    Fintype.card ((((G ⧸ H) × J) × Unit × H) ⊕ (((G ⧸ H) × Fin r) × Unit × H)) =
+      (Fintype.card J + r) * Fintype.card G := by
+  rw [card_qubits_pkCode, ← Fintype.card_congr (cosetCoord H)]
+  simp only [Fintype.card_prod]
+  ring
+
+/-- **Rate of the Breuckmann–Eberhardt code, lower bound**: `|G ⧸ H| |J| ≤ k + |G ⧸ H| r`,
+i.e. `k ≥ |G ⧸ H| (|J| − r)`. -/
+theorem card_le_numLogical_beCode {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2) {s : H}
+    (hs : ∀ g, g ∈ Subgroup.zpowers s) :
+    Fintype.card (G ⧸ H) * Fintype.card J ≤
+      (beCode H t h s).toStabCode.numLogical + Fintype.card (G ⧸ H) * r := by
+  have := card_sub_le_numLogical_pkCode (quotEdge H t) (quotVoltage H t) h hs
+  rwa [Fintype.card_prod] at this
+
+/-- **Rate of the Breuckmann–Eberhardt code, upper bound**: `k ≤ |G ⧸ H| (|J| + r)`, so
+`k |H| ≤ n`. -/
+theorem numLogical_beCode_le {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2) {s : H}
+    (hs : ∀ g, g ∈ Subgroup.zpowers s) :
+    (beCode H t h s).toStabCode.numLogical ≤ Fintype.card (G ⧸ H) * (Fintype.card J + r) := by
+  have := numLogical_pkCode (quotEdge H t) (quotVoltage H t) h hs
+  rw [Fintype.card_prod] at this
+  change (beCode H t h s).toStabCode.numLogical + _ = _ at this
+  nlinarith
+
+/-- `k |H| ≤ n` for the Breuckmann–Eberhardt code. -/
+theorem numLogical_beCode_mul_card_le {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2)
+    {s : H} (hs : ∀ g, g ∈ Subgroup.zpowers s) :
+    (beCode H t h s).toStabCode.numLogical * Fintype.card H ≤
+      (Fintype.card J + r) * Fintype.card G := by
+  have h1 := numLogical_beCode_le H t h hs
+  have h2 : Fintype.card (G ⧸ H) * Fintype.card H = Fintype.card G := by
+    rw [← Fintype.card_prod]; exact Fintype.card_congr (cosetCoord H)
+  calc (beCode H t h s).toStabCode.numLogical * Fintype.card H
+      ≤ Fintype.card (G ⧸ H) * (Fintype.card J + r) * Fintype.card H :=
+        Nat.mul_le_mul_right _ h1
+    _ = (Fintype.card J + r) * Fintype.card G := by rw [← h2]; ring
+
+/-- `(|J| − r) |G| ≤ k |H|` for the Breuckmann–Eberhardt code. -/
+theorem card_sub_mul_card_le_numLogical_beCode {r : ℕ} (t : J → G)
+    (h : Matrix (Fin r) (J ⊕ J) F2) {s : H} (hs : ∀ g, g ∈ Subgroup.zpowers s) :
+    (Fintype.card J - r) * Fintype.card G ≤
+      (beCode H t h s).toStabCode.numLogical * Fintype.card H := by
+  have h1 := card_le_numLogical_beCode H t h hs
+  have h2 : Fintype.card (G ⧸ H) * Fintype.card H = Fintype.card G := by
+    rw [← Fintype.card_prod]; exact Fintype.card_congr (cosetCoord H)
+  rw [← h2]
+  have h3 : Fintype.card (G ⧸ H) * (Fintype.card J - r) ≤
+      (beCode H t h s).toStabCode.numLogical := by
+    rw [Nat.mul_sub]; omega
+  calc (Fintype.card J - r) * (Fintype.card (G ⧸ H) * Fintype.card H)
+      = Fintype.card (G ⧸ H) * (Fintype.card J - r) * Fintype.card H := by ring
+    _ ≤ _ := Nat.mul_le_mul_right _ h3
+
+/-- `X`-checks of the Breuckmann–Eberhardt code have weight at most `2|J| + 2`. -/
+theorem rowWeightLe_beCode_X {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2) (s : H) :
+    (hX (tannerLift (quotEdge H t) (quotVoltage H t) h) s).RowWeightLe
+      (2 * Fintype.card J + 2) := by
+  have := rowWeightLe_pkCode_X (quotEdge H t) (quotVoltage H t) h s
+  rwa [Fintype.card_sum, ← two_mul] at this
+
+/-- `Z`-checks of the Breuckmann–Eberhardt code have weight at most `2 + 2r`. -/
+theorem rowWeightLe_beCode_Z {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2) (s : H) :
+    (hZ (tannerLift (quotEdge H t) (quotVoltage H t) h) s).RowWeightLe (2 + 2 * r) :=
+  rowWeightLe_pkCode_Z (quotEdge H t) (quotVoltage H t) h s (card_quotEdge_le_two H t)
+
+end BECode
+
+/-! ### Two Cayley-graph Tanner codes over the whole group -/
+
+section TwoCayley
+
+variable [Fintype G] [DecidableEq G]
+
+omit [DecidableEq G] in
+/-- **Counting bound for lifted products**: `n − (#X-checks) − (#Z-checks) ≤ k`, i.e.
+`(|nA||mB| + |mA||nB|)|G| ≤ k + (|mA||mB| + |nA||nB|)|G|`, over any finite group. -/
+theorem _root_.CSSCode.card_le_numLogical_groupLiftedProduct {mA nA mB nB : Type*}
+    [Fintype mA] [Fintype nA] [Fintype mB] [Fintype nB]
+    [DecidableEq mA] [DecidableEq nA] [DecidableEq mB] [DecidableEq nB]
+    (A : mA → nA → (G → F2)) (B : mB → nB → (G → F2)) :
+    (Fintype.card nA * Fintype.card mB + Fintype.card mA * Fintype.card nB) * Fintype.card G ≤
+      (CSSCode.groupLiftedProduct A B).toStabCode.numLogical +
+        (Fintype.card mA * Fintype.card mB + Fintype.card nA * Fintype.card nB) *
+          Fintype.card G := by
+  have hk := CSSCode.numLogical_ofCheck_add
+    (lpHX (fun i j => leftRegMatrix (A i j)) (fun i j => rightRegMatrix (B i j)))
+    (lpHZ (fun i j => leftRegMatrix (A i j)) (fun i j => rightRegMatrix (B i j)))
+    (lpHX_mul_lpHZ_transpose _ _ fun i₁ j₁ i₂ j₂ =>
+      leftRegMatrix_mul_rightRegMatrix (A i₁ j₁) (B i₂ j₂))
+  have h1 := Matrix.rank_le_card_height
+    (lpHX (fun i j => leftRegMatrix (A i j)) (fun i j => rightRegMatrix (B i j)))
+  have h2 := Matrix.rank_le_card_height
+    (lpHZ (fun i j => leftRegMatrix (A i j)) (fun i j => rightRegMatrix (B i j)))
+  simp only [Fintype.card_sum, Fintype.card_prod] at hk h1 h2
+  change (CSSCode.groupLiftedProduct A B).toStabCode.numLogical + _ + _ = _ at hk
+  nlinarith
+
+variable {J : Type} [Fintype J] [DecidableEq J]
+
+/-- The Tanner matrix over `𝔽₂[G]` of the Cayley graph as the derived graph of a bouquet of `|J|`
+loops: one vertex, edges `J`, the loop `j` with voltages `1` and `t j` at its two ends. -/
+def bouquetLift {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2) :
+    Unit × Fin r → J → (G → F2) :=
+  tannerLift (fun (_ : Unit) k => Sum.elim id id k) (fun _ k => Sum.elim (fun _ => 1) t k) h
+
+omit [Fintype G] in
+/-- The expansion of `bouquetLift t h` is the Tanner matrix of the Cayley graph. -/
+theorem liftA_bouquetLift {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2) :
+    liftA (bouquetLift t h) =
+      (tannerMatrix (cayleyEdge t) h).submatrix
+        (fun p : (Unit × Fin r) × G => (p.2, p.1.2)) (fun q : J × G => (q.2, q.1)) := by
+  ext ⟨⟨⟨⟩, i⟩, x⟩ ⟨j, y⟩
+  simp only [liftA, bouquetLift, Matrix.of_apply, leftRegMatrix_apply, tannerLift, tannerMatrix,
+    Matrix.submatrix_apply]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  have key : (Sum.elim id id k = j ∧ Sum.elim (fun _ => (1 : G)) t k = x * y⁻¹) ↔
+      cayleyEdge t x k = (y, j) := by
+    rcases k with j' | j'
+    · simp only [Sum.elim_inl, id, cayleyEdge, Prod.mk.injEq]
+      rw [eq_comm (a := (1 : G)), mul_inv_eq_one]
+      tauto
+    · simp only [Sum.elim_inr, id, cayleyEdge, Prod.mk.injEq]
+      rw [inv_mul_eq_iff_eq_mul, eq_comm (a := t j'), mul_inv_eq_iff_eq_mul]
+      tauto
+  split_ifs with h1 h2 h2
+  · rfl
+  · exact absurd (key.1 h1) h2
+  · exact absurd (key.2 h2) h1
+  · rfl
+
+variable {J' : Type} [Fintype J'] [DecidableEq J']
+
+omit [Group G] [Fintype G] [DecidableEq G] in
+theorem sub_mul_sub_mul_le {a b r r' g k : ℕ}
+    (h : (a * b + r * r') * g ≤ k + (r * b + a * r') * g) :
+    (a - r) * (b - r') * g ≤ k := by
+  rcases le_total r a with hra | hra
+  · rcases le_total r' b with hrb | hrb
+    · obtain ⟨a', rfl⟩ := Nat.exists_eq_add_of_le hra
+      obtain ⟨b', rfl⟩ := Nat.exists_eq_add_of_le hrb
+      simp only [Nat.add_sub_cancel_left]
+      nlinarith
+    · simp [Nat.sub_eq_zero_of_le hrb]
+  · simp [Nat.sub_eq_zero_of_le hra]
+
+/-- **Balanced products of two Cayley-graph Tanner codes have linear rate**
+(Breuckmann–Eberhardt, review §4.5, L605–607; arXiv:2012.09271, §VI): over the whole finite group
+`G`, abelian or not, the balanced product of the Tanner codes of two Cayley graphs (generators
+`t : J → G`, `t' : J' → G`; local codes with `r`, `r'` checks) encodes
+`k ≥ (|J| − r)(|J'| − r')|G|` logical qubits on `(|J||J'| + r r')|G|` qubits. -/
+theorem card_mul_le_numLogical_cayleyBalanced {r r' : ℕ} (t : J → G) (t' : J' → G)
+    (h : Matrix (Fin r) (J ⊕ J) F2) (h' : Matrix (Fin r') (J' ⊕ J') F2) :
+    (Fintype.card J - r) * (Fintype.card J' - r') * Fintype.card G ≤
+      ((actA (bouquetLift t h)).balancedProductCSS
+        (actB (fun j p => bouquetLift t' h' p j)) 0).toStabCode.numLogical := by
+  rw [numLogical_balancedProductCSS]
+  have := CSSCode.card_le_numLogical_groupLiftedProduct (bouquetLift t h)
+    (fun j p => bouquetLift t' h' p j)
+  simp only [Fintype.card_prod, Fintype.card_unit, Fintype.card_fin, one_mul] at this
+  exact sub_mul_sub_mul_le this
+
+end TwoCayley
 
 end BalancedProductCodes

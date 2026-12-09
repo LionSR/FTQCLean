@@ -102,6 +102,44 @@ $\frac12$) to absorb the slack of the two-window comparison. Then apply the
 toric instance of the schedule (\texttt{Toric.TimeBoundary} windows) with the
 window bound above.
 
+\section{A cluster route (analysis of 2026-12-09, not formalized)}
+The obstruction above disappears if the carried defects of window $j$ are explained inside the
+window by the uncommitted part of window $j-1$, and the bad event is a connected cluster with a
+constant fraction of faults instead of a half-faulty polygon. Assume time slabs: window $j$ may
+use the labels $\Lambda_j\supseteq\Lambda_{j-1}\setminus\kappa_{j-1}$, its interior $I_j$ meets
+only labels of $\Lambda_j\cup\kappa_{j-1}$, the commit slab $\kappa_j$ has temporal length at
+least $2\ell$, and $\kappa_j$ is at temporal distance at least $\ell$ from the open future face.
+Let $R_j=(F\cap\Lambda_j)\triangle D_j$ and define recursively $E_0=\emptyset$,
+$E_j=\bigcup\{Z\setminus\kappa_{j-1}\}$ over the connected components $Z$ of
+$R'_{j-1}=R_{j-1}\triangle E_{j-1}$ that meet $\kappa_{j-1}$, and $R'_j=R_j\triangle E_j$.
+Let $\mathrm{Bad}$ be the event that some connected set $X$ of at least $\ell$ labels has
+$|X|\le 6|X\cap F|$.
+
+Claim: on the complement of $\mathrm{Bad}$, for every $j$, (i) $E_j\subseteq\Lambda_j$ and the
+parities of $E_j$ on $I_j$ are the carried defects, so $R'_j$ is closed at $I_j$; (ii) every
+component of $R'_j$ has fewer than $\ell$ labels. For (ii), a component $Z$ of $R'_j$ is closed
+at $I_j$, so $D_j\triangle Z$ competes with $D_j$ and $|Z|\le2|Z\cap F|+2|Z\cap E_j|$; the
+components $Z'$ of $R'_{j-1}$ that meet $Z\cap E_j$ are short, hence (slab length $\ge2\ell$)
+disjoint from $E_{j-1}$ and half-faulty, $|Z'|\le2|Z'\cap F|$. With $W=\bigcup Z'$ and
+$X=Z\cup W$ (connected),
+$|X|\le|Z\setminus W|+|W|\le 2|Z\cap F|+|Z\cap E_j|+|W|\le
+2|(Z\setminus W)\cap F|+2|W\cap F|+2|W|\le 2|(Z\setminus W)\cap F|+6|W\cap F|$, using
+$|Z\setminus W|\le|Z|-|Z\cap E_j|$; so $|X|\le 6|X\cap F|$, and $|X|\ge\ell$ would be $\mathrm{Bad}$. For (i), a short component that
+meets $\kappa_{j-1}$ does not reach the future face of window $j-1$, so it is closed there and
+its parities on $I_j$ are those of its part outside $\kappa_{j-1}$. Finally the global residual
+$F\triangle K_n$ is the sum over $j$ of the components of $R'_j$ inside $\kappa_j$ or crossing
+into $\kappa_{j+1}$ (each crossing component is split between $\kappa_j$ and $E_{j+1}$), so it
+is a sum of relatively closed sets of fewer than $\ell$ labels, which carry no logical class when
+$\ell\le L$.
+
+The probability of $\mathrm{Bad}$ is bounded by counting connected sets of the line graph
+(degree $\Delta$): at most $|\text{labels}|\sum_{k\ge\ell}(e\Delta)^k(2p^{1/6})^k$, which is
+linear in the number of windows; for the toric spacetime lattice ($\Delta=10$) the threshold is
+$p<(20e)^{-6}\approx6\times10^{-11}$, far below the per-window polygon bound. Formalizing the
+claim needs connected components of label sets, the temporal-span bound for connected sets of
+$k$ labels, and a fraction-$1/6$ version of
+\leanid{SimpleGraph.prob_exists_halfFaulty_connected_le}. None of this is done.
+
 \begin{thebibliography}{1}
 \bibitem{DKLP02}
 E. Dennis, A. Kitaev, A. Landahl and J. Preskill.

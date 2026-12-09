@@ -337,4 +337,51 @@ theorem sectorFailureMass_le_path (s : Sector) (hL : 2 ≤ L) {Ω : Type*} [Fint
     nlinarith
   exact mul_le_mul_of_nonneg_right this hpow
 
+/-- **Asymptotic form.** For polynomially many extraction rounds `T n ≤ c (n + 2) ^ d` on the
+torus of size `n + 2` and a fixed rate with `118 √p < 1`, the sector-wise minimum-location
+decoder of the extraction circuit fails with probability tending to zero, uniformly over its tie
+choices and the (correlated) Pauli labels. -/
+theorem sectorFailureMass_tendsto_zero_path (s : Sector) {T : ℕ → ℕ} {Ω : ℕ → Type*}
+    [∀ n, Fintype (Ω n)] (A B : ∀ n, Ω n → FaultAssignment (n + 2) (T n))
+    (w : ∀ n, Ω n → ℝ) (hw : ∀ n ω, 0 ≤ w n ω)
+    (fit : ∀ n ω, sectorRecord s (by omega) (A n ω) = sectorRecord s (by omega) (B n ω))
+    (minimum : ∀ n ω F, sectorRecord s (by omega) F = sectorRecord s (by omega) (B n ω) →
+      occupied (B n ω) univ ≤ occupied F univ) {p : ℝ} (hp : 0 ≤ p)
+    (noise : ∀ n, IsLocalStochastic (supportLaw (A n) (w n)) (fun _ => p))
+    (small : 118 * Real.sqrt p < 1) {c : ℝ} {d : ℕ}
+    (time : ∀ n, (T n : ℝ) ≤ c * ((n + 2 : ℕ) : ℝ) ^ d) :
+    Filter.Tendsto (fun n => sectorFailureMass s (L := n + 2) (by omega) (A n) (B n) (w n))
+      Filter.atTop (nhds 0) := by
+  have hr0 : 0 ≤ 118 * Real.sqrt p := by positivity
+  have hc : 0 ≤ c := by
+    have h := time 0
+    have hpos : (0 : ℝ) < ((0 + 2 : ℕ) : ℝ) ^ d := by positivity
+    by_contra hneg
+    have hneg : c < 0 := lt_of_not_ge hneg
+    nlinarith [(T 0).cast_nonneg (α := ℝ)]
+  let V : ℕ → ℝ := fun n => Real.exp 1 * (60 / 59 * ((T n : ℝ) + 1) * ((n + 2 : ℕ) : ℝ) ^ 2)
+  have hlim := AFT.tendsto_zero_of_poly_in_dist (Δ := 1) (A := Real.exp 1 * (60 / 59) * (c + 1))
+    (a := d + 2) (V := V) (d_eff := fun n => n + 2) le_rfl hr0 small
+    (fun n => by positivity) (fun n => by
+      have h1 : (1 : ℝ) ≤ ((n + 2 : ℕ) : ℝ) ^ d := one_le_pow₀ (by norm_cast; omega)
+      have hT : (T n : ℝ) + 1 ≤ (c + 1) * ((n + 2 : ℕ) : ℝ) ^ d := by
+        nlinarith [time n]
+      have he := Real.exp_pos 1
+      have hsq : (0 : ℝ) ≤ ((n + 2 : ℕ) : ℝ) ^ 2 := by positivity
+      calc V n = Real.exp 1 * (60 / 59) * (((T n : ℝ) + 1) * ((n + 2 : ℕ) : ℝ) ^ 2) := by
+            simp only [V]; ring
+        _ ≤ Real.exp 1 * (60 / 59) * ((c + 1) * ((n + 2 : ℕ) : ℝ) ^ d *
+            ((n + 2 : ℕ) : ℝ) ^ 2) := by gcongr
+        _ = _ := by rw [pow_add]; ring)
+    (Filter.tendsto_add_atTop_nat 2)
+  have heq : ∀ n, V n / (Real.exp 1 * ((1 : ℕ) : ℝ)) * (118 * Real.sqrt p) ^ (n + 2) /
+      (1 - 118 * Real.sqrt p) = 60 / 59 * ((T n : ℝ) + 1) * ((n + 2 : ℕ) : ℝ) ^ 2 *
+        (118 * Real.sqrt p) ^ (n + 2) / (1 - 118 * Real.sqrt p) := fun n => by
+    simp only [V, Nat.cast_one, mul_one]
+    rw [mul_div_cancel_left₀ _ (Real.exp_pos 1).ne']
+  simp only [heq] at hlim
+  refine squeeze_zero (fun n => Finset.sum_nonneg fun ω _ => hw n ω) (fun n => ?_) hlim
+  exact sectorFailureMass_le_path s (by omega) (A n) (B n) (w n) (hw n) (fit n) (minimum n)
+    (noise n) hp small
+
 end Toric.Extraction.DetectorGraph

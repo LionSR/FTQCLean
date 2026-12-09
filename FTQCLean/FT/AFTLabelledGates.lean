@@ -223,7 +223,8 @@ theorem fwdS_meass {α : Type*} (e : Mech → F2) (L : List α) (f : α → Lbl 
 
 theorem lflip_meass {α : Type*} (e : Mech → F2) (L : List α) (f : α → Lbl × Pauli ι)
     (s : Symp ι F2) :
-    lflip e (meass L f) s = (L.map fun a => Pi.single (f a).1 (Symp.form s (f a).2.toSymp)).sum := by
+    lflip e (meass L f) s =
+      (L.map fun a => Pi.single (f a).1 (Symp.form s (f a).2.toSymp)).sum := by
   induction L with
   | nil => rfl
   | cons a L ih =>
@@ -441,6 +442,81 @@ theorem commute_ofX_ofX (a b : ι → F2) :
     Commute (GenPauli.ofX a : Pauli ι) (GenPauli.ofX b) := by
   rw [Pauli.commute_iff, Symp.form_eq_add]
   simp [GenPauli.toSymp]
+
+/-! ### Lists of faults -/
+
+/-- A family of fault locations. -/
+def faults {α : Type*} (L : List α) (f : α → Mech × Pauli ι) : List (LOp ι Mech Lbl) :=
+  L.map fun a => fault (f a).1 (f a).2
+
+theorem fwdS_faults {α : Type*} (e : Mech → F2) (L : List α) (f : α → Mech × Pauli ι)
+    (s : Symp ι F2) :
+    fwdS e (faults L f : List (LOp ι Mech Lbl)) s =
+      s + (L.map fun a => e (f a).1 • (f a).2.toSymp).sum := by
+  induction L generalizing s with
+  | nil => simp [faults, fwdS]
+  | cons a L ih =>
+    change fwdS e (faults L f) (s + _) = _
+    rw [ih]
+    simp only [List.map_cons, List.sum_cons, add_assoc]
+
+theorem lflip_faults {α : Type*} (e : Mech → F2) (L : List α) (f : α → Mech × Pauli ι)
+    (s : Symp ι F2) : lflip e (faults L f : List (LOp ι Mech Lbl)) s = 0 := by
+  induction L generalizing s with
+  | nil => rfl
+  | cons a L ih => exact ih _
+
+theorem lbls_faults {α : Type*} (L : List α) (f : α → Mech × Pauli ι) :
+    lbls (faults L f : List (LOp ι Mech Lbl)) = [] := by
+  induction L with
+  | nil => rfl
+  | cons a L ih => exact ih
+
+theorem mem_faults {α : Type*} {L : List α} {f : α → Mech × Pauli ι}
+    {op : LOp ι Mech Lbl} (h : op ∈ faults L f) : ∃ a ∈ L, op = fault (f a).1 (f a).2 := by
+  obtain ⟨a, ha, hop⟩ := List.mem_map.1 h
+  exact ⟨a, ha, hop.symm⟩
+
+/-- The forward propagation depends on the fault configuration only through the mechanisms of
+the fault locations of the circuit. -/
+theorem lflip_congr {e e' : Mech → F2} (ops : List (LOp ι Mech Lbl))
+    (h : ∀ μ E, fault μ E ∈ ops → e μ = e' μ) (s : Symp ι F2) :
+    lflip e ops s = lflip e' ops s ∧ fwdS e ops s = fwdS e' ops s := by
+  induction ops generalizing s with
+  | nil => exact ⟨rfl, rfl⟩
+  | cons op ops ih =>
+    have h' := fun μ E hm => h μ E (List.mem_cons_of_mem _ hm)
+    cases op with
+    | gate g => exact ih h' _
+    | meas ℓ P =>
+      refine ⟨?_, (ih h' s).2⟩
+      change Pi.single _ _ + _ = Pi.single _ _ + _
+      rw [(ih h' s).1]
+    | fault μ E =>
+      have hμ := h μ E (by simp)
+      change lflip e ops _ = lflip e' ops _ ∧ fwdS e ops _ = fwdS e' ops _
+      rw [hμ]
+      exact ih h' _
+
+/-- The measured operators of a circuit are Hermitian. -/
+theorem measHerm_circ (ops : List (LOp ι Mech Lbl))
+    (h : ∀ ℓ P, meas ℓ P ∈ ops → P.IsHermitian) : FOp.MeasHerm (circ ops) := by
+  induction ops with
+  | nil => trivial
+  | cons op ops ih =>
+    have h' := fun ℓ P hm => h ℓ P (List.mem_cons_of_mem _ hm)
+    cases op with
+    | gate g => exact ih h'
+    | fault μ E => exact ih h'
+    | meas ℓ P => exact ⟨h ℓ P (by simp), ih h'⟩
+
+theorem isHermitian_ofZ (w : ι → F2) : (GenPauli.ofZ w : Pauli ι).IsHermitian := by
+  rw [isHermitian_iff_phase]
+  simp
+
+theorem isHermitian_ofX (w : ι → F2) : (GenPauli.ofX w : Pauli ι).IsHermitian := by
+  rw [isHermitian_iff_phase]
+  simp
 
 end LOp
 
