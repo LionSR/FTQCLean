@@ -169,6 +169,23 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   front end for `t = 1` (`Certificate.toCertificateT`).
   Its fields `prep`, `frameLogical`, `tracked` are still the `IsFT.prep`, `IsFrameLogical`,
   `IsTracked` statements (an instance proves them through 2a and 2d).
+* Postselected preparations (`FT/Tower/Post/`; Gottesman §14.5.2, AGP §6 and §8.3; deviation
+  recorded in `docs/paper-gaps/agp_postselected_preparation.tex`). Frame level
+  (`Post/Prep.lean`): PPP and PCP on accepted branches (`PrepGadget.IsPPPPost`,
+  `IsPCPPost`), repeat until acceptance with `m + 1` attempts (`PrepGadget.attempts`), which has
+  PPP and PCP at `t ≤ m` when every rejected branch has a fault (`isPPP_attempts`,
+  `isPCP_attempts`), and Steane EC with such ancillas (`PauliFrame.steaneEC_attempts_isFTEC`).
+  Abstract level reduction (`Post/Attempts.lean`, `Post/Threshold.lean`): if the malignant sets
+  lie in the selection family `postFamily`, the reduction holds with the constant
+  `postConst r m t a b p = C(a, t + 1) (1 − b p)^{-r} + r b^{m+1}` (`levelReduces_of_postFamily`,
+  `toleratesRate_of_postFamily`), and `r = 0` gives `C(a, t + 1)` back. Certificate
+  (`Post/Certificate.lean`): `Gadgets.CertificateP t`, `CertificateT` with an acceptance
+  predicate in place of `prep`; it feeds `CertificateT.toleratesRate` only when every branch
+  with at most `t` faults accepts (`CertificateP.toCertificateT`), since fragments are
+  non-adaptive and cannot select an attempt. Verification with rejection for CSS codes
+  (`Post/Verified.lean`): coset-ball bounds after accepted checks, by pigeonhole over `k`
+  verifiers (`inCosetBall_of_accept`, `verifiedZero_inCosetBall`). Status: the level reduction of
+  the compiled tower with selection is a hypothesis; no code instance.
 * The CSS-family constructor: `FT/Tower/CSS/` (`CSS.Data`, `CSS.gadgets`, `CSS.Checks`,
   `CSS.certificate`; for `t` errors `CSS.ChecksT` and `CSS.certificateT` in
   `CSS/CertificateT.lean`, sharing the `t`-independent checks `CSS.ChecksCore`). Status: done for self-dual CSS codes and `t = 1`. Wide fragments (any number of qubits): `CSS.WNumbering`, `CSS.ChecksCoreW`, `CSS.ChecksTW`, `CSS.certificateTW` (`CSS/NumCertW.lean`, `CSS/CertificateW.lean`), the same checks with searches that have no 64-qubit bound. Steane error correction with the code's own preparation gadgets is FTEC at `t` once the preparations have PPP and PCP at `t` (`CSS.ChecksT.steaneEC_isFTEC`, `CSS.ChecksTW.steaneEC_isFTEC` in `D5/SteaneEC.lean`, from `PauliFrame.steaneEC_isFTEC`). For `t = 2`, the code-level fields for the `[[17, 1, 5]]` color code (`dist`, the decoder fields, `IsWordDecoder`) are in `FT/Tower/D5/`, with the generic check-and-correct transfer lemmas for ancilla verification in decoding form (`D5/Verification.lean`); the gadgets are open (AGP coverage, unit 15). Proved once

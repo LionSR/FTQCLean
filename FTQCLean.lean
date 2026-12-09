@@ -166,6 +166,7 @@ import FTQCLean.Codes.Quantum.SurfaceSeamTimeHistory
 import FTQCLean.Codes.Quantum.SurfaceSeamTimeReadout
 import FTQCLean.Codes.Quantum.SurfaceSeamTimeTail
 import FTQCLean.Codes.Quantum.SurfaceSystole
+import FTQCLean.Codes.Quantum.SurfaceTradeoff
 import FTQCLean.Codes.Quantum.ToricCircuitDetectors
 import FTQCLean.Codes.Quantum.ToricCircuitDistance
 import FTQCLean.Codes.Quantum.ToricCircuitDuality
@@ -231,14 +232,17 @@ import FTQCLean.FT.AFTCNOTCorrFaults
 import FTQCLean.FT.AFTCNOTDet
 import FTQCLean.FT.AFTCNOTGateFaults
 import FTQCLean.FT.AFTCNOTLayer
+import FTQCLean.FT.AFTCNOTStages
 import FTQCLean.FT.AFTCircuit
 import FTQCLean.FT.AFTConsistency
 import FTQCLean.FT.AFTFold
 import FTQCLean.FT.AFTFrame
 import FTQCLean.FT.AFTLabelled
 import FTQCLean.FT.AFTLabelledGates
+import FTQCLean.FT.AFTMeasFlip
 import FTQCLean.FT.AFTSkeleton
 import FTQCLean.FT.AFTStabRecord
+import FTQCLean.FT.AFTStabStages
 import FTQCLean.FT.AFTStageModels
 import FTQCLean.FT.AFTStages
 import FTQCLean.FT.AFTTransversalSpread
@@ -424,6 +428,7 @@ import FTQCLean.FT.Counting.RelativeCyclePeierls
 import FTQCLean.FT.Counting.RoughMergeGadget
 import FTQCLean.FT.Counting.SeamReadoutGraph
 import FTQCLean.FT.Counting.SeamSplitGadget
+import FTQCLean.FT.Counting.SmoothSeamGadget
 import FTQCLean.FT.Counting.SpacetimeGaugeModel
 import FTQCLean.FT.Counting.SurfaceComputationPaths
 import FTQCLean.FT.Counting.SurfaceGadgetPaths
@@ -453,6 +458,7 @@ import FTQCLean.FT.Counting.ToricSpacetimePolygon
 import FTQCLean.FT.Counting.ToricSpacetimeWitness
 import FTQCLean.FT.Counting.ToricTimeBoundaryThreshold
 import FTQCLean.FT.Counting.ToricTransversalCNOT
+import FTQCLean.FT.Counting.ToricTypedDegree
 import FTQCLean.FT.Counting.ToricWindowedClusters
 import FTQCLean.FT.Counting.WindowedClusters
 import FTQCLean.FT.Counting.WindowedRecovery
@@ -529,12 +535,14 @@ import FTQCLean.FT.HilbertShorEC
 import FTQCLean.FT.HilbertShorECGadget
 import FTQCLean.FT.HilbertVerifiedPrep
 import FTQCLean.FT.IQPCollision
+import FTQCLean.FT.IQPGateSequence
 import FTQCLean.FT.IQPXEB
 import FTQCLean.FT.KempeRegevUngerDeWolf
 import FTQCLean.FT.KnillPostselection
 import FTQCLean.FT.LatticeSurgery
 import FTQCLean.FT.LatticeSurgeryMergeIsometry
 import FTQCLean.FT.LatticeSurgeryMove
+import FTQCLean.FT.LatticeSurgeryMulti
 import FTQCLean.FT.LatticeSurgeryXX
 import FTQCLean.FT.LatticeSurgeryXXFaults
 import FTQCLean.FT.LitinskiNormalForm
@@ -800,8 +808,10 @@ import FTQCLean.FT.Tower.Overhead
 import FTQCLean.FT.Tower.PauliCircuit
 import FTQCLean.FT.Tower.PhasePoint
 import FTQCLean.FT.Tower.Post.Attempts
+import FTQCLean.FT.Tower.Post.Certificate
 import FTQCLean.FT.Tower.Post.Prep
 import FTQCLean.FT.Tower.Post.Threshold
+import FTQCLean.FT.Tower.Post.Verified
 import FTQCLean.FT.Tower.Propagation
 import FTQCLean.FT.Tower.QuantumThreshold
 import FTQCLean.FT.Tower.QuantumTower
@@ -815,6 +825,7 @@ import FTQCLean.FT.Tower.Register.CSS
 import FTQCLean.FT.Tower.Register.Certificate
 import FTQCLean.FT.Tower.Register.Circuit
 import FTQCLean.FT.Tower.Register.Compile
+import FTQCLean.FT.Tower.Register.LaneRef
 import FTQCLean.FT.Tower.Register.Lanes
 import FTQCLean.FT.Tower.Register.NoiselessCertificate
 import FTQCLean.FT.Tower.Register.NoiselessEncoder
@@ -823,6 +834,7 @@ import FTQCLean.FT.Tower.Register.NoiselessSim
 import FTQCLean.FT.Tower.Register.NoiselessSupport
 import FTQCLean.FT.Tower.Register.NoiselessTableau
 import FTQCLean.FT.Tower.Register.REncoder
+import FTQCLean.FT.Tower.Register.RNumData
 import FTQCLean.FT.Tower.Register.TableauCertificate
 import FTQCLean.FT.Tower.Register.Tower
 import FTQCLean.FT.Tower.Repetition
@@ -972,6 +984,7 @@ import FTQCLean.Stabilizer.BPT.Lattice
 import FTQCLean.Stabilizer.BPT.LatticeD
 import FTQCLean.Stabilizer.BPT.LatticeDTradeoff
 import FTQCLean.Stabilizer.BPT.TopologicalGates
+import FTQCLean.Stabilizer.BPT.TopologicalGatesLattice
 import FTQCLean.Stabilizer.BPT.TopologicalGatesStab
 import FTQCLean.Stabilizer.BPT.Tradeoff
 import FTQCLean.Stabilizer.BaconShorExtraction
@@ -1043,6 +1056,7 @@ import FTQCLean.Stabilizer.Homological
 import FTQCLean.Stabilizer.InterleavedConcatenation
 import FTQCLean.Stabilizer.LCEquivalence
 import FTQCLean.Stabilizer.LiftedExpander
+import FTQCLean.Stabilizer.LiftedExpanderDistance
 import FTQCLean.Stabilizer.LocalComplementation
 import FTQCLean.Stabilizer.Logical
 import FTQCLean.Stabilizer.MBQC

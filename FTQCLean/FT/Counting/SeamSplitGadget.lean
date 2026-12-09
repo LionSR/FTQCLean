@@ -37,6 +37,12 @@ ending on the cut, `Z̄_top` for the rough split, `X̄₁` for the smooth one).
   local stochastic noise of rate `p` with `10 √p < 1`, with the same weight
   `walkBound |links| 5 (min d (T + 1)) p` as the merge (DKLP §5.2–5.3, relative chains of §6.1;
   the decoding graph is the merge graph with the layers reversed).
+
+**Scope restriction (seam gadgets):** the final reading of the inherited checks after the cut is
+taken perfect (it belongs to the next gadget, as the reference layer before a merge does), and the
+split's failure event is the wrong seam parity at the cut only. See
+`docs/paper-gaps/dklp_surgery_seams.tex`.
+
 * `Model.comap`, `Graph.comap`, `Protects.comap`: transport of a seam readout model, its graph
   presentation and its distance along a relabelling of the data sites (used for the smooth merge,
   `FTQCLean.FT.Counting.SmoothSeamGadget`).

@@ -1,0 +1,115 @@
+\documentclass{article}
+
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Postselected preparations in the threshold tower}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Verdict: scope restriction (selection semantics).} The postselected
+preparation properties, repeat until success, the malignant-set count with postselection and the
+threshold theorem for level reductions with that count are proved. No level reduction of the
+fragment tower with rejecting preparations is constructed, because fragments have no classically
+controlled operations.
+
+\section{The sources}
+
+Aliferis, Gottesman and Preskill (quant-ph/0504218v3, \S7) verify encoded ancillas by checking
+them against verifier blocks and reject on a nontrivial syndrome or logical outcome; they assume
+``that many encoding and verification circuits are executed in parallel, so that a verified
+ancilla is always available''. In \S8.3 they bound the failure probability of an exRec
+conditioned on the acceptance of its ancillas by Bayes' rule, $\varepsilon_7 =
+P_{\rm accept}^{-8}\varepsilon_{7,\rm joint}$ with $P_{\rm accept}\ge 1-C\varepsilon$, treating
+the ancillas as independent.
+
+Gottesman (\emph{Surviving as a Quantum Computer in a Classical World}, Section 14.5.2) makes the
+model explicit: a postselected preparation is a sequence of ordered attempts inside its exRec; the
+first accepted attempt is used, and the last one if all are rejected. With $t+1$ attempts, an
+exRec with at most $t$ faults has a fault-free, hence accepted, attempt. For the count, a fault
+path is malignant for the exRec only if it is malignant for the simplified exRec using some
+attempt $j$ and contains a fault in each earlier attempt, which gives eq.~(14.33),
+$P/(1-Q)$ per postselected ancilla.
+
+\section{Model chosen}
+
+We follow Gottesman's form (b) of the task: repeat until success with a bounded number $m+1\ge
+t+1$ of attempts, the exhaustion of all attempts counted as a malignant event. So the simulation
+never rejects and the outcome distribution is compared with the ideal one without conditioning.
+The constant is
+\[
+  c(p) = \binom{a}{t+1}(1-bp)^{-r} + r\,b^{m+1},
+\]
+for simplified exRecs of at most $a$ locations, attempts of at most $b$ locations, and $r$
+postselected preparations per exRec. The factor $(1-bp)^{-r}$ is Gottesman's division by $1-Q$
+for each ancilla and AGP's $P_{\rm accept}^{-r}$; the second term is the exhaustion of $m+1$
+attempts, which AGP avoid by an unbounded number of parallel attempts. AGP's independence of the
+ancillas is not used: the bound holds for adversarial local stochastic noise, since the
+malignant family is a family of sets of locations with disjoint witnesses
+(\leanid{LevelReduction}).
+
+The conditional form (a), an outcome distribution conditioned on an acceptance flag that the
+ideal circuit always raises, follows from any unconditional bound $\varepsilon<1$: acceptance has
+probability at least $1-\varepsilon$ and the conditional distance is at most
+$\varepsilon/(1-\varepsilon)$. Conditioning on the acceptance of \emph{every} physical
+preparation of a high level is not useful: that probability tends to $0$ with the size of the
+circuit.
+
+\section{What is proved}
+
+\begin{itemize}
+\item \path{FTQCLean/FT/Tower/Post/Prep.lean}: postselected PPP and PCP
+  (\leanid{PauliFrame.PrepGadget.IsPPPPost}, \leanid{IsPCPPost}); the gadget of $m+1$ attempts with
+  selection (\leanid{PrepGadget.attempts}) satisfies the unconditional PPP and PCP for $t\le m$
+  when a fault-free attempt is accepted (\leanid{isPPP_attempts}, \leanid{isPCP_attempts}); Steane
+  error correction with such ancillas is fault tolerant (\leanid{steaneEC_attempts_isFTEC}).
+\item \path{FTQCLean/FT/Tower/Post/Attempts.lean}: the malignant family
+  (\leanid{postFamily}), its witnesses and its enumerator, eq.~(14.33) with the exhaustion term.
+\item \path{FTQCLean/FT/Tower/Post/Threshold.lean}: level reduction and the threshold theorem for
+  a tower of abstract noisy circuits whose level reductions have malignant sets in these
+  families (\leanid{toleratesRate_of_postFamily}); the case $r=0$ is the crude count
+  $\binom{a}{t+1}$ (\leanid{levelReduces_choose_of_postFamily}); the conditional form
+  (\leanid{totalVariationDistance_condAccept_le_div}).
+\item \path{FTQCLean/FT/Tower/Post/Certificate.lean}: certificates with postselected preparations
+  (\leanid{Gadgets.CertificateP}); the existing certificate and threshold theorem are the case in
+  which every branch with at most $t$ faults is accepted.
+\item \path{FTQCLean/FT/Tower/Post/Verified.lean}: verification with rejection for one component
+  and for both components of a verified $|\bar0\rangle$; $k\ge t$ verifiers of each kind need no
+  condition on the encoders; one verifier needs a coincidence condition.
+\end{itemize}
+
+\section{Deviation: selection semantics}
+
+The tower's fragments (\leanid{FTQCLean.Tower.Frag}) are fixed, non-adaptive circuits of
+preparations, Clifford gates and measurements. Selecting the first accepted attempt moves the
+selected block into the rest of the exRec according to measurement outcomes, a classically
+controlled operation that fragments do not have. Therefore:
+\begin{enumerate}
+\item the theorem with repeat until success is proved for abstract level reductions, not for the
+  tower $k\mapsto$ \leanid{pauliModel (G.compile^[k] C₀)};
+\item for the tower, a postselected certificate gives the threshold theorem only when every
+  branch with at most $t$ faults is accepted (\leanid{CertificateP.toleratesRate_of_forall_acc}).
+\end{enumerate}
+Elimination plan: extend fragments by a selection operation (a classically controlled relabelling
+of blocks, or classically controlled swaps), with its frame semantics; prove the level reduction
+of the compiled tower with the malignant family above; then the instance at $t=2$ for the
+$[[17,1,5]]$ code follows from a postselected certificate.
+
+\section{Instance}
+
+For the $[[17,1,5]]$ color code at $t=2$ the script \path{tools/d5_design/post_design.py} finds
+that the postselected tree $A, X, Z(X)$ (four blocks, 68 qubits) satisfies the postselected PPP and
+PCP on all accepted fault sets of size at most two, about $62{,}000$ sets per encoder choice,
+compared with about $3.4$ million sums for the unconditional check. No Lean fragment of it exists.
+
+\section*{Sources}
+P.~Aliferis, D.~Gottesman, J.~Preskill, \emph{Quantum accuracy threshold for concatenated
+distance-3 codes}, \href{https://arxiv.org/abs/quant-ph/0504218}{quant-ph/0504218v3}, \S7 and
+\S8.3. D.~Gottesman, \emph{Surviving as a Quantum Computer in a Classical World}, Sections 13.1 and
+14.5.2.
+
+\end{document}

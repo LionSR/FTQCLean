@@ -117,10 +117,11 @@ theorem sum_pow_M_le (S : PostShape Loc₁ Loc₀ r m t a b) (L : Loc₀) (σ : 
     rw [prod_const, (mem_powersetCard.1 (S.M_subset L σ hW)).2]
   rw [sum_congr rfl h, sum_const, nsmul_eq_mul]
   refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg hq _)
-  exact_mod_cast calc #(S.M L σ) ≤ #((S.E L σ).powersetCard (t + 1)) :=
-        card_le_card (S.M_subset L σ)
-    _ = (#(S.E L σ)).choose (t + 1) := card_powersetCard _ _
-    _ ≤ a.choose (t + 1) := Nat.choose_le_choose _ (S.card_E L σ)
+  have hc : #(S.M L σ) ≤ a.choose (t + 1) :=
+    calc #(S.M L σ) ≤ #((S.E L σ).powersetCard (t + 1)) := card_le_card (S.M_subset L σ)
+      _ = (#(S.E L σ)).choose (t + 1) := card_powersetCard _ _
+      _ ≤ a.choose (t + 1) := Nat.choose_le_choose _ (S.card_E L σ)
+  exact_mod_cast hc
 
 /-- **The enumerator of a postselected exRec** (Gottesman, eq. (14.33) with `m + 1 ≥ t + 1`
 attempts): at the rate `0 ≤ q ≤ 1` with `b q < 1`, the family of the exRec of `L` has enumerator
