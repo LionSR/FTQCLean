@@ -229,7 +229,8 @@ def main() -> int:
                 dangling.setdefault(slug, set()).add(str(f.relative_to(ROOT)))
 
     print()
-    print(f"summary: {len(renames)} notes {verb.split()[-1]}, {total} references "
+    print(f"summary: {len(renames)} notes {'to rename' if args.dry_run else 'renamed'}, "
+          f"{total} references "
           f"{'to rewrite' if args.dry_run else 'rewritten'} in {changed_files} files")
     for old in sorted(per_old):
         print(f"  {old} -> {RENAMES[old]}: {per_old[old]}")

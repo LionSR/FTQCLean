@@ -258,7 +258,8 @@ def syndrome (n : ℕ) (U : List Row) (v : Symp (Fin n) F2) (k : Fin U.length) :
 
 /-- The packed syndromes of the operators `X_j` and `Z_j`. -/
 def colsOf (n : ℕ) (U : List Row) : List (ℕ × ℕ) :=
-  List.ofFn fun j : Fin n => (PMat.packColBit j (U.map Prod.snd), PMat.packColBit j (U.map Prod.fst))
+  List.ofFn fun j : Fin n =>
+    (PMat.packColBit j (U.map Prod.snd), PMat.packColBit j (U.map Prod.fst))
 
 /-- One step of the enumeration: add the syndrome of the letter `a` at a qubit with column
 data `c`. -/

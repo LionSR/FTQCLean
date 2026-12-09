@@ -89,7 +89,7 @@ theorem params {k rX rZ : ℕ} {HX : PMat mX n} {HZ : PMat mZ n} {dX dZ : ℕ}
     (code HX HZ h).toStabCode.numLogical = k ∧ (code HX HZ h).xDistance = dX ∧
       (code HX HZ h).zDistance = dZ ∧ (code HX HZ h).toStabCode.distance = min (dX : ℕ∞) dZ := by
   simp only [check, Bool.and_eq_true, beq_iff_eq] at hc
-  obtain ⟨⟨⟨⟨⟨⟨hdim, hF⟩, hLX⟩, hUX⟩, hLZ⟩, hUZ⟩⟩ := hc
+  obtain ⟨⟨⟨⟨⟨hdim, hF⟩, hLX⟩, hUX⟩, hLZ⟩, hUZ⟩ := hc
   obtain ⟨-, -, hk, hx, hz, hd⟩ :=
     (bridge HX HZ).certify_css_params (checkCSS_sound h) hdim hF hLX hUX hLZ hUZ
   exact ⟨hk, hx, hz, hd⟩
@@ -100,8 +100,8 @@ def ident (n : ℕ) : PMat n n := ⟨(List.range n).map fun j => 2 ^ j, by simp�
 theorem toMatrix_ident : (ident n).toMatrix = 1 := by
   ext i j
   simp only [PMat.toMatrix_apply, PMat.row, ident, Matrix.one_apply]
-  rw [List.getD_eq_getElem _ _ (by simp), List.getElem_map, List.getElem_range, bitAt_two_pow,
-    Fin.val_eq_val]
+  rw [List.getD_eq_getElem _ _ (by simp), List.getElem_map, List.getElem_range, bitAt_two_pow]
+  simp [Fin.val_inj]
 
 /-- No nonzero vector of weight less than `d` lies in the kernel of `H`. -/
 def checkPure (H : PMat mX n) (d : ℕ) : Bool :=
@@ -142,15 +142,17 @@ theorem not_isDegenerate {mPX mPZ : ℕ} {HX : PMat mX n} {HZ : PMat mZ n}
   · have hz0 : P.z ≠ 0 := fun h0 => hP1 (GenPauli.ext hx0 h0 hph)
     have := checkPure_sound hpZ (mulVec_eq_zero_of_mem hPZ hz) hz0
     have hle : hammingNorm P.z ≤ P.weight := by
+      rw [GenPauli.weight_def, Symp.weight, Symp.support, hammingNorm]
       refine Finset.card_le_card fun i hi => ?_
-      rw [Finset.mem_filter] at hi
-      exact GenPauli.mem_support.2 (Or.inr hi.2)
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
+      exact Or.inr hi
     omega
   · have := checkPure_sound hpX (mulVec_eq_zero_of_mem hPX hx) hx0
     have hle : hammingNorm P.x ≤ P.weight := by
+      rw [GenPauli.weight_def, Symp.weight, Symp.support, hammingNorm]
       refine Finset.card_le_card fun i hi => ?_
-      rw [Finset.mem_filter] at hi
-      exact GenPauli.mem_support.2 (Or.inl hi.2)
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
+      exact Or.inl hi
     omega
 
 end PackedCSS
