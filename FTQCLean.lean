@@ -221,6 +221,7 @@ import FTQCLean.Crypto.SecretSharing
 import FTQCLean.Crypto.VerifiableSharing
 import FTQCLean.FT.AFT
 import FTQCLean.FT.AFTCNOTBorn
+import FTQCLean.FT.AFTCNOTDet
 import FTQCLean.FT.AFTCNOTLayer
 import FTQCLean.FT.AFTCircuit
 import FTQCLean.FT.AFTConsistency
@@ -743,6 +744,7 @@ import FTQCLean.FT.Tower.Compile
 import FTQCLean.FT.Tower.CompileWellFormed
 import FTQCLean.FT.Tower.CosetTable
 import FTQCLean.FT.Tower.D5.Code
+import FTQCLean.FT.Tower.D5.FilterDecodes
 import FTQCLean.FT.Tower.DelayedMeasurement
 import FTQCLean.FT.Tower.EffectiveFrame
 import FTQCLean.FT.Tower.ErrorCorrection
@@ -752,6 +754,7 @@ import FTQCLean.FT.Tower.FrameReduction
 import FTQCLean.FT.Tower.GadgetTower
 import FTQCLean.FT.Tower.HadamardNoGo
 import FTQCLean.FT.Tower.Hamming.LogicalTower
+import FTQCLean.FT.Tower.Hamming.TableauTower
 import FTQCLean.FT.Tower.Hamming.Tower
 import FTQCLean.FT.Tower.LevelTower
 import FTQCLean.FT.Tower.LevelTower.Steane
@@ -792,6 +795,7 @@ import FTQCLean.FT.Tower.Register.NoiselessLogical
 import FTQCLean.FT.Tower.Register.NoiselessSim
 import FTQCLean.FT.Tower.Register.NoiselessSupport
 import FTQCLean.FT.Tower.Register.NoiselessTableau
+import FTQCLean.FT.Tower.Register.TableauCertificate
 import FTQCLean.FT.Tower.Register.Tower
 import FTQCLean.FT.Tower.Repetition
 import FTQCLean.FT.Tower.SigCheck
@@ -1026,6 +1030,7 @@ import FTQCLean.Stabilizer.RandomCodes
 import FTQCLean.Stabilizer.ShadowEnumerator
 import FTQCLean.Stabilizer.SmallExamples
 import FTQCLean.Stabilizer.SmallSetFlip
+import FTQCLean.Stabilizer.SmallSetFlipLocal
 import FTQCLean.Stabilizer.Subsystem
 import FTQCLean.Stabilizer.Syndrome
 import FTQCLean.Stabilizer.XYZProduct

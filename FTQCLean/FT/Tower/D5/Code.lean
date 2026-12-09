@@ -37,7 +37,7 @@ open Matrix
 
 namespace FTQCLean.Tower.D5
 
-open Reflect Tower.CSS
+open Reflect Tower.CSS ColorCode2D
 
 /-- The parity-check matrix of the code: row `f` is the indicator of the face `f`. -/
 abbrev H : Matrix (Fin 8) (Fin 17) F2 := tri17.checkMatrix
@@ -112,21 +112,22 @@ theorem exists_eq_single_add_single {d : Fin 17 → F2} (hd : hammingNorm d ≤ 
     rw [Finset.card_eq_zero] at hc
     funext k
     rw [hs k, hc]
-    simp
+    simp only [Finset.notMem_empty, ↓reduceIte, Pi.add_apply]
+    exact (CharTwo.add_self_eq_zero _).symm
   · obtain ⟨i, hi⟩ := Finset.card_eq_one.1 hc
     refine ⟨i, i, Or.inr ?_⟩
     funext k
     rw [hs k, hi]
-    by_cases h : k = i <;> simp [h, Pi.single_apply]
+    by_cases h : k = i <;> simp [h]
   · obtain ⟨i, j, hij, hi⟩ := Finset.card_eq_two.1 hc
     refine ⟨i, j, Or.inl ?_⟩
     funext k
     rw [hs k, hi]
     by_cases h : k = i
-    · subst h; simp [Pi.single_apply, hij]
+    · subst h; simp [hij]
     · by_cases h' : k = j
-      · subst h'; simp [Pi.single_apply, h]
-      · simp [Pi.single_apply, h, h']
+      · subst h'; simp [h]
+      · simp [h, h']
 
 /-- The finite check: every word of weight at most `2` plus its coset leader has even
 weight. -/
@@ -149,8 +150,9 @@ theorem dec_dual (l : Fin 17 → F2) (hl : l ∈ tri17.toCSSCode.C_Z.dual) (d : 
     add_zero]
 
 /-- **Distance `5`** of the code, in the form `DistGE (2 t + 1)` for `t = 2`. -/
-theorem distGE_five : tri17.toCSSCode.toStabCode.DistGE (2 * 2 + 1) :=
-  StabCode.le_distance_iff.1 (by rw [show tri17.toCSSCode.toStabCode = tri17.toStabCode from rfl,
-    tri17_distance]; rfl)
+theorem distGE_five : tri17.toCSSCode.toStabCode.DistGE (2 * 2 + 1) := by
+  have h : ((2 * 2 + 1 : ℕ) : ℕ∞) ≤ tri17.toStabCode.distance := by
+    rw [tri17_distance]; norm_num
+  exact StabCode.le_distance_iff.1 h
 
 end FTQCLean.Tower.D5

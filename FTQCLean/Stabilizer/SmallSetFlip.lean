@@ -198,7 +198,7 @@ theorem add_decoder_mem_of_robust (H : Matrix ρ ι F2) (𝓕 : Finset (ι → F
 /-- If every column of `H` has weight at most `Δ`, then `|H e| ≤ Δ |e|`: the support of `H e`
 lies in the union of the supports of the columns at the support of `e` (LTZ, arXiv:1504.00822,
 proof of Lemma 6, "the syndrome has weight at most `Δ_B |e|`"). -/
-theorem hammingNorm_mulVec_le [DecidableEq ρ] (H : Matrix ρ ι F2) {Δ : ℕ}
+theorem hammingNorm_mulVec_le (H : Matrix ρ ι F2) {Δ : ℕ}
     (hcol : ∀ q, hammingNorm (fun i ↦ H i q) ≤ Δ) (e : ι → F2) :
     hammingNorm (H *ᵥ e) ≤ Δ * hammingNorm e := by
   classical
@@ -221,7 +221,7 @@ theorem hammingNorm_mulVec_le [DecidableEq ρ] (H : Matrix ρ ι F2) {Δ : ℕ}
 arXiv:1504.00822, Lemma 6: errors of weight less than `w₀ = W / (c (1 + Δ_B))`). If every column
 of `H` has weight at most `Δ`, robustness and distance hold up to weight `W`, and
 `(1 + c Δ) |e| ≤ W`, then the decoder corrects `e` modulo `S`. -/
-theorem add_decoder_mem_of_robust_of_colWeight [DecidableEq ρ] (H : Matrix ρ ι F2)
+theorem add_decoder_mem_of_robust_of_colWeight (H : Matrix ρ ι F2)
     (𝓕 : Finset (ι → F2)) (S : Set (ι → F2)) {c W Δ : ℕ}
     (hrob : ∀ ε : ι → F2, hammingNorm ε ≤ W → H *ᵥ ε ≠ 0 →
       ∃ F ∈ 𝓕, F ≠ 0 ∧ hammingNorm F + c * hammingNorm (H *ᵥ (ε + F)) ≤

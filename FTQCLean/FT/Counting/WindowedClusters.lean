@@ -89,6 +89,14 @@ theorem intAt_fin (W : WindowSchedule ι V n) (j : Fin n) (v : V) : W.intAt j v 
   simp [intAt]
 
 omit [DecidableEq ι] [DecidableEq V] in
+theorem labAt_mk (W : WindowSchedule ι V n) {k : ℕ} (h : k < n) : W.labAt k = W.lab ⟨k, h⟩ := by
+  simp [labAt, h]
+
+omit [DecidableEq ι] [DecidableEq V] in
+theorem comAt_mk (W : WindowSchedule ι V n) {k : ℕ} (h : k < n) : W.comAt k = W.com ⟨k, h⟩ := by
+  simp [comAt, h]
+
+omit [DecidableEq ι] [DecidableEq V] in
 theorem comAt_of_le (W : WindowSchedule ι V n) {k : ℕ} (h : n ≤ k) : W.comAt k = ∅ := by
   simp [comAt, show ¬k < n by omega]
 
@@ -184,7 +192,7 @@ theorem carried_succ (ends : ι → V × V) (W : WindowSchedule ι V n)
 section Facts
 
 variable {ends : ι → V × V} {bd : V → Prop} {W : WindowSchedule ι V n}
-  {dec : Fin n → (V → F2) → Finset ι} {F : Finset ι} {ℓ : ℕ}
+  {dec : Fin n → (V → F2) → Finset ι} {F : Finset ι} {ℓ k : ℕ}
 
 theorem windowResidualAt_subset (hD : IsMinWindowDecoder ends W dec) (k : ℕ) :
     windowResidualAt ends W dec F k ⊆ W.labAt k := by
@@ -196,13 +204,19 @@ theorem windowResidualAt_subset (hD : IsMinWindowDecoder ends W dec) (k : ℕ) :
     · exact hD.lab _ _ hi
   · exact Subset.rfl
 
+theorem mem_clusterPieces {i : ι} : i ∈ clusterPieces ends W dec F k ↔
+    i ∈ adjusted ends W dec F k ∧
+      ((labelGraph ends).compIn (adjusted ends W dec F k) i ∩ W.comAt k).Nonempty :=
+  mem_reachSet
+
 theorem clusterPieces_subset : clusterPieces ends W dec F k ⊆ adjusted ends W dec F k :=
   reachSet_subset _ _ _
 
-theorem carried_subset_adjusted_of (k : ℕ) :
+theorem carried_subset_adjusted_of :
     carried ends W dec F (k + 1) ⊆ adjusted ends W dec F k :=
   sdiff_subset.trans clusterPieces_subset
 
+omit [DecidableEq V] in
 /-- A union of components of `S` is closed under adjacency inside `S`. -/
 theorem reachSet_saturated {S K T : Finset ι} (hT : T = (labelGraph ends).reachSet S K) :
     ∀ i ∈ T, ∀ j ∈ S, (labelGraph ends).Adj i j → j ∈ T := by
@@ -211,17 +225,18 @@ theorem reachSet_saturated {S K T : Finset ι} (hT : T = (labelGraph ends).reach
   exact compIn_subset_reachSet hi (compIn_isolated (self_mem_compIn (reachSet_subset _ _ _ hi))
     hj hadj)
 
+omit [DecidableEq ι] [DecidableEq V] in
 /-- A component of `S` is closed under adjacency inside `S`. -/
 theorem compIn_saturated {S : Finset ι} {u : ι} :
     ∀ i ∈ (labelGraph ends).compIn S u, ∀ j ∈ S, (labelGraph ends).Adj i j →
       j ∈ (labelGraph ends).compIn S u :=
   fun _ hi _ hj hadj => compIn_isolated hi hj hadj
 
+omit [DecidableEq ι] in
 /-- A component of a set that is closed at the vertices satisfying `P` is closed there. -/
-theorem marks_compIn_eq_zero {S : Finset ι} {u : ι} {P : V → Prop}
+theorem marks_compIn_eq_zero [Finite ι] {S : Finset ι} {u : ι} {P : V → Prop}
     (hS : ∀ v, P v → marks ends S v = 0) {v : V} (hv : P v) :
     marks ends ((labelGraph ends).compIn S u) v = 0 := by
-  have := Fintype.ofFinite
   by_cases h : ∃ i ∈ (labelGraph ends).compIn S u, Incident ends i v
   · obtain ⟨i, hi, hiv⟩ := h
     rw [marks_of_saturated ends (compIn_subset _ _ _) compIn_saturated hi hiv, hS v hv]
@@ -240,11 +255,10 @@ private theorem card_inter_le_of_toggle {D Z : Finset ι} (h : D.card ≤ (D ∆
 adjusted residual `R'_k` and in the labels of window `k`, and is closed at the interior of the
 window, then `|Z| ≤ 2 |Z ∩ F| + 2 |Z ∩ E_k|`: toggling `Z` in the window's output meets the same
 parities, so it does not decrease the number of labels. -/
-theorem card_le_of_closed (hD : IsMinWindowDecoder ends W dec) {k : ℕ} (hk : k < n)
+theorem card_le_of_closed [Finite ι] (hD : IsMinWindowDecoder ends W dec) {k : ℕ} (hk : k < n)
     {Z : Finset ι} (hZ : Z ⊆ adjusted ends W dec F k) (hZl : Z ⊆ W.labAt k)
     (hclosed : ∀ v, W.intAt k v → marks ends Z v = 0) :
     Z.card ≤ 2 * (Z ∩ F).card + 2 * (Z ∩ carried ends W dec F k).card := by
-  have := Fintype.ofFinite
   set j : Fin n := ⟨k, hk⟩
   set D := windowOutput ends W dec F j
   have hDl : D ⊆ W.lab j := hD.lab _ _
@@ -255,7 +269,7 @@ theorem card_le_of_closed (hD : IsMinWindowDecoder ends W dec) {k : ℕ} (hk : k
       · exact hZl' h)
     (fun v hv => by
       rw [marks_symmDiff, Pi.add_apply, hclosed v ⟨hk, hv⟩, add_zero, hD.syn F j v hv])
-  have htog := card_inter_le_of_toggle hmin
+  have htog : (Z ∩ D).card ≤ (Z \ D).card := card_inter_le_of_toggle hmin
   have hsub : Z \ D ⊆ (Z ∩ F) ∪ (Z ∩ carried ends W dec F k) := by
     intro i hi
     obtain ⟨hiZ, hiD⟩ := mem_sdiff.mp hi
@@ -264,8 +278,9 @@ theorem card_le_of_closed (hD : IsMinWindowDecoder ends W dec) {k : ℕ} (hk : k
     simp only [mem_union, mem_inter]
     change i ∉ windowOutput ends W dec F ⟨k, hk⟩ at hiD
     tauto
-  have hsplit := card_inter_add_card_sdiff Z D
-  have := (card_le_card hsub).trans (card_union_le _ _)
+  have hsplit : (Z ∩ D).card + (Z \ D).card = Z.card := card_inter_add_card_sdiff Z D
+  have hle : (Z \ D).card ≤ (Z ∩ F).card + (Z ∩ carried ends W dec F k).card :=
+    (card_le_card hsub).trans (card_union_le _ _)
   omega
 
 end Facts
@@ -321,20 +336,25 @@ theorem carried_succ_subset (hS : ClusterSchedule ends bd W ℓ)
   obtain ⟨Y, hYl, hYc, hYs, hYk, heY, hek⟩ := origin_succ hS hD h1 h3 e he
   exact hS.reach k Y hYl hYc hYs hYk (mem_sdiff.mpr ⟨heY, hek⟩)
 
+omit [DecidableEq V] in
+private theorem inter_eq_aux {R E K M : Finset ι} (hMK : M ∩ K = (R ∆ E) ∩ K) (hEK : E ⊆ K)
+    (hM : M ⊆ R ∆ E) : R ∩ K = M ∆ (M \ K) ∆ E := by
+  ext i
+  have h1 := congrArg (i ∈ ·) hMK
+  have h2 := @hEK i
+  have h3 := @hM i
+  simp only [eq_iff_iff, mem_inter, mem_symmDiff] at h1 h3
+  by_cases hR : i ∈ R <;> by_cases hE : i ∈ E <;> by_cases hK : i ∈ K <;>
+    by_cases hm : i ∈ M <;> simp_all [mem_symmDiff]
+
 /-- On the commit set of window `k`, the residual of window `k` is
 `pieces_k ∆ E_{k+1} ∆ E_k`. -/
 theorem windowResidualAt_inter_comAt {k : ℕ} (h1 : carried ends W dec F k ⊆ W.comAt k) :
     windowResidualAt ends W dec F k ∩ W.comAt k =
       clusterPieces ends W dec F k ∆ carried ends W dec F (k + 1) ∆ carried ends W dec F k := by
-  have hA := (labelGraph ends).reachSet_inter (adjusted ends W dec F k) (W.comAt k)
   rw [carried_succ]
-  ext i
-  have hAi := congrArg (i ∈ ·) hA
-  simp only [eq_iff_iff, mem_inter] at hAi
-  have hci := fun h : i ∈ carried ends W dec F k => h1 h
-  have hpa := fun h : i ∈ clusterPieces ends W dec F k => clusterPieces_subset h
-  simp only [clusterPieces, adjusted, mem_symmDiff, mem_inter, mem_sdiff] at hAi hci hpa ⊢
-  tauto
+  exact inter_eq_aux ((labelGraph ends).reachSet_inter (adjusted ends W dec F k) (W.comAt k))
+    h1 clusterPieces_subset
 
 /-- Parities of window `k + 1` at its interior: the residual `R_{k+1}` has the parities of
 `R_k ∩ κ_k` (the carried defects). -/
@@ -363,35 +383,34 @@ theorem marks_windowResidualAt_succ [Finite ι] (hS : ClusterSchedule ends bd W 
   -- labels of `S \ Λ_{k+1}` at `v` lie in `κ_k`
   have hsplit : S \ W.lab j = (S ∩ W.comAt k) ∆ ((S \ W.lab j) \ W.comAt k) := by
     have hdk : Disjoint (W.comAt k) (W.lab j) := by
-      simpa [WindowSchedule.labAt_fin] using hS.early k (k + 1) (by omega)
+      rw [← WindowSchedule.labAt_mk W hk]
+      exact hS.early k (k + 1) (by omega)
     ext i
     have := fun h : i ∈ W.comAt k => disjoint_left.mp hdk h
     simp only [mem_symmDiff, mem_inter, mem_sdiff]
     tauto
-  rw [hsplit, marks_symmDiff_apply_of_not_incident]
-  · -- `S ∩ κ_k` is the residual of window `k` on `κ_k`
-    congr 1
-    have hk' : k < n := by omega
-    set j' : Fin n := ⟨k, hk'⟩
-    have hci := committed_inter_com ends W dec F hdisj j' (k + 1)
-    simp only [show (j' : ℕ) < k + 1 by simp [j'], ↓reduceIte] at hci
-    have hcom : W.comAt k = W.com j' := by simp [WindowSchedule.comAt, hk', j']
-    have hcl : W.com j' ⊆ W.lab j' := by
-      simpa [WindowSchedule.comAt_fin, WindowSchedule.labAt_fin] using hS.com_sub j'
-    rw [hcom, show (j : ℕ) = k + 1 from rfl]
+  have hk' : k < n := by omega
+  have hSK : S ∩ W.comAt k = windowResidualAt ends W dec F k ∩ W.comAt k := by
+    rw [WindowSchedule.comAt_mk W hk']
     simp only [windowResidualAt, hk', ↓reduceDIte]
+    have hci := committed_inter_com ends W dec F hdisj ⟨k, hk'⟩ (k + 1)
+    have hlt : ((⟨k, hk'⟩ : Fin n) : ℕ) < k + 1 := by simp
+    simp only [hlt, ↓reduceIte] at hci
+    have hcl : W.com ⟨k, hk'⟩ ⊆ W.lab ⟨k, hk'⟩ := by
+      rw [← WindowSchedule.comAt_mk W hk', ← WindowSchedule.labAt_mk W hk']
+      exact hS.com_sub k
+    change (F ∆ committed ends W dec F (k + 1)) ∩ _ = _
     ext i
-    have hci' := congrArg (i ∈ ·) hci
-    have hcl' := fun h : i ∈ W.com j' => hcl h
-    simp only [eq_iff_iff, mem_inter] at hci'
-    simp only [S, mem_inter, mem_symmDiff] at hci' hcl' ⊢
-    change (i ∈ F ∧ i ∉ committed ends W dec F (k + 1) ∨
-      i ∈ committed ends W dec F (k + 1) ∧ i ∉ F) ∧ i ∈ W.com j' ↔ _
+    have h1 := congrArg (i ∈ ·) hci
+    have h2 := @hcl i
+    simp only [eq_iff_iff, mem_inter] at h1
+    simp only [mem_inter, mem_symmDiff] at h1 ⊢
     tauto
+  rw [hsplit, marks_symmDiff_apply_of_not_incident, hSK]
   · intro i hi hiv
     obtain ⟨⟨-, hil⟩, hik⟩ := mem_sdiff.mp hi |>.imp_left mem_sdiff.mp
     rcases mem_union.mp (hS.int_labels (k + 1) v i hv hiv) with h | h
-    · exact hil (by simpa [WindowSchedule.labAt_fin] using h)
+    · exact hil (by rwa [WindowSchedule.labAt_mk W hk] at h)
     · exact hik (by simpa using h)
 
 /-- **Closedness step** (claim (i) of the cluster route): if the invariant holds at window `k`,
@@ -407,8 +426,9 @@ theorem closed_succ [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
     by_cases h : ∃ i ∈ clusterPieces ends W dec F k, Incident ends i v
     · obtain ⟨i, hi, hiv⟩ := h
       have hiA := clusterPieces_subset hi
-      obtain ⟨-, hK⟩ := mem_reachSet.mp hi
-      have hvk := hS.closed k _ ((compIn_subset _ _ _).trans (adjusted_subset_labAt hS hD h1))
+      obtain ⟨-, hK⟩ := mem_clusterPieces.mp hi
+      have hvk := hS.closed k ((labelGraph ends).compIn (adjusted ends W dec F k) i)
+        ((compIn_subset _ _ _).trans (adjusted_subset_labAt hS hD h1))
         (isConnectedFinset_compIn hiA) (h3 i hiA) hK i (self_mem_compIn hiA) v hiv hvbd
       rw [marks_of_saturated ends clusterPieces_subset (reachSet_saturated rfl) hi hiv]
       exact h2 v hvk
@@ -437,16 +457,17 @@ theorem closed_zero [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
     marks ends (adjusted ends W dec F 0) v = 0 := by
   set j : Fin n := ⟨0, hn⟩
   have hvj : W.int j v := (WindowSchedule.intAt_fin W j v).mp hv
-  have key := marks_windowResidual ends W dec F j (fun a ha => absurd ha (by simp [j]))
-    (hD.syn F j) hvj
+  have key := marks_windowResidual ends W dec F j
+    (fun a ha => absurd (Fin.lt_def.mp ha) (by simp [j])) (hD.syn F j) hvj
   have hadj : adjusted ends W dec F 0 = (F ∩ W.lab j) ∆ windowOutput ends W dec F j := by
     simp [adjusted, carried, windowResidualAt, hn, j]
   rw [hadj, key]
   refine marks_eq_zero_of_not_incident ends fun i hi hiv => ?_
   have hil := (mem_sdiff.mp hi).2
   rcases mem_union.mp (hS.int_labels 0 v i hv hiv) with h | h
-  · exact hil (by simpa [WindowSchedule.labAt_fin] using h)
-  · exact hil (by simpa [WindowSchedule.labAt_fin] using hS.com_sub 0 h)
+  · exact hil (by rwa [WindowSchedule.labAt_mk W hn] at h)
+  · have := hS.com_sub 0 h
+    exact hil (by rwa [WindowSchedule.labAt_mk W hn] at this)
 
 /-- **Shortness step** (claim (ii) of the cluster route). Let `R'_k` be closed at the interior
 of window `k`, let `E_k ⊆ κ_k` lie in a set `P` whose components through `E_k` satisfy
@@ -470,8 +491,9 @@ theorem short_of [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
   set Z := Gr.compIn A i
   have hZA : Z ⊆ A := compIn_subset _ _ _
   have hZc : Gr.IsConnectedFinset Z := isConnectedFinset_compIn hi
-  have hZ := card_le_of_closed hD hk hZA (hZA.trans (adjusted_subset_labAt hS hD h1))
-    fun v hv => marks_compIn_eq_zero h2 hv
+  have hZ : Z.card ≤ 2 * (Z ∩ F).card + 2 * (Z ∩ E).card :=
+    card_le_of_closed hD hk hZA (hZA.trans (adjusted_subset_labAt hS hD h1))
+      fun v hv => marks_compIn_eq_zero h2 hv
   set W' := Gr.reachSet P (Z ∩ E)
   have hW'P : W' ⊆ P := reachSet_subset _ _ _
   have hW'sat : ∀ u ∈ W', Gr.compIn P u ⊆ W' := fun u hu => compIn_subset_reachSet hu
@@ -539,11 +561,11 @@ theorem adjusted_invariant [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
     have h1' := carried_succ_subset hS hD h1 h3
     have h2' := fun v (hv : W.intAt (k + 1) v) => closed_succ hS hD hk ⟨h1, h2, h3, h4⟩ hv
     refine ⟨h1', h2', ?_, by simpa using origin_succ hS hD h1 h3⟩
-    refine short_of hS hD hk h1' h2' (P := adjusted ends W dec F k) (carried_subset_adjusted_of k)
+    refine short_of hS hD hk h1' h2' (P := adjusted ends W dec F k) carried_subset_adjusted_of
       ?_ hnot
     intro e he
     set C := (labelGraph ends).compIn (adjusted ends W dec F k) e
-    have heA := carried_subset_adjusted_of k he
+    have heA := carried_subset_adjusted_of he
     have hCl : C ⊆ W.labAt k := (compIn_subset _ _ _).trans (adjusted_subset_labAt hS hD h1)
     -- `C` meets no label of `E_k`, by the separation of commit slabs
     have hCE : C ∩ carried ends W dec F k = ∅ := by
@@ -562,7 +584,7 @@ theorem adjusted_invariant [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
             ⟨z, mem_inter.mpr ⟨hz, hz⟩⟩⟩
         · exact ⟨Y, subset_union_right, hYc, hz, ⟨x, mem_inter.mpr ⟨hxY, hxC⟩⟩⟩
       have hsep := hS.sep (k - 1) (C ∪ Y) hXc
-        (by have := card_union_le C Y; have := h3 e heA; omega)
+        (by have := card_union_le C Y; have hCs : C.card < ℓ := h3 e heA; omega)
         (hYk.mono (inter_subset_inter_right subset_union_right))
       rw [show k - 1 + 2 = k + 1 by omega] at hsep
       exact disjoint_left.mp hsep (mem_union_left _ (self_mem_compIn heA)) (h1' he)

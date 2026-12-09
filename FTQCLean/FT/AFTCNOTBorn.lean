@@ -61,7 +61,7 @@ theorem xMat_mul_self (L : TransversalCSSLayer B) : L.xMat * L.xMat = 1 := by
     · subst hb
       simp [Ne.symm hne, hc' b']
     · by_cases hb0 : b' = c₀
-      · subst hb0; simp [hb, Ne.symm hb]; decide
+      · subst hb0; simp only [or_true, ↓reduceIte, true_or, Ne.symm hb]; decide
       · simp [hb, hb0, hc' b', Ne.symm hb0, Ne.symm hb]
   | id =>
     simp only [reduceCtorEq, or_false]
