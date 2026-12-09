@@ -20,6 +20,8 @@ order `d`).
 
 * `GKP.Code.delta_smul_eq`: Cramer's rule `Δ y = ω(g₁, y) g₂ - ω(g₂, y) g₁`.
 * `GKP.Code.mem_symplecticDual_iff`: `y ∈ L^⊥ ↔ Δ y ∈ L`.
+* `GKP.Code.form_mul_delta`: the form of two dual vectors from their syndromes,
+  `ω(z, z') Δ = s₁(z) s₂(z') - s₂(z) s₁(z')`.
 * `GKP.Code.logicalEquiv`: `L^⊥ / L ≃ ℤ_d × ℤ_d`.
 -/
 
@@ -158,37 +160,57 @@ theorem comb_one_zero : C.comb 1 0 = C.gen (Sum.inl ()) := by simp [comb]
 
 theorem comb_zero_one : C.comb 0 1 = C.gen (Sum.inr ()) := by simp [comb]
 
-theorem synMod_surjective : Function.Surjective C.synMod := by
+theorem syn_zero (i : Unit ⊕ Unit) : C.syn i 0 = 0 := by simp [syn]
+
+theorem syn_zsmul {y : Symp Unit ℝ} (hy : y ∈ symplecticDual C.carrier) (c : ℤ)
+    (i : Unit ⊕ Unit) : C.syn i (c • y) = c * C.syn i y := by
+  have h := C.syn_spec ((symplecticDual C.carrier).smul_mem c hy) i
+  rw [map_zsmul, ← C.syn_spec hy] at h
+  exact_mod_cast h.trans (zsmul_eq_mul _ _)
+
+/-- **The form from the syndromes** (a Plücker relation on the plane): for dual vectors,
+`ω(z, z') Δ = s₁(z) s₂(z') - s₂(z) s₁(z')`. -/
+theorem form_mul_delta {z z' : Symp Unit ℝ} (hz : z ∈ symplecticDual C.carrier)
+    (hz' : z' ∈ symplecticDual C.carrier) :
+    Symp.form z z' * C.delta = ((C.syn (Sum.inl ()) z * C.syn (Sum.inr ()) z' -
+      C.syn (Sum.inr ()) z * C.syn (Sum.inl ()) z' : ℤ) : ℝ) := by
+  push_cast
+  rw [C.syn_spec hz, C.syn_spec hz, C.syn_spec hz', C.syn_spec hz', delta]
+  simp only [form_eq_coord]
+  ring
+
+/-- Every pair of syndromes is attained by a dual vector. -/
+theorem exists_syn_eq (A B : ℤ) : ∃ z ∈ symplecticDual C.carrier,
+    C.syn (Sum.inl ()) z = A ∧ C.syn (Sum.inr ()) z = B := by
   have hΔ := C.delta_ne_zero
-  rintro ⟨a, b⟩
-  -- `y = Δ⁻¹ (A g₂ - B g₁)` has syndromes `(A, B)`
-  set A : ℤ := (a.val : ℤ)
-  set B : ℤ := (b.val : ℤ)
-  set y : Symp Unit ℝ := C.delta⁻¹ • C.comb (-B) A
-  have h1 : Symp.form (C.gen (Sum.inl ())) y = A := by
+  set z : Symp Unit ℝ := C.delta⁻¹ • C.comb (-B) A
+  have h1 : Symp.form (C.gen (Sum.inl ())) z = A := by
     rw [← comb_one_zero, map_smul, form_comb, smul_eq_mul]
     push_cast
     field_simp
     ring
-  have h2 : Symp.form (C.gen (Sum.inr ())) y = B := by
+  have h2 : Symp.form (C.gen (Sum.inr ())) z = B := by
     rw [← comb_zero_one, map_smul, form_comb, smul_eq_mul]
     push_cast
     field_simp
     ring
-  have hy : y ∈ symplecticDual C.carrier := by
+  have hz : z ∈ symplecticDual C.carrier := by
     rw [mem_symplecticDual_iff, smul_smul, mul_inv_cancel₀ hΔ, one_smul]
     exact C.comb_mem _ _
-  refine ⟨⟨y, hy⟩, ?_⟩
-  have : NeZero C.numLevels := ⟨by have := C.one_le_numLevels; omega⟩
-  have e1 : C.syn (Sum.inl ()) y = A := by
-    have := C.syn_spec hy (Sum.inl ())
+  refine ⟨z, hz, ?_, ?_⟩
+  · have := C.syn_spec hz (Sum.inl ())
     rw [h1] at this
     exact_mod_cast this
-  have e2 : C.syn (Sum.inr ()) y = B := by
-    have := C.syn_spec hy (Sum.inr ())
+  · have := C.syn_spec hz (Sum.inr ())
     rw [h2] at this
     exact_mod_cast this
-  simp only [synMod, AddMonoidHom.coe_mk, ZeroHom.coe_mk, e1, e2, A, B, Int.cast_natCast,
+
+theorem synMod_surjective : Function.Surjective C.synMod := by
+  rintro ⟨a, b⟩
+  have : NeZero C.numLevels := ⟨by have := C.one_le_numLevels; omega⟩
+  obtain ⟨z, hz, e1, e2⟩ := C.exists_syn_eq (a.val : ℤ) (b.val : ℤ)
+  refine ⟨⟨z, hz⟩, ?_⟩
+  simp only [synMod, AddMonoidHom.coe_mk, ZeroHom.coe_mk, e1, e2, Int.cast_natCast,
     ZMod.natCast_zmod_val]
 
 /-- **The logical group of a single-mode GKP code with `d` levels is `ℤ_d × ℤ_d`**, the Pauli

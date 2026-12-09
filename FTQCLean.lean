@@ -43,6 +43,7 @@ import FTQCLean.Codes.Bosonic.Fock
 import FTQCLean.Codes.Bosonic.Binomial
 import FTQCLean.Codes.Bosonic.BinomialDephasing
 import FTQCLean.Codes.Bosonic.BinomialGain
+import FTQCLean.Codes.Bosonic.GKPConcat
 import FTQCLean.Codes.Bosonic.GKPDistance
 import FTQCLean.Codes.Bosonic.GKPExamples
 import FTQCLean.Codes.Bosonic.GKPHexagonal
