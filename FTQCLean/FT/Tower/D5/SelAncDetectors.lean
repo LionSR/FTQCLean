@@ -251,13 +251,7 @@ by
   have hprep : ∀ k, k.IsPrep → ∀ s f, ((gadgets (data ecFrag ecTrack)).gate k).recLaw s ≠ 0 →
       selRules.accRec k (s + f) = selRules.acc k f :=
     fun k hk s f hs => acc_add_of_recLaw_ne_zero k hk s f hs
-  have hec : ∀ s (φ : {e // selRules.sel e} → Symp (Fin 17 ⊕ Fin 136) F2),
-      ((gadgets (data ecFrag ecTrack)).selAnc selRules.sel ecSel_anc).recLaw s ≠ 0 →
-      (∀ a, Symp.support (φ a) ⊆ ((gadgets (data ecFrag ecTrack)).ec.op a.1).support) →
-      selRules.ecAccRec (s + ((gadgets (data ecFrag ecTrack)).selAnc selRules.sel ecSel_anc).flip
-        fun a => Symp.comap Sum.inr (φ a)) = selRules.ecAcc φ :=
-    fun s φ hs hφ => ecAccRec_add_flip ecAccFlip
-      (fun s f hs => ecAccFlip_add_of_recLaw_ne_zero s f hs) s φ hs hφ
+  have hec := ecAccRec_add_flip ecAccFlip fun s f hs => ecAccFlip_add_of_recLaw_ne_zero s f hs
   exact certPE.exists_siteAcc_succ_iff selRules hC d hprep ecSel_anc ecSel_first hec X hX
 
 end FTQCLean.Tower.D5
