@@ -103,6 +103,15 @@ theorem mem_symplecticDual_span {s : Set (Symp ι ℝ)} {y : Symp ι ℝ} :
 
 variable [DecidableEq ι]
 
+/-- The entries of `M J Mᵀ` are the symplectic forms of the rows of `M`. -/
+theorem mul_J_mul_transpose_apply (M : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ) (i j : ι ⊕ ι) :
+    (M * Matrix.J ι ℝ * Mᵀ) i j = Symp.form (M i) (M j) := by
+  rw [Symp.form_apply_eq_dotProduct_J, Matrix.mul_apply]
+  simp only [Matrix.transpose_apply, Matrix.mul_apply, dotProduct, Matrix.mulVec, Finset.sum_mul,
+    Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
+
 /-- A full-rank lattice in the phase space `Symp ι ℝ` of `|ι|` modes, given by a generator matrix
 whose rows form a basis (arXiv:2109.14645v2, §2.1). -/
 structure Lattice (ι : Type*) [Fintype ι] [DecidableEq ι] where
@@ -119,16 +128,18 @@ variable (Λ : Lattice ι)
 def carrier : Submodule ℤ (Symp ι ℝ) :=
   Submodule.span ℤ (Set.range Λ.gen)
 
+/-- Membership in the symplectic dual of a lattice is checked on the basis vectors. -/
+theorem mem_symplecticDual_carrier {y : Symp ι ℝ} :
+    y ∈ symplecticDual Λ.carrier ↔ ∀ i, ∃ k : ℤ, Symp.form (Λ.gen i) y = k := by
+  rw [carrier, mem_symplecticDual_span]
+  exact ⟨fun h i => h _ ⟨i, rfl⟩, fun h _ ⟨i, hi⟩ => hi ▸ h i⟩
+
 /-- The symplectic Gram matrix `A = M J Mᵀ`. -/
 noncomputable def gram : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ :=
   Λ.gen * Matrix.J ι ℝ * Λ.genᵀ
 
-theorem gram_apply (i j : ι ⊕ ι) : Λ.gram i j = Symp.form (Λ.gen i) (Λ.gen j) := by
-  rw [Symp.form_apply_eq_dotProduct_J, gram, Matrix.mul_apply]
-  simp only [Matrix.transpose_apply, Matrix.mul_apply, dotProduct, Matrix.mulVec, Finset.sum_mul,
-    Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
+theorem gram_apply (i j : ι ⊕ ι) : Λ.gram i j = Symp.form (Λ.gen i) (Λ.gen j) :=
+  mul_J_mul_transpose_apply Λ.gen i j
 
 theorem gram_transpose : Λ.gramᵀ = -Λ.gram := by
   rw [gram, Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose,
