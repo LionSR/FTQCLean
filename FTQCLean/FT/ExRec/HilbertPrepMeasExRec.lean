@@ -38,6 +38,8 @@ Theorem 14.1, with Theorem 10.1 and Corollary 10.2.
 * `Gadget.measExRec_outcome_eq_of_good` (**Theorem 14.1, measurement exRec**).
 * `LocGadget.prepExRec_starDecode_eq_of_realizes`, `LocGadget.prep_starDecode_eq_of_realizes`
   (**Theorem 14.1, preparation exRecs and truncated preparation exRecs, arbitrary faults**).
+* `LocGadget.isPrep_of_realizesPrep`, `LocGadget.isMCPH_of_realizesMeas_reg`: Corollary 10.2 for
+  the Hilbert PPP/PCP and MCP of circuits on any register.
 * `LocGadget.measExRec_outcome_eq_of_realizes` (**Theorem 14.1, measurement exRecs, arbitrary
   faults**).
 -/
@@ -79,7 +81,7 @@ namespace LocGadget
 open HilbertExRec PauliFrame
 
 variable {ι lam κ Qp Q₁ Q₃ Qm Locp Loc₁ Loc₃ Locm Φp Φ₁ Φ₃ Φm Rm O : Type*} [Fintype ι]
-  [DecidableEq ι] [Fintype lam] [DecidableEq lam] [Fintype κ] [DecidableEq κ] [Fintype Qp]
+  [DecidableEq ι] [Fintype lam] [DecidableEq lam] [Fintype Qp]
   [DecidableEq Qp] [Fintype Q₁] [DecidableEq Q₁] [Fintype Q₃] [DecidableEq Q₃] [Fintype Qm]
   [DecidableEq Qm] {S : StabCode ι}
 
@@ -87,7 +89,7 @@ variable {ι lam κ Qp Q₁ Q₃ Qm Locp Loc₁ Loc₃ Locm Φp Φ₁ Φ₃ Φm 
 10.14): if the Pauli branches of the preparation circuit `C` on `Ψ` realize a frame preparation
 gadget satisfying PPP and PCP for the target `v`, every family of fault operators faulty at most
 on `Ψ` gives a Hilbert preparation branch. -/
-theorem isPrep_of_realizesPrep [Finite Locp] (C : LocGadget Qp Locp ((ι → F2) → ℂ))
+theorem isPrep_of_realizesPrep [Finite Locp] [Finite κ] (C : LocGadget Qp Locp ((ι → F2) → ℂ))
     {T : StabCode ι} (hST : S ≤ T) {Gp : PrepGadget ι Φp} {t : ℕ} (F : S.Frame lam κ)
     (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) (hd : S.DistGE (2 * t + 1))
     {v : (lam → F2) → ℂ} (hv : F.encoderMatrix z *ᵥ v ∈ T.codeSpace) (hP : Gp.IsPPP S.hat t)
@@ -107,7 +109,8 @@ gadget (PPP and PCP for the logical target `v`) and a fault-tolerant frame EC ga
 exRec is good, `#Ψp + #Ψ₃ ≤ t`, then for arbitrary fault operators at the faulty locations the
 \*-decoded output is `v` tensored with a syndrome vector: the ideal decoder after the exRec
 returns the target. -/
-theorem prepExRec_starDecode_eq_of_realizes [Finite Locp] [Finite Loc₃] {T : StabCode ι}
+theorem prepExRec_starDecode_eq_of_realizes [Finite Locp] [Finite Loc₃] [Finite κ]
+    {T : StabCode ι}
     (hST : S ≤ T) (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight)
     {t : ℕ} (hd : S.DistGE (2 * t + 1)) {Gp : PrepGadget ι Φp} {E₃ : ECGadget ι Φ₃}
     {v : (lam → F2) → ℂ} (hv : F.encoderMatrix z *ᵥ v ∈ T.codeSpace) (hP : Gp.IsPPP S.hat t)
@@ -122,8 +125,10 @@ theorem prepExRec_starDecode_eq_of_realizes [Finite Locp] [Finite Loc₃] {T : S
     {N₃ : Loc₃ → Matrix (Q₃ → F2) (Q₃ → F2) ℂ} (hNp : Cp.IsFaultFamily Ψp Np)
     (hN₃ : C₃.IsFaultFamily Ψ₃ N₃) :
     ∃ a : (κ → F2) → ℂ,
-      (F.embed z)ᴴ *ᵥ (C₃.eval N₃ *ᵥ Cp.eval Np) = fun ys => v ys.1 * a ys.2 :=
-  Gadget.prepExRec_starDecode_eq F z
+      (F.embed z)ᴴ *ᵥ (C₃.eval N₃ *ᵥ Cp.eval Np) = fun ys => v ys.1 * a ys.2 := by
+  classical
+  have := Fintype.ofFinite κ
+  exact Gadget.prepExRec_starDecode_eq F z
     (isPrep_of_realizesPrep Cp hST F z hMin hd hv hP hC hp hNp)
     (isFTECH_of_realizesEC_reg C₃ F z hMin hd hE₃ h₃ hN₃).isEC hgood
 
@@ -131,7 +136,7 @@ theorem prepExRec_starDecode_eq_of_realizes [Finite Locp] [Finite Loc₃] {T : S
 Definition 14.6, eq. (14.8), in the \*-decoded form of eq. (14.22), Theorem 14.1, with
 Corollary 10.2): with `#Ψ ≤ t`, the preparation circuit alone prepares, after the \*-decoder,
 the target `v` tensored with a syndrome vector. -/
-theorem prep_starDecode_eq_of_realizes [Finite Locp] {T : StabCode ι} (hST : S ≤ T)
+theorem prep_starDecode_eq_of_realizes [Finite Locp] [Finite κ] {T : StabCode ι} (hST : S ≤ T)
     (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {t : ℕ}
     (hd : S.DistGE (2 * t + 1)) {Gp : PrepGadget ι Φp} {v : (lam → F2) → ℂ}
     (hv : F.encoderMatrix z *ᵥ v ∈ T.codeSpace) (hP : Gp.IsPPP S.hat t)
@@ -148,7 +153,8 @@ theorem prep_starDecode_eq_of_realizes [Finite Locp] {T : StabCode ι} (hST : S 
 branches of the measurement circuit `C` (one Kraus operator per classical record) on `Ψ` realize
 a frame measurement gadget reporting `o`, every family of fault operators faulty at most on `Ψ`
 gives a Kraus branch with the Hilbert MCP for the projector `Pm o`. -/
-theorem isMCPH_of_realizesMeas [Finite Locm] {X : Type*} (C : LocGadget Qm Locm (Matrix X (ι → F2) ℂ))
+theorem isMCPH_of_realizesMeas_reg [Finite Locm] [Finite κ] {X : Type*}
+    (C : LocGadget Qm Locm (Matrix X (ι → F2) ℂ))
     {Gm : MeasGadget ι Rm Φm O} {ideal : Rm → Symp ι F2 → O}
     {Pm : O → Matrix (ι → F2) (ι → F2) ℂ} {t : ℕ} {o : O} (F : S.Frame lam κ)
     (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) (hG : Gm.IsMCP S.hat t ideal)
@@ -169,7 +175,8 @@ and those of the measurement gadget arbitrary CP maps with Kraus operators `Kf`,
 gadget being trace preserving. If the exRec is good, `#Ψ₁ + #Ψm ≤ t`, then for every input `ψ`
 the probability of each outcome of the exRec equals its probability in the ideal measurement
 after the ideal decoder following the leading EC gadget. -/
-theorem measExRec_outcome_eq_of_realizes [Finite Loc₁] [Fintype Locm] {X M : Type*} [Fintype X]
+theorem measExRec_outcome_eq_of_realizes [Fintype κ] [DecidableEq κ] [Finite Loc₁] [Fintype Locm]
+    [DecidableEq Locm] {X M : Type*} [Fintype X]
     [Fintype M] [Fintype O] [DecidableEq O] (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroState)
     (hMin : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * t + 1)) {E₁ : ECGadget ι Φ₁}
     {Gm : MeasGadget ι Rm Φm O} {ideal : Rm → Symp ι F2 → O}
@@ -198,6 +205,6 @@ theorem measExRec_outcome_eq_of_realizes [Finite Loc₁] [Fintype Locm] {X M : T
   exact Gadget.measExRec_outcome_eq_of_good F z hMin Pm hcomplete horth hcode
     (isFTECH_of_realizesEC_reg C₁ F z hMin hd hE₁ h₁ hN₁)
     (fun p : M × (∀ l, A l) => (Cm p.1).krausOp Kf p.2) (fun p => out p.1) hTP
-    (fun p => isMCPH_of_realizesMeas (Cm p.1) F z hMin hG (hm p.1) (hKf p.1 p.2)) hgood ψ o
+    (fun p => isMCPH_of_realizesMeas_reg (Cm p.1) F z hMin hG (hm p.1) (hKf p.1 p.2)) hgood ψ o
 
 end LocGadget

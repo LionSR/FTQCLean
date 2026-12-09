@@ -40,8 +40,8 @@ namespace CSSCode
 /-- `x ^ N (1/2) ^ (γ √x) → 0` as `x → ∞`, for `γ > 0`: a power of `x` against `e^{-Ω(√x)}`. -/
 theorem tendsto_pow_mul_half_rpow_sqrt {γ : ℝ} (hγ : 0 < γ) (N : ℕ) :
     Tendsto (fun x : ℝ ↦ x ^ N * (1 / 2 : ℝ) ^ (γ * Real.sqrt x)) atTop (nhds 0) := by
-  set a := γ * Real.log 2 with ha
-  have ha0 : 0 < a := mul_pos hγ (Real.log_pos one_lt_two)
+  obtain ⟨a, ha⟩ : ∃ a, a = γ * Real.log 2 := ⟨_, rfl⟩
+  have ha0 : 0 < a := ha ▸ mul_pos hγ (Real.log_pos one_lt_two)
   have hy : Tendsto (fun x : ℝ ↦ a * Real.sqrt x) atTop atTop :=
     Real.tendsto_sqrt_atTop.const_mul_atTop ha0
   have h := ((Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero (2 * N)).comp hy).const_mul

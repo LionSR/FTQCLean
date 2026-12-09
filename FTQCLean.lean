@@ -609,6 +609,7 @@ import FTQCLean.FT.ExRec.Examples
 import FTQCLean.FT.ExRec.Generic
 import FTQCLean.FT.ExRec.HilbertCorrect
 import FTQCLean.FT.ExRec.HilbertLevelReduction
+import FTQCLean.FT.ExRec.HilbertPrepMeasExRec
 import FTQCLean.FT.ExRec.Located
 import FTQCLean.FT.ExRec.Magic
 import FTQCLean.FT.ExRec.Malignant
