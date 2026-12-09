@@ -130,12 +130,25 @@ theorem sum_diagZ_foldSGates {σ : ι ≃ ι} (hσ : ∀ q, σ (σ q) = q) (x : 
       Pi.add_apply, Pi.single_apply]
     split_ifs <;> simp_all
   rw [Finset.sum_congr rfl hpair, Finset.sum_add_distrib]
-  have hS : ∑ q ∈ univ.filter (fun q => σ q = q), ((fun g => diagZ g x) ∘ CliffordGate.S) q i =
-      if σ i = i then x (σ i) else 0 := by
-    simp only [Function.comp, diagZ, Pi.single_apply]
-    rw [Finset.sum_ite_eq_of_mem']
-    · sorry
-    · sorry
-  sorry
+  simp only [Function.comp, diagZ, Pi.single_apply, Finset.sum_filter]
+  have hinv : ∀ q, σ q = i ↔ q = σ i := fun q =>
+    ⟨fun h => by rw [← h, hσ], fun h => by rw [h, hσ]⟩
+  simp only [hinv, ite_and, Finset.sum_ite_eq', Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+  rw [hσ]
+  rcases lt_trichotomy i (σ i) with h | h | h
+  · simp [h, h.ne', not_lt.2 h.le]
+  · simp [← h]
+  · simp [h, h.ne, not_lt.2 h.le]
+
+/-- **The carried operator of fold-transversal `S`** (Zhou et al., arXiv:2406.17653v2,
+surface-code transversal realization): for an involution `σ`, the gates of fold `S` map a Pauli
+operator `(x, z)` to `(x, z + x ∘ σ) = foldS σ (x, z)`, modulo phases. -/
+theorem apply_foldSGates {σ : ι ≃ ι} (hσ : ∀ q, σ (σ q) = q) (P : Pauli ι) :
+    ((CliffordCircuit.apply (foldSGates σ) P).x, (CliffordCircuit.apply (foldSGates σ) P).z) =
+      foldS σ (P.x, P.z) := by
+  obtain ⟨hx, hz⟩ := apply_diagGates _ (isDiag_foldSGates σ) P
+  rw [hx, hz]
+  refine Prod.ext rfl (funext fun i => ?_)
+  simp only [Pi.add_apply, sum_diagZ_foldSGates hσ, foldS, Function.comp]
 
 end AFT
