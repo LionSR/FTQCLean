@@ -310,12 +310,21 @@ theorem hardwareRho_one_le (p : SlotKind → ℝ) (hp : ∀ k, 0 ≤ p k) {b : �
         refine sum_congr rfl fun k _ => by ring
     _ = 60 / b + b * ∑ k, (kindCount k : ℝ) * p k := by rw [sum_kindCount]
 
-theorem momentFactor_nonneg' {r b : ℝ} (c : ℕ) (hr : 0 ≤ r) (hr1 : r ≤ 1) (hb : 1 ≤ b) :
-    0 ≤ momentFactor r b c := by
-  have hB : 0 < b ^ c := pow_pos (by linarith) c
-  unfold momentFactor
-  have : 0 ≤ (1 - r) / b ^ c := div_nonneg (by linarith) hB.le
-  positivity
+/-- The moment-factor sum is nonnegative (DKLP §5.2). -/
+theorem hardwareRho_nonneg (p : SlotKind → ℝ) (hp : ∀ k, 0 ≤ p k) {b : ℝ} (hb : 1 ≤ b)
+    (c : SlotKind → ℕ) : 0 ≤ hardwareRho p b c :=
+  sum_nonneg fun k _ => mul_nonneg (Nat.cast_nonneg _) (factor_nonneg (hp k) hb)
+
+/-- The failure bound `A x ^ L / (1 - x)` increases with the rate `x < 1` (DKLP §5.3). -/
+theorem failure_bound_mono {A x ρ : ℝ} (n : ℕ) (hA : 0 ≤ A) (hx : 0 ≤ x) (hxρ : x ≤ ρ)
+    (hρ : ρ < 1) : A * x ^ n / (1 - x) ≤ A * ρ ^ n / (1 - ρ) := by
+  have hd1 : 0 < 1 - ρ := by linarith
+  have hd2 : 0 < 1 - x := by linarith
+  rw [div_le_div_iff₀ hd2 hd1]
+  have hpow : x ^ n ≤ ρ ^ n := pow_le_pow_left₀ hx hxρ n
+  have hρL : 0 ≤ ρ ^ n := pow_nonneg (hx.trans hxρ) n
+  calc A * x ^ n * (1 - ρ) ≤ A * ρ ^ n * (1 - ρ) := by gcongr
+    _ ≤ A * ρ ^ n * (1 - x) := by gcongr
 
 /-- **An explicit threshold region for the minimum-location decoder** (DKLP §5.3 and §7, with
 the proved typed counts). If `6 p_p + 44 p_CNOT + 2 p_m + 8 p_s < 1/240`, every sector-wise
@@ -366,37 +375,13 @@ theorem sectorFailureMass_le_hardware_linear (s : Sector) (hL : 2 ≤ L) {Ω : T
     refine (hardwareRho_one_le p hp hb1).trans ?_
     rw [← hkey]
     gcongr
-  have hρ0 : 0 ≤ hardwareRho p b (fun _ => 1) := by
-    unfold hardwareRho
-    refine sum_nonneg fun k _ => mul_nonneg (Nat.cast_nonneg _) ?_
-    unfold momentFactor
-    have hp1 : p k ≤ 1 := by
-      have : (kindCount k : ℝ) * p k ≤ S :=
-        single_le_sum (f := fun k => (kindCount k : ℝ) * p k)
-          (fun j _ => mul_nonneg (Nat.cast_nonneg _) (hp j)) (mem_univ k)
-      have hk : (1 : ℝ) ≤ kindCount k := by cases k <;> norm_num [kindCount]
-      nlinarith [hp k]
-    have : 0 ≤ (1 - p k) / b ^ 1 := div_nonneg (by linarith) (by positivity)
-    have : 0 ≤ p k * b ^ 1 := mul_nonneg (hp k) (by positivity)
-    linarith
   have h := sectorFailureMass_le_hardware s hL A B w hw fit (fun _ => 1) minimum noise p hp
     hrate hb1 (lt_of_le_of_lt hrho hρ1)
-  refine h.trans ?_
-  have hd1 : 0 < 1 - ρ := by linarith
-  have hd2 : 0 < 1 - hardwareRho p b (fun _ => 1) := by linarith
-  rw [div_le_div_iff₀ hd2 hd1]
-  have hpow : hardwareRho p b (fun _ => 1) ^ L ≤ ρ ^ L := pow_le_pow_left₀ hρ0 hrho L
-  have hA : (0 : ℝ) ≤ (T + 1) * L ^ 2 := by positivity
-  have hρL : 0 ≤ ρ ^ L := pow_nonneg (by positivity) L
-  calc (T + 1) * L ^ 2 * hardwareRho p b (fun _ => 1) ^ L * (1 - ρ)
-      ≤ (T + 1) * L ^ 2 * ρ ^ L * (1 - ρ) := by gcongr
-    _ ≤ (T + 1) * L ^ 2 * ρ ^ L * (1 - hardwareRho p b (fun _ => 1)) := by
-        gcongr
+  exact h.trans (failure_bound_mono L (by positivity) (hardwareRho_nonneg p hp hb1 _) hrho hρ1)
 
-/-- **The log-odds-weighted decoder** (DKLP §4.2 and §7: each location weighed by
-`log ((1 - p) / p)`). If the costs realize the log-odds exactly, `b ^ (2 c k) p k = 1` for every
-kind, then `ρ ≤ 2 (6 √p_p + 44 √p_CNOT + 2 √p_m + 8 √p_s)`, and the failure mass is at most
-`(T + 1) L² ρ ^ L / (1 - ρ)` whenever this is below `1`. -/
+/-- **The moment-factor sum of the log-odds-weighted decoder** (DKLP §4.2 and §7: each location
+weighed by `log (1 / √p)`). If the costs realize these weights exactly, `b ^ (2 c k) p k = 1` for
+every kind, then `ρ ≤ 2 (6 √p_p + 44 √p_CNOT + 2 √p_m + 8 √p_s)`. -/
 theorem hardwareRho_le_sqrt (p : SlotKind → ℝ) (hp : ∀ k, 0 ≤ p k) {b : ℝ} (hb : 1 ≤ b)
     (c : SlotKind → ℕ) (hlog : ∀ k, (b ^ c k) ^ 2 * p k = 1) :
     hardwareRho p b c ≤ 2 * ∑ k, (kindCount k : ℝ) * Real.sqrt (p k) := by
@@ -422,5 +407,28 @@ theorem hardwareRho_le_sqrt (p : SlotKind → ℝ) (hp : ∀ k, 0 ≤ p k) {b : 
     linarith
   have := mul_le_mul_of_nonneg_left hu (Nat.cast_nonneg (kindCount k) : (0 : ℝ) ≤ kindCount k)
   linarith
+
+/-- **Threshold region of the log-odds-weighted decoder** (DKLP §4.2, §5.3 and §7). If the
+costs realize the weights `log (1 / √p_k)` exactly (`b ^ (2 c k) p k = 1`) and
+`6 √p_p + 44 √p_CNOT + 2 √p_m + 8 √p_s < 1/2`, a sector-wise minimum-cost fit fails with
+probability at most `(T + 1) L² ρ ^ L / (1 - ρ)` for
+`ρ = 2 (6 √p_p + 44 √p_CNOT + 2 √p_m + 8 √p_s)`. -/
+theorem sectorFailureMass_le_hardware_sqrt (s : Sector) (hL : 2 ≤ L) {Ω : Type*} [Fintype Ω]
+    (A B : Ω → FaultAssignment L T) (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω)
+    (fit : ∀ ω, sectorRecord s hL (A ω) = sectorRecord s hL (B ω)) (c : SlotKind → ℕ)
+    (minimum : ∀ ω F, sectorRecord s hL F = sectorRecord s hL (B ω) →
+      occupiedCost (fun i => c (slotKind i.val.2)) (B ω) univ ≤
+        occupiedCost (fun i => c (slotKind i.val.2)) F univ)
+    {r : ChargedLocation L T → ℝ} (noise : IsLocalStochastic (supportLaw A w) r)
+    (p : SlotKind → ℝ) (hp : ∀ k, 0 ≤ p k) (hrate : ∀ i, r i ≤ p (slotKind i.val.2)) {b : ℝ}
+    (hb : 1 ≤ b) (hlog : ∀ k, (b ^ c k) ^ 2 * p k = 1)
+    (hρ : 2 * ∑ k, (kindCount k : ℝ) * Real.sqrt (p k) < 1) :
+    sectorFailureMass s hL A B w ≤
+      (T + 1) * L ^ 2 * (2 * ∑ k, (kindCount k : ℝ) * Real.sqrt (p k)) ^ L /
+        (1 - 2 * ∑ k, (kindCount k : ℝ) * Real.sqrt (p k)) := by
+  have hle := hardwareRho_le_sqrt p hp hb c hlog
+  have h := sectorFailureMass_le_hardware s hL A B w hw fit c minimum noise p hp hrate hb
+    (lt_of_le_of_lt hle hρ)
+  exact h.trans (failure_bound_mono L (by positivity) (hardwareRho_nonneg p hp hb _) hle hρ)
 
 end Toric.Extraction.DetectorGraph

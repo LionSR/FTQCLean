@@ -22,6 +22,7 @@ measurement with that outcome.
 * `AFT.FOp.simP_measFlip`, `AFT.FOp.probR_measFlip`: **the semantics of a measurement error**:
   the outcome law of the circuit with the block is the outcome law of the circuit with the ideal
   measurement, with the recorded outcome flipped by `e μ`.
+* `AFT.LOp.circ_trip`: the labelled readout block `LOp.trip` is such a block.
 * `AFT.CNOTCircuit.anti_pivot_Z`, `AFT.CNOTCircuit.anti_pivot_X`: the readout faults of a
   transversal CNOT circuit (`AFT.CNOTCircuit.zRound`, `AFT.CNOTCircuit.xRound`) are such blocks,
   with `Q` the single-qubit Pauli on the pivot; so they are true measurement errors. Every
@@ -102,6 +103,12 @@ theorem probR_measFlip (e : Mech → F2) (μ : Mech) {P Q : Pauli ι} (hQ : Stab
   rw [simP_measFlip e μ hQ]
 
 end FOp
+
+/-- **The labelled readout block is a faulty measurement**: erasing the labels of
+`LOp.trip ℓ P μ Q` gives `FOp.measFlip μ P Q` (Zhou et al., arXiv:2406.17653v2, SI Theorem 10). -/
+theorem LOp.circ_trip {ι Mech Lbl : Type*} (ℓ : Lbl) (P : Pauli ι) (μ : Mech) (Q : Pauli ι) :
+    LOp.circ (LOp.trip ℓ P μ Q) = FOp.measFlip μ P Q :=
+  rfl
 
 namespace CNOTCircuit
 

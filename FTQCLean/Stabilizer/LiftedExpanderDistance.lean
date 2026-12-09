@@ -70,35 +70,52 @@ def alongZ (i₀ : mA) : (nA × Unit × G) ⊕ (mA × Unit × G) → F2
   | Sum.inl _ => 0
   | Sum.inr (i, _, _) => if i = i₀ then 1 else 0
 
-omit [Group G] [DecidableEq G] [Fintype nA] [DecidableEq mA] in
+omit [Group G] [DecidableEq G] [DecidableEq mA] in
 /-- The logical `X` operator `alongX` has weight `|G|` (review §4.3, L557–558). -/
-theorem hammingNorm_alongX (j₀ : nA) : hammingNorm (alongX mA G j₀) = Fintype.card G := by
+theorem hammingNorm_alongX (j₀ : nA) : hammingNorm (alongX G mA j₀) = Fintype.card G := by
   rw [hammingNorm]
-  have : (univ.filter fun q => alongX mA G j₀ q ≠ 0) =
+  have : (univ.filter fun q => alongX G mA j₀ q ≠ 0) =
       univ.map ⟨fun g => Sum.inl (j₀, (), g), fun g g' h => by simpa using h⟩ := by
     ext q
+    simp only [mem_filter, mem_univ, true_and, mem_map, Function.Embedding.coeFn_mk]
     rcases q with ⟨j, ⟨⟩, g⟩ | ⟨i, ⟨⟩, g⟩
-    · by_cases hj : j = j₀ <;> simp [alongX, hj, eq_comm]
+    · constructor
+      · intro h
+        have hj : j = j₀ := by
+          by_contra hj
+          exact h (by simp [alongX, hj])
+        exact ⟨g, by rw [hj]⟩
+      · rintro ⟨g', hg'⟩
+        simp only [Sum.inl.injEq, Prod.mk.injEq] at hg'
+        simp [alongX, ← hg'.1]
     · simp [alongX]
   rw [this, card_map, card_univ]
 
-omit [Group G] [DecidableEq G] [Fintype mA] [DecidableEq nA] in
+omit [Group G] [DecidableEq G] [DecidableEq nA] in
 /-- The logical `Z` operator `alongZ` has weight `|G|` (review §4.3, L557–558). -/
-theorem hammingNorm_alongZ (i₀ : mA) : hammingNorm (alongZ nA G i₀) = Fintype.card G := by
+theorem hammingNorm_alongZ (i₀ : mA) : hammingNorm (alongZ G nA i₀) = Fintype.card G := by
   rw [hammingNorm]
-  have : (univ.filter fun q => alongZ nA G i₀ q ≠ 0) =
+  have : (univ.filter fun q => alongZ G nA i₀ q ≠ 0) =
       univ.map ⟨fun g => Sum.inr (i₀, (), g), fun g g' h => by simpa using h⟩ := by
     ext q
+    simp only [mem_filter, mem_univ, true_and, mem_map, Function.Embedding.coeFn_mk]
     rcases q with ⟨j, ⟨⟩, g⟩ | ⟨i, ⟨⟩, g⟩
     · simp [alongZ]
-    · by_cases hi : i = i₀ <;> simp [alongZ, hi, eq_comm]
+    · constructor
+      · intro h
+        have hi : i = i₀ := by
+          by_contra hi
+          exact h (by simp [alongZ, hi])
+        exact ⟨g, by rw [hi]⟩
+      · rintro ⟨g', hg'⟩
+        simp only [Sum.inr.injEq, Prod.mk.injEq] at hg'
+        simp [alongZ, ← hg'.1]
   rw [this, card_map, card_univ]
 
-omit [Fintype mA] [DecidableEq mA] in
 /-- `alongX` commutes with every `Z`-check: each `Z`-check meets the left block in the
 repetition check `1 + s` of one row (review App. A.5, L1066–1067). -/
 theorem hZ_mulVec_alongX (A : mA → nA → (G → F2)) (s : G) (j₀ : nA) :
-    hZ A s *ᵥ alongX mA G j₀ = 0 := by
+    hZ A s *ᵥ alongX G mA j₀ = 0 := by
   funext ⟨j, ⟨⟩, k⟩
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type,
     Fintype.univ_unit, sum_singleton, lpHZ_apply_inl, lpHZ_apply_inr, alongX, mul_zero,
@@ -113,11 +130,10 @@ theorem hZ_mulVec_alongX (A : mA → nA → (G → F2)) (s : G) (j₀ : nA) :
     exact F2.add_self _
   · simp [hj]
 
-omit [Fintype nA] [DecidableEq nA] in
 /-- `alongZ` commutes with every `X`-check: each `X`-check meets the right block in the
 repetition check `1 + s` of one row (review App. A.5, L1066–1067). -/
 theorem hX_mulVec_alongZ (A : mA → nA → (G → F2)) (s : G) (i₀ : mA) :
-    hX A s *ᵥ alongZ nA G i₀ = 0 := by
+    hX A s *ᵥ alongZ G nA i₀ = 0 := by
   funext ⟨i, ⟨⟩, g⟩
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type,
     Fintype.univ_unit, sum_singleton, lpHX_apply_inl, lpHX_apply_inr, alongZ, mul_zero,
@@ -139,7 +155,7 @@ restriction to the left block is `A(1)ᵀ y`, orthogonal to `b`. -/
 theorem alongX_notMem_C_X (A : mA → nA → (G → F2)) {s : G}
     (hs : ∀ g, g ∈ Subgroup.zpowers s) {b : nA → F2} (hb : augMatrix A *ᵥ b = 0)
     {j₀ : nA} (hj₀ : b j₀ = 1) :
-    alongX mA G j₀ ∉ LinearCode.ofGenerator (hX A s) := by
+    alongX G mA j₀ ∉ LinearCode.ofGenerator (hX A s) := by
   rw [LinearCode.mem_ofGenerator]
   rintro ⟨u, hu⟩
   have hinv : ∀ i h, u (i, (), h) = u (i, (), h * s⁻¹) := by
@@ -188,7 +204,7 @@ then its restriction to the right block is `A(1) c`, orthogonal to `y`. -/
 theorem alongZ_notMem_C_Z (A : mA → nA → (G → F2)) {s : G}
     (hs : ∀ g, g ∈ Subgroup.zpowers s) {y : mA → F2} (hy : (augMatrix A)ᵀ *ᵥ y = 0)
     {i₀ : mA} (hi₀ : y i₀ = 1) :
-    alongZ nA G i₀ ∉ LinearCode.ofGenerator (hZ A s) := by
+    alongZ G nA i₀ ∉ LinearCode.ofGenerator (hZ A s) := by
   rw [LinearCode.mem_ofGenerator]
   rintro ⟨v, hv⟩
   have hinv : ∀ j h, v (j, (), h * s) = v (j, (), h) := by

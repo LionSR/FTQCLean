@@ -349,7 +349,7 @@ theorem toOps_map {Q α : Type} (M : Num Q) (f : α → RawOp) (l : List α)
 
 theorem emb_laneOp (k : Kind) (a : Fin K) (h : (N.refR hK k).Valid (N.laneOp hK k a))
     (i : Fin k.arity) : (N.refR hK k).emb (N.laneOp hK k a) h i = (i, a) := by
-  show (N.refR hK k).dq (if i.val = 0 then (N.laneOp hK k a).q0 else (N.laneOp hK k a).q1) =
+  change (N.refR hK k).dq (if i.val = 0 then (N.laneOp hK k a).q0 else (N.laneOp hK k a).q1) =
     (i, a)
   dsimp only [laneOp]
   split_ifs with h0
@@ -357,7 +357,7 @@ theorem emb_laneOp (k : Kind) (a : Fin K) (h : (N.refR hK k).Valid (N.laneOp hK 
   · rw [Num.dq_ι]
     refine Prod.ext (Fin.ext ?_) rfl
     have := i.isLt; have := Kind.arity_le_two k
-    show k.arity - 1 = i.val
+    change k.arity - 1 = i.val
     omega
 
 theorem toOp_laneOp (k : Kind) (a : Fin K) (h : (N.refR hK k).Valid (N.laneOp hK k a)) :
