@@ -152,7 +152,6 @@ theorem finrank_ofGenerator_mergedHX (HX : Matrix ρX ι F2) (HZ : Matrix ρZ ι
   rw [hinf, finrank_bot, add_zero, LinearMap.finrank_range_of_inj hinj,
     Module.finrank_fintype_fun_eq_card] at hsum
   rw [hsum, finrank_map_embA_sup_map_embC]
-  rfl
 
 /-! ### The `Z`-checks -/
 
