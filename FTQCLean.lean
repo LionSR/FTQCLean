@@ -495,11 +495,13 @@ import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.ConstantOverheadAncilla
 import FTQCLean.FT.ConstantOverheadAncillaHGP
 import FTQCLean.FT.ConstantOverheadAncillaTower
+import FTQCLean.FT.ConstantOverheadChainRun
 import FTQCLean.FT.ConstantOverheadCircuit
 import FTQCLean.FT.ConstantOverheadConditions
 import FTQCLean.FT.ConstantOverheadGate
 import FTQCLean.FT.ConstantOverheadGateChain
 import FTQCLean.FT.ConstantOverheadGateHGP
+import FTQCLean.FT.ConstantOverheadJointNoise
 import FTQCLean.FT.ConstantOverheadMemory
 import FTQCLean.FT.ConstantOverheadMemoryHandoff
 import FTQCLean.FT.ConstantOverheadMemoryStages
@@ -916,6 +918,8 @@ import FTQCLean.FT.Tower.CSS.NumData
 import FTQCLean.FT.Tower.CSSBell
 import FTQCLean.FT.Tower.CSSBellPrep
 import FTQCLean.FT.Tower.CSSBellTower
+import FTQCLean.FT.Tower.CSSGateState
+import FTQCLean.FT.Tower.CSSGateTower
 import FTQCLean.FT.Tower.Certificate
 import FTQCLean.FT.Tower.CertificateT
 import FTQCLean.FT.Tower.Circuit
