@@ -104,6 +104,7 @@ a registered key followed by `_` and a nonempty topic.
 | `bk13` | Bravyi and König, *Classification of topologically protected gates for local stabilizer codes*, Phys. Rev. Lett. 110 (2013), arXiv:1206.1609v1 |
 | `bluvstein24` | Bluvstein et al., *Logical quantum processor based on reconfigurable atom arrays*, Nature 626 (2024), arXiv:2312.03982v1 |
 | `cain24` | Cain et al., *Correlated decoding of logical algorithms with transversal gates*, arXiv:2403.03272v2 |
+| `cain25` | Cain et al., *Fast correlated decoding of transversal logical algorithms*, arXiv:2505.13587v2 |
 | `dklp02` | Dennis, Kitaev, Landahl and Preskill, *Topological quantum memory*, J. Math. Phys. 43 (2002), arXiv:quant-ph/0110143 |
 | `fgl17` | Fawzi, Grospellier and Leverrier, *Efficient decoding of random errors for quantum expander codes*, arXiv:1711.08351v2 |
 | `gsj24` | Gidney, Shutty and Jones, *Magic state cultivation*, arXiv:2409.17595 |

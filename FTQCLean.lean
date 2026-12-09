@@ -284,6 +284,7 @@ import FTQCLean.Crypto.VerifiableSharing
 import FTQCLean.FT.AFT
 import FTQCLean.FT.AFTAdaptive
 import FTQCLean.FT.AFTAdaptiveCoupling
+import FTQCLean.FT.AFTBasisUnionBound
 import FTQCLean.FT.AFTBranchStages
 import FTQCLean.FT.AFTCNOTBorn
 import FTQCLean.FT.AFTCNOTBornTV
@@ -487,6 +488,8 @@ import FTQCLean.FT.CompilingBudget
 import FTQCLean.FT.CompilingMultiQubit
 import FTQCLean.FT.ConcatenatedBellDistillation
 import FTQCLean.FT.ConstantOverhead
+import FTQCLean.FT.ConstantOverheadAncilla
+import FTQCLean.FT.ConstantOverheadAncillaHGP
 import FTQCLean.FT.ConstantOverheadCircuit
 import FTQCLean.FT.ConstantOverheadConditions
 import FTQCLean.FT.ConstantOverheadGate
@@ -572,6 +575,7 @@ import FTQCLean.FT.Counting.WindowedClusters
 import FTQCLean.FT.Counting.WindowedRecovery
 import FTQCLean.FT.Decoding.Greedy
 import FTQCLean.FT.Decoding.IntegerProgram
+import FTQCLean.FT.Decoding.MergedChecks
 import FTQCLean.FT.Decoding.MultiRound
 import FTQCLean.FT.Decoding.SmallSetFlipRounds
 import FTQCLean.FT.DynamicalDecoupling
@@ -1021,6 +1025,7 @@ import FTQCLean.FT.Tower.Post.BlockLocality
 import FTQCLean.FT.Tower.Post.Certificate
 import FTQCLean.FT.Tower.Post.CertificatePE
 import FTQCLean.FT.Tower.Post.CertificatePW
+import FTQCLean.FT.Tower.Post.CountLater
 import FTQCLean.FT.Tower.Post.DecodeLocality
 import FTQCLean.FT.Tower.Post.FrameBad
 import FTQCLean.FT.Tower.Post.FrameEC
@@ -1030,6 +1035,7 @@ import FTQCLean.FT.Tower.Post.RecordMarginal
 import FTQCLean.FT.Tower.Post.SelLevel
 import FTQCLean.FT.Tower.Post.SelLevelAcc
 import FTQCLean.FT.Tower.Post.SelLevelBad
+import FTQCLean.FT.Tower.Post.SelLevelCount
 import FTQCLean.FT.Tower.Post.SelLevelSite
 import FTQCLean.FT.Tower.Post.SelLevelStep
 import FTQCLean.FT.Tower.Post.SelTower
