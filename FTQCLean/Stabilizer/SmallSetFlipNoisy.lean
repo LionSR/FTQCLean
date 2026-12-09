@@ -136,7 +136,8 @@ theorem wNorm_add_add_two_mul (w : ι → ℕ) (a b : ι → F2) :
   simp only [wNorm, wMeet, mul_sum, ← sum_add_distrib]
   refine sum_congr rfl fun q _ ↦ ?_
   simp only [Pi.add_apply]
-  rcases F2.eq_zero_or_eq_one (a q) with h | h <;> rcases F2.eq_zero_or_eq_one (b q) with h' | h' <;>
+  rcases F2.eq_zero_or_eq_one (a q) with h | h <;>
+    rcases F2.eq_zero_or_eq_one (b q) with h' | h' <;>
     simp [h, h', show (1 : F2) + 1 = 0 from rfl, two_mul]
 
 /-- The weighted weight is `0` on `0`. -/
@@ -282,7 +283,7 @@ variable {R N : Type*} [Fintype R] [DecidableEq R]
 /-- **The non-unique neighbours of a good column** (LTZ, arXiv:1504.00822, Definition 1:
 `|χ| ≤ 2 δ Δ`). If every column of `M` has weight `Δ` and `j` has at least `(1 - 2δ) Δ`
 unique neighbours, at most `2 δ Δ` of its neighbours are not unique. -/
-theorem card_sdiff_uniqueNbr_le [DecidableEq N] {M : Matrix R N F2} {Δ : ℕ} {δ : ℝ}
+theorem card_sdiff_uniqueNbr_le {M : Matrix R N F2} {Δ : ℕ} {δ : ℝ}
     {S : Finset N} {j : N} (hdeg : ∀ j, hammingNorm (M.col j) = Δ)
     (hj : (1 - 2 * δ) * Δ ≤ (uniqueNbr M S j).card) :
     (((univ.filter fun i ↦ M i j ≠ 0) \ uniqueNbr M S j).card : ℝ) ≤ 2 * δ * Δ := by
@@ -475,6 +476,61 @@ theorem hammingNorm_le_of_mem_hgpFlips {H₁ : Matrix r₁ n₁ F2} {H₂ : Matr
   have h2 : (lineC H₁ j₁).card = Δ₁ := hc j₁
   omega
 
+/-- The arithmetic of FGL (i) (arXiv:1808.03821, §3.2, function analysis of
+`1 - 2 ‖x_a‖ ‖x_b‖ / (‖x_a‖ + ‖x_b‖)`): with `a` of the `Δ₂` `V`-lines and `b` of the `Δ₁`
+`C`-lines flipped and `Δ₁ a + Δ₂ b ≤ Δ₁ Δ₂`, the weighted size `Δ₁ a + Δ₂ b` is at most twice
+the syndrome weight `b (Δ₂ - a) + (Δ₁ - b) a`. -/
+theorem two_bound {a b x y Δ₁ Δ₂ : ℕ} (hx : x + a = Δ₂) (hy : y + b = Δ₁)
+    (hl : Δ₁ * a + Δ₂ * b ≤ Δ₁ * Δ₂) (h₁ : 0 < Δ₁) (h₂ : 0 < Δ₂) :
+    Δ₁ * a + Δ₂ * b ≤ 2 * (b * x + y * a) := by
+  have hx' : (x : ℝ) = Δ₂ - a := by
+    have : (x : ℝ) + a = Δ₂ := by exact_mod_cast hx
+    linarith
+  have hy' : (y : ℝ) = Δ₁ - b := by
+    have : (y : ℝ) + b = Δ₁ := by exact_mod_cast hy
+    linarith
+  have hl' : (Δ₁ : ℝ) * a + Δ₂ * b ≤ Δ₁ * Δ₂ := by exact_mod_cast hl
+  have hP : (0 : ℝ) < Δ₁ * Δ₂ := by positivity
+  have hS : (0 : ℝ) ≤ Δ₁ * a + Δ₂ * b := by positivity
+  have k1 : ((Δ₁ : ℝ) * a + Δ₂ * b) * ((Δ₁ : ℝ) * a + Δ₂ * b) ≤
+      ((Δ₁ : ℝ) * a + Δ₂ * b) * (Δ₁ * Δ₂) := mul_le_mul_of_nonneg_left hl' hS
+  have k2 : 4 * ((Δ₁ : ℝ) * a) * (Δ₂ * b) ≤
+      ((Δ₁ : ℝ) * a + Δ₂ * b) * ((Δ₁ : ℝ) * a + Δ₂ * b) := by
+    nlinarith [sq_nonneg ((Δ₁ : ℝ) * a - Δ₂ * b)]
+  have k3 : ((Δ₁ : ℝ) * Δ₂) * (4 * a * b) ≤ ((Δ₁ : ℝ) * Δ₂) * (Δ₁ * a + Δ₂ * b) := by
+    nlinarith
+  have k4 := le_of_mul_le_mul_left k3 hP
+  have : ((Δ₁ * a + Δ₂ * b : ℕ) : ℝ) ≤ ((2 * (b * x + y * a) : ℕ) : ℝ) := by
+    push_cast
+    rw [hx', hy']
+    nlinarith
+  exact_mod_cast this
+
+/-- The arithmetic of FGL (ii) (arXiv:1808.03821, §3.2:
+`Δ(σ_X(E), F) ≥ |x_a| |x̄_b| + |x_b| |x̄_a| - |x_a| |χ_b| - |x_b| |χ_a| ≥ |σ_X(F)| - 4 δ ‖F‖`). -/
+theorem dec_bound {a b x y a' b' zV zC gV gC Δ₁ Δ₂ : ℕ} {δ : ℝ} {s t : ℝ}
+    (hx : x + a = Δ₂) (hy : y + b = Δ₁) (hgV : a + a' = gV) (hgC : b + b' = gC)
+    (hzV : zV + gV = Δ₂) (hzC : zC + gC = Δ₁)
+    (hχV : (zV : ℝ) ≤ 2 * δ * Δ₂) (hχC : (zC : ℝ) ≤ 2 * δ * Δ₁)
+    (hd : ((b : ℝ) * a' + b' * a) - (b * zV + zC * a) ≤ s - t) :
+    t + ((b * x + y * a : ℕ) : ℝ) ≤ s + 4 * δ * ((Δ₁ * a + Δ₂ * b : ℕ) : ℝ) := by
+  have hx' : (x : ℝ) + a = Δ₂ := by exact_mod_cast hx
+  have hy' : (y : ℝ) + b = Δ₁ := by exact_mod_cast hy
+  have hgV' : (a : ℝ) + a' = gV := by exact_mod_cast hgV
+  have hgC' : (b : ℝ) + b' = gC := by exact_mod_cast hgC
+  have hzV' : (zV : ℝ) + gV = Δ₂ := by exact_mod_cast hzV
+  have hzC' : (zC : ℝ) + gC = Δ₁ := by exact_mod_cast hzC
+  have ha' : (a' : ℝ) = Δ₂ - zV - a := by linarith
+  have hb' : (b' : ℝ) = Δ₁ - zC - b := by linarith
+  have hxx : (x : ℝ) = Δ₂ - a := by linarith
+  have hyy : (y : ℝ) = Δ₁ - b := by linarith
+  rw [ha', hb'] at hd
+  push_cast
+  rw [hxx, hyy]
+  have hb0 : (0 : ℝ) ≤ b := by positivity
+  have ha0 : (0 : ℝ) ≤ a := by positivity
+  nlinarith [mul_le_mul_of_nonneg_left hχV hb0, mul_le_mul_of_nonneg_left hχC ha0]
+
 /-- **Removing the error lines of a critical generator** (FGL, arXiv:1808.03821, §3.2, Lemma
 "Lemma 8 of LTZ revisited"; LTZ, arXiv:1504.00822, Lemmas 4–5). Let `e ≠ 0` have weight at most
 `min(m₁, m₂)` and be reduced for the weighted weight `N` against every `Z`-generator. Then there
@@ -606,48 +662,9 @@ theorem exists_subflip_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂
     · have : 0 < XC.card := card_pos.2 ⟨i₁, mem_filter.2 ⟨hi₁, h⟩⟩
       have := Nat.mul_pos hpos₂ this
       omega
-  · -- `N(F) ≤ 2 |H F|`, from `4 a b ≤ Δ₁ a + Δ₂ b` when `Δ₁ a + Δ₂ b ≤ Δ₁ Δ₂`
-    rw [hwF, hHF]
-    have ha : ((lineV H₂ i₂ \ XV).card : ℝ) = Δ₂ - XV.card := by
-      have : ((lineV H₂ i₂ \ XV).card : ℝ) + XV.card = Δ₂ := by exact_mod_cast hXVs.trans hLVc
-      linarith
-    have hb : ((lineC H₁ j₁ \ XC).card : ℝ) = Δ₁ - XC.card := by
-      have : ((lineC H₁ j₁ \ XC).card : ℝ) + XC.card = Δ₁ := by exact_mod_cast hXCs.trans hLCc
-      linarith
-    have hl : (Δ₁ : ℝ) * XV.card + Δ₂ * XC.card ≤ Δ₁ * Δ₂ := by exact_mod_cast hlines
-    have hP : (0 : ℝ) < Δ₁ * Δ₂ := by positivity
-    have k1 : ((Δ₁ : ℝ) * XV.card + Δ₂ * XC.card) ^ 2 ≤
-        ((Δ₁ : ℝ) * XV.card + Δ₂ * XC.card) * (Δ₁ * Δ₂) :=
-      by rw [sq]; exact mul_le_mul_of_nonneg_left hl (by positivity)
-    have k2 : 4 * ((Δ₁ : ℝ) * XV.card) * (Δ₂ * XC.card) ≤
-        ((Δ₁ : ℝ) * XV.card + Δ₂ * XC.card) ^ 2 := by
-      nlinarith [sq_nonneg ((Δ₁ : ℝ) * XV.card - Δ₂ * XC.card)]
-    have k3 : (Δ₁ * Δ₂ : ℝ) * (4 * XV.card * XC.card) ≤
-        (Δ₁ * Δ₂ : ℝ) * (Δ₁ * XV.card + Δ₂ * XC.card) := by nlinarith
-    have k4 := le_of_mul_le_mul_left k3 hP
-    have : ((Δ₁ * XV.card + Δ₂ * XC.card : ℕ) : ℝ) ≤
-        ((2 * (XC.card * (lineV H₂ i₂ \ XV).card + (lineC H₁ j₁ \ XC).card * XV.card) : ℕ) :
-          ℝ) := by
-      push_cast
-      rw [ha, hb]
-      nlinarith
-    exact_mod_cast this
-  · -- the decrease of the syndrome weight
-    rw [hwF, hHF, mulVec_add, htF]
-    have hYV' : (YV.card : ℝ) = Δ₂ - (lineV H₂ i₂ \ GV).card - XV.card := by
-      have h1 : (XV.card : ℝ) + YV.card = GV.card := by exact_mod_cast hcV
-      have h2 : ((lineV H₂ i₂ \ GV).card : ℝ) + GV.card = Δ₂ := by exact_mod_cast hLV.trans hLVc
-      linarith
-    have hYC' : (YC.card : ℝ) = Δ₁ - (lineC H₁ j₁ \ GC).card - XC.card := by
-      have h1 : (XC.card : ℝ) + YC.card = GC.card := by exact_mod_cast hcC
-      have h2 : ((lineC H₁ j₁ \ GC).card : ℝ) + GC.card = Δ₁ := by exact_mod_cast hLC.trans hLCc
-      linarith
-    have ha : ((lineV H₂ i₂ \ XV).card : ℝ) = Δ₂ - XV.card := by
-      have : ((lineV H₂ i₂ \ XV).card : ℝ) + XV.card = Δ₂ := by exact_mod_cast hXVs.trans hLVc
-      linarith
-    have hb : ((lineC H₁ j₁ \ XC).card : ℝ) = Δ₁ - XC.card := by
-      have : ((lineC H₁ j₁ \ XC).card : ℝ) + XC.card = Δ₁ := by exact_mod_cast hXCs.trans hLCc
-      linarith
+  · rw [hwF, hHF]
+    exact two_bound (hXVs.trans hLVc) (hXCs.trans hLCc) hlines hpos₁ hpos₂
+  · rw [hwF, hHF, mulVec_add, htF]
     have d₁' : ((XC.card : ℝ) * YV.card + YC.card * XV.card) -
         (XC.card * (lineV H₂ i₂ \ GV).card + (lineC H₁ j₁ \ GC).card * XV.card) ≤
         (hammingNorm (hgpHX H₁ H₂ *ᵥ e) : ℝ) -
@@ -655,11 +672,174 @@ theorem exists_subflip_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂
       have := d₁
       push_cast at this
       exact_mod_cast this
-    rw [hYV', hYC'] at d₁'
-    push_cast
-    rw [ha, hb]
-    have hx0 : (0 : ℝ) ≤ XC.card := by positivity
-    have hv0 : (0 : ℝ) ≤ XV.card := by positivity
-    nlinarith [mul_le_mul_of_nonneg_left hχV hx0, mul_le_mul_of_nonneg_left hχC hv0]
+    exact dec_bound (hXVs.trans hLVc) (hXCs.trans hLCc) hcV hcC
+      (hLV.trans hLVc) (hLC.trans hLCc) hχV hχC d₁'
+
+/-- **Peeling a reduced error by critical generators** (FGL, arXiv:1808.03821, §3.2, proof of
+`prop:error_qubits_syn` and `lem:robust`, eqs. `eq:E eq uplus F`–`eq:disjoint`). Let `s` be a
+syndrome that no flip decreases. Every error `e` of weight at most `min(m₁, m₂)` that is
+reduced for the weighted weight `N` against every `Z`-generator splits as `e = ⨆ F_i` with
+`T = ∑ |H F_i|` and `U = ∑ |s ∧ H F_i|` satisfying `|s ∧ H e| ≤ U`, `2 U ≤ T`,
+`T ≤ |H e| + 4 δ N(e)` and `N(e) ≤ 2 T`. -/
+theorem peel_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2} {Δ₁ Δ₂ m₁ m₂ : ℕ}
+    {δ : ℝ} (hL : IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ δ) (hδ0 : 0 ≤ δ) (s : r₁ × n₂ → F2)
+    (hs : ∀ F ∈ hgpFlips H₁ H₂, hammingNorm s ≤ hammingNorm (s + hgpHX H₁ H₂ *ᵥ F))
+    (e : (n₁ × n₂) ⊕ (r₁ × r₂) → F2) (hem : hammingNorm e ≤ min m₁ m₂)
+    (hred : ∀ g, wNorm (hgpWeight Δ₁ Δ₂) e ≤
+      wNorm (hgpWeight Δ₁ Δ₂) (e + (hgpHZ H₁ H₂).row g)) :
+    ∃ T U : ℕ, meet s (hgpHX H₁ H₂ *ᵥ e) ≤ U ∧ 2 * U ≤ T ∧
+      (T : ℝ) ≤ hammingNorm (hgpHX H₁ H₂ *ᵥ e) + 4 * δ * wNorm (hgpWeight Δ₁ Δ₂) e ∧
+      wNorm (hgpWeight Δ₁ Δ₂) e ≤ 2 * T := by
+  induction hn : wNorm (hgpWeight Δ₁ Δ₂) e using Nat.strong_induction_on generalizing e with
+  | _ n ih =>
+    by_cases he : e = 0
+    · subst he
+      refine ⟨0, 0, ?_, le_rfl, ?_, ?_⟩
+      · simp [meet]
+      · simp [← hn]
+      · simp [← hn]
+    obtain ⟨F, hF, hFe, hpos, h2F, hdec⟩ := exists_subflip_hgp hL hδ0 he hem hred
+    have hsub := wNorm_add_of_subset (w := hgpWeight Δ₁ Δ₂) hFe
+    obtain ⟨T, U, h1, h2, h3, h4⟩ := ih _ (by omega) (e + F)
+      ((hammingNorm_add_le_of_subset hFe).trans hem)
+      (fun g ↦ wNorm_le_wNorm_add_of_subset (add_subset_of_subset hFe) (hred g)) rfl
+    refine ⟨T + hammingNorm (hgpHX H₁ H₂ *ᵥ F), U + meet s (hgpHX H₁ H₂ *ᵥ F), ?_, ?_, ?_, ?_⟩
+    · have heq : hgpHX H₁ H₂ *ᵥ e = hgpHX H₁ H₂ *ᵥ (e + F) + hgpHX H₁ H₂ *ᵥ F := by
+        rw [mulVec_add, add_assoc, F2.vec_add_self, add_zero]
+      rw [heq]
+      exact (meet_add_le _ _ _).trans (by omega)
+    · have := two_mul_meet_le (hs F hF)
+      omega
+    · have hsub' : (wNorm (hgpWeight Δ₁ Δ₂) (e + F) : ℝ) + wNorm (hgpWeight Δ₁ Δ₂) F =
+          wNorm (hgpWeight Δ₁ Δ₂) e := by exact_mod_cast hsub
+      have hmul : 4 * δ * (wNorm (hgpWeight Δ₁ Δ₂) (e + F) : ℝ) +
+          4 * δ * wNorm (hgpWeight Δ₁ Δ₂) F = 4 * δ * n := by
+        rw [← mul_add, hsub', hn]
+      push_cast
+      linarith
+    · omega
+
+/-- **Robustness of quantum expander codes** (FGL, arXiv:1808.03821, §3.2, Lemma `lem:robust`,
+in the normalized weight: `|σ_X(E_R)| ≥ (β₀ d_A d_B / 2) ‖E_R‖` with `β₀ = 1 - 8 δ`). An error
+of weight at most `min(m₁, m₂)` that is reduced for the weighted weight `N` against every
+`Z`-generator satisfies `(1 - 8 δ) N(e) ≤ 2 |H e|`. -/
+theorem robust_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2} {Δ₁ Δ₂ m₁ m₂ : ℕ}
+    {δ : ℝ} (hL : IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ δ) (hδ0 : 0 ≤ δ)
+    (e : (n₁ × n₂) ⊕ (r₁ × r₂) → F2) (hem : hammingNorm e ≤ min m₁ m₂)
+    (hred : ∀ g, wNorm (hgpWeight Δ₁ Δ₂) e ≤
+      wNorm (hgpWeight Δ₁ Δ₂) (e + (hgpHZ H₁ H₂).row g)) :
+    (1 - 8 * δ) * wNorm (hgpWeight Δ₁ Δ₂) e ≤ 2 * hammingNorm (hgpHX H₁ H₂ *ᵥ e) := by
+  obtain ⟨T, -, -, -, h3, h4⟩ := peel_hgp hL hδ0 0 (fun F _ ↦ by simp) e hem hred
+  have h4' : (wNorm (hgpWeight Δ₁ Δ₂) e : ℝ) ≤ 2 * T := by exact_mod_cast h4
+  linarith
+
+/-- **The small-set-flip decoder with a noisy syndrome** (Fawzi–Grospellier–Leverrier,
+arXiv:1808.03821, §3.2, Proposition `prop:error_qubits_syn` with Lemma `lem:robust`, i.e.
+Corollary `coro:error_qubits_syn`, in adversarial form, for the `Z`-errors of
+`CSSCode.hgp H₁ H₂` and the decoder `SmallSetFlip.decoder` of LTZ, arXiv:1504.00822, §3).
+Assume the expansion hypotheses `IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ δ` with `0 ≤ δ`, and run
+the decoder on the observed syndrome `σ = H_X e + D` of a data error `e` with a syndrome error
+`D`. If `max(Δ₁, Δ₂) (|e| + (Δ₁ + Δ₂) |σ|) ≤ min(Δ₁, Δ₂) min(m₁, m₂)`, then the residual error
+`e + D(σ)` is equivalent modulo the `Z`-stabilizers to an error of weight at most
+`4 |D| / ((1 - 16 δ) min(Δ₁, Δ₂))`; the bound is informative for `δ < 1/16`, FGL's condition.
+
+**Scope restriction (adversarial, Z-errors):** FGL's Theorem `thm:correction` for local
+stochastic noise is not formalized; see the module docstring and
+`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+theorem exists_residual_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2} {Δ₁ Δ₂ m₁ m₂ : ℕ}
+    {δ : ℝ} (hL : IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ δ) (hδ0 : 0 ≤ δ)
+    (e : (n₁ × n₂) ⊕ (r₁ × r₂) → F2) (D : r₁ × n₂ → F2)
+    (hsize : max Δ₁ Δ₂ * (hammingNorm e + (Δ₁ + Δ₂) * hammingNorm (hgpHX H₁ H₂ *ᵥ e + D)) ≤
+      min Δ₁ Δ₂ * min m₁ m₂) :
+    ∃ x ∈ (CSSCode.hgp H₁ H₂).C_Z, (1 - 16 * δ) * (min Δ₁ Δ₂ : ℕ) *
+      (hammingNorm (e + decoder (hgpHX H₁ H₂) (hgpFlips H₁ H₂) (hgpHX H₁ H₂ *ᵥ e + D) + x) :
+        ℝ) ≤ 4 * hammingNorm D := by
+  classical
+  set s₀ := hgpHX H₁ H₂ *ᵥ e + D with hs₀
+  set out := decoder (hgpHX H₁ H₂) (hgpFlips H₁ H₂) s₀ with hout
+  set W := hgpWeight (α := n₁ × n₂) (β := r₁ × r₂) Δ₁ Δ₂ with hW
+  have hFw : ∀ F ∈ hgpFlips H₁ H₂, hammingNorm F ≤ Δ₁ + Δ₂ :=
+    fun F hF ↦ hammingNorm_le_of_mem_hgpFlips hL.col_weight₁ hL.row_weight₂ hF
+  have hε : hammingNorm (e + out) ≤ hammingNorm e + (Δ₁ + Δ₂) * hammingNorm s₀ :=
+    (hammingNorm_add_le _ _).trans (Nat.add_le_add_left (hammingNorm_decoder_le _ _ hFw s₀) _)
+  -- a representative of minimal weighted weight in the coset of the residual
+  obtain ⟨v, hv, hmin⟩ := exists_min_image
+    ((univ : Finset ((n₁ × n₂) ⊕ (r₁ × r₂) → F2)).filter
+      (· ∈ LinearCode.ofGenerator (hgpHZ H₁ H₂)))
+    (fun v ↦ wNorm W (e + out + v)) ⟨0, mem_filter.2 ⟨mem_univ _, zero_mem _⟩⟩
+  have hv' := (mem_filter.1 hv).2
+  have hHv := hgpHX_mulVec_eq_zero_of_mem H₁ H₂ hv'
+  set e₀ := e + out + v with he₀
+  have hred : ∀ g, wNorm W e₀ ≤ wNorm W (e₀ + (hgpHZ H₁ H₂).row g) := by
+    intro g
+    rw [he₀, add_assoc (e + out)]
+    exact hmin _ (mem_filter.2 ⟨mem_univ _,
+      add_mem hv' (LinearCode.row_mem_ofGenerator (hgpHZ H₁ H₂) g)⟩)
+  have hN₀ : wNorm W e₀ ≤ wNorm W (e + out) := by
+    simpa using hmin 0 (mem_filter.2 ⟨mem_univ _, zero_mem _⟩)
+  have hmin₀ := mul_hammingNorm_le_wNorm (min_le_hgpWeight Δ₁ Δ₂) e₀
+  have hmax₀ := wNorm_le_mul_hammingNorm (hgpWeight_le_max Δ₁ Δ₂) (e + out)
+  have hminpos : 0 < min Δ₁ Δ₂ := lt_min hL.pos₁ hL.pos₂
+  have hem : hammingNorm e₀ ≤ min m₁ m₂ := by
+    refine Nat.le_of_mul_le_mul_left ?_ hminpos
+    calc min Δ₁ Δ₂ * hammingNorm e₀ ≤ max Δ₁ Δ₂ * hammingNorm (e + out) :=
+          hmin₀.trans (hN₀.trans hmax₀)
+      _ ≤ max Δ₁ Δ₂ * (hammingNorm e + (Δ₁ + Δ₂) * hammingNorm s₀) :=
+          Nat.mul_le_mul_left _ hε
+      _ ≤ _ := hsize
+  -- the final syndrome and the stopping condition
+  have hsyn : s₀ + hgpHX H₁ H₂ *ᵥ out = hgpHX H₁ H₂ *ᵥ e₀ + D := by
+    rw [he₀, mulVec_add, mulVec_add, hHv, add_zero, hs₀]
+    abel
+  have hstop : ∀ F ∈ hgpFlips H₁ H₂, hammingNorm (hgpHX H₁ H₂ *ᵥ e₀ + D) ≤
+      hammingNorm (hgpHX H₁ H₂ *ᵥ e₀ + D + hgpHX H₁ H₂ *ᵥ F) := by
+    rw [← hsyn]
+    exact le_hammingNorm_add_decoder _ _ s₀
+  obtain ⟨T, U, h1, h2, h3, -⟩ := peel_hgp hL hδ0 _ hstop e₀ hem hred
+  have hrob := robust_hgp hL hδ0 e₀ hem hred
+  have hD := hammingNorm_le_meet_add (hgpHX H₁ H₂ *ᵥ e₀) D
+  have hU : (hammingNorm (hgpHX H₁ H₂ *ᵥ e₀) : ℝ) ≤ U + hammingNorm D := by
+    exact_mod_cast hD.trans (by omega)
+  have h2' : (2 * U : ℝ) ≤ T := by exact_mod_cast h2
+  have key : (1 - 16 * δ) * (wNorm W e₀ : ℝ) ≤ 4 * hammingNorm D := by nlinarith
+  refine ⟨v, hv', ?_⟩
+  have hmin₀' : ((min Δ₁ Δ₂ : ℕ) : ℝ) * hammingNorm e₀ ≤ wNorm W e₀ := by exact_mod_cast hmin₀
+  rcases le_or_gt 0 (1 - 16 * δ) with hδ | hδ
+  · calc (1 - 16 * δ) * ((min Δ₁ Δ₂ : ℕ) : ℝ) * hammingNorm e₀
+          = (1 - 16 * δ) * (((min Δ₁ Δ₂ : ℕ) : ℝ) * hammingNorm e₀) := by ring
+        _ ≤ (1 - 16 * δ) * (wNorm W e₀ : ℝ) := mul_le_mul_of_nonneg_left hmin₀' hδ
+        _ ≤ _ := key
+  · have : (0 : ℝ) ≤ ((min Δ₁ Δ₂ : ℕ) : ℝ) * hammingNorm e₀ := by positivity
+    nlinarith
+
+/-- **The small-set-flip decoder with a noisy syndrome, in terms of the error weights**
+(FGL, arXiv:1808.03821, §3.2, Corollary `coro:error_qubits_syn`, adversarial form). As
+`CSSCode.exists_residual_hgp`, with the size condition
+`max(Δ₁, Δ₂) (|e| + (Δ₁ + Δ₂) (max(Δ₁, Δ₂) |e| + |D|)) ≤ min(Δ₁, Δ₂) min(m₁, m₂)` on the data
+error and the syndrome error.
+
+**Scope restriction (adversarial, Z-errors):** see `CSSCode.exists_residual_hgp` and
+`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+theorem exists_residual_hgp_of_le {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2}
+    {Δ₁ Δ₂ m₁ m₂ : ℕ} {δ : ℝ} (hL : IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ δ) (hδ0 : 0 ≤ δ)
+    (e : (n₁ × n₂) ⊕ (r₁ × r₂) → F2) (D : r₁ × n₂ → F2)
+    (hsize : max Δ₁ Δ₂ * (hammingNorm e + (Δ₁ + Δ₂) * (max Δ₁ Δ₂ * hammingNorm e +
+      hammingNorm D)) ≤ min Δ₁ Δ₂ * min m₁ m₂) :
+    ∃ x ∈ (CSSCode.hgp H₁ H₂).C_Z, (1 - 16 * δ) * (min Δ₁ Δ₂ : ℕ) *
+      (hammingNorm (e + decoder (hgpHX H₁ H₂) (hgpFlips H₁ H₂) (hgpHX H₁ H₂ *ᵥ e + D) + x) :
+        ℝ) ≤ 4 * hammingNorm D := by
+  refine exists_residual_hgp hL hδ0 e D (le_trans ?_ hsize)
+  have hcol : ∀ q, hammingNorm (fun i ↦ hgpHX H₁ H₂ i q) ≤ max Δ₁ Δ₂ := by
+    rintro (⟨j₁, j₂⟩ | ⟨i₁, i₂⟩)
+    · have h := hammingNorm_col_hgpHX_inl H₁ H₂ j₁ j₂
+      rw [hL.col_weight₁] at h
+      exact h.le.trans (le_max_left _ _)
+    · have h := hammingNorm_col_hgpHX_inr H₁ H₂ i₁ i₂
+      rw [hL.row_weight₂] at h
+      exact h.le.trans (le_max_right _ _)
+  have h1 := hammingNorm_mulVec_le (hgpHX H₁ H₂) hcol e
+  have h2 := hammingNorm_add_le (hgpHX H₁ H₂ *ᵥ e) D
+  refine Nat.mul_le_mul_left _ (Nat.add_le_add_left (Nat.mul_le_mul_left _ ?_) _)
+  omega
 
 end CSSCode

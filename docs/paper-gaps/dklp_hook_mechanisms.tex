@@ -104,4 +104,23 @@ $60$ is proved by an injection into a list of $60$ stencil marks without types).
 weighted walk count \leanid{LabelledCycles.sum_le_of_cycle_witness_weighted} gives a region of
 DKLP's form.
 
+\section{Weighted decoder (2026-12-09)}
+The first ingredient is now formalized (\texttt{FT/Counting/ToricCircuitWeightedThreshold.lean}).
+A decoder minimizing a cost $\sum c$ over occupied locations leaves a simple cycle whose cost is
+at least half faulty (\leanid{Toric.Extraction.DetectorGraph.exists_cycle_of_sectorFailure_weighted}).
+The generic weighted Peierls bound with sources
+(\leanid{LabelledCycles.sum_le_of_cycle_witness_sources}) uses the factor
+$(1-r)/b^{c}+r\,b^{c}$ per link, and gives
+\leanid{Toric.Extraction.DetectorGraph.sectorFailureMass_le_typed}: with location kinds $k$ of
+costs $c_k$ and rates $p_k$,
+\[
+  P_{\mathrm{fail}}\le (T+1)L^2\,\frac{\rho^L}{1-\rho},\qquad
+  \rho=\sum_k d_k\Bigl(\frac{1-p_k}{b^{c_k}}+p_k\,b^{c_k}\Bigr)<1,\ b\ge1,
+\]
+where $d_k$ bounds the links of kind $k$ at a detector. The second ingredient, the typed
+incidence counts, remains a hypothesis of that theorem (the scope restriction of this note);
+with one kind it is the proved degree $60$
+(\leanid{Toric.Extraction.DetectorGraph.sectorFailureMass_le_weighted_uniform}). The binomial
+count of hook positions and the printed region with $(p_s)_c>1.7\times10^{-4}$ are not derived.
+
 \end{document}

@@ -226,6 +226,7 @@ import FTQCLean.Crypto.VerifiableSharing
 import FTQCLean.FT.AFT
 import FTQCLean.FT.AFTCNOTBorn
 import FTQCLean.FT.AFTCNOTBornTV
+import FTQCLean.FT.AFTCNOTCorrFaults
 import FTQCLean.FT.AFTCNOTDet
 import FTQCLean.FT.AFTCNOTLayer
 import FTQCLean.FT.AFTCircuit
@@ -428,6 +429,7 @@ import FTQCLean.FT.Counting.Toric4DLocalRule
 import FTQCLean.FT.Counting.ToricCircuitHookThreshold
 import FTQCLean.FT.Counting.ToricCircuitPathThreshold
 import FTQCLean.FT.Counting.ToricCircuitThreshold
+import FTQCLean.FT.Counting.ToricCircuitWeightedThreshold
 import FTQCLean.FT.Counting.ToricCircuitWitness
 import FTQCLean.FT.Counting.ToricDetectorCircuitWitness
 import FTQCLean.FT.Counting.ToricDetectorCycles
@@ -454,6 +456,7 @@ import FTQCLean.FT.Counting.WindowedRecovery
 import FTQCLean.FT.Decoding.Greedy
 import FTQCLean.FT.Decoding.IntegerProgram
 import FTQCLean.FT.Decoding.MultiRound
+import FTQCLean.FT.Decoding.SmallSetFlipRounds
 import FTQCLean.FT.DynamicalDecoupling
 import FTQCLean.FT.EastinKnill
 import FTQCLean.FT.EastinKnillBlocks
@@ -767,7 +770,10 @@ import FTQCLean.FT.Tower.FrameReduction
 import FTQCLean.FT.Tower.GadgetTower
 import FTQCLean.FT.Tower.HadamardNoGo
 import FTQCLean.FT.Tower.Hamming.CSSTower
+import FTQCLean.FT.Tower.Hamming.Gadgets
 import FTQCLean.FT.Tower.Hamming.LogicalTower
+import FTQCLean.FT.Tower.Hamming.Q15Code
+import FTQCLean.FT.Tower.Hamming.Q15Decoders
 import FTQCLean.FT.Tower.Hamming.TableauTower
 import FTQCLean.FT.Tower.Hamming.Tower
 import FTQCLean.FT.Tower.LevelTower
@@ -859,6 +865,7 @@ import FTQCLean.FT.TransversalExtras
 import FTQCLean.FT.TransversalPower
 import FTQCLean.FT.TransversalV
 import FTQCLean.FT.TriorthogonalRotations
+import FTQCLean.FT.TriorthogonalRotationsQRM15
 import FTQCLean.FT.Universality
 import FTQCLean.FT.UniversalityGeneral
 import FTQCLean.FT.UniversalityInfinite
@@ -962,6 +969,7 @@ import FTQCLean.Stabilizer.BPT.TopologicalGates
 import FTQCLean.Stabilizer.BPT.Tradeoff
 import FTQCLean.Stabilizer.BaconShorExtraction
 import FTQCLean.Stabilizer.BalancedKunneth
+import FTQCLean.Stabilizer.BalancedKunnethInvariant
 import FTQCLean.Stabilizer.BalancedLifted
 import FTQCLean.Stabilizer.BalancedProduct
 import FTQCLean.Stabilizer.BalancedProductCodes
@@ -978,6 +986,7 @@ import FTQCLean.Stabilizer.ChainComplex
 import FTQCLean.Stabilizer.ChainComplexGeneral
 import FTQCLean.Stabilizer.CodeCounting
 import FTQCLean.Stabilizer.ColorCode
+import FTQCLean.Stabilizer.ColorCodeHXY
 import FTQCLean.Stabilizer.ConcatDecoding
 import FTQCLean.Stabilizer.ConcatFiveQubit
 import FTQCLean.Stabilizer.Concatenation

@@ -11,8 +11,9 @@
 \maketitle
 
 Classification: scope restriction. The logical failure bound of the windowed
-decoder is proved by the cluster route (Section~\ref{sec:cluster-lean}) under
-explicit schedule hypotheses, unit costs and a uniform rate; the slab form
+decoder is proved by the cluster route (Section~\ref{sec:cluster-lean}); on the
+toric spacetime lattice the schedule and the window decoders are constructed, so
+the bound holds with unit costs, a uniform rate and perfect time boundaries; the slab form
 with the half-weight bound of Section~2 remains without a failure bound.
 
 \section{The printed argument}
@@ -104,9 +105,10 @@ long walk set carries a fraction of its cost on faults bounded away from
 $\frac12$) to absorb the slack of the two-window comparison. Then apply the
 toric instance of the schedule (\texttt{Toric.TimeBoundary} windows) with the
 window bound above. (Superseded for the failure bound by the cluster route of
-Section~\ref{sec:cluster-lean}; what remains is to construct the toric slab
-schedule, derive the hypotheses of \leanid{LabelledCycles.ClusterSchedule} from the
-time span bound, and allow weighted costs and two rates.)
+Section~\ref{sec:cluster-lean}; the toric slab schedule is constructed and the
+hypotheses of \leanid{LabelledCycles.ClusterSchedule} are derived from the time span
+bound (Section~\ref{sec:cluster-lean}); what remains is to allow weighted costs, two
+rates and noisy time boundaries.)
 
 \section{A cluster route (analysis of 2026-12-09)}
 The obstruction above disappears if the carried defects of window $j$ are explained inside the
@@ -191,16 +193,28 @@ adjacent when they share an end) as the graph of the clusters.
   threshold $p<(20e)^{-6}$.
 \end{enumerate}
 
+\paragraph{The slab schedule (2026-12-09).} The schedule hypotheses are now discharged
+on \texttt{Toric.TimeBoundary} (\texttt{FT/Counting/ToricSlabSchedule.lean}). Window $k$ of
+\leanid{Toric.TimeBoundary.slabSchedule} $n\,s\,B$ holds the links whose layer lies in
+$[ks,\,ks+s+B)$ (unbounded above for the last window) and commits the slab $[ks,\,ks+s)$.
+\leanid{Toric.TimeBoundary.clusterSchedule_slab} derives every field of
+\leanid{LabelledCycles.ClusterSchedule} from the time span bound
+\leanid{Toric.TimeBoundary.abs_layer_sub_lt_card} when $1\le\ell$, $2\ell\le s$, $\ell\le B$
+and $1\le n$. Minimum window decoders exist
+(\leanid{LabelledCycles.minDec}, \leanid{LabelledCycles.isMinWindowDecoder_minDec}) once each
+window target is solvable, and \leanid{Toric.TimeBoundary.isMinWindowDecoder_slab} proves
+solvability for $2\le s$, $(n-1)s\le T+1$: the residual after the earlier windows is closed
+below layer $js$, and its part below that layer is projected onto the data links of layer
+$js$ (\leanid{Toric.TimeBoundary.exists_push}). The result
+(\leanid{Toric.TimeBoundary.prob_winding_slab_le_canonical}, $n=\lfloor (T+1)/s\rfloor+1$) is
+\[
+  P(\text{winding}) \le n\cdot\frac{3sL^2}{10e}\cdot\frac{(20eq)^\ell}{1-20eq},
+  \qquad p\le q^6,\ 20eq<1,\ 1\le\ell\le L,\ 2\ell\le s,\ \ell\le B,
+\]
+linear in the number of windows, for local stochastic noise of rate $p$.
+
 What remains a restriction:
 \begin{itemize}
-\item The schedule enters through the hypotheses of \leanid{LabelledCycles.ClusterSchedule}
-  (commit and window inclusions; short connected sets meeting $\kappa_k$ lie in
-  $\kappa_k\cup\kappa_{k+1}$, have their non-boundary vertices interior to window $k$, and their
-  labels outside $\kappa_k$ avoid the interior of window $k+2$; connected sets of fewer than
-  $2\ell$ labels do not meet both $\kappa_k$ and $\kappa_{k+2}$; every label is committed). For
-  time slabs these follow from the time span bound when commit slabs have at least $2\ell$ rounds
-  and lie at least $\ell$ rounds from the open future face, but no concrete slab schedule of
-  \texttt{Toric.TimeBoundary} is constructed and the derivation is not formalized.
 \item The window decoders minimize the number of labels
   (\leanid{LabelledCycles.IsMinWindowDecoder}); DKLP weigh data and readout errors by their
   log-odds. The noise has one rate for all locations.

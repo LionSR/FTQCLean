@@ -17,7 +17,8 @@ E4, E5, E7, E9, E10, E11, E12, E13, E18 and E19 are those of the ledger; line nu
 \texttt{main.tex} of the arXiv
 source of version~2. Each deviation is a local fix: the formalized statement is the corrected
 one, and the argument of the review (or of its primary source) proves it. The sections on
-BE-11, BE-13, BE-14, BE-15, BE-16 and BE-17 record scope restrictions as well. The exception is
+BE-11, BE-14, BE-15, BE-16 and BE-17 record scope restrictions as well (BE-13 records a
+completed formalization). The exception is
 E13, a printed claim that is false: it is recorded with a formal counterexample, and the
 formalized statement is the corrected one.
 
@@ -140,22 +141,35 @@ shifts.
 \section*{BE-11: the balanced K\"unneth formula (App.~A.6, L1081--1082)}
 \paragraph{Printed.} For a finite group $G$ of odd order,
 $H_n(C \otimes_G D) = \bigoplus_{p+q=n} H_p(C) \otimes_G H_q(D)$.
-\paragraph{Scope restriction.} The printed statement is not contradicted. Formalized is the
-reduction of its left side to invariant homology: for $|G|$ odd, pulling back chains along the
-orbit map is an injective chain map from $C/G$ onto the $G$-invariant chains of $C$, so
-$\dim H_n(C/G) = \dim (Z_n(C) \cap C_n^G) - \dim (B_n(C) \cap C_n^G)$; with
-$C \otimes_G D = (C \otimes D)/G$ this computes $H_n(C \otimes_G D)$ from $C \otimes D$.
-Odd order is used twice: stabilizers and orbits have odd size, so the pullback commutes with the
-boundaries and inverts the orbit sums on invariant chains. It is needed: $\mathbb{Z}/2$ acting
+\paragraph{Scope restriction.} The printed statement is not contradicted. Formalized is its
+first step, the reduction of the left side to the invariant homology of $C \otimes D$: for $|G|$
+odd, pulling back chains along the orbit map is an injective chain map from $E/G$ onto the
+$G$-invariant chains of a complex $E$, so
+$\dim H_n(E/G) = \dim (Z_n(E) \cap E_n^G) - \dim (B_n(E) \cap E_n^G)$; and, averaging over the
+group, the cycles $W_n = \{z \in Z_n \mid gz + z \in B_n \text{ for all } g\}$ whose homology
+class is invariant satisfy $W_n = (Z_n \cap E_n^G) + B_n$, so
+$\dim H_n(E/G) = \dim W_n - \dim B_n = \dim H_n(E)^G$. With $E = C \otimes D$ and
+$C \otimes_G D = (C \otimes D)/G$: $H_n(C \otimes_G D) \cong H_n(C \otimes D)^G$.
+Odd order is used three times: stabilizers and orbits have odd size, so the pullback commutes
+with the boundaries and inverts the orbit sums on invariant chains, and $|G| \equiv 1$ makes the
+average of an invariant class a representative of it. It is needed: $\mathbb{Z}/2$ acting
 freely on $\mathbb{F}_2[\mathbb{Z}/2] \xrightarrow{1+g} \mathbb{F}_2[\mathbb{Z}/2]$ gives a
-quotient with zero boundary and $b_0 = 1$, while every invariant $0$-chain is a boundary (formalized:
-\leanid{ComplexAction.OrderTwo.betti_quotient_ne}). The
-identification of the invariant homology with $\bigoplus H_p(C) \otimes_G H_q(D)$ is not
-formalized. Elimination: prove it from Maschke's theorem (Mathlib's
-\texttt{RepresentationTheory/Maschke}), which splits the invariants off as a direct summand.
+quotient with zero boundary and $b_0 = 1$, while every invariant $0$-chain is a boundary
+(formalized: \leanid{ComplexAction.OrderTwo.betti_quotient_ne}). Not formalized: the second
+step, $H_n(C \otimes D)^G \cong \bigoplus_{p+q=n} H_p(C) \otimes_G H_q(D)$, which needs an
+equivariant K\"unneth formula for the tensor product of based complexes of arbitrary length
+(the library has it only for two-term complexes) and the comparison
+$(M \otimes N)^G \cong M \otimes_G N$ for $|G|$ invertible. Elimination: split each complex
+equivariantly into its homology and a contractible part (Maschke's theorem, Mathlib's
+\texttt{RepresentationTheory/Maschke}), so that $C \otimes D$ is equivariantly homotopy
+equivalent to $H(C) \otimes H(D)$ with zero boundary.
 \paragraph{Lean.} \leanid{ComplexAction.betti_quotient},
 \leanid{ComplexAction.betti_balancedProduct}, \leanid{ComplexAction.map_pullback_cycles},
 \leanid{ComplexAction.map_pullback_boundaries}, \leanid{ComplexAction.range_pullback};
+the invariant-homology step \leanid{ComplexAction.invariantClasses},
+\leanid{ComplexAction.invariantClasses_eq}, \leanid{ComplexAction.betti_quotient_eq_invariant},
+\leanid{ComplexAction.betti_balancedProduct_eq_invariant}
+(\texttt{Stabilizer/BalancedKunnethInvariant.lean});
 the order-two example \leanid{ComplexAction.OrderTwo.isFree},
 \leanid{ComplexAction.OrderTwo.betti_zero_quotient},
 \leanid{ComplexAction.OrderTwo.cycles_inf_invariants_zero},
@@ -164,22 +178,34 @@ the order-two example \leanid{ComplexAction.OrderTwo.isFree},
 \section*{BE-13: the Klein quartic code (\S3.1.1, L345, Fig.~5)}
 \paragraph{Printed.} The Klein quartic code has $n = 84$, $k = 6$, $d_X = 4$, $d_Z = 8$;
 hyperbolic surface codes with check weights five and four exist.
-\paragraph{Scope restriction (distance lower bounds).} Formalized: a connected $\{7,3\}$ map
-on $168$ darts (rotation group $\mathrm{PSL}(2,7)$) with $84$ edges and $k = 6$, check weights
-$7$ and $3$, and $d_Z \le 8$, $d_X \le 4$ from a nontrivial cycle of $8$ edges and a nontrivial
-dual cycle of $4$ edges meeting in one edge; and a connected $\{5,4\}$ map on $120$ darts
-(rotation group $S_5$) with $60$ edges, $k = 8$, check weights $5$ and $4$, $d_Z \le 6$,
-$d_X \le 4$. The lower bounds $d_Z \ge 8$, $d_X \ge 4$ (and $d_Z \ge 6$, $d_X \ge 4$ for the
-$\{5,4\}$ map) were confirmed by an exhaustive computer search of short cycles during the
-formalization, but are not formalized. Elimination: show that every simple loop of the graph
-shorter than the bound is a boundary (and dually), through
-\leanid{SurfaceCode.CombinatorialMap.zDistance_eq_iInf_simpleLoop}, by a certified enumeration
-of short cycles.
+\paragraph{Formalized (no deviation).} A connected $\{7,3\}$ map on $168$ darts (rotation group
+$\mathrm{PSL}(2,7)$) with $84$ edges, $k = 6$, check weights $7$ and $3$, and $d_Z = 8$,
+$d_X = 4$, $d = 4$; and a connected $\{5,4\}$ map on $120$ darts (rotation group $S_5$) with
+$60$ edges, $k = 8$, check weights $5$ and $4$, $d_Z = 6$, $d_X = 4$, $d = 4$. The upper bounds
+come from a nontrivial cycle and a nontrivial dual cycle meeting in one edge. The lower bounds
+come from a generic certificate: cocycles $x_i$ and cycles $z_j$ with $z_j \cdot x_i =
+\delta_{ij}$, as many as the logical qubits, detect homology (the pairing is perfect); for every
+vertex $a$ a function $t_a$, zero at $a$ and changing by at most one along every edge, and a
+potential $f_a$ with $x_i(uw) = f_a(u)_i + f_a(w)_i$ on every edge with
+$t_a(u) + t_a(w) + 2 \le L$. A simple loop of length $\ell < L$ through $a$ has all its edges in
+that region (walking along it in both directions), so it is orthogonal to every $x_i$ and is a
+boundary; hence $d_Z \ge L$, and $d_X \ge L$ from the dual map. The tables (breadth-first
+distances and potentials for every vertex, resp.\ face) are checked by \texttt{decide +kernel}.
 \paragraph{Lean.} \leanid{SurfaceCode.KleinQuartic.map_isRegular},
 \leanid{SurfaceCode.KleinQuartic.numLogical_code},
 \leanid{SurfaceCode.KleinQuartic.zDistance_code_le},
-\leanid{SurfaceCode.KleinQuartic.xDistance_code_le}, and the same names in
-\leanid{SurfaceCode.BringSurface}.
+\leanid{SurfaceCode.KleinQuartic.xDistance_code_le},
+\leanid{SurfaceCode.KleinQuartic.le_zDistance_code},
+\leanid{SurfaceCode.KleinQuartic.le_xDistance_code},
+\leanid{SurfaceCode.KleinQuartic.zDistance_code},
+\leanid{SurfaceCode.KleinQuartic.xDistance_code},
+\leanid{SurfaceCode.KleinQuartic.distance_code}, and the same names in
+\leanid{SurfaceCode.BringSurface}; the certificate
+\leanid{SurfaceCode.CombinatorialMap.le_zDistance_of_potential},
+\leanid{SurfaceCode.CombinatorialMap.le_zDistance_of_dartPotential},
+\leanid{CSSCode.mem_C_Z_of_dotProduct_eq_zero}
+(\texttt{Codes/Quantum/SurfaceSystole.lean},
+\texttt{Codes/Quantum/HyperbolicSurfaceDistance.lean}).
 
 \section*{BE-14 and E20: XYZ product codes (\S4.6, L617--623)}
 \paragraph{Printed.} ``Leverrier--Alpers--Vuillot''; the Chamon code, the XYZ product of three
@@ -295,14 +321,23 @@ $(1 + 3\max(\Delta_1,\Delta_2))|e| \le \min(m_1, m_2)$ is corrected up to a $Z$-
 $H_1 = H_2$ these are the hypotheses of \cite[Thm.~1]{LTZ15} (biregularity gives the nonzero rows
 and columns), and with their convention $\Delta_A \le \Delta_B$ their condition
 $3(1+\Delta_B)|e| < \min(\gamma_A n_A, \gamma_B n_B)$ implies ours. No deviation from the source.
-\paragraph{Scope restriction.} Only $Z$-errors are stated ($X$-errors follow by exchanging the
-two factors, not formalized); the running time and the local stochastic analysis of
+The $X$-errors are corrected by exchanging the two factors: the $Z$-check matrix of
+$\mathrm{HGP}(H_1, H_2)$ is the $X$-check matrix of $\mathrm{HGP}(H_2, H_1)$ after relabelling,
+and robustness and distance are invariant under relabelling; so under the same hypotheses for
+the pair $(H_2, H_1)$ (columns of $H_2$, rows of $H_1$) every $X$-error $e$ with
+$(1 + 3\max(\Delta_1,\Delta_2))|e| \le \min(m_1, m_2)$ is corrected up to an $X$-stabilizer by
+the decoder run on $H_Z e$ with flips inside one $X$-generator.
+\paragraph{Scope restriction.} The running time and the local stochastic analysis of
 Fawzi--Grospellier--Leverrier (L724) are not formalized.
 \paragraph{Lean.} \leanid{SmallSetFlip.decoder},
 \leanid{SmallSetFlip.add_decoder_mem_of_robust_of_colWeight},
 \leanid{SmallSetFlip.exists_card_uniqueNbr_ge}, \leanid{SmallSetFlip.exists_local_flip},
 \leanid{SmallSetFlip.IsLTZExpanding}, \leanid{CSSCode.exists_flip_hgp},
-\leanid{CSSCode.add_ssfDecoder_hgp}.
+\leanid{CSSCode.add_ssfDecoder_hgp}; for $X$-errors
+\leanid{SmallSetFlip.robust_submatrix}, \leanid{CSSCode.hgpFlipsX},
+\leanid{CSSCode.exists_flipX_hgp}, \leanid{CSSCode.add_ssfDecoderX_hgp},
+\leanid{CSSCode.add_ssfDecoder_hgp_both}
+(\texttt{Stabilizer/SmallSetFlipHGPDual.lean}).
 
 \begin{thebibliography}{9}
 \bibitem{BE21}

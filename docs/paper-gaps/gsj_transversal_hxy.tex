@@ -1,0 +1,57 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Transversal $H_{XY}$ on color codes: only the sufficient direction}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{The statement}
+Gidney, Shutty and Jones~\cite{GSJ24}, \S2.3 and errata, use that the
+transversal gate $H_{XY}^{\otimes n}$, $H_{XY}=(X+Y)/\sqrt2$, is a logical
+operation of a 2D color code. Since $H_{XY}XH_{XY}=Y$ and $H_{XY}ZH_{XY}=-Z$,
+the face check $X(f)$ is mapped to $i^{|f|}X(f)Z(f)$; so $H_{XY}^{\otimes n}$
+preserves the code with $+1$ checks if and only if $|f|\equiv0\pmod4$ for
+every face, and in general a correction $Z(c)$ with $c\cdot f\equiv|f|/2
+\pmod 2$ is needed (audit, \S8 of \texttt{docs/coverage/magic\_surgery.md}).
+
+\section{What is formalized}
+In \leanid{FTQCLean/Stabilizer/ColorCodeHXY.lean}:
+\begin{itemize}
+\item \leanid{HXY.hxy_mulVec_apply}: the action
+  $(Z(c)H_{XY}^{\otimes n}\psi)(y)=\omega^{4(c\cdot y)+n+6|y+1|}\psi(y+1)$
+  for $H_{XY}=\begin{pmatrix}0&\omega^7\\ \omega&0\end{pmatrix}$, $\omega^4=-1$.
+\item \leanid{HXY.mem_codeSpace_hxy}: for a CSS code with $1\in C_Z^\perp$ and
+  $C_X\subseteq C_Z$, and $c$ with $|u|+2(c\cdot u)\equiv0\pmod4$ for all
+  $u\in C_X$, $Z(c)H_{XY}^{\otimes n}$ maps the code space into itself.
+\item \leanid{HXY.swap_mulVec_cnot_mulVec_plus}: $\mathrm{CNOT}_{p\to d}
+  (|+\rangle_p\otimes|\psi\rangle)$ is invariant under the swap of $p$ and $d$.
+\item \leanid{HXY.hxy_mem_codeSpace_colorCode}: the case $c=0$ for a color
+  code whose faces have sizes divisible by $4$.
+\end{itemize}
+
+\section{The restriction}
+Classification: scope restriction. Not formalized: (a) the converse, that
+$H_{XY}^{\otimes n}$ does not preserve the code when some face has
+$|f|\equiv2\pmod4$ (the computation of \leanid{hxy_mulVec_apply} gives
+$X(f)\,H_{XY}^{\otimes n}\psi=-H_{XY}^{\otimes n}\psi$ for every code vector,
+so it needs only a nonzero code vector); (b) the reduction of the condition on
+all of $C_X$ to the faces (additivity of $|u|/2$ modulo $2$ on a
+self-orthogonal code); (c) the identification of the logical action as the
+logical $H_{XY}$ up to a Pauli fixed by $c$; (d) the GHZ-controlled
+measurement of \S2.3; (e) the double-checking protocol, of which only the
+swap symmetry is proved.
+
+Elimination plan: prove (a) from \leanid{CSSCode.cosetState_mem_codeSpace}
+and (b) by induction over the span of the faces, then (c) through the logical
+operators $X(1)$, $Z(1)$ of an odd color code.
+
+\begin{thebibliography}{9}
+\bibitem{GSJ24} C.~Gidney, N.~Shutty, C.~Jones, \emph{Magic state
+  cultivation: growing T states as cheap as CNOT gates}, arXiv:2409.17595.
+\end{thebibliography}
+\end{document}

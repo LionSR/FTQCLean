@@ -460,7 +460,8 @@ def vertexId (d : Fin 168) : ℕ := vertexTable.getD d 0
 /-- The face number of a dart (faces are blocks of `7` darts). -/
 def faceId (d : Fin 168) : ℕ := d.val / 7
 
-/-- The cycles and cocycles are in duality: `z_j · x_i = δ_ij`. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The cycles and cocycles are in duality: `z_j · x_i = δ_ij`.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem cycle_dot_cocycle : ∀ i j : Fin 6,
     (∑ d ∈ darts (n := 168) cycleTable j,
       if d ∈ darts cocycleTable i ∨ map.α d ∈ darts cocycleTable i then (1 : F2) else 0) =
@@ -468,7 +469,8 @@ theorem cycle_dot_cocycle : ∀ i j : Fin 6,
   simp only [darts, Finset.sum_filter]
   decide +kernel
 
-/-- The same duality with the roles exchanged (for the dual map). (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The same duality with the roles exchanged (for the dual map).
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem cocycle_dot_cycle : ∀ i j : Fin 6,
     (∑ d ∈ darts (n := 168) cocycleTable j,
       if d ∈ darts cycleTable i ∨ map.α d ∈ darts cycleTable i then (1 : F2) else 0) =
@@ -476,7 +478,8 @@ theorem cocycle_dot_cycle : ∀ i j : Fin 6,
   simp only [darts, Finset.sum_filter]
   decide +kernel
 
-/-- The cocycles are cocycles: every face meets them evenly. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The cocycles are cocycles: every face meets them evenly.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem faceCheck_mulVec_cocycle (i : Fin 6) :
     map.faceCheck *ᵥ indicator (map.edgesOf (darts cocycleTable i)) = 0 := by
   refine map.incidence_mulVec_indicator_eq_zero map.φ (r := 7) (by norm_num) _
@@ -485,7 +488,8 @@ theorem faceCheck_mulVec_cocycle (i : Fin 6) :
   simp only [mem_darts]
   decide +kernel
 
-/-- The cycles are cycles: every vertex meets them evenly. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The cycles are cycles: every vertex meets them evenly.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem starCheck_mulVec_cycle (j : Fin 6) :
     map.starCheck *ᵥ indicator (map.edgesOf (darts cycleTable j)) = 0 := by
   refine map.incidence_mulVec_indicator_eq_zero map.σ (r := 3) (by norm_num) _
@@ -494,66 +498,80 @@ theorem starCheck_mulVec_cycle (j : Fin 6) :
   simp only [mem_darts]
   decide +kernel
 
-/-- The vertex numbering is constant on the cycles of `σ`. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The vertex numbering is constant on the cycles of `σ`.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem vertexId_σ : ∀ d, vertexId (map.σ d) = vertexId d := by decide +kernel
 
-/-- The vertex numbers are below the number of vertices. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The vertex numbers are below the number of vertices.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem vertexId_lt : ∀ d, vertexId d < 56 := by decide +kernel
 
-/-- The face numbering is constant on the cycles of `φ`. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The face numbering is constant on the cycles of `φ`.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem faceId_φ : ∀ d, faceId (map.φ d) = faceId d := by decide +kernel
 
-/-- The face numbers are below the number of faces. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The face numbers are below the number of faces.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem faceId_lt : ∀ d, faceId d < 24 := by decide +kernel
 
-/-- The cycles use one dart per edge. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The cycles use one dart per edge.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem cycle_α :
     ∀ j : Fin 6, ∀ d ∈ darts (n := 168) cycleTable j, map.α d ∉ darts cycleTable j := by
   simp only [mem_darts]
   decide +kernel
 
-/-- The cocycles use one dart per edge. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The cocycles use one dart per edge.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem cocycle_α :
     ∀ j : Fin 6, ∀ d ∈ darts (n := 168) cocycleTable j, map.α d ∉ darts cocycleTable j := by
   simp only [mem_darts]
   decide +kernel
 
-/-- The table of cocycle values matches the cocycle darts. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The table of cocycle values matches the cocycle darts.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem cocycleValue_eq : ∀ (i : Fin 6) (d : Fin 168), bit cocycleValue i d =
     if d ∈ darts cocycleTable i ∨ map.α d ∈ darts cocycleTable i then 1 else 0 := by
   simp only [mem_darts]
   decide +kernel
 
-/-- The table of cycle values matches the cycle darts. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The table of cycle values matches the cycle darts.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem cycleValue_eq : ∀ (i : Fin 6) (d : Fin 168), bit cycleValue i d =
     if d ∈ darts cycleTable i ∨ map.α d ∈ darts cycleTable i then 1 else 0 := by
   simp only [mem_darts]
   decide +kernel
 
-/-- Each distance row vanishes at its own vertex. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- Each distance row vanishes at its own vertex.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem distZ_self : ∀ d, dist distZ (vertexId d) (vertexId d) = 0 := by decide +kernel
 
-/-- The distances change by at most one across every edge. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The distances change by at most one across every edge.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem distZ_lip :
     ∀ a < 56, ∀ d, dist distZ a (vertexId d) ≤ dist distZ a (vertexId (map.α d)) + 1 := by
   decide +kernel
 
-/-- The potentials of the cocycles are exact near each vertex. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The potentials of the cocycles are exact near each vertex.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem potZ_spec : ∀ a < 56, ∀ d,
     dist distZ a (vertexId d) + dist distZ a (vertexId (map.α d)) + 2 ≤ 8 →
       ∀ i : Fin 6, bit cocycleValue i d =
         pot potZ a (vertexId d) i + pot potZ a (vertexId (map.α d)) i := by
   decide +kernel
 
-/-- Each distance row of the dual graph vanishes at its own face. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- Each distance row of the dual graph vanishes at its own face.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem distX_self : ∀ d, dist distX (faceId d) (faceId d) = 0 := by decide +kernel
 
-/-- The distances in the dual graph change by at most one across every edge. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The distances in the dual graph change by at most one across every edge.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem distX_lip :
     ∀ a < 24, ∀ d, dist distX a (faceId d) ≤ dist distX a (faceId (map.α d)) + 1 := by
   decide +kernel
 
-/-- The potentials of the cycles are exact near each face. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The potentials of the cycles are exact near each face.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem potX_spec : ∀ a < 24, ∀ d,
     dist distX a (faceId d) + dist distX a (faceId (map.α d)) + 2 ≤ 4 →
       ∀ i : Fin 6, bit cycleValue i d =
@@ -798,7 +816,8 @@ def vertexId (d : Fin 120) : ℕ := vertexTable.getD d 0
 /-- The face number of a dart (faces are blocks of `5` darts). -/
 def faceId (d : Fin 120) : ℕ := d.val / 5
 
-/-- The cycles and cocycles are in duality: `z_j · x_i = δ_ij`. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The cycles and cocycles are in duality: `z_j · x_i = δ_ij`.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem cycle_dot_cocycle : ∀ i j : Fin 8,
     (∑ d ∈ darts (n := 120) cycleTable j,
       if d ∈ darts cocycleTable i ∨ map.α d ∈ darts cocycleTable i then (1 : F2) else 0) =
@@ -806,7 +825,8 @@ theorem cycle_dot_cocycle : ∀ i j : Fin 8,
   simp only [darts, Finset.sum_filter]
   decide +kernel
 
-/-- The same duality with the roles exchanged (for the dual map). (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The same duality with the roles exchanged (for the dual map).
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem cocycle_dot_cycle : ∀ i j : Fin 8,
     (∑ d ∈ darts (n := 120) cocycleTable j,
       if d ∈ darts cycleTable i ∨ map.α d ∈ darts cycleTable i then (1 : F2) else 0) =
@@ -814,7 +834,8 @@ theorem cocycle_dot_cycle : ∀ i j : Fin 8,
   simp only [darts, Finset.sum_filter]
   decide +kernel
 
-/-- The cocycles are cocycles: every face meets them evenly. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The cocycles are cocycles: every face meets them evenly.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem faceCheck_mulVec_cocycle (i : Fin 8) :
     map.faceCheck *ᵥ indicator (map.edgesOf (darts cocycleTable i)) = 0 := by
   refine map.incidence_mulVec_indicator_eq_zero map.φ (r := 5) (by norm_num) _
@@ -823,7 +844,8 @@ theorem faceCheck_mulVec_cocycle (i : Fin 8) :
   simp only [mem_darts]
   decide +kernel
 
-/-- The cycles are cycles: every vertex meets them evenly. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The cycles are cycles: every vertex meets them evenly.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem starCheck_mulVec_cycle (j : Fin 8) :
     map.starCheck *ᵥ indicator (map.edgesOf (darts cycleTable j)) = 0 := by
   refine map.incidence_mulVec_indicator_eq_zero map.σ (r := 4) (by norm_num) _
@@ -832,66 +854,80 @@ theorem starCheck_mulVec_cycle (j : Fin 8) :
   simp only [mem_darts]
   decide +kernel
 
-/-- The vertex numbering is constant on the cycles of `σ`. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The vertex numbering is constant on the cycles of `σ`.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem vertexId_σ : ∀ d, vertexId (map.σ d) = vertexId d := by decide +kernel
 
-/-- The vertex numbers are below the number of vertices. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The vertex numbers are below the number of vertices.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem vertexId_lt : ∀ d, vertexId d < 30 := by decide +kernel
 
-/-- The face numbering is constant on the cycles of `φ`. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The face numbering is constant on the cycles of `φ`.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem faceId_φ : ∀ d, faceId (map.φ d) = faceId d := by decide +kernel
 
-/-- The face numbers are below the number of faces. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The face numbers are below the number of faces.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem faceId_lt : ∀ d, faceId d < 24 := by decide +kernel
 
-/-- The cycles use one dart per edge. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The cycles use one dart per edge.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem cycle_α :
     ∀ j : Fin 8, ∀ d ∈ darts (n := 120) cycleTable j, map.α d ∉ darts cycleTable j := by
   simp only [mem_darts]
   decide +kernel
 
-/-- The cocycles use one dart per edge. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The cocycles use one dart per edge.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem cocycle_α :
     ∀ j : Fin 8, ∀ d ∈ darts (n := 120) cocycleTable j, map.α d ∉ darts cocycleTable j := by
   simp only [mem_darts]
   decide +kernel
 
-/-- The table of cocycle values matches the cocycle darts. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The table of cocycle values matches the cocycle darts.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem cocycleValue_eq : ∀ (i : Fin 8) (d : Fin 120), bit cocycleValue i d =
     if d ∈ darts cocycleTable i ∨ map.α d ∈ darts cocycleTable i then 1 else 0 := by
   simp only [mem_darts]
   decide +kernel
 
-/-- The table of cycle values matches the cycle darts. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The table of cycle values matches the cycle darts.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem cycleValue_eq : ∀ (i : Fin 8) (d : Fin 120), bit cycleValue i d =
     if d ∈ darts cycleTable i ∨ map.α d ∈ darts cycleTable i then 1 else 0 := by
   simp only [mem_darts]
   decide +kernel
 
-/-- Each distance row vanishes at its own vertex. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- Each distance row vanishes at its own vertex.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem distZ_self : ∀ d, dist distZ (vertexId d) (vertexId d) = 0 := by decide +kernel
 
-/-- The distances change by at most one across every edge. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The distances change by at most one across every edge.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem distZ_lip :
     ∀ a < 30, ∀ d, dist distZ a (vertexId d) ≤ dist distZ a (vertexId (map.α d)) + 1 := by
   decide +kernel
 
-/-- The potentials of the cocycles are exact near each vertex. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The potentials of the cocycles are exact near each vertex.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem potZ_spec : ∀ a < 30, ∀ d,
     dist distZ a (vertexId d) + dist distZ a (vertexId (map.α d)) + 2 ≤ 6 →
       ∀ i : Fin 8, bit cocycleValue i d =
         pot potZ a (vertexId d) i + pot potZ a (vertexId (map.α d)) i := by
   decide +kernel
 
-/-- Each distance row of the dual graph vanishes at its own face. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- Each distance row of the dual graph vanishes at its own face.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem distX_self : ∀ d, dist distX (faceId d) (faceId d) = 0 := by decide +kernel
 
-/-- The distances in the dual graph change by at most one across every edge. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The distances in the dual graph change by at most one across every edge.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem distX_lip :
     ∀ a < 24, ∀ d, dist distX a (faceId d) ≤ dist distX a (faceId (map.α d)) + 1 := by
   decide +kernel
 
-/-- The potentials of the cycles are exact near each face. (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345.) -/
+/-- The potentials of the cycles are exact near each face.
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem potX_spec : ∀ a < 24, ∀ d,
     dist distX a (faceId d) + dist distX a (faceId (map.α d)) + 2 ≤ 4 →
       ∀ i : Fin 8, bit cycleValue i d =
