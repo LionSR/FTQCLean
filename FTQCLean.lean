@@ -91,6 +91,7 @@ import FTQCLean.Codes.PhantomCodes
 import FTQCLean.Codes.PhantomHammingBound
 import FTQCLean.Codes.PhantomHilbert
 import FTQCLean.Codes.PhantomInterblockCNOT
+import FTQCLean.Codes.PhantomInterblockGeneral
 import FTQCLean.Codes.PhantomInterblockMulti
 import FTQCLean.Codes.PhantomMatrixSum
 import FTQCLean.Codes.PhantomPuncturedDistance
@@ -609,6 +610,7 @@ import FTQCLean.FT.IQPXEB
 import FTQCLean.FT.KempeRegevUngerDeWolf
 import FTQCLean.FT.KnillPostselection
 import FTQCLean.FT.LatticeSurgery
+import FTQCLean.FT.LatticeSurgeryChain
 import FTQCLean.FT.LatticeSurgeryMergeIsometry
 import FTQCLean.FT.LatticeSurgeryMove
 import FTQCLean.FT.LatticeSurgeryMulti
@@ -1113,6 +1115,7 @@ import FTQCLean.Stabilizer.BalancedProductCodes
 import FTQCLean.Stabilizer.BalancedProductDistance
 import FTQCLean.Stabilizer.BalancedProductExpansion
 import FTQCLean.Stabilizer.BalancedProductParameters
+import FTQCLean.Stabilizer.BalancedProductSubsystem
 import FTQCLean.Stabilizer.Basic
 import FTQCLean.Stabilizer.BivariateBicycle
 import FTQCLean.Stabilizer.Bounds
