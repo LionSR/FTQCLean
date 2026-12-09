@@ -1241,6 +1241,7 @@ import FTQCLean.Stabilizer.GHZCheckTri7
 import FTQCLean.Stabilizer.GHZControlledMeasurement
 import FTQCLean.Stabilizer.GHZDoubleCheckTFaults
 import FTQCLean.Stabilizer.GHZDoubleCheckTGate
+import FTQCLean.Stabilizer.GHZDoubleCheckTNoiseless
 import FTQCLean.Stabilizer.GHZDoubleCheckTri7
 import FTQCLean.Stabilizer.GHZDoubleCheckTri7Full
 import FTQCLean.Stabilizer.GaloisCodewords

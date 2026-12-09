@@ -41,6 +41,20 @@ $\alpha = 6(\log_2 a + b)$. For the Hamming sizes $N_{l+2}$, $K_{l+2}$, the
 data qubits per logical qubit are bounded uniformly in $L$ by the inverse of
 $\prod_{l \ge 1} K_{l+2}/N_{l+2} > 0$.
 
+For the fixed code $Q_4$ at every level ($r_l = 4$) the statement holds with no
+hypothesis: the one-level reduction with the constant
+$A = \binom{2145}{2} = 2299440$ composes along the register tower, so
+adversarial local stochastic Pauli noise of rate $p$ gives an output within
+$|C_0|\,(A p)^{2^L} / A$ of the ideal one, with threshold $1/A$, uniformly in
+the logical circuits of bounded size. A level-$L$ register then carries $7^L$
+logical qubits on $15^L$ data qubits; one level of encoding uses
+$15\,|Q| + 210\,|\mathrm{Loc}|$ qubits ($30$ ancillas per rectangle and $90$
+per error correction, fresh for every rectangle), the largest rectangle has
+$891 = 15 + 2 \cdot 438$ locations, and $L$ levels use at most
+$15^L |Q| + 210\, L\, 891^L |\mathrm{Loc}|$ qubits. For a fixed code the data
+qubits per logical qubit, $(15/7)^L$, are unbounded in $L$; constant overhead
+needs the growing family.
+
 \section{The restrictions}
 \begin{enumerate}
 \item \emph{Product lane semantics.} The output of a register circuit is the
@@ -164,7 +178,8 @@ $\prod_{l \ge 1} K_{l+2}/N_{l+2} > 0$.
   computer search found an orthonormal basis of seven words of
   weight $\equiv 1 \pmod 4$ (the masks $428, 689, 794, 2198, 2339, 2573, 3008$);
   that it is orthonormal, in the normalizer, independent of the stabilizers and
-  of weights $\equiv 1 \pmod 4$ is checked formally; the general case is open. This condition lives
+  of weights $\equiv 1 \pmod 4$ is checked formally. For general $r$ such a
+  basis exists only if $r \equiv 0, 3 \pmod 4$ (Section on uniformity in $r$). This condition lives
   inside the tableau certificate of the fault-free fragments, which is a
   hypothesis of the tower; for $Q_4$ it is checked by the kernel with the other
   fault-free checks. Gates on single logical qubits of a block (gate teleportation in
@@ -246,7 +261,18 @@ The declarations concerned are
 \leanid{Hamming.Q15.rcert},
 \leanid{Hamming.Q15.isLaneFT},
 \leanid{Hamming.Q15.exRecBound_le},
-\leanid{Hamming.Q15.levelReduces}.
+\leanid{Hamming.Q15.levelReduces},
+\leanid{totalVariationDistance_out_ideal_le_reg_of_le_const},
+\leanid{exists_level_reg_of_le_const},
+\leanid{toleratesRate_regLevelCompile_of_le_const},
+\leanid{CSS.rectBound_le},
+\leanid{Hamming.Q15.levelReduces_regLevelCompile},
+\leanid{Hamming.Q15.regLevelCompile_totalVariationDistance_out_ideal_le},
+\leanid{Hamming.Q15.exists_level_regLevelCompile},
+\leanid{Hamming.Q15.regLevelCompile_toleratesRate},
+\leanid{Hamming.Q15.card_lanes_eq_rate_mul},
+\leanid{Hamming.Q15.card_compile_q},
+\leanid{Hamming.Q15.card_regLevelCompile_q_le}.
 
 The precise statement that would remove restriction~1 is the following. Run the
 fragment of a register circuit on the qubits $Q \times \kappa$, lane after lane,
@@ -260,13 +286,67 @@ record law of the lifted fragment factors as $\prod_i$ of the record laws of the
 lanes (a product vector stays a product vector under operators supported on one
 copy, and its squared norm is the product of the squared norms).
 
+\section{Uniformity in $r$}
+The varying family $Q_{r_l}$, $r_l = l + 2$, needs the code-specific checks,
+the fault-free tableau certificate and the rules for every $r$. What is
+already uniform in $r$: the code $Q_r$ (self-dual, distance $3$), an
+orthonormal logical basis of $C_r / C_r^\perp$ (by existence), the instruction
+lists of the preparations and of error correction and their assembly into
+gadget data with the rules and decoders as parameters, the fragment sizes and
+the exrec bound, the frame fields of the register certificate from the
+code-specific checks, the reduction of the fault-free certificate to Boolean
+checks of a stabilizer simulation on numbered fragments, and the threshold
+argument itself. The syndrome representatives (weight-one errors of a given
+Hamming syndrome) and the decoders (Hamming correction, then the logical
+parity) are uniform mathematically, but are constructed only on $15$ qubits.
+What is a finite check for $r = 4$ only: the logical masks (found by search),
+the rules of the preparations and of error correction, the Boolean checks of
+the fault-free fragments (one kernel decision per gate kind, and the cut
+stabilizer run of error correction), the single-fault checks (a kernel sweep
+of every single-qubit Pauli at every location), and the well-formedness of the
+fragments. A proof uniform in $r$ would replace the sweeps by a symbolic
+analysis of the instruction lists: an invariant of the stabilizer run of the
+encoding circuits (built from the pivots $2^i - 1$) for the fault-free
+tableaus, and for one fault the propagation of a single-qubit Pauli through
+the fan-out of a pivot, followed by the comparison of the classes of the two
+check blocks. Kernel evaluation does not extend: for $r = 5$ the fragments
+have $682$ and $1488$ locations on $93$ and $217$ qubits, several times the
+$r = 4$ sizes whose checks already need up to $10$ GB.
+
+There is moreover an obstruction to the gadget set as it stands, independent
+of the method of proof. The library's gadgets include the transversal phase
+gate $S^m$ acting in the same way on every lane, which needs an orthonormal
+basis $L_a$ of $C_r / C_r^\perp$ whose weights agree modulo $4$. The weight
+modulo $4$ is a quadratic refinement of the dot product on $C_r / C_r^\perp$:
+$\mathrm{wt}(x + y) \equiv \mathrm{wt}\,x + \mathrm{wt}\,y + 2\, x \cdot y
+\pmod 4$, invariant under adding $C_r^\perp$ (its words have weight divisible
+by $4$). For an orthonormal basis with residues $q_a \in \{1, 3\}$ the Gauss
+sum factors, $\sum_{x \in C_r/C_r^\perp} i^{\mathrm{wt}\,x} = \prod_a (1 +
+i^{q_a}) = 2^{K_r/2} e^{i\pi(n_1 - n_3)/4}$, with $n_1$, $n_3$ the numbers of
+residues $1$ and $3$. The MacWilliams identity with the weight enumerator of
+the simplex code gives $\sum_{x \in C_r} i^{\mathrm{wt}\,x} = 2^{-r}
+\bigl((1+i)^{N_r} + N_r (1+i)^{(N_r-1)/2} (1-i)^{(N_r+1)/2}\bigr) =
+2^{N_r/2} e^{-i\pi/4}$ for $r \ge 3$, hence $n_1 - n_3 \equiv -1 \pmod 8$. A
+basis of common residue needs $K_r \equiv \pm 1 \pmod 8$, and
+$K_r = 2^r - 1 - 2r \equiv -1 - 2r \pmod 8$: it can exist only for
+$r \equiv 0, 3 \pmod 4$ (residue $1$ for $r \equiv 0$, as found for $r = 4$;
+residue $3$ for $r \equiv 3$, as for the Steane code). For $r \equiv 1, 2
+\pmod 4$ (so $r = 5, 6$ in the family $r_l = l + 2$) no orthonormal basis
+makes the transversal phase gate act as the same $S^{\pm m}$, $m$ odd, on every
+lane; the source has no transversal phase gate (it abbreviates Cliffords by
+teleportation), so the varying family needs a gadget set without the uniform
+phase gate, or gadgets that address single lanes. A uniform proof in $r$ is
+not within reach of the present library; the elimination plan below lists
+the pieces.
+
 \section{Elimination plan}
 Prove the product law equal to the quantum output on $Q \times \kappa$ (the
 statement above); prove the single-fault checks and rules of the preparation and
 error-correction fragments of $Q_r$ generically in $r$ (done for $Q_4$ by
 kernel evaluation of the single-fault sweeps), construct the rules and evaluate the Boolean
 checks of the fault-free tableau certificate for $r \neq 4$ (done for $Q_4$), an orthonormal basis
-of $C_r/C_r^\perp$ of common weight modulo $4$, and the tableau certificate of
+of $C_r/C_r^\perp$ of common weight modulo $4$ for $r \equiv 0, 3 \pmod 4$ and a gadget set
+without the uniform phase gate for $r \equiv 1, 2 \pmod 4$, and the tableau certificate of
 the fault-free fragments on $K_r$ logical qubits (the frame fields and the
 derivation of the per-gadget logical data from tableaus are done); add
 adaptive gadgets for addressing single logical qubits.

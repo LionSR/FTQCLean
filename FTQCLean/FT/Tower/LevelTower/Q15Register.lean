@@ -52,6 +52,8 @@ as a Quantum Computer in a Classical World*, Theorem 10.4 and Section 14.3.2.
   `FTQCLean.Tower.Hamming.Q15.regLevelCompile_toleratesRate`: accuracy and threshold.
 * `FTQCLean.Tower.Hamming.Q15.card_lanes`, `FTQCLean.Tower.Hamming.Q15.card_dataIdx`,
   `FTQCLean.Tower.Hamming.Q15.card_lanes_eq_rate_mul`: `7^L` logical and `15^L` data qubits.
+* `FTQCLean.Tower.CSS.rectBound_le`, `FTQCLean.Tower.Hamming.Q15.rectBound_le`: the largest
+  rectangle, `891` locations for `Q_4`.
 * `FTQCLean.Tower.Hamming.Q15.card_compile_q`,
   `FTQCLean.Tower.Hamming.Q15.card_regLevelCompile_q_le`,
   `FTQCLean.Tower.Hamming.Q15.card_regLevelCompile_loc_le`: qubits and locations of the tower.
@@ -135,6 +137,35 @@ end Threshold
 
 /-! ### Counts -/
 
+/-- **The largest rectangle of the gadgets of a CSS code**: at most
+`max (|B| max(m, 1) + 2 |E|) (max |P₀| |P₊| + |E|)` locations, a transversal gate with an error
+correction on each of its (at most two) output blocks, or a preparation with one error correction
+(Gottesman, Definition 10.6 and Section 13.1). -/
+theorem _root_.FTQCLean.Tower.CSS.rectBound_le (D : Data) :
+    (gadgets D).rectBound ≤ max (Fintype.card D.B * max D.sPow 1 + 2 * Fintype.card D.ec.Loc)
+      (max (Fintype.card D.prepZero.Loc) (Fintype.card D.prepPlus.Loc) +
+        Fintype.card D.ec.Loc) := by
+  have hcol : ∀ k', Fintype.card (D.colFrag k').Loc ≤ Fintype.card D.B * max D.sPow 1 := by
+    intro k'
+    rw [Fintype.card_eq_nat_card]
+    change Nat.card (D.B × Fin (colCircuit D.sPow k').length) ≤ _
+    rw [Nat.card_prod, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_fin]
+    refine Nat.mul_le_mul_left _ ?_
+    cases k' <;> simp [colCircuit]
+  refine Finset.sup_le fun k _ => ?_
+  rw [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
+  have h3 : k.outArity * Fintype.card D.ec.Loc ≤ 2 * Fintype.card D.ec.Loc :=
+    Nat.mul_le_mul_right _ ((Kind.outArity_le_arity k).trans (Kind.arity_le_two k))
+  change Fintype.card (D.gate k).Loc + k.outArity * Fintype.card D.ec.Loc ≤ _
+  cases k
+  case prep0 =>
+    change Fintype.card D.prepZero.Loc + 1 * Fintype.card D.ec.Loc ≤ _
+    omega
+  case prepPlus =>
+    change Fintype.card D.prepPlus.Loc + 1 * Fintype.card D.ec.Loc ≤ _
+    omega
+  all_goals exact le_max_of_le_left (Nat.add_le_add (hcol _) h3)
+
 section Counts
 
 variable {Out : Type}
@@ -188,31 +219,11 @@ theorem card_compile_q {κ : Type} (C : RCirc (Fin 7 × κ) Out) :
 locations) with its two error corrections (`438` each); a preparation with its error correction
 has `189 + 438` (Gottesman, Definition 10.6). -/
 theorem rectBound_le : rchecks.G.toGadgets.rectBound ≤ 891 := by
+  refine (CSS.rectBound_le data).trans ?_
   obtain ⟨h0, hP, hE⟩ := card_loc_four rules
-  have hcol : ∀ k', Fintype.card (data.colFrag k').Loc ≤ 15 := by
-    intro k'
-    rw [Fintype.card_eq_nat_card]
-    change Nat.card (data.B × Fin (colCircuit data.sPow k').length) ≤ _
-    rw [Nat.card_prod, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_fin,
-      Fintype.card_fin, sPow_data]
-    cases k' <;> simp [colCircuit]
-  refine Finset.sup_le fun k _ => ?_
-  rw [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
-  change Fintype.card (data.gate k).Loc + k.outArity * Fintype.card data.ec.Loc ≤ 891
-  rw [hE]
-  cases k
-  case prep0 =>
-    change Fintype.card data.prepZero.Loc + 1 * 438 ≤ 891
-    omega
-  case prepPlus =>
-    change Fintype.card data.prepPlus.Loc + 1 * 438 ≤ 891
-    omega
-  all_goals
-    have h := hcol _
-    have h2 := Kind.outArity_le_arity _
-    have h3 := Kind.arity_le_two _
-    change Fintype.card (data.colFrag _).Loc + _ * 438 ≤ 891
-    nlinarith
+  have hB : Fintype.card data.B = 15 := Fintype.card_fin _
+  rw [h0, hP, hE, hB, sPow_data]
+  norm_num
 
 /-- **The locations of the `Q_4` register tower**: at most `891^L` times the locations of the
 logical circuit (Gottesman, Section 14.3.2, p. 272). -/
@@ -220,7 +231,7 @@ theorem card_regLevelCompile_loc_le (L : ℕ) (C : RCirc (Lanes (fun _ => Fin 7)
     Fintype.card (regLevelCompile (fun _ => rchecks.G) L C).Loc ≤ 891 ^ L * Fintype.card C.Loc :=
   (_root_.FTQCLean.Tower.card_regLevelCompile_loc_le (μ := fun _ => Fin 7) _ L C).trans
     (Nat.mul_le_mul_right _
-      ((prod_le_prod' fun _ _ => rectBound_le).trans_eq (by rw [prod_const, card_range])))
+      ((prod_le_pow_card _ _ _ fun _ _ => rectBound_le).trans_eq (by rw [card_range])))
 
 /-- **The qubits of the `Q_4` register tower**: the level-`L` physical circuit of a logical register
 circuit `C` acts on at most `15^L |Q| + 210 L 891^L |Loc|` qubits, the `15^L` data qubits of every
@@ -231,7 +242,9 @@ theorem card_regLevelCompile_q_le :
     ∀ (L : ℕ) (C : RCirc (Lanes (fun _ => Fin 7) L) Out),
       Fintype.card (regLevelCompile (fun _ => rchecks.G) L C).Q ≤
         15 ^ L * Fintype.card C.Q + 210 * L * 891 ^ L * Fintype.card C.Loc
-  | 0, C => by simp
+  | 0, C => by
+    change Fintype.card C.Q ≤ _
+    simp
   | L + 1, C => by
     have ih := card_regLevelCompile_q_le L (rchecks.G.compile C)
     have hQ := card_compile_q C
@@ -250,7 +263,6 @@ theorem card_regLevelCompile_q_le :
               210 * 891 ^ L * 891 * Fintype.card C.Loc := by
             have : 15 ^ L ≤ 891 ^ L * 891 := h15.trans (Nat.le_mul_of_pos_right _ (by norm_num))
             nlinarith
-          push_cast
           nlinarith
 
 end Counts

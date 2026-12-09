@@ -285,6 +285,18 @@ rule on records reads parities that vanish on the fault-free records ($a_{\rm re
 it is the form of verification in Gottesman, Section 13.1, and is not discharged for
 $[[17,1,5]]$.
 
+\emph{Level-$k$ model.} \path{FTQCLean/FT/Tower/Post/SelLevel.lean} defines the level-$k$
+model with the attempts placed in the compiled circuit itself: a location is a location of the
+$k$-fold compiled circuit together with one attempt index per level, nonzero only below a
+selected site; the effective fault is obtained level by level by placing each fault on the
+first accepted attempt; acceptance at depth $j$ is the record rule on the record decoded
+through $j$ levels, required for every fault-free record (scope restriction: deterministic
+acceptance). At level $1$ this model and the one-level selection model reduce to each other at
+every rate. The reductions between consecutive levels are not proved: the frame simulation is
+global, so acceptance of an attempt in place needs locality of decoding and of the record law on
+the qubits of the attempt, and the used attempt depends on the fault, whereas the bad set of a
+level reduction may depend only on the fault path.
+
 \emph{Still open.} (c) the level-$k$ model, defined recursively on circuits so
 that the inner sites of a compiled attempt are those of the level-$(k-1)$ model of the attempt
 circuit (the acceptance of a level-$j$ attempt read through $k-j$ levels is then (b) applied to

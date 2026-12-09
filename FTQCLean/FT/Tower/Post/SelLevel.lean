@@ -50,7 +50,7 @@ the faults, on every fault-free record; the discarded attempts do not act on the
 circuit, and the used one is relabelled onto the qubits of attempt `0`. As for
 `Gadgets.selModelE`; documented in `docs/paper-gaps/agp_postselected_preparation.tex`.
 
-**One level** (`Gadgets.selLevelOneEquiv`, `Gadgets.selLevel_one_out`,
+**One level** (`Gadgets.selLevelOneEquiv`, `Gadgets.effT_one_toSelE`,
 `Gadgets.levelReduces_selLevel_one_selModelE`, `Gadgets.levelReduces_selModelE_selLevel_one`):
 the level `1` model is `Gadgets.selModelE C m sel acc ecAcc`, through an equivalence of the
 locations that preserves the outcome distribution of every fault.
@@ -70,7 +70,11 @@ Section 14.5.2; Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §7 and §9
 
 * `FTQCLean.Tower.Gadgets.effT_zero`, `FTQCLean.Tower.Gadgets.exists_effT_eq`: the
   effective fault is the fault of one copy at every location.
-* `FTQCLean.Tower.Gadgets.selLevel_one_out`: the level `1` model is `selModelE`.
+* `FTQCLean.Tower.Gadgets.effT_one_toSelE`: at level `1` the effective fault is that of
+  `selModelE`.
+* `FTQCLean.Tower.Gadgets.levelReduces_selLevel_one_selModelE`,
+  `FTQCLean.Tower.Gadgets.levelReduces_selModelE_selLevel_one`: the level `1` model and
+  `selModelE` reduce to each other at every rate.
 -/
 
 open Finset PauliFrame
@@ -402,6 +406,91 @@ theorem effT_one_toSelE (F : G.SelLocE C m R.sel → Symp (G.EncQ C) F2) :
     simp only [hx, ↓reduceIte, Fin.cons_zero]
     exact useAt_toSelE F hx
   · simp only [toSelE, encOne, liftLoc_fst, effFaultE, hx, ↓reduceDIte]
+
+theorem selProjE_toSelE (y : G.SLoc R m 1 C) : G.selProjE C m R.sel (toSelE y) = y.1.1 := by
+  simp only [toSelE]
+  split_ifs with h
+  · exact selProjE_attE _ _ _
+  · rfl
+
+variable [Fintype Out] [DecidableEq Out]
+
+/-- A realization of `selModelE` is a realization of the level `1` model with the same outcome
+distribution. -/
+theorem exists_selLevel_one_real {Φ : Finset (G.SelLocE C m R.sel)}
+    (r : (G.selModelE C m R.sel R.acc R.ecAcc).Real Φ) :
+    ∃ r' : (selLevel G R m 1 C).Real (Φ.map (selLevelOneEquiv G R m C).symm.toEmbedding),
+      (selLevel G R m 1 C).out r' = (G.selModelE C m R.sel R.acc R.ecAcc).out r := by
+  refine ⟨⟨r.1 ∘ toSelE, fun y hy => r.2.1 _ fun h => hy ?_, fun y => ?_⟩, ?_⟩
+  · exact mem_map.2 ⟨_, h, ofSelE_toSelE y⟩
+  · have := r.2.2 (toSelE y)
+    rwa [selOpE, selProjE_toSelE] at this
+  · change (G.compile C).out (effT G R m 1 C (r.1 ∘ toSelE)) = _
+    rw [effT_one_toSelE]
+    rfl
+
+/-- A realization of the level `1` model is a realization of `selModelE` with the same outcome
+distribution. -/
+theorem exists_selModelE_real {Φ : Finset (G.SLoc R m 1 C)} (r : (selLevel G R m 1 C).Real Φ) :
+    ∃ r' : (G.selModelE C m R.sel R.acc R.ecAcc).Real
+        (Φ.map (selLevelOneEquiv G R m C).toEmbedding),
+      (G.selModelE C m R.sel R.acc R.ecAcc).out r' = (selLevel G R m 1 C).out r := by
+  refine ⟨⟨r.1 ∘ ofSelE, fun x hx => r.2.1 _ fun h => hx ?_, fun x => ?_⟩, ?_⟩
+  · exact mem_map.2 ⟨_, h, toSelE_ofSelE x⟩
+  · have h2 : G.selProjE C m R.sel x = (ofSelE x).1.1 := by
+      rw [← selProjE_toSelE, toSelE_ofSelE]
+    change _ ⊆ (G.encOp C (G.selProjE C m R.sel x)).support
+    rw [h2]
+    exact r.2.2 (ofSelE x)
+  · change (G.compile C).out (effFaultE R.acc R.ecAcc (r.1 ∘ ofSelE)) =
+      (G.compile C).out (effT G R m 1 C r.1)
+    rw [← effT_one_toSelE]
+    congr 2
+    funext y
+    exact congrArg r.1 (ofSelE_toSelE y)
+
+end One
+
+namespace NoisyCircuit
+
+variable {Loc₁ Loc₀ O : Type*} [Fintype O] [DecidableEq Loc₁] [DecidableEq Loc₀] [Finite Loc₁]
+  {N₁ : NoisyCircuit Loc₁ O} {N₀ : NoisyCircuit Loc₀ O}
+
+/-- **Isomorphic noisy circuits reduce to each other at the same rate**: if an equivalence of
+the locations carries every realization of `N₁` to a realization of `N₀` with the same outcome
+distribution, adversarial noise of rate `q` on `N₁` is simulated by noise of rate `q` on
+`N₀`. -/
+theorem levelReduces_of_equiv (I : Type*) [Fintype I] (e : Loc₁ ≃ Loc₀)
+    (h : ∀ {Φ : Finset Loc₁} (r : N₁.Real Φ),
+      ∃ r' : N₀.Real (Φ.map e.toEmbedding), N₀.out r' = N₁.out r) (q : ℝ) :
+    LevelReduces I N₁ N₀ q q := by
+  let R : LevelReduction N₁ N₀ :=
+    { bad := fun Φ => Φ.map e.toEmbedding
+      malignant := fun L => {{e.symm L}}
+      sim := h
+      exists_disjoint_witness := fun Φ => ⟨fun L => {e.symm L}, fun L hL => ⟨mem_singleton_self _,
+        singleton_subset_iff.2 (by
+          obtain ⟨x, hx, rfl⟩ := mem_map.1 hL
+          simpa using hx)⟩, fun L _ L' _ hne => disjoint_singleton.2 fun h' => hne (by
+            simpa using congrArg e h')⟩ }
+  exact R.levelReduces fun L => by simp [LevelReduction.enumerator, R]
+
+end NoisyCircuit
+
+section One
+
+variable {C : Circ Out} [Fintype Out] [DecidableEq Out] (I : Type*) [Fintype I]
+
+/-- **The level `1` model reduces to `selModelE` at the same rate** (they are isomorphic). -/
+theorem levelReduces_selLevel_one_selModelE (q : ℝ) :
+    LevelReduces I (selLevel G R m 1 C) (G.selModelE C m R.sel R.acc R.ecAcc) q q :=
+  NoisyCircuit.levelReduces_of_equiv I (selLevelOneEquiv G R m C) exists_selModelE_real q
+
+/-- **`selModelE` reduces to the level `1` model at the same rate** (they are isomorphic). -/
+theorem levelReduces_selModelE_selLevel_one (q : ℝ) :
+    LevelReduces I (G.selModelE C m R.sel R.acc R.ecAcc) (selLevel G R m 1 C) q q :=
+  NoisyCircuit.levelReduces_of_equiv I (selLevelOneEquiv G R m C).symm
+    exists_selLevel_one_real q
 
 end One
 

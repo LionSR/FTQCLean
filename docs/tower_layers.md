@@ -205,7 +205,11 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   locations as a well-formed fragment `Frag.restrict`, `Frag.restrict_wellFormed`, and `ecAcc` as
   a rule on their record flip), `CertificatePE.frame_ecAttempt` and
   `CertificatePE.accRec_decode_ecAttempt`; for `[[17, 1, 5]]`, `D5.ecSelRec`
-  (`D5/ECSelAttempt.lean`). The level `k` model and its reductions are open. The `[[17, 1, 5]]` rate
+  (`D5/ECSelAttempt.lean`). The level `k` model `Gadgets.selLevel` (`Post/SelLevel.lean`): locations
+  of `compile^[k] C` with one attempt index per level, acceptance at depth `j` read from the record
+  decoded through `j` levels, and at level `1` equivalent to `selModelE`
+  (`Gadgets.levelReduces_selLevel_one_selModelE`). Its reductions
+  `LevelReduces I M_{k+1} M_k` are open. The `[[17, 1, 5]]` rate
   recursion with the one-level reductions as a hypothesis: `D5/Tower.lean`
   (`D5.tvDist_le_of_levelReduces`, `D5.toleratesRate_of_levelReduces`, threshold
   `92231275465^{-1/2} > 1/350000`). Fault-set check of a postselected preparation
@@ -432,6 +436,18 @@ arXiv:2207.08826v3, eq. `k_Q_l`). It adds to the core and changes nothing in it.
 - `Hamming/Tower.lean`: the Hamming tower `r_l = l + 2` with logical qubits `Fin K_{l+2}`:
   accuracy, threshold `2^{-2 α}` with `α = 6 (log₂ a + b)` from exRec sizes `≤ a 2^{b r_l}`, and
   constant data-qubit overhead, from register certificates of the levels.
+- `LevelTower/Register.lean`: the register tower with bounded constants `c_l ≤ c`, accuracy
+  `|C₀| (c p)^{2^L} / c` and threshold `1 / c`, uniformly in logical circuits of bounded size
+  (`exists_level_reg_of_le_const`) and as `ToleratesRate` for one logical computation presented at
+  every level (`toleratesRate_regLevelCompile_of_le_const`); the compile map changes the lane type,
+  so the tower is `regLevelCompile`, not an iterate.
+- `LevelTower/Q15Register.lean`: the register tower of `Q_4` at every level, with no hypothesis:
+  `Q15.levelReduces_regLevelCompile`, accuracy `|C₀| (2299440 p)^{2^L} / 2299440`
+  (`Q15.regLevelCompile_totalVariationDistance_out_ideal_le`), threshold `1 / 2299440`
+  (`Q15.exists_level_regLevelCompile`, `Q15.regLevelCompile_toleratesRate`); counts `7^L` lanes on
+  `15^L` data qubits (`Q15.card_lanes_eq_rate_mul`), `15 |Q| + 210 |Loc|` qubits after one level
+  (`Q15.card_compile_q`), the largest rectangle `891` (`CSS.rectBound_le`, `Q15.rectBound_le`),
+  and at most `15^L |Q| + 210 L 891^L |Loc|` qubits after `L` levels.
 
 The scope is in `docs/paper-gaps/yamasaki_koashi_registers.tex`: product lane semantics, uniform
 lanes, the noiseless register law derived from per-gadget logical data (`RGadgets.IsLogical`),
