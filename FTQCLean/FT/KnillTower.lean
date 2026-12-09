@@ -61,10 +61,13 @@ rejects the whole tower.
 
 * The level reduction (an accepted and correct level-`l` tower simulates a fault-free location,
   an accepted erroneous one a faulty location) is built into `KnillTower.outcome`; it is not
-  derived from the Hilbert-space semantics of concatenated circuits.
-* The tower is homogeneous: every gadget has the same location type `L`, as in Knill's `C4`
-  scheme where every location is implemented by an error-detecting teleportation. The `C6` layer
-  and the decoding of the top level by `C4/C6` error correction are not part of the tower.
+  derived here. `FTQCLean.FT.KnillConcatSemantics` derives it in phase space (`semED_eq_outcome`)
+  for concatenated error-detecting teleportation.
+* The tower is homogeneous: every gadget has the same location type `L`, with one sub-tower per
+  `C4` qubit. This does not match Knill's pair packing: a level-`l` `C4` block encodes a pair, and
+  `C4` cannot detect pair errors (`XXII` is a logical `X`). `FTQCLean.FT.KnillHTower` and
+  `FTQCLean.FT.KnillConcatTeleport` treat the actual `C4/C6` scheme (`C6` on pairs above level 1)
+  and its flagged decoding.
 * The acceptance probability `1 - N ^ l q` decays with the level: the bound is of the
   post-selected (ancilla-factory) kind, not an unconditional threshold for a computation.
 * The Hilbert acceptance test tied to the branch record of the Bell-pair preparation remains
