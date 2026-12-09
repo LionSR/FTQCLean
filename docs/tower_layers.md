@@ -213,8 +213,13 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   (`Post/RecordMarginal.lean`, `Post/BlockLocality.lean`, `Post/DecodeLocality.lean`), also after
   encoding any number of times (`Post/BlockCompile.lean`); attempts of preparations and of error
   correction are blocks (`Post/AttemptBlock.lean`, `Post/AttemptBlockEC.lean`); acceptance in
-  place equals deterministic standalone acceptance (`Post/SelLevelSite.lean`). The reductions
-  `LevelReduces I M_{k+1} M_k` are open. The `[[17, 1, 5]]` rate
+  place equals deterministic standalone acceptance (`Post/SelLevelSite.lean`). Acceptance at
+  depth `d + 1` is acceptance at depth `0` of the simulated fault, from hypotheses on the record
+  rules at the base level (`Post/SelLevelAcc.lean`: `CertificatePE.decN_add_flip`,
+  `CertificatePE.exists_siteAcc_succ_iff`, `Gadgets.ecAccRec_add_flip`), and the step from level
+  `1` to level `0` is the one-level theorem (`CertificatePE.levelReduces_selLevel_one_zero`); for
+  `[[17, 1, 5]]` the verified ancillas act on ancillas only and come first (`D5/SelAncEC.lean`).
+  The reductions `LevelReduces I M_{k+1} M_k` for `k ≥ 1` are open. The `[[17, 1, 5]]` rate
   recursion with the one-level reductions as a hypothesis: `D5/Tower.lean`
   (`D5.tvDist_le_of_levelReduces`, `D5.toleratesRate_of_levelReduces`, threshold
   `92231275465^{-1/2} > 1/350000`). Fault-set check of a postselected preparation

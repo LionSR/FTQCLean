@@ -312,21 +312,48 @@ the standalone attempt encoded $d+1$ times, and, when that acceptance is determi
 $a$ of the record flip on the fault-free records), it is $a$ applied to the flip of the restricted
 faults (\path{Post/SelLevelSite.lean}).
 
-\emph{Not proved.} The identification of this deterministic acceptance with the acceptance of
-the simulated fault of the attempt at depth $d+1$ (the frame simulation of the attempt circuit
-with its own selection, which needs the level-$d$ model of the attempt circuit to be the
-restriction of the level-$d$ model of the main circuit to the attempt), and the reductions
-between consecutive levels. For the bad sets of these reductions, the extended rectangle of a
-selected site is to contain all $m+1$ attempts, so that the bad set depends on the fault path
-only, as in the one-level model.
+\emph{Acceptance at every depth (done).} \path{FTQCLean/FT/Tower/Post/SelLevelAcc.lean}. For
+a well-formed circuit $X$ and any Pauli fault $F$ of $X$ encoded $n$ times, on the qubits of its
+locations, there is a fault $F_0$ of $X$ with $\mathrm{dec}_n(s+\mathrm{flip}\,F)=
+\mathrm{dec}_n(s)+\mathrm{flip}\,F_0$ for every fault-free record $s$
+(\leanid{Gadgets.CertificatePE.decN_add_flip}). At one level this is the record identity of the
+frame simulation, which holds for every fault; only the confinement of $F_0$ to the bad locations
+needs the acceptance conditions. Fault-free records decode to fault-free records, so the identity
+iterates. Let the record rules read parities vanishing on the fault-free records: at a
+preparation $a_{\rm rec}(s+f)=a_k(f)$, and at the verified ancillas the rule on $s$ shifted by
+the flip of faults $\varphi$ is $\mathrm{ecAcc}(\varphi)$ (this follows from
+\leanid{Gadgets.ECSelRec} and $a_{\rm rec}(s+f)=\mathrm{accFlip}(f)$,
+\leanid{Gadgets.ecAccRec_add_flip}). Then for every effective fault $X$ at depth $d+1$ there is
+one simulated fault $F_0$ on the encoded circuit such that at every site the attempt is accepted
+at depth $d+1$ exactly when the physical attempt with $F_0$ is accepted
+(\leanid{Gadgets.CertificatePE.exists_siteAcc_succ_iff}). The only hypothesis is the one on the
+record rules at the base level; the identification uses the simulation of the whole circuit and
+needs no restriction of the model of the attempt circuit. The level $0$ model is the ordinary
+circuit (\leanid{Gadgets.selLevelZeroEquiv}), so the step from level $1$ to level $0$ is the
+one-level theorem (\leanid{Gadgets.CertificatePE.levelReduces_selLevel_one_zero}). For
+$[[17,1,5]]$ the verified ancillas act on ancillas only and come first
+(\leanid{D5.ecSel_anc}, \leanid{D5.ecSel_first}), and the rule of the verified ancillas follows
+from the identity for $\mathrm{accFlip}$ (\leanid{D5.ecAccRec_add_flip}).
 
-\emph{Still open.} (c) the level-$k$ model, defined recursively on circuits so
-that the inner sites of a compiled attempt are those of the level-$(k-1)$ model of the attempt
-circuit (the acceptance of a level-$j$ attempt read through $k-j$ levels is then (b) applied to
-the model of the attempt circuit at depth $k-j$), together with the identification of the
-rectangles of attempt $0$ inside the compiled circuit with those of the attempt circuit, and its
-one-level reduction with malignant sets of size at most $(m+1)A$; and (d) the unconditional
-$[[17,1,5]]$ tower.
+\emph{Not proved.} The reductions from level $k+1$ to level $k\ge1$. The simulated fault $F_0$
+above is not confined to the bad locations. The frame simulation of the whole circuit,
+restricted to an attempt, is not the simulation of the standalone attempt: on the output qubits
+of an attempt the correction of the simulation depends on whether the next location, outside the
+attempt, is good, and the truncated extended rectangles of the attempt are truncated by later bad
+locations outside it. A reduction can take the simulation of the whole circuit on the used
+attempts and the standalone simulations on the discarded ones (the acceptance of either is read
+from the same decoded record, by the identity above and the locality of decoding), but it must
+then bound a bad set that depends on the fault path only, while the used attempts depend on the
+fault. For this the extended rectangle of a selected site is to contain all $m+1$ attempts, as in
+the one-level model. Not proved either, for $[[17,1,5]]$: the base identity
+$a_{\rm rec}(s+f)=a_k(f)$, that is, the detectors of the verifications of \leanid{D5.zeroFrag} and
+\leanid{D5.plusFrag} vanish on the fault-free records (a stabilizer computation of the ideal
+records).
+
+\emph{Still open.} (c) the reductions of the level-$k$ model from level $k+1$ to level
+$k\ge1$, with malignant sets of size at most $(m+1)A$ (the acceptance of a level-$j$ attempt read
+through $k-j$ levels is the acceptance of its simulated fault, above, so a model of the attempt
+circuit of its own is not needed for it); and (d) the unconditional $[[17,1,5]]$ tower.
 For $[[17,1,5]]$, \path{FTQCLean/FT/Tower/D5/Tower.lean} proves the rate recursion of a tower
 whose levels reduce at the one-level rate $92231275465\,q^3$: the threshold
 $q_0=92231275465^{-1/2}>1/350000$ (\leanid{D5.one_div_lt_thresholdRate}), the accuracy

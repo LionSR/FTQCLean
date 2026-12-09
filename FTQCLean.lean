@@ -1259,6 +1259,7 @@ import FTQCLean.Stabilizer.Frame
 import FTQCLean.Stabilizer.GF4
 import FTQCLean.Stabilizer.GHZCheckTri7
 import FTQCLean.Stabilizer.GHZControlledMeasurement
+import FTQCLean.Stabilizer.GHZDoubleCheckTCode
 import FTQCLean.Stabilizer.GHZDoubleCheckTFaults
 import FTQCLean.Stabilizer.GHZDoubleCheckTGate
 import FTQCLean.Stabilizer.GHZDoubleCheckTNoiseless
