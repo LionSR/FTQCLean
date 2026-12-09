@@ -74,6 +74,7 @@ def slotOf : SLab m T → Seam.Time.Detector.Slot m T
   | .inl (i, q) => .inl (.inl (i, q))
   | .inr (i, c) => .inl (.inr (i, (checkEquiv m).symm c))
 
+/-- Distinct links occupy distinct detector slots (DKLP §5.3). -/
 theorem slotOf_injective : Function.Injective (slotOf (m := m) (T := T)) := by
   rintro (⟨i, q⟩ | ⟨i, c⟩) (⟨i', q'⟩ | ⟨i', c'⟩) h
   · simp only [slotOf, Sum.inl.injEq, Prod.mk.injEq] at h ⊢
@@ -105,11 +106,13 @@ def tapeOf (o : Seam.Time.Tape m T) : SeamReadout.Tape (Fin (m + 1)) (RoughSeam.
   fun i => (fun a => o i ((checkEquiv m).symm (.inl a)),
     fun r => o i ((checkEquiv m).symm (.inr r)))
 
+/-- Reading a seam readout record as a detector record and back is the identity (DKLP §5.2). -/
 theorem tapeOf_recOf (o : SeamReadout.Tape (Fin (m + 1)) (RoughSeam.Old m) T) :
     tapeOf (recOf o) = o := by
   funext i
   simp [tapeOf, recOf]
 
+/-- Reading a detector record as a seam readout record and back is the identity (DKLP §5.2). -/
 theorem recOf_tapeOf (o : Seam.Time.Tape m T) : recOf (tapeOf o) = o := by
   funext i c
   simp only [recOf, tapeOf]
@@ -126,6 +129,7 @@ theorem flip_ofDetector (h : Seam.Time.History m T) (i : Fin (T + 1))
   rw [hx, hc]
   rcases x with a | r <;> rfl
 
+/-- Transporting a detector history there and back drops only its terminal flips (DKLP §5.2). -/
 theorem toDetector_ofDetector (h : Seam.Time.History m T) :
     toDetector (ofDetector h) = ⟨h.data, h.flip, 0⟩ := by
   simp only [toDetector, flip_ofDetector]
@@ -140,6 +144,7 @@ theorem expected_eq (s : Rows m) (v : DataBits m) (c : SurfaceMergeZCheck m) :
     exact (Seam.Early.bulk_dot j v).symm
   | inr r => rfl
 
+/-- The seam part of a detector check is read through `checkEquiv` (Horsman et al. §3). -/
 theorem sum_elim_checkEquiv (c : SurfaceMergeZCheck m) (s : Fin (m + 1) → F2) :
     Sum.elim (fun _ => 0) s c = Sum.elim (fun _ => (0 : F2)) s (checkEquiv m c) := by
   rcases c with j | r
@@ -168,6 +173,8 @@ theorem tape_toDetector (h : SHist m T) (s : Fin (m + 1) → F2) :
   · simp
   · simp only [Sum.elim_inr, Pi.add_apply]
 
+/-- **The seam readout record of a transported detector history** is the detector record read
+through `checkEquiv` (DKLP §5.2; Horsman et al. §3). -/
 theorem tape_ofDetector (h : Seam.Time.History m T) (s : Fin (m + 1) → F2) :
     SeamReadout.tape (model m) (ofDetector h) s = tapeOf (Seam.Time.tape h s) := by
   have e := toDetector_ofDetector h
@@ -175,11 +182,13 @@ theorem tape_ofDetector (h : Seam.Time.History m T) (s : Fin (m + 1) → F2) :
       Seam.Time.tape h s := rfl
   rw [← tapeOf_recOf (SeamReadout.tape (model m) (ofDetector h) s), ← tape_toDetector, e, t]
 
+/-- Relabelling along an equivalence keeps the weight (DKLP §5.2: costs count faults). -/
 theorem hammingNorm_comp_equiv {α β : Type*} [Fintype α] [Fintype β] (f : β → F2)
     (e : α ≃ β) : hammingNorm (f ∘ e) = hammingNorm f := by
   simp only [hammingNorm, card_filter, Function.comp_apply]
   exact e.sum_comp fun b => if f b ≠ 0 then 1 else 0
 
+/-- The weight of a pair of vectors is the sum of the weights (DKLP §5.2). -/
 theorem hammingNorm_sum_elim {α β : Type*} [Fintype α] [Fintype β] (f : α → F2) (g : β → F2) :
     hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
   simp only [hammingNorm, card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
@@ -196,6 +205,7 @@ theorem cost_toDetector (h : SHist m T) : (toDetector h).cost = h.cost := by
   simp only [this, sum_add_distrib, hammingNorm_zero]
   ring
 
+/-- Dropping the terminal flips does not increase the cost (DKLP §5.2). -/
 theorem cost_ofDetector_le (h : Seam.Time.History m T) : (ofDetector h).cost ≤ h.cost := by
   rw [← cost_toDetector, toDetector_ofDetector]
   simp [Seam.Time.History.cost]
@@ -217,9 +227,11 @@ theorem pack_toDetector (h : SHist m T) :
   · have : (Sum.inl (Sum.inr (i, c)) : Seam.Time.Detector.Slot m T) =
         slotEmb (.inr (i, checkEquiv m c)) := by
       simp [slotEmb, slotOf]
-    simp only [F2.indicator_apply, this, mem_map', SeamReadout.mem_links]
-    change h.flip i (checkEquiv m c) = _
-    rw [SeamReadout.History.val_inr]
+    have hv : Seam.Time.Detector.pack (toDetector h) (.inl (.inr (i, c))) =
+        h.flip i (checkEquiv m c) := rfl
+    rw [hv]
+    simp only [F2.indicator_apply, this, mem_map', SeamReadout.mem_links,
+      SeamReadout.History.val_inr]
     rcases F2.eq_zero_or_eq_one (h.flip i (checkEquiv m c)) with e | e <;> simp [e]
   · change (0 : F2) = F2.indicator _ _
     rw [F2.indicator_apply]
@@ -243,6 +255,7 @@ def DetAmbiguous (h : Seam.Time.History m T) (s : Rows m) : Prop :=
     Seam.Time.tape h' s' = Seam.Time.tape h s ∧ h'.cost ≤ h.cost ∧
       Seam.Time.bit s' ≠ Seam.Time.bit s
 
+/-- The two models announce the same parity of a seam word (Horsman et al. §3). -/
 theorem bit_eq (s : Fin (m + 1) → F2) : SeamReadout.bit s = Seam.Time.bit s := rfl
 
 /-- **The transport identifies the ambiguity events** (DKLP §5.2): a seam readout history is
@@ -314,9 +327,12 @@ theorem IsMergeZZPath.exists_detAmbiguous {R : Finset Loc} {E : Ω → Prop} {d 
         (Seam.Time.Detector.history (F2.indicator ((F ω).map slotEmb))) s := by
   obtain ⟨-, emb, h, s, hR, hloc, hE⟩ := hm
   refine ⟨emb, fun ω => SeamReadout.links (h ω), hR, hloc, fun ω bad => ⟨s ω, ?_⟩⟩
-  dsimp only
-  rw [← pack_toDetector, Seam.Time.Detector.history_pack, detAmbiguous_toDetector_iff]
-  exact seamAmbiguous_of_decode_ne _ _ (hE ω bad)
+  have key : DetAmbiguous (toDetector (h ω)) (s ω) :=
+    (detAmbiguous_toDetector_iff _ _).2 (seamAmbiguous_of_decode_ne _ _ (hE ω bad))
+  convert key using 1
+  rw [← Seam.Time.Detector.history_pack (toDetector (h ω)), pack_toDetector]
+  congr
+  exact Subsingleton.elim _ _
 
 open Seam.Time.Detector in
 open scoped Classical in
@@ -330,7 +346,7 @@ theorem seamAmbiguous_of_mergeZZFails {m T : ℕ} (loc : Ω → Finset (Slot m T
   obtain ⟨s, hs⟩ := bad
   refine ⟨s, seamAmbiguous_ofDetector _ ?_ s (detAmbiguous_of_decode_ne _ s hs)⟩
   funext q
-  simp only [history, F2.indicator_apply, h0 q, if_false]
+  simp only [history, F2.indicator_apply, h0 q, ↓reduceIte]
   rfl
 
 end SurfaceComputation
@@ -357,9 +373,8 @@ theorem exists_tie (M : Model P S O) (r : S) (s : S → F2) :
     simp [bit, Finset.sum_pi_single']
   have ht : tape M h s = tape M h' (s + Pi.single r 1) := by
     funext i
-    fin_cases i <;> simp [tape, h, h', History.acc]
-    funext x
-    simp [two_mul]
+    fin_cases i <;> ext x <;>
+      simp [tape, h, h', History.acc, add_assoc, CharTwo.add_self_eq_zero]
   have norm1 : hammingNorm (Pi.single r (1 : F2) : S → F2) = 1 :=
     hammingNorm_single _ (by decide)
   refine ⟨h, h', ht, ?_, ?_, hbit, ?_⟩

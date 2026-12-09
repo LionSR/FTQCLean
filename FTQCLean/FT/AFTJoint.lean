@@ -228,12 +228,12 @@ theorem foldSymp_zero : foldSymp C.σ (0 : Matrix (Fin B × Bool) ι F2) = 0 := 
 
 theorem dataErr_of_lt (e : C.Mech → F2) {n : ℕ} (h : n < C.T + 2) (v : Fin B × Bool) (q : ι) :
     C.sector.dataErr e n v q = e (Sum.inl (⟨n, h⟩, v, q)) :=
-  dif_pos h
+  dite_eq_left h
 
 theorem dataErr_of_not_lt (e : C.Mech → F2) {n : ℕ} (h : ¬ n < C.T + 2) :
     C.sector.dataErr e n = 0 := by
   funext v q
-  exact dif_neg h
+  exact dite_eq_right h
 
 theorem fwdS_slot (e : C.Mech → F2) (n : ℕ) (V : Matrix (Fin B × Bool) ι F2) :
     LOp.fwdS e (C.slot n) (foldSymp C.σ V) = foldSymp C.σ (V + C.sector.dataErr e n) := by
@@ -247,11 +247,13 @@ theorem fwdS_slot (e : C.Mech → F2) (n : ℕ) (V : Matrix (Fin B × Bool) ι F
         C.dataErr_of_lt e h]
     · simp only [foldSymp, blockSymp, GenPauli.toSymp, Finset.sum_apply, Pi.add_apply,
         Matrix.of_apply, Matrix.add_apply, C.dataErr_of_lt e h]
-      simp [GenPauli.toSymp, Pi.single_apply]
+      simp only [Symp.mk_inr, sector_T, GenPauli.X_x, GenPauli.X_z, Pi.smul_apply,
+        Pi.zero_apply, smul_eq_mul, mul_zero, sum_const_zero, add_zero, GenPauli.Z_x,
+        GenPauli.Z_z, Pi.single_apply, Prod.mk.injEq, mul_ite, mul_one, add_right_inj]
       rw [Finset.sum_eq_single (b, C.σ q)]
       · simp [C.hσ]
       · rintro ⟨b', q'⟩ - hne
-        rw [if_neg]
+        rw [ite_eq_right]
         rintro ⟨rfl, rfl⟩
         exact hne (by rw [C.hσ])
       · simp
@@ -303,6 +305,7 @@ theorem form_foldSymp_zCheck (V : Matrix (Fin B × Bool) ι F2) (b : Fin B) (j :
     Symp.form (foldSymp C.σ V) (C.zCheck b j).toSymp = C.sector.syn V (b, false) j := by
   rw [foldSymp, zCheck, form_blockSymp_ofZ, dotProduct_blockVec]
   simp only [SectorCircuit.syn, Matrix.mul_apply, Matrix.transpose_apply, sector_check]
+  rfl
 
 theorem form_foldSymp_xCheck (V : Matrix (Fin B × Bool) ι F2) (b : Fin B) (j : κ) :
     Symp.form (foldSymp C.σ V) (C.xCheck b j).toSymp = C.sector.syn V (b, true) j := by
@@ -346,7 +349,7 @@ theorem lflip_zRound (e : C.Mech → F2) (n : ℕ) (V : Matrix (Fin B × Bool) �
         simp [h]
       · rw [LOp.sum_map_toList_single_apply_of_notMem]
         · simp only [zRoundFlip, Sum.elim_inl]
-          rw [if_neg hm]
+          rw [ite_eq_right hm]
         · intro a _ h'
           simp only [Sum.inl.injEq, Prod.mk.injEq] at h'
           exact hm ⟨h'.1 ▸ rfl, h'.2.1.2.symm⟩
@@ -384,7 +387,7 @@ theorem lflip_xRound (e : C.Mech → F2) (n : ℕ) (V : Matrix (Fin B × Bool) �
         simp [h]
       · rw [LOp.sum_map_toList_single_apply_of_notMem]
         · simp only [xRoundFlip, Sum.elim_inl]
-          rw [if_neg hm]
+          rw [ite_eq_right hm]
         · intro a _ h'
           simp only [Sum.inl.injEq, Prod.mk.injEq] at h'
           exact hm ⟨h'.1 ▸ rfl, h'.2.1.2.symm⟩
@@ -443,7 +446,9 @@ theorem lflip_final (e : C.Mech → F2) (V : Matrix (Fin B × Bool) ι F2) :
     simp only [finalFlip, Sum.elim_inr]
     split_ifs
     · rw [GenPauli.X, foldSymp, form_blockSymp_ofX, dotProduct_single, mul_one]
+      rfl
     · rw [GenPauli.Z, foldSymp, form_blockSymp_ofZ, dotProduct_single, mul_one]
+      rfl
 
 theorem fwdS_stage (e : C.Mech → F2) (n : ℕ) (V : Matrix (Fin B × Bool) ι F2) :
     LOp.fwdS e (C.stage n) (foldSymp C.σ V) =
@@ -564,9 +569,13 @@ theorem rho_physFlip_inr (e : C.Mech → F2) (p : (Fin B × Bool) × ι)
   obtain ⟨⟨b, t⟩, q⟩ := p
   cases t
   · have : C.xMeasBlk b = false := by simpa using hp
-    simp [rho, physFlip, this, LinearMap.coe_mk, AddHom.coe_mk]
+    change (if false = true then C.physFlip e (Sum.inr (b, C.σ q))
+      else C.physFlip e (Sum.inr (b, q))) = _
+    simp [physFlip, this]
   · have : C.xMeasBlk b = true := hp
-    simp [rho, physFlip, this, C.hσ, LinearMap.coe_mk, AddHom.coe_mk]
+    change (if true = true then C.physFlip e (Sum.inr (b, C.σ q))
+      else C.physFlip e (Sum.inr (b, q))) = _
+    simp [physFlip, this, C.hσ]
 
 theorem detLinJ_physFlip (e : C.Mech → F2) :
     C.detLinJ (C.physFlip e) = C.sector.detLin (C.sector.faultFun e) := by
@@ -634,7 +643,7 @@ theorem frameEmbed_slot {n : ℕ} (hn : n ≠ 0) (g : C.sector.Frame → F2) {μ
   split_ifs at h with hn'
   · rcases List.mem_append.1 h with h | h <;> obtain ⟨p, -, hp⟩ := LOp.mem_faults h <;>
       cases hp <;>
-      exact (SectorCircuit.frameEmbed_inl _ _ _).trans (dif_neg fun h => hn h.1)
+      exact (SectorCircuit.frameEmbed_inl _ _ _).trans (dite_eq_right fun h => hn h.1)
   · simp at h
 
 theorem frameEmbed_zRound (n : ℕ) (g : C.sector.Frame → F2) {μ : C.Mech}
@@ -681,6 +690,18 @@ theorem frameEmbed_rest (g : C.sector.Frame → F2) (μ : C.Mech) (E : Pauli (Fi
   · exact C.frameEmbed_slot (by omega) g h
   · obtain ⟨p, -, hp⟩ := LOp.mem_meass h; cases hp
 
+theorem frameEmbed_zero (g : C.sector.Frame → F2) (v : Fin B × Bool) (q : ι) :
+    C.sector.frameEmbed g (Sum.inl ((0 : Fin (C.T + 2)), v, q) : C.Mech) =
+      if h : C.sector.frameBlk v = true then g (⟨v, h⟩, q) else 0 := by
+  rw [SectorCircuit.frameEmbed_inl]
+  simp
+
+theorem dataErr_frameEmbed_zero (g : C.sector.Frame → F2) (v : Fin B × Bool) (q : ι) :
+    C.sector.dataErr (C.sector.frameEmbed g) 0 v q =
+      if h : C.sector.frameBlk v = true then g (⟨v, h⟩, q) else 0 := by
+  rw [C.dataErr_of_lt _ (by omega)]
+  exact C.frameEmbed_zero g v q
+
 /-- **Frame variables are input-stabilizer elements** (Zhou et al., arXiv:2406.17653v2, SI,
 frame variables): the record flips of the frame configuration `g` of the virtual sector are those
 of the `Z`-type operator `frameW g` on `|0…0⟩`, which the Hadamards of the preparation turn into
@@ -694,17 +715,11 @@ theorem lflip_frame (g : C.sector.Frame → F2) :
     funext i
     rcases i with ⟨b, q⟩ | ⟨b, q⟩
     · by_cases hb : C.plusBlk b = true
-      · simp [GenPauli.toSymp, foldSymp, blockSymp, hb, C.dataErr_of_lt, frameW]
-        exact ((SectorCircuit.frameEmbed_inl _ _ _).trans (dif_pos ⟨rfl, hb⟩)).symm
-      · simp [GenPauli.toSymp, foldSymp, blockSymp, hb, C.dataErr_of_lt]
-        exact ((SectorCircuit.frameEmbed_inl _ _ _).trans (dif_neg fun h => hb h.2)).symm
+      · simp [GenPauli.toSymp, foldSymp, blockSymp, hb, C.dataErr_frameEmbed_zero, frameW]
+      · simp [GenPauli.toSymp, foldSymp, blockSymp, hb, C.dataErr_frameEmbed_zero]
     · by_cases hb : C.plusBlk b = true
-      · simp [GenPauli.toSymp, foldSymp, blockSymp, hb, C.dataErr_of_lt]
-        exact ((SectorCircuit.frameEmbed_inl _ _ _).trans
-          (dif_neg fun h => by simp [hb] at h)).symm
-      · simp [GenPauli.toSymp, foldSymp, blockSymp, hb, C.dataErr_of_lt, frameW]
-        exact ((SectorCircuit.frameEmbed_inl _ _ _).trans
-          (dif_pos ⟨rfl, by simpa using hb⟩)).symm
+      · simp [GenPauli.toSymp, foldSymp, blockSymp, hb, C.dataErr_frameEmbed_zero]
+      · simp [GenPauli.toSymp, foldSymp, blockSymp, hb, C.dataErr_frameEmbed_zero, frameW]
   have h0 : C.sector.dataErr (0 : C.Mech → F2) 0 = 0 := CNOTCircuit.dataErr_zero _ 0
   rw [ops_eq]
   conv_lhs => rw [LOp.lflip_append, LOp.lflip_append, lflip_prep, lflip_slot, hs, fwdS_slot,
@@ -756,7 +771,6 @@ theorem isLogical_sector (f : C.Mech → F2)
   rw [hg', outP_mulVec, LOp.push_flipVec, lflip_frame, lflip_ops, outLinJ_physFlip, ← hg,
     SectorCircuit.frameLogical_mulVec]
   simp only [SectorCircuit.recordModel, LinearMap.toMatrix'_mulVec]
-  rfl
 
 /-- **The joint transversal distance property** (Zhou et al., arXiv:2406.17653v2, SI Lemma
 *transversal* and Lemma *trivial_action*, for circuits of transversal `CNOT`, fold `H` and fold
@@ -790,7 +804,7 @@ theorem problem_H_eq :
     mulVec_single_one] at h1
   exact h1
 
-instance : DecidableRel (L.recordModel C.detP hdet C.outP).problem.adjGraph.Adj :=
+noncomputable instance : DecidableRel (L.recordModel C.detP hdet C.outP).problem.adjGraph.Adj :=
   DistProblem.instDecidableRelAdjGraph _
 
 /-- **The degree of the decoding problem of the circuit**: at most `(r + a) · max c (a + 1)` for

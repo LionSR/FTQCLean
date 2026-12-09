@@ -309,9 +309,9 @@ theorem level_eq_cast2 [NeZero L] (a : Fin L ⊕ Fin L) :
     XYZProduct.level a = cast2 L (axisEquiv L a) := by
   have h2 : (2 : ZMod 2) = 0 := by decide
   rcases a with b | c
-  · show (0 : ZMod 2) = cast2 L ((2 * b.val : ℕ) : ZMod (2 * L))
+  · change (0 : ZMod 2) = cast2 L ((2 * b.val : ℕ) : ZMod (2 * L))
     rw [map_natCast]; push_cast; rw [h2, zero_mul]
-  · show (1 : ZMod 2) = cast2 L ((2 * c.val + 1 : ℕ) : ZMod (2 * L))
+  · change (1 : ZMod 2) = cast2 L ((2 * c.val + 1 : ℕ) : ZMod (2 * L))
     rw [map_natCast]; push_cast; rw [h2, zero_mul, zero_add]
 
 /-- Natural numbers that differ by `2L` have the same image in `ℤ_{2L}`. -/

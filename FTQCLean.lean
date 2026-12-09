@@ -84,6 +84,8 @@ import FTQCLean.Codes.HGPGridPPMFaultDistance
 import FTQCLean.Codes.HGPGridPPMFaultDistanceBounds
 import FTQCLean.Codes.HomomorphicMeasurementFaultDistance
 import FTQCLean.Codes.PhantomCodes
+import FTQCLean.Codes.PhantomHilbert
+import FTQCLean.Codes.PhantomPuncturedHypercube
 import FTQCLean.Codes.Quantum.BH49
 import FTQCLean.Codes.Quantum.BH49Enumerator
 import FTQCLean.Codes.Quantum.BinaryHamming
@@ -242,6 +244,7 @@ import FTQCLean.FT.AFTFold
 import FTQCLean.FT.AFTFoldGates
 import FTQCLean.FT.AFTFrame
 import FTQCLean.FT.AFTJoint
+import FTQCLean.FT.AFTJointDet
 import FTQCLean.FT.AFTLabelled
 import FTQCLean.FT.AFTLabelledGates
 import FTQCLean.FT.AFTMeasFlip
@@ -442,6 +445,7 @@ import FTQCLean.FT.Counting.SurfaceComputationPaths
 import FTQCLean.FT.Counting.SurfaceGadgetPaths
 import FTQCLean.FT.Counting.SurfaceSeamThreshold
 import FTQCLean.FT.Counting.SurgeryCNOTGadget
+import FTQCLean.FT.Counting.SurgeryFrameGadgets
 import FTQCLean.FT.Counting.SurgeryFrameSoundness
 import FTQCLean.FT.Counting.Toric4DLocalRule
 import FTQCLean.FT.Counting.ToricCircuitHookThreshold
@@ -555,6 +559,8 @@ import FTQCLean.FT.LatticeSurgery
 import FTQCLean.FT.LatticeSurgeryMergeIsometry
 import FTQCLean.FT.LatticeSurgeryMove
 import FTQCLean.FT.LatticeSurgeryMulti
+import FTQCLean.FT.LatticeSurgeryMultiProtocol
+import FTQCLean.FT.LatticeSurgerySmoothSplit
 import FTQCLean.FT.LatticeSurgeryXX
 import FTQCLean.FT.LatticeSurgeryXXFaults
 import FTQCLean.FT.LitinskiNormalForm
@@ -798,6 +804,8 @@ import FTQCLean.FT.Tower.Hamming.Gadgets
 import FTQCLean.FT.Tower.Hamming.LogicalTower
 import FTQCLean.FT.Tower.Hamming.Q15Code
 import FTQCLean.FT.Tower.Hamming.Q15Decoders
+import FTQCLean.FT.Tower.Hamming.Q15Num
+import FTQCLean.FT.Tower.Hamming.Q15Rules
 import FTQCLean.FT.Tower.Hamming.TableauTower
 import FTQCLean.FT.Tower.Hamming.Tower
 import FTQCLean.FT.Tower.LevelTower

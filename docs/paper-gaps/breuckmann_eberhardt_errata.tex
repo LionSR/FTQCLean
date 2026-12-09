@@ -17,8 +17,8 @@ E4, E5, E7, E9, E10, E11, E12, E13, E18 and E19 are those of the ledger; line nu
 \texttt{main.tex} of the arXiv
 source of version~2. Each deviation is a local fix: the formalized statement is the corrected
 one, and the argument of the review (or of its primary source) proves it. The sections on
-BE-11, BE-14, BE-15, BE-16, BE-17 and BE-19 record scope restrictions as well (BE-13 records a
-completed formalization). The exception is
+BE-11, BE-15, BE-16, BE-17 and BE-19 record scope restrictions as well (BE-13 and BE-14 record
+completed formalizations). The exception is
 E13, a printed claim that is false: it is recorded with a formal counterexample, and the
 formalized statement is the corrected one.
 
@@ -214,25 +214,49 @@ repetition codes with block lengths $n_1, n_2, n_3$, encodes $4\gcd(n_1, n_2, n_
 codes are the cyclic ones, with $n_i$ bits and $n_i$ checks; their XYZ product has
 $4 n_1 n_2 n_3$ qubits, the even sites of the $2n_1 \times 2n_2 \times 2n_3$ torus of
 Bravyi--Leemhuis--Terhal.
-\paragraph{Scope restriction (XYZ products).} Formalized: the construction for three arbitrary
-check matrices, the commutation of the generators, the number of physical qubits, and the
-Chamon code with its $4n_1n_2n_3$ qubits; and the reduction of the count to the relations among
-the generators: for any XYZ product, $k + \#\text{odd cells} = \#\text{even cells} + \dim R$,
-where $R$ is the kernel of $c \mapsto \sum_x c_x\,\mathrm{gen}_x$, and the Chamon code has as many
-generators as qubits, so $k = \dim R$. The value $\dim R = 4\gcd(n_1, n_2, n_3)$ is not
-formalized. It was checked numerically for several triples; the relations are not spanned by
-the functions of the four diagonal coordinates $\pm x_1 \pm x_2 \pm x_3$ and the indicators of
-the four sublattices when the gcd is even, so a uniform proof needs more than these explicit
-relations. Elimination: compute $R$ for cyclic repetition codes, for instance through the
-plane-by-plane description of the relations (in each coordinate plane they satisfy a
-two-dimensional ``diamond'' condition) and a transfer argument along the third axis.
+\paragraph{Formalized (complete).} The construction for three arbitrary check matrices, the
+commutation of the generators, the number of physical qubits, the Chamon code with its
+$4n_1n_2n_3$ qubits, and its number of logical qubits $k = 4\gcd(n_1, n_2, n_3)$ for all
+$n_i \ge 2$, with no further hypothesis. The proof: for any XYZ product,
+$k + \#\text{odd cells} = \#\text{even cells} + \dim R$, where $R$ is the kernel of
+$c \mapsto \sum_x c_x\,\mathrm{gen}_x$, and the Chamon code has as many generators as qubits, so
+$k = \dim R$. The Tanner graph of the cyclic repetition code of length $L$ is the cycle
+$\mathbb{Z}_{2L}$ (bit $b \mapsto 2b$, check $c \mapsto 2c+1$), so $R$ is the space of functions $r$
+on the odd sites of the $2n_1 \times 2n_2 \times 2n_3$ torus with $Xr = Yr = Zr$ at the even sites,
+$X, Y, Z$ the sums over the two neighbours along each axis. Extending by zero, these are the
+solutions of $Xr = Yr = Zr$ on the whole torus supported on the odd sites; the equations at a site
+involve only sites of the other parity, and a translation exchanges the parities, so $\dim R$ is
+half the dimension of all solutions. That dimension is $8\gcd(n_1,n_2,n_3)$, by a transfer
+argument along each axis: over $\mathbb{F}_2$, the solutions on $\mathbb{Z}_{2L}$ of
+$r(j+1) + r(j-1) = \psi\, r(j)$ with values in a $\psi$-invariant subspace $W$ form a space of
+dimension $2\dim(W \cap \ker D_L(\psi))$, where $D_n$ is the Dickson polynomial
+($D_n(x + x^{-1}) = x^n + x^{-n}$, $D_0 = 0$, $D_1 = s$, $D_{n+2} = sD_{n+1} + D_n$): every solution
+satisfies $D_n(\psi)\,r(j) = r(j+n) + r(j-n)$, and on $\mathbb{Z}_{2L}$, $j + L = j - L$.
+Along the first axis $\psi = Y$ on the planar solutions, where $Y = Z$ pointwise; along the
+second $\psi = Z$ with $W = \ker D_{n_1}(Z)$; on $\mathbb{Z}_{2n_3}$, $\ker D_a(Z)$ is the space of
+functions of period $2a$, and two of them meet in the functions of period $2\gcd(n_1, n_2, n_3)$
+(B\'ezout), a space of that dimension. Hence $2 \cdot 2 \cdot 2\gcd = 8\gcd$ solutions and
+$k = 4\gcd$. The argument needs no semisimplicity, so even $\gcd$ is covered; it replaces the
+explicit relations (functions of the four diagonal coordinates and sublattice indicators),
+which do not span $R$ when the $\gcd$ is even.
 \paragraph{Lean.} \leanid{XYZProduct.form_gen}, \leanid{XYZProduct.code},
 \leanid{XYZProduct.hat_code}, \leanid{XYZProduct.card_qubit}, \leanid{XYZProduct.chamon},
 \leanid{XYZProduct.card_qubit_chamon}; \leanid{XYZProduct.genMap},
 \leanid{XYZProduct.range_genMap}, \leanid{XYZProduct.card_check},
 \leanid{XYZProduct.numLogical_code_add_card_check}, \leanid{XYZProduct.card_check_chamon},
 \leanid{XYZProduct.numLogical_chamon_eq_finrank_relations}
-(\texttt{FTQCLean/Stabilizer/XYZProductRelations.lean}).
+(\texttt{FTQCLean/Stabilizer/XYZProductRelations.lean});
+\leanid{CycleTransfer.chebD_apply_of_recurrence}, \leanid{CycleTransfer.finrank_perSol},
+\leanid{CycleTransfer.finrank_perFun}, \leanid{CycleTransfer.ker_chebD_inf_ker_chebD},
+\leanid{CycleTransfer.finrank_torusSol}
+(\texttt{FTQCLean/Stabilizer/ChamonTransfer.lean});
+\leanid{CycleTransfer.axisEquiv}, \leanid{CycleTransfer.finrank_oddSol},
+\leanid{XYZProduct.mem_ker_genMap_iff}, \leanid{XYZProduct.map_ker_genMap},
+\leanid{XYZProduct.numLogical_chamon}
+(\texttt{FTQCLean/Stabilizer/ChamonCount.lean}). The module docstrings of
+\texttt{XYZProduct.lean} and \texttt{XYZProductRelations.lean} still carry the scope-restriction
+marker written before this count was formalized; it is superseded by
+\leanid{XYZProduct.numLogical_chamon}.
 
 \section*{BE-15 and E19: Panteleev--Kalachev codes (\S4.3, L557--563; App.~A.5, L1066--1067)}
 \paragraph{Printed.} The lifted product of the Tanner code of a cyclic $\ell$-lift with ``the

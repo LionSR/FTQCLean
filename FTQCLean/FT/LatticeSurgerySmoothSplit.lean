@@ -190,13 +190,10 @@ theorem zzMerge_eq_encode (m : F2) (α β α' β' : ℂ) :
   simp only [tensorSum_add_left, tensorSum_add_right, tensorSum_smul_left, tensorSum_smul_right,
     Matrix.mulVec_add, Matrix.mulVec_smul, zzMerge_action_on_basis, smoothMergeCoeff]
   rcases F2.eq_zero_or_eq_one m with rfl | rfl
-  · simp only [add_zero, zero_add, F2.add_self, show (0 : F2) ≠ 1 by decide,
-      show (1 : F2) ≠ 0 by decide, ↓reduceIte, smul_zero, smul_smul]
-    abel
-  · simp only [add_zero, zero_add, F2.add_self, show (0 : F2) ≠ 1 by decide,
-      show (1 : F2) ≠ 0 by decide, ↓reduceIte, smul_zero, smul_smul]
-    rw [mul_comm α β', mul_comm β α']
-    abel
+  all_goals
+    simp only [add_zero, zero_add, F2.add_self, show (0 : F2) ≠ 1 by decide,
+      show (1 : F2) ≠ 0 by decide, ↓reduceIte, smul_zero]
+    module
 
 /-- **The probability of the smooth merge outcome**: the squared norm of the post-measurement
 state is `|α α'_M|² + |β α'_{1+M}|²`. -/

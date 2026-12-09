@@ -69,6 +69,45 @@ model of a split.
   readout of the ancilla as planar memories (DKLP Section~8.1--8.2), and the logical errors of the
   two merged patches; witnessed with eight times the uniform bound;
   \leanid{SurfaceComputation.surface_threshold_surgery_full}.
+\item \textbf{The merged-patch memory}
+  (\texttt{FTQCLean/FT/Counting/MergedPatchMemory.lean}). The merged patch is the planar code on
+  a rectangle with $L$ columns between its rough sides and $W$ rows (DKLP Section~3.2). On its
+  spacetime graph (\leanid{RectSpacetime.ends}; $T$ noisy rounds and a perfect one; degree at
+  most six; at most $3TLW$ links) a relatively closed set crossing the first column an odd number
+  of times has at least $L$ links (\leanid{RectSpacetime.card_le_of_crossing}). For $d\le L$,
+  $LW\le 2d^2$, $T\le d$ (the $d\times 2d$ patch in either orientation; at most $6d^3$ links) the
+  failure of minimum-weight decoding is witnessed with $\mathrm{uniformBound}(c,\Delta,p,d)$ for
+  $\Delta\ge2$, $c\ge12$ (\leanid{SurfaceComputation.IsMergedPatchMemory.witnessed}). The link
+  budget of a decoding-graph gadget is now a parameter:
+  \leanid{SurfaceComputation.ScaledDecodingGadget} with $B d^3$ links is witnessed for $c\ge 3B$,
+  the old statement ($B=3$, $c\ge9$) is a corollary
+  (\leanid{SurfaceComputation.DecodingGadget.witnessed_of_scaled}), and the merged patch is a
+  scaled gadget with $B=6$. \leanid{SurfaceComputation.IsMergedSurgeryCNOT} replaces the two
+  memory hypotheses of \leanid{SurfaceComputation.IsFullSurgeryCNOT} by structural data and
+  implies it; \leanid{SurfaceComputation.surface_threshold_surgery_merged} is the threshold
+  theorem with no merged-patch memory hypothesis.
+\item \textbf{Pauli-frame form of memory, preparation and readout}
+  (\texttt{FTQCLean/FT/Counting/SurgeryFrameGadgets.lean}). On any logical block, a residual
+  $\bar X^{a}\bar Z^{b}S$ with $S$ in the stabilizer acts on the code space as
+  $\bar X^{a}\bar Z^{b}$ (\leanid{SurfaceComputation.SurgeryFrame.idle_decoded}); a prepared
+  $|\bar0\rangle$ becomes $\bar X^{a}|\bar0\rangle$, a prepared $|\bar+\rangle$ becomes
+  $\pm\bar Z^{b}|\bar+\rangle$ (\leanid{SurfaceComputation.SurgeryFrame.prepZ_decoded},
+  \leanid{SurfaceComputation.SurgeryFrame.prepX_decoded}); a $\bar Z$ (resp.\ $\bar X$) readout of
+  a state carrying the frame $(x,z)$ gives the ideal outcome plus $x$ (resp.\ $z$)
+  (\leanid{SurfaceComputation.SurgeryFrame.readZ_decoded},
+  \leanid{SurfaceComputation.SurgeryFrame.readX_decoded}).
+\item \textbf{The two smooth-merge models compared}
+  (\texttt{FTQCLean/FT/Counting/MergeZZRelation.lean}). The links of the seam readout graph embed
+  into the detector slots (\leanid{LatticeSurgery.SmoothSeam.slotEmb}); histories are transported
+  both ways with the same records and costs (\leanid{LatticeSurgery.SmoothSeam.tape_toDetector},
+  \leanid{LatticeSurgery.SmoothSeam.cost_toDetector}). The event both Peierls arguments bound,
+  ``the record has an explanation of no larger cost with the other parity'', is the same in the
+  two models (\leanid{LatticeSurgery.SmoothSeam.detAmbiguous_toDetector_iff}); a failure of
+  \leanid{SurfaceComputation.IsMergeZZPath} implies it in the detector model
+  (\leanid{SurfaceComputation.IsMergeZZPath.exists_detAmbiguous}), and a failure of
+  \leanid{SurfaceComputation.IsMergeZZ} with the selector \texttt{raw} and no terminal flip
+  implies it in the seam readout model
+  (\leanid{SurfaceComputation.seamAmbiguous_of_mergeZZFails}).
 \end{itemize}
 
 \section{The deviation}
@@ -79,33 +118,38 @@ A scope restriction, not an error of the source.
 \item A seam gadget fails only through a wrong seam parity (merge: the announced eigenvalue;
   split: the frame bit of the outgoing patches). The preparation and readout of the CNOT ancilla
   are planar memory gadgets (the preparation's last round taken perfect, by the convention of
-  item~1). The logical errors of a merged patch during its rounds enter
-  \leanid{SurfaceComputation.IsFullSurgeryCNOT} as gadgets \emph{witnessed by hypothesis}: the
-  merged patch is a $d\times 2d$ rectangle with about $6d^3$ spacetime links, beyond the $3d^3$ of
-  a decoding-graph gadget, and its logical observable (the inherited logical string) is not the
-  seam parity whose distance the seam models prove.
+  item~1). The logical errors of a merged patch during its rounds are now structural
+  (\leanid{SurfaceComputation.IsMergedPatchMemory}), but the merged patch's decoding graph is
+  defined from the geometry of the rectangular planar code (as for the square patch), not derived
+  from the seam readout models, and its boundary rounds are taken perfect.
 \item Soundness is derived only for the Pauli-frame class. In that class the form ``ideal
   operation followed by a logical Pauli determined by the discrepancy bits'' is derived for the
-  merges and the ancilla readout of the CNOT, and is part of the definition for memory rounds,
-  preparations, readouts and the split frame bits (the injection chosen for a split bit is the
-  logical string named above; soundness holds for every injection vanishing at zero).
-  For computations with magic states the field \texttt{sound} and the factory hypothesis
-  \texttt{IsFactorySlot} remain.
-\item The library's earlier smooth merge \leanid{SurfaceComputation.IsMergeZZ} is not
-  identified with \leanid{SurfaceComputation.IsMergeZZPath}, and neither implies the other in
-  Lean: the first is the detector model of the seam (fault locations \texttt{Slot m T}, failure
-  ``some attainable seam word is decoded with the wrong incoming parity'', a cluster bound with
-  $\Delta\ge10$), the second the seam readout model (links of the spacetime graph, failure of the
-  minimum-cost decoder on the actual history, a path bound with $\Delta\ge2$). Relating them
-  needs a map between the fault locations of the two models carrying histories to histories with
-  the same record, which is not constructed.
+  merges and the ancilla readout of the CNOT, and for memory rounds, preparations and readouts
+  on any logical block; it is part of the definition only for the split frame bits (the
+  injection chosen for a split bit is the logical string named above), because the library
+  states the split only as an exact code deformation of stabilizer groups. Soundness holds for
+  every injection vanishing at zero. For computations with magic states the field
+  \texttt{sound} and the factory hypothesis \texttt{IsFactorySlot} remain.
+\item The library's earlier smooth merge \leanid{SurfaceComputation.IsMergeZZ} (detector model,
+  slots \texttt{Slot m T}, failure ``some attainable seam word is decoded with the wrong
+  parity'', a cluster bound with $\Delta\ge10$) and \leanid{SurfaceComputation.IsMergeZZPath}
+  (seam readout model, links, failure of the minimum-cost decoder on the actual history, a path
+  bound with $\Delta\ge2$) are related through the common ambiguity event (item above), but
+  neither failure event implies the other. Example
+  (\leanid{LatticeSurgery.SeamReadout.exists_tie}): with two rounds, flipping one seam report in
+  round~$0$ with seam word $s$, or in round~$1$ with seam word $s+e_r$, gives the same record,
+  cost one each, and opposite parities. A minimum-cost decoder fails on exactly one of the two
+  histories, and which one is its choice among equal-cost explanations; the two models make that
+  choice independently (\texttt{Classical.choose} and \texttt{argminOn}), so on such a record the
+  failure of one decoder is not determined by the other's. The comparison uses the selector
+  \texttt{raw}; the selector \texttt{detector} is not compared, and the detector model's
+  terminal flips (after the split) have no counterpart in the seam readout model.
 \end{enumerate}
 
 \section{Elimination plan}
-Prove a distance statement for the inherited logical string on the seam decoding graph of a
-merge followed by its split (perfect reference rounds at both ends), which turns the merged-patch
-memory hypothesis of \leanid{SurfaceComputation.IsFullSurgeryCNOT} into a structural gadget;
-derive the frame injections of memory, preparation and split from their exact code-deformation
-statements; construct the map between the two smooth-merge fault models.
+Derive the merged patch's decoding graph from the seam readout model of a merge followed by its
+split (perfect reference rounds at both ends) and prove that it is the rectangle of
+\leanid{RectSpacetime.ends}; derive the frame injection of the split bits from a decoded-outcome
+form of the split; compare the selector \texttt{detector} of the detector model.
 
 \end{document}
