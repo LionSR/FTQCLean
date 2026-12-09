@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CSSGateTower
+import FTQCLean.FT.ConstantOverheadCircuitBoth
 import FTQCLean.FT.Tower.Register.Circuit
 import FTQCLean.FT.Tower.Post.SelLevelSite
 
@@ -76,7 +77,7 @@ open Finset Matrix
 
 namespace ConstantOverheadJointNoise
 
-open ConstantOverheadCircuit SmallSetFlip CircuitMemory FTQCLean.Tower
+open ConstantOverheadCircuit ConstantOverheadCircuitBoth SmallSetFlip CircuitMemory FTQCLean.Tower
 
 /-! ## Bounded spreading on a sum of location types -/
 
@@ -344,252 +345,471 @@ theorem isLocalStochasticSet_pathAt [Fintype α] [DecidableEq α] [Fintype V] {p
 
 end Stages
 
-/-! ## The memory bits -/
+/-! ## The memory bits of both sectors -/
 
 section Memory
 
-variable {Q C : Type*} [Fintype Q] [Fintype C] [DecidableEq Q] [DecidableEq C] {S T N : ℕ}
-  {Out : Type} {Y : Fin N → Circ Out}
+variable {Q CX CZ : Type*} [Fintype Q] [Fintype CX] [Fintype CZ] [DecidableEq Q]
+  [DecidableEq CX] [DecidableEq CZ] {S T N : ℕ} {Out : Type} {Y : Fin N → Circ Out}
 
-/-- The spacetime bits of stage `k` of the memory: the bits flipped by the faulty extraction
-locations of the fault path with the adversary's bits. -/
-noncomputable def jointBits (H : Matrix C Q F2) (τ : C → Q → Fin S) (k : ℕ)
-    (ω : JointSample Y (Σ _ : Fin N, ExtLoc Q C S T)) : Finset (Bit Q C T) :=
-  stageBitsAt (stageBits H τ ω.1.1.toLeft ω.1.2.1) k
+/-- The spacetime bits of stage `k` of the memory on both sectors: the bits of the `X`-error
+sector (checks `HZ`) and of the `Z`-error sector (checks `HX`) flipped by the faulty locations of
+the interleaved extraction circuit with the adversary's Pauli faults, side by side as bits of the
+direct sum (`CircuitMemory.sumBits`). -/
+noncomputable def jointBits (HX : Matrix CX Q F2) (τX : CX → Q → Fin S) (HZ : Matrix CZ Q F2)
+    (τZ : CZ → Q → Fin S) (k : ℕ)
+    (ω : JointSample Y (Σ _ : Fin N, BothLoc Q CX CZ S T) (F2 × F2)) :
+    Finset (Bit (Q ⊕ Q) (CZ ⊕ CX) T) :=
+  sumBits (stageBitsAt (xStageBits HX τX HZ τZ ω.1.1.toLeft ω.1.2.1) k)
+    (stageBitsAt (zStageBits HX τX HZ τZ ω.1.1.toLeft ω.1.2.1) k)
 
-/-- The memory bits of every stage are local stochastic under the joint weight when the bits
-flipped on all stages are under the induced law. -/
-theorem isLocalStochasticSet_jointBits (H : Matrix C Q F2) (τ : C → Q → Fin S)
-    {w : Finset (JointLoc Y (Σ _ : Fin N, ExtLoc Q C S T)) → ℝ}
-    {κ : Finset (JointLoc Y (Σ _ : Fin N, ExtLoc Q C S T)) →
-      ((Σ _ : Fin N, ExtLoc Q C S T) → F2) × TowerChoice Y → ℝ} {r : ℝ}
-    (hLS : IsLocalStochastic (inducedWeight w κ fun Ψ x => stageBits H τ Ψ.toLeft x.1)
-      fun _ => r) (hr0 : 0 ≤ r) (k : ℕ) :
-    IsLocalStochasticSet (jointWeight w κ) (jointBits H τ k) r := by
-  have h1 := isLocalStochasticSet_stageBitsAt hLS hr0 k
-  have h2 := isLocalStochasticSet_comp_inducedWeight h1
-  have h3 := IsLocalStochasticSet.jointWeight_of_pair h2
-  exact h3
+/-- **The memory bits of both sectors are local stochastic under the joint weight**: if the
+bits of each sector flipped on all stages are local stochastic of rate `ρ` under the induced law,
+the bits of stage `k` of the direct sum are local stochastic of rate `√ρ + √ρ`. -/
+theorem isLocalStochasticSet_jointBits (HX : Matrix CX Q F2) (τX : CX → Q → Fin S)
+    (HZ : Matrix CZ Q F2) (τZ : CZ → Q → Fin S)
+    {w : Finset (JointLoc Y (Σ _ : Fin N, BothLoc Q CX CZ S T)) → ℝ} {π : _ → ℝ}
+    (hw : IsLocalStochastic w π)
+    {κ : Finset (JointLoc Y (Σ _ : Fin N, BothLoc Q CX CZ S T)) →
+      ((Σ _ : Fin N, BothLoc Q CX CZ S T) → F2 × F2) × TowerChoice Y → ℝ}
+    (hκ0 : ∀ Ψ x, 0 ≤ κ Ψ x) {ρ : ℝ}
+    (hX : IsLocalStochastic (inducedWeight w κ fun Ψ x => xStageBits HX τX HZ τZ Ψ.toLeft x.1)
+      fun _ => ρ)
+    (hZ : IsLocalStochastic (inducedWeight w κ fun Ψ x => zStageBits HX τX HZ τZ Ψ.toLeft x.1)
+      fun _ => ρ) (hρ0 : 0 ≤ ρ) (k : ℕ) :
+    IsLocalStochasticSet (jointWeight w κ) (jointBits HX τX HZ τZ k)
+      (Real.sqrt ρ + Real.sqrt ρ) :=
+  (IsLocalStochasticSet.jointWeight_of_pair
+    (isLocalStochasticSet_pair_stageBitsAt hX hρ0 k)).sumBits (jointWeight_nonneg hw hκ0)
+    hρ0 hρ0
+    (IsLocalStochasticSet.jointWeight_of_pair (isLocalStochasticSet_pair_stageBitsAt hZ hρ0 k))
 
 /-- **The final readout on the joint sample** (Gottesman `1310.2984v3`, Section 6: the block is
 finally measured transversally and the outcomes are decoded classically): the ideal final string
 `final` and the logical readout `logical` are data; the readout flips are the readout bits of the
-last of the `N` stages, as for the measurements of a teleported gate (`GateChain.stageGate`), so
-they come from the same noise law as the rest of the protocol. -/
-noncomputable def jointReadout {K : Type*} (H : Matrix C Q F2) (τ : C → Q → Fin S)
-    (final : JointSample Y (Σ _ : Fin N, ExtLoc Q C S T) → Q → F2)
-    (logical : (Q → F2) →ₗ[F2] (K → F2)) :
-    GateChain.Readout (JointSample Y (Σ _ : Fin N, ExtLoc Q C S T)) Q K where
+last of the `N` stages in both sectors, as for the measurements of a teleported gate
+(`GateChain.stageGate`), so they come from the same noise law as the rest of the protocol. -/
+noncomputable def jointReadout {K : Type*} (HX : Matrix CX Q F2) (τX : CX → Q → Fin S)
+    (HZ : Matrix CZ Q F2) (τZ : CZ → Q → Fin S)
+    (final : JointSample Y (Σ _ : Fin N, BothLoc Q CX CZ S T) (F2 × F2) → Symp Q F2)
+    (logical : Symp Q F2 →ₗ[F2] (K → F2)) :
+    GateChain.Readout (JointSample Y (Σ _ : Fin N, BothLoc Q CX CZ S T) (F2 × F2)) (Q ⊕ Q) K where
   final := final
   logical := logical
-  flip ω := readFlip (jointBits H τ (N - 1) ω)
-  flipReg ω := readSet (jointBits H τ (N - 1) ω)
+  flip ω := readFlip (jointBits HX τX HZ τZ (N - 1) ω)
+  flipReg ω := readSet (jointBits HX τX HZ τZ (N - 1) ω)
 
 end Memory
 
 end ConstantOverheadJointNoise
 
+/-! ## The threshold of both sectors of a quantum expander code -/
+
+section Threshold
+
+open CircuitMemory ConstantOverheadCircuit ConstantOverheadCircuitBoth
+
+/-- The degree bound of the adjacency graph of both sectors of `hgp H₁ H₂`, for the expansion
+parameters `(Δ₁, Δ₂)` of `(H₁, H₂)` and `(Δ₂', Δ₁')` of `(H₂, H₁)`: the larger of the degree
+bounds of the two sectors (`CircuitMemory.IsSSFSector.sum`). -/
+abbrev hgpSympDeg (Δ₁ Δ₂ Δ₁' Δ₂' : ℕ) : ℕ := max (hgpDeg Δ₂' Δ₁' Δ₂ Δ₁) (hgpDeg Δ₁ Δ₂ Δ₁' Δ₂')
+
+/-- The density parameter `1 + M Δ` of both sectors of `hgp H₁ H₂`. -/
+abbrev hgpSympDensity (Δ₁ Δ₂ Δ₁' Δ₂' : ℕ) : ℕ :=
+  1 + max (Δ₂' + Δ₁') (Δ₁ + Δ₂) * max (max Δ₂' Δ₁') (max Δ₁ Δ₂)
+
+/-- The weight bound `V'` of both sectors of `hgp H₁ H₂`. -/
+abbrev hgpSympWidth (Δ₁ Δ₂ Δ₁' Δ₂' : ℕ) : ℕ :=
+  max (max (max Δ₂' Δ₁') (Δ₂ + Δ₁)) (max (max Δ₁ Δ₂) (Δ₁' + Δ₂'))
+
+/-- The admissible rate of the spacetime bits of both sectors of `hgp H₁ H₂` with cluster
+radius `d`. -/
+noncomputable def hgpSympBitRate (Δ₁ Δ₂ Δ₁' Δ₂' d : ℕ) : ℝ :=
+  memBitRate (hgpSympDeg Δ₁ Δ₂ Δ₁' Δ₂') (hgpSympDensity Δ₁ Δ₂ Δ₁' Δ₂')
+    ⌈(d : ℝ) * d * (Real.exp 1 * (hgpSympDeg Δ₁ Δ₂ Δ₁' Δ₂' : ℕ)) ^ d⌉₊
+    (hgpSympWidth Δ₁ Δ₂ Δ₁' Δ₂')
+
+/-- **The circuit threshold of both sectors of a quantum expander code** with cluster radius `d`
+and an interleaved extraction schedule of depth `L`. The bits of the direct sum are local
+stochastic of rate `√ρ + √ρ` when those of each sector are of rate `ρ`, so each sector is run at
+`ρ = (r / 2)²` for the admissible rate `r = hgpSympBitRate`; a fault of the `X`-error sector
+flips at most `(Δ₁' + Δ₂' + 1)(max(Δ₂', Δ₁') + 1)` of its bits and every bit is flipped by at
+most `bothK (Δ₂ + Δ₁) (max(Δ₁, Δ₂)) L` locations, and symmetrically for the `Z`-error sector. -/
+noncomputable def hgpSympThreshold (Δ₁ Δ₂ Δ₁' Δ₂' d L : ℕ) : ℝ :=
+  min (((hgpSympBitRate Δ₁ Δ₂ Δ₁' Δ₂' d / 2) ^ 2) ^ ((Δ₁' + Δ₂' + 1) * (max Δ₂' Δ₁' + 1)) /
+      bothK (Δ₂ + Δ₁) (max Δ₁ Δ₂) L)
+    (((hgpSympBitRate Δ₁ Δ₂ Δ₁' Δ₂' d / 2) ^ 2) ^ ((Δ₂ + Δ₁ + 1) * (max Δ₁ Δ₂ + 1)) /
+      bothK (Δ₁' + Δ₂') (max Δ₂' Δ₁') L)
+
+theorem one_le_hgpSympDeg {Δ₁ Δ₂ Δ₁' Δ₂' : ℕ} (hΔ : 1 ≤ Δ₁) (hΔ' : 1 ≤ Δ₁') :
+    1 ≤ hgpSympDeg Δ₁ Δ₂ Δ₁' Δ₂' :=
+  le_max_of_le_right (one_le_hgpDeg hΔ hΔ')
+
+/-- The threshold of both sectors is positive. -/
+theorem hgpSympThreshold_pos {Δ₁ Δ₂ Δ₁' Δ₂' : ℕ} (hΔ : 1 ≤ Δ₁) (hΔ' : 1 ≤ Δ₁') (d L : ℕ) :
+    0 < hgpSympThreshold Δ₁ Δ₂ Δ₁' Δ₂' d L := by
+  have h := memResRate_pos (one_le_hgpSympDeg (Δ₂ := Δ₂) (Δ₂' := Δ₂') hΔ hΔ')
+    (hgpSympDensity Δ₁ Δ₂ Δ₁' Δ₂')
+  have hr : 0 < hgpSympBitRate Δ₁ Δ₂ Δ₁' Δ₂' d := by
+    unfold hgpSympBitRate memBitRate memS' memS
+    positivity
+  unfold hgpSympThreshold bothK
+  exact lt_min (by positivity) (by positivity)
+
+end Threshold
+
 namespace CSSCode
 
-open CircuitMemory SmallSetFlip ConstantOverheadCircuit ComposableFT FTQCLean.Tower
-  FTQCLean.Tower.Steane ConstantOverheadJointNoise
+open CircuitMemory SmallSetFlip ConstantOverheadCircuit ConstantOverheadCircuitBoth ComposableFT
+  FTQCLean.Tower FTQCLean.Tower.Steane ConstantOverheadJointNoise
+
+/-- The Steane unencoding towers of the ancilla preparations `X k`, at the level `n k` at stage
+`k`. -/
+noncomputable abbrev steaneAncTower {Q : Type} (X : ℕ → OutCirc Unit (Q ⊕ Q)) (n : ℕ → ℕ) :
+    ℕ → Circ Unit :=
+  fun k => (steaneUnenc.lev (X k) (n k)).circ
 
 variable {r₁ n₁ r₂ n₂ : Type} [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂]
   [DecidableEq r₁] [DecidableEq n₁] [DecidableEq r₂] [DecidableEq n₂]
 
-/-- The Steane unencoding towers of the ancillas `cssGate (hgpHX H₁ H₂) C_Z (Lc k)` of
-`hgp H₁ H₂`, at the level `n k` at stage `k`. -/
-noncomputable abbrev hgpGateTower (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2)
-    (Lc : ℕ → ((n₁ × n₂) ⊕ (r₁ × r₂) → F2) →ₗ[F2] ((n₁ × n₂) ⊕ (r₁ × r₂) → F2))
-    (n : ℕ → ℕ) : ℕ → Circ Unit :=
-  fun k => (steaneUnenc.lev (cssGate (hgpHX H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z (Lc k)) (n k)).circ
-
 open Classical in
-/-- **The run of the chain of memory and teleported-gate stages on a quantum expander code, under
-one local stochastic noise law on all locations, in total variation** (Gottesman `1310.2984v3`,
-Main Theorem, lines 139–154: one adversarial local stochastic noise model on the whole
-simulating circuit; Sections 5 to 7, the ancillas of Section 6, lines 441–502; FGL
-`1808.03821`, Lemma 5, §4, Theorem 2 and the proof of Theorem 1). Let `hgp H₁ H₂` be a quantum
-expander code (`IsLTZExpanding`, rows of `H₁` of weight at most `w₁ ≥ 1`, columns of `H₂` of
-weight at most `w₂`), `1 ≤ d ≤ min(m₁, m₂) + 1`, `D = hgpDeg Δ₁ Δ₂ w₁ w₂`,
-`k₀ = 1 + (Δ₁ + Δ₂) max(Δ₁, Δ₂)`. The protocol has `N` stages of `T` rounds of the bit-flip
-extraction circuit of the `X`-checks (schedule `τ` of depth `L`), from a perfect block; every
-stage `k ∈ gate`, `k < N`, is followed by a teleported gate whose Pauli-frame correction is the
-linear map `Lc k`, preserving `C_Z`, and whose ancilla is prepared by
-`cssGate (hgpHX H₁ H₂) C_Z (Lc k)` and unencoded at level `n k` of the Steane tower; after the
-`N` stages the block is read out transversally (`jointReadout`: an ideal final string `final` of
-zero syndrome, a logical readout `logical` vanishing on `C_Z`, flips the readout bits of the last
-stage). The locations are the extraction locations of all stages and the locations of all towers
+/-- **The run of the chain of memory and teleported-gate stages on both sectors of a quantum
+expander code, under one local stochastic noise law on all locations, in total variation**
+(Gottesman `1310.2984v3`, Main Theorem, lines 139–154: one adversarial local stochastic noise
+model on the whole simulating circuit; Sections 5 to 7, the gates by teleportation of Section 6,
+lines 441–502; FGL `1808.03821`, Lemma 5, §4, Theorem 2 and the proof of Theorem 1). Let
+`hgp H₁ H₂` be a quantum expander code in both orderings of the factors
+(`IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ₁ δ₂` for the `Z`-errors and
+`IsLTZExpanding H₂ H₁ Δ₂' Δ₁' m₂' m₁' δ₂' δ₁'` for the `X`-errors), and
+`1 ≤ d ≤ min(m₁, m₂) + 1`, `d ≤ min(m₂', m₁') + 1`. The protocol has `N` stages of `T` rounds of
+the interleaved extraction circuit of the `X`- and `Z`-checks (schedules `τX`, `τZ` of depth
+`L`), from a perfect block; every stage `k ∈ gate`, `k < N`, is followed by a teleported gate
+whose Pauli-frame correction is any linear map `Λ k` of Pauli errors preserving the stabilizers
+(it may mix the `X` and `Z` parts), and whose ancilla pair is prepared by a circuit `X k` and
+unencoded at level `n k` of the Steane tower; after the `N` stages the block is read out
+(`jointReadout`: an ideal final Pauli frame `final` of zero syndrome, a logical readout
+`logical` vanishing on the stabilizers, flips the readout bits of the last stage). The
+locations are the extraction locations of all stages and the locations of all towers
 (`JointLoc`); the fault path has one law `w`, local stochastic of rate `p` on all of them; the
-adversary chooses, with any conditional law `κ` given the fault path, a bit at every extraction
-location and a Pauli operator on the qubits of every tower location, which act at the faulty
-locations; the ideal records of the towers are independent of the rest (`jointWeight`). If
-`0 ≤ p ≤ hgpMemoryThreshold`, `levelRatio 1 p ≤ 1/2` and `40 p ≤ memResRate D k₀`, and the ideal
-gate outcomes have zero syndrome, then the law of the logical outcome of the run
+adversary chooses, with any conditional law `κ` given the fault path, a Pauli fault at every
+location, acting at the faulty ones; the ideal records of the towers are independent of the rest
+(`jointWeight`). If every preparation is well formed, acts on every output qubit and measures
+none, every `Z`-type input error of `X k` propagates into the joint graph subspace of `Λ k`
+(`h0`), `0 ≤ p ≤ hgpSympThreshold`, `levelRatio 1 p ≤ 1/2`, `√(40 p) ≤ memResRate D k₀` and the
+ideal gate outcomes have zero syndrome, then the law of the logical outcome of the run
 (`GateChain.outcome`) is within total variation
-`∑_{k < N} (T ε + [k ∈ gate] (|cssGate (Lc k)| p · levelRatio 1 p ^ (2 ^ n k - 1) + ε)) + ε` of
-the law of the logical readout of the ideal final string,
-`ε = |Q| / (e D) · (1/2)^d / (1 - 1/2)` for the `|Q|` qubits of a block. No hypothesis on the
-towers, on the ancillas or on the readout flips remains: the faults, records and fault paths of
-the towers are read off the sample (`faultAt`, `recAt`, `pathAt`) and the readout flips are bits
-of the sample.
+`∑_{k < N} (T ε + [k ∈ gate] (|X k| p · levelRatio 1 p ^ (2 ^ n k - 1) + ε)) + ε` of the law of
+the logical readout of the ideal final frame, `ε = 2 |Q| / (e D) · (1/2)^d / (1 - 1/2)` for the
+`2 |Q|` Pauli coordinates of a block, with `D` and `k₀` those of the direct sum of the two
+sectors. No hypothesis on the tower faults or on the readout flips remains.
 
-The proof is `IsSSFSector.gateChain_outcome_tv_le` with the ancilla qualities of
-`GateChain.ancillaQuality_of_steaneTower` for the preparations `cssGate` (circuit hypotheses
-`cssState_wellFormed`, `cssState_out_mem`, `cssState_not_isMeas`, `h0` from `cssGate_h0`).
+The proof is `IsSSFSector.gateChain_outcome_tv_le` for the direct sum of the two sectors
+(`IsSSFSector.sum` of `isSSFSector_hgpX` and `isSSFSector_hgpZ`) with the ancilla qualities of
+`GateChain.ancillaQuality_of_steaneTower`.
 
-**Scope restriction (one sector; frame level; fresh block; Pauli tower faults; radius-dependent
-threshold):** see the module docstring. -/
-theorem hgp_cssGateChain_outcome_tv_le_of_jointNoise {H₁ : Matrix r₁ n₁ F2}
-    {H₂ : Matrix r₂ n₂ F2} {Δ₁ Δ₂ m₁ m₂ : ℕ} {δ₁ δ₂ : ℝ}
-    (hL : IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ₁ δ₂) {w₁ w₂ : ℕ}
-    (hw₁ : H₁.RowWeightLe w₁) (hw₂ : H₂.ColWeightLe w₂) (hw₁0 : 1 ≤ w₁) {d : ℕ} (hd1 : 1 ≤ d)
-    (hdm : d ≤ min m₁ m₂ + 1) {L T N : ℕ} (τ : r₁ × n₂ → (n₁ × n₂) ⊕ (r₁ × r₂) → Fin L)
-    (Lc : ℕ → ((n₁ × n₂) ⊕ (r₁ × r₂) → F2) →ₗ[F2] ((n₁ × n₂) ⊕ (r₁ × r₂) → F2))
-    (n : ℕ → ℕ)
-    {w : Finset (JointLoc (towersUpTo (hgpGateTower H₁ H₂ Lc n) N)
-      (Σ _ : Fin N, ExtLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) L T)) → ℝ} {p : ℝ}
+**Scope restriction (two sectors by a joint decoder; frame level; fresh block; Pauli tower
+faults; radius-dependent threshold):** see the module docstring. -/
+theorem hgp_sympGateChain_outcome_tv_le_of_jointNoise {H₁ : Matrix r₁ n₁ F2}
+    {H₂ : Matrix r₂ n₂ F2} {Δ₁ Δ₂ m₁ m₂ Δ₁' Δ₂' m₁' m₂' : ℕ} {δ₁ δ₂ δ₁' δ₂' : ℝ}
+    (hZ : IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ₁ δ₂)
+    (hX' : IsLTZExpanding H₂ H₁ Δ₂' Δ₁' m₂' m₁' δ₂' δ₁') {d : ℕ} (hd1 : 1 ≤ d)
+    (hdZ : d ≤ min m₁ m₂ + 1) (hdX : d ≤ min m₂' m₁' + 1) {L T N : ℕ}
+    (τX : r₁ × n₂ → (n₁ × n₂) ⊕ (r₁ × r₂) → Fin L)
+    (τZ : n₁ × r₂ → (n₁ × n₂) ⊕ (r₁ × r₂) → Fin L)
+    (Λ : ℕ → Symp ((n₁ × n₂) ⊕ (r₁ × r₂)) F2 →ₗ[F2] Symp ((n₁ × n₂) ⊕ (r₁ × r₂)) F2)
+    (X : ℕ → OutCirc Unit (((n₁ × n₂) ⊕ (r₁ × r₂)) ⊕ ((n₁ × n₂) ⊕ (r₁ × r₂)))) (n : ℕ → ℕ)
+    {w : Finset (JointLoc (towersUpTo (steaneAncTower X n) N)
+      (Σ _ : Fin N, BothLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) (n₁ × r₂) L T)) → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w fun _ => p)
-    {κ : Finset (JointLoc (towersUpTo (hgpGateTower H₁ H₂ Lc n) N)
-        (Σ _ : Fin N, ExtLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) L T)) →
-      ((Σ _ : Fin N, ExtLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) L T) → F2) ×
-        TowerChoice (towersUpTo (hgpGateTower H₁ H₂ Lc n) N) → ℝ}
+    {κ : Finset (JointLoc (towersUpTo (steaneAncTower X n) N)
+        (Σ _ : Fin N, BothLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) (n₁ × r₂) L T)) →
+      ((Σ _ : Fin N, BothLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) (n₁ × r₂) L T) → F2 × F2) ×
+        TowerChoice (towersUpTo (steaneAncTower X n) N) → ℝ}
     (hκ0 : ∀ Ψ x, 0 ≤ κ Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ Ψ x = 1) (hp0 : 0 ≤ p)
-    (hp : p ≤ hgpMemoryThreshold Δ₁ Δ₂ w₁ w₂ d L) (hc : steane.levelRatio 1 p ≤ 1 / 2)
-    (hb : 40 * p ≤ memResRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂))
+    (hp : p ≤ hgpSympThreshold Δ₁ Δ₂ Δ₁' Δ₂' d L) (hc : steane.levelRatio 1 p ≤ 1 / 2)
+    (hb : Real.sqrt (40 * p) ≤
+      memResRate (hgpSympDeg Δ₁ Δ₂ Δ₁' Δ₂') (hgpSympDensity Δ₁ Δ₂ Δ₁' Δ₂'))
     (gate : Finset ℕ)
-    (hLc : ∀ k ∈ gate, ∀ s ∈ (CSSCode.hgp H₁ H₂).C_Z, Lc k s ∈ (CSSCode.hgp H₁ H₂).C_Z)
-    (idealOut : ℕ → JointSample (towersUpTo (hgpGateTower H₁ H₂ Lc n) N)
-      (Σ _ : Fin N, ExtLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) L T) → (n₁ × n₂) ⊕ (r₁ × r₂) → F2)
-    (hideal : ∀ k ω, hgpHX H₁ H₂ *ᵥ idealOut k ω = 0) {K : Type*} [Fintype K] [DecidableEq K]
-    (final : JointSample (towersUpTo (hgpGateTower H₁ H₂ Lc n) N)
-      (Σ _ : Fin N, ExtLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) L T) → (n₁ × n₂) ⊕ (r₁ × r₂) → F2)
-    (logical : ((n₁ × n₂) ⊕ (r₁ × r₂) → F2) →ₗ[F2] (K → F2))
-    (hℓ : ∀ s ∈ (CSSCode.hgp H₁ H₂).C_Z, logical s = 0)
-    (hfin : ∀ ω, hgpHX H₁ H₂ *ᵥ final ω = 0) :
-    tvDist (fun x ↦ ∑ ω with (cssGateChain (hgpHX H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z Lc
-          (fun ω k ↦ jointBits (hgpHX H₁ H₂) τ k ω) gate idealOut (fun _ ↦ 0) (fun _ ↦ ∅) n
-          (pathAt (hgpGateTower H₁ H₂ Lc n)) (faultAt (hgpGateTower H₁ H₂ Lc n))
-          (recAt (hgpGateTower H₁ H₂ Lc n))).outcome (hgpHX H₁ H₂) (hgpFlips H₁ H₂)
-          (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d
-          (jointReadout (hgpHX H₁ H₂) τ final logical) N ω = x, jointWeight w κ ω)
+    (hΛ : ∀ k ∈ gate, ∀ s ∈ (CSSCode.hgp H₁ H₂).sympStab, Λ k s ∈ (CSSCode.hgp H₁ H₂).sympStab)
+    (hXw : ∀ k ∈ gate, (X k).circ.frag.WellFormed)
+    (hXo : ∀ k ∈ gate, ∀ o, ∃ l, (X k).out o ∈ ((X k).circ.frag.op l).support)
+    (hXm : ∀ k ∈ gate, ∀ o l, (X k).out o ∈ ((X k).circ.frag.op l).support →
+      ¬ ((X k).circ.frag.op l).kind.IsMeas)
+    (h0 : ∀ k ∈ gate, ∀ v : Symp (X k).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (X k).out ((X k).circ.frag.outFrame v 0)) ∈
+        graphStab (CSSCode.sympCheck (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) (CSSCode.hgp H₁ H₂).sympStab
+          (Λ k))
+    (idealOut : ℕ → JointSample (towersUpTo (steaneAncTower X n) N)
+      (Σ _ : Fin N, BothLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) (n₁ × r₂) L T) (F2 × F2) →
+      Symp ((n₁ × n₂) ⊕ (r₁ × r₂)) F2)
+    (hideal : ∀ k ω, CSSCode.sympCheck (hgpHX H₁ H₂) (hgpHZ H₁ H₂) *ᵥ idealOut k ω = 0)
+    {K : Type*} [Fintype K] [DecidableEq K]
+    (final : JointSample (towersUpTo (steaneAncTower X n) N)
+      (Σ _ : Fin N, BothLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) (n₁ × r₂) L T) (F2 × F2) →
+      Symp ((n₁ × n₂) ⊕ (r₁ × r₂)) F2)
+    (logical : Symp ((n₁ × n₂) ⊕ (r₁ × r₂)) F2 →ₗ[F2] (K → F2))
+    (hℓ : ∀ s ∈ (CSSCode.hgp H₁ H₂).sympStab, logical s = 0)
+    (hfin : ∀ ω, CSSCode.sympCheck (hgpHX H₁ H₂) (hgpHZ H₁ H₂) *ᵥ final ω = 0) :
+    tvDist (fun x ↦ ∑ ω with (sympGateChain Λ X
+          (fun ω k ↦ jointBits (hgpHX H₁ H₂) τX (hgpHZ H₁ H₂) τZ k ω) gate idealOut
+          (fun _ ↦ 0) (fun _ ↦ ∅) n (pathAt (steaneAncTower X n))
+          (faultAt (steaneAncTower X n)) (recAt (steaneAncTower X n))).outcome
+          (CSSCode.sympCheck (hgpHX H₁ H₂) (hgpHZ H₁ H₂))
+          (sumFlips (hgpFlipsX H₁ H₂) (hgpFlips H₁ H₂))
+          (checkGraph (hgpHZ H₁ H₂) (hgpHX H₁ H₂) ⊕g checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d
+          (jointReadout (hgpHX H₁ H₂) τX (hgpHZ H₁ H₂) τZ final logical) N ω = x,
+          jointWeight w κ ω)
         (fun x ↦ ∑ ω with logical (final ω) = x, jointWeight w κ ω) ≤
-      ∑ k ∈ range N, (T * memPeierls (Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂)))
-          (hgpDeg Δ₁ Δ₂ w₁ w₂) d +
+      ∑ k ∈ range N, (T * memPeierls (Fintype.card (((n₁ × n₂) ⊕ (r₁ × r₂)) ⊕
+          ((n₁ × n₂) ⊕ (r₁ × r₂)))) (hgpSympDeg Δ₁ Δ₂ Δ₁' Δ₂') d +
         if k ∈ gate then
-          Fintype.card (cssGate (hgpHX H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z (Lc k)).circ.Loc *
-              (p * steane.levelRatio 1 p ^ (2 ^ n k - 1)) +
-            memPeierls (Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂))) (hgpDeg Δ₁ Δ₂ w₁ w₂) d
+          Fintype.card (X k).circ.Loc * (p * steane.levelRatio 1 p ^ (2 ^ n k - 1)) +
+            memPeierls (Fintype.card (((n₁ × n₂) ⊕ (r₁ × r₂)) ⊕ ((n₁ × n₂) ⊕ (r₁ × r₂))))
+              (hgpSympDeg Δ₁ Δ₂ Δ₁' Δ₂') d
         else 0) +
-        memPeierls (Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂))) (hgpDeg Δ₁ Δ₂ w₁ w₂) d := by
-  have hcX : (hgpHX H₁ H₂).ColWeightLe (max Δ₁ Δ₂) :=
-    colWeightLe_hgpHX (fun j ↦ (hL.col_weight₁ j).le) (fun i ↦ (hL.row_weight₂ i).le)
-  have hrX : (hgpHX H₁ H₂).RowWeightLe (w₁ + w₂) := rowWeightLe_hgpHX hw₁ hw₂
-  have hD1 := one_le_hgpDeg (Δ₂ := Δ₂) (w₂ := w₂) hL.pos₁ hw₁0
+        memPeierls (Fintype.card (((n₁ × n₂) ⊕ (r₁ × r₂)) ⊕ ((n₁ × n₂) ⊕ (r₁ × r₂))))
+          (hgpSympDeg Δ₁ Δ₂ Δ₁' Δ₂') d := by
+  -- weights of the checks
+  have hc₁ : H₁.ColWeightLe Δ₁ := fun j ↦ (hZ.col_weight₁ j).le
+  have hr₂ : H₂.RowWeightLe Δ₂ := fun i ↦ (hZ.row_weight₂ i).le
+  have hr₁ : H₁.RowWeightLe Δ₁' := fun i ↦ (hX'.row_weight₂ i).le
+  have hc₂ : H₂.ColWeightLe Δ₂' := fun j ↦ (hX'.col_weight₁ j).le
+  have hcX : (hgpHX H₁ H₂).ColWeightLe (max Δ₁ Δ₂) := colWeightLe_hgpHX hc₁ hr₂
+  have hrX : (hgpHX H₁ H₂).RowWeightLe (Δ₁' + Δ₂') := rowWeightLe_hgpHX hr₁ hc₂
+  have hcZ : (hgpHZ H₁ H₂).ColWeightLe (max Δ₂' Δ₁') := colWeightLe_hgpHZ hr₁ hc₂
+  have hrZ : (hgpHZ H₁ H₂).RowWeightLe (Δ₂ + Δ₁) := rowWeightLe_hgpHZ hc₁ hr₂
+  -- the sector of both error types
+  have hH := (isSSFSector_hgpX hX' hc₁ hr₂ hZ.pos₂).sum (isSSFSector_hgpZ hZ hr₁ hc₂ hX'.pos₂)
+  have hD1 : 1 ≤ hgpSympDeg Δ₁ Δ₂ Δ₁' Δ₂' := one_le_hgpSympDeg hZ.pos₁ hX'.pos₂
   have hV := one_le_clusterBound hD1 hd1
-  have hV' : 1 ≤ max (max Δ₁ Δ₂) (w₁ + w₂) := le_max_of_le_right (by omega)
+  have hV' : 1 ≤ hgpSympWidth Δ₁ Δ₂ Δ₁' Δ₂' := le_max_of_le_right (le_max_of_le_left
+    (le_max_of_le_left hZ.pos₁))
   obtain ⟨-, -, -, -, -, -, hpb0, hpb1, -⟩ :=
-    memRates_spec (k := 1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂) hD1 hV hV'
-  have hK : (0 : ℝ) < extK (w₁ + w₂) L := by unfold extK; positivity
-  have hKp : (extK (w₁ + w₂) L : ℝ) * p ≤
-      memBitRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂)
-        ⌈(d : ℝ) * d * (Real.exp 1 * (hgpDeg Δ₁ Δ₂ w₁ w₂ : ℕ)) ^ d⌉₊
-        (max (max Δ₁ Δ₂) (w₁ + w₂)) ^ (max Δ₁ Δ₂ + 1) := by
-    unfold hgpMemoryThreshold memThreshold at hp
-    rw [le_div_iff₀ hK] at hp
+    memRates_spec (k := hgpSympDensity Δ₁ Δ₂ Δ₁' Δ₂') hD1 hV hV'
+  set B := hgpSympBitRate Δ₁ Δ₂ Δ₁' Δ₂' d with hBdef
+  have hB0 : 0 ≤ B := hpb0
+  have hB1 : B ≤ 1 := hpb1
+  set ρ := (B / 2) ^ 2 with hρdef
+  have hρ0 : 0 ≤ ρ := by positivity
+  have hρ1 : ρ ≤ 1 := by
+    rw [hρdef]
+    exact pow_le_one₀ (by positivity) (by linarith)
+  have hsq : Real.sqrt ρ + Real.sqrt ρ = B := by
+    rw [hρdef, Real.sqrt_sq (by positivity)]
+    ring
+  -- bounded spreading in each sector
+  have hKX : (bothK (Δ₂ + Δ₁) (max Δ₁ Δ₂) L : ℝ) * p ≤
+      ρ ^ ((Δ₁' + Δ₂' + 1) * (max Δ₂' Δ₁' + 1)) := by
+    have hK : (0 : ℝ) < bothK (Δ₂ + Δ₁) (max Δ₁ Δ₂) L := by unfold bothK; positivity
+    have h := (hp.trans (min_le_left _ _))
+    rw [le_div_iff₀ hK] at h
     linarith
-  have hLS := isLocalStochastic_inducedWeight_toLeft hw hκ0 hκ1
-    (stageSpread (hgpHX H₁ H₂) τ) (E := fun Ψ x => stageBits (hgpHX H₁ H₂) τ Ψ x.1)
-    (fun Ψ x => stageBits_subset _ τ Ψ x.1) (Nat.succ_pos (max Δ₁ Δ₂))
-    (card_stageSpread_le hcX τ) (card_stageTouch_le hrX τ) hp0 hpb0 hpb1 hKp
+  have hKZ : (bothK (Δ₁' + Δ₂') (max Δ₂' Δ₁') L : ℝ) * p ≤
+      ρ ^ ((Δ₂ + Δ₁ + 1) * (max Δ₁ Δ₂ + 1)) := by
+    have hK : (0 : ℝ) < bothK (Δ₁' + Δ₂') (max Δ₂' Δ₁') L := by unfold bothK; positivity
+    have h := (hp.trans (min_le_right _ _))
+    rw [le_div_iff₀ hK] at h
+    linarith
+  have hLSX := isLocalStochastic_inducedWeight_toLeft hw hκ0 hκ1
+    (secStageSpread (hgpHZ H₁ H₂) τZ (hgpHX H₁ H₂) τX swapLoc)
+    (E := fun Ψ x => xStageBits (hgpHX H₁ H₂) τX (hgpHZ H₁ H₂) τZ Ψ x.1)
+    (fun Ψ x => secStageBits_subset _ _ _ _ _ _ Ψ x.1)
+    (Nat.mul_pos (Nat.succ_pos _) (Nat.succ_pos _))
+    (card_secStageSpread_le hcZ τZ hrX τX swapLoc) (card_secStageTouch_le hrZ τZ hcX τX swapLoc)
+    hp0 hρ0 hρ1 hKX
+  have hLSZ := isLocalStochastic_inducedWeight_toLeft hw hκ0 hκ1
+    (secStageSpread (hgpHX H₁ H₂) τX (hgpHZ H₁ H₂) τZ (Equiv.refl _))
+    (E := fun Ψ x => zStageBits (hgpHX H₁ H₂) τX (hgpHZ H₁ H₂) τZ Ψ x.1)
+    (fun Ψ x => secStageBits_subset _ _ _ _ _ _ Ψ x.1)
+    (Nat.mul_pos (Nat.succ_pos _) (Nat.succ_pos _))
+    (card_secStageSpread_le hcX τX hrZ τZ (Equiv.refl _))
+    (card_secStageTouch_le hrX τX hcZ τZ (Equiv.refl _)) hp0 hρ0 hρ1 hKZ
   have hW0 := jointWeight_nonneg hw hκ0
   have hW1 := sum_jointWeight hw hκ1
-  have hbits := isLocalStochasticSet_jointBits (hgpHX H₁ H₂) τ hLS hpb0
+  have hbits : ∀ k, IsLocalStochasticSet (jointWeight w κ)
+      (jointBits (hgpHX H₁ H₂) τX (hgpHZ H₁ H₂) τZ k) B := fun k ↦ by
+    rw [← hsq]
+    exact isLocalStochasticSet_jointBits _ τX _ τZ hw hκ0 hLSX hLSZ hρ0 k
   have hflip : IsLocalStochasticSet (jointWeight w κ)
-      (jointReadout (hgpHX H₁ H₂) τ final logical).flipReg
-      (memResRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂)) :=
-    (isLocalStochasticSet_comp (X := readSet) (jointBits (hgpHX H₁ H₂) τ (N - 1))
+      (jointReadout (hgpHX H₁ H₂) τX (hgpHZ H₁ H₂) τZ final logical).flipReg
+      (memResRate (hgpSympDeg Δ₁ Δ₂ Δ₁' Δ₂') (hgpSympDensity Δ₁ Δ₂ Δ₁' Δ₂')) :=
+    (isLocalStochasticSet_comp (X := readSet) (jointBits (hgpHX H₁ H₂) τX (hgpHZ H₁ H₂) τZ (N - 1))
       (isLocalStochasticSet_readSet ((hbits (N - 1)).isLocalStochastic hW0 hW1))).mono_rate
-      hpb0 (memBitRate_le_memResRate hD1 hV hV')
-  set γ := cssGateChain (hgpHX H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z Lc
-    (fun ω k ↦ jointBits (hgpHX H₁ H₂) τ k ω) gate idealOut (fun _ ↦ 0) (fun _ ↦ ∅) n
-    (pathAt (hgpGateTower H₁ H₂ Lc n)) (faultAt (hgpGateTower H₁ H₂ Lc n))
-    (recAt (hgpGateTower H₁ H₂ Lc n)) with hγ
-  have hanc := γ.ancillaQuality_of_steaneTower hW0 Lc
-    (fun k ↦ cssGate (hgpHX H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z (Lc k)) n
-    (fun _ _ ↦ cssState_wellFormed _) (fun _ _ ↦ cssState_out_mem _)
-    (fun _ _ ↦ cssState_not_isMeas _) (fun k _ ↦ cssGate_h0 _ _ (Lc k))
-    (pathAt (hgpGateTower H₁ H₂ Lc n)) (faultAt (hgpGateTower H₁ H₂ Lc n))
-    (recAt (hgpGateTower H₁ H₂ Lc n)) (fun k _ ω ↦ adm_faultAt k ω)
-    (fun k _ ω h ↦ jointWeight_eq_zero_of_recAt k ω h) hp0
-    (fun k _ ↦ isLocalStochasticSet_pathAt hw hκ1 hp0 k) hc hb (fun _ _ _ ↦ rfl)
-    (fun _ _ _ ↦ rfl)
-  have h := (isSSFSector_hgpZ hL hw₁ hw₂ hw₁0).gateChain_outcome_tv_le hd1 hdm hW0 hW1 γ hbits
-    hpb0 le_rfl (isLocalStochasticSet_empty hW1 (memResRate_pos hD1 _).le) hideal
-    (fun k hk ↦ isPairStab_graphStab (hLc k hk)) _ hanc
-    (jointReadout (hgpHX H₁ H₂) τ final logical) hℓ hfin
+      hB0 (memBitRate_le_memResRate hD1 hV hV')
+  set γ := sympGateChain Λ X (fun ω k ↦ jointBits (hgpHX H₁ H₂) τX (hgpHZ H₁ H₂) τZ k ω) gate
+    idealOut (fun _ ↦ 0) (fun _ ↦ ∅) n (pathAt (steaneAncTower X n))
+    (faultAt (steaneAncTower X n)) (recAt (steaneAncTower X n)) with hγ
+  have hanc := γ.ancillaQuality_of_steaneTower hW0
+    (fun k ↦ graphStab (CSSCode.sympCheck (hgpHX H₁ H₂) (hgpHZ H₁ H₂))
+      (CSSCode.hgp H₁ H₂).sympStab (Λ k)) X n hXw hXo hXm h0
+    (pathAt (steaneAncTower X n)) (faultAt (steaneAncTower X n)) (recAt (steaneAncTower X n))
+    (fun k _ ω ↦ adm_faultAt k ω) (fun k _ ω h ↦ jointWeight_eq_zero_of_recAt k ω h) hp0
+    (fun k _ ↦ isLocalStochasticSet_pathAt hw hκ1 hp0 k) hc hb (memResRate_le_one hD1 _)
+    (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl)
+  have h := hH.gateChain_outcome_tv_le hd1 (by omega) hW0 hW1 γ hbits hB0 le_rfl
+    (isLocalStochasticSet_empty hW1 (memResRate_pos hD1 _).le) hideal
+    (fun k hk ↦ isPairStab_graphStab (hΛ k hk)) _ hanc
+    (jointReadout (hgpHX H₁ H₂) τX (hgpHZ H₁ H₂) τZ final logical) hℓ hfin
     (fun _ _ h ↦ mem_readSet_of_readFlip_ne_zero h) hflip N
   rw [sum_filter_eq_zero_of_forall fun ω h ↦ h (isSupportedMod_zero _ _), zero_add] at h
   exact h
 
-open Classical in
-/-- **The endpoint for a non-identity gate: the logical controlled-NOT within one block**
-(Gottesman `1310.2984v3`, Section 6, line 443; FGL `1808.03821`, Section 4). The run of
-`hgp_cssGateChain_outcome_tv_le_of_jointNoise` with the logical controlled-NOT
-`logicalCnotZ xt zc` at every gate stage, for a logical `X` operator `xt ∈ C_Z^⊥` of the target
-and any `zc`: the hypothesis that the corrections preserve `C_Z` is discharged by
-`logicalCnotZ_mem`, and for nonzero `xt` and `zc` the gate is not the identity
-(`logicalCnotZ_ne_id`).
+/-- The ancilla preparations `cssGate (hgpHX H₁ H₂) C_Z (Lz k)` of logical CSS gates on
+`hgp H₁ H₂` whose action on `Z`-type operators is `Lz k`. -/
+noncomputable abbrev hgpCSSPrep (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2)
+    (Lz : ℕ → ((n₁ × n₂) ⊕ (r₁ × r₂) → F2) →ₗ[F2] ((n₁ × n₂) ⊕ (r₁ × r₂) → F2)) :
+    ℕ → OutCirc Unit (((n₁ × n₂) ⊕ (r₁ × r₂)) ⊕ ((n₁ × n₂) ⊕ (r₁ × r₂))) :=
+  fun k ↦ cssGate (hgpHX H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z (Lz k)
 
-**Scope restriction (one sector; frame level; fresh block; Pauli tower faults; radius-dependent
-threshold):** see the module docstring. -/
-theorem hgp_logicalCnotChain_outcome_tv_le_of_jointNoise {H₁ : Matrix r₁ n₁ F2}
-    {H₂ : Matrix r₂ n₂ F2} {Δ₁ Δ₂ m₁ m₂ : ℕ} {δ₁ δ₂ : ℝ}
-    (hL : IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ₁ δ₂) {w₁ w₂ : ℕ}
-    (hw₁ : H₁.RowWeightLe w₁) (hw₂ : H₂.ColWeightLe w₂) (hw₁0 : 1 ≤ w₁) {d : ℕ} (hd1 : 1 ≤ d)
-    (hdm : d ≤ min m₁ m₂ + 1) {L T N : ℕ} (τ : r₁ × n₂ → (n₁ × n₂) ⊕ (r₁ × r₂) → Fin L)
-    {xt : (n₁ × n₂) ⊕ (r₁ × r₂) → F2} (hxt : xt ∈ (CSSCode.hgp H₁ H₂).C_Z.dual)
-    (zc : (n₁ × n₂) ⊕ (r₁ × r₂) → F2) (n : ℕ → ℕ)
-    {w : Finset (JointLoc (towersUpTo (hgpGateTower H₁ H₂ (fun _ ↦ logicalCnotZ xt zc) n) N)
-      (Σ _ : Fin N, ExtLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) L T)) → ℝ} {p : ℝ}
+/-- The ancilla preparations of the logical controlled-NOT within one block at every stage. -/
+noncomputable abbrev hgpCnotPrep (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2)
+    (xt zc : (n₁ × n₂) ⊕ (r₁ × r₂) → F2) :
+    ℕ → OutCirc Unit (((n₁ × n₂) ⊕ (r₁ × r₂)) ⊕ ((n₁ × n₂) ⊕ (r₁ × r₂))) :=
+  hgpCSSPrep H₁ H₂ fun _ ↦ logicalCnotZ xt zc
+
+open Classical in
+/-- **The run on both sectors for logical CSS gates** (Gottesman `1310.2984v3`, Section 6,
+lines 441–449; FGL `1808.03821`, Section 4). The run of
+`hgp_sympGateChain_outcome_tv_le_of_jointNoise` whose gate of stage `k` acts by `Lx k` on
+`X`-type and by `Lz k` on `Z`-type operators, a frame pair (`IsCSSFramePair`), with the ancilla
+prepared by `cssGate (hgpHX H₁ H₂) C_Z (Lz k)` (`hgpCSSPrep`): the corrections preserve the
+stabilizers (`cssFrame_mem_sympStab`), the circuit hypotheses are `cssState_wellFormed`,
+`cssState_out_mem` and `cssState_not_isMeas`, and `h0` is `cssGate_h0_symp` with the kernels of
+the check matrices (`hgpHX_mulVec_eq_zero_iff`, `hgpHZ_mulVec_eq_zero_iff`).
+
+**Scope restriction (two sectors by a joint decoder; frame level; fresh block; Pauli tower
+faults; radius-dependent threshold):** see the module docstring. -/
+theorem hgp_cssGateChain_outcome_tv_le_of_jointNoise {H₁ : Matrix r₁ n₁ F2}
+    {H₂ : Matrix r₂ n₂ F2} {Δ₁ Δ₂ m₁ m₂ Δ₁' Δ₂' m₁' m₂' : ℕ} {δ₁ δ₂ δ₁' δ₂' : ℝ}
+    (hZ : IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ₁ δ₂)
+    (hX' : IsLTZExpanding H₂ H₁ Δ₂' Δ₁' m₂' m₁' δ₂' δ₁') {d : ℕ} (hd1 : 1 ≤ d)
+    (hdZ : d ≤ min m₁ m₂ + 1) (hdX : d ≤ min m₂' m₁' + 1) {L T N : ℕ}
+    (τX : r₁ × n₂ → (n₁ × n₂) ⊕ (r₁ × r₂) → Fin L)
+    (τZ : n₁ × r₂ → (n₁ × n₂) ⊕ (r₁ × r₂) → Fin L)
+    (Lx Lz : ℕ → ((n₁ × n₂) ⊕ (r₁ × r₂) → F2) →ₗ[F2] ((n₁ × n₂) ⊕ (r₁ × r₂) → F2)) (n : ℕ → ℕ)
+    {w : Finset (JointLoc (towersUpTo (steaneAncTower (hgpCSSPrep H₁ H₂ Lz) n) N)
+      (Σ _ : Fin N, BothLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) (n₁ × r₂) L T)) → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w fun _ => p)
-    {κ : Finset (JointLoc (towersUpTo (hgpGateTower H₁ H₂ (fun _ ↦ logicalCnotZ xt zc) n) N)
-        (Σ _ : Fin N, ExtLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) L T)) →
-      ((Σ _ : Fin N, ExtLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) L T) → F2) ×
-        TowerChoice (towersUpTo (hgpGateTower H₁ H₂ (fun _ ↦ logicalCnotZ xt zc) n) N) → ℝ}
+    {κ : Finset (JointLoc (towersUpTo (steaneAncTower (hgpCSSPrep H₁ H₂ Lz) n) N)
+        (Σ _ : Fin N, BothLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) (n₁ × r₂) L T)) →
+      ((Σ _ : Fin N, BothLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) (n₁ × r₂) L T) → F2 × F2) ×
+        TowerChoice (towersUpTo (steaneAncTower (hgpCSSPrep H₁ H₂ Lz) n) N) → ℝ}
     (hκ0 : ∀ Ψ x, 0 ≤ κ Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ Ψ x = 1) (hp0 : 0 ≤ p)
-    (hp : p ≤ hgpMemoryThreshold Δ₁ Δ₂ w₁ w₂ d L) (hc : steane.levelRatio 1 p ≤ 1 / 2)
-    (hb : 40 * p ≤ memResRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂))
+    (hp : p ≤ hgpSympThreshold Δ₁ Δ₂ Δ₁' Δ₂' d L) (hc : steane.levelRatio 1 p ≤ 1 / 2)
+    (hb : Real.sqrt (40 * p) ≤
+      memResRate (hgpSympDeg Δ₁ Δ₂ Δ₁' Δ₂') (hgpSympDensity Δ₁ Δ₂ Δ₁' Δ₂'))
+    (gate : Finset ℕ)
+    (hLL : ∀ k ∈ gate, IsCSSFramePair (CSSCode.hgp H₁ H₂) (Lx k) (Lz k))
+    (idealOut : ℕ → JointSample (towersUpTo (steaneAncTower (hgpCSSPrep H₁ H₂ Lz) n) N)
+      (Σ _ : Fin N, BothLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) (n₁ × r₂) L T) (F2 × F2) →
+      Symp ((n₁ × n₂) ⊕ (r₁ × r₂)) F2)
+    (hideal : ∀ k ω, CSSCode.sympCheck (hgpHX H₁ H₂) (hgpHZ H₁ H₂) *ᵥ idealOut k ω = 0)
+    {K : Type*} [Fintype K] [DecidableEq K]
+    (final : JointSample (towersUpTo (steaneAncTower (hgpCSSPrep H₁ H₂ Lz) n) N)
+      (Σ _ : Fin N, BothLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) (n₁ × r₂) L T) (F2 × F2) →
+      Symp ((n₁ × n₂) ⊕ (r₁ × r₂)) F2)
+    (logical : Symp ((n₁ × n₂) ⊕ (r₁ × r₂)) F2 →ₗ[F2] (K → F2))
+    (hℓ : ∀ s ∈ (CSSCode.hgp H₁ H₂).sympStab, logical s = 0)
+    (hfin : ∀ ω, CSSCode.sympCheck (hgpHX H₁ H₂) (hgpHZ H₁ H₂) *ᵥ final ω = 0) :
+    tvDist (fun x ↦ ∑ ω with (sympGateChain (fun k ↦ cssFrame (Lx k) (Lz k))
+          (hgpCSSPrep H₁ H₂ Lz)
+          (fun ω k ↦ jointBits (hgpHX H₁ H₂) τX (hgpHZ H₁ H₂) τZ k ω) gate idealOut
+          (fun _ ↦ 0) (fun _ ↦ ∅) n (pathAt (steaneAncTower (hgpCSSPrep H₁ H₂ Lz) n))
+          (faultAt (steaneAncTower (hgpCSSPrep H₁ H₂ Lz) n))
+          (recAt (steaneAncTower (hgpCSSPrep H₁ H₂ Lz) n))).outcome
+          (CSSCode.sympCheck (hgpHX H₁ H₂) (hgpHZ H₁ H₂))
+          (sumFlips (hgpFlipsX H₁ H₂) (hgpFlips H₁ H₂))
+          (checkGraph (hgpHZ H₁ H₂) (hgpHX H₁ H₂) ⊕g checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d
+          (jointReadout (hgpHX H₁ H₂) τX (hgpHZ H₁ H₂) τZ final logical) N ω = x,
+          jointWeight w κ ω)
+        (fun x ↦ ∑ ω with logical (final ω) = x, jointWeight w κ ω) ≤
+      ∑ k ∈ range N, (T * memPeierls (Fintype.card (((n₁ × n₂) ⊕ (r₁ × r₂)) ⊕
+          ((n₁ × n₂) ⊕ (r₁ × r₂)))) (hgpSympDeg Δ₁ Δ₂ Δ₁' Δ₂') d +
+        if k ∈ gate then
+          Fintype.card (hgpCSSPrep H₁ H₂ Lz k).circ.Loc *
+              (p * steane.levelRatio 1 p ^ (2 ^ n k - 1)) +
+            memPeierls (Fintype.card (((n₁ × n₂) ⊕ (r₁ × r₂)) ⊕ ((n₁ × n₂) ⊕ (r₁ × r₂))))
+              (hgpSympDeg Δ₁ Δ₂ Δ₁' Δ₂') d
+        else 0) +
+        memPeierls (Fintype.card (((n₁ × n₂) ⊕ (r₁ × r₂)) ⊕ ((n₁ × n₂) ⊕ (r₁ × r₂))))
+          (hgpSympDeg Δ₁ Δ₂ Δ₁' Δ₂') d :=
+  hgp_sympGateChain_outcome_tv_le_of_jointNoise hZ hX' hd1 hdZ hdX τX τZ _ _ n hw hκ0 hκ1 hp0 hp
+    hc hb gate (fun k hk ↦ cssFrame_mem_sympStab (hLL k hk))
+    (fun _ _ ↦ cssState_wellFormed _) (fun _ _ ↦ cssState_out_mem _)
+    (fun _ _ ↦ cssState_not_isMeas _)
+    (fun k hk ↦ cssGate_h0_symp _ (hgpHX_mulVec_eq_zero_iff H₁ H₂)
+      (hgpHZ_mulVec_eq_zero_iff H₁ H₂) (hLL k hk)) idealOut hideal final logical hℓ hfin
+
+open Classical in
+/-- **The run on both sectors for a non-identity gate: the logical controlled-NOT within one
+block** (Gottesman `1310.2984v3`, Section 6, line 443; FGL `1808.03821`, Section 4). The run of
+`hgp_cssGateChain_outcome_tv_le_of_jointNoise` with the logical controlled-NOT at every gate
+stage, acting by `logicalCnotX xt zc` on `X`-type and by `logicalCnotZ xt zc` on `Z`-type
+operators, for a logical `X` operator `xt ∈ C_Z^⊥` of the target and a logical `Z` operator
+`zc ∈ C_X^⊥` of the control with `xt ⬝ᵥ zc = 0` (`isCSSFramePair_logicalCnot`); for nonzero
+`xt` and `zc` the gate is not the identity (`logicalCnotZ_ne_id`).
+
+**Scope restriction (two sectors by a joint decoder; frame level; fresh block; Pauli tower
+faults; radius-dependent threshold):** see the module docstring. -/
+theorem hgp_logicalCnotChain_outcome_tv_le_of_jointNoise {H₁ : Matrix r₁ n₁ F2}
+    {H₂ : Matrix r₂ n₂ F2} {Δ₁ Δ₂ m₁ m₂ Δ₁' Δ₂' m₁' m₂' : ℕ} {δ₁ δ₂ δ₁' δ₂' : ℝ}
+    (hZ : IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ₁ δ₂)
+    (hX' : IsLTZExpanding H₂ H₁ Δ₂' Δ₁' m₂' m₁' δ₂' δ₁') {d : ℕ} (hd1 : 1 ≤ d)
+    (hdZ : d ≤ min m₁ m₂ + 1) (hdX : d ≤ min m₂' m₁' + 1) {L T N : ℕ}
+    (τX : r₁ × n₂ → (n₁ × n₂) ⊕ (r₁ × r₂) → Fin L)
+    (τZ : n₁ × r₂ → (n₁ × n₂) ⊕ (r₁ × r₂) → Fin L)
+    {xt zc : (n₁ × n₂) ⊕ (r₁ × r₂) → F2} (hxt : xt ∈ (CSSCode.hgp H₁ H₂).C_Z.dual)
+    (hzc : zc ∈ (CSSCode.hgp H₁ H₂).C_X.dual) (hxz : xt ⬝ᵥ zc = 0) (n : ℕ → ℕ)
+    {w : Finset (JointLoc (towersUpTo (steaneAncTower (hgpCnotPrep H₁ H₂ xt zc) n) N)
+      (Σ _ : Fin N, BothLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) (n₁ × r₂) L T)) → ℝ} {p : ℝ}
+    (hw : IsLocalStochastic w fun _ => p)
+    {κ : Finset (JointLoc (towersUpTo (steaneAncTower (hgpCnotPrep H₁ H₂ xt zc) n) N)
+        (Σ _ : Fin N, BothLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) (n₁ × r₂) L T)) →
+      ((Σ _ : Fin N, BothLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) (n₁ × r₂) L T) → F2 × F2) ×
+        TowerChoice (towersUpTo (steaneAncTower (hgpCnotPrep H₁ H₂ xt zc) n) N) → ℝ}
+    (hκ0 : ∀ Ψ x, 0 ≤ κ Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ Ψ x = 1) (hp0 : 0 ≤ p)
+    (hp : p ≤ hgpSympThreshold Δ₁ Δ₂ Δ₁' Δ₂' d L) (hc : steane.levelRatio 1 p ≤ 1 / 2)
+    (hb : Real.sqrt (40 * p) ≤
+      memResRate (hgpSympDeg Δ₁ Δ₂ Δ₁' Δ₂') (hgpSympDensity Δ₁ Δ₂ Δ₁' Δ₂'))
     (gate : Finset ℕ)
     (idealOut : ℕ →
-      JointSample (towersUpTo (hgpGateTower H₁ H₂ (fun _ ↦ logicalCnotZ xt zc) n) N)
-        (Σ _ : Fin N, ExtLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) L T) →
-        (n₁ × n₂) ⊕ (r₁ × r₂) → F2)
-    (hideal : ∀ k ω, hgpHX H₁ H₂ *ᵥ idealOut k ω = 0) {K : Type*} [Fintype K] [DecidableEq K]
-    (final : JointSample (towersUpTo (hgpGateTower H₁ H₂ (fun _ ↦ logicalCnotZ xt zc) n) N)
-      (Σ _ : Fin N, ExtLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) L T) → (n₁ × n₂) ⊕ (r₁ × r₂) → F2)
-    (logical : ((n₁ × n₂) ⊕ (r₁ × r₂) → F2) →ₗ[F2] (K → F2))
-    (hℓ : ∀ s ∈ (CSSCode.hgp H₁ H₂).C_Z, logical s = 0)
-    (hfin : ∀ ω, hgpHX H₁ H₂ *ᵥ final ω = 0) :
-    tvDist (fun x ↦ ∑ ω with (cssGateChain (hgpHX H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z
-          (fun _ ↦ logicalCnotZ xt zc) (fun ω k ↦ jointBits (hgpHX H₁ H₂) τ k ω) gate idealOut
-          (fun _ ↦ 0) (fun _ ↦ ∅) n
-          (pathAt (hgpGateTower H₁ H₂ (fun _ ↦ logicalCnotZ xt zc) n))
-          (faultAt (hgpGateTower H₁ H₂ (fun _ ↦ logicalCnotZ xt zc) n))
-          (recAt (hgpGateTower H₁ H₂ (fun _ ↦ logicalCnotZ xt zc) n))).outcome (hgpHX H₁ H₂)
-          (hgpFlips H₁ H₂) (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d
-          (jointReadout (hgpHX H₁ H₂) τ final logical) N ω = x, jointWeight w κ ω)
+      JointSample (towersUpTo (steaneAncTower (hgpCnotPrep H₁ H₂ xt zc) n) N)
+      (Σ _ : Fin N, BothLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) (n₁ × r₂) L T) (F2 × F2) →
+      Symp ((n₁ × n₂) ⊕ (r₁ × r₂)) F2)
+    (hideal : ∀ k ω, CSSCode.sympCheck (hgpHX H₁ H₂) (hgpHZ H₁ H₂) *ᵥ idealOut k ω = 0)
+    {K : Type*} [Fintype K] [DecidableEq K]
+    (final : JointSample (towersUpTo (steaneAncTower (hgpCnotPrep H₁ H₂ xt zc) n) N)
+      (Σ _ : Fin N, BothLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) (n₁ × r₂) L T) (F2 × F2) →
+      Symp ((n₁ × n₂) ⊕ (r₁ × r₂)) F2)
+    (logical : Symp ((n₁ × n₂) ⊕ (r₁ × r₂)) F2 →ₗ[F2] (K → F2))
+    (hℓ : ∀ s ∈ (CSSCode.hgp H₁ H₂).sympStab, logical s = 0)
+    (hfin : ∀ ω, CSSCode.sympCheck (hgpHX H₁ H₂) (hgpHZ H₁ H₂) *ᵥ final ω = 0) :
+    tvDist (fun x ↦ ∑ ω with (sympGateChain
+          (fun _ ↦ cssFrame (logicalCnotX xt zc) (logicalCnotZ xt zc))
+          (hgpCnotPrep H₁ H₂ xt zc)
+          (fun ω k ↦ jointBits (hgpHX H₁ H₂) τX (hgpHZ H₁ H₂) τZ k ω) gate idealOut
+          (fun _ ↦ 0) (fun _ ↦ ∅) n (pathAt (steaneAncTower (hgpCnotPrep H₁ H₂ xt zc) n))
+          (faultAt (steaneAncTower (hgpCnotPrep H₁ H₂ xt zc) n))
+          (recAt (steaneAncTower (hgpCnotPrep H₁ H₂ xt zc) n))).outcome
+          (CSSCode.sympCheck (hgpHX H₁ H₂) (hgpHZ H₁ H₂))
+          (sumFlips (hgpFlipsX H₁ H₂) (hgpFlips H₁ H₂))
+          (checkGraph (hgpHZ H₁ H₂) (hgpHX H₁ H₂) ⊕g checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d
+          (jointReadout (hgpHX H₁ H₂) τX (hgpHZ H₁ H₂) τZ final logical) N ω = x,
+          jointWeight w κ ω)
         (fun x ↦ ∑ ω with logical (final ω) = x, jointWeight w κ ω) ≤
-      ∑ k ∈ range N, (T * memPeierls (Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂)))
-          (hgpDeg Δ₁ Δ₂ w₁ w₂) d +
+      ∑ k ∈ range N, (T * memPeierls (Fintype.card (((n₁ × n₂) ⊕ (r₁ × r₂)) ⊕
+          ((n₁ × n₂) ⊕ (r₁ × r₂)))) (hgpSympDeg Δ₁ Δ₂ Δ₁' Δ₂') d +
         if k ∈ gate then
-          Fintype.card
-              (cssGate (hgpHX H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z (logicalCnotZ xt zc)).circ.Loc *
+          Fintype.card (hgpCnotPrep H₁ H₂ xt zc k).circ.Loc *
               (p * steane.levelRatio 1 p ^ (2 ^ n k - 1)) +
-            memPeierls (Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂))) (hgpDeg Δ₁ Δ₂ w₁ w₂) d
+            memPeierls (Fintype.card (((n₁ × n₂) ⊕ (r₁ × r₂)) ⊕ ((n₁ × n₂) ⊕ (r₁ × r₂))))
+              (hgpSympDeg Δ₁ Δ₂ Δ₁' Δ₂') d
         else 0) +
-        memPeierls (Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂))) (hgpDeg Δ₁ Δ₂ w₁ w₂) d :=
-  hgp_cssGateChain_outcome_tv_le_of_jointNoise hL hw₁ hw₂ hw₁0 hd1 hdm τ _ n hw hκ0 hκ1 hp0 hp
-    hc hb gate (fun _ _ ↦ logicalCnotZ_mem hxt zc) idealOut hideal final logical hℓ hfin
+        memPeierls (Fintype.card (((n₁ × n₂) ⊕ (r₁ × r₂)) ⊕ ((n₁ × n₂) ⊕ (r₁ × r₂))))
+          (hgpSympDeg Δ₁ Δ₂ Δ₁' Δ₂') d :=
+  hgp_cssGateChain_outcome_tv_le_of_jointNoise hZ hX' hd1 hdZ hdX τX τZ
+    (fun _ ↦ logicalCnotX xt zc) (fun _ ↦ logicalCnotZ xt zc) n hw hκ0 hκ1 hp0 hp
+    hc hb gate (fun _ _ ↦ isCSSFramePair_logicalCnot _ hxt hzc hxz) idealOut hideal final
+    logical hℓ hfin
 
 end CSSCode
