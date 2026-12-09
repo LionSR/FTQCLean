@@ -271,6 +271,7 @@ import FTQCLean.FT.AFTJointSurface
 import FTQCLean.FT.AFTLabelled
 import FTQCLean.FT.AFTLabelledGates
 import FTQCLean.FT.AFTMeasFlip
+import FTQCLean.FT.AFTMidAdaptiveBorn
 import FTQCLean.FT.AFTMidBorn
 import FTQCLean.FT.AFTMidCircuit
 import FTQCLean.FT.AFTMidStages

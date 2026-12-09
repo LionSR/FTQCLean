@@ -289,15 +289,62 @@ identification is of detectors, fault flips, outputs and frame images.
 measurement of a block is performed at the end of the circuit, the block
 being noiseless and idle after its measurement time; this has the outcome
 law of a measurement at that time only because no fault and no gate acts
-on the block in between. Adaptive programs are not covered: their branches
-are still laws of the sector record model.
+on the block in between.
+
+\paragraph{Born-rule form for adaptive surface-code programs.} For an
+adaptive surface-code program (\leanid{AFT.SurfaceMidProgram}) the branch
+laws are Born-rule laws (\texttt{FT/AFTMidAdaptiveBorn.lean}). For every
+outcome sequence $h$, the physical circuit of branch $h$ applies the layers
+of $h$; $\mu_h$ (\leanid{AFT.SurfaceMidProgram.idealBranch}) is the
+Born-rule law of the ideal logical outcomes of its fault-free record and
+$\nu_h$ (\leanid{AFT.SurfaceMidProgram.noisyBranch}) the Born-rule law of the
+outcomes committed by the staged decoder under faults of law $w$. The
+adaptive laws are the diagonals $\mu_o(o)$ and $\nu_o(o)$
+(\leanid{AFT.SurfaceMidProgram.idealLaw},
+\leanid{AFT.SurfaceMidProgram.noisyLaw}). If $\mu$ is causal, i.e.\ the law of
+the first $n+1$ outcomes of $\mu_h$ depends only on $h_{<n}$
+(\leanid{AFT.SurfaceMidProgram.IdealPrefixCausal}), then the probability of
+every prefix under the diagonal is its Born-rule probability in the
+branch circuit, for both laws
+(\leanid{AFT.SurfaceMidProgram.idealLaw_prefix},
+\leanid{AFT.SurfaceMidProgram.noisyLaw_prefix}): the diagonals are the laws of
+the staged process that draws each outcome from the Born rule of the
+circuit chosen by the earlier outcomes. The reference record of the
+physical circuit is never compared with the sector model. For a fault-free
+record $u$ of positive probability and faults $\Phi$, the outcomes committed
+on $u$ flipped by $\Phi$ are $\Psi_{h,\Phi}(x)$, $x$ the ideal outcomes of
+$u$, where $\Psi_{h,\Phi}$ is the consistency step on the sector partial
+decodings of the zero frame shifted by $x$
+(\leanid{AFT.SurfaceMidProgram.bornDec_eq}, from
+\leanid{AFT.commit_add}); so $\nu_h$ is the mixture over $\Phi$ of the
+push-forwards of $\mu_h$ by $\Psi_{h,\Phi}$
+(\leanid{AFT.SurfaceMidProgram.noisyBranch_eq}), which is causal when $\mu$ is.
+If no stage fails on branch $h$, $\Psi_{h,\Phi}(x)=x+s$ with $s$ the ideal
+outcomes of a sector frame, which are the record flips of a $Z$-type
+stabilizer of the input, so $\mu_h(o+s)=\mu_h(o)$
+(\leanid{AFT.SurfaceMidProgram.idealBranch_add_ideal}). Hence
+$\nu_o(o)\ge(1-b_o)\,\mu_o(o)$ with $b_o\le N\varepsilon$ the probability that
+some stage fails on branch $o$, and the total variation distance of the
+two adaptive laws is at most $N\,|\text{faults}|/(72e)\,(p/p_0)^{(m+1)/2}$ for
+$p\le 3.8\cdot10^{-8}$ (\leanid{AFT.SurfaceMidProgram.tvDist_born_le}).
+\textbf{Scope restriction (no-signalling hypothesis).} The causality of
+$\mu$ is a hypothesis. It holds physically: two branches that agree before
+stage $n$ apply the same layers up to the measurement of outcome $n$, and
+later layers act only on blocks alive after that time. A proof needs, for
+the stabilizer simulation, that the marginal law of the measurements made
+before a layer does not depend on that layer (with the transversal
+measurements deferred to the end, that layers acting on other blocks
+commute with a block's idle measurement); the library has neither.
 
 \section{Elimination}
-For one fixed circuit this is done (\texttt{FT/AFTMidBorn.lean}, above).
-Remaining: identify each branch of an adaptive program with the Born law
-of the concatenated circuit, by induction over the stages, so that \leanid{AFT.Adaptive.BranchRuns.noisyLaw}
-becomes the Born law of the adaptive program; add magic-state inputs as
-further frame variables.
+For one fixed circuit this is done (\texttt{FT/AFTMidBorn.lean}, above),
+and for adaptive surface-code programs up to the no-signalling hypothesis
+(\texttt{FT/AFTMidAdaptiveBorn.lean}). Remaining: prove
+\leanid{AFT.SurfaceMidProgram.IdealPrefixCausal}, from a marginal lemma for
+the stabilizer simulation (the law of the outcomes measured before a
+gate does not depend on the gate, and a gate on other qubits commutes with
+a deferred measurement); add magic-state inputs as further frame
+variables.
 
 \begin{thebibliography}{1}
 \bibitem{Z25}
