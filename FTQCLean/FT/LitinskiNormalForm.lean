@@ -533,19 +533,24 @@ private theorem eq_iff' (j : ι) (t s : ι → F2) :
   · rintro ⟨hne, hj⟩; ext i; by_cases hi : i = j <;> simp_all
 
 private theorem inv_sqrt_two : ((√2 : ℝ) : ℂ)⁻¹ = ((√2 / 2 : ℝ) : ℂ) := by
-  have h : ((√2 : ℝ) : ℂ) ≠ 0 := by
-    rw [Complex.ofReal_ne_zero]; positivity
-  field_simp
-  push_cast
-  rw [← sq, ofReal_sqrt_two_sq]
+  have h : ((√2 : ℝ) : ℂ) * ((√2 / 2 : ℝ) : ℂ) = 1 := by
+    push_cast
+    linear_combination ofReal_sqrt_two_sq / 2
+  exact inv_eq_of_mul_eq_one_right h
+
+omit [Fintype ι] in
+theorem commute_Z_X {a b : ι} (hab : a ≠ b) : Commute (Z a : Pauli ι) (X b) := by
+  change Z a * X b = X b * Z a
+  ext <;> simp [Pi.single_apply, hab, add_comm]
 
 /-- The Hadamard gate is `(X + Z)/√2`. -/
 theorem hadamard_eq (j : ι) :
     Clifford.hadamard j = ((√2 / 2 : ℝ) : ℂ) • (toMatrix (X j) + toMatrix (Z j)) := by
   ext t s
   rw [Clifford.hadamard, Qubit.onSite_apply, Matrix.smul_apply, Matrix.add_apply,
-    toMatrix_X_apply, toMatrix_Z_apply, eq_add_single_iff' j, eq_iff' j, Qubit.hadamard,
-    Matrix.smul_apply, Matrix.of_apply, inv_sqrt_two]
+    toMatrix_X_apply, toMatrix_Z_apply]
+  simp only [eq_add_single_iff' j, eq_iff' j, Qubit.hadamard, Matrix.smul_apply, Matrix.of_apply,
+    inv_sqrt_two]
   by_cases hoff : ∀ i ≠ j, t i = s i
   · simp only [hoff, true_and, ↓reduceIte]
     rcases F2.eq_zero_or_eq_one (s j) with hs | hs <;>
@@ -618,7 +623,9 @@ theorem star_rot_toMatrix {P : Pauli ι} (hP : P.IsHermitian) (φ : ℝ) :
     star (rot φ (toMatrix P)) = rot φ (toMatrix (-P)) := by
   have hh : (toMatrix P)ᴴ = toMatrix P := (isHermitian_toMatrix_iff.mpr hP).eq
   rw [toMatrix_neg, ← rot_neg_eq, star_eq_conjTranspose]
-  simp [rot, conjTranspose_sub, conjTranspose_smul, hh, Real.sin_neg, Real.cos_neg]
+  simp only [rot, conjTranspose_sub, conjTranspose_smul, conjTranspose_one, hh, Real.sin_neg,
+    Real.cos_neg, star_mul', Complex.star_def, Complex.conj_ofReal, Complex.conj_I,
+    Complex.ofReal_neg, neg_mul, mul_neg]
 
 theorem isPhaseRotProd_star {V : Mat} (hV : IsPhaseRotProd V) : IsPhaseRotProd (star V) := by
   obtain ⟨c, l, hl, rfl⟩ := hV
@@ -632,7 +639,7 @@ theorem isPhaseRotProd_star {V : Mat} (hV : IsPhaseRotProd V) : IsPhaseRotProd (
       · rw [List.mem_singleton.mp h]; exact isHermitian_neg (hl P List.mem_cons_self)
     · rw [List.map_cons, List.prod_cons, star_smul, star_mul, ← one_smul ℂ (List.prod _), h,
         star_rot_toMatrix (hl P List.mem_cons_self), List.map_append, List.prod_append,
-        List.map_singleton, List.prod_singleton, smul_mul_assoc, smul_smul, mul_comm c']
+        List.map_singleton, List.prod_singleton, smul_mul_assoc, smul_smul]
 
 /-- **Every Clifford unitary is a product of π/4 Pauli product rotations up to a phase**
 (Litinski, arXiv:1808.02892v3, §2: "Clifford gates are π/4 rotations"). The proof writes the
@@ -644,31 +651,36 @@ theorem exists_eq_smul_prod_rot (U : Clifford ι) :
     ∃ (c : ℂ) (l : List (Pauli ι)), (∀ P ∈ l, P.IsHermitian) ∧
       ((U : Matrix.unitaryGroup (ι → F2) ℂ) : Mat) =
         c • (l.map fun P ↦ rot (Real.pi / 4) (toMatrix P)).prod := by
+  have key : ∀ W ∈ Subgroup.closure (Clifford.gateSet ι), IsPhaseRotProd (W : Mat) := by
+    intro W hW
+    induction hW using Subgroup.closure_induction with
+    | mem W hW =>
+      rcases hW with ⟨j, hj⟩ | ⟨j, hj⟩ | ⟨a, b, hab, hj⟩
+      · refine ⟨Complex.I, [Z j, X j, Z j], by simp [isHermitian_Z, isHermitian_X], ?_⟩
+        rw [hj, hadamard_eq, ← smul_rot_mul_rot_mul_rot (toMatrix_mul_self_of_isHermitian
+          (isHermitian_Z j)) ?_]
+        · simp [mul_assoc]
+        · rw [← map_mul, ← map_mul, ← toMatrix_neg, X_mul_Z]
+      · exact ⟨1, [Z j], by simp [isHermitian_Z], by
+          rw [hj, Clifford.phaseGate, ← rot_toMatrix_Z]; simp⟩
+      · refine ⟨Complex.exp (((Real.pi / 4 : ℝ) : ℂ) * Complex.I),
+          [Z a, X b, -(Z a * X b)], ?_, ?_⟩
+        · intro P hP
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hP
+          rcases hP with rfl | rfl | rfl
+          · exact isHermitian_Z a
+          · exact isHermitian_X b
+          · exact isHermitian_neg ((isHermitian_Z a).mul (isHermitian_X b) (commute_Z_X hab))
+        · rw [hj, cnot_eq hab, half_eq_exp_smul_rot (toMatrix_mul_self_of_isHermitian
+            (isHermitian_Z a)) (toMatrix_mul_self_of_isHermitian (isHermitian_X b))
+            ((commute_Z_X hab).map toMatrix).eq.symm]
+          simp [toMatrix_neg, mul_assoc]
+    | one => exact ⟨1, [], by simp, by simp⟩
+    | mul W W' _ _ hW hW' => exact isPhaseRotProd_mul hW hW'
+    | inv W _ hW => exact isPhaseRotProd_star hW
   obtain ⟨c, V, hV, hU⟩ := Clifford.exists_smul_mem_closure_gateSet U
-  suffices h : IsPhaseRotProd (V : Mat) by
-    obtain ⟨c', l, hl, h⟩ := h
-    exact ⟨c * c', l, hl, by rw [hU, h, smul_smul]⟩
-  induction hV using Subgroup.closure_induction with
-  | mem W hW =>
-    rcases hW with ⟨j, hj⟩ | ⟨j, hj⟩ | ⟨a, b, hab, hj⟩
-    · refine ⟨-Complex.I, [Z j, X j, Z j], by simp [isHermitian_Z, isHermitian_X], ?_⟩
-      rw [hj, hadamard_eq, ← smul_rot_mul_rot_mul_rot (toMatrix_mul_self_of_isHermitian
-        (isHermitian_Z j)) ?_, smul_smul]
-      · simp [mul_assoc]
-      · rw [← map_mul, ← map_mul, ← toMatrix_neg, ← GenPauli.X_def]
-        sorry
-    · exact ⟨1, [Z j], by simp [isHermitian_Z], by
-        rw [hj, Clifford.phaseGate, ← rot_toMatrix_Z]; simp⟩
-    · refine ⟨Complex.exp (((Real.pi / 4 : ℝ) : ℂ) * Complex.I),
-        [Z a, X b, -(Z a * X b)], ?_, ?_⟩
-      · sorry
-      · rw [hj, cnot_eq hab, half_eq_exp_smul_rot (toMatrix_mul_self_of_isHermitian
-          (isHermitian_Z a)) (toMatrix_mul_self_of_isHermitian (isHermitian_X b)) ?_]
-        · simp [toMatrix_neg, mul_assoc]
-        · sorry
-  | one => exact ⟨1, [], by simp, by simp⟩
-  | mul W W' _ _ hW hW' => exact isPhaseRotProd_mul hW hW'
-  | inv W _ hW => exact isPhaseRotProd_star hW
+  obtain ⟨c', l, hl, h⟩ := key V hV
+  exact ⟨c * c', l, hl, by rw [hU, h, smul_smul]⟩
 
 end PauliCliffordRotations
 
