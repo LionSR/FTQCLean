@@ -56,7 +56,9 @@ as ancilla of every gate, so that the teleported gate is the identity
 (`docs/paper-gaps/gottesman_unencoding.tex`); it does not bound the distance of the output law
 of the protocol from the ideal law. The memory block starts fresh (no initial error and an
 empty initial region): the initial preparation of the encoded data is not part of the noisy
-circuit.
+circuit. As in the tower (`FTQCLean.Tower.pauliModel`), the faults of the tower locations are
+Pauli operators on the qubits of their locations, and the adversary chooses them, as the bits of
+the extraction locations, as a function of the fault path.
 -/
 
 open Finset Matrix
@@ -109,7 +111,7 @@ theorem isLocalStochastic_inducedWeight_toLeft {w : Finset (α ⊕ β) → ℝ} 
 omit [Fintype ι] in
 /-- The law of the random set `E Ψ x`, read on the pairs `(Ψ, x)` of a fault path and a choice
 of the adversary, is the induced law `inducedWeight w κ E`. -/
-theorem sum_filter_eq_inducedWeight {Loc : Type*} [Fintype Loc] [DecidableEq Loc]
+theorem sum_filter_eq_inducedWeight {Loc : Type*} [Fintype Loc]
     (w : Finset Loc → ℝ) (κ : Finset Loc → X → ℝ) (E : Finset Loc → X → Finset ι)
     (B : Finset ι) :
     ∑ a : Finset Loc × X with E a.1 a.2 = B, w a.1 * κ a.1 a.2 = inducedWeight w κ E B := by
@@ -118,7 +120,7 @@ theorem sum_filter_eq_inducedWeight {Loc : Type*} [Fintype Loc] [DecidableEq Loc
 
 /-- A random set read through a function of the induced flips is local stochastic on the pairs
 of a fault path and a choice of the adversary when it is under the induced law. -/
-theorem isLocalStochasticSet_comp_inducedWeight {Loc γ : Type*} [Fintype Loc] [DecidableEq Loc]
+theorem isLocalStochasticSet_comp_inducedWeight {Loc γ : Type*} [Fintype Loc]
     [DecidableEq γ] {w : Finset Loc → ℝ} {κ : Finset Loc → X → ℝ}
     {E : Finset Loc → X → Finset ι} {Z : Finset ι → Finset γ} {p : ℝ}
     (hZ : IsLocalStochasticSet (inducedWeight w κ E) Z p) :
@@ -144,18 +146,28 @@ abbrev JointLoc : Type _ := α ⊕ (Σ k : Fin N, (Y k).Loc)
 
 /-- The adversary's choice at the tower locations: a Pauli operator, as a symplectic vector, on
 the qubits of every location; it acts only where the location is faulty. -/
-abbrev TowerChoice : Type :=
+def TowerChoice : Type :=
   (k : Fin N) → (l : (Y k).Loc) →
     {v : Symp (Y k).Q F2 // Symp.support v ⊆ ((Y k).frag.op l).support}
 
 /-- The ideal records of the towers, one per location of every tower. -/
-abbrev TowerRec : Type := (k : Fin N) → (Y k).Loc → F2
+def TowerRec : Type := (k : Fin N) → (Y k).Loc → F2
 
 /-- **The sample space of the joint noise**: a fault path on all locations, the adversary's
 choices (a bit at every memory location and a Pauli operator at every tower location), and the
 ideal records of the towers. -/
-abbrev JointSample : Type _ :=
+def JointSample : Type _ :=
   (Finset (JointLoc Y α) × ((α → F2) × TowerChoice Y)) × TowerRec Y
+
+instance instFintypeTowerChoice : Fintype (TowerChoice Y) :=
+  inferInstanceAs (Fintype ((k : Fin N) → (l : (Y k).Loc) →
+    {v : Symp (Y k).Q F2 // Symp.support v ⊆ ((Y k).frag.op l).support}))
+
+instance instFintypeTowerRec : Fintype (TowerRec Y) :=
+  inferInstanceAs (Fintype ((k : Fin N) → (Y k).Loc → F2))
+
+instance instFintypeJointSample [Fintype α] [DecidableEq α] : Fintype (JointSample Y α) :=
+  inferInstanceAs (Fintype ((Finset (JointLoc Y α) × ((α → F2) × TowerChoice Y)) × TowerRec Y))
 
 variable {Y α}
 
@@ -186,7 +198,8 @@ theorem adm_towerFault (Ψ : Finset (JointLoc Y α)) (c : TowerChoice Y) (k : Fi
 
 /-- The fault path of a tower is local stochastic with the rate of the fault path on all
 locations. -/
-theorem isLocalStochasticSet_towerPath [Fintype α] [DecidableEq α] {w : Finset (JointLoc Y α) → ℝ} {p : ℝ}
+theorem isLocalStochasticSet_towerPath [Fintype α] [DecidableEq α]
+    {w : Finset (JointLoc Y α) → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w fun _ => p) (k : Fin N) :
     IsLocalStochasticSet w (fun Ψ => towerPath Ψ k) p :=
   isLocalStochasticSet_of_embedding hw _
@@ -200,9 +213,9 @@ theorem recWeight_nonneg (s : TowerRec Y) : 0 ≤ recWeight s :=
   prod_nonneg fun _ _ => Frag.recLaw_nonneg _ _
 
 theorem sum_recWeight : ∑ s : TowerRec Y, recWeight s = 1 := by
-  unfold recWeight
-  rw [← Fintype.prod_sum]
-  exact prod_eq_one fun k _ => Frag.sum_recLaw _
+  have h := Fintype.prod_sum fun k (j : (Y k).Loc → F2) => (Y k).frag.recLaw j
+  rw [prod_eq_one fun k _ => Frag.sum_recLaw _] at h
+  exact h.symm
 
 variable [Fintype α]
 
@@ -266,7 +279,8 @@ noncomputable def pathAt (k : ℕ) (ω : JointSample (towersUpTo Z N) α) : Fins
   if h : k < N then towerPath ω.1.1 (⟨k, h⟩ : Fin N) else ∅
 
 /-- The faults of the tower of stage `k` (none for `k ≥ N`). -/
-noncomputable def faultAt (k : ℕ) (ω : JointSample (towersUpTo Z N) α) : (Z k).Loc → Symp (Z k).Q F2 :=
+noncomputable def faultAt (k : ℕ) (ω : JointSample (towersUpTo Z N) α) :
+    (Z k).Loc → Symp (Z k).Q F2 :=
   if h : k < N then towerFault ω.1.1 ω.1.2.2 (⟨k, h⟩ : Fin N) else 0
 
 /-- The ideal record of the tower of stage `k` (for `k ≥ N`, a fixed record of nonzero ideal
@@ -298,7 +312,8 @@ theorem jointWeight_eq_zero_of_recAt (k : ℕ) (ω : JointSample (towersUpTo Z N
 
 /-- **`hΦ`**: the fault path of every tower is local stochastic of rate `p` under the joint
 weight. -/
-theorem isLocalStochasticSet_pathAt [Fintype α] [DecidableEq α] {p : ℝ} (hw : IsLocalStochastic w fun _ => p)
+theorem isLocalStochasticSet_pathAt [Fintype α] [DecidableEq α] {p : ℝ}
+    (hw : IsLocalStochastic w fun _ => p)
     (hκ1 : ∀ Ψ, ∑ x, κ Ψ x = 1) (hp0 : 0 ≤ p) (k : ℕ) :
     IsLocalStochasticSet (jointWeight w κ) (pathAt Z k) p := by
   by_cases hk : k < N
@@ -307,7 +322,9 @@ theorem isLocalStochasticSet_pathAt [Fintype α] [DecidableEq α] {p : ℝ} (hw 
           towerPath (Y := towersUpTo Z N) ω.1.1 (⟨k, hk⟩ : Fin N) :=
       funext fun (ω : JointSample (towersUpTo Z N) α) => by simp [pathAt, hk]
     rw [h]
-    exact IsLocalStochasticSet.jointWeight hκ1 (isLocalStochasticSet_towerPath hw ⟨k, hk⟩)
+    have h1 := isLocalStochasticSet_towerPath hw ⟨k, hk⟩
+    have h2 := IsLocalStochasticSet.jointWeight (κ := κ) hκ1 h1
+    exact h2
   · have h : (pathAt Z k : JointSample (towersUpTo Z N) α → Finset (Z k).Loc) = fun _ => ∅ :=
       funext fun (ω : JointSample (towersUpTo Z N) α) => by simp [pathAt, hk]
     rw [h]
@@ -336,11 +353,11 @@ theorem isLocalStochasticSet_jointBits (H : Matrix C Q F2) (τ : C → Q → Fin
       ((Σ _ : Fin N, ExtLoc Q C S T) → F2) × TowerChoice Y → ℝ} {r : ℝ}
     (hLS : IsLocalStochastic (inducedWeight w κ fun Ψ x => stageBits H τ Ψ.toLeft x.1)
       fun _ => r) (hr0 : 0 ≤ r) (k : ℕ) :
-    IsLocalStochasticSet (jointWeight w κ) (jointBits H τ k) r :=
-  IsLocalStochasticSet.jointWeight_of_pair
-    (Z := fun a => stageBitsAt (stageBits H τ a.1.toLeft a.2.1) k)
-    (isLocalStochasticSet_comp_inducedWeight (E := fun Ψ x => stageBits H τ Ψ.toLeft x.1)
-      (Z := fun B => stageBitsAt B k) (isLocalStochasticSet_stageBitsAt hLS hr0 k))
+    IsLocalStochasticSet (jointWeight w κ) (jointBits H τ k) r := by
+  have h1 := isLocalStochasticSet_stageBitsAt hLS hr0 k
+  have h2 := isLocalStochasticSet_comp_inducedWeight h1
+  have h3 := IsLocalStochasticSet.jointWeight_of_pair h2
+  exact h3
 
 end Memory
 
@@ -379,7 +396,10 @@ records of the towers are independent of the rest (`jointWeight`). If
 `0 ≤ p ≤ hgpMemoryThreshold`, `levelRatio 1 p ≤ 1/2` and `40 p ≤ memResRate D k₀`, and the ideal
 outcomes have zero syndrome, then some stage of the chain fails with probability at most
 `∑_{k < N} (T ε + [k ∈ gate] (|cssBell| p · levelRatio 1 p ^ (2 ^ n k - 1) + ε))`,
-`ε = n / (e D) · (1/2)^d / (1 - 1/2)`.
+`ε = |Q| / (e D) · (1/2)^d / (1 - 1/2)` for the `|Q|` qubits of a block. The hypotheses
+`hadm`, `hs0` and `hΦ` on the towers of `IsSSFSector.gateChain_fails_le_of_steaneTower` are no
+longer hypotheses, and no auxiliary variable is left: the faults, records and fault paths of the
+towers are read off the sample (`faultAt`, `recAt`, `pathAt`).
 
 **Scope restriction (one sector; identity gate; failure probability; fresh block):** see the
 module docstring. -/
@@ -455,5 +475,6 @@ theorem hgp_cssBellChain_fails_le_of_jointNoise {H₁ : Matrix r₁ n₁ F2} {H�
     (fun _ _ _ ↦ rfl) N
   refine h.1.trans (le_of_eq ?_)
   rw [sum_filter_eq_zero_of_forall fun ω h ↦ h (isSupportedMod_zero _ _), zero_add]
+  rfl
 
 end CSSCode
