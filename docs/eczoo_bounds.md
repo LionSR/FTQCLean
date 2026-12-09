@@ -85,11 +85,13 @@ Codes shown not to saturate:
 
 ## Not done
 
-- **Golay codes** (Zoo `golay`): the library has no Golay code, and checking its distance by
-  enumeration is too heavy a kernel computation for the shared build machine.
+- **Golay codes** (Zoo `golay`, `extended_golay`, `qubit_golay`): the codes and their parameters
+  are in `Codes/Zoo/ClassicalSmall.lean` and `Codes/Zoo/QuantumGolay.lean`; their saturation
+  of the Hamming bound (the binary Golay code is perfect) is not stated.
 - **Delsarte LP for nonlinear codes**: needs the distance distribution of an arbitrary code
   and its Krawtchouk nonnegativity; only the linear case is proved.
-- The Zoo entry `quantum_hamming` is the Gottesman `[[2^r, 2^r - r - 2, 3]]` family, which is
-  not formalized; the GF(4) family above is linked to `quantum_perfect` only.
+- The Zoo entry `quantum_hamming` is the Gottesman `[[2^r, 2^r - r - 2, 3]]` family
+  (`Codes/Families/Gottesman.lean`); these codes do not saturate the quantum Hamming bound and
+  are not listed above. The GF(4) family above is linked to `quantum_perfect` only.
 - The new modules under `Codes/Bounds/` and `Classical/{Plotkin,Griesmer,DelsarteLP}.lean`
   are not yet imported by the root `FTQCLean.lean`; regenerate it with `tools/gen_root.sh`.

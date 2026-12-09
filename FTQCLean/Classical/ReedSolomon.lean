@@ -36,7 +36,9 @@ variable {K ι : Type*} [Field K]
 /-- The Reed-Solomon code with evaluation points `α` and dimension `k`: the evaluations at the
 points of the polynomials of degree less than `k`
 (Gottesman, Definition 4.13 and equation (4.18), p. 71). The points are assumed distinct only
-in the statements that need it. -/
+in the statements that need it.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/reed_solomon> -/
 noncomputable def reedSolomon (α : ι → K) (k : ℕ) : LinearCode K ι :=
   (Polynomial.degreeLT K k).map (LinearMap.pi fun i => Polynomial.leval (α i))
 

@@ -1290,3 +1290,724 @@
   lean: []
   status: not-done
   form: "not proved: XZZX related only to the rotated code in Lean"
+
+- child: bacon_shor_9
+  parent: surface-17
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: balanced_product
+  parent: bb90
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: bare_7_1_3
+  parent: qetc_7_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: bb108
+  parent: qcga
+  kind: parent
+  lean: [BB108.css]
+  status: existing
+  form: "defined as a bivariate bicycle code (definition)"
+
+- child: bb288
+  parent: qcga
+  kind: parent
+  lean: [BB288.css]
+  status: existing
+  form: "defined as a bivariate bicycle code (definition)"
+
+- child: bb72
+  parent: qcga
+  kind: parent
+  lean: [BB72.css]
+  status: existing
+  form: "defined as a bivariate bicycle code (definition)"
+
+- child: bb90
+  parent: qcga
+  kind: parent
+  lean: [BB90.css]
+  status: existing
+  form: "defined as a bivariate bicycle code (definition)"
+
+- child: biplane_16_4_4
+  parent: quantum_reed_muller
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: biplane_16_4_4
+  parent: stab_16_4_4
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: biplane_16_4_4
+  parent: stab_16_6_4
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: carbon
+  parent: stab_4_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: carbon
+  parent: stab_6_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: cluster_state
+  parent: css_4_1_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: copycup_16_6_4
+  parent: stab_16_6_4
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: css_12_1_3
+  parent: qubit_concatenated
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: css_12_1_3
+  parent: qubit_css
+  kind: parent
+  lean: [Zoo.CE1213.isCSS_code]
+  status: existing
+  form: "the stabilizer group is CSS"
+
+- child: css_4_1_2
+  parent: rotated_surface
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: css_4_1_2
+  parent: spc_4_3_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: css_4_1_2
+  parent: stab_4_1_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: css_4_1_2
+  parent: stab_4_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: css_4_1_2
+  parent: stab_8_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: css_6_1_2
+  parent: qubit_css
+  kind: parent
+  lean: [Zoo.SemiSelfDual612.isCSS_code]
+  status: existing
+  form: "the stabilizer group is CSS"
+
+- child: css_6_1_2
+  parent: stab_6_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: extended_golay
+  parent: golay
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: extended_golay
+  parent: hamming844
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: extended_golay
+  parent: rm_16_5_8
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: galois_polynomial
+  parent: quantum_mds
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: golay
+  parent: qubit_golay
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: hamming
+  parent: quantum_hamming
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: hamming743
+  parent: griesmer
+  kind: parent
+  lean: [Hamming743.meetsGriesmer]
+  status: existing
+  form: "the [7,4,3] Hamming code meets the Griesmer bound"
+
+- child: hamming743
+  parent: simplex734
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: hamming844
+  parent: stab_8_3_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: hgp_7_2_2
+  parent: hypergraph_product
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: hgp_7_2_2
+  parent: phantom
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: hgp_7_2_2
+  parent: repetition
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: hgp_7_2_2
+  parent: simplex
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: iceberg
+  parent: parity_check
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: iceberg
+  parent: quantum_mds
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved for Zoo.Iceberg.code; the [[n,n-2,2]] codes EvenQubitDistTwo.code are proved quantum MDS but not identified with it"
+
+- child: iceberg
+  parent: qubit_stabilizer
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: iceberg
+  parent: repetition
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: phantom_14_3_3
+  parent: phantom
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: phantom_14_3_3
+  parent: quantum_repetition
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: phantom_14_3_3
+  parent: qubit_concatenated
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: phantom_14_3_3
+  parent: steane
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: phantom_14_3_3
+  parent: xz_7_3_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: quad_residue_13_1_5
+  parent: stabilizer_over_gf4
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: quantum_hamming
+  parent: quantum_perfect
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: quantum_triorthogonal
+  parent: qubit_golay
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: qubit_concatenated
+  parent: stab_6_4_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: qubit_concatenated
+  parent: stab_8_2_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: qubit_concatenated
+  parent: surface-17
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: qubit_subsystem_stabilizer
+  parent: stab_6_1_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: rm_16_5_8
+  parent: stab_16_6_4
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: shor_nine
+  parent: stab_8_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: shor_nine
+  parent: surface-17
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: simplex734
+  parent: simplex
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: simplex_15_4_8
+  parent: simplex
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: simplex_15_4_8
+  parent: stab_15_4_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: simplex_15_4_8
+  parent: stab_15_6_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: simplex_15_4_8
+  parent: stab_15_7_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_10_1_2
+  parent: stab_15_1_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_10_1_2
+  parent: stab_8_3_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_10_1_2
+  parent: steane
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_10_2_3
+  parent: stab_4_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_10_2_3
+  parent: xzzx_10_2_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_12_2_2
+  parent: phantom
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_12_2_2
+  parent: stab_8_3_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_13_1_5
+  parent: stabilizer_over_gf4
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_15_1_3
+  parent: stab_8_1_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_15_4_3
+  parent: qubit_css
+  kind: parent
+  lean: [Zoo.HammingSubcode1543.isCSS_code]
+  status: existing
+  form: "the stabilizer group is CSS"
+
+- child: stab_15_4_3
+  parent: stab_15_6_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_15_4_3
+  parent: stab_15_7_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_15_6_3
+  parent: quantum_reed_muller
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_15_6_3
+  parent: stab_15_7_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_15_6_3
+  parent: stab_16_6_4
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_16_4_4
+  parent: qcga
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_16_4_4
+  parent: qubit_concatenated
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_16_4_4
+  parent: stab_16_6_4
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_16_4_4
+  parent: stab_4_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_16_4_4
+  parent: stab_6_4_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_3_1_2
+  parent: quantum_mds
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_4_1_2
+  parent: stab_4_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_4_1_2
+  parent: toric
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_4_2_2
+  parent: iceberg
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_4_2_2
+  parent: stab_5_1_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_4_2_2
+  parent: stab_6_4_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_4_2_2
+  parent: stab_8_2_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_5_1_2
+  parent: rotated_surface
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_5_1_2
+  parent: steane
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_5_1_2
+  parent: xzzx_10_2_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_5_1_3
+  parent: quantum_mds
+  kind: parent
+  lean: [FiveQubit513.isQuantumMDS_cyclic]
+  status: existing
+  form: "the [[5,1,3]] code is quantum MDS"
+
+- child: stab_5_1_3
+  parent: stab_6_1_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_5_1_3
+  parent: xzzx_10_2_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_6_2_2
+  parent: stab_9_2_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_6_4_2
+  parent: iceberg
+  kind: parent
+  lean: [Zoo.Iceberg.params_six]
+  status: existing
+  form: "the [[6,4,2]] code is the iceberg code with m = 3 (definition)"
+
+- child: stab_6_4_2
+  parent: qcga
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_6_4_2
+  parent: triangular_color
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_8_1_2
+  parent: qubit_css
+  kind: parent
+  lean: [Zoo.ShenWangCao812.isCSS_code]
+  status: existing
+  form: "the stabilizer group is CSS"
+
+- child: stab_8_2_2
+  parent: 2d_color
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_8_2_3
+  parent: stabilizer_over_gf4
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_8_3_3
+  parent: quantum_hamming
+  kind: parent
+  lean: [CodeRelations.lcEquiv_shiftCode_three_gottesman833]
+  status: proved
+  form: "the [[8,3,3]] code is locally Clifford equivalent to Gottesman.shiftCode 3 after an explicit relabelling of the qubits"
+
+- child: stab_9_3_3
+  parent: stabilizer_over_gf4
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: surface-17
+  parent: rotated_surface
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"

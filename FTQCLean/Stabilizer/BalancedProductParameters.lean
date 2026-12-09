@@ -315,7 +315,9 @@ variable {R M : Type} [Fintype R] [Fintype M] [DecidableEq R] [DecidableEq M]
 
 /-- **The distance-balanced Breuckmann–Eberhardt code** (arXiv:2012.09271v3, `sec_explicit.tex`,
 Corollary `cor:explicitfamily`, lines 7–11; Evra–Kaufman–Zémor, arXiv:2004.07935): the
-distance balancing (`DistanceBalancing.code`) of `beComplex` with a classical code `ker Hc`. -/
+distance balancing (`DistanceBalancing.code`) of `beComplex` with a classical code `ker Hc`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/balanced_product> -/
 noncomputable abbrev beBalanced {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2) (s : H)
     (Hc : Matrix R M F2) : CSSCode (DistanceBalancing.Qubit (beComplex H t h s) R M) :=
   DistanceBalancing.code (beComplex H t h s) Hc

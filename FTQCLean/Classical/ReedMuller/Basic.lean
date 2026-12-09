@@ -66,7 +66,9 @@ Definition 4.10, p. 67).
 **Book ambiguity:** the book takes all products of up to `r` of the vectors `v_i` without
 saying whether a factor may be repeated. Since `v_i * v_i = v_i` the span is the same either
 way; the definition here uses distinct factors. For `r > m` the code is all of the space, as
-for `r = m`. -/
+for `r = m`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/reed_muller> -/
 def reedMuller (r m : ℕ) : LinearCode (ZMod 2) (Fin m → ZMod 2) :=
   Submodule.span (ZMod 2) (reedMullerMonomial '' {S : Finset (Fin m) | #S ≤ r})
 

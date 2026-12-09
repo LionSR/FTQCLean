@@ -527,7 +527,9 @@ theorem distance_phantomQRMCode (s : ℕ) :
 /-! ### The `[[64, 4, 8]]` code -/
 
 /-- The `[[64, 4, 8]]` phantom qRM code of arXiv:2601.20927, Thm. `thm:phantom_qRM` with
-`m = 6`, `l = 3` (all extra logicals fixed to `Z`-type stabilizers). -/
+`m = 6`, `l = 3` (all extra logicals fixed to `Z`-type stabilizers).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/phantom> -/
 abbrev phantomQRM64 : CSSCode (Fin (2 + 4) → ZMod 2) :=
   phantomQRMCode 2 4
 

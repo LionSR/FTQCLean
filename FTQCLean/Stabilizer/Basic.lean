@@ -50,7 +50,9 @@ open Module
 
 /-- A stabilizer on the qubits `ι`: a subgroup of the Pauli group that does not contain `-1`
 (Gottesman, Definition 3.4, p. 46). The book asks in addition that the group be Abelian, which
-follows from `-1 ∉ S`; see `StabCode.commute`. -/
+follows from `-1 ∉ S`; see `StabCode.commute`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/qubit_stabilizer> -/
 structure StabCode (ι : Type*) [Fintype ι] where
   /-- The stabilizer, as a subgroup of the Pauli group. -/
   toSubgroup : Subgroup (Pauli ι)

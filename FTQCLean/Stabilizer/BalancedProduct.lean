@@ -426,7 +426,9 @@ action of `G`. -/
 noncomputable def balancedProduct : BasedComplex := (A.tensor B).quotient
 
 /-- **The balanced product code** at degree `i + 1` (Breuckmann–Eberhardt, arXiv:2103.06309v2,
-§4.4, L575–576): the CSS code of `C ⊗_G D`, its qubits the orbits of the `(i + 1)`-cells. -/
+§4.4, L575–576): the CSS code of `C ⊗_G D`, its qubits the orbits of the `(i + 1)`-cells.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/balanced_product> -/
 noncomputable def balancedProductCSS (i : ℕ) : CSSCode ((A.balancedProduct B).Cell (i + 1)) :=
   (A.balancedProduct B).css i
 

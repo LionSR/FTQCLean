@@ -16,7 +16,7 @@ Checks:
       declared in the file given by `file`;
   (c) every `file` exists;
   and, for consistency of the docstring links:
-  (d) `relation` is one of same, instance, family, special-case, generalization, and
+  (d) `relation` is one of same, equivalent, instance, family, special-case, generalization, and
       `docstring` is `edited` or `pending`;
   (e) a record marked `docstring: edited` has the line
       `Error Correction Zoo: <https://errorcorrectionzoo.org/c/<code_id>>` in the docstring of its
@@ -51,17 +51,9 @@ DOCSTRING = ["edited", "pending"]
 # notes, DKLP, Breuckmann-Eberhardt, AGP, the Lukin-group papers, magic states and lattice
 # surgery) that have no Lean counterpart yet. Ids only; checked against the Zoo checkout.
 UNLINKED = [
-    ("stab_8_3_3", "Gottesman's [[8,3,3]] code (Gottesman, Ch. 3 and 5)"),
-    ("quantum_hamming", "Gottesman codes [[2^r, 2^r-r-2, 3]]"),
-    ("stab_6_1_3", "six-qubit [[6,1,3]] code"),
-    ("qubit_golay", "quantum Golay code [[23,1,7]]"),
-    ("golay", "classical Golay code [23,12,7]"),
-    ("extended_golay", "extended Golay code [24,12,8]"),
     ("bch", "classical BCH codes (Gottesman, Ch. 4)"),
     ("quantum_bch", "quantum BCH codes"),
     ("concatenated_steane", "concatenated Steane code (AGP, Steane towers)"),
-    ("surface-17", "surface-17 layout of the distance-3 rotated code"),
-    ("stab_5_1_2", "[[5,1,2]] rotated surface code"),
     ("3d_bacon_shor", "3D Bacon-Shor code"),
     ("subsystem_color", "subsystem color codes"),
     ("488_color", "square-octagon 4.8.8 color code family"),
@@ -136,25 +128,31 @@ def _split_flow(text: str):
     return parts
 
 
+def _open(text: str) -> bool:
+    """Whether a flow list or a double-quoted scalar is still open at the end of `text`."""
+    return text.count("[") > text.count("]") or text.count('"') % 2 == 1
+
+
 def _logical_lines(text: str):
-    """Comment-free lines, with flow lists that span several lines joined into one."""
+    """Comment-free lines, with flow lists and double-quoted scalars that span several lines
+    joined into one."""
     lines, buf = [], None
     for raw in text.splitlines():
-        line = _strip_comment(raw)
+        line = raw.rstrip() if buf is not None and buf.count('"') % 2 == 1 else _strip_comment(raw)
         if not line.strip():
             continue
         if buf is not None:
             buf += " " + line.strip()
-            if buf.count("[") == buf.count("]"):
+            if not _open(buf):
                 lines.append(buf)
                 buf = None
             continue
-        if line.count("[") > line.count("]"):
+        if _open(line):
             buf = line
             continue
         lines.append(line)
     if buf is not None:
-        raise ValueError("unterminated flow list")
+        raise ValueError("unterminated flow list or quoted scalar")
     return lines
 
 
@@ -523,10 +521,6 @@ def main():
     ap.add_argument("--write-md", action="store_true", help="regenerate docs/eczoo.md")
     args = ap.parse_args()
     links = load_links(LINKS)
-    for extra in ("eczoo_small.yml", "eczoo_families.yml"):
-        path = os.path.join(ROOT, "docs", extra)
-        if os.path.exists(path):
-            links += load_links(path)
     zoo = zoo_entries(args.zoo)
     decls = lean_declarations(SRC)
     errors = check(links, zoo, decls)

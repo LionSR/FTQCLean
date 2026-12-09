@@ -256,7 +256,9 @@ theorem hgpHX_eq_submatrix_hgpHZ {r₁ n₁ r₂ n₂ : Type*}
     simp [hgpSwapEquiv]
 
 /-- The Tillich–Zémor hypergraph product CSS code built from two binary parity-check matrices
-`H₁` and `H₂` (Tillich–Zémor, Definition 3; Gottesman, Chapter 20). -/
+`H₁` and `H₂` (Tillich–Zémor, Definition 3; Gottesman, Chapter 20).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/hypergraph_product> -/
 def CSSCode.hgp {r₁ n₁ r₂ n₂ : Type*}
     [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂]
     [DecidableEq r₁] [DecidableEq n₁] [DecidableEq r₂] [DecidableEq n₂]
@@ -1313,7 +1315,9 @@ theorem colWeightLe_openRepCheck (m : ℕ) : (openRepCheck m).ColWeightLe 2 := b
   simp [Matrix.col, openRepCheck, h1, h2]
 
 /-- The unrotated surface code of distance `L = m + 1`, constructed as the hypergraph product
-`CSSCode.hgp (openRepCheck m) (openRepCheck m)` on `(m + 1)^2 + m^2` qubits. -/
+`CSSCode.hgp (openRepCheck m) (openRepCheck m)` on `(m + 1)^2 + m^2` qubits.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/surface> -/
 def surfaceCode (m : ℕ) : CSSCode ((Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m)) :=
   CSSCode.hgp (openRepCheck m) (openRepCheck m)
 
@@ -1546,7 +1550,9 @@ theorem colWeightLe_ringRepCheck (L : ℕ) (hL : 2 ≤ L) : (ringRepCheck L hL).
   simp [Matrix.col, ringRepCheck, h1, h2]
 
 /-- The Kitaev toric code of linear size `L ≥ 2`, constructed as the hypergraph product
-`CSSCode.hgp (ringRepCheck L hL) (ringRepCheck L hL)` on `2 * L^2` qubits. -/
+`CSSCode.hgp (ringRepCheck L hL) (ringRepCheck L hL)` on `2 * L^2` qubits.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/toric> -/
 def toricCode (L : ℕ) (hL : 2 ≤ L) : CSSCode ((Fin L × Fin L) ⊕ (Fin L × Fin L)) :=
   CSSCode.hgp (ringRepCheck L hL) (ringRepCheck L hL)
 

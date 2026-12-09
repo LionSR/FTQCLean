@@ -83,7 +83,9 @@ private theorem checks_orthogonal (α : I → ZMod p) (h0 : ∀ i, α i ≠ 0) (
   rw [LinearCode.dual_dual]
   exact zeroLabelCode_le α h0 d
 
-/-- The published polynomial CSS construction with one evaluation at zero as label. -/
+/-- The published polynomial CSS construction with one evaluation at zero as label.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/galois_polynomial> -/
 noncomputable def polynomialCSS (α : I → ZMod p) (h0 : ∀ i, α i ≠ 0) (d : ℕ) :
     QuditStabCode p I :=
   QuditStabCode.ofCSS (checks_orthogonal α h0 d)

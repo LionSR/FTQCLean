@@ -97,19 +97,25 @@ theorem posRec_tl (t : ecFrag.Loc → F2) (i : Fin 17) (k : Fin 4) :
   obtain ⟨h, e⟩ := List.getElem?_eq_some_iff.1 (order_getElem?_tl i k)
   simp only [Tableau.posRec, h, ↓reduceDIte, e]
 
+theorem posRec_strX (t : ecFrag.Loc → F2) (i : Fin 17) :
+    Tableau.posRec ecFrag t (612 + 4 * i.val + 1) = strX t i :=
+  posRec_tl t i 1
+
+theorem posRec_strZ (t : ecFrag.Loc → F2) (i : Fin 17) :
+    Tableau.posRec ecFrag t (612 + 4 * i.val + 3) = strZ t i :=
+  posRec_tl t i 3
+
 /-- **The syndrome of the rule of error correction vanishes when the parities `D5.dEC` do.** -/
 theorem ec_syn (t : ecFrag.Loc → F2)
     (h : ∀ d ∈ dEC, Tableau.sgnBit d (Tableau.posRec ecFrag t) = 0) : ruleEC.syn t = 0 := by
   have hX : ∀ f, (H *ᵥ strX t) f = 0 := fun f => by
-    rw [mulVec_apply_eq, ← h (dX f) (List.mem_append_left _ (List.mem_map_of_mem rfl))]
-    simp only [Tableau.sgnBit, dX, List.map_map]
-    congr 1
-    exact List.map_congr_left fun i _ => (posRec_tl t i 1).symm
+    rw [mulVec_apply_eq,
+      ← h (dX f) (List.mem_append_left _ (List.mem_map_of_mem (List.mem_finRange f)))]
+    simp only [Tableau.sgnBit, dX, List.map_map, Function.comp_def, posRec_strX]
   have hZ : ∀ f, (H *ᵥ strZ t) f = 0 := fun f => by
-    rw [mulVec_apply_eq, ← h (dZ f) (List.mem_append_right _ (List.mem_map_of_mem rfl))]
-    simp only [Tableau.sgnBit, dZ, List.map_map]
-    congr 1
-    exact List.map_congr_left fun i _ => (posRec_tl t i 3).symm
+    rw [mulVec_apply_eq,
+      ← h (dZ f) (List.mem_append_right _ (List.mem_map_of_mem (List.mem_finRange f)))]
+    simp only [Tableau.sgnBit, dZ, List.map_map, Function.comp_def, posRec_strZ]
   exact Prod.ext (funext hX) (funext hZ)
 
 /-! ### The wide checks -/

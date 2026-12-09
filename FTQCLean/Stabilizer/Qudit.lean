@@ -361,7 +361,9 @@ end QCode
 /-- A qudit stabilizer code on sites `ι` of prime local dimension `p`: a subgroup of the qudit
 Pauli group `QuditPauli p ι` containing no nontrivial scalar `ω^a I`
 (Gottesman, Definition 8.2, p. 127). Commutativity follows from `trivial_scalar`; see
-`QuditStabCode.commute`. -/
+`QuditStabCode.commute`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/qudit_stabilizer> -/
 structure QuditStabCode (p : ℕ) [Fact p.Prime] (ι : Type*) [Fintype ι] where
   /-- The stabilizer, as a subgroup of the qudit Pauli group. -/
   toSubgroup : Subgroup (QuditPauli p ι)
@@ -1540,7 +1542,9 @@ private theorem classicalCode_le_dual : classicalCode ≤ classicalCode.dual :=
   isWeaklySelfDual_classicalCode
 
 /-- The qutrit `[[3, 1, 2]]_3` error-detecting self-dual CSS code with `C_X = C_Z = span {111}`
-over `ZMod 3` (Gottesman, Chapter 8). -/
+over `ZMod 3` (Gottesman, Chapter 8).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/stab_3_1_2> -/
 def code : QuditStabCode 3 (Fin 3) :=
   QuditStabCode.ofCSS classicalCode_le_dual
 
@@ -1726,7 +1730,9 @@ theorem isIsotropic_subspace : Symp.IsIsotropic (subspace p) := by
 theorem finrank_subspace : Module.finrank (ZMod p) (subspace p) = 4 := by
   rw [subspace, finrank_span_eq_card (linearIndependent_gen4 p), Fintype.card_fin]
 
-/-- The `[[5, 1, 3]]_p` five-qudit stabilizer code for any odd prime `p`. -/
+/-- The `[[5, 1, 3]]_p` five-qudit stabilizer code for any odd prime `p`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/qudit_5_1_3> -/
 noncomputable def code (hp : Odd p) : QuditStabCode p (Fin 5) :=
   QuditStabCode.ofIsotropic hp (subspace p) (isIsotropic_subspace p)
 

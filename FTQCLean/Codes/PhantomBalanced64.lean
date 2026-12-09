@@ -85,7 +85,9 @@ theorem reedMuller_le_balancedCX : reedMuller 2 (2 + 4) ≤ balancedCX := by
 
 /-- **The balanced `[[64, 4, 8]]` phantom qRM code** (arXiv:2601.20927, Def.
 `def:balanced_64-4-8`): `X` stabilizers `RM(2, 6)` together with orbits 3 and 4, `X` logicals
-the orbit `x_1 x_2 x_j`, and `Z` stabilizers everything commuting with both. -/
+the orbit `x_1 x_2 x_j`, and `Z` stabilizers everything commuting with both.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/phantom> -/
 def balancedQRM64 : CSSCode (Fin (2 + 4) → ZMod 2) where
   C_X := balancedCX
   C_Z := (balancedCX ⊔ qrmRetainedSpan 2 4).dual

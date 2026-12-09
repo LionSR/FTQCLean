@@ -73,8 +73,32 @@ theorem prepWF_plus : plusFrag.PrepWF :=
 
 /-! ### Error correction -/
 
-theorem wf_ec_anc (e : Fin 136) : ecFrag.QubitWF (.inr e) := by
+/-- The ancillas `0 ≤ e < 34` of error correction. -/
+theorem wf_ec_anc₀ (e : Fin 136) (h : e.val < 34) : ecFrag.QubitWF (.inr e) := by
   rw [Frag.qubitWF_iff_touching]; unfold Kind.MayPrecede; revert e; decide +kernel
+
+/-- The ancillas `34 ≤ e < 68` of error correction. -/
+theorem wf_ec_anc₁ (e : Fin 136) (h₁ : 34 ≤ e.val) (h₂ : e.val < 68) :
+    ecFrag.QubitWF (.inr e) := by
+  rw [Frag.qubitWF_iff_touching]; unfold Kind.MayPrecede; revert e; decide +kernel
+
+/-- The ancillas `68 ≤ e < 102` of error correction. -/
+theorem wf_ec_anc₂ (e : Fin 136) (h₁ : 68 ≤ e.val) (h₂ : e.val < 102) :
+    ecFrag.QubitWF (.inr e) := by
+  rw [Frag.qubitWF_iff_touching]; unfold Kind.MayPrecede; revert e; decide +kernel
+
+/-- The ancillas `102 ≤ e < 136` of error correction. -/
+theorem wf_ec_anc₃ (e : Fin 136) (h : 102 ≤ e.val) : ecFrag.QubitWF (.inr e) := by
+  rw [Frag.qubitWF_iff_touching]; unfold Kind.MayPrecede; revert e; decide +kernel
+
+theorem wf_ec_anc (e : Fin 136) : ecFrag.QubitWF (.inr e) := by
+  by_cases h₁ : e.val < 34
+  · exact wf_ec_anc₀ e h₁
+  by_cases h₂ : e.val < 68
+  · exact wf_ec_anc₁ e (by omega) h₂
+  by_cases h₃ : e.val < 102
+  · exact wf_ec_anc₂ e (by omega) h₃
+  · exact wf_ec_anc₃ e (by omega)
 
 theorem wf_ec_data (l : ecFrag.Loc) (b : Fin 17) :
     .inl b ∈ (ecFrag.op l).support →

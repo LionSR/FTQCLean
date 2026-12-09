@@ -318,7 +318,9 @@ end LogicalBasis
 /-- A CSS code is **phantom** (arXiv:2601.20927, Def. `def:phantom_code` with
 Prop. `prop:phantom_code_symplectic_gen` restricted to CSS logical bases, as in
 App. `app:basics/phantom_css`) if for some CSS logical basis every logical `CNOT_ab` is
-implemented by a qubit permutation. -/
+implemented by a qubit permutation.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/phantom> -/
 def IsPhantom (C : CSSCode ι) : Prop :=
   ∃ k : ℕ, ∃ B : LogicalBasis C (Fin k), B.PhantomIn
 
@@ -464,7 +466,9 @@ section Hypercube
 variable (m : ℕ)
 
 /-- The `[[2^D, D, 2]]` hypercube code, `D = m + 2`: `X` stabilizers `R(0, D)` and `Z`
-stabilizers `R(D - 2, D)` (arXiv:2601.20927, Def. `def:general_qrm` with `l = 1`). -/
+stabilizers `R(D - 2, D)` (arXiv:2601.20927, Def. `def:general_qrm` with `l = 1`).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/hypercube_quantum> -/
 abbrev hypercubeCode : CSSCode (Fin (m + 2) → ZMod 2) :=
   quantumReedMuller 0 m (m + 2) (by omega)
 

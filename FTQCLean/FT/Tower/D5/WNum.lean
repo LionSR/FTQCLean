@@ -39,6 +39,8 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
 * `FTQCLean.Tower.D5.faceChecks`, `FTQCLean.Tower.D5.allL`, `FTQCLean.Tower.D5.dEC`.
 -/
 
+set_option Elab.async false
+
 open Finset
 
 namespace FTQCLean.Tower.D5

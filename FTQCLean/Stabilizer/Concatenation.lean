@@ -599,7 +599,9 @@ private theorem eq_one_of_toSymp_encodeTop_mul_blockProd_eq_zero {N : Pauli ι�
 /-- The concatenation of the top stabilizer `S₁` on `ι₁` qubits with the block stabilizer `S₂` on
 `ι₂` qubits equipped with a single-qubit logical frame `L : S₂.LogicalFrame Unit` (Gottesman,
 Section 9.1, Definition 9.1, p. 141). It lives on `ι₁ × ι₂`, where `(i, j)` is qubit `j` of
-block `i`. -/
+block `i`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/qubit_concatenated> -/
 def concat : StabCode (ι₁ × ι₂) where
   toSubgroup := concatSubgroup S₁ S₂ L
   neg_one_notMem' := by

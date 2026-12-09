@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Hamming.Q15Classes
+import FTQCLean.FT.Tower.Hamming.Q15SweepSplit
 
 /-!
 # One fault of the preparations of `Q_4`
@@ -160,6 +161,20 @@ theorem bitsOf_zSynP :
 
 end Frag
 
+/-- The class of a corrected word. -/
+theorem clsV_ite_repc (c : Prop) [Decidable c] (u : Fin 11 → F2) :
+    clsV (if c then repc u else 0) = if c then u else 0 := by
+  split_ifs
+  · exact clsV_repc u
+  · exact map_zero _
+
+theorem sigP_apply (L : List RawOp) (hL : ∀ o ∈ L, (prepNum 4 hn).Valid o)
+    (F : ((prepNum 4 hn).frag L hL).Loc → Symp (Fin 1 × Fin (blockLen 4) ⊕
+      Fin (2 * blockLen 4)) F2) :
+    sigP L hL F = (restrictInl (((prepNum 4 hn).frag L hL).outFrame 0 F),
+      (clsV (strAt L.length 144 (((prepNum 4 hn).frag L hL).flipIn 0 F)),
+        clsV (strAt L.length 174 (((prepNum 4 hn).frag L hL).flipIn 0 F)))) := rfl
+
 /-! ### The test -/
 
 /-- The encoding of a signature: the class of one part of the residual error, the syndrome of
@@ -192,121 +207,5 @@ theorem goodP_sound {a : Fin 11 → F2} {b : Fin 4 → F2} {c d : Fin 11 → F2}
   simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
   refine ⟨j, h.1.imp (fun h => natV_eq_zero.1 h) (fun h => natV_injective h),
     h.2.imp (fun h => natV_eq_zero.1 h) (fun h => natV_injective h)⟩
-
-/-! ### The preparation of `|0̄…0̄⟩` -/
-
-/-- The encoding of a signature of the preparation of `|0̄…0̄⟩`. -/
-def cZero (m : Symp (Fin 1 × Fin (blockLen 4)) F2 × ((Fin 11 → F2) × (Fin 11 → F2))) : ℕ :=
-  encP (clsV (bx m.1)) (synV (bz m.1)) m.2.1 m.2.2
-
-set_option maxRecDepth 4000 in
-theorem cZero_sig (F : (prepZeroFrag 4 hn).Loc → Symp (Fin 1 × Fin (blockLen 4) ⊕
-    Fin (2 * blockLen 4)) F2) :
-    cZero (sigP (prepZero 4) (valid_prepZero 4 hn) F) =
-      (prepNum 4 hn).absEnc (prepZero 4) (valid_prepZero 4 hn) zeroFs F := by
-  unfold Num.absEnc zeroFs
-  rw [List.map_append, bitsOf_append, List.map_append, bitsOf_append, List.map_append,
-    bitsOf_append]
-  rw [bitsOf_xClsP, bitsOf_zSynP, bitsOf_clsF, bitsOf_clsF]
-  simp only [List.length_map, xClsP, zSynP, clsF, List.length_finRange]
-  rfl
-
-set_option maxRecDepth 100000 in
-/-- **The kernel check of the single faults of the preparation of `|0̄…0̄⟩`.** -/
-theorem zeroSigs_good : (sweepSigs zeroFs (prepZero 4)).all goodP = true := by decide +kernel
-
-/-- The block of a preparation. -/
-def j0 : Fin Kind.prep0.arity := ⟨0, by decide⟩
-
-/-- The class of a corrected word. -/
-theorem clsV_ite_repc (c : Prop) [Decidable c] (u : Fin 11 → F2) :
-    clsV (if c then repc u else 0) = if c then u else 0 := by
-  split_ifs
-  · exact clsV_repc u
-  · exact map_zero _
-
-/-- **The output of the preparation of `|0̄…0̄⟩` with faults `F`**: the residual error of the
-faults plus the correction read from the classes of the check blocks. -/
-theorem faultOut_prep0 (F : ((gadgets data).gate .prep0).Loc →
-    Symp (Fin Kind.prep0.arity × (gadgets data).B ⊕ (gadgets data).GAnc) F2) :
-    (gadgets data).faultOut .prep0 F = restrictInl ((prepZeroFrag 4 hn).outFrame 0 F) +
-      ruleZero.corr (ruleZero.syn ((prepZeroFrag 4 hn).flipIn 0 F)) := by
-  change restrictInl ((prepZeroFrag 4 hn).outFrame 0 F) +
-    (restrictInl ((prepZeroFrag 4 hn).outFrame (extendInl 0) 0) +
-      ruleZero.eval ((prepZeroFrag 4 hn).flipIn 0 F + (prepZeroFrag 4 hn).flipIn (extendInl 0) 0)) =
-    _
-  simp only [extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero, restrictInl_zero,
-    add_zero, zero_add, SynRule.eval]
-  change _ + ((0 : _ →+ _) _ + _) = _
-  rw [AddMonoidHom.zero_apply, zero_add]
-
-/-- The output of the preparation of `|0̄…0̄⟩` with faults `F`, on its block. -/
-def outZero (F : (prepZeroFrag 4 hn).Loc → Symp (Fin 1 × Fin (blockLen 4) ⊕
-    Fin (2 * blockLen 4)) F2) : Symp (Fin 1 × Fin (blockLen 4)) F2 :=
-  restrictInl ((prepZeroFrag 4 hn).outFrame 0 F) +
-    ruleZero.corr (ruleZero.syn ((prepZeroFrag 4 hn).flipIn 0 F))
-
-theorem ruleZero_corr (u : (Fin 11 → F2) × (Fin 11 → F2)) :
-    ruleZero.corr u = if u.1 = u.2 then xOn (repc u.1) else 0 := rfl
-
-theorem sigP_apply (L : List RawOp) (hL : ∀ o ∈ L, (prepNum 4 hn).Valid o)
-    (F : ((prepNum 4 hn).frag L hL).Loc → Symp (Fin 1 × Fin (blockLen 4) ⊕
-      Fin (2 * blockLen 4)) F2) :
-    sigP L hL F = (restrictInl (((prepNum 4 hn).frag L hL).outFrame 0 F),
-      (clsV (strAt L.length 144 (((prepNum 4 hn).frag L hL).flipIn 0 F)),
-        clsV (strAt L.length 174 (((prepNum 4 hn).frag L hL).flipIn 0 F)))) := rfl
-
-theorem bx_outZero (F : (prepZeroFrag 4 hn).Loc → Symp (Fin 1 × Fin (blockLen 4) ⊕
-    Fin (2 * blockLen 4)) F2) :
-    bx (outZero F) = bx (sigP (prepZero 4) (valid_prepZero 4 hn) F).1 +
-        if (sigP (prepZero 4) (valid_prepZero 4 hn) F).2.1 =
-            (sigP (prepZero 4) (valid_prepZero 4 hn) F).2.2 then
-          repc (sigP (prepZero 4) (valid_prepZero 4 hn) F).2.1 else 0 := by
-  rw [sigP_apply, outZero, bx_add, ruleZero_corr]
-  split_ifs
-  · rfl
-  · rfl
-
-theorem bz_outZero (F : (prepZeroFrag 4 hn).Loc → Symp (Fin 1 × Fin (blockLen 4) ⊕
-    Fin (2 * blockLen 4)) F2) :
-    bz (outZero F) = bz (sigP (prepZero 4) (valid_prepZero 4 hn) F).1 := by
-  rw [sigP_apply, outZero, bz_add, ruleZero_corr]
-  split_ifs
-  · exact add_zero _
-  · exact add_zero _
-
-theorem outZero_single (l : (prepZeroFrag 4 hn).Loc)
-    (p : Symp (Fin 1 × Fin (blockLen 4) ⊕ Fin (2 * blockLen 4)) F2) (hp : p ≠ 0)
-    (hs : Symp.support p ⊆ ((prepZeroFrag 4 hn).op l).support) :
-    PassesFilter (blockHat 1 code.toStabCode.hat) 1 (outZero (Pi.single l p)) ∧
-      Decodes (blockHat 1 (zeroSpace code)) 1 (outZero (Pi.single l p)) 0 := by
-  have hmem := (prepNum 4 hn).mem_sweepSigs (prepZero 4) (valid_prepZero 4 hn) enum_prepNum
-    (sigP (prepZero 4) (valid_prepZero 4 hn)) cZero zeroFs cZero_sig _ ⟨l, p, hp, hs, rfl⟩
-  obtain ⟨j, hx, hz⟩ := goodP_sound (List.all_eq_true.1 zeroSigs_good _ hmem)
-  have hx' : clsV (bx (outZero (Pi.single l p))) = 0 ∨
-      clsV (bx (outZero (Pi.single l p))) = colV j := by
-    rwa [bx_outZero, map_add, clsV_ite_repc]
-  have hz' : synV (bz (outZero (Pi.single l p))) = 0 ∨
-      synV (bz (outZero (Pi.single l p))) = synOf (colV j) := by
-    rwa [bz_outZero]
-  obtain ⟨g, hg, hV⟩ := exists_zeroSpace_of_cls (v := blockFrame (outZero (Pi.single l p)) 0) j
-    hx' hz'
-  refine ⟨passesFilter_blockHat_one rfl 0 ⟨g, hg, zeroSpace_le_dual hV⟩,
-    decodes_blockHat_one rfl 0 ⟨g, hg, ?_⟩⟩
-  rwa [blockFrame_zero, add_zero]
-
-/-- **One fault of the preparation of `|0̄…0̄⟩` of `Q_4`** (Gottesman, Section 12.3 and
-Definitions 10.10–10.11 for one fault; the field `prepZero_single` of `CSS.RChecks`): the output
-passes the `1`-filter of the stabilizers and is at most one error away from the stabilizer space
-of `|0̄…0̄⟩`. -/
-theorem prepZero_single : ∀ (l : ((gadgets data).gate .prep0).Loc) p, p ≠ 0 →
-    Symp.support p ⊆ (((gadgets data).gate .prep0).op l).support →
-    PassesFilter (blockHat 1 code.toStabCode.hat) 1
-        ((gadgets data).faultOut .prep0 (Pi.single l p)) ∧
-      Decodes (blockHat 1 (zeroSpace code)) 1
-        ((gadgets data).faultOut .prep0 (Pi.single l p)) 0 := by
-  intro l p hp hs
-  rw [faultOut_prep0]
-  exact outZero_single l p hp hs
 
 end FTQCLean.Tower.Hamming.Q15

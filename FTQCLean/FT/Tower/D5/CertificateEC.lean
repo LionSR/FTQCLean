@@ -22,10 +22,14 @@ with three attempts of every verified ancilla one level maps the rate `q` to
 * `D5.levelReducesEC_three`: the same with three attempts, at the rate `92231275465 q ^ 3`;
 * `D5.oneLevelRate_lt`: the one-level rate is below `q` for `0 < q ≤ 1 / 350000`.
 
-**Scope restriction (wide checks not instantiated):** the wide checks
-`CSS.ChecksCoreW (D5.data D5.ecFrag D5.ecTrack) tri17.toCSSCode` (the rectangle signatures of the
-gate and error-correction fragments, ECRP-free tracking and the propagation through every
-column) are a hypothesis; they are finite statements that are not decided here. Documented in
+The wide checks `CSS.ChecksCoreW (D5.data D5.ecFrag D5.ecTrack) tri17.toCSSCode` (the rectangle
+signatures of the gate and error-correction fragments, ECRP-free tracking and the propagation
+through every column) are a hypothesis here; they are finite statements, decided by the kernel
+in `FTQCLean.FT.Tower.D5.Core` (`D5.core`), where one level holds without hypotheses on the
+gadgets (`D5.levelReduces_three`).
+
+**Scope restriction (deterministic acceptance; one level):** acceptance is a deterministic
+function of the record flip of the faults, and only one level is composed. Documented in
 `docs/paper-gaps/agp_postselected_preparation.tex`.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 13.1,
@@ -67,8 +71,9 @@ every verified ancilla, adversarial noise of rate `q` on the compiled circuit wi
 repeat-until-success ancillas is simulated by adversarial noise of rate
 `C((m + 1) exRecBound, 3) q ^ 3` on `C`.
 
-**Scope restriction (wide checks not instantiated; deterministic acceptance; one level):** the
-wide checks `core` are a hypothesis; see the module docstring and
+The wide checks `core` are a hypothesis, instantiated by `D5.core`.
+
+**Scope restriction (deterministic acceptance; one level):** see the module docstring and
 `docs/paper-gaps/agp_postselected_preparation.tex`. -/
 theorem levelReducesEC (core : ChecksCoreW (data ecFrag ecTrack) tri17.toCSSCode)
     (C : Circ Out) {m : ℕ} (hm : 2 ≤ m) (hC : C.frag.WellFormed) {q : ℝ} (hq : 0 ≤ q) :
@@ -82,8 +87,7 @@ theorem levelReducesEC (core : ChecksCoreW (data ecFrag ecTrack) tri17.toCSSCode
 quant-ph/0504218v3, §9): with three attempts of every verified ancilla, noise of rate `q` is
 simulated by noise of rate `92231275465 q ^ 3 = C(3 · 2737, 3) q ^ 3`.
 
-**Scope restriction (wide checks not instantiated; deterministic acceptance; one level):** see
-`D5.levelReducesEC`. -/
+**Scope restriction (deterministic acceptance; one level):** see `D5.levelReducesEC`. -/
 theorem levelReducesEC_three (core : ChecksCoreW (data ecFrag ecTrack) tri17.toCSSCode)
     (C : Circ Out) (hC : C.frag.WellFormed) {q : ℝ} (hq : 0 ≤ q) :
     LevelReduces I ((gadgets (data ecFrag ecTrack)).selModelE C 2 ecSelG (acc ecFrag ecTrack)

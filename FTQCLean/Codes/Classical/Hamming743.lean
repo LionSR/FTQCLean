@@ -64,7 +64,9 @@ def generatorMatrix : Matrix (Fin 4) (Fin 7) (ZMod 2) :=
      1, 1, 0, 0, 1, 1, 0;
      1, 0, 1, 0, 1, 0, 1]
 
-/-- The [7,4,3] Hamming code: the words annihilated by the parity-check matrix (4.6). -/
+/-- The [7,4,3] Hamming code: the words annihilated by the parity-check matrix (4.6).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/hamming743> -/
 def code : LinearCode (ZMod 2) (Fin 7) :=
   LinearCode.ofCheck checkMatrix
 

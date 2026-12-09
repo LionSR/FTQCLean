@@ -216,12 +216,14 @@ three attempts one level maps the rate $q$ to $\binom{8211}{3} q^3 = 92231275465
 below $q$ for $0 < q \le 1/350000$ (\leanid{D5.levelReducesEC_three},
 \leanid{D5.oneLevelRate_lt}, \path{FTQCLean/FT/Tower/D5/CertificateEC.lean}).
 
-\paragraph{Remaining hypothesis.} \leanid{D5.levelReducesEC} keeps one hypothesis, the wide
-checks \leanid{CSS.ChecksCoreW} of the data with this fragment: well-formedness of the three
-fragments, the rules read through syndromes, and the wide tableau checks of the gate fragments
-and of error correction on $153$ qubits. These are finite statements; they are not decided.
-Elimination: construct the numbering of the fragments and run the wide checks by kernel
-computation.
+\paragraph{The wide checks.} \leanid{D5.levelReducesEC} takes the wide checks
+\leanid{CSS.ChecksCoreW} of the data with this fragment as a hypothesis: well-formedness of the
+three fragments, the rules read through syndromes, and the wide tableau checks of the gate
+fragments and of error correction on $153$ qubits. They are finite statements and are decided by
+kernel computation (\leanid{D5.core}, \path{FTQCLean/FT/Tower/D5/Core.lean}), so one level holds
+with no hypothesis on the gadgets (\leanid{D5.levelReduces_three},
+\leanid{D5.levelReduces_three_lt}). The scope restrictions of the selection semantics above
+(deterministic acceptance, one level) remain.
 
 \section*{Sources}
 P.~Aliferis, D.~Gottesman, J.~Preskill, \emph{Quantum accuracy threshold for concatenated

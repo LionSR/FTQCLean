@@ -46,7 +46,9 @@ abbrev PuncturedPoint := {x : Fin (m + 2) → ZMod 2 // x ≠ 0}
 
 /-- The **punctured hypercube code** (arXiv:2601.20927, Thm. *Punctured hypercube codes are
 phantom*): `X` stabilizers the punctured `R*(0, D)` (the all-ones word on `2^D - 1` qubits) and
-`Z` stabilizers `R*(1, D)^⊥`, `D = m + 2`. -/
+`Z` stabilizers `R*(1, D)^⊥`, `D = m + 2`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/xz_7_3_2> -/
 def puncturedHypercubeCode : CSSCode (PuncturedPoint m) where
   C_X := puncturedReedMuller 0 (m + 2)
   C_Z := puncturedReedMullerEven m (m + 2)

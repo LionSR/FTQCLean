@@ -134,7 +134,7 @@ def B : Finset (ZMod 6 × ZMod 6) :=
 /-- The `[[72, 12, 6]]` bivariate bicycle code of Bravyi et al. (arXiv:2308.07915, Table 3),
 `ℓ = 6`, `m = 6`, `A = x³ + y + y²`, `B = y³ + x + x²`.
 
-Error Correction Zoo: <https://errorcorrectionzoo.org/c/qcga> -/
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/bb72> -/
 def css : CSSCode ((ZMod 6 × ZMod 6) ⊕ (ZMod 6 × ZMod 6)) :=
   CSSCode.bivariateBicycle 6 6 A B
 
@@ -217,7 +217,7 @@ def B : Finset (ZMod 15 × ZMod 3) :=
 /-- The `[[90, 8, 10]]` bivariate bicycle code of Bravyi et al. (arXiv:2308.07915, Table 3),
 `ℓ = 15`, `m = 3`, `A = x⁹ + y + y²`, `B = 1 + x² + x⁷`.
 
-Error Correction Zoo: <https://errorcorrectionzoo.org/c/qcga> -/
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/bb90> -/
 def css : CSSCode ((ZMod 15 × ZMod 3) ⊕ (ZMod 15 × ZMod 3)) :=
   CSSCode.bivariateBicycle 15 3 A B
 
@@ -304,7 +304,7 @@ def B : Finset (ZMod 9 × ZMod 6) :=
 /-- The `[[108, 8, 10]]` bivariate bicycle code of Bravyi et al. (arXiv:2308.07915, Table 3),
 `ℓ = 9`, `m = 6`, `A = x³ + y + y²`, `B = y³ + x + x²`.
 
-Error Correction Zoo: <https://errorcorrectionzoo.org/c/qcga> -/
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/bb108> -/
 def css : CSSCode ((ZMod 9 × ZMod 6) ⊕ (ZMod 9 × ZMod 6)) :=
   CSSCode.bivariateBicycle 9 6 A B
 
@@ -395,7 +395,7 @@ def B : Finset (ZMod 12 × ZMod 12) :=
 /-- The `[[288, 12, 18]]` bivariate bicycle code of Bravyi et al. (arXiv:2308.07915, Table 3),
 `ℓ = 12`, `m = 12`, `A = x³ + y² + y⁷`, `B = y³ + x + x²`.
 
-Error Correction Zoo: <https://errorcorrectionzoo.org/c/qcga> -/
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/bb288> -/
 def css : CSSCode ((ZMod 12 × ZMod 12) ⊕ (ZMod 12 × ZMod 12)) :=
   CSSCode.bivariateBicycle 12 12 A B
 
