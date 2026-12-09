@@ -117,6 +117,11 @@ configurations of many stages stays within its size limit. -/
 instance instDecidableEqSecLoc : DecidableEq (SecLoc Q C C' S T) :=
   inferInstanceAs (DecidableEq ((Q × Fin (S + 1) × Fin T) ⊕ ((C ⊕ C') × Fin (S + 1) × Fin T) ⊕ Q))
 
+/-- The faults chosen at the locations of `N` stages, named for the same reason. -/
+instance instFintypeSecLocFault {N : ℕ} {V : Type*} [Fintype V] :
+    Fintype ((Σ _ : Fin N, SecLoc Q C C' S T) → V) :=
+  inferInstance
+
 /-- The hook flips arriving on data qubit `q` just before step `k` of round `t`: the ancilla of a
 check `j'` of the other type on `q`, faulty before step `k' ≤ τ' j' q`, puts a flip on `q` just
 after the gate at step `τ' j' q`. -/
@@ -504,6 +509,11 @@ variable {Q CX CZ : Type*} [Fintype Q] [Fintype CX] [Fintype CZ] [DecidableEq Q]
 `Z`-error sector (`SecLoc` with own checks `CX`). -/
 abbrev BothLoc (Q CX CZ : Type*) (S T : ℕ) : Type _ := SecLoc Q CX CZ S T
 
+/-- **The sample space of the circuit noise on `N` stages**: a fault path on the locations of
+all stages, and the Pauli faults `(X-part, Z-part)` the adversary chooses at the locations. -/
+abbrev BothSample (Q CX CZ : Type*) (S T N : ℕ) : Type _ :=
+  Finset (Σ _ : Fin N, BothLoc Q CX CZ S T) × ((Σ _ : Fin N, BothLoc Q CX CZ S T) → F2 × F2)
+
 /-- The locations of the `X`-error sector (own checks `CZ`) as locations of the circuit. -/
 def swapLoc : SecLoc Q CZ CX S T ≃ BothLoc Q CX CZ S T :=
   Equiv.sumCongr (Equiv.refl _)
@@ -554,11 +564,9 @@ theorem isLocalStochasticSet_both {HX : Matrix CX Q F2} {HZ : Matrix CZ Q F2} {r
     (hρZ0 : 0 ≤ ρZ) (hρZ1 : ρZ ≤ 1) (hρX0 : 0 ≤ ρX) (hρX1 : ρX ≤ 1)
     (hKZ : (bothK rX cZ S : ℝ) * p ≤ ρZ ^ ((rZ + 1) * (cX + 1)))
     (hKX : (bothK rZ cX S : ℝ) * p ≤ ρX ^ ((rX + 1) * (cZ + 1))) (k : ℕ) :
-    IsLocalStochasticSet (fun a : Finset (Σ _ : Fin N, BothLoc Q CX CZ S T) ×
-        ((Σ _ : Fin N, BothLoc Q CX CZ S T) → F2 × F2) => w a.1 * κ a.1 a.2)
+    IsLocalStochasticSet (fun a : BothSample Q CX CZ S T N => w a.1 * κ a.1 a.2)
       (fun a => stageBitsAt (zStageBits HX τX HZ τZ a.1 a.2) k) ρZ ∧
-    IsLocalStochasticSet (fun a : Finset (Σ _ : Fin N, BothLoc Q CX CZ S T) ×
-        ((Σ _ : Fin N, BothLoc Q CX CZ S T) → F2 × F2) => w a.1 * κ a.1 a.2)
+    IsLocalStochasticSet (fun a : BothSample Q CX CZ S T N => w a.1 * κ a.1 a.2)
       (fun a => stageBitsAt (xStageBits HX τX HZ τZ a.1 a.2) k) ρX :=
   ⟨isLocalStochasticSet_pair_stageBitsAt (isLocalStochastic_secStageBits hrX hcX τX hrZ hcZ τZ
       (Equiv.refl _) (sectorPart Prod.snd) hw hκ0 hκ1 hp0 hρZ0 hρZ1 hKZ) hρZ0 k,
