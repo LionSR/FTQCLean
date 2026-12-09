@@ -82,7 +82,13 @@ and the claim that postselecting on agreement of the two checks detects
 every single fault, a finite fault enumeration on the check circuit of the
 $d=3$ code. The injection and growth stages of cultivation are excluded or
 open in the coverage file. The GHZ measurement and the code-space statement
-for $\mathrm{tri7}$ are not combined in one theorem.
+for $\mathrm{tri7}$ are combined in
+\leanid{GHZCheck.parityProj_ctrlTransversal_ghz_tri7}
+(\leanid{FTQCLean/Stabilizer/GHZCheckTri7.lean}): for $\psi$ in the code
+space of $\mathrm{tri7}$, the GHZ-parity projection of the controlled
+transversal check is $|\mathrm{GHZ}_b\rangle\otimes\varphi_b$ with
+$\varphi_b=(\psi+(-1)^bU\psi)/2$, $U=H_{XY}^{\otimes 7}$; $\varphi_b$ lies
+in the code space and is a $(-1)^b$ eigenvector of $U$. It is noiseless.
 
 \begin{thebibliography}{9}
 \bibitem{GSJ24} C.~Gidney, N.~Shutty, C.~Jones, \emph{Magic state

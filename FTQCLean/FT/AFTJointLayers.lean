@@ -5,14 +5,53 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AFTJointSurface
 import FTQCLean.FT.AFTFoldGates
+import FTQCLean.FT.AFTStabStages
 
 /-!
 # Concrete layers of joint-frame circuits
 
 Zhou et al., arXiv:2406.17653v2, Definition of the transversal realization and of the
-surface-code realization.
+surface-code realization; SI Theorems 10 and 11. The joint-frame circuits of
+`FT/AFTJoint.lean` carry four layer hypotheses: the gates act on the fold coordinates by the
+layer matrix (`hlay`), the layer matrices square to `1` (`hinv`), every product of checks is
+carried to a product of checks with sign `+1` (`hstab`), and the layer matrices have row and
+column weight `≤ 2`. Here the layers are written out and all four are proved.
 
-## Part 1: generic lemmas on carried check products
+## The layers
+
+* transversal `CNOT` from block `c` to block `t`: `CNOT` on every position (`cnotLayerGates`);
+* fold `H` on block `b`: `H` on every qubit of the block, then the `SWAP` of every pair
+  `{q, σ q}`, each as three `CNOT`s (`foldHGates`, `swapGates`);
+* fold `S` on block `b`: `S` on the fixed qubits with `sgn = true`, `S† = S³` on those with
+  `sgn = false`, `CZ` on every pair `{q, σ q}` (`foldSGatesB`).
+
+The data `σ`, the chosen qubit of each pair and `sgn` form a `FoldCode`. On the surface code
+(`surfaceFoldCode`) `sgn` is `S` on the diagonal of the first sublattice and `S†` on the diagonal
+of the second, as in the source.
+
+## Main results
+
+* `AFT.JointCircuit.apply_checkOp_of_unit_phase`: for a fold-symmetric CSS code, `hstab` follows
+  from `hlay`, `hinv` and the triviality of the phase of the image of each single check.
+* `AFT.FoldCode.hlay_layer`, `AFT.JLayer.lay_mul_self`, `AFT.JLayer.lay_rowWeightLe`,
+  `AFT.JLayer.lay_colWeightLe`, `AFT.FoldCode.phase_apply_unit`: the layer hypotheses for each
+  layer, generically for fold-symmetric codes (the fold-`S` sign under `FoldCode.SignOK`).
+* `AFT.FoldCode.circuit`, `AFT.FoldCode.circuit_detOK`, `AFT.FoldCode.circuit_tvDist_born_le`:
+  the joint-frame circuit of any sequence of layers, its deterministic detectors and SI Theorem 10.
+* `AFT.surfaceFoldCode_signOK`; `AFT.FoldCode.surface_tvDist_born_le` and
+  `AFT.FoldCode.surface_tvDist_commit_born_le`: on `surfaceCode m`, for every sequence of layers,
+  the bound `|faults| / (72 e) · (p/p₀)^{(m+1)/2}` and its staged form with no layer hypothesis.
+* `AFT.foldSGates_surface_xCheck_neg`: the library's earlier fold `S` (`AFT.foldSGates`, `S` on
+  every fixed qubit) carries an `X` check of `surfaceCode (m + 1)` to `-1` times a product of
+  checks: a defect of that definition, not of the source.
+* `AFT.tvDist_feedForward_le`: the conditioning step for feed-forward circuits.
+
+**Scope restriction (noise model, final logical measurements):** the noise model is that of
+`FT/AFTJoint.lean` (single-qubit faults between layers, pivot readout errors, ideal syndrome
+extraction); faults inside a layer are not modelled. All logical measurements are in the final
+round; feed-forward enters only through `tvDist_feedForward_le`, whose branch-wise bound is a
+hypothesis. Documented in `docs/paper-gaps/zhou_aft_frame_model.tex` and
+`docs/paper-gaps/zhou_aft_adaptivity.tex`.
 -/
 
 open Matrix Pauli Finset
@@ -133,14 +172,15 @@ variable {B : ℕ}
 /-- **The action of a layer on the fold coordinates** (module docstring of `FT/AFTJoint.lean`):
 `CNOT` from `c` to `t` adds `V (c, false)` to `V (t, false)` and `V (t, true)` to `V (c, true)`;
 fold `H` on `b` exchanges `V (b, false)` and `V (b, true)`; fold `S` on `b` adds `V (b, false)` to
-`V (b, true)`. -/
+`V (b, true)`. (2406.17653, transversal and surface-code realizations) -/
 def act {α : Type*} : JLayer B → Matrix (Fin B × Bool) α F2 → Matrix (Fin B × Bool) α F2
   | cnot c t _, V => Matrix.of fun v q => V v q + (if v = (t, false) then V (c, false) q else 0) +
       (if v = (c, true) then V (t, true) q else 0)
   | foldH b, V => Matrix.of fun v q => if v.1 = b then V (b, !v.2) q else V v q
   | foldS b, V => Matrix.of fun v q => V v q + if v = (b, true) then V (b, false) q else 0
 
-/-- **The block matrix of a layer** on the virtual blocks: its action on the identity. -/
+/-- **The block matrix of a layer** on the virtual blocks: its action on the identity.
+(2406.17653, transversal and surface-code realizations) -/
 def lay (L : JLayer B) : Matrix (Fin B × Bool) (Fin B × Bool) F2 :=
   L.act 1
 
@@ -195,7 +235,8 @@ theorem act_act {α : Type*} (L : JLayer B) (V : Matrix (Fin B × Bool) α F2) :
 theorem lay_mul_self (L : JLayer B) : L.lay * L.lay = 1 := by
   rw [lay_mul, lay, act_act]
 
-/-- A vector supported in two given coordinates has Hamming weight at most `2`. -/
+/-- A vector supported in two given coordinates has Hamming weight at most `2`.
+(2406.17653, transversal and surface-code realizations) -/
 theorem hammingNorm_le_two {β : Type*} [Fintype β] [DecidableEq β] (x : β → F2) (a b : β)
     (h : ∀ i, x i ≠ 0 → i = a ∨ i = b) : hammingNorm x ≤ 2 := by
   unfold hammingNorm
@@ -305,7 +346,7 @@ section Diag
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The phase contributed by a diagonal gate for `x` bits `x`: `S j` gives `i ^ (x j)`, `CZ a b`
-gives `(-1) ^ (x a x b)`. -/
+gives `(-1) ^ (x a x b)`. (2406.17653, transversal and surface-code realizations) -/
 def diagPh : CliffordGate ι → (ι → F2) → ZMod 4
   | .S j, x => ((x j).val : ZMod 4)
   | .CZ a b _, x => F2.toPhase (x a * x b)
@@ -365,18 +406,22 @@ variable {ι κ Lg : Type*} [Fintype ι] [DecidableEq ι] (Q : FoldCode ι κ Lg
 
 attribute [simp] FoldCode.hσ
 
-/-- The chosen qubits of the pairs `{q, σ q}`, `q ≠ σ q`. -/
+/-- The chosen qubits of the pairs `{q, σ q}`, `q ≠ σ q`.
+(2406.17653, transversal and surface-code realizations) -/
 def reps : Finset ι := univ.filter fun q => Q.σ q ≠ q ∧ Q.lo q = true
 
-/-- The fixed qubits of `σ`. -/
+/-- The fixed qubits of `σ`. (2406.17653, transversal and surface-code realizations) -/
 def fixedPts : Finset ι := univ.filter fun q => Q.σ q = q
 
-/-- The fixed qubits of `σ` on which fold `S` applies `S†`. -/
+/-- The fixed qubits of `σ` on which fold `S` applies `S†`.
+(2406.17653, transversal and surface-code realizations) -/
 def fixedNeg : Finset ι := univ.filter fun q => Q.σ q = q ∧ Q.sgn q = false
 
+/-- Membership in the chosen qubits. (2406.17653, surface-code realization) -/
 theorem mem_reps {q : ι} : q ∈ Q.reps ↔ Q.σ q ≠ q ∧ Q.lo q = true := by simp [reps]
 
-/-- Every qubit is fixed, chosen, or the partner of a chosen qubit, exactly one of the three. -/
+/-- Every qubit is fixed, chosen, or the partner of a chosen qubit, exactly one of the three.
+(2406.17653, transversal and surface-code realizations) -/
 theorem reps_trichotomy (q : ι) (a : F2) :
     (if Q.σ q = q then a else 0) + (if q ∈ Q.reps then a else 0) +
       (if Q.σ q ∈ Q.reps then a else 0) = a := by
@@ -393,15 +438,18 @@ theorem sigma_notMem_reps {q : ι} (hq : q ∈ Q.reps) : Q.σ q ∉ Q.reps := by
   rw [Q.hlo q hq.1, hq.2]
   simp
 
-/-- The `CNOT` pairs from the chosen qubits of block `b` to their partners. -/
+/-- The `CNOT` pairs from the chosen qubits of block `b` to their partners.
+(2406.17653, transversal and surface-code realizations) -/
 noncomputable def swapPairs {B : ℕ} (b : Fin B) : List ((Fin B × ι) × (Fin B × ι)) :=
   Q.reps.toList.map fun q => ((b, q), (b, Q.σ q))
 
-/-- The `CNOT` pairs from the partners to the chosen qubits of block `b`. -/
+/-- The `CNOT` pairs from the partners to the chosen qubits of block `b`.
+(2406.17653, transversal and surface-code realizations) -/
 noncomputable def swapPairsRev {B : ℕ} (b : Fin B) : List ((Fin B × ι) × (Fin B × ι)) :=
   Q.reps.toList.map fun q => ((b, Q.σ q), (b, q))
 
-/-- Summing a function over a finset of positions of block `b`. -/
+/-- Summing a function over a finset of positions of block `b`.
+(2406.17653, transversal and surface-code realizations) -/
 theorem sum_ite_blk {B : ℕ} (s : Finset ι) (b : Fin B) (f : ι → F2) (p : Fin B × ι) :
     ∑ q ∈ s, (if ((b, q) : Fin B × ι) = p then f q else 0) =
       if p.1 = b ∧ p.2 ∈ s then f p.2 else 0 := by
@@ -410,7 +458,8 @@ theorem sum_ite_blk {B : ℕ} (s : Finset ι) (b : Fin B) (f : ι → F2) (p : F
   · subst hb; simp
   · simp [hb, Ne.symm hb]
 
-/-- Summing a function over a finset of partner positions of block `b`. -/
+/-- Summing a function over a finset of partner positions of block `b`.
+(2406.17653, transversal and surface-code realizations) -/
 theorem sum_ite_blk_σ {B : ℕ} (s : Finset ι) (b : Fin B) (f : ι → F2) (p : Fin B × ι) :
     ∑ q ∈ s, (if ((b, Q.σ q) : Fin B × ι) = p then f q else 0) =
       if p.1 = b ∧ Q.σ p.2 ∈ s then f (Q.σ p.2) else 0 := by
@@ -467,7 +516,7 @@ theorem apply_cnotGates_swapPairsRev {B : ℕ} (b : Fin B) (P : Pauli (Fin B × 
     exact Q.sigma_notMem_reps hq (h.symm ▸ hq')
 
 /-- **The `SWAP` layer of the fold on block `b`**: three layers of `CNOT`s exchanging each chosen
-qubit with its partner. -/
+qubit with its partner. (2406.17653, transversal and surface-code realizations) -/
 noncomputable def swapGates {B : ℕ} (b : Fin B) : List (CliffordGate (Fin B × ι)) :=
   LOp.cnotGates (Q.swapPairs b) ++ LOp.cnotGates (Q.swapPairsRev b) ++
     LOp.cnotGates (Q.swapPairs b)
@@ -524,7 +573,7 @@ theorem apply_swapGates {B : ℕ} (b : Fin B) (P : Pauli (Fin B × ι)) :
 variable {B : ℕ}
 
 /-- **Transversal `CNOT` from block `c` to block `t`** as gates: `CNOT` from `(c, q)` to `(t, q)`
-for every qubit position `q`. -/
+for every qubit position `q`. (2406.17653, transversal and surface-code realizations) -/
 noncomputable def cnotLayerGates (c t : Fin B) : List (CliffordGate (Fin B × ι)) :=
   LOp.cnotGates ((univ : Finset ι).toList.map fun q => ((c, q), (t, q)))
 
@@ -534,7 +583,7 @@ noncomputable def foldHGates (b : Fin B) : List (CliffordGate (Fin B × ι)) :=
   LOp.hadGates ((univ : Finset ι).toList.map fun q => (b, q)) ++ Q.swapGates b
 
 /-- The gate of the pair `{q, σ q}` of fold `S` on block `b`: `CZ` when `q ≠ σ q` (else `S`,
-unused). -/
+unused). (2406.17653, transversal and surface-code realizations) -/
 def pairGate (b : Fin B) (q : ι) : CliffordGate (Fin B × ι) :=
   if h : Q.σ q ≠ q then .CZ (b, q) (b, Q.σ q) (fun h' => h (congrArg Prod.snd h').symm)
   else .S (b, q)
@@ -548,27 +597,29 @@ noncomputable def foldSGatesB (b : Fin B) : List (CliffordGate (Fin B × ι)) :=
     (Q.fixedNeg.toList.map fun q => CliffordGate.S (b, q)) ++
     Q.reps.toList.map (Q.pairGate b)
 
-/-- **The gates of a layer.** -/
+/-- **The gates of a layer.** (2406.17653, transversal and surface-code realizations) -/
 noncomputable def layerGates : JLayer B → List (CliffordGate (Fin B × ι))
   | .cnot c t _ => cnotLayerGates c t
   | .foldH b => Q.foldHGates b
   | .foldS b => Q.foldSGatesB b
 
-/-- Summing over the positions of block `b`, with the equation the other way round. -/
+/-- Summing over the positions of block `b`, with the equation the other way round.
+(2406.17653, transversal and surface-code realizations) -/
 theorem sum_ite_blk' (s : Finset ι) (b : Fin B) (f : ι → F2) (p : Fin B × ι) :
     ∑ q ∈ s, (if p = ((b, q) : Fin B × ι) then f q else 0) =
       if p.1 = b ∧ p.2 ∈ s then f p.2 else 0 := by
   simp_rw [eq_comm (a := p)]
   exact sum_ite_blk s b f p
 
-/-- Summing over partner positions of block `b`, with the equation the other way round. -/
+/-- Summing over partner positions of block `b`, with the equation the other way round.
+(2406.17653, transversal and surface-code realizations) -/
 theorem sum_ite_blk_σ' (s : Finset ι) (b : Fin B) (f : ι → F2) (p : Fin B × ι) :
     ∑ q ∈ s, (if p = ((b, Q.σ q) : Fin B × ι) then f q else 0) =
       if p.1 = b ∧ Q.σ p.2 ∈ s then f (Q.σ p.2) else 0 := by
   simp_rw [eq_comm (a := p)]
   exact Q.sum_ite_blk_σ s b f p
 
-/-- The gates of fold `S` are diagonal. -/
+/-- The gates of fold `S` are diagonal. (2406.17653, transversal and surface-code realizations) -/
 theorem isDiag_foldSGatesB (b : Fin B) : ∀ g ∈ Q.foldSGatesB b, IsDiag g := by
   intro g hg
   simp only [foldSGatesB, List.mem_append, List.mem_map] at hg
@@ -579,7 +630,8 @@ theorem isDiag_foldSGatesB (b : Fin B) : ∀ g ∈ Q.foldSGatesB b, IsDiag g := 
   · unfold pairGate
     split_ifs <;> trivial
 
-/-- The contributions of the gates of fold `S` on block `b` to the `z` bits. -/
+/-- The contributions of the gates of fold `S` on block `b` to the `z` bits.
+(2406.17653, transversal and surface-code realizations) -/
 theorem sum_diagZ_foldSGatesB (b : Fin B) (x : Fin B × ι → F2) (p : Fin B × ι) :
     ((Q.foldSGatesB b).map fun g => diagZ g x).sum p = if p.1 = b then x (b, Q.σ p.2) else 0 := by
   have hpair : ∀ q ∈ Q.reps, diagZ (Q.pairGate b q) x p =
@@ -611,7 +663,8 @@ theorem sum_diagZ_foldSGatesB (b : Fin B) (x : Fin B × ι → F2) (p : Fin B ×
       exact h3
   · simp [hb]
 
-/-- The phase contributed by the gates of fold `S` on block `b`. -/
+/-- The phase contributed by the gates of fold `S` on block `b`.
+(2406.17653, transversal and surface-code realizations) -/
 theorem sum_diagPh_foldSGatesB (b : Fin B) (x : Fin B × ι → F2) :
     ((Q.foldSGatesB b).map fun g => diagPh g x).sum =
       ∑ q ∈ Q.fixedPts, ((x (b, q)).val : ZMod 4) +
@@ -627,7 +680,8 @@ theorem sum_diagPh_foldSGatesB (b : Fin B) (x : Fin B × ι → F2) :
   simp only [diagPh]
   ring
 
-/-- A Pauli operator with these `x` and `z` bits has the fold coordinates `W`. -/
+/-- A Pauli operator with these `x` and `z` bits has the fold coordinates `W`.
+(2406.17653, transversal and surface-code realizations) -/
 theorem toSymp_eq_foldSymp (P : Pauli (Fin B × ι)) (W : Matrix (Fin B × Bool) ι F2)
     (hx : ∀ p, P.x p = W (p.1, false) p.2) (hz : ∀ p, P.z p = W (p.1, true) (Q.σ p.2)) :
     P.toSymp = foldSymp Q.σ W := by
@@ -817,7 +871,7 @@ theorem circuit_hstab (hC : (Q.circuit ls pb xb).IsCSS) (hS : Q.SignOK) :
     (JLayer.lay_mul_self _) (fun v j => phase_apply_unit hS _ v j) K⟩
 
 /-- **The layer matrices are involutions**: hypothesis `hinv` of `AFT.JointCircuit.detOK`,
-discharged for the layers of `circuit`. -/
+discharged for the layers of `circuit`. (2406.17653, transversal and surface-code realizations) -/
 theorem circuit_hinv : ∀ n, (Q.circuit ls pb xb).lay n * (Q.circuit ls pb xb).lay n = 1 :=
   fun _ => JLayer.lay_mul_self _
 
@@ -895,14 +949,16 @@ def surfaceFoldCode (m : ℕ) : FoldCode (SurfaceQubit m) (Fin (surfaceNumZ m)) 
       · simp [h', not_lt.2 h'.le]
   sgn := Sum.elim (fun _ => true) (fun _ => false)
 
-/-- The `Z` check of row `(i, k)` on a diagonal qubit `(a, a)` of the first sublattice. -/
+/-- The `Z` check of row `(i, k)` on a diagonal qubit `(a, a)` of the first sublattice.
+(2406.17653, transversal and surface-code realizations) -/
 theorem surfaceCodeHZ_inl_diag (m : ℕ) (j : Fin (surfaceNumZ m)) (a : Fin (m + 1)) :
     surfaceCodeHZ m j (Sum.inl (a, a)) =
       if (finProdFinEquiv.symm j).1 = a then openRepCheck m (finProdFinEquiv.symm j).2 a
       else 0 := by
   simp [surfaceCodeHZ]
 
-/-- The `Z` check of row `(i, k)` on a diagonal qubit `(a, a)` of the second sublattice. -/
+/-- The `Z` check of row `(i, k)` on a diagonal qubit `(a, a)` of the second sublattice.
+(2406.17653, transversal and surface-code realizations) -/
 theorem surfaceCodeHZ_inr_diag (m : ℕ) (j : Fin (surfaceNumZ m)) (a : Fin m) :
     surfaceCodeHZ m j (Sum.inr (a, a)) =
       if (finProdFinEquiv.symm j).2 = a then openRepCheck m a (finProdFinEquiv.symm j).1
@@ -927,7 +983,8 @@ theorem surfaceCodeHZ_mul_fold (m : ℕ) (j : Fin (surfaceNumZ m)) (q : SurfaceQ
     · subst h; simp [Ne.symm hab]
     · simp [h]
 
-/-- A sum over the fixed qubits of the reflection: the diagonals of the two sublattices. -/
+/-- A sum over the fixed qubits of the reflection: the diagonals of the two sublattices.
+(2406.17653, transversal and surface-code realizations) -/
 theorem sum_fixed_surfaceFold (m : ℕ) {M : Type*} [AddCommMonoid M] (f : SurfaceQubit m → M) :
     ∑ q ∈ univ.filter (fun q => surfaceFold m q = q), f q =
       ∑ a, f (Sum.inl (a, a)) + ∑ a, f (Sum.inr (a, a)) := by
@@ -939,7 +996,8 @@ theorem sum_fixed_surfaceFold (m : ℕ) {M : Type*} [AddCommMonoid M] (f : Surfa
   congr 1 <;> refine Finset.sum_congr rfl fun a _ => ?_ <;> rw [Finset.sum_eq_single a] <;>
     simp (config := { contextual := true }) [eq_comm]
 
-/-- The check row `(i, k)` meets the first diagonal in the value `H k i` (as a sum). -/
+/-- The check row `(i, k)` meets the first diagonal in the value `H k i` (as a sum).
+(2406.17653, transversal and surface-code realizations) -/
 theorem sum_val_inl_diag (m : ℕ) (j : Fin (surfaceNumZ m)) :
     ∑ a, ((surfaceCodeHZ m j (Sum.inl (a, a))).val : ZMod 4) =
       ((openRepCheck m (finProdFinEquiv.symm j).2 (finProdFinEquiv.symm j).1).val : ZMod 4) := by
@@ -950,7 +1008,8 @@ theorem sum_val_inl_diag (m : ℕ) (j : Fin (surfaceNumZ m)) :
     simp only [Ne.symm ha, ite_false, ZMod.val_zero, Nat.cast_zero]
   · simp
 
-/-- The check row `(i, k)` meets the second diagonal in the value `H k i` (as a sum). -/
+/-- The check row `(i, k)` meets the second diagonal in the value `H k i` (as a sum).
+(2406.17653, transversal and surface-code realizations) -/
 theorem sum_val_inr_diag (m : ℕ) (j : Fin (surfaceNumZ m)) :
     ∑ a, ((surfaceCodeHZ m j (Sum.inr (a, a))).val : ZMod 4) =
       ((openRepCheck m (finProdFinEquiv.symm j).2 (finProdFinEquiv.symm j).1).val : ZMod 4) := by
@@ -1125,5 +1184,166 @@ theorem foldSGates_surface_xCheck_neg (m : ℕ) [LinearOrder (SurfaceQubit (m + 
   · simp [GenPauli.ofX, GenPauli.ofZ]
   · simp [GenPauli.ofX, GenPauli.ofZ]
     rfl
+
+/-! ### The staged decoder for joint-frame circuits -/
+
+namespace JointCircuit
+
+variable {B : ℕ} {ι κ Lg : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype Lg] [DecidableEq Lg] {C : JointCircuit B ι κ Lg}
+
+open scoped Classical in
+/-- **Zhou et al., arXiv:2406.17653v2, SI Theorem 10, staged form, for joint-frame circuits**
+(`t = 1`): with deterministic detectors (`hdet`), checks of row weight `≤ r` and column weight
+`≤ c`, layers of row and column weight `≤ a`, the logical outputs numbered by `σ` and reliable
+parities `W` (`(W i ∘ σ) ᵥ* Λ = 0`), the Born-rule law of the committed readout of the
+`N + 1`-stage decoder (`none` for an abort) is within
+`(N + 1) · |faults| / (4 e c' r') · (p/p₀)^{d/2}` of the Born-rule law of the ideal readout,
+`c' = max c (a + 1)`, `r' = r + a`, `p₀ = zhouThreshold c' r'`. Every logical measurement of a
+joint-frame circuit is in its final round, so every stage reads the whole record
+(`AFT.FOp.StabLaw.tvDist_commit_born_le_zhou_final`).
+
+**Scope restriction (final logical measurements):** logical measurements before the last round
+are not modelled by `AFT.JointCircuit`; see `docs/paper-gaps/zhou_aft_frame_model.tex`. -/
+theorem tvDist_commit_born_le (hdet : C.DetOK)
+    (L : FOp.StabLaw (LOp.circ C.ops) (LOp.zeroStab (Fin B × ι))) {N r₀ : ℕ}
+    (σ : ((Fin B × Bool) × Lg) ≃ Fin N) (W : Fin r₀ → Fin N → F2)
+    (hW : ∀ i, (fun o => W i (σ o)) ᵥ* (L.recordModel C.detP hdet C.outP).frameLogical = 0)
+    {d r c a : ℕ} (hd : 0 < d) (ha : 1 ≤ a) (hrow : C.H.RowWeightLe r)
+    (hcol : C.H.ColWeightLe c) (hlr : ∀ n, (C.lay n).RowWeightLe a)
+    (hlc : ∀ n, (C.lay n).ColWeightLe a)
+    (hdist : ∀ x : ι → F2, C.H *ᵥ x = 0 → ∀ ℓ, C.zLog ℓ ⬝ᵥ x ≠ 0 → d ≤ hammingNorm x)
+    (hind : LinearIndependent F2 fun ℓ => C.zLog ℓ)
+    {dec : Decoder (L.recordModel C.detP hdet C.outP).problem}
+    (hdec : dec.IsMinWeight) {w : Finset C.Mech → ℝ} {p : ℝ}
+    (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p)
+    (hp : p < (121 / 144 : ℝ) * zhouThreshold (max c (a + 1)) (r + a)) :
+    tvDist
+        (FOp.bornPushLaw (LOp.circ C.ops) (LOp.zeroStab (Fin B × ι)) w F2.indicator
+          fun v => committedReadout
+            ((L.recordModel C.detP hdet C.outP).frameLogical.submatrix σ.symm id) W fun _ i =>
+              (L.recordModel C.detP hdet C.outP).decodedOut dec.decode v (σ.symm i))
+        (FOp.bornPushLaw (LOp.circ C.ops) (LOp.zeroStab (Fin B × ι)) w (fun _ => 0)
+          fun v => idealReadout W fun i => (C.outP *ᵥ v) (σ.symm i)) ≤
+      (N + 1) * ((Fintype.card C.Mech : ℝ) /
+          (4 * Real.exp 1 * ((max c (a + 1) : ℕ) : ℝ) * ((r + a : ℕ) : ℝ)) *
+        (p / zhouThreshold (max c (a + 1)) (r + a)) ^ ((d : ℝ) / 2)) := by
+  have h := L.tvDist_commit_born_le_zhou_final C.detP hdet C.outP σ W hW
+    (t := 1) (c := max c (a + 1)) (r := r + a) (le_max_of_le_right (by omega)) (by omega) hd
+    one_pos (dist_spread L hdet hdist hind)
+    (fun μ => (degree_le L hdet ha hrow hcol hlr hlc μ).trans
+      (show (r + a) * max c (a + 1) ≤ 48 * max c (a + 1) * (r + a) by
+        nlinarith [Nat.zero_le ((r + a) * max c (a + 1))]))
+    hdec hw hp0 hp
+  simpa using h
+
+end JointCircuit
+
+namespace FoldCode
+
+variable {B : ℕ}
+
+open scoped Classical in
+/-- **Zhou et al., arXiv:2406.17653v2, SI Theorems 10 and 11, staged form, for surface-code
+circuits of transversal `CNOT`, fold `H` and fold `S` layers** (`d = m + 1`): for any sequence of
+layers, the logical outputs numbered by `σ`, reliable parities `W`, a minimum-weight decoder and
+local stochastic noise of rate `0 ≤ p ≤ 3.8 · 10⁻⁸`, the Born-rule law of the committed readout
+of the `N + 1`-stage decoder (`none` for an abort) is within
+`(N + 1) · |faults| / (72 e) · (p/p₀)^{(m+1)/2}`, `p₀ = (1728 e)^{-2}`, of the Born-rule law of
+the ideal readout. No layer hypothesis remains.
+
+**Scope restriction (noise model, final logical measurements):** as for `surface_tvDist_born_le`;
+all logical measurements are in the final round. Documented in
+`docs/paper-gaps/zhou_aft_frame_model.tex`. -/
+theorem surface_tvDist_commit_born_le (m : ℕ) (ls : List (JLayer B)) (pb xb : Fin B → Bool)
+    (L : FOp.StabLaw (LOp.circ ((surfaceFoldCode m).circuit ls pb xb).ops)
+      (LOp.zeroStab (Fin B × SurfaceQubit m))) {N r₀ : ℕ}
+    (σ : ((Fin B × Bool) × Unit) ≃ Fin N) (W : Fin r₀ → Fin N → F2)
+    (hW : ∀ i, (fun o => W i (σ o)) ᵥ* (L.recordModel ((surfaceFoldCode m).circuit ls pb xb).detP
+      (surface_detOK m ls pb xb) ((surfaceFoldCode m).circuit ls pb xb).outP).frameLogical = 0)
+    {dec : Decoder (L.recordModel ((surfaceFoldCode m).circuit ls pb xb).detP
+      (surface_detOK m ls pb xb) ((surfaceFoldCode m).circuit ls pb xb).outP).problem}
+    (hdec : dec.IsMinWeight) {w : Finset ((surfaceFoldCode m).circuit ls pb xb).Mech → ℝ}
+    {p : ℝ} (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p ≤ 38 / 10 ^ 9) :
+    tvDist
+        (FOp.bornPushLaw (LOp.circ ((surfaceFoldCode m).circuit ls pb xb).ops)
+          (LOp.zeroStab (Fin B × SurfaceQubit m)) w F2.indicator
+          fun v => committedReadout
+            ((L.recordModel ((surfaceFoldCode m).circuit ls pb xb).detP
+              (surface_detOK m ls pb xb)
+              ((surfaceFoldCode m).circuit ls pb xb).outP).frameLogical.submatrix σ.symm id) W
+            fun _ i => (L.recordModel ((surfaceFoldCode m).circuit ls pb xb).detP
+              (surface_detOK m ls pb xb) ((surfaceFoldCode m).circuit ls pb xb).outP).decodedOut
+                dec.decode v (σ.symm i))
+        (FOp.bornPushLaw (LOp.circ ((surfaceFoldCode m).circuit ls pb xb).ops)
+          (LOp.zeroStab (Fin B × SurfaceQubit m)) w (fun _ => 0)
+          fun v => idealReadout W fun i =>
+            (((surfaceFoldCode m).circuit ls pb xb).outP *ᵥ v) (σ.symm i)) ≤
+      (N + 1) * ((Fintype.card ((surfaceFoldCode m).circuit ls pb xb).Mech : ℝ) /
+          (72 * Real.exp 1) * (p / zhouThreshold 3 6) ^ (((m + 1 : ℕ) : ℝ) / 2)) := by
+  have hp' : p < (121 / 144 : ℝ) * zhouThreshold (max 2 (2 + 1)) (4 + 2) :=
+    hp.trans_lt lt_zhouThreshold_three_six
+  have h := JointCircuit.tvDist_commit_born_le (surface_detOK m ls pb xb) L σ W hW
+    (d := m + 1) (r := 4) (c := 2) (a := 2) (Nat.succ_pos m) (by norm_num)
+    (rowWeightLe_surfaceCodeHZ m) (colWeightLe_surfaceCodeHZ m) circuit_rowWeightLe
+    circuit_colWeightLe
+    (fun x hx _ hl => surfaceCode_xDistance_of_zLog_dotProduct_ne_zero m hx hl)
+    (linearIndependent_unit (surfaceCodeZLog_ne_zero m)) hdec hw hp0 hp'
+  have hc : (4 * Real.exp 1 * ((max 2 (2 + 1) : ℕ) : ℝ) * ((4 + 2 : ℕ) : ℝ)) =
+      72 * Real.exp 1 := by
+    norm_num; ring
+  rw [hc] at h
+  exact h
+
+end FoldCode
+
+/-! ### Feed-forward: conditioning on the committed outcomes -/
+
+/-- **The feed-forward composition bound** (Zhou et al., arXiv:2406.17653v2, SI Theorem 10 with
+feed-forward, the conditioning step of unit 16). A circuit with feed-forward runs a first part
+whose committed logical outcome `a` has law `P₁` (noisy, decoded) or `Q₁` (ideal), and then a
+second part chosen by `a`, whose committed outcome `b` has the conditional law `K a` (noisy) or
+`L a` (ideal). If the second part satisfies the total-variation bound `ε` on every branch `a`,
+the joint laws of `(a, b)` are within `d_TV(P₁, Q₁) + ε`: `|P₁ K − Q₁ L| ≤ |P₁ − Q₁| K + Q₁ |K − L|`
+summed over `b` and averaged over `Q₁`. Iterating over the stages gives the bound for a circuit
+with `N` rounds of feed-forward as the sum of the per-round bounds.
+
+**Scope restriction (feed-forward):** the branch-wise bound `hε` is a hypothesis: that, conditioned
+on the committed outcome `a`, the remainder of the physical circuit is a non-adaptive circuit
+whose noisy committed readout has the law `K a`, with noise independent of `a`, is not derived
+from a labelled adaptive stabilizer circuit. Documented in
+`docs/paper-gaps/zhou_aft_adaptivity.tex`. -/
+theorem tvDist_feedForward_le {α β : Type*} [Fintype α] [Fintype β] (P₁ Q₁ : α → ℝ)
+    (K L : α → β → ℝ) (hQ₀ : ∀ a, 0 ≤ Q₁ a) (hQ₁ : ∑ a, Q₁ a = 1) (hK₀ : ∀ a b, 0 ≤ K a b)
+    (hK₁ : ∀ a, ∑ b, K a b = 1) {ε : ℝ} (hε : ∀ a, tvDist (K a) (L a) ≤ ε) :
+    tvDist (fun x : α × β => P₁ x.1 * K x.1 x.2) (fun x => Q₁ x.1 * L x.1 x.2) ≤
+      tvDist P₁ Q₁ + ε := by
+  unfold tvDist
+  rw [Fintype.sum_prod_type]
+  have hb : ∀ a, ∑ b, |P₁ a * K a b - Q₁ a * L a b| ≤
+      |P₁ a - Q₁ a| + Q₁ a * (2 * ε) := by
+    intro a
+    have h1 : ∀ b, |P₁ a * K a b - Q₁ a * L a b| ≤
+        |P₁ a - Q₁ a| * K a b + Q₁ a * |K a b - L a b| := by
+      intro b
+      calc |P₁ a * K a b - Q₁ a * L a b|
+          = |(P₁ a - Q₁ a) * K a b + Q₁ a * (K a b - L a b)| := by ring_nf
+        _ ≤ |(P₁ a - Q₁ a) * K a b| + |Q₁ a * (K a b - L a b)| := abs_add_le _ _
+        _ = |P₁ a - Q₁ a| * K a b + Q₁ a * |K a b - L a b| := by
+          rw [abs_mul, abs_mul, abs_of_nonneg (hK₀ a b), abs_of_nonneg (hQ₀ a)]
+    have h2 : ∑ b, |K a b - L a b| ≤ 2 * ε := by
+      have := hε a
+      unfold tvDist at this
+      linarith
+    calc ∑ b, |P₁ a * K a b - Q₁ a * L a b|
+        ≤ ∑ b, (|P₁ a - Q₁ a| * K a b + Q₁ a * |K a b - L a b|) := Finset.sum_le_sum fun b _ => h1 b
+      _ = |P₁ a - Q₁ a| + Q₁ a * ∑ b, |K a b - L a b| := by
+        rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hK₁, mul_one]
+      _ ≤ |P₁ a - Q₁ a| + Q₁ a * (2 * ε) := by
+        gcongr
+        exact hQ₀ a
+  have hsum := Finset.sum_le_sum fun a (_ : a ∈ univ) => hb a
+  rw [Finset.sum_add_distrib, ← Finset.sum_mul, hQ₁, one_mul] at hsum
+  linarith
 
 end AFT

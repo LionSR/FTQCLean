@@ -65,7 +65,7 @@ open scoped symmDiff
 
 namespace LabelledCycles
 
-variable {ι ι' V V' : Type*} [DecidableEq ι] [DecidableEq ι'] [DecidableEq V] [DecidableEq V']
+variable {ι ι' V V' : Type*} [DecidableEq V] [DecidableEq V']
 
 /-- **Transport of marks along a link bijection** (DKLP §5.3): if the ends of each link are
 carried by `φ` onto the ends of its image (in either order), and `φ` separates an interior vertex
@@ -78,11 +78,12 @@ theorem marks_map_apply (ends : ι → V × V) (ends' : ι' → V' × V') (bd : 
     marks ends' (S.map e.toEmbedding) (φ v) = marks ends S v := by
   simp only [marks, Finset.sum_apply, sum_map, Equiv.coe_toEmbedding]
   refine sum_congr rfl fun l _ => ?_
-  have key : ∀ a, (Pi.single (φ a) (1 : F2) : V' → F2) (φ v) = Pi.single a 1 v := by
+  have key : ∀ a, (Pi.single (φ a) (1 : F2) : V' → F2) (φ v) = (Pi.single a (1 : F2) : V → F2) v := by
     intro a
     by_cases h : a = v
     · subst h; simp
-    · rw [Pi.single_apply, Pi.single_apply, if_neg h, if_neg fun h' => h (hinj a v hv h'.symm)]
+    · have h' : φ a ≠ φ v := fun e => h (hinj a v hv e)
+      simp [Ne.symm h', Ne.symm h]
   simp only [edgeMark, EndpointPairing.mark, Pi.add_apply]
   rcases hends l with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · rw [← h1, ← h2, key, key]
@@ -171,8 +172,248 @@ theorem exists_short_crossing_last (hL : 2 ≤ L) (hW : 1 ≤ W)
       Prod.mk.injEq, Fin.ext_iff]
     have : ¬ (t.val = (Fin.last T).succ.val) := fun h => hlast (Fin.ext (by simpa using h))
     simp only [Fin.val_succ, Fin.val_last] at this
-    split_ifs <;> simp_all <;> omega
+    simp only [Fin.val_castSucc, Fin.val_succ, Fin.val_last, h0, this, false_and,
+      and_false, ite_false, zero_add, add_zero]
+    exact F2.add_self _
   · simp only [crossing, sum_pair hab, Crosses, ends, col, a, b]
-    simp
+    simp only [Fin.val_castSucc, Fin.val_succ]
+    decide
 
 end RectSpacetime
+
+namespace LabelledCycles
+
+variable {ι V : Type*} [DecidableEq V]
+
+/-- **A minimum-weight decoder exists** for any finite graph and boundary (DKLP §5.2): for every
+link set `F` a link set `dec F` of least size among those differing from `F` by a relatively
+closed set. -/
+theorem exists_minDec [Fintype ι] [DecidableEq ι] (ends : ι → V × V) (bd : V → Prop) :
+    ∃ dec : Finset ι → Finset ι, (∀ F, IsRelClosed ends bd (F ∆ dec F)) ∧
+      ∀ F G, IsRelClosed ends bd (F ∆ G) → (dec F).card ≤ G.card := by
+  classical
+  have h : ∀ F : Finset ι, ∃ D, IsRelClosed ends bd (F ∆ D) ∧
+      ∀ G, IsRelClosed ends bd (F ∆ G) → D.card ≤ G.card := by
+    intro F
+    obtain ⟨D, hD, hmin⟩ := (univ.filter fun G : Finset ι => IsRelClosed ends bd (F ∆ G)).
+      exists_min_image card ⟨F, by simp [IsRelClosed, marks]⟩
+    exact ⟨D, (mem_filter.mp hD).2, fun G hG => hmin G (mem_filter.mpr ⟨mem_univ _, hG⟩)⟩
+  choose dec h1 h2 using h
+  exact ⟨dec, h1, h2⟩
+
+end LabelledCycles
+
+namespace LatticeSurgery.RoughSeam
+
+open SeamReadout
+
+variable (m T : ℕ)
+
+/-- The seam row of the rough merge is the row `m` of vertex checks (Gottesman §17.3.3). -/
+theorem rowEquiv_eq_inr_iff (x : Fin (2 * m + 1) × Fin (m + 1)) (r : Fin (m + 1)) :
+    rowEquiv m x = .inr r ↔ x.1.val = m ∧ x.2 = r := by
+  obtain ⟨i, c⟩ := x
+  simp only [rowEquiv, Equiv.coe_fn_mk]
+  by_cases h : i.val < m
+  · simp only [h, dite_true, reduceCtorEq, false_iff, not_and]
+    omega
+  · by_cases h' : i.val = m
+    · simp [h, h']
+    · simp [h, h']
+
+/-- **The links of the rough merge as links of the rectangle** (DKLP §3.2, §5.3): the data error
+on a horizontal-row site `(r, c)` before round `t` is the horizontal link `(t, r, c)`, on a
+vertical-row site `(i, j)` the vertical link `(t, i, j)`; the flip of the report of the check in
+row `i`, column `j` in round `t` is the readout link `(t, i, j)`. -/
+def labEquiv :
+    Lab (RoughQubit m) (Fin (m + 1)) (Old m) T ≃ RectSpacetime.Loc (2 * m + 2) (m + 1) (T + 1) where
+  toFun
+    | .inl (t, .inl (r, c)) => .inl (t, r, c)
+    | .inl (t, .inr (i, j)) => .inr (.inl (t, ⟨i.val, by omega⟩, ⟨j.val, by omega⟩))
+    | .inr (t, c) => .inr (.inr (t, ⟨((rowEquiv m).symm c).1.val, by omega⟩,
+        ((rowEquiv m).symm c).2))
+  invFun
+    | .inl (t, r, c) => .inl (t, .inl (r, c))
+    | .inr (.inl (t, i, j)) => .inl (t, .inr (⟨i.val, by omega⟩, ⟨j.val, by omega⟩))
+    | .inr (.inr (t, i, j)) => .inr (t, rowEquiv m (⟨i.val, by omega⟩, j))
+  left_inv l := by
+    rcases l with ⟨t, ⟨r, c⟩ | ⟨i, j⟩⟩ | ⟨t, c⟩
+    · rfl
+    · rfl
+    · simp
+  right_inv l := by
+    rcases l with ⟨t, r, c⟩ | ⟨t, i, j⟩ | ⟨t, i, j⟩
+    · rfl
+    · rfl
+    · simp
+
+/-- **The vertex map of the rough merge into the rectangle** (DKLP §3.2): the check in row `i`,
+column `j` of layer `k` is the vertex `(k, i + 1, j)`; the boundary half-edge of a
+horizontal-row site is the rough side it ends on (column `0` above the top row, column `2 m + 2`
+below the bottom row). -/
+def vtxMap :
+    Vtx (RoughQubit m) (Fin (m + 1)) (Old m) T → RectSpacetime.Vtx (2 * m + 2) (m + 1) (T + 1)
+  | (k, .inl c) => (k, ⟨((rowEquiv m).symm c).1.val + 1, by omega⟩, ((rowEquiv m).symm c).2)
+  | (k, .inr (.inl (r, c))) => (k, if r.val = 0 then 0 else Fin.last _, c)
+  | (k, .inr (.inr _)) => (k, 0, 0)
+
+/-- The time-like boundary of the merge in the rectangle (Gottesman §17.3.3; DKLP §6.1): the seam
+row (column `m + 1`) of the first layer, whose first outcomes are random, and the whole last
+layer, since the last round is noisy. -/
+def seamBd : RectSpacetime.Vtx (2 * m + 2) (m + 1) (T + 1) → Prop :=
+  RectSpacetime.bdT (fun y => y.1.val = m + 1) fun _ => True
+
+theorem vtxMap_inl (k : Fin (T + 2)) (x : Fin (2 * m + 1) × Fin (m + 1)) :
+    vtxMap m T (k, .inl (rowEquiv m x)) = (k, ⟨x.1.val + 1, by omega⟩, x.2) := by
+  simp [vtxMap]
+
+/-- **The ends of the rough merge's links are those of the rectangle** (DKLP §3.2, §5.3), up to
+the order of the two ends of a horizontal link. -/
+theorem ends_labEquiv (l : Lab (RoughQubit m) (Fin (m + 1)) (Old m) T) :
+    (vtxMap m T ((graph m).ends l).1 = (RectSpacetime.ends (labEquiv m T l)).1 ∧
+        vtxMap m T ((graph m).ends l).2 = (RectSpacetime.ends (labEquiv m T l)).2) ∨
+      (vtxMap m T ((graph m).ends l).1 = (RectSpacetime.ends (labEquiv m T l)).2 ∧
+        vtxMap m T ((graph m).ends l).2 = (RectSpacetime.ends (labEquiv m T l)).1) := by
+  rcases l with ⟨t, ⟨r, c⟩ | ⟨i, j⟩⟩ | ⟨t, c⟩
+  · right
+    simp only [Graph.ends, graph, e₁, e₂, labEquiv, Equiv.coe_fn_mk, RectSpacetime.ends]
+    constructor
+    · by_cases h : r.val < 2 * m + 1
+      · simp only [h, dite_true, vtx, Option.elim_some, vtxMap_inl]
+        ext <;> simp
+      · simp only [h, dite_false, vtx, Option.elim_none, vtxMap]
+        have : r.val ≠ 0 := by omega
+        simp only [this, ite_false, Prod.mk.injEq, true_and]
+        ext
+        simp
+        omega
+    · by_cases h : 1 ≤ r.val
+      · simp only [h, dite_true, vtx, Option.elim_some, vtxMap_inl]
+        ext <;> simp
+        omega
+      · simp only [h, dite_false, vtx, Option.elim_none, vtxMap]
+        have : r.val = 0 := by omega
+        simp only [this, ite_true, Prod.mk.injEq, true_and]
+        ext
+        simp [this]
+  · left
+    simp only [Graph.ends, graph, e₁, e₂, labEquiv, Equiv.coe_fn_mk, RectSpacetime.ends, vtx,
+      Option.elim_some, vtxMap_inl]
+    constructor <;> ext <;> simp
+  · left
+    obtain ⟨x, rfl⟩ := (rowEquiv m).surjective c
+    simp only [Graph.ends, labEquiv, Equiv.coe_fn_mk, RectSpacetime.ends, vtxMap_inl,
+      Equiv.symm_apply_apply]
+    constructor <;> ext <;> simp
+
+/-- **The boundaries agree** (Gottesman §17.3.3; DKLP §3.2, §6.1): a vertex of the merge's graph
+is a boundary vertex (half-edge, last layer, seam check of layer `0`) iff its image is a boundary
+vertex of the rectangle with the seam boundary `seamBd`. -/
+theorem bd_iff_vtxMap (x : Vtx (RoughQubit m) (Fin (m + 1)) (Old m) T) :
+    seamBd m T (vtxMap m T x) ↔ bd x := by
+  obtain ⟨k, c | q⟩ := x
+  · obtain ⟨y, rfl⟩ := (rowEquiv m).surjective c
+    obtain ⟨i, j⟩ := y
+    rw [vtxMap_inl]
+    simp only [seamBd, RectSpacetime.bdT, RectSpacetime.bd, bd, and_true]
+    have hi := i.isLt
+    constructor
+    · rintro ((h | h) | ⟨h0, h⟩ | ⟨h0, -⟩)
+      · simp at h
+      · simp at h; omega
+      · refine Or.inr (Or.inr ⟨h0, j, ?_⟩)
+        rw [Sum.inl.injEq, rowEquiv_eq_inr_iff]
+        simp at h
+        exact ⟨by simpa using h, rfl⟩
+      · exact Or.inl h0
+    · rintro (h | ⟨q, h⟩ | ⟨h0, r, h⟩)
+      · exact Or.inr (Or.inr ⟨h, trivial⟩)
+      · cases h
+      · rw [Sum.inl.injEq, rowEquiv_eq_inr_iff] at h
+        exact Or.inr (Or.inl ⟨h0, by simp [h.1]⟩)
+  · refine iff_of_true ?_ (Or.inr (Or.inl ⟨q, rfl⟩))
+    rcases q with ⟨r, c⟩ | ⟨i, j⟩
+    · by_cases h : r.val = 0 <;> simp [vtxMap, h, seamBd, RectSpacetime.bdT, RectSpacetime.bd]
+    · simp [vtxMap, seamBd, RectSpacetime.bdT, RectSpacetime.bd]
+
+theorem vtxMap_inj (a v : Vtx (RoughQubit m) (Fin (m + 1)) (Old m) T) (hv : ¬ bd v)
+    (h : vtxMap m T a = vtxMap m T v) : a = v := by
+  obtain ⟨k, c | q⟩ := v
+  · obtain ⟨y, rfl⟩ := (rowEquiv m).surjective c
+    rw [vtxMap_inl] at h
+    obtain ⟨k', c' | q'⟩ := a
+    · obtain ⟨y', rfl⟩ := (rowEquiv m).surjective c'
+      rw [vtxMap_inl] at h
+      simp only [Prod.mk.injEq, Fin.ext_iff] at h
+      obtain ⟨h1, h2, h3⟩ := h
+      have : y' = y := Prod.ext (Fin.ext (by omega)) (Fin.ext h3)
+      rw [Fin.ext h1, this]
+    · exfalso
+      have hy := y.1.isLt
+      rcases q' with ⟨r, c⟩ | ⟨i, j⟩
+      · by_cases hr : r.val = 0 <;> simp [vtxMap, hr, Prod.ext_iff, Fin.ext_iff] at h <;> omega
+      · simp [vtxMap, Prod.ext_iff, Fin.ext_iff] at h
+  · exact absurd (Or.inr (Or.inl ⟨q, rfl⟩)) hv
+
+theorem exists_vtxMap (v : RectSpacetime.Vtx (2 * m + 2) (m + 1) (T + 1)) (hv : ¬ seamBd m T v) :
+    ∃ x, vtxMap m T x = v := by
+  obtain ⟨k, i, j⟩ := v
+  simp only [seamBd, RectSpacetime.bdT, RectSpacetime.bd, not_or] at hv
+  have h0 : i.val ≠ 0 := hv.1.1
+  have hL : i.val ≠ 2 * m + 2 := hv.1.2
+  have hi := i.isLt
+  refine ⟨(k, .inl (rowEquiv m (⟨i.val - 1, by omega⟩, j))), ?_⟩
+  rw [vtxMap_inl]
+  ext <;> simp; omega
+
+/-- **The spacetime graph of the rough merge is the rectangle with time-like boundaries**
+(DKLP §3.2, §5.3, §6.1; Gottesman §17.3.3): a set of links of the merge's graph is relatively
+closed iff its image in `RectSpacetime (2 m + 2) (m + 1) (T + 1)` is relatively closed for the
+boundary `seamBd` (rough sides, the seam row of layer `0`, the whole last layer). -/
+theorem isRelClosed_iff_rect (S : Finset (Lab (RoughQubit m) (Fin (m + 1)) (Old m) T)) :
+    IsRelClosed RectSpacetime.ends (seamBd m T) (S.map (labEquiv m T).toEmbedding) ↔
+      IsRelClosed (graph m).ends bd S :=
+  isRelClosed_map_iff (graph m).ends RectSpacetime.ends bd (seamBd m T) (labEquiv m T)
+    (vtxMap m T) (ends_labEquiv m T) (vtxMap_inj m T) (bd_iff_vtxMap m T) (exists_vtxMap m T) S
+
+theorem map_symmDiff {α β : Type*} [DecidableEq α] [DecidableEq β] (e : α ≃ β)
+    (A B : Finset α) :
+    (A ∆ B).map e.toEmbedding = A.map e.toEmbedding ∆ B.map e.toEmbedding := by
+  simp only [map_eq_image]
+  exact image_symmDiff A B e.injective
+
+/-- **The library's minimum-cost seam decoder is a minimum-weight decoder of the rectangle**
+(DKLP §5.2, §6.1; Gottesman §17.3.3). For every history `h` and seam word `s`, `decode` announces
+the parity `bit s'` of an explanation `h'` of the record whose link set differs from that of `h`,
+in `RectSpacetime (2 m + 2) (m + 1) (T + 1)`, by a relatively closed set for `seamBd`, and has
+least size among all such link sets. -/
+theorem exists_decode_rect (h : History (RoughQubit m) (Fin (m + 1)) (Old m) T)
+    (s : Fin (m + 1) → F2) :
+    ∃ (h' : History (RoughQubit m) (Fin (m + 1)) (Old m) T) (s' : Fin (m + 1) → F2),
+      tape (model m) h' s' = tape (model m) h s ∧ decode (model m) (tape (model m) h s) = bit s' ∧
+      IsRelClosed RectSpacetime.ends (seamBd m T)
+        ((links h).map (labEquiv m T).toEmbedding ∆ (links h').map (labEquiv m T).toEmbedding) ∧
+      ∀ G, IsRelClosed RectSpacetime.ends (seamBd m T)
+          ((links h).map (labEquiv m T).toEmbedding ∆ G) →
+        ((links h').map (labEquiv m T).toEmbedding).card ≤ G.card := by
+  classical
+  obtain ⟨h', s', ht, hdec, hmin⟩ := exists_decode (M := model m) h s
+  refine ⟨h', s', ht, hdec, ?_, fun G hG => ?_⟩
+  · rw [← map_symmDiff, isRelClosed_iff_rect]
+    exact isRelClosed_of_rep_eq (graph m) fun i c =>
+      (((tape_eq_iff _ _ _ _).mp ht) i c).symm
+  · set G' := G.map (labEquiv m T).symm.toEmbedding with hG'
+    have hGG : G = G'.map (labEquiv m T).toEmbedding := by
+      rw [hG', map_map]
+      convert (map_refl (s := G)).symm
+      ext x
+      simp
+    rw [hGG, ← map_symmDiff, isRelClosed_iff_rect] at hG
+    obtain ⟨u, hu⟩ := exists_rep_eq_of_isRelClosed (graph m) (h := h) (k := histOf G') s
+      (by rwa [links_histOf])
+    have := hmin (histOf G') u ((tape_eq_iff _ _ _ _).mpr hu)
+    rw [cost_histOf, cost_eq_card] at this
+    rw [card_map, hGG, card_map]
+    exact this
+
+end LatticeSurgery.RoughSeam

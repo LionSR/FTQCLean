@@ -97,27 +97,46 @@ for some $t$: the first makes a cell plus its thickening fit in a cube of
 side $2wt$, the second makes such cubes correctable. For a family with
 $d$ growing as $L$ and fixed $w$, $D$, $\rho$ they hold for $L$ large, which
 is the paper's condition. The lattice graph hypothesis (every edge moves each
-coordinate by at most one) is the paper's geometric locality. Not done: the
-\leanid{IsLocal2D} form on \texttt{Fin L × Fin L} is not connected
-separately, and the toric-code example is not instantiated.
+coordinate by at most one) is the paper's geometric locality. The
+\leanid{IsLocal2D} form on \texttt{Fin L × Fin L} is not connected to the
+lattice theorem; the planar and toric instances below use the periodic
+theorem instead.
 
 \section{The toric-code example}
 The paper's example (the transversal gates of the toric code are Clifford) is
-the case $D=2$, but it does not follow from the lattice theorem as stated.
-The lattice theorem is on the open-boundary grid $[1,L]^2$, and its locality
-hypothesis bounds the $\ell^\infty$ diameter of each generator there. The
-toric code (\leanid{toricLatticeCode}, on the edges of the periodic lattice)
-has plaquette and star generators that wrap around the boundary; read on an
-open grid, those generators have diameter about $L$, so the width $w$ grows
-with $L$ and the size condition $D\cdot 2w(2wt)^{D-1}<d$ fails. Missing, in
-mathematical terms: either (i) a periodic version of the argument, with the
-lattice $(\mathbb Z/L)^2$, distances taken modulo $L$, cells of side $p$
-dividing $L$ (or a last cell of irregular size), the colouring and the
-correctability of thickened cells on the torus, and the cleaning of sets
-that wrap; or (ii) a planar instance, such as the rotated surface code, which
-is local of range $2$ on $[1,2m+1]^2$ and to which the lattice theorem
-applies after reindexing $[1,2m+1]^2$ as $\texttt{Fin 2 → Fin L}$ and
-supplying a logical frame and a zero state. Neither is formalized.
+the case $D=2$, but it does not follow from the open-grid lattice theorem:
+the plaquette and star generators of \leanid{toricLatticeCode} wrap around
+the boundary, so read on an open grid their width grows with $L$.
+
+Now formalized, in \leanid{FTQCLean/Stabilizer/BPT/TopologicalGatesTorus.lean},
+is the periodic version of the argument, proved once for every $D$. Sites
+carry a position $\mathrm{pos}:V\to(\mathrm{Fin}\,D\to\mathrm{Fin}\,L)$
+with at most $\mu$ sites at each position; generators are local of width
+$w$ in the cyclic distance (\leanid{BravyiKoenig.IsCycLocal}); the graph
+$\Gamma$ moves each coordinate by at most one cyclically. Cells have length
+$p=(2D+3)(2R+w)$ and the last cell is merged with the first
+(\leanid{BravyiKoenig.cycPiece}), so $p$ need not divide $L$. Each thickened
+cell then meets at most $2p+2R$ values of each coordinate, and the size
+condition is
+\[
+  \mu\,\bigl(2(2D+3)(2R+w)+2R\bigr)^D<d,\qquad R=2^{D-1}\rho,
+\]
+which is the paper's $(hr+\xi)^D\ll d$ made explicit. The theorems are
+\leanid{BravyiKoenig.mem_hierarchy_of_isLocalityPreserving_torus} and
+\leanid{BravyiKoenig.closure_protectedGates_subset_hierarchy_torus}
+(Corollary~1, with $\rho=s_*hr$). The open-grid theorem is unchanged.
+
+The instances are in
+\leanid{FTQCLean/Stabilizer/BPT/TopologicalGatesSurface.lean}:
+\leanid{BravyiKoenig.mem_clifford_of_isLocalityPreserving_rotatedSurfaceCode}
+(rotated surface code on $[1,2m+1]^2$, $\mu=1$, $w=2$, distance $2m+1$,
+condition $(60\rho+28)^2<2m+1$) and
+\leanid{BravyiKoenig.mem_clifford_of_isLocalityPreserving_toricCode}
+(toric code on the edges of $(\mathbb Z/L)^2$, edges placed at their base
+vertex, $\mu=2$, $w=2$, distance $L$, condition $2(60\rho+28)^2<L$). In both,
+the logical gate of a locality-preserving unitary carrying the code space
+to itself is Clifford. Classification: local fix (the size condition is
+explicit; the graph hypothesis is the paper's geometric locality).
 
 \begin{thebibliography}{1}
 \bibitem{BK13}

@@ -444,6 +444,7 @@ import FTQCLean.FT.Counting.RectangleOrdering
 import FTQCLean.FT.Counting.RelativeCyclePeierls
 import FTQCLean.FT.Counting.RoughMergeGadget
 import FTQCLean.FT.Counting.SeamReadoutGraph
+import FTQCLean.FT.Counting.SeamRectangle
 import FTQCLean.FT.Counting.SeamSplitGadget
 import FTQCLean.FT.Counting.SmoothSeamGadget
 import FTQCLean.FT.Counting.SpacetimeGaugeModel
@@ -1108,6 +1109,7 @@ import FTQCLean.Stabilizer.Hilbert.Sectors
 import FTQCLean.Stabilizer.Homological
 import FTQCLean.Stabilizer.InterleavedConcatenation
 import FTQCLean.Stabilizer.KunnethCross
+import FTQCLean.Stabilizer.KunnethHomology
 import FTQCLean.Stabilizer.LCEquivalence
 import FTQCLean.Stabilizer.LiftedExpander
 import FTQCLean.Stabilizer.LiftedExpanderDistance
