@@ -42,7 +42,7 @@ acted on and never measured) and its hypothesis `h0` at level `0` (all four disc
 gates by the preparation `cssGate` of `FT/Tower/CSSGateState.lean`, `cssGate_h0_symp`); the
 probabilistic hypotheses of the tower (faults admissible on their locations, records of zero
 probability excluded, a local stochastic fault set of rate `p` with `levelRatio 1 p ≤ 1/2` and
-`√(40 p) ≤ memResRate D k₀`: the fault paths `Φ k`, faults `F k` and records `s k` are arbitrary
+`√(40 p) ≤ ρ ≤ memResRate D k₀` for the rate `ρ` of the memory rule: the fault paths `Φ k`, faults `F k` and records `s k` are arbitrary
 functions of the sample, and their law `hΦ` is a hypothesis); and three identifications, stated
 as equations: the correction `γ.corr k` of the chain is `Λ k`, the ancilla residual `γ.anc k ω`
 is the residual of the tower at the fault path of `ω` in pair coordinates, and the ancilla region
@@ -150,21 +150,22 @@ open Classical in
 /-- **The chain of memory and teleported-gate stages with ancillas from the Steane tower**
 (Gottesman `1310.2984v3`, Main Theorem 1 condition (iv), Sections 5 to 7, the ancillas of
 Section 6, lines 441–502; FGL `1808.03821`, Lemma 5).
-`CircuitMemory.IsSSFSector.gateChain_fails_le` for a chain on full Pauli errors with
-`Sp k = graphStab H S (Λ k)` for linear corrections `Λ k` of Pauli errors preserving `S`, its
-hypothesis `IsPairStab` discharged by `isPairStab_graphStab`, and its ancilla hypothesis
-discharged by the Steane tower (`GateChain.ancillaQuality_of_steaneTower`), for
-`√(40 p) ≤ memResRate D k₀`: the probability that the chain fails within `N` stages is at most
-the initial failure probability plus
+`CircuitMemory.IsSSFSector.gateChain_fails_le` (a memory rule `reg` at a rate
+`ρ ≤ memResRate D k₀`) for a chain on full Pauli errors with `Sp k = graphStab H S (Λ k)` for
+linear corrections `Λ k` of Pauli errors preserving `S`, its hypothesis `IsPairStab` discharged
+by `isPairStab_graphStab`, and its ancilla hypothesis discharged by the Steane tower
+(`GateChain.ancillaQuality_of_steaneTower`), for `√(40 p) ≤ ρ`: the probability that the chain
+fails within `N` stages is at most the initial failure probability plus
 `∑_{k < N} (T ε + [k ∈ gate] (|X k| p · levelRatio 1 p ^ (2 ^ n k - 1) + ε))`.
 
 **Scope restriction (general preparations; identifications):** see the module docstring. -/
 theorem IsSSFSector.gateChain_fails_le_of_steaneTower (hH : IsSSFSector H 𝓕 S G c W M Δ D V')
     {d : ℕ} (hd1 : 1 ≤ d) (hdW : d ≤ W + 1) {Ω : Type*} [Fintype Ω] {w : Ω → ℝ}
-    (hw0 : ∀ ω, 0 ≤ w ω) (hw1 : ∑ ω, w ω = 1) (γ : GateChain Ω (Q ⊕ Q) C T) {r : ℝ}
-    (hΦb : ∀ k, IsLocalStochasticSet w (fun ω ↦ γ.bits ω k) r) (hr0 : 0 ≤ r)
-    (hr : r ≤ memBitRate D (1 + M * Δ) ⌈(d : ℝ) * d * (Real.exp 1 * D) ^ d⌉₊ V')
-    (hinit : IsLocalStochasticSet w γ.initReg (memResRate D (1 + M * Δ)))
+    (hw0 : ∀ ω, 0 ≤ w ω) (hw1 : ∑ ω, w ω = 1) (γ : GateChain Ω (Q ⊕ Q) C T)
+    {reg : Finset (Q ⊕ Q) → (Q ⊕ Q → F2) → Finset (Bit (Q ⊕ Q) C T) → Finset (Q ⊕ Q)} {ρ : ℝ}
+    (hρ : ρ ≤ memResRate D (1 + M * Δ))
+    (hrule : IsMemRule H 𝓕 S reg w γ.bits ρ (memPeierls (Fintype.card (Q ⊕ Q)) D d))
+    (hinit : IsLocalStochasticSet w γ.initReg ρ)
     (hideal : ∀ k ω, H *ᵥ γ.ideal k ω = 0)
     (Λ : ℕ → Symp Q F2 →ₗ[F2] Symp Q F2) (hΛ : ∀ k ∈ γ.gate, ∀ x ∈ S, Λ k x ∈ S)
     (hcorr : ∀ k ∈ γ.gate, γ.corr k = Λ k)
@@ -183,24 +184,24 @@ theorem IsSSFSector.gateChain_fails_le_of_steaneTower (hH : IsSSFSector H 𝓕 S
     (hs0 : ∀ k ∈ γ.gate, ∀ ω,
       (steaneUnenc.lev (X k) (n k)).circ.frag.recLaw (s k ω) = 0 → w ω = 0)
     {p : ℝ} (hp : 0 ≤ p) (hΦ : ∀ k ∈ γ.gate, IsLocalStochasticSet w (Φ k) p)
-    (hc : steane.levelRatio 1 p ≤ 1 / 2) (hb : Real.sqrt (40 * p) ≤ memResRate D (1 + M * Δ))
+    (hc : steane.levelRatio 1 p ≤ 1 / 2) (hb : Real.sqrt (40 * p) ≤ ρ)
     (hanc : ∀ k ∈ γ.gate, ∀ ω, γ.anc k ω = pairSymp ((steaneUnenc.lev (X k) (n k)).residual
       (steaneUnenc.frLev (X k) decTrX decTrZ (n k)) (F k ω) (s k ω)))
     (hreg : ∀ k ∈ γ.gate, ∀ ω,
       γ.ancReg k ω = pairRegion ((steaneUnenc.unencodeGadget 1 (X k) (n k)).region (Φ k ω)))
     (N : ℕ) :
-    ∑ ω with γ.Fails H 𝓕 G d S (fun k ↦ graphStab H S (Λ k)) N ω, w ω ≤
+    ∑ ω with γ.Fails H 𝓕 reg S (fun k ↦ graphStab H S (Λ k)) N ω, w ω ≤
       ∑ ω with ¬ IsSupportedMod S (γ.init ω) (γ.initReg ω), w ω +
         ∑ k ∈ range N, (T * memPeierls (Fintype.card (Q ⊕ Q)) D d +
           if k ∈ γ.gate then
             Fintype.card (X k).circ.Loc * (p * steane.levelRatio 1 p ^ (2 ^ n k - 1)) +
               memPeierls (Fintype.card (Q ⊕ Q)) D d
           else 0) ∧
-    IsLocalStochasticSet w (γ.state H 𝓕 G d N).2 (memResRate D (1 + M * Δ)) :=
-  hH.gateChain_fails_le hd1 hdW hw0 hw1 γ hΦb hr0 hr hinit hideal
+    IsLocalStochasticSet w (γ.state H 𝓕 reg N).2 ρ :=
+  hH.gateChain_fails_le hd1 hdW hw0 hw1 γ ((Real.sqrt_nonneg _).trans hb) hρ hrule hinit hideal
     (fun k hk ↦ by rw [hcorr k hk]; exact isPairStab_graphStab (hΛ k hk)) _
     (γ.ancillaQuality_of_steaneTower hw0 _ X n hX hXout hmeas h0 Φ F s hadm hs0 hp hΦ hc hb
-      (memResRate_le_one hH.one_le_deg _) hanc hreg) N
+      (hρ.trans (memResRate_le_one hH.one_le_deg _)) hanc hreg) N
 
 end Chain
 

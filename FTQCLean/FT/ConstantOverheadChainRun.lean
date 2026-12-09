@@ -82,14 +82,16 @@ final transversal readout is the ideal string plus the residual after `N` stages
 readout flips; it is corrected by small-set-flip on its classically computed syndrome and read
 by the logical readout. -/
 noncomputable def outcome (c : GateChain Ω Q C T) (H : Matrix C Q F2) (𝓕 : Finset (Q → F2))
-    (G : SimpleGraph Q) (d : ℕ) (ρ : Readout Ω Q K) (N : ℕ) (ω : Ω) : K → F2 :=
-  let y := ρ.final ω + (c.state H 𝓕 G d N).1 ω + ρ.flip ω
+    (reg : Finset Q → (Q → F2) → Finset (Bit Q C T) → Finset Q) (ρ : Readout Ω Q K) (N : ℕ)
+    (ω : Ω) : K → F2 :=
+  let y := ρ.final ω + (c.state H 𝓕 reg N).1 ω + ρ.flip ω
   ρ.logical (y + decoder H 𝓕 (H *ᵥ y))
 
 end GateChain
 
 variable {H : Matrix C Q F2} {𝓕 : Finset (Q → F2)} {S : Submodule F2 (Q → F2)}
   {G : SimpleGraph Q} [DecidableRel G.Adj] {c W M Δ D V' : ℕ}
+  {reg : Finset Q → (Q → F2) → Finset (Bit Q C T) → Finset Q}
 
 /-- **The logical outcome is ideal when the chain has not failed and the readout is sparse**
 (Gottesman `1310.2984v3`, Section 6, lines 441–502; FGL `1808.03821`, §4, Theorem 2 with a
@@ -101,10 +103,10 @@ theorem IsSSFSector.outcome_eq_of_not_fails (hH : IsSSFSector H 𝓕 S G c W M �
     (hdW : d ≤ W + 1) {Ω K : Type*} (γ : GateChain Ω Q C T) (ρ : GateChain.Readout Ω Q K)
     {Sp : ℕ → Submodule F2 (Q ⊕ Q → F2)} {N : ℕ} {ω : Ω}
     (hℓ : ∀ s ∈ S, ρ.logical s = 0) (hfin : H *ᵥ ρ.final ω = 0)
-    (hm : ∀ q, ρ.flip ω q ≠ 0 → q ∈ ρ.flipReg ω) (hnf : ¬ γ.Fails H 𝓕 G d S Sp N ω)
-    (hsp : ¬ NotSparse G d (1 + M * Δ) ((γ.state H 𝓕 G d N).2 ω ∪ ρ.flipReg ω)) :
-    γ.outcome H 𝓕 G d ρ N ω = ρ.logical (ρ.final ω) := by
-  set R := (γ.state H 𝓕 G d N).1 ω
+    (hm : ∀ q, ρ.flip ω q ≠ 0 → q ∈ ρ.flipReg ω) (hnf : ¬ γ.Fails H 𝓕 reg S Sp N ω)
+    (hsp : ¬ NotSparse G d (1 + M * Δ) ((γ.state H 𝓕 reg N).2 ω ∪ ρ.flipReg ω)) :
+    γ.outcome H 𝓕 reg ρ N ω = ρ.logical (ρ.final ω) := by
+  set R := (γ.state H 𝓕 reg N).1 ω
   have hmem := hH.readout_mem hdW (GateChain.supported_state hnf) hm hsp
   have hsyn : H *ᵥ (ρ.final ω + R + ρ.flip ω) = H *ᵥ (R + ρ.flip ω) := by
     simp only [mulVec_add, hfin, zero_add]
@@ -119,61 +121,62 @@ open Classical in
 /-- **The run of a chain of memory and teleported-gate stages with a final readout, in total
 variation** (Gottesman `1310.2984v3`, Main Theorem 1, lines 139–154, Sections 5 to 7, the
 teleported gates of Section 6, lines 441–502; FGL `1808.03821`, §4, Theorem 2 and the proof of
-Theorem 1). Under the hypotheses of `IsSSFSector.gateChain_fails_le`, let the block be read out
-transversally after `N` stages, with an ideal final string of zero syndrome, readout flips in a
-region local stochastic at rate `memResRate D k₀`, and a logical readout vanishing on `S`. Then
-the law of the logical outcome of the run is within total variation
+Theorem 1). Under the hypotheses of `IsSSFSector.gateChain_fails_le` (a memory rule `reg` at a
+rate `0 ≤ ρ ≤ memResRate D k₀`, `k₀ = 1 + M Δ`), let the block be read out transversally after
+`N` stages, with an ideal final string of zero syndrome, readout flips in a region local
+stochastic at rate `ρ`, and a logical readout vanishing on `S`. Then the law of the logical
+outcome of the run is within total variation
 `P(initial failure) + ∑_{k < N} (T ε + [k ∈ gate] (δ k + ε)) + ε` of the law of the logical
 readout of the ideal final string, `ε = n / (e D) · (1/2)^d / (1 - 1/2)`.
 
 **Scope restriction (frame level; initial block; one sector):** see the module docstring. -/
 theorem IsSSFSector.gateChain_outcome_tv_le (hH : IsSSFSector H 𝓕 S G c W M Δ D V') {d : ℕ}
     (hd1 : 1 ≤ d) (hdW : d ≤ W + 1) {Ω : Type*} [Fintype Ω] {w : Ω → ℝ}
-    (hw0 : ∀ ω, 0 ≤ w ω) (hw1 : ∑ ω, w ω = 1) (γ : GateChain Ω Q C T) {r : ℝ}
-    (hΦ : ∀ k, IsLocalStochasticSet w (fun ω ↦ γ.bits ω k) r) (hr0 : 0 ≤ r)
-    (hr : r ≤ memBitRate D (1 + M * Δ) ⌈(d : ℝ) * d * (Real.exp 1 * D) ^ d⌉₊ V')
-    (hinit : IsLocalStochasticSet w γ.initReg (memResRate D (1 + M * Δ)))
+    (hw0 : ∀ ω, 0 ≤ w ω) (hw1 : ∑ ω, w ω = 1) (γ : GateChain Ω Q C T) {ρ : ℝ} (hρ0 : 0 ≤ ρ)
+    (hρ : ρ ≤ memResRate D (1 + M * Δ))
+    (hrule : IsMemRule H 𝓕 S reg w γ.bits ρ (memPeierls (Fintype.card Q) D d))
+    (hinit : IsLocalStochasticSet w γ.initReg ρ)
     (hideal : ∀ k ω, H *ᵥ γ.ideal k ω = 0)
     {Sp : ℕ → Submodule F2 (Q ⊕ Q → F2)} (hSp : ∀ k ∈ γ.gate, IsPairStab H S (Sp k) (γ.corr k))
     (δ : ℕ → ℝ)
-    (hanc : ∀ k ∈ γ.gate, AncillaQuality w (Sp k) (γ.anc k) (γ.ancReg k)
-      (memResRate D (1 + M * Δ)) (δ k))
-    {K : Type*} [Fintype K] [DecidableEq K] (ρ : GateChain.Readout Ω Q K)
-    (hℓ : ∀ s ∈ S, ρ.logical s = 0) (hfin : ∀ ω, H *ᵥ ρ.final ω = 0)
-    (hm : ∀ ω q, ρ.flip ω q ≠ 0 → q ∈ ρ.flipReg ω)
-    (hflip : IsLocalStochasticSet w ρ.flipReg (memResRate D (1 + M * Δ))) (N : ℕ) :
-    tvDist (fun x ↦ ∑ ω with γ.outcome H 𝓕 G d ρ N ω = x, w ω)
-        (fun x ↦ ∑ ω with ρ.logical (ρ.final ω) = x, w ω) ≤
+    (hanc : ∀ k ∈ γ.gate, AncillaQuality w (Sp k) (γ.anc k) (γ.ancReg k) ρ (δ k))
+    {K : Type*} [Fintype K] [DecidableEq K] (ro : GateChain.Readout Ω Q K)
+    (hℓ : ∀ s ∈ S, ro.logical s = 0) (hfin : ∀ ω, H *ᵥ ro.final ω = 0)
+    (hm : ∀ ω q, ro.flip ω q ≠ 0 → q ∈ ro.flipReg ω)
+    (hflip : IsLocalStochasticSet w ro.flipReg ρ) (N : ℕ) :
+    tvDist (fun x ↦ ∑ ω with γ.outcome H 𝓕 reg ro N ω = x, w ω)
+        (fun x ↦ ∑ ω with ro.logical (ro.final ω) = x, w ω) ≤
       ∑ ω with ¬ IsSupportedMod S (γ.init ω) (γ.initReg ω), w ω +
         ∑ k ∈ range N, (T * memPeierls (Fintype.card Q) D d +
           if k ∈ γ.gate then δ k + memPeierls (Fintype.card Q) D d else 0) +
         memPeierls (Fintype.card Q) D d := by
-  obtain ⟨hf, hreg⟩ := hH.gateChain_fails_le hd1 hdW hw0 hw1 γ hΦ hr0 hr hinit hideal hSp δ
+  obtain ⟨hf, hreg⟩ := hH.gateChain_fails_le hd1 hdW hw0 hw1 γ hρ0 hρ hrule hinit hideal hSp δ
     hanc N
   have hD1 := hH.one_le_deg
-  have ha0 := (memResRate_pos hD1 (1 + M * Δ)).le
   have hq0 : 0 ≤ memQ D := by unfold memQ; positivity
   have hrq : 2 * Real.exp 1 * (D : ℝ) * memQ D < 1 := by rw [two_mul_memQ hD1]; norm_num
-  have hU := (hreg.union hw0 ha0 ha0 hreg).union hw0 (by positivity) ha0 hflip
+  have hU := (hreg.union hw0 hρ0 hρ0 hreg).union hw0 (by positivity) hρ0 hflip
   simp only [union_self] at hU
-  have hsp := hH.prob_notSparse_le hd1 hw0 hw1 hU hq0 (memResRate_gate_spec hD1 _) hrq
+  have hpq : Real.sqrt (Real.sqrt ρ + Real.sqrt ρ) + Real.sqrt ρ ≤ memQ D ^ (1 + M * Δ) :=
+    le_trans (by gcongr) (memResRate_gate_spec hD1 _)
+  have hsp := hH.prob_notSparse_le hd1 hw0 hw1 hU hq0 hpq hrq
   rw [two_mul_memQ hD1] at hsp
   have hε : memPeierls (Fintype.card Q) D d =
       (Fintype.card Q : ℝ) / (Real.exp 1 * (D : ℝ)) * (1 / 2) ^ d / (1 - 1 / 2) := rfl
   rw [← hε] at hsp
   have h := sum_filter_le_of_imp hw0
-    (A := fun ω ↦ γ.outcome H 𝓕 G d ρ N ω ≠ ρ.logical (ρ.final ω))
-    (B := fun ω ↦ γ.Fails H 𝓕 G d S Sp N ω)
-    (C := fun ω ↦ NotSparse G d (1 + M * Δ) ((γ.state H 𝓕 G d N).2 ω ∪ ρ.flipReg ω))
+    (A := fun ω ↦ γ.outcome H 𝓕 reg ro N ω ≠ ro.logical (ro.final ω))
+    (B := fun ω ↦ γ.Fails H 𝓕 reg S Sp N ω)
+    (C := fun ω ↦ NotSparse G d (1 + M * Δ) ((γ.state H 𝓕 reg N).2 ω ∪ ro.flipReg ω))
     fun ω hne ↦ by
       by_contra hn
       simp only [not_or] at hn
-      exact hne (hH.outcome_eq_of_not_fails hdW γ ρ hℓ (hfin ω) (hm ω) hn.1 hn.2)
-  have hc : tvDist (fun x ↦ ∑ ω with γ.outcome H 𝓕 G d ρ N ω = x, w ω)
-      (fun x ↦ ∑ ω with ρ.logical (ρ.final ω) = x, w ω) ≤
-        ∑ ω with γ.outcome H 𝓕 G d ρ N ω ≠ ρ.logical (ρ.final ω), w ω :=
-    tvDist_pushforward_le_of_agree hw0 (fun ω ↦ γ.outcome H 𝓕 G d ρ N ω)
-      (fun ω ↦ ρ.logical (ρ.final ω))
+      exact hne (hH.outcome_eq_of_not_fails hdW γ ro hℓ (hfin ω) (hm ω) hn.1 hn.2)
+  have hc : tvDist (fun x ↦ ∑ ω with γ.outcome H 𝓕 reg ro N ω = x, w ω)
+      (fun x ↦ ∑ ω with ro.logical (ro.final ω) = x, w ω) ≤
+        ∑ ω with γ.outcome H 𝓕 reg ro N ω ≠ ro.logical (ro.final ω), w ω :=
+    tvDist_pushforward_le_of_agree hw0 (fun ω ↦ γ.outcome H 𝓕 reg ro N ω)
+      (fun ω ↦ ro.logical (ro.final ω))
   linarith
 
 end CircuitMemory

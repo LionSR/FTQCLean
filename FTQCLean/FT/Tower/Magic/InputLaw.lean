@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.ZInput
+import FTQCLean.FT.Tower.Noiseless.LocOp
 import FTQCLean.FT.GateTeleportation
 
 /-!
@@ -43,6 +44,8 @@ the faulty preparation of the magic state. A fault there is a Pauli operator app
 
 * `FTQCLean.Tower.Circ.outFrom_eq`: the outcome distribution is the ideal record law shifted by
   the flip of the faults.
+* `FTQCLean.Tower.Frag.recLawFrom_vecMulVec_eq_nsq`: from a pure input `ψ`, the ideal record law
+  per location is the squared norm of the branch operator applied to `ψ`.
 * `FTQCLean.Tower.Circ.isProbDist_outFrom_magicInput`: from the magic input, outcome
   distributions are probability distributions.
 * `FTQCLean.Tower.Frag.recLawFrom_add_flipIn`: a `Z`-type input error off the magic qubits leaves
@@ -109,6 +112,26 @@ theorem recLawFrom_add_flipIn_of_conj {ρ : Matrix (Q → F2) (Q → F2) ℂ} {v
     (fun r => if P.locRecord r = s then P.lawFrom ρ (r + sh) else 0) _ fun r => ?_).symm.trans ?_
   · simp only [Equiv.coe_addRight, P.locRecord_add, add_left_inj]
   · exact sum_congr rfl fun r _ => by split_ifs <;> simp [hlaw]
+
+/-- The probability of the record `r` from a pure input `ψ` as a squared norm. -/
+theorem lawFrom_vecMulVec (ψ : (Q → F2) → ℂ) (r : Fin P.flat.numMeas → F2) :
+    P.lawFrom (vecMulVec ψ (star ψ)) r =
+      Noiseless.nsq (FlatCircuit.branchOp P.flat r *ᵥ ψ) := by
+  set B := FlatCircuit.branchOp P.flat r
+  have h : B * vecMulVec ψ (star ψ) * Bᴴ = vecMulVec (B *ᵥ ψ) (star (B *ᵥ ψ)) := by
+    rw [Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, Matrix.star_mulVec]
+  rw [lawFrom, h, trace_vecMulVec, Noiseless.nsq, dotProduct, Complex.re_sum]
+  refine sum_congr rfl fun x _ => ?_
+  rw [Pi.star_apply, Complex.star_def, Complex.mul_conj, Complex.ofReal_re]
+
+/-- **The ideal record law from a pure input per location**: the probability of the record `s`
+per location from the input `ψ` is the squared norm of the branch operator of `s` applied to
+`ψ` (the form of `Frag.recLaw_eq_nsq` for an arbitrary pure input). -/
+theorem recLawFrom_vecMulVec_eq_nsq (ψ : (Q → F2) → ℂ) (s : P.Loc → F2) :
+    P.recLawFrom (vecMulVec ψ (star ψ)) s = Noiseless.nsq (P.locOp s *ᵥ ψ) := by
+  rw [recLawFrom, filter_congr fun r _ => P.locRecord_eq_iff r s, locOp_eq_posOp,
+    ← Noiseless.sum_nsq_branchOp]
+  exact sum_congr rfl fun r _ => P.lawFrom_vecMulVec ψ r
 
 end Frag
 

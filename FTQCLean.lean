@@ -131,6 +131,7 @@ import FTQCLean.Codes.Quantum.Cube832Gates
 import FTQCLean.Codes.Quantum.Distillation
 import FTQCLean.Codes.Quantum.DistillationCostBound
 import FTQCLean.Codes.Quantum.DistillationHilbert
+import FTQCLean.Codes.Quantum.FaceDistillationErrors
 import FTQCLean.Codes.Quantum.FiveQubitFacts
 import FTQCLean.Codes.Quantum.GHZ
 import FTQCLean.Codes.Quantum.HammingFamily
@@ -599,6 +600,7 @@ import FTQCLean.FT.Decoding.SSFWitnessComponents
 import FTQCLean.FT.Decoding.SSFWitnessDeterministic
 import FTQCLean.FT.Decoding.SSFWitnessDual
 import FTQCLean.FT.Decoding.SSFWitnessRounds
+import FTQCLean.FT.Decoding.SSFWitnessSum
 import FTQCLean.FT.Decoding.SmallSetFlipRounds
 import FTQCLean.FT.Decoding.ToricDecodingDegree
 import FTQCLean.FT.DynamicalDecoupling
@@ -740,6 +742,7 @@ import FTQCLean.FT.PermutationGadgets
 import FTQCLean.FT.PersistentEnvironment
 import FTQCLean.FT.PhiRotationCascade
 import FTQCLean.FT.RecursiveDistillation
+import FTQCLean.FT.SafeSwapFigure
 import FTQCLean.FT.Schema.Law
 import FTQCLean.FT.SimultaneousClifford
 import FTQCLean.FT.SolovayKitaev
@@ -1033,8 +1036,10 @@ import FTQCLean.FT.Tower.LevelTower.Q15Register
 import FTQCLean.FT.Tower.LevelTower.Register
 import FTQCLean.FT.Tower.LevelTower.Steane
 import FTQCLean.FT.Tower.Locality
+import FTQCLean.FT.Tower.Magic.CTCirc
 import FTQCLean.FT.Tower.Magic.DistillBlock
 import FTQCLean.FT.Tower.Magic.InputLaw
+import FTQCLean.FT.Tower.Magic.TwoRate
 import FTQCLean.FT.Tower.Measurement
 import FTQCLean.FT.Tower.Noiseless.Construct
 import FTQCLean.FT.Tower.Noiseless.Decode

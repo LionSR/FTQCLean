@@ -55,12 +55,11 @@ composes it with the memory stages (link 6 of the chain in `docs/coverage/consta
   pair is not supported modulo `Sp` plus one Peierls bound, for regions of rates `a`, `b`, `pd` with
   `√(√a + √b) + √pd ≤ q ^ (1 + M Δ)`; the output region is the second half of `J` and keeps the
   ancilla rate `b`.
-* `CircuitMemory.IsSSFSector.gate_stage_memRates`: at the explicit rates, every region of rate at
-  most `memResRate D k` (the rate the memory stages leave), the Peierls bound is
-  `n / (e D) · (1/2)^d / (1 - 1/2)`, and the output region has rate `memResRate D k` again.
-* `CircuitMemory.IsSSFSector.gate_memory_stages`: a gate stage followed by `N` memory stages,
-  with no hypothesis between them: failure at most the two initial failure probabilities plus
-  `(N T + 1)` Peierls bounds, final region of rate `memResRate D k`.
+* `CircuitMemory.IsSSFSector.gate_stage_memRates`: at the explicit rates, every region of one
+  rate `ρ ≤ memResRate D k` (such as the rate the memory stages leave), the Peierls bound is
+  `n / (e D) · (1/2)^d / (1 - 1/2)`, and the output region has rate `ρ` again.
+* `CircuitMemory.memResRate_anti`: the memory residual rate decreases with the density `k`, so a
+  region of the rate of a larger density is sparse enough for the readout.
 * In `FT/ConstantOverheadGateChain.lean`, `CircuitMemory.GateChain` and
   `CircuitMemory.IsSSFSector.gateChain_fails_le`: a sequence of stages, each `T` rounds of
   extraction and small-set-flip, every stage of a set `gate` followed by a teleported gate with
@@ -69,9 +68,11 @@ composes it with the memory stages (link 6 of the chain in `docs/coverage/consta
   plus, for every gate stage, the ancilla failure probability and one Peierls bound.
 
 **Scope restriction (FGL single-shot, constants and radius; supplied ancilla blocks):** the
-memory and decoding rates are those of `SmallSetFlip.residual_rounds_isLocalStochastic` (BE-17 in
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`): the threshold depends on the cluster radius
-`d`, and the failure bounds do not decay with the block length. The ancilla blocks are supplied,
+measured block is decoded with a noiseless syndrome at the memory residual rate `memResRate D k`,
+which involves no cluster radius; the cluster radius `d` enters the Peierls bound of the readout
+only, which decays with the block length when `d` grows with it (BE-17 in
+`docs/paper-gaps/breuckmann_eberhardt_errata.tex` for the radius-dependent memory rates, which
+the chain no longer uses). The ancilla blocks are supplied,
 not prepared: it is assumed that the residual of each ancilla block pair is supported, up to an
 element of its stabilizer subspace `Sp`, in a random region `J` of the two blocks whose law is
 local stochastic at a rate at most the memory residual rate `memResRate D k` (on the same
@@ -258,6 +259,21 @@ theorem memResRate_gate_spec {D : ℕ} (hD : 1 ≤ D) (k : ℕ) :
   have h3 : memQ D ^ k = 3 * b := by rw [hb]; ring
   rw [hsq, h3]
   nlinarith
+
+/-- **The memory residual rate decreases with the density**: for `1 ≤ D` and `k ≤ k'`,
+`memResRate D k' ≤ memResRate D k`, since `memQ D ≤ 1`. -/
+theorem memResRate_anti {D k k' : ℕ} (hD : 1 ≤ D) (h : k ≤ k') :
+    memResRate D k' ≤ memResRate D k := by
+  have hD' : (1 : ℝ) ≤ D := by exact_mod_cast hD
+  have he : (1 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
+  have hq0 : 0 ≤ memQ D := by unfold memQ; positivity
+  have hq1 : memQ D ≤ 1 := by
+    unfold memQ
+    exact inv_le_one_of_one_le₀ (by nlinarith)
+  have hk : memQ D ^ k' ≤ memQ D ^ k := pow_le_pow_of_le_one hq0 hq1 h
+  have h0 : 0 ≤ memQ D ^ k' / 3 := by positivity
+  unfold memResRate
+  exact pow_le_pow_left₀ h0 (by linarith) 4
 
 /-- The bit rate of the memory stages is below their residual rate. -/
 theorem memBitRate_le_memResRate {D k V V' : ℕ} (hD : 1 ≤ D) (hV : 1 ≤ V) (hV' : 1 ≤ V') :
@@ -646,98 +662,31 @@ theorem IsSSFSector.gate_stage (hH : IsSSFSector H 𝓕 S G c W M Δ D V') {d : 
 open Classical in
 /-- **One teleported-gate stage at the explicit rates** (Gottesman `1310.2984v3`, Section 6).
 Under the hypotheses of `IsSSFSector.gate_stage` with the data region, the ancilla region and
-the readout region all local stochastic at rate `memResRate D (1 + M Δ)` (the rate that the
-memory stages leave, `IsSSFSector.memory_stages`), the gate stage fails with probability at most
-the two initial failure probabilities plus `n / (e D) · (1/2)^d / (1 - 1/2)`, and the output
-region is local stochastic at rate `memResRate D (1 + M Δ)` again: the rate does not degrade. -/
+the readout region all local stochastic at one rate `0 ≤ ρ ≤ memResRate D (1 + M Δ)` (such as
+the rate that the memory stages leave, `IsSSFSector.memory_stages`, or the smaller rate of the
+witnessed regions, `IsSSFSector.memory_stages_witnessed`), the gate stage fails with probability
+at most the two initial failure probabilities plus `n / (e D) · (1/2)^d / (1 - 1/2)`, and the
+output region is local stochastic at rate `ρ` again: the rate does not degrade. -/
 theorem IsSSFSector.gate_stage_memRates (hH : IsSSFSector H 𝓕 S G c W M Δ D V') {d : ℕ}
     (hd1 : 1 ≤ d) (hdW : d ≤ W + 1) {Ω : Type*} [Fintype Ω] {w : Ω → ℝ}
     (hw0 : ∀ ω, 0 ≤ w ω) (hw1 : ∑ ω, w ω = 1) (g : GateStage Ω Q)
     {Sp : Submodule F2 (Q ⊕ Q → F2)} {corr : (Q → F2) → Q → F2} (hSp : IsPairStab H S Sp corr)
     (hm : ∀ ω q, g.readFlip ω q ≠ 0 → q ∈ g.readReg ω) (hideal : ∀ ω, H *ᵥ g.ideal ω = 0)
-    (hP : IsLocalStochasticSet w g.dataReg (memResRate D (1 + M * Δ)))
-    (hJ : IsLocalStochasticSet w g.ancReg (memResRate D (1 + M * Δ)))
-    (hF : IsLocalStochasticSet w g.readReg (memResRate D (1 + M * Δ))) :
+    {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ : ρ ≤ memResRate D (1 + M * Δ))
+    (hP : IsLocalStochasticSet w g.dataReg ρ) (hJ : IsLocalStochasticSet w g.ancReg ρ)
+    (hF : IsLocalStochasticSet w g.readReg ρ) :
     ∑ ω with g.Fails H 𝓕 S Sp corr ω, w ω ≤
       ∑ ω with ¬ IsSupportedMod S (g.data ω) (g.dataReg ω), w ω +
         ∑ ω with g.AncFails Sp ω, w ω + memPeierls (Fintype.card Q) D d ∧
-    IsLocalStochasticSet w g.ancReg₂ (memResRate D (1 + M * Δ)) := by
+    IsLocalStochasticSet w g.ancReg₂ ρ := by
   have hD1 := hH.one_le_deg
-  have ha0 := (memResRate_pos hD1 (1 + M * Δ)).le
   have hq0 : 0 ≤ memQ D := by unfold memQ; positivity
   have hr : 2 * Real.exp 1 * (D : ℝ) * memQ D < 1 := by rw [two_mul_memQ hD1]; norm_num
-  have h := hH.gate_stage hd1 hdW hw0 hw1 g hSp hm hideal ha0 ha0 ha0 hP hJ hF hq0
-    (memResRate_gate_spec hD1 _) hr
+  have hpq : Real.sqrt (Real.sqrt ρ + Real.sqrt ρ) + Real.sqrt ρ ≤ memQ D ^ (1 + M * Δ) :=
+    le_trans (by gcongr) (memResRate_gate_spec hD1 _)
+  have h := hH.gate_stage hd1 hdW hw0 hw1 g hSp hm hideal hρ0 hρ0 hρ0 hP hJ hF hq0 hpq hr
   rw [two_mul_memQ hD1] at h
   exact h
-
-open Classical in
-/-- **A gate stage followed by `N` memory stages** (Gottesman `1310.2984v3`, Sections 5 to 7:
-the output block of a teleported gate is kept in memory; FGL `1808.03821`, §4, Theorem 2 and the
-proof of Theorem 1). Under the hypotheses of `IsSSFSector.gate_stage_memRates`, let the
-spacetime bits `Φ ω k` of the extraction rounds of every memory stage `k` have a local
-stochastic law of rate `0 ≤ r ≤ memBitRate D k₀ V V'` (`k₀ = 1 + M Δ`, `V = ⌈d² (e D)^d⌉`), and
-let the memory stages start from the output residual of the gate stage and its region, with no
-hypothesis on them. Then the probability that the gate stage fails or that the residual after the
-`N` memory stages is not supported (up to `S`) in the last region is at most the probability
-that the data residual is not supported in its region, plus the probability that the ancilla
-pair is not supported in its region modulo `Sp`, plus
-`(N T + 1) n / (e D) · (1/2)^d / (1 - 1/2)`; and the last region is local stochastic at rate
-`memResRate D k₀`.
-
-**Scope restriction (FGL single-shot, constants and radius; supplied ancilla blocks):** see the
-module docstring. -/
-theorem IsSSFSector.gate_memory_stages [DecidableEq C] (hH : IsSSFSector H 𝓕 S G c W M Δ D V')
-    {d : ℕ} (hd1 : 1 ≤ d) (hdW : d ≤ W + 1) {Ω : Type*} [Fintype Ω] {w : Ω → ℝ}
-    (hw0 : ∀ ω, 0 ≤ w ω) (hw1 : ∑ ω, w ω = 1) (g : GateStage Ω Q)
-    {Sp : Submodule F2 (Q ⊕ Q → F2)} {corr : (Q → F2) → Q → F2} (hSp : IsPairStab H S Sp corr)
-    (hm : ∀ ω q, g.readFlip ω q ≠ 0 → q ∈ g.readReg ω) (hideal : ∀ ω, H *ᵥ g.ideal ω = 0)
-    (hP : IsLocalStochasticSet w g.dataReg (memResRate D (1 + M * Δ)))
-    (hJ : IsLocalStochasticSet w g.ancReg (memResRate D (1 + M * Δ)))
-    (hF : IsLocalStochasticSet w g.readReg (memResRate D (1 + M * Δ))) {T : ℕ}
-    (Φ : Ω → ℕ → Finset (Bit Q C T)) {r : ℝ}
-    (hΦ : ∀ k, IsLocalStochasticSet w (fun ω ↦ Φ ω k) r) (hr0 : 0 ≤ r)
-    (hr : r ≤ memBitRate D (1 + M * Δ) ⌈(d : ℝ) * d * (Real.exp 1 * D) ^ d⌉₊ V') (N : ℕ) :
-    ∑ ω with g.Fails H 𝓕 S Sp corr ω ∨
-        ¬ IsSupportedMod S (memStageResidual H 𝓕 (Φ ω) (g.output H 𝓕 corr ω) N)
-          (memStageRegion (g.ancReg₂ ω) H G d (Φ ω) N), w ω ≤
-      ∑ ω with ¬ IsSupportedMod S (g.data ω) (g.dataReg ω), w ω +
-        ∑ ω with g.AncFails Sp ω, w ω + (N * T + 1) * memPeierls (Fintype.card Q) D d ∧
-    IsLocalStochasticSet w (fun ω ↦ memStageRegion (g.ancReg₂ ω) H G d (Φ ω) N)
-      (memResRate D (1 + M * Δ)) := by
-  obtain ⟨h1, h2⟩ := hH.gate_stage_memRates hd1 hdW hw0 hw1 g hSp hm hideal hP hJ hF
-  -- the memory stages started from the output, replaced by `0` where the gate stage fails
-  set R' : Ω → Q → F2 := fun ω ↦ if g.Fails H 𝓕 S Sp corr ω then 0 else g.output H 𝓕 corr ω
-    with hR'
-  obtain ⟨m1, m2⟩ := hH.memory_stages hd1 hdW hw0 hw1 Φ hΦ hr0 hr R' g.ancReg₂ h2 N
-  refine ⟨?_, m2⟩
-  have h0 : ∑ ω with ¬ IsSupportedMod S (R' ω) (g.ancReg₂ ω), w ω = 0 := by
-    refine sum_filter_eq_zero_of_forall fun ω hω ↦ hω ?_
-    by_cases hf : g.Fails H 𝓕 S Sp corr ω
-    · rw [hR']
-      simp only [hf, ite_true]
-      exact isSupportedMod_zero S _
-    · rw [hR']
-      simp only [hf, ite_false]
-      simp only [GateStage.Fails, not_or, not_not] at hf
-      exact hf.2
-  have h3 := sum_filter_le_of_imp hw0 (A := fun ω ↦ g.Fails H 𝓕 S Sp corr ω ∨
-      ¬ IsSupportedMod S (memStageResidual H 𝓕 (Φ ω) (g.output H 𝓕 corr ω) N)
-        (memStageRegion (g.ancReg₂ ω) H G d (Φ ω) N))
-    (B := fun ω ↦ g.Fails H 𝓕 S Sp corr ω)
-    (C := fun ω ↦ ¬ IsSupportedMod S (memStageResidual H 𝓕 (Φ ω) (R' ω) N)
-        (memStageRegion (g.ancReg₂ ω) H G d (Φ ω) N)) fun ω h ↦ by
-      by_cases hf : g.Fails H 𝓕 S Sp corr ω
-      · exact Or.inl hf
-      · refine Or.inr ?_
-        have hR : R' ω = g.output H 𝓕 corr ω := by rw [hR']; simp only [hf, ite_false]
-        rw [hR]
-        exact h.resolve_left hf
-  rw [h0, zero_add] at m1
-  have hε : memPeierls (Fintype.card Q) D d =
-      (Fintype.card Q : ℝ) / (Real.exp 1 * (D : ℝ)) * (1 / 2) ^ d / (1 - 1 / 2) := rfl
-  rw [← hε] at m1
-  nlinarith
 
 end GateStage
 

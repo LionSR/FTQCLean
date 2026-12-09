@@ -58,10 +58,10 @@ for distinct output qubits lie on disjoint location sets, with enumerator at mos
 most `η`; and, outside that event, the residual of the ancilla pair supported, up to an element of
 the stabilizer subspace `Sp` of the ideal pair, in the bad region (a logical success of the
 concatenated computation leaves only the errors of the unencoding gadgets, each on its own
-qubit). The rate `c p` must be at most the memory
-residual rate `memResRate D k`, whose constants are those of BE-17 in
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex` (threshold depending on the cluster radius
-`d`). FGL Lemma 5 states the output error conditionally on the complement of the failure event;
+qubit). The rate `c p` must be at most the rate
+`ρ` of the memory rule of the chain (`IsMemRule`), at most the memory residual rate
+`memResRate D k`; for the witnessed regions it involves no cluster radius. FGL Lemma 5 states
+the output error conditionally on the complement of the failure event;
 here, as in `AncillaQuality`, the bad region is local stochastic unconditionally, and the
 residual is supported in it outside the failure event.
 -/
@@ -225,41 +225,42 @@ open Classical in
 /-- **A chain of memory and teleported-gate stages with unencoded ancillas** (Gottesman
 `1310.2984v3`, Main Theorem 1 condition (iv), Sections 5 to 7, the ancillas of Section 6,
 lines 449–502; FGL `1808.03821`, Lemma 5). The hypotheses of
-`CircuitMemory.IsSSFSector.gateChain_fails_le`, with its ancilla hypothesis replaced by: the
-preparation faults `F` of all ancilla pairs have a local stochastic law of rate `p ≥ 0` on the
-probability space of all errors; at every gate stage `k` an unencoding gadget `U k` on the two
-blocks has enumerators at most `cU p` at rate `p`, with `0 ≤ cU` and
-`cU p ≤ memResRate D k₀`; the ancilla region of stage `k` is the bad region of `U k`; and outside
-a logical failure event of probability at most `η k` the residual of the ancilla pair is supported
-in it modulo a subspace `Sp k` that matches the correction of the gate (`IsPairStab`). Then the
-probability that the chain fails within `N` stages is at most the initial failure probability
-plus `∑_{k < N} (T ε + [k ∈ gate] (η k + ε))`, and the region after `N`
-stages is local stochastic at rate `memResRate D k₀`.
+`CircuitMemory.IsSSFSector.gateChain_fails_le` (a memory rule `reg` at a rate
+`ρ ≤ memResRate D k₀`), with its ancilla hypothesis replaced by: the preparation faults `F` of
+all ancilla pairs have a local stochastic law of rate `p ≥ 0` on the probability space of all
+errors; at every gate stage `k` an unencoding gadget `U k` on the two blocks has enumerators at
+most `cU p` at rate `p`, with `0 ≤ cU` and `cU p ≤ ρ`; the ancilla region of stage `k` is the bad
+region of `U k`; and outside a logical failure event of probability at most `η k` the residual of
+the ancilla pair is supported in it modulo a subspace `Sp k` that matches the correction of the
+gate (`IsPairStab`). Then the probability that the chain fails within `N` stages is at most the
+initial failure probability plus `∑_{k < N} (T ε + [k ∈ gate] (η k + ε))`, and the region after
+`N` stages is local stochastic at rate `ρ`.
 
 **Scope restriction (unencoding interface; FGL single-shot constants):** see the module
 docstring. -/
 theorem IsSSFSector.gateChain_fails_le_of_unencode (hH : IsSSFSector H 𝓕 S G c W M Δ D V')
     {d : ℕ} (hd1 : 1 ≤ d) (hdW : d ≤ W + 1) {Ω : Type*} [Fintype Ω] {w : Ω → ℝ}
-    (hw0 : ∀ ω, 0 ≤ w ω) (hw1 : ∑ ω, w ω = 1) (γ : GateChain Ω Q C T) {r : ℝ}
-    (hΦ : ∀ k, IsLocalStochasticSet w (fun ω ↦ γ.bits ω k) r) (hr0 : 0 ≤ r)
-    (hr : r ≤ memBitRate D (1 + M * Δ) ⌈(d : ℝ) * d * (Real.exp 1 * D) ^ d⌉₊ V')
-    (hinit : IsLocalStochasticSet w γ.initReg (memResRate D (1 + M * Δ)))
+    (hw0 : ∀ ω, 0 ≤ w ω) (hw1 : ∑ ω, w ω = 1) (γ : GateChain Ω Q C T)
+    {reg : Finset Q → (Q → F2) → Finset (ConstantOverheadCircuit.Bit Q C T) → Finset Q} {ρ : ℝ}
+    (hρ : ρ ≤ memResRate D (1 + M * Δ))
+    (hrule : IsMemRule H 𝓕 S reg w γ.bits ρ (memPeierls (Fintype.card Q) D d))
+    (hinit : IsLocalStochasticSet w γ.initReg ρ)
     (hideal : ∀ k ω, H *ᵥ γ.ideal k ω = 0)
     (hSp : ∀ k ∈ γ.gate, IsPairStab H S (Sp k) (γ.corr k))
     {Λ : Type*} [DecidableEq Λ] (U : ℕ → UnencodeGadget Λ (Q ⊕ Q)) (F : Ω → Finset Λ)
     (fail : ℕ → Ω → Prop) {p cU : ℝ} (η : ℕ → ℝ) (hp : 0 ≤ p) (hc : 0 ≤ cU)
-    (hcb : cU * p ≤ memResRate D (1 + M * Δ)) (hF : IsLocalStochasticSet w F p)
+    (hcb : cU * p ≤ ρ) (hF : IsLocalStochasticSet w F p)
     (henum : ∀ k ∈ γ.gate, ∀ q, ((U k).bad q).enumerator (fun _ ↦ p) ≤ cU * p)
     (hreg : ∀ k ∈ γ.gate, ∀ ω, γ.ancReg k ω = (U k).region (F ω))
     (hsupp : ∀ k ∈ γ.gate, ∀ ω, ¬ fail k ω → IsSupportedMod (Sp k) (γ.anc k ω) (γ.ancReg k ω))
     (hη : ∀ k ∈ γ.gate, ∑ ω with fail k ω, w ω ≤ η k) (N : ℕ) :
-    ∑ ω with γ.Fails H 𝓕 G d S Sp N ω, w ω ≤
+    ∑ ω with γ.Fails H 𝓕 reg S Sp N ω, w ω ≤
       ∑ ω with ¬ IsSupportedMod S (γ.init ω) (γ.initReg ω), w ω +
         ∑ k ∈ range N, (T * memPeierls (Fintype.card Q) D d +
           if k ∈ γ.gate then η k + memPeierls (Fintype.card Q) D d else 0) ∧
-    IsLocalStochasticSet w (γ.state H 𝓕 G d N).2 (memResRate D (1 + M * Δ)) :=
-  hH.gateChain_fails_le hd1 hdW hw0 hw1 γ hΦ hr0 hr hinit hideal hSp η
-    (γ.ancillaQuality_of_unencode hw0 U F fail η hp hc hcb hF henum hreg hsupp hη) N
+    IsLocalStochasticSet w (γ.state H 𝓕 reg N).2 ρ :=
+  hH.gateChain_fails_le hd1 hdW hw0 hw1 γ ((mul_nonneg hc hp).trans hcb) hρ hrule hinit hideal
+    hSp η (γ.ancillaQuality_of_unencode hw0 U F fail η hp hc hcb hF henum hreg hsupp hη) N
 
 end Chain
 
