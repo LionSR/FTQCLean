@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.UnencodeRecState
-import FTQCLean.FT.Tower.UnencodeSoundLevel
 
 /-!
 # The output state of a circuit and its stabilizers
@@ -22,9 +21,11 @@ lines 449–502; Aliferis–Gottesman–Preskill, `quant-ph/0504218`, §5): if, 
 positive probability, the output corrected by the tracking rule is the probability of the record
 times one fixed state `ρ` (the tracking rule is correct), then the residual of a `Z`-type input
 error without faults (`OutCirc.stabTerm`) is the symplectic vector of a Pauli operator fixing
-`ρ`. Applied at every level of preparation and unencoding this gives the stabilizer hypothesis of
-`Gadgets.Unenc.ancillaQuality_lev` for the sector of the stabilizers of the ideal output
-(`Gadgets.Unenc.stabTerm_mem_stateStabSector_lev`).
+`ρ`. A `Z`-type input error that flips no record, as in a circuit without measurements, has its
+final error on the outputs in the stabilizer of the corrected output at every record
+(`OutCirc.comap_outFrame_mem_stateStab`): for a measurement-free logical circuit this is the
+hypothesis at level `0` from which `FT/Tower/UnencodeStab.lean` derives the stabilizer hypothesis
+of unencoding at every level.
 
 ## Main definitions
 
@@ -37,12 +38,12 @@ error without faults (`OutCirc.stabTerm`) is the symplectic vector of a Pauli op
 * `FTQCLean.Tower.outTrace_conj`: the partial trace of a Pauli conjugate.
 * `FTQCLean.Tower.OutCirc.stabTerm_mem_stateStab`: for a correct tracking rule, the residual of a
   `Z`-type input error stabilizes the output state.
-* `FTQCLean.Tower.Gadgets.Unenc.stabTerm_mem_stateStabSector_lev`: the stabilizer hypothesis of
-  unencoding at every level from the correctness of the tracking rule.
+* `FTQCLean.Tower.OutCirc.comap_outFrame_mem_stateStab`: a `Z`-type input error that flips no
+  record stabilizes the output.
 
-**Scope restriction (unencoding semantics):** the correctness of the tracking rule at every
-level (the corrected output state does not depend on the record) is a hypothesis; it is a
-statement about the noiseless states of the circuits of every level. Recorded in
+**Scope restriction (unencoding semantics):** in `OutCirc.stabTerm_mem_stateStab` the correctness
+of the tracking rule (the corrected output state does not depend on the record) is a hypothesis,
+a statement about the noiseless states of the circuit. Recorded in
 `docs/paper-gaps/gottesman_unencoding.tex`.
 -/
 
@@ -249,31 +250,24 @@ theorem stabTerm_mem_stateStab (fr : (X.circ.Loc → F2) → Symp O F2)
   refine ⟨GenPauli.ofSymp (X.stabTerm fr v r), GenPauli.toSymp_ofSymp _, ?_⟩
   exact smul_right_injective _ (Complex.ofReal_ne_zero.2 hr) h
 
+/-- **A `Z`-type input error that flips no record stabilizes the output** (Gottesman
+`1310.2984v3`, Section 6, lines 449–502): if the input error `v` of `Z` type flips no record (as
+in a circuit without measurements, `Frag.flipIn_eq_zero_of_not_isMeas`), its final error on the
+outputs is the symplectic vector of a Pauli operator fixing the output corrected by any tracking
+rule `fr`, traced onto the outputs, at every record. With `fr = 0` this is the hypothesis at
+level `0` of `Gadgets.Unenc.isUnencodingSound_lev_of_base` for the sector of the stabilizer of the
+output state of a measurement-free logical circuit. -/
+theorem comap_outFrame_mem_stateStab (fr : (X.circ.Loc → F2) → Symp O F2)
+    {v : Symp X.circ.Q F2} (hv : Symp.x v = 0) (hflip : X.circ.frag.flipIn v 0 = 0)
+    (r : X.circ.Loc → F2) :
+    Symp.comap X.out (X.circ.frag.outFrame v 0) ∈
+      stateStab (outTrace X.out (X.outState fr r)) := by
+  have h := congrArg (outTrace X.out) (X.conj_outState_add_flipIn fr hv r)
+  have hst : X.stabTerm fr v r = Symp.comap X.out (X.circ.frag.outFrame v 0) := by
+    rw [stabTerm, hflip, add_zero, add_assoc, ZModModule.add_self, add_zero]
+  rw [hflip, add_zero, outTrace_conj, X.comap_toSymp_stabPauli, hst] at h
+  exact ⟨GenPauli.ofSymp _, GenPauli.toSymp_ofSymp _, h⟩
+
 end OutCirc
-
-/-! ### At every level of preparation and unencoding -/
-
-namespace Gadgets.Unenc
-
-variable {G : Gadgets} (U : G.Unenc) {Out : Type} (X : OutCirc Out O)
-
-/-- **The stabilizer hypothesis of unencoding from the correctness of the tracking rule**: if at
-every level below `n` the output of preparation and unencoding, corrected by the tracking rule
-`frLev`, is at every record of positive probability the probability of the record times the
-ideal output state `ρ`, then the residuals of `Z`-type input errors at the levels below `n` lie
-in the sector of the stabilizer of `ρ`: the hypothesis `hStab` of `isUnencodingSound_lev` and
-`ancillaQuality_lev` for `Sp = stateStabSector sec ρ`. -/
-theorem stabTerm_mem_stateStabSector_lev (trX trZ : (U.frag.Loc → F2) → F2)
-    (sec : Symp O F2 →+ (O → F2)) {ρ : Matrix (O → F2) (O → F2) ℂ} {n : ℕ}
-    (hind : ∀ k < n, ∀ s, (U.lev X k).circ.frag.recLaw s ≠ 0 →
-      outTrace (U.lev X k).out ((U.lev X k).outState (U.frLev X trX trZ k) s) =
-        ((U.lev X k).circ.frag.recLaw s : ℂ) • ρ) :
-    ∀ k < n, ∀ v : Symp (U.lev X k).circ.Q F2, Symp.x v = 0 →
-      ∀ r, (U.lev X k).circ.frag.recLaw r ≠ 0 →
-        sec ((U.lev X k).stabTerm (U.frLev X trX trZ k) v r) ∈ stateStabSector sec ρ :=
-  fun k hk _ hv _ hr => Submodule.subset_span
-    ⟨_, (U.lev X k).stabTerm_mem_stateStab _ (hind k hk) hv hr, rfl⟩
-
-end Gadgets.Unenc
 
 end FTQCLean.Tower

@@ -18,8 +18,10 @@ failure event are formalized. Soundness of unencoding (outside the failure event
 the residual is supported in the bad region modulo the stabilizer space of the output) is proved
 at every level for a decoding gadget with a finite certificate, and composed into the ancilla
 hypothesis of the gate stages; that the residual of a $Z$-type input error lies in the stabilizer
-space at every level below the last is a hypothesis, or the stabilizer space is replaced by the
-span of these residuals. The circuits of every level are well formed when the gadgets, the
+space at every level below the last is derived, for $t\ge1$, from its instance at level $0$ for the
+logical circuit (a hypothesis, which holds for a measurement-free Clifford preparation and the
+stabilizer of its output state) and two certificate fields on the ancillas of the decoding
+gadget. The circuits of every level are well formed when the gadgets, the
 decoding gadget and the logical circuit are.
 
 \section{The source}
@@ -89,7 +91,8 @@ $v$ corrected by the tracking rule at the records $r$ and $r$ shifted by the fli
 operator whose symplectic vector is the final error maps the unnormalized state left by the shifted
 record to the state left by $r$ (\leanid{Frag.toMatrix_cliffordAut_conj_branch}); when the
 tracking rule makes the corrected output independent of the record, the residual of $v$ stabilizes
-the output. That its sector lies in $S$, at every level, is a hypothesis of the soundness theorem.
+the output. That its sector lies in $S$ at every level below $n$ is a hypothesis of the soundness
+theorem at level $n$; it is derived from its instance at level $0$ (item~6 below).
 
 \paragraph{What is proved.}
 \begin{enumerate}
@@ -121,9 +124,27 @@ the output. That its sector lies in $S$, at every level, is a hypothesis of the 
   formed (\leanid{Gadgets.Unenc.IsWellFormed}): its ancillas are well formed, it never prepares a
   qubit of its input block, any two of its operations on such a qubit may follow each other, and its
   output ancilla is acted on and never measured.
-\item Soundness at level $n$ modulo the span of the residuals of $Z$-type input errors below
-  level $n$ (\leanid{Gadgets.Unenc.isUnencodingSound_lev_stabSpan},
-  \leanid{Gadgets.Unenc.stabSpan}), with no hypothesis on $S$.
+\item The hypothesis on $S$ at every level from level $0$
+  (\leanid{Gadgets.Unenc.sec_stabTerm_mem_lev}), for $t\ge1$, with two fields of the certificate
+  of the decoding gadget (\leanid{Gadgets.Unenc.IsDecoding}): a $Z$ error on the input of one of
+  its ancillas, a no-op on the fresh $|0\rangle$, has its effect on the output undone by the rules
+  of the gadget. The residual is additive up to a shift of the record by the flip
+  (\leanid{OutCirc.stabTerm_add}), and the shift preserves the record law, so it suffices to treat
+  $Z_q$ for one qubit $q$ of the circuit of level $k+1$ (\leanid{OutCirc.sec_stabTerm_mem_of_zAt}).
+  On an ancilla of a copy of $U$ the residual is zero, by additivity of the rules at the corrected
+  record of the copy and the two certificate fields (\leanid{Gadgets.Unenc.stabTerm_step_anc}).
+  On another qubit acted on, the first location acting on it is a preparation, and $Z_q$ on the
+  input gives the same final error and flips as one fault at that preparation
+  (\leanid{Frag.QubitWF.exists_prep_fault}); $U$ prepares no qubit of its input block, so the
+  preparation is a location of the encoded circuit, one fault there is not a bad truncated
+  extended rectangle for $t\ge1$, the bad region of this fault path is empty, and soundness at
+  level $k+1$, which needs the hypothesis only below $k+1$, puts the residual in $S$
+  (\leanid{Gadgets.Unenc.sec_stabTerm_succ_of_not_anc}). On a qubit acted on by nothing the
+  residual is zero. Soundness and the ancilla hypothesis with the hypothesis at level $0$ only:
+  \leanid{Gadgets.Unenc.isUnencodingSound_lev_of_base},
+  \leanid{Gadgets.Unenc.ancillaQuality_lev_of_base}, and for the graph subspace of a
+  stabilizer-preserving Pauli-frame correction, which satisfies the pair hypothesis of the gate
+  stages, \leanid{Gadgets.Unenc.ancillaQuality_lev_graphStab}.
 \item The ancilla hypothesis of the gate stages at every level
   (\leanid{Gadgets.Unenc.ancillaQuality_lev}): with rate $2|U|p$ and failure probability
   $|C_0|\,p\,(\binom{A}{t+1}p^t)^{2^n-1}$, modulo the subspace $S_p$ of the error vectors of the
@@ -135,75 +156,44 @@ output qubits of $C_0$ acted on and never measured; the noiseless simulation and
 the code-space ideal records of one level of encoding, the two hypotheses of the threshold
 theorem; at every level below $n$ and for every copy of the decoding gadget, its ideal record
 corrected by the flip of the tracked frame in the additivity set of the certificate; the sector
-map additive and local; and the hypothesis on $S$ at every level below $n$.
+map additive and local; and the hypothesis on $S$ at every level below $n$, which item~6 reduces
+to $t\ge1$ and the hypothesis at level $0$: for every $Z$-type input error $v$ of $C_0$, the sector
+of the final error of $v$ on the outputs of $C_0$ lies in $S$.
 
 \paragraph{What remains.}
 \begin{enumerate}
-\item The hypothesis on $S$ at every level, equivalently that the span of the residuals of
-  $Z$-type input errors stabilizes the ideal output, from the Clifford semantics of the circuit and
-  the correctness of the tracking rule (a stabilizer lemma generalizing
-  \leanid{Frag.toMatrix_cliffordAut_conj_branch} to the circuits of every level). It does not
-  reduce, within the frame semantics, to the hypothesis one level down and a condition on $U$
-  alone: a $Z$-type input error of the encoded circuit has arbitrary weight, so fault tolerance of
-  the gadgets does not bound its propagation, and that the residual stabilizes the output rests on
-  the corrected output being independent of the branch, which is a statement about the states of
-  the encoded circuit (its noiseless simulation of the circuit one level down).
-  The state half is proved for every circuit with designated outputs and every tracking rule
-  (\leanid{OutCirc.conj_outState_add_flipIn}): a Pauli operator equal to the residual on the
-  output qubits (\leanid{OutCirc.stabPauli}, \leanid{OutCirc.comap_toSymp_stabPauli}) maps the
-  state of the record shifted by the flip of the input error, corrected by the tracking rule, to
-  the corrected state of the record (\leanid{Frag.recState}, \leanid{Frag.corrState}). Not
-  formalized: the partial trace onto the output qubits and the independence of the corrected
-  output from the record, which together give that the residual stabilizes the output.
-  The consumer now takes a subspace of the pair. Formerly the gate stages took the ancilla pair
-  modulo $C_Z\times C_Z$, the stabilizer space of the hypergraph product code in each block, and the
-  hypothesis was false there: the span of the residuals is the $Z$ sector of the stabilizer group
-  of the ideal ancilla pair. Already at level $0$, for a preparation by a Clifford circuit without
-  measurements, the residuals of the input errors $Z_q$ are the images of $Z_q$, which generate that
-  whole $Z$ sector; for a pair with a logical $Z$-type stabilizer (a block in
-  $\lvert\bar 0\rangle$, or an encoded Bell pair with $\bar Z\otimes\bar Z$) it is not contained in
-  $C_Z\times C_Z$. The ancilla hypothesis of the gate stages
-  (\leanid{CircuitMemory.AncillaQuality}) is now stated modulo a subspace $S_p$ of the error vectors
-  of the two blocks, linked to the correction rule of the gate by one algebraic hypothesis
-  (\leanid{CircuitMemory.IsPairStab}: the first half of an element of $S_p$ has zero syndrome, and
-  shifting the outcome by it and a stabilizer changes the correction by the second half up to a
-  stabilizer), which holds for the graph subspace of a stabilizer-preserving Pauli-frame correction
-  (\leanid{CircuitMemory.isPairStab_graphStab}; the identity gives the encoded Bell pair, Gottesman
-  Section 6, lines 441--449). \leanid{Gadgets.Unenc.ancillaQuality_of_sound} and
-  \leanid{Gadgets.Unenc.ancillaQuality_lev} take $S = S_p$ directly. What remains of this item is
-  $\mathrm{stabSpan} \le S_p$ from the states: that the span of the residuals of $Z$-type input
-  errors lies in the $Z$ sector of the stabilizer group of the ideal ancilla pair, which is expected
-  only when the corrected output is independent of the record.
-  This is now proved from that independence. With the partial trace onto the output qubits
-  (\leanid{outTrace}, and \leanid{outTrace_conj}: tracing out after a Pauli conjugation is
-  conjugating the reduced matrix by the Pauli operator restricted to the outputs), the stabilizer
-  of a state (\leanid{stateStab}, the symplectic vectors of the Pauli operators fixing it) and its
-  sector (\leanid{stateStabSector}): if at every record of positive probability the output
-  corrected by the tracking rule, traced onto the outputs, is the probability of the record times
-  one state $\rho$, then the residual of every $Z$-type input error lies in the stabilizer of
-  $\rho$ (\leanid{OutCirc.stabTerm_mem_stateStab}), so the hypothesis on $S$ holds at every level
-  for $S_p$ the sector of the stabilizer of the ideal output
-  (\leanid{Gadgets.Unenc.stabTerm_mem_stateStabSector_lev}). What remains is the independence of
-  the corrected output from the record at every level below $n$ (correctness of the tracking rule
-  on noiseless states), and that this $S_p$ satisfies the pair hypothesis of the gate stages. The
-  independence does not follow from the hypotheses of the threshold theorem used here: the
-  noiseless simulation is a statement about record laws only, and the certificate of the decoding
-  gadget is a statement about frames; it needs the noiseless simulation of the encoded circuit on
-  states (the branch state of the encoded circuit is the encoding of the branch state one level
-  down) and a state-level certificate of the decoding gadget (on a code state with a tracked frame
-  it outputs the decoded logical state, corrected by the tracked frame).
+\item The hypothesis on $S$ at level $0$, for the logical circuit $C_0$ and the subspace $S_p$
+  of the gate stages. For a $Z$-type input error that flips no record, as in a circuit without
+  measurements (\leanid{Frag.flipIn_eq_zero_of_not_isMeas}), the final error on the outputs is the
+  symplectic vector of a Pauli operator fixing the output state at every record
+  (\leanid{OutCirc.comap_outFrame_mem_stateStab}, with the partial trace \leanid{outTrace} and the
+  stabilizer of a state \leanid{stateStab}); so for $C_0$ a measurement-free Clifford preparation of
+  the ideal pair the hypothesis holds for the sector of the stabilizer of its output state
+  (\leanid{stateStabSector}). With measurements whose random outcomes affect the outputs it can
+  fail. What remains is to show that this sector is contained in the subspace $S_p$ taken by the
+  gate stages, for instance in the graph subspace (\leanid{CircuitMemory.graphStab}) for the
+  encoded Bell pair, for a given $C_0$. The level-$n$ statements no longer rest on the independence
+  of the corrected output from the record at the levels above $0$: within the frame semantics the
+  hypothesis at level $k+1$ reduces to soundness at level $k+1$ and the two certificate fields
+  above. The state-level statement remains available
+  (\leanid{OutCirc.stabTerm_mem_stateStab}: if the corrected output traced onto the outputs is the
+  probability of the record times one state $\rho$, the residual of every $Z$-type input error
+  stabilizes $\rho$); record independence of the corrected output is now only its interpretation
+  in terms of states.
 \item The record hypothesis of the copies. It concerns the ideal records of the copies of $U$ on
   the output blocks of the encoded circuit, so it holds for every level from a condition on $U$
   alone only when the additivity set is everything; in general it needs that the input of every
   copy is a code state with the tracked frame, again a statement about states.
-\item An instance of the certificate, and of the well-formedness of the decoding gadget, for a
-  decoding gadget that begins with error correction.
+\item An instance of the certificate, including its two fields on the ancillas, and of the
+  well-formedness of the decoding gadget, for a decoding gadget that begins with error
+  correction; and an instance of the logical circuit satisfying the hypothesis at level $0$.
 \end{enumerate}
 
 \section{Elimination}
 
-Prove the stabilizer lemma at every level from the noiseless state simulation, and instantiate
-the certificate for the Steane tower once its modules are rebuilt.
+Instantiate the certificate for the Steane tower once its modules are rebuilt, and the hypothesis
+at level $0$ for a measurement-free Clifford preparation of the encoded Bell pair. The record
+hypothesis of the copies remains.
 
 \begin{thebibliography}{3}
 \bibitem{G14}

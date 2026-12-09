@@ -542,9 +542,14 @@ core and changes nothing in it.
   are good, the effective frame of its block decodes within `t` errors to a logical frame whose
   coordinates are the final error of `C` from the `Z`-type input error `vIn` of the frame
   covariance (`count_le_final` counts the last exRec, which has no trailing EC on the qubit).
+- `ZInputFault.lean`: the `Z` error on one qubit (`zAt`); a `Z`-type error is the sum of those on
+  its support (`eq_sum_zAt`); on a well-formed qubit that is acted on, the `Z` error on the input
+  gives the same final error and flips as one fault at its preparation
+  (`Frag.QubitWF.exists_prep_fault`), and on an untouched qubit it stays and flips nothing.
 - `UnencodeSound.lean`: the certificate of a decoding gadget, `Gadgets.Unenc.IsDecoding`
   (fault-free correctness of the corrected output on frames within `t` of a logical frame,
-  additive rules), and one step of unencoding with a frame-aware rule
+  additive rules, and a `Z` error on the input of an ancilla undone by the rules: `ancX`,
+  `ancZ`), and one step of unencoding with a frame-aware rule
   (`IsDecoding.unencode_step`).
 - `UnencodeSoundOne.lean`: frames and flips of a fragment that is a segment of a larger one
   (`Frag.flipIn_segment`, `Frag.comap_outFrame_segment`); the reduction of one step
@@ -563,29 +568,35 @@ core and changes nothing in it.
   Not formalized: the partial trace onto the outputs and record independence of the corrected
   output. With `C_Z × C_Z` the stabilizer hypothesis failed for ancillas with a logical `Z`-type
   stabilizer; the gate stages now take a pair subspace `Sp` (`CircuitMemory.AncillaQuality`,
-  `CircuitMemory.IsPairStab`), and what remains is `stabSpan ≤ Sp`
-  (`docs/paper-gaps/gottesman_unencoding.tex`).
+  `CircuitMemory.IsPairStab`); the stabilizer hypothesis is reduced to level `0` in
+  `UnencodeStab.lean` (`docs/paper-gaps/gottesman_unencoding.tex`).
 - `UnencodeMarginal.lean`: the partial trace onto the output qubits (`outTrace`) and its Pauli
   conjugation rule (`outTrace_conj`); the stabilizer of a state (`stateStab`) and its sector
   (`stateStabSector`); if the corrected output traced onto the outputs is, at every record of
   positive probability, the probability of the record times one state `ρ`, the residual of every
-  `Z`-type input error stabilizes `ρ` (`OutCirc.stabTerm_mem_stateStab`), which gives `hStab` at
-  every level for `Sp = stateStabSector sec ρ` (`Gadgets.Unenc.stabTerm_mem_stateStabSector_lev`).
-  Open: that record independence at every level (it needs state-level noiseless simulation and a
-  state-level certificate of the decoding gadget), and `IsPairStab` for this `Sp`.
+  `Z`-type input error stabilizes `ρ` (`OutCirc.stabTerm_mem_stateStab`); a `Z`-type input error
+  that flips no record (no measurements, `Frag.flipIn_eq_zero_of_not_isMeas`) has its final error
+  on the outputs in the stabilizer of the output at every record
+  (`OutCirc.comap_outFrame_mem_stateStab`), the hypothesis at level `0` of `UnencodeStab.lean`
+  for a measurement-free logical circuit and `S = stateStabSector sec ρ`.
 - `UnencodeSoundLevel.lean`: the encoded circuit as a block on fresh qubits of the step
   (`stepBlock`, record marginals); well-formedness at every level (`wellFormed_lev`) from the
   gadgets, the decoding gadget and the logical circuit; the induction step
   `IsUnencodingSound.step`; soundness at level `n` for the tracking rule `frLev`
-  (`isUnencodingSound_lev`), with the record and stabilizer hypotheses needed only below `n`, and
-  with no stabilizer hypothesis modulo the span `stabSpan` of the residuals of `Z`-type input
-  errors below `n` (`isUnencodingSound_lev_stabSpan`); `AncillaQuality` modulo the pair subspace
-  `Sp` at every level (`ancillaQuality_lev`), with the noiseless simulation and code-space records
-  of the threshold theorem as hypotheses. Open: that the residual of a `Z`-type input error lies in
-  `Sp` (`stabSpan ≤ Sp`, expected only when the corrected output is record-independent), and the record hypothesis of the copies, both statements
-  about states that do not reduce in the frame semantics to conditions on the decoding gadget
-  alone; an instance of the certificate (`docs/paper-gaps/gottesman_unencoding.tex`), and an
-  instance of the tower (the Steane modules are not up to date; the `[[15, 7, 3]]` tower is a
+  (`isUnencodingSound_lev`), with the record and stabilizer hypotheses needed only below `n`;
+  `AncillaQuality` modulo the pair subspace `Sp` at every level (`ancillaQuality_lev`), with the
+  noiseless simulation and code-space records of the threshold theorem as hypotheses.
+- `UnencodeStab.lean`: the stabilizer hypothesis at every level from its instance at level `0`,
+  for `t ≥ 1` (`Gadgets.Unenc.sec_stabTerm_mem_lev`): the residual is additive up to a shift of
+  the record (`OutCirc.stabTerm_add`); a `Z` error on an ancilla of a copy of the decoding gadget
+  has residual zero (`stabTerm_step_anc`, from `IsDecoding.ancX`, `ancZ`); on another qubit it is
+  one fault at a preparation of the encoded circuit, which leaves the bad region empty, so
+  soundness at the same level applies (`sec_stabTerm_succ_of_not_anc`). Hence
+  `isUnencodingSound_lev_of_base`, `ancillaQuality_lev_of_base`, and
+  `ancillaQuality_lev_graphStab` (`Sp = graphStab H S L`, with `IsPairStab`). Open: the record
+  hypothesis of the copies (`hRU`, a statement about states); an instance of the certificate and
+  of a logical circuit with the hypothesis at level `0`, such as a measurement-free Clifford
+  preparation (`docs/paper-gaps/gottesman_unencoding.tex`), and an instance of the tower (the Steane modules are not up to date; the `[[15, 7, 3]]` tower is a
   register tower).
 
 ## Circuit types: one semantics, canonical middle layers

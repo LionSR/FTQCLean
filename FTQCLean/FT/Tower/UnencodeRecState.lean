@@ -43,9 +43,10 @@ a `Z`-type input error stabilizes it.
   outputs is `stabTerm` maps the corrected state of the shifted record to that of the record.
 
 **Scope restriction (unencoding semantics):** the statements are on the state of all qubits; the
-reduction to the output qubits (a partial trace over the other qubits, on which the Pauli
-operator acts by a further Pauli) and the independence of the corrected output from the record
-are not formalized. Recorded in `docs/paper-gaps/gottesman_unencoding.tex`.
+reduction to the output qubits is `FT/Tower/UnencodeMarginal.lean`, where the independence of
+the corrected output from the record is a hypothesis. The stabilizer hypothesis of unencoding
+does not rest on it at the levels above `0` (`FT/Tower/UnencodeStab.lean`). Recorded in
+`docs/paper-gaps/gottesman_unencoding.tex`.
 -/
 
 open Matrix Finset FTQCLean.Semantics

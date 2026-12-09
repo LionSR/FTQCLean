@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.UnencodeSoundEnd
 import FTQCLean.FT.Tower.Unencode
+import FTQCLean.FT.Tower.ZInputFault
 
 /-!
 # One step of unencoding
@@ -81,7 +82,9 @@ coordinates `lx`, `lz`, correcting `t` errors (Gottesman `1310.2984v3`, Section 
 error `e` within `t` errors of a logical frame `l`, the error at the output qubit corrected by the
 rules `trX`, `trZ` on the flip is the logical frame `(lx l, lz l)`; the rules are additive at the
 records of `RU` (for a rule that is linear up to a function of the syndrome, the records with
-trivial syndrome, as in `Gadgets.IsTracked`). Every field is a statement about the fault-free
+trivial syndrome, as in `Gadgets.IsTracked`); and a `Z` error on the input of an ancilla, a
+no-op on the fresh `|0⟩` (Gottesman `1310.2984v3`, Section 6, lines 449–502), has no effect on the
+corrected output. Every field is a statement about the fault-free
 gadget on the finitely many frames of one block. -/
 structure IsDecoding (V : Submodule F2 (Symp G.B F2)) (t : ℕ) (lx lz : Symp G.B F2 →ₗ[F2] F2)
     (trX trZ : (U.frag.Loc → F2) → F2) (RU : Set (U.frag.Loc → F2)) : Prop where
@@ -95,6 +98,14 @@ structure IsDecoding (V : Submodule F2 (Symp G.B F2)) (t : ℕ) (lx lz : Symp G.
   trX_add : ∀ s₀ ∈ RU, ∀ δ, trX (s₀ + δ) = trX s₀ + trX δ
   /-- The `Z` rule is additive at the records of `RU`. -/
   trZ_add : ∀ s₀ ∈ RU, ∀ δ, trZ (s₀ + δ) = trZ s₀ + trZ δ
+  /-- A `Z` error on the input of an ancilla is undone by the `X` rule: the ancilla starts in
+  `|0⟩`, which `Z` fixes, so the `X` part of its propagated effect on the output qubit plus the
+  `X` rule on the flip it causes is zero (Gottesman `1310.2984v3`, Section 6, lines 449–502). -/
+  ancX : ∀ a : U.UAnc, Symp.x (U.frag.outFrame (zAt (.inr a)) 0) (.inr U.out) +
+    trX (U.frag.flipIn (zAt (.inr a)) 0) = 0
+  /-- A `Z` error on the input of an ancilla is undone by the `Z` rule. -/
+  ancZ : ∀ a : U.UAnc, Symp.z (U.frag.outFrame (zAt (.inr a)) 0) (.inr U.out) +
+    trZ (U.frag.flipIn (zAt (.inr a)) 0) = 0
 
 variable {U}
 

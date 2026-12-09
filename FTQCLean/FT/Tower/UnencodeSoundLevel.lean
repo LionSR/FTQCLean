@@ -24,7 +24,8 @@ to the circuit of level `n`: the residual of level `n + 1` agrees, at every outp
 the bad region, with the residual of level `n` for the reduced faults `F₀` at the ideal record
 shifted by the flip of a `Z`-type input error `v`, plus the residual of `v` without faults
 (`OutCirc.stabTerm`). The induction hypothesis controls the first term; the second has its sector
-in `S` by the per-level stabilizer hypothesis. The tracking rule of level `n + 1`
+in `S` by the per-level stabilizer hypothesis, which `FT/Tower/UnencodeStab.lean` derives from
+its instance at level `0` (`Gadgets.Unenc.sec_stabTerm_mem_lev`). The tracking rule of level `n + 1`
 (`Gadgets.Unenc.frLev`) is the step rule of the decoding gadgets plus the rule of level `n` on the
 decoded record.
 
@@ -33,16 +34,12 @@ decoded record.
 * `FTQCLean.Tower.Gadgets.Unenc.stepBlock`: the encoded circuit as a block on fresh qubits of one
   step of unencoding.
 * `FTQCLean.Tower.Gadgets.Unenc.frLev`: the tracking rule of level `n`.
-* `FTQCLean.Tower.Gadgets.Unenc.stabSpan`: the span of the sectors of the residuals without
-  faults of `Z`-type input errors below level `n`.
 
 ## Main statements
 
 * `FTQCLean.Tower.Gadgets.Unenc.wellFormed_lev`: preparation and unencoding is well formed at
   every level.
 * `FTQCLean.Tower.Gadgets.Unenc.isUnencodingSound_lev`: soundness of unencoding at every level.
-* `FTQCLean.Tower.Gadgets.Unenc.isUnencodingSound_lev_stabSpan`: soundness modulo `stabSpan`,
-  without the stabilizer hypothesis.
 * `FTQCLean.Tower.Gadgets.Unenc.ancillaQuality_lev`: an ancilla pair prepared and unencoded at
   level `n` satisfies the hypothesis `CircuitMemory.AncillaQuality` of the gate stages, modulo a
   subspace `Sp` of the errors of the two blocks.
@@ -54,11 +51,10 @@ simulation and the code-space records of one level of encoding are the hypothese
 threshold theorem (`Gadgets.IsWellFormed.toleratesRate_iterate_of_isFT`); the records of the
 copies of the decoding gadget are assumed to lie in the additivity set of the certificate after
 the correction by the tracked frame at every level below `n`; the sector of the residual of a
-`Z`-type input error without faults is assumed to lie in `S` at every level below `n`, or `S` is
-taken to be the span of these sectors (`Gadgets.Unenc.stabSpan`); that its elements stabilize the
-ideal output is a statement about states, which the frame semantics does not express (for a
-circuit whose corrected output does not depend on the branch it stabilizes the output,
-`Frag.toMatrix_cliffordAut_conj_branch`). Recorded in `docs/paper-gaps/gottesman_unencoding.tex`.
+`Z`-type input error without faults is assumed to lie in `S` at every level below `n`; this
+hypothesis is derived from its instance at level `0` in `FT/Tower/UnencodeStab.lean`
+(`Gadgets.Unenc.isUnencodingSound_lev_of_base`). Recorded in
+`docs/paper-gaps/gottesman_unencoding.tex`.
 -/
 
 open Finset PauliFrame
@@ -340,53 +336,6 @@ theorem isUnencodingSound_lev {V : Submodule F2 (Symp G.B F2)}
       (hR _ (hW n)) (U.not_isMeas_of_out_mem X hmeas hUW.out_not_meas n)
       (U.out_notMem_support t X n) (hRU n n.lt_succ_self) hsec (hStab n n.lt_succ_self)
 
-variable {U}
-
-/-- **The stabilizer span of level `n`**: the span of the sectors of the residuals without faults
-(`OutCirc.stabTerm`) of `Z`-type input errors at the levels below `n`, at records of positive
-probability. It is the least `S` for which the per-level stabilizer hypothesis of
-`isUnencodingSound_lev` holds. -/
-noncomputable def stabSpan (trX trZ : (U.frag.Loc → F2) → F2) (sec : Symp O F2 →+ (O → F2))
-    (n : ℕ) : Submodule F2 (O → F2) :=
-  Submodule.span F2 {x | ∃ k < n, ∃ v : Symp (U.lev X k).circ.Q F2, Symp.x v = 0 ∧
-    ∃ r, (U.lev X k).circ.frag.recLaw r ≠ 0 ∧
-      sec ((U.lev X k).stabTerm (U.frLev X trX trZ k) v r) = x}
-
-variable (U)
-
-/-- **Soundness of unencoding at every level modulo the stabilizer span** (Gottesman
-`1310.2984v3`, Section 6, lines 449–502; Aliferis–Gottesman–Preskill, `quant-ph/0504218`, §5 and
-§9): under the hypotheses of `isUnencodingSound_lev` other than the stabilizer hypothesis,
-unencoding at level `n` is sound modulo `stabSpan`. That `stabSpan` consists of stabilizers of the
-ideal output is a statement about the states of the circuits, not about their frames. -/
-theorem isUnencodingSound_lev_stabSpan {V : Submodule F2 (Symp G.B F2)}
-    {w : (k : Kind) → Symp (Fin k.arity × G.B) F2 → Symp (Fin k.arity × G.B) F2}
-    {T : (k : Kind) → Submodule F2 (Symp (Fin k.arity × G.B) F2)}
-    {ideal : (k : Kind) → ((G.gate k).Loc → F2) → Symp (Fin k.arity × G.B) F2 → F2}
-    {lx lz : Symp G.B F2 →ₗ[F2] F2} {R : (k : Kind) → Set ((G.gate k).Loc → F2)}
-    {Rec : Set (G.ec.Loc → F2)} {trX trZ : (U.frag.Loc → F2) → F2}
-    {RU : Set (U.frag.Loc → F2)}
-    (hFT : G.IsFT t V w T ideal) (hd : DistGE V (2 * t + 1))
-    (hlog : G.IsFrameLogical V w T ideal lx lz) (hT : G.IsTracked R Rec)
-    (hU : U.IsDecoding V t lx lz trX trZ RU) (hG : G.IsWellFormed) (hUW : U.IsWellFormed)
-    (hX : X.circ.frag.WellFormed) (hXout : ∀ o, ∃ L, X.out o ∈ (X.circ.frag.op L).support)
-    (hlaw : ∀ C : Circ Out, C.frag.WellFormed → ∀ s₀, ∑ s₁ with G.decode C s₁ = s₀,
-      (G.compile C).frag.recLaw s₁ = C.frag.recLaw s₀)
-    (hR : ∀ C : Circ Out, C.frag.WellFormed → ∀ s₁, (G.compile C).frag.recLaw s₁ ≠ 0 →
-      G.RecordsIdeal R Rec C s₁)
-    (hmeas : ∀ o L, X.out o ∈ (X.circ.frag.op L).support → ¬ (X.circ.frag.op L).kind.IsMeas)
-    (n : ℕ) (hRU : ∀ k < n, ∀ s : (U.lev X (k + 1)).circ.frag.Loc → F2,
-      (U.lev X (k + 1)).circ.frag.recLaw s ≠ 0 → ∀ o,
-        (fun y => s (U.locCopy (U.lev X k) o y)) + U.frag.flipIn (extendInl
-          ((decState (G := G) (fun l => s (Sum.inl l)) (U.lev X k).circ.frag.order).1
-            ((U.lev X k).out o))) 0 ∈ RU)
-    {sec : Symp O F2 →+ (O → F2)}
-    (hsec : ∀ e e' o, Symp.x e o = Symp.x e' o → Symp.z e o = Symp.z e' o → sec e o = sec e' o) :
-    IsUnencodingSound (U.lev X n) (U.frLev X trX trZ n) (U.region t X n) (U.fail t X n) sec
-      (stabSpan X trX trZ sec n) :=
-  U.isUnencodingSound_lev t X hFT hd hlog hT hU hG hUW hX hXout hlaw hR hmeas n hRU hsec
-    fun k hk v hv r hr => Submodule.subset_span ⟨k, hk, v, hv, r, hr, rfl⟩
-
 open Classical in
 /-- **An ancilla pair prepared and unencoded at level `n` satisfies `AncillaQuality`** (link 7 of
 the constant-overhead chain; Gottesman `1310.2984v3`, Section 6, lines 441–502; FGL
@@ -398,11 +347,8 @@ zero, `t ≥ 1` and `C(A, t + 1) p ^ t ≤ 1/2`, the sector of the residual of t
 tracking rule `frLev` satisfies `AncillaQuality` modulo `Sp` with the bad region, rate `2 |U| p`
 and failure probability `|C₀| p (C(A, t + 1) p ^ t) ^ (2 ^ n - 1)`.
 
-The stabilizer hypothesis `hStab` (the sector of the residual of a `Z`-type input error without
-faults lies in `Sp`) is expected only when the corrected output does not depend on the record:
-then the input error acts on the ideal output as a stabilizer
-(`Frag.toMatrix_cliffordAut_conj_branch`); in general `stabSpan ≤ Sp` is a statement about the
-states of the circuits, recorded in `docs/paper-gaps/gottesman_unencoding.tex`. -/
+The stabilizer hypothesis `hStab` at every level below `n` follows from its instance at level `0`
+for `t ≥ 1` (`ancillaQuality_lev_of_base` in `FT/Tower/UnencodeStab.lean`). -/
 theorem ancillaQuality_lev {Q : Type} [Fintype Q] [DecidableEq Q] {X : OutCirc Out (Q ⊕ Q)}
     {V : Submodule F2 (Symp G.B F2)}
     {w : (k : Kind) → Symp (Fin k.arity × G.B) F2 → Symp (Fin k.arity × G.B) F2}
