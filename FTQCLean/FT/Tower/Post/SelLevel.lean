@@ -399,7 +399,8 @@ theorem effT_one_toSelE (F : G.SelLocE C m R.sel → Symp (G.EncQ C) F2) :
     congr
     change Fin.cons (α := fun _ => Fin (m + 1))
       (if IsSelSlot G C R.sel x then _ else 0) Fin.elim0 0 = _
-    simp only [hx, ↓reduceIte, Fin.cons_zero, useAt_toSelE F hx]
+    simp only [hx, ↓reduceIte, Fin.cons_zero]
+    exact useAt_toSelE F hx
   · simp only [toSelE, encOne, liftLoc_fst, effFaultE, hx, ↓reduceDIte]
 
 end One
