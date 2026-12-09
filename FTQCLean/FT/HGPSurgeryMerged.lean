@@ -112,7 +112,7 @@ theorem finrank_ofGenerator_mergedHX (HX : Matrix ρX ι F2) (HZ : Matrix ρZ ι
     (h : HX * HZᵀ = 0) (HA : Matrix rA mA F2) (HB : Matrix rB mB F2) (e : mA → ι) (ℓ : mB)
     (hA : ∀ v, HA *ᵥ v = 0 ↔ v = 0 ∨ v = 1) (hxX : pushMat e *ᵥ 1 ∉ LinearCode.ofGenerator HX) :
     Module.finrank F2 (LinearCode.ofGenerator (mergedHX HX HA HB e ℓ)) =
-      Module.finrank F2 (LinearCode.ofGenerator HX) +
+      Module.finrank F2 (CSSCode.ofCheck HX HZ h).C_X +
         Module.finrank F2 (CSSCode.hgp HB HA).C_X + Fintype.card mA := by
   rw [← gaugeX_hgp_eq_ofGenerator_mergedHX HX HZ h HA HB e ℓ, gaugeX]
   set I := interfaceMat e (fun i => (Sum.inl (ℓ, i) : (mB × mA) ⊕ (rB × rA))) HA
@@ -245,7 +245,7 @@ theorem finrank_ofGenerator_mergedHZ (HX : Matrix ρX ι F2) (HZ : Matrix ρZ ι
     (ℓ : mB) (hres : ∀ j i, HZ (f j) (e i) = HA j i)
     (hout : ∀ k i, (∀ j, f j ≠ k) → HZ k (e i) = 0) (hB1 : HB *ᵥ 1 = 0) :
     Module.finrank F2 (LinearCode.ofGenerator (mergedHZ HZ HA HB f ℓ)) =
-      Module.finrank F2 (LinearCode.ofGenerator HZ) +
+      Module.finrank F2 (CSSCode.ofCheck HX HZ h).C_Z +
         Module.finrank F2 (CSSCode.hgp HB HA).C_Z +
           Module.finrank F2 (LinearCode.ofCheck HAᵀ) := by
   classical
@@ -318,7 +318,7 @@ theorem finrank_ofGenerator_mergedHZ (HX : Matrix ρX ι F2) (HZ : Matrix ρZ ι
   rw [hinf, ← (Submodule.equivMapOfInjective _ embT_injective _).finrank_eq, hsup] at h1
   rw [h2] at h1
   have h3 : Module.finrank F2 Z + Module.finrank F2 T =
-      Module.finrank F2 (LinearCode.ofGenerator HZ) + Module.finrank F2 (CSSCode.hgp HB HA).C_Z +
+      Module.finrank F2 (CSSCode.ofCheck HX HZ h).C_Z + Module.finrank F2 (CSSCode.hgp HB HA).C_Z +
         Module.finrank F2 T + Module.finrank F2 (LinearCode.ofCheck HAᵀ) := h1.symm
   omega
 
@@ -357,7 +357,6 @@ theorem numLogical_mergedCode (HX : Matrix ρX ι F2) (HZ : Matrix ρZ ι F2) (h
   have hMZ : (mergedCode HX HZ h HA HB e f ℓ hres hout).C_Z =
       LinearCode.ofGenerator (mergedHZ HZ HA HB f ℓ) := rfl
   rw [hMX, hMZ, hX, hZ] at hM
-  rw [CSSCode.ofCheck_C_X, CSSCode.ofCheck_C_Z] at hAk
   rw [hkC] at hCk
   simp only [MergedQubit, Fintype.card_sum] at hM hCk
   omega
