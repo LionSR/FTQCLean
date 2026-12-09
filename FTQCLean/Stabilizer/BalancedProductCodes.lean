@@ -55,7 +55,7 @@ open Finset Matrix Module LiftedExpander BalancedLifted
 
 namespace BalancedProductCodes
 
-variable {G : Type} [Group G] [Fintype G] [DecidableEq G]
+variable {G : Type} [Group G]
 
 /-! ### Cayley graphs and their quotients -/
 
@@ -109,6 +109,21 @@ theorem mul_eq_out_mul_iff (u : G) (g η : H) (w : G ⧸ H) :
     rw [inv_mul_eq_iff_eq_mul] at h
     rw [h, mul_assoc, inv_mul_cancel_right]
 
+/-- The voltage condition of a half-edge in coset coordinates. -/
+theorem voltage_iff (u : G) (g η : H) (w : G ⧸ H) (x : H)
+    (hx : (x : G) = ((QuotientGroup.mk u : G ⧸ H).out⁻¹ * u)⁻¹) :
+    ((QuotientGroup.mk u : G ⧸ H) = w ∧ x = g * η⁻¹) ↔ u * g = w.out * η := by
+  rw [mul_eq_out_mul_iff, Subtype.ext_iff, hx, Subgroup.coe_mul, InvMemClass.coe_inv]
+  constructor
+  · rintro ⟨rfl, h1⟩
+    refine ⟨rfl, ?_⟩
+    rw [← _root_.inv_inj, h1]
+    group
+  · rintro ⟨rfl, h1⟩
+    refine ⟨rfl, ?_⟩
+    rw [h1]
+    group
+
 /-- The edge of the quotient voltage graph at the half-edge `k` of the coset `v`. -/
 noncomputable def quotEdge (t : J → G) (v : G ⧸ H) : J ⊕ J → (G ⧸ H) × J
   | .inl j => (v, j)
@@ -121,7 +136,7 @@ noncomputable def quotVoltage (t : J → G) (v : G ⧸ H) : J ⊕ J → H
   | .inr j => ⟨((QuotientGroup.mk ((t j)⁻¹ * v.out) : G ⧸ H).out⁻¹ * ((t j)⁻¹ * v.out))⁻¹,
       H.inv_mem (QuotientGroup.eq.1 (QuotientGroup.out_eq' _))⟩
 
-variable [DecidablePred (· ∈ H)]
+variable [Fintype G] [DecidableEq G] [DecidablePred (· ∈ H)]
 
 /-- **The Cayley graph is the derived graph of its quotient voltage graph** (Gross–Tucker;
 Breuckmann–Eberhardt, App. A.6, L1076–1085): the expansion over `H` of the Tanner matrix of the
@@ -130,8 +145,37 @@ quotient voltage graph is the Tanner matrix of the Cayley graph, in the coordina
 theorem liftA_tannerLift_quot {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2) :
     liftA (tannerLift (quotEdge H t) (quotVoltage H t) h) =
       (tannerMatrix (cayleyEdge t) h).submatrix
-        (fun p => (cosetCoord H (p.1.1, p.2), p.1.2)) (fun q => (cosetCoord H q, q.2)) := by
-  sorry
+        (fun p : ((G ⧸ H) × Fin r) × H => (cosetCoord H (p.1.1, p.2), p.1.2))
+        (fun q : ((G ⧸ H) × J) × H => (cosetCoord H (q.1.1, q.2), q.1.2)) := by
+  ext ⟨⟨v, i⟩, g⟩ ⟨⟨w, j⟩, η⟩
+  simp only [liftA, Matrix.of_apply, leftRegMatrix_apply, tannerLift, tannerMatrix,
+    Matrix.submatrix_apply, cosetCoord_apply]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  have key : (quotEdge H t v k = (w, j) ∧ quotVoltage H t v k = g * η⁻¹) ↔
+      cayleyEdge t (v.out * g) k = (w.out * η, j) := by
+    rcases k with j' | j'
+    · simp only [quotEdge, quotVoltage, cayleyEdge, Prod.mk.injEq]
+      rw [mul_eq_out_mul_iff, QuotientGroup.out_eq']
+      constructor
+      · rintro ⟨⟨rfl, rfl⟩, h1⟩
+        refine ⟨⟨rfl, ?_⟩, rfl⟩
+        rw [inv_mul_cancel, eq_comm, mul_inv_eq_one, eq_comm]
+        rw [eq_comm, mul_inv_eq_one] at h1
+        exact congrArg Subtype.val h1
+      · rintro ⟨⟨rfl, h1⟩, rfl⟩
+        refine ⟨⟨rfl, rfl⟩, ?_⟩
+        rw [inv_mul_cancel, eq_comm, mul_inv_eq_one, eq_comm] at h1
+        rw [eq_comm, mul_inv_eq_one]
+        exact Subtype.ext h1
+    · have e := voltage_iff H ((t j')⁻¹ * v.out) g η w (quotVoltage H t v (.inr j')) rfl
+      simp only [quotEdge, cayleyEdge, Prod.mk.injEq]
+      rw [← mul_assoc, ← e]
+      tauto
+  split_ifs with h1 h2 h2
+  · rfl
+  · exact absurd (key.1 h1) h2
+  · exact absurd (key.2 h2) h1
+  · rfl
 
 end Cayley
 

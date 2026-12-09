@@ -226,6 +226,7 @@ import FTQCLean.FT.AFTConsistency
 import FTQCLean.FT.AFTFold
 import FTQCLean.FT.AFTFrame
 import FTQCLean.FT.AFTLabelled
+import FTQCLean.FT.AFTLabelledGates
 import FTQCLean.FT.AFTStabRecord
 import FTQCLean.FT.AFTStageModels
 import FTQCLean.FT.AFTStages
@@ -924,6 +925,7 @@ import FTQCLean.Stabilizer.BaconShorExtraction
 import FTQCLean.Stabilizer.BalancedKunneth
 import FTQCLean.Stabilizer.BalancedLifted
 import FTQCLean.Stabilizer.BalancedProduct
+import FTQCLean.Stabilizer.BalancedProductCodes
 import FTQCLean.Stabilizer.Basic
 import FTQCLean.Stabilizer.BivariateBicycle
 import FTQCLean.Stabilizer.Bounds

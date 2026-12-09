@@ -31,7 +31,7 @@ namespace AFT
 
 namespace LOp
 
-variable {ι Mech Lbl : Type*} [Fintype ι] [DecidableEq ι]
+variable {ι Mech Lbl : Type*} [Fintype ι] [DecidableEq ι] [Fintype Lbl] [DecidableEq Lbl]
 
 /-! ### Lists of gates -/
 
@@ -155,13 +155,13 @@ theorem apply_hadGates (S : List ι) (hS : S.Nodup) (P : Pauli ι) :
       · simp [hi, hz i hi]
       · by_cases hij : i = j
         · subst hij; simp [hi, hadamardFun]
-        · simp [hi, hij, hadamardFun, Function.update_of_ne hij]
+        · simp [hi, hij, hadamardFun]
     · funext i
       by_cases hi : i ∈ S
       · simp [hi, hx i hi]
       · by_cases hij : i = j
         · subst hij; simp [hi, hadamardFun]
-        · simp [hi, hij, hadamardFun, Function.update_of_ne hij]
+        · simp [hi, hij, hadamardFun]
     · simp only [List.map_cons, List.sum_cons]
       rw [List.map_congr_left (fun i hi => by rw [hx i hi, hz i hi])]
       simp only [hadamardFun]
@@ -186,7 +186,7 @@ def meass {α : Type*} (L : List α) (f : α → Lbl × Pauli ι) : List (LOp ι
 
 theorem smul_add_smul_self (a : F2) (v : Symp ι F2) : a • v + a • v = 0 := by
   funext i
-  exact CharTwo.add_self_eq_zero _
+  exact CharTwo.add_self_eq_zero ((a • v) i)
 
 theorem fwdS_trips {α : Type*} (e : Mech → F2) (L : List α)
     (f : α → Lbl × Pauli ι × Mech × Pauli ι) (s : Symp ι F2) : fwdS e (trips L f) s = s := by
@@ -206,15 +206,14 @@ theorem lflip_trips {α : Type*} (e : Mech → F2) (L : List α)
   | cons a L ih =>
     have h : trips (a :: L) f = trip (f a).1 (f a).2.1 (f a).2.2.1 (f a).2.2.2 ++ trips L f :=
       rfl
-    rw [h, lflip_append, ih]
     have h2 : fwdS e (trip (f a).1 (f a).2.1 (f a).2.2.1 (f a).2.2.2) s = s := by
       change s + _ + _ = s
       rw [add_assoc, smul_add_smul_self, add_zero]
-    rw [h2]
+    rw [h, lflip_append, h2, ih]
     simp only [List.map_cons, List.sum_cons]
     congr 1
     change Pi.single _ _ + 0 = _
-    rw [add_zero, LinearMap.BilinForm.add_left, LinearMap.BilinForm.smul_left, smul_eq_mul]
+    rw [add_zero, LinearMap.BilinForm.add_left, LinearMap.BilinForm.smul_left]
 
 theorem fwdS_meass {α : Type*} (e : Mech → F2) (L : List α) (f : α → Lbl × Pauli ι)
     (s : Symp ι F2) : fwdS e (meass L f) s = s := by
@@ -234,23 +233,20 @@ theorem lflip_meass {α : Type*} (e : Mech → F2) (L : List α) (f : α → Lbl
 
 /-- The value at a label of a sum of single-label vectors indexed by a finset, the labels being
 injective. -/
-theorem sum_map_toList_single_apply {α : Type*} [DecidableEq Lbl] (s : Finset α) (lab : α → Lbl)
-    (hlab : Function.Injective lab) (val : α → F2) (ℓ : Lbl) :
-    (s.toList.map fun a => Pi.single (lab a) (val a)).sum ℓ =
-      if h : ∃ a ∈ s, lab a = ℓ then val h.choose else 0 := by
+theorem sum_map_toList_single_apply {α : Type*} (s : Finset α) (lab : α → Lbl)
+    (hlab : Function.Injective lab) (val : α → F2) {a : α} (ha : a ∈ s) :
+    (s.toList.map fun a => (Pi.single (lab a) (val a) : Lbl → F2)).sum (lab a) = val a := by
+  rw [Finset.sum_map_toList, Finset.sum_apply, Finset.sum_eq_single a]
+  · exact Pi.single_eq_same _ _
+  · intro b _ hb
+    exact Pi.single_eq_of_ne (fun h => hb (hlab h).symm) _
+  · intro hn; exact absurd ha hn
+
+theorem sum_map_toList_single_apply_of_notMem {α : Type*} (s : Finset α) (lab : α → Lbl)
+    (val : α → F2) {ℓ : Lbl} (hℓ : ∀ a ∈ s, lab a ≠ ℓ) :
+    (s.toList.map fun a => (Pi.single (lab a) (val a) : Lbl → F2)).sum ℓ = 0 := by
   rw [Finset.sum_map_toList, Finset.sum_apply]
-  split_ifs with h
-  · obtain ⟨hmem, hl⟩ := h.choose_spec
-    rw [Finset.sum_eq_single h.choose]
-    · rw [← hl, Pi.single_eq_same]
-    · intro b _ hb
-      rw [Pi.single_apply, if_neg]
-      rw [← hl]
-      exact fun h' => hb (hlab h')
-    · intro hn; exact absurd hmem hn
-  · push_neg at h
-    refine Finset.sum_eq_zero fun a ha => ?_
-    rw [Pi.single_apply, if_neg (fun h' => h a ha h'.symm)]
+  exact Finset.sum_eq_zero fun a ha => Pi.single_eq_of_ne (fun h => hℓ a ha h.symm) _
 
 /-! ### The carried operator of a deterministic parity -/
 
@@ -328,13 +324,15 @@ theorem fwdR_ofZ (c : Lbl → F2) (ops : List (LOp ι Mech Lbl)) (hg : ∀ op �
     have hg' := fun op' h => hg op' (List.mem_cons_of_mem _ h)
     have hP' := fun ℓ P h => hP ℓ P (List.mem_cons_of_mem _ h)
     cases op with
-    | gate g => exact absurd (hg _ (by simp)) id
+    | gate g => exact (hg (gate g) (by simp)).elim
     | fault μ E => exact ih hg' hP' r
     | meas ℓ P =>
       change fwdR c ops (if c ℓ = 1 then _ else _) = GenPauli.ofZ (r + (c ℓ • P.z + zacc c ops))
       rcases F2.eq_zero_or_eq_one (c ℓ) with h0 | h0
       · simp [h0, ih hg' hP']
-      · rw [if_pos h0, hP ℓ P (by simp) h0, ← GenPauli.ofZ_add, ih hg' hP', h0, one_smul,
+      · rw [hP ℓ P (by simp) h0, h0]
+        simp only [↓reduceIte]
+        rw [← GenPauli.ofZ_add, ih hg' hP', one_smul,
           GenPauli.ofZ_z, add_assoc]
 
 /-- The `X`-type analogue of `fwdR_ofZ`. -/
@@ -347,13 +345,15 @@ theorem fwdR_ofX (c : Lbl → F2) (ops : List (LOp ι Mech Lbl)) (hg : ∀ op �
     have hg' := fun op' h => hg op' (List.mem_cons_of_mem _ h)
     have hP' := fun ℓ P h => hP ℓ P (List.mem_cons_of_mem _ h)
     cases op with
-    | gate g => exact absurd (hg _ (by simp)) id
+    | gate g => exact (hg (gate g) (by simp)).elim
     | fault μ E => exact ih hg' hP' r
     | meas ℓ P =>
       change fwdR c ops (if c ℓ = 1 then _ else _) = GenPauli.ofX (r + (c ℓ • P.x + xacc c ops))
       rcases F2.eq_zero_or_eq_one (c ℓ) with h0 | h0
       · simp [h0, ih hg' hP']
-      · rw [if_pos h0, hP ℓ P (by simp) h0, ← GenPauli.ofX_add, ih hg' hP', h0, one_smul,
+      · rw [hP ℓ P (by simp) h0, h0]
+        simp only [↓reduceIte]
+        rw [← GenPauli.ofX_add, ih hg' hP', one_smul,
           GenPauli.ofX_x, add_assoc]
 
 theorem zacc_trips {α : Type*} (c : Lbl → F2) (L : List α)
