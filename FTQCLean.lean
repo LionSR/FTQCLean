@@ -486,6 +486,7 @@ import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.ConstantOverheadCircuit
 import FTQCLean.FT.ConstantOverheadConditions
 import FTQCLean.FT.ConstantOverheadMemory
+import FTQCLean.FT.ConstantOverheadMemoryHandoff
 import FTQCLean.FT.ConstantOverheadMemoryStages
 import FTQCLean.FT.Counting.AlphaPercolation
 import FTQCLean.FT.Counting.BadFamily
@@ -674,6 +675,7 @@ import FTQCLean.FT.Location.SignedExpansion
 import FTQCLean.FT.LogicalClifford
 import FTQCLean.FT.MagicM
 import FTQCLean.FT.MagicStateUniversality
+import FTQCLean.FT.MagicStateUniversalityT
 import FTQCLean.FT.MalignantCounts
 import FTQCLean.FT.MeasurementFree.ClassicalRepetition
 import FTQCLean.FT.MeasurementFree.ClassicalThreshold
@@ -915,6 +917,8 @@ import FTQCLean.FT.Tower.D5.PostCheck
 import FTQCLean.FT.Tower.D5.PostData
 import FTQCLean.FT.Tower.D5.PostPrep
 import FTQCLean.FT.Tower.D5.PostSigs
+import FTQCLean.FT.Tower.D5.PrepDetectors
+import FTQCLean.FT.Tower.D5.SelAncDetectors
 import FTQCLean.FT.Tower.D5.SelAncEC
 import FTQCLean.FT.Tower.D5.SteaneEC
 import FTQCLean.FT.Tower.D5.Tower
@@ -1011,6 +1015,7 @@ import FTQCLean.FT.Tower.Post.Certificate
 import FTQCLean.FT.Tower.Post.CertificatePE
 import FTQCLean.FT.Tower.Post.CertificatePW
 import FTQCLean.FT.Tower.Post.DecodeLocality
+import FTQCLean.FT.Tower.Post.FrameBad
 import FTQCLean.FT.Tower.Post.FrameEC
 import FTQCLean.FT.Tower.Post.PairCheck
 import FTQCLean.FT.Tower.Post.Prep

@@ -83,6 +83,29 @@ rounds times the normalized iterate of the recursion; every level accepts with
 positive probability, and below the thresholds the normalized output converges
 to the magic state. Item 3 is unchanged.
 
+\paragraph{Update (universality).}
+Item 3 is now addressed. For a register of qubits, every unitary $U$ and every
+$\delta>0$, the statements give a gate list and a depth $R$ such that for every
+$r \ge R$ the $r$-level protocol accepts with positive probability and the
+channel $\Phi_r$ implemented with its normalized accepted outputs satisfies
+$\|\Phi_r(X) - UXU^\dagger\| \le \delta\|X\|$ for every $X$, in the operator
+norm. For the $H$-type state, each $\pi/8$ gate of a Clifford$+T$ list is
+teleported with the distilled state (controlled-NOT to the ancilla, $Z$
+measurement, correction $R_{b\pi/4}$, sum over the outcome $b$); with the ideal
+state the gadget is exactly conjugation by the $\pi/8$ gate. For the $T$-type
+state, the route of the source's \S3 is followed: two copies are converted, on
+the outcome $+1$ of the $Z\otimes Z$ measurement (normalized by its
+probability, as the source repeats a failed attempt), into
+$|A_{-\pi/6}\rangle$; the gadget $\theta$ is repeated as a random walk on
+$\mathbb{Z}_{12}$ with a step budget, aborting at the budget with no
+post-selection, and the abort weight decays exponentially in the budget. The
+gate $\Lambda(e^{-i\pi/6})$ is not Clifford, so with the Clifford group it
+generates a dense subgroup. In both cases the error of the distilled state is
+carried through by continuity of the implemented channel in the ancilla state.
+Both statements carry exactly the hypotheses of the convergence theorems.
+Item 1 remains a matter of representation: the $r$-level protocol is a linear
+map on $\rho^{\otimes k^r}$, not a gate-level circuit.
+
 \paragraph{Elimination plan.}
 (i) Define the $r$-level protocol as a Clifford circuit with post-selection on
 $5^r$ (respectively $15^r$) inputs and prove that its normalized output equals
