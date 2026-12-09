@@ -438,6 +438,7 @@ import FTQCLean.FT.BravyiKitaevRandomWalk
 import FTQCLean.FT.BravyiKitaevThresholds
 import FTQCLean.FT.CatPreparation
 import FTQCLean.FT.CatState
+import FTQCLean.FT.CircuitDepolarizingNoise
 import FTQCLean.FT.CliffordMeasurement
 import FTQCLean.FT.ClosedSubgroupTangent
 import FTQCLean.FT.CodeDeformation
@@ -577,6 +578,7 @@ import FTQCLean.FT.GeneralCode.MultiBlock
 import FTQCLean.FT.GeneralCode.Protocol
 import FTQCLean.FT.GenericThreshold
 import FTQCLean.FT.HGPFoldSigned
+import FTQCLean.FT.HGPParallelTeleport
 import FTQCLean.FT.HGPSurgery
 import FTQCLean.FT.HGPSurgeryDressed
 import FTQCLean.FT.HGPSurgeryMerged

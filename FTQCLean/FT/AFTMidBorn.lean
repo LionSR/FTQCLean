@@ -519,6 +519,237 @@ theorem outLinAt_frame (τ : ℕ) (g : C.sector.Frame → F2) :
     simp only [MidSchedule.faultFunAt, Sum.elim_inr, ite_eq_left h.2, MidSchedule.mask_frameEmbed]
   · rfl
 
+/-! ### The staged decoder of the physical circuit -/
+
+/-- **The record of the schedule read off the Born-rule record of the physical circuit**
+(2406.17653 SI §B): the round outcomes, and the transversal measurement of every block in the
+coordinates of its virtual block. -/
+noncomputable def recMat : Matrix lt.schedule.Meas (Fin (FOp.nMeas (LOp.circ lt.ops))) F2 :=
+  LOp.lmat lt.ops fun m ℓ => C.rho (Pi.single ℓ 1) m
+
+theorem recMat_mulVec (v : Fin (FOp.nMeas (LOp.circ lt.ops)) → F2) :
+    lt.recMat *ᵥ v = C.rho (LOp.push lt.ops v) := by
+  funext m
+  rw [recMat, LOp.lmat_mulVec]
+  exact (linearMap_eq_dotProduct (LinearMap.proj m ∘ₗ C.rho) _).symm
+
+/-- The record flips of a fault configuration of the physical circuit, read by the schedule.
+(2406.17653 SI §B) -/
+theorem recMat_fault (f : C.Mech → F2) :
+    lt.recMat *ᵥ (LinearMap.toMatrix' (FOp.faultLin (LOp.circ lt.ops)) *ᵥ f) =
+      C.rho (C.physFlip (lt.schedule.mask f)) := by
+  rw [recMat_mulVec, LinearMap.toMatrix'_mulVec]
+  exact congrArg C.rho (lt.push_faultFlip_ops f)
+
+/-- The detector matrix of stage `τ`. (2406.17653 SI Definition *decoding strategy*) -/
+noncomputable abbrev detMat (τ : ℕ) : Matrix lt.schedule.Det lt.schedule.Meas F2 :=
+  LinearMap.toMatrix' (lt.schedule.detLinAt C.lay τ)
+
+/-- The output matrix of stage `τ` for the logical outcomes `sel`. (2406.17653 SI Definition
+*decoding strategy*) -/
+noncomputable abbrev outMat {N : ℕ} (sel : Fin N → (Fin B × Bool) × Lg) (τ : ℕ) :
+    Matrix (Fin N) lt.schedule.Meas F2 :=
+  (LinearMap.toMatrix' (lt.schedule.outLinAt τ)).submatrix sel id
+
+theorem outMat_mulVec {N : ℕ} (sel : Fin N → (Fin B × Bool) × Lg) (τ : ℕ)
+    (z : lt.schedule.Meas → F2) :
+    lt.outMat sel τ *ᵥ z = fun i => lt.schedule.outLinAt τ z (sel i) := by
+  funext i
+  exact congrFun (LinearMap.toMatrix'_mulVec (lt.schedule.outLinAt τ) z) (sel i)
+
+/-- An output measured by stage `τ` is read at stage `τ` as at the end. (2406.17653 SI
+Definition *decoding strategy*) -/
+theorem outLinAt_of_le {τ : ℕ} (z : lt.schedule.Meas → F2) {o : (Fin B × Bool) × Lg}
+    (h : lt.schedule.death o.1 ≤ τ) :
+    lt.schedule.outLinAt τ z o = lt.schedule.outLinAt C.T z o := by
+  have hT : lt.schedule.death o.1 ≤ C.T := lt.death_le o.1.1
+  show (if lt.schedule.measBlk o.1 = true ∧ lt.schedule.death o.1 ≤ τ then
+      ∑ q, lt.schedule.logical o.2 q * z (.inr (o.1, q)) else 0) =
+    (if lt.schedule.measBlk o.1 = true ∧ lt.schedule.death o.1 ≤ C.T then
+      ∑ q, lt.schedule.logical o.2 q * z (.inr (o.1, q)) else 0)
+  by_cases hm : lt.schedule.measBlk o.1 = true
+  · rw [ite_eq_left ⟨hm, h⟩, ite_eq_left ⟨hm, hT⟩]
+  · rw [ite_eq_right fun h' => hm h'.1, ite_eq_right fun h' => hm h'.1]
+
+/-- The detectors of stage `τ` vanish on the fault-free records of positive Born-rule
+probability. (2406.17653 SI §B) -/
+theorem detMat_mulVec_eq_zero (hdet : C.DetOK) (τ : ℕ)
+    (v : Fin (FOp.nMeas (LOp.circ lt.ops)) → F2)
+    (hv : FOp.probR 0 (LOp.circ lt.ops) (LOp.zeroStab (Fin B × ι)) v ≠ 0) :
+    lt.detMat τ *ᵥ (lt.recMat *ᵥ v) = 0 := by
+  rw [lt.recMat_mulVec, LinearMap.toMatrix'_mulVec]
+  exact lt.detLinAt_eq_zero hdet τ v hv
+
+theorem detFull_ok (hdet : C.DetOK) (v : Fin (FOp.nMeas (LOp.circ lt.ops)) → F2)
+    (hv : FOp.probR 0 (LOp.circ lt.ops) (LOp.zeroStab (Fin B × ι)) v ≠ 0) :
+    (lt.detMat C.T * lt.recMat) *ᵥ v = 0 := by
+  rw [← mulVec_mulVec]
+  exact lt.detMat_mulVec_eq_zero hdet C.T v hv
+
+variable (L : FOp.StabLaw (LOp.circ lt.ops) (LOp.zeroStab (Fin B × ι))) (hdet : C.DetOK)
+  {N : ℕ} (sel : Fin N → (Fin B × Bool) × Lg)
+
+/-- **The Born-rule record model of the physical circuit** (Zhou et al., arXiv:2406.17653v2, SI
+§B): reference record, frame flips and fault flips of the stabilizer simulation, the detectors
+of the schedule and the logical outcomes `sel`. -/
+noncomputable def model :
+    RecordModel (Fin (FOp.nMeas (LOp.circ lt.ops))) (Fin L.k) lt.schedule.Det (Fin N) C.Mech :=
+  L.recordModel (lt.detMat C.T * lt.recMat) (lt.detFull_ok hdet) (lt.outMat sel C.T * lt.recMat)
+
+/-- **The Born-rule model of stage `τ`** (Zhou et al., arXiv:2406.17653v2, SI Definition
+*decoding strategy*): the record of the schedule read off the Born-rule record, with the
+detectors and the outputs of stage `τ`. -/
+noncomputable def stage (τ : ℕ) :
+    RecordModel lt.schedule.Meas (Fin L.k) lt.schedule.Det (Fin N) C.Mech :=
+  L.stageModel (lt.detMat C.T * lt.recMat) (lt.detFull_ok hdet) (lt.outMat sel C.T * lt.recMat)
+    lt.recMat (lt.detMat τ) (lt.detMat_mulVec_eq_zero hdet τ) (lt.outMat sel τ)
+
+theorem stage_fault (τ : ℕ) (f : C.Mech → F2) :
+    (lt.stage L hdet sel τ).fault *ᵥ f = C.rho (C.physFlip (lt.schedule.mask f)) := by
+  change (lt.recMat * LinearMap.toMatrix' (FOp.faultLin (LOp.circ lt.ops))) *ᵥ f = _
+  rw [← mulVec_mulVec, lt.recMat_fault]
+
+/-- **A logical fault configuration of the Born-rule stage problem is logical in the sector
+model of the stage** (Zhou et al., arXiv:2406.17653v2, SI Lemma *logical_error_weight*): the
+detectors and outputs flipped are those of the sector model (`detLinAt_physFlip`,
+`outLinAt_physFlip`), and a frame image of the sector model is a frame image of the Born-rule
+record (`outLinAt_frame`). -/
+theorem stage_isLogical (τ : ℕ) (f : C.Mech → F2)
+    (hf : (lt.stage L hdet sel τ).problem.IsLogical f) :
+    ((lt.schedule.recordModelAt C.lay lt.isLive τ).selectOut sel).problem.IsLogical f := by
+  rw [RecordModel.problem_isLogical_iff, lt.stage_fault] at hf
+  obtain ⟨hdz, hnl⟩ := hf
+  rw [RecordModel.problem_isLogical_iff]
+  refine ⟨?_, fun ⟨g, hg⟩ => hnl ?_⟩
+  · change LinearMap.toMatrix' (lt.schedule.detLinAt C.lay τ) *ᵥ
+      (LinearMap.toMatrix' (lt.schedule.faultLinAt C.lay τ) *ᵥ f) = 0
+    rw [LinearMap.toMatrix'_mulVec, LinearMap.toMatrix'_mulVec]
+    change lt.schedule.detLinAt C.lay τ (lt.schedule.faultFunAt C.lay τ f) = 0
+    rw [← lt.detLinAt_physFlip]
+    change lt.detMat τ *ᵥ _ = 0 at hdz
+    rwa [LinearMap.toMatrix'_mulVec] at hdz
+  · obtain ⟨g', hg'⟩ := L.exists_frame_eq_flipVec LOp.isStabState_zeroStab.1
+      (LOp.ofZ_mem_zeroStab (C.frameW g))
+    refine ⟨g', ?_⟩
+    rw [RecordModel.frameLogical, ← mulVec_mulVec] at hg
+    change lt.outMat sel τ *ᵥ (LinearMap.toMatrix' (lt.schedule.faultLinAt C.lay τ ∘ₗ
+      lt.schedule.frameEmbed) *ᵥ g) = lt.outMat sel τ *ᵥ
+        (LinearMap.toMatrix' (lt.schedule.faultLinAt C.lay τ) *ᵥ f) at hg
+    rw [LinearMap.toMatrix'_mulVec, LinearMap.toMatrix'_mulVec, lt.outMat_mulVec,
+      lt.outMat_mulVec] at hg
+    change (lt.outMat sel τ * (lt.recMat * L.frame)) *ᵥ g' =
+      lt.outMat sel τ *ᵥ C.rho (C.physFlip (lt.schedule.mask f))
+    rw [← mulVec_mulVec, ← mulVec_mulVec, hg', lt.recMat_mulVec, lt.push_flipVec_ops,
+      C.lflip_frame, C.lflip_ops, lt.outMat_mulVec, lt.outMat_mulVec, lt.outLinAt_frame,
+      lt.outLinAt_physFlip]
+    exact hg
+
+/-- The check matrix of the Born-rule stage problem is that of the sector model of the stage.
+(2406.17653 SI §B) -/
+theorem stage_H_eq (τ : ℕ) :
+    (lt.stage L hdet sel τ).problem.H =
+      (lt.schedule.recordModelAt C.lay lt.isLive τ).problem.H := by
+  ext d μ
+  have h1 : ((lt.stage L hdet sel τ).det *ᵥ ((lt.stage L hdet sel τ).fault *ᵥ Pi.single μ 1)) d =
+      ((lt.schedule.recordModelAt C.lay lt.isLive τ).det *ᵥ
+        ((lt.schedule.recordModelAt C.lay lt.isLive τ).fault *ᵥ Pi.single μ 1)) d := by
+    rw [lt.stage_fault]
+    change (LinearMap.toMatrix' (lt.schedule.detLinAt C.lay τ) *ᵥ _) d =
+      (LinearMap.toMatrix' (lt.schedule.detLinAt C.lay τ) *ᵥ
+        (LinearMap.toMatrix' (lt.schedule.faultLinAt C.lay τ) *ᵥ _)) d
+    rw [LinearMap.toMatrix'_mulVec, LinearMap.toMatrix'_mulVec, LinearMap.toMatrix'_mulVec,
+      lt.detLinAt_physFlip]
+    rfl
+  rw [← RecordModel.problem_H_mulVec, ← RecordModel.problem_H_mulVec, mulVec_single_one,
+    mulVec_single_one] at h1
+  exact h1
+
+/-- The non-adaptive program of the schedule with the logical outcomes `sel`, listed in the
+order of their measurement times. (2406.17653 SI Definition *decoding strategy*) -/
+def program (hmono : Monotone fun i => lt.schedule.death (sel i).1) :
+    MidSchedule.MidProgram lt.schedule N where
+  sel := sel
+  death_mono := hmono
+  lay _ := C.lay
+  live _ := lt.isLive
+  causal _ _ _ _ := rfl
+
+variable {sel} in
+open scoped Classical in
+/-- **Zhou et al., arXiv:2406.17653v2, SI Theorem 10 with the staged decoder (SI Definition
+*decoding strategy*), for the Born-rule law of a non-adaptive circuit with mid-circuit logical
+measurements and fresh blocks** (`t = 1`, SI Lemma *transversal* and Lemma *trivial_action*, SI
+Lemma *decoding_graph_degree*). Let `C` be a joint-frame circuit with deterministic detectors
+(`hdet`) on a code of distance `d` for the linearly independent logical representatives `zLog`,
+with checks of row weight `≤ r` and column weight `≤ c` and layers of row and column weight
+`≤ a`, and let `lt` be lifetimes of its blocks. The physical circuit `lt.ops` is `C.ops` without
+the fault locations outside the lifetimes. The logical outcomes `sel`, `N` of them, are listed
+in the order of their measurement times; stage `j` is decoded at the measurement time of outcome
+`j - 1` with the detectors and outputs measured by then, read off the Born-rule record (`recMat`),
+by a minimum-weight decoder of its Born-rule stage problem. Then for reliable parities `W` and
+local stochastic noise of rate `p < (121/144) p₀`, `p₀ = zhouThreshold (max c (a + 1)) (r + a)`,
+the Born-rule law of the committed readout (`none` for an abort) is within
+`(N + 1) · |faults| / (4 e c' r') · (p/p₀)^{d/2}` of the Born-rule law of the ideal readout of the
+fault-free physical circuit, in total variation. No hypothesis on the stage problems remains:
+their distance and degree are those of the sector model of the stage (`stage_isLogical`,
+`stage_H_eq`).
+
+**Scope restriction (non-adaptive circuits, deferred idle measurement, noise model):** the
+circuit is fixed (no feed-forward); the transversal measurement of a block is performed at the
+end of the circuit, the block being idle and noiseless after its measurement time, and a fresh
+block is prepared at the start and is idle and noiseless before its first round; single-qubit
+faults between layers, pivot readout errors and ideal syndrome extraction. See
+`docs/paper-gaps/zhou_aft_adaptivity.tex` and `docs/paper-gaps/zhou_aft_frame_model.tex`. -/
+theorem tvDist_commit_born_le (hmono : Monotone fun i => lt.schedule.death (sel i).1) {r₀ : ℕ}
+    (W : Fin r₀ → Fin N → F2) (hW : ∀ i, W i ᵥ* (lt.model L hdet sel).frameLogical = 0)
+    {d r c a : ℕ} (hd : 0 < d) (ha : 1 ≤ a) (hrow : C.H.RowWeightLe r)
+    (hcol : C.H.ColWeightLe c) (hlr : ∀ n, (C.lay n).RowWeightLe a)
+    (hlc : ∀ n, (C.lay n).ColWeightLe a)
+    (hdist : ∀ x : ι → F2, C.H *ᵥ x = 0 → ∀ ℓ, C.zLog ℓ ⬝ᵥ x ≠ 0 → d ≤ hammingNorm x)
+    (hind : LinearIndependent F2 fun ℓ => C.zLog ℓ)
+    (dec : ∀ j, Decoder (lt.stage L hdet sel ((lt.program sel hmono).horizon j)).problem)
+    (hdec : ∀ j ≤ N, (dec j).IsMinWeight) {w : Finset C.Mech → ℝ} {p : ℝ}
+    (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p)
+    (hp : p < (121 / 144 : ℝ) * zhouThreshold (max c (a + 1)) (r + a)) :
+    tvDist
+        (FOp.bornPushLaw (LOp.circ lt.ops) (LOp.zeroStab (Fin B × ι)) w F2.indicator fun v =>
+          committedReadout (lt.model L hdet sel).frameLogical W fun j =>
+            (lt.stage L hdet sel ((lt.program sel hmono).horizon j)).decodedOut
+              (dec j).decode (lt.recMat *ᵥ v))
+        (FOp.bornPushLaw (LOp.circ lt.ops) (LOp.zeroStab (Fin B × ι)) w (fun _ => 0) fun v =>
+          idealReadout W ((lt.outMat sel C.T * lt.recMat) *ᵥ v)) ≤
+      (N + 1) * ((Fintype.card C.Mech : ℝ) /
+          (4 * Real.exp 1 * ((max c (a + 1) : ℕ) : ℝ) * ((r + a : ℕ) : ℝ)) *
+        (p / zhouThreshold (max c (a + 1)) (r + a)) ^ ((d : ℝ) / 2)) := by
+  have hout : ∀ j ≤ N, ∀ z, AgreeBelow j
+      (lt.outMat sel ((lt.program sel hmono).horizon j) *ᵥ (lt.recMat *ᵥ z))
+      ((lt.outMat sel C.T * lt.recMat) *ᵥ z) := fun j hj z i hi => by
+    rw [← mulVec_mulVec, lt.outMat_mulVec, lt.outMat_mulVec]
+    exact lt.outLinAt_of_le _ ((lt.program sel hmono).death_le_horizon hj i hi)
+  have h := L.tvDist_commit_born_le_zhou (lt.detMat C.T * lt.recMat) (lt.detFull_ok hdet)
+    (lt.outMat sel C.T * lt.recMat) W hW (fun _ => lt.recMat)
+    (fun j => lt.detMat ((lt.program sel hmono).horizon j))
+    (fun j => lt.detMat_mulVec_eq_zero hdet _)
+    (fun j => lt.outMat sel ((lt.program sel hmono).horizon j)) hout
+    (t := 1) (c := max c (a + 1)) (r := r + a) (le_max_of_le_right (by omega)) (by omega) hd
+    one_pos
+    (fun j _ f hf => MidSchedule.dist_spread_at lt.isLive _ hdist hind f
+      (RecordModel.isLogical_of_selectOut _ sel (lt.stage_isLogical L hdet sel _ f hf)))
+    (fun j _ μ => by
+      have h := (lt.stage L hdet sel ((lt.program sel hmono).horizon j)).problem.degree_adjGraph_le
+        (r := r + 1 + a) (c := max c (a + 1)) (fun k => ?_) (fun i => ?_) μ
+      · refine le_trans ?_ (show (r + a) * max c (a + 1) ≤ 48 * max c (a + 1) * (r + a) by
+          nlinarith [Nat.zero_le ((r + a) * max c (a + 1))])
+        rw [show r + a = r + 1 + a - 1 by omega]
+        convert h
+      · rw [lt.stage_H_eq]
+        exact MidSchedule.hammingNorm_row_le_at lt.isLive _ ha hrow hlr k
+      · rw [lt.stage_H_eq]
+        exact MidSchedule.hammingNorm_col_le_at lt.isLive _ ha hcol hlc i)
+    dec hdec hw hp0 hp
+  rw [show ((d + 1 - 1) / 1 : ℕ) = d by simp] at h
+  exact h
+
 end Lifetimes
 
 end JointCircuit

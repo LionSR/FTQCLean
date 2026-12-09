@@ -195,8 +195,31 @@ constant $\binom{(m+1)A}{t+1}$ (\path{FTQCLean/FT/Tower/Post/SelectEC.lean}); an
 charged to one location, the next location on the block of the error correction, which is bad.
 The scope restrictions of the selection semantics above apply unchanged. For $[[17,1,5]]$,
 \leanid{D5.certificatePE} and \leanid{D5.levelReducesE} (\path{FTQCLean/FT/Tower/D5/CertificateE.lean})
-replace the second hypothesis by its postselected form; the wide checks remain a hypothesis, and
-no error-correction fragment is written down, so $A$ is still not a number.
+replace the second hypothesis by its postselected form.
+
+\paragraph{The error-correction fragment.} The fragment \leanid{D5.ecFrag}
+(\path{FTQCLean/FT/Tower/D5/ECFrag.lean}) is Steane error correction with verified ancillas:
+the two verified preparations, then, for each of the $17$ data qubits, a \textsc{cnot} from the
+$|\bar 0\rangle$ ancilla to the data qubit, an $X$ measurement of that ancilla qubit, a
+\textsc{cnot} from the data qubit to the $|\bar +\rangle$ ancilla and a $Z$ measurement; the
+correction decodes the face syndromes of the two strings of outcomes. Its selected locations are
+those of the two preparations, and a branch is accepted when both verifications pass. Every
+accepted branch with at most two faults has the output of a branch of Steane error correction
+whose ancillas are accepted branches of the verified preparations, with at most as many faults
+(\leanid{D5.out_simFaults}, \leanid{D5.count_simFaults_le}); the preparations satisfy the
+postselected conditions at $t = 2$ by the kernel checks above, so Gottesman's Theorem~12.5 gives
+the postselected fault tolerance of error correction (\leanid{D5.ec_isFTEC},
+\path{FTQCLean/FT/Tower/D5/ECFT.lean}). Hence $A = 2737$ (\leanid{D5.exRecBound_ecFrag}), and with
+three attempts one level maps the rate $q$ to $\binom{8211}{3} q^3 = 92231275465\, q^3$, which is
+below $q$ for $0 < q \le 1/350000$ (\leanid{D5.levelReducesEC_three},
+\leanid{D5.oneLevelRate_lt}, \path{FTQCLean/FT/Tower/D5/CertificateEC.lean}).
+
+\paragraph{Remaining hypothesis.} \leanid{D5.levelReducesEC} keeps one hypothesis, the wide
+checks \leanid{CSS.ChecksCoreW} of the data with this fragment: well-formedness of the three
+fragments, the rules read through syndromes, and the wide tableau checks of the gate fragments
+and of error correction on $153$ qubits. These are finite statements; they are not decided.
+Elimination: construct the numbering of the fragments and run the wide checks by kernel
+computation.
 
 \section*{Sources}
 P.~Aliferis, D.~Gottesman, J.~Preskill, \emph{Quantum accuracy threshold for concatenated

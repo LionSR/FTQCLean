@@ -207,10 +207,16 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   `pauliModel C` at rate `C((m + 1) exRecBound, t + 1) q ^ (t + 1)`
   (`CertificatePE.levelReduces_selModelE`). For `[[17, 1, 5]]`, `D5/CertificateE.lean`
   (`D5.certificatePE`, `D5.levelReducesE`) takes the wide checks and the postselected fault
-  tolerance of the error-correction fragment as hypotheses.
+  tolerance of the error-correction fragment as hypotheses. The concrete error-correction
+  fragment `D5.ecFrag` (Steane error correction with the two verified preparations embedded,
+  `D5/ECFrag.lean`, `D5/ECSim.lean`) has postselected fault tolerance by simulation to
+  `PauliFrame.steaneEC` (`D5.ec_isFTEC`, `D5/ECFT.lean`); `D5/CertificateEC.lean` computes
+  `exRecBound = 2737` and gives `D5.levelReducesEC` with the wide checks `core` as the only
+  hypothesis (rate `92231275465 q ^ 3` with three attempts, below `q` for
+  `0 < q ≤ 1 / 350000`).
 * The CSS-family constructor: `FT/Tower/CSS/` (`CSS.Data`, `CSS.gadgets`, `CSS.Checks`,
   `CSS.certificate`; for `t` errors `CSS.ChecksT` and `CSS.certificateT` in
-  `CSS/CertificateT.lean`, sharing the `t`-independent checks `CSS.ChecksCore`). Status: done for self-dual CSS codes and `t = 1`. Wide fragments (any number of qubits): `CSS.WNumbering`, `CSS.ChecksCoreW`, `CSS.ChecksTW`, `CSS.certificateTW` (`CSS/NumCertW.lean`, `CSS/CertificateW.lean`), the same checks with searches that have no 64-qubit bound. Steane error correction with the code's own preparation gadgets is FTEC at `t` once the preparations have PPP and PCP at `t` (`CSS.ChecksT.steaneEC_isFTEC`, `CSS.ChecksTW.steaneEC_isFTEC` in `D5/SteaneEC.lean`, from `PauliFrame.steaneEC_isFTEC`). For `t = 2`, the code-level fields for the `[[17, 1, 5]]` color code (`dist`, the decoder fields, `IsWordDecoder`) are in `FT/Tower/D5/`, with the generic check-and-correct transfer lemmas for ancilla verification in decoding form (`D5/Verification.lean`); the postselected preparations are done (`D5/PostCheck.lean`), the error-correction fragment and the wide checks are open (AGP coverage, unit 15). Proved once
+  `CSS/CertificateT.lean`, sharing the `t`-independent checks `CSS.ChecksCore`). Status: done for self-dual CSS codes and `t = 1`. Wide fragments (any number of qubits): `CSS.WNumbering`, `CSS.ChecksCoreW`, `CSS.ChecksTW`, `CSS.certificateTW` (`CSS/NumCertW.lean`, `CSS/CertificateW.lean`), the same checks with searches that have no 64-qubit bound. Steane error correction with the code's own preparation gadgets is FTEC at `t` once the preparations have PPP and PCP at `t` (`CSS.ChecksT.steaneEC_isFTEC`, `CSS.ChecksTW.steaneEC_isFTEC` in `D5/SteaneEC.lean`, from `PauliFrame.steaneEC_isFTEC`). For `t = 2`, the code-level fields for the `[[17, 1, 5]]` color code (`dist`, the decoder fields, `IsWordDecoder`) are in `FT/Tower/D5/`, with the generic check-and-correct transfer lemmas for ancilla verification in decoding form (`D5/Verification.lean`); the postselected preparations are done (`D5/PostCheck.lean`), the error-correction fragment and its postselected fault tolerance are done (`D5/ECFT.lean`), the wide checks are open (AGP coverage, unit 15). Proved once
   (`CSS/Gadgets.lean`, `CSS/Logical.lean`, `CSS/Certificate.lean`): the transversal gate and
   measurement fields of the certificate (`gate_transversal`, `gate_track`, `gate_action`,
   `w_V`, `w_dual`, `meas_read`, `meas_flip`, `part_le`, `dec_V`, `dec_dual`, `meas_single`),
