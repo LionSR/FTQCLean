@@ -44,8 +44,10 @@ measurement is the last step of Alg. `alg:HGP_grid_PPMs` (`hat_measure_gridAncil
 
 **Scope restriction (mask step):** the GPPM readout takes as a hypothesis that the ancilla state
 is stabilized by `∑_{b ∈ F s} Z̄'_{t,b}`, which is what step 4 of Alg. `alg:HGP_grid_PPMs` (the
-vertical `X`-PPMs with the mask code) prepares. That preparation, the fault tolerance of the
-gadget and the individual transversal measurement of every ancilla qubit are not formalized; see
+vertical `X`-PPMs with the mask code) prepares. The hypothesis is discharged at the level of
+stabilizer classes, together with the joint transversal readout, in
+`FTQCLean/Stabilizer/HGPGridPPMReadout.lean`; the mask code with its vertical gadgets and the
+fault tolerance of the gadget are not formalized; see
 `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`.
 -/
 

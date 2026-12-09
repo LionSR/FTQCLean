@@ -21,8 +21,18 @@ the transversal `Z` or `X` measurement of every block.
 
 * `AFT.CNOTCircuit.lflip_ops`: the record flips of a fault configuration, read through the labels,
   are those of the two sector circuits (`AFT.CNOTCircuit.xSector`, `AFT.CNOTCircuit.zSector`).
-* `AFT.CNOTCircuit.hdet`: the detectors of the two sectors are deterministic parities of the
-  Born-rule records.
+* `AFT.CNOTCircuit.lflip_frame`: the frame configurations of the sectors are record flips of
+  `Z`-type stabilizers of the input `|0…0⟩`.
+* For a Born-rule outcome law of the circuit with deterministic detectors
+  (`AFT.CNOTCircuit.DetOK`, proved in `FT/AFTCNOTDet.lean`), the decoding problem of its record
+  model is block diagonal with the decoding problems of the two sectors
+  (`AFT.CNOTCircuit.col_inl`, `AFT.CNOTCircuit.col_inr`); a logical fault configuration is logical
+  in one sector (`AFT.CNOTCircuit.isLogical_sector`), whence the transversal distance property
+  (`AFT.CNOTCircuit.dist_spread`) and the degree bound (`AFT.CNOTCircuit.degree_le`).
+
+The physical record is not distributed as the record of the sector model: the final outcomes of a
+block are random in a coset and the physical frame has more variables. The identification is at the
+level of detectors, outputs and frame logicals, which is what the decoding bound uses.
 -/
 
 open Matrix Pauli Finset

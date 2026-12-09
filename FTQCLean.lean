@@ -222,6 +222,7 @@ import FTQCLean.Crypto.SecretSharing
 import FTQCLean.Crypto.VerifiableSharing
 import FTQCLean.FT.AFT
 import FTQCLean.FT.AFTCNOTBorn
+import FTQCLean.FT.AFTCNOTBornTV
 import FTQCLean.FT.AFTCNOTDet
 import FTQCLean.FT.AFTCNOTLayer
 import FTQCLean.FT.AFTCircuit
@@ -950,6 +951,7 @@ import FTQCLean.Stabilizer.BPT.Correctable
 import FTQCLean.Stabilizer.BPT.Lattice
 import FTQCLean.Stabilizer.BPT.LatticeD
 import FTQCLean.Stabilizer.BPT.LatticeDTradeoff
+import FTQCLean.Stabilizer.BPT.TopologicalGates
 import FTQCLean.Stabilizer.BPT.Tradeoff
 import FTQCLean.Stabilizer.BaconShorExtraction
 import FTQCLean.Stabilizer.BalancedKunneth

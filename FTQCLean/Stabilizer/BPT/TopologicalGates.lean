@@ -53,6 +53,9 @@ namespace Pauli
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
+/-- The entries of a Pauli conjugate `P O P†`: `(P O P†)_{ts} = (-1)^{z·(t+s)} O_{t+x, s+x}` for
+`P = i^k X^x Z^z` (the support-preserving step of the causality argument of Bravyi–König,
+arXiv:1206.1609, proof of Theorem 1). -/
 theorem toMatrix_mul_mul_conjTranspose_apply (P : Pauli V) (O : Matrix (V → F2) (V → F2) ℂ)
     (t s : V → F2) :
     (toMatrix P * O * (toMatrix P)ᴴ) t s =
@@ -86,6 +89,8 @@ theorem toMatrix_mul_mul_conjTranspose_apply (P : Pauli V) (O : Matrix (V → F2
   · simp
 
 
+/-- Conjugation by a Pauli matrix preserves the support of every operator (Bravyi–König,
+arXiv:1206.1609, proof of Theorem 1: "`P` is a product of single-qubit Pauli operators"). -/
 theorem isSupportedOn_toMatrix_conj (P : Pauli V) {O : Matrix (V → F2) (V → F2) ℂ}
     {S : Finset V} (hO : ManyBody.IsSupportedOn (X := fun _ : V => F2) O S) :
     ManyBody.IsSupportedOn (X := fun _ : V => F2) (toMatrix P * O * (toMatrix P)ᴴ) S := by
@@ -112,11 +117,14 @@ section Algebra
 variable {H : Type*} [Fintype H] [DecidableEq H] {κ : Type*} [Fintype κ] [DecidableEq κ]
 
 /-- The physical operator `A` implements the logical operator `a` from the code with encoding
-isometry `J` to the code with encoding isometry `J'`: `A J = J' a` and `A† J' = J a†`. -/
+isometry `J` to the code with encoding isometry `J'`: `A J = J' a` and `A† J' = J a†`.
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 def Intertwines (A : Matrix H H ℂ) (a : Matrix (κ → F2) (κ → F2) ℂ)
     (J J' : Matrix H (κ → F2) ℂ) : Prop :=
   A * J = J' * a ∧ Aᴴ * J' = J * aᴴ
 
+/-- Products of implementing operators implement products of logical operators
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 omit [DecidableEq H] in
 theorem Intertwines.mul {A B : Matrix H H ℂ} {a b : Matrix (κ → F2) (κ → F2) ℂ}
     {J J' J'' : Matrix H (κ → F2) ℂ} (hA : Intertwines A a J' J'') (hB : Intertwines B b J J') :
@@ -126,6 +134,8 @@ theorem Intertwines.mul {A B : Matrix H H ℂ} {a b : Matrix (κ → F2) (κ →
   · rw [conjTranspose_mul, conjTranspose_mul, Matrix.mul_assoc, hA.2, ← Matrix.mul_assoc,
       hB.2, Matrix.mul_assoc]
 
+/-- Adjoints of implementing operators implement adjoints of logical operators
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 omit [DecidableEq H] in
 theorem Intertwines.conjTranspose {A : Matrix H H ℂ} {a : Matrix (κ → F2) (κ → F2) ℂ}
     {J J' : Matrix H (κ → F2) ℂ} (hA : Intertwines A a J J') : Intertwines Aᴴ aᴴ J' J := by
@@ -133,12 +143,15 @@ theorem Intertwines.conjTranspose {A : Matrix H H ℂ} {a : Matrix (κ → F2) (
   rw [conjTranspose_conjTranspose, conjTranspose_conjTranspose]
   exact hA.1
 
+/-- The compression `J† A J` of an operator implementing `a` on a code is `a`: the identity
+`J₂† K J₂ = K̄` of Bravyi–König, arXiv:1206.1609, proof of Theorem 1. -/
 omit [DecidableEq H] in
 theorem Intertwines.compress {A : Matrix H H ℂ} {a : Matrix (κ → F2) (κ → F2) ℂ}
     {J : Matrix H (κ → F2) ℂ} (hJ : Jᴴ * J = 1) (hA : Intertwines A a J J) : Jᴴ * A * J = a := by
   rw [Matrix.mul_assoc, hA.1, ← Matrix.mul_assoc, hJ, Matrix.one_mul]
 
-/-- For unitary `A` and `a`, `A J = J' a` already implies `A† J' = J a†`. -/
+/-- For unitary `A` and `a`, `A J = J' a` already implies `A† J' = J a†`.
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem intertwines_of_mul_eq {A : Matrix H H ℂ} {a : Matrix (κ → F2) (κ → F2) ℂ}
     {J J' : Matrix H (κ → F2) ℂ} (hA : A ∈ unitaryGroup H ℂ)
     (ha : a ∈ unitaryGroup (κ → F2) ℂ) (h : A * J = J' * a) : Intertwines A a J J' := by
@@ -152,7 +165,8 @@ theorem intertwines_of_mul_eq {A : Matrix H H ℂ} {a : Matrix (κ → F2) (κ �
     _ = J * aᴴ := by rw [← h, ← Matrix.mul_assoc, h2, Matrix.one_mul]
 
 /-- A morphism `U Π₁ U† = Π₂` between two codes implements the logical operator
-`Û = J₂† U J₁`. -/
+`Û = J₂† U J₁`.
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem intertwines_morphism {J₁ J₂ : Matrix H (κ → F2) ℂ} (hJ₁ : J₁ᴴ * J₁ = 1)
     (hJ₂ : J₂ᴴ * J₂ = 1) {U : Matrix H H ℂ} (hU : U ∈ unitaryGroup H ℂ)
     (hmor : U * (J₁ * J₁ᴴ) * Uᴴ = J₂ * J₂ᴴ) : Intertwines U (J₂ᴴ * U * J₁) J₁ J₂ := by
@@ -171,7 +185,8 @@ theorem intertwines_morphism {J₁ J₂ : Matrix H (κ → F2) ℂ} (hJ₁ : J�
           simp only [Matrix.mul_assoc]; rw [← Matrix.mul_assoc Uᴴ U, h2, Matrix.one_mul]
     simp only [Matrix.mul_assoc]
 
-/-- The logical operator `J₂† U J₁` of a unitary morphism between two codes is unitary. -/
+/-- The logical operator `J₂† U J₁` of a unitary morphism between two codes is unitary.
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem logical_mem_unitaryGroup {J₁ J₂ : Matrix H (κ → F2) ℂ} (hJ₁ : J₁ᴴ * J₁ = 1)
     (hJ₂ : J₂ᴴ * J₂ = 1) {U : Matrix H H ℂ} (hU : U ∈ unitaryGroup H ℂ)
     (hmor : U * (J₁ * J₁ᴴ) * Uᴴ = J₂ * J₂ᴴ) : J₂ᴴ * U * J₁ ∈ unitaryGroup (κ → F2) ℂ := by
@@ -184,14 +199,16 @@ theorem logical_mem_unitaryGroup {J₁ J₂ : Matrix H (κ → F2) ℂ} (hJ₁ :
     _ = 1 := by rw [← hI.1, ← Matrix.mul_assoc Uᴴ, h2, Matrix.one_mul, hJ₁]
 
 /-- The logical nested group commutator `[[[L, Q₁], Q₂], …]` with Pauli operators, in the
-convention `[L, Q] = L Q L⁻¹ Q⁻¹` of `Clifford.mem_hierarchy_succ_iff_commutator`. -/
+convention `[L, Q] = L Q L⁻¹ Q⁻¹` of `Clifford.mem_hierarchy_succ_iff_commutator`.
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 noncomputable def nestedComm :
     Matrix.unitaryGroup (κ → F2) ℂ → List (Pauli κ) → Matrix.unitaryGroup (κ → F2) ℂ
   | L, [] => L
   | L, q :: qs => nestedComm (L * toUnitary q * L⁻¹ * (toUnitary q)⁻¹) qs
 
 /-- A logical unitary lies in the level `D` of the Clifford hierarchy iff all its nested
-commutators with `D` Pauli operators are phases. -/
+commutators with `D` Pauli operators are phases.
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem mem_hierarchy_iff_nestedComm (D : ℕ) (L : Matrix.unitaryGroup (κ → F2) ℂ) :
     L ∈ hierarchy κ D ↔ ∀ qs : List (Pauli κ), qs.length = D → nestedComm L qs ∈ hierarchy κ 0 := by
   induction D generalizing L with
@@ -206,12 +223,15 @@ theorem mem_hierarchy_iff_nestedComm (D : ℕ) (L : Matrix.unitaryGroup (κ → 
     | cons q qs => exact (ih _).1 (h q) qs (by simpa using hqs)
 
 /-- The physical nested commutator `[[N, P_j], P_{j+1}], …]` with representatives `rep i q` of
-the Pauli operators `q`, the `i`-th commutator using `rep i`. -/
+the Pauli operators `q`, the `i`-th commutator using `rep i`.
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 def physNested (rep : ℕ → Pauli κ → Matrix H H ℂ) : ℕ → Matrix H H ℂ → List (Pauli κ) →
     Matrix H H ℂ
   | _, N, [] => N
   | j, N, q :: qs => physNested rep (j + 1) (N * rep j q * Nᴴ * (rep j q)ᴴ) qs
 
+/-- The physical nested commutator with Pauli representatives implements the logical nested
+commutator (Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 omit [DecidableEq H] in
 theorem intertwines_physNested {J : Matrix H (κ → F2) ℂ} (rep : ℕ → Pauli κ → Matrix H H ℂ)
     (qs : List (Pauli κ)) (j : ℕ) (N : Matrix H H ℂ) (L : Matrix.unitaryGroup (κ → F2) ℂ)
@@ -277,12 +297,14 @@ open ManyBody
 variable {V : Type*} [Fintype V] [DecidableEq V] {κ : Type*} [Fintype κ] [DecidableEq κ]
 
 /-- Support of an operator on the qubits `V` in the region `S`: it acts as the identity outside
-`S` (`ManyBody.IsSupportedOn` for the qubit system). -/
+`S` (`ManyBody.IsSupportedOn` for the qubit system).
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 abbrev IsQubitSupportedOn (O : Matrix (V → F2) (V → F2) ℂ) (S : Finset V) : Prop :=
   IsSupportedOn (X := fun _ : V => F2) O S
 
 /-- Conjugation by `W` sends every operator supported on `S` to an operator supported on
-`f S`. -/
+`f S`.
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 def IsSpreadBy (W : Matrix (V → F2) (V → F2) ℂ) (f : Finset V → Finset V) : Prop :=
   ∀ (O : Matrix (V → F2) (V → F2) ℂ) (S : Finset V), IsQubitSupportedOn O S →
     IsQubitSupportedOn (W * O * Wᴴ) (f S)
@@ -294,6 +316,7 @@ on the graph neighbourhood `N_ρ(S)`. -/
 def IsLocalityPreserving (G : SimpleGraph V) (W : Matrix (V → F2) (V → F2) ℂ) (ρ : ℕ) : Prop :=
   IsSpreadBy W (fun S => graphNeighborhood G S ρ) ∧ IsSpreadBy Wᴴ (fun S => graphNeighborhood G S ρ)
 
+/-- Spreads of conjugations compose (Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem IsSpreadBy.mul {W W' : Matrix (V → F2) (V → F2) ℂ} {f g : Finset V → Finset V}
     (hW : IsSpreadBy W f) (hW' : IsSpreadBy W' g) : IsSpreadBy (W * W') (fun S => f (g S)) := by
   intro O S hO
@@ -301,20 +324,24 @@ theorem IsSpreadBy.mul {W W' : Matrix (V → F2) (V → F2) ℂ} {f g : Finset V
   rwa [conjTranspose_mul, show W * W' * O * (W'ᴴ * Wᴴ) = W * (W' * O * W'ᴴ) * Wᴴ by
     simp only [Matrix.mul_assoc]]
 
+/-- A spread can be enlarged (Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem IsSpreadBy.mono {W : Matrix (V → F2) (V → F2) ℂ} {f g : Finset V → Finset V}
     (hW : IsSpreadBy W f) (h : ∀ S, f S ⊆ g S) : IsSpreadBy W g :=
   fun O S hO => (hW O S hO).mono (h S)
 
-/-- Conjugation by a Pauli matrix preserves supports. -/
+/-- Conjugation by a Pauli matrix preserves supports.
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem isSpreadBy_toMatrix (P : Pauli V) : IsSpreadBy (toMatrix P) fun S => S :=
   fun _ _ hO => isSupportedOn_toMatrix_conj P hO
 
+/-- Conjugation by the adjoint of a Pauli matrix preserves supports (Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem isSpreadBy_conjTranspose_toMatrix (P : Pauli V) :
     IsSpreadBy (toMatrix P)ᴴ fun S => S := by
   rw [conjTranspose_toMatrix]; exact isSpreadBy_toMatrix _
 
 variable {G : SimpleGraph V}
 
+/-- Radii of locality add under products (Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem IsSpreadBy.mul_nbhd {W W' : Matrix (V → F2) (V → F2) ℂ} {m m' : ℕ}
     (hW : IsSpreadBy W fun S => graphNeighborhood G S m)
     (hW' : IsSpreadBy W' fun S => graphNeighborhood G S m') :
@@ -322,7 +349,8 @@ theorem IsSpreadBy.mul_nbhd {W W' : Matrix (V → F2) (V → F2) ℂ} {m m' : �
   (hW.mul hW').mono fun _ => graphNeighborhood_graphNeighborhood_subset
 
 /-- The operator `A P B P'†` with Pauli matrices `P`, `P'` is locality preserving with radius
-`m + m'` when `A` and `B` are, with radii `m` and `m'`. -/
+`m + m'` when `A` and `B` are, with radii `m` and `m'`.
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem IsLocalityPreserving.mul_pauli {A B : Matrix (V → F2) (V → F2) ℂ} {m m' : ℕ}
     (hA : IsLocalityPreserving G A m) (hB : IsLocalityPreserving G B m') (p p' : Pauli V) :
     IsLocalityPreserving G (A * toMatrix p * B * (toMatrix p')ᴴ) (m + m') := by
@@ -339,12 +367,15 @@ theorem IsLocalityPreserving.mul_pauli {A B : Matrix (V → F2) (V → F2) ℂ} 
     simp only [Matrix.mul_assoc] at this ⊢
     exact this.mono fun S => graphNeighborhood_mono G S (by omega)
 
+/-- The adjoint of a locality-preserving unitary is locality preserving with the same radius
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem IsLocalityPreserving.conjTranspose {W : Matrix (V → F2) (V → F2) ℂ} {m : ℕ}
     (h : IsLocalityPreserving G W m) : IsLocalityPreserving G Wᴴ m := by
   refine ⟨h.2, ?_⟩
   rw [conjTranspose_conjTranspose]; exact h.1
 
-/-- The commutator `N P N† P†` with a Pauli matrix stays supported where `N` is. -/
+/-- The commutator `N P N† P†` with a Pauli matrix stays supported where `N` is.
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem isQubitSupportedOn_comm_left {N : Matrix (V → F2) (V → F2) ℂ} {S : Finset V}
     (hN : IsQubitSupportedOn N S) (p : Pauli V) :
     IsQubitSupportedOn (N * toMatrix p * Nᴴ * (toMatrix p)ᴴ) S := by
@@ -360,7 +391,8 @@ theorem isQubitSupportedOn_comm_right {N : Matrix (V → F2) (V → F2) ℂ} {m 
     IsQubitSupportedOn (N * toMatrix p * Nᴴ * (toMatrix p)ᴴ) (graphNeighborhood G T m) :=
   (hN _ _ hp).mul (hp.conjTranspose.mono subset_graphNeighborhood)
 
-/-- A site of `N_m(Λᶜ_m)` lies outside `Λ`, where `Λᶜ_m` is the complement of `N_m(Λ)`. -/
+/-- A site of `N_m(Λᶜ_m)` lies outside `Λ`, where `Λᶜ_m` is the complement of `N_m(Λ)`.
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem graphNeighborhood_compl_subset (Λ : Finset V) (m : ℕ) :
     graphNeighborhood G (Finset.univ \ graphNeighborhood G Λ m) m ⊆ Finset.univ \ Λ := by
   intro y hy
@@ -372,7 +404,8 @@ theorem graphNeighborhood_compl_subset (Λ : Finset V) (m : ℕ) :
 omit [Fintype κ] [DecidableEq κ] in
 /-- **Propagation of the avoided regions.** If `N` is locality preserving with radius `m`, and
 either `N` acts trivially on `Λ` or some later Pauli representative `rep (j + i) q` acts
-trivially on `N_{2^i m}(Λ)`, then the nested commutator acts trivially on `Λ`. -/
+trivially on `N_{2^i m}(Λ)`, then the nested commutator acts trivially on `Λ`.
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem physNested_avoid (rep : ℕ → Pauli κ → Pauli V) (Λ : Finset V)
     (qs : List (Pauli κ)) (j m : ℕ) (N : Matrix (V → F2) (V → F2) ℂ)
     (hN : IsLocalityPreserving G N m)
@@ -401,7 +434,8 @@ theorem physNested_avoid (rep : ℕ → Pauli κ → Pauli V) (Λ : Finset V)
           show 2 ^ (i + 1) * m = 2 ^ i * (m + m) by ring] at this
 
 /-- A gate `W` (a unitary supported on `T`) conjugates an operator supported on `S` into one
-supported on `S` when `T` and `S` are disjoint, and on `S ∪ T` in general. -/
+supported on `S` when `T` and `S` are disjoint, and on `S ∪ T` in general.
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem isQubitSupportedOn_gate_conj {W O : Matrix (V → F2) (V → F2) ℂ} {T A : Finset V}
     (hW : W ∈ unitaryGroup (V → F2) ℂ) (hWT : IsQubitSupportedOn W T)
     (hO : IsQubitSupportedOn O A) :
@@ -424,6 +458,8 @@ def IsLayer (G : SimpleGraph V) (r : ℕ) (l : List (Finset V × Matrix (V → F
   l.Pairwise (fun a b => Disjoint a.1 b.1) ∧ ∀ g ∈ l, g.2 ∈ unitaryGroup (V → F2) ℂ ∧
     IsQubitSupportedOn g.2 g.1 ∧ ∀ x ∈ g.1, ∀ y ∈ g.1, G.edist x y ≤ r
 
+/-- The adjoint gates of a layer, in reverse order, form a layer of the same range
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem isLayer_reverse_conjTranspose {r : ℕ} {l : List (Finset V × Matrix (V → F2) (V → F2) ℂ)}
     (hl : IsLayer G r l) : IsLayer G r ((l.map fun g => (g.1, g.2ᴴ)).reverse) := by
   refine ⟨?_, fun g hg => ?_⟩
@@ -435,7 +471,8 @@ theorem isLayer_reverse_conjTranspose {r : ℕ} {l : List (Finset V × Matrix (V
     rw [← star_eq_conjTranspose]; exact Unitary.star_mem h1
 
 /-- The operator of a layer conjugates an operator supported on `S` into one supported on
-`N_r(S)`, within `S` and the supports of the gates. -/
+`N_r(S)`, within `S` and the supports of the gates.
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem layer_conj_aux {r : ℕ} (l : List (Finset V × Matrix (V → F2) (V → F2) ℂ))
     (hl : IsLayer G r l) (O : Matrix (V → F2) (V → F2) ℂ) (S : Finset V)
     (hO : IsQubitSupportedOn O S) :
@@ -475,7 +512,8 @@ theorem layer_conj_aux {r : ℕ} (l : List (Finset V × Matrix (V → F2) (V →
           · exact (hAS v hv).imp id fun ⟨g', hg', h⟩ => ⟨g', List.mem_cons_of_mem _ hg', h⟩
           · exact Or.inr ⟨g, List.mem_cons_self, hv⟩
 
-/-- **A layer of gates of range `r` is locality preserving with radius `r`.** -/
+/-- **A layer of gates of range `r` is locality preserving with radius `r`.**
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem IsLayer.isLocalityPreserving {r : ℕ} {l : List (Finset V × Matrix (V → F2) (V → F2) ℂ)}
     (hl : IsLayer G r l) : IsLocalityPreserving G (l.map Prod.snd).prod r := by
   refine ⟨fun O S hO => ?_, fun O S hO => ?_⟩
@@ -510,7 +548,8 @@ theorem isLocalityPreserving_circuit {r : ℕ}
       exact this.mono fun S => graphNeighborhood_mono G S (by rw [add_mul]; omega)
 
 /-- An operator acting trivially on each of the regions `Λ 0, …, Λ (D-1)` acts trivially on
-their union. -/
+their union.
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem isQubitSupportedOn_compl_biUnion {O : Matrix (V → F2) (V → F2) ℂ} (Λ : ℕ → Finset V)
     (D : ℕ) (h : ∀ j < D, IsQubitSupportedOn O (Finset.univ \ Λ j)) :
     IsQubitSupportedOn O (Finset.univ \ (Finset.range D).biUnion Λ) := by
@@ -601,7 +640,8 @@ section Corollary1Bound
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 
-/-- A phase multiple of an element of a level of the Clifford hierarchy lies in that level. -/
+/-- A phase multiple of an element of a level of the Clifford hierarchy lies in that level.
+(Bravyi–König, arXiv:1206.1609, proof of Corollary 1). -/
 theorem mem_hierarchy_of_mem_phaseClass {D : ℕ} {U V : Matrix.unitaryGroup (κ → F2) ℂ}
     (hV : V ∈ hierarchy κ D) (hU : U ∈ phaseClass V) : U ∈ hierarchy κ D := by
   obtain ⟨c, hc⟩ := hU
@@ -611,16 +651,20 @@ theorem mem_hierarchy_of_mem_phaseClass {D : ℕ} {U V : Matrix.unitaryGroup (κ
     rw [hc, Matrix.smul_mul, Unitary.mul_star_self_of_mem V.2]
   simpa using mul_mem_hierarchy_of_mem_zero_left hS hV
 
-/-- The phase classes of the products of between `1` and `n` elements of `𝒢`. -/
+/-- The phase classes of the products of between `1` and `n` elements of `𝒢`.
+(Bravyi–König, arXiv:1206.1609, proof of Corollary 1). -/
 def prodClasses (𝒢 : Set (Matrix.unitaryGroup (κ → F2) ℂ)) (n : ℕ) :
     Set (Set (Matrix.unitaryGroup (κ → F2) ℂ)) :=
   {X | ∃ w : List (Matrix.unitaryGroup (κ → F2) ℂ), (∀ g ∈ w, g ∈ 𝒢) ∧ 1 ≤ w.length ∧
     w.length ≤ n ∧ X = phaseClass w.prod}
 
+/-- The phase classes of products of at most `n` elements grow with `n` (Bravyi–König,
+arXiv:1206.1609, proof of Corollary 1). -/
 theorem prodClasses_mono (𝒢 : Set (Matrix.unitaryGroup (κ → F2) ℂ)) {m n : ℕ} (h : m ≤ n) :
     prodClasses 𝒢 m ⊆ prodClasses 𝒢 n := fun _ ⟨w, hw, h1, h2, hX⟩ => ⟨w, hw, h1, h2.trans h, hX⟩
 
-/-- Once the phase classes of products stop growing, they stay constant. -/
+/-- Once the phase classes of products stop growing, they stay constant.
+(Bravyi–König, arXiv:1206.1609, proof of Corollary 1). -/
 theorem prodClasses_subset_of_succ_subset (𝒢 : Set (Matrix.unitaryGroup (κ → F2) ℂ)) {n : ℕ}
     (hn : 1 ≤ n) (h : prodClasses 𝒢 (n + 1) ⊆ prodClasses 𝒢 n) :
     ∀ m, prodClasses 𝒢 m ⊆ prodClasses 𝒢 n := by
@@ -704,31 +748,38 @@ open ManyBody
 variable {V : Type*} [Fintype V] [DecidableEq V] {κ : Type*} [Fintype κ] [DecidableEq κ]
   {G : SimpleGraph V}
 
-/-- The operator of a circuit given as a list of layers, each a list of gates with supports. -/
+/-- The operator of a circuit given as a list of layers, each a list of gates with supports.
+(Bravyi–König, arXiv:1206.1609, proof of Corollary 1). -/
 def circuitOp (c : List (List (Finset V × Matrix (V → F2) (V → F2) ℂ))) :
     Matrix (V → F2) (V → F2) ℂ :=
   (c.map fun l => (l.map Prod.snd).prod).prod
 
 /-- The adjoint circuit: the layers in reverse order, each with the adjoint gates in reverse
-order. -/
+order.
+(Bravyi–König, arXiv:1206.1609, proof of Corollary 1). -/
 def circuitAdj (c : List (List (Finset V × Matrix (V → F2) (V → F2) ℂ))) :
     List (List (Finset V × Matrix (V → F2) (V → F2) ℂ)) :=
   (c.map fun l => (l.map fun g => (g.1, g.2ᴴ)).reverse).reverse
 
+/-- The adjoint circuit implements the adjoint operator (Bravyi–König, arXiv:1206.1609,
+proof of Corollary 1). -/
 theorem circuitOp_circuitAdj (c : List (List (Finset V × Matrix (V → F2) (V → F2) ℂ))) :
     circuitOp (circuitAdj c) = (circuitOp c)ᴴ := by
   unfold circuitOp circuitAdj
   rw [conjTranspose_list_prod, List.map_reverse, List.map_map, List.map_map]
   congr 2
-  funext l
+  refine List.map_congr_left fun l _ => ?_
   simp only [Function.comp_apply]
   rw [conjTranspose_list_prod, List.map_reverse, List.map_map, List.map_map]
   rfl
 
+/-- Composing circuits multiplies their operators (Bravyi–König, arXiv:1206.1609, proof of
+Corollary 1). -/
 theorem circuitOp_append (c c' : List (List (Finset V × Matrix (V → F2) (V → F2) ℂ))) :
     circuitOp (c ++ c') = circuitOp c * circuitOp c' := by
   simp [circuitOp]
 
+/-- A circuit of layers of unitary gates is unitary (Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem circuitOp_mem_unitaryGroup {r : ℕ}
     {c : List (List (Finset V × Matrix (V → F2) (V → F2) ℂ))} (hc : ∀ l ∈ c, IsLayer G r l) :
     circuitOp c ∈ unitaryGroup (V → F2) ℂ := by
@@ -747,6 +798,8 @@ def protectedGates (G : SimpleGraph V) (J : Matrix (V → F2) (κ → F2) ℂ) (
     (∀ l ∈ c, IsLayer G r l) ∧ circuitOp c * (J * Jᴴ) * (circuitOp c)ᴴ = J * Jᴴ ∧
     (L : Matrix (κ → F2) (κ → F2) ℂ) = Jᴴ * circuitOp c * J}
 
+/-- Locality preservation with radius `m` implies it with every larger radius
+(Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem isLocalityPreserving_mono {W : Matrix (V → F2) (V → F2) ℂ} {m m' : ℕ}
     (hW : IsLocalityPreserving G W m) (h : m ≤ m') : IsLocalityPreserving G W m' :=
   ⟨hW.1.mono fun S => graphNeighborhood_mono G S h,
@@ -754,8 +807,9 @@ theorem isLocalityPreserving_mono {W : Matrix (V → F2) (V → F2) ℂ} {m m' :
 
 /-- The protected gates are closed under inverses: the adjoint circuit has the same depth and is
 again an automorphism of the code (`docs/paper-gaps/bravyi_koenig_topological_gates.tex`, the
-fact needed for Corollary 1 that the source does not state). -/
-theorem inv_mem_protectedGates {J : Matrix (V → F2) (κ → F2) ℂ} (hJ : Jᴴ * J = 1) {r h : ℕ}
+fact needed for Corollary 1 that the source does not state).
+(Bravyi–König, arXiv:1206.1609, proof of Corollary 1). -/
+theorem inv_mem_protectedGates {J : Matrix (V → F2) (κ → F2) ℂ} {r h : ℕ}
     {L : Matrix.unitaryGroup (κ → F2) ℂ} (hL : L ∈ protectedGates G J r h) :
     L⁻¹ ∈ protectedGates G J r h := by
   obtain ⟨c, hlen, hc, hmor, hLc⟩ := hL
@@ -765,17 +819,21 @@ theorem inv_mem_protectedGates {J : Matrix (V → F2) (κ → F2) ℂ} (hJ : J�
   refine ⟨circuitAdj c, by simpa [circuitAdj] using hlen, fun l hl => ?_, ?_, ?_⟩
   · obtain ⟨l', hl', rfl⟩ := List.mem_map.1 (List.mem_reverse.1 hl)
     exact isLayer_reverse_conjTranspose (hc l' hl')
-  · rw [circuitOp_circuitAdj, conjTranspose_conjTranspose, ← hmor]
-    simp only [Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc (circuitOp c)ᴴ (circuitOp c), h2, Matrix.one_mul, h2,
-      Matrix.mul_one]
+  · rw [circuitOp_circuitAdj, conjTranspose_conjTranspose]
+    calc (circuitOp c)ᴴ * (J * Jᴴ) * circuitOp c
+        = (circuitOp c)ᴴ * (circuitOp c * (J * Jᴴ) * (circuitOp c)ᴴ) * circuitOp c := by
+          rw [hmor]
+      _ = ((circuitOp c)ᴴ * circuitOp c) * (J * Jᴴ) * ((circuitOp c)ᴴ * circuitOp c) := by
+          simp only [Matrix.mul_assoc]
+      _ = J * Jᴴ := by rw [h2, Matrix.one_mul, Matrix.mul_one]
   · rw [circuitOp_circuitAdj]
     change star (L : Matrix (κ → F2) (κ → F2) ℂ) = _
     rw [hLc, star_eq_conjTranspose]
     simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
 
 /-- A product of protected gates of depths at most `h` is a protected gate of depth at most
-`m h`, `m` the number of factors. -/
+`m h`, `m` the number of factors.
+(Bravyi–König, arXiv:1206.1609, proof of Corollary 1). -/
 theorem list_prod_mem_protectedGates {J : Matrix (V → F2) (κ → F2) ℂ} (hJ : Jᴴ * J = 1)
     {r h : ℕ} (w : List (Matrix.unitaryGroup (κ → F2) ℂ))
     (hw : ∀ L ∈ w, L ∈ protectedGates G J r h) :
@@ -790,7 +848,8 @@ theorem list_prod_mem_protectedGates {J : Matrix (V → F2) (κ → F2) ℂ} (hJ
     obtain ⟨c', hlen', hc', hmor', hLc'⟩ := ih fun L' hL' => hw L' (List.mem_cons_of_mem _ hL')
     have hU := circuitOp_mem_unitaryGroup hc
     have hU' := circuitOp_mem_unitaryGroup hc'
-    refine ⟨c ++ c', by simp; rw [Nat.succ_mul]; omega, fun l hl => ?_, ?_, ?_⟩
+    refine ⟨c ++ c', ?_, fun l hl => ?_, ?_, ?_⟩
+    · simp only [List.length_append, List.length_cons]; rw [Nat.succ_mul]; omega
     · rcases List.mem_append.1 hl with hl | hl
       · exact hc l hl
       · exact hc' l hl
@@ -800,8 +859,9 @@ theorem list_prod_mem_protectedGates {J : Matrix (V → F2) (κ → F2) ℂ} (hJ
             simp only [Matrix.mul_assoc]
         _ = J * Jᴴ := by rw [hmor', hmor]
     · have hI := (intertwines_morphism hJ hJ hU hmor).mul (intertwines_morphism hJ hJ hU' hmor')
-      rw [circuitOp_append, ← hI.compress hJ]
-      simp only [List.prod_cons, Submonoid.coe_mul, hLc, hLc']
+      rw [circuitOp_append, hI.compress hJ, List.prod_cons]
+      change (L : Matrix (κ → F2) (κ → F2) ℂ) * (w.prod : Matrix (κ → F2) (κ → F2) ℂ) = _
+      rw [hLc, hLc']
 
 /-- **Bravyi–König, Corollary 1, for a code given by an encoding isometry.** Let `J` encode `κ`
 logical qubits in the qubits `V`, and let the regions `Λ 0, …, Λ (D-1)` and `C` cover `V`.
@@ -830,7 +890,7 @@ theorem closure_protectedGates_subset_hierarchy {J : Matrix (V → F2) (κ → F
   have hw' : ∀ L ∈ w, L ∈ protectedGates G J r h := fun L hL => by
     rcases hw L hL with h1 | h1
     · exact h1
-    · simpa using inv_mem_protectedGates hJ h1
+    · simpa using inv_mem_protectedGates h1
   refine list_prod_mem_hierarchy_of_bounded (protectedGates G J r h) (fun w' hw'' hlen => ?_) w hw'
   obtain ⟨c, hlen', hc, hmor, hLc⟩ := list_prod_mem_protectedGates hJ w' hw''
   have hU := circuitOp_mem_unitaryGroup hc
