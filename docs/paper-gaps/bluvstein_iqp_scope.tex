@@ -19,22 +19,80 @@ $X$ basis and benchmarked by cross-entropy (XEB). The anticoncentration of the
 uniform degree-2 ensemble is Corollary
 \texttt{cor:bremner anticoncentration} of~\cite{H24}.
 
+\section{Preparation and readout}
+The logical Hadamard layers of the path sum
+$\langle x|H^{\otimes N} U H^{\otimes N}|0\rangle$ are replaced by physical
+operations in \texttt{FTQCLean/FT/IQPHypercubePreparation.lean}.
+\begin{itemize}
+\item \emph{Readout.} For an encoded state $\mathrm{enc}\,|\psi\rangle$ of the
+  $2^D$ blocks, the unnormalized $X$-basis amplitude
+  $\sum_f (-1)^{y\cdot f}(\mathrm{enc}\,\psi)(f)$ at the physical outcome $y$
+  equals $\prod_v (1 + (-1)^{|y_v|})$ times the logical $X$-basis amplitude of
+  $\psi$ at the face parities $Y(v,i) = \sum_{x: x_i = 1} y(v,x)$
+  (\leanid{IQP.Hypercube.xAmp_enc_mulVec}); the block factor is $2^{2^D}$ when
+  every block has even parity and $0$ otherwise
+  (\leanid{IQP.Hypercube.prod_one_add_csgn}). Transversal $X$ readout is
+  therefore the logical $X$ readout, decoded by face parities, with odd-parity
+  outcomes never occurring.
+\item \emph{Preparation.} On one block, $|+\rangle$ on the qubits
+  $0, e_0, e_1, e_2$ of the cube, $|0\rangle$ on the others, twelve physical
+  $\mathrm{CNOT}$s and two physical $Z$s prepare the encoded
+  $|-_L,+_L,-_L\rangle$
+  (\leanid{IQP.Hypercube.circuitMatrix_prepGates_mulVec_plusZero}); on the
+  $2^D$ blocks the product of the block states is
+  $\mathrm{enc}$ applied to $|-,+,-\rangle$ on every block
+  (\leanid{IQP.Hypercube.physPrep_eq_enc_mulVec}), which is the logical $Z$s
+  applied to $|+\rangle_L$ (\leanid{IQP.Hypercube.logPrep_eq}).
+\item \emph{End to end.}
+  \leanid{IQP.Hypercube.physical_amplitude_eq}: physical preparation, the
+  physical hypercube circuit and transversal $X$ readout give the block factor
+  times the logical amplitude $\langle Y|H U H|0\rangle$ of the IQP circuit $U$
+  that applies the logical $Z$s and then the logical hypercube circuit.
+\end{itemize}
+
+\section{Local fix: the preparation circuit}
+The source's preparation circuit is drawn only in the extended-data figure
+\texttt{edfig:hypercube} (``preparing two 4-qubit GHZ states
+$\mathrm{GHZ}_Z^{1,3,5,7}\otimes\mathrm{GHZ}_X^{2,4,6,8}$, and subsequently
+entangling them \dots\ as well as applying $Z$ gates''); the vertex numbering
+and the entangling gates are not in the text. The library uses an encoding
+circuit of the same state from $|+\rangle$ and $|0\rangle$ inputs by physical
+$\mathrm{CNOT}$ and $Z$ gates, not the figure's gate sequence. The blocks are
+prepared independently, and the prepared state of all blocks is defined as the
+product of the block states (not as one circuit on the whole register).
+
 \section{Scope restriction}
-The initial state $|+\rangle_L$ and the final $X$-basis measurement enter as
-the Hadamard layers of the path sum $\langle x|H^{\otimes N} U H^{\otimes N}|0\rangle$,
-not as physical preparation and readout circuits. The physical preparation of
-$|-_L,+_L,-_L\rangle$ from two four-qubit GHZ states is specified only by the
-circuit of the extended-data figure \texttt{edfig:hypercube} and is not formalized. Error detection is not modelled.
+Error detection is not modelled, and amplitudes are unnormalized.
 
 The anticoncentration statements are proved for the uniform ensembles: the
 degree-2 part (all $Z$ and $CZ$ exponents) uniform, the cubic part fixed and
 arbitrary. The anticoncentration of the random hypercube ensemble
 (ED Fig.~8a) is numerical, and its convergence to the uniform ensemble is
-cited from Kalinowski et al.; neither is formalized. The sparse-circuit
-bounds (\texttt{lem:ac}, \texttt{cor:degree-d anticoncentration}) and the
-statistical-mechanics model of~\cite{H24} are not formalized. The relation
+cited from Kalinowski et al.; neither is formalized. The relation
 between XEB and fidelity is formalized only for white noise
 (\leanid{IQP.xeb_mix_uniform}).
+
+\emph{Sparse circuits} (\cite{H24}, Theorem \texttt{lem:ac}). The exact second
+moment from which the source starts is formalized
+(\texttt{FTQCLean/FT/IQPSparseCollision.lean}): for $\ell$ independent layers,
+each $Z_i^aZ_j^bCZ_{ij}^c$ on a uniformly random pair $i<j$ with uniform
+exponents,
+$2^n\,\mathbb E\sum_x p(x)^2 = 2^{-n}\sum_{S\in\{0,1,2,3\}^n}
+(1 - \mathrm{pqw}(S)/\binom n2)^\ell$ for $n\ge 2$
+(\leanid{IQP.Sparse.avgCollisionSparse_eq}, with the intermediate form
+\leanid{IQP.Sparse.avgCollisionSparse_eq_good}), and the lower bound
+$3 - 2^{1-n}$ by the strings of zero $PQ$-weight
+(\leanid{IQP.Sparse.three_sub_le_two_pow_mul_avgCollisionSparse}). The two
+asymptotic conclusions of \texttt{lem:ac}
+($\bar\chi\in 2 - 2^{-n+1} + p(n)2^{-2\ell/n}$ for
+$\ell\ge\frac{11}{4}n\log n$, and $\bar\chi\in\Omega(2^n)$ for
+$\ell\in O(n)$), Corollary \texttt{cor:degree-d anticoncentration} and the
+general statistical-mechanics model of~\cite{H24} are not formalized. Missing
+for the first: the bound
+$\sum_{(k,l,m)\in W_n\setminus W_n^*}\binom{n}{k,l,m}(1 - N(k,l,m)/\binom n2)^\ell
+\le p(n)2^{-2\ell/n}$ (Stirling estimates on the multinomial coefficients);
+for the second, a lower bound on the contribution of strings with
+$\mathrm{pqw}(S)$ of order $n$.
 
 \section{Formalized}
 \begin{itemize}
@@ -46,9 +104,11 @@ between XEB and fidelity is formalized only for white noise
   (\leanid{IQP.Hypercube.physCircuit_mul_enc},
   \leanid{IQP.Hypercube.coupled_iff_hammingDist},
   \texttt{FTQCLean/FT/IQPHypercube.lean}).
+\item Physical preparation and transversal readout (Section~2).
 \item Exact second moments and anticoncentration of the uniform ensembles
   (\leanid{IQP.avgCollisionCubic_eq}, \leanid{IQP.avgProbSq_eq},
   \leanid{IQP.anticoncentration}, \texttt{FTQCLean/FT/IQPCubicCollision.lean}).
+\item The exact second moment of the sparse ensemble (Section~4).
 \end{itemize}
 
 \begin{thebibliography}{2}

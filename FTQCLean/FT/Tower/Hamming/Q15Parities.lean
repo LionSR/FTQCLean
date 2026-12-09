@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.Hamming.Q15Num
+import FTQCLean.FT.Tower.Hamming.Q15Lists
 import FTQCLean.FT.Tower.Register.RNumCert
 
 /-!
@@ -24,7 +24,10 @@ Sections 5.2, 12.3, 12.4 and 13.1), and the facts that connect them to the code 
 
 ## Main statements
 
-* `FTQCLean.Tower.Hamming.Q15.hc`, `htr`, `hecT`, `hLL`, `hdec`.
+* `FTQCLean.Tower.Hamming.Q15.hc`, `htr`, `hecT`, `hLL`, `hdec`: the inputs of the certificate
+  `CSS.WNumbering.tableauCert0R`.
+* `FTQCLean.Tower.Hamming.Q15.prepSyn_eq_zero`, `ecSyn_eq_zero`: the rules have trivial
+  syndromes where the parities vanish.
 -/
 
 open Matrix
@@ -32,43 +35,6 @@ open Matrix
 namespace FTQCLean.Tower.Hamming.Q15
 
 open Reflect _root_.FTQCLean.Tower.Tableau FTQCLean.Tower.CSS _root_.FTQCLean.Tower.Hamming.Gadgets
-
-/-! ### The lists -/
-
-/-- Seven logical qubits per block of `Q_4`. -/
-theorem hK : 0 < 7 := by decide
-
-/-- The checks of `Q_4`: the supports of the four rows of the Hamming matrix (Gottesman,
-Section 5.2). -/
-def chk : List (List (Fin 15)) :=
-  [[0, 2, 4, 6, 8, 10, 12, 14], [1, 2, 5, 6, 9, 10, 13, 14], [3, 4, 5, 6, 11, 12, 13, 14],
-    [7, 8, 9, 10, 11, 12, 13, 14]]
-
-/-- The supports of the seven logical masks of `Q_4` (`Q15.lvec`). -/
-def lgl : Fin 7 → List (Fin 15) :=
-  ![[2, 3, 5, 7, 8], [0, 4, 5, 7, 9], [1, 3, 4, 8, 9], [1, 2, 4, 7, 11], [0, 1, 5, 8, 11],
-    [0, 2, 3, 9, 11], [6, 7, 8, 9, 11]]
-
-/-- The supports of the rows of the class matrix `Q15.clsMat`: the checks, then the logical
-masks. -/
-def clsL (i : Fin 11) : List (Fin 15) :=
-  if h : i.val < 4 then chk.getD i.val [] else lgl ⟨i.val - 4, by omega⟩
-
-/-- The positions of the outcomes read by the list of positions `l` of a block measured from the
-position `s`. -/
-def rowP (s : ℕ) (l : List (Fin 15)) : List ℕ := l.map fun b => s + b.val
-
-/-- **The parities read by the rules of the preparations**: the classes of the two check blocks
-of `Q15.ruleZero` and `Q15.rulePlus`. -/
-def dZero : List (List ℕ) := [144, 174].flatMap fun s => (List.finRange 11).map fun i =>
-  rowP s (clsL i)
-
-/-- **The parities read by the rule of error correction** `Q15.ruleEC`: the syndromes of the two
-syndrome blocks and the classes of the four verification blocks. -/
-def dEC : List (List ℕ) :=
-  ([204, 423].flatMap fun s => (List.finRange 4).map fun i => rowP s (clsL (Fin.castLE
-    (by norm_num) i))) ++
-    [101, 174, 320, 393].flatMap fun s => (List.finRange 11).map fun i => rowP s (clsL i)
 
 /-! ### Dot products as sums over supports -/
 
@@ -118,18 +84,24 @@ theorem synV_apply (w : Fin 15 → F2) (i : Fin 4) :
 
 /-! ### The code -/
 
+/-- **The syndrome of a string vanishes exactly when its parities along the checks vanish.** -/
+theorem hmat_mulVec_eq_zero_iff (y : Fin 15 → F2) :
+    hmat *ᵥ y = 0 ↔ ∀ ch ∈ chk, (ch.map y).sum = 0 := by
+  rw [chk_eq, List.forall_mem_ofFn_iff, funext_iff]
+  refine forall_congr' fun i => ?_
+  change (fun j => hmat i j) ⬝ᵥ y = 0 ↔ _
+  rw [dotProduct_eq_sum_filter]
+
 /-- **The encoded words of `Q_4` read through the checks and the logical operators**: `y + L x`
 is a stabilizer vector exactly when every check of `y` vanishes and the logical parities of `y`
 are `x` (Gottesman, Section 5.2). -/
 theorem hc (y : Fin 15 → F2) (x : Fin 7 → F2) :
     y + lword lvec x ∈ code.C_X ↔
       (∀ ch ∈ chk, (ch.map y).sum = 0) ∧ ∀ a, ((lgl a).map y).sum + x a = 0 := by
-  rw [add_lword_mem_iff, chk_eq, List.forall_mem_ofFn_iff, funext_iff, funext_iff]
-  refine and_congr (forall_congr' fun i => ?_) (forall_congr' fun a => ?_)
-  · change (fun j => hmat i j) ⬝ᵥ y = 0 ↔ _
-    rw [dotProduct_eq_sum_filter]
-  · change (fun j => lvec a j) ⬝ᵥ y + x a = 0 ↔ _
-    rw [dotProduct_eq_sum_filter, lgl_eq]
+  rw [add_lword_mem_iff, hmat_mulVec_eq_zero_iff, funext_iff]
+  refine and_congr Iff.rfl (forall_congr' fun a => ?_)
+  change (fun j => lvec a j) ⬝ᵥ y + x a = 0 ↔ _
+  rw [dotProduct_eq_sum_filter, lgl_eq]
 
 /-- **The logical masks of `Q_4` are orthonormal** for the dot product. -/
 theorem hLL (a b : Fin 7) : lvec a ⬝ᵥ lvec b = if a = b then 1 else 0 := by
@@ -206,14 +178,10 @@ theorem htr (k : Kind) (hk : k.IsPrep) (t : (data.gate k).Loc → F2)
   all_goals exact absurd hk id
 
 set_option maxRecDepth 4000 in
-/-- **The rule of error correction of `Q_4` tracks the frame `0`** at every record on which the
-parities `Q15.dEC` vanish (Gottesman, Section 12.4). -/
-theorem hecT (t : (ecFrag 4 hn).Loc → F2)
-    (h : ∀ d ∈ dEC, sgnBit d (posRec (ecFrag 4 hn) t) = 0) : rules.ecTrack 0 t = 0 := by
-  change restrictInl ((ecFrag 4 hn).outFrame (extendInl 0) 0) +
-    ruleEC.eval (t + (ecFrag 4 hn).flipIn (extendInl 0) 0) = 0
-  simp only [extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero,
-    restrictInl_zero, add_zero, zero_add]
+/-- **The rule of error correction of `Q_4` has trivial syndrome** at every record on which the
+parities `Q15.dEC` vanish. -/
+theorem ecSyn_eq_zero (t : (ecFrag 4 hn).Loc → F2)
+    (h : ∀ d ∈ dEC, sgnBit d (posRec (ecFrag 4 hn) t) = 0) : ruleEC.syn t = 0 := by
   have h11 : ∀ s ∈ [101, 174, 320, 393], ∀ i,
       clsV (strAt (ecList 4).length s t) i = 0 := fun s hs i => by
     rw [clsV_strAt (ecNum 4 hn) (ecList 4) (valid_ecList 4 hn)]
@@ -224,11 +192,19 @@ theorem hecT (t : (ecFrag 4 hn).Loc → F2)
     rw [synV_apply, clsV_strAt (ecNum 4 hn) (ecList 4) (valid_ecList 4 hn)]
     exact h _ (List.mem_append_left _
       (List.mem_flatMap.2 ⟨s, hs, List.mem_map.2 ⟨i, List.mem_finRange i, rfl⟩⟩))
-  have hs : ruleEC.syn t = 0 :=
-    Prod.ext (funext (h4 204 (by simp))) (Prod.ext (funext (h11 101 (by simp)))
-      (Prod.ext (funext (h11 174 (by simp))) (Prod.ext (funext (h4 423 (by simp)))
-        (Prod.ext (funext (h11 320 (by simp))) (funext (h11 393 (by simp)))))))
-  rw [SynRule.eval_of_syn_eq_zero _ hs]
+  exact Prod.ext (funext (h4 204 (by simp))) (Prod.ext (funext (h11 101 (by simp)))
+    (Prod.ext (funext (h11 174 (by simp))) (Prod.ext (funext (h4 423 (by simp)))
+      (Prod.ext (funext (h11 320 (by simp))) (funext (h11 393 (by simp)))))))
+
+/-- **The rule of error correction of `Q_4` tracks the frame `0`** at every record on which the
+parities `Q15.dEC` vanish (Gottesman, Section 12.4). -/
+theorem hecT (t : (ecFrag 4 hn).Loc → F2)
+    (h : ∀ d ∈ dEC, sgnBit d (posRec (ecFrag 4 hn) t) = 0) : rules.ecTrack 0 t = 0 := by
+  change restrictInl ((ecFrag 4 hn).outFrame (extendInl 0) 0) +
+    ruleEC.eval (t + (ecFrag 4 hn).flipIn (extendInl 0) 0) = 0
+  simp only [extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero,
+    restrictInl_zero, add_zero, zero_add]
+  rw [SynRule.eval_of_syn_eq_zero _ (ecSyn_eq_zero t h)]
   rfl
 
 end FTQCLean.Tower.Hamming.Q15

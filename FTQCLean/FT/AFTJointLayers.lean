@@ -695,6 +695,147 @@ theorem hlay_layer (L : JLayer B) (V : Matrix (Fin B × Bool) ι F2) :
       · subst hb; simp [JLayer.act, foldSymp, blockSymp]
       · simp [JLayer.act, foldSymp, blockSymp, hb]
 
+/-! ### The joint-frame circuit of a sequence of layers -/
+
+/-- **The joint-frame circuit of a sequence of layers** (Zhou et al., arXiv:2406.17653v2,
+transversal realization): the layers `ls` (transversal `CNOT`, fold `H`, fold `S`) on `B` blocks
+of the code `Q`, each written as its gates (`layerGates`) with its block matrix (`JLayer.lay`);
+the field `hlay` is `hlay_layer`. -/
+noncomputable def circuit (ls : List (JLayer B)) (plusBlk xMeasBlk : Fin B → Bool) :
+    JointCircuit B ι κ Lg where
+  H := Q.H
+  σ := Q.σ
+  hσ := Q.hσ
+  zLog := Q.zLog
+  piv := Q.piv
+  hpiv := Q.hpiv
+  T := ls.length
+  gates n := Q.layerGates (ls.get n)
+  lay n := (ls.get n).lay
+  hlay n V := Q.hlay_layer (ls.get n) V
+  plusBlk := plusBlk
+  xMeasBlk := xMeasBlk
+
+/-- **The sign condition of fold `S`** (Zhou et al., arXiv:2406.17653v2, surface-code
+realization, fold-transversal `S` with `S` and `S†` on the two diagonal sublattices): for every
+check row `h_j`, the phase `i ^ (∑ …)` acquired by the `X` check `h_j ∘ σ` under fold `S` is
+trivial: `S` contributes `i` and `S†` contributes `i³` on each fixed qubit of the check, `CZ`
+contributes `-1` on each pair `{q, σ q}` inside the check. -/
+def SignOK : Prop :=
+  ∀ j, ∑ q ∈ Q.fixedPts, ((Q.H j q).val : ZMod 4) + 2 * ∑ q ∈ Q.fixedNeg, ((Q.H j q).val : ZMod 4)
+    + ∑ q ∈ Q.reps, F2.toPhase (Q.H j q * Q.H j (Q.σ q)) = 0
+
+variable [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg]
+  {Q} {ls : List (JLayer B)} {pb xb : Fin B → Bool}
+
+/-- The `x` bits of a check product. (2406.17653 SI §B) -/
+theorem checkOp_x (K : Matrix (Fin B × Bool) κ F2) (p : Fin B × ι) :
+    ((Q.circuit ls pb xb).checkOp K).x p = (K * Q.H) (p.1, true) (Q.σ p.2) := rfl
+
+/-- The `z` bits of a check product. (2406.17653 SI §B) -/
+theorem checkOp_z (K : Matrix (Fin B × Bool) κ F2) (p : Fin B × ι) :
+    ((Q.circuit ls pb xb).checkOp K).z p = (K * Q.H) (p.1, false) p.2 := rfl
+
+/-- The phase of a check product is trivial. (2406.17653 SI §B) -/
+theorem checkOp_phase (K : Matrix (Fin B × Bool) κ F2) :
+    ((Q.circuit ls pb xb).checkOp K).phase = 0 := rfl
+
+/-- The `x` bits of a single check. (2406.17653 SI §B) -/
+theorem unit_x (v : Fin B × Bool) (j : κ) (p : Fin B × ι) :
+    ((Q.circuit ls pb xb).checkOp (JointCircuit.unitK v j)).x p =
+      if (p.1, true) = v then Q.H j (Q.σ p.2) else 0 :=
+  (Q.circuit ls pb xb).unitK_mul_apply v j _ _
+
+/-- The `z` bits of a single check. (2406.17653 SI §B) -/
+theorem unit_z (v : Fin B × Bool) (j : κ) (p : Fin B × ι) :
+    ((Q.circuit ls pb xb).checkOp (JointCircuit.unitK v j)).z p =
+      if (p.1, false) = v then Q.H j p.2 else 0 :=
+  (Q.circuit ls pb xb).unitK_mul_apply v j _ _
+
+/-- **A single check is carried by a layer to an operator with trivial phase** (Zhou et al.,
+arXiv:2406.17653v2, transversal and surface-code realizations): for transversal `CNOT` and fold
+`H` always, for fold `S` under the sign condition `SignOK`. -/
+theorem phase_apply_unit (hS : Q.SignOK) (L : JLayer B) (v : Fin B × Bool) (j : κ) :
+    (CliffordCircuit.apply (Q.layerGates L)
+      ((Q.circuit ls pb xb).checkOp (JointCircuit.unitK v j))).phase = 0 := by
+  cases L with
+  | cnot c t h =>
+    rw [layerGates, cnotLayerGates, LOp.apply_cnotGates]
+    · exact checkOp_phase _
+    · intro a ha a' ha'
+      simp only [List.mem_map, Finset.mem_toList, Finset.mem_univ, true_and] at ha ha'
+      obtain ⟨q, rfl⟩ := ha
+      obtain ⟨q', rfl⟩ := ha'
+      simp [h]
+  | foldH b =>
+    rw [layerGates, foldHGates, LOp.apply_append, Q.apply_swapGates,
+      LOp.apply_hadGates _ ((Finset.nodup_toList _).map fun _ _ h => congrArg Prod.snd h)]
+    simp only [checkOp_phase, zero_add]
+    refine List.sum_eq_zero fun a ha => ?_
+    obtain ⟨p, -, rfl⟩ := List.mem_map.1 ha
+    rw [unit_x, unit_z]
+    by_cases h1 : (p.1, true) = v
+    · have h2 : (p.1, false) ≠ v := by rw [← h1]; simp
+      simp [h2]
+    · simp [h1]
+  | foldS b =>
+    rw [layerGates, apply_diagGates_phase _ (Q.isDiag_foldSGatesB b), checkOp_phase, zero_add,
+      Q.sum_diagPh_foldSGatesB]
+    by_cases hv : v = (b, true)
+    · subst hv
+      have h := hS j
+      have e1 : ∑ q ∈ Q.fixedPts,
+          ((((Q.circuit ls pb xb).checkOp (JointCircuit.unitK (b, true) j)).x (b, q)).val :
+            ZMod 4) = ∑ q ∈ Q.fixedPts, ((Q.H j q).val : ZMod 4) := by
+        refine Finset.sum_congr rfl fun q hq => ?_
+        have : Q.σ q = q := (Finset.mem_filter.1 hq).2
+        rw [unit_x, if_pos rfl, this]
+      have e2 : ∑ q ∈ Q.fixedNeg,
+          ((((Q.circuit ls pb xb).checkOp (JointCircuit.unitK (b, true) j)).x (b, q)).val :
+            ZMod 4) = ∑ q ∈ Q.fixedNeg, ((Q.H j q).val : ZMod 4) := by
+        refine Finset.sum_congr rfl fun q hq => ?_
+        have : Q.σ q = q := (Finset.mem_filter.1 hq).2.1
+        rw [unit_x, if_pos rfl, this]
+      have e3 : ∑ q ∈ Q.reps, F2.toPhase
+          (((Q.circuit ls pb xb).checkOp (JointCircuit.unitK (b, true) j)).x (b, q) *
+            ((Q.circuit ls pb xb).checkOp (JointCircuit.unitK (b, true) j)).x (b, Q.σ q)) =
+          ∑ q ∈ Q.reps, F2.toPhase (Q.H j q * Q.H j (Q.σ q)) := by
+        refine Finset.sum_congr rfl fun q _ => ?_
+        rw [unit_x, unit_x, if_pos rfl, if_pos rfl, Q.hσ, mul_comm]
+      rw [e1, e2, e3, h]
+    · have h0 : ∀ q, ((Q.circuit ls pb xb).checkOp (JointCircuit.unitK v j)).x (b, q) = 0 :=
+        fun q => by rw [unit_x, if_neg (Ne.symm hv)]
+      simp [h0]
+
+/-- **Every layer carries products of checks to products of checks with sign `+1`** (Zhou et
+al., arXiv:2406.17653v2, SI Section *Algorithmic fault tolerance*): hypothesis `hstab` of
+`AFT.JointCircuit.detOK`, discharged for the layers of `circuit`. -/
+theorem circuit_hstab (hC : (Q.circuit ls pb xb).IsCSS) (hS : Q.SignOK) :
+    ∀ n K, ∃ K', CliffordCircuit.apply ((Q.circuit ls pb xb).gates n)
+      ((Q.circuit ls pb xb).checkOp K) = (Q.circuit ls pb xb).checkOp K' := fun n K =>
+  ⟨_, (Q.circuit ls pb xb).apply_checkOp_of_unit_phase hC _ _ ((Q.circuit ls pb xb).hlay n)
+    (JLayer.lay_mul_self _) (fun v j => phase_apply_unit hS _ v j) K⟩
+
+/-- **The layer matrices are involutions**: hypothesis `hinv` of `AFT.JointCircuit.detOK`,
+discharged for the layers of `circuit`. -/
+theorem circuit_hinv : ∀ n, (Q.circuit ls pb xb).lay n * (Q.circuit ls pb xb).lay n = 1 :=
+  fun _ => JLayer.lay_mul_self _
+
+/-- The layer matrices of `circuit` have row weight at most `2`. (2406.17653 SI §B) -/
+theorem circuit_rowWeightLe : ∀ n, ((Q.circuit ls pb xb).lay n).RowWeightLe 2 :=
+  fun _ => JLayer.lay_rowWeightLe _
+
+/-- The layer matrices of `circuit` have column weight at most `2`. (2406.17653 SI §B) -/
+theorem circuit_colWeightLe : ∀ n, ((Q.circuit ls pb xb).lay n).ColWeightLe 2 :=
+  fun _ => JLayer.lay_colWeightLe _
+
+/-- **The detectors of a circuit of concrete layers are deterministic** (Zhou et al.,
+arXiv:2406.17653v2, SI Section *Algorithmic fault tolerance*): for a fold-symmetric CSS code and
+the sign condition of fold `S`, with no layer hypothesis. -/
+theorem circuit_detOK (hC : (Q.circuit ls pb xb).IsCSS) (hS : Q.SignOK) :
+    (Q.circuit ls pb xb).DetOK :=
+  (Q.circuit ls pb xb).detOK hC circuit_hinv (circuit_hstab hC hS)
+
 end FoldCode
 
 end AFT

@@ -239,7 +239,7 @@ of well-separated chunks, correctable by the Union Lemma). The `R`-neighbourhood
 class splits into the neighbourhoods of its pieces; two of them are at cyclic distance at least
 `w`, so no generator of range `w` meets both, and each has at most `μ (2p + 2R)^D` qubits, fewer
 than the distance `d`. -/
-theorem isCorrectable_cycThicken_cycColour [Fintype V] [DecidableEq V] {α : Type*}
+theorem isCorrectable_cycThicken_cycColour [Fintype V] {α : Type*}
     {pos : V → Fin D → Fin L} {μ : ℕ}
     (hμ : ∀ x, (Finset.univ.filter fun v => pos v = x).card ≤ μ) {S : StabCode V}
     {Gs : α → Pauli V} (hGs : S.IsGeneratedBy Gs) {w d : ℕ} (hloc : IsCycLocal pos Gs w)
