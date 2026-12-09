@@ -241,9 +241,24 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   `Gadgets.countGood_usedBad_of_wellFormed`), the transport to the level `1` model over the
   `k`-fold encoding (`Post/SelLevelPlace.lean`: `Gadgets.placeK`, `Gadgets.out_effT_placeK`) and
   acceptance of the used innermost attempts at good sites (`Post/SelLevelGoodAcc.lean`:
-  `Gadgets.slotAcc_used_of_notMem_usedBad`, `Gadgets.ecSlotAcc_used_of_nextGood`); the selection
-  consistency (hence the simulation) and the
-  size bound `(m + 1) ^ 2 * exRecBound` uniform in `k` are open. The `[[17, 1, 5]]` rate
+  `Gadgets.slotAcc_used_of_notMem_usedBad`, `Gadgets.ecSlotAcc_used_of_nextGood`). The selection
+  consistency: acceptance reads only the selected slots of a site (`Post/SelLevelSiteLocal.lean`:
+  `Gadgets.siteAcc_congr`), the effective fault below a set of locations reads only the faults
+  placed there (`Post/SelLevelEffLocal.lean`: `Gadgets.effT_congr`), the hypotheses of the
+  induction and their pullback (`Post/SelLevelSimHyp.lean`: `Gadgets.SimHyp`,
+  `Gadgets.SimHyp.pullback`), the induction (`Post/SelLevelSim.lean`:
+  `CertificatePE.innerSim`), the simulation of the bad copies and the reduction at rate
+  `C((m + 1) ^ (k + 1) * exRecBound, t + 1) q ^ (t + 1)` (`Post/SelLevelSimBad.lean`:
+  `CertificatePE.simSelBad`, `CertificatePE.levelReduces_selLevel_succ`). The uniform size
+  `(m + 1) ^ 2 * exRecBound` under `hcov` (error correction acts on every data qubit of its
+  block; `Post/SelLevelExRecSize.lean`: `Gadgets.card_selCopyExRec_le_sq`) and the reduction at
+  the rate `C((m + 1) ^ 2 * exRecBound, t + 1) q ^ (t + 1)` for every `k`
+  (`Post/SelLevelUniform.lean`: `CertificatePE.levelReduces_selLevel_succ_uniform`). For
+  `[[17, 1, 5]]` (`D5/SelLevelTower.lean`: `D5.ec_cover`, `D5.levelReduces_selLevel_succ`,
+  `D5.levelReduces_selLevel_succ_uniform` at `2490851156556 q ^ 3`) the threshold theorem for
+  every well-formed circuit (`D5/Threshold.lean`: `D5.one_div_lt_thresholdRate_sel`, threshold
+  `2490851156556^{-1/2} > 1/1580000`; `D5.tvDist_selLevel_le`,
+  `D5.tvDist_selLevel_le_thresholdRate`, `D5.toleratesRate_selLevel`). The `[[17, 1, 5]]` rate
   recursion with the one-level reductions as a hypothesis: `D5/Tower.lean`
   (`D5.tvDist_le_of_levelReduces`, `D5.toleratesRate_of_levelReduces`, threshold
   `92231275465^{-1/2} > 1/350000`). Fault-set check of a postselected preparation
