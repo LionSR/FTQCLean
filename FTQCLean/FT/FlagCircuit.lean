@@ -80,6 +80,35 @@ def FlagFaults.count (φ : FlagFaults w) : ℕ :=
 /-- The gates strictly after position `n`. -/
 def tailPat (w n : ℕ) : Fin w → F2 := fun j => if n < j.val then 1 else 0
 
+/-- The flag bit: an `X` fault on the syndrome ancilla between the two flag gates (after gate `k`
+with `1 ≤ k ≤ w - 2`, or after the first flag gate), every `X` fault on the flag and the outcome
+flip. -/
+def FlagFaults.flag (φ : FlagFaults w) : F2 :=
+  φ.prepF + ∑ k : Fin w, (if 1 ≤ k.val ∧ k.val + 2 ≤ w then Symp.x φ.gateA k else 0) +
+    Symp.x φ.cnotA 0 + Symp.x φ.cnotF 0 + Symp.x φ.cnotF 1 + φ.flipF
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem x_z_eq_zero_of_support_subset {κ : Type*} [Fintype κ] {v : Symp κ F2} {k j : κ}
+    (h : Symp.support v ⊆ {k}) (hj : j ≠ k) : Symp.x v j = 0 ∧ Symp.z v j = 0 :=
+  x_z_eq_zero_of_notMem fun hm => hj (Finset.mem_singleton.1 (h hm))
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem eq_zero_of_card_union_support_eq_zero {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {u v : Symp κ F2} (h0 : (Symp.support u ∪ Symp.support v).card = 0) : u = 0 ∧ v = 0 := by
+  rw [Finset.card_eq_zero, Finset.union_eq_empty] at h0
+  exact ⟨Symp.support_eq_empty.1 h0.1, Symp.support_eq_empty.1 h0.2⟩
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem exists_of_card_union_support_eq_one {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {u v : Symp κ F2} (h1 : (Symp.support u ∪ Symp.support v).card = 1) : ∃ k,
+      (∀ j ≠ k, Symp.x u j = 0 ∧ Symp.z u j = 0) ∧
+      (∀ j ≠ k, Symp.x v j = 0 ∧ Symp.z v j = 0) := by
+  obtain ⟨k, hk⟩ := Finset.card_eq_one.1 h1
+  refine ⟨k, fun j hj => x_z_eq_zero_of_support_subset ?_ hj,
+    fun j hj => x_z_eq_zero_of_support_subset ?_ hj⟩
+  · rw [← hk]; exact Finset.subset_union_left
+  · rw [← hk]; exact Finset.subset_union_right
+
 namespace FlagCircuit
 
 variable (C : FlagCircuit ι w)
@@ -109,41 +138,37 @@ def bit (e : Symp ι F2) (φ : FlagFaults w) : F2 :=
   Symp.form e C.pauli + φ.prepA + ∑ k, Symp.z φ.gateA k + Symp.z φ.cnotA 0 +
     Symp.z φ.cnotA 1 + Symp.z φ.cnotF 0 + φ.flipA
 
-/-- The flag bit: an `X` fault on the syndrome ancilla between the two flag gates (after gate `k`
-with `1 ≤ k ≤ w - 2`, or after the first flag gate), every `X` fault on the flag and the outcome
-flip. -/
-def flag (φ : FlagFaults w) : F2 :=
-  φ.prepF + ∑ k : Fin w, (if 1 ≤ k.val ∧ k.val + 2 ≤ w then Symp.x φ.gateA k else 0) +
-    Symp.x φ.cnotA 0 + Symp.x φ.cnotF 0 + Symp.x φ.cnotF 1 + φ.flipF
-
 /-- The flagged errors: a tail of `M` times a Pauli of weight at most one. -/
-def hooks : Set (Symp ι F2) := {h | ∃ (n : ℕ) (g : Symp ι F2), Symp.weight g ≤ 1 ∧ h = C.tail n + g}
+def hooks : Set (Symp ι F2) :=
+  {h | ∃ (n : ℕ) (g : Symp ι F2), Symp.weight g ≤ 1 ∧ h = C.tail n + g}
 
 /-- The circuit as a flagged measurement gadget. -/
 def gadget : FlagStepGadget ι (FlagFaults w) where
   out := C.dataOut
   bit := C.bit
-  flag _ φ := C.flag φ
+  flag _ φ := φ.flag
   faults := FlagFaults.count
 
 /-! #### Patterns -/
 
-omit [Fintype ι] [DecidableEq ι] in
 theorem tail_self : C.tail w = 0 := by
   have : tailPat w w = 0 := funext fun j => by simp [tailPat, not_lt.2 j.2.le]
   simp [tail, this, mask]
 
-theorem tailPat_of_le {n : ℕ} (h : w ≤ n + 1) : tailPat w n = 0 :=
-  funext fun j => by simp only [tailPat, Pi.zero_apply]; split_ifs <;> omega
+theorem tailPat_of_le {n : ℕ} (h : w ≤ n + 1) : tailPat w n = 0 := by
+  funext j
+  simp only [tailPat, Pi.zero_apply]
+  exact ite_eq_right_iff.2 fun _ => by omega
 
 theorem tailPat_zero :
     tailPat w 0 = 1 + fun j : Fin w => if j.val = 0 then 1 else 0 := by
   funext j
-  by_cases h : j.val = 0 <;> simp [tailPat, h, Nat.pos_iff_ne_zero] <;> decide
+  simp only [tailPat, Pi.add_apply, Pi.one_apply]
+  split_ifs <;> first | (exfalso; omega) | decide
 
 omit [Fintype ι] [DecidableEq ι] in
 theorem mask_one (v : Symp (Fin w) F2) : mask 1 v = v := by
-  simpa using mask_const (1 : F2) v
+  rw [show (1 : Fin w → F2) = fun _ => 1 from rfl, mask_const, one_smul]
 
 /-- A vector supported on the gate with index `n` is pushed to a Pauli of weight at most
 one. -/
@@ -178,28 +203,15 @@ theorem FlagFaults.cases {φ : FlagFaults w} (h : φ.count ≤ 1) :
   have hscal : A = 0 → φ.prepF = 0 ∧ φ.flipF = 0 := fun hA => by
     have h0 := hammingNorm_eq_zero.1 hA
     exact ⟨by simpa using congrFun h0 1, by simpa using congrFun h0 3⟩
-  have hempty : ∀ {κ : Type*} [Fintype κ] [DecidableEq κ] {u v : Symp κ F2},
-      (Symp.support u ∪ Symp.support v).card = 0 → u = 0 ∧ v = 0 := fun h0 => by
-    rw [Finset.card_eq_zero, Finset.union_eq_empty] at h0
-    exact ⟨Symp.support_eq_empty.1 h0.1, Symp.support_eq_empty.1 h0.2⟩
-  have hsingle : ∀ {κ : Type*} [Fintype κ] [DecidableEq κ] {u v : Symp κ F2},
-      (Symp.support u ∪ Symp.support v).card = 1 → ∃ k,
-        (∀ j ≠ k, Symp.x u j = 0 ∧ Symp.z u j = 0) ∧
-        (∀ j ≠ k, Symp.x v j = 0 ∧ Symp.z v j = 0) := fun h1 => by
-    obtain ⟨k, hk⟩ := Finset.card_eq_one.1 h1
-    refine ⟨k, fun j hj => x_z_eq_zero_of_support_subset ?_ hj,
-      fun j hj => x_z_eq_zero_of_support_subset ?_ hj⟩
-    · rw [← hk]; exact Finset.subset_union_left
-    · rw [← hk]; exact Finset.subset_union_right
   rcases Nat.lt_or_ge Sg.card 1 with hg | hg
-  · obtain ⟨hgA, hgD⟩ := hempty (show Sg.card = 0 by omega)
+  · obtain ⟨hgA, hgD⟩ := eq_zero_of_card_union_support_eq_zero (show Sg.card = 0 by omega)
     rcases Nat.lt_or_ge Sc.card 1 with hc | hc
-    · obtain ⟨hcA, hcF⟩ := hempty (show Sc.card = 0 by omega)
+    · obtain ⟨hcA, hcF⟩ := eq_zero_of_card_union_support_eq_zero (show Sc.card = 0 by omega)
       exact Or.inl ⟨hgA, hgD, hcA, hcF⟩
-    · obtain ⟨c, hcA, hcF⟩ := hsingle (show Sc.card = 1 by omega)
+    · obtain ⟨c, hcA, hcF⟩ := exists_of_card_union_support_eq_one (show Sc.card = 1 by omega)
       exact Or.inr (Or.inr ⟨c, hcA, hcF, hgA, hgD, hscal (by omega)⟩)
-  · obtain ⟨k, hgA, hgD⟩ := hsingle (show Sg.card = 1 by omega)
-    obtain ⟨hcA, hcF⟩ := hempty (show Sc.card = 0 by omega)
+  · obtain ⟨k, hgA, hgD⟩ := exists_of_card_union_support_eq_one (show Sg.card = 1 by omega)
+    obtain ⟨hcA, hcF⟩ := eq_zero_of_card_union_support_eq_zero (show Sc.card = 0 by omega)
     exact Or.inr (Or.inl ⟨k, hgA, hgD, hcA, hcF, hscal (by omega)⟩)
 
 theorem FlagFaults.eq_zero_of_count {φ : FlagFaults w} (h : φ.count = 0) :
@@ -219,7 +231,6 @@ theorem FlagFaults.eq_zero_of_count {φ : FlagFaults w} (h : φ.count = 0) :
 
 /-! #### The flag-step property -/
 
-omit [DecidableEq ι] in
 theorem dataOut_eq (e : Symp ι F2) (φ : FlagFaults w) :
     C.dataOut e φ = e + push C.pos (mask (hookPat φ) C.ctrl) + push C.pos φ.gateData := by
   rw [dataOut, map_add, add_assoc]
@@ -231,7 +242,7 @@ theorem out_tailPat_zero (e : Symp ι F2) (g : Symp (Fin w) F2)
       e + push C.pos (mask (tailPat w 0) C.ctrl + g) = e + a • C.pauli + g' := by
   refine ⟨1, push C.pos (mask (fun j : Fin w => if j.val = 0 then 1 else 0) C.ctrl + g),
     C.weight_push_le_one 0 fun j hj => ?_, ?_⟩
-  · simp [mask, hj, (hg j hj).1, (hg j hj).2]
+  · simpa [mask, hj] using hg j hj
   · rw [tailPat_zero, mask_add_left, mask_one, pauli, one_smul, map_add, map_add, map_add]
     f2_abel
 
@@ -245,10 +256,10 @@ theorem gadget_isFlagStep : C.gadget.IsFlagStep C.pauli C.hooks where
       simp [dataOut, hookPat, hgA, hgD, hcA, mask]
     · change C.bit e φ = _
       simp [bit, hpA, hgA, hcA, hcF, hfA]
-    · change C.flag φ = _
-      simp [flag, hpF, hgA, hcA, hcF, hfF]
+    · change φ.flag = _
+      simp [FlagFaults.flag, hpF, hgA, hcA, hcF, hfF]
   unflagged e φ h1 hfl := by
-    change C.flag φ = 0 at hfl
+    change φ.flag = 0 at hfl
     change ∃ a g, Symp.weight g ≤ 1 ∧ C.dataOut e φ = e + a • C.pauli + g
     rcases FlagFaults.cases h1 with ⟨hgA, hgD, hcA, hcF⟩ | ⟨k, hgA, hgD, hcA, hcF, hpF, hfF⟩ |
         ⟨c, hcA, hcF, hgA, hgD, hpF, hfF⟩
@@ -257,27 +268,30 @@ theorem gadget_isFlagStep : C.gadget.IsFlagStep C.pauli C.hooks where
         rw [hookPat, Finset.sum_eq_single k (fun j _ hj => by rw [(hgA j hj).1, zero_smul])
           (by simp)]
         simp [hcA]
-      have hfl' : C.flag φ = if 1 ≤ k.val ∧ k.val + 2 ≤ w then Symp.x φ.gateA k else 0 := by
-        rw [flag, Finset.sum_eq_single k (fun j _ hj => by split_ifs <;> simp [(hgA j hj).1])
+      have hfl' : φ.flag = if 1 ≤ k.val ∧ k.val + 2 ≤ w then Symp.x φ.gateA k else 0 := by
+        rw [FlagFaults.flag,
+          Finset.sum_eq_single k (fun j _ hj => by split_ifs <;> simp [(hgA j hj).1])
           (by simp)]
         simp [hcA, hcF, hpF, hfF]
-      have hgD' : ∀ j : Fin w, j.val ≠ k.val → Symp.x φ.gateData j = 0 ∧ Symp.z φ.gateData j = 0 :=
+      have hgD' : ∀ j : Fin w, j.val ≠ k.val →
+          Symp.x φ.gateData j = 0 ∧ Symp.z φ.gateData j = 0 :=
         fun j hj => hgD j fun e => hj (e ▸ rfl)
       rcases F2.eq_zero_or_eq_one (Symp.x φ.gateA k) with hx | hx
       · refine ⟨0, push C.pos φ.gateData, C.weight_push_le_one k.val hgD', ?_⟩
         rw [dataOut, hpat, hx]
-        simp [mask, map_add]
+        simp [mask]
       · rw [hfl', hx] at hfl
         have hk : k.val = 0 ∨ w ≤ k.val + 1 := by
           by_contra hcon
-          exact one_ne_zero (by rw [if_pos (by omega)] at hfl; exact hfl)
+          simp [show 1 ≤ k.val by omega, show k.val + 2 ≤ w by omega] at hfl
         rcases hk with hk | hk
         · rw [dataOut, hpat, hx, one_smul, hk]
           exact C.out_tailPat_zero e _ fun j hj => hgD j fun e => hj (by rw [e, hk])
         · refine ⟨0, push C.pos φ.gateData, C.weight_push_le_one k.val hgD', ?_⟩
           rw [dataOut, hpat, hx, one_smul, tailPat_of_le hk]
-          simp [mask, map_add]
-    · have hpat : hookPat φ = Symp.x φ.cnotA 0 • tailPat w 0 + Symp.x φ.cnotA 1 • tailPat w (w - 2) := by
+          simp [mask]
+    · have hpat : hookPat φ =
+          Symp.x φ.cnotA 0 • tailPat w 0 + Symp.x φ.cnotA 1 • tailPat w (w - 2) := by
         simp [hookPat, hgA]
       fin_cases c
       · have h1' : Symp.x φ.cnotA 1 = 0 := (hcA 1 (by decide)).1
@@ -292,7 +306,7 @@ theorem gadget_isFlagStep : C.gadget.IsFlagStep C.pauli C.hooks where
           simp [mask, tailPat, this]
         · simp [dataOut, hpat, h0', hgD]
   flagged e φ h1 hfl := by
-    change C.flag φ ≠ 0 at hfl
+    change φ.flag ≠ 0 at hfl
     change ∃ h ∈ C.hooks, C.dataOut e φ = e + h
     rcases FlagFaults.cases h1 with ⟨hgA, hgD, hcA, hcF⟩ | ⟨k, hgA, hgD, hcA, hcF, hpF, hfF⟩ |
         ⟨c, hcA, hcF, hgA, hgD, hpF, hfF⟩
@@ -302,7 +316,8 @@ theorem gadget_isFlagStep : C.gadget.IsFlagStep C.pauli C.hooks where
         rw [hookPat, Finset.sum_eq_single k (fun j _ hj => by rw [(hgA j hj).1, zero_smul])
           (by simp)]
         simp [hcA]
-      have hgD' : ∀ j : Fin w, j.val ≠ k.val → Symp.x φ.gateData j = 0 ∧ Symp.z φ.gateData j = 0 :=
+      have hgD' : ∀ j : Fin w, j.val ≠ k.val →
+          Symp.x φ.gateData j = 0 ∧ Symp.z φ.gateData j = 0 :=
         fun j hj => hgD j fun e => hj (e ▸ rfl)
       refine ⟨Symp.x φ.gateA k • C.tail k + push C.pos φ.gateData, ?_, ?_⟩
       · rcases F2.eq_zero_or_eq_one (Symp.x φ.gateA k) with hx | hx
@@ -310,14 +325,17 @@ theorem gadget_isFlagStep : C.gadget.IsFlagStep C.pauli C.hooks where
         · exact ⟨k, _, C.weight_push_le_one k.val hgD', by rw [hx, one_smul]⟩
       · rw [dataOut, hpat, map_add, tail]
         rcases F2.eq_zero_or_eq_one (Symp.x φ.gateA k) with hx | hx
-        · simp [hx, mask]; f2_abel
-        · simp [hx]; f2_abel
-    · have hpat : hookPat φ = Symp.x φ.cnotA 0 • tailPat w 0 + Symp.x φ.cnotA 1 • tailPat w (w - 2) := by
+        · simp [hx, mask]
+        · simp [hx]
+    · have hpat : hookPat φ =
+          Symp.x φ.cnotA 0 • tailPat w 0 + Symp.x φ.cnotA 1 • tailPat w (w - 2) := by
         simp [hookPat, hgA]
-      have hdata : C.dataOut e φ = e + (Symp.x φ.cnotA 0 • C.tail 0 + Symp.x φ.cnotA 1 • C.tail (w - 2)) := by
+      have hdata : C.dataOut e φ =
+          e + (Symp.x φ.cnotA 0 • C.tail 0 + Symp.x φ.cnotA 1 • C.tail (w - 2)) := by
+        rw [dataOut, hpat, hgD, add_zero, mask_add_left, map_add, tail, tail]
         rcases F2.eq_zero_or_eq_one (Symp.x φ.cnotA 0) with h0 | h0 <;>
         rcases F2.eq_zero_or_eq_one (Symp.x φ.cnotA 1) with h1 | h1 <;>
-          simp [dataOut, hpat, hgD, h0, h1, tail, mask_add_left, mask, map_add]
+          simp only [h0, h1, zero_smul, one_smul] <;> try simp [mask]
       rw [hdata]
       refine ⟨_, ?_, rfl⟩
       fin_cases c

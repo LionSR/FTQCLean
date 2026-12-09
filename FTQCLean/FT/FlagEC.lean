@@ -108,7 +108,7 @@ end FlagStep
 
 section Protocol
 
-variable {ι : Type*} [Fintype ι] {V : Submodule F2 (Symp ι F2)} {Ψ Φ : ℕ → Type*}
+variable {ι : Type*} [Fintype ι] {V : Submodule F2 (Symp ι F2)} {Ψ Φ : ℕ → Type*} {m : ℕ}
 
 /-- The data frames during the flagged measurements: step `j` measures generator `j` with the
 flagged gadget `F j` in branch `ψ j`. -/
@@ -154,9 +154,9 @@ variable {M : ℕ → Symp ι F2} {H : ℕ → Set (Symp ι F2)}
 
 /-- One unflagged flag step with at most one fault keeps the frame within `faults` errors of
 the logical frame (up to a multiple of the measured stabilizer). -/
-theorem FlagStepGadget.IsFlagStep.decodes {G : FlagStepGadget ι Ψ} {Mj : Symp ι F2}
+theorem FlagStepGadget.IsFlagStep.decodes {Ψ₀ : Type*} {G : FlagStepGadget ι Ψ₀} {Mj : Symp ι F2}
     {Hj : Set (Symp ι F2)} (hG : G.IsFlagStep Mj Hj) (hMj : Mj ∈ V) {e l : Symp ι F2} {r : ℕ}
-    {ψ : Ψ} (he : Decodes V r e l) (h1 : G.faults ψ ≤ 1) (hf : G.flag e ψ = 0) :
+    {ψ : Ψ₀} (he : Decodes V r e l) (h1 : G.faults ψ ≤ 1) (hf : G.flag e ψ = 0) :
     Decodes V (r + G.faults ψ) (G.out e ψ) l := by
   obtain ⟨f, hf', hm⟩ := he
   rcases Nat.eq_zero_or_pos (G.faults ψ) with h0 | hpos
@@ -180,7 +180,7 @@ theorem flagTraj_decodes (hMV : ∀ j < m, M j ∈ V) (hF : ∀ j, (F j).IsFlagS
       Decodes V (r + ∑ j ∈ range k, (F j).faults (ψ j)) (flagTraj F e ψ k) l := by
   intro k
   induction k with
-  | zero => intro _ _; simpa using he
+  | zero => intro _ _; simpa [flagTraj] using he
   | succ k ih =>
     intro hk hfl
     have hle : ∑ j ∈ range (k + 1), (F j).faults (ψ j) ≤ ∑ j ∈ range m, (F j).faults (ψ j) :=
@@ -292,8 +292,8 @@ theorem flagEC_isECCP (hV : V ≤ Symp.dual V)
       rw [Finset.sum_range_succ] at hs
       have hdi := flagTraj_decodes hMV hF φ.flagged he h1 i hi.le
         (fun j hj => hnf j (by omega))
-      rw [hr, show ∑ j ∈ range i, (F j).faults (φ.flagged j) = 0 by omega] at hdi
-      exact not_triggers_of_decodes_zero hV hMV hF hl hi (by omega) hdi htri
+      rw [hr, (Nat.add_eq_zero_iff.1 hs).1] at hdi
+      exact not_triggers_of_decodes_zero hV hMV hF hl hi (Nat.add_eq_zero_iff.1 hs).2 hdi htri
     have hplain : roundFaults P m φ.plain = 0 := by omega
     set e₁ := flagTraj F e φ.flagged (i + 1)
     obtain ⟨f, hf, hm⟩ := hd1.mono (show _ ≤ 1 by omega)
@@ -329,8 +329,8 @@ theorem flagEC_isECRP_zero (hV : V ≤ Symp.dual V)
   have hMV : ∀ j < m, M j ∈ V := fun j hj => generators_mem hM ⟨j, hj⟩
   simp only [flagEC] at h0 ⊢
   have hzero : ∀ j < m, (F j).faults (φ.flagged j) = 0 := fun j hj =>
-    Finset.sum_eq_zero_iff.1 (by omega) j (Finset.mem_range.2 hj)
-  have hplain : roundFaults P m φ.plain = 0 := by omega
+    Finset.sum_eq_zero_iff.1 (Nat.add_eq_zero_iff.1 h0).1 j (Finset.mem_range.2 hj)
+  have hplain : roundFaults P m φ.plain = 0 := (Nat.add_eq_zero_iff.1 h0).2
   -- fault-free flagged steps change the frame only by stabilizers
   have htraj : ∀ k ≤ m, flagTraj F e φ.flagged k + e ∈ V := by
     intro k
@@ -356,8 +356,8 @@ theorem flagEC_isECRP_zero (hV : V ≤ Symp.dual V)
     rw [this]
     exact (Symp.dual V).add_mem (hV (roundTraj_add_mem_of_zero hMV hP e₁ hplain))
       (hδ.add_mem_dual hM e₁)
-  · refine (Symp.dual V).add_mem ?_ (hV (htraj m le_rfl)) |> fun h => ?_
-    · refine mem_dual_of_syn_eq_zero hM (funext fun j => ?_)
+  · have he : e ∈ Symp.dual V := by
+      refine mem_dual_of_syn_eq_zero hM (funext fun j => ?_)
       have hnt : ¬ Triggers F e φ.flagged j := fun h => htr ⟨j, j.2, h⟩
       have hb := ((hF j).zero (flagTraj F e φ.flagged j) _ (hzero j j.2)).2.1
       have hform : Symp.form (flagTraj F e φ.flagged j) (M j) = Symp.form e (M j) :=
@@ -365,9 +365,9 @@ theorem flagEC_isECRP_zero (hV : V ≤ Symp.dual V)
       simp only [syn_apply, Pi.zero_apply]
       rw [← hform, ← hb]
       exact not_not.1 fun hne => hnt (Or.inl hne)
-    · have : flagTraj F e φ.flagged m = e + (flagTraj F e φ.flagged m + e) := by f2_abel
-      rw [this]
-      exact h
+    have : flagTraj F e φ.flagged m = (flagTraj F e φ.flagged m + e) + e := by f2_abel
+    rw [this]
+    exact (Symp.dual V).add_mem (hV (htraj m le_rfl)) he
 
 /-- **The flag protocol is an FT error-correction gadget for `t = 1`** (ECRP and ECCP) when
 every frame passes the `1`-filter, as for perfect distance-three codes. -/
@@ -414,7 +414,7 @@ theorem flagDecoder_spec {M : κ → Symp ι F2} {H : Set (Symp ι F2)}
     h + flagDecoder M H (syn M h) ∈ V := by
   classical
   have hs : ∃ h' ∈ H, syn M h' = syn M h := ⟨h, hh, rfl⟩
-  rw [flagDecoder, dif_pos hs]
+  rw [flagDecoder, dite_eq_left_of_eq_true (eq_true hs)]
   exact hH h hh _ hs.choose_spec.1 hs.choose_spec.2.symm
 
 end FlagDecoder
