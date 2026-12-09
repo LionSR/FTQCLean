@@ -620,3 +620,11 @@ import FTQCLean.FT.Tower.CoherentCliffordLocal
 import FTQCLean.FT.Tower.CoherentCliffordTower
 import FTQCLean.FT.Tower.DelayedFeedForward
 import FTQCLean.FT.Tower.TwirledNoise
+import FTQCLean.Binary.PlantedTreeShape
+import FTQCLean.Codes.Quantum.SteaneMultiBlockTransversal
+import FTQCLean.FT.ExRec.HilbertPerBlock
+import FTQCLean.FT.ExRec.HilbertPerBlockCode
+import FTQCLean.FT.ExRec.HilbertPerBlockProtocol
+import FTQCLean.FT.PatchRotationStages
+import FTQCLean.FT.Tower.CliffordMalignant
+import FTQCLean.FT.Tower.CliffordTowerBookkeeping
