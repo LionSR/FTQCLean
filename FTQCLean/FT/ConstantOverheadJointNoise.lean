@@ -161,11 +161,13 @@ variable {Y α}
 
 /-- The fault path of the tower `k`: the locations of `Y k` in the fault path `Ψ`. -/
 noncomputable def towerPath (Ψ : Finset (JointLoc Y α)) (k : Fin N) : Finset (Y k).Loc :=
-  Ψ.preimage (fun l => Sum.inr ⟨k, l⟩) fun _ _ _ _ h => by simpa using h
+  Ψ.preimage (fun l => Sum.inr ⟨k, l⟩)
+    (Function.Injective.injOn (f := fun l : (Y k).Loc => (Sum.inr ⟨k, l⟩ : JointLoc Y α))
+      fun _ _ h => by simpa using h)
 
 @[simp] theorem mem_towerPath {Ψ : Finset (JointLoc Y α)} {k : Fin N} {l : (Y k).Loc} :
     l ∈ towerPath Ψ k ↔ Sum.inr ⟨k, l⟩ ∈ Ψ := by
-  rw [towerPath, Finset.mem_preimage]
+  exact Finset.mem_preimage
 
 /-- The faults of the tower `k`: the adversary's Pauli operator at the faulty locations of the
 tower, the identity elsewhere. -/
