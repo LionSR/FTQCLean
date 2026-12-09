@@ -147,3 +147,185 @@ theorem hat_measure_mapAut_homCNOT_ofZ_inr (S : StabCode (ι ⊕ ι')) (γ : Mat
   simp
 
 end StabCode
+
+/-! ### The ancilla code of the horizontal gadget: a complete logical basis -/
+
+variable {rA nA rB nB τ : Type*} [Fintype rA] [Fintype nA] [Fintype rB] [Fintype nB] [Fintype τ]
+  [DecidableEq rA] [DecidableEq nA] [DecidableEq rB] [DecidableEq nB] [DecidableEq τ]
+
+namespace HorizontalHyperedges
+
+variable {IA : Finset nA} (𝓔 : HorizontalHyperedges IA τ)
+
+/-- The root of a hyperedge, as a remaining bit of the ancilla's classical code. -/
+def rootBit (t : τ) : {j // j ∉ 𝓔.punct} :=
+  ⟨𝓔.root t, 𝓔.notMem_punct_of_mem (𝓔.root_mem t)⟩
+
+omit [Fintype nA] [Fintype τ] [DecidableEq nA] [DecidableEq τ] in
+theorem rootBit_injective : Function.Injective 𝓔.rootBit := by
+  intro t t' h
+  by_contra hne
+  refine Finset.disjoint_left.1 (𝓔.disjoint t t' hne) (𝓔.root_mem t) ?_
+  have h' : 𝓔.root t = 𝓔.root t' := congrArg Subtype.val h
+  rw [h']
+  exact 𝓔.root_mem t'
+
+/-- The roots of the hyperedges, an information set of the ancilla's classical code
+(`isInfoSet_rootSet`). -/
+def rootSet : Finset {j // j ∉ 𝓔.punct} :=
+  Finset.univ.image 𝓔.rootBit
+
+omit [Fintype nA] [DecidableEq τ] in
+theorem card_rootSet : 𝓔.rootSet.card = Fintype.card τ := by
+  rw [rootSet, Finset.card_image_of_injective _ 𝓔.rootBit_injective, Finset.card_univ]
+
+omit [Fintype nA] [DecidableEq τ] in
+theorem rootBit_mem_rootSet (t : τ) : 𝓔.rootBit t ∈ 𝓔.rootSet :=
+  Finset.mem_image_of_mem _ (Finset.mem_univ t)
+
+/-- The root of `E t` as an element of the information set `rootSet`. -/
+def rootIdx (t : τ) : 𝓔.rootSet :=
+  ⟨𝓔.rootBit t, 𝓔.rootBit_mem_rootSet t⟩
+
+omit [Fintype nA] [DecidableEq τ] in
+theorem rootIdx_bijective : Function.Bijective 𝓔.rootIdx := by
+  refine ⟨fun t t' h => 𝓔.rootBit_injective (congrArg Subtype.val h), ?_⟩
+  rintro ⟨j, hj⟩
+  obtain ⟨t, -, rfl⟩ := Finset.mem_image.1 hj
+  exact ⟨t, rfl⟩
+
+variable {A : Matrix rA nA F2}
+
+omit [Fintype rA] [DecidableEq rA] [DecidableEq τ] in
+/-- A codeword of the ancilla's classical code is constant on each hyperedge (the repetition
+checks `e_a + e_{root t}`). -/
+theorem apply_eq_rootBit {c : {j // j ∉ 𝓔.punct} → F2}
+    (hc : c ∈ LinearCode.ofCheck (𝓔.ancillaCheck A)) {t : τ} {a : nA} (ha : a ∈ 𝓔.E t) :
+    c ⟨a, 𝓔.notMem_punct_of_mem ha⟩ = c (𝓔.rootBit t) := by
+  by_cases hr : a = 𝓔.root t
+  · exact congrArg c (Subtype.ext hr)
+  · have h := congrFun (LinearCode.mem_ofCheck.1 hc) (Sum.inr ⟨(t, a), ha, hr⟩)
+    simp only [ancillaCheck, punctureAugment, Matrix.mulVec, Matrix.fromRows_apply_inr,
+      Pi.zero_apply, repCheck, dotProduct, ite_mul, one_mul, zero_mul] at h
+    rw [← Finset.sum_filter] at h
+    have hfilt : (Finset.univ.filter fun j : {j // j ∉ 𝓔.punct} => j.1 = a ∨ j.1 = 𝓔.root t) =
+        {⟨a, 𝓔.notMem_punct_of_mem ha⟩, 𝓔.rootBit t} := by
+      ext j; simp [Subtype.ext_iff, rootBit]
+    rw [hfilt, Finset.sum_pair (fun h => hr (congrArg Subtype.val h))] at h
+    simpa [CharTwo.neg_eq] using eq_neg_of_add_eq_zero_left h
+
+variable (hA : (LinearCode.ofCheck A).IsInfoSet IA)
+include hA
+
+omit [Fintype rA] [DecidableEq rA] [DecidableEq τ] in
+/-- **The roots form an information set of the ancilla's classical code** (arXiv:2407.18490,
+proof of Theorem `horizontal_PPMs_FT`: `ker H₂' = span {(∑_{j ∈ e_i} b_j)|_{[n₂] ∖ S}}`). A
+codeword is constant on each hyperedge and, extended by zero on the punctured bits, is a codeword
+of `ker A`; so it is determined by its values at the roots, and every pattern of root values is
+attained by a combination of the restricted merged codewords. -/
+theorem isInfoSet_rootSet : (LinearCode.ofCheck (𝓔.ancillaCheck A)).IsInfoSet 𝓔.rootSet := by
+  constructor
+  · intro c hc hroot
+    have hext : A *ᵥ (punctureIncl 𝓔.punct *ᵥ c) = 0 := by
+      funext i
+      have h := congrFun (LinearCode.mem_ofCheck.1 hc) (Sum.inl i)
+      rw [Matrix.mulVec_mulVec, mul_punctureIncl]
+      simpa [ancillaCheck, punctureAugment, Matrix.mulVec, Matrix.fromRows_apply_inl] using h
+    have h0 := hA.1 _ (LinearCode.mem_ofCheck.2 hext) fun i hi => by
+      rw [punctureIncl_mulVec]
+      split_ifs with hS
+      · rfl
+      · obtain ⟨t, ht⟩ : ∃ t, i ∈ 𝓔.E t := by
+          by_contra hne
+          push_neg at hne
+          exact hS (𝓔.mem_punct.2 ⟨hi, hne⟩)
+        rw [𝓔.apply_eq_rootBit hc ht]
+        exact hroot _ (𝓔.rootBit_mem_rootSet t)
+    funext j
+    have := congrFun h0 j.1
+    rw [punctureIncl_mulVec, dif_neg j.2] at this
+    exact this
+  · intro v
+    refine ⟨∑ t, v (𝓔.rootIdx t) • (fun j : {j // j ∉ 𝓔.punct} => 𝓔.merged hA t j.1),
+      Submodule.sum_mem _ fun t _ => Submodule.smul_mem _ _ (𝓔.restrictedMerged_mem hA t), ?_⟩
+    rintro ⟨j, hj⟩
+    obtain ⟨t', -, rfl⟩ := Finset.mem_image.1 hj
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+    rw [Finset.sum_eq_single t']
+    · rw [rootBit, 𝓔.merged_apply_of_mem hA t' (𝓔.subset t' (𝓔.root_mem t')),
+        if_pos (𝓔.root_mem t'), mul_one]
+      rfl
+    · intro t _ htt
+      rw [rootBit, 𝓔.merged_apply_of_mem hA t (𝓔.subset t' (𝓔.root_mem t')), if_neg, mul_zero]
+      exact Finset.disjoint_left.1 (𝓔.disjoint t' t (Ne.symm htt)) (𝓔.root_mem t')
+    · simp
+
+omit [Fintype rA] [DecidableEq rA] [DecidableEq τ] in
+/-- **Dimension of the ancilla's classical code**: `dim ker A' = |τ|`, one logical bit per
+hyperedge. -/
+theorem finrank_ofCheck_ancillaCheck :
+    Module.finrank F2 (LinearCode.ofCheck (𝓔.ancillaCheck A)) = Fintype.card τ := by
+  rw [← (𝓔.isInfoSet_rootSet hA).card_eq_finrank, 𝓔.card_rootSet]
+
+omit [Fintype rA] [DecidableEq rA] [DecidableEq τ] in
+/-- The canonical codeword of the root information set at `root t` is the restricted merged
+codeword `(∑_{a ∈ E t} b^A_a)|_{nA ∖ S}`. -/
+theorem infoVec_rootIdx (t : τ) :
+    LinearCode.infoVec (𝓔.isInfoSet_rootSet hA) (𝓔.rootIdx t) =
+      fun j : {j // j ∉ 𝓔.punct} => 𝓔.merged hA t j.1 := by
+  have hI := 𝓔.isInfoSet_rootSet hA
+  refine sub_eq_zero.1 (hI.1 _ (Submodule.sub_mem _ (LinearCode.infoVec_mem hI _)
+    (𝓔.restrictedMerged_mem hA t)) fun j hj => ?_)
+  obtain ⟨t', -, rfl⟩ := Finset.mem_image.1 hj
+  have h1 := LinearCode.infoVec_apply hI (𝓔.rootIdx t) (𝓔.rootIdx t')
+  simp only [rootIdx] at h1
+  rw [Pi.sub_apply, h1, rootBit, 𝓔.merged_apply_of_mem hA t (𝓔.subset t' (𝓔.root_mem t'))]
+  by_cases htt : t' = t
+  · subst htt; simp [𝓔.root_mem t']
+  · have hne : 𝓔.root t' ∉ 𝓔.E t :=
+      Finset.disjoint_left.1 (𝓔.disjoint t' t htt) (𝓔.root_mem t')
+    have hne' : (⟨𝓔.rootBit t', 𝓔.rootBit_mem_rootSet t'⟩ : 𝓔.rootSet) ≠
+        ⟨𝓔.rootBit t, 𝓔.rootBit_mem_rootSet t⟩ :=
+      fun h => htt (𝓔.rootBit_injective (congrArg Subtype.val h))
+    simp [hne, hne']
+
+variable (B : Matrix rB nB F2) {IB : Finset nB} (hB : (LinearCode.ofCheck B).IsInfoSet IB)
+
+omit [DecidableEq τ] in
+/-- The ancilla `X`-logical `X̄'_{t,b}` is the canonical `X`-logical of `hgp A' B` for the root
+information set. -/
+theorem ancillaX_eq_canonical (t : τ) (b : IB) :
+    𝓔.ancillaX B hB t b = hgpCanonicalX (𝓔.isInfoSet_rootSet hA) hB (𝓔.rootIdx t, b) :=
+  rfl
+
+omit [DecidableEq τ] in
+/-- The ancilla `Z`-logical `Z̄'_{t,b}` is the canonical `Z`-logical of `hgp A' B` for the root
+information set. -/
+theorem ancillaZ_eq_canonical (t : τ) (b : IB) :
+    𝓔.ancillaZ hA t b = hgpCanonicalZ (𝓔.isInfoSet_rootSet hA) hB (𝓔.rootIdx t, b) := by
+  rw [ancillaZ, hgpCanonicalZ, 𝓔.infoVec_rootIdx hA t]
+
+omit [DecidableEq τ] in
+/-- **Completeness of the ancilla logical basis** (arXiv:2407.18490, proof of Theorem
+`horizontal_PPMs_FT`, with the full-rank hypothesis of §III.D.1 on the source's vertical code,
+here `B`): when `ker Bᵀ = 0` the `|τ| · |IB|` pairs `X̄'_{t,b}`, `Z̄'_{t,b}` are as many as the
+logical qubits of the ancilla `hgp A' B`. They are independent and canonically paired
+(`hgp_canonical_X_independent`, `ancillaX_dotProduct_ancillaZ`), so they are a full logical
+basis. -/
+theorem card_ancillaLogical_eq_numLogical
+    (hBfull : Module.finrank F2 (LinearCode.ofCheck Bᵀ) = 0) :
+    Fintype.card (τ × IB) = (CSSCode.hgp (𝓔.ancillaCheck A) B).toStabCode.numLogical := by
+  rw [← card_canonical_eq_numLogical_hgp (𝓔.isInfoSet_rootSet hA) hB (Or.inr hBfull),
+    Fintype.card_prod, Fintype.card_prod, Fintype.card_coe, 𝓔.card_rootSet]
+
+omit [DecidableEq τ] in
+/-- The logical count of the ancilla code with no rank hypothesis:
+`k(hgp A' B) = |τ| · dim ker B + dim ker A'ᵀ · dim ker Bᵀ`. -/
+theorem numLogical_ancilla :
+    (CSSCode.hgp (𝓔.ancillaCheck A) B).toStabCode.numLogical =
+      Fintype.card τ * Module.finrank F2 (LinearCode.ofCheck B) +
+        Module.finrank F2 (LinearCode.ofCheck (𝓔.ancillaCheck A)ᵀ) *
+          Module.finrank F2 (LinearCode.ofCheck Bᵀ) := by
+  rw [CSSCode.numLogical_hgp, 𝓔.finrank_ofCheck_ancillaCheck hA]
+
+end HorizontalHyperedges

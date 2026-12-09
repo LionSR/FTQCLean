@@ -386,7 +386,8 @@ theorem lpar_dotProduct_eq_of_fwd (c : Lbl → F2) (ops : List (LOp ι Mech Lbl)
       refine ih hC S R a v hS hR hok h1 ?_
       have h : FOp.probR 0 (circ (fault μ E :: ops)) S v = FOp.probR 0 (circ ops) S v := by
         unfold FOp.probR
-        exact congrArg _ (FOp.simP_fault_of_ne_one (e := 0) (by simp) E (circ ops) S v)
+        exact congrArg (fun x => ((Option.getD x 0 : ℚ) : ℝ))
+          (FOp.simP_fault_of_ne_one (e := 0) (μ := μ) (by simp) E (circ ops) S v)
       rwa [h] at hv
     | meas ℓ P =>
       obtain ⟨hP, hC⟩ := hC
@@ -412,7 +413,7 @@ theorem lpar_dotProduct_eq_of_fwd (c : Lbl → F2) (ops : List (LOp ι Mech Lbl)
           lpar c (meas ℓ P :: ops) ⬝ᵥ v = a := by
         intro G hG hRG hPG hvG
         rw [hdot, ih hC G R' (a + c ℓ * v 0) (Fin.tail v) hG (key G hRG hPG) hok h1 hvG]
-        rw [← add_assoc, CharTwo.add_self_eq_zero, zero_add]
+        rw [add_left_comm, CharTwo.add_self_eq_zero, add_zero]
       have hv' : ((FOp.simP 0 (FOp.meas P :: circ ops) S v).getD 0 : ℝ) ≠ 0 := hv
       rw [FOp.simP_meas] at hv'
       clear hv
@@ -462,7 +463,7 @@ theorem _root_.AFT.FOp.StabLaw.exists_frame_eq_flipVec {Mech : Type*} [Fintype M
   refine ⟨g, ?_⟩
   have hg' : L.ref + L.frame *ᵥ g + 0 = L.ref + FOp.flipVec C E := by
     by_contra h
-    exact hg (if_neg h)
+    exact hg (ite_eq_right_of_eq_false _ _ (eq_false h))
   rw [add_zero] at hg'
   exact add_left_cancel hg'
 
@@ -473,7 +474,7 @@ def zeroStab (ι : Type*) [Fintype ι] : Subgroup (Pauli ι) :=
   MonoidHom.range
     { toFun := fun z : Multiplicative (ι → F2) => (GenPauli.ofZ (Multiplicative.toAdd z) : Pauli ι)
       map_one' := rfl
-      map_mul' := fun a b => GenPauli.ofZ_add _ _ }
+      map_mul' := fun _ _ => GenPauli.ofZ_add _ _ }
 
 theorem ofZ_mem_zeroStab (z : ι → F2) : (GenPauli.ofZ z : Pauli ι) ∈ zeroStab ι :=
   ⟨Multiplicative.ofAdd z, rfl⟩
@@ -482,14 +483,15 @@ theorem isStabState_zeroStab : FOp.IsStabState (zeroStab ι) := by
   refine ⟨?_, ?_⟩
   · rintro ⟨z, hz⟩
     have := congrArg GenPauli.phase hz
-    simp only [MonoidHom.coe_mk, OneHom.coe_mk, GenPauli.ofZ_phase] at this
+    change (0 : ZMod 4) = (-1 : Pauli ι).phase at this
+    rw [GenPauli.neg_phase, GenPauli.one_phase] at this
     exact absurd this (by decide)
-  · rw [zeroStab, MonoidHom.range_eq_map, Subgroup.card_map_of_injective, Nat.card_eq_fintype_card,
-      Subgroup.card_top, Nat.card_eq_fintype_card]
-    · simp [Fintype.card_multiplicative]
-    · intro a b h
+  · have hinj : Function.Injective (fun z : Multiplicative (ι → F2) =>
+        (GenPauli.ofZ (Multiplicative.toAdd z) : Pauli ι)) := fun a b h => by
       have := congrArg GenPauli.z h
       simpa using this
+    rw [zeroStab, ← Nat.card_congr (MonoidHom.ofInjective (f := _) hinj).toEquiv,
+      Nat.card_eq_fintype_card, Fintype.card_multiplicative, Fintype.card_fun, ZMod.card]
 
 end LOp
 
