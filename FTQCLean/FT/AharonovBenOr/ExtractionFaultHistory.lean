@@ -42,7 +42,7 @@ including when several of its couplings were replaced. -/
 def ExtractionHistory.coordinates {s : Schedule I} (H : ExtractionHistory s p) : Finset I :=
   (faultPorts H.steps).image Prod.snd
 
-private theorem extraction_columns_closed (D : Finset I) (visits : List (I × I)) (g : CopyGate)
+theorem extraction_columns_closed (D : Finset I) (visits : List (I × I)) (g : CopyGate)
     (hg : g ∈ addressedExtraction visits) :
     Disjoint (columns D) g.ports ∨ g.ports ⊆ columns D := by
   obtain ⟨v, _, rfl⟩ : ∃ v ∈ visits, addressed (extractionGate v) = g := by

@@ -125,6 +125,7 @@ import FTQCLean.FT.AharonovBenOr.FactoryGateIndex
 import FTQCLean.FT.AharonovBenOr.FactoryOutputRecovery
 import FTQCLean.FT.AharonovBenOr.FactoryNativeRecovery
 import FTQCLean.FT.AharonovBenOr.FactoryCompiledRecovery
+import FTQCLean.FT.AharonovBenOr.RecoveryPreparedAttachment
 import FTQCLean.FT.AharonovBenOr.FifthAcceptance
 import FTQCLean.FT.AharonovBenOr.PrivateReports
 import FTQCLean.FT.AharonovBenOr.JointExtractionFault

@@ -70,7 +70,7 @@ def TailHistory.coordinates {C : LinearCode (ZMod p) I} {q : ℕ}
     {order : List I} {waits : List Ports} (H : TailHistory C q order waits) : Finset I :=
   (faultPorts H.steps).image Prod.fst
 
-private theorem laneRegion_closed (D : Finset I) (g : TailGate)
+theorem laneRegion_closed (D : Finset I) (g : TailGate)
     (h : ∃ i : I, g.ports ⊆ PrivateReports.laneSites i) :
     Disjoint (laneRegion D) g.ports ∨ g.ports ⊆ laneRegion D := by
   obtain ⟨i, hi⟩ := h
