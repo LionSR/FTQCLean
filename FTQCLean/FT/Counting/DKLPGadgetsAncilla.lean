@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Counting.DKLPGadgets
 
@@ -34,11 +35,6 @@ theorem cz_flip_mulVec_apply {ι : Type*} [DecidableEq ι] [Fintype ι] (a b k :
     ((cz a b * flip k) *ᵥ v) t =
       (-1 : ℂ) ^ ((t a).val * (t b).val) * v (Function.update t k (t k + 1)) := by
   rw [← mulVec_mulVec, cz, mulVec_diagonal, flip_mulVec]
-
-private theorem key (x y z : F2) :
-    (x.val * y.val + (x + 1).val * y.val * z.val) % 2 = x.val * y.val * z.val % 2 := by
-  revert x y z
-  decide
 
 /-- The Toffoli ancilla is a `+1` eigenvector of `Λ(Z)₂₃ X₁` (DKLP §9). -/
 theorem cz_flip_toffoliAncilla_shift₁ :
@@ -101,14 +97,20 @@ theorem eq_smul_toffoliAncilla (v : (Fin 3 → F2) → ℂ)
     decide] at f111
   have v1 : (1 : F2).val = 1 := rfl
   have v0 : (0 : F2).val = 0 := rfl
-  simp [v0, v1] at f001 f100 f010 f011 f101 f110 f111
+  replace f001 : v ![0, 0, 1] = v ![0, 0, 0] := by simpa [v0, v1] using f001
+  replace f100 : v ![1, 0, 0] = v ![0, 0, 0] := by simpa [v0, v1] using f100
+  replace f010 : v ![0, 1, 0] = v ![0, 0, 0] := by simpa [v0, v1] using f010
+  replace f011 : v ![0, 1, 1] = v ![0, 1, 0] := by simpa [v0, v1] using f011
+  replace f101 : v ![1, 0, 1] = v ![1, 0, 0] := by simpa [v0, v1] using f101
+  replace f110 : v ![1, 1, 0] = v ![1, 0, 0] := by simpa [v0, v1] using f110
+  replace f111 : -v ![1, 1, 1] = v ![1, 1, 0] := by simpa [v0, v1] using f111
   funext s
   obtain ⟨a, b, c, rfl⟩ : ∃ a b c : F2, s = ![a, b, c] :=
     ⟨s 0, s 1, s 2, by ext i; fin_cases i <;> rfl⟩
   rw [z, Pi.smul_apply, smul_eq_mul, toffoliAncilla]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;> simp only [v0, v1] <;> norm_num
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;> simp only [v0, v1] <;> norm_num [v0, v1]
   · rw [f001]
   · rw [f010]
   · rw [f011, f010]
@@ -140,7 +142,6 @@ theorem expect_star (A : Matrix n n ℂ) (hA : A.map star = A) (φ : n → ℂ) 
     expect A (star φ) = star (expect A φ) := by
   have hij : ∀ i j, star (A i j) = A i j := fun i j => congrFun (congrFun hA i) j
   simp only [expect, dotProduct, mulVec, Pi.star_apply, star_star, star_sum, star_mul', hij]
-  exact Finset.sum_congr rfl fun i _ => by ring
 
 /-- The expectation of a Hermitian observable is real. -/
 theorem star_expect_of_isHermitian {A : Matrix n n ℂ} (hA : A.IsHermitian) (φ : n → ℂ) :
