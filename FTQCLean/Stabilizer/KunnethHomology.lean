@@ -270,8 +270,7 @@ L1002–1004): an element of `⊕ H_p(C) ⊗ H_q(D)` whose cross product is a bo
 the cross products `ζ × ω` of cocycles pair with its image as `ζ ⊗ ω` with its components. -/
 theorem kunnethMap_injective (C D : BasedComplex) (n : ℕ) :
     Function.Injective (kunnethMap C D n) := by
-  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-  intro t ht
+  refine (injective_iff_map_eq_zero (kunnethMap C D n)).2 fun t ht => ?_
   funext m₀
   refine eq_zero_of_tensorFunctional (t m₀) fun φ ψ => ?_
   obtain ⟨ζ, hζ, hζz⟩ := C.exists_cocycle φ
@@ -287,7 +286,9 @@ theorem kunnethMap_injective (C D : BasedComplex) (n : ℕ) :
 theorem finrank_kunnethDomain (C D : BasedComplex) (n : ℕ) :
     finrank F2 (Π m : Antidiag n, C.Homology m.1.1 ⊗[F2] D.Homology m.1.2) =
       finrank F2 ((C.tensor D).Homology n) := by
-  rw [Module.finrank_pi_fintype, finrank_homology, betti_tensor_eq,
+  have hpi := Module.finrank_pi_fintype (R := F2)
+    (M := fun m : Antidiag n => C.Homology m.1.1 ⊗[F2] D.Homology m.1.2)
+  rw [hpi, finrank_homology, betti_tensor_eq,
     ← Finset.sum_coe_sort (antidiagonal n)]
   refine Finset.sum_congr rfl fun m _ => ?_
   rw [Module.finrank_tensorProduct, finrank_homology, finrank_homology]
@@ -295,7 +296,7 @@ theorem finrank_kunnethDomain (C D : BasedComplex) (n : ℕ) :
 theorem kunnethMap_bijective (C D : BasedComplex) (n : ℕ) :
     Function.Bijective (kunnethMap C D n) :=
   ⟨kunnethMap_injective C D n,
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (f := kunnethMap C D n)
       (finrank_kunnethDomain C D n)).1 (kunnethMap_injective C D n)⟩
 
 /-- **The Künneth isomorphism** `⊕_{p+q=n} H_p(C) ⊗ H_q(D) ≅ H_n(C ⊗ D)` over `𝔽₂`, given by

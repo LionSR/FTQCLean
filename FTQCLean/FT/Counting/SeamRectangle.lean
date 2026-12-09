@@ -195,8 +195,9 @@ theorem exists_minDec [Fintype ι] [DecidableEq ι] (ends : ι → V × V) (bd :
   have h : ∀ F : Finset ι, ∃ D, IsRelClosed ends bd (F ∆ D) ∧
       ∀ G, IsRelClosed ends bd (F ∆ G) → D.card ≤ G.card := by
     intro F
-    obtain ⟨D, hD, hmin⟩ := (univ.filter fun G : Finset ι => IsRelClosed ends bd (F ∆ G)).
-      exists_min_image card ⟨F, by simp [IsRelClosed, marks]⟩
+    obtain ⟨D, hD, hmin⟩ := Finset.exists_min_image
+      (univ.filter fun G : Finset ι => IsRelClosed ends bd (F ∆ G)) card
+      ⟨F, by simp [IsRelClosed, marks]⟩
     exact ⟨D, (mem_filter.mp hD).2, fun G hG => hmin G (mem_filter.mpr ⟨mem_univ _, hG⟩)⟩
   choose dec h1 h2 using h
   exact ⟨dec, h1, h2⟩
@@ -209,6 +210,8 @@ open SeamReadout
 
 variable (m T : ℕ)
 
+set_option synthInstance.maxSize 1024
+
 /-- The seam row of the rough merge is the row `m` of vertex checks (Gottesman §17.3.3). -/
 theorem rowEquiv_eq_inr_iff (x : Fin (2 * m + 1) × Fin (m + 1)) (r : Fin (m + 1)) :
     rowEquiv m x = .inr r ↔ x.1.val = m ∧ x.2 = r := by
@@ -218,8 +221,10 @@ theorem rowEquiv_eq_inr_iff (x : Fin (2 * m + 1) × Fin (m + 1)) (r : Fin (m + 1
   · simp only [h, dite_true, reduceCtorEq, false_iff, not_and]
     omega
   · by_cases h' : i.val = m
-    · simp [h, h']
-    · simp [h, h']
+    · simp only [h', dite_true]
+      simp
+    · simp only [h, h', dite_false]
+      simp
 
 /-- **The links of the rough merge as links of the rectangle** (DKLP §3.2, §5.3): the data error
 on a horizontal-row site `(r, c)` before round `t` is the horizontal link `(t, r, c)`, on a
@@ -280,31 +285,29 @@ theorem ends_labEquiv (l : Lab (RoughQubit m) (Fin (m + 1)) (Old m) T) :
     constructor
     · by_cases h : r.val < 2 * m + 1
       · simp only [h, dite_true, vtx, Option.elim_some, vtxMap_inl]
-        ext <;> simp
+        simp [Prod.ext_iff, Fin.ext_iff]
       · simp only [h, dite_false, vtx, Option.elim_none, vtxMap]
         have : r.val ≠ 0 := by omega
-        simp only [this, ite_false, Prod.mk.injEq, true_and]
-        ext
+        simp only [this, ite_false, Prod.ext_iff, Fin.ext_iff, true_and, and_true]
         simp
         omega
     · by_cases h : 1 ≤ r.val
       · simp only [h, dite_true, vtx, Option.elim_some, vtxMap_inl]
-        ext <;> simp
+        simp [Prod.ext_iff, Fin.ext_iff]
         omega
       · simp only [h, dite_false, vtx, Option.elim_none, vtxMap]
         have : r.val = 0 := by omega
-        simp only [this, ite_true, Prod.mk.injEq, true_and]
-        ext
+        simp only [this, ite_true, Prod.ext_iff, Fin.ext_iff, true_and, and_true]
         simp [this]
   · left
     simp only [Graph.ends, graph, e₁, e₂, labEquiv, Equiv.coe_fn_mk, RectSpacetime.ends, vtx,
       Option.elim_some, vtxMap_inl]
-    constructor <;> ext <;> simp
+    constructor <;> simp [Prod.ext_iff, Fin.ext_iff]
   · left
     obtain ⟨x, rfl⟩ := (rowEquiv m).surjective c
     simp only [Graph.ends, labEquiv, Equiv.coe_fn_mk, RectSpacetime.ends, vtxMap_inl,
       Equiv.symm_apply_apply]
-    constructor <;> ext <;> simp
+    exact ⟨trivial, trivial⟩
 
 /-- **The boundaries agree** (Gottesman §17.3.3; DKLP §3.2, §6.1): a vertex of the merge's graph
 is a boundary vertex (half-edge, last layer, seam check of layer `0`) iff its image is a boundary
@@ -318,23 +321,28 @@ theorem bd_iff_vtxMap (x : Vtx (RoughQubit m) (Fin (m + 1)) (Old m) T) :
     simp only [seamBd, RectSpacetime.bdT, RectSpacetime.bd, bd, and_true]
     have hi := i.isLt
     constructor
-    · rintro ((h | h) | ⟨h0, h⟩ | ⟨h0, -⟩)
-      · simp at h
-      · simp at h; omega
+    · rintro ((h | h) | ⟨h0, h⟩ | h0)
+      · omega
+      · omega
       · refine Or.inr (Or.inr ⟨h0, j, ?_⟩)
         rw [Sum.inl.injEq, rowEquiv_eq_inr_iff]
-        simp at h
-        exact ⟨by simpa using h, rfl⟩
+        exact ⟨show i.val = m by omega, rfl⟩
       · exact Or.inl h0
     · rintro (h | ⟨q, h⟩ | ⟨h0, r, h⟩)
-      · exact Or.inr (Or.inr ⟨h, trivial⟩)
+      · exact Or.inr (Or.inr h)
       · cases h
       · rw [Sum.inl.injEq, rowEquiv_eq_inr_iff] at h
-        exact Or.inr (Or.inl ⟨h0, by simp [h.1]⟩)
+        have : i.val = m := h.1
+        exact Or.inr (Or.inl ⟨h0, by omega⟩)
   · refine iff_of_true ?_ (Or.inr (Or.inl ⟨q, rfl⟩))
     rcases q with ⟨r, c⟩ | ⟨i, j⟩
-    · by_cases h : r.val = 0 <;> simp [vtxMap, h, seamBd, RectSpacetime.bdT, RectSpacetime.bd]
-    · simp [vtxMap, seamBd, RectSpacetime.bdT, RectSpacetime.bd]
+    · by_cases h : r.val = 0
+      · simp only [vtxMap, h, ite_true, seamBd, RectSpacetime.bdT, RectSpacetime.bd]
+        exact Or.inl (Or.inl rfl)
+      · simp only [vtxMap, h, ite_false, seamBd, RectSpacetime.bdT, RectSpacetime.bd]
+        exact Or.inl (Or.inr (by simp))
+    · simp only [vtxMap, seamBd, RectSpacetime.bdT, RectSpacetime.bd]
+      exact Or.inl (Or.inl rfl)
 
 theorem vtxMap_inj (a v : Vtx (RoughQubit m) (Fin (m + 1)) (Old m) T) (hv : ¬ bd v)
     (h : vtxMap m T a = vtxMap m T v) : a = v := by
@@ -351,8 +359,14 @@ theorem vtxMap_inj (a v : Vtx (RoughQubit m) (Fin (m + 1)) (Old m) T) (hv : ¬ b
     · exfalso
       have hy := y.1.isLt
       rcases q' with ⟨r, c⟩ | ⟨i, j⟩
-      · by_cases hr : r.val = 0 <;> simp [vtxMap, hr, Prod.ext_iff, Fin.ext_iff] at h <;> omega
-      · simp [vtxMap, Prod.ext_iff, Fin.ext_iff] at h
+      · by_cases hr : r.val = 0
+        · simp only [vtxMap, hr, ite_true, Prod.ext_iff, Fin.ext_iff] at h
+          simp at h
+        · simp only [vtxMap, hr, ite_false, Prod.ext_iff, Fin.ext_iff] at h
+          simp at h
+          omega
+      · simp only [vtxMap, Prod.ext_iff, Fin.ext_iff] at h
+        simp at h
   · exact absurd (Or.inr (Or.inl ⟨q, rfl⟩)) hv
 
 theorem exists_vtxMap (v : RectSpacetime.Vtx (2 * m + 2) (m + 1) (T + 1)) (hv : ¬ seamBd m T v) :
@@ -364,7 +378,8 @@ theorem exists_vtxMap (v : RectSpacetime.Vtx (2 * m + 2) (m + 1) (T + 1)) (hv : 
   have hi := i.isLt
   refine ⟨(k, .inl (rowEquiv m (⟨i.val - 1, by omega⟩, j))), ?_⟩
   rw [vtxMap_inl]
-  ext <;> simp; omega
+  simp only [Prod.ext_iff, Fin.ext_iff, true_and, and_true]
+  omega
 
 /-- **The spacetime graph of the rough merge is the rectangle with time-like boundaries**
 (DKLP §3.2, §5.3, §6.1; Gottesman §17.3.3): a set of links of the merge's graph is relatively
@@ -417,3 +432,215 @@ theorem exists_decode_rect (h : History (RoughQubit m) (Fin (m + 1)) (Old m) T)
     exact this
 
 end LatticeSurgery.RoughSeam
+
+namespace SurfaceComputation
+
+variable {Loc Ω : Type*} {path : Ω → Finset Loc}
+
+/-- **The memory of a merged patch with time-like seam boundaries** (DKLP §3.2, §5.3, §6.1;
+Horsman et al. §4). The event `E` in the region `R` implies a logical error (odd crossing of the
+first column) of a minimum-weight decoder of at most `d` noisy rounds of a rectangular planar
+code with `L ≥ d` columns between its rough sides and `W` rows, `L W ≤ 2 d²`, followed by a
+perfect one, where the vertices `first` of the first layer and `last` of the last layer are
+time-like boundaries lying at column `≥ d` (for the merged patch: the seam row, at the merge's
+first round and at the split's cut), on a copy of its spacetime graph embedded in `R` whose local
+faults lie in the global fault path. Structural data only. -/
+def IsSeamPatchMemory (path : Ω → Finset Loc) (R : Finset Loc) (E : Ω → Prop) (d : ℕ) : Prop :=
+  ∃ (L W T : ℕ) (first last : Fin (L + 1) × Fin W → Prop) (_ : d ≤ L) (_ : L * W ≤ 2 * d ^ 2)
+    (_ : T ≤ d) (_ : ∀ y, first y → d ≤ y.1.val) (_ : ∀ y, last y → d ≤ y.1.val)
+    (emb : RectSpacetime.Loc L W T ↪ Loc)
+    (dec : Finset (RectSpacetime.Loc L W T) → Finset (RectSpacetime.Loc L W T))
+    (loc : Ω → Finset (RectSpacetime.Loc L W T)),
+    univ.map emb ⊆ R ∧ (∀ ω, (loc ω).map emb ⊆ path ω) ∧
+      (∀ F, IsRelClosed RectSpacetime.ends (RectSpacetime.bdT first last) (F ∆ dec F)) ∧
+      (∀ F G, IsRelClosed RectSpacetime.ends (RectSpacetime.bdT first last) (F ∆ G) →
+        (dec F).card ≤ G.card) ∧
+      ∀ ω, E ω → crossing RectSpacetime.ends RectSpacetime.col 0 (loc ω ∆ dec (loc ω)) ≠ 0
+
+/-- **The old merged-patch memory is the case of no time-like boundary** (DKLP §3.2, §5.3). -/
+theorem IsMergedPatchMemory.isSeamPatchMemory {R : Finset Loc} {E : Ω → Prop} {d : ℕ}
+    (hm : IsMergedPatchMemory path R E d) : IsSeamPatchMemory path R E d := by
+  obtain ⟨L, W, T, hdL, hLW, hT, emb, dec, loc, hR, hloc, hsyn, hmin, hE⟩ := hm
+  have hiff : ∀ S, IsRelClosed RectSpacetime.ends
+      (RectSpacetime.bdT (L := L) (W := W) (T := T) (fun _ => False) fun _ => False) S ↔
+      IsRelClosed RectSpacetime.ends RectSpacetime.bd S := fun S =>
+    ⟨fun h v hv => h v fun h' => hv ((RectSpacetime.bdT_bot v).mp h'),
+      fun h v hv => h v fun h' => hv ((RectSpacetime.bdT_bot v).mpr h')⟩
+  exact ⟨L, W, T, fun _ => False, fun _ => False, hdL, hLW, hT, fun _ h => h.elim,
+    fun _ h => h.elim, emb, dec, loc, hR, hloc, fun F => (hiff _).mpr (hsyn F),
+    fun F G h => hmin F G ((hiff _).mp h), hE⟩
+
+/-- **The merged-patch memory with seam boundaries is witnessed with the uniform bound** (DKLP
+§5.2–5.3 with the relative chains of §3.2 and §6.1), for `d ≥ 1`, `Δ ≥ 2`, `c ≥ 12`,
+`2 e Δ √p < 1`. -/
+theorem IsSeamPatchMemory.witnessed {R : Finset Loc} {E : Ω → Prop} {d Δ : ℕ} {c p : ℝ}
+    (hm : IsSeamPatchMemory path R E d) (hd : 1 ≤ d) (hΔ : 2 ≤ Δ) (hc : 12 ≤ c)
+    (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) :
+    Witnessed path (fun _ => p) R E (uniformBound c Δ p d) := by
+  classical
+  obtain ⟨L, W, T, first, last, hdL, hLW, hT, hf, hl, emb, dec, loc, hR, hloc, hsyn, hmin,
+    hE⟩ := hm
+  have h5 := five_le_exp_mul hΔ
+  have hr5 : 5 * (2 * Real.sqrt p) < 1 := by
+    have := mul_le_mul_of_nonneg_right h5 (by positivity : (0 : ℝ) ≤ 2 * Real.sqrt p)
+    push_cast at this
+    linarith
+  have hp1 : p ≤ 1 := by nlinarith [Real.sq_sqrt hp, Real.sqrt_nonneg p]
+  have w := Witnessed.ofWalkSets RectSpacetime.ends RectSpacetime.ends_ne (D := 5) (by norm_num)
+    RectSpacetime.degreeIn_le_six emb hp hp1 (by exact_mod_cast hr5) (ℓ := d) hd loc hloc
+    (E := fun ω => crossing RectSpacetime.ends RectSpacetime.col 0 (loc ω ∆ dec (loc ω)) ≠ 0)
+    fun ω bad => by
+      obtain ⟨C, sub, closed, walk, odd⟩ := exists_relPolygon_of_additive RectSpacetime.ends
+        (RectSpacetime.bdT first last) (crossing RectSpacetime.ends RectSpacetime.col 0)
+        (fun _ _ hAB => crossing_union RectSpacetime.ends RectSpacetime.col 0 hAB) _
+        (fun i _ => RectSpacetime.ends_ne i) (hsyn (loc ω)) bad
+      have half := half_weight_of_minCost RectSpacetime.ends (RectSpacetime.bdT first last)
+        (fun _ => 1) (hsyn (loc ω))
+        (fun G hG => by rw [labelCost_one, labelCost_one]; exact hmin _ G hG) sub closed
+      rw [labelCost_one, labelCost_one] at half
+      exact ⟨C, walk, RectSpacetime.card_le_of_crossing_bdT hdL hf hl closed odd, half⟩
+  refine w.mono hR hE ?_
+  refine walkBound_le_uniformBound (by positivity) ?_ (by norm_num) h5 (by omega) hd hr
+  have h6 : (Fintype.card (RectSpacetime.Loc L W T) : ℝ) ≤ 6 * (d : ℝ) ^ 3 := by
+    exact_mod_cast card_rectLoc_le hLW hT
+  calc 2 * (Fintype.card (RectSpacetime.Loc L W T) : ℝ) ≤ 12 * (d : ℝ) ^ 3 := by linarith
+    _ ≤ c * (d : ℝ) ^ 3 := by gcongr
+
+end SurfaceComputation
+
+namespace LatticeSurgery.RoughSeam
+
+open SurfaceComputation
+
+variable {Loc Ω : Type*} {path : Ω → Finset Loc}
+
+/-- **The time-like boundary of a merge followed by its split** (Horsman et al. §3–§4; Gottesman
+§17.3.3): the seam row (column `m + 1` of the rectangle of `isRelClosed_iff_rect`) of the
+merge's first round, whose outcomes are random, and of the split's cut, after which the seam
+checks are no longer measured. -/
+def cutRow (m : ℕ) (y : Fin (2 * m + 2 + 1) × Fin (m + 1)) : Prop := y.1.val = m + 1
+
+/-- **The merged patch of the rough merge followed by its split is a merged-patch memory of
+distance `m + 1`** (DKLP §3.2, §5.2–5.3, §6.1; Horsman et al. §4). The graph is the spacetime
+graph of the rough merge (`isRelClosed_iff_rect`: the rectangle `RectSpacetime (2 m + 2) (m + 1)`
+with the seam row of the first layer a time-like boundary), run for `T ≤ m + 1` noisy rounds; at
+the split's cut the seam row is a time-like boundary and the inherited checks are read perfectly
+(the convention of the seam models). Any minimum-weight decoder for this boundary
+(`RectSpacetime.exists_minDec`) whose crossing parity is wrong on the event `E` gives a
+merged-patch memory. -/
+theorem isSeamPatchMemory {m T : ℕ} (hT : T ≤ m + 1) {R : Finset Loc} {E : Ω → Prop}
+    (emb : RectSpacetime.Loc (2 * m + 2) (m + 1) T ↪ Loc)
+    (dec : Finset (RectSpacetime.Loc (2 * m + 2) (m + 1) T) →
+      Finset (RectSpacetime.Loc (2 * m + 2) (m + 1) T))
+    (hsyn : ∀ F, IsRelClosed RectSpacetime.ends (RectSpacetime.bdT (cutRow m) (cutRow m))
+      (F ∆ dec F))
+    (hmin : ∀ F G, IsRelClosed RectSpacetime.ends (RectSpacetime.bdT (cutRow m) (cutRow m))
+      (F ∆ G) → (dec F).card ≤ G.card)
+    (loc : Ω → Finset (RectSpacetime.Loc (2 * m + 2) (m + 1) T)) (hR : univ.map emb ⊆ R)
+    (hloc : ∀ ω, (loc ω).map emb ⊆ path ω)
+    (hE : ∀ ω, E ω → crossing RectSpacetime.ends RectSpacetime.col 0 (loc ω ∆ dec (loc ω)) ≠ 0) :
+    IsSeamPatchMemory path R E (m + 1) :=
+  ⟨2 * m + 2, m + 1, T, cutRow m, cutRow m, by omega, by ring_nf; omega, hT,
+    fun _ h => h.ge, fun _ h => h.ge, emb, dec, loc, hR, hloc, hsyn, hmin, hE⟩
+
+/-- **A minimum-weight decoder of the merged patch exists** (DKLP §5.2), for the boundary of the
+merge followed by its split. -/
+theorem exists_minDec_cut (m T : ℕ) :
+    ∃ dec : Finset (RectSpacetime.Loc (2 * m + 2) (m + 1) T) →
+        Finset (RectSpacetime.Loc (2 * m + 2) (m + 1) T),
+      (∀ F, IsRelClosed RectSpacetime.ends (RectSpacetime.bdT (cutRow m) (cutRow m))
+        (F ∆ dec F)) ∧
+      ∀ F G, IsRelClosed RectSpacetime.ends (RectSpacetime.bdT (cutRow m) (cutRow m))
+        (F ∆ G) → (dec F).card ≤ G.card :=
+  exists_minDec _ _
+
+end LatticeSurgery.RoughSeam
+
+namespace SurfaceComputation
+
+variable {Loc Ω : Type*} {path : Ω → Finset Loc}
+
+/-- **The full lattice-surgery CNOT of distance `d` with merged-patch memories with seam
+boundaries** (Horsman et al. §4; DKLP §3.2, §5.2–5.3, §6.1, §8): its four seam gadgets
+(`IsSurgeryCNOT`), the preparation and readout of the ancilla (planar memories), and the logical
+errors of the two merged patches as `IsSeamPatchMemory`, all in regions inside `R`; the CNOT
+fails only if one of them fails. Structural data only. -/
+def IsSeamSurgeryCNOT (path : Ω → Finset Loc) (R : Finset Loc) (E : Ω → Prop) (d : ℕ) : Prop :=
+  ∃ (Rs Rp Rr Rz Rx : Finset Loc) (Es Ep Er Ez Ex : Ω → Prop),
+    IsSurgeryCNOT path Rs Es d ∧ IsPlanarMemory path Rp Ep d ∧ IsPlanarMemory path Rr Er d ∧
+      IsSeamPatchMemory path Rz Ez d ∧ IsSeamPatchMemory path Rx Ex d ∧
+      Rs ⊆ R ∧ Rp ⊆ R ∧ Rr ⊆ R ∧ Rz ⊆ R ∧ Rx ⊆ R ∧
+      ∀ ω, E ω → Es ω ∨ Ep ω ∨ Er ω ∨ Ez ω ∨ Ex ω
+
+/-- `IsMergedSurgeryCNOT` is the case of no time-like boundary (DKLP §3.2, §5.3). -/
+theorem IsMergedSurgeryCNOT.isSeamSurgeryCNOT {R : Finset Loc} {E : Ω → Prop} {d : ℕ}
+    (hm : IsMergedSurgeryCNOT path R E d) : IsSeamSurgeryCNOT path R E d := by
+  obtain ⟨Rs, Rp, Rr, Rz, Rx, Es, Ep, Er, Ez, Ex, hs, hpr, hrd, hz, hx, rest⟩ := hm
+  exact ⟨Rs, Rp, Rr, Rz, Rx, Es, Ep, Er, Ez, Ex, hs, hpr, hrd, hz.isSeamPatchMemory,
+    hx.isSeamPatchMemory, rest⟩
+
+/-- **The merged-patch memory hypotheses of `IsFullSurgeryCNOT` are discharged** with seam
+boundaries (DKLP §5.2–5.3, §6.1; Horsman et al. §4), for `d ≥ 1`, `Δ ≥ 2`, `c ≥ 12`,
+`2 e Δ √p < 1`. -/
+theorem IsSeamSurgeryCNOT.isFullSurgeryCNOT {R : Finset Loc} {E : Ω → Prop} {d Δ : ℕ}
+    {c p : ℝ} (hm : IsSeamSurgeryCNOT path R E d) (hd : 1 ≤ d) (hΔ : 2 ≤ Δ) (hc : 12 ≤ c)
+    (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) :
+    IsFullSurgeryCNOT path R E d c Δ p := by
+  obtain ⟨Rs, Rp, Rr, Rz, Rx, Es, Ep, Er, Ez, Ex, hs, hpr, hrd, hz, hx, ss, sp, sr, sz, sx,
+    hE⟩ := hm
+  exact ⟨Rs, Rp, Rr, Rz, Rx, Es, Ep, Er, Ez, Ex, hs, hpr, hrd,
+    hz.witnessed hd hΔ hc hp hr, hx.witnessed hd hΔ hc hp hr, ss, sp, sr, sz, sx, hE⟩
+
+/-- **The full surgery CNOT with seam-boundary merged-patch memories is witnessed with
+`8 · uniformBound c Δ p d`** (DKLP §5.2–5.3; Horsman et al. §4). -/
+theorem IsSeamSurgeryCNOT.witnessed {R : Finset Loc} {E : Ω → Prop} {d Δ : ℕ} {c p : ℝ}
+    (hm : IsSeamSurgeryCNOT path R E d) (hd : 1 ≤ d) (hΔ : 2 ≤ Δ) (hc : 12 ≤ c)
+    (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) :
+    Witnessed path (fun _ => p) R E (8 * uniformBound c Δ p d) :=
+  (hm.isFullSurgeryCNOT hd hΔ hc hp hr).witnessed hd hΔ hc hp hr
+
+end SurfaceComputation
+
+namespace SurfaceComputation.SurgeryFrame
+
+open scoped Classical in
+/-- **Threshold theorem for standard lattice-surgery circuits with merged-patch memories derived
+from the seam graph** (Gottesman §17.3.5 with DKLP §3.2, §5.2–5.3, §6.1, §6.3, §8; Horsman et al.
+§3–§4). The statement of `surface_threshold_standard` with the full surgery CNOT whose merged
+patches carry time-like seam boundaries (`IsSeamSurgeryCNOT`, which contains
+`IsMergedSurgeryCNOT`) in place of `IsMergedSurgeryCNOT`. -/
+theorem surface_threshold_standard_seam {Δ m : ℕ} (hΔ : 10 ≤ Δ) (hm : 8 ≤ m) {c cG p : ℝ}
+    (hc : 12 ≤ c) (hcG : 0 ≤ cG) (hp : 0 < p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) :
+    ∃ a b : ℝ, ∀ (N : ℕ) (ε : ℝ), 1 ≤ N → 0 < ε → ε ≤ 1 →
+      ∃ d : ℕ, 1 ≤ d ∧ (d : ℝ) ≤ a * Real.log (N / ε) + b ∧
+        ∀ {Loc Ω : Type} [Fintype Loc] [DecidableEq Loc] [Fintype Ω] (path : Ω → Finset Loc)
+          (μ : Ω → ℝ), (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) (fun _ => p) →
+          ∀ {q : ℕ} (S : StdCircuit q Loc Ω), (S.K : ℝ) ≤ cG * N →
+          (∀ k, IsGadgetComposite m path (S.region k) (S.toCircuit.fails k) d ∨
+            IsSurgeryGadget path (S.region k) (S.toCircuit.fails k) d ∨
+            IsSurgeryCNOT path (S.region k) (S.toCircuit.fails k) d ∨
+            IsSeamSurgeryCNOT path (S.region k) (S.toCircuit.fails k) d ∨
+            IsPlanarGrowth path (S.region k) (S.toCircuit.fails k) d ∨
+            Witnessed path (fun _ => p) (S.region k) (S.toCircuit.fails k)
+              (uniformBound (m * c) Δ p d)) →
+          ∑ ω with S.toCircuit.wrong ω, μ ω ≤ ε := by
+  obtain ⟨a, b, H⟩ := surface_threshold_standard hΔ hm hc hcG hp hr
+  refine ⟨a, b, fun N ε hN hε hε1 => ?_⟩
+  obtain ⟨d, hd, hdl, hfail⟩ := H N ε hN hε hε1
+  refine ⟨d, hd, hdl, ?_⟩
+  intro Loc Ω _ _ _ path μ hμ noise q S hG hgad
+  refine hfail path μ hμ noise S hG fun k => ?_
+  rcases hgad k with h | h | h | h | h | h
+  · exact Or.inl h
+  · exact Or.inr (Or.inl h)
+  · exact Or.inr (Or.inr (Or.inl h))
+  · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ?_))))
+    refine (h.witnessed hd (by omega) hc hp.le hr).mono subset_rfl (fun _ h => h) ?_
+    rw [uniformBound_mul]
+    have h0 := uniformBound_nonneg (by linarith : (0 : ℝ) ≤ c) d (Δ := Δ) hr
+    have h1 : (8 : ℝ) ≤ m := by exact_mod_cast hm
+    nlinarith
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h))))
+
+end SurfaceComputation.SurgeryFrame

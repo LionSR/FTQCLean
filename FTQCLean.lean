@@ -87,6 +87,7 @@ import FTQCLean.Codes.PhantomCodes
 import FTQCLean.Codes.PhantomHammingBound
 import FTQCLean.Codes.PhantomHilbert
 import FTQCLean.Codes.PhantomInterblockCNOT
+import FTQCLean.Codes.PhantomMatrixSum
 import FTQCLean.Codes.PhantomPuncturedHypercube
 import FTQCLean.Codes.Quantum.BH49
 import FTQCLean.Codes.Quantum.BH49Enumerator
@@ -798,6 +799,7 @@ import FTQCLean.FT.Tower.Coherent
 import FTQCLean.FT.Tower.Compile
 import FTQCLean.FT.Tower.CompileWellFormed
 import FTQCLean.FT.Tower.CosetTable
+import FTQCLean.FT.Tower.D5.Certificate
 import FTQCLean.FT.Tower.D5.Code
 import FTQCLean.FT.Tower.D5.FilterDecodes
 import FTQCLean.FT.Tower.D5.PostCheck
@@ -851,6 +853,7 @@ import FTQCLean.FT.Tower.PauliCircuit
 import FTQCLean.FT.Tower.PhasePoint
 import FTQCLean.FT.Tower.Post.Attempts
 import FTQCLean.FT.Tower.Post.Certificate
+import FTQCLean.FT.Tower.Post.CertificatePW
 import FTQCLean.FT.Tower.Post.PairCheck
 import FTQCLean.FT.Tower.Post.Prep
 import FTQCLean.FT.Tower.Post.Select
