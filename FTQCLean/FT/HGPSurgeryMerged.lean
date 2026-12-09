@@ -17,10 +17,10 @@ proves it for the non-degenerate ancilla patch.
 
 ## Main statements
 
-* `finrank_mergedCode_C_X`: `dim C_X^M = dim C_X^A + dim C_X^C + m_A`: the interface checks are
-  independent of each other and of the split `X`-checks, because `ker H_Ā = {0, 𝟏}` and
+* `finrank_ofGenerator_mergedHX`: `dim C_X^M = dim C_X^A + dim C_X^C + m_A`: the interface
+  checks are independent of each other and of the split `X`-checks, because `ker H_Ā = {0, 𝟏}` and
   `X̄_A ∉ C_X^A`.
-* `finrank_mergedCode_C_Z`: `dim C_Z^M = dim C_Z^A + dim C_Z^C + dim ker H_Āᵀ`: the merged
+* `finrank_ofGenerator_mergedHZ`: `dim C_Z^M = dim C_Z^A + dim C_Z^C + dim ker H_Āᵀ`: the merged
   `Z`-checks project onto the split `Z`-checks, and the merged `Z`-stabilizers supported on the
   interface are exactly `ker H_Āᵀ` (they commute with the interface checks; conversely
   `w ∈ ker H_Āᵀ` is the product of the checks `s^Z_{C,(b,j)} Z_{T(j)}^{[b = ℓ]}` with weights

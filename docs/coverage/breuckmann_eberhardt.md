@@ -147,7 +147,7 @@ the appendix (double complexes, tensor products, fiber bundle, lifted and balanc
 | L753: Iyer–Poulin, optimal decoding is #P-complete | **excluded** | Complexity theory. |
 | L754–772: MWPM, belief propagation, BP+OSD, numerics | **excluded** | Heuristic and numerical. |
 | L774: Sipser–Spielman greedy decoding of expander codes | **done** | `LinearCode.isSyndromeDecoder_bitFlipSyndromeDecoder` (`Stabilizer/QuantumExpanderDecoder.lean`, with `Classical/TannerDecoding.lean`). |
-| L776: Leverrier–Tillich–Zémor small-set-flip decoder | **done** | `SmallSetFlip.decoder` (`Stabilizer/SmallSetFlip.lean`), `CSSCode.hgpFlips`, `CSSCode.add_ssfDecoder_hgp` (`Stabilizer/SmallSetFlipHGP.lean`): for the hypergraph product of two codes whose Tanner graphs expand (`SmallSetFlip.IsLTZExpanding`, `δ < 1/6`), every `Z`-error `e` with `(1 + 3 max(Δ₁, Δ₂))\|e\| ≤ min(m₁, m₂)` is corrected up to a stabilizer. Constant differs from LTZ's (BE-17 note in the errata). |
+| L776: Leverrier–Tillich–Zémor small-set-flip decoder | **done** | `SmallSetFlip.decoder` (`Stabilizer/SmallSetFlip.lean`), `CSSCode.hgpFlips`, `CSSCode.add_ssfDecoder_hgp` (`Stabilizer/SmallSetFlipHGP.lean`): for the hypergraph product of two codes whose Tanner graphs expand (`SmallSetFlip.IsLTZExpanding`, `δ < 1/6`), every `Z`-error `e` with `(1 + 3 max(Δ₁, Δ₂))\|e\| ≤ min(m₁, m₂)` is corrected up to a stabilizer. With LTZ's convention `Δ_A ≤ Δ_B` their bound `\|e\| < min(γ_A n_A, γ_B n_B)/(3(1+Δ_B))` implies this one, so LTZ Thm 1 is the case `H₁ = H₂`. |
 | L777–786: Hastings' local decoder, union-find (Delfosse et al.), Delfosse–Hastings, Kovalev et al. | **excluded** | Quoted; numerical bounds. |
 | L788–792: single-shot decoding | **excluded** | The review reports numerics only. The library has Campbell's framework (`IsSound`, `singleShotDecode`, `Homological.lean`). |
 | §6.4 L797–830: hardware, weight reduction, book embeddings, schedules | **excluded** | Engineering; quoted graph theory. |
@@ -465,8 +465,9 @@ only a construction and its parameters under a hypothesis are feasible, the hypo
   (`exists_local_flip`, LTZ Lemma 5, App. B), robustness (`CSSCode.exists_flip_hgp`) and the
   theorem `CSSCode.add_ssfDecoder_hgp`. Stated for two matrices `H₁`, `H₂` (LTZ take one graph
   and its transpose); only `Z`-errors are stated, `X`-errors follow by exchanging the factors.
-  The constant differs from LTZ's; **Local fix** recorded in
-  `docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
+  LTZ's Theorem 1 (`\|e\| < w₀`, `Δ_A ≤ Δ_B`) is the case `H₁ = H₂`; the form of the hypotheses
+  is recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex`. Not formalized: the
+  local stochastic analysis of Fawzi–Grospellier–Leverrier, and the running time.
 
 ### BE-18. Bravyi–Poulin–Terhal in `D` dimensions (L)
 

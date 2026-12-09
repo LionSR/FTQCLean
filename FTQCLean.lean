@@ -750,6 +750,7 @@ import FTQCLean.FT.Tower.CompileWellFormed
 import FTQCLean.FT.Tower.CosetTable
 import FTQCLean.FT.Tower.D5.Code
 import FTQCLean.FT.Tower.D5.FilterDecodes
+import FTQCLean.FT.Tower.D5.SteaneEC
 import FTQCLean.FT.Tower.DelayedMeasurement
 import FTQCLean.FT.Tower.EffectiveFrame
 import FTQCLean.FT.Tower.ErrorCorrection
