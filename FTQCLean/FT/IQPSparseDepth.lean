@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.IQPSparseAnticoncentration
+import Mathlib.Algebra.BigOperators.Field
 
 /-!
 # Anticoncentration of sparse random IQP circuits at depth `O(n log n)`

@@ -405,9 +405,13 @@ theorem tvDist_le_failProb {w : E → ℝ} (hw0 : ∀ e, 0 ≤ w e) (hw1 : ∑ e
     · have hg : ¬ ∀ i < N, ¬ B.fail i (B.decRun e g) e := fun hg => by
         obtain ⟨i, hi, hf⟩ := hb
         exact hg i hi hf
-      by_cases ho : B.decRun e g = o <;> simp [hb, hg, ho]
+      by_cases ho : B.decRun e g = o
+      · subst ho; simp [hb, hg]
+      · simp [ho]
     · have hg : ∀ i < N, ¬ B.fail i (B.decRun e g) e := fun i hi hf => hb ⟨i, hi, hf⟩
-      by_cases ho : B.decRun e g = o <;> simp [hb, hg, ho]
+      by_cases ho : B.decRun e g = o
+      · subst ho; simp [hb, hg]
+      · simp [ho]
   have hνg_le : ∀ o, νg o ≤ B.idealLaw o := by
     intro o
     have hI : B.idealLaw o = ∑ e, w e * ((#{g | B.idealRun g = o} : ℝ) / Fintype.card G) := by
@@ -428,7 +432,8 @@ theorem tvDist_le_failProb {w : E → ℝ} (hw0 : ∀ e, 0 ≤ w e) (hw1 : ∑ e
     refine Finset.sum_congr rfl fun e _ => ?_
     rw [← Finset.mul_sum, ← Finset.sum_div, sum_card_and_eq (p e) (B.decRun e)]
   have hνb : ∑ o, νb o = B.failProb w := by
-    convert hsum fun e g => ∃ i < N, B.fail i (B.decRun e g) e using 1
+    refine (hsum fun e g => ∃ i < N, B.fail i (B.decRun e g) e).trans ?_
+    rfl
   have hν1 : ∑ o, (νg o + νb o) = 1 := by
     have h := hsum fun _ _ => True
     simp only [true_and, Finset.filter_True, Finset.card_univ] at h

@@ -130,7 +130,7 @@ theorem distance_code : code.toStabCode.distance = 1 := by
         rintro ⟨c, hc⟩
         have := congrFun hc ()
         revert this
-        decide
+        decide +revert
       · exact_mod_cast (hammingNorm_le_card_fintype.trans (by simp))
     · exact_mod_cast CSSCode.le_xDistance_iff.2 fun x _ hw => by
         rw [show x = 0 from hammingNorm_eq_zero.1 (by omega)]
@@ -145,7 +145,7 @@ theorem distance_code : code.toStabCode.distance = 1 := by
         rintro ⟨c, hc⟩
         have := congrFun hc ()
         revert this
-        decide
+        decide +revert
       · exact_mod_cast (hammingNorm_le_card_fintype.trans (by simp))
     · exact_mod_cast CSSCode.le_zDistance_iff.2 fun z _ hw => by
         rw [show z = 0 from hammingNorm_eq_zero.1 (by omega)]
