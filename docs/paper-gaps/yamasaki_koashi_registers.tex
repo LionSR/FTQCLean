@@ -70,11 +70,38 @@ $\prod_{l \ge 1} K_{l+2}/N_{l+2} > 0$.
   encoded state of a register circuit stays the encoding of a product vector
   over the lanes, and the decoded record law is the product of the lane laws.
   The records condition is derived from the support of the junk on the
-  records of additivity. These per-gadget statements are not derived from
-  stabilizer tableaus for $\mu > 1$, and no gadget set for $Q_r$ is
-  constructed: the gadget data of the Hamming gadgets, their frame
-  certificates and the bound $|\mathrm{exRec}_l| \le a\,2^{b(l+2)}$ are
-  hypotheses of the Hamming tower.
+  records of additivity. These per-gadget statements are derived from
+  stabilizer tableaus for every $\mu$: an isometric encoder fixed by the
+  stabilizers, and for every gadget a tableau of its fault-free fragment in
+  frame $0$ whose reference qubits carry, for every lane, the logical Paulis of
+  the inputs, together with the frame laws, which follow from frame tracking on
+  every lane. For the gadgets of a self-dual CSS code with $\mu$ logical
+  qubits, every frame field of the certificate is proved once, lane by lane,
+  from the one-qubit CSS statements and code-specific checks (logical vectors
+  $L_a$ with $\bar X_a = X^{L_a}$, $\bar Z_a = Z^{L_a}$, decoders of every lane
+  read through one shared syndrome, preparation and error-correction fragments
+  with their single-fault checks). The exrec size of these gadgets is at most
+  $|B| \max(m,1) + |\mathrm{prep}_0| + |\mathrm{prep}_+| + 4|\mathrm{EC}|$,
+  hence at most $(4 + 6c)\,2^{b r}$ for blocks of at most $2^r$ qubits,
+  $m \le 3$ and fragments of at most $c\,2^{b r}$ locations. No gadget set for
+  $Q_r$ is constructed: the code-specific checks, the tableau certificate of the
+  fault-free fragments on the $K_r$ logical qubits, and the bounds on the
+  sizes of the preparation and error-correction fragments are hypotheses of the
+  Hamming tower.
+\item \emph{The phase gate on all lanes.} The transversal $S^m$ applied to a
+  code word $\bar x = \sum_a x_a L_a$ (plus a stabilizer) gives the phase
+  $i^{m\,\mathrm{wt}}$ with $\mathrm{wt} \equiv \sum_a x_a \mathrm{wt}(L_a)
+  \pmod 4$, since the $L_a$ are mutually orthogonal and orthogonal to $C_r^\perp$.
+  It acts as $S^{\pm m}$ on every lane, uniformly, only when all $\mathrm{wt}(L_a)$
+  agree modulo $4$. Since the all-ones word has weight $2^r - 1$ and lies in
+  $C_r$, the common residue is forced ($1$ for $r$ even, $3$ for $r$ odd, when it
+  exists). The orthonormal basis of $C_r / C_r^\perp$ in the library is
+  chosen by existence only and need not have this property. For $r = 4$ a
+  computer search (not formalized) found an orthonormal basis of seven words of
+  weight $\equiv 1 \pmod 4$; the general case is open. This condition lives
+  inside the tableau certificate of the fault-free fragments, which is a
+  hypothesis. Gates on single logical qubits of a block (gate teleportation in
+  the source) are not expressible.
 \item \emph{Space.} Only data qubits are counted. Every rectangle uses fresh
   ancillas, and the width of a circuit (the number of qubits in use at one
   time) is not formalized.
@@ -109,7 +136,24 @@ The declarations concerned are
 \leanid{RGadgets.RLogicalCertT.isLaneFT},
 \leanid{RGadgets.RLogicalCertT.exists_level},
 \leanid{Hamming.totalVariationDistance_out_ideal_le_of_logical},
-\leanid{Hamming.exists_level_of_logical}.
+\leanid{Hamming.exists_level_of_logical},
+\leanid{RGadgets.FrameLaws},
+\leanid{RGadgets.frameLaws_of_tracked},
+\leanid{RGadgets.RTableauCert0},
+\leanid{RGadgets.RTableauCert0.isLogical},
+\leanid{RGadgets.RTableauCert0.supportedIn_of},
+\leanid{RGadgets.RTableauCertT},
+\leanid{RGadgets.RTableauCertT.toRLogicalCertT},
+\leanid{RGadgets.RTableauCertT.exists_level},
+\leanid{Hamming.exists_level_of_tableau},
+\leanid{CSS.rgadgets},
+\leanid{CSS.RChecks},
+\leanid{CSS.rcertificate},
+\leanid{CSS.exists_level_reg},
+\leanid{CSS.exRecBound_le},
+\leanid{CSS.exRecBound_le_mul_two_pow},
+\leanid{Hamming.exRecBound_le_of_css},
+\leanid{Hamming.exists_level_of_css}.
 
 The precise statement that would remove restriction~1 is the following. Run the
 fragment of a register circuit on the qubits $Q \times \kappa$, lane after lane,
@@ -125,11 +169,12 @@ copy, and its squared norm is the product of the squared norms).
 
 \section{Elimination plan}
 Prove the product law equal to the quantum output on $Q \times \kappa$ (the
-statement above); derive the per-gadget logical data (done for the
-noiseless simulation itself, which is generalized to $\mu$ logical qubits)
-from stabilizer tableaus of a code with several logical qubits; construct the transversal, error-correction, preparation
-and measurement gadgets of $Q_r$ with the certificate proved generically in
-$r$; add adaptive gadgets for addressing single logical qubits.
+statement above); construct the preparation and error-correction fragments of
+$Q_r$ with their single-fault checks generically in $r$, an orthonormal basis
+of $C_r/C_r^\perp$ of common weight modulo $4$, and the tableau certificate of
+the fault-free fragments on $K_r$ logical qubits (the frame fields and the
+derivation of the per-gadget logical data from tableaus are done); add
+adaptive gadgets for addressing single logical qubits.
 
 \begin{thebibliography}{1}
 \bibitem{YK}

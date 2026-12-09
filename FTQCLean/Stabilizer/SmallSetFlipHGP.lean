@@ -190,9 +190,8 @@ theorem exists_reduced {ι ρX ρZ : Type*} [Fintype ι]
     induction hv using Submodule.span_induction with
     | mem x hx =>
       obtain ⟨g, rfl⟩ := hx
-      have := congrFun h g
       ext i
-      simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using congrFun this i
+      simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using congrFun (congrFun h i) g
     | zero => exact mulVec_zero _
     | add x y _ _ hx hy => rw [mulVec_add, hx, hy, add_zero]
     | smul a x _ hx => rw [mulVec_smul, hx, smul_zero]
@@ -235,6 +234,7 @@ theorem exists_critical_left {H₁ : Matrix r₁ n₁ F2} {Δ₁ m₁ : ℕ} {δ
       3 * (lineC H₁ j₁ \ GC).card < (lineC H₁ j₁).card ∧
       (∀ i₁ ∈ GC, ∀ j₁', j₁' ≠ j₁ → H₁ i₁ j₁' ≠ 0 → ∀ j₂, e (Sum.inl (j₁', j₂)) = 0) ∧
       ((∃ j₂, e (Sum.inl (j₁, j₂)) ≠ 0) ∨ ∃ i₁ ∈ GC, ∃ i₂, e (Sum.inr (i₁, i₂)) ≠ 0) := by
+  classical
   set P : Finset n₁ := univ.filter fun j₁ ↦ ∃ j₂, e (Sum.inl (j₁, j₂)) ≠ 0 with hP
   have hPm : P.card ≤ m₁ := by
     refine le_trans ?_ (hem.trans' (card_filter_inl_le e))
@@ -279,6 +279,7 @@ theorem exists_critical_right {H₂ : Matrix r₂ n₂ F2} {Δ₂ m₂ : ℕ} {�
       3 * (lineV H₂ i₂ \ GV).card < (lineV H₂ i₂).card ∧
       (∀ j₂ ∈ GV, ∀ i₂', i₂' ≠ i₂ → H₂ i₂' j₂ ≠ 0 → ∀ i₁ ∈ GC, e (Sum.inr (i₁, i₂')) = 0) ∧
       ((∃ j₂ ∈ GV, e (Sum.inl (j₁, j₂)) ≠ 0) ∨ ∃ i₁ ∈ GC, e (Sum.inr (i₁, i₂)) ≠ 0) := by
+  classical
   have hdeg' : ∀ i, hammingNorm (H₂ᵀ.col i) = Δ₂ := hdeg
   set Q : Finset r₂ := univ.filter fun i₂ ↦ ∃ i₁ ∈ GC, e (Sum.inr (i₁, i₂)) ≠ 0 with hQ
   have hQm : Q.card ≤ m₂ := by

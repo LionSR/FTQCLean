@@ -80,6 +80,7 @@ import FTQCLean.Codes.Classical.HammingGF4
 import FTQCLean.Codes.Classical.Rate
 import FTQCLean.Codes.Classical.Small
 import FTQCLean.Codes.GroupAlgebraNorm
+import FTQCLean.Codes.HGPGridPPMFaultDistance
 import FTQCLean.Codes.HomomorphicMeasurementFaultDistance
 import FTQCLean.Codes.Quantum.BH49
 import FTQCLean.Codes.Quantum.BH49Enumerator
@@ -446,6 +447,7 @@ import FTQCLean.FT.Counting.WindowedClusters
 import FTQCLean.FT.Counting.WindowedRecovery
 import FTQCLean.FT.Decoding.Greedy
 import FTQCLean.FT.Decoding.IntegerProgram
+import FTQCLean.FT.Decoding.MultiRound
 import FTQCLean.FT.DynamicalDecoupling
 import FTQCLean.FT.EastinKnill
 import FTQCLean.FT.EastinKnillBlocks
@@ -731,6 +733,7 @@ import FTQCLean.FT.Tower.BornBridge
 import FTQCLean.FT.Tower.CSS.Action
 import FTQCLean.FT.Tower.CSS.Certificate
 import FTQCLean.FT.Tower.CSS.CertificateT
+import FTQCLean.FT.Tower.CSS.CertificateW
 import FTQCLean.FT.Tower.CSS.Columnwise
 import FTQCLean.FT.Tower.CSS.Encoder
 import FTQCLean.FT.Tower.CSS.Gadgets

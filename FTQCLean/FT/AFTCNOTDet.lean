@@ -675,6 +675,223 @@ theorem Cx_cZ (d : C.zSector.Det) (n : ℕ) (hn : n < C.T + 1) :
     · have h3 : ¬ (t ≠ 0 ∧ n = t - 1 ∧ k' = k) := fun h => h2 ⟨h.1, h.2.1⟩
       simp [h1, h2, h3]
 
+theorem EX_add_self (d : C.xSector.Det) : C.EX d + C.EX d = 0 := by
+  ext i j; exact CharTwo.add_self_eq_zero (C.EX d i j)
+
+theorem EZ_add_self (d : C.zSector.Det) : C.EZ d + C.EZ d = 0 := by
+  ext i j; exact CharTwo.add_self_eq_zero (C.EZ d i j)
+
+/-- **The check coefficients carried by an `X`-sector detector**: the unit matrix of the detector
+at its own time, zero at every other time. -/
+theorem KX_cX (d : C.xSector.Det) :
+    ∀ n ≤ C.T + 1, C.KX (C.cX d) (if d.1.val = 0 then C.EX d else 0) n =
+      if n = d.1.val then C.EX d else 0 := by
+  intro n
+  induction n with
+  | zero =>
+    intro _
+    by_cases h : d.1.val = 0
+    · simp [KX, h]
+    · simp [KX, h, Ne.symm h]
+  | succ n ih =>
+    intro hn
+    rw [KX, ih (by omega), C.Cz_cX d n (by omega)]
+    obtain ⟨⟨t, ht⟩, b, j⟩ := d
+    simp only
+    by_cases h1 : n = t
+    · subst h1
+      have h2 : ¬ (n ≠ 0 ∧ n = n - 1) := by omega
+      simp [h2, EX_add_self]
+    · by_cases h2 : t ≠ 0 ∧ n = t - 1
+      · obtain ⟨ht0, rfl⟩ := h2
+        have h1' : t - 1 + 1 = t := by omega
+        simp [h1, ht0, h1', ← Matrix.mul_assoc, zlay_mul_self]
+      · simp [h1, h2, show n + 1 ≠ t by omega]
+
+/-- **The check coefficients carried by a `Z`-sector detector**. -/
+theorem KZ_cZ (d : C.zSector.Det) :
+    ∀ n ≤ C.T + 1, C.KZ (C.cZ d) (if d.1.val = 0 then C.EZ d else 0) n =
+      if n = d.1.val then C.EZ d else 0 := by
+  intro n
+  induction n with
+  | zero =>
+    intro _
+    by_cases h : d.1.val = 0
+    · simp [KZ, h]
+    · simp [KZ, h, Ne.symm h]
+  | succ n ih =>
+    intro hn
+    rw [KZ, ih (by omega), C.Cx_cZ d n (by omega)]
+    obtain ⟨⟨t, ht⟩, b, k⟩ := d
+    simp only
+    by_cases h1 : n = t
+    · subst h1
+      have h2 : ¬ (n ≠ 0 ∧ n = n - 1) := by omega
+      simp [h2, EZ_add_self]
+    · by_cases h2 : t ≠ 0 ∧ n = t - 1
+      · obtain ⟨ht0, rfl⟩ := h2
+        have h1' : t - 1 + 1 = t := by omega
+        simp [h1, ht0, h1', ← Matrix.mul_assoc, xlay_mul_self]
+      · simp [h1, h2, show n + 1 ≠ t by omega]
+
+theorem EX_mul_apply (d : C.xSector.Det) (N : Matrix κZ ι F2) (b' : Fin B) (q : ι) :
+    (C.EX d * N) b' q = if C.xSector.active d.1 d.2.1 ∧ b' = d.2.1 then N d.2.2 q else 0 := by
+  simp only [Matrix.mul_apply, EX, of_apply, ite_mul, one_mul, zero_mul]
+  by_cases h : C.xSector.active d.1 d.2.1 ∧ b' = d.2.1
+  · rw [Finset.sum_eq_single d.2.2]
+    · simp [h]
+    · intro x _ hx; simp [hx]
+    · simp
+  · simp only [h, ↓reduceIte]
+    refine Finset.sum_eq_zero fun x _ => ?_
+    split_ifs with h'
+    · exact absurd ⟨h'.1, h'.2.1⟩ h
+    · rfl
+
+theorem EZ_mul_apply (d : C.zSector.Det) (N : Matrix κX ι F2) (b' : Fin B) (q : ι) :
+    (C.EZ d * N) b' q = if C.zSector.active d.1 d.2.1 ∧ b' = d.2.1 then N d.2.2 q else 0 := by
+  simp only [Matrix.mul_apply, EZ, of_apply, ite_mul, one_mul, zero_mul]
+  by_cases h : C.zSector.active d.1 d.2.1 ∧ b' = d.2.1
+  · rw [Finset.sum_eq_single d.2.2]
+    · simp [h]
+    · intro x _ hx; simp [hx]
+    · simp
+  · simp only [h, ↓reduceIte]
+    refine Finset.sum_eq_zero fun x _ => ?_
+    split_ifs with h'
+    · exact absurd ⟨h'.1, h'.2.1⟩ h
+    · rfl
+
+theorem cX_final (d : C.xSector.Det) (p : Fin B × ι) :
+    C.cX d (Sum.inr (Sum.inr p)) =
+      if C.xSector.active d.1 d.2.1 ∧ (d.1 : ℕ) = C.T + 1 ∧ p.1 = d.2.1 then C.HZ d.2.2 p.2
+      else 0 := by
+  rw [cX_eq, rhoX_single_inr_inr]
+  exact C.xSector.detFun_single_inr p d
+
+theorem cZ_final (d : C.zSector.Det) (p : Fin B × ι) :
+    C.cZ d (Sum.inr (Sum.inr p)) =
+      if C.zSector.active d.1 d.2.1 ∧ (d.1 : ℕ) = C.T + 1 ∧ p.1 = d.2.1 then C.HX d.2.2 p.2
+      else 0 := by
+  rw [cZ_eq, rhoZ_single_inr_inr]
+  exact C.zSector.detFun_single_inr p d
+
+/-! ### The carried stabilizers of the detectors -/
+
+/-- **The stabilizer carried by an `X`-sector detector**: the `Z`-type stabilizer `Z^{h_j}` of
+`|0…0⟩` on block `b` for a detector at time `0`, the identity otherwise, is carried through the
+circuit to the identity. -/
+theorem fwd_cX (hCSS : C.HZ * C.HXᵀ = 0) (d : C.xSector.Det) :
+    LOp.FwdOK (C.cX d) (C.ops π)
+        (GenPauli.ofZ (blockFlat ((if d.1.val = 0 then C.EX d else 0) * C.HZ))) ∧
+      LOp.fwdR (C.cX d) (C.ops π)
+        (GenPauli.ofZ (blockFlat ((if d.1.val = 0 then C.EX d else 0) * C.HZ))) = 1 := by
+  have hP := C.fwdR_prep_ofZ_of_notPlus (C.cX d)
+    (blockFlat ((if d.1.val = 0 then C.EX d else 0) * C.HZ)) (fun p hp => ?_)
+  · have hS := C.fwd_stages_ofZ π hCSS (C.cX d) (C.Cx_cX d)
+      (if d.1.val = 0 then C.EX d else 0) (C.T + 1)
+    rw [C.KX_cX d (C.T + 1) le_rfl] at hS
+    have hSl := C.fwd_slot (C.cX d) (C.T + 1)
+      (GenPauli.ofZ (blockFlat ((if C.T + 1 = d.1.val then C.EX d else 0) * C.HZ)))
+    have hF := C.fwd_final_ofZ (C.cX d) ((if C.T + 1 = d.1.val then C.EX d else 0) * C.HZ)
+      (fun p hp => ?_) (fun p hp => ?_)
+    · rw [ops]
+      simp only [LOp.fwdOK_append, LOp.fwdR_append]
+      rw [hP, hS.2, hSl.2, hF.2]
+      refine ⟨⟨⟨⟨LOp.fwdOK_gates _ _ _, hS.1⟩, hSl.1⟩, hF.1⟩, ?_⟩
+      rw [← GenPauli.ofZ_zero]
+      congr 1
+      funext p
+      rw [Pi.add_apply, cX_final, blockFlat]
+      by_cases h : C.T + 1 = d.1.val
+      · simp only [h, ↓reduceIte, EX_mul_apply, true_and]
+        exact CharTwo.add_self_eq_zero _
+      · simp [h, Ne.symm h]
+    · by_cases h : C.T + 1 = d.1.val
+      · simp only [h, ↓reduceIte, EX_mul_apply]
+        rw [ite_eq_right_iff]
+        rintro ⟨ha, hb⟩
+        have := ha.2 h.symm
+        simp [hb, hp] at this
+      · simp [h]
+    · rw [cX_final, ite_eq_right_iff]
+      rintro ⟨ha, ht, hb⟩
+      have := ha.2 ht
+      simp [hb, hp] at this
+  · by_cases h : d.1.val = 0
+    · simp only [blockFlat, h, ↓reduceIte, EX_mul_apply]
+      rw [ite_eq_right_iff]
+      rintro ⟨ha, hb⟩
+      have := ha.1 h
+      simp [hb, hp] at this
+    · simp [blockFlat, h]
+
+/-- **The stabilizer carried by a `Z`-sector detector**: the `Z`-type stabilizer `Z^{h_k}` of
+`|0…0⟩` on a `|+⟩` block `b` for a detector at time `0`, which the preparation turns into
+`X^{h_k}`, the identity otherwise, is carried through the circuit to the identity. -/
+theorem fwd_cZ (hCSS : C.HX * C.HZᵀ = 0) (d : C.zSector.Det) :
+    LOp.FwdOK (C.cZ d) (C.ops π)
+        (GenPauli.ofZ (blockFlat ((if d.1.val = 0 then C.EZ d else 0) * C.HX))) ∧
+      LOp.fwdR (C.cZ d) (C.ops π)
+        (GenPauli.ofZ (blockFlat ((if d.1.val = 0 then C.EZ d else 0) * C.HX))) = 1 := by
+  have hP := C.fwdR_prep_ofZ_of_plus (C.cZ d)
+    (blockFlat ((if d.1.val = 0 then C.EZ d else 0) * C.HX)) (fun p hp => ?_)
+  · have hS := C.fwd_stages_ofX π hCSS (C.cZ d) (C.Cz_cZ d)
+      (if d.1.val = 0 then C.EZ d else 0) (C.T + 1)
+    rw [C.KZ_cZ d (C.T + 1) le_rfl] at hS
+    have hSl := C.fwd_slot (C.cZ d) (C.T + 1)
+      (GenPauli.ofX (blockFlat ((if C.T + 1 = d.1.val then C.EZ d else 0) * C.HX)))
+    have hF := C.fwd_final_ofX (C.cZ d) ((if C.T + 1 = d.1.val then C.EZ d else 0) * C.HX)
+      (fun p hp => ?_) (fun p hp => ?_)
+    · rw [ops]
+      simp only [LOp.fwdOK_append, LOp.fwdR_append]
+      rw [hP, hS.2, hSl.2, hF.2]
+      refine ⟨⟨⟨⟨LOp.fwdOK_gates _ _ _, hS.1⟩, hSl.1⟩, hF.1⟩, ?_⟩
+      rw [← GenPauli.ofX_zero]
+      congr 1
+      funext p
+      rw [Pi.add_apply, cZ_final, blockFlat]
+      by_cases h : C.T + 1 = d.1.val
+      · simp only [h, ↓reduceIte, EZ_mul_apply, true_and]
+        exact CharTwo.add_self_eq_zero _
+      · simp [h, Ne.symm h]
+    · by_cases h : C.T + 1 = d.1.val
+      · simp only [h, ↓reduceIte, EZ_mul_apply]
+        rw [ite_eq_right_iff]
+        rintro ⟨ha, hb⟩
+        have := ha.2 h.symm
+        simp [hb, hp] at this
+      · simp [h]
+    · rw [cZ_final, ite_eq_right_iff]
+      rintro ⟨ha, ht, hb⟩
+      have := ha.2 ht
+      simp [hb, hp] at this
+  · by_cases h : d.1.val = 0
+    · simp only [blockFlat, h, ↓reduceIte, EZ_mul_apply]
+      rw [ite_eq_right_iff]
+      rintro ⟨ha, hb⟩
+      have := ha.1 h
+      simp [hb, hp] at this
+    · simp [blockFlat, h]
+
+/-- **The detectors of a transversal CNOT circuit on a CSS code are deterministic** (Zhou et al.,
+arXiv:2406.17653v2, SI Section *Algorithmic fault tolerance*, detectors of the transversal
+circuit): they vanish on every fault-free record of positive Born-rule probability. -/
+theorem detOK (hCSS : C.HX * C.HZᵀ = 0) : C.DetOK π := by
+  intro v hv
+  have hCSS' : C.HZ * C.HXᵀ = 0 := by
+    rw [← transpose_transpose (C.HZ * C.HXᵀ), transpose_mul, transpose_transpose, hCSS,
+      transpose_zero]
+  funext d
+  change LOp.lpar (fun ℓ => C.detLinP (Pi.single ℓ 1) d) (C.ops π) ⬝ᵥ v = 0
+  rcases d with d | d
+  · obtain ⟨h1, h2⟩ := C.fwd_cX π hCSS' d
+    exact LOp.lpar_dotProduct_eq_of_fwd _ _ (C.measHerm_ops π) _ _ 0 v
+      LOp.isStabState_zeroStab.1 (by rw [signed_zero]; exact LOp.ofZ_mem_zeroStab _) h1 h2 hv
+  · obtain ⟨h1, h2⟩ := C.fwd_cZ π hCSS d
+    exact LOp.lpar_dotProduct_eq_of_fwd _ _ (C.measHerm_ops π) _ _ 0 v
+      LOp.isStabState_zeroStab.1 (by rw [signed_zero]; exact LOp.ofZ_mem_zeroStab _) h1 h2 hv
+
 end CNOTCircuit
 
 end AFT

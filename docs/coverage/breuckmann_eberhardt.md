@@ -90,7 +90,7 @@ the appendix (double complexes, tensor products, fiber bundle, lifted and balanc
 | L497–499: tensor product of chain complexes | **done** | `BasedComplex.tensor` (`Stabilizer/Homological.lean`). |
 | L502: hypergraph product of `[n_i, k_i, d_i]` codes with `r_i` independent checks is `[[n₁n₂ + r₁r₂, k₁k₂, min{d₁, d₂}]]` | **done** (in pieces) | `CSSCode.hgp` (qubits `(n₁ × n₂) ⊕ (r₁ × r₂)`), `CSSCode.numLogical_hgp` (`k₁k₂ + k₁ᵀk₂ᵀ`), `CSSCode.ofCheck_transpose_eq_bot` (independent rows give `kᵢᵀ = 0`, `Stabilizer/QuantumExpander.lean`), `CSSCode.min_minDist_le_distance_hgp`, upper bounds `CSSCode.xDistance_hgp_le_right`, `CSSCode.zDistance_hgp_le_left` (need `kᵢ ≥ 1`). Packaged only for `H₁ = H₂`: `CSSCode.hgp_self_of_linearIndependent`. Packaging for two codes: `CSSCode.hgp_parameters`, `CSSCode.distance_hgp_of_linearIndependent` (`Stabilizer/HGPParameters.lean`). The equality `d = min{d₁, d₂}` needs `k₁, k₂ ≥ 1` (E4). |
 | L503: hypergraph products of LDPC codes: constant rate, `d ∈ Θ(√n)` | **done** (graph as hypothesis) | `CSSCode.exists_hgp_tannerCode` (`Stabilizer/QuantumExpander.lean`): `n² + (n−k)²` qubits, `k²` logical qubits, distance linear in `n`, bounded weights, for the Tanner code of any regular spectral expander. Existence of Ramanujan graphs is quoted. |
-| L504: quantum expander codes (Leverrier–Tillich–Zémor; Fawzi–Grospellier–Leverrier) | **restricted** | Construction and a decoder from the classical bit-flip decoder: `CSSCode.exists_hgp_tannerCode_bitFlipCorrection` (`Stabilizer/QuantumExpanderDecoder.lean`). Small-set-flip decoder: unit BE-17. |
+| L504: quantum expander codes (Leverrier–Tillich–Zémor; Fawzi–Grospellier–Leverrier) | **restricted** | Construction and a decoder from the classical bit-flip decoder: `CSSCode.exists_hgp_tannerCode_bitFlipCorrection` (`Stabilizer/QuantumExpanderDecoder.lean`). Small-set-flip decoder against adversarial errors: `CSSCode.add_ssfDecoder_hgp` (unit BE-17, done). |
 | L505: Kovalev–Pryadko improvements; Zeng–Pryadko higher-dimensional products | **excluded** | Cited only. Iterated products are `BasedComplex.tensor` (`toricComplex`). |
 | L507–508: the hypergraph product is the tensor product of the two complexes (Bravyi–Hastings, Audoux–Couvreur) | **done** | `tensor_twoTerm_css_C_X`, `tensor_twoTerm_css_C_Z`, `tensor_twoTerm_css_numLogical`, `tensor_twoTerm_css_distance` (`Homological.lean`); `F2Complex.toCSS_product` (`ChainComplex.lean`). |
 | L510: distance balancing (Hastings; Evra–Kaufman–Zémor), `[[nm + r_X r, kl, d_X, d_Z d]]` | **done** (corrected, E5) | `Stabilizer/DistanceBalancing.lean`: `DistanceBalancing.code` (CSS code at degree 1 of `C ⊗ A`, `A = (𝔽₂^r → 𝔽₂^m, Hᵀ)`), `card_qubits` (`nm + r_X r`); `numLogical_code_eq_tensor` (the code is the CSS code of `C ⊗ A`), `numLogical_code` (`k' = kl + (r_X − rank H_X)(r − rank H)`), `numLogical_code_of_rank` (`k' = kl` for independent classical checks); `xDistGE_code`, `le_xDistance_code` (`d_X' ≥ d_X d` for independent classical checks, EKZ Thm `thm:product`); `zDistGE_code`, `zDistance_code_le`, `zDistance_code` (`d_Z' = d_Z` for independent checks and `l ≥ 1`); weights `rowWeightLe_checkX`, `rowWeightLe_checkZ`, `colWeightLe_checkX`, `colWeightLe_checkZ` (sums of the weights of `C` and `H`). The orientation is corrected (E5). |
@@ -140,14 +140,14 @@ the appendix (double complexes, tensor products, fiber bundle, lifted and balanc
 |---|---|---|
 | L712: threshold theorem with polylogarithmic overhead | **restricted** | `exists_level_tvDist_le_and_card_le` (`FT/GenericThreshold.lean`): for a tower of levels each reducing the rate `q ↦ c q^{t+1}`, accuracy `ε` with overhead polylogarithmic in `T/ε`. The level-reduction property is a hypothesis there. |
 | L716–719: Gottesman's constant-overhead theorem (a)–(c) | **restricted** | `gottesman_constant_overhead_threshold`, `gottesman_asymptotic_overhead_threshold` (`FT/ConstantOverhead.lean`): for a `GoodLDPCFamily` (rate `R > 0`, row and column weights bounded, super-logarithmic distance, `n(m+1) ≤ γ n(m)` instead of (b)), under local stochastic noise below `(2eΔ)⁻²`, overhead `2κ/R`, or `(1+η)κ/R`. The decoder is minimum weight, analysed by a Peierls argument, not an efficient decoder as in (c); circuit-level extraction in `FT/ConstantOverheadCircuit.lean`. The rate is misprinted (E14). |
-| L724: Fawzi–Grospellier–Leverrier, quantum expander codes satisfy Gottesman's hypotheses | **open** (adversarial part) | Unit BE-17 covers the small-set-flip decoder against adversarial errors; the local stochastic analysis is excluded (large, quoted). |
+| L724: Fawzi–Grospellier–Leverrier, quantum expander codes satisfy Gottesman's hypotheses | **restricted** | Adversarial part only: the small-set-flip decoder corrects every `Z`-error of weight at most `min(m₁, m₂)/(1 + 3 max(Δ₁, Δ₂))` (`CSSCode.add_ssfDecoder_hgp`, unit BE-17). The local stochastic analysis is excluded (large, quoted). |
 | L725–729, L733–735: open problems, remarks | **excluded** | Not statements. |
 | L737–739: Bravyi–König (2D local codes have only Clifford constant-depth gates) | **excluded** | Quoted; would need the cleaning lemma in `D` dimensions and a model of local circuits. |
 | L744–749: code deformation (hyperbolic, Krishna–Poulin), Burton–Browne, Jochym-O'Connor | **excluded** | Quoted. |
 | L753: Iyer–Poulin, optimal decoding is #P-complete | **excluded** | Complexity theory. |
 | L754–772: MWPM, belief propagation, BP+OSD, numerics | **excluded** | Heuristic and numerical. |
 | L774: Sipser–Spielman greedy decoding of expander codes | **done** | `LinearCode.isSyndromeDecoder_bitFlipSyndromeDecoder` (`Stabilizer/QuantumExpanderDecoder.lean`, with `Classical/TannerDecoding.lean`). |
-| L776: Leverrier–Tillich–Zémor small-set-flip decoder | **open** | Unit BE-17. |
+| L776: Leverrier–Tillich–Zémor small-set-flip decoder | **done** | `SmallSetFlip.decoder` (`Stabilizer/SmallSetFlip.lean`), `CSSCode.hgpFlips`, `CSSCode.add_ssfDecoder_hgp` (`Stabilizer/SmallSetFlipHGP.lean`): for the hypergraph product of two codes whose Tanner graphs expand (`SmallSetFlip.IsLTZExpanding`, `δ < 1/6`), every `Z`-error `e` with `(1 + 3 max(Δ₁, Δ₂))\|e\| ≤ min(m₁, m₂)` is corrected up to a stabilizer. Constant differs from LTZ's (BE-17 note in the errata). |
 | L777–786: Hastings' local decoder, union-find (Delfosse et al.), Delfosse–Hastings, Kovalev et al. | **excluded** | Quoted; numerical bounds. |
 | L788–792: single-shot decoding | **excluded** | The review reports numerics only. The library has Campbell's framework (`IsSound`, `singleShotDecode`, `Homological.lean`). |
 | §6.4 L797–830: hardware, weight reduction, book embeddings, schedules | **excluded** | Engineering; quoted graph theory. |
@@ -182,8 +182,7 @@ the appendix (double complexes, tensor products, fiber bundle, lifted and balanc
 ### Summary counts
 
 Counting the table rows above (a "see §4" row is not counted again; Table 1 is not counted):
-**done 51** (three of them "in pieces", "graph as hypothesis" or "corrected"), **restricted 14**, **open 5**
-(one of them for the adversarial part only),
+**done 52** (three of them "in pieces", "graph as hypothesis" or "corrected"), **restricted 15**, **open 3**,
 **excluded 37**; 107 rows. Errors found: 21 (E1–E21). Units of work: 19.
 
 ## Errors and imprecisions in the source found by the audit
@@ -455,6 +454,19 @@ only a construction and its parameters under a hypothesis are feasible, the hypo
 * **Target.** `FTQCLean/Stabilizer/SmallSetFlip.lean`.
 * **Builds on.** `CSSCode.hgp`, `hgpHX_ne_zero_iff_adj`, `tannerGraph`, `CSSCode.hgpSyndrome_eq`.
 * **Depends on.** BE-1.
+* **Status.** Done (adversarial part): `Stabilizer/SmallSetFlip.lean`, `SmallSetFlipLocal.lean`,
+  `SmallSetFlipHGP.lean` (all build). Generic: `SmallSetFlip.decoder` (repeatedly apply the flip of
+  a family `𝓕` with the best ratio of syndrome decrease to weight) and
+  `add_decoder_mem_of_robust_of_colWeight` (if every error of weight `≤ W` with nonzero syndrome
+  has a flip with `\|F\| + c\|H(ε+F)\| ≤ c\|Hε\|`, and every such error with zero syndrome lies in
+  `S`, then errors with `(1 + cΔ)\|e\| ≤ W` are corrected into `S`). Expansion: unique neighbours
+  (`exists_card_uniqueNbr_ge`, LTZ Lemma 2), distance (`eq_zero_of_mulVec_eq_zero`, LTZ Prop. 3),
+  critical generator (`exists_critical_left`, `exists_critical_right`, LTZ Lemma 4), local flip
+  (`exists_local_flip`, LTZ Lemma 5, App. B), robustness (`CSSCode.exists_flip_hgp`) and the
+  theorem `CSSCode.add_ssfDecoder_hgp`. Stated for two matrices `H₁`, `H₂` (LTZ take one graph
+  and its transpose); only `Z`-errors are stated, `X`-errors follow by exchanging the factors.
+  The constant differs from LTZ's; **Local fix** recorded in
+  `docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
 
 ### BE-18. Bravyi–Poulin–Terhal in `D` dimensions (L)
 

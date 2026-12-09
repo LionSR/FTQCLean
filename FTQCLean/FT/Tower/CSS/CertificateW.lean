@@ -38,10 +38,9 @@ open Frag
 
 /-- **The part of the code-specific checks of a CSS code `C` that does not depend on the number
 of corrected errors, with a wide numbering** (`CSS.WNumbering`, no bound on the number of qubits):
-well-formedness of the preparation and error-correction fragments, the
-logical vector, the decoders' behaviour on stabilizers and logical strings, the syndrome rules,
-and the certificate of the fault-free fragments. `CSS.Checks` (`t = 1`) and `CSS.ChecksT` (any
-`t`) extend it. -/
+well-formedness of the preparation and error-correction fragments, the logical vector, the
+decoders' behaviour on stabilizers and logical strings, the syndrome rules, and the certificate
+of the fault-free fragments. `CSS.ChecksTW` extends it. -/
 structure ChecksCoreW (D : Data) (C : CSSCode D.B) where
   /-- Well-formedness of the preparation of `|0̄⟩`. -/
   prepZeroWF : D.prepZero.PrepWF
@@ -222,10 +221,6 @@ theorem tracked : (gadgets D).IsTracked X.R X.Rec :=
 
 theorem L_notMem : X.L ∉ C.C_X := notMem_of_dotProduct X.L_mem X.L_dot
 
-theorem eval_eq_zero {M S N : Type*} [AddCommGroup M] [AddCommGroup S] [AddCommGroup N]
-    (ρ : SynRule M S N) {m : M} (hs : ρ.syn m = 0) (hl : ρ.lin m = 0) : ρ.eval m = 0 := by
-  rw [ρ.eval_of_syn_eq_zero hs, hl]
-
 /-- The tracked frame of a preparation is `0` at a record whose listed parities vanish. -/
 theorem trackPrep_zero (k : Kind) (hk : k.IsPrep) (t : (D.gate k).Loc → F2)
     (h : ∀ d ∈ Numbering.dPrep X.dZero X.dPlus k,
@@ -236,19 +231,19 @@ theorem trackPrep_zero (k : Kind) (hk : k.IsPrep) (t : (D.gate k).Loc → F2)
     rw [extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero, restrictInl_zero]
     refine (zero_add _).trans
       ((congrArg X.ruleZero.eval (add_zero (M := D.prepZero.Loc → F2) t)).trans ?_)
-    exact eval_eq_zero _ (X.zero_syn t h) (X.zero_lin t h)
+    exact ChecksCore.eval_eq_zero _ (X.zero_syn t h) (X.zero_lin t h)
   · refine (X.trackPlus_eq 0 t).trans ?_
     rw [extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero, restrictInl_zero]
     refine (zero_add _).trans
       ((congrArg X.rulePlus.eval (add_zero (M := D.prepPlus.Loc → F2) t)).trans ?_)
-    exact eval_eq_zero _ (X.plus_syn t h) (X.plus_lin t h)
+    exact ChecksCore.eval_eq_zero _ (X.plus_syn t h) (X.plus_lin t h)
 
 /-- The tracked frame of error correction is `0` at a record whose listed parities vanish. -/
 theorem ecTrack_zero (t : D.ec.Loc → F2)
     (h : ∀ d ∈ X.dEC, Tableau.sgnBit d (Tableau.posRec D.ec t) = 0) : D.ecTrack 0 t = 0 := by
   rw [X.ecTrack_eq, extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero,
     restrictInl_zero, add_zero, zero_add]
-  exact eval_eq_zero _ (X.ec_syn t h) (X.ec_lin t h)
+  exact ChecksCore.eval_eq_zero _ (X.ec_syn t h) (X.ec_lin t h)
 
 /-- The decoders read `x ⬝ L` on the normalizer. -/
 theorem dec_eq (hC : C.IsSelfDual) (k : Kind) (hk : k.IsMeas) (u : D.B → F2)
