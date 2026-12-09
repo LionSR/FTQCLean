@@ -147,6 +147,23 @@ map additive and local; and the hypothesis on $S$ at every level below $n$.
   the gadgets does not bound its propagation, and that the residual stabilizes the output rests on
   the corrected output being independent of the branch, which is a statement about the states of
   the encoded circuit (its noiseless simulation of the circuit one level down).
+  The state half is proved for every circuit with designated outputs and every tracking rule
+  (\leanid{OutCirc.conj_outState_add_flipIn}): a Pauli operator equal to the residual on the
+  output qubits (\leanid{OutCirc.stabPauli}, \leanid{OutCirc.comap_toSymp_stabPauli}) maps the
+  state of the record shifted by the flip of the input error, corrected by the tracking rule, to
+  the corrected state of the record (\leanid{Frag.recState}, \leanid{Frag.corrState}). Not
+  formalized: the partial trace onto the output qubits and the independence of the corrected
+  output from the record, which together give that the residual stabilizes the output.
+  The hypothesis is false for the stabilizer space of the gate stages: there $S = C_Z$ of the
+  hypergraph product code in each block, but the span of the residuals is the $Z$ sector of the
+  stabilizer group of the ideal ancilla pair. Already at level $0$, for a preparation by a Clifford
+  circuit without measurements, the residuals of the input errors $Z_q$ are the images of $Z_q$,
+  which generate that whole $Z$ sector; for a pair with a logical $Z$-type stabilizer (a block in
+  $\lvert\bar 0\rangle$, or an encoded Bell pair with $\bar Z\otimes\bar Z$) it is not contained in
+  $C_Z\times C_Z$. The fix is on the consumer side: the ancilla hypothesis of the gate stages should
+  take a subspace of the pair, the $Z$ sector of the stabilizer group of the ideal ancilla state,
+  rather than $C_Z\times C_Z$, and the gate stage should use that its elements act trivially on the
+  ancilla, which needs the logical action of the gates.
 \item The record hypothesis of the copies. It concerns the ideal records of the copies of $U$ on
   the output blocks of the encoded circuit, so it holds for every level from a condition on $U$
   alone only when the additivity set is everything; in general it needs that the input of every

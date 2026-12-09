@@ -554,6 +554,14 @@ core and changes nothing in it.
   a well-formed decoding gadget (`Gadgets.Unenc.IsWellFormed`: well-formed ancillas, no
   preparation on the input block, operations on a block qubit that may follow each other, output
   ancilla acted on and never measured); one step of unencoding is well formed (`wellFormed_step`).
+- `UnencodeRecState.lean`: the state left by a record of locations (`Frag.recState`) and the
+  state corrected by a tracking rule (`Frag.corrState`, `OutCirc.outState`); the final error of a
+  `Z`-type input error maps the state of the record shifted by its flip to the state of the record
+  (`Frag.conj_recState_add_flipIn`), and the Pauli operator `OutCirc.stabPauli`, equal to
+  `stabTerm` on the outputs, does the same for corrected states (`OutCirc.conj_outState_add_flipIn`).
+  Not formalized: the partial trace onto the outputs and record independence of the corrected
+  output; with `S = C_Z` of the gate stages the stabilizer hypothesis fails for ancillas with a
+  logical `Z`-type stabilizer (`docs/paper-gaps/gottesman_unencoding.tex`).
 - `UnencodeSoundLevel.lean`: the encoded circuit as a block on fresh qubits of the step
   (`stepBlock`, record marginals); well-formedness at every level (`wellFormed_lev`) from the
   gadgets, the decoding gadget and the logical circuit; the induction step
