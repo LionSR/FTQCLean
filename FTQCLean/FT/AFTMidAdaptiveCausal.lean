@@ -328,9 +328,11 @@ theorem eff_circ_eq {n : ℕ} (hn : n < N) {h h' : Fin N → F2} (hp : PrefixEq 
     rfl
   have hR : ∀ f : (P.circ 0).Lbl → F2,
       eff ((P.circ h).stages (D + 1) (P.T - D) ++ (P.circ h).slot (P.T + 1) ++
-          (P.circ h).final) (fun f' : (P.circ 0).Lbl → F2 => ((G (f + f') : ℂ) • (1 : Matrix _ _ ℂ))) =
+          (P.circ h).final)
+          (fun f' : (P.circ 0).Lbl → F2 => ((G (f + f') : ℂ) • (1 : Matrix _ _ ℂ))) =
         eff ((P.circ h').stages (D + 1) (P.T - D) ++ (P.circ h').slot (P.T + 1) ++
-          (P.circ h').final) (fun f' : (P.circ 0).Lbl → F2 => ((G (f + f') : ℂ) • (1 : Matrix _ _ ℂ))) := by
+          (P.circ h').final)
+          (fun f' : (P.circ 0).Lbl → F2 => ((G (f + f') : ℂ) • (1 : Matrix _ _ ℂ))) := by
     intro f
     have hinv : ∀ f₁ f₂ : (P.circ 0).Lbl → F2, (∀ ℓ ∈ P.lbls D, f₁ ℓ = f₂ ℓ) →
         ((G (f + f₁) : ℂ) • (1 : Matrix (Fin B × SurfaceQubit m → F2)
