@@ -78,16 +78,17 @@ sector) is proved without restriction
 \leanid{CSSCode.IsPhantom.dual}. Module:
 \texttt{FTQCLean/Codes/PhantomHammingBound.lean}.
 
-\section{Scope restriction: cited matrix facts in the interblock depth}
+\section{Interblock depth: the cited matrix facts are proved}
 The proof of Lemma
 \texttt{lemma:phantom\_css\_interblock\_cnot\_circuits\_two\_codeblocks} uses two
 facts about binary matrices that are not proved in the source:
 [Malcolm et al., Lemma IX.7] (every binary square matrix is invertible or a sum
 of two invertible matrices), and, in the footnote to eq.~\texttt{PLDU}, a row
 permutation making the top-left $k\times k$ block of an invertible
-$2k\times 2k$ matrix invertible. Both enter as hypotheses
-(\texttt{hsum} and \texttt{hP} of
-\leanid{CSSCode.Interblock.exists_submatrix_eq_eval}). From them the library
+$2k\times 2k$ matrix invertible. In
+\texttt{FTQCLean/Codes/PhantomInterblockCNOT.lean} they are the hypotheses
+\texttt{hsum} and \texttt{hP} of
+\leanid{CSSCode.Interblock.exists_submatrix_eq_eval}; from them the library
 proves the depth bounds: unidirectional circuits need at most two transversal
 layers (\leanid{CSSCode.Interblock.exists_upper},
 \leanid{CSSCode.Interblock.exists_lower}, via eq.~\texttt{cb\_from\_ib},
@@ -95,9 +96,23 @@ layers (\leanid{CSSCode.Interblock.exists_upper},
 block needs at most four
 (\leanid{CSSCode.Interblock.exists_of_det_toBlocks₁₁_ne_zero}, block LDU
 decomposition); and the in-block layers are qubit permutations in a phantom
-code (\leanid{CSSCode.LogicalBasis.PhantomIn.exists_inBlock}). Elimination: prove
-the two matrix facts over $\mathbb F_2$. Module:
-\texttt{FTQCLean/Codes/PhantomInterblockCNOT.lean}.
+code (\leanid{CSSCode.LogicalBasis.PhantomIn.exists_inBlock}).
+
+Both facts are now proved over $\mathbb F_2$ in
+\texttt{FTQCLean/Codes/PhantomMatrixSum.lean}.
+A singular matrix is $U = P D Q$ with $P,Q$ invertible and $D$ diagonal with a
+zero entry; with the cyclic shift $S$, both $S$ and $D+S$ are invertible and
+$D = S + (D+S)$ (\leanid{CSSCode.Interblock.sumTwoUnits_of_det_eq_zero},
+\leanid{CSSCode.Interblock.det_ne_zero_or_sumTwoUnits}). The disjunction is
+necessary: the $1\times1$ matrix $(1)$ is invertible but not a sum of two
+invertible matrices (\leanid{CSSCode.Interblock.not_sumTwoUnits_one_fin_one});
+the source uses only the singular case. The row permutation is
+\leanid{CSSCode.Interblock.exists_perm_det_toBlocks₁₁_ne_zero}. The two-block
+lemma therefore holds for every invertible $X$ with no further hypothesis
+(\leanid{CSSCode.Interblock.exists_submatrix_eq_eval_of_det_ne_zero}, depth
+at most four up to a permutation of the logical qubits; also
+\leanid{CSSCode.Interblock.exists_upper'},
+\leanid{CSSCode.Interblock.exists_lower'}).
 
 \section{Formalized}
 \begin{itemize}
@@ -125,22 +140,49 @@ the two matrix facts over $\mathbb F_2$. Module:
   $[[7,3]]$ instance \leanid{CSSCode.puncturedHypercube_7_3_isPhantom}. Module:
   \texttt{FTQCLean/Codes/PhantomPuncturedHypercube.lean}.
 \item Uniform weight distribution and the Hamming-type bound (Section~3).
-\item Interblock $\mathrm{CNOT}$ depth for two blocks (Section~4).
+\item Interblock $\mathrm{CNOT}$ depth for two blocks, unconditionally
+  (Section~4).
+\item Theorem \texttt{thm:phantom\_qRM}. With $m = a + c$ and $\ell = a + 1$,
+  the gauge-fixed code \leanid{CSSCode.phantomQRMCode} has
+  $C_X = \mathrm{RM}(a, m)$ and $C_Z^\perp = \mathrm{RM}(a,m) +
+  \langle x_P x_j : j \rangle$, where $x_P$ is the product of the first $a$
+  variables and $j$ runs over the last $c$ variables (the retained degree-$\ell$
+  monomials). It has $c = m-\ell+1$ logical qubits
+  (\leanid{CSSCode.numLogical_phantomQRMCode}) with the CSS logical basis
+  \leanid{CSSCode.phantomQRMBasis} ($X$ logicals the retained monomials, $Z$
+  logicals $\prod_{i\notin Q}(x_i+1)$ for the complementary index sets $Q$).
+  Every $M\in\mathrm{GL}(c,\mathbb F_2)$, acting on the last $c$ variables, is a
+  permutation automorphism (\leanid{CSSCode.isPermAut_phantomQRM}) with logical
+  action $M$ (\leanid{CSSCode.permXMatrix_phantomQRMBasis}); hence the code is
+  phantom (\leanid{CSSCode.phantomQRM_isPhantom}). Distances, for $c = s+1$:
+  $d_X = 2^s$, $d_Z = 2^{a+1}$, $d = \min(2^s, 2^{a+1})$
+  (\leanid{CSSCode.xDistance_phantomQRMCode},
+  \leanid{CSSCode.zDistance_phantomQRMCode},
+  \leanid{CSSCode.distance_phantomQRMCode}). The $[[64,4,8]]$ instance
+  $a = 2$, $c = 4$: \leanid{CSSCode.phantomQRM64},
+  \leanid{CSSCode.card_phantomQRM64}, \leanid{CSSCode.numLogical_phantomQRM64},
+  \leanid{CSSCode.distance_phantomQRM64}, \leanid{CSSCode.phantomQRM64_isPhantom}.
+  Module: \texttt{FTQCLean/Codes/PhantomQRM.lean}.
+\item Distances of the punctured hypercube codes $[[2^D-1, D]]$, $D\ge2$:
+  $d_X = 2^{D-1}-1$ (an $X$ logical is a punctured nonconstant affine function, of weight
+  $2^{D-1}$ before puncturing and at least $2^{D-1}-1$ after) and
+  $d_Z = 2$ (the sum of two unit vectors)
+  (\leanid{CSSCode.xDistance_puncturedHypercubeCode},
+  \leanid{CSSCode.zDistance_puncturedHypercubeCode}); the distance is
+  $\min(2^{D-1}-1, 2)$ (\leanid{CSSCode.distance_puncturedHypercubeCode}),
+  which is $2$ for $D\ge3$ and $1$ for $D = 2$
+  (\leanid{CSSCode.distance_puncturedHypercubeCode_succ}). Module:
+  \texttt{FTQCLean/Codes/PhantomPuncturedDistance.lean}.
 \end{itemize}
 
 \section{Not formalized}
 \begin{itemize}
-\item Theorem \texttt{thm:phantom\_qRM} (phantom quantum Reed--Muller codes
-  beyond $\mathrm{QRM}(0,D-2,D)$) and the balanced $[[64,4,8]]$ code. Missing:
-  the gauge-fixed code whose $X$ logicals are the retained degree-$\ell$
-  monomials, its logical dimension, and the statement that
-  $\mathrm{GL}(m-\ell+1,\mathbb F_2)$ acting on the variables of the retained
-  monomials preserves both stabilizer codes and acts on the logicals as the
-  full linear group.
-\item The distances of the punctured hypercube codes
-  ($d_X = 2^{D-1}-1$, $d_Z = 2$).
-\item The interblock depth for more than two blocks, and the two matrix facts
-  of Section~4.
+\item The balanced $[[64,4,8]]$ code of Definition
+  \texttt{def:balanced\_64-4-8}; the library's $[[64,4,8]]$ is the gauge-fixed
+  quantum Reed--Muller instance above.
+\item The interblock depth for more than two blocks (Theorem
+  \texttt{thm:phantom\_css\_interblock\_cnot\_circuits}, recursive block
+  decomposition and scheduling of the transversal layers into matchings).
 \item The minimal gate set remark, and the enumeration and SAT results
   (numerical).
 \end{itemize}

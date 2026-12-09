@@ -329,8 +329,9 @@ theorem obs_deterministic (S : StabCode (Fin 13)) (o : Unit) :
 recorded flips the observable, and the first check detects it. -/
 theorem input_error_flips_obs_and_is_detected :
     δ.obs *ᵥ Λ.flipVec (Mech.one 1 0 .X) ≠ 0 ∧ δ.det *ᵥ Λ.flipVec (Mech.one 1 0 .X) ≠ 0 := by
+  change maskMatrix c.numMeas obsMask *ᵥ Λ.flipVec (Mech.one 1 0 .X : Λ.Mech) ≠ 0 ∧
+    maskMatrix c.numMeas detMask *ᵥ Λ.flipVec (Mech.one 1 0 .X : Λ.Mech) ≠ 0
   rw [flipVec_eq]
-  change maskMatrix c.numMeas obsMask *ᵥ _ ≠ 0 ∧ maskMatrix c.numMeas detMask *ᵥ _ ≠ 0
   rw [ne_eq, ne_eq, maskMatrix_mulVec_eq_zero_iff, maskMatrix_mulVec_eq_zero_iff]
   decide +kernel
 

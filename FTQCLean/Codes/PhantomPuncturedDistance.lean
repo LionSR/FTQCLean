@@ -24,7 +24,8 @@ d_Z = 2)]]`. Here `D = m + 2`.
   word is nonzero at `0`.
 * `CSSCode.xDistance_puncturedHypercubeCode`: `d_X = 2^{D-1} - 1`.
 * `CSSCode.zDistance_puncturedHypercubeCode`: `d_Z = 2`.
-* `CSSCode.distance_puncturedHypercubeCode`: `d = 2`.
+* `CSSCode.distance_puncturedHypercubeCode`: `d = min (2^{D-1} - 1) 2`, which is `2` for `D ≥ 3`
+  (`distance_puncturedHypercubeCode_succ`).
 -/
 
 open Matrix Module Finset

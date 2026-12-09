@@ -197,8 +197,9 @@ A scope restriction, not an error of the source.
   operation followed by a logical Pauli determined by the discrepancy bits'' is derived for the
   merges and the ancilla readout of the CNOT, and for memory rounds, preparations and readouts
   on any logical block; it is part of the definition only for the split frame bits (the
-  injection chosen for a split bit is the logical string named above), because the library
-  states the split only as an exact code deformation of stabilizer groups. Soundness holds for
+  injection chosen for a split bit is the logical string named above). The library's physical
+  $\bar Z\bar Z$ split shows that a wrong split decoding is a data error with syndrome rather
+  than a logical Pauli (last item); the class does not yet use this. Soundness holds for
   every injection vanishing at zero. For computations with magic states the field
   \texttt{sound} and the factory hypothesis \texttt{IsFactorySlot} remain.
 \item The library's earlier smooth merge \leanid{SurfaceComputation.IsMergeZZ} (detector model,
@@ -226,18 +227,26 @@ A scope restriction, not an error of the source.
   (\leanid{SurfaceComputation.IsNoisyGrowthSector}) are assumed, not derived from the CNOT
   schedule.
 \item In standard circuits the CNOT kind uses the CNOT injection, whose split bits are still
-  defined (item~3). No decoded-outcome identity for a split was stated: the library has no
-  physical split (a measurement of the seam qubits with an outcome and a correction), only the
-  inclusion of the merged code space in the sum of the split blocks
-  (\leanid{LatticeSurgery.mergeStab_codeSpace_le_sumBlock}).
+  defined (item~3). For the library's physical $\bar Z\bar Z$ split (bridge readout with word $t$
+  and Pauli frame $\mathrm{frame}(t)$) the decoded outcome is derived
+  (\texttt{SplitDecodedOutcome.lean}): correcting with a decoded word $t+\delta$ gives the actual
+  corrected branch followed by the physical Pauli $\mathrm{frame}(\delta)$
+  (\leanid{LatticeSurgery.Seam.Split.decoded_branch}), whose $X$-check signs on the incoming code
+  space are $\mathrm{xSign}(\delta)$, nonzero for $\delta\ne0$
+  (\leanid{LatticeSurgery.Seam.Split.decoded_X},
+  \leanid{LatticeSurgery.Seam.Split.exists_xSign_eq_one}). A split decoding error is therefore a
+  $Z$-type data error with syndrome on the outgoing patches, not a logical Pauli; this identity is
+  not fed into the Pauli-frame class, which still charges a split bit as a logical injection, and
+  no physical $\bar X\bar X$ split was found in the library.
 \end{enumerate}
 
 \section{Elimination plan}
 State a seam readout model of a merge followed by its split (the graph is derived:
 \texttt{SeamRectangle.lean}) and identify its minimum-cost decoder with the decoder of
 \leanid{SurfaceComputation.IsSeamPatchMemory}; derive the frame injection of the split bits from a decoded-outcome
-form of the split, after stating the split as a measurement of the seam qubits with an
-outcome; compare the selector \texttt{detector} of the detector model; transport data errors
+form of the split (done for the physical $\bar Z\bar Z$ split: a wrong bridge word leaves the
+data error $\mathrm{frame}(\delta)$, which belongs to the next memory gadget of the outgoing
+patches, so the class should charge it there rather than as a logical bit); compare the selector \texttt{detector} of the detector model; transport data errors
 across the growth CNOT layers by the symplectic maps \texttt{colX}, \texttt{colZ},
 \texttt{rowX}, \texttt{rowZ}, and derive the fault sources of
 \leanid{SurfaceComputation.IsNoisyGrowthSector} from the CNOT schedule.
