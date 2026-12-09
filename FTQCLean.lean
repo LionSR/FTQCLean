@@ -688,3 +688,11 @@ import FTQCLean.FT.SurfaceRegister
 import FTQCLean.FT.SurfaceSplitStep
 import FTQCLean.FT.Tower.SemanticMalignant
 import FTQCLean.FT.Tower.SemanticMalignantCount
+import FTQCLean.FT.KnillComputation
+import FTQCLean.FT.KnillFlaggedDecoding
+import FTQCLean.FT.KnillRecursiveBell
+import FTQCLean.FT.Tower.BaconShor5Line
+import FTQCLean.FT.Tower.CoolingTower
+import FTQCLean.FT.Tower.CSSLine
+import FTQCLean.FT.Tower.DelayedMagic
+import FTQCLean.FT.Tower.HoistedPreparations
