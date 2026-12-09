@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Codes.Bosonic.BinomialDephasing
 import FTQCLean.Codes.Bosonic.SpacedFock
 
 /-!
@@ -24,7 +25,9 @@ We prove, the library's statements generalizing the binomial case
   (`Fock.SpacedCode.corrects_loss_dephasing_iff`);
 * it suffices that the power moments `⟨n̂^k⟩ = ∑_n n^k |⟨n|W_i⟩|²` agree for `k ≤ L + 2M`
   (`Fock.SpacedCode.corrects_loss_dephasing_of_powMoment`), since the weights are polynomials in
-  `n` of degree `ℓ + K`.
+  `n` of degree `ℓ + K`;
+* the power moments of the binomial codewords agree up to order `N`, so the binomial code corrects
+  `{n̂^d a^ℓ : ℓ ≤ L, d ≤ M}` for `L ≤ S` and `L + 2M ≤ N` (`Fock.Binomial.corrects_lossDeph`).
 
 ## Main definitions
 
@@ -183,5 +186,51 @@ theorem corrects_loss_dephasing_of_powMoment {L M : ℕ} (hLS : L ≤ S)
   rw [h k (by have := Finset.mem_range.1 hk; omega) i j]
 
 end SpacedCode
+
+namespace Binomial
+
+variable (N S : ℕ)
+
+theorem spacedCode_ext (i : Fin 2) (n : ℕ) :
+    (spacedCode N S).ext i n = ((amp N S i n : ℝ) : ℂ) := by
+  by_cases hn : n < dim N S
+  · simp [SpacedCode.ext, hn, spacedCode, word]
+  · rw [(spacedCode N S).ext_eq_zero_of_le i (by omega), amp_eq_zero_of_le N S (by omega),
+      Complex.ofReal_zero]
+
+/-- The power moments `⟨n̂^k⟩` of the two binomial codewords agree for `k ≤ N`. -/
+theorem spacedCode_powMoment_eq (k : ℕ) (hk : k ≤ N) :
+    (spacedCode N S).powMoment 0 k = (spacedCode N S).powMoment 1 k := by
+  have h : ∀ i : Fin 2, (spacedCode N S).powMoment i k =
+      paritySum N S (fun n => (n : ℝ) ^ k) i := by
+    intro i
+    have := sum_mul_amp_mul_amp N S (fun n => (n : ℝ) ^ k) i i
+    rw [ite_eq_left rfl, ← Finset.sum_div] at this
+    rw [SpacedCode.powMoment, paritySum, ← Finset.sum_div, ← this]
+    refine Finset.sum_congr rfl fun n _ => ?_
+    rw [spacedCode_ext, Complex.normSq_ofReal]
+  rw [h, h]
+  refine paritySum_zero_eq_one N S _ ((Polynomial.C ((S : ℝ) + 1) * Polynomial.X) ^ k) ?_ ?_
+  · refine Polynomial.natDegree_pow_le.trans ?_
+    calc k * (Polynomial.C ((S : ℝ) + 1) * Polynomial.X).natDegree ≤ k * 1 :=
+          Nat.mul_le_mul_left _ ((Polynomial.natDegree_C_mul_le _ _).trans
+            Polynomial.natDegree_X_le)
+      _ ≤ N := by omega
+  · intro p
+    simp only [Polynomial.eval_pow, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+    push_cast
+    ring
+
+/-- **Binomial codes correct loss and dephasing, via moments**: for `L ≤ S` and `L + 2M ≤ N` the
+binomial code corrects every error `n̂^d a^ℓ` with `ℓ ≤ L` and `d ≤ M`, since its power moments
+agree up to order `N` (`Fock.SpacedCode.corrects_loss_dephasing_of_powMoment`). -/
+theorem corrects_lossDeph (L M : ℕ) (hLS : L ≤ S) (hN : L + 2 * M ≤ N) :
+    QCode.Corrects (code N S) {E | ∃ ℓ d, ℓ ≤ L ∧ d ≤ M ∧ E = lossDephOp (dim N S) ℓ d} := by
+  refine (spacedCode N S).corrects_loss_dephasing_of_powMoment hLS fun k hk i j => ?_
+  have h01 := spacedCode_powMoment_eq N S k (by omega)
+  fin_cases i <;> fin_cases j
+  all_goals first | rfl | exact h01 | exact h01.symm
+
+end Binomial
 
 end Fock

@@ -18,9 +18,10 @@ is
 `Λ_B(V) = { y : y_j ∈ L_B^⊥ for every mode j, and the logical classes of the y_j form a vector
 of V }`,
 
-where the logical class of `y_j ∈ L_B^⊥` is its pair of syndromes `ω(g₁, y_j), ω(g₂, y_j)` mod `p`
-(`GKP.Code.logicalEquiv`). For the square base code this is Construction A
-(`FTQCLean.Codes.Bosonic.GKPQudit`); for the hexagonal base code it is the hexagonal GKP code
+where the logical class of `y_j ∈ L_B^⊥` is built from its syndromes `s₁ = ω(g₁, y_j)` and
+`s₂ = ω(g₂, y_j)` as `(s₂, -s₁)` mod `p` (compare `GKP.Code.logicalEquiv`). For the square base
+code this is exactly Construction A (`GKP.concat_squareCode`, `FTQCLean.Codes.Bosonic.GKPQudit`);
+for the hexagonal base code it is the hexagonal GKP code
 concatenated with `S`. Concatenation of GKP codes with qubit codes is discussed in
 arXiv:quant-ph/0008040v3 and arXiv:2109.14645v2; the general statements below, for any prime
 number of levels and any symplectic subspace, are this library's.
@@ -49,6 +50,7 @@ distance `d` gives a GKP code of distance at least `√d · 3^{-1/4}`.
 
 * `GKP.symplecticDual_concat`: `Λ_B(V)^⊥ = Λ_B(V^⊥)`.
 * `GKP.distGE_concat`: the distance bound `√d δ`.
+* `GKP.concat_squareCode`: with the square base code, `Λ_B(V)` is Construction A.
 * `GKP.relIndex_concat`: `[Λ_B(W) : Λ_B(V)] = p^{dim W - dim V}`, so a stabilizer code with `k`
   logical qudits gives `p^k` levels (`StabCode.relIndex_concat`, `QuditStabCode.relIndex_concat`).
 * `StabCode.distGE_hexConcat`: a qubit stabilizer code of distance `d` concatenated with the
@@ -99,11 +101,13 @@ theorem pnorm_sq_eq_sum_comp (y : Symp ι ℝ) : pnorm y ^ 2 = ∑ j, pnorm (com
 
 variable (B : Code Unit) (p : ℕ) [Fact p.Prime]
 
-/-- The vector of logical classes of the components: the syndromes `ω(g₁, y_j)` and
-`ω(g₂, y_j)` mod `p`, as a symplectic vector over `ZMod p`. -/
+/-- The vector of logical classes of the components: with the syndromes `s₁ = ω(g₁, y_j)` and
+`s₂ = ω(g₂, y_j)`, the class of `y_j` is `(s₂, -s₁)` mod `p`, as a symplectic vector over
+`ZMod p`. With this sign convention a vector `u/√p` of the square code has class `u mod p`
+(`GKP.concat_squareCode`). -/
 noncomputable def classVec (y : Symp ι ℝ) : Symp ι (ZMod p) :=
-  Sum.elim (fun j => (B.syn (Sum.inl ()) (comp j y) : ZMod p))
-    (fun j => (B.syn (Sum.inr ()) (comp j y) : ZMod p))
+  Sum.elim (fun j => ((B.syn (Sum.inr ()) (comp j y) : ℤ) : ZMod p))
+    (fun j => ((-B.syn (Sum.inl ()) (comp j y) : ℤ) : ZMod p))
 
 /-- The integer `∑_j (s₁(x_j) s₂(y_j) - s₂(x_j) s₁(y_j))`. -/
 noncomputable def synForm (x y : Symp ι ℝ) : ℤ :=
@@ -156,15 +160,18 @@ theorem classVec_add {x y : Symp ι ℝ} (hx : ∀ j, comp j x ∈ symplecticDua
     (hy : ∀ j, comp j y ∈ symplecticDual B.carrier) :
     classVec B p (x + y) = classVec B p x + classVec B p y := by
   funext k
-  rcases k with j | j <;>
-    simp [classVec, comp_add, B.syn_add (hx j) (hy j)]
+  rcases k with j | j
+  · simp [classVec, comp_add, B.syn_add (hx j) (hy j)]
+  · simp only [classVec, Sum.elim_inr, Pi.add_apply, comp_add, B.syn_add (hx j) (hy j)]
+    push_cast
+    ring
 
 omit [Fintype ι] in
 theorem classVec_zsmul {y : Symp ι ℝ} (hy : ∀ j, comp j y ∈ symplecticDual B.carrier) (c : ℤ) :
     classVec B p (c • y) = c • classVec B p y := by
   funext k
   rcases k with j | j <;> simp only [classVec, Sum.elim_inl, Sum.elim_inr, Pi.smul_apply] <;>
-    rw [comp_zsmul, B.syn_zsmul (hy j), Int.cast_mul, zsmul_eq_mul]
+    rw [comp_zsmul, B.syn_zsmul (hy j), zsmul_eq_mul] <;> push_cast <;> ring
 
 omit [Fintype ι] in
 theorem classVec_zero : classVec B p (0 : Symp ι ℝ) = 0 := by
@@ -222,7 +229,7 @@ theorem glue_single_mem_concat [DecidableEq ι] (hB : B.numLevels = p)
   have : classVec B p (glue (Pi.single j w)) = 0 := by
     funext k
     rcases k with k | k <;> simp only [classVec, Sum.elim_inl, Sum.elim_inr, comp_glue,
-      Pi.zero_apply] <;>
+      Pi.zero_apply, Int.cast_neg, neg_eq_zero] <;>
       by_cases hk : k = j
     all_goals first
       | (subst hk; rw [Pi.single_eq_same]; exact syn_cast_eq_zero hB hw _)
@@ -249,8 +256,8 @@ theorem symplecticDual_concat (hB : B.numLevels = p) (V : Submodule (ZMod p) (Sy
       · simp
     refine ⟨hcomp, Symp.mem_dual.2 fun v hv => ?_⟩
     -- lift `v` to a vector of `Λ_B(V)` with class vector `v`
-    choose z hz hz1 hz2 using fun j => B.exists_syn_eq ((v (Sum.inl j)).val : ℤ)
-      ((v (Sum.inr j)).val : ℤ)
+    choose z hz hz1 hz2 using fun j => B.exists_syn_eq (-((v (Sum.inr j)).val : ℤ))
+      ((v (Sum.inl j)).val : ℤ)
     have hcv : classVec B p (glue z) = v := by
       funext k
       rcases k with j | j <;> simp [classVec, comp_glue, hz1, hz2]
@@ -275,7 +282,7 @@ theorem distGE_concat (hB : B.numLevels = p) {V W : Submodule (ZMod p) (Symp ι 
     have hnot : comp j y ∉ B.carrier := by
       intro hL
       rw [Symp.mem_support] at hj
-      simp only [classVec, Sum.elim_inl, Sum.elim_inr] at hj
+      simp only [classVec, Sum.elim_inl, Sum.elim_inr, Int.cast_neg, ne_eq, neg_eq_zero] at hj
       rcases hj with h | h
       · exact h (syn_cast_eq_zero hB hL _)
       · exact h (syn_cast_eq_zero hB hL _)
@@ -313,8 +320,8 @@ omit [Fintype ι] in
 theorem classHom_surjective : Function.Surjective (classHom (ι := ι) B p) := by
   have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
   intro v
-  choose z hz hz1 hz2 using fun j => B.exists_syn_eq ((v (Sum.inl j)).val : ℤ)
-    ((v (Sum.inr j)).val : ℤ)
+  choose z hz hz1 hz2 using fun j => B.exists_syn_eq (-((v (Sum.inr j)).val : ℤ))
+    ((v (Sum.inl j)).val : ℤ)
   refine ⟨⟨glue z, fun j => by rw [comp_glue]; exact hz j, Submodule.mem_top⟩, ?_⟩
   funext k
   rcases k with j | j <;> simp [classHom, classVec, comp_glue, hz1, hz2]
@@ -344,6 +351,98 @@ theorem relIndex_concat [Finite ι] {V W : Submodule (ZMod p) (Symp ι (ZMod p))
     AddSubgroup.relIndex_comap,
     AddSubgroup.map_comap_eq_self_of_surjective classHom_surjective]
   exact relIndex_toAddSubgroup_zmod h
+
+/-! ### The square base code -/
+
+section Square
+
+variable (p)
+
+theorem syn_squareCode_inr {z : Symp Unit ℝ}
+    (hz : z ∈ symplecticDual (squareCode Unit p (Fact.out : p.Prime).pos).carrier) :
+    ((squareCode Unit p (Fact.out : p.Prime).pos).syn (Sum.inr ()) z : ℝ) =
+      Real.sqrt p * z (Sum.inl ()) := by
+  rw [Code.syn_spec _ hz]
+  change Symp.form ((squareLattice Unit p (Fact.out : p.Prime).pos).gen _) z = _
+  rw [squareLattice_gen_apply, form_single_inr]
+
+theorem syn_squareCode_inl {z : Symp Unit ℝ}
+    (hz : z ∈ symplecticDual (squareCode Unit p (Fact.out : p.Prime).pos).carrier) :
+    ((squareCode Unit p (Fact.out : p.Prime).pos).syn (Sum.inl ()) z : ℝ) =
+      -(Real.sqrt p * z (Sum.inr ())) := by
+  rw [Code.syn_spec _ hz]
+  change Symp.form ((squareLattice Unit p (Fact.out : p.Prime).pos).gen _) z = _
+  rw [squareLattice_gen_apply, form_single_inl]
+
+omit [Fintype ι] in
+/-- **The square base code gives Construction A**: concatenating the square GKP code with `p`
+levels with `V` gives the lattice `Λ_p(V) = {u/√p : u mod p ∈ V}` of
+`FTQCLean.Codes.Bosonic.GKPQudit`. -/
+theorem concat_squareCode (V : Submodule (ZMod p) (Symp ι (ZMod p))) :
+    concat (squareCode Unit p (Fact.out : p.Prime).pos) p V = quditConstructionA p V := by
+  have hp : Real.sqrt p ≠ 0 := (sqrt_prime_pos p).ne'
+  ext y
+  rw [mem_concat, mem_quditConstructionA]
+  constructor
+  · rintro ⟨hc, hv⟩
+    have hint : ∀ i, ∃ k : ℤ, Real.sqrt p * y i = k := by
+      rintro (j | j)
+      · exact mem_symplecticDual_squareCode.1 (hc j) (Sum.inl ())
+      · exact mem_symplecticDual_squareCode.1 (hc j) (Sum.inr ())
+    choose u hu using hint
+    refine ⟨u, ?_, ?_⟩
+    · convert hv using 1
+      funext i
+      rcases i with j | j
+      · simp only [reduceModP_apply, classVec, Sum.elim_inl]
+        congr 1
+        exact_mod_cast ((syn_squareCode_inr p (hc j)).trans (hu (Sum.inl j))).symm
+      · simp only [reduceModP_apply, classVec, Sum.elim_inr]
+        congr 1
+        have h := syn_squareCode_inl p (hc j)
+        have h' : ((u (Sum.inr j) : ℤ) : ℝ) =
+            ((-(squareCode Unit p (Fact.out : p.Prime).pos).syn (Sum.inl ()) (comp j y) : ℤ) :
+              ℝ) := by
+          rw [Int.cast_neg, h, neg_neg, ← hu]; rfl
+        exact_mod_cast h'
+    · funext i
+      rw [embedSqrt_apply, ← hu i]
+      field_simp
+  · rintro ⟨u, hu, rfl⟩
+    have hc : ∀ j, comp j (embedSqrt p u) ∈
+        symplecticDual (squareCode Unit p (Fact.out : p.Prime).pos).carrier := by
+      intro j
+      refine mem_symplecticDual_squareCode.2 ?_
+      rintro (⟨⟩ | ⟨⟩)
+      · exact ⟨u (Sum.inl j), by
+          change Real.sqrt p * embedSqrt p u (Sum.inl j) = _
+          rw [embedSqrt_apply]; field_simp⟩
+      · exact ⟨u (Sum.inr j), by
+          change Real.sqrt p * embedSqrt p u (Sum.inr j) = _
+          rw [embedSqrt_apply]; field_simp⟩
+    refine ⟨hc, ?_⟩
+    convert hu using 1
+    funext i
+    rcases i with j | j
+    · simp only [reduceModP_apply, classVec, Sum.elim_inl]
+      congr 1
+      have h := syn_squareCode_inr p (hc j)
+      have : Real.sqrt p * comp j (embedSqrt p u) (Sum.inl ()) = u (Sum.inl j) := by
+        change Real.sqrt p * embedSqrt p u (Sum.inl j) = _
+        rw [embedSqrt_apply]; field_simp
+      exact_mod_cast h.trans this
+    · simp only [reduceModP_apply, classVec, Sum.elim_inr]
+      congr 1
+      have h := syn_squareCode_inl p (hc j)
+      have : Real.sqrt p * comp j (embedSqrt p u) (Sum.inr ()) = u (Sum.inr j) := by
+        change Real.sqrt p * embedSqrt p u (Sum.inr j) = _
+        rw [embedSqrt_apply]; field_simp
+      have h' : ((-(squareCode Unit p (Fact.out : p.Prime).pos).syn (Sum.inl ())
+          (comp j (embedSqrt p u)) : ℤ) : ℝ) = ((u (Sum.inr j) : ℤ) : ℝ) := by
+        rw [Int.cast_neg, h, neg_neg, this]
+      exact_mod_cast h'
+
+end Square
 
 end GKP
 
@@ -409,6 +508,12 @@ variable {p : ℕ} [Fact p.Prime] {ι : Type*} [Fintype ι]
 code `B` with `p` levels. -/
 noncomputable def concat (B : GKP.Code Unit) (S : QuditStabCode p ι) : Submodule ℤ (Symp ι ℝ) :=
   GKP.concat B p S.hat
+
+/-- With the square base code the concatenated code is the GKP code `S.gkp` of
+`FTQCLean.Codes.Bosonic.GKPQudit`. -/
+theorem concat_squareCode (S : QuditStabCode p ι) :
+    S.concat (GKP.squareCode Unit p (Fact.out : p.Prime).pos) = S.gkp :=
+  GKP.concat_squareCode p S.hat
 
 theorem symplecticDual_concat {B : GKP.Code Unit} (hB : B.numLevels = p)
     (S : QuditStabCode p ι) :
