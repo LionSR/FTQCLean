@@ -21,8 +21,6 @@ which do not see frame images.
 
 ## Main results
 
-* `AFT.pushLaw`, `AFT.tvDist_pushLaw_le`: the law of a random variable, and the coupling bound
-  `TV(law X, law Y) ≤ Pr[X ≠ Y]`.
 * `AFT.sum_commit_bad_le`: **union bound over the stages**: the probability that the staged decoder
   aborts or ends away from the true outputs plus a frame image is at most the sum over the stages
   `j ≤ N` of the probabilities that stage `j` is wrong (up to a frame image) on its first `j`
@@ -30,7 +28,8 @@ which do not see frame images.
 * `AFT.tvDist_commit_le`: **the composed theorem**: the law of the committed reliable readout (with
   `none` the abort symbol) is within `∑_{j ≤ N} ε_j` of the ideal readout law in total variation,
   when stage `j` fails with probability at most `ε_j`; `AFT.tvDist_commit_le_uniform` with
-  `ε_j = ε` gives `(N + 1) ε`.
+  `ε_j = ε` gives `(N + 1) ε`. The laws are `ComposableFT.pushforward X w`, and the coupling
+  bound `TV(law X, law Y) ≤ Pr[X ≠ Y]` is `ComposableFT.tvDist_pushforward_le_of_agree`.
 
 **Scope restriction (non-adaptive circuits):** the stages decode a fixed non-adaptive circuit. The
 per-stage failure bounds `ε_j` are hypotheses here; `FTQCLean/FT/AFTStageModels.lean` derives them
@@ -39,71 +38,13 @@ from the record models of the circuit truncated at each stage
 -/
 
 open Finset Matrix
+open ComposableFT (tvDist pushforward)
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
 set_option linter.unusedFintypeInType false
 
 namespace AFT
-
-/-! ### Laws and the coupling bound -/
-
-section Law
-
-variable {Ω α : Type*} [Fintype Ω] [DecidableEq α]
-
-/-- The law of a random variable `X` on a finite space with weights `w`:
-`pushLaw w X a = ∑_{ω : X ω = a} w ω`. -/
-def pushLaw (w : Ω → ℝ) (X : Ω → α) (a : α) : ℝ :=
-  ∑ ω with X ω = a, w ω
-
-theorem pushLaw_eq_sum (w : Ω → ℝ) (X : Ω → α) (a : α) :
-    pushLaw w X a = ∑ ω, w ω * (if X ω = a then 1 else 0) := by
-  rw [pushLaw, Finset.sum_filter]
-  refine Finset.sum_congr rfl fun ω _ => ?_
-  split_ifs <;> simp
-
-/-- **Coupling bound.** Two random variables on the same weighted space have laws within the
-probability that they differ, in total variation. -/
-theorem tvDist_pushLaw_le [Fintype α] {w : Ω → ℝ} (hw0 : ∀ ω, 0 ≤ w ω) (X Y : Ω → α) :
-    tvDist (pushLaw w X) (pushLaw w Y) ≤ ∑ ω with X ω ≠ Y ω, w ω := by
-  set ind : (Ω → α) → Ω → α → ℝ := fun Z ω a => if Z ω = a then 1 else 0
-  have hdiff : ∀ a, pushLaw w X a - pushLaw w Y a =
-      ∑ ω with X ω ≠ Y ω, w ω * (ind X ω a - ind Y ω a) := by
-    intro a
-    rw [pushLaw_eq_sum, pushLaw_eq_sum, ← Finset.sum_sub_distrib, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun ω _ => ?_
-    by_cases h : X ω = Y ω
-    · simp [h]
-    · simp only [ne_eq, h, not_false_eq_true, ite_true, ind]
-      ring
-  have habs : ∀ a, |pushLaw w X a - pushLaw w Y a| ≤
-      ∑ ω with X ω ≠ Y ω, w ω * (ind X ω a + ind Y ω a) := by
-    intro a
-    rw [hdiff]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun ω _ => ?_)
-    rw [abs_mul, abs_of_nonneg (hw0 ω)]
-    refine mul_le_mul_of_nonneg_left ((abs_sub _ _).trans (le_of_eq ?_)) (hw0 ω)
-    simp only [ind]
-    split_ifs <;> simp
-  have hsum : ∀ (Z : Ω → α) ω, ∑ a, ind Z ω a = 1 := by
-    intro Z ω
-    simp [ind]
-  unfold tvDist
-  rw [div_le_iff₀ (by norm_num : (0 : ℝ) < 2)]
-  calc ∑ a, |pushLaw w X a - pushLaw w Y a|
-      ≤ ∑ a, ∑ ω with X ω ≠ Y ω, w ω * (ind X ω a + ind Y ω a) :=
-        Finset.sum_le_sum fun a _ => habs a
-    _ = ∑ ω with X ω ≠ Y ω, w ω * (∑ a, ind X ω a + ∑ a, ind Y ω a) := by
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun ω _ => ?_
-        rw [← Finset.mul_sum, Finset.sum_add_distrib]
-    _ = (∑ ω with X ω ≠ Y ω, w ω) * 2 := by
-        rw [Finset.sum_mul]
-        refine Finset.sum_congr rfl fun ω _ => ?_
-        rw [hsum, hsum]; ring
-
-end Law
 
 /-! ### The union bound over the stages -/
 
@@ -179,10 +120,10 @@ theorem tvDist_commit_le {r : ℕ} (Λ : Matrix (Fin N) G F2) (W : Fin r → Fin
     (hW : ∀ i, W i ᵥ* Λ = 0) (b1 : Ω → ℕ → Fin N → F2) (o : Ω → Fin N → F2) {w : Ω → ℝ}
     (hw0 : ∀ ω, 0 ≤ w ω) (ε : ℕ → ℝ)
     (hstage : ∀ j ≤ N, ∑ ω with ¬ ∃ h, AgreeBelow j (b1 ω j) (o ω + Λ *ᵥ h), w ω ≤ ε j) :
-    tvDist (pushLaw w fun ω => committedReadout Λ W (b1 ω))
-        (pushLaw w fun ω => idealReadout W (o ω)) ≤
+    tvDist (pushforward (fun ω => committedReadout Λ W (b1 ω)) w)
+        (pushforward (fun ω => idealReadout W (o ω)) w) ≤
       ∑ j ∈ range (N + 1), ε j := by
-  refine (tvDist_pushLaw_le hw0 _ _).trans ?_
+  refine (ComposableFT.tvDist_pushforward_le_of_agree hw0 _ _).trans ?_
   refine le_trans ?_ ((sum_commit_bad_le Λ b1 o hw0).trans
     (Finset.sum_le_sum fun j hj => hstage j (by have := Finset.mem_range.1 hj; omega)))
   refine Finset.sum_le_sum_of_subset_of_nonneg (fun ω hω => ?_) fun ω _ _ => hw0 ω
@@ -198,8 +139,8 @@ theorem tvDist_commit_le_uniform {r : ℕ} (Λ : Matrix (Fin N) G F2) (W : Fin r
     (hW : ∀ i, W i ᵥ* Λ = 0) (b1 : Ω → ℕ → Fin N → F2) (o : Ω → Fin N → F2) {w : Ω → ℝ}
     (hw0 : ∀ ω, 0 ≤ w ω) (ε : ℝ)
     (hstage : ∀ j ≤ N, ∑ ω with ¬ ∃ h, AgreeBelow j (b1 ω j) (o ω + Λ *ᵥ h), w ω ≤ ε) :
-    tvDist (pushLaw w fun ω => committedReadout Λ W (b1 ω))
-        (pushLaw w fun ω => idealReadout W (o ω)) ≤ (N + 1) * ε := by
+    tvDist (pushforward (fun ω => committedReadout Λ W (b1 ω)) w)
+        (pushforward (fun ω => idealReadout W (o ω)) w) ≤ (N + 1) * ε := by
   have h := tvDist_commit_le Λ W hW b1 o hw0 (fun _ => ε) hstage
   rwa [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add, Nat.cast_one] at h
 

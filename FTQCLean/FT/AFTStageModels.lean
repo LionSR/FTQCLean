@@ -47,6 +47,7 @@ are its truncations. See `docs/paper-gaps/zhou_aft_adaptivity.tex`.
 -/
 
 open Finset Matrix
+open ComposableFT (tvDist pushforward)
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
@@ -218,9 +219,10 @@ theorem tvDist_commit_le_zhou {r₀ : ℕ} (M : RecordModel Meas G Det (Fin N) �
     {w : Finset ι → ℝ} {p : ℝ} (hw : IsLocalStochastic w (fun _ => p))
     (hp0 : 0 ≤ p) (hp : p < (121 / 144 : ℝ) * zhouThreshold c r) :
     tvDist
-        (pushLaw (shotWeight w) fun ω => committedReadout M.frameLogical W
-          (fun j => stageOut M (Mj j) (π j) (dec j).decode ω.1 ω.2))
-        (pushLaw (shotWeight w) fun ω => idealReadout W (M.out *ᵥ (M.ref + M.frame *ᵥ ω.1))) ≤
+        (pushforward (fun ω => committedReadout M.frameLogical W
+          (fun j => stageOut M (Mj j) (π j) (dec j).decode ω.1 ω.2)) (shotWeight w))
+        (pushforward (fun ω => idealReadout W (M.out *ᵥ (M.ref + M.frame *ᵥ ω.1)))
+          (shotWeight w)) ≤
       (N + 1) * ((Fintype.card ι : ℝ) / (4 * Real.exp 1 * (c : ℝ) * (r : ℝ)) *
         (p / zhouThreshold c r) ^ ((((d + t - 1) / t : ℕ) : ℝ) / 2)) := by
   have hs := tvDist_commit_le_uniform M.frameLogical W hW

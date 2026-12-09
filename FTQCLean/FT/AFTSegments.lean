@@ -34,6 +34,7 @@ history: a **kernel** `K k h` on the outcomes `O`, for every step `k` and histor
 -/
 
 open Finset
+open ComposableFT (tvDist)
 
 set_option linter.unusedSectionVars false
 
@@ -67,13 +68,6 @@ def snocPairEquiv (O : Type*) (N : ℕ) : (Fin N → O) × O ≃ (Fin (N + 1) �
 feed-forward) -/
 @[simp] theorem snocPairEquiv_apply (N : ℕ) (x : (Fin N → O) × O) :
     snocPairEquiv O N x = Fin.snoc x.1 x.2 := rfl
-
-/-- The total-variation distance does not change under a relabelling of the outcomes. -/
-theorem tvDist_comp_equiv {α β : Type*} [Fintype α] [Fintype β] (e : α ≃ β) (P Q : β → ℝ) :
-    tvDist (fun a => P (e a)) (fun a => Q (e a)) = tvDist P Q := by
-  unfold tvDist
-  congr 1
-  exact e.sum_comp fun b => |P b - Q b|
 
 /-- **The law of the outcomes is nonnegative** when every kernel is. (2406.17653 SI Thm 10,
 feed-forward) -/
@@ -125,9 +119,9 @@ theorem tvDist_seqLaw_le {K L : ∀ k : ℕ, (Fin k → O) → O → ℝ} (hK₀
     (hK₁ : ∀ k h, ∑ o, K k h o = 1) (hL₀ : ∀ k h o, 0 ≤ L k h o)
     (hL₁ : ∀ k h, ∑ o, L k h o = 1) {ε : ℕ → ℝ} (hε : ∀ k h, tvDist (K k h) (L k h) ≤ ε k) :
     ∀ N, tvDist (seqLaw K N) (seqLaw L N) ≤ ∑ k ∈ range N, ε k
-  | 0 => by simp [tvDist]
+  | 0 => by simp [ComposableFT.tvDist_eq_half_mul]
   | N + 1 => by
-    rw [← tvDist_comp_equiv (snocPairEquiv O N), sum_range_succ]
+    rw [← ComposableFT.tvDist_comp_equiv (snocPairEquiv O N), sum_range_succ]
     simp only [snocPairEquiv_apply, seqLaw_snoc]
     refine (tvDist_feedForward_le (seqLaw K N) (seqLaw L N) (K N) (L N)
       (seqLaw_nonneg hL₀ N) (sum_seqLaw hL₁ N) (hK₀ N) (hK₁ N) (hε N)).trans ?_

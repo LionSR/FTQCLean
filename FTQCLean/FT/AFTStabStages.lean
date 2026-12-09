@@ -29,7 +29,7 @@ probabilities `probR`.
 
 * `AFT.RecordModel.isTruncation_restrict`: a restriction whose outputs agree with those of the
   circuit on the first `j` logical measurements is a truncation at stage `j`.
-* `AFT.FOp.StabLaw.pushLaw_shotWeight_eq_bornPushLaw`: the law of a function of the record, over
+* `AFT.FOp.StabLaw.pushforward_shotWeight_eq_bornPushLaw`: the law of a function of the record, over
   uniform frame variables and the fault weights, is its Born-rule law.
 * `AFT.FOp.StabLaw.tvDist_commit_born_le_zhou`: **SI Theorem 10 composed over the `N + 1` stages,
   for the Born-rule distributions of a non-adaptive stabilizer circuit**: the Born-rule law of the
@@ -41,6 +41,7 @@ probabilities `probR`.
 -/
 
 open Finset Matrix
+open ComposableFT (tvDist pushforward)
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
@@ -131,14 +132,14 @@ variable {C : List (FOp ι Mech)} {S : Subgroup (Pauli ι)} (L : StabLaw C S)
 `F` of the record over the shots `(g, Φ)` (uniform frame variables, fault set `Φ` of weight
 `w Φ`) is the Born-rule law of `F` (Zhou et al., arXiv:2406.17653v2, SI §B, with the Born rule
 of `AFT.FOp.born_eq_probR`). -/
-theorem pushLaw_shotWeight_eq_bornPushLaw {Det Out α : Type*} [Fintype Det] [DecidableEq α]
+theorem pushforward_shotWeight_eq_bornPushLaw {Det Out α : Type*} [Fintype Det] [DecidableEq α]
     (det : Matrix Det (Fin (nMeas C)) F2) (hdet : ∀ v, probR 0 C S v ≠ 0 → det *ᵥ v = 0)
     (out : Matrix Out (Fin (nMeas C)) F2) (w : Finset Mech → ℝ) (E : Finset Mech → Mech → F2)
     (F : (Fin (nMeas C) → F2) → α) (a : α) :
-    pushLaw (RecordModel.shotWeight w)
-        (fun ω => F ((L.recordModel det hdet out).record ω.1 (E ω.2))) a =
+    pushforward (fun ω => F ((L.recordModel det hdet out).record ω.1 (E ω.2)))
+        (RecordModel.shotWeight w) a =
       bornPushLaw C S w E F a := by
-  rw [pushLaw_eq_sum, bornPushLaw, Fintype.sum_prod_type, Finset.sum_comm]
+  rw [pushforward, Finset.sum_filter, bornPushLaw, Fintype.sum_prod_type, Finset.sum_comm]
   refine Finset.sum_congr rfl fun Φ _ => ?_
   have hX := frameLaw_comp (fun g => (L.recordModel det hdet out).record g (E Φ)) F a
   simp_rw [← L.probR_eq_frameLaw_record det hdet out] at hX
@@ -207,23 +208,23 @@ theorem tvDist_commit_born_le_zhou {Det : Type*} [Fintype Det] {N r₀ : ℕ}
     (fun j => L.stageModel det hdet out (π j) (det' j) (hdet' j) (out' j)) π
     (fun j hj => M.isTruncation_restrict (π j) (det' j) (out' j) _ (hout j hj))
     hc hr hd ht hspread hdeg dec hdec hw hp0 hp
-  have h1 : (pushLaw (RecordModel.shotWeight w) fun ω => committedReadout M.frameLogical W
+  have h1 : pushforward (fun ω => committedReadout M.frameLogical W
       fun j => RecordModel.stageOut M
         (L.stageModel det hdet out (π j) (det' j) (hdet' j) (out' j)) (π j) (dec j).decode
-          ω.1 ω.2) =
+          ω.1 ω.2) (RecordModel.shotWeight w) =
       bornPushLaw C S w F2.indicator fun v => committedReadout M.frameLogical W fun j =>
         (L.stageModel det hdet out (π j) (det' j) (hdet' j) (out' j)).decodedOut
           (dec j).decode (π j *ᵥ v) := by
     funext a
-    exact L.pushLaw_shotWeight_eq_bornPushLaw det hdet out w F2.indicator
+    exact L.pushforward_shotWeight_eq_bornPushLaw det hdet out w F2.indicator
       (fun v => committedReadout M.frameLogical W fun j =>
         (L.stageModel det hdet out (π j) (det' j) (hdet' j) (out' j)).decodedOut
           (dec j).decode (π j *ᵥ v)) a
-  have h2 : (pushLaw (RecordModel.shotWeight w) fun ω =>
-      idealReadout W (M.out *ᵥ (M.ref + M.frame *ᵥ ω.1))) =
+  have h2 : pushforward (fun ω => idealReadout W (M.out *ᵥ (M.ref + M.frame *ᵥ ω.1)))
+      (RecordModel.shotWeight w) =
       bornPushLaw C S w (fun _ => 0) fun v => idealReadout W (out *ᵥ v) := by
     funext a
-    rw [← L.pushLaw_shotWeight_eq_bornPushLaw det hdet out w (fun _ => 0)
+    rw [← L.pushforward_shotWeight_eq_bornPushLaw det hdet out w (fun _ => 0)
       (fun v => idealReadout W (out *ᵥ v)) a]
     congr 1
     funext ω

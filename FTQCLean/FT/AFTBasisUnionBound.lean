@@ -19,60 +19,17 @@ may depend on `x` in any way, as in the source ("possibly correlated").
 
 ## Main results
 
-* `AFT.lawOf`: the distribution of a random variable `f : Ω → α`.
-* `AFT.tvDist_lawOf_le`: **coupling bound**, two random variables on the same sample space have
-  distributions within the probability that they differ.
-* `AFT.tvDist_basisNoise_le`: **Lemma *union*** of arXiv:2505.13587v2.
+* `AFT.tvDist_basisNoise_le`: **Lemma *union*** of arXiv:2505.13587v2, from the coupling bound
+  `ComposableFT.tvDist_pushforward_le_of_agree` for the laws `pushforward f w` of random
+  variables.
 -/
 
 open Finset Matrix
+open ComposableFT (tvDist pushforward)
 
 namespace AFT
 
-variable {Ω α : Type*} [Fintype Ω]
-
-/-- The distribution of a random variable `f` on a finite sample space with weights `w`:
-`a ↦ ∑_{f ω = a} w ω`. -/
-noncomputable def lawOf [DecidableEq α] (w : Ω → ℝ) (f : Ω → α) (a : α) : ℝ :=
-  ∑ ω with f ω = a, w ω
-
-/-- **Coupling bound.** Two random variables `f`, `g` on the same sample space with nonnegative
-weights have distributions whose total-variation distance is at most the weight of the event
-`f ≠ g`. -/
-theorem tvDist_lawOf_le [Fintype α] [DecidableEq α] (w : Ω → ℝ) (hw0 : ∀ ω, 0 ≤ w ω)
-    (f g : Ω → α) : tvDist (lawOf w f) (lawOf w g) ≤ ∑ ω with f ω ≠ g ω, w ω := by
-  have hdiff : ∀ a, lawOf w f a - lawOf w g a =
-      ∑ ω with f ω ≠ g ω, ((if f ω = a then w ω else 0) - if g ω = a then w ω else 0) := by
-    intro a
-    unfold lawOf
-    rw [Finset.sum_filter, Finset.sum_filter, ← Finset.sum_sub_distrib]
-    refine (Finset.sum_filter_of_ne fun ω _ hne => ?_).symm
-    intro hfg
-    rw [hfg] at hne
-    exact hne (sub_self _)
-  have habs : ∀ a, |lawOf w f a - lawOf w g a| ≤
-      ∑ ω with f ω ≠ g ω, ((if f ω = a then w ω else 0) + if g ω = a then w ω else 0) := by
-    intro a
-    rw [hdiff]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun ω _ => ?_)
-    have h1 : 0 ≤ (if f ω = a then w ω else 0) := by split_ifs <;> simp [hw0 ω]
-    have h2 : 0 ≤ (if g ω = a then w ω else 0) := by split_ifs <;> simp [hw0 ω]
-    refine (abs_sub _ _).trans ?_
-    rw [abs_of_nonneg h1, abs_of_nonneg h2]
-  unfold tvDist
-  rw [div_le_iff₀ (by norm_num : (0 : ℝ) < 2)]
-  calc ∑ a, |lawOf w f a - lawOf w g a|
-      ≤ ∑ a, ∑ ω with f ω ≠ g ω,
-          ((if f ω = a then w ω else 0) + if g ω = a then w ω else 0) :=
-        Finset.sum_le_sum fun a _ => habs a
-    _ = ∑ ω with f ω ≠ g ω, (w ω + w ω) := by
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun ω _ => ?_
-        rw [Finset.sum_add_distrib]
-        simp
-    _ = (∑ ω with f ω ≠ g ω, w ω) * 2 := by
-        rw [Finset.sum_mul]
-        exact Finset.sum_congr rfl fun ω _ => by ring
+variable {Ω : Type*} [Fintype Ω]
 
 /-- **Union bound on logical errors in a transformed basis** (Cain et al., arXiv:2505.13587v2,
 Lemma *union*). Let `x` be a random vector of bits indexed by `κ` (`m = |κ|`), `V` an invertible
@@ -82,9 +39,10 @@ of that of `x` in total variation. -/
 theorem tvDist_basisNoise_le {κ : Type*} [Fintype κ] [DecidableEq κ] (w : Ω → ℝ)
     (hw0 : ∀ ω, 0 ≤ w ω) (x e : Ω → κ → F2) (V : Matrix κ κ F2) (hV : IsUnit V.det) {p : ℝ}
     (hp : ∀ k, ∑ ω with e ω k ≠ 0, w ω ≤ p) :
-    tvDist (lawOf w x) (lawOf w fun ω => V⁻¹ *ᵥ (V *ᵥ x ω + e ω)) ≤ Fintype.card κ * p := by
+    tvDist (pushforward x w) (pushforward (fun ω => V⁻¹ *ᵥ (V *ᵥ x ω + e ω)) w) ≤
+      Fintype.card κ * p := by
   classical
-  refine (tvDist_lawOf_le w hw0 _ _).trans ?_
+  refine (ComposableFT.tvDist_pushforward_le_of_agree hw0 _ _).trans ?_
   have hsub : (univ.filter fun ω => x ω ≠ V⁻¹ *ᵥ (V *ᵥ x ω + e ω)) ⊆
       univ.filter fun ω => e ω ≠ 0 := by
     intro ω hω

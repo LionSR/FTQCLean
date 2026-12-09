@@ -4,19 +4,17 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ThresholdTheorem
-import FTQCLean.FT.AFTCircuit
 
 /-!
 # Finite laws and total variation distance
 
 A law on a finite type `α` is a function `α → ℝ`; the total variation distance of two laws is
 half their `ℓ¹` distance, `totalVariationDistance` of QICLean, written `tvDist`. This file
-collects the facts about finite laws that the simulation arguments use: the identification of
-the two spellings of the distance, mixtures, and the coupling bound.
+collects the facts about finite laws that the simulation arguments use: mixtures and the
+coupling bound.
 
 ## Main statements
 
-* `AFT.tvDist_eq_composableFT_tvDist`: the two definitions of the distance agree.
 * `ComposableFT.isProbDist_mixture`: a mixture of probability laws is a probability law.
 * `ComposableFT.tvDist_mixture_mixture_le`: **the coupling bound** for two mixtures with the same
   weights: if the components agree outside a bad event, the mixtures are within the weight of
@@ -33,22 +31,6 @@ bounds against a fixed law (`ComposableFT.tvDist_mixture_le_pred`,
 -/
 
 open Finset
-
-namespace AFT
-
-variable {α : Type*} [Fintype α]
-
-/-- The total variation distance `AFT.tvDist` is QICLean's `totalVariationDistance`. -/
-theorem tvDist_eq_totalVariationDistance (P Q : α → ℝ) :
-    tvDist P Q = totalVariationDistance P Q :=
-  rfl
-
-/-- The two definitions of the total variation distance, `AFT.tvDist` and
-`ComposableFT.tvDist`, agree. -/
-theorem tvDist_eq_composableFT_tvDist (P Q : α → ℝ) : tvDist P Q = ComposableFT.tvDist P Q :=
-  rfl
-
-end AFT
 
 namespace ComposableFT
 

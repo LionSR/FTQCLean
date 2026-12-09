@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AFTConsistency
+import FTQCLean.FT.Schema.Law
 
 /-!
 # Total-variation form of the algorithmic fault-tolerance theorem (non-adaptive circuits)
@@ -22,9 +23,6 @@ ideal one. The decoding problem whose logical failures are exactly the remaining
 
 ## Main results
 
-* `AFT.tvDist_mixture_le`: a mixture that equals a reference distribution outside a bad set is
-  within the weight of the bad set in total variation (also Cain et al., arXiv:2505.13587v2,
-  Lemma *union*, in coupling form).
 * `AFT.RecordModel.tvDist_noisyDist_le`: the total-variation distance between the decoded and the
   ideal output distributions is at most the logical-failure probability of `RecordModel.problem`.
 * `AFT.RecordModel.tvDist_le_zhou`: **Zhou et al., arXiv:2406.17653v2, SI Theorem 10, in
@@ -38,54 +36,13 @@ ideal one. The decoding problem whose logical failures are exactly the remaining
 -/
 
 open Finset Matrix
+open ComposableFT (tvDist)
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
 set_option linter.unusedFintypeInType false
 
 namespace AFT
-
-/-- The total-variation distance of two real functions on a finite type. -/
-noncomputable def tvDist {α : Type*} [Fintype α] (P Q : α → ℝ) : ℝ :=
-  (∑ a, |P a - Q a|) / 2
-
-/-- **Coupling bound.** A mixture `∑ ω, w ω • Q ω` of probability distributions whose components
-equal the distribution `I` outside a bad set is within the weight of the bad set of `I` in total
-variation. -/
-theorem tvDist_mixture_le {Ω α : Type*} [Fintype Ω] [Fintype α] (w : Ω → ℝ)
-    (hw0 : ∀ ω, 0 ≤ w ω) (hw1 : ∑ ω, w ω = 1) (Q : Ω → α → ℝ) (hQ0 : ∀ ω a, 0 ≤ Q ω a)
-    (hQ1 : ∀ ω, ∑ a, Q ω a = 1) (I : α → ℝ) (hI0 : ∀ a, 0 ≤ I a) (hI1 : ∑ a, I a = 1)
-    (bad : Ω → Prop) [DecidablePred bad] (hgood : ∀ ω, ¬ bad ω → Q ω = I) :
-    tvDist (fun a => ∑ ω, w ω * Q ω a) I ≤ ∑ ω with bad ω, w ω := by
-  have hdiff : ∀ a, (∑ ω, w ω * Q ω a) - I a = ∑ ω with bad ω, w ω * (Q ω a - I a) := by
-    intro a
-    have : (∑ ω, w ω * Q ω a) - I a = ∑ ω, (w ω * Q ω a - w ω * I a) := by
-      rw [Finset.sum_sub_distrib, ← Finset.sum_mul, hw1, one_mul]
-    rw [this, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun ω _ => ?_
-    split_ifs with hb
-    · ring
-    · rw [hgood ω hb]; ring
-  have habs : ∀ a, |(∑ ω, w ω * Q ω a) - I a| ≤ ∑ ω with bad ω, w ω * (Q ω a + I a) := by
-    intro a
-    rw [hdiff]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun ω _ => ?_)
-    rw [abs_mul, abs_of_nonneg (hw0 ω)]
-    refine mul_le_mul_of_nonneg_left ?_ (hw0 ω)
-    refine (abs_sub _ _).trans ?_
-    rw [abs_of_nonneg (hQ0 ω a), abs_of_nonneg (hI0 a)]
-  unfold tvDist
-  rw [div_le_iff₀ (by norm_num : (0 : ℝ) < 2)]
-  calc ∑ a, |(∑ ω, w ω * Q ω a) - I a|
-      ≤ ∑ a, ∑ ω with bad ω, w ω * (Q ω a + I a) := Finset.sum_le_sum fun a _ => habs a
-    _ = ∑ ω with bad ω, w ω * (∑ a, Q ω a + ∑ a, I a) := by
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun ω _ => ?_
-        rw [← Finset.mul_sum, Finset.sum_add_distrib]
-    _ = (∑ ω with bad ω, w ω) * 2 := by
-        rw [Finset.sum_mul]
-        refine Finset.sum_congr rfl fun ω _ => ?_
-        rw [hQ1, hI1]; ring
 
 namespace RecordModel
 
@@ -152,8 +109,9 @@ theorem tvDist_noisyDist_le [DecidableEq ι] {w : Finset ι → ℝ} (hw0 : ∀ 
     tvDist (M.noisyDist w dec) M.idealDist ≤
       ∑ Φ with M.problem.L *ᵥ (F2.indicator Φ + dec (M.problem.H *ᵥ F2.indicator Φ)) ≠ 0,
         w Φ := by
-  refine tvDist_mixture_le w hw0 hw1 _ (fun Φ o => frameLaw_nonneg _ o)
-    (fun Φ => sum_frameLaw _) M.idealDist (fun o => frameLaw_nonneg _ o) M.sum_idealDist _ ?_
+  refine ComposableFT.tvDist_mixture_le_pred hw0 hw1
+    (fun Φ => ⟨fun o => frameLaw_nonneg _ o, sum_frameLaw _⟩)
+    ⟨fun o => frameLaw_nonneg _ o, M.sum_idealDist⟩ _ ?_
   intro Φ hgood
   rw [not_not, problem_L_mulVec_eq_zero_iff] at hgood
   obtain ⟨h, hh⟩ := hgood

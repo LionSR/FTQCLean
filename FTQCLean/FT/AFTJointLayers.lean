@@ -55,6 +55,7 @@ hypothesis. Documented in `docs/paper-gaps/zhou_aft_frame_model.tex` and
 -/
 
 open Matrix Pauli Finset
+open ComposableFT (tvDist)
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
@@ -1318,7 +1319,7 @@ theorem tvDist_feedForward_le {α β : Type*} [Fintype α] [Fintype β] (P₁ Q�
     (hK₁ : ∀ a, ∑ b, K a b = 1) {ε : ℝ} (hε : ∀ a, tvDist (K a) (L a) ≤ ε) :
     tvDist (fun x : α × β => P₁ x.1 * K x.1 x.2) (fun x => Q₁ x.1 * L x.1 x.2) ≤
       tvDist P₁ Q₁ + ε := by
-  unfold tvDist
+  simp only [ComposableFT.tvDist_eq_half_mul]
   rw [Fintype.sum_prod_type]
   have hb : ∀ a, ∑ b, |P₁ a * K a b - Q₁ a * L a b| ≤
       |P₁ a - Q₁ a| + Q₁ a * (2 * ε) := by
@@ -1333,7 +1334,7 @@ theorem tvDist_feedForward_le {α β : Type*} [Fintype α] [Fintype β] (P₁ Q�
           rw [abs_mul, abs_mul, abs_of_nonneg (hK₀ a b), abs_of_nonneg (hQ₀ a)]
     have h2 : ∑ b, |K a b - L a b| ≤ 2 * ε := by
       have := hε a
-      unfold tvDist at this
+      rw [ComposableFT.tvDist_eq_half_mul] at this
       linarith
     calc ∑ b, |P₁ a * K a b - Q₁ a * L a b|
         ≤ ∑ b, (|P₁ a - Q₁ a| * K a b + Q₁ a * |K a b - L a b|) := Finset.sum_le_sum fun b _ => h1 b
