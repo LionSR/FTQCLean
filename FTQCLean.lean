@@ -466,6 +466,7 @@ import FTQCLean.FT.Assumptions.FreshAncilla
 import FTQCLean.FT.Assumptions.LocalArchitecture
 import FTQCLean.FT.Assumptions.NoiseModels
 import FTQCLean.FT.Assumptions.NonMarkovian
+import FTQCLean.FT.Assumptions.NonMarkovianInclusionExclusion
 import FTQCLean.FT.Assumptions.NonMarkovianLevelReduction
 import FTQCLean.FT.Assumptions.NonMarkovianLimit
 import FTQCLean.FT.Assumptions.NonMarkovianModel
@@ -711,6 +712,7 @@ import FTQCLean.FT.MultiCornerPatch
 import FTQCLean.FT.MultiCornerPatchCode
 import FTQCLean.FT.Noise.Amplitude
 import FTQCLean.FT.Noise.BasicModel
+import FTQCLean.FT.Noise.FaultSetBound
 import FTQCLean.FT.Noise.LocalStochastic
 import FTQCLean.FT.Noise.WindowedNoise
 import FTQCLean.FT.NoisyAncillaAccumulation
@@ -725,6 +727,7 @@ import FTQCLean.FT.PermutationGadgets
 import FTQCLean.FT.PersistentEnvironment
 import FTQCLean.FT.PhiRotationCascade
 import FTQCLean.FT.RecursiveDistillation
+import FTQCLean.FT.Schema.Law
 import FTQCLean.FT.SimultaneousClifford
 import FTQCLean.FT.SolovayKitaev
 import FTQCLean.FT.SolovayKitaev.Commutator
@@ -1345,6 +1348,7 @@ import FTQCLean.Stabilizer.GaloisCodewords
 import FTQCLean.Stabilizer.GaloisReduction
 import FTQCLean.Stabilizer.Generators
 import FTQCLean.Stabilizer.GeneratorsMul
+import FTQCLean.Stabilizer.GilbertVarshamovEntropy
 import FTQCLean.Stabilizer.GraphMeasurement
 import FTQCLean.Stabilizer.GraphState
 import FTQCLean.Stabilizer.HGP
@@ -1414,6 +1418,7 @@ import FTQCLean.Stabilizer.SmallSetFlipNoisy
 import FTQCLean.Stabilizer.SmallSetFlipNoisyClusters
 import FTQCLean.Stabilizer.SmallSetFlipSingleShot
 import FTQCLean.Stabilizer.SmallSetFlipStochastic
+import FTQCLean.Stabilizer.SmallSetFlipStop
 import FTQCLean.Stabilizer.Subsystem
 import FTQCLean.Stabilizer.Syndrome
 import FTQCLean.Stabilizer.ToricDistance

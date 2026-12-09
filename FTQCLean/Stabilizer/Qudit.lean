@@ -42,7 +42,7 @@ matrices of `S`, its dimension is `p ^ k` where `r + k = n`, and the group of qu
 operators fixing `S.codeSpace` is `S` itself. A qudit Pauli operator is detectable by
 `S.codeSpace` exactly when it lies outside the normalizer `N(S)` or belongs to `S` up to phase,
 so the Hilbert-space distance of `S.codeSpace` coincides with the combinatorial distance of `S`
-(Gottesman, Theorem 8.2, p. 127).
+(Gottesman, Theorem 8.6, p. 132).
 
 We develop qudit CSS codes (Section 8.2), the construction of a qudit stabilizer code from any
 isotropic subspace over `ZMod p` for odd prime `p` (via `QuditPauli.pow_eq_one`), the qudit
@@ -84,7 +84,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 * `QuditStabCode.projector_eq_projMatrix`, `QuditStabCode.finrank_codeSpace_mul_card`,
   `QuditStabCode.finrank_codeSpace`, `QuditStabCode.pauliStabilizer_codeSpace`.
 * `QuditStabCode.toMatrix_mem_detectable_iff`, `QuditStabCode.distGE_codeSpace_iff`,
-  `QuditStabCode.distance_codeSpace` (Theorem 8.2).
+  `QuditStabCode.distance_codeSpace` (Theorem 8.6).
 * `QuditStabCode.singleton_bound`, `QuditStabCode.hamming_bound`.
 * `Qutrit312.rank_code`, `Qutrit312.numLogical_code`, `Qutrit312.distance_code`,
   `Qutrit312.singleton_bound_eq`.
@@ -809,7 +809,7 @@ def CorrectsPaulis (S : QuditStabCode p ι) (𝓔 : Set (QuditPauli p ι)) : Pro
   ∀ E ∈ 𝓔, ∀ F ∈ 𝓔, E⁻¹ * F ∈ S.normalizer → (E⁻¹ * F).toSymp ∈ S.hat
 
 /-- Combinatorial distance predicate: every operator in `N(S)` of weight less than `d` belongs to
-`S` up to phase (Gottesman, Theorem 8.2, p. 127). -/
+`S` up to phase (Gottesman, Theorem 8.6, p. 132). -/
 def DistGE (S : QuditStabCode p ι) (d : ℕ) : Prop :=
   ∀ P ∈ S.normalizer, P.weight < d → P.toSymp ∈ S.hat
 
@@ -1245,7 +1245,7 @@ theorem finrank_codeSpace_mul_card (S : QuditStabCode p ι) :
   exact_mod_cast hmul
 
 /-- The code space of a qudit stabilizer on `n` qudits with `r` independent generators has
-dimension `p ^ k`, where `r + k = n` (Gottesman, Section 8.1.2, p. 127). -/
+dimension `p ^ k`, where `r + k = n` (Gottesman, Theorem 8.6, p. 132). -/
 theorem finrank_codeSpace (S : QuditStabCode p ι) :
     Module.finrank ℂ S.codeSpace = p ^ S.numLogical := by
   have hp_pos : 0 < p := (Fact.out : p.Prime).pos
@@ -1299,7 +1299,7 @@ theorem toMatrix_mulVec_mem_codeSpace {S : QuditStabCode p ι} {N : QuditPauli p
     ← Matrix.mulVec_mulVec, hψ Q hQ]
 
 /-- A qudit Pauli operator is detectable by `S.codeSpace` exactly when it lies outside `N(S)` or
-lies in `S` up to phase (Gottesman, Theorem 8.2, p. 127). -/
+lies in `S` up to phase (Gottesman, Theorem 8.6, p. 132). -/
 theorem toMatrix_mem_detectable_iff {S : QuditStabCode p ι} {P : QuditPauli p ι} :
     QuditPauli.toMatrix P ∈ QCode.detectable S.codeSpace ↔
       (P ∈ S.normalizer → P.toSymp ∈ S.hat) := by
@@ -1388,14 +1388,14 @@ theorem toMatrix_mem_detectable_iff {S : QuditStabCode p ι} {P : QuditPauli p �
       exact (mul_eq_zero.1 hsub).resolve_left (sub_ne_zero.2 hω_ne)
 
 /-- Detection of a set of qudit Pauli errors by `S.codeSpace` agrees with combinatorial detection
-(Gottesman, Theorem 8.2, p. 127). -/
+(Gottesman, Theorem 8.6, p. 132). -/
 theorem detects_codeSpace_iff {S : QuditStabCode p ι} {𝓔 : Set (QuditPauli p ι)} :
     QCode.Detects S.codeSpace (QuditPauli.toMatrix '' 𝓔) ↔ S.DetectsPaulis 𝓔 := by
   rw [QCode.detects_iff, Set.forall_mem_image]
   exact forall₂_congr fun _ _ => toMatrix_mem_detectable_iff
 
 /-- Correction of a set of qudit Pauli errors by `S.codeSpace` agrees with combinatorial
-correction (Gottesman, Theorem 8.2, p. 127). -/
+correction (Gottesman, Theorem 8.6, p. 132). -/
 theorem corrects_codeSpace_iff {S : QuditStabCode p ι} {𝓔 : Set (QuditPauli p ι)} :
     QCode.Corrects S.codeSpace (QuditPauli.toMatrix '' 𝓔) ↔ S.CorrectsPaulis 𝓔 := by
   constructor
@@ -1408,7 +1408,7 @@ theorem corrects_codeSpace_iff {S : QuditStabCode p ι} {𝓔 : Set (QuditPauli 
     exact toMatrix_mem_detectable_iff.2 (h E hE F hF)
 
 /-- The Hilbert-space distance predicate of `S.codeSpace` agrees with `S.DistGE`
-(Gottesman, Theorem 8.2, p. 127). -/
+(Gottesman, Theorem 8.6, p. 132). -/
 theorem distGE_codeSpace_iff {S : QuditStabCode p ι} {d : ℕ} :
     QCode.DistGE (X := fun _ : ι => ZMod p) S.codeSpace d ↔ S.DistGE d := by
   rw [QCode.distGE_iff_quditPauli]
@@ -1416,7 +1416,7 @@ theorem distGE_codeSpace_iff {S : QuditStabCode p ι} {d : ℕ} :
     fun h hw => toMatrix_mem_detectable_iff.2 fun hP => h hP hw⟩
 
 /-- The Hilbert-space distance of `S.codeSpace` equals the combinatorial distance `S.distance`
-(Gottesman, Theorem 8.2, p. 127). -/
+(Gottesman, Theorem 8.6, p. 132). -/
 theorem distance_codeSpace (S : QuditStabCode p ι) :
     QCode.distance (X := fun _ : ι => ZMod p) S.codeSpace = S.distance := by
   refine le_antisymm (ENat.forall_natCast_le_iff_le.1 fun d hd => ?_)

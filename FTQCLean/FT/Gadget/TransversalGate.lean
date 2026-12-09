@@ -173,11 +173,11 @@ namespace FT
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- **A transversal gate for a stabilizer code** (Trivedi, NAT3045 (2026), Part 3, §2.1;
-Gottesman, Section 12.1): a unitary `U` on the block that conjugates every Pauli operator `P`
-to `f P` for a phase-fixing automorphism `f` of the Pauli group which does not increase weights
-(a transversal gate maps weight-`w` errors to weight-`w` errors) and maps the stabilizer onto
-itself. -/
+/-- **A transversal gate for a stabilizer code** (Trivedi, NAT3045 (2026), Part 3, §2.1; Gottesman,
+Definition 11.1 and Theorem 11.3, Sections 11.1-11.2): a unitary `U` on the block that conjugates
+every Pauli operator `P` to `f P` for a phase-fixing automorphism `f` of the Pauli group which does
+not increase weights (a transversal gate maps weight-`w` errors to weight-`w` errors) and maps the
+stabilizer onto itself. -/
 structure IsTransversalGate (S : StabCode ι) (U : Matrix (ι → F2) (ι → F2) ℂ)
     (f : PauliAut ι) : Prop where
   conjTranspose_mul_self : Uᴴ * U = 1

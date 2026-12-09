@@ -11,7 +11,8 @@ The level-1 Steane simulation `allModel` of a schedule of H and CNOT gates, with
 error-correction location, is compared with the unencoded two-qubit circuit `Bare.model`, whose
 locations are the gates of the schedule. This file packages the explicit image of the noise from
 `FTQCLean.FT.Threshold.SteaneBareReduction` as a level reduction in the sense of
-`LevelReduces` (Gottesman, Theorem 10.4 and Section 14.3.2, one level of concatenation):
+`LevelReduces` (Gottesman, Theorem 10.4 and Theorem 14.6 of Section 14.6.2, one level of
+concatenation):
 adversarial local stochastic noise of rate `q` on the encoded circuit is simulated by adversarial
 local stochastic noise of rate at most `138020805 q ^ 2` on the bare circuit, with the same
 outcome distribution. The constant is the larger of the pair counts of the extended rectangles of
@@ -40,11 +41,11 @@ variable {E Ref : Type*} [DecidableEq E] [Fintype E] {n : ℕ} [Fintype Ref]
 variable (s : Schedule E n) (l : Resident s) (z : Ref → Bits → ℂ)
   (hz : ∑ t, ∑ b, Complex.normSq (z t b) = 1)
 
-/-- **One level of Steane concatenation** (Gottesman, Theorem 10.4 and Section 14.3.2, for one
-level): adversarial local stochastic noise of rate `q` on the level-1 Steane circuit with faults
-at every location is simulated, with the same outcome distribution and the same hidden variable,
-by adversarial local stochastic noise of rate at most `138020805 q ^ 2` on the bare two-qubit
-circuit. -/
+/-- **One level of Steane concatenation** (Gottesman, Theorem 10.4 and Theorem 14.6 of Section
+14.6.2, for one level): adversarial local stochastic noise of rate `q` on the level-1 Steane circuit
+with faults at every location is simulated, with the same outcome distribution and the same hidden
+variable, by adversarial local stochastic noise of rate at most `138020805 q ^ 2` on the bare
+two-qubit circuit. -/
 theorem one_level (I : Type*) [Fintype I] (q : ℝ) :
     LevelReduces I (allModel s l decodeZ (encodedInput z hz)) (model s l z hz) q
       (138020805 * q ^ 2) := by

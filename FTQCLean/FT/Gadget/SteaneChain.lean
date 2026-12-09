@@ -47,7 +47,7 @@ open Finset Pauli Matrix FT
 namespace Steane713
 
 /-- **Transversal Hadamard is a transversal gate of the Steane code** (Trivedi, NAT3045 (2026),
-Part 3, §2.1; Gottesman, Section 12.1). -/
+Part 3, §2.1; Gottesman, Section 11.3). -/
 theorem isTransversalGate_transversalH :
     IsTransversalGate code (Clifford.transversalH (Fin 7)) (PauliAut.transversalH (Fin 7)) where
   conjTranspose_mul_self := Matrix.mem_unitaryGroup_iff'.1 Clifford.transversalH_mem_unitaryGroup
@@ -56,7 +56,7 @@ theorem isTransversalGate_transversalH :
   mapAut_eq := mapAut_transversalH
 
 /-- **Transversal phase gate is a transversal gate of the Steane code** (Trivedi, NAT3045 (2026),
-Part 3, §2.1; Gottesman, Section 12.1). -/
+Part 3, §2.1; Gottesman, Section 11.3). -/
 theorem isTransversalGate_transversalS :
     IsTransversalGate code (Clifford.transversalS (Fin 7)) (PauliAut.transversalS (Fin 7)) where
   conjTranspose_mul_self := Matrix.mem_unitaryGroup_iff'.1 Clifford.transversalS_mem_unitaryGroup

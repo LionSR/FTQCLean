@@ -1,0 +1,144 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.ThresholdTheorem
+import FTQCLean.FT.AFTCircuit
+
+/-!
+# Finite laws and total variation distance
+
+A law on a finite type `α` is a function `α → ℝ`; the total variation distance of two laws is
+half their `ℓ¹` distance, `totalVariationDistance` of QICLean, written `tvDist`. This file
+collects the facts about finite laws that the simulation arguments use: the identification of
+the two spellings of the distance, mixtures, and the coupling bound.
+
+## Main statements
+
+* `AFT.tvDist_eq_composableFT_tvDist`: the two definitions of the distance agree.
+* `ComposableFT.isProbDist_mixture`: a mixture of probability laws is a probability law.
+* `ComposableFT.tvDist_mixture_mixture_le`: **the coupling bound** for two mixtures with the same
+  weights: if the components agree outside a bad event, the mixtures are within the weight of
+  the bad event. With constant second components this is `tvDist_mixture_le_pred`; with point
+  masses it is `tvDist_pushforward_le_of_agree`.
+* `ComposableFT.tvDist_pushforward_le_of_agree`: the laws of two random variables on one sample
+  space are within the weight of the event that they differ.
+* `ComposableFT.tvDist_le_of_mul_le`: total variation from a pointwise lower bound.
+* `ComposableFT.tvDist_comp_equiv`: invariance under relabelling.
+
+The data processing inequality (`ComposableFT.tvDist_pushforward_le`) and the mixture coupling
+bounds against a fixed law (`ComposableFT.tvDist_mixture_le_pred`,
+`ComposableFT.tvDist_mixture_le`) are in `FTQCLean.FT.ThresholdTheorem`.
+-/
+
+open Finset
+
+namespace AFT
+
+variable {α : Type*} [Fintype α]
+
+/-- The total variation distance `AFT.tvDist` is QICLean's `totalVariationDistance`. -/
+theorem tvDist_eq_totalVariationDistance (P Q : α → ℝ) :
+    tvDist P Q = totalVariationDistance P Q :=
+  rfl
+
+/-- The two definitions of the total variation distance, `AFT.tvDist` and
+`ComposableFT.tvDist`, agree. -/
+theorem tvDist_eq_composableFT_tvDist (P Q : α → ℝ) : tvDist P Q = ComposableFT.tvDist P Q :=
+  rfl
+
+end AFT
+
+namespace ComposableFT
+
+variable {Ω α β : Type*} [Fintype Ω] [Fintype α]
+
+/-- A mixture `∑ ω, w ω • μ ω` of probability laws with probability weights is a probability
+law. -/
+theorem isProbDist_mixture {w : Ω → ℝ} (hw : IsProbDist w) {μ : Ω → α → ℝ}
+    (hμ : ∀ ω, IsProbDist (μ ω)) : IsProbDist fun x ↦ ∑ ω, w ω * μ ω x where
+  nonneg x := sum_nonneg fun ω _ ↦ mul_nonneg (hw.nonneg ω) ((hμ ω).nonneg x)
+  sum_eq_one := by
+    rw [sum_comm]
+    simp_rw [← mul_sum, (hμ _).sum_eq_one, mul_one, hw.sum_eq_one]
+
+/-- **The coupling bound.** Let `μ ω` and `ν ω` be probability laws that agree for every `ω`
+outside a bad event. Then the mixtures `∑ ω, w ω • μ ω` and `∑ ω, w ω • ν ω` with nonnegative
+weights are within the weight of the bad event in total variation (`w` need not be
+normalized). -/
+theorem tvDist_mixture_mixture_le {w : Ω → ℝ} (hw0 : ∀ ω, 0 ≤ w ω) {μ ν : Ω → α → ℝ}
+    (hμ : ∀ ω, IsProbDist (μ ω)) (hν : ∀ ω, IsProbDist (ν ω)) (bad : Ω → Prop)
+    [DecidablePred bad] (hgood : ∀ ω, ¬ bad ω → μ ω = ν ω) :
+    tvDist (fun x ↦ ∑ ω, w ω * μ ω x) (fun x ↦ ∑ ω, w ω * ν ω x) ≤ ∑ ω with bad ω, w ω := by
+  have hdiff : ∀ x, ∑ ω, w ω * μ ω x - ∑ ω, w ω * ν ω x =
+      ∑ ω with bad ω, w ω * (μ ω x - ν ω x) := by
+    intro x
+    rw [← sum_sub_distrib, sum_filter]
+    refine sum_congr rfl fun ω _ ↦ ?_
+    by_cases h : bad ω
+    · simp [h, mul_sub]
+    · simp [h, hgood ω h]
+  rw [tvDist_eq_half_mul]
+  calc (1 / 2) * ∑ x, |∑ ω, w ω * μ ω x - ∑ ω, w ω * ν ω x|
+      ≤ (1 / 2) * ∑ x, ∑ ω with bad ω, w ω * |μ ω x - ν ω x| := by
+        gcongr with x
+        rw [hdiff x]
+        refine (abs_sum_le_sum_abs _ _).trans (le_of_eq ?_)
+        refine sum_congr rfl fun ω _ ↦ ?_
+        rw [abs_mul, abs_of_nonneg (hw0 ω)]
+    _ = (1 / 2) * ∑ ω with bad ω, w ω * ∑ x, |μ ω x - ν ω x| := by
+        rw [sum_comm]
+        simp_rw [mul_sum]
+    _ ≤ (1 / 2) * ∑ ω with bad ω, w ω * 2 := by
+        gcongr with ω
+        · exact hw0 ω
+        · exact sum_abs_sub_le_two (hμ ω) (hν ω)
+    _ = ∑ ω with bad ω, w ω := by
+        rw [← sum_mul]
+        ring
+
+/-- **The coupling bound for random variables.** The laws `pushforward f w` and
+`pushforward g w` of two random variables `f`, `g` on one sample space with nonnegative weight
+`w` are within the weight of the event `f ≠ g` in total variation. -/
+theorem tvDist_pushforward_le_of_agree [DecidableEq α] {w : Ω → ℝ} (hw0 : ∀ ω, 0 ≤ w ω)
+    (f g : Ω → α) :
+    tvDist (pushforward f w) (pushforward g w) ≤ ∑ ω with f ω ≠ g ω, w ω := by
+  have hmix : ∀ h : Ω → α,
+      pushforward h w = fun x ↦ ∑ ω, w ω * if h ω = x then (1 : ℝ) else 0 := by
+    intro h
+    funext x
+    simp [pushforward, sum_filter]
+  rw [hmix f, hmix g]
+  refine tvDist_mixture_mixture_le hw0 (fun ω ↦ ?_) (fun ω ↦ ?_) (fun ω ↦ f ω ≠ g ω)
+    fun ω h ↦ ?_
+  · exact ⟨fun x ↦ by positivity, by simp⟩
+  · exact ⟨fun x ↦ by positivity, by simp⟩
+  · rw [not_not.1 h]
+
+/-- **Total variation from a lower bound** (Zhou et al., arXiv:2406.17653v2, proof of SI
+Theorem 10): if two probability laws satisfy `q a (1 - b a) ≤ p a` with `b ≥ 0`, they are within
+`∑ q a b a` in total variation. -/
+theorem tvDist_le_of_mul_le {p q b : α → ℝ} (hp1 : ∑ a, p a = 1) (hq1 : ∑ a, q a = 1)
+    (hq0 : ∀ a, 0 ≤ q a) (hb0 : ∀ a, 0 ≤ b a) (hpq : ∀ a, q a * (1 - b a) ≤ p a) :
+    tvDist p q ≤ ∑ a, q a * b a := by
+  rw [tvDist_eq_half_mul]
+  have h : ∀ a, |p a - q a| ≤ (p a - q a) + 2 * (q a * b a) := by
+    intro a
+    have hqb := mul_nonneg (hq0 a) (hb0 a)
+    have := hpq a
+    rw [abs_le]
+    constructor <;> nlinarith
+  calc (1 / 2) * ∑ a, |p a - q a| ≤ (1 / 2) * ∑ a, ((p a - q a) + 2 * (q a * b a)) := by
+        gcongr with a
+        exact h a
+    _ = ∑ a, q a * b a := by
+      rw [sum_add_distrib, sum_sub_distrib, hp1, hq1, ← mul_sum]
+      ring
+
+/-- The total variation distance is invariant under a relabelling of the underlying type. -/
+theorem tvDist_comp_equiv [Fintype β] (e : α ≃ β) (P Q : β → ℝ) :
+    tvDist (fun a ↦ P (e a)) (fun a ↦ Q (e a)) = tvDist P Q := by
+  rw [tvDist_eq_half_mul, tvDist_eq_half_mul, e.sum_comp fun b ↦ |P b - Q b|]
+
+end ComposableFT
