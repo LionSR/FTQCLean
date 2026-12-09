@@ -7,6 +7,7 @@ import FTQCLean.Stabilizer.HGP
 import FTQCLean.Stabilizer.Homological
 import FTQCLean.Clifford.Encoding
 import FTQCLean.Clifford.Gate
+import Mathlib.Data.Matrix.ColumnRowPartitioned
 
 /-!
 # Homomorphic CNOT from chain maps
@@ -116,8 +117,9 @@ def homCNOTFun (γ : Matrix ι ι' F2) (P : Pauli (ι ⊕ ι')) : Pauli (ι ⊕ 
 @[simp] theorem homCNOTFun_phase (γ : Matrix ι ι' F2) (P : Pauli (ι ⊕ ι')) :
     (homCNOTFun γ P).phase = P.phase := rfl
 
-private theorem elim_comp (f : ι ⊕ ι' → F2) : Sum.elim (f ∘ Sum.inl) (f ∘ Sum.inr) = f := by
-  funext p; cases p <;> rfl
+omit [Fintype ι] [Fintype ι'] in
+private theorem matrix_add_self (γ : Matrix ι ι' F2) : γ + γ = 0 := by
+  ext i j; exact CharTwo.add_self_eq_zero _
 
 /-- The composite of the CNOT patterns of `γ` and `δ` is the CNOT pattern of `γ + δ`. -/
 theorem homCNOTFun_homCNOTFun (γ δ : Matrix ι ι' F2) (P : Pauli (ι ⊕ ι')) :
@@ -145,7 +147,7 @@ theorem homCNOTFun_zero (P : Pauli (ι ⊕ ι')) : homCNOTFun (0 : Matrix ι ι'
 
 theorem homCNOTFun_invol (γ : Matrix ι ι' F2) (P : Pauli (ι ⊕ ι')) :
     homCNOTFun γ (homCNOTFun γ P) = P := by
-  rw [homCNOTFun_homCNOTFun, CharTwo.add_self_eq_zero, homCNOTFun_zero]
+  rw [homCNOTFun_homCNOTFun, matrix_add_self, homCNOTFun_zero]
 
 theorem homCNOTFun_scalar (γ : Matrix ι ι' F2) (k : ZMod 4) :
     homCNOTFun γ (scalar k : Pauli (ι ⊕ ι')) = scalar k := by
@@ -161,33 +163,23 @@ theorem homCNOTFun_mul (γ : Matrix ι ι' F2) (P Q : Pauli (ι ⊕ ι')) :
     | inl i => rfl
     | inr j =>
       simp only [homCNOTFun, GenPauli.mul_x, Sum.elim_inr, Pi.add_apply, Function.comp_apply,
-        Matrix.add_vecMul]
-      have : (fun i => P.x (Sum.inl i) + Q.x (Sum.inl i)) =
-          (P.x ∘ Sum.inl) + (Q.x ∘ Sum.inl) := rfl
-      rw [this, Matrix.add_vecMul]
-      simp only [Pi.add_apply]
+        Pi.add_comp, Matrix.add_vecMul]
       ring
   · cases p with
     | inl i =>
-      simp only [homCNOTFun, GenPauli.mul_z, Sum.elim_inl, Pi.add_apply, Function.comp_apply]
-      have : (fun j => P.z (Sum.inr j) + Q.z (Sum.inr j)) =
-          (P.z ∘ Sum.inr) + (Q.z ∘ Sum.inr) := rfl
-      rw [this, Matrix.mulVec_add]
-      simp only [Pi.add_apply]
+      simp only [homCNOTFun, GenPauli.mul_z, Sum.elim_inl, Pi.add_apply, Function.comp_apply,
+        Pi.add_comp, Matrix.mulVec_add]
       ring
     | inr j => rfl
   · change P.phase + Q.phase + F2.toPhase (P.z ⬝ᵥ Q.x) =
       P.phase + Q.phase + F2.toPhase ((homCNOTFun γ P).z ⬝ᵥ (homCNOTFun γ Q).x)
     congr 2
-    simp only [homCNOTFun, Matrix.sum_elim_dotProduct_sum_elim, add_dotProduct, dotProduct_add]
+    rw [Matrix.dotProduct_block, Matrix.dotProduct_block]
+    simp only [homCNOTFun, Sum.elim_comp_inl, Sum.elim_comp_inr, add_dotProduct, dotProduct_add]
     have hcross : (γ *ᵥ (P.z ∘ Sum.inr)) ⬝ᵥ (Q.x ∘ Sum.inl) =
         (P.z ∘ Sum.inr) ⬝ᵥ ((Q.x ∘ Sum.inl) ᵥ* γ) := by
       rw [dotProduct_comm, Matrix.dotProduct_mulVec, dotProduct_comm]
     rw [hcross]
-    have hsplit : P.z ⬝ᵥ Q.x = (P.z ∘ Sum.inl) ⬝ᵥ (Q.x ∘ Sum.inl) +
-        (P.z ∘ Sum.inr) ⬝ᵥ (Q.x ∘ Sum.inr) := by
-      rw [← Matrix.sum_elim_dotProduct_sum_elim, elim_comp, elim_comp]
-    rw [hsplit]
     generalize (P.z ∘ Sum.inl) ⬝ᵥ (Q.x ∘ Sum.inl) = a
     generalize (P.z ∘ Sum.inr) ⬝ᵥ (Q.x ∘ Sum.inr) = b
     generalize (P.z ∘ Sum.inr) ⬝ᵥ ((Q.x ∘ Sum.inl) ᵥ* γ) = c
@@ -227,7 +219,9 @@ theorem homCNOT_add (γ δ : Matrix ι ι' F2) : homCNOT (γ + δ) = homCNOT γ 
 
 /-- A homomorphic CNOT is an involution. -/
 @[simp] theorem inv_homCNOT (γ : Matrix ι ι' F2) : (homCNOT γ)⁻¹ = homCNOT γ :=
-  inv_eq_of_mul_eq_one_right (by rw [← homCNOT_add, CharTwo.add_self_eq_zero, homCNOT_zero])
+  inv_eq_of_mul_eq_one_right (by
+    rw [← homCNOT_add, show γ + γ = 0 from by ext i j; exact CharTwo.add_self_eq_zero _,
+      homCNOT_zero])
 
 /-- Any two homomorphic CNOTs between the same two blocks commute. -/
 theorem commute_homCNOT (γ δ : Matrix ι ι' F2) : Commute (homCNOT γ) (homCNOT δ) := by
@@ -249,7 +243,7 @@ theorem homCNOT_single (i : ι) (j : ι') :
       by_cases hj : j' = j
       · subst hj
         simp [Matrix.vecMul, dotProduct, Matrix.single_apply]
-      · simp [Matrix.vecMul, dotProduct, Matrix.single_apply, hj]
+      · simp [Matrix.vecMul, dotProduct, hj, Ne.symm hj]
   · cases p with
     | inl i' =>
       simp only [homCNOT_apply, homCNOTFun, Sum.elim_inl, Pi.add_apply, Function.comp_apply]
@@ -257,7 +251,7 @@ theorem homCNOT_single (i : ι) (j : ι') :
       by_cases hi : i' = i
       · subst hi
         simp [Matrix.mulVec, dotProduct, Matrix.single_apply]
-      · simp [Matrix.mulVec, dotProduct, Matrix.single_apply, hi]
+      · simp [Matrix.mulVec, dotProduct, hi, Ne.symm hi]
     | inr j' => simp [homCNOTFun, cnotFun]
   · rfl
 
@@ -291,19 +285,22 @@ theorem homCNOT_eq_noncommProd (γ : Matrix ι ι' F2) :
   ext i j
   rw [Matrix.sum_apply]
   simp only [Matrix.single_apply]
-  rw [Finset.sum_eq_single (i, j)]
-  · simp only [and_self, ↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and]
-    generalize γ i j = a
-    revert a; decide
-  · rintro ⟨i', j'⟩ _ hne
-    have : ¬(i' = i ∧ j' = j) := fun h => hne (by rw [h.1, h.2])
-    simp [this]
-  · intro h
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h
-    have : γ i j = 0 := by
-      generalize hg : γ i j = a at h
-      revert a; decide
-    simp [this]
+  by_cases h : γ i j = 1
+  · rw [Finset.sum_eq_single_of_mem (i, j) (by simp [h])]
+    · simp [h]
+    · rintro ⟨i', j'⟩ _ hne
+      simp only [ite_eq_right_iff]
+      rintro ⟨h1, h2⟩
+      exact absurd (Prod.ext h1 h2) hne
+  · have h0 : γ i j = 0 := by
+      have key : ∀ a : F2, a ≠ 1 → a = 0 := by decide
+      exact key _ h
+    rw [h0]
+    refine (Finset.sum_eq_zero fun p hp => ?_).symm
+    have hp' : γ p.1 p.2 = 1 := (Finset.mem_filter.1 hp).2
+    simp only [ite_eq_right_iff]
+    rintro ⟨h1, h2⟩
+    exact absurd (by rw [← h1, ← h2]; exact hp') h
 
 end PauliAut
 
@@ -316,7 +313,8 @@ variable {ι ι' : Type*} [Fintype ι] [Fintype ι']
 open Pauli
 
 private theorem add_add_self_f2 {κ : Type*} (a b : κ → F2) : a + b + b = a := by
-  rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
+  funext k
+  simp only [Pi.add_apply, add_assoc, CharTwo.add_self_eq_zero, add_zero]
 
 /-- **Homomorphic CNOTs preserve the stabilizer** (arXiv:2407.18490, Def. *Homomorphic CNOT* and
 the paragraph after it). The CNOT pattern of `γ` maps the joint stabilizer group of the blocks
@@ -329,13 +327,13 @@ theorem mapAut_homCNOT_iff (Q : CSSCode ι) (Q' : CSSCode ι') (γ : Matrix ι �
   · intro h
     refine ⟨fun x hx => ?_, fun z hz => ?_⟩
     · have hP : (ofX (Sum.elim x 0) : Pauli (ι ⊕ ι')) ∈ (Q.blockSum Q').toStabCode :=
-        ⟨⟨by simpa using hx, by simpa using Q'.C_X.zero_mem⟩, ⟨Q.C_Z.zero_mem, Q'.C_Z.zero_mem⟩,
+        ⟨⟨by simpa using hx, by simp⟩, ⟨Q.C_Z.zero_mem, Q'.C_Z.zero_mem⟩,
           rfl⟩
       rw [← h, StabCode.mem_mapAut, PauliAut.inv_homCNOT, PauliAut.homCNOT_apply] at hP
       have := hP.1.2
       simpa [homCNOTFun, ofX] using this
     · have hP : (ofZ (Sum.elim 0 z) : Pauli (ι ⊕ ι')) ∈ (Q.blockSum Q').toStabCode :=
-        ⟨⟨Q.C_X.zero_mem, Q'.C_X.zero_mem⟩, ⟨by simpa using Q.C_Z.zero_mem, by simpa using hz⟩,
+        ⟨⟨Q.C_X.zero_mem, Q'.C_X.zero_mem⟩, ⟨by simp, by simpa using hz⟩,
           rfl⟩
       rw [← h, StabCode.mem_mapAut, PauliAut.inv_homCNOT, PauliAut.homCNOT_apply] at hP
       have := hP.2.1.1
@@ -411,3 +409,261 @@ theorem mapAut_homCNOT_ofCheck {ρX ρZ ρX' ρZ' : Type*} [Fintype ρX] [Fintyp
     simp only [Matrix.mulVec_mulVec, h₂]
 
 end CSSCode
+
+/-! ### Chain maps of based complexes -/
+
+namespace BasedComplex
+
+/-- A chain map `C₁ → C₂` of finite based complexes over `F2`: degreewise matrices `toMat n`
+with `toMat n * C₁.d n = C₂.d n * toMat (n + 1)` (arXiv:2407.18490, eq. (quantum_code_homo)). -/
+structure ChainMap (C₁ C₂ : BasedComplex) where
+  /-- The matrix of the chain map in degree `n`. -/
+  toMat : (n : ℕ) → Matrix (C₂.Cell n) (C₁.Cell n) F2
+  /-- The chain-map commutation `toMat n * C₁.d n = C₂.d n * toMat (n + 1)`. -/
+  comm : ∀ n, toMat n * C₁.d n = C₂.d n * toMat (n + 1)
+
+/-- A chain equivalence is a chain map. -/
+def ChainEquiv.toChainMap {C₁ C₂ : BasedComplex} (e : ChainEquiv C₁ C₂) : ChainMap C₁ C₂ :=
+  ⟨e.toMat, e.comm⟩
+
+namespace ChainMap
+
+/-- The identity chain map. -/
+def id (C : BasedComplex) : ChainMap C C :=
+  ⟨fun _ => 1, fun _ => by rw [Matrix.one_mul, Matrix.mul_one]⟩
+
+/-- **Homomorphic CNOT from a chain map** (arXiv:2407.18490, Def. *Homomorphic CNOT*). A chain
+map `f : C' → C` gives, in every degree `i + 1`, a CNOT pattern controlled by the qubits of the
+code `C.css i` and targeting the qubits of `C'.css i` that preserves the joint stabilizer. -/
+theorem mapAut_homCNOT {C' C : BasedComplex} (f : ChainMap C' C) (i : ℕ) :
+    ((C.css i).blockSum (C'.css i)).toStabCode.mapAut (PauliAut.homCNOT (f.toMat (i + 1))) =
+      ((C.css i).blockSum (C'.css i)).toStabCode :=
+  CSSCode.mapAut_homCNOT_ofCheck _ _ _ _ _ _ _ (f.toMat i) (f.toMat (i + 2)) (f.comm i).symm
+    (by rw [Matrix.transpose_transpose, Matrix.transpose_transpose]; exact f.comm (i + 1))
+
+private theorem tensorMat_same {C₁ C₁' C₂ C₂' : BasedComplex}
+    (P₁ : (n : ℕ) → Matrix (C₁'.Cell n) (C₁.Cell n) F2)
+    (P₂ : (n : ℕ) → Matrix (C₂'.Cell n) (C₂.Cell n) F2) {k : ℕ} (u : Antidiag k)
+    (p : C₁'.Cell u.1.1 × C₂'.Cell u.1.2) (q : C₁.Cell u.1.1 × C₂.Cell u.1.2) :
+    ChainEquiv.tensorMat P₁ P₂ k ⟨u, p⟩ ⟨u, q⟩ = (P₁ u.1.1 ⊗ₖ P₂ u.1.2) p q :=
+  dite_eq_left rfl
+
+private theorem tensorMat_ne {C₁ C₁' C₂ C₂' : BasedComplex}
+    (P₁ : (n : ℕ) → Matrix (C₁'.Cell n) (C₁.Cell n) F2)
+    (P₂ : (n : ℕ) → Matrix (C₂'.Cell n) (C₂.Cell n) F2) {k : ℕ} {u w : Antidiag k} (h : w ≠ u)
+    (p : C₁'.Cell u.1.1 × C₂'.Cell u.1.2) (q : C₁.Cell w.1.1 × C₂.Cell w.1.2) :
+    ChainEquiv.tensorMat P₁ P₂ k ⟨u, p⟩ ⟨w, q⟩ = 0 :=
+  dite_eq_right h
+
+/-- **Tensor product of chain maps** (arXiv:2407.18490, Props. *Classically induced homomorphism
+for product complexes* and *for homological product codes*). The block-diagonal Kronecker product
+`γ_k = ⊕_{a + b = k} f₁_a ⊗ f₂_b` of two chain maps is a chain map of the total complexes
+`C₁ ⊗ C₂ → C₁' ⊗ C₂'`. -/
+def tensor {C₁ C₁' C₂ C₂' : BasedComplex} (f₁ : ChainMap C₁ C₁') (f₂ : ChainMap C₂ C₂') :
+    ChainMap (C₁.tensor C₂) (C₁'.tensor C₂') where
+  toMat := ChainEquiv.tensorMat f₁.toMat f₂.toMat
+  comm k := by
+    ext ⟨⟨⟨a, b⟩, hab⟩, p⟩ ⟨⟨⟨a', b'⟩, hab'⟩, q⟩
+    have hL : (ChainEquiv.tensorMat f₁.toMat f₂.toMat k * (C₁.tensor C₂).d k)
+        ⟨⟨(a, b), hab⟩, p⟩ ⟨⟨(a', b'), hab'⟩, q⟩ =
+        ((f₁.toMat a ⊗ₖ f₂.toMat b) * tensorBlock C₁ C₂ a b a' b') p q := by
+      change ∑ x : (Σ v : Antidiag k, C₁.Cell v.1.1 × C₂.Cell v.1.2),
+          ChainEquiv.tensorMat f₁.toMat f₂.toMat k ⟨⟨(a, b), hab⟩, p⟩ x *
+            tensorBlock C₁ C₂ x.1.1.1 x.1.1.2 a' b' x.2 q = _
+      rw [Fintype.sum_sigma, Finset.sum_eq_single ⟨(a, b), hab⟩, Matrix.mul_apply]
+      · exact Finset.sum_congr rfl fun y _ => by rw [tensorMat_same]
+      · intro v _ hv
+        exact Finset.sum_eq_zero fun y _ => by rw [tensorMat_ne _ _ hv, zero_mul]
+      · intro h; exact absurd (Finset.mem_univ _) h
+    have hR : ((C₁'.tensor C₂').d k * ChainEquiv.tensorMat f₁.toMat f₂.toMat (k + 1))
+        ⟨⟨(a, b), hab⟩, p⟩ ⟨⟨(a', b'), hab'⟩, q⟩ =
+        (tensorBlock C₁' C₂' a b a' b' * (f₁.toMat a' ⊗ₖ f₂.toMat b')) p q := by
+      change ∑ x : (Σ v : Antidiag (k + 1), C₁'.Cell v.1.1 × C₂'.Cell v.1.2),
+          tensorBlock C₁' C₂' a b x.1.1.1 x.1.1.2 p x.2 *
+            ChainEquiv.tensorMat f₁.toMat f₂.toMat (k + 1) x ⟨⟨(a', b'), hab'⟩, q⟩ = _
+      rw [Fintype.sum_sigma, Finset.sum_eq_single ⟨(a', b'), hab'⟩, Matrix.mul_apply]
+      · exact Finset.sum_congr rfl fun y _ => by rw [tensorMat_same]
+      · intro v _ hv
+        exact Finset.sum_eq_zero fun y _ => by rw [tensorMat_ne _ _ (Ne.symm hv), mul_zero]
+      · intro h; exact absurd (Finset.mem_univ _) h
+    rw [hL, hR]
+    by_cases h1 : a' = a + 1 ∧ b' = b
+    · obtain ⟨h₁, h₂⟩ := h1
+      subst a' b'
+      rw [tensorBlock_succ_left, tensorBlock_succ_left, ← Matrix.mul_kronecker_mul,
+        ← Matrix.mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul, f₁.comm a]
+    · by_cases h2 : a' = a ∧ b' = b + 1
+      · obtain ⟨h₁, h₂⟩ := h2
+        subst a' b'
+        rw [tensorBlock_succ_right, tensorBlock_succ_right, ← Matrix.mul_kronecker_mul,
+          ← Matrix.mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul, f₂.comm b]
+      · rw [tensorBlock_eq_zero C₁ C₂ h1 h2, tensorBlock_eq_zero C₁' C₂' h1 h2, Matrix.mul_zero,
+          Matrix.zero_mul]
+
+@[simp] theorem tensor_toMat {C₁ C₁' C₂ C₂' : BasedComplex} (f₁ : ChainMap C₁ C₁')
+    (f₂ : ChainMap C₂ C₂') : (f₁.tensor f₂).toMat = ChainEquiv.tensorMat f₁.toMat f₂.toMat :=
+  rfl
+
+/-- **Homomorphic CNOT between homological product codes from classical homomorphisms**
+(arXiv:2407.18490, §III.A). Chain maps `f₁ : C₁' → C₁` and `f₂ : C₂' → C₂` give, in every
+degree, a stabilizer-preserving CNOT pattern from the code of `C₁ ⊗ C₂` to that of
+`C₁' ⊗ C₂'`. -/
+theorem mapAut_homCNOT_tensor {C₁ C₁' C₂ C₂' : BasedComplex} (f₁ : ChainMap C₁' C₁)
+    (f₂ : ChainMap C₂' C₂) (i : ℕ) :
+    (((C₁.tensor C₂).css i).blockSum ((C₁'.tensor C₂').css i)).toStabCode.mapAut
+        (PauliAut.homCNOT (ChainEquiv.tensorMat f₁.toMat f₂.toMat (i + 1))) =
+      (((C₁.tensor C₂).css i).blockSum ((C₁'.tensor C₂').css i)).toStabCode :=
+  (f₁.tensor f₂).mapAut_homCNOT i
+
+end ChainMap
+
+end BasedComplex
+
+/-! ### The hypergraph-product instance -/
+
+section HGP
+
+variable {rA nA rB nB rA' nA' rB' nB' : Type*}
+  [Fintype rA] [Fintype nA] [Fintype rB] [Fintype nB]
+  [Fintype rA'] [Fintype nA'] [Fintype rB'] [Fintype nB']
+  [DecidableEq rA] [DecidableEq nA] [DecidableEq rB] [DecidableEq nB]
+  [DecidableEq rA'] [DecidableEq nA'] [DecidableEq rB'] [DecidableEq nB']
+
+omit [Fintype rA] [Fintype nA] [Fintype rB] [Fintype nB] [DecidableEq nA] [DecidableEq rB] in
+theorem hgpHX_eq_fromCols (A : Matrix rA nA F2) (B : Matrix rB nB F2) :
+    hgpHX A B = Matrix.fromCols (A ⊗ₖ (1 : Matrix nB nB F2)) ((1 : Matrix rA rA F2) ⊗ₖ Bᵀ) :=
+  rfl
+
+omit [Fintype rA] [Fintype nA] [Fintype rB] [Fintype nB] [DecidableEq rA] [DecidableEq nB] in
+theorem hgpHZ_transpose_eq_fromRows (A : Matrix rA nA F2) (B : Matrix rB nB F2) :
+    (hgpHZ A B)ᵀ = Matrix.fromRows ((1 : Matrix nA nA F2) ⊗ₖ Bᵀ) (A ⊗ₖ (1 : Matrix rB rB F2)) := by
+  ext (p | p) q <;> simp [hgpHZ, Matrix.kroneckerMap_apply, Matrix.one_apply, eq_comm]
+
+/-- The qubit map of the hypergraph product induced by a chain map `(α₁, α₀)` of the first factor
+`nA → rA` (check matrix `A`) and a chain map `(β₁, β₀)` of the second factor `rB → nB` (boundary
+`Bᵀ`): `γ₁ = (α₁ ⊗ β₀) ⊕ (α₀ ⊗ β₁)` on `(nA × nB) ⊕ (rA × rB)` (arXiv:2407.18490,
+eq. (total_complex_homo)). -/
+def hgpChainMap (α₁ : Matrix nA nA' F2) (α₀ : Matrix rA rA' F2) (β₁ : Matrix rB rB' F2)
+    (β₀ : Matrix nB nB' F2) :
+    Matrix ((nA × nB) ⊕ (rA × rB)) ((nA' × nB') ⊕ (rA' × rB')) F2 :=
+  Matrix.fromBlocks (α₁ ⊗ₖ β₀) 0 0 (α₀ ⊗ₖ β₁)
+
+/-- **Classically induced homomorphic CNOT for hypergraph product codes** (arXiv:2407.18490,
+Prop. *Classically induced homomorphism for homological product codes*, `D = 2`). If
+`A α₁ = α₀ A'` and `Bᵀ β₁ = β₀ B'ᵀ`, the CNOT pattern of `hgpChainMap α₁ α₀ β₁ β₀` from
+`CSSCode.hgp A B` to `CSSCode.hgp A' B'` preserves the joint stabilizer. -/
+theorem mapAut_homCNOT_hgp (A : Matrix rA nA F2) (B : Matrix rB nB F2) (A' : Matrix rA' nA' F2)
+    (B' : Matrix rB' nB' F2) (α₁ : Matrix nA nA' F2) (α₀ : Matrix rA rA' F2)
+    (β₁ : Matrix rB rB' F2) (β₀ : Matrix nB nB' F2) (hA : A * α₁ = α₀ * A')
+    (hB : Bᵀ * β₁ = β₀ * B'ᵀ) :
+    ((CSSCode.hgp A B).blockSum (CSSCode.hgp A' B')).toStabCode.mapAut
+        (PauliAut.homCNOT (hgpChainMap α₁ α₀ β₁ β₀)) =
+      ((CSSCode.hgp A B).blockSum (CSSCode.hgp A' B')).toStabCode := by
+  refine CSSCode.mapAut_homCNOT_ofCheck _ _ _ _ _ _ _ (α₀ ⊗ₖ β₀) (α₁ ⊗ₖ β₁) ?_ ?_
+  · rw [hgpHX_eq_fromCols, hgpHX_eq_fromCols, hgpChainMap, Matrix.fromCols_mul_fromBlocks,
+      Matrix.mul_fromCols]
+    simp only [Matrix.mul_zero, add_zero, zero_add, ← Matrix.mul_kronecker_mul, Matrix.one_mul,
+      Matrix.mul_one, hA, hB]
+  · rw [hgpHZ_transpose_eq_fromRows, hgpHZ_transpose_eq_fromRows, hgpChainMap,
+      Matrix.fromBlocks_mul_fromRows, Matrix.fromRows_mul]
+    simp only [Matrix.zero_mul, add_zero, zero_add, ← Matrix.mul_kronecker_mul, Matrix.one_mul,
+      Matrix.mul_one, hA, hB]
+
+end HGP
+
+/-! ### Puncturing and augmenting -/
+
+section Puncture
+
+variable {r n m : Type*} [Fintype r] [Fintype n] [Fintype m] [DecidableEq r] [DecidableEq n]
+
+/-- **Puncturing and augmenting** (arXiv:2407.18490, Defs. *Puncturing and shortening* and
+*Augmenting and expurgating*): delete the columns of `H` indexed by `S`, then append the new
+checks `H₀` on the remaining bits, `H^{S,+H₀} = (H|_{n∖S} ; H₀)`. -/
+def punctureAugment (H : Matrix r n F2) (S : Finset n) (H₀ : Matrix m {j // j ∉ S} F2) :
+    Matrix (r ⊕ m) {j // j ∉ S} F2 :=
+  Matrix.fromRows (H.submatrix id Subtype.val) H₀
+
+/-- The bit map `γ₁` of the puncture–augment homomorphism: the inclusion of the remaining bits
+`n ∖ S` into `n` (arXiv:2407.18490, eq. (puncturing_maps)). -/
+def punctureIncl (S : Finset n) : Matrix n {j // j ∉ S} F2 :=
+  (1 : Matrix n n F2).submatrix id Subtype.val
+
+variable (r m) in
+/-- The check map `γ₀ = (I, 0)` of the puncture–augment homomorphism, forgetting the new
+checks (arXiv:2407.18490, eq. (puncturing_maps)). -/
+def punctureProj : Matrix r (r ⊕ m) F2 :=
+  Matrix.fromCols 1 0
+
+omit [Fintype n] in
+@[simp] theorem punctureIncl_apply (S : Finset n) (i : n) (j : {j // j ∉ S}) :
+    punctureIncl S i j = if i = j.1 then 1 else 0 := by
+  simp [punctureIncl, Matrix.one_apply]
+
+/-- `x ᵥ* γ₁` restricts `x` to the remaining bits. -/
+@[simp] theorem vecMul_punctureIncl (S : Finset n) (x : n → F2) (j : {j // j ∉ S}) :
+    (x ᵥ* punctureIncl S) j = x j.1 := by
+  simp [Matrix.vecMul, dotProduct]
+
+/-- `γ₁ *ᵥ v` extends `v` by zero on the punctured bits. -/
+theorem punctureIncl_mulVec (S : Finset n) (v : {j // j ∉ S} → F2) (i : n) :
+    (punctureIncl S *ᵥ v) i = if h : i ∈ S then 0 else v ⟨i, h⟩ := by
+  simp only [Matrix.mulVec, dotProduct, punctureIncl_apply, ite_mul, one_mul, zero_mul]
+  split_ifs with h
+  · refine Finset.sum_eq_zero fun j _ => ?_
+    simp only [ite_eq_right_iff]
+    intro hij
+    exact absurd (hij ▸ h) j.2
+  · rw [Finset.sum_eq_single ⟨i, h⟩]
+    · simp
+    · intro j _ hj
+      simp only [ite_eq_right_iff]
+      intro hij
+      exact absurd (Subtype.ext hij.symm) hj
+    · intro h'; exact absurd (Finset.mem_univ _) h'
+
+omit [Fintype r] [DecidableEq r] in
+theorem mul_punctureIncl (H : Matrix r n F2) (S : Finset n) :
+    H * punctureIncl S = H.submatrix id Subtype.val := by
+  ext i j
+  simp [Matrix.mul_apply]
+
+omit [Fintype n] [DecidableEq n] in
+theorem punctureProj_mul_punctureAugment (H : Matrix r n F2) (S : Finset n)
+    (H₀ : Matrix m {j // j ∉ S} F2) :
+    punctureProj r m * punctureAugment H S H₀ = H.submatrix id Subtype.val := by
+  rw [punctureProj, punctureAugment, Matrix.fromCols_mul_fromRows, Matrix.one_mul,
+    Matrix.zero_mul, add_zero]
+
+/-- **Puncture–augment homomorphism** (arXiv:2407.18490, Prop. *Puncturing–Augmenting
+homomorphism for classical codes*): `H γ₁ = H^S = γ₀ H^{S,+H₀}`.
+
+**Local fix (rank hypothesis):** the source writes `γ₀ = (I_{n−k}, 0)` and so takes `H` with
+`n − k` rows, that is, of full row rank. With `γ₀ = (I_r, 0)` for the actual number `r` of rows
+the identity holds for every `H`. Documented in `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+theorem mul_punctureIncl_eq (H : Matrix r n F2) (S : Finset n) (H₀ : Matrix m {j // j ∉ S} F2) :
+    H * punctureIncl S = punctureProj r m * punctureAugment H S H₀ := by
+  rw [mul_punctureIncl, punctureProj_mul_punctureAugment]
+
+end Puncture
+
+section HGPPuncture
+
+variable {rA nA rB nB m : Type*}
+  [Fintype rA] [Fintype nA] [Fintype rB] [Fintype nB] [Fintype m]
+  [DecidableEq rA] [DecidableEq nA] [DecidableEq rB] [DecidableEq nB] [DecidableEq m]
+
+/-- **Homomorphic CNOT from a punctured and augmented hypergraph product** (arXiv:2407.18490,
+§III.C and Alg. *Horizontal PPMs*). Puncturing the first factor `A` on `S` and augmenting it with
+`H₀` gives an ancilla code `hgp (A^{S,+H₀}) B` whose qubits are identified with the qubits of
+`hgp A B` outside `S × nB` (and with the old check qubits); the CNOT pattern of this
+identification preserves the joint stabilizer. -/
+theorem mapAut_homCNOT_hgp_punctureAugment (A : Matrix rA nA F2) (B : Matrix rB nB F2)
+    (S : Finset nA) (H₀ : Matrix m {j // j ∉ S} F2) :
+    ((CSSCode.hgp A B).blockSum (CSSCode.hgp (punctureAugment A S H₀) B)).toStabCode.mapAut
+        (PauliAut.homCNOT (hgpChainMap (punctureIncl S) (punctureProj rA m) 1 1)) =
+      ((CSSCode.hgp A B).blockSum (CSSCode.hgp (punctureAugment A S H₀) B)).toStabCode :=
+  mapAut_homCNOT_hgp _ _ _ _ _ _ _ _ (mul_punctureIncl_eq A S H₀)
+    (by rw [Matrix.mul_one, Matrix.one_mul])
+
+end HGPPuncture

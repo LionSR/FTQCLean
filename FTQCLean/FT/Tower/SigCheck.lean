@@ -48,7 +48,7 @@ for codes correcting `t` errors) and §8 (counting malignant fault sets by signa
 * `FTQCLean.Tower.XorSum`, `FTQCLean.Tower.allSums`, `FTQCLean.Tower.checkSums`: exclusive ors
   of `s` elements of a list, and the check of a test on all of them.
 * `FTQCLean.Tower.Frag.IsSynShift`: error correction that decodes a shifted syndrome.
-* `FTQCLean.Tower.Reflect.Num.sigList`: the encoded signatures of the single faults of a numbered
+* `FTQCLean.Tower.Reflect.sigList`: the encoded signatures of the single faults of a numbered
   fragment.
 
 ## Main statements
@@ -437,10 +437,11 @@ namespace Reflect.Num
 variable {Q : Type} [Fintype Q] [DecidableEq Q] (N : Num Q) (L : List RawOp)
   (h : ∀ o ∈ L, N.Valid o)
 
+omit [Fintype Q] [DecidableEq Q] in
 /-- The list of the values `f l m` at every position `l` and every mask `m` of a fault at `l`:
 the encoded signatures of the single faults, when `f l m` is computed from the bit-mask
 simulation of the single fault `m` at `l`. -/
-def sigList (f : ℕ → ℕ × ℕ → ℕ) : List ℕ :=
+def _root_.FTQCLean.Tower.Reflect.sigList (L : List RawOp) (f : ℕ → ℕ × ℕ → ℕ) : List ℕ :=
   (List.range L.length).flatMap fun l => (masksAt (L.getD l ⟨.wait, 0, 0⟩)).map (f l)
 
 /-- **The encoded signatures of the single faults are in the list of the masks**: if the

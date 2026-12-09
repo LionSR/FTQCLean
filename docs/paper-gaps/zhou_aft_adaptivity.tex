@@ -57,6 +57,16 @@ ideal outputs up to a frame image. In the non-adaptive case item~3 holds
 by construction: the reliable output parities are exactly those orthogonal
 to every frame image (\leanid{AFT.RecordModel.exists_frameLogical_iff}).
 
+The stages are composed by a union bound (\leanid{AFT.sum_commit_bad_le},
+\leanid{AFT.tvDist_commit_le}): if the partial decoding of stage $j\le N$
+is wrong, up to a frame image, on its first $j$ measurements with
+probability at most $\varepsilon_j$, the law of the committed readout of
+any family of reliable parities, with an abort symbol, is within
+$\sum_{j\le N}\varepsilon_j$ of the ideal readout law in total variation.
+The bounds $\varepsilon_j$ are hypotheses; their identification with the
+logical-failure probability of the decoding problem of the record model of
+stage $j$ is not formalized.
+
 The deviation is a scope restriction to non-adaptive circuits.
 
 \section{Elimination}

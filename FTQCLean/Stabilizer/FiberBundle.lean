@@ -45,7 +45,10 @@ the condition on the fibre the formula fails already for the trivial twist (Kün
 ## Main statements
 
 * `FiberBundle.d0_mul_d1`: `∂² = 0`.
-* `FiberBundle.css_trivialTwist`: the trivial twist gives the hypergraph product code.
+* `FiberBundle.css_trivialTwist`: the trivial twist gives the hypergraph product code;
+  `numLogical_css_trivialTwist_eq_tensor`, `xDistance_css_trivialTwist_eq_tensor`,
+  `zDistance_css_trivialTwist_eq_tensor`: it has the parameters of the code of
+  `BasedComplex.tensor`; `betti_one_complex_trivialTwist`: the Künneth formula for it.
 * `FiberBundle.betti_one_complex`, `FiberBundle.numLogical_css_complex`: `k = dim ker H_B`.
 * `FiberBundle.betti_one_complex_ringRepCheck`: the cyclic fibre with permutation twists.
 -/
@@ -200,6 +203,53 @@ theorem css_trivialTwist :
   have h1 := d1_transpose_trivialTwist HB HF
   unfold BasedComplex.css CSSCode.hgp
   congr 1
+
+/-- **The trivial twist gives the tensor product complex** (Breuckmann–Eberhardt,
+arXiv:2103.06309v2, App. A.4, L1028): the code of `B ⊗_1 F` and the code at degree `1` of
+`BasedComplex.tensor B F` encode the same number of logical qubits. -/
+theorem numLogical_css_trivialTwist_eq_tensor :
+    ((complex HB HF (trivialTwist HF)).css 0).toStabCode.numLogical =
+      (((BasedComplex.ofMatrix HB).tensor
+        (BasedComplex.ofMatrix HF)).css 0).toStabCode.numLogical := by
+  have h := tensor_twoTerm_css_numLogical HB HFᵀ
+  rw [Matrix.transpose_transpose] at h
+  rw [h]
+  exact congrArg (fun C : CSSCode ((B1 × F0) ⊕ (B0 × F1)) => C.toStabCode.numLogical)
+    (css_trivialTwist HB HF)
+
+/-- The code of `B ⊗_1 F` and the code at degree `1` of `BasedComplex.tensor B F` have the same
+`X`-distance (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.4, L1028). -/
+theorem xDistance_css_trivialTwist_eq_tensor :
+    ((complex HB HF (trivialTwist HF)).css 0).xDistance =
+      (((BasedComplex.ofMatrix HB).tensor (BasedComplex.ofMatrix HF)).css 0).xDistance := by
+  have h := tensor_twoTerm_css_xDistance HB HFᵀ
+  rw [Matrix.transpose_transpose] at h
+  rw [h]
+  exact congrArg (fun C : CSSCode ((B1 × F0) ⊕ (B0 × F1)) => C.xDistance)
+    (css_trivialTwist HB HF)
+
+/-- The code of `B ⊗_1 F` and the code at degree `1` of `BasedComplex.tensor B F` have the same
+`Z`-distance (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.4, L1028). -/
+theorem zDistance_css_trivialTwist_eq_tensor :
+    ((complex HB HF (trivialTwist HF)).css 0).zDistance =
+      (((BasedComplex.ofMatrix HB).tensor (BasedComplex.ofMatrix HF)).css 0).zDistance := by
+  have h := tensor_twoTerm_css_zDistance HB HFᵀ
+  rw [Matrix.transpose_transpose] at h
+  rw [h]
+  exact congrArg (fun C : CSSCode ((B1 × F0) ⊕ (B0 × F1)) => C.zDistance)
+    (css_trivialTwist HB HF)
+
+/-- **Künneth formula for the trivial twist** (Breuckmann–Eberhardt, arXiv:2103.06309v2,
+App. A.3, L1002–1004 and App. A.4, L1028): `dim H₁(B ⊗_1 F) = dim H₁(B) dim H₀(F) +
+dim H₀(B) dim H₁(F)`, with `H₁ = ker`, `H₀ = coker`. -/
+theorem betti_one_complex_trivialTwist :
+    (complex HB HF (trivialTwist HF)).betti 1 =
+      finrank F2 (LinearCode.ofCheck HB) * finrank F2 (LinearCode.ofCheck HFᵀ) +
+        finrank F2 (LinearCode.ofCheck HBᵀ) * finrank F2 (LinearCode.ofCheck HF) := by
+  rw [← BasedComplex.numLogical_css_eq_betti, numLogical_css_trivialTwist_eq_tensor,
+    BasedComplex.numLogical_css_eq_betti, BasedComplex.betti_tensor_eq]
+  simp [Finset.Nat.antidiagonal_succ]
+  ring
 
 /-! ### The number of logical qubits -/
 
