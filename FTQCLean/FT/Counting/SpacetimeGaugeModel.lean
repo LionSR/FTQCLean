@@ -254,7 +254,7 @@ theorem sum_plaq_edgeMark (hL : 2 ≤ L) (P : Plaq L T) :
     rw [hlay]
     funext x
     simp only [Pi.add_apply, Pi.single_apply, Pi.zero_apply]
-    split_ifs <;> decide
+    split_ifs <;> rfl
 
 /-- **The 3D gauge model of the toric memory** (DKLP §4.4). With independent errors of rate
 `r_ℓ` on the links of the spacetime lattice of `Toric.TimeBoundary` (data errors, readout flips,
