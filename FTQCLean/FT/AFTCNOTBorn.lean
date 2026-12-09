@@ -239,12 +239,9 @@ abbrev Lbl := (Fin (C.T + 1) × Fin B × κZ) ⊕ (Fin (C.T + 1) × Fin B × κX
 /-- The fault mechanisms: those of the two sectors. -/
 abbrev PMech := C.xSector.Mech ⊕ C.zSector.Mech
 
-omit [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ]
-  [Fintype LX] [DecidableEq LX] [Fintype LZ] [DecidableEq LZ] in
-instance instDecidableEqPMech [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX]
-    [Fintype κZ] [DecidableEq κZ] [Fintype LX] [DecidableEq LX] [Fintype LZ] [DecidableEq LZ] :
-    DecidableEq C.PMech := by
-  unfold PMech SectorCircuit.Mech; infer_instance
+instance instDecidableEqPMech : DecidableEq C.PMech :=
+  @instDecidableEqSum _ _ (inferInstanceAs (DecidableEq C.xSector.Mech))
+    (inferInstanceAs (DecidableEq C.zSector.Mech))
 
 /-- The labelled operations of the circuit. -/
 abbrev POp := LOp (Fin B × ι) C.PMech C.Lbl
@@ -308,6 +305,15 @@ def fX (e : C.PMech → F2) : C.xSector.Mech → F2 := fun μ => e (Sum.inl μ)
 
 /-- The faults of the `Z` sector. -/
 def fZ (e : C.PMech → F2) : C.zSector.Mech → F2 := fun μ => e (Sum.inr μ)
+
+@[simp] theorem xSector_frameBlk (b : Fin B) : C.xSector.frameBlk b = C.plusBlk b := rfl
+@[simp] theorem zSector_frameBlk (b : Fin B) : C.zSector.frameBlk b = !C.plusBlk b := rfl
+@[simp] theorem xSector_measBlk (b : Fin B) : C.xSector.measBlk b = !C.xMeasBlk b := rfl
+@[simp] theorem zSector_measBlk (b : Fin B) : C.zSector.measBlk b = C.xMeasBlk b := rfl
+theorem xSector_T : C.xSector.T = C.T := rfl
+theorem zSector_T : C.zSector.T = C.T := rfl
+@[simp] theorem xSector_check : C.xSector.check = C.HZ := rfl
+@[simp] theorem zSector_check : C.zSector.check = C.HX := rfl
 
 theorem fwdS_slot (e : C.PMech → F2) (n : ℕ) (X Z : Matrix (Fin B) ι F2) :
     LOp.fwdS e (C.slot n) (blockSymp X Z) =
@@ -546,6 +552,15 @@ namespace SectorCircuit
 
 variable {β ι κ Lg : Type*} [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq ι]
   [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] (S : SectorCircuit β ι κ Lg)
+
+theorem frameEmbed_inl (g : S.Frame → F2) (p : Fin (S.T + 2) × β × ι) :
+    S.frameEmbed g (Sum.inl p) =
+      if h : p.1.val = 0 ∧ S.frameBlk p.2.1 = true then g (⟨p.2.1, h.2⟩, p.2.2) else 0 :=
+  rfl
+
+theorem frameEmbed_inr (g : S.Frame → F2) (p : Fin (S.T + 1) × β × κ) :
+    S.frameEmbed g (Sum.inr p) = 0 :=
+  rfl
 
 theorem vsyn_congr {z z' : S.Meas → F2} (h1 : ∀ m, z (.inl m) = z' (.inl m)) {n : ℕ}
     (hn : n < S.T + 1) : S.vsyn z n = S.vsyn z' n := by
@@ -834,6 +849,117 @@ theorem measHerm_ops : FOp.MeasHerm (LOp.circ (C.ops π)) := by
     split_ifs
     · exact LOp.isHermitian_ofX _
     · exact LOp.isHermitian_ofZ _
+
+
+/-! ### Frame variables -/
+
+/-- The `Z`-type operator on `|0…0⟩` whose image after the preparation is the frame
+configuration `(hX, hZ)`: `X` errors on the `|+⟩` blocks, `Z` errors on the `|0⟩` blocks. -/
+def frameW (hX : C.xSector.Frame → F2) (hZ : C.zSector.Frame → F2) : Fin B × ι → F2 :=
+  fun p => if h : C.plusBlk p.1 = true then hX (⟨p.1, h⟩, p.2)
+    else hZ (⟨p.1, by simpa [zSector] using h⟩, p.2)
+
+/-- The fault configuration of a frame configuration of the two sectors. -/
+def frameE (hX : C.xSector.Frame → F2) (hZ : C.zSector.Frame → F2) : C.PMech → F2 :=
+  Sum.elim (C.xSector.frameEmbed hX) (C.zSector.frameEmbed hZ)
+
+/-- The operations after the fault slot `0`. -/
+noncomputable def rest : List C.POp :=
+  C.zRound π 0 ++ C.xRound π 0 ++ C.layerOps 0 ++ C.stages π 1 C.T ++ C.slot (C.T + 1) ++
+    C.final
+
+theorem ops_eq : C.ops π = C.prep ++ (C.slot 0 ++ C.rest π) := by
+  simp [ops, rest, stages, stage, List.range'_succ, List.append_assoc]
+
+theorem dataErr_zero {β ι κ Lg : Type*} [Fintype β] [DecidableEq β]
+    (S : SectorCircuit β ι κ Lg) (n : ℕ) : S.dataErr 0 n = 0 := by
+  funext b q; simp [SectorCircuit.dataErr]
+
+theorem frameE_slot {n : ℕ} (hn : n ≠ 0) (hX : C.xSector.Frame → F2)
+    (hZ : C.zSector.Frame → F2) {μ : C.PMech} {E : Pauli (Fin B × ι)}
+    (h : LOp.fault μ E ∈ C.slot n) : C.frameE hX hZ μ = 0 := by
+  unfold slot at h
+  split_ifs at h with hn'
+  · rcases List.mem_append.1 h with h | h <;> obtain ⟨p, -, hp⟩ := LOp.mem_faults h <;>
+      cases hp <;>
+      simp [frameE, SectorCircuit.frameEmbed_inl, hn]
+  · simp at h
+
+theorem frameE_zRound (n : ℕ) (hX : C.xSector.Frame → F2) (hZ : C.zSector.Frame → F2)
+    {μ : C.PMech} {E : Pauli (Fin B × ι)} (h : LOp.fault μ E ∈ C.zRound π n) :
+    C.frameE hX hZ μ = 0 := by
+  unfold zRound at h
+  split_ifs at h
+  · obtain ⟨a, -, ha | ha⟩ := LOp.mem_trips h
+    · cases ha; simp [frameE, SectorCircuit.frameEmbed_inr]
+    · cases ha
+  · simp at h
+
+theorem frameE_xRound (n : ℕ) (hX : C.xSector.Frame → F2) (hZ : C.zSector.Frame → F2)
+    {μ : C.PMech} {E : Pauli (Fin B × ι)} (h : LOp.fault μ E ∈ C.xRound π n) :
+    C.frameE hX hZ μ = 0 := by
+  unfold xRound at h
+  split_ifs at h
+  · obtain ⟨a, -, ha | ha⟩ := LOp.mem_trips h
+    · cases ha; simp [frameE, SectorCircuit.frameEmbed_inr]
+    · cases ha
+  · simp at h
+
+theorem not_fault_mem_layerOps (n : ℕ) {μ : C.PMech} {E : Pauli (Fin B × ι)} :
+    LOp.fault μ E ∉ C.layerOps n := by
+  intro h
+  unfold layerOps at h
+  split_ifs at h
+  · obtain ⟨g, -, hg⟩ := LOp.mem_gates h; cases hg
+  · simp at h
+
+theorem frameE_rest (hX : C.xSector.Frame → F2) (hZ : C.zSector.Frame → F2) (μ : C.PMech)
+    (E : Pauli (Fin B × ι)) (h : LOp.fault μ E ∈ C.rest π) : C.frameE hX hZ μ = 0 := by
+  simp only [rest, List.mem_append] at h
+  rcases h with ((((h | h) | h) | h) | h) | h
+  · exact C.frameE_zRound π 0 hX hZ h
+  · exact C.frameE_xRound π 0 hX hZ h
+  · exact absurd h (C.not_fault_mem_layerOps 0)
+  · obtain ⟨n, hn, h⟩ := List.mem_flatMap.1 h
+    have hn0 : n ≠ 0 := by rw [List.mem_range'] at hn; omega
+    simp only [stage, List.mem_append] at h
+    rcases h with ((h | h) | h) | h
+    · exact C.frameE_slot hn0 hX hZ h
+    · exact C.frameE_zRound π n hX hZ h
+    · exact C.frameE_xRound π n hX hZ h
+    · exact absurd h (C.not_fault_mem_layerOps n)
+  · exact C.frameE_slot (by omega) hX hZ h
+  · obtain ⟨p, -, hp⟩ := LOp.mem_meass h; cases hp
+
+/-- **Frame variables are input-stabilizer elements**: the record flips of the frame
+configuration `(hX, hZ)` are those of the `Z`-type operator `frameW hX hZ` on `|0…0⟩`, which
+the Hadamards of the preparation turn into the frame errors. -/
+theorem lflip_frame (hX : C.xSector.Frame → F2) (hZ : C.zSector.Frame → F2) :
+    LOp.lflip 0 (C.ops π) (GenPauli.ofZ (C.frameW hX hZ) : Pauli (Fin B × ι)).toSymp =
+      LOp.lflip (C.frameE hX hZ) (C.ops π) 0 := by
+  have hs : LOp.fwdS 0 C.prep (GenPauli.ofZ (C.frameW hX hZ) : Pauli (Fin B × ι)).toSymp =
+      blockSymp (C.xSector.dataErr (C.fX (C.frameE hX hZ)) 0)
+        (C.zSector.dataErr (C.fZ (C.frameE hX hZ)) 0) := by
+    rw [prep, LOp.fwdS_gates, LOp.apply_hadGates _ (Finset.nodup_toList _)]
+    funext i
+    rcases i with ⟨b, q⟩ | ⟨b, q⟩
+    · by_cases hb : C.plusBlk b = true
+      · simp [GenPauli.toSymp, blockSymp, hb, SectorCircuit.dataErr, fX, frameE,
+          SectorCircuit.frameEmbed_inl, frameW]
+      · simp [GenPauli.toSymp, blockSymp, hb, SectorCircuit.dataErr, fX, frameE,
+          SectorCircuit.frameEmbed_inl]
+    · by_cases hb : C.plusBlk b = true
+      · simp [GenPauli.toSymp, blockSymp, hb, SectorCircuit.dataErr, fZ, frameE,
+          SectorCircuit.frameEmbed_inl]
+      · simp [GenPauli.toSymp, blockSymp, hb, SectorCircuit.dataErr, fZ, frameE,
+          SectorCircuit.frameEmbed_inl, frameW]
+  rw [ops_eq]
+  conv_lhs => rw [LOp.lflip_append, LOp.lflip_append, lflip_prep, lflip_slot, hs, fwdS_slot,
+    show C.fX 0 = 0 from rfl, show C.fZ 0 = 0 from rfl, dataErr_zero, dataErr_zero, add_zero,
+    add_zero, zero_add, zero_add]
+  conv_rhs => rw [LOp.lflip_append, LOp.lflip_append, lflip_prep, fwdS_prep_zero, lflip_slot,
+    ← blockSymp_zero, fwdS_slot, zero_add, zero_add, zero_add, zero_add]
+  exact (LOp.lflip_congr _ (fun μ E h => (C.frameE_rest π hX hZ μ E h).symm) _).1
 
 end CNOTCircuit
 

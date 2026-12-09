@@ -401,6 +401,7 @@ import FTQCLean.FT.Counting.DKLPCodeMoves
 import FTQCLean.FT.Counting.DKLPGadgets
 import FTQCLean.FT.Counting.DKLPGadgetsAncilla
 import FTQCLean.FT.Counting.DKLPToffoliAncilla
+import FTQCLean.FT.Counting.FractionalPeierls
 import FTQCLean.FT.Counting.OrderedFaultExpansion
 import FTQCLean.FT.Counting.Peierls
 import FTQCLean.FT.Counting.PlanarSpacetimeCode
@@ -746,6 +747,7 @@ import FTQCLean.FT.Tower.FrameGadget
 import FTQCLean.FT.Tower.FrameReduction
 import FTQCLean.FT.Tower.GadgetTower
 import FTQCLean.FT.Tower.HadamardNoGo
+import FTQCLean.FT.Tower.Hamming.LogicalTower
 import FTQCLean.FT.Tower.Hamming.Tower
 import FTQCLean.FT.Tower.LevelTower
 import FTQCLean.FT.Tower.LevelTower.Steane

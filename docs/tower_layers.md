@@ -279,12 +279,25 @@ arXiv:2207.08826v3, eq. `k_Q_l`). It adds to the core and changes nothing in it.
   condition as fields) gives `IsLaneFT` (`RCertificateT.isLaneFT`), the level reduction and the
   tower accuracy; `isLaneFT_of_certificateT` gives `IsLaneFT` from a `CertificateT` of every lane
   and the noiseless register law alone.
+- `Register/Noiseless{Encoder,Logical,Sim,Support,Certificate}.lean`: the noiseless simulation
+  for an encoder of `μ` logical qubits. `regEnc` encodes a register state `(Q → Λ) → ℂ` blockwise;
+  `RGadgets.IsLogical` asks, for every gadget, that its fault-free action be the logical one on
+  every lane (`Kind.laneMat`, the Kronecker product over lanes) up to ancilla junk of total squared
+  norm one, with the readout of measurements equal to the per-lane outcome. From it
+  `RGadgets.IsLogical.law` proves the noiseless register law (the noiseless decoded record law is
+  the product of the lane laws), and `IsLogical.SupportedIn.recordsIdeal` the records condition.
+  `RLogicalCertT` is `RCertificateT` with these two fields replaced by `IsLogical` and
+  `SupportedIn`; `RLogicalCertT.toRCertificateT`, `isLaneFT`, `exists_level`.
+- `Hamming/LogicalTower.lean`: the Hamming accuracy and threshold from `RLogicalCertT` of the
+  levels (`Hamming.totalVariationDistance_out_ideal_le_of_logical`,
+  `Hamming.exists_level_of_logical`).
 - `Hamming/Tower.lean`: the Hamming tower `r_l = l + 2` with logical qubits `Fin K_{l+2}`:
   accuracy, threshold `2^{-2 α}` with `α = 6 (log₂ a + b)` from exRec sizes `≤ a 2^{b r_l}`, and
   constant data-qubit overhead, from register certificates of the levels.
 
 The scope is in `docs/paper-gaps/yamasaki_koashi_registers.tex`: product lane semantics, uniform
-lanes, the noiseless register law assumed for `K > 1`, and no gadget set of `Q_r` constructed.
+lanes, the noiseless register law derived from per-gadget logical data (`RGadgets.IsLogical`),
+which is not yet derived from tableaus for `K > 1`, and no gadget set of `Q_r` constructed.
 
 ## Circuit types: one semantics, canonical middle layers
 

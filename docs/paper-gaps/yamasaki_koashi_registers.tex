@@ -60,12 +60,20 @@ $\prod_{l \ge 1} K_{l+2}/N_{l+2} > 0$.
   $\bar X_a$, $\bar Z_a$, and frame tracking), and the fault-free records of
   the encoded circuit lying in the records of additivity. The noiseless half
   (the noiseless decoded record law of a block is the product of the logical
-  laws of its $\mu$ logical qubits) is a hypothesis: the noiseless simulation
-  of the library encodes one logical qubit per block. When every lane has a
-  full certificate, including the fault-free tableau certificate of that lane,
-  the records condition is derived as well and the noiseless law is the only
-  hypothesis. No gadget set for $Q_r$ is constructed: the certificates of
-  the Hamming gadgets and the bound $|\mathrm{exRec}_l| \le a\,2^{b(l+2)}$ are
+  laws of its $\mu$ logical qubits) is derived from data on the gadgets alone:
+  an isometric encoder $\Lambda^{\mu} \to (\mathbb{C}^2)^{\otimes B}$ of the
+  $\mu$ logical qubits, and, for every gadget, its fault-free action equal to
+  the logical operation on every lane (the Kronecker product over the lanes of
+  the one-qubit operation, with the readout of the measurement gadgets equal to
+  the per-lane outcome), up to junk on the ancillas of total squared norm one.
+  The noiseless simulation of the library is generalized to this encoder: the
+  encoded state of a register circuit stays the encoding of a product vector
+  over the lanes, and the decoded record law is the product of the lane laws.
+  The records condition is derived from the support of the junk on the
+  records of additivity. These per-gadget statements are not derived from
+  stabilizer tableaus for $\mu > 1$, and no gadget set for $Q_r$ is
+  constructed: the gadget data of the Hamming gadgets, their frame
+  certificates and the bound $|\mathrm{exRec}_l| \le a\,2^{b(l+2)}$ are
   hypotheses of the Hamming tower.
 \item \emph{Space.} Only data qubits are counted. Every rectangle uses fresh
   ancillas, and the width of a circuit (the number of qubits in use at one
@@ -91,7 +99,17 @@ The declarations concerned are
 \leanid{RGadgets.RCertificateT.totalVariationDistance_out_ideal_le},
 \leanid{Hamming.totalVariationDistance_out_ideal_le},
 \leanid{Hamming.exists_level},
-\leanid{Hamming.exists_card_data_le}.
+\leanid{Hamming.exists_card_data_le},
+\leanid{RGadgets.IsLogical},
+\leanid{RGadgets.IsLogical.law},
+\leanid{RGadgets.IsLogical.SupportedIn},
+\leanid{RGadgets.IsLogical.SupportedIn.recordsIdeal},
+\leanid{RGadgets.RLogicalCertT},
+\leanid{RGadgets.RLogicalCertT.toRCertificateT},
+\leanid{RGadgets.RLogicalCertT.isLaneFT},
+\leanid{RGadgets.RLogicalCertT.exists_level},
+\leanid{Hamming.totalVariationDistance_out_ideal_le_of_logical},
+\leanid{Hamming.exists_level_of_logical}.
 
 The precise statement that would remove restriction~1 is the following. Run the
 fragment of a register circuit on the qubits $Q \times \kappa$, lane after lane,
@@ -107,9 +125,9 @@ copy, and its squared norm is the product of the squared norms).
 
 \section{Elimination plan}
 Prove the product law equal to the quantum output on $Q \times \kappa$ (the
-statement above); generalize the noiseless simulation (encoder, invariant,
-rectangle step) to an encoder of $\mu$ logical qubits, deriving the noiseless
-half of the lane hypotheses; construct the transversal, error-correction, preparation
+statement above); derive the per-gadget logical data (done for the
+noiseless simulation itself, which is generalized to $\mu$ logical qubits)
+from stabilizer tableaus of a code with several logical qubits; construct the transversal, error-correction, preparation
 and measurement gadgets of $Q_r$ with the certificate proved generically in
 $r$; add adaptive gadgets for addressing single logical qubits.
 
