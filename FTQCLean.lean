@@ -628,3 +628,12 @@ import FTQCLean.FT.ExRec.HilbertPerBlockProtocol
 import FTQCLean.FT.PatchRotationStages
 import FTQCLean.FT.Tower.CliffordMalignant
 import FTQCLean.FT.Tower.CliffordTowerBookkeeping
+import FTQCLean.FT.GeneralCode.BlockBridge
+import FTQCLean.FT.GeneralCode.CliffordTUniversalBlocks
+import FTQCLean.FT.GeneralCode.CSSMagicTGadget
+import FTQCLean.FT.GeneralCode.StabProtocol
+import FTQCLean.FT.Lemma135General
+import FTQCLean.FT.VerifiedCatChain
+import FTQCLean.Quantum.Channel.DSSCapacity
+import FTQCLean.Quantum.Channel.EAStabilizerCapacity
+import FTQCLean.Quantum.Channel.StabilizerCapacity

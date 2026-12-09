@@ -50,8 +50,10 @@ channel with `q = repJoint p`.
 
 **Scope.** The outer syndrome of the logical classes is the syndrome of the outer stabilizers
 lifted to the physical qubits through the logical operators `X̄ = XXX`, `Z̄ = Z₁` of the inner
-code; that this measurement is a stabilizer measurement of the concatenated `[[3n, k]]` code (so
-that the decoder is a decoder of a single stabilizer code) is standard and not formalized here.
+code. That this measurement is a stabilizer measurement of the concatenated `[[3n, k]]` code (so
+that the decoder is a decoder of a single stabilizer code) is proved in
+`FTQCLean.Quantum.Channel.DSSCapacity` (`exists_physSuccProb_le_succProb_catHat`), which also
+turns the rate into the capacity bound `dssRate_le_quantumCapacity_depolarizingChannel`.
 
 Sources: D. P. DiVincenzo, P. W. Shor, J. A. Smolin, *Quantum-channel capacity of very noisy
 channels*, Phys. Rev. A 57 (1998) 830; G. Smith, J. A. Smolin, *Degenerate quantum codes for Pauli
