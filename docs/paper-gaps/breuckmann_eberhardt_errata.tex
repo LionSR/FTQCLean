@@ -11,13 +11,13 @@
 \maketitle
 
 This note collects the errors of the review \cite{BE21} that bear on the statements formalized
-in units BE-1 to BE-18 of \texttt{docs/coverage/breuckmann\_eberhardt.md}, and the
+in units BE-1 to BE-19 of \texttt{docs/coverage/breuckmann\_eberhardt.md}, and the
 scope restrictions of those units. The labels E1, E2,
 E4, E5, E7, E9, E10, E11, E12, E13, E18 and E19 are those of the ledger; line numbers refer to
 \texttt{main.tex} of the arXiv
 source of version~2. Each deviation is a local fix: the formalized statement is the corrected
 one, and the argument of the review (or of its primary source) proves it. The sections on
-BE-11, BE-14, BE-15, BE-16 and BE-17 record scope restrictions as well (BE-13 records a
+BE-11, BE-14, BE-15, BE-16, BE-17 and BE-19 record scope restrictions as well (BE-13 records a
 completed formalization). The exception is
 E13, a printed claim that is false: it is recorded with a formal counterexample, and the
 formalized statement is the corrected one.
@@ -216,12 +216,23 @@ $4 n_1 n_2 n_3$ qubits, the even sites of the $2n_1 \times 2n_2 \times 2n_3$ tor
 Bravyi--Leemhuis--Terhal.
 \paragraph{Scope restriction (XYZ products).} Formalized: the construction for three arbitrary
 check matrices, the commutation of the generators, the number of physical qubits, and the
-Chamon code with its $4n_1n_2n_3$ qubits. The count $4\gcd(n_1, n_2, n_3)$ of logical qubits is
-not formalized. Elimination: compute the space of relations among the generators (whose
-dimension is $k$, since there are as many generators as qubits) for cyclic repetition codes.
+Chamon code with its $4n_1n_2n_3$ qubits; and the reduction of the count to the relations among
+the generators: for any XYZ product, $k + \#\text{odd cells} = \#\text{even cells} + \dim R$,
+where $R$ is the kernel of $c \mapsto \sum_x c_x\,\mathrm{gen}_x$, and the Chamon code has as many
+generators as qubits, so $k = \dim R$. The value $\dim R = 4\gcd(n_1, n_2, n_3)$ is not
+formalized. It was checked numerically for several triples; the relations are not spanned by
+the functions of the four diagonal coordinates $\pm x_1 \pm x_2 \pm x_3$ and the indicators of
+the four sublattices when the gcd is even, so a uniform proof needs more than these explicit
+relations. Elimination: compute $R$ for cyclic repetition codes, for instance through the
+plane-by-plane description of the relations (in each coordinate plane they satisfy a
+two-dimensional ``diamond'' condition) and a transfer argument along the third axis.
 \paragraph{Lean.} \leanid{XYZProduct.form_gen}, \leanid{XYZProduct.code},
 \leanid{XYZProduct.hat_code}, \leanid{XYZProduct.card_qubit}, \leanid{XYZProduct.chamon},
-\leanid{XYZProduct.card_qubit_chamon}.
+\leanid{XYZProduct.card_qubit_chamon}; \leanid{XYZProduct.genMap},
+\leanid{XYZProduct.range_genMap}, \leanid{XYZProduct.card_check},
+\leanid{XYZProduct.numLogical_code_add_card_check}, \leanid{XYZProduct.card_check_chamon},
+\leanid{XYZProduct.numLogical_chamon_eq_finrank_relations}
+(\texttt{FTQCLean/Stabilizer/XYZProductRelations.lean}).
 
 \section*{BE-15 and E19: Panteleev--Kalachev codes (\S4.3, L557--563; App.~A.5, L1066--1067)}
 \paragraph{Printed.} The lifted product of the Tanner code of a cyclic $\ell$-lift with ``the
@@ -237,16 +248,33 @@ $\mathbb{F}_2[G] \to \mathbb{F}_2$: a vector in the left kernel of either check 
 invariant under right multiplication by $s$, hence constant along $G$. For the Tanner matrix of
 a $G$-voltage graph with a local code with $r$ checks this gives $n = (|E| + r|V|)|G|$,
 $k \ge |E| - r|V|$ and bounded row and column weights.
-\paragraph{Scope restriction (BE-15, distance).} The distance bound of Panteleev--Kalachev
+\paragraph{Formalized (distance, upper half).} If $s$ generates $G$ and $A(1)b = 0$ with
+$b_{j_0} = 1$, the vector equal to $1$ on the $|G|$ qubits $(j_0, g)$ of the left block commutes
+with every $Z$-check (each meets the left block in the repetition check $1 + s$ of one row) and
+is not a product of $X$-checks: a combination of $X$-checks vanishing on the right block is
+constant along $G$ in every row, and then reads $A(1)^T y$ on the left block, orthogonal to $b$.
+Hence $d_X \le |G|$; symmetrically $d_Z \le |G|$ when $\ker A(1)^T \neq 0$, and $d \le |G|$
+whenever $k \ge 1$. For the Panteleev--Kalachev code, $d \le |G|$ as soon as the base Tanner
+code is nonzero. This is the upper half of their $d = \Theta(\ell)$.
+\paragraph{Scope restriction (BE-15, distance).} The lower bound of Panteleev--Kalachev
 (Thm.~2 of arXiv:2012.04068), which assumes that the lifted Tanner code and its dual are
-expanding and is applied to random lifts, is not formalized. Elimination: formalize the
-expansion hypothesis and PK's distance argument; the random existence stays excluded.
+expanding and is applied to random lifts, is not formalized. It does not follow from the
+classical distances alone: small examples over $\mathbb{Z}_4$ and $\mathbb{Z}_5$ found by
+machine have $d_Z < \min(d(\ker A), \ell)$ and $d_X < \min(d(\ker A^*), \ell)$. Elimination:
+formalize the expansion hypothesis and PK's distance argument; the random existence stays
+excluded.
 \paragraph{Lean.} \leanid{CSSCode.numLogical_groupLiftedProduct_onePlus},
 \leanid{CSSCode.numLogical_groupLiftedProduct_onePlus_eq}, \leanid{LiftedExpander.tannerLift},
 \leanid{LiftedExpander.pkCode}, \leanid{LiftedExpander.card_qubits_pkCode},
 \leanid{LiftedExpander.numLogical_pkCode_eq}, \leanid{LiftedExpander.card_sub_le_numLogical_pkCode},
 \leanid{LiftedExpander.rowWeightLe_pkCode_X}, \leanid{LiftedExpander.rowWeightLe_pkCode_Z}
-(\texttt{FTQCLean/Stabilizer/LiftedExpander.lean}).
+(\texttt{FTQCLean/Stabilizer/LiftedExpander.lean});
+\leanid{LiftedExpander.alongX_notMem_C_X}, \leanid{LiftedExpander.alongZ_notMem_C_Z},
+\leanid{CSSCode.xDistance_groupLiftedProduct_onePlus_le},
+\leanid{CSSCode.zDistance_groupLiftedProduct_onePlus_le},
+\leanid{CSSCode.distance_groupLiftedProduct_onePlus_le},
+\leanid{LiftedExpander.pkCode_distance_le}
+(\texttt{FTQCLean/Stabilizer/LiftedExpanderDistance.lean}).
 
 \section*{BE-16 and E12: Breuckmann--Eberhardt balanced product codes (\S4.4, L584--585,
 L605--607; App.~A.6, L1085)}
@@ -291,6 +319,34 @@ module docstring of \texttt{BPT/LatticeD.lean} predates the tradeoff and still d
 distance bound; the tradeoff is in \texttt{BPT/LatticeDTradeoff.lean}.)
 \paragraph{Lean.} \leanid{StabCode.numLogical_pow_mul_sq_le},
 \leanid{StabCode.numLogical_mul_sq_le}, \leanid{StabCode.le_mul_pow_of_isLocal}.
+
+\section*{BE-19: the Fetaya and Delfosse bounds (\S3.4, L449--450)}
+\paragraph{Printed.} Surface codes satisfy $d^2 \le O(n)$ (Fetaya) and
+$k d^2 \le O((\log k)^2 n)$ (Delfosse).
+\paragraph{Formalized.} For the code of a connected combinatorial map (a graph cellularly
+embedded in a closed orientable surface of genus $g$, $k = 2g$), the distance is
+$\min(\mathrm{sys}(G), \mathrm{sys}(G^*))$, the smaller of the combinatorial homological
+systoles of the graph and of the dual graph. If $\mathrm{sys}(G)\,\mathrm{sys}(G^*) \le c\,n$,
+then $d^2 \le c\,n$; if $g\,\mathrm{sys}(G)\,\mathrm{sys}(G^*) \le c (\log g)^2 n$ with
+$c \ge 0$, then $k d^2 \le 2c (\log k)^2 n$ (from $k = 2g$ and $0 \le \log g \le \log k$).
+\paragraph{Scope restriction (BE-19, systolic inputs).} The two systolic inequalities, a
+combinatorial Loewner inequality (Fetaya's input) and a combinatorial form of Gromov's
+$\mathrm{sys}^2 \le C (\log g)^2 \mathrm{Area}/g$ (Delfosse's input, proved by the exponential
+growth of balls of radius below half the systole), are hypotheses, not theorems. They are
+specific to surfaces: for a general graph with a cohomology class, the product of the least
+weight of a representative and the least length of a cycle pairing oddly with it is not
+$O(n)$ (random signings of expanders). Surfaces with boundary and non-orientable surfaces are not
+treated. Elimination: formalize the planarity of small balls in a surface graph and the growth
+argument.
+\paragraph{Lean.} \leanid{SurfaceCode.CombinatorialMap.systole},
+\leanid{SurfaceCode.CombinatorialMap.zDistance_eq_systole},
+\leanid{SurfaceCode.CombinatorialMap.xDistance_eq_systole_dual},
+\leanid{SurfaceCode.CombinatorialMap.le_systole_of_le_distance},
+\leanid{SurfaceCode.CombinatorialMap.SystolicProductLe},
+\leanid{SurfaceCode.CombinatorialMap.GromovSystolicLe},
+\leanid{SurfaceCode.CombinatorialMap.sq_le_of_systolicProductLe},
+\leanid{SurfaceCode.CombinatorialMap.numLogical_mul_sq_le_of_gromovSystolicLe}
+(\texttt{FTQCLean/Codes/Quantum/SurfaceTradeoff.lean}).
 
 \section*{E13: the number of qubits of Yoder's codes (\S5.2, L659)}
 \paragraph{Printed.} For full-rank generator matrices $G_1$, $G_2$ of $[n_1, k, d_1]$ and

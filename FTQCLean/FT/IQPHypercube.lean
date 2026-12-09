@@ -87,7 +87,7 @@ omit [Fintype ι] [DecidableEq ι] in
 /-- Relabelling preserves diagonality. -/
 theorem Gate.isDiag_map {ι' : Type*} (e : ι → ι') {g : Gate ι} (h : g.IsDiag) :
     (g.map e).IsDiag := by
-  cases g <;> first | trivial | exact absurd h id
+  cases g <;> trivial
 
 omit [Fintype ι] in
 /-- **A circuit of `CNOT`s whose controls are never targets** adds to each target bit the
@@ -149,7 +149,7 @@ theorem diagonal_mul_eq {d : (ι → F2) → ℂ} {ψ : (κ → F2) → F2}
     diagonal d * E = E * phasedMap id ψ := by
   ext g a
   rw [diagonal_mul, mul_apply, Finset.sum_eq_single a]
-  · simp only [phasedMap, of_apply, id, if_true]
+  · simp only [phasedMap, of_apply, id, ite_true]
     by_cases hE : E g a = 0
     · simp [hE]
     · rw [h g a hE, mul_comm]
@@ -197,7 +197,7 @@ theorem hammingDist_eq_one_iff (u w : Fin D → F2) :
       simpa using ne_add_one _ _ this
     · have : i ∉ univ.filter fun j => u j ≠ w j := by rw [hk]; simpa using hi
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at this
-      simp [Pi.single_apply, hi, this]
+      simp [hi, this]
   · rintro ⟨k, rfl⟩
     refine ⟨k, Finset.ext fun i => ?_⟩
     by_cases hi : i = k
@@ -276,20 +276,22 @@ theorem circuitMatrix_blockCNOT {u w : Fin D → F2} (huw : u ≠ w) :
   rw [circuitMatrix_eq, hl, circuitPhase_cnots]
   congr 1
   funext s p
-  rw [circuitMap_cnots _ hcn s, List.map_map, Finset.sum_map_toList]
+  rw [circuitMap_cnots _ hcn s]
+  simp only [Pi.add_apply, List.map_map, Function.comp_def, Finset.sum_map_toList]
   obtain ⟨v, y⟩ := p
   by_cases hv : v = w
   · subst hv
     simp [transMap, Prod.ext_iff]
   · simp [transMap, Prod.ext_iff, hv, Ne.symm hv]
 
+omit [Fintype Q] [DecidableEq Q] in
 /-- `transMap u w` is an involution for distinct blocks. -/
 theorem transMap_involutive {u w : Fin D → F2} (huw : u ≠ w) :
     Function.Involutive (transMap (Q := Q) u w) := by
   intro s
   funext p
   by_cases hp : p.1 = w
-  · simp only [transMap, hp, if_true, huw, if_false, add_zero]
+  · simp only [transMap, hp, ite_true, huw, ite_false, add_zero]
     rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
   · simp [transMap, hp]
 
@@ -313,6 +315,7 @@ theorem inCoset_iff (b : Fin 3 → F2) (h : (Fin 3 → ZMod 2) → F2) :
     constructor
     · rintro rfl; rw [add_assoc, F2.vec_add_self, add_zero]
     · rintro rfl; rw [add_assoc, F2.vec_add_self, add_zero]
+  show (h + linWord b = 0 ∨ h + linWord b = 1) ↔ _
   rw [hc, hc, zero_add]
 
 /-- **Additivity of the cosets**: if `g` is in the coset of `|a⟩`, then `h` is in the coset of
@@ -466,7 +469,8 @@ theorem physPattern_mul_enc (κ : (Fin D → F2) → (Fin 3 → ZMod 2) → ℤ)
     by_contra hc
     apply hne
     change encState a g = 0
-    rw [encState_eq_ite, if_neg hc]
+    rw [encState_eq_ite]
+    exact ite_cond_eq_false _ _ (eq_false hc)
   rw [csgn_sum]
   refine Finset.prod_congr rfl fun v _ => ?_
   rw [csgn_eq_neg_one_pow]
@@ -549,7 +553,8 @@ private theorem sum_map_phase_map {ι' : Type*} (gs : List (Gate ι)) (e : ι �
     ((gs.map (Gate.map e)).map Gate.phase).sum s = (gs.map Gate.phase).sum (s ∘ e) := by
   induction gs with
   | nil => rfl
-  | cons g gs ih => simp [Gate.phase_map, ih]
+  | cons g gs ih =>
+    simp only [List.map_cons, List.sum_cons, Pi.add_apply, ih, Gate.phase_map]
 
 /-- **In-block layers**: the per-block gates `gs` (diagonal) on the blocks of `L` form the
 logical sign `(-1)^{∑_{v ∈ L} φ_gs(a(v, ·))}`. -/
@@ -654,23 +659,26 @@ theorem physCircuit_mul_enc (Ls : List (Layer D)) :
 with `|+⟩_L` inputs and `X`-basis readout of the `3 · 2^D` logical qubits,
 `⟨x| H U_L H |0⟩ = 2^{-3·2^D} ∑_z (-1)^{φ(z) + x·L z}`. -/
 theorem amplitude_logCircuit (Ls : List (Layer D)) (x : (Fin D → F2) × Fin 3 → F2) :
-    (hadamardLayer _ * circuitMatrix (logCircuit Ls) * hadamardLayer _) x 0 =
+    (hadamardLayer ((Fin D → F2) × Fin 3) * circuitMatrix (logCircuit Ls) *
+      hadamardLayer ((Fin D → F2) × Fin 3)) x 0 =
       ((((2 : ℝ) ^ (2 ^ D * 3))⁻¹ * ∑ z : (Fin D → F2) × Fin 3 → F2,
         sgn (circuitPhase (logCircuit Ls) z + x ⬝ᵥ circuitMap (logCircuit Ls) z) : ℝ) : ℂ) := by
   rw [amplitude_eq]
-  simp [Fintype.card_prod, Fintype.card_fun, ZMod.card]
+  simp [Fintype.card_prod, ZMod.card]
 
 /-! ### The 48-qubit circuit -/
 
 /-- The 48 logical qubits of the four-dimensional hypercube of 16 blocks (arXiv:2312.03982,
 main text: "48 logical qubits ... on 4D hypercube"). -/
 theorem card_logical_four : Fintype.card ((Fin 4 → F2) × Fin 3) = 48 := by
-  simp [Fintype.card_prod, Fintype.card_fun, ZMod.card]
+  simp [Fintype.card_prod, ZMod.card]
 
+omit [DecidableEq Q] in
 private theorem length_blockCNOT (u w : Fin D → F2) :
     (blockCNOT Q u w).length = Fintype.card Q := by
   simp [blockCNOT]
 
+omit [DecidableEq Q] in
 private theorem length_transCNOT (E : List ((Fin D → F2) × (Fin D → F2))) :
     (transCNOT Q E).length = E.length * Fintype.card Q := by
   induction E with
