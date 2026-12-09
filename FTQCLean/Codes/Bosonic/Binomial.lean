@@ -41,6 +41,7 @@ The smallest instance, `N = S = L = 1`, is the code `|W_0⟩ = (|0⟩ + |4⟩)/�
 * `Fock.Binomial.word_orthonormal`: the codewords are orthonormal.
 * `Fock.Binomial.corrects_loss`: the code corrects `{a^ℓ : ℓ ≤ L}` for `L ≤ min(N, S)`.
 * `Fock.Binomial.corrects_annihilation_pow`: the same, stated with powers of `a`.
+* `Fock.Binomial.kitten_corrects`: the kitten code `N = S = 1` corrects one photon loss.
 -/
 
 open Finset Matrix
@@ -280,6 +281,34 @@ theorem corrects_annihilation_pow (L : ℕ) (hLS : L ≤ S) (hLN : L ≤ N) :
     QCode.Corrects (code N S) {E | ∃ ℓ ≤ L, E = annihilation (dim N S) ^ ℓ} := by
   simp_rw [annihilation_pow]
   exact corrects_loss N S L hLS hLN
+
+/-! ### The kitten code `N = S = 1` -/
+
+/-- The kitten code's `|W_0⟩ = (|0⟩ + |4⟩)/√2` (arXiv:1602.00008v2, eq. (3)). -/
+theorem kitten_word_zero :
+    word 1 1 0 = fun m : Fin (dim 1 1) =>
+      if (m : ℕ) = 0 ∨ (m : ℕ) = 4 then ((Real.sqrt 2)⁻¹ : ℂ) else 0 := by
+  funext m
+  fin_cases m <;> simp [word, amp, Real.sqrt_inv]
+
+/-- The kitten code's `|W_1⟩ = |2⟩` (arXiv:1602.00008v2, eq. (3)). -/
+theorem kitten_word_one :
+    word 1 1 1 = fun m : Fin (dim 1 1) => if (m : ℕ) = 2 then (1 : ℂ) else 0 := by
+  funext m
+  fin_cases m <;> simp [word, amp]
+
+/-- The kitten code corrects a single photon loss: the error set `{1, a}`
+(arXiv:1602.00008v2, eq. (3)). -/
+theorem kitten_corrects :
+    QCode.Corrects (code 1 1) {E | E = 1 ∨ E = annihilation (dim 1 1)} := by
+  convert corrects_annihilation_pow 1 1 1 le_rfl le_rfl using 2
+  ext E
+  constructor
+  · rintro (rfl | rfl)
+    exacts [⟨0, Nat.zero_le _, (pow_zero _).symm⟩, ⟨1, le_rfl, (pow_one _).symm⟩]
+  · rintro ⟨ℓ, hℓ, rfl⟩
+    interval_cases ℓ
+    exacts [Or.inl (pow_zero _), Or.inr (pow_one _)]
 
 end Binomial
 
