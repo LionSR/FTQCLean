@@ -653,7 +653,7 @@ theorem tensor_d_zero :
     change BasedComplex.tensorBlock C (BasedComplex.ofMatrix Hᵀ) 0 0 1 0 (i, j) (i', j') = _
     rw [BasedComplex.tensorBlock_succ_left]
     change (C.d 0 ⊗ₖ (1 : Matrix M M F2)) (i, j) (i', j') = checkX C H (i, j) (Sum.inl (i', j'))
-    simp [checkX, Matrix.kroneckerMap_apply, Matrix.one_apply, eq_comm]
+    simp [checkX, Matrix.kroneckerMap_apply, Matrix.one_apply]
   | 0, 0, 0, 1 =>
     rcases q with ⟨i', j'⟩
     change BasedComplex.tensorBlock C (BasedComplex.ofMatrix Hᵀ) 0 0 0 1 (i, j) (i', j') = _
@@ -729,5 +729,70 @@ theorem tensor_d_one_transpose :
   | 1, 1, 0, _ + 2 => omega
   | 1, 1, 1, _ + 1 => omega
   | 1, 1, _ + 2, _ => omega
+
+
+variable (C H) in
+/-- The balanced code and the CSS code at degree `1` of `C ⊗ A` have the same number of logical
+qubits. -/
+theorem numLogical_code_eq_tensor :
+    (code C H).toStabCode.numLogical =
+      ((C.tensor (BasedComplex.ofMatrix Hᵀ)).css 0).toStabCode.numLogical := by
+  have h1 := CSSCode.numLogical_ofCheck_add (checkX C H) (checkZ C H) checkX_mul_checkZ_transpose
+  have h2 := CSSCode.numLogical_ofCheck_add ((C.tensor (BasedComplex.ofMatrix Hᵀ)).d 0)
+    ((C.tensor (BasedComplex.ofMatrix Hᵀ)).d 1)ᵀ
+    (by rw [Matrix.transpose_transpose]; exact (C.tensor _).sq 0)
+  have hr0 : ((C.tensor (BasedComplex.ofMatrix Hᵀ)).d 0).rank = (checkX C H).rank := by
+    rw [tensor_d_zero, Matrix.rank_submatrix]
+  have hr1 : ((C.tensor (BasedComplex.ofMatrix Hᵀ)).d 1)ᵀ.rank = (checkZ C H).rank := by
+    rw [tensor_d_one_transpose, Matrix.rank_submatrix]
+  have hc : Fintype.card ((C.tensor (BasedComplex.ofMatrix Hᵀ)).Cell (0 + 1)) =
+      Fintype.card (Qubit C R M) := Fintype.card_congr (tensorEquiv₁ C H)
+  rw [hr0, hr1] at h2
+  change (code C H).toStabCode.numLogical + _ + _ = _ at h1
+  change ((C.tensor (BasedComplex.ofMatrix Hᵀ)).css 0).toStabCode.numLogical + _ + _ = _ at h2
+  omega
+
+variable (C H) in
+/-- **The number of logical qubits of the balanced code** (Breuckmann–Eberhardt,
+arXiv:2103.06309v2, §4.1, L510, corrected as E5), by the Künneth formula
+(`BasedComplex.betti_tensor_eq`): `k' = k l + (r_X − rank H_X)(r − rank H)`, where
+`l = dim ker H`. -/
+theorem numLogical_code :
+    (code C H).toStabCode.numLogical =
+      (C.css 0).toStabCode.numLogical * Module.finrank F2 (LinearCode.ofCheck H) +
+        (Fintype.card (C.Cell 0) - (C.d 0).rank) * (Fintype.card R - H.rank) := by
+  rw [numLogical_code_eq_tensor, BasedComplex.numLogical_css_eq_betti,
+    BasedComplex.betti_tensor_eq, BasedComplex.numLogical_css_eq_betti]
+  have hA0 : (BasedComplex.ofMatrix Hᵀ).betti 0 = Module.finrank F2 (LinearCode.ofCheck H) := by
+    rw [BasedComplex.betti_ofMatrix_zero, Matrix.transpose_transpose]
+  have hA1 : (BasedComplex.ofMatrix Hᵀ).betti 1 = Fintype.card R - H.rank := by
+    rw [BasedComplex.betti_ofMatrix_one]
+    have := LinearCode.finrank_ofCheck_add_rank Hᵀ
+    rw [Matrix.rank_transpose] at this
+    omega
+  have hC0 : C.betti 0 = Fintype.card (C.Cell 0) - (C.d 0).rank := rfl
+  simp [Finset.Nat.antidiagonal_succ, hA0, hA1, hC0]
+  ring
+
+/-- With independent classical checks the balanced code encodes `k l` qubits
+(EKZ, arXiv:2004.07935, Theorem `thm:product`). -/
+theorem numLogical_code_of_rank (hH : H.rank = Fintype.card R) :
+    (code C H).toStabCode.numLogical =
+      (C.css 0).toStabCode.numLogical * Module.finrank F2 (LinearCode.ofCheck H) := by
+  rw [numLogical_code, hH, Nat.sub_self, mul_zero, add_zero]
+
+/-- **The `Z`-distance of the balanced code** (Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.1,
+L510, corrected as E5): with independent classical checks and a nonzero classical code,
+`d_Z' = d_Z`. -/
+theorem zDistance_code (hH : H.rank = Fintype.card R)
+    (hl : ∃ f : M → F2, H *ᵥ f = 0 ∧ f ≠ 0) :
+    (code C H).zDistance = (C.css 0).zDistance := by
+  refine le_antisymm (zDistance_code_le hl) ?_
+  cases h : (C.css 0).zDistance with
+  | top =>
+    rw [top_le_iff, CSSCode.zDistance_eq_top_iff, numLogical_code_of_rank hH,
+      (CSSCode.zDistance_eq_top_iff).1 h, zero_mul]
+  | coe dZ =>
+    exact CSSCode.le_zDistance_iff.2 (zDistGE_code hH (CSSCode.le_zDistance_iff.1 h.symm.le))
 
 end DistanceBalancing
