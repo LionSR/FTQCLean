@@ -36,8 +36,22 @@ position is computed from its lane and local index against the
 recompiled predicate, without identifying gates by label. The
 reverse lifts cover both allocation intervals and every final copy
 or predicate position, with the original wire and one descriptor
-for all input vectors and joint output records. Separate clocks
-handle scratch initialization, selection and terminal measurement.
+for all input vectors and joint output records. For scratch initialization and conditional selection, the local
+indices within the unchanged suffix identify the recompiled
+occurrences.  The old and new arithmetic lists need not have the same
+length: both have empty birth and retirement inventories. Appending
+the common local prefix then preserves liveness, including the
+partially allocated scratch array. A wait on a participating register
+uses a supported replacement at an actual touching swap gate. A wait
+on a disjoint record commutes to the same unread output factor without
+changing the other raw records. The one-coordinate bound is inherited
+through the ideal appended weighted Fourier. The appended Fourier is
+itself serial: for a wait on another
+selected coordinate the addressed gate absorbs the local matrix on
+the input or output side according to its position in that tick's
+prefix. This covers the degree-$2d$ and degree-$d$ source targets
+without adding a second fault budget. It does not account for a wait
+on an unrotated retained register during that appended layer.
 Joint faults across clocks and full mixed-state recovery and
 concatenated level reduction of Section 7.5 remain open. Nothing here
 asserts a threshold for the published gadget.
