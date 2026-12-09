@@ -1,0 +1,341 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.Stabilizer.ChamonTransfer
+import FTQCLean.Stabilizer.XYZProductRelations
+
+/-!
+# The Chamon code encodes `4 gcd(L₁, L₂, L₃)` qubits
+
+Breuckmann and Eberhardt (arXiv:2103.06309v2, §4.6, L623) state, after Bravyi–Leemhuis–Terhal
+(arXiv:1006.4871), that the Chamon code, the XYZ product of three cyclic repetition codes of
+lengths `L₁, L₂, L₃` (`XYZProduct.chamon`), encodes `4 gcd(L₁, L₂, L₃)` logical qubits. This file
+proves it (`XYZProduct.numLogical_chamon`).
+
+By `XYZProduct.numLogical_chamon_eq_finrank_relations` the number of logical qubits is the
+dimension of the relations among the generators. The cells of the XYZ product of three cyclic
+repetition codes are the sites of the `2L₁ × 2L₂ × 2L₃` torus (bit `b ↦ 2b`, check `c ↦ 2c + 1`
+on each axis, `CycleTransfer.axisEquiv`), the generators sit at the odd sites, and a relation is
+a function `r` on the odd sites with `X r = Y r = Z r` at the even sites, `X`, `Y`, `Z` the shift
+sums along the three axes. Extending by zero, the relations are the solutions of
+`X r = Y r = Z r` on the torus supported on the odd sites (`CycleTransfer.finrank_ker_genMap`).
+The solutions split by the parity of the sites, and translation along an axis exchanges the two
+parities, so the odd ones are half of all solutions: `4 gcd(L₁, L₂, L₃)` by
+`CycleTransfer.finrank_torusSol`.
+
+## Main definitions
+
+* `CycleTransfer.par`: the parity of a site of the torus.
+* `CycleTransfer.oddSol`, `CycleTransfer.evenSol`: the solutions supported on the odd (even)
+  sites.
+* `CycleTransfer.axisEquiv`: the vertices of the Tanner graph of the cyclic repetition code of
+  length `L` as the cycle `ℤ_{2L}`.
+
+## Main statements
+
+* `CycleTransfer.finrank_oddSol`: `4 gcd(L₁, L₂, L₃)` odd solutions.
+* `XYZProduct.numLogical_chamon`: the Chamon code encodes `4 gcd(L₁, L₂, L₃)` qubits.
+-/
+
+open Module
+
+namespace CycleTransfer
+
+section Halving
+
+variable {L₁ L₂ L₃ : ℕ}
+
+/-- Solutions on the torus, coordinatewise (review §4.6, L617–623): `X r = Y r` and
+`Y r = Z r` at every site. -/
+theorem mem_torusSol_iff (r : ZMod (2 * L₁) → ZMod (2 * L₂) → ZMod (2 * L₃) → F2) :
+    r ∈ torusSol L₁ L₂ L₃ ↔
+      (∀ i j k, r (i + 1) j k + r (i - 1) j k = r i (j + 1) k + r i (j - 1) k) ∧
+      (∀ i j k, r i (j + 1) k + r i (j - 1) k = r i j (k + 1) + r i j (k - 1)) := by
+  constructor
+  · rintro ⟨hW, hrec⟩
+    refine ⟨fun i j k => ?_, fun i j k => ?_⟩
+    · simpa using congrFun (congrFun (hrec i) j) k
+    · simpa using congrFun ((hW i).2 j) k
+  · rintro ⟨ha, hb⟩
+    exact ⟨fun i => ⟨fun _ => Submodule.mem_top, fun j => funext fun k => by simpa using hb i j k⟩,
+      fun i => funext fun j => funext fun k => by simpa using ha i j k⟩
+
+/-- The reduction `ℤ_{2L} → ℤ_2`. -/
+abbrev cast2 (L : ℕ) : ZMod (2 * L) →+* ZMod 2 := ZMod.castHom (dvd_mul_right 2 L) (ZMod 2)
+
+/-- The **parity** of a site of the `2L₁ × 2L₂ × 2L₃` torus: qubits of the Chamon code sit at
+the even sites, generators at the odd ones (review §4.6, L617–623). -/
+def par (i : ZMod (2 * L₁)) (j : ZMod (2 * L₂)) (k : ZMod (2 * L₃)) : ZMod 2 :=
+  cast2 L₁ i + cast2 L₂ j + cast2 L₃ k
+
+theorem cast2_add_one (L : ℕ) (i : ZMod (2 * L)) : cast2 L (i + 1) = cast2 L i + 1 := by
+  rw [map_add, map_one]
+
+theorem cast2_sub_one (L : ℕ) (i : ZMod (2 * L)) : cast2 L (i - 1) = cast2 L i + 1 := by
+  rw [map_sub, map_one, CharTwo.sub_eq_add]
+
+theorem zmod2_eq_zero_or_one (x : ZMod 2) : x = 0 ∨ x = 1 := by
+  revert x; decide
+
+variable (L₁ L₂ L₃) in
+/-- The functions supported on the sites of parity `p`. -/
+def supp (p : ZMod 2) :
+    Submodule F2 (ZMod (2 * L₁) → ZMod (2 * L₂) → ZMod (2 * L₃) → F2) where
+  carrier := {r | ∀ i j k, par i j k ≠ p → r i j k = 0}
+  add_mem' hr hs i j k h := by simp [hr i j k h, hs i j k h]
+  zero_mem' _ _ _ _ := rfl
+  smul_mem' c r hr i j k h := by simp [hr i j k h]
+
+variable (L₁ L₂ L₃) in
+/-- The **odd solutions**: solutions of `X r = Y r = Z r` supported on the odd sites, the
+relations among the generators of the Chamon code (review §4.6, L617–623). -/
+def oddSol := torusSol L₁ L₂ L₃ ⊓ supp L₁ L₂ L₃ 1
+
+variable (L₁ L₂ L₃) in
+/-- The solutions supported on the even sites. -/
+def evenSol := torusSol L₁ L₂ L₃ ⊓ supp L₁ L₂ L₃ 0
+
+/-- The part of `r` on the sites of parity `p`. -/
+def proj (p : ZMod 2) (r : ZMod (2 * L₁) → ZMod (2 * L₂) → ZMod (2 * L₃) → F2) :
+    ZMod (2 * L₁) → ZMod (2 * L₂) → ZMod (2 * L₃) → F2 :=
+  fun i j k => if par i j k = p then r i j k else 0
+
+theorem proj_mem_supp (p : ZMod 2) (r : ZMod (2 * L₁) → ZMod (2 * L₂) → ZMod (2 * L₃) → F2) :
+    proj p r ∈ supp L₁ L₂ L₃ p := fun i j k h => by simp [proj, h]
+
+/-- The parity classes of a solution are solutions: each equation at a site involves only the
+sites of the opposite parity (review §4.6, L617–623). -/
+theorem proj_mem_torusSol (p : ZMod 2) {r : ZMod (2 * L₁) → ZMod (2 * L₂) → ZMod (2 * L₃) → F2}
+    (hr : r ∈ torusSol L₁ L₂ L₃) : proj p r ∈ torusSol L₁ L₂ L₃ := by
+  rw [mem_torusSol_iff] at hr ⊢
+  refine ⟨fun i j k => ?_, fun i j k => ?_⟩
+  · have e : cast2 L₁ i + (cast2 L₂ j + 1) + cast2 L₃ k =
+        cast2 L₁ i + 1 + cast2 L₂ j + cast2 L₃ k := by ring
+    simp only [proj, par, cast2_add_one, cast2_sub_one, e]
+    split_ifs
+    · exact hr.1 i j k
+    · simp
+  · have e : cast2 L₁ i + cast2 L₂ j + (cast2 L₃ k + 1) =
+        cast2 L₁ i + (cast2 L₂ j + 1) + cast2 L₃ k := by ring
+    simp only [proj, par, cast2_add_one, cast2_sub_one, e]
+    split_ifs
+    · exact hr.2 i j k
+    · simp
+
+theorem proj_add_proj (r : ZMod (2 * L₁) → ZMod (2 * L₂) → ZMod (2 * L₃) → F2) :
+    proj 1 r + proj 0 r = r := by
+  funext i j k
+  simp only [Pi.add_apply, proj]
+  rcases zmod2_eq_zero_or_one (par i j k) with h | h <;> simp [h]
+
+theorem oddSol_sup_evenSol : oddSol L₁ L₂ L₃ ⊔ evenSol L₁ L₂ L₃ = torusSol L₁ L₂ L₃ := by
+  apply le_antisymm
+  · exact sup_le inf_le_left inf_le_left
+  · intro r hr
+    rw [← proj_add_proj r]
+    exact Submodule.add_mem_sup ⟨proj_mem_torusSol 1 hr, proj_mem_supp 1 r⟩
+      ⟨proj_mem_torusSol 0 hr, proj_mem_supp 0 r⟩
+
+theorem oddSol_inf_evenSol : oddSol L₁ L₂ L₃ ⊓ evenSol L₁ L₂ L₃ = ⊥ := by
+  rw [eq_bot_iff]
+  rintro r ⟨⟨-, h1⟩, ⟨-, h0⟩⟩
+  rw [Submodule.mem_bot]
+  funext i j k
+  rcases zmod2_eq_zero_or_one (par i j k) with h | h
+  · exact h1 i j k (by rw [h]; decide)
+  · exact h0 i j k (by rw [h]; decide)
+
+theorem translate_mem_supp {p q : ZMod 2} (hpq : q = p + 1)
+    {r : ZMod (2 * L₁) → ZMod (2 * L₂) → ZMod (2 * L₃) → F2} (hr : r ∈ supp L₁ L₂ L₃ p) :
+    (fun i => r (i + 1)) ∈ supp L₁ L₂ L₃ q := by
+  intro i j k h
+  refine hr (i + 1) j k fun h' => h ?_
+  simp only [par, cast2_add_one] at h' ⊢
+  rw [hpq, ← h']; grind
+
+theorem translate_neg_mem_supp {p q : ZMod 2} (hpq : q = p + 1)
+    {r : ZMod (2 * L₁) → ZMod (2 * L₂) → ZMod (2 * L₃) → F2} (hr : r ∈ supp L₁ L₂ L₃ p) :
+    (fun i => r (i - 1)) ∈ supp L₁ L₂ L₃ q := by
+  intro i j k h
+  refine hr (i - 1) j k fun h' => h ?_
+  simp only [par, cast2_sub_one] at h' ⊢
+  rw [hpq, ← h']; grind
+
+/-- Translation along the first axis exchanges the odd and the even solutions (review §4.6,
+L617–623). -/
+def oddEvenEquiv : oddSol L₁ L₂ L₃ ≃ₗ[F2] evenSol L₁ L₂ L₃ where
+  toFun r := ⟨fun i => r.1 (i + 1), translate_mem_perSol r.2.1 1,
+    translate_mem_supp (by decide) r.2.2⟩
+  invFun r := ⟨fun i => r.1 (i - 1), by
+    simpa [sub_eq_add_neg] using translate_mem_perSol r.2.1 (-1),
+    translate_neg_mem_supp (by decide) r.2.2⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv r := Subtype.ext (funext fun i => by simp)
+  right_inv r := Subtype.ext (funext fun i => by simp)
+
+/-- **The odd solutions on the torus**: `4 gcd(L₁, L₂, L₃)` of them, half of the solutions
+of `X r = Y r = Z r` (Bravyi–Leemhuis–Terhal, arXiv:1006.4871; review §4.6, L623). -/
+theorem finrank_oddSol [NeZero L₁] [NeZero L₂] [NeZero L₃] :
+    finrank F2 (oddSol L₁ L₂ L₃) = 4 * Nat.gcd (Nat.gcd L₁ L₂) L₃ := by
+  have h := Submodule.finrank_sup_add_finrank_inf_eq (oddSol L₁ L₂ L₃) (evenSol L₁ L₂ L₃)
+  rw [oddSol_sup_evenSol, oddSol_inf_evenSol, finrank_bot, add_zero, finrank_torusSol,
+    ← (oddEvenEquiv (L₁ := L₁) (L₂ := L₂) (L₃ := L₃)).finrank_eq] at h
+  omega
+
+end Halving
+
+section Axis
+
+variable {L : ℕ}
+
+/-- The entries of the cyclic repetition check matrix: check `c` meets bits `c` and `c + 1`. -/
+theorem ringRepCheck_apply' (hL : 2 ≤ L) (c b : Fin L) :
+    ringRepCheck L hL c b = if b = c ∨ b.val = (c.val + 1) % L then 1 else 0 := by
+  simp only [ringRepCheck, Matrix.of_apply, Fin.ext_iff]; rfl
+
+theorem succ_mod_eq {c : ℕ} (hc : c < L) : (c + 1) % L = if c + 1 = L then 0 else c + 1 := by
+  split_ifs with h
+  · rw [h, Nat.mod_self]
+  · exact Nat.mod_eq_of_lt (by omega)
+
+/-- The cyclic predecessor in `Fin L`. -/
+def prevF (b : Fin L) : Fin L := ⟨(b.val + L - 1) % L, Nat.mod_lt _ (by have := b.2; omega)⟩
+
+/-- The cyclic successor in `Fin L`. -/
+def nextF (b : Fin L) : Fin L := ⟨(b.val + 1) % L, Nat.mod_lt _ (by have := b.2; omega)⟩
+
+theorem prevF_val (b : Fin L) : (prevF b).val = if b.val = 0 then L - 1 else b.val - 1 := by
+  have := b.2
+  simp only [prevF]
+  split_ifs with h
+  · rw [h, zero_add, Nat.mod_eq_of_lt (by omega)]
+  · rw [show b.val + L - 1 = (b.val - 1) + L by omega, Nat.add_mod_right,
+      Nat.mod_eq_of_lt (by omega)]
+
+/-- A column of the cyclic repetition check matrix: bit `b` lies on checks `b` and `b - 1`
+(review §4.6, L623). -/
+theorem sum_ringRepCheck_col (hL : 2 ≤ L) (b : Fin L) (g : Fin L → F2) :
+    ∑ c, ringRepCheck L hL c b * g c = g b + g (prevF b) := by
+  have hb := b.2
+  have hpv := prevF_val b
+  have hne : b ≠ prevF b := by
+    intro h; have := congrArg Fin.val h; rw [hpv] at this; split_ifs at this <;> omega
+  rw [Fintype.sum_eq_add b (prevF b) hne]
+  · rw [ringRepCheck_apply', ringRepCheck_apply', ite_eq_left (Or.inl rfl), ite_eq_left (Or.inr ?_),
+      one_mul, one_mul]
+    rw [succ_mod_eq (prevF b).2, hpv]
+    split_ifs <;> omega
+  · rintro c ⟨h1, h2⟩
+    rw [ringRepCheck_apply', ite_eq_right, zero_mul]
+    rintro (h | h)
+    · exact h1 h.symm
+    · apply h2
+      apply Fin.ext
+      have hc := c.2
+      rw [succ_mod_eq hc] at h
+      rw [hpv]
+      split_ifs at h ⊢ <;> omega
+
+/-- A row of the cyclic repetition check matrix: check `c` meets bits `c` and `c + 1`. -/
+theorem sum_ringRepCheck_row (hL : 2 ≤ L) (c : Fin L) (g : Fin L → F2) :
+    ∑ b, ringRepCheck L hL c b * g b = g c + g (nextF c) := by
+  have hc := c.2
+  have hnv : (nextF c).val = if c.val + 1 = L then 0 else c.val + 1 := succ_mod_eq hc
+  have hne : c ≠ nextF c := by
+    intro h; have := congrArg Fin.val h; rw [hnv] at this; split_ifs at this <;> omega
+  rw [Fintype.sum_eq_add c (nextF c) hne]
+  · rw [ringRepCheck_apply', ringRepCheck_apply', ite_eq_left (Or.inl rfl),
+      ite_eq_left (show _ ∨ (nextF c).val = (c.val + 1) % L from Or.inr rfl), one_mul, one_mul]
+  · rintro b ⟨h1, h2⟩
+    rw [ringRepCheck_apply', ite_eq_right, zero_mul]
+    rintro (h | h)
+    · exact h1 h
+    · exact h2 (Fin.ext h)
+
+variable (L) in
+/-- **The Tanner graph of the cyclic repetition code of length `L` is the cycle `ℤ_{2L}`**: bit
+`b ↦ 2b`, check `c ↦ 2c + 1` (Bravyi–Leemhuis–Terhal, arXiv:1006.4871; review §4.6, L623). -/
+def axisEquiv [NeZero L] : Fin L ⊕ Fin L ≃ ZMod (2 * L) where
+  toFun := Sum.elim (fun b => ((2 * b.val : ℕ) : ZMod (2 * L)))
+    (fun c => ((2 * c.val + 1 : ℕ) : ZMod (2 * L)))
+  invFun t := if t.val % 2 = 0 then Sum.inl ⟨t.val / 2, by have := ZMod.val_lt t; omega⟩
+    else Sum.inr ⟨t.val / 2, by have := ZMod.val_lt t; omega⟩
+  left_inv a := by
+    have : NeZero (2 * L) := ⟨by have := NeZero.ne L; omega⟩
+    rcases a with b | c
+    · have hb := b.2
+      simp only [Sum.elim_inl, ZMod.val_natCast, Nat.mod_eq_of_lt (show 2 * b.val < 2 * L by
+        omega)]
+      rw [ite_eq_left (by omega)]
+      exact congrArg Sum.inl (Fin.ext (by simp only; omega))
+    · have hc := c.2
+      simp only [Sum.elim_inr, ZMod.val_natCast, Nat.mod_eq_of_lt (show 2 * c.val + 1 < 2 * L by
+        omega)]
+      rw [ite_eq_right (by omega)]
+      exact congrArg Sum.inr (Fin.ext (by simp only; omega))
+  right_inv t := by
+    have : NeZero (2 * L) := ⟨by have := NeZero.ne L; omega⟩
+    dsimp only
+    split_ifs with h
+    · simp only [Sum.elim_inl]
+      rw [show 2 * (t.val / 2) = t.val by omega, ZMod.natCast_zmod_val]
+    · simp only [Sum.elim_inr]
+      rw [show 2 * (t.val / 2) + 1 = t.val by omega, ZMod.natCast_zmod_val]
+
+@[simp] theorem axisEquiv_inl [NeZero L] (b : Fin L) :
+    axisEquiv L (Sum.inl b) = ((2 * b.val : ℕ) : ZMod (2 * L)) := rfl
+
+@[simp] theorem axisEquiv_inr [NeZero L] (c : Fin L) :
+    axisEquiv L (Sum.inr c) = ((2 * c.val + 1 : ℕ) : ZMod (2 * L)) := rfl
+
+/-- The level of a vertex of the Tanner graph is the parity of its position on the cycle. -/
+theorem level_eq_cast2 [NeZero L] (a : Fin L ⊕ Fin L) :
+    XYZProduct.level a = cast2 L (axisEquiv L a) := by
+  have h2 : (2 : ZMod 2) = 0 := by decide
+  rcases a with b | c
+  · show (0 : ZMod 2) = cast2 L ((2 * b.val : ℕ) : ZMod (2 * L))
+    rw [map_natCast]; push_cast; rw [h2, zero_mul]
+  · show (1 : ZMod 2) = cast2 L ((2 * c.val + 1 : ℕ) : ZMod (2 * L))
+    rw [map_natCast]; push_cast; rw [h2, zero_mul, zero_add]
+
+theorem natCast_eq_of (x y : ℕ) (h : x = y ∨ x = y + 2 * L ∨ y = x + 2 * L) :
+    ((x : ℕ) : ZMod (2 * L)) = (y : ZMod (2 * L)) := by
+  rcases h with h | h | h
+  · rw [h]
+  · rw [h, Nat.cast_add, ZMod.natCast_self, add_zero]
+  · rw [h, Nat.cast_add, ZMod.natCast_self, add_zero]
+
+/-- **Neighbour sums on the Tanner graph of the cyclic repetition code** (review §4.6, L623): the
+two neighbours of a vertex at position `t` of the cycle are at `t + 1` and `t - 1`. -/
+theorem sum_adj_mul [NeZero L] (hL : 2 ≤ L) (f : ZMod (2 * L) → F2) (b : Fin L ⊕ Fin L) :
+    ∑ a, XYZProduct.adj (ringRepCheck L hL) a b * f (axisEquiv L a) =
+      f (axisEquiv L b + 1) + f (axisEquiv L b - 1) := by
+  rw [Fintype.sum_sum_type]
+  rcases b with b | c
+  · simp only [XYZProduct.adj, zero_mul, Finset.sum_const_zero, zero_add]
+    rw [sum_ringRepCheck_col hL b (fun c => f (axisEquiv L (Sum.inr c)))]
+    congr 2
+    · simp only [axisEquiv_inr, axisEquiv_inl]; push_cast; ring
+    · simp only [axisEquiv_inr, axisEquiv_inl]
+      rw [eq_sub_iff_add_eq, ← Nat.cast_one, ← Nat.cast_add]
+      apply natCast_eq_of
+      have hb := b.2
+      rw [prevF_val]
+      split_ifs <;> omega
+  · simp only [XYZProduct.adj, zero_mul, Finset.sum_const_zero, add_zero]
+    rw [sum_ringRepCheck_row hL c (fun b => f (axisEquiv L (Sum.inl b))), add_comm]
+    congr 2
+    · simp only [axisEquiv_inr, axisEquiv_inl]
+      rw [← Nat.cast_one, ← Nat.cast_add]
+      apply natCast_eq_of
+      have hc := c.2
+      rw [show (nextF c).val = if c.val + 1 = L then 0 else c.val + 1 from succ_mod_eq hc]
+      split_ifs <;> omega
+    · simp only [axisEquiv_inr, axisEquiv_inl]; push_cast; ring
+
+end Axis
+
+end CycleTransfer

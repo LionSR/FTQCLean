@@ -46,6 +46,10 @@ The noise `ℰ^{⊗n}(η) = ∑_f p^{|f|}(1-p)^{n-|f|} Z(f) η Z(f)` is the expa
 the one-qubit maps `ℰ(η) = (1-p) η + p Z η Z` of eq. `TE` (`zNoise`). That `(ℰ ∘ 𝒯)^{⊗n}` is
 realized by teleporting `T` with twirled noisy magic states is the gadget of Fig. `Tgate`; in
 Hilbert space it is `DistillationHilbert.teleport_ofZ` and `Distillation.piKronecker_twirlT_eq_sum`.
+
+**Scope restriction (noise model):** the statements start from `ℰ^{⊗n}` applied after `T^{⊗n}`
+(eq. `TE`); the teleportation circuit realizing `(ℰ ∘ 𝒯)^{⊗n}` from noisy `|A⟩` inputs is not
+composed with them. Documented in `docs/paper-gaps/bravyi_haah_subroutine_noise.tex`.
 -/
 
 open Finset Matrix MagicTwirl DistillationHilbert

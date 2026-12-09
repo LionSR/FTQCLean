@@ -1,0 +1,81 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Phantom codes: what is formalized}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{The source}
+Reference~\cite{P26}, Definition \texttt{def:phantom\_code}, calls an
+$[[n,k,d]]$ CSS code \emph{phantom} if every logical $\mathrm{CNOT}_{ab}$,
+$a\neq b$, is implemented by a qubit permutation for some choice of logical
+basis. Appendix \texttt{app:basics/phantom\_css} restricts to CSS logical bases
+and states, for such bases, that a permutation implements a gate set iff the
+binary conditions of Proposition
+\texttt{prop:phantom\_gateset\_symplectic\_css} hold; Proposition
+\texttt{prop:phantomness\_css\_logical\_basis\_independence} shows that
+phantomness does not depend on the CSS logical basis, and Proposition
+\texttt{prop:phantom\_equivalence\_invariance} that it is invariant under qubit
+permutations and the global Hadamard.
+
+\section{Scope restriction: the binary logical action}
+In the library ``$\sigma$ implements $\mathrm{CNOT}_{ab}$ in the basis
+$(x_i, z_i)$'' means: $\sigma$ preserves $C_X$ and $C_Z$, and its matrix
+$A_{ij} = z_j\cdot(x_i\circ\sigma)$ on the $X$ logicals equals
+$1 + E_{ab}$. The $Z$ action is then $A^{-T} = 1 + E_{ba}$
+(\leanid{CSSCode.permZMatrix_eq}). This is exactly the content of the
+conditions of Proposition \texttt{prop:phantom\_gateset\_symplectic\_css}
+(the commutation conditions say that $\sigma$ preserves the stabilizer codes,
+and $Q_x P Q_z^{T} = F_{xx}(U)$ is the condition on $A$). The equivalence of
+these binary conditions with implementation on the code space, up to logical
+Pauli corrections, is the standard symplectic correspondence; it is not
+formalized for general CSS codes. For the $[[8,3,2]]$ code the Hilbert-space
+statement is proved directly
+(\leanid{Cube832.exists_qubitPerm_mul_encoder}).
+
+The definition \leanid{CSSCode.IsPhantom} uses CSS logical bases only, as the
+source does in its appendix; Remark
+\texttt{remark:not\_only\_cnot\_swap\_non\_css\_logical\_basis} (non-CSS bases)
+is not formalized.
+
+\section{Formalized}
+\begin{itemize}
+\item The logical action is a homomorphism on permutation automorphisms
+  (\leanid{CSSCode.LogicalBasis.permXMatrix_mul}); phantom in a basis iff every
+  invertible binary matrix is the action of a permutation automorphism
+  (\leanid{CSSCode.LogicalBasis.phantomIn_iff}).
+\item Change of CSS logical basis conjugates the action
+  (\leanid{CSSCode.LogicalBasis.permXMatrix_basis_change}); basis independence
+  (\leanid{CSSCode.isPhantom_iff}).
+\item Invariance under the global Hadamard and qubit relabelling
+  (\leanid{CSSCode.IsPhantom.dual}, \leanid{CSSCode.IsPhantom.reindex}).
+\item Hypercube codes $\mathrm{QRM}(0, D-2, D)$, $D\ge 2$, are phantom
+  (\leanid{CSSCode.hypercube_isPhantom}), via the invariance of Reed--Muller
+  codes under linear changes of coordinates
+  (\leanid{CSSCode.comp_mulVec_mem_reedMuller}); the $[[8,3,2]]$ case
+  \leanid{CSSCode.quantumReedMuller_0_1_3_isPhantom}.
+\end{itemize}
+Module: \texttt{FTQCLean/Codes/PhantomCodes.lean}.
+
+\section{Not formalized}
+Theorem \texttt{thm:phantom\_qRM} (phantom quantum Reed--Muller codes), the
+balanced $[[64,4,8]]$ code, the punctured hypercube codes, the uniform weight
+distribution of logical operators and the Hamming-type bound
+(\texttt{thm:phantom\_css\_hamming\_bound}), the depth bounds for interblock
+$\mathrm{CNOT}$ circuits (\texttt{lemma:phantom\_css\_interblock\_cnot\_circuits\_two\_codeblocks}),
+the minimal gate set remark, and the enumeration and SAT results. Elimination
+plan: the qRM and punctured cases follow the hypercube proof with affine
+invariance of $\mathrm{RM}(r,m)$ and of the punctured code; the remaining
+items are separate units.
+
+\begin{thebibliography}{1}
+\bibitem{P26}
+Entangling logical qubits without physical operations (phantom codes).
+arXiv:2601.20927v1.
+\end{thebibliography}
+\end{document}

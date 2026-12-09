@@ -58,6 +58,18 @@ universality is itself informal.
 All three are restrictions of packaging, not of mathematical content: each
 missing step is a composition of proved statements.
 
+\paragraph{Update (decoded fifteen-qubit round).}
+Item 2 is now addressed for the rotated measurement of the source's \S6: with
+$A = U_T$, for every $\sigma^z$-syndrome $w$ the branch of measuring the rotated
+code on the twirled input $\rho^{\otimes 15}$, followed by the decoder, outputs
+$2^{-10}\big((P_{\mathrm{acc}}-\varepsilon_L)|T\rangle\langle T|
++ \varepsilon_L |T^{\perp}\rangle\langle T^{\perp}|\big)$, and summing one
+representative per syndrome gives the decoded output of the standard protocol,
+of trace $P_{\mathrm{acc}}$. The decoder is the fifteen-to-one decoder of the
+library followed by the rotation $R_{\pi/4}$, not the source's choice of logical
+frame $\hat Z = -\sigma^{z\otimes 15}$; the two differ by a fixed logical
+Clifford. Items 1 and 3 are unchanged.
+
 \paragraph{Elimination plan.}
 (i) Define the $r$-level protocol as a Clifford circuit with post-selection on
 $5^r$ (respectively $15^r$) inputs and prove that its normalized output equals

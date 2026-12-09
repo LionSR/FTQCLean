@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.Post.FrameReduction
+import FTQCLean.FT.Tower.Post.Certificate
 import FTQCLean.FT.Tower.Threshold
 import FTQCLean.FT.Tower.Tableau.Threshold
 
@@ -480,7 +480,8 @@ variable (Γ : G.CertificateP t)
 /-- The gadgets of a postselected certificate are fault tolerant with postselected preparations
 (Gottesman, Definitions 10.10–10.18 with Section 13.1). -/
 theorem isFTPost :
-    G.IsFTPost t Γ.V (fun k => ⇑(Γ.w k)) Γ.T (fun k ρ l => G.readout k l ρ) Γ.acc where
+    G.IsFTPost t Γ.V (fun k => ⇑(Γ.w k)) Γ.T (fun k ρ l => G.readout k l ρ)
+      (G.BranchAcc Γ.acc) where
   ec := Γ.ec
   gate k hm hp := G.isBlockGPP_GCP_of_transversal k Γ.V t (Γ.gate_transversal k hm hp)
     (Γ.gate_track k hm hp) (Γ.w k) (Γ.gate_action k hm hp) (Γ.w_V k hm hp) (Γ.w_dual k hm hp)

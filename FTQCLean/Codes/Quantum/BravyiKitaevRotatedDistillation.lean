@@ -38,6 +38,11 @@ The decoding is the library's `QRM15.decoder` followed by `R_{π/4}` (Gottesman'
 `DistillationHilbert.protocol133Kraus`): the transversal `R_{π/8}` is the logical `R_{-π/8}`, and
 `R_{π/4}` restores the orientation of `|A_0⟩`. Bravyi–Kitaev instead choose the logical frame
 `Ẑ = -σ^z^{⊗15}`; the two decoders differ by a one-qubit Clifford.
+
+**Scope restriction (decoder frame):** the output is computed for the library's decoder followed
+by `R_{π/4}`, not for the source's frame `Ẑ = -σ^z^{⊗15}`, and one representative `w` per
+`σ^z`-syndrome is supplied as a finset of cardinality `|L_2|` (`sum_bk6_output`). Documented in
+`docs/paper-gaps/bk_thresholds_assembly.tex` (update on the decoded fifteen-qubit round).
 -/
 
 open Matrix

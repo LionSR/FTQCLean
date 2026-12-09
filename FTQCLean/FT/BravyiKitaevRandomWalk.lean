@@ -12,8 +12,8 @@ import Mathlib.Data.Nat.Choose.Central
 Bravyi–Kitaev, *Universal quantum computation with ideal Clifford gates and noisy ancillas*,
 quant-ph/0403025, §3. One application of the gadget (a `σ^z ⊗ σ^z` measurement on
 `|ψ⟩ ⊗ |A_θ⟩`, then `XOR` and discarding the ancilla) applies `Λ(e^{iθ})` or `Λ(e^{-iθ})`, each
-with probability `1/2`, the sign known (`MagicM.zz_teleportation_zero`,
-`MagicM.zz_teleportation_one`). "Applying the circuit repeatedly, we effect the transformations
+with probability `1/2`, the sign known (`FT.Magic.zz_teleportation_zero`,
+`FT.Magic.zz_teleportation_one`). "Applying the circuit repeatedly, we effect the transformations
 `Λ(e^{i p_1 θ}), Λ(e^{i p_2 θ}), …` for integers `p_1, p_2, …` which obey the random walk
 statistics … The probability that we will need more than `N` steps to succeed can be estimated as
 `c N^{-1/2}` … if `θ` is a rational multiple of `2π`, we actually have a random walk on a cyclic
@@ -71,7 +71,7 @@ theorem walk_cons_self {N : ℕ} (s : Fin (N + 1) → Bool) :
 
 /-! ### The gates -/
 
-open MagicM in
+open FT.Magic in
 /-- `Λ(e^{ia}) Λ(e^{ib}) = Λ(e^{i(a+b)})`. -/
 theorem phaseRot_mul_phaseRot (a b : ℝ) : phaseRot a * phaseRot b = phaseRot (a + b) := by
   rw [phaseRot, phaseRot, phaseRot, Matrix.diagonal_mul_diagonal]
@@ -81,7 +81,7 @@ theorem phaseRot_mul_phaseRot (a b : ℝ) : phaseRot a * phaseRot b = phaseRot (
   push_cast
   ring_nf
 
-open MagicM in
+open FT.Magic in
 /-- **The gadgets compose to a walk** (Bravyi–Kitaev, quant-ph/0403025, §3, "we effect the
 transformations `Λ(e^{i p_1 θ}), Λ(e^{i p_2 θ}), …`"): the product of the gates `Λ(e^{±iθ})`
 applied for the outcomes `s` is `Λ(e^{i p_N θ})`. -/
@@ -99,7 +99,7 @@ theorem prod_phaseRot_eq (θ : ℝ) : ∀ {N : ℕ} (s : Fin N → Bool),
     push_cast
     ring_nf
 
-open MagicM in
+open FT.Magic in
 /-- **Rational angles** (Bravyi–Kitaev, quant-ph/0403025, §3, "if `θ` is a rational multiple of
 `2π`, we actually have a random walk on a cyclic group `ℤ_q`"): for `θ = 2π a/q`, `Λ(e^{ipθ})`
 depends on `p` only modulo `q`. -/
@@ -112,20 +112,20 @@ theorem phaseRot_eq_of_cast_eq {q : ℕ} (hq : q ≠ 0) (a : ℤ) {p p' : ℤ}
       Complex.exp (((p' * (2 * Real.pi * a / q) : ℝ) : ℂ) * Complex.I) := by
     rw [Complex.exp_eq_exp_iff_exists_int]
     refine ⟨t * a, ?_⟩
-    have hp : (p : ℝ) = p' + q * t := by
+    have hp : (p : ℂ) = p' + q * t := by
       rw [sub_eq_iff_eq_add'] at ht
       exact_mod_cast ht
+    have hq'' : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hq
     push_cast
     rw [hp]
     field_simp
-    ring
-  rw [MagicM.phaseRot, MagicM.phaseRot, hexp]
+  rw [FT.Magic.phaseRot, FT.Magic.phaseRot, hexp]
 
 /-! ### Counting the outcome sequences that avoid the target -/
 
 section Count
 
-variable {G : Type*} [AddGroupWithOne G] [DecidableEq G]
+variable {G : Type*} [AddCommGroupWithOne G] [DecidableEq G]
 
 /-- The number of outcome sequences of `N` steps for which the walk started at `x` does not visit
 `t` at the times `0, 1, …, N`, by the first-step recursion (Bravyi–Kitaev, quant-ph/0403025,
@@ -162,7 +162,7 @@ theorem card_avoid_eq (t : G) : ∀ (N : ℕ) (x : G),
     simp_rw [if_congr (hcond _ _) rfl rfl]
     by_cases hx : x = t
     · simp [hx]
-    · simp only [hx, ne_eq, not_false_eq_true, true_and, if_false, Fintype.sum_bool]
+    · simp only [hx, ne_eq, not_false_eq_true, true_and, ite_false, Fintype.sum_bool]
       rw [← Finset.card_filter, ← Finset.card_filter, card_avoid_eq t N, card_avoid_eq t N]
       simp [stepVal, sub_eq_add_neg]
 
@@ -258,8 +258,9 @@ theorem prob_avoid_zmod_le {q : ℕ} [NeZero q] (m r : ℕ) (x : ZMod q) :
   calc (avoidCount (1 : ZMod q) (m * (q - 1) + r) x : ℝ)
       ≤ 2 ^ r * ((2 : ℝ) ^ (q - 1) - 1) ^ m := by rw [← hc]; exact_mod_cast h
     _ = (1 - ((2 : ℝ) ^ (q - 1))⁻¹) ^ m * 2 ^ (m * (q - 1) + r) := by
-      rw [pow_add, pow_mul, ← mul_assoc, ← mul_pow, sub_mul, inv_mul_cancel₀ h2.ne', one_mul,
-        mul_comm (2 ^ (q - 1) - 1 : ℝ)]
+      rw [pow_add, show (2 : ℝ) ^ (m * (q - 1)) = ((2 : ℝ) ^ (q - 1)) ^ m by
+        rw [← pow_mul, mul_comm], ← mul_assoc, ← mul_pow, sub_mul, inv_mul_cancel₀ h2.ne',
+        one_mul]
       ring
 
 /-! ### The walk on `ℤ`: the `N^{-1/2}` tail -/
@@ -270,28 +271,27 @@ def reflCount (N : ℕ) (x : ℤ) : ℕ :=
   ∑ j ∈ range (N + 1),
     if (N : ℤ) - (1 - x) ≤ 2 * j ∧ 2 * (j : ℤ) ≤ N + (1 - x) - 1 then N.choose j else 0
 
+/-- Pascal's rule under an arbitrary indicator: `∑_{j ≤ N+1} [P j] C(N+1, j) =
+∑_{j ≤ N} C(N, j) ([P (j+1)] + [P j])`. -/
+theorem sum_ite_choose_succ (N : ℕ) (P : ℕ → Prop) [DecidablePred P] :
+    (∑ j ∈ range (N + 1 + 1), if P j then (N + 1).choose j else 0) =
+      ∑ j ∈ range (N + 1),
+        ((if P (j + 1) then N.choose j else 0) + if P j then N.choose j else 0) := by
+  rw [Finset.sum_range_succ']
+  simp_rw [Nat.choose_succ_succ', ite_add_zero]
+  rw [Finset.sum_add_distrib, add_assoc, Finset.sum_add_distrib]
+  congr 1
+  have h := Finset.sum_range_succ' (fun j => if P j then N.choose j else 0) (N + 1)
+  rw [Finset.sum_range_succ _ (N + 1), Nat.choose_succ_self, ite_self, add_zero] at h
+  simp only [Nat.choose_zero_right] at h ⊢
+  exact h.symm
+
 /-- Pascal's rule for `reflCount`: for `x ≤ 0`, `reflCount (N + 1) x = reflCount N (x + 1) +
 reflCount N (x - 1)`. -/
 theorem reflCount_succ {N : ℕ} {x : ℤ} (hx : x ≤ 0) :
     reflCount (N + 1) x = reflCount N (x + 1) + reflCount N (x - 1) := by
-  set A : ℕ → Prop := fun j => ((N + 1 : ℕ) : ℤ) - (1 - x) ≤ 2 * j ∧
-    2 * (j : ℤ) ≤ (N + 1 : ℕ) + (1 - x) - 1 with hA
-  have hL : reflCount (N + 1) x = ∑ j ∈ range (N + 1),
-      ((if A (j + 1) then N.choose j else 0) + if A j then N.choose j else 0) := by
-    rw [reflCount, Finset.sum_range_succ']
-    simp_rw [Nat.choose_succ_succ', ite_add_zero]
-    rw [Finset.sum_add_distrib, add_assoc]
-    have h2 : (∑ j ∈ range (N + 1), if A (j + 1) then N.choose (j + 1) else 0) +
-        (if A 0 then (N + 1).choose 0 else 0) = ∑ j ∈ range (N + 1), if A j then N.choose j else 0
-        := by
-      rw [Nat.choose_zero_right, ← Nat.choose_zero_right N,
-        ← Finset.sum_range_succ' (fun j => if A j then N.choose j else 0), Finset.sum_range_succ,
-        Nat.choose_succ_self, ite_self, add_zero]
-    simp only [hA] at h2 ⊢
-    rw [h2, ← Finset.sum_add_distrib]
-  rw [hL, reflCount, reflCount, ← Finset.sum_add_distrib]
+  rw [reflCount, sum_ite_choose_succ, reflCount, reflCount, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun j _ => ?_
-  simp only [hA]
   push_cast
   split_ifs <;> omega
 

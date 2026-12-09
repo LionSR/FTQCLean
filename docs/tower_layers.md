@@ -185,7 +185,7 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   non-adaptive and cannot select an attempt. Verification with rejection for CSS codes
   (`Post/Verified.lean`): coset-ball bounds after accepted checks, by pigeonhole over `k`
   verifiers (`inCosetBall_of_accept`, `verifiedZero_inCosetBall`). One level of encoding with a
-  selection operation on top of the fragments (`Post/FrameReduction.lean`, `Post/Select.lean`):
+  selection operation on top of the fragments (`Post/Select.lean`, with `Gadgets.hframe_of_isFTPost` in `FrameReduction.lean`):
   `Gadgets.selModel` (spare attempts at every preparation, output of `G.compile C` with the faults
   of the used attempt) reduces to `pauliModel C` with rate `C(exRecBound + m * gateBound, t + 1)
   q ^ (t + 1)` (`CertificateP.levelReduces_selModel`, from `hframe_of_isFTPost`). Status: one

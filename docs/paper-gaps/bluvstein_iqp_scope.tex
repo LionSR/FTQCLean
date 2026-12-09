@@ -1,0 +1,64 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Hypercube IQP circuits on $[[8,3,2]]$ blocks: what is formalized}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{The source}
+The Methods of~\cite{B24} (paragraphs ``[[8,3,2]] circuit implementation''
+and ``Classically hard circuits with [[8,3,2]] codes'', ED Fig. \texttt{edfig:hypercube} and ED Fig.~8)
+describe degree-3 IQP circuits on $3\cdot 2^D$ logical qubits in $2^D$ blocks of
+the $[[8,3,2]]$ code placed on a $D$-dimensional hypercube, sampled in the
+$X$ basis and benchmarked by cross-entropy (XEB). The anticoncentration of the
+uniform degree-2 ensemble is Corollary
+\texttt{cor:bremner anticoncentration} of~\cite{H24}.
+
+\section{Scope restriction}
+The initial state $|+\rangle_L$ and the final $X$-basis measurement enter as
+the Hadamard layers of the path sum $\langle x|H^{\otimes N} U H^{\otimes N}|0\rangle$,
+not as physical preparation and readout circuits. The physical preparation of
+$|-_L,+_L,-_L\rangle$ from two four-qubit GHZ states is specified only by the
+circuit of the extended-data figure \texttt{edfig:hypercube} and is not formalized. Error detection is not modelled.
+
+The anticoncentration statements are proved for the uniform ensembles: the
+degree-2 part (all $Z$ and $CZ$ exponents) uniform, the cubic part fixed and
+arbitrary. The anticoncentration of the random hypercube ensemble
+(ED Fig.~8a) is numerical, and its convergence to the uniform ensemble is
+cited from Kalinowski et al.; neither is formalized. The sparse-circuit
+bounds (\texttt{lem:ac}, \texttt{cor:degree-d anticoncentration}) and the
+statistical-mechanics model of~\cite{H24} are not formalized. The relation
+between XEB and fidelity is formalized only for white noise
+(\leanid{IQP.xeb_mix_uniform}).
+
+\section{Formalized}
+\begin{itemize}
+\item The output amplitude of a gate sequence of $Z$, $CZ$, $CCZ$ and $CNOT$
+  gates between Hadamard layers is the IQP path sum of its phase polynomial
+  (\leanid{IQP.amplitude_eq_ampOf}, \texttt{FTQCLean/FT/IQPGateSequence.lean}).
+\item The physical hypercube circuit implements the logical one on the code
+  space, and the hypercube connectivity
+  (\leanid{IQP.Hypercube.physCircuit_mul_enc},
+  \leanid{IQP.Hypercube.coupled_iff_hammingDist},
+  \texttt{FTQCLean/FT/IQPHypercube.lean}).
+\item Exact second moments and anticoncentration of the uniform ensembles
+  (\leanid{IQP.avgCollisionCubic_eq}, \leanid{IQP.avgProbSq_eq},
+  \leanid{IQP.anticoncentration}, \texttt{FTQCLean/FT/IQPCubicCollision.lean}).
+\end{itemize}
+
+\begin{thebibliography}{2}
+\bibitem{B24}
+D. Bluvstein et al.
+\emph{Logical quantum processor based on reconfigurable atom arrays}.
+arXiv:2312.03982v1.
+\bibitem{H24}
+D. Hangleiter et al.
+\emph{Fault-tolerant compiling of classically hard IQP circuits on hypercubes}.
+arXiv:2404.19005v2.
+\end{thebibliography}
+\end{document}
