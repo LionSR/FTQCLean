@@ -84,7 +84,7 @@ theorem TerminalPrefix.operation_at {xs : List (Step I p)} (h : TerminalPrefix p
     simp [operation, readSteps, FactoryTerminalClock.Tick.step]
 
 /-- The terminal lift tracks every actual post-selection position. -/
-private theorem TerminalPrefix.at_surjective {xs : List (Step I p)} (h : TerminalPrefix p xs)
+theorem TerminalPrefix.at_surjective {xs : List (Step I p)} (h : TerminalPrefix p xs)
     (j : Occurrence p xs) (hj : h.prior.length ≤ j.val) :
     ∃ t, h.at p t = j := by
   have hl := congrArg List.length h.split

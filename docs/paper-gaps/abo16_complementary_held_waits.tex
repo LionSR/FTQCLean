@@ -79,8 +79,19 @@ The active paired SUM and predicate replacements use their own
 port-constrained matrix types and are reconstructed by taking and
 dropping the actual local gate index. In particular, two repeated
 predicate gates on the same ports still give different physical cuts.
-This active result only covers the two paired programs;
-it is not an exhaustive active-location theorem.
+The master active classifier now also covers the shared prefix, the
+two paired allocations, scratch birth, actual conditional swap,
+selected delay, and flag readout. The active flag matrix precedes
+the original projector; this does not assert a contract for an
+arbitrary new classical reporting rule. The input type of a
+replacement distinguishes an initialization column from a
+matrix on active ports. An active Fourier replacement of one
+selected port acts on the clean factory; a factory replacement
+is followed by the ideal Fourier. Thus there is a single physical
+location, with no second fault budget in the rotation.
+\texttt{RecoveryComplementaryActiveCoverage.dit\_complete} and the
+separate live-wait theorem cover these two fault classes on the
+same dit-target time domain.
 
 Joint faults across clocks and full mixed-state recovery and
 concatenated level reduction of Section 7.5 remain open. Nothing here

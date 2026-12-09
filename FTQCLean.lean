@@ -139,6 +139,7 @@ import FTQCLean.FT.AharonovBenOr.RecoveryTargetFourierWait
 import FTQCLean.FT.AharonovBenOr.RecoveryTargetHeldFourier
 import FTQCLean.FT.AharonovBenOr.RecoveryComplementaryWaitCoverage
 import FTQCLean.FT.AharonovBenOr.RecoveryComplementaryProgramActive
+import FTQCLean.FT.AharonovBenOr.RecoveryComplementaryActiveCoverage
 import FTQCLean.FT.AharonovBenOr.RecoveryTargetVerification
 import FTQCLean.FT.AharonovBenOr.FifthAcceptance
 import FTQCLean.FT.AharonovBenOr.PrivateReports

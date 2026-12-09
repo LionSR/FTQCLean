@@ -161,6 +161,17 @@ theorem occurrenceWithFinalArithmetic_final_exists (α : W) (ha : Function.Injec
     rw [← hn]
     exact Fin.ext rfl
 
+/-- Recompiling the later arithmetic keeps the actual allocator operation. -/
+theorem occurrenceWithFinalArithmetic_operation (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (newArithmetic : List (Step I p))
+    (t : Tick p I) :
+    operation p (occurrenceWithFinalArithmetic p α ha h₀ e newArithmetic t) =
+      operation p (occurrence p α ha h₀ e t) := by
+  unfold nativeSchedule
+  rcases t with (j | j) | (j | j) <;>
+    rw [occurrenceWithFinalArithmetic, occurrence, Slice.operation_at, Slice.operation_at]
+  all_goals rfl
+
 /-- Both the immediately preceding initializer and the live inventory
 are identical at the original tick, regardless of the new suffix. -/
 theorem occurrenceWithFinalArithmetic_wait_iff (α : W) (ha : Function.Injective α)
@@ -168,12 +179,6 @@ theorem occurrenceWithFinalArithmetic_wait_iff (α : W) (ha : Function.Injective
     (t : Tick p I) (w : Wire p I) :
     IsWait p (occurrenceWithFinalArithmetic p α ha h₀ e newArithmetic t) w ↔
       IsWait p (occurrence p α ha h₀ e t) w := by
-  have hop : operation p (occurrenceWithFinalArithmetic p α ha h₀ e newArithmetic t) =
-      operation p (occurrence p α ha h₀ e t) := by
-    unfold nativeSchedule
-    rcases t with (j | j) | (j | j) <;>
-      rw [occurrenceWithFinalArithmetic, occurrence, Slice.operation_at, Slice.operation_at]
-    all_goals rfl
   have hthrough : through p (occurrenceWithFinalArithmetic p α ha h₀ e newArithmetic t) =
       through p (occurrence p α ha h₀ e t) := by
     unfold nativeSchedule
@@ -181,7 +186,7 @@ theorem occurrenceWithFinalArithmetic_wait_iff (α : W) (ha : Function.Injective
       rw [occurrenceWithFinalArithmetic, occurrence, Slice.through_at, Slice.through_at]
     all_goals rfl
   unfold IsWait
-  rw [hop, hthrough]
+  rw [occurrenceWithFinalArithmetic_operation, hthrough]
 
 end
 
