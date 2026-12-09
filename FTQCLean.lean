@@ -485,6 +485,7 @@ import FTQCLean.FT.ConcatenatedBellDistillation
 import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.ConstantOverheadCircuit
 import FTQCLean.FT.ConstantOverheadConditions
+import FTQCLean.FT.ConstantOverheadMemory
 import FTQCLean.FT.Counting.AlphaPercolation
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.CyclePeierls

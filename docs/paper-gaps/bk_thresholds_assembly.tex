@@ -72,6 +72,17 @@ library followed by the rotation $R_{\pi/4}$, not the source's choice of logical
 frame $\hat Z = -\sigma^{z\otimes 15}$; the two differ by a fixed logical
 Clifford. Items 1 and 3 are unchanged.
 
+\paragraph{Update (composed recursion).}
+Item 1 is now addressed at the level of maps. The $r$-level protocol is the
+linear map on $\rho^{\otimes k^r}$ obtained by applying the unnormalized round
+map to the tensor product of $k$ outputs of the previous level ($k = 5$ for the
+$T$-type round, $k = 15$ for the $H$-type round, which twirls each input and
+applies the post-selected fifteen-qubit Kraus map). Its output on
+$\rho^{\otimes k^r}$ is the product of the acceptance probabilities of all
+rounds times the normalized iterate of the recursion; every level accepts with
+positive probability, and below the thresholds the normalized output converges
+to the magic state. Item 3 is unchanged.
+
 \paragraph{Elimination plan.}
 (i) Define the $r$-level protocol as a Clifford circuit with post-selection on
 $5^r$ (respectively $15^r$) inputs and prove that its normalized output equals

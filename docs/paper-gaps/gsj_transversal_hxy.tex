@@ -228,11 +228,20 @@ faults $X_q$ and $X_qZ_q$ at the first step, each covered by
 \leanid{GHZDoubleCheckT.tCheck_single_fault}. A fault after $T$ acts on the
 output as a Pauli operator.
 
-Still missing for the single-fault statement of the $T$ circuit: the code
-space after a fault in the third case is described only through $Q$, not as a
-statement on the code; the postselection statistics; and the identification of
-the branch operator with a fault at step $0$ with the faulted Kraus operator of
-the circuit semantics.
+For a doubly even set $c$ of data qubits, $\bar H_{XY}$ preserves the joint
+fixed space of $Z(c)$ and $X(c)$ (\leanid{GHZDoubleCheckT.hbarXY_mulVec_mem});
+hence the branch output of a code state is a code state
+(\leanid{GHZDoubleCheckT.isGridCodeState_tBranch}), and the branch is accepted
+with probability $\tfrac12(\langle v,v\rangle \pm \langle v,\bar H_{XY}v\rangle)$
+(\leanid{GHZDoubleCheckT.norm_sq_tBranch_mulVec}). In the third case the
+faulted output is fixed by every face $Z(f)$ and is an eigenvector of every
+face $X(f)$ with eigenvalue $(-1)^{\langle P_z, f\rangle}$
+(\leanid{GHZDoubleCheckT.tCheck_mulVec_faces}).
+
+Still missing for the single-fault statement of the $T$ circuit: the combination
+of faults at the $T$ layers with core faults into one statement, and the
+identification of the branch operator with a fault at step $0$ with the faulted
+Kraus operator of the circuit semantics.
 
 The injection
 and growth stages of cultivation are excluded or open in the coverage file.

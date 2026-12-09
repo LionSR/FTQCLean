@@ -119,7 +119,9 @@ theorem hxyPhase_add (hu : conj ω * ω = 1) (hω : ω ^ 4 = -1) {c : Q → F2}
     intro a b
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-      simp [hconj, show (1 : F2) + 1 = 0 by decide, show (1 : F2).val = 1 from rfl] <;>
+      simp only [hconj, show (1 : F2) + 1 = 0 by decide, show (1 : F2).val = 1 from rfl,
+        zero_add, add_zero, one_ne_zero, ↓reduceIte, ZMod.val_zero, pow_zero, pow_one, mul_one,
+        mul_neg, neg_mul, neg_neg] <;>
       first
       | ring1
       | linear_combination ω * hω
