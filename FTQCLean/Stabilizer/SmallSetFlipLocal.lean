@@ -376,6 +376,95 @@ theorem le_sub_hammingNorm_flipSyn (s : R × N → F2) {LC XC YC : Finset R} {LV
       · exact hG' (mem_union_left _ (mem_product.2 ⟨h2.2, h⟩))
     · exact absurd rfl ht
 
+/-- **The local step** (LTZ, arXiv:1504.00822, Lemma 5 and its proof in Appendix B). Let the
+syndrome `s` on the grid `L_C × L_V` of a generator be the sum `u i + w j` of the errors on the
+two lines through each cell of the good subgrid `G_C × G_V`, with fewer than a third of the
+lines bad (`3 |L \ G| < |L|`), at least one good line in error, and at most half of the generator
+in error on its good lines. Then some nonempty set of lines `B ⊆ L_C`, `A ⊆ L_V` decreases the
+syndrome weight by at least a third of `|B| + |A|`. -/
+theorem exists_local_flip (s : R × N → F2) {LC GC : Finset R} {LV GV : Finset N}
+    (hGC : GC ⊆ LC) (hGV : GV ⊆ LV) (u : R → F2) (w : N → F2)
+    (hs : ∀ i ∈ GC, ∀ j ∈ GV, s (i, j) = u i + w j)
+    (hχC : 3 * (LC \ GC).card < LC.card) (hχV : 3 * (LV \ GV).card < LV.card)
+    (hne : 0 < (GC.filter (u · ≠ 0)).card + (GV.filter (w · ≠ 0)).card)
+    (hred : 2 * ((GC.filter (u · ≠ 0)).card + (GV.filter (w · ≠ 0)).card) ≤
+      LC.card + LV.card) :
+    ∃ B ⊆ LC, ∃ A ⊆ LV, 0 < B.card + A.card ∧
+      B.card + A.card + 3 * hammingNorm (s + flipSyn LC LV B A) ≤ 3 * hammingNorm s := by
+  set XC := GC.filter (u · ≠ 0)
+  set YC := GC.filter (fun i ↦ ¬ u i ≠ 0)
+  set XV := GV.filter (w · ≠ 0)
+  set YV := GV.filter (fun j ↦ ¬ w j ≠ 0)
+  have hXC : XC ⊆ LC := (filter_subset _ _).trans hGC
+  have hYC : YC ⊆ LC := (filter_subset _ _).trans hGC
+  have hXV : XV ⊆ LV := (filter_subset _ _).trans hGV
+  have hYV : YV ⊆ LV := (filter_subset _ _).trans hGV
+  have hdC : Disjoint XC YC := disjoint_filter_filter_not _ _ _
+  have hdV : Disjoint XV YV := disjoint_filter_filter_not _ _ _
+  have hUC : XC ∪ YC = GC := filter_union_filter_not_eq _
+  have hUV : XV ∪ YV = GV := filter_union_filter_not_eq _
+  have hcC : XC.card + YC.card = GC.card := card_filter_add_card_filter_not _
+  have hcV : XV.card + YV.card = GV.card := card_filter_add_card_filter_not _
+  have hLC := card_sdiff_add_card_eq_card hGC
+  have hLV := card_sdiff_add_card_eq_card hGV
+  have one_of {a : F2} (h : a ≠ 0) : a = 1 := F2.eq_one_of_ne_zero h
+  have zero_of {a : F2} (h : ¬ a ≠ 0) : a = 0 := not_not.1 h
+  -- the syndrome is `1` on the gain cells of both flips
+  have g₁ : ∀ i ∈ XC, ∀ j ∈ YV, s (i, j) ≠ 0 := by
+    intro i hi j hj
+    obtain ⟨hiG, hiu⟩ := mem_filter.1 hi
+    obtain ⟨hjG, hjw⟩ := mem_filter.1 hj
+    rw [hs i hiG j hjG, one_of hiu, zero_of hjw]
+    decide
+  have g₂ : ∀ i ∈ YC, ∀ j ∈ XV, s (i, j) ≠ 0 := by
+    intro i hi j hj
+    obtain ⟨hiG, hiu⟩ := mem_filter.1 hi
+    obtain ⟨hjG, hjw⟩ := mem_filter.1 hj
+    rw [hs i hiG j hjG, zero_of hiu, one_of hjw]
+    decide
+  have d₁ := le_sub_hammingNorm_flipSyn s hXC hXV hYC hYV hdC hdV g₁ g₂
+  have d₂ := le_sub_hammingNorm_flipSyn s hYC hYV hXC hXV hdC.symm hdV.symm
+    (fun i hi j hj ↦ g₂ i hi j hj) (fun i hi j hj ↦ g₁ i hi j hj)
+  rw [hUC, hUV] at d₁
+  rw [union_comm YC, union_comm YV, hUC, hUV] at d₂
+  push_cast at d₁ d₂
+  have harith := ltz_arith XV.card YV.card (LV \ GV).card XC.card YC.card (LC \ GC).card
+    (by positivity) (by positivity) (by positivity) (by positivity) (by positivity)
+    (by positivity) (by omega) (by omega) (by omega)
+  rcases harith with h | h | h
+  · refine ⟨XC, hXC, XV, hXV, hne, ?_⟩
+    have : ((XC.card + XV.card + 3 * hammingNorm (s + flipSyn LC LV XC XV) : ℕ) : ℤ) ≤
+        ((3 * hammingNorm s : ℕ) : ℤ) := by
+      push_cast
+      linarith
+    exact_mod_cast this
+  · refine ⟨YC, hYC, YV, hYV, by omega, ?_⟩
+    have : ((YC.card + YV.card + 3 * hammingNorm (s + flipSyn LC LV YC YV) : ℕ) : ℤ) ≤
+        ((3 * hammingNorm s : ℕ) : ℤ) := by
+      push_cast
+      linarith [h.2]
+    exact_mod_cast this
+  · refine ⟨LC \ YC, sdiff_subset, LV \ YV, sdiff_subset, ?_, ?_⟩
+    · have := card_le_card (show XC ⊆ LC \ YC from
+        fun i hi ↦ mem_sdiff.2 ⟨hXC hi, disjoint_left.1 hdC hi⟩)
+      have := card_le_card (show XV ⊆ LV \ YV from
+        fun j hj ↦ mem_sdiff.2 ⟨hXV hj, disjoint_left.1 hdV hj⟩)
+      omega
+    · rw [flipSyn_sdiff hYC hYV]
+      have h1 := card_sdiff_add_card_eq_card hYC
+      have h2 := card_sdiff_add_card_eq_card hYV
+      have : (((LC \ YC).card + (LV \ YV).card +
+          3 * hammingNorm (s + flipSyn LC LV YC YV) : ℕ) : ℤ) ≤ ((3 * hammingNorm s : ℕ) : ℤ) := by
+        push_cast
+        have h1' : ((LC \ YC).card : ℤ) + YC.card = LC.card := by exact_mod_cast h1
+        have h2' : ((LV \ YV).card : ℤ) + YV.card = LV.card := by exact_mod_cast h2
+        have hLC' : ((LC \ GC).card : ℤ) + GC.card = LC.card := by exact_mod_cast hLC
+        have hLV' : ((LV \ GV).card : ℤ) + GV.card = LV.card := by exact_mod_cast hLV
+        have hcC' : (XC.card : ℤ) + YC.card = GC.card := by exact_mod_cast hcC
+        have hcV' : (XV.card : ℤ) + YV.card = GV.card := by exact_mod_cast hcV
+        linarith
+      exact_mod_cast this
+
 end Grid
 
 end SmallSetFlip
