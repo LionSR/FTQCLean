@@ -51,12 +51,12 @@ composes it with the memory stages (link 6 of the chain in `docs/coverage/consta
 * `CircuitMemory.IsSSFSector.gate_memory_stages`: a gate stage followed by `N` memory stages,
   with no hypothesis between them: failure at most the two initial failure probabilities plus
   `(N T + 1)` Peierls bounds, final region of rate `memResRate D k`.
-* `CircuitMemory.GateChain`, `CircuitMemory.IsSSFSector.gateChain_fails_le`: a sequence of
-  stages, each `T` rounds of extraction and small-set-flip, every stage of a set `gate` followed by
-  a teleported gate with its own ancillas, every stage starting from the output of the previous
-  one. The probability that some stage fails is at most the initial failure probability plus
-  `N T` Peierls bounds plus, for every gate stage, the ancilla failure probability and one
-  Peierls bound.
+* In `FT/ConstantOverheadGateChain.lean`, `CircuitMemory.GateChain` and
+  `CircuitMemory.IsSSFSector.gateChain_fails_le`: a sequence of stages, each `T` rounds of
+  extraction and small-set-flip, every stage of a set `gate` followed by a teleported gate with
+  its own ancillas, every stage starting from the output of the previous one. The probability
+  that some stage fails is at most the initial failure probability plus `N T` Peierls bounds
+  plus, for every gate stage, the ancilla failure probability and one Peierls bound.
 
 **Scope restriction (FGL single-shot, constants and radius; supplied ancilla blocks):** the
 memory and decoding rates are those of `SmallSetFlip.residual_rounds_isLocalStochastic` (BE-17 in
