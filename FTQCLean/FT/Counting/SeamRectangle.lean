@@ -543,6 +543,14 @@ theorem isSeamPatchMemory {m T : ℕ} (hT : T ≤ m + 1) {R : Finset Loc} {E : �
   ⟨2 * m + 2, m + 1, T, cutRow m, cutRow m, by omega, by ring_nf; omega, hT,
     fun _ h => h.ge, fun _ h => h.ge, emb, dec, loc, hR, hloc, hsyn, hmin, hE⟩
 
+/-- **The merge's boundary and that of the merge followed by its split differ only in the last
+layer** (DKLP §6.1; Horsman et al. §4): away from it both are the rough sides and the seam row of
+the first layer. -/
+theorem seamBd_iff_cut {m T : ℕ} (x : RectSpacetime.Vtx (2 * m + 2) (m + 1) (T + 1))
+    (hx : x.1 ≠ Fin.last (T + 1)) :
+    seamBd m T x ↔ RectSpacetime.bdT (cutRow m) (cutRow m) x := by
+  simp only [seamBd, RectSpacetime.bdT, cutRow, hx, false_and, or_false]
+
 /-- **A minimum-weight decoder of the merged patch exists** (DKLP §5.2), for the boundary of the
 merge followed by its split. -/
 theorem exists_minDec_cut (m T : ℕ) :
