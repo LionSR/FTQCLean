@@ -249,10 +249,13 @@ import FTQCLean.Codes.Relations.GroupAlgebra
 import FTQCLean.Codes.Relations.Hamming
 import FTQCLean.Codes.Relations.Hypercube
 import FTQCLean.Codes.Relations.Perfect
+import FTQCLean.Codes.Zoo.ClassicalSmall
 import FTQCLean.Codes.Zoo.Distance5
 import FTQCLean.Codes.Zoo.Iceberg
 import FTQCLean.Codes.Zoo.PackedCSS
+import FTQCLean.Codes.Zoo.PackedClassical
 import FTQCLean.Codes.Zoo.PackedStabilizer
+import FTQCLean.Codes.Zoo.QuantumGolay
 import FTQCLean.Codes.Zoo.Small14to22
 import FTQCLean.Codes.Zoo.Small4to8
 import FTQCLean.Codes.Zoo.Small9to12

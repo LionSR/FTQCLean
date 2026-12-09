@@ -279,46 +279,47 @@ theorem card_phantomQRM : Fintype.card (Fin (a + c) → ZMod 2) = 2 ^ (a + c) :=
 /-- **The CSS logical basis of the phantom qRM code** (arXiv:2601.20927, Thm. `thm:phantom_qRM`
 and App. `app:qrm/construction`): `X̄_j = x_1 ⋯ x_{l-1} x_{l+j}` and `Z̄_j` its negated
 complement `∏_{k ≠ j} (1 + x_{l+k})`. -/
-def phantomQRMBasis : LogicalBasis (phantomQRMCode a c) (Fin c) where
-  x j := reedMullerMonomial (qrmRetained a c j)
-  z j := negMonomial (qrmComplement a c j)
-  hx j := by
-    rw [dual_C_Z_phantomQRMCode]
-    exact Submodule.mem_sup_right (Submodule.subset_span ⟨j, rfl⟩)
-  hz j := LinearCode.mem_dual.2 fun f hf => by
-    rw [dotProduct_comm]
-    change f ∈ Submodule.span _ _ at hf
-    induction hf using Submodule.span_induction with
-    | mem f hf =>
-      obtain ⟨S, hS, rfl⟩ := hf
-      rw [negMonomial_dotProduct, ite_eq_right]
-      intro h
-      have hQ : qrmComplement a c j = Sᶜ := by
-        ext i
-        simp [h i]
-      have := card_qrmComplement (a := a) j
-      rw [hQ, card_compl, Fintype.card_fin] at this
-      have hS' : #S ≤ a := hS
-      have hj : 0 < c := Fin.pos j
-      omega
-    | zero => simp
-    | add f g _ _ hf hg => rw [dotProduct_add, hf, hg, add_zero]
-    | smul r f _ hf => rw [dotProduct_smul, hf, smul_zero]
-  hpair l j := by
-    rw [negMonomial_dotProduct]
-    by_cases hlj : l = j
-    · subst hlj
-      rw [ite_eq_left, ite_eq_left rfl]
-      intro i
-      refine Fin.addCases (fun p => ?_) (fun k => ?_) i
-      · simp [castAdd_notMem_qrmComplement, mem_qrmRetained_castAdd]
-      · rw [mem_qrmComplement_natAdd, mem_qrmRetained_natAdd]
-    · rw [ite_eq_right, ite_eq_right hlj]
-      intro h
-      have := h (Fin.natAdd a j)
-      rw [mem_qrmComplement_natAdd, mem_qrmRetained_natAdd] at this
-      exact this.1 (Ne.symm hlj) rfl
-  hcard := by rw [Fintype.card_fin, numLogical_phantomQRMCode]
+def phantomQRMBasis : LogicalBasis (phantomQRMCode a c) (Fin c) :=
+  .ofPairing
+    (fun j => reedMullerMonomial (qrmRetained a c j))
+    (fun j => negMonomial (qrmComplement a c j))
+    (fun j => by
+      rw [dual_C_Z_phantomQRMCode]
+      exact Submodule.mem_sup_right (Submodule.subset_span ⟨j, rfl⟩))
+    (fun j => LinearCode.mem_dual.2 fun f hf => by
+      rw [dotProduct_comm]
+      change f ∈ Submodule.span _ _ at hf
+      induction hf using Submodule.span_induction with
+      | mem f hf =>
+        obtain ⟨S, hS, rfl⟩ := hf
+        rw [negMonomial_dotProduct, ite_eq_right]
+        intro h
+        have hQ : qrmComplement a c j = Sᶜ := by
+          ext i
+          simp [h i]
+        have := card_qrmComplement (a := a) j
+        rw [hQ, card_compl, Fintype.card_fin] at this
+        have hS' : #S ≤ a := hS
+        have hj : 0 < c := Fin.pos j
+        omega
+      | zero => simp
+      | add f g _ _ hf hg => rw [dotProduct_add, hf, hg, add_zero]
+      | smul r f _ hf => rw [dotProduct_smul, hf, smul_zero])
+    (fun l j => by
+      rw [negMonomial_dotProduct]
+      by_cases hlj : l = j
+      · subst hlj
+        rw [ite_eq_left, ite_eq_left rfl]
+        intro i
+        refine Fin.addCases (fun p => ?_) (fun k => ?_) i
+        · simp [castAdd_notMem_qrmComplement, mem_qrmRetained_castAdd]
+        · rw [mem_qrmComplement_natAdd, mem_qrmRetained_natAdd]
+      · rw [ite_eq_right, ite_eq_right hlj]
+        intro h
+        have := h (Fin.natAdd a j)
+        rw [mem_qrmComplement_natAdd, mem_qrmRetained_natAdd] at this
+        exact this.1 (Ne.symm hlj) rfl)
+    (by rw [Fintype.card_fin, numLogical_phantomQRMCode])
 
 /-! ### The linear group on the free variables -/
 
@@ -414,13 +415,13 @@ theorem isPermAut_phantomQRM (M : Matrix (Fin c) (Fin c) (ZMod 2)) (hM : M.det �
 Thm. `thm:phantom_qRM`: "the action of this subgroup on the `X`-type logical monomials
 corresponds one-to-one to the set of possible permutation `CNOT` circuits"). -/
 theorem permXMatrix_phantomQRMBasis (M : Matrix (Fin c) (Fin c) (ZMod 2)) (hM : M.det ≠ 0) :
-    permXMatrix (phantomQRMBasis a c).x (phantomQRMBasis a c).z (qrmPerm M hM) = M := by
+    permXMatrix (phantomQRMBasis a c).lx (phantomQRMBasis a c).lz (qrmPerm M hM) = M := by
   ext i j
   change negMonomial (qrmComplement a c j) ⬝ᵥ
     (fun v => reedMullerMonomial (qrmRetained a c i) (qrmBlock M *ᵥ v)) = M i j
   rw [reedMullerMonomial_qrmRetained_comp, dotProduct_sum]
   simp_rw [dotProduct_smul]
-  have hp := (phantomQRMBasis a c).hpair j
+  have hp := (phantomQRMBasis a c).lz_dotProduct_lx j
   change ∀ k, negMonomial (qrmComplement a c j) ⬝ᵥ reedMullerMonomial (qrmRetained a c k) = _
     at hp
   simp [hp]
@@ -455,7 +456,7 @@ theorem xDistance_phantomQRMCode (s : ℕ) :
     (phantomQRMCode a (s + 1)).xDistance = ((2 ^ s : ℕ) : ℕ∞) := by
   refine le_antisymm ?_ ?_
   · have hmem : reedMullerMonomial (qrmRetained a (s + 1) 0) ∈
-        (phantomQRMCode a (s + 1)).C_Z.dual := (phantomQRMBasis a (s + 1)).hx 0
+        (phantomQRMCode a (s + 1)).C_Z.dual := (phantomQRMBasis a (s + 1)).lx_mem 0
     have hnot : reedMullerMonomial (qrmRetained a (s + 1) 0) ∉ (phantomQRMCode a (s + 1)).C_X :=
       reedMullerMonomial_notMem_reedMuller (by rw [card_qrmRetained]; omega)
     have := iInf_le (fun x : {x : (Fin (a + (s + 1)) → ZMod 2) → F2 //
@@ -484,13 +485,13 @@ theorem zDistance_phantomQRMCode (s : ℕ) :
     (phantomQRMCode a (s + 1)).zDistance = ((2 ^ (a + 1) : ℕ) : ℕ∞) := by
   refine le_antisymm ?_ ?_
   · have hmem : negMonomial (qrmComplement a (s + 1) 0) ∈
-        (phantomQRMCode a (s + 1)).C_X.dual := (phantomQRMBasis a (s + 1)).hz 0
+        (phantomQRMCode a (s + 1)).C_X.dual := (phantomQRMBasis a (s + 1)).lz_mem 0
     have hnot : negMonomial (qrmComplement a (s + 1) 0) ∉ (phantomQRMCode a (s + 1)).C_Z := by
       intro h
-      have h2 := (phantomQRMBasis a (s + 1)).hpair 0 0
+      have h2 := (phantomQRMBasis a (s + 1)).lz_dotProduct_lx 0 0
       change negMonomial (qrmComplement a (s + 1) 0) ⬝ᵥ _ = _ at h2
       rw [ite_eq_left rfl] at h2
-      have := LinearCode.mem_dual.1 ((phantomQRMBasis a (s + 1)).hx 0) _ h
+      have := LinearCode.mem_dual.1 ((phantomQRMBasis a (s + 1)).lx_mem 0) _ h
       change negMonomial (qrmComplement a (s + 1) 0) ⬝ᵥ _ = 0 at this
       rw [h2] at this
       exact one_ne_zero this

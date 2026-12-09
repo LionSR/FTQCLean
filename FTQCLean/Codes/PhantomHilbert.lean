@@ -24,7 +24,7 @@ qubits sends the computational basis state `|f⟩` to `|f ∘ σ⟩`; its Heisen
 * `CSSCode.permQubits_mulVec_cosetState`: `P_σ` maps the coset state of `u` to the coset state of
   `u ∘ σ`, for every permutation automorphism `σ`.
 * `CSSCode.LogicalBasis.permQubits_mul_encoder`: **a permutation automorphism acts on the encoded
-  states by its binary logical action**: `P_σ · E = E · L(A)`, where `A = permXMatrix B.x B.z σ`
+  states by its binary logical action**: `P_σ · E = E · L(A)`, where `A = permXMatrix B.lx B.lz σ`
   and `L(A)` is the logical permutation `|a⟩ ↦ |a ᵥ* A⟩`. No logical Pauli correction occurs: a
   qubit permutation fixes `|0…0⟩` and therefore acts on the coset states without phases.
 * `CSSCode.LogicalBasis.permQubits_mul_encoder_eq_cnot`: if the binary action is the transvection
@@ -86,36 +86,39 @@ variable {C : CSSCode ι} {lam : Type*} [Fintype lam] [DecidableEq lam] (B : Log
 /-- The `X`-type word `∑_j a_j x_j` of the logical computational basis state `|a⟩`
 (arXiv:2601.20927, App. `app:basics/phantom_css`; Gottesman, eq. (5.4)). -/
 def word (a : lam → F2) : ι → F2 :=
-  ∑ j, a j • B.x j
+  ∑ j, a j • B.lx j
 
-omit [DecidableEq ι] in
+omit [DecidableEq ι] [DecidableEq lam] in
 /-- The words of a logical basis lie in `C_Z^⊥`. -/
 theorem word_mem (a : lam → F2) : B.word a ∈ C.C_Z.dual :=
-  Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (B.hx j)
+  Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (B.lx_mem j)
 
-omit [DecidableEq ι] in
+omit [DecidableEq ι] [DecidableEq lam] in
 /-- The `Z` logicals read off the coefficients of a word: `z_l ⬝ (∑_j a_j x_j) = a_l`. -/
-theorem dotProduct_word (l : lam) (a : lam → F2) : B.z l ⬝ᵥ B.word a = a l := by
-  simp [word, dotProduct_sum, dotProduct_smul, B.hpair]
+theorem dotProduct_word (l : lam) (a : lam → F2) : B.lz l ⬝ᵥ B.word a = a l := by
+  classical
+  simp [word, dotProduct_sum, dotProduct_smul, B.lz_dotProduct_lx]
 
 /-- The encoder of the CSS logical basis `B` (Gottesman, eq. (5.4)): column `a` is the
 unnormalized coset state `|∑_j a_j x_j + C_X⟩`, the encoded computational basis state `|a⟩`. -/
 noncomputable def encoder : Matrix (ι → F2) (lam → F2) ℂ :=
   Matrix.of fun f a => C.cosetState (B.word a) f
 
+omit [DecidableEq lam] in
 /-- Every column of the encoder lies in the code space. -/
 theorem encoder_col_mem_codeSpace (a : lam → F2) :
     (fun f => B.encoder f a) ∈ C.toStabCode.codeSpace :=
   cosetState_mem_codeSpace (B.word_mem a)
 
+omit [DecidableEq lam] in
 /-- Distinct columns of the encoder are orthogonal: distinct logical basis states lie in distinct
 cosets of `C_X`. -/
 theorem star_encoder_col_dotProduct_eq_zero {a a' : lam → F2} (h : a ≠ a') :
     star (fun f => B.encoder f a) ⬝ᵥ (fun f => B.encoder f a') = 0 := by
   refine star_cosetState_dotProduct_eq_zero fun hmem => h (funext fun l => ?_)
-  have h0 : B.z l ⬝ᵥ (B.word a - B.word a') = 0 := by
+  have h0 : B.lz l ⬝ᵥ (B.word a - B.word a') = 0 := by
     rw [dotProduct_comm]
-    exact LinearCode.mem_dual.1 (B.hz l) _ hmem
+    exact LinearCode.mem_dual.1 (B.lz_mem l) _ hmem
   rw [dotProduct_sub, B.dotProduct_word, B.dotProduct_word] at h0
   exact sub_eq_zero.1 h0
 
@@ -126,27 +129,29 @@ theorem star_encoder_col_dotProduct_eq_zero {a a' : lam → F2} (h : a ≠ a') :
 def logicalPerm (A : Matrix lam lam F2) : Matrix (lam → F2) (lam → F2) ℂ :=
   Matrix.of fun a' a => if a' = a ᵥ* A then 1 else 0
 
-omit [DecidableEq ι] in
+omit [DecidableEq ι] [DecidableEq lam] in
 /-- **The word of `|a⟩` transported by `σ` is the word of `|a ᵥ* A(σ)⟩`** modulo
 `X`-stabilizers (arXiv:2601.20927, Prop. `prop:only_cnot_circuits_css_logical_basis`). -/
 theorem word_comp_sub_mem {σ : Equiv.Perm ι} (hσ : C.IsPermAut σ) (a : lam → F2) :
-    B.word a ∘ σ - B.word (a ᵥ* permXMatrix B.x B.z σ) ∈ C.C_X := by
-  refine C.mem_C_X_of_pairing B.x B.z B.hx B.hz B.hpair B.hcard
+    B.word a ∘ σ - B.word (a ᵥ* permXMatrix B.lx B.lz σ) ∈ C.C_X := by
+  classical
+  refine C.mem_C_X_of_pairing B.lx B.lz B.lx_mem B.lz_mem B.lz_dotProduct_lx B.card_eq
     (Submodule.sub_mem _ (comp_mem_dual hσ.2 (B.word_mem a)) (B.word_mem _)) fun l => ?_
   rw [dotProduct_sub, B.dotProduct_word, sub_eq_zero]
-  have hcomp : B.word a ∘ σ = ∑ j, a j • (B.x j ∘ σ) := by
+  have hcomp : B.word a ∘ σ = ∑ j, a j • (B.lx j ∘ σ) := by
     funext i
     simp [word, Finset.sum_apply]
   rw [hcomp, dotProduct_sum]
   simp only [dotProduct_smul, smul_eq_mul, vecMul]
   rfl
 
+omit [DecidableEq lam] in
 /-- **A permutation automorphism acts on the encoded basis states by its binary logical action**
 (arXiv:2601.20927, Prop. `prop:phantom_gateset_symplectic_css`, Hilbert-space form): the
 permutation sends `|a⟩` to `|a ᵥ* A(σ)⟩`. -/
 theorem permQubits_mulVec_encoder_col {σ : Equiv.Perm ι} (hσ : C.IsPermAut σ) (a : lam → F2) :
     permQubits σ *ᵥ (fun f => B.encoder f a) =
-      fun f => B.encoder f (a ᵥ* permXMatrix B.x B.z σ) := by
+      fun f => B.encoder f (a ᵥ* permXMatrix B.lx B.lz σ) := by
   change permQubits σ *ᵥ C.cosetState (B.word a) = C.cosetState (B.word _)
   rw [permQubits_mulVec_cosetState C hσ]
   exact cosetState_eq_of_sub_mem (B.word_comp_sub_mem hσ a)
@@ -154,9 +159,9 @@ theorem permQubits_mulVec_encoder_col {σ : Equiv.Perm ι} (hσ : C.IsPermAut σ
 /-- **Permutation automorphisms implement their logical action on the Hilbert space**
 (arXiv:2601.20927, Def. `def:phantom_code` and Prop. `prop:phantom_gateset_symplectic_css`, for
 every CSS code and every complete CSS logical basis): `P_σ · E = E · L(A(σ))`, with
-`A(σ) = permXMatrix B.x B.z σ`. -/
+`A(σ) = permXMatrix B.lx B.lz σ`. -/
 theorem permQubits_mul_encoder {σ : Equiv.Perm ι} (hσ : C.IsPermAut σ) :
-    permQubits σ * B.encoder = B.encoder * logicalPerm (permXMatrix B.x B.z σ) := by
+    permQubits σ * B.encoder = B.encoder * logicalPerm (permXMatrix B.lx B.lz σ) := by
   ext f a
   have := congrFun (B.permQubits_mulVec_encoder_col hσ a) f
   simp only [mulVec, dotProduct] at this
@@ -183,7 +188,7 @@ theorem logicalPerm_transvection {a b : lam} (hab : a ≠ b) :
 states** (arXiv:2601.20927, Def. `def:phantom_code`): if `A(σ) = 1 + E_ab` then
 `P_σ · E = E · CNOT_ab`. -/
 theorem permQubits_mul_encoder_eq_cnot {σ : Equiv.Perm ι} (hσ : C.IsPermAut σ) {a b : lam}
-    (hab : a ≠ b) (h : permXMatrix B.x B.z σ = transvection a b 1) :
+    (hab : a ≠ b) (h : permXMatrix B.lx B.lz σ = transvection a b 1) :
     permQubits σ * B.encoder = B.encoder * Clifford.cnot a b := by
   rw [B.permQubits_mul_encoder hσ, h, logicalPerm_transvection hab]
 

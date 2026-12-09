@@ -1,0 +1,848 @@
+# Links between FTQCLean code definitions and small-code entries of the Error Correction Zoo
+# (https://errorcorrectionzoo.org), added by the small-code pass of issue #189. Same record shape
+# as docs/eczoo_links.yml, whose header documents the fields; records here are not yet merged
+# into that file.
+#
+# Only Zoo `code_id`s, parameters and generator matrices or stabilizer generators are used; no Zoo
+# text is copied (the Zoo text is CC BY-SA). Every `params` value below agrees with the
+# parameters in the name of the Zoo entry (crosscheck).
+
+links:
+
+- group: Small quantum codes
+  code_id: css_4_1_2
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.LNCY412.code, Zoo.LNCY412.numLogical_code, Zoo.LNCY412.distance_code,
+         Zoo.LNCY412.xDistance_code, Zoo.LNCY412.zDistance_code, Zoo.LNCY412.isCSS_code,
+         Zoo.LNCY412.not_isDegenerate]
+  proved:
+    - what: "parameters [[4,1,2]]"
+      by: [Zoo.LNCY412.numLogical_code, Zoo.LNCY412.distance_code]
+    - what: "CSS, d_X = 2, d_Z = 2"
+      by: [Zoo.LNCY412.isCSS_code, Zoo.LNCY412.xDistance_code, Zoo.LNCY412.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.LNCY412.not_isDegenerate]
+  params: "[[4,1,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[4,1,2]]; Lean [[4,1,2]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_4_1_2
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.TwistDefect412.code, Zoo.TwistDefect412.numLogical_code,
+         Zoo.TwistDefect412.distance_code, Zoo.TwistDefect412.not_isCSS,
+         Zoo.TwistDefect412.not_isDegenerate]
+  proved:
+    - what: "parameters [[4,1,2]]"
+      by: [Zoo.TwistDefect412.numLogical_code, Zoo.TwistDefect412.distance_code]
+    - what: "not CSS"
+      by: [Zoo.TwistDefect412.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.TwistDefect412.not_isDegenerate]
+  params: "[[4,1,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[4,1,2]]; Lean [[4,1,2]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_5_1_2
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.RotatedSurface512.code, Zoo.RotatedSurface512.numLogical_code,
+         Zoo.RotatedSurface512.distance_code, Zoo.RotatedSurface512.xDistance_code,
+         Zoo.RotatedSurface512.zDistance_code, Zoo.RotatedSurface512.isCSS_code,
+         Zoo.RotatedSurface512.not_isDegenerate]
+  proved:
+    - what: "parameters [[5,1,2]]"
+      by: [Zoo.RotatedSurface512.numLogical_code, Zoo.RotatedSurface512.distance_code]
+    - what: "CSS, d_X = 2, d_Z = 2"
+      by: [Zoo.RotatedSurface512.isCSS_code, Zoo.RotatedSurface512.xDistance_code,
+           Zoo.RotatedSurface512.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.RotatedSurface512.not_isDegenerate]
+  params: "[[5,1,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[5,1,2]]; Lean [[5,1,2]]; agree"
+
+- group: Small quantum codes
+  code_id: css_6_1_2
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.SemiSelfDual612.code, Zoo.SemiSelfDual612.numLogical_code,
+         Zoo.SemiSelfDual612.distance_code, Zoo.SemiSelfDual612.xDistance_code,
+         Zoo.SemiSelfDual612.zDistance_code, Zoo.SemiSelfDual612.isCSS_code,
+         Zoo.SemiSelfDual612.not_isDegenerate]
+  proved:
+    - what: "parameters [[6,1,2]]"
+      by: [Zoo.SemiSelfDual612.numLogical_code, Zoo.SemiSelfDual612.distance_code]
+    - what: "CSS, d_X = 3, d_Z = 2"
+      by: [Zoo.SemiSelfDual612.isCSS_code, Zoo.SemiSelfDual612.xDistance_code,
+           Zoo.SemiSelfDual612.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.SemiSelfDual612.not_isDegenerate]
+  params: "[[6,1,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[6,1,2]]; Lean [[6,1,2]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_6_1_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.SixQubit613.code, Zoo.SixQubit613.numLogical_code, Zoo.SixQubit613.distance_code,
+         Zoo.SixQubit613.not_isCSS, Zoo.SixQubit613.isDegenerate]
+  proved:
+    - what: "parameters [[6,1,3]]"
+      by: [Zoo.SixQubit613.numLogical_code, Zoo.SixQubit613.distance_code]
+    - what: "not CSS"
+      by: [Zoo.SixQubit613.not_isCSS]
+    - what: "degenerate"
+      by: [Zoo.SixQubit613.isDegenerate]
+  params: "[[6,1,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[6,1,3]]; Lean [[6,1,3]]; agree"
+
+- group: Small quantum codes
+  code_id: bare_7_1_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.Bare713.code, Zoo.Bare713.numLogical_code, Zoo.Bare713.distance_code,
+         Zoo.Bare713.not_isCSS, Zoo.Bare713.isDegenerate]
+  proved:
+    - what: "parameters [[7,1,3]]"
+      by: [Zoo.Bare713.numLogical_code, Zoo.Bare713.distance_code]
+    - what: "not CSS"
+      by: [Zoo.Bare713.not_isCSS]
+    - what: "degenerate"
+      by: [Zoo.Bare713.isDegenerate]
+  params: "[[7,1,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[7,1,3]]; Lean [[7,1,3]]; agree"
+
+- group: Small quantum codes
+  code_id: hgp_7_2_2
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.HGPPhantom722.code, Zoo.HGPPhantom722.numLogical_code,
+         Zoo.HGPPhantom722.distance_code, Zoo.HGPPhantom722.xDistance_code,
+         Zoo.HGPPhantom722.zDistance_code, Zoo.HGPPhantom722.isCSS_code,
+         Zoo.HGPPhantom722.not_isDegenerate]
+  proved:
+    - what: "parameters [[7,2,2]]"
+      by: [Zoo.HGPPhantom722.numLogical_code, Zoo.HGPPhantom722.distance_code]
+    - what: "CSS, d_X = 2, d_Z = 2"
+      by: [Zoo.HGPPhantom722.isCSS_code, Zoo.HGPPhantom722.xDistance_code,
+           Zoo.HGPPhantom722.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.HGPPhantom722.not_isDegenerate]
+  params: "[[7,2,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[7,2,2]]; Lean [[7,2,2]]; agree"
+
+- group: Small quantum codes
+  code_id: qetc_7_2
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.QETC722.code, Zoo.QETC722.numLogical_code, Zoo.QETC722.distance_code,
+         Zoo.QETC722.not_isCSS, Zoo.QETC722.not_isDegenerate]
+  proved:
+    - what: "parameters [[7,2,2]]"
+      by: [Zoo.QETC722.numLogical_code, Zoo.QETC722.distance_code]
+    - what: "not CSS"
+      by: [Zoo.QETC722.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.QETC722.not_isDegenerate]
+  params: "[[7,2,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[7,2,2]]; Lean [[7,2,2]]; agree"
+
+- group: Small quantum codes
+  code_id: twist_defect_7_1_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.TwistDefect713.code, Zoo.TwistDefect713.numLogical_code,
+         Zoo.TwistDefect713.distance_code, Zoo.TwistDefect713.not_isCSS,
+         Zoo.TwistDefect713.isDegenerate]
+  proved:
+    - what: "parameters [[7,1,3]]"
+      by: [Zoo.TwistDefect713.numLogical_code, Zoo.TwistDefect713.distance_code]
+    - what: "not CSS"
+      by: [Zoo.TwistDefect713.not_isCSS]
+    - what: "degenerate"
+      by: [Zoo.TwistDefect713.isDegenerate]
+  params: "[[7,1,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[7,1,3]]; Lean [[7,1,3]]; agree"
+
+- group: Small quantum codes
+  code_id: xzzx_7_1_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.XZZXCyclic713.code, Zoo.XZZXCyclic713.numLogical_code,
+         Zoo.XZZXCyclic713.distance_code, Zoo.XZZXCyclic713.not_isCSS,
+         Zoo.XZZXCyclic713.not_isDegenerate]
+  proved:
+    - what: "parameters [[7,1,3]]"
+      by: [Zoo.XZZXCyclic713.numLogical_code, Zoo.XZZXCyclic713.distance_code]
+    - what: "not CSS"
+      by: [Zoo.XZZXCyclic713.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.XZZXCyclic713.not_isDegenerate]
+  params: "[[7,1,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[7,1,3]]; Lean [[7,1,3]]; agree"
+
+- group: Small quantum codes
+  code_id: cubic_surface
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.CubeSurface832.code, Zoo.CubeSurface832.numLogical_code,
+         Zoo.CubeSurface832.distance_code, Zoo.CubeSurface832.not_isCSS,
+         Zoo.CubeSurface832.not_isDegenerate]
+  proved:
+    - what: "parameters [[8,3,2]]"
+      by: [Zoo.CubeSurface832.numLogical_code, Zoo.CubeSurface832.distance_code]
+    - what: "not CSS"
+      by: [Zoo.CubeSurface832.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.CubeSurface832.not_isDegenerate]
+  params: "[[8,3,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[8,3,2]]; Lean [[8,3,2]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_8_1_2
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.ShenWangCao812.code, Zoo.ShenWangCao812.numLogical_code,
+         Zoo.ShenWangCao812.distance_code, Zoo.ShenWangCao812.xDistance_code,
+         Zoo.ShenWangCao812.zDistance_code, Zoo.ShenWangCao812.isCSS_code,
+         Zoo.ShenWangCao812.not_isDegenerate]
+  proved:
+    - what: "parameters [[8,1,2]]"
+      by: [Zoo.ShenWangCao812.numLogical_code, Zoo.ShenWangCao812.distance_code]
+    - what: "CSS, d_X = 3, d_Z = 2"
+      by: [Zoo.ShenWangCao812.isCSS_code, Zoo.ShenWangCao812.xDistance_code,
+           Zoo.ShenWangCao812.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.ShenWangCao812.not_isDegenerate]
+  params: "[[8,1,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[8,1,2]]; Lean [[8,1,2]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_8_1_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.PermHadamard813.code, Zoo.PermHadamard813.numLogical_code,
+         Zoo.PermHadamard813.distance_code, Zoo.PermHadamard813.not_isCSS,
+         Zoo.PermHadamard813.isDegenerate]
+  proved:
+    - what: "parameters [[8,1,3]]"
+      by: [Zoo.PermHadamard813.numLogical_code, Zoo.PermHadamard813.distance_code]
+    - what: "not CSS"
+      by: [Zoo.PermHadamard813.not_isCSS]
+    - what: "degenerate"
+      by: [Zoo.PermHadamard813.isDegenerate]
+  params: "[[8,1,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[8,1,3]]; Lean [[8,1,3]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_8_2_2
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.ProjPlaneColor822.code, Zoo.ProjPlaneColor822.numLogical_code,
+         Zoo.ProjPlaneColor822.distance_code, Zoo.ProjPlaneColor822.xDistance_code,
+         Zoo.ProjPlaneColor822.zDistance_code, Zoo.ProjPlaneColor822.isCSS_code,
+         Zoo.ProjPlaneColor822.not_isDegenerate]
+  proved:
+    - what: "parameters [[8,2,2]]"
+      by: [Zoo.ProjPlaneColor822.numLogical_code, Zoo.ProjPlaneColor822.distance_code]
+    - what: "CSS, d_X = 2, d_Z = 2"
+      by: [Zoo.ProjPlaneColor822.isCSS_code, Zoo.ProjPlaneColor822.xDistance_code,
+           Zoo.ProjPlaneColor822.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.ProjPlaneColor822.not_isDegenerate]
+  params: "[[8,2,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[8,2,2]]; Lean [[8,2,2]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_8_2_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.Hermitian823.code, Zoo.Hermitian823.numLogical_code, Zoo.Hermitian823.distance_code,
+         Zoo.Hermitian823.not_isCSS, Zoo.Hermitian823.not_isDegenerate]
+  proved:
+    - what: "parameters [[8,2,3]]"
+      by: [Zoo.Hermitian823.numLogical_code, Zoo.Hermitian823.distance_code]
+    - what: "not CSS"
+      by: [Zoo.Hermitian823.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.Hermitian823.not_isDegenerate]
+  params: "[[8,2,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[8,2,3]]; Lean [[8,2,3]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_8_3_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.Gottesman833.code, Zoo.Gottesman833.numLogical_code, Zoo.Gottesman833.distance_code,
+         Zoo.Gottesman833.not_isCSS, Zoo.Gottesman833.not_isDegenerate]
+  proved:
+    - what: "parameters [[8,3,3]]"
+      by: [Zoo.Gottesman833.numLogical_code, Zoo.Gottesman833.distance_code]
+    - what: "not CSS"
+      by: [Zoo.Gottesman833.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.Gottesman833.not_isDegenerate]
+  params: "[[8,3,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[8,3,3]]; Lean [[8,3,3]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_9_2_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small9to12.lean
+  lean: [Zoo.AutMaximal923.code, Zoo.AutMaximal923.numLogical_code,
+         Zoo.AutMaximal923.distance_code, Zoo.AutMaximal923.not_isCSS,
+         Zoo.AutMaximal923.not_isDegenerate]
+  proved:
+    - what: "parameters [[9,2,3]]"
+      by: [Zoo.AutMaximal923.numLogical_code, Zoo.AutMaximal923.distance_code]
+    - what: "not CSS"
+      by: [Zoo.AutMaximal923.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.AutMaximal923.not_isDegenerate]
+  params: "[[9,2,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[9,2,3]]; Lean [[9,2,3]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_9_3_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small9to12.lean
+  lean: [Zoo.Quadric933.code, Zoo.Quadric933.numLogical_code, Zoo.Quadric933.distance_code,
+         Zoo.Quadric933.not_isCSS, Zoo.Quadric933.not_isDegenerate]
+  proved:
+    - what: "parameters [[9,3,3]]"
+      by: [Zoo.Quadric933.numLogical_code, Zoo.Quadric933.distance_code]
+    - what: "not CSS"
+      by: [Zoo.Quadric933.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.Quadric933.not_isDegenerate]
+  params: "[[9,3,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[9,3,3]]; Lean [[9,3,3]]; agree"
+
+- group: Small quantum codes
+  code_id: surface-17
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small9to12.lean
+  lean: [Zoo.Surface17.code, Zoo.Surface17.numLogical_code, Zoo.Surface17.distance_code,
+         Zoo.Surface17.xDistance_code, Zoo.Surface17.zDistance_code, Zoo.Surface17.isCSS_code,
+         Zoo.Surface17.isDegenerate]
+  proved:
+    - what: "parameters [[9,1,3]]"
+      by: [Zoo.Surface17.numLogical_code, Zoo.Surface17.distance_code]
+    - what: "CSS, d_X = 3, d_Z = 3"
+      by: [Zoo.Surface17.isCSS_code, Zoo.Surface17.xDistance_code, Zoo.Surface17.zDistance_code]
+    - what: "degenerate"
+      by: [Zoo.Surface17.isDegenerate]
+  params: "[[9,1,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[9,1,3]]; Lean [[9,1,3]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_10_1_2
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small9to12.lean
+  lean: [Zoo.VasmerKubica1012.code, Zoo.VasmerKubica1012.numLogical_code,
+         Zoo.VasmerKubica1012.distance_code, Zoo.VasmerKubica1012.xDistance_code,
+         Zoo.VasmerKubica1012.zDistance_code, Zoo.VasmerKubica1012.isCSS_code,
+         Zoo.VasmerKubica1012.not_isDegenerate]
+  proved:
+    - what: "parameters [[10,1,2]]"
+      by: [Zoo.VasmerKubica1012.numLogical_code, Zoo.VasmerKubica1012.distance_code]
+    - what: "CSS, d_X = 4, d_Z = 2"
+      by: [Zoo.VasmerKubica1012.isCSS_code, Zoo.VasmerKubica1012.xDistance_code,
+           Zoo.VasmerKubica1012.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.VasmerKubica1012.not_isDegenerate]
+  params: "[[10,1,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[10,1,2]]; Lean [[10,1,2]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_10_2_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small9to12.lean
+  lean: [Zoo.BinarizedGalois1023.code, Zoo.BinarizedGalois1023.numLogical_code,
+         Zoo.BinarizedGalois1023.distance_code, Zoo.BinarizedGalois1023.xDistance_code,
+         Zoo.BinarizedGalois1023.zDistance_code, Zoo.BinarizedGalois1023.isCSS_code,
+         Zoo.BinarizedGalois1023.not_isDegenerate]
+  proved:
+    - what: "parameters [[10,2,3]]"
+      by: [Zoo.BinarizedGalois1023.numLogical_code, Zoo.BinarizedGalois1023.distance_code]
+    - what: "CSS, d_X = 3, d_Z = 3"
+      by: [Zoo.BinarizedGalois1023.isCSS_code, Zoo.BinarizedGalois1023.xDistance_code,
+           Zoo.BinarizedGalois1023.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.BinarizedGalois1023.not_isDegenerate]
+  params: "[[10,2,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[10,2,3]]; Lean [[10,2,3]]; agree"
+
+- group: Small quantum codes
+  code_id: xzzx_10_2_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small9to12.lean
+  lean: [Zoo.RotatedToric1023.code, Zoo.RotatedToric1023.numLogical_code,
+         Zoo.RotatedToric1023.distance_code, Zoo.RotatedToric1023.xDistance_code,
+         Zoo.RotatedToric1023.zDistance_code, Zoo.RotatedToric1023.isCSS_code,
+         Zoo.RotatedToric1023.not_isDegenerate]
+  proved:
+    - what: "parameters [[10,2,3]]"
+      by: [Zoo.RotatedToric1023.numLogical_code, Zoo.RotatedToric1023.distance_code]
+    - what: "CSS, d_X = 3, d_Z = 3"
+      by: [Zoo.RotatedToric1023.isCSS_code, Zoo.RotatedToric1023.xDistance_code,
+           Zoo.RotatedToric1023.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.RotatedToric1023.not_isDegenerate]
+  params: "[[10,2,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[10,2,3]]; Lean [[10,2,3]]; agree"
+
+- group: Small quantum codes
+  code_id: carbon
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small9to12.lean
+  lean: [Zoo.Carbon1224.code, Zoo.Carbon1224.numLogical_code, Zoo.Carbon1224.distance_code,
+         Zoo.Carbon1224.xDistance_code, Zoo.Carbon1224.zDistance_code, Zoo.Carbon1224.isCSS_code,
+         Zoo.Carbon1224.not_isDegenerate]
+  proved:
+    - what: "parameters [[12,2,4]]"
+      by: [Zoo.Carbon1224.numLogical_code, Zoo.Carbon1224.distance_code]
+    - what: "CSS, d_X = 4, d_Z = 4"
+      by: [Zoo.Carbon1224.isCSS_code, Zoo.Carbon1224.xDistance_code, Zoo.Carbon1224.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.Carbon1224.not_isDegenerate]
+  params: "[[12,2,4]]"
+  docstring: edited
+  crosscheck: "Zoo [[12,2,4]]; Lean [[12,2,4]]; agree"
+
+- group: Small quantum codes
+  code_id: css_12_1_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small9to12.lean
+  lean: [Zoo.CE1213.code, Zoo.CE1213.numLogical_code, Zoo.CE1213.distance_code,
+         Zoo.CE1213.xDistance_code, Zoo.CE1213.zDistance_code, Zoo.CE1213.isCSS_code,
+         Zoo.CE1213.isDegenerate]
+  proved:
+    - what: "parameters [[12,1,3]]"
+      by: [Zoo.CE1213.numLogical_code, Zoo.CE1213.distance_code]
+    - what: "CSS, d_X = 4, d_Z = 3"
+      by: [Zoo.CE1213.isCSS_code, Zoo.CE1213.xDistance_code, Zoo.CE1213.zDistance_code]
+    - what: "degenerate"
+      by: [Zoo.CE1213.isDegenerate]
+  params: "[[12,1,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[12,1,3]]; Lean [[12,1,3]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_12_2_2
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small9to12.lean
+  lean: [Zoo.CSS1222.code, Zoo.CSS1222.numLogical_code, Zoo.CSS1222.distance_code,
+         Zoo.CSS1222.xDistance_code, Zoo.CSS1222.zDistance_code, Zoo.CSS1222.isCSS_code,
+         Zoo.CSS1222.not_isDegenerate]
+  proved:
+    - what: "parameters [[12,2,2]]"
+      by: [Zoo.CSS1222.numLogical_code, Zoo.CSS1222.distance_code]
+    - what: "CSS, d_X = 6, d_Z = 2"
+      by: [Zoo.CSS1222.isCSS_code, Zoo.CSS1222.xDistance_code, Zoo.CSS1222.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.CSS1222.not_isDegenerate]
+  params: "[[12,2,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[12,2,2]]; Lean [[12,2,2]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_11_1_5
+  relation: same
+  file: FTQCLean/Codes/Zoo/Distance5.lean
+  lean: [Zoo.Dodecacode1115.code, Zoo.Dodecacode1115.numLogical_code,
+         Zoo.Dodecacode1115.distance_code, Zoo.Dodecacode1115.not_isCSS,
+         Zoo.Dodecacode1115.not_isDegenerate]
+  proved:
+    - what: "parameters [[11,1,5]]"
+      by: [Zoo.Dodecacode1115.numLogical_code, Zoo.Dodecacode1115.distance_code]
+    - what: "not CSS"
+      by: [Zoo.Dodecacode1115.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.Dodecacode1115.not_isDegenerate]
+  params: "[[11,1,5]]"
+  docstring: edited
+  crosscheck: "Zoo [[11,1,5]]; Lean [[11,1,5]]; agree"
+
+- group: Small quantum codes
+  code_id: quad_residue_13_1_5
+  relation: same
+  file: FTQCLean/Codes/Zoo/Distance5.lean
+  lean: [Zoo.QuantumQR1315.code, Zoo.QuantumQR1315.numLogical_code,
+         Zoo.QuantumQR1315.distance_code, Zoo.QuantumQR1315.not_isCSS,
+         Zoo.QuantumQR1315.not_isDegenerate]
+  proved:
+    - what: "parameters [[13,1,5]]"
+      by: [Zoo.QuantumQR1315.numLogical_code, Zoo.QuantumQR1315.distance_code]
+    - what: "not CSS"
+      by: [Zoo.QuantumQR1315.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.QuantumQR1315.not_isDegenerate]
+  params: "[[13,1,5]]"
+  docstring: edited
+  crosscheck: "Zoo [[13,1,5]]; Lean [[13,1,5]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_13_1_5
+  relation: same
+  file: FTQCLean/Codes/Zoo/Distance5.lean
+  lean: [Zoo.TwistedToric1315.code, Zoo.TwistedToric1315.numLogical_code,
+         Zoo.TwistedToric1315.distance_code, Zoo.TwistedToric1315.not_isCSS,
+         Zoo.TwistedToric1315.isDegenerate]
+  proved:
+    - what: "parameters [[13,1,5]]"
+      by: [Zoo.TwistedToric1315.numLogical_code, Zoo.TwistedToric1315.distance_code]
+    - what: "not CSS"
+      by: [Zoo.TwistedToric1315.not_isCSS]
+    - what: "degenerate"
+      by: [Zoo.TwistedToric1315.isDegenerate]
+  params: "[[13,1,5]]"
+  docstring: edited
+  crosscheck: "Zoo [[13,1,5]]; Lean [[13,1,5]]; agree"
+
+- group: Small quantum codes
+  code_id: phantom_14_3_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small14to22.lean
+  lean: [Zoo.CEPhantom1433.code, Zoo.CEPhantom1433.numLogical_code,
+         Zoo.CEPhantom1433.distance_code, Zoo.CEPhantom1433.xDistance_code,
+         Zoo.CEPhantom1433.zDistance_code, Zoo.CEPhantom1433.isCSS_code,
+         Zoo.CEPhantom1433.isDegenerate]
+  proved:
+    - what: "parameters [[14,3,3]]"
+      by: [Zoo.CEPhantom1433.numLogical_code, Zoo.CEPhantom1433.distance_code]
+    - what: "CSS, d_X = 3, d_Z = 4"
+      by: [Zoo.CEPhantom1433.isCSS_code, Zoo.CEPhantom1433.xDistance_code,
+           Zoo.CEPhantom1433.zDistance_code]
+    - what: "degenerate"
+      by: [Zoo.CEPhantom1433.isDegenerate]
+  params: "[[14,3,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[14,3,3]]; Lean [[14,3,3]]; agree"
+
+- group: Small quantum codes
+  code_id: rhombic_dodecahedron_surface
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small14to22.lean
+  lean: [Zoo.RhombicDodecahedron1433.code, Zoo.RhombicDodecahedron1433.numLogical_code,
+         Zoo.RhombicDodecahedron1433.distance_code, Zoo.RhombicDodecahedron1433.not_isCSS,
+         Zoo.RhombicDodecahedron1433.not_isDegenerate]
+  proved:
+    - what: "parameters [[14,3,3]]"
+      by: [Zoo.RhombicDodecahedron1433.numLogical_code, Zoo.RhombicDodecahedron1433.distance_code]
+    - what: "not CSS"
+      by: [Zoo.RhombicDodecahedron1433.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.RhombicDodecahedron1433.not_isDegenerate]
+  params: "[[14,3,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[14,3,3]]; Lean [[14,3,3]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_15_4_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small14to22.lean
+  lean: [Zoo.HammingSubcode1543.code, Zoo.HammingSubcode1543.numLogical_code,
+         Zoo.HammingSubcode1543.distance_code, Zoo.HammingSubcode1543.xDistance_code,
+         Zoo.HammingSubcode1543.zDistance_code, Zoo.HammingSubcode1543.isCSS_code,
+         Zoo.HammingSubcode1543.not_isDegenerate]
+  proved:
+    - what: "parameters [[15,4,3]]"
+      by: [Zoo.HammingSubcode1543.numLogical_code, Zoo.HammingSubcode1543.distance_code]
+    - what: "CSS, d_X = 3, d_Z = 4"
+      by: [Zoo.HammingSubcode1543.isCSS_code, Zoo.HammingSubcode1543.xDistance_code,
+           Zoo.HammingSubcode1543.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.HammingSubcode1543.not_isDegenerate]
+  params: "[[15,4,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[15,4,3]]; Lean [[15,4,3]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_15_6_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small14to22.lean
+  lean: [Zoo.HammingSubcode1563.code, Zoo.HammingSubcode1563.numLogical_code,
+         Zoo.HammingSubcode1563.distance_code, Zoo.HammingSubcode1563.xDistance_code,
+         Zoo.HammingSubcode1563.zDistance_code, Zoo.HammingSubcode1563.isCSS_code,
+         Zoo.HammingSubcode1563.not_isDegenerate]
+  proved:
+    - what: "parameters [[15,6,3]]"
+      by: [Zoo.HammingSubcode1563.numLogical_code, Zoo.HammingSubcode1563.distance_code]
+    - what: "CSS, d_X = 3, d_Z = 4"
+      by: [Zoo.HammingSubcode1563.isCSS_code, Zoo.HammingSubcode1563.xDistance_code,
+           Zoo.HammingSubcode1563.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.HammingSubcode1563.not_isDegenerate]
+  params: "[[15,6,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[15,6,3]]; Lean [[15,6,3]]; agree"
+
+- group: Small quantum codes
+  code_id: biplane_16_4_4
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small14to22.lean
+  lean: [Zoo.Biplane1644.code, Zoo.Biplane1644.numLogical_code, Zoo.Biplane1644.distance_code,
+         Zoo.Biplane1644.xDistance_code, Zoo.Biplane1644.zDistance_code,
+         Zoo.Biplane1644.isCSS_code, Zoo.Biplane1644.not_isDegenerate]
+  proved:
+    - what: "parameters [[16,4,4]]"
+      by: [Zoo.Biplane1644.numLogical_code, Zoo.Biplane1644.distance_code]
+    - what: "CSS, d_X = 4, d_Z = 4"
+      by: [Zoo.Biplane1644.isCSS_code, Zoo.Biplane1644.xDistance_code,
+           Zoo.Biplane1644.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.Biplane1644.not_isDegenerate]
+  params: "[[16,4,4]]"
+  docstring: edited
+  crosscheck: "Zoo [[16,4,4]]; Lean [[16,4,4]]; agree"
+
+- group: Small quantum codes
+  code_id: copycup_16_6_4
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small14to22.lean
+  lean: [Zoo.CopyCup1664.code, Zoo.CopyCup1664.numLogical_code, Zoo.CopyCup1664.distance_code,
+         Zoo.CopyCup1664.xDistance_code, Zoo.CopyCup1664.zDistance_code,
+         Zoo.CopyCup1664.isCSS_code, Zoo.CopyCup1664.not_isDegenerate]
+  proved:
+    - what: "parameters [[16,6,4]]"
+      by: [Zoo.CopyCup1664.numLogical_code, Zoo.CopyCup1664.distance_code]
+    - what: "CSS, d_X = 4, d_Z = 4"
+      by: [Zoo.CopyCup1664.isCSS_code, Zoo.CopyCup1664.xDistance_code,
+           Zoo.CopyCup1664.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.CopyCup1664.not_isDegenerate]
+  params: "[[16,6,4]]"
+  docstring: edited
+  crosscheck: "Zoo [[16,6,4]]; Lean [[16,6,4]]; agree"
+
+- group: Small quantum codes
+  code_id: quantum_dodecahedron
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small14to22.lean
+  lean: [Zoo.Dodecahedral1643.code, Zoo.Dodecahedral1643.numLogical_code,
+         Zoo.Dodecahedral1643.distance_code, Zoo.Dodecahedral1643.not_isCSS,
+         Zoo.Dodecahedral1643.not_isDegenerate]
+  proved:
+    - what: "parameters [[16,4,3]]"
+      by: [Zoo.Dodecahedral1643.numLogical_code, Zoo.Dodecahedral1643.distance_code]
+    - what: "not CSS"
+      by: [Zoo.Dodecahedral1643.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.Dodecahedral1643.not_isDegenerate]
+  params: "[[16,4,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[16,4,3]]; Lean [[16,4,3]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_16_4_4
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small14to22.lean
+  lean: [Zoo.TwistedColor1644.code, Zoo.TwistedColor1644.numLogical_code,
+         Zoo.TwistedColor1644.distance_code, Zoo.TwistedColor1644.xDistance_code,
+         Zoo.TwistedColor1644.zDistance_code, Zoo.TwistedColor1644.isCSS_code,
+         Zoo.TwistedColor1644.not_isDegenerate]
+  proved:
+    - what: "parameters [[16,4,4]]"
+      by: [Zoo.TwistedColor1644.numLogical_code, Zoo.TwistedColor1644.distance_code]
+    - what: "CSS, d_X = 4, d_Z = 4"
+      by: [Zoo.TwistedColor1644.isCSS_code, Zoo.TwistedColor1644.xDistance_code,
+           Zoo.TwistedColor1644.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.TwistedColor1644.not_isDegenerate]
+  params: "[[16,4,4]]"
+  docstring: edited
+  crosscheck: "Zoo [[16,4,4]]; Lean [[16,4,4]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_18_2_5
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small14to22.lean
+  lean: [Zoo.BCC1825.code, Zoo.BCC1825.numLogical_code, Zoo.BCC1825.distance_code,
+         Zoo.BCC1825.xDistance_code, Zoo.BCC1825.zDistance_code, Zoo.BCC1825.isCSS_code]
+  proved:
+    - what: "parameters [[18,2,5]]"
+      by: [Zoo.BCC1825.numLogical_code, Zoo.BCC1825.distance_code]
+    - what: "CSS, d_X = 5, d_Z = 5"
+      by: [Zoo.BCC1825.isCSS_code, Zoo.BCC1825.xDistance_code, Zoo.BCC1825.zDistance_code]
+  params: "[[18,2,5]]"
+  docstring: edited
+  crosscheck: "Zoo [[18,2,5]]; Lean [[18,2,5]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_22_8_4
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small14to22.lean
+  lean: [Zoo.GrasslRoetteler2284.code, Zoo.GrasslRoetteler2284.numLogical_code,
+         Zoo.GrasslRoetteler2284.distance_code, Zoo.GrasslRoetteler2284.xDistance_code,
+         Zoo.GrasslRoetteler2284.zDistance_code, Zoo.GrasslRoetteler2284.isCSS_code,
+         Zoo.GrasslRoetteler2284.not_isDegenerate]
+  proved:
+    - what: "parameters [[22,8,4]]"
+      by: [Zoo.GrasslRoetteler2284.numLogical_code, Zoo.GrasslRoetteler2284.distance_code]
+    - what: "CSS, d_X = 4, d_Z = 4"
+      by: [Zoo.GrasslRoetteler2284.isCSS_code, Zoo.GrasslRoetteler2284.xDistance_code,
+           Zoo.GrasslRoetteler2284.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.GrasslRoetteler2284.not_isDegenerate]
+  params: "[[22,8,4]]"
+  docstring: edited
+  crosscheck: "Zoo [[22,8,4]]; Lean [[22,8,4]]; agree"
+
+- group: Small quantum codes
+  code_id: iceberg
+  relation: family
+  file: FTQCLean/Codes/Zoo/Iceberg.lean
+  lean: [Zoo.Iceberg.code, Zoo.Iceberg.numLogical_code, Zoo.Iceberg.distance_code,
+         Zoo.Iceberg.xDistance_css, Zoo.Iceberg.zDistance_css, Zoo.Iceberg.isCSS_code,
+         Zoo.Iceberg.isSelfDual, Zoo.Iceberg.not_isDegenerate]
+  proved:
+    - what: "parameters [[2m,2m-2,2]] for every m >= 2"
+      by: [Zoo.Iceberg.numLogical_code, Zoo.Iceberg.distance_code]
+    - what: "self-dual CSS, d_X = d_Z = 2"
+      by: [Zoo.Iceberg.isCSS_code, Zoo.Iceberg.isSelfDual, Zoo.Iceberg.xDistance_css,
+           Zoo.Iceberg.zDistance_css]
+    - what: "not degenerate (pure)"
+      by: [Zoo.Iceberg.not_isDegenerate]
+  params: "[[2m,2m-2,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[2m,2m-2,2]]; Lean the same for all m >= 2; agree"
+
+- group: Small quantum codes
+  code_id: stab_6_4_2
+  relation: instance
+  file: FTQCLean/Codes/Zoo/Iceberg.lean
+  lean: [Zoo.Iceberg.code, Zoo.Iceberg.params_six]
+  proved:
+    - what: "parameters [[6,4,2]] (the iceberg code with m = 3)"
+      by: [Zoo.Iceberg.params_six]
+  params: "[[6,4,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[6,4,2]]; Lean [[6,4,2]]; agree"
+
+- group: Small quantum codes
+  code_id: qubit_golay
+  relation: same
+  file: FTQCLean/Codes/Zoo/QuantumGolay.lean
+  lean: [Zoo.QuantumGolay.code, Zoo.QuantumGolay.numLogical_code, Zoo.QuantumGolay.distance_code,
+         Zoo.QuantumGolay.xDistance_code, Zoo.QuantumGolay.zDistance_code,
+         Zoo.QuantumGolay.isCSS_code, Zoo.QuantumGolay.not_isDegenerate]
+  proved:
+    - what: "parameters [[23,1,7]]"
+      by: [Zoo.QuantumGolay.numLogical_code, Zoo.QuantumGolay.distance_code]
+    - what: "CSS, d_X = d_Z = 7"
+      by: [Zoo.QuantumGolay.isCSS_code, Zoo.QuantumGolay.xDistance_code,
+           Zoo.QuantumGolay.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.QuantumGolay.not_isDegenerate]
+  params: "[[23,1,7]]"
+  docstring: edited
+  crosscheck: "Zoo [[23,1,7]]; Lean [[23,1,7]]; agree"
+
+- group: Classical codes
+  code_id: golay
+  relation: same
+  file: FTQCLean/Codes/Zoo/ClassicalSmall.lean
+  lean: [Zoo.Golay.code, Zoo.Golay.hasParams, Zoo.Golay.code_eq_ofGenerator]
+  proved:
+    - what: "parameters [23,12,7]"
+      by: [Zoo.Golay.hasParams]
+    - what: "generated by the literature generator matrix"
+      by: [Zoo.Golay.code_eq_ofGenerator]
+  params: "[23,12,7]"
+  docstring: edited
+  crosscheck: "Zoo [23,12,7]; Lean [23,12,7]; agree"
+
+- group: Classical codes
+  code_id: extended_golay
+  relation: same
+  file: FTQCLean/Codes/Zoo/ClassicalSmall.lean
+  lean: [Zoo.ExtendedGolay.code, Zoo.ExtendedGolay.hasParams, Zoo.ExtendedGolay.code_eq_ofGenerator]
+  proved:
+    - what: "parameters [24,12,8]"
+      by: [Zoo.ExtendedGolay.hasParams]
+    - what: "generated by the literature generator matrix"
+      by: [Zoo.ExtendedGolay.code_eq_ofGenerator]
+  params: "[24,12,8]"
+  docstring: edited
+  crosscheck: "Zoo [24,12,8]; Lean [24,12,8]; agree"
+
+- group: Classical codes
+  code_id: petersen
+  relation: same
+  file: FTQCLean/Codes/Zoo/ClassicalSmall.lean
+  lean: [Zoo.Petersen.code, Zoo.Petersen.hasParams, Zoo.Petersen.code_eq_ofGenerator]
+  proved:
+    - what: "parameters [15,6,5]"
+      by: [Zoo.Petersen.hasParams]
+    - what: "generated by the literature generator matrix"
+      by: [Zoo.Petersen.code_eq_ofGenerator]
+  params: "[15,6,5]"
+  docstring: edited
+  crosscheck: "Zoo [15,6,5]; Lean [15,6,5]; agree"
+
+- group: Classical codes
+  code_id: simplex734
+  relation: same
+  file: FTQCLean/Codes/Zoo/ClassicalSmall.lean
+  lean: [Zoo.Simplex734.code, Zoo.Simplex734.hasParams, Zoo.Simplex734.code_eq_ofGenerator]
+  proved:
+    - what: "parameters [7,3,4]"
+      by: [Zoo.Simplex734.hasParams]
+    - what: "generated by the literature generator matrix"
+      by: [Zoo.Simplex734.code_eq_ofGenerator]
+  params: "[7,3,4]"
+  docstring: edited
+  crosscheck: "Zoo [7,3,4]; Lean [7,3,4]; agree"
+
+- group: Classical codes
+  code_id: simplex_15_4_8
+  relation: same
+  file: FTQCLean/Codes/Zoo/ClassicalSmall.lean
+  lean: [Zoo.Simplex1548.code, Zoo.Simplex1548.hasParams, Zoo.Simplex1548.code_eq_ofGenerator]
+  proved:
+    - what: "parameters [15,4,8]"
+      by: [Zoo.Simplex1548.hasParams]
+    - what: "generated by the literature generator matrix"
+      by: [Zoo.Simplex1548.code_eq_ofGenerator]
+  params: "[15,4,8]"
+  docstring: edited
+  crosscheck: "Zoo [15,4,8]; Lean [15,4,8]; agree"
+
+- group: Classical codes
+  code_id: rm_16_5_8
+  relation: same
+  file: FTQCLean/Codes/Zoo/ClassicalSmall.lean
+  lean: [Zoo.ReedMuller1658.code, Zoo.ReedMuller1658.hasParams,
+         Zoo.ReedMuller1658.code_eq_ofGenerator]
+  proved:
+    - what: "parameters [16,5,8]"
+      by: [Zoo.ReedMuller1658.hasParams]
+    - what: "generated by the literature generator matrix"
+      by: [Zoo.ReedMuller1658.code_eq_ofGenerator]
+  params: "[16,5,8]"
+  docstring: edited
+  crosscheck: "Zoo [16,5,8]; Lean [16,5,8]; agree"

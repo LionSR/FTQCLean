@@ -101,16 +101,17 @@ variable {C}
 
 namespace LogicalBasis
 
-variable {lam : Type*} [Fintype lam] [DecidableEq lam] (B : LogicalBasis C lam)
+variable {lam : Type*} [Fintype lam] (B : LogicalBasis C lam)
 
 /-- The logical coordinates `a_l = z_l ⬝ v` of a word. -/
-def coords (v : ι → F2) : lam → F2 := fun l => B.z l ⬝ᵥ v
+def coords (v : ι → F2) : lam → F2 := fun l => B.lz l ⬝ᵥ v
 
 omit [DecidableEq ι] in
 /-- A word of `C_Z^⊥` is its logical word modulo `X`-stabilizers. -/
 theorem sub_word_coords_mem {v : ι → F2} (hv : v ∈ C.C_Z.dual) :
     v - B.word (B.coords v) ∈ C.C_X := by
-  refine C.mem_C_X_of_pairing B.x B.z B.hx B.hz B.hpair B.hcard
+  classical
+  refine C.mem_C_X_of_pairing B.lx B.lz B.lx_mem B.lz_mem B.lz_dotProduct_lx B.card_eq
     (Submodule.sub_mem _ hv (B.word_mem _)) fun l => ?_
   rw [dotProduct_sub, B.dotProduct_word, coords, sub_self]
 
@@ -118,9 +119,9 @@ omit [DecidableEq ι] in
 /-- `X`-stabilizers have zero logical coordinates. -/
 theorem coords_eq_zero_of_mem {s : ι → F2} (hs : s ∈ C.C_X) : B.coords s = 0 := by
   funext l
-  change B.z l ⬝ᵥ s = 0
+  change B.lz l ⬝ᵥ s = 0
   rw [dotProduct_comm]
-  exact LinearCode.mem_dual.1 (B.hz l) s hs
+  exact LinearCode.mem_dual.1 (B.lz_mem l) s hs
 
 omit [DecidableEq ι] in
 /-- The logical coordinates are additive. -/
@@ -147,6 +148,7 @@ theorem sub_mem_C_X_iff {v v' : ι → F2} (hv : v ∈ C.C_Z.dual) (hv' : v' ∈
     v - v' ∈ C.C_X ↔ B.coords v = B.coords v' := by
   rw [B.mem_C_X_iff_coords_eq_zero (Submodule.sub_mem _ hv hv'), coords_sub, sub_eq_zero]
 
+variable [DecidableEq lam] in
 /-- **One direction of the uniform weight distribution** (arXiv:2601.20927, proof of
 Lemma `prop:uniform_weight_distribution`): in a phantom basis the class of `u` has at most as
 many weight-`w` representatives as the class of `u'`, for nontrivial `u, u'`. -/
@@ -246,7 +248,7 @@ theorem IsPhantom.card_nontrivialWeight_eq (h : C.IsPhantom) {u₀ : ι → F2}
   have hA : #A = Fintype.card (Fin k → F2) - 1 := by
     simp only [A, Finset.filter_ne', Finset.card_erase_of_mem (Finset.mem_univ _),
       Finset.card_univ]
-  rw [hA, Fintype.card_fun, ZMod.card, B.hcard]
+  rw [hA, Fintype.card_fun, ZMod.card, B.card_eq]
 
 /-- **Hamming-type bound with binomial right-hand side** (arXiv:2601.20927,
 Thm. `thm:phantom_css_hamming_bound` with `B(n, d) ≤ C(n, d)`): `η (2^k - 1) ≤ C(n, d)`. -/
@@ -344,7 +346,7 @@ theorem IsPhantom.two_pow_sub_one_le_packingNumber (h : C.IsPhantom) {u₀ : ι 
   have hA : #A = 2 ^ C.toStabCode.numLogical - 1 := by
     simp only [A, Finset.filter_ne', Finset.card_erase_of_mem (Finset.mem_univ _),
       Finset.card_univ]
-    rw [Fintype.card_fun, ZMod.card, B.hcard]
+    rw [Fintype.card_fun, ZMod.card, B.card_eq]
   have hinj : Set.InjOn rep A := fun a ha a' ha' heq => by
     have ha0 : a ≠ 0 := by simpa [A] using ha
     have ha0' : a' ≠ 0 := by simpa [A] using ha'

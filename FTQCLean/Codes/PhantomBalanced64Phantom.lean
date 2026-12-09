@@ -184,25 +184,26 @@ theorem not_complement_of_mem_balancedSets' (j : Fin 4) {S : Finset (Fin (2 + 4)
 /-- **The CSS logical basis of the balanced code** (arXiv:2601.20927, Def.
 `def:balanced_64-4-8`): `X̄_j = x_1 x_2 x_{j+3}` (orbit 1) and `Z̄_j` its negated complement
 monomial. -/
-def balancedBasis : LogicalBasis balancedQRM64 (Fin 4) where
-  x j := reedMullerMonomial (qrmRetained 2 4 j)
-  z j := negMonomial (qrmComplement 2 4 j)
-  hx j := by
-    rw [dual_C_Z_balancedQRM64]
-    exact Submodule.mem_sup_right (Submodule.subset_span ⟨j, rfl⟩)
-  hz j := LinearCode.mem_dual.2 fun y hy => by
-    rw [dotProduct_comm]
-    change y ∈ balancedCX at hy
-    induction hy using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨S, hS, rfl⟩ := hy
-      rw [negMonomial_dotProduct]
-      exact ite_eq_right_iff.mpr fun h => absurd h (not_complement_of_mem_balancedSets' j hS)
-    | zero => simp
-    | add f g _ _ hf hg => rw [dotProduct_add, hf, hg, add_zero]
-    | smul r f _ hf => rw [dotProduct_smul, hf, smul_zero]
-  hpair l j := (phantomQRMBasis 2 4).hpair l j
-  hcard := by rw [Fintype.card_fin, numLogical_balancedQRM64]
+def balancedBasis : LogicalBasis balancedQRM64 (Fin 4) :=
+  .ofPairing
+    (fun j => reedMullerMonomial (qrmRetained 2 4 j))
+    (fun j => negMonomial (qrmComplement 2 4 j))
+    (fun j => by
+      rw [dual_C_Z_balancedQRM64]
+      exact Submodule.mem_sup_right (Submodule.subset_span ⟨j, rfl⟩))
+    (fun j => LinearCode.mem_dual.2 fun y hy => by
+      rw [dotProduct_comm]
+      change y ∈ balancedCX at hy
+      induction hy using Submodule.span_induction with
+      | mem y hy =>
+        obtain ⟨S, hS, rfl⟩ := hy
+        rw [negMonomial_dotProduct]
+        exact ite_eq_right_iff.mpr fun h => absurd h (not_complement_of_mem_balancedSets' j hS)
+      | zero => simp
+      | add f g _ _ hf hg => rw [dotProduct_add, hf, hg, add_zero]
+      | smul r f _ hf => rw [dotProduct_smul, hf, smul_zero])
+    (fun l j => (phantomQRMBasis 2 4).lz_dotProduct_lx l j)
+    (by rw [Fintype.card_fin, numLogical_balancedQRM64])
 
 /-- **`GL(4, F₂)` acts by permutation automorphisms of the balanced code** (arXiv:2601.20927,
 Def. `def:balanced_64-4-8`). -/

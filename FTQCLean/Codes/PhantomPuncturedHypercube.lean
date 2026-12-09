@@ -193,39 +193,40 @@ variable (m)
 /-- The CSS logical basis of the punctured hypercube code: `X̄_i = (v ↦ v_i)`, as in the source,
 and `Z̄_j` the weight-two word on `e_o` and `e_o + e_j` (arXiv:2601.20927, proof of
 Thm. *Punctured hypercube codes are phantom*). -/
-def puncturedHypercubeBasis : LogicalBasis (puncturedHypercubeCode m) (Fin (m + 2)) where
-  x i := puncturedMonomial {i}
-  z j := Pi.single (zPoint₁ j) 1 + Pi.single (zPoint₂ j) 1
-  hx i := by
-    rw [dual_C_Z_puncturedHypercubeCode]
-    exact puncturedMonomial_mem_puncturedReedMuller (by simp)
-  hz j := LinearCode.mem_dual.2 fun c hc => by
-    rw [dotProduct_add, dotProduct_single, dotProduct_single, mul_one, mul_one]
-    change c ∈ puncturedReedMuller 0 (m + 2) at hc
-    rw [puncturedReedMuller_eq_span] at hc
-    induction hc using Submodule.span_induction with
-    | mem c hc =>
-      obtain ⟨S, hS, rfl⟩ := hc
-      rw [Finset.card_eq_zero.1 (Nat.le_zero.1 hS), puncturedMonomial_empty]
-      simp only [Pi.one_apply]
-      decide
-    | zero => simp
-    | add c d _ _ hc hd => simp only [Pi.add_apply]; rw [add_add_add_comm, hc, hd, add_zero]
-    | smul a c _ hc => simp only [Pi.smul_apply, smul_eq_mul]; rw [← mul_add, hc, mul_zero]
-  hpair l j := by
-    rw [add_dotProduct, single_dotProduct, single_dotProduct, one_mul, one_mul,
-      puncturedMonomial_singleton]
-    change (zPoint₁ l).1 j + (zPoint₂ l).1 j = _
-    rw [zPoint_add, Pi.single_apply]
-    simp only [eq_comm]
-  hcard := by rw [Fintype.card_fin, numLogical_puncturedHypercubeCode]
+def puncturedHypercubeBasis : LogicalBasis (puncturedHypercubeCode m) (Fin (m + 2)) :=
+  .ofPairing
+    (fun i => puncturedMonomial {i})
+    (fun j => Pi.single (zPoint₁ j) 1 + Pi.single (zPoint₂ j) 1)
+    (fun i => by
+      rw [dual_C_Z_puncturedHypercubeCode]
+      exact puncturedMonomial_mem_puncturedReedMuller (by simp))
+    (fun j => LinearCode.mem_dual.2 fun c hc => by
+      rw [dotProduct_add, dotProduct_single, dotProduct_single, mul_one, mul_one]
+      change c ∈ puncturedReedMuller 0 (m + 2) at hc
+      rw [puncturedReedMuller_eq_span] at hc
+      induction hc using Submodule.span_induction with
+      | mem c hc =>
+        obtain ⟨S, hS, rfl⟩ := hc
+        rw [Finset.card_eq_zero.1 (Nat.le_zero.1 hS), puncturedMonomial_empty]
+        simp only [Pi.one_apply]
+        decide
+      | zero => simp
+      | add c d _ _ hc hd => simp only [Pi.add_apply]; rw [add_add_add_comm, hc, hd, add_zero]
+      | smul a c _ hc => simp only [Pi.smul_apply, smul_eq_mul]; rw [← mul_add, hc, mul_zero])
+    (fun l j => by
+      rw [add_dotProduct, single_dotProduct, single_dotProduct, one_mul, one_mul,
+        puncturedMonomial_singleton]
+      change (zPoint₁ l).1 j + (zPoint₂ l).1 j = _
+      rw [zPoint_add, Pi.single_apply]
+      simp only [eq_comm])
+    (by rw [Fintype.card_fin, numLogical_puncturedHypercubeCode])
 
 /-- In the logical basis `puncturedHypercubeBasis` the linear permutation `v ↦ M v` acts on the
 logical qubits by `M` (arXiv:2601.20927, proof of Thm. *Punctured hypercube codes are
 phantom*). -/
 theorem permXMatrix_puncturedHypercubeBasis (M : Matrix (Fin (m + 2)) (Fin (m + 2)) (ZMod 2))
     (hM : M.det ≠ 0) :
-    permXMatrix (puncturedHypercubeBasis m).x (puncturedHypercubeBasis m).z
+    permXMatrix (puncturedHypercubeBasis m).lx (puncturedHypercubeBasis m).lz
       (mulVecPermNZ M hM) = M := by
   ext i j
   change (Pi.single (zPoint₁ j) 1 + Pi.single (zPoint₂ j) 1) ⬝ᵥ

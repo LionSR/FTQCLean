@@ -50,7 +50,8 @@ distance statements here are lower bounds. Documented in
 
 ## Main definitions
 
-* `CSSCode.LogicalBasis C κ`: dot-biorthogonal logical bit strings for the `|κ|` logical qubits.
+* `CSSCode.LogicalBasis C κ`: dot-biorthogonal logical bit strings for the `|κ|` logical qubits;
+  `CSSCode.LogicalBasis.ofPairing` builds one from the pairing `lz l ⬝ lx j = δ_{l j}`.
 * `CSSCode.encode e`: the linear map `y ↦ (i, j) ↦ ∑_k y (i, k) e k j` encoding rows.
 * `CSSCode.concatRows A B b`: rows of `A` encoded in blocks of `B`.
 * `CSSCode.copies A κ`: `|κ|` copies of `A`, on `ι₁ × κ`.
@@ -114,6 +115,41 @@ def dual : C.dual.LogicalBasis κ where
 @[simp] theorem dual_lx : b.dual.lx = b.lz := rfl
 
 @[simp] theorem dual_lz : b.dual.lz = b.lx := rfl
+
+/-- The pairing of a logical basis as a Kronecker delta: `lz l ⬝ lx j = δ_{l j}`, the form
+`Q_x Q_zᵀ = 1` of arXiv:2601.20927, App. `app:basics/phantom_css`. -/
+theorem lz_dotProduct_lx [DecidableEq κ] (l j : κ) :
+    b.lz l ⬝ᵥ b.lx j = if l = j then 1 else 0 := by
+  rw [dotProduct_comm]
+  split_ifs with h
+  · exact h ▸ b.dotProduct_self l
+  · exact b.dotProduct_of_ne j l (Ne.symm h)
+
+/-- A logical basis from bit strings `lx k ∈ C_Z^⊥`, `lz k ∈ C_X^⊥` with
+`lz l ⬝ lx j = δ_{l j}`, one pair for each logical qubit (arXiv:2601.20927,
+App. `app:basics/phantom_css`, `Q_x Q_zᵀ = 1`). -/
+def ofPairing [DecidableEq κ] (lx lz : κ → ι → F2) (lx_mem : ∀ k, lx k ∈ C.C_Z.dual)
+    (lz_mem : ∀ k, lz k ∈ C.C_X.dual) (pairing : ∀ l j, lz l ⬝ᵥ lx j = if l = j then 1 else 0)
+    (card_eq : Fintype.card κ = C.toStabCode.numLogical) : C.LogicalBasis κ where
+  lx := lx
+  lz := lz
+  lx_mem := lx_mem
+  lz_mem := lz_mem
+  dotProduct_self k := by rw [dotProduct_comm, pairing, ite_eq_left rfl]
+  dotProduct_of_ne k k' h := by rw [dotProduct_comm, pairing, ite_eq_right (Ne.symm h)]
+  card_eq := card_eq
+
+section ofPairing
+
+variable [DecidableEq κ] {lx lz : κ → ι → F2} {hx : ∀ k, lx k ∈ C.C_Z.dual}
+  {hz : ∀ k, lz k ∈ C.C_X.dual} {hp : ∀ l j, lz l ⬝ᵥ lx j = if l = j then 1 else 0}
+  {hc : Fintype.card κ = C.toStabCode.numLogical}
+
+@[simp] theorem ofPairing_lx : (ofPairing lx lz hx hz hp hc).lx = lx := rfl
+
+@[simp] theorem ofPairing_lz : (ofPairing lx lz hx hz hp hc).lz = lz := rfl
+
+end ofPairing
 
 /-- The coefficient of `lx k` in a combination of the `lx` is read off by `lz k`. -/
 theorem sum_smul_dotProduct (c : κ → F2) (k : κ) :

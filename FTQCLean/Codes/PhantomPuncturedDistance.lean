@@ -140,18 +140,18 @@ codes are phantom*): `d_Z = 2`. -/
 theorem zDistance_puncturedHypercubeCode : (puncturedHypercubeCode m).zDistance = 2 := by
   refine le_antisymm ?_ ?_
   · set B := puncturedHypercubeBasis m
-    have hnot : B.z 0 ∉ (puncturedHypercubeCode m).C_Z := by
+    have hnot : B.lz 0 ∉ (puncturedHypercubeCode m).C_Z := by
       intro h
-      have h1 := LinearCode.mem_dual.1 (B.hx 0) _ h
-      rw [B.hpair, ite_eq_left rfl] at h1
+      have h1 := LinearCode.mem_dual.1 (B.lx_mem 0) _ h
+      rw [B.lz_dotProduct_lx, ite_eq_left rfl] at h1
       exact one_ne_zero h1
-    have hw : hammingNorm (B.z 0) = 2 := by
+    have hw : hammingNorm (B.lz 0) = 2 := by
       refine hammingNorm_single_add_single fun h => ?_
       have := congrArg (fun p : PuncturedPoint m => p.1 0) h
       simp [zPoint₁, zPoint₂, otherIndex_ne] at this
     have := iInf_le (fun u : {u : PuncturedPoint m → F2 //
       u ∈ (puncturedHypercubeCode m).C_X.dual ∧ u ∉ (puncturedHypercubeCode m).C_Z} =>
-        (hammingNorm u.1 : ℕ∞)) ⟨B.z 0, B.hz 0, hnot⟩
+        (hammingNorm u.1 : ℕ∞)) ⟨B.lz 0, B.lz_mem 0, hnot⟩
     rw [hw] at this
     exact this
   · rw [show (2 : ℕ∞) = ((2 : ℕ) : ℕ∞) from rfl, le_zDistance_iff]

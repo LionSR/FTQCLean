@@ -17,10 +17,7 @@ single parity-check, repetition, Hamming and extended Hamming codes. Codes on ot
 compared through `CSSCode.reindex` along bijections; shortening at the point `0` is written as
 in `FTQCLean.Codes.Relations.Classical`.
 
-This module does not import `FTQCLean.Codes.Quantum.BinaryHamming`: `CSSCode.LogicalBasis` is
-declared both in `FTQCLean.Codes.PhantomCodes` and in
-`FTQCLean.Stabilizer.InterleavedConcatenation`, so the two cannot be imported together. The
-relation with the `[7, 4, 3]` code is therefore stated with `binaryHammingCode (Fin 3)`, which is
+The relation with the `[7, 4, 3]` code is stated with `binaryHammingCode (Fin 3)`, which is
 `Hamming743.code` relabelled (`CodeRelations.hamming743_eq_restrict_binaryHammingCode`).
 
 Zoo entries related here (ids of <https://errorcorrectionzoo.org/c/ID>): `hypercube_quantum`,

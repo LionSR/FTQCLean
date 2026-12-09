@@ -206,7 +206,7 @@ theorem LogicalBasis.PhantomIn.exists_inBlock {ι : Type*} [Fintype ι] {C : CSS
     {lam : Type*} [Fintype lam] [DecidableEq lam] {B : LogicalBasis C lam} (h : B.PhantomIn)
     {C₁ C₂ : Matrix lam lam F2} (h₁ : C₁.det ≠ 0) (h₂ : C₂.det ≠ 0) :
     ∃ σ₁ σ₂ : Equiv.Perm ι, C.IsPermAut σ₁ ∧ C.IsPermAut σ₂ ∧
-      permXMatrix B.x B.z σ₁ = C₁ ∧ permXMatrix B.x B.z σ₂ = C₂ := by
+      permXMatrix B.lx B.lz σ₁ = C₁ ∧ permXMatrix B.lx B.lz σ₂ = C₂ := by
   obtain ⟨σ₁, hσ₁, e₁⟩ := B.phantomIn_iff.1 h C₁ h₁
   obtain ⟨σ₂, hσ₂, e₂⟩ := B.phantomIn_iff.1 h C₂ h₂
   exact ⟨σ₁, σ₂, hσ₁, hσ₂, e₁, e₂⟩

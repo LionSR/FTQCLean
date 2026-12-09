@@ -7,6 +7,7 @@ import FTQCLean.Codes.CSSPermutationCNOTCircuit
 import FTQCLean.Codes.Quantum.CSSReindex
 import FTQCLean.Codes.Quantum.ReedMuller
 import FTQCLean.Codes.Quantum.Cube832Gates
+import FTQCLean.Stabilizer.InterleavedConcatenation
 
 /-!
 # Phantom codes
@@ -22,8 +23,8 @@ permutation `σ` preserving the code acts on a CSS logical basis `x_i, z_i` by t
 
 ## Main definitions
 
-* `CSSCode.LogicalBasis C lam`: a complete CSS logical basis indexed by `lam`
-  (`Q_x Q_zᵀ = 1`, `|lam| = k`).
+* `CSSCode.LogicalBasis C lam` (from `FTQCLean.Stabilizer.InterleavedConcatenation`): a complete
+  CSS logical basis indexed by `lam` (`Q_x Q_zᵀ = 1`, `|lam| = k`).
 * `CSSCode.LogicalBasis.PhantomIn`: every `CNOT_ab` is a qubit permutation in this basis
   (Prop. `prop:phantom_gateset_symplectic_css` for the gate set of all `CNOT_ab`).
 * `CSSCode.IsPhantom`: phantom in some CSS logical basis (Def. `def:phantom_code`,
@@ -85,70 +86,68 @@ theorem isPermAut_dual_iff {C : CSSCode ι} {σ : Equiv.Perm ι} :
 
 /-! ### Complete CSS logical bases -/
 
-/-- A **complete CSS logical basis** of `C` indexed by `lam` (arXiv:2601.20927,
-App. `app:basics/phantom_css`): `X` logicals `x_j ∈ C_Z^⊥`, `Z` logicals `z_j ∈ C_X^⊥`,
-paired by `Q_x Q_zᵀ = 1`, one pair for each encoded qubit. -/
-structure LogicalBasis (C : CSSCode ι) (lam : Type*) [Fintype lam] [DecidableEq lam] where
-  /-- The `X`-type logical operators `X̄_j`. -/
-  x : lam → ι → F2
-  /-- The `Z`-type logical operators `Z̄_j`. -/
-  z : lam → ι → F2
-  hx : ∀ j, x j ∈ C.C_Z.dual
-  hz : ∀ j, z j ∈ C.C_X.dual
-  hpair : ∀ l j, z l ⬝ᵥ x j = if l = j then 1 else 0
-  hcard : Fintype.card lam = C.toStabCode.numLogical
+/-! A complete CSS logical basis (arXiv:2601.20927, App. `app:basics/phantom_css`: `X` logicals
+`x_j ∈ C_Z^⊥`, `Z` logicals `z_j ∈ C_X^⊥`, `Q_x Q_zᵀ = 1`, one pair for each encoded qubit) is
+`CSSCode.LogicalBasis` of `FTQCLean.Stabilizer.InterleavedConcatenation`, with `x_j = lx j`,
+`z_j = lz j` and the pairing `CSSCode.LogicalBasis.lz_dotProduct_lx`. -/
 
 namespace LogicalBasis
 
 variable {C : CSSCode ι} {lam : Type*} [Fintype lam] [DecidableEq lam] (B : LogicalBasis C lam)
 
+omit [DecidableEq lam] in
 /-- **Resolution in a logical basis, transported by an automorphism.** For `y ∈ C_Z^⊥` and
 `w ∈ C_X^⊥`, `w ⬝ (y ∘ σ) = ∑_j (z_j ⬝ y) (w ⬝ (x_j ∘ σ))`: `y` is `∑_j (z_j ⬝ y) x_j` modulo
 `X`-stabilizers, which `σ` preserves and `w` annihilates (arXiv:2601.20927, proof of
 Prop. `prop:phantomness_css_logical_basis_independence`). -/
 theorem dotProduct_comp_eq {σ : Equiv.Perm ι} (hσ : C.IsPermAut σ) {y w : ι → F2}
     (hy : y ∈ C.C_Z.dual) (hw : w ∈ C.C_X.dual) :
-    w ⬝ᵥ (y ∘ σ) = ∑ j, (B.z j ⬝ᵥ y) * (w ⬝ᵥ (B.x j ∘ σ)) := by
-  set c := y - ∑ j, (B.z j ⬝ᵥ y) • B.x j with hc
+    w ⬝ᵥ (y ∘ σ) = ∑ j, (B.lz j ⬝ᵥ y) * (w ⬝ᵥ (B.lx j ∘ σ)) := by
+  classical
+  set c := y - ∑ j, (B.lz j ⬝ᵥ y) • B.lx j with hc
   have hcX : c ∈ C.C_X := by
-    refine C.mem_C_X_of_pairing B.x B.z B.hx B.hz B.hpair B.hcard ?_ fun l => ?_
-    · exact Submodule.sub_mem _ hy (Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (B.hx j))
-    · simp [c, dotProduct_sub, dotProduct_sum, dotProduct_smul, B.hpair]
+    refine C.mem_C_X_of_pairing B.lx B.lz B.lx_mem B.lz_mem B.lz_dotProduct_lx B.card_eq ?_
+      fun l => ?_
+    · exact Submodule.sub_mem _ hy
+        (Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (B.lx_mem j))
+    · simp [c, dotProduct_sub, dotProduct_sum, dotProduct_smul, B.lz_dotProduct_lx]
   have hc0 : (c ∘ σ) ⬝ᵥ w = 0 := LinearCode.mem_dual.1 hw _ ((hσ.1 c).2 hcX)
-  have hy' : y = c + ∑ j, (B.z j ⬝ᵥ y) • B.x j := (sub_add_cancel _ _).symm
-  have hcomp : y ∘ σ = c ∘ σ + ∑ j, (B.z j ⬝ᵥ y) • (B.x j ∘ σ) := by
+  have hy' : y = c + ∑ j, (B.lz j ⬝ᵥ y) • B.lx j := (sub_add_cancel _ _).symm
+  have hcomp : y ∘ σ = c ∘ σ + ∑ j, (B.lz j ⬝ᵥ y) • (B.lx j ∘ σ) := by
     conv_lhs => rw [hy']
     funext i
     simp [Finset.sum_apply]
   rw [hcomp, dotProduct_add, dotProduct_comm, hc0, zero_add, dotProduct_sum]
   simp [dotProduct_smul]
 
+omit [DecidableEq lam] in
 /-- The case `σ = 1` of `dotProduct_comp_eq`. -/
 theorem dotProduct_eq {y w : ι → F2} (hy : y ∈ C.C_Z.dual) (hw : w ∈ C.C_X.dual) :
-    w ⬝ᵥ y = ∑ j, (B.z j ⬝ᵥ y) * (w ⬝ᵥ B.x j) :=
+    w ⬝ᵥ y = ∑ j, (B.lz j ⬝ᵥ y) * (w ⬝ᵥ B.lx j) :=
   B.dotProduct_comp_eq (isPermAut_one C) hy hw
 
 /-- The identity permutation acts trivially on the logical qubits. -/
-theorem permXMatrix_one : permXMatrix B.x B.z 1 = 1 := by
+theorem permXMatrix_one : permXMatrix B.lx B.lz 1 = 1 := by
   ext i j
-  change B.z j ⬝ᵥ B.x i = _
-  rw [B.hpair, one_apply]
+  change B.lz j ⬝ᵥ B.lx i = _
+  rw [B.lz_dotProduct_lx, one_apply]
   simp only [eq_comm]
 
+omit [DecidableEq lam] in
 /-- **The logical action is a homomorphism** (arXiv:2601.20927, proof of
 Prop. `prop:phantomness_css_logical_basis_independence`): composing permutation automorphisms
 multiplies their logical `X` matrices, `A(σ τ) = A(σ) A(τ)`. -/
 theorem permXMatrix_mul {σ τ : Equiv.Perm ι} (hσ : C.IsPermAut σ) (hτ : C.IsPermAut τ) :
-    permXMatrix B.x B.z (σ * τ) = permXMatrix B.x B.z σ * permXMatrix B.x B.z τ := by
+    permXMatrix B.lx B.lz (σ * τ) = permXMatrix B.lx B.lz σ * permXMatrix B.lx B.lz τ := by
   ext i k
-  change B.z k ⬝ᵥ ((B.x i ∘ σ) ∘ τ) = _
-  rw [B.dotProduct_comp_eq hτ (comp_mem_dual hσ.2 (B.hx i)) (B.hz k), mul_apply]
+  change B.lz k ⬝ᵥ ((B.lx i ∘ σ) ∘ τ) = _
+  rw [B.dotProduct_comp_eq hτ (comp_mem_dual hσ.2 (B.lx_mem i)) (B.lz_mem k), mul_apply]
   rfl
 
 /-- The logical `X` matrix of a permutation automorphism is invertible. -/
 theorem det_permXMatrix_ne_zero {σ : Equiv.Perm ι} (hσ : C.IsPermAut σ) :
-    (permXMatrix B.x B.z σ).det ≠ 0 :=
-  CSSCode.det_permXMatrix_ne_zero C hσ B.x B.z B.hx B.hz B.hpair B.hcard
+    (permXMatrix B.lx B.lz σ).det ≠ 0 :=
+  CSSCode.det_permXMatrix_ne_zero C hσ B.lx B.lz B.lx_mem B.lz_mem B.lz_dotProduct_lx B.card_eq
 
 /-- `CNOT_ab` (`a ≠ b`) is implemented by a qubit permutation in the logical basis `B`, for every
 ordered pair of distinct logical qubits (arXiv:2601.20927, Prop.
@@ -156,20 +155,21 @@ ordered pair of distinct logical qubits (arXiv:2601.20927, Prop.
 matrix of the permutation is `1 + E_{ab}`, i.e. `X̄_a ↦ X̄_a X̄_b`. -/
 def PhantomIn : Prop :=
   ∀ a b : lam, a ≠ b → ∃ σ : Equiv.Perm ι, C.IsPermAut σ ∧
-    permXMatrix B.x B.z σ = transvection a b 1
+    permXMatrix B.lx B.lz σ = transvection a b 1
 
 /-- In a phantom basis the `Z` action of the permutation realizing `CNOT_ab` is `1 + E_{ba}`
 (`Z̄_b ↦ Z̄_b Z̄_a`), as for the logical gate (arXiv:2601.20927, eq.
 `bias_preserving_circuit_symplectic`). -/
 theorem permZMatrix_eq_transvection {σ : Equiv.Perm ι} (hσ : C.IsPermAut σ) {a b : lam}
-    (hab : a ≠ b) (h : permXMatrix B.x B.z σ = transvection a b 1) :
-    permZMatrix B.x B.z σ = transvection b a 1 := by
-  rw [permZMatrix_eq C hσ B.x B.z B.hx B.hz B.hpair B.hcard, h, inv_transpose_transvection_one hab]
+    (hab : a ≠ b) (h : permXMatrix B.lx B.lz σ = transvection a b 1) :
+    permZMatrix B.lx B.lz σ = transvection b a 1 := by
+  rw [permZMatrix_eq C hσ B.lx B.lz B.lx_mem B.lz_mem B.lz_dotProduct_lx B.card_eq, h,
+    inv_transpose_transvection_one hab]
 
 /-- A product of transvections is realized by a permutation automorphism in a phantom basis. -/
 theorem PhantomIn.exists_prod (h : B.PhantomIn) (L : List (CNOTIndex lam)) :
     ∃ σ : Equiv.Perm ι, C.IsPermAut σ ∧
-      permXMatrix B.x B.z σ = (L.map fun p => transvection p.1.1 p.1.2 (1 : F2)).prod := by
+      permXMatrix B.lx B.lz σ = (L.map fun p => transvection p.1.1 p.1.2 (1 : F2)).prod := by
   induction L with
   | nil => exact ⟨1, isPermAut_one C, by simpa using B.permXMatrix_one⟩
   | cons p L ih =>
@@ -184,7 +184,7 @@ implemented by qubit permutations"). In a basis where every `CNOT_ab` is a permu
 invertible binary matrix is the logical `X` action of a permutation automorphism; conversely
 every permutation automorphism acts by an invertible matrix (`det_permXMatrix_ne_zero`). -/
 theorem phantomIn_iff : B.PhantomIn ↔ ∀ M : Matrix lam lam F2, M.det ≠ 0 →
-    ∃ σ : Equiv.Perm ι, C.IsPermAut σ ∧ permXMatrix B.x B.z σ = M := by
+    ∃ σ : Equiv.Perm ι, C.IsPermAut σ ∧ permXMatrix B.lx B.lz σ = M := by
   refine ⟨fun h M hM => ?_, fun h a b hab => h _ (by rw [det_transvection_of_ne a b hab]; simp)⟩
   obtain ⟨L, rfl⟩ := exists_eq_prod_transvection_of_det_ne_zero M hM
   exact h.exists_prod B L
@@ -194,27 +194,28 @@ theorem phantomIn_iff : B.PhantomIn ↔ ∀ M : Matrix lam lam F2, M.det ≠ 0 �
 /-- The basis-change matrix from `B` to `B'`: `R_{ij} = z_j ⬝ x'_i`, so `x'_i ≡ ∑_j R_{ij} x_j`
 modulo `X`-stabilizers (arXiv:2601.20927, App. `app:basics/phantom_css`, `Q_x = R L_x`). -/
 def changeMatrix (B' : LogicalBasis C lam) : Matrix lam lam F2 :=
-  Matrix.of fun i j => B.z j ⬝ᵥ B'.x i
+  Matrix.of fun i j => B.lz j ⬝ᵥ B'.lx i
 
 /-- The basis-change matrices are mutually inverse. -/
 theorem changeMatrix_mul (B' : LogicalBasis C lam) : B.changeMatrix B' * B'.changeMatrix B = 1 := by
   ext i l
-  change ∑ j, (B.z j ⬝ᵥ B'.x i) * (B'.z l ⬝ᵥ B.x j) = _
-  rw [← B.dotProduct_eq (B'.hx i) (B'.hz l), B'.hpair, one_apply]
+  change ∑ j, (B.lz j ⬝ᵥ B'.lx i) * (B'.lz l ⬝ᵥ B.lx j) = _
+  rw [← B.dotProduct_eq (B'.lx_mem i) (B'.lz_mem l), B'.lz_dotProduct_lx, one_apply]
   simp only [eq_comm]
 
+omit [DecidableEq lam] in
 /-- **The logical action in another CSS logical basis is conjugated by the basis change**
 (arXiv:2601.20927, App. `app:basics/phantom_css`): `A'(σ) = R A(σ) R^{-1}` with `R` the
 basis-change matrix from `B` to `B'`. -/
 theorem permXMatrix_basis_change (B' : LogicalBasis C lam) {σ : Equiv.Perm ι}
     (hσ : C.IsPermAut σ) :
-    permXMatrix B'.x B'.z σ =
-      B.changeMatrix B' * permXMatrix B.x B.z σ * B'.changeMatrix B := by
+    permXMatrix B'.lx B'.lz σ =
+      B.changeMatrix B' * permXMatrix B.lx B.lz σ * B'.changeMatrix B := by
   ext i l
-  change B'.z l ⬝ᵥ (B'.x i ∘ σ) = _
-  rw [B.dotProduct_comp_eq hσ (B'.hx i) (B'.hz l), Matrix.mul_assoc, mul_apply]
+  change B'.lz l ⬝ᵥ (B'.lx i ∘ σ) = _
+  rw [B.dotProduct_comp_eq hσ (B'.lx_mem i) (B'.lz_mem l), Matrix.mul_assoc, mul_apply]
   refine Finset.sum_congr rfl fun k _ => ?_
-  rw [B.dotProduct_eq (comp_mem_dual hσ.2 (B.hx k)) (B'.hz l), mul_apply]
+  rw [B.dotProduct_eq (comp_mem_dual hσ.2 (B.lx_mem k)) (B'.lz_mem l), mul_apply]
   rfl
 
 /-- **Phantomness does not depend on the CSS logical basis** (arXiv:2601.20927,
@@ -241,12 +242,13 @@ theorem PhantomIn.basis_change {B : LogicalBasis C lam} (h : B.PhantomIn)
 /-- Relabel the logical qubits of a basis along `e : lam ≃ lam'`. -/
 def relabel {lam' : Type*} [Fintype lam'] [DecidableEq lam'] (e : lam ≃ lam') :
     LogicalBasis C lam' where
-  x := B.x ∘ e.symm
-  z := B.z ∘ e.symm
-  hx j := B.hx _
-  hz j := B.hz _
-  hpair l j := by simp [B.hpair, e.symm.injective.eq_iff]
-  hcard := (Fintype.card_congr e).symm.trans B.hcard
+  lx := B.lx ∘ e.symm
+  lz := B.lz ∘ e.symm
+  lx_mem _ := B.lx_mem _
+  lz_mem _ := B.lz_mem _
+  dotProduct_self _ := B.dotProduct_self _
+  dotProduct_of_ne _ _ h := B.dotProduct_of_ne _ _ (e.symm.injective.ne h)
+  card_eq := (Fintype.card_congr e).symm.trans B.card_eq
 
 /-- Phantomness is invariant under relabelling the logical qubits. -/
 theorem PhantomIn.relabel {B : LogicalBasis C lam} (h : B.PhantomIn) {lam' : Type*} [Fintype lam']
@@ -256,20 +258,11 @@ theorem PhantomIn.relabel {B : LogicalBasis C lam} (h : B.PhantomIn) {lam' : Typ
   refine ⟨σ, hσ, ?_⟩
   ext i j
   have := congrFun (congrFun hA (e.symm i)) (e.symm j)
-  change permXMatrix B.x B.z σ (e.symm i) (e.symm j) = _
+  change permXMatrix B.lx B.lz σ (e.symm i) (e.symm j) = _
   rw [this]
   simp [transvection, one_apply, single_apply, e.symm.injective.eq_iff]
 
 /-! ### Global Hadamard and qubit relabelling -/
-
-/-- The logical basis of the dual code (global Hadamard): `X` and `Z` logicals exchanged. -/
-def dual : LogicalBasis C.dual lam where
-  x := B.z
-  z := B.x
-  hx := B.hz
-  hz := B.hx
-  hpair l j := by rw [dotProduct_comm, B.hpair]; simp only [eq_comm]
-  hcard := B.hcard.trans C.numLogical_dual.symm
 
 /-- **Phantomness survives the global Hadamard** (arXiv:2601.20927,
 Prop. `prop:phantom_equivalence_invariance`): `CNOT_ab` on the dual code is realized by the
@@ -282,19 +275,18 @@ theorem PhantomIn.dual {B : LogicalBasis C lam} (h : B.PhantomIn) : B.dual.Phant
 variable {κ : Type*} [Fintype κ]
 
 /-- The logical basis of the code with qubits relabelled along `e : ι ≃ κ`. -/
-def reindex (e : ι ≃ κ) : LogicalBasis (C.reindex e) lam where
-  x j := B.x j ∘ e.symm
-  z j := B.z j ∘ e.symm
-  hx j := LinearCode.mem_dual.2 fun c hc => by
-    rw [dotProduct_comm, comp_equiv_symm_dotProduct, dotProduct_comm]
-    exact LinearCode.mem_dual.1 (B.hx j) _ hc
-  hz j := LinearCode.mem_dual.2 fun c hc => by
-    rw [dotProduct_comm, comp_equiv_symm_dotProduct, dotProduct_comm]
-    exact LinearCode.mem_dual.1 (B.hz j) _ hc
-  hpair l j := by
-    rw [comp_equiv_symm_dotProduct, Function.comp_assoc, Equiv.symm_comp_self,
-      Function.comp_id, B.hpair]
-  hcard := B.hcard.trans (numLogical_reindex e C).symm
+def reindex (e : ι ≃ κ) : LogicalBasis (C.reindex e) lam :=
+  .ofPairing (fun j => B.lx j ∘ e.symm) (fun j => B.lz j ∘ e.symm)
+    (fun j => LinearCode.mem_dual.2 fun c hc => by
+      rw [dotProduct_comm, comp_equiv_symm_dotProduct, dotProduct_comm]
+      exact LinearCode.mem_dual.1 (B.lx_mem j) _ hc)
+    (fun j => LinearCode.mem_dual.2 fun c hc => by
+      rw [dotProduct_comm, comp_equiv_symm_dotProduct, dotProduct_comm]
+      exact LinearCode.mem_dual.1 (B.lz_mem j) _ hc)
+    (fun l j => by
+      rw [comp_equiv_symm_dotProduct, Function.comp_assoc, Equiv.symm_comp_self,
+        Function.comp_id, B.lz_dotProduct_lx])
+    (B.card_eq.trans (numLogical_reindex e C).symm)
 
 /-- A permutation automorphism transported along a relabelling of the qubits. -/
 theorem isPermAut_permCongr (e : ι ≃ κ) {σ : Equiv.Perm ι} (hσ : C.IsPermAut σ) :
@@ -313,8 +305,8 @@ theorem PhantomIn.reindex {B : LogicalBasis C lam} (h : B.PhantomIn) (e : ι ≃
   refine ⟨e.permCongr σ, isPermAut_permCongr e hσ, ?_⟩
   rw [← hA]
   ext i j
-  change (B.z j ∘ e.symm) ⬝ᵥ ((B.x i ∘ e.symm) ∘ e.permCongr σ) = B.z j ⬝ᵥ (B.x i ∘ σ)
-  have : (B.x i ∘ e.symm) ∘ e.permCongr σ = (B.x i ∘ σ) ∘ e.symm := by
+  change (B.lz j ∘ e.symm) ⬝ᵥ ((B.lx i ∘ e.symm) ∘ e.permCongr σ) = B.lz j ⬝ᵥ (B.lx i ∘ σ)
+  have : (B.lx i ∘ e.symm) ∘ e.permCongr σ = (B.lx i ∘ σ) ∘ e.symm := by
     funext k; simp [Equiv.permCongr_apply]
   rw [this, comp_equiv_symm_dotProduct, Function.comp_assoc, Equiv.symm_comp_self,
     Function.comp_id]
@@ -337,7 +329,7 @@ theorem isPhantom_iff {C : CSSCode ι} {lam : Type*} [Fintype lam] [DecidableEq 
     (B : LogicalBasis C lam) : C.IsPhantom ↔ B.PhantomIn := by
   constructor
   · rintro ⟨k, B₀, h⟩
-    have hk : Fintype.card (Fin k) = Fintype.card lam := B₀.hcard.trans B.hcard.symm
+    have hk : Fintype.card (Fin k) = Fintype.card lam := B₀.card_eq.trans B.card_eq.symm
     exact (h.relabel (Fintype.equivOfCardEq hk)).basis_change B
   · intro h
     exact ⟨_, _, h.relabel (Fintype.equivFin lam)⟩
@@ -346,7 +338,7 @@ theorem isPhantom_iff {C : CSSCode ι} {lam : Type*} [Fintype lam] [DecidableEq 
 logical basis (arXiv:2601.20927, App. `app:basics/addressable_cnots`). -/
 theorem IsPhantom.exists_perm {C : CSSCode ι} (h : C.IsPhantom) {lam : Type*} [Fintype lam]
     [DecidableEq lam] (B : LogicalBasis C lam) (M : Matrix lam lam F2) (hM : M.det ≠ 0) :
-    ∃ σ : Equiv.Perm ι, C.IsPermAut σ ∧ permXMatrix B.x B.z σ = M :=
+    ∃ σ : Equiv.Perm ι, C.IsPermAut σ ∧ permXMatrix B.lx B.lz σ = M :=
   B.phantomIn_iff.1 ((isPhantom_iff B).1 h) M hM
 
 /-- **Phantomness is invariant under the global Hadamard** (arXiv:2601.20927,
@@ -489,34 +481,32 @@ theorem numLogical_hypercubeCode : (hypercubeCode m).toStabCode.numLogical = m +
 /-- The CSS logical basis of the hypercube code (arXiv:2601.20927, proof of Prop. *Hypercube
 codes are phantom*): `X̄_i` the coordinate function `v ↦ v_i`, and `Z̄_j` supported on the two
 points `0` and `e_j`. -/
-def hypercubeBasis : LogicalBasis (hypercubeCode m) (Fin (m + 2)) where
-  x i := fun v => v i
-  z j := Pi.single 0 1 + Pi.single (Pi.single j 1) 1
-  hx i := by
-    rw [dual_C_Z_quantumReedMuller, show m + 2 - m - 1 = 1 by omega,
-      ← reedMullerMonomial_singleton]
-    exact reedMullerMonomial_mem_reedMuller (by simp)
-  hz j := LinearCode.mem_dual.2 fun c hc => by
-    rw [dotProduct_add, dotProduct_single, dotProduct_single, mul_one, mul_one]
-    change c ∈ reedMuller 0 (m + 2) at hc
-    induction hc using Submodule.span_induction with
-    | mem c hc =>
-      obtain ⟨S, hS, rfl⟩ := hc
-      rw [Finset.card_eq_zero.1 (Nat.le_zero.1 hS), reedMullerMonomial_empty]
-      simp only [Pi.one_apply]
-      decide
-    | zero => simp
-    | add c d _ _ hc hd => simp only [Pi.add_apply]; rw [add_add_add_comm, hc, hd, add_zero]
-    | smul a c _ hc => simp only [Pi.smul_apply, smul_eq_mul]; rw [← mul_add, hc, mul_zero]
-  hpair l j := by
-    simp [add_dotProduct, single_dotProduct, Pi.single_apply, eq_comm]
-  hcard := by rw [Fintype.card_fin, numLogical_hypercubeCode]
+def hypercubeBasis : LogicalBasis (hypercubeCode m) (Fin (m + 2)) :=
+  .ofPairing (fun i v => v i) (fun j => Pi.single 0 1 + Pi.single (Pi.single j 1) 1)
+    (fun i => by
+      rw [dual_C_Z_quantumReedMuller, show m + 2 - m - 1 = 1 by omega,
+        ← reedMullerMonomial_singleton]
+      exact reedMullerMonomial_mem_reedMuller (by simp))
+    (fun j => LinearCode.mem_dual.2 fun c hc => by
+      rw [dotProduct_add, dotProduct_single, dotProduct_single, mul_one, mul_one]
+      change c ∈ reedMuller 0 (m + 2) at hc
+      induction hc using Submodule.span_induction with
+      | mem c hc =>
+        obtain ⟨S, hS, rfl⟩ := hc
+        rw [Finset.card_eq_zero.1 (Nat.le_zero.1 hS), reedMullerMonomial_empty]
+        simp only [Pi.one_apply]
+        decide
+      | zero => simp
+      | add c d _ _ hc hd => simp only [Pi.add_apply]; rw [add_add_add_comm, hc, hd, add_zero]
+      | smul a c _ hc => simp only [Pi.smul_apply, smul_eq_mul]; rw [← mul_add, hc, mul_zero])
+    (fun l j => by simp [add_dotProduct, single_dotProduct, Pi.single_apply, eq_comm])
+    (by rw [Fintype.card_fin, numLogical_hypercubeCode])
 
 /-- In the hypercube basis the linear permutation `v ↦ M v` acts on the logical qubits by `M`
 (arXiv:2601.20927, proof of Prop. *Hypercube codes are phantom*). -/
 theorem permXMatrix_hypercubeBasis (M : Matrix (Fin (m + 2)) (Fin (m + 2)) (ZMod 2))
     (hM : M.det ≠ 0) :
-    permXMatrix (hypercubeBasis m).x (hypercubeBasis m).z (mulVecPerm M hM) = M := by
+    permXMatrix (hypercubeBasis m).lx (hypercubeBasis m).lz (mulVecPerm M hM) = M := by
   ext i j
   change (Pi.single 0 1 + Pi.single (Pi.single j 1) 1) ⬝ᵥ (fun v => (M *ᵥ v) i) = M i j
   simp [add_dotProduct, single_dotProduct]
