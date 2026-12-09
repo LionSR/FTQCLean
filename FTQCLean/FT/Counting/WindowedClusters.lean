@@ -41,13 +41,19 @@ union of those components.
   `|ι| / (e Δ) · (2 e Δ q) ^ ℓ / (1 - 2 e Δ q)`, and at most
   `n M / (e Δ) · (2 e Δ q) ^ ℓ / (1 - 2 e Δ q)` when every commit set has at most `M` labels:
   linear in the number of windows.
+* `IsMinCostWindowDecoder`, `ClusterBadCost`, `logical_eq_zero_of_not_badCost`,
+  `prob_logical_windowed_le_cost`: **the same with costs.** The induction is carried out for
+  window decoders minimising any nonnegative cost `∑ i, c i` (DKLP's weight
+  `H log((1-p)/p) + V log((1-q)/q)`, eq. (weight)); the bad event becomes a connected set `X` of
+  at least `ℓ` labels with `c(X) ≤ 6 c(X ∩ F)`, and its probability is bounded for rates
+  `r ≤ e ^ (-c)` with `e ^ (-c) ≤ q ^ 6`. The unit-cost statements are the case `c = 1`
+  (`IsMinWindowDecoder.toCost`, `clusterBadCost_one_iff`).
 
-**Scope restriction (geometric hypotheses and unit costs):** the geometry of the time slabs of
+**Scope restriction (geometric hypotheses):** the geometry of the time slabs of
 DKLP §6.2 enters through the hypotheses of `ClusterSchedule` (commit slabs of temporal length at
 least `2ℓ`, at distance at least `ℓ` from the open future face), stated as properties of
-connected sets of fewer than `ℓ` (or `2ℓ`) labels; they are not derived here for a concrete
-toric schedule. The window decoders are minimum-cardinality decoders (all labels of equal cost),
-whereas DKLP weigh data and readout errors differently; and the bad event is controlled at
+connected sets of fewer than `ℓ` (or `2ℓ`) labels; they are derived for the toric slab schedule
+in `FTQCLean.FT.Counting.ToricSlabSchedule`. The bad event is controlled at
 fraction `1/6`, so the threshold `(2 e Δ) ^ (-6)` (`(20 e) ^ (-6)` on the toric spacetime
 lattice, `Toric.TimeBoundary.prob_clusterBad_le`) is far below the per-window polygon bound.
 Documented in `docs/paper-gaps/dklp_window_recovery.tex`.
@@ -150,6 +156,42 @@ connected set `X` of at least `ℓ` labels has `|X| ≤ 6 |X ∩ F|`. -/
 def ClusterBad (ends : ι → V × V) (ℓ : ℕ) (F : Finset ι) : Prop :=
   ∃ X : Finset ι, ℓ ≤ X.card ∧ (labelGraph ends).IsConnectedFinset X ∧ X.card ≤ 6 * (X ∩ F).card
 
+/-- **Minimum-cost window decoders** (DKLP §6.2, with the weight of eq. (weight), toric.tex
+lines 751–772: a chain with `H` horizontal and `V` vertical links weighs
+`H log((1-p)/p) + V log((1-q)/q)`). Each window decoder uses only the labels of its window, meets
+the parities it is given at the interior of its window, and has the least total cost
+`∑ i, c i` among all such sets. -/
+structure IsMinCostWindowDecoder (ends : ι → V × V) (W : WindowSchedule ι V n)
+    (dec : Fin n → (V → F2) → Finset ι) (c : ι → ℝ) : Prop where
+  lab : ∀ j τ, dec j τ ⊆ W.lab j
+  syn : ∀ F j v, W.int j v →
+    marks ends (windowOutput ends W dec F j) v = windowTarget ends W dec F j v
+  min : ∀ F j G, G ⊆ W.lab j → (∀ v, W.int j v → marks ends G v = windowTarget ends W dec F j v) →
+    ∑ i ∈ windowOutput ends W dec F j, c i ≤ ∑ i ∈ G, c i
+
+/-- A minimum-cardinality window decoder is a minimum-cost window decoder for unit costs. -/
+theorem IsMinWindowDecoder.toCost {ends : ι → V × V} {W : WindowSchedule ι V n}
+    {dec : Fin n → (V → F2) → Finset ι} (hD : IsMinWindowDecoder ends W dec) :
+    IsMinCostWindowDecoder ends W dec (fun _ => 1) :=
+  ⟨hD.lab, hD.syn, fun F j G hG hGv => by simpa using hD.min F j G hG hGv⟩
+
+/-- **The bad event at cost fraction `1/6`** (`docs/paper-gaps/dklp_window_recovery.tex`, the
+cluster route with costs): some connected set `X` of at least `ℓ` labels carries at least a sixth
+of its cost on faulty labels, `∑_{X} c ≤ 6 ∑_{X ∩ F} c`. -/
+def ClusterBadCost (ends : ι → V × V) (ℓ : ℕ) (c : ι → ℝ) (F : Finset ι) : Prop :=
+  ∃ X : Finset ι, ℓ ≤ X.card ∧ (labelGraph ends).IsConnectedFinset X ∧
+    ∑ i ∈ X, c i ≤ 6 * ∑ i ∈ X ∩ F, c i
+
+omit [DecidableEq V] in
+/-- With unit costs the bad event at cost fraction `1/6` is the bad event `ClusterBad`. -/
+theorem clusterBadCost_one_iff {ends : ι → V × V} {ℓ : ℕ} {F : Finset ι} :
+    ClusterBadCost ends ℓ (fun _ => 1) F ↔ ClusterBad ends ℓ F := by
+  constructor <;> rintro ⟨X, h1, h2, h3⟩ <;> refine ⟨X, h1, h2, ?_⟩
+  · simp only [sum_const, nsmul_eq_mul, mul_one] at h3
+    exact_mod_cast h3
+  · simp only [sum_const, nsmul_eq_mul, mul_one]
+    exact_mod_cast h3
+
 /-! ### The carried parts -/
 
 /-- The residual of window `k`, `(F ∩ Λ_k) ∆ D_k`, and `∅` for `k ≥ n` (DKLP §6.2). -/
@@ -192,9 +234,9 @@ theorem carried_succ (ends : ι → V × V) (W : WindowSchedule ι V n)
 section Facts
 
 variable {ends : ι → V × V} {bd : V → Prop} {W : WindowSchedule ι V n}
-  {dec : Fin n → (V → F2) → Finset ι} {F : Finset ι} {ℓ k : ℕ}
+  {dec : Fin n → (V → F2) → Finset ι} {F : Finset ι} {ℓ k : ℕ} {c : ι → ℝ}
 
-theorem windowResidualAt_subset (hD : IsMinWindowDecoder ends W dec) (k : ℕ) :
+theorem windowResidualAt_subset (hD : IsMinCostWindowDecoder ends W dec c) (k : ℕ) :
     windowResidualAt ends W dec F k ⊆ W.labAt k := by
   unfold windowResidualAt WindowSchedule.labAt
   split_ifs with h
@@ -243,22 +285,40 @@ theorem marks_compIn_eq_zero [Finite ι] {S : Finset ι} {u : ι} {P : V → Pro
   · push Not at h
     exact marks_eq_zero_of_not_incident ends h
 
-private theorem card_inter_le_of_toggle {D Z : Finset ι} (h : D.card ≤ (D ∆ Z).card) :
-    (Z ∩ D).card ≤ (Z \ D).card := by
-  have h1 : (D ∆ Z).card = (D \ Z).card + (Z \ D).card := by
-    rw [symmDiff_def, sup_eq_union, card_union_of_disjoint disjoint_sdiff_sdiff]
-  have h2 := card_sdiff_add_card_inter D Z
-  have h3 : (D ∩ Z).card = (Z ∩ D).card := by rw [inter_comm]
-  omega
+omit [DecidableEq V] in
+/-- The cost of a union of two sets is at most the sum of their costs, for nonnegative costs. -/
+theorem sum_union_le_of_nonneg {c : ι → ℝ} (hc : ∀ i, 0 ≤ c i) (A B : Finset ι) :
+    ∑ i ∈ A ∪ B, c i ≤ ∑ i ∈ A, c i + ∑ i ∈ B, c i := by
+  have := sum_union_inter (s₁ := A) (s₂ := B) (f := c)
+  have h0 : 0 ≤ ∑ i ∈ A ∩ B, c i := sum_nonneg fun i _ => hc i
+  linarith
 
-/-- **The toggle inequality for a window** (DKLP §5.2, used in §6.2). If `Z` lies in the
-adjusted residual `R'_k` and in the labels of window `k`, and is closed at the interior of the
-window, then `|Z| ≤ 2 |Z ∩ F| + 2 |Z ∩ E_k|`: toggling `Z` in the window's output meets the same
-parities, so it does not decrease the number of labels. -/
-theorem card_le_of_closed [Finite ι] (hD : IsMinWindowDecoder ends W dec) {k : ℕ} (hk : k < n)
+omit [DecidableEq ι] [DecidableEq V] in
+/-- The cost is monotone under inclusion, for nonnegative costs. -/
+theorem sum_le_sum_of_subset_nonneg {c : ι → ℝ} (hc : ∀ i, 0 ≤ c i) {A B : Finset ι}
+    (h : A ⊆ B) : ∑ i ∈ A, c i ≤ ∑ i ∈ B, c i :=
+  sum_le_sum_of_subset_of_nonneg h fun i _ _ => hc i
+
+omit [DecidableEq V] in
+private theorem cost_inter_le_of_toggle {c : ι → ℝ} {D Z : Finset ι}
+    (h : ∑ i ∈ D, c i ≤ ∑ i ∈ D ∆ Z, c i) :
+    ∑ i ∈ Z ∩ D, c i ≤ ∑ i ∈ Z \ D, c i := by
+  have h1 : ∑ i ∈ D ∆ Z, c i = ∑ i ∈ D \ Z, c i + ∑ i ∈ Z \ D, c i := by
+    rw [symmDiff_def, sup_eq_union, sum_union disjoint_sdiff_sdiff]
+  have h2 := sum_inter_add_sum_sdiff D Z c
+  rw [inter_comm] at h2
+  linarith
+
+/-- **The toggle inequality for a window** (DKLP §5.2, toric.tex lines 800–830, used in §6.2).
+If `Z` lies in the adjusted residual `R'_k` and in the labels of window `k`, and is closed at the
+interior of the window, then `c(Z) ≤ 2 c(Z ∩ F) + 2 c(Z ∩ E_k)` for nonnegative costs `c`:
+toggling `Z` in the window's output meets the same parities, so it does not decrease the cost. -/
+theorem cost_le_of_closed [Finite ι] (hD : IsMinCostWindowDecoder ends W dec c)
+    (hc : ∀ i, 0 ≤ c i) {k : ℕ} (hk : k < n)
     {Z : Finset ι} (hZ : Z ⊆ adjusted ends W dec F k) (hZl : Z ⊆ W.labAt k)
     (hclosed : ∀ v, W.intAt k v → marks ends Z v = 0) :
-    Z.card ≤ 2 * (Z ∩ F).card + 2 * (Z ∩ carried ends W dec F k).card := by
+    ∑ i ∈ Z, c i ≤
+      2 * ∑ i ∈ Z ∩ F, c i + 2 * ∑ i ∈ Z ∩ carried ends W dec F k, c i := by
   set j : Fin n := ⟨k, hk⟩
   set D := windowOutput ends W dec F j
   have hDl : D ⊆ W.lab j := hD.lab _ _
@@ -269,7 +329,7 @@ theorem card_le_of_closed [Finite ι] (hD : IsMinWindowDecoder ends W dec) {k : 
       · exact hZl' h)
     (fun v hv => by
       rw [marks_symmDiff, Pi.add_apply, hclosed v ⟨hk, hv⟩, add_zero, hD.syn F j v hv])
-  have htog : (Z ∩ D).card ≤ (Z \ D).card := card_inter_le_of_toggle hmin
+  have htog := cost_inter_le_of_toggle hmin
   have hsub : Z \ D ⊆ (Z ∩ F) ∪ (Z ∩ carried ends W dec F k) := by
     intro i hi
     obtain ⟨hiZ, hiD⟩ := mem_sdiff.mp hi
@@ -278,10 +338,9 @@ theorem card_le_of_closed [Finite ι] (hD : IsMinWindowDecoder ends W dec) {k : 
     simp only [mem_union, mem_inter]
     change i ∉ windowOutput ends W dec F ⟨k, hk⟩ at hiD
     tauto
-  have hsplit : (Z ∩ D).card + (Z \ D).card = Z.card := card_inter_add_card_sdiff Z D
-  have hle : (Z \ D).card ≤ (Z ∩ F).card + (Z ∩ carried ends W dec F k).card :=
-    (card_le_card hsub).trans (card_union_le _ _)
-  omega
+  have hsplit := sum_inter_add_sum_sdiff Z D c
+  have hle := (sum_le_sum_of_subset_nonneg hc hsub).trans (sum_union_le_of_nonneg hc _ _)
+  linarith
 
 end Facts
 
@@ -290,7 +349,7 @@ end Facts
 section Induction
 
 variable {ends : ι → V × V} {bd : V → Prop} {W : WindowSchedule ι V n}
-  {dec : Fin n → (V → F2) → Finset ι} {F : Finset ι} {ℓ : ℕ}
+  {dec : Fin n → (V → F2) → Finset ι} {F : Finset ι} {ℓ : ℕ} {c : ι → ℝ}
 
 /-- The inductive invariant of window `k` (`docs/paper-gaps/dklp_window_recovery.tex`, claims
 (i) and (ii)): `E_k ⊆ κ_k`; `R'_k` is closed at the interior of window `k`; its components have
@@ -306,7 +365,7 @@ def WindowInvariant (ends : ι → V × V) (W : WindowSchedule ι V n)
     Y.card < ℓ ∧ (Y ∩ W.comAt (k - 1)).Nonempty ∧ e ∈ Y ∧ e ∉ W.comAt (k - 1)
 
 theorem adjusted_subset_labAt (hS : ClusterSchedule ends bd W ℓ)
-    (hD : IsMinWindowDecoder ends W dec) {k : ℕ} (h1 : carried ends W dec F k ⊆ W.comAt k) :
+    (hD : IsMinCostWindowDecoder ends W dec c) {k : ℕ} (h1 : carried ends W dec F k ⊆ W.comAt k) :
     adjusted ends W dec F k ⊆ W.labAt k := by
   intro i hi
   rcases mem_symmDiff.mp hi with ⟨h, -⟩ | ⟨h, -⟩
@@ -314,7 +373,7 @@ theorem adjusted_subset_labAt (hS : ClusterSchedule ends bd W ℓ)
   · exact hS.com_sub k (h1 h)
 
 /-- The short components meeting `κ_k` are the origins of `E_{k+1}`. -/
-theorem origin_succ (hS : ClusterSchedule ends bd W ℓ) (hD : IsMinWindowDecoder ends W dec)
+theorem origin_succ (hS : ClusterSchedule ends bd W ℓ) (hD : IsMinCostWindowDecoder ends W dec c)
     {k : ℕ} (h1 : carried ends W dec F k ⊆ W.comAt k)
     (h3 : ∀ i ∈ adjusted ends W dec F k,
       ((labelGraph ends).compIn (adjusted ends W dec F k) i).card < ℓ) :
@@ -328,7 +387,7 @@ theorem origin_succ (hS : ClusterSchedule ends bd W ℓ) (hD : IsMinWindowDecode
     isConnectedFinset_compIn heA, h3 e heA, hK, self_mem_compIn heA, hec⟩
 
 theorem carried_succ_subset (hS : ClusterSchedule ends bd W ℓ)
-    (hD : IsMinWindowDecoder ends W dec) {k : ℕ} (h1 : carried ends W dec F k ⊆ W.comAt k)
+    (hD : IsMinCostWindowDecoder ends W dec c) {k : ℕ} (h1 : carried ends W dec F k ⊆ W.comAt k)
     (h3 : ∀ i ∈ adjusted ends W dec F k,
       ((labelGraph ends).compIn (adjusted ends W dec F k) i).card < ℓ) :
     carried ends W dec F (k + 1) ⊆ W.comAt (k + 1) := by
@@ -359,7 +418,7 @@ theorem windowResidualAt_inter_comAt {k : ℕ} (h1 : carried ends W dec F k ⊆ 
 /-- Parities of window `k + 1` at its interior: the residual `R_{k+1}` has the parities of
 `R_k ∩ κ_k` (the carried defects). -/
 theorem marks_windowResidualAt_succ [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
-    (hD : IsMinWindowDecoder ends W dec) {k : ℕ} (hk : k + 1 < n) {v : V}
+    (hD : IsMinCostWindowDecoder ends W dec c) {k : ℕ} (hk : k + 1 < n) {v : V}
     (hv : W.intAt (k + 1) v) :
     marks ends (windowResidualAt ends W dec F (k + 1)) v =
       marks ends (windowResidualAt ends W dec F k ∩ W.comAt k) v := by
@@ -416,7 +475,7 @@ theorem marks_windowResidualAt_succ [Finite ι] (hS : ClusterSchedule ends bd W 
 /-- **Closedness step** (claim (i) of the cluster route): if the invariant holds at window `k`,
 the adjusted residual of window `k + 1` is closed at the interior of window `k + 1`. -/
 theorem closed_succ [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
-    (hD : IsMinWindowDecoder ends W dec) {k : ℕ} (hk : k + 1 < n)
+    (hD : IsMinCostWindowDecoder ends W dec c) {k : ℕ} (hk : k + 1 < n)
     (hinv : WindowInvariant ends W dec F ℓ k) {v : V} (hv : W.intAt (k + 1) v) :
     marks ends (adjusted ends W dec F (k + 1)) v = 0 := by
   obtain ⟨h1, h2, h3, h4⟩ := hinv
@@ -453,7 +512,7 @@ theorem closed_succ [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
 
 /-- Closedness of window `0`: its residual has even parity at its interior. -/
 theorem closed_zero [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
-    (hD : IsMinWindowDecoder ends W dec) (hn : 0 < n) {v : V} (hv : W.intAt 0 v) :
+    (hD : IsMinCostWindowDecoder ends W dec c) (hn : 0 < n) {v : V} (hv : W.intAt 0 v) :
     marks ends (adjusted ends W dec F 0) v = 0 := by
   set j : Fin n := ⟨0, hn⟩
   have hvj : W.int j v := (WindowSchedule.intAt_fin W j v).mp hv
@@ -469,19 +528,51 @@ theorem closed_zero [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
   · have := hS.com_sub 0 h
     exact hil (by rwa [WindowSchedule.labAt_mk W hn] at this)
 
-/-- **Shortness step** (claim (ii) of the cluster route). Let `R'_k` be closed at the interior
-of window `k`, let `E_k ⊆ κ_k` lie in a set `P` whose components through `E_k` satisfy
-`|C| ≤ 2 |C ∩ F|`. Off the bad event, every component of `R'_k` has fewer than `ℓ` labels: a
-component `Z` and the components of `P` it meets through `E_k` form a connected set `X` with
-`|X| ≤ 6 |X ∩ F|`. -/
+omit [DecidableEq V] in
+/-- An inequality `c(C) ≤ 2 c(C ∩ F)` on every component of a union `T` of components of `S`
+holds on `T` (the cost form of `SimpleGraph.card_le_of_saturated`). -/
+theorem cost_le_of_saturated (G : SimpleGraph ι) {S T F : Finset ι} (c : ι → ℝ)
+    (hT : ∀ u ∈ T, G.compIn S u ⊆ T) (hTS : T ⊆ S)
+    (hC : ∀ u ∈ T, ∑ i ∈ G.compIn S u, c i ≤ 2 * ∑ i ∈ G.compIn S u ∩ F, c i) :
+    ∑ i ∈ T, c i ≤ 2 * ∑ i ∈ T ∩ F, c i := by
+  set 𝒞 := T.image (G.compIn S)
+  have hpd : (𝒞 : Set (Finset ι)).PairwiseDisjoint id := fun A hA B hB hne => by
+    obtain ⟨u, -, rfl⟩ := mem_image.1 hA
+    obtain ⟨v, -, rfl⟩ := mem_image.1 hB
+    exact disjoint_compIn_of_ne hne
+  have hpdF : (𝒞 : Set (Finset ι)).PairwiseDisjoint (· ∩ F) := fun A hA B hB hne =>
+    (hpd hA hB hne).mono inter_subset_left inter_subset_left
+  have hT_eq : T = 𝒞.biUnion id := by
+    ext u
+    simp only [mem_biUnion, id, 𝒞, mem_image]
+    constructor
+    · intro hu
+      exact ⟨_, ⟨u, hu, rfl⟩, self_mem_compIn (hTS hu)⟩
+    · rintro ⟨_, ⟨v, hv, rfl⟩, hu⟩
+      exact hT v hv hu
+  have hTF_eq : T ∩ F = 𝒞.biUnion (· ∩ F) := by
+    rw [hT_eq, biUnion_inter]
+    rfl
+  rw [hTF_eq, sum_biUnion hpdF, mul_sum]
+  conv_lhs => rw [hT_eq, sum_biUnion hpd]
+  refine sum_le_sum fun A hA => ?_
+  obtain ⟨u, hu, rfl⟩ := mem_image.1 hA
+  exact hC u hu
+
+/-- **Shortness step** (claim (ii) of the cluster route, with nonnegative costs `c`). Let `R'_k`
+be closed at the interior of window `k`, let `E_k ⊆ κ_k` lie in a set `P` whose components
+through `E_k` satisfy `c(C) ≤ 2 c(C ∩ F)`. Off the bad event, every component of `R'_k` has fewer
+than `ℓ` labels: a component `Z` and the components of `P` it meets through `E_k` form a connected
+set `X` with `c(X) ≤ 6 c(X ∩ F)`. -/
 theorem short_of [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
-    (hD : IsMinWindowDecoder ends W dec) {k : ℕ} (hk : k < n)
+    (hD : IsMinCostWindowDecoder ends W dec c) (hc : ∀ i, 0 ≤ c i) {k : ℕ} (hk : k < n)
     (h1 : carried ends W dec F k ⊆ W.comAt k)
     (h2 : ∀ v, W.intAt k v → marks ends (adjusted ends W dec F k) v = 0)
     {P : Finset ι} (hEP : carried ends W dec F k ⊆ P)
     (hcomp : ∀ e ∈ carried ends W dec F k,
-      ((labelGraph ends).compIn P e).card ≤ 2 * ((labelGraph ends).compIn P e ∩ F).card)
-    (hnot : ¬ClusterBad ends ℓ F) :
+      ∑ i ∈ (labelGraph ends).compIn P e, c i ≤
+        2 * ∑ i ∈ (labelGraph ends).compIn P e ∩ F, c i)
+    (hnot : ¬ClusterBadCost ends ℓ c F) :
     ∀ i ∈ adjusted ends W dec F k,
       ((labelGraph ends).compIn (adjusted ends W dec F k) i).card < ℓ := by
   intro i hi
@@ -491,14 +582,13 @@ theorem short_of [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
   set Z := Gr.compIn A i
   have hZA : Z ⊆ A := compIn_subset _ _ _
   have hZc : Gr.IsConnectedFinset Z := isConnectedFinset_compIn hi
-  have hZ : Z.card ≤ 2 * (Z ∩ F).card + 2 * (Z ∩ E).card :=
-    card_le_of_closed hD hk hZA (hZA.trans (adjusted_subset_labAt hS hD h1))
-      fun v hv => marks_compIn_eq_zero h2 hv
+  have hZ := cost_le_of_closed hD hc hk hZA (hZA.trans (adjusted_subset_labAt hS hD h1))
+    fun v hv => marks_compIn_eq_zero h2 hv
   set W' := Gr.reachSet P (Z ∩ E)
   have hW'P : W' ⊆ P := reachSet_subset _ _ _
   have hW'sat : ∀ u ∈ W', Gr.compIn P u ⊆ W' := fun u hu => compIn_subset_reachSet hu
-  have hW' : W'.card ≤ 2 * (W' ∩ F).card := by
-    refine Gr.card_le_of_saturated hW'sat hW'P fun u hu => ?_
+  have hW' : ∑ x ∈ W', c x ≤ 2 * ∑ x ∈ W' ∩ F, c x := by
+    refine cost_le_of_saturated Gr c hW'sat hW'P fun u hu => ?_
     obtain ⟨-, e, he⟩ := mem_reachSet.mp hu
     obtain ⟨heC, heZE⟩ := mem_inter.mp he
     rw [← compIn_eq_of_mem heC]
@@ -521,30 +611,35 @@ theorem short_of [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
   push Not at hlong
   apply hnot
   refine ⟨X, hlong.trans (card_le_card subset_union_left), hXc, ?_⟩
-  have e1 : (Z \ W').card + W'.card = X.card := card_sdiff_add_card Z W'
-  have e2 := card_sdiff_add_card_inter Z W'
-  have e3 : (Z ∩ E).card ≤ (Z ∩ W').card := card_le_card (subset_inter inter_subset_left hZEW)
-  have e4 : (Z ∩ W').card ≤ W'.card := card_le_card inter_subset_right
-  have e5 : (Z ∩ F).card ≤ ((Z \ W') ∩ F).card + (W' ∩ F).card := by
-    calc (Z ∩ F).card ≤ (((Z \ W') ∩ F) ∪ (W' ∩ F)).card := card_le_card fun x hx => by
-          simp only [mem_inter, mem_union, mem_sdiff] at hx ⊢
-          tauto
-      _ ≤ _ := card_union_le _ _
-  have e6 : ((Z \ W') ∩ F).card + (W' ∩ F).card = (X ∩ F).card := by
-    rw [← card_union_of_disjoint]
+  have e1 : ∑ x ∈ X, c x = ∑ x ∈ Z \ W', c x + ∑ x ∈ W', c x := by
+    rw [← sum_union disjoint_sdiff_self_left, sdiff_union_self_eq_union]
+  have e2 := sum_inter_add_sum_sdiff Z W' c
+  have e3 : ∑ x ∈ Z ∩ E, c x ≤ ∑ x ∈ Z ∩ W', c x :=
+    sum_le_sum_of_subset_nonneg hc (subset_inter inter_subset_left hZEW)
+  have e4 : ∑ x ∈ Z ∩ W', c x ≤ ∑ x ∈ W', c x :=
+    sum_le_sum_of_subset_nonneg hc inter_subset_right
+  have e5 : ∑ x ∈ Z ∩ F, c x ≤ ∑ x ∈ (Z \ W') ∩ F, c x + ∑ x ∈ W' ∩ F, c x := by
+    refine (sum_le_sum_of_subset_nonneg hc fun x hx => ?_).trans
+      (sum_union_le_of_nonneg hc _ _)
+    simp only [mem_inter, mem_union, mem_sdiff] at hx ⊢
+    tauto
+  have e6 : ∑ x ∈ (Z \ W') ∩ F, c x + ∑ x ∈ W' ∩ F, c x = ∑ x ∈ X ∩ F, c x := by
+    rw [← sum_union]
     · congr 1
       ext x
       simp only [X, mem_inter, mem_union, mem_sdiff]
       tauto
     · exact disjoint_left.mpr fun x hx hx' =>
         (mem_sdiff.mp (mem_inter.mp hx).1).2 (mem_inter.mp hx').1
-  omega
+  have e7 : 0 ≤ ∑ x ∈ (Z \ W') ∩ F, c x := sum_nonneg fun x _ => hc x
+  linarith
 
 /-- **The deterministic claim of the cluster route** (DKLP §6.2;
 `docs/paper-gaps/dklp_window_recovery.tex`, claims (i) and (ii)). Off the bad event, the
 invariant holds at every window. -/
 theorem adjusted_invariant [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
-    (hD : IsMinWindowDecoder ends W dec) (hnot : ¬ClusterBad ends ℓ F) :
+    (hD : IsMinCostWindowDecoder ends W dec c) (hc : ∀ i, 0 ≤ c i)
+    (hnot : ¬ClusterBadCost ends ℓ c F) :
     ∀ k < n, WindowInvariant ends W dec F ℓ k := by
   intro k
   induction k with
@@ -552,7 +647,7 @@ theorem adjusted_invariant [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
     intro hn
     have h1 : carried ends W dec F 0 ⊆ W.comAt 0 := by simp [carried]
     have h2 := fun v (hv : W.intAt 0 v) => closed_zero hS hD hn hv (F := F)
-    refine ⟨h1, h2, short_of hS hD hn h1 h2 (P := ∅) (by simp [carried])
+    refine ⟨h1, h2, short_of hS hD hc hn h1 h2 (P := ∅) (by simp [carried])
       (by simp [carried]) hnot, by simp [carried]⟩
   | succ k ih =>
     intro hk
@@ -561,7 +656,7 @@ theorem adjusted_invariant [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
     have h1' := carried_succ_subset hS hD h1 h3
     have h2' := fun v (hv : W.intAt (k + 1) v) => closed_succ hS hD hk ⟨h1, h2, h3, h4⟩ hv
     refine ⟨h1', h2', ?_, by simpa using origin_succ hS hD h1 h3⟩
-    refine short_of hS hD hk h1' h2' (P := adjusted ends W dec F k) carried_subset_adjusted_of
+    refine short_of hS hD hc hk h1' h2' (P := adjusted ends W dec F k) carried_subset_adjusted_of
       ?_ hnot
     intro e he
     set C := (labelGraph ends).compIn (adjusted ends W dec F k) e
@@ -588,10 +683,10 @@ theorem adjusted_invariant [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
         (hYk.mono (inter_subset_inter_right subset_union_right))
       rw [show k - 1 + 2 = k + 1 by omega] at hsep
       exact disjoint_left.mp hsep (mem_union_left _ (self_mem_compIn heA)) (h1' he)
-    have := card_le_of_closed hD (show k < n by omega) (compIn_subset _ _ _) hCl
+    have := cost_le_of_closed hD hc (show k < n by omega) (compIn_subset _ _ _) hCl
       fun v hv => marks_compIn_eq_zero h2 hv
-    rw [hCE, card_empty] at this
-    omega
+    rw [hCE, sum_empty] at this
+    linarith
 
 end Induction
 
@@ -600,7 +695,7 @@ end Induction
 section Assembly
 
 variable {ends : ι → V × V} {bd : V → Prop} {W : WindowSchedule ι V n}
-  {dec : Fin n → (V → F2) → Finset ι} {F : Finset ι} {ℓ : ℕ}
+  {dec : Fin n → (V → F2) → Finset ι} {F : Finset ι} {ℓ : ℕ} {c : ι → ℝ}
 
 /-- The labels committed by the first `m` windows. -/
 def comBelow (W : WindowSchedule ι V n) (m : ℕ) : Finset ι :=
@@ -618,11 +713,12 @@ private theorem inter_union_aux {G A B S E P E' : Finset ι} (hAB : Disjoint A B
 
 /-- Off the bad event the carried part after the last window is empty. -/
 theorem carried_n_eq_empty [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
-    (hD : IsMinWindowDecoder ends W dec) (hnot : ¬ClusterBad ends ℓ F) :
+    (hD : IsMinCostWindowDecoder ends W dec c) (hc : ∀ i, 0 ≤ c i)
+    (hnot : ¬ClusterBadCost ends ℓ c F) :
     carried ends W dec F n = ∅ := by
   rcases n with _ | m
   · rfl
-  · obtain ⟨h1, -, h3, -⟩ := adjusted_invariant hS hD hnot m (by omega)
+  · obtain ⟨h1, -, h3, -⟩ := adjusted_invariant hS hD hc hnot m (by omega)
     have := carried_succ_subset hS hD h1 h3
     rw [WindowSchedule.comAt_of_le W le_rfl] at this
     exact subset_empty.mp this
@@ -631,7 +727,8 @@ theorem carried_n_eq_empty [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
 `docs/paper-gaps/dklp_window_recovery.tex`): off the bad event it is the symmetric difference of
 the pieces of the first `m` windows, corrected by the carried part `E_m`. -/
 theorem residual_inter_comBelow [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
-    (hD : IsMinWindowDecoder ends W dec) (hnot : ¬ClusterBad ends ℓ F) :
+    (hD : IsMinCostWindowDecoder ends W dec c) (hc : ∀ i, 0 ≤ c i)
+    (hnot : ¬ClusterBadCost ends ℓ c F) :
     ∀ m ≤ n, (F ∆ committed ends W dec F n) ∩ comBelow W m =
       symmAcc ends W dec F m ∆ carried ends W dec F m := by
   intro m
@@ -640,7 +737,7 @@ theorem residual_inter_comBelow [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
   | succ m ih =>
     intro hm
     have hm' : m < n := by omega
-    obtain ⟨h1, -, -, -⟩ := adjusted_invariant hS hD hnot m hm'
+    obtain ⟨h1, -, -, -⟩ := adjusted_invariant hS hD hc hnot m hm'
     have hdisj : ∀ a b : Fin n, a ≠ b → Disjoint (W.com a) (W.com b) := by
       intro a b hab
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hab) with h | h
@@ -675,10 +772,11 @@ theorem residual_inter_comBelow [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
 the residual `F ∆ K_n` of the committed corrections is the symmetric difference of the pieces
 of all windows. -/
 theorem residual_eq_symmAcc [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
-    (hD : IsMinWindowDecoder ends W dec) (hnot : ¬ClusterBad ends ℓ F) :
+    (hD : IsMinCostWindowDecoder ends W dec c) (hc : ∀ i, 0 ≤ c i)
+    (hnot : ¬ClusterBadCost ends ℓ c F) :
     F ∆ committed ends W dec F n = symmAcc ends W dec F n := by
-  have h := residual_inter_comBelow hS hD hnot n le_rfl
-  rw [carried_n_eq_empty hS hD hnot,
+  have h := residual_inter_comBelow hS hD hc hnot n le_rfl
+  rw [carried_n_eq_empty hS hD hc hnot,
     show symmAcc ends W dec F n ∆ ∅ = symmAcc ends W dec F n from symmDiff_bot _] at h
   rw [← h]
   ext i
@@ -694,12 +792,13 @@ theorem residual_eq_symmAcc [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
 adjusted residual of window `k` that meets `κ_k` is closed relative to the boundary, connected,
 and has fewer than `ℓ` labels. -/
 theorem isRelClosed_compIn_pieces [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
-    (hD : IsMinWindowDecoder ends W dec) (hnot : ¬ClusterBad ends ℓ F) {k : ℕ} (hk : k < n)
+    (hD : IsMinCostWindowDecoder ends W dec c) (hc : ∀ i, 0 ≤ c i)
+    (hnot : ¬ClusterBadCost ends ℓ c F) {k : ℕ} (hk : k < n)
     {i : ι} (hi : i ∈ clusterPieces ends W dec F k) :
     IsRelClosed ends bd ((labelGraph ends).compIn (adjusted ends W dec F k) i) ∧
       (labelGraph ends).IsConnectedFinset ((labelGraph ends).compIn (adjusted ends W dec F k) i) ∧
       ((labelGraph ends).compIn (adjusted ends W dec F k) i).card < ℓ := by
-  obtain ⟨h1, h2, h3, -⟩ := adjusted_invariant hS hD hnot k hk
+  obtain ⟨h1, h2, h3, -⟩ := adjusted_invariant hS hD hc hnot k hk
   obtain ⟨hiA, hK⟩ := mem_clusterPieces.mp hi
   refine ⟨fun v hv => ?_, isConnectedFinset_compIn hiA, h3 i hiA⟩
   by_cases h : ∃ j ∈ (labelGraph ends).compIn (adjusted ends W dec F k) i, Incident ends j v
@@ -748,18 +847,21 @@ theorem observable_saturated_eq_zero {M : Type*} [AddCommGroup M] (G : SimpleGra
         exact hx'
     rw [hsplit, hφ, hzero u hu, hrest, add_zero]
 
-/-- **No logical failure off the bad event** (DKLP §6.2;
+/-- **No logical failure off the bad event, with costs** (DKLP §6.2, toric.tex lines 1043–1061,
+with the window decoders minimising the weight of eq. (weight);
 `docs/paper-gaps/dklp_window_recovery.tex`). If an observable is additive over symmetric
 differences and vanishes on every connected set of fewer than `ℓ` labels that is closed relative
-to the boundary, it vanishes on the global residual `F ∆ K_n` of the windowed decoder whenever
-no connected set `X` of at least `ℓ` labels has `|X| ≤ 6 |X ∩ F|`. -/
-theorem logical_eq_zero_of_not_bad [Finite ι] {M : Type*} [AddCommGroup M]
-    (hS : ClusterSchedule ends bd W ℓ) (hD : IsMinWindowDecoder ends W dec)
+to the boundary, it vanishes on the global residual `F ∆ K_n` of the minimum-cost windowed
+decoder (nonnegative costs `c`) whenever no connected set `X` of at least `ℓ` labels has
+`c(X) ≤ 6 c(X ∩ F)`. -/
+theorem logical_eq_zero_of_not_badCost [Finite ι] {M : Type*} [AddCommGroup M]
+    (hS : ClusterSchedule ends bd W ℓ) (hD : IsMinCostWindowDecoder ends W dec c)
+    (hc : ∀ i, 0 ≤ c i)
     (φ : Finset ι → M) (hφ : ∀ A B, φ (A ∆ B) = φ A + φ B)
     (dist : ∀ S, IsRelClosed ends bd S → (labelGraph ends).IsConnectedFinset S → S.card < ℓ →
       φ S = 0)
-    (hnot : ¬ClusterBad ends ℓ F) : φ (F ∆ committed ends W dec F n) = 0 := by
-  rw [residual_eq_symmAcc hS hD hnot]
+    (hnot : ¬ClusterBadCost ends ℓ c F) : φ (F ∆ committed ends W dec F n) = 0 := by
+  rw [residual_eq_symmAcc hS hD hc hnot]
   have h0 : φ ∅ = 0 := by
     have := hφ ∅ ∅
     rw [symmDiff_self, bot_eq_empty] at this
@@ -773,8 +875,22 @@ theorem logical_eq_zero_of_not_bad [Finite ι] {M : Type*} [AddCommGroup M]
     rw [symmAcc, hφ, ih (by omega), zero_add]
     refine observable_saturated_eq_zero (labelGraph ends) φ hφ (adjusted ends W dec F m) _
       (fun u hu => compIn_subset_reachSet hu) clusterPieces_subset fun u hu => ?_
-    obtain ⟨hc, hconn, hs⟩ := isRelClosed_compIn_pieces hS hD hnot (by omega) hu
-    exact dist _ hc hconn hs
+    obtain ⟨hcl, hconn, hs⟩ := isRelClosed_compIn_pieces hS hD hc hnot (by omega) hu
+    exact dist _ hcl hconn hs
+
+/-- **No logical failure off the bad event** (DKLP §6.2;
+`docs/paper-gaps/dklp_window_recovery.tex`). If an observable is additive over symmetric
+differences and vanishes on every connected set of fewer than `ℓ` labels that is closed relative
+to the boundary, it vanishes on the global residual `F ∆ K_n` of the windowed decoder whenever
+no connected set `X` of at least `ℓ` labels has `|X| ≤ 6 |X ∩ F|`. -/
+theorem logical_eq_zero_of_not_bad [Finite ι] {M : Type*} [AddCommGroup M]
+    (hS : ClusterSchedule ends bd W ℓ) (hD : IsMinWindowDecoder ends W dec)
+    (φ : Finset ι → M) (hφ : ∀ A B, φ (A ∆ B) = φ A + φ B)
+    (dist : ∀ S, IsRelClosed ends bd S → (labelGraph ends).IsConnectedFinset S → S.card < ℓ →
+      φ S = 0)
+    (hnot : ¬ClusterBad ends ℓ F) : φ (F ∆ committed ends W dec F n) = 0 :=
+  logical_eq_zero_of_not_badCost hS hD.toCost (fun _ => zero_le_one) φ hφ dist
+    (clusterBadCost_one_iff.not.mpr hnot)
 
 end Assembly
 
@@ -811,6 +927,38 @@ theorem prob_logical_windowed_le [Fintype ι] {M : Type*} [AddCommGroup M]
   by_contra hnot
   refine hfail (logical_eq_zero_of_not_bad hS hD φ hφ dist fun ⟨X, h1, h2, h3⟩ => hnot ?_)
   exact mem_filter.mpr ⟨mem_univ _, X, h1, h2, h3⟩
+
+open scoped Classical in
+/-- **Logical failure of the minimum-cost windowed decoder** (DKLP §6.2, toric.tex
+lines 1043–1061, with the window decoders minimising the weight of eq. (weight), lines 751–772;
+cluster route of `docs/paper-gaps/dklp_window_recovery.tex`). Under the schedule hypotheses
+`ClusterSchedule` and minimum-cost window decoders with nonnegative costs `c`, let `φ` be an
+observable additive over symmetric differences that vanishes on every connected set of fewer than
+`ℓ ≥ 1` labels closed relative to the boundary. If the label graph has degree at most `Δ ≥ 1` and
+the noise is local stochastic with rates `r ≤ e ^ (-c)`, `e ^ (-c) ≤ q ^ 6` at every label and
+`2 e Δ q < 1`, the residual of the committed corrections has `φ ≠ 0` with probability at most
+`|ι| / (e Δ) · (2 e Δ q) ^ ℓ / (1 - 2 e Δ q)`. For the log-odds costs `c = log ((1 - r) / r)`
+one has `e ^ (-c) = r / (1 - r)`. -/
+theorem prob_logical_windowed_le_cost [Fintype ι] {M : Type*} [AddCommGroup M] {c : ι → ℝ}
+    (hS : ClusterSchedule ends bd W ℓ) (hD : IsMinCostWindowDecoder ends W dec c)
+    (hc : ∀ i, 0 ≤ c i)
+    (φ : Finset ι → M) (hφ : ∀ A B, φ (A ∆ B) = φ A + φ B)
+    (dist : ∀ S, IsRelClosed ends bd S → (labelGraph ends).IsConnectedFinset S → S.card < ℓ →
+      φ S = 0)
+    {Δ : ℕ} (hΔ : ∀ i, ((labelGraph ends).neighborFinset i).card ≤ Δ) (hΔ1 : 1 ≤ Δ)
+    (hℓ : 1 ≤ ℓ) {w : Finset ι → ℝ} {r : ι → ℝ} {q : ℝ} (noise : IsLocalStochastic w r)
+    (hrc : ∀ i, r i ≤ Real.exp (-c i)) (hq0 : 0 ≤ q) (hcq : ∀ i, Real.exp (-c i) ≤ q ^ 6)
+    (hr : 2 * Real.exp 1 * (Δ : ℝ) * q < 1) :
+    ∑ F with φ (F ∆ committed ends W dec F n) ≠ 0, w F ≤
+      (Fintype.card ι : ℝ) / (Real.exp 1 * Δ) * (2 * Real.exp 1 * Δ * q) ^ ℓ /
+        (1 - 2 * Real.exp 1 * Δ * q) := by
+  refine le_trans (sum_le_sum_of_subset_of_nonneg (fun F hF => ?_) fun F _ _ => noise.nonneg F)
+    ((labelGraph ends).prob_exists_costFrac_connected_le (k := 6) (by norm_num) hΔ hΔ1 hℓ
+      noise hrc hq0 hcq hr)
+  have hfail := (mem_filter.mp hF).2
+  by_contra hnot
+  refine hfail (logical_eq_zero_of_not_badCost hS hD hc φ hφ dist fun ⟨X, h1, h2, h3⟩ => hnot ?_)
+  exact mem_filter.mpr ⟨mem_univ _, X, h1, h2, by exact_mod_cast h3⟩
 
 omit [DecidableEq V] in
 /-- Under `cover`, the labels number at most the sum of the sizes of the commit sets. -/

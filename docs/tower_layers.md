@@ -190,7 +190,13 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   of the used attempt) reduces to `pauliModel C` with rate `C(exRecBound + m * gateBound, t + 1)
   q ^ (t + 1)` (`CertificateP.levelReduces_selModel`, from `hframe_of_isFTPost`). Status: one
   level only (a tower needs `compile` on circuits with selection); the finer constant `postConst`
-  is not reached for compiled circuits. Fault-set check of a postselected preparation
+  is not reached for compiled circuits. Design of the tower with selection at every level, the
+  obstruction to iterating the one-level theorem as a black box, and conditioning on acceptance
+  for adversarial noise (`condModel`, `AdvNoise.cond`, `one_sub_sum_rate_le_acceptMass`,
+  `levelReduces_cond`, `condAccept_condAccept`): `Post/SelTower.lean`. The `[[17, 1, 5]]` rate
+  recursion with the one-level reductions as a hypothesis: `D5/Tower.lean`
+  (`D5.tvDist_le_of_levelReduces`, `D5.toleratesRate_of_levelReduces`, threshold
+  `92231275465^{-1/2} > 1/350000`). Fault-set check of a postselected preparation
   (`Post/PairCheck.lean`: `Frag.faultSetsPost_of_check2`, `Post.postCheck2`,
   `Gadgets.isPPPPost_PCPPost_of_faultSets`, `Reflect.lookAny`, `Reflect.lookW`) and the
   postselected certificate from wide checks (`Post/CertificatePW.lean`: `CSS.ChecksPW`,

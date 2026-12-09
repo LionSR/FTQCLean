@@ -30,6 +30,11 @@ clusters with the connected-set count gives the bound.
   probability that some connected set `C` of at least `d ≥ 1` vertices has `|C| ≤ k |C ∩ Φ|` is
   at most `|V| / (e Δ) · (2 e Δ q) ^ d / (1 - 2 e Δ q)` for any `q ≥ 0` with `p ≤ q ^ k`.
 * `SimpleGraph.prob_exists_fracFaulty_connected_le_rpow`: the same with `q = p ^ (1 / k)`.
+* `BadFamily.enumerator_costFrac_le`, `SimpleGraph.prob_exists_costFrac_connected_le`: **the
+  same with costs.** Locations carry costs `c` and rates `r ≤ e ^ (-c)` (for the log-odds costs
+  `c = log ((1 - r) / r)` of DKLP §5.1, `e ^ (-c) = r / (1 - r)`). The event is a connected set
+  `C` of at least `d` locations with `c(C) ≤ k c(C ∩ Φ)`; its probability obeys the same bound for
+  any `q ≥ 0` with `e ^ (-c) ≤ q ^ k` at every location.
 -/
 
 open Finset
@@ -143,6 +148,45 @@ theorem prob_exists_fracFaulty_le [Fintype Ω] [DecidableEq Ω] {k : ℕ} (hk : 
         exact enumerator_powersetCard_fracShare_le hk C (h.rate_nonneg x) hq0 hq1 hpq
     _ = _ := by rw [hmul]
 
+/-- **The fraction `1/k` with costs.** The weight of the subsets `S ⊆ C` that carry at least the
+fraction `1/k` of the cost of `C`, `c(C) ≤ k c(S)`, is at most `(2 q) ^ |C|` when the rates
+satisfy `r ≤ e ^ (-c)` and `e ^ (-c) ≤ q ^ k` at every location (DKLP §5.2, toric.tex
+lines 800–850: a set of links carrying a share of the weight of eq. (weight) is improbable). -/
+theorem enumerator_costFrac_le {k : ℕ} (hk : 1 ≤ k) (C : Finset Ω) {r c : Ω → ℝ} {q : ℝ}
+    (hr0 : ∀ i, 0 ≤ r i) (hrc : ∀ i, r i ≤ Real.exp (-c i)) (hq0 : 0 ≤ q)
+    (hcq : ∀ i, Real.exp (-c i) ≤ q ^ k) :
+    enumerator (C.powerset.filter fun S => ∑ i ∈ C, c i ≤ (k : ℝ) * ∑ i ∈ S, c i) r ≤
+      (2 * q) ^ C.card := by
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
+  have hq' : ∀ i, Real.exp (-c i / k) ≤ q := by
+    intro i
+    refine (pow_le_pow_iff_left₀ (Real.exp_pos _).le hq0 (by omega : k ≠ 0)).mp ?_
+    rw [← Real.exp_nat_mul, show (k : ℝ) * (-c i / k) = -c i by field_simp]
+    exact hcq i
+  have hS : ∀ S ∈ C.powerset.filter fun S => ∑ i ∈ C, c i ≤ (k : ℝ) * ∑ i ∈ S, c i,
+      ∏ i ∈ S, r i ≤ q ^ C.card := by
+    intro S hS
+    have hSC := (mem_filter.mp hS).2
+    calc ∏ i ∈ S, r i ≤ ∏ i ∈ S, Real.exp (-c i) :=
+          prod_le_prod₀ (fun i _ => hr0 i) fun i _ => hrc i
+      _ = Real.exp (-∑ i ∈ S, c i) := by rw [← Real.exp_sum, sum_neg_distrib]
+      _ ≤ Real.exp (∑ i ∈ C, -c i / k) := by
+          rw [Real.exp_le_exp, ← sum_div, sum_neg_distrib, neg_div, neg_le_neg_iff,
+            div_le_iff₀ hk0]
+          linarith
+      _ = ∏ i ∈ C, Real.exp (-c i / k) := Real.exp_sum _ _
+      _ ≤ ∏ _i ∈ C, q := prod_le_prod₀ (fun i _ => (Real.exp_pos _).le) fun i _ => hq' i
+      _ = q ^ C.card := prod_const _
+  have hcard : ((C.powerset.filter fun S => ∑ i ∈ C, c i ≤ (k : ℝ) * ∑ i ∈ S, c i).card : ℝ) ≤
+      2 ^ C.card := by
+    exact_mod_cast (card_filter_le _ _).trans (card_powerset C).le
+  unfold enumerator
+  calc _ ≤ ∑ _S ∈ C.powerset.filter (fun S => ∑ i ∈ C, c i ≤ (k : ℝ) * ∑ i ∈ S, c i),
+        q ^ C.card := sum_le_sum hS
+    _ = _ * q ^ C.card := by rw [sum_const, nsmul_eq_mul]
+    _ ≤ 2 ^ C.card * q ^ C.card := by gcongr
+    _ = (2 * q) ^ C.card := (mul_pow _ _ _).symm
+
 end BadFamily
 
 namespace SimpleGraph
@@ -218,5 +262,36 @@ theorem prob_exists_fracFaulty_connected_le_rpow [DecidableEq V] (G : SimpleGrap
         (1 - 2 * Real.exp 1 * (Δ : ℝ) * p ^ ((k : ℝ)⁻¹)) :=
   G.prob_exists_fracFaulty_connected_le hk hΔ hΔ1 hd1 h (Real.rpow_nonneg hp0 _)
     (Real.rpow_inv_natCast_pow hp0 (by omega)).ge hr
+
+/-- **Graph Peierls bound at cost fraction `1/k`** (DKLP §5.2, toric.tex lines 800–850, with the
+weight of eq. (weight), lines 751–772; used for the cluster route of DKLP §6.2 with `k = 6`). In a
+graph `G` of maximum degree at most `Δ ≥ 1`, under local stochastic noise with rates `r`, let the
+locations carry costs `c` with `r ≤ e ^ (-c)` and `e ^ (-c) ≤ q ^ k` everywhere, `q ≥ 0` and
+`2 e Δ q < 1`. The probability that some connected set `C` of at least `d ≥ 1` vertices has
+`c(C) ≤ k c(C ∩ Φ)` is at most `|V| / (e Δ) · (2 e Δ q) ^ d / (1 - 2 e Δ q)`. -/
+theorem prob_exists_costFrac_connected_le [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] [DecidablePred G.IsConnectedFinset] {k Δ d : ℕ} (hk : 1 ≤ k)
+    (hΔ : ∀ v, (G.neighborFinset v).card ≤ Δ) (hΔ1 : 1 ≤ Δ) (hd1 : 1 ≤ d)
+    {w : Finset V → ℝ} {r c : V → ℝ} {q : ℝ} (h : IsLocalStochastic w r)
+    (hrc : ∀ v, r v ≤ Real.exp (-c v)) (hq0 : 0 ≤ q) (hcq : ∀ v, Real.exp (-c v) ≤ q ^ k)
+    (hr : 2 * Real.exp 1 * (Δ : ℝ) * q < 1) :
+    ∑ Φ with ∃ C : Finset V, d ≤ C.card ∧ G.IsConnectedFinset C ∧
+        ∑ v ∈ C, c v ≤ (k : ℝ) * ∑ v ∈ C ∩ Φ, c v, w Φ ≤
+      (Fintype.card V : ℝ) / (Real.exp 1 * (Δ : ℝ)) * (2 * Real.exp 1 * (Δ : ℝ) * q) ^ d /
+        (1 - 2 * Real.exp 1 * (Δ : ℝ) * q) := by
+  have hmul : Real.exp 1 * (Δ : ℝ) * (2 * q) = 2 * Real.exp 1 * (Δ : ℝ) * q := by ring
+  calc _ ≤ ∑ S ∈ (G.connectedClustersGE d).biUnion (fun C =>
+        C.powerset.filter fun S => ∑ v ∈ C, c v ≤ (k : ℝ) * ∑ v ∈ S, c v), ∏ v ∈ S, r v := by
+        refine h.sum_le_sum_of_exists_subset _ _ fun Φ hΦ => ?_
+        obtain ⟨C, h1, h2, h3⟩ := hΦ
+        exact ⟨C ∩ Φ, mem_biUnion.mpr ⟨C, mem_connectedClustersGE.mpr ⟨h1, h2⟩,
+          mem_filter.mpr ⟨mem_powerset.mpr inter_subset_left, h3⟩⟩, inter_subset_right⟩
+    _ ≤ ∑ C ∈ G.connectedClustersGE d, BadFamily.enumerator
+          (C.powerset.filter fun S => ∑ v ∈ C, c v ≤ (k : ℝ) * ∑ v ∈ S, c v) r :=
+        BadFamily.enumerator_biUnion_le _ _ h.rate_nonneg
+    _ ≤ _ := by
+        rw [← hmul]
+        exact G.sum_connectedClustersGE_le hΔ hΔ1 hd1 (by positivity) (hmul ▸ hr)
+          fun C _ => BadFamily.enumerator_costFrac_le hk C h.rate_nonneg hrc hq0 hcq
 
 end SimpleGraph

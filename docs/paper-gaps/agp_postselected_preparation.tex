@@ -132,7 +132,8 @@ function of the fault.
 \item A tower with selection at every level: \leanid{Gadgets.compile} must act on circuits with
   selection (the spare attempts of level $k$ are compiled at level $k+1$, and the acceptance at
   level $k$ is read from decoded records). The one-level theorem reduces to \leanid{pauliModel C}
-  of an ordinary circuit, so it does not iterate.
+  of an ordinary circuit, so it does not iterate; it cannot be used as a black box either (see
+  \emph{Iteration} below).
 \item The finer constant above.
 \end{enumerate}
 
@@ -224,6 +225,47 @@ kernel computation (\leanid{D5.core}, \path{FTQCLean/FT/Tower/D5/Core.lean}), so
 with no hypothesis on the gadgets (\leanid{D5.levelReduces_three},
 \leanid{D5.levelReduces_three_lt}). The scope restrictions of the selection semantics above
 (deterministic acceptance, one level) remain.
+
+\paragraph{Iteration (open, with the obstruction).} The design of the tower with selection at
+every level is the module docstring of \path{FTQCLean/FT/Tower/Post/SelTower.lean}: the level
+$k$ locations are the rectangles, with spare attempts at their selected slots, of all level $k-1$
+locations including the spare attempts, and the used attempt of a level-$j$ site is the first
+whose record, decoded through the levels below $j$, is accepted. The intended theorem is
+$\mathrm{LevelReduces}\,(M_{k+1}, M_k, q, \binom{(m+1)A}{t+1} q^{t+1})$ for every $k$; with it the
+abstract tower theorem gives $|C_0|\,q_0 (p/q_0)^{(t+1)^k}$. It is not proved. The one-level
+theorem does not give it as a black box: its simulating fault $F_0$ lives on an ordinary circuit,
+and a preparation at which $F_0$ is rejected can be produced in $M_k$ only by rejected faults on
+all $m+1$ attempts. Smallest case: one preparation, $m+1=3$ attempts, and noise whose simulating
+fault is rejected there with probability $q'$; the three attempt locations then fail together
+with probability $q'$, while local stochastic noise of rate $r$ allows at most $r^3$, so
+$r\ge q'^{1/3}$ and the exponent $t+1$ is lost. The reduction must simulate every attempt,
+including the discarded ones (which are not part of the compiled circuit), from its own
+rectangles, and must identify the acceptance of a decoded record with the acceptance of the
+simulated fault; the frame theorem of the certificate interface
+(\leanid{Gadgets.hframe_of_isFTPostE}) is a statement about the whole compiled circuit only.
+For $[[17,1,5]]$, \path{FTQCLean/FT/Tower/D5/Tower.lean} proves the rate recursion of a tower
+whose levels reduce at the one-level rate $92231275465\,q^3$: the threshold
+$q_0=92231275465^{-1/2}>1/350000$ (\leanid{D5.one_div_lt_thresholdRate}), the accuracy
+$|C_0|\,q_0(p/q_0)^{3^l}$ (\leanid{D5.tvDist_le_of_levelReduces}) and the threshold theorem
+(\leanid{D5.toleratesRate_of_levelReduces}), with the one-level reductions as the hypothesis
+(scope restriction: selection at every level).
+
+\paragraph{Nondeterministic acceptance (done generically, at one level).}
+\path{FTQCLean/FT/Tower/Post/SelTower.lean} treats a noisy circuit with an acceptance flag. In
+the hidden-variable form of adversarial noise, conditioning on acceptance reweights the hidden
+value $i$ by $a(i)/P(\mathrm{accept})$, $a(i)\in[0,1]$ the acceptance probability of its
+realization; the result is adversarial local stochastic noise with rates divided by
+$P(\mathrm{accept})$ and the conditioned outcome distribution (\leanid{AdvNoise.cond},
+\leanid{AdvNoise.cond_out}, \leanid{AdvNoise.cond_rate}); the weight of a fault path is
+multiplied by at most $1/P(\mathrm{accept})$ (\leanid{AdvNoise.cond_pathWeight_le}), AGP's Bayes
+step in \S8.3 without their independence assumption. If faults outside a set $S$ never cause
+rejection, $P(\mathrm{accept})\ge 1-\sum_{l\in S}\mathrm{rate}(l)$
+(\leanid{Post.one_sub_sum_rate_le_acceptMass}), so a level reduction followed by conditioning
+has rate $q'/(1-|S|q')$ (\leanid{Post.levelReduces_cond}); conditioning in stages is
+conditioning on the conjunction (\leanid{Post.condAccept_condAccept}). For acceptance everywhere
+in a circuit $|S|$ grows with the level and, for independent noise, $P(\mathrm{accept})\to0$, so
+this form gives no threshold by itself; within repeat until success acceptance is deterministic
+for Pauli faults and parity detectors, and the selection models above keep that restriction.
 
 \section*{Sources}
 P.~Aliferis, D.~Gottesman, J.~Preskill, \emph{Quantum accuracy threshold for concatenated

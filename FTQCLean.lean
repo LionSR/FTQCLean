@@ -533,6 +533,7 @@ import FTQCLean.FT.Counting.ToricDetectorCircuitWitness
 import FTQCLean.FT.Counting.ToricDetectorCycles
 import FTQCLean.FT.Counting.ToricHookRegion
 import FTQCLean.FT.Counting.ToricHookTransfer
+import FTQCLean.FT.Counting.ToricLogOddsWindows
 import FTQCLean.FT.Counting.ToricMatchingThreshold
 import FTQCLean.FT.Counting.ToricPauliFailure
 import FTQCLean.FT.Counting.ToricPlaneThreshold
@@ -902,6 +903,7 @@ import FTQCLean.FT.Tower.D5.PostData
 import FTQCLean.FT.Tower.D5.PostPrep
 import FTQCLean.FT.Tower.D5.PostSigs
 import FTQCLean.FT.Tower.D5.SteaneEC
+import FTQCLean.FT.Tower.D5.Tower
 import FTQCLean.FT.Tower.D5.Verification
 import FTQCLean.FT.Tower.D5.WCheckE
 import FTQCLean.FT.Tower.D5.WCheckG
@@ -983,6 +985,7 @@ import FTQCLean.FT.Tower.Post.CertificatePW
 import FTQCLean.FT.Tower.Post.FrameEC
 import FTQCLean.FT.Tower.Post.PairCheck
 import FTQCLean.FT.Tower.Post.Prep
+import FTQCLean.FT.Tower.Post.SelTower
 import FTQCLean.FT.Tower.Post.Select
 import FTQCLean.FT.Tower.Post.SelectEC
 import FTQCLean.FT.Tower.Post.Threshold
