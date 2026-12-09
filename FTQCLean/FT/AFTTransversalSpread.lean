@@ -499,22 +499,25 @@ theorem frameLogical_single (c : {b : β // S.frameBlk b = true}) (q : ι) (o : 
     · simp
   · rfl
 
-/-- **The transversal distance property** (Zhou et al., arXiv:2406.17653v2, SI Lemma
+/-- **The transversal distance property, qubit form** (Zhou et al., arXiv:2406.17653v2, SI Lemma
 *transversal* with `t = 1` and Lemma *trivial_action*, both cases): if the code has distance `d`
-for the measured logical representatives (`hdist`) and these are linearly independent, every
-logical fault configuration of the sector has weight at least `d`.
+for the measured logical representatives (`hdist`) and these are linearly independent, the data
+faults of every logical fault configuration of the sector sit on at least `d` distinct qubit
+positions `q` of a block, counted once over all blocks and times: every set `Q` containing those
+positions has at least `d` elements. This is the form in which correlated faults acting on qubit
+`q` of several blocks (as the faults of a transversal two-qubit gate) still count once.
 
 The proof sums the final errors of the measured blocks with the coefficients of a reliable
 output parity. The detectors force the syndrome of this sum to be the initial syndrome
 discrepancy carried by the layers; on blocks without frame variables it vanishes, and on frame
 blocks the coefficients of the carried discrepancy vanish because the parity is reliable. The sum
-is thus an undetected logical operator of the code, and it is supported on the qubits that carry a
-data fault. -/
-theorem dist_spread {d : ℕ}
+is thus an undetected logical operator of the code, and it is supported on the qubit positions
+that carry a data fault. -/
+theorem dist_le_card_of_dataQubits {d : ℕ}
     (hdist : ∀ x : ι → F2, S.check *ᵥ x = 0 → ∀ ℓ, S.logical ℓ ⬝ᵥ x ≠ 0 → d ≤ hammingNorm x)
     (hind : LinearIndependent F2 fun ℓ => S.logical ℓ) (f : S.Mech → F2)
-    (hf : S.recordModel.problem.IsLogical f) : d ≤ 1 * hammingNorm f := by
-  rw [one_mul]
+    (hf : S.recordModel.problem.IsLogical f) (Q : Finset ι)
+    (hQ : ∀ (u : Fin (S.T + 2)) (b : β) (q : ι), f (.inl (u, b, q)) ≠ 0 → q ∈ Q) : d ≤ #Q := by
   obtain ⟨hH, hL⟩ := hf
   obtain ⟨c, hc⟩ : ∃ c : S.recordModel.ReliableParity,
       (S.recordModel.problem.L *ᵥ f) c ≠ 0 := by
@@ -582,23 +585,37 @@ theorem dist_spread {d : ℕ}
     push Not at h
     exact hc (by rw [hval]; exact Finset.sum_eq_zero fun ℓ _ => h ℓ)
   refine (hdist (v ℓ) (hsyn ℓ) ℓ hℓ).trans ?_
-  -- weight: the summed errors live on qubits carrying a data fault
-  rw [← F2.card_support, ← F2.card_support]
-  by_cases hne : (F2.support (v ℓ)).Nonempty
-  · obtain ⟨q₀, -⟩ := hne
-    refine Finset.card_le_card_of_surjOn
-      (Sum.elim (fun p : Fin (S.T + 2) × β × ι => p.2.2) fun _ => q₀) ?_
-    intro q hq
-    have hvq : v ℓ q ≠ 0 := F2.mem_support.1 (Finset.mem_coe.1 hq)
-    by_contra hno
-    apply hvq
-    have hzero : ∀ (u : Fin (S.T + 2)) (b : β), f (.inl (u, b, q)) = 0 := by
-      intro u b
-      by_contra hfu
-      exact hno ⟨.inl (u, b, q), Finset.mem_coe.2 (F2.mem_support.2 hfu), rfl⟩
-    simp only [v, X, S.xErr_apply_eq_zero f q hzero, mul_zero, Finset.sum_const_zero]
-  · rw [Finset.not_nonempty_iff_eq_empty.1 hne]
-    exact Nat.zero_le _
+  -- weight: the summed errors live on qubit positions carrying a data fault
+  rw [← F2.card_support]
+  refine Finset.card_le_card fun q hq => ?_
+  have hvq : v ℓ q ≠ 0 := F2.mem_support.1 hq
+  by_contra hno
+  apply hvq
+  have hzero : ∀ (u : Fin (S.T + 2)) (b : β), f (.inl (u, b, q)) = 0 := fun u b => by
+    by_contra hfu
+    exact hno (hQ u b q hfu)
+  simp only [v, X, S.xErr_apply_eq_zero f q hzero, mul_zero, Finset.sum_const_zero]
+
+/-- **The transversal distance property** (Zhou et al., arXiv:2406.17653v2, SI Lemma
+*transversal* with `t = 1` and Lemma *trivial_action*, both cases): if the code has distance `d`
+for the measured logical representatives (`hdist`) and these are linearly independent, every
+logical fault configuration of the sector has weight at least `d`
+(`SectorCircuit.dist_le_card_of_dataQubits`). -/
+theorem dist_spread {d : ℕ}
+    (hdist : ∀ x : ι → F2, S.check *ᵥ x = 0 → ∀ ℓ, S.logical ℓ ⬝ᵥ x ≠ 0 → d ≤ hammingNorm x)
+    (hind : LinearIndependent F2 fun ℓ => S.logical ℓ) (f : S.Mech → F2)
+    (hf : S.recordModel.problem.IsLogical f) : d ≤ 1 * hammingNorm f := by
+  rw [one_mul]
+  refine (S.dist_le_card_of_dataQubits hdist hind f hf ((F2.support f).biUnion
+    (Sum.elim (fun p => {p.2.2}) fun _ => ∅)) fun u b q hf => ?_).trans ?_
+  · exact Finset.mem_biUnion.2 ⟨.inl (u, b, q), F2.mem_support.2 hf, by simp⟩
+  · rw [← F2.card_support]
+    refine Finset.card_biUnion_le.trans ?_
+    calc ∑ μ ∈ F2.support f, #((Sum.elim (fun p => {p.2.2}) fun _ => ∅ :
+          S.Mech → Finset ι) μ)
+        ≤ ∑ _μ ∈ F2.support f, 1 := Finset.sum_le_sum fun μ _ => by
+          rcases μ with p | p <;> simp
+      _ = #(F2.support f) := by simp
 
 /-! ### The degree of the adjacency graph -/
 

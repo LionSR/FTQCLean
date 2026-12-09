@@ -158,7 +158,7 @@ def origin (hL : 2 ≤ L) : Site L := (⟨0,by omega⟩,⟨0,by omega⟩)
 def logicalShift (s : Sector) (hL : 2 ≤ L) (A B : FaultAssignment L T)
     (C : Finset (ChargedLocation L T)) := s.logicalLabel (origin hL) (dataDifference s A B C)
 
-private theorem length_of_bad (s : Sector) (hL : 2 ≤ L) (A B : FaultAssignment L T)
+theorem length_of_bad (s : Sector) (hL : 2 ≤ L) (A B : FaultAssignment L T)
     (C : Finset (ChargedLocation L T)) (closed : ∑ i ∈ C, discrepancy s hL A B i = 0)
     (bad : logicalShift s hL A B C ≠ 0) : L ≤ C.card := by
   have hc := closed_data s hL A B C closed
@@ -198,14 +198,14 @@ def IsDetectorCircuit {ι : Type*} (col : ι → Word L T) (C : Finset ι) : Pro
   C.Nonempty ∧ ∑ i ∈ C, col i = 0 ∧
     ∀ K ⊂ C, K.Nonempty → ∑ i ∈ K, col i ≠ 0
 
-private theorem total_shift (s : Sector) (hL : 2 ≤ L) (A B : FaultAssignment L T) :
+theorem total_shift (s : Sector) (hL : 2 ≤ L) (A B : FaultAssignment L T) :
     logicalShift s hL A B univ =
       s.logicalLabel (origin hL) (s.component (evolved (assignedRounds A) 1)) +
       s.logicalLabel (origin hL) (s.component (evolved (assignedRounds B) 1)) := by
   rw [← map_add,assigned_evolved,assigned_evolved,logicalShift,dataDifference,sum_add_distrib]
   rfl
 
-private theorem split_shift (s : Sector) (hL : 2 ≤ L) (A B : FaultAssignment L T)
+theorem split_shift (s : Sector) (hL : 2 ≤ L) (A B : FaultAssignment L T)
     {K C : Finset (ChargedLocation L T)} (h : K ⊆ C) :
     logicalShift s hL A B (C \ K) + logicalShift s hL A B K = logicalShift s hL A B C := by
   rw [logicalShift,logicalShift,logicalShift,← map_add]
