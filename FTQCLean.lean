@@ -424,6 +424,7 @@ import FTQCLean.FT.Counting.DKLPGadgetsAncilla
 import FTQCLean.FT.Counting.DKLPToffoliAncilla
 import FTQCLean.FT.Counting.FractionalPeierls
 import FTQCLean.FT.Counting.LabelComponents
+import FTQCLean.FT.Counting.MergeZZRelation
 import FTQCLean.FT.Counting.MergedPatchMemory
 import FTQCLean.FT.Counting.OrderedFaultExpansion
 import FTQCLean.FT.Counting.Peierls

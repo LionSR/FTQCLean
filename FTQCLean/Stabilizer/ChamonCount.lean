@@ -380,7 +380,7 @@ theorem extendCheck_mem_supp
   obtain ⟨a, rfl⟩ := (axisEquiv L₁).surjective i
   obtain ⟨b, rfl⟩ := (axisEquiv L₂).surjective j
   obtain ⟨d, rfl⟩ := (axisEquiv L₃).surjective k
-  rw [extendCheck_apply (y := (a, b, d)), dif_neg]
+  rw [extendCheck_apply (y := (a, b, d)), dite_eq_right]
   rwa [parity_eq_par]
 
 theorem sum_check_mul (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
@@ -389,10 +389,10 @@ theorem sum_check_mul (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fi
       ∑ y, extendCheck L₁ L₂ L₃ c (axisEquiv L₁ y.1) (axisEquiv L₂ y.2.1)
         (axisEquiv L₃ y.2.2) * g y := by
   simp only [extendCheck_apply]
-  rw [← Fintype.sum_subtype_add_sum_subtype (fun y => parity y = 1)]
-  rw [Finset.sum_eq_zero (s := Finset.univ) (fun y _ => by rw [dif_neg y.2, zero_mul]),
-    add_zero]
-  exact Finset.sum_congr rfl fun x _ => by rw [dif_pos x.2]
+  conv_rhs => rw [← Fintype.sum_subtype_add_sum_subtype (fun y => parity y = 1)]
+  rw [Finset.sum_eq_zero (fun (y : {y : Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃)
+    (Fin L₃) // ¬parity y = 1}) _ => by rw [dite_eq_right y.2, zero_mul]), add_zero]
+  exact Finset.sum_congr rfl fun x _ => by rw [dite_eq_left x.2]
 
 variable (h₁ : 2 ≤ L₁) (h₂ : 2 ≤ L₂) (h₃ : 2 ≤ L₃)
 include h₁ h₂ h₃
@@ -405,7 +405,8 @@ theorem sum_dir₁ (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L
         c x * dir₁ (ringRepCheck L₁ h₁) x.1 q =
       extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1 + 1) (axisEquiv L₂ q.2.1) (axisEquiv L₃ q.2.2) +
       extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1 - 1) (axisEquiv L₂ q.2.1) (axisEquiv L₃ q.2.2) := by
-  rw [sum_check_mul, Fintype.sum_prod_type, ← sum_adj_mul h₁ (fun t =>
+  rw [sum_check_mul c (fun y => dir₁ (ringRepCheck L₁ h₁) y q), Fintype.sum_prod_type,
+    ← sum_adj_mul h₁ (fun t =>
     extendCheck L₁ L₂ L₃ c t (axisEquiv L₂ q.2.1) (axisEquiv L₃ q.2.2)) q.1]
   refine Finset.sum_congr rfl fun a _ => ?_
   rw [Fintype.sum_eq_single q.2 (fun p hp => by simp [dir₁, hp])]
@@ -417,8 +418,8 @@ theorem sum_dir₂ (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L
         c x * dir₂ (ringRepCheck L₂ h₂) x.1 q =
       extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1) (axisEquiv L₂ q.2.1 + 1) (axisEquiv L₃ q.2.2) +
       extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1) (axisEquiv L₂ q.2.1 - 1) (axisEquiv L₃ q.2.2) := by
-  rw [sum_check_mul, Fintype.sum_prod_type, Fintype.sum_eq_single q.1 (fun a ha =>
-    Finset.sum_eq_zero fun p _ => by simp [dir₂, ha]), Fintype.sum_prod_type,
+  rw [sum_check_mul c (fun y => dir₂ (ringRepCheck L₂ h₂) y q), Fintype.sum_prod_type,
+    Fintype.sum_eq_single q.1 (fun a ha => Finset.sum_eq_zero fun p _ => by simp [dir₂, ha]), Fintype.sum_prod_type,
     ← sum_adj_mul h₂ (fun t => extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1) t
       (axisEquiv L₃ q.2.2)) q.2.1]
   refine Finset.sum_congr rfl fun b _ => ?_
@@ -431,8 +432,8 @@ theorem sum_dir₃ (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L
         c x * dir₃ (ringRepCheck L₃ h₃) x.1 q =
       extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1) (axisEquiv L₂ q.2.1) (axisEquiv L₃ q.2.2 + 1) +
       extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1) (axisEquiv L₂ q.2.1) (axisEquiv L₃ q.2.2 - 1) := by
-  rw [sum_check_mul, Fintype.sum_prod_type, Fintype.sum_eq_single q.1 (fun a ha =>
-    Finset.sum_eq_zero fun p _ => by simp [dir₃, ha]), Fintype.sum_prod_type,
+  rw [sum_check_mul c (fun y => dir₃ (ringRepCheck L₃ h₃) y q), Fintype.sum_prod_type,
+    Fintype.sum_eq_single q.1 (fun a ha => Finset.sum_eq_zero fun p _ => by simp [dir₃, ha]), Fintype.sum_prod_type,
     Fintype.sum_eq_single q.2.1 (fun b hb => Finset.sum_eq_zero fun d _ => by simp [dir₃, hb]),
     ← sum_adj_mul h₃ (fun t => extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1)
       (axisEquiv L₂ q.2.1) t) q.2.2]
