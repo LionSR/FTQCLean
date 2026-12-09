@@ -188,7 +188,7 @@ Line numbers refer to `main_file.tex`.
 | Y4 | Thm `general_rate` (line 898): `∑(n_l−k_l)/n_l < ∞` ⇒ rate `> ∏ k_l/n_l > 0` | — | restricted: CSS codes, distance `≥ d^L` (U4) | `CSSCode.ConcatData.card_iterate`, `CSSCode.ConcatData.numLogical_iterate`, `CSSCode.ConcatData.distGE_iterate`, `ConcatRate.tprod_le_rate`, `ConcatRate.tprod_lt_rate` |
 | Y5 | `η_∞ < 36`; space factor 1163 (Fig. `space_overhead`) | — | excluded: numerics (a certified bound is possible but low value) | — |
 | Y6 | compilation (line 917): registers, abbreviations, on-demand operations, `(K^{(L)}+1)`-edge colouring of each depth-one layer | — | open | — |
-| Y7 | FT conditions: ideal decoder, `0`/`1`-filters (interleaved: weight ≤ 1 per lane) | `t = 1` | restricted: one logical per block, no lanes | `Gadgets.IsFT`, `Frag.isFTEC_of_single` |
+| Y7 | FT conditions: ideal decoder, `0`/`1`-filters (interleaved: weight ≤ 1 per lane) | `t = 1` | restricted: frame side per logical qubit of a block (`RGadgets.frame_of_lanes`, `RGadgets.RCertificateT.isLaneFT`); the noiseless law of a register with `K > 1` is a certificate field | `Gadgets.IsFT`, `Frag.isFTEC_of_single`, `RGadgets.RCertificateT`, `RGadgets.isLaneFT_of_certificateT` |
 | Y8 | measurement gadget, Hamming decoder of depth `O(log N_r)` | — | restricted: one block, one logical | `Gadgets.meas_of_decoder` |
 | Y9 | transversal `H`, CNOT, CZ, Pauli gadgets | — | restricted: CZ is not a `Kind`; Paulis go to the frame | `CSS.gate_transversal` |
 | Y10 | initial-state preparation with verification and one rerun | — | open: adaptive | — |
@@ -206,7 +206,7 @@ Line numbers refer to `main_file.tex`.
 | Y22 | space overhead `11(N_{r_1}/K_{r_1}) ∏(N_{r_l}+10)/K_{r_l} (1 + K^{(L)}/M) = O(1)` | — | restricted: qubit-count arithmetic (U9) | `ConcatOverhead.spaceFT_le`, `ConcatOverhead.exists_spaceFT_le` |
 | Y23 | time overhead `exp(O(log² log(M/ε)))`; `exp(O(log log · log log log))` for `r_l = ⌈β log₂ l⌉` | — | restricted: depth factors in `L` (U10) | `ConcatOverhead.hamming_depthFactor_le`, `ConcatOverhead.prod_hammingN_le_of_le_logb` |
 | Y24 | Thm `general_overhead` | see error table | restricted: arithmetic only (U9, U10) | `ConcatOverhead.summable_add_sub_div_of_distGE`, `ConcatOverhead.exists_spaceFT_le` |
-| Y25 | Props 1–2 (main) | — | open | — |
+| Y25 | Props 1–2 (main) | — | restricted: accuracy, threshold `2^{−2α}` and constant data-qubit overhead of the Hamming tower `r_l = l + 2` from register certificates of the levels and exRec sizes `≤ a 2^{b r_l}`, both hypotheses (no `Q_r` gadget set constructed; noiseless register law a certificate field) | `Hamming.totalVariationDistance_out_ideal_le`, `Hamming.exists_level`, `Hamming.exists_card_data_le` |
 | Y26 | runtime counterexample for LDPC protocols (eq. `growing_runtime`) | — | done (U11) | `WindowedNoise.isLocalStochastic_weight_natCeil`, `WindowedNoise.sum_weight_faulty_wait` |
 | Y27 | threshold improvements (Steane or surface code below the Hamming levels; postselection) | — | excluded: discussion | — |
 

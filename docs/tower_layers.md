@@ -270,8 +270,21 @@ arXiv:2207.08826v3, eq. `k_Q_l`). It adds to the core and changes nothing in it.
   threshold for `t = 1`, polynomial exRec sizes, and the data qubits `dataEmb` with the Hamming
   space bound.
 
+- `Register/Lanes.lean`: the gadgets of one lane `G.lane a` (the readout of the logical qubit
+  `a`) agree with the register gadgets on every fragment, and `frame_of_lanes`
+  (`frame_of_lanes_of_recordsIdeal`) derives the frame half of `IsLaneFT` from the core frame
+  reduction `hframe_of_isFT` applied to every lane.
+- `Register/Certificate.lean`: the register certificate `RCertificateT` (code-level checks shared
+  by the lanes, logical data per logical qubit, the noiseless register law and the records
+  condition as fields) gives `IsLaneFT` (`RCertificateT.isLaneFT`), the level reduction and the
+  tower accuracy; `isLaneFT_of_certificateT` gives `IsLaneFT` from a `CertificateT` of every lane
+  and the noiseless register law alone.
+- `Hamming/Tower.lean`: the Hamming tower `r_l = l + 2` with logical qubits `Fin K_{l+2}`:
+  accuracy, threshold `2^{-2 α}` with `α = 6 (log₂ a + b)` from exRec sizes `≤ a 2^{b r_l}`, and
+  constant data-qubit overhead, from register certificates of the levels.
+
 The scope is in `docs/paper-gaps/yamasaki_koashi_registers.tex`: product lane semantics, uniform
-lanes, and the lane hypotheses assumed for `K > 1`.
+lanes, the noiseless register law assumed for `K > 1`, and no gadget set of `Q_r` constructed.
 
 ## Circuit types: one semantics, canonical middle layers
 

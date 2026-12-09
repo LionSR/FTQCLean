@@ -43,6 +43,8 @@ Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §§3–5 and §9.
 * `FTQCLean.Tower.RGadgets.recordsIdeal_lane_iff`: the ideal records do not depend on the lane.
 * `FTQCLean.Tower.RGadgets.frame_of_lanes`: frame covariance of register gadgets from the frame
   side of fault tolerance of every lane.
+* `FTQCLean.Tower.RGadgets.frame_of_lanes_of_recordsIdeal`: the same with records of additivity
+  depending on the lane.
 -/
 
 open Finset PauliFrame
@@ -145,6 +147,48 @@ theorem recordsIdeal_lane_iff (a : μ) {Out : Type} (C : Circ Out)
   exact ⟨fun H L => by have := H L; rwa [h L] at this,
     fun H L => by have := H L; rwa [h L]⟩
 
+/-- **Frame covariance of register gadgets from the lanes, with records of every lane**: the
+form of `RGadgets.frame_of_lanes` in which the records of additivity `R a`, `Rec a` depend on the
+logical qubit `a` and the ideal records are given on the compiled fragment of each lane. -/
+theorem frame_of_lanes_of_recordsIdeal {t : ℕ} (C : RCirc (μ × κ) Out) (hC : C.frag.WellFormed)
+    (V : μ → Submodule F2 (Symp G.toGadgets.B F2))
+    (w : μ → (k : Kind) → Symp (Fin k.arity × G.toGadgets.B) F2 →
+      Symp (Fin k.arity × G.toGadgets.B) F2)
+    (T : μ → (k : Kind) → Submodule F2 (Symp (Fin k.arity × G.toGadgets.B) F2))
+    (lx lz : μ → Symp G.toGadgets.B F2 →ₗ[F2] F2)
+    (R : μ → (k : Kind) → Set ((G.toGadgets.gate k).Loc → F2))
+    (Rec : μ → Set (G.toGadgets.ec.Loc → F2))
+    (hFT : ∀ a, (G.lane a).IsFT t (V a) (w a) (T a) (fun k ρ l => G.lread k l ρ a))
+    (hd : ∀ a, DistGE (V a) (2 * t + 1))
+    (hlog : ∀ a, (G.lane a).IsFrameLogical (V a) (w a) (T a) (fun k ρ l => G.lread k l ρ a)
+      (lx a) (lz a))
+    (hT : ∀ a, (G.lane a).IsTracked (R a) (Rec a))
+    (hR : ∀ a s, ((G.lane a).compile C.base).frag.recLaw s ≠ 0 →
+      (G.lane a).RecordsIdeal (R a) (Rec a) C.base s)
+    (Φ : Finset (G.toGadgets.EncLoc C.base)) (F₁ : G.toGadgets.EncLoc C.base →
+      Symp (G.toGadgets.EncQ C.base) F2) (hF₁ : (G.toGadgets.encFrag C.base).Adm Φ F₁) :
+    ∃ (F₀ : μ → C.Loc → Symp C.Q F2) (v : μ → Symp C.Q F2),
+      (∀ a, C.frag.Adm (FT.truncBad (G.toGadgets.exRec C.base) t C.frag.order Φ) (F₀ a)) ∧
+      (∀ a, Symp.x (v a) = 0) ∧
+      ∀ s₁, (G.toGadgets.encFrag C.base).recLaw s₁ ≠ 0 →
+        G.decodeLane C (s₁ + (G.toGadgets.encFrag C.base).flip F₁) =
+          G.decodeLane C s₁ + fun a => C.frag.flipIn (v a) (F₀ a) := by
+  have hC' : C.base.frag.WellFormed := hC
+  have he : ∀ a, ((G.lane a).compile C.base).frag = G.toGadgets.encFrag C.base :=
+    fun a => G.lane_encFrag a C.base
+  have h := fun a => Gadgets.hframe_of_isFT (G := G.lane a) (hFT a) (hd a) (hlog a) (hT a) hC'
+    (hR a) Φ F₁ ((Frag.adm_heq (he a) HEq.rfl HEq.rfl).2 hF₁)
+  choose F₀ v hF₀ hv hcov using h
+  refine ⟨F₀, v, hF₀, hv, fun s₁ hs₁ => funext fun a => ?_⟩
+  have hfl : (G.toGadgets.encFrag C.base).flip F₁ = Gadgets.encFlip (G := G.lane a) F₁ :=
+    eq_of_heq (Frag.flip_heq (he a).symm HEq.rfl)
+  have hc := hcov a s₁ fun h0 => hs₁ ((Frag.recLaw_heq (he a) HEq.rfl).symm.trans h0)
+  refine (congrArg
+    (fun x : (G.toGadgets.encFrag C.base).Loc → F2 => G.decodeLane C (s₁ + x) a)
+    hfl).trans ?_
+  exact (G.decodeLane_eq_decode_lane C _ a).trans (hc.trans
+    (congrArg (· + _) (G.decodeLane_eq_decode_lane C s₁ a).symm))
+
 /-- **Frame covariance of register gadgets from their lanes** (Aliferis–Gottesman–Preskill,
 quant-ph/0504218v3, §5 and §9; Yamasaki–Koashi, arXiv:2207.08826v3, the fault-tolerance
 conditions of the gadget section, for every logical qubit of a block). Suppose the gadgets of
@@ -175,24 +219,11 @@ theorem frame_of_lanes {t : ℕ} (C : RCirc (μ × κ) Out) (hC : C.frag.WellFor
       (∀ a, Symp.x (v a) = 0) ∧
       ∀ s₁, (G.toGadgets.encFrag C.base).recLaw s₁ ≠ 0 →
         G.decodeLane C (s₁ + (G.toGadgets.encFrag C.base).flip F₁) =
-          G.decodeLane C s₁ + fun a => C.frag.flipIn (v a) (F₀ a) := by
-  have hC' : C.base.frag.WellFormed := hC
-  have he : ∀ a, ((G.lane a).compile C.base).frag = G.toGadgets.encFrag C.base :=
-    fun a => G.lane_encFrag a C.base
-  have h := fun a => Gadgets.hframe_of_isFT (G := G.lane a) (hFT a) (hd a) (hlog a) (hT a) hC'
-    (fun s hs => (G.recordsIdeal_lane_iff a C.base R Rec s).2
-      (hR s fun h0 => hs ((Frag.recLaw_heq (he a) HEq.rfl).trans h0)))
-    Φ F₁ ((Frag.adm_heq (he a) HEq.rfl HEq.rfl).2 hF₁)
-  choose F₀ v hF₀ hv hcov using h
-  refine ⟨F₀, v, hF₀, hv, fun s₁ hs₁ => funext fun a => ?_⟩
-  have hfl : (G.toGadgets.encFrag C.base).flip F₁ = Gadgets.encFlip (G := G.lane a) F₁ :=
-    eq_of_heq (Frag.flip_heq (he a).symm HEq.rfl)
-  have hc := hcov a s₁ fun h0 => hs₁ ((Frag.recLaw_heq (he a) HEq.rfl).symm.trans h0)
-  refine (congrArg
-    (fun x : (G.toGadgets.encFrag C.base).Loc → F2 => G.decodeLane C (s₁ + x) a)
-    hfl).trans ?_
-  exact (G.decodeLane_eq_decode_lane C _ a).trans (hc.trans
-    (congrArg (· + _) (G.decodeLane_eq_decode_lane C s₁ a).symm))
+          G.decodeLane C s₁ + fun a => C.frag.flipIn (v a) (F₀ a) :=
+  G.frame_of_lanes_of_recordsIdeal C hC V w T lx lz (fun _ => R) (fun _ => Rec) hFT hd hlog hT
+    (fun a s hs => (G.recordsIdeal_lane_iff a C.base R Rec s).2
+      (hR s fun h0 => hs ((Frag.recLaw_heq (G.lane_encFrag a C.base) HEq.rfl).trans h0)))
+    Φ F₁ hF₁
 
 end RGadgets
 

@@ -80,6 +80,7 @@ import FTQCLean.Codes.Classical.HammingGF4
 import FTQCLean.Codes.Classical.Rate
 import FTQCLean.Codes.Classical.Small
 import FTQCLean.Codes.GroupAlgebraNorm
+import FTQCLean.Codes.HomomorphicMeasurementFaultDistance
 import FTQCLean.Codes.Quantum.BH49
 import FTQCLean.Codes.Quantum.BH49Enumerator
 import FTQCLean.Codes.Quantum.BinaryHamming
@@ -412,6 +413,7 @@ import FTQCLean.FT.Counting.SurfaceGadgetPaths
 import FTQCLean.FT.Counting.SurfaceSeamThreshold
 import FTQCLean.FT.Counting.Toric4DLocalRule
 import FTQCLean.FT.Counting.ToricCircuitHookThreshold
+import FTQCLean.FT.Counting.ToricCircuitPathThreshold
 import FTQCLean.FT.Counting.ToricCircuitThreshold
 import FTQCLean.FT.Counting.ToricCircuitWitness
 import FTQCLean.FT.Counting.ToricDetectorCircuitWitness
@@ -502,6 +504,7 @@ import FTQCLean.FT.HilbertShorEC
 import FTQCLean.FT.HilbertShorECGadget
 import FTQCLean.FT.HilbertVerifiedPrep
 import FTQCLean.FT.IQPCollision
+import FTQCLean.FT.IQPXEB
 import FTQCLean.FT.KempeRegevUngerDeWolf
 import FTQCLean.FT.KnillPostselection
 import FTQCLean.FT.LatticeSurgery
@@ -509,6 +512,7 @@ import FTQCLean.FT.LatticeSurgeryMergeIsometry
 import FTQCLean.FT.LatticeSurgeryMove
 import FTQCLean.FT.LatticeSurgeryXX
 import FTQCLean.FT.LatticeSurgeryXXFaults
+import FTQCLean.FT.LitinskiNormalForm
 import FTQCLean.FT.Location.Basic
 import FTQCLean.FT.Location.FaultExpansion
 import FTQCLean.FT.Location.Kind
@@ -737,6 +741,7 @@ import FTQCLean.FT.Tower.FrameGadget
 import FTQCLean.FT.Tower.FrameReduction
 import FTQCLean.FT.Tower.GadgetTower
 import FTQCLean.FT.Tower.HadamardNoGo
+import FTQCLean.FT.Tower.Hamming.Tower
 import FTQCLean.FT.Tower.LevelTower
 import FTQCLean.FT.Tower.LevelTower.Steane
 import FTQCLean.FT.Tower.Locality
@@ -766,6 +771,7 @@ import FTQCLean.FT.Tower.Reflect.Cert
 import FTQCLean.FT.Tower.Reflect.Iso
 import FTQCLean.FT.Tower.Reflect.Num
 import FTQCLean.FT.Tower.Reflect.Tableau
+import FTQCLean.FT.Tower.Register.Certificate
 import FTQCLean.FT.Tower.Register.Circuit
 import FTQCLean.FT.Tower.Register.Compile
 import FTQCLean.FT.Tower.Register.Lanes

@@ -44,6 +44,8 @@ quant-ph/0504218v3, §9.
 
 * `FTQCLean.Tower.RGadgets.RCertificateT.isFT`: every lane is fault tolerant for `t` errors.
 * `FTQCLean.Tower.RGadgets.RCertificateT.isLaneFT`: the lane hypotheses of fault tolerance.
+* `FTQCLean.Tower.RGadgets.isLaneFT_of_certificateT`: the lane hypotheses from certificates of
+  the lanes and the noiseless simulation of a register.
 * `FTQCLean.Tower.RGadgets.RCertificateT.levelReduces`: the level reduction of one level.
 * `FTQCLean.Tower.RGadgets.RCertificateT.totalVariationDistance_out_ideal_le`: the accuracy of
   the register tower with exponentially growing exRec constants.
@@ -184,6 +186,34 @@ theorem levelReduces (C : RCirc (μ × κ) Out) (hC : C.frag.WellFormed) {q : �
   Γ.isLaneFT.levelReduces hC hq
 
 end RCertificateT
+
+/-- The gadgets of a lane are well formed exactly when the register gadgets are: the readout
+does not enter well-formedness. -/
+theorem isWellFormed_of_lane {μ : Type} (G : RGadgets μ) (a : μ)
+    (h : (G.lane a).IsWellFormed) : G.toGadgets.IsWellFormed :=
+  ⟨h.gate_anc, h.ec_anc, h.gate_data, h.gate_prep, h.gate_not_prep, h.gate_not_meas, h.ec_data⟩
+
+/-- **The lane hypotheses from certificates of the lanes** (Yamasaki–Koashi, arXiv:2207.08826v3,
+Lemma `lem:threshold` on registers): if the gadgets of every lane `a` (the gadgets with the
+readout of the logical qubit `a`) have a certificate for `t` errors (`Gadgets.CertificateT`), the
+field `frame` of the lane hypotheses holds, the ideal records coming from the fault-free tableau
+certificate of each lane; with the noiseless simulation of a register `law` the gadgets satisfy
+the lane hypotheses. No relation between the certificates of different lanes is needed. -/
+theorem isLaneFT_of_certificateT {μ : Type} [Fintype μ] [Inhabited μ] {G : RGadgets μ} {t : ℕ}
+    (Γ : ∀ a, (G.lane a).CertificateT t)
+    (law : ∀ {κ Out : Type} (C : RCirc (μ × κ) Out), C.frag.WellFormed →
+      ∀ s₀ : μ → C.Loc → F2, ∑ s₁ with G.decodeLane C s₁ = s₀,
+        (G.toGadgets.encFrag C.base).recLaw s₁ = ∏ a, C.frag.recLaw (s₀ a)) :
+    G.IsLaneFT t where
+  wellFormed := G.isWellFormed_of_lane default (Γ default).wellFormed
+  law C hC := law C hC
+  frame C hC Φ F₁ hF₁ := G.frame_of_lanes_of_recordsIdeal C hC (fun a => (Γ a).V)
+    (fun a k => ⇑((Γ a).w k)) (fun a => (Γ a).T) (fun a => (Γ a).lx) (fun a => (Γ a).lz)
+    (fun a => (Γ a).R) (fun a => (Γ a).Rec) (fun a => (Γ a).isFT) (fun a => (Γ a).dist)
+    (fun a => (Γ a).frameLogical) (fun a => (Γ a).tracked)
+    (fun a s hs => ((Γ a).cert.supportedIn_of (Γ a).tracked (Γ a).R (Γ a).Rec (Γ a).cert_R
+      (Γ a).cert_Rec).recordsIdeal ((Γ a).cert.isLogical (Γ a).tracked) hC s hs)
+    Φ F₁ hF₁
 
 /-- **The accuracy of the register tower from certificates of register gadgets**
 (Yamasaki–Koashi, arXiv:2207.08826v3, Theorem `general_logical_error_rate` for `t = 1`, eqs.

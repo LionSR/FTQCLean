@@ -49,12 +49,24 @@ $\prod_{l \ge 1} K_{l+2}/N_{l+2} > 0$.
 \item \emph{Uniform lanes.} Every location acts in the same way on all lanes
   of its registers. Gates on one logical qubit of a block, and gate
   teleportation, are not expressible: the gadget framework is non-adaptive.
-\item \emph{Lane hypotheses assumed.} For $\mu_l$ with more than one element the
-  three hypotheses (well-formed compilation, simulation of the product law,
-  and lane-wise frame covariance) are hypotheses of the theorem. There is no
-  certificate of a gadget set for codes with several logical qubits, and no
-  gadget set for $Q_r$ is constructed. For one logical qubit per block the
-  hypotheses follow from a certificate.
+\item \emph{Noiseless simulation of a register assumed.} The lane hypotheses
+  split into a frame half and a noiseless half. The frame half (lane-wise
+  frame covariance) is derived for every number of logical qubits per block:
+  the gadgets read on one logical qubit $a$ are gadgets with one readout, the
+  core frame reduction applies to each of them, and the faults it returns are
+  assembled lane by lane. The inputs are, for every logical qubit, the frame
+  checks of a certificate (fault tolerance for $t$ errors, distance
+  $2t+1$, the logical action read through the logical operators
+  $\bar X_a$, $\bar Z_a$, and frame tracking), and the fault-free records of
+  the encoded circuit lying in the records of additivity. The noiseless half
+  (the noiseless decoded record law of a block is the product of the logical
+  laws of its $\mu$ logical qubits) is a hypothesis: the noiseless simulation
+  of the library encodes one logical qubit per block. When every lane has a
+  full certificate, including the fault-free tableau certificate of that lane,
+  the records condition is derived as well and the noiseless law is the only
+  hypothesis. No gadget set for $Q_r$ is constructed: the certificates of
+  the Hamming gadgets and the bound $|\mathrm{exRec}_l| \le a\,2^{b(l+2)}$ are
+  hypotheses of the Hamming tower.
 \item \emph{Space.} Only data qubits are counted. Every rectangle uses fresh
   ancillas, and the width of a circuit (the number of qubits in use at one
   time) is not formalized.
@@ -70,12 +82,34 @@ The declarations concerned are
 \leanid{regLevelCompile},
 \leanid{totalVariationDistance_out_ideal_le_reg_of_le_two_rpow},
 \leanid{exists_level_reg_of_le_two_rpow},
-\leanid{card_data_le_mul_card_lanes_hamming}.
+\leanid{card_data_le_mul_card_lanes_hamming},
+\leanid{RGadgets.frame_of_lanes},
+\leanid{RGadgets.frame_of_lanes_of_recordsIdeal},
+\leanid{RGadgets.RCertificateT},
+\leanid{RGadgets.RCertificateT.isLaneFT},
+\leanid{RGadgets.isLaneFT_of_certificateT},
+\leanid{RGadgets.RCertificateT.totalVariationDistance_out_ideal_le},
+\leanid{Hamming.totalVariationDistance_out_ideal_le},
+\leanid{Hamming.exists_level},
+\leanid{Hamming.exists_card_data_le}.
+
+The precise statement that would remove restriction~1 is the following. Run the
+fragment of a register circuit on the qubits $Q \times \kappa$, lane after lane,
+each operation $o$ at location $(L, i)$ being $o$ moved to the copy $Q \times \{i\}$;
+place the fault $F_i(L)$ of lane $i$ on that copy. Then the output law of this
+quantum circuit, with outcome map $s \mapsto \mathrm{post}(i \mapsto s(\cdot, i))$, equals
+the product lane law. Two facts give it: the propagated flip at $(L, i)$ equals
+the flip of $F_i$ at $L$ in the fragment (operations on other lanes act on
+disjoint qubits and the faults of other lanes are supported there), and the
+record law of the lifted fragment factors as $\prod_i$ of the record laws of the
+lanes (a product vector stays a product vector under operators supported on one
+copy, and its squared norm is the product of the squared norms).
 
 \section{Elimination plan}
-Prove the product law equal to the quantum output on $Q \times \kappa$; give
-a $\kappa$-indexed logical-frame check and certificate, deriving the lane
-hypotheses from it; construct the transversal, error-correction, preparation
+Prove the product law equal to the quantum output on $Q \times \kappa$ (the
+statement above); generalize the noiseless simulation (encoder, invariant,
+rectangle step) to an encoder of $\mu$ logical qubits, deriving the noiseless
+half of the lane hypotheses; construct the transversal, error-correction, preparation
 and measurement gadgets of $Q_r$ with the certificate proved generically in
 $r$; add adaptive gadgets for addressing single logical qubits.
 

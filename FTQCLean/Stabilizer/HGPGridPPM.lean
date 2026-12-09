@@ -39,7 +39,7 @@ CNOT (`homCNOT_canonicalZ`), as are the `X̄_{a,b}` with `a` outside the hypered
 **Grid Pauli product measurements** (Def. `def:GPPMs`). For column hyperedges `E t ⊆ IA` and row
 sets `F s` of `nB`, the grid product `∏_{(a,b) ∈ E t × F s} Z̄_{a,b}` (`gridZ`) is the image under
 `γ` of the ancilla operator `∑_{b ∈ F s} Z̄'_{t,b}` (`ppmMap_mulVec_gridAncillaZ`), and pairs with
-the canonical `X̄_{a,b}` by the indicator of `E t × F s` (`gridZ_dotProduct_canonicalX`). Its
+the canonical `X̄_{a,b}` by the indicator of `E t × F s` (`canonicalX_dotProduct_gridZ`). Its
 measurement is the last step of Alg. `alg:HGP_grid_PPMs` (`hat_measure_gridAncillaZ`).
 
 **Scope restriction (mask step):** the GPPM readout takes as a hypothesis that the ancilla state
