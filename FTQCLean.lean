@@ -46,6 +46,7 @@ import FTQCLean.Codes.Bosonic.BinomialGain
 import FTQCLean.Codes.Bosonic.GKPDistance
 import FTQCLean.Codes.Bosonic.GKPHexagonal
 import FTQCLean.Codes.Bosonic.GKPLevels
+import FTQCLean.Codes.Bosonic.GKPOptimal
 import FTQCLean.Codes.Bosonic.GKPStabilizer
 import FTQCLean.Codes.Classical.Hamming743
 import FTQCLean.Codes.Classical.HammingGF4

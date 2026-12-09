@@ -76,7 +76,7 @@
 | Resource（账本） | 2211.07629v1，Beverland 等，Assessing requirements to scale to practical quantum advantage（CC BY 4.0） | main.tex 265–347、1438–1462 行 | 0 |
 | Resource（代价） | 1808.02892v3，Litinski，A Game of Surface Codes，Quantum 3, 128 (2019)（CC BY 4.0） | parallelproducts.tex 95–117 行 | 0 |
 | Resource（时间） | 2308.08648v1，Xu 等，Constant-Overhead Fault-Tolerant Quantum Computation with Reconfigurable Atom Arrays | Main2.tex 1581–1615 行 | 1 |
-| Codes/Bosonic/GKPLattice、GKPLevels、GKPDistance、GKPHexagonal | quant-ph/0008040v3，Gottesman–Kitaev–Preskill，Encoding a qubit in an oscillator，Phys. Rev. A 64, 012310 (2001) | 第 III、V 节（行号〔未〕） | 行内 |
+| Codes/Bosonic/GKPLattice、GKPLevels、GKPDistance、GKPHexagonal、GKPOptimal | quant-ph/0008040v3，Gottesman–Kitaev–Preskill，Encoding a qubit in an oscillator，Phys. Rev. A 64, 012310 (2001) | 第 III、V 节（行号〔未〕） | 行内 |
 | Codes/Bosonic/GKPLattice、GKPStabilizer | 2109.14645v2，Conrad–Eisert–Seifert，Gottesman-Kitaev-Preskill codes: A lattice perspective，Quantum 6, 648 (2022) | 第 2、4.1 节，式 (13)–(22)、(52)（行号〔未〕） | 用式 (18)、(22)、(52) |
 | Codes/Bosonic/Fock、Binomial、BinomialDephasing、BinomialGain | 1602.00008v2，Michael 等，New class of quantum error-correcting codes for a bosonic mode，Phys. Rev. X 6, 031006 (2016) | 第 II 节，式 (1)、(3)，附录 A（行号〔未〕） | 用式 (1)、(3) |
 
