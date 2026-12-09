@@ -392,8 +392,8 @@ arXiv:2207.08826v3, eq. `k_Q_l`). It adds to the core and changes nothing in it.
 - `Hamming/Gadgets.lean`: instruction lists, for every `r`, of the verified preparations of
   `|0̄⟩^{⊗K_r}`, `|+̄⟩^{⊗K_r}` and of Steane error correction of `Q_r`, with sizes
   `≤ (3r + 7)(2^r − 1) ≤ 10 · 4^r` and `≤ (6r + 18)(2^r − 1) ≤ 24 · 4^r` and the qubits they use.
-  Their single-fault checks are not formalized (checked for `r = 4` by
-  `tools/hamming_design/design.py`).
+  Their single-fault checks are proved for `r = 4` only (`Q15.singleFault`), not uniformly in
+  `r`.
 - `Hamming/CSSData.lean`: these lists as fragments on numbered qubits (`Hamming.prepNum`,
   `Hamming.ecNum`, validity from `Hamming.Shaped` and the `Within` bounds), assembled uniformly in
   `r` into `Hamming.cssData r hn R : CSS.Data` with the rules and decoders `R : Hamming.Rules`
@@ -423,10 +423,9 @@ arXiv:2207.08826v3, eq. `k_Q_l`). It adds to the core and changes nothing in it.
   `Q15.cert0 : RTableauCert0`, `Q15.rchecks : CSS.RChecks` (logical operators, decoders, rules,
   distance and syndrome representatives `Q15.repS` proved), `Q15.rcert : RTableauCertT 1`,
   `Q15.isLaneFT`, `Q15.exRecBound_le` (`≤ 2145`) and the one-level register statement
-  `Q15.levelReduces` (rate `q` to `2299440 q²`), all under the hypothesis `Q15.SingleFault`
-  (the single-fault checks of the preparation and error-correction fragments, checked only by
-  `tools/hamming_design/design.py`); the well-formedness of these fragments is checked by the
-  kernel (`Hamming/Q15WellFormed.lean`: `Q15.prepWF_zero`, `Q15.prepWF_plus`, `Q15.ecWF`).
+  `Q15.levelReduces` (rate `q` to `2299440 q²`), with no hypothesis: the single-fault checks
+  of the preparation and error-correction fragments are proved (`Q15.singleFault`); the
+  well-formedness of these fragments is checked by the kernel (`Hamming/Q15WellFormed.lean`: `Q15.prepWF_zero`, `Q15.prepWF_plus`, `Q15.ecWF`).
 - `Hamming/LogicalTower.lean`: the Hamming accuracy and threshold from `RLogicalCertT` of the
   levels (`Hamming.totalVariationDistance_out_ideal_le_of_logical`,
   `Hamming.exists_level_of_logical`).
@@ -440,7 +439,7 @@ derived in turn from tableau certificates (`RGadgets.RTableauCert0`), and no gad
 constructed (its code-specific checks, fault-free certificates, rules and decoders are hypotheses
 of `Hamming.exists_level_of_cssData`; the fragment sizes are proved from the instruction lists for
 every `r`; for `Q_4` alone, one level, `RTableauCert0` is instantiated from kernel checks and
-`CSS.RChecks` from the hypothesis `Hamming.Q15.SingleFault` on the single faults).
+`CSS.RChecks` from the kernel sweeps of the single faults, `Hamming.Q15.singleFault`).
 
 ## Circuit types: one semantics, canonical middle layers
 

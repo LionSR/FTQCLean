@@ -116,9 +116,8 @@ $\prod_{l \ge 1} K_{l+2}/N_{l+2} > 0$.
   locations as the lists have instructions ($189$, $189$ and $438$ for $r = 4$),
   so the size hypotheses of the Hamming tower are discharged with $b = 2$,
   $c = 24$, and the threshold is $2^{-2\alpha}$ with
-  $\alpha = 6(\log_2 148 + 2)$. Their single-fault behaviour is checked only
-  for $r = 4$, by frame simulation in a script outside the formal development;
-  it is not proved, for $r = 4$ or uniformly in $r$.
+  $\alpha = 6(\log_2 148 + 2)$. Their single-fault behaviour is proved for
+  $r = 4$ (below), not uniformly in $r$.
 
   \emph{The instance for $Q_4$.} For $r = 4$ the rules and decoders are
   constructed: the transversal phase gate is $S$ ($m = 1$, the logical masks
@@ -143,12 +142,16 @@ $\prod_{l \ge 1} K_{l+2}/N_{l+2} > 0$.
   checks of the preparation and error-correction fragments (the filter and
   decoding properties of the preparations under one fault, ECRP and ECCP of
   error correction, its fault-free action on the frame and on the normalizer)
-  are one hypothesis of the instance (\leanid{Hamming.Q15.SingleFault}): they
-  are checked by the design script, which simulates every single fault, but
-  not by the kernel. The well-formedness of these fragments is checked by the
-  kernel. This is
-  the scope restriction \emph{single-fault sweeps of $Q_4$} of the Lean
-  sources.
+  are proved (\leanid{Hamming.Q15.singleFault}). Every single fault is a
+  Pauli at one location; by linearity of the propagated flips it suffices to
+  check the signature (syndromes, classes and output) of each single-qubit
+  Pauli at each location, a sweep evaluated by the kernel in segments cut at
+  literal intermediate operator lists (six for error correction, three for each
+  preparation, each below $5$ GB), and the fault-free action on the inputs is
+  checked on a basis of the input Paulis (five pieces, about $6.3$ GB each).
+  The well-formedness of these fragments is checked by the kernel. Hence the
+  one-level reduction \leanid{Hamming.Q15.levelReduces} holds with no
+  hypothesis.
 \item \emph{The phase gate on all lanes.} The transversal $S^m$ applied to a
   code word $\bar x = \sum_a x_a L_a$ (plus a stabilizer) gives the phase
   $i^{m\,\mathrm{wt}}$ with $\mathrm{wt} \equiv \sum_a x_a \mathrm{wt}(L_a)
@@ -234,6 +237,7 @@ The declarations concerned are
 \leanid{Hamming.Q15.kindOKR_q15},
 \leanid{Hamming.Q15.ecOKR_q15},
 \leanid{Hamming.Q15.SingleFault},
+\leanid{Hamming.Q15.singleFault},
 \leanid{Hamming.Q15.prepWF_zero},
 \leanid{Hamming.Q15.prepWF_plus},
 \leanid{Hamming.Q15.ecWF},
@@ -259,9 +263,8 @@ copy, and its squared norm is the product of the squared norms).
 \section{Elimination plan}
 Prove the product law equal to the quantum output on $Q \times \kappa$ (the
 statement above); prove the single-fault checks and rules of the preparation and
-error-correction fragments of $Q_r$ generically in $r$ (for $Q_4$, a kernel
-evaluation of the single-fault sweeps would remove the hypothesis
-\leanid{Hamming.Q15.SingleFault}), construct the rules and evaluate the Boolean
+error-correction fragments of $Q_r$ generically in $r$ (done for $Q_4$ by
+kernel evaluation of the single-fault sweeps), construct the rules and evaluate the Boolean
 checks of the fault-free tableau certificate for $r \neq 4$ (done for $Q_4$), an orthonormal basis
 of $C_r/C_r^\perp$ of common weight modulo $4$, and the tableau certificate of
 the fault-free fragments on $K_r$ logical qubits (the frame fields and the
