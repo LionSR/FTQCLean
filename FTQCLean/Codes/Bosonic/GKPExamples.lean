@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Codes.Bosonic.GKPConcat
 import FTQCLean.Codes.Bosonic.GKPOptimal
 import FTQCLean.Codes.Bosonic.GKPQudit
 import FTQCLean.Codes.Quantum.Small
@@ -24,6 +25,9 @@ code with distance at least `√(d/p)` (arXiv:2109.14645v2, §4.1):
 
 The multi-mode qubit codes beat every single-mode GKP qubit code: `√(3/2)` exceeds the optimal
 single-mode distance `3^{-1/4}` of the hexagonal code (`GKP.hexCode_distGE_optimal`).
+
+With the hexagonal code on every mode instead (`FTQCLean.Codes.Bosonic.GKPConcat`) the same three
+qubit codes give distance at least `3^{1/4}`, which exceeds `√(3/2)`.
 -/
 
 namespace GKP
@@ -83,6 +87,46 @@ theorem hexCode_dist_lt_sqrt_three_halves :
   have h2 : 1 < Real.sqrt (3 / 2) := by
     rw [Real.lt_sqrt (by norm_num)]; norm_num
   linarith
+
+/-! ### Concatenation with the hexagonal code -/
+
+/-- `√3 · 3^{-1/4} = 3^{1/4}`. -/
+theorem sqrt_three_mul_inv_sqrt_sqrt_three :
+    Real.sqrt 3 * (Real.sqrt (Real.sqrt 3))⁻¹ = Real.sqrt (Real.sqrt 3) := by
+  have hs : 0 < Real.sqrt (Real.sqrt 3) := Real.sqrt_pos.2 sqrt_three_pos
+  have h2 : Real.sqrt 3 = Real.sqrt (Real.sqrt 3) ^ 2 :=
+    (Real.sq_sqrt (Real.sqrt_nonneg 3)).symm
+  calc Real.sqrt 3 * (Real.sqrt (Real.sqrt 3))⁻¹
+      = Real.sqrt (Real.sqrt 3) ^ 2 * (Real.sqrt (Real.sqrt 3))⁻¹ := by rw [← h2]
+    _ = Real.sqrt (Real.sqrt 3) := by rw [sq, mul_assoc, mul_inv_cancel₀ hs.ne', mul_one]
+
+/-- The five-qubit code concatenated with the hexagonal GKP code has distance at least
+`3^{1/4} = √3 · 3^{-1/4}` (`StabCode.distGE_hexConcat`). -/
+theorem fiveQubit_hexConcat_distGE :
+    DistGE (FiveQubit513.cyclic.concat hexCode) (Real.sqrt (Real.sqrt 3)) := by
+  have h := StabCode.distGE_hexConcat FiveQubit513.distGE_cyclic
+  rwa [Nat.cast_ofNat, sqrt_three_mul_inv_sqrt_sqrt_three] at h
+
+/-- The Steane code concatenated with the hexagonal GKP code has distance at least `3^{1/4}`. -/
+theorem steane_hexConcat_distGE :
+    DistGE (Steane713.code.concat hexCode) (Real.sqrt (Real.sqrt 3)) := by
+  have h := StabCode.distGE_hexConcat Steane713.distGE_code
+  rwa [Nat.cast_ofNat, sqrt_three_mul_inv_sqrt_sqrt_three] at h
+
+/-- The Shor code concatenated with the hexagonal GKP code has distance at least `3^{1/4}`. -/
+theorem shor_hexConcat_distGE :
+    DistGE (Shor913.code.concat hexCode) (Real.sqrt (Real.sqrt 3)) := by
+  have h := StabCode.distGE_hexConcat Shor913.distGE_code
+  rwa [Nat.cast_ofNat, sqrt_three_mul_inv_sqrt_sqrt_three] at h
+
+/-- The hexagonal base beats the square base: for a distance-`3` qubit code the bound `3^{1/4}`
+of the hexagonal concatenation exceeds the bound `√(3/2)` of the square one
+(`fiveQubit_distGE`). -/
+theorem sqrt_three_halves_lt_sqrt_sqrt_three :
+    Real.sqrt (3 / 2) < Real.sqrt (Real.sqrt 3) := by
+  apply Real.sqrt_lt_sqrt (by norm_num)
+  rw [Real.lt_sqrt (by norm_num)]
+  norm_num
 
 /-! ### Qudit codes -/
 
