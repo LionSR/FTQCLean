@@ -1130,6 +1130,7 @@ import FTQCLean.FT.Tower.Transversal
 import FTQCLean.FT.Tower.TruncExRec
 import FTQCLean.FT.Tower.Unencode
 import FTQCLean.FT.Tower.UnencodeBad
+import FTQCLean.FT.Tower.UnencodeCriteria
 import FTQCLean.FT.Tower.UnencodeMarginal
 import FTQCLean.FT.Tower.UnencodeOutput
 import FTQCLean.FT.Tower.UnencodeRecState
