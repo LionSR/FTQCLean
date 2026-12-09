@@ -441,6 +441,7 @@ import FTQCLean.FT.Counting.ToricSpacetimePolygon
 import FTQCLean.FT.Counting.ToricSpacetimeWitness
 import FTQCLean.FT.Counting.ToricTimeBoundaryThreshold
 import FTQCLean.FT.Counting.ToricTransversalCNOT
+import FTQCLean.FT.Counting.ToricWindowedClusters
 import FTQCLean.FT.Counting.WindowedClusters
 import FTQCLean.FT.Counting.WindowedRecovery
 import FTQCLean.FT.Decoding.Greedy
@@ -735,6 +736,7 @@ import FTQCLean.FT.Tower.CSS.Encoder
 import FTQCLean.FT.Tower.CSS.Gadgets
 import FTQCLean.FT.Tower.CSS.Logical
 import FTQCLean.FT.Tower.CSS.NumCert
+import FTQCLean.FT.Tower.CSS.NumCertW
 import FTQCLean.FT.Tower.CSS.NumData
 import FTQCLean.FT.Tower.Certificate
 import FTQCLean.FT.Tower.CertificateT
@@ -753,6 +755,7 @@ import FTQCLean.FT.Tower.FrameGadget
 import FTQCLean.FT.Tower.FrameReduction
 import FTQCLean.FT.Tower.GadgetTower
 import FTQCLean.FT.Tower.HadamardNoGo
+import FTQCLean.FT.Tower.Hamming.CSSTower
 import FTQCLean.FT.Tower.Hamming.LogicalTower
 import FTQCLean.FT.Tower.Hamming.TableauTower
 import FTQCLean.FT.Tower.Hamming.Tower
@@ -785,6 +788,7 @@ import FTQCLean.FT.Tower.Reflect.Cert
 import FTQCLean.FT.Tower.Reflect.Iso
 import FTQCLean.FT.Tower.Reflect.Num
 import FTQCLean.FT.Tower.Reflect.Tableau
+import FTQCLean.FT.Tower.Register.CSS
 import FTQCLean.FT.Tower.Register.Certificate
 import FTQCLean.FT.Tower.Register.Circuit
 import FTQCLean.FT.Tower.Register.Compile
@@ -991,6 +995,7 @@ import FTQCLean.Stabilizer.GraphState
 import FTQCLean.Stabilizer.HGP
 import FTQCLean.Stabilizer.HGPDecoder
 import FTQCLean.Stabilizer.HGPGridPPM
+import FTQCLean.Stabilizer.HGPGridPPMReadout
 import FTQCLean.Stabilizer.HGPHomomorphism
 import FTQCLean.Stabilizer.HGPHorizontalPPM
 import FTQCLean.Stabilizer.HGPLogicalBasis
@@ -1030,6 +1035,7 @@ import FTQCLean.Stabilizer.RandomCodes
 import FTQCLean.Stabilizer.ShadowEnumerator
 import FTQCLean.Stabilizer.SmallExamples
 import FTQCLean.Stabilizer.SmallSetFlip
+import FTQCLean.Stabilizer.SmallSetFlipHGP
 import FTQCLean.Stabilizer.SmallSetFlipLocal
 import FTQCLean.Stabilizer.Subsystem
 import FTQCLean.Stabilizer.Syndrome

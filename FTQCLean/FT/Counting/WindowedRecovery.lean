@@ -38,14 +38,10 @@ parities of `K_j` at the interior of window `j` are the *carried defects* (DKLP:
   `2 |lab j| / D · (D u) ^ ℓ / (1 - D u)`, linear in the number of windows
   (`sum_windowPolygon_le_uniform`).
 
-**Scope restriction (no logical failure bound for the windowed decoder):** DKLP §6.2 compare
-the windowed procedure with infinite-memory decoding heuristically. What is proved here is the
-consistency of the committed corrections and the bound on long polygons closed inside one
-window. The implication from a logical failure of the committed corrections to such a polygon
-is not proved: a polygon of the global residual may pass through carried defects, and a window
-polygon ending at a carried defect is not controlled by the half-weight inequality of that
-window (the carried defects are earlier commits, not faults). Documented in
-`docs/paper-gaps/dklp_window_recovery.tex`.
+The logical failure bound for the windowed decoder is proved by a cluster argument in
+`FTQCLean/FT/Counting/WindowedClusters.lean` (`prob_logical_windowed_le_linear`), which handles
+the carried defects that the polygon bound of this file does not control. Its remaining
+restrictions are recorded in `docs/paper-gaps/dklp_window_recovery.tex`.
 -/
 
 namespace LabelledCycles

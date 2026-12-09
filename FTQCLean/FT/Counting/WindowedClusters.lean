@@ -49,8 +49,8 @@ connected sets of fewer than `ℓ` (or `2ℓ`) labels; they are not derived here
 toric schedule. The window decoders are minimum-cardinality decoders (all labels of equal cost),
 whereas DKLP weigh data and readout errors differently; and the bad event is controlled at
 fraction `1/6`, so the threshold `(2 e Δ) ^ (-6)` (`(20 e) ^ (-6)` on the toric spacetime
-lattice, `Toric.TimeBoundary.prob_bad_le`) is far below the per-window polygon bound. Documented
-in `docs/paper-gaps/dklp_window_recovery.tex`.
+lattice, `Toric.TimeBoundary.prob_clusterBad_le`) is far below the per-window polygon bound.
+Documented in `docs/paper-gaps/dklp_window_recovery.tex`.
 -/
 
 namespace LabelledCycles
@@ -609,13 +609,12 @@ def comBelow (W : WindowSchedule ι V n) (m : ℕ) : Finset ι :=
 omit [DecidableEq V] in
 private theorem inter_union_aux {G A B S E P E' : Finset ι} (hAB : Disjoint A B)
     (hA : G ∩ A = S ∆ E) (hB : G ∩ B = P ∆ E' ∆ E) : G ∩ (A ∪ B) = (S ∆ P) ∆ E' := by
+  rw [inter_union_distrib_left, ← sup_eq_union,
+    ← (hAB.mono inter_subset_right inter_subset_right).symmDiff_eq_sup, hA, hB]
   ext i
-  have h1 := congrArg (i ∈ ·) hA
-  have h2 := congrArg (i ∈ ·) hB
-  have h3 := fun h : i ∈ A => disjoint_left.mp hAB h
-  simp only [eq_iff_iff, mem_inter, mem_symmDiff] at h1 h2
-  simp only [mem_inter, mem_union, mem_symmDiff]
-  tauto
+  simp only [mem_symmDiff]
+  by_cases h1 : i ∈ S <;> by_cases h2 : i ∈ E <;> by_cases h3 : i ∈ P <;>
+    by_cases h4 : i ∈ E' <;> simp [h1, h2, h3, h4]
 
 /-- Off the bad event the carried part after the last window is empty. -/
 theorem carried_n_eq_empty [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
@@ -679,11 +678,9 @@ theorem residual_eq_symmAcc [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
     (hD : IsMinWindowDecoder ends W dec) (hnot : ¬ClusterBad ends ℓ F) :
     F ∆ committed ends W dec F n = symmAcc ends W dec F n := by
   have h := residual_inter_comBelow hS hD hnot n le_rfl
-  rw [carried_n_eq_empty hS hD hnot, symmDiff_bot] at h
+  rw [carried_n_eq_empty hS hD hnot,
+    show symmAcc ends W dec F n ∆ ∅ = symmAcc ends W dec F n from symmDiff_bot _] at h
   rw [← h]
-  have hcov : comBelow W n = univ.filter fun i => ∃ k < n, i ∈ W.comAt k := by
-    ext i
-    simp [comBelow]
   ext i
   obtain ⟨k, hk⟩ := hS.cover i
   have hkn : k < n := by
@@ -724,7 +721,7 @@ theorem observable_saturated_eq_zero {M : Type*} [AddCommGroup M] (G : SimpleGra
   have h0 : φ ∅ = 0 := by
     have := hφ ∅ ∅
     rw [symmDiff_self, bot_eq_empty] at this
-    exact left_eq_add.mp this |>.symm ▸ (left_eq_add.mp this)
+    exact add_eq_left.mp this.symm
   intro T
   induction hT : T.card using Nat.strong_induction_on generalizing T with
   | _ c ih =>
@@ -740,14 +737,15 @@ theorem observable_saturated_eq_zero {M : Type*} [AddCommGroup M] (G : SimpleGra
       refine ih (T \ C).card ?_ (T \ C) rfl ?_ (sdiff_subset.trans hTS)
         fun x hx => hzero x (mem_sdiff.mp hx).1
       · rw [← hT]
-        exact card_lt_card (ssubset_of_subset_of_ssubset sdiff_subset
-          (sdiff_ssubset hCT ⟨u, self_mem_compIn (hTS hu)⟩) |>.trans_le' le_rfl)
+        exact card_lt_card (sdiff_ssubset hCT ⟨u, self_mem_compIn (hTS hu)⟩)
       · intro x hx y hy
         obtain ⟨hxT, hxC⟩ := mem_sdiff.mp hx
         refine mem_sdiff.mpr ⟨hsat x hxT hy, fun hyC => hxC ?_⟩
-        have hyx : y ∈ G.compIn S x := hy
-        rw [← compIn_eq_of_mem hyC, compIn_eq_of_mem hyx]
-        exact self_mem_compIn (hTS hxT)
+        have e1 : G.compIn S y = G.compIn S u := compIn_eq_of_mem hyC
+        have e2 : G.compIn S y = G.compIn S x := compIn_eq_of_mem hy
+        have hx' : x ∈ G.compIn S x := self_mem_compIn (hTS hxT)
+        rw [← e2, e1] at hx'
+        exact hx'
     rw [hsplit, hφ, hzero u hu, hrest, add_zero]
 
 /-- **No logical failure off the bad event** (DKLP §6.2;
@@ -765,7 +763,7 @@ theorem logical_eq_zero_of_not_bad [Finite ι] {M : Type*} [AddCommGroup M]
   have h0 : φ ∅ = 0 := by
     have := hφ ∅ ∅
     rw [symmDiff_self, bot_eq_empty] at this
-    exact (left_eq_add.mp this)
+    exact add_eq_left.mp this.symm
   suffices ∀ m ≤ n, φ (symmAcc ends W dec F m) = 0 from this n le_rfl
   intro m
   induction m with
@@ -814,6 +812,7 @@ theorem prob_logical_windowed_le [Fintype ι] {M : Type*} [AddCommGroup M]
   refine hfail (logical_eq_zero_of_not_bad hS hD φ hφ dist fun ⟨X, h1, h2, h3⟩ => hnot ?_)
   exact mem_filter.mpr ⟨mem_univ _, X, h1, h2, h3⟩
 
+omit [DecidableEq V] in
 /-- Under `cover`, the labels number at most the sum of the sizes of the commit sets. -/
 theorem card_le_of_cover [Fintype ι] (hS : ClusterSchedule ends bd W ℓ) {M : ℕ}
     (hM : ∀ k, (W.comAt k).card ≤ M) : Fintype.card ι ≤ n * M := by
@@ -853,15 +852,14 @@ theorem prob_logical_windowed_le_linear [Fintype ι] {M : Type*} [AddCommGroup M
   have hr' : 2 * Real.exp 1 * ((2 * D : ℕ) : ℝ) * q < 1 := by rw [h2D]; linarith
   have bound := prob_logical_windowed_le hS hD φ hφ dist (labelGraph_degree_le ends deg)
     (by omega) hℓ noise hq0 hpq hr'
-  rw [h2D] at bound
-  refine bound.trans (le_of_eq_of_le ?_ ?_)
-  · exact (Fintype.card ι : ℝ) / (2 * Real.exp 1 * D) * (4 * Real.exp 1 * D * q) ^ ℓ /
-      (1 - 4 * Real.exp 1 * D * q)
-  · congr 1 <;> [congr 1; skip] <;> ring_nf
-  · have hD0 : (0 : ℝ) < D := by exact_mod_cast hD1
-    have hden : 0 < 1 - 4 * Real.exp 1 * D * q := by linarith
-    have hcard : (Fintype.card ι : ℝ) ≤ n * m := by exact_mod_cast card_le_of_cover hS hm
-    gcongr
+  have e1 : Real.exp 1 * (2 * (D : ℝ)) = 2 * Real.exp 1 * D := by ring
+  have e2 : 2 * Real.exp 1 * (2 * (D : ℝ)) * q = 4 * Real.exp 1 * D * q := by ring
+  rw [h2D, e1, e2] at bound
+  refine bound.trans ?_
+  have hD0 : (0 : ℝ) < D := by exact_mod_cast hD1
+  have hden : 0 < 1 - 4 * Real.exp 1 * D * q := by linarith
+  have hcard : (Fintype.card ι : ℝ) ≤ n * m := by exact_mod_cast card_le_of_cover hS hm
+  gcongr
 
 end Threshold
 

@@ -327,7 +327,8 @@ disjoint sets of `V`-lines of a generator, and flip `X_C` and `X_V`. If the synd
 on `X_C × Y_V` and `Y_C × X_V`, the weight decreases by at least
 `|X_C| |Y_V| + |Y_C| |X_V| - |X_C| |χ_V| - |χ_C| |X_V|`, where `χ` are the remaining lines. -/
 theorem le_sub_hammingNorm_flipSyn (s : R × N → F2) {LC XC YC : Finset R} {LV XV YV : Finset N}
-    (hXC : XC ⊆ LC) (hXV : XV ⊆ LV) (hYC : YC ⊆ LC) (hYV : YV ⊆ LV) (hdC : Disjoint XC YC) (hdV : Disjoint XV YV)
+    (hXC : XC ⊆ LC) (hXV : XV ⊆ LV) (hYC : YC ⊆ LC) (hYV : YV ⊆ LV)
+    (hdC : Disjoint XC YC) (hdV : Disjoint XV YV)
     (hs₁ : ∀ i ∈ XC, ∀ j ∈ YV, s (i, j) ≠ 0) (hs₂ : ∀ i ∈ YC, ∀ j ∈ XV, s (i, j) ≠ 0) :
     ((XC.card * YV.card + YC.card * XV.card : ℕ) : ℤ) -
         (XC.card * (LV \ (XV ∪ YV)).card + (LC \ (XC ∪ YC)).card * XV.card : ℕ) ≤
@@ -401,8 +402,8 @@ theorem exists_local_flip (s : R × N → F2) {LC GC : Finset R} {LV GV : Finset
   have hYV : YV ⊆ LV := (filter_subset _ _).trans hGV
   have hdC : Disjoint XC YC := disjoint_filter_filter_not _ _ _
   have hdV : Disjoint XV YV := disjoint_filter_filter_not _ _ _
-  have hUC : XC ∪ YC = GC := filter_union_filter_not_eq _
-  have hUV : XV ∪ YV = GV := filter_union_filter_not_eq _
+  have hUC : XC ∪ YC = GC := filter_union_filter_not_eq _ _
+  have hUV : XV ∪ YV = GV := filter_union_filter_not_eq _ _
   have hcC : XC.card + YC.card = GC.card := card_filter_add_card_filter_not _
   have hcV : XV.card + YV.card = GV.card := card_filter_add_card_filter_not _
   have hLC := card_sdiff_add_card_eq_card hGC
