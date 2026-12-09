@@ -50,8 +50,14 @@ itself serial: for a wait on another
 selected coordinate the addressed gate absorbs the local matrix on
 the input or output side according to its position in that tick's
 prefix. This covers the degree-$2d$ and degree-$d$ source targets
-without adding a second fault budget. It does not account for a wait
-on an unrotated retained register during that appended layer.
+without adding a second fault budget. A wait on an unrotated live
+register instead factors through the complement of the selected word.
+The flags, already measured, form an unchanged classical factor. The
+complement contains the spare and scratch words, original probes, and
+early and nonflag workspace records. Determining the wait from the
+terminal inventory excludes the active Fourier port and every retired
+flag. A local operator on that complement preserves the exact selected
+ray, with potentially different amplitudes for each joint record.
 Joint faults across clocks and full mixed-state recovery and
 concatenated level reduction of Section 7.5 remain open. Nothing here
 asserts a threshold for the published gadget.
