@@ -78,7 +78,8 @@ theorem marks_map_apply (ends : ι → V × V) (ends' : ι' → V' × V') (bd : 
     marks ends' (S.map e.toEmbedding) (φ v) = marks ends S v := by
   simp only [marks, Finset.sum_apply, sum_map, Equiv.coe_toEmbedding]
   refine sum_congr rfl fun l _ => ?_
-  have key : ∀ a, (Pi.single (φ a) (1 : F2) : V' → F2) (φ v) = (Pi.single a (1 : F2) : V → F2) v := by
+  have key : ∀ a, (Pi.single (φ a) (1 : F2) : V' → F2) (φ v) =
+      (Pi.single a (1 : F2) : V → F2) v := by
     intro a
     by_cases h : a = v
     · subst h; simp
@@ -188,10 +189,11 @@ variable {ι V : Type*} [DecidableEq V]
 /-- **A minimum-weight decoder exists** for any finite graph and boundary (DKLP §5.2): for every
 link set `F` a link set `dec F` of least size among those differing from `F` by a relatively
 closed set. -/
-theorem exists_minDec [Fintype ι] [DecidableEq ι] (ends : ι → V × V) (bd : V → Prop) :
+theorem exists_minDec [Finite ι] [DecidableEq ι] (ends : ι → V × V) (bd : V → Prop) :
     ∃ dec : Finset ι → Finset ι, (∀ F, IsRelClosed ends bd (F ∆ dec F)) ∧
       ∀ F G, IsRelClosed ends bd (F ∆ G) → (dec F).card ≤ G.card := by
   classical
+  have := Fintype.ofFinite ι
   have h : ∀ F : Finset ι, ∃ D, IsRelClosed ends bd (F ∆ D) ∧
       ∀ G, IsRelClosed ends bd (F ∆ G) → D.card ≤ G.card := by
     intro F

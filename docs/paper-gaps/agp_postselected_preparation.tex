@@ -139,9 +139,46 @@ function of the fault.
 For the $[[17,1,5]]$ color code at $t=2$ the script \path{tools/d5_design/post_design.py} finds
 that the postselected tree $A, X, Z(X)$ (four blocks, 68 qubits) satisfies the postselected PPP and
 PCP on all accepted fault sets of size at most two, about $62{,}000$ sets per encoder choice,
-compared with about $3.4$ million sums for the unconditional check. No Lean fragment of it exists:
-its fragments, the wide tableau checks on 68 qubits, the acceptance rule and the postselected
-fault-set check are not started, so no kernel cost has been measured.
+compared with about $3.4$ million sums for the unconditional check.
+
+\paragraph{Preparations (done).} \path{tools/d5_design/post_lean.py} writes the fragment of the
+tree (seed $0$, 306 instructions) and its Hadamard dual, the 26 detectors of the verification,
+and the tables of the corrections of weight at most two
+(\path{FTQCLean/FT/Tower/D5/PostData.lean}). The fragments are \leanid{D5.zeroFrag} and
+\leanid{D5.plusFrag}; a branch is accepted when every detector is trivial
+(\leanid{D5.accRule}). \leanid{D5.zero_faultSetsPost} and \leanid{D5.plus_faultSetsPost} prove,
+by kernel evaluation, that every accepted set of at most two faulty locations leaves a residual
+error that passes the filter of its size and decodes with two errors to the stabilizer space of
+$|\bar0\rangle$, resp.\ $|\bar+\rangle$: the postselected PPP and PCP for $t=2$. The signature of
+a fault is the pair of its detector values and its residual error; it is additive, and a set is
+accepted exactly when the detector part of its signature vanishes, so only the accepted single
+faults (52) and the pairs of distinct single-fault signatures with equal detector values (1,538)
+are tested (\leanid{Frag.faultSetsPost_of_check2}, \leanid{Post.postCheck2_sound}). The
+signatures come from one backward sweep of each fragment (3,468, of which 963 are distinct). The
+kernel times are about 23\,s for each sweep with its sort, 6\,s for each pair check and 14\,s for
+each of three table checks. The verifier filters and the coincidence condition of
+\path{Post/Verified.lean} are not used: the conclusion is checked on the fragments directly.
+
+\paragraph{Certificate (scope restriction).} \leanid{CSS.certificatePW} builds a postselected
+certificate \leanid{CertificateP t} from the wide checks \leanid{CSS.ChecksCoreW}, the distance,
+the decoders, fault tolerance of error correction and the postselected preparation conditions.
+\path{FTQCLean/FT/Tower/D5/Certificate.lean} supplies the preparations, the acceptance rule, the
+distance and the decoder for $[[17,1,5]]$, and gives \leanid{D5.certificateP} and the one-level
+theorem \leanid{D5.levelReduces} with the constant $\binom{A+m\,b}{3}$. Two hypotheses remain:
+\begin{enumerate}
+\item the wide checks \leanid{CSS.ChecksCoreW} of the data (well-formedness, the rules through
+  syndromes and the tableau certificates of all fragments, including the two preparations of 68
+  qubits);
+\item fault tolerance of the error-correction fragment for two errors. No error-correction
+  fragment is written down; it is a parameter of the data. Steane error correction with verified
+  ancillas uses the preparations above, but its fragment does not select an accepted attempt, so
+  its fault tolerance at $t=2$ is not a consequence of the postselected preparation conditions
+  without the selection layer; an unconditional check of error correction is not attempted.
+\end{enumerate}
+Because the error-correction fragment is a parameter, the constant is not a number: $b$ is at
+least 306 (the preparation fragments) and $A$ depends on the error-correction fragment.
+Elimination: write the error-correction fragment and its rule, run the wide tableau checks, and
+prove its fault tolerance (by a fault-set check or by simulation of Steane error correction).
 
 \section*{Sources}
 P.~Aliferis, D.~Gottesman, J.~Preskill, \emph{Quantum accuracy threshold for concatenated

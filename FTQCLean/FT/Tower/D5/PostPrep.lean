@@ -18,7 +18,8 @@ verification detects a nontrivial syndrome or if the eigenvalue of `Z̄` is `−
 without a correction, is the residual error on the block.
 
 This file sets up the finite check of the postselected PPP and PCP at `t = 2` and proves
-everything except the kernel evaluation itself (`FTQCLean.FT.Tower.D5.PostCheck`):
+everything except the kernel evaluation of the signatures and of the pairs
+(`FTQCLean.FT.Tower.D5.PostCheck`):
 
 * the code facts: the parity checks of the faces and the logical parity cut out `C` and `C^⊥`
   (`D5.mem_C_iff`, `D5.mem_dual_iff_faces`), from a dual-basis identity decided over `F₂`;
@@ -28,8 +29,11 @@ everything except the kernel evaluation itself (`FTQCLean.FT.Tower.D5.PostCheck`
 * the encoding of a signature (detector values above bit `17`, the syndrome classes of the
   residual error below, `D5.enc`), its additivity, and its computation by one backward sweep of
   the fragment (`D5.enc_sig`, `D5.mem_sweepSigs_enc`);
-* the tests `D5.goodZ`, `D5.goodP` (lookups among all corrections of weight at most `2`,
-  `Reflect.lookAny`) and their soundness.
+* the tables `D5.repD`, `D5.repC` of all corrections of weight at most `2` by syndrome, with
+  their syndromes checked by the kernel once (`D5.tableD_ok`, `D5.tableCZ_ok`, `D5.tableCP_ok`,
+  about `14` s each);
+* the tests `D5.goodZ`, `D5.goodP` (lookups among the candidates of the tables, `Reflect.lookW`,
+  which only test the weight) and their soundness.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 13.1,
 Definitions 10.7, 10.8, 10.13 and 10.14, Section 14.5.2; Aliferis–Gottesman–Preskill,
@@ -71,6 +75,7 @@ def numB : Num (Fin 1 × Fin 17) where
     subst hj
     simp [Nat.mod_eq_of_lt b.isLt]
 
+/-- The numbering of the block enumerates the numbers below `17`. -/
 theorem enum_numB : Enum numB (List.range 17) :=
   enum_range numB 17 (fun p => by
       rcases p with ⟨j, b⟩
@@ -82,6 +87,7 @@ theorem enum_numB : Enum numB (List.range 17) :=
       have : ∀ i < 17, numB.ι (numB.dq i) = i := by decide +kernel
       exact this)
 
+/-- The numbering of the block and the ancillas enumerates the numbers below `68`. -/
 theorem enum_numP : Enum numP (List.range 68) :=
   enum_range numP 68 (fun q => by
       rcases q with ⟨j, b⟩ | a
@@ -99,10 +105,12 @@ theorem enum_numP : Enum numP (List.range 68) :=
 
 /-! ### The fragments and the acceptance rule -/
 
+/-- The instructions of the preparation of `|0̄⟩` are valid for the numbering `numP`. -/
 theorem valid_zeroOps : ∀ o ∈ zeroOps, numP.Valid o := by
   have : zeroOps.all (fun o => decide (numP.Valid o)) = true := by decide +kernel
   simpa using this
 
+/-- The instructions of the preparation of `|+̄⟩` are valid for the numbering `numP`. -/
 theorem valid_plusOps : ∀ o ∈ plusOps, numP.Valid o := by
   have : plusOps.all (fun o => decide (numP.Valid o)) = true := by decide +kernel
   simpa using this
@@ -123,6 +131,7 @@ of the verification is trivial. -/
 def accRule (ds : List (List ℕ)) {n : ℕ} (r : Fin n → F2) : Bool :=
   (List.finRange ds.length).all fun i => decide (detVal ds r i = 0)
 
+/-- The detectors of the trivial record vanish. -/
 theorem detVal_zero (ds : List (List ℕ)) (n : ℕ) : detVal ds (0 : Fin n → F2) = 0 := by
   have h : ∀ m, readF (0 : Fin n → F2) m = 0 := fun m => by
     unfold readF; split_ifs <;> rfl
@@ -131,19 +140,24 @@ theorem detVal_zero (ds : List (List ℕ)) (n : ℕ) : detVal ds (0 : Fin n → 
   rw [List.map_congr_left (fun m _ => h m)]
   simp only [List.map_const', List.sum_replicate, smul_zero]
 
+/-- The trivial record is accepted (Gottesman, Section 14.5.2: the fault-free preparation
+succeeds). -/
 theorem accRule_zero (ds : List (List ℕ)) (n : ℕ) : accRule ds (0 : Fin n → F2) = true := by
   simp [accRule, detVal_zero]
 
+/-- An accepted record has trivial detectors (Gottesman, Section 13.1). -/
 theorem detVal_eq_zero_of_accRule {ds : List (List ℕ)} {n : ℕ} {r : Fin n → F2}
     (h : accRule ds r = true) : detVal ds r = 0 := by
   funext i
   simp only [accRule, List.all_eq_true, List.mem_finRange, decide_eq_true_eq, true_implies] at h
   exact h i
 
+/-- Reading a record entry is additive in the record. -/
 theorem readF_add {n : ℕ} (r r' : Fin n → F2) (m : ℕ) :
     readF (r + r') m = readF r m + readF r' m := by
   unfold readF; split_ifs <;> simp
 
+/-- The detectors are additive in the record. -/
 theorem detVal_add (ds : List (List ℕ)) {n : ℕ} (r r' : Fin n → F2) :
     detVal ds (r + r') = detVal ds r + detVal ds r' := by
   funext i
@@ -214,6 +228,7 @@ theorem dualBasis_id : Hᵀ * phiD + hhD * H + jD = 1 := by
   revert i k
   decide +kernel
 
+/-- A sum of `u` over the elements selected by `p`. -/
 theorem sum_map_ite {α : Type*} (p : α → Prop) [DecidablePred p] (u : α → F2) :
     ∀ l : List α, (l.map fun i => if p i then u i else 0).sum = ((l.filter p).map u).sum
   | [] => rfl
@@ -230,6 +245,7 @@ theorem mulVec_apply_eq (u : Fin 17 → F2) (f : Fin 8) : (H *ᵥ u) f = ((faceL
   have : H f i = 0 ∨ H f i = 1 := by generalize H f i = a; revert a; decide
   rcases this with h | h <;> rw [h] <;> simp
 
+/-- The pairing with the all-ones vector is the sum of the entries. -/
 theorem dotL_one_eq (u : Fin 17 → F2) : dotL 1 u = ((List.finRange 17).map u).sum := by
   change u ⬝ᵥ 1 = _
   rw [dotProduct, Fin.sum_univ_def]
@@ -283,30 +299,36 @@ def gXp : ℕ × ℕ := (0, maskQ numB (blk (List.finRange 17)))
 /-- The logical parity of the `Z` part. -/
 def gZp : ℕ × ℕ := (maskQ numB (blk (List.finRange 17)), 0)
 
+/-- The sum of the `X` part of a block frame over a list of qubits, read through masks. -/
 theorem sum_blk_x (v : Symp (Fin 1 × Fin 17) F2) (l : List (Fin 17)) :
     ((blk l).map (Symp.x v)).sum = (l.map (Symp.x (blockFrame v 0))).sum := by
   rw [blk, List.map_map]; rfl
 
+/-- The sum of the `Z` part of a block frame over a list of qubits, read through masks. -/
 theorem sum_blk_z (v : Symp (Fin 1 × Fin 17) F2) (l : List (Fin 17)) :
     ((blk l).map (Symp.z v)).sum = (l.map (Symp.z (blockFrame v 0))).sum := by
   rw [blk, List.map_map]; rfl
 
+/-- The pairings with the `X` generators of the faces, read as face sums of the `Z` part. -/
 theorem forall_gX8 (v : Symp (Fin 1 × Fin 17) F2) :
     (∀ g ∈ gX8, numB.pairA g v = 0) ↔ Symp.x (blockFrame v 0) ∈ tri17.toCSSCode.C_X.dual := by
   simp only [gX8, List.mem_map, List.mem_finRange, true_and, forall_exists_index,
     forall_apply_eq_imp_iff, Num.pairA_zero_maskQ, sum_blk_x]
   exact (mem_dual_iff_faces _).symm
 
+/-- The pairings with the `Z` generators of the faces, read as face sums of the `X` part. -/
 theorem forall_gZ8 (v : Symp (Fin 1 × Fin 17) F2) :
     (∀ g ∈ gZ8, numB.pairA g v = 0) ↔ Symp.z (blockFrame v 0) ∈ tri17.toCSSCode.C_X.dual := by
   simp only [gZ8, List.mem_map, List.mem_finRange, true_and, forall_exists_index,
     forall_apply_eq_imp_iff, Num.pairA_maskQ_zero, sum_blk_z]
   exact (mem_dual_iff_faces _).symm
 
+/-- The pairing with the all-ones `X` operator, read as the sum of the `Z` part. -/
 theorem pairA_gXp (v : Symp (Fin 1 × Fin 17) F2) :
     numB.pairA gXp v = ((List.finRange 17).map (Symp.x (blockFrame v 0))).sum := by
   rw [gXp, Num.pairA_zero_maskQ, sum_blk_x]
 
+/-- The pairing with the all-ones `Z` operator, read as the sum of the `X` part. -/
 theorem pairA_gZp (v : Symp (Fin 1 × Fin 17) F2) :
     numB.pairA gZp v = ((List.finRange 17).map (Symp.z (blockFrame v 0))).sum := by
   rw [gZp, Num.pairA_maskQ_zero, sum_blk_z]
@@ -352,6 +374,7 @@ of the residual error in the bits `0`–`16`, and the detector values from bit `
 def enc (gs : List (ℕ × ℕ)) {n : ℕ} (x : (Fin n → F2) × Symp (Fin 1 × Fin 17) F2) : ℕ :=
   pk 17 (numB.synA gs x.2) (vals (List.finRange n) fun i => decide (x.1 i = 1))
 
+/-- The encoding of the trivial signature is `0`. -/
 theorem enc_zero (gs : List (ℕ × ℕ)) (n : ℕ) : enc gs (n := n) 0 = 0 := by
   have h1 : numB.synA gs (0 : Symp (Fin 1 × Fin 17) F2) = 0 :=
     (numB.synA_eq_zero_iff gs 0).2 fun g _ => by
@@ -364,11 +387,13 @@ theorem enc_zero (gs : List (ℕ × ℕ)) (n : ℕ) : enc gs (n := n) 0 = 0 := b
     exact vals_false _
   simp only [enc, Prod.snd_zero, Prod.fst_zero, h1, h2, pk, Nat.zero_shiftLeft, Nat.zero_or]
 
+/-- A syndrome for `17` generators is below `2 ^ 17`. -/
 theorem synA_lt (gs : List (ℕ × ℕ)) (hgs : gs.length = 17) (v : Symp (Fin 1 × Fin 17) F2) :
     numB.synA gs v < 2 ^ 17 := by
   have := bitsOf_lt (gs.map fun g => decide (numB.pairA g v = 1))
   rwa [List.length_map, hgs] at this
 
+/-- The encoding is additive: the sum of signatures is encoded by the exclusive or. -/
 theorem enc_add (gs : List (ℕ × ℕ)) (hgs : gs.length = 17) {n : ℕ}
     (x y : (Fin n → F2) × Symp (Fin 1 × Fin 17) F2) :
     enc gs (x + y) = enc gs x ^^^ enc gs y := by
@@ -378,6 +403,7 @@ theorem enc_add (gs : List (ℕ × ℕ)) (hgs : gs.length = 17) {n : ℕ}
   funext i
   exact Num.decide_add_eq_one (x.1 i) (y.1 i)
 
+/-- A signature with trivial detectors has no encoded bits from `17` on. -/
 theorem enc_shiftRight (gs : List (ℕ × ℕ)) (hgs : gs.length = 17) {n : ℕ}
     (x : (Fin n → F2) × Symp (Fin 1 × Fin 17) F2) (hx : x.1 = 0) : enc gs x >>> 17 = 0 := by
   rw [enc, pk_shiftRight _ (synA_lt gs hgs _), hx]
@@ -385,20 +411,25 @@ theorem enc_shiftRight (gs : List (ℕ × ℕ)) (hgs : gs.length = 17) {n : ℕ}
     funext fun _ => by simp]
   exact vals_false _
 
+/-- The low `17` bits of the encoding are the syndrome of the residual error. -/
 theorem enc_mod (gs : List (ℕ × ℕ)) (hgs : gs.length = 17) {n : ℕ}
     (x : (Fin n → F2) × Symp (Fin 1 × Fin 17) F2) :
     enc gs x % 2 ^ 17 = numB.synA gs x.2 := by
   rw [enc, pk_mod _ (synA_lt gs hgs _)]
 
+/-- The syndrome for a concatenation of generator lists packs the two syndromes. -/
 theorem synA_append (A B : List (ℕ × ℕ)) (v : Symp (Fin 1 × Fin 17) F2) :
     numB.synA (A ++ B) v = pk A.length (numB.synA A v) (numB.synA B v) := by
   rw [Num.synA, List.map_append, bitsOf_append, List.length_map]
   rfl
 
+/-- There are `8` face generators of `X` type. -/
 theorem length_gX8 : gX8.length = 8 := by simp [gX8]
 
+/-- There are `8` face generators of `Z` type. -/
 theorem length_gZ8 : gZ8.length = 8 := by simp [gZ8]
 
+/-- A syndrome is below `2` to the number of generators. -/
 theorem synA_lt_len (gs : List (ℕ × ℕ)) (v : Symp (Fin 1 × Fin 17) F2) :
     numB.synA gs v < 2 ^ gs.length := by
   have := bitsOf_lt (gs.map fun g => decide (numB.pairA g v = 1))
@@ -412,8 +443,10 @@ def gsZ : List (ℕ × ℕ) := (gX8 ++ [gXp]) ++ gZ8
 /-- The generators of the encoding of the preparation of `|+̄⟩`. -/
 def gsP : List (ℕ × ℕ) := (gZ8 ++ [gZp]) ++ gX8
 
+/-- The generators of the encoding of `|0̄⟩` are `17`. -/
 theorem length_gsZ : gsZ.length = 17 := by simp [gsZ, length_gX8, length_gZ8]
 
+/-- The generators of the encoding of `|+̄⟩` are `17`. -/
 theorem length_gsP : gsP.length = 17 := by simp [gsP, length_gX8, length_gZ8]
 
 /-- The table `repD` of the weight-`≤ 2` masks by their syndrome carries its syndromes, for the
@@ -432,7 +465,8 @@ theorem tableCP_ok : tableOK (List.range 17) gX8 (gZ8 ++ [gZp]) repD repC = true
 /-- **The test of an encoded signature of the preparation of `|0̄⟩` with `s` faults**: the residual
 error passes the `s`-filter (a correction of the `X` and `Z` parts with at most `s` qubits in the
 union of the supports, modulo `C^⊥`) and decodes with `2` errors to the stabilizer space of `|0̄⟩`
-(the `X` part modulo `C`, the `Z` part modulo `C^⊥`). -/
+(the `X` part modulo `C`, the `Z` part modulo `C^⊥`). The candidates come from the tables
+`repD`, `repC`, whose syndromes are checked once (`tableD_ok`, `tableCZ_ok`). -/
 def goodZ (s y : ℕ) : Bool :=
   let r := y % 2 ^ 17
   lookW (List.range 17) s repD repD (r % 2 ^ 8) (r >>> 9) &&
@@ -445,10 +479,14 @@ def goodP (s y : ℕ) : Bool :=
   lookW (List.range 17) s repD repD (r >>> 9) (r % 2 ^ 8) &&
     lookW (List.range 17) 2 repD repC (r >>> 9) (r % 2 ^ 9)
 
+/-- The low bits of a packed pair are the low bits of its first part. -/
 theorem pk_mod_low {k j a b : ℕ} (hjk : j ≤ k) (ha : a < 2 ^ k) :
     pk k a b % 2 ^ j = a % 2 ^ j := by
   rw [← Nat.mod_mod_of_dvd (pk k a b) (Nat.pow_dvd_pow 2 hjk), pk_mod _ ha]
 
+/-- **Soundness of the test of `|0̄⟩`** (Gottesman, Definitions 10.7 and 10.8): an encoded signature
+that passes `goodZ s` has a residual error that passes the `s`-filter and decodes with `2`
+errors to the stabilizer space of `|0̄⟩`. -/
 theorem goodZ_sound (s : ℕ) (x : (Fin zeroDets.length → F2) × Symp (Fin 1 × Fin 17) F2)
     (h : goodZ s (enc gsZ x) = true) :
     PassesFilter (blockHat 1 tri17.toCSSCode.toStabCode.hat) s x.2 ∧
@@ -476,6 +514,7 @@ theorem goodZ_sound (s : ℕ) (x : (Fin zeroDets.length → F2) × Symp (Fin 1 �
     numB.decodes_of_lookAny enum_numB _ _ mem_zeroT_iff 2 repC repD x.2
       (lookAny_of_lookW tableCZ_ok h.2)⟩
 
+/-- **Soundness of the test of `|+̄⟩`** (Gottesman, Definitions 10.7 and 10.8). -/
 theorem goodP_sound (s : ℕ) (x : (Fin plusDets.length → F2) × Symp (Fin 1 × Fin 17) F2)
     (h : goodP s (enc gsP x) = true) :
     PassesFilter (blockHat 1 tri17.toCSSCode.toStabCode.hat) s x.2 ∧
@@ -512,6 +551,7 @@ theorem goodP_sound (s : ℕ) (x : (Fin plusDets.length → F2) × Symp (Fin 1 �
 def IsBlk (g : ℕ × ℕ) : Prop := ∃ qs : List (Fin 1 × Fin 17), g = (0, maskQ numB qs) ∨
   g = (maskQ numB qs, 0)
 
+/-- The mask of block qubits is the same in the two numberings. -/
 theorem maskQ_inl (qs : List (Fin 1 × Fin 17)) :
     maskQ numP (qs.map Sum.inl) = maskQ numB qs := by
   induction qs with
@@ -521,22 +561,27 @@ theorem maskQ_inl (qs : List (Fin 1 × Fin 17)) :
     rw [ih]
     rfl
 
+/-- The pairing of a block generator with a frame of block and ancillas is its pairing with the
+restriction to the block. -/
 theorem pairA_numP {g : ℕ × ℕ} (hg : IsBlk g) (v : Symp (Fin 1 × Fin 17 ⊕ Fin 51) F2) :
     numP.pairA g v = numB.pairA g (restrictInl v) := by
   obtain ⟨qs, rfl | rfl⟩ := hg
   · rw [Num.pairA_zero_maskQ numB, ← maskQ_inl, Num.pairA_zero_maskQ, List.map_map]; rfl
   · rw [Num.pairA_maskQ_zero numB, ← maskQ_inl, Num.pairA_maskQ_zero, List.map_map]; rfl
 
+/-- The `X` face generators read the block. -/
 theorem isBlk_gX8 : ∀ g ∈ gX8, IsBlk g := by
   simp only [gX8, List.mem_map, List.mem_finRange, true_and, forall_exists_index,
     forall_apply_eq_imp_iff]
   exact fun f => ⟨_, Or.inl rfl⟩
 
+/-- The `Z` face generators read the block. -/
 theorem isBlk_gZ8 : ∀ g ∈ gZ8, IsBlk g := by
   simp only [gZ8, List.mem_map, List.mem_finRange, true_and, forall_exists_index,
     forall_apply_eq_imp_iff]
   exact fun f => ⟨_, Or.inr rfl⟩
 
+/-- The generators of the encoding of `|0̄⟩` read the block. -/
 theorem isBlk_gsZ : ∀ g ∈ gsZ, IsBlk g := by
   intro g hg
   simp only [gsZ, List.mem_append, List.mem_singleton] at hg
@@ -545,6 +590,7 @@ theorem isBlk_gsZ : ∀ g ∈ gsZ, IsBlk g := by
   · exact ⟨_, Or.inl rfl⟩
   · exact isBlk_gZ8 g hg
 
+/-- The generators of the encoding of `|+̄⟩` read the block. -/
 theorem isBlk_gsP : ∀ g ∈ gsP, IsBlk g := by
   intro g hg
   simp only [gsP, List.mem_append, List.mem_singleton] at hg

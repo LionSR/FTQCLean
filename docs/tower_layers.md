@@ -190,10 +190,18 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   of the used attempt) reduces to `pauliModel C` with rate `C(exRecBound + m * gateBound, t + 1)
   q ^ (t + 1)` (`CertificateP.levelReduces_selModel`, from `hframe_of_isFTPost`). Status: one
   level only (a tower needs `compile` on circuits with selection); the finer constant `postConst`
-  is not reached for compiled circuits; no code instance.
+  is not reached for compiled circuits. Fault-set check of a postselected preparation
+  (`Post/PairCheck.lean`: `Frag.faultSetsPost_of_check2`, `Post.postCheck2`,
+  `Gadgets.isPPPPost_PCPPost_of_faultSets`, `Reflect.lookAny`, `Reflect.lookW`) and the
+  postselected certificate from wide checks (`Post/CertificatePW.lean`: `CSS.ChecksPW`,
+  `CSS.certificatePW`). Instance `[[17, 1, 5]]` (`D5/PostPrep.lean`, `D5/PostCheck.lean`,
+  `D5/Certificate.lean`): the postselected PPP and PCP conditions of the verified preparations
+  at `t = 2` are kernel checks (`D5.zero_faultSetsPost`, `D5.plus_faultSetsPost`);
+  `D5.certificateP` and `D5.levelReduces` take the wide checks `CSS.ChecksCoreW` of the data and
+  fault tolerance of the error-correction fragment as hypotheses.
 * The CSS-family constructor: `FT/Tower/CSS/` (`CSS.Data`, `CSS.gadgets`, `CSS.Checks`,
   `CSS.certificate`; for `t` errors `CSS.ChecksT` and `CSS.certificateT` in
-  `CSS/CertificateT.lean`, sharing the `t`-independent checks `CSS.ChecksCore`). Status: done for self-dual CSS codes and `t = 1`. Wide fragments (any number of qubits): `CSS.WNumbering`, `CSS.ChecksCoreW`, `CSS.ChecksTW`, `CSS.certificateTW` (`CSS/NumCertW.lean`, `CSS/CertificateW.lean`), the same checks with searches that have no 64-qubit bound. Steane error correction with the code's own preparation gadgets is FTEC at `t` once the preparations have PPP and PCP at `t` (`CSS.ChecksT.steaneEC_isFTEC`, `CSS.ChecksTW.steaneEC_isFTEC` in `D5/SteaneEC.lean`, from `PauliFrame.steaneEC_isFTEC`). For `t = 2`, the code-level fields for the `[[17, 1, 5]]` color code (`dist`, the decoder fields, `IsWordDecoder`) are in `FT/Tower/D5/`, with the generic check-and-correct transfer lemmas for ancilla verification in decoding form (`D5/Verification.lean`); the gadgets are open (AGP coverage, unit 15). Proved once
+  `CSS/CertificateT.lean`, sharing the `t`-independent checks `CSS.ChecksCore`). Status: done for self-dual CSS codes and `t = 1`. Wide fragments (any number of qubits): `CSS.WNumbering`, `CSS.ChecksCoreW`, `CSS.ChecksTW`, `CSS.certificateTW` (`CSS/NumCertW.lean`, `CSS/CertificateW.lean`), the same checks with searches that have no 64-qubit bound. Steane error correction with the code's own preparation gadgets is FTEC at `t` once the preparations have PPP and PCP at `t` (`CSS.ChecksT.steaneEC_isFTEC`, `CSS.ChecksTW.steaneEC_isFTEC` in `D5/SteaneEC.lean`, from `PauliFrame.steaneEC_isFTEC`). For `t = 2`, the code-level fields for the `[[17, 1, 5]]` color code (`dist`, the decoder fields, `IsWordDecoder`) are in `FT/Tower/D5/`, with the generic check-and-correct transfer lemmas for ancilla verification in decoding form (`D5/Verification.lean`); the postselected preparations are done (`D5/PostCheck.lean`), the error-correction fragment and the wide checks are open (AGP coverage, unit 15). Proved once
   (`CSS/Gadgets.lean`, `CSS/Logical.lean`, `CSS/Certificate.lean`): the transversal gate and
   measurement fields of the certificate (`gate_transversal`, `gate_track`, `gate_action`,
   `w_V`, `w_dual`, `meas_read`, `meas_flip`, `part_le`, `dec_V`, `dec_dual`, `meas_single`),
@@ -363,8 +371,26 @@ arXiv:2207.08826v3, eq. `k_Q_l`). It adds to the core and changes nothing in it.
   threshold `2^{-2 α(148, 2)}`).
 - `Hamming/TableauTower.lean`, `Hamming/CSSTower.lean`: the Hamming threshold from tableau
   certificates (`Hamming.exists_level_of_tableau`) and from register CSS gadgets with
-  `a = 4 + 6 c` (`Hamming.exists_level_of_css`, `Hamming.exRecBound_le_of_css`). No `RChecks`
-  or `RTableauCert0` for any `Q_r` is constructed.
+  `a = 4 + 6 c` (`Hamming.exists_level_of_css`, `Hamming.exRecBound_le_of_css`).
+- `Hamming/Q15Rules.lean`, `Hamming/Q15Num.lean`: the rules and decoders of `Q_4`
+  (`Q15.rules : Hamming.Rules 4`, `sPow = 1`; `Q15.ruleZero`, `Q15.rulePlus` read the classes of
+  the two check blocks, `Q15.ruleEC` the syndromes and the classes of the four verification
+  blocks; `Q15.data`), and the wide numbering of the fragments of all kinds (`Q15.wnum`).
+- `Hamming/Q15Lists.lean`, `Hamming/Q15ECCheck.lean`, `Hamming/Q15Checks.lean`: the checks,
+  logical operators and parities (`Q15.chk`, `Q15.lgl`, `Q15.dZero`, `Q15.dEC`), and the kernel
+  evaluation of the Boolean checks of `CSS.WNumbering.tableauCert0R` (`Q15.kindOKR_q15`, one
+  `decide +kernel` per kind; `Q15.ecOKR_q15`, with the mirrored run of error correction and the
+  checks cut into literal pieces).
+- `Hamming/Q15Parities.lean`: the facts connecting the lists to the code and the rules
+  (`Q15.hc`, `Q15.htr`, `Q15.hecT`, `Q15.hLL`, `Q15.hdec`, `Q15.ecSyn_eq_zero`).
+- `Hamming/Q15Register.lean`: the instance for `Q_4` on its seven logical qubits:
+  `Q15.cert0 : RTableauCert0`, `Q15.rchecks : CSS.RChecks` (logical operators, decoders, rules,
+  distance and syndrome representatives `Q15.repS` proved), `Q15.rcert : RTableauCertT 1`,
+  `Q15.isLaneFT`, `Q15.exRecBound_le` (`≤ 2145`) and the one-level register statement
+  `Q15.levelReduces` (rate `q` to `2299440 q²`), all under the hypothesis `Q15.SingleFault`
+  (the single-fault checks of the preparation and error-correction fragments, checked only by
+  `tools/hamming_design/design.py`); the well-formedness of these fragments is checked by the
+  kernel (`Hamming/Q15WellFormed.lean`: `Q15.prepWF_zero`, `Q15.prepWF_plus`, `Q15.ecWF`).
 - `Hamming/LogicalTower.lean`: the Hamming accuracy and threshold from `RLogicalCertT` of the
   levels (`Hamming.totalVariationDistance_out_ideal_le_of_logical`,
   `Hamming.exists_level_of_logical`).
@@ -377,9 +403,8 @@ lanes, the noiseless register law derived from per-gadget logical data (`RGadget
 derived in turn from tableau certificates (`RGadgets.RTableauCert0`), and no gadget set of `Q_r`
 constructed (its code-specific checks, fault-free certificates, rules and decoders are hypotheses
 of `Hamming.exists_level_of_cssData`; the fragment sizes are proved from the instruction lists for
-every `r`; for `Q_4` the code facts and decoders are proved, but neither `CSS.RChecks` nor
-`RTableauCert0` is instantiated, and the Boolean checks of `CSS.WNumbering.tableauCert0R` are
-not evaluated).
+every `r`; for `Q_4` alone, one level, `RTableauCert0` is instantiated from kernel checks and
+`CSS.RChecks` from the hypothesis `Hamming.Q15.SingleFault` on the single faults).
 
 ## Circuit types: one semantics, canonical middle layers
 

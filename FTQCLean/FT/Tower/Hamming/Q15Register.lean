@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Hamming.Q15Checks
 import FTQCLean.FT.Tower.Hamming.Q15Parities
+import FTQCLean.FT.Tower.Hamming.Q15WellFormed
 
 /-!
 # The register gadgets of the `[[15, 7, 3]]` quantum Hamming code
@@ -19,17 +20,17 @@ for the gadgets of `Q_{r_l}` on its `K_{r_l}` logical qubits) for the `[[15, 7, 
   `FTQCLean.FT.Tower.Hamming.Q15Parities`;
 * the code-specific checks `Q15.rchecks` (`CSS.RChecks`) prove the logical operators, the
   decoders, the rules, the distance and the syndrome representatives here; the single-fault
-  sweeps and the well-formedness of the code-specific fragments are the hypothesis
-  `Q15.SingleFault`;
+  sweeps of the code-specific fragments are the hypothesis `Q15.SingleFault`, their
+  well-formedness is checked by the kernel (`FTQCLean.FT.Tower.Hamming.Q15WellFormed`);
 * the register certificate `Q15.rcert` (`CSS.rcertificate`), the lane hypotheses of fault
   tolerance `Q15.isLaneFT`, the bound `2145` on the size of the exRecs `Q15.exRecBound_le`, and
   the level reduction `Q15.levelReduces`: one level of encoding in `Q_4` reduces a rate `q` per
   location to `2299440 q²` per register location.
 
 **Scope restriction (Yamasaki–Koashi, single-fault sweeps of `Q_4`):** the single-fault
-properties of the preparations and of error correction of `Q_4` and the well-formedness of these
-fragments (`Q15.SingleFault`) are a hypothesis: they are checked only by the design scripts of
-`tools/hamming_design/`, not by the kernel. Documented in
+properties of the preparations and of error correction of `Q_4` (`Q15.SingleFault`) are a
+hypothesis: they are checked only by the design scripts of `tools/hamming_design/`, not by the
+kernel. Documented in
 `docs/paper-gaps/yamasaki_koashi_registers.tex`.
 
 ## Main statements
@@ -78,21 +79,15 @@ theorem exists_repS (e : Symp (Fin 15) F2) :
 
 /-- **The single-fault checks of the gadgets of `Q_4`** (Gottesman, Definitions 10.1 and
 10.10–10.18 for one fault; Yamasaki–Koashi, arXiv:2207.08826v3, Section "Gadgets"): the
-well-formedness of the preparations and of error correction, the fault-free action of error
-correction, and its behaviour, and the behaviour of the preparations, under one fault — the
-fields of `CSS.RChecks` that sweep the faults of the code-specific fragments, with the syndrome
-representatives `Q15.repS`. They are checked by `tools/hamming_design/design.py`, not by the
+fault-free action of error correction on the frame and on the normalizer, its behaviour under one
+fault (ECRP and ECCP on the syndrome representatives `Q15.repS`), and the behaviour of the
+preparations under one fault — the fields of `CSS.RChecks` that sweep the faults of the
+code-specific fragments. They are checked by `tools/hamming_design/design.py`, not by the
 kernel.
 
 **Scope restriction (Yamasaki–Koashi, single-fault sweeps of `Q_4`):** a hypothesis of the
 instance; documented in `docs/paper-gaps/yamasaki_koashi_registers.tex`. -/
 structure SingleFault : Prop where
-  /-- Well-formedness of the preparation of `|0̄…0̄⟩`. -/
-  prepZeroWF : data.prepZero.PrepWF
-  /-- Well-formedness of the preparation of `|+̄…+̄⟩`. -/
-  prepPlusWF : data.prepPlus.PrepWF
-  /-- Well-formedness of error correction. -/
-  ecWF : data.ec.ECWF
   /-- Error correction leaves its input unchanged without faults. -/
   ec_in : ∀ e, restrictInl ((gadgets data).ec.outFrame (extendInl e) 0) = e
   /-- The rule of error correction does not see the flip of an element of the normalizer. -/
@@ -131,13 +126,14 @@ structure SingleFault : Prop where
 /-! ### The code-specific checks -/
 
 /-- **The code-specific checks of the register gadgets of `Q_4`** (`CSS.RChecks`) on its seven
-logical qubits: the logical masks `Q15.lvec`, the decoders `Q15.dec a` read through the Hamming
+logical qubits: the well-formedness `Q15.prepWF_zero`, `Q15.prepWF_plus`, `Q15.ecWF`, the
+logical masks `Q15.lvec`, the decoders `Q15.dec a` read through the Hamming
 syndrome, the rules `Q15.ruleZero`, `Q15.rulePlus`, `Q15.ruleEC`, the distance three, the
 syndrome representatives `Q15.repS`, and the single-fault checks `hF`. -/
 noncomputable def rchecks (hF : SingleFault) : RChecks data code (Fin 7) where
-  prepZeroWF := hF.prepZeroWF
-  prepPlusWF := hF.prepPlusWF
-  ecWF := hF.ecWF
+  prepZeroWF := prepWF_zero
+  prepPlusWF := prepWF_plus
+  ecWF := Q15.ecWF
   L := lvec
   L_mem := lvec_mem_dual
   sPow_odd := by rw [sPow_data, Nat.cast_one]

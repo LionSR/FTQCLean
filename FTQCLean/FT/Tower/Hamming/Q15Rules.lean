@@ -78,6 +78,7 @@ logical vectors that fix its logical parities. -/
 def repc (u : Fin 11 → F2) : Fin 15 → F2 :=
   rep1 (synOf u) + lword lvec fun a => u (Fin.natAdd 4 a) + rep1 (synOf u) ⬝ᵥ lvec a
 
+/-- The word of the class `0` is `0`. -/
 theorem repc_zero : repc 0 = 0 := by decide
 
 /-- The outcomes of fifteen consecutive locations of a fragment of `n` locations from the position

@@ -38,7 +38,10 @@ This file makes that a kernel check that is sound once, for every fragment:
   `Reflect.Num.decodes_of_lookAny`: the coset-table test of `FTQCLean.FT.Tower.CosetTable` with a
   *list* of candidate corrections per syndrome (for `s = 2`, the correction of the filter must be
   chosen jointly for the `X` and the `Z` part, and the least-weight leader of one syndrome need not
-  be the right choice).
+  be the right choice);
+* `Tower.Reflect.lookW`, `Tower.Reflect.tableOK`, `Tower.Reflect.lookAny_of_lookW`: the same test
+  on tables whose entries carry their syndromes (checked once by `tableOK`), so that each lookup
+  only tests the weight.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 13.1,
 Definitions 10.7, 10.8, 10.13 and 10.14; Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §7
@@ -86,6 +89,7 @@ def uniqAdj : List ℕ → List ℕ
   | [] => []
   | a :: l => uniqFrom a l
 
+/-- Every element of the two merged lists lies in the insert-merge. -/
 theorem mem_mergeIn {x a : ℕ} {l : List ℕ} {k : List ℕ → List ℕ}
     (hk : ∀ m, x ∈ l ∨ x ∈ m → x ∈ k m) :
     ∀ m, x = a ∨ x ∈ l ∨ x ∈ m → x ∈ mergeIn a k m
@@ -107,6 +111,7 @@ theorem mem_mergeIn {x a : ℕ} {l : List ℕ} {k : List ℕ → List ℕ}
         · exact List.mem_cons_self
         · exact List.mem_cons_of_mem _ (mem_mergeIn hk m (Or.inr (Or.inr h)))
 
+/-- Every element of the two lists lies in their merge. -/
 theorem mem_mergeL {x : ℕ} : ∀ (l m : List ℕ), x ∈ l ∨ x ∈ m → x ∈ mergeL l m
   | [], m, h => by
     rcases h with h | h
@@ -120,6 +125,7 @@ theorem mem_mergeL {x : ℕ} : ∀ (l m : List ℕ), x ∈ l ∨ x ∈ m → x �
       · exact Or.inr (Or.inl h)
     · exact Or.inr (Or.inr h)
 
+/-- Every element of a list lies in one of its two alternating halves. -/
 theorem mem_splitAlt {x : ℕ} : ∀ l : List ℕ, x ∈ l → x ∈ (splitAlt l).1 ∨ x ∈ (splitAlt l).2
   | [], h => by simp at h
   | a :: l, h => by
@@ -129,6 +135,7 @@ theorem mem_splitAlt {x : ℕ} : ∀ l : List ℕ, x ∈ l → x ∈ (splitAlt l
       · exact Or.inr h
       · exact Or.inl (List.mem_cons_of_mem _ h)
 
+/-- Merge sort keeps every element of the list (the only property of the sort used). -/
 theorem mem_msort {x : ℕ} : ∀ (n : ℕ) (l : List ℕ), x ∈ l → x ∈ msort n l
   | 0, _, h => h
   | _ + 1, [], h => h
@@ -140,6 +147,7 @@ theorem mem_msort {x : ℕ} : ∀ (n : ℕ) (l : List ℕ), x ∈ l → x ∈ ms
     · exact Or.inl (mem_msort n _ h)
     · exact Or.inr (mem_msort n _ h)
 
+/-- Removing adjacent duplicates from `a :: l` keeps `a` and every element of `l`. -/
 theorem mem_uniqFrom {x : ℕ} : ∀ (a : ℕ) (l : List ℕ), x = a ∨ x ∈ l → x ∈ uniqFrom a l
   | _, [], h => by simpa [uniqFrom] using h
   | a, b :: l, h => by
@@ -153,6 +161,7 @@ theorem mem_uniqFrom {x : ℕ} : ∀ (a : ℕ) (l : List ℕ), x = a ∨ x ∈ l
       · exact List.mem_cons_self
       · exact List.mem_cons_of_mem _ (mem_uniqFrom b l (List.mem_cons.1 h))
 
+/-- Removing adjacent duplicates keeps every element of the list. -/
 theorem mem_uniqAdj {x : ℕ} : ∀ l : List ℕ, x ∈ l → x ∈ uniqAdj l
   | [], h => by simp at h
   | a :: l, h => mem_uniqFrom a l (List.mem_cons.1 h)
@@ -169,6 +178,7 @@ def sortedB : List ℕ → Bool
   | [] => true
   | a :: l => sortedFrom a l
 
+/-- A sorted list `a :: l` has `a` below every element of `l`. -/
 theorem le_of_sortedFrom : ∀ {a : ℕ} {l : List ℕ}, sortedFrom a l = true → ∀ y ∈ l, a ≤ y
   | _, [], _, y, hy => by simp at hy
   | a, b :: l, h, y, hy => by
@@ -177,6 +187,7 @@ theorem le_of_sortedFrom : ∀ {a : ℕ} {l : List ℕ}, sortedFrom a l = true �
     · exact h.1
     · exact h.1.trans (le_of_sortedFrom h.2 y hy)
 
+/-- A list `a :: l` that passes `sortedFrom` is sorted. -/
 theorem pairwise_of_sortedFrom :
     ∀ {a : ℕ} {l : List ℕ}, sortedFrom a l = true → (a :: l).Pairwise (· ≤ ·)
   | _, [], _ => List.pairwise_singleton _ _
@@ -185,6 +196,7 @@ theorem pairwise_of_sortedFrom :
     simp only [sortedFrom, Bool.and_eq_true] at h
     exact h.2
 
+/-- A list that passes `sortedB` is sorted. -/
 theorem pairwise_of_sortedB : ∀ {l : List ℕ}, sortedB l = true → l.Pairwise (· ≤ ·)
   | [], _ => List.Pairwise.nil
   | _ :: _, h => pairwise_of_sortedFrom h
@@ -196,10 +208,13 @@ def runPairs (R : ℕ) (g : ℕ → Bool) : List ℕ → Bool
   | a :: l => (l.takeWhile fun b => b >>> R == a >>> R).all (fun b => g (a ^^^ b)) &&
       runPairs R g l
 
+/-- The high bits are monotone in the number. -/
 theorem shiftRight_mono {R a b : ℕ} (h : a ≤ b) : a >>> R ≤ b >>> R := by
   rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow]
   exact Nat.div_le_div_right h
 
+/-- In a sorted list `a :: l`, an element of `l` with the high bits of `a` lies in the run of
+`a`. -/
 theorem mem_takeWhile_of_sorted {R a b : ℕ} :
     ∀ {l : List ℕ}, (a :: l).Pairwise (· ≤ ·) → b ∈ l → b >>> R = a >>> R →
       b ∈ l.takeWhile fun c => c >>> R == a >>> R
@@ -217,6 +232,8 @@ theorem mem_takeWhile_of_sorted {R a b : ℕ} :
       simp only [List.takeWhile_cons, hc, beq_self_eq_true, ↓reduceIte]
       exact List.mem_cons_of_mem _ (mem_takeWhile_of_sorted hs' hb' hR)
 
+/-- **Soundness of `runPairs`**: on a sorted list, the test holds on the exclusive or of any two
+distinct elements with equal high bits. -/
 theorem runPairs_sound {R : ℕ} {g : ℕ → Bool} :
     ∀ {S : List ℕ}, runPairs R g S = true → S.Pairwise (· ≤ ·) →
       ∀ a ∈ S, ∀ b ∈ S, a >>> R = b >>> R → a ≠ b → g (a ^^^ b) = true
@@ -242,6 +259,7 @@ def postCheck2 (R : ℕ) (good : ℕ → ℕ → Bool) (A : List ℕ) : Bool :=
   good 0 0 && good 2 0 && A.all (fun a => a >>> R != 0 || good 1 a) && sortedB A &&
     runPairs R (good 2) A
 
+/-- Two numbers whose exclusive or has no bits from `R` on have equal bits from `R` on. -/
 theorem shiftRight_xor_eq_zero {R a b : ℕ} (h : (a ^^^ b) >>> R = 0) : a >>> R = b >>> R := by
   apply Nat.eq_of_testBit_eq
   intro i
@@ -409,6 +427,7 @@ def rowsOK (P : ℕ → ℕ → Bool) : ℕ → List (List ℕ) → Bool
   | _, [] => true
   | σ, l :: T => l.all (P σ) && rowsOK P (σ + 1) T
 
+/-- **Soundness of `rowsOK`**: every entry `a` of the table at `σ` satisfies `P (σ₀ + σ) a`. -/
 theorem rowsOK_sound {P : ℕ → ℕ → Bool} :
     ∀ {σ₀ : ℕ} {T : List (List ℕ)}, rowsOK P σ₀ T = true →
       ∀ σ a, a ∈ T.getD σ [] → P (σ₀ + σ) a = true
@@ -428,6 +447,8 @@ def tableOK (pos : List ℕ) (gA gB : List (ℕ × ℕ)) (TA TB : List (List ℕ
   rowsOK (fun σ a => synNat pos gA (a, 0) == σ && synNat pos gB (a, 0) == 0) 0 TA &&
     rowsOK (fun σ b => synNat pos gA (0, b) == 0 && synNat pos gB (0, b) == σ) 0 TB
 
+/-- The syndrome of a pair of masks is the sum of the syndromes of its two parts (linearity of
+the symplectic pairing). -/
 theorem synNat_pair (pos : List ℕ) (gens : List (ℕ × ℕ)) (a b : ℕ) :
     synNat pos gens (a, b) = synNat pos gens (a, 0) ^^^ synNat pos gens (0, b) := by
   have h : (a, b) = xor2 (a, 0) (0, b) := by simp [xor2]

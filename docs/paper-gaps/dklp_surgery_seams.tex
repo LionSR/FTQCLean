@@ -86,6 +86,26 @@ model of a split.
   memory hypotheses of \leanid{SurfaceComputation.IsFullSurgeryCNOT} by structural data and
   implies it; \leanid{SurfaceComputation.surface_threshold_surgery_merged} is the threshold
   theorem with no merged-patch memory hypothesis.
+\item \textbf{The merged patch from the seam model}
+  (\texttt{FTQCLean/FT/Counting/SeamRectangle.lean}). The rectangle with time-like boundaries
+  at given vertices of its first and last layer (\leanid{RectSpacetime.bdT}); if these lie at
+  column at least $k\le L$, a relatively closed set crossing the first column an odd number of
+  times has at least $k$ links (\leanid{RectSpacetime.card_le_of_crossing_bdT}; the old distance
+  statement is the case of no time-like boundary). With the whole last layer a boundary there is
+  a relatively closed set of two links with odd crossing
+  (\leanid{RectSpacetime.exists_short_crossing_last}). The spacetime graph of the rough merge is
+  the rectangle with $2m+2$ columns, $m+1$ rows and $T+1$ noisy rounds, with the seam row of the
+  first layer and the whole last layer as time-like boundaries
+  (\leanid{LatticeSurgery.RoughSeam.isRelClosed_iff_rect}, from a bijection of links and a vertex
+  map, \leanid{LabelledCycles.isRelClosed_map_iff}); the library's minimum-cost seam decoder is a
+  minimum-weight decoder of that rectangle
+  (\leanid{LatticeSurgery.RoughSeam.exists_decode_rect}). The merged patch of the merge followed
+  by its split (seam row time-like at the first round and at the cut, inherited checks read
+  perfectly after the cut) is a merged-patch memory of distance $m+1$
+  (\leanid{LatticeSurgery.RoughSeam.isSeamPatchMemory},
+  \leanid{SurfaceComputation.IsSeamPatchMemory.witnessed}); the threshold theorem for standard
+  circuits admits the CNOT with these memories
+  (\leanid{SurfaceComputation.SurgeryFrame.surface_threshold_standard_seam}).
 \item \textbf{Pauli-frame form of memory, preparation and readout}
   (\texttt{FTQCLean/FT/Counting/SurgeryFrameGadgets.lean}). On any logical block, a residual
   $\bar X^{a}\bar Z^{b}S$ with $S$ in the stabilizer acts on the code space as
@@ -149,10 +169,14 @@ A scope restriction, not an error of the source.
 \item A seam gadget fails only through a wrong seam parity (merge: the announced eigenvalue;
   split: the frame bit of the outgoing patches). The preparation and readout of the CNOT ancilla
   are planar memory gadgets (the preparation's last round taken perfect, by the convention of
-  item~1). The logical errors of a merged patch during its rounds are now structural
-  (\leanid{SurfaceComputation.IsMergedPatchMemory}), but the merged patch's decoding graph is
-  defined from the geometry of the rectangular planar code (as for the square patch), not derived
-  from the seam readout models, and its boundary rounds are taken perfect.
+  item~1). The logical errors of a merged patch during its rounds are structural
+  (\leanid{SurfaceComputation.IsMergedPatchMemory}). The merged patch's decoding graph is now
+  derived from the seam readout model of the rough merge (the rectangle with time-like seam
+  boundaries). On the merge's own graph, whose last round is noisy, the crossing observable of the
+  merged patch has no distance; the merged-patch memory is therefore decoded on the graph of the
+  merge followed by its split, with the inherited checks after the cut read perfectly (item~1),
+  by a minimum-weight decoder of that graph, not by a seam readout model of the library (none
+  combines a merge with its split).
 \item Soundness is derived only for the Pauli-frame class. In that class the form ``ideal
   operation followed by a logical Pauli determined by the discrepancy bits'' is derived for the
   merges and the ancilla readout of the CNOT, and for memory rounds, preparations and readouts
@@ -187,9 +211,9 @@ A scope restriction, not an error of the source.
 \end{enumerate}
 
 \section{Elimination plan}
-Derive the merged patch's decoding graph from the seam readout model of a merge followed by its
-split (perfect reference rounds at both ends) and prove that it is the rectangle of
-\leanid{RectSpacetime.ends}; derive the frame injection of the split bits from a decoded-outcome
+State a seam readout model of a merge followed by its split (the graph is derived:
+\texttt{SeamRectangle.lean}) and identify its minimum-cost decoder with the decoder of
+\leanid{SurfaceComputation.IsSeamPatchMemory}; derive the frame injection of the split bits from a decoded-outcome
 form of the split; compare the selector \texttt{detector} of the detector model; model the growth CNOT layers as
 noisy rounds of the time-dependent graph and identify that graph with the checks of the growing
 code by extending the detector marks of \texttt{PlanarSpacetimeCode} to $L_t\times W_t$.

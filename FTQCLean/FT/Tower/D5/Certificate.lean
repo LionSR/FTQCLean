@@ -80,12 +80,14 @@ def acc : (k : Kind) → (((gadgets (data ec ecTrack)).gate k).Loc → F2) → B
   | .prepPlus => accRule plusDets
   | _ => fun _ => true
 
+/-- The fault-free preparations are accepted (Gottesman, Section 14.5.2). -/
 theorem acc_zero (k : Kind) (_ : k.IsPrep) : acc ec ecTrack k 0 = true := by
   cases k
   case prep0 => exact accRule_zero _ _
   case prepPlus => exact accRule_zero _ _
   all_goals rfl
 
+/-- The output of a branch of the preparation of `|0̄⟩` is its residual error on the block. -/
 theorem faultOut_prep0 (F : ((gadgets (data ec ecTrack)).gate .prep0).Loc →
     Symp (Fin 1 × Fin 17 ⊕ Fin 51) F2) :
     (gadgets (data ec ecTrack)).faultOut .prep0 F = restrictInl (zeroFrag.outFrame 0 F) := by
@@ -93,6 +95,7 @@ theorem faultOut_prep0 (F : ((gadgets (data ec ecTrack)).gate .prep0).Loc →
     restrictInl (zeroFrag.outFrame (extendInl 0) 0) = _
   rw [extendInl_zero, Frag.outFrame_zero_zero, restrictInl_zero, add_zero]
 
+/-- The output of a branch of the preparation of `|+̄⟩` is its residual error on the block. -/
 theorem faultOut_prepPlus (F : ((gadgets (data ec ecTrack)).gate .prepPlus).Loc →
     Symp (Fin 1 × Fin 17 ⊕ Fin 51) F2) :
     (gadgets (data ec ecTrack)).faultOut .prepPlus F = restrictInl (plusFrag.outFrame 0 F) := by
@@ -114,9 +117,8 @@ theorem prepZero_faultSetsPost :
           ((gadgets (data ec ecTrack)).faultOut .prep0
             (((gadgets (data ec ecTrack)).gate .prep0).faultSet S p)) 0 := by
   intro S hS p hp ha
-  obtain ⟨h1, h2⟩ := zero_faultSetsPost S hS p hp ha
-  rw [← faultOut_prep0] at h1 h2
-  exact ⟨h1, h2⟩
+  erw [faultOut_prep0]
+  exact zero_faultSetsPost S hS p hp ha
 
 /-- **The postselected fault-set condition of the preparation of `|+̄⟩`** for `2` errors
 (Gottesman, Definitions 10.13 and 10.14 with Section 13.1), in the form of `CSS.ChecksPW`. -/
@@ -132,9 +134,8 @@ theorem prepPlus_faultSetsPost :
           ((gadgets (data ec ecTrack)).faultOut .prepPlus
             (((gadgets (data ec ecTrack)).gate .prepPlus).faultSet S p)) 0 := by
   intro S hS p hp ha
-  obtain ⟨h1, h2⟩ := plus_faultSetsPost S hS p hp ha
-  rw [← faultOut_prepPlus] at h1 h2
-  exact ⟨h1, h2⟩
+  erw [faultOut_prepPlus]
+  exact plus_faultSetsPost S hS p hp ha
 
 /-- **The checks of the postselected certificate of `[[17, 1, 5]]` for `2` errors** (Gottesman,
 Section 13.1 with Definitions 10.13 and 10.14): the postselected preparation conditions, the
@@ -172,13 +173,19 @@ theorem three_le_card_prep (k : Kind) (hk : k.IsPrep) :
     2 + 1 ≤ Fintype.card ((gadgets (data ec ecTrack)).gate k).Loc := by
   cases k
   case prep0 =>
+    have h : zeroOps.length = 306 := by decide +kernel
     change 3 ≤ Fintype.card zeroFrag.Loc
-    simp only [zeroFrag, Num.frag, Fintype.card_fin]
-    decide
+    rw [← Nat.card_eq_fintype_card]
+    change 3 ≤ Nat.card (Fin zeroOps.length)
+    rw [Nat.card_eq_fintype_card, Fintype.card_fin, h]
+    norm_num
   case prepPlus =>
+    have h : plusOps.length = 306 := by decide +kernel
     change 3 ≤ Fintype.card plusFrag.Loc
-    simp only [plusFrag, Num.frag, Fintype.card_fin]
-    decide
+    rw [← Nat.card_eq_fintype_card]
+    change 3 ≤ Nat.card (Fin plusOps.length)
+    rw [Nat.card_eq_fintype_card, Fintype.card_fin, h]
+    norm_num
   all_goals exact absurd hk id
 
 variable {Out : Type} [Fintype Out] [DecidableEq Out] {I : Type*} [Fintype I]

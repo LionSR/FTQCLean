@@ -53,8 +53,8 @@ theorem cyclicShift_mulVec (k : ℕ) (v : Fin (k + 1) → F2) (i : Fin (k + 1)) 
 
 open Fin.NatCast in
 /-- Every index is reached from `i₀ + 1` by repeated steps `j ↦ j + 1`. -/
-theorem forall_of_step {k : ℕ} {P : Fin (k + 1) → Prop} (i₀ : Fin (k + 1)) (h₀ : P (i₀ + 1))
-    (hstep : ∀ j, P j → P (j + 1)) (j : Fin (k + 1)) : P j := by
+theorem forall_of_step {k : ℕ} {P : Fin (k + 1) → Prop} (i₀ : Fin (k + 1))
+    (h₀ : P (i₀ + 1)) (hstep : ∀ j, P j → P (j + 1)) (j : Fin (k + 1)) : P j := by
   have key : ∀ t : ℕ, P (i₀ + 1 + (Nat.cast t : Fin (k + 1))) := by
     intro t
     induction t with
@@ -155,8 +155,8 @@ theorem sumTwoUnits_of_det_eq_zero {lam : Type*} [Fintype lam] [DecidableEq lam]
   let e : lam ≃ Fin (k + 1) := Fintype.equivOfCardEq (by rw [hk, Fintype.card_fin])
   have hU' : (Matrix.reindex e e U).det = 0 := by rw [det_reindex_self, hU]
   obtain ⟨V₁, V₂, h₁, h₂, hV⟩ := sumTwoUnits_of_det_eq_zero_fin hU'
-  refine ⟨Matrix.reindex e.symm e.symm V₁, Matrix.reindex e.symm e.symm V₂, by rwa [det_reindex_self],
-    by rwa [det_reindex_self], ?_⟩
+  refine ⟨Matrix.reindex e.symm e.symm V₁, Matrix.reindex e.symm e.symm V₂,
+    by rwa [det_reindex_self], by rwa [det_reindex_self], ?_⟩
   ext i j
   have := congrFun (congrFun hV (e i)) (e j)
   simpa using this
@@ -219,6 +219,85 @@ theorem exists_submatrix_eq_eval' {X : Matrix (lam ⊕ lam) (lam ⊕ lam) F2} (h
     ∃ σ : Equiv.Perm (lam ⊕ lam), ∃ L : List (Gate lam),
       eval L = X.submatrix σ id ∧ depth L ≤ 4 :=
   exists_submatrix_eq_eval hX hP det_ne_zero_or_sumTwoUnits
+
+/-- **The row-permutation step** (arXiv:2601.20927, footnote to eq. `PLDU`): for an invertible
+`X ∈ GL(2k, F₂)` some permutation of the rows makes the top-left `k × k` block invertible. The
+first `k` columns of `X` are independent, so their rows span `F₂^k`; a basis among those rows
+gives `k` rows forming an invertible matrix, moved to the top by a permutation. -/
+theorem exists_perm_det_toBlocks₁₁_ne_zero {X : Matrix (lam ⊕ lam) (lam ⊕ lam) F2}
+    (hX : X.det ≠ 0) : ∃ σ : Equiv.Perm (lam ⊕ lam), (X.submatrix σ id).toBlocks₁₁.det ≠ 0 := by
+  classical
+  let rows : lam ⊕ lam → (lam → F2) := fun r j => X r (Sum.inl j)
+  -- the rows of the first `k` columns span `F₂^k`
+  have hspan : Submodule.span F2 (Set.range rows) = ⊤ := by
+    by_contra hne
+    obtain ⟨φ, hφ, hle⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.2 hne)
+    let v : lam → F2 := fun j => φ (Pi.single j 1)
+    have hφv : ∀ w, φ w = w ⬝ᵥ v := by
+      intro w
+      conv_lhs => rw [pi_eq_sum_univ w]
+      simp only [map_sum, map_smul, smul_eq_mul, dotProduct, v]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      congr 2
+      funext i
+      simp [Pi.single_apply, eq_comm]
+    have hv0 : v ≠ 0 := by
+      intro h
+      apply hφ
+      ext w
+      simp [hφv, h]
+    apply hX
+    rw [← Matrix.exists_mulVec_eq_zero_iff]
+    refine ⟨Sum.elim v 0, fun h => hv0 (funext fun j => congrFun h (Sum.inl j)), ?_⟩
+    funext r
+    have h0 : φ (rows r) = 0 := hle (Submodule.subset_span ⟨r, rfl⟩)
+    rw [hφv] at h0
+    simpa [mulVec, dotProduct, Fintype.sum_sum_type, rows] using h0
+  -- a basis among the rows
+  obtain ⟨b, hbs, hbspan, hbli⟩ := exists_linearIndependent F2 (Set.range rows)
+  have hcard : Fintype.card b = Fintype.card lam := by
+    have h1 := finrank_span_eq_card hbli
+    rw [Subtype.range_coe_subtype, Set.ofPred_mem_eq, hbspan, hspan, finrank_top,
+      Module.finrank_fintype_fun_eq_card] at h1
+    exact h1.symm
+  let e : lam ≃ b := Fintype.equivOfCardEq hcard.symm
+  let g : b → lam ⊕ lam := fun x => (hbs x.2).choose
+  have hg : ∀ x, rows (g x) = x := fun x => (hbs x.2).choose_spec
+  let f : lam → lam ⊕ lam := g ∘ e
+  have hf : Function.Injective f := by
+    intro i i' h
+    have := congrArg rows h
+    simp only [f, Function.comp_apply, hg] at this
+    exact e.injective (Subtype.ext this)
+  let e' : Set.range (Sum.inl : lam → lam ⊕ lam) ≃ Set.range f :=
+    (Equiv.ofInjective _ Sum.inl_injective).symm.trans (Equiv.ofInjective f hf)
+  let σ : Equiv.Perm (lam ⊕ lam) := e'.extendSubtype
+  have hσ : ∀ i, σ (Sum.inl i) = f i := by
+    intro i
+    have := e'.extendSubtype_apply_of_mem (Sum.inl i) ⟨i, rfl⟩
+    rw [this]
+    simp [e']
+  refine ⟨σ, fun hdet => ?_⟩
+  have hrow : (X.submatrix σ id).toBlocks₁₁.row = Subtype.val ∘ e := by
+    funext i j
+    change X (σ (Sum.inl i)) (Sum.inl j) = _
+    rw [hσ]
+    exact congrFun (hg (e i)) j
+  have hli : LinearIndependent F2 (X.submatrix σ id).toBlocks₁₁.row := by
+    rw [hrow]
+    exact hbli.comp e e.injective
+  have hu := Matrix.linearIndependent_row_iff_isUnit.1 hli
+  exact ((Matrix.isUnit_iff_isUnit_det _).1 hu).ne_zero hdet
+
+/-- **Arbitrary `CNOT` circuits between two phantom codeblocks** (arXiv:2601.20927,
+Lemma `lemma:phantom_css_interblock_cnot_circuits_two_codeblocks`, first part), with both cited
+matrix facts proved: up to a permutation `σ` of the `2k` logical qubits, every invertible `X` is
+in-block layers and at most four transversal `CNOT`s. -/
+theorem exists_submatrix_eq_eval_of_det_ne_zero {X : Matrix (lam ⊕ lam) (lam ⊕ lam) F2}
+    (hX : X.det ≠ 0) :
+    ∃ σ : Equiv.Perm (lam ⊕ lam), ∃ L : List (Gate lam),
+      eval L = X.submatrix σ id ∧ depth L ≤ 4 :=
+  exists_submatrix_eq_eval' hX (exists_perm_det_toBlocks₁₁_ne_zero hX)
 
 end Interblock
 

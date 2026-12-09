@@ -93,12 +93,12 @@ $\prod_{l \ge 1} K_{l+2}/N_{l+2} > 0$.
   correction) follows from Boolean checks of a stabilizer simulation on reference
   qubits, one per lane, together with the decoders reading $\bar x_a$ on
   $C_X^\perp$ and the rules vanishing when the listed parities of the
-  fault-free records vanish. These Boolean checks are not evaluated for any
-  code with $\mu > 1$. No gadget set for
-  $Q_r$ is constructed: the code-specific checks, the tableau certificate of the
-  fault-free fragments on the $K_r$ logical qubits, the rules of the preparations
-  and of error correction, and the decoders are hypotheses of the
-  Hamming tower. What exists towards an instance: for $Q_4$ on $15$ qubits, the
+  fault-free records vanish. In the Hamming tower the code-specific checks, the
+  tableau certificate of the fault-free fragments on the $K_r$ logical qubits,
+  the rules of the preparations and of error correction, and the decoders are
+  hypotheses for every level. For $Q_4$ alone they are constructed, for one
+  level, with one hypothesis left (see the next paragraph). What exists for
+  $Q_4$ on $15$ qubits: the
   code, a logical basis of weight $1 \pmod 4$, the register encoder (an isometry,
   with its stabilizer cosets cut out by the Hamming checks and the logical
   parities, from a dual basis of the code), and the decoders of the seven
@@ -117,6 +117,35 @@ $\prod_{l \ge 1} K_{l+2}/N_{l+2} > 0$.
   $\alpha = 6(\log_2 148 + 2)$. Their single-fault behaviour is checked only
   for $r = 4$, by frame simulation in a script outside the formal development;
   it is not proved, for $r = 4$ or uniformly in $r$.
+
+  \emph{The instance for $Q_4$.} For $r = 4$ the rules and decoders are
+  constructed: the transversal phase gate is $S$ ($m = 1$, the logical masks
+  having weight $1 \pmod 4$); the rule of a preparation compares the classes
+  (Hamming syndrome and the seven logical parities) of its two check blocks and,
+  when they agree, corrects the data block by a word of that class; the rule of
+  error correction reads the syndromes of its two syndrome blocks and the
+  classes of its four verification blocks, as in the design script; the
+  decoders of the lane $a$ read $\bar x_a$ after the Hamming correction. The
+  fragments of all kinds are numbered, and the Boolean checks of the fault-free
+  tableau certificate on the seven logical qubits are evaluated by the kernel:
+  one decision per gate kind (about $195$ seconds in total, about $9$ GB), and
+  for error correction the mirrored stabilizer run cut at six intermediate
+  tableaus written as literals, with the remaining checks cut into slices
+  (several minutes). Hence the fault-free tableau certificate, the code-specific
+  checks with their logical operators, decoders, rules, distance and syndrome
+  representatives, the register certificate for one error, the lane hypotheses
+  of fault tolerance, the exrec bound $2145 = 15 + 189 + 189 + 4 \cdot 438$,
+  and the one-level reduction of a rate $q$ per location to
+  $\binom{2145}{2} q^2 = 2299440\, q^2$ per register location. The single-fault
+  checks of the preparation and error-correction fragments (the filter and
+  decoding properties of the preparations under one fault, ECRP and ECCP of
+  error correction, its fault-free action on the frame and on the normalizer)
+  are one hypothesis of the instance (\leanid{Hamming.Q15.SingleFault}): they
+  are checked by the design script, which simulates every single fault, but
+  not by the kernel. The well-formedness of these fragments is checked by the
+  kernel. This is
+  the scope restriction \emph{single-fault sweeps of $Q_4$} of the Lean
+  sources.
 \item \emph{The phase gate on all lanes.} The transversal $S^m$ applied to a
   code word $\bar x = \sum_a x_a L_a$ (plus a stabilizer) gives the phase
   $i^{m\,\mathrm{wt}}$ with $\mathrm{wt} \equiv \sum_a x_a \mathrm{wt}(L_a)
@@ -131,7 +160,8 @@ $\prod_{l \ge 1} K_{l+2}/N_{l+2} > 0$.
   that it is orthonormal, in the normalizer, independent of the stabilizers and
   of weights $\equiv 1 \pmod 4$ is checked formally; the general case is open. This condition lives
   inside the tableau certificate of the fault-free fragments, which is a
-  hypothesis. Gates on single logical qubits of a block (gate teleportation in
+  hypothesis of the tower; for $Q_4$ it is checked by the kernel with the other
+  fault-free checks. Gates on single logical qubits of a block (gate teleportation in
   the source) are not expressible.
 \item \emph{Space.} Only data qubits are counted. Every rectangle uses fresh
   ancillas, and the width of a circuit (the number of qubits in use at one
@@ -195,7 +225,21 @@ The declarations concerned are
 \leanid{Hamming.card_prepZero_loc_le},
 \leanid{Hamming.card_prepPlus_loc_le},
 \leanid{Hamming.card_ec_loc_le},
-\leanid{Hamming.exists_level_of_cssData}.
+\leanid{Hamming.exists_level_of_cssData},
+\leanid{Hamming.Q15.rules},
+\leanid{Hamming.Q15.wnum},
+\leanid{Hamming.Q15.kindOKR_q15},
+\leanid{Hamming.Q15.ecOKR_q15},
+\leanid{Hamming.Q15.SingleFault},
+\leanid{Hamming.Q15.prepWF_zero},
+\leanid{Hamming.Q15.prepWF_plus},
+\leanid{Hamming.Q15.ecWF},
+\leanid{Hamming.Q15.cert0},
+\leanid{Hamming.Q15.rchecks},
+\leanid{Hamming.Q15.rcert},
+\leanid{Hamming.Q15.isLaneFT},
+\leanid{Hamming.Q15.exRecBound_le},
+\leanid{Hamming.Q15.levelReduces}.
 
 The precise statement that would remove restriction~1 is the following. Run the
 fragment of a register circuit on the qubits $Q \times \kappa$, lane after lane,
@@ -212,8 +256,10 @@ copy, and its squared norm is the product of the squared norms).
 \section{Elimination plan}
 Prove the product law equal to the quantum output on $Q \times \kappa$ (the
 statement above); prove the single-fault checks and rules of the preparation and
-error-correction fragments of $Q_r$ generically in $r$, evaluate the Boolean
-checks of the fault-free tableau certificate (for $Q_4$ first), an orthonormal basis
+error-correction fragments of $Q_r$ generically in $r$ (for $Q_4$, a kernel
+evaluation of the single-fault sweeps would remove the hypothesis
+\leanid{Hamming.Q15.SingleFault}), construct the rules and evaluate the Boolean
+checks of the fault-free tableau certificate for $r \neq 4$ (done for $Q_4$), an orthonormal basis
 of $C_r/C_r^\perp$ of common weight modulo $4$, and the tableau certificate of
 the fault-free fragments on $K_r$ logical qubits (the frame fields and the
 derivation of the per-gadget logical data from tableaus are done); add

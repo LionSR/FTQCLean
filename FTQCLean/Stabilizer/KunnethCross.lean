@@ -58,11 +58,15 @@ def cross {n : ℕ} (p q : ℕ) (h : p + q = n) (x : C.Cell p → F2) (y : D.Cel
   Pi.single (M := fun m : Antidiag n => C.Cell m.1.1 × D.Cell m.1.2 → F2) (blk p q h)
     (fun uv => x uv.1 * y uv.2) c.1 c.2
 
+/-- The cross product on its own block: `(x × y)(u, v) = x(u) y(v)` (Breuckmann–Eberhardt,
+arXiv:2103.06309v2, App. A.3, L1002–1004). -/
 theorem cross_apply_mk {n p q : ℕ} (h : p + q = n) (x : C.Cell p → F2) (y : D.Cell q → F2)
     (u : C.Cell (blk p q h).1.1) (v : D.Cell (blk p q h).1.2) :
     cross (D := D) p q h x y (tcell (blk p q h) u v) = x u * y v := by
   simp only [cross, tcell, Pi.single_eq_same]
 
+/-- The cross product vanishes off its block (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.3,
+L1002–1004). -/
 theorem cross_apply_of_ne {n p q : ℕ} (h : p + q = n) (x : C.Cell p → F2) (y : D.Cell q → F2)
     {m : Antidiag n} (hm : m ≠ blk p q h) (u : C.Cell m.1.1) (v : D.Cell m.1.2) :
     cross (D := D) p q h x y (tcell m u v) = 0 := by
@@ -122,6 +126,8 @@ def crossLin {n : ℕ} (p q : ℕ) (h : p + q = n) :
   LinearMap.mk₂ F2 (cross p q h) (cross_add_left h) (cross_smul_left h) (cross_add_right h)
     (cross_smul_right h)
 
+/-- The bilinear cross product evaluates to `cross` (Breuckmann–Eberhardt, arXiv:2103.06309v2,
+App. A.3, L1002–1004). -/
 @[simp] theorem crossLin_apply {n p q : ℕ} (h : p + q = n) (x : C.Cell p → F2)
     (y : D.Cell q → F2) : crossLin (D := D) p q h x y = cross p q h x y :=
   rfl

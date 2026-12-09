@@ -90,6 +90,8 @@ theorem valid_of_all {Q : Type} (N : Num Q) (L : List RawOp)
     (h : L.all (fun o => decide (N.Valid o)) = true) : ∀ o ∈ L, N.Valid o := by
   simpa using h
 
+/-- The numbered instructions of every kind are valid: the preparations by
+`Hamming.valid_prepZero`, `Hamming.valid_prepPlus`, the other kinds by a kernel check. -/
 theorem valid_gateOps (k : Kind) : ∀ o ∈ gateOps k, (nG k).Valid o := by
   cases k
   case prep0 => exact valid_prepZero 4 hn
@@ -100,6 +102,9 @@ theorem valid_gateOps (k : Kind) : ∀ o ∈ gateOps k, (nG k).Valid o := by
 abbrev numFrag (k : Kind) : Frag (Fin k.arity × Fin (blockLen 4) ⊕ Fin (2 * blockLen 4)) :=
   (nG k).frag (gateOps k) (valid_gateOps k)
 
+/-- The numbered copy of a transversal fragment has the kinds and qubits of the columnwise
+fragment, operation by operation (Gottesman, Section 6.4: the transversal gadgets), checked by
+the kernel. -/
 theorem codes_gate (k : Kind) (hk : ¬k.IsPrep) :
     ((numFrag k).order.map (fun l => ((numFrag k).op l).code) :
       List (Kind × List (Fin k.arity × Fin (blockLen 4) ⊕ Fin (2 * blockLen 4)))) =
