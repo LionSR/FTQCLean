@@ -171,7 +171,8 @@ to the coinvariant classes of the components `t_{p,q}`. -/
 @[simp] theorem balancedKunnethEquiv_invariantsKunnethEquiv (hG : Odd (Fintype.card G)) (n : ℕ)
     (t : Π m : Antidiag n, ((A.homologyRep m.1.1).tprod (B.homologyRep m.1.2)).invariants) :
     A.balancedKunnethEquiv B hG n (A.invariantsKunnethEquiv B n t) =
-      fun m => Representation.Coinvariants.mk _ (t m : C.Homology m.1.1 ⊗[F2] D.Homology m.1.2) := by
+      fun m => Representation.Coinvariants.mk _
+        (t m : C.Homology m.1.1 ⊗[F2] D.Homology m.1.2) := by
   simp only [balancedKunnethEquiv, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
   rfl
 

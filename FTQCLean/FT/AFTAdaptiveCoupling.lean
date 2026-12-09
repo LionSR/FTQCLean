@@ -60,12 +60,12 @@ blocks are measured transversally at an intermediate layer while others continue
 open Finset
 
 set_option linter.unusedSectionVars false
+set_option linter.unusedDecidableInType false
+set_option linter.unusedFintypeInType false
 
 namespace AFT
 
 namespace Adaptive
-
-open scoped Classical
 
 variable {N : ℕ} {O : Type*}
 
@@ -251,6 +251,7 @@ theorem couple_run {k : ℕ} (hk : k ≤ N) (e : E) (g : G)
   rw [hx i]
   exact hc i hi
 
+open Classical in
 /-- **The frame repair is injective on the good shots** (Zhou et al., arXiv:2406.17653v2, proof of
 SI Theorem 10, the realized branch): for a fixed fault set `e`, the number of frames whose stages
 before `k` succeed and whose committed outcomes satisfy a property `Q` of the outcomes before `k`
@@ -275,39 +276,46 @@ theorem card_good_le [Fintype G] (e : E) {k : ℕ} (hk : k ≤ N) (Q : (Fin N �
 
 variable [Fintype E] [Fintype G] [Fintype O]
 
+open Classical in
 /-- **The law of the ideal outcomes** of the adaptive circuit (Zhou et al., arXiv:2406.17653v2,
 SI Theorem 10 with feed-forward), the frame being uniform. -/
 noncomputable def idealLaw (o : Fin N → O) : ℝ :=
   (#{g | B.idealRun g = o} : ℝ) / Fintype.card G
 
+open Classical in
 /-- **The law of the committed outcomes** of the adaptive circuit (Zhou et al.,
 arXiv:2406.17653v2, SI Theorem 10 with feed-forward), under the fault distribution `w`
 independent of the uniform frame. -/
 noncomputable def noisyLaw (w : E → ℝ) (o : Fin N → O) : ℝ :=
   ∑ e, w e * ((#{g | B.decRun e g = o} : ℝ) / Fintype.card G)
 
+open Classical in
 /-- The probability that stage `k` fails on the realized branch while the stages before it
 succeed. (2406.17653 SI Thm 10) -/
 noncomputable def stageFailProb (w : E → ℝ) (k : ℕ) : ℝ :=
   ∑ e, w e * ((#{g | (∀ i < k, ¬ B.fail i (B.decRun e g) e) ∧ B.fail k (B.decRun e g) e} : ℝ) /
     Fintype.card G)
 
+open Classical in
 /-- The probability that some stage fails on the realized branch. (2406.17653 SI Thm 10) -/
 noncomputable def failProb (w : E → ℝ) : ℝ :=
   ∑ e, w e * ((#{g | ∃ i < N, B.fail i (B.decRun e g) e} : ℝ) / Fintype.card G)
 
+open Classical in
 /-- **The ideal law at `o` is the law of the branch circuit `o` at `o`** (Zhou et al.,
 arXiv:2406.17653v2, SI Theorem 10 with feed-forward). -/
 theorem idealLaw_eq_branch (o : Fin N → O) :
     B.idealLaw o = (#{g | B.ideal o g = o} : ℝ) / Fintype.card G := by
   simp only [idealLaw, B.idealRun_eq_iff]
 
+open Classical in
 /-- **The committed law at `o` is the decoded law of the branch circuit `o` at `o`** (Zhou et al.,
 arXiv:2406.17653v2, SI Theorem 10 with feed-forward). -/
 theorem noisyLaw_eq_branch (w : E → ℝ) (o : Fin N → O) :
     B.noisyLaw w o = ∑ e, w e * ((#{g | B.dec o e g = o} : ℝ) / Fintype.card G) := by
   simp only [noisyLaw, B.decRun_eq_iff]
 
+open Classical in
 omit [Fintype O] in
 /-- Counting the frames with a property, weighted by the faults, frame by frame. -/
 theorem sum_mul_card (w : E → ℝ) (p : E → G → Prop) :
@@ -316,6 +324,7 @@ theorem sum_mul_card (w : E → ℝ) (p : E → G → Prop) :
   rw [Finset.sum_comm]
   simp only [mul_ite, mul_one, mul_zero]
 
+open Classical in
 /-- **The stage bound on the realized branch** (Zhou et al., arXiv:2406.17653v2, proof of SI
 Theorem 10, "the union bound runs over the graph of the realized branch"): if stage `k ≤ N` fails
 with probability at most `ε` on every fixed branch, it fails on the realized branch, with the
@@ -338,6 +347,7 @@ theorem stageFailProb_le {w : E → ℝ} (hw0 : ∀ e, 0 ≤ w e) {k : ℕ} (hk 
         rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
         field_simp
 
+open Classical in
 /-- First failing stage: the frames on which some stage below `n` fails are counted by the stage
 that fails first. -/
 theorem card_exists_le (p : ℕ → G → Prop) (n : ℕ) :
@@ -359,6 +369,7 @@ theorem card_exists_le (p : ℕ → G → Prop) (n : ℕ) :
         exact h i (by omega) hpi
       exact ⟨h, hin ▸ hpi⟩
 
+open Classical in
 /-- **Union bound over the stages** (Zhou et al., arXiv:2406.17653v2, proof of SI Theorem 10):
 the probability that some stage fails on the realized branch is at most the sum over the stages of
 the probability that this stage is the first to fail. -/
@@ -372,10 +383,11 @@ theorem failProb_le_sum {w : E → ℝ} (hw0 : ∀ e, 0 ≤ w e) :
   refine mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right ?_ hG) (hw0 e)
   exact_mod_cast card_exists_le (fun i g => B.fail i (B.decRun e g) e) N
 
+open Classical in
 omit [Fintype E] in
 /-- Summing the counts of a property and an output over the outputs gives the count of the
 property. -/
-theorem sum_card_and_eq (p : G → Prop) (X : G → Fin N → O) :
+theorem sum_card_and_eq (p : G → Prop) [DecidablePred p] (X : G → Fin N → O) :
     ∑ o, (#{g | p g ∧ X g = o} : ℝ) = #{g | p g} := by
   simp_rw [Finset.natCast_card_filter]
   rw [Finset.sum_comm]
@@ -384,6 +396,16 @@ theorem sum_card_and_eq (p : G → Prop) (X : G → Fin N → O) :
   · simp [hp]
   · simp [hp]
 
+open Classical in
+omit [Fintype E] in
+/-- Summing the counts of an output over the outputs gives the number of frames. -/
+theorem sum_card_eq (X : G → Fin N → O) :
+    ∑ o, (#{g | X g = o} : ℝ) = Fintype.card G := by
+  simp_rw [Finset.natCast_card_filter]
+  rw [Finset.sum_comm]
+  simp
+
+open Classical in
 /-- **Coupling bound for the adaptive run** (Zhou et al., arXiv:2406.17653v2, proof of SI
 Theorem 10): the committed law is within the probability that some stage fails on the realized
 branch of the ideal law, in total variation. -/
@@ -391,9 +413,11 @@ theorem tvDist_le_failProb {w : E → ℝ} (hw0 : ∀ e, 0 ≤ w e) (hw1 : ∑ e
     tvDist (B.noisyLaw w) B.idealLaw ≤ B.failProb w := by
   have hG : (0 : ℝ) < Fintype.card G := by exact_mod_cast Fintype.card_pos
   set νg : (Fin N → O) → ℝ := fun o =>
-    ∑ e, w e * ((#{g | (∀ i < N, ¬ B.fail i (B.decRun e g) e) ∧ B.decRun e g = o} : ℝ) / Fintype.card G)
+    ∑ e, w e * ((#{g | (∀ i < N, ¬ B.fail i (B.decRun e g) e) ∧ B.decRun e g = o} : ℝ) /
+      Fintype.card G)
   set νb : (Fin N → O) → ℝ := fun o =>
-    ∑ e, w e * ((#{g | (∃ i < N, B.fail i (B.decRun e g) e) ∧ B.decRun e g = o} : ℝ) / Fintype.card G)
+    ∑ e, w e * ((#{g | (∃ i < N, B.fail i (B.decRun e g) e) ∧ B.decRun e g = o} : ℝ) /
+      Fintype.card G)
   have hsplit : ∀ o, B.noisyLaw w o = νg o + νb o := by
     intro o
     simp only [noisyLaw, νg, νb, ← Finset.sum_add_distrib, ← mul_add, ← add_div]
@@ -410,7 +434,7 @@ theorem tvDist_le_failProb {w : E → ℝ} (hw0 : ∀ e, 0 ≤ w e) (hw1 : ∑ e
       · simp [ho]
     · have hg : ∀ i < N, ¬ B.fail i (B.decRun e g) e := fun i hi hf => hb ⟨i, hi, hf⟩
       by_cases ho : B.decRun e g = o
-      · subst ho; simp [hb, hg]
+      · subst ho; simp [hb]
       · simp [ho]
   have hνg_le : ∀ o, νg o ≤ B.idealLaw o := by
     intro o
@@ -425,9 +449,10 @@ theorem tvDist_le_failProb {w : E → ℝ} (hw0 : ∀ e, 0 ≤ w e) (hw1 : ∑ e
     convert h2
   have hνb0 : ∀ o, 0 ≤ νb o := fun o =>
     Finset.sum_nonneg fun e _ => mul_nonneg (hw0 e) (div_nonneg (Nat.cast_nonneg _) hG.le)
-  have hsum : ∀ p : E → G → Prop, ∑ o, ∑ e, w e * ((#{g | p e g ∧ B.decRun e g = o} : ℝ) /
-      Fintype.card G) = ∑ e, w e * ((#{g | p e g} : ℝ) / Fintype.card G) := by
-    intro p
+  have hsum : ∀ (p : E → G → Prop) [∀ e, DecidablePred (p e)],
+      ∑ o, ∑ e, w e * ((#{g | p e g ∧ B.decRun e g = o} : ℝ) / Fintype.card G) =
+        ∑ e, w e * ((#{g | p e g} : ℝ) / Fintype.card G) := by
+    intro p _
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun e _ => ?_
     rw [← Finset.mul_sum, ← Finset.sum_div, sum_card_and_eq (p e) (B.decRun e)]
@@ -435,18 +460,13 @@ theorem tvDist_le_failProb {w : E → ℝ} (hw0 : ∀ e, 0 ≤ w e) (hw1 : ∑ e
     refine (hsum fun e g => ∃ i < N, B.fail i (B.decRun e g) e).trans ?_
     rfl
   have hν1 : ∑ o, (νg o + νb o) = 1 := by
-    have h := hsum fun _ _ => True
-    simp only [true_and, Finset.filter_True, Finset.card_univ] at h
     simp_rw [← hsplit]
-    rw [show (∑ o, B.noisyLaw w o) = ∑ o, ∑ e, w e *
-      ((#{g | B.decRun e g = o} : ℝ) / Fintype.card G) from rfl, h]
-    simp only [div_self hG.ne', mul_one, hw1]
+    unfold noisyLaw
+    rw [Finset.sum_comm]
+    simp_rw [← Finset.mul_sum, ← Finset.sum_div, sum_card_eq, div_self hG.ne', mul_one, hw1]
   have hμ1 : ∑ o, B.idealLaw o = 1 := by
     unfold idealLaw
-    rw [← Finset.sum_div]
-    have h := sum_card_and_eq (fun _ => True) B.idealRun
-    simp only [true_and, Finset.filter_True, Finset.card_univ] at h
-    rw [h, div_self hG.ne']
+    rw [← Finset.sum_div, sum_card_eq, div_self hG.ne']
   unfold tvDist
   rw [div_le_iff₀ (by norm_num : (0 : ℝ) < 2)]
   calc ∑ o, |B.noisyLaw w o - B.idealLaw o|
@@ -460,6 +480,7 @@ theorem tvDist_le_failProb {w : E → ℝ} (hw0 : ∀ e, 0 ≤ w e) (hw1 : ∑ e
         rw [Finset.sum_add_distrib, hνb] at hν1
         linarith
 
+open Classical in
 /-- **Zhou et al., arXiv:2406.17653v2, SI Theorem 10 with feed-forward** (union bound over the
 realized branch). Let an adaptive circuit be given by its branch runs: every stage is chosen by
 the outcomes committed before it, the faults have a distribution `w` (nonnegative, of total weight
@@ -480,6 +501,7 @@ theorem tvDist_le {w : E → ℝ} (hw0 : ∀ e, 0 ≤ w e) (hw1 : ∑ e, w e = 1
     (Finset.sum_le_sum fun k hk => B.stageFailProb_le hw0 (Finset.mem_range.1 hk).le
       (hε k (Finset.mem_range.1 hk))))
 
+open Classical in
 /-- **Uniform form of SI Theorem 10 with feed-forward** (Zhou et al., arXiv:2406.17653v2): with
 every stage of every branch failing with probability at most `ε`, the committed law is within
 `N ε` of the ideal law. -/

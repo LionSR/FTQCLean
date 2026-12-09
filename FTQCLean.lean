@@ -123,6 +123,7 @@ import FTQCLean.Codes.Quantum.PlanarBoundaries
 import FTQCLean.Codes.Quantum.PlanarHoles
 import FTQCLean.Codes.Quantum.ReedMuller
 import FTQCLean.Codes.Quantum.RegularSurfaceCodes
+import FTQCLean.Codes.Quantum.RegularSurfaceLoops
 import FTQCLean.Codes.Quantum.Repetition
 import FTQCLean.Codes.Quantum.Rotated
 import FTQCLean.Codes.Quantum.RotatedCSS
@@ -239,10 +240,12 @@ import FTQCLean.Crypto.SecretSharing
 import FTQCLean.Crypto.VerifiableSharing
 import FTQCLean.FT.AFT
 import FTQCLean.FT.AFTAdaptive
+import FTQCLean.FT.AFTAdaptiveCoupling
 import FTQCLean.FT.AFTCNOTBorn
 import FTQCLean.FT.AFTCNOTBornTV
 import FTQCLean.FT.AFTCNOTCorrFaults
 import FTQCLean.FT.AFTCNOTDet
+import FTQCLean.FT.AFTCNOTEncoder
 import FTQCLean.FT.AFTCNOTGateFaults
 import FTQCLean.FT.AFTCNOTLayer
 import FTQCLean.FT.AFTCNOTStages
@@ -476,6 +479,7 @@ import FTQCLean.FT.Counting.ToricCircuitWeightedThreshold
 import FTQCLean.FT.Counting.ToricCircuitWitness
 import FTQCLean.FT.Counting.ToricDetectorCircuitWitness
 import FTQCLean.FT.Counting.ToricDetectorCycles
+import FTQCLean.FT.Counting.ToricHookRegion
 import FTQCLean.FT.Counting.ToricMatchingThreshold
 import FTQCLean.FT.Counting.ToricPauliFailure
 import FTQCLean.FT.Counting.ToricPlaneThreshold
@@ -576,6 +580,8 @@ import FTQCLean.FT.IQPHypercube
 import FTQCLean.FT.IQPHypercubePreparation
 import FTQCLean.FT.IQPSparseAnticoncentration
 import FTQCLean.FT.IQPSparseCollision
+import FTQCLean.FT.IQPSparseDepth
+import FTQCLean.FT.IQPSparseDivergence
 import FTQCLean.FT.IQPXEB
 import FTQCLean.FT.KempeRegevUngerDeWolf
 import FTQCLean.FT.KnillPostselection

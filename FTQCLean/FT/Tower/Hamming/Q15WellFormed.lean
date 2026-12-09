@@ -53,7 +53,7 @@ theorem prepZero_first (x : Fin 1 × Fin 15) : ∃ l,
 
 set_option maxRecDepth 100000 in
 /-- No data qubit of the preparation of `|0̄…0̄⟩` is measured. -/
-theorem prepZero_not_meas (l : (prepZeroFrag 4 hn).Loc) (x : Fin 1 × Fin 15) :
+theorem prepZero_not_meas (l : (prepZeroFrag 4 hn).Loc) (x : Fin 1 × Fin (blockLen 4)) :
     .inl x ∈ ((prepZeroFrag 4 hn).op l).support → ¬((prepZeroFrag 4 hn).op l).kind.IsMeas := by
   revert l x; decide +kernel
 
@@ -85,7 +85,7 @@ theorem prepPlus_first (x : Fin 1 × Fin 15) : ∃ l,
 
 set_option maxRecDepth 100000 in
 /-- No data qubit of the preparation of `|+̄…+̄⟩` is measured. -/
-theorem prepPlus_not_meas (l : (prepPlusFrag 4 hn).Loc) (x : Fin 1 × Fin 15) :
+theorem prepPlus_not_meas (l : (prepPlusFrag 4 hn).Loc) (x : Fin 1 × Fin (blockLen 4)) :
     .inl x ∈ ((prepPlusFrag 4 hn).op l).support → ¬((prepPlusFrag 4 hn).op l).kind.IsMeas := by
   revert l x; decide +kernel
 
@@ -97,17 +97,20 @@ theorem prepWF_plus : data.prepPlus.PrepWF :=
 
 set_option maxRecDepth 100000 in
 /-- The ancillas `0` to `29` of error correction are well formed. -/
-theorem ec_anc0 (e : Fin 30) : (ecFrag 4 hn).QubitWF (.inr ⟨e.val, by omega⟩) := by
+theorem ec_anc0 (e : Fin 30) :
+    (ecFrag 4 hn).QubitWF (.inr ⟨e.val, by rw [blockLen_four]; omega⟩) := by
   rw [Frag.qubitWF_iff_touching]; unfold Kind.MayPrecede; revert e; decide +kernel
 
 set_option maxRecDepth 100000 in
 /-- The ancillas `30` to `59` of error correction are well formed. -/
-theorem ec_anc1 (e : Fin 30) : (ecFrag 4 hn).QubitWF (.inr ⟨e.val + 30, by omega⟩) := by
+theorem ec_anc1 (e : Fin 30) :
+    (ecFrag 4 hn).QubitWF (.inr ⟨e.val + 30, by rw [blockLen_four]; omega⟩) := by
   rw [Frag.qubitWF_iff_touching]; unfold Kind.MayPrecede; revert e; decide +kernel
 
 set_option maxRecDepth 100000 in
 /-- The ancillas `60` to `89` of error correction are well formed. -/
-theorem ec_anc2 (e : Fin 30) : (ecFrag 4 hn).QubitWF (.inr ⟨e.val + 60, by omega⟩) := by
+theorem ec_anc2 (e : Fin 30) :
+    (ecFrag 4 hn).QubitWF (.inr ⟨e.val + 60, by rw [blockLen_four]; omega⟩) := by
   rw [Frag.qubitWF_iff_touching]; unfold Kind.MayPrecede; revert e; decide +kernel
 
 /-- The ancillas of error correction are well formed. -/
@@ -124,7 +127,7 @@ theorem ec_anc (e : Fin (6 * blockLen 4)) : (ecFrag 4 hn).QubitWF (.inr e) := by
 
 set_option maxRecDepth 100000 in
 /-- Error correction neither prepares nor measures its block. -/
-theorem ec_data (l : (ecFrag 4 hn).Loc) (b : Fin 15) :
+theorem ec_data (l : (ecFrag 4 hn).Loc) (b : Fin (blockLen 4)) :
     .inl b ∈ ((ecFrag 4 hn).op l).support →
       ¬((ecFrag 4 hn).op l).kind.IsPrep ∧ ¬((ecFrag 4 hn).op l).kind.IsMeas := by
   revert l b; decide +kernel

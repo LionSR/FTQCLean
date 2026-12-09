@@ -211,6 +211,12 @@ abbrev SpareE : Type := {x : G.EncLoc C // IsSelSlot G C sel x} × Fin m
 `G.compile C` (attempt `0`) and the spare attempts. -/
 abbrev SelLocE : Type := G.EncLoc C ⊕ G.SpareE C m sel
 
+omit [DecidablePred sel] in
+/-- Equality of locations of the model is decidable. -/
+instance : DecidableEq (G.SelLocE C m sel) := fun a b => by
+  classical
+  exact inferInstanceAs (Decidable (a = b))
+
 /-- The location of `G.compile C` a location of the model stands for. -/
 def selProjE : G.SelLocE C m sel → G.EncLoc C
   | .inl x => x
@@ -389,8 +395,7 @@ theorem owns_mem_exRec {L₁ : C.Loc} {x : G.EncLoc C} (h : Owns L₁ x) :
   · obtain ⟨hq, hprev⟩ := h
     obtain ⟨i, -, hi⟩ := mem_map.1 hq
     refine mem_union_right _ (mem_biUnion.2 ⟨i, mem_univ _, mem_lead.2 ⟨L, ?_, ?_⟩⟩)
-    · simp only [Function.Embedding.coeFn_mk] at hi
-      rw [show (C.frag.op L₁).qubit i = ecQ L j from hi]
+    · rw [show (C.frag.op L₁).qubit i = ecQ L j from hi]
       exact hprev
     · exact mem_ecOn.2 ⟨(j, e), hi.symm, rfl⟩
 
@@ -420,12 +425,14 @@ theorem owns_unique {L₁ L₂ : C.Loc} {x : G.EncLoc C} (h₁ : Owns L₁ x)
   · exact (show L = L₁ from h₁).symm.trans h₂
   · exact C.frag.prev_inj h₁.1 h₂.1 h₁.2 h₂.2
 
+omit [DecidablePred sel] in
 theorem exists_owns_of_siteEx {Φ : Finset (G.SelLocE C m sel)} {x : G.EncLoc C}
     (h : SiteEx Φ x) : ∃ L', Owns L' x := by
   rcases x with ⟨L, g | ⟨j, e⟩⟩
   · exact ⟨L, rfl⟩
   · exact h.2
 
+omit [DecidablePred sel] in
 /-- An exhausted site has a faulty location in each attempt, owned by the owner of the site. -/
 theorem exists_attempts_of_siteEx {Φ : Finset (G.SelLocE C m sel)} {x : G.EncLoc C}
     (h : SiteEx Φ x) : ∃ f : Fin (m + 1) → G.SelLocE C m sel, (∀ i, f i ∈ Φ) ∧
@@ -434,17 +441,24 @@ theorem exists_attempts_of_siteEx {Φ : Finset (G.SelLocE C m sel)} {x : G.EncLo
   rcases x with ⟨L, g | ⟨j, e⟩⟩
   · obtain ⟨hp, hex⟩ := h
     choose gi hgi using hex
-    exact ⟨fun i => attE G C m sel ⟨L, .inl (gi i)⟩ hp i, hgi, fun i => attIdx_attE _ _ _,
-      fun i L' hL' => by simpa [Owns] using hL'⟩
+    refine ⟨fun i => attE G C m sel ⟨L, .inl (gi i)⟩ hp i, hgi, fun i => attIdx_attE _ _ _,
+      fun i L' hL' => ?_⟩
+    have := selProjE_attE (G := G) (C := C) (m := m) (sel := sel) ⟨L, .inl (gi i)⟩ hp i
+    rw [this]
+    exact hL'
   · obtain ⟨hex, -⟩ := h
     choose a ha using hex
-    exact ⟨fun i => attE G C m sel ⟨L, .inr (j, (a i).1)⟩ (a i).2 i, ha,
-      fun i => attIdx_attE _ _ _, fun i L' hL' => by simpa [Owns] using hL'⟩
+    refine ⟨fun i => attE G C m sel ⟨L, .inr (j, (a i).1)⟩ (a i).2 i, ha,
+      fun i => attIdx_attE _ _ _, fun i L' hL' => ?_⟩
+    have := selProjE_attE (G := G) (C := C) (m := m) (sel := sel) ⟨L, .inr (j, (a i).1)⟩ (a i).2 i
+    rw [this]
+    exact hL'
 
 /-- The locations of the site of an exhausted selected slot are exhausted selected slots of the
 same owner. -/
 theorem siteSlots_spec {Φ : Finset (G.SelLocE C m sel)} {x : G.EncLoc C}
-    (hs : IsSelSlot G C sel x) (h : SiteEx Φ x) {z : G.EncLoc C} (hz : z ∈ siteSlots x) :
+    (hs : IsSelSlot G C sel x) (h : SiteEx Φ x) {z : G.EncLoc C}
+    (hz : z ∈ siteSlots (sel := sel) x) :
     IsSelSlot G C sel z ∧ SiteEx Φ z ∧ ∀ L', Owns L' x → Owns L' z := by
   rcases x with ⟨L, g | ⟨j, e⟩⟩
   · obtain ⟨g', -, rfl⟩ := mem_image.1 hz
@@ -472,7 +486,7 @@ theorem mem_truncBad_of_siteEx {t : ℕ}
     (hL' : Owns L' x) :
     L' ∈ _root_.FT.truncBad (G.exRec C) t C.frag.order (selPathE Φ) := by
   refine _root_.FT.mem_truncBad_of_later (G.exRec C) t C.frag.nodup (C.frag.mem_order L')
-    (S := siteSlots x) (fun z hz => ?_) (fun L'' hL'' => ?_) ?_
+    (S := siteSlots (sel := sel) x) (fun z hz => ?_) (fun L'' hL'' => ?_) ?_
   · obtain ⟨hzs, hze, hzo⟩ := siteSlots_spec hs h hz
     exact mem_inter.2 ⟨mem_selPathE.2 (Or.inl ⟨hzs, hze⟩), owns_mem_exRec (hzo L' hL')⟩
   · refine disjoint_left.2 fun z hz hz' => ?_
@@ -485,3 +499,321 @@ theorem mem_truncBad_of_siteEx {t : ℕ}
     rcases x with ⟨L, g | ⟨j, e⟩⟩
     · exact hsizeG _ hs
     · exact hsizeE
+
+/-! ### Acceptance at the good locations -/
+
+omit [DecidablePred sel] in
+/-- **A rejected used attempt at a preparation exhausts its site** (Gottesman, Section 14.5.2). -/
+theorem siteEx_of_not_slotAcc (hacc0 : ∀ k, k.IsPrep → acc k 0 = true)
+    {Φ : Finset (G.SelLocE C m sel)} {F : G.SelLocE C m sel → Symp (G.EncQ C) F2}
+    (hF : ∀ x ∉ Φ, F x = 0) {L : C.Loc} (hp : (C.frag.op L).kind.IsPrep)
+    (h : ¬ SlotAcc acc ⟨L, hp⟩ fun g => F (attE G C m sel ⟨L, .inl g⟩ hp
+      (PrepGadget.select (SlotAcc acc ⟨L, hp⟩) fun i g => F (attE G C m sel ⟨L, .inl g⟩ hp i)))) :
+    ∀ i, ∃ g, attE G C m sel ⟨L, .inl g⟩ hp i ∈ Φ := by
+  intro j
+  rcases PrepGadget.acc_select_or (SlotAcc acc ⟨L, hp⟩)
+    (fun i g => F (attE G C m sel ⟨L, .inl g⟩ hp i)) with ha | ha
+  · exact absurd ha h
+  · by_contra hj
+    simp only [not_exists] at hj
+    apply ha j
+    have hz : (fun g => Symp.comap (G.embGate C L) (F (attE G C m sel ⟨L, .inl g⟩ hp j))) = 0 := by
+      funext g
+      rw [hF _ (hj g), map_zero]
+      rfl
+    simp only [SlotAcc, hz, Frag.flipIn_zero_zero]
+    exact hacc0 _ hp
+
+omit [DecidablePred sel] in
+/-- **A rejected used attempt at an error correction exhausts its site** (Gottesman,
+Section 13.1 and Section 14.5.2). -/
+theorem siteEx_of_not_ecSlotAcc (hacc0 : ecAcc 0 = true)
+    {Φ : Finset (G.SelLocE C m sel)} {F : G.SelLocE C m sel → Symp (G.EncQ C) F2}
+    (hF : ∀ x ∉ Φ, F x = 0) {L : C.Loc} {j : Fin (C.frag.op L).kind.outArity}
+    (h : ¬ ECSlotAcc ecAcc L j fun a => F (attE G C m sel ⟨L, .inr (j, a.1)⟩ a.2
+      (PrepGadget.select (ECSlotAcc ecAcc L j)
+        fun i a => F (attE G C m sel ⟨L, .inr (j, a.1)⟩ a.2 i)))) :
+    ∀ i, ∃ a : {e // sel e}, attE G C m sel ⟨L, .inr (j, a.1)⟩ a.2 i ∈ Φ := by
+  intro i
+  rcases PrepGadget.acc_select_or (ECSlotAcc ecAcc L j)
+    (fun i a => F (attE G C m sel ⟨L, .inr (j, a.1)⟩ a.2 i)) with ha | ha
+  · exact absurd ha h
+  · by_contra hj
+    simp only [not_exists] at hj
+    apply ha i
+    have hz : (fun a : {e // sel e} =>
+        Symp.comap (G.embEC C L j) (F (attE G C m sel ⟨L, .inr (j, a.1)⟩ a.2 i))) = 0 := by
+      funext a
+      rw [hF _ (hj a), map_zero]
+      rfl
+    simp only [ECSlotAcc, hz]
+    exact hacc0
+
+/-- The acceptance of the preparation branch of the effective fault is the acceptance of the
+used attempt. -/
+theorem branchAcc_effFaultE {F : G.SelLocE C m sel → Symp (G.EncQ C) F2} {L : C.Loc}
+    (hp : (C.frag.op L).kind.IsPrep) (φ : (G.gate (C.frag.op L).kind).Branch)
+    (hφ : φ.1 = gateFaults (effFaultE acc ecAcc F) L) :
+    G.BranchAcc acc _ φ ↔ SlotAcc acc ⟨L, hp⟩ fun g => F (attE G C m sel ⟨L, .inl g⟩ hp
+      (PrepGadget.select (SlotAcc acc ⟨L, hp⟩)
+        fun i g => F (attE G C m sel ⟨L, .inl g⟩ hp i))) := by
+  have he : gateFaults (effFaultE acc ecAcc F) L = fun g => Symp.comap (G.embGate C L)
+      (F (attE G C m sel ⟨L, .inl g⟩ hp (PrepGadget.select (SlotAcc acc ⟨L, hp⟩)
+        fun i g => F (attE G C m sel ⟨L, .inl g⟩ hp i)))) := by
+    funext g
+    simp only [gateFaults, effFaultE, show IsSelSlot G C sel ⟨L, .inl g⟩ from hp, ↓reduceDIte]
+    rfl
+  rw [BranchAcc, SlotAcc, hφ, he]
+
+/-- The faults of the selected locations of an error correction under the effective fault are
+those of the used attempt. -/
+theorem ecFaults_effFaultE (F : G.SelLocE C m sel → Symp (G.EncQ C) F2) (L : C.Loc)
+    (j : Fin (C.frag.op L).kind.outArity) :
+    (fun a : {e // sel e} => ecFaults (effFaultE acc ecAcc F) L j a.1) = fun a =>
+      Symp.comap (G.embEC C L j) (F (attE G C m sel ⟨L, .inr (j, a.1)⟩ a.2
+        (PrepGadget.select (ECSlotAcc ecAcc L j)
+          fun i a => F (attE G C m sel ⟨L, .inr (j, a.1)⟩ a.2 i)))) := by
+  funext a
+  simp only [ecFaults, effFaultE, show IsSelSlot G C sel ⟨L, .inr (j, a.1)⟩ from a.2,
+    ↓reduceDIte]
+  rfl
+
+/-! ### Malignant sets -/
+
+variable (G C m sel) in
+/-- **The extended rectangle with attempts** of `L`: the locations of the model standing for a
+location of the exRec of `L` (Gottesman, Definition 10.5 with Section 14.5.2). -/
+noncomputable def selExRecE (L : C.Loc) : Finset (G.SelLocE C m sel) :=
+  univ.filter fun y => G.selProjE C m sel y ∈ G.exRec C L
+
+/-- The size of the extended rectangle with attempts: at most `m + 1` times the bound on
+exRecs. -/
+theorem card_selExRecE_le (L : C.Loc) :
+    #(selExRecE G C m sel L) ≤ (m + 1) * G.exRecBound := by
+  classical
+  calc #(selExRecE G C m sel L) ≤ #(G.exRec C L ×ˢ (univ : Finset (Fin (m + 1)))) :=
+        card_le_card_of_injOn (fun y => (G.selProjE C m sel y, G.attIdx C m sel y))
+          (fun y hy => by
+            rw [mem_coe] at hy ⊢
+            exact mem_product.2 ⟨(mem_filter.1 hy).2, mem_univ _⟩)
+          selProjE_attIdx_injective.injOn
+    _ = #(G.exRec C L) * (m + 1) := by rw [card_product, card_univ, Fintype.card_fin]
+    _ ≤ (m + 1) * G.exRecBound := by
+        rw [mul_comm]; exact Nat.mul_le_mul_left _ (G.card_exRec_le C L)
+
+open Classical in
+/-- The location of the model standing for a location of the projected path: an attempt faulty
+at that slot, or the location itself. -/
+noncomputable def selLiftE (Φ : Finset (G.SelLocE C m sel)) (x : G.EncLoc C) :
+    G.SelLocE C m sel :=
+  if h : IsSelSlot G C sel x then
+    if h' : ∃ i, attE G C m sel x h i ∈ Φ then attE G C m sel x h h'.choose else .inl x
+  else .inl x
+
+theorem selProjE_selLiftE (Φ : Finset (G.SelLocE C m sel)) (x : G.EncLoc C) :
+    G.selProjE C m sel (selLiftE Φ x) = x := by
+  unfold selLiftE
+  split_ifs
+  · exact selProjE_attE _ _ _
+  · rfl
+  · rfl
+
+theorem selLiftE_mem {Φ : Finset (G.SelLocE C m sel)} {x : G.EncLoc C} (h : Hit Φ x) :
+    selLiftE Φ x ∈ Φ := by
+  unfold Hit at h
+  unfold selLiftE
+  by_cases h1 : IsSelSlot G C sel x
+  · simp only [h1, ↓reduceDIte] at h ⊢
+    simp only [h, ↓reduceDIte]
+    exact h.choose_spec
+  · simp only [h1, ↓reduceDIte] at h ⊢
+    exact h
+
+/-- A bad location has a witness of `t + 1` faulty locations in its extended rectangle with
+attempts, standing for locations of a given witness in `G.compile C` or for locations owned by
+it. -/
+theorem exists_selWitnessE {t : ℕ} (htm : t ≤ m) {Φ : Finset (G.SelLocE C m sel)}
+    {Bad : Finset C.Loc}
+    (hbad : ∀ x, IsSelSlot G C sel x → SiteEx Φ x → ∀ L', Owns L' x → L' ∈ Bad)
+    {L : C.Loc} {w : Finset (G.EncLoc C)} (hw : w ∈ (G.exRec C L).powersetCard (t + 1))
+    (hwΦ : w ⊆ selPathE Φ)
+    (hlater : ∀ L' ∈ Bad, _root_.FT.After C.frag.order L L' → Disjoint w (G.exRec C L')) :
+    ∃ W : Finset (G.SelLocE C m sel), W ∈ (selExRecE G C m sel L).powersetCard (t + 1) ∧
+      W ⊆ Φ ∧ ∀ y ∈ W, G.selProjE C m sel y ∈ w ∨ Owns L (G.selProjE C m sel y) := by
+  classical
+  obtain ⟨hwE, hwc⟩ := mem_powersetCard.1 hw
+  by_cases hex : ∃ x, SiteEx Φ x ∧ Owns L x
+  · obtain ⟨x, hx, hxo⟩ := hex
+    obtain ⟨f, hfΦ, hfi, hfo⟩ := exists_attempts_of_siteEx hx
+    have hinj : Function.Injective f := fun i i' h => by rw [← hfi i, ← hfi i', h]
+    obtain ⟨W, hW, hWc⟩ := exists_subset_card_eq (s := univ.image f) (n := t + 1)
+      (by rw [card_image_of_injective _ hinj, card_univ, Fintype.card_fin]; omega)
+    refine ⟨W, mem_powersetCard.2 ⟨fun y hy => ?_, hWc⟩, fun y hy => ?_, fun y hy => ?_⟩
+    · obtain ⟨i, -, rfl⟩ := mem_image.1 (hW hy)
+      exact mem_filter.2 ⟨mem_univ _, owns_mem_exRec (hfo i L hxo)⟩
+    · obtain ⟨i, -, rfl⟩ := mem_image.1 (hW hy)
+      exact hfΦ i
+    · obtain ⟨i, -, rfl⟩ := mem_image.1 (hW hy)
+      exact Or.inr (hfo i L hxo)
+  · simp only [not_exists, not_and] at hex
+    refine ⟨w.image (selLiftE Φ), mem_powersetCard.2 ⟨fun y hy => ?_, ?_⟩, fun y hy => ?_,
+      fun y hy => ?_⟩
+    · obtain ⟨x, hx, rfl⟩ := mem_image.1 hy
+      exact mem_filter.2 ⟨mem_univ _, by rw [selProjE_selLiftE]; exact hwE hx⟩
+    · rw [card_image_of_injective _ fun x x' h => by
+        simpa [selProjE_selLiftE] using congrArg (G.selProjE C m sel) h]
+      exact hwc
+    · obtain ⟨x, hx, rfl⟩ := mem_image.1 hy
+      rcases mem_selPathE.1 (hwΦ hx) with ⟨hs, hse⟩ | hh
+      · exfalso
+        obtain ⟨L', hL'⟩ := exists_owns_of_siteEx hse
+        rcases eq_or_mem_pre_of_owns (hwE hx) hL' with he | he
+        · exact hex x hse (by rw [he]; exact hL')
+        · exact disjoint_left.1 (hlater L' (hbad x hs hse L' hL') (C.frag.after_of_mem_pre he))
+            hx (owns_mem_exRec hL')
+      · exact selLiftE_mem hh
+    · obtain ⟨x, hx, rfl⟩ := mem_image.1 hy
+      exact Or.inl (by rw [selProjE_selLiftE]; exact hx)
+
+omit [DecidablePred sel] in
+/-- The witnesses of `exists_selWitnessE` of distinct bad locations are disjoint. -/
+theorem disjoint_selWitnessE {L L' : C.Loc} (hne : L ≠ L') {w w' : Finset (G.EncLoc C)}
+    (hw : w ⊆ G.exRec C L) (hw' : w' ⊆ G.exRec C L') (hd : Disjoint w w')
+    (ha : _root_.FT.After C.frag.order L L' → Disjoint w (G.exRec C L'))
+    (ha' : _root_.FT.After C.frag.order L' L → Disjoint w' (G.exRec C L))
+    {W W' : Finset (G.SelLocE C m sel)}
+    (hW : ∀ y ∈ W, G.selProjE C m sel y ∈ w ∨ Owns L (G.selProjE C m sel y))
+    (hW' : ∀ y ∈ W', G.selProjE C m sel y ∈ w' ∨ Owns L' (G.selProjE C m sel y)) :
+    Disjoint W W' := by
+  refine disjoint_left.2 fun y hy hy' => ?_
+  rcases hW y hy with h | h <;> rcases hW' y hy' with h' | h'
+  · exact disjoint_left.1 hd h h'
+  · rcases eq_or_mem_pre_of_owns (hw h) h' with he | he
+    · exact hne he
+    · exact disjoint_left.1 (ha (C.frag.after_of_mem_pre he)) h (owns_mem_exRec h')
+  · rcases eq_or_mem_pre_of_owns (hw' h') h with he | he
+    · exact hne he.symm
+    · exact disjoint_left.1 (ha' (C.frag.after_of_mem_pre he)) h' (owns_mem_exRec h)
+  · exact hne (owns_unique h h')
+
+/-! ### Level reduction -/
+
+section Reduction
+
+variable [Fintype Out] [DecidableEq Out] {t : ℕ}
+
+namespace CertificatePE
+
+variable (Γ : G.CertificatePE t) [DecidablePred Γ.ecSel]
+
+/-- **The simulation property with repeat-until-success ancillas** (Gottesman, Lemma 14.5 with
+Section 13.1 and Section 14.5.2): a realization of `selModelE` on `Φ` has the outcome
+distribution of a fault of `C` on the truncated exRecs with `t + 1` locations of the projected
+path. -/
+theorem sim_selModelE (hsizeG : ∀ k, k.IsPrep → t + 1 ≤ Fintype.card (G.gate k).Loc)
+    (hsizeE : t + 1 ≤ Fintype.card {e // Γ.ecSel e}) (hC : C.frag.WellFormed)
+    {Φ : Finset (G.SelLocE C m Γ.ecSel)} (r : (G.selModelE C m Γ.ecSel Γ.acc Γ.ecAcc).Real Φ) :
+    ∃ r' : (pauliModel C).Real (_root_.FT.truncBad (G.exRec C) t C.frag.order (selPathE Φ)),
+      (pauliModel C).out r' = (G.selModelE C m Γ.ecSel Γ.acc Γ.ecAcc).out r := by
+  have hS := Γ.cert.supportedIn_of Γ.tracked Γ.R Γ.Rec Γ.cert_R Γ.cert_Rec
+  have hadm : (G.compile C).frag.Adm (selPathE Φ) (effFaultE Γ.acc Γ.ecAcc r.1) :=
+    ⟨fun x hx => effFaultE_eq_zero_of_notMem Γ.acc Γ.ecAcc r.2.1 hx,
+      support_effFaultE Γ.acc Γ.ecAcc r.2.2⟩
+  obtain ⟨F₀, v, hF₀, hv, hcov⟩ := hframe_of_isFTPostE Γ.isFTPostE Γ.dist Γ.frameLogical
+    Γ.tracked hC (fun s hs => hS.recordsIdeal _ hC s hs) (selPathE Φ)
+    (effFaultE Γ.acc Γ.ecAcc r.1) hadm
+    (fun L hL hp => by
+      rw [branchAcc_effFaultE Γ.acc Γ.ecAcc hp _ rfl]
+      by_contra hna
+      have hex := siteEx_of_not_slotAcc Γ.acc Γ.acc_zero r.2.1 hp hna
+      obtain ⟨g, -⟩ := hex 0
+      exact hL (mem_truncBad_of_siteEx hsizeG hsizeE (x := ⟨L, .inl g⟩) hp ⟨hp, hex⟩ rfl))
+    (fun L j ⟨L', hL', hq, hprev⟩ => by
+      change Γ.ecAcc (fun a => ecFaults (effFaultE Γ.acc Γ.ecAcc r.1) L j a.1) = true
+      rw [ecFaults_effFaultE]
+      by_contra hna
+      have hex := siteEx_of_not_ecSlotAcc Γ.ecAcc Γ.ecAcc_zero r.2.1 hna
+      obtain ⟨a, -⟩ := hex 0
+      exact hL' (mem_truncBad_of_siteEx hsizeG hsizeE (x := ⟨L, .inr (j, a.1)⟩) a.2
+        ⟨hex, L', hq, hprev⟩ ⟨hq, hprev⟩))
+  exact ⟨⟨F₀, hF₀⟩, (Circ.out_eq_of_frame (G.decode C) (fun _ => rfl)
+    ((Γ.cert.isLogical Γ.tracked).simRel hC).sum_decode_recLaw hv hcov).symm⟩
+
+/-- **The level reduction of one level of encoding with repeat-until-success ancillas**
+(Gottesman, Theorem 14.6 with Section 13.1 and Section 14.5.2; Aliferis–Gottesman–Preskill,
+quant-ph/0504218v3, §5, §7 and §9): bad locations are the truncated exRecs with `t + 1`
+locations of the projected path, and the malignant sets of `L` are the sets of `t + 1` locations
+of its extended rectangle with attempts. -/
+noncomputable def selReductionE (htm : t ≤ m)
+    (hsizeG : ∀ k, k.IsPrep → t + 1 ≤ Fintype.card (G.gate k).Loc)
+    (hsizeE : t + 1 ≤ Fintype.card {e // Γ.ecSel e}) (hC : C.frag.WellFormed) :
+    LevelReduction (G.selModelE C m Γ.ecSel Γ.acc Γ.ecAcc) (pauliModel C) where
+  bad Φ := _root_.FT.truncBad (G.exRec C) t C.frag.order (selPathE Φ)
+  malignant L := (selExRecE G C m Γ.ecSel L).powersetCard (t + 1)
+  sim r := Γ.sim_selModelE hsizeG hsizeE hC r
+  exists_disjoint_witness Φ := by
+    classical
+    obtain ⟨g, hg, hd, ha⟩ := _root_.FT.exists_disjoint_witness_truncBad_later (G.exRec C) t
+      C.frag.order C.frag.nodup (selPathE Φ)
+    have hex : ∀ L ∈ _root_.FT.truncBad (G.exRec C) t C.frag.order (selPathE Φ),
+        ∃ W : Finset (G.SelLocE C m Γ.ecSel),
+          W ∈ (selExRecE G C m Γ.ecSel L).powersetCard (t + 1) ∧ W ⊆ Φ ∧
+          ∀ y ∈ W, G.selProjE C m Γ.ecSel y ∈ g L ∨ Owns L (G.selProjE C m Γ.ecSel y) :=
+      fun L hL => exists_selWitnessE htm
+        (fun x hs hx L' hL' => mem_truncBad_of_siteEx hsizeG hsizeE hs hx hL')
+        (hg L hL).1 (hg L hL).2 fun L' hL' h => ha L hL L' hL' h
+    choose! W hW using hex
+    refine ⟨W, fun L hL => ⟨(hW L hL).1, (hW L hL).2.1⟩, fun L hL L' hL' hne => ?_⟩
+    exact disjoint_selWitnessE hne (mem_powersetCard.1 (hg L hL).1).1
+      (mem_powersetCard.1 (hg L' hL').1).1 (hd L hL L' hL' hne) (ha L hL L' hL')
+      (ha L' hL' L hL) (hW L hL).2.2 (hW L' hL').2.2
+
+variable {I : Type*} [Fintype I]
+
+/-- **Level reduction with repeat-until-success ancillas in preparations and error correction**
+(Gottesman, Theorem 14.6 with Section 13.1 and Section 14.5.2; Aliferis–Gottesman–Preskill,
+quant-ph/0504218v3, §3, §7 and §9). For a certificate with postselected preparations and
+postselected error correction for `t` errors, `m + 1 ≥ t + 1` attempts per site, preparation
+fragments with at least `t + 1` locations and at least `t + 1` selected locations of error
+correction, adversarial noise of rate `q` on `selModelE` is simulated by adversarial noise of rate
+`C((m + 1) exRecBound, t + 1) q ^ (t + 1)` on `C`.
+
+**Scope restriction (deterministic acceptance; one level):** see the module docstring and
+`docs/paper-gaps/agp_postselected_preparation.tex`. -/
+theorem levelReduces_selModelE (htm : t ≤ m)
+    (hsizeG : ∀ k, k.IsPrep → t + 1 ≤ Fintype.card (G.gate k).Loc)
+    (hsizeE : t + 1 ≤ Fintype.card {e // Γ.ecSel e}) (hC : C.frag.WellFormed)
+    {q : ℝ} (hq : 0 ≤ q) :
+    LevelReduces I (G.selModelE C m Γ.ecSel Γ.acc Γ.ecAcc) (pauliModel C) q
+      (((m + 1) * G.exRecBound).choose (t + 1) * q ^ (t + 1)) :=
+  (Γ.selReductionE htm hsizeG hsizeE hC).levelReduces_choose (selExRecE G C m Γ.ecSel)
+    (fun _ => subset_rfl) card_selExRecE_le hq
+
+/-- **The accuracy of one level of encoding with repeat-until-success ancillas** (Gottesman,
+Theorem 10.4 at level one): noise of rates at most `p` on `selModelE` gives an output
+distribution within `|C| c p ^ (t + 1)` of the ideal output distribution of `C`, with
+`c = C((m + 1) exRecBound, t + 1)`.
+
+**Scope restriction (deterministic acceptance; one level):** see the module docstring and
+`docs/paper-gaps/agp_postselected_preparation.tex`. -/
+theorem totalVariationDistance_selModelE_le (htm : t ≤ m)
+    (hsizeG : ∀ k, k.IsPrep → t + 1 ≤ Fintype.card (G.gate k).Loc)
+    (hsizeE : t + 1 ≤ Fintype.card {e // Γ.ecSel e}) (hC : C.frag.WellFormed)
+    {p : ℝ} (hp : 0 ≤ p) (ν : AdvNoise (G.selModelE C m Γ.ecSel Γ.acc Γ.ecAcc) I)
+    (hν : ∀ L, ν.rate L ≤ p) :
+    totalVariationDistance ν.out (pauliModel C).ideal ≤
+      Fintype.card C.Loc * (((m + 1) * G.exRecBound).choose (t + 1) * p ^ (t + 1)) := by
+  obtain ⟨ν', hout, hrate⟩ := Γ.levelReduces_selModelE htm hsizeG hsizeE hC hp ν hν
+  rw [← hout]
+  refine ν'.totalVariationDistance_out_ideal_le_sum_rate.trans ?_
+  calc ∑ L, ν'.rate L ≤ ∑ _L : C.Loc, ((((m + 1) * G.exRecBound).choose (t + 1) *
+        p ^ (t + 1) : ℝ)) := sum_le_sum fun L _ => hrate L
+    _ = _ := by rw [sum_const, card_univ, nsmul_eq_mul]
+
+end CertificatePE
+
+end Reduction
+
+end Gadgets
+
+end FTQCLean.Tower

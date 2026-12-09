@@ -387,6 +387,88 @@ theorem two_pow_mul_avgCollisionSparse_le_of_depth (hn : 30 ≤ n) {ε : ℝ} (h
   have h2n : 0 ≤ 2 / (2 : ℝ) ^ n := by positivity
   linarith
 
+/-- **Anticoncentration of sparse random IQP circuits at depth `O(n log n)`** (arXiv:2404.19005,
+Theorem `lem:ac`, first conclusion, corrected): for every `0 < ε ≤ 1` there is `N` such that for
+all `n ≥ N` and `ℓ ≥ 30 n log (12 n / ε)`, `2^n E ∑_x p(x)² ≤ 3 + ε`, i.e. `χ̄ ≤ 2 + ε`.
+
+**Local fix (rate and constant of `lem:ac`):** see
+`two_pow_mul_avgCollisionSparse_le_of_depth` and `docs/paper-gaps/bluvstein_iqp_scope.tex`. -/
+theorem eventually_two_pow_mul_avgCollisionSparse_le {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) :
+    ∃ N : ℕ, ∀ n ≥ N, ∀ ℓ : ℕ, 30 * n * Real.log (12 * n / ε) ≤ ℓ →
+      2 ^ n * avgCollisionSparse n ℓ ≤ 3 + ε := by
+  obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (half_pos hε) (show (1 / 200 : ℝ) < 1 by norm_num)
+  refine ⟨30 * (k + 1), fun n hn ℓ hℓ => ?_⟩
+  have h := two_pow_mul_avgCollisionSparse_le_of_depth (n := n) (by omega) hε hε1 hℓ
+  have hk' : (1 / 200 : ℝ) ^ (n / 30) ≤ (1 / 200) ^ k :=
+    pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
+  linarith
+
+/-- **The collision probability at linear depth** (arXiv:2404.19005, Theorem `lem:ac`, second
+conclusion `eq:diverging`): for `n ≥ 30` and `ℓ ≥ κ n`,
+`2^n E ∑_x p(x)² ≤ 4 + 3 (1 + e^{-κ/30})^n`. For `κ > 0` this is `o(2^n)`.
+
+**Local fix (the order of divergence in `eq:diverging`):** the source states `χ̄ ∈ Ω(2^n)` for
+`ℓ ∈ O(n)`; at `ℓ ≥ κ n` with `κ > 0` the growth is at most `(1 + e^{-κ/30})^n`; see
+`docs/paper-gaps/bluvstein_iqp_scope.tex`. -/
+theorem two_pow_mul_avgCollisionSparse_le_of_linear (hn : 30 ≤ n) {κ : ℝ} {ℓ : ℕ}
+    (hℓ : κ * n ≤ ℓ) :
+    2 ^ n * avgCollisionSparse n ℓ ≤ 4 + 3 * (1 + Real.exp (-(κ / 30))) ^ n := by
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+  set y := Real.exp (-(ℓ * (n / 30 : ℕ) / (n.choose 2 : ℝ))) with hy
+  have hbound := two_pow_mul_avgCollisionSparse_le_split (n := n) (by omega)
+    (x := 1 / 9) (by norm_num) (by norm_num) (n / 30) ℓ
+  rw [← hy] at hbound
+  have hp := few_letters_le n
+  have hp1 : (1 / 200 : ℝ) ^ (n / 30) ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+  have hκ : κ / 30 ≤ ℓ * (n / 30 : ℕ) / (n.choose 2 : ℝ) := by
+    refine le_trans ?_ (div_thirty_le hn ℓ)
+    rw [le_div_iff₀ (by positivity)]
+    nlinarith
+  have hy1 : y ≤ Real.exp (-(κ / 30)) := Real.exp_le_exp.2 (by linarith)
+  have hy0 : 0 ≤ y := (Real.exp_pos _).le
+  have hpow : (1 + y) ^ n ≤ (1 + Real.exp (-(κ / 30))) ^ n :=
+    pow_le_pow_left₀ (by linarith) (by linarith) n
+  have h2n : 0 ≤ 2 / (2 : ℝ) ^ n := by positivity
+  linarith
+
+/-- The average collision probability is nonnegative. -/
+theorem avgCollisionSparse_nonneg (n ℓ : ℕ) : 0 ≤ avgCollisionSparse n ℓ := by
+  unfold avgCollisionSparse
+  positivity
+
+/-- **`χ̄ ∉ Ω(2^n)` at linear depth** (arXiv:2404.19005, Theorem `lem:ac`, `eq:diverging`): for
+`κ > 0` and depths `ℓ(n) ≥ κ n`, the average collision probability `E ∑_x p(x)²` tends to `0`,
+so `χ̄ + 1 = 2^n E ∑_x p(x)²` is not bounded below by a positive multiple of `2^n`.
+
+**Local fix (the order of divergence in `eq:diverging`):** see
+`two_pow_mul_avgCollisionSparse_le_of_linear`; the exponential divergence that does hold at
+linear depth is `IQP.Sparse.exists_two_pow_div_le_of_linear`
+(`FT/IQPSparseDivergence.lean`). Documented in `docs/paper-gaps/bluvstein_iqp_scope.tex`. -/
+theorem tendsto_avgCollisionSparse_of_linear {κ : ℝ} (hκ : 0 < κ) {ℓ : ℕ → ℕ}
+    (hℓ : ∀ n, κ * n ≤ ℓ n) :
+    Tendsto (fun n => avgCollisionSparse n (ℓ n)) atTop (𝓝 0) := by
+  set q := (1 + Real.exp (-(κ / 30))) / 2 with hq
+  have hq0 : 0 ≤ q := by positivity
+  have hq1 : q < 1 := by
+    have : Real.exp (-(κ / 30)) < 1 := Real.exp_lt_one_iff.2 (by linarith)
+    rw [hq]; linarith
+  have hlim : Tendsto (fun n : ℕ => 4 * (1 / 2 : ℝ) ^ n + 3 * q ^ n) atTop (𝓝 0) := by
+    have h1 := tendsto_pow_atTop_nhds_zero_of_lt_one (show (0 : ℝ) ≤ 1 / 2 by norm_num)
+      (show (1 / 2 : ℝ) < 1 by norm_num)
+    have h2 := tendsto_pow_atTop_nhds_zero_of_lt_one hq0 hq1
+    simpa using (h1.const_mul 4).add (h2.const_mul 3)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+    (Eventually.of_forall fun n => avgCollisionSparse_nonneg n (ℓ n)) ?_
+  filter_upwards [eventually_ge_atTop 30] with n hn
+  have h := two_pow_mul_avgCollisionSparse_le_of_linear hn (hℓ n)
+  have h2 : (0 : ℝ) < 2 ^ n := by positivity
+  have e : 4 * (1 / 2 : ℝ) ^ n + 3 * q ^ n =
+      (4 + 3 * (1 + Real.exp (-(κ / 30))) ^ n) / 2 ^ n := by
+    rw [hq, div_pow, div_pow, one_pow]
+    field_simp
+  rw [e, le_div_iff₀ h2, mul_comm]
+  exact h
+
 end Sparse
 
 end IQP

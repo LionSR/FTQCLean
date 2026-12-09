@@ -15,7 +15,8 @@ toric.tex lines 1321–1402). Errors are of four kinds per round: single horizon
 links meeting at a corner of a plaquette, `p_hook`) and vertical hooks (a horizontal link and a
 vertical link at one of its ends, `q_hook`). DKLP count the positions of the hooks along a chain
 binomially and obtain geometric series in the ratios
-`10 √p_single (1 + p_hook / (50 p_single²))` and `10 √q_single (1 + q_hook / (25 p_single q_single))`,
+`10 √p_single (1 + p_hook / (50 p_single²))` and
+`10 √q_single (1 + q_hook / (25 p_single q_single))`,
 hence the region (eq. (final_pq_bound)) and `(p_s)_c > 1.7 × 10⁻⁴`.
 
 * `Toric.Spacetime.prob_logicalFailure_le_hookPairs`: **the threshold theorem with hooks.** Any
@@ -31,7 +32,8 @@ hence the region (eq. (final_pq_bound)) and `(p_s)_c > 1.7 × 10⁻⁴`.
   rates `p_single + p_hook + q_hook ≤ θ_h²`, `q_single + 2 q_hook ≤ θ_v²` (`θ_h = b⁻ʰ`,
   `θ_v = b⁻ᵛ` the decoder's weights).
 * `Toric.Spacetime.prob_logicalFailure_le_dklpCircuit`: with DKLP's circuit rates
-  `p_single = 5 p_CNOT + 7 p_s`, `p_hook = 2 p_CNOT + p_s`, `q_single = p_p + 4 p_CNOT + 6 p_s + p_m`,
+  `p_single = 5 p_CNOT + 7 p_s`, `p_hook = 2 p_CNOT + p_s`,
+  `q_single = p_p + 4 p_CNOT + 6 p_s + p_m`,
   `q_hook = 3 p_CNOT + 2 p_s` (toric.tex lines 1280–1319) and a uniform decoder of weight
   `θ = 49/640`: if `3 p_CNOT + 2 p_s < 1.9 × 10⁻⁵` and `p_p + p_m ≤ 1/200`, the failure
   probability decays exponentially in `L`.
@@ -103,7 +105,6 @@ theorem ratio_lt_one_iff {s y κ : ℝ} (hs : 0 < s) (hκ : 0 < κ) :
     10 * s * (1 + y / (κ * s ^ 4)) < 1 ↔ y < κ / 10 * s ^ 4 * (1 / s - 10) := by
   have e1 : 10 * s * (1 + y / (κ * s ^ 4)) = (10 * κ * s ^ 4 + 10 * y) / (κ * s ^ 3) := by
     field_simp
-    ring
   have e2 : κ / 10 * s ^ 4 * (1 / s - 10) = κ * s ^ 3 * (1 - 10 * s) / 10 := by
     field_simp
   rw [e1, e2, div_lt_one (by positivity), lt_div_iff₀ (by norm_num : (0 : ℝ) < 10)]
@@ -196,7 +197,7 @@ ratio `10 θ (1 + q_hook / (4 θ⁴))²` is at most `199/200` when `q_hook < 1.9
 horizontal ratio `10 θ (1 + p_hook / (4 θ⁴))` is at most `199/200` when `p_hook < 1.9 × 10⁻⁵`.
 **Local fix (hook region constants):** DKLP's printed `3.5 × 10⁻⁴` is replaced by `1.9 × 10⁻⁵`;
 see the module docstring and `docs/paper-gaps/dklp_hook_mechanisms.tex`. -/
-theorem derived_ratios {ph qh : ℝ} (hph : 0 ≤ ph) (hqh : 0 ≤ qh)
+theorem derived_ratios {ph qh : ℝ} (hqh : 0 ≤ qh)
     (hp : ph < 19 / 1000000) (hq : qh < 19 / 1000000) :
     10 * (49 / 640 : ℝ) * (1 + ph / (4 * (49 / 640) ^ 4)) ≤ 199 / 200 ∧
       10 * (49 / 640 : ℝ) * (1 + qh / (4 * (49 / 640) ^ 2 * (49 / 640) ^ 2)) ^ 2 ≤
@@ -377,30 +378,24 @@ theorem touchRate_dklp_le {ps qs ph qh : ℝ} (hps : 0 ≤ ps) (hqs : 0 ≤ qs) 
   · have sub : univ.filter (fun μ => (.inl (t, .inl w) : Location L T) ∈ dklpEff μ) ⊆
         {.inl (.inl (t, .inl w)), .inr (.inl (t, w)), .inr (.inr (t, .inl w))} := by
       intro μ hμ
-      rcases μ with s' | ⟨t', w'⟩ | ⟨t', e'⟩ <;> simp [dklpEff] at hμ ⊢
-      · exact hμ.symm
-      · exact ⟨hμ.1.symm, hμ.2.symm⟩
-      · exact ⟨hμ.1.symm, hμ.2.symm⟩
+      have hμ' := (mem_filter.mp hμ).2
+      rcases μ with s' | ⟨t', w'⟩ | ⟨t', e'⟩ <;> simp [dklpEff] at hμ' ⊢ <;> aesop
     refine (sum_le_sum_of_subset_of_nonneg sub fun μ _ _ => hr μ).trans (le_of_eq ?_)
     rw [sum_insert (by simp), sum_insert (by simp), sum_singleton]
     simp [dklpRate, add_assoc]
   · have sub : univ.filter (fun μ => (.inl (t, .inr w) : Location L T) ∈ dklpEff μ) ⊆
         {.inl (.inl (t, .inr w)), .inr (.inl (t, w)), .inr (.inr (t, .inr w))} := by
       intro μ hμ
-      rcases μ with s' | ⟨t', w'⟩ | ⟨t', e'⟩ <;> simp [dklpEff] at hμ ⊢
-      · exact hμ.symm
-      · exact ⟨hμ.1.symm, hμ.2.symm⟩
-      · exact ⟨hμ.1.symm, hμ.2.symm⟩
+      have hμ' := (mem_filter.mp hμ).2
+      rcases μ with s' | ⟨t', w'⟩ | ⟨t', e'⟩ <;> simp [dklpEff] at hμ' ⊢ <;> aesop
     refine (sum_le_sum_of_subset_of_nonneg sub fun μ _ _ => hr μ).trans (le_of_eq ?_)
     rw [sum_insert (by simp), sum_insert (by simp), sum_singleton]
     simp [dklpRate, add_assoc]
   · have sub : univ.filter (fun μ => (.inr (t, w) : Location L T) ∈ dklpEff μ) ⊆
         {.inl (.inr (t, w)), .inr (.inr (t, .inl w)), .inr (.inr (t, .inr w))} := by
       intro μ hμ
-      rcases μ with s' | ⟨t', w'⟩ | ⟨t', e' | e'⟩ <;> simp [dklpEff, edgeSite] at hμ ⊢
-      · exact hμ.symm
-      · exact ⟨hμ.1.symm, hμ.2.symm⟩
-      · exact ⟨hμ.1.symm, hμ.2.symm⟩
+      have hμ' := (mem_filter.mp hμ).2
+      rcases μ with s' | ⟨t', w'⟩ | ⟨t', e' | e'⟩ <;> simp [dklpEff, edgeSite] at hμ' ⊢ <;> aesop
     refine (sum_le_sum_of_subset_of_nonneg sub fun μ _ _ => hr μ).trans (le_of_eq ?_)
     rw [sum_insert (by simp), sum_insert (by simp), sum_singleton]
     simp [dklpRate]
@@ -446,6 +441,8 @@ theorem prob_logicalFailure_le_dklpModel (hL : 2 ≤ L) (cut : Site L) (h v : �
   have hr := dklpRate_nonneg (L := L) (T := T) hps hqs hph hqh
   set r := dklpRate (L := L) (T := T) ps qs ph qh
   set θ : Location L T → ℝ := fun t => (b ^ edgeCost h v t)⁻¹ with hθ
+  have hθl : ∀ x, θ (.inl x) = θh := fun _ => rfl
+  have hθr : ∀ x, θ (.inr x) = θv := fun _ => rfl
   have one_le : ∀ μ, 1 ≤ 1 + hookRatio dklpEff r θ μ / 4 := fun μ => by
     have : 0 ≤ hookRatio dklpEff r θ μ :=
       div_nonneg (hr μ) (prod_nonneg fun t _ => sq_nonneg _)
@@ -467,8 +464,8 @@ theorem prob_logicalFailure_le_dklpModel (hL : 2 ≤ L) (cut : Site L) (h v : �
     dklpAnchor_mem pat hpat noise (fun s => ?_) hm0 hm (fun s => ?_)
   · refine (touchRate_dklp_le hps hqs hph hqh s).trans ?_
     rcases s with _ | _
-    · simpa [edgeCost] using htH
-    · simpa [edgeCost] using htV
+    · exact htH
+    · exact htV
   · rcases s with ⟨t, w | w⟩ | ⟨t, w⟩
     · have hempty : (pairs dklpEff univ).filter
           (fun μ => dklpAnchor μ = (.inl (t, .inl w) : Location L T)) = ∅ := by
@@ -478,15 +475,14 @@ theorem prob_logicalFailure_le_dklpModel (hL : 2 ≤ L) (cut : Site L) (h v : �
       rw [hempty, prod_empty, mul_one]
       have : 10 * θh ≤ m := le_trans (le_mul_of_one_le_right (by positivity)
         (by linarith)) hNS
-      simp only [θ, edgeCost, Sum.elim_inl]
+      change 2 * θh ≤ m / 5
       linarith
     · have sub : (pairs dklpEff univ).filter
           (fun μ => dklpAnchor μ = (.inl (t, .inr w) : Location L T)) ⊆
             {.inr (.inl (t, w))} := by
         intro μ hμ
         rw [mem_filter, mem_pairs_dklp] at hμ
-        rcases μ with s' | ⟨t', w'⟩ | ⟨t', e'⟩ <;> simp [dklpAnchor] at hμ ⊢
-        exact ⟨hμ.1.symm, hμ.2.symm⟩
+        rcases μ with s' | ⟨t', w'⟩ | ⟨t', e'⟩ <;> simp [dklpAnchor] at hμ ⊢; aesop
       calc 2 * θ (.inl (t, .inr w)) * ∏ μ ∈ (pairs dklpEff univ).filter
             (fun μ => dklpAnchor μ = (.inl (t, .inr w) : Location L T)),
             (1 + hookRatio dklpEff r θ μ / 4)
@@ -495,8 +491,7 @@ theorem prob_logicalFailure_le_dklpModel (hL : 2 ≤ L) (cut : Site L) (h v : �
             mul_le_mul_of_nonneg_left (prod_le_prod_of_subset_of_one_le₀ sub
               (fun μ _ => nonneg μ) fun μ _ _ => one_le μ) (by positivity)
         _ = (10 * θh * (1 + ph / (4 * θh ^ 4))) / 5 := by
-            rw [prod_singleton, ratio_h]
-            simp only [θ, edgeCost, Sum.elim_inl]
+            rw [prod_singleton, ratio_h, hθl]
             field_simp
             ring
         _ ≤ m / 5 := by linarith
@@ -505,9 +500,8 @@ theorem prob_logicalFailure_le_dklpModel (hL : 2 ≤ L) (cut : Site L) (h v : �
             {.inr (.inr (t, .inl w)), .inr (.inr (t, .inr w))} := by
         intro μ hμ
         rw [mem_filter, mem_pairs_dklp] at hμ
-        rcases μ with s' | ⟨t', w'⟩ | ⟨t', e' | e'⟩ <;> simp [dklpAnchor, edgeSite] at hμ ⊢
-        · exact ⟨hμ.1.symm, hμ.2.symm⟩
-        · exact ⟨hμ.1.symm, hμ.2.symm⟩
+        rcases μ with s' | ⟨t', w'⟩ | ⟨t', e' | e'⟩ <;> simp [dklpAnchor, edgeSite] at hμ ⊢ <;>
+          aesop
       calc 2 * θ (.inr (t, w)) * ∏ μ ∈ (pairs dklpEff univ).filter
             (fun μ => dklpAnchor μ = (.inr (t, w) : Location L T)),
             (1 + hookRatio dklpEff r θ μ / 4)
@@ -516,8 +510,7 @@ theorem prob_logicalFailure_le_dklpModel (hL : 2 ≤ L) (cut : Site L) (h v : �
             mul_le_mul_of_nonneg_left (prod_le_prod_of_subset_of_one_le₀ sub
               (fun μ _ => nonneg μ) fun μ _ _ => one_le μ) (by positivity)
         _ = (10 * θv * (1 + qh / (4 * θh ^ 2 * θv ^ 2)) ^ 2) / 5 := by
-            rw [prod_pair (by simp), ratio_v, ratio_v]
-            simp only [θ, edgeCost, Sum.elim_inr]
+            rw [prod_pair (by simp), ratio_v, ratio_v, hθr]
             field_simp
             ring
         _ ≤ m / 5 := by linarith
@@ -550,7 +543,7 @@ theorem prob_logicalFailure_le_dklpCircuit (hL : 2 ≤ L) (cut : Site L) {pp pC 
     simp only [DKLPRegion.pHook, DKLPRegion.qHook] at hq ⊢; linarith
   have hph0 : 0 ≤ DKLPRegion.pHook pC ps := by unfold DKLPRegion.pHook; positivity
   have hqh0 : 0 ≤ DKLPRegion.qHook pC ps := by unfold DKLPRegion.qHook; positivity
-  obtain ⟨r1, r2⟩ := DKLPRegion.derived_ratios hph0 hqh0 hph hq
+  obtain ⟨r1, r2⟩ := DKLPRegion.derived_ratios hqh0 hph hq
   have b := prob_logicalFailure_le_dklpModel hL cut 1 1 (b := 640 / 49) (by norm_num)
     (by unfold DKLPRegion.pSingle; positivity) (by unfold DKLPRegion.qSingle; positivity)
     hph0 hqh0 noise pat hpat

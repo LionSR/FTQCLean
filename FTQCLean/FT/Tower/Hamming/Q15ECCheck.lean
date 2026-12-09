@@ -32,6 +32,8 @@ the factorization about `35 s`.
 -/
 
 set_option Elab.async false
+set_option profiler true
+set_option profiler.threshold 2000
 
 namespace FTQCLean.Tower.Hamming.Q15
 
