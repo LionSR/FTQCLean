@@ -1,0 +1,121 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.Circuit.RecordedGram
+import QICLean.ManyBody.Sites.Placement.PlaceAlong
+
+/-!
+# Rectangular preparations represented on a certified blank wire
+
+A family of prepared columns is complete on its true singleton input.
+Its square representation instead has the effect of a rank-one
+projector onto the designated blank value. This distinction matters
+when combining initialization with physical addressed continuations.
+-/
+
+open Matrix
+
+namespace FTQCLean.CircuitGram
+
+variable {A B C D : Type}
+
+/-- Select the certified blank input without inventing an action on
+any other input basis state. -/
+def blankRow [DecidableEq D] (z : D) : Matrix PUnit D ℂ :=
+  Matrix.of fun _ x => if x = z then 1 else 0
+
+def blankProjector [DecidableEq D] (z : D) : Matrix D D ℂ :=
+  diagonal fun x => if x = z then 1 else 0
+
+theorem blankRow_gram [DecidableEq D] (z : D) :
+    (blankRow z)ᴴ * blankRow z = blankProjector z := by
+  ext x y
+  by_cases hx : x = z
+  · subst x
+    simp [blankRow, blankProjector, Matrix.mul_apply, Matrix.diagonal_apply, eq_comm]
+  · simp [blankRow, blankProjector, Matrix.mul_apply, Matrix.diagonal_apply, hx]
+
+/-- A rectangular preparation fills only the designated blank column. -/
+noncomputable abbrev blankFamily [DecidableEq D] (K : KrausFamily PUnit D) (z : D) :
+    KrausFamily D D :=
+  afterMatrix K (blankRow z)
+
+theorem blankFamily_entry [DecidableEq D] (K : KrausFamily PUnit D) (z : D)
+    (i : K.Index) (x y : D) :
+    (blankFamily K z).op i x y = if y = z then K.op i x PUnit.unit else 0 := by
+  change (K.op i * blankRow z) x y = _
+  by_cases h : y = z <;> simp [Matrix.mul_apply, blankRow, h]
+
+/-- Ideal preparation of the designated blank is just its projector
+when viewed as a square operator on a preexisting index. -/
+theorem blankFamily_prepare_op [DecidableEq D] (z : D)
+    (i : (KrausFamily.prepare z).Index) :
+    (blankFamily (KrausFamily.prepare z) z).op i = blankProjector z := by
+  have h : (KrausFamily.prepare z).op i = (blankRow z)ᴴ := by
+    ext x y
+    cases y
+    change Matrix.single z () (1 : ℂ) x () = star (blankRow z () x)
+    by_cases hx : x = z
+    · subst x
+      simp [blankRow]
+    · simp [blankRow, hx, Ne.symm hx]
+  change (KrausFamily.prepare z).op i * blankRow z = _
+  rw [h, blankRow_gram]
+
+/-- Complete preparation families need only be normalized in sum:
+no individual environmental alternative must have norm one. -/
+theorem blankFamily_effect [Fintype D] [DecidableEq D] {K : KrausFamily PUnit D}
+    (hK : K.IsTP) (z : D) : (blankFamily K z).effect = blankProjector z := by
+  rw [afterMatrix_effect, KrausFamily.isTP_iff_effect_eq_one.mp hK, Matrix.mul_one, blankRow_gram]
+
+/-- A valid initializer is not a square trace-preserving operation
+if the ambient register has any nonblank basis state. -/
+theorem blankFamily_isTP_iff [Fintype D] [DecidableEq D] {K : KrausFamily PUnit D}
+    (hK : K.IsTP) (z : D) : (blankFamily K z).IsTP ↔ ∀ a : D, a = z := by
+  rw [KrausFamily.isTP_iff_effect_eq_one, blankFamily_effect hK]
+  constructor
+  · intro h a
+    by_contra ha
+    have h' := congrFun (congrFun h a) a
+    simp [blankProjector, ha] at h'
+  · intro h
+    ext a b
+    simp [blankProjector, Matrix.diagonal_apply, Matrix.one_apply, h a]
+
+/-- An addressed blank projector fixes precisely the known-blank
+columns, independently of all spectator coordinates. -/
+theorem placeAt_blank_column {S : Type} [Fintype S] [DecidableEq S] [DecidableEq D]
+    (s : S) (z : D) (y x : S → D) (hx : x s = z) :
+    ManyBody.placeAt (X := fun _ : S => D) s (blankProjector z) y x =
+      (1 : Matrix (S → D) (S → D) ℂ) y x := by
+  rw [← ManyBody.placeAt_one (X := fun _ : S => D) s]
+  simp only [ManyBody.placeAt_apply, blankProjector, Matrix.diagonal_apply, Matrix.one_apply]
+  by_cases h : y s = x s
+  · simp [h, hx]
+  · simp [h]
+
+/-- Entrywise control at the real allocated columns suffices to fix
+the rectangular embedding; no claim on other columns is needed. -/
+theorem fixes_basisInclusion [Fintype D] [DecidableEq D]
+    (M : Matrix D D ℂ) (e : A ↪ D)
+    (hM : ∀ y x, M y (e x) = (1 : Matrix D D ℂ) y (e x)) :
+    M * Matrix.basisInclusion e = Matrix.basisInclusion e := by
+  ext y x
+  exact (Matrix.mul_basisInclusion_apply e M y x).trans (hM y x)
+
+/-- Append a deterministic isometry without losing the earlier
+environment index or the underlying conditional effects. -/
+noncomputable abbrev followMatrix [Fintype B] (K : KrausFamily A B) (U : Matrix C B ℂ) :
+    KrausFamily A C :=
+  FTQCLean.RecordedKraus.replaceOps K fun i => U * K.op i
+
+theorem followMatrix_effect [Fintype B] [Fintype C] [DecidableEq B]
+    (K : KrausFamily A B) {U : Matrix C B ℂ} (hU : Uᴴ * U = 1) :
+    (followMatrix K U).effect = K.effect := by
+  apply FTQCLean.RecordedKraus.replaceOps_effect
+  intro i
+  rw [gram_mul, hU, Matrix.mul_one]
+
+end FTQCLean.CircuitGram
