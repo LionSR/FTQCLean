@@ -146,4 +146,87 @@ theorem syndrome_embBot (w : RoughQubit m → F2) (r : Fin (m + 1)) (j : Fin m) 
     simp [ext0, embBot, hpos, e, show r.val - 1 < m by omega, show r.val + m ≤ 2 * m by omega,
       show r.val + (m + 1) ≤ 2 * m ↔ r.val < m by omega]
 
+/-- Membership in the dual of the `Z` checks of the patch, through the face syndromes. -/
+theorem mem_surfaceCode_C_Z_dual_iff (v : SurfaceQubit m → F2) :
+    v ∈ (surfaceCode m).C_Z.dual ↔ hgpHZ (openRepCheck m) (openRepCheck m) *ᵥ v = 0 := by
+  rw [surfaceCode, CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator,
+    LinearCode.mem_ofCheck]
+
+/-- Membership in the dual of the `Z` checks of the merged patch, through the face syndromes. -/
+theorem mem_roughMergeCode_C_Z_dual_iff (v : RoughQubit m → F2) :
+    v ∈ (roughMergeCode m).C_Z.dual ↔
+      hgpHZ (openRepCheck (2 * m + 1)) (openRepCheck m) *ᵥ v = 0 := by
+  rw [roughMergeCode, CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator,
+    LinearCode.mem_ofCheck]
+
+/-- **The frame clears the top patch.** If `w` commutes with the `Z` checks of the merged patch
+(for instance a representative of a merged codeword), then its top part, corrected by the frame
+string `seamFrameTop (w|_seam)`, commutes with the `Z` checks of the top patch
+(Horsman et al., arXiv:1111.4022, §3: after the split the seam outcomes are the syndromes of
+the faces along the cut). -/
+theorem embTop_add_seamFrameTop_mem {w : RoughQubit m → F2}
+    (hw : w ∈ (roughMergeCode m).C_Z.dual) :
+    w ∘ embTop m + seamFrameTop m (w ∘ seam m) ∈ (surfaceCode m).C_Z.dual := by
+  rw [mem_roughMergeCode_C_Z_dual_iff] at hw
+  rw [mem_surfaceCode_C_Z_dual_iff]
+  funext ⟨r, j⟩
+  rw [Matrix.mulVec_add, Pi.add_apply, syndrome_embTop, syndrome_seamFrameTop, hw]
+  by_cases h : r = Fin.last m
+  · simp [h, CharTwo.add_self_eq_zero]
+  · simp [h]
+
+/-- **The frame clears the bottom patch.** The bottom analogue of
+`embTop_add_seamFrameTop_mem` (Horsman et al., arXiv:1111.4022, §3). -/
+theorem embBot_add_seamFrameBot_mem {w : RoughQubit m → F2}
+    (hw : w ∈ (roughMergeCode m).C_Z.dual) :
+    w ∘ embBot m + seamFrameBot m (w ∘ seam m) ∈ (surfaceCode m).C_Z.dual := by
+  rw [mem_roughMergeCode_C_Z_dual_iff] at hw
+  rw [mem_surfaceCode_C_Z_dual_iff]
+  funext ⟨r, j⟩
+  rw [Matrix.mulVec_add, Pi.add_apply, syndrome_embBot, syndrome_seamFrameBot, hw]
+  by_cases h : r = 0
+  · simp [h, CharTwo.add_self_eq_zero]
+  · simp [h]
+
+/-! ### The grown code on the physical qubits -/
+
+section Grown
+
+variable {ι₁ ι₂ : Type*} [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂]
+
+omit [Fintype ι₁] [Fintype ι₂] in
+private theorem univ_F2 : (Finset.univ : Finset F2) = {0, 1} := by decide
+
+/-- The `X̄ X̄`-symmetrized product of two coset states is twice the projection of their product
+onto the `+1` eigenspace of `X(x₁) ⊗ X(x₂)` (Horsman et al., arXiv:1111.4022, §3, eq. mnb). -/
+theorem sum_tensorSum_cosetState_eq_measProj (C₁ : CSSCode ι₁) (C₂ : CSSCode ι₂)
+    (x₁ a : ι₁ → F2) (x₂ b : ι₂ → F2) :
+    ∑ κ : F2, tensorSum (C₁.cosetState (a + κ • x₁)) (C₂.cosetState (b + κ • x₂)) =
+      (2 : ℂ) • (Pauli.measProj (blockPauli (Pauli.ofX x₁) (Pauli.ofX x₂)) 0 *ᵥ
+        tensorSum (C₁.cosetState a) (C₂.cosetState b)) := by
+  rw [univ_F2, Finset.sum_pair (show (0 : F2) ≠ 1 by decide), Pauli.measProj,
+    Pauli.signed_zero, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec,
+    toMatrix_blockPauli_mulVec_tensorSum, C₁.toMatrix_ofX_mulVec_cosetState,
+    C₂.toMatrix_ofX_mulVec_cosetState, smul_smul]
+  simp
+
+/-- **The patch state after the split is a code state of the grown code.** For CSS blocks with
+`X`-type logical operators `X̄ᵢ = X(xᵢ)` and words `a`, `b` commuting with the `Z` checks, the
+state `∑_κ |a + κ x₁ + C_X⟩ ⊗ |b + κ x₂ + C_X⟩` lies in the code space of `grownCode` with
+outcome `+1`: the two code spaces with `X̄₁ X̄₂ = +1` added (Horsman et al., arXiv:1111.4022,
+§3, eq. mnb; Gottesman, §17.3.3). -/
+theorem sum_tensorSum_cosetState_mem_grownCode (C₁ : CSSCode ι₁) (C₂ : CSSCode ι₂)
+    (x₁ z₁ : ι₁ → F2) (hx₁ : x₁ ∈ C₁.C_Z.dual) (hz₁ : z₁ ∈ C₁.C_X.dual) (hd₁ : x₁ ⬝ᵥ z₁ = 1)
+    (x₂ z₂ : ι₂ → F2) (hx₂ : x₂ ∈ C₂.C_Z.dual) (hz₂ : z₂ ∈ C₂.C_X.dual) (hd₂ : x₂ ⬝ᵥ z₂ = 1)
+    {a : ι₁ → F2} {b : ι₂ → F2} (ha : a ∈ C₁.C_Z.dual) (hb : b ∈ C₂.C_Z.dual) :
+    ∑ κ : F2, tensorSum (C₁.cosetState (a + κ • x₁)) (C₂.cosetState (b + κ • x₂)) ∈
+      (grownCode (LogicalBlock.ofCSS C₁ x₁ z₁ hx₁ hz₁ hd₁)
+        (LogicalBlock.ofCSS C₂ x₂ z₂ hx₂ hz₂ hd₂) 0).codeSpace := by
+  rw [sum_tensorSum_cosetState_eq_measProj]
+  exact Submodule.smul_mem _ _ (measProj_maps_to_mergeStab _ _ _ _ _ _ 0
+    (tensorSum_mem_codeSpace_sumBlock (cosetState_mem_codeSpace ha)
+      (cosetState_mem_codeSpace hb)))
+
+end Grown
+
 end LatticeSurgery
