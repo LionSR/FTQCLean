@@ -19,12 +19,13 @@ file adds what happens on code states.
 * `GHZDoubleCheckT.hbarXY_mulVec_mem`: `H̄_XY` maps a vector fixed by the face checks `Z(f)` and
   `X(f)` of a code with faces of size divisible by `4` to a vector fixed by them, since
   `Z(f) H̄_XY = H̄_XY Z(f)` and `X(f) H̄_XY = H̄_XY X(f) Z(f)`.
-* `GHZDoubleCheckT.tBranch_mulVec_mem_code`: the output of the noiseless check on a code state
-  with the partners in `|+⟩` is again a code state with the partners in `|+⟩`.
+* `GHZDoubleCheckT.isGridCodeState_tBranch`: the output of the noiseless check on a code state
+  with the partners in `|+⟩` (`IsGridCodeState`) is again a code state with the partners in
+  `|+⟩`.
 * `GHZDoubleCheckT.norm_sq_tBranch_mulVec`: the postselection statistics. The record with root
   outcome `b` and every other outcome `0` has probability `(‖v‖² + (-1)^b ⟨v, H̄_XY v⟩)/2`, every
-  other record probability `0`; the probabilities of the two outcomes add to `‖v‖²`.
-* `GHZDoubleCheckT.faulted_output_face`: in the third case of `tCheck_single_fault`, with the
+  other record probability `0`.
+* `GHZDoubleCheckT.tCheck_mulVec_faces`: in the third case of `tCheck_single_fault`, with the
   noiseless output in the code space, the faulted output is fixed by every face check `Z(f)`, and
   by `X(f)` or by `-X(f)` according to the overlap of the data `Z` part of the propagated fault
   with the face: a fault of odd overlap is flagged by the face check `X(f)`, a fault in the span
@@ -56,9 +57,10 @@ omit [Fintype Q] [DecidableEq Q] in
 private theorem add_self_vec (x : Q → F2) : x + x = 0 :=
   funext fun q ↦ CharTwo.add_self_eq_zero (x q)
 
-omit [Fintype Q] in
+omit [Fintype Q] [DecidableEq Q] in
 private theorem neg_one_pow_sum (s : Finset Q) (f : Q → F2) :
     (-1 : ℂ) ^ (∑ j ∈ s, f j).val = ∏ j ∈ s, (-1 : ℂ) ^ (f j).val := by
+  classical
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, neg_one_pow_add, ih]
@@ -98,6 +100,7 @@ theorem hbarXY_mulVec_apply (v : (Q → F2) → ℂ) (t : Q → F2) :
     simp [hne]
   · simp
 
+omit [DecidableEq Q] in
 /-- **The phase of `H̄_XY` under a shift.** If `ω⁴ = -1`, `|ω| = 1`, and `c` is supported on `D`
 with a number of ones divisible by `4`, then shifting `s` by `c` multiplies the phase
 `∏_{q ∈ D} (ω if s_q = 0, ω̄ if s_q = 1)` by `(-1)^{c · s}`. -/
@@ -105,6 +108,7 @@ theorem hxyPhase_add (hu : conj ω * ω = 1) (hω : ω ^ 4 = -1) {c : Q → F2}
     (hcD : ∀ q, c q ≠ 0 → q ∈ D) (h4 : 4 ∣ (Finset.univ.filter fun q ↦ c q ≠ 0).card)
     (s : Q → F2) :
     hxyPhase D ω (s + c) = (-1 : ℂ) ^ (c ⬝ᵥ s).val * hxyPhase D ω s := by
+  classical
   have hconj : conj ω = -ω ^ 3 :=
     calc conj ω = conj ω * -(ω ^ 4) := by rw [hω]; ring
       _ = -((conj ω * ω) * ω ^ 3) := by ring
@@ -113,7 +117,8 @@ theorem hxyPhase_add (hu : conj ω * ω = 1) (hω : ω ^ 4 = -1) {c : Q → F2}
       (if a = 0 then ω else conj ω) *
         (if b = 0 then 1 else -ω ^ 2 * (-1 : ℂ) ^ a.val) := by
     intro a b
-    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
       simp [hconj, show (1 : F2) + 1 = 0 by decide, show (1 : F2).val = 1 from rfl] <;>
       first
       | ring1
