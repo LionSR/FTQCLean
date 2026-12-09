@@ -9,6 +9,11 @@ import FTQCLean.FT.Tower.Hamming.Q15ECSeg3
 import FTQCLean.FT.Tower.Hamming.Q15ECSeg4
 import FTQCLean.FT.Tower.Hamming.Q15ECSeg5
 import FTQCLean.FT.Tower.Hamming.Q15ECSeg6
+import FTQCLean.FT.Tower.Hamming.Q15ECBasis1
+import FTQCLean.FT.Tower.Hamming.Q15ECBasis2
+import FTQCLean.FT.Tower.Hamming.Q15ECBasis3
+import FTQCLean.FT.Tower.Hamming.Q15ECBasis4
+import FTQCLean.FT.Tower.Hamming.Q15ECBasis5
 
 /-!
 # Error correction of `Q_4` with an input error and at most one fault
@@ -79,58 +84,15 @@ theorem ecFault_single (l : (ecFrag 4 hn).Loc)
 
 /-! ### The input error -/
 
-/-- A word on the qubits of the block, read on the fifteen qubits of `Q_4`. -/
-def toQ : (Fin (blockLen 4) → F2) →+ (Fin 15 → F2) where
-  toFun v := v
-  map_zero' := rfl
-  map_add' _ _ := rfl
-
-/-- The outcomes read by the rule from an input error `e` without faults: the syndrome of its
-`X` part on the first syndrome block and the syndrome of its `Z` part on the second. -/
-def synIn (e : Symp (Fin (blockLen 4)) F2) : ECSyn :=
-  (hmat *ᵥ toQ (Symp.x e), 0, 0, hmat *ᵥ toQ (Symp.z e), 0, 0)
-
-/-- `Q15.synIn` as an additive map. -/
-def synInHom : Symp (Fin (blockLen 4)) F2 →+ ECSyn where
-  toFun := synIn
-  map_zero' := by simp [synIn]
-  map_add' e e' := by simp [synIn, mulVec_add]
-
-/-- The numbers of the basis errors of the input block. -/
-def encI : Fin (blockLen 4) ⊕ Fin (blockLen 4) → ℕ × ℕ
-  | .inl j => (2 ^ j.val, 0)
-  | .inr j => (0, 2 ^ j.val)
-
-/-- The fault-free run of error correction from a basis error of the input block. -/
-def runI (i : Fin (blockLen 4) ⊕ Fin (blockLen 4)) : (ℕ × ℕ) × List Bool :=
-  run (pairs (ecList 4) fun _ => (0, 0)) (encI i)
-
-theorem extendInl_single : ∀ i : Fin (blockLen 4) ⊕ Fin (blockLen 4),
-    (extendInl (Pi.single i 1 : Symp (Fin (blockLen 4)) F2) :
-      Symp (Fin (blockLen 4) ⊕ Fin (6 * blockLen 4)) F2) = (ecNum 4 hn).dec (encI i) := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-/-- **The kernel check of the basis errors of the input block**: the fault-free run leaves the
-data error unchanged. -/
-theorem input_frame : ∀ i : Fin (blockLen 4) ⊕ Fin (blockLen 4),
-    restrictInl ((ecNum 4 hn).dec (runI i).1) = (Pi.single i 1 : Symp (Fin (blockLen 4)) F2) := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-/-- **The kernel check of the basis errors of the input block**: the outcomes read by the rule
-are the syndromes of the error. -/
-theorem input_syn_all : (List.finRange (blockLen 4)).all (fun j =>
-    decide (synEL (ecList 4) (fun m => b2f ((runI (.inl j)).2.reverse.getD m.val false)) =
-      synIn (Pi.single (.inl j) 1)) &&
-    decide (synEL (ecList 4) (fun m => b2f ((runI (.inr j)).2.reverse.getD m.val false)) =
-      synIn (Pi.single (.inr j) 1))) = true := by
-  decide +kernel
+theorem inSynOK_all : (List.finRange (blockLen 4)).all inSynOK = true := by
+  rw [finRange_eq_pieces]
+  simp only [List.all_append, inSynOK_piece0, inSynOK_piece1, inSynOK_piece2, inSynOK_piece3,
+    inSynOK_piece4, Bool.and_self]
 
 theorem input_syn (i : Fin (blockLen 4) ⊕ Fin (blockLen 4)) :
     synEL (ecList 4) (fun m => b2f ((runI i).2.reverse.getD m.val false)) =
       synIn (Pi.single i 1) := by
-  have h := List.all_eq_true.1 input_syn_all
+  have h := List.all_eq_true.1 inSynOK_all
   rcases i with j | j
   · exact of_decide_eq_true (Bool.and_eq_true_iff.1 (h j (List.mem_finRange j))).1
   · exact of_decide_eq_true (Bool.and_eq_true_iff.1 (h j (List.mem_finRange j))).2

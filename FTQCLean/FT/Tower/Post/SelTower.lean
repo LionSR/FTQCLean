@@ -52,7 +52,10 @@ the fault simulated from the rectangles of that attempt alone, including the dis
 which are not part of `Cₖ₊₁`, and must show that the acceptance of the decoded record of a good
 attempt is the acceptance of its simulated fault. Both are statements about compiled attempts in
 isolation; the frame theorem of the certificate interface (`Gadgets.hframe_of_isFTPostE`) is a
-statement about the whole compiled circuit `G.compile C`. This is the open part.
+statement about the whole compiled circuit `G.compile C`. For the attempts of preparations both
+are proved in `FTQCLean.FT.Tower.Post.AttemptFrame` (`Gadgets.CertificatePE.frame_attempt`,
+`Gadgets.CertificatePE.accRec_decode_attempt`); the level `k` model and its one-level reductions
+are the open part.
 
 **Nondeterministic acceptance.** For Pauli faults and verification detectors that are parities
 of the record vanishing on the ideal records, acceptance is a function of the fault. For general

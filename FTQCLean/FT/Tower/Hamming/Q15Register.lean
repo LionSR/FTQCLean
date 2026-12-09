@@ -4,7 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Hamming.Q15Checks
+import FTQCLean.FT.Tower.Hamming.Q15ECSingle
 import FTQCLean.FT.Tower.Hamming.Q15Parities
+import FTQCLean.FT.Tower.Hamming.Q15PrepPlus
+import FTQCLean.FT.Tower.Hamming.Q15PrepZero
 import FTQCLean.FT.Tower.Hamming.Q15WellFormed
 
 /-!
@@ -20,22 +23,18 @@ for the gadgets of `Q_{r_l}` on its `K_{r_l}` logical qubits) for the `[[15, 7, 
   `FTQCLean.FT.Tower.Hamming.Q15Parities`;
 * the code-specific checks `Q15.rchecks` (`CSS.RChecks`) prove the logical operators, the
   decoders, the rules, the distance and the syndrome representatives here; the single-fault
-  sweeps of the code-specific fragments are the hypothesis `Q15.SingleFault`, their
-  well-formedness is checked by the kernel (`FTQCLean.FT.Tower.Hamming.Q15WellFormed`);
+  properties of the code-specific fragments (`Q15.singleFault`) come from the kernel sweeps of
+  `FTQCLean.FT.Tower.Hamming.Q15PrepZero`, `FTQCLean.FT.Tower.Hamming.Q15PrepPlus` and
+  `FTQCLean.FT.Tower.Hamming.Q15ECSingle`, their well-formedness from
+  `FTQCLean.FT.Tower.Hamming.Q15WellFormed`;
 * the register certificate `Q15.rcert` (`CSS.rcertificate`), the lane hypotheses of fault
   tolerance `Q15.isLaneFT`, the bound `2145` on the size of the exRecs `Q15.exRecBound_le`, and
   the level reduction `Q15.levelReduces`: one level of encoding in `Q_4` reduces a rate `q` per
   location to `2299440 q²` per register location.
 
-**Scope restriction (Yamasaki–Koashi, single-fault sweeps of `Q_4`):** the single-fault
-properties of the preparations and of error correction of `Q_4` (`Q15.SingleFault`) are a
-hypothesis: they are checked only by the design scripts of `tools/hamming_design/`, not by the
-kernel. Documented in
-`docs/paper-gaps/yamasaki_koashi_registers.tex`.
-
 ## Main statements
 
-* `FTQCLean.Tower.Hamming.Q15.SingleFault`: the hypothesis.
+* `FTQCLean.Tower.Hamming.Q15.singleFault`: the single-fault checks of the gadgets.
 * `FTQCLean.Tower.Hamming.Q15.rcert`, `FTQCLean.Tower.Hamming.Q15.isLaneFT`: the register
   certificate and the lane hypotheses of fault tolerance.
 * `FTQCLean.Tower.Hamming.Q15.exRecBound_le`, `FTQCLean.Tower.Hamming.Q15.levelReduces`: the
@@ -55,13 +54,6 @@ open Reflect _root_.FTQCLean.Tower.Tableau FTQCLean.Tower.CSS
 weight at most one with these syndromes (Gottesman, Section 12.4). -/
 def repS (s : (Fin 4 → F2) × (Fin 4 → F2)) : Symp (Fin 15) F2 := Symp.mk (rep1 s.1) (rep1 s.2)
 
-/-- A string with trivial Hamming syndrome commutes with the stabilizers of `Q_4`. -/
-theorem mem_dual_of_hmat_mulVec {v : Fin 15 → F2} (h : hmat *ᵥ v = 0) : v ∈ code.C_X.dual := by
-  rw [LinearCode.mem_dual]
-  intro x hx
-  obtain ⟨c, rfl⟩ := (mem_C_X x).1 hx
-  rw [← dotProduct_mulVec, h, dotProduct_zero]
-
 /-- A string plus the representative of its syndrome commutes with the stabilizers. -/
 theorem add_rep1_mem_dual (v : Fin 15 → F2) : v + rep1 (hmat *ᵥ v) ∈ code.C_X.dual := by
   refine mem_dual_of_hmat_mulVec ?_
@@ -79,18 +71,14 @@ theorem exists_repS (e : Symp (Fin 15) F2) :
   · rw [map_add, repS, Symp.z_mk]
     exact add_rep1_mem_dual _
 
-/-! ### The hypothesis -/
+/-! ### The single-fault checks -/
 
 /-- **The single-fault checks of the gadgets of `Q_4`** (Gottesman, Definitions 10.1 and
 10.10–10.18 for one fault; Yamasaki–Koashi, arXiv:2207.08826v3, Section "Gadgets"): the
 fault-free action of error correction on the frame and on the normalizer, its behaviour under one
 fault (ECRP and ECCP on the syndrome representatives `Q15.repS`), and the behaviour of the
 preparations under one fault — the fields of `CSS.RChecks` that sweep the faults of the
-code-specific fragments. They are checked by `tools/hamming_design/design.py`, not by the
-kernel.
-
-**Scope restriction (Yamasaki–Koashi, single-fault sweeps of `Q_4`):** a hypothesis of the
-instance; documented in `docs/paper-gaps/yamasaki_koashi_registers.tex`. -/
+code-specific fragments. -/
 structure SingleFault : Prop where
   /-- Error correction leaves its input unchanged without faults. -/
   ec_in : ∀ e, restrictInl ((gadgets data).ec.outFrame (extendInl e) 0) = e
@@ -127,14 +115,23 @@ structure SingleFault : Prop where
       Decodes (blockHat 1 (plusSpace code)) 1
         ((gadgets data).faultOut .prepPlus (Pi.single l p)) 0
 
+/-- **The single-fault checks of the gadgets of `Q_4` hold** (Gottesman, Definitions 10.1 and
+10.10–10.18 for one fault; Yamasaki–Koashi, arXiv:2207.08826v3, Section "Gadgets"), from the
+kernel sweeps of the single faults of the preparations (`Q15.prepZero_single`,
+`Q15.prepPlus_single`) and of error correction (`Q15.ec_in`, `Q15.ec_shift`, `Q15.ec_rp0`,
+`Q15.ec_rp1`, `Q15.ec_cp0`, `Q15.ec_cp1`). -/
+theorem singleFault : SingleFault :=
+  ⟨ec_in, ec_shift, fun s => ec_rp0 (repS s), fun s => ec_rp1 (repS s), ec_cp0, ec_cp1,
+    prepZero_single, prepPlus_single⟩
+
 /-! ### The code-specific checks -/
 
 /-- **The code-specific checks of the register gadgets of `Q_4`** (`CSS.RChecks`) on its seven
 logical qubits: the well-formedness `Q15.prepWF_zero`, `Q15.prepWF_plus`, `Q15.ecWF`, the
 logical masks `Q15.lvec`, the decoders `Q15.dec a` read through the Hamming
 syndrome, the rules `Q15.ruleZero`, `Q15.rulePlus`, `Q15.ruleEC`, the distance three, the
-syndrome representatives `Q15.repS`, and the single-fault checks `hF`. -/
-noncomputable def rchecks (hF : SingleFault) : RChecks data code (Fin 7) where
+syndrome representatives `Q15.repS`, and the single-fault checks `Q15.singleFault`. -/
+noncomputable def rchecks : RChecks data code (Fin 7) where
   prepZeroWF := prepWF_zero
   prepPlusWF := prepWF_plus
   ecWF := Q15.ecWF
@@ -169,17 +166,17 @@ noncomputable def rchecks (hF : SingleFault) : RChecks data code (Fin 7) where
   decZ_eq := dec_eq_eval
   decX_eq := dec_eq_eval
   dist := distGE_code
-  ec_in := hF.ec_in
-  ec_shift := hF.ec_shift
+  ec_in := singleFault.ec_in
+  ec_shift := singleFault.ec_shift
   S := (Fin 4 → F2) × (Fin 4 → F2)
   rep := repS
   rep_spec := exists_repS
-  ec_rp0 := hF.ec_rp0
-  ec_rp1 := hF.ec_rp1
-  ec_cp0 := hF.ec_cp0
-  ec_cp1 := hF.ec_cp1
-  prepZero_single := hF.prepZero_single
-  prepPlus_single := hF.prepPlus_single
+  ec_rp0 := singleFault.ec_rp0
+  ec_rp1 := singleFault.ec_rp1
+  ec_cp0 := singleFault.ec_cp0
+  ec_cp1 := singleFault.ec_cp1
+  prepZero_single := singleFault.prepZero_single
+  prepPlus_single := singleFault.prepPlus_single
 
 /-! ### The certificate of the fault-free register fragments -/
 
@@ -209,7 +206,7 @@ theorem cert0_Rec_sgnBit (ds : List (List ℕ)) (h : wnum.ecDetOKR hK chk lgl ds
 /-- **The detector-consistent records of the gate fragments have trivial syndromes**: the rules
 of the preparations (the parities `Q15.dZero`) and the readouts of the measurements (the checks
 of the string of outcomes). -/
-theorem cert0_R (hF : SingleFault) (k : Kind) : cert0.R k ⊆ (rchecks hF).R k := by
+theorem cert0_R (k : Kind) : cert0.R k ⊆ rchecks.R k := by
   intro t ht
   cases k
   case prep0 =>
@@ -245,24 +242,21 @@ theorem cert0_R (hF : SingleFault) (k : Kind) : cert0.R k ⊆ (rchecks hF).R k :
 
 /-- **The detector-consistent records of error correction have trivial syndrome** for the rule
 `Q15.ruleEC` (the parities `Q15.dEC`). -/
-theorem cert0_Rec (hF : SingleFault) : cert0.Rec ⊆ (rchecks hF).Rec := fun t ht =>
+theorem cert0_Rec : cert0.Rec ⊆ rchecks.Rec := fun t ht =>
   ecSyn_eq_zero t (cert0_Rec_sgnBit dEC (wnum.ecOKR_parts hK ecOKR_q15).2.1 t ht)
 
 /-! ### The register certificate and the level reduction -/
 
 /-- **The register certificate of the gadgets of `Q_4`** for one error (`CSS.rcertificate`;
 Yamasaki–Koashi, arXiv:2207.08826v3, Lemma `lem:threshold` for `Q_4` on its seven logical
-qubits).
-
-**Scope restriction (Yamasaki–Koashi, single-fault sweeps of `Q_4`):** from the hypothesis
-`Q15.SingleFault`; documented in `docs/paper-gaps/yamasaki_koashi_registers.tex`. -/
-noncomputable def rcert (hF : SingleFault) : (rchecks hF).G.RTableauCertT 1 :=
-  rcertificate (D := data) (C := code) C_Z_eq.symm (rchecks hF) cert0 (cert0_R hF) (cert0_Rec hF)
+qubits). -/
+noncomputable def rcert : rchecks.G.RTableauCertT 1 :=
+  rcertificate (D := data) (C := code) C_Z_eq.symm rchecks cert0 cert0_R cert0_Rec
 
 /-- **The lane hypotheses of fault tolerance of the register gadgets of `Q_4`** for one error
-(`RGadgets.IsLaneFT`), from the hypothesis `Q15.SingleFault`. -/
-theorem isLaneFT (hF : SingleFault) : (rchecks hF).G.IsLaneFT 1 :=
-  (rcert hF).isLaneFT
+(`RGadgets.IsLaneFT`). -/
+theorem isLaneFT : rchecks.G.IsLaneFT 1 :=
+  rcert.isLaneFT
 
 /-- **The exRecs of the gadgets of `Q_4` have at most `2145` locations**: `15` for the phase
 gate, `189` for each preparation and `4 · 438` for the error corrections around a gate
@@ -278,19 +272,16 @@ theorem exRecBound_le : (gadgets data).exRecBound ≤ 2145 := by
 reduction `p_l ≤ A(l) p_{l-1}^{t+1}` on registers of `K_{r_l} = 7` logical qubits, with
 `t = 1`): for every well-formed register circuit on blocks of seven logical qubits, one level of
 encoding in `Q_4` reduces the rate `q` per location to `2299440 q²` per register location
-(`2299440 = C(2145, 2)`).
-
-**Scope restriction (Yamasaki–Koashi, single-fault sweeps of `Q_4`):** from the hypothesis
-`Q15.SingleFault`; documented in `docs/paper-gaps/yamasaki_koashi_registers.tex`. -/
-theorem levelReduces (hF : SingleFault) {κ Out : Type} [Fintype κ] [DecidableEq κ] [Fintype Out]
+(`2299440 = C(2145, 2)`). -/
+theorem levelReduces {κ Out : Type} [Fintype κ] [DecidableEq κ] [Fintype Out]
     [DecidableEq Out] {I : Type*} [Fintype I] (C : RCirc (Fin 7 × κ) Out)
     (hC : C.frag.WellFormed) {q : ℝ} (hq : 0 ≤ q) :
-    LevelReduces I (RCirc.regModel ((rchecks hF).G.compile C)) (RCirc.regModel C) q
+    LevelReduces I (RCirc.regModel (rchecks.G.compile C)) (RCirc.regModel C) q
       (2299440 * q ^ 2) := by
   have h : (gadgets data).exRecBound.choose 2 ≤ 2299440 :=
     (Nat.choose_le_choose 2 exRecBound_le).trans (by norm_num [Nat.choose_two_right])
   intro ν hν
-  obtain ⟨ν', hout, hrate⟩ := (isLaneFT hF).levelReduces (I := I) hC hq ν hν
+  obtain ⟨ν', hout, hrate⟩ := isLaneFT.levelReduces (I := I) hC hq ν hν
   refine ⟨ν', hout, fun L => (hrate L).trans ?_⟩
   gcongr
   exact_mod_cast h

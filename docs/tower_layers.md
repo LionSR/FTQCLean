@@ -193,7 +193,16 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   is not reached for compiled circuits. Design of the tower with selection at every level, the
   obstruction to iterating the one-level theorem as a black box, and conditioning on acceptance
   for adversarial noise (`condModel`, `AdvNoise.cond`, `one_sub_sum_rate_le_acceptMass`,
-  `levelReduces_cond`, `condAccept_condAccept`): `Post/SelTower.lean`. The `[[17, 1, 5]]` rate
+  `levelReduces_cond`, `condAccept_condAccept`): `Post/SelTower.lean`. The compiled attempts of
+  a preparation, one by one (`Post/AttemptFrame.lean`): frame covariance of `selModelE` for every
+  well-formed circuit (`CertificatePE.frame_selModelE`), applied to the preparation fragment as a
+  circuit of its own (`Frag.circ`, `IsWellFormed.wellFormed_gate`), simulates every attempt, used
+  or discarded, from its own rectangles (`CertificatePE.frame_attempt`); for a rule on records
+  reading parities that vanish on the fault-free records, the acceptance of the decoded record is
+  the acceptance of the simulated fault (`CertificatePE.accRec_decode_attempt`,
+  `accRec_decode_attempt_of_good`, `select_decode_attempts`). Scope restriction (preparation
+  sites): the attempts inside error correction need `ecSel` as a well-formed fragment and `ecAcc`
+  as a rule on records; the level `k` model and its reductions are open. The `[[17, 1, 5]]` rate
   recursion with the one-level reductions as a hypothesis: `D5/Tower.lean`
   (`D5.tvDist_le_of_levelReduces`, `D5.toleratesRate_of_levelReduces`, threshold
   `92231275465^{-1/2} > 1/350000`). Fault-set check of a postselected preparation
