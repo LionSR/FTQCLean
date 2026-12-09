@@ -230,7 +230,14 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   (`D5.levelReduces_selLevel_one_zero`). Frame covariance with an arbitrary bad set whose good
   locations satisfy the count of a good truncated exRec (`Post/FrameBad.lean`:
   `Gadgets.CountGood`, `Gadgets.hframe_of_isFTPostE_bad`), for bad sets computed on a circuit with
-  copies of some locations. The reductions `LevelReduces I M_{k+1} M_k` for `k ≥ 1` are open. The `[[17, 1, 5]]` rate
+  copies of some locations. For `k ≥ 1`: the bad set of copies, a truncation along the extended
+  rectangles of compatible copies that depends on the fault path only (`Post/SelLevelBad.lean`:
+  `Gadgets.copyExRec`, `Gadgets.selBad`, `Gadgets.exists_disjoint_witness_selBad`,
+  `Gadgets.card_copyExRec_le`, size `(m + 1) ^ (k + 1) * exRecBound`), and the reduction
+  `LevelReduces I M_{k+1} M_k` at rate `C((m + 1) ^ (k + 1) * exRecBound, t + 1) q ^ (t + 1)` from
+  the simulation of the bad copies as a hypothesis (`Post/SelLevelStep.lean`: `Gadgets.SimBad`,
+  `Gadgets.selReduction`, `Gadgets.levelReduces_selLevel_succ_of_sim`); the simulation and the
+  size bound `(m + 1) ^ 2 * exRecBound` uniform in `k` are open. The `[[17, 1, 5]]` rate
   recursion with the one-level reductions as a hypothesis: `D5/Tower.lean`
   (`D5.tvDist_le_of_levelReduces`, `D5.toleratesRate_of_levelReduces`, threshold
   `92231275465^{-1/2} > 1/350000`). Fault-set check of a postselected preparation

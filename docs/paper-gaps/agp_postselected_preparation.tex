@@ -372,21 +372,68 @@ without hypotheses on the record rules, and \leanid{D5.levelReduces_selLevel_one
 from level $1$ to level $0$ of the level-$k$ model with these rules, at rate
 $92231275465\,q^3$.
 
-\emph{Still open.} (c) the reductions of the level-$k$ model from level $k+1$ to level
-$k\ge1$ (the acceptance of a level-$j$ attempt read through $k-j$ levels is the acceptance of its
-simulated fault, above, so a model of the attempt circuit of its own is not needed for it); and
-(d) the unconditional $[[17,1,5]]$ tower. A plan for (c): the bad set is the truncation, on the
-locations of the level-$k$ model (all attempt copies), of the projected fault path, with the
-extended rectangle of a copy $(L,a)$ consisting of the copies of the locations of the extended
-rectangle of $L$ whose attempt indices agree with $a$ at every level where they lie below the same
-site; for the profile of used attempts, the locations whose used copy is bad form a bad set with
-the property of \leanid{Gadgets.CountGood}, and the simulating fault takes the whole-circuit
-simulation on the used copies and the standalone simulation on the others. The size of such an
-extended rectangle is not $(m+1)A$ but up to $(m+1)^{j}A$ when the locations of the rectangle lie
-below selected sites at $j$ distinct levels; a bound uniform in $k$ needs a structural property
-of the gadgets (every error correction acting on every data qubit of its block, so that the
-locations of one rectangle descend from at most one selected site below the top level). None of
-this is formalized.
+\emph{The compatible-copy truncation and the step from the simulation (done).}
+\path{FTQCLean/FT/Tower/Post/SelLevelBad.lean} defines the extended rectangle of a copy $(y,a)$ of
+the level-$k$ model inside the level-$(k+1)$ model (\leanid{Gadgets.copyExRec}): the copies
+$(w,b)$ with $w$ in the extended rectangle of $y$ whose attempt indices agree with $a$ at every
+level where the two locations lie below the same selected site (\leanid{Gadgets.Compat}). The bad
+set is the truncation of the fault path along these rectangles in the order of the circuit
+(\leanid{Gadgets.selBad}); it is a function of the fault path only, empty on the empty path
+(\leanid{Gadgets.selBad_empty}), and every bad copy has $t+1$ faults of its rectangle, disjoint
+from those of the other bad copies (\leanid{Gadgets.exists_disjoint_witness_selBad}). Each such
+rectangle has at most $(m+1)^{k+1}A$ locations, $A$ the bound of \leanid{Gadgets.exRecBound}
+(\leanid{Gadgets.card_copyExRec_le}). \path{FTQCLean/FT/Tower/Post/SelLevelStep.lean} assembles
+the level reduction from the simulation of the bad copies (\leanid{Gadgets.SimBad},
+\leanid{Gadgets.selReduction}): if every realization of the level-$(k+1)$ model under a fault path
+$\Phi$ is matched, in outcome, by a realization of the level-$k$ model under the bad set of
+$\Phi$, then (\leanid{Gadgets.levelReduces_selLevel_succ_of_sim})
+\[
+  \mathrm{LevelReduces}\bigl(\mathrm{sel}_{k+1},\ \mathrm{sel}_k,\ q,\
+  \tbinom{(m+1)^{k+1}A}{t+1}\,q^{t+1}\bigr).
+\]
+The constant depends on $k$; it is the honest bound without a structural property of the gadgets.
+
+\emph{Still open.} Two lemmas, stated here in Lean form.
+
+(L2) The simulation, the remaining step of the reduction $\mathrm{sel}_{k+1}\to\mathrm{sel}_k$:
+\begin{verbatim}
+theorem simBad_selLevel (htm : t <= m) (hC : X.frag.WellFormed)
+    (hprep : ...) (hanc : ...) (hfirst : ...) (hec : ...) :
+    G.SimBad m (Gam.selRules accRec ecAccRec) t k X
+\end{verbatim}
+with the hypotheses of \leanid{Gadgets.exists_siteAcc_succ_iff} and the fault-tolerance
+certificate $\Gamma$. Its proof decomposes as: (b) for the profile of used attempts, the locations
+of the level-$k$ circuit whose used copy is bad form a bad set with the property of
+\leanid{Gadgets.CountGood} (this needs that the extended rectangle of a used copy, restricted to
+used copies, is the extended rectangle of its location in the circuit of used attempts, which is
+the compatibility condition), so \leanid{Gadgets.hframe_of_isFTPostE_bad} gives the whole-circuit
+simulation of the used copies; (c) the simulating fault takes this simulation on the used copies
+and the standalone simulation of \leanid{Gadgets.exists_siteAcc_succ_iff} on the others, and the
+selection of the level-$k$ model under it agrees with the selection of the level-$(k+1)$ model
+(by \leanid{Gadgets.exists_siteAcc_succ_iff} at each selected site, outermost first).
+
+(L1) The uniform size bound, under the structural hypothesis that every gadget acts on every data
+qubit of its blocks (a property of the gadget family, checked finitely for $[[17,1,5]]$; this is
+part of the scope restriction of this note, not an assumption on the noise):
+\begin{verbatim}
+theorem card_copyExRec_le_sq
+    (hcover : forall (k : Kind) (j : Fin k.arity) (b : G.B),
+      exists g, Sum.inl (j, b) in ((G.gate k).op g).support)
+    (hcoverE : forall b, exists e, Sum.inl b in (G.ec.op e).support)
+    (k : Nat) (X : Circ Out) (y : G.SLoc R m k X) :
+    #(G.copyExRec m R k X y) <= (m + 1) ^ 2 * G.exRecBound
+\end{verbatim}
+The argument: two locations of one extended rectangle lie below the same selected site at every
+level above the lowest level at which they lie below different sites, by the cover property and
+the time order of the gadgets, and a copy not below the used attempt of a site contains no
+location below a selected site of the used one (a fresh-block property of the ancilla
+preparations); so at most one level contributes a factor $m+1$ beyond the level of the copy
+itself. With (L1) the rate becomes $\binom{(m+1)^2A}{t+1}q^{t+1}$, uniform in $k$; for
+$[[17,1,5]]$ with $m=2$ this is $\binom{24633}{3}q^3$, $24633=9\cdot2737$. Neither (L1) nor (L2)
+is formalized, and the unconditional $[[17,1,5]]$ tower (d) remains open; without (L1) a
+threshold follows from the level-dependent constant only through a rate recursion with
+$k$-dependent coefficients, which is formalized for $t=1$ only
+(\path{FTQCLean/FT/Threshold/LevelDependent.lean}).
 For $[[17,1,5]]$, \path{FTQCLean/FT/Tower/D5/Tower.lean} proves the rate recursion of a tower
 whose levels reduce at the one-level rate $92231275465\,q^3$: the threshold
 $q_0=92231275465^{-1/2}>1/350000$ (\leanid{D5.one_div_lt_thresholdRate}), the accuracy

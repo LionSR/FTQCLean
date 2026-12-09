@@ -255,9 +255,11 @@ import FTQCLean.Codes.Relations.Gottesman833
 import FTQCLean.Codes.Relations.GroupAlgebra
 import FTQCLean.Codes.Relations.Hamming
 import FTQCLean.Codes.Relations.Hypercube
+import FTQCLean.Codes.Relations.Iceberg
 import FTQCLean.Codes.Relations.Perfect
 import FTQCLean.Codes.Relations.Presentations
 import FTQCLean.Codes.Relations.QubitQudit
+import FTQCLean.Codes.Relations.Simplex
 import FTQCLean.Codes.Relations.ToricComplex
 import FTQCLean.Codes.Relations.TriorthogonalQRM15
 import FTQCLean.Codes.Zoo.ClassicalSmall
@@ -487,6 +489,8 @@ import FTQCLean.FT.ConcatenatedBellDistillation
 import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.ConstantOverheadCircuit
 import FTQCLean.FT.ConstantOverheadConditions
+import FTQCLean.FT.ConstantOverheadGate
+import FTQCLean.FT.ConstantOverheadGateChain
 import FTQCLean.FT.ConstantOverheadMemory
 import FTQCLean.FT.ConstantOverheadMemoryHandoff
 import FTQCLean.FT.ConstantOverheadMemoryStages
@@ -1024,7 +1028,9 @@ import FTQCLean.FT.Tower.Post.Prep
 import FTQCLean.FT.Tower.Post.RecordMarginal
 import FTQCLean.FT.Tower.Post.SelLevel
 import FTQCLean.FT.Tower.Post.SelLevelAcc
+import FTQCLean.FT.Tower.Post.SelLevelBad
 import FTQCLean.FT.Tower.Post.SelLevelSite
+import FTQCLean.FT.Tower.Post.SelLevelStep
 import FTQCLean.FT.Tower.Post.SelTower
 import FTQCLean.FT.Tower.Post.Select
 import FTQCLean.FT.Tower.Post.SelectEC
