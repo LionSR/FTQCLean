@@ -497,7 +497,7 @@ theorem emb_single_inr (g : G) : F.emb (Pi.single (.inr g) 1) = F.extra (Pi.sing
   simp [emb, h0]
 
 theorem fX_single (ν : C.xSector.Mech) :
-    C.fX (Pi.single ν 1 : C.PMech → F2) = Pi.single ν 1 := by
+    C.fX (Pi.single (.inl ν) 1 : C.PMech → F2) = Pi.single ν 1 := by
   funext ν'; by_cases h : ν' = ν <;> simp [fX, h]
 
 theorem fZ_single_inl (ν : C.xSector.Mech) : C.fZ (Pi.single (.inl ν) 1 : C.PMech → F2) = 0 := by
@@ -616,11 +616,14 @@ theorem hammingNorm_row_le (hrowX : C.HX.RowWeightLe r) (hrowZ : C.HZ.RowWeightL
         obtain ⟨b, hb, rfl⟩ := F.fX_extra_single_ne_zero (right_ne_zero_of_mul hν)
         rcases C.xSector.H_ne_zero_cases d _ (left_ne_zero_of_mul hν) with
           ⟨q', hq, he⟩ | ⟨s, -, he⟩ | ⟨s, c', -, -, he⟩
-        · simp only [Sum.inl.injEq, Prod.mk.injEq] at he
-          obtain ⟨h1, h2, h3⟩ := he
+        · have he' := Sum.inl_injective he
+          have h1 : ((F.slot g : Fin (C.T + 2)) : ℕ) = (d.1 : ℕ) :=
+            congrArg (fun x => (x.1 : ℕ)) he'
+          have h2 : b = d.2.1 := congrArg (fun x => x.2.1) he'
+          have h3 : F.qubit g = q' := congrArg (fun x => x.2.2) he'
           refine mem_biUnion.2 ⟨q', by simpa using hq, ?_⟩
           simp only [mem_filter, mem_univ, true_and]
-          exact ⟨congrArg Fin.val h1, h3, h2 ▸ hb⟩
+          exact ⟨h1, h3, h2 ▸ hb⟩
         · exact absurd he (by simp)
         · exact absurd he (by simp)
       refine (card_le_card hsub).trans (card_biUnion_le.trans ?_)
@@ -642,11 +645,14 @@ theorem hammingNorm_row_le (hrowX : C.HX.RowWeightLe r) (hrowZ : C.HZ.RowWeightL
         obtain ⟨b, hb, rfl⟩ := F.fZ_extra_single_ne_zero (right_ne_zero_of_mul hν)
         rcases C.zSector.H_ne_zero_cases d _ (left_ne_zero_of_mul hν) with
           ⟨q', hq, he⟩ | ⟨s, -, he⟩ | ⟨s, c', -, -, he⟩
-        · simp only [Sum.inl.injEq, Prod.mk.injEq] at he
-          obtain ⟨h1, h2, h3⟩ := he
+        · have he' := Sum.inl_injective he
+          have h1 : ((F.slot g : Fin (C.T + 2)) : ℕ) = (d.1 : ℕ) :=
+            congrArg (fun x => (x.1 : ℕ)) he'
+          have h2 : b = d.2.1 := congrArg (fun x => x.2.1) he'
+          have h3 : F.qubit g = q' := congrArg (fun x => x.2.2) he'
           refine mem_biUnion.2 ⟨q', by simpa using hq, ?_⟩
           simp only [mem_filter, mem_univ, true_and]
-          exact ⟨congrArg Fin.val h1, h3, h2 ▸ hb⟩
+          exact ⟨h1, h3, h2 ▸ hb⟩
         · exact absurd he (by simp)
         · exact absurd he (by simp)
       refine (card_le_card hsub).trans (card_biUnion_le.trans ?_)
@@ -679,13 +685,15 @@ theorem hammingNorm_col_le (hcolX : C.HX.ColWeightLe c) (hcolZ : C.HZ.ColWeightL
   · rw [emb_single_inr, hammingNorm_sumElim]
     refine le_trans ?_ (le_max_right _ _)
     have hX := hammingNorm_comp_extra_le C.xSector hcolZ (C.fX (F.extra (Pi.single g 1)))
-      ((univ.filter fun b => F.xPat g b ≠ 0).image fun b => .inl (F.slot g, b, F.qubit g))
+      ((univ.filter fun b => F.xPat g b ≠ 0).image fun b =>
+        (Sum.inl (F.slot g, b, F.qubit g) : C.xSector.Mech))
       (card_image_le.trans (hwX g)) (fun ν hν => by
         obtain ⟨b, hb, rfl⟩ := F.fX_extra_single_ne_zero (F2.mem_support.1 hν)
         exact mem_image.2 ⟨b, by simpa using hb, rfl⟩)
       (fun ν hν => by obtain ⟨b, -, rfl⟩ := mem_image.1 hν; exact ⟨_, rfl⟩)
     have hZ := hammingNorm_comp_extra_le C.zSector hcolX (C.fZ (F.extra (Pi.single g 1)))
-      ((univ.filter fun b => F.zPat g b ≠ 0).image fun b => .inl (F.slot g, b, F.qubit g))
+      ((univ.filter fun b => F.zPat g b ≠ 0).image fun b =>
+        (Sum.inl (F.slot g, b, F.qubit g) : C.zSector.Mech))
       (card_image_le.trans (hwZ g)) (fun ν hν => by
         obtain ⟨b, hb, rfl⟩ := F.fZ_extra_single_ne_zero (F2.mem_support.1 hν)
         exact mem_image.2 ⟨b, by simpa using hb, rfl⟩)
@@ -748,13 +756,16 @@ theorem tvDist_born_le (hCSS : C.HX * C.HZᵀ = 0)
       (Fintype.card (C.PMech ⊕ G) : ℝ) / (4 * Real.exp 1 * ((max (max c 3) (2 * w * c) : ℕ) : ℝ) *
           ((r + 2 + r * K : ℕ) : ℝ)) *
         (p / zhouThreshold (max (max c 3) (2 * w * c)) (r + 2 + r * K)) ^ ((d : ℝ) / 2) := by
+  have hle : (r + 2 + r * K) * max (max c 3) (2 * w * c) ≤
+      48 * max (max c 3) (2 * w * c) * (r + 2 + r * K) := by
+    rw [mul_comm (r + 2 + r * K), mul_assoc]
+    exact Nat.le_mul_of_pos_left _ (by norm_num : 0 < 48)
   have h := L.tvDist_born_le_zhou (F.detPE π) (F.detOKE π hCSS) (F.outPE π) (t := 1)
     (c := max (max c 3) (2 * w * c)) (r := r + 2 + r * K)
     (le_max_of_le_left (le_max_of_le_right (by norm_num))) (by omega) hd one_pos
     (F.dist_spread L (F.detOKE π hCSS) hdistX hindZ hdistZ hindX)
     (fun μ => (F.degree_le L (F.detOKE π hCSS) hrowX hcolX hrowZ hcolZ hwX hwZ hKX hKZ μ).trans
-      (by rw [mul_comm (r + 2 + r * K), mul_assoc]
-          exact Nat.le_mul_of_pos_left _ (by norm_num)))
+      hle)
     hdec hw hp0 hp
   simpa using h
 

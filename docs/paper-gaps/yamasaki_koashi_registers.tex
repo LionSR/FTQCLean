@@ -87,7 +87,20 @@ $\prod_{l \ge 1} K_{l+2}/N_{l+2} > 0$.
   $Q_r$ is constructed: the code-specific checks, the tableau certificate of the
   fault-free fragments on the $K_r$ logical qubits, and the bounds on the
   sizes of the preparation and error-correction fragments are hypotheses of the
-  Hamming tower.
+  Hamming tower. What exists towards an instance: for $Q_4$ on $15$ qubits, the
+  code, a logical basis of weight $1 \pmod 4$, the register encoder (an isometry,
+  with its stabilizer cosets cut out by the Hamming checks and the logical
+  parities, from a dual basis of the code), and the decoders of the seven
+  logical qubits through the shared Hamming syndrome with all their decoder
+  checks; for every $r$, the instruction lists of the verified preparations of
+  $|\bar 0\rangle^{\otimes K_r}$, $|\bar +\rangle^{\otimes K_r}$ (three encoded
+  blocks, at most $(3r+7)(2^r-1) \le 10 \cdot 4^r$ instructions) and of Steane
+  error correction with verified ancillas (at most $(6r+18)(2^r-1) \le 24 \cdot
+  4^r$ instructions). Their single-fault behaviour is checked only for $r = 4$,
+  by frame simulation in a script outside the formal development; it is not
+  proved, for $r = 4$ or uniformly in $r$, and the fragments are not assembled
+  into the gadget data, so the size bounds do not yet discharge the size
+  hypothesis of the Hamming tower.
 \item \emph{The phase gate on all lanes.} The transversal $S^m$ applied to a
   code word $\bar x = \sum_a x_a L_a$ (plus a stabilizer) gives the phase
   $i^{m\,\mathrm{wt}}$ with $\mathrm{wt} \equiv \sum_a x_a \mathrm{wt}(L_a)
@@ -97,8 +110,10 @@ $\prod_{l \ge 1} K_{l+2}/N_{l+2} > 0$.
   $C_r$, the common residue is forced ($1$ for $r$ even, $3$ for $r$ odd, when it
   exists). The orthonormal basis of $C_r / C_r^\perp$ in the library is
   chosen by existence only and need not have this property. For $r = 4$ a
-  computer search (not formalized) found an orthonormal basis of seven words of
-  weight $\equiv 1 \pmod 4$; the general case is open. This condition lives
+  computer search found an orthonormal basis of seven words of
+  weight $\equiv 1 \pmod 4$ (the masks $428, 689, 794, 2198, 2339, 2573, 3008$);
+  that it is orthonormal, in the normalizer, independent of the stabilizers and
+  of weights $\equiv 1 \pmod 4$ is checked formally; the general case is open. This condition lives
   inside the tableau certificate of the fault-free fragments, which is a
   hypothesis. Gates on single logical qubits of a block (gate teleportation in
   the source) are not expressible.
@@ -153,7 +168,10 @@ The declarations concerned are
 \leanid{CSS.exRecBound_le},
 \leanid{CSS.exRecBound_le_mul_two_pow},
 \leanid{Hamming.exRecBound_le_of_css},
-\leanid{Hamming.exists_level_of_css}.
+\leanid{Hamming.exists_level_of_css},
+\leanid{Hamming.Q15.hammingNorm_lvec},
+\leanid{Hamming.Gadgets.length_prepZero_le_four_pow},
+\leanid{Hamming.Gadgets.length_ecList_le_four_pow}.
 
 The precise statement that would remove restriction~1 is the following. Run the
 fragment of a register circuit on the qubits $Q \times \kappa$, lane after lane,

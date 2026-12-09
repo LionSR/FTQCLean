@@ -307,6 +307,21 @@ arXiv:2207.08826v3, eq. `k_Q_l`). It adds to the core and changes nothing in it.
   certificate `RTableauCert0` (`CSS.rcertificate`, `CSS.exists_level_reg`). The exRec bound
   `CSS.exRecBound_le` (`≤ |B| max(m,1) + |prep0| + |prep+| + 4 |EC|`) and
   `CSS.exRecBound_le_mul_two_pow` (`≤ (s + 1 + 6 c) 2^{b r}`).
+- `Register/REncoder.lean`: the encoder of a CSS code with logical vectors `L a`,
+  `|x̄⟩ ↦ |C_X|^{-1/2} ∑_{c ∈ C_X} |c + ∑_a x_a L_a⟩` (`CSS.rencV`, `CSS.renc` with a frame), an
+  isometry when no nonzero logical word is a stabilizer (`CSS.renc_isometry`); the coset
+  description by checks and logical parities from a dual basis (`CSS.renc_checks_of_dualBasis`).
+- `Hamming/Q15Code.lean`, `Hamming/Q15Decoders.lean`: `Q_4` on `Fin 15` (`Q15.code`, distance
+  `3`) with the logical masks `428, 689, 794, 2198, 2339, 2573, 3008` (orthonormal, in the
+  normalizer, weights `1 mod 4`: `Q15.hammingNorm_lvec`), its encoder (`Q15.add_lword_mem_iff`,
+  `Q15.renc_isometry`), and the decoders of the seven logical qubits read through the shared
+  Hamming syndrome (`Q15.ruleDec`, `Q15.dec_add_mem`, `Q15.dec_logical`, `Q15.dec_add_of_le_one`,
+  `Q15.distGE_code`): the code-specific decoder fields of `CSS.RChecks`.
+- `Hamming/Gadgets.lean`: instruction lists, for every `r`, of the verified preparations of
+  `|0̄⟩^{⊗K_r}`, `|+̄⟩^{⊗K_r}` and of Steane error correction of `Q_r`, with sizes
+  `≤ (3r + 7)(2^r − 1) ≤ 10 · 4^r` and `≤ (6r + 18)(2^r − 1) ≤ 24 · 4^r` and the qubits they use.
+  Their single-fault checks are not formalized (checked for `r = 4` by
+  `tools/hamming_design/design.py`).
 - `Hamming/TableauTower.lean`, `Hamming/CSSTower.lean`: the Hamming threshold from tableau
   certificates (`Hamming.exists_level_of_tableau`) and from register CSS gadgets with
   `a = 4 + 6 c` (`Hamming.exists_level_of_css`, `Hamming.exRecBound_le_of_css`). No instance
@@ -322,7 +337,9 @@ The scope is in `docs/paper-gaps/yamasaki_koashi_registers.tex`: product lane se
 lanes, the noiseless register law derived from per-gadget logical data (`RGadgets.IsLogical`),
 derived in turn from tableau certificates (`RGadgets.RTableauCert0`), and no gadget set of `Q_r`
 constructed (its code-specific checks, fault-free certificates and fragment sizes are hypotheses
-of `Hamming.exists_level_of_css`).
+of `Hamming.exists_level_of_css`; for `Q_4` the code facts and decoders are proved, and the
+instruction lists and their sizes exist for every `r`, but neither `CSS.RChecks` nor
+`RTableauCert0` is instantiated).
 
 ## Circuit types: one semantics, canonical middle layers
 
