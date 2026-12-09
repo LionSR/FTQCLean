@@ -387,7 +387,9 @@ theorem isDegenerate_code25 : code25.IsDegenerate := by
 /-! ### The 125-qubit code -/
 
 /-- The 125-qubit code: the 25-qubit code of Table 9.1 concatenated with the five-qubit code
-(Gottesman, Section 9.1.3, p. 145). -/
+(Gottesman, Section 9.1.3, p. 145).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/qubit_concatenated> -/
 def code125 : StabCode ((Fin 5 × Fin 5) × Fin 5) :=
   code25.concat cyclic transversalFrame
 

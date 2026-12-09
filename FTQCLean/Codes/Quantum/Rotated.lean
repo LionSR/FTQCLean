@@ -298,7 +298,9 @@ def rotatedBulkCode : CSSCode (Fin L × Fin L) :=
 
 variable (L) in
 /-- The rotated planar code: the checks of the faces of the grid together with the weight-two
-checks of the `2(L - 1)` boundary half faces (Trivedi, NAT3045 (2026), Part 2, §5.6). -/
+checks of the `2(L - 1)` boundary half faces (Trivedi, NAT3045 (2026), Part 2, §5.6).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/rotated_surface> -/
 def rotatedCode : CSSCode (Fin L × Fin L) :=
   CSSCode.ofCheck (faceCheck L (IsXFace L)) (faceCheck L (IsZFace L))
     (faceCheck_mul_faceCheck_transpose _ _ (fun _ h ↦ h) (fun _ h ↦ h))

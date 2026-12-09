@@ -266,7 +266,9 @@ variable (r : ℕ)
 
 /-- The simplex code: the dual of the binary Hamming code with `r` checks, spanned by the rows
 of the Hamming matrix (Steane, PRA 54, 4741 (1996); Yamasaki–Koashi, arXiv:2207.08826v3, the
-code `C_r^⊥`). -/
+code `C_r^⊥`).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/simplex> -/
 def simplex : LinearCode F2 (Qubit r) :=
   (binaryHammingCode (Fin r)).dual
 
@@ -320,7 +322,9 @@ theorem isWeaklySelfDual_simplex (hr : 3 ≤ r) : (simplex r).IsWeaklySelfDual :
 variable (r) in
 /-- The binary quantum Hamming code `Q_r = CSS(C_r^⊥, C_r^⊥)`, `r ≥ 3` (Steane, PRA 54, 4741
 (1996); Yamasaki–Koashi, arXiv:2207.08826v3, Section "Concatenated code constructed from a
-sequence of quantum Hamming codes"). -/
+sequence of quantum Hamming codes").
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/quantum_hamming_css> -/
 def css (hr : 3 ≤ r) : CSSCode (Qubit r) :=
   CSSCode.ofWeaklySelfDual (simplex r) (isWeaklySelfDual_simplex hr)
 
@@ -564,7 +568,9 @@ noncomputable def ykLevel (l : ℕ) : CSSCode.ConcatData :=
 
 /-- Yamasaki–Koashi's concatenated quantum Hamming code `Q^{(L)}`: the interleaved concatenation
 of `Q_{r_1}, …, Q_{r_L}` with `r_l = l + 2` (arXiv:2207.08826v3, Section "Concatenated code
-constructed from a sequence of quantum Hamming codes"). -/
+constructed from a sequence of quantum Hamming codes").
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/qubit_concatenated> -/
 noncomputable def ykCode (L : ℕ) : CSSCode.ConcatData :=
   CSSCode.ConcatData.iterate ykLevel L
 

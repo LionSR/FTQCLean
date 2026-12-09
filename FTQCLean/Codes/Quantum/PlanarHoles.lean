@@ -734,7 +734,9 @@ faces of `H` are removed together with their `(a_x + 1) a_y + a_x (a_y + 1)` edg
 `(a_x + 1)(a_y + 1)` faces around them, which leaves a smooth hole (Trivedi, NAT3045 (2026),
 Part 2, §5.3, Fig. 5). For `a_x = a_y = 0` no qubit and no vertex is removed and only the
 face `(a₀, b₀)` is,
-as in `planarHoleCode m n {(a₀, b₀)}`. -/
+as in `planarHoleCode m n {(a₀, b₀)}`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/surface> -/
 def planarRectHoleCode (H : RectHole m n) : CSSCode {q // ¬ H.IsQubit q} :=
   CSSCode.ofCheck
     ((hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ).submatrix

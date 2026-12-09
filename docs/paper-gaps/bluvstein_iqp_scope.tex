@@ -205,8 +205,20 @@ termwise at most the one without $g$
 (\leanid{IQP.Sparse.avgCollisionSparseWith_le},
 \texttt{FTQCLean/FT/IQPSparseDegreeD.lean}); the corrected depth bound
 transfers (\leanid{IQP.Sparse.eventually_two_pow_mul_avgCollisionSparseWith_le}).
-\emph{Scope restriction:} diagonal gates with phases other than $\pm1$ are not
-covered.
+For an arbitrary diagonal gate $\mathrm{diag}(\theta)$ with
+$|\theta(z)|\le1$ for all $z$ (every diagonal unitary, with any phases), the
+output amplitude is $2^{-n}\sum_z(-1)^{f(z)+x\cdot z}\theta(z)$ and the
+fourth-moment expansion gives the average second moment as
+$2^{-3n}\sum_Z[\sum_iZ_i=0]\,\theta(Z_0)\overline{\theta(Z_1)}
+\theta(Z_2)\overline{\theta(Z_3)}\,(\mathrm{good}(Z)/\binom n2)^\ell$, whose
+terms have modulus at most those without $\theta$; hence the second moment is
+at most that of the sparse ensemble
+(\leanid{IQP.Sparse.avgCollisionSparsePhase_le}), and
+$2^n\,\mathbb E\sum_xp(x)^2\le3+\varepsilon$ for
+$\ell\ge30\,n\log(12n/\varepsilon)$ and $n\ge N(\varepsilon)$, uniformly in
+$\theta$ (\leanid{IQP.Sparse.eventually_two_pow_mul_avgCollisionSparsePhase_le},
+\texttt{FTQCLean/FT/IQPSparseDiagonalPhase.lean}). For $\theta = 1$ the
+amplitudes are those of the ensemble without additional gates.
 
 Not formalized: the sharp constant of the depth threshold, $\Omega(2^n)$ at
 bounded depth, and the general statistical-mechanics model of~\cite{H24}.
@@ -229,9 +241,10 @@ bounded depth, and the general statistical-mechanics model of~\cite{H24}.
   depth $30\,n\log(12n/\varepsilon)$, necessity of depth of order $n\log n$,
   exponential divergence and failure of $\Omega(2^n)$ at linear depth, the
   refutation of the printed rate, and the corollary with additional diagonal
-  gates (Section~4; \texttt{FTQCLean/FT/IQPSparseDepth.lean},
+  gates of arbitrary phases (Section~4; \texttt{FTQCLean/FT/IQPSparseDepth.lean},
   \texttt{FTQCLean/FT/IQPSparseDivergence.lean},
-  \texttt{FTQCLean/FT/IQPSparseDegreeD.lean}).
+  \texttt{FTQCLean/FT/IQPSparseDegreeD.lean},
+  \texttt{FTQCLean/FT/IQPSparseDiagonalPhase.lean}).
 \end{itemize}
 
 \begin{thebibliography}{2}

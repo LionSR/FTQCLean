@@ -60,7 +60,9 @@ theorem starCheck_mul_faceCheck_transpose : starCheck * faceCheckᵀ = 0 := by
   decide
 
 /-- The surface code of the cellulation (Breuckmann–Eberhardt, arXiv:2103.06309v2, §2.2.3,
-L290–295): `X`-checks at the vertices, `Z`-checks at the faces. -/
+L290–295): `X`-checks at the vertices, `Z`-checks at the faces.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/real_projective_plane> -/
 def code : CSSCode (Fin 3 × Fin 3) :=
   CSSCode.ofCheck starCheck faceCheck starCheck_mul_faceCheck_transpose
 

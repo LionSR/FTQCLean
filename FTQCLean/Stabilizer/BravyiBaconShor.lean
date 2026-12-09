@@ -296,7 +296,9 @@ def gaugeZ (A : Matrix ι κ F2) : LinearCode F2 (Qubit A) :=
 
 /-- **The Bravyi–Bacon–Shor code** of a binary matrix `A` (Breuckmann–Eberhardt,
 arXiv:2103.06309v2, §5.2, L652–654; Bravyi, arXiv:1008.1029): the CSS subsystem code with gauge
-codes `gaugeX A` and `gaugeZ A`. -/
+codes `gaugeX A` and `gaugeZ A`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/bravyi_bacon_shor> -/
 noncomputable def code (A : Matrix ι κ F2) : SubsystemCode (Qubit A) :=
   SubsystemCode.ofCSS (gaugeX A) (gaugeZ A)
 

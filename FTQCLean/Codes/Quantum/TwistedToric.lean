@@ -67,7 +67,9 @@ def matB : Fin 2 → Fin 2 → (Z3 → F2) := ![![one, xElt], ![one, one]]
 abbrev Qubit : Type := (Unit × Fin 2 × Z3) ⊕ (Unit × Fin 2 × Z3)
 
 /-- **The twisted toric code** (Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.4, L578–580,
-Fig. 6): the lifted product over `𝔽₂[ℤ₃]` of `(1 + x)` and `[[1, x], [1, 1]]`. -/
+Fig. 6): the lifted product over `𝔽₂[ℤ₃]` of `(1 + x)` and `[[1, x], [1, 1]]`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/lifted_product> -/
 def code : CSSCode Qubit := CSSCode.groupLiftedProduct matA matB
 
 /-- The `X`-check matrix. -/

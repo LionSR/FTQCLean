@@ -88,7 +88,9 @@ private theorem openRepCheck_ofCheck_ne_bot (m : ℕ) :
 
 /-- The planar code on `L_x × L_y` vertices with `L_x = m + 1` and `L_y = n`, smooth top and
 bottom boundaries and rough left and right boundaries (Trivedi, NAT3045 (2026), Part 2, §5.1,
-Example 2). Vertices are `Fin (m + 1) × Fin n`, faces are `Fin m × Fin (n + 1)`. -/
+Example 2). Vertices are `Fin (m + 1) × Fin n`, faces are `Fin m × Fin (n + 1)`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/surface> -/
 def planarCode (m n : ℕ) : CSSCode ((Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1))) :=
   CSSCode.hgp (openRepCheck m)ᵀ (openRepCheck n)ᵀ
 

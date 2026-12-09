@@ -301,13 +301,37 @@ and measurement flips (\leanid{CircuitNoise.depolarizing},
 \leanid{CircuitNoise.measFlip}); the set of faulty locations is local
 stochastic with rate $p$ per location
 (\leanid{CircuitNoise.isLocalStochastic_circuitDepolarizing}; module
-\texttt{FTQCLean/FT/CircuitDepolarizingNoise.lean}). Scope restriction:
+\texttt{FTQCLean/FT/CircuitDepolarizingNoise.lean}).
+
 Theorem \texttt{thm:circuit-is-local-stochastic} (Theorem 5.4 of Pattison
-et al., cited), that after the depth-$\Delta$ syndrome extraction circuit this
-is local stochastic syndrome-data noise at rate
-$\Delta 2^{\Delta+1}p^{1/(2\Delta+2)}$, is not formalized: it needs the
-propagation of faults through the extraction circuit to data and syndrome
-supports, which the library does not model for this circuit.
+et al., cited) states that after the depth-$\Delta$ syndrome extraction
+circuit this is local stochastic syndrome-data noise at rate
+$\Delta 2^{\Delta+1}p^{1/(2\Delta+2)}$. The propagation is formalized with a
+different rate (module
+\texttt{FTQCLean/FT/SyndromeExtractionNoisePropagation.lean}).
+\begin{itemize}
+\item Abstract propagation
+  (\leanid{CircuitNoise.IsLocalStochastic.propagate}): if the fault supports
+  are local stochastic at rate $p\le1$, every output position of a fault set
+  lies in the light cone of one of its faults, every light cone has at most
+  $K$ positions, and every position lies in at most $M$ light cones, then the
+  output supports are local stochastic at rate $Mp^{1/K}$.
+\item Layered circuits (\leanid{CircuitNoise.Layered.isLocalStochastic_output}):
+  $\Delta$ time steps, each a qubit involution $\pi_t$ (the wiring of the
+  two-qubit gates) and an additive local error map; a fault at time
+  $\tau\le\Delta$ on at most two wires; at most $c$ fault locations per time
+  step and qubit. Then the supports of the final errors are local stochastic at
+  rate $c(\Delta+1)2^\Delta\,p^{1/2^{\Delta+1}}$. With circuit-level
+  depolarizing noise:
+  \leanid{CircuitNoise.Layered.isLocalStochastic_output_depolarizing}.
+\end{itemize}
+\textbf{Local fix (the rate).} In a general depth-$\Delta$ circuit of
+two-qubit gates the light cone of a fault doubles at each step, so $K$ is of
+order $2^{\Delta+1}$. The printed exponent $1/(2\Delta+2)$ corresponds to
+light cones of at most $2\Delta+2$ positions, which is what the specific
+extraction schedule is expected to give. That linear bound for the HGP
+extraction circuit is not proved; given it, the printed exponent follows from \leanid{CircuitNoise.IsLocalStochastic.propagate}
+with $K = 2\Delta+2$.
 
 \section{Not formalized}
 \begin{itemize}

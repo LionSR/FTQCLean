@@ -257,7 +257,9 @@ theorem starCheck_mul_plaquetteCheck_transpose [NeZero L] (hL : 2 ≤ L) :
 
 variable (L) in
 /-- The toric code on the `L × L` torus: the CSS code with the star checks as `X`-checks and the
-plaquette checks as `Z`-checks (Trivedi, NAT3045 (2026), Part 2, Definition 4.2). -/
+plaquette checks as `Z`-checks (Trivedi, NAT3045 (2026), Part 2, Definition 4.2).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/toric> -/
 def toricLatticeCode [NeZero L] (hL : 2 ≤ L) : CSSCode (Edge L) :=
   CSSCode.ofCheck (starCheck L) (plaquetteCheck L) (starCheck_mul_plaquetteCheck_transpose hL)
 

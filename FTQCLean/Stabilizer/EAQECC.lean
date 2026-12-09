@@ -738,7 +738,9 @@ end Pauli
 
 /-- An entanglement-assisted quantum error-correcting code (EAQECC) on Alice's qubits `ι`,
 specified by an arbitrary binary symplectic subspace `V ≤ Symp ι F2` (not assumed isotropic)
-representing Alice's check generators (Gottesman, Section 9.4; Brun–Devetak–Hsieh 2006). -/
+representing Alice's check generators (Gottesman, Section 9.4; Brun–Devetak–Hsieh 2006).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/eastab> -/
 @[ext]
 structure EAQECC (ι : Type*) [Fintype ι] where
   /-- The binary symplectic subspace of Alice's Pauli check generators. -/
@@ -1889,7 +1891,9 @@ theorem rank_H_mul_transpose_H : (H * Hᵀ).rank = 2 :=
   (Matrix.rank_eq_card_of_mul_eq_one H_mul_transpose_H_sq).trans (Fintype.card_fin 2)
 
 /-- The `[[3, 1, 3; 2]]` EA-CSS code built from two copies of the classical `[3, 1, 3]` repetition
-code (`V = span {XXI, IXX, ZZI, IZZ}`, `V^⊥ = span {XXX, ZZZ}`). -/
+code (`V = span {XXI, IXX, ZZI, IZZ}`, `V^⊥ = span {XXX, ZZZ}`).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/ea_3_1_3-2> -/
 def code : EAQECC (Fin 3) :=
   EAQECC.ofCSSCheck H H
 

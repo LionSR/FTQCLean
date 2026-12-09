@@ -39,7 +39,8 @@ them the printed stabilizer counts `32` and `28` cannot hold. The orbits used he
   `CSSCode.zDistance_balancedQRM64`, `CSSCode.distance_balancedQRM64`: parameters
   `[[64, 4, 8]]` with `d_X = d_Z = 8`.
 
-Phantomness of the balanced code (orbit-wise invariance under `GL(4, F₂)`) is not formalized.
+Phantomness of the balanced code (orbit-wise invariance under `GL(4, F₂)`) is
+`CSSCode.balancedQRM64_isPhantom` in `Codes/PhantomBalanced64Phantom.lean`.
 -/
 
 open Module Finset

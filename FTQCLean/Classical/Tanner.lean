@@ -111,7 +111,10 @@ theorem localView_apply (v : V) (x : G.edgeSet → K) (e : G.incidenceSet v) :
 
 /-- The Tanner code of the graph `G` with local code `B v` at the vertex `v`: the words on
 the edges of `G` whose letters at every vertex form a word of the local code (Trivedi,
-NAT7038 Recap, Definition 2.1; NAT3045 (2026), Part 2, Definition 6.8). -/
+NAT7038 Recap, Definition 2.1; NAT3045 (2026), Part 2, Definition 6.8).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/tanner>
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/expander> -/
 def tannerCode (B : ∀ v, LinearCode K (G.incidenceSet v)) : LinearCode K G.edgeSet :=
   ⨅ v, (B v).comap (localView G v)
 

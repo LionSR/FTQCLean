@@ -32,9 +32,11 @@ and `a, b, c ∈ 𝔽₂[G]` the matrices are the regular representations `circM
 lemma over `R = 𝔽₂[N]` with `N` the intersection subgroup, and proves it with "the canonical
 projection `Π : R^{l} → ker T_A`". Such a projection exists over a field; over `𝔽₂[N]` with
 `|N| > 1` the kernel of an `R`-matrix need not be a direct summand, so the printed argument does
-not apply as written. The library proves the lemma over any field (`ker_inf_sup_eq`), which is
-the case `N = 1`. The distance bound Thm. `thm::dist_lower_bnd`, the inequality `d_Z ≤ d_X` of
-Thm. `thm::dzdx`, and the soundness statements are not formalized. Documented in
+not apply as written, and the lemma is false over `𝔽₂[ℤ₂ × ℤ₂]`
+(`Tricycle.Counterexample.not_ker_inf_sup_eq`, `Stabilizer/TricycleDistributivity.lean`). The
+library proves the lemma over any field (`ker_inf_sup_eq`), which is the case `N = 1`. The
+distance bound Thm. `thm::dist_lower_bnd`, the inequality `d_Z ≤ d_X` of Thm. `thm::dzdx`, and
+the soundness statements are not formalized. Documented in
 `docs/paper-gaps/tricycle_codes_scope.tex`.
 -/
 
@@ -110,7 +112,9 @@ theorem meta_mul_hZ {A B C : Matrix ι ι F2} (hAB : A * B = B * A)
     simpa [metaBlock, zBlock, h] using F2.add_self (∑ x, B i x * A x k)
 
 /-- The tricycle CSS code of pairwise commuting binary matrices (arXiv:2508.10714,
-Def. *Tricycle codes*), on `3 n_G` qubits. -/
+Def. *Tricycle codes*), on `3 n_G` qubits.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/tricycle> -/
 def code (A B C : Matrix ι ι F2) (hAB : A * B = B * A) (hAC : A * C = C * A)
     (hBC : B * C = C * B) : CSSCode (Fin 3 × ι) :=
   CSSCode.ofCheck (hX A B C) (hZ A B C) (hX_mul_hZ_transpose hAB hAC hBC)

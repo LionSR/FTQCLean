@@ -227,7 +227,9 @@ theorem hermitianDual_ofGenerator [Finite κ] (hH : H.IsHammingMatrix) :
 
 /-- The quantum Hamming code of a Hamming matrix `H` over `GF4` with `r ≥ 2` rows: the stabilizer
 code of the Hermitian self-orthogonal code `C⊥` spanned by the rows of `H`
-(Trivedi, NAT3045 (2026), Part 2, Theorem 1.8, via Theorem 1.7). -/
+(Trivedi, NAT3045 (2026), Part 2, Theorem 1.8, via Theorem 1.7).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/quantum_perfect> -/
 noncomputable def quantumHamming (hH : H.IsHammingMatrix) (hκ : 2 ≤ Fintype.card κ) :
     StabCode ι :=
   StabCode.ofLinearGF4 (LinearCode.ofGenerator H) (hH.ofGenerator_le_hermitianDual hκ)

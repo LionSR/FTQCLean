@@ -157,7 +157,9 @@ namespace LinearCode
 **Local fix (span):** equation (2.6) prints `C₁ ⊗ C₂` as the set of the words `x₁ ⊗ x₂`, which
 is not closed under addition; the notes then call it a linear code, so the intended code is the
 span of that set, which is what is defined here (`productCode_eq_span`). Recorded in
-`docs/paper-gaps/trivedi_product_code_span.tex`. -/
+`docs/paper-gaps/trivedi_product_code_span.tex`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/tensor> -/
 def productCode (C₁ : LinearCode F2 ι) (C₂ : LinearCode F2 κ) : LinearCode F2 (ι × κ) :=
   Submodule.map₂ vecTensorBilin C₁ C₂
 

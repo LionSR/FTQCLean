@@ -94,7 +94,9 @@ open LinearMap (BilinForm)
 
 /-- A stabilizer subsystem code on the qubits `ι` (Gottesman, Section 9.3; Poulin 2005):
 a stabilizer `stab` contained in a gauge group `gauge ≤ stab.normalizer` that contains all Pauli
-phases and whose center is `⟨i⟩ stab`. -/
+phases and whose center is `⟨i⟩ stab`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/qubit_subsystem_stabilizer> -/
 structure SubsystemCode (ι : Type*) [Fintype ι] where
   /-- The stabilizer group `S` (abelian and not containing `-1`). -/
   stab : StabCode ι
@@ -1170,7 +1172,9 @@ def baconShorCSS (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n) : CSSCode (Fin m × F
 /-- The `m × n` **Bacon–Shor subsystem code** on `Fin m × Fin n` (`1 ≤ m`, `1 ≤ n`), encoding
 `k = 1` logical qubit with `r = (m - 1) + (n - 1)` stabilizer generators,
 `g = (m - 1) * (n - 1)` gauge qubits, weight-2 gauge checks, and exact dressed distance
-`min m n` (Gottesman, Section 9.3; Bacon 2006). -/
+`min m n` (Gottesman, Section 9.3; Bacon 2006).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/bacon_shor> -/
 def baconShor (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n) : SubsystemCode (Fin m × Fin n) where
   stab := (baconShorCSS m n hm hn).toStabCode
   gauge := Pauli.ofSympSubmodule (cssSympSubmodule (baconShorGX m n) (baconShorGZ m n))
@@ -2202,7 +2206,9 @@ theorem baconShor_stab_distance {m n : ℕ} (hm : 2 ≤ m) (hn : 2 ≤ n) :
 
 /-- The `[[9, 1, 3]]` Bacon–Shor subsystem code on a `3 × 3` grid, with `4` stabilizer
 generators, `4` gauge qubits, weight-2 gauge checks, dressed distance `3`, and underlying
-stabilizer distance `2`. -/
+stabilizer distance `2`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/bacon_shor_9> -/
 def baconShor33 : SubsystemCode (Fin 3 × Fin 3) :=
   baconShor 3 3 (by omega) (by omega)
 

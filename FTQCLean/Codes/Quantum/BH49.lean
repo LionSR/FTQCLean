@@ -128,7 +128,9 @@ theorem linearIndependent_row_of_mul_eq_one {ρ ι : Type*} [Finite ρ] [Fintype
   rfl
 
 /-- **The `[[49, 1, 5]]` triorthogonal matrix** of Bravyi–Haah (arXiv:1209.2426v1, Appendix
-`app49`). -/
+`app49`).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/stab_49_1_5> -/
 def bh49 : TriorthogonalMatrix (Fin 1) (Fin 13) (Fin 49) where
   G₁ := bh49G₁
   G₀ := bh49G₀

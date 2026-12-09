@@ -165,7 +165,9 @@ theorem checkX_mul_checkZ_transpose : checkX C H * (checkZ C H)ᵀ = 0 := by
 variable (C H) in
 /-- **The distance-balanced code** (Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.1, L510;
 Evra–Kaufman–Zémor, arXiv:2004.07935, Definition `def:product`; Hastings, arXiv:1611.03790):
-the CSS code at degree `1` of `C ⊗ A`, `A = (𝔽₂^r → 𝔽₂^m, Hᵀ)`. -/
+the CSS code at degree `1` of `C ⊗ A`, `A = (𝔽₂^r → 𝔽₂^m, Hᵀ)`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/distance_balanced> -/
 noncomputable def code : CSSCode (Qubit C R M) :=
   CSSCode.ofCheck (checkX C H) (checkZ C H) checkX_mul_checkZ_transpose
 

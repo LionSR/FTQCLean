@@ -349,7 +349,9 @@ def edgePerm : Perm (Fin 168) where
   right_inv := by intro d; revert d; decide +kernel
 
 /-- The `{7,3}` map of the Klein quartic (Breuckmann–Eberhardt, arXiv:2103.06309v2, Fig. 5): `24`
-heptagons, `84` edges, `56` vertices of degree `3`, genus `3`. -/
+heptagons, `84` edges, `56` vertices of degree `3`, genus `3`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/hurwitz_surface> -/
 def map : CombinatorialMap (Fin 168) :=
   ofFaceEdge facePerm edgePerm (by decide +kernel) (by decide +kernel)
 
@@ -466,7 +468,9 @@ def edgePerm : Perm (Fin 120) where
   right_inv := by intro d; revert d; decide +kernel
 
 /-- A `{5,4}` map with rotation group `S₅` (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1,
-L345): `24` pentagons, `60` edges, `30` vertices of degree `4`, genus `4`. -/
+L345): `24` pentagons, `60` edges, `30` vertices of degree `4`, genus `4`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/hyperbolic_surface> -/
 def map : CombinatorialMap (Fin 120) :=
   ofFaceEdge facePerm edgePerm (by decide +kernel) (by decide +kernel)
 

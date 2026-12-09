@@ -39,8 +39,9 @@ a qubit, so the identity is the constant function `0`. A measurement flip is a `
 stochasticity of the set of faulty gate and measurement locations. Theorem
 `thm:circuit-is-local-stochastic` of arXiv:2308.08648 (Theorem 5.4 of Pattison et al.), which
 converts this into local stochastic syndrome-data noise at rate `Δ 2^{Δ+1} p^{1/(2Δ+2)}` after
-propagation through the depth-`Δ` syndrome extraction circuit, is a cited result and is not
-formalized; see `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`.
+propagation through the depth-`Δ` syndrome extraction circuit, is a cited result; the propagation
+is proved, with the rate of a general depth-`Δ` circuit, in
+`FT/SyndromeExtractionNoisePropagation.lean`; see `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`.
 -/
 
 open Finset

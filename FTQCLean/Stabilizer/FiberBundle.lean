@@ -146,7 +146,9 @@ theorem d0_mul_d1 : d0 HB HF τ * d1 HB HF τ = 0 := by
 
 /-- **The fibre bundle complex** `B ⊗_φ F` (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.4,
 L1018–1029; Hastings–Haah–O'Donnell, arXiv:2009.03921), with the corrected boundary maps
-(**Local fix (E10)**, `docs/paper-gaps/breuckmann_eberhardt_errata.tex`). -/
+(**Local fix (E10)**, `docs/paper-gaps/breuckmann_eberhardt_errata.tex`).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/fiber_bundle> -/
 def complex : BasedComplex where
   Cell
     | 0 => B0 × F0

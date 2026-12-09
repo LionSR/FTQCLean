@@ -100,7 +100,9 @@ theorem incidence_mul : (Matrix.of fun v e => (N₁ v e : F2)) *
     (Matrix.of fun f e => (N₂ f e : F2))ᵀ = 0 := by
   decide
 
-/-- The code of the one-vertex cellulation of `ℝP²`. -/
+/-- The code of the one-vertex cellulation of `ℝP²`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/real_projective_plane> -/
 def code : CSSCode Unit := CSSCode.ofCheck _ _ incidence_mul
 
 /-- The cellulation has Euler characteristic `1 − 1 + 1 = 1`, that of `ℝP²`. -/
@@ -190,7 +192,9 @@ theorem incidence_mul : HX * HZᵀ = 0 := by
   decide
 
 /-- The hemi-cube code: qubits on the edges, `X`-checks at the vertices, `Z`-checks at the
-faces (Breuckmann–Eberhardt, arXiv:2103.06309v2, §2.2.3, L298–304, and §3.1.1, L343). -/
+faces (Breuckmann–Eberhardt, arXiv:2103.06309v2, §2.2.3, L298–304, and §3.1.1, L343).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/real_projective_plane> -/
 def code : CSSCode (Fin 6) := CSSCode.ofCheck HX HZ incidence_mul
 
 /-- The hemi-cube has Euler characteristic `4 − 6 + 3 = 1`, that of `ℝP²`. -/

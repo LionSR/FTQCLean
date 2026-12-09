@@ -47,9 +47,34 @@ the ring is local but not a field, and the kernel of an $R$-matrix need not
 be a direct summand (for example $\ker(1+g)$ on $R = \mathbb F_2[\mathbb Z_2]$
 is the ideal $(1+g)$, which has no complement), so the printed argument does
 not apply as written. The library proves the field case, which is the case
-$N = 1$. A random search over $\mathbb F_2[x]/(x^2)$ found no
-counterexample to the lemma itself, so the statement is probably true over
-$\mathbb F_2[N]$; it needs a different proof.
+$N = 1$.
+
+\section{False source statement: the lemma over $\mathbb F_2[N]$}
+The lemma itself is false over $\mathbb F_2[N]$. Take
+$N = \mathbb Z_2\times\mathbb Z_2 = \langle g,h\rangle$, $1\times 1$
+matrices (so $T_A, T_B, T_C$ are multiplications by $a,b,c$ on $R$), and
+\[ a = 1+h,\qquad b = 1+g,\qquad c = g+h. \]
+Then $a^2 = b^2 = 0$, $ab\neq 0$ and $c(a+b) = 0$, so $a\in\ker T_A$,
+$b\in\ker T_B$ and $a + b\in\ker T_C$; hence
+$a = b + (a+b)\in\ker T_A\cap(\ker T_B+\ker T_C)$. The linear functional
+$\varphi(u) = u_1 + u_g$ (sum of the coefficients at $1$ and $g$) vanishes on
+$\ker T_B = (1+g)$, and on $\ker T_A\cap\ker T_C$, which is spanned by
+$1+g+h+gh$; but $\varphi(a) = 1$. So $a$ is not in
+$(\ker T_A\cap\ker T_B)+(\ker T_A\cap\ker T_C)$. The library checks
+every step by decision over the sixteen elements of $R$
+(\leanid{Tricycle.Counterexample.not_ker_inf_sup_eq}, module
+\texttt{FTQCLean/Stabilizer/TricycleDistributivity.lean}).
+
+A random search over $\mathbb F_2[x]/(x^2)\cong\mathbb F_2[\mathbb Z_2]$
+found no counterexample, so the smallest failing intersection subgroup is
+$\mathbb Z_2\times\mathbb Z_2$.
+
+It is not settled whether Theorem \texttt{thm::dzdx} itself fails. The
+tricycle code of $G = \mathbb Z_2\times\mathbb Z_2$ with the elements
+above has $k = 3$, $d_X = 4$, $d_Z = 2$, so it satisfies $d_Z\le d_X$, and
+a computer search over random tricycle codes on abelian groups of order at
+most $8$ found no violation. The proof of the theorem as printed does not
+go through.
 
 \section{Not formalized}
 \begin{itemize}
@@ -61,9 +86,11 @@ $\mathbb F_2[N]$; it needs a different proof.
 \end{itemize}
 
 \section{Elimination}
-Prove the distributivity lemma over $\mathbb F_2[N]$, for instance by
-decomposing $\mathbb F_2[N]$-modules or by a flatness argument for the
-tensor factors, and then formalize Theorem \texttt{thm::dzdx}.
+The distributivity lemma cannot be proved over $\mathbb F_2[N]$ in general.
+Theorem \texttt{thm::dzdx} needs either a proof that avoids the lemma, a
+hypothesis on $N$ (for instance $|N|$ odd, where $\mathbb F_2[N]$ is
+semisimple and the field argument applies componentwise), or a
+counterexample.
 
 \begin{thebibliography}{1}
 \bibitem{M25}

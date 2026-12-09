@@ -48,8 +48,9 @@ layer one, in-block layer zero); the physical realization of an in-block layer i
 `docs/paper-gaps/phantom_codes_scope.tex`, Section 5.
 
 The general bound `4 (2^a - 1)` up to a permutation (the source's block LU decomposition of an
-arbitrary invertible block matrix after a permutation) is not formalized here; see
-`docs/paper-gaps/phantom_codes_scope.tex`.
+arbitrary invertible block matrix after a permutation) is
+`CSSCode.MultiBlock.exists_isLogicalPerm_mul_achievable` in `Codes/PhantomInterblockGeneral.lean`;
+see `docs/paper-gaps/phantom_codes_scope.tex`.
 -/
 
 open Matrix

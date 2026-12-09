@@ -158,9 +158,35 @@ qubit permutations is the single-block statement
 \leanid{CSSCode.LogicalBasis.PhantomIn.exists_inBlock} applied to each block; the
 library does not assemble the physical circuit on all blocks.
 
-The general part (depth $4(2^a-1)$ up to a permutation, via a block
-$LU$ decomposition after a permutation of the logical qubits at each level of the
-recursion) is not formalized.
+\section{Interblock depth for $2^a$ blocks: the general case}
+The general part is proved in the same matrix model (module
+\texttt{FTQCLean/Codes/PhantomInterblockGeneral.lean}). A logical permutation
+is a block matrix $P$ whose flattening to a $(\beta\times\lambda)$-square
+binary matrix is a permutation matrix (\leanid{CSSCode.MultiBlock.IsLogicalPerm});
+it may move logical qubits between blocks. For every invertible $X$ on $2^a$
+blocks there are a logical permutation $P$ and $Y$ with
+$\mathrm{Achievable}\ (4(2^a-1))\ Y$ and $X = PY$
+(\leanid{CSSCode.MultiBlock.exists_isLogicalPerm_mul_achievable}); flattened,
+$X$ is $Y$ with its rows permuted
+(\leanid{CSSCode.MultiBlock.exists_comp_submatrix_eq_comp_achievable}). The
+proof is the source's recursion. Split the $2^{a+1}$ blocks into two halves; a
+logical permutation $P_0$ makes the upper left block of $P_0X$ invertible
+(by row reduction of the flattened matrix); the block $LU$ decomposition
+\[ P_0X = \begin{pmatrix}1&0\\CA^{-1}&1\end{pmatrix}
+  \begin{pmatrix}A&0\\0&S\end{pmatrix}
+  \begin{pmatrix}1&A^{-1}B\\0&1\end{pmatrix},\qquad S = D - CA^{-1}B, \]
+writes it with two outer factors of depth $2\cdot 2^a$ each and a
+block-diagonal middle factor, to which the induction applies on each half;
+the residual permutations of the halves are moved to the left through the
+lower triangular factor, which stays lower triangular with identity diagonal
+after conjugation by a block-diagonal permutation
+(\leanid{CSSCode.MultiBlock.exists_isLogicalPerm_mul_achievable_sum}). The
+depths add to $2\cdot2^a + 4(2^a-1) + 2\cdot 2^a = 4(2^{a+1}-1)$. The scope
+restriction on the depth model above applies.
+
+Remark \texttt{remark:phantom\_css\_interblock\_cnot\_circuits}, which
+realizes the residual logical permutation by a further circuit of depth
+$8k+8$, is not formalized.
 
 \section{Local fix: the orbit lists of the balanced code}
 Definition \texttt{def:balanced\_64-4-8} splits the $20$ degree-$3$ monomials
@@ -185,7 +211,21 @@ counts, $k = 4$ and $d_X = d_Z = 8$ are proved
 $C_Z^\perp \subseteq \mathrm{RM}(3,6)$ and $C_X^\perp\subseteq
 \mathrm{RM}(2,6)^\perp = \mathrm{RM}(3,6)$, of minimum weight $8$; the one
 finite check (no monomial of $C_X$ pairs with $(1+x_4)(1+x_5)(1+x_6)$) is a
-kernel \texttt{decide}. Phantomness of the balanced code is not formalized.
+kernel \texttt{decide}.
+
+The balanced code is phantom (\leanid{CSSCode.balancedQRM64_isPhantom}, module
+\texttt{FTQCLean/Codes/PhantomBalanced64Phantom.lean}), with the logical basis
+of the code \leanid{CSSCode.phantomQRM64} of Theorem
+\texttt{thm:phantom\_qRM} for $a = 2$, $c = 4$ (the same $X$ and
+$Z$ logicals, \leanid{CSSCode.balancedBasis}). The key identity is
+$C_X = \mathrm{RM}(2,6) + R_3$, where $R_3$ is spanned by the monomials of
+degree at most $3$ not containing $x_1$
+(\leanid{CSSCode.balancedCX_eq_sup_avoid}); both summands, and the span of
+the $x_1x_2x_j$ modulo $\mathrm{RM}(2,6)$, are invariant under every
+invertible linear change of $x_3,\dots,x_6$, so every
+$M\in\mathrm{GL}(4,\mathbb F_2)$ is a permutation automorphism
+(\leanid{CSSCode.isPermAut_balancedQRM64}) with logical action $M$, as for
+that code.
 
 \section{Formalized}
 \begin{itemize}
@@ -218,6 +258,11 @@ kernel \texttt{decide}. Phantomness of the balanced code is not formalized.
 \item Interblock $\mathrm{CNOT}$ depth $2(2^a-1)$ for unidirectional circuits on
   $2^a$ blocks (Section~5). Module:
   \texttt{FTQCLean/Codes/PhantomInterblockMulti.lean}.
+\item Interblock $\mathrm{CNOT}$ depth $4(2^a-1)$ up to a logical permutation
+  for every circuit on $2^a$ blocks (Section~6). Module:
+  \texttt{FTQCLean/Codes/PhantomInterblockGeneral.lean}.
+\item Phantomness of the balanced $[[64,4,8]]$ code (Section~7). Module:
+  \texttt{FTQCLean/Codes/PhantomBalanced64Phantom.lean}.
 \item Theorem \texttt{thm:phantom\_qRM}. With $m = a + c$ and $\ell = a + 1$,
   the gauge-fixed code \leanid{CSSCode.phantomQRMCode} has
   $C_X = \mathrm{RM}(a, m)$ and $C_Z^\perp = \mathrm{RM}(a,m) +
@@ -253,13 +298,9 @@ kernel \texttt{decide}. Phantomness of the balanced code is not formalized.
 
 \section{Not formalized}
 \begin{itemize}
-\item Phantomness of the balanced $[[64,4,8]]$ code of Definition
-  \texttt{def:balanced\_64-4-8} (its parameters are formalized, Section~6).
-\item The general part of Theorem
-  \texttt{thm:phantom\_css\_interblock\_cnot\_circuits} for $2^a$ blocks (depth
-  $4(2^a-1)$ up to a residual permutation of the logical qubits) and Remark
-  \texttt{remark:phantom\_css\_interblock\_cnot\_circuits} (depth $8k+8$ of the
-  residual permutation); the unidirectional part is formalized (Section~5).
+\item Remark \texttt{remark:phantom\_css\_interblock\_cnot\_circuits} (depth
+  $8k+8$ of the residual permutation); both parts of the theorem are formalized
+  in the matrix depth model (Sections~5 and~6).
 \item The minimal gate set remark, and the enumeration and SAT results
   (numerical).
 \end{itemize}

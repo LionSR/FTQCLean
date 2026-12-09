@@ -64,7 +64,9 @@ def twist : FiberBundle.Twist fibreCheck (Fin 2) (Fin 2) where
 abbrev complex : BasedComplex := FiberBundle.complex baseCheck fibreCheck twist
 
 /-- **The twisted toric code as a fibre bundle code** (Breuckmann–Eberhardt,
-arXiv:2103.06309v2, §4.4, Fig. 6 caption). -/
+arXiv:2103.06309v2, §4.4, Fig. 6 caption).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/fiber_bundle> -/
 abbrev code : CSSCode ((Fin 2 × Fin 3) ⊕ (Fin 2 × Fin 3)) := complex.css 0
 
 /-- Negation on `ℤ₃`, read as a map to `Fin 3`. -/

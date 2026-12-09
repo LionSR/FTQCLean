@@ -468,13 +468,44 @@ the review does not distinguish.
 \paragraph{Scope restriction (BE-16, remaining).} The spectral bound is a hypothesis (the
 Ramanujan property $\lambda \le 2\sqrt{\Delta - 1}$ of the LPS graphs is quoted, not proved), as
 are the existence of good classical codes of the required lengths and the relations
-$|G| \asymp |H|^3$, $m \asymp |H|^2$. The exponents are formalized only when the quotient
-Tanner code has independent checks; whether this holds for the LPS family is not settled here.
-The source's subsystem construction for the general case, and its statement (given without
-proof) that distance balancing respects the splitting into logical and gauge qubits, are not
-formalized. Elimination: formalize the subsystem code of arXiv:2012.09271, \S
-\texttt{sec:subsystemofourthing}, with distance balancing for subsystem codes, and the LPS
-graphs.
+$|G| \asymp |H|^3$, $m \asymp |H|^2$. For the stabilizer code the exponents are formalized only
+when the quotient Tanner code has independent checks; whether this holds for the LPS family is
+not settled here. For the subsystem code of the source the hypothesis is replaced by $|H|$ odd,
+the source's own standing assumption ($\ell$ odd, \S\texttt{sec:subsystemofourthing}), see the
+next paragraph. Elimination: the LPS graphs.
+\paragraph{Formalized (the subsystem code, and balancing respects the splitting).} In
+\texttt{FTQCLean/Stabilizer/BalancedProductSubsystem.lean}: an abstract horizontal split of a CSS
+code (gauge spaces $V_X \le C_Z^\perp$, $V_Z \le C_X^\perp$ and horizontal qubits $P$ with $V_X$
+vanishing on $P$, and for every $Z$-logical candidate $z$ some $y$ supported on $P$ with
+$z + y \in C_Z + V_Z$) gives the subsystem code with gauge group $(C_X + V_X, C_Z + V_Z)$,
+whose $X$-stabilizers are exactly $C_X$; for the lifted product with $1 + s$, $s$ generating $G$
+and $|G|$ odd, the vertical classes (zero horizontal part) form such a split, a candidate lies in
+$C_Z + V_Z$ iff its orbit sums vanish, and the subsystem code encodes exactly
+$\dim\ker A(1)$ qubits. For the Breuckmann--Eberhardt code ($|H|$ odd) this gives
+$K = \dim\ker T(X/H)$, $(|J|-r)|G| \le K|H| \le (|J|+r)|G|$ and dressed distance at least
+$\min(\lceil\gamma|H|\rceil, \lceil\min(\alpha/2,\alpha\beta/4)|J||G|\rceil)$ with no hypothesis
+on the quotient checks (Corollary \texttt{cor:distanceboundssybsystemcode}).
+The statement that distance balancing respects the splitting (\texttt{sec\_explicit.tex}, line 6,
+given without proof) is proved in
+\texttt{FTQCLean/Stabilizer/BalancedProductSubsystemBalancing.lean} in the following precise form.
+If $S = (V_X, V_Z, P)$ is a horizontal split of the code of a complex $C$ at degree $1$ and $H_c$
+has full row rank, then on $(C_1 \times [m]) \sqcup (C_0 \times [r])$ the spaces
+$V_Z' = V_Z \otimes \mathbb F_2^m$ and $V_X' = (V_X \otimes \mathbb F_2^m) \cap (C_1 \otimes \ker
+H_c)$ (both zero on $C_0 \times [r]$) and $P'(c, a) = P(c)$, $P'$ true on $C_0 \times [r]$, form a
+horizontal split of the balanced code. The key identity: for a basis $g_i$ of $\ker H_c$ and a
+biorthogonal family $e_i$, every cycle $x$ satisfies $x + \sum_i \kappa_{g_i}(x) \otimes e_i \in
+C_Z'$, where $\kappa_g(x) = \sum_a g(a)\,x(\cdot, a)$ is a cycle of $C$ of weight at most $|x|$.
+Consequently the dressed $Z$-condition transfers unchanged, the balanced subsystem code encodes at
+least $K l$ qubits, and its dressed distance is at least $\min(d_X d_c, d_Z)$. For the
+Breuckmann--Eberhardt family with $|H|$ odd this gives
+$(|J|-r)|G|l \le K|H| \le (|J|+r)|G|l$, dressed distance at least
+$\min(\lceil\gamma|H|\rceil d_c, \lceil\min(\alpha/2,\alpha\beta/4)|J||G|\rceil)$, and the
+same polynomial inequalities $K^5 \gtrsim N^4$, $K^5 \lesssim N^4$, $D^5 \gtrsim N^3$ as above,
+without the hypothesis $\ker T(X/H)^{\mathsf T} = 0$.
+\paragraph{Scope restriction (BE-16, odd lift).} The subsystem statements assume $|H|$ odd; the
+source assumes $\ell$ odd throughout \S\texttt{sec:subsystemofourthing}. For $|H|$ even the
+constant lift of a quotient cycle has zero orbit sums and the split used here fails; the source
+does not treat that case.
 \paragraph{Lean.} \leanid{BalancedProductCodes.liftA_tannerLift_quot},
 \leanid{BalancedProductCodes.beCode}, \leanid{BalancedProductCodes.beCode_eq_balancedProduct},
 \leanid{BalancedProductCodes.card_qubits_beCode},
@@ -505,7 +536,19 @@ graphs.
 \leanid{BalancedProductCodes.le_zDistance_beBalanced},
 \leanid{BalancedProductCodes.parameters_beBalanced},
 \leanid{BalancedProductCodes.scaling_beBalanced}
-(\texttt{FTQCLean/Stabilizer/BalancedProductParameters.lean}).
+(\texttt{FTQCLean/Stabilizer/BalancedProductParameters.lean});
+\leanid{CSSCode.HorizontalSplit}, \leanid{CSSCode.HorizontalSplit.stabX_eq},
+\leanid{CSSCode.HorizontalSplit.dressedDistGE}, \leanid{BalancedProductCodes.liftedSplit},
+\leanid{BalancedProductCodes.numLogical_liftedSplit},
+\leanid{BalancedProductCodes.parameters_beSubsystem}
+(\texttt{FTQCLean/Stabilizer/BalancedProductSubsystem.lean});
+\leanid{DistanceBalancing.add_sum_tensorVec_mem}, \leanid{DistanceBalancing.balancedSplit},
+\leanid{DistanceBalancing.dressedZ_balancedSplit},
+\leanid{DistanceBalancing.numLogical_mul_finrank_le_balanced},
+\leanid{DistanceBalancing.dressedDistGE_balancedSplit},
+\leanid{BalancedProductCodes.parameters_beBalancedSubsystem},
+\leanid{BalancedProductCodes.scaling_beBalancedSubsystem}
+(\texttt{FTQCLean/Stabilizer/BalancedProductSubsystemBalancing.lean}).
 
 \section*{BE-18: Bravyi--Poulin--Terhal in $D$ dimensions (\S3.4, L452)}
 \paragraph{Printed.} $k d^{2/(D-1)} \le O(n)$ for stabilizer codes with local generators on a

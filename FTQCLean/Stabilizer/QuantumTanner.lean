@@ -202,7 +202,9 @@ theorem checkX_le_dual_checkZ : checkX CA CB ≤ (checkZ (G := G) CA CB).dual :=
 
 /-- The quantum Tanner code with qubits on the faces of the left–right Cayley complex of `G`,
 `A`, `B`, `X`-checks from `C_A ⊗ C_B` and `Z`-checks from `C_A^⊥ ⊗ C_B^⊥` (Trivedi, NAT7038
-(2026), *Quantum Tanner codes*, Section 1 and Theorem 1.1). -/
+(2026), *Quantum Tanner codes*, Section 1 and Theorem 1.1).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/quantum_tanner> -/
 def code : CSSCode (G × A × B) where
   C_X := checkX CA CB
   C_Z := checkZ CA CB

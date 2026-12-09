@@ -417,7 +417,9 @@ theorem tannerMatrix_mulVec_eq_zero_iff (inc : V → ι → E) (h : Matrix (Fin 
 code (arXiv:2012.04068v2, §IV; Breuckmann–Eberhardt, §4.3, L557–558, App. A.5, L1066–1067).
 
 **Local fix (E19):** the second factor is the incidence matrix `1 + s` of the cycle graph, not
-its adjacency matrix as printed at L558 (`docs/paper-gaps/breuckmann_eberhardt_errata.tex`). -/
+its adjacency matrix as printed at L558 (`docs/paper-gaps/breuckmann_eberhardt_errata.tex`).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/lifted_product> -/
 def pkCode (inc : V → ι → E) (σ : V → ι → G) (h : Matrix (Fin r) (ι) F2) (s : G) :
     CSSCode ((E × Unit × G) ⊕ ((V × Fin r) × Unit × G)) :=
   CSSCode.groupLiftedProduct (tannerLift inc σ h) (fun (_ : Unit) (_ : Unit) => onePlus s)

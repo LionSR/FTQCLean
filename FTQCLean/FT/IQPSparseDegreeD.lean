@@ -27,11 +27,12 @@ which is termwise at most the second moment without `g`.
 
 **Scope restriction (diagonal gates with phases `±1`):** the additional diagonal gates of the
 corollary are taken with phases `±1` (a phase polynomial over `𝔽₂`, which covers `Z`, `CZ`,
-`CCZ` and every degree-`D` IQP gate of the source); diagonal gates with other phases are not
-covered. **Local fix (rate of `cor:degree-d anticoncentration`):** the printed rate
-`p(n) 2^{-2ℓ/n}` is false already without additional gates
-(`IQP.Sparse.printed_rate_lt_excess`); the corrected depth bound of `FT/IQPSparseDepth.lean` is
-transferred instead. Documented in `docs/paper-gaps/bluvstein_iqp_scope.tex`.
+`CCZ` and every degree-`D` IQP gate of the source); diagonal gates with arbitrary phases are
+covered in `FT/IQPSparseDiagonalPhase.lean`. **Local fix (rate of
+`cor:degree-d anticoncentration`):** the printed rate `p(n) 2^{-2ℓ/n}` is false already without
+additional gates (`IQP.Sparse.printed_rate_lt_excess`); the corrected depth bound of
+`FT/IQPSparseDepth.lean` is transferred instead. Documented in
+`docs/paper-gaps/bluvstein_iqp_scope.tex`.
 -/
 
 open Finset
