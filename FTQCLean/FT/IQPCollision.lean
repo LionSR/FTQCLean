@@ -54,6 +54,13 @@ def sgn : AddChar F2 ℝ where
 
 theorem sgn_apply (u : F2) : sgn u = if u = 0 then 1 else -1 := rfl
 
+theorem sgn_sum {κ : Type*} (s : Finset κ) (g : κ → F2) :
+    sgn (∑ i ∈ s, g i) = ∏ i ∈ s, sgn (g i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih => rw [sum_insert ha, prod_insert ha, AddChar.map_add_eq_mul, ih]
+
 /-- **Character sum**: `∑_a (-1)^{a·w} = 2^{|ι|}` if `w = 0` and `0` otherwise. -/
 theorem sum_sgn_dotProduct {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ι → F2) :
     ∑ a : ι → F2, sgn (a ⬝ᵥ w) = if w = 0 then (2 : ℝ) ^ Fintype.card ι else 0 := by
@@ -250,7 +257,7 @@ theorem avgCollision_eq (n : ℕ) :
     rw [prob, amp, ← pow_mul, mul_pow, sum_pow', Fintype.piFinset_univ]
     congr 1
     refine Finset.sum_congr rfl fun Z _ => ?_
-    rw [← AddChar.map_sum_eq_prod, sum_phase, AddChar.map_add_eq_mul, AddChar.map_add_eq_mul]
+    rw [← sgn_sum, sum_phase, AddChar.map_add_eq_mul, AddChar.map_add_eq_mul]
   -- the character sum over `x`
   have hsx : ∀ (a : Fin n → F2) (b : Fin n × Fin n → F2),
       ∑ x : Fin n → F2, ∑ Z : Fin 4 → Fin n → F2, sgn (b ⬝ᵥ (∑ i, quad (Z i))) *
@@ -301,6 +308,5 @@ theorem avgCollision_eq (n : ℕ) :
   have ht : (0 : ℝ) < 2 ^ n := by positivity
   have hs : (0 : ℝ) < 2 ^ (n * n) := by positivity
   field_simp
-  ring
 
 end IQP

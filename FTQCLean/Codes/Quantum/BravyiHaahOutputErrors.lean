@@ -57,6 +57,15 @@ See `docs/paper-gaps/litinski_twenty_to_four_output_error.tex`.
 * `bravyiHaah_one_postSelected_expansion`, `bravyiHaah_two_postSelected_expansion`,
   `bravyiHaah_two_postSelected_output_expansion`: `7 p²`, `22 p²` and `13 p²` (per output)
   `+ O(p³)` after post-selection.
+* `CSSCode.abs_logicalZErrProb_sub_le_pow`, `CSSCode.abs_div_acceptProb_sub_le_pow`: the same
+  expansions to any order `d`, for a code of `Z`-distance at least `d`.
+* `bravyiHaah_card_logical`, `bravyiHaah_card_output`: for every `k = 2m ≥ 2`, the code has
+  `3k(k − 1)/2 + 4` undetected weight-two logical errors, and each output is flipped by `3k + 1`
+  of them (`Finset.two_mul_card_pairs` counts unordered pairs by ordered ones).
+* `bravyiHaah_logicalZErrProb_expansion`, `bravyiHaah_outputErrProb_expansion`,
+  `bravyiHaah_postSelected_expansion`, `bravyiHaah_postSelected_output_expansion`: the
+  corresponding `p²` expansions for every member of the family, before and after
+  post-selection.
 -/
 
 open Finset Matrix
@@ -610,3 +619,326 @@ theorem abs_div_acceptProb_sub_le_pow {E P N A n B p : ℝ} {d : ℕ} (hp0 : 0 �
     _ ≤ 2 * (A + N * (n + B)) * p ^ (d + 1) * P := by nlinarith
 
 end CSSCode
+
+/-! ### Counting unordered pairs -/
+
+/-- **Unordered pairs from ordered pairs.** For a symmetric irreflexive relation `R`, the
+two-element sets `{x, y}` with `R x y` are half as many as the ordered pairs. -/
+theorem Finset.two_mul_card_pairs {α : Type*} [Fintype α] [DecidableEq α] (R : α → α → Prop)
+    [DecidableRel R] (hsymm : ∀ x y, R x y → R y x) (hirr : ∀ x, ¬ R x x) :
+    2 * #((univ : Finset (Finset α)).filter fun Φ => ∃ x y, R x y ∧ Φ = {x, y}) =
+      #((univ : Finset (α × α)).filter fun p => R p.1 p.2) := by
+  set P := (univ : Finset (α × α)).filter fun p => R p.1 p.2
+  set S := (univ : Finset (Finset α)).filter fun Φ => ∃ x y, R x y ∧ Φ = {x, y}
+  have hmaps : ∀ p ∈ P, ({p.1, p.2} : Finset α) ∈ S := fun p hp => by
+    simp only [P, S, mem_filter, mem_univ, true_and] at hp ⊢
+    exact ⟨p.1, p.2, hp, rfl⟩
+  rw [card_eq_sum_card_fiberwise hmaps, mul_comm, ← smul_eq_mul, ← sum_const]
+  refine sum_congr rfl fun Φ hΦ => ?_
+  simp only [S, mem_filter, mem_univ, true_and] at hΦ
+  obtain ⟨x, y, hxy, rfl⟩ := hΦ
+  have hne : x ≠ y := fun h => hirr x (h ▸ hxy)
+  have hfib : P.filter (fun p => ({p.1, p.2} : Finset α) = {x, y}) = {(x, y), (y, x)} := by
+    ext ⟨a, b⟩
+    simp only [P, mem_filter, mem_univ, true_and, mem_insert, mem_singleton, Prod.mk.injEq]
+    constructor
+    · rintro ⟨hab, h⟩
+      have hab' : a ≠ b := fun h' => hirr a (h' ▸ hab)
+      have ha : a ∈ ({x, y} : Finset α) := h ▸ mem_insert_self _ _
+      have hb : b ∈ ({x, y} : Finset α) := h ▸ mem_insert_of_mem (mem_singleton_self _)
+      simp only [mem_insert, mem_singleton] at ha hb
+      rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> simp_all
+    · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+      · exact ⟨hxy, rfl⟩
+      · exact ⟨hsymm _ _ hxy, pair_comm _ _⟩
+  rw [hfib, card_pair (by simp [hne])]
+
+/-! ### The weight-two logical errors of the Bravyi–Haah family -/
+
+section BravyiHaahGeneral
+
+open TriorthogonalMatrix CSSCode
+
+/-- Two distinct qubits of `bravyiHaah m` with equal columns of `G₀`: the same position `t` of
+two different triples, or the core qubits `d` and `d + 4`. -/
+def bhPartner (m : ℕ) : BHQubit m → BHQubit m → Prop
+  | .inl p, .inl p' => p.2 = p'.2 ∧ p.1 ≠ p'.1
+  | .inr d, .inr d' => d.val % 4 = d'.val % 4 ∧ d ≠ d'
+  | _, _ => False
+
+instance (m : ℕ) : DecidableRel (bhPartner m) := fun x y => by
+  cases x <;> cases y <;> unfold bhPartner <;> infer_instance
+
+theorem bhPartner_symm (m : ℕ) (x y : BHQubit m) (h : bhPartner m x y) : bhPartner m y x := by
+  cases x <;> cases y <;> simp only [bhPartner] at h ⊢ <;> exact ⟨h.1.symm, Ne.symm h.2⟩
+
+theorem bhPartner_irrefl (m : ℕ) (x : BHQubit m) : ¬ bhPartner m x x := by
+  cases x <;> simp [bhPartner]
+
+theorem CSSCode.mulVec_faultVec_pair {κ ι : Type*} [Fintype ι] [DecidableEq ι] (M : Matrix κ ι F2)
+    {x y : ι} (hxy : x ≠ y) : M *ᵥ faultVec {x, y} = fun r => M r x + M r y := by
+  ext r
+  simp only [mulVec, dotProduct, faultVec, mul_ite, mul_one, mul_zero]
+  rw [sum_ite_mem, univ_inter, sum_pair hxy]
+
+private theorem bhG₀_inl_eq (m : ℕ) (r : Fin 3) (j : Fin (2 * m)) (t : Fin 3) :
+    bhG₀ m r (.inl (j, t)) = bhG₀ 1 r (.inl (0, t)) := by
+  fin_cases r <;> rfl
+
+private theorem bhG₀_inr_eq (m : ℕ) (r : Fin 3) (d : Fin 8) :
+    bhG₀ m r (.inr d) = bhG₀ 0 r (.inr d) := by
+  fin_cases r <;> rfl
+
+/-- Two distinct qubits have the same `G₀` column iff they are partners. -/
+theorem bhG₀_mulVec_pair_eq_zero_iff (m : ℕ) {x y : BHQubit m} (hxy : x ≠ y) :
+    bhG₀ m *ᵥ faultVec {x, y} = 0 ↔ bhPartner m x y := by
+  rw [mulVec_faultVec_pair _ hxy, funext_iff]
+  simp only [Pi.zero_apply]
+  rcases x with ⟨j, t⟩ | d <;> rcases y with ⟨j', t'⟩ | d'
+  · have key : ∀ t t' : Fin 3,
+        (∀ r : Fin 3, bhG₀ 1 r (.inl (0, t)) + bhG₀ 1 r (.inl (0, t')) = 0) ↔ t = t' := by
+      decide
+    simp only [bhPartner, bhG₀_inl_eq m _ j, bhG₀_inl_eq m _ j', key]
+    have hjt : t = t' → j ≠ j' := fun h hj => hxy (by rw [h, hj])
+    exact ⟨fun h => ⟨h, hjt h⟩, fun h => h.1⟩
+  · simp only [bhPartner, iff_false, not_forall]
+    exact ⟨2, by rw [bhG₀_inl_eq, bhG₀_inr_eq]; exact (by decide : ∀ (t : Fin 3) (d : Fin 8),
+      ¬bhG₀ 1 2 (.inl (0, t)) + bhG₀ 0 2 (.inr d) = 0) t d'⟩
+  · simp only [bhPartner, iff_false, not_forall]
+    exact ⟨2, by rw [bhG₀_inl_eq, bhG₀_inr_eq]; exact (by decide : ∀ (t : Fin 3) (d : Fin 8),
+      ¬bhG₀ 0 2 (.inr d) + bhG₀ 1 2 (.inl (0, t)) = 0) t' d⟩
+  · have key : ∀ d d' : Fin 8, d ≠ d' →
+        ((∀ r : Fin 3, bhG₀ 0 r (.inr d) + bhG₀ 0 r (.inr d') = 0) ↔
+          d.val % 4 = d'.val % 4) := by
+      decide
+    have hd : d ≠ d' := fun h => hxy (by rw [h])
+    simp only [bhPartner, bhG₀_inr_eq m, key d d' hd]
+    exact ⟨fun h => ⟨h, hd⟩, fun h => h.1⟩
+
+/-- Partners are a logical error when there is at least one output. -/
+theorem bhG₁_mulVec_pair_ne_zero (m : ℕ) (hm : 0 < m) {x y : BHQubit m}
+    (h : bhPartner m x y) : bhG₁ m *ᵥ faultVec {x, y} ≠ 0 := by
+  have hxy : x ≠ y := fun h' => bhPartner_irrefl m x (h' ▸ h)
+  rw [mulVec_faultVec_pair _ hxy]
+  intro h0
+  rcases x with ⟨j, t⟩ | d <;> rcases y with ⟨j', t'⟩ | d' <;> simp only [bhPartner] at h
+  · have := congrFun h0 j
+    simp [bhG₁, h.2] at this
+  · have := congrFun h0 ⟨0, by omega⟩
+    simp only [bhG₁, Matrix.of_apply, Pi.zero_apply] at this
+    revert this h
+    fin_cases d <;> fin_cases d' <;> decide
+
+theorem card_partner_inl (m : ℕ) (j : Fin (2 * m)) (t : Fin 3) :
+    #(univ.filter (bhPartner m (.inl (j, t)))) = 2 * m - 1 := by
+  rw [card_filter, Fintype.sum_sum_type, Fintype.sum_prod_type]
+  simp [bhPartner, ite_and, Finset.sum_ite_eq, eq_comm (a := j), Finset.sum_ite,
+    Finset.filter_ne']
+
+theorem card_partner_inr (m : ℕ) (d : Fin 8) :
+    #(univ.filter (bhPartner m (.inr d))) = 1 := by
+  rw [card_filter, Fintype.sum_sum_type]
+  simp only [bhPartner, ite_false, sum_const_zero, zero_add]
+  have key : ∀ d : Fin 8,
+      (∑ d' : Fin 8, if d.val % 4 = d'.val % 4 ∧ d ≠ d' then 1 else 0) = 1 := by
+    decide
+  exact key d
+
+theorem card_partner_ordered (m : ℕ) :
+    #((univ : Finset (BHQubit m × BHQubit m)).filter fun p => bhPartner m p.1 p.2) =
+      6 * m * (2 * m - 1) + 8 := by
+  rw [card_filter, Fintype.sum_prod_type]
+  simp only [← card_filter]
+  rw [Fintype.sum_sum_type, Fintype.sum_prod_type]
+  simp only [card_partner_inl, card_partner_inr, sum_const, card_univ, Fintype.card_fin,
+    smul_eq_mul]
+  ring
+
+/-- The undetected errors whose effect on output `a` is a flip: partners `x, y` with
+`G₁ a x + G₁ a y = 1`. -/
+def bhOutPartner (m : ℕ) (a : Fin (2 * m)) (x y : BHQubit m) : Prop :=
+  bhPartner m x y ∧ bhG₁ m a x + bhG₁ m a y = 1
+
+instance (m : ℕ) (a : Fin (2 * m)) : DecidableRel (bhOutPartner m a) := fun _ _ => by
+  unfold bhOutPartner; infer_instance
+
+theorem card_outPartner_inl (m : ℕ) (a j : Fin (2 * m)) (t : Fin 3) :
+    #(univ.filter (bhOutPartner m a (.inl (j, t)))) = if j = a then 2 * m - 1 else 1 := by
+  rw [card_filter, Fintype.sum_sum_type, Fintype.sum_prod_type]
+  simp [bhOutPartner, bhPartner, bhG₁, ite_and, Finset.sum_ite_eq, eq_comm (a := j),
+    Finset.sum_ite, Finset.filter_ne']
+  by_cases h : a = j
+  · subst h
+    simp only [ite_true]
+    rw [filter_true_of_mem, card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fin]
+    intro x hx
+    simp [(ne_of_mem_erase hx).symm]
+  · simp only [h, ite_false, zero_add]
+    rw [card_eq_one]
+    refine ⟨a, ?_⟩
+    ext x
+    simp only [mem_filter, mem_erase, mem_univ, and_true, mem_singleton]
+    constructor
+    · rintro ⟨-, hx⟩
+      by_contra hne
+      simp [Ne.symm hne] at hx
+    · rintro rfl
+      exact ⟨h, by simp⟩
+
+theorem card_outPartner_inr (m : ℕ) (a : Fin (2 * m)) (d : Fin 8) :
+    #(univ.filter (bhOutPartner m a (.inr d))) = 1 := by
+  rw [card_filter, Fintype.sum_sum_type]
+  simp only [bhOutPartner, bhPartner, false_and, ite_false, sum_const_zero, zero_add]
+  simp only [bhG₁, Matrix.of_apply]
+  have key : ∀ d : Fin 8, (∑ d' : Fin 8, if (d.val % 4 = d'.val % 4 ∧ d ≠ d') ∧
+      (if d.val < 4 then (1 : F2) else 0) + (if d'.val < 4 then 1 else 0) = 1 then 1 else 0) =
+        1 := by
+    decide
+  exact key d
+
+theorem card_outPartner_ordered (m : ℕ) (a : Fin (2 * m)) :
+    #((univ : Finset (BHQubit m × BHQubit m)).filter fun p => bhOutPartner m a p.1 p.2) =
+      6 * (2 * m - 1) + 8 := by
+  rw [card_filter, Fintype.sum_prod_type]
+  simp only [← card_filter]
+  rw [Fintype.sum_sum_type, Fintype.sum_prod_type]
+  simp only [card_outPartner_inl, card_outPartner_inr, sum_const, card_univ, Fintype.card_fin,
+    smul_eq_mul, mul_one]
+  rw [← Finset.mul_sum, Finset.sum_ite]
+  simp [Finset.filter_eq', Finset.filter_ne']
+  ring
+
+open Classical in
+private theorem bh_filter_logical_eq_pairs (m : ℕ) (hm : 0 < m) :
+    (({Φ | #Φ = 2 ∧ faultVec Φ ∈ (bravyiHaah m).C_X.dual ∧ faultVec Φ ∉ (bravyiHaah m).C_Z} :
+        Finset (Finset (BHQubit m)))) =
+      (univ : Finset (Finset (BHQubit m))).filter fun Φ => ∃ x y, bhPartner m x y ∧ Φ = {x, y} := by
+  ext Φ
+  simp only [mem_filter, mem_univ, true_and]
+  have hdual : ∀ e, e ∈ (bravyiHaah m).C_X.dual ↔ bhG₀ m *ᵥ e = 0 := fun e => by
+    rw [show (bravyiHaah m).C_X = (bravyiHaahTriorthogonal m).toCSSCode.C_X from rfl,
+      mem_C_X_dual_iff, bravyiHaahTriorthogonal_G₀]
+  constructor
+  · rintro ⟨h2, hX, -⟩
+    obtain ⟨x, y, hxy, rfl⟩ := card_eq_two.1 h2
+    exact ⟨x, y, (bhG₀_mulVec_pair_eq_zero_iff m hxy).1 ((hdual _).1 hX), rfl⟩
+  · rintro ⟨x, y, hp, rfl⟩
+    have hxy : x ≠ y := fun h => bhPartner_irrefl m x (h ▸ hp)
+    have hX : faultVec {x, y} ∈ (bravyiHaah m).C_X.dual :=
+      (hdual _).2 ((bhG₀_mulVec_pair_eq_zero_iff m hxy).2 hp)
+    refine ⟨card_pair hxy, hX, ?_⟩
+    rw [bravyiHaah, notMem_C_Z_iff (bravyiHaahTriorthogonal m) hX, bravyiHaahTriorthogonal_G₁]
+    exact bhG₁_mulVec_pair_ne_zero m hm hp
+
+open Classical in
+private theorem bh_filter_output_eq_pairs (m : ℕ) (a : Fin (2 * m)) :
+    (({Φ | #Φ = 2 ∧ faultVec Φ ∈ (bravyiHaah m).C_X.dual ∧
+        (bhG₁ m).row a ⬝ᵥ faultVec Φ = 1} : Finset (Finset (BHQubit m)))) =
+      (univ : Finset (Finset (BHQubit m))).filter fun Φ =>
+        ∃ x y, bhOutPartner m a x y ∧ Φ = {x, y} := by
+  ext Φ
+  simp only [mem_filter, mem_univ, true_and]
+  have hdual : ∀ e, e ∈ (bravyiHaah m).C_X.dual ↔ bhG₀ m *ᵥ e = 0 := fun e => by
+    rw [show (bravyiHaah m).C_X = (bravyiHaahTriorthogonal m).toCSSCode.C_X from rfl,
+      mem_C_X_dual_iff, bravyiHaahTriorthogonal_G₀]
+  have hrow : ∀ {x y : BHQubit m}, x ≠ y →
+      (bhG₁ m).row a ⬝ᵥ faultVec {x, y} = bhG₁ m a x + bhG₁ m a y := fun hxy => by
+    have := congrFun (mulVec_faultVec_pair (bhG₁ m) hxy) a
+    exact this
+  constructor
+  · rintro ⟨h2, hX, h1⟩
+    obtain ⟨x, y, hxy, rfl⟩ := card_eq_two.1 h2
+    exact ⟨x, y, ⟨(bhG₀_mulVec_pair_eq_zero_iff m hxy).1 ((hdual _).1 hX), (hrow hxy) ▸ h1⟩,
+      rfl⟩
+  · rintro ⟨x, y, ⟨hp, h1⟩, rfl⟩
+    have hxy : x ≠ y := fun h => bhPartner_irrefl m x (h ▸ hp)
+    exact ⟨card_pair hxy, (hdual _).2 ((bhG₀_mulVec_pair_eq_zero_iff m hxy).2 hp),
+      (hrow hxy).trans h1⟩
+
+open Classical in
+/-- **The weight-two logical errors of the Bravyi–Haah family**: for `k = 2m ≥ 2` outputs, the
+code `[[3k + 8, k, 2]]` has `3k(k − 1)/2 + 4 = 3m(2m − 1) + 4` undetected logical `Z` errors of
+weight two: two equal positions of two triples (`3 · C(k, 2)`) and the core pairs `{d, d + 4}`
+(`4`). For `k = 2, 4` this is Litinski's `7` and `22` (arXiv:1808.02892v3, §3.2). -/
+theorem bravyiHaah_card_logical (m : ℕ) (hm : 0 < m) :
+    #(({Φ | #Φ = 2 ∧ faultVec Φ ∈ (bravyiHaah m).C_X.dual ∧ faultVec Φ ∉ (bravyiHaah m).C_Z} :
+        Finset (Finset (BHQubit m)))) = 3 * m * (2 * m - 1) + 4 := by
+  rw [bh_filter_logical_eq_pairs m hm]
+  have h := Finset.two_mul_card_pairs (bhPartner m) (bhPartner_symm m) (bhPartner_irrefl m)
+  rw [card_partner_ordered] at h
+  have h2 : 6 * m * (2 * m - 1) + 8 = 2 * (3 * m * (2 * m - 1) + 4) := by ring
+  rw [h2] at h
+  convert (Nat.eq_of_mul_eq_mul_left (by norm_num) h)
+
+open Classical in
+/-- **Each output of the Bravyi–Haah family** is flipped by `1 + 3k = 6m + 1` undetected
+weight-two errors (Bravyi–Haah, arXiv:1209.2426v1, §4, `q_a = (1 + 3k) p² + O(p³)`): the
+`3(k − 1)` pairs of equal positions in triple `a` and another triple, and the `4` core
+pairs. -/
+theorem bravyiHaah_card_output (m : ℕ) (a : Fin (2 * m)) :
+    #(({Φ | #Φ = 2 ∧ faultVec Φ ∈ (bravyiHaah m).C_X.dual ∧
+        (bhG₁ m).row a ⬝ᵥ faultVec Φ = 1} : Finset (Finset (BHQubit m)))) = 6 * m + 1 := by
+  rw [bh_filter_output_eq_pairs m a]
+  have hsymm : ∀ x y, bhOutPartner m a x y → bhOutPartner m a y x := fun x y h =>
+    ⟨bhPartner_symm m x y h.1, by rw [add_comm]; exact h.2⟩
+  have h := Finset.two_mul_card_pairs (bhOutPartner m a) hsymm
+    (fun x hx => bhPartner_irrefl m x hx.1)
+  rw [card_outPartner_ordered] at h
+  have hm : 0 < m := by have := a.pos; omega
+  have h2 : 6 * (2 * m - 1) + 8 = 2 * (6 * m + 1) := by omega
+  rw [h2] at h
+  convert (Nat.eq_of_mul_eq_mul_left (by norm_num) h)
+
+/-- **Total output error of the Bravyi–Haah family to order `p²`**: with `k = 2m ≥ 2`, the
+probability that some output is wrong while the syndrome is trivial is
+`(3k(k − 1)/2 + 4) p² + O(p³)`. -/
+theorem bravyiHaah_logicalZErrProb_expansion (m : ℕ) (hm : 0 < m) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp1 : p ≤ 1) :
+    |(bravyiHaah m).logicalZErrProb p - ((3 * m * (2 * m - 1) + 4 : ℕ) : ℝ) * p ^ 2| ≤
+      ((6 * m + 8 : ℕ) * ((3 * m * (2 * m - 1) + 4 : ℕ) : ℝ) + 2 ^ (6 * m + 8)) * p ^ 3 := by
+  have h := (bravyiHaah m).abs_logicalZErrProb_sub_le (bravyiHaah_zDistGE_two m) hp0 hp1
+  rwa [bravyiHaah_card_logical m hm, bravyiHaah_card] at h
+
+/-- **Per-output error of the Bravyi–Haah family to order `p²`** (Bravyi–Haah,
+arXiv:1209.2426v1, §4: `q_a = (1 + 3k) p² + O(p³)`, here with `k = 2m`). -/
+theorem bravyiHaah_outputErrProb_expansion (m : ℕ) (a : Fin (2 * m)) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp1 : p ≤ 1) :
+    |(bravyiHaah m).outputErrProb ((bhG₁ m).row a) p - ((6 * m + 1 : ℕ) : ℝ) * p ^ 2| ≤
+      ((6 * m + 8 : ℕ) * ((6 * m + 1 : ℕ) : ℝ) + 2 ^ (6 * m + 8)) * p ^ 3 := by
+  have h := (bravyiHaah m).abs_outputErrProb_sub_le (bravyiHaah_zDistGE_two m)
+    (f := (bhG₁ m).row a) ((bravyiHaahTriorthogonal m).row_G₁_mem_C_Z_dual a) hp0 hp1
+  rwa [bravyiHaah_card_output m a, bravyiHaah_card] at h
+
+/-- **Per-output error after post-selection** (Bravyi–Haah, arXiv:1209.2426v1, §4: the output
+error `(1 + 3k) p² + O(p³)` conditioned on acceptance), for `(6m + 8) p ≤ 1/2`. -/
+theorem bravyiHaah_postSelected_output_expansion (m : ℕ) (a : Fin (2 * m)) {p : ℝ}
+    (hp0 : 0 ≤ p) (hp : ((6 * m + 8 : ℕ) : ℝ) * p ≤ 1 / 2) :
+    |(bravyiHaah m).outputErrProb ((bhG₁ m).row a) p / (bravyiHaah m).acceptProb p -
+        ((6 * m + 1 : ℕ) : ℝ) * p ^ 2| ≤
+      2 * (((6 * m + 8 : ℕ) * ((6 * m + 1 : ℕ) : ℝ) + 2 ^ (6 * m + 8)) +
+        ((6 * m + 1 : ℕ) : ℝ) * ((6 * m + 8 : ℕ) + (((6 * m + 8 : ℕ) : ℝ) ^ 2 +
+          2 ^ (6 * m + 8)))) * p ^ 3 := by
+  have h8 : (1 : ℝ) ≤ ((6 * m + 8 : ℕ) : ℝ) := by exact_mod_cast (by omega : 1 ≤ 6 * m + 8)
+  have hp1 : p ≤ 1 := by nlinarith
+  have hhalf := bravyiHaah_half_le_acceptProb m hp0 hp1 hp
+  exact abs_div_acceptProb_sub_le hp0 hp1 (by positivity) (by positivity) (by positivity)
+    (bravyiHaah_outputErrProb_expansion m a hp0 hp1) (bravyiHaah_abs_acceptProb_sub_le m hp0 hp1)
+    hhalf
+
+/-- **Total output error after post-selection**, for `k = 2m ≥ 2` and `(6m + 8) p ≤ 1/2`:
+`(3k(k − 1)/2 + 4) p² + O(p³)`. -/
+theorem bravyiHaah_postSelected_expansion (m : ℕ) (hm : 0 < m) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : ((6 * m + 8 : ℕ) : ℝ) * p ≤ 1 / 2) :
+    |(bravyiHaah m).logicalZErrProb p / (bravyiHaah m).acceptProb p -
+        ((3 * m * (2 * m - 1) + 4 : ℕ) : ℝ) * p ^ 2| ≤
+      2 * (((6 * m + 8 : ℕ) * ((3 * m * (2 * m - 1) + 4 : ℕ) : ℝ) + 2 ^ (6 * m + 8)) +
+        ((3 * m * (2 * m - 1) + 4 : ℕ) : ℝ) * ((6 * m + 8 : ℕ) + (((6 * m + 8 : ℕ) : ℝ) ^ 2 +
+          2 ^ (6 * m + 8)))) * p ^ 3 := by
+  have h8 : (1 : ℝ) ≤ ((6 * m + 8 : ℕ) : ℝ) := by exact_mod_cast (by omega : 1 ≤ 6 * m + 8)
+  have hp1 : p ≤ 1 := by nlinarith
+  have hhalf := bravyiHaah_half_le_acceptProb m hp0 hp1 hp
+  exact abs_div_acceptProb_sub_le hp0 hp1 (by positivity) (by positivity) (by positivity)
+    (bravyiHaah_logicalZErrProb_expansion m hm hp0 hp1)
+    (bravyiHaah_abs_acceptProb_sub_le m hp0 hp1) hhalf
+
+end BravyiHaahGeneral

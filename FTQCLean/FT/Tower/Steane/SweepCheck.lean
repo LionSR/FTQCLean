@@ -108,6 +108,32 @@ theorem bitsOf_synF (s : ℕ) :
   rw [Function.comp_apply, absVal_row]
   rfl
 
+theorem sum_x_inl (v : Symp (Fin 7 ⊕ Fin 35) F2) (l : List (Fin 7)) :
+    ((l.map Sum.inl).map (Symp.x v)).sum = (l.map (Symp.x (restrictInl v))).sum := by
+  rw [List.map_map]; rfl
+
+theorem sum_z_inl (v : Symp (Fin 7 ⊕ Fin 35) F2) (l : List (Fin 7)) :
+    ((l.map Sum.inl).map (Symp.z v)).sum = (l.map (Symp.z (restrictInl v))).sum := by
+  rw [List.map_map]; rfl
+
+set_option maxRecDepth 20000 in
+/-- The value of the functional of a row of the class of the `X` part of the data error. -/
+theorem absVal_x (i : Fin 4) :
+    numE.absVal ecOps valid_ecOps ((0, maskQ numE ((rowL i).map Sum.inl)), []) F =
+      clsVec (Symp.x (restrictInl (ecFrag.outFrame 0 F))) i := by
+  unfold Num.absVal
+  rw [pairA_x, List.map_nil, List.sum_nil, add_zero, clsVec_apply, sum_x_inl]
+  rfl
+
+set_option maxRecDepth 20000 in
+/-- The value of the functional of a row of the class of the `Z` part of the data error. -/
+theorem absVal_z (i : Fin 4) :
+    numE.absVal ecOps valid_ecOps ((maskQ numE ((rowL i).map Sum.inl), 0), []) F =
+      clsVec (Symp.z (restrictInl (ecFrag.outFrame 0 F))) i := by
+  unfold Num.absVal
+  rw [pairA_z, List.map_nil, List.sum_nil, add_zero, clsVec_apply, sum_z_inl]
+  rfl
+
 set_option maxRecDepth 20000 in
 theorem bitsOf_xF :
     bitsOf (xF.map fun f => decide (numE.absVal ecOps valid_ecOps f F = 1)) =
@@ -115,10 +141,7 @@ theorem bitsOf_xF :
   unfold xF
   rw [List.map_map, cls_eq_n4, n4_eq_bitsOf]
   refine congrArg bitsOf (List.map_congr_left fun i _ => ?_)
-  rw [Function.comp_apply]
-  unfold Num.absVal
-  rw [pairA_x, List.map_nil, List.sum_nil, add_zero, clsVec_apply, List.map_map]
-  rfl
+  rw [Function.comp_apply, absVal_x]
 
 set_option maxRecDepth 20000 in
 theorem bitsOf_zF :
@@ -127,10 +150,7 @@ theorem bitsOf_zF :
   unfold zF
   rw [List.map_map, cls_eq_n4, n4_eq_bitsOf]
   refine congrArg bitsOf (List.map_congr_left fun i _ => ?_)
-  rw [Function.comp_apply]
-  unfold Num.absVal
-  rw [pairA_z, List.map_nil, List.sum_nil, add_zero, clsVec_apply, List.map_map]
-  rfl
+  rw [Function.comp_apply, absVal_z]
 
 set_option maxRecDepth 20000 in
 /-- **The encoded signature of a branch is the encoding of the `26` functionals.** -/
