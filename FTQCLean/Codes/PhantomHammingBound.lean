@@ -24,7 +24,7 @@ and CSS logical basis has a single weight vector `(w, 0, 0)`).
   `prop:uniform_weight_distribution`, `X` sector): in a phantom code all nontrivial logical `X`
   classes have the same number of representatives of each weight. The `Z` sector follows by
   applying it to `C.dual` (`CSSCode.IsPhantom.dual`).
-* `CSSCode.IsPhantom.card_nontrivial_weight_eq`: the weight-`d` words of `C_Z^⊥ \ C_X` number
+* `CSSCode.IsPhantom.card_nontrivialWeight_eq`: the weight-`d` words of `C_Z^⊥ \ C_X` number
   exactly `η (2^k - 1)`, where `η` is the size of one class.
 * `CSSCode.IsPhantom.mul_le_choose`: `η (2^k - 1) ≤ C(n, d)`.
 * `CSSCode.IsPhantom.two_pow_sub_one_le_packingNumber`: `2^k - 1 ≤ B(n, d)` whenever every

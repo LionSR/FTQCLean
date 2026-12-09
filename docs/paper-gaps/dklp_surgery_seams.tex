@@ -108,6 +108,37 @@ model of a split.
   \leanid{SurfaceComputation.IsMergeZZ} with the selector \texttt{raw} and no terminal flip
   implies it in the seam readout model
   (\leanid{SurfaceComputation.seamAmbiguous_of_mergeZZFails}).
+\item \textbf{Growth from distance $L$ to $L+1$ (DKLP Section~8.3)}
+  (\texttt{FTQCLean/FT/Counting/PlanarGrowthMoves.lean}). On the planar code with $X$-distance
+  $m+1$ and $Z$-distance $n+1$, a column step $m\to m+1$ prepares the new horizontal qubits
+  $(m,b)$ in $X=+1$ and the new vertical qubits $(m+1,i)$ in $Z=+1$ and applies CNOTs
+  $(m,i)\to(m+1,i)$, then $(m,b)\to(m+1,b),(m+1,b+1)$ (site and plaquette moves); a row step is
+  the same with rows and columns exchanged. The CNOTs act on Paulis by explicit binary symplectic
+  maps (\leanid{PlanarGrowth.colCnots_pauli}, \leanid{PlanarGrowth.rowCnots_pauli}); the old checks
+  together with the new one-qubit checks are carried exactly onto the check spaces of the larger
+  code (\leanid{PlanarGrowth.map_span_colInitX}, \leanid{PlanarGrowth.map_span_colInitZ},
+  \leanid{PlanarGrowth.map_span_rowInitX}, \leanid{PlanarGrowth.map_span_rowInitZ}), so every new
+  check has a deterministic first value; the logical operators are carried to the logical
+  operators; a column and a row step take distance $m+1$ to $m+2$
+  (\leanid{PlanarGrowth.grow_planarCode}).
+\item \textbf{The growth spacetime graph}
+  (\texttt{FTQCLean/FT/Counting/PlanarGrowthGadget.lean}). The links of the rectangle's spacetime
+  graph active at time $t$ for a time-dependent rectangle $L_t\times W_t$
+  (\leanid{GrowSpacetime.ends}, rough boundary at columns $0$ and $L_t$); degree at most six; a
+  relatively closed set crossing the first column an odd number of times has at least
+  $\min_t L_t$ links (\leanid{GrowSpacetime.card_le_of_crossing}); constant $L_t$, $W_t$ give the
+  rectangle (\leanid{GrowSpacetime.constEquiv}). A growth step (two sectors, $L_t\ge d$, at most
+  $12d^3$ links each) is witnessed with twice the uniform bound for $c\ge24$
+  (\leanid{SurfaceComputation.IsPlanarGrowth.witnessed});
+  \leanid{SurfaceComputation.surface_threshold_surgery_growth} admits growth steps as gadgets.
+\item \textbf{Standard circuits}
+  (\texttt{FTQCLean/FT/Counting/SurgeryFrameStandard.lean}). A circuit given by gadget kinds
+  (memory, preparation, readout, CNOT), regions and discrepancy bits only
+  (\leanid{SurfaceComputation.SurgeryFrame.StdCircuit}); its injection and record flip are those
+  of the kind (\leanid{SurfaceComputation.SurgeryFrame.StdCircuit.toCircuit_inject}), the memory,
+  preparation and readout injections being the derived ones of the previous item;
+  \leanid{SurfaceComputation.SurgeryFrame.surface_threshold_standard} is the threshold theorem
+  with no injection data.
 \end{itemize}
 
 \section{The deviation}
@@ -144,12 +175,23 @@ A scope restriction, not an error of the source.
   failure of one decoder is not determined by the other's. The comparison uses the selector
   \texttt{raw}; the selector \texttt{detector} is not compared, and the detector model's
   terminal flips (after the split) have no counterpart in the seam readout model.
+\item Growth (local fix, parallel rows): DKLP grow the code by single plaquette and site
+  moves; the formalization applies the moves of one column (or row) in two parallel CNOT layers.
+  The Clifford and the resulting code are the same. Scope restriction: the boundary moves only
+  between syndrome rounds, faults inside the growth CNOT layers are not modelled, and the decoder
+  of a growth sector is stated on the time-dependent graph, which is not identified with the
+  checks of the growing code (only the constant square case is, through
+  \texttt{PlanarSpacetimeCode}).
+\item In standard circuits the CNOT kind uses the CNOT injection, whose split bits are still
+  defined (item~3).
 \end{enumerate}
 
 \section{Elimination plan}
 Derive the merged patch's decoding graph from the seam readout model of a merge followed by its
 split (perfect reference rounds at both ends) and prove that it is the rectangle of
 \leanid{RectSpacetime.ends}; derive the frame injection of the split bits from a decoded-outcome
-form of the split; compare the selector \texttt{detector} of the detector model.
+form of the split; compare the selector \texttt{detector} of the detector model; model the growth CNOT layers as
+noisy rounds of the time-dependent graph and identify that graph with the checks of the growing
+code by extending the detector marks of \texttt{PlanarSpacetimeCode} to $L_t\times W_t$.
 
 \end{document}

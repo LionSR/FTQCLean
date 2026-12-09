@@ -453,6 +453,7 @@ import FTQCLean.FT.Counting.SurfaceSeamThreshold
 import FTQCLean.FT.Counting.SurgeryCNOTGadget
 import FTQCLean.FT.Counting.SurgeryFrameGadgets
 import FTQCLean.FT.Counting.SurgeryFrameSoundness
+import FTQCLean.FT.Counting.SurgeryFrameStandard
 import FTQCLean.FT.Counting.Toric4DLocalRule
 import FTQCLean.FT.Counting.ToricCircuitHookThreshold
 import FTQCLean.FT.Counting.ToricCircuitPathThreshold
@@ -559,6 +560,7 @@ import FTQCLean.FT.IQPCubicCollision
 import FTQCLean.FT.IQPGateSequence
 import FTQCLean.FT.IQPHypercube
 import FTQCLean.FT.IQPHypercubePreparation
+import FTQCLean.FT.IQPSparseCollision
 import FTQCLean.FT.IQPXEB
 import FTQCLean.FT.KempeRegevUngerDeWolf
 import FTQCLean.FT.KnillPostselection
@@ -821,6 +823,7 @@ import FTQCLean.FT.Tower.Hamming.Q15Decoders
 import FTQCLean.FT.Tower.Hamming.Q15Lists
 import FTQCLean.FT.Tower.Hamming.Q15Num
 import FTQCLean.FT.Tower.Hamming.Q15Parities
+import FTQCLean.FT.Tower.Hamming.Q15Register
 import FTQCLean.FT.Tower.Hamming.Q15Rules
 import FTQCLean.FT.Tower.Hamming.TableauTower
 import FTQCLean.FT.Tower.Hamming.Tower
@@ -1026,6 +1029,7 @@ import FTQCLean.Stabilizer.BPT.LatticeDTradeoff
 import FTQCLean.Stabilizer.BPT.TopologicalGates
 import FTQCLean.Stabilizer.BPT.TopologicalGatesLattice
 import FTQCLean.Stabilizer.BPT.TopologicalGatesStab
+import FTQCLean.Stabilizer.BPT.TopologicalGatesTorus
 import FTQCLean.Stabilizer.BPT.Tradeoff
 import FTQCLean.Stabilizer.BaconShorExtraction
 import FTQCLean.Stabilizer.BalancedKunneth

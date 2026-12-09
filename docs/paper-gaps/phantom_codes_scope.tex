@@ -23,7 +23,7 @@ phantomness does not depend on the CSS logical basis, and Proposition
 \texttt{prop:phantom\_equivalence\_invariance} that it is invariant under qubit
 permutations and the global Hadamard.
 
-\section{Scope restriction: the binary logical action}
+\section{The logical action: binary and on the Hilbert space}
 In the library ``$\sigma$ implements $\mathrm{CNOT}_{ab}$ in the basis
 $(x_i, z_i)$'' means: $\sigma$ preserves $C_X$ and $C_Z$, and its matrix
 $A_{ij} = z_j\cdot(x_i\circ\sigma)$ on the $X$ logicals equals
@@ -31,17 +31,73 @@ $1 + E_{ab}$. The $Z$ action is then $A^{-T} = 1 + E_{ba}$
 (\leanid{CSSCode.permZMatrix_eq}). This is exactly the content of the
 conditions of Proposition \texttt{prop:phantom\_gateset\_symplectic\_css}
 (the commutation conditions say that $\sigma$ preserves the stabilizer codes,
-and $Q_x P Q_z^{T} = F_{xx}(U)$ is the condition on $A$). The equivalence of
-these binary conditions with implementation on the code space, up to logical
-Pauli corrections, is the standard symplectic correspondence; it is not
-formalized for general CSS codes. For the $[[8,3,2]]$ code the Hilbert-space
-statement is proved directly
-(\leanid{Cube832.exists_qubitPerm_mul_encoder}).
+and $Q_x P Q_z^{T} = F_{xx}(U)$ is the condition on $A$).
+
+The binary condition is equivalent to implementation on the code space, for
+every CSS code, with no logical Pauli correction: with the encoder $E$ whose
+column $a$ is the coset state of $\sum_j a_j x_j$, the qubit permutation
+$P_\sigma$ satisfies $P_\sigma E = E\,L(A)$, where $L(A)$ is the logical
+permutation $|a\rangle\mapsto|aA\rangle$
+(\leanid{CSSCode.LogicalBasis.permQubits_mul_encoder}); for $A = 1 + E_{ab}$,
+$L(A)$ is the matrix of $\mathrm{CNOT}_{ab}$
+(\leanid{CSSCode.LogicalBasis.permQubits_mul_encoder_eq_cnot}). Hence in a
+phantom code every logical $\mathrm{CNOT}_{ab}$ is a qubit permutation on the
+Hilbert space
+(\leanid{CSSCode.LogicalBasis.PhantomIn.exists_permQubits_mul_encoder}). The
+earlier $[[8,3,2]]$ statement \leanid{Cube832.exists_qubitPerm_mul_encoder} is
+recovered as a corollary (\leanid{Cube832.exists_qubitPerm_mul_encoder'}).
+Module: \texttt{FTQCLean/Codes/PhantomHilbert.lean}.
 
 The definition \leanid{CSSCode.IsPhantom} uses CSS logical bases only, as the
 source does in its appendix; Remark
 \texttt{remark:not\_only\_cnot\_swap\_non\_css\_logical\_basis} (non-CSS bases)
 is not formalized.
+
+\section{Local fix: sector nondegeneracy in the Hamming bound}
+The proof of Theorem \texttt{thm:phantom\_css\_hamming\_bound} packs the
+$\eta(2^k-1)$ weight-$d$ representatives of the nontrivial $X$ classes into the
+Hamming space, using that any two of them differ in at least $d$ positions
+``because the code has distance $d$''. Two distinct representatives of the
+\emph{same} class differ by a nonzero $X$ stabilizer, whose weight the distance
+does not bound when the code is degenerate. The library proves
+\begin{itemize}
+\item the printed bound $\eta(2^k-1)\le B(n,d)$ under the hypothesis that every
+  nonzero word of $C_Z^\perp$, stabilizers included, has weight at least $d$
+  (\leanid{CSSCode.IsPhantom.mul_le_packingNumber});
+\item without that hypothesis, $\eta(2^k-1)\le\binom nd$
+  (\leanid{CSSCode.IsPhantom.mul_le_choose}) and, with one representative per
+  class, $2^k-1\le B(n,d)$ whenever every nontrivial class has a weight-$d$
+  representative and $d\le d_X$
+  (\leanid{CSSCode.IsPhantom.two_pow_sub_one_le_packingNumber}).
+\end{itemize}
+Here $B(n,d)$ is the packing number \leanid{CSSCode.packingNumber}: the largest
+number of weight-$d$ words with pairwise distances at least $d$. The uniform
+weight distribution (Lemma \texttt{prop:uniform\_weight\_distribution}, $X$
+sector) is proved without restriction
+(\leanid{CSSCode.IsPhantom.card_xClassWeight_eq}); the $Z$ sector follows by
+\leanid{CSSCode.IsPhantom.dual}. Module:
+\texttt{FTQCLean/Codes/PhantomHammingBound.lean}.
+
+\section{Scope restriction: cited matrix facts in the interblock depth}
+The proof of Lemma
+\texttt{lemma:phantom\_css\_interblock\_cnot\_circuits\_two\_codeblocks} uses two
+facts about binary matrices that are not proved in the source:
+[Malcolm et al., Lemma IX.7] (every binary square matrix is invertible or a sum
+of two invertible matrices), and, in the footnote to eq.~\texttt{PLDU}, a row
+permutation making the top-left $k\times k$ block of an invertible
+$2k\times 2k$ matrix invertible. Both enter as hypotheses
+(\texttt{hsum} and \texttt{hP} of
+\leanid{CSSCode.Interblock.exists_submatrix_eq_eval}). From them the library
+proves the depth bounds: unidirectional circuits need at most two transversal
+layers (\leanid{CSSCode.Interblock.exists_upper},
+\leanid{CSSCode.Interblock.exists_lower}, via eq.~\texttt{cb\_from\_ib},
+\leanid{CSSCode.Interblock.upper_eq_eval}); a circuit with invertible top-left
+block needs at most four
+(\leanid{CSSCode.Interblock.exists_of_det_toBlocks₁₁_ne_zero}, block LDU
+decomposition); and the in-block layers are qubit permutations in a phantom
+code (\leanid{CSSCode.LogicalBasis.PhantomIn.exists_inBlock}). Elimination: prove
+the two matrix facts over $\mathbb F_2$. Module:
+\texttt{FTQCLean/Codes/PhantomInterblockCNOT.lean}.
 
 \section{Formalized}
 \begin{itemize}
@@ -58,20 +114,36 @@ is not formalized.
   (\leanid{CSSCode.hypercube_isPhantom}), via the invariance of Reed--Muller
   codes under linear changes of coordinates
   (\leanid{CSSCode.comp_mulVec_mem_reedMuller}); the $[[8,3,2]]$ case
-  \leanid{CSSCode.quantumReedMuller_0_1_3_isPhantom}.
+  \leanid{CSSCode.quantumReedMuller_0_1_3_isPhantom}. Module:
+  \texttt{FTQCLean/Codes/PhantomCodes.lean}.
+\item The Hilbert-space form, for every CSS code (Section~2).
+\item Punctured hypercube codes $[[2^D-1, D]]$ are phantom
+  (\leanid{CSSCode.puncturedHypercube_isPhantom}, with
+  \leanid{CSSCode.numLogical_puncturedHypercubeCode},
+  \leanid{CSSCode.card_add_one_puncturedHypercube}, Hilbert-space form
+  \leanid{CSSCode.puncturedHypercube_exists_permQubits_mul_encoder}); the
+  $[[7,3]]$ instance \leanid{CSSCode.puncturedHypercube_7_3_isPhantom}. Module:
+  \texttt{FTQCLean/Codes/PhantomPuncturedHypercube.lean}.
+\item Uniform weight distribution and the Hamming-type bound (Section~3).
+\item Interblock $\mathrm{CNOT}$ depth for two blocks (Section~4).
 \end{itemize}
-Module: \texttt{FTQCLean/Codes/PhantomCodes.lean}.
 
 \section{Not formalized}
-Theorem \texttt{thm:phantom\_qRM} (phantom quantum Reed--Muller codes), the
-balanced $[[64,4,8]]$ code, the punctured hypercube codes, the uniform weight
-distribution of logical operators and the Hamming-type bound
-(\texttt{thm:phantom\_css\_hamming\_bound}), the depth bounds for interblock
-$\mathrm{CNOT}$ circuits (\texttt{lemma:phantom\_css\_interblock\_cnot\_circuits\_two\_codeblocks}),
-the minimal gate set remark, and the enumeration and SAT results. Elimination
-plan: the qRM and punctured cases follow the hypercube proof with affine
-invariance of $\mathrm{RM}(r,m)$ and of the punctured code; the remaining
-items are separate units.
+\begin{itemize}
+\item Theorem \texttt{thm:phantom\_qRM} (phantom quantum Reed--Muller codes
+  beyond $\mathrm{QRM}(0,D-2,D)$) and the balanced $[[64,4,8]]$ code. Missing:
+  the gauge-fixed code whose $X$ logicals are the retained degree-$\ell$
+  monomials, its logical dimension, and the statement that
+  $\mathrm{GL}(m-\ell+1,\mathbb F_2)$ acting on the variables of the retained
+  monomials preserves both stabilizer codes and acts on the logicals as the
+  full linear group.
+\item The distances of the punctured hypercube codes
+  ($d_X = 2^{D-1}-1$, $d_Z = 2$).
+\item The interblock depth for more than two blocks, and the two matrix facts
+  of Section~4.
+\item The minimal gate set remark, and the enumeration and SAT results
+  (numerical).
+\end{itemize}
 
 \begin{thebibliography}{1}
 \bibitem{P26}

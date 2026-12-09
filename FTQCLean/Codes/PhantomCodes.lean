@@ -50,13 +50,14 @@ permutation `σ` preserving the code acts on a CSS logical basis `x_i, z_i` by t
 * `Cube832.exists_qubitPerm_mul_encoder`: the Hilbert-space form for `[[8,3,2]]`: every logical
   `CNOT_kt` is a physical qubit permutation composed with the encoder.
 
-**Scope restriction (binary logical action):** apart from the `[[8,3,2]]` Hilbert-space statement,
-"implements" is the binary symplectic action on CSS logical operators, as in
-`Codes/CSSPermutationCNOT.lean`; logical Pauli corrections and the action on the code space are
-not formalized. The phantom quantum Reed–Muller codes (Thm. `thm:phantom_qRM`), the punctured
-hypercube codes, the uniform weight distribution and the Hamming-type bound
-(Thm. `thm:phantom_css_hamming_bound`), and the depth bounds for interblock CNOT circuits are not
-formalized. Documented in `docs/paper-gaps/phantom_codes_scope.tex`.
+In this file "implements" is the binary symplectic action on CSS logical operators, as in
+`Codes/CSSPermutationCNOT.lean`. The action on the code space, for every CSS code, is
+`CSSCode.LogicalBasis.permQubits_mul_encoder` in `Codes/PhantomHilbert.lean`; the punctured
+hypercube codes, the Hamming-type bound and the interblock depth are in
+`Codes/PhantomPuncturedHypercube.lean`, `Codes/PhantomHammingBound.lean` and
+`Codes/PhantomInterblockCNOT.lean`. The phantom quantum Reed–Muller codes
+(Thm. `thm:phantom_qRM`) are not formalized. Documented in
+`docs/paper-gaps/phantom_codes_scope.tex`.
 -/
 
 open Matrix Module Finset

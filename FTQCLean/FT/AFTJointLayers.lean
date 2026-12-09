@@ -195,6 +195,506 @@ theorem act_act {α : Type*} (L : JLayer B) (V : Matrix (Fin B × Bool) α F2) :
 theorem lay_mul_self (L : JLayer B) : L.lay * L.lay = 1 := by
   rw [lay_mul, lay, act_act]
 
+/-- A vector supported in two given coordinates has Hamming weight at most `2`. -/
+theorem hammingNorm_le_two {β : Type*} [Fintype β] [DecidableEq β] (x : β → F2) (a b : β)
+    (h : ∀ i, x i ≠ 0 → i = a ∨ i = b) : hammingNorm x ≤ 2 := by
+  unfold hammingNorm
+  calc #(univ.filter fun i => x i ≠ 0) ≤ #({a, b} : Finset β) :=
+        Finset.card_le_card fun i hi => by
+          rcases h i (Finset.mem_filter.1 hi).2 with rfl | rfl <;> simp
+    _ ≤ 2 := Finset.card_le_two
+
+/-- **The block matrix of a layer has row weight at most `2`.** (2406.17653 SI §B) -/
+theorem lay_rowWeightLe (L : JLayer B) : L.lay.RowWeightLe 2 := by
+  intro v
+  cases L with
+  | cnot c t h =>
+    refine hammingNorm_le_two _ v (if v = (t, false) then (c, false) else (t, true)) fun w hw => ?_
+    simp only [Matrix.row, lay, act, Matrix.of_apply, Matrix.one_apply] at hw
+    by_cases h1 : v = w
+    · exact Or.inl h1.symm
+    · right
+      by_cases h2 : v = (t, false)
+      · subst h2
+        simp only [h1, ite_true, ite_false, zero_add] at hw
+        have : (c, false) = w := by by_contra hc; simp [hc] at hw
+        simp [this]
+      · simp only [h1, h2, ite_false, zero_add] at hw
+        by_cases h3 : v = (c, true)
+        · subst h3
+          have : (t, true) = w := by by_contra hc; simp [hc] at hw
+          simp [this]
+        · simp [h3] at hw
+  | foldH b =>
+    refine hammingNorm_le_two _ (if v.1 = b then (b, !v.2) else v) v fun w hw => ?_
+    simp only [Matrix.row, lay, act, Matrix.of_apply, Matrix.one_apply] at hw
+    left
+    split_ifs at hw ⊢ with h1 h2 h2 <;> first | exact h2.symm | exact absurd rfl hw
+  | foldS b =>
+    refine hammingNorm_le_two _ v (b, false) fun w hw => ?_
+    simp only [Matrix.row, lay, act, Matrix.of_apply, Matrix.one_apply] at hw
+    by_cases h1 : v = w
+    · exact Or.inl h1.symm
+    · right
+      simp only [h1, ite_false, zero_add] at hw
+      by_cases h2 : v = (b, true)
+      · subst h2
+        by_contra hc
+        simp [Ne.symm hc] at hw
+      · simp [h2] at hw
+
+/-- **The block matrix of a layer has column weight at most `2`.** (2406.17653 SI §B) -/
+theorem lay_colWeightLe (L : JLayer B) : L.lay.ColWeightLe 2 := by
+  intro w
+  cases L with
+  | cnot c t h =>
+    refine hammingNorm_le_two _ w (if w = (c, false) then (t, false) else (c, true))
+      fun v hv => ?_
+    simp only [Matrix.col, Matrix.transpose_apply, lay, act, Matrix.of_apply, Matrix.one_apply]
+      at hv
+    by_cases h1 : v = w
+    · exact Or.inl h1
+    · right
+      by_cases h2 : v = (t, false)
+      · subst h2
+        simp only [h1, ite_false, zero_add, ite_true] at hv
+        have : (c, false) = w := by by_contra hc; simp [hc] at hv
+        simp [← this]
+      · simp only [h1, h2, ite_false, zero_add] at hv
+        by_cases h3 : v = (c, true)
+        · subst h3
+          have : (t, true) = w := by by_contra hc; simp [hc] at hv
+          simp [← this]
+        · simp [h3] at hv
+  | foldH b =>
+    refine hammingNorm_le_two _ (if w.1 = b then (b, !w.2) else w) w fun v hv => ?_
+    simp only [Matrix.col, Matrix.transpose_apply, lay, act, Matrix.of_apply, Matrix.one_apply]
+      at hv
+    left
+    obtain ⟨b1, s1⟩ := v
+    obtain ⟨b2, s2⟩ := w
+    by_cases h1 : b1 = b
+    · subst h1
+      simp only [ite_true] at hv
+      have : (b1, !s1) = (b2, s2) := by by_contra hc; simp [hc] at hv
+      simp only [Prod.mk.injEq] at this
+      obtain ⟨rfl, rfl⟩ := this
+      simp
+    · simp only [h1, ite_false] at hv
+      have : (b1, s1) = (b2, s2) := by by_contra hc; simp [hc] at hv
+      rw [this]
+      simp only [Prod.mk.injEq] at this
+      simp [← this.1, h1]
+  | foldS b =>
+    refine hammingNorm_le_two _ w (b, true) fun v hv => ?_
+    simp only [Matrix.col, Matrix.transpose_apply, lay, act, Matrix.of_apply, Matrix.one_apply]
+      at hv
+    by_cases h1 : v = w
+    · exact Or.inl h1
+    · right
+      simp only [h1, ite_false, zero_add] at hv
+      by_contra h2
+      simp [h2] at hv
+
 end JLayer
+
+/-! ### Phases of diagonal gates -/
+
+section Diag
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- The phase contributed by a diagonal gate for `x` bits `x`: `S j` gives `i ^ (x j)`, `CZ a b`
+gives `(-1) ^ (x a x b)`. -/
+def diagPh : CliffordGate ι → (ι → F2) → ZMod 4
+  | .S j, x => ((x j).val : ZMod 4)
+  | .CZ a b _, x => F2.toPhase (x a * x b)
+  | _, _ => 0
+
+/-- **The phase of a diagonal circuit** (Zhou et al., arXiv:2406.17653v2, fold-transversal `S`):
+a list of `S` and `CZ` gates multiplies a Pauli operator by the phases of its gates, computed on
+the `x` bits, which the gates do not change. -/
+theorem apply_diagGates_phase (l : List (CliffordGate ι)) (hl : ∀ g ∈ l, IsDiag g)
+    (P : Pauli ι) :
+    (CliffordCircuit.apply l P).phase = P.phase + (l.map fun g => diagPh g P.x).sum := by
+  induction l generalizing P with
+  | nil => simp [CliffordCircuit.apply]
+  | cons g l ih =>
+    have hg := hl g (by simp)
+    have h1 : CliffordCircuit.apply (g :: l) P = CliffordCircuit.apply l (g.apply P) := rfl
+    have hgx : (g.apply P).x = P.x := by
+      cases g <;> first | rfl | exact absurd hg id
+    have hgp : (g.apply P).phase = P.phase + diagPh g P.x := by
+      cases g <;> first | rfl | exact absurd hg id
+    rw [h1, ih (fun g' hg' => hl g' (List.mem_cons_of_mem _ hg')), hgx, hgp, List.map_cons,
+      List.sum_cons, add_assoc]
+
+end Diag
+
+/-! ### Fold-symmetric codes with the data of the fold gates -/
+
+/-- **A fold-symmetric CSS code with the data of its fold gates** (Zhou et al.,
+arXiv:2406.17653v2, surface-code realization): `Z` checks the rows of `H`, `X` checks the rows of
+`H` composed with the involution `σ`, logical representatives `zLog` (and `zLog ∘ σ`), a readout
+pivot of every check; `lo` picks one qubit of every pair `{q, σ q}`, `q ≠ σ q` (the control of
+the `CZ` of fold `S` and of the `SWAP` of fold `H`); `sgn q` says whether fold `S` applies `S`
+(`true`) or `S†` (`false`) on the fixed qubit `q`. -/
+structure FoldCode (ι κ Lg : Type*) [Fintype ι] [DecidableEq ι] where
+  /-- The `Z` check matrix; the `X` checks are its rows composed with `σ`. -/
+  H : Matrix κ ι F2
+  /-- The fold involution of the qubits of a block. -/
+  σ : ι ≃ ι
+  /-- `σ` is an involution. -/
+  hσ : ∀ q, σ (σ q) = q
+  /-- The logical `Z̄` representatives. -/
+  zLog : Matrix Lg ι F2
+  /-- A pivot qubit of every check, for its readout error. -/
+  piv : κ → ι
+  /-- The pivot lies in the support of the check. -/
+  hpiv : ∀ j, H j (piv j) = 1
+  /-- The chosen qubit of every pair `{q, σ q}`. -/
+  lo : ι → Bool
+  /-- Exactly one qubit of each pair `{q, σ q}`, `q ≠ σ q`, is chosen. -/
+  hlo : ∀ q, σ q ≠ q → lo (σ q) = !lo q
+  /-- `S` (`true`) or `S†` (`false`) on each fixed qubit of `σ`. -/
+  sgn : ι → Bool
+
+namespace FoldCode
+
+variable {ι κ Lg : Type*} [Fintype ι] [DecidableEq ι] (Q : FoldCode ι κ Lg)
+
+attribute [simp] FoldCode.hσ
+
+/-- The chosen qubits of the pairs `{q, σ q}`, `q ≠ σ q`. -/
+def reps : Finset ι := univ.filter fun q => Q.σ q ≠ q ∧ Q.lo q = true
+
+/-- The fixed qubits of `σ`. -/
+def fixedPts : Finset ι := univ.filter fun q => Q.σ q = q
+
+/-- The fixed qubits of `σ` on which fold `S` applies `S†`. -/
+def fixedNeg : Finset ι := univ.filter fun q => Q.σ q = q ∧ Q.sgn q = false
+
+theorem mem_reps {q : ι} : q ∈ Q.reps ↔ Q.σ q ≠ q ∧ Q.lo q = true := by simp [reps]
+
+/-- Every qubit is fixed, chosen, or the partner of a chosen qubit, exactly one of the three. -/
+theorem reps_trichotomy (q : ι) (a : F2) :
+    (if Q.σ q = q then a else 0) + (if q ∈ Q.reps then a else 0) +
+      (if Q.σ q ∈ Q.reps then a else 0) = a := by
+  simp only [mem_reps, Q.hσ]
+  by_cases h : Q.σ q = q
+  · simp [h]
+  · have h' : q ≠ Q.σ q := Ne.symm h
+    have hl := Q.hlo q h
+    cases hq : Q.lo q <;> simp_all
+
+/-- A chosen qubit is not the partner of a chosen qubit. (2406.17653 SI §B) -/
+theorem sigma_notMem_reps {q : ι} (hq : q ∈ Q.reps) : Q.σ q ∉ Q.reps := by
+  rw [mem_reps] at hq ⊢
+  rw [Q.hlo q hq.1, hq.2]
+  simp
+
+/-- The `CNOT` pairs from the chosen qubits of block `b` to their partners. -/
+noncomputable def swapPairs {B : ℕ} (b : Fin B) : List ((Fin B × ι) × (Fin B × ι)) :=
+  Q.reps.toList.map fun q => ((b, q), (b, Q.σ q))
+
+/-- The `CNOT` pairs from the partners to the chosen qubits of block `b`. -/
+noncomputable def swapPairsRev {B : ℕ} (b : Fin B) : List ((Fin B × ι) × (Fin B × ι)) :=
+  Q.reps.toList.map fun q => ((b, Q.σ q), (b, q))
+
+/-- Summing a function over a finset of positions of block `b`. -/
+theorem sum_ite_blk {B : ℕ} (s : Finset ι) (b : Fin B) (f : ι → F2) (p : Fin B × ι) :
+    ∑ q ∈ s, (if ((b, q) : Fin B × ι) = p then f q else 0) =
+      if p.1 = b ∧ p.2 ∈ s then f p.2 else 0 := by
+  obtain ⟨b', q'⟩ := p
+  by_cases hb : b = b'
+  · subst hb; simp
+  · simp [hb, Ne.symm hb]
+
+/-- Summing a function over a finset of partner positions of block `b`. -/
+theorem sum_ite_blk_σ {B : ℕ} (s : Finset ι) (b : Fin B) (f : ι → F2) (p : Fin B × ι) :
+    ∑ q ∈ s, (if ((b, Q.σ q) : Fin B × ι) = p then f q else 0) =
+      if p.1 = b ∧ Q.σ p.2 ∈ s then f (Q.σ p.2) else 0 := by
+  obtain ⟨b', q'⟩ := p
+  have hiff : ∀ q, (Q.σ q = q') ↔ (q = Q.σ q') :=
+    fun q => ⟨fun h => by rw [← h, Q.hσ], fun h => by rw [h, Q.hσ]⟩
+  by_cases hb : b = b'
+  · subst hb; simp [hiff]
+  · simp [hb, Ne.symm hb]
+
+/-- The first and third `CNOT` layers of a `SWAP` layer. (2406.17653 SI §B) -/
+theorem apply_cnotGates_swapPairs {B : ℕ} (b : Fin B) (P : Pauli (Fin B × ι)) :
+    CliffordCircuit.apply (LOp.cnotGates (Q.swapPairs b)) P =
+      ⟨fun p => P.x p + if p.1 = b ∧ Q.σ p.2 ∈ Q.reps then P.x (b, Q.σ p.2) else 0,
+        fun p => P.z p + if p.1 = b ∧ p.2 ∈ Q.reps then P.z (b, Q.σ p.2) else 0, P.phase⟩ := by
+  rw [LOp.apply_cnotGates]
+  · ext1
+    · funext p
+      simp only [swapPairs, List.map_map, Function.comp_def, Finset.sum_map_toList]
+      rw [Q.sum_ite_blk_σ Q.reps b (fun q => P.x (b, q)) p]
+    · funext p
+      simp only [swapPairs, List.map_map, Function.comp_def, Finset.sum_map_toList]
+      rw [sum_ite_blk Q.reps b (fun q => P.z (b, Q.σ q)) p]
+    · rfl
+  · intro a ha a' ha'
+    simp only [swapPairs, List.mem_map, Finset.mem_toList] at ha ha'
+    obtain ⟨q, hq, rfl⟩ := ha
+    obtain ⟨q', hq', rfl⟩ := ha'
+    intro h
+    simp only [Prod.mk.injEq, true_and] at h
+    exact Q.sigma_notMem_reps hq' (h ▸ hq)
+
+/-- The second `CNOT` layer of a `SWAP` layer. (2406.17653 SI §B) -/
+theorem apply_cnotGates_swapPairsRev {B : ℕ} (b : Fin B) (P : Pauli (Fin B × ι)) :
+    CliffordCircuit.apply (LOp.cnotGates (Q.swapPairsRev b)) P =
+      ⟨fun p => P.x p + if p.1 = b ∧ p.2 ∈ Q.reps then P.x (b, Q.σ p.2) else 0,
+        fun p => P.z p + if p.1 = b ∧ Q.σ p.2 ∈ Q.reps then P.z (b, Q.σ p.2) else 0,
+        P.phase⟩ := by
+  rw [LOp.apply_cnotGates]
+  · ext1
+    · funext p
+      simp only [swapPairsRev, List.map_map, Function.comp_def, Finset.sum_map_toList]
+      rw [sum_ite_blk Q.reps b (fun q => P.x (b, Q.σ q)) p]
+    · funext p
+      simp only [swapPairsRev, List.map_map, Function.comp_def, Finset.sum_map_toList]
+      rw [Q.sum_ite_blk_σ Q.reps b (fun q => P.z (b, q)) p]
+    · rfl
+  · intro a ha a' ha'
+    simp only [swapPairsRev, List.mem_map, Finset.mem_toList] at ha ha'
+    obtain ⟨q, hq, rfl⟩ := ha
+    obtain ⟨q', hq', rfl⟩ := ha'
+    intro h
+    simp only [Prod.mk.injEq, true_and] at h
+    exact Q.sigma_notMem_reps hq (h.symm ▸ hq')
+
+/-- **The `SWAP` layer of the fold on block `b`**: three layers of `CNOT`s exchanging each chosen
+qubit with its partner. -/
+noncomputable def swapGates {B : ℕ} (b : Fin B) : List (CliffordGate (Fin B × ι)) :=
+  LOp.cnotGates (Q.swapPairs b) ++ LOp.cnotGates (Q.swapPairsRev b) ++
+    LOp.cnotGates (Q.swapPairs b)
+
+/-- **The `SWAP` layer relabels block `b` by `σ`**, without a sign (Zhou et al.,
+arXiv:2406.17653v2, fold `H` as transversal `H` followed by the reflection). -/
+theorem apply_swapGates {B : ℕ} (b : Fin B) (P : Pauli (Fin B × ι)) :
+    CliffordCircuit.apply (Q.swapGates b) P =
+      ⟨fun p => if p.1 = b then P.x (b, Q.σ p.2) else P.x p,
+        fun p => if p.1 = b then P.z (b, Q.σ p.2) else P.z p, P.phase⟩ := by
+  rw [swapGates, LOp.apply_append, LOp.apply_append, Q.apply_cnotGates_swapPairs,
+    Q.apply_cnotGates_swapPairsRev, Q.apply_cnotGates_swapPairs]
+  ext1
+  · funext p
+    obtain ⟨b', q⟩ := p
+    by_cases hb : b' = b
+    · subst hb
+      by_cases h1 : Q.σ q = q
+      · have h2 : q ∉ Q.reps := by simp [mem_reps, h1]
+        simp [h1, h2]
+      · by_cases h2 : q ∈ Q.reps
+        · have h3 := Q.sigma_notMem_reps h2
+          simp only [h2, h3, and_self, and_false, ite_true, ite_false, add_zero, Q.hσ]
+          generalize P.x (b', q) = a; generalize P.x (b', Q.σ q) = c; revert a c; decide
+        · have h3 : Q.σ q ∈ Q.reps := by
+            have := Q.reps_trichotomy q 1
+            simp only [h1, h2, ite_false, zero_add] at this
+            by_contra h; simp [h] at this
+          simp only [h2, h3, and_self, and_false, ite_true, ite_false, add_zero, Q.hσ]
+          generalize P.x (b', q) = a; generalize P.x (b', Q.σ q) = c; revert a c; decide
+    · simp [hb]
+  · funext p
+    obtain ⟨b', q⟩ := p
+    by_cases hb : b' = b
+    · subst hb
+      by_cases h1 : Q.σ q = q
+      · have h2 : q ∉ Q.reps := by simp [mem_reps, h1]
+        simp [h1, h2]
+      · by_cases h2 : q ∈ Q.reps
+        · have h3 := Q.sigma_notMem_reps h2
+          simp only [h2, h3, and_self, and_false, ite_true, ite_false, add_zero, Q.hσ]
+          generalize P.z (b', q) = a; generalize P.z (b', Q.σ q) = c; revert a c; decide
+        · have h3 : Q.σ q ∈ Q.reps := by
+            have := Q.reps_trichotomy q 1
+            simp only [h1, h2, ite_false, zero_add] at this
+            by_contra h; simp [h] at this
+          simp only [h2, h3, and_self, and_false, ite_true, ite_false, add_zero, Q.hσ]
+          generalize P.z (b', q) = a; generalize P.z (b', Q.σ q) = c; revert a c; decide
+    · simp [hb]
+  · rfl
+
+/-! ### The gates of the layers -/
+
+variable {B : ℕ}
+
+/-- **Transversal `CNOT` from block `c` to block `t`** as gates: `CNOT` from `(c, q)` to `(t, q)`
+for every qubit position `q`. -/
+noncomputable def cnotLayerGates (c t : Fin B) : List (CliffordGate (Fin B × ι)) :=
+  LOp.cnotGates ((univ : Finset ι).toList.map fun q => ((c, q), (t, q)))
+
+/-- **Fold `H` on block `b`** as gates (Zhou et al., arXiv:2406.17653v2, surface-code
+realization): `H` on every qubit of the block, then the `SWAP`s of the pairs `{q, σ q}`. -/
+noncomputable def foldHGates (b : Fin B) : List (CliffordGate (Fin B × ι)) :=
+  LOp.hadGates ((univ : Finset ι).toList.map fun q => (b, q)) ++ Q.swapGates b
+
+/-- The gate of the pair `{q, σ q}` of fold `S` on block `b`: `CZ` when `q ≠ σ q` (else `S`,
+unused). -/
+def pairGate (b : Fin B) (q : ι) : CliffordGate (Fin B × ι) :=
+  if h : Q.σ q ≠ q then .CZ (b, q) (b, Q.σ q) (fun h' => h (congrArg Prod.snd h').symm)
+  else .S (b, q)
+
+/-- **Fold `S` on block `b`** as gates (Zhou et al., arXiv:2406.17653v2, surface-code
+realization, fold-transversal `S`): `S` on every fixed qubit, two more `S` (so `S³ = S†`) on the
+fixed qubits with `sgn = false`, and `CZ` on every pair `{q, σ q}`. -/
+noncomputable def foldSGatesB (b : Fin B) : List (CliffordGate (Fin B × ι)) :=
+  (Q.fixedPts.toList.map fun q => CliffordGate.S (b, q)) ++
+    (Q.fixedNeg.toList.map fun q => CliffordGate.S (b, q)) ++
+    (Q.fixedNeg.toList.map fun q => CliffordGate.S (b, q)) ++
+    Q.reps.toList.map (Q.pairGate b)
+
+/-- **The gates of a layer.** -/
+noncomputable def layerGates : JLayer B → List (CliffordGate (Fin B × ι))
+  | .cnot c t _ => cnotLayerGates c t
+  | .foldH b => Q.foldHGates b
+  | .foldS b => Q.foldSGatesB b
+
+/-- Summing over the positions of block `b`, with the equation the other way round. -/
+theorem sum_ite_blk' (s : Finset ι) (b : Fin B) (f : ι → F2) (p : Fin B × ι) :
+    ∑ q ∈ s, (if p = ((b, q) : Fin B × ι) then f q else 0) =
+      if p.1 = b ∧ p.2 ∈ s then f p.2 else 0 := by
+  simp_rw [eq_comm (a := p)]
+  exact sum_ite_blk s b f p
+
+/-- Summing over partner positions of block `b`, with the equation the other way round. -/
+theorem sum_ite_blk_σ' (s : Finset ι) (b : Fin B) (f : ι → F2) (p : Fin B × ι) :
+    ∑ q ∈ s, (if p = ((b, Q.σ q) : Fin B × ι) then f q else 0) =
+      if p.1 = b ∧ Q.σ p.2 ∈ s then f (Q.σ p.2) else 0 := by
+  simp_rw [eq_comm (a := p)]
+  exact Q.sum_ite_blk_σ s b f p
+
+/-- The gates of fold `S` are diagonal. -/
+theorem isDiag_foldSGatesB (b : Fin B) : ∀ g ∈ Q.foldSGatesB b, IsDiag g := by
+  intro g hg
+  simp only [foldSGatesB, List.mem_append, List.mem_map] at hg
+  rcases hg with ((⟨q, -, rfl⟩ | ⟨q, -, rfl⟩) | ⟨q, -, rfl⟩) | ⟨q, -, rfl⟩
+  · trivial
+  · trivial
+  · trivial
+  · unfold pairGate
+    split_ifs <;> trivial
+
+/-- The contributions of the gates of fold `S` on block `b` to the `z` bits. -/
+theorem sum_diagZ_foldSGatesB (b : Fin B) (x : Fin B × ι → F2) (p : Fin B × ι) :
+    ((Q.foldSGatesB b).map fun g => diagZ g x).sum p = if p.1 = b then x (b, Q.σ p.2) else 0 := by
+  have hpair : ∀ q ∈ Q.reps, diagZ (Q.pairGate b q) x p =
+      (if p = (b, q) then x (b, Q.σ q) else 0) + (if p = (b, Q.σ q) then x (b, q) else 0) := by
+    intro q hq
+    have hne : Q.σ q ≠ q := (Q.mem_reps.1 hq).1
+    simp [pairGate, hne, diagZ, Pi.single_apply]
+  simp only [foldSGatesB, List.map_append, List.sum_append, List.map_map, Function.comp_def,
+    Finset.sum_map_toList, Pi.add_apply, Finset.sum_apply]
+  rw [Finset.sum_congr rfl hpair, Finset.sum_add_distrib]
+  simp only [diagZ, Pi.single_apply]
+  rw [sum_ite_blk' Q.fixedPts b (fun q => x (b, q)), sum_ite_blk' Q.fixedNeg b (fun q => x (b, q)),
+    sum_ite_blk' Q.reps b (fun q => x (b, Q.σ q)), Q.sum_ite_blk_σ' Q.reps b (fun q => x (b, q))]
+  have hfix : Q.fixedPts = univ.filter fun q => Q.σ q = q := rfl
+  obtain ⟨b', q⟩ := p
+  by_cases hb : b' = b
+  · subst hb
+    have h3 := Q.reps_trichotomy q (x (b', Q.σ q))
+    by_cases h1 : Q.σ q = q
+    · have hr : q ∉ Q.reps := by simp [mem_reps, h1]
+      simp only [hfix, mem_filter, mem_univ, true_and, h1, hr, ite_true, ite_false, and_true,
+        add_zero]
+      generalize (if q ∈ Q.fixedNeg then x (b', q) else 0) = a
+      generalize x (b', q) = c
+      revert a c; decide
+    · have hneg : q ∉ Q.fixedNeg := by simp [fixedNeg, h1]
+      simp only [h1, ite_false, zero_add] at h3
+      simp only [hfix, mem_filter, mem_univ, true_and, h1, hneg, ite_false, and_false, zero_add]
+      exact h3
+  · simp [hb]
+
+/-- The phase contributed by the gates of fold `S` on block `b`. -/
+theorem sum_diagPh_foldSGatesB (b : Fin B) (x : Fin B × ι → F2) :
+    ((Q.foldSGatesB b).map fun g => diagPh g x).sum =
+      ∑ q ∈ Q.fixedPts, ((x (b, q)).val : ZMod 4) +
+        2 * ∑ q ∈ Q.fixedNeg, ((x (b, q)).val : ZMod 4) +
+        ∑ q ∈ Q.reps, F2.toPhase (x (b, q) * x (b, Q.σ q)) := by
+  have hpair : ∀ q ∈ Q.reps, diagPh (Q.pairGate b q) x = F2.toPhase (x (b, q) * x (b, Q.σ q)) := by
+    intro q hq
+    have hne : Q.σ q ≠ q := (Q.mem_reps.1 hq).1
+    simp [pairGate, hne, diagPh]
+  simp only [foldSGatesB, List.map_append, List.sum_append, List.map_map, Function.comp_def,
+    Finset.sum_map_toList]
+  rw [Finset.sum_congr rfl hpair]
+  simp only [diagPh]
+  ring
+
+/-- A Pauli operator with these `x` and `z` bits has the fold coordinates `W`. -/
+theorem toSymp_eq_foldSymp (P : Pauli (Fin B × ι)) (W : Matrix (Fin B × Bool) ι F2)
+    (hx : ∀ p, P.x p = W (p.1, false) p.2) (hz : ∀ p, P.z p = W (p.1, true) (Q.σ p.2)) :
+    P.toSymp = foldSymp Q.σ W := by
+  funext i
+  rcases i with p | p
+  · simp [GenPauli.toSymp, foldSymp, blockSymp, hx]
+  · simp [GenPauli.toSymp, foldSymp, blockSymp, hz]
+
+/-- **The layer gates act on the fold coordinates by the layer matrix** (Zhou et al.,
+arXiv:2406.17653v2, transversal and surface-code realizations): field `hlay` of a joint-frame
+circuit, for transversal `CNOT`, fold `H` and fold `S`. -/
+theorem hlay_layer (L : JLayer B) (V : Matrix (Fin B × Bool) ι F2) :
+    (CliffordCircuit.apply (Q.layerGates L) (ofSymp (foldSymp Q.σ V))).toSymp =
+      foldSymp Q.σ (L.lay * V) := by
+  rw [JLayer.lay_mul]
+  cases L with
+  | cnot c t h =>
+    rw [layerGates, cnotLayerGates, LOp.apply_cnotGates]
+    · refine Q.toSymp_eq_foldSymp _ _ (fun p => ?_) (fun p => ?_)
+      · simp only [List.map_map, Function.comp_def, Finset.sum_map_toList]
+        rw [sum_ite_blk univ t]
+        obtain ⟨b', q⟩ := p
+        by_cases hb : b' = t
+        · subst hb; simp [JLayer.act, foldSymp, blockSymp]
+        · simp [JLayer.act, foldSymp, blockSymp, hb]
+      · simp only [List.map_map, Function.comp_def, Finset.sum_map_toList]
+        rw [sum_ite_blk univ c]
+        obtain ⟨b', q⟩ := p
+        by_cases hb : b' = c
+        · subst hb; simp [JLayer.act, foldSymp, blockSymp]
+        · simp [JLayer.act, foldSymp, blockSymp, hb]
+    · intro a ha a' ha'
+      simp only [List.mem_map, Finset.mem_toList, Finset.mem_univ, true_and] at ha ha'
+      obtain ⟨q, rfl⟩ := ha
+      obtain ⟨q', rfl⟩ := ha'
+      simp [h]
+  | foldH b =>
+    rw [layerGates, foldHGates, LOp.apply_append, Q.apply_swapGates,
+      LOp.apply_hadGates _ ((Finset.nodup_toList _).map fun _ _ h => congrArg Prod.snd h)]
+    have hmem : ∀ p : Fin B × ι, p ∈ (univ : Finset ι).toList.map (fun q => (b, q)) ↔ p.1 = b :=
+      fun p => by
+        constructor
+        · intro hp; obtain ⟨q, -, rfl⟩ := List.mem_map.1 hp; rfl
+        · intro hp; exact List.mem_map.2 ⟨p.2, by simp, by rw [← hp]⟩
+    refine Q.toSymp_eq_foldSymp _ _ (fun p => ?_) (fun p => ?_)
+    · obtain ⟨b', q⟩ := p
+      by_cases hb : b' = b
+      · subst hb; simp [hmem, JLayer.act, foldSymp, blockSymp]
+      · simp [hmem, hb, JLayer.act, foldSymp, blockSymp]
+    · obtain ⟨b', q⟩ := p
+      by_cases hb : b' = b
+      · subst hb; simp [hmem, JLayer.act, foldSymp, blockSymp]
+      · simp [hmem, hb, JLayer.act, foldSymp, blockSymp]
+  | foldS b =>
+    obtain ⟨hx, hz⟩ := apply_diagGates _ (Q.isDiag_foldSGatesB b) (ofSymp (foldSymp Q.σ V))
+    refine Q.toSymp_eq_foldSymp _ _ (fun p => ?_) (fun p => ?_)
+    · rw [layerGates, hx]
+      obtain ⟨b', q⟩ := p
+      by_cases hb : b' = b
+      · subst hb; simp [JLayer.act, foldSymp, blockSymp]
+      · simp [JLayer.act, foldSymp, blockSymp, hb]
+    · rw [layerGates, hz, Pi.add_apply, Q.sum_diagZ_foldSGatesB]
+      obtain ⟨b', q⟩ := p
+      by_cases hb : b' = b
+      · subst hb; simp [JLayer.act, foldSymp, blockSymp]
+      · simp [JLayer.act, foldSymp, blockSymp, hb]
+
+end FoldCode
 
 end AFT

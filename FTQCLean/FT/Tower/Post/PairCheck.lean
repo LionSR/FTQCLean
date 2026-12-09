@@ -23,11 +23,13 @@ This file makes that a kernel check that is sound once, for every fragment:
 
 * the encoded signatures (`σ` in the bits from `R` on, `ρ` below) of the single faults are a list
   `A` (from the backward sweep, `Reflect.sweepSigs`);
-* `Post.postCheck2` sorts `A` (`Post.msort`, merge sort by structural recursion on a fuel),
-  removes adjacent duplicates (`Post.uniqAdj`), checks that the result is sorted (`Post.sortedB`)
-  and runs the test on every pair inside a run of equal high bits (`Post.runPairs`); the sort
-  itself needs no correctness proof beyond membership, since sortedness is checked;
-* `Post.postCheck2_sound`: the test holds on every exclusive or of at most two elements of `A`
+* `Post.msort` (merge sort by structural recursion on a fuel) and `Post.uniqAdj` (removal of
+  adjacent duplicates) reduce `A` to its distinct elements, with membership as the only property
+  used;
+* `Post.singleCheck` runs the test on the accepted single faults, and `Post.pairCheck` on the
+  pairs with equal high bits between two parts of `A` (a partition by a residue, so that each
+  kernel evaluation stays small);
+* `Post.pairCheck_sound`: the test holds on every exclusive or of at most two elements of `A`
   whose high bits vanish;
 * `Tower.Frag.faultSetsPost_of_check2`: the fault-set conditions of a preparation on its accepted
   fault sets of at most two locations;
@@ -84,16 +86,6 @@ def uniqFrom (a : ℕ) : List ℕ → List ℕ
 def uniqAdj : List ℕ → List ℕ
   | [] => []
   | a :: l => uniqFrom a l
-
-/-- The check that `a :: l` is sorted. -/
-def sortedFrom (a : ℕ) : List ℕ → Bool
-  | [] => true
-  | b :: l => decide (a ≤ b) && sortedFrom b l
-
-/-- The check that a list is sorted. -/
-def sortedB : List ℕ → Bool
-  | [] => true
-  | a :: l => sortedFrom a l
 
 theorem mem_mergeIn {x a : ℕ} {l : List ℕ} {k : List ℕ → List ℕ}
     (hk : ∀ m, x ∈ l ∨ x ∈ m → x ∈ k m) :
@@ -166,83 +158,55 @@ theorem mem_uniqAdj {x : ℕ} : ∀ l : List ℕ, x ∈ l → x ∈ uniqAdj l
   | [], h => by simp at h
   | a :: l, h => mem_uniqFrom a l (List.mem_cons.1 h)
 
-theorem le_of_sortedFrom : ∀ {a : ℕ} {l : List ℕ}, sortedFrom a l = true → ∀ y ∈ l, a ≤ y
-  | _, [], _, y, hy => by simp at hy
-  | a, b :: l, h, y, hy => by
-    simp only [sortedFrom, Bool.and_eq_true, decide_eq_true_eq] at h
-    rcases List.mem_cons.1 hy with rfl | hy
-    · exact h.1
-    · exact h.1.trans (le_of_sortedFrom h.2 y hy)
+/-! ### The check in parts -/
 
-theorem pairwise_of_sortedFrom :
-    ∀ {a : ℕ} {l : List ℕ}, sortedFrom a l = true → (a :: l).Pairwise (· ≤ ·)
-  | _, [], _ => List.pairwise_singleton _ _
-  | _, b :: l, h => by
-    refine List.Pairwise.cons (le_of_sortedFrom h) (pairwise_of_sortedFrom ?_)
-    simp only [sortedFrom, Bool.and_eq_true] at h
-    exact h.2
+/-- The test `g` on `a ^^^ b` for every element `a` of `B` and every element `b` of `C` with the
+same bits from `R` on. -/
+def crossCheck (R : ℕ) (g : ℕ → Bool) (B C : List ℕ) : Bool :=
+  B.all fun a => C.all fun b => a >>> R != b >>> R || g (a ^^^ b)
 
-theorem pairwise_of_sortedB : ∀ {l : List ℕ}, sortedB l = true → l.Pairwise (· ≤ ·)
-  | [], _ => List.Pairwise.nil
-  | _ :: _, h => pairwise_of_sortedFrom h
-
-/-! ### Runs of equal high bits -/
-
-/-- The test `g` on `a ^^^ b` for every element `a` and every later element `b` of a sorted list
-with the same bits from `R` on. -/
-def runPairs (R : ℕ) (g : ℕ → Bool) : List ℕ → Bool
+/-- The test `g` on `a ^^^ b` for every element `a` of a list and every later element `b` with the
+same bits from `R` on. -/
+def triCheck (R : ℕ) (g : ℕ → Bool) : List ℕ → Bool
   | [] => true
-  | a :: l => (l.takeWhile fun b => b >>> R == a >>> R).all (fun b => g (a ^^^ b)) &&
-      runPairs R g l
+  | a :: l => (l.all fun b => a >>> R != b >>> R || g (a ^^^ b)) && triCheck R g l
 
-theorem shiftRight_mono {R a b : ℕ} (h : a ≤ b) : a >>> R ≤ b >>> R := by
-  rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow]
-  exact Nat.div_le_div_right h
+/-- The part `i` of `A` for `m` parts by the residue modulo `m` of the label `part`. -/
+def partOf (m : ℕ) (part : ℕ → ℕ) (A : List ℕ) (i : ℕ) : List ℕ :=
+  A.filter fun a => part a % m == i
 
-theorem mem_takeWhile_of_sorted {R a b : ℕ} :
-    ∀ {l : List ℕ}, (a :: l).Pairwise (· ≤ ·) → b ∈ l → b >>> R = a >>> R →
-      b ∈ l.takeWhile fun c => c >>> R == a >>> R
-  | [], _, hb, _ => by simp at hb
-  | c :: l, hs, hb, hR => by
-    have hac : a ≤ c := List.rel_of_pairwise_cons hs List.mem_cons_self
-    rcases List.mem_cons.1 hb with rfl | hb
-    · simp [hR]
-    · have hcb : c ≤ b := List.rel_of_pairwise_cons hs.of_cons hb
-      have hc : c >>> R = a >>> R :=
-        le_antisymm (hR ▸ shiftRight_mono hcb) (shiftRight_mono hac)
-      rw [List.takeWhile_cons]
-      simp only [show (c >>> R == a >>> R) = true by simpa using hc, ↓reduceIte]
-      refine List.mem_cons_of_mem _ (mem_takeWhile_of_sorted ?_ hb hR)
-      exact List.Pairwise.cons
-        (fun y hy => List.rel_of_pairwise_cons hs (List.mem_cons_of_mem _ hy))
-        hs.of_cons.of_cons
+/-- **The check of the accepted single faults**: the test `good s` on `0` (`s = 0, 2`) and on
+every element of `A` whose bits from `R` on vanish (`s = 1`). -/
+def singleCheck (R : ℕ) (good : ℕ → ℕ → Bool) (A : List ℕ) : Bool :=
+  good 0 0 && good 2 0 && A.all fun a => a >>> R != 0 || good 1 a
 
-theorem runPairs_sound {R : ℕ} {g : ℕ → Bool} :
-    ∀ {S : List ℕ}, runPairs R g S = true → S.Pairwise (· ≤ ·) →
-      ∀ a ∈ S, ∀ b ∈ S, a >>> R = b >>> R → a ≠ b → g (a ^^^ b) = true
-  | [], _, _, a, ha, _, _, _, _ => by simp at ha
-  | c :: S, h, hs, a, ha, b, hb, hR, hne => by
-    simp only [runPairs, Bool.and_eq_true, List.all_eq_true] at h
-    rcases List.mem_cons.1 ha with ha' | ha'
-    · subst ha'
-      rcases List.mem_cons.1 hb with hb' | hb'
-      · exact absurd hb'.symm hne
-      · exact h.1 b (mem_takeWhile_of_sorted hs hb' hR.symm)
-    · rcases List.mem_cons.1 hb with hb' | hb'
-      · subst hb'
-        rw [Nat.xor_comm]
-        exact h.1 a (mem_takeWhile_of_sorted hs ha' hR)
-      · exact runPairs_sound h.2 hs.of_cons a ha' b hb' hR hne
+/-- **The check of the accepted pairs between the parts `i ≤ j`**: the test `good 2` on the
+exclusive or of two elements of the parts `i` and `j` of `A` with equal bits from `R` on (each
+unordered pair once). -/
+def pairCheck (R m : ℕ) (part : ℕ → ℕ) (good : ℕ → ℕ → Bool) (A : List ℕ) (i j : ℕ) : Bool :=
+  if i = j then triCheck R (good 2) (partOf m part A i)
+  else crossCheck R (good 2) (partOf m part A i) (partOf m part A j)
 
-/-! ### The check -/
+theorem crossCheck_sound {R : ℕ} {g : ℕ → Bool} {B C : List ℕ} (h : crossCheck R g B C = true)
+    {a b : ℕ} (ha : a ∈ B) (hb : b ∈ C) (hR : a >>> R = b >>> R) : g (a ^^^ b) = true := by
+  simp only [crossCheck, List.all_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq] at h
+  exact (h a ha b hb).resolve_left (not_not.2 hR)
 
-/-- **The postselected check for two faults**: the test `good s` on `0` (`s = 0, 2`), on every
-element of `A` whose bits from `R` on vanish (`s = 1`, the accepted single faults), and on every
-exclusive or of two distinct elements of `A` with equal bits from `R` on (`s = 2`, the accepted
-pairs), the last through the sorted, deduplicated list. -/
-def postCheck2 (R : ℕ) (good : ℕ → ℕ → Bool) (A : List ℕ) : Bool :=
-  good 0 0 && good 2 0 && A.all (fun a => a >>> R != 0 || good 1 a) &&
-    sortedB (uniqAdj (msort 20 A)) && runPairs R (good 2) (uniqAdj (msort 20 A))
+theorem triCheck_sound {R : ℕ} {g : ℕ → Bool} :
+    ∀ {l : List ℕ}, triCheck R g l = true →
+      ∀ a ∈ l, ∀ b ∈ l, a >>> R = b >>> R → a ≠ b → g (a ^^^ b) = true
+  | [], _, a, ha, _, _, _, _ => by simp at ha
+  | c :: l, h, a, ha, b, hb, hR, hne => by
+    simp only [triCheck, Bool.and_eq_true, List.all_eq_true, Bool.or_eq_true, bne_iff_ne,
+      ne_eq] at h
+    rcases List.mem_cons.1 ha with rfl | ha'
+    · rcases List.mem_cons.1 hb with rfl | hb'
+      · exact absurd rfl hne
+      · exact (h.1 b hb').resolve_left (not_not.2 hR)
+    · rcases List.mem_cons.1 hb with rfl | hb'
+      · rw [Nat.xor_comm]
+        exact (h.1 a ha').resolve_left (not_not.2 hR.symm)
+      · exact triCheck_sound h.2 a ha' b hb' hR hne
 
 theorem shiftRight_xor_eq_zero {R a b : ℕ} (h : (a ^^^ b) >>> R = 0) : a >>> R = b >>> R := by
   apply Nat.eq_of_testBit_eq
@@ -252,59 +216,45 @@ theorem shiftRight_xor_eq_zero {R a b : ℕ} (h : (a ^^^ b) >>> R = 0) : a >>> R
   revert this
   cases a.testBit (R + i) <;> cases b.testBit (R + i) <;> simp
 
-/-- **Soundness of the postselected check**: the test `good s` holds on every exclusive or `y` of
-`s ≤ 2` elements of `A` whose bits from `R` on vanish. -/
-theorem postCheck2_sound {R : ℕ} {good : ℕ → ℕ → Bool} {A : List ℕ}
-    (h : postCheck2 R good A = true) :
+/-- **Soundness of the postselected check for two faults**: the check of the accepted single
+faults and the checks of the pairs between all parts `i ≤ j < m` give the test `good s` on every
+exclusive or `y` of `s ≤ 2` elements of `A` whose bits from `R` on vanish (the parts bound the
+size of each kernel evaluation). -/
+theorem pairCheck_sound {R m : ℕ} {part : ℕ → ℕ} {good : ℕ → ℕ → Bool} {A : List ℕ}
+    (hm : 0 < m) (h1 : singleCheck R good A = true)
+    (h2 : ∀ i < m, ∀ j < m, i ≤ j → pairCheck R m part good A i j = true) :
     ∀ s ≤ 2, ∀ y, XorSum A s y → y >>> R = 0 → good s y = true := by
-  simp only [postCheck2, Bool.and_eq_true, List.all_eq_true, Bool.or_eq_true, bne_iff_ne,
-    ne_eq] at h
-  obtain ⟨⟨⟨⟨h00, h20⟩, h1⟩, hsort⟩, hrun⟩ := h
-  have hS : ∀ a ∈ A, a ∈ uniqAdj (msort 20 A) := fun a ha => mem_uniqAdj _ (mem_msort _ _ ha)
+  simp only [singleCheck, Bool.and_eq_true, List.all_eq_true, Bool.or_eq_true, bne_iff_ne,
+    ne_eq] at h1
+  obtain ⟨⟨h00, h20⟩, h1⟩ := h1
+  have hmem : ∀ a ∈ A, a ∈ partOf m part A (part a % m) := fun a ha => by
+    simp [partOf, ha]
   intro s hs y hy hR
   rcases hy with _ | ⟨hy, ha⟩
   · exact h00
   · rename_i s' y' a
     rcases hy with _ | ⟨hy', hb⟩
     · rw [Nat.zero_xor] at hR ⊢
-      rcases h1 a ha with h | h
-      · exact absurd hR h
-      · exact h
+      exact (h1 a ha).resolve_left (not_not.2 hR)
     · rename_i s'' y'' b
       rcases hy' with _ | ⟨_, _⟩
       · rw [Nat.zero_xor] at hR ⊢
-        by_cases hab : b = a
-        · rw [hab, Nat.xor_self]; exact h20
-        · exact runPairs_sound hrun (pairwise_of_sortedB hsort) b (hS b hb) a (hS a ha)
-            (shiftRight_xor_eq_zero hR) hab
-      · omega
-
-/-- **Soundness of the postselected check in parts**: the check `postCheck2` on each part of `A`
-by the residue of the bits from `R` on modulo `m` gives the conclusion of `postCheck2_sound` for
-`A` (two elements with equal bits from `R` on lie in the same part; the parts are checked
-separately to bound the size of each kernel evaluation). -/
-theorem postCheck2_sound_mod {R m : ℕ} {good : ℕ → ℕ → Bool} {A : List ℕ} (hm : 0 < m)
-    (h : ∀ i < m, postCheck2 R good (A.filter fun a => (a >>> R) % m == i) = true) :
-    ∀ s ≤ 2, ∀ y, XorSum A s y → y >>> R = 0 → good s y = true := by
-  have hmem : ∀ a ∈ A, ∀ i, (a >>> R) % m = i →
-      a ∈ A.filter fun a => (a >>> R) % m == i := fun a ha i hi => by
-    simp [ha, hi]
-  intro s hs y hy hR
-  rcases hy with _ | ⟨hy, ha⟩
-  · exact postCheck2_sound (h 0 hm) 0 (by omega) 0 .zero hR
-  · rename_i s' y' a
-    rcases hy with _ | ⟨hy', hb⟩
-    · have ha' := hmem a ha _ rfl
-      exact postCheck2_sound (h _ (Nat.mod_lt _ hm)) 1 (by omega) _ (.step .zero ha') hR
-    · rename_i s'' y'' b
-      rcases hy' with _ | ⟨_, _⟩
-      · have hab : b >>> R = a >>> R := by
-          rw [Nat.zero_xor] at hR
-          exact shiftRight_xor_eq_zero hR
-        have ha' := hmem a ha _ rfl
-        have hb' := hmem b hb ((a >>> R) % m) (by rw [hab])
-        exact postCheck2_sound (h _ (Nat.mod_lt _ hm)) 2 le_rfl _
-          (.step (.step .zero hb') ha') hR
+        have hab := shiftRight_xor_eq_zero hR
+        by_cases hne : b = a
+        · rw [hne, Nat.xor_self]; exact h20
+        have hi := Nat.mod_lt (part b) hm
+        have hj := Nat.mod_lt (part a) hm
+        rcases lt_trichotomy (part b % m) (part a % m) with hlt | heq | hlt
+        · have := h2 _ hi _ hj hlt.le
+          simp only [pairCheck, hlt.ne, ↓reduceIte] at this
+          exact crossCheck_sound this (hmem b hb) (hmem a ha) hab
+        · have := h2 _ hi _ hj heq.le
+          simp only [pairCheck, heq, ↓reduceIte] at this
+          exact triCheck_sound this b (heq ▸ hmem b hb) a (hmem a ha) hab hne
+        · have := h2 _ hj _ hi hlt.le
+          simp only [pairCheck, hlt.ne, ↓reduceIte] at this
+          rw [Nat.xor_comm]
+          exact crossCheck_sound this (hmem a ha) (hmem b hb) hab.symm
       · omega
 
 end Post
@@ -321,7 +271,7 @@ Gottesman, Section 13.1 with Definitions 10.13–10.14): if the output of a bran
 error `ρ F`, an accepted branch has trivial detector values `σ F`, and the encoding `c` of a
 signature with trivial detector values has no bits from `R` on, then the test `good` on the
 exclusive ors of at most two encoded single-fault signatures `A` with no bits from `R` on (the
-conclusion of `Post.postCheck2_sound` or `Post.postCheck2_sound_mod`) gives the filter and the
+conclusion of `Post.pairCheck_sound`) gives the filter and the
 decoding on every accepted set of at most two faults. -/
 theorem faultSetsPost_of_check2 (out : (P.Loc → Symp Q F2) → Symp κ F2)
     (ρ : (P.Loc → Symp Q F2) →+ Symp κ F2) (σ : (P.Loc → Symp Q F2) →+ U)
@@ -428,6 +378,49 @@ theorem decodes_of_lookAny {pos : List ℕ} (hpos : Enum N pos) {V : Submodule F
   · exact (N.synA_eq_zero_iff gB _).1 hb g hg
 
 end Num
+
+/-- **The test of a lookup among checked candidates**: some pair of candidate masks, `a` in the
+list of `TA` at `σa` and `b` in the list of `TB` at `σb`, has at most `s` qubits in the union of
+its supports. With tables whose entries carry their syndromes (`tableOK`) this is `lookAny`
+without recomputing the syndromes at every lookup. -/
+def lookW (pos : List ℕ) (s : ℕ) (TA TB : List (List ℕ)) (σa σb : ℕ) : Bool :=
+  (TA.getD σa []).any fun a => (TB.getD σb []).any fun b => decide (wtM pos (a ||| b) ≤ s)
+
+/-- **The check of two candidate tables**: every entry `a` of `TA` at `σ` has the syndrome pair
+`(σ, 0)` as the mask pair `(a, 0)`, and every entry `b` of `TB` at `σ` has the syndrome pair
+`(0, σ)` as the mask pair `(0, b)`, for the generators `gA` and `gB`. -/
+def tableOK (pos : List ℕ) (gA gB : List (ℕ × ℕ)) (TA TB : List (List ℕ)) : Bool :=
+  (List.range TA.length).all (fun σ => (TA.getD σ []).all fun a =>
+      synNat pos gA (a, 0) == σ && synNat pos gB (a, 0) == 0) &&
+    (List.range TB.length).all fun σ => (TB.getD σ []).all fun b =>
+      synNat pos gA (0, b) == 0 && synNat pos gB (0, b) == σ
+
+theorem synNat_pair (pos : List ℕ) (gens : List (ℕ × ℕ)) (a b : ℕ) :
+    synNat pos gens (a, b) = synNat pos gens (a, 0) ^^^ synNat pos gens (0, b) := by
+  have h : (a, b) = xor2 (a, 0) (0, b) := by simp [xor2]
+  rw [synNat, synNat, synNat, ← vals_xor]
+  exact vals_congr _ fun g _ => by rw [h, sympM_xor2]
+
+theorem lt_length_of_mem_getD {T : List (List ℕ)} {σ a : ℕ} (h : a ∈ T.getD σ []) :
+    σ < T.length := by
+  by_contra hσ
+  rw [List.getD_eq_default _ _ (not_lt.1 hσ)] at h
+  simp at h
+
+/-- **A lookup among checked candidates is a lookup among candidates**: on tables that pass
+`tableOK`, the test `lookW` implies the test `lookAny`. -/
+theorem lookAny_of_lookW {pos : List ℕ} {gA gB : List (ℕ × ℕ)} {s : ℕ} {TA TB : List (List ℕ)}
+    (htab : tableOK pos gA gB TA TB = true) {σa σb : ℕ} (h : lookW pos s TA TB σa σb = true) :
+    lookAny pos gA gB s TA TB σa σb = true := by
+  simp only [tableOK, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq] at htab
+  simp only [lookW, List.any_eq_true, decide_eq_true_eq] at h
+  obtain ⟨a, ha, b, hb, hw⟩ := h
+  obtain ⟨ha1, ha2⟩ := htab.1 σa (lt_length_of_mem_getD ha) a ha
+  obtain ⟨hb1, hb2⟩ := htab.2 σb (lt_length_of_mem_getD hb) b hb
+  simp only [lookAny, List.any_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
+  refine ⟨a, ha, b, hb, ⟨hw, ?_⟩, ?_⟩
+  · rw [synNat_pair, ha1, hb1, Nat.xor_zero]
+  · rw [synNat_pair, ha2, hb2, Nat.zero_xor]
 
 end Reflect
 
