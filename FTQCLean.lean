@@ -820,6 +820,7 @@ import FTQCLean.FT.Tower.Hamming.LogicalTower
 import FTQCLean.FT.Tower.Hamming.Q15Checks
 import FTQCLean.FT.Tower.Hamming.Q15Code
 import FTQCLean.FT.Tower.Hamming.Q15Decoders
+import FTQCLean.FT.Tower.Hamming.Q15ECCheck
 import FTQCLean.FT.Tower.Hamming.Q15Lists
 import FTQCLean.FT.Tower.Hamming.Q15Num
 import FTQCLean.FT.Tower.Hamming.Q15Parities
@@ -1029,6 +1030,7 @@ import FTQCLean.Stabilizer.BPT.LatticeDTradeoff
 import FTQCLean.Stabilizer.BPT.TopologicalGates
 import FTQCLean.Stabilizer.BPT.TopologicalGatesLattice
 import FTQCLean.Stabilizer.BPT.TopologicalGatesStab
+import FTQCLean.Stabilizer.BPT.TopologicalGatesSurface
 import FTQCLean.Stabilizer.BPT.TopologicalGatesTorus
 import FTQCLean.Stabilizer.BPT.Tradeoff
 import FTQCLean.Stabilizer.BaconShorExtraction
@@ -1075,6 +1077,7 @@ import FTQCLean.Stabilizer.FiberBundle
 import FTQCLean.Stabilizer.Floquet
 import FTQCLean.Stabilizer.Frame
 import FTQCLean.Stabilizer.GF4
+import FTQCLean.Stabilizer.GHZCheckTri7
 import FTQCLean.Stabilizer.GHZControlledMeasurement
 import FTQCLean.Stabilizer.GaloisCodewords
 import FTQCLean.Stabilizer.GaloisReduction
@@ -1104,6 +1107,7 @@ import FTQCLean.Stabilizer.Hilbert.PauliBridge
 import FTQCLean.Stabilizer.Hilbert.Sectors
 import FTQCLean.Stabilizer.Homological
 import FTQCLean.Stabilizer.InterleavedConcatenation
+import FTQCLean.Stabilizer.KunnethCross
 import FTQCLean.Stabilizer.LCEquivalence
 import FTQCLean.Stabilizer.LiftedExpander
 import FTQCLean.Stabilizer.LiftedExpanderDistance

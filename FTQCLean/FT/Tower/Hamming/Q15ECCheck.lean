@@ -35,7 +35,7 @@ set_option Elab.async false
 
 namespace FTQCLean.Tower.Hamming.Q15
 
-open Reflect CSS.Numbering
+open Reflect CSS.Numbering _root_.FTQCLean.Tower.Hamming.Gadgets
 
 /-! ### Splitting the checks -/
 
@@ -44,19 +44,16 @@ theorem runM_drop_step (pos : List ℕ) (L : List RawOp) {a b : ℕ} (hb : a + b
     {S S' T : List MP} (h1 : runM pos ((L.drop a).take b) a S = S')
     (h2 : runM pos (L.drop (a + b)) (a + b) S' = T) : runM pos (L.drop a) a S = T := by
   rw [← List.take_append_drop b (L.drop a), runM_append, h1, List.drop_drop, List.length_take,
-    List.length_drop, Nat.min_eq_left (by omega), Nat.add_comm b a]
+    List.length_drop, Nat.min_eq_left (by omega)]
   exact h2
 
-/-- A check of a list of generators splits along a slice. -/
-theorem indOK_split (pos H : List ℕ) (S : List MP) (n : ℕ) :
-    indOK pos H S = (indOK pos H (S.take n) && indOK pos H (S.drop n)) := by
-  unfold indOK
-  rw [← List.all_append, List.take_append_drop]
-
-/-- A check of a list splits along a slice. -/
-theorem all_split {α : Type} (p : α → Bool) (l : List α) (n : ℕ) :
-    l.all p = ((l.take n).all p && (l.drop n).all p) := by
-  rw [← List.all_append, List.take_append_drop]
+/-- A check of a list holds from the position `a` when it holds on a slice of `n` elements from
+`a` and from the position `a + n`. -/
+theorem all_drop_step {α : Type} (p : α → Bool) (l : List α) {a n : ℕ}
+    (h1 : ((l.drop a).take n).all p = true) (h2 : (l.drop (a + n)).all p = true) :
+    (l.drop a).all p = true := by
+  rw [← List.take_append_drop n (l.drop a), List.all_append, h1, List.drop_drop, h2]
+  rfl
 
 /-! ### The literals -/
 
@@ -588,7 +585,7 @@ theorem run408 :
 
 /-- **The mirrored run of error correction** of `Q_4` from its initial tableau. -/
 theorem runER_eq : wnum.runER hK chk lgl = ecT438 := by
-  have hl : (ecList 4).length = 438 := by decide
+  have hl : (ecList 4).length = 438 := length_four.2.2
   change runM (wnum.eposR 7) ((ecList 4).drop 0) 0 (wnum.ecS0mR hK chk lgl) = ecT438
   rw [ecS0_eq]
   refine runM_drop_step _ _ (b := 86) (by omega) run0 ?_
@@ -632,17 +629,18 @@ theorem ind5 : indOK (wnum.eposR 7) ecH ((ecT0.drop 80).take 16) = true := by
 
 set_option maxRecDepth 100000 in
 /-- The generators `96` to `111` of the initial tableau fix the input. -/
-theorem ind6 : indOK (wnum.eposR 7) ecH ((ecT0.drop 96).take 16) = true := by
+theorem ind6 : indOK (wnum.eposR 7) ecH (ecT0.drop 96) = true := by
   decide +kernel
 
 /-- **The initial tableau of error correction fixes the encoded input.** -/
 theorem indOK_ec : indOK (wnum.eposR 7) ecH ecT0 = true := by
-  rw [indOK_split _ _ ecT0 16, ind0, Bool.true_and]
-  rw [indOK_split _ _ _ 16, ind1, Bool.true_and]
-  rw [indOK_split _ _ _ 16, ind2, Bool.true_and]
-  rw [indOK_split _ _ _ 16, ind3, Bool.true_and]
-  rw [indOK_split _ _ _ 16, ind4, Bool.true_and]
-  rw [indOK_split _ _ _ 16, ind5, Bool.true_and]
+  show (ecT0.drop 0).all (fun m => indCheck (wnum.eposR 7) ecH m (indSearch ecH m)) = true
+  refine all_drop_step _ _ (n := 16) ind0 ?_
+  refine all_drop_step _ _ (n := 16) ind1 ?_
+  refine all_drop_step _ _ (n := 16) ind2 ?_
+  refine all_drop_step _ _ (n := 16) ind3 ?_
+  refine all_drop_step _ _ (n := 16) ind4 ?_
+  refine all_drop_step _ _ (n := 16) ind5 ?_
   exact ind6
 
 set_option maxRecDepth 100000 in
@@ -677,18 +675,20 @@ theorem det4 : ((dEC.drop 36).take 9).all
 
 set_option maxRecDepth 100000 in
 /-- The parities `45` to `51` of `Q15.dEC` are detectors. -/
-theorem det5 : ((dEC.drop 45).take 9).all
+theorem det5 : (dEC.drop 45).all
     (fun d => detCheck (wnum.eposR 7) ecT438 d (detSearchW ecT438 d)) = true := by
   decide +kernel
 
 /-- **The parities `Q15.dEC` are detectors of error correction.** -/
 theorem detOK_ec :
     dEC.all (fun d => detCheck (wnum.eposR 7) ecT438 d (detSearchW ecT438 d)) = true := by
-  rw [all_split _ dEC 9, det0, Bool.true_and]
-  rw [all_split _ _ 9, det1, Bool.true_and]
-  rw [all_split _ _ 9, det2, Bool.true_and]
-  rw [all_split _ _ 9, det3, Bool.true_and]
-  rw [all_split _ _ 9, det4, Bool.true_and]
+  show (dEC.drop 0).all
+      (fun d => detCheck (wnum.eposR 7) ecT438 d (detSearchW ecT438 d)) = true
+  refine all_drop_step _ _ (n := 9) det0 ?_
+  refine all_drop_step _ _ (n := 9) det1 ?_
+  refine all_drop_step _ _ (n := 9) det2 ?_
+  refine all_drop_step _ _ (n := 9) det3 ?_
+  refine all_drop_step _ _ (n := 9) det4 ?_
   exact det5
 
 set_option maxRecDepth 100000 in

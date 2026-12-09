@@ -21,13 +21,15 @@ numbering `Q15.wnum`:
   (`Q15.dZero`, positions `144` and `174`); those of error correction are the syndromes of the
   two syndrome blocks and the classes of the four verification blocks (`Q15.dEC`).
 
-Each kind is one kernel decision (`decide +kernel`); the measured times of the kernel on one
-core are about `15 s` (wait), `55 s` (`CNOT`), `70 s` (measurements) and `35 s` (preparations)
-per kind; error correction is the largest check.
+Each kind is one kernel decision (`decide +kernel`). Measured with the module built alone on a
+shared machine: the eight decisions take about `195 s` of kernel time in total (from about
+`15 s` for the wait to about `70 s` for a measurement), with a peak of about `9.3 GB`. The check
+of error correction is in `FTQCLean.FT.Tower.Hamming.Q15ECCheck`, imported here so that the two
+modules are built one after the other.
 
 ## Main statements
 
-* `FTQCLean.Tower.Hamming.Q15.kindOKR_q15`, `FTQCLean.Tower.Hamming.Q15.ecOKR_q15`: the checks.
+* `FTQCLean.Tower.Hamming.Q15.kindOKR_q15`: the checks of the gate fragments.
 -/
 
 set_option Elab.async false

@@ -761,7 +761,7 @@ theorem phase_apply_unit (hS : Q.SignOK) (L : JLayer B) (v : Fin B × Bool) (j :
   cases L with
   | cnot c t h =>
     rw [layerGates, cnotLayerGates, LOp.apply_cnotGates]
-    · exact checkOp_phase _
+    · rfl
     · intro a ha a' ha'
       simp only [List.mem_map, Finset.mem_toList, Finset.mem_univ, true_and] at ha ha'
       obtain ⟨q, rfl⟩ := ha
@@ -789,22 +789,22 @@ theorem phase_apply_unit (hS : Q.SignOK) (L : JLayer B) (v : Fin B × Bool) (j :
             ZMod 4) = ∑ q ∈ Q.fixedPts, ((Q.H j q).val : ZMod 4) := by
         refine Finset.sum_congr rfl fun q hq => ?_
         have : Q.σ q = q := (Finset.mem_filter.1 hq).2
-        rw [unit_x, if_pos rfl, this]
+        simp [unit_x, this]
       have e2 : ∑ q ∈ Q.fixedNeg,
           ((((Q.circuit ls pb xb).checkOp (JointCircuit.unitK (b, true) j)).x (b, q)).val :
             ZMod 4) = ∑ q ∈ Q.fixedNeg, ((Q.H j q).val : ZMod 4) := by
         refine Finset.sum_congr rfl fun q hq => ?_
         have : Q.σ q = q := (Finset.mem_filter.1 hq).2.1
-        rw [unit_x, if_pos rfl, this]
+        simp [unit_x, this]
       have e3 : ∑ q ∈ Q.reps, F2.toPhase
           (((Q.circuit ls pb xb).checkOp (JointCircuit.unitK (b, true) j)).x (b, q) *
             ((Q.circuit ls pb xb).checkOp (JointCircuit.unitK (b, true) j)).x (b, Q.σ q)) =
           ∑ q ∈ Q.reps, F2.toPhase (Q.H j q * Q.H j (Q.σ q)) := by
         refine Finset.sum_congr rfl fun q _ => ?_
-        rw [unit_x, unit_x, if_pos rfl, if_pos rfl, Q.hσ, mul_comm]
+        simp [unit_x, mul_comm]
       rw [e1, e2, e3, h]
     · have h0 : ∀ q, ((Q.circuit ls pb xb).checkOp (JointCircuit.unitK v j)).x (b, q) = 0 :=
-        fun q => by rw [unit_x, if_neg (Ne.symm hv)]
+        fun q => by simp [unit_x, Ne.symm hv]
       simp [h0]
 
 /-- **Every layer carries products of checks to products of checks with sign `+1`** (Zhou et
@@ -836,6 +836,292 @@ theorem circuit_detOK (hC : (Q.circuit ls pb xb).IsCSS) (hS : Q.SignOK) :
     (Q.circuit ls pb xb).DetOK :=
   (Q.circuit ls pb xb).detOK hC circuit_hinv (circuit_hstab hC hS)
 
+/-- **SI Theorem 10 for circuits of concrete layers, Born-rule form** (Zhou et al.,
+arXiv:2406.17653v2, SI Theorem 10, transversal `CNOT`, fold `H` and fold `S` layers): for a
+fold-symmetric CSS code (`hC`) satisfying the sign condition of fold `S` (`hS`), of distance `d`,
+with checks of row weight `≤ r` and column weight `≤ c`, any sequence of layers, local stochastic
+noise of rate `p < (121/144) zhouThreshold (max c 3) (r + 2)` and a minimum-weight decoder, the
+decoded output distribution computed from the Born rule is within
+`|faults| / (4 e · max c 3 · (r + 2)) · (p/p₀)^{d/2}` of the ideal one. No layer hypothesis
+remains. -/
+theorem circuit_tvDist_born_le (hC : (Q.circuit ls pb xb).IsCSS) (hS : Q.SignOK)
+    (L : FOp.StabLaw (LOp.circ (Q.circuit ls pb xb).ops) (LOp.zeroStab (Fin B × ι)))
+    {d r c : ℕ} (hd : 0 < d) (hrow : Q.H.RowWeightLe r) (hcol : Q.H.ColWeightLe c)
+    (hdist : ∀ x : ι → F2, Q.H *ᵥ x = 0 → ∀ ℓ, Q.zLog ℓ ⬝ᵥ x ≠ 0 → d ≤ hammingNorm x)
+    (hind : LinearIndependent F2 fun ℓ => Q.zLog ℓ)
+    {dec : Decoder (L.recordModel (Q.circuit ls pb xb).detP (circuit_detOK hC hS)
+      (Q.circuit ls pb xb).outP).problem}
+    (hdec : dec.IsMinWeight) {w : Finset (Q.circuit ls pb xb).Mech → ℝ} {p : ℝ}
+    (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p)
+    (hp : p < (121 / 144 : ℝ) * zhouThreshold (max c 3) (r + 2)) :
+    tvDist (L.bornDecodedDist (L.recordModel (Q.circuit ls pb xb).detP (circuit_detOK hC hS)
+        (Q.circuit ls pb xb).outP) w dec.decode)
+      (FOp.bornIdealDist (LOp.circ (Q.circuit ls pb xb).ops) (LOp.zeroStab (Fin B × ι))
+        (Q.circuit ls pb xb).outP) ≤
+      (Fintype.card (Q.circuit ls pb xb).Mech : ℝ) /
+          (4 * Real.exp 1 * ((max c 3 : ℕ) : ℝ) * ((r + 2 : ℕ) : ℝ)) *
+        (p / zhouThreshold (max c 3) (r + 2)) ^ ((d : ℝ) / 2) :=
+  (Q.circuit ls pb xb).tvDist_born_le_of_layers hC circuit_hinv (circuit_hstab hC hS) L hd hrow
+    hcol circuit_rowWeightLe circuit_colWeightLe hdist hind hdec hw hp0 hp
+
 end FoldCode
+
+/-! ### The surface code -/
+
+/-- **The unrotated surface code with the data of its fold gates** (Zhou et al.,
+arXiv:2406.17653v2, surface-code realization): `Z` checks `surfaceCodeHZ m`, the diagonal
+reflection, the logical `Z̄`, the pivots `surfaceZPiv`; the chosen qubit of a pair is the one
+above the diagonal; fold `S` applies `S` on the diagonal qubits `(a, a)` of the first sublattice
+and `S†` on the diagonal qubits `(a, a)` of the second. -/
+def surfaceFoldCode (m : ℕ) : FoldCode (SurfaceQubit m) (Fin (surfaceNumZ m)) Unit where
+  H := surfaceCodeHZ m
+  σ := surfaceFold m
+  hσ := hgpFold_hgpFold
+  zLog := fun _ => surfaceCodeZLog m
+  piv := surfaceZPiv m
+  hpiv := surfaceCodeHZ_surfaceZPiv m
+  lo := Sum.elim (fun p => decide (p.1 < p.2)) (fun p => decide (p.1 < p.2))
+  hlo := by
+    rintro (⟨a, b⟩ | ⟨a, b⟩) h
+    · have hab : a ≠ b := fun e => h (by subst e; rfl)
+      change decide (b < a) = !decide (a < b)
+      rcases lt_or_gt_of_ne hab with h' | h'
+      · simp [h', not_lt.2 h'.le]
+      · simp [h', not_lt.2 h'.le]
+    · have hab : a ≠ b := fun e => h (by subst e; rfl)
+      change decide (b < a) = !decide (a < b)
+      rcases lt_or_gt_of_ne hab with h' | h'
+      · simp [h', not_lt.2 h'.le]
+      · simp [h', not_lt.2 h'.le]
+  sgn := Sum.elim (fun _ => true) (fun _ => false)
+
+/-- The `Z` check of row `(i, k)` on a diagonal qubit `(a, a)` of the first sublattice. -/
+theorem surfaceCodeHZ_inl_diag (m : ℕ) (j : Fin (surfaceNumZ m)) (a : Fin (m + 1)) :
+    surfaceCodeHZ m j (Sum.inl (a, a)) =
+      if (finProdFinEquiv.symm j).1 = a then openRepCheck m (finProdFinEquiv.symm j).2 a
+      else 0 := by
+  simp [surfaceCodeHZ]
+
+/-- The `Z` check of row `(i, k)` on a diagonal qubit `(a, a)` of the second sublattice. -/
+theorem surfaceCodeHZ_inr_diag (m : ℕ) (j : Fin (surfaceNumZ m)) (a : Fin m) :
+    surfaceCodeHZ m j (Sum.inr (a, a)) =
+      if (finProdFinEquiv.symm j).2 = a then openRepCheck m a (finProdFinEquiv.symm j).1
+      else 0 := by
+  simp [surfaceCodeHZ]
+
+/-- **A surface-code check contains no pair `{q, σ q}`, `q ≠ σ q`.** (2406.17653 SI §B) -/
+theorem surfaceCodeHZ_mul_fold (m : ℕ) (j : Fin (surfaceNumZ m)) (q : SurfaceQubit m)
+    (hq : surfaceFold m q ≠ q) : surfaceCodeHZ m j q * surfaceCodeHZ m j (surfaceFold m q) = 0 := by
+  rcases hj : finProdFinEquiv.symm j with ⟨i, k⟩
+  rcases q with ⟨a, b⟩ | ⟨a, b⟩
+  · have hab : a ≠ b := fun e => hq (by subst e; rfl)
+    change surfaceCodeHZ m j (Sum.inl (a, b)) * surfaceCodeHZ m j (Sum.inl (b, a)) = 0
+    simp only [surfaceCodeHZ, Matrix.submatrix_apply, id_eq, hj, hgpHZ_apply_inl]
+    by_cases h : i = a
+    · subst h; simp [hab]
+    · simp [h]
+  · have hab : a ≠ b := fun e => hq (by subst e; rfl)
+    change surfaceCodeHZ m j (Sum.inr (a, b)) * surfaceCodeHZ m j (Sum.inr (b, a)) = 0
+    simp only [surfaceCodeHZ, Matrix.submatrix_apply, id_eq, hj, hgpHZ_apply_inr]
+    by_cases h : k = b
+    · subst h; simp [Ne.symm hab]
+    · simp [h]
+
+/-- A sum over the fixed qubits of the reflection: the diagonals of the two sublattices. -/
+theorem sum_fixed_surfaceFold (m : ℕ) {M : Type*} [AddCommMonoid M] (f : SurfaceQubit m → M) :
+    ∑ q ∈ univ.filter (fun q => surfaceFold m q = q), f q =
+      ∑ a, f (Sum.inl (a, a)) + ∑ a, f (Sum.inr (a, a)) := by
+  rw [Finset.sum_filter, Fintype.sum_sum_type, Fintype.sum_prod_type, Fintype.sum_prod_type]
+  have h1 : ∀ a b : Fin (m + 1), surfaceFold m (Sum.inl (a, b)) = Sum.inl (b, a) :=
+    fun _ _ => rfl
+  have h2 : ∀ a b : Fin m, surfaceFold m (Sum.inr (a, b)) = Sum.inr (b, a) := fun _ _ => rfl
+  simp only [h1, h2, Sum.inl.injEq, Sum.inr.injEq, Prod.mk.injEq]
+  congr 1 <;> refine Finset.sum_congr rfl fun a _ => ?_ <;> rw [Finset.sum_eq_single a] <;>
+    simp (config := { contextual := true }) [eq_comm]
+
+/-- The check row `(i, k)` meets the first diagonal in the value `H k i` (as a sum). -/
+theorem sum_val_inl_diag (m : ℕ) (j : Fin (surfaceNumZ m)) :
+    ∑ a, ((surfaceCodeHZ m j (Sum.inl (a, a))).val : ZMod 4) =
+      ((openRepCheck m (finProdFinEquiv.symm j).2 (finProdFinEquiv.symm j).1).val : ZMod 4) := by
+  rw [Finset.sum_eq_single (finProdFinEquiv.symm j).1]
+  · simp [surfaceCodeHZ_inl_diag]
+  · intro a _ ha
+    rw [surfaceCodeHZ_inl_diag]
+    simp only [Ne.symm ha, ite_false, ZMod.val_zero, Nat.cast_zero]
+  · simp
+
+/-- The check row `(i, k)` meets the second diagonal in the value `H k i` (as a sum). -/
+theorem sum_val_inr_diag (m : ℕ) (j : Fin (surfaceNumZ m)) :
+    ∑ a, ((surfaceCodeHZ m j (Sum.inr (a, a))).val : ZMod 4) =
+      ((openRepCheck m (finProdFinEquiv.symm j).2 (finProdFinEquiv.symm j).1).val : ZMod 4) := by
+  rw [Finset.sum_eq_single (finProdFinEquiv.symm j).2]
+  · simp [surfaceCodeHZ_inr_diag]
+  · intro a _ ha
+    rw [surfaceCodeHZ_inr_diag]
+    simp only [Ne.symm ha, ite_false, ZMod.val_zero, Nat.cast_zero]
+  · simp
+
+/-- **The sign condition holds on the surface code** (Zhou et al., arXiv:2406.17653v2,
+surface-code realization): every check meets the two diagonal sublattices in the same number
+(`0` or `1`) of qubits each, so `S` on one and `S†` on the other give `i ^ (1 + 3) = 1`, and no
+check contains a pair `{q, σ q}`. -/
+theorem surfaceFoldCode_signOK (m : ℕ) : (surfaceFoldCode m).SignOK := by
+  intro j
+  have hfix : (surfaceFoldCode m).fixedPts = univ.filter fun q => surfaceFold m q = q := rfl
+  have hneg : ∑ q ∈ (surfaceFoldCode m).fixedNeg,
+      (((surfaceFoldCode m).H j q).val : ZMod 4) =
+      ∑ a, ((surfaceCodeHZ m j (Sum.inr (a, a))).val : ZMod 4) := by
+    have : (surfaceFoldCode m).fixedNeg =
+        (univ.filter fun q => surfaceFold m q = q).filter
+          fun q => Sum.elim (fun _ => true) (fun _ => false) q = false := by
+      rw [Finset.filter_filter]; rfl
+    rw [this, Finset.sum_filter, sum_fixed_surfaceFold]
+    simp [surfaceFoldCode]
+  have hpair : ∑ q ∈ (surfaceFoldCode m).reps,
+      F2.toPhase ((surfaceFoldCode m).H j q * (surfaceFoldCode m).H j ((surfaceFoldCode m).σ q))
+        = 0 := by
+    refine Finset.sum_eq_zero fun q hq => ?_
+    rw [show (surfaceFoldCode m).H j q * (surfaceFoldCode m).H j ((surfaceFoldCode m).σ q) = 0
+      from surfaceCodeHZ_mul_fold m j q ((FoldCode.mem_reps _).1 hq).1, map_zero]
+  rw [hpair, hneg, hfix, sum_fixed_surfaceFold]
+  change ∑ a, ((surfaceCodeHZ m j (Sum.inl (a, a))).val : ZMod 4) +
+    ∑ a, ((surfaceCodeHZ m j (Sum.inr (a, a))).val : ZMod 4) +
+    2 * ∑ a, ((surfaceCodeHZ m j (Sum.inr (a, a))).val : ZMod 4) + 0 = 0
+  rw [sum_val_inl_diag, sum_val_inr_diag]
+  generalize ((openRepCheck m (finProdFinEquiv.symm j).2 (finProdFinEquiv.symm j).1).val :
+    ZMod 4) = t
+  ring_nf
+  rw [show (4 : ZMod 4) = 0 from rfl, mul_zero]
+
+namespace FoldCode
+
+variable {B : ℕ}
+
+/-- A circuit of concrete layers on `surfaceFoldCode m` is a joint-frame circuit on the surface
+code. (2406.17653, surface-code realization) -/
+theorem surface_isSurface (m : ℕ) (ls : List (JLayer B)) (pb xb : Fin B → Bool) :
+    ((surfaceFoldCode m).circuit ls pb xb).IsSurface m :=
+  ⟨rfl, rfl, rfl⟩
+
+/-- The detectors of a circuit of concrete layers on the surface code are deterministic.
+(2406.17653 SI §B) -/
+theorem surface_detOK (m : ℕ) (ls : List (JLayer B)) (pb xb : Fin B → Bool) :
+    ((surfaceFoldCode m).circuit ls pb xb).DetOK :=
+  circuit_detOK (surface_isSurface m ls pb xb).isCSS (surfaceFoldCode_signOK m)
+
+/-- **Zhou et al., arXiv:2406.17653v2, SI Theorems 10 and 11 for surface-code circuits of
+transversal `CNOT`, fold `H` and fold `S` layers, Born-rule form** (`d = m + 1`, joint frame):
+for any sequence `ls` of layers on `B` blocks of `surfaceCode m` (fold `S` with `S` and `S†` on
+the two diagonal sublattices), any initialization and final measurement bases, any Born-rule
+outcome law `L`, a minimum-weight decoder and local stochastic noise of rate
+`0 ≤ p ≤ 3.8 · 10⁻⁸`, the decoded output distribution is within
+`|faults| / (72 e) · (p/p₀)^{(m+1)/2}`, `p₀ = (1728 e)^{-2}`, of the ideal Born-rule output
+distribution. No layer hypothesis remains.
+
+**Scope restriction (noise model):** single-qubit faults between layers, pivot readout errors
+and ideal syndrome extraction, as in `FT/AFTJoint.lean`; non-adaptive circuits with all logical
+measurements in the final round. Documented in `docs/paper-gaps/zhou_aft_frame_model.tex`. -/
+theorem surface_tvDist_born_le (m : ℕ) (ls : List (JLayer B)) (pb xb : Fin B → Bool)
+    (L : FOp.StabLaw (LOp.circ ((surfaceFoldCode m).circuit ls pb xb).ops)
+      (LOp.zeroStab (Fin B × SurfaceQubit m)))
+    {dec : Decoder (L.recordModel ((surfaceFoldCode m).circuit ls pb xb).detP
+      (surface_detOK m ls pb xb) ((surfaceFoldCode m).circuit ls pb xb).outP).problem}
+    (hdec : dec.IsMinWeight) {w : Finset ((surfaceFoldCode m).circuit ls pb xb).Mech → ℝ}
+    {p : ℝ} (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p ≤ 38 / 10 ^ 9) :
+    tvDist (L.bornDecodedDist (L.recordModel ((surfaceFoldCode m).circuit ls pb xb).detP
+        (surface_detOK m ls pb xb) ((surfaceFoldCode m).circuit ls pb xb).outP) w dec.decode)
+      (FOp.bornIdealDist (LOp.circ ((surfaceFoldCode m).circuit ls pb xb).ops)
+        (LOp.zeroStab (Fin B × SurfaceQubit m)) ((surfaceFoldCode m).circuit ls pb xb).outP) ≤
+      (Fintype.card ((surfaceFoldCode m).circuit ls pb xb).Mech : ℝ) / (72 * Real.exp 1) *
+        (p / zhouThreshold 3 6) ^ (((m + 1 : ℕ) : ℝ) / 2) :=
+  JointCircuit.surface_tvDist_born_le (surface_isSurface m ls pb xb) circuit_hinv
+    (circuit_hstab (surface_isSurface m ls pb xb).isCSS (surfaceFoldCode_signOK m))
+    circuit_rowWeightLe circuit_colWeightLe L hdec hw hp0 hp
+
+end FoldCode
+
+/-! ### The uncorrected fold-`S` layer of the library -/
+
+/-- The phase contributed by the gates of `AFT.foldSGates σ` (`S` on every fixed qubit, `CZ` on
+every pair). (2406.17653, surface-code realization) -/
+theorem sum_diagPh_foldSGates {ι : Type*} [Fintype ι] [DecidableEq ι] [LinearOrder ι]
+    (σ : ι ≃ ι) (x : ι → F2) :
+    ((foldSGates σ).map fun g => diagPh g x).sum =
+      ∑ q ∈ univ.filter (fun q => σ q = q), ((x q).val : ZMod 4) +
+        ∑ q ∈ univ.filter (fun q => q < σ q), F2.toPhase (x q * x (σ q)) := by
+  have hpair : ∀ q ∈ univ.filter (fun q => q < σ q),
+      diagPh (foldPairGate σ q) x = F2.toPhase (x q * x (σ q)) := by
+    intro q hq
+    have hne : q ≠ σ q := (Finset.mem_filter.1 hq).2.ne
+    simp [foldPairGate, hne, diagPh]
+  simp only [foldSGates, List.map_append, List.sum_append, List.map_map, Function.comp_def,
+    Finset.sum_map_toList]
+  rw [Finset.sum_congr rfl hpair]
+  rfl
+
+/-- **The carried operator of the library's fold `S` on a surface-code `X` check**: for every
+linear order on the qubits, `AFT.foldSGates` maps the `X` check `h_j ∘ σ` of the row `(i, k)` to
+`X(h_j ∘ σ) Z(h_j)` with the phase `i ^ (2 H_{k i})`: both diagonal qubits of the check receive
+`S`. (2406.17653, surface-code realization) -/
+theorem foldSGates_surface_xCheck (m : ℕ) [LinearOrder (SurfaceQubit m)]
+    (j : Fin (surfaceNumZ m)) :
+    CliffordCircuit.apply (foldSGates (surfaceFold m))
+        (GenPauli.ofX (surfaceCodeHZ m j ∘ surfaceFold m) : Pauli (SurfaceQubit m)) =
+      ⟨surfaceCodeHZ m j ∘ surfaceFold m, surfaceCodeHZ m j,
+        2 * ((openRepCheck m (finProdFinEquiv.symm j).2 (finProdFinEquiv.symm j).1).val :
+          ZMod 4)⟩ := by
+  have hσ : ∀ q, surfaceFold m (surfaceFold m q) = q := hgpFold_hgpFold
+  obtain ⟨hx, hz⟩ := apply_diagGates _ (isDiag_foldSGates (surfaceFold m))
+    (GenPauli.ofX (surfaceCodeHZ m j ∘ surfaceFold m) : Pauli (SurfaceQubit m))
+  have hph := apply_diagGates_phase _ (isDiag_foldSGates (surfaceFold m))
+    (GenPauli.ofX (surfaceCodeHZ m j ∘ surfaceFold m) : Pauli (SurfaceQubit m))
+  ext1
+  · rw [hx]; rfl
+  · rw [hz]
+    funext i
+    simp only [Pi.add_apply, sum_diagZ_foldSGates hσ]
+    change 0 + surfaceCodeHZ m j (surfaceFold m (surfaceFold m i)) = surfaceCodeHZ m j i
+    rw [hσ, zero_add]
+  · rw [hph, sum_diagPh_foldSGates, sum_fixed_surfaceFold]
+    have e1 : ∀ a, ((GenPauli.ofX (surfaceCodeHZ m j ∘ surfaceFold m) :
+        Pauli (SurfaceQubit m))).x (Sum.inl (a, a)) = surfaceCodeHZ m j (Sum.inl (a, a)) :=
+      fun _ => rfl
+    have e2 : ∀ a, ((GenPauli.ofX (surfaceCodeHZ m j ∘ surfaceFold m) :
+        Pauli (SurfaceQubit m))).x (Sum.inr (a, a)) = surfaceCodeHZ m j (Sum.inr (a, a)) :=
+      fun _ => rfl
+    simp only [e1, e2, sum_val_inl_diag, sum_val_inr_diag]
+    rw [Finset.sum_eq_zero (s := univ.filter _) fun q hq => ?_]
+    · change (0 : ZMod 4) + (_ + _) + 0 = _
+      ring
+    · have hne : surfaceFold m q ≠ q := (Finset.mem_filter.1 hq).2.ne'
+      change F2.toPhase (surfaceCodeHZ m j (surfaceFold m q) *
+        surfaceCodeHZ m j (surfaceFold m (surfaceFold m q))) = 0
+      rw [hσ, mul_comm, surfaceCodeHZ_mul_fold _ _ q hne, map_zero]
+
+/-- **The uncorrected fold `S` of the library flips the sign of a surface-code `X` check**
+(library correction, not a defect of the source; Zhou et al., arXiv:2406.17653v2, surface-code
+realization). `AFT.foldSGates σ` places `S` on *every* fixed qubit of the reflection. On
+`surfaceCode (m + 1)` the `X` check `h ∘ σ` of the row `h` of the `Z` check `(0, 0)` contains the
+two diagonal qubits `(0, 0)` of the two sublattices and no pair `{q, σ q}`, so it is carried to
+`i² = -1` times the product `X(h ∘ σ) Z(h)` of two checks, an element of the stabilizer group: the
+layer maps that element of the stabilizer group to its negative, and the detectors comparing the
+check across the layer are not deterministic. This holds for every linear order on the qubits
+(the order only selects the `CZ` pairs). The source's fold `S` applies `S` on one diagonal
+sublattice and `S†` on the other (`AFT.FoldCode.foldSGatesB` with `AFT.surfaceFoldCode`), which
+gives `i ^ (1 + 3) = 1` (`AFT.surfaceFoldCode_signOK`). Recorded in
+`docs/paper-gaps/zhou_aft_frame_model.tex`. -/
+theorem foldSGates_surface_xCheck_neg (m : ℕ) [LinearOrder (SurfaceQubit (m + 1))] :
+    CliffordCircuit.apply (foldSGates (surfaceFold (m + 1)))
+        (GenPauli.ofX (surfaceCodeHZ (m + 1) (finProdFinEquiv (0, 0)) ∘ surfaceFold (m + 1)) :
+          Pauli (SurfaceQubit (m + 1))) =
+      -(GenPauli.ofX (surfaceCodeHZ (m + 1) (finProdFinEquiv (0, 0)) ∘ surfaceFold (m + 1)) *
+        GenPauli.ofZ (surfaceCodeHZ (m + 1) (finProdFinEquiv (0, 0)))) := by
+  rw [foldSGates_surface_xCheck, Equiv.symm_apply_apply,
+    show openRepCheck (m + 1) 0 0 = 1 by simp [openRepCheck]]
+  ext1
+  · simp [GenPauli.ofX, GenPauli.ofZ]
+  · simp [GenPauli.ofX, GenPauli.ofZ]
+  · simp [GenPauli.ofX, GenPauli.ofZ]
+    rfl
 
 end AFT

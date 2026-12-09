@@ -416,21 +416,34 @@ theorem length_gsZ : gsZ.length = 17 := by simp [gsZ, length_gX8, length_gZ8]
 
 theorem length_gsP : gsP.length = 17 := by simp [gsP, length_gX8, length_gZ8]
 
+/-- The table `repD` of the weight-`≤ 2` masks by their syndrome carries its syndromes, for the
+`X` and the `Z` checks of the faces. -/
+theorem tableD_ok : tableOK (List.range 17) gX8 gZ8 repD repD = true := by decide +kernel
+
+/-- The table `repC` (syndrome of the face checks and of the all-ones check) carries its
+syndromes, as the `X` part of a correction. -/
+theorem tableCZ_ok : tableOK (List.range 17) (gX8 ++ [gXp]) gZ8 repC repD = true := by
+  decide +kernel
+
+/-- The table `repC` carries its syndromes, as the `Z` part of a correction. -/
+theorem tableCP_ok : tableOK (List.range 17) gX8 (gZ8 ++ [gZp]) repD repC = true := by
+  decide +kernel
+
 /-- **The test of an encoded signature of the preparation of `|0̄⟩` with `s` faults**: the residual
 error passes the `s`-filter (a correction of the `X` and `Z` parts with at most `s` qubits in the
 union of the supports, modulo `C^⊥`) and decodes with `2` errors to the stabilizer space of `|0̄⟩`
 (the `X` part modulo `C`, the `Z` part modulo `C^⊥`). -/
 def goodZ (s y : ℕ) : Bool :=
   let r := y % 2 ^ 17
-  lookAny (List.range 17) gX8 gZ8 s repD repD (r % 2 ^ 8) (r >>> 9) &&
-    lookAny (List.range 17) (gX8 ++ [gXp]) gZ8 2 repC repD (r % 2 ^ 9) (r >>> 9)
+  lookW (List.range 17) s repD repD (r % 2 ^ 8) (r >>> 9) &&
+    lookW (List.range 17) 2 repC repD (r % 2 ^ 9) (r >>> 9)
 
 /-- **The test of an encoded signature of the preparation of `|+̄⟩` with `s` faults** (the `X`
 and `Z` parts exchanged). -/
 def goodP (s y : ℕ) : Bool :=
   let r := y % 2 ^ 17
-  lookAny (List.range 17) gX8 gZ8 s repD repD (r >>> 9) (r % 2 ^ 8) &&
-    lookAny (List.range 17) gX8 (gZ8 ++ [gZp]) 2 repD repC (r >>> 9) (r % 2 ^ 9)
+  lookW (List.range 17) s repD repD (r >>> 9) (r % 2 ^ 8) &&
+    lookW (List.range 17) 2 repD repC (r >>> 9) (r % 2 ^ 9)
 
 theorem pk_mod_low {k j a b : ℕ} (hjk : j ≤ k) (ha : a < 2 ^ k) :
     pk k a b % 2 ^ j = a % 2 ^ j := by
@@ -458,8 +471,10 @@ theorem goodZ_sound (s : ℕ) (x : (Fin zeroDets.length → F2) × Symp (Fin 1 �
       pk_shiftRight _ hlo]
   rw [e1, e3] at h
   rw [e2] at h
-  exact ⟨numB.passesFilter_of_lookAny enum_numB gX8 gZ8 mem_dual_hat_iff s repD repD x.2 h.1,
-    numB.decodes_of_lookAny enum_numB _ _ mem_zeroT_iff 2 repC repD x.2 h.2⟩
+  exact ⟨numB.passesFilter_of_lookAny enum_numB gX8 gZ8 mem_dual_hat_iff s repD repD x.2
+      (lookAny_of_lookW tableD_ok h.1),
+    numB.decodes_of_lookAny enum_numB _ _ mem_zeroT_iff 2 repC repD x.2
+      (lookAny_of_lookW tableCZ_ok h.2)⟩
 
 theorem goodP_sound (s : ℕ) (x : (Fin plusDets.length → F2) × Symp (Fin 1 × Fin 17) F2)
     (h : goodP s (enc gsP x) = true) :
@@ -485,8 +500,10 @@ theorem goodP_sound (s : ℕ) (x : (Fin plusDets.length → F2) × Symp (Fin 1 �
   rw [e2] at h
   have hP : ∀ v, v ∈ Symp.dual (blockHat 1 tri17.toCSSCode.toStabCode.hat) ↔
       ∀ g ∈ gX8 ++ gZ8, numB.pairA g v = 0 := mem_dual_hat_iff
-  exact ⟨numB.passesFilter_of_lookAny enum_numB gX8 gZ8 hP s repD repD x.2 h.1,
-    numB.decodes_of_lookAny enum_numB _ _ mem_plusT_iff 2 repD repC x.2 h.2⟩
+  exact ⟨numB.passesFilter_of_lookAny enum_numB gX8 gZ8 hP s repD repD x.2
+      (lookAny_of_lookW tableD_ok h.1),
+    numB.decodes_of_lookAny enum_numB _ _ mem_plusT_iff 2 repD repC x.2
+      (lookAny_of_lookW tableCP_ok h.2)⟩
 
 /-! ### The signatures through the backward sweep -/
 

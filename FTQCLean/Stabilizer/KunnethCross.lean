@@ -32,65 +32,87 @@ namespace BasedComplex
 
 variable {C D : BasedComplex}
 
+/-- The block `(a, b)` of degree `n = a + b` of a tensor product (a reducible form of
+`Antidiag.mk`). -/
+abbrev blk {n : ℕ} (a b : ℕ) (h : a + b = n) : Antidiag n :=
+  ⟨(a, b), Finset.mem_antidiagonal.2 h⟩
+
+/-- A cell of the tensor product `C ⊗ D` from a block `m` and cells `u`, `v` of the factors
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.3, L974–975). -/
+def tcell {n : ℕ} (m : Antidiag n) (u : C.Cell m.1.1) (v : D.Cell m.1.2) :
+    (C.tensor D).Cell n :=
+  ⟨m, (u, v)⟩
+
+/-- Chains of `C ⊗ D` agree if they agree on every cell `tcell m u v`. -/
+theorem tensor_funext {n : ℕ} {f g : (C.tensor D).Cell n → F2}
+    (h : ∀ m u v, f (tcell m u v) = g (tcell m u v)) : f = g := by
+  funext c
+  obtain ⟨m, u, v⟩ := c
+  exact h m u v
+
 /-- The **cross product of chains** (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.3,
 L1002–1004): for `x : C_p`, `y : D_q` and `p + q = n`, the `n`-chain of `C ⊗ D` supported on
 the block `C_p ⊗ D_q` with `(x × y)(u, v) = x(u) y(v)`. -/
 def cross {n : ℕ} (p q : ℕ) (h : p + q = n) (x : C.Cell p → F2) (y : D.Cell q → F2) :
     (C.tensor D).Cell n → F2 := fun c =>
-  Pi.single (M := fun m : Antidiag n => C.Cell m.1.1 × D.Cell m.1.2 → F2) (Antidiag.mk p q h)
+  Pi.single (M := fun m : Antidiag n => C.Cell m.1.1 × D.Cell m.1.2 → F2) (blk p q h)
     (fun uv => x uv.1 * y uv.2) c.1 c.2
 
 theorem cross_apply_mk {n p q : ℕ} (h : p + q = n) (x : C.Cell p → F2) (y : D.Cell q → F2)
-    (u : C.Cell p) (v : D.Cell q) :
-    cross (D := D) p q h x y ⟨Antidiag.mk p q h, (u, v)⟩ = x u * y v := by
-  simp only [cross, Pi.single_eq_same]
+    (u : C.Cell (blk p q h).1.1) (v : D.Cell (blk p q h).1.2) :
+    cross (D := D) p q h x y (tcell (blk p q h) u v) = x u * y v := by
+  simp only [cross, tcell, Pi.single_eq_same]
 
 theorem cross_apply_of_ne {n p q : ℕ} (h : p + q = n) (x : C.Cell p → F2) (y : D.Cell q → F2)
-    {m : Antidiag n} (hm : m ≠ Antidiag.mk p q h) (uv : C.Cell m.1.1 × D.Cell m.1.2) :
-    cross (D := D) p q h x y ⟨m, uv⟩ = 0 := by
-  simp only [cross, Pi.single_eq_of_ne hm, Pi.zero_apply]
+    {m : Antidiag n} (hm : m ≠ blk p q h) (u : C.Cell m.1.1) (v : D.Cell m.1.2) :
+    cross (D := D) p q h x y (tcell m u v) = 0 := by
+  simp only [cross, tcell, Pi.single_eq_of_ne hm, Pi.zero_apply]
 
-theorem Antidiag.mk_ne_mk {n a b p q : ℕ} (hab : a + b = n) (hpq : p + q = n)
-    (h : ¬(a = p ∧ b = q)) : Antidiag.mk a b hab ≠ Antidiag.mk p q hpq := fun e => h <| by
+/-- Distinct degree pairs give distinct blocks. -/
+theorem blk_ne_blk {n a b p q : ℕ} (hab : a + b = n) (hpq : p + q = n)
+    (h : ¬(a = p ∧ b = q)) : blk a b hab ≠ blk p q hpq := fun e => h <| by
   have := congrArg Subtype.val e
-  simp only [Antidiag.mk, Prod.mk.injEq] at this
+  simp only [Prod.mk.injEq] at this
   exact this
 
 /-- The cross product is additive in the first factor. -/
 theorem cross_add_left {n p q : ℕ} (h : p + q = n) (x x' : C.Cell p → F2) (y : D.Cell q → F2) :
     cross (D := D) p q h (x + x') y = cross p q h x y + cross p q h x' y := by
-  funext ⟨m, u, v⟩
-  by_cases hm : m = Antidiag.mk p q h
+  refine tensor_funext fun m u v => ?_
+  by_cases hm : m = blk p q h
   · subst hm
-    simp only [Pi.add_apply, cross_apply_mk, add_mul]
+    simp only [Pi.add_apply, cross_apply_mk]
+    exact add_mul (x u) (x' u) (y v)
   · simp only [Pi.add_apply, cross_apply_of_ne h _ _ hm, add_zero]
 
 /-- The cross product is additive in the second factor. -/
 theorem cross_add_right {n p q : ℕ} (h : p + q = n) (x : C.Cell p → F2) (y y' : D.Cell q → F2) :
     cross (D := D) p q h x (y + y') = cross p q h x y + cross p q h x y' := by
-  funext ⟨m, u, v⟩
-  by_cases hm : m = Antidiag.mk p q h
+  refine tensor_funext fun m u v => ?_
+  by_cases hm : m = blk p q h
   · subst hm
-    simp only [Pi.add_apply, cross_apply_mk, mul_add]
+    simp only [Pi.add_apply, cross_apply_mk]
+    exact mul_add (x u) (y v) (y' v)
   · simp only [Pi.add_apply, cross_apply_of_ne h _ _ hm, add_zero]
 
 /-- The cross product is homogeneous in the first factor. -/
 theorem cross_smul_left {n p q : ℕ} (h : p + q = n) (c : F2) (x : C.Cell p → F2)
     (y : D.Cell q → F2) : cross (D := D) p q h (c • x) y = c • cross p q h x y := by
-  funext ⟨m, u, v⟩
-  by_cases hm : m = Antidiag.mk p q h
+  refine tensor_funext fun m u v => ?_
+  by_cases hm : m = blk p q h
   · subst hm
-    simp only [Pi.smul_apply, cross_apply_mk, smul_eq_mul, mul_assoc]
+    simp only [Pi.smul_apply, cross_apply_mk, smul_eq_mul]
+    exact mul_assoc c (x u) (y v)
   · simp only [Pi.smul_apply, cross_apply_of_ne h _ _ hm, smul_zero]
 
 /-- The cross product is homogeneous in the second factor. -/
 theorem cross_smul_right {n p q : ℕ} (h : p + q = n) (c : F2) (x : C.Cell p → F2)
     (y : D.Cell q → F2) : cross (D := D) p q h x (c • y) = c • cross p q h x y := by
-  funext ⟨m, u, v⟩
-  by_cases hm : m = Antidiag.mk p q h
+  refine tensor_funext fun m u v => ?_
+  by_cases hm : m = blk p q h
   · subst hm
     simp only [Pi.smul_apply, cross_apply_mk, smul_eq_mul]
-    ring
+    exact mul_left_comm (x u) c (y v)
   · simp only [Pi.smul_apply, cross_apply_of_ne h _ _ hm, smul_zero]
 
 /-- The cross product as a bilinear map (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.3,
@@ -109,16 +131,16 @@ L974–975, corrected as in E18): the row `(u, w)` of block `(a, b)` of `∂ v` 
 product is `Σ_{u'} ∂^C(u, u') v(u', w) + Σ_{w'} ∂^D(w, w') v(u, w')`. -/
 theorem tensor_d_mulVec_apply (n : ℕ) (v : (C.tensor D).Cell (n + 1) → F2) (m : Antidiag n)
     (u : C.Cell m.1.1) (w : D.Cell m.1.2) :
-    ((C.tensor D).d n *ᵥ v) ⟨m, (u, w)⟩ =
+    ((C.tensor D).d n *ᵥ v) (tcell m u w) =
       (∑ u', C.d m.1.1 u u' *
-          v ⟨Antidiag.mk (m.1.1 + 1) m.1.2 (by have := m.add_eq; omega), (u', w)⟩) +
+          v (tcell (blk (m.1.1 + 1) m.1.2 (by have := m.add_eq; omega)) u' w)) +
         ∑ w', D.d m.1.2 w w' *
-          v ⟨Antidiag.mk m.1.1 (m.1.2 + 1) (by have := m.add_eq; omega), (u, w')⟩ := by
+          v (tcell (blk m.1.1 (m.1.2 + 1) (by have := m.add_eq; omega)) u w') := by
   obtain ⟨⟨a, b⟩, hab⟩ := m
   have hab' : a + b = n := Finset.mem_antidiagonal.1 hab
-  let m₁ : Antidiag (n + 1) := Antidiag.mk (a + 1) b (by omega)
-  let m₂ : Antidiag (n + 1) := Antidiag.mk a (b + 1) (by omega)
-  have hne : m₁ ≠ m₂ := Antidiag.mk_ne_mk _ _ (by omega)
+  let m₁ : Antidiag (n + 1) := blk (a + 1) b (by omega)
+  let m₂ : Antidiag (n + 1) := blk a (b + 1) (by omega)
+  have hne : m₁ ≠ m₂ := blk_ne_blk _ _ (by omega)
   change ∑ c : (Σ m : Antidiag (n + 1), C.Cell m.1.1 × D.Cell m.1.2),
       tensorBlock C D a b c.1.1.1 c.1.1.2 (u, w) c.2 * v c = _
   rw [Fintype.sum_sigma]
@@ -131,11 +153,11 @@ theorem tensor_d_mulVec_apply (n : ℕ) (v : (C.tensor D).Cell (n + 1) → F2) (
     congr 1
     · refine Finset.sum_congr rfl fun u' _ => ?_
       simp only [Matrix.kroneckerMap_apply, Matrix.one_apply, mul_ite, mul_one, mul_zero,
-        ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+        ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
       rfl
     · refine Finset.sum_congr rfl fun w' _ => ?_
       simp only [Matrix.kroneckerMap_apply, Matrix.one_apply, ite_mul, one_mul, zero_mul,
-        Finset.sum_ite_eq, Finset.mem_univ, if_true]
+        Finset.sum_ite_eq, Finset.mem_univ, ite_true]
       rfl
   · intro m' _ hm
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hm
@@ -153,45 +175,161 @@ theorem cross_mem_cycles {n p q : ℕ} (h : p + q = n) {x : C.Cell p → F2} {y 
   | 0, _ => exact Submodule.mem_top
   | n + 1, h =>
     change (C.tensor D).d n *ᵥ cross p q h x y = 0
-    funext ⟨m, u, w⟩
+    refine tensor_funext fun m u w => ?_
+    obtain ⟨⟨a, b⟩, hab⟩ := m
+    have hab' : a + b = n := Finset.mem_antidiagonal.1 hab
     rw [tensor_d_mulVec_apply, Pi.zero_apply]
-    have hm := m.add_eq
-    have e1 : (∑ u', C.d m.1.1 u u' * cross p q h x y
-        ⟨Antidiag.mk (m.1.1 + 1) m.1.2 (by omega), (u', w)⟩) = 0 := by
-      by_cases hc : m.1.1 + 1 = p ∧ m.1.2 = q
+    have e1 : (∑ u', C.d a u u' * cross p q h x y
+        (tcell (blk (a + 1) b (by omega)) u' w)) = 0 := by
+      by_cases hc : a + 1 = p ∧ b = q
       · obtain ⟨rfl, rfl⟩ := hc
         simp only [cross_apply_mk, ← mul_assoc, ← Finset.sum_mul]
-        have : (C.d m.1.1 *ᵥ x) u = 0 := by rw [show C.d m.1.1 *ᵥ x = 0 from hx]; rfl
-        rw [← this]
-        simp only [mulVec, dotProduct, zero_mul]
+        have : (C.d a *ᵥ x) u = 0 := by rw [show C.d a *ᵥ x = 0 from hx]; rfl
+        simp only [mulVec, dotProduct] at this
+        rw [this, zero_mul]
       · exact Finset.sum_eq_zero fun u' _ => by
-          rw [cross_apply_of_ne h _ _ (Antidiag.mk_ne_mk _ _ hc), mul_zero]
-    have e2 : (∑ w', D.d m.1.2 w w' * cross p q h x y
-        ⟨Antidiag.mk m.1.1 (m.1.2 + 1) (by omega), (u, w')⟩) = 0 := by
-      by_cases hc : m.1.1 = p ∧ m.1.2 + 1 = q
+          rw [cross_apply_of_ne h _ _ (blk_ne_blk _ _ hc), mul_zero]
+    have e2 : (∑ w', D.d b w w' * cross p q h x y
+        (tcell (blk a (b + 1) (by omega)) u w')) = 0 := by
+      by_cases hc : a = p ∧ b + 1 = q
       · obtain ⟨rfl, rfl⟩ := hc
         simp only [cross_apply_mk]
-        have : (D.d m.1.2 *ᵥ y) w = 0 := by rw [show D.d m.1.2 *ᵥ y = 0 from hy]; rfl
-        calc (∑ w', D.d m.1.2 w w' * (x u * y w')) = x u * (D.d m.1.2 *ᵥ y) w := by
-              simp only [mulVec, dotProduct, Finset.mul_sum]
+        have : (D.d b *ᵥ y) w = 0 := by rw [show D.d b *ᵥ y = 0 from hy]; rfl
+        simp only [mulVec, dotProduct] at this
+        calc (∑ w', D.d b w w' * (x u * y w')) = x u * ∑ w', D.d b w w' * y w' := by
+              rw [Finset.mul_sum]
               exact Finset.sum_congr rfl fun _ _ => by ring
           _ = 0 := by rw [this, mul_zero]
       · exact Finset.sum_eq_zero fun u' _ => by
-          rw [cross_apply_of_ne h _ _ (Antidiag.mk_ne_mk _ _ hc), mul_zero]
-    rw [e1, e2, add_zero]
+          rw [cross_apply_of_ne h _ _ (blk_ne_blk _ _ hc), mul_zero]
+    exact (congrArg₂ (· + ·) e1 e2).trans (add_zero 0)
 
 /-- **Boundary times cycle is a boundary** (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.3,
 L1002–1004): `(∂y) × w = ∂(y × w)` when `∂w = 0`. -/
 theorem cross_d_left {n p q : ℕ} (h : p + q = n) (y : C.Cell (p + 1) → F2) {w : D.Cell q → F2}
     (hw : w ∈ D.cycles q) :
-    cross p q h (C.d p *ᵥ y) w =
-      (C.tensor D).d n *ᵥ cross (p + 1) q (by omega) y w := by
-  funext ⟨m, u, v⟩
+    cross p q h (C.d p *ᵥ y) w = (C.tensor D).d n *ᵥ cross (p + 1) q (by omega) y w := by
+  refine tensor_funext fun m u v => ?_
+  obtain ⟨⟨a, b⟩, hab⟩ := m
+  have hab' : a + b = n := Finset.mem_antidiagonal.1 hab
   rw [tensor_d_mulVec_apply]
-  have hm := m.add_eq
-  by_cases hc : m.1.1 = p ∧ m.1.2 = q
-  · obtain ⟨⟨⟨a, b⟩, hab⟩, rfl, rfl⟩ := And.intro m hc
-    sorry
-  · sorry
+  have e2 : (∑ w', D.d b v w' * cross (n := n + 1) (p + 1) q (by omega) y w
+      (tcell (blk a (b + 1) (by omega)) u w')) = 0 := by
+    by_cases hc : a = p + 1 ∧ b + 1 = q
+    · obtain ⟨rfl, rfl⟩ := hc
+      simp only [cross_apply_mk]
+      have : (D.d b *ᵥ w) v = 0 := by rw [show D.d b *ᵥ w = 0 from hw]; rfl
+      simp only [mulVec, dotProduct] at this
+      calc (∑ w', D.d b v w' * (y u * w w')) = y u * ∑ w', D.d b v w' * w w' := by
+            rw [Finset.mul_sum]
+            exact Finset.sum_congr rfl fun _ _ => by ring
+        _ = 0 := by rw [this, mul_zero]
+    · exact Finset.sum_eq_zero fun u' _ => by
+        rw [cross_apply_of_ne _ _ _ (blk_ne_blk _ _ hc), mul_zero]
+  rw [e2, add_zero]
+  by_cases hc : a = p ∧ b = q
+  · obtain ⟨rfl, rfl⟩ := hc
+    simp only [cross_apply_mk, mulVec, dotProduct, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun _ _ => mul_assoc _ _ _
+  · rw [cross_apply_of_ne h _ _ (blk_ne_blk hab' h hc)]
+    refine (Finset.sum_eq_zero fun u' _ => ?_).symm
+    rw [cross_apply_of_ne _ _ _ (blk_ne_blk _ _ (by dsimp only; omega)), mul_zero]
+
+/-- **Cycle times boundary is a boundary** (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.3,
+L1002–1004): `z × (∂y) = ∂(z × y)` when `∂z = 0`. -/
+theorem cross_d_right {n p q : ℕ} (h : p + q = n) {z : C.Cell p → F2} (hz : z ∈ C.cycles p)
+    (y : D.Cell (q + 1) → F2) :
+    cross p q h z (D.d q *ᵥ y) = (C.tensor D).d n *ᵥ cross p (q + 1) (by omega) z y := by
+  refine tensor_funext fun m u v => ?_
+  obtain ⟨⟨a, b⟩, hab⟩ := m
+  have hab' : a + b = n := Finset.mem_antidiagonal.1 hab
+  rw [tensor_d_mulVec_apply]
+  have e1 : (∑ u', C.d a u u' * cross (n := n + 1) p (q + 1) (by omega) z y
+      (tcell (blk (a + 1) b (by omega)) u' v)) = 0 := by
+    by_cases hc : a + 1 = p ∧ b = q + 1
+    · obtain ⟨rfl, rfl⟩ := hc
+      simp only [cross_apply_mk, ← mul_assoc, ← Finset.sum_mul]
+      have : (C.d a *ᵥ z) u = 0 := by rw [show C.d a *ᵥ z = 0 from hz]; rfl
+      simp only [mulVec, dotProduct] at this
+      rw [this, zero_mul]
+    · exact Finset.sum_eq_zero fun u' _ => by
+        rw [cross_apply_of_ne _ _ _ (blk_ne_blk _ _ hc), mul_zero]
+  rw [e1, zero_add]
+  by_cases hc : a = p ∧ b = q
+  · obtain ⟨rfl, rfl⟩ := hc
+    simp only [cross_apply_mk, mulVec, dotProduct, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun _ _ => by ring
+  · rw [cross_apply_of_ne h _ _ (blk_ne_blk hab' h hc)]
+    refine (Finset.sum_eq_zero fun u' _ => ?_).symm
+    rw [cross_apply_of_ne _ _ _ (blk_ne_blk _ _ (by dsimp only; omega)), mul_zero]
+
+/-- A sum over the cells of `C ⊗ D`, block by block. -/
+theorem sum_tensor {n : ℕ} (f : (C.tensor D).Cell n → F2) :
+    ∑ c, f c = ∑ m : Antidiag n, ∑ u, ∑ v, f (tcell m u v) := by
+  exact (Fintype.sum_sigma (fun c : (Σ m : Antidiag n, C.Cell m.1.1 × D.Cell m.1.2) => f c)).trans
+    (Finset.sum_congr rfl fun m _ => Fintype.sum_prod_type _)
+
+/-- **Cross products pair blockwise** (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.3,
+L1002–1004): `⟨f × g, x × y⟩ = ⟨f, x⟩ ⟨g, y⟩`. -/
+theorem cross_dotProduct_cross {n p q : ℕ} (h : p + q = n) (f x : C.Cell p → F2)
+    (g y : D.Cell q → F2) :
+    cross (D := D) p q h f g ⬝ᵥ cross p q h x y = (f ⬝ᵥ x) * (g ⬝ᵥ y) := by
+  rw [dotProduct, sum_tensor, Finset.sum_eq_single (blk p q h)]
+  · simp only [cross_apply_mk, dotProduct, Finset.sum_mul_sum]
+    exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+  · intro m _ hm
+    exact Finset.sum_eq_zero fun u _ => Finset.sum_eq_zero fun v _ => by
+      rw [cross_apply_of_ne h _ _ hm, zero_mul]
+  · intro hm
+    exact absurd (Finset.mem_univ _) hm
+
+/-- **Cross products in different blocks are orthogonal** (Breuckmann–Eberhardt,
+arXiv:2103.06309v2, App. A.3, L1002–1004). -/
+theorem cross_dotProduct_cross_of_ne {n p q p' q' : ℕ} (h : p + q = n) (h' : p' + q' = n)
+    (hne : blk p q h ≠ blk p' q' h') (f : C.Cell p → F2) (g : D.Cell q → F2)
+    (x : C.Cell p' → F2) (y : D.Cell q' → F2) :
+    cross (D := D) p q h f g ⬝ᵥ cross p' q' h' x y = 0 := by
+  rw [dotProduct, sum_tensor]
+  refine Finset.sum_eq_zero fun m _ => Finset.sum_eq_zero fun u _ =>
+    Finset.sum_eq_zero fun v _ => ?_
+  by_cases hm : m = blk p q h
+  · subst hm
+    rw [cross_apply_of_ne h' _ _ hne, mul_zero]
+  · rw [cross_apply_of_ne h _ _ hm, zero_mul]
+
+/-- **The cross product of cocycles vanishes on boundaries** (Breuckmann–Eberhardt,
+arXiv:2103.06309v2, App. A.3, L1002–1004, the cohomology side of the Künneth formula): if `f`
+and `g` vanish on the boundaries of `C` and `D`, then `f × g` vanishes on the boundaries of
+`C ⊗ D`. -/
+theorem cross_dotProduct_d {n p q : ℕ} (h : p + q = n) {f : C.Cell p → F2} {g : D.Cell q → F2}
+    (hf : ∀ y, f ⬝ᵥ (C.d p *ᵥ y) = 0) (hg : ∀ y, g ⬝ᵥ (D.d q *ᵥ y) = 0)
+    (Y : (C.tensor D).Cell (n + 1) → F2) :
+    cross p q h f g ⬝ᵥ ((C.tensor D).d n *ᵥ Y) = 0 := by
+  rw [dotProduct, sum_tensor, Finset.sum_eq_single (blk p q h)]
+  · simp only [cross_apply_mk, tensor_d_mulVec_apply, mul_add, Finset.sum_add_distrib]
+    set Yv : D.Cell q → C.Cell (p + 1) → F2 := fun v u' =>
+      Y (tcell (blk (p + 1) q (by omega)) u' v) with hYv
+    set Yu : C.Cell p → D.Cell (q + 1) → F2 := fun u v' =>
+      Y (tcell (blk p (q + 1) (by omega)) u v') with hYu
+    have e1 : (∑ u : C.Cell p, ∑ v : D.Cell q,
+        f u * g v * ∑ u', C.d p u u' * Y (tcell (blk (p + 1) q (by omega)) u' v)) =
+        ∑ v, g v * (f ⬝ᵥ (C.d p *ᵥ Yv v)) := by
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun v _ => ?_
+      simp only [dotProduct, mulVec, Finset.mul_sum, hYv]
+      exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+    have e2 : (∑ u : C.Cell p, ∑ v : D.Cell q,
+        f u * g v * ∑ v', D.d q v v' * Y (tcell (blk p (q + 1) (by omega)) u v')) =
+        ∑ u, f u * (g ⬝ᵥ (D.d q *ᵥ Yu u)) := by
+      refine Finset.sum_congr rfl fun u _ => ?_
+      simp only [dotProduct, mulVec, Finset.mul_sum, hYu]
+      exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+    rw [e1, e2]
+    simp only [hf, hg, mul_zero, Finset.sum_const_zero, add_zero]
+  · intro m _ hm
+    exact Finset.sum_eq_zero fun u _ => Finset.sum_eq_zero fun v _ => by
+      rw [cross_apply_of_ne h _ _ hm, zero_mul]
+  · intro hm
+    exact absurd (Finset.mem_univ _) hm
 
 end BasedComplex
