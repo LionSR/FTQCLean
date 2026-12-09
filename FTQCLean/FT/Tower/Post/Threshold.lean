@@ -30,7 +30,8 @@ the exhaustion of a bounded number of attempts. The threshold theorem is
 `FTQCLean.Tower.Post.toleratesRate_of_postFamily`, below `c(p) p ^ t < 1`.
 
 With `r = 0` the family is the malignant family of the exRec (`postFamily_zero`) and the constant
-is `C(a, t + 1)` (`postConst_zero`): the existing crude count of `LevelReduction.levelReduces_choose`
+is `C(a, t + 1)` (`postConst_zero`): the existing crude count of
+`LevelReduction.levelReduces_choose`
 is the special case without postselection (`levelReduces_choose_of_postFamily`).
 
 The conditional form of Aliferis–Gottesman–Preskill (an outcome distribution conditioned on an
@@ -95,7 +96,7 @@ theorem postConst_nonneg {r m t a b : ℕ} {p : ℝ} (hbp : b * p < 1) :
   positivity
 
 /-- The constant is monotone in the rate below `1 / b`. -/
-theorem postConst_mono {r m t a b : ℕ} {q p : ℝ} (hq : 0 ≤ q) (hqp : q ≤ p) (hbp : b * p < 1) :
+theorem postConst_mono {r m t a b : ℕ} {q p : ℝ} (hqp : q ≤ p) (hbp : b * p < 1) :
     postConst r m t a b q ≤ postConst r m t a b p := by
   unfold postConst
   have hb : (0 : ℝ) ≤ b := Nat.cast_nonneg b
@@ -107,15 +108,17 @@ theorem postConst_mono {r m t a b : ℕ} {q p : ℝ} (hq : 0 ≤ q) (hqp : q ≤
 
 variable {Loc₁ Loc₀ : Type*} [DecidableEq Loc₁] {r m t a b : ℕ}
 
-/-- The enumerator of the malignant sets of a simplified exRec: at most `C(a, t + 1) q ^ (t + 1)`. -/
+/-- The enumerator of the malignant sets of a simplified exRec: at most
+`C(a, t + 1) q ^ (t + 1)`. -/
 theorem sum_pow_M_le (S : PostShape Loc₁ Loc₀ r m t a b) (L : Loc₀) (σ : Fin r → Fin (m + 1))
     {q : ℝ} (hq : 0 ≤ q) :
     ∑ W ∈ S.M L σ, ∏ _x ∈ W, q ≤ a.choose (t + 1) * q ^ (t + 1) := by
   have h : ∀ W ∈ S.M L σ, ∏ _x ∈ W, q = q ^ (t + 1) := fun W hW => by
     rw [prod_const, (mem_powersetCard.1 (S.M_subset L σ hW)).2]
   rw [sum_congr rfl h, sum_const, nsmul_eq_mul]
-  gcongr
-  calc #(S.M L σ) ≤ #((S.E L σ).powersetCard (t + 1)) := card_le_card (S.M_subset L σ)
+  refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg hq _)
+  exact_mod_cast calc #(S.M L σ) ≤ #((S.E L σ).powersetCard (t + 1)) :=
+        card_le_card (S.M_subset L σ)
     _ = (#(S.E L σ)).choose (t + 1) := card_powersetCard _ _
     _ ≤ a.choose (t + 1) := Nat.choose_le_choose _ (S.card_E L σ)
 
@@ -176,7 +179,7 @@ theorem levelReduces_of_postFamily (R : LevelReduction N₁ N₀)
     lt_of_le_of_lt (mul_le_mul_of_nonneg_left hqp (Nat.cast_nonneg b)) hbp
   refine R.levelReduces fun L => ?_
   exact (enumerator_le_of_postFamily R S hR htm L hq0 (hqp.trans hp1) hbq).trans
-    (mul_le_mul_of_nonneg_right (postConst_mono hq0 hqp hbp) (pow_nonneg hq0 _))
+    (mul_le_mul_of_nonneg_right (postConst_mono hqp hbp) (pow_nonneg hq0 _))
 
 /-- **The special case without postselection**: a level reduction whose malignant sets are sets of
 `t + 1` locations of exRecs of at most `a` locations is a postselected level reduction with `r = 0`,
@@ -270,6 +273,7 @@ theorem sum_reject_le (hμ : IsProbDist μ) (he : IsProbDist e) (hef : ∀ x, e 
     rw [← this, he.sum_eq_one]
   have hacc : ∑ x, μ (x, false) ≤ ∑ x, |μ (x, true) - e (x, true)| := by
     have h1 := acceptMass_add_reject hμ
+    have h0 : 0 ≤ ∑ x, μ (x, false) := sum_nonneg fun x _ => hμ.nonneg _
     rw [acceptMass] at h1
     calc ∑ x, μ (x, false) = |∑ x, (μ (x, true) - e (x, true))| := by
           rw [sum_sub_distrib, he1]
@@ -316,10 +320,12 @@ theorem totalVariationDistance_condAccept_le (hμ : IsProbDist μ) (he : IsProbD
     rw [hef x, sub_zero, abs_of_nonneg (hμ.nonneg _)]
   have hsum : ∑ x, |condAccept μ x - e (x, true)| ≤ (∑ y, |μ y - e y|) / P := by
     refine (sum_le_sum fun x _ => hpt x).trans ?_
-    rw [← sum_div, sum_add_distrib, ← mul_sum, he1, mul_one, sum_flag (fun y => |μ y - e y|), hrej]
+    rw [← sum_div, sum_add_distrib, ← mul_sum, he1, mul_one,
+      sum_flag (fun y => |μ y - e y|), hrej]
+  have h2 := div_le_div_of_nonneg_right hsum (zero_le_two (α := ℝ))
   unfold totalVariationDistance
-  rw [div_div, mul_comm P 2, ← div_div]
-  exact div_le_div_of_nonneg_right hsum zero_le_two
+  refine h2.trans_eq ?_
+  ring
 
 /-- **The conditional accuracy from the unconditional one**: if `μ` is within `ε < 1` of a
 distribution that always accepts, it accepts with probability at least `1 − ε`, and conditioned on

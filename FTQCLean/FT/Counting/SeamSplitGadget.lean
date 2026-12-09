@@ -317,4 +317,44 @@ def Model.comap {P' : Type} (M : Model P S O) (e : P' ≃ P) : Model P' S O wher
   mask := M.mask.comp (pull e)
   parity _ := M.parity _
 
+omit [Fintype P] [Fintype O] [DecidableEq P] [DecidableEq S] [DecidableEq O] in
+/-- The check word of a relabelled model is the check word of the transported error (DKLP §3.2).
+-/
+theorem Model.word_comap {P' : Type} (M : Model P S O) (e : P' ≃ P) (v : P' → F2) :
+    (M.comap e).word v = M.word (v ∘ e.symm) := rfl
+
+omit [Fintype P] [Fintype S] [Fintype O] [DecidableEq S] [DecidableEq O] in
+/-- A single error transported along a relabelling is a single error (DKLP §3.2). -/
+theorem single_comp_symm {P' : Type} [DecidableEq P'] (e : P' ≃ P) (q : P') :
+    (Pi.single q (1 : F2) : P' → F2) ∘ e.symm = Pi.single (e q) 1 := by
+  funext p
+  simp only [Function.comp_apply, Pi.single_apply, Equiv.symm_apply_eq]
+
+/-- **A graph presentation read through a relabelling of the data sites** (DKLP §3.2): the ends
+of a site are the ends of its image, with boundary half-edges renamed. -/
+def Graph.comap {P' : Type} [Fintype P'] [DecidableEq P'] (G : Graph M) (e : P' ≃ P) :
+    Graph (M.comap e) where
+  v₁ q := Sum.map id e.symm (G.v₁ (e q))
+  v₂ q := Sum.map id e.symm (G.v₂ (e q))
+  ne q h := G.ne (e q) (Sum.map_injective.mpr ⟨Function.injective_id, e.symm.injective⟩ h)
+  ty q := G.ty (e q)
+  inj₁ q q' hty h := e.injective (G.inj₁ _ _ hty
+    (Sum.map_injective.mpr ⟨Function.injective_id, e.symm.injective⟩ h))
+  inj₂ q q' hty h := e.injective (G.inj₂ _ _ hty
+    (Sum.map_injective.mpr ⟨Function.injective_id, e.symm.injective⟩ h))
+  word_single q c := by
+    rw [Model.word_comap, single_comp_symm, G.word_single]
+    have key : ∀ y : (O ⊕ S) ⊕ P, (Sum.map id e.symm y = .inl c) ↔ y = .inl c := by
+      rintro (y | y) <;> simp
+    simp only [key]
+
+omit [Fintype O] [DecidableEq P] [DecidableEq S] [DecidableEq O] in
+/-- **Relabelling the data sites keeps the distance** (DKLP §3.2). -/
+theorem Model.Protects.comap {P' : Type} [Fintype P'] {d : ℕ} (hd : M.Protects d)
+    (e : P' ≃ P) : (M.comap e).Protects d := by
+  intro v z hold hw
+  refine hd (v ∘ e.symm) (z ∘ e.symm) hold ?_
+  have : v ∘ e.symm + z ∘ e.symm = (v + z) ∘ e.symm := rfl
+  rwa [this, hammingNorm_comp_equiv]
+
 end LatticeSurgery.SeamReadout
