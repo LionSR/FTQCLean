@@ -458,10 +458,14 @@ section CliffordRotations
 theorem ofReal_sqrt_two_pow_three : ((√2 : ℝ) : ℂ) ^ 3 = 2 * ((√2 : ℝ) : ℂ) := by
   rw [pow_succ, ofReal_sqrt_two_sq]
 
+theorem ofReal_sqrt_two_pow_four : ((√2 : ℝ) : ℂ) ^ 4 = 4 := by
+  rw [show 4 = 2 * 2 from rfl, pow_mul, ofReal_sqrt_two_sq]
+  norm_num
+
 /-- Closes an identity of complex scalars polynomial in `i` and `√2`. -/
 local macro "iring" : tactic =>
   `(tactic| (ring_nf; (try simp only [Complex.I_sq, Complex.I_pow_three, Complex.I_pow_four,
-    ofReal_sqrt_two_sq, ofReal_sqrt_two_pow_three]); (try ring_nf)))
+    ofReal_sqrt_two_sq, ofReal_sqrt_two_pow_three, ofReal_sqrt_two_pow_four]); (try ring_nf)))
 
 variable {A : Type*} [Ring A] [Algebra ℂ A]
 
@@ -470,7 +474,7 @@ theorem rot_neg_eq (φ : ℝ) (P : A) : rot (-φ) P = rot φ (-P) := by
 
 /-- **The Hadamard gate as π/4 rotations** (Litinski, arXiv:1808.02892v3, §2):
 `(X + Z)/√2 = i Z_{π/4} X_{π/4} Z_{π/4}` for anticommuting involutions `X`, `Z`. -/
-theorem smul_rot_mul_rot_mul_rot {X Z : A} (hX : X * X = 1) (hZ : Z * Z = 1)
+theorem smul_rot_mul_rot_mul_rot {X Z : A} (hZ : Z * Z = 1)
     (hXZ : X * Z = -(Z * X)) :
     Complex.I • (rot (Real.pi / 4) Z * rot (Real.pi / 4) X * rot (Real.pi / 4) Z) =
       ((√2 / 2 : ℝ) : ℂ) • (X + Z) := by
