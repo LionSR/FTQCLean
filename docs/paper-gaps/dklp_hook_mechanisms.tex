@@ -275,4 +275,13 @@ are $p_s<1.97\times10^{-4}$ for storage only and $p_{\rm CNOT}<1.216\times10^{-4
 errors only. The general region of eq.~(final\_pq\_bound) for arbitrary $p_{\rm single}$ and
 $q_{\rm single}$ is not derived as one theorem; the transfer theorem accepts any certificate.
 
+\paragraph{Effective rates (audit of 2026-12-09).} DKLP obtain $p_{\rm single}=5p_{\rm CNOT}+7p_s$,
+$q_{\rm single}=p_p+4p_{\rm CNOT}+6p_s+p_m$, $p_{\rm hook}=2p_{\rm CNOT}+p_s$ and
+$q_{\rm hook}=3p_{\rm CNOT}+2p_s$ by counting, to leading order (``$+$h.o.'', toric.tex lines
+1262--1320), the faulty locations of the syndrome circuit that produce each mechanism. The
+formalization does not rederive this count from the circuit: the four rates enter as the one
+hypothesis that the law of the mechanisms (single horizontal, single vertical, horizontal hook,
+vertical hook) is local stochastic with these rates. Everything downstream of that hypothesis,
+with single and hook rates kept separate, is proved.
+
 \end{document}

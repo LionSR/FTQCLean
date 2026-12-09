@@ -32,11 +32,10 @@ vector (`2^{n/2}` times the normalized state), and `T̂` the transversal `T`/`T^
 `f ↦ (w, f)` and `Π_X` onto the trivial `X`-syndrome (`CSSCode.projX`, `CSSCode.projZ`). With
 the normalized input each branch is `2^{-n}` times the output of §4 with the unnormalized
 `|G⟩`; it is accepted with the same weight for every syndrome, as in the source's
-`η_2 = Π_Z ρ^{⊗n} Π_Z / 𝒵`. The noise `ℰ^{⊗n}` is `TriorthogonalMatrix.zNoise`, as in §4.
-
-**Scope restriction (noise model):** as in `FTQCLean.Codes.Quantum.BravyiHaahSubroutine`, the
-input is `ℰ^{⊗n}` applied after `T̂`, and the teleportation circuit realizing it from noisy
-`|A⟩` inputs is not composed. Documented in `docs/paper-gaps/bravyi_haah_subroutine_noise.tex`.
+`η_2 = Π_Z ρ^{⊗n} Π_Z / 𝒵`. The input `ρ^{⊗n}` with `ρ = (1-p)|A_0⟩⟨A_0| + p|A_1⟩⟨A_1|`,
+`|A_1⟩ = Z|A_0⟩`, is `ℰ^{⊗n}(|A^{⊗n}⟩⟨A^{⊗n}|)`, written as its expansion over error sets
+(`TriorthogonalMatrix.zNoise`, as in §4). Unlike §4, this subroutine consumes the raw ancillas
+directly, so no teleportation of `T` is involved.
 
 ## Main statements
 
@@ -184,7 +183,7 @@ theorem alternative_eq_subroutine [DecidableEq κ] (T : TriorthogonalMatrix κ �
   have hs : ∀ k : ℕ, (-1 : ℂ) ^ k * star ((-1 : ℂ) ^ k) = 1 := fun k => by
     rw [star_pow, star_neg, star_one, ← mul_pow]
     simp
-  rw [altKraus_mulVec_ofZ, hu, ketBra_smul, diagonal_mulVec_ofZ_comm, hs, one_smul]
+  rw [altKraus_mulVec_ofZ, hu, ketBra_smul, hs, one_smul]
 
 /-- **The alternative distillation subroutine** (Bravyi–Haah, arXiv:1209.2426v1, Appendix
 "Alternative distillation subroutine"): for a triorthogonal matrix and any pattern of `T` and

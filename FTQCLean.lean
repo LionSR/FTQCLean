@@ -442,6 +442,7 @@ import FTQCLean.FT.ClosedSubgroupTangent
 import FTQCLean.FT.CodeDeformation
 import FTQCLean.FT.CompilingBudget
 import FTQCLean.FT.CompilingMultiQubit
+import FTQCLean.FT.ConcatenatedBellDistillation
 import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.ConstantOverheadCircuit
 import FTQCLean.FT.Counting.BadFamily
@@ -450,6 +451,7 @@ import FTQCLean.FT.Counting.DKLPCodeMoves
 import FTQCLean.FT.Counting.DKLPGadgets
 import FTQCLean.FT.Counting.DKLPGadgetsAncilla
 import FTQCLean.FT.Counting.DKLPHashingRate
+import FTQCLean.FT.Counting.DKLPNondestructiveMeasurement
 import FTQCLean.FT.Counting.DKLPToffoliAncilla
 import FTQCLean.FT.Counting.FractionalPeierls
 import FTQCLean.FT.Counting.HookPairCount
