@@ -202,8 +202,8 @@ of the final error of $v$ on the outputs of $C_0$ lies in $S$.
   $S_p$ of the gate stages. It suffices to check the single-qubit $Z$ input errors
   (\leanid{OutCirc.sec_comap_outFrame_mem_of_zAt}); for a circuit without measurements the
   hypothesis holds for the sector of the stabilizer of the output state at any record
-  (\leanid{OutCirc.sec_comap_outFrame_mem_stateStabSector}). Done for the Steane code, open for
-  the hypergraph product codes (next paragraph).
+  (\leanid{OutCirc.sec_comap_outFrame_mem_stateStabSector}). Done for the encoded Bell pair of
+  every CSS code, in particular of the hypergraph product codes (next paragraph).
 \end{enumerate}
 
 \paragraph{The encoded Bell pair.} The residual vectors of the chain are $Z$-type errors, read by
@@ -230,12 +230,28 @@ hypotheses left. \leanid{CircuitMemory.IsSSFSector.gateChain_fails_le_of_steaneT
 composition on $\mathrm{hgp}(H_1,H_2)$; besides $h_0$ for each preparation, they take three
 identifications as equations: the correction of the gate is the linear correction of the graph
 subspace, the ancilla residual of the chain is the $Z$ sector of the residual of the tower, and the
-ancilla region is the bad region of the unencoding gadget of the tower. Missing for the hypergraph
-product codes: an encoding circuit of $\mathrm{hgp}(H_1,H_2)$ (or of an arbitrary CSS code, for
-instance from a standard form of its check matrices) as a fragment of the tower, with a proof that
-its single-qubit $Z$ errors propagate into \leanid{CSSCode.bellStab}; the standard-form encoder of
-the library (\leanid{StdEncoder.stdEncoder}) is a circuit of another type, with controlled-$Z$
-and Pauli gates.
+ancilla region is the bad region of the unencoding gadget of the tower.
+
+For an arbitrary CSS code the preparation \leanid{cssBell} (our choice of circuit; no
+measurement) discharges $h_0$ by a proof that holds for all CSS codes at once, with no finite
+computation. A pivot basis of a binary code $V\le\mathbb F_2^Q$ (\leanid{PivotBasis}) is a set
+$P$ of coordinates and vectors $g_p\in V$ equal to $\delta_p$ on $P$ such that every $v\in V$ is
+$\sum_{p\in P}v_p g_p$; one exists for every $V$ (\leanid{PivotBasis.nonempty}, from a largest
+set of coordinates on which $V$ restricts onto all functions). Preparing $|+\rangle$ on $P$,
+$|0\rangle$ elsewhere, and applying $\textsc{cnot}_{p\to j}$ for $p\in P$, $j\notin P$,
+$(g_p)_j=1$, sends a $Z$-type error into $V$ on the $X$ part and into $V^\perp$ on the $Z$ part
+(\leanid{PivotBasis.encX_mem}, \leanid{PivotBasis.encZ_mem}). The preparation takes
+$V=C_Z^\perp$ on the first block and $V=C_X$ on the second, then a transversal \textsc{cnot}
+from the first block to the second, which carries the two block conditions into
+\leanid{CSSCode.bellStab} (\leanid{CSSBell.propagate_transPairs_mem_bellStab}). Hence every
+$Z$-type input error propagates into the stabilizer group of the encoded Bell pair
+(\leanid{cssBell_mem_bellStab_of_x}), $h_0$ holds for $\mathrm{graphStab}(H,C_Z,\mathrm{id})$
+whenever $H$ vanishes on $C_X^\perp$ (\leanid{cssBell_h0}), and the circuit is well formed with
+every output prepared and never measured (\leanid{cssBell_wellFormed},
+\leanid{cssBell_out_mem}, \leanid{cssBell_not_isMeas}).
+\leanid{CSSCode.hgp_composed_tv_le_of_cssBellTower} is the composition on
+$\mathrm{hgp}(H_1,H_2)$ with these preparations as ancillas and the identity correction: its
+circuit hypotheses and $h_0$ are discharged, and the three identifications above remain.
 
 \paragraph{The Steane instance.} The certificates of a decoding gadget reduce to finite checks:
 \leanid{Gadgets.Unenc.IsDecoding.of_checks} derives the correction clauses from the fault-free
@@ -258,10 +274,10 @@ the probabilistic ones.
 
 \section{Elimination}
 
-Construct an encoding circuit of the hypergraph product code as a fragment of the tower and prove
-that its single-qubit $Z$ errors propagate into the stabilizer group of the encoded Bell pair;
-\leanid{OutCirc.h0_bellStab_of_zAt} then gives the hypothesis at level $0$, as
-\leanid{Steane.steaneBell_h0} does for the Steane code.
+The hypothesis at level $0$ for the encoded Bell pair of the hypergraph product codes is
+discharged (\leanid{cssBell_h0}, \leanid{CSSCode.hgp_composed_tv_le_of_cssBellTower}). What
+remains for the encoded Bell pairs of the chain are the three identifications of the ancilla data
+of the chain with the tower (the correction, the ancilla residual and the ancilla region).
 
 \begin{thebibliography}{3}
 \bibitem{G14}

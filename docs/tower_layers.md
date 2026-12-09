@@ -606,8 +606,8 @@ core and changes nothing in it.
   correction by the flip of `f`): the branch operator of one step factors as the copy on the
   output block after the encoded circuit, the other copies acting on disjoint qubits
   (`locOp_step_mulVec_eq_zero`). An instance of a logical circuit with the hypothesis at level
-  `0` is the encoded Bell pair of the Steane code (`Steane/UnencodeBell.lean`); open for the
-  hypergraph product codes (`docs/paper-gaps/gottesman_unencoding.tex`).
+  `0` is the encoded Bell pair of the Steane code (`Steane/UnencodeBell.lean`), and of every CSS
+  code, in particular the hypergraph product codes (`CSSBell.lean`).
 - `UnencodeCriteria.lean`: the certificates of a decoding gadget from finite checks:
   `Gadgets.Unenc.SupportedIn.of_detRecords` (a tableau fixing the encoded input whose
   detector-consistent records lie in `RU`), `Gadgets.Unenc.IsDecoding.of_checks` (the
@@ -644,8 +644,25 @@ core and changes nothing in it.
   `GateChain.ancillaQuality_of_steaneTower`,
   `IsSSFSector.gateChain_fails_le_of_steaneTower` and `CSSCode.hgp_composed_tv_le_of_steaneTower`,
   with the ancilla residual, its region and the correction of the gate identified with those of
-  the tower by equations, and `h0` a hypothesis on each preparation (no encoding circuit of a
-  hypergraph product code is constructed).
+  the tower by equations, and `h0` a hypothesis on each preparation (discharged for the encoded
+  Bell pair of `hgp H₁ H₂` in `CSSBellTower.lean`).
+- `CSSBellPrep.lean`: pivot bases of binary codes (`PivotBasis`: coordinates `P` and `g_p ∈ V`
+  equal to `δ_p` on `P` with `v = ∑_{p ∈ P} v_p g_p` on `V`; `PivotBasis.nonempty` for every
+  `V`), the encoding network `|+⟩` on `P`, `|0⟩` elsewhere, `CNOT p → j` for `(g_p)_j = 1`, which
+  sends a `Z`-type error into `V` on the `X` part and into `V^⊥` on the `Z` part
+  (`PivotBasis.encX_mem`, `PivotBasis.encZ_mem`); fragments of lists of operations
+  (`Frag.ofOps`, `Frag.outFrame_ofOps`, `Frag.wellFormed_ofOps`), and the propagation through
+  preparations and through `CNOT` gates whose controls are never targets
+  (`CSSBell.foldl_prepAt`, `CSSBell.foldl_net`).
+- `CSSBell.lean`: the encoded Bell pair of an arbitrary CSS code, `cssBell C` (our choice of
+  circuit, no measurement): the encoding networks of pivot bases of `C_Z^⊥` and `C_X` on the two
+  blocks, then a transversal `CNOT`; every `Z`-type input error propagates into `bellStab`
+  (`cssBell_mem_bellStab_of_x`, proved for all CSS codes at once, no finite computation), so
+  `h0` holds for `graphStab H C_Z id` with `H` vanishing on `C_X^⊥` (`cssBell_h0`), with the
+  circuit hypotheses `cssBell_wellFormed`, `cssBell_out_mem`, `cssBell_not_isMeas`.
+- `CSSBellTower.lean`: `CSSCode.hgp_composed_tv_le_of_cssBellTower`, the composition on
+  `hgp H₁ H₂` with the ancillas `cssBell (hgp H₁ H₂)` and the identity correction, without the
+  circuit hypotheses and `h0`; the three identifications remain hypotheses.
 
 ## Circuit types: one semantics, canonical middle layers
 
