@@ -83,10 +83,21 @@ $\prod_{l \ge 1} K_{l+2}/N_{l+2} > 0$.
   with their single-fault checks). The exrec size of these gadgets is at most
   $|B| \max(m,1) + |\mathrm{prep}_0| + |\mathrm{prep}_+| + 4|\mathrm{EC}|$,
   hence at most $(4 + 6c)\,2^{b r}$ for blocks of at most $2^r$ qubits,
-  $m \le 3$ and fragments of at most $c\,2^{b r}$ locations. No gadget set for
+  $m \le 3$ and fragments of at most $c\,2^{b r}$ locations. The fault-free
+  tableau certificate is reduced, for every self-dual CSS code with $\mu$
+  logical qubits and orthonormal logical vectors $L_a$ in the dual of $C_X$,
+  to finite checks on numbered fragments: the encoder is the register encoder
+  of the $L_a$, the readout of a measurement on lane $a$ is the projection onto
+  the codewords whose $a$-th logical bit is the outcome, and the tableau of every
+  fault-free fragment (gates acting on all lanes, the preparations, error
+  correction) follows from Boolean checks of a stabilizer simulation on reference
+  qubits, one per lane, together with the decoders reading $\bar x_a$ on
+  $C_X^\perp$ and the rules vanishing when the listed parities of the
+  fault-free records vanish. These Boolean checks are not evaluated for any
+  code with $\mu > 1$. No gadget set for
   $Q_r$ is constructed: the code-specific checks, the tableau certificate of the
-  fault-free fragments on the $K_r$ logical qubits, and the bounds on the
-  sizes of the preparation and error-correction fragments are hypotheses of the
+  fault-free fragments on the $K_r$ logical qubits, the rules of the preparations
+  and of error correction, and the decoders are hypotheses of the
   Hamming tower. What exists towards an instance: for $Q_4$ on $15$ qubits, the
   code, a logical basis of weight $1 \pmod 4$, the register encoder (an isometry,
   with its stabilizer cosets cut out by the Hamming checks and the logical
@@ -96,11 +107,16 @@ $\prod_{l \ge 1} K_{l+2}/N_{l+2} > 0$.
   $|\bar 0\rangle^{\otimes K_r}$, $|\bar +\rangle^{\otimes K_r}$ (three encoded
   blocks, at most $(3r+7)(2^r-1) \le 10 \cdot 4^r$ instructions) and of Steane
   error correction with verified ancillas (at most $(6r+18)(2^r-1) \le 24 \cdot
-  4^r$ instructions). Their single-fault behaviour is checked only for $r = 4$,
-  by frame simulation in a script outside the formal development; it is not
-  proved, for $r = 4$ or uniformly in $r$, and the fragments are not assembled
-  into the gadget data, so the size bounds do not yet discharge the size
-  hypothesis of the Hamming tower.
+  4^r$ instructions). These lists are assembled, uniformly in $r$, into the
+  gadget data of $Q_r$ (the block of $2^r - 1$ qubits, two check blocks of
+  ancillas for a preparation and six ancilla blocks for error correction),
+  with the rules and decoders as parameters; the fragments have exactly as many
+  locations as the lists have instructions ($189$, $189$ and $438$ for $r = 4$),
+  so the size hypotheses of the Hamming tower are discharged with $b = 2$,
+  $c = 24$, and the threshold is $2^{-2\alpha}$ with
+  $\alpha = 6(\log_2 148 + 2)$. Their single-fault behaviour is checked only
+  for $r = 4$, by frame simulation in a script outside the formal development;
+  it is not proved, for $r = 4$ or uniformly in $r$.
 \item \emph{The phase gate on all lanes.} The transversal $S^m$ applied to a
   code word $\bar x = \sum_a x_a L_a$ (plus a stabilizer) gives the phase
   $i^{m\,\mathrm{wt}}$ with $\mathrm{wt} \equiv \sum_a x_a \mathrm{wt}(L_a)
@@ -171,7 +187,15 @@ The declarations concerned are
 \leanid{Hamming.exists_level_of_css},
 \leanid{Hamming.Q15.hammingNorm_lvec},
 \leanid{Hamming.Gadgets.length_prepZero_le_four_pow},
-\leanid{Hamming.Gadgets.length_ecList_le_four_pow}.
+\leanid{Hamming.Gadgets.length_ecList_le_four_pow},
+\leanid{CSS.WNumbering.tableauCert0R},
+\leanid{CSS.WNumbering.tableauCert0R_R},
+\leanid{CSS.WNumbering.tableauCert0R_Rec},
+\leanid{Hamming.cssData},
+\leanid{Hamming.card_prepZero_loc_le},
+\leanid{Hamming.card_prepPlus_loc_le},
+\leanid{Hamming.card_ec_loc_le},
+\leanid{Hamming.exists_level_of_cssData}.
 
 The precise statement that would remove restriction~1 is the following. Run the
 fragment of a register circuit on the qubits $Q \times \kappa$, lane after lane,
@@ -187,8 +211,9 @@ copy, and its squared norm is the product of the squared norms).
 
 \section{Elimination plan}
 Prove the product law equal to the quantum output on $Q \times \kappa$ (the
-statement above); construct the preparation and error-correction fragments of
-$Q_r$ with their single-fault checks generically in $r$, an orthonormal basis
+statement above); prove the single-fault checks and rules of the preparation and
+error-correction fragments of $Q_r$ generically in $r$, evaluate the Boolean
+checks of the fault-free tableau certificate (for $Q_4$ first), an orthonormal basis
 of $C_r/C_r^\perp$ of common weight modulo $4$, and the tableau certificate of
 the fault-free fragments on $K_r$ logical qubits (the frame fields and the
 derivation of the per-gadget logical data from tableaus are done); add

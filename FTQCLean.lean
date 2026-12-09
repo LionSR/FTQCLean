@@ -241,6 +241,7 @@ import FTQCLean.FT.AFTConsistency
 import FTQCLean.FT.AFTFold
 import FTQCLean.FT.AFTFoldGates
 import FTQCLean.FT.AFTFrame
+import FTQCLean.FT.AFTJoint
 import FTQCLean.FT.AFTLabelled
 import FTQCLean.FT.AFTLabelledGates
 import FTQCLean.FT.AFTMeasFlip

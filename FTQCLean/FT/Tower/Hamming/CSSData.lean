@@ -57,17 +57,20 @@ other instruction acts on one qubit. -/
 def Shaped (L : List RawOp) : Prop :=
   ∀ o ∈ L, (o.kind = .cnot → o.q0 ≠ o.q1) ∧ (o.kind ≠ .cnot → o.q1 = o.q0)
 
+/-- Instruction lists of the right shape are closed under concatenation. -/
 theorem Shaped.append {L L' : List RawOp} (h : Shaped L) (h' : Shaped L') : Shaped (L ++ L') := by
   intro o ho
   rcases List.mem_append.1 ho with ho | ho
   exacts [h o ho, h' o ho]
 
+/-- The two qubits of a controlled-NOT of the encoder of `Q_r` differ (Gottesman, Section 12.4). -/
 theorem encPairs_ne {r : ℕ} {p : ℕ × ℕ} (hp : p ∈ encPairs r) : p.1 ≠ p.2 := by
   simp only [encPairs, List.mem_flatMap, List.mem_range, List.mem_map, List.mem_filter,
     Bool.and_eq_true, bne_iff_ne] at hp
   obtain ⟨i, -, j, ⟨-, hj, -⟩, rfl⟩ := hp
   exact Ne.symm hj
 
+/-- The encoder of `|0̄⟩^{⊗K_r}` has the right shape (Gottesman, Section 12.4). -/
 theorem shaped_encZero (r b : ℕ) : Shaped (encZero r b) := by
   intro o ho
   simp only [encZero, List.mem_append, List.mem_map, List.mem_range] at ho
@@ -76,6 +79,7 @@ theorem shaped_encZero (r b : ℕ) : Shaped (encZero r b) := by
   · have := encPairs_ne hp
     exact ⟨fun _ => (by dsimp only; omega), fun h => absurd rfl h⟩
 
+/-- The encoder of `|+̄⟩^{⊗K_r}` has the right shape (Gottesman, Section 12.4). -/
 theorem shaped_encPlus (r b : ℕ) : Shaped (encPlus r b) := by
   intro o ho
   simp only [encPlus, List.mem_append, List.mem_map, List.mem_range] at ho
@@ -84,12 +88,15 @@ theorem shaped_encPlus (r b : ℕ) : Shaped (encPlus r b) := by
   · have := encPairs_ne hp
     exact ⟨fun _ => (by dsimp only; omega), fun h => absurd rfl h⟩
 
+/-- A transversal controlled-NOT between distinct blocks has the right shape (Gottesman,
+Section 12.1). -/
 theorem shaped_transv (r c t : ℕ) (h : c ≠ t) : Shaped (transv r c t) := by
   intro o ho
   simp only [transv, List.mem_map, List.mem_range] at ho
   obtain ⟨j, -, rfl⟩ := ho
   exact ⟨fun _ => (by dsimp only; omega), fun h => absurd rfl h⟩
 
+/-- A transversal measurement has the right shape. -/
 theorem shaped_measAll (r : ℕ) (k : Kind) (hk : k ≠ .cnot) (b : ℕ) :
     Shaped (measAll r k b) := by
   intro o ho
@@ -97,16 +104,20 @@ theorem shaped_measAll (r : ℕ) (k : Kind) (hk : k ≠ .cnot) (b : ℕ) :
   obtain ⟨j, -, rfl⟩ := ho
   exact ⟨fun h => absurd h hk, fun _ => rfl⟩
 
+/-- The verified preparation of `|0̄…0̄⟩` has the right shape (Gottesman, Section 12.3). -/
 theorem shaped_prepZero (r : ℕ) (hn : 0 < blockLen r) : Shaped (prepZero r) :=
   (((((shaped_encZero r 0).append (shaped_encZero r _)).append (shaped_encZero r _)).append
     (shaped_transv r 0 _ (by omega))).append (shaped_measAll r .measZ (by decide) _)).append
     (shaped_transv r 0 _ (by omega)) |>.append (shaped_measAll r .measZ (by decide) _)
 
+/-- The verified preparation of `|+̄…+̄⟩` has the right shape (Gottesman, Section 12.3). -/
 theorem shaped_prepPlus (r : ℕ) (hn : 0 < blockLen r) : Shaped (prepPlus r) :=
   (((((shaped_encPlus r 0).append (shaped_encPlus r _)).append (shaped_encPlus r _)).append
     (shaped_transv r _ 0 (by omega))).append (shaped_measAll r .measX (by decide) _)).append
     (shaped_transv r _ 0 (by omega)) |>.append (shaped_measAll r .measX (by decide) _)
 
+/-- Steane's error correction with verified ancillas has the right shape (Gottesman,
+Section 12.4). -/
 theorem shaped_ecList (r : ℕ) (hn : 0 < blockLen r) : Shaped (ecList r) := by
   have hX := shaped_measAll r .measX (by decide)
   have hZ := shaped_measAll r .measZ (by decide)
@@ -135,6 +146,8 @@ def prepNum (r : ℕ) (hn : 0 < blockLen r) :
     · simp [b.isLt, Subsingleton.elim j 0]
     · simp [Nat.mod_eq_of_lt a.isLt]
 
+/-- The numbering of a preparation of `Q_r` is a bijection onto the qubits
+`0, …, 3(2^r - 1) - 1`. -/
 theorem prepNum_ι_dq (r : ℕ) (hn : 0 < blockLen r) (m : ℕ) (hm : m < 3 * blockLen r) :
     (prepNum r hn).ι ((prepNum r hn).dq m) = m := by
   by_cases h : m < blockLen r
@@ -156,6 +169,8 @@ def ecNum (r : ℕ) (hn : 0 < blockLen r) : Num (Fin (blockLen r) ⊕ Fin (6 * b
     · simp [b.isLt]
     · simp [Nat.mod_eq_of_lt a.isLt]
 
+/-- The numbering of error correction of `Q_r` is a bijection onto the qubits
+`0, …, 7(2^r - 1) - 1`. -/
 theorem ecNum_ι_dq (r : ℕ) (hn : 0 < blockLen r) (m : ℕ) (hm : m < 7 * blockLen r) :
     (ecNum r hn).ι ((ecNum r hn).dq m) = m := by
   by_cases h : m < blockLen r
@@ -164,16 +179,22 @@ theorem ecNum_ι_dq (r : ℕ) (hn : 0 < blockLen r) (m : ℕ) (hm : m < 7 * bloc
     rw [Nat.mod_eq_of_lt (by omega)]
     omega
 
+/-- The instructions of the verified preparation of `|0̄…0̄⟩` are valid for its numbering
+(Yamasaki–Koashi, arXiv:2207.08826v3, Section "Gadgets"). -/
 theorem valid_prepZero (r : ℕ) (hn : 0 < blockLen r) :
     ∀ o ∈ prepZero r, (prepNum r hn).Valid o := fun o ho =>
   have hw := prepZero_lt r o ho
   ⟨prepNum_ι_dq r hn _ (by omega), prepNum_ι_dq r hn _ (by omega), shaped_prepZero r hn o ho⟩
 
+/-- The instructions of the verified preparation of `|+̄…+̄⟩` are valid for its numbering
+(Yamasaki–Koashi, arXiv:2207.08826v3, Section "Gadgets"). -/
 theorem valid_prepPlus (r : ℕ) (hn : 0 < blockLen r) :
     ∀ o ∈ prepPlus r, (prepNum r hn).Valid o := fun o ho =>
   have hw := prepPlus_lt r o ho
   ⟨prepNum_ι_dq r hn _ (by omega), prepNum_ι_dq r hn _ (by omega), shaped_prepPlus r hn o ho⟩
 
+/-- The instructions of error correction are valid for its numbering (Yamasaki–Koashi,
+arXiv:2207.08826v3, Section "Gadgets"). -/
 theorem valid_ecList (r : ℕ) (hn : 0 < blockLen r) : ∀ o ∈ ecList r, (ecNum r hn).Valid o :=
   fun o ho =>
   have hw := ecList_lt r o ho
@@ -239,6 +260,8 @@ def cssData (r : ℕ) (hn : 0 < blockLen r) (R : Rules r hn) : CSS.Data where
 
 variable {r : ℕ} {hn : 0 < blockLen r} (R : Rules r hn)
 
+/-- The block of `Q_r` has `2^r - 1` qubits (Yamasaki–Koashi, arXiv:2207.08826v3, Section
+"Gadgets"). -/
 theorem card_B : Fintype.card (cssData r hn R).B = 2 ^ r - 1 := Fintype.card_fin _
 
 /-- **The preparation of `|0̄…0̄⟩` of `Q_r` has at most `10 · 4^r` locations.** -/
@@ -269,6 +292,7 @@ theorem card_loc_four (R : Rules 4 (by decide)) :
   simp only [Fintype.card_fin]
   exact length_four
 
+/-- The block of `Q_r` is nonempty for `r ≥ 1`. -/
 theorem blockLen_pos (r : ℕ) (hr : 0 < r) : 0 < blockLen r := by
   have : 2 ≤ 2 ^ r := by
     calc 2 = 2 ^ 1 := rfl

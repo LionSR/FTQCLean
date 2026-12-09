@@ -320,7 +320,8 @@ theorem sum_adj_mul [NeZero L] (hL : 2 ≤ L) (f : ZMod (2 * L) → F2) (b : Fin
     congr 2
     · simp only [axisEquiv_inr, axisEquiv_inl]; push_cast; ring
     · simp only [axisEquiv_inr, axisEquiv_inl]
-      rw [eq_sub_iff_add_eq, ← Nat.cast_one, ← Nat.cast_add]
+      rw [eq_sub_iff_add_eq, show ((2 * (prevF b).val + 1 : ℕ) : ZMod (2 * L)) + 1 =
+        ((2 * (prevF b).val + 1 + 1 : ℕ) : ZMod (2 * L)) by push_cast; ring]
       apply natCast_eq_of
       have hb := b.2
       rw [prevF_val]
@@ -329,7 +330,8 @@ theorem sum_adj_mul [NeZero L] (hL : 2 ≤ L) (f : ZMod (2 * L) → F2) (b : Fin
     rw [sum_ringRepCheck_row hL c (fun b => f (axisEquiv L (Sum.inl b))), add_comm]
     congr 2
     · simp only [axisEquiv_inr, axisEquiv_inl]
-      rw [← Nat.cast_one, ← Nat.cast_add]
+      rw [show ((2 * c.val + 1 : ℕ) : ZMod (2 * L)) + 1 =
+        ((2 * c.val + 1 + 1 : ℕ) : ZMod (2 * L)) by push_cast; ring]
       apply natCast_eq_of
       have hc := c.2
       rw [show (nextF c).val = if c.val + 1 = L then 0 else c.val + 1 from succ_mod_eq hc]
@@ -339,3 +341,104 @@ theorem sum_adj_mul [NeZero L] (hL : 2 ≤ L) (f : ZMod (2 * L) → F2) (b : Fin
 end Axis
 
 end CycleTransfer
+
+namespace XYZProduct
+
+open CycleTransfer
+
+section Chamon
+
+variable {L₁ L₂ L₃ : ℕ} [NeZero L₁] [NeZero L₂] [NeZero L₃]
+
+/-- The parity of a cell of the Chamon code is the parity of its site on the torus. -/
+theorem parity_eq_par (y : Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) :
+    parity y = par (axisEquiv L₁ y.1) (axisEquiv L₂ y.2.1) (axisEquiv L₃ y.2.2) := by
+  simp only [parity, par, level_eq_cast2]
+
+variable (L₁ L₂ L₃) in
+/-- A function on the generators of the Chamon code, extended by zero to the sites of the torus
+(review §4.6, L617–623). -/
+def extendCheck :
+    (Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2) →ₗ[F2]
+      (ZMod (2 * L₁) → ZMod (2 * L₂) → ZMod (2 * L₃) → F2) where
+  toFun c i j k :=
+    if h : parity ((axisEquiv L₁).symm i, (axisEquiv L₂).symm j, (axisEquiv L₃).symm k) = 1 then
+      c ⟨_, h⟩ else 0
+  map_add' c c' := by funext i j k; simp only [Pi.add_apply]; split_ifs <;> simp
+  map_smul' a c := by funext i j k; simp only [Pi.smul_apply, RingHom.id_apply]; split_ifs <;> simp
+
+theorem extendCheck_apply (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
+    (y : Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) :
+    extendCheck L₁ L₂ L₃ c (axisEquiv L₁ y.1) (axisEquiv L₂ y.2.1) (axisEquiv L₃ y.2.2) =
+      if h : parity y = 1 then c ⟨y, h⟩ else 0 := by
+  simp [extendCheck]
+
+theorem extendCheck_mem_supp
+    (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2) :
+    extendCheck L₁ L₂ L₃ c ∈ supp L₁ L₂ L₃ 1 := by
+  intro i j k h
+  obtain ⟨a, rfl⟩ := (axisEquiv L₁).surjective i
+  obtain ⟨b, rfl⟩ := (axisEquiv L₂).surjective j
+  obtain ⟨d, rfl⟩ := (axisEquiv L₃).surjective k
+  rw [extendCheck_apply (y := (a, b, d)), dif_neg]
+  rwa [parity_eq_par]
+
+theorem sum_check_mul (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
+    (g : Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2) :
+    ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃), c x * g x.1 =
+      ∑ y, extendCheck L₁ L₂ L₃ c (axisEquiv L₁ y.1) (axisEquiv L₂ y.2.1)
+        (axisEquiv L₃ y.2.2) * g y := by
+  simp only [extendCheck_apply]
+  rw [← Fintype.sum_subtype_add_sum_subtype (fun y => parity y = 1)]
+  rw [Finset.sum_eq_zero (s := Finset.univ) (fun y _ => by rw [dif_neg y.2, zero_mul]),
+    add_zero]
+  exact Finset.sum_congr rfl fun x _ => by rw [dif_pos x.2]
+
+variable (h₁ : 2 ≤ L₁) (h₂ : 2 ≤ L₂) (h₃ : 2 ≤ L₃)
+include h₁ h₂ h₃
+
+/-- The `X`-part of the generators of the Chamon code at a cell is the shift sum along axis `1`
+of the extended coefficients (review §4.6, L617–623). -/
+theorem sum_dir₁ (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
+    (q : Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) :
+    ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃),
+        c x * dir₁ (ringRepCheck L₁ h₁) x.1 q =
+      extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1 + 1) (axisEquiv L₂ q.2.1) (axisEquiv L₃ q.2.2) +
+      extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1 - 1) (axisEquiv L₂ q.2.1) (axisEquiv L₃ q.2.2) := by
+  rw [sum_check_mul, Fintype.sum_prod_type, ← sum_adj_mul h₁ (fun t =>
+    extendCheck L₁ L₂ L₃ c t (axisEquiv L₂ q.2.1) (axisEquiv L₃ q.2.2)) q.1]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  rw [Fintype.sum_eq_single q.2 (fun p hp => by simp [dir₁, hp])]
+  simp [dir₁, mul_comm]
+
+theorem sum_dir₂ (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
+    (q : Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) :
+    ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃),
+        c x * dir₂ (ringRepCheck L₂ h₂) x.1 q =
+      extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1) (axisEquiv L₂ q.2.1 + 1) (axisEquiv L₃ q.2.2) +
+      extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1) (axisEquiv L₂ q.2.1 - 1) (axisEquiv L₃ q.2.2) := by
+  rw [sum_check_mul, Fintype.sum_prod_type, Fintype.sum_eq_single q.1 (fun a ha =>
+    Finset.sum_eq_zero fun p _ => by simp [dir₂, ha]), Fintype.sum_prod_type,
+    ← sum_adj_mul h₂ (fun t => extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1) t
+      (axisEquiv L₃ q.2.2)) q.2.1]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  rw [Fintype.sum_eq_single q.2.2 (fun d hd => by simp [dir₂, hd])]
+  simp [dir₂, mul_comm]
+
+theorem sum_dir₃ (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
+    (q : Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) :
+    ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃),
+        c x * dir₃ (ringRepCheck L₃ h₃) x.1 q =
+      extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1) (axisEquiv L₂ q.2.1) (axisEquiv L₃ q.2.2 + 1) +
+      extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1) (axisEquiv L₂ q.2.1) (axisEquiv L₃ q.2.2 - 1) := by
+  rw [sum_check_mul, Fintype.sum_prod_type, Fintype.sum_eq_single q.1 (fun a ha =>
+    Finset.sum_eq_zero fun p _ => by simp [dir₃, ha]), Fintype.sum_prod_type,
+    Fintype.sum_eq_single q.2.1 (fun b hb => Finset.sum_eq_zero fun d _ => by simp [dir₃, hb]),
+    ← sum_adj_mul h₃ (fun t => extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1)
+      (axisEquiv L₂ q.2.1) t) q.2.2]
+  refine Finset.sum_congr rfl fun d _ => ?_
+  simp [dir₃, mul_comm]
+
+end Chamon
+
+end XYZProduct

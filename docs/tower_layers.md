@@ -329,6 +329,15 @@ arXiv:2207.08826v3, eq. `k_Q_l`). It adds to the core and changes nothing in it.
   certificate `RTableauCert0` (`CSS.rcertificate`, `CSS.exists_level_reg`). The exRec bound
   `CSS.exRecBound_le` (`≤ |B| max(m,1) + |prep0| + |prep+| + 4 |EC|`) and
   `CSS.exRecBound_le_mul_two_pow` (`≤ (s + 1 + 6 c) 2^{b r}`).
+- `Register/LaneRef.lean`, `Register/RNumData.lean`, `Register/RNumCert.lean`: the fault-free
+  certificate `RTableauCert0` of register CSS gadgets from Boolean checks on a wide numbering,
+  the register analog of `WNumbering.tableauCert0` (`CSS.WNumbering.tableauCert0R`, with
+  `tableauCert0R_R`, `tableauCert0R_Rec` for the record inclusions). The encoder is `CSS.renc`
+  of orthonormal logical vectors `L a` in `C_X^⊥` of a self-dual code; the readout of lane `a` is
+  `LaneRef.measEncR`. The hypotheses are the Boolean checks `kindOKR` (every kind) and `ecOKR`,
+  the coset description `hc` by checks and logical parities, decoders reading `L a ⬝ u` on
+  `C_X^⊥`, and rules vanishing when the listed parities vanish. The checks are evaluated for no
+  code with `K > 1`.
 - `Register/REncoder.lean`: the encoder of a CSS code with logical vectors `L a`,
   `|x̄⟩ ↦ |C_X|^{-1/2} ∑_{c ∈ C_X} |c + ∑_a x_a L_a⟩` (`CSS.rencV`, `CSS.renc` with a frame), an
   isometry when no nonzero logical word is a stabilizer (`CSS.renc_isometry`); the coset
@@ -344,10 +353,18 @@ arXiv:2207.08826v3, eq. `k_Q_l`). It adds to the core and changes nothing in it.
   `≤ (3r + 7)(2^r − 1) ≤ 10 · 4^r` and `≤ (6r + 18)(2^r − 1) ≤ 24 · 4^r` and the qubits they use.
   Their single-fault checks are not formalized (checked for `r = 4` by
   `tools/hamming_design/design.py`).
+- `Hamming/CSSData.lean`: these lists as fragments on numbered qubits (`Hamming.prepNum`,
+  `Hamming.ecNum`, validity from `Hamming.Shaped` and the `Within` bounds), assembled uniformly in
+  `r` into `Hamming.cssData r hn R : CSS.Data` with the rules and decoders `R : Hamming.Rules`
+  as parameters. Fragment sizes `≤ 10 · 4^r`, `≤ 10 · 4^r`, `≤ 24 · 4^r`
+  (`Hamming.card_prepZero_loc_le`, `card_prepPlus_loc_le`, `card_ec_loc_le`; `189, 189, 438` for
+  `r = 4`: `Hamming.card_loc_four`), which discharge the size hypotheses of
+  `Hamming.exists_level_of_css` with `b = 2`, `c = 24` (`Hamming.exists_level_of_cssData`,
+  threshold `2^{-2 α(148, 2)}`).
 - `Hamming/TableauTower.lean`, `Hamming/CSSTower.lean`: the Hamming threshold from tableau
   certificates (`Hamming.exists_level_of_tableau`) and from register CSS gadgets with
-  `a = 4 + 6 c` (`Hamming.exists_level_of_css`, `Hamming.exRecBound_le_of_css`). No instance
-  for `Q_r` is constructed.
+  `a = 4 + 6 c` (`Hamming.exists_level_of_css`, `Hamming.exRecBound_le_of_css`). No `RChecks`
+  or `RTableauCert0` for any `Q_r` is constructed.
 - `Hamming/LogicalTower.lean`: the Hamming accuracy and threshold from `RLogicalCertT` of the
   levels (`Hamming.totalVariationDistance_out_ideal_le_of_logical`,
   `Hamming.exists_level_of_logical`).
@@ -358,10 +375,11 @@ arXiv:2207.08826v3, eq. `k_Q_l`). It adds to the core and changes nothing in it.
 The scope is in `docs/paper-gaps/yamasaki_koashi_registers.tex`: product lane semantics, uniform
 lanes, the noiseless register law derived from per-gadget logical data (`RGadgets.IsLogical`),
 derived in turn from tableau certificates (`RGadgets.RTableauCert0`), and no gadget set of `Q_r`
-constructed (its code-specific checks, fault-free certificates and fragment sizes are hypotheses
-of `Hamming.exists_level_of_css`; for `Q_4` the code facts and decoders are proved, and the
-instruction lists and their sizes exist for every `r`, but neither `CSS.RChecks` nor
-`RTableauCert0` is instantiated).
+constructed (its code-specific checks, fault-free certificates, rules and decoders are hypotheses
+of `Hamming.exists_level_of_cssData`; the fragment sizes are proved from the instruction lists for
+every `r`; for `Q_4` the code facts and decoders are proved, but neither `CSS.RChecks` nor
+`RTableauCert0` is instantiated, and the Boolean checks of `CSS.WNumbering.tableauCert0R` are
+not evaluated).
 
 ## Circuit types: one semantics, canonical middle layers
 
