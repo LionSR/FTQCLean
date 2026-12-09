@@ -200,6 +200,24 @@ theorem nativeHeadWithFault_residual (α : W) (ha : Function.Injective α) (h₀
 
 /-- One exact coherent update formula, before any probe or workspace
 is measured. All components of the reference and spare still appear. -/
+theorem nativeHeadWithFault_mulVec_of_lt (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    (e : Fin d ↪ I) (hd : d < Fintype.card I) (j : I) (fault : HeadGateFault p) :
+    let C := (zeroLabelCode α h₀ d).toAddSubgroup
+    let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
+    ∃ E : Matrix Cell Cell ℂ, ∀ (ψ : R → ℂ) (t : Head R I p),
+      (nativeHeadWithFault p R α ha h₀ e j fault *ᵥ ψ) t =
+        ∑ z : Cell, E ((headByCoordinate p t).1 j) z *
+          headTensor p ψ (syndromeTarget D) (syndromeTarget C) (syndromeTarget D)
+            (syndromeTarget C) (syndromeTarget C)
+            ((headByCoordinate p).symm
+              (Function.update (headByCoordinate p t).1 j z, (headByCoordinate p t).2)) := by
+  obtain ⟨E, hE⟩ := nativeHeadWithFault_residual (R := R) p α ha h₀ e j fault
+  refine ⟨E, fun ψ t => ?_⟩
+  rw [hE, ← Matrix.mulVec_mulVec, nativeHead_mulVec_of_lt p α ha h₀ e hd]
+  dsimp only
+  rw [FactoryProbes.shifted_zero, headCoordinateOp, lift_mulVec_fiber,
+    ManyBody.placeAt_mulVec_apply]
+
 theorem nativeHeadWithFault_mulVec (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1) (j : I) (fault : HeadGateFault p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
@@ -211,25 +229,21 @@ theorem nativeHeadWithFault_mulVec (α : W) (ha : Function.Injective α) (h₀ :
             (syndromeTarget C) (syndromeTarget C)
             ((headByCoordinate p).symm
               (Function.update (headByCoordinate p t).1 j z, (headByCoordinate p t).2)) := by
-  obtain ⟨E, hE⟩ := nativeHeadWithFault_residual (R := R) p α ha h₀ e j fault
-  refine ⟨E, fun ψ t => ?_⟩
-  rw [hE, ← Matrix.mulVec_mulVec, nativeHead_mulVec p α ha h₀ e hm]
-  dsimp only
-  rw [FactoryProbes.shifted_zero, headCoordinateOp, lift_mulVec_fiber,
-    ManyBody.placeAt_mulVec_apply]
+  have h := nativeHeadWithFault_mulVec_of_lt (R := R) p α ha h₀ e (by omega) j fault
+  simpa only [show Fintype.card I - d = 2 * d + 1 by omega] using h
 
 /-- Every nonzero head amplitude is a sum of contributions from clean
 head tuples that can differ on the charged coordinate only. -/
-theorem nativeHeadWithFault_support (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1) (j : I) (fault : HeadGateFault p)
+theorem nativeHeadWithFault_support_of_lt (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    (e : Fin d ↪ I) (hd : d < Fintype.card I) (j : I) (fault : HeadGateFault p)
     (ψ : R → ℂ) (t : Head R I p) (ht : (nativeHeadWithFault p R α ha h₀ e j fault *ᵥ ψ) t ≠ 0) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
-    let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+    let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
     ∃ clean : Head R I p, (headByCoordinate p clean).2 = (headByCoordinate p t).2 ∧
       (∀ i ≠ j, (headByCoordinate p clean).1 i = (headByCoordinate p t).1 i) ∧
       headTensor p ψ (syndromeTarget D) (syndromeTarget C) (syndromeTarget D)
         (syndromeTarget C) (syndromeTarget C) clean ≠ 0 := by
-  obtain ⟨E, hE⟩ := nativeHeadWithFault_mulVec (R := R) p α ha h₀ e hm j fault
+  obtain ⟨E, hE⟩ := nativeHeadWithFault_mulVec_of_lt (R := R) p α ha h₀ e hd j fault
   rw [hE ψ t] at ht
   obtain ⟨z, _, hz⟩ := Finset.exists_ne_zero_of_sum_ne_zero ht
   refine ⟨(headByCoordinate p).symm
@@ -240,15 +254,27 @@ theorem nativeHeadWithFault_support (α : W) (ha : Function.Injective α) (h₀ 
     rw [Equiv.apply_symm_apply]
     exact Function.update_of_ne hi _ _
 
+theorem nativeHeadWithFault_support (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1) (j : I) (fault : HeadGateFault p)
+    (ψ : R → ℂ) (t : Head R I p) (ht : (nativeHeadWithFault p R α ha h₀ e j fault *ᵥ ψ) t ≠ 0) :
+    let C := (zeroLabelCode α h₀ d).toAddSubgroup
+    let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+    ∃ clean : Head R I p, (headByCoordinate p clean).2 = (headByCoordinate p t).2 ∧
+      (∀ i ≠ j, (headByCoordinate p clean).1 i = (headByCoordinate p t).1 i) ∧
+      headTensor p ψ (syndromeTarget D) (syndromeTarget C) (syndromeTarget D)
+        (syndromeTarget C) (syndromeTarget C) clean ≠ 0 := by
+  have h := nativeHeadWithFault_support_of_lt p α ha h₀ e (by omega) j fault ψ t ht
+  simpa only [show Fintype.card I - d = 2 * d + 1 by omega] using h
+
 /-- The actual clean fourth probe has a codeword within one dit of
 any nonzero fourth output after a charged head gate. -/
-theorem nativeHeadWithFault_fourth_passes (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+theorem nativeHeadWithFault_fourth_passes_of_lt (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
     (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (t : Head R I p)
     (ht : (nativeHeadWithFault p R α ha h₀ e j fault *ᵥ ψ) t ≠ 0) :
     PrivateRejectionFlags.reject p (zeroLabelCode α h₀ d : Set W) t.2 = 0 := by
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  obtain ⟨clean, _, hclean, hne⟩ := nativeHeadWithFault_support p α ha h₀ e hm j fault ψ t ht
+  obtain ⟨clean, _, hclean, hne⟩ := nativeHeadWithFault_support_of_lt p α ha h₀ e hd j fault ψ t ht
   have hc : clean.2 ∈ C := by
     by_contra hn
     have hz : syndromeTarget C clean.2 = 0 := ite_eq_right hn
@@ -259,6 +285,13 @@ theorem nativeHeadWithFault_fourth_passes (α : W) (ha : Function.Injective α)
   refine (ClassicalCode.hammingDist_le_card_of_forall_notMem (S := {j}) fun i hi => ?_).trans ?_
   · exact congrArg (fun z : Cell => z.2.2) (hclean i (by simpa using hi))
   · simp
+
+theorem nativeHeadWithFault_fourth_passes (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+    (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (t : Head R I p)
+    (ht : (nativeHeadWithFault p R α ha h₀ e j fault *ᵥ ψ) t ≠ 0) :
+    PrivateRejectionFlags.reject p (zeroLabelCode α h₀ d : Set W) t.2 = 0 := by
+  exact nativeHeadWithFault_fourth_passes_of_lt p α ha h₀ e (by omega) j fault ψ t ht
 
 private theorem basisInclusion_nonzero_witness {A B : Type} [Fintype A] [DecidableEq B]
     (J : A ↪ B) (ψ : A → ℂ) (o : B) (ho : (Matrix.basisInclusion J *ᵥ ψ) o ≠ 0) :
@@ -274,8 +307,8 @@ private theorem basisInclusion_nonzero_witness {A B : Type} [Fintype A] [Decidab
 
 /-- The real replicated preliminary predicates leave all physical
 rejection flags zero after any charged initial SUM or forward rotation. -/
-theorem nativeHeadWithFault_preliminary_flags_zero (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+theorem nativeHeadWithFault_preliminary_flags_zero_of_lt (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
     (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (o : WithPreBank R I p)
     (ho : (PrivateRejectionFlags.prepare p
           (PrivateRejectionFlags.LiveData (Spectators R I p) I p) (zeroLabelCode α h₀ d) *ᵥ
@@ -284,24 +317,33 @@ theorem nativeHeadWithFault_preliminary_flags_zero (α : W) (ha : Function.Injec
   rw [PrivateRejectionFlags.prepare_eq] at ho
   obtain ⟨x, he, hψ⟩ := basisInclusion_nonzero_witness _ _ _ ho
   rw [he, PrivateRejectionFlags.prepared_flags,
-    nativeHeadWithFault_fourth_passes p α ha h₀ e hm j fault ψ x hψ]
+    nativeHeadWithFault_fourth_passes_of_lt p α ha h₀ e hd j fault ψ x hψ]
   rfl
+
+theorem nativeHeadWithFault_preliminary_flags_zero (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+    (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (o : WithPreBank R I p)
+    (ho : (PrivateRejectionFlags.prepare p
+          (PrivateRejectionFlags.LiveData (Spectators R I p) I p) (zeroLabelCode α h₀ d) *ᵥ
+        (nativeHeadWithFault p R α ha h₀ e j fault *ᵥ ψ)) o ≠ 0) :
+    PrivateRejectionFlags.flags p o.2 = 0 := by
+  exact nativeHeadWithFault_preliminary_flags_zero_of_lt p α ha h₀ e (by omega) j fault ψ o ho
 
 /-- The genuinely controlled third word and the second word pass the
 paired test. Their edits from the clean codes share the charged site. -/
-theorem nativeHeadWithFault_controlled_probes_pass (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+theorem nativeHeadWithFault_controlled_probes_pass_of_lt (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
     (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (o : WithPreBank R I p)
     (ho : (PrivateRejectionFlags.prepareAndControl p (Spectators R I p)
           (zeroLabelCode α h₀ d) 1 *ᵥ (nativeHeadWithFault p R α ha h₀ e j fault *ᵥ ψ)) o ≠ 0) :
-    PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1))
+    PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (Fintype.card I - d))
       (tailLayout p o).2 = 0 := by
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+  let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
   rw [PrivateRejectionFlags.prepareAndControl_eq] at ho
   obtain ⟨x, he, hψ⟩ := basisInclusion_nonzero_witness _ _ _ ho
-  have hflag := nativeHeadWithFault_fourth_passes p α ha h₀ e hm j fault ψ x hψ
-  obtain ⟨clean, _, hclean, hc⟩ := nativeHeadWithFault_support p α ha h₀ e hm j fault ψ x hψ
+  have hflag := nativeHeadWithFault_fourth_passes_of_lt p α ha h₀ e hd j fault ψ x hψ
+  obtain ⟨clean, _, hclean, hc⟩ := nativeHeadWithFault_support_of_lt p α ha h₀ e hd j fault ψ x hψ
   let a := clean.1.1.2
   let b := clean.1.1.1.1.2
   let c := clean.1.2
@@ -343,6 +385,17 @@ theorem nativeHeadWithFault_controlled_probes_pass (α : W) (ha : Function.Injec
   exact ⟨congrArg (fun z : Cell => z.1.2) h,
     congrArg (fun z : Cell => z.2.1 + z.1.1) h⟩
 
+theorem nativeHeadWithFault_controlled_probes_pass (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+    (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (o : WithPreBank R I p)
+    (ho : (PrivateRejectionFlags.prepareAndControl p (Spectators R I p)
+          (zeroLabelCode α h₀ d) 1 *ᵥ (nativeHeadWithFault p R α ha h₀ e j fault *ᵥ ψ)) o ≠ 0) :
+    PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1))
+      (tailLayout p o).2 = 0 := by
+  have h := nativeHeadWithFault_controlled_probes_pass_of_lt p α ha h₀ e (by omega)
+    j fault ψ o ho
+  simpa only [show Fintype.card I - d = 2 * d + 1 by omega] using h
+
 /-- The actual controlled probe sequence including the inverse rotation
 on the first block, after the chosen initial-gate replacement. -/
 noncomputable def beforeTailWithHeadFault (α : W) (ha : Function.Injective α)
@@ -354,11 +407,11 @@ noncomputable def beforeTailWithHeadFault (α : W) (ha : Function.Injective α)
 
 /-- The inverse acts on the first block alone and leaves the passed
 paired probe record unchanged. -/
-theorem beforeTailWithHeadFault_probes_pass (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+theorem beforeTailWithHeadFault_probes_pass_of_lt (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
     (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (o : WithPreBank R I p)
     (ho : (beforeTailWithHeadFault p α ha h₀ e j fault *ᵥ ψ) o ≠ 0) :
-    PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1))
+    PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (Fintype.card I - d))
       (tailLayout p o).2 = 0 := by
   rcases o with ⟨⟨⟨⟨s, x⟩, y⟩, w⟩, bank⟩
   let φ := PrivateRejectionFlags.prepareAndControl p (Spectators R I p)
@@ -367,8 +420,17 @@ theorem beforeTailWithHeadFault_probes_pass (α : W) (ha : Function.Injective α
   change firstSlice p (undoFirst p (polynomialFourierWeights p α ha h₀) *ᵥ φ) s y w bank x ≠ 0 at ho
   obtain ⟨u, hu⟩ := undoFirst_exists_input p (polynomialFourierWeights p α ha h₀)
     φ s y w bank x ho
-  exact nativeHeadWithFault_controlled_probes_pass p α ha h₀ e hm j fault ψ
+  exact nativeHeadWithFault_controlled_probes_pass_of_lt p α ha h₀ e hd j fault ψ
     ((((s, u), y), w), bank) hu
+
+theorem beforeTailWithHeadFault_probes_pass (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+    (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (o : WithPreBank R I p)
+    (ho : (beforeTailWithHeadFault p α ha h₀ e j fault *ᵥ ψ) o ≠ 0) :
+    PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1))
+      (tailLayout p o).2 = 0 := by
+  have h := beforeTailWithHeadFault_probes_pass_of_lt p α ha h₀ e (by omega) j fault ψ o ho
+  simpa only [show Fintype.card I - d = 2 * d + 1 by omega] using h
 
 omit [Fintype I] [Fintype R] [DecidableEq R] [Fact p.Prime] in
 private theorem headByCoordinate_update (s : Spectators R I p) (x y w : W) (j : I)
@@ -398,22 +460,22 @@ private noncomputable def headControlContraction
 one-site operation on the rotated first word. The control changes the
 third word, and its clean uniform code ket absorbs the clean first
 word's addition outside the charged site. -/
-theorem nativeHeadWithFault_controlled_firstSlice (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+theorem nativeHeadWithFault_controlled_firstSlice_of_lt (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
     (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (s : Spectators R I p)
     (y w : W) (bank : PreBank I p) :
-    let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+    let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
     ∃ E : Matrix W W ℂ, E.IsSupportedOn {j} ∧
       firstSlice p (PrivateRejectionFlags.prepareAndControl p (Spectators R I p)
         (zeroLabelCode α h₀ d) 1 *ᵥ (nativeHeadWithFault p R α ha h₀ e j fault *ᵥ ψ))
         s y w bank = E *ᵥ syndromeTarget D := by
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+  let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
   let S := syndromeTarget C
   let T := syndromeTarget D
   let b := s.1.2
   let scalar := ψ s.1.1 * S s.2
-  obtain ⟨E, hE⟩ := nativeHeadWithFault_mulVec (R := R) p α ha h₀ e hm j fault
+  obtain ⟨E, hE⟩ := nativeHeadWithFault_mulVec_of_lt (R := R) p α ha h₀ e hd j fault
   let A := headControlContraction p E C D j b y w
   let M := ManyBody.placeAt (X := fun _ : I => Dit) j A
   have hM : M.IsSupportedOn {j} := by
@@ -421,7 +483,7 @@ theorem nativeHeadWithFault_controlled_firstSlice (α : W) (ha : Function.Inject
     exact (ManyBody.mem_supportedOperators_iff (X := fun _ : I => Dit)).mp
       (ManyBody.placeAt_mem_supportedOperators (X := fun _ : I => Dit) j A)
   let θ := nativeHeadWithFault p R α ha h₀ e j fault *ᵥ ψ
-  have hpass := nativeHeadWithFault_fourth_passes p α ha h₀ e hm j fault ψ
+  have hpass := nativeHeadWithFault_fourth_passes_of_lt p α ha h₀ e hd j fault ψ
   have hcontrol := preparedControl_pass_slice p (zeroLabelCode α h₀ d : Set W)
     θ hpass s y w bank
   rw [hcontrol]
@@ -483,8 +545,44 @@ theorem nativeHeadWithFault_controlled_firstSlice (α : W) (ha : Function.Inject
     funext x
     exact ite_eq_right hb
 
+theorem nativeHeadWithFault_controlled_firstSlice (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+    (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (s : Spectators R I p)
+    (y w : W) (bank : PreBank I p) :
+    let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+    ∃ E : Matrix W W ℂ, E.IsSupportedOn {j} ∧
+      firstSlice p (PrivateRejectionFlags.prepareAndControl p (Spectators R I p)
+        (zeroLabelCode α h₀ d) 1 *ᵥ (nativeHeadWithFault p R α ha h₀ e j fault *ᵥ ψ))
+        s y w bank = E *ᵥ syndromeTarget D := by
+  have h := nativeHeadWithFault_controlled_firstSlice_of_lt p α ha h₀ e (by omega)
+    j fault ψ s y w bank
+  simpa only [show Fintype.card I - d = 2 * d + 1 by omega] using h
+
 /-- The physical inverse rotation transports the one-site operator
 back to the original code basis without extending its support. -/
+theorem beforeTailWithHeadFault_firstSlice_of_lt (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
+    (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (s : Spectators R I p)
+    (y w : W) (bank : PreBank I p) :
+    let C := (zeroLabelCode α h₀ d).toAddSubgroup
+    ∃ E : Matrix W W ℂ, E.IsSupportedOn {j} ∧
+      firstSlice p (beforeTailWithHeadFault p α ha h₀ e j fault *ᵥ ψ) s y w bank =
+        E *ᵥ syndromeTarget C := by
+  let C := (zeroLabelCode α h₀ d).toAddSubgroup
+  let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
+  let weights := polynomialFourierWeights p α ha h₀
+  let U := weightedFourierCircuit p weights
+  have hU : U.op *ᵥ syndromeTarget C = syndromeTarget D := by
+    simpa only [FactoryProbes.labelZero_eq p] using
+      polynomialFourier_zeroLabel_eq_target α ha h₀ hd
+  obtain ⟨E, hE, hslice⟩ := nativeHeadWithFault_controlled_firstSlice_of_lt p α ha h₀ e hd
+    j fault ψ s y w bank
+  refine ⟨U.adjoint.op * E * U.op, weightedFourier_conjugate_supported p weights E hE, ?_⟩
+  rw [beforeTailWithHeadFault, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, undoFirst_slice,
+    hslice]
+  change U.adjoint.op *ᵥ (E *ᵥ syndromeTarget D) = _
+  rw [← hU, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
+
 theorem beforeTailWithHeadFault_firstSlice (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
     (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (s : Spectators R I p)
@@ -493,20 +591,7 @@ theorem beforeTailWithHeadFault_firstSlice (α : W) (ha : Function.Injective α)
     ∃ E : Matrix W W ℂ, E.IsSupportedOn {j} ∧
       firstSlice p (beforeTailWithHeadFault p α ha h₀ e j fault *ᵥ ψ) s y w bank =
         E *ᵥ syndromeTarget C := by
-  let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
-  let weights := polynomialFourierWeights p α ha h₀
-  let U := weightedFourierCircuit p weights
-  have hU : U.op *ᵥ syndromeTarget C = syndromeTarget D := by
-    simpa only [FactoryProbes.labelZero_eq p] using
-      polynomialFourier_zeroLabel_eq_twiceDegree_target α ha h₀ hm
-  obtain ⟨E, hE, hslice⟩ := nativeHeadWithFault_controlled_firstSlice p α ha h₀ e hm
-    j fault ψ s y w bank
-  refine ⟨U.adjoint.op * E * U.op, weightedFourier_conjugate_supported p weights E hE, ?_⟩
-  rw [beforeTailWithHeadFault, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, undoFirst_slice,
-    hslice]
-  change U.adjoint.op *ᵥ (E *ᵥ syndromeTarget D) = _
-  rw [← hU, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
+  exact beforeTailWithHeadFault_firstSlice_of_lt p α ha h₀ e (by omega) j fault ψ s y w bank
 
 /-- The literal factory branch, including the actual final flags and
 its elementary replacement schedule. -/

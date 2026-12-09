@@ -132,6 +132,18 @@ private theorem basisInclusion_eval {A B : Type} [Fintype A] [DecidableEq B]
   simp only [J.injective.eq_iff, ite_mul, one_mul, zero_mul,
     Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
+/-- A complete native compiler row, paired with its own report, retains
+the exact input amplitude in the physical input layout. -/
+theorem elementaryTail_at_image (C D : Set W)
+    (M : Matrix (WithPreBank R I p) R ℂ) (ψ : R → ℂ) (f : W) (x : TailInput R I p) :
+    (elementaryTail p C D f M *ᵥ ψ) (coherentImage p C D x) =
+      if (fun _ : I => PairedReplacement.reject p C D x.2) = f then
+        (M *ᵥ ψ) ((tailLayout p).symm x) else 0 := by
+  let φ := (M *ᵥ ψ) ∘ (tailLayout p).symm
+  have hφ : M *ᵥ ψ = φ ∘ tailLayout p := by simp [φ, Function.comp_assoc]
+  rw [elementaryTail_mulVec p C D M ψ φ hφ, basisInclusion_eval]
+  rfl
+
 noncomputable def selectedInput (C D : Set W) (s : TailReference R I p) (q y other x : W) :
     TailInput R I p :=
   let raw := PairedReplacement.packProbe p q y

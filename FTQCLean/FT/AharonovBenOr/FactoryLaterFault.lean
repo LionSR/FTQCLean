@@ -189,6 +189,39 @@ open PrivateRejectionFlags RepeatedExtraction in
 /-- The actual copy fault can alter the fourth probe and its bank by
 an arbitrary coherent amplitude. The other four outputs factor exactly
 after the weighted interaction and the first block's inverse rotation. -/
+theorem beforeTailWithCopyFault_mulVec_of_lt (α : FactoryProbes.Word I p)
+    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
+    (hd : d < Fintype.card I)
+    (before after : List (I × I)) (j i : I) (hs : visits I = before ++ (j, i) :: after)
+    (F : Matrix (Basis I I p) (Basis I I p) ℂ)
+    (hF : F ∈ ManyBody.supportedOperators (fun _ : Site I I => ZMod p)
+      (FeedbackGate.addressed (extractionGate (p := p) (j, i))).ports)
+    (ψ : R → ℂ) :
+    let C := (zeroLabelCode α h₀ d).toAddSubgroup
+    let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
+    beforeTailWithCopyFault p α ha h₀ e before after F *ᵥ ψ =
+      liveTensor p ψ (syndromeTarget C) (syndromeTarget C) (syndromeTarget D)
+        (copiedFourth p C before after F (syndromeTarget C)) (syndromeTarget C) := by
+  let C := (zeroLabelCode α h₀ d).toAddSubgroup
+  let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
+  let U := weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)
+  have hU : U.op *ᵥ syndromeTarget C = syndromeTarget D := by
+    simpa only [labelZero_eq p] using
+      polynomialFourier_zeroLabel_eq_target α ha h₀ hd
+  have hInv : U.adjoint.op *ᵥ syndromeTarget D = syndromeTarget C := by
+    rw [← hU, Matrix.mulVec_mulVec, QuantumCircuit.UnitaryCircuit.op_adjoint]
+    have hu : U.opᴴ * U.op = 1 := Matrix.mem_unitaryGroup_iff'.mp U.op_mem_unitaryGroup
+    rw [hu, Matrix.one_mulVec]
+  rw [beforeTailWithCopyFault, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
+    ← Matrix.mulVec_mulVec, nativeHead_mulVec_of_lt p α ha h₀ e hd]
+  change undoFirst p _ *ᵥ (nativeControl p (Spectators R I p) 1 *ᵥ
+    (prepareCopyReplacement p _ (C : Set _) before after F *ᵥ
+      headTensor p ψ (syndromeTarget D) (syndromeTarget C) (syndromeTarget D)
+        (shifted p C 0) (syndromeTarget C))) = _
+  rw [shifted_zero, copyReplacement_tensor, nativeControl_zeroFlags, undoFirst_tensor, hInv]
+  exact copiedFourth_zero p C before after j i hs F hF
+
+open PrivateRejectionFlags RepeatedExtraction in
 theorem beforeTailWithCopyFault_mulVec (α : FactoryProbes.Word I p)
     (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
     (hm : Fintype.card I = 3 * d + 1)
@@ -202,24 +235,9 @@ theorem beforeTailWithCopyFault_mulVec (α : FactoryProbes.Word I p)
     beforeTailWithCopyFault p α ha h₀ e before after F *ᵥ ψ =
       liveTensor p ψ (syndromeTarget C) (syndromeTarget C) (syndromeTarget D)
         (copiedFourth p C before after F (syndromeTarget C)) (syndromeTarget C) := by
-  let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
-  let U := weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)
-  have hU : U.op *ᵥ syndromeTarget C = syndromeTarget D := by
-    simpa only [labelZero_eq p] using
-      polynomialFourier_zeroLabel_eq_twiceDegree_target α ha h₀ hm
-  have hInv : U.adjoint.op *ᵥ syndromeTarget D = syndromeTarget C := by
-    rw [← hU, Matrix.mulVec_mulVec, QuantumCircuit.UnitaryCircuit.op_adjoint]
-    have hu : U.opᴴ * U.op = 1 := Matrix.mem_unitaryGroup_iff'.mp U.op_mem_unitaryGroup
-    rw [hu, Matrix.one_mulVec]
-  rw [beforeTailWithCopyFault, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-    ← Matrix.mulVec_mulVec, nativeHead_mulVec p α ha h₀ e hm]
-  change undoFirst p _ *ᵥ (nativeControl p (Spectators R I p) 1 *ᵥ
-    (prepareCopyReplacement p _ (C : Set _) before after F *ᵥ
-      headTensor p ψ (syndromeTarget D) (syndromeTarget C) (syndromeTarget D)
-        (shifted p C 0) (syndromeTarget C))) = _
-  rw [shifted_zero, copyReplacement_tensor, nativeControl_zeroFlags, undoFirst_tensor, hInv]
-  exact copiedFourth_zero p C before after j i hs F hF
+  have h := beforeTailWithCopyFault_mulVec_of_lt p α ha h₀ e (by omega)
+    before after j i hs F hF ψ
+  simpa only [show Fintype.card I - d = 2 * d + 1 by omega] using h
 
 open RepeatedExtraction in
 /-- The fixed final-word branch of the actual paired predicate and
@@ -501,9 +519,9 @@ slice of the first output comes from its clean zero-label ket by an
 operator supported at the coordinate controlled by the faulty lane.
 The live bank and third probe are kept in the slice label. Every
 nonzero slice passes the final paired predicate. -/
-theorem predicateLocation_beforeTail_with_pass (α : CodeWord)
+theorem predicateLocation_beforeTail_with_pass_of_lt (α : CodeWord)
     (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
-    (hm : Fintype.card I = 3 * d + 1) (j : I)
+    (hd : d < Fintype.card I) (j : I)
     (loc : PredicateLocation p (zeroLabelCode α h₀ d : Set CodeWord))
     (ψ : R → ℂ) (s : Spectators R I p) (y w : CodeWord) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
@@ -511,19 +529,19 @@ theorem predicateLocation_beforeTail_with_pass (α : CodeWord)
       firstSlice p (predicateLocationBeforeTail p α ha h₀ e j loc *ᵥ ψ) s y w bank =
         E *ᵥ syndromeTarget C ∧
       (E ≠ 0 → PairedReplacement.reject p (zeroLabelCode α h₀ d)
-        (reedSolomon α (2 * d + 1)) (PairedReplacement.packProbe p s.1.2 y) = 0) := by
+        (reedSolomon α (Fintype.card I - d)) (PairedReplacement.packProbe p s.1.2 y) = 0) := by
   classical
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+  let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
   let weights := polynomialFourierWeights p α ha h₀
   let U := weightedFourierCircuit p weights
   let K := predicateLocationMatrix p loc.before loc.after loc.replacement
   let φ := predicateLaneWeight p C j K (syndromeTarget C)
   have hU : U.op *ᵥ syndromeTarget C = syndromeTarget D := by
     simpa only [labelZero_eq p] using
-      polynomialFourier_zeroLabel_eq_twiceDegree_target α ha h₀ hm
+      polynomialFourier_zeroLabel_eq_target α ha h₀ hd
   rw [predicateLocationBeforeTail, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-    ← Matrix.mulVec_mulVec, nativeHead_mulVec p α ha h₀ e hm]
+    ← Matrix.mulVec_mulVec, nativeHead_mulVec_of_lt p α ha h₀ e hd]
   change ∃ E : Matrix CodeWord CodeWord ℂ, E.IsSupportedOn {j} ∧
     firstSlice p (undoFirst p weights *ᵥ (nativeControl p (Spectators R I p) 1 *ᵥ
       (prepareWithPredicateLane p (C : Set _) j K *ᵥ
@@ -577,6 +595,21 @@ theorem predicateLocation_beforeTail_with_pass (α : CodeWord)
       simp [hz]
     change U.adjoint.op *ᵥ _ = _
     rw [hslice, Matrix.mulVec_zero]
+
+theorem predicateLocation_beforeTail_with_pass (α : CodeWord)
+    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
+    (hm : Fintype.card I = 3 * d + 1) (j : I)
+    (loc : PredicateLocation p (zeroLabelCode α h₀ d : Set CodeWord))
+    (ψ : R → ℂ) (s : Spectators R I p) (y w : CodeWord) (bank : PreBank I p) :
+    let C := (zeroLabelCode α h₀ d).toAddSubgroup
+    ∃ E : Matrix CodeWord CodeWord ℂ, E.IsSupportedOn {j} ∧
+      firstSlice p (predicateLocationBeforeTail p α ha h₀ e j loc *ᵥ ψ) s y w bank =
+        E *ᵥ syndromeTarget C ∧
+      (E ≠ 0 → PairedReplacement.reject p (zeroLabelCode α h₀ d)
+        (reedSolomon α (2 * d + 1)) (PairedReplacement.packProbe p s.1.2 y) = 0) := by
+  have h := predicateLocation_beforeTail_with_pass_of_lt p α ha h₀ e (by omega)
+    j loc ψ s y w bank
+  simpa only [show Fintype.card I - d = 2 * d + 1 by omega] using h
 
 /-- For a single internal predicate gate replacement, every fixed
 slice of the first output comes from its clean zero-label ket by an
