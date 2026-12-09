@@ -59,17 +59,49 @@ Hadamard basis, with the frame of the $r$ outcomes) and
 \leanid{LatticeSurgery.surfaceSmoothChain_ket_zero} are the instances for the
 planar surface-code block.
 
+\section{The seam readout on the physical qubits}
+In \texttt{FTQCLean/FT/LatticeSurgerySeam.lean}, let $P_s$ be the projector
+onto the computational basis states whose seam qubits carry the values $s$
+(\leanid{CSSCode.seamProj}). For any CSS code, if $w$ represents the coset
+$u+C_X$ and $w$ has seam values $s$, then $P_s\ket{u+C_X}$ is the indicator
+of the coset of $w$ modulo the $X$ vectors vanishing on the seam, and
+$P_s\ket{u+C_X}=0$ when no representative has seam values $s$
+(\leanid{CSSCode.seamProj_mulVec_cosetState},
+\leanid{CSSCode.seamProj_mulVec_cosetState_eq_zero}). For the rough merge,
+with the two patches embedded in the merged patch
+(\leanid{LatticeSurgery.embTop}, \leanid{LatticeSurgery.embBot},
+\leanid{LatticeSurgery.glue_parts}),
+\[
+  P_{w|_{\mathrm{seam}}}\ket{u+C_X^{\mathrm{merged}}}
+  = \Bigl(\sum_{\kappa\in\mathbb F_2}
+     \ket{w_{\mathrm{top}}+\kappa\bar x_{\mathrm{last}}+C_X}
+     \otimes\ket{w_{\mathrm{bot}}+\kappa\bar x_0+C_X}\Bigr)
+     \otimes\ket{w|_{\mathrm{seam}}}
+\]
+for every representative $w$ of $u+C_X^{\mathrm{merged}}$
+(\leanid{LatticeSurgery.seamProj_mulVec_roughMerge_cosetState}; the seam
+tensor factor is \leanid{LatticeSurgery.seamGlue}). Here $\bar
+x_{\mathrm{last}}$ is the bottom row of the top patch and $\bar x_0$ the top
+row of the bottom patch, so the patch state is the $\bar X\bar X$-symmetrized
+product, the coset form of \leanid{LatticeSurgery.grownKet0_eq}. The proof
+uses \leanid{LatticeSurgery.roughSplit_iff} through
+\leanid{LatticeSurgery.roughSplit_sub_iff}. The coset states span the code
+space, so the identity determines the post-readout state of every code state
+of the merged patch.
+
 \section{The restriction}
-Classification: scope restriction. The merged code is not identified here
-with the deformed planar patch with its seam qubits. That patch is built
-separately (\leanid{LatticeSurgery.roughMergeCode}), with the seam product
-equal to $\bar X_{\mathrm{top}}\bar X_{\mathrm{bottom}}$
-(\leanid{LatticeSurgery.roughMerge_seam_sum}) and the split characterized by
-\leanid{LatticeSurgery.roughSplit_iff}. Missing: the statement that
-measuring the seam qubits in the split maps the code space of the merged
-planar patch onto the grown code tensored with the seam states, up to the
-frame of the seam outcomes; with it the block-level chain statements become
-statements about planar patches.
+Classification: scope restriction. What remains is the frame: the patch parts
+$w_{\mathrm{top}}$, $w_{\mathrm{bot}}$ of a merged codeword satisfy the patch
+$Z$ checks except the faces of the bottom row of the top patch (and the top row
+of the bottom patch), whose syndromes are the seam values $s$. Missing: an
+explicit $X$ correction $f(s)$ on the top patch with these syndromes, and the
+statement that $\sum_\kappa\ket{a+\kappa\bar x_{\mathrm{last}}}\otimes\ket{b+\kappa\bar x_0}$
+with $a,b$ in the dual of $C_Z$ lies in the code space of
+\leanid{LatticeSurgery.grownCode}. With these two facts the identity above
+reads $P_s\,\mathcal C_{\mathrm{merged}} = (X(f(s))\,\mathcal
+C_{\mathrm{grown}})\otimes\ket{s}$, and the block-level chain statements
+become statements about planar patches. The smooth merge
+(\leanid{LatticeSurgery.surfaceMergeCode}) has no seam identity yet.
 
 \section{Merges of several patches at the level of checks}
 In \texttt{FTQCLean/FT/LatticeSurgeryMulti.lean}, for any number $r$ of merge

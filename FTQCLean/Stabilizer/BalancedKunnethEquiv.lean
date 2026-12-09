@@ -46,7 +46,7 @@ variable {G V : Type*} [Group G] [AddCommGroup V] [Module F2 V] (ρ : Representa
 
 /-- **The natural map `V^G → V_G`**, the inclusion of the invariants followed by the projection
 onto the coinvariants (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.6, L1081–1082). -/
-def invariantsToCoinvariants : ρ.invariants →ₗ[F2] ρ.Coinvariants :=
+noncomputable def invariantsToCoinvariants : ρ.invariants →ₗ[F2] ρ.Coinvariants :=
   Coinvariants.mk ρ ∘ₗ ρ.invariants.subtype
 
 /-- The natural map sends an invariant vector to its coinvariant class. -/
@@ -93,7 +93,7 @@ end Representation
 `Φ : Π i, V_i ≃ W` intertwines the product action with `τ`, then `Φ` maps `Π i, V_i^G` onto
 `W^G` (used for the Künneth isomorphism in the balanced Künneth formula, Breuckmann–Eberhardt,
 arXiv:2103.06309v2, App. A.6, L1081–1082). -/
-def Representation.invariantsPiEquiv {G ι W : Type*} [Group G] {V : ι → Type*}
+noncomputable def Representation.invariantsPiEquiv {G ι W : Type*} [Group G] {V : ι → Type*}
     [∀ i, AddCommGroup (V i)] [∀ i, Module F2 (V i)] [AddCommGroup W] [Module F2 W]
     (ρ : ∀ i, Representation F2 G (V i)) (τ : Representation F2 G W)
     (Φ : (Π i, V i) ≃ₗ[F2] W) (hΦ : ∀ g t, Φ (fun i => ρ i g (t i)) = τ g (Φ t)) :
@@ -141,7 +141,9 @@ restriction of the equivariant isomorphism `BasedComplex.kunnethEquiv`. -/
 noncomputable def invariantsKunnethEquiv (n : ℕ) :
     (Π m : Antidiag n, ((A.homologyRep m.1.1).tprod (B.homologyRep m.1.2)).invariants) ≃ₗ[F2]
       ((A.tensor B).homologyRep n).invariants :=
-  Representation.invariantsPiEquiv _ _ (BasedComplex.kunnethEquiv C D n) (A.kunnethMap_tprod B n)
+  Representation.invariantsPiEquiv
+    (fun m : Antidiag n => (A.homologyRep m.1.1).tprod (B.homologyRep m.1.2))
+    ((A.tensor B).homologyRep n) (BasedComplex.kunnethEquiv C D n) (A.kunnethMap_tprod B n)
 
 /-- The Künneth isomorphism on invariants is the Künneth map. -/
 @[simp] theorem coe_invariantsKunnethEquiv_apply (n : ℕ)

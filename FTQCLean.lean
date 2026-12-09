@@ -1057,6 +1057,7 @@ import FTQCLean.Stabilizer.BPT.TopologicalGatesTorus
 import FTQCLean.Stabilizer.BPT.Tradeoff
 import FTQCLean.Stabilizer.BaconShorExtraction
 import FTQCLean.Stabilizer.BalancedKunneth
+import FTQCLean.Stabilizer.BalancedKunnethEquiv
 import FTQCLean.Stabilizer.BalancedKunnethFormula
 import FTQCLean.Stabilizer.BalancedKunnethInvariant
 import FTQCLean.Stabilizer.BalancedLifted
