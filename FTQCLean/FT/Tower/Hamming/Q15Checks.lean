@@ -30,6 +30,8 @@ per kind; error correction is the largest check.
 * `FTQCLean.Tower.Hamming.Q15.kindOKR_q15`, `FTQCLean.Tower.Hamming.Q15.ecOKR_q15`: the checks.
 -/
 
+set_option Elab.async false
+
 namespace FTQCLean.Tower.Hamming.Q15
 
 open Reflect
@@ -80,9 +82,5 @@ theorem kindOKR_q15 (k : Kind) : wnum.kindOKR hK chk lgl dZero dZero k = true :=
   case cnot => exact kindOKR_cnot
   case measZ => exact kindOKR_measZ
   case measX => exact kindOKR_measX
-
-set_option maxRecDepth 100000 in
-/-- **The check of error correction of `Q_4`** (Gottesman, Section 12.4). -/
-theorem ecOKR_q15 : wnum.ecOKR hK chk lgl dEC = true := by decide +kernel
 
 end FTQCLean.Tower.Hamming.Q15

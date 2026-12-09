@@ -398,13 +398,13 @@ extended by the new link of the column `m + 1`. -/
 theorem colX_pushCol_xBar : colX m n (pushCol m n (xBar m n)) = xBar (m + 1) n := by
   funext q
   rcases q with ⟨j, b⟩ | ⟨i, k⟩ <;> simp only [colX, pushCol, xBar] <;>
-    simp [Fin.ext_iff] <;> grow_tac
+    simp only [Fin.ext_iff, Fin.val_last, Fin.coe_castSucc, dite_eq_ite, ite_self] <;> grow_tac
 
 /-- **The logical `Z̄` is carried to the logical `Z̄`** (DKLP §8.3). -/
 theorem colZ_pushCol_zBar : colZ m n (pushCol m n (zBar m n)) = zBar (m + 1) n := by
   funext q
   rcases q with ⟨j, b⟩ | ⟨i, k⟩ <;> simp only [colZ, pushCol, zBar] <;>
-    simp [Fin.ext_iff] <;> grow_tac
+    simp only [Fin.ext_iff, Fin.val_last, Fin.coe_castSucc, dite_eq_ite, ite_self] <;> grow_tac
 
 /-- The `x` part of the column schedule as a linear map (DKLP §8.3). -/
 def colXₗ : (Qb (m + 1) n → F2) →ₗ[F2] (Qb (m + 1) n → F2) where
@@ -456,18 +456,17 @@ theorem map_span_colInitX :
       Submodule.subset_span ⟨v, rfl⟩
     by_cases h1 : a = Fin.last (m + 1)
     · subst h1
+      change hgpHX _ _ _ ∈ Submodule.span F2 _
       rw [← colX_inr_new]
       exact mem _
     · by_cases h2 : a = (Fin.last m).castSucc
       · subst h2
-        have e := colX_inl_last m n b
-        rw [colX_inr_new] at mem
-        have : hgpHX (openRepCheck (m + 1))ᵀ (openRepCheck n)ᵀ ((Fin.last m).castSucc, b) =
+        have e : hgpHX (openRepCheck (m + 1))ᵀ (openRepCheck n)ᵀ ((Fin.last m).castSucc, b) =
             colX m n (colInitX m n (.inl (Fin.last m, b))) +
               colX m n (colInitX m n (.inr b)) := by
-          rw [e, colX_inr_new, add_assoc, CharTwo.add_self_eq_zero, add_zero]
-        change _ ∈ _
-        rw [Matrix.row, this]
+          rw [colX_inl_last, colX_inr_new, add_assoc, CharTwo.add_self_eq_zero, add_zero]
+        change hgpHX _ _ _ ∈ Submodule.span F2 _
+        rw [e]
         exact add_mem (mem _) (mem _)
       · have ha : a.val < m := by
           have := a.isLt
@@ -478,9 +477,8 @@ theorem map_span_colInitX :
           simp [Fin.ext_iff]
           omega
         have e := colX_inl_old m n ⟨a.val, by omega⟩ hne b
-        change _ ∈ _
-        rw [Matrix.row, show a = (⟨a.val, by omega⟩ : Fin (m + 1)).castSucc from Fin.ext rfl,
-          ← e]
+        change hgpHX _ _ (a, b) ∈ Submodule.span F2 _
+        rw [show a = (⟨a.val, by omega⟩ : Fin (m + 1)).castSucc from Fin.ext rfl, ← e]
         exact mem _
 
 /-- **The column step on `Z` stabilizers** (DKLP §8.3): the schedule carries the `Z`-stabilizer
