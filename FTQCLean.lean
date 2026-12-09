@@ -696,3 +696,6 @@ import FTQCLean.FT.Tower.CoolingTower
 import FTQCLean.FT.Tower.CSSLine
 import FTQCLean.FT.Tower.DelayedMagic
 import FTQCLean.FT.Tower.HoistedPreparations
+import FTQCLean.FT.ExRec.HilbertChannelCircuit
+import FTQCLean.FT.ExRec.HilbertChannelLevel
+import FTQCLean.FT.Tower.PhaseCodeInput
