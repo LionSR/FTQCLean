@@ -100,6 +100,7 @@ import FTQCLean.Codes.Quantum.BH49
 import FTQCLean.Codes.Quantum.BH49Enumerator
 import FTQCLean.Codes.Quantum.BinaryHamming
 import FTQCLean.Codes.Quantum.BoundedSurfaceCodes
+import FTQCLean.Codes.Quantum.BravyiHaahAlternativeSubroutine
 import FTQCLean.Codes.Quantum.BravyiHaahOutputErrors
 import FTQCLean.Codes.Quantum.BravyiHaahSubroutine
 import FTQCLean.Codes.Quantum.BravyiKitaevRotatedDistillation

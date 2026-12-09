@@ -69,7 +69,7 @@ theorem projZ_eq_diagonal :
   rw [h]
   by_cases hts : t = s
   · subst hts; simp
-  · simp [hts, Pi.single_apply]
+  · simp [hts]
 
 open Classical in
 /-- **Steps 1–2 of the alternative subroutine on one error pattern** (Bravyi–Haah,
@@ -100,3 +100,105 @@ theorem syndromeCorrection_mulVec {d : (ι → F2) → ℂ} (hd : ∀ y, star (d
   · simp
 
 end CSSCode
+
+namespace TriorthogonalMatrix
+
+variable {κ σ ι : Type} [Fintype κ] [Fintype σ] [Fintype ι] [DecidableEq ι]
+
+/-- The Kraus operator of the accepted branch with `Z`-syndrome `f ↦ (w, f)` of the
+alternative subroutine (Bravyi–Haah, arXiv:1209.2426v1, Appendix "Alternative distillation
+subroutine", steps 1–4): `Π_X U A(w)^† Π_w`, with `Π_w = X(w) Π_Z X(w)` (step 1),
+`A(w)^† = T̂ X(w) T̂^†` (step 2; `A = T X T^†` is Hermitian), the circuit `U` of the gates
+(step 3), and `Π_X` the projector onto the trivial `X`-syndrome of `𝒢₀` (step 4). -/
+noncomputable def altKraus (T : TriorthogonalMatrix κ σ ι) (sgn : ι → Bool)
+    (gates : List (DiagCliffordGate ι)) (w : ι → F2) : Matrix (ι → F2) (ι → F2) ℂ :=
+  T.toCSSCode.projX * (gates.map DiagCliffordGate.toMatrix).prod *
+    (Clifford.transversalSignedT sgn * Pauli.toMatrix (Pauli.ofX w) *
+      (Clifford.transversalSignedT sgn)ᴴ) *
+    (Pauli.toMatrix (Pauli.ofX w) * T.toCSSCode.projZ * Pauli.toMatrix (Pauli.ofX w))
+
+omit [DecidableEq ι] in
+/-- The diagonal of the transversal `T`/`T^†` pattern has unimodular entries. -/
+theorem exists_transversalSignedT_eq_diagonal (sgn : ι → Bool) :
+    ∃ d : (ι → F2) → ℂ, Clifford.transversalSignedT sgn = diagonal d ∧
+      ∀ y, star (d y) * d y = 1 := by
+  obtain ⟨d, hd⟩ : ∃ d : (ι → F2) → ℂ, Clifford.transversalSignedT sgn = diagonal d :=
+    ⟨_, Clifford.transversalSignedT_eq_diagonal sgn⟩
+  refine ⟨d, hd, fun y => ?_⟩
+  have hU := Matrix.mem_unitaryGroup_iff'.mp (Clifford.transversalSignedT_mem_unitaryGroup sgn)
+  rw [hd, Matrix.star_eq_conjTranspose, Matrix.diagonal_conjTranspose,
+    Matrix.diagonal_mul_diagonal] at hU
+  simpa using congrFun (congrFun hU y) y
+
+/-- **One error pattern through the alternative subroutine** (Bravyi–Haah,
+arXiv:1209.2426v1, Appendix "Alternative distillation subroutine"): the branch with syndrome
+`w` sends `Z(e) T̂ |+^n⟩` to `(-1)^{(e, w)} Π Z(e) U T̂ |G⟩`, the image of the same error on the
+input `T̂ |G⟩` under the subroutine of §4. -/
+theorem altKraus_mulVec_ofZ [DecidableEq κ] (T : TriorthogonalMatrix κ σ ι) (sgn : ι → Bool)
+    (gates : List (DiagCliffordGate ι)) (w e : ι → F2) :
+    T.altKraus sgn gates w *ᵥ
+        (Pauli.toMatrix (Pauli.ofZ e) *ᵥ (Clifford.transversalSignedT sgn *ᵥ fun _ => 1)) =
+      (-1 : ℂ) ^ (e ⬝ᵥ w).val • (T.toCSSCode.toStabCode.projector *ᵥ
+        (Pauli.toMatrix (Pauli.ofZ e) *ᵥ ((gates.map DiagCliffordGate.toMatrix).prod *ᵥ
+          (Clifford.transversalSignedT sgn *ᵥ T.gState)))) := by
+  classical
+  obtain ⟨d, hd, hdu⟩ := exists_transversalSignedT_eq_diagonal sgn
+  obtain ⟨u, hu⟩ := DiagCliffordGate.exists_prod_eq_diagonal gates
+  have hg : T.gState = fun y => if y ∈ T.toCSSCode.C_Z.dual then 1 else 0 := by
+    funext y; rw [gState_apply]
+  have hB := T.toCSSCode.syndromeCorrection_mulVec hdu w e
+  rw [altKraus, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hd, hB, hu, hg,
+    Matrix.mulVec_smul, Matrix.mulVec_smul, diagonal_mulVec_ofZ_comm,
+    CSSCode.projector_eq_projX_mul_projZ, ← Matrix.mulVec_mulVec]
+  congr 2
+  funext y
+  simp only [CSSCode.projZ_mulVec_apply, CSSCode.toMatrix_ofZ_mulVec_apply,
+    Matrix.mulVec_diagonal]
+  split_ifs <;> simp
+
+/-- **The alternative subroutine has the output of §4** (Bravyi–Haah, arXiv:1209.2426v1,
+Appendix "Alternative distillation subroutine": "Both subroutines output the same state and
+have the same success probability"): for every circuit `U`, every syndrome `w` and every error
+rate `p`, the accepted output `Π_X U A(w)^† Π_w ℰ^{⊗n}(|A^{⊗n}⟩⟨A^{⊗n}|) Π_w A(w) U^† Π_X` is
+the accepted output `Π U ℰ^{⊗n}(T̂ |G⟩⟨G| T̂^†) U^† Π` of the subroutine of §4. -/
+theorem alternative_eq_subroutine [DecidableEq κ] (T : TriorthogonalMatrix κ σ ι) (sgn : ι → Bool)
+    (gates : List (DiagCliffordGate ι)) (p : ℝ) (w : ι → F2) :
+    T.altKraus sgn gates w *
+        zNoise p (ketBra (Clifford.transversalSignedT sgn *ᵥ fun _ => 1)) *
+        (T.altKraus sgn gates w)ᴴ =
+      T.toCSSCode.toStabCode.projector *
+          ((gates.map DiagCliffordGate.toMatrix).prod *
+            zNoise p (ketBra (Clifford.transversalSignedT sgn *ᵥ T.gState)) *
+            ((gates.map DiagCliffordGate.toMatrix).prod)ᴴ) *
+          T.toCSSCode.toStabCode.projector := by
+  classical
+  obtain ⟨u, hu⟩ := DiagCliffordGate.exists_prod_eq_diagonal gates
+  have hP : (T.toCSSCode.toStabCode.projector)ᴴ = T.toCSSCode.toStabCode.projector := by
+    rw [StabCode.projector_eq_projMatrix, Submodule.conjTranspose_projMatrix]
+  conv_rhs => arg 2; rw [← hP]
+  rw [hu, diagonal_mul_zNoise_ketBra, zNoise_ketBra, zNoise_ketBra, mul_sum_ketBra_mul,
+    mul_sum_ketBra_mul]
+  refine Finset.sum_congr rfl fun Φ _ => ?_
+  rw [altKraus_mulVec_ofZ, hu, ketBra_smul, diagonal_mulVec_ofZ_comm]
+  congr 1
+  rw [star_pow, star_neg, star_one, ← mul_pow]
+  simp
+
+/-- **The alternative distillation subroutine** (Bravyi–Haah, arXiv:1209.2426v1, Appendix
+"Alternative distillation subroutine"): for a triorthogonal matrix and any pattern of `T` and
+`T^†` gates there is a circuit `U` of `S` and `Λ(Z)` gates (Lemma 2) such that, for every input
+error rate `p` and every measured `Z`-syndrome `w`, the accepted output of steps 1–4 on
+`ℰ^{⊗n}(|A^{⊗n}⟩⟨A^{⊗n}|)` is `∑_x p_out(x) Z̄^x |Ā⟩⟨Ā| Z̄^x` (eqs. `rho_out`, `p_out`), with
+success weight `∑_x p_out(x) = P_s` (`sum_pOut`). -/
+theorem bravyiHaah_alternative_subroutine [DecidableEq κ] (T : TriorthogonalMatrix κ σ ι)
+    (sgn : ι → Bool) :
+    ∃ gates : List (DiagCliffordGate ι), (∀ g ∈ gates, g.IsValid) ∧ ∀ (p : ℝ) (w : ι → F2),
+      T.altKraus sgn gates w *
+          zNoise p (ketBra (Clifford.transversalSignedT sgn *ᵥ fun _ => 1)) *
+          (T.altKraus sgn gates w)ᴴ =
+        ∑ x, (T.pOut p x : ℂ) •
+          ketBra (Pauli.toMatrix (Pauli.ofZ (x ᵥ* T.G₁)) *ᵥ T.magicState) := by
+  obtain ⟨gates, hval, h⟩ := T.bravyiHaah_subroutine sgn
+  exact ⟨gates, hval, fun p w => (T.alternative_eq_subroutine sgn gates p w).trans (h p)⟩
+
+end TriorthogonalMatrix
