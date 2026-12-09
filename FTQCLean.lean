@@ -39,6 +39,7 @@ import FTQCLean.Clifford.QuditClifford
 import FTQCLean.Clifford.QuditGeneration
 import FTQCLean.Clifford.Tableau
 import FTQCLean.Codes.Bosonic.GKPLattice
+import FTQCLean.Codes.Bosonic.Fock
 import FTQCLean.Codes.Bosonic.GKPDistance
 import FTQCLean.Codes.Bosonic.GKPHexagonal
 import FTQCLean.Codes.Bosonic.GKPLevels
