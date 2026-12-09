@@ -28,12 +28,12 @@ pivots are the qubits `2^i - 1`, the columns of weight one.
 The main results are the size bounds: `prepZero r` and `prepPlus r` have at most
 `(3r + 7)(2^r - 1) ≤ 10 · 4^r` instructions and `ecList r` at most `(6r + 18)(2^r - 1) ≤
 24 · 4^r`, and they use only the qubits below `3n`, respectively `7n`. For `r = 4` the lists have
-`189` and `438` instructions; these are the lists of `tools/hamming_design/design.py`, whose
-single-fault check (by frame simulation) passes for `r = 4`.
+`189` and `438` instructions; these are the lists of `tools/hamming_design/design.py`. Their
+single-fault behaviour for `r = 4` is proved in `FTQCLean.Tower.Hamming.Q15.singleFault`.
 
-**Scope restriction (no single-fault certificate):** the fault tolerance of these gadgets is not
-proved here, neither uniformly in `r` nor for `r = 4`; it is checked for `r = 4` only by the
-Python script. Documented in `docs/paper-gaps/yamasaki_koashi_registers.tex`.
+**Scope restriction (single-fault certificate for `r = 4` only):** the fault tolerance of these
+gadgets is proved for `r = 4` only, not uniformly in `r`. Documented in
+`docs/paper-gaps/yamasaki_koashi_registers.tex`.
 
 ## Main definitions and results
 
