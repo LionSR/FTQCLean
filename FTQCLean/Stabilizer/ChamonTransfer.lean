@@ -101,10 +101,13 @@ def chebD (ψ : Module.End F2 M) : ℕ → Module.End F2 M
   | 1 => ψ
   | n + 2 => ψ * chebD ψ (n + 1) + chebD ψ n
 
+/-- `D_0 = 0` (review §4.6, L623). -/
 @[simp] theorem chebD_zero (ψ : Module.End F2 M) : chebD ψ 0 = 0 := rfl
 
+/-- `D_1(ψ) = ψ` (review §4.6, L623). -/
 @[simp] theorem chebD_one (ψ : Module.End F2 M) : chebD ψ 1 = ψ := rfl
 
+/-- The recurrence `D_{n+2} = ψ D_{n+1} + D_n` (review §4.6, L623). -/
 theorem chebD_add_two (ψ : Module.End F2 M) (n : ℕ) :
     chebD ψ (n + 2) = ψ * chebD ψ (n + 1) + chebD ψ n := rfl
 
@@ -161,6 +164,7 @@ def shiftSum (e : G) : Module.End F2 (G → M) where
   map_add' f g := by ext j; simp only [Pi.add_apply]; abel
   map_smul' c f := by ext j; simp [smul_add]
 
+/-- The value of a shift sum (review §4.6, L617–623). -/
 @[simp] theorem shiftSum_apply (e : G) (f : G → M) (j : G) :
     shiftSum e f j = f (j + e) + f (j - e) := rfl
 
@@ -197,6 +201,7 @@ def perSol (n : ℕ) (ψ : Module.End F2 M) (W : Submodule F2 M) : Submodule F2 
   smul_mem' c r hr := ⟨fun j => W.smul_mem c (hr.1 j), fun j => by
     simp only [Pi.smul_apply, map_smul, ← hr.2 j, smul_add]⟩
 
+/-- Membership in the solutions along a cycle (review §4.6, L617–623). -/
 theorem mem_perSol {n : ℕ} {ψ : Module.End F2 M} {W : Submodule F2 M} {r : ZMod n → M} :
     r ∈ perSol n ψ W ↔ (∀ j, r j ∈ W) ∧ ∀ j, r (j + 1) + r (j - 1) = ψ (r j) := Iff.rfl
 
@@ -206,9 +211,12 @@ def seqOf (ψ : Module.End F2 M) (a b : M) : ℕ → M
   | 1 => b
   | k + 2 => ψ (seqOf ψ a b (k + 1)) + seqOf ψ a b k
 
+/-- The recurrence of `seqOf` (review §4.6, L623). -/
 theorem seqOf_add_two (ψ : Module.End F2 M) (a b : M) (k : ℕ) :
     seqOf ψ a b (k + 2) = ψ (seqOf ψ a b (k + 1)) + seqOf ψ a b k := rfl
 
+/-- The sequence `seqOf` stays in a `ψ`-invariant subspace containing its initial values
+(review §4.6, L623). -/
 theorem seqOf_mem {ψ : Module.End F2 M} {N : Submodule F2 M} (hN : ∀ w ∈ N, ψ w ∈ N)
     {a b : M} (ha : a ∈ N) (hb : b ∈ N) (k : ℕ) : seqOf ψ a b k ∈ N := by
   induction k using Nat.strong_induction_on with
@@ -286,6 +294,7 @@ theorem eq_zero_of_mem_perSol {n : ℕ} [NeZero n] {ψ : Module.End F2 M} {W : S
   rw [← ZMod.natCast_zmod_val j]
   exact key _
 
+/-- A `2L`-periodic sequence is invariant under shifts by multiples of `2L`. -/
 theorem seqOf_add_mul (ψ : Module.End F2 M) (a b : M) (L : ℕ)
     (hper : ∀ k, seqOf ψ a b (k + 2 * L) = seqOf ψ a b k) (m q : ℕ) :
     seqOf ψ a b (m + 2 * L * q) = seqOf ψ a b m := by
@@ -410,6 +419,7 @@ def perFun (n : ℕ) (p : ZMod n) : Submodule F2 (ZMod n → F2) where
   zero_mem' _ := rfl
   smul_mem' c f hf j := by simp only [Pi.smul_apply, hf j]
 
+/-- Membership in the functions of period `p` (review §4.6, L623). -/
 theorem mem_perFun {n : ℕ} {p : ZMod n} {f : ZMod n → F2} :
     f ∈ perFun n p ↔ ∀ j, f (j + p) = f j := Iff.rfl
 
@@ -422,6 +432,7 @@ def periods {G X : Type*} [AddGroup G] (f : G → X) : AddSubgroup G where
     show f (j + -p) = f j
     rw [← hp (j + -p), neg_add_cancel_right]
 
+/-- A function of period `p` has every multiple of `p` as a period. -/
 theorem perFun_apply_add_nsmul {n : ℕ} {p : ZMod n} {f : ZMod n → F2} (hf : f ∈ perFun n p)
     (j : ZMod n) (q : ℕ) : f (j + q • p) = f j := by
   induction q with

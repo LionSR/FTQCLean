@@ -70,12 +70,15 @@ the even sites, generators at the odd ones (review §4.6, L617–623). -/
 def par (i : ZMod (2 * L₁)) (j : ZMod (2 * L₂)) (k : ZMod (2 * L₃)) : ZMod 2 :=
   cast2 L₁ i + cast2 L₂ j + cast2 L₃ k
 
+/-- The parity of `i + 1` is the opposite of that of `i`. -/
 theorem cast2_add_one (L : ℕ) (i : ZMod (2 * L)) : cast2 L (i + 1) = cast2 L i + 1 := by
   rw [map_add, map_one]
 
+/-- The parity of `i - 1` is the opposite of that of `i`. -/
 theorem cast2_sub_one (L : ℕ) (i : ZMod (2 * L)) : cast2 L (i - 1) = cast2 L i + 1 := by
   rw [map_sub, map_one, CharTwo.sub_eq_add]
 
+/-- An element of `ℤ_2` is `0` or `1`. -/
 theorem zmod2_eq_zero_or_one (x : ZMod 2) : x = 0 ∨ x = 1 := by
   revert x; decide
 
@@ -102,6 +105,7 @@ def proj (p : ZMod 2) (r : ZMod (2 * L₁) → ZMod (2 * L₂) → ZMod (2 * L�
     ZMod (2 * L₁) → ZMod (2 * L₂) → ZMod (2 * L₃) → F2 :=
   fun i j k => if par i j k = p then r i j k else 0
 
+/-- The part of `r` on the sites of parity `p` is supported there. -/
 theorem proj_mem_supp (p : ZMod 2) (r : ZMod (2 * L₁) → ZMod (2 * L₂) → ZMod (2 * L₃) → F2) :
     proj p r ∈ supp L₁ L₂ L₃ p := fun i j k h => by simp [proj, h]
 
@@ -124,12 +128,14 @@ theorem proj_mem_torusSol (p : ZMod 2) {r : ZMod (2 * L₁) → ZMod (2 * L₂) 
     · exact hr.2 i j k
     · simp
 
+/-- A function is the sum of its odd and even parts. -/
 theorem proj_add_proj (r : ZMod (2 * L₁) → ZMod (2 * L₂) → ZMod (2 * L₃) → F2) :
     proj 1 r + proj 0 r = r := by
   funext i j k
   simp only [Pi.add_apply, proj]
   rcases zmod2_eq_zero_or_one (par i j k) with h | h <;> simp [h]
 
+/-- Every solution is the sum of an odd and an even solution (review §4.6, L617–623). -/
 theorem oddSol_sup_evenSol : oddSol L₁ L₂ L₃ ⊔ evenSol L₁ L₂ L₃ = torusSol L₁ L₂ L₃ := by
   apply le_antisymm
   · exact sup_le inf_le_left inf_le_left
@@ -138,6 +144,7 @@ theorem oddSol_sup_evenSol : oddSol L₁ L₂ L₃ ⊔ evenSol L₁ L₂ L₃ = 
     exact Submodule.add_mem_sup ⟨proj_mem_torusSol 1 hr, proj_mem_supp 1 r⟩
       ⟨proj_mem_torusSol 0 hr, proj_mem_supp 0 r⟩
 
+/-- No nonzero solution is both odd and even. -/
 theorem oddSol_inf_evenSol : oddSol L₁ L₂ L₃ ⊓ evenSol L₁ L₂ L₃ = ⊥ := by
   rw [eq_bot_iff]
   rintro r ⟨⟨-, h1⟩, ⟨-, h0⟩⟩
@@ -147,6 +154,7 @@ theorem oddSol_inf_evenSol : oddSol L₁ L₂ L₃ ⊓ evenSol L₁ L₂ L₃ = 
   · exact h1 i j k (by rw [h]; decide)
   · exact h0 i j k (by rw [h]; decide)
 
+/-- Translating along the first axis by `1` changes the parity of the support. -/
 theorem translate_mem_supp {p q : ZMod 2} (hpq : q = p + 1)
     {r : ZMod (2 * L₁) → ZMod (2 * L₂) → ZMod (2 * L₃) → F2} (hr : r ∈ supp L₁ L₂ L₃ p) :
     (fun i => r (i + 1)) ∈ supp L₁ L₂ L₃ q := by
@@ -155,6 +163,7 @@ theorem translate_mem_supp {p q : ZMod 2} (hpq : q = p + 1)
   simp only [par, cast2_add_one] at h' ⊢
   rw [hpq, ← h']; grind
 
+/-- Translating along the first axis by `-1` changes the parity of the support. -/
 theorem translate_neg_mem_supp {p q : ZMod 2} (hpq : q = p + 1)
     {r : ZMod (2 * L₁) → ZMod (2 * L₂) → ZMod (2 * L₃) → F2} (hr : r ∈ supp L₁ L₂ L₃ p) :
     (fun i => r (i - 1)) ∈ supp L₁ L₂ L₃ q := by
@@ -196,6 +205,7 @@ theorem ringRepCheck_apply' (hL : 2 ≤ L) (c b : Fin L) :
     ringRepCheck L hL c b = if b = c ∨ b.val = (c.val + 1) % L then 1 else 0 := by
   simp only [ringRepCheck, Matrix.of_apply, Fin.ext_iff]; rfl
 
+/-- The cyclic successor of `c < L`, as a natural number. -/
 theorem succ_mod_eq {c : ℕ} (hc : c < L) : (c + 1) % L = if c + 1 = L then 0 else c + 1 := by
   split_ifs with h
   · rw [h, Nat.mod_self]
@@ -207,6 +217,7 @@ def prevF (b : Fin L) : Fin L := ⟨(b.val + L - 1) % L, Nat.mod_lt _ (by have :
 /-- The cyclic successor in `Fin L`. -/
 def nextF (b : Fin L) : Fin L := ⟨(b.val + 1) % L, Nat.mod_lt _ (by have := b.2; omega)⟩
 
+/-- The cyclic predecessor of `b`, as a natural number. -/
 theorem prevF_val (b : Fin L) : (prevF b).val = if b.val = 0 then L - 1 else b.val - 1 := by
   have := b.2
   simp only [prevF]
@@ -285,9 +296,11 @@ def axisEquiv [NeZero L] : Fin L ⊕ Fin L ≃ ZMod (2 * L) where
     · simp only [Sum.elim_inr]
       rw [show 2 * (t.val / 2) + 1 = t.val by omega, ZMod.natCast_zmod_val]
 
+/-- Bit `b` sits at position `2b` of the cycle. -/
 @[simp] theorem axisEquiv_inl [NeZero L] (b : Fin L) :
     axisEquiv L (Sum.inl b) = ((2 * b.val : ℕ) : ZMod (2 * L)) := rfl
 
+/-- Check `c` sits at position `2c + 1` of the cycle. -/
 @[simp] theorem axisEquiv_inr [NeZero L] (c : Fin L) :
     axisEquiv L (Sum.inr c) = ((2 * c.val + 1 : ℕ) : ZMod (2 * L)) := rfl
 
@@ -301,6 +314,7 @@ theorem level_eq_cast2 [NeZero L] (a : Fin L ⊕ Fin L) :
   · show (1 : ZMod 2) = cast2 L ((2 * c.val + 1 : ℕ) : ZMod (2 * L))
     rw [map_natCast]; push_cast; rw [h2, zero_mul, zero_add]
 
+/-- Natural numbers that differ by `2L` have the same image in `ℤ_{2L}`. -/
 theorem natCast_eq_of (x y : ℕ) (h : x = y ∨ x = y + 2 * L ∨ y = x + 2 * L) :
     ((x : ℕ) : ZMod (2 * L)) = (y : ZMod (2 * L)) := by
   rcases h with h | h | h
@@ -367,12 +381,14 @@ def extendCheck :
   map_add' c c' := by funext i j k; simp only [Pi.add_apply]; split_ifs <;> simp
   map_smul' a c := by funext i j k; simp only [Pi.smul_apply, RingHom.id_apply]; split_ifs <;> simp
 
+/-- The extension by zero at the site of a cell (review §4.6, L617–623). -/
 theorem extendCheck_apply (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
     (y : Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) :
     extendCheck L₁ L₂ L₃ c (axisEquiv L₁ y.1) (axisEquiv L₂ y.2.1) (axisEquiv L₃ y.2.2) =
       if h : parity y = 1 then c ⟨y, h⟩ else 0 := by
   simp [extendCheck]
 
+/-- The extension by zero is supported on the odd sites. -/
 theorem extendCheck_mem_supp
     (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2) :
     extendCheck L₁ L₂ L₃ c ∈ supp L₁ L₂ L₃ 1 := by
@@ -383,6 +399,7 @@ theorem extendCheck_mem_supp
   rw [extendCheck_apply (y := (a, b, d)), dite_eq_right]
   rwa [parity_eq_par]
 
+/-- A sum over the generators is a sum over all cells of the extension by zero. -/
 theorem sum_check_mul (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
     (g : Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2) :
     ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃), c x * g x.1 =
@@ -396,7 +413,8 @@ theorem sum_check_mul (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fi
 
 /-- The `X`-part of the generators of the Chamon code at a cell is the shift sum along axis `1`
 of the extended coefficients (review §4.6, L617–623). -/
-theorem sum_dir₁ (h₁ : 2 ≤ L₁) (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
+theorem sum_dir₁ (h₁ : 2 ≤ L₁)
+    (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
     (q : Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) :
     ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃),
         c x * dir₁ (ringRepCheck L₁ h₁) x.1 q =
@@ -409,28 +427,36 @@ theorem sum_dir₁ (h₁ : 2 ≤ L₁) (c : Check (Fin L₁) (Fin L₁) (Fin L�
   rw [Fintype.sum_eq_single q.2 (fun p hp => by simp [dir₁, hp])]
   simp [dir₁, mul_comm]
 
-theorem sum_dir₂ (h₂ : 2 ≤ L₂) (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
+/-- The `Y`-direction sum of the generators at a cell is the shift sum along axis `2` of
+the extended coefficients (review §4.6, L617–623). -/
+theorem sum_dir₂ (h₂ : 2 ≤ L₂)
+    (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
     (q : Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) :
     ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃),
         c x * dir₂ (ringRepCheck L₂ h₂) x.1 q =
       extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1) (axisEquiv L₂ q.2.1 + 1) (axisEquiv L₃ q.2.2) +
       extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1) (axisEquiv L₂ q.2.1 - 1) (axisEquiv L₃ q.2.2) := by
   rw [sum_check_mul c (fun y => dir₂ (ringRepCheck L₂ h₂) y q), Fintype.sum_prod_type,
-    Fintype.sum_eq_single q.1 (fun a ha => Finset.sum_eq_zero fun p _ => by simp [dir₂, ha]), Fintype.sum_prod_type,
+    Fintype.sum_eq_single q.1 (fun a ha => Finset.sum_eq_zero fun p _ => by simp [dir₂, ha]),
+    Fintype.sum_prod_type,
     ← sum_adj_mul h₂ (fun t => extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1) t
       (axisEquiv L₃ q.2.2)) q.2.1]
   refine Finset.sum_congr rfl fun b _ => ?_
   rw [Fintype.sum_eq_single q.2.2 (fun d hd => by simp [dir₂, hd])]
   simp [dir₂, mul_comm]
 
-theorem sum_dir₃ (h₃ : 2 ≤ L₃) (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
+/-- The `Z`-direction sum of the generators at a cell is the shift sum along axis `3` of
+the extended coefficients (review §4.6, L617–623). -/
+theorem sum_dir₃ (h₃ : 2 ≤ L₃)
+    (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
     (q : Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) :
     ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃),
         c x * dir₃ (ringRepCheck L₃ h₃) x.1 q =
       extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1) (axisEquiv L₂ q.2.1) (axisEquiv L₃ q.2.2 + 1) +
       extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1) (axisEquiv L₂ q.2.1) (axisEquiv L₃ q.2.2 - 1) := by
   rw [sum_check_mul c (fun y => dir₃ (ringRepCheck L₃ h₃) y q), Fintype.sum_prod_type,
-    Fintype.sum_eq_single q.1 (fun a ha => Finset.sum_eq_zero fun p _ => by simp [dir₃, ha]), Fintype.sum_prod_type,
+    Fintype.sum_eq_single q.1 (fun a ha => Finset.sum_eq_zero fun p _ => by simp [dir₃, ha]),
+    Fintype.sum_prod_type,
     Fintype.sum_eq_single q.2.1 (fun b hb => Finset.sum_eq_zero fun d _ => by simp [dir₃, hb]),
     ← sum_adj_mul h₃ (fun t => extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1)
       (axisEquiv L₂ q.2.1) t) q.2.2]
@@ -515,6 +541,7 @@ theorem mem_ker_genMap_iff (h₁ : 2 ≤ L₁) (h₂ : 2 ≤ L₂) (h₃ : 2 ≤
     · rw [genMap_inl, sum_dir₁ h₁, sum_dir₂ h₂, ha, CycleTransfer.add_self_eq_zero]; rfl
     · rw [genMap_inr, sum_dir₂ h₂, sum_dir₃ h₃, hb, CycleTransfer.add_self_eq_zero]; rfl
 
+/-- The extension by zero is injective. -/
 theorem extendCheck_injective :
     Function.Injective (extendCheck L₁ L₂ L₃) := by
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']

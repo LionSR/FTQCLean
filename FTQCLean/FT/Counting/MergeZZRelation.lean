@@ -210,22 +210,23 @@ theorem pack_toDetector (h : SHist m T) :
   rcases x with (⟨i, q⟩ | ⟨i, c⟩) | q
   · have : (Sum.inl (Sum.inl (i, q)) : Seam.Time.Detector.Slot m T) =
         slotEmb (.inl (i, q)) := rfl
-    rw [F2.indicator_apply, this, mem_map' slotEmb, SeamReadout.mem_links]
+    simp only [F2.indicator_apply, this, mem_map', SeamReadout.mem_links]
     change h.data i q = _
     rw [SeamReadout.History.val_inl]
     rcases F2.eq_zero_or_eq_one (h.data i q) with e | e <;> simp [e]
   · have : (Sum.inl (Sum.inr (i, c)) : Seam.Time.Detector.Slot m T) =
         slotEmb (.inr (i, checkEquiv m c)) := by
       simp [slotEmb, slotOf]
-    rw [F2.indicator_apply, this, mem_map' slotEmb, SeamReadout.mem_links]
+    simp only [F2.indicator_apply, this, mem_map', SeamReadout.mem_links]
     change h.flip i (checkEquiv m c) = _
     rw [SeamReadout.History.val_inr]
     rcases F2.eq_zero_or_eq_one (h.flip i (checkEquiv m c)) with e | e <;> simp [e]
-  · simp only [F2.indicator_apply, mem_map, slotEmb, Function.Embedding.coeFn_mk]
-    change (0 : F2) = _
-    rw [if_neg]
-    rintro ⟨l, -, hl⟩
-    rcases l with ⟨i, q⟩ | ⟨i, c⟩ <;> simp [slotOf] at hl
+  · change (0 : F2) = F2.indicator _ _
+    rw [F2.indicator_apply]
+    split_ifs with hx
+    · obtain ⟨l, -, hl⟩ := mem_map.mp hx
+      rcases l with ⟨i, q⟩ | ⟨i, c⟩ <;> simp [slotEmb, slotOf] at hl
+    · rfl
 
 /-! ### The ambiguity event -/
 
@@ -313,6 +314,7 @@ theorem IsMergeZZPath.exists_detAmbiguous {R : Finset Loc} {E : Ω → Prop} {d 
         (Seam.Time.Detector.history (F2.indicator ((F ω).map slotEmb))) s := by
   obtain ⟨-, emb, h, s, hR, hloc, hE⟩ := hm
   refine ⟨emb, fun ω => SeamReadout.links (h ω), hR, hloc, fun ω bad => ⟨s ω, ?_⟩⟩
+  dsimp only
   rw [← pack_toDetector, Seam.Time.Detector.history_pack, detAmbiguous_toDetector_iff]
   exact seamAmbiguous_of_decode_ne _ _ (hE ω bad)
 
