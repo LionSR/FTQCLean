@@ -34,6 +34,7 @@ import FTQCLean.Classical.Certificate
 import FTQCLean.Classical.Code
 import FTQCLean.Classical.Convolutional
 import FTQCLean.Classical.Decoding
+import FTQCLean.Classical.DelsarteLP
 import FTQCLean.Classical.Dual
 import FTQCLean.Classical.GoodLDPC
 import FTQCLean.Classical.Griesmer
@@ -77,6 +78,8 @@ import FTQCLean.Clifford.StandardEncoder
 import FTQCLean.Clifford.Synthesis
 import FTQCLean.Clifford.Tableau
 import FTQCLean.Clifford.TableauSim
+import FTQCLean.Codes.Bounds.CSSGilbertVarshamov
+import FTQCLean.Codes.Bounds.ClassicalSaturation
 import FTQCLean.Codes.Bounds.QuantumMDS
 import FTQCLean.Codes.Bounds.QuantumSaturation
 import FTQCLean.Codes.CSSPermutationCNOT
@@ -242,7 +245,9 @@ import FTQCLean.Codes.Quantum.TriorthogonalClifford
 import FTQCLean.Codes.Quantum.TwistedToric
 import FTQCLean.Codes.Quantum.TwistedToricBundle
 import FTQCLean.Codes.Relations.Classical
-import FTQCLean.Codes.Relations.ReedMuller
+import FTQCLean.Codes.Relations.Hamming
+import FTQCLean.Codes.Relations.Hypercube
+import FTQCLean.Codes.Zoo.PackedCSS
 import FTQCLean.Codes.Zoo.PackedStabilizer
 import FTQCLean.Crypto.AccessStructure
 import FTQCLean.Crypto.Authentication
@@ -280,6 +285,7 @@ import FTQCLean.FT.AFTLabelledGates
 import FTQCLean.FT.AFTLabelledNoSignal
 import FTQCLean.FT.AFTMeasFlip
 import FTQCLean.FT.AFTMidAdaptiveBorn
+import FTQCLean.FT.AFTMidAdaptiveCausal
 import FTQCLean.FT.AFTMidBorn
 import FTQCLean.FT.AFTMidCircuit
 import FTQCLean.FT.AFTMidStages

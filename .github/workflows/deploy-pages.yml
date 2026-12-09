@@ -1,0 +1,53 @@
+name: Deploy Pages
+
+# Reusable deployment workflow, as in TNLean and QICLean: assembles the site
+# from the newest component artifacts and publishes it with the
+# artifact-based GitHub Pages flow, so build output never enters git history.
+# site-home (homepage and paper-gap notes, from site.yml) is required;
+# site-blueprint, site-docs and site-badges are optional hooks for components
+# FTQCLean may publish later.
+
+on:
+  workflow_call:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    name: Assemble and deploy Pages site
+    # Serialize deployments. Queued duplicates are harmless: every deploy
+    # re-assembles from the newest component artifacts.
+    concurrency:
+      group: gh-pages-deploy
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout scripts
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+
+      - name: Fetch latest site components
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ./scripts/fetch-latest-artifact.sh site-home components/site-home
+          ./scripts/fetch-latest-artifact.sh site-blueprint components/site-blueprint
+          ./scripts/fetch-latest-artifact.sh site-docs components/site-docs
+          ./scripts/fetch-latest-artifact.sh site-badges components/site-badges
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      - name: Assemble site
+        run: ./scripts/assemble-pages-site.sh components _site
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

@@ -67,14 +67,14 @@ theorem length_ecOps : ecOps.length = 680 := by decide +kernel
 
 /-- **The mirrored run of error correction is the literal `D5.ecRun`.** -/
 theorem ecRun_eq : wNum.runE faceChecks allL = ecRun := by
-  have h := runM_drop_of_take _ _ 0 0 100 _ _ _ (by omega) ecRun₁ <|
-    runM_drop_of_take _ _ 0 100 100 _ _ _ (by omega) ecRun₂ <|
-    runM_drop_of_take _ _ 0 200 100 _ _ _ (by omega) ecRun₃ <|
-    runM_drop_of_take _ _ 0 300 100 _ _ _ (by omega) ecRun₄ <|
-    runM_drop_of_take _ _ 0 400 100 _ _ _ (by omega) ecRun₅ <|
-    runM_drop_of_take _ _ 0 500 100 _ _ _ (by omega) ecRun₆ <|
-    runM_drop_of_take _ _ 0 600 80 _ _ _ (by omega) ecRun₇ <|
-    runM_drop_of_length_le _ _ 0 680 _ (by omega)
+  have h := runM_drop_of_take _ _ 0 0 100 _ _ _ (by rw [length_ecOps]) ecRun₁ <|
+    runM_drop_of_take _ _ 0 100 100 _ _ _ (by rw [length_ecOps]) ecRun₂ <|
+    runM_drop_of_take _ _ 0 200 100 _ _ _ (by rw [length_ecOps]) ecRun₃ <|
+    runM_drop_of_take _ _ 0 300 100 _ _ _ (by rw [length_ecOps]) ecRun₄ <|
+    runM_drop_of_take _ _ 0 400 100 _ _ _ (by rw [length_ecOps]) ecRun₅ <|
+    runM_drop_of_take _ _ 0 500 100 _ _ _ (by rw [length_ecOps]) ecRun₆ <|
+    runM_drop_of_take _ _ 0 600 80 _ _ _ (by rw [length_ecOps]) ecRun₇ <|
+    runM_drop_of_length_le _ _ 0 680 _ (by rw [length_ecOps])
   exact h
 
 /-! ### The checks -/

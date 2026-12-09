@@ -68,7 +68,7 @@ theorem det5 : (dEC.drop 45).all
 /-- **The parities `Q15.dEC` are detectors of error correction.** -/
 theorem detOK_ec :
     dEC.all (fun d => detCheck (wnum.eposR 7) ecT438 d (detSearchW ecT438 d)) = true := by
-  show (dEC.drop 0).all
+  change (dEC.drop 0).all
       (fun d => detCheck (wnum.eposR 7) ecT438 d (detSearchW ecT438 d)) = true
   refine all_drop_step _ _ (n := 9) det0 ?_
   refine all_drop_step _ _ (n := 9) det1 ?_

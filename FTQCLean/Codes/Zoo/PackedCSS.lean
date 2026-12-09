@@ -34,6 +34,8 @@ codes).
 
 * `PackedCSS.params`: number of logical qubits, `X`- and `Z`-distances, and distance.
 * `PackedCSS.not_isDegenerate`: purity implies nondegeneracy.
+* `PackedCSS.isDegenerate_of_rowX`, `PackedCSS.isDegenerate_of_rowZ`: a check of weight less than
+  the distance makes the code degenerate.
 -/
 
 open Finset Matrix Module FTQCLean.Cert
@@ -154,5 +156,51 @@ theorem not_isDegenerate {mPX mPZ : ℕ} {HX : PMat mX n} {HZ : PMat mZ n}
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
       exact Or.inl hi
     omega
+
+private theorem weight_ofX (x : Fin n → F2) :
+    (Pauli.ofX x : Pauli (Fin n)).weight = hammingNorm x := by
+  rw [GenPauli.weight_eq_card_support, hammingNorm]
+  exact congrArg Finset.card (Finset.ext fun i => by simp)
+
+private theorem weight_ofZ (z : Fin n → F2) :
+    (Pauli.ofZ z : Pauli (Fin n)).weight = hammingNorm z := by
+  rw [GenPauli.weight_eq_card_support, hammingNorm]
+  exact congrArg Finset.card (Finset.ext fun i => by simp)
+
+private theorem hammingNorm_row {m : ℕ} (H : PMat m n) (i : Fin m) :
+    hammingNorm (H.toMatrix.row i) = popcountNat n (H.row i) :=
+  (popcountNat_eq_hammingNorm n _).symm
+
+private theorem ne_one_of_weight_pos {P : Pauli (Fin n)} (h : 0 < P.weight) : P ≠ 1 := by
+  rintro rfl
+  simp at h
+
+/-- **Degeneracy from an `X` check.** A row of `HX` of weight less than the distance `d` is a
+nonidentity stabilizer element of weight less than `d`, so the code is degenerate. -/
+theorem isDegenerate_of_rowX {HX : PMat mX n} {HZ : PMat mZ n} (h : checkCSS HX HZ = true)
+    {d : ℕ} (i : Fin mX)
+    (hw : (decide (0 < popcountNat n (HX.row i)) && decide (popcountNat n (HX.row i) < d)) = true)
+    (hd : (code HX HZ h).toStabCode.distance = d) : (code HX HZ h).toStabCode.IsDegenerate := by
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hw
+  refine ⟨Pauli.ofX (HX.toMatrix.row i), CSSCode.ofX_mem_toStabCode
+    (LinearCode.row_mem_ofGenerator _ i), ne_one_of_weight_pos ?_, ?_⟩
+  · rw [weight_ofX, hammingNorm_row]
+    exact hw.1
+  · rw [hd, weight_ofX, hammingNorm_row]
+    exact_mod_cast hw.2
+
+/-- **Degeneracy from a `Z` check.** A row of `HZ` of weight less than the distance `d` is a
+nonidentity stabilizer element of weight less than `d`, so the code is degenerate. -/
+theorem isDegenerate_of_rowZ {HX : PMat mX n} {HZ : PMat mZ n} (h : checkCSS HX HZ = true)
+    {d : ℕ} (i : Fin mZ)
+    (hw : (decide (0 < popcountNat n (HZ.row i)) && decide (popcountNat n (HZ.row i) < d)) = true)
+    (hd : (code HX HZ h).toStabCode.distance = d) : (code HX HZ h).toStabCode.IsDegenerate := by
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hw
+  refine ⟨Pauli.ofZ (HZ.toMatrix.row i), CSSCode.ofZ_mem_toStabCode
+    (LinearCode.row_mem_ofGenerator _ i), ne_one_of_weight_pos ?_, ?_⟩
+  · rw [weight_ofZ, hammingNorm_row]
+    exact hw.1
+  · rw [hd, weight_ofZ, hammingNorm_row]
+    exact_mod_cast hw.2
 
 end PackedCSS

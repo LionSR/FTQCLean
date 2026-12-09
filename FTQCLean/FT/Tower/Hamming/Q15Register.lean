@@ -64,12 +64,12 @@ theorem mem_dual_of_hmat_mulVec {v : Fin 15 → F2} (h : hmat *ᵥ v = 0) : v �
 
 /-- A string plus the representative of its syndrome commutes with the stabilizers. -/
 theorem add_rep1_mem_dual (v : Fin 15 → F2) : v + rep1 (hmat *ᵥ v) ∈ code.C_X.dual :=
-  mem_dual_of_hmat_mulVec (by rw [mulVec_add, hmat_mulVec_rep1]; exact CharTwo.add_self_eq_zero _)
+  mem_dual_of_hmat_mulVec (by rw [mulVec_add, hmat_mulVec_rep1]; exact funext fun _ => CharTwo.add_self_eq_zero _)
 
 /-- **Every error is a syndrome representative up to the normalizer** of `Q_4`. -/
 theorem exists_repS (e : Symp (Fin 15) F2) :
     ∃ s, e + repS s ∈ Symp.dual code.toStabCode.hat := by
-  refine ⟨(hmat *ᵥ Symp.x e, hmat *ᵥ Symp.z e), mem_dual_hat_toStabCode.2 ⟨?_, ?_⟩⟩
+  refine ⟨(hmat *ᵥ Symp.x e, hmat *ᵥ Symp.z e), CSSCode.mem_dual_hat_toStabCode.2 ⟨?_, ?_⟩⟩
   · rw [map_add]
     exact add_rep1_mem_dual _
   · rw [map_add]
@@ -192,14 +192,14 @@ noncomputable def cert0 : (rgadgets data dec dec).RTableauCert0 :=
 theorem cert0_R_sgnBit (k : Kind) (ds : List (List ℕ))
     (h : wnum.detOKR hK chk lgl k ds = true) :
     ∀ t ∈ cert0.R k, ∀ d ∈ ds, sgnBit d (posRec (data.gate k) t) = 0 :=
-  wnum.tableauCert0R_R hK hc C_Z_eq.symm lvec_mem_dual hLL dec dec hdec kindOKR_q15 htr
+  wnum.tableauCert0R_R hK hc hc C_Z_eq.symm lvec_mem_dual hLL dec dec hdec kindOKR_q15 htr
     ecOKR_q15 hecT k ds h
 
 /-- The listed parities of error correction vanish on the detector-consistent records of
 `Q15.cert0`. -/
 theorem cert0_Rec_sgnBit (ds : List (List ℕ)) (h : wnum.ecDetOKR hK chk lgl ds = true) :
     ∀ t ∈ cert0.Rec, ∀ d ∈ ds, sgnBit d (posRec data.ec t) = 0 :=
-  wnum.tableauCert0R_Rec hK hc C_Z_eq.symm lvec_mem_dual hLL dec dec hdec kindOKR_q15 htr
+  wnum.tableauCert0R_Rec hK hc hc C_Z_eq.symm lvec_mem_dual hLL dec dec hdec kindOKR_q15 htr
     ecOKR_q15 hecT ds h
 
 /-- **The detector-consistent records of the gate fragments have trivial syndromes**: the rules
@@ -213,7 +213,8 @@ theorem cert0_R (hF : SingleFault) (k : Kind) : cert0.R k ⊆ (rchecks hF).R k :
     have hs : Q15.ruleZero.syn t = 0 :=
       prepSyn_eq_zero (prepNum 4 hn) (prepZero 4) (valid_prepZero 4 hn) t
         (cert0_R_sgnBit .prep0 dZero (wnum.kindOKR_prep hK (kindOKR_q15 .prep0) trivial).2.1 t ht)
-    change AddMonoidHom.inl _ _ (Q15.ruleZero.syn t) = 0
+    change AddMonoidHom.inl ((Fin 11 → F2) × (Fin 11 → F2)) ((Fin 11 → F2) × (Fin 11 → F2))
+      (Q15.ruleZero.syn t) = 0
     rw [hs, map_zero]
   case prepPlus =>
     refine ⟨?_, fun h => absurd h id⟩
@@ -221,21 +222,22 @@ theorem cert0_R (hF : SingleFault) (k : Kind) : cert0.R k ⊆ (rchecks hF).R k :
       prepSyn_eq_zero (prepNum 4 hn) (prepPlus 4) (valid_prepPlus 4 hn) t
         (cert0_R_sgnBit .prepPlus dZero
           (wnum.kindOKR_prep hK (kindOKR_q15 .prepPlus) trivial).2.1 t ht)
-    change AddMonoidHom.inr _ _ (Q15.rulePlus.syn t) = 0
+    change AddMonoidHom.inr ((Fin 11 → F2) × (Fin 11 → F2)) ((Fin 11 → F2) × (Fin 11 → F2))
+      (Q15.rulePlus.syn t) = 0
     rw [hs, map_zero]
   case measZ =>
     refine ⟨rfl, fun _ => ?_⟩
     have hs : hmat *ᵥ data.str .measZ t = 0 := (hmat_mulVec_eq_zero_iff _).2
       (wnum.checks_strR hK chk lgl .measZ trivial
         (wnum.kindOKR_meas hK (kindOKR_q15 .measZ) trivial).1 ht)
-    change AddMonoidHom.inl _ _ ((mulVecLin hmat) (data.str .measZ t)) = 0
+    change AddMonoidHom.inl (Fin 4 → F2) (Fin 4 → F2) ((mulVecLin hmat) (data.str .measZ t)) = 0
     rw [mulVecLin_apply, hs, map_zero]
   case measX =>
     refine ⟨rfl, fun _ => ?_⟩
     have hs : hmat *ᵥ data.str .measX t = 0 := (hmat_mulVec_eq_zero_iff _).2
       (wnum.checks_strR hK chk lgl .measX trivial
         (wnum.kindOKR_meas hK (kindOKR_q15 .measX) trivial).1 ht)
-    change AddMonoidHom.inr _ _ ((mulVecLin hmat) (data.str .measX t)) = 0
+    change AddMonoidHom.inr (Fin 4 → F2) (Fin 4 → F2) ((mulVecLin hmat) (data.str .measX t)) = 0
     rw [mulVecLin_apply, hs, map_zero]
   all_goals exact ⟨rfl, fun h => absurd h id⟩
 

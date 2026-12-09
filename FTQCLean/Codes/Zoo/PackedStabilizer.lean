@@ -425,10 +425,56 @@ def checkBiorth (n : ℕ) (U W : List Row) : Bool :=
 
 /-- The enumeration of the Pauli operators of weight less than `d`: each operator commuting
 with the first `m` rows of `U` commutes with all of `U`; in pure mode no nonidentity operator
-of weight less than `d` commutes with the first `m` rows. -/
-def checkLower (n m d : ℕ) (U : List Row) (pure : Bool) : Bool :=
+of weight less than `d` commutes with the first `m` rows. This is the specification; the
+checker runs the specialized `dfs` below. -/
+def checkLowerSpec (n m d : ℕ) (U : List Row) (pure : Bool) : Bool :=
   lowWeightCheck stepRow (fun s => s % 2 ^ m != 0 || (!pure && s == 0)) nzLetters (colsOf n U)
     (d - 1) 0 false
+
+/-- The depth-first enumeration of `lowWeightCheck` specialized to the three Pauli letters,
+with the syndromes of `X_j`, `Z_j` and `Y_j` stored at each qubit: `M = 2 ^ m` cuts the
+syndrome with respect to the generators out of the full syndrome. -/
+def dfs (M : ℕ) (pure : Bool) : List (ℕ × ℕ × ℕ) → ℕ → ℕ → Bool → Bool
+  | [], _, s, used => !used || (s % M != 0 || (!pure && s == 0))
+  | c :: cs, w, s, used =>
+    dfs M pure cs w s used &&
+      (match w with
+       | 0 => true
+       | w + 1 => dfs M pure cs w (s ^^^ c.1) true &&
+          (dfs M pure cs w (s ^^^ c.2.1) true && dfs M pure cs w (s ^^^ c.2.2) true))
+
+/-- The columns with the syndrome of `Y_j` added. -/
+def cols3 (cols : List (ℕ × ℕ)) : List (ℕ × ℕ × ℕ) :=
+  cols.map fun c => (c.1, c.2, c.1 ^^^ c.2)
+
+theorem dfs_eq (m : ℕ) (pure : Bool) :
+    ∀ (cols : List (ℕ × ℕ)) (w s : ℕ) (used : Bool),
+      dfs (2 ^ m) pure (cols3 cols) w s used =
+        lowWeightCheck stepRow (fun s => s % 2 ^ m != 0 || (!pure && s == 0)) nzLetters cols w s
+          used
+  | [], _, _, _ => rfl
+  | c :: cs, w, s, used => by
+    cases w with
+    | zero =>
+      simp only [cols3, List.map_cons, dfs, lowWeightCheck]
+      rw [← cols3, dfs_eq m pure cs]
+    | succ w =>
+      simp only [cols3, List.map_cons, dfs, lowWeightCheck, nzLetters, List.all_cons,
+        List.all_nil, Bool.and_true]
+      rw [← cols3, dfs_eq m pure cs, dfs_eq m pure cs, dfs_eq m pure cs, dfs_eq m pure cs]
+      have h1 : stepRow s (1, 0) c = s ^^^ c.1 := by simp [stepRow]
+      have h2 : stepRow s (0, 1) c = s ^^^ c.2 := by simp [stepRow]
+      have h3 : stepRow s (1, 1) c = s ^^^ (c.1 ^^^ c.2) := by simp [stepRow, Nat.xor_assoc]
+      rw [h1, h2, h3]
+      rfl
+
+/-- The enumeration run by the checker. -/
+def checkLower (n m d : ℕ) (U : List Row) (pure : Bool) : Bool :=
+  dfs (2 ^ m) pure (cols3 (colsOf n U)) (d - 1) 0 false
+
+theorem checkLower_eq_spec (n m d : ℕ) (U : List Row) (pure : Bool) :
+    checkLower n m d U pure = checkLowerSpec n m d U pure :=
+  dfs_eq m pure _ _ _ _
 
 /-- A logical operator of weight at most `d`: it commutes with `G` and anticommutes with some
 row of `L`. -/
@@ -554,6 +600,7 @@ theorem numLogical_eq_and_distance_eq {n : ℕ} {G : List Row} {k d : ℕ} {pure
     have hwx : hammingNorm x ≤ d - 1 := by
       rw [← weight_wordSymp, hvx]
       omega
+    rw [checkLower_eq_spec] at hlow
     have hlw := (lowWeightCheck_eq_true_iff stepRow _ mem_nzLetters (colsOf n (G ++ c.logs))
       (d - 1) 0).1 hlow (x ∘ colsEquiv n (G ++ c.logs)) (fun h0 => hx0 (funext fun j => by
           simpa using congrFun h0 ((colsEquiv n (G ++ c.logs)).symm j)))
@@ -598,6 +645,7 @@ theorem not_isDegenerate_of_check {n : ℕ} {G : List Row} {k d : ℕ} {c : Cert
   have hwx : hammingNorm x ≤ d - 1 := by
     rw [← weight_wordSymp, hvx, ← GenPauli.weight_def]
     omega
+  rw [checkLower_eq_spec] at hlow
   have hlw := (lowWeightCheck_eq_true_iff stepRow _ mem_nzLetters (colsOf n (G ++ c.logs))
     (d - 1) 0).1 hlow (x ∘ colsEquiv n (G ++ c.logs)) (fun h0 => hx0 (funext fun j => by
         simpa using congrFun h0 ((colsEquiv n (G ++ c.logs)).symm j)))
