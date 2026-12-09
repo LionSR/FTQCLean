@@ -58,6 +58,30 @@ early and nonflag workspace records. Determining the wait from the
 terminal inventory excludes the active Fourier port and every retired
 flag. A local operator on that complement preserves the exact selected
 ray, with potentially different amplitudes for each joint record.
+\paragraph{Dispatch on the master list.}
+\texttt{RecoveryComplementaryWaitCoverage.complete} partitions the
+actual recompiled list into the shared prefix, the two paired
+allocation windows, the two paired gate programs, scratch and
+selection, and the terminal suffix. Each live disjoint wire has one
+physical cut independent of the input and report, and one
+operator family indexed by the actual recorded flag word.
+The theorem \texttt{dit\_complete} uses a disjoint sum of factory
+indices and subsequent Fourier indices; a retired flag is not an
+appended wait location. At degree $d$ the compiler's dimension is
+$m-d=2d+1$, so the whole recompiled phase clock agrees with the
+original list. The same terminal inventory also yields an exhaustive
+wait result for the appended phase-target Fourier layer on that
+original clock. The single faulty wait can be an arbitrary
+one-dit matrix, without a trace-preserving or normalization assumption
+on that individual branch.
+
+The active paired SUM and predicate replacements use their own
+port-constrained matrix types and are reconstructed by taking and
+dropping the actual local gate index. In particular, two repeated
+predicate gates on the same ports still give different physical cuts.
+This active result only covers the two paired programs;
+it is not an exhaustive active-location theorem.
+
 Joint faults across clocks and full mixed-state recovery and
 concatenated level reduction of Section 7.5 remain open. Nothing here
 asserts a threshold for the published gadget.

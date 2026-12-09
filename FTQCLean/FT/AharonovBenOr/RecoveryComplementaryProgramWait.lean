@@ -68,7 +68,8 @@ noncomputable def occurrence (α : W) (ha : Function.Injective α)
       ← RecoveryComplementaryFactory.finalArithmetic_labels p α ha h₀ e, List.length_map]
     exact AddressedLaneClock.Tick.position_lt _ ⟨j.lane, j.gate⟩
 
-private theorem operation_occurrence (α : W) (ha : Function.Injective α)
+/-- The active label at the literal recompiled copy or lane index. -/
+theorem operation_occurrence (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin k ↪ I) (t : ComplementaryTick p α h₀ k) :
     operation p (occurrence p α ha h₀ e t) = Tick.label p (.inr t) := by
   rw [occurrence, Slice.operation_at]

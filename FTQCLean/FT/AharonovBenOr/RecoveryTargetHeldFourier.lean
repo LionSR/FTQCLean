@@ -325,4 +325,48 @@ theorem dit_wait_complete {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
     rw [ditBranch, hc]
     exact SelectedSupport.clean p _ c
 
+/-- At source degree `d` and length `3d + 1`, recompiling with the
+complementary dimension leaves the whole phase factory clock unchanged. -/
+theorem phase_clock_eq {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
+    (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) :
+    (RecoveryComplementaryFactory.nativeSegments p α ha h₀ e).steps p =
+      Schedule.nativeSchedule p α ha h₀ e := by
+  have hdim : Fintype.card I - d = 2 * d + 1 := by omega
+  simp only [RecoveryComplementaryFactory.nativeSegments, hdim]
+  rfl
+
+/-- Exact phase-target output slice, with the degree-`d` native
+resource factory and the actual physical wait in the Fourier schedule. -/
+noncomputable def phaseBranch {d : ℕ}
+    (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
+    (q : Wait p I) (K : DitOp) (ψ : R → ℂ) (t : FactoryOutputRecord R I p) : W → ℂ :=
+  let w := polynomialFourierWeights p α ha h₀
+  match q with
+  | .selected s => RecoveryTargetFourierWait.run p .forward w s K *ᵥ
+      RecoveryVerifiedTarget.cleanSlice p α ha h₀ e ψ t
+  | .held j a => branchSlice p (fun f => run p .forward w j (a.op (R := R) p K) *
+      nativeFactoryBranch p R α ha h₀ e 0 f) ψ t
+
+/-- Every live disjoint wire in the phase-target Fourier layer is
+covered on the original phase clock, including the unmeasured
+spectators. No fault is added to the clean incoming factory. -/
+theorem phase_wait_complete {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
+    (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
+    (j : Tick I) (w : Wire p I)
+    (hw : IsWaitAt p (Schedule.nativeSchedule p α ha h₀ e) j w) (K : DitOp) :
+    ∃ q : Wait p I, q.tick p = j ∧ q.wire p = w ∧
+      ∀ (ψ : R → ℂ) (t : FactoryOutputRecord R I p),
+        SelectedSupport p (syndromeTarget (reedSolomon α (2 * d + 1)).toAddSubgroup)
+          (phaseBranch p α ha h₀ e q K ψ t) := by
+  rw [← phase_clock_eq p hm α ha h₀ e] at hw
+  obtain ⟨q, hq, hw'⟩ :=
+    wait_at_tick p (RecoveryComplementaryFactory.terminalPrefix p α ha h₀ e) j w hw
+  refine ⟨q, hq, hw', fun ψ t => ?_⟩
+  cases q with
+  | selected s => exact RecoveryTargetFourierWait.phase_support p hm α ha h₀ e s K ψ t
+  | held i a =>
+    obtain ⟨c, hc⟩ := phase_held_scalar p hm α ha h₀ e i (a.op p K) ψ t
+    rw [phaseBranch, hc]
+    exact SelectedSupport.clean p _ c
+
 end FTQCLean.AharonovBenOr.RecoveryTargetHeldFourier
