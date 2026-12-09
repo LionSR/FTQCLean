@@ -293,6 +293,7 @@ import FTQCLean.FT.AFTCNOTDet
 import FTQCLean.FT.AFTCNOTEncoder
 import FTQCLean.FT.AFTCNOTGateFaults
 import FTQCLean.FT.AFTCNOTLayer
+import FTQCLean.FT.AFTCNOTLocalStochastic
 import FTQCLean.FT.AFTCNOTStages
 import FTQCLean.FT.AFTCircuit
 import FTQCLean.FT.AFTConsistency
@@ -578,6 +579,7 @@ import FTQCLean.FT.Decoding.IntegerProgram
 import FTQCLean.FT.Decoding.MergedChecks
 import FTQCLean.FT.Decoding.MultiRound
 import FTQCLean.FT.Decoding.SmallSetFlipRounds
+import FTQCLean.FT.Decoding.ToricDecodingDegree
 import FTQCLean.FT.DynamicalDecoupling
 import FTQCLean.FT.EastinKnill
 import FTQCLean.FT.EastinKnillBlocks
@@ -1036,6 +1038,9 @@ import FTQCLean.FT.Tower.Post.SelLevel
 import FTQCLean.FT.Tower.Post.SelLevelAcc
 import FTQCLean.FT.Tower.Post.SelLevelBad
 import FTQCLean.FT.Tower.Post.SelLevelCount
+import FTQCLean.FT.Tower.Post.SelLevelGoodAcc
+import FTQCLean.FT.Tower.Post.SelLevelPlace
+import FTQCLean.FT.Tower.Post.SelLevelPrev
 import FTQCLean.FT.Tower.Post.SelLevelSite
 import FTQCLean.FT.Tower.Post.SelTower
 import FTQCLean.FT.Tower.Post.Select
@@ -1107,6 +1112,8 @@ import FTQCLean.FT.Tower.Tower
 import FTQCLean.FT.Tower.Tracking
 import FTQCLean.FT.Tower.Transversal
 import FTQCLean.FT.Tower.TruncExRec
+import FTQCLean.FT.Tower.Unencode
+import FTQCLean.FT.Tower.UnencodeBad
 import FTQCLean.FT.Tower.WaitingResets
 import FTQCLean.FT.Tower.WellFormedTransversal
 import FTQCLean.FT.Tower.ZInput

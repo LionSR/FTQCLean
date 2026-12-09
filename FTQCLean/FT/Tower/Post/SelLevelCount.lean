@@ -309,7 +309,8 @@ variable {G m R}
 previous locations on every qubit do. -/
 theorem selBelow_of_mem_exRec {k : ℕ} {X : Circ Out}
     (hprev : ∀ (L : (G.compile^[k] X).Loc) (q : (G.compile^[k] X).Q) (L₀ : (G.compile^[k] X).Loc),
-      (G.compile^[k] X).frag.prev L q = some L₀ → SelBelow G R k X L₀ L)
+      q ∈ ((G.compile^[k] X).frag.op L).support → (G.compile^[k] X).frag.prev L q = some L₀ →
+        SelBelow G R k X L₀ L)
     {L : (G.compile^[k] X).Loc} {x : G.EncLoc (G.compile^[k] X)}
     (hx : x ∈ G.exRec (G.compile^[k] X) L) : SelBelow G R k X x.1 L := by
   rcases mem_union.1 hx with hx | hx
@@ -318,7 +319,7 @@ theorem selBelow_of_mem_exRec {k : ℕ} {X : Circ Out}
   · obtain ⟨j, -, hx⟩ := mem_biUnion.1 hx
     obtain ⟨L₀, hL₀, hx⟩ := mem_lead.1 hx
     rw [fst_of_mem_ecOn hx]
-    exact hprev L _ L₀ hL₀
+    exact hprev L _ L₀ (mem_map_of_mem _ (mem_univ j)) hL₀
 
 variable (G m R) in
 open Classical in
@@ -341,7 +342,8 @@ followed by a location whose used copy is not bad number at most `t`.
 theorem countGood_usedBad {t k : ℕ} {X : Circ Out} {Φ : Finset (G.SLoc R m (k + 1) X)}
     (F : G.SLoc R m (k + 1) X → Symp (G.compile^[k + 1] X).Q F2)
     (hprev : ∀ (L : (G.compile^[k] X).Loc) (q : (G.compile^[k] X).Q) (L₀ : (G.compile^[k] X).Loc),
-      (G.compile^[k] X).frag.prev L q = some L₀ → SelBelow G R k X L₀ L)
+      q ∈ ((G.compile^[k] X).frag.op L).support → (G.compile^[k] X).frag.prev L q = some L₀ →
+        SelBelow G R k X L₀ L)
     (F₁ : G.EncLoc (G.compile^[k] X) → Symp (G.EncQ (G.compile^[k] X)) F2)
     (hF₁ : ∀ z, F₁ (G.innerEnc k X z) ≠ 0 → usedCopy F z ∈ Φ) :
     CountGood t F₁ (G.usedBad m R t k X Φ F) := by

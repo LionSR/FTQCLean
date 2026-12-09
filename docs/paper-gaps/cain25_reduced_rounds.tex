@@ -46,15 +46,36 @@ declarations are \leanid{DecodingMerge.card_mergedEnds_le},
 \leanid{DecodingMerge.mergedDegree_le_five_mul_add_seven}, in
 \texttt{FTQCLean/FT/Decoding/MergedChecks.lean}.
 
+\section{Part (a) in the toric memory instance}
+For the phenomenological spacetime decoding graph of one Pauli type of the
+toric code in memory (no transversal gates), part (a) is derived. The checks
+are the detectors $(t,v)$, $t\le T$; the mechanisms are the data errors of
+round $t<T$ on an edge and the readout flips of round $t<T$ at a site; a
+mechanism triggers the detectors at which the spacetime boundary of that
+mechanism alone is nonzero, in the model of
+\texttt{FTQCLean/Codes/Quantum/ToricSpacetime.lean}. Every mechanism
+triggers at most two detectors, and every detector is triggered by at most
+six mechanisms (four data errors on its incident edges and the readout flips
+before and after it). With the merge step this gives merged degree at most
+$4r+6\le5r+7$ and edge degree at most two. The declarations are
+\leanid{Toric.Spacetime.DecodingGraph.card_ends_le},
+\leanid{Toric.Spacetime.DecodingGraph.card_filter_mem_ends_le},
+\leanid{Toric.Spacetime.DecodingGraph.mergedDegree_le} and
+\leanid{Toric.Spacetime.DecodingGraph.mergedDegree_le_five_mul_add_seven},
+in \texttt{FTQCLean/FT/Decoding/ToricDecodingDegree.lean}.
+
 \section{Scope restriction: the circuit facts}
-Part (a), the two degree bounds of the decoding subgraph of the surface-code
-circuit $\mathcal C$, enters as hypotheses: edge degree at most two and check
-degree at most seven. Neither is derived from a circuit in the library; the
-first is the content of Lemma \emph{matchable decoding subgraph}, which is
-itself not formalized.
+For a surface-code transversal Clifford circuit, part (a), the two degree
+bounds of the decoding subgraph of a reliable product, still enters the
+general statement as hypotheses: edge degree at most two and check degree at
+most seven. The toric memory instance above is not that lemma: it has no
+transversal gates (whose check convention produces the third measurement
+error at a check), no boundaries, and no reliable-product subgraph. The edge
+degree bound for circuits is the content of Lemma \emph{matchable decoding
+subgraph}, which is itself not formalized.
 
 \section{Elimination}
-Derive both bounds for the decoding subgraph of a reliable product of a
+The memory case is done. Derive both bounds for the decoding subgraph of a reliable product of a
 surface-code transversal Clifford circuit, once that subgraph is constructed
 (Lemma \emph{matchable decoding subgraph}), and instantiate
 \leanid{DecodingMerge.mergedDegree_le_five_mul_add_seven}.

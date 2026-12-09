@@ -231,12 +231,18 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   locations satisfy the count of a good truncated exRec (`Post/FrameBad.lean`:
   `Gadgets.CountGood`, `Gadgets.hframe_of_isFTPostE_bad`), for bad sets computed on a circuit with
   copies of some locations. For `k ≥ 1`: the bad set of copies, a truncation along the extended
-  rectangles of compatible copies that depends on the fault path only (`Post/SelLevelBad.lean`:
-  `Gadgets.copyExRec`, `Gadgets.selBad`, `Gadgets.exists_disjoint_witness_selBad`,
-  `Gadgets.card_copyExRec_le`, size `(m + 1) ^ (k + 1) * exRecBound`), and the reduction
-  `LevelReduces I M_{k+1} M_k` at rate `C((m + 1) ^ (k + 1) * exRecBound, t + 1) q ^ (t + 1)` from
-  the simulation of the bad copies as a hypothesis (`Post/SelLevelStep.lean`: `Gadgets.SimBad`,
-  `Gadgets.selReduction`, `Gadgets.levelReduces_selLevel_succ_of_sim`); the simulation and the
+  rectangles of copies agreeing below common selected slots that depends on the fault path only
+  (`Post/SelLevelCount.lean`: `Gadgets.selCopyExRec`, `Gadgets.selCopyBad`,
+  `Gadgets.exists_disjoint_witness_selCopyBad`, `Gadgets.card_selCopyExRec_le`, size
+  `(m + 1) ^ (k + 1) * exRecBound`), the reduction `LevelReduces I M_{k+1} M_k` at rate
+  `C((m + 1) ^ (k + 1) * exRecBound, t + 1) q ^ (t + 1)` from the simulation of the bad copies as
+  a hypothesis (`Gadgets.SimSelBad`, `Gadgets.levelReduces_selLevel_succ_of_simSel`), the count
+  for the used attempts (`Gadgets.countGood_usedBad`; `Post/SelLevelPrev.lean`:
+  `Gadgets.countGood_usedBad_of_wellFormed`), the transport to the level `1` model over the
+  `k`-fold encoding (`Post/SelLevelPlace.lean`: `Gadgets.placeK`, `Gadgets.out_effT_placeK`) and
+  acceptance of the used innermost attempts at good sites (`Post/SelLevelGoodAcc.lean`:
+  `Gadgets.slotAcc_used_of_notMem_usedBad`, `Gadgets.ecSlotAcc_used_of_nextGood`); the selection
+  consistency (hence the simulation) and the
   size bound `(m + 1) ^ 2 * exRecBound` uniform in `k` are open. The `[[17, 1, 5]]` rate
   recursion with the one-level reductions as a hypothesis: `D5/Tower.lean`
   (`D5.tvDist_le_of_levelReduces`, `D5.toleratesRate_of_levelReduces`, threshold

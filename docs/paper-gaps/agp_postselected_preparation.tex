@@ -373,58 +373,84 @@ from level $1$ to level $0$ of the level-$k$ model with these rules, at rate
 $92231275465\,q^3$.
 
 \emph{The compatible-copy truncation and the step from the simulation (done).}
-\path{FTQCLean/FT/Tower/Post/SelLevelBad.lean} defines the extended rectangle of a copy $(y,a)$ of
-the level-$k$ model inside the level-$(k+1)$ model (\leanid{Gadgets.copyExRec}): the copies
+\path{FTQCLean/FT/Tower/Post/SelLevelCount.lean} defines the extended rectangle of a copy $(y,a)$
+of the level-$k$ model inside the level-$(k+1)$ model (\leanid{Gadgets.selCopyExRec}): the copies
 $(w,b)$ with $w$ in the extended rectangle of $y$ whose attempt indices agree with $a$ at every
-level where the two locations lie below the same selected site (\leanid{Gadgets.Compat}). The bad
-set is the truncation of the fault path along these rectangles in the order of the circuit
-(\leanid{Gadgets.selBad}); it is a function of the fault path only, empty on the empty path
-(\leanid{Gadgets.selBad_empty}), and every bad copy has $t+1$ faults of its rectangle, disjoint
-from those of the other bad copies (\leanid{Gadgets.exists_disjoint_witness_selBad}). Each such
-rectangle has at most $(m+1)^{k+1}A$ locations, $A$ the bound of \leanid{Gadgets.exRecBound}
-(\leanid{Gadgets.card_copyExRec_le}). \path{FTQCLean/FT/Tower/Post/SelLevelStep.lean} assembles
-the level reduction from the simulation of the bad copies (\leanid{Gadgets.SimBad},
-\leanid{Gadgets.selReduction}): if every realization of the level-$(k+1)$ model under a fault path
-$\Phi$ is matched, in outcome, by a realization of the level-$k$ model under the bad set of
-$\Phi$, then (\leanid{Gadgets.levelReduces_selLevel_succ_of_sim})
+level where the two locations lie below common \emph{selected} slots
+(\leanid{Gadgets.SelCompat}). Agreement below every common site would be too strong: an
+unselected location of an error correction carries the index $0$ and a selected one of the same
+site the used attempt, so the used faults would not lie in the extended rectangle of the used
+copy. The bad set is the truncation of the fault path along these rectangles in the order of the
+circuit (\leanid{Gadgets.selCopyBad}); it is a function of the fault path only, empty on the
+empty path (\leanid{Gadgets.selCopyBad_empty}), every bad copy has $t+1$ faults of its rectangle,
+disjoint from those of the other bad copies (\leanid{Gadgets.exists_disjoint_witness_selCopyBad}),
+and each rectangle has at most $(m+1)^{k+1}A$ locations, $A$ the bound of
+\leanid{Gadgets.exRecBound} (\leanid{Gadgets.card_selCopyExRec_le}). If every realization of the
+level-$(k+1)$ model under a fault path $\Phi$ is matched, in outcome, by a realization of the
+level-$k$ model under the bad set of $\Phi$ (\leanid{Gadgets.SimSelBad}), then
+(\leanid{Gadgets.levelReduces_selLevel_succ_of_simSel})
 \[
   \mathrm{LevelReduces}\bigl(\mathrm{sel}_{k+1},\ \mathrm{sel}_k,\ q,\
   \tbinom{(m+1)^{k+1}A}{t+1}\,q^{t+1}\bigr).
 \]
 The constant depends on $k$; it is the honest bound without a structural property of the gadgets.
 
-\emph{Still open.} Two lemmas, stated here in Lean form.
-
-(L2) The simulation, the remaining step of the reduction $\mathrm{sel}_{k+1}\to\mathrm{sel}_k$.
-Its target is \leanid{Gadgets.SimSelBad} (\path{FTQCLean/FT/Tower/Post/SelLevelCount.lean}), with
-the bad copies \leanid{Gadgets.selCopyBad}: the indices of a copy agree with those of its extended
-rectangle only below common \emph{selected} slots (\leanid{Gadgets.SelCompat}). The comparison
-below a common site of \leanid{Gadgets.Compat} is too strong: an unselected location of an error
-correction carries the index $0$ and a selected one of the same site the used attempt, so the
-used faults do not lie in the extended rectangle of the used copy, and \leanid{Gadgets.SimBad} is
-not the right target. Part (b) is proved: the effective fault is the fault of the used copy
+\emph{Parts of the simulation (done).} The effective fault is the fault of the used copy
 (\leanid{Gadgets.effT_eq_usedCopy}), and the locations whose used copy is bad satisfy the count
 \leanid{Gadgets.CountGood} for any fault whose faulty locations come from used copies in the
-fault path (\leanid{Gadgets.countGood_usedBad}), from the scope restriction that attempts act on
-fresh qubits: a location preceding $L$ on a qubit lies below a selected slot of the same site at
-every level where $L$ does (\leanid{Gadgets.SelBelow}, the hypothesis \texttt{hprev}; it is not
-derived from the gadgets and not checked for $[[17,1,5]]$). Part (c) is open: the transport of
-the effective fault to the encoding of $X$ encoded $k$ times, the acceptance of the used attempt
-at a site whose used copy is not bad (the copy analogue of the truncation argument of
-\leanid{Gadgets.CertificatePE.sim_selModelE}), and the construction of a realization of the level-$k$
-model on the bad copies whose selection agrees with the used attempts, the discarded attempts
-being simulated in place.
+fault path (\leanid{Gadgets.countGood_usedBad}). Its hypothesis that a location preceding $L$ on
+a qubit lies below the selected slots of $L$ (\leanid{Gadgets.SelBelow}) is derived from the
+gadgets (\path{FTQCLean/FT/Tower/Post/SelLevelPrev.lean}, \leanid{Gadgets.selBelow_of_prev},
+\leanid{Gadgets.countGood_usedBad_of_wellFormed}): preparations and verified ancillas are blocks
+on fresh qubits encoded any number of times, so the predecessor of a location of such a block
+lies in the same block; this uses only the scope restriction that selected error-correction
+locations act on ancillas and come first, which holds for $[[17,1,5]]$
+(\leanid{D5.ecSel_anc}, \leanid{D5.ecSel_first}). The level-$(k+1)$ model over $X$ is the
+level-$1$ model over $X$ encoded $k$ times, with the fault placed on the used outer copies
+(\path{FTQCLean/FT/Tower/Post/SelLevelPlace.lean}: \leanid{Gadgets.placeK},
+\leanid{Gadgets.out_effT_placeK}, \leanid{Gadgets.exists_selLevelOne_real_of_succ}). At a site
+of the innermost level whose owner has a used copy that is not bad, the used attempt is accepted
+(\path{FTQCLean/FT/Tower/Post/SelLevelGoodAcc.lean}: \leanid{Gadgets.mem_usedBad_of_siteEx},
+\leanid{Gadgets.slotAcc_used_of_notMem_usedBad}, \leanid{Gadgets.ecSlotAcc_used_of_nextGood}),
+which are the hypotheses \texttt{hacc} and \texttt{hEC} of
+\leanid{Gadgets.hframe_of_isFTPostE_bad} for the placed fault.
+
+\emph{Still open.} Two lemmas.
+
+(L2) The selection consistency, the remaining part of \leanid{Gadgets.SimSelBad}. It is true as
+posed, under a postselected certificate whose rules satisfy the record identities of
+\leanid{Gadgets.CertificatePE.exists_siteAcc_succ_iff}; without them it fails, since the target
+does not mention the certificate. The level-$k$ realization cannot be taken zero off the used
+copies: an attempt rejected at level $k+1$ that is good everywhere simulates to the zero fault,
+which is accepted, so a rejected attempt contains a bad copy; a zero fault there would make the
+level-$k$ model accept it and select an earlier attempt. Nor is it to be chosen freely at a bad
+site: no independence of the selected attempt holds, since an accepted attempt with a bad copy
+may simulate to a nonzero logical fault while an accepted good one simulates to zero. The
+construction is the simulated fault of \emph{every} copy: for a copy $(z,a)$, the correction
+fault at $z$ of the frame simulation of the innermost level, in the realization where the copy
+$a$ is placed at $z$. Three lemmas then give (L2).
+(i) Locality: this fault depends only on the faults of the copies $(w,a')$ with $w$ before $z$ or
+equal, compatible with $a$; by \leanid{Gadgets.selBelow_of_prev}, the predecessors of a location
+inside an attempt lie in the same attempt.
+(ii) Confinement: it vanishes off \leanid{Gadgets.selCopyBad}; this is
+\leanid{Gadgets.mem_usedBad_of_siteEx} for an arbitrary copy in place of the used one, with the
+frame simulation of \leanid{Gadgets.hframe_of_isFTPostE_bad} in the placed realization.
+(iii) Agreement of acceptance: for every outer level, site and attempt $b$, the attempt is
+accepted at level $k+1$ exactly when it is accepted at level $k$; this follows from the record
+identity, which holds for every fault, and from
+\leanid{Gadgets.CertificatePE.exists_siteAcc_succ_iff}. By induction from the outermost level,
+the two models then use the same attempts everywhere, and the outputs agree.
 
 (L1) The uniform size bound, under the structural hypothesis that every gadget acts on every data
 qubit of its blocks (a property of the gadget family, checked finitely for $[[17,1,5]]$; this is
 part of the scope restriction of this note, not an assumption on the noise):
 \begin{verbatim}
-theorem card_copyExRec_le_sq
+theorem card_selCopyExRec_le_sq
     (hcover : forall (k : Kind) (j : Fin k.arity) (b : G.B),
       exists g, Sum.inl (j, b) in ((G.gate k).op g).support)
     (hcoverE : forall b, exists e, Sum.inl b in (G.ec.op e).support)
     (k : Nat) (X : Circ Out) (y : G.SLoc R m k X) :
-    #(G.copyExRec m R k X y) <= (m + 1) ^ 2 * G.exRecBound
+    #(G.selCopyExRec m R k X y) <= (m + 1) ^ 2 * G.exRecBound
 \end{verbatim}
 The argument: two locations of one extended rectangle lie below the same selected site at every
 level above the lowest level at which they lie below different sites, by the cover property and
