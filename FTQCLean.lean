@@ -646,3 +646,10 @@ import FTQCLean.FT.Tower.MagicCompiled
 import FTQCLean.FT.Tower.MagicLocal
 import FTQCLean.FT.Tower.PhaseCodeBorn
 import FTQCLean.FT.Tower.PhaseCodeGates
+import FTQCLean.FT.SurfaceFrameWitness
+import FTQCLean.FT.SurfaceGrowthStages
+import FTQCLean.FT.SurfaceSplitWitness
+import FTQCLean.FT.Tower.BaconShorThreshold
+import FTQCLean.FT.Tower.BaconShorTower
+import FTQCLean.FT.Tower.BaconShorTowerGadgets
+import FTQCLean.FT.Tower.DistillCircuit
