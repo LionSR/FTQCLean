@@ -9,7 +9,49 @@ import FTQCLean.ForMathlib.Combinatorics.ExpanderMixingMatrix
 /-!
 # Expansion of the Cayley Tanner matrix from a spectral bound
 
-Header placeholder.
+Breuckmann and Eberhardt (arXiv:2103.06309v2, §4.4, L584–585; arXiv:2012.09271, §§IV–VI) build
+their codes from the Tanner code of a Cayley graph of `G` with a local code, and derive the
+distance from the spectral gap of the graph. `BalancedProductCodes.le_distance_beCode` gives the
+distance once the Tanner matrix `T` of the Cayley multigraph and its transpose are small-set
+expanding. This file proves that expansion from a spectral bound on the Cayley adjacency matrix,
+by the Sipser–Spielman argument run over the half-edges of the multigraph (loops, repeated and
+involutive generators allowed), with explicit constants, and closes the conditional chain.
+
+With `Δ = 2 |J|`, spectral bound `lam ≥ 0` (`Matrix.IsSpectralBound (cayleyAdj t) lam`), local
+code `ker h` of distance `d ≥ 1`, and dual local code (the span of the `r` independent rows of
+`h`) of distance `d'`:
+
+* `isExpanding_tannerMatrix_cayley`: `T` is `(α, (d - lam - α Δ² / d) / d²)`-expanding. A set
+  `X` of at most `α |G| |J|` edges has few vertices meeting it in at least `d` half-edges (the
+  mixing lemma bounds the half-edges inside them); every other vertex meeting `X` sees a nonzero
+  local word of weight below `d`, hence a violated check.
+* `isExpanding_tannerMatrix_cayley_transpose`: `Tᵀ` is `(α, (d' - lam - α Δ r) / r)`-expanding:
+  the vertices `W` carrying a nonzero syndrome vector each emit at least `d'` nonzero half-edges,
+  and those whose other end leaves `W` give distinct nonzero entries of `Tᵀ y`.
+* `le_distance_beCode_of_isSpectralBound`: if `lam + α Δ² / d < d` and `lam + α Δ r < d'`,
+  the code has distance at least `⌈γ |H|⌉` with `γ = min(α/2, αβ/4, α min(β, 1)/(4w))`,
+  `β = cayleyTannerBeta Δ lam α d d' r > 0`, `w = 2 max(|J|, r)`;
+  `le_distance_beCode_of_isSpectralBound'` chooses `α = cayleyTannerAlpha Δ lam d d' r`, so the
+  constant depends only on `Δ`, `lam`, `d`, `d'`, `r` whenever `lam < min(d, d')`.
+
+Combined with `card_sub_mul_card_le_numLogical_beCode` (`(|J| - r)|G| ≤ k |H|`) this gives
+`k d ≥ c n` for a constant `c`; the bound on `d` is linear in `|H|`, and since `k ∈ Θ(n / |H|)`
+no choice of `|H|` makes it the `Ω(n^{3/5})` of arXiv:2012.09271, §VI, which needs a finer
+argument.
+
+**Scope restriction (BE-16, spectral bound and size of `H`):** the spectral bound is a hypothesis;
+the Ramanujan property of the Lubotzky–Phillips–Sarnak graphs (quoted in the source) is not
+proved, and the `Ω(n^{3/5})` bound is not derived. Recorded in
+`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section BE-16.
+
+## Main statements
+
+* `cayleyEdge_eq_iff`, `halfEdgeSwap`: every edge has exactly two half-edges.
+* `cayleyAdj_apply_eq_card`, `sum_card_within_le`: the mixing lemma counted in half-edges.
+* `sum_localWeight`, `sum_localWeight_le`: handshake and boundary counts.
+* `rowWeightLe_tannerMatrix`, `colWeightLe_tannerMatrix_cayley`: weights `2 |J|` and `2 r`.
+* `isExpanding_tannerMatrix_cayley`, `isExpanding_tannerMatrix_cayley_transpose`.
+* `le_distance_beCode_of_isSpectralBound`, `le_distance_beCode_of_isSpectralBound'`.
 -/
 
 open Finset Matrix LiftedExpander LiftedExpanderBound
@@ -239,8 +281,9 @@ theorem tannerMatrix_transpose_mulVec_apply [Fintype V] (inc : V → ι → E)
 
 /-- Every row of a Tanner matrix has weight at most the number of half-edges at a vertex
 (Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.3, L557). -/
-theorem rowWeightLe_tannerMatrix [DecidableEq ι] (inc : V → ι → E) (h : Matrix (Fin r) ι F2) :
+theorem rowWeightLe_tannerMatrix (inc : V → ι → E) (h : Matrix (Fin r) ι F2) :
     (tannerMatrix inc h).RowWeightLe (Fintype.card ι) := by
+  classical
   intro p
   refine (card_le_card (t := univ.image (inc p.1)) ?_).trans card_image_le
   intro e he
@@ -416,6 +459,277 @@ theorem isExpanding_tannerMatrix_cayley (t : J → G) (h : Matrix (Fin r) (J ⊕
   · rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
     nlinarith
 
+/-- **The transposed Cayley Tanner matrix at an edge** (Breuckmann–Eberhardt, arXiv:2103.06309v2,
+§4.4, L584–585): its value at the edge of the half-edge `p` is the sum of the local dual
+codewords `hᵀ y_v` at the two half-edges of that edge. -/
+theorem tannerMatrix_cayley_transpose_mulVec_apply (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2)
+    (y : G × Fin r → F2) (p : G × (J ⊕ J)) :
+    ((tannerMatrix (cayleyEdge t) h)ᵀ *ᵥ y) (cayleyEdge t p.1 p.2) =
+      (hᵀ *ᵥ fun i ↦ y (p.1, i)) p.2 +
+        (hᵀ *ᵥ fun i ↦ y ((halfEdgeSwap t p).1, i)) (halfEdgeSwap t p).2 := by
+  rw [tannerMatrix_transpose_mulVec_apply, ← Fintype.sum_prod_type' (f := fun v j ↦
+    if cayleyEdge t v j = cayleyEdge t p.1 p.2 then (hᵀ *ᵥ fun i ↦ y (v, i)) j else 0)]
+  rw [Fintype.sum_eq_add p (halfEdgeSwap t p) (halfEdgeSwap_ne t p).symm]
+  · simp only [halfEdgeSwap_apply, cayleyEdge_cayleyOther, ite_true]
+  · intro q hq
+    split_ifs with hq'
+    · rcases (cayleyEdge_eq_iff t).1 hq' with h1 | h1
+      · exact absurd h1 hq.1
+      · exact absurd h1 hq.2
+    · rfl
+
+/-- **Sipser–Spielman count for the transposed Cayley Tanner matrix** (Sipser–Spielman 1996;
+Panteleev–Kalachev, arXiv:2012.04068v2, §IV.B; Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.4,
+L584–585). Let the Cayley adjacency matrix have spectral bound `lam ≥ 0`, let `hᵀ z` have weight
+at least `d'` for every nonzero `z` (the rows of `h` are independent and span a code of distance
+`d'`), and let `|y| ≤ α r |G|`. With `Δ = 2 |J|`, `(d' - lam - α Δ r) |y| ≤ r |Tᵀ y|`. -/
+theorem mul_hammingNorm_le_tannerMatrix_cayley_transpose (t : J → G)
+    (h : Matrix (Fin r) (J ⊕ J) F2) {lam : ℝ} (hlam : 0 ≤ lam)
+    (hspec : (cayleyAdj t).IsSpectralBound lam) {d' : ℕ}
+    (hdual : ∀ z : Fin r → F2, z ≠ 0 → d' ≤ hammingNorm (hᵀ *ᵥ z)) {α : ℝ}
+    (y : G × Fin r → F2) (hy : (hammingNorm y : ℝ) ≤ α * Fintype.card (G × Fin r)) :
+    (d' - lam - α * (2 * Fintype.card J) * r) * hammingNorm y ≤
+      r * hammingNorm ((tannerMatrix (cayleyEdge t) h)ᵀ *ᵥ y) := by
+  set c : G → J ⊕ J → F2 := fun v ↦ hᵀ *ᵥ fun i ↦ y (v, i) with hc
+  set W : Finset G := univ.filter fun v ↦ (fun i ↦ y (v, i)) ≠ 0 with hWdef
+  have hzero : ∀ v, v ∉ W → c v = 0 := by
+    intro v hv
+    simp only [hWdef, mem_filter, mem_univ, true_and, not_not] at hv
+    simp [hc, hv]
+  set B : Finset (G × (J ⊕ J)) :=
+    univ.filter fun p ↦ p.1 ∈ W ∧ (cayleyOther t p.1 p.2 ∉ W ∧ c p.1 p.2 ≠ 0) with hBdef
+  have hB : #B ≤ hammingNorm ((tannerMatrix (cayleyEdge t) h)ᵀ *ᵥ y) := by
+    rw [hammingNorm]
+    refine card_le_card_of_injOn (fun p ↦ cayleyEdge t p.1 p.2) ?_ ?_
+    · intro p hp
+      simp only [hBdef, coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hp ⊢
+      rw [tannerMatrix_cayley_transpose_mulVec_apply]
+      have h0 := hzero _ hp.2.1
+      simp only [hc] at h0 ⊢
+      rw [halfEdgeSwap_apply, h0, Pi.zero_apply, add_zero]
+      exact hp.2.2
+    · intro p hp q hq hpq
+      simp only [hBdef, coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hp hq
+      rcases (cayleyEdge_eq_iff t).1 hpq.symm with h1 | h1
+      · exact Prod.ext (congrArg Prod.fst h1).symm (congrArg Prod.snd h1).symm
+      · have h2 := congrArg Prod.fst h1
+        simp only [halfEdgeSwap_apply] at h2
+        exact absurd (h2 ▸ hq.1) hp.2.1
+  have hcount : ∑ v ∈ W, hammingNorm (c v) ≤
+      #B + ∑ v ∈ W, #{k | cayleyOther t v k ∈ W} := by
+    have h1 : ∀ v, hammingNorm (c v) ≤
+        #{k | cayleyOther t v k ∉ W ∧ c v k ≠ 0} + #{k | cayleyOther t v k ∈ W} := by
+      intro v
+      classical
+      refine (card_le_card ?_).trans (card_union_le _ _)
+      intro k hk
+      simp only [mem_filter, mem_univ, true_and, mem_union] at hk ⊢
+      by_cases hS : cayleyOther t v k ∈ W
+      · exact Or.inr hS
+      · exact Or.inl ⟨hS, hk⟩
+    calc ∑ v ∈ W, hammingNorm (c v)
+        ≤ ∑ v ∈ W, (#{k | cayleyOther t v k ∉ W ∧ c v k ≠ 0} +
+            #{k | cayleyOther t v k ∈ W}) := sum_le_sum fun v _ ↦ h1 v
+      _ = #B + ∑ v ∈ W, #{k | cayleyOther t v k ∈ W} := by
+        rw [sum_add_distrib, sum_card_filter_eq W fun v k ↦ cayleyOther t v k ∉ W ∧ c v k ≠ 0]
+  have hdW : #W * d' ≤ ∑ v ∈ W, hammingNorm (c v) := by
+    have := Finset.card_nsmul_le_sum W (fun v ↦ hammingNorm (c v)) d' fun v hv ↦
+      hdual _ (mem_filter.1 hv).2
+    simpa using this
+  have hyv : hammingNorm y = ∑ v ∈ W, hammingNorm fun i ↦ y (v, i) := by
+    rw [Finset.sum_subset (subset_univ W) fun v _ hv ↦ by
+      simp only [hWdef, mem_filter, mem_univ, true_and, not_not] at hv
+      rw [hv, hammingNorm_zero]]
+    rw [hammingNorm, card_filter, Fintype.sum_prod_type]
+    refine Finset.sum_congr rfl fun v _ ↦ ?_
+    rw [hammingNorm, card_filter]
+  have hyW : hammingNorm y ≤ #W * r := by
+    rw [hyv]
+    have := Finset.sum_le_card_nsmul W (fun v ↦ hammingNorm fun i ↦ y (v, i)) r fun v _ ↦ by
+      simpa using hammingNorm_le_card_fintype (x := fun i ↦ y (v, i))
+    simpa using this
+  have hWy : #W ≤ hammingNorm y := by
+    rw [hyv]
+    have := Finset.card_nsmul_le_sum W (fun v ↦ hammingNorm fun i ↦ y (v, i)) 1 fun v hv ↦
+      hammingNorm_pos_iff.2 (mem_filter.1 hv).2
+    simpa using this
+  have hmix := sum_card_within_le t hlam hspec W
+  have hn : (0 : ℝ) < Fintype.card G := by exact_mod_cast Fintype.card_pos
+  rw [Fintype.card_prod, Fintype.card_fin, Nat.cast_mul] at hy
+  set C := ∑ v ∈ W, hammingNorm (c v)
+  set Ws := ∑ v ∈ W, #{k | cayleyOther t v k ∈ W}
+  have r1 : (C : ℝ) ≤ #B + Ws := by exact_mod_cast hcount
+  have r2 : (#W : ℝ) * d' ≤ C := by exact_mod_cast hdW
+  have r3 : (hammingNorm y : ℝ) ≤ #W * r := by exact_mod_cast hyW
+  have r4 : (#W : ℝ) ≤ hammingNorm y := by exact_mod_cast hWy
+  have r5 : (#B : ℝ) ≤ hammingNorm ((tannerMatrix (cayleyEdge t) h)ᵀ *ᵥ y) := by
+    exact_mod_cast hB
+  have hW0 : (0 : ℝ) ≤ #W := Nat.cast_nonneg _
+  have hJ0 : (0 : ℝ) ≤ Fintype.card J := Nat.cast_nonneg _
+  have hr0 : (0 : ℝ) ≤ r := Nat.cast_nonneg _
+  have hm0 : (0 : ℝ) ≤ hammingNorm ((tannerMatrix (cayleyEdge t) h)ᵀ *ᵥ y) := Nat.cast_nonneg _
+  generalize (hammingNorm y : ℝ) = b at *
+  generalize (hammingNorm ((tannerMatrix (cayleyEdge t) h)ᵀ *ᵥ y) : ℝ) = m at *
+  generalize (Fintype.card G : ℝ) = n at *
+  generalize (Fintype.card J : ℝ) = Jc at *
+  generalize (#W : ℝ) = w at *
+  generalize (#B : ℝ) = bb at *
+  generalize (Ws : ℝ) = ws at *
+  generalize (C : ℝ) = cc at *
+  generalize (r : ℝ) = rr at *
+  generalize (d' : ℝ) = dd at *
+  have e1 : 2 * Jc * w ^ 2 / n ≤ α * (2 * Jc) * rr * w := by
+    rw [div_le_iff₀ hn]
+    have : w ≤ α * (n * rr) := by linarith
+    have : 2 * Jc * w * w ≤ 2 * Jc * w * (α * (n * rr)) :=
+      mul_le_mul_of_nonneg_left this (by positivity)
+    nlinarith
+  have e2 : (dd - lam - α * (2 * Jc) * rr) * w ≤ m := by nlinarith
+  rcases le_or_gt (dd - lam - α * (2 * Jc) * rr) 0 with hc0 | hc0
+  · nlinarith
+  · have : (dd - lam - α * (2 * Jc) * rr) * b ≤ (dd - lam - α * (2 * Jc) * rr) * (w * rr) :=
+      mul_le_mul_of_nonneg_left r3 hc0.le
+    nlinarith
+
+/-- **The transposed Cayley Tanner matrix is small-set expanding** (Sipser–Spielman 1996;
+Panteleev–Kalachev, arXiv:2012.04068v2, §IV.B; Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.4,
+L584–585): under the hypotheses of `mul_hammingNorm_le_tannerMatrix_cayley_transpose`, `Tᵀ` is
+`(α, β')`-expanding with `β' = (d' - lam - α Δ r) / r`, `Δ = 2 |J|`. -/
+theorem isExpanding_tannerMatrix_cayley_transpose (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2)
+    {lam : ℝ} (hlam : 0 ≤ lam) (hspec : (cayleyAdj t).IsSpectralBound lam) {d' : ℕ}
+    (hdual : ∀ z : Fin r → F2, z ≠ 0 → d' ≤ hammingNorm (hᵀ *ᵥ z)) (α : ℝ) :
+    IsExpanding (tannerMatrix (cayleyEdge t) h)ᵀ α
+      ((d' - lam - α * (2 * Fintype.card J) * r) / r) := by
+  intro y hy
+  have key := mul_hammingNorm_le_tannerMatrix_cayley_transpose t h hlam hspec hdual y hy
+  have ha : (0 : ℝ) ≤ hammingNorm y := Nat.cast_nonneg _
+  have hm : (0 : ℝ) ≤ hammingNorm ((tannerMatrix (cayleyEdge t) h)ᵀ *ᵥ y) := Nat.cast_nonneg _
+  set c : ℝ := d' - lam - α * (2 * Fintype.card J) * r
+  rcases Nat.eq_zero_or_pos r with hr | hr
+  · subst hr
+    simp only [Nat.cast_zero, div_zero, zero_mul]
+    exact hm
+  have hrR : (0 : ℝ) < r := by exact_mod_cast hr
+  rw [div_mul_eq_mul_div, div_le_iff₀ hrR]
+  linarith
+
 end TannerExpansion
+
+/-! ### The distance of Breuckmann–Eberhardt codes from a spectral bound -/
+
+section Distance
+
+/-- Small-set expansion persists when the expansion factor is lowered (Panteleev–Kalachev,
+arXiv:2012.04068v2, §IV.B; used for Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.4,
+L584–585). -/
+theorem _root_.LiftedExpanderBound.IsExpanding.mono_right {ρ c : Type*} [Fintype ρ] [Fintype c]
+    {M : Matrix ρ c F2} {α β β' : ℝ} (h : IsExpanding M α β) (hβ : β' ≤ β) :
+    IsExpanding M α β' := fun x hx ↦
+  (mul_le_mul_of_nonneg_right hβ (Nat.cast_nonneg _)).trans (h x hx)
+
+/-- The expansion factor of the Cayley Tanner matrix and its transpose (Sipser–Spielman;
+Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.4, L584–585): for vertex degree `Δ`, spectral bound
+`lam`, size parameter `α`, local distance `d`, dual local distance `d'` and `r` local checks,
+`min((d - lam - α Δ² / d) / d², (d' - lam - α Δ r) / r)`. -/
+noncomputable def cayleyTannerBeta (Δ lam α d d' r : ℝ) : ℝ :=
+  min ((d - lam - α * Δ ^ 2 / d) / d ^ 2) ((d' - lam - α * Δ * r) / r)
+
+variable {G : Type} [Group G] [Fintype G] [DecidableEq G] {J : Type} [Fintype J] [DecidableEq J]
+  (H : Subgroup G) [DecidablePred (· ∈ H)]
+
+/-- **Distance of the Breuckmann–Eberhardt codes from a spectral bound** (Breuckmann–Eberhardt,
+arXiv:2103.06309v2, §4.4, L584–585; arXiv:2012.09271, §§IV–VI; Sipser–Spielman 1996;
+Panteleev–Kalachev, arXiv:2012.04068v2, Proposition 2). Let `s` generate `H`, let the Cayley
+multigraph of `(G, t)` (degree `Δ = 2 |J|`) have spectral bound `lam ≥ 0` on the complement of
+the constants, let the local code `ker h` have distance at least `d ≥ 1` and the code spanned by
+the `r ≥ 1` rows of `h` have distance at least `d'` with independent rows, and let `α > 0` satisfy
+`lam + α Δ² / d < d` and `lam + α Δ r < d'`. Then the Cayley Tanner matrix and its transpose are
+`(α, β)`-expanding with `β = cayleyTannerBeta Δ lam α d d' r > 0`, and the code has distance at
+least `⌈γ |H|⌉`, `γ = min(α/2, αβ/4, α min(β, 1)/(4w))`, `w = 2 max(|J|, r)`.
+
+**Scope restriction (BE-16, spectral bound and size of `H`):** the spectral bound is a
+hypothesis (the Ramanujan property of the Lubotzky–Phillips–Sarnak graphs is quoted, not
+proved), and the bound is linear in `|H|`, not the `Ω(n^{3/5})` of arXiv:2012.09271, §VI. See
+`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section BE-16. -/
+theorem le_distance_beCode_of_isSpectralBound {r : ℕ} (t : J → G)
+    (h : Matrix (Fin r) (J ⊕ J) F2) {s : H} (hs : ∀ g, g ∈ Subgroup.zpowers s) {lam : ℝ}
+    (hlam : 0 ≤ lam) (hspec : (cayleyAdj t).IsSpectralBound lam) {d d' : ℕ} (hd : 0 < d)
+    (hloc : ∀ y : J ⊕ J → F2, h *ᵥ y = 0 → y ≠ 0 → d ≤ hammingNorm y)
+    (hdual : ∀ z : Fin r → F2, z ≠ 0 → d' ≤ hammingNorm (hᵀ *ᵥ z)) (hr : 0 < r) {α : ℝ}
+    (hα : 0 < α) (hαd : lam + α * (2 * Fintype.card J) ^ 2 / d < d)
+    (hαd' : lam + α * (2 * Fintype.card J) * r < d') :
+    (⌈min (min (α / 2) (α * cayleyTannerBeta (2 * Fintype.card J) lam α d d' r / 4))
+        (α * min (cayleyTannerBeta (2 * Fintype.card J) lam α d d' r) 1 /
+          (4 * ((2 * max (Fintype.card J) r : ℕ) : ℝ))) * Fintype.card H⌉₊ : ℕ∞) ≤
+      (beCode H t h s).toStabCode.distance := by
+  have hdR : (0 : ℝ) < d := by exact_mod_cast hd
+  have hrR : (0 : ℝ) < r := by exact_mod_cast hr
+  have hβ : 0 < cayleyTannerBeta (2 * Fintype.card J) lam α d d' r :=
+    lt_min (div_pos (by linarith) (by positivity)) (div_pos (by linarith) hrR)
+  refine le_distance_beCode H t h hs hα hβ ?_ ?_ ?_ ?_
+  · have := rowWeightLe_tannerMatrix (cayleyEdge t) h
+    refine this.mono ?_
+    rw [Fintype.card_sum]
+    omega
+  · refine (colWeightLe_tannerMatrix_cayley t h).mono ?_
+    omega
+  · exact (isExpanding_tannerMatrix_cayley t h hlam hspec hd hloc hα.le).mono_right
+      (min_le_left _ _)
+  · exact (isExpanding_tannerMatrix_cayley_transpose t h hlam hspec hdual α).mono_right
+      (min_le_right _ _)
+
+/-- An admissible size parameter for `le_distance_beCode_of_isSpectralBound`
+(Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.4, L584–585): half the spectral margin
+`min(d, d') - lam` divided by `max(Δ² / d, Δ r)`. -/
+noncomputable def cayleyTannerAlpha (Δ lam d d' r : ℝ) : ℝ :=
+  (min d d' - lam) / (2 * max (Δ ^ 2 / d) (Δ * r))
+
+/-- **Distance of the Breuckmann–Eberhardt codes, constant depending only on the graph and the
+local code** (Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.4, L584–585; arXiv:2012.09271,
+§§IV–VI; Sipser–Spielman 1996). If the Cayley multigraph (degree `Δ = 2 |J| > 0`) has spectral
+bound `0 ≤ lam < min(d, d')`, where `d ≥ 1` is the distance of the local code `ker h` and `d'` that
+of the code spanned by its `r ≥ 1` independent rows, then with `α = cayleyTannerAlpha Δ lam d d' r`
+and `β = cayleyTannerBeta Δ lam α d d' r` the distance is at least `⌈γ |H|⌉`,
+`γ = min(α/2, αβ/4, α min(β, 1)/(4w))`, `w = 2 max(|J|, r)`: `γ > 0` depends only on `Δ`,
+`lam`, `d`, `d'` and `r`.
+
+**Scope restriction (BE-16, spectral bound and size of `H`):** as for
+`le_distance_beCode_of_isSpectralBound`; see `docs/paper-gaps/breuckmann_eberhardt_errata.tex`,
+section BE-16. -/
+theorem le_distance_beCode_of_isSpectralBound' {r : ℕ} (t : J → G)
+    (h : Matrix (Fin r) (J ⊕ J) F2) {s : H} (hs : ∀ g, g ∈ Subgroup.zpowers s) {lam : ℝ}
+    (hlam : 0 ≤ lam) (hspec : (cayleyAdj t).IsSpectralBound lam) {d d' : ℕ} (hd : 0 < d)
+    (hloc : ∀ y : J ⊕ J → F2, h *ᵥ y = 0 → y ≠ 0 → d ≤ hammingNorm y)
+    (hdual : ∀ z : Fin r → F2, z ≠ 0 → d' ≤ hammingNorm (hᵀ *ᵥ z)) (hr : 0 < r)
+    (hJ : 0 < Fintype.card J) (hlamd : lam < d) (hlamd' : lam < d') :
+    let α := cayleyTannerAlpha (2 * Fintype.card J) lam d d' r
+    let β := cayleyTannerBeta (2 * Fintype.card J) lam α d d' r
+    (⌈min (min (α / 2) (α * β / 4))
+        (α * min β 1 / (4 * ((2 * max (Fintype.card J) r : ℕ) : ℝ))) * Fintype.card H⌉₊ : ℕ∞) ≤
+      (beCode H t h s).toStabCode.distance := by
+  intro α β
+  have hdR : (0 : ℝ) < d := by exact_mod_cast hd
+  have hrR : (0 : ℝ) < r := by exact_mod_cast hr
+  have hJR : (0 : ℝ) < Fintype.card J := by exact_mod_cast hJ
+  set Δ : ℝ := 2 * Fintype.card J with hΔ
+  have hΔ0 : 0 < Δ := by positivity
+  set μ : ℝ := min (d : ℝ) d' - lam with hμ
+  have hμ0 : 0 < μ := by rw [hμ]; exact sub_pos.2 (lt_min hlamd hlamd')
+  set M : ℝ := max (Δ ^ 2 / d) (Δ * r) with hM
+  have hM0 : 0 < M := lt_of_lt_of_le (by positivity) (le_max_right _ _)
+  have hα : α = μ / (2 * M) := rfl
+  have hαpos : 0 < α := by rw [hα]; positivity
+  have h1 : α * Δ ^ 2 / d ≤ μ / 2 := by
+    rw [mul_div_assoc, hα, div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) two_pos]
+    nlinarith [le_max_left (Δ ^ 2 / d) (Δ * r)]
+  have h2 : α * Δ * r ≤ μ / 2 := by
+    rw [mul_assoc, hα, div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) two_pos]
+    nlinarith [le_max_right (Δ ^ 2 / d) (Δ * r)]
+  have hmd : μ ≤ d - lam := by rw [hμ]; linarith [min_le_left (d : ℝ) d']
+  have hmd' : μ ≤ d' - lam := by rw [hμ]; linarith [min_le_right (d : ℝ) d']
+  exact le_distance_beCode_of_isSpectralBound H t h hs hlam hspec hd hloc hdual hr hαpos
+    (by linarith) (by linarith)
+
+end Distance
 
 end BalancedProductCodes

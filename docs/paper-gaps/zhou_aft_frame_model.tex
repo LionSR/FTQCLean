@@ -334,17 +334,19 @@ no branch-wise hypothesis
   are measured ideally.
 \item The count $|G| = n - r_Z$ of frame variables per block of the
   sector models is not proved.
-\item Logical measurements of some blocks inside one joint-frame circuit
-  while other blocks continue, and fresh blocks prepared in the middle of
-  such a circuit, are not formalized: the joint-frame circuits measure all
-  blocks in the last round. Feed-forward is formalized only between
-  segments that are prepared on fresh blocks and measured completely
-  (\leanid{AFT.SurfaceProgram.tvDist_le}; see the note on adaptivity).
-  For adaptive circuits with carried blocks the union bound over the
-  realized branch is proved from given branch runs
-  (\leanid{AFT.Adaptive.BranchRuns.tvDist_le},
-  \texttt{FTQCLean/FT/AFTAdaptiveCoupling.lean}); the branch runs are not
-  yet derived from such a circuit.
+\item Logical measurements of some blocks while other blocks continue,
+  and fresh blocks prepared in the middle of the circuit, are formalized
+  in the sector record model only (\leanid{AFT.MidSchedule},
+  \texttt{FTQCLean/FT/AFTMidCircuit.lean}): the distance property and the
+  degree bound hold at every stage, and for adaptive programs the branch
+  runs are constructed from the stage models
+  (\leanid{AFT.StagedBranches.branchRuns},
+  \leanid{AFT.MidSchedule.MidProgram.tvDist_le},
+  \leanid{AFT.SurfaceMidProgram.tvDist_le}; see the note on adaptivity).
+  The joint-frame circuits whose record model is derived from the Born rule
+  still measure all blocks in the last round; the sector record model of a
+  circuit with mid-circuit measurements is not identified with the Born law
+  of its stabilizer simulation.
 \item Magic-state inputs are not modelled.
 \end{enumerate}
 The declarations still carrying the restriction are

@@ -177,31 +177,91 @@ answers item~1 of the list above: the noise is independent of the frame by
 hypothesis, and the branch-dependence of the decoding graph is absorbed by
 the injectivity of the repair on the good shots.
 
-\textbf{Scope restriction (branch runs given).} The branch runs, the frame
-shared by all branches and the non-adaptive coupling on each branch are
-hypotheses of \leanid{AFT.Adaptive.BranchRuns.tvDist_le}. They are not
-derived from a single circuit in which some blocks are measured
-transversally at an intermediate layer while others continue: the
-per-stage record models of such a circuit, its deterministic detectors
-across stages and its distance property are not formalized. The committed
-outcomes take values in an arbitrary finite alphabet, so an abort symbol
-is allowed, but the consistency step \leanid{AFT.commit} is not yet
-identified with a branch run.
+\textbf{Scope restriction (branch runs given).} In
+\leanid{AFT.Adaptive.BranchRuns.tvDist_le} the branch runs, the frame shared
+by all branches and the non-adaptive coupling on each branch are hypotheses.
+The next section constructs them for circuits with mid-circuit
+measurements in the sector record model.
+
+\section{Mid-circuit measurements and fresh blocks: the branch runs constructed}
+\paragraph{Branch runs from staged record models.} Let every branch $h$
+carry a record model $M_h$ (outputs the $N$ logical outcomes in order) and
+truncations $M_{j,h}$ at the stages $j\le N$, with $M_{j,h}$ determined by
+$h_{<j-1}$ (\leanid{AFT.StagedBranches}, \texttt{FT/AFTBranchStages.lean}).
+The ideal outcome $i$ is read off $M_{i+1,h}$, stage $j$ is the
+minimum-weight decoding of $M_{j,h}$, the frame matrix $\Lambda_h$ is read
+row by row off the truncations (and equals that of $M_h$,
+\leanid{AFT.StagedBranches.frameMat_eq}), and the committed outcome $i$ is
+the value committed by \leanid{AFT.commit} at stage $i+1$ ($0$ on abort).
+The consistency step commutes with a frame shift and depends on $\Lambda$
+only through its rows below the stage (\leanid{AFT.commit_shift}): the
+partial decodings of the frame $g$ are those of the zero frame plus
+$\Lambda_h g$ below each stage, and the choices of \leanid{AFT.commit} are
+the same. So the committed outcomes of $g$ are those of the zero frame plus
+$\Lambda_h g$, and the repair can be chosen at the zero frame, independent
+of $g$ (\leanid{AFT.StagedBranches.dec_shift}); causality follows from that
+of the truncations. This gives \leanid{AFT.StagedBranches.branchRuns}, and
+with the stage bounds of SI Theorem~10 for each truncation
+\[
+  d_{\mathrm{TV}} \le N\cdot \frac{|\iota|}{4ecr}
+    \Bigl(\frac{p}{p_0}\Bigr)^{\lceil d/t\rceil/2}
+\]
+(\leanid{AFT.StagedBranches.tvDist_le_zhou}).
+
+\paragraph{Circuits with mid-circuit measurements.} A schedule
+(\leanid{AFT.MidSchedule}, \texttt{FT/AFTMidCircuit.lean}) gives every block
+$b$ a preparation time $\mathrm{birth}(b)$ and a transversal measurement
+time $\mathrm{death}(b)\le T$; layers act on blocks alive across them.
+The record of stage $\tau$ holds the syndrome rounds $n\le\tau$ and the
+measurements of the blocks with $\mathrm{death}(b)\le\tau$; its detectors
+are those computable from it (\leanid{AFT.MidSchedule.recordModelAt}). The
+distance property $d\le|f|$ holds at every stage
+(\leanid{AFT.MidSchedule.dist_spread_at}): the output coefficients are
+carried back through the layers (\leanid{AFT.vecMul_telescope}), the
+detector increments vanish at active detectors and outside lifetimes, the
+carried coefficients vanish at the preparation of frame blocks
+(\leanid{AFT.MidSchedule.coefAt_birth_eq_zero}, SI Lemma
+\emph{trivial\_action}, Case~2) and at the measurement of blocks not yet
+measured. The degree bound $(r+a)\max(c,a+1)$ holds at every stage
+(\leanid{AFT.MidSchedule.degree_le_at}). The record model of stage $\tau$
+is the truncation of the full one by a diagonal matrix
+(\leanid{AFT.MidSchedule.faultFunAt_eq_keep}) and depends only on the
+layers up to time $\tau$ (\leanid{AFT.MidSchedule.recordModelAt_congr}).
+For a program whose layer at time $n$ is any function of the outcomes
+measured before $n$ (\leanid{AFT.MidSchedule.MidProgram}), stage $j$ is the
+record at the measurement time of outcome $j-1$, so it is determined by the
+outcomes before $j-1$, and the staged models form an
+\leanid{AFT.StagedBranches} (\texttt{FT/AFTMidStages.lean}). The result,
+with no hypothesis on branch runs, is
+\leanid{AFT.MidSchedule.MidProgram.tvDist_le}, and on surface-code blocks
+with CNOT, fold-$H$ and fold-$S$ layers
+\[
+  d_{\mathrm{TV}} \le N\cdot\frac{|\text{faults}|}{72e}
+  \Bigl(\frac{p}{p_0}\Bigr)^{(m+1)/2},\qquad p_0 = \mathrm{zhouThreshold}(3,6),
+  \quad p\le 3.8\cdot 10^{-8}
+\]
+(\leanid{AFT.SurfaceMidProgram.tvDist_le}, \texttt{FT/AFTMidSurface.lean});
+stage $k$ contributes $\varepsilon_k = |\text{faults}|/(72e)\,(p/p_0)^{(m+1)/2}$.
+
+\textbf{Scope restriction (frame model).} The law of each branch is the
+sector record model of \texttt{FT/AFTMidCircuit.lean}: reference record
+$0$, frame variables the errors at the preparation of frame blocks, one
+sector of Pauli errors in the fold coordinates, single-qubit faults
+between layers, readout flips and ideal syndrome extraction. Its
+identification with the Born law of the stabilizer simulation of the
+concatenated circuit (as \leanid{AFT.FOp.exists_probR_eq_frameLaw} does for
+non-adaptive circuits), the frame count $n-r_Z$ per block, gate faults
+inside syndrome extraction and magic-state inputs are not formalized. The
+fault index set counts every (time, block) location, including those
+outside the lifetime of a block, which flip nothing.
 
 \section{Elimination}
-Extend the joint-frame circuit so that a subset of blocks is measured
-transversally at an intermediate layer while the rest continue, with
-per-stage record models of the single physical circuit; derive the
-deterministic detectors and the distance property for such circuits.
-For each branch, build the branch run of
-\leanid{AFT.Adaptive.BranchRuns} from these record models and the
-consistency step: the stage partial decodings differ from the ideal
-outputs below $j$ by a frame image that does not depend on the frame
-variables (\leanid{AFT.RecordModel.IsTruncation.agreeBelow_decodedOut}),
-so the repair of \leanid{AFT.commit_spec} can be chosen independently of
-them. Then \leanid{AFT.Adaptive.BranchRuns.tvDist_le} gives SI Theorem~10
-with feed-forward, with the stage bounds of SI Theorem~10 for every
-branch.
+Identify the sector record model of a branch with the Born law of its
+stabilizer circuit with mid-circuit measurements (as
+\texttt{FT/AFTJointDet.lean} and \texttt{FT/AFTCNOTBorn.lean} do for circuits
+measured at the end), so that \leanid{AFT.Adaptive.BranchRuns.noisyLaw}
+becomes the Born law of the adaptive program; add magic-state inputs as
+further frame variables.
 
 \begin{thebibliography}{1}
 \bibitem{Z25}

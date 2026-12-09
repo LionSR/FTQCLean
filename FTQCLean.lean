@@ -2,6 +2,7 @@
 import FTQCLean.Binary.BipartiteMatching
 import FTQCLean.Binary.BlossomAlgorithm
 import FTQCLean.Binary.BlossomDuality
+import FTQCLean.Binary.BlossomRunLength
 import FTQCLean.Binary.BlossomStructure
 import FTQCLean.Binary.BlossomTermination
 import FTQCLean.Binary.EdmondsMatching
@@ -57,6 +58,7 @@ import FTQCLean.Clifford.Generation
 import FTQCLean.Clifford.Hierarchy
 import FTQCLean.Clifford.HierarchyCount
 import FTQCLean.Clifford.HierarchyLevels
+import FTQCLean.Clifford.HierarchyNotGroup
 import FTQCLean.Clifford.LogicalEncoder
 import FTQCLean.Clifford.Matrix.Encoder
 import FTQCLean.Clifford.Matrix.Gates
@@ -266,6 +268,8 @@ import FTQCLean.FT.AFTLabelled
 import FTQCLean.FT.AFTLabelledGates
 import FTQCLean.FT.AFTMeasFlip
 import FTQCLean.FT.AFTMidCircuit
+import FTQCLean.FT.AFTMidStages
+import FTQCLean.FT.AFTMidSurface
 import FTQCLean.FT.AFTSegments
 import FTQCLean.FT.AFTSkeleton
 import FTQCLean.FT.AFTStabRecord
@@ -444,6 +448,7 @@ import FTQCLean.FT.Counting.CyclePeierls
 import FTQCLean.FT.Counting.DKLPCodeMoves
 import FTQCLean.FT.Counting.DKLPGadgets
 import FTQCLean.FT.Counting.DKLPGadgetsAncilla
+import FTQCLean.FT.Counting.DKLPHashingRate
 import FTQCLean.FT.Counting.DKLPToffoliAncilla
 import FTQCLean.FT.Counting.FractionalPeierls
 import FTQCLean.FT.Counting.HookPairCount
@@ -481,6 +486,7 @@ import FTQCLean.FT.Counting.ToricCircuitPathThreshold
 import FTQCLean.FT.Counting.ToricCircuitThreshold
 import FTQCLean.FT.Counting.ToricCircuitWeightedThreshold
 import FTQCLean.FT.Counting.ToricCircuitWitness
+import FTQCLean.FT.Counting.ToricConnectiveNumbers
 import FTQCLean.FT.Counting.ToricDetectorCircuitWitness
 import FTQCLean.FT.Counting.ToricDetectorCycles
 import FTQCLean.FT.Counting.ToricHookRegion

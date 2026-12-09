@@ -113,10 +113,10 @@ theorem faultFunAt_eq_keep (τ : ℕ) (f : S.Mech → F2) (μ : S.Meas) :
   rcases μ with p | p
   · have := p.1.isLt
     simp only [faultFunAt, Sum.elim_inl, KeepAt]
-    split_ifs <;> first | rfl | (exfalso; omega)
+    split_ifs <;> first | rfl | omega
   · have := S.death_le p.1
     simp only [faultFunAt, Sum.elim_inr, KeepAt]
-    split_ifs <;> first | rfl | (exfalso; omega)
+    split_ifs <;> rfl
 
 variable {S lay}
 
@@ -124,7 +124,8 @@ variable {S lay}
 theorem record_recordModelAt (hL : S.IsLive lay) (τ : ℕ) (g : S.Frame → F2) (e : S.Mech → F2) :
     (S.recordModelAt lay hL τ).record g e = S.faultFunAt lay τ (S.frameEmbed g + e) := by
   simp only [RecordModel.record, recordModelAt, zero_add, LinearMap.toMatrix'_mulVec,
-    LinearMap.comp_apply, map_add]
+    LinearMap.comp_apply]
+  rw [← map_add]
   rfl
 
 variable (S) in
@@ -233,8 +234,8 @@ def stagedBranches : StagedBranches S.Meas S.Frame S.Det S.Mech N where
   π j := S.truncMat (P.horizon j)
   trunc h j hj :=
     { record := fun g e => by
-        change S.truncMat _ *ᵥ (S.recordModelAt _ _ S.T).record g e =
-          (S.recordModelAt _ _ _).record g e
+        change S.truncMat _ *ᵥ (S.recordModelAt _ (P.live h) S.T).record g e =
+          (S.recordModelAt _ (P.live h) _).record g e
         rw [record_recordModelAt, record_recordModelAt]
         funext μ
         rw [truncMat_mulVec, faultFunAt_eq_keep _ _ (P.horizon j)]
@@ -257,8 +258,12 @@ def stagedBranches : StagedBranches S.Meas S.Frame S.Det S.Mech N where
       · omega
       · have := i.isLt
         omega
-    simp only
     rw [S.recordModelAt_congr (P.live h) (P.live h') hlay]
+
+/-- The adjacency of the decoding graph of a stage of a branch is decidable. -/
+instance (j : ℕ) (h : Fin N → F2) :
+    DecidableRel (P.stagedBranches.Ms j h).problem.adjGraph.Adj :=
+  DistProblem.instDecidableRelAdjGraph _
 
 variable {P}
 

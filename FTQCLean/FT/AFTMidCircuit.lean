@@ -50,10 +50,9 @@ The **layers** `lay : Fin T → Matrix β β F2` act on the error vectors betwee
   logical fault configuration of the decoding problem of stage `τ` has weight at least `d`.
 * `AFT.MidSchedule.degree_le_at`: the adjacency degree of every stage is at most
   `(r + a) · max c (a + 1)`.
-* `AFT.MidSchedule.isTruncation_at`: the stage-`τ` model, with outputs listed by `sel`, is the
-  truncation of the full model at stage `j` when the first `j` listed outputs are measured by `τ`.
-* `AFT.MidSchedule.stageModel_eq_of_lay`: the stage-`τ` model depends only on the layers
-  `n ≤ τ`.
+
+The truncation of the full record at a stage, the dependence of the stage-`τ` model on the
+layers up to `τ` only, and the adaptive programs are in `FT/AFTMidStages.lean`.
 
 **Scope restriction (frame model, noise model):** the record model is the frame (sector) model:
 the fault-free reference record is `0` and the frame variables flip the records linearly, as for

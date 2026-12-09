@@ -51,10 +51,10 @@ point `y = ideal y g` (`AFT.Adaptive.realize`).
 * `AFT.Adaptive.BranchRuns.decRun_const`: without feed-forward the run is the single circuit.
 
 **Scope restriction (branch runs given):** the branch runs are hypotheses of this file. They are
-derived from a single circuit only for non-adaptive circuits (`FT/AFTStabStages.lean`); deriving
-the branch runs and the shared frame from the stabilizer simulation of a circuit in which some
-blocks are measured transversally at an intermediate layer while others continue is not done. See
-`docs/paper-gaps/zhou_aft_adaptivity.tex`.
+constructed from staged record models in `FT/AFTBranchStages.lean`, and for circuits in which
+some blocks are measured transversally at an intermediate layer while others continue, in the
+sector record model, in `FT/AFTMidStages.lean`; deriving them from the stabilizer simulation of
+such a circuit is not done. See `docs/paper-gaps/zhou_aft_adaptivity.tex`.
 -/
 
 open Finset
