@@ -518,10 +518,23 @@ core and changes nothing in it.
   `Gadgets.prob_effFaults_nonempty_le` (`≤ |C₀| p a^(2^n − 1)`, local stochastic faults, no
   independence); the output error `Gadgets.Unenc.outErr` (`Frag.outFrame` at the output qubits)
   and the `residual` relative to a tracking rule; soundness `IsUnencodingSound` is a hypothesis of
-  `unencode_output_of_sound`. Open: soundness (a decoding gadget beginning with error correction, a
-  tracking rule, the frame theorem for circuits with encoded inputs, the logical half;
-  `docs/paper-gaps/gottesman_unencoding.tex`), and an instance (the Steane modules are not up to
-  date; the `[[15, 7, 3]]` tower is a register tower).
+  `unencode_output_of_sound`.
+- `UnencodeSoundEnd.lean`: the blocks at the end of an encoded circuit,
+  `Gadgets.exists_decodes_effAfter_end`: for a qubit no measurement acts on and whose locations
+  are good, the effective frame of its block decodes within `t` errors to a logical frame whose
+  coordinates are the final error of `C` from the `Z`-type input error `vIn` of the frame
+  covariance (`count_le_final` counts the last exRec, which has no trailing EC on the qubit).
+- `UnencodeSound.lean`: the certificate of a decoding gadget, `Gadgets.Unenc.IsDecoding`
+  (fault-free correctness of the corrected output on frames within `t` of a logical frame,
+  additive rules), and one step of unencoding with a frame-aware rule
+  (`IsDecoding.unencode_step`). `IsUnencodingSound` (zero residual) is too strong: a good
+  preparation may leave `Z̄` on `|0̄⟩`, which reaches the output qubit; the corrected form
+  `IsUnencodingSoundZ` asks for the final error of `C₀` from a `Z`-type input error
+  (`isUnencodingSound_of_soundZ` recovers the zero form when those do not reach the outputs).
+  Open: that soundness (level-one assembly through the locality of `glue`/`par`, the induction
+  over levels), an instance of the certificate, the composition with `ancillaQuality`
+  (`docs/paper-gaps/gottesman_unencoding.tex`), and an instance of the tower (the Steane modules
+  are not up to date; the `[[15, 7, 3]]` tower is a register tower).
 
 ## Circuit types: one semantics, canonical middle layers
 
