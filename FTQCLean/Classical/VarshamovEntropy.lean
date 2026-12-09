@@ -20,9 +20,11 @@ there is a linear code of dimension `k` and distance at least `d`.
 * `LinearCode.exists_finrank_eq_minDist_ge_of_binEntropy`: the binary case of equation (3.8),
   with the binary entropy.
 
-The restriction `d / n ≤ 1 - 1 / q` (`d ≤ n / 2` for binary codes) is the range where the
-entropy bounds the volume of the Hamming ball; the asymptotic statement of the notes concerns
-relative distances below `1 / 2`, where it holds.
+**Local fix (range of the relative distance):** the notes apply (3.8) to every relative
+distance in `(0, 1)`; the statements here assume `d / n ≤ 1 - 1 / q` (`d ≤ n / 2` for binary
+codes), the range where the entropy bounds the volume of the Hamming ball, which is the estimate
+(3.6) the argument uses. Above `1 / 2` the binary claim fails by the Plotkin bound. Recorded in
+`docs/paper-gaps/trivedi_gv_entropy_form.tex`.
 -/
 
 open Real

@@ -1,0 +1,45 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The entropy form of the Gilbert--Varshamov bound}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Recap notes, Section~3, equation~(3.8): writing $r = k/n$ and
+$\epsilon = d/n$, the Gilbert--Varshamov bound gives linear codes with
+$r \ge 1 - H(\epsilon) + o(1)$, and the next paragraph applies it to every
+relative distance $\epsilon \in (0,1)$. For $\epsilon > 1/2$ this fails: then
+$1 - H(\epsilon) > 0$, while by the Plotkin bound a binary code of relative
+distance above $1/2$ has a bounded number of codewords, so its rate tends to
+$0$. The estimate (3.6) of the volume of a Hamming ball, which the argument
+uses, holds only for $\epsilon \le 1/2$, and the construction of good LDPC
+codes that follows needs only small $\epsilon$.
+
+\section{The statement formalized}
+For a finite field with $q$ elements, $d q + n \le n q$ and
+$k \log q + n H_q(d/n) \le n \log q$, there is a linear code of length $n$,
+dimension $k$ and distance at least $d$; for $q = 2$ the conditions read
+$2d \le n$ and $k/n \le 1 - H(d/n)/\log 2$, with $H$ the binary entropy in
+nats. The statement is finite and has no error term.
+
+The deviation is a local fix: the range $\epsilon \le 1/2$ is the one where
+the estimate (3.6) used by the argument of the notes holds, and the statement
+in that range is what the argument proves. The declarations concerned are
+\leanid{LinearCode.exists_finrank_eq_minDist_ge_of_entropy},
+\leanid{LinearCode.exists_finrank_eq_minDist_ge_of_binEntropy}.
+
+\begin{thebibliography}{1}
+\bibitem{T7038}
+R. Trivedi.
+\emph{NAT7038: High rate codes}.
+Course notes, Winter 2026 (local copy: \texttt{References/Trivedi/NAT7038}).
+\end{thebibliography}
+\end{document}

@@ -5,6 +5,8 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.MagicPolytope
 import QICLean.Analysis.TraceNorm.TraceDistance
+import QICLean.Analysis.Support.MarginalSupport
+import QICLean.Analysis.Optimization.SemidefiniteProgram
 /-!
 # Two examples of the trace distance
 
@@ -13,15 +15,13 @@ examples after Theorem 1.13:
 
 * example (b): states with orthogonal supports are at trace distance one, the largest possible
   value (`Matrix.traceDistance_eq_one_of_mul_eq_zero`, with the bound
-  `Matrix.traceDistance_le_one` of QICLean). Orthogonality of the supports of two positive
-  semidefinite matrices is `ρ σ = 0`;
+  `Matrix.traceDistance_le_one` of QICLean), and conversely states at trace distance one have
+  orthogonal supports (`Matrix.mul_eq_zero_of_traceDistance_eq_one`). Orthogonality of the
+  supports of two positive semidefinite matrices is `ρ σ = 0`;
 * example (c): the trace distance of two one-qubit operators is half the Euclidean distance of
   their Bloch vectors (`MagicPolytope.traceDistance_bloch`). The formula holds for all real
   vectors, so the constraint `‖r‖, ‖s‖ ≤ 1` of the notes, which makes the operators states, is
   not needed.
-
-The converse in example (b), that trace distance one forces orthogonal supports, is not proved
-here.
 -/
 
 open scoped Matrix ComplexOrder MatrixOrder
@@ -48,6 +48,57 @@ theorem traceDistance_eq_one_of_mul_eq_zero {ρ σ : Matrix n n ℂ} (hρ : ρ.P
     rw [CFC.abs, hsq, CFC.sqrt_mul_self _ h0]
   rw [traceDistance, habs, trace_add, hρ1, hσ1]
   norm_num
+
+/-- **States at trace distance one have orthogonal supports** (Trivedi, NAT3045 (2026),
+Preliminaries, §1.2, example (b) after Theorem 1.13, the converse). If `δ(ρ, σ) = 1`, the
+projection `P` onto the positive part of `ρ - σ` has `tr (P ρ) = 1` and `tr (P σ) = 0`, so
+`ρ = ρ P` and `P σ = 0`. -/
+theorem mul_eq_zero_of_traceDistance_eq_one {ρ σ : Matrix n n ℂ} (hρ : ρ.PosSemidef)
+    (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1) (hσ1 : σ.trace = 1)
+    (h : traceDistance ρ σ = 1) : ρ * σ = 0 := by
+  have hX := hρ.isHermitian.sub hσ.isHermitian
+  set P := hX.posPartSupportProj with hPdef
+  have hPpsd : P.PosSemidef := hX.posPartSupportProj_posSemidef
+  have hPherm : P.IsHermitian := hPpsd.isHermitian
+  have hpos := (re_trace_posPart_eq_traceDistance hρ.isHermitian hσ.isHermitian
+    (hρ1.trans hσ1.symm)).1
+  have hP : P * (ρ - σ) = (ρ - σ)⁺ := hX.posPartSupportProj_mul_self
+  have h1 : ((P * ρ).trace).re ≤ ρ.trace.re :=
+    hρ.re_trace_mul_le_of_le_one hX.posPartSupportProj_le_one
+  rw [hρ1, Complex.one_re] at h1
+  have h2 : 0 ≤ ((P * σ).trace).re := hPpsd.re_trace_mul_nonneg hσ
+  have hdiff : ((P * ρ).trace).re - ((P * σ).trace).re = 1 := by
+    rw [← h, ← hpos, ← hP, Matrix.mul_sub, trace_sub, Complex.sub_re]
+  have him : ∀ {A B : Matrix n n ℂ}, A.IsHermitian → B.IsHermitian →
+      ((A * B).trace).im = 0 := by
+    intro A B hA hB
+    have hs : star ((A * B).trace) = (A * B).trace := by
+      rw [← trace_conjTranspose, conjTranspose_mul, hA.eq, hB.eq, trace_mul_comm]
+    exact Complex.conj_eq_iff_im.mp (by simpa [Complex.star_def] using hs)
+  have hPσ : P * σ = 0 := by
+    refine PosSemidef.mul_eq_zero_of_trace_mul_eq_zero hPpsd hσ (Complex.ext ?_ ?_)
+    · rw [Complex.zero_re]
+      linarith
+    · exact him hPherm hσ.isHermitian
+  have hQ : (1 - P).IsHermitian := isHermitian_one.sub hPherm
+  have hQ2 : (1 - P) * (1 - P) = 1 - P := by
+    rw [sub_mul, mul_sub, mul_sub, Matrix.one_mul, Matrix.mul_one, Matrix.one_mul,
+      hX.posPartSupportProj_mul_posPartSupportProj]
+    abel
+  have hQρ : (1 - P) * ρ = 0 := by
+    refine hρ.proj_mul_eq_zero_of_trace_eq_zero hQ hQ2 ?_
+    rw [sub_mul, Matrix.one_mul, trace_sub, hρ1]
+    refine Complex.ext ?_ ?_
+    · rw [Complex.sub_re, Complex.one_re, Complex.zero_re]
+      linarith
+    · rw [Complex.sub_im, Complex.one_im, him hPherm hρ.isHermitian, Complex.zero_im, sub_zero]
+  have hρP : ρ = P * ρ := by
+    rw [sub_mul, Matrix.one_mul, sub_eq_zero] at hQρ
+    exact hQρ
+  have hρP' : ρ = ρ * P := by
+    have hc := congrArg conjTranspose hρP
+    rwa [conjTranspose_mul, hρ.isHermitian.eq, hPherm.eq] at hc
+  rw [hρP', Matrix.mul_assoc, hPσ, Matrix.mul_zero]
 
 end Matrix
 
