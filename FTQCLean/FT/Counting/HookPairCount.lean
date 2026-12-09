@@ -6,6 +6,8 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Noise.LocalStochastic
 import FTQCLean.ForMathlib.Probability.UnionBound
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
 
 /-!
 # The binomial count of hook positions on a fixed chain
@@ -205,8 +207,8 @@ theorem sum_cover_le (eff : M → Finset S) (heff : ∀ μ, (eff μ).card ≤ 2)
             _ ≤ ∏ μ ∈ J ∪ univ.image τ, r μ := noise.sum_superset_le _
             _ = (∏ μ ∈ J, r μ) * ∏ u, r (τ u) := by
                 rw [prod_union hdisj, prod_image fun x _ y _ h => good.1 h]
-        · have hz : ∀ F, (if G F J τ then W F else 0) = 0 := fun F => by
-            rw [if_neg fun hG => good ⟨hG.1, hG.2.1⟩]
+        · have hz : ∀ F, (if G F J τ then W F else 0) = 0 := fun F =>
+            ite_eq_right fun hG => absurd ⟨hG.1, hG.2.1⟩ good
           simp only [hz, sum_const_zero]
           exact mul_nonneg (prod_nonneg fun μ _ => hr μ) (prod_nonneg fun u _ => hr _)
     _ = ∑ J ∈ disjointPairs eff A,
