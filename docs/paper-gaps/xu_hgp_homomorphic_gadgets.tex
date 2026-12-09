@@ -101,31 +101,55 @@ with no further hypothesis
 may be any family of $Z$-checks containing every check that meets
 $\operatorname{supp}\overline X_A$.
 
-\section{Steane readout: one measured parity at a time}
+\section{Steane readout: transversal measurements and parities}
 The readout of \cite[Fig.~homomorphic\_measurement(c)]{X24} measures every
 ancilla qubit in the $Z$ basis and computes the parities of the outcomes on
-the supports of the ancilla logicals $\bar Z'_{t,b}$. The formalization
-states it for one measured ancilla operator $Z^{z}$ at a time: if $Z^{z}$
-on the ancilla block stabilizes the state, measuring $Z^{z}$ after the
-homomorphic CNOT $\gamma$ gives the same post-measurement classes as
+the supports of the ancilla logicals $\bar Z'_{t,b}$. For one measured
+ancilla operator $Z^{z}$ that stabilizes the state, measuring $Z^{z}$ after
+the homomorphic CNOT $\gamma$ gives the same post-measurement classes as
 measuring $Z^{\gamma z}$ on the data before it and then applying the CNOT
 (\leanid{StabCode.hat_measure_mapAut_homCNOT_ofZ_inr},
-\leanid{HorizontalHyperedges.hat_measure_ancillaZ}). The equivalence of the
-transversal single-qubit measurements with the measurement of the parities
-they determine is not formalized. This is a scope restriction.
+\leanid{HorizontalHyperedges.hat_measure_ancillaZ}).
+
+The transversal measurement is now formalized at the level of classes.
+Measuring a list of pairwise commuting Paulis with classes spanning $W$ on
+a stabilizer with classes $V$ gives $W + (V\cap W^\perp)$, which depends only
+on $W$ (\leanid{StabCode.foldl_measureHat_eq},
+\leanid{StabCode.foldl_measureHat_eq_of_span_eq}): measuring every ancilla
+qubit in the $Z$ basis is measuring all parities of the outcomes, jointly.
+After the CNOT and the transversal measurement, $Z^{\gamma z}$ on the data
+is a class of the state for every $z$ whose ancilla operator $Z^z$ was a
+class before the CNOT, for all such $z$ at once
+(\leanid{StabCode.mem_foldl_measureHat_targetZ}). The model is at the level
+of classes: outcomes and Pauli frames are not tracked. This is a scope
+restriction.
 
 \section{Grid Pauli product measurements: the mask step}
 Algorithm \emph{HGP grid PPMs} of \cite[\S IV.A]{X24} first prepares the
-ancilla with the vertical $X$-PPMs of the mask code (step 4), so that its
-state is stabilized by $\sum_{b\in F_s}\bar Z'_{t,b}$, and then measures
-this operator through the homomorphic CNOT (step 5). The formalization
-proves step 5 with the stabilizing property as a hypothesis
-(\leanid{HorizontalHyperedges.hat_measure_gridAncillaZ}); step 4 and the
-fault tolerance of the gadget are not formalized. The grid operator is
-proved to be the product $\prod_{(a,b)\in E_t\times F_s}\bar Z_{a,b}$
+ancilla in $|\bar 0\rangle$, then measures with the mask code the vertical
+$X$-PPMs (step 4), so that its state is stabilized by
+$\sum_{b\in F_s}\bar Z'_{t,b}$, and then measures this operator through the
+homomorphic CNOT (step 5). The step-5 statement
+\leanid{HorizontalHyperedges.hat_measure_gridAncillaZ} keeps the stabilizing
+property as a hypothesis. It is now discharged at the level of classes: step
+4 measures $\bar X'_{t,b}\bar X'_{t,b'}$ for $b, b'$ in a common row
+hyperedge and $\bar X'_{t,b}$ for $b$ in no row hyperedge; for pairwise
+disjoint row hyperedges these are orthogonal to every
+$\sum_{b\in F_s}\bar Z'_{t,b}$, so this class survives
+(\leanid{HorizontalHyperedges.form_isMaskX_gridAncillaZ},
+\leanid{HorizontalHyperedges.gridAncillaZ_mem_foldl_mask}). Combined with
+the joint readout, after steps 1, 4 and 5 every grid product
+$\prod_{(a,b)\in E_t\times F_s}\bar Z_{a,b}$ is a class of the final state
+(\leanid{HorizontalHyperedges.gridZ_mem_readout}). The grid operator is the
+product over the grid
 (\leanid{HorizontalHyperedges.ppmMap_mulVec_gridAncillaZ},
-\leanid{HorizontalHyperedges.canonicalX_dotProduct_gridZ}). This is a scope
-restriction.
+\leanid{HorizontalHyperedges.canonicalX_dotProduct_gridZ}).
+
+Scope restriction (mask-code realization): step 4 is modelled as the direct
+measurement of the listed logical $X$ classes of the ancilla. Their
+realization with the mask code and vertical homomorphic gadgets, its fault
+tolerance and the outcome bookkeeping are not formalized; the row
+hyperedges are assumed pairwise disjoint, as in the source.
 
 \section{Homomorphic measurement: the bound $d_Z\le d$}
 In the proof of Prop.~\emph{fd} of \cite{S26}, the bound $d_Z\le d$ is
@@ -142,39 +166,101 @@ Prop.~\emph{chain}: the CNOT pattern maps data $X$-stabilizers to ancilla
 vectors that pass the ancilla checks and do not flip the readout. This is a
 local fix.
 
+For the horizontal and grid gadgets of \cite{X24} the hypothesis
+Prop.~\emph{chain} is proved: the homomorphic CNOT maps the data
+$X$-stabilizers of $\mathrm{hgp}(A,B)$ into the ancilla $X$-stabilizers of
+$\mathrm{hgp}(A',B)$ (\leanid{HorizontalHyperedges.ppmMap_transpose_mulVec_mem}).
+Hence the $X$-type fault distance of reading out $\bar Z'_{t,b}$ or
+$\sum_{b\in F_s}\bar Z'_{t,b}$ is $\min(d,d_X)$
+(\leanid{HorizontalHyperedges.xFaultDist_ancillaZ_eq_min},
+\leanid{HorizontalHyperedges.xFaultDist_gridAncillaZ_eq_min}). Scope
+restriction: one read-out logical and $X$ faults only; a lower bound on
+$d_X$ in terms of the code distances and the $Z$-type count for these
+gadgets are not formalized.
+
+\section{Merged patch: logical count and dressed distance}
+\cite[SI \S IV, Def.~Merged Patch]{X23} uses without statement that the
+merge removes one logical qubit. For the ancilla patch of
+\leanid{HGPSurgery.mergedCode} with $\ker H_{\bar A} = \ker H_{\bar B} =
+\{0,\mathbf 1\}$, $\ker H_{\bar B}^{T} = 0$ and $\bar X_A$ not an
+$X$-stabilizer, the merged patch encodes exactly $k_A$ qubits
+(\leanid{HGPSurgery.numLogical_mergedCode}), by rank--nullity for
+$H_{\bar A}$ and $H_{\bar A}^{T}$
+(\leanid{HGPSurgery.finrank_ofGenerator_mergedHX},
+\leanid{HGPSurgery.finrank_ofGenerator_mergedHZ}).
+
+\cite[SI \S IV, Thm.~Subsystem Code Distance]{X23} bounds the dressed
+distance of the surgery subsystem code by $\min(d_A, d_B)$ with a parity
+argument on the rows of the ancilla. The formalization states it for two
+CSS codes joined along a logical
+(\leanid{HGPSurgery.dressedDistGE_surgery},
+\leanid{HGPSurgery.min_le_dressedDistance_surgery}): the $X$ part needs
+only $d\le d_X(A)$, through the row-parity map
+$v\mapsto v_A + e_*(\rho(v_C))$
+(\leanid{HGPSurgery.xPart_dressedDistGE}); the $Z$ part needs
+$d\le d_Z(A)$ and $d\le d_Z(C)$. The hypergraph-product instance
+(\leanid{HGPSurgery.dressedDistGE_hgpSurgery},
+\leanid{HGPSurgery.min_le_dressedDistance_hgpSurgery}) gives
+$\min(d_A, m_B)$ with the $X$-gauge code equal to the row space of the
+merged $X$-checks and the $Z$-gauge code equal to
+$S_S\cup S_M\cup\{\bar Z_A\}$ (\leanid{HGPSurgery.gaugeZ_hgp_eq}). The
+gauge group is taken in CSS form, with every single-qubit $Z$ on the
+interface, which the merged and split $Z$-checks generate as in the
+source's description of $\mathcal G_Z$. No hypothesis beyond the source's
+construction is added.
+
+\section{Repeated noisy syndrome rounds}
+\leanid{FTQC.MultiRound.residual} models repeated rounds: a data error is
+added to the residual, the syndrome is read with a syndrome error, and the
+decoder's correction is applied. If one round contracts
+(\leanid{FTQC.MultiRound.IsRoundContracting}) with a monotone bound $f$
+and $f(W+p, q)\le W$, the residual weight stays at most $W$ in every round
+(\leanid{FTQC.MultiRound.residual_le}). Two instances are proved: for a
+$(t,f)$-sound check matrix with metachecks exact below $d_{SS}$ the
+single-shot decoder of \cite[App.~D]{X24} keeps the residual reduced
+weight at most $f(2q)$ in every round, for syndrome errors of weight at
+most $q$ with $2q<\min(t,d_{SS})$
+(\leanid{FTQC.MultiRound.checkReducedWeight_residual_le_of_isSound}); and
+with perfect syndromes an $(s,c)$-local greedy decoder keeps the residual
+in the stabilizer group when every new error has weight at most $s$
+(\leanid{FTQC.MultiRound.reducedWeight_residual_eq_zero_of_isLocalGreedyDecoder}).
+
+Scope restriction (adversarial noise): the source statements
+\cite[SI \S II]{X23} are thresholds for local stochastic noise; the model is
+adversarial, with every data and syndrome error bounded in weight. The
+one-round contraction of small-set-flip decoders of expander codes under
+syndrome noise is not formalized; it enters as the hypothesis
+\leanid{FTQC.MultiRound.IsRoundContracting} or through soundness.
+
 \section{Not formalized}
 \begin{itemize}
-\item The logical count of the merged patch and its dressed distance
-$\ge\min(d_A, d_B)$ \cite[SI \S IV]{X23}. The proof needs a parity argument
-on the $X$-rows of the merged checks, which is not formalized.
 \item Parallel teleportation \cite[\S III]{X24}: the source describes an
 architecture and states no theorem beyond the PPM logical action, which is
 formalized.
 \item The single-shot threshold of Quintavalle et al., Thm~2, cited in
 \cite[SI \S II]{X23}. It is a probabilistic threshold over many rounds of
 local stochastic noise, proved by a percolation argument on the
-syndrome-and-data error clusters. The library has the deterministic part
-(confinement from a greedy decoder,
-\leanid{FTQC.Greedy.isLinearConfined_of_isLocalGreedyDecoder}) and a
-cluster-counting bound, but no model of repeated noisy syndrome rounds with
-residual errors carried between them. An adversarial form (a fixed
-bound on the residual weight after one round) would need the confinement
-constant to dominate the syndrome noise in every round, which is exactly
-the percolation input. It is therefore not formalized.
+syndrome-and-data error clusters. Only the adversarial multi-round model
+above is formalized; confinement alone does not make one adversarial round
+contract unless the confinement constant exceeds one, which is why the
+source uses the stochastic argument.
+\item The mask-code realization of step 4 of the GPPM algorithm, and the
+$Z$-type fault distance of the PPM gadgets.
 \end{itemize}
 
 \section{Elimination}
 None needed for the statements above. The lower bound $m_B$ on the
-$Z$-distance of the ancilla patch is now proved by the source's
-disjoint-representatives argument, so its distance is
-$\min(m_A, m_B)$; the merged patch is formalized with commuting
-stabilizers and $\bar X_A \bar X_C$ in its stabilizer group. The
-completeness of the ancilla logical basis of \cite[\S III]{X24} is proved
-(\leanid{HorizontalHyperedges.isInfoSet_rootSet},
-\leanid{HorizontalHyperedges.card_ancillaLogical_eq_numLogical}). The two
-scope restrictions above are removed by formalizing transversal
-single-qubit measurement as the measurement of the parities it determines,
-and the mask-code step of the GPPM algorithm.
+$Z$-distance of the ancilla patch is proved by the source's
+disjoint-representatives argument, so its distance is $\min(m_A, m_B)$; the
+merged patch is formalized with commuting stabilizers and $\bar X_A \bar
+X_C$ in its stabilizer group, its logical count and its dressed distance.
+The completeness of the ancilla logical basis of \cite[\S III]{X24} is
+proved (\leanid{HorizontalHyperedges.isInfoSet_rootSet},
+\leanid{HorizontalHyperedges.card_ancillaLogical_eq_numLogical}). The
+remaining scope restrictions are removed by formalizing the mask code with
+its vertical gadgets, the outcome bookkeeping of the transversal readout,
+and the one-round contraction of small-set-flip decoders under syndrome
+noise together with a stochastic noise model.
 
 \begin{thebibliography}{3}
 \bibitem{X23}
