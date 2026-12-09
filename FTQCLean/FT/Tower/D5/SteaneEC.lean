@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FTErrorCorrection
 import FTQCLean.FT.Tower.CSS.CertificateW
+import FTQCLean.FT.Tower.D5.Code
 
 /-!
 # Steane error correction from the preparation gadgets of a CSS code
@@ -21,6 +22,9 @@ the two preparation fragments. This file joins the two:
   the preparation gadgets of `CSS.gadgets D` is fault tolerant for `t` errors whenever those
   gadgets have PPP and PCP for `t` errors; `CSS.ChecksT.steaneEC_isFTEC` and
   `CSS.ChecksTW.steaneEC_isFTEC` read these from a certificate.
+* `D5.steaneEC_isFTEC`: for the `[[17, 1, 5]]` color code, Steane error correction with the
+  coset-leader decoder `D5.synDec` is fault tolerant for `2` errors, given ancilla preparations
+  with PPP and PCP for `2` errors.
 * `PauliFrame.ECGadget.IsFTEC.of_simulation`: an error-correction gadget each of whose branches
   is simulated by a branch of a fault-tolerant gadget with at most as many faults, and the same
   output, is fault tolerant.
@@ -139,5 +143,25 @@ theorem ChecksTW.steaneEC_isFTEC (X : ChecksTW D C t) {HX : Matrix ρX D.B F2}
   steaneEC_prepGadgets_isFTEC hHX hHZ X.dist hδX hδZ X.prep
 
 end CSS
+
+namespace D5
+
+open ColorCode2D
+
+/-- **Steane error correction for the `[[17, 1, 5]]` color code** (Gottesman, Theorem 12.5, at
+`t = 2`): with the coset-leader decoder `D5.synDec` of the face matrix for both syndromes, and
+ancilla preparations of `|0̄⟩` and `|+̄⟩` with PPP and PCP for `2` errors, the Steane
+error-correction gadget is fault tolerant for `2` errors. -/
+theorem steaneEC_isFTEC {Φ0 Φp : Type*} {A0 : PrepGadget (Fin 17) Φ0}
+    {Ap : PrepGadget (Fin 17) Φp} (h0P : A0.IsPPP tri17.toCSSCode.toStabCode.hat 2)
+    (h0C : A0.IsPCP (zeroHat tri17.toCSSCode) 2)
+    (hpP : Ap.IsPPP tri17.toCSSCode.toStabCode.hat 2)
+    (hpC : Ap.IsPCP (plusHat tri17.toCSSCode) 2) :
+    (steaneEC tri17.toCSSCode H H synDec synDec A0 Ap).IsFTEC
+      tri17.toCSSCode.toStabCode.hat 2 :=
+  PauliFrame.steaneEC_isFTEC ofCheck_H ofCheck_H distGE_five isWordDecoder_synDec
+    isWordDecoder_synDec h0P h0C hpP hpC
+
+end D5
 
 end FTQCLean.Tower

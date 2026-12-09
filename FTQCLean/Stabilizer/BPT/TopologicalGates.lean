@@ -123,9 +123,9 @@ def Intertwines (A : Matrix H H ℂ) (a : Matrix (κ → F2) (κ → F2) ℂ)
     (J J' : Matrix H (κ → F2) ℂ) : Prop :=
   A * J = J' * a ∧ Aᴴ * J' = J * aᴴ
 
+omit [DecidableEq H] in
 /-- Products of implementing operators implement products of logical operators
 (Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
-omit [DecidableEq H] in
 theorem Intertwines.mul {A B : Matrix H H ℂ} {a b : Matrix (κ → F2) (κ → F2) ℂ}
     {J J' J'' : Matrix H (κ → F2) ℂ} (hA : Intertwines A a J' J'') (hB : Intertwines B b J J') :
     Intertwines (A * B) (a * b) J J'' := by
@@ -134,18 +134,18 @@ theorem Intertwines.mul {A B : Matrix H H ℂ} {a b : Matrix (κ → F2) (κ →
   · rw [conjTranspose_mul, conjTranspose_mul, Matrix.mul_assoc, hA.2, ← Matrix.mul_assoc,
       hB.2, Matrix.mul_assoc]
 
+omit [DecidableEq H] in
 /-- Adjoints of implementing operators implement adjoints of logical operators
 (Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
-omit [DecidableEq H] in
 theorem Intertwines.conjTranspose {A : Matrix H H ℂ} {a : Matrix (κ → F2) (κ → F2) ℂ}
     {J J' : Matrix H (κ → F2) ℂ} (hA : Intertwines A a J J') : Intertwines Aᴴ aᴴ J' J := by
   refine ⟨hA.2, ?_⟩
   rw [conjTranspose_conjTranspose, conjTranspose_conjTranspose]
   exact hA.1
 
+omit [DecidableEq H] in
 /-- The compression `J† A J` of an operator implementing `a` on a code is `a`: the identity
 `J₂† K J₂ = K̄` of Bravyi–König, arXiv:1206.1609, proof of Theorem 1. -/
-omit [DecidableEq H] in
 theorem Intertwines.compress {A : Matrix H H ℂ} {a : Matrix (κ → F2) (κ → F2) ℂ}
     {J : Matrix H (κ → F2) ℂ} (hJ : Jᴴ * J = 1) (hA : Intertwines A a J J) : Jᴴ * A * J = a := by
   rw [Matrix.mul_assoc, hA.1, ← Matrix.mul_assoc, hJ, Matrix.one_mul]
@@ -230,9 +230,9 @@ def physNested (rep : ℕ → Pauli κ → Matrix H H ℂ) : ℕ → Matrix H H 
   | _, N, [] => N
   | j, N, q :: qs => physNested rep (j + 1) (N * rep j q * Nᴴ * (rep j q)ᴴ) qs
 
+omit [DecidableEq H] in
 /-- The physical nested commutator with Pauli representatives implements the logical nested
 commutator (Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
-omit [DecidableEq H] in
 theorem intertwines_physNested {J : Matrix H (κ → F2) ℂ} (rep : ℕ → Pauli κ → Matrix H H ℂ)
     (qs : List (Pauli κ)) (j : ℕ) (N : Matrix H H ℂ) (L : Matrix.unitaryGroup (κ → F2) ℂ)
     (hN : Intertwines N L J J)
@@ -334,7 +334,8 @@ theorem IsSpreadBy.mono {W : Matrix (V → F2) (V → F2) ℂ} {f g : Finset V �
 theorem isSpreadBy_toMatrix (P : Pauli V) : IsSpreadBy (toMatrix P) fun S => S :=
   fun _ _ hO => isSupportedOn_toMatrix_conj P hO
 
-/-- Conjugation by the adjoint of a Pauli matrix preserves supports (Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
+/-- Conjugation by the adjoint of a Pauli matrix preserves supports (Bravyi–König,
+arXiv:1206.1609, proof of Theorem 1). -/
 theorem isSpreadBy_conjTranspose_toMatrix (P : Pauli V) :
     IsSpreadBy (toMatrix P)ᴴ fun S => S := by
   rw [conjTranspose_toMatrix]; exact isSpreadBy_toMatrix _
@@ -779,7 +780,8 @@ theorem circuitOp_append (c c' : List (List (Finset V × Matrix (V → F2) (V �
     circuitOp (c ++ c') = circuitOp c * circuitOp c' := by
   simp [circuitOp]
 
-/-- A circuit of layers of unitary gates is unitary (Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
+/-- A circuit of layers of unitary gates is unitary (Bravyi–König, arXiv:1206.1609, proof of
+Theorem 1). -/
 theorem circuitOp_mem_unitaryGroup {r : ℕ}
     {c : List (List (Finset V × Matrix (V → F2) (V → F2) ℂ))} (hc : ∀ l ∈ c, IsLayer G r l) :
     circuitOp c ∈ unitaryGroup (V → F2) ℂ := by
