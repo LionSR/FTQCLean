@@ -435,7 +435,7 @@ family up to a constant `A > 0`: `|H|³ ≍ |G|` (for `G = PGL(2, q)` and `H` it
 subgroup, `|G| = q(q² − 1)`, `|H| = q`, so `A = 2` works for `q ≥ 2`) and `|H|² ≍ |M|` (the
 classical codes of length `N^{2/3}` of the source), and the classical code has
 `l ≥ ρ |M|`, `d_c ≥ δ |M|`. Then, with `N`, `K` the numbers of physical and logical qubits of
-the balanced code and `D₀ = min(⌈γ |H|⌉ d_c, ⌈min(α/2, αβ/4) |J| |G|⌉ ≤ D` its distance bound,
+the balanced code and `D₀ = min(⌈γ |H|⌉ d_c, ⌈min(α/2, αβ/4) |J| |G|⌉) ≤ D` its distance bound,
 
 * `((|J| − r)ρ)⁵ N⁴ ≤ ((|J| + 2r)A²)⁴ (A²K)⁵`,
 * `(|J| + r)⁴ K⁵ ≤ ((|J| + r)A²)⁵ (A²N)⁴`,

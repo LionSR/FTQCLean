@@ -59,6 +59,8 @@ circuit; the transversal measurement of a block is performed at the end of the c
 being idle and noiseless after its measurement time, and an idle block is prepared at the start;
 single-qubit faults between layers, pivot readout errors and ideal syndrome extraction. See
 `docs/paper-gaps/zhou_aft_adaptivity.tex` and `docs/paper-gaps/zhou_aft_frame_model.tex`.
+The adaptive program of `AFT.MidSchedule.MidProgram` is not covered here: its branches are
+still laws of the frame record model (`AFT.SurfaceMidProgram.tvDist_le`).
 -/
 
 open Finset Matrix
@@ -404,7 +406,7 @@ theorem outLinAt_physFlip (τ : ℕ) (f : C.Mech → F2) :
     lt.schedule.outLinAt τ (C.rho (C.physFlip (lt.schedule.mask f))) =
       lt.schedule.outLinAt τ (lt.schedule.faultFunAt C.lay τ f) := by
   funext o
-  show (if lt.schedule.measBlk o.1 = true ∧ lt.schedule.death o.1 ≤ τ then
+  change (if lt.schedule.measBlk o.1 = true ∧ lt.schedule.death o.1 ≤ τ then
       ∑ q, lt.schedule.logical o.2 q * C.rho (C.physFlip (lt.schedule.mask f)) (.inr (o.1, q))
       else 0) = (if lt.schedule.measBlk o.1 = true ∧ lt.schedule.death o.1 ≤ τ then
       ∑ q, lt.schedule.logical o.2 q * lt.schedule.faultFunAt C.lay τ f (.inr (o.1, q)) else 0)
@@ -477,9 +479,9 @@ theorem xErr_frameEmbed (g : C.sector.Frame → F2) (n : ℕ) (c : Fin B × Bool
     rw [hsum, hd0, add_zero, add_assoc, lt.dataErr_frameEmbed]
     congr 1
     rcases lt_trichotomy (n + 1) (lt.schedule.birth c) with hb | hb | hb
-    · rw [ite_eq_left (by simp only [hB, hD] at *; omega), ite_eq_right (by simp only [hB, hD] at *; omega), ite_eq_left hb, zero_add]
-    · rw [ite_eq_left (by simp only [hB, hD] at *; omega), ite_eq_left hb, ite_eq_right (by simp only [hB, hD] at *; omega), add_zero]
-    · rw [ite_eq_right (by simp only [hB, hD] at *; omega), ite_eq_right (by simp only [hB, hD] at *; omega), ite_eq_right (by simp only [hB, hD] at *; omega), add_zero]
+    · rw [ite_eq_left (by omega), ite_eq_right (by omega), ite_eq_left hb, zero_add]
+    · rw [ite_eq_left (by omega), ite_eq_left hb, ite_eq_right (by omega), add_zero]
+    · rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), add_zero]
 
 /-- The transversal measurement of a measured block in the physical flips of a frame
 configuration of `C`: the errors of the frame configuration of the schedule right after the last
@@ -508,7 +510,7 @@ theorem outLinAt_frame (τ : ℕ) (g : C.sector.Frame → F2) :
     lt.schedule.outLinAt τ (C.rho (C.physFlip (C.sector.frameEmbed g))) =
       lt.schedule.outLinAt τ (lt.schedule.faultFunAt C.lay τ (lt.schedule.frameEmbed g)) := by
   funext o
-  show (if lt.schedule.measBlk o.1 = true ∧ lt.schedule.death o.1 ≤ τ then
+  change (if lt.schedule.measBlk o.1 = true ∧ lt.schedule.death o.1 ≤ τ then
       ∑ q, lt.schedule.logical o.2 q * C.rho (C.physFlip (C.sector.frameEmbed g)) (.inr (o.1, q))
       else 0) = (if lt.schedule.measBlk o.1 = true ∧ lt.schedule.death o.1 ≤ τ then
       ∑ q, lt.schedule.logical o.2 q *
@@ -563,7 +565,7 @@ theorem outLinAt_of_le {τ : ℕ} (z : lt.schedule.Meas → F2) {o : (Fin B × B
     (h : lt.schedule.death o.1 ≤ τ) :
     lt.schedule.outLinAt τ z o = lt.schedule.outLinAt C.T z o := by
   have hT : lt.schedule.death o.1 ≤ C.T := lt.death_le o.1.1
-  show (if lt.schedule.measBlk o.1 = true ∧ lt.schedule.death o.1 ≤ τ then
+  change (if lt.schedule.measBlk o.1 = true ∧ lt.schedule.death o.1 ≤ τ then
       ∑ q, lt.schedule.logical o.2 q * z (.inr (o.1, q)) else 0) =
     (if lt.schedule.measBlk o.1 = true ∧ lt.schedule.death o.1 ≤ C.T then
       ∑ q, lt.schedule.logical o.2 q * z (.inr (o.1, q)) else 0)
@@ -741,7 +743,10 @@ theorem tvDist_commit_born_le (hmono : Monotone fun i => lt.schedule.death (sel 
       · refine le_trans ?_ (show (r + a) * max c (a + 1) ≤ 48 * max c (a + 1) * (r + a) by
           nlinarith [Nat.zero_le ((r + a) * max c (a + 1))])
         rw [show r + a = r + 1 + a - 1 by omega]
-        convert h
+        convert h using 2
+        ext x
+        rw [SimpleGraph.mem_neighborFinset, SimpleGraph.mem_neighborFinset]
+        rfl
       · rw [lt.stage_H_eq]
         exact MidSchedule.hammingNorm_row_le_at lt.isLive _ ha hrow hlr k
       · rw [lt.stage_H_eq]
@@ -753,5 +758,76 @@ theorem tvDist_commit_born_le (hmono : Monotone fun i => lt.schedule.death (sel 
 end Lifetimes
 
 end JointCircuit
+
+namespace FoldCode
+
+variable {B : ℕ}
+
+/-- **Lifetimes of a surface-code circuit** (Zhou et al., arXiv:2406.17653v2, SI Definition
+*decoding strategy*, surface-code realization): preparation and measurement times of the blocks
+such that every layer acts on blocks alive across it. -/
+def surfaceLifetimes (m : ℕ) (ls : List (JLayer B)) (pb xb : Fin B → Bool)
+    (birth death : Fin B → ℕ) (hbd : ∀ b, birth b ≤ death b) (hdT : ∀ b, death b ≤ ls.length)
+    (hlive : ∀ (n : Fin ls.length), ∀ b ∈ (ls.get n).blocks, birth b ≤ n ∧ (n : ℕ) < death b) :
+    ((surfaceFoldCode m).circuit ls pb xb).Lifetimes where
+  birth := birth
+  death := death
+  birth_le_death := hbd
+  death_le := hdT
+  live n v w hvw := by
+    obtain ⟨h1, h2⟩ := (ls.get n).mem_blocks_of_lay_ne hvw
+    exact ⟨hlive n _ h1, hlive n _ h2⟩
+
+open scoped Classical in
+/-- **Zhou et al., arXiv:2406.17653v2, SI Theorems 10 and 11 with the staged decoder, for the
+Born-rule law of a surface-code circuit with mid-circuit logical measurements and fresh blocks**
+(`d = m + 1`, checks of row weight `4` and column weight `2`, layers of row and column weight
+`2`): for a sequence of transversal `CNOT`, fold `H` and fold `S` layers with lifetimes of the
+blocks, logical outcomes `sel` in the order of their measurement times, reliable parities `W`,
+minimum-weight decoders of the Born-rule stage problems and local stochastic noise of rate
+`0 ≤ p ≤ 3.8 · 10⁻⁸`, the Born-rule law of the committed readout of the physical circuit
+(`none` for an abort) is within `(N + 1) · |faults| / (72 e) · (p/p₀)^{(m+1)/2}`,
+`p₀ = zhouThreshold 3 6`, of the Born-rule law of its ideal readout. No layer or stage
+hypothesis remains.
+
+**Scope restriction (non-adaptive circuits, deferred idle measurement, noise model):** as for
+`AFT.JointCircuit.Lifetimes.tvDist_commit_born_le`. See
+`docs/paper-gaps/zhou_aft_adaptivity.tex` and `docs/paper-gaps/zhou_aft_frame_model.tex`. -/
+theorem surface_mid_tvDist_commit_born_le (m : ℕ) (ls : List (JLayer B)) (pb xb : Fin B → Bool)
+    (lt : ((surfaceFoldCode m).circuit ls pb xb).Lifetimes)
+    (L : FOp.StabLaw (LOp.circ lt.ops) (LOp.zeroStab (Fin B × SurfaceQubit m))) {N r₀ : ℕ}
+    (sel : Fin N → (Fin B × Bool) × Unit)
+    (hmono : Monotone fun i => lt.schedule.death (sel i).1) (W : Fin r₀ → Fin N → F2)
+    (hW : ∀ i, W i ᵥ* (lt.model L (surface_detOK m ls pb xb) sel).frameLogical = 0)
+    (dec : ∀ j, Decoder (lt.stage L (surface_detOK m ls pb xb) sel
+      ((lt.program sel hmono).horizon j)).problem)
+    (hdec : ∀ j ≤ N, (dec j).IsMinWeight)
+    {w : Finset ((surfaceFoldCode m).circuit ls pb xb).Mech → ℝ} {p : ℝ}
+    (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p ≤ 38 / 10 ^ 9) :
+    tvDist
+        (FOp.bornPushLaw (LOp.circ lt.ops) (LOp.zeroStab (Fin B × SurfaceQubit m)) w
+          F2.indicator fun v =>
+            committedReadout (lt.model L (surface_detOK m ls pb xb) sel).frameLogical W
+              fun j => (lt.stage L (surface_detOK m ls pb xb) sel
+                ((lt.program sel hmono).horizon j)).decodedOut (dec j).decode (lt.recMat *ᵥ v))
+        (FOp.bornPushLaw (LOp.circ lt.ops) (LOp.zeroStab (Fin B × SurfaceQubit m)) w
+          (fun _ => 0) fun v => idealReadout W ((lt.outMat sel ls.length * lt.recMat) *ᵥ v)) ≤
+      (N + 1) * ((Fintype.card ((surfaceFoldCode m).circuit ls pb xb).Mech : ℝ) /
+          (72 * Real.exp 1) * (p / zhouThreshold 3 6) ^ (((m + 1 : ℕ) : ℝ) / 2)) := by
+  have hp' : p < (121 / 144 : ℝ) * zhouThreshold (max 2 (2 + 1)) (4 + 2) :=
+    hp.trans_lt lt_zhouThreshold_three_six
+  have h := lt.tvDist_commit_born_le L (surface_detOK m ls pb xb) hmono W hW
+    (d := m + 1) (r := 4) (c := 2) (a := 2) (Nat.succ_pos m) (by norm_num)
+    (rowWeightLe_surfaceCodeHZ m) (colWeightLe_surfaceCodeHZ m) circuit_rowWeightLe
+    circuit_colWeightLe
+    (fun x hx _ hl => surfaceCode_xDistance_of_zLog_dotProduct_ne_zero m hx hl)
+    (linearIndependent_unit (surfaceCodeZLog_ne_zero m)) dec hdec hw hp0 hp'
+  have hc : (4 * Real.exp 1 * ((max 2 (2 + 1) : ℕ) : ℝ) * ((4 + 2 : ℕ) : ℝ)) =
+      72 * Real.exp 1 := by
+    norm_num; ring
+  rw [hc] at h
+  exact h
+
+end FoldCode
 
 end AFT

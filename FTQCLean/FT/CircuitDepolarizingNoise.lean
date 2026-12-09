@@ -69,11 +69,11 @@ theorem sum_depolarizing_ne_zero {m : ℕ} (hm : 0 < m) (p : ℝ) :
     rw [filter_ne', card_erase_of_mem (mem_univ _), card_univ]
     simp
   have h4 : (1 : ℝ) < 4 ^ m := one_lt_pow₀ (by norm_num) hm.ne'
-  rw [sum_congr rfl fun P hP => by
+  rw [sum_congr rfl (g := fun _ => p / (4 ^ m - 1)) fun P hP => by
     simp [depolarizing, (mem_filter.mp hP).2], sum_const, hcard, nsmul_eq_mul]
   have h1 : 1 ≤ 4 ^ m := Nat.one_le_pow _ _ (by norm_num)
   push_cast [h1]
-  field_simp [(sub_pos.mpr h4).ne']
+  exact mul_div_cancel₀ p (sub_pos.mpr h4).ne'
 
 /-- `depolarizing m p` is a probability distribution for `m ≥ 1`. -/
 theorem sum_depolarizing {m : ℕ} (hm : 0 < m) (p : ℝ) :
@@ -96,7 +96,8 @@ theorem sum_measFlip_ne_false (p : ℝ) :
     ∑ b ∈ univ.filter (· ≠ false), measFlip p b = p := by
   have : univ.filter (fun b : Bool => b ≠ false) = {true} := by
     ext b; cases b <;> simp
-  simp [this, measFlip]
+  rw [this, sum_singleton]
+  rfl
 
 theorem measFlip_false (p : ℝ) : measFlip p false = 1 - p := rfl
 
@@ -124,15 +125,19 @@ theorem sum_productWeight_faultSet_eq (q : ∀ l, X l → ℝ) (o : ∀ l, X l) 
   let t : ∀ l, Finset (X l) := fun l => if l ∈ Φ then univ.filter (· ≠ o l) else {o l}
   have hset : (univ.filter fun c : (∀ l, X l) => faultSet o c = Φ) = Fintype.piFinset t := by
     ext c
-    simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset, faultSet, t]
+    rw [mem_filter, Fintype.mem_piFinset]
+    simp only [mem_univ, true_and, faultSet, t]
     constructor
-    · rintro rfl l
-      by_cases h : c l = o l <;> simp [h]
+    · intro h l
+      rw [← h]
+      by_cases hc : c l = o l <;> simp [hc]
     · intro h
       ext l
       have := h l
       by_cases hl : l ∈ Φ <;> simp_all
-  rw [hset, productWeight, ← Finset.prod_univ_sum, faultWeight,
+  rw [hset]
+  simp only [productWeight]
+  rw [← Finset.prod_univ_sum, faultWeight,
     ← prod_mul_prod_compl Φ]
   congr 1
   · exact prod_congr rfl fun l hl => by simp [t, hl, hne]

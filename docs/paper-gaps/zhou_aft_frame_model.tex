@@ -343,10 +343,16 @@ no branch-wise hypothesis
   (\leanid{AFT.StagedBranches.branchRuns},
   \leanid{AFT.MidSchedule.MidProgram.tvDist_le},
   \leanid{AFT.SurfaceMidProgram.tvDist_le}; see the note on adaptivity).
-  The joint-frame circuits whose record model is derived from the Born rule
-  still measure all blocks in the last round; the sector record model of a
-  circuit with mid-circuit measurements is not identified with the Born law
-  of its stabilizer simulation.
+  For non-adaptive circuits the stage problems of the Born-rule record model
+  of the stabilizer circuit are identified with those of the sector model
+  (detectors, fault flips, outputs and frame images), and the staged bound
+  holds for the Born-rule law
+  (\leanid{AFT.JointCircuit.Lifetimes.tvDist_commit_born_le},
+  \leanid{AFT.FoldCode.surface_mid_tvDist_commit_born_le},
+  \texttt{FTQCLean/FT/AFTMidBorn.lean}), with the transversal measurement of
+  a block performed at the end of the circuit, the block being noiseless and
+  idle after its measurement time. For adaptive programs the sector record
+  model of a branch is not identified with the Born law of the program.
 \item Magic-state inputs are not modelled.
 \end{enumerate}
 The declarations still carrying the restriction are

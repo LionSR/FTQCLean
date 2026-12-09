@@ -255,11 +255,47 @@ inside syndrome extraction and magic-state inputs are not formalized. The
 fault index set counts every (time, block) location, including those
 outside the lifetime of a block, which flip nothing.
 
+\paragraph{Born-rule form for non-adaptive circuits.} For one fixed
+circuit with mid-circuit measurements and fresh blocks the frame-model
+restriction is discharged (\texttt{FT/AFTMidBorn.lean}). A joint-frame
+circuit with lifetimes of its blocks
+(\leanid{AFT.JointCircuit.Lifetimes}) is written as the stabilizer circuit
+\leanid{AFT.JointCircuit.Lifetimes.ops}: the circuit measured at the end with
+the fault locations outside the lifetimes removed, so that a block is
+noiseless and idle before its preparation and after its measurement time.
+Its detectors at every stage are deterministic
+(\leanid{AFT.JointCircuit.Lifetimes.detLinAt_eq_zero}: the detector comparing
+the transversal measurement with the last round of a block is a sum of
+detectors of the circuit measured at the end); the detectors and outputs
+flipped by faults are those of the sector record model of the stage
+(\leanid{AFT.JointCircuit.Lifetimes.detLinAt_physFlip},
+\leanid{AFT.JointCircuit.Lifetimes.outLinAt_physFlip}); and its frame
+images are physical frame images
+(\leanid{AFT.JointCircuit.Lifetimes.outLinAt_frame}). Hence a logical fault
+configuration of the Born-rule stage problem is logical in the sector model
+(\leanid{AFT.JointCircuit.Lifetimes.stage_isLogical}), and SI Theorem~10 with
+the staged decoder holds for the Born-rule law of the circuit with no
+stage hypothesis, constant $(N+1)\,|\text{faults}|/(4ec'r')$
+(\leanid{AFT.JointCircuit.Lifetimes.tvDist_commit_born_le}); on surface-code
+blocks with CNOT, fold-$H$ and fold-$S$ layers the constant is
+$(N+1)\,|\text{faults}|/(72e)$ for $p\le 3.8\cdot 10^{-8}$
+(\leanid{AFT.FoldCode.surface_mid_tvDist_commit_born_le}). The record laws
+are not equal: the sector model has reference record $0$, while the
+physical record has a reference record and one frame variable per random
+measurement (two fold-$S$ layers act as logical $Z$ on a $|\bar +\rangle$
+block, whose $\bar X$ outcome is then $1$ with certainty). The
+identification is of detectors, fault flips, outputs and frame images.
+\textbf{Scope restriction (deferred idle measurement).} The transversal
+measurement of a block is performed at the end of the circuit, the block
+being noiseless and idle after its measurement time; this has the outcome
+law of a measurement at that time only because no fault and no gate acts
+on the block in between. Adaptive programs are not covered: their branches
+are still laws of the sector record model.
+
 \section{Elimination}
-Identify the sector record model of a branch with the Born law of its
-stabilizer circuit with mid-circuit measurements (as
-\texttt{FT/AFTJointDet.lean} and \texttt{FT/AFTCNOTBorn.lean} do for circuits
-measured at the end), so that \leanid{AFT.Adaptive.BranchRuns.noisyLaw}
+For one fixed circuit this is done (\texttt{FT/AFTMidBorn.lean}, above).
+Remaining: identify each branch of an adaptive program with the Born law
+of the concatenated circuit, by induction over the stages, so that \leanid{AFT.Adaptive.BranchRuns.noisyLaw}
 becomes the Born law of the adaptive program; add magic-state inputs as
 further frame variables.
 

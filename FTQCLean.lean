@@ -86,6 +86,7 @@ import FTQCLean.Codes.GroupAlgebraNorm
 import FTQCLean.Codes.HGPGridPPMFaultDistance
 import FTQCLean.Codes.HGPGridPPMFaultDistanceBounds
 import FTQCLean.Codes.HomomorphicMeasurementFaultDistance
+import FTQCLean.Codes.PhantomBalanced64
 import FTQCLean.Codes.PhantomCodes
 import FTQCLean.Codes.PhantomHammingBound
 import FTQCLean.Codes.PhantomHilbert
@@ -1221,6 +1222,7 @@ import FTQCLean.Stabilizer.SmallSetFlipHGPDual
 import FTQCLean.Stabilizer.SmallSetFlipLocal
 import FTQCLean.Stabilizer.SmallSetFlipNoisy
 import FTQCLean.Stabilizer.SmallSetFlipNoisyClusters
+import FTQCLean.Stabilizer.SmallSetFlipSingleShot
 import FTQCLean.Stabilizer.SmallSetFlipStochastic
 import FTQCLean.Stabilizer.Subsystem
 import FTQCLean.Stabilizer.Syndrome

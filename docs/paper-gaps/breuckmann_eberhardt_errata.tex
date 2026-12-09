@@ -441,9 +441,40 @@ $\Delta, \lambda, d, d', r$ alone, for $\lambda < \min(d, d')$. The condition on
 code is needed for the transpose and is not stated in the review.
 \paragraph{Scope restriction (BE-16, remaining).} The spectral bound is a hypothesis (the
 Ramanujan property $\lambda \le 2\sqrt{\Delta - 1}$ of the LPS graphs is quoted, not proved).
-The bound is linear in $|H|$; since $k \in \Theta(n/|H|)$, no choice of $|H|$ turns it into
-$\Omega(n^{3/5})$ together with $k \in \Theta(n^{4/5})$. Elimination: formalize the finer
-$\Omega(n^{3/5})$ count of arXiv:2012.09271, \S VI, and the LPS graphs.
+For the code itself the bound $d \ge \lceil\gamma|H|\rceil$ is sharp up to the constant
+($d \le |H|$) and $k \in \Theta(n/|H|)$, so $kd = O(n)$: the unbalanced code does not have
+$k \in \Theta(n^{4/5})$ and $d \in \Omega(n^{3/5})$ for any choice of $|H|$.
+\paragraph{Formalized (the exponents $4/5$ and $3/5$, independent quotient checks).} The
+primary source (arXiv:2012.09271v3, Theorem \texttt{thm:distho}, Corollaries
+\texttt{cor:distanceboundssybsystemcode} and \texttt{cor:explicitfamily}) reaches the exponents
+in three steps, all formalized in \texttt{FTQCLean/Stabilizer/BalancedProductParameters.lean}.
+(1) A $Z$-logical whose horizontal part (its sum over the $H$-orbits, a vector of the quotient
+Tanner code) is nonzero has weight at least $\min(\alpha/2, \alpha\beta/4)\,|J||G|$, linear in
+$|G|$ (Panteleev--Kalachev, case 1); this is proved as stated. (2) The source makes the classes
+with zero horizontal part gauge qubits of a subsystem code; they do not exist when the checks of
+the quotient Tanner code are independent, $\ker T(X/H)^{\mathsf T} = 0$, and then
+$d_Z \ge \lceil\min(\alpha/2,\alpha\beta/4)|J||G|\rceil$ for the stabilizer code itself.
+(3) The Evra--Kaufman--Z\'emor distance balancing of the balanced product complex with a
+classical code $\ker H_c$ of length $m$, dimension $l$ and distance $d_c$ ($H_c$ of full row
+rank) has $N = (|J|+r)|G|m + r|G|\,\mathrm{rows}(H_c)$,
+$(|J|-r)|G|l \le K|H| \le (|J|+r)|G|l$ and
+$D \ge \min(\lceil\gamma|H|\rceil d_c,\ \lceil\min(\alpha/2,\alpha\beta/4)|J||G|\rceil)$.
+With $|G| \asymp |H|^3$ (as for $\mathrm{PGL}(2,q)$ and its unipotent subgroup of order $q$),
+$m \asymp |H|^2$, $l \ge \rho m$ and $d_c \ge \delta m$, this gives, as explicit polynomial
+inequalities with constants, $K^5 \gtrsim N^4$, $K^5 \lesssim N^4$ and $D^5 \gtrsim N^3$, so
+$K \in \Theta(N^{4/5})$ and $D \in \Omega(N^{3/5})$. The review's claim is therefore correct
+for the distance-balanced code of the source, not for the balanced product code itself, which
+the review does not distinguish.
+\paragraph{Scope restriction (BE-16, remaining).} The spectral bound is a hypothesis (the
+Ramanujan property $\lambda \le 2\sqrt{\Delta - 1}$ of the LPS graphs is quoted, not proved), as
+are the existence of good classical codes of the required lengths and the relations
+$|G| \asymp |H|^3$, $m \asymp |H|^2$. The exponents are formalized only when the quotient
+Tanner code has independent checks; whether this holds for the LPS family is not settled here.
+The source's subsystem construction for the general case, and its statement (given without
+proof) that distance balancing respects the splitting into logical and gauge qubits, are not
+formalized. Elimination: formalize the subsystem code of arXiv:2012.09271, \S
+\texttt{sec:subsystemofourthing}, with distance balancing for subsystem codes, and the LPS
+graphs.
 \paragraph{Lean.} \leanid{BalancedProductCodes.liftA_tannerLift_quot},
 \leanid{BalancedProductCodes.beCode}, \leanid{BalancedProductCodes.beCode_eq_balancedProduct},
 \leanid{BalancedProductCodes.card_qubits_beCode},
@@ -465,7 +496,16 @@ $\Omega(n^{3/5})$ count of arXiv:2012.09271, \S VI, and the LPS graphs.
 \leanid{BalancedProductCodes.isExpanding_tannerMatrix_cayley_transpose},
 \leanid{BalancedProductCodes.le_distance_beCode_of_isSpectralBound},
 \leanid{BalancedProductCodes.le_distance_beCode_of_isSpectralBound'}
-(\texttt{FTQCLean/Stabilizer/BalancedProductExpansion.lean}).
+(\texttt{FTQCLean/Stabilizer/BalancedProductExpansion.lean});
+\leanid{BalancedProductCodes.le_hammingNorm_of_horizontal},
+\leanid{BalancedProductCodes.le_zDistance_beCode_of_ker},
+\leanid{BalancedProductCodes.beComplex}, \leanid{BalancedProductCodes.beBalanced},
+\leanid{BalancedProductCodes.numLogical_beBalanced},
+\leanid{BalancedProductCodes.le_xDistance_beBalanced},
+\leanid{BalancedProductCodes.le_zDistance_beBalanced},
+\leanid{BalancedProductCodes.parameters_beBalanced},
+\leanid{BalancedProductCodes.scaling_beBalanced}
+(\texttt{FTQCLean/Stabilizer/BalancedProductParameters.lean}).
 
 \section*{BE-18: Bravyi--Poulin--Terhal in $D$ dimensions (\S3.4, L452)}
 \paragraph{Printed.} $k d^{2/(D-1)} \le O(n)$ for stabilizer codes with local generators on a
@@ -572,13 +612,33 @@ residual after one round is equivalent modulo the stabilizers to a vector suppor
 sets $C$ with $|C| < d$ and $|C| \le (1 + M\Delta)|C \cap \Phi|$, each acted on by a check of
 $\Psi$; with probability at least $1 - n/(eD)\cdot(2eDq)^d/(1-2eDq)$ when $\Phi$ is local
 stochastic of rate $p \le q^{1+M\Delta}$. Instance: the $Z$-errors of quantum expander codes.
-\paragraph{Scope restriction (single-shot, remaining).} The local stochastic law of the residual
-(a percolation bound on the clusters touched by $\Psi$), which is what Gottesman's theorem
-consumes (L724), the iteration over rounds, and the running time are not formalized. A syndrome
-fault is charged to the qubits of its check, so the fault set $\Phi$ must be local stochastic
-after this charging. The threshold
-$(2eD)^{-(1+M\Delta)}$ and the exponent $\min(m_1,m_2)+1$ are those of the argument above, not
-FGL's constants.
+\paragraph{Formalized (single-shot: the law of the residual and many rounds).} Call a random
+set $X$ local stochastic of rate $p$ when $\Pr(A \subseteq X) \le p^{|A|}$ for every $A$. Two
+facts about such sets are proved: if $X$ and $Y$ have rates $a$ and $b$ (no independence
+assumed) then $X \cup Y$ has rate $\sqrt a + \sqrt b$; and if every location has a neighbourhood
+of at most $V$ sites, every site lies in at most $V$ neighbourhoods, and the faulty sites have
+rate $p \le s^V$ ($0 \le s \le 1$), then the set of locations whose neighbourhood meets a fault
+has rate $2^V s$. The cluster neighbourhood of a qubit (the qubits sharing with it a connected
+set of fewer than $d$ qubits) has at most $V = \lceil d^2 (eD)^d\rceil$ qubits. One round:
+except with the Peierls probability above, the residual lies (modulo stabilizers) in the union
+of the clusters touched by $\Psi$, and this region is local stochastic of rate $2^V s$ when the
+fault set has rate $p \le s^V$. Many rounds: run the decoder on the accumulated error of the
+previous round plus fresh data errors, with fresh syndrome errors (the residual of the library's
+multi-round recursion). If in round $r$ the data faults have rate $p_d$ and the qubits of the
+faulty checks rate $p_s \le s^V$, with no independence between rounds, and
+$\sqrt{\sqrt{2^V s} + \sqrt{p_d}} + \sqrt{p_s} \le q^{1+M\Delta}$ with $2eDq < 1$, then after $T$
+rounds, except with probability $T$ times the Peierls bound, the residual lies modulo
+stabilizers in the cluster neighbourhood of the syndrome faults of the last round, which is
+local stochastic of rate $2^V s$, independent of $T$. The rates do not compound because the
+residual of each round is confined near that round's syndrome faults alone; the faults of a
+round are the previous region, the fresh data faults and the fresh syndrome faults.
+\paragraph{Scope restriction (single-shot, remaining).} The constants are crude: the residual
+rate $2^V s$ with $V = \lceil d^2(eD)^d\rceil$ requires a syndrome fault rate of at most
+$2^{-V(V+1)}$ for a residual rate below $1/2$, far from FGL's constants, and the threshold
+$(2eD)^{-(1+M\Delta)}$ and the exponent $\min(m_1,m_2)+1$ are those of the argument above. A
+syndrome fault is charged to the qubits of its check, so the rates are hypotheses on these
+charged sets. The running time, and the use of the residual law in Gottesman's construction
+(L724), are not formalized.
 \paragraph{Lean.} \leanid{SmallSetFlip.decoder},
 \leanid{SmallSetFlip.add_decoder_mem_of_robust_of_colWeight},
 \leanid{SmallSetFlip.exists_card_uniqueNbr_ge}, \leanid{SmallSetFlip.exists_local_flip},
@@ -597,7 +657,14 @@ FGL's constants.
 \leanid{SmallSetFlip.exists_add_decoder_noisy_of_sparse},
 \leanid{SmallSetFlip.sum_decoder_noisy_fail_le},
 \leanid{CSSCode.exists_ssfDecoder_hgp_noisy_of_sparse}
-(\texttt{Stabilizer/SmallSetFlipNoisyClusters.lean}).
+(\texttt{Stabilizer/SmallSetFlipNoisyClusters.lean}); single-shot
+\leanid{SmallSetFlip.IsLocalStochasticSet}, \leanid{SmallSetFlip.IsLocalStochasticSet.union},
+\leanid{SmallSetFlip.sum_subset_nbhd_le}, \leanid{SmallSetFlip.clusterNbhd},
+\leanid{SmallSetFlip.card_clusterNbhd_le}, \leanid{SmallSetFlip.residual_isLocalStochastic},
+\leanid{SmallSetFlip.residual_isLocalStochastic_clusterNbhd},
+\leanid{SmallSetFlip.exists_residual_mem_of_sparse},
+\leanid{SmallSetFlip.residual_rounds_isLocalStochastic}
+(\texttt{Stabilizer/SmallSetFlipSingleShot.lean}).
 
 \begin{thebibliography}{9}
 \bibitem{BE21}
