@@ -244,6 +244,27 @@ and `steane_toleratesRate` is `steaneCertificate.toleratesRate` (no hypothesis),
 directory is about anything but the instance; a lemma
 that would apply to another code belongs to layer 2 or 3.
 
+## Registers of several logical qubits (U7, restricted)
+
+`FT/Tower/Register/` carries the tower to blocks of `K` logical qubits (Yamasaki–Koashi,
+arXiv:2207.08826v3, eq. `k_Q_l`). It adds to the core and changes nothing in it.
+
+- `Register/Circuit.lean`: a register circuit `RCirc κ Out` is a fragment with lanes `κ`; its
+  output is the product over lanes of the fragment law, with faults indexed by register locations
+  (`out`, `regModel`). The frame reduction `levelReduces_of_frame` is the lane form of the core
+  one; `ofCirc` embeds a one-lane circuit with the same model.
+- `Register/Compile.lean`: register gadgets `RGadgets μ` add a lane readout to `Gadgets`; their
+  compile map sends lanes `μ × κ` to `κ`. `IsLaneFT t` collects the three hypotheses (well-formed
+  compilation, simulation of the product law, lane-wise frame covariance), and
+  `IsLaneFT.levelReduces` gives the level reduction. For `μ = Unit` a certificate gives
+  `IsLaneFT` (`CertificateT.isLaneFT_toReg`).
+- `Register/Tower.lean`: interleaved lanes `Lanes μ`, the tower `regLevelCompile`, accuracy and
+  threshold for `t = 1`, polynomial exRec sizes, and the data qubits `dataEmb` with the Hamming
+  space bound.
+
+The scope is in `docs/paper-gaps/yamasaki_koashi_registers.tex`: product lane semantics, uniform
+lanes, and the lane hypotheses assumed for `K > 1`.
+
 ## Circuit types: one semantics, canonical middle layers
 
 The library has several circuit front ends (`CliffordCircuit` and the adaptive `StabCircuit`,

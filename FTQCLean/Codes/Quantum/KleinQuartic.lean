@@ -309,10 +309,9 @@ namespace KleinQuartic
 
 open CombinatorialMap
 
-/-- The edge involution of the Klein quartic: the dart `7 f + i` (face `f`,
-position `i`) is sent to the dart on the other side of its edge. -/
-def alpha : Fin 168 → Fin 168 :=
-  ![34, 73, 157, 134, 96, 130, 84, 125, 59, 150, 22, 75, 32, 63, 132, 94, 164, 113, 61, 123, 42,
+/-- The table of the edge involution of the Klein quartic, dart by dart. -/
+def alphaTable : List ℕ :=
+  [34, 73, 157, 134, 96, 130, 84, 125, 59, 150, 22, 75, 32, 63, 132, 94, 164, 113, 61, 123, 42,
     76, 10, 149, 127, 47, 144, 49, 90, 115, 162, 64, 12, 74, 0, 146, 45, 160, 99, 117, 88, 105,
     20, 122, 154, 36, 145, 25, 126, 27, 143, 166, 92, 82, 102, 70, 104, 80, 151, 8, 124, 18, 112,
     13, 31, 161, 141, 110, 137, 119, 55, 101, 158, 1, 33, 11, 21, 139, 108, 152, 57, 103, 53, 91,
@@ -320,6 +319,10 @@ def alpha : Fin 168 → Fin 168 :=
     41, 87, 153, 78, 138, 67, 140, 62, 17, 163, 29, 89, 39, 98, 69, 136, 155, 43, 19, 60, 7, 48,
     24, 148, 85, 5, 95, 14, 97, 3, 156, 120, 68, 109, 77, 111, 66, 167, 50, 26, 46, 35, 86, 128,
     23, 9, 58, 79, 107, 44, 121, 135, 2, 72, 100, 37, 65, 30, 114, 16, 93, 51, 142]
+
+/-- The edge involution of the Klein quartic: the dart `7 f + i` (face `f`,
+position `i`) is sent to the dart on the other side of its edge. -/
+def alpha (d : Fin 168) : Fin 168 := ⟨alphaTable.getD d 0 % 168, Nat.mod_lt _ (by norm_num)⟩
 
 /-- The face permutation: rotation inside blocks of `7`. -/
 def facePerm : Perm (Fin 168) where
@@ -340,9 +343,9 @@ heptagons, `84` edges, `56` vertices of degree `3`, genus `3`. -/
 def map : CombinatorialMap (Fin 168) :=
   ofFaceEdge facePerm edgePerm (by decide +kernel) (by decide +kernel)
 
-/-- The parent of each dart in a breadth-first spanning tree from dart `0`. -/
-def parent : Fin 168 → Fin 168 :=
-  ![0, 34, 73, 157, 134, 130, 84, 63, 125, 150, 22, 75, 75, 32, 132, 132, 164, 164, 113, 61, 42,
+/-- The table of parents in the spanning tree. -/
+def parentTable : List ℕ :=
+  [0, 34, 73, 157, 134, 130, 84, 63, 125, 150, 22, 75, 75, 32, 132, 132, 164, 164, 113, 61, 42,
     76, 76, 149, 149, 127, 47, 49, 0, 90, 115, 162, 12, 74, 0, 105, 146, 160, 99, 117, 117, 88,
     126, 122, 154, 154, 36, 25, 126, 70, 27, 166, 166, 82, 102, 70, 112, 104, 151, 8, 8, 18, 112,
     13, 31, 31, 161, 141, 137, 119, 21, 101, 158, 1, 1, 33, 11, 91, 108, 108, 152, 103, 103, 91,
@@ -351,15 +354,21 @@ def parent : Fin 168 → Fin 168 :=
     24, 148, 85, 85, 5, 95, 97, 3, 3, 156, 120, 68, 77, 35, 66, 66, 167, 50, 26, 35, 86, 86, 128,
     23, 9, 79, 107, 37, 121, 135, 2, 2, 72, 100, 65, 30, 30, 114, 16, 93, 142]
 
-/-- The depth of each dart in the spanning tree. -/
-def rank : Fin 168 → ℕ :=
-  ![0, 2, 4, 6, 8, 6, 3, 10, 12, 12, 9, 6, 6, 8, 10, 10, 9, 9, 11, 13, 13, 8, 8, 10, 10, 12, 14,
+/-- The parent of each dart in a breadth-first spanning tree from dart `0`. -/
+def parent (d : Fin 168) : Fin 168 := ⟨parentTable.getD d 0 % 168, Nat.mod_lt _ (by norm_num)⟩
+
+/-- The table of depths in the spanning tree. -/
+def rankTable : List ℕ :=
+  [0, 2, 4, 6, 8, 6, 3, 10, 12, 12, 9, 6, 6, 8, 10, 10, 9, 9, 11, 13, 13, 8, 8, 10, 10, 12, 14,
     11, 1, 3, 5, 7, 7, 4, 1, 11, 13, 10, 10, 7, 7, 9, 12, 13, 12, 12, 14, 13, 12, 10, 12, 13, 13,
     14, 11, 10, 11, 13, 14, 13, 13, 12, 11, 9, 8, 8, 10, 12, 12, 12, 9, 9, 6, 3, 3, 5, 7, 12, 12,
     12, 14, 13, 13, 12, 2, 4, 6, 8, 8, 5, 2, 11, 13, 11, 11, 8, 8, 9, 9, 9, 8, 8, 10, 12, 12, 10,
     9, 9, 11, 13, 13, 13, 10, 10, 7, 4, 4, 6, 8, 11, 10, 10, 12, 14, 14, 11, 11, 11, 8, 5, 5, 7,
     9, 10, 7, 7, 9, 11, 13, 13, 12, 11, 11, 13, 13, 15, 12, 7, 7, 9, 11, 13, 13, 10, 11, 11, 8,
     5, 5, 7, 9, 9, 6, 6, 8, 10, 12, 12]
+
+/-- The depth of each dart in the spanning tree. -/
+def rank (d : Fin 168) : ℕ := rankTable.getD d 0
 
 theorem map_connected : map.Connected :=
   connected_of_tree map 0 parent rank (by decide +kernel)
@@ -421,15 +430,18 @@ namespace BringSurface
 
 open CombinatorialMap
 
-/-- The edge involution of the `{5,4}` map on Bring's surface: the dart `5 f + i` (face `f`,
-position `i`) is sent to the dart on the other side of its edge. -/
-def alpha : Fin 120 → Fin 120 :=
-  ![5, 67, 51, 33, 29, 0, 97, 41, 38, 19, 15, 37, 81, 63, 24, 10, 92, 71, 68, 9, 25, 32, 111, 93,
+/-- The table of the edge involution of the `{5,4}` map on Bring's surface, dart by dart. -/
+def alphaTable : List ℕ :=
+  [5, 67, 51, 33, 29, 0, 97, 41, 38, 19, 15, 37, 81, 63, 24, 10, 92, 71, 68, 9, 25, 32, 111, 93,
     14, 20, 62, 101, 98, 4, 35, 77, 21, 3, 59, 30, 107, 11, 8, 49, 45, 7, 86, 73, 54, 40, 102,
     61, 78, 39, 55, 2, 116, 103, 44, 50, 72, 91, 108, 34, 65, 47, 26, 13, 89, 60, 117, 1, 18, 79,
     75, 17, 56, 43, 84, 70, 112, 31, 48, 69, 85, 12, 106, 113, 74, 80, 42, 96, 118, 64, 95, 57,
     16, 23, 119, 90, 87, 6, 28, 109, 105, 27, 46, 53, 114, 100, 82, 36, 58, 99, 115, 22, 76, 83,
     104, 110, 52, 66, 88, 94]
+
+/-- The edge involution of the `{5,4}` map on Bring's surface: the dart `5 f + i` (face `f`,
+position `i`) is sent to the dart on the other side of its edge. -/
+def alpha (d : Fin 120) : Fin 120 := ⟨alphaTable.getD d 0 % 120, Nat.mod_lt _ (by norm_num)⟩
 
 /-- The face permutation: rotation inside blocks of `5`. -/
 def facePerm : Perm (Fin 120) where
@@ -450,21 +462,27 @@ L345): `24` pentagons, `60` edges, `30` vertices of degree `4`, genus `4`. -/
 def map : CombinatorialMap (Fin 120) :=
   ofFaceEdge facePerm edgePerm (by decide +kernel) (by decide +kernel)
 
-/-- The parent of each dart in a breadth-first spanning tree from dart `0`. -/
-def parent : Fin 120 → Fin 120 :=
-  ![0, 5, 67, 51, 29, 0, 0, 97, 41, 19, 15, 15, 37, 63, 63, 9, 10, 71, 68, 68, 25, 25, 32, 111,
+/-- The table of parents in the spanning tree. -/
+def parentTable : List ℕ :=
+  [0, 5, 67, 51, 29, 0, 0, 97, 41, 19, 15, 15, 37, 63, 63, 9, 10, 71, 68, 68, 25, 25, 32, 111,
     14, 4, 20, 101, 98, 98, 35, 35, 21, 21, 3, 49, 107, 11, 8, 8, 45, 7, 7, 86, 73, 39, 102, 102,
     61, 39, 44, 2, 2, 116, 44, 34, 50, 91, 91, 34, 65, 65, 26, 26, 13, 79, 117, 1, 1, 18, 75, 75,
     17, 43, 43, 69, 70, 112, 31, 69, 74, 85, 106, 106, 74, 80, 42, 42, 96, 118, 95, 95, 57, 16,
     119, 109, 87, 6, 6, 28, 105, 105, 27, 53, 53, 99, 100, 82, 58, 99, 104, 22, 22, 83, 83, 94,
     52, 52, 88, 88]
 
-/-- The depth of each dart in the spanning tree. -/
-def rank : Fin 120 → ℕ :=
-  ![0, 2, 4, 6, 4, 1, 1, 3, 5, 5, 7, 7, 9, 9, 9, 6, 8, 8, 4, 4, 6, 6, 8, 10, 10, 5, 7, 7, 3, 3,
+/-- The parent of each dart in a breadth-first spanning tree from dart `0`. -/
+def parent (d : Fin 120) : Fin 120 := ⟨parentTable.getD d 0 % 120, Nat.mod_lt _ (by norm_num)⟩
+
+/-- The table of depths in the spanning tree. -/
+def rankTable : List ℕ :=
+  [0, 2, 4, 6, 4, 1, 1, 3, 5, 5, 7, 7, 9, 9, 9, 6, 8, 8, 4, 4, 6, 6, 8, 10, 10, 5, 7, 7, 3, 3,
     9, 9, 7, 7, 7, 8, 10, 8, 6, 6, 8, 4, 4, 6, 8, 7, 9, 9, 9, 7, 9, 5, 5, 7, 9, 8, 10, 8, 8, 8,
     8, 8, 8, 8, 10, 7, 7, 3, 3, 5, 7, 7, 9, 7, 7, 6, 8, 10, 10, 6, 8, 10, 8, 8, 8, 9, 5, 5, 7, 9,
     7, 7, 9, 9, 9, 6, 6, 2, 2, 4, 6, 6, 8, 8, 8, 5, 7, 9, 9, 5, 9, 9, 9, 9, 9, 10, 6, 6, 8, 8]
+
+/-- The depth of each dart in the spanning tree. -/
+def rank (d : Fin 120) : ℕ := rankTable.getD d 0
 
 theorem map_connected : map.Connected :=
   connected_of_tree map 0 parent rank (by decide +kernel)

@@ -1,0 +1,88 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Registers of several logical qubits in the concatenation tower}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{The printed construction}
+In~\cite{YK} the level-$l$ code is the quantum Hamming code
+$Q_{r_l}$, an $[[N_{r_l}, K_{r_l}, 3]]$ code with $N_r = 2^r - 1$ and
+$K_r = 2^r - 1 - 2r$, and $r_l = l + 2$. A level-$L$ register carries
+$K^{(L)} = \prod_{l \le L} K_{r_l}$ logical qubits, interleaved: the
+$K_{r_L}$ logical qubits of one level-$L$ block, each of whose $N_{r_L}$
+physical positions is a level-$(L-1)$ register (eq.~\texttt{k\_Q\_l}).
+Gates on the logical qubits of a register are transversal gates acting on
+all of them at once, or gate teleportation with prepared logical states,
+which addresses individual logical qubits and uses classical feed-forward.
+The threshold argument (eqs.~\texttt{bound}, \texttt{p\_th}, \texttt{p\_L})
+is the same as for one logical qubit per block, with $A(l)$ the number of
+malignant pairs of the level-$l$ extended rectangles.
+
+\section{The statement formalized}
+A register circuit has its locations acting on registers whose lanes
+$\kappa$ are a finite type; a level-$L$ register has the lanes
+$\mu_L \times \cdots \times \mu_1$, and its data qubits are the
+$\prod_{l \le L} N_l$ qubits of its blocks of blocks. Given, for every
+level $l \ge 1$, gadgets whose blocks carry the lanes $\mu_l$ and satisfy the
+lane form of the fault-tolerance hypotheses for $t = 1$, with
+$\binom{|\mathrm{exRec}_l|}{2} \le 2^{\alpha l}$, adversarial local stochastic
+Pauli noise of rate $p$ gives an output within
+$|C_0|\,(2^{2\alpha} p)^{2^L} / 2^{\alpha(L+2)}$ of the ideal one, with
+threshold $2^{-2\alpha}$. Exrecs of size $a\, 2^{b(l+2)}$ give
+$\alpha = 6(\log_2 a + b)$. For the Hamming sizes $N_{l+2}$, $K_{l+2}$, the
+data qubits per logical qubit are bounded uniformly in $L$ by the inverse of
+$\prod_{l \ge 1} K_{l+2}/N_{l+2} > 0$.
+
+\section{The restrictions}
+\begin{enumerate}
+\item \emph{Product lane semantics.} The output of a register circuit is the
+  product over lanes of the laws of one fragment, with the fault configuration
+  indexed by the register locations, so that faults may be correlated across
+  lanes. It is not proved equal to the output of the quantum circuit on
+  qubits $Q \times \kappa$.
+\item \emph{Uniform lanes.} Every location acts in the same way on all lanes
+  of its registers. Gates on one logical qubit of a block, and gate
+  teleportation, are not expressible: the gadget framework is non-adaptive.
+\item \emph{Lane hypotheses assumed.} For $\mu_l$ with more than one element the
+  three hypotheses (well-formed compilation, simulation of the product law,
+  and lane-wise frame covariance) are hypotheses of the theorem. There is no
+  certificate of a gadget set for codes with several logical qubits, and no
+  gadget set for $Q_r$ is constructed. For one logical qubit per block the
+  hypotheses follow from a certificate.
+\item \emph{Space.} Only data qubits are counted. Every rectangle uses fresh
+  ancillas, and the width of a circuit (the number of qubits in use at one
+  time) is not formalized.
+\item $t = 1$, as in~\cite{YK}; see the note
+  \texttt{yamasaki\_koashi\_general\_threshold.tex}.
+\end{enumerate}
+The declarations concerned are
+\leanid{RCirc},
+\leanid{RCirc.levelReduces_of_frame},
+\leanid{RGadgets.compile},
+\leanid{RGadgets.IsLaneFT},
+\leanid{RGadgets.IsLaneFT.levelReduces},
+\leanid{regLevelCompile},
+\leanid{totalVariationDistance_out_ideal_le_reg_of_le_two_rpow},
+\leanid{exists_level_reg_of_le_two_rpow},
+\leanid{card_data_le_mul_card_lanes_hamming}.
+
+\section{Elimination plan}
+Prove the product law equal to the quantum output on $Q \times \kappa$; give
+a $\kappa$-indexed logical-frame check and certificate, deriving the lane
+hypotheses from it; construct the transversal, error-correction, preparation
+and measurement gadgets of $Q_r$ with the certificate proved generically in
+$r$; add adaptive gadgets for addressing single logical qubits.
+
+\begin{thebibliography}{1}
+\bibitem{YK}
+H. Yamasaki, M. Koashi.
+\emph{Time-Efficient Constant-Space-Overhead Fault-Tolerant Quantum Computation}.
+arXiv:2207.08826v3 (2025).
+\end{thebibliography}
+\end{document}

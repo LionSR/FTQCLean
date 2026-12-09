@@ -391,6 +391,7 @@ import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.ConstantOverheadCircuit
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.CyclePeierls
+import FTQCLean.FT.Counting.DKLPCodeMoves
 import FTQCLean.FT.Counting.DKLPGadgets
 import FTQCLean.FT.Counting.DKLPGadgetsAncilla
 import FTQCLean.FT.Counting.OrderedFaultExpansion
@@ -774,6 +775,7 @@ import FTQCLean.FT.Tower.Steane.Gadgets
 import FTQCLean.FT.Tower.Steane.Meas
 import FTQCLean.FT.Tower.Steane.Prep
 import FTQCLean.FT.Tower.Steane.SigCheck
+import FTQCLean.FT.Tower.Steane.SweepCheck
 import FTQCLean.FT.Tower.Steane.Threshold
 import FTQCLean.FT.Tower.Steane.Tracked
 import FTQCLean.FT.Tower.Steane.WellFormed

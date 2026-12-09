@@ -18,8 +18,8 @@ and only if `N_g u = 0` (`exists_one_add_single_mul_eq_iff`).
 The proof is constructive. Writing every `x ∈ G` as `x = g^{-k} r` with `r` a chosen representative
 of the orbit `⟨g⟩ x` and `0 ≤ k < m` (`orbitIndex`), the coefficient of a solution at `x` is
 `∑_{j < k} u(g^{-j} r)`; the condition `N_g u = 0` is exactly what makes this consistent around
-each orbit. The source's statement that the solutions form a coset of `N_g F₂[G]` is not
-formalized here.
+each orbit. The solutions form a coset of `N_g F₂[G]` (`one_add_single_mul_eq_iff_exists`), since
+the kernel of multiplication by `1 + g` is `N_g F₂[G]` (`one_add_single_mul_eq_zero_iff`).
 -/
 
 open Finset
@@ -192,5 +192,100 @@ theorem exists_one_add_single_mul_eq_iff (g : G) (u : MonoidAlgebra F2 G) :
       rw [← hk', Finset.sum_range_succ, hx] at hsum
       simp only [f, heq hk', Finset.range_zero, Finset.sum_empty, add_zero]
       exact (eq_neg_of_add_eq_zero_left hsum).trans (CharTwo.neg_eq _)
+
+/-! ### The solutions form a coset of `N_g F₂[G]` -/
+
+section Coset
+
+variable (h : G)
+
+omit [Finite G] in
+theorem orbitRep_pow_mul (k : ℕ) (x : G) : orbitRep h (h ^ k * x) = orbitRep h x := by
+  induction k with
+  | zero => rw [pow_zero, one_mul]
+  | succ k ih => rw [pow_succ', mul_assoc, orbitRep_mul, ih]
+
+theorem orbitIndex_pow_mul (k : ℕ) (x : G) :
+    orbitIndex h (h ^ k * x) = (orbitIndex h x + k) % orderOf h := by
+  refine orbitIndex_eq h (Nat.mod_lt _ (orderOf_pos h)) ?_
+  rw [orbitRep_pow_mul, pow_mod_orderOf, add_comm, pow_add, mul_assoc, pow_orbitIndex_mul]
+
+/-- Exactly one point of each `⟨h⟩`-orbit has orbit index `0`: along `h^k x`, `k < m`, the index
+vanishes at a single `k`. -/
+theorem orbitIndex_pow_mul_eq_zero_iff (x : G) {k : ℕ} (hk : k < orderOf h) :
+    orbitIndex h (h ^ k * x) = 0 ↔
+      k = if orbitIndex h x = 0 then 0 else orderOf h - orbitIndex h x := by
+  have hi := orbitIndex_lt h x
+  rw [orbitIndex_pow_mul]
+  constructor
+  · intro h0
+    rcases Nat.lt_or_ge (orbitIndex h x + k) (orderOf h) with hlt | hge
+    · rw [Nat.mod_eq_of_lt hlt] at h0
+      split_ifs <;> omega
+    · rw [Nat.mod_eq_sub_mod hge, Nat.mod_eq_of_lt (by omega)] at h0
+      split_ifs <;> omega
+  · intro hk'
+    split_ifs at hk' with h0
+    · rw [h0, hk', add_zero, Nat.zero_mod]
+    · rw [hk', show orbitIndex h x + (orderOf h - orbitIndex h x) = orderOf h by omega,
+        Nat.mod_self]
+
+end Coset
+
+/-- **The kernel of multiplication by `1 + g`** (arXiv:2610.10731, proof of Lemma `lem:solve`):
+`(1 + g) y = 0` if and only if `y ∈ N_g F₂[G]`. -/
+theorem one_add_single_mul_eq_zero_iff (g : G) (y : MonoidAlgebra F2 G) :
+    (1 + MonoidAlgebra.single g 1) * y = 0 ↔ ∃ w, y = normElt g * w := by
+  constructor
+  · intro hy
+    set h := g⁻¹ with hh
+    have hord : orderOf h = orderOf g := orderOf_inv g
+    have hinv : ∀ x, y.coeff (h * x) = y.coeff x := by
+      intro x
+      have := congrArg (fun z => z.coeff x) hy
+      simp only [coeff_one_add_single_mul, MonoidAlgebra.coeff_zero, Finsupp.coe_zero,
+        Pi.zero_apply] at this
+      rw [hh]
+      exact ((eq_neg_of_add_eq_zero_left this).trans (CharTwo.neg_eq _)).symm
+    have hpow : ∀ k x, y.coeff (h ^ k * x) = y.coeff x := by
+      intro k
+      induction k with
+      | zero => intro x; rw [pow_zero, one_mul]
+      | succ k ih => intro x; rw [pow_succ', mul_assoc, hinv, ih]
+    classical
+    let w : G → F2 := fun z => if orbitIndex h z = 0 then y.coeff z else 0
+    refine ⟨MonoidAlgebra.ofCoeff (Finsupp.equivFunOnFinite.symm w), ?_⟩
+    apply MonoidAlgebra.coeff_injective
+    ext x
+    rw [coeff_normElt_mul, ← hh, ← hord]
+    simp only [Finsupp.coe_equivFunOnFinite_symm, w, hpow]
+    set k₀ := if orbitIndex h x = 0 then 0 else orderOf h - orbitIndex h x
+    have hk₀ : k₀ < orderOf h := by
+      have := orbitIndex_lt h x
+      have := orderOf_pos h
+      simp only [k₀]; split_ifs <;> omega
+    rw [Finset.sum_eq_single k₀]
+    · simp [(orbitIndex_pow_mul_eq_zero_iff h x hk₀).2 rfl]
+    · intro k hk hne
+      have : orbitIndex h (h ^ k * x) ≠ 0 := fun h0 =>
+        hne ((orbitIndex_pow_mul_eq_zero_iff h x (Finset.mem_range.1 hk)).1 h0)
+      simp [this]
+    · intro hk; exact absurd (Finset.mem_range.2 hk₀) hk
+  · rintro ⟨w, rfl⟩
+    rw [← mul_assoc, one_add_single_mul_normElt, zero_mul]
+
+/-- **The solutions of `(1 + g) c' = u` form a coset of `N_g F₂[G]`** (arXiv:2610.10731,
+Lemma `lem:solve`, second part): if `c₀` is one solution, `c` is a solution exactly when
+`c = c₀ + N_g w` for some `w`. -/
+theorem one_add_single_mul_eq_iff_exists (g : G) {c₀ u : MonoidAlgebra F2 G}
+    (h₀ : (1 + MonoidAlgebra.single g 1) * c₀ = u) (c : MonoidAlgebra F2 G) :
+    (1 + MonoidAlgebra.single g 1) * c = u ↔ ∃ w, c = c₀ + normElt g * w := by
+  constructor
+  · intro hc
+    obtain ⟨w, hw⟩ := (one_add_single_mul_eq_zero_iff g (c - c₀)).1
+      (by rw [mul_sub, hc, h₀, sub_self])
+    exact ⟨w, by rw [← hw, add_sub_cancel]⟩
+  · rintro ⟨w, rfl⟩
+    rw [mul_add, h₀, ← mul_assoc, one_add_single_mul_normElt, zero_mul, add_zero]
 
 end GroupAlgebraNorm

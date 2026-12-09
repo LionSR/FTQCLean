@@ -1,0 +1,112 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Overlapping recovery (Section 6.2): what is proved and what is not}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+Classification: scope restriction, open.
+
+\section{The printed argument}
+Section~6.2 of Dennis, Kitaev, Landahl and Preskill decodes the syndrome
+history in overlapping windows. In each step a minimal chain $E'$ is built
+whose relative boundary is the syndrome of the new rounds together with the
+monopoles kept from the previous step; the part $E'_{\rm old}$ consisting of
+the components with both monopoles in the older half is acted on, and the
+boundary of the rest, $E'_{\rm keep}$, is kept for the next step. The paper
+then argues (toric.tex, lines 1043--1061) that this procedure ``differs in
+efficacy from the optimal procedure with infinite memory by a negligible
+amount, provided that $T\gg \frac L2\cdot\log(4\mu_3^2\tilde p)^{-1}/
+\log(4\mu_3^2\tilde q)^{-1}$''. The argument is a comparison of
+probabilities: a connected chain of temporal extent $T$ with both ends on
+the final slice has at least $2T$ vertical links, so its probability is
+small. No statement about the windowed decoder itself is derived.
+
+\section{The statements formalized}
+The scheme is stated on an arbitrary decoding graph (labels, vertices, two
+ends per label). A schedule of $n$ windows gives, for window $j$, the labels
+$\Lambda_j$ it may use, the labels $\kappa_j$ whose decisions it commits, and
+its interior vertices $I_j$. Window $j$ receives the parities of $F+K_j$ on
+$I_j$, where $F$ is the fault set and $K_j$ the corrections committed by the
+earlier windows; its decoder returns $D_j\subseteq\Lambda_j$ meeting these
+parities, and $D_j\cap\kappa_j$ is committed. This is the slab form of the
+overlapping method: a window commits its decisions on a fixed set of labels
+rather than on the components of $E'$ with both monopoles in the older half.
+The following are proved.
+\begin{enumerate}
+\item Consistency (\leanid{LabelledCycles.isRelClosed_committed}): if every
+  non-boundary vertex is interior to a window that commits every label it may
+  use at that vertex, and no later window commits a label at that vertex, the
+  committed corrections form a global correction: $F+K_n$ is closed relative
+  to the boundary.
+\item Agreement on the commit sets
+  (\leanid{LabelledCycles.residual_inter_com}): when the commit sets are
+  pairwise disjoint, the global residual $F+K_n$ and the window residual
+  $F+D_j$ agree on $\kappa_j$.
+\item Carried defects (\leanid{LabelledCycles.marks_windowResidual}): if no
+  earlier window commits a label of $\Lambda_j$, then on $I_j$ the parities of
+  the window residual $(F\cap\Lambda_j)+D_j$ are those of
+  $(F+K_j)\setminus\Lambda_j$: faults and earlier commits on labels outside
+  the window. These are the monopoles handed over by $E'_{\rm keep}$.
+\item The window bound
+  (\leanid{LabelledCycles.sum_windowPolygon_le},
+  \leanid{LabelledCycles.sum_windowPolygon_le_uniform}): for local
+  stochastic noise with per-label moment factor $u$, windows of degree at
+  most $D+1$ and minimum-cost window decoders, the probability that some
+  window residual contains a relative polygon closed at the interior of its
+  window with at least $\ell$ labels is at most
+  $\sum_j 2|\Lambda_j|D^{-1}(Du)^\ell/(1-Du)$, which is at most
+  $n\cdot 2MD^{-1}(Du)^\ell/(1-Du)$ when every window has at most $M$
+  labels: linear in the number of windows. The half-weight inequality used
+  is the toggle form (\leanid{LabelledCycles.half_weight_of_toggle}), which
+  holds whatever the carried defects are.
+\end{enumerate}
+
+\section{What is not proved}
+No bound on the logical failure of the committed corrections is proved. The
+missing step is the implication from a logical failure of $F+K_n$ to a long
+relative polygon of some window residual that is closed at the interior of
+that window. A polygon of the global residual crosses the commit sets of
+several windows; inside window $j$ it may end at a carried defect, and a path
+of the window residual ending at a carried defect is not controlled by the
+half-weight inequality of window $j$: toggling it does not keep the parities
+the decoder must meet, because the carried defect is produced by an earlier
+commit, not by a fault of window $j$. The same obstruction appears in the form
+noted in the coverage ledger: the effective faults of window $j$ include
+earlier commits. A comparison of two consecutive windows on their overlap
+gives, for the global piece $A\cup V$ formed by the committed part $A$ of a
+window-$(j-1)$ polygon $A\cup U$ and the continuation $V$ chosen by window
+$j$, only $w(A\cup V)\le 2w(F\cap(A\cup U\cup V))$, which is not a
+half-weight inequality for a single polygon; chains of such pieces through
+many windows are not controlled by the per-window bound.
+
+This is a scope restriction: the proved statements are correct and are the
+deterministic and probabilistic ingredients of Section~6.2, but the
+windowed decoder's logical failure probability is not bounded. The memory
+statements that are proved without a perfect final round are those of
+Section~6.1 (\texttt{docs/paper-gaps/dklp\_time\_boundary.tex}).
+
+\section{Elimination plan}
+Prove the failure implication for a commit rule that leaves a buffer of at
+least $\ell$ rounds and commits only after a margin, for instance by an
+induction over windows on the statement that the global residual on the
+committed labels is the union of short closed polygons and of short paths
+ending at the carried defects, with a strengthened sparseness event (every
+long walk set carries a fraction of its cost on faults bounded away from
+$\frac12$) to absorb the slack of the two-window comparison. Then apply the
+toric instance of the schedule (\texttt{Toric.TimeBoundary} windows) with the
+window bound above.
+
+\begin{thebibliography}{1}
+\bibitem{DKLP02}
+E. Dennis, A. Kitaev, A. Landahl and J. Preskill.
+\emph{Topological quantum memory}.
+J. Math. Phys. 43 (2002) 4452, arXiv:quant-ph/0110143
+(local copy: \texttt{References/arXiv/quant-ph-0110143/toric.tex}).
+\end{thebibliography}
+\end{document}

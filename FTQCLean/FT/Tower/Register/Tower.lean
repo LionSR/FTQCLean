@@ -207,10 +207,7 @@ the levels `l ≥ 1` satisfy the lane hypotheses of fault tolerance for `t = 1`,
 `C(exRecBound (G l), 2) ≤ 2^{α l}`. Then for every level `L`, every well-formed logical register
 circuit `C₀` with `K^{(L)}` lanes and every `p ≥ 0`, adversarial local stochastic Pauli noise of
 rates at most `p` per physical location gives an output distribution within
-`|C₀| (2^{2α} p)^{2^L} / 2^{α (L + 2)}` of the ideal output distribution of `C₀`.
-
-**Scope restriction:** see the module docstring and
-`docs/paper-gaps/yamasaki_koashi_registers.tex`. -/
+`|C₀| (2^{2α} p)^{2^L} / 2^{α (L + 2)}` of the ideal output distribution of `C₀`. -/
 theorem totalVariationDistance_out_ideal_le_reg_of_le_two_rpow {G : ∀ l, RGadgets (μ l)}
     (hG : ∀ l, (G (l + 1)).IsLaneFT 1) {α : ℝ}
     (hα : ∀ l, ((G (l + 1)).toGadgets.exRecBound.choose 2 : ℝ) ≤ (2 : ℝ) ^ (α * (l + 1 : ℕ)))
@@ -231,10 +228,7 @@ Theorem `general_logical_error_rate` for `t = 1`, eq. `p_th`). Under the hypothe
 `totalVariationDistance_out_ideal_le_reg_of_le_two_rpow` with `α ≥ 0` and `0 ≤ p < 2^{-2α}`,
 for every bound `T` on the number of logical locations and every accuracy `ε > 0` there is a
 level `L₀` such that at every level `L ≥ L₀`, every well-formed logical register circuit with at
-most `T` locations is simulated within `ε` under adversarial noise of rates at most `p`.
-
-**Scope restriction:** see the module docstring and
-`docs/paper-gaps/yamasaki_koashi_registers.tex`. -/
+most `T` locations is simulated within `ε` under adversarial noise of rates at most `p`. -/
 theorem exists_level_reg_of_le_two_rpow {G : ∀ l, RGadgets (μ l)}
     (hG : ∀ l, (G (l + 1)).IsLaneFT 1) {α : ℝ} (hα0 : 0 ≤ α)
     (hα : ∀ l, ((G (l + 1)).toGadgets.exRecBound.choose 2 : ℝ) ≤ (2 : ℝ) ^ (α * (l + 1 : ℕ)))
@@ -265,10 +259,7 @@ theorem exists_level_reg_of_le_two_rpow {G : ∀ l, RGadgets (μ l)}
 (`μ l = Unit`; Target A of `docs/coverage/constant_overhead.md` in the register model, with any
 number of physical lanes): if every gadget set `G l`, `l ≥ 1`, has a certificate with
 `C((G l).exRecBound, 2) ≤ 2^{α l}`, the register tower of `G l` is within
-`|C₀| (2^{2α} p)^{2^L} / 2^{α (L + 2)}` of the ideal output distribution of `C₀`.
-
-**Scope restriction:** `t = 1`, non-adaptive stabilizer gadgets with one logical qubit per block
-and Pauli faults; see the module docstring. -/
+`|C₀| (2^{2α} p)^{2^L} / 2^{α (L + 2)}` of the ideal output distribution of `C₀`. -/
 theorem totalVariationDistance_out_ideal_le_reg_of_certificate {G : ℕ → Gadgets}
     (Γ : ∀ l, (G (l + 1)).Certificate) {α : ℝ}
     (hα : ∀ l, ((G (l + 1)).exRecBound.choose 2 : ℝ) ≤ (2 : ℝ) ^ (α * (l + 1 : ℕ)))
@@ -322,6 +313,8 @@ theorem choose_two_le_two_rpow_of_le_mul_two_rpow {A : ℕ} {a b : ℝ} (ha : 1 
 
 section Data
 
+open ConcatRate
+
 variable {μ : ℕ → Type} {Out : Type}
 
 /-- **The data qubits of a level-`L` register at the physical level**: one qubit of the block of
@@ -347,18 +340,19 @@ theorem card_dataIdx (G : ∀ l, RGadgets (μ l)) :
 /-- **The data qubits of the logical registers in the physical circuit**: the register `q` of
 the logical circuit and a data index `d` give the physical qubit of the block of blocks of `q`
 at `d`. -/
-def dataEmb (G : ∀ l, RGadgets (μ l)) :
+noncomputable def dataEmb (G : ∀ l, RGadgets (μ l)) :
     ∀ (L : ℕ) (C : RCirc (Lanes μ L) Out), C.Q × DataIdx G L → (regLevelCompile G L C).Q
   | 0, _, x => x.1
   | L + 1, C, x => dataEmb G L ((G (L + 1)).compile C) (Sum.inl (x.1, x.2.1), x.2.2)
 
 theorem dataEmb_injective (G : ∀ l, RGadgets (μ l)) :
     ∀ (L : ℕ) (C : RCirc (Lanes μ L) Out), Function.Injective (dataEmb G L C)
-  | 0, _ => fun x y h => Prod.ext h (Subsingleton.elim _ _)
+  | 0, _ => fun x y h => Prod.ext h (by cases x.2; cases y.2; rfl)
   | L + 1, C => fun x y h => by
     have h' := dataEmb_injective G L ((G (L + 1)).compile C) h
-    simp only [Prod.mk.injEq, Sum.inl.injEq] at h'
-    exact Prod.ext h'.1.1 (Prod.ext h'.1.2 h'.2)
+    obtain ⟨h1, h2⟩ := Prod.mk.inj h'
+    obtain ⟨h3, h4⟩ := Prod.mk.inj (Sum.inl.inj h1)
+    exact Prod.ext h3 (Prod.ext h4 h2)
 
 /-- **Data qubits per logical qubit of the quantum Hamming registers** (Yamasaki–Koashi,
 arXiv:2207.08826v3, eq. `space_overhead`, the data part; Theorem `general_rate`): if the block of
