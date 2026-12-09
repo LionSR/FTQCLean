@@ -101,6 +101,24 @@ coordinate by at most one) is the paper's geometric locality. Not done: the
 \leanid{IsLocal2D} form on \texttt{Fin L × Fin L} is not connected
 separately, and the toric-code example is not instantiated.
 
+\section{The toric-code example}
+The paper's example (the transversal gates of the toric code are Clifford) is
+the case $D=2$, but it does not follow from the lattice theorem as stated.
+The lattice theorem is on the open-boundary grid $[1,L]^2$, and its locality
+hypothesis bounds the $\ell^\infty$ diameter of each generator there. The
+toric code (\leanid{toricLatticeCode}, on the edges of the periodic lattice)
+has plaquette and star generators that wrap around the boundary; read on an
+open grid, those generators have diameter about $L$, so the width $w$ grows
+with $L$ and the size condition $D\cdot 2w(2wt)^{D-1}<d$ fails. Missing, in
+mathematical terms: either (i) a periodic version of the argument, with the
+lattice $(\mathbb Z/L)^2$, distances taken modulo $L$, cells of side $p$
+dividing $L$ (or a last cell of irregular size), the colouring and the
+correctability of thickened cells on the torus, and the cleaning of sets
+that wrap; or (ii) a planar instance, such as the rotated surface code, which
+is local of range $2$ on $[1,2m+1]^2$ and to which the lattice theorem
+applies after reindexing $[1,2m+1]^2$ as $\texttt{Fin 2 → Fin L}$ and
+supplying a logical frame and a zero state. Neither is formalized.
+
 \begin{thebibliography}{1}
 \bibitem{BK13}
 S. Bravyi and R. K\"onig.

@@ -34,21 +34,55 @@ In \leanid{FTQCLean/Stabilizer/ColorCodeHXY.lean}:
   code whose faces have sizes divisible by $4$.
 \end{itemize}
 
-\section{The restriction}
-Classification: scope restriction. Not formalized: (a) the converse, that
-$H_{XY}^{\otimes n}$ does not preserve the code when some face has
-$|f|\equiv2\pmod4$ (the computation of \leanid{hxy_mulVec_apply} gives
-$X(f)\,H_{XY}^{\otimes n}\psi=-H_{XY}^{\otimes n}\psi$ for every code vector,
-so it needs only a nonzero code vector); (b) the reduction of the condition on
-all of $C_X$ to the faces (additivity of $|u|/2$ modulo $2$ on a
-self-orthogonal code); (c) the identification of the logical action as the
-logical $H_{XY}$ up to a Pauli fixed by $c$; (d) the GHZ-controlled
-measurement of \S2.3; (e) the double-checking protocol, of which only the
-swap symmetry is proved.
+\section{Converse, face form and logical action}
+In \leanid{FTQCLean/Stabilizer/ColorCodeHXYLogical.lean}:
+\begin{itemize}
+\item \leanid{HXY.four_dvd_of_span} and
+  \leanid{HXY.hxy_mem_codeSpace_colorCode_of_faces}: the face form. If
+  $4\mid|f|+2(c\cdot f)$ for every face $f$ of a color code, then
+  $Z(c)H_{XY}^{\otimes n}$ maps the code space into itself; the condition
+  spreads from the faces to their span by
+  $|u+v|=|u|+|v|-2|u\wedge v|$ and the evenness of overlaps.
+\item \leanid{HXY.hxy_xMat_mulVec_eq_neg} and
+  \leanid{HXY.hxy_not_mem_codeSpace}: the converse. For a CSS code with
+  $C_X\subseteq C_Z$, $\omega^4=-1$, $u\in C_X$ with
+  $|u|+2(c\cdot u)\equiv2\pmod4$ and $\psi$ in the code space,
+  $X(u)\,Z(c)H_{XY}^{\otimes n}\psi=-Z(c)H_{XY}^{\otimes n}\psi$; so for
+  $\psi\neq0$ the image is not in the code space.
+\item \leanid{HXY.hxy_preserves_codeSpace_colorCode_iff}: for every color
+  code, $H_{XY}^{\otimes n}$ maps the code space into itself if and only if
+  every face has size divisible by $4$.
+\item \leanid{HXY.hxy_mulVec_xMat_one}, \leanid{HXY.hxy_mulVec_zMat_one}:
+  with $U=Z(c)H_{XY}^{\otimes n}$,
+  $UX(1)=\omega^{2n+4|c|}X(1)Z(1)U$ and $UZ(1)=\omega^{4n}Z(1)U$; on an odd
+  color code with logical operators $X(1)$, $Z(1)$ this is the logical
+  $H_{XY}$ up to phases.
+\item Instances: \leanid{HXY.hxy_mem_codeSpace_tri7},
+  \leanid{HXY.hxy_not_preserves_tri19} (the $d=5$ code has a face of size
+  $6$) and \leanid{HXY.hxy_mem_codeSpace_tri19} (corrected by
+  $c=e_0$).
+\end{itemize}
 
-Elimination plan: prove (a) from \leanid{CSSCode.cosetState_mem_codeSpace}
-and (b) by induction over the span of the faces, then (c) through the logical
-operators $X(1)$, $Z(1)$ of an odd color code.
+\section{The GHZ-controlled measurement}
+In \leanid{FTQCLean/Stabilizer/GHZControlledMeasurement.lean}:
+\leanid{GHZCheck.parityProj_ctrl_ghz} (for a controlled family $M$ with
+$M(0)=1$, projecting $\mathrm{ctrl}\,M(|\mathrm{GHZ}_0\rangle\otimes\psi)$
+onto the ancilla parity $b$ gives
+$|\mathrm{GHZ}_b\rangle\otimes(\psi+(-1)^bM(1)\psi)/2$),
+\leanid{GHZCheck.mulVec_eigenProj} (that factor is a $(-1)^b$ eigenvector of
+$U$ when $U^2=1$) and \leanid{GHZCheck.parityProj_ctrlTransversal_ghz} (the
+instance $U=H_{XY}^{\otimes n}$).
+
+\section{The restriction}
+Classification: scope restriction. The statements above are noiseless.
+Missing: the double-checking protocol of \S2.3, i.e.\ a fault model of
+the GHZ-controlled check circuit, the second check run in time-reversed order
+(whose input-output symmetry is \leanid{HXY.swap_mulVec_cnot_mulVec_plus}),
+and the claim that postselecting on agreement of the two checks detects
+every single fault, a finite fault enumeration on the check circuit of the
+$d=3$ code. The injection and growth stages of cultivation are excluded or
+open in the coverage file. The GHZ measurement and the code-space statement
+for $\mathrm{tri7}$ are not combined in one theorem.
 
 \begin{thebibliography}{9}
 \bibitem{GSJ24} C.~Gidney, N.~Shutty, C.~Jones, \emph{Magic state

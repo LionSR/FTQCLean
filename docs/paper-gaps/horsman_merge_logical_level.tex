@@ -42,17 +42,34 @@ the logical $X$, which multiplies $\ket{\bar 1'}$ by $(-1)^M$ and exchanges the
 two forms of eq.~stabrep (\leanid{LatticeSurgery.grow_wrong_frame}). This is a
 choice of Pauli frame, not a change of the statement.
 
+\section{Smooth splits and chains of patches}
+In \texttt{FTQCLean/FT/LatticeSurgerySmoothSplit.lean} the dual block
+(\leanid{LatticeSurgery.LogicalBlock.dual}, $\bar X$ and $\bar Z$ exchanged)
+turns the rough statements into smooth ones:
+\leanid{LatticeSurgery.smoothGrownBlock} is the code with
+$\bar Z_1\bar Z_2$ added, \leanid{LatticeSurgery.zzMerge_eq_encode} and
+\leanid{LatticeSurgery.zzMerge_prob} are the $ZZ$ merge, and
+\leanid{LatticeSurgery.smoothGrownBlock_ketX_zero} is the Bell state
+$(\ket{0,m}+\ket{1,1+m})/\sqrt2$. Iterating the growth gives the chain of
+$r+1$ blocks (\leanid{LatticeSurgery.chainBlock}) with
+\leanid{LatticeSurgery.chainBlock_ket_zero} ($\mathrm{GHZ}_{r+1}$ in the
+Hadamard basis, with the frame of the $r$ outcomes) and
+\leanid{LatticeSurgery.smoothChain_ket_zero} (in the computational basis);
+\leanid{LatticeSurgery.surfaceChain_ket_zero} and
+\leanid{LatticeSurgery.surfaceSmoothChain_ket_zero} are the instances for the
+planar surface-code block.
+
 \section{The restriction}
-The merged code is not identified here with the deformed planar patch with its
-seam qubits. That patch is built separately
-(\leanid{LatticeSurgery.roughMergeCode}), with the seam product equal to
-$\bar X_{\mathrm{top}}\bar X_{\mathrm{bottom}}$
+Classification: scope restriction. The merged code is not identified here
+with the deformed planar patch with its seam qubits. That patch is built
+separately (\leanid{LatticeSurgery.roughMergeCode}), with the seam product
+equal to $\bar X_{\mathrm{top}}\bar X_{\mathrm{bottom}}$
 (\leanid{LatticeSurgery.roughMerge_seam_sum}) and the split characterized by
-\leanid{LatticeSurgery.roughSplit_iff}; composing these with the block-level
-statements, the smooth (computational-basis) form of Experiment~1, and splits
-into more than three patches remain open. Elimination: transport the
-block-level statements along the embedding of two surface-code patches and
-the seam into the merged patch.
+\leanid{LatticeSurgery.roughSplit_iff}. Missing: the statement that
+measuring the seam qubits in the split maps the code space of the merged
+planar patch onto the grown code tensored with the seam states, up to the
+frame of the seam outcomes; with it the block-level chain statements become
+statements about planar patches.
 
 \section{Merges of several patches at the level of checks}
 In \texttt{FTQCLean/FT/LatticeSurgeryMulti.lean}, for any number $r$ of merge
@@ -66,9 +83,22 @@ parity measures $P$ on the data
 \leanid{LatticeSurgery.sum_prob_synProj_joint}). The instance
 \leanid{LatticeSurgery.stripMerge_mulVec_joint} has $n+1$ $Z$-type checks
 along an ancilla strip of $n$ qubits and measures $\prod_j Z(z_j)$ (Litinski
-\S2, Fig.~5). Scope restriction as above: this is stated on checks, not as a
-certified sequence of code deformations of planar patches; the split is not
-treated.
+\S2, Fig.~5).
+
+In \texttt{FTQCLean/FT/LatticeSurgeryMultiProtocol.lean} the measurement of
+$\bar Z_0\bar Z_1\cdots\bar Z_{r-1}$ on $r$ planar patches is a certified
+sequence of code deformations: patches of distance $L$ along an ancilla strip
+in $\ket{+}$, the rounds ``measure the checks of the merged region'' and
+``measure the ancilla qubits in $X$'', checked by \leanid{CodeDeformation.checkProtocol}
+for $(r,L)=(3,3)$ (\leanid{MultiPatch.rounds_check}) and $(4,2)$
+(\leanid{MultiPatch.rounds_check_four}). \leanid{MultiPatch.multiPatch_measurement}
+states, through \leanid{CodeDeformation.protocol_sound}, that every state of
+the initial stage is carried to the final stage, where $\bar Z_0\bar Z_1\bar
+Z_2$ acts by the recorded sign, and that the tracked logical operators $\bar
+X_0\bar X_1$ and $\bar Z_1$ are preserved up to the frame. Scope
+restriction: concrete sizes, not all $r$ and $L$ (a proof of the protocol
+conditions for a parametric layout is missing; the kernel check covers each
+size separately), and one tracked logical pair.
 
 \begin{thebibliography}{1}
 \bibitem{HFDV12}

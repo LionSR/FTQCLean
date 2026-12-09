@@ -1,0 +1,361 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.Codes.Quantum.Planar
+import FTQCLean.Clifford.Gate
+
+/-!
+# Growing a planar code from distance `L` to distance `L + 1` by boundary moves
+
+Dennis, Kitaev, Landahl and Preskill, arXiv:quant-ph/0110143, §8.3 (Figures 13–16): a planar code
+is enlarged by preparing new qubits in `Z = 1` or `X = 1` eigenstates and applying controlled-NOTs
+from or onto them. A move with the new qubit `0` as target adds a plaquette check (`Z₀ ↦ Z₁ Z₂ Z₀`,
+`X₁ ↦ X₁ X₀`, `X₂ ↦ X₂ X₀`; with one control, the corner move `Z₀ ↦ Z₁ Z₀`, `X₁ ↦ X₁ X₀`); a move
+with the new qubit as control adds a site check (`X₀ ↦ X₁ X₂ X₀`, `Z₁ ↦ Z₁ Z₀`, `Z₂ ↦ Z₂ Z₀`;
+with one target, `X₀ ↦ X₁ X₀`, `Z₁ ↦ Z₁ Z₀`). The matrix form of these moves is in
+`FTQCLean.FT.Counting.DKLPCodeMoves`; here they are composed into an explicit schedule on the
+planar code `planarCode m n` of `FTQCLean.Codes.Quantum.Planar` (`m + 1` columns of sites, `X`
+distance `m + 1`, `Z` distance `n + 1`), and the result is identified with the larger planar code.
+
+A controlled-NOT acts on the binary symplectic form of a Pauli operator by adding the `x` bit of
+the control to the target and the `z` bit of the target to the control (`Pauli.cnotFun`). Both
+actions are `runAdds`: a list of "add the bit at `r` to the bit at `w`" steps.
+
+## The schedule
+
+* **Column step** `planarCode m n → planarCode (m + 1) n` (`colCnots`): prepare the `n` new
+  horizontal qubits `(m, b)` in `X = 1` and the `n + 1` new vertical qubits `(m + 1, i)` in
+  `Z = 1`; first the `n + 1` corner moves from the old boundary column `(m, i)` onto `(m + 1, i)`
+  (two-qubit plaquettes `Z_{(m,i)} Z_{(m+1,i)}`), then the `n` site moves with the new horizontal
+  qubit `(m, b)` as control onto `(m + 1, b)` and `(m + 1, b + 1)` (DKLP: "a new row of site
+  operators").
+* **Row step** `planarCode m n → planarCode m (n + 1)` (`rowCnots`): prepare the `m + 1` new
+  vertical qubits `(i, n + 1)` in `X = 1` and the `m` new horizontal qubits `(j, n)` in `Z = 1`;
+  first the `m + 1` corner moves with `(i, n + 1)` as control onto `(i, n)`, then the `m`
+  plaquette moves from `(j, n + 1)` and `(j + 1, n + 1)` onto `(j, n)` (DKLP: "a new row of
+  plaquette operators").
+
+Within each stage the moves commute (no qubit is both read and written), so each step acts
+between two syndrome rounds.
+
+## Main results
+
+* `runAdds_apply`: the closed form of a list of additions in which no read bit is written.
+* `foldl_cnotFun_x`, `foldl_cnotFun_z`: a sequence of controlled-NOTs acts on the `x` and `z`
+  parts of a Pauli operator by `runAdds`.
+* `map_span_colInitX`, `map_span_colInitZ`: **the column step.** The `X`- and `Z`-stabilizer
+  spaces of `planarCode m n` (pushed onto the larger lattice) together with the single-qubit
+  stabilizers of the prepared qubits are carried by the schedule exactly onto the stabilizer
+  spaces of `planarCode (m + 1) n`; `colX_pushCol_xBar`, `colZ_pushCol_zBar`: the logical
+  strings are carried to the logical strings.
+* `map_span_rowInitX`, `map_span_rowInitZ`, `rowX_pushRow_xBar`, `rowZ_pushRow_zBar`: **the row
+  step**, onto `planarCode m (n + 1)`.
+
+Applying the column step to `planarCode m m` and the row step to `planarCode (m + 1) m` gives
+`planarCode (m + 1) (m + 1)`: the distance-`(m + 1)` code is grown to distance `m + 2`
+(`xDistance_planarCode`, `zDistance_planarCode`).
+
+**Local fix (parallel rows):** DKLP §8.3 "zip" each new row in one move at a time, starting from a
+two-qubit corner operator and promoting it at the end. Here the corner (two-qubit) moves of a row
+are all applied first, then the three-qubit moves; the moves of a stage commute, so this is a
+reordering of DKLP's moves, and the corner operators need no promotion (the row of two-qubit
+operators becomes the row of boundary checks). See `docs/paper-gaps/dklp_surgery_seams.tex`.
+-/
+
+open Matrix
+
+namespace PlanarGrowth
+
+/-! ### Additions of bits and controlled-NOTs -/
+
+section Gates
+
+variable {ι : Type*} [DecidableEq ι]
+
+/-- Add the bit at `r` to the bit at `w` (DKLP §8.3: a controlled-NOT adds the `x` bit of its
+control to its target, and the `z` bit of its target to its control). -/
+def addAt (w r : ι) (x : ι → F2) : ι → F2 := Function.update x w (x w + x r)
+
+/-- A list of additions `(w, r)`, applied from the head (DKLP §8.3, a sequence of moves). -/
+def runAdds (gs : List (ι × ι)) (x : ι → F2) : ι → F2 :=
+  gs.foldl (fun y g => addAt g.1 g.2 y) x
+
+/-- **Closed form of commuting additions** (DKLP §8.3): if no bit read by the list is written by
+it, each written bit receives the sum of the bits added to it. -/
+theorem runAdds_apply : ∀ (gs : List (ι × ι)), (∀ g ∈ gs, ∀ g' ∈ gs, g'.2 ≠ g.1) →
+    ∀ (x : ι → F2) (q : ι),
+      runAdds gs x q = x q + (gs.map fun g => if g.1 = q then x g.2 else 0).sum
+  | [], _, x, q => by simp [runAdds]
+  | g :: gs, h, x, q => by
+    have ih := runAdds_apply gs
+      (fun a ha b hb => h a (List.mem_cons_of_mem _ ha) b (List.mem_cons_of_mem _ hb))
+    have hread : ∀ g' ∈ gs, addAt g.1 g.2 x g'.2 = x g'.2 := fun g' hg' => by
+      unfold addAt
+      rw [Function.update_of_ne (h g List.mem_cons_self g' (List.mem_cons_of_mem _ hg'))]
+    change runAdds gs (addAt g.1 g.2 x) q = _
+    rw [ih, List.map_cons, List.sum_cons,
+      List.map_congr_left (fun g' hg' => by rw [hread g' hg'])]
+    by_cases hq : g.1 = q
+    · subst hq
+      simp [addAt, add_assoc]
+    · simp [addAt, Function.update_of_ne (Ne.symm hq), hq]
+
+/-- **Controlled-NOTs on the `x` part** (DKLP §8.3, `XI ↔ XX`): a sequence of controlled-NOTs
+`(control, target)` adds the `x` bit of each control to its target. -/
+theorem foldl_cnotFun_x (gs : List (ι × ι)) (P : Pauli ι) :
+    (gs.foldl (fun Q g => Pauli.cnotFun g.1 g.2 Q) P).x = runAdds (gs.map Prod.swap) P.x := by
+  induction gs generalizing P with
+  | nil => rfl
+  | cons g gs ih =>
+    simp only [List.foldl_cons, List.map_cons]
+    rw [ih]
+    rfl
+
+/-- **Controlled-NOTs on the `z` part** (DKLP §8.3, `IZ ↔ ZZ`): a sequence of controlled-NOTs
+`(control, target)` adds the `z` bit of each target to its control. -/
+theorem foldl_cnotFun_z (gs : List (ι × ι)) (P : Pauli ι) :
+    (gs.foldl (fun Q g => Pauli.cnotFun g.1 g.2 Q) P).z = runAdds gs P.z := by
+  induction gs generalizing P with
+  | nil => rfl
+  | cons g gs ih =>
+    simp only [List.foldl_cons]
+    rw [ih]
+    rfl
+
+/-- Controlled-NOTs leave the phase of a Pauli operator unchanged (Gottesman eq. (6.12)). -/
+theorem foldl_cnotFun_phase (gs : List (ι × ι)) (P : Pauli ι) :
+    (gs.foldl (fun Q g => Pauli.cnotFun g.1 g.2 Q) P).phase = P.phase := by
+  induction gs generalizing P with
+  | nil => rfl
+  | cons g gs ih =>
+    simp only [List.foldl_cons]
+    rw [ih]
+    rfl
+
+end Gates
+
+/-! ### Sums over a row of moves -/
+
+/-- The moves of a row onto the site `i` from its left neighbour (DKLP §8.3). -/
+theorem sum_castSucc_eq {n : ℕ} (f : Fin n → F2) (i : Fin (n + 1)) :
+    ∑ b : Fin n, (if b.castSucc = i then f b else 0) =
+      if h : i.val < n then f ⟨i.val, h⟩ else 0 := by
+  split_ifs with h
+  · rw [Finset.sum_eq_single ⟨i.val, h⟩]
+    · simp
+    · intro b _ hb
+      rw [ite_eq_right_iff]
+      intro e
+      exact absurd (Fin.ext (by simpa [Fin.ext_iff] using e)) hb
+    · simp
+  · refine Finset.sum_eq_zero fun b _ => ?_
+    rw [ite_eq_right_iff]
+    intro e
+    exact absurd (by rw [← e]; simp) h
+
+/-- The moves of a row onto the site `i` from its right neighbour (DKLP §8.3). -/
+theorem sum_succ_eq {n : ℕ} (f : Fin n → F2) (i : Fin (n + 1)) :
+    ∑ b : Fin n, (if b.succ = i then f b else 0) =
+      if h : 0 < i.val then f ⟨i.val - 1, by omega⟩ else 0 := by
+  split_ifs with h
+  · rw [Finset.sum_eq_single ⟨i.val - 1, by omega⟩]
+    · rw [ite_eq_left_iff]
+      intro e
+      exact absurd (by simp [Fin.ext_iff]; omega) e
+    · intro b _ hb
+      rw [ite_eq_right_iff]
+      intro e
+      refine absurd (Fin.ext ?_) hb
+      simp [Fin.ext_iff] at e
+      simp
+      omega
+    · simp
+  · refine Finset.sum_eq_zero fun b _ => ?_
+    rw [ite_eq_right_iff]
+    intro e
+    exact absurd (by rw [← e]; simp) h
+
+/-- Close an identity of bit vectors on the planar lattice after its entries have been unfolded
+into conditions on coordinates. -/
+macro "grow_tac" : tactic =>
+  `(tactic| (split_ifs <;> (try simp) <;> (try decide) <;>
+    (try simp only [Fin.lt_def, Fin.val_zero] at *) <;> omega))
+
+/-! ### The checks of the planar code -/
+
+/-- The qubits of `planarCode m n` (Trivedi, NAT3045, Part 2, §5.1, Example 2): horizontal links
+`(j, b)` between the site columns `j` and `j + 1` in the site row `b`, and vertical links `(i, k)`
+in the site column `i` (with dangling links at `k = 0` and `k = n`). -/
+abbrev Qb (m n : ℕ) := (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1))
+
+/-- The site check `(a, b)` of `planarCode m n` on a horizontal link (DKLP §3.2). -/
+theorem hX_inl {m n : ℕ} (a : Fin (m + 1)) (b : Fin n) (j : Fin m) (k : Fin n) :
+    hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ (a, b) (Sum.inl (j, k)) =
+      if b = k ∧ (a.val = j.val ∨ a.val = j.val + 1) then 1 else 0 := by
+  simp only [hgpHX_apply_inl, transpose_apply, openRepCheck, of_apply]
+  split_ifs <;> tauto
+
+/-- The site check `(a, b)` of `planarCode m n` on a vertical link (DKLP §3.2). -/
+theorem hX_inr {m n : ℕ} (a : Fin (m + 1)) (b : Fin n) (i : Fin (m + 1)) (k : Fin (n + 1)) :
+    hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ (a, b) (Sum.inr (i, k)) =
+      if a = i ∧ (k.val = b.val ∨ k.val = b.val + 1) then 1 else 0 := by
+  simp only [hgpHX_apply_inr, transpose_apply, openRepCheck, of_apply]
+  split_ifs <;> tauto
+
+/-- The plaquette check `(j, k)` of `planarCode m n` on a horizontal link (DKLP §3.2). -/
+theorem hZ_inl {m n : ℕ} (j : Fin m) (k : Fin (n + 1)) (j' : Fin m) (b : Fin n) :
+    hgpHZ (openRepCheck m)ᵀ (openRepCheck n)ᵀ (j, k) (Sum.inl (j', b)) =
+      if j = j' ∧ (k.val = b.val ∨ k.val = b.val + 1) then 1 else 0 := by
+  simp only [hgpHZ_apply_inl, transpose_apply, openRepCheck, of_apply]
+  split_ifs <;> tauto
+
+/-- The plaquette check `(j, k)` of `planarCode m n` on a vertical link (DKLP §3.2). -/
+theorem hZ_inr {m n : ℕ} (j : Fin m) (k : Fin (n + 1)) (i : Fin (m + 1)) (k' : Fin (n + 1)) :
+    hgpHZ (openRepCheck m)ᵀ (openRepCheck n)ᵀ (j, k) (Sum.inr (i, k')) =
+      if k = k' ∧ (i.val = j.val ∨ i.val = j.val + 1) then 1 else 0 := by
+  simp only [hgpHZ_apply_inr, transpose_apply, openRepCheck, of_apply]
+  split_ifs <;> tauto
+
+/-- A logical `X̄` of `planarCode m n` (DKLP §3.2): `X` on the vertical links of the site row
+`0`, a string joining the two smooth... sides crossed by every plaquette an even number of
+times. -/
+def xBar (m n : ℕ) : Qb m n → F2
+  | .inl _ => 0
+  | .inr (_, k) => if k.val = 0 then 1 else 0
+
+/-- A logical `Z̄` of `planarCode m n` (DKLP §3.2): `Z` on the vertical links of the site column
+`0`, met by every site check an even number of times. -/
+def zBar (m n : ℕ) : Qb m n → F2
+  | .inl _ => 0
+  | .inr (i, _) => if i.val = 0 then 1 else 0
+
+/-! ### The column step -/
+
+section Column
+
+variable (m n : ℕ)
+
+/-- **The column schedule** (DKLP §8.3), as controlled-NOTs `(control, target)` on the qubits of
+`planarCode (m + 1) n`: the corner moves `(m, i) → (m + 1, i)` on the vertical links, then the
+site moves with the new horizontal link `(m, b)` as control onto `(m + 1, b)` and
+`(m + 1, b + 1)`. -/
+def colCnots : List (Qb (m + 1) n × Qb (m + 1) n) :=
+  List.ofFn (fun i : Fin (n + 1) =>
+      ((Sum.inr ((Fin.last m).castSucc, i) : Qb (m + 1) n), Sum.inr (Fin.last (m + 1), i))) ++
+    (List.ofFn (fun b : Fin n =>
+      ((Sum.inl (Fin.last m, b) : Qb (m + 1) n), Sum.inr (Fin.last (m + 1), b.castSucc))) ++
+    List.ofFn (fun b : Fin n =>
+      ((Sum.inl (Fin.last m, b) : Qb (m + 1) n), Sum.inr (Fin.last (m + 1), b.succ))))
+
+/-- The `x` part of the column schedule in closed form (DKLP §8.3): the new vertical links of the
+column `m + 1` receive the bit of `(m, i)` and of the new horizontal links beside them. -/
+def colX (x : Qb (m + 1) n → F2) : Qb (m + 1) n → F2
+  | .inl q => x (.inl q)
+  | .inr (i, k) => x (.inr (i, k)) + if i = Fin.last (m + 1) then
+      x (.inr ((Fin.last m).castSucc, k)) +
+        (if h : k.val < n then x (.inl (Fin.last m, ⟨k.val, h⟩)) else 0) +
+        (if h : 0 < k.val then x (.inl (Fin.last m, ⟨k.val - 1, by omega⟩)) else 0)
+    else 0
+
+/-- The `z` part of the column schedule in closed form (DKLP §8.3): the controls receive the
+bits of their targets. -/
+def colZ (z : Qb (m + 1) n → F2) : Qb (m + 1) n → F2
+  | .inl (j, b) => z (.inl (j, b)) + if j = Fin.last m then
+      z (.inr (Fin.last (m + 1), b.castSucc)) + z (.inr (Fin.last (m + 1), b.succ)) else 0
+  | .inr (i, k) => z (.inr (i, k)) +
+      if i = (Fin.last m).castSucc then z (.inr (Fin.last (m + 1), k)) else 0
+
+theorem colCnots_x (x : Qb (m + 1) n → F2) :
+    runAdds ((colCnots m n).map Prod.swap) x = colX m n x := by
+  funext q
+  rw [runAdds_apply]
+  · rcases q with ⟨j, b⟩ | ⟨i, k⟩
+    · simp [colCnots, colX, List.sum_ofFn]
+    · simp only [colCnots, List.map_append, List.sum_append, List.map_ofFn, List.sum_ofFn,
+        Function.comp_def, Prod.swap, Sum.inr.injEq, Prod.mk.injEq, colX]
+      by_cases hi : i = Fin.last (m + 1)
+      · subst hi
+        simp only [true_and, ite_true, Finset.sum_ite_eq', Finset.mem_univ, sum_castSucc_eq,
+          sum_succ_eq]
+        ring
+      · simp [hi, Ne.symm hi]
+  · intro g hg g' hg'
+    simp only [colCnots, List.map_append, List.mem_append, List.map_ofFn, List.mem_ofFn,
+      Function.comp_def, Prod.swap] at hg hg'
+    rcases hg with ⟨a, rfl⟩ | ⟨a, rfl⟩ | ⟨a, rfl⟩ <;>
+      rcases hg' with ⟨b, rfl⟩ | ⟨b, rfl⟩ | ⟨b, rfl⟩ <;> simp [Fin.ext_iff]
+
+theorem colCnots_z (z : Qb (m + 1) n → F2) : runAdds (colCnots m n) z = colZ m n z := by
+  funext q
+  rw [runAdds_apply]
+  · rcases q with ⟨j, b⟩ | ⟨i, k⟩
+    · simp only [colCnots, List.map_append, List.sum_append, List.map_ofFn, List.sum_ofFn,
+        Function.comp_def, Sum.inl.injEq, Prod.mk.injEq, reduceCtorEq, colZ]
+      by_cases hj : j = Fin.last m
+      · subst hj
+        simp
+      · simp [hj, Ne.symm hj]
+    · simp only [colCnots, List.map_append, List.sum_append, List.map_ofFn, List.sum_ofFn,
+        Function.comp_def, Sum.inr.injEq, Prod.mk.injEq, reduceCtorEq, colZ]
+      by_cases hi : i = (Fin.last m).castSucc
+      · subst hi
+        simp
+      · simp [hi, Ne.symm hi]
+  · intro g hg g' hg'
+    simp only [colCnots, List.mem_append, List.mem_ofFn] at hg hg'
+    rcases hg with ⟨a, rfl⟩ | ⟨a, rfl⟩ | ⟨a, rfl⟩ <;>
+      rcases hg' with ⟨b, rfl⟩ | ⟨b, rfl⟩ | ⟨b, rfl⟩ <;> simp [Fin.ext_iff]
+
+/-- The vertical and horizontal links of `planarCode m n` inside `planarCode (m + 1) n`
+(DKLP §8.3: the old lattice is the left part of the new one). -/
+def colEmb : Qb m n → Qb (m + 1) n
+  | .inl (j, b) => .inl (j.castSucc, b)
+  | .inr (i, k) => .inr (i.castSucc, k)
+
+/-- A vector on the old lattice extended by zero to the new one (DKLP §8.3). -/
+def pushCol (x : Qb m n → F2) : Qb (m + 1) n → F2
+  | .inl (j, b) => if h : j.val < m then x (.inl (⟨j.val, h⟩, b)) else 0
+  | .inr (i, k) => if h : i.val < m + 1 then x (.inr (⟨i.val, h⟩, k)) else 0
+
+theorem pushCol_colEmb (x : Qb m n → F2) (q : Qb m n) : pushCol m n x (colEmb m n q) = x q := by
+  rcases q with ⟨j, b⟩ | ⟨i, k⟩
+  · simp [pushCol, colEmb]
+  · simp [pushCol, colEmb, i.isLt]
+
+theorem pushCol_eq_zero (x : Qb m n → F2) (q : Qb (m + 1) n) (h : ∀ q', colEmb m n q' ≠ q) :
+    pushCol m n x q = 0 := by
+  rcases q with ⟨j, b⟩ | ⟨i, k⟩
+  · simp only [pushCol]
+    split_ifs with hj
+    · exact absurd (by simp [colEmb]) (h (.inl (⟨j.val, hj⟩, b)))
+    · rfl
+  · simp only [pushCol]
+    split_ifs with hi
+    · exact absurd (by simp [colEmb]) (h (.inr (⟨i.val, hi⟩, k)))
+    · rfl
+
+/-- **The `X` stabilizers before the column step** (DKLP §8.3): the site checks of
+`planarCode m n` on the old lattice, and `X = 1` on each new horizontal link `(m, b)`. -/
+def colInitX : (Fin (m + 1) × Fin n) ⊕ Fin n → Qb (m + 1) n → F2
+  | .inl v => pushCol m n (hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ v)
+  | .inr b => Pi.single (Sum.inl (Fin.last m, b)) 1
+
+/-- **The `Z` stabilizers before the column step** (DKLP §8.3): the plaquette checks of
+`planarCode m n` on the old lattice, and `Z = 1` on each new vertical link `(m + 1, k)`. -/
+def colInitZ : (Fin m × Fin (n + 1)) ⊕ Fin (n + 1) → Qb (m + 1) n → F2
+  | .inl v => pushCol m n (hgpHZ (openRepCheck m)ᵀ (openRepCheck n)ᵀ v)
+  | .inr k => Pi.single (Sum.inr (Fin.last (m + 1), k)) 1
+
+theorem colX_inr_new (b : Fin n) :
+    colX m n (colInitX m n (.inr b)) =
+      hgpHX (openRepCheck (m + 1))ᵀ (openRepCheck n)ᵀ (Fin.last (m + 1), b) := by
+  funext q
+  rcases q with ⟨j, b'⟩ | ⟨i, k⟩ <;>
+    simp only [colX, colInitX, hX_inl, hX_inr, Pi.single_apply] <;>
+    simp [Fin.ext_iff] <;> grow_tac
+
+end Column
+
+end PlanarGrowth

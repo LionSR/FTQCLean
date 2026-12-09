@@ -84,7 +84,9 @@ import FTQCLean.Codes.HGPGridPPMFaultDistance
 import FTQCLean.Codes.HGPGridPPMFaultDistanceBounds
 import FTQCLean.Codes.HomomorphicMeasurementFaultDistance
 import FTQCLean.Codes.PhantomCodes
+import FTQCLean.Codes.PhantomHammingBound
 import FTQCLean.Codes.PhantomHilbert
+import FTQCLean.Codes.PhantomInterblockCNOT
 import FTQCLean.Codes.PhantomPuncturedHypercube
 import FTQCLean.Codes.Quantum.BH49
 import FTQCLean.Codes.Quantum.BH49Enumerator
@@ -245,6 +247,7 @@ import FTQCLean.FT.AFTFoldGates
 import FTQCLean.FT.AFTFrame
 import FTQCLean.FT.AFTJoint
 import FTQCLean.FT.AFTJointDet
+import FTQCLean.FT.AFTJointSurface
 import FTQCLean.FT.AFTLabelled
 import FTQCLean.FT.AFTLabelledGates
 import FTQCLean.FT.AFTMeasFlip
@@ -431,6 +434,8 @@ import FTQCLean.FT.Counting.MergeZZRelation
 import FTQCLean.FT.Counting.MergedPatchMemory
 import FTQCLean.FT.Counting.OrderedFaultExpansion
 import FTQCLean.FT.Counting.Peierls
+import FTQCLean.FT.Counting.PlanarGrowthGadget
+import FTQCLean.FT.Counting.PlanarGrowthMoves
 import FTQCLean.FT.Counting.PlanarSpacetimeCode
 import FTQCLean.FT.Counting.PlanarSpacetimePathThreshold
 import FTQCLean.FT.Counting.RectangleExpansion
@@ -585,6 +590,7 @@ import FTQCLean.FT.PatchRotation
 import FTQCLean.FT.PauliFrameTracking
 import FTQCLean.FT.PauliMeasurement
 import FTQCLean.FT.PauliProductInjection
+import FTQCLean.FT.PauliProductInjectionProb
 import FTQCLean.FT.PauliRotationCalculus
 import FTQCLean.FT.PermutationGadgets
 import FTQCLean.FT.PersistentEnvironment
@@ -593,6 +599,7 @@ import FTQCLean.FT.SolovayKitaev.Commutator
 import FTQCLean.FT.SolovayKitaev.LowerBound
 import FTQCLean.FT.SolovayKitaev.RunningTime
 import FTQCLean.FT.SolovayKitaev.SpecialUnitary
+import FTQCLean.FT.SteaneRotationForm
 import FTQCLean.FT.SteaneYDistillation
 import FTQCLean.FT.SuppressionBounds
 import FTQCLean.FT.SurfaceComputation
@@ -788,6 +795,9 @@ import FTQCLean.FT.Tower.CompileWellFormed
 import FTQCLean.FT.Tower.CosetTable
 import FTQCLean.FT.Tower.D5.Code
 import FTQCLean.FT.Tower.D5.FilterDecodes
+import FTQCLean.FT.Tower.D5.PostCheck
+import FTQCLean.FT.Tower.D5.PostData
+import FTQCLean.FT.Tower.D5.PostPrep
 import FTQCLean.FT.Tower.D5.SteaneEC
 import FTQCLean.FT.Tower.D5.Verification
 import FTQCLean.FT.Tower.DelayedMeasurement
@@ -802,9 +812,11 @@ import FTQCLean.FT.Tower.Hamming.CSSData
 import FTQCLean.FT.Tower.Hamming.CSSTower
 import FTQCLean.FT.Tower.Hamming.Gadgets
 import FTQCLean.FT.Tower.Hamming.LogicalTower
+import FTQCLean.FT.Tower.Hamming.Q15Checks
 import FTQCLean.FT.Tower.Hamming.Q15Code
 import FTQCLean.FT.Tower.Hamming.Q15Decoders
 import FTQCLean.FT.Tower.Hamming.Q15Num
+import FTQCLean.FT.Tower.Hamming.Q15Parities
 import FTQCLean.FT.Tower.Hamming.Q15Rules
 import FTQCLean.FT.Tower.Hamming.TableauTower
 import FTQCLean.FT.Tower.Hamming.Tower
@@ -830,6 +842,7 @@ import FTQCLean.FT.Tower.PauliCircuit
 import FTQCLean.FT.Tower.PhasePoint
 import FTQCLean.FT.Tower.Post.Attempts
 import FTQCLean.FT.Tower.Post.Certificate
+import FTQCLean.FT.Tower.Post.PairCheck
 import FTQCLean.FT.Tower.Post.Prep
 import FTQCLean.FT.Tower.Post.Select
 import FTQCLean.FT.Tower.Post.Threshold
@@ -1032,6 +1045,7 @@ import FTQCLean.Stabilizer.ChamonTransfer
 import FTQCLean.Stabilizer.CodeCounting
 import FTQCLean.Stabilizer.ColorCode
 import FTQCLean.Stabilizer.ColorCodeHXY
+import FTQCLean.Stabilizer.ColorCodeHXYLogical
 import FTQCLean.Stabilizer.ConcatDecoding
 import FTQCLean.Stabilizer.ConcatFiveQubit
 import FTQCLean.Stabilizer.Concatenation
@@ -1053,6 +1067,7 @@ import FTQCLean.Stabilizer.FiberBundle
 import FTQCLean.Stabilizer.Floquet
 import FTQCLean.Stabilizer.Frame
 import FTQCLean.Stabilizer.GF4
+import FTQCLean.Stabilizer.GHZControlledMeasurement
 import FTQCLean.Stabilizer.GaloisCodewords
 import FTQCLean.Stabilizer.GaloisReduction
 import FTQCLean.Stabilizer.Generators
@@ -1060,6 +1075,7 @@ import FTQCLean.Stabilizer.GeneratorsMul
 import FTQCLean.Stabilizer.GraphMeasurement
 import FTQCLean.Stabilizer.GraphState
 import FTQCLean.Stabilizer.HGP
+import FTQCLean.Stabilizer.HGPCliffordGeneration
 import FTQCLean.Stabilizer.HGPDecoder
 import FTQCLean.Stabilizer.HGPGridPPM
 import FTQCLean.Stabilizer.HGPGridPPMReadout
@@ -1067,6 +1083,7 @@ import FTQCLean.Stabilizer.HGPHomomorphism
 import FTQCLean.Stabilizer.HGPHorizontalPPM
 import FTQCLean.Stabilizer.HGPLogicalBasis
 import FTQCLean.Stabilizer.HGPParameters
+import FTQCLean.Stabilizer.HGPShortenExpurgate
 import FTQCLean.Stabilizer.HGPTannerGraph
 import FTQCLean.Stabilizer.HashingBound
 import FTQCLean.Stabilizer.Hilbert.AncillaMeasurement
@@ -1082,6 +1099,7 @@ import FTQCLean.Stabilizer.InterleavedConcatenation
 import FTQCLean.Stabilizer.LCEquivalence
 import FTQCLean.Stabilizer.LiftedExpander
 import FTQCLean.Stabilizer.LiftedExpanderDistance
+import FTQCLean.Stabilizer.LiftedExpanderLowerBound
 import FTQCLean.Stabilizer.LocalComplementation
 import FTQCLean.Stabilizer.Logical
 import FTQCLean.Stabilizer.MBQC

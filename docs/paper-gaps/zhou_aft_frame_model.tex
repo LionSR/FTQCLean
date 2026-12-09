@@ -198,6 +198,64 @@ $p_0 = (29184 e)^{-2}$, $0 \le p \le 1.3\cdot 10^{-10}$
 circuits with logical measurements before the last round the stage
 hypotheses are not discharged.
 
+\section{Joint-frame circuits with fold gates}
+Layers that exchange or mix the $X$ and $Z$ sectors (transversal $H$ with
+the fold, fold $S$) are covered by one sector circuit on the doubled set of
+virtual blocks $(b, \mathrm{false})$, $(b, \mathrm{true})$
+(\texttt{FTQCLean/FT/AFTJoint.lean}). The code is a fold-symmetric CSS
+code: $Z$ checks the rows of $H$, $X$ checks $H_j \circ \sigma$ for an
+involution $\sigma$ of the qubits, logical representatives
+$\bar Z_\ell = \mathrm{zLog}_\ell$, $\bar X_\ell = \mathrm{zLog}_\ell\circ\sigma$.
+An error $(x, z)$ on block $b$ has virtual coordinates
+$V(b,\mathrm{false}) = x_b$ and $V(b, \mathrm{true}) = z_b \circ \sigma$
+(\leanid{AFT.foldSymp}); each layer is a list of Clifford gates whose
+action on these coordinates is a block matrix
+$\mathrm{lay}_n$ (field \leanid{AFT.JointCircuit.hlay}). With ideal check
+rounds, single-qubit $X$ and $Z$ faults and pivot readout errors the
+detectors, fault flips, outputs and frame logicals of the physical circuit
+are those of the virtual sector circuit
+(\leanid{AFT.JointCircuit.lflip_ops}, \leanid{AFT.JointCircuit.lflip_frame},
+\leanid{AFT.JointCircuit.isLogical_sector}), so the distance property
+holds with $t = 1$ in virtual coordinates
+(\leanid{AFT.JointCircuit.dist_spread}); in qubit positions this is
+$d \le 2|f|$ (\leanid{AFT.JointCircuit.dist_spread_two}), the $t = 2$ of
+the source. The detectors are deterministic
+(\leanid{AFT.JointCircuit.detOK}, \texttt{FTQCLean/FT/AFTJointDet.lean})
+under three hypotheses:
+\begin{itemize}
+\item the fold-CSS condition $\sum_q H_{jq} H_{j'\sigma(q)} = 0$
+  (\leanid{AFT.JointCircuit.IsCSS}), proved for the surface code
+  (\leanid{AFT.surfaceCodeHZ_isFoldCSS});
+\item $\mathrm{lay}_n^2 = 1$; this holds for CNOT, fold-$H$ and fold-$S$
+  layers over $\mathbb F_2$;
+\item each layer maps products of checks to products of checks
+  \emph{with sign $+1$} (hypothesis \texttt{hstab}); the carried-check
+  lemma \leanid{AFT.JointCircuit.apply_checkOp} then identifies the image
+  as the product for $\mathrm{lay}_n^{\mathsf T} K$.
+\end{itemize}
+SI Theorem 10 in Born-rule form follows
+(\leanid{AFT.JointCircuit.tvDist_born_le},
+\leanid{AFT.JointCircuit.tvDist_born_le_of_layers}), and on
+$\mathrm{surfaceCode}\ m$ with layers of row and column weight $\le 2$ the
+bound $|\text{faults}|/(72e)\,(p/p_0)^{(m+1)/2}$, $p_0 =
+\mathrm{zhouThreshold}\ 3\ 6 = (1728e)^{-2}$, for $0 \le p \le 3.8\cdot
+10^{-8}$ (\leanid{AFT.JointCircuit.surface_tvDist_born_le},
+\texttt{FTQCLean/FT/AFTJointSurface.lean}).
+
+The sign condition is a genuine condition on the fold-$S$ gate layer. Fold
+$S$ written as $S$ on every fixed point of $\sigma$ and $CZ$ on every
+$\sigma$-pair (\leanid{AFT.foldSGates}) sends an $X$ check containing $k$
+fixed points and $\ell$ $\sigma$-pairs to $i^{k+2\ell}$ times a product of
+checks. On the unrotated surface code an $X$ check meets the fixed
+diagonal in $0$ or $2$ qubits and contains no $\sigma$-pair, so checks
+with two diagonal qubits acquire the sign $-1$. The source's fold-$S$
+places $S$ on one diagonal sublattice and $S^\dagger$ on the other, which
+gives $i^{1-1} = 1$. The concrete layers (CNOT, fold $H$, fold $S$ with
+$S$/$S^\dagger$) are not yet written as gate lists with
+\texttt{hlay}, \texttt{hinv}, \texttt{hstab} and the weight bounds
+discharged; until then these remain hypotheses of
+\leanid{AFT.JointCircuit.surface_tvDist_born_le}.
+
 \section{What remains}
 \begin{enumerate}
 \item \emph{Noise model.} Faults of the CNOT gates, Pauli faults of one time
@@ -207,15 +265,12 @@ hypotheses are not discharged.
   are measured ideally.
 \item The count $|G| = n - r_Z$ of frame variables per block of the
   sector models is not proved.
-\item Fold-transversal $S$ and transversal $H$ are written as gate layers
-  with their carried operators (\leanid{AFT.apply_foldSGates},
-  \leanid{AFT.apply_hLayerGates}, \texttt{FTQCLean/FT/AFTFoldGates.lean});
-  the fold-$H$ permutation is a relabelling of the qubits. A labelled
-  circuit with these layers, its deterministic detectors, the two-sector
-  distance property with $t = 2$ and the resulting bound are not
-  formalized: these layers mix the two Pauli sectors, so the decoding
-  problem is no longer block diagonal and the sector argument of
-  \leanid{AFT.SectorCircuit.dist_spread} does not apply.
+\item Fold-transversal $S$ and fold $H$ enter the joint-frame circuits of
+  the previous section only through the layer hypotheses \texttt{hlay},
+  \texttt{hinv}, \texttt{hstab} and the weight bounds; gate lists
+  discharging them for the surface code are not formalized. Logical
+  measurements before the last round (per-stage record models for the
+  joint circuits) are not formalized.
 \item Adaptive circuits with feed-forward and magic-state inputs are not
   written as labelled stabilizer circuits.
 \end{enumerate}
@@ -226,7 +281,10 @@ models in their own right; the CNOT-circuit theorems of
 \texttt{FTQCLean/FT/AFTCNOTCorrFaults.lean},
 \texttt{FTQCLean/FT/AFTCNOTGateFaults.lean} and
 \texttt{FTQCLean/FT/AFTCNOTStages.lean} carry the restriction to ideal
-syndrome extraction only.
+syndrome extraction only; the joint-frame theorems of
+\texttt{FTQCLean/FT/AFTJoint.lean}, \texttt{FTQCLean/FT/AFTJointDet.lean}
+and \texttt{FTQCLean/FT/AFTJointSurface.lean} carry it together with the
+layer hypotheses.
 
 \begin{thebibliography}{1}
 \bibitem{Z25}
