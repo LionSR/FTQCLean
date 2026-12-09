@@ -432,14 +432,30 @@ $a$ is placed at $z$. Three lemmas then give (L2).
 (i) Locality: this fault depends only on the faults of the copies $(w,a')$ with $w$ before $z$ or
 equal, compatible with $a$; by \leanid{Gadgets.selBelow_of_prev}, the predecessors of a location
 inside an attempt lie in the same attempt.
-(ii) Confinement: it vanishes off \leanid{Gadgets.selCopyBad}; this is
-\leanid{Gadgets.mem_usedBad_of_siteEx} for an arbitrary copy in place of the used one, with the
-frame simulation of \leanid{Gadgets.hframe_of_isFTPostE_bad} in the placed realization.
-(iii) Agreement of acceptance: for every outer level, site and attempt $b$, the attempt is
-accepted at level $k+1$ exactly when it is accepted at level $k$; this follows from the record
-identity, which holds for every fault, and from
-\leanid{Gadgets.CertificatePE.exists_siteAcc_succ_iff}. By induction from the outermost level,
-the two models then use the same attempts everywhere, and the outputs agree.
+(ii) Confinement (done): it vanishes off \leanid{Gadgets.selCopyBad}. In every placement of
+copies whose indices agree below common selected sites (\leanid{Gadgets.IsCopyAssign}), the owner
+of an exhausted innermost site has a bad copy (\leanid{Gadgets.mem_selCopyBad_of_siteEx},
+\path{FTQCLean/FT/Tower/Post/SelLevelCopyBad.lean}); with
+\leanid{Gadgets.hframe_of_isFTPostE_bad} this confines the simulated fault of the placement.
+(iii) Agreement of acceptance (done): an attempt whose decoded record is a frame shift
+$\mathrm{flipIn}(v,F_0)$, $v$ of $Z$ type, is accepted exactly when the physical attempt with
+$F_0$ is (\leanid{Gadgets.CertificatePE.siteAcc_succ_iff_of_flipIn},
+\path{FTQCLean/FT/Tower/Post/SelLevelAccAgree.lean}), since a frame shift of a fault-free record
+is a fault-free record plus the flip of $F_0$ (\leanid{Gadgets.exists_recLaw_add_flip_of_flipIn},
+from the invariance of the ideal record law under $Z$-type input errors); two effective faults
+with frame shifts by the same $F_0$ are accepted together
+(\leanid{Gadgets.CertificatePE.siteAcc_iff_of_flipIn}).
+The induction from the outermost level needs one more fact beyond (i). The confined simulated
+fault $F_0$ of the innermost level comes with an input error $v$ of $Z$ type on the initial
+state; the decoded record of level $k+1$ is the decoded record, through the remaining $k$
+levels, of the record shifted by $\mathrm{flipIn}(v,0)$, while the decoded record of level $k$
+is taken without that shift. Matching them at every depth needs that decoding carries $Z$-type
+input frames to $Z$-type input frames: for a well-formed $C$ and $v$ of $Z$ type there is $v'$
+of $Z$ type with $\mathrm{dec}(s+\mathrm{flipIn}(v,0))=\mathrm{dec}(s)+\mathrm{flipIn}(v',0)$
+on the fault-free records $s$. This holds physically, since a $Z$-type error on the initial
+state $|0\cdots0\rangle$ acts trivially, but it is not formalized. Without it, the simulated fault
+of the unconfined simulation ($v=0$) matches the decoded records exactly at every depth
+(\leanid{Gadgets.CertificatePE.decN_add_flip}) but is not confined to the bad copies.
 
 (L1) The uniform size bound, under the structural hypothesis that every gadget acts on every data
 qubit of its blocks (a property of the gadget family, checked finitely for $[[17,1,5]]$; this is

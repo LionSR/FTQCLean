@@ -98,40 +98,43 @@ structure IsCopyAssign (k : ℕ) (X : Circ Out) (α : (G.compile^[k] X).Loc → 
 /-- The used attempts are an assignment of copies. -/
 theorem isCopyAssign_usedIdxK {k : ℕ} {X : Circ Out}
     (F : G.SLoc R m (k + 1) X → Symp (G.compile^[k + 1] X).Q F2) :
-    IsCopyAssign G m R k X (usedIdxK k X F) :=
+    IsCopyAssign G R m k X (usedIdxK k X F) :=
   ⟨attOK_usedIdxK k X F, selCompat_usedIdxK G m R k X F⟩
 
 variable {k : ℕ} {X : Circ Out} {α : (G.compile^[k] X).Loc → Fin k → Fin (m + 1)}
 
 /-- The copy `(L, α L)` of a location. -/
-def IsCopyAssign.copy (hα : IsCopyAssign G m R k X α) (L : (G.compile^[k] X).Loc) :
+def IsCopyAssign.copy (hα : IsCopyAssign G R m k X α) (L : (G.compile^[k] X).Loc) :
     G.SLoc R m k X :=
   ⟨(L, α L), hα.attOK L⟩
 
 /-- **The copy of a location of the level `1` model** in the placement `α`. -/
-def IsCopyAssign.lift (hα : IsCopyAssign G m R k X α) (w : G.SLoc R m 1 (G.compile^[k] X)) :
+noncomputable def IsCopyAssign.lift (hα : IsCopyAssign G R m k X α)
+    (w : G.SLoc R m 1 (G.compile^[k] X)) :
     G.SLoc R m (k + 1) X :=
   ⟨(G.outerEnc k X w.1.1, Fin.snoc (α w.1.1.1) (w.1.2 0)),
     attOK_snoc G R m k X w.1.1 _ _ (hα.attOK w.1.1.1) w.2.1⟩
 
 /-- The copy of a location of `selModelE` over `X` encoded `k` times in the placement `α`. -/
-abbrev IsCopyAssign.cpy (hα : IsCopyAssign G m R k X α) (z : G.SelLocE (G.compile^[k] X) m R.sel) :
+noncomputable abbrev IsCopyAssign.cpy (hα : IsCopyAssign G R m k X α)
+    (z : G.SelLocE (G.compile^[k] X) m R.sel) :
     G.SLoc R m (k + 1) X :=
   hα.lift (ofSelE z)
 
-theorem IsCopyAssign.cpy_fst (hα : IsCopyAssign G m R k X α)
+theorem IsCopyAssign.cpy_fst (hα : IsCopyAssign G R m k X α)
     (z : G.SelLocE (G.compile^[k] X) m R.sel) :
     (hα.cpy z).1.1 = G.outerEnc k X (G.selProjE (G.compile^[k] X) m R.sel z) := by
   rcases z with x | ⟨x, i⟩ <;> rfl
 
-theorem IsCopyAssign.cpy_snd (hα : IsCopyAssign G m R k X α)
+theorem IsCopyAssign.cpy_snd (hα : IsCopyAssign G R m k X α)
     (z : G.SelLocE (G.compile^[k] X) m R.sel) :
     (hα.cpy z).1.2 = Fin.snoc (α (G.selProjE (G.compile^[k] X) m R.sel z).1)
       (G.attIdx (G.compile^[k] X) m R.sel z) := by
   rcases z with x | ⟨x, i⟩ <;> rfl
 
 /-- The faulty locations of `selModelE` in the placement `α`. -/
-def IsCopyAssign.path (hα : IsCopyAssign G m R k X α) (Φ : Finset (G.SLoc R m (k + 1) X)) :
+noncomputable def IsCopyAssign.path (hα : IsCopyAssign G R m k X α)
+    (Φ : Finset (G.SLoc R m (k + 1) X)) :
     Finset (G.SelLocE (G.compile^[k] X) m R.sel) :=
   univ.filter fun z => hα.cpy z ∈ Φ
 
@@ -146,7 +149,7 @@ docstring. -/
 theorem mem_selCopyBad_of_siteEx (hG : G.IsWellFormed)
     (hanc : ∀ e, R.sel e → ∀ j, ((G.ec.op e).qubit j).isRight)
     (hfirst : G.ec.order.Pairwise fun e e' => R.sel e' → R.sel e) (hX : X.frag.WellFormed)
-    (hα : IsCopyAssign G m R k X α) {t : ℕ} (htm : t ≤ m) {Φ : Finset (G.SLoc R m (k + 1) X)}
+    (hα : IsCopyAssign G R m k X α) {t : ℕ} (htm : t ≤ m) {Φ : Finset (G.SLoc R m (k + 1) X)}
     {x : G.EncLoc (G.compile^[k] X)} (h : SiteEx (hα.path Φ) x)
     {L' : (G.compile^[k] X).Loc} (hL' : Owns L' x) :
     hα.copy L' ∈ G.selCopyBad m R t k X Φ := by
@@ -185,7 +188,7 @@ theorem mem_selCopyBad_of_siteEx (hG : G.IsWellFormed)
     have heq : y''.1.2 = α L' := by
       have h2 := hα.compat (G.selProjE (G.compile^[k] X) m R.sel (f i)).1 L'
       rw [← hL''] at h2 hbelow ⊢
-      exact eq_of_selCompat G m R k X _ _ _ _ _ y''.2 (hα.attOK _) hbelow hc h2
+      exact eq_of_selCompat G R m k X _ _ _ _ _ y''.2 (hα.attOK _) hbelow hc h2
     have hy'' : y'' = hα.copy L' := Subtype.ext (Prod.ext hL'' heq)
     obtain ⟨a, b, hab, hb⟩ := hafter
     have hnd := hab ▸ G.copyOrder_nodup m R k X
