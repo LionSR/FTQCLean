@@ -41,12 +41,15 @@ two rows carry an error, as in the proof of Prop. `prop:ed-distillation-error-ra
 error rate `p_{ℓ-1}` is the hypothesis (the proof of property 1 applies
 Prop. `prop:ed-distillation-error-rate` at every level). Property 2 (`E[K/N] ≥ 1/3`, a numerical
 evaluation of an infinite product) and the stochastic-dominance lemmas of App. A are not
-formalized. **Local fix (attempt-count tail):** Lemma `prop:retry-count` claims that the attempt
-count exceeds `log(1/ε)/log(1/p_fail)` with probability at most `ε`; this is false
+formalized.
+
+**Corrected (false-source, attempt-count tail):** Lemma `prop:retry-count` claims that the
+attempt count exceeds `log(1/ε)/log(1/p_fail)` with probability at most `ε`; this is false
 (`attemptCount_tail_counterexample`, `p_fail = 1/2`, `ε = 3/10`), the bound holds for the event
-`T ≥ log(1/ε)/log(1/p_fail) + 1` (`attemptTail_le`). Prop. `prop:2-epp` claims a strict decrease
-of the error rate for every `p_X + p_Y + p_Z < 1/2`; at `p_X = p_Y = p_Z = 0` the rate stays `0`,
-so the strict form needs a nonzero rate (`TwoEPP.errorSum_lt`). Documented in
+`T ≥ log(1/ε)/log(1/p_fail) + 1` (`attemptTail_le`). **Local fix (zero rate):** Prop. `prop:2-epp`
+claims a strict decrease of the error rate for every `p_X + p_Y + p_Z < 1/2`; at
+`p_X = p_Y = p_Z = 0` the rate stays `0`, so the strict form needs a nonzero rate
+(`TwoEPP.errorSum_lt`). Documented in
 `docs/paper-gaps/bell_distillation_scope.tex`.
 -/
 

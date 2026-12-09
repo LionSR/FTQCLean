@@ -277,6 +277,38 @@ adversarial, with every data and syndrome error bounded in weight. The
 small-set-flip instance is stated for $Z$ errors, read by $H_X$, with both
 expansion parameters equal to $\delta$.
 
+\section{Constant-overhead parallel teleportation and circuit noise}
+Reference~\cite[SI, \S\ Parallel teleportation]{X23} counts the qubits of the
+code $\mathrm{HGP}(H,H)$ of a classical code of rate $R$ with
+$\ker H^{T} = 0$ and of the ancilla patches that teleport its $k_0$ lines of
+logical qubits. The library proves the counts: $n_0^2 + r_0^2$ qubits,
+$k = k_0^2$ and $n_0^2+r_0^2 \le (2/R^2)k$
+(\leanid{HGPTeleport.numLogical_hgp_self},
+\leanid{HGPTeleport.card_qubits_le}); with $m$ patches of at most $c k_0 d$
+qubits and $m d\le k_0$ the total is at most $(2/R^2+c)k$
+(\leanid{HGPTeleport.total_qubits_le}); and the canonical logicals of
+different lines have disjoint supports
+(\leanid{HGPTeleport.pairwise_disjoint_of_injective}), which is what lets
+the source run the surgeries simultaneously. Module:
+\texttt{FTQCLean/FT/HGPParallelTeleport.lean}. Scope restriction: the merged
+code of the simultaneous surgeries and the logical action of the circuit are
+not formalized; in the library's convention the logical $\bar X_{(a,b)}$ lies
+on a row of the grid, where the source says column.
+
+Definition \texttt{defn:circuit-noise} of \cite[SI]{X23} (circuit-level
+depolarizing noise) is formalized as a product distribution of Pauli errors
+and measurement flips (\leanid{CircuitNoise.depolarizing},
+\leanid{CircuitNoise.measFlip}); the set of faulty locations is local
+stochastic with rate $p$ per location
+(\leanid{CircuitNoise.isLocalStochastic_circuitDepolarizing}; module
+\texttt{FTQCLean/FT/CircuitDepolarizingNoise.lean}). Scope restriction:
+Theorem \texttt{thm:circuit-is-local-stochastic} (Theorem 5.4 of Pattison
+et al., cited), that after the depth-$\Delta$ syndrome extraction circuit this
+is local stochastic syndrome-data noise at rate
+$\Delta 2^{\Delta+1}p^{1/(2\Delta+2)}$, is not formalized: it needs the
+propagation of faults through the extraction circuit to data and syndrome
+supports, which the library does not model for this circuit.
+
 \section{Not formalized}
 \begin{itemize}
 \item Parallel teleportation \cite[\S III]{X24}: the source describes an

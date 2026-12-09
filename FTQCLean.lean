@@ -863,6 +863,7 @@ import FTQCLean.FT.Tower.D5.PostPrep
 import FTQCLean.FT.Tower.D5.PostSigs
 import FTQCLean.FT.Tower.D5.SteaneEC
 import FTQCLean.FT.Tower.D5.Verification
+import FTQCLean.FT.Tower.D5.WNum
 import FTQCLean.FT.Tower.DelayedMeasurement
 import FTQCLean.FT.Tower.EffectiveFrame
 import FTQCLean.FT.Tower.ErrorCorrection
