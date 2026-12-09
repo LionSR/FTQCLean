@@ -15,3 +15,4 @@ docs/paper-gaps/*.blg
 home_page/_site/
 home_page/.jekyll-cache/
 home_page/Gemfile.lock
+__pycache__/
