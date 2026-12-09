@@ -295,8 +295,10 @@ theorem enumerator_badTree_le_two_pow (ht : 1 ≤ t) {p : ℝ} (hp : 0 ≤ p)
       _ = p * a * a ^ (m * (t + 1)) := by rw [ha, levelRatio, pow_mul]; ring
       _ ≤ p * a * a ^ (2 * m) := by
           refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg hp ha0)
-          exact pow_le_pow_of_le_one ha0 hc (by rw [mul_comm]; exact Nat.mul_le_mul_right m
-            (by omega))
+          have h2 : 2 * m ≤ m * (t + 1) := by
+            rw [mul_comm 2 m]
+            exact Nat.mul_le_mul_left m (by omega)
+          exact pow_le_pow_of_le_one ha0 hc h2
       _ = p * a ^ (2 ^ (n + 1) - 1) := by rw [hexp]; ring
 
 /-! ### The bad family of the unencoder -/
