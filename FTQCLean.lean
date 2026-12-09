@@ -81,6 +81,7 @@ import FTQCLean.Codes.Classical.Rate
 import FTQCLean.Codes.Classical.Small
 import FTQCLean.Codes.GroupAlgebraNorm
 import FTQCLean.Codes.HGPGridPPMFaultDistance
+import FTQCLean.Codes.HGPGridPPMFaultDistanceBounds
 import FTQCLean.Codes.HomomorphicMeasurementFaultDistance
 import FTQCLean.Codes.Quantum.BH49
 import FTQCLean.Codes.Quantum.BH49Enumerator
@@ -228,6 +229,7 @@ import FTQCLean.FT.AFTCNOTBorn
 import FTQCLean.FT.AFTCNOTBornTV
 import FTQCLean.FT.AFTCNOTCorrFaults
 import FTQCLean.FT.AFTCNOTDet
+import FTQCLean.FT.AFTCNOTGateFaults
 import FTQCLean.FT.AFTCNOTLayer
 import FTQCLean.FT.AFTCircuit
 import FTQCLean.FT.AFTConsistency
@@ -796,6 +798,8 @@ import FTQCLean.FT.Tower.NoiselessSimulation
 import FTQCLean.FT.Tower.Overhead
 import FTQCLean.FT.Tower.PauliCircuit
 import FTQCLean.FT.Tower.PhasePoint
+import FTQCLean.FT.Tower.Post.Attempts
+import FTQCLean.FT.Tower.Post.Prep
 import FTQCLean.FT.Tower.Propagation
 import FTQCLean.FT.Tower.QuantumThreshold
 import FTQCLean.FT.Tower.QuantumTower
