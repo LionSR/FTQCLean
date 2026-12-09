@@ -48,9 +48,10 @@ $\lvert i\rangle$ preparation from \cite[Secs.~\texttt{sec:transversal\_H},
 
 The corrected statement is: \emph{on a symmetric HGP code ($H_1 = H_2$) the
 gadgets of Table~\texttt{tab:HGP\_gadgets}, excluding translations, generate the
-logical Clifford group}. Its proof is a constructive sketch; it is not
-formalized. The fold-transversal gadgets themselves are formalized at the
-binary level (Section~5).
+logical Clifford group}. Section~6 formalizes it in the logical binary
+symplectic model, with the in-block logical CNOTs as primitives. The
+fold-transversal gadgets themselves are formalized at the binary level
+(Section~4) and, for the stabilizer signs, in Section~5.
 
 \section{What is formalized}
 Module \texttt{FTQCLean/Stabilizer/HGPCliffordGeneration.lean} works with the
@@ -74,10 +75,10 @@ separately: homomorphic CNOTs (\texttt{Stabilizer/HGPHomomorphism.lean}),
 horizontal and grid PPMs at the level of logical classes
 (\texttt{Stabilizer/HGPHorizontalPPM.lean},
 \texttt{Stabilizer/HGPGridPPM.lean}, \texttt{Stabilizer/HGPGridPPMReadout.lean}).
-The composition of these physical statements with the logical model, the
-discarding of ancilla blocks (restriction of the stabilizer subspace), the
-positive generation statement for symmetric codes and the $O(k^{3/4})$ depth
-count are not formalized.
+The composition of these physical statements with the logical model and the
+discarding of ancilla blocks (restriction of the stabilizer subspace) are not
+formalized. The positive generation statement and the depth count are treated
+in Sections~6 and~7.
 
 \section{The fold-transversal gadgets of a symmetric code}
 Module \texttt{FTQCLean/Stabilizer/HGPFoldGadgets.lean} treats H-SWAP and CZ-S
@@ -111,23 +112,89 @@ $\tau:(a,b)\mapsto(b,a)$ (\leanid{HGPFold.transpose}):
   (\leanid{HGPFold.not_isCSSMap_logicalCZS}). So the obstruction of the
   previous section disappears on symmetric codes.
 \end{itemize}
-\textbf{Scope restriction (binary stabilizer level).} Signs are dropped (in
-particular the choice between $S$ and $S^\dagger$ on the fixed points of
-$\tau$). Generation of the whole logical Clifford group by H-SWAP, CZ-S, PPMs
-and in-block CNOTs is not formalized.
+\textbf{Scope restriction (binary stabilizer level).} In this module signs are
+dropped; they are treated in Section~5.
+
+\section{Signs: the $S$/$S^\dagger$ sublattice condition}
+Module \texttt{FTQCLean/FT/HGPFoldSigned.lean} realizes H-SWAP and CZ-S on
+$\mathrm{HGP}(H,H)$ as Clifford circuits (the fold layers of the joint frame
+of Zhou et al.~\cite{Z24}) and proves that they carry every product of checks
+to a product of checks with sign $+1$. The CZ-S circuit applies $S$ on the
+diagonal $(a,a)$ of the $n\times n$ sublattice, $S^\dagger$ on the diagonal
+$(c,c)$ of the $r\times r$ sublattice and $\mathrm{CZ}$ on every pair
+$\{q,\tau q\}$, $q\ne\tau q$. The sign computation: the $Z$-check row $(j,i)$
+meets the first diagonal only at $(j,j)$ and the second only at $(i,i)$, both
+with value $H_{ij}$ (\leanid{HGPFold.sum_val_inl_diag},
+\leanid{HGPFold.sum_val_inr_diag}), and contains no pair $\{q,\tau q\}$
+(\leanid{HGPFold.hgpHZ_mul_transpose}); so the $X$ check $h\circ\tau$
+acquires $i^{H_{ij}+3H_{ij}}=1$. Results:
+\leanid{HGPFold.hgpFoldCode} (the code with its fold data),
+\leanid{HGPFold.hgpHZ_isFoldCSS}, \leanid{HGPFold.hgpFoldCode_signOK},
+\leanid{HGPFold.hgpFoldCode_hstab} (every layer of transversal CNOTs,
+H-SWAPs and CZ-Ss preserves the signed stabilizer group) and
+\leanid{HGPFold.hgpFoldCode_detOK} (deterministic detectors).
+
+\textbf{Scope restriction (stabilizer signs).} The signs are proved for the
+stabilizer group. The signs of the logical action are not computed; the
+logical action is the binary one of Section~4, up to a logical Pauli operator.
+
+\section{Generation in the logical binary symplectic model}
+Module \texttt{FTQCLean/Stabilizer/HGPFoldGeneration.lean} proves, for logical
+qubits $\kappa\times\kappa$ (one information set $\kappa$ on both factors),
+that the logical actions of H-SWAP
+($\left(\begin{smallmatrix}0&P\\P&0\end{smallmatrix}\right)$, $P$ the permutation matrix
+of $(i,j)\mapsto(j,i)$), CZ-S
+($\left(\begin{smallmatrix}1&0\\P&1\end{smallmatrix}\right)$) and the in-block CNOTs
+between any two logical qubits generate $\mathrm{Sp}(2k,\mathbb F_2)$,
+$k=|\kappa|^2$ (\leanid{HGPFold.closure_gadgetSet},
+\leanid{HGPFold.exists_list_prod_eq}). So every logical Clifford operation is,
+up to a logical Pauli operator, a finite product of these gadgets. The proof:
+for $i\ne j$, $a=(i,i)$, $b=(i,j)$, the product of CZ-S, its conjugate by
+$\mathrm{CNOT}_{b\to a}$, CZ-S and its conjugate by $\mathrm{CNOT}_{a\to(j,i)}$
+is the phase gate $S_b$; CNOT conjugations move it to any qubit; conjugation
+by H-SWAP gives upper-triangular transvections $U_q$, and $H_q=U_qS_qU_q$;
+then the generation of $\mathrm{Sp}(2k,\mathbb F_2)$ by $H$, $S$ and CNOT.
+
+\textbf{Scope restriction (logical model, in-block CNOTs as primitives).} The
+in-block logical CNOTs are primitives. The source realizes them by the
+measurement-based CNOT of \cite[Fig.~\texttt{fig:Clifford\_circuits}(c)]{X24}
+with GPPMs and teleportation through ancilla blocks; this realization is not
+formalized. Neither are the source's routes through transversal Hadamards
+with swaps and $\lvert i\rangle$ preparation.
 
 \section{The depth count}
 The second claim, $O(k^{3/4})$ logical cycles for a layer of $\Theta(k)$
 Clifford gates, is a constructive compilation with $m = \Theta(k^{1/4})$
-(sparse clusters in $O(m\sqrt k)$ cycles, dense clusters in $O(k/m)$). Several
-steps assume ``enough empty ancillae'' and non-overlapping target locations,
-justified by teleporting half of the pairs to another block. It is not
-formalized.
+(sparse clusters in $O(m\sqrt k)$ cycles, dense clusters in $O(k/m)$).
+Module \texttt{FTQCLean/Stabilizer/HGPCliffordDepth.lean} formalizes its
+counting:
+\begin{itemize}
+\item \leanid{HGPCliffordDepth.exists_sparse_schedule}: CNOTs grouped into
+  clusters of at most $m$ elements are scheduled in $m$ rounds, with no two
+  CNOTs of one cluster in the same round;
+\item \leanid{HGPCliffordDepth.card_dense_mul_le}: the number $D$ of clusters
+  with more than $m$ CNOTs satisfies $D(m+1)\le N$, $N$ the number of CNOTs;
+\item \leanid{HGPCliffordDepth.depth_le}: for $k=s^2\ge1$,
+  $m=\lceil\sqrt s\rceil$ and $D(m+1)\le k$,
+  $c_1\sqrt k\log k + c_2\sqrt k + a\,m\sqrt k + bD
+  \le (4c_1+c_2+2a+b)\,k^{3/4}$ for $a,b,c_1,c_2\ge0$.
+\end{itemize}
 
-\begin{thebibliography}{1}
+\textbf{Scope restriction (cost model).} The cycle costs of the individual
+steps ($O(\sqrt k)$ per sparse sequence and per column-by-column or row-by-row
+sweep, $O(1)$ per dense cluster, $O(\sqrt k\log k)$ for transversal Hadamards
+and $\lvert i\rangle$ preparation) enter as the constants $a,b,c_1,c_2$; they
+are not derived from a circuit model. The assumptions of ``enough empty
+ancillae'' and non-overlapping target locations, justified in the source by
+teleporting half of the pairs to another block, are not modelled.
+
+\begin{thebibliography}{2}
 \bibitem{X24}
 Q.~Xu, H.~Zhou, G.~Zheng, D.~Bluvstein, J.~P.~Bonilla Ataides, M.~D.~Lukin,
 L.~Jiang. Fast and parallelizable logical computation with homological product
 codes. arXiv:2407.18490v1.
+\bibitem{Z24}
+H.~Zhou et al. Algorithmic fault tolerance for fast quantum computing.
+arXiv:2406.17653v2.
 \end{thebibliography}
 \end{document}

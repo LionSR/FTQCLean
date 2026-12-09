@@ -31,7 +31,8 @@ the adversarial radius.
 faulty qubits may be chosen adversarially. The syndrome is read without error.
 
 **Scope restriction (perfect syndrome, adversarial-radius constant):** the syndrome is measured
-perfectly; FGL's Theorem 2 with syndrome errors (their single-shot statement) is not formalized.
+perfectly; FGL's Theorem 2 with syndrome errors (their single-shot statement) is formalized only
+in its deterministic core, in `Stabilizer/SmallSetFlipNoisyClusters.lean`.
 The constants are those of the cluster argument here (density `1 / (1 + M Δ)`, threshold
 `(2 e D)^{-(1 + M Δ)}`), not FGL's; recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex`,
 section BE-17.

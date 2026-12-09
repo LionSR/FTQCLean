@@ -34,9 +34,10 @@ These are exact identities of binary vectors, not only modulo stabilizers. On th
 does not apply once CZ-S is available.
 
 **Scope restriction (binary stabilizer level):** the gadgets are their binary symplectic actions;
-signs (the `S` versus `S†` choice on fixed points) are dropped. The positive generation theorem
-(H-SWAP, CZ-S, PPMs and in-block `CNOT`s generate the logical Clifford group) and the depth count
-`O(k^{3/4})` are not formalized. See `docs/paper-gaps/xu_hgp_clifford_generation.tex`.
+signs (the `S` versus `S†` choice on fixed points) are dropped here; the stabilizer signs are in
+`FT/HGPFoldSigned.lean`. Generation of `Sp(2k, F₂)` by H-SWAP, CZ-S and in-block `CNOT`s (as
+primitives) is `Stabilizer/HGPFoldGeneration.lean`; the depth count is
+`Stabilizer/HGPCliffordDepth.lean`. See `docs/paper-gaps/xu_hgp_clifford_generation.tex`.
 -/
 
 open Matrix

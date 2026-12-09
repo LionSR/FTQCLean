@@ -21,9 +21,10 @@ if it is `w`-limited and it and its transpose are `(α, β)`-expanding, then
 `d ≥ ⌈γ |H|⌉` with `γ = min(α/2, αβ/4, α min(β, 1)/(4w))`.
 
 **Scope restriction (BE-16, conditional distance):** the expansion of the Cayley Tanner matrix
-and its transpose are hypotheses; the source obtains them from the spectral gap of the
-Lubotzky–Phillips–Sarnak graphs (Ramanujan, quoted), and its sharper `Ω(n^{3/5})` bound
-(arXiv:2012.09271, §VI) is not derived. Recorded in
+and its transpose are hypotheses here; `Stabilizer/BalancedProductExpansion.lean` derives them
+from a spectral bound on the Cayley multigraph (`le_distance_beCode_of_isSpectralBound`), but the
+spectral gap of the Lubotzky–Phillips–Sarnak graphs (Ramanujan, quoted) stays a hypothesis, and
+the sharper `Ω(n^{3/5})` bound (arXiv:2012.09271, §VI) is not derived. Recorded in
 `docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section BE-16.
 
 ## Main statements

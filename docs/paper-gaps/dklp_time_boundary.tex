@@ -43,6 +43,23 @@ is decided by the later steps of Section~6.2. The declarations concerned are
 indistinguishable error is
 \leanid{Toric.TimeBoundary.late_error_indistinguishable}.
 
+\paragraph{Audit of 2026-12-09.} Section~6.1 asserts no logical bound for
+the open chains: it says only that ``where these open chains meet the final
+time slice, defects remain that our recovery procedure has failed to
+remove'', and hands them to the next step (Section~6.2). That statement is
+formalized: after the correction $\Pi(E')$, the syndrome of the residual data
+error $\Pi(E+E')$ is exactly the set of temporal links of $E+E'$ at the time
+boundaries, the points where its open chains meet them
+(\leanid{Toric.TimeBoundary.boundary_residual}); closed polygons of
+nontrivial winding, the damage that Section~6.1 compensates by logical
+operators, are bounded by \leanid{Toric.TimeBoundary.prob_closedWinding_le},
+and long open chains by \leanid{Toric.TimeBoundary.prob_relPolygon_le}. The
+scope restriction stated in the Lean module (no logical failure bound for
+open chains within one step) concerns a statement the source does not make,
+and \leanid{Toric.TimeBoundary.late_error_indistinguishable} shows it cannot
+hold within one step; the Section~6.1 entry of the ledger is therefore
+\emph{done}.
+
 \section{The planar code (Section 5.3)}
 Section~5.3 states that for the planar code ``the boundary has no effect''
 on the exponential rate. The spacetime decoding graph of the planar code
@@ -68,8 +85,20 @@ stated on the library's code, as the projected residual lying outside the
 $X$-stabilizer space, and the distance is the $X$-distance $L$ of that code
 (\leanid{PlanarSpacetime.card_le_of_notMem_C_X}); the bound above holds for this
 event (\leanid{PlanarSpacetime.prob_logicalFailure_le_planarCode}). The
-decoder's hypotheses are still stated as relative closure in the spacetime
-graph, which is the phenomenological detector record of the layers.
+decoder's hypotheses were first stated as relative closure in the spacetime
+graph. They are now also stated on the measured syndromes of the code
+(resolved): the value read for the $Z$-check $f$ in round $k$ is
+$(H_Z e_{\le k})_f+r_{k,f}$, the check applied to the data errors of the
+rounds up to $k$ plus the readout flip of round $k$, with a perfect round $T$
+(\leanid{PlanarSpacetime.record}); it is the running sum of the detector
+parities (\leanid{PlanarSpacetime.record_eq_sum_marks}), two fault histories
+give the same record if and only if their symmetric difference is relatively
+closed (\leanid{PlanarSpacetime.record_eq_iff}), and the bound above holds
+for every decoder returning a history of least cost with the measured record
+(\leanid{PlanarSpacetime.prob_logicalFailure_le_record}). The count of
+relative polygons is the crude one, as for the torus; the exponential rate is
+the same with and without boundary, as the paper says, and the prefactor
+differs (a local fix of constants).
 
 \section{Transversal CNOT (Section 6.3)}
 Section~6.3 states that the chain

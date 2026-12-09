@@ -9,7 +9,7 @@ import FTQCLean.FT.Counting.ToricSpacetimeConnective
 # The printed thresholds `0.0114` and `0.0373` from the connective constants
 
 Dennis–Kitaev–Landahl–Preskill, arXiv:quant-ph/0110143, §5.3, eqs. (threshold_iso) and
-(threshold_iso_2) (toric.tex lines 950–975): with `μ₃ ≈ 4.684` the condition `4 μ₃² p̃ < 1`
+(threshold_iso_2) (toric.tex lines 936–972): with `μ₃ ≈ 4.684` the condition `4 μ₃² p̃ < 1`
 reads `p̃ < 1/87.8`, printed as `p, q < 0.0114`; with `μ₂ ≈ 2.638` and perfect measurement the
 condition `4 μ₂² p̃ < 1` gives `p < 0.0373`.
 
@@ -80,7 +80,7 @@ theorem prob_logicalFailure_le_of_polygonCount {w : Finset (Location L T) → �
         (1 - 2 * μ * Real.sqrt (max (p * (1 - p)) (q * (1 - q)))) :=
   prob_logicalFailure_le_of_count noise hL cut h v hb oh ov hμ hK count hr
 
-/-- **`p̃ < 1/87.8` suffices for `μ ≤ 4.684`** (DKLP §5.3, toric.tex line 963:
+/-- **`p̃ < 1/87.8` suffices for `μ ≤ 4.684`** (DKLP §5.3, toric.tex line 940:
 `4 μ₃² p̃ < 1`, i.e. `p̃ < 1/87.8`): `4 · 4.684² = 87.76… < 87.8`. -/
 theorem two_mul_mu_sqrt_lt_one_of_lt {μ m : ℝ} (hμ0 : 0 ≤ μ) (hμ : μ ≤ 4684 / 1000)
     (hm0 : 0 ≤ m) (hm : m < 10 / 878) : 2 * μ * Real.sqrt m < 1 := by

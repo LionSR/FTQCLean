@@ -462,6 +462,7 @@ import FTQCLean.FT.Counting.PlanarGrowthGadget
 import FTQCLean.FT.Counting.PlanarGrowthMoves
 import FTQCLean.FT.Counting.PlanarSpacetimeCode
 import FTQCLean.FT.Counting.PlanarSpacetimePathThreshold
+import FTQCLean.FT.Counting.PlanarSpacetimeRecord
 import FTQCLean.FT.Counting.RectSpacetimeCode
 import FTQCLean.FT.Counting.RectangleExpansion
 import FTQCLean.FT.Counting.RectangleOrdering
@@ -570,6 +571,7 @@ import FTQCLean.FT.GeneralCode.Gadgets
 import FTQCLean.FT.GeneralCode.MultiBlock
 import FTQCLean.FT.GeneralCode.Protocol
 import FTQCLean.FT.GenericThreshold
+import FTQCLean.FT.HGPFoldSigned
 import FTQCLean.FT.HGPSurgery
 import FTQCLean.FT.HGPSurgeryDressed
 import FTQCLean.FT.HGPSurgeryMerged
@@ -627,6 +629,7 @@ import FTQCLean.FT.Noise.Amplitude
 import FTQCLean.FT.Noise.BasicModel
 import FTQCLean.FT.Noise.LocalStochastic
 import FTQCLean.FT.Noise.WindowedNoise
+import FTQCLean.FT.NoisyAncillaAccumulation
 import FTQCLean.FT.Overhead.ConcatenatedOverhead
 import FTQCLean.FT.PatchRotation
 import FTQCLean.FT.PauliFrameTracking
@@ -1146,6 +1149,7 @@ import FTQCLean.Stabilizer.GeneratorsMul
 import FTQCLean.Stabilizer.GraphMeasurement
 import FTQCLean.Stabilizer.GraphState
 import FTQCLean.Stabilizer.HGP
+import FTQCLean.Stabilizer.HGPCliffordDepth
 import FTQCLean.Stabilizer.HGPCliffordGeneration
 import FTQCLean.Stabilizer.HGPDecoder
 import FTQCLean.Stabilizer.HGPFoldGadgets
@@ -1204,6 +1208,7 @@ import FTQCLean.Stabilizer.SmallSetFlipHGP
 import FTQCLean.Stabilizer.SmallSetFlipHGPDual
 import FTQCLean.Stabilizer.SmallSetFlipLocal
 import FTQCLean.Stabilizer.SmallSetFlipNoisy
+import FTQCLean.Stabilizer.SmallSetFlipNoisyClusters
 import FTQCLean.Stabilizer.SmallSetFlipStochastic
 import FTQCLean.Stabilizer.Subsystem
 import FTQCLean.Stabilizer.Syndrome

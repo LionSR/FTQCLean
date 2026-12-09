@@ -3,7 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import Mathlib
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # The `O(k^{3/4})` depth count for a layer of logical Clifford gates
@@ -58,7 +59,7 @@ theorem exists_sparse_schedule {E A : Type*} [Fintype E] [DecidableEq A] (cl : E
     refine card_lt_card ⟨fun x hx => ?_, fun hsub => ?_⟩
     · simp only [mem_filter, mem_univ, true_and] at hx ⊢
       exact ⟨hx.1.trans hc, hx.2.trans hi⟩
-    · have := hsub (mem_filter.2 ⟨mem_univ e, hc.symm, hi⟩)
+    · have := hsub (mem_filter.2 ⟨mem_univ e, hc, hi⟩)
       simp at this
   refine ⟨fun e => ⟨rk e, hrk e⟩, fun e e' hc hr => ?_⟩
   have hr' : rk e = rk e' := congrArg Fin.val hr

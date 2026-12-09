@@ -418,10 +418,32 @@ $((G/H) \times \cdot) \times H$, and small-set expansion and the weights are inv
 reindexing, so the Panteleev--Kalachev bound applies. The bound is linear in the lift size
 $|H|$, not in $|G|$. Also formalized: the expander mixing lemma for a regular multigraph given
 by a symmetric real matrix with a spectral bound on the complement of the constants, applied to
-the Cayley multigraph (regular of degree $2|J|$). Elimination of the rest: derive the
-small-set expansion of $T$ and $T^{\mathsf T}$ from that spectral bound (the Tanner argument
-over the edges of the multigraph with the local code's distance), and formalize the finer
-$\Omega(n^{3/5})$ count of arXiv:2012.09271, \S VI.
+the Cayley multigraph (regular of degree $\Delta = 2|J|$).
+\paragraph{Formalized (expansion from a spectral bound).} The Sipser--Spielman argument, run
+over the half-edges of the Cayley multigraph (loops, repeated and involutive generators allowed;
+every edge has exactly two half-edges, exchanged by a fixed-point-free involution). Let the
+adjacency matrix satisfy $|\langle f, A f\rangle| \le \lambda \langle f, f\rangle$ for
+$\sum f = 0$, with $\lambda \ge 0$; let the local code $\ker h$ have distance $d \ge 1$, and let
+$|h^{\mathsf T} z| \ge d'$ for every $z \neq 0$ (the $r$ rows of $h$ are independent and span a
+code of distance $d'$). For a set $X$ of at most $\alpha |G||J|$ edges, the vertices meeting $X$
+in at least $d$ half-edges number at most $2|X|/d$, the half-edges among them are bounded by the
+mixing lemma, and every other vertex meeting $X$ carries a violated check; this gives
+$(d - \lambda - \alpha\Delta^2/d)|X| \le d(d-1)|TX|$, so $T$ is
+$(\alpha, (d - \lambda - \alpha\Delta^2/d)/d^2)$-expanding. For a set of checks, the vertices
+$W$ carrying a nonzero syndrome emit at least $d'|W|$ nonzero half-edges, at most
+$\Delta|W|^2/|G| + \lambda|W|$ of them inside $W$, and the others give distinct nonzero entries;
+so $T^{\mathsf T}$ is $(\alpha, (d' - \lambda - \alpha\Delta r)/r)$-expanding. With row weight
+$2|J|$ and column weight $2r$, the Panteleev--Kalachev bound gives
+$d \ge \lceil\gamma|H|\rceil$ whenever $\lambda + \alpha\Delta^2/d < d$,
+$\lambda + \alpha\Delta r < d'$ and $r \ge 1$; choosing
+$\alpha = (\min(d,d') - \lambda)/(2\max(\Delta^2/d, \Delta r))$ makes $\gamma > 0$ a function of
+$\Delta, \lambda, d, d', r$ alone, for $\lambda < \min(d, d')$. The condition on the dual local
+code is needed for the transpose and is not stated in the review.
+\paragraph{Scope restriction (BE-16, remaining).} The spectral bound is a hypothesis (the
+Ramanujan property $\lambda \le 2\sqrt{\Delta - 1}$ of the LPS graphs is quoted, not proved).
+The bound is linear in $|H|$; since $k \in \Theta(n/|H|)$, no choice of $|H|$ turns it into
+$\Omega(n^{3/5})$ together with $k \in \Theta(n^{4/5})$. Elimination: formalize the finer
+$\Omega(n^{3/5})$ count of arXiv:2012.09271, \S VI, and the LPS graphs.
 \paragraph{Lean.} \leanid{BalancedProductCodes.liftA_tannerLift_quot},
 \leanid{BalancedProductCodes.beCode}, \leanid{BalancedProductCodes.beCode_eq_balancedProduct},
 \leanid{BalancedProductCodes.card_qubits_beCode},
@@ -437,7 +459,13 @@ $\Omega(n^{3/5})$ count of arXiv:2012.09271, \S VI.
 \leanid{Matrix.IsSpectralBound.sum_within_le_sharp},
 \leanid{Matrix.IsSpectralBound.le_sum_boundary}, \leanid{Matrix.cayleyAdj_mulVec_one},
 \leanid{SimpleGraph.IsSpectralExpander.card_adj_within_le_sharp_of_matrix}
-(\texttt{FTQCLean/ForMathlib/Combinatorics/ExpanderMixingMatrix.lean}).
+(\texttt{FTQCLean/ForMathlib/Combinatorics/ExpanderMixingMatrix.lean});
+\leanid{BalancedProductCodes.cayleyEdge_eq_iff}, \leanid{BalancedProductCodes.sum_card_within_le},
+\leanid{BalancedProductCodes.isExpanding_tannerMatrix_cayley},
+\leanid{BalancedProductCodes.isExpanding_tannerMatrix_cayley_transpose},
+\leanid{BalancedProductCodes.le_distance_beCode_of_isSpectralBound},
+\leanid{BalancedProductCodes.le_distance_beCode_of_isSpectralBound'}
+(\texttt{FTQCLean/Stabilizer/BalancedProductExpansion.lean}).
 
 \section*{BE-18: Bravyi--Poulin--Terhal in $D$ dimensions (\S3.4, L452)}
 \paragraph{Printed.} $k d^{2/(D-1)} \le O(n)$ for stabilizer codes with local generators on a
@@ -533,9 +561,22 @@ errors supported on the faults, the failure probability is at most
 $n/(eD)\cdot(2eDq)^d/(1-2eDq)$. For the $Z$-errors of quantum expander codes,
 $M = \Delta_1 + \Delta_2$, $\Delta = \max(\Delta_1,\Delta_2)$, $d = \min(m_1,m_2) + 1$ and $D$
 is bounded by the row and column weights.
-\paragraph{Scope restriction (perfect syndrome, adversarial-radius constant).} The syndrome is
-read without error; FGL's analysis with syndrome errors (single-shot), which is what Gottesman's
-theorem consumes (L724), and the running time are not formalized. The threshold
+\paragraph{Formalized (syndrome errors, deterministic core).} Let the data error be supported
+in $\Phi$ and the syndrome error in a set $\Psi$ of checks, with every qubit of a check of $\Psi$
+in $\Phi$, and run the decoder on $He + D$. The syndrome next to a component $K$ of $U$ now comes
+from checks acting on $K \cap \Phi$ (those of $\Psi$ by the hypothesis, the others carry the
+syndrome of $e$ restricted to $K$), so again $|K| \le (1 + M\Delta)|K \cap \Phi|$ and $|K| < d$
+when $\Phi$ is sparse. A component on which no check of $\Psi$ acts sees only the syndrome of
+its own residual, which robustness forces to vanish; its residual is a stabilizer. Hence the
+residual after one round is equivalent modulo the stabilizers to a vector supported on connected
+sets $C$ with $|C| < d$ and $|C| \le (1 + M\Delta)|C \cap \Phi|$, each acted on by a check of
+$\Psi$; with probability at least $1 - n/(eD)\cdot(2eDq)^d/(1-2eDq)$ when $\Phi$ is local
+stochastic of rate $p \le q^{1+M\Delta}$. Instance: the $Z$-errors of quantum expander codes.
+\paragraph{Scope restriction (single-shot, remaining).} The local stochastic law of the residual
+(a percolation bound on the clusters touched by $\Psi$), which is what Gottesman's theorem
+consumes (L724), the iteration over rounds, and the running time are not formalized. A syndrome
+fault is charged to the qubits of its check, so the fault set $\Phi$ must be local stochastic
+after this charging. The threshold
 $(2eD)^{-(1+M\Delta)}$ and the exponent $\min(m_1,m_2)+1$ are those of the argument above, not
 FGL's constants.
 \paragraph{Lean.} \leanid{SmallSetFlip.decoder},
@@ -552,7 +593,11 @@ FGL's constants.
 (\texttt{Stabilizer/SmallSetFlipClusters.lean}), \leanid{SmallSetFlip.checkGraph},
 \leanid{SmallSetFlip.card_neighborFinset_checkGraph_le},
 \leanid{SmallSetFlip.sum_decoder_fail_le}, \leanid{CSSCode.sum_ssfDecoder_hgp_fail_le}
-(\texttt{Stabilizer/SmallSetFlipStochastic.lean}).
+(\texttt{Stabilizer/SmallSetFlipStochastic.lean}); with syndrome errors
+\leanid{SmallSetFlip.exists_add_decoder_noisy_of_sparse},
+\leanid{SmallSetFlip.sum_decoder_noisy_fail_le},
+\leanid{CSSCode.exists_ssfDecoder_hgp_noisy_of_sparse}
+(\texttt{Stabilizer/SmallSetFlipNoisyClusters.lean}).
 
 \begin{thebibliography}{9}
 \bibitem{BE21}
