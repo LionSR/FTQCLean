@@ -109,7 +109,7 @@ theorem effT_congr (hG : G.IsWellFormed)
       refine PauliFrame.PrepGadget.select_congr _ _ _ _ fun b => ?_
       refine siteAcc_congr G R hC hanc hfirst d (siteOf G C w) _ _
         (support_effT _ (support_placeAt F hF _ b))
-        (support_effT _ (support_placeAt F' hF' _ b)) fun z' hz' => ?_
+        (support_effT _ (support_placeAt F' hF' _ b)) fun z' _ hz' => ?_
       refine effT_congr hG hanc hfirst d (G.compile C) hC' {w' | siteOf G C w' = siteOf G C w}
         _ _ (support_placeAt F hF _ b) (support_placeAt F' hF' _ b) (fun y hy => ?_) z' hz'
       refine h _ ?_

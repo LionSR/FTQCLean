@@ -415,7 +415,14 @@ of the innermost level whose owner has a used copy that is not bad, the used att
 which are the hypotheses \texttt{hacc} and \texttt{hEC} of
 \leanid{Gadgets.hframe_of_isFTPostE_bad} for the placed fault.
 
-\emph{Still open.} Two lemmas.
+\emph{Still open.} The uniform size bound (L1) below. The selection consistency (L2) is
+formalized by the induction described below
+(\path{FTQCLean/FT/Tower/Post/SelLevelSim.lean}: \leanid{Gadgets.CertificatePE.innerSim};
+\path{FTQCLean/FT/Tower/Post/SelLevelSimBad.lean}: \leanid{Gadgets.CertificatePE.simSelBad},
+\leanid{Gadgets.CertificatePE.levelReduces_selLevel_succ}), with the level reduction for every $k$
+at the rate $\binom{(m+1)^{k+1}A}{t+1}q^{t+1}$; for $[[17,1,5]]$ this is
+\leanid{D5.levelReduces_selLevel_succ} (\path{FTQCLean/FT/Tower/D5/SelLevelTower.lean}), rate
+$\binom{3^{k+1}\cdot2737}{3}q^3$.
 
 (L2) The selection consistency, the remaining part of \leanid{Gadgets.SimSelBad}. It is true as
 posed, under a postselected certificate whose rules satisfy the record identities of
@@ -482,7 +489,13 @@ $\mathrm{eff}_k(G')=F_0^u$; the outputs agree by the frame at the innermost leve
 facts are used. (Part 1) The acceptance at a site depends only on the effective fault below the
 site, by the block of the attempt on fresh qubits. (Part 2) The effective fault below a site
 depends only on the faults placed below it, by induction on the depth from part 1, since blocks
-of attempts nest.
+of attempts nest. Part 1 is \leanid{Gadgets.siteAcc_congr}
+(\path{FTQCLean/FT/Tower/Post/SelLevelSiteLocal.lean}): acceptance reads only the selected slots
+of the site, since the blocks of the preparation and error-correction attempts cover selected
+slots only. Part 2 is \leanid{Gadgets.effT_congr}
+(\path{FTQCLean/FT/Tower/Post/SelLevelEffLocal.lean}). The hypotheses (P1) and (P2) are
+\leanid{Gadgets.SimHyp}, pulled back along the lift by \leanid{Gadgets.SimHyp.pullback}
+(\path{FTQCLean/FT/Tower/Post/SelLevelSimHyp.lean}).
 
 (L1) The uniform size bound, under the structural hypothesis that every gadget acts on every data
 qubit of its blocks (a property of the gadget family, checked finitely for $[[17,1,5]]$; this is
@@ -501,8 +514,8 @@ the time order of the gadgets, and a copy not below the used attempt of a site c
 location below a selected site of the used one (a fresh-block property of the ancilla
 preparations); so at most one level contributes a factor $m+1$ beyond the level of the copy
 itself. With (L1) the rate becomes $\binom{(m+1)^2A}{t+1}q^{t+1}$, uniform in $k$; for
-$[[17,1,5]]$ with $m=2$ this is $\binom{24633}{3}q^3$, $24633=9\cdot2737$. Neither (L1) nor (L2)
-is formalized, and the unconditional $[[17,1,5]]$ tower (d) remains open; without (L1) a
+$[[17,1,5]]$ with $m=2$ this is $\binom{24633}{3}q^3$, $24633=9\cdot2737$. (L1) is not
+formalized, and the unconditional $[[17,1,5]]$ tower (d) remains open; without (L1) a
 threshold follows from the level-dependent constant only through a rate recursion with
 $k$-dependent coefficients, which is formalized for $t=1$ only
 (\path{FTQCLean/FT/Threshold/LevelDependent.lean}).

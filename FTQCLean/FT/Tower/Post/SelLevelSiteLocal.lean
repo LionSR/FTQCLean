@@ -11,8 +11,9 @@ import FTQCLean.FT.Tower.Post.SelLevelSite
 
 The acceptance of an attempt at a site `s` of `C`, judged on an effective fault `E` of
 `G.compile C` encoded `d` more times (`Gadgets.SiteAcc`), depends only on the faults of the
-locations whose slot of `G.compile C` lies at `s`. At depth `0` the rule reads the faults of the
-slots of `s`. At depth `d + 1` the record rule reads the decoded record at the slots of `s`,
+locations whose slot of `G.compile C` is a selected slot of `s`. At depth `0` the rule reads the
+faults of the selected slots of `s`. At depth `d + 1` the record rule reads the decoded record at
+the selected slots of `s`,
 which is the decoded record of the attempt block encoded `d + 1` times
 (`Gadgets.recRule_prep_eq`, `Gadgets.recRule_ec_eq`); on a block on fresh qubits the record
 flip is the flip of the faults of the block (`FTQCLean.Tower.Frag.Block.flip_loc`), and the
@@ -29,7 +30,8 @@ selected locations act on ancillas only (`hanc`) and come first (`hfirst`); see
 
 ## Main statements
 
-* `FTQCLean.Tower.Gadgets.siteAcc_congr`: acceptance at `s` depends only on the faults below `s`.
+* `FTQCLean.Tower.Gadgets.siteAcc_congr`: acceptance at `s` depends only on the faults below the
+  selected slots of `s`.
 -/
 
 open Finset
@@ -59,7 +61,8 @@ variable (R : G.SelRules) {C : Circ Out}
 
 /-- **Acceptance at a site depends only on the faults below the site** (Aliferis–Gottesman–
 Preskill, quant-ph/0504218v3, §7; Gottesman, Section 14.5.2): two effective faults that agree
-at every location whose slot of `G.compile C` lies at `s` are accepted at `s` together. -/
+at every location whose slot of `G.compile C` is a selected slot of `s` are accepted at `s`
+together. -/
 theorem siteAcc_congr (hC : C.frag.WellFormed)
     (hanc : ∀ e, R.sel e → ∀ j, ((G.ec.op e).qubit j).isRight)
     (hfirst : G.ec.order.Pairwise fun e e' => R.sel e' → R.sel e) :
@@ -67,25 +70,27 @@ theorem siteAcc_congr (hC : C.frag.WellFormed)
       (E E' : (G.compile^[d] (G.compile C)).Loc → Symp (G.compile^[d] (G.compile C)).Q F2),
       (∀ l, Symp.support (E l) ⊆ ((G.compile^[d] (G.compile C)).frag.op l).support) →
       (∀ l, Symp.support (E' l) ⊆ ((G.compile^[d] (G.compile C)).frag.op l).support) →
-      (∀ z, siteOf G C (slotAt G d C z) = s → E z = E' z) →
+      (∀ z, IsSelSlot G C R.sel (slotAt G d C z) → siteOf G C (slotAt G d C z) = s →
+        E z = E' z) →
       (SiteAcc G R C d s E ↔ SiteAcc G R C d s E')
   | 0, .inl L, E, E', _, _, h => by
+    refine forall_congr' fun hL => ?_
     have he : (fun g => E ⟨L, .inl g⟩) = fun g => E' ⟨L, .inl g⟩ :=
-      funext fun g => h _ rfl
-    simp only [SiteAcc, he]
+      funext fun g => h _ hL rfl
+    rw [he]
   | 0, .inr ⟨L, j⟩, E, E', _, _, h => by
     have he : (fun a : {e // R.sel e} => E ⟨L, .inr (j, a.1)⟩) =
         fun a => E' ⟨L, .inr (j, a.1)⟩ :=
-      funext fun a => h _ rfl
+      funext fun a => h _ a.2 rfl
     simp only [SiteAcc, he]
   | d + 1, .inl L, E, E', hE, hE', h => by
     refine forall_congr' fun r => imp_congr_right fun _ => forall_congr' fun hL => ?_
     have hb : ∀ w, E ((Block.iter G (d + 1) (G.prepBlock hC L hL)).loc w) =
         E' ((Block.iter G (d + 1) (G.prepBlock hC L hL)).loc w) := fun w => by
       obtain ⟨y, hy⟩ := (Block.exists_iter_loc_iff G (d + 1) (G.prepBlock hC L hL) _).1 ⟨w, rfl⟩
-      refine h _ ?_
-      rw [slotAt, ← hy]
-      rfl
+      refine h _ ?_ ?_ <;> rw [slotAt, ← hy]
+      · exact hL
+      · rfl
     have e₁ := recRule_prep_eq G d hC L hL (r + (G.compile^[d + 1] (G.compile C)).frag.flip E)
     have e₂ := recRule_prep_eq G d hC L hL (r + (G.compile^[d + 1] (G.compile C)).frag.flip E')
     rw [Block.add_flip_comp_iter_loc G (d + 1) _ r E E' hE hE' hb, ← e₂] at e₁
@@ -96,9 +101,9 @@ theorem siteAcc_congr (hC : C.frag.WellFormed)
         E' ((G.ecBlockIter R.sel hanc hfirst L j (d + 1)).loc w) := fun w => by
       obtain ⟨y, hy⟩ := (Block.exists_iter_loc_iff G (d + 1)
         (Y := (G.selAnc R.sel hanc).circ) (G.ecBlock R.sel hanc hfirst L j) _).1 ⟨w, rfl⟩
-      refine h _ ?_
-      rw [slotAt, ← hy]
-      rfl
+      refine h _ ?_ ?_ <;> rw [slotAt, ← hy]
+      · exact y.2
+      · rfl
     have e₁ := recRule_ec_eq G R d hanc hfirst L j
       (r + (G.compile^[d + 1] (G.compile C)).frag.flip E)
     have e₂ := recRule_ec_eq G R d hanc hfirst L j
