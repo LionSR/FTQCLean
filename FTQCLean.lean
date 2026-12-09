@@ -386,6 +386,7 @@ import FTQCLean.FT.ConstantOverheadCircuit
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.CyclePeierls
 import FTQCLean.FT.Counting.DKLPGadgets
+import FTQCLean.FT.Counting.DKLPGadgetsAncilla
 import FTQCLean.FT.Counting.OrderedFaultExpansion
 import FTQCLean.FT.Counting.Peierls
 import FTQCLean.FT.Counting.PlanarSpacetimeCode
@@ -418,6 +419,7 @@ import FTQCLean.FT.Counting.ToricSpacetimePolygon
 import FTQCLean.FT.Counting.ToricSpacetimeWitness
 import FTQCLean.FT.Counting.ToricTimeBoundaryThreshold
 import FTQCLean.FT.Counting.ToricTransversalCNOT
+import FTQCLean.FT.Decoding.Greedy
 import FTQCLean.FT.Decoding.IntegerProgram
 import FTQCLean.FT.DynamicalDecoupling
 import FTQCLean.FT.EastinKnill

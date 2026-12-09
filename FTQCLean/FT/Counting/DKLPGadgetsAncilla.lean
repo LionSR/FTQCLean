@@ -101,8 +101,7 @@ theorem eq_smul_toffoliAncilla (v : (Fin 3 → F2) → ℂ)
     decide] at f111
   have v1 : (1 : F2).val = 1 := rfl
   have v0 : (0 : F2).val = 0 := rfl
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, v0, v1,
-    mul_zero, zero_mul, mul_one, pow_zero, pow_one, one_mul] at f001 f100 f010 f011 f101 f110 f111
+  simp [v0, v1] at f001 f100 f010 f011 f101 f110 f111
   funext s
   obtain ⟨a, b, c, rfl⟩ : ∃ a b c : F2, s = ![a, b, c] :=
     ⟨s 0, s 1, s 2, by ext i; fin_cases i <;> rfl⟩
@@ -149,7 +148,8 @@ theorem star_expect_of_isHermitian {A : Matrix n n ℂ} (hA : A.IsHermitian) (φ
   have hij : ∀ i j, star (A j i) = A i j := fun i j => by
     have := congrFun (congrFun hA i) j
     simpa [Matrix.conjTranspose_apply] using this
-  simp only [expect, dotProduct, mulVec, star_sum, star_mul', star_star, Finset.mul_sum]
+  simp only [expect, dotProduct, mulVec, Pi.star_apply, star_sum, star_mul', star_star,
+    Finset.mul_sum]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
   rw [hij]
