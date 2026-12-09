@@ -81,15 +81,22 @@ theorem zeroLabelFourier_invariant (α : Word I p) (ha : Function.Injective α)
   refine zeroLabelFourier_invariant_of_lt p α ha h₀ (by omega) k hk y t ?_
   rwa [show Fintype.card I - d = 2 * d + 1 by omega]
 
-theorem rotatedThirdSlice_invariant (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1)
-    (β : Word I p → ℂ) (w y t : Word I p) (ht : t ∈ reedSolomon α (2 * d + 1)) :
+theorem rotatedThirdSlice_invariant_of_lt (α : Word I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (hd : d < Fintype.card I)
+    (β : Word I p → ℂ) (w y t : Word I p) (ht : t ∈ reedSolomon α (Fintype.card I - d)) :
     rotatedThirdSlice p α ha h₀ d β w (y - t) = rotatedThirdSlice p α ha h₀ d β w y := by
-  apply zeroLabelFourier_invariant p α ha h₀ hm _ _ y t ht
+  apply zeroLabelFourier_invariant_of_lt p α ha h₀ hd _ _ y t ht
   intro x hx
   by_contra hn
   have hz : syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup x = 0 := ite_eq_right hn
   exact hx (by rw [hz, zero_mul])
+
+theorem rotatedThirdSlice_invariant (α : Word I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1)
+    (β : Word I p → ℂ) (w y t : Word I p) (ht : t ∈ reedSolomon α (2 * d + 1)) :
+    rotatedThirdSlice p α ha h₀ d β w (y - t) = rotatedThirdSlice p α ha h₀ d β w y := by
+  apply rotatedThirdSlice_invariant_of_lt (d := d) p α ha h₀ (by omega) β w y t
+  rwa [show Fintype.card I - d = 2 * d + 1 by omega]
 
 /-- A phase on the fourth resource contributes its character on the
 retained fourth word and the opposite phase on block three. After the
@@ -164,19 +171,19 @@ noncomputable def coherentTailKet (α : Word I p) (ha : Function.Injective α)
 
 /-- Exact clean first and fifth factors before the paired compiler,
 on the literal physical circuit with an arbitrary fourth ket. -/
-theorem beforeTail_coherentFourth_mulVec (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+theorem beforeTail_coherentFourth_mulVec_of_lt (α : Word I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
     (β : Word I p → ℂ) (ψ : R → ℂ) :
     beforeTail p α ha h₀ d (attachHeadWithFourth p R α ha h₀ e β) *ᵥ ψ =
       coherentTailKet p α ha h₀ d β ψ ∘ tailLayout p := by
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+  let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
   let S := syndromeTarget C
   let T := syndromeTarget D
   let c := polynomialFourierWeights p α ha h₀
   let U := weightedFourierCircuit p c
   have hU : U.op *ᵥ S = T := by
-    simpa only [labelZero_eq p] using polynomialFourier_zeroLabel_eq_twiceDegree_target α ha h₀ hm
+    simpa only [labelZero_eq p] using polynomialFourier_zeroLabel_eq_target α ha h₀ hd
   have hInv : U.adjoint.op *ᵥ T = S := by
     have hu : U.opᴴ * U.op = 1 := Matrix.mem_unitaryGroup_iff'.mp U.op_mem_unitaryGroup
     rw [← hU, Matrix.mulVec_mulVec, QuantumCircuit.UnitaryCircuit.op_adjoint, hu, Matrix.one_mulVec]
@@ -197,7 +204,7 @@ theorem beforeTail_coherentFourth_mulVec (α : Word I p) (ha : Function.Injectiv
     change undoFirst p c *ᵥ (_ *ᵥ headTensor p ψ T S
       (rotatedThirdSlice p α ha h₀ d β w) (Pi.single w 1) S) = _
     rw [preparedControl_invariant p _ D ψ S _ _ S
-      (fun y t ht => rotatedThirdSlice_invariant p α ha h₀ hm β w y t ht),
+      (fun y t ht => rotatedThirdSlice_invariant_of_lt p α ha h₀ hd β w y t ht),
       undoFirst_tensor, hInv]
   change (∑ w : Word I p, undoFirst p c *ᵥ
     (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (Word I p)) 1 *ᵥ
@@ -219,18 +226,33 @@ theorem beforeTail_coherentFourth_mulVec (α : Word I p) (ha : Function.Injectiv
     simp [recordedFourth, Pi.single_eq_of_ne hj.symm]
   · exact fun h => (h (Finset.mem_univ _)).elim
 
+/-- Exact clean first and fifth factors before the paired compiler,
+on the literal physical circuit with an arbitrary fourth ket. -/
+theorem beforeTail_coherentFourth_mulVec (α : Word I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+    (β : Word I p → ℂ) (ψ : R → ℂ) :
+    beforeTail p α ha h₀ d (attachHeadWithFourth p R α ha h₀ e β) *ᵥ ψ =
+      coherentTailKet p α ha h₀ d β ψ ∘ tailLayout p :=
+  beforeTail_coherentFourth_mulVec_of_lt p α ha h₀ e (by omega) β ψ
+
 /-- The actual elementary output embedding, including both predicate
 banks and the clean swap scratch. -/
 noncomputable def coherentImage (C D : Set (Word I p)) : TailInput R I p ↪ TailOutput R I p :=
   (PairedReplacement.replaced p C D).trans (ElementaryReplacement.appendScratch p)
+
+/-- The native two-bank compiler, elementary controlled swap, and
+report projection on a supplied input to the paired tail. -/
+noncomputable def elementaryTail (C D : Set (Word I p)) (f : Word I p)
+    (M : Matrix (WithPreBank R I p) R ℂ) : Matrix (TailOutput R I p) R ℂ :=
+  ElementaryReplacement.replacementBranch p (TailReference R I p) C D f *
+    M.submatrix (tailLayout p).symm id
 
 /-- Apply the actual shared-coordinate predicate and elementary
 replacement to a proved input amplitude in the physical layout. -/
 theorem elementaryTail_mulVec (C D : Set (Word I p))
     (M : Matrix (WithPreBank R I p) R ℂ) (ψ : R → ℂ) (φ : TailInput R I p → ℂ)
     (hφ : M *ᵥ ψ = φ ∘ tailLayout p) (f : Word I p) :
-    (ElementaryReplacement.replacementBranch p (TailReference R I p) C D f *
-      M.submatrix (tailLayout p).symm id) *ᵥ ψ =
+    elementaryTail p C D f M *ᵥ ψ =
       Matrix.basisInclusion (coherentImage p C D) *ᵥ fun x =>
         if (fun _ : I => PairedReplacement.reject p C D x.2) = f
         then φ x else 0 := by
@@ -242,7 +264,7 @@ theorem elementaryTail_mulVec (C D : Set (Word I p))
     funext x
     change φ (tailLayout p ((tailLayout p).symm x)) = _
     rw [Equiv.apply_symm_apply]
-  rw [← Matrix.mulVec_mulVec, hM,
+  rw [elementaryTail, ← Matrix.mulVec_mulVec, hM,
     ElementaryReplacement.replacementBranch_eq,
     PairedReplacement.replacementBranch_eq, ← Matrix.mul_assoc,
     Matrix.basisInclusion_mul_basisInclusion, ← Matrix.mulVec_mulVec]

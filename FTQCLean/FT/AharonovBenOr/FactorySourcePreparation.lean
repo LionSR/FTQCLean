@@ -357,10 +357,8 @@ factory supplied with these first, second and spare kets. -/
 noncomputable def sourceBranchWithPredicate (R : Type) [Fintype R] [DecidableEq R]
     (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
     (probeCode : Set W) (a b spare : W → ℂ) (f : W) : Matrix (TailOutput R I p) R ℂ :=
-  ElementaryReplacement.replacementBranch p (TailReference R I p) (zeroLabelCode α h₀ d)
-    probeCode f *
-      (beforeTail p α ha h₀ d (attachSources p R α ha h₀ e a b spare)).submatrix
-        (tailLayout p).symm id
+  elementaryTail p (zeroLabelCode α h₀ d) probeCode f
+    (beforeTail p α ha h₀ d (attachSources p R α ha h₀ e a b spare))
 
 private theorem sourceBranchWithPredicate_mulVec (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (D : Set W) (a b spare : W → ℂ) (ψ : R → ℂ) (f : W) :
