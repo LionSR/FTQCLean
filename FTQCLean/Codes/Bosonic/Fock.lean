@@ -22,18 +22,24 @@ arXiv:1602.00008v2, §II, eq. (2)).
 
 We also prove the identity behind the binomial codes: for a polynomial `f` of degree at most `N`,
 `∑_{p even} C(N+1, p) f(p) = ∑_{p odd} C(N+1, p) f(p)` (arXiv:1602.00008v2, Appendix A), in the
-form needed below, `f(p) = (p (S+1))(p (S+1) - 1) ⋯ (p (S+1) - ℓ + 1)` with `ℓ ≤ N`.
+general form `Fock.sum_even_choose_eval_eq_sum_odd` and in the special case
+`f(p) = (p (S+1))(p (S+1) - 1) ⋯ (p (S+1) - ℓ + 1)` with `ℓ ≤ N`.
+
+The number operator `n̂ |n⟩ = n |n⟩` generates dephasing, the other error of bosonic codes
+(arXiv:1602.00008v2, §II).
 
 ## Main definitions
 
 * `Fock.lossOp D ℓ`: the matrix of `a^ℓ` on the truncated Fock space.
 * `Fock.annihilation D`: the annihilation operator `a`.
+* `Fock.numOp D`: the number operator `n̂`.
 
 ## Main statements
 
 * `Fock.annihilation_pow`: `a^ℓ = lossOp D ℓ`.
 * `Fock.lossOp_mulVec_apply`: `(a^ℓ ψ) m = √(desc(m + ℓ, ℓ)) ψ (m + ℓ)`.
-* `Fock.sum_even_choose_descFactorial_eq_sum_odd`: the binomial identity.
+* `Fock.sum_even_choose_eval_eq_sum_odd`: the parity identity for polynomials of degree `≤ N`.
+* `Fock.sum_even_choose_descFactorial_eq_sum_odd`: its case for descending factorials.
 -/
 
 open Finset Matrix
@@ -42,50 +48,72 @@ namespace Fock
 
 /-! ## The binomial identity -/
 
-/-- For `ℓ ≤ N`, the alternating sum `∑_p (-1)^p C(N+1, p) desc(p (S+1), ℓ)` vanishes: an
-`(N+1)`-st forward difference of a polynomial of degree `ℓ`. -/
-theorem sum_neg_one_pow_choose_descFactorial (N S ℓ : ℕ) (hℓ : ℓ ≤ N) :
-    ∑ p ∈ range (N + 2), (-1 : ℝ) ^ p * ((N + 1).choose p : ℝ) *
-      ((p * (S + 1)).descFactorial ℓ : ℝ) = 0 := by
-  set P : Polynomial ℝ := (descPochhammer ℝ ℓ).comp (Polynomial.C ((S : ℝ) + 1) * Polynomial.X)
-  have hdeg : P.natDegree < N + 1 := by
-    have h1 := Polynomial.natDegree_comp_le (p := descPochhammer ℝ ℓ)
-      (q := Polynomial.C ((S : ℝ) + 1) * Polynomial.X)
-    have h2 : (Polynomial.C ((S : ℝ) + 1) * Polynomial.X).natDegree ≤ 1 :=
-      (Polynomial.natDegree_C_mul_le _ _).trans Polynomial.natDegree_X_le
-    have h3 : (descPochhammer ℝ ℓ).natDegree = ℓ := descPochhammer_natDegree ℝ ℓ
-    calc P.natDegree ≤ ℓ * 1 := h1.trans (by rw [h3]; exact Nat.mul_le_mul_left _ h2)
-      _ < N + 1 := by omega
-  have hP : ∀ p : ℕ, P.eval (p : ℝ) = ((p * (S + 1)).descFactorial ℓ : ℝ) := by
-    intro p
-    simp only [P, Polynomial.eval_comp, Polynomial.eval_mul, Polynomial.eval_C,
-      Polynomial.eval_X]
-    rw [← descPochhammer_eval_eq_descFactorial ℝ]
-    push_cast
-    ring_nf
-  have hzero := congrFun (Polynomial.fwdDiff_iter_eq_zero_of_degree_lt hdeg) 0
+/-- The `(N+1)`-st forward difference of a real polynomial of degree at most `N` vanishes:
+`∑_p (-1)^p C(N+1, p) P(p) = 0`. -/
+theorem sum_neg_one_pow_choose_eval (N : ℕ) (P : Polynomial ℝ) (hdeg : P.natDegree ≤ N) :
+    ∑ p ∈ range (N + 2), (-1 : ℝ) ^ p * ((N + 1).choose p : ℝ) * P.eval (p : ℝ) = 0 := by
+  have hzero := congrFun (Polynomial.fwdDiff_iter_eq_zero_of_degree_lt
+    (show P.natDegree < N + 1 by omega)) 0
   rw [fwdDiff_iter_eq_sum_shift] at hzero
   simp only [zero_add, nsmul_eq_mul, mul_one, Pi.zero_apply, zsmul_eq_mul] at hzero
   -- `(-1)^(N+1-p) = (-1)^(N+1) (-1)^p` on the range
-  have hsum : ∑ p ∈ range (N + 2), (-1 : ℝ) ^ p * ((N + 1).choose p : ℝ) *
-      ((p * (S + 1)).descFactorial ℓ : ℝ) =
+  have hsum : ∑ p ∈ range (N + 2), (-1 : ℝ) ^ p * ((N + 1).choose p : ℝ) * P.eval (p : ℝ) =
       (-1 : ℝ) ^ (N + 1) * ∑ p ∈ range (N + 1 + 1),
         (((-1 : ℤ) ^ (N + 1 - p) * ((N + 1).choose p : ℤ) : ℤ) : ℝ) * P.eval (p : ℝ) := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun p hp => ?_
     have hp' : p ≤ N + 1 := by rw [Finset.mem_range] at hp; omega
-    rw [hP p]
     push_cast
     have : (-1 : ℝ) ^ (N + 1) * (-1) ^ (N + 1 - p) = (-1) ^ p := by
       rw [← pow_add]
       have : N + 1 + (N + 1 - p) = p + 2 * (N + 1 - p) := by omega
       rw [this, pow_add, pow_mul]
       simp
-    calc (-1 : ℝ) ^ p * ((N + 1).choose p : ℝ) * ((p * (S + 1)).descFactorial ℓ : ℝ)
+    calc (-1 : ℝ) ^ p * ((N + 1).choose p : ℝ) * P.eval (p : ℝ)
         = ((-1 : ℝ) ^ (N + 1) * (-1) ^ (N + 1 - p)) * ((N + 1).choose p : ℝ) *
-            ((p * (S + 1)).descFactorial ℓ : ℝ) := by rw [this]
+            P.eval (p : ℝ) := by rw [this]
       _ = _ := by ring
   rw [hsum, hzero, mul_zero]
+
+/-- **Parity identity.** For a real polynomial `P` of degree at most `N`, the sums of
+`C(N+1, p) P(p)` over even and over odd `p` agree. -/
+theorem sum_even_choose_eval_eq_sum_odd (N : ℕ) (P : Polynomial ℝ) (hdeg : P.natDegree ≤ N) :
+    ∑ p ∈ range (N + 2), (if p % 2 = 0 then ((N + 1).choose p : ℝ) * P.eval (p : ℝ) else 0) =
+    ∑ p ∈ range (N + 2), (if p % 2 = 1 then ((N + 1).choose p : ℝ) * P.eval (p : ℝ) else 0) := by
+  have h := sum_neg_one_pow_choose_eval N P hdeg
+  rw [← sub_eq_zero, ← Finset.sum_sub_distrib]
+  refine (Finset.sum_congr rfl fun p _ => ?_).trans h
+  rcases Nat.mod_two_eq_zero_or_one p with hp | hp
+  · rw [ite_eq_left hp, ite_eq_right (by omega), sub_zero,
+      Even.neg_one_pow (Nat.even_iff.2 hp), one_mul]
+  · rw [ite_eq_right (by omega), ite_eq_left hp, zero_sub, Odd.neg_one_pow (Nat.odd_iff.2 hp)]
+    ring
+
+/-- The polynomial `p ↦ desc(p (S+1), ℓ)`, of degree `ℓ`. -/
+theorem natDegree_descPochhammer_comp_le (S ℓ : ℕ) :
+    ((descPochhammer ℝ ℓ).comp (Polynomial.C ((S : ℝ) + 1) * Polynomial.X)).natDegree ≤ ℓ := by
+  have h1 := Polynomial.natDegree_comp_le (p := descPochhammer ℝ ℓ)
+    (q := Polynomial.C ((S : ℝ) + 1) * Polynomial.X)
+  have h2 : (Polynomial.C ((S : ℝ) + 1) * Polynomial.X).natDegree ≤ 1 :=
+    (Polynomial.natDegree_C_mul_le _ _).trans Polynomial.natDegree_X_le
+  rw [descPochhammer_natDegree ℝ ℓ] at h1
+  exact h1.trans (by simpa using Nat.mul_le_mul_left ℓ h2)
+
+theorem eval_descPochhammer_comp (S ℓ p : ℕ) :
+    ((descPochhammer ℝ ℓ).comp (Polynomial.C ((S : ℝ) + 1) * Polynomial.X)).eval (p : ℝ) =
+      ((p * (S + 1)).descFactorial ℓ : ℝ) := by
+  simp only [Polynomial.eval_comp, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+  rw [← descPochhammer_eval_eq_descFactorial ℝ]
+  push_cast
+  ring_nf
+
+/-- For `ℓ ≤ N`, the alternating sum `∑_p (-1)^p C(N+1, p) desc(p (S+1), ℓ)` vanishes: an
+`(N+1)`-st forward difference of a polynomial of degree `ℓ`. -/
+theorem sum_neg_one_pow_choose_descFactorial (N S ℓ : ℕ) (hℓ : ℓ ≤ N) :
+    ∑ p ∈ range (N + 2), (-1 : ℝ) ^ p * ((N + 1).choose p : ℝ) *
+      ((p * (S + 1)).descFactorial ℓ : ℝ) = 0 := by
+  simpa only [eval_descPochhammer_comp] using
+    sum_neg_one_pow_choose_eval N _ ((natDegree_descPochhammer_comp_le S ℓ).trans hℓ)
 
 /-- **Binomial identity.** For `ℓ ≤ N`, the sums of `C(N+1, p) desc(p (S+1), ℓ)` over even and
 over odd `p` agree (arXiv:1602.00008v2, Appendix A). -/
@@ -174,5 +202,21 @@ theorem lossOp_mulVec_apply (D ℓ : ℕ) (f : ℕ → ℂ) (hf : ∀ n, D ≤ n
     simp only [lossOp]
     rw [ite_eq_right, zero_mul]
     intro h; have := k.isLt; omega
+
+/-! ## Dephasing -/
+
+/-- The number operator `n̂ |n⟩ = n |n⟩` on the truncated Fock space. -/
+noncomputable def numOp (D : ℕ) : Matrix (Fin D) (Fin D) ℂ :=
+  Matrix.diagonal fun m => ((m : ℕ) : ℂ)
+
+theorem numOp_pow (D d : ℕ) :
+    numOp D ^ d = Matrix.diagonal fun m : Fin D => ((m : ℕ) : ℂ) ^ d := by
+  rw [numOp, Matrix.diagonal_pow]
+  rfl
+
+/-- `(n̂^d A ψ) m = m^d (A ψ) m`. -/
+theorem numOp_pow_mul_mulVec_apply (D d : ℕ) (A : Matrix (Fin D) (Fin D) ℂ) (v : Fin D → ℂ)
+    (m : Fin D) : ((numOp D ^ d * A) *ᵥ v) m = ((m : ℕ) : ℂ) ^ d * (A *ᵥ v) m := by
+  rw [← Matrix.mulVec_mulVec, numOp_pow, Matrix.mulVec_diagonal]
 
 end Fock
