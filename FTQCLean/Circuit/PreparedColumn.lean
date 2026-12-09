@@ -16,6 +16,7 @@ when combining initialization with physical addressed continuations.
 -/
 
 open Matrix
+open scoped Kronecker
 
 namespace FTQCLean.CircuitGram
 
@@ -117,5 +118,45 @@ theorem followMatrix_effect [Fintype B] [Fintype C] [DecidableEq B]
   apply FTQCLean.RecordedKraus.replaceOps_effect
   intro i
   rw [gram_mul, hU, Matrix.mul_one]
+
+/-- A square family with restricted input support can nevertheless
+be complete after a physical prefix whose image it supports. -/
+theorem afterMatrix_isTP_of_effect_fixes [Fintype B] [Fintype C] [DecidableEq A]
+    (K : KrausFamily B C) (V : Matrix B A ℂ) (hV : Vᴴ * V = 1)
+    (hK : K.effect * V = V) : (afterMatrix K V).IsTP := by
+  rw [KrausFamily.isTP_iff_effect_eq_one, afterMatrix_effect, Matrix.mul_assoc, hK, hV]
+
+/-- Physical placement in a homogeneous register preserves products,
+sums and the identity, including on states outside the blank input. -/
+noncomputable def addressedHom {S : Type} [Fintype S] [DecidableEq S] [Fintype D]
+    [DecidableEq D] (s : S) : Matrix D D ℂ →+* Matrix (S → D) (S → D) ℂ where
+  toFun := ManyBody.placeAt (X := fun _ : S => D) s
+  map_zero' := by
+    ext y x
+    simp [ManyBody.placeAt_apply]
+  map_one' := ManyBody.placeAt_one (X := fun _ : S => D) s
+  map_add' := ManyBody.placeAt_add (X := fun _ : S => D) s
+  map_mul' := fun E F => ManyBody.placeAt_mul (X := fun _ : S => D) s E F
+
+theorem addressedHom_star {S : Type} [Fintype S] [DecidableEq S] [Fintype D]
+    [DecidableEq D] (s : S) (E : Matrix D D ℂ) :
+    addressedHom s Eᴴ = (addressedHom s E)ᴴ :=
+  ManyBody.placeAt_conjTranspose (X := fun _ : S => D) s E
+
+/-- Carry a live left factor through a right-side matrix program. -/
+noncomputable def rightTensorHom (A : Type) [Fintype A] [DecidableEq A]
+    [Fintype B] [DecidableEq B] : Matrix B B ℂ →+* Matrix (A × B) (A × B) ℂ where
+  toFun := fun E => (1 : Matrix A A ℂ) ⊗ₖ E
+  map_zero' := Matrix.kronecker_zero _
+  map_one' := Matrix.one_kronecker_one
+  map_add' := Matrix.kronecker_add _
+  map_mul' := fun E F => by rw [← Matrix.mul_kronecker_mul, Matrix.one_mul]
+
+theorem rightTensorHom_star (A : Type) [Fintype A] [DecidableEq A]
+    [Fintype B] [DecidableEq B] (E : Matrix B B ℂ) :
+    rightTensorHom A Eᴴ = (rightTensorHom A E)ᴴ := by
+  change _ = ((1 : Matrix A A ℂ) ⊗ₖ E)ᴴ
+  rw [Matrix.conjTranspose_kronecker, Matrix.conjTranspose_one]
+  rfl
 
 end FTQCLean.CircuitGram

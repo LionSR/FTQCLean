@@ -119,6 +119,15 @@ private theorem selection_isometry :
   rw [work_conjTranspose, ← FinalFactoryFault.workOp_mul, h]
   exact (workHom (R := R) (I := I) p).map_one
 
+/-- Clean scratch allocation and full reversible selection are
+isometric on every bank value, including nonbinary rejection flags. -/
+theorem swapColumns_isometry :
+    (ElementaryReplacement.swapColumns (I := I) p TRef)ᴴ *
+      ElementaryReplacement.swapColumns (I := I) p TRef = 1 := by
+  rw [FinalFactoryFault.swapColumns_factor]
+  exact isometry_mul (selection_isometry (R := R) (I := I) p)
+    (Matrix.basisInclusion_isIsometry _)
+
 /-- The deterministic suffix runs on the actual initialized quantum
 scratch value and acts on all flag values; no clean reduction is used. -/
 noncomputable abbrev scratchPrefix (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
@@ -131,9 +140,10 @@ square single-port initialization representation is not. -/
 theorem scratchPrefix_isTP (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (i : I) {K : KrausFamily PUnit D} (hK : K.IsTP) :
     (scratchPrefix (R := R) p α ha h₀ e i K).IsTP := by
-  rw [KrausFamily.isTP_iff_effect_eq_one, followMatrix_effect _ (selection_isometry p),
-    afterMatrix_effect, onScratch_effect p i hK, Matrix.mul_assoc,
-    blank_beforeGrid, beforeGrid_isometry]
+  rw [KrausFamily.isTP_iff_effect_eq_one, followMatrix_effect _ (selection_isometry p)]
+  apply KrausFamily.isTP_iff_effect_eq_one.mp
+  apply afterMatrix_isTP_of_effect_fixes _ _ (beforeGrid_isometry p α ha h₀ e)
+  rw [onScratch_effect p i hK, blank_beforeGrid]
 
 /-- The fault model specializes exactly to the already-defined clean
 native matrix when the actual scratch initializer prepares zero. -/
@@ -217,11 +227,12 @@ theorem scratch_outcome_zero (α : W) (ha : Function.Injective α) (h₀ : ∀ i
 
 section DitTarget
 
-private noncomputable abbrev fourierWithReference (α : W) (ha : Function.Injective α)
+/-- The physical weighted Fourier on selected data, with the reference held live. -/
+noncomputable abbrev fourierWithReference (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) : Matrix (W × R) (W × R) ℂ :=
   (weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)).op ⊗ₖ (1 : Matrix R R ℂ)
 
-private theorem fourierWithReference_isometry (α : W) (ha : Function.Injective α)
+theorem fourierWithReference_isometry (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) :
     (fourierWithReference (R := R) p α ha h₀)ᴴ * fourierWithReference p α ha h₀ = 1 := by
   have hR : (1 : Matrix R R ℂ)ᴴ * 1 = 1 := by
@@ -230,7 +241,7 @@ private theorem fourierWithReference_isometry (α : W) (ha : Function.Injective 
     (Matrix.mem_unitaryGroup_iff'.mp
       (weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)).op_mem_unitaryGroup) hR
 
-private theorem fourierWithReference_column (α : W) (ha : Function.Injective α)
+theorem fourierWithReference_column (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (M : Matrix (W × R) R ℂ) (r a : R) :
     (fun x => (fourierWithReference (R := R) p α ha h₀ * M : Matrix (W × R) R ℂ) (x, r) a) =
       (weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)).op *ᵥ
