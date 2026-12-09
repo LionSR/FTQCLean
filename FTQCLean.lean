@@ -677,3 +677,8 @@ import FTQCLean.FT.Tower.BaconShor5Threshold
 import FTQCLean.FT.Tower.BaconShor5Tower
 import FTQCLean.Quantum.ExchangeOnlyEntangling
 import FTQCLean.Quantum.ExchangeOnlyUniversality
+import FTQCLean.FT.ExRec.HilbertCPTower
+import FTQCLean.FT.ExRec.HilbertDepthOneTower
+import FTQCLean.FT.ExRec.HilbertEnvCode
+import FTQCLean.FT.ExRec.HilbertLocalNoise
+import FTQCLean.FT.ExRec.HilbertSteaneReadout
