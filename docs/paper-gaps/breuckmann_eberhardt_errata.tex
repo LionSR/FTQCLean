@@ -40,12 +40,22 @@ vertex. With $n$ edges, $rF = 2n = sV$, and $k = 2 - \chi = (1 - 2/r - 2/s)n + 2
 $rs\,k = (rs - 2r - 2s)n + 2rs$. The count holds for every connected closed surface, orientable
 or not, because $k = \dim H_1(\Sigma; \mathbb{F}_2) = 2 - \chi$.
 \paragraph{Scope.} For orientable surfaces the statement is proved on combinatorial maps with no
-further hypothesis. For non-orientable surfaces it is proved for cellulations given by incidence
-matrices in which every edge has two distinct ends and lies on two distinct faces (no loops, no
-edge twice on a face), since a loop has a zero column in the incidence matrix.
+further hypothesis. For arbitrary cellulations, orientable or not and with loops or edges
+occurring twice on a face, it is proved from natural-number incidence multiplicities $N_1(v,e)$
+and $N_2(f,e)$ (a loop counts twice at its vertex, so its column in the $\mathbb{F}_2$
+incidence matrix is zero): every column of each multiplicity matrix sums to $2$, the rows sum
+to $s$ and $r$, the reductions mod $2$ compose to zero, and connectedness of the surface is the
+hypothesis that the only vectors annihilated by the two boundary maps are $0$ and the all-ones
+vector. This is the counting argument of the review, with connectedness stated in linear
+algebra. Instances on $\mathbb{RP}^2$: one vertex, one loop and one face ($[[1,1,1]]$), and the
+hemicube $\{4,3\}$ ($[[6,1,2]]$, $X$-distance $2$, $Z$-distance $3$).
 \paragraph{Lean.} \leanid{SurfaceCode.CombinatorialMap.mul_numLogical_of_isRegular},
 \leanid{SurfaceCode.CombinatorialMap.numLogical_eq_of_isRegular},
-\leanid{SurfaceCode.mul_numLogical_of_regular}.
+\leanid{SurfaceCode.mul_numLogical_of_regular},
+\leanid{SurfaceCode.mul_numLogical_of_regular_incidence},
+\leanid{SurfaceCode.RP2Loop.numLogical_code}, \leanid{SurfaceCode.HemiCube.numLogical_code},
+\leanid{SurfaceCode.HemiCube.distance_code}
+(\texttt{Codes/Quantum/RegularSurfaceLoops.lean}).
 
 \section*{E4: distance of the hypergraph product (\S4.1, L502)}
 \paragraph{Printed.} The hypergraph product of $[n_i, k_i, d_i]$ codes with $r_i$ independent
@@ -177,6 +187,15 @@ coinvariants of $M \otimes N$. The isomorphism is obtained from the dimension co
 \leanid{ComplexAction.numLogical_balancedProductCSS},
 \leanid{ComplexAction.nonempty_homology_balancedProduct_equiv}
 (\texttt{Stabilizer/BalancedKunnethFormula.lean}).
+The second step is also packaged as one linear equivalence: the K\"unneth isomorphism
+restricted to invariants, followed on each summand by the map sending an invariant vector to
+its class among the coinvariants, which is bijective for $|G|$ odd (its composite with the sum
+over the group is multiplication by $|G| = 1$, and the sum over the group vanishes on the
+coinvariant kernel). The identification of $H_n(C \otimes_G D)$ with $H_n(C \otimes D)^G$ is
+used through dimensions only: \leanid{Representation.invariantsEquivCoinvariants},
+\leanid{ComplexAction.invariantsKunnethEquiv}, \leanid{ComplexAction.balancedKunnethEquiv},
+\leanid{ComplexAction.finrank_balancedProduct_homology_eq}
+(\texttt{Stabilizer/BalancedKunnethEquiv.lean}).
 \paragraph{Lean.} \leanid{ComplexAction.betti_quotient},
 \leanid{ComplexAction.betti_balancedProduct}, \leanid{ComplexAction.map_pullback_cycles},
 \leanid{ComplexAction.map_pullback_boundaries}, \leanid{ComplexAction.range_pullback};
@@ -369,8 +388,12 @@ bounded weights. The balanced product over $G$ of the Tanner codes of two Cayley
 $k \ge (|J| - r)(|J'| - r')|G|$, linear in $n$.
 \paragraph{Scope restriction (BE-16, distance).} The bound $d \in \Omega(n^{3/5})$, and with it
 the specific exponent $4/5$, which follow from the Ramanujan property of the LPS graphs (quoted)
-and the expansion argument of arXiv:2012.09271, are not formalized. Elimination: formalize the
-distance argument under a spectral-expansion hypothesis on the Cayley graphs.
+and the expansion argument of arXiv:2012.09271, are not formalized. Elimination: derive
+small-set expansion of the Tanner matrix of the Cayley multigraph and of its transpose from a
+spectral gap of the Cayley graph (the available expander mixing and Tanner-code results are
+stated for simple graphs), feed it through the identification of the lifted Tanner matrix with
+the lift of the voltage matrix to the Panteleev--Kalachev bound, which then gives
+$d \ge c\,|G|$, and formalize the finer $\Omega(n^{3/5})$ count of arXiv:2012.09271, \S VI.
 \paragraph{Lean.} \leanid{BalancedProductCodes.liftA_tannerLift_quot},
 \leanid{BalancedProductCodes.beCode}, \leanid{BalancedProductCodes.beCode_eq_balancedProduct},
 \leanid{BalancedProductCodes.card_qubits_beCode},

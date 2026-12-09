@@ -591,6 +591,7 @@ import FTQCLean.FT.LatticeSurgeryMove
 import FTQCLean.FT.LatticeSurgeryMulti
 import FTQCLean.FT.LatticeSurgeryMultiProtocol
 import FTQCLean.FT.LatticeSurgerySeam
+import FTQCLean.FT.LatticeSurgerySeamFrame
 import FTQCLean.FT.LatticeSurgerySmoothSplit
 import FTQCLean.FT.LatticeSurgeryXX
 import FTQCLean.FT.LatticeSurgeryXXFaults
@@ -820,6 +821,7 @@ import FTQCLean.FT.Tower.Compile
 import FTQCLean.FT.Tower.CompileWellFormed
 import FTQCLean.FT.Tower.CosetTable
 import FTQCLean.FT.Tower.D5.Certificate
+import FTQCLean.FT.Tower.D5.CertificateE
 import FTQCLean.FT.Tower.D5.Code
 import FTQCLean.FT.Tower.D5.FilterDecodes
 import FTQCLean.FT.Tower.D5.PostCheck

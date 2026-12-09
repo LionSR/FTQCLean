@@ -118,14 +118,90 @@ model of the program (the segments act on disjoint fresh registers, the
 noise of a segment independent of the earlier noise given the history); it
 is not derived from one stabilizer simulation of the whole program.
 
+\section{Adaptive circuits with carried blocks: the union bound over the realized branch}
+When blocks survive a logical measurement that steers later gates on them,
+the composition of segment laws above does not apply: the law of stage $k$
+given the committed history depends on the earlier faults, and a
+branch-wise bound on that conditional law is false in general (conditioning
+on a rare history can make stage $k$ fail with high probability). The
+argument of the source is a coupling, and it is formalized in
+\texttt{FTQCLean/FT/AFTAdaptiveCoupling.lean} in the following form.
+
+\paragraph{Branches.} For every sequence $h$ of $N$ stage outcomes let the
+\emph{branch} $h$ be the non-adaptive circuit run on the choices $h$
+dictates; stage $i$ of branch $h$ depends only on $h_{<i}$. Each branch
+carries the data of the non-adaptive staged theory
+(\leanid{AFT.Adaptive.BranchRuns}): ideal outcomes $I_h(g)$ for the frame
+$g$, committed outcomes $D_h(e,g)$ for the faults $e$, failure events
+$F_k(h,e)$ of the stage-$k$ decoding problem (independent of the frame),
+and frame repairs $r_k(e,h)$ depending on $h_{<k}$, with the non-adaptive
+coupling: if no stage $i<k$ of branch $h$ fails, $D_h(e,g)$ agrees below
+$k$ with $I_h(g+r_k(e,h))$. The frame $g$ is uniform on a finite group
+shared by all branches, the faults have a law $w$ independent of $g$.
+
+\paragraph{The adaptive run.} The committed outcomes of the adaptive run
+are the fixed point $x = D_x(e,g)$, the ideal ones the fixed point
+$y = I_y(g)$ (\leanid{AFT.Adaptive.realize}, unique for causal families,
+\leanid{AFT.Adaptive.prefixEq_realize_of_fixed}). The adaptive run produces
+$o$ exactly when the circuit of branch $o$ produces $o$
+(\leanid{AFT.Adaptive.realize_eq_iff}); so the law of the adaptive run at
+$o$ is the law of the non-adaptive branch circuit $o$ at $o$
+(\leanid{AFT.Adaptive.BranchRuns.noisyLaw_eq_branch},
+\leanid{AFT.Adaptive.BranchRuns.idealLaw_eq_branch}), which is the Born-rule
+statement that a sequence of outcomes of an adaptive circuit has the
+probability it has in the circuit of its own branch.
+
+\paragraph{The realized branch.} The repair of the realized branch,
+$g\mapsto g + r_k(e, x(e,g))$, depends on $g$ through the branch, but it is
+injective on the frames whose stages before $k$ succeed: two such frames
+with the same repaired frame have the same ideal prefix, hence realize the
+same branch, hence have the same repair
+(\leanid{AFT.Adaptive.BranchRuns.card_good_le}). Consequently the
+probability that stage $k$ fails \emph{on the realized branch} while the
+stages before it succeed is at most
+$\sum_g |G|^{-1}\Pr_e[F_k(I(g), e)] \le \max_h \Pr_e[F_k(h,e)]$
+(\leanid{AFT.Adaptive.BranchRuns.stageFailProb_le}): the union bound of
+the source runs over the fixed branches, weighted by the ideal law of the
+branch, and needs no bound on a decoding graph that depends on the faults.
+With the first failing stage (\leanid{AFT.Adaptive.BranchRuns.failProb_le_sum})
+and the coupling bound (\leanid{AFT.Adaptive.BranchRuns.tvDist_le_failProb})
+the result is
+\[
+  d_{\mathrm{TV}}(\text{committed adaptive law}, \text{ideal adaptive law})
+  \le \sum_{k<N} \varepsilon_k
+  \qquad\text{if}\qquad \Pr_e[F_k(h,e)]\le\varepsilon_k \text{ for every branch } h
+\]
+(\leanid{AFT.Adaptive.BranchRuns.tvDist_le}). Without feed-forward the run
+is the single circuit (\leanid{AFT.Adaptive.BranchRuns.decRun_const}). This
+answers item~1 of the list above: the noise is independent of the frame by
+hypothesis, and the branch-dependence of the decoding graph is absorbed by
+the injectivity of the repair on the good shots.
+
+\textbf{Scope restriction (branch runs given).} The branch runs, the frame
+shared by all branches and the non-adaptive coupling on each branch are
+hypotheses of \leanid{AFT.Adaptive.BranchRuns.tvDist_le}. They are not
+derived from a single circuit in which some blocks are measured
+transversally at an intermediate layer while others continue: the
+per-stage record models of such a circuit, its deterministic detectors
+across stages and its distance property are not formalized. The committed
+outcomes take values in an arbitrary finite alphabet, so an abort symbol
+is allowed, but the consistency step \leanid{AFT.commit} is not yet
+identified with a branch run.
+
 \section{Elimination}
 Extend the joint-frame circuit so that a subset of blocks is measured
 transversally at an intermediate layer while the rest continue, with
 per-stage record models of the single physical circuit; derive the
-deterministic detectors and the distance property for such circuits;
-then model feed-forward as a tree of these record models indexed by the
-committed outcomes, with noise independent of the frame variables, and
-compose by \leanid{AFT.tvDist_seqLaw_le} as for segments.
+deterministic detectors and the distance property for such circuits.
+For each branch, build the branch run of
+\leanid{AFT.Adaptive.BranchRuns} from these record models and the
+consistency step: the stage partial decodings differ from the ideal
+outputs below $j$ by a frame image that does not depend on the frame
+variables (\leanid{AFT.RecordModel.IsTruncation.agreeBelow_decodedOut}),
+so the repair of \leanid{AFT.commit_spec} can be chosen independently of
+them. Then \leanid{AFT.Adaptive.BranchRuns.tvDist_le} gives SI Theorem~10
+with feed-forward, with the stage bounds of SI Theorem~10 for every
+branch.
 
 \begin{thebibliography}{1}
 \bibitem{Z25}

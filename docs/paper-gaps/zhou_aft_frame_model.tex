@@ -297,6 +297,16 @@ $UE = EV$ for the encoder $E$ and a Clifford unitary $V$ acting as the
 Hadamard gate, resp.\ the phase gate, on the encoded qubit of block $b$
 (\leanid{AFT.FoldEncoder.foldH_encoder},
 \leanid{AFT.FoldEncoder.foldS_encoder}). No Pauli frame is needed.
+The gate list of transversal CNOT from block $c$ to block $t$ sends
+$\bar X_c\mapsto\bar X_c\bar X_t$ and $\bar Z_t\mapsto\bar Z_c\bar Z_t$,
+signs included, and fixes the other logical operators
+(\leanid{AFT.CNOTEncoder.cnot_logical_X},
+\leanid{AFT.CNOTEncoder.cnot_logical_Z}); so $UE = EV$ with $V$ acting as
+the CNOT of the encoded qubits (\leanid{AFT.CNOTEncoder.cnot_encoder}).
+Every layer of the joint-frame circuits therefore acts on the code space
+as its logical Clifford gate, CNOT, $H$ or $S$
+(\leanid{AFT.CNOTEncoder.layer_encoder},
+\texttt{FTQCLean/FT/AFTCNOTEncoder.lean}).
 
 With the distance property in physical coordinates ($t=2$,
 \leanid{AFT.JointCircuit.dist_spread_two}) and the degree bound $18\le
@@ -330,6 +340,11 @@ no branch-wise hypothesis
   blocks in the last round. Feed-forward is formalized only between
   segments that are prepared on fresh blocks and measured completely
   (\leanid{AFT.SurfaceProgram.tvDist_le}; see the note on adaptivity).
+  For adaptive circuits with carried blocks the union bound over the
+  realized branch is proved from given branch runs
+  (\leanid{AFT.Adaptive.BranchRuns.tvDist_le},
+  \texttt{FTQCLean/FT/AFTAdaptiveCoupling.lean}); the branch runs are not
+  yet derived from such a circuit.
 \item Magic-state inputs are not modelled.
 \end{enumerate}
 The declarations still carrying the restriction are

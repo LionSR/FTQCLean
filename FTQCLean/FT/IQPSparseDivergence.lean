@@ -285,6 +285,115 @@ theorem exists_two_pow_div_le_of_linear {κ : ℝ} (hκ : 0 ≤ κ) :
         mul_le_mul hbin hdepth (Real.exp_pos _).le (by positivity)
     _ ≤ _ := hb
 
+/-- `n^{n+1} 3^{8n} 2^n < 4^{n²}` for `n ≥ 16`. -/
+theorem pow_mul_lt_four_pow (hn : 16 ≤ n) : n ^ (n + 1) * (3 ^ (8 * n) * 2 ^ n) < 4 ^ (n ^ 2) := by
+  calc n ^ (n + 1) * (3 ^ (8 * n) * 2 ^ n) < (2 ^ n) ^ (n + 1) * (3 ^ (8 * n) * 2 ^ n) :=
+        Nat.mul_lt_mul_of_pos_right (Nat.pow_lt_pow_left n.lt_two_pow_self (by omega))
+          (by positivity)
+    _ ≤ (2 ^ n) ^ (n + 1) * ((2 ^ 13) ^ n * 2 ^ n) := by
+        have h : 3 ^ (8 * n) ≤ (2 ^ 13) ^ n := by
+          rw [pow_mul]; exact Nat.pow_le_pow_left (by norm_num) n
+        exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ h)
+    _ = 2 ^ (n * (n + 1) + (13 * n + n)) := by
+        rw [← pow_mul, ← pow_mul, ← pow_add, ← pow_add]
+    _ ≤ 2 ^ (2 * n ^ 2) := Nat.pow_le_pow_right (by norm_num) (by nlinarith)
+    _ = 4 ^ (n ^ 2) := by rw [pow_mul]; norm_num
+
+/-- **The printed rate of `lem:ac` fails** (arXiv:2404.19005, Theorem `lem:ac`, first
+conclusion): at depth `ℓ = n³ ≥ (11/4) n log n`, the printed error term `K n^a 2^{-2ℓ/n}` equals
+`K n^a 4^{-n²}`, and it is strictly smaller than the excess
+`2^n E ∑_x p(x)² - (3 - 2^{1-n}) = χ̄ - (2 - 2^{1-n})` as soon as `n ≥ 16`, `K ≤ n` and
+`a ≤ n`. So `χ̄ ∈ 2 - 2^{-n+1} + p(n) 2^{-2ℓ/n}` fails at `ℓ = n³` for every polynomial `p` and
+all large `n`. The excess is at least `2^{-n} (1 - 1/binom(n, 2))^{n³} ≥ 2^{-n} 3^{-8n}`. -/
+theorem mul_pow_div_four_pow_lt_excess {K : ℝ} {a : ℕ} (hn : 16 ≤ n) (hK : K ≤ n)
+    (ha : a ≤ n) :
+    K * n ^ a / 4 ^ (n ^ 2) < 2 ^ n * avgCollisionSparse n (n ^ 3) - (3 - 2 / 2 ^ n) := by
+  have hlow := le_two_pow_mul_avgCollisionSparse (n := n) (n ^ 3) (by omega)
+  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+  have hC : (n.choose 2 : ℝ) = n * ((n : ℝ) - 1) / 2 := Nat.cast_choose_two ℝ n
+  have hn16 : (16 : ℝ) ≤ n := by exact_mod_cast hn
+  have hC2 : (2 : ℝ) ≤ n.choose 2 := by rw [hC]; nlinarith
+  have hCpos : (0 : ℝ) < n.choose 2 := by linarith
+  -- `(1 - 1/C)^{n³} ≥ 3^{-8n}`
+  have hu : 1 / (n.choose 2 : ℝ) ≤ 1 / 2 := by
+    rw [div_le_div_iff₀ hCpos (by norm_num)]; linarith
+  have hexp1 : Real.exp (-1) ≥ 1 / 3 := by
+    rw [Real.exp_neg, ge_iff_le, one_div]
+    exact inv_anti₀ (Real.exp_pos 1) Real.exp_one_lt_three.le
+  have hdepth : (1 / 3 : ℝ) ^ (8 * n) ≤ (1 - 1 / (n.choose 2 : ℝ)) ^ (n ^ 3) := by
+    have h8 : 2 * ((n : ℝ) ^ 3 / n.choose 2) ≤ 8 * n := by
+      rw [hC]
+      have hn1' : (0 : ℝ) < (n : ℝ) - 1 := by linarith
+      rw [show 2 * ((n : ℝ) ^ 3 / (n * ((n : ℝ) - 1) / 2)) = 4 * n ^ 2 / ((n : ℝ) - 1) by
+        field_simp; norm_num]
+      rw [div_le_iff₀ hn1']
+      nlinarith
+    calc (1 / 3 : ℝ) ^ (8 * n) ≤ Real.exp (-1) ^ (8 * n) :=
+          pow_le_pow_left₀ (by norm_num) hexp1 _
+      _ = Real.exp (-((8 * n : ℕ) : ℝ)) := by rw [← Real.exp_nat_mul]; ring_nf
+      _ ≤ Real.exp (-(2 * (1 / (n.choose 2 : ℝ))) * ((n ^ 3 : ℕ) : ℝ)) := by
+          apply Real.exp_le_exp.2
+          push_cast
+          have : 2 * (1 / (n.choose 2 : ℝ)) * (n : ℝ) ^ 3 = 2 * ((n : ℝ) ^ 3 / n.choose 2) := by
+            ring
+          nlinarith
+      _ = Real.exp (-(2 * (1 / (n.choose 2 : ℝ)))) ^ (n ^ 3) := by
+          rw [← Real.exp_nat_mul]; ring_nf
+      _ ≤ (1 - 1 / (n.choose 2 : ℝ)) ^ (n ^ 3) :=
+          pow_le_pow_left₀ (Real.exp_pos _).le
+            (exp_neg_two_mul_le_one_sub (by positivity) hu) _
+  -- `K n^a 3^{8n} 2^n < 4^{n²}`
+  have hKa : K * (n : ℝ) ^ a ≤ (n : ℝ) ^ (n + 1) := by
+    calc K * (n : ℝ) ^ a ≤ n * (n : ℝ) ^ a := mul_le_mul_of_nonneg_right hK (by positivity)
+      _ ≤ n * (n : ℝ) ^ n := mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hn1 ha) (by positivity)
+      _ = (n : ℝ) ^ (n + 1) := by ring
+  have hnat : ((n ^ (n + 1) * (3 ^ (8 * n) * 2 ^ n) : ℕ) : ℝ) < ((4 ^ (n ^ 2) : ℕ) : ℝ) := by
+    exact_mod_cast pow_mul_lt_four_pow hn
+  push_cast at hnat
+  have h2 : (0 : ℝ) < 2 ^ n := by positivity
+  have h3 : (0 : ℝ) < 3 ^ (8 * n) := by positivity
+  have hkey : K * n ^ a / 4 ^ (n ^ 2) < (1 / 3 : ℝ) ^ (8 * n) / 2 ^ n := by
+    rw [div_pow, one_pow, div_div, div_lt_div_iff₀ (by positivity) (by positivity)]
+    have := mul_le_mul_of_nonneg_right hKa
+      (le_of_lt (by positivity : (0 : ℝ) < 3 ^ (8 * n) * 2 ^ n))
+    linarith
+  have := div_le_div_of_nonneg_right hdepth h2.le
+  linarith
+
+/-- **The printed statement of `lem:ac` is false at `ℓ = n³`** (arXiv:2404.19005, Theorem
+`lem:ac`, first conclusion, with the printed `p(n) = n^{11/2}/(2π)^{3/2}`): for every `n ≥ 16`,
+`ℓ = n³ ≥ (11/4) n log n` and
+`χ̄ - (2 - 2^{1-n}) > p(n) 2^{-2ℓ/n}`. -/
+theorem printed_rate_lt_excess (hn : 16 ≤ n) :
+    (n : ℝ) ^ ((11 : ℝ) / 2) / (2 * Real.pi) ^ ((3 : ℝ) / 2) *
+        (2 : ℝ) ^ (-(2 * ((n ^ 3 : ℕ) : ℝ) / n)) <
+      2 ^ n * avgCollisionSparse n (n ^ 3) - (3 - 2 / 2 ^ n) := by
+  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+  have hn0 : (n : ℝ) ≠ 0 := by positivity
+  have h6 : (n : ℝ) ^ ((11 : ℝ) / 2) ≤ (n : ℝ) ^ 6 := by
+    have := Real.rpow_le_rpow_of_exponent_le hn1 (show (11 : ℝ) / 2 ≤ (6 : ℕ) by norm_num)
+    rwa [Real.rpow_natCast] at this
+  have hpi : (1 : ℝ) ≤ (2 * Real.pi) ^ ((3 : ℝ) / 2) :=
+    Real.one_le_rpow (by linarith [Real.two_le_pi]) (by norm_num)
+  have hexp : (2 : ℝ) ^ (-(2 * ((n ^ 3 : ℕ) : ℝ) / n)) = 1 / 4 ^ (n ^ 2) := by
+    have e : 2 * ((n ^ 3 : ℕ) : ℝ) / n = ((2 * n ^ 2 : ℕ) : ℝ) := by
+      push_cast; field_simp
+    rw [e, Real.rpow_neg (by norm_num), Real.rpow_natCast, pow_mul]
+    norm_num
+  have hmain := mul_pow_div_four_pow_lt_excess (n := n) (K := 1) (a := 6) hn (by linarith)
+    (by omega)
+  rw [hexp]
+  have h4 : (0 : ℝ) < 4 ^ (n ^ 2) := by positivity
+  have hp0 : (0 : ℝ) ≤ (n : ℝ) ^ ((11 : ℝ) / 2) := by positivity
+  calc (n : ℝ) ^ ((11 : ℝ) / 2) / (2 * Real.pi) ^ ((3 : ℝ) / 2) * (1 / 4 ^ (n ^ 2))
+      ≤ (n : ℝ) ^ ((11 : ℝ) / 2) * (1 / 4 ^ (n ^ 2)) := by
+        gcongr
+        exact div_le_self hp0 hpi
+    _ ≤ 1 * (n : ℝ) ^ 6 / 4 ^ (n ^ 2) := by
+        rw [one_mul, mul_one_div]
+        gcongr
+    _ < _ := hmain
+
 end Sparse
 
 end IQP

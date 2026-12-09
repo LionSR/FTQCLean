@@ -198,7 +198,16 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   `D5/Certificate.lean`): the postselected PPP and PCP conditions of the verified preparations
   at `t = 2` are kernel checks (`D5.zero_faultSetsPost`, `D5.plus_faultSetsPost`);
   `D5.certificateP` and `D5.levelReduces` take the wide checks `CSS.ChecksCoreW` of the data and
-  fault tolerance of the error-correction fragment as hypotheses.
+  fault tolerance of the error-correction fragment as hypotheses. Postselected error correction
+  (`Post/FrameEC.lean`, `Post/CertificatePE.lean`, `Post/SelectEC.lean`): `Gadgets.IsFTPostE`
+  (ECRP and ECCP only on the branches whose verified ancillas inside error correction are
+  accepted) with `Gadgets.hframe_of_isFTPostE`; `Gadgets.CertificatePE t`, `CSS.ChecksPWE`,
+  `CSS.certificatePWE`; the selection model `Gadgets.selModelE` (spare attempts at every
+  preparation and at the selected locations of every error correction), which reduces to
+  `pauliModel C` at rate `C((m + 1) exRecBound, t + 1) q ^ (t + 1)`
+  (`CertificatePE.levelReduces_selModelE`). For `[[17, 1, 5]]`, `D5/CertificateE.lean`
+  (`D5.certificatePE`, `D5.levelReducesE`) takes the wide checks and the postselected fault
+  tolerance of the error-correction fragment as hypotheses.
 * The CSS-family constructor: `FT/Tower/CSS/` (`CSS.Data`, `CSS.gadgets`, `CSS.Checks`,
   `CSS.certificate`; for `t` errors `CSS.ChecksT` and `CSS.certificateT` in
   `CSS/CertificateT.lean`, sharing the `t`-independent checks `CSS.ChecksCore`). Status: done for self-dual CSS codes and `t = 1`. Wide fragments (any number of qubits): `CSS.WNumbering`, `CSS.ChecksCoreW`, `CSS.ChecksTW`, `CSS.certificateTW` (`CSS/NumCertW.lean`, `CSS/CertificateW.lean`), the same checks with searches that have no 64-qubit bound. Steane error correction with the code's own preparation gadgets is FTEC at `t` once the preparations have PPP and PCP at `t` (`CSS.ChecksT.steaneEC_isFTEC`, `CSS.ChecksTW.steaneEC_isFTEC` in `D5/SteaneEC.lean`, from `PauliFrame.steaneEC_isFTEC`). For `t = 2`, the code-level fields for the `[[17, 1, 5]]` color code (`dist`, the decoder fields, `IsWordDecoder`) are in `FT/Tower/D5/`, with the generic check-and-correct transfer lemmas for ancilla verification in decoding form (`D5/Verification.lean`); the postselected preparations are done (`D5/PostCheck.lean`), the error-correction fragment and the wide checks are open (AGP coverage, unit 15). Proved once

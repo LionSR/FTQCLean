@@ -180,6 +180,24 @@ least 306 (the preparation fragments) and $A$ depends on the error-correction fr
 Elimination: write the error-correction fragment and its rule, run the wide tableau checks, and
 prove its fault tolerance (by a fault-set check or by simulation of Steane error correction).
 
+\paragraph{Postselected error correction.} The second hypothesis is not expected to hold for any
+error-correction fragment with verified ancillas: a fragment does not branch, and on a rejected
+branch one fault in an ancilla may leave an error of high weight on the block. The formalization
+therefore also has a postselected form of error correction.
+\leanid{Gadgets.IsFTPostE} asks for ECRP and ECCP only on the branches whose verified ancillas
+(the locations \leanid{ecSel} of the error-correction fragment) are accepted by a rule
+\leanid{ecAcc} with \leanid{ecAcc_zero}, and \leanid{Gadgets.hframe_of_isFTPostE} needs these
+branches accepted only at the error corrections followed by a good location
+(\path{FTQCLean/FT/Tower/Post/FrameEC.lean}). The selection model \leanid{Gadgets.selModelE}
+repeats the verified ancillas of error correction as well as the preparations, and
+\leanid{CertificatePE.levelReduces_selModelE} proves one level of level reduction with the
+constant $\binom{(m+1)A}{t+1}$ (\path{FTQCLean/FT/Tower/Post/SelectEC.lean}); an exhausted site is
+charged to one location, the next location on the block of the error correction, which is bad.
+The scope restrictions of the selection semantics above apply unchanged. For $[[17,1,5]]$,
+\leanid{D5.certificatePE} and \leanid{D5.levelReducesE} (\path{FTQCLean/FT/Tower/D5/CertificateE.lean})
+replace the second hypothesis by its postselected form; the wide checks remain a hypothesis, and
+no error-correction fragment is written down, so $A$ is still not a number.
+
 \section*{Sources}
 P.~Aliferis, D.~Gottesman, J.~Preskill, \emph{Quantum accuracy threshold for concatenated
 distance-3 codes}, \href{https://arxiv.org/abs/quant-ph/0504218}{quant-ph/0504218v3}, \S7 and
