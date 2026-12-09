@@ -1041,6 +1041,7 @@ import FTQCLean.FT.Tower.Post.SelLevelBad
 import FTQCLean.FT.Tower.Post.SelLevelCopyBad
 import FTQCLean.FT.Tower.Post.SelLevelCount
 import FTQCLean.FT.Tower.Post.SelLevelGoodAcc
+import FTQCLean.FT.Tower.Post.SelLevelInner
 import FTQCLean.FT.Tower.Post.SelLevelPlace
 import FTQCLean.FT.Tower.Post.SelLevelPrev
 import FTQCLean.FT.Tower.Post.SelLevelSite

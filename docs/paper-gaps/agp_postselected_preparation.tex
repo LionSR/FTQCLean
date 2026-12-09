@@ -445,17 +445,21 @@ is a fault-free record plus the flip of $F_0$ (\leanid{Gadgets.exists_recLaw_add
 from the invariance of the ideal record law under $Z$-type input errors); two effective faults
 with frame shifts by the same $F_0$ are accepted together
 (\leanid{Gadgets.CertificatePE.siteAcc_iff_of_flipIn}).
-The induction from the outermost level needs one more fact beyond (i). The confined simulated
-fault $F_0$ of the innermost level comes with an input error $v$ of $Z$ type on the initial
-state; the decoded record of level $k+1$ is the decoded record, through the remaining $k$
-levels, of the record shifted by $\mathrm{flipIn}(v,0)$, while the decoded record of level $k$
-is taken without that shift. Matching them at every depth needs that decoding carries $Z$-type
-input frames to $Z$-type input frames: for a well-formed $C$ and $v$ of $Z$ type there is $v'$
-of $Z$ type with $\mathrm{dec}(s+\mathrm{flipIn}(v,0))=\mathrm{dec}(s)+\mathrm{flipIn}(v',0)$
-on the fault-free records $s$. This holds physically, since a $Z$-type error on the initial
-state $|0\cdots0\rangle$ acts trivially, but it is not formalized. Without it, the simulated fault
-of the unconfined simulation ($v=0$) matches the decoded records exactly at every depth
-(\leanid{Gadgets.CertificatePE.decN_add_flip}) but is not confined to the bad copies.
+No decoding of input frames is needed: at the innermost level the shift $\mathrm{flipIn}(v,F_0)$
+of a fault-free record is the fault-free record $s+\mathrm{flipIn}(v,0)$ plus the flip of $F_0$,
+and the outer levels decode a fault-free record plus a flip to a fault-free record plus a flip
+(\leanid{Gadgets.CertificatePE.exists_decN_succ_eq_add_flip},
+\leanid{Gadgets.CertificatePE.siteAcc_succ_iff_of_inner},
+\path{FTQCLean/FT/Tower/Post/SelLevelInner.lean}); the output needs the frame only at the
+innermost level, as in the one-level theorem. What remains is (i) and the induction: the
+simulated fault of a copy must be one function of the copy, while the frame simulation is
+defined per placement, in which the attempts of the other sites carry index $0$ when an attempt
+is judged and their used index otherwise. Acceptance of an attempt depends only on the flips of
+its block on fresh qubits, so the requirement is that the frame simulation restricted to the
+block of an attempt depends only on the faults placed in the block and on the bad set at the
+locations that receive its outputs; for the last locations of an inner attempt this bad set
+differs between placements, so the value at a copy must be taken in the outermost placement
+judging a block that contains it.
 
 (L1) The uniform size bound, under the structural hypothesis that every gadget acts on every data
 qubit of its blocks (a property of the gadget family, checked finitely for $[[17,1,5]]$; this is
