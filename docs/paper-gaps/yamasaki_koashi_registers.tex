@@ -130,10 +130,11 @@ $\prod_{l \ge 1} K_{l+2}/N_{l+2} > 0$.
   decoders of the lane $a$ read $\bar x_a$ after the Hamming correction. The
   fragments of all kinds are numbered, and the Boolean checks of the fault-free
   tableau certificate on the seven logical qubits are evaluated by the kernel:
-  one decision per gate kind (about $195$ seconds in total, about $9$ GB), and
+  one decision per gate kind (about $190$ seconds in total, about $9.5$ GB), and
   for error correction the mirrored stabilizer run cut at six intermediate
-  tableaus written as literals, with the remaining checks cut into slices
-  (several minutes). Hence the fault-free tableau certificate, the code-specific
+  tableaus written as literals (about $155$ seconds), the check of the encoded
+  input against a literal reduced echelon form of its checks (about $65$
+  seconds), and the detectors and the factorization (about $90$ seconds). Hence the fault-free tableau certificate, the code-specific
   checks with their logical operators, decoders, rules, distance and syndrome
   representatives, the register certificate for one error, the lane hypotheses
   of fault tolerance, the exrec bound $2145 = 15 + 189 + 189 + 4 \cdot 438$,

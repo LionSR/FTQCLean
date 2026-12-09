@@ -391,11 +391,14 @@ arXiv:2207.08826v3, eq. `k_Q_l`). It adds to the core and changes nothing in it.
   (`Q15.rules : Hamming.Rules 4`, `sPow = 1`; `Q15.ruleZero`, `Q15.rulePlus` read the classes of
   the two check blocks, `Q15.ruleEC` the syndromes and the classes of the four verification
   blocks; `Q15.data`), and the wide numbering of the fragments of all kinds (`Q15.wnum`).
-- `Hamming/Q15Lists.lean`, `Hamming/Q15ECCheck.lean`, `Hamming/Q15Checks.lean`: the checks,
-  logical operators and parities (`Q15.chk`, `Q15.lgl`, `Q15.dZero`, `Q15.dEC`), and the kernel
-  evaluation of the Boolean checks of `CSS.WNumbering.tableauCert0R` (`Q15.kindOKR_q15`, one
-  `decide +kernel` per kind; `Q15.ecOKR_q15`, with the mirrored run of error correction and the
-  checks cut into literal pieces).
+- `Hamming/Q15Lists.lean`, `Hamming/Q15ECRun.lean`, `Hamming/Q15ECInput.lean`,
+  `Hamming/Q15ECCheck.lean`, `Hamming/Q15Checks.lean`: the checks, logical operators and
+  parities (`Q15.chk`, `Q15.lgl`, `Q15.dZero`, `Q15.dEC`), and the kernel evaluation of the
+  Boolean checks of `CSS.WNumbering.tableauCert0R` (`Q15.kindOKR_q15`, one `decide +kernel` per
+  kind; `Q15.ecOKR_q15`, from the mirrored run of error correction cut at literal intermediate
+  tableaus (`Q15.runER_eq`), the encoded input decided against a literal echelon form of the
+  checks (`Q15.indOK_ec`), and the detectors and the factorization (`Q15.detOK_ec`,
+  `Q15.certOK_ec`).
 - `Hamming/Q15Parities.lean`: the facts connecting the lists to the code and the rules
   (`Q15.hc`, `Q15.htr`, `Q15.hecT`, `Q15.hLL`, `Q15.hdec`, `Q15.ecSyn_eq_zero`).
 - `Hamming/Q15Register.lean`: the instance for `Q_4` on its seven logical qubits:

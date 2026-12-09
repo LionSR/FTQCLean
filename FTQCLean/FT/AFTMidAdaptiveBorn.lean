@@ -786,8 +786,8 @@ the ideal outcomes of the fault-free adaptive circuit, in total variation. In bo
 of every stage are chosen from the outcomes before it.
 
 **Scope restriction (no-signalling hypothesis, deferred idle measurement, noise model):** the
-causality of the Born-rule laws of the ideal outcomes of the branches (`IdealPrefixCausal`) is a
-hypothesis here, discharged in `tvDist_born_le_adaptive`
+causality of the Born-rule laws of the ideal outcomes of the branches is a hypothesis here
+(`IdealPrefixCausal`), discharged in `tvDist_born_le_adaptive`
 (`FTQCLean/FT/AFTMidAdaptiveCausal.lean`); single-qubit faults between layers, pivot readout errors and ideal syndrome
 extraction. See `docs/paper-gaps/zhou_aft_adaptivity.tex` and
 `docs/paper-gaps/zhou_aft_frame_model.tex`. -/

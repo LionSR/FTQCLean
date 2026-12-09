@@ -27,6 +27,6 @@ The instruction lists of `design.py` agree with `prepZero 4`, `prepPlus 4` and `
 `FTQCLean/FT/Tower/Hamming/Gadgets.lean`, which defines them for every `r`. The rules of
 `design.py` are `Q15.ruleZero`, `Q15.rulePlus` and `Q15.ruleEC` of
 `FTQCLean/FT/Tower/Hamming/Q15Rules.lean`, and the fault-free checks are evaluated by the kernel
-(`Q15Checks.lean`, `Q15ECCheck.lean`). The single-fault checks are not formalized: they are
-the hypothesis `Q15.SingleFault` of `FTQCLean/FT/Tower/Hamming/Q15Register.lean`; see
+(`Q15Checks.lean`, `Q15ECRun.lean`, `Q15ECInput.lean`, `Q15ECCheck.lean`). The single-fault
+checks are not formalized: they are the hypothesis `Q15.SingleFault` of `FTQCLean/FT/Tower/Hamming/Q15Register.lean`; see
 `docs/paper-gaps/yamasaki_koashi_registers.tex`.
