@@ -82,7 +82,7 @@ theorem hgp_rowSpace_tensor_mem_C_X (A : Matrix rA nA F2) (B : Matrix rB nB F2) 
 /-! ### Kronecker products with the identity -/
 
 omit [Fintype nA] [DecidableEq nA] in
-theorem kronecker_one_mulVec_apply {k : Type*} [Fintype k] (M : Matrix nA k F2)
+private theorem kronecker_one_mulVec_apply {k : Type*} [Fintype k] (M : Matrix nA k F2)
     (f : k × nB → F2) (i : nA) (j : nB) :
     ((M ⊗ₖ (1 : Matrix nB nB F2)) *ᵥ f) (i, j) = (M *ᵥ fun i' => f (i', j)) i := by
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, Matrix.kroneckerMap_apply,

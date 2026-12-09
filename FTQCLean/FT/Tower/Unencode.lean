@@ -160,7 +160,7 @@ theorem blockMap_injective : ∀ (n : ℕ) (C : Circ Out), Function.Injective (G
     rw [← Fin.cons_self_tail x.2, ← Fin.cons_self_tail y.2, h4, h2]
 
 /-- `Gadgets.blockMap` as an embedding. -/
-noncomputable def blockEmb (n : ℕ) (C : Circ Out) : C.Q × (Fin n → G.B) ↪ (G.compile^[n] C).Q :=
+noncomputable def iterBlockEmb (n : ℕ) (C : Circ Out) : C.Q × (Fin n → G.B) ↪ (G.compile^[n] C).Q :=
   ⟨G.blockMap n C, G.blockMap_injective n C⟩
 
 /-- The level-`n` block of one qubit `q` of `C`. -/

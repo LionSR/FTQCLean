@@ -94,7 +94,7 @@ variable {L T : ℕ}
 
 /-- The fault locations have decidable equality (found directly, the instance search does not
 reach it). -/
-local instance : DecidableEq (Location L T) := instDecidableEqSum
+local instance instDecEqLocationCircuitHook : DecidableEq (Location L T) := instDecidableEqSum
 
 /-- **Threshold of the toric memory with hooks** (DKLP §7, with §5.2–5.3). `T` noisy rounds of
 the distance-`L` toric code followed by a perfect one; fault mechanisms `Mech` with a local

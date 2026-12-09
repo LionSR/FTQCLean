@@ -118,7 +118,7 @@ theorem ofCheck_punctureAugment {r m : Type*}
   rw [punctureAugment, ofCheck_fromRows, ofCheck_puncture]
 
 /-- Deleting bits on which a word vanishes does not change its weight. -/
-theorem hammingNorm_comp_val {S : Finset n} {c : n → F2} (hc : ∀ j ∈ S, c j = 0) :
+private theorem hammingNorm_comp_val {S : Finset n} {c : n → F2} (hc : ∀ j ∈ S, c j = 0) :
     hammingNorm (c ∘ (Subtype.val : {j // j ∉ S} → n)) = hammingNorm c := by
   classical
   unfold hammingNorm

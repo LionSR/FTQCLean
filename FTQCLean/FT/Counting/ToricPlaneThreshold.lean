@@ -44,12 +44,12 @@ variable {L : ℕ}
 
 /-- The two sites joined by an edge of the torus: a horizontal edge `(a, b)` joins `(a, b)` and
 `(a - 1, b)`, a vertical one joins `(a, b)` and `(a, b + 1)`, as in `boundary`. -/
-def edgeEnds : Edge L → Site L × Site L
+private def edgeEnds : Edge L → Site L × Site L
   | .inl (a, b) => ((a, b), ((finRotate L).symm a, b))
   | .inr (a, b) => ((a, b), (a, finRotate L b))
 
 /-- The syndrome of one edge is the mark of its two ends. -/
-theorem boundary_single [NeZero L] (q : Edge L) :
+private theorem boundary_single [NeZero L] (q : Edge L) :
     boundary (Pi.single q 1) = edgeMark edgeEnds q := by
   funext ⟨x, y⟩
   rcases q with ⟨a, b⟩ | ⟨a, b⟩ <;>
@@ -83,7 +83,7 @@ private theorem rotate_ne (hL : 2 ≤ L) (i : Fin L) : finRotate L i ≠ i := by
     omega
 
 /-- Every edge has two distinct ends. -/
-theorem edgeEnds_ne (hL : 2 ≤ L) (q : Edge L) : (edgeEnds q).1 ≠ (edgeEnds q).2 := by
+private theorem edgeEnds_ne (hL : 2 ≤ L) (q : Edge L) : (edgeEnds q).1 ≠ (edgeEnds q).2 := by
   rcases q with ⟨a, b⟩ | ⟨a, b⟩
   · intro h
     have h' : a = (finRotate L).symm a := congrArg Prod.fst h
@@ -104,12 +104,12 @@ theorem degreeIn_edgeEnds_le_four [NeZero L] (x : Site L) :
   · rintro (⟨a, b⟩ | ⟨a, b⟩) (⟨a', b'⟩ | ⟨a', b'⟩) hty h <;>
       simp_all [edgeType, edgeEnds, Prod.ext_iff, sub_left_inj, add_left_inj]
 
-theorem indicator_symmDiff (A B : Finset (Edge L)) :
+private theorem indicator_symmDiff (A B : Finset (Edge L)) :
     F2.indicator (A ∆ B) = F2.indicator A + F2.indicator B := by
   funext i
   by_cases ha : i ∈ A <;> by_cases hb : i ∈ B <;> simp [ha, hb, mem_symmDiff, F2.add_self]
 
-theorem indicator_union {A B : Finset (Edge L)} (h : Disjoint A B) :
+private theorem indicator_union {A B : Finset (Edge L)} (h : Disjoint A B) :
     F2.indicator (A ∪ B) = F2.indicator A + F2.indicator B := by
   funext i
   by_cases ha : i ∈ A
@@ -119,7 +119,7 @@ theorem indicator_union {A B : Finset (Edge L)} (h : Disjoint A B) :
 
 /-- A set of edges with no boundary vertices is relatively closed exactly when its syndrome
 vanishes. -/
-theorem isRelClosed_iff [NeZero L] (S : Finset (Edge L)) :
+private theorem isRelClosed_iff [NeZero L] (S : Finset (Edge L)) :
     IsRelClosed edgeEnds (fun _ => False) S ↔ boundary (F2.indicator S) = 0 := by
   rw [boundary_indicator]
   constructor

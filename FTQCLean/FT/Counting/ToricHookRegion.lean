@@ -228,7 +228,7 @@ variable {L T : ℕ}
 
 /-- The fault locations have decidable equality (found directly, the instance search does not
 reach it). -/
-local instance : DecidableEq (Location L T) := instDecidableEqSum
+local instance instDecEqLocationHookRegion : DecidableEq (Location L T) := instDecidableEqSum
 
 /-- DKLP's mechanisms have decidable equality. -/
 local instance instDecEqDKLPHooks : DecidableEq (Location L T ⊕ (Fin T × Site L) ⊕

@@ -323,7 +323,7 @@ theorem effect_comp (L : KrausFamily Y Z) (K : KrausFamily X Y) :
   simp only [conjTranspose_mul, Matrix.mul_assoc]
 
 omit [Fintype Y] [DecidableEq X] in
-theorem mul_vecMulVec_mul_conjTranspose (A : Matrix Y X ℂ) (a b : X → ℂ) :
+private theorem mul_vecMulVec_mul_conjTranspose (A : Matrix Y X ℂ) (a b : X → ℂ) :
     A * vecMulVec a (star b) * Aᴴ = vecMulVec (A *ᵥ a) (star (A *ᵥ b)) := by
   rw [mul_vecMulVec, vecMulVec_mul, ← star_mulVec]
 
