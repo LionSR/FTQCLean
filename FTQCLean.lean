@@ -486,6 +486,7 @@ import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.ConstantOverheadCircuit
 import FTQCLean.FT.ConstantOverheadConditions
 import FTQCLean.FT.ConstantOverheadMemory
+import FTQCLean.FT.ConstantOverheadMemoryStages
 import FTQCLean.FT.Counting.AlphaPercolation
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.CyclePeierls
@@ -672,6 +673,7 @@ import FTQCLean.FT.Location.Kind
 import FTQCLean.FT.Location.SignedExpansion
 import FTQCLean.FT.LogicalClifford
 import FTQCLean.FT.MagicM
+import FTQCLean.FT.MagicStateUniversality
 import FTQCLean.FT.MalignantCounts
 import FTQCLean.FT.MeasurementFree.ClassicalRepetition
 import FTQCLean.FT.MeasurementFree.ClassicalThreshold

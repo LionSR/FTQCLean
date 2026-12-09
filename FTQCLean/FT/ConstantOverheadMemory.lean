@@ -109,7 +109,7 @@ theorem memSynd_support (f : Bit Q C T → F2) {r : ℕ} (hr : r < T) (j : C) :
 /-- A random set whose members are carried injectively into a random set with a local stochastic
 law has a local stochastic law with the same rate. -/
 theorem isLocalStochasticSet_of_embedding {β β' : Type*} [Fintype β] [DecidableEq β]
-    [Fintype β'] [DecidableEq β'] {W : Finset β → ℝ} {p : ℝ} (hW : IsLocalStochastic W fun _ => p)
+    [DecidableEq β'] {W : Finset β → ℝ} {p : ℝ} (hW : IsLocalStochastic W fun _ => p)
     (X : Finset β → Finset β') (e : β' ↪ β) (hX : ∀ Φ, ∀ b ∈ X Φ, e b ∈ Φ) :
     IsLocalStochasticSet W X p := by
   intro A
@@ -192,7 +192,20 @@ section Composite
 
 variable {Q C : Type*} [Fintype Q] [Fintype C] [DecidableEq Q] [DecidableEq C] {T : ℕ}
 
+/-- The memory gadget **fails** on the spacetime bit pattern `Φ` of `T` rounds: the residual of
+`T` rounds of the decoder `decoder H 𝓕` is not equivalent modulo `Z` to a vector supported in the
+region `prevNbhd H G d (memSynd Φ) T` left by the last round. -/
+def MemFails (H : Matrix C Q F2) (𝓕 : Finset (Q → F2)) (Z : Submodule F2 (Q → F2))
+    (G : SimpleGraph Q) (d : ℕ) (Φ : Finset (Bit Q C T)) : Prop :=
+  ¬ ∃ z ∈ Z, ∀ i,
+    (FTQC.MultiRound.residual (syndMap H) (decoder H 𝓕) (memData Φ) (memSynd Φ) 0 T + z) i ≠ 0 →
+      i ∈ prevNbhd H G d (memSynd Φ) T
+
 open Classical in
+noncomputable instance (H : Matrix C Q F2) (𝓕 : Finset (Q → F2)) (Z : Submodule F2 (Q → F2))
+    (G : SimpleGraph Q) (d : ℕ) : DecidablePred (MemFails (T := T) H 𝓕 Z G d) :=
+  fun _ => inferInstance
+
 /-- **Small-set-flip memory under circuit noise, generic form** (Gottesman `1310.2984v3`, Main
 Theorem 1 condition (iv) and Section 5; FGL `1808.03821`, §4, Theorem 2 and its iteration in the
 proof of Theorem 1). Let the spacetime bit pattern `Φ` of `T` rounds of syndrome extraction of
@@ -230,19 +243,22 @@ theorem memory_residual_rounds (H : Matrix C Q F2)
     (hpq : Real.sqrt (Real.sqrt (2 ^ ⌈(d : ℝ) * d * (Real.exp 1 * D) ^ d⌉₊ * s) +
       Real.sqrt pb) + Real.sqrt (2 ^ V' * s') ≤ q ^ (1 + M * Δ))
     (hr : 2 * Real.exp 1 * (D : ℝ) * q < 1) :
-    ∑ Φ with ¬ ∃ x ∈ S, ∀ q,
-        (FTQC.MultiRound.residual (syndMap H) (decoder H 𝓕) (memData Φ) (memSynd Φ) 0 T + x) q ≠
-          0 → q ∈ prevNbhd H G d (memSynd Φ) T, Wt Φ ≤
+    ∑ Φ with MemFails H 𝓕 S G d Φ, Wt Φ ≤
       T * ((Fintype.card Q : ℝ) / (Real.exp 1 * (D : ℝ)) * (2 * Real.exp 1 * (D : ℝ) * q) ^ d /
         (1 - 2 * Real.exp 1 * (D : ℝ) * q)) ∧
     IsLocalStochasticSet Wt (fun Φ ↦ prevNbhd H G d (memSynd Φ) T)
-      (2 ^ ⌈(d : ℝ) * d * (Real.exp 1 * D) ^ d⌉₊ * s) :=
-  residual_rounds_isLocalStochastic H 𝓕 S G hcheck hflip hM hcol hrob hdist hS hdW hd1 hD hD1
-    hW.nonneg hW.sum_eq_one memData memSynd dataSet
+      (2 ^ ⌈(d : ℝ) * d * (Real.exp 1 * D) ^ d⌉₊ * s) := by
+  classical
+  have h := residual_rounds_isLocalStochastic H 𝓕 S G hcheck hflip hM hcol hrob hdist hS hdW hd1
+    hD hD1 hW.nonneg hW.sum_eq_one memData memSynd dataSet
     (fun _ _ _ h => mem_dataSet_of_memData_ne_zero h) hpb (by positivity)
     (isLocalStochasticSet_dataSet hW hpb)
     (isLocalStochasticSet_syndQubits H hV' hcolH hrowH hW hpb hs'0 hs'1 hpbs') hs0 hs1 hps hq0
     hpq hr T
+  refine ⟨le_of_eq_of_le ?_ h.1, h.2⟩
+  unfold MemFails
+  congr 1
+  exact Finset.filter_congr_decidable _ _ _
 
 end Composite
 
@@ -364,13 +380,23 @@ section Circuit
 
 variable {Q C : Type*} [Fintype Q] [Fintype C] [DecidableEq Q] [DecidableEq C] {L T : ℕ}
 
+/-- Equality of locations is decidable (stated once, so that instance search stays small for
+nested qubit types such as those of hypergraph products). -/
+instance instDecidableEqExtLoc (Q C : Type*) [DecidableEq Q] [DecidableEq C] (L T : ℕ) :
+    DecidableEq (ExtLoc Q C L T) :=
+  inferInstanceAs (DecidableEq ((Q × Fin (L + 1) × Fin T) ⊕ (C × Fin T) ⊕ Q))
+
+/-- The locations form a finite type. -/
+instance instFintypeExtLoc (Q C : Type*) [Fintype Q] [Fintype C] (L T : ℕ) :
+    Fintype (ExtLoc Q C L T) :=
+  inferInstanceAs (Fintype ((Q × Fin (L + 1) × Fin T) ⊕ (C × Fin T) ⊕ Q))
+
 /-- The spacetime bit pattern of the extraction circuit when the fault path is `ω` and the
 faulty locations flip as `x`. -/
 def circuitBits (H : Matrix C Q F2) (τ : C → Q → Fin L) (ω : Finset (ExtLoc Q C L T))
     (x : ExtLoc Q C L T → F2) : Finset (Bit Q C T) :=
   F2.support (bitVec H τ (restrictTo ω x))
 
-open Classical in
 /-- **Small-set-flip memory with the bit-flip extraction circuit under circuit noise**
 (Gottesman `1310.2984v3`, Main Theorem 1 condition (iv) and Sections 4–5; FGL `1808.03821`, §4,
 Theorem 2). Run `T` rounds of the extraction circuit of `ConstantOverheadCircuit` for the checks
@@ -408,11 +434,7 @@ theorem memory_residual_rounds_circuit (H : Matrix C Q F2) (τ : C → Q → Fin
     (hpq : Real.sqrt (Real.sqrt (2 ^ ⌈(d : ℝ) * d * (Real.exp 1 * D) ^ d⌉₊ * s) +
       Real.sqrt pb) + Real.sqrt (2 ^ max Δ rw * s') ≤ q ^ (1 + M * Δ))
     (hr : 2 * Real.exp 1 * (D : ℝ) * q < 1) :
-    ∑ ω, ∑ x, (if ¬ ∃ z ∈ Z, ∀ i,
-        (FTQC.MultiRound.residual (syndMap H) (decoder H 𝓕) (memData (circuitBits H τ ω x))
-          (memSynd (circuitBits H τ ω x)) 0 T + z) i ≠ 0 →
-            i ∈ prevNbhd H G d (memSynd (circuitBits H τ ω x)) T
-        then w ω * κ ω x else 0) ≤
+    ∑ ω, ∑ x, (if MemFails H 𝓕 Z G d (circuitBits H τ ω x) then w ω * κ ω x else 0) ≤
       T * ((Fintype.card Q : ℝ) / (Real.exp 1 * (D : ℝ)) * (2 * Real.exp 1 * (D : ℝ) * q) ^ d /
         (1 - 2 * Real.exp 1 * (D : ℝ) * q)) ∧
     IsLocalStochasticSet (inducedWeight w κ (circuitBits H τ))
@@ -429,7 +451,9 @@ theorem memory_residual_rounds_circuit (H : Matrix C Q F2) (τ : C → Q → Fin
   obtain ⟨h1, h2⟩ := memory_residual_rounds H 𝓕 Z G hcheck hflip hM hcolH hrob hdist hZ hdW
     hd1 hD hD1 hV' (fun q => (hcolH q).trans (le_max_left _ _))
     (fun j => (hrowH j).trans (le_max_right _ _)) hLS hpb0 hs'0 hs'1 hpbs' hs0 hs1 hps hq0 hpq hr
-  exact ⟨(sum_inducedWeight_filter w κ (circuitBits H τ) _).symm.le.trans h1, h2⟩
+  refine ⟨?_, h2⟩
+  rw [← sum_inducedWeight_filter w κ (circuitBits H τ) (MemFails H 𝓕 Z G d)]
+  exact h1
 
 end Circuit
 
@@ -469,7 +493,67 @@ theorem hgpMemoryThreshold_pos {Δ₁ Δ₂ w₁ w₂ : ℕ} (hΔ : 1 ≤ Δ₁)
     0 < hgpMemoryThreshold Δ₁ Δ₂ w₁ w₂ d L :=
   memThreshold_pos (one_le_hgpDeg hΔ hw) _ _ _ _ (by unfold extK; positivity)
 
-open Classical in
+/-- **The memory gadget of a quantum expander code for any local stochastic bit law** (FGL
+`1808.03821`, §4, Theorem 2 and its iteration, for the `Z`-errors of the hypergraph product).
+Under `IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ₁ δ₂`, rows of `H₁` of weight at most `w₁ ≥ 1` and
+columns of `H₂` of weight at most `w₂`, `1 ≤ d ≤ min(m₁, m₂) + 1` and `D = hgpDeg Δ₁ Δ₂ w₁ w₂`:
+if the spacetime bits of `T` rounds of extraction of the `X`-checks have a local stochastic law
+`W` of rate `0 ≤ r ≤ memBitRate`, then small-set-flip fails with probability at most
+`T · n / (e D) · (1/2)^d / (1 - 1/2)`, and the region left by the last round has a local
+stochastic law of rate `memResRate D k`, independent of `T` and `r`.
+
+**Scope restriction (FGL single-shot, constants and radius):** see the module docstring. -/
+theorem hgp_memory_bitLaw {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2}
+    {Δ₁ Δ₂ m₁ m₂ : ℕ} {δ₁ δ₂ : ℝ} (hL : IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ₁ δ₂) {w₁ w₂ : ℕ}
+    (hw₁ : H₁.RowWeightLe w₁) (hw₂ : H₂.ColWeightLe w₂) (hw₁0 : 1 ≤ w₁) {d : ℕ} (hd1 : 1 ≤ d)
+    (hdm : d ≤ min m₁ m₂ + 1) {T : ℕ}
+    {W : Finset (Bit ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) T) → ℝ} {r : ℝ}
+    (hW : IsLocalStochastic W fun _ => r) (hr0 : 0 ≤ r)
+    (hr : r ≤ memBitRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂)
+      ⌈(d : ℝ) * d * (Real.exp 1 * (hgpDeg Δ₁ Δ₂ w₁ w₂ : ℕ)) ^ d⌉₊
+      (max (max Δ₁ Δ₂) (w₁ + w₂))) :
+    ∑ Φ with MemFails (hgpHX H₁ H₂) (hgpFlips H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z
+        (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d Φ, W Φ ≤
+      T * ((Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂)) : ℝ) /
+        (Real.exp 1 * (hgpDeg Δ₁ Δ₂ w₁ w₂ : ℝ)) * (1 / 2) ^ d / (1 - 1 / 2)) ∧
+    IsLocalStochasticSet W
+      (fun Φ ↦ prevNbhd (hgpHX H₁ H₂) (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d (memSynd Φ) T)
+      (memResRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂)) := by
+  classical
+  have hZ := zDistGE_hgp_of_isLTZExpanding hL
+  rw [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hZ
+  have hcX : (hgpHX H₁ H₂).ColWeightLe (max Δ₁ Δ₂) :=
+    colWeightLe_hgpHX (fun j ↦ (hL.col_weight₁ j).le) (fun i ↦ (hL.row_weight₂ i).le)
+  have hrX : (hgpHX H₁ H₂).RowWeightLe (w₁ + w₂) := rowWeightLe_hgpHX hw₁ hw₂
+  have hcZ : (hgpHZ H₁ H₂).ColWeightLe (max w₂ w₁) := colWeightLe_hgpHZ hw₁ hw₂
+  have hrZ : (hgpHZ H₁ H₂).RowWeightLe (Δ₂ + Δ₁) :=
+    rowWeightLe_hgpHZ (fun j ↦ (hL.col_weight₁ j).le) (fun i ↦ (hL.row_weight₂ i).le)
+  have hD1 := one_le_hgpDeg (Δ₂ := Δ₂) (w₂ := w₂) hL.pos₁ hw₁0
+  have hV := one_le_clusterBound hD1 hd1
+  have hV' : 1 ≤ max (max Δ₁ Δ₂) (w₁ + w₂) := le_max_of_le_right (by omega)
+  obtain ⟨hrq, hq0, hs0, hs1, hs'0, hs'1, -, -, hpbs', hps, h2s, hpq⟩ :=
+    memRates_spec (k := 1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂) hD1 hV hV'
+  have hpq' := (add_le_add_left (Real.sqrt_le_sqrt (add_le_add_right
+    (Real.sqrt_le_sqrt hr) _)) _).trans_eq (add_comm _ _) |>.trans
+    ((add_comm _ _).trans_le hpq)
+  have h := memory_residual_rounds (hgpHX H₁ H₂) (hgpFlips H₁ H₂)
+    (LinearCode.ofGenerator (hgpHZ H₁ H₂)) (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂))
+    (c := 3) (W := min m₁ m₂) (M := Δ₁ + Δ₂) (Δ := max Δ₁ Δ₂)
+    (D := hgpDeg Δ₁ Δ₂ w₁ w₂) (d := d) (V' := max (max Δ₁ Δ₂) (w₁ + w₂))
+    (fun i q q' hne h1 h2 ↦ ⟨hne, Or.inl ⟨i, h1, h2⟩⟩)
+    (fun F hF q q' hne h1 h2 ↦ by
+      simp only [hgpFlips, mem_filter, mem_univ, true_and] at hF
+      obtain ⟨g, hg⟩ := hF
+      exact ⟨hne, Or.inr ⟨g, hg q h1, hg q' h2⟩⟩)
+    (fun F hF ↦ hammingNorm_le_of_mem_hgpFlips hL.col_weight₁ hL.row_weight₂ hF)
+    hcX (exists_flip_hgp hL) (fun ε hε h0 ↦ hZ ε h0 (by omega))
+    (fun x hx ↦ hgpHX_mulVec_eq_zero_of_mem H₁ H₂ hx) hdm hd1
+    (card_neighborFinset_checkGraph_le _ _ hcX hrX hcZ hrZ) hD1 hV'
+    (fun q => (hcX q).trans (le_max_left _ _)) (fun j => (hrX j).trans (le_max_right _ _))
+    hW hr0 hs'0 hs'1 (hr.trans hpbs') hs0 hs1 hps hq0 hpq' hrq
+  rw [h2s, two_mul_memQ hD1] at h
+  exact h
+
 /-- **A memory gadget for quantum expander codes under circuit noise** (Gottesman
 `1310.2984v3`, Main Theorem 1 condition (iv) and Section 5; FGL `1808.03821`, §4, Theorem 2 and
 the proof of Theorem 1, for the `Z`-errors of the hypergraph product; Breuckmann–Eberhardt
@@ -497,30 +581,21 @@ theorem hgp_memory_circuit {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂
     {κ : Finset (ExtLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) L T) →
       (ExtLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) L T → F2) → ℝ} (hκ0 : ∀ ω x, 0 ≤ κ ω x)
     (hκ1 : ∀ ω, ∑ x, κ ω x = 1) (hp0 : 0 ≤ p) (hp : p ≤ hgpMemoryThreshold Δ₁ Δ₂ w₁ w₂ d L) :
-    ∑ ω, ∑ x, (if ¬ ∃ z ∈ (CSSCode.hgp H₁ H₂).C_Z, ∀ i,
-        (FTQC.MultiRound.residual (syndMap (hgpHX H₁ H₂))
-          (decoder (hgpHX H₁ H₂) (hgpFlips H₁ H₂)) (memData (circuitBits (hgpHX H₁ H₂) τ ω x))
-          (memSynd (circuitBits (hgpHX H₁ H₂) τ ω x)) 0 T + z) i ≠ 0 →
-            i ∈ prevNbhd (hgpHX H₁ H₂) (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d
-              (memSynd (circuitBits (hgpHX H₁ H₂) τ ω x)) T
+    ∑ ω, ∑ x, (if MemFails (hgpHX H₁ H₂) (hgpFlips H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z
+        (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d (circuitBits (hgpHX H₁ H₂) τ ω x)
         then w ω * κ ω x else 0) ≤
       T * ((Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂)) : ℝ) /
         (Real.exp 1 * (hgpDeg Δ₁ Δ₂ w₁ w₂ : ℝ)) * (1 / 2) ^ d / (1 - 1 / 2)) ∧
     IsLocalStochasticSet (inducedWeight w κ (circuitBits (hgpHX H₁ H₂) τ))
       (fun Φ ↦ prevNbhd (hgpHX H₁ H₂) (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d (memSynd Φ) T)
       (memResRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂)) := by
-  have hZ := zDistGE_hgp_of_isLTZExpanding hL
-  rw [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hZ
   have hcX : (hgpHX H₁ H₂).ColWeightLe (max Δ₁ Δ₂) :=
     colWeightLe_hgpHX (fun j ↦ (hL.col_weight₁ j).le) (fun i ↦ (hL.row_weight₂ i).le)
   have hrX : (hgpHX H₁ H₂).RowWeightLe (w₁ + w₂) := rowWeightLe_hgpHX hw₁ hw₂
-  have hcZ : (hgpHZ H₁ H₂).ColWeightLe (max w₂ w₁) := colWeightLe_hgpHZ hw₁ hw₂
-  have hrZ : (hgpHZ H₁ H₂).RowWeightLe (Δ₂ + Δ₁) :=
-    rowWeightLe_hgpHZ (fun j ↦ (hL.col_weight₁ j).le) (fun i ↦ (hL.row_weight₂ i).le)
   have hD1 := one_le_hgpDeg (Δ₂ := Δ₂) (w₂ := w₂) hL.pos₁ hw₁0
   have hV := one_le_clusterBound hD1 hd1
   have hV' : 1 ≤ max (max Δ₁ Δ₂) (w₁ + w₂) := le_max_of_le_right (by omega)
-  obtain ⟨hr, hq0, hs0, hs1, hs'0, hs'1, hpb0, hpb1, hpbs', hps, h2s, hpq⟩ :=
+  obtain ⟨-, -, -, -, -, -, hpb0, hpb1, -⟩ :=
     memRates_spec (k := 1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂) hD1 hV hV'
   have hK : (0 : ℝ) < extK (w₁ + w₂) L := by unfold extK; positivity
   have hKp : (extK (w₁ + w₂) L : ℝ) * p ≤
@@ -530,20 +605,20 @@ theorem hgp_memory_circuit {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂
     unfold hgpMemoryThreshold memThreshold at hp
     rw [le_div_iff₀ hK] at hp
     linarith
-  have h := memory_residual_rounds_circuit (hgpHX H₁ H₂) τ (hgpFlips H₁ H₂)
-    (LinearCode.ofGenerator (hgpHZ H₁ H₂)) (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂))
-    (c := 3) (W := min m₁ m₂) (M := Δ₁ + Δ₂) (D := hgpDeg Δ₁ Δ₂ w₁ w₂) (d := d)
-    (fun i q q' hne h1 h2 ↦ ⟨hne, Or.inl ⟨i, h1, h2⟩⟩)
-    (fun F hF q q' hne h1 h2 ↦ by
-      simp only [hgpFlips, mem_filter, mem_univ, true_and] at hF
-      obtain ⟨g, hg⟩ := hF
-      exact ⟨hne, Or.inr ⟨g, hg q h1, hg q' h2⟩⟩)
-    (fun F hF ↦ hammingNorm_le_of_mem_hgpFlips hL.col_weight₁ hL.row_weight₂ hF)
-    hcX hrX (exists_flip_hgp hL) (fun ε hε h0 ↦ hZ ε h0 (by omega))
-    (fun x hx ↦ hgpHX_mulVec_eq_zero_of_mem H₁ H₂ hx) hdm hd1
-    (card_neighborFinset_checkGraph_le _ _ hcX hrX hcZ hrZ) hD1 hV' hw hκ0 hκ1 hp0 hpb0 hpb1
-    hKp hs'0 hs'1 hpbs' hs0 hs1 hps hq0 hpq hr
-  rw [h2s, two_mul_memQ hD1] at h
-  exact h
+  have hLS : IsLocalStochastic (inducedWeight w κ (circuitBits (hgpHX H₁ H₂) τ)) fun _ =>
+      memBitRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂)
+        ⌈(d : ℝ) * d * (Real.exp 1 * (hgpDeg Δ₁ Δ₂ w₁ w₂ : ℕ)) ^ d⌉₊
+        (max (max Δ₁ Δ₂) (w₁ + w₂)) :=
+    isLocalStochastic_inducedWeight hw hκ0 hκ1 (spread (hgpHX H₁ H₂) τ)
+      (fun ω x => support_bitVec_restrictTo_subset (hgpHX H₁ H₂) τ ω x)
+      (Nat.succ_pos (max Δ₁ Δ₂)) (card_spread_le hcX τ) (mul_nonneg (Nat.cast_nonneg _) hp0)
+      (fun b => by
+        rw [sum_const, nsmul_eq_mul]
+        exact mul_le_mul_of_nonneg_right (by exact_mod_cast card_touch_le hrX τ b) hp0)
+      hpb0 hpb1 hKp
+  obtain ⟨h1, h2⟩ := hgp_memory_bitLaw hL hw₁ hw₂ hw₁0 hd1 hdm hLS hpb0 le_rfl
+  refine ⟨?_, h2⟩
+  rw [← sum_inducedWeight_filter w κ (circuitBits (hgpHX H₁ H₂) τ)]
+  exact h1
 
 end CSSCode
