@@ -504,6 +504,7 @@ import FTQCLean.FT.ConstantOverheadCircuitBoth
 import FTQCLean.FT.ConstantOverheadCircuitBothHGP
 import FTQCLean.FT.ConstantOverheadCircuitBothWitness
 import FTQCLean.FT.ConstantOverheadConditions
+import FTQCLean.FT.ConstantOverheadExistence
 import FTQCLean.FT.ConstantOverheadGate
 import FTQCLean.FT.ConstantOverheadGateChain
 import FTQCLean.FT.ConstantOverheadGateHGP
@@ -689,6 +690,7 @@ import FTQCLean.FT.KempeRegevUngerDeWolf
 import FTQCLean.FT.KnillPostselection
 import FTQCLean.FT.LatticeSurgery
 import FTQCLean.FT.LatticeSurgeryChain
+import FTQCLean.FT.LatticeSurgeryGrowth
 import FTQCLean.FT.LatticeSurgeryInjection
 import FTQCLean.FT.LatticeSurgeryMergeIsometry
 import FTQCLean.FT.LatticeSurgeryMove
@@ -1031,6 +1033,7 @@ import FTQCLean.FT.Tower.LevelTower.Q15Register
 import FTQCLean.FT.Tower.LevelTower.Register
 import FTQCLean.FT.Tower.LevelTower.Steane
 import FTQCLean.FT.Tower.Locality
+import FTQCLean.FT.Tower.Magic.InputLaw
 import FTQCLean.FT.Tower.Measurement
 import FTQCLean.FT.Tower.Noiseless.Construct
 import FTQCLean.FT.Tower.Noiseless.Decode
@@ -1425,6 +1428,7 @@ import FTQCLean.Stabilizer.QuditCodeFamilies
 import FTQCLean.Stabilizer.QuditFull
 import FTQCLean.Stabilizer.RandomCodes
 import FTQCLean.Stabilizer.RandomLiftExpander
+import FTQCLean.Stabilizer.RandomLiftLTZ
 import FTQCLean.Stabilizer.ShadowEnumerator
 import FTQCLean.Stabilizer.SmallExamples
 import FTQCLean.Stabilizer.SmallSetFlip

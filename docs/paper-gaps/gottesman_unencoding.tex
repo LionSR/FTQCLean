@@ -14,8 +14,8 @@
 
 \noindent\textbf{Verdict: scope restriction (unencoding semantics).} The unencoding circuit, its
 bad families, their enumerator bound uniform in the level, and the probability of the logical
-failure event are formalized. Soundness of unencoding (outside the failure event, the sector of
-the residual is supported in the bad region modulo the stabilizer space of the output) is proved
+failure event are formalized. Soundness of unencoding (outside the failure event, the residual
+on all Pauli coordinates is supported in the bad region modulo the stabilizer space of the output) is proved
 at every level for a decoding gadget with a finite certificate, and composed into the ancilla
 hypothesis of the gate stages; that the residual of a $Z$-type input error lies in the stabilizer
 space at every level below the last is derived, for $t\ge1$, from its instance at level $0$ for the
@@ -81,8 +81,8 @@ $\bar Z$, which no syndrome reveals and which the unencoding carries to a $Z$ er
 qubit. This is not a gap of the sources, whose conclusion is about states: $Z$ acts trivially on
 $|0\rangle$. Soundness (\leanid{Gadgets.Unenc.IsUnencodingSound}) therefore asks the statement
 the consumer of the output uses: outside the failure event, for every ideal record of positive
-probability, the sector of the residual is supported in the bad region modulo a stabilizer space
-$S$ of the output. Unlike an exact formula for the residual, this form is preserved from one level
+probability, the residual, with its $X$ and $Z$ parts, is supported in the bad region modulo a
+stabilizer space $S$ of the output. Unlike an exact formula for the residual, this form is preserved from one level
 to the next.
 
 \paragraph{The residual of a $Z$-type input error.} For an input error $v$ with zero $X$ part and
@@ -91,7 +91,7 @@ $v$ corrected by the tracking rule at the records $r$ and $r$ shifted by the fli
 operator whose symplectic vector is the final error maps the unnormalized state left by the shifted
 record to the state left by $r$ (\leanid{Frag.toMatrix_cliffordAut_conj_branch}); when the
 tracking rule makes the corrected output independent of the record, the residual of $v$ stabilizes
-the output. That its sector lies in $S$ at every level below $n$ is a hypothesis of the soundness
+the output. That it lies in $S$ at every level below $n$ is a hypothesis of the soundness
 theorem at level $n$; it is derived from its instance at level $0$ (item~6 below).
 
 \paragraph{What is proved.}
@@ -125,12 +125,12 @@ theorem at level $n$; it is derived from its instance at level $0$ (item~6 below
   qubit of its input block, any two of its operations on such a qubit may follow each other, and its
   output ancilla is acted on and never measured.
 \item The hypothesis on $S$ at every level from level $0$
-  (\leanid{Gadgets.Unenc.sec_stabTerm_mem_lev}), for $t\ge1$, with two fields of the certificate
+  (\leanid{Gadgets.Unenc.stabTerm_mem_lev}), for $t\ge1$, with two fields of the certificate
   of the decoding gadget (\leanid{Gadgets.Unenc.IsDecoding}): a $Z$ error on the input of one of
   its ancillas, a no-op on the fresh $|0\rangle$, has its effect on the output undone by the rules
   of the gadget. The residual is additive up to a shift of the record by the flip
   (\leanid{OutCirc.stabTerm_add}), and the shift preserves the record law, so it suffices to treat
-  $Z_q$ for one qubit $q$ of the circuit of level $k+1$ (\leanid{OutCirc.sec_stabTerm_mem_of_zAt}).
+  $Z_q$ for one qubit $q$ of the circuit of level $k+1$ (\leanid{OutCirc.stabTerm_mem_of_zAt}).
   On an ancilla of a copy of $U$ the residual is zero, by additivity of the rules at the corrected
   record of the copy and the two certificate fields (\leanid{Gadgets.Unenc.stabTerm_step_anc}).
   On another qubit acted on, the first location acting on it is a preparation, and $Z_q$ on the
@@ -139,14 +139,16 @@ theorem at level $n$; it is derived from its instance at level $0$ (item~6 below
   preparation is a location of the encoded circuit, one fault there is not a bad truncated
   extended rectangle for $t\ge1$, the bad region of this fault path is empty, and soundness at
   level $k+1$, which needs the hypothesis only below $k+1$, puts the residual in $S$
-  (\leanid{Gadgets.Unenc.sec_stabTerm_succ_of_not_anc}). On a qubit acted on by nothing the
+  (\leanid{Gadgets.Unenc.stabTerm_succ_of_not_anc}). On a qubit acted on by nothing the
   residual is zero. Soundness and the ancilla hypothesis with the hypothesis at level $0$ only:
   \leanid{Gadgets.Unenc.isUnencodingSound_lev_of_base},
   \leanid{Gadgets.Unenc.ancillaQuality_lev_of_base}, and for the graph subspace of a
   stabilizer-preserving Pauli-frame correction, which satisfies the pair hypothesis of the gate
   stages, \leanid{Gadgets.Unenc.ancillaQuality_lev_graphStab}.
 \item The ancilla hypothesis of the gate stages at every level
-  (\leanid{Gadgets.Unenc.ancillaQuality_lev}): with rate $2|U|p$ and failure probability
+  (\leanid{Gadgets.Unenc.ancillaQuality_lev}): with rate $\sqrt{2|U|p}$ on the $2|Q|$ Pauli
+  coordinates of a block (both sectors; the rate of the region of both sectors over a region of
+  rate $2|U|p$, \leanid{SmallSetFlip.IsLocalStochasticSet.pairRegion}) and failure probability
   $|C_0|\,p\,(\binom{A}{t+1}p^t)^{2^n-1}$, modulo the subspace $S_p$ of the error vectors of the
   two blocks of the pair that the gate stages take.
 \item The record hypothesis of the copies from states. For logical gadgets (the fragments act
@@ -173,10 +175,9 @@ the code-space ideal records of one level of encoding, the two hypotheses of the
 theorem; at every level below $n$ and for every copy of the decoding gadget, its ideal record
 corrected by the flip of the tracked frame in the additivity set of the certificate (in
 \leanid{Gadgets.Unenc.isUnencodingSound_lev_of_base} and its two corollaries these three are
-derived from certificates on single fragments, item~8); the sector
-map additive and local; and the hypothesis on $S$ at every level below $n$, which item~6 reduces
-to $t\ge1$ and the hypothesis at level $0$: for every $Z$-type input error $v$ of $C_0$, the sector
-of the final error of $v$ on the outputs of $C_0$ lies in $S$.
+derived from certificates on single fragments, item~8); and the hypothesis on $S$ at every level below $n$, which item~6 reduces
+to $t\ge1$ and the hypothesis at level $0$: for every $Z$-type input error $v$ of $C_0$, the final
+error of $v$ on the outputs of $C_0$ lies in $S$.
 
 \paragraph{What remains.}
 \begin{enumerate}
@@ -186,10 +187,10 @@ of the final error of $v$ on the outputs of $C_0$ lies in $S$.
   symplectic vector of a Pauli operator fixing the output state at every record
   (\leanid{OutCirc.comap_outFrame_mem_stateStab}, with the partial trace \leanid{outTrace} and the
   stabilizer of a state \leanid{stateStab}); so for $C_0$ a measurement-free Clifford preparation of
-  the ideal pair the hypothesis holds for the sector of the stabilizer of its output state
-  (\leanid{stateStabSector}). With measurements whose random outcomes affect the outputs it can
-  fail. What remains is to show that this sector is contained in the subspace $S_p$ taken by the
-  gate stages, for instance in the graph subspace (\leanid{CircuitMemory.graphStab}) for the
+  the ideal pair the hypothesis holds for every subspace containing the stabilizer of its output
+  state (\leanid{OutCirc.h0_of_stateStab}). With measurements whose random outcomes affect the outputs it can
+  fail. What remains is to show that this stabilizer is contained in the subspace $S_p$ taken by
+  the gate stages, for instance in the graph subspace (\leanid{CircuitMemory.graphStab}) for the
   encoded Bell pair, for a given $C_0$. The level-$n$ statements no longer rest on the independence
   of the corrected output from the record at the levels above $0$: within the frame semantics the
   hypothesis at level $k+1$ reduces to soundness at level $k+1$ and the two certificate fields
@@ -200,34 +201,40 @@ of the final error of $v$ on the outputs of $C_0$ lies in $S$.
   in terms of states.
 \item An instance of the logical circuit satisfying the hypothesis at level $0$ for the subspace
   $S_p$ of the gate stages. It suffices to check the single-qubit $Z$ input errors
-  (\leanid{OutCirc.sec_comap_outFrame_mem_of_zAt}); for a circuit without measurements the
-  hypothesis holds for the sector of the stabilizer of the output state at any record
-  (\leanid{OutCirc.sec_comap_outFrame_mem_stateStabSector}). Done for every linear correction
-  preserving $C_Z$, in particular for the identity, whose ancilla is at frame level the encoded
+  (\leanid{OutCirc.comap_outFrame_mem_of_zAt}); for a circuit without measurements the
+  hypothesis holds for every subspace containing the stabilizer of the output state at any
+  record (\leanid{OutCirc.h0_of_stateStab}). Done for every frame pair of logical CSS gates, in
+  particular for the identity, whose ancilla is at frame level the encoded
   Bell pair of every CSS code (next paragraph).
 \end{enumerate}
 
-\paragraph{The encoded Bell pair.} The residual vectors of the chain are $Z$-type errors, read by
-the $X$ checks $H$ and taken modulo $S=C_Z$; the sector is the $Z$ part
-(\leanid{zSector}). For the graph subspace $\{(a,b) : Ha=0,\ b+L a\in S\}$ the hypothesis at
-level $0$ follows from the single-qubit $Z$ errors (\leanid{OutCirc.h0_graphStab_of_zAt}). For a
+\paragraph{The encoded Bell pair.} The residual vectors of the chain are full Pauli errors, read
+by the checks of both sectors (\leanid{CSSCode.sympCheck}: the $Z$ checks on the $X$ part and the
+$X$ checks on the $Z$ part) and taken modulo the stabilizer group \leanid{CSSCode.sympStab}; an
+error on two blocks is a pair of errors (\leanid{CircuitMemory.pairSymp}). For the joint graph
+subspace $\{(a,b) : a \text{ has zero syndrome},\ b+\Lambda a \text{ is a stabilizer}\}$ of a
+Pauli-frame correction $\Lambda$ the hypothesis at level $0$ follows from the single-qubit $Z$
+errors (\leanid{OutCirc.comap_outFrame_mem_of_zAt}). For a
 CSS code $C$ on $Q$, the stabilizer group of the encoded Bell pair on $Q\sqcup Q$ is the
 symplectic subspace \leanid{CSSCode.bellStab}: $Z$ part $(a,b)$ with $a\in C_X^\perp$,
 $a+b\in C_Z$, and $X$ part $(c,d)$ with $c\in C_Z^\perp$, $c+d\in C_X$. It is isotropic
 (\leanid{CSSCode.form_eq_zero_of_mem_bellStab}), contains $\bar P\otimes\bar P$ exactly for
 $\bar P$ in the normalizer of $C$ and $1\otimes s$ exactly for stabilizers $s$, and every element is
-one of each (\leanid{CSSCode.eq_pairDiag_add_onSnd}); its $Z$ part lies in the graph subspace of
-the identity for every $H$ vanishing on $C_X^\perp$
-(\leanid{CSSCode.zSector_mem_graphStab_of_mem_bellStab}). So the hypothesis at level $0$ holds for a
+one of each (\leanid{CSSCode.eq_pairDiag_add_onSnd}); read as a pair of Pauli errors it lies in
+the joint graph subspace of the identity for all check matrices vanishing on $C_X^\perp$ and
+$C_Z^\perp$ (\leanid{pairSymp_mem_graphStab_of_mem_bellStab}). So the hypothesis at level $0$ holds for a
 preparation whose single-qubit $Z$ errors propagate into this subspace
 (\leanid{OutCirc.h0_bellStab_of_zAt}).
-\leanid{CircuitMemory.IsSSFSector.gateChain_fails_le_of_steaneTower} and
-\leanid{CSSCode.hgp_composed_tv_le_of_steaneTower} are the general statements feeding the Steane
-tower into the chain and the composition on $\mathrm{hgp}(H_1,H_2)$, for an arbitrary chain and
-arbitrary preparations; besides the circuit hypotheses and $h_0$ for each preparation, they take
-three identifications as equations: the correction of the gate is the linear correction of the
-graph subspace, the ancilla residual of the chain is the $Z$ sector of the residual of the tower,
-and the ancilla region is the bad region of the unencoding gadget of the tower.
+\leanid{CircuitMemory.IsSSFSector.gateChain_fails_le_of_steaneTower} is the general statement
+feeding the Steane tower into the chain, for an arbitrary chain and arbitrary preparations;
+besides the circuit hypotheses and $h_0$ for each preparation, it takes three identifications as
+equations: the correction of the gate is the correction of the joint graph subspace, the ancilla
+residual of the chain is the residual of the tower read as a pair of Pauli errors, and the
+ancilla region is the bad region of the unencoding gadget of the tower on both sectors
+(\leanid{CircuitMemory.pairRegion}). The tower unencodes both sectors at once: its residual on
+the $2|Q|$ Pauli coordinates has rate $\sqrt{2\,|U|\,p}$ for the $|U|=20$ locations of the
+Steane gadget (\leanid{Steane.steane_ancillaQuality_lev}), so the chain needs
+$\sqrt{40p}\le$ \leanid{memResRate}.
 
 For every binary code the preparation \leanid{cssState} (our choice of circuit; no measurement)
 discharges the circuit hypotheses and gives the stabilizers of its output, by a proof that holds
@@ -243,9 +250,9 @@ prepared and never measured (\leanid{cssState_wellFormed}, \leanid{cssState_out_
 \leanid{cssState_not_isMeas}). For a linear correction $L$, the ancilla \leanid{cssGate}
 $(H,S,L)$ is this preparation on $Q\sqcup Q$ for $V=\mathrm{graphStab}(H,S,L)^\perp$, so for every
 linear $L$ it discharges $h_0$ for $\mathrm{graphStab}(H,S,L)$ with no hypothesis on $H$, $S$ or
-$L$ (\leanid{cssGate_h0}), and, for $L$ preserving $S$, \leanid{cssGate_ancillaQuality_lev} gives
-the ancilla hypothesis and the pairing hypothesis of the gate stages with only the probabilistic
-hypotheses left. For $L=\mathrm{id}$, $S=C_Z$ and $\ker H=C_X^\perp$ (as for the $X$ check matrix
+$L$; for a frame pair $(L_x,L_z)$ of logical CSS gates (\leanid{IsCSSFramePair}) every $Z$-type
+input error of \leanid{cssGate}$(H_X,C_Z,L_z)$ propagates into the joint graph subspace of the
+correction $L_x\oplus L_z$ (\leanid{cssGate_h0_symp}). For $L=\mathrm{id}$, $S=C_Z$ and $\ker H=C_X^\perp$ (as for the $X$ check matrix
 of $\mathrm{hgp}(H_1,H_2)$, \leanid{CSSCode.hgpHX_mulVec_eq_zero_iff}) it agrees at frame level
 with the encoded Bell pair: every $Z$-type input error propagates into \leanid{CSSCode.bellStab}
 (\leanid{cssGate_id_mem_bellStab}, \leanid{CSSCode.hgp_cssGate_id_mem_bellStab}). The first gate
@@ -256,36 +263,50 @@ $x_t\in C_Z^\perp$ (\leanid{logicalCnotZ_mem}) and is not the identity for $x_t,
 (\leanid{logicalCnotZ_ne_id}). That \leanid{cssGate}$(H,C_Z,L)$ prepares the state
 $(I\otimes\bar U)|\bar\Phi\rangle$ of the logical Clifford gate $\bar U$ acting on $Z$-type
 operators by $L$ is a statement about states, which is not proved. The chain
-\leanid{cssGateChain} is built from the towers of these ancillas, with correction $L_k$ at stage
-$k$: its ancilla residual is the $Z$ sector of the residual of the tower, its ancilla region is
-the bad region of the unencoding gadget, and its correction is $L_k$, so the three
-identifications hold by definition (\leanid{CircuitMemory.IsSSFSector.cssGateChain_fails_le}).
+\leanid{FTQCLean.Tower.sympGateChain} is built from the towers of arbitrary preparations, with
+Pauli-frame correction $\Lambda_k$ at stage $k$: its ancilla residual is the residual of the
+tower read as a pair of Pauli errors, its ancilla region is the bad region of the unencoding
+gadget on both sectors, and its correction is $\Lambda_k$, so the three identifications hold by
+definition.
 
 \paragraph{One noise law.} The fault paths, faults and records of the towers are not separate
-random variables with a hypothesised law: \leanid{CSSCode.hgp_cssGateChain_outcome_tv_le_of_jointNoise}
+random variables with a hypothesised law: \leanid{CSSCode.hgp_sympGateChain_outcome_tv_le_of_jointNoise}
 places one adversarial local stochastic noise law on all locations of the protocol, the
-extraction locations of the $N$ memory stages together with the locations of the $N$ Steane
+locations of the interleaved extraction circuit of the $X$- and $Z$-checks of the $N$ memory
+stages together with the locations of the $N$ Steane
 unencoding towers (\leanid{ConstantOverheadJointNoise.JointLoc}). The fault path of a tower is
 the restriction of the global fault path to its locations, local stochastic of the same rate
 $p$; the tower faults are the adversary's Pauli choices at the faulty tower locations, admissible
 by construction; the ideal tower records are sampled independently, with the product of the ideal
 record laws, which gives the outcome law of the noisy towers since a noisy record is the ideal
-record plus the flip of the faults (\leanid{FTQCLean.Tower.Circ.out_eq}). The memory bits are
-local stochastic by bounded spreading, the tower locations spreading onto no memory bit. The
-memory rate hypotheses are replaced by $p\le$ \leanid{hgpMemoryThreshold}, with
-$\mathrm{levelRatio}(1,p)\le1/2$ and $40p\le$ \leanid{memResRate} remaining. The flips of the
+record plus the flip of the faults (\leanid{FTQCLean.Tower.Circ.out_eq}). The bits of each
+sector are local stochastic by bounded spreading, the tower locations spreading onto no memory
+bit, and the bits of both sectors side by side are local stochastic of rate $\sqrt\rho+\sqrt\rho$
+when those of each sector are of rate $\rho$
+(\leanid{ConstantOverheadJointNoise.isLocalStochasticSet_jointBits}). Both sectors are decoded
+by one small-set-flip decoder on their direct sum (\leanid{CircuitMemory.IsSSFSector.sum}), a
+joint greedy decoder whose parameters are the larger of those of the two sectors. The memory
+rate hypotheses are replaced by $p\le$ \leanid{hgpSympThreshold}, which runs each sector at
+$\rho=(r/2)^2$ for the admissible rate $r$ of the direct sum, with
+$\mathrm{levelRatio}(1,p)\le1/2$ and $\sqrt{40p}\le$ \leanid{memResRate} remaining. The flips of the
 final transversal readout are the readout bits of the last stage, as for the measurements of a
 teleported gate, so their law is derived as well
-(\leanid{ConstantOverheadJointNoise.jointReadout}). For arbitrary linear corrections $L_k$
-preserving $C_Z$, the law of the logical outcome of the run is within total variation
-$\sum_{k<N}\bigl(T\varepsilon+[k\in\mathrm{gate}](|\mathrm{cssGate}(L_k)|\,p\,
+(\leanid{ConstantOverheadJointNoise.jointReadout}). For arbitrary Pauli-frame corrections
+$\Lambda_k$ preserving the stabilizers and preparations $X_k$ whose $Z$-type input errors
+propagate into their joint graph subspaces, the law of the logical outcome of the run is within total variation
+$\sum_{k<N}\bigl(T\varepsilon+[k\in\mathrm{gate}](|X_k|\,p\,
 \mathrm{levelRatio}(1,p)^{2^{n_k}-1}+\varepsilon)\bigr)+\varepsilon$ of the law of the ideal
-logical outcome; \leanid{CSSCode.hgp_logicalCnotChain_outcome_tv_le_of_jointNoise} is the
-instance with the logical controlled-\textsc{not} at every gate stage.
+logical outcome, with $\varepsilon$ the Peierls bound for the $2|Q|$ Pauli coordinates of a
+block; \leanid{CSSCode.hgp_cssGateChain_outcome_tv_le_of_jointNoise} is the instance with the
+logical CSS gates of frame pairs $(L_{x,k},L_{z,k})$ and the ancillas \leanid{cssGate}, and
+\leanid{CSSCode.hgp_logicalCnotChain_outcome_tv_le_of_jointNoise} the instance with the logical
+controlled-\textsc{not} at every gate stage.
 
-\textbf{Scope restriction (one noise law).} One sector ($Z$ errors); frame level, with the ideal
-outcome strings as data of zero syndrome; a perfect initial block; the adversary chooses its bits
-and Pauli operators as a function of the fault path only, not adaptively on the records; the
+\textbf{Scope restriction (one noise law).} Both sectors, decoded by one joint greedy decoder
+on their direct sum rather than by two independent decoders, at the rate $\sqrt\rho+\sqrt\rho$
+of the direct sum; frame level, with the ideal
+outcome strings as data of zero syndrome; a perfect initial block; the adversary chooses its Pauli
+faults as a function of the fault path only, not adaptively on the records; the
 faults at tower locations are Pauli operators; the teleportation circuit and the final readout
 have no separate locations (their readout flips are the readout bits of a stage); and the
 threshold depends on the decoding radius $d$, so the statement is not yet of the form of the Main
@@ -315,8 +336,8 @@ the probabilistic ones.
 Gottesman's Main Theorem (lines 139--154) bounds the total variation distance between the output
 of the encoded circuit and the ideal output, and Section~6 (lines 441--502) ends every logical
 block with a transversal measurement whose outcomes are decoded classically. The library runs the
-chain of memory and teleported-gate stages at the level of Pauli frames in one sector and appends
-that readout: the outcome string is the ideal final string plus the residual after the last stage
+chain of memory and teleported-gate stages at the level of Pauli frames and appends that
+readout: the outcome string is the ideal final string plus the residual after the last stage
 plus the readout flips, corrected by small-set-flip on its classically computed syndrome and read
 by a linear logical readout vanishing on the stabilizers
 (\leanid{CircuitMemory.GateChain.outcome}). If the chain has not failed and the last region
@@ -324,37 +345,33 @@ together with the readout flips is sparse, the logical outcome is the logical re
 ideal final string (\leanid{CircuitMemory.IsSSFSector.outcome_eq_of_not_fails}); by the coupling
 bound (\leanid{ComposableFT.tvDist_pushforward_le_of_agree}) the two laws are within total
 variation the failure probability of the chain plus one more Peierls bound for the readout
-(\leanid{CircuitMemory.IsSSFSector.gateChain_outcome_tv_le}). The statements on
-$\mathrm{hgp}(H_1,H_2)$ (\leanid{CSSCode.hgp_gateChain_tv_le},
-\leanid{CSSCode.hgp_composed_tv_le_of_gates}, \leanid{CSSCode.hgp_composed_tv_le_of_unencode},
-\leanid{CSSCode.hgp_composed_tv_le_of_steaneTower},
-\leanid{CSSCode.hgp_cssGateChain_outcome_tv_le_of_jointNoise}) are in this form; they no longer
-take an output law and the hypothesis that it is ideal whenever no stage fails.
+(\leanid{CircuitMemory.IsSSFSector.gateChain_outcome_tv_le}). The statement on
+both sectors of $\mathrm{hgp}(H_1,H_2)$
+(\leanid{CSSCode.hgp_sympGateChain_outcome_tv_le_of_jointNoise}) is in this form; it no longer
+takes an output law and the hypothesis that it is ideal whenever no stage fails.
 
-\textbf{Scope restriction (frame level; initial block; one sector).} The ideal run is represented
+\textbf{Scope restriction (frame level; initial block).} The ideal run is represented
 by its outcome strings as data (the ideal outcomes of the gates and the ideal final string), whose
 zero syndrome is a hypothesis; there is no state-level semantics of the circuit, and the
 comparison is a coupling, the actual and the ideal outcome being functions of the same sample.
 Equality of the two outcomes needs the initial residual to be supported in the initial region up
 to a stabilizer, so the circuit statements start from a perfect block: a residual logical
-$\bar Z$ on the initial block would change the outcome undetectably. The law of the final readout
-flips is a hypothesis. Only the $Z$-error sector is run; for a circuit of CSS-preserving gates
-ending in a transversal $X$-basis readout only that sector affects the outcome, which is a remark,
-not a formalized statement. Under one noise law on all locations
-(\leanid{CSSCode.hgp_cssGateChain_outcome_tv_le_of_jointNoise}) the readout flips are the readout
+$\bar Z$ on the initial block would change the outcome undetectably. Both sectors are run, as one
+sector on their direct sum. Under one noise law on all locations
+(\leanid{CSSCode.hgp_sympGateChain_outcome_tv_le_of_jointNoise}) the readout flips are the readout
 bits of the last stage and their law is derived.
 
 \section{Elimination}
 
-The hypothesis at level $0$ is discharged for the ancilla \leanid{cssGate} of every linear
-correction (\leanid{cssGate_h0}), the three identifications of the ancilla data of the chain with
-the tower hold by construction of the chain (\leanid{cssGateChain}), and the laws of the tower
+The hypothesis at level $0$ is discharged for the ancilla \leanid{cssGate} of every frame pair
+of logical CSS gates (\leanid{cssGate_h0_symp}), the three identifications of the ancilla data of
+the chain with the tower hold by construction of the chain (\leanid{FTQCLean.Tower.sympGateChain}), and the laws of the tower
 faults and of the final readout flips are derived from one noise law on all locations
-(\leanid{CSSCode.hgp_cssGateChain_outcome_tv_le_of_jointNoise}). What remains: the state-level
+(\leanid{CSSCode.hgp_sympGateChain_outcome_tv_le_of_jointNoise}). What remains: the state-level
 statement that \leanid{cssGate}$(H,C_Z,L)$ prepares $(I\otimes\bar U)|\bar\Phi\rangle$, and more
 generally a state-level semantics that would identify the ideal outcome strings with the outcomes
-of the ideal circuit; the restrictions of the run (one sector, perfect initial block, an adversary
-choosing as a function of the fault path only, Pauli faults on tower locations, no separate
+of the ideal circuit; the restrictions of the run (one joint decoder for both sectors, perfect
+initial block, an adversary choosing as a function of the fault path only, Pauli faults on tower locations, no separate
 locations for the teleportation circuit and the final readout); and a threshold independent of the
 decoding radius, for the $\varepsilon$, $k_0$ form of the Main Theorem.
 
