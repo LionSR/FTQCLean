@@ -54,6 +54,7 @@ See `docs/paper-gaps/litinski_twenty_to_four_output_error.tex`.
   `7 p² + O(p³)` and `22 p² + O(p³)`.
 * `bravyiHaah_one_outputErrProb_expansion`, `bravyiHaah_two_outputErrProb_expansion`: each
   output has error `7 p² + O(p³)` and `13 p² + O(p³)`, that is `(1 + 3k) p²`.
+* `bravyiHaah_two_postSelected_expansion`: `22 p² + O(p³)` after post-selection.
 -/
 
 open Finset Matrix
@@ -444,5 +445,23 @@ theorem bravyiHaah_two_outputErrProb_expansion (a : Fin (2 * 2)) {p : ℝ} (hp0 
     (f := (bhG₁ 2).row a) ((bravyiHaahTriorthogonal 2).row_G₁_mem_C_Z_dual a) hp0 hp1
   rw [bravyiHaah_two_card_output, bravyiHaah_card] at h
   exact_mod_cast h
+
+/-- **20-to-4 after post-selection** (Litinski, arXiv:1808.02892v3, §3.2: "`22p²`"): for
+`0 ≤ p ≤ 1/40`, the probability that some output of `bravyiHaah 2` is wrong, conditioned on the
+trivial syndrome, is `22 p²` up to an explicit `O(p³)`. -/
+theorem bravyiHaah_two_postSelected_expansion {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 40) :
+    |(bravyiHaah 2).logicalZErrProb p / (bravyiHaah 2).acceptProb p - 22 * p ^ 2| ≤
+      2 * ((20 * 22 + 2 ^ 20) + 22 * (20 + (20 ^ 2 + 2 ^ 20))) * p ^ 3 := by
+  have hp1 : p ≤ 1 := hp.trans (by norm_num)
+  have hacc := bravyiHaah_abs_acceptProb_sub_le 2 hp0 hp1
+  have hge := (bravyiHaah 2).acceptProb_ge hp0 hp1
+  rw [bravyiHaah_card] at hge
+  have hbern := (one_sub_pow_bounds hp0 hp1 20).1
+  have hhalf : 1 / 2 ≤ (bravyiHaah 2).acceptProb p := by
+    push_cast at hbern
+    nlinarith
+  refine abs_div_acceptProb_sub_le hp0 hp1 (by norm_num) (by norm_num) (by positivity)
+    (bravyiHaah_two_logicalZErrProb_expansion hp0 hp1) ?_ hhalf
+  convert hacc using 2 <;> norm_num
 
 end BravyiHaah
