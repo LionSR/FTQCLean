@@ -54,6 +54,7 @@ import FTQCLean.Codes.Bosonic.GKPSingleMode
 import FTQCLean.Codes.Bosonic.GKPStabilizer
 import FTQCLean.Codes.Bosonic.SpacedDephasing
 import FTQCLean.Codes.Bosonic.SpacedFock
+import FTQCLean.Codes.Bosonic.SpacedRotation
 import FTQCLean.Codes.Classical.Hamming743
 import FTQCLean.Codes.Classical.HammingGF4
 import FTQCLean.Codes.Classical.Small
