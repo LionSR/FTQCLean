@@ -243,6 +243,7 @@ import FTQCLean.Crypto.VerifiableSharing
 import FTQCLean.FT.AFT
 import FTQCLean.FT.AFTAdaptive
 import FTQCLean.FT.AFTAdaptiveCoupling
+import FTQCLean.FT.AFTBranchStages
 import FTQCLean.FT.AFTCNOTBorn
 import FTQCLean.FT.AFTCNOTBornTV
 import FTQCLean.FT.AFTCNOTCorrFaults
@@ -858,6 +859,9 @@ import FTQCLean.FT.Tower.Hamming.Q15Checks
 import FTQCLean.FT.Tower.Hamming.Q15Code
 import FTQCLean.FT.Tower.Hamming.Q15Decoders
 import FTQCLean.FT.Tower.Hamming.Q15ECCheck
+import FTQCLean.FT.Tower.Hamming.Q15ECIndA
+import FTQCLean.FT.Tower.Hamming.Q15ECIndB
+import FTQCLean.FT.Tower.Hamming.Q15ECRun
 import FTQCLean.FT.Tower.Hamming.Q15Lists
 import FTQCLean.FT.Tower.Hamming.Q15Num
 import FTQCLean.FT.Tower.Hamming.Q15Parities
@@ -1086,6 +1090,7 @@ import FTQCLean.Stabilizer.BalancedLifted
 import FTQCLean.Stabilizer.BalancedProduct
 import FTQCLean.Stabilizer.BalancedProductCodes
 import FTQCLean.Stabilizer.BalancedProductDistance
+import FTQCLean.Stabilizer.BalancedProductExpansion
 import FTQCLean.Stabilizer.Basic
 import FTQCLean.Stabilizer.BivariateBicycle
 import FTQCLean.Stabilizer.Bounds
@@ -1138,6 +1143,7 @@ import FTQCLean.Stabilizer.HGP
 import FTQCLean.Stabilizer.HGPCliffordGeneration
 import FTQCLean.Stabilizer.HGPDecoder
 import FTQCLean.Stabilizer.HGPFoldGadgets
+import FTQCLean.Stabilizer.HGPFoldGeneration
 import FTQCLean.Stabilizer.HGPGridPPM
 import FTQCLean.Stabilizer.HGPGridPPMReadout
 import FTQCLean.Stabilizer.HGPHomomorphism

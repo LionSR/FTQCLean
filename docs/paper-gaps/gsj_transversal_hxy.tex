@@ -99,13 +99,38 @@ kernel on bit masks; the propagation on masks agrees with
 \leanid{MaskFlip.pauliFlipVec_eq_bitAt}
 (\leanid{FTQCLean/Circuit/MaskFlip.lean}).
 
+\section{Faults at every step, the final readout included}
+In \leanid{FTQCLean/Stabilizer/GHZDoubleCheckTri7Full.lean} the fault model is
+extended to every step of the circuit, the ideal output readout included, and
+to the flip of every outcome (\leanid{GHZDoubleCheck.ΛFull}). The statement
+``detected or harmless'' does not survive, and the exceptions are computed
+exactly (\leanid{GHZDoubleCheck.undetected_harmful_iff}): a single fault flips
+the observable and no detector if and only if it is the flip of the final
+outcome $\bar Y$ or one of $37$ single-qubit faults during the output readout
+(steps $66$ to $71$, \leanid{GHZDoubleCheck.readoutFaults}): an $X$ or $Z$ on a
+data qubit that commutes with every output face check still to be measured.
+Every exceptional fault lies in the output readout
+(\leanid{GHZDoubleCheck.readoutStart_lt_of_exceptional}), so every single fault
+at or before the start of the readout, and every readout flip but that of the
+final $\bar Y$, is detected or harmless
+(\leanid{GHZDoubleCheck.single_fault_detected_or_harmless_full}). The
+undetected faults are those of a single unrepeated readout of $\bar Y$, not of
+the check.
+
 \section{The restriction}
 Classification: scope restriction. The fault enumeration is for the Clifford
 form of the circuit, with $S$ in place of $T$, as in the figure of
 \cite{GSJ24} (``replace $S$ gates with $T$ gates to double-check $T|+\rangle$'').
 With $T$ gates a Pauli fault before a $T$ gate does not propagate as a Pauli
 operator, so the flat-circuit fault model does not apply. Missing: the fault
-analysis of the $T$ circuit and the postselection statistics. The injection
+analysis of the $T$ circuit and the postselection statistics. What the $T$
+form needs: a fault model on operators rather than Pauli frames (a Pauli $P$
+before $T^\dagger$ becomes $T^\dagger P T$, a Clifford combination such as
+$(X\pm Y)/\sqrt2$); a reduction of single faults to the Clifford proxy would
+expand $T^\dagger P T$ as a sum of two Pauli operators and use linearity of
+the detector-and-observable outcome in the injected operator, which requires a
+Hilbert-space semantics of the flat circuit with non-Pauli insertions; that
+semantics is not in the library, so no such reduction is proved. The injection
 and growth stages of cultivation are excluded or open in the coverage file.
 The noiseless GHZ measurement for $\mathrm{tri7}$ is
 \leanid{GHZCheck.parityProj_ctrlTransversal_ghz_tri7}

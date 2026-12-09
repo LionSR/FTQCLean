@@ -128,33 +128,67 @@ def MechFull.IsExceptional : MechFull → Prop
 instance : DecidablePred MechFull.IsExceptional := fun μ => by
   cases μ <;> unfold MechFull.IsExceptional <;> infer_instance
 
+/-- A fault that `flipMask_check` covers is not both undetected and harmful. -/
+theorem not_undetected_harmful_of_check {f : ℕ}
+    (h : (∀ d, dotNat c.numMeas (detMask d) f = false) →
+      ∀ o, dotNat c.numMeas (obsMask o) f = false) :
+    ¬((∀ d, dotNat c.numMeas (detMask d) f = false) ∧
+      ∃ o, dotNat c.numMeas (obsMask o) f = true) := by
+  rintro ⟨hd, o, ho⟩
+  rw [h hd o] at ho
+  exact Bool.false_ne_true ho
+
+/-- The finite enumeration over the faults of the output readout (steps `66` to `72`). -/
+theorem undetected_harmful_check_readout : ∀ (s : Fin 7) (q : Fin 13) (τ : SinglePauliType),
+    ((∀ d, dotNat c.numMeas (detMask d) (flips circuit (66 + s.val) (spMask q τ) ^^^ 0) = false) ∧
+      ∃ o, dotNat c.numMeas (obsMask o) (flips circuit (66 + s.val) (spMask q τ) ^^^ 0) = true)
+      ↔ (66 + s.val, q.val, τ) ∈ readoutFaults := by
+  decide +kernel
+
+/-- The flip of the final outcome `Ȳ` flips the observable and no detector. -/
+theorem undetected_harmful_check_ro_last :
+    (∀ d, dotNat c.numMeas (detMask d) (flips circuit 0 (0, 0) ^^^ 2 ^ 26) = false) ∧
+      ∃ o, dotNat c.numMeas (obsMask o) (flips circuit 0 (0, 0) ^^^ 2 ^ 26) = true := by
+  decide +kernel
+
 /-- The finite enumeration: a fault flips no detector and flips the observable exactly when it
-is exceptional. -/
+is exceptional. Faults before the output readout, after the controlled-NOT gates, and the flips
+of the other outcomes are those of `Λ` and are covered by `flipMask_check`. -/
 theorem undetected_harmful_check (μ : MechFull) :
     ((∀ d, dotNat c.numMeas (detMask d) μ.flipMask = false) ∧
       ∃ o, dotNat c.numMeas (obsMask o) μ.flipMask = true) ↔ μ.IsExceptional := by
   cases μ with
   | one t q τ =>
-    have h : ∀ (t : Fin 73) (q : Fin 13) (τ : SinglePauliType),
-        ((∀ d, dotNat c.numMeas (detMask d) (MechFull.one t q τ).flipMask = false) ∧
-          ∃ o, dotNat c.numMeas (obsMask o) (MechFull.one t q τ).flipMask = true) ↔
-          (MechFull.one t q τ).IsExceptional := by
-      decide +kernel
-    exact h t q τ
+    by_cases ht : t.val < 66
+    · have hx : ¬(MechFull.one t q τ).IsExceptional := by
+        change (t.val, q.val, τ) ∉ readoutFaults
+        intro hm
+        have key : ∀ x ∈ readoutFaults, 66 ≤ x.1 := by decide
+        exact absurd (key _ hm) (by simpa using ht)
+      simp only [hx, iff_false]
+      exact not_undetected_harmful_of_check (flipMask_check (Mech.one ⟨t.val, ht⟩ q τ))
+    · obtain ⟨s, hs⟩ : ∃ s : Fin 7, t.val = 66 + s.val :=
+        ⟨⟨t.val - 66, by omega⟩, by simp only; omega⟩
+      have h := undetected_harmful_check_readout s q τ
+      rw [← hs] at h
+      exact h
   | two k a b =>
-    have h : ∀ (k : Fin 24) (a b : Option SinglePauliType),
-        ((∀ d, dotNat c.numMeas (detMask d) (MechFull.two k a b).flipMask = false) ∧
-          ∃ o, dotNat c.numMeas (obsMask o) (MechFull.two k a b).flipMask = true) ↔
-          (MechFull.two k a b).IsExceptional := by
-      decide +kernel
-    exact h k a b
+    have hx : ¬(MechFull.two k a b).IsExceptional := id
+    simp only [hx, iff_false]
+    exact not_undetected_harmful_of_check (flipMask_check (Mech.two k a b))
   | ro m =>
-    have h : ∀ m : Fin 27,
-        ((∀ d, dotNat c.numMeas (detMask d) (MechFull.ro m).flipMask = false) ∧
-          ∃ o, dotNat c.numMeas (obsMask o) (MechFull.ro m).flipMask = true) ↔
-          (MechFull.ro m).IsExceptional := by
-      decide +kernel
-    exact h m
+    by_cases hm : m.val < 26
+    · have hx : ¬(MechFull.ro m).IsExceptional := fun h => by
+        change m.val = 26 at h; omega
+      simp only [hx, iff_false]
+      exact not_undetected_harmful_of_check (flipMask_check (Mech.ro ⟨m.val, hm⟩))
+    · have h26 : m.val = 26 := by omega
+      have hx : (MechFull.ro m).IsExceptional := h26
+      simp only [hx, iff_true]
+      have e : (MechFull.ro m).flipMask = flips circuit 0 (0, 0) ^^^ 2 ^ 26 := by
+        simp only [MechFull.flipMask, MechFull.stepN, MechFull.masks, MechFull.roMask, h26]
+      rw [e]
+      exact undetected_harmful_check_ro_last
 
 /-- **The exact undetected logical faults of the double check** (Gidney–Shutty–Jones,
 arXiv:2409.17595, §3 and figure `cat-check-d3`, Clifford form, faults at every step): a single
@@ -191,7 +225,7 @@ theorem single_fault_detected_or_harmless_full (μ : ΛFull.Mech)
     (hμ : μ.stepN ≤ readoutStart) (hro : μ ≠ .ro 26) :
     δ.det *ᵥ ΛFull.flipVec μ ≠ 0 ∨ δ.obs *ᵥ ΛFull.flipVec μ = 0 := by
   by_contra h
-  push_neg at h
+  simp only [not_or, ne_eq, not_not] at h
   rcases readoutStart_lt_of_exceptional μ ((undetected_harmful_iff μ).1 h) with h' | h'
   · exact absurd hμ (not_le.2 h')
   · exact hro h'

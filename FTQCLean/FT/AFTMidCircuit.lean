@@ -993,6 +993,24 @@ instance (hL : S.IsLive lay) (τ : ℕ) :
     DecidableRel (S.recordModelAt lay hL τ).problem.adjGraph.Adj :=
   DistProblem.instDecidableRelAdjGraph _
 
+/-- The rows of the check matrix of stage `τ` have weight at most `r + 1 + a`. (2406.17653 SI
+Lemma *decoding_graph_degree*) -/
+theorem hammingNorm_row_le_at (hL : S.IsLive lay) (τ : ℕ) {r : ℕ} (ha : 1 ≤ a)
+    (hrow : S.check.RowWeightLe r) (hlr : ∀ n, (lay n).RowWeightLe a) (d : S.Det) :
+    hammingNorm ((S.recordModelAt lay hL τ).problem.H.row d) ≤ r + 1 + a := by
+  refine le_trans ?_ ((S.sector lay).hammingNorm_row_le ha hrow hlr d)
+  exact Finset.card_le_card fun μ' hμ' => Finset.mem_filter.2 ⟨Finset.mem_univ _,
+    H_ne_zero_of_H_at_ne_zero hL τ (Finset.mem_filter.1 hμ').2⟩
+
+/-- The columns of the check matrix of stage `τ` have weight at most `max c (a + 1)`.
+(2406.17653 SI Lemma *decoding_graph_degree*) -/
+theorem hammingNorm_col_le_at (hL : S.IsLive lay) (τ : ℕ) {c : ℕ} (ha : 1 ≤ a)
+    (hcol : S.check.ColWeightLe c) (hlc : ∀ n, (lay n).ColWeightLe a) (μ : S.Mech) :
+    hammingNorm ((S.recordModelAt lay hL τ).problem.H.col μ) ≤ max c (a + 1) := by
+  refine le_trans ?_ ((S.sector lay).hammingNorm_col_le ha hcol hlc μ)
+  exact Finset.card_le_card fun d hd => Finset.mem_filter.2 ⟨Finset.mem_univ _,
+    H_ne_zero_of_H_at_ne_zero hL τ (Finset.mem_filter.1 hd).2⟩
+
 /-- **The degree bound at every stage** (Zhou et al., arXiv:2406.17653v2, SI Lemma
 *decoding_graph_degree*): the decoding graph of stage `τ` has degree at most
 `(r + a) · max c (a + 1)` when the checks have row weight `r` and column weight `c` and the
@@ -1002,18 +1020,8 @@ theorem degree_le_at (hL : S.IsLive lay) (τ : ℕ) {r c : ℕ} (ha : 1 ≤ a)
     (hlr : ∀ n, (lay n).RowWeightLe a) (hlc : ∀ n, (lay n).ColWeightLe a) (μ : S.Mech) :
     ((S.recordModelAt lay hL τ).problem.adjGraph.neighborFinset μ).card ≤
       (r + a) * max c (a + 1) := by
-  have hr : ∀ d, hammingNorm ((S.recordModelAt lay hL τ).problem.H.row d) ≤ r + 1 + a := by
-    intro d
-    refine le_trans ?_ ((S.sector lay).hammingNorm_row_le ha hrow hlr d)
-    exact Finset.card_le_card fun μ' hμ' => Finset.mem_filter.2 ⟨Finset.mem_univ _,
-      H_ne_zero_of_H_at_ne_zero hL τ (Finset.mem_filter.1 hμ').2⟩
-  have hc : ∀ μ', hammingNorm ((S.recordModelAt lay hL τ).problem.H.col μ') ≤
-      max c (a + 1) := by
-    intro μ'
-    refine le_trans ?_ ((S.sector lay).hammingNorm_col_le ha hcol hlc μ')
-    exact Finset.card_le_card fun d hd => Finset.mem_filter.2 ⟨Finset.mem_univ _,
-      H_ne_zero_of_H_at_ne_zero hL τ (Finset.mem_filter.1 hd).2⟩
-  have := (S.recordModelAt lay hL τ).problem.degree_adjGraph_le hr hc μ
+  have := (S.recordModelAt lay hL τ).problem.degree_adjGraph_le
+    (hammingNorm_row_le_at hL τ ha hrow hlr) (hammingNorm_col_le_at hL τ ha hcol hlc) μ
   simpa [show r + 1 + a - 1 = r + a by omega] using this
 
 end MidSchedule
