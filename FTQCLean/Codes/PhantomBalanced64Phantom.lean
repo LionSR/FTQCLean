@@ -67,6 +67,7 @@ theorem mul_mem_avoidRM {a b : ℕ} {p : Fin m} {f g : (Fin m → ZMod 2) → ZM
     exact reedMullerMonomial_mem_avoidRM
       ((Finset.card_union_le S T).trans (Nat.add_le_add hS.1 hT.1))
       (by simp [hS.2, hT.2])
+  exact hle (Submodule.mul_mem_mul hf hg)
 
 theorem avoidRM_mono {r r' : ℕ} (h : r ≤ r') (p : Fin m) : avoidRM r p ≤ avoidRM r' p := by
   refine Submodule.span_mono ?_
@@ -113,7 +114,7 @@ theorem balancedCX_eq_sup_avoid :
   congr 2
   ext S
   simp only [balancedSets, coe_filter, mem_univ, true_and, Set.mem_ofPred_eq, Set.mem_union]
-  omega
+  by_cases h : (0 : Fin (2 + 4)) ∈ S <;> simp [h] <;> omega
 
 /-- Every coordinate but `x_1` of `diag(1, 1, M) v` is a linear form avoiding `x_1`. -/
 theorem qrmBlock_coord_mem_avoidRM (M : Matrix (Fin 4) (Fin 4) (ZMod 2)) (i : Fin (2 + 4))
@@ -137,7 +138,7 @@ theorem qrmBlock_coord_mem_avoidRM (M : Matrix (Fin 4) (Fin 4) (ZMod 2)) (i : Fi
       simp [Finset.sum_apply]
     rw [this]
     refine Submodule.sum_mem _ fun k _ => Submodule.smul_mem _ _ ?_
-    exact reedMullerMonomial_mem_avoidRM (by simp) (by simp [Fin.ext_iff])
+    exact reedMullerMonomial_mem_avoidRM (by simp) (by simp [Fin.ext_iff]; omega)
 
 /-- **The change of variables `diag(1, 1, M)` preserves the balanced `X` stabilizers**
 (arXiv:2601.20927, Def. `def:balanced_64-4-8`: orbits 3 and 4 are unions of `GL(4, F₂)`
@@ -194,7 +195,7 @@ def balancedBasis : LogicalBasis balancedQRM64 (Fin 4) where
     induction hy using Submodule.span_induction with
     | mem y hy =>
       obtain ⟨S, hS, rfl⟩ := hy
-      rw [dotProduct_comm, negMonomial_dotProduct]
+      rw [negMonomial_dotProduct]
       exact ite_eq_right_iff.mpr fun h => absurd h (not_complement_of_mem_balancedSets' j hS)
     | zero => simp
     | add f g _ _ hf hg => rw [dotProduct_add, hf, hg, add_zero]

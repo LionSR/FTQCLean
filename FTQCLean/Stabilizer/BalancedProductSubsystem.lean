@@ -301,7 +301,7 @@ theorem mem_leftZero {α β : Type*} {z : α ⊕ β → F2} :
     z ∈ leftZero α β ↔ ∀ q, z (Sum.inl q) = 0 :=
   Iff.rfl
 
-variable (nA mA G : Type*) [Group G] [Fintype G]
+variable (nA mA G : Type*) [Fintype G]
 
 /-- The horizontal part `u(1)` of a qubit vector `(u, v)` of `LP(A, 1 + s)`: the sums of `u`
 along `G` (arXiv:2012.09271v3, line 365: `π ∘ p^h [(u, v)] = [Σ_e a_e eH]`). -/
@@ -335,13 +335,14 @@ theorem rowSum_constLeft_of_odd (hodd : Odd (Fintype.card G)) (c : nA → F2) :
     rowSum nA mA G (constLeft nA mA G c) = c := by
   rw [rowSum_constLeft, ZMod.natCast_eq_one_iff_odd.2 hodd, one_smul]
 
+omit [Fintype G] in
 theorem constLeft_injective [Nonempty G] : Function.Injective (constLeft nA mA G) := by
   intro c c' h
   funext j
   have := congrFun h (Sum.inl (j, (), Classical.arbitrary G))
   simpa [constLeft] using this
 
-variable [DecidableEq G] [Fintype mA] [Fintype nA] [DecidableEq mA] [DecidableEq nA]
+variable [Group G] [DecidableEq G] [Fintype mA] [Fintype nA] [DecidableEq mA] [DecidableEq nA]
 
 /-- The lifted product `LP(A, 1 + s)` (Panteleev–Kalachev, arXiv:2012.04068v2, §III;
 arXiv:2012.09271v3, proof of Theorem `thm:distho`). -/
@@ -363,12 +364,13 @@ theorem augMatrix_mulVec_rowSum (A : mA → nA → (G → F2)) (s : G)
     augMatrix A *ᵥ rowSum nA mA G z = 0 := by
   have hb := blockMatrix_mulVec_of_mem_dual A s hz
   funext i
-  have h1 : ∑ g, (blockMatrix A *ᵥ fun p => z (Sum.inl (p.1, (), p.2))) (i, g) = 0 := by
+  have h1 : ∑ g, (LiftedExpanderBound.blockMatrix A *ᵥ fun p => z (Sum.inl (p.1, (), p.2))) (i, g) = 0 := by
     rw [hb]
     simp only [Pi.add_apply, rt_apply, Finset.sum_add_distrib]
-    rw [Equiv.sum_comp (Equiv.mulRight s) (fun g => z (Sum.inr (i, (), g)))]
+    rw [show ∑ x, z (Sum.inr (i, (), x * s)) = ∑ x, z (Sum.inr (i, (), x)) from
+      Equiv.sum_comp (Equiv.mulRight s) (fun g => z (Sum.inr (i, (), g)))]
     exact CharTwo.add_self_eq_zero _
-  rw [← h1, Pi.zero_apply]
+  rw [Pi.zero_apply, ← h1]
   simp only [Matrix.mulVec, dotProduct, blockMatrix, augMatrix, augmentation, Matrix.of_apply,
     rowSum_apply, Fintype.sum_prod_type, Finset.sum_mul, Finset.mul_sum]
   rw [Finset.sum_comm]
@@ -398,7 +400,8 @@ theorem rowSum_eq_zero_of_mem_C_Z (A : mA → nA → (G → F2)) (s : G)
   obtain ⟨y, rfl⟩ := LinearCode.mem_ofGenerator.1 hz
   funext j
   simp only [rowSum_apply, vecMul_hZ_inl, Finset.sum_add_distrib, Pi.zero_apply]
-  rw [Equiv.sum_comp (Equiv.mulRight s) (fun g => y (j, (), g))]
+  rw [show ∑ x, y (j, (), x * s) = ∑ x, y (j, (), x) from
+    Equiv.sum_comp (Equiv.mulRight s) (fun g => y (j, (), g))]
   exact CharTwo.add_self_eq_zero _
 
 /-- **A `Z`-logical candidate is a stabilizer plus a vertical class exactly when its horizontal
@@ -419,7 +422,7 @@ theorem mem_sup_vertZ_iff (A : mA → nA → (G → F2)) {s : G}
     obtain ⟨h, hh⟩ := exists_eq_add_rt hs (fun p => z (Sum.inl (p.1, (), p.2)))
       (fun j => congrFun hrow j)
     set w : (nA × Unit × G) ⊕ (mA × Unit × G) → F2 :=
-      Sum.elim (fun q => (h + rt s h) (q.1, q.2.2)) (fun q => (blockMatrix A *ᵥ h) (q.1, q.2.2))
+      Sum.elim (fun q => (h + rt s h) (q.1, q.2.2)) (fun q => (LiftedExpanderBound.blockMatrix A *ᵥ h) (q.1, q.2.2))
       with hw
     have hwZ : w ∈ (lp A s).C_Z := mem_C_Z_of_eq A s h rfl rfl
     have hzw : z + w ∈ vertZ A s := by
