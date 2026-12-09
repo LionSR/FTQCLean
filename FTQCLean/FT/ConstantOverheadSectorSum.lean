@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ConstantOverheadMemoryHandoff
 import FTQCLean.FT.Noise.FaultSetBound
+import FTQCLean.FT.ConstantOverheadGate
 import Mathlib.Combinatorics.SimpleGraph.Sum
 
 /-!
@@ -355,7 +356,66 @@ theorem mem_sympRegion {O : Type*} {J : Finset O} {x : O ⊕ O} :
     x ∈ sympRegion J ↔ Sum.elim (· ∈ J) (· ∈ J) x := by
   rcases x with x | x <;> simp [sympRegion]
 
+/-- A point of the doubled region lies over a point of `J`. -/
+theorem mem_sympRegion_iff {O : Type*} {J : Finset O} {x : O ⊕ O} :
+    x ∈ sympRegion J ↔ Sum.elim id id x ∈ J := by
+  rcases x with x | x <;> simp [sympRegion]
+
+/-- The doubled region of the empty region is empty. -/
+@[simp]
+theorem sympRegion_empty {O : Type*} : sympRegion (∅ : Finset O) = ∅ := by
+  simp [sympRegion]
+
+/-- The doubled region is monotone. -/
+theorem sympRegion_mono {O : Type*} {J J' : Finset O} (h : J ⊆ J') :
+    sympRegion J ⊆ sympRegion J' :=
+  disjSum_mono h h
+
 end Bits
+
+/-! ## Two blocks of symplectic vectors -/
+
+section Pair
+
+variable {Q : Type*}
+
+/-- **A symplectic vector on two blocks as a pair of symplectic vectors**: the vector with `X`
+part `(x₁, x₂)` and `Z` part `(z₁, z₂)` is read as the pair `((x₁, z₁), (x₂, z₂))`, whose first
+and second blocks (`fstBlock`, `sndBlock`) are the Pauli errors of the two blocks. -/
+def pairSymp : Symp (Q ⊕ Q) F2 ≃ₗ[F2] ((Q ⊕ Q) ⊕ (Q ⊕ Q) → F2) :=
+  LinearEquiv.funCongrLeft F2 F2 (Equiv.sumSumSumComm Q Q Q Q)
+
+/-- The first block of `pairSymp w` is the Pauli error of `w` on the first block. -/
+@[simp]
+theorem fstBlock_pairSymp (w : Symp (Q ⊕ Q) F2) :
+    fstBlock (pairSymp w) = Symp.mk (fstBlock (Symp.x w)) (fstBlock (Symp.z w)) := by
+  funext i
+  rcases i with i | i <;> rfl
+
+/-- The second block of `pairSymp w` is the Pauli error of `w` on the second block. -/
+@[simp]
+theorem sndBlock_pairSymp (w : Symp (Q ⊕ Q) F2) :
+    sndBlock (pairSymp w) = Symp.mk (sndBlock (Symp.x w)) (sndBlock (Symp.z w)) := by
+  funext i
+  rcases i with i | i <;> rfl
+
+/-- **The region of a pair of blocks over a region of qubits**: the doubled region of `J`, read
+in the coordinates of `pairSymp`. -/
+def pairRegion (J : Finset (Q ⊕ Q)) : Finset ((Q ⊕ Q) ⊕ (Q ⊕ Q)) :=
+  (sympRegion J).map (Equiv.sumSumSumComm Q Q Q Q).toEmbedding
+
+/-- **Support modulo stabilizers, read in the coordinates of `pairSymp`**: a symplectic vector
+on two blocks supported in the doubled region of `J` modulo the preimage of `Sp` is, after
+`pairSymp`, supported in `pairRegion J` modulo `Sp`. -/
+theorem isSupportedMod_pairSymp {Sp : Submodule F2 ((Q ⊕ Q) ⊕ (Q ⊕ Q) → F2)}
+    {x : Symp (Q ⊕ Q) F2} {J : Finset (Q ⊕ Q)}
+    (h : IsSupportedMod (Sp.comap (pairSymp (Q := Q)).toLinearMap) x (sympRegion J)) :
+    IsSupportedMod Sp (pairSymp x) (pairRegion J) := by
+  obtain ⟨y, hy, hP⟩ := h
+  refine ⟨pairSymp y, hy, fun i hi ↦ mem_map.2 ⟨_, hP _ hi, ?_⟩⟩
+  rcases i with (i | i) | (i | i) <;> rfl
+
+end Pair
 
 end CircuitMemory
 
@@ -418,5 +478,13 @@ theorem sympRegion {O : Type*} [DecidableEq O] {w : Ω → ℝ} (hw0 : ∀ ω, 0
     _ = Real.sqrt p ^ (2 * #A') := by rw [pow_mul, Real.sq_sqrt hp0]
     _ ≤ Real.sqrt p ^ #A :=
         pow_le_pow_of_le_one (Real.sqrt_nonneg p) (Real.sqrt_le_one.2 hp1) hcard
+
+/-- **The region of a pair of blocks has a local stochastic law of rate `√p`** when the region
+of qubits has one of rate `0 ≤ p ≤ 1`. -/
+theorem pairRegion {Q : Type*} [Finite Q] [DecidableEq Q] {w : Ω → ℝ} (hw0 : ∀ ω, 0 ≤ w ω)
+    {J : Ω → Finset (Q ⊕ Q)} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (hJ : IsLocalStochasticSet w J p) :
+    IsLocalStochasticSet w (fun ω ↦ CircuitMemory.pairRegion (J ω)) (Real.sqrt p) :=
+  (hJ.sympRegion hw0 hp0 hp1).map_embedding hw0 (Real.sqrt_nonneg p) _
 
 end SmallSetFlip.IsLocalStochasticSet

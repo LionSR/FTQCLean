@@ -594,6 +594,7 @@ import FTQCLean.FT.Decoding.MultiRound
 import FTQCLean.FT.Decoding.SSFWitness
 import FTQCLean.FT.Decoding.SSFWitnessComponents
 import FTQCLean.FT.Decoding.SSFWitnessDeterministic
+import FTQCLean.FT.Decoding.SSFWitnessDual
 import FTQCLean.FT.Decoding.SSFWitnessRounds
 import FTQCLean.FT.Decoding.SmallSetFlipRounds
 import FTQCLean.FT.Decoding.ToricDecodingDegree
@@ -686,6 +687,7 @@ import FTQCLean.FT.KempeRegevUngerDeWolf
 import FTQCLean.FT.KnillPostselection
 import FTQCLean.FT.LatticeSurgery
 import FTQCLean.FT.LatticeSurgeryChain
+import FTQCLean.FT.LatticeSurgeryInjection
 import FTQCLean.FT.LatticeSurgeryMergeIsometry
 import FTQCLean.FT.LatticeSurgeryMove
 import FTQCLean.FT.LatticeSurgeryMulti

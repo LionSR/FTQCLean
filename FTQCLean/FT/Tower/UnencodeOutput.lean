@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.UnencodeBad
 import FTQCLean.FT.Tower.ZInputFault
+import FTQCLean.FT.ConstantOverheadSectorSum
 
 /-!
 # The output of preparation and unencoding
@@ -20,10 +21,12 @@ statement and the hypothesis `CircuitMemory.AncillaQuality` of the gate stages.
 Outside the logical failure event the residual is not zero in general: a good preparation may
 leave a logical error that acts trivially on the prepared state, such as `Z̄` on `|0̄⟩`, which no
 record reveals and which the unencoding carries to the output qubits. Soundness therefore asks that
-the residual be supported in the bad region modulo a stabilizer space `S`, the form in which the
-consumer of the output uses it. For an ancilla pair the consumer (`CircuitMemory.AncillaQuality`)
-takes the stabilizer space `Sp` of the pair on both blocks at once, which may contain logical
-operators of each block such as `Z̄ ⊗ Z̄` on the encoded Bell pair.
+the residual, a full Pauli error with `X` and `Z` part, be supported in the bad region (in both
+parts, `CircuitMemory.sympRegion`) modulo a stabilizer space `S` of Pauli errors, the form in which
+the consumer of the output uses it. For an ancilla pair the consumer
+(`CircuitMemory.AncillaQuality`) takes the stabilizer space `Sp` of the pair on both blocks at once,
+read in the coordinates `CircuitMemory.pairSymp` of a pair of Pauli errors; it may contain logical
+operators of each block such as `Z̄ ⊗ Z̄` and `X̄ ⊗ X̄` on the encoded Bell pair.
 
 ## Main definitions
 
@@ -35,7 +38,7 @@ operators of each block such as `Z̄ ⊗ Z̄` on the encoded Bell pair.
 
 ## Main statements
 
-* `FTQCLean.Tower.OutCirc.stabTerm_add`, `FTQCLean.Tower.OutCirc.sec_stabTerm_mem_of_zAt`: the
+* `FTQCLean.Tower.OutCirc.stabTerm_add`, `FTQCLean.Tower.OutCirc.stabTerm_mem_of_zAt`: the
   residual of a sum of input errors, and the reduction of a stabilizer hypothesis on the residuals
   of `Z`-type input errors to single-qubit `Z` errors.
 * `FTQCLean.Tower.Gadgets.Unenc.prob_fail_le`: under local stochastic faults of rate `p`, the
@@ -46,8 +49,9 @@ operators of each block such as `Z̄ ⊗ Z̄` on the encoded Bell pair.
   `|C₀| p (C(A, t + 1) p ^ t) ^ (2 ^ n - 1)`, and outside the failure event the residual is
   supported in the bad region modulo `S`.
 * `FTQCLean.Tower.Gadgets.Unenc.ancillaQuality_of_sound`: for an ancilla pair, the hypothesis
-  `CircuitMemory.AncillaQuality` of the gate stages, modulo the same subspace `Sp` of the errors
-  of the two blocks for which unencoding is sound.
+  `CircuitMemory.AncillaQuality` of the gate stages on pairs of Pauli errors, modulo the subspace
+  `Sp` for whose preimage under `CircuitMemory.pairSymp` unencoding is sound, at rate
+  `√(2 |U| p)` (the doubled region of both parts).
 
 **Scope restriction (unencoding semantics):** the statements of this file take soundness as the
 property `Gadgets.Unenc.IsUnencodingSound`; it is proved for the tracking rule of every level in
@@ -119,24 +123,22 @@ theorem stabTerm_eq_residual (fr : (X.circ.Loc → F2) → Symp O F2) {v : Symp 
     X.stabTerm fr v r = X.residual fr F r := by
   rw [stabTerm, residual, hout, hflip]
 
-/-- **The residuals of `Z`-type input errors from those of single-qubit `Z` errors**: if the sector
-of the residual of `zAt q` lies in `S` at every record of positive probability, for every qubit
-`q`, so does the sector of the residual of every input error of `Z` type (`stabTerm_add`, and the
-invariance of the record law under the flip of a `Z`-type input error,
-`Frag.recLaw_add_flipIn`). -/
-theorem sec_stabTerm_mem_of_zAt {fr : (X.circ.Loc → F2) → Symp O F2}
-    {sec : Symp O F2 →+ (O → F2)} {S : Submodule F2 (O → F2)}
-    (h : ∀ q r, X.circ.frag.recLaw r ≠ 0 → sec (X.stabTerm fr (zAt q) r) ∈ S)
+/-- **The residuals of `Z`-type input errors from those of single-qubit `Z` errors**: if the
+residual of `zAt q` lies in `S` at every record of positive probability, for every qubit `q`, so
+does the residual of every input error of `Z` type (`stabTerm_add`, and the invariance of the
+record law under the flip of a `Z`-type input error, `Frag.recLaw_add_flipIn`). -/
+theorem stabTerm_mem_of_zAt {fr : (X.circ.Loc → F2) → Symp O F2} {S : Submodule F2 (Symp O F2)}
+    (h : ∀ q r, X.circ.frag.recLaw r ≠ 0 → X.stabTerm fr (zAt q) r ∈ S)
     {v : Symp X.circ.Q F2} (hv : Symp.x v = 0) {r : X.circ.Loc → F2}
-    (hr : X.circ.frag.recLaw r ≠ 0) : sec (X.stabTerm fr v r) ∈ S := by
+    (hr : X.circ.frag.recLaw r ≠ 0) : X.stabTerm fr v r ∈ S := by
   classical
   rw [eq_sum_zAt hv]
   generalize (univ.filter fun q => Symp.z v q = 1) = s
   induction s using Finset.induction_on generalizing r with
-  | empty => rw [sum_empty, stabTerm_zero, map_zero]; exact S.zero_mem
+  | empty => rw [sum_empty, stabTerm_zero]; exact S.zero_mem
   | insert a s ha ih =>
     have hx : Symp.x (∑ q ∈ s, zAt q) = 0 := by rw [map_sum]; simp
-    rw [sum_insert ha, stabTerm_add, map_add]
+    rw [sum_insert ha, stabTerm_add]
     exact S.add_mem (h a _ (by rwa [Frag.recLaw_add_flipIn _ hx])) (ih hr)
 
 end OutCirc
@@ -160,12 +162,14 @@ variable {G : Gadgets} (t : ℕ) (U : G.Unenc) {Out O : Type} [Fintype O] [Decid
 lines 449–502; FGL `1808.03821`, Lemma 5), for a circuit with output qubits `X`, a tracking rule
 `fr`, a bad region `reg` and a failure event `fail` of the fault paths: for every fault path `Φ`
 outside the failure event and faults `F` on it, at every ideal record of positive probability, the
-sector `sec` of the residual is supported in the bad region of `Φ` modulo `S`. -/
+residual (a Pauli error with `X` and `Z` part) is supported in the bad region of `Φ`, in both
+parts, modulo the space `S` of Pauli errors. -/
 def IsUnencodingSound (fr : (X.circ.Loc → F2) → Symp O F2)
     (reg : Finset X.circ.Loc → Finset O) (fail : Finset X.circ.Loc → Prop)
-    (sec : Symp O F2 →+ (O → F2)) (S : Submodule F2 (O → F2)) : Prop :=
+    (S : Submodule F2 (Symp O F2)) : Prop :=
   ∀ (Φ : Finset X.circ.Loc) (F : X.circ.Loc → Symp X.circ.Q F2), X.circ.frag.Adm Φ F →
-    ¬ fail Φ → ∀ s, X.circ.frag.recLaw s ≠ 0 → IsSupportedMod S (sec (X.residual fr F s)) (reg Φ)
+    ¬ fail Φ → ∀ s, X.circ.frag.recLaw s ≠ 0 →
+      IsSupportedMod S (X.residual fr F s) (sympRegion (reg Φ))
 
 variable {t U X}
 
@@ -173,12 +177,12 @@ omit [Fintype O] [DecidableEq O] in
 /-- A larger region. -/
 theorem IsUnencodingSound.mono {fr : (X.circ.Loc → F2) → Symp O F2}
     {reg reg' : Finset X.circ.Loc → Finset O} {fail : Finset X.circ.Loc → Prop}
-    {sec : Symp O F2 →+ (O → F2)} {S : Submodule F2 (O → F2)}
-    (h : IsUnencodingSound X fr reg fail sec S) (hreg : ∀ Φ, reg Φ ⊆ reg' Φ) :
-    IsUnencodingSound X fr reg' fail sec S := by
+    {S : Submodule F2 (Symp O F2)}
+    (h : IsUnencodingSound X fr reg fail S) (hreg : ∀ Φ, reg Φ ⊆ reg' Φ) :
+    IsUnencodingSound X fr reg' fail S := by
   intro Φ F hF hfail s hs
   obtain ⟨x, hx, hP⟩ := h Φ F hF hfail s hs
-  exact ⟨x, hx, fun q hq => hreg Φ (hP q hq)⟩
+  exact ⟨x, hx, fun q hq => sympRegion_mono (hreg Φ) (hP q hq)⟩
 
 variable (t U X)
 
@@ -220,23 +224,22 @@ Then
   of locations of the decoding gadget, independently of `n`;
 * the logical failure event has probability at most `|C₀| p (C(A, t + 1) p ^ t) ^ (2 ^ n - 1)`;
 * if unencoding is sound for the tracking rule `fr`, outside that event, for every ideal record
-  of positive probability, the sector `sec` of the residual is supported in the bad region modulo
+  of positive probability, the residual is supported in the bad region, in both parts, modulo
   `S`. -/
 theorem unencode_output_of_sound (n : ℕ) {Ω : Type*} [Fintype Ω] {w : Ω → ℝ}
     (hw0 : ∀ ω, 0 ≤ w ω) {Φ : Ω → Finset (U.lev X n).circ.Loc}
     {F : Ω → (U.lev X n).circ.Loc → Symp (U.lev X n).circ.Q F2}
     (hadm : ∀ ω, (U.lev X n).circ.frag.Adm (Φ ω) (F ω)) {p : ℝ} (hp : 0 ≤ p)
     (hΦ : IsLocalStochasticSet w Φ p) (ht : 1 ≤ t) (hc : G.levelRatio t p ≤ 1 / 2)
-    {fr : ((U.lev X n).circ.Loc → F2) → Symp O F2} {sec : Symp O F2 →+ (O → F2)}
-    {S : Submodule F2 (O → F2)}
-    (hsound : IsUnencodingSound (U.lev X n) fr (U.region t X n) (U.fail t X n) sec S) :
+    {fr : ((U.lev X n).circ.Loc → F2) → Symp O F2} {S : Submodule F2 (Symp O F2)}
+    (hsound : IsUnencodingSound (U.lev X n) fr (U.region t X n) (U.fail t X n) S) :
     IsLocalStochasticSet w (fun ω => (U.unencodeGadget t X n).region (Φ ω))
         (2 * Fintype.card U.frag.Loc * p) ∧
       ∑ ω with U.fail t X n (Φ ω), w ω ≤
         Fintype.card X.circ.Loc * (p * G.levelRatio t p ^ (2 ^ n - 1)) ∧
       ∀ ω, ¬ U.fail t X n (Φ ω) → ∀ s, (U.lev X n).circ.frag.recLaw s ≠ 0 →
-        IsSupportedMod S (sec ((U.lev X n).residual fr (F ω) s))
-          ((U.unencodeGadget t X n).region (Φ ω)) :=
+        IsSupportedMod S ((U.lev X n).residual fr (F ω) s)
+          (sympRegion ((U.unencodeGadget t X n).region (Φ ω))) :=
   ⟨(U.unencodeGadget t X n).isLocalStochasticSet_region hw0 hp hΦ
       fun o => U.enumerator_regFam_le_two_mul t X n o hp hc,
     U.prob_fail_le t X hw0 n hp hΦ ht (hc.trans (by norm_num)),
@@ -248,11 +251,13 @@ of the gate stages, link 7 of the constant-overhead chain; Gottesman `1310.2984v
 lines 449–502; FGL `1808.03821`, Lemma 5). The output qubits are the two blocks `Q ⊕ Q` of the
 pair; on a finite probability space `(Ω, w)` the fault paths `Φ ω` have a local stochastic law of
 rate `p ≥ 0`, with faults `F ω` on them and ideal records `s ω`, and records of probability zero
-have weight zero. If unencoding is sound modulo a subspace `Sp` of the errors of the two blocks
-(the stabilizer subspace of the ideal pair, which may contain logical operators of each block,
-such as `Z̄ ⊗ Z̄` for the encoded Bell pair of Gottesman Section 6, lines 441–449), the sector of
-the residual of the pair satisfies `AncillaQuality` modulo `Sp` with the bad region, rate
-`2 |U| p` and failure probability `|C₀| p (C(A, t + 1) p ^ t) ^ (2 ^ n - 1)`, for `t ≥ 1` and
+have weight zero. If unencoding is sound modulo the preimage under `CircuitMemory.pairSymp` of a
+subspace `Sp` of the pairs of Pauli errors of the two blocks (the stabilizer subspace of the ideal
+pair, which may contain logical operators of each block, such as `Z̄ ⊗ Z̄` and `X̄ ⊗ X̄` for the
+encoded Bell pair of Gottesman Section 6, lines 441–449), the residual of the pair, read by
+`pairSymp`, satisfies `AncillaQuality` modulo `Sp` with the region `CircuitMemory.pairRegion` of
+the bad region (both parts of every qubit of it), rate `√(2 |U| p)` for `2 |U| p ≤ 1` and failure
+probability `|C₀| p (C(A, t + 1) p ^ t) ^ (2 ^ n - 1)`, for `t ≥ 1` and
 `C(A, t + 1) p ^ t ≤ 1/2`. -/
 theorem ancillaQuality_of_sound {Q : Type} [Fintype Q] [DecidableEq Q] {X : OutCirc Out (Q ⊕ Q)}
     (n : ℕ) {Ω : Type*} [Fintype Ω] {w : Ω → ℝ} (hw0 : ∀ ω, 0 ≤ w ω)
@@ -262,27 +267,28 @@ theorem ancillaQuality_of_sound {Q : Type} [Fintype Q] [DecidableEq Q] {X : OutC
     (hadm : ∀ ω, (U.lev X n).circ.frag.Adm (Φ ω) (F ω))
     (hs0 : ∀ ω, (U.lev X n).circ.frag.recLaw (s ω) = 0 → w ω = 0) {p : ℝ} (hp : 0 ≤ p)
     (hΦ : IsLocalStochasticSet w Φ p) (ht : 1 ≤ t) (hc : G.levelRatio t p ≤ 1 / 2)
+    (hp1 : 2 * Fintype.card U.frag.Loc * p ≤ 1)
     {fr : ((U.lev X n).circ.Loc → F2) → Symp (Q ⊕ Q) F2}
-    {sec : Symp (Q ⊕ Q) F2 →+ (Q ⊕ Q → F2)} {Sp : Submodule F2 (Q ⊕ Q → F2)}
-    (hsound : IsUnencodingSound (U.lev X n) fr (U.region t X n) (U.fail t X n) sec Sp) :
-    CircuitMemory.AncillaQuality w Sp (fun ω => sec ((U.lev X n).residual fr (F ω) (s ω)))
-      (fun ω => (U.unencodeGadget t X n).region (Φ ω)) (2 * Fintype.card U.frag.Loc * p)
-      (Fintype.card X.circ.Loc * (p * G.levelRatio t p ^ (2 ^ n - 1))) := by
-  refine (U.unencodeGadget t X n).ancillaQuality hw0 (c := 2 * Fintype.card U.frag.Loc) hp hΦ
-    (fun o => U.enumerator_regFam_le_two_mul t X n o hp hc)
-    (fail := fun ω => U.fail t X n (Φ ω) ∨ (U.lev X n).circ.frag.recLaw (s ω) = 0)
-    (fun ω hω => (hsound.mono (U.region_subset t X n)) (Φ ω) (F ω) (hadm ω)
-      (fun h => hω (Or.inl h)) (s ω) fun h => hω (Or.inr h)) ?_
-  · refine le_trans ?_ (U.prob_fail_le t X hw0 n hp hΦ ht (hc.trans (by norm_num)))
+    {Sp : Submodule F2 ((Q ⊕ Q) ⊕ (Q ⊕ Q) → F2)}
+    (hsound : IsUnencodingSound (U.lev X n) fr (U.region t X n) (U.fail t X n)
+      (Sp.comap (pairSymp (Q := Q)).toLinearMap)) :
+    CircuitMemory.AncillaQuality w Sp (fun ω => pairSymp ((U.lev X n).residual fr (F ω) (s ω)))
+      (fun ω => pairRegion ((U.unencodeGadget t X n).region (Φ ω)))
+      (Real.sqrt (2 * Fintype.card U.frag.Loc * p))
+      (Fintype.card X.circ.Loc * (p * G.levelRatio t p ^ (2 ^ n - 1))) where
+  region := ((U.unencodeGadget t X n).isLocalStochasticSet_region hw0 hp hΦ
+      fun o => U.enumerator_regFam_le_two_mul t X n o hp hc).pairRegion hw0 (by positivity) hp1
+  fail_le := by
+    refine le_trans ?_ (U.prob_fail_le t X hw0 n hp hΦ ht (hc.trans (by norm_num)))
     rw [sum_filter, sum_filter]
     refine sum_le_sum fun ω _ => ?_
-    split_ifs with ha hb hb
-    · exact le_rfl
-    · rcases ha with h | h
-      · exact absurd h hb
-      · exact (hs0 ω h).le
-    · exact hw0 ω
-    · exact le_rfl
+    by_cases h2 : U.fail t X n (Φ ω)
+    · split_ifs <;> simp [hw0 ω]
+    · by_cases hr : (U.lev X n).circ.frag.recLaw (s ω) = 0
+      · simp [hs0 ω hr]
+      · have h1 := isSupportedMod_pairSymp
+          ((hsound.mono (U.region_subset t X n)) (Φ ω) (F ω) (hadm ω) h2 (s ω) hr)
+        simp [h1, h2]
 
 end Gadgets.Unenc
 

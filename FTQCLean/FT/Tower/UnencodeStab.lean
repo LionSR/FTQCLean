@@ -9,8 +9,8 @@ import FTQCLean.FT.Tower.UnencodeRecords
 # The residuals of `Z`-type input errors at every level of unencoding
 
 Soundness of unencoding at level `n` (`Gadgets.Unenc.isUnencodingSound_lev`) asks, at every level
-below `n`, that the sector of the residual of a `Z`-type input error without faults
-(`OutCirc.stabTerm`) lie in the stabilizer space `S`. This file proves that hypothesis from its
+below `n`, that the residual of a `Z`-type input error without faults (`OutCirc.stabTerm`), a
+Pauli error with `X` and `Z` part, lie in the stabilizer space `S` of Pauli errors. This file proves that hypothesis from its
 instance at level `0` (Gottesman, `arXiv:1310.2984v3`, Section 6, lines 449–502; every qubit of
 the circuit of every level starts as a fresh `|0⟩`, which a `Z` error fixes).
 
@@ -24,11 +24,11 @@ to the circuit of level `k`:
 * otherwise, if `q` is acted on, the input error is one fault at the preparation of `q`
   (`Frag.QubitWF.exists_prep_fault`), which is a location of the encoded circuit; one fault on
   one location is not a bad truncated extended rectangle for `t ≥ 1`, so the bad region of this
-  fault path is empty and soundness at level `k + 1` puts the sector of the residual in `S`
-  (`Gadgets.Unenc.sec_stabTerm_succ_of_not_anc`); if `q` is not acted on, the residual is zero.
+  fault path is empty and soundness at level `k + 1` puts the residual in `S`
+  (`Gadgets.Unenc.stabTerm_succ_of_not_anc`); if `q` is not acted on, the residual is zero.
 
 Soundness at level `k + 1` needs the hypothesis only below `k + 1`, so the levels are treated by
-strong induction (`Gadgets.Unenc.sec_stabTerm_mem_lev`).
+strong induction (`Gadgets.Unenc.stabTerm_mem_lev`).
 
 ## Main statements
 
@@ -36,7 +36,7 @@ strong induction (`Gadgets.Unenc.sec_stabTerm_mem_lev`).
   rectangle.
 * `FTQCLean.Tower.Gadgets.Unenc.stabTerm_step_anc`: the residual of a `Z` error on an ancilla of
   a copy of the decoding gadget is zero.
-* `FTQCLean.Tower.Gadgets.Unenc.sec_stabTerm_mem_lev`: the stabilizer hypothesis at every level
+* `FTQCLean.Tower.Gadgets.Unenc.stabTerm_mem_lev`: the stabilizer hypothesis at every level
   from its instance at level `0`.
 * `FTQCLean.Tower.Gadgets.Unenc.isUnencodingSound_lev_of_base`,
   `FTQCLean.Tower.Gadgets.Unenc.ancillaQuality_lev_of_base`: soundness of unencoding and
@@ -53,14 +53,14 @@ encoded inputs (`Gadgets.Unenc.SupportedIn`, `FT/Tower/UnencodeRecords.lean`).
 `Gadgets.Unenc.isUnencodingSound_lev` other than the stabilizer and record hypotheses, the
 certificates `Gadgets.IsLogical`, `Gadgets.IsLogical.SupportedIn` and
 `Gadgets.Unenc.SupportedIn` are hypotheses, and the logical circuit must satisfy the stabilizer
-hypothesis at level `0` (`h0`): the sector of the final error on its outputs of
-a `Z`-type input error lies in `S`. For a logical circuit that is a measurement-free Clifford
-preparation of the ideal output this holds for the sector of the stabilizer of its output state
+hypothesis at level `0` (`h0`): the final error on its outputs of a `Z`-type input error lies
+in `S`. For a logical circuit that is a measurement-free Clifford preparation of the ideal output
+this holds for the stabilizer of its output state
 (`OutCirc.comap_outFrame_mem_stateStab`); with measurements whose random outcomes affect the
 outputs it can fail. Recorded in `docs/paper-gaps/gottesman_unencoding.tex`.
 -/
 
-open Finset PauliFrame
+open Finset PauliFrame CircuitMemory
 
 namespace FT
 
@@ -299,15 +299,14 @@ the decoding gadget prepares no qubit of its input block (`IsWellFormed.block_no
 preparation is a location of the encoded circuit, one fault there leaves the effective fault path
 empty (`down_singleton_inl`), and soundness puts the residual in `S` modulo the empty region. If
 the qubit is not acted on, it is not an output qubit and the residual is zero. -/
-theorem sec_stabTerm_succ_of_not_anc (ht : 1 ≤ t) (hUW : U.IsWellFormed) (n : ℕ)
+theorem stabTerm_succ_of_not_anc (ht : 1 ≤ t) (hUW : U.IsWellFormed) (n : ℕ)
     (hW : (U.lev X (n + 1)).circ.frag.WellFormed)
-    {fr : ((U.lev X (n + 1)).circ.Loc → F2) → Symp O F2} {sec : Symp O F2 →+ (O → F2)}
-    {S : Submodule F2 (O → F2)}
+    {fr : ((U.lev X (n + 1)).circ.Loc → F2) → Symp O F2} {S : Submodule F2 (Symp O F2)}
     (hsound : IsUnencodingSound (U.lev X (n + 1)) fr (U.region t X (n + 1)) (U.fail t X (n + 1))
-      sec S)
+      S)
     {q : (U.lev X (n + 1)).circ.Q} (hq : ∀ o a, q ≠ U.copyEmb (U.lev X n) o (Sum.inr a))
     {r : (U.lev X (n + 1)).circ.Loc → F2} (hr : (U.lev X (n + 1)).circ.frag.recLaw r ≠ 0) :
-    sec ((U.lev X (n + 1)).stabTerm fr (zAt q) r) ∈ S := by
+    (U.lev X (n + 1)).stabTerm fr (zAt q) r ∈ S := by
   have hWq := (Frag.wellFormed_iff _).1 hW q
   by_cases htouch : ∃ l, q ∈ ((U.lev X (n + 1)).circ.frag.op l).support
   · obtain ⟨L, F, hLq, hprep, hadm, hout, hflip⟩ := Frag.QubitWF.exists_prep_fault _ hWq htouch
@@ -320,7 +319,7 @@ theorem sec_stabTerm_succ_of_not_anc (ht : 1 ≤ t) (hUW : U.IsWellFormed) (n : 
           (down_singleton_inl t U ht (U.lev X n) x)).trans (region_empty t U X n))
           (copies_singleton_inl U (U.lev X n) x)).trans (empty_union _)
       have h := hsound {Sum.inl x} F hadm hfail r hr
-      rw [hreg] at h
+      rw [hreg, CircuitMemory.sympRegion_empty] at h
       exact h.mem_of_empty
     · obtain ⟨u, hu, he⟩ := mem_support_op_inr_iff.1 hLq
       rcases u with b | a
@@ -330,21 +329,21 @@ theorem sec_stabTerm_succ_of_not_anc (ht : 1 ≤ t) (hUW : U.IsWellFormed) (n : 
     obtain ⟨h1, h2⟩ := Frag.outFrame_flipIn_of_untouched _ htouch
     rw [OutCirc.stabTerm, h1, h2, add_zero,
       comap_zAt_of_ne (U.lev X (n + 1)).out fun o h => hq o U.out h.symm, zero_add,
-      ZModModule.add_self, map_zero]
+      ZModModule.add_self]
     exact S.zero_mem
 
 /-! ### Every level -/
 
 /-- **The stabilizer hypothesis of unencoding at every level from level `0`** (Gottesman
 `1310.2984v3`, Section 6, lines 449–502). Under the hypotheses of `isUnencodingSound_lev` other
-than the stabilizer hypothesis, with `t ≥ 1`, if the sector of the final error on the outputs of
-the logical circuit of every `Z`-type input error lies in `S` (`h0`), then at every level below
-`n` the sector of the residual of every `Z`-type input error without faults lies in `S`. By
-strong induction on the level: the residual is additive (`OutCirc.sec_stabTerm_mem_of_zAt`), the
+than the stabilizer hypothesis, with `t ≥ 1`, if the final error on the outputs of the logical
+circuit of every `Z`-type input error lies in `S` (`h0`), then at every level below `n` the
+residual of every `Z`-type input error without faults lies in `S`. By strong induction on the
+level: the residual is additive (`OutCirc.stabTerm_mem_of_zAt`), the
 `Z` error on an ancilla of a copy of the decoding gadget has residual zero
 (`stabTerm_step_anc`), and that on another qubit has its residual in `S` by soundness at the same
-level (`sec_stabTerm_succ_of_not_anc`), which needs the hypothesis only at the levels below. -/
-theorem sec_stabTerm_mem_lev {V : Submodule F2 (Symp G.B F2)}
+level (`stabTerm_succ_of_not_anc`), which needs the hypothesis only at the levels below. -/
+theorem stabTerm_mem_lev {V : Submodule F2 (Symp G.B F2)}
     {w : (k : Kind) → Symp (Fin k.arity × G.B) F2 → Symp (Fin k.arity × G.B) F2}
     {T : (k : Kind) → Submodule F2 (Symp (Fin k.arity × G.B) F2)}
     {ideal : (k : Kind) → ((G.gate k).Loc → F2) → Symp (Fin k.arity × G.B) F2 → F2}
@@ -365,19 +364,17 @@ theorem sec_stabTerm_mem_lev {V : Submodule F2 (Symp G.B F2)}
         (fun y => s (U.locCopy (U.lev X k) o y)) + U.frag.flipIn (extendInl
           ((decState (G := G) (fun l => s (Sum.inl l)) (U.lev X k).circ.frag.order).1
             ((U.lev X k).out o))) 0 ∈ RU)
-    {sec : Symp O F2 →+ (O → F2)}
-    (hsec : ∀ e e' o, Symp.x e o = Symp.x e' o → Symp.z e o = Symp.z e' o → sec e o = sec e' o)
-    {S : Submodule F2 (O → F2)} (ht : 1 ≤ t)
+    {S : Submodule F2 (Symp O F2)} (ht : 1 ≤ t)
     (h0 : ∀ v : Symp X.circ.Q F2, Symp.x v = 0 →
-      sec (Symp.comap X.out (X.circ.frag.outFrame v 0)) ∈ S) :
+      Symp.comap X.out (X.circ.frag.outFrame v 0) ∈ S) :
     ∀ k < n, ∀ v : Symp (U.lev X k).circ.Q F2, Symp.x v = 0 →
       ∀ r, (U.lev X k).circ.frag.recLaw r ≠ 0 →
-        sec ((U.lev X k).stabTerm (U.frLev X trX trZ k) v r) ∈ S := by
+        (U.lev X k).stabTerm (U.frLev X trX trZ k) v r ∈ S := by
   intro k
   induction k using Nat.strong_induction_on with
   | _ k ih =>
   intro hk v hv r hr
-  refine OutCirc.sec_stabTerm_mem_of_zAt _ (fun q r hr => ?_) hv hr
+  refine OutCirc.stabTerm_mem_of_zAt _ (fun q r hr => ?_) hv hr
   rcases k with _ | k
   · rw [OutCirc.stabTerm]
     simp only [frLev, add_zero]
@@ -386,19 +383,19 @@ theorem sec_stabTerm_mem_lev {V : Submodule F2 (Symp G.B F2)}
     · obtain ⟨o, a, rfl⟩ := hq
       have h := stabTerm_step_anc hU (U.frLev X trX trZ k) o a (hRU k (by omega) r hr o)
       rw [show (U.lev X (k + 1)).stabTerm (U.frLev X trX trZ (k + 1))
-        (zAt (U.copyEmb (U.lev X k) o (Sum.inr a))) r = 0 from h, map_zero]
+        (zAt (U.copyEmb (U.lev X k) o (Sum.inr a))) r = 0 from h]
       exact S.zero_mem
     · simp only [not_exists] at hq
-      exact U.sec_stabTerm_succ_of_not_anc t X ht hUW k
+      exact U.stabTerm_succ_of_not_anc t X ht hUW k
         (U.wellFormed_lev X hG hUW hX hXout hmeas (k + 1))
         (U.isUnencodingSound_lev t X hFT hd hlog hT hU hG hUW hX hXout hlaw hR hmeas (k + 1)
-          (fun j hj => hRU j (by omega)) hsec fun j hj => ih j hj (by omega)) hq hr
+          (fun j hj => hRU j (by omega)) fun j hj => ih j hj (by omega)) hq hr
 
 /-- **Soundness of unencoding at every level, from the stabilizer hypothesis at level `0`**
 (Gottesman `1310.2984v3`, Section 6, lines 449–502; FGL `1808.03821`, Lemma 5;
 Aliferis–Gottesman–Preskill, `quant-ph/0504218`, §5 and §9): `isUnencodingSound_lev` with its
 stabilizer hypothesis at every level replaced by `t ≥ 1` and the hypothesis `h0` on the logical
-circuit (`sec_stabTerm_mem_lev`), and its record hypotheses discharged by certificates on single
+circuit (`stabTerm_mem_lev`), and its record hypotheses discharged by certificates on single
 fragments: noiseless simulation and code-space records of one level of encoding from logical
 gadgets `H` with `H.SupportedIn R Rec` (as in `IsWellFormed.toleratesRate_iterate`), and the
 records of the copies of the decoding gadget from `U.SupportedIn H RU`
@@ -416,26 +413,24 @@ theorem isUnencodingSound_lev_of_base {V : Submodule F2 (Symp G.B F2)}
     (hX : X.circ.frag.WellFormed) (hXout : ∀ o, ∃ L, X.out o ∈ (X.circ.frag.op L).support)
     (H : G.IsLogical) (hS : H.SupportedIn R Rec) (hUS : U.SupportedIn H RU)
     (hmeas : ∀ o L, X.out o ∈ (X.circ.frag.op L).support → ¬ (X.circ.frag.op L).kind.IsMeas)
-    (n : ℕ)
-    {sec : Symp O F2 →+ (O → F2)}
-    (hsec : ∀ e e' o, Symp.x e o = Symp.x e' o → Symp.z e o = Symp.z e' o → sec e o = sec e' o)
-    {S : Submodule F2 (O → F2)} (ht : 1 ≤ t)
+    (n : ℕ) {S : Submodule F2 (Symp O F2)} (ht : 1 ≤ t)
     (h0 : ∀ v : Symp X.circ.Q F2, Symp.x v = 0 →
-      sec (Symp.comap X.out (X.circ.frag.outFrame v 0)) ∈ S) :
-    IsUnencodingSound (U.lev X n) (U.frLev X trX trZ n) (U.region t X n) (U.fail t X n) sec S :=
+      Symp.comap X.out (X.circ.frag.outFrame v 0) ∈ S) :
+    IsUnencodingSound (U.lev X n) (U.frLev X trX trZ n) (U.region t X n) (U.fail t X n) S :=
   have hlaw := fun (C : Circ Out) (hC : C.frag.WellFormed) s₀ =>
     (H.simRel hC).sum_decode_recLaw s₀
   have hR := fun (C : Circ Out) (hC : C.frag.WellFormed) s hs => hS.recordsIdeal H hC s hs
   have hRU := fun k (_ : k < n) => hUS.mem_lev U X hG hUW hX hXout hmeas k
-  U.isUnencodingSound_lev t X hFT hd hlog hT hU hG hUW hX hXout hlaw hR hmeas n hRU hsec
-    (U.sec_stabTerm_mem_lev t X hFT hd hlog hT hU hG hUW hX hXout hlaw hR hmeas n hRU hsec ht h0)
+  U.isUnencodingSound_lev t X hFT hd hlog hT hU hG hUW hX hXout hlaw hR hmeas n hRU
+    (U.stabTerm_mem_lev t X hFT hd hlog hT hU hG hUW hX hXout hlaw hR hmeas n hRU ht h0)
 
 open Classical in
 /-- **An ancilla pair prepared and unencoded at level `n` satisfies `AncillaQuality`, from the
 stabilizer hypothesis at level `0`** (link 7 of the constant-overhead chain; Gottesman
 `1310.2984v3`, Section 6, lines 441–502; FGL `1808.03821`, Lemma 5): `ancillaQuality_lev` with
 its stabilizer hypothesis at every level replaced by the hypothesis `h0` on the logical circuit
-(`sec_stabTerm_mem_lev`; `t ≥ 1` is already a hypothesis), and its record hypotheses discharged by
+(`stabTerm_mem_lev`, for the preimage of `Sp` under `CircuitMemory.pairSymp`; `t ≥ 1` is already
+a hypothesis), and its record hypotheses discharged by
 logical gadgets `H` with `H.SupportedIn R Rec` and the certificate `U.SupportedIn H RU` of the
 decoding gadget (`SupportedIn.mem_lev`). -/
 theorem ancillaQuality_lev_of_base {Q : Type} [Fintype Q] [DecidableEq Q]
@@ -452,12 +447,9 @@ theorem ancillaQuality_lev_of_base {Q : Type} [Fintype Q] [DecidableEq Q]
     (hX : X.circ.frag.WellFormed) (hXout : ∀ o, ∃ L, X.out o ∈ (X.circ.frag.op L).support)
     (H : G.IsLogical) (hS : H.SupportedIn R Rec) (hUS : U.SupportedIn H RU)
     (hmeas : ∀ o L, X.out o ∈ (X.circ.frag.op L).support → ¬ (X.circ.frag.op L).kind.IsMeas)
-    (n : ℕ)
-    {sec : Symp (Q ⊕ Q) F2 →+ (Q ⊕ Q → F2)}
-    (hsec : ∀ e e' o, Symp.x e o = Symp.x e' o → Symp.z e o = Symp.z e' o → sec e o = sec e' o)
-    {Sp : Submodule F2 (Q ⊕ Q → F2)}
+    (n : ℕ) {Sp : Submodule F2 ((Q ⊕ Q) ⊕ (Q ⊕ Q) → F2)}
     (h0 : ∀ v : Symp X.circ.Q F2, Symp.x v = 0 →
-      sec (Symp.comap X.out (X.circ.frag.outFrame v 0)) ∈ Sp)
+      pairSymp (Symp.comap X.out (X.circ.frag.outFrame v 0)) ∈ Sp)
     {Ω : Type*} [Fintype Ω] {μ : Ω → ℝ} (hμ0 : ∀ ω, 0 ≤ μ ω)
     {Φ : Ω → Finset (U.lev X n).circ.Loc}
     {F : Ω → (U.lev X n).circ.Loc → Symp (U.lev X n).circ.Q F2}
@@ -465,18 +457,20 @@ theorem ancillaQuality_lev_of_base {Q : Type} [Fintype Q] [DecidableEq Q]
     (hadm : ∀ ω, (U.lev X n).circ.frag.Adm (Φ ω) (F ω))
     (hs0 : ∀ ω, (U.lev X n).circ.frag.recLaw (s ω) = 0 → μ ω = 0) {p : ℝ} (hp : 0 ≤ p)
     (hΦ : SmallSetFlip.IsLocalStochasticSet μ Φ p) (ht : 1 ≤ t)
-    (hc : G.levelRatio t p ≤ 1 / 2) :
+    (hc : G.levelRatio t p ≤ 1 / 2) (hp1 : 2 * Fintype.card U.frag.Loc * p ≤ 1) :
     CircuitMemory.AncillaQuality μ Sp
-      (fun ω => sec ((U.lev X n).residual (U.frLev X trX trZ n) (F ω) (s ω)))
-      (fun ω => (U.unencodeGadget t X n).region (Φ ω)) (2 * Fintype.card U.frag.Loc * p)
+      (fun ω => pairSymp ((U.lev X n).residual (U.frLev X trX trZ n) (F ω) (s ω)))
+      (fun ω => pairRegion ((U.unencodeGadget t X n).region (Φ ω)))
+      (Real.sqrt (2 * Fintype.card U.frag.Loc * p))
       (Fintype.card X.circ.Loc * (p * G.levelRatio t p ^ (2 ^ n - 1))) :=
   have hlaw := fun (C : Circ Out) (hC : C.frag.WellFormed) s₀ =>
     (H.simRel hC).sum_decode_recLaw s₀
   have hR := fun (C : Circ Out) (hC : C.frag.WellFormed) s hs => hS.recordsIdeal H hC s hs
   have hRU := fun k (_ : k < n) => hUS.mem_lev U X hG hUW hX hXout hmeas k
-  U.ancillaQuality_lev t hFT hd hlog hT hU hG hUW hX hXout hlaw hR hmeas n hRU hsec
-    (U.sec_stabTerm_mem_lev t X hFT hd hlog hT hU hG hUW hX hXout hlaw hR hmeas n hRU hsec ht h0)
-    hμ0 hadm hs0 hp hΦ ht hc
+  U.ancillaQuality_lev t hFT hd hlog hT hU hG hUW hX hXout hlaw hR hmeas n hRU
+    (U.stabTerm_mem_lev t X hFT hd hlog hT hU hG hUW hX hXout hlaw hR hmeas n hRU
+      (S := Sp.comap (pairSymp (Q := Q)).toLinearMap) ht h0)
+    hμ0 hadm hs0 hp hΦ ht hc hp1
 
 open Classical in
 /-- **`AncillaQuality` and `IsPairStab` for the graph subspace of a Pauli-frame correction**
@@ -499,13 +493,11 @@ theorem ancillaQuality_lev_graphStab {Q : Type} [Fintype Q] [DecidableEq Q]
     (hX : X.circ.frag.WellFormed) (hXout : ∀ o, ∃ L, X.out o ∈ (X.circ.frag.op L).support)
     (HL : G.IsLogical) (hS : HL.SupportedIn R Rec) (hUS : U.SupportedIn HL RU)
     (hmeas : ∀ o L, X.out o ∈ (X.circ.frag.op L).support → ¬ (X.circ.frag.op L).kind.IsMeas)
-    (n : ℕ)
-    {sec : Symp (Q ⊕ Q) F2 →+ (Q ⊕ Q → F2)}
-    (hsec : ∀ e e' o, Symp.x e o = Symp.x e' o → Symp.z e o = Symp.z e' o → sec e o = sec e' o)
-    {C : Type*} [Fintype C] {H : Matrix C Q F2} {S : Submodule F2 (Q → F2)}
-    {L : (Q → F2) →ₗ[F2] (Q → F2)} (hL : ∀ x ∈ S, L x ∈ S)
+    (n : ℕ) {C : Type*} [Fintype C] {H : Matrix C (Q ⊕ Q) F2}
+    {S : Submodule F2 (Q ⊕ Q → F2)} {L : (Q ⊕ Q → F2) →ₗ[F2] (Q ⊕ Q → F2)}
+    (hL : ∀ x ∈ S, L x ∈ S)
     (h0 : ∀ v : Symp X.circ.Q F2, Symp.x v = 0 →
-      sec (Symp.comap X.out (X.circ.frag.outFrame v 0)) ∈ CircuitMemory.graphStab H S L)
+      pairSymp (Symp.comap X.out (X.circ.frag.outFrame v 0)) ∈ CircuitMemory.graphStab H S L)
     {Ω : Type*} [Fintype Ω] {μ : Ω → ℝ} (hμ0 : ∀ ω, 0 ≤ μ ω)
     {Φ : Ω → Finset (U.lev X n).circ.Loc}
     {F : Ω → (U.lev X n).circ.Loc → Symp (U.lev X n).circ.Q F2}
@@ -513,14 +505,15 @@ theorem ancillaQuality_lev_graphStab {Q : Type} [Fintype Q] [DecidableEq Q]
     (hadm : ∀ ω, (U.lev X n).circ.frag.Adm (Φ ω) (F ω))
     (hs0 : ∀ ω, (U.lev X n).circ.frag.recLaw (s ω) = 0 → μ ω = 0) {p : ℝ} (hp : 0 ≤ p)
     (hΦ : SmallSetFlip.IsLocalStochasticSet μ Φ p) (ht : 1 ≤ t)
-    (hc : G.levelRatio t p ≤ 1 / 2) :
+    (hc : G.levelRatio t p ≤ 1 / 2) (hp1 : 2 * Fintype.card U.frag.Loc * p ≤ 1) :
     CircuitMemory.AncillaQuality μ (CircuitMemory.graphStab H S L)
-        (fun ω => sec ((U.lev X n).residual (U.frLev X trX trZ n) (F ω) (s ω)))
-        (fun ω => (U.unencodeGadget t X n).region (Φ ω)) (2 * Fintype.card U.frag.Loc * p)
+        (fun ω => pairSymp ((U.lev X n).residual (U.frLev X trX trZ n) (F ω) (s ω)))
+        (fun ω => pairRegion ((U.unencodeGadget t X n).region (Φ ω)))
+        (Real.sqrt (2 * Fintype.card U.frag.Loc * p))
         (Fintype.card X.circ.Loc * (p * G.levelRatio t p ^ (2 ^ n - 1))) ∧
       CircuitMemory.IsPairStab H S (CircuitMemory.graphStab H S L) L :=
-  ⟨U.ancillaQuality_lev_of_base t hFT hd hlog hT hU hG hUW hX hXout HL hS hUS hmeas n hsec h0
-    hμ0 hadm hs0 hp hΦ ht hc, CircuitMemory.isPairStab_graphStab hL⟩
+  ⟨U.ancillaQuality_lev_of_base t hFT hd hlog hT hU hG hUW hX hXout HL hS hUS hmeas n h0
+    hμ0 hadm hs0 hp hΦ ht hc hp1, CircuitMemory.isPairStab_graphStab hL⟩
 
 end Gadgets.Unenc
 

@@ -19,7 +19,7 @@ full Pauli errors, through the direct-sum sector of `FTQCLean/FT/ConstantOverhea
 * the checks `CSSCode.sympCheck HX HZ` act by `HZ` on the `X` part and by `HX` on the `Z` part,
   and the stabilizers `CSSCode.sympStab C` are the pairs `(x, z)` with `x ∈ C_X` and `z ∈ C_Z`;
 * an error of two blocks, a symplectic vector on `Q ⊕ Q`, is read as a pair of symplectic vectors
-  on `Q` by `pairSymp`, and the ancilla of the gate with correction `Λ` must lie in
+  on `Q` by `CircuitMemory.pairSymp`, and the ancilla of the gate with correction `Λ` must lie in
   `graphStab (sympCheck HX HZ) (sympStab C) Λ`.
 
 For a CSS gate, `Λ = cssFrame Lx Lz` acts by `Lx` on the `X` part and `Lz` on the `Z` part. When
@@ -41,7 +41,6 @@ proved (`docs/paper-gaps/gottesman_unencoding.tex`).
 ## Main definitions
 
 * `CSSCode.sympCheck`, `CSSCode.sympStab`: the checks and stabilizers of full Pauli errors.
-* `FTQCLean.Tower.pairSymp`: a symplectic vector on two blocks as a pair of symplectic vectors.
 * `FTQCLean.Tower.cssFrame`, `FTQCLean.Tower.IsCSSFramePair`: the correction of a CSS gate.
 * `FTQCLean.Tower.logicalCnotX`: the action of a logical controlled-NOT on `X`-type operators.
 * `FTQCLean.Tower.sympTransvection`: the symplectic transvection along a vector.
@@ -82,34 +81,6 @@ theorem mem_sympStab {C : CSSCode Q} {v : Symp Q F2} :
 end CSSCode
 
 namespace FTQCLean.Tower
-
-/-! ### Two blocks of symplectic vectors -/
-
-section Pair
-
-variable {Q : Type*}
-
-/-- **A symplectic vector on two blocks as a pair of symplectic vectors**: the vector with `X`
-part `(x₁, x₂)` and `Z` part `(z₁, z₂)` is read as the pair `((x₁, z₁), (x₂, z₂))`, whose first
-and second blocks (`fstBlock`, `sndBlock`) are the Pauli errors of the two blocks. -/
-def pairSymp : Symp (Q ⊕ Q) F2 ≃ₗ[F2] ((Q ⊕ Q) ⊕ (Q ⊕ Q) → F2) :=
-  LinearEquiv.funCongrLeft F2 F2 (Equiv.sumSumSumComm Q Q Q Q)
-
-/-- The first block of `pairSymp w` is the Pauli error of `w` on the first block. -/
-@[simp]
-theorem fstBlock_pairSymp (w : Symp (Q ⊕ Q) F2) :
-    fstBlock (pairSymp w) = Symp.mk (fstBlock (Symp.x w)) (fstBlock (Symp.z w)) := by
-  funext i
-  rcases i with i | i <;> rfl
-
-/-- The second block of `pairSymp w` is the Pauli error of `w` on the second block. -/
-@[simp]
-theorem sndBlock_pairSymp (w : Symp (Q ⊕ Q) F2) :
-    sndBlock (pairSymp w) = Symp.mk (sndBlock (Symp.x w)) (sndBlock (Symp.z w)) := by
-  funext i
-  rcases i with i | i <;> rfl
-
-end Pair
 
 /-! ### The correction of a CSS gate -/
 
