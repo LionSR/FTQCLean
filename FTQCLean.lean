@@ -3,6 +3,10 @@ import FTQCLean.Binary.F2
 import FTQCLean.Cert.Checker
 import FTQCLean.Circuit.BornMarginal
 import FTQCLean.Circuit.DecodedTraceReadout
+import FTQCLean.Circuit.FixedQuantumOutput
+import FTQCLean.Circuit.ProjectiveRecord
+import FTQCLean.Circuit.QuantumRecordInstrument
+import FTQCLean.Circuit.RecordedKraus
 import FTQCLean.Circuit.Dem
 import FTQCLean.Circuit.KrausMarginals
 import FTQCLean.Circuit.Loss
@@ -123,6 +127,8 @@ import FTQCLean.FT.AharonovBenOr.FactorySelectionCoverage
 import FTQCLean.FT.AharonovBenOr.FactoryWireCoverage
 import FTQCLean.FT.AharonovBenOr.FactoryGateIndex
 import FTQCLean.FT.AharonovBenOr.FactoryOutputRecovery
+import FTQCLean.FT.AharonovBenOr.FactoryDecodedInstrument
+import FTQCLean.FT.AharonovBenOr.FactoryInstrumentBoundary
 import FTQCLean.FT.AharonovBenOr.FactoryNativeRecovery
 import FTQCLean.FT.AharonovBenOr.FactoryCompiledRecovery
 import FTQCLean.FT.AharonovBenOr.RecoveryPreparedAttachment
