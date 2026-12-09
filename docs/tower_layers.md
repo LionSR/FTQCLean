@@ -61,7 +61,10 @@ nonlinear parts are checked over fault sets (`Frag.isFTEC_of_faultSets`,
 `Gadgets.isPPP_PCP_of_faultSets`), of which the `_of_single` forms are the case `t = 1`.
 Syndrome-linear error correction (`FT/Tower/SynLinear.lean`, `Frag.IsSynLinear`) reduces ECRP
 and ECCP to input-free checks, and those to checks on Minkowski sums of the signatures of single
-faults and of input errors of weight one (`Frag.isFTEC_of_sigs`).
+faults and of input errors of weight one (`Frag.isFTEC_of_sigs`). `Frag.IsSynShift`
+(`FT/Tower/SigCheck.lean`) weakens it to rules whose fault syndrome `σ F` need not be a syndrome
+(flags), and reduces the signature checks to a Boolean enumeration of XOR sums of encoded single
+signatures (`IsSynShift.isFTEC_of_check`, `Frag.faultSets_of_check` for preparations).
 
 ### 2b. Transversal gadgets
 
@@ -136,6 +139,9 @@ generic bridge: a numbering `Num` of the qubits of a fragment, computable mirror
 functions above, and equalities between the mirrors and the abstract functions, proved once.
 A check is then a `decide` on a closed term. Long fragments are checked in chunks composed
 by the soundness theorems. `FT/Tower/Reflect/*.lean`; `Reflect/Num.lean` is the frame part.
+`Reflect.Num.mem_sigList` (`FT/Tower/SigCheck.lean`) lists the encoded single-fault signatures of
+a numbered fragment; `Steane/SigCheck.lean` uses it to re-derive the `t = 1` error correction of
+the Steane instance (`Steane.ec_isFTEC_sigCheck`).
 
 ## Layer 3: constructions for families of codes (to build, after layer 2)
 

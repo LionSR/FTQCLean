@@ -15,7 +15,8 @@ in units BE-1 to BE-12 of \texttt{docs/coverage/breuckmann\_eberhardt.md}. The l
 E4, E5, E7, E9, E10, E11, E13 and E18 are those of the ledger; line numbers refer to
 \texttt{main.tex} of the arXiv
 source of version~2. Each deviation is a local fix: the formalized statement is the corrected
-one, and the argument of the review (or of its primary source) proves it. The exception is
+one, and the argument of the review (or of its primary source) proves it. The section on BE-11
+records a scope restriction instead. The exception is
 E13, a printed claim that is false: it is recorded with a formal counterexample, and the
 formalized statement is the corrected one.
 
@@ -84,8 +85,12 @@ assume that the classical checks are independent ($H_2(Y) = 0$), and then $k' = 
 the K\"unneth formula gives $k' = kl + (r_X - \operatorname{rank} H_X)(r - \operatorname{rank} H)$.
 They state the theorem for the co-complex, which exchanges the roles of $X$ and $Z$.
 \paragraph{Lean.} \leanid{DistanceBalancing.code}, \leanid{DistanceBalancing.card_qubits},
-\leanid{DistanceBalancing.xDistGE_code}, \leanid{DistanceBalancing.le_xDistance_code}. The
-logical count and $d_Z' = d_Z$ are not yet formalized.
+\leanid{DistanceBalancing.xDistGE_code}, \leanid{DistanceBalancing.le_xDistance_code}; the
+logical count \leanid{DistanceBalancing.numLogical_code} (general Künneth form) and
+\leanid{DistanceBalancing.numLogical_code_of_rank} ($k' = kl$ for independent classical checks),
+through \leanid{DistanceBalancing.numLogical_code_eq_tensor}; and $d_Z' = d_Z$:
+\leanid{DistanceBalancing.zDistGE_code}, \leanid{DistanceBalancing.zDistance_code_le},
+\leanid{DistanceBalancing.zDistance_code} (independent classical checks and $l \ge 1$).
 
 \section*{E7: the collapse map of the lifted product (\S4.3, L551--552; App.~A.5, L1054--1060)}
 \paragraph{Printed.} The lifted product collapses each $\ell^2 \times \ell^2$ block of the
@@ -130,6 +135,25 @@ shifts.
 \paragraph{Lean.} \leanid{FiberBundle.betti_one_complex},
 \leanid{FiberBundle.numLogical_css_complex},
 \leanid{FiberBundle.betti_one_complex_ringRepCheck}.
+
+\section*{BE-11: the balanced K\"unneth formula (App.~A.6, L1081--1082)}
+\paragraph{Printed.} For a finite group $G$ of odd order,
+$H_n(C \otimes_G D) = \bigoplus_{p+q=n} H_p(C) \otimes_G H_q(D)$.
+\paragraph{Scope restriction.} The printed statement is not contradicted. Formalized is the
+reduction of its left side to invariant homology: for $|G|$ odd, pulling back chains along the
+orbit map is an injective chain map from $C/G$ onto the $G$-invariant chains of $C$, so
+$\dim H_n(C/G) = \dim (Z_n(C) \cap C_n^G) - \dim (B_n(C) \cap C_n^G)$; with
+$C \otimes_G D = (C \otimes D)/G$ this computes $H_n(C \otimes_G D)$ from $C \otimes D$.
+Odd order is used twice: stabilizers and orbits have odd size, so the pullback commutes with the
+boundaries and inverts the orbit sums on invariant chains. It is needed: $\mathbb{Z}/2$ acting
+freely on $\mathbb{F}_2[\mathbb{Z}/2] \xrightarrow{1+g} \mathbb{F}_2[\mathbb{Z}/2]$ gives a
+quotient with zero boundary and $b_0 = 1$, while every invariant $0$-chain is a boundary. The
+identification of the invariant homology with $\bigoplus H_p(C) \otimes_G H_q(D)$ is not
+formalized. Elimination: prove it from Maschke's theorem (Mathlib's
+\texttt{RepresentationTheory/Maschke}), which splits the invariants off as a direct summand.
+\paragraph{Lean.} \leanid{ComplexAction.betti_quotient},
+\leanid{ComplexAction.betti_balancedProduct}, \leanid{ComplexAction.map_pullback_cycles},
+\leanid{ComplexAction.map_pullback_boundaries}, \leanid{ComplexAction.range_pullback}.
 
 \section*{E13: the number of qubits of Yoder's codes (\S5.2, L659)}
 \paragraph{Printed.} For full-rank generator matrices $G_1$, $G_2$ of $[n_1, k, d_1]$ and
