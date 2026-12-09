@@ -159,17 +159,48 @@ different length. An appended onsite rotation fault is covered on
 the clean factory. A covered factory fault instead uses ideal
 appended rotation.
 
+\section{Original occurrences through the inverse rotation}
+
+The native occurrence lists are identical through the inverse
+Fourier, before allocating the final paired bank.
+\path{shared_occurrence} identifies the gate and the entire prefix
+at each original index. In particular the port list, initialized
+live sites, and quantum wait sites are the same at that index.
+
+The early active dispatch handles seed and nonseed resource
+initialization, seed Fourier and fill gates, the forward head,
+preliminary copy and workspace initialization, preliminary copies
+and arithmetic, the elementary coupling, and the inverse Fourier.
+Nonseed initialization uses positive source degree: evaluation of
+\(X\) gives a nonzero target linear form at every nonseed, so the
+first touching fill SUM exists. Native initialization equivalences
+act on a complete local ket. A corrupt preliminary bank can change
+the coefficient of the output while keeping one-site support.
+For the affected probe terms, the common radius-one paired edit
+proves passage of the corrected predicate without decoding to a
+unique word in the short complementary code.
+
+For waits before the final paired bank, the transport uses the
+original occurrence and wire. In particular a held second or third
+word can move to its actual touching copy gate, and a held spare
+moves to a touching elementary selection gate, in the
+\emph{recompiled} suffix. The already completed fourth record or
+preliminary bank can move past the suffix as a retained quantum
+operator. These cases preserve every fixed report amplitude. The
+transport uses the fact that an ideal paired compiler preserves
+the input column at the row with its own reported flag. That row
+identity justifies substituting the complementary suffix in an
+exact equality of earlier native circuits. Distinct earlier waits
+keep their original fault IDs, even when the resolved gates coincide.
+
 \section{Remaining scope}
 
-These results do not transport the full original preterminal wait
-classification or all intermediate verifier fault cases. In
-particular, the initializations, forward head, preliminary compiler,
-weighted coupling and inverse Fourier need their corresponding
-complementary-code contracts. The final arithmetic wait theorem
-covers its declared private-lane slots. It does not by itself account
-for every other live wire during that segment. Copy-bank allocation
-and the waits on other blocks during final copying or before selection
-also require the complementary-code transport. The terminal quantum
+The untransported clock is now the part between entry to the final
+paired bank and the end of elementary selection. This includes
+final copy and workspace allocation faults and waits, held-register
+waits during final copying and arithmetic, and waits during scratch
+allocation and selection. Existing final arithmetic lane and
+terminal contracts apply to their declared sites. The live quantum
 clock excludes already-read classical records and off-clock delays.
 The phase-half theorem retains its existing one-fault coverage.
 

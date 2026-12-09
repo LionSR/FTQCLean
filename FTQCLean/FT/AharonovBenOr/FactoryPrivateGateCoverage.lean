@@ -218,7 +218,8 @@ theorem active_ports_at_occurrence (α : W) (ha : Function.Injective α) (h₀ :
   obtain ⟨t, rfl⟩ := occurrence_exists p α ha h₀ e j h
   exact active_ports_live p α ha h₀ e t
 
-private def PreTick.heldCut {C : Set W} : PreTick p C → FactoryFrontierClock.HeldCut p C
+/-- The same chronological cut viewed by a held noncompiler wire. -/
+def PreTick.heldCut {C : Set W} : PreTick p C → FactoryFrontierClock.HeldCut p C
   | .copy j => .copying ⟨j.val, by
       simpa only [FactoryClockedIdle.copy_address, List.length_map] using j.isLt⟩
   | .compiler j => .compiling j
