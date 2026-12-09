@@ -132,15 +132,21 @@ through the actual private tail program, flag-controlled cells,
 and clocked wait and readout proof. The phase-half theorem retains
 its existing one-fault coverage.
 
-The verified degree-\(d\) factory after rotation also supplies a
-possible auxiliary for building a degree-\(2d\) precursor. It is
-uniform on all polynomial evaluations of degree at most \(2d\).
-The required precursor is the fiber where evaluation at zero is
-zero. Turning this resource into the precursor would require a
-verified extraction of that evaluation label and a verified
-recenter or selection operation. A faulty shared label could
-miscontrol all coordinates. No coverage follows merely from the
-ideal decomposition into fibers.
+A separate route could use two verified degree-\(d\) zero states
+directly. Let \(B\) be the evaluation code of degree at most \(d\),
+and let \(U,V\subset B\) be the zero fibers at \(0\) and at a new
+node \(\gamma\), respectively. The onsite scale
+\((\alpha_i-\gamma)/\alpha_i\) sends \(U\) to \(V\). Following
+a transversal SUM from \(U\) into \(V\), Fourier readout on
+the first block sums over cosets of \(U\cap V\). The compatible
+records belong to \((U\cap V)^\perp\), and the remaining character
+depends on evaluation at \(\gamma\). The dual record code has
+distance \(d\), since \(U\cap V\) has multiplier
+\(\alpha_i(\alpha_i-\gamma)\) and dimension \(d-1\).
+For \(d\ge3\), unique one-dit decoding could precede the phase
+feed-forward under trusted classical control. This alternative
+still needs a physical branch and single-fault proof, including
+its added waits. It does not verify the journal's five-block circuit.
 
 The statements use fixed unnormalized branches. Adaptive reattempts,
 acceptance probabilities, and faults at multiple locations are
