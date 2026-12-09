@@ -52,7 +52,7 @@ theorem ceilDiv_le_ceilDiv {a d w : ℕ} (ha : 0 < a) (h : d ≤ w) : d ⌈/⌉ 
   exact h.trans (by simpa using le_smul_ceilDiv (b := w) ha)
 
 theorem ceilDiv_one (d : ℕ) : d ⌈/⌉ 1 = d := by
-  simp [ceilDiv_eq_add_pred_div]
+  simp
 
 end Nat
 
@@ -64,10 +64,12 @@ section Residual
 
 variable {ι : Type*} [Fintype ι]
 
+omit [Fintype K] in
 /-- The weight of `y - a x` splits into the entries off the support of `x` and those on it. -/
 theorem hammingNorm_sub_smul (x y : ι → K) (a : K) :
     hammingNorm (y - a • x) =
       #{i | x i = 0 ∧ y i ≠ 0} + #{i | x i ≠ 0 ∧ y i ≠ a * x i} := by
+  classical
   rw [hammingNorm, ← card_union_of_disjoint (disjoint_filter.2 fun i _ h1 h2 => h2.1 h1.1)]
   congr 1
   ext i
@@ -91,7 +93,8 @@ theorem sum_card_ne_smul (x y : ι → K) :
         simp only [mem_filter, mem_univ, true_and, ne_eq, hxi, not_false_eq_true,
           eq_div_iff hxi]
         exact ⟨fun h h' => h h'.symm, fun h h' => h h'.symm⟩
-      rw [hset, filter_ne', card_erase_of_mem (mem_univ _), card_univ, if_pos hxi]
+      rw [hset, filter_ne', card_erase_of_mem (mem_univ _), card_univ]
+      simp [hxi]
   rw [hswap, sum_congr rfl fun i _ => hpt i, ← sum_filter, sum_const, smul_eq_mul, mul_comm,
     hammingNorm]
 
@@ -102,7 +105,6 @@ theorem le_mul_card_residual {C : LinearCode K ι} {x y : ι → K} {w : ℕ}
     (hmin : ∀ z ∈ C, z ≠ 0 → w ≤ hammingNorm z) (hx : x ∈ C) (hxw : hammingNorm x = w)
     (hy : y ∈ C) (hyx : ∀ a : K, y ≠ a • x) :
     w ≤ Fintype.card K * #{i | x i = 0 ∧ y i ≠ 0} := by
-  set q := Fintype.card K
   set r := #{i | x i = 0 ∧ y i ≠ 0}
   have h1 : ∀ a : K, w ≤ r + #{i | x i ≠ 0 ∧ y i ≠ a * x i} := fun a => by
     rw [← hammingNorm_sub_smul]
@@ -111,9 +113,9 @@ theorem le_mul_card_residual {C : LinearCode K ι} {x y : ι → K} {w : ℕ}
     sum_le_sum fun a _ => h1 a
   rw [sum_add_distrib, sum_card_ne_smul, hxw, sum_const, sum_const, card_univ,
     smul_eq_mul, smul_eq_mul] at h2
-  have hq : 1 ≤ q := Fintype.card_pos
-  have h3 : (q - 1) * w = q * w - w := by rw [Nat.sub_mul, one_mul]
-  have h4 : w ≤ q * w := Nat.le_mul_of_pos_left w hq
+  have hq : 1 ≤ Fintype.card K := Fintype.card_pos
+  have h3 : (Fintype.card K - 1) * w = Fintype.card K * w - w := by rw [Nat.sub_mul, one_mul]
+  have h4 : w ≤ Fintype.card K * w := Nat.le_mul_of_pos_left w hq
   omega
 
 omit [Fintype K] in

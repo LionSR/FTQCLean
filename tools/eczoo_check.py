@@ -20,7 +20,9 @@ Checks:
       `docstring` is `edited` or `pending`;
   (e) a record marked `docstring: edited` has the line
       `Error Correction Zoo: <https://errorcorrectionzoo.org/c/<code_id>>` in the docstring of its
-      code definition, and every such line in the sources belongs to an `edited` record.
+      code definition, and every such line in the docstring (`/--`) of a definition belongs to
+      an `edited` record (links in module docstrings and on theorems are not code links and
+      are not checked).
 
 With --write-md the readable table docs/eczoo.md is regenerated from the map (only the Zoo
 `code_id`, entry name and URL are used from the Zoo).
@@ -287,8 +289,12 @@ def lean_declarations(src: str):
 
 
 def docstring_links(src: str):
-    """`(file, code_id, declaration line)` for every Zoo link line in a docstring."""
+    """`(file, code_id, declaration)` for every Zoo link line in the docstring of a definition.
+
+    Links in module docstrings (`/-!`) and in docstrings of theorems are skipped."""
     pat = re.compile(r"Error Correction Zoo: <" + re.escape(URL) + r"([^>]+)>")
+    kind = re.compile(r"(?:def|abbrev|theorem|lemma|structure|class|inductive|instance|opaque|"
+                      r"irreducible_def)\s")
     out = []
     for dirpath, _, names in os.walk(src):
         for name in names:
@@ -301,12 +307,22 @@ def docstring_links(src: str):
                 m = pat.search(line)
                 if not m:
                     continue
+                opener = next((lines[j] for j in range(i, -1, -1)
+                               if "/--" in lines[j] or "/-!" in lines[j]), "")
+                if "/--" not in opener:
+                    continue
                 decl = None
                 for j in range(i, min(i + 40, len(lines))):
                     d = DECL.match(lines[j])
                     if d:
-                        decl = d.group(1)
+                        k = kind.search(lines[j])
+                        if k and k.group(0).strip() in ("theorem", "lemma"):
+                            decl = "theorem"
+                        else:
+                            decl = d.group(1)
                         break
+                if decl == "theorem":
+                    continue
                 out.append((rel, m.group(1), decl))
     return out
 
