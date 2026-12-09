@@ -240,8 +240,7 @@ theorem isInfoSet_rootSet : (LinearCode.ofCheck (𝓔.ancillaCheck A)).IsInfoSet
       · rfl
       · obtain ⟨t, ht⟩ : ∃ t, i ∈ 𝓔.E t := by
           by_contra hne
-          push_neg at hne
-          exact hS (𝓔.mem_punct.2 ⟨hi, hne⟩)
+          exact hS (𝓔.mem_punct.2 ⟨hi, fun t ht => hne ⟨t, ht⟩⟩)
         rw [𝓔.apply_eq_rootBit hc ht]
         exact hroot _ (𝓔.rootBit_mem_rootSet t)
     funext j
@@ -302,14 +301,14 @@ theorem ancillaX_eq_canonical (t : τ) (b : IB) :
     𝓔.ancillaX B hB t b = hgpCanonicalX (𝓔.isInfoSet_rootSet hA) hB (𝓔.rootIdx t, b) :=
   rfl
 
-omit [DecidableEq τ] in
+omit [Fintype rA] [Fintype rB] [DecidableEq rA] [DecidableEq rB] [DecidableEq τ] in
 /-- The ancilla `Z`-logical `Z̄'_{t,b}` is the canonical `Z`-logical of `hgp A' B` for the root
 information set. -/
 theorem ancillaZ_eq_canonical (t : τ) (b : IB) :
     𝓔.ancillaZ hA t b = hgpCanonicalZ (𝓔.isInfoSet_rootSet hA) hB (𝓔.rootIdx t, b) := by
   rw [ancillaZ, hgpCanonicalZ, 𝓔.infoVec_rootIdx hA t]
 
-omit [DecidableEq τ] in
+include hB in
 /-- **Completeness of the ancilla logical basis** (arXiv:2407.18490, proof of Theorem
 `horizontal_PPMs_FT`, with the full-rank hypothesis of §III.D.1 on the source's vertical code,
 here `B`): when `ker Bᵀ = 0` the `|τ| · |IB|` pairs `X̄'_{t,b}`, `Z̄'_{t,b}` are as many as the
@@ -320,9 +319,8 @@ theorem card_ancillaLogical_eq_numLogical
     (hBfull : Module.finrank F2 (LinearCode.ofCheck Bᵀ) = 0) :
     Fintype.card (τ × IB) = (CSSCode.hgp (𝓔.ancillaCheck A) B).toStabCode.numLogical := by
   rw [← card_canonical_eq_numLogical_hgp (𝓔.isInfoSet_rootSet hA) hB (Or.inr hBfull),
-    Fintype.card_prod, Fintype.card_prod, Fintype.card_coe, 𝓔.card_rootSet]
+    Fintype.card_prod, Fintype.card_prod, Fintype.card_coe, Fintype.card_coe, 𝓔.card_rootSet]
 
-omit [DecidableEq τ] in
 /-- The logical count of the ancilla code with no rank hypothesis:
 `k(hgp A' B) = |τ| · dim ker B + dim ker A'ᵀ · dim ker Bᵀ`. -/
 theorem numLogical_ancilla :
@@ -331,5 +329,117 @@ theorem numLogical_ancilla :
         Module.finrank F2 (LinearCode.ofCheck (𝓔.ancillaCheck A)ᵀ) *
           Module.finrank F2 (LinearCode.ofCheck Bᵀ) := by
   rw [CSSCode.numLogical_hgp, 𝓔.finrank_ofCheck_ancillaCheck hA]
+
+end HorizontalHyperedges
+
+/-! ### Readout of the horizontal gadget and grid Pauli product measurements -/
+
+namespace HorizontalHyperedges
+
+variable {IA : Finset nA} (𝓔 : HorizontalHyperedges IA τ) {A : Matrix rA nA F2}
+  (hA : (LinearCode.ofCheck A).IsInfoSet IA) (B : Matrix rB nB F2) {IB : Finset nB}
+  (hB : (LinearCode.ofCheck B).IsInfoSet IB)
+
+omit [DecidableEq τ] in
+/-- The data `Z̄_{a,b}` are unchanged by the homomorphic CNOT (arXiv:2407.18490, proof of Theorem
+`horizontal_PPMs_FT`). -/
+theorem homCNOT_canonicalZ (q : IA × IB) :
+    PauliAut.homCNOT 𝓔.ppmMap (ofZ (Sum.elim (hgpCanonicalZ hA hB q) 0)) =
+      ofZ (Sum.elim (hgpCanonicalZ hA hB q) 0) :=
+  CSSCode.homCNOT_ofZ_inl _ _
+
+/-- The row product `∏_{a ∈ E t} Z̄_{a,b}` measured by the horizontal gadget. -/
+noncomputable def rowProductZ (t : τ) (b : IB) : (nA × nB) ⊕ (rA × rB) → F2 :=
+  ∑ a : IA, if a.1 ∈ 𝓔.E t then hgpCanonicalZ hA hB (a, b) else 0
+
+omit [DecidableEq τ] in
+theorem ppmMap_mulVec_ancillaZ_eq (t : τ) (b : IB) :
+    𝓔.ppmMap *ᵥ 𝓔.ancillaZ hA t b = 𝓔.rowProductZ hA B hB t b :=
+  (𝓔.ppmMap_mulVec_ancillaZ hA t b).trans (𝓔.sum_canonicalZ hA B hB t b).symm
+
+omit [DecidableEq τ] in
+/-- **Steane readout of the horizontal gadget** (arXiv:2407.18490, Alg. *Horizontal PPMs*, step
+4, and eq. (logical_action_Z)): if the ancilla state is stabilized by `Z̄'_{t,b}` (it is prepared
+in `|0̄⟩`), measuring `Z̄'_{t,b}` on the ancilla after the homomorphic CNOT gives the classes of
+measuring `∏_{a ∈ E t} Z̄_{a,b}` on the data before it, followed by the CNOT. -/
+theorem hat_measure_ancillaZ
+    (S : StabCode (((nA × nB) ⊕ (rA × rB)) ⊕
+      (({j // j ∉ 𝓔.punct} × nB) ⊕ ((rA ⊕ 𝓔.RepIndex) × rB))))
+    (t : τ) (b : IB) (hz : ofZ (Sum.elim 0 (𝓔.ancillaZ hA t b)) ∈ S)
+    (h : ∃ M ∈ S, ¬ Commute M (ofZ (Sum.elim (𝓔.rowProductZ hA B hB t b) 0))) (o o' : F2) :
+    ((S.mapAut (PauliAut.homCNOT 𝓔.ppmMap)).measure (ofZ (Sum.elim 0 (𝓔.ancillaZ hA t b)))
+        (StabCode.isHermitian_ofZ _)
+        (StabCode.exists_not_commute_homCNOT_ofZ_inr S _
+          (𝓔.ppmMap_mulVec_ancillaZ_eq hA B hB t b) hz h) o).hat =
+      ((S.measure (ofZ (Sum.elim (𝓔.rowProductZ hA B hB t b) 0)) (StabCode.isHermitian_ofZ _)
+        h o').mapAut (PauliAut.homCNOT 𝓔.ppmMap)).hat :=
+  StabCode.hat_measure_mapAut_homCNOT_ofZ_inr S _ (𝓔.ppmMap_mulVec_ancillaZ_eq hA B hB t b) hz h
+    o o'
+
+variable {σ : Type*} (F : σ → Finset nB)
+
+/-- **Grid product** `∏_{(a,b) ∈ E t × F s} Z̄_{a,b}` (arXiv:2407.18490, Def. `def:GPPMs`, with
+the column hyperedges `E t` and the row hyperedges `F s`, intersected with the information set
+`IB`). -/
+noncomputable def gridZ (t : τ) (s : σ) : (nA × nB) ⊕ (rA × rB) → F2 :=
+  ∑ b : IB, if b.1 ∈ F s then 𝓔.rowProductZ hA B hB t b else 0
+
+/-- The ancilla operator `∑_{b ∈ F s} Z̄'_{t,b}`, measured in the last step of Alg.
+`alg:HGP_grid_PPMs`. -/
+noncomputable def gridAncillaZ (IB : Finset nB) (t : τ) (s : σ) :
+    ({j // j ∉ 𝓔.punct} × nB) ⊕ ((rA ⊕ 𝓔.RepIndex) × rB) → F2 :=
+  ∑ b : IB, if b.1 ∈ F s then 𝓔.ancillaZ hA t b else 0
+
+omit [DecidableEq τ] in
+/-- The homomorphic CNOT carries the ancilla operator `∑_{b ∈ F s} Z̄'_{t,b}` to the grid
+product. -/
+theorem ppmMap_mulVec_gridAncillaZ (t : τ) (s : σ) :
+    𝓔.ppmMap *ᵥ 𝓔.gridAncillaZ hA F IB t s = 𝓔.gridZ hA B hB F t s := by
+  rw [gridAncillaZ, gridZ, Matrix.mulVec_sum]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  split_ifs
+  · exact 𝓔.ppmMap_mulVec_ancillaZ_eq hA B hB t b
+  · exact Matrix.mulVec_zero _
+
+omit [DecidableEq rA] [DecidableEq rB] [Fintype τ] [DecidableEq τ] in
+/-- **The grid product is the logical product over the grid** `E t × F s`: it pairs with the
+canonical `X̄_{a,b}` by the indicator of the grid. -/
+theorem canonicalX_dotProduct_gridZ (t : τ) (s : σ) (q : IA × IB) :
+    hgpCanonicalX hA hB q ⬝ᵥ 𝓔.gridZ hA B hB F t s =
+      if q.1.1 ∈ 𝓔.E t ∧ q.2.1 ∈ F s then 1 else 0 := by
+  simp only [gridZ, rowProductZ, dotProduct_sum, apply_ite (dotProduct _), dotProduct_zero,
+    hgp_canonical_dotProduct]
+  obtain ⟨a, b⟩ := q
+  rw [Fintype.sum_eq_single b fun b' hb' => ?_, Fintype.sum_eq_single a fun a' ha' => ?_]
+  · by_cases ha : a.1 ∈ 𝓔.E t <;> by_cases hb : b.1 ∈ F s <;> simp [ha, hb]
+  · simp [Prod.ext_iff, Ne.symm ha']
+  · split_ifs
+    · exact Finset.sum_eq_zero fun a' _ => by simp [Prod.ext_iff, Ne.symm hb']
+    · rfl
+
+omit [DecidableEq τ] in
+/-- **Logical action of a grid Pauli product measurement** (arXiv:2407.18490, Def. `def:GPPMs`
+and Alg. `alg:HGP_grid_PPMs`, step 5): if the ancilla state is stabilized by
+`∑_{b ∈ F s} Z̄'_{t,b}`, measuring this operator on the ancilla after the homomorphic CNOT gives
+the classes of measuring the grid product `∏_{(a,b) ∈ E t × F s} Z̄_{a,b}` on the data before it,
+followed by the CNOT.
+
+**Scope restriction (mask step):** that the ancilla state is stabilized by
+`∑_{b ∈ F s} Z̄'_{t,b}` is a hypothesis; in the source it is prepared by step 4 (the mask code
+and the vertical `X`-PPMs), which is not formalized. See
+`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+theorem hat_measure_gridAncillaZ
+    (S : StabCode (((nA × nB) ⊕ (rA × rB)) ⊕
+      (({j // j ∉ 𝓔.punct} × nB) ⊕ ((rA ⊕ 𝓔.RepIndex) × rB))))
+    (t : τ) (s : σ) (hz : ofZ (Sum.elim 0 (𝓔.gridAncillaZ hA F IB t s)) ∈ S)
+    (h : ∃ M ∈ S, ¬ Commute M (ofZ (Sum.elim (𝓔.gridZ hA B hB F t s) 0))) (o o' : F2) :
+    ((S.mapAut (PauliAut.homCNOT 𝓔.ppmMap)).measure
+        (ofZ (Sum.elim 0 (𝓔.gridAncillaZ hA F IB t s))) (StabCode.isHermitian_ofZ _)
+        (StabCode.exists_not_commute_homCNOT_ofZ_inr S _
+          (𝓔.ppmMap_mulVec_gridAncillaZ hA B hB F t s) hz h) o).hat =
+      ((S.measure (ofZ (Sum.elim (𝓔.gridZ hA B hB F t s) 0)) (StabCode.isHermitian_ofZ _)
+        h o').mapAut (PauliAut.homCNOT 𝓔.ppmMap)).hat :=
+  StabCode.hat_measure_mapAut_homCNOT_ofZ_inr S _ (𝓔.ppmMap_mulVec_gridAncillaZ hA B hB F t s)
+    hz h o o'
 
 end HorizontalHyperedges

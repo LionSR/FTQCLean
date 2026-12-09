@@ -461,8 +461,7 @@ omit [Fintype P] [Fintype S] [Fintype O] [DecidableEq P] [DecidableEq S] [Decida
 theorem ite_mem_symmDiff {ι : Type*} [DecidableEq ι] (A B : Finset ι) (l : ι) :
     (if l ∈ A ∆ B then (1 : F2) else 0) =
       (if l ∈ A then 1 else 0) + if l ∈ B then 1 else 0 := by
-  by_cases ha : l ∈ A <;> by_cases hb : l ∈ B <;> simp [mem_symmDiff, ha, hb]
-  decide
+  by_cases ha : l ∈ A <;> by_cases hb : l ∈ B <;> simp [mem_symmDiff, ha, hb, F2.add_self]
 
 omit [Fintype P] [Fintype O] in
 theorem obs_symmDiff (A B : Finset (Lab P S O T)) : obs M (A ∆ B) = obs M A + obs M B := by
@@ -473,6 +472,7 @@ theorem obs_symmDiff (A B : Finset (Lab P S O T)) : obs M (A ∆ B) = obs M A + 
       (fun q => if Sum.inl (0, q) ∈ B then (1 : F2) else 0) from rfl, map_add]
   abel
 
+set_option linter.unusedFintypeInType false in
 theorem obs_union (A B : Finset (Lab P S O T)) (h : Disjoint A B) :
     obs M (A ∪ B) = obs M A + obs M B := by
   rw [← obs_symmDiff, h.symmDiff_eq_sup, sup_eq_union]
@@ -507,6 +507,7 @@ omit [DecidableEq P] [DecidableEq S] [DecidableEq O] in
 theorem cost_quiet : (quiet P S O T).cost = 0 := by
   simp [History.cost, History.slice, quiet]
 
+set_option linter.unusedFintypeInType false in
 /-- **Distance of the decoding graph.** If the model protects to distance `d`, a relatively
 closed set of links with odd observable has at least `min d (T + 1)` links (from `pair_bound`). -/
 theorem Graph.distance {d : ℕ} (hd : M.Protects d) (C : Finset (Lab P S O T))
@@ -545,13 +546,14 @@ presentation, and let the links of its spacetime graph sit at distinct locations
 link of the run's history being a faulty location. Under local stochastic noise of rate `p` with
 `10 √p < 1`, the event that `decode` announces the wrong parity is witnessed with weight
 `walkBound |links| 5 (min d (T + 1)) p`. -/
-theorem Graph.witnessed {Loc Ω : Type*} [DecidableEq Loc] {path : Ω → Finset Loc} {d : ℕ}
+theorem Graph.witnessed {Loc Ω : Type*} {path : Ω → Finset Loc} {d : ℕ}
     (hd : M.Protects d) (hdT : 1 ≤ min d (T + 1)) (emb : Lab P S O T ↪ Loc)
     (h : Ω → History P S O T) (s : Ω → S → F2) (hloc : ∀ ω, (links (h ω)).map emb ⊆ path ω)
     {p : ℝ} (hp : 0 ≤ p) (hr : 5 * (2 * Real.sqrt p) < 1) :
     SurfaceComputation.Witnessed path (fun _ => p) (univ.map emb)
       (fun ω => decode M (tape M (h ω) (s ω)) ≠ bit (s ω))
       (SurfaceComputation.walkBound (Fintype.card (Lab P S O T)) 5 (min d (T + 1)) p) := by
+  classical
   have hp1 : p ≤ 1 := by nlinarith [Real.sq_sqrt hp, Real.sqrt_nonneg p]
   refine SurfaceComputation.Witnessed.ofWalkSets G.ends G.ends_ne (D := 5) (by norm_num)
     (fun x => G.degree_le x) emb hp hp1 (by exact_mod_cast hr) hdT (fun ω => links (h ω)) hloc

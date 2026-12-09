@@ -403,6 +403,7 @@ import FTQCLean.FT.Counting.PlanarSpacetimePathThreshold
 import FTQCLean.FT.Counting.RectangleExpansion
 import FTQCLean.FT.Counting.RectangleOrdering
 import FTQCLean.FT.Counting.RelativeCyclePeierls
+import FTQCLean.FT.Counting.RoughMergeGadget
 import FTQCLean.FT.Counting.SeamReadoutGraph
 import FTQCLean.FT.Counting.SpacetimeGaugeModel
 import FTQCLean.FT.Counting.SurfaceComputationPaths
