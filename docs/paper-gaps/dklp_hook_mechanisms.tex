@@ -214,6 +214,65 @@ $p_{\rm hook}<\frac3{32}\cdot\frac9{1600}$, $q_{\rm hook}<\frac1{16}\cdot\frac9{
 \leanid{DKLPRegion.printed_storage}. The arithmetic of the source is correct; what is not
 formalized is the orientational-entropy step that produces its coefficients. Elimination: a walk
 count with transition weights (a hook charged to the pair of consecutive links it covers) in place
-of the per-link weights of \leanid{LabelledCycles.sum_le_of_cycle_witness_weighted}.
+of the per-link weights of \leanid{LabelledCycles.sum_le_of_cycle_witness_weighted}. This
+elimination is carried out in the next section.
+
+\section{Transfer-matrix count (2026-12-09)}
+\paragraph{Statement formalized.} The printed region is derived on DKLP's model of mechanisms,
+with a local fix in the count. The generic lemma
+\leanid{LabelledCycles.sum_le_of_cycle_witness_path} (\texttt{FT/Counting/TransitionWalkCount.lean})
+weights a walk of labels by a step weight $u_i$ and a transition weight $z_{ji}\le Z$ between
+consecutive labels. Given a certificate $g\ge1$ with
+$\sum_{i\ne j,\ i\ni x}u_iz_{ji}g_i(\bar x_i)\le\rho\,g_j(x)$ for every label $j$ at a
+vertex $x$ ($\bar x_i$ the other end of $i$, $\rho<1$), a witness of every bad event by a simple
+cycle of at least $L$ labels, and the bound $\prod_lu\prod_{\text{cyclic pairs}}z$ for the
+heaviness of each cyclic order $l$ of a cycle, it gives
+$P(\text{bad})\le Z\,\Gamma\,\rho^{L-1}/(1-\rho)$ with
+$\Gamma=\sum_x\sum_{i\ni x}u_ig_i(\bar x_i)$. Every simple cycle is such a closed walk in which
+two of its links meeting at a vertex are consecutive
+(\leanid{LabelledCycles.exists_walk_cycAdj_of_isSimpleCycle}); so the hook factors of a cycle,
+whose two links share a vertex, are charged to consecutive pairs
+(\leanid{HookPairs.prod_pairs_le_cycPairs}, with \leanid{HookPairs.sum_heavy_le_cost_pairs}).
+
+On the toric spacetime lattice (\texttt{FT/Counting/ToricHookTransfer.lean}) a link at a vertex
+has one of six \emph{slots}: its type (east--west, north--south, readout) and whether the vertex
+is its first end; at most one link occupies a slot. Every hook of the model sits at the first end
+of both of its links, so a transition between slots carries a hook only between first ends of
+different types: two horizontal transitions of weight $p_{\rm hook}/(4\theta^4)$ and four
+vertical ones of weight $q_{\rm hook}/(4\theta^4)$, DKLP's orientation choices $2$ and $4$.
+\leanid{Toric.Spacetime.prob_logicalFailure_le_dklpTransfer}: for the uniform decoder of weight
+$\theta=b^{-1}$, total rates $p_{\rm single}+p_{\rm hook}+q_{\rm hook}\le\theta^2$ and
+$q_{\rm single}+2q_{\rm hook}\le\theta^2$, $p_{\rm hook},q_{\rm hook}\le\kappa$, and a slot
+certificate $1\le G\le\Gamma_0$ of rate $\rho<1$,
+\[
+P_{\rm fail}\le\Bigl(1+\frac{\kappa}{4\theta^4}\Bigr)\,12\,TL^2\theta\Gamma_0\,
+\frac{\rho^{L-1}}{1-\rho}.
+\]
+With $\theta=1/16$, $G=(80,34)$ on the two ends of a spatial link and $(89,33)$ on a readout
+link, and $\rho=199/200$ (checked exactly, \leanid{Toric.Spacetime.certG_cert}),
+\leanid{Toric.Spacetime.prob_logicalFailure_le_dklpPrinted}: with DKLP's circuit rates,
+$3p_{\rm CNOT}+2p_s<3.5\times10^{-4}$ and $p_p+p_m\le1/500$ give
+$P_{\rm fail}\le 90000\,TL^2(199/200)^{L-1}$; and
+\leanid{Toric.Spacetime.prob_logicalFailure_le_dklpStorage}: $p_{\rm CNOT}=0$,
+$p_s<1.75\times10^{-4}$, which contains $(p_s)_c>1.7\times10^{-4}$.
+
+\paragraph{Where the printed count is not rigorous.} (i) Toric.tex line 1344: a hook meeting the
+chain in one link is counted as a single error of rate $p_{\rm single}$, which is a bound only if
+$p_{\rm single}$ includes the hook rates; here the per-link rate is the total rate of the
+mechanisms meeting the link. (ii) Lines 1359--1363: the binomial factor
+$\binom{H_2}{H_{\rm hook}}$ places the hooks among the north--south links, while the factor
+$5^{(\cdot)}$ counting orientations is chosen afterwards and already decides which links are
+north--south; the two counts are not independent, and the product does not bound the number of
+walks with hooks. (iii) The footnote's two-way placement of a vertical hook is a heuristic. The
+transfer matrix replaces (ii) and (iii), and the total rates replace (i).
+
+\paragraph{Local fix (hook count).} The source's arithmetic is kept: the printed region and
+storage constant are derived. The count is the slot transfer matrix with total link rates, not
+DKLP's binomial count; DKLP's proviso that $q_{\rm single}$ is not dominated by preparation and
+measurement errors (toric.tex line 1398) is the explicit hypothesis $p_p+p_m\le1/500$. The best
+constants of the method, computed numerically by optimizing $\theta$ and $G$ (not formalized),
+are $p_s<1.97\times10^{-4}$ for storage only and $p_{\rm CNOT}<1.216\times10^{-4}$ for CNOT
+errors only. The general region of eq.~(final\_pq\_bound) for arbitrary $p_{\rm single}$ and
+$q_{\rm single}$ is not derived as one theorem; the transfer theorem accepts any certificate.
 
 \end{document}

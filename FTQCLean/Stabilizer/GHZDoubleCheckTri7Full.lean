@@ -130,10 +130,31 @@ instance : DecidablePred MechFull.IsExceptional := fun μ => by
 
 /-- The finite enumeration: a fault flips no detector and flips the observable exactly when it
 is exceptional. -/
-theorem undetected_harmful_check : ∀ μ : MechFull,
+theorem undetected_harmful_check (μ : MechFull) :
     ((∀ d, dotNat c.numMeas (detMask d) μ.flipMask = false) ∧
       ∃ o, dotNat c.numMeas (obsMask o) μ.flipMask = true) ↔ μ.IsExceptional := by
-  decide +kernel
+  cases μ with
+  | one t q τ =>
+    have h : ∀ (t : Fin 73) (q : Fin 13) (τ : SinglePauliType),
+        ((∀ d, dotNat c.numMeas (detMask d) (MechFull.one t q τ).flipMask = false) ∧
+          ∃ o, dotNat c.numMeas (obsMask o) (MechFull.one t q τ).flipMask = true) ↔
+          (MechFull.one t q τ).IsExceptional := by
+      decide +kernel
+    exact h t q τ
+  | two k a b =>
+    have h : ∀ (k : Fin 24) (a b : Option SinglePauliType),
+        ((∀ d, dotNat c.numMeas (detMask d) (MechFull.two k a b).flipMask = false) ∧
+          ∃ o, dotNat c.numMeas (obsMask o) (MechFull.two k a b).flipMask = true) ↔
+          (MechFull.two k a b).IsExceptional := by
+      decide +kernel
+    exact h k a b
+  | ro m =>
+    have h : ∀ m : Fin 27,
+        ((∀ d, dotNat c.numMeas (detMask d) (MechFull.ro m).flipMask = false) ∧
+          ∃ o, dotNat c.numMeas (obsMask o) (MechFull.ro m).flipMask = true) ↔
+          (MechFull.ro m).IsExceptional := by
+      decide +kernel
+    exact h m
 
 /-- **The exact undetected logical faults of the double check** (Gidney–Shutty–Jones,
 arXiv:2409.17595, §3 and figure `cat-check-d3`, Clifford form, faults at every step): a single
@@ -151,8 +172,17 @@ theorem undetected_harmful_iff (μ : ΛFull.Mech) :
 `readoutStart`, or it is the flip of the final outcome. -/
 theorem readoutStart_lt_of_exceptional (μ : MechFull) (h : μ.IsExceptional) :
     readoutStart < μ.stepN ∨ μ = .ro 26 := by
-  revert μ
-  decide +kernel
+  cases μ with
+  | one t q τ =>
+    left
+    have key : ∀ (t : Fin 73) (q : Fin 13) (τ : SinglePauliType),
+        (MechFull.one t q τ).IsExceptional → 65 < t.val := by decide
+    exact key t q τ h
+  | two k a b => exact h.elim
+  | ro m =>
+    right
+    have hm : m.val = 26 := h
+    exact congrArg MechFull.ro (Fin.ext hm)
 
 /-- **Every single fault outside the final readout is detected or harmless**: the statement of
 `single_fault_detected_or_harmless` for the full fault model, for faults at or before step
