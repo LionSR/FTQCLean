@@ -4,49 +4,51 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.UnencodeSound
+import FTQCLean.FT.Tower.UnencodeBad
 
 /-!
-# Soundness of unencoding at level one
+# One step of unencoding in the frame semantics
 
-At level one, preparation and unencoding (`Gadgets.Unenc.prepUnenc C₀ oq 1`) is the encoded
-circuit `G.compile C₀` followed, on the block of every designated output qubit `oq o`, by one
-copy of the decoding gadget (Gottesman, `arXiv:1310.2984v3`, Section 6, lines 449–502;
+One step of unencoding (`Gadgets.Unenc.step Y`) is the encoded circuit `G.compile Y.circ`
+followed, on the block of every designated output qubit `Y.out o`, by one copy of the decoding
+gadget (Gottesman, `arXiv:1310.2984v3`, Section 6, lines 449–502;
 Aliferis–Gottesman–Preskill, `quant-ph/0504218`, §5, the decoding of a block to the physical
-level). This file proves that unencoding is sound at level one
-(`Gadgets.Unenc.isUnencodingSound_one`): outside the logical failure event, the residual at every
-output qubit outside the bad region is the final error of `C₀` from the `Z`-type input error of
-the frame covariance.
+level). This file reduces the step to the circuit `Y` one level down
+(`Gadgets.Unenc.exists_step_frame`): every admissible fault of `U.step Y` has an admissible fault
+`F₀` of `Y` on the truncated extended rectangles with more than `t` faults and a `Z`-type input
+error `v` such that
+
+* the decoded record of the encoded part is the decoded ideal record plus the flip of `v` and
+  `F₀` in `Y` (the frame covariance, `Gadgets.hframe_of_isFT`);
+* at every output qubit whose copy of the decoding gadget is fault free and whose qubit `Y.out o`
+  is touched only by good locations of `Y` that are not measurements, the output error of the step
+  corrected by the step tracking rule (`Gadgets.Unenc.frStep`) is the final error of `Y` from `v`
+  and `F₀` at `Y.out o`.
 
 The proof reads the frames and the flips of the copy of the decoding gadget of `o` off the whole
 circuit (`Frag.flipIn_segment`, `Frag.comap_outFrame_segment`): the copy sees on its block the
 physical error left by the encoded circuit and nothing on its ancillas; the frame-aware rule of
-the copy (`Gadgets.Unenc.frOne`) is the step of unencoding (`IsDecoding.unencode_step`) applied
-to the tracked frames of the encoded circuit, whose sum with the physical error is the effective
-frame (`Gadgets.decFrames_add`); the effective frame at the end decodes to the final error of
-`C₀` (`Gadgets.exists_decodes_effAfter_end`).
+the copy is the step of unencoding (`IsDecoding.unencode_step`) applied to the tracked frames of
+the encoded circuit, whose sum with the physical error is the effective frame
+(`Gadgets.decFrames_add`); the effective frame at the end decodes to the final error of `Y`
+(`Gadgets.exists_decodes_effAfter_end`).
 
 ## Main definitions
 
 * `FTQCLean.Tower.Gadgets.Unenc.copyEmb`, `locCopy`: the qubits and the locations of the copy of
-  the decoding gadget of a designated output qubit, at level one.
-* `FTQCLean.Tower.Gadgets.Unenc.frOne`: the tracking rule at level one.
+  the decoding gadget of a designated output qubit in `U.step Y`.
+* `FTQCLean.Tower.Gadgets.Unenc.frStep`: the tracking rule of the decoding gadgets of one step.
 
 ## Main statements
 
 * `FTQCLean.Tower.Frag.flipIn_segment`, `FTQCLean.Tower.Frag.comap_outFrame_segment`: the flips
   and the final error of a fragment that occurs as a contiguous segment of a larger one.
-* `FTQCLean.Tower.Gadgets.Unenc.isUnencodingSound_one`: soundness of unencoding at level one.
-* `FTQCLean.Tower.Gadgets.Unenc.ancillaQuality_one`: an ancilla pair prepared at level one and
-  unencoded satisfies the hypothesis `CircuitMemory.AncillaQuality` of the gate stages.
+* `FTQCLean.Tower.Gadgets.Unenc.exists_step_frame`: the reduction of one step of unencoding.
 
 **Scope restriction (unencoding semantics):** the decoding gadget enters through its certificate
-(`Gadgets.Unenc.IsDecoding`); the ideal records of preparation and unencoding are assumed to be
-code-space records for the encoded circuit (`Gadgets.RecordsIdeal`) and, for every copy of the
-decoding gadget, to lie in the additivity set of the certificate after the correction by the
-tracked frame; the designated output qubits are never measured in `C₀`; for the ancilla pair, the
-sector of the final error of `C₀` from a `Z`-type input error lies in the stabilizer space `S`
-(for a circuit without measurements it stabilizes the prepared state,
-`Frag.toMatrix_cliffordAut_conj_branch_of_flip`). Only level one is treated. Recorded in
+(`Gadgets.Unenc.IsDecoding`); the ideal records of the encoded part are assumed to be code-space
+records (`Gadgets.RecordsIdeal`) and, for every copy of the decoding gadget, to lie in the
+additivity set of the certificate after the correction by the tracked frame. Recorded in
 `docs/paper-gaps/gottesman_unencoding.tex`.
 -/
 
@@ -97,207 +99,170 @@ theorem comap_outFrame_segment (P : Frag Q) (P' : Frag A) (ι : A ↪ Q) (m : P'
 
 end Frag
 
-/-! ### Preparation and unencoding at level one -/
+/-! ### One step of unencoding -/
 
 namespace Gadgets.Unenc
 
-variable {G : Gadgets} (U : G.Unenc) {Out : Type} (C₀ : Circ Out) {O : Type} [Fintype O]
-  [DecidableEq O] (oq : O ↪ C₀.Q)
+variable {G : Gadgets} (U : G.Unenc) {Out O : Type} [Fintype O] [DecidableEq O]
+  (Y : OutCirc Out O)
 
-/-- The output qubit of the level-one unencoder is the output qubit of the decoding gadget. -/
-theorem unencoder_one_out : (U.unencoder 1).out = Sum.inl U.out := by
-  change Frag.glueFun (G.blockOf 0 U.circ U.out) (U.unencoder 0).inp
-    ((U.unencoder 0).inp fun i => i.elim0) = _
-  rw [Frag.glueFun_inp]
-  rfl
-
-/-- **The qubits of the copy of the decoding gadget** of the designated qubit `o` in preparation
-and unencoding at level one. -/
-noncomputable def copyEmb (o : O) : G.B ⊕ U.UAnc ↪ U.PQ C₀ 1 O :=
-  (⟨fun y => (o, Sum.inl y), fun _ _ h => Sum.inl_injective (Prod.mk.inj h).2⟩ :
-    G.B ⊕ U.UAnc ↪ O × (U.unencoder 1).Q).trans (Frag.glueMap (prepBlocks C₀ oq 1) (U.parInp 1))
+/-- **The qubits of the copy of the decoding gadget** of the designated qubit `o` in
+`U.step Y`. -/
+noncomputable def copyEmb (o : O) : G.B ⊕ U.UAnc ↪ (U.step Y).circ.Q :=
+  (⟨fun y => (o, y), Prod.mk_right_injective o⟩ : G.B ⊕ U.UAnc ↪ O × (G.B ⊕ U.UAnc)).trans
+    (Frag.glueMap (stepInp Y) U.copyInp)
 
 /-- **The locations of the copy of the decoding gadget** of the designated qubit `o` in
-preparation and unencoding at level one. -/
-def locCopy (o : O) : U.frag.Loc ↪ (U.prepUnenc C₀ oq 1).Loc :=
-  ⟨fun y => Sum.inr (o, Sum.inl y), fun _ _ h => Sum.inl_injective (Prod.mk.inj (Sum.inr.inj h)).2⟩
+`U.step Y`. -/
+def locCopy (o : O) : U.frag.Loc ↪ (U.step Y).circ.frag.Loc :=
+  ⟨fun y => Sum.inr (o, y), fun _ _ h => (Prod.mk.inj (Sum.inr.inj h)).2⟩
 
-omit [Fintype O] [DecidableEq O] in
 theorem copyEmb_inl (o : O) (b : G.B) :
-    U.copyEmb C₀ oq o (Sum.inl b) = Sum.inl (G.blockEmb C₀ (oq o) b) := by
-  change Frag.glueFun (prepBlocks C₀ oq 1) (U.parInp 1) (U.parInp 1 (o, fun _ => b)) = _
-  rw [Frag.glueFun_inp]
-  rfl
+    U.copyEmb Y o (Sum.inl b) = Sum.inl (G.blockEmb Y.circ (Y.out o) b) :=
+  Frag.glueFun_inp (stepInp Y) U.copyInp (o, b)
 
-omit [Fintype O] [DecidableEq O] in
 theorem copyEmb_inr (o : O) (a : U.UAnc) :
-    U.copyEmb C₀ oq o (Sum.inr a) = Sum.inr (o, Sum.inl (Sum.inr a)) := by
-  refine Frag.glueFun_of_notMem _ _ fun i h => ?_
-  have h2 := (Prod.mk.inj h).2
-  change (Sum.inl (Sum.inl (i.2 0)) : (G.B ⊕ U.UAnc) ⊕ Unit) = Sum.inl (Sum.inr a) at h2
-  simp at h2
+    U.copyEmb Y o (Sum.inr a) = Sum.inr (o, Sum.inr a) :=
+  Frag.glueFun_of_notMem _ _ fun _ h => Sum.inl_ne_inr (Prod.mk.inj h).2
 
-omit [Fintype O] [DecidableEq O] in
-theorem prepUnencOut_one (o : O) : U.prepUnencOut C₀ oq 1 o = U.copyEmb C₀ oq o U.out := by
-  rw [prepUnencOut, unencoder_one_out]
-  rfl
+theorem out_step_eq_copyEmb (o : O) : (U.step Y).out o = U.copyEmb Y o (Sum.inr U.out) := rfl
 
 theorem op_locCopy (o : O) (y : U.frag.Loc) :
-    (U.prepUnenc C₀ oq 1).op (U.locCopy C₀ oq o y) = (U.frag.op y).map (U.copyEmb C₀ oq o) :=
+    (U.step Y).circ.frag.op (U.locCopy Y o y) = (U.frag.op y).map (U.copyEmb Y o) :=
   rfl
 
-theorem op_inl (l : (G.compile^[1] C₀).frag.Loc) :
-    (U.prepUnenc C₀ oq 1).op (Sum.inl l) =
-      ((G.compile^[1] C₀).frag.op l).map Function.Embedding.inl :=
+theorem op_inl (l : (G.compile Y.circ).frag.Loc) :
+    (U.step Y).circ.frag.op (Sum.inl l) =
+      ((G.compile Y.circ).frag.op l).map Function.Embedding.inl :=
   rfl
-
-theorem order_unencoder_one : (U.unencoder 1).frag.order = U.frag.order.map Sum.inl :=
-  List.append_nil _
 
 omit [Fintype O] [DecidableEq O] in
 theorem map_product_eq_segment {α β γ : Type*} (f : α → γ) (g : O × β → γ) (A : List α)
-    {T X Y : List O} {o : O} (hT : T = X ++ o :: Y) (L : List β) {M : List γ}
+    {T X Z : List O} {o : O} (hT : T = X ++ o :: Z) (L : List β) {M : List γ}
     (hM : L.map (fun b => g (o, b)) = M) :
-    A.map f ++ (T ×ˢ L).map g = (A.map f ++ (X ×ˢ L).map g) ++ M ++ (Y ×ˢ L).map g := by
+    A.map f ++ (T ×ˢ L).map g = (A.map f ++ (X ×ˢ L).map g) ++ M ++ (Z ×ˢ L).map g := by
   subst hT hM
   simp [List.product_append, List.product_cons, List.map_append, List.append_assoc,
     Function.comp_def]
 
-/-- **The copy of the decoding gadget of `o` is a segment** of preparation and unencoding at
-level one: after the encoded circuit and the copies of the qubits before `o`, and before the
-copies of the qubits after `o`. -/
-theorem exists_order_prepUnenc_one (o : O) :
-    ∃ pfx sfx : List (U.prepUnenc C₀ oq 1).Loc,
-      (U.prepUnenc C₀ oq 1).order =
-        (((G.compile^[1] C₀).frag.order.map Sum.inl : List (U.prepUnenc C₀ oq 1).Loc) ++
-          pfx) ++ U.frag.order.map (U.locCopy C₀ oq o) ++ sfx ∧
+/-- **The copy of the decoding gadget of `o` is a segment** of `U.step Y`: after the encoded
+circuit and the copies of the qubits before `o`, and before the copies of the qubits after `o`. -/
+theorem exists_order_step (o : O) :
+    ∃ pfx sfx : List (U.step Y).circ.frag.Loc,
+      (U.step Y).circ.frag.order =
+        (((G.compile Y.circ).frag.order.map Sum.inl : List (U.step Y).circ.frag.Loc) ++
+          pfx) ++ U.frag.order.map (U.locCopy Y o) ++ sfx ∧
       ∀ a ∈ pfx ++ sfx, ∃ o', o' ≠ o ∧ ∃ z, a = Sum.inr (o', z) := by
-  obtain ⟨X, Y, hXY⟩ := List.append_of_mem (mem_toList.2 (mem_univ o))
+  obtain ⟨X, Z, hXZ⟩ := List.append_of_mem (mem_toList.2 (mem_univ o))
   have hnd := nodup_toList (univ : Finset O)
-  rw [hXY] at hnd
+  rw [hXZ] at hnd
   have hX : o ∉ X := fun h => (List.nodup_append.1 hnd).2.2 _ h _ List.mem_cons_self rfl
-  have hY : o ∉ Y := (List.nodup_cons.1 (List.nodup_append.1 hnd).2.1).1
-  refine ⟨(X ×ˢ (U.unencoder 1).frag.order).map Sum.inr,
-    (Y ×ˢ (U.unencoder 1).frag.order).map Sum.inr, ?_, ?_⟩
-  · refine map_product_eq_segment (γ := (U.prepUnenc C₀ oq 1).Loc) Sum.inl Sum.inr
-      (G.compile^[1] C₀).frag.order hXY (U.unencoder 1).frag.order ?_
-    rw [order_unencoder_one]
-    exact List.map_map ..
+  have hZ : o ∉ Z := (List.nodup_cons.1 (List.nodup_append.1 hnd).2.1).1
+  refine ⟨(X ×ˢ U.frag.order).map Sum.inr, (Z ×ˢ U.frag.order).map Sum.inr, ?_, ?_⟩
+  · exact map_product_eq_segment (γ := (U.step Y).circ.frag.Loc) Sum.inl Sum.inr
+      (G.compile Y.circ).frag.order hXZ U.frag.order rfl
   · intro a ha
     rcases List.mem_append.1 ha with h | h <;> obtain ⟨⟨o', z⟩, hm, rfl⟩ := List.mem_map.1 h <;>
       refine ⟨o', fun he => ?_, z, rfl⟩ <;> subst he
     · exact hX (List.mem_product.1 hm).1
-    · exact hY (List.mem_product.1 hm).1
+    · exact hZ (List.mem_product.1 hm).1
 
 /-- The copies of the decoding gadget of other qubits do not act on the qubits of the copy of
 `o`. -/
-theorem copyEmb_notMem_support {o o' : O} (h : o' ≠ o) (z : (U.unencoder 1).frag.Loc)
-    (b : G.B ⊕ U.UAnc) :
-    U.copyEmb C₀ oq o b ∉ ((U.prepUnenc C₀ oq 1).op (Sum.inr (o', z))).support := by
+theorem copyEmb_notMem_support {o o' : O} (h : o' ≠ o) (z : U.frag.Loc) (b : G.B ⊕ U.UAnc) :
+    U.copyEmb Y o b ∉ ((U.step Y).circ.frag.op (Sum.inr (o', z))).support := by
   intro hm
-  rw [show (U.prepUnenc C₀ oq 1).op (Sum.inr (o', z)) =
-      (((U.unencoder 1).frag.op z).map ⟨Prod.mk o', Prod.mk_right_injective o'⟩).map
-        (Frag.glueMap (prepBlocks C₀ oq 1) (U.parInp 1)) from rfl, Op.support_map,
-    Op.support_map] at hm
-  obtain ⟨x, hx, hxe⟩ := Finset.mem_map.1 hm
-  obtain ⟨y, -, rfl⟩ := Finset.mem_map.1 hx
-  have hxe' : Frag.glueMap (prepBlocks C₀ oq 1) (U.parInp 1) (o', y) =
-      Frag.glueMap (prepBlocks C₀ oq 1) (U.parInp 1) (o, Sum.inl b) := hxe
+  obtain ⟨i, -, hi⟩ := Finset.mem_map.1 hm
+  have hxe' : Frag.glueMap (stepInp Y) U.copyInp (o', (U.frag.op z).qubit i) =
+      Frag.glueMap (stepInp Y) U.copyInp (o, b) := hi
   exact h (Prod.mk.inj ((Frag.glueMap _ _).injective hxe')).1
 
 /-- The encoded circuit does not act on the ancillas of the copies of the decoding gadget. -/
-theorem copyEmb_inr_notMem_support (o : O) (a : U.UAnc) (l : (G.compile^[1] C₀).frag.Loc) :
-    U.copyEmb C₀ oq o (Sum.inr a) ∉ ((U.prepUnenc C₀ oq 1).op (Sum.inl l)).support := by
-  rw [copyEmb_inr, op_inl, Op.support_map]
+theorem copyEmb_inr_notMem_support (o : O) (a : U.UAnc) (l : (G.compile Y.circ).frag.Loc) :
+    U.copyEmb Y o (Sum.inr a) ∉ ((U.step Y).circ.frag.op (Sum.inl l)).support := by
   intro h
-  obtain ⟨x, -, hx⟩ := Finset.mem_map.1 h
-  exact Sum.inl_ne_inr hx
+  obtain ⟨i, -, hi⟩ := Finset.mem_map.1 h
+  exact Sum.inl_ne_inr (hi.trans (U.copyEmb_inr Y o a))
 
-variable {U C₀ oq}
+variable {U Y}
 
 /-- **The input of the copy of the decoding gadget of `o`**: the physical error that the encoded
-circuit leaves on the block of `oq o`, and nothing on the ancillas. -/
-theorem comap_copyEmb_prefix {F : (U.prepUnenc C₀ oq 1).Loc → Symp (U.PQ C₀ 1 O) F2}
-    (hF : ∀ a, Symp.support (F a) ⊆ ((U.prepUnenc C₀ oq 1).op a).support) (o : O)
-    {pfx : List (U.prepUnenc C₀ oq 1).Loc}
+circuit leaves on the block of `Y.out o`, and nothing on the ancillas. -/
+theorem comap_copyEmb_prefix {F : (U.step Y).circ.frag.Loc → Symp (U.step Y).circ.Q F2}
+    (hF : ∀ a, Symp.support (F a) ⊆ ((U.step Y).circ.frag.op a).support) (o : O)
+    {pfx : List (U.step Y).circ.frag.Loc}
     (hpfx : ∀ a ∈ pfx, ∃ o', o' ≠ o ∧ ∃ z, a = Sum.inr (o', z))
-    {F₁ : G.EncLoc C₀ → Symp (G.EncQ C₀) F2}
-    (hF₁ : ∀ x : G.EncLoc C₀, F₁ x = Symp.comap Function.Embedding.inl (F (Sum.inl x))) :
-    Symp.comap (U.copyEmb C₀ oq o)
-        ((((G.compile^[1] C₀).frag.order.map Sum.inl : List (U.prepUnenc C₀ oq 1).Loc) ++
-          pfx).foldl (errStep (U.prepUnenc C₀ oq 1).op F) 0) =
-      extendInl (G.encBlock C₀ (encAfter F₁ C₀.frag.order) (oq o)) := by
+    {F₁ : G.EncLoc Y.circ → Symp (G.EncQ Y.circ) F2}
+    (hF₁ : ∀ x : G.EncLoc Y.circ, F₁ x = Symp.comap Function.Embedding.inl (F (Sum.inl x))) :
+    Symp.comap (U.copyEmb Y o)
+        ((((G.compile Y.circ).frag.order.map Sum.inl : List (U.step Y).circ.frag.Loc) ++
+          pfx).foldl (errStep (U.step Y).circ.frag.op F) 0) =
+      extendInl (G.encBlock Y.circ (encAfter F₁ Y.circ.frag.order) (Y.out o)) := by
   rw [List.foldl_append, comap_foldl_errStep_of_disjoint _ _ _ (fun a ha b => ?_)
     (fun a _ => hF a)]
   swap
   · obtain ⟨o', ho', z, rfl⟩ := hpfx a ha
-    exact U.copyEmb_notMem_support C₀ oq ho' z b
-  set E := ((G.compile^[1] C₀).frag.order.map Sum.inl : List (U.prepUnenc C₀ oq 1).Loc).foldl
-    (errStep (U.prepUnenc C₀ oq 1).op F) 0
-  have hcomp : Symp.comap Function.Embedding.inl E = encAfter F₁ C₀.frag.order := by
-    refine (Frag.comap_foldl_embed (U.prepUnenc C₀ oq 1) (G.compile^[1] C₀).frag
-      Function.Embedding.inl Function.Embedding.inl (U.op_inl C₀ oq) F 0).trans ?_
+    exact U.copyEmb_notMem_support Y ho' z b
+  set E := ((G.compile Y.circ).frag.order.map Sum.inl : List (U.step Y).circ.frag.Loc).foldl
+    (errStep (U.step Y).circ.frag.op F) 0
+  have hcomp : Symp.comap Function.Embedding.inl E = encAfter F₁ Y.circ.frag.order := by
+    refine (Frag.comap_foldl_embed (U.step Y).circ.frag (G.compile Y.circ).frag
+      Function.Embedding.inl Function.Embedding.inl (U.op_inl Y) F 0).trans ?_
     rw [map_zero, Frag.outFrame_eq]
     obtain rfl : F₁ = _ := funext hF₁
     rfl
   have hanc : ∀ a : U.UAnc,
-      Symp.comap (fun _ : Unit => U.copyEmb C₀ oq o (Sum.inr a)) E = 0 := by
+      Symp.comap (fun _ : Unit => U.copyEmb Y o (Sum.inr a)) E = 0 := by
     intro a
     refine (comap_foldl_errStep_of_disjoint _ _ _ (fun x hx _ => ?_) (fun x _ => hF x) 0).trans
       (map_zero _)
     obtain ⟨l, -, rfl⟩ := List.mem_map.1 hx
-    exact U.copyEmb_inr_notMem_support C₀ oq o a l
+    exact U.copyEmb_inr_notMem_support Y o a l
   funext x
   rcases x with (b | a) | (b | a)
-  · change E (Sum.inl (U.copyEmb C₀ oq o (Sum.inl b))) = _
+  · change E (Sum.inl (U.copyEmb Y o (Sum.inl b))) = _
     rw [copyEmb_inl]
     exact congrFun hcomp (Sum.inl _)
   · exact congrFun (hanc a) (Sum.inl ())
-  · change E (Sum.inr (U.copyEmb C₀ oq o (Sum.inl b))) = _
+  · change E (Sum.inr (U.copyEmb Y o (Sum.inl b))) = _
     rw [copyEmb_inl]
     exact congrFun hcomp (Sum.inr _)
   · exact congrFun (hanc a) (Sum.inr ())
 
-variable (U C₀ oq)
+variable (U Y)
 
-/-- **The tracking rule at level one**: at the output qubit of the copy of the decoding gadget of
-`o`, the frame-aware rule of the gadget (`trackX`, `trackZ`) applied to the tracked frame of the
-block of `oq o` at the end of the encoded circuit (the frame of the decoder of the encoded
-circuit, `Gadgets.decState`) and to the record of the copy. -/
-noncomputable def frOne (trX trZ : (U.frag.Loc → F2) → F2) (r : (U.prepUnenc C₀ oq 1).Loc → F2) :
+/-- **The tracking rule of one step of unencoding**: at the output qubit of the copy of the
+decoding gadget of `o`, the frame-aware rule of the gadget (`trackX`, `trackZ`) applied to the
+tracked frame of the block of `Y.out o` at the end of the encoded circuit (the frame of the
+decoder of the encoded circuit, `Gadgets.decState`) and to the record of the copy. -/
+noncomputable def frStep (trX trZ : (U.frag.Loc → F2) → F2) (r : (U.step Y).circ.frag.Loc → F2) :
     Symp O F2 :=
   Symp.mk
-    (fun o => U.trackX trX ((decState (G := G) (fun l => r (Sum.inl l)) C₀.frag.order).1 (oq o))
-      fun y => r (U.locCopy C₀ oq o y))
-    (fun o => U.trackZ trZ ((decState (G := G) (fun l => r (Sum.inl l)) C₀.frag.order).1 (oq o))
-      fun y => r (U.locCopy C₀ oq o y))
+    (fun o => U.trackX trX
+      ((decState (G := G) (fun l => r (Sum.inl l)) Y.circ.frag.order).1 (Y.out o))
+      fun y => r (U.locCopy Y o y))
+    (fun o => U.trackZ trZ
+      ((decState (G := G) (fun l => r (Sum.inl l)) Y.circ.frag.order).1 (Y.out o))
+      fun y => r (U.locCopy Y o y))
 
-variable {U C₀ oq}
+variable {U Y}
 
-/-- The copy of the decoding gadget of an output qubit outside the bad region is fault-free: at
-level one its bad family consists of the single locations of the copy. -/
-theorem eq_zero_of_notMem_region_one {t : ℕ} {Φ : Finset (U.prepUnenc C₀ oq 1).Loc}
-    {F : (U.prepUnenc C₀ oq 1).Loc → Symp (U.PQ C₀ 1 O) F2}
-    (hF : (U.prepUnenc C₀ oq 1).Adm Φ F) {o : O}
-    (ho : o ∉ (U.unencodeGadget t C₀ oq 1).region Φ) (y : U.frag.Loc) :
-    F (U.locCopy C₀ oq o y) = 0 := by
-  refine hF.1 _ fun hy => ho (mem_filter.2 ⟨mem_univ _, fun hav => hav {U.locCopy C₀ oq o y} ?_
-    (singleton_subset_iff.2 hy)⟩)
-  exact mem_image.2 ⟨{Sum.inl y}, mem_union_left _ (mem_image.2 ⟨{y},
-    mem_biUnion.2 ⟨y, mem_univ _, mem_singleton_self _⟩, rfl⟩), rfl⟩
+/-- **The reduction of one step of unencoding** (Gottesman `1310.2984v3`, Section 6, lines
+449–502; Aliferis–Gottesman–Preskill, `quant-ph/0504218`, §5 and §9). Let the gadgets be fault
+tolerant for `t` errors for a code of distance at least `2 t + 1`, with logical action
+`IsFrameLogical` and frame-aware rules (`IsTracked`), let the decoding gadget have the certificate
+`IsDecoding`, and let `Y` be well formed. Every admissible fault `F` of `U.step Y` on `Φ` has an
+admissible fault `F₀` of `Y` on the effective fault path `U.down t Y Φ` and a `Z`-type input
+error `v` such that, at every ideal record `s` whose encoded part is a code-space record:
 
-/-- **Soundness of unencoding at level one** (Gottesman `1310.2984v3`, Section 6, lines 449–502;
-FGL `1808.03821`, Lemma 5; Aliferis–Gottesman–Preskill, `quant-ph/0504218`, §5 and §9). Let the
-gadgets be fault tolerant for `t` errors for a code of distance at least `2 t + 1`, with logical
-action `IsFrameLogical` and frame-aware rules (`IsTracked`), let the decoding gadget have the
-certificate `IsDecoding`, and let `C₀` be well formed with designated output qubits that no
-measurement acts on. If the ideal records of preparation and unencoding are code-space records
-for the encoded circuit (`hR`) and, after the correction by the tracked frame, records of the
-additivity set of the certificate for every copy of the decoding gadget (`hRU`), then unencoding
-at level one is sound for the tracking rule `frOne`: outside the logical failure event, the
-residual at every output qubit outside the bad region is the final error of `C₀` from the
-`Z`-type input error of the frame covariance (`Gadgets.vIn`). -/
-theorem isUnencodingSound_one {V : Submodule F2 (Symp G.B F2)} {t : ℕ}
+* the decoded noisy record of the encoded part is the decoded ideal record plus the flip of `v`
+  and `F₀` in `Y`;
+* at every output qubit `o` whose copy of the decoding gadget is fault free, whose qubit `Y.out o`
+  is touched only by good locations of `Y` that are not measurements, and whose copy has a record
+  in the additivity set of the certificate after the correction by the tracked frame, the output
+  error of the step corrected by `frStep` is the final error of `Y` from `v` and `F₀` at
+  `Y.out o`. -/
+theorem exists_step_frame {V : Submodule F2 (Symp G.B F2)} {t : ℕ}
     {w : (k : Kind) → Symp (Fin k.arity × G.B) F2 → Symp (Fin k.arity × G.B) F2}
     {T : (k : Kind) → Submodule F2 (Symp (Fin k.arity × G.B) F2)}
     {ideal : (k : Kind) → ((G.gate k).Loc → F2) → Symp (Fin k.arity × G.B) F2 → F2}
@@ -306,156 +271,121 @@ theorem isUnencodingSound_one {V : Submodule F2 (Symp G.B F2)} {t : ℕ}
     {RU : Set (U.frag.Loc → F2)}
     (hFT : G.IsFT t V w T ideal) (hd : DistGE V (2 * t + 1))
     (hlog : G.IsFrameLogical V w T ideal lx lz) (hT : G.IsTracked R Rec)
-    (hU : U.IsDecoding V t lx lz trX trZ RU) (hC : C₀.frag.WellFormed)
-    (hmeas : ∀ o L, oq o ∈ (C₀.frag.op L).support → ¬ (C₀.frag.op L).kind.IsMeas)
-    (hR : ∀ s, (U.prepUnenc C₀ oq 1).recLaw s ≠ 0 →
-      G.RecordsIdeal R Rec C₀ fun l => s (Sum.inl l))
-    (hRU : ∀ s, (U.prepUnenc C₀ oq 1).recLaw s ≠ 0 → ∀ o,
-      (fun y => s (U.locCopy C₀ oq o y)) + U.frag.flipIn (extendInl
-        ((decState (G := G) (fun l => s (Sum.inl l)) C₀.frag.order).1 (oq o))) 0 ∈ RU) :
-    U.IsUnencodingSound t C₀ oq 1 (U.frOne C₀ oq trX trZ) := by
-  intro Φ F hF hfail
-  obtain ⟨F₁, hF₁⟩ : ∃ F₁ : G.EncLoc C₀ → Symp (G.EncQ C₀) F2, ∀ x : G.EncLoc C₀,
-      F₁ x = Symp.comap Function.Embedding.inl (F (Sum.inl x)) := ⟨_, fun _ => rfl⟩
-  have hBad : ∀ L, L ∉ _root_.FT.truncBad (G.exRec C₀) t C₀.frag.order
-      (U.prepFaults C₀ oq 1 Φ) := fun L hL => hfail ⟨L, hL⟩
-  have hF₁s : ∀ x, Symp.support (F₁ x) ⊆ (G.encOp C₀ x).support := fun x => by
-    rw [hF₁]
-    exact support_comap_subset _ _ (hF.2 (Sum.inl x))
-  have hΦ₁ : ∀ x : G.EncLoc C₀, x ∉ U.prepFaults C₀ oq 1 Φ → F₁ x = 0 := fun x hx => by
-    rw [hF₁, hF.1 (Sum.inl x) fun h => hx (mem_preimage.2 h), map_zero]
-    rfl
-  have hzero : faults₀ V t lx lz F₁
-      (_root_.FT.truncBad (G.exRec C₀) t C₀.frag.order (U.prepFaults C₀ oq 1 Φ))
-      (vIn V lx lz T F₁
-        (_root_.FT.truncBad (G.exRec C₀) t C₀.frag.order (U.prepFaults C₀ oq 1 Φ))) = 0 := by
+    (hU : U.IsDecoding V t lx lz trX trZ RU) (hY : Y.circ.frag.WellFormed)
+    {Φ : Finset (U.step Y).circ.frag.Loc} {F : (U.step Y).circ.frag.Loc → Symp (U.step Y).circ.Q F2}
+    (hF : (U.step Y).circ.frag.Adm Φ F) :
+    ∃ F₀ v, Y.circ.frag.Adm (U.down t Y Φ) F₀ ∧ Symp.x v = 0 ∧
+      ∀ s : (U.step Y).circ.frag.Loc → F2, G.RecordsIdeal R Rec Y.circ (fun l => s (Sum.inl l)) →
+        G.decode Y.circ (fun l => (s + (U.step Y).circ.frag.flip F) (Sum.inl l)) =
+          G.decode Y.circ (fun l => s (Sum.inl l)) + Y.circ.frag.flipIn v F₀ ∧
+        ∀ o, o ∉ U.copies Y Φ →
+          (∀ L, Y.out o ∈ (Y.circ.frag.op L).support →
+            ¬ (Y.circ.frag.op L).kind.IsMeas ∧ L ∉ U.down t Y Φ) →
+          (fun y => s (U.locCopy Y o y)) + U.frag.flipIn (extendInl
+            ((decState (G := G) (fun l => s (Sum.inl l)) Y.circ.frag.order).1 (Y.out o))) 0 ∈ RU →
+          Symp.x (Symp.comap (U.step Y).out ((U.step Y).circ.frag.outFrame 0 F) +
+              U.frStep Y trX trZ (s + (U.step Y).circ.frag.flip F) + U.frStep Y trX trZ s) o =
+            Symp.x (Symp.comap Y.out (Y.circ.frag.outFrame v F₀)) o ∧
+          Symp.z (Symp.comap (U.step Y).out ((U.step Y).circ.frag.outFrame 0 F) +
+              U.frStep Y trX trZ (s + (U.step Y).circ.frag.flip F) + U.frStep Y trX trZ s) o =
+            Symp.z (Symp.comap Y.out (Y.circ.frag.outFrame v F₀)) o := by
+  set F₁ : G.EncLoc Y.circ → Symp (G.EncQ Y.circ) F2 := fun x => Symp.comap
+    (Function.Embedding.inl : (G.compile Y.circ).Q ↪ (G.compile Y.circ).Q ⊕ O × (G.B ⊕ U.UAnc))
+    (F (Sum.inl x)) with hF₁def
+  have hF₁ : ∀ x, F₁ x = Symp.comap Function.Embedding.inl (F (Sum.inl x)) := fun _ => rfl
+  set Bad := U.down t Y Φ with hBad
+  have hF₁s : ∀ x, Symp.support (F₁ x) ⊆ (G.encOp Y.circ x).support := fun x =>
+    support_comap_subset _ _ (hF.2 (Sum.inl x))
+  have hΦ₁ : ∀ x : G.EncLoc Y.circ, x ∉ ((Φ : Finset ((G.compile Y.circ).Loc ⊕ O × U.frag.Loc)
+      ).preimage Sum.inl Sum.inl_injective.injOn) → F₁ x = 0 := fun x hx => by
+    rw [hF₁, hF.1 (Sum.inl x) fun h => hx (mem_preimage.2 h)]
+    exact map_zero (Symp.comap (Function.Embedding.inl :
+      (G.compile Y.circ).Q ↪ (G.compile Y.circ).Q ⊕ O × (G.B ⊕ U.UAnc)))
+  have hYq := (Frag.wellFormed_iff _).1 hY
+  refine ⟨faults₀ V t lx lz F₁ Bad (vIn V lx lz T F₁ Bad), vIn V lx lz T F₁ Bad,
+    ⟨fun L hL => ?_, fun L => support_corr V t lx lz F₁ _ L _⟩, x_vIn V lx lz T F₁ _,
+    fun s hs => ?_⟩
+  · change (Y.circ.frag.op L).push (corrU V t lx lz F₁ _ L _) = 0
+    exact (congrArg _ (corrU_eq_zero hFT hd hlog hF₁s hΦ₁ hYq hL)).trans (Op.push_zero _)
+  have hflipC : ∀ l : G.EncLoc Y.circ, (U.step Y).circ.frag.flip F (Sum.inl l) = encFlip F₁ l := by
+    intro l
+    rw [← Frag.flipIn_zero]
+    refine (Frag.flipIn_segment (U.step Y).circ.frag (G.compile Y.circ).frag
+      Function.Embedding.inl Function.Embedding.inl (U.op_inl Y) (pfx := [])
+      (sfx := (((univ : Finset O).toList ×ˢ U.frag.order).map Sum.inr :
+        List (U.step Y).circ.frag.Loc)) ?_ 0 F l).trans ?_
+    · rw [List.nil_append]
+      rfl
+    · rw [List.foldl_nil, map_zero, Frag.flipIn_zero]
+      rfl
+  have e2 : (fun l : G.EncLoc Y.circ => (s + (U.step Y).circ.frag.flip F) (Sum.inl l)) =
+      ((fun l : G.EncLoc Y.circ => s (Sum.inl l)) + encFlip F₁ : G.EncLoc Y.circ → F2) :=
+    funext fun l => congrArg (s (Sum.inl l) + ·) (hflipC l)
+  refine ⟨?_, fun o ho hgood hRU => ?_⟩
+  · rw [e2]
     funext L
-    change (C₀.frag.op L).push (corrU V t lx lz _ _ L _) = 0
-    rw [corrU_eq_zero hFT hd hlog hF₁s hΦ₁ ((Frag.wellFormed_iff _).1 hC) (hBad L),
-      Op.push_zero]
-  refine ⟨_, x_vIn V lx lz T F₁
-    (_root_.FT.truncBad (G.exRec C₀) t C₀.frag.order (U.prepFaults C₀ oq 1 Φ)),
-    fun s hs o ho => ?_⟩
-  have hcopy := eq_zero_of_notMem_region_one hF ho
-  obtain ⟨pfx, sfx, hord, hother⟩ := U.exists_order_prepUnenc_one C₀ oq o
+    change G.decode Y.circ (_ + encFlip F₁) L = G.decode Y.circ _ L + Y.circ.frag.flipIn _ _ L
+    rw [decode_add_flip hT hF₁s hs L, Frag.flipIn_eq, errBefore_faults₀, faults₀, bit_add_corr]
+    rfl
+  have hcopy : ∀ y, F (U.locCopy Y o y) = 0 := fun y => hF.1 _ fun hy =>
+    ho (by simp only [copies, mem_filter, mem_univ, true_and]; exact ⟨y, hy⟩)
+  obtain ⟨pfx, sfx, hord, hother⟩ := U.exists_order_step Y o
   have hpfx := comap_copyEmb_prefix hF.2 o (fun a ha => hother a (List.mem_append_left _ ha)) hF₁
-  have hsfx : ∀ a ∈ sfx, ∀ b, U.copyEmb C₀ oq o b ∉ ((U.prepUnenc C₀ oq 1).op a).support := by
+  have hsfx : ∀ a ∈ sfx, ∀ b, U.copyEmb Y o b ∉ ((U.step Y).circ.frag.op a).support := by
     intro a ha b
     obtain ⟨o', ho', z, rfl⟩ := hother a (List.mem_append_right _ ha)
-    exact U.copyEmb_notMem_support C₀ oq ho' z b
-  have hfz : (fun y => Symp.comap (U.copyEmb C₀ oq o) (F (U.locCopy C₀ oq o y))) = 0 := by
+    exact U.copyEmb_notMem_support Y ho' z b
+  have hfz : (fun y => Symp.comap (U.copyEmb Y o) (F (U.locCopy Y o y))) = 0 := by
     funext y
     rw [hcopy, map_zero]
     rfl
   -- the copy of the decoding gadget of `o`
-  have hout := Frag.comap_outFrame_segment _ U.frag _ _ (U.op_locCopy C₀ oq o) hord 0 F hsfx
+  have hout := Frag.comap_outFrame_segment _ U.frag _ _ (U.op_locCopy Y o) hord 0 F hsfx
     fun a _ => hF.2 a
   rw [hpfx, hfz] at hout
-  have hflip : ∀ y, (U.prepUnenc C₀ oq 1).flip F (U.locCopy C₀ oq o y) =
-      U.frag.flipIn (extendInl (G.encBlock C₀ (encAfter F₁ C₀.frag.order) (oq o))) 0 y := by
+  have hflip : ∀ y, (U.step Y).circ.frag.flip F (U.locCopy Y o y) =
+      U.frag.flipIn (extendInl (G.encBlock Y.circ (encAfter F₁ Y.circ.frag.order) (Y.out o))) 0
+        y := by
     intro y
-    rw [← Frag.flipIn_zero, Frag.flipIn_segment _ U.frag _ _ (U.op_locCopy C₀ oq o) hord, hpfx,
-      hfz]
-  have hflipC : ∀ l : G.EncLoc C₀, (U.prepUnenc C₀ oq 1).flip F (Sum.inl l) = encFlip F₁ l := by
-    intro l
-    rw [← Frag.flipIn_zero]
-    refine (Frag.flipIn_segment (U.prepUnenc C₀ oq 1) (G.compile^[1] C₀).frag
-      Function.Embedding.inl Function.Embedding.inl (U.op_inl C₀ oq) (pfx := [])
-      (sfx := (((univ : Finset O).toList ×ˢ (U.unencoder 1).frag.order).map Sum.inr :
-        List (U.prepUnenc C₀ oq 1).Loc)) ?_ 0 F l).trans ?_
-    · rw [List.nil_append]
-      rfl
-    · rw [List.foldl_nil, map_zero, Frag.flipIn_zero]
-      obtain rfl : F₁ = _ := funext hF₁
-      rfl
-  have e1 : (fun y => (s + (U.prepUnenc C₀ oq 1).flip F) (U.locCopy C₀ oq o y)) =
-      (fun y => s (U.locCopy C₀ oq o y)) +
-        U.frag.flipIn (extendInl (G.encBlock C₀ (encAfter F₁ C₀.frag.order) (oq o))) 0 :=
+    rw [← Frag.flipIn_zero, Frag.flipIn_segment _ U.frag _ _ (U.op_locCopy Y o) hord, hpfx, hfz]
+  have e1 : (fun y => (s + (U.step Y).circ.frag.flip F) (U.locCopy Y o y)) =
+      (fun y => s (U.locCopy Y o y)) +
+        U.frag.flipIn (extendInl (G.encBlock Y.circ (encAfter F₁ Y.circ.frag.order) (Y.out o))) 0 :=
     funext fun y => by rw [Pi.add_apply, hflip]; rfl
-  have e2 : (fun l : G.EncLoc C₀ => (s + (U.prepUnenc C₀ oq 1).flip F) (Sum.inl l)) =
-      ((fun l : G.EncLoc C₀ => s (Sum.inl l)) + encFlip F₁ : G.EncLoc C₀ → F2) :=
-    funext fun l => congrArg (s (Sum.inl l) + ·) (hflipC l)
-  -- the block of `oq o` at the end of the encoded circuit
-  obtain ⟨l, hl, hdec, hx, hz⟩ := exists_decodes_effAfter_end hFT hd hlog hF₁s hΦ₁ hC (q := oq o)
-    fun L hL => ⟨hmeas o L hL, hBad L⟩
-  rw [hzero] at hx hz
-  have hsum := congrFun (decFrames_add hT hF₁s (hR s hs) C₀.frag.order.length) (oq o)
+  -- the block of `Y.out o` at the end of the encoded circuit
+  obtain ⟨l, hl, hdec, hx, hz⟩ := exists_decodes_effAfter_end hFT hd hlog hF₁s hΦ₁ hY
+    (q := Y.out o) hgood
+  have hsum := congrFun (decFrames_add hT hF₁s hs Y.circ.frag.order.length) (Y.out o)
   rw [List.take_length] at hsum
   simp only [Pi.add_apply] at hsum
   rw [← hsum] at hdec
-  have hstep := hU.unencode_step hl hdec (hRU s hs o)
-  have hX : Symp.x (U.residual C₀ oq 1 (U.frOne C₀ oq trX trZ) F s) o =
-      Symp.x ((U.prepUnenc C₀ oq 1).outFrame 0 F) (U.prepUnencOut C₀ oq 1 o) +
-        U.trackX trX ((decState (G := G) (fun l => (s + (U.prepUnenc C₀ oq 1).flip F)
-          (Sum.inl l)) C₀.frag.order).1 (oq o))
-          (fun y => (s + (U.prepUnenc C₀ oq 1).flip F) (U.locCopy C₀ oq o y)) +
-        U.trackX trX ((decState (G := G) (fun l => s (Sum.inl l)) C₀.frag.order).1 (oq o))
-          (fun y => s (U.locCopy C₀ oq o y)) := rfl
-  have hZ : Symp.z (U.residual C₀ oq 1 (U.frOne C₀ oq trX trZ) F s) o =
-      Symp.z ((U.prepUnenc C₀ oq 1).outFrame 0 F) (U.prepUnencOut C₀ oq 1 o) +
-        U.trackZ trZ ((decState (G := G) (fun l => (s + (U.prepUnenc C₀ oq 1).flip F)
-          (Sum.inl l)) C₀.frag.order).1 (oq o))
-          (fun y => (s + (U.prepUnenc C₀ oq 1).flip F) (U.locCopy C₀ oq o y)) +
-        U.trackZ trZ ((decState (G := G) (fun l => s (Sum.inl l)) C₀.frag.order).1 (oq o))
-          (fun y => s (U.locCopy C₀ oq o y)) := rfl
-  rw [prepUnencOut_one, e1, e2] at hX hZ
+  have hstep := hU.unencode_step hl hdec hRU
+  have hX : Symp.x (Symp.comap (U.step Y).out ((U.step Y).circ.frag.outFrame 0 F) +
+      U.frStep Y trX trZ (s + (U.step Y).circ.frag.flip F) + U.frStep Y trX trZ s) o =
+      Symp.x ((U.step Y).circ.frag.outFrame 0 F) (U.copyEmb Y o (Sum.inr U.out)) +
+        U.trackX trX ((decState (G := G) (fun l => (s + (U.step Y).circ.frag.flip F)
+          (Sum.inl l)) Y.circ.frag.order).1 (Y.out o))
+          (fun y => (s + (U.step Y).circ.frag.flip F) (U.locCopy Y o y)) +
+        U.trackX trX ((decState (G := G) (fun l => s (Sum.inl l)) Y.circ.frag.order).1 (Y.out o))
+          (fun y => s (U.locCopy Y o y)) := rfl
+  have hZ : Symp.z (Symp.comap (U.step Y).out ((U.step Y).circ.frag.outFrame 0 F) +
+      U.frStep Y trX trZ (s + (U.step Y).circ.frag.flip F) + U.frStep Y trX trZ s) o =
+      Symp.z ((U.step Y).circ.frag.outFrame 0 F) (U.copyEmb Y o (Sum.inr U.out)) +
+        U.trackZ trZ ((decState (G := G) (fun l => (s + (U.step Y).circ.frag.flip F)
+          (Sum.inl l)) Y.circ.frag.order).1 (Y.out o))
+          (fun y => (s + (U.step Y).circ.frag.flip F) (U.locCopy Y o y)) +
+        U.trackZ trZ ((decState (G := G) (fun l => s (Sum.inl l)) Y.circ.frag.order).1 (Y.out o))
+          (fun y => s (U.locCopy Y o y)) := rfl
+  rw [e1, e2] at hX hZ
   refine ⟨?_, ?_⟩
   · rw [hX]
     refine (Eq.trans ?_ hstep.1).trans hx.symm
     congr 2
-    exact congrFun hout (Sum.inl U.out)
+    exact congrFun hout (Sum.inl (Sum.inr U.out))
   · rw [hZ]
     refine (Eq.trans ?_ hstep.2).trans hz.symm
     congr 2
-    exact congrFun hout (Sum.inr U.out)
-
-
-open Classical in
-/-- **An ancilla pair prepared at level one and unencoded satisfies `AncillaQuality`** (link 7 of
-the constant-overhead chain at one level of concatenation; Gottesman `1310.2984v3`, Section 6,
-lines 449–502; FGL `1808.03821`, Lemma 5). Under the hypotheses of `isUnencodingSound_one`, with
-output qubits the two blocks `Q ⊕ Q` of the pair, fault paths with a local stochastic law of
-rate `p ≥ 0`, ideal records of probability zero of weight zero, `t ≥ 1` and
-`C(A, t + 1) p ^ t ≤ 1/2`: if the sector `sec` of the final error of `C₀` from every `Z`-type
-input error lies in `S` on both blocks, the sectors of the residuals of the two blocks for the
-tracking rule `frOne` satisfy `AncillaQuality` with the bad region, rate `2 |U| p` and failure
-probability `|C₀| p C(A, t + 1) p ^ t`. -/
-theorem ancillaQuality_one {Q : Type} [Fintype Q] [DecidableEq Q] {oq : Q ⊕ Q ↪ C₀.Q}
-    {V : Submodule F2 (Symp G.B F2)} {t : ℕ}
-    {w : (k : Kind) → Symp (Fin k.arity × G.B) F2 → Symp (Fin k.arity × G.B) F2}
-    {T : (k : Kind) → Submodule F2 (Symp (Fin k.arity × G.B) F2)}
-    {ideal : (k : Kind) → ((G.gate k).Loc → F2) → Symp (Fin k.arity × G.B) F2 → F2}
-    {lx lz : Symp G.B F2 →ₗ[F2] F2} {R : (k : Kind) → Set ((G.gate k).Loc → F2)}
-    {Rec : Set (G.ec.Loc → F2)} {trX trZ : (U.frag.Loc → F2) → F2}
-    {RU : Set (U.frag.Loc → F2)}
-    (hFT : G.IsFT t V w T ideal) (hd : DistGE V (2 * t + 1))
-    (hlog : G.IsFrameLogical V w T ideal lx lz) (hT : G.IsTracked R Rec)
-    (hU : U.IsDecoding V t lx lz trX trZ RU) (hC : C₀.frag.WellFormed)
-    (hmeas : ∀ o L, oq o ∈ (C₀.frag.op L).support → ¬ (C₀.frag.op L).kind.IsMeas)
-    (hR : ∀ s, (U.prepUnenc C₀ oq 1).recLaw s ≠ 0 →
-      G.RecordsIdeal R Rec C₀ fun l => s (Sum.inl l))
-    (hRU : ∀ s, (U.prepUnenc C₀ oq 1).recLaw s ≠ 0 → ∀ o,
-      (fun y => s (U.locCopy C₀ oq o y)) + U.frag.flipIn (extendInl
-        ((decState (G := G) (fun l => s (Sum.inl l)) C₀.frag.order).1 (oq o))) 0 ∈ RU)
-    {Ω : Type*} [Fintype Ω] {μ : Ω → ℝ} (hμ0 : ∀ ω, 0 ≤ μ ω)
-    {Φ : Ω → Finset (U.prepUnenc C₀ oq 1).Loc}
-    {F : Ω → (U.prepUnenc C₀ oq 1).Loc → Symp (U.PQ C₀ 1 (Q ⊕ Q)) F2}
-    {s : Ω → (U.prepUnenc C₀ oq 1).Loc → F2}
-    (hadm : ∀ ω, (U.prepUnenc C₀ oq 1).Adm (Φ ω) (F ω))
-    (hs0 : ∀ ω, (U.prepUnenc C₀ oq 1).recLaw (s ω) = 0 → μ ω = 0) {p : ℝ} (hp : 0 ≤ p)
-    (hΦ : SmallSetFlip.IsLocalStochasticSet μ Φ p) (ht : 1 ≤ t) (hc : G.levelRatio t p ≤ 1 / 2)
-    {sec : Symp (Q ⊕ Q) F2 → Q ⊕ Q → F2}
-    (hsec : ∀ e e' o, Symp.x e o = Symp.x e' o → Symp.z e o = Symp.z e' o → sec e o = sec e' o)
-    {S : Submodule F2 (Q → F2)}
-    (hS : ∀ v : Symp C₀.Q F2, Symp.x v = 0 →
-      (fun q => sec (logOut C₀ oq v) (.inl q)) ∈ S ∧ (fun q => sec (logOut C₀ oq v) (.inr q)) ∈ S) :
-    CircuitMemory.AncillaQuality μ S
-      (fun ω q => sec (U.residual C₀ oq 1 (U.frOne C₀ oq trX trZ) (F ω) (s ω)) (.inl q))
-      (fun ω q => sec (U.residual C₀ oq 1 (U.frOne C₀ oq trX trZ) (F ω) (s ω)) (.inr q))
-      (fun ω => (U.unencodeGadget t C₀ oq 1).region (Φ ω)) (2 * Fintype.card U.frag.Loc * p)
-      (Fintype.card C₀.Loc * (p * G.levelRatio t p ^ (2 ^ 1 - 1))) :=
-  ancillaQuality_of_sound hμ0 hadm hs0 hp hΦ ht hc
-    (isUnencodingSound_one hFT hd hlog hT hU hC hmeas hR hRU) hsec hS
+    exact congrFun hout (Sum.inr (Sum.inr U.out))
 
 end Gadgets.Unenc
 

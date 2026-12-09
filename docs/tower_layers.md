@@ -511,28 +511,28 @@ arXiv:1808.03821 Lemma 5; AGP quant-ph/0504218, decoding to the physical level).
 core and changes nothing in it.
 
 - `Unencode.lean`: `Frag.glue` (a fragment followed by one whose input qubits are identified with
-  qubits of the first, `Frag.glueMap`), `Frag.par` (copies on disjoint qubits), the level-`n` block
-  of a qubit in `G.compile^[n] C` (`Gadgets.blockMap`, `blockOf`, `blockIn`; the first coordinate
-  is the top-level position). The extension `Gadgets.Unenc` (a decoding gadget for one block,
-  `frag : Frag (B ⊕ UAnc)` with output `out`) gives the unencoder `Gadgets.Unenc.unencoder n`:
-  `unencoder (n + 1)` is `G.compile^[n] U.circ` glued to `unencoder n` on its output block;
-  `prepUnenc C₀ oq n` is `G.compile^[n] C₀` followed by one unencoder per designated qubit.
-- `UnencodeBad.lean`: the bad family of a location at level `n`, `Gadgets.badTree` (`t + 1`
-  locations of its exRec with pairwise disjoint bad sets one level down, `BadFamily.compDisj`);
-  the effective fault path after `n` reductions, `Gadgets.effFaults` (iterated `FT.truncBad`, the
-  bad sets of `levelReduces_compile_of_frame`), with disjoint witnesses in `badTree`
-  (`exists_disjoint_badTree`); `enum_p (badTree n L) ≤ p a^n`, and `≤ p a^(2^n − 1)` for `t ≥ 1`,
-  `a = C(exRecBound, t + 1) p^t ≤ 1` (`Gadgets.levelRatio`). The unencoder's family `unencFam`
-  (union over levels) has enumerator `≤ 2 |U| p` for `a ≤ 1/2`, uniformly in `n`, and gives
-  `Gadgets.Unenc.unencodeGadget : CircuitMemory.UnencodeGadget` (`enumerator_bad_unencodeGadget_le`,
-  `mem_region_of_mem_effFaults`).
-- `UnencodeOutput.lean`: the logical failure probability as an event,
-  `Gadgets.prob_effFaults_nonempty_le` (`≤ |C₀| p a^(2^n − 1)`, local stochastic faults, no
-  independence); the output error `Gadgets.Unenc.outErr` and the `residual` relative to a
-  tracking rule; soundness `IsUnencodingSound` (off the bad region the residual is the final error
-  of `C₀` from a `Z`-type input error, `logOut`: a good preparation may leave `Z̄` on `|0̄⟩`); from
-  it the residual supported modulo `S` (`unencode_output_of_sound`) and `AncillaQuality`
-  (`ancillaQuality_of_sound`), given that the sector of `logOut` of a `Z`-type input lies in `S`.
+  qubits of the first, `Frag.glueMap`), `Frag.par` (copies on disjoint qubits), circuits with
+  designated output qubits (`OutCirc`). The extension `Gadgets.Unenc` (a decoding gadget for one
+  block, `frag : Frag (B ⊕ UAnc)` with output ancilla `out`) gives one step of unencoding
+  `Gadgets.Unenc.step X` (`G.compile X.circ` followed by one copy of the gadget on the block of
+  every output qubit) and the circuit of level `n`, `Gadgets.Unenc.lev X n` (`n` steps from the
+  logical circuit; the recursion peels from the bottom, so every step is a circuit to which one
+  level reduction applies).
+- `UnencodeBad.lean`: the reduced fault path of one step `Gadgets.Unenc.down` (`FT.truncBad`, the
+  bad sets of `levelReduces_compile_of_frame`), the failure event `fail` and the bad region
+  `region` at level `n`; their bad families `failFam` (a location replaced at every level by
+  `t + 1` locations of its exRec with pairwise disjoint witnesses, `BadFamily.compDisj`) and
+  `regFam` (the locations of the copies of the gadget, lifted level by level);
+  `enum_p (failFam n L) ≤ p a^(2^n − 1)` for `t ≥ 1`, `a = C(exRecBound, t + 1) p^t ≤ 1`
+  (`Gadgets.levelRatio`), and `enum_p (regFam n o) ≤ 2 |U| p` for `a ≤ 1/2`, uniformly in `n`;
+  the families of distinct output qubits are on disjoint locations (`own`, `locO`), which gives
+  `Gadgets.Unenc.unencodeGadget : CircuitMemory.UnencodeGadget` (`region_subset`).
+- `UnencodeOutput.lean`: the logical failure probability `Gadgets.Unenc.prob_fail_le`
+  (`≤ |C₀| p a^(2^n − 1)`, local stochastic faults, no independence); the `residual` relative to
+  a tracking rule and the residual `stabTerm` of an input error; soundness `IsUnencodingSound`
+  (outside the failure event the sector of the residual is supported in the bad region modulo
+  `S`: a good preparation may leave `Z̄` on `|0̄⟩`); from it `unencode_output_of_sound` and
+  `AncillaQuality` (`ancillaQuality_of_sound`).
 - `UnencodeSoundState.lean`: a Pauli operator with the final error of a `Z`-type input error maps
   the branch state of the shifted record to that of the record, and stabilizes every branch state
   when no measurement is flipped (`Frag.toMatrix_cliffordAut_conj_branch`).
@@ -546,10 +546,16 @@ core and changes nothing in it.
   additive rules), and one step of unencoding with a frame-aware rule
   (`IsDecoding.unencode_step`).
 - `UnencodeSoundOne.lean`: frames and flips of a fragment that is a segment of a larger one
-  (`Frag.flipIn_segment`, `Frag.comap_outFrame_segment`); soundness at level one for the tracking
-  rule `frOne` (`isUnencodingSound_one`) and `AncillaQuality` at level one
-  (`ancillaQuality_one`). Open: soundness at every level (level reduction commuting with the
-  gluing of unencoders, bad families enlarged at level boundaries), an instance of the
+  (`Frag.flipIn_segment`, `Frag.comap_outFrame_segment`); the reduction of one step
+  `Gadgets.Unenc.exists_step_frame` (a reduced fault `F₀` and a `Z`-type input error `v` one
+  level down, the decoded records covariant, and the output corrected by the step rule `frStep`
+  equal to the final error one level down at good output qubits).
+- `UnencodeSoundLevel.lean`: the encoded circuit as a block on fresh qubits of the step
+  (`stepBlock`, record marginals); the induction step `IsUnencodingSound.step`; soundness at every
+  level for the tracking rule `frLev` (`isUnencodingSound_lev`) and `AncillaQuality` at every
+  level (`ancillaQuality_lev`), with the noiseless simulation and code-space records of the
+  threshold theorem as hypotheses. Open: the hypothesis that the residual of a `Z`-type input error
+  lies in `S` at every level, well-formedness of the circuits of every level, an instance of the
   certificate (`docs/paper-gaps/gottesman_unencoding.tex`), and an instance of the tower (the
   Steane modules are not up to date; the `[[15, 7, 3]]` tower is a register tower).
 

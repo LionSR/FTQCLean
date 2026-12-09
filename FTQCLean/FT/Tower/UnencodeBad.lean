@@ -8,58 +8,62 @@ import FTQCLean.FT.ConstantOverheadAncilla
 import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
-# Bad families of the unencoder, uniformly in the level
+# Bad families of preparation and unencoding, uniformly in the level
 
-The output qubit of the level-`n` unencoder (`FT/Tower/Unencode.lean`) can carry an error only if
-the decoding gadget is bad at some level: at the bottom level, where it is run on physical qubits,
-one fault suffices; at level `s ≥ 1`, where it is simulated by `G.compile^[s]`, one of its
-locations must be effectively faulty after `s` level reductions, an event whose weight is at most
-`p (C(A, t + 1) p ^ t) ^ s` (Gottesman, `arXiv:1310.2984v3`, Section 6, lines 449–502;
-Aliferis–Gottesman–Preskill, `quant-ph/0504218`, §5 and the decoding to the physical level). The
-sum over the levels is a geometric series, at most `2 |U| p` when `C(A, t + 1) p ^ t ≤ 1/2`,
-independently of `n`. This file defines these bad families with the counting of the library and
-assembles them into the interface `CircuitMemory.UnencodeGadget` of link 7 of the
-constant-overhead chain (`docs/coverage/constant_overhead.md`).
+Preparation and unencoding at level `n + 1` is one step of unencoding applied to the circuit of
+level `n` (`Gadgets.Unenc.lev`, `FT/Tower/Unencode.lean`). Its fault path reduces one level down
+to the effective fault path `Gadgets.Unenc.down`, the locations of the circuit of level `n` whose
+truncated extended rectangle in the encoded part contains `t + 1` faults (`FT.truncBad`, the bad
+set of `Gadgets.levelReduces_compile_of_frame`). The logical failure event is a nonempty fault
+path after `n` such reductions (`Gadgets.Unenc.fail`); the bad region is the set of output qubits
+whose copy of the decoding gadget contains a fault at some level (`Gadgets.Unenc.region`)
+(Gottesman, `arXiv:1310.2984v3`, Section 6, lines 449–502; Aliferis–Gottesman–Preskill,
+`quant-ph/0504218`, §5 and the decoding to the physical level).
 
-The effective fault path after `n` level reductions is `Gadgets.effFaults`, the iterate of the
-truncation `FT.truncBad` along the extended rectangles of the tower (the bad sets of
-`Gadgets.levelReduces_compile_of_frame`). Its locations have pairwise disjoint witnesses in the
-physical fault path, each a member of the recursive bad family `Gadgets.badTree`: `t + 1`
-locations of the extended rectangle, with pairwise disjoint witnesses of their own
+Both events are controlled by bad families. A logical location fails at level `n` only if a member
+of `Gadgets.Unenc.failFam` lies in the fault path: at every level a location is replaced by
+`t + 1` locations of its extended rectangle with pairwise disjoint witnesses
 (`BadFamily.compDisj`, the substitution of He–Nguyen–Pattison, `2508.08246v2`, Definition 2.7,
 restricted to disjoint inner members, whose enumerator obeys Proposition 2.8 without a
-disjointness hypothesis).
+disjointness hypothesis); its enumerator is at most `p (C(A, t + 1) p ^ t) ^ (2 ^ n - 1)`. An
+output qubit is in the bad region only if a member of `Gadgets.Unenc.regFam` lies in the fault
+path: a location of its copy of the decoding gadget at some level `s < n`, lifted through the
+`n - 1 - s` levels above; the sum over the levels is a geometric series, at most `2 |U| p` when
+`C(A, t + 1) p ^ t ≤ 1/2`, independently of `n`. The bad families of distinct output qubits lie
+in disjoint sets of locations (`Gadgets.Unenc.locO`), because every location of them acts on
+qubits owned by the output qubit (`Gadgets.Unenc.own`): the output of the decoding gadget is an
+ancilla. Together they form the interface `CircuitMemory.UnencodeGadget` of link 7 of the
+constant-overhead chain (`docs/coverage/constant_overhead.md`).
 
 ## Main definitions
 
 * `BadFamily.compDisj`: substitution with pairwise disjoint inner members.
-* `FTQCLean.Tower.Gadgets.badTree`: the bad family of a location of `C` in `G.compile^[n] C`.
-* `FTQCLean.Tower.Gadgets.effFaults`: the effective fault path of `C` after `n` level reductions.
-* `FTQCLean.Tower.Gadgets.Unenc.unencFam`: the bad family of the level-`n` unencoder, the union
-  over the levels `s < n` of the bad families of the locations of the decoding gadget simulated
-  at level `s`.
-* `FTQCLean.Tower.Gadgets.Unenc.unencodeGadget`: the interface `CircuitMemory.UnencodeGadget`
-  of preparation and unencoding at level `n`, one copy of `unencFam` per designated output qubit.
+* `FTQCLean.Tower.Gadgets.Unenc.down`, `copies`: the reduced fault path of one step, and the
+  output qubits whose copy of the decoding gadget is faulty.
+* `FTQCLean.Tower.Gadgets.Unenc.fail`, `region`: the logical failure event and the bad region at
+  level `n`.
+* `FTQCLean.Tower.Gadgets.Unenc.failFam`, `regFam`: the bad families of a logical location and of
+  an output qubit at level `n`.
+* `FTQCLean.Tower.Gadgets.Unenc.unencodeGadget`: the interface `CircuitMemory.UnencodeGadget` of
+  preparation and unencoding at level `n`.
 
 ## Main statements
 
 * `BadFamily.enumerator_compDisj_le`: HNP Proposition 2.8 for `compDisj`.
-* `FTQCLean.Tower.Gadgets.exists_disjoint_badTree`: the locations of `effFaults` have pairwise
-  disjoint witnesses in the physical fault path, members of `badTree`.
-* `FTQCLean.Tower.Gadgets.enumerator_badTree_le`: `enum (badTree n L) ≤ p (C(A, t + 1) p ^ t) ^ n`
-  with `A = G.exRecBound`, when `C(A, t + 1) p ^ t ≤ 1`.
-* `FTQCLean.Tower.Gadgets.Unenc.not_avoiding_unencFam_of_mem_effFaults`: a location of the
-  decoding gadget that is effectively faulty at some level makes the unencoder's bad family
-  unavoided.
-* `FTQCLean.Tower.Gadgets.Unenc.enumerator_bad_unencodeGadget_le`: every output qubit's bad
-  family has enumerator at most `2 |U| p` at rate `p`, for `C(A, t + 1) p ^ t ≤ 1/2`, at every
-  level `n`.
-* `FTQCLean.Tower.Gadgets.Unenc.mem_region_of_mem_effFaults`: an output qubit whose decoding
-  gadget is effectively faulty at some level lies in the bad region.
+* `FTQCLean.Tower.Gadgets.Unenc.exists_not_avoiding_failFam`,
+  `FTQCLean.Tower.Gadgets.Unenc.not_avoiding_regFam`: the failure event and the bad region are
+  witnessed by members of the bad families.
+* `FTQCLean.Tower.Gadgets.Unenc.enumerator_failFam_le`: `enum (failFam n L) ≤
+  p (C(A, t + 1) p ^ t) ^ (2 ^ n - 1)` with `A = G.exRecBound`, for `t ≥ 1` and
+  `C(A, t + 1) p ^ t ≤ 1`.
+* `FTQCLean.Tower.Gadgets.Unenc.enumerator_regFam_le_two_mul`: the bad family of every output
+  qubit has enumerator at most `2 |U| p` for `C(A, t + 1) p ^ t ≤ 1/2`, at every level `n`.
+* `FTQCLean.Tower.Gadgets.Unenc.region_subset`: the bad region lies in the region of the
+  interface.
 
-**Scope restriction (unencoding semantics):** this file is the counting half of the unencoding
-step. That the output error of the unencoded block vanishes outside the bad region, on the event
-that the logical computation succeeds, is not proved here; it is stated, with what it needs, in
+**Scope restriction (unencoding semantics):** this file is the counting half of unencoding. That
+the residual output error is supported in the bad region modulo the stabilizer space outside the
+failure event is proved in `FT/Tower/UnencodeSoundLevel.lean` under the hypotheses recorded in
 `docs/paper-gaps/gottesman_unencoding.tex`.
 -/
 
@@ -299,6 +303,12 @@ the logical circuit is effectively faulty after `n` level reductions. -/
 def fail : (n : ℕ) → Finset (U.lev X n).circ.Loc → Prop
   | 0, Ψ => Ψ.Nonempty
   | n + 1, Φ => fail n (U.down t (U.lev X n) Φ)
+
+/-- The failure event is decidable. -/
+instance instDecidableFail : ∀ (n : ℕ) (Φ : Finset (U.lev X n).circ.Loc),
+    Decidable (U.fail t X n Φ)
+  | 0, Φ => inferInstanceAs (Decidable Φ.Nonempty)
+  | n + 1, Φ => instDecidableFail n (U.down t (U.lev X n) Φ)
 
 /-- **The bad region** of preparation and unencoding at level `n`: the output qubits whose copy
 of the decoding gadget is effectively faulty at some level. -/

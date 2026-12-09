@@ -14,10 +14,11 @@
 
 \noindent\textbf{Verdict: scope restriction (unencoding semantics).} The unencoding circuit, its
 bad families, their enumerator bound uniform in the level, and the probability of the logical
-failure event are formalized. Soundness of unencoding (outside the failure event, the residual
-off the bad region is the final error of the logical circuit from an input error of $Z$ type) is
-proved at level one for a decoding gadget with a finite certificate, and composed into the
-ancilla hypothesis of the gate stages; at higher levels it is a hypothesis.
+failure event are formalized. Soundness of unencoding (outside the failure event, the sector of
+the residual is supported in the bad region modulo the stabilizer space of the output) is proved
+at every level for a decoding gadget with a finite certificate, and composed into the ancilla
+hypothesis of the gate stages; that the residual of a $Z$-type input error lies in the stabilizer
+space at every level, and the well-formedness of the circuits of every level, are hypotheses.
 
 \section{The source}
 
@@ -38,26 +39,32 @@ times the size of the gadget when $Cp^t\le 1/2$.
 
 \section{The statement formalized}
 
-For a family of gadgets on a block $B$ and a decoding gadget $U$ for one block
-(\leanid{Gadgets.Unenc}): the level-$n$ unencoder (\leanid{Gadgets.Unenc.unencoder}) is the
-level-$(n-1)$ simulation of $U$ followed by the level-$(n-1)$ unencoder of its output block; the
-circuit \leanid{Gadgets.Unenc.prepUnenc} is the level-$n$ compilation of a logical circuit $C_0$
-followed by one unencoder per designated output qubit. Every output qubit $o$ has its own
-locations and bad family, the union over $s<n$ of the bad families of the locations of $U$ at
-level $s$; a location is bad at level $s+1$ when $t+1$ locations of its extended rectangle have
-pairwise disjoint bad sets at level $s$ (\leanid{Gadgets.badTree}). With $|U|$ the number of
-locations of $U$, for $p\ge0$ and $\binom{A}{t+1}p^t\le 1/2$,
+For a family of gadgets on a block $B$ and a decoding gadget $U$ for one block whose output is an
+ancilla (\leanid{Gadgets.Unenc}), one step of unencoding (\leanid{Gadgets.Unenc.step}) encodes a
+circuit with designated output qubits once and appends one copy of $U$ on the block of every
+output qubit; the circuit of level $n$ (\leanid{Gadgets.Unenc.lev}) is $n$ such steps applied to
+a logical circuit $C_0$. Unfolding the recursion it is the level-$n$ compilation of $C_0$ followed
+by the simulations at the levels $n-1,\dots,0$ of the decoding gadget, each decoding the output
+block of the previous one; every step is a circuit to which one level reduction applies, so no
+commutation of the reduction with the gluing is needed.
+
+The fault path of level $n+1$ reduces one level down to the truncated extended rectangles with
+$t+1$ faults in the encoded part (\leanid{Gadgets.Unenc.down}); the failure event is a nonempty
+fault path after $n$ reductions (\leanid{Gadgets.Unenc.fail}), and the bad region is the set of
+output qubits whose copy of $U$ contains a fault at some level (\leanid{Gadgets.Unenc.region}).
+Both are witnessed by bad families (\leanid{Gadgets.Unenc.failFam},
+\leanid{Gadgets.Unenc.regFam}): at every level a location is replaced by $t+1$ locations of its
+extended rectangle with pairwise disjoint witnesses. The bad families of distinct output qubits
+lie in disjoint sets of locations, since every location of them acts on qubits owned by that
+output qubit. With $|U|$ the number of locations of $U$, for $p\ge0$ and
+$\binom{A}{t+1}p^t\le 1/2$,
 \[
   \operatorname{enum}_p(\mathrm{bad}_o)\le 2\,|U|\,p
 \]
-at every level (\leanid{Gadgets.Unenc.enumerator_bad_unencodeGadget_le}), and the effectively
-faulty locations after $s$ level reductions (the iterated truncation of the threshold proof,
-\leanid{Gadgets.effFaults}) have disjoint witnesses in these bad families
-(\leanid{Gadgets.exists_disjoint_badTree}). For $t\ge1$, under faults with a local stochastic law
-of rate $p$ and no independence assumption, the probability that some location of $C_0$ is
-effectively faulty after $n$ reductions is at most
-$|C_0|\,p\,(\binom{A}{t+1}p^t)^{2^n-1}$ (\leanid{Gadgets.prob_effFaults_nonempty_le}). These give
-the interface \leanid{CircuitMemory.UnencodeGadget} of the constant-overhead chain
+at every level (\leanid{Gadgets.Unenc.enumerator_regFam_le_two_mul}). For $t\ge1$, under faults
+with a local stochastic law of rate $p$ and no independence assumption, the failure probability
+is at most $|C_0|\,p\,(\binom{A}{t+1}p^t)^{2^n-1}$ (\leanid{Gadgets.Unenc.prob_fail_le}). These
+give the interface \leanid{CircuitMemory.UnencodeGadget} of the constant-overhead chain
 (\leanid{Gadgets.Unenc.unencodeGadget}).
 
 \section{Scope restriction: soundness of unencoding}
@@ -66,23 +73,21 @@ the interface \leanid{CircuitMemory.UnencodeGadget} of the constant-overhead cha
 tracking rule $\mathrm{fr}$, the residual output error is
 $\mathrm{outErr}(F)+\mathrm{fr}(s+\mathrm{flip}(F))+\mathrm{fr}(s)$. It cannot vanish in general
 outside the bad region: a good preparation of $|\bar 0\rangle$ may leave a frame equivalent to
-$\bar Z$, which no syndrome reveals and which the unencoder carries to a $Z$ error on the output
+$\bar Z$, which no syndrome reveals and which the unencoding carries to a $Z$ error on the output
 qubit. This is not a gap of the sources, whose conclusion is about states: $Z$ acts trivially on
-$|0\rangle$. Soundness (\leanid{Gadgets.Unenc.IsUnencodingSound}) therefore asks that, when no
-location of $C_0$ is effectively faulty, there be an input error $v$ of $C_0$ with zero $X$ part
-such that, for every ideal record of positive probability, the residual at every output qubit $o$
-outside the bad region equal the final error at $o$ of $C_0$ run fault-free from $v$
-(\leanid{Gadgets.Unenc.logOut}).
+$|0\rangle$. Soundness (\leanid{Gadgets.Unenc.IsUnencodingSound}) therefore asks the statement
+the consumer of the output uses: outside the failure event, for every ideal record of positive
+probability, the sector of the residual is supported in the bad region modulo a stabilizer space
+$S$ of the output. Unlike an exact formula for the residual, this form is preserved from one level
+to the next.
 
-\paragraph{The final error of a $Z$-type input on the prepared state.} A Pauli operator whose
-symplectic vector is that final error maps the unnormalized state left by the record shifted by
-the flip of $v$ to the state left by the record, and stabilizes the state left by every record when
-$v$ flips no measurement, for instance when $C_0$ has none
-(\leanid{Frag.toMatrix_cliffordAut_conj_branch},
-\leanid{Frag.toMatrix_cliffordAut_conj_branch_of_flip}). The consumer of the output needs the
-residual only modulo a stabilizer space $S$ of one sector; that the sector of the final error of
-$C_0$ from every $Z$-type input error lies in $S$ is a hypothesis of the output theorems
-(\leanid{Gadgets.Unenc.unencode_output_of_sound}, \leanid{Gadgets.Unenc.ancillaQuality_of_sound}).
+\paragraph{The residual of a $Z$-type input error.} For an input error $v$ with zero $X$ part and
+no faults, the residual at the ideal record $r$ (\leanid{OutCirc.stabTerm}) is the final error of
+$v$ corrected by the tracking rule at the records $r$ and $r$ shifted by the flip of $v$. A Pauli
+operator whose symplectic vector is the final error maps the unnormalized state left by the shifted
+record to the state left by $r$ (\leanid{Frag.toMatrix_cliffordAut_conj_branch}); when the
+tracking rule makes the corrected output independent of the record, the residual of $v$ stabilizes
+the output. That its sector lies in $S$, at every level, is a hypothesis of the soundness theorem.
 
 \paragraph{What is proved.}
 \begin{enumerate}
@@ -95,38 +100,44 @@ $C_0$ from every $Z$-type input error lies in $S$ is a hypothesis of the output 
   \leanid{Gadgets.Unenc.IsDecoding} of the decoding gadget: fault-free, on an input error within
   $t$ errors of a logical frame $l$, its output error corrected by classical rules applied to the
   flip of the record is $(l_x(l),l_z(l))$, and the rules are additive at a set of records.
-\item Soundness at level one (\leanid{Gadgets.Unenc.isUnencodingSound_one}) for the tracking rule
-  \leanid{Gadgets.Unenc.frOne}, from items~1 and~2 and the locality of the frames and flips of a
-  segment of a fragment (\leanid{Frag.flipIn_segment}, \leanid{Frag.comap_outFrame_segment}). Its
-  hypotheses beyond those of the frame covariance: the certificate of the decoding gadget; the
-  ideal records of preparation and unencoding are code-space records for the encoded circuit;
-  for every copy of the decoding gadget, its ideal record corrected by the flip of the tracked
-  frame lies in the additivity set of the certificate; the designated output qubits are never
-  measured in $C_0$.
-\item The ancilla hypothesis of the gate stages at level one
-  (\leanid{Gadgets.Unenc.ancillaQuality_one}): with the hypotheses of item~3, local stochastic
-  fault paths of rate $p$, $t\ge1$ and $\binom{A}{t+1}p^t\le 1/2$, and the hypothesis on $S$
-  above, the pair satisfies the ancilla quality with rate $2|U|p$ and failure probability
-  $|C_0|\,p\binom{A}{t+1}p^t$.
+\item The reduction of one step (\leanid{Gadgets.Unenc.exists_step_frame}): every admissible fault
+  of the step has an admissible fault $F_0$ of the circuit one level down on the reduced fault path
+  and a $Z$-type input error $v$ such that the decoded record of the encoded part is the decoded
+  ideal record plus the flip of $v$ and $F_0$, and at every output qubit whose copy of $U$ is fault
+  free and whose qubit one level down is touched only by good locations that are not measurements,
+  the output error corrected by the step rule (\leanid{Gadgets.Unenc.frStep}) is the final error
+  one level down from $v$ and $F_0$.
+\item Soundness at every level (\leanid{Gadgets.Unenc.isUnencodingSound_lev}) for the tracking
+  rule \leanid{Gadgets.Unenc.frLev} (the step rule plus the rule one level down on the decoded
+  record), by induction with the step \leanid{Gadgets.Unenc.IsUnencodingSound.step}: the residual
+  of level $n+1$ agrees outside the bad region with the residual of $v$ one level down plus the
+  residual of level $n$ for $F_0$ at the ideal record shifted by the flip of $v$, whose record law
+  is that of the ideal record since $v$ is of $Z$ type.
+\item The ancilla hypothesis of the gate stages at every level
+  (\leanid{Gadgets.Unenc.ancillaQuality_lev}): with rate $2|U|p$ and failure probability
+  $|C_0|\,p\,(\binom{A}{t+1}p^t)^{2^n-1}$.
 \end{enumerate}
+The hypotheses of item~4 beyond the gadgets being fault tolerant, frame-logical and tracked: the
+certificate of the decoding gadget, with no measurement on its output ancilla; the circuits of
+every level well formed; the output qubits of $C_0$ never measured; the noiseless simulation and
+the code-space ideal records of one level of encoding, the two hypotheses of the threshold
+theorem; for every copy of the decoding gadget, its ideal record corrected by the flip of the
+tracked frame in the additivity set of the certificate; the sector map additive and local; and the
+hypothesis on $S$ above.
 
 \paragraph{What remains.}
 \begin{enumerate}
-\item The induction over levels: the level-$(n+1)$ unencoder is the level-$n$ simulation of the
-  decoding gadget glued to the level-$n$ unencoder. It needs the level reduction of the tower to
-  commute with this gluing, the frame theorem for the level-$n$ simulation of the decoding gadget
-  whose input is an encoded block rather than a fresh preparation, and bad families enlarged by
-  the leading error corrections of the extended rectangles that straddle the boundary between
-  levels, with the enumerator bound re-proved for them (the constant stays independent of $n$).
+\item The hypothesis on $S$ at every level, from the Clifford semantics of the circuit and the
+  correctness of the tracking rule (a stabilizer lemma generalizing
+  \leanid{Frag.toMatrix_cliffordAut_conj_branch} to the circuits of every level).
+\item Well-formedness of the circuits of every level from that of $C_0$ and of $U$.
 \item An instance of the certificate for a decoding gadget that begins with error correction, and
-  the derivation of the two record hypotheses from properties of the gadgets.
-\item The hypothesis on $S$ for a given preparation circuit $C_0$.
+  the derivation of the record hypothesis of the copies from properties of the gadgets.
 \end{enumerate}
 
 \section{Elimination}
 
-Prove the frame theorem for compiled circuits with encoded inputs and glued unencoders, derive
-\leanid{Gadgets.Unenc.IsUnencodingSound} at every level by the induction above, and instantiate
+Prove the stabilizer lemma at every level and the well-formedness of the steps, and instantiate
 the certificate for the Steane tower once its modules are rebuilt.
 
 \begin{thebibliography}{3}

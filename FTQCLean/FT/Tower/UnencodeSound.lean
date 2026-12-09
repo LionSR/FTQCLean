@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.UnencodeSoundEnd
-import FTQCLean.FT.Tower.UnencodeOutput
+import FTQCLean.FT.Tower.Unencode
 
 /-!
 # One step of unencoding
@@ -50,10 +50,10 @@ variable {G : Gadgets} (U : G.Unenc)
 
 /-- The `X` part of the error at the output qubit of the fault-free decoding gadget, from the
 error `f` on its block and error-free ancillas. -/
-def outX (f : Symp G.B F2) : F2 := Symp.x (U.frag.outFrame (extendInl f) 0) U.out
+def outX (f : Symp G.B F2) : F2 := Symp.x (U.frag.outFrame (extendInl f) 0) (.inr U.out)
 
 /-- The `Z` part of the error at the output qubit of the fault-free decoding gadget. -/
-def outZ (f : Symp G.B F2) : F2 := Symp.z (U.frag.outFrame (extendInl f) 0) U.out
+def outZ (f : Symp G.B F2) : F2 := Symp.z (U.frag.outFrame (extendInl f) 0) (.inr U.out)
 
 theorem outX_add (f f' : Symp G.B F2) : U.outX (f + f') = U.outX f + U.outX f' := by
   rw [outX, outX, outX, extendInl_add, ← add_zero (0 : U.frag.Loc → Symp (G.B ⊕ U.UAnc) F2),

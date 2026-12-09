@@ -50,6 +50,7 @@ import FTQCLean.Classical.Singleton
 import FTQCLean.Classical.Tanner
 import FTQCLean.Classical.TannerDecoding
 import FTQCLean.Classical.Varshamov
+import FTQCLean.Classical.VarshamovEntropy
 import FTQCLean.Classical.Viterbi
 import FTQCLean.Clifford.CCZPropagation
 import FTQCLean.Clifford.Circuit
@@ -70,6 +71,7 @@ import FTQCLean.Clifford.Matrix.Group
 import FTQCLean.Clifford.Matrix.LogicalMeasurement
 import FTQCLean.Clifford.Matrix.Quotient
 import FTQCLean.Clifford.Matrix.Stabilizer
+import FTQCLean.Clifford.Matrix.UnitaryGeneration
 import FTQCLean.Clifford.OctahedronSimulation
 import FTQCLean.Clifford.PauliAut
 import FTQCLean.Clifford.QuditClifford
@@ -1129,6 +1131,7 @@ import FTQCLean.FT.Tower.UnencodeBad
 import FTQCLean.FT.Tower.UnencodeOutput
 import FTQCLean.FT.Tower.UnencodeSound
 import FTQCLean.FT.Tower.UnencodeSoundEnd
+import FTQCLean.FT.Tower.UnencodeSoundLevel
 import FTQCLean.FT.Tower.UnencodeSoundOne
 import FTQCLean.FT.Tower.UnencodeSoundState
 import FTQCLean.FT.Tower.WaitingResets
@@ -1236,6 +1239,7 @@ import FTQCLean.Quantum.EntanglementDistillation
 import FTQCLean.Quantum.NoiselessSubsystem
 import FTQCLean.Quantum.QuantumRepeaters
 import FTQCLean.Quantum.Register.Support
+import FTQCLean.Quantum.State.TraceDistanceExamples
 import FTQCLean.Quantum.WedderburnStructure
 import FTQCLean.Semantics.CircuitBridge
 import FTQCLean.Semantics.LossSemantics
