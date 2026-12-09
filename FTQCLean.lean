@@ -9,6 +9,7 @@ import FTQCLean.Binary.CycleGeneration
 import FTQCLean.Binary.UnionFindRadius
 import FTQCLean.Binary.UnionFindRounds
 import FTQCLean.Codes.Quantum.ToricErasure
+import FTQCLean.Codes.Quantum.ToricErasurePauli
 import FTQCLean.Codes.Quantum.BoundedSurfaceErasure
 import FTQCLean.Cert.Checker
 import FTQCLean.Circuit.BornMarginal
