@@ -198,4 +198,126 @@ theorem dklp_hook_snd_ne (hL : 2 ≤ L) {μ : DKLPHooks L T} (hμ : μ ∈ pairs
       | (intro h; simp only [linkEnds, edgeSite, Prod.mk.injEq] at h
          first | exact hlt h.1 | exact hlt h.1.symm)
 
+/-- Two distinct links of a hook meeting at a vertex `x` both have `x` as their first end
+(DKLP §7: a hook meets a walk only at its corner). -/
+theorem dklp_hook_first (hL : 2 ≤ L) {μ : DKLPHooks L T} (hμ : μ ∈ pairs dklpEff univ)
+    {a b : Location L T} (ha : a ∈ dklpEff μ) (hb : b ∈ dklpEff μ) (hab : a ≠ b)
+    {x : Fin (T + 1) × Site L} (hax : Incident linkEnds a x) (hbx : Incident linkEnds b x) :
+    (linkEnds a).1 = x ∧ (linkEnds b).1 = x := by
+  obtain ⟨v, hv⟩ := dklp_hook_corner μ hμ
+  by_cases hvx : v = x
+  · exact ⟨(hv a ha).trans hvx, (hv b hb).trans hvx⟩
+  · have h1 : (linkEnds a).2 = x := hax.resolve_left fun h => hvx ((hv a ha).symm.trans h)
+    have h2 : (linkEnds b).2 = x := hbx.resolve_left fun h => hvx ((hv b hb).symm.trans h)
+    exact absurd (h1.trans h2.symm) (dklp_hook_snd_ne hL hμ ha hb hab)
+
+/-- The hook factor of DKLP's model with a uniform decoder weight `θ`:
+`1 + ρ μ / 4`, `ρ μ = r μ / θ⁴` (DKLP §7, eq. (location_bound)). -/
+noncomputable def dklpHookFactor (ps qs ph qh θ : ℝ) (μ : DKLPHooks L T) : ℝ :=
+  1 + hookRatio dklpEff (dklpRate ps qs ph qh) (fun _ => θ) μ / 4
+
+/-- The hook factors are at least one. -/
+theorem one_le_dklpHookFactor {ps qs ph qh θ : ℝ} (hps : 0 ≤ ps) (hqs : 0 ≤ qs) (hph : 0 ≤ ph)
+    (hqh : 0 ≤ qh) (μ : DKLPHooks L T) : 1 ≤ dklpHookFactor ps qs ph qh θ μ := by
+  have := div_nonneg (dklpRate_nonneg (L := L) (T := T) hps hqs hph hqh μ)
+    (prod_nonneg fun (t : Location L T) (_ : t ∈ dklpEff μ) => sq_nonneg θ)
+  unfold dklpHookFactor hookRatio
+  linarith
+
+/-- The hook ratio of a hook at uniform weight: `r μ / θ⁴`. -/
+theorem hookRatio_dklp_const {ps qs ph qh θ : ℝ} {μ : DKLPHooks L T}
+    (hμ : μ ∈ pairs dklpEff univ) :
+    hookRatio dklpEff (dklpRate ps qs ph qh) (fun _ => θ) μ =
+      dklpRate ps qs ph qh μ / θ ^ 4 := by
+  have h2 : (dklpEff μ).card = 2 := by
+    simp only [pairs, mem_filter, mem_univ, true_and, subset_univ, and_true] at hμ
+    exact hμ
+  unfold hookRatio
+  rw [prod_const, h2, ← pow_mul]
+
+/-- **The pair factor at a vertex is bounded by the slot weight** (DKLP §7, orientational
+entropy). For two distinct links `a`, `b` at a vertex `x`, the factor of the hooks with links
+`{a, b}` is at most `1 + slotK (slot a x) (slot b x)`: a hook occurs only at the common first end
+of two links of different types, with weight `p_hook / (4 θ⁴)` (two spatial links) or
+`q_hook / (4 θ⁴)` (a spatial and a readout link). -/
+theorem pairFactor_dklp_le (hL : 2 ≤ L) {ps qs ph qh θ : ℝ} (hps : 0 ≤ ps) (hqs : 0 ≤ qs)
+    (hph : 0 ≤ ph) (hqh : 0 ≤ qh) {x : Fin (T + 1) × Site L} {a b : Location L T} (hab : a ≠ b)
+    (hax : Incident linkEnds a x) (hbx : Incident linkEnds b x) :
+    pairFactor dklpEff (dklpHookFactor ps qs ph qh θ) a b ≤
+      1 + slotK ph qh θ (slot a x) (slot b x) := by
+  set f := dklpHookFactor (L := L) (T := T) ps qs ph qh θ
+  have hK := slotK_nonneg hph hqh (θ := θ) (slot a x) (slot b x)
+  have hcard : ((pairs dklpEff univ).filter fun μ => dklpEff μ = {a, b}).card ≤ 1 :=
+    card_le_one.mpr fun μ hμ ν hν => dklpEff_inj (mem_filter.mp hμ).1 (mem_filter.mp hν).1
+      ((mem_filter.mp hμ).2.trans (mem_filter.mp hν).2.symm)
+  have elem : ∀ μ ∈ (pairs dklpEff univ).filter (fun μ => dklpEff μ = {a, b}),
+      f μ ≤ 1 + slotK ph qh θ (slot a x) (slot b x) := by
+    intro μ hμ
+    obtain ⟨hμp, heq⟩ := mem_filter.mp hμ
+    have ha : a ∈ dklpEff μ := by rw [heq]; simp
+    have hb : b ∈ dklpEff μ := by rw [heq]; simp
+    obtain ⟨ha1, hb1⟩ := dklp_hook_first hL hμp ha hb hab hax hbx
+    have sa : slot a x = (linkType a, true) := by simp [slot, ha1]
+    have sb : slot b x = (linkType b, true) := by simp [slot, hb1]
+    have hty : linkType a ≠ linkType b := fun h => hab (linkEnds_fst_inj a b h (ha1.trans hb1.symm))
+    have hf : f μ = 1 + dklpRate ps qs ph qh μ / θ ^ 4 / 4 := by
+      simp only [f, dklpHookFactor, hookRatio_dklp_const hμp]
+    rw [hf, sa, sb]
+    unfold slotK
+    simp only [ne_eq, hty, not_false_eq_true, and_self, ite_true]
+    rcases μ with s | ⟨t, w⟩ | ⟨t, e⟩
+    · simp [mem_pairs_dklp] at hμp
+    · simp only [dklpEff, mem_insert, mem_singleton] at ha hb
+      have h2 : ¬(linkType a = 2 ∨ linkType b = 2) := by
+        rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> simp [linkType]
+      rw [ite_eq_right h2]
+      simp only [dklpRate]
+      apply le_of_eq
+      ring
+    · simp only [dklpEff, mem_insert, mem_singleton] at ha hb
+      have h2 : linkType a = 2 ∨ linkType b = 2 := by
+        rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
+        all_goals first | exact absurd rfl hab | (rcases e with _ | _ <;> simp [linkType])
+      rw [ite_eq_left h2]
+      simp only [dklpRate]
+      apply le_of_eq
+      ring
+  unfold pairFactor
+  rcases ((pairs dklpEff univ).filter fun μ => dklpEff μ = {a, b}).eq_empty_or_nonempty with
+    h | ⟨μ, hμ⟩
+  · rw [h, prod_empty]
+    linarith
+  · rw [eq_singleton_iff_unique_mem.mpr ⟨hμ, fun ν hν => card_le_one.mp hcard ν hν μ hμ⟩,
+      prod_singleton]
+    exact elem μ hμ
+
+/-- **A global bound on the pair factors**: every pair factor is at most `1 + κ / (4 θ⁴)` when
+`p_hook, q_hook ≤ κ`. -/
+theorem pairFactor_dklp_le_const {ps qs ph qh θ κ : ℝ} (hps : 0 ≤ ps) (hqs : 0 ≤ qs)
+    (hph : 0 ≤ ph) (hqh : 0 ≤ qh) (hκh : ph ≤ κ) (hκq : qh ≤ κ) (a b : Location L T) :
+    pairFactor dklpEff (dklpHookFactor ps qs ph qh θ) a b ≤ 1 + κ / (4 * θ ^ 4) := by
+  have hκ0 : 0 ≤ κ := hph.trans hκh
+  have hcard : ((pairs dklpEff univ).filter fun μ => dklpEff μ = {a, b}).card ≤ 1 :=
+    card_le_one.mpr fun μ hμ ν hν => dklpEff_inj (mem_filter.mp hμ).1 (mem_filter.mp hν).1
+      ((mem_filter.mp hμ).2.trans (mem_filter.mp hν).2.symm)
+  unfold pairFactor
+  rcases ((pairs dklpEff univ).filter fun μ => dklpEff μ = {a, b}).eq_empty_or_nonempty with
+    h | ⟨μ, hμ⟩
+  · rw [h, prod_empty]
+    have : 0 ≤ κ / (4 * θ ^ 4) := by positivity
+    linarith
+  · rw [eq_singleton_iff_unique_mem.mpr ⟨hμ, fun ν hν => card_le_one.mp hcard ν hν μ hμ⟩,
+      prod_singleton]
+    have hμp : μ ∈ pairs dklpEff univ := (mem_filter.mp hμ).1
+    rw [dklpHookFactor, hookRatio_dklp_const hμp]
+    have hr : dklpRate ps qs ph qh μ ≤ κ := by
+      rcases μ with s | ⟨t, w⟩ | ⟨t, e⟩
+      · simp [mem_pairs_dklp] at hμp
+      · exact hκh
+      · exact hκq
+    have : dklpRate ps qs ph qh μ / θ ^ 4 / 4 ≤ κ / (4 * θ ^ 4) := by
+      rw [div_div, mul_comm (θ ^ 4) 4]
+      exact div_le_div_of_nonneg_right hr (by positivity)
+    linarith
+
 end Toric.Spacetime
