@@ -1063,7 +1063,7 @@ theorem sum_diagPh_foldSGates {ι : Type*} [Fintype ι] [DecidableEq ι] [Linear
 linear order on the qubits, `AFT.foldSGates` maps the `X` check `h_j ∘ σ` of the row `(i, k)` to
 `X(h_j ∘ σ) Z(h_j)` with the phase `i ^ (2 H_{k i})`: both diagonal qubits of the check receive
 `S`. (2406.17653, surface-code realization) -/
-theorem foldSGates_surface_xCheck (m : ℕ) [LinearOrder (SurfaceQubit m)]
+theorem foldSGates_surface_xCheck (m : ℕ) [o : LinearOrder (SurfaceQubit m)]
     (j : Fin (surfaceNumZ m)) :
     CliffordCircuit.apply (foldSGates (surfaceFold m))
         (GenPauli.ofX (surfaceCodeHZ m j ∘ surfaceFold m) : Pauli (SurfaceQubit m)) =
@@ -1091,9 +1091,11 @@ theorem foldSGates_surface_xCheck (m : ℕ) [LinearOrder (SurfaceQubit m)]
       fun _ => rfl
     simp only [e1, e2, sum_val_inl_diag, sum_val_inr_diag]
     rw [Finset.sum_eq_zero (s := univ.filter _) fun q hq => ?_]
-    · change (0 : ZMod 4) + (_ + _) + 0 = _
+    · rw [show (GenPauli.ofX (surfaceCodeHZ m j ∘ surfaceFold m) :
+        Pauli (SurfaceQubit m)).phase = 0 from rfl]
       ring
-    · have hne : surfaceFold m q ≠ q := (Finset.mem_filter.1 hq).2.ne'
+    · have hne : surfaceFold m q ≠ q :=
+        @LT.lt.ne' _ o.toPartialOrder.toPreorder _ _ (Finset.mem_filter.1 hq).2
       change F2.toPhase (surfaceCodeHZ m j (surfaceFold m q) *
         surfaceCodeHZ m j (surfaceFold m (surfaceFold m q))) = 0
       rw [hσ, mul_comm, surfaceCodeHZ_mul_fold _ _ q hne, map_zero]
