@@ -15,7 +15,7 @@ weight enumerator of `𝒢₀` (the span of the 13 printed rows) is
 the leading term `q₄₉(p) = 1411 p⁵`. Both were computed numerically in the source.
 
 This file proves both. The `2¹³` codewords are enumerated by a kernel-checked evaluation
-(`decide +kernel`, no `native_decide`) on bit-packed natural numbers: a codeword `b G₀` is the
+(`decide +kernel`) on bit-packed natural numbers: a codeword `b G₀` is the
 exclusive or of the packed rows selected by the bits of `b`, and its weight is the number of set
 bits. The bridge between the packed computation and `hammingNorm (b ᵥ* G₀)` is proved once
 (`hammingNorm_vecMul_eq_popAux`). The MacWilliams identity of the library then gives the

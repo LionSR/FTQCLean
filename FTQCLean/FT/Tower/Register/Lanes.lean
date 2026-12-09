@@ -62,6 +62,52 @@ abbrev lane (a : μ) : Gadgets :=
 @[simp] theorem lane_readout (a : μ) (k : Kind) (f : Symp (Fin k.arity × G.toGadgets.B) F2)
     (ρ : (G.toGadgets.gate k).Loc → F2) : (G.lane a).readout k f ρ = G.lread k f ρ a := rfl
 
+theorem lane_embGate (a : μ) {Out : Type} (C : Circ Out) (L : C.Loc) :
+    (G.lane a).embGate C L = G.toGadgets.embGate C L := by
+  ext x
+  rcases x with ⟨j, b⟩ | x <;> rfl
+
+theorem lane_embEC (a : μ) {Out : Type} (C : Circ Out) (L : C.Loc)
+    (j : Fin (C.frag.op L).kind.outArity) : (G.lane a).embEC C L j = G.toGadgets.embEC C L j := by
+  ext x
+  rcases x with b | x <;> rfl
+
+theorem lane_encOp (a : μ) {Out : Type} (C : Circ Out) :
+    (G.lane a).encOp C = G.toGadgets.encOp C := by
+  funext x
+  rcases x with ⟨L, g | ⟨j, e⟩⟩
+  · simp only [Gadgets.encOp, lane_embGate]
+  · simp only [Gadgets.encOp, lane_embEC]
+
+/-- The encoded fragment of the gadgets of a lane is the encoded fragment of the register gadgets.
+-/
+theorem lane_encFrag (a : μ) {Out : Type} (C : Circ Out) :
+    (G.lane a).encFrag C = G.toGadgets.encFrag C := by
+  unfold Gadgets.encFrag
+  rw [lane_encOp]
+  rfl
+
+/-! ### Transport along equal fragments -/
+
+theorem _root_.FTQCLean.Tower.Frag.recLaw_heq {Q : Type} [Fintype Q] [DecidableEq Q]
+    {P P' : Frag Q} (h : P = P') {s : P.Loc → F2} {s' : P'.Loc → F2} (hs : HEq s s') :
+    P.recLaw s = P'.recLaw s' := by
+  subst h
+  rw [eq_of_heq hs]
+
+theorem _root_.FTQCLean.Tower.Frag.adm_heq {Q : Type} [Fintype Q] [DecidableEq Q]
+    {P P' : Frag Q} (h : P = P') {Φ : Finset P.Loc} {Φ' : Finset P'.Loc} (hΦ : HEq Φ Φ')
+    {F : P.Loc → Symp Q F2} {F' : P'.Loc → Symp Q F2} (hF : HEq F F') :
+    P.Adm Φ F ↔ P'.Adm Φ' F' := by
+  subst h
+  rw [eq_of_heq hΦ, eq_of_heq hF]
+
+theorem _root_.FTQCLean.Tower.Frag.flip_heq {Q : Type} [Fintype Q] [DecidableEq Q]
+    {P P' : Frag Q} (h : P = P') {F : P.Loc → Symp Q F2} {F' : P'.Loc → Symp Q F2}
+    (hF : HEq F F') : HEq (P.flip F) (P'.flip F') := by
+  subst h
+  rw [eq_of_heq hF]
+
 variable {κ Out : Type}
 
 /-- **The decoder of a register circuit, lane by lane**: the decoded record of the lane `a` is
@@ -131,12 +177,20 @@ theorem frame_of_lanes {t : ℕ} (C : RCirc (μ × κ) Out) (hC : C.frag.WellFor
         G.decodeLane C (s₁ + (G.toGadgets.encFrag C.base).flip F₁) =
           G.decodeLane C s₁ + fun a => C.frag.flipIn (v a) (F₀ a) := by
   have hC' : C.base.frag.WellFormed := hC
+  have he : ∀ a, ((G.lane a).compile C.base).frag = G.toGadgets.encFrag C.base :=
+    fun a => G.lane_encFrag a C.base
   have h := fun a => Gadgets.hframe_of_isFT (G := G.lane a) (hFT a) (hd a) (hlog a) (hT a) hC'
-    (fun s hs => (G.recordsIdeal_lane_iff a C.base R Rec s).2 (hR s (by exact hs))) Φ F₁ hF₁
+    (fun s hs => (G.recordsIdeal_lane_iff a C.base R Rec s).2
+      (hR s fun h0 => hs ((Frag.recLaw_heq (he a) HEq.rfl).trans h0)))
+    Φ F₁ ((Frag.adm_heq (he a) HEq.rfl HEq.rfl).2 hF₁)
   choose F₀ v hF₀ hv hcov using h
   refine ⟨F₀, v, hF₀, hv, fun s₁ hs₁ => funext fun a => ?_⟩
-  exact (G.decodeLane_eq_decode_lane C _ a).trans ((hcov a s₁ (by exact hs₁)).trans
-    (congrArg (· + _) (G.decodeLane_eq_decode_lane C s₁ a).symm))
+  have hfl : (G.toGadgets.encFrag C.base).flip F₁ = Gadgets.encFlip (G := G.lane a) F₁ :=
+    eq_of_heq (Frag.flip_heq (he a).symm HEq.rfl)
+  have hc := hcov a s₁ fun h0 => hs₁ ((Frag.recLaw_heq (he a) HEq.rfl).symm.trans h0)
+  have h1 := G.decodeLane_eq_decode_lane C (s₁ + (G.toGadgets.encFrag C.base).flip F₁) a
+  rw [hfl] at h1
+  exact h1.trans (hc.trans (congrArg (· + _) (G.decodeLane_eq_decode_lane C s₁ a).symm))
 
 end RGadgets
 

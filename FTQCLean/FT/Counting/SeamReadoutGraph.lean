@@ -173,8 +173,22 @@ def History.val (h : History P S O T) : Lab P S O T → F2
   | .inl (i, q) => h.data i q
   | .inr (i, c) => h.flip i c
 
+omit [Fintype P] [Fintype S] [Fintype O] [DecidableEq P] [DecidableEq S] [DecidableEq O] in
+@[simp] theorem History.val_inl (h : History P S O T) (i : Fin (T + 1)) (q : P) :
+    h.val (.inl (i, q)) = h.data i q := rfl
+
+omit [Fintype P] [Fintype S] [Fintype O] [DecidableEq P] [DecidableEq S] [DecidableEq O] in
+@[simp] theorem History.val_inr (h : History P S O T) (i : Fin (T + 1)) (c : O ⊕ S) :
+    h.val (.inr (i, c)) = h.flip i c := rfl
+
 /-- The link set of a history: its faulty links. -/
 def links (h : History P S O T) : Finset (Lab P S O T) := univ.filter fun l => h.val l ≠ 0
+
+omit [DecidableEq P] [DecidableEq S] [DecidableEq O] in
+theorem mem_links {h : History P S O T} {l : Lab P S O T} : l ∈ links h ↔ h.val l ≠ 0 := by
+  unfold links
+  rw [mem_filter]
+  exact and_iff_right (mem_univ l)
 
 /-- The history of a link set. -/
 def histOf (F : Finset (Lab P S O T)) : History P S O T where
@@ -185,37 +199,38 @@ def histOf (F : Finset (Lab P S O T)) : History P S O T where
 theorem links_histOf (F : Finset (Lab P S O T)) : links (histOf F) = F := by
   ext l
   rcases l with ⟨i, q⟩ | ⟨i, o | r⟩
-  · by_cases h : Sum.inl (i, q) ∈ F <;> simp [links, History.val, histOf, h]
+  · by_cases h : Sum.inl (i, q) ∈ F <;> simp [mem_links, histOf, h]
   · by_cases h : Sum.inr (i, Sum.inl o) ∈ F <;>
-      simp [links, History.val, History.flip, histOf, h]
+      simp [mem_links, History.flip, histOf, h]
   · by_cases h : Sum.inr (i, Sum.inr r) ∈ F <;>
-      simp [links, History.val, History.flip, histOf, h]
+      simp [mem_links, History.flip, histOf, h]
 
 theorem ite_mem_links (h : History P S O T) (l : Lab P S O T) :
     (if l ∈ links h then (1 : F2) else 0) = h.val l := by
-  rcases f2_cases (h.val l) with e | e <;> simp [links, e]
+  rcases f2_cases (h.val l) with e | e <;> simp [mem_links, e]
 
 omit [DecidableEq P] [DecidableEq S] [DecidableEq O] in
 theorem cost_eq_card (h : History P S O T) : h.cost = (links h).card := by
-  classical
   rw [links, card_filter, Fintype.sum_sum_type, Fintype.sum_prod_type, Fintype.sum_prod_type]
   simp only [History.cost, History.slice, hammingNorm, card_filter, History.val, History.flip,
-    Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, sum_add_distrib]
-  ring
+    Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, sum_add_distrib, ne_eq, add_assoc]
+  congr
 
 theorem cost_histOf (F : Finset (Lab P S O T)) : (histOf F).cost = F.card := by
   rw [cost_eq_card, links_histOf]
 
+omit [DecidableEq P] [DecidableEq S] [DecidableEq O] in
 theorem links_quiet : links (quiet P S O T) = ∅ := by
   ext l
-  rcases l with ⟨i, q⟩ | ⟨i, o | r⟩ <;> simp [links, History.val, History.flip, quiet]
+  rcases l with ⟨i, q⟩ | ⟨i, o | r⟩ <;> simp [mem_links, History.flip, quiet]
 
 /-! ### Records and marks -/
 
 /-- The record of round `i` on all checks (the reports of `tape`, with the seam word `s`). -/
 def rep (M : Model P S O) (h : History P S O T) (s : S → F2) (i : Fin (T + 1)) : O ⊕ S → F2 :=
-  M.word (h.acc i) + h.flip i + Sum.elim 0 s
+  M.word (h.acc i) + h.flip i + Sum.elim (0 : O → F2) s
 
+omit [Fintype P] [Fintype O] [DecidableEq P] [DecidableEq S] [DecidableEq O] in
 theorem tape_eq_iff (h k : History P S O T) (s u : S → F2) :
     tape M h s = tape M k u ↔ ∀ i c, rep M h s i c = rep M k u i c := by
   constructor
@@ -244,15 +259,192 @@ theorem tape_eq_iff (h k : History P S O T) (s u : S → F2) :
 
 variable (G : Graph M)
 
-omit [Fintype S] [Fintype O] in
 theorem marks_eq_sum (F : Finset (Lab P S O T)) (x : Vtx P S O T) :
     marks G.ends F x = ∑ l, (if l ∈ F then (1 : F2) else 0) * edgeMark G.ends l x := by
   rw [marks, Finset.sum_apply]
-  rw [← sum_filter_add_sum_filter_not univ (· ∈ F)]
-  rw [sum_ite_mem_eq]
-  simp only [filter_mem_eq_inter, univ_inter]
-  rw [← sum_filter_add_sum_filter_not univ (· ∈ F) (fun l => (if l ∈ F then (1 : F2) else 0) *
-    edgeMark G.ends l x)]
-  simp
+  simp only [ite_mul, one_mul, zero_mul]
+  rw [Finset.sum_ite_mem, univ_inter]
+
+omit [Fintype O] in
+theorem sum_data_edgeMark (h : History P S O T) (j : Fin (T + 1)) (k : Fin (T + 2))
+    (c : O ⊕ S) :
+    ∑ q, h.data j q * edgeMark G.ends (.inl (j, q)) (k, .inl c) =
+      if j.castSucc = k then M.word (h.data j) c else 0 := by
+  by_cases hk : j.castSucc = k
+  · subst hk
+    simp only [↓reduceIte]
+    rw [G.word_eq]
+    refine sum_congr rfl fun q _ => ?_
+    congr 1
+    simp only [edgeMark, EndpointPairing.mark, Graph.ends, Pi.add_apply, Pi.single_apply,
+      Prod.mk.injEq, true_and, Graph.inc]
+    simp only [eq_comm]
+  · simp only [hk, ↓reduceIte]
+    refine sum_eq_zero fun q _ => ?_
+    simp [edgeMark, EndpointPairing.mark, Graph.ends, Prod.ext_iff, Ne.symm hk]
+
+omit [Fintype P] in
+theorem sum_flip_edgeMark (h : History P S O T) (j : Fin (T + 1)) (k : Fin (T + 2))
+    (c : O ⊕ S) :
+    ∑ c', h.flip j c' * edgeMark G.ends (.inr (j, c')) (k, .inl c) =
+      (if j.castSucc = k then h.flip j c else 0) + if j.succ = k then h.flip j c else 0 := by
+  simp only [edgeMark, EndpointPairing.mark, Graph.ends, Pi.add_apply, Pi.single_apply,
+    Prod.mk.injEq, Sum.inl.injEq, mul_add, sum_add_distrib, mul_ite, mul_one, mul_zero]
+  congr 1
+  · by_cases hk : k = j.castSucc
+    · simp [hk]
+    · simp [hk, Ne.symm hk]
+  · by_cases hk : k = j.succ
+    · simp [hk]
+    · simp [hk, Ne.symm hk]
+
+/-- **The marks of a history** at a check vertex of layer `k`: the check word of the data errors
+of round `k`, the flips of round `k` and the flips of round `k - 1`. -/
+theorem marks_links (h : History P S O T) (k : Fin (T + 2)) (c : O ⊕ S) :
+    marks G.ends (links h) (k, .inl c) =
+      (∑ j : Fin (T + 1), if j.castSucc = k then M.word (h.data j) c + h.flip j c else 0) +
+        ∑ j : Fin (T + 1), if j.succ = k then h.flip j c else 0 := by
+  rw [marks_eq_sum]
+  simp_rw [ite_mem_links]
+  rw [Fintype.sum_sum_type, Fintype.sum_prod_type, Fintype.sum_prod_type]
+  simp only [History.val_inl, History.val_inr, sum_data_edgeMark, sum_flip_edgeMark,
+    sum_add_distrib]
+  rw [← add_assoc]
+  congr 1
+  rw [← sum_add_distrib]
+  refine sum_congr rfl fun j _ => ?_
+  split_ifs <;> simp
+
+omit [Fintype P] [Fintype S] [Fintype O] [DecidableEq P] [DecidableEq S] [DecidableEq O] in
+theorem acc_zero (h : History P S O T) : h.acc 0 = h.data 0 := by
+  have : (univ.filter fun j : Fin (T + 1) => j ≤ 0) = {0} := by
+    ext j
+    simp
+  rw [History.acc, this, sum_singleton]
+
+omit [Fintype P] [Fintype S] [Fintype O] [DecidableEq P] [DecidableEq S] [DecidableEq O] in
+theorem acc_succ (h : History P S O T) (i : Fin T) :
+    h.acc i.succ = h.acc i.castSucc + h.data i.succ := by
+  have : (univ.filter fun j : Fin (T + 1) => j ≤ i.succ) =
+      insert i.succ (univ.filter fun j : Fin (T + 1) => j ≤ i.castSucc) := by
+    ext j
+    simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.le_def, Fin.ext_iff,
+      Fin.val_succ, Fin.val_castSucc]
+    omega
+  have hn : i.succ ∉ (univ.filter fun j : Fin (T + 1) => j ≤ i.castSucc) := by
+    simp [Fin.le_def]
+  simp only [History.acc, this, sum_insert hn]
+  abel
+
+/-- The first record is the marks of layer `0`, plus the ideal seam word. -/
+theorem rep_zero (h : History P S O T) (s : S → F2) (c : O ⊕ S) :
+    rep M h s 0 c = marks G.ends (links h) (0, .inl c) + Sum.elim (0 : O → F2) s c := by
+  rw [marks_links]
+  have h1 : (∑ j : Fin (T + 1), if j.castSucc = (0 : Fin (T + 2)) then
+      M.word (h.data j) c + h.flip j c else 0) = M.word (h.data 0) c + h.flip 0 c := by
+    rw [sum_eq_single 0]
+    · simp
+    · intro j _ hj
+      rw [ite_eq_right_iff]
+      intro e
+      exact absurd (Fin.castSucc_eq_zero_iff.mp e) hj
+    · simp
+  have h2 : (∑ j : Fin (T + 1), if j.succ = (0 : Fin (T + 2)) then h.flip j c else 0) = 0 :=
+    sum_eq_zero fun j _ => by simp [Fin.succ_ne_zero]
+  rw [h1, h2, add_zero, rep, acc_zero]
+  rfl
+
+/-- **Each record is the previous one plus the marks of its layer.** -/
+theorem rep_succ (h : History P S O T) (s : S → F2) (i : Fin T) (c : O ⊕ S) :
+    rep M h s i.succ c = rep M h s i.castSucc c +
+      marks G.ends (links h) (i.succ.castSucc, .inl c) := by
+  rw [marks_links]
+  have h1 : (∑ j : Fin (T + 1), if j.castSucc = i.succ.castSucc then
+      M.word (h.data j) c + h.flip j c else 0) = M.word (h.data i.succ) c + h.flip i.succ c := by
+    rw [sum_eq_single i.succ]
+    · simp
+    · intro j _ hj
+      rw [ite_eq_right_iff]
+      intro e
+      exact absurd (Fin.castSucc_inj.mp e) hj
+    · simp
+  have h2 : (∑ j : Fin (T + 1), if j.succ = i.succ.castSucc then h.flip j c else 0) =
+      h.flip i.castSucc c := by
+    rw [sum_eq_single i.castSucc]
+    · simp only [Fin.succ_castSucc, ↓reduceIte]
+    · intro j _ hj
+      rw [ite_eq_right_iff]
+      intro e
+      rw [← Fin.succ_castSucc] at e
+      exact absurd (Fin.succ_inj.mp e) hj
+    · simp
+  rw [h1, h2]
+  simp only [rep, acc_succ, map_add, Pi.add_apply]
+  have := F2.add_self (h.flip i.castSucc c)
+  linear_combination (-1 : F2) * this
+
+omit [Fintype P] [Fintype S] [Fintype O] [DecidableEq P] [DecidableEq S] [DecidableEq O] in
+theorem not_bd_zero (o : O) : ¬ bd ((0, .inl (.inl o)) : Vtx P S O T) := by
+  rintro (h | ⟨q, h⟩ | ⟨-, r, h⟩)
+  · exact absurd (congrArg Fin.val h) (by simp)
+  · cases h
+  · cases h
+
+omit [Fintype P] [Fintype S] [Fintype O] [DecidableEq P] [DecidableEq S] [DecidableEq O] in
+theorem not_bd_succ (i : Fin T) (c : O ⊕ S) :
+    ¬ bd ((i.succ.castSucc, .inl c) : Vtx P S O T) := by
+  rintro (h | ⟨q, h⟩ | ⟨h, -⟩)
+  · have := congrArg Fin.val h
+    simp at this
+    omega
+  · cases h
+  · exact absurd (congrArg Fin.val h) (by simp)
+
+/-- **Two histories with the same record differ by a relatively closed set.** -/
+theorem isRelClosed_of_rep_eq {h k : History P S O T} {s u : S → F2}
+    (e : ∀ i c, rep M h s i c = rep M k u i c) :
+    IsRelClosed G.ends bd (links h ∆ links k) := by
+  rintro ⟨kk, c | q⟩ hx
+  · rw [marks_symmDiff, Pi.add_apply, CharTwo.add_eq_zero]
+    induction kk using Fin.cases with
+    | zero =>
+      rcases c with o | r
+      · have e0 := e 0 (.inl o)
+        rw [rep_zero G, rep_zero G] at e0
+        simpa using e0
+      · exact absurd (Or.inr (Or.inr ⟨rfl, r, rfl⟩)) hx
+    | succ j =>
+      induction j using Fin.lastCases with
+      | last => exact absurd (Or.inl (by simp)) hx
+      | cast i =>
+        have e1 := e i.succ c
+        rw [rep_succ G, rep_succ G, e i.castSucc c] at e1
+        rw [Fin.succ_castSucc]
+        exact add_left_cancel e1
+  · exact absurd (Or.inr (Or.inl ⟨q, rfl⟩)) hx
+
+/-- **A history differing from another by a relatively closed set explains its record** for a
+suitable seam word. -/
+theorem exists_rep_eq_of_isRelClosed {h k : History P S O T} (s : S → F2)
+    (closed : IsRelClosed G.ends bd (links h ∆ links k)) :
+    ∃ u, ∀ i c, rep M k u i c = rep M h s i c := by
+  have hm : ∀ x, ¬ bd x → marks G.ends (links h) x = marks G.ends (links k) x := fun x hx => by
+    have := closed x hx
+    rw [marks_symmDiff, Pi.add_apply] at this
+    exact CharTwo.add_eq_zero.mp this
+  refine ⟨fun r => rep M h s 0 (.inr r) + marks G.ends (links k) (0, .inl (.inr r)),
+    fun i => ?_⟩
+  induction i using Fin.induction with
+  | zero =>
+    intro c
+    rcases c with o | r
+    · rw [rep_zero G, rep_zero G, hm _ (not_bd_zero o)]
+      rfl
+    · rw [rep_zero G]
+      simp only [Sum.elim_inr]
+      rw [add_comm (rep M h s 0 (.inr r)), ← add_assoc, F2.add_self, zero_add]
+  | succ i ih =>
+    intro c
+    rw [rep_succ G, rep_succ G, ih c, hm _ (not_bd_succ i c)]
 
 end LatticeSurgery.SeamReadout

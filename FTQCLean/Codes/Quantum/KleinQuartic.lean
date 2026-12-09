@@ -69,11 +69,11 @@ section Period
 
 variable {D : Type*} [Fintype D] [DecidableEq D]
 
-omit [DecidableEq D] in
+omit [Fintype D] [DecidableEq D] in
 /-- If `π^[r] d = d` with `r > 0`, the points in the cycle of `π` through `d` are
 `π^[i] d` for `i < r`. -/
-theorem sameCycle_iff_exists_lt_of_iterate {π : Perm D} {r : ℕ} {d : D} (hr : π^[r] d = d)
-    (hr0 : 0 < r) {d' : D} : SameCycle π d d' ↔ ∃ i < r, π^[i] d = d' := by
+theorem sameCycle_iff_exists_lt_of_iterate [Finite D] {π : Perm D} {r : ℕ} {d : D}
+    (hr : π^[r] d = d) (hr0 : 0 < r) {d' : D} : SameCycle π d d' ↔ ∃ i < r, π^[i] d = d' := by
   constructor
   · intro h
     obtain ⟨i, -, hi⟩ := h.exists_pow_eq'
@@ -285,6 +285,17 @@ theorem isRegular_of_period {r s : ℕ} (hr0 : 0 < r) (hs0 : 0 < s)
   ⟨fun d => card_fiber_of_period hr0 (hφ d).1 (hφ d).2,
     fun d => card_fiber_of_period hs0 (hσ d).1 (hσ d).2⟩
 
+/-- **The logical count of a regular map from its number of edges**: a form of
+`mul_numLogical_of_isRegular` whose last step is a numeral identity `r s k = (rs − 2r − 2s) n +
+2rs`, to be closed by `norm_num` for explicit maps. -/
+theorem numLogical_code_eq [Nonempty D] (hc : M.Connected) {r s n k : ℕ} (hM : M.IsRegular r s)
+    (hn : Fintype.card M.Edge = n) (hrs : 0 < r * s)
+    (hk : ((r * s * k : ℕ) : ℤ) = (r * s - 2 * r - 2 * s) * n + 2 * r * s) :
+    M.code.toStabCode.numLogical = k := by
+  have h := mul_numLogical_of_isRegular hc hM
+  rw [hn, ← hk] at h
+  exact Nat.eq_of_mul_eq_mul_left hrs (by exact_mod_cast h)
+
 /-- No edge lies twice on a cycle of `π` when the least period is `r` and `α d` is not among
 the `π^[i] d`, `i < r`. -/
 theorem not_sameCycle_α (π : Perm D) {r : ℕ} (hr0 : 0 < r)
@@ -379,15 +390,13 @@ theorem map_isRegular : map.IsRegular 7 3 :=
 theorem card_edge : Fintype.card map.Edge = 84 := by
   have h := map.card_darts
   rw [Fintype.card_fin] at h
+  generalize Fintype.card map.Edge = e at h ⊢
   omega
 
 /-- **`k = 6`** (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L343 with E2): from
 `rs · k = (rs − 2r − 2s) n + 2rs` with `r = 7`, `s = 3`, `n = 84`. -/
-theorem numLogical_code : map.code.toStabCode.numLogical = 6 := by
-  have h := mul_numLogical_of_isRegular map_connected map_isRegular
-  rw [card_edge] at h
-  push_cast at h
-  omega
+theorem numLogical_code : map.code.toStabCode.numLogical = 6 :=
+  map.numLogical_code_eq map_connected map_isRegular card_edge (by norm_num) (by norm_num)
 
 /-- Every `Z`-check (face) has weight `7`. -/
 theorem hammingNorm_faceCheck (f : map.Face) : hammingNorm (map.faceCheck f) = 7 :=
@@ -493,15 +502,13 @@ theorem map_isRegular : map.IsRegular 5 4 :=
 theorem card_edge : Fintype.card map.Edge = 60 := by
   have h := map.card_darts
   rw [Fintype.card_fin] at h
+  generalize Fintype.card map.Edge = e at h ⊢
   omega
 
 /-- **`k = 8`** (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L343 with E2): from
 `rs · k = (rs − 2r − 2s) n + 2rs` with `r = 5`, `s = 4`, `n = 60`. -/
-theorem numLogical_code : map.code.toStabCode.numLogical = 8 := by
-  have h := mul_numLogical_of_isRegular map_connected map_isRegular
-  rw [card_edge] at h
-  push_cast at h
-  omega
+theorem numLogical_code : map.code.toStabCode.numLogical = 8 :=
+  map.numLogical_code_eq map_connected map_isRegular card_edge (by norm_num) (by norm_num)
 
 /-- Every `Z`-check (face) has weight `5`. -/
 theorem hammingNorm_faceCheck (f : map.Face) : hammingNorm (map.faceCheck f) = 5 :=

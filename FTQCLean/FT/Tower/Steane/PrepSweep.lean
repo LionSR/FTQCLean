@@ -93,11 +93,14 @@ def wclsP (y : ℕ) : ℕ × ℕ :=
 
 theorem x_corrP (u : SP) : Symp.x (blockFrame (corrP u) 0) = vec7 (corrMask u) := by
   funext b
-  simp [corrP, blockFrame, restrictInl, numG, vec7, Symp.x, LinearMap.funLeft_apply, Num.dec]
+  change b2f ((corrMask u).testBit (7 * 0 + b.val)) = _
+  rw [Nat.mul_zero, Nat.zero_add]
+  rfl
 
 theorem z_corrP (u : SP) : Symp.z (blockFrame (corrP u) 0) = 0 := by
   funext b
-  simp [corrP, blockFrame, restrictInl, numG, Symp.z, Symp.x, LinearMap.funLeft_apply, Num.dec]
+  change b2f ((0 : ℕ).testBit (7 * 0 + b.val)) = 0
+  simp
 
 theorem wclsP_cP (x : SP × Symp (Fin 1 × Fin 7) F2) :
     wclsP (cP x) = (cls (Symp.x (blockFrame (x.2 + corrP x.1) 0)),
@@ -129,8 +132,12 @@ theorem goodP_sound (s : ℕ) (x : SP × Symp (Fin 1 × Fin 7) F2) (h : goodP s 
 
 /-! ### The functionals of the sweep -/
 
+/-- The block of a preparation. -/
+def j0 : Fin Kind.prep0.arity := ⟨0, by decide⟩
+
 /-- The qubits of the block read by the row `i` of the class. -/
-def blkQ (i : Fin 4) : List (Fin 1 × Fin 7 ⊕ Fin 14) := (rowL i).map fun b => .inl (0, b)
+def blkQ (i : Fin 4) : List (Fin Kind.prep0.arity × Fin 7 ⊕ Fin 14) :=
+  (rowL i).map fun b => .inl (j0, b)
 
 /-- The functionals reading the classes of the `X` part of the residual error. -/
 def xFP : List Fn :=
@@ -143,30 +150,48 @@ def zFP : List Fn :=
 /-- The `16` functionals of the signature of the preparation of `|0̄⟩`, in the order of `cP`. -/
 def FsP : List Fn := clsF 55 ++ (clsF 69 ++ (xFP ++ zFP))
 
-theorem decV_zeroP :
-    (fun q : Fin 1 × Fin 7 ⊕ Fin 14 => b2f ((0 : ℕ).testBit ((numG .prep0).ι q))) = 0 := by
-  funext q; simp
+section Generic
 
-theorem pairAP_x (qs : List (Fin 1 × Fin 7 ⊕ Fin 14)) (v : Symp (Fin 1 × Fin 7 ⊕ Fin 14) F2) :
-    (numG .prep0).pairA (0, maskQ (numG .prep0) qs) v = (qs.map (Symp.x v)).sum := by
+variable {Q : Type} [Fintype Q] [DecidableEq Q] (N : Num Q)
+
+omit [DecidableEq Q] in
+theorem _root_.FTQCLean.Tower.Reflect.Num.pairA_zero_maskQ (qs : List Q) (v : Symp Q F2) :
+    N.pairA (0, maskQ N qs) v = (qs.map (Symp.x v)).sum := by
+  classical
+  have h0 : (fun q : Q => b2f ((0 : ℕ).testBit (N.ι q))) = 0 := by funext q; simp
   unfold Num.pairA
-  rw [decV_zeroP, zero_dotProduct, zero_add]
-  exact dotProduct_decV_maskQ (numG .prep0) qs (Symp.x v)
+  dsimp only
+  rw [h0, zero_dotProduct, zero_add]
+  exact dotProduct_decV_maskQ N qs (Symp.x v)
 
-theorem pairAP_z (qs : List (Fin 1 × Fin 7 ⊕ Fin 14)) (v : Symp (Fin 1 × Fin 7 ⊕ Fin 14) F2) :
-    (numG .prep0).pairA (maskQ (numG .prep0) qs, 0) v = (qs.map (Symp.z v)).sum := by
+omit [DecidableEq Q] in
+theorem _root_.FTQCLean.Tower.Reflect.Num.pairA_maskQ_zero (qs : List Q) (v : Symp Q F2) :
+    N.pairA (maskQ N qs, 0) v = (qs.map (Symp.z v)).sum := by
+  classical
+  have h0 : (fun q : Q => b2f ((0 : ℕ).testBit (N.ι q))) = 0 := by funext q; simp
   unfold Num.pairA
-  rw [decV_zeroP, zero_dotProduct, add_zero]
-  exact dotProduct_decV_maskQ (numG .prep0) qs (Symp.z v)
+  dsimp only
+  rw [h0, zero_dotProduct, add_zero]
+  exact dotProduct_decV_maskQ N qs (Symp.z v)
 
-theorem sum_x_blk (v : Symp (Fin 1 × Fin 7 ⊕ Fin 14) F2) (l : List (Fin 7)) :
-    ((l.map fun b => (Sum.inl ((0 : Fin 1), b) : Fin 1 × Fin 7 ⊕ Fin 14)).map (Symp.x v)).sum =
-      (l.map (Symp.x (blockFrame (restrictInl v) 0))).sum := by
+omit [DecidableEq Q] in
+theorem _root_.FTQCLean.Tower.Reflect.Num.pairA_zero_zero (v : Symp Q F2) :
+    N.pairA (0, 0) v = 0 := by
+  have h0 : (fun q : Q => b2f ((0 : ℕ).testBit (N.ι q))) = 0 := by funext q; simp
+  unfold Num.pairA
+  dsimp only
+  rw [h0, zero_dotProduct, zero_dotProduct, add_zero]
+
+end Generic
+
+theorem sum_x_blk (v : Symp (Fin Kind.prep0.arity × Fin 7 ⊕ Fin 14) F2) (l : List (Fin 7)) :
+    ((l.map fun b => (Sum.inl (j0, b) : Fin Kind.prep0.arity × Fin 7 ⊕ Fin 14)).map
+      (Symp.x v)).sum = (l.map (Symp.x (blockFrame (restrictInl v) j0))).sum := by
   rw [List.map_map]; rfl
 
-theorem sum_z_blk (v : Symp (Fin 1 × Fin 7 ⊕ Fin 14) F2) (l : List (Fin 7)) :
-    ((l.map fun b => (Sum.inl ((0 : Fin 1), b) : Fin 1 × Fin 7 ⊕ Fin 14)).map (Symp.z v)).sum =
-      (l.map (Symp.z (blockFrame (restrictInl v) 0))).sum := by
+theorem sum_z_blk (v : Symp (Fin Kind.prep0.arity × Fin 7 ⊕ Fin 14) F2) (l : List (Fin 7)) :
+    ((l.map fun b => (Sum.inl (j0, b) : Fin Kind.prep0.arity × Fin 7 ⊕ Fin 14)).map
+      (Symp.z v)).sum = (l.map (Symp.z (blockFrame (restrictInl v) j0))).sum := by
   rw [List.map_map]; rfl
 
 variable (F : (numFrag .prep0).Loc → Symp (Fin 1 × Fin 7 ⊕ Fin 14) F2)
@@ -174,25 +199,24 @@ variable (F : (numFrag .prep0).Loc → Symp (Fin 1 × Fin 7 ⊕ Fin 14) F2)
 theorem absValP_row (s : ℕ) (i : Fin 4) :
     (numG .prep0).absVal (gateOps .prep0) (valid_gateOps .prep0) ((0, 0), rowPos s i) F =
       clsVec (strG .prep0 ((numFrag .prep0).flipIn 0 F) s) i := by
-  unfold Num.absVal Num.pairA
-  rw [decV_zeroP, zero_dotProduct, zero_dotProduct, add_zero, zero_add, clsVec_apply, rowPos,
-    List.map_map]
+  unfold Num.absVal
+  rw [Num.pairA_zero_zero, zero_add, clsVec_apply, rowPos, List.map_map]
   rfl
 
 theorem absValP_x (i : Fin 4) :
     (numG .prep0).absVal (gateOps .prep0) (valid_gateOps .prep0)
         ((0, maskQ (numG .prep0) (blkQ i)), []) F =
-      clsVec (Symp.x (blockFrame (restrictInl ((numFrag .prep0).outFrame 0 F)) 0)) i := by
+      clsVec (Symp.x (blockFrame (restrictInl ((numFrag .prep0).outFrame 0 F)) j0)) i := by
   unfold Num.absVal
-  rw [pairAP_x, List.map_nil, List.sum_nil, add_zero, clsVec_apply, blkQ, sum_x_blk]
+  rw [Num.pairA_zero_maskQ, List.map_nil, List.sum_nil, add_zero, clsVec_apply, blkQ, sum_x_blk]
   rfl
 
 theorem absValP_z (i : Fin 4) :
     (numG .prep0).absVal (gateOps .prep0) (valid_gateOps .prep0)
         ((maskQ (numG .prep0) (blkQ i), 0), []) F =
-      clsVec (Symp.z (blockFrame (restrictInl ((numFrag .prep0).outFrame 0 F)) 0)) i := by
+      clsVec (Symp.z (blockFrame (restrictInl ((numFrag .prep0).outFrame 0 F)) j0)) i := by
   unfold Num.absVal
-  rw [pairAP_z, List.map_nil, List.sum_nil, add_zero, clsVec_apply, blkQ, sum_z_blk]
+  rw [Num.pairA_maskQ_zero, List.map_nil, List.sum_nil, add_zero, clsVec_apply, blkQ, sum_z_blk]
   rfl
 
 theorem bitsOfP_clsF (s : ℕ) :
@@ -207,7 +231,7 @@ theorem bitsOfP_clsF (s : ℕ) :
 theorem bitsOfP_xF :
     bitsOf (xFP.map fun f =>
         decide ((numG .prep0).absVal (gateOps .prep0) (valid_gateOps .prep0) f F = 1)) =
-      cls (Symp.x (blockFrame (restrictInl ((numFrag .prep0).outFrame 0 F)) 0)) := by
+      cls (Symp.x (blockFrame (restrictInl ((numFrag .prep0).outFrame 0 F)) j0)) := by
   unfold xFP
   rw [List.map_map, cls_eq_n4, n4_eq_bitsOf]
   refine congrArg bitsOf (List.map_congr_left fun i _ => ?_)
@@ -216,12 +240,13 @@ theorem bitsOfP_xF :
 theorem bitsOfP_zF :
     bitsOf (zFP.map fun f =>
         decide ((numG .prep0).absVal (gateOps .prep0) (valid_gateOps .prep0) f F = 1)) =
-      cls (Symp.z (blockFrame (restrictInl ((numFrag .prep0).outFrame 0 F)) 0)) := by
+      cls (Symp.z (blockFrame (restrictInl ((numFrag .prep0).outFrame 0 F)) j0)) := by
   unfold zFP
   rw [List.map_map, cls_eq_n4, n4_eq_bitsOf]
   refine congrArg bitsOf (List.map_congr_left fun i _ => ?_)
   rw [Function.comp_apply, absValP_z]
 
+set_option maxRecDepth 20000 in
 /-- **The encoded signature of a branch is the encoding of the `16` functionals.** -/
 theorem cP_sig :
     cP ((synP.prod resP) F) =
@@ -238,14 +263,18 @@ theorem cP_sig :
 
 theorem enum_numG0 : Enum (numG .prep0) (List.range 21) :=
   enum_range (numG .prep0) 21
-    (fun q => by rcases q with ⟨j, b⟩ | a <;> simp [numG, Kind.arity] <;> omega)
-    (fun i hi => by
-      simp only [numG, Kind.arity]
-      split_ifs with h
-      · simp only
+    (fun q => by
+      rcases q with ⟨j, b⟩ | a
+      · have hj : j.val < 1 := j.isLt
+        have := b.isLt
+        change 7 * j.val + b.val < 21
         omega
-      · simp only
+      · have := a.isLt
+        change 7 * 1 + a.val < 21
         omega)
+    (by
+      have : ∀ i < 21, (numG .prep0).ι ((numG .prep0).dq i) = i := by decide +kernel
+      exact this)
 
 /-- The encoded signatures of the single faults of the preparation of `|0̄⟩`, from one backward
 sweep. -/

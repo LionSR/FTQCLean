@@ -1,0 +1,63 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\ket}[1]{|#1\rangle}
+
+\title{The rough merge and split of lattice surgery at the level of logical blocks}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{The printed statements}
+Horsman, Fowler, Devitt and Van Meter~\cite{HFDV12}, \S3, describe the rough
+merge of two planar patches as a measurement of $X_LX_L$ with outcome $M$,
+followed by the identification of the merged patch with one logical qubit
+($\ket{0}_L\mapsto(\ket{00}_L+(-1)^M\ket{11}_L)/\sqrt2$,
+$\ket{1}_L\mapsto(\ket{01}_L+(-1)^M\ket{10}_L)/\sqrt2$, eq.~mnb), and state the
+merge product $\ket\psi\,M\,\ket\phi=\alpha'\ket\psi+(-1)^M\beta'\ket{\bar\psi}$
+(eq.~stabrep). In \S5.2 (Experiment~1) they split a patch prepared in
+$\ket{+}_L$ into two and three patches, producing Bell and GHZ states, and say
+that rough splits give the same states in the Hadamard basis.
+
+\section{What is formalized}
+The statements are proved for two arbitrary encoded qubits (logical blocks):
+stabilizer codes with logical operators $\bar X,\bar Z$ and an encoded
+$\ket{\bar 0}$. The merged code is the stabilizer code obtained by adding
+$\bar X_1\bar X_2$ (with sign $(-1)^M$) to the two codes, with logical
+operators $\bar X'=\bar X_1$, $\bar Z'=\bar Z_1\bar Z_2$; the merge is the
+projection onto the $(-1)^M$ eigenspace followed by the isometry
+$c\mapsto c_0\ket{\bar0'}+c_1\ket{\bar1'}$. The Lean statements are
+\leanid{LatticeSurgery.xxMerge_eq_encode},
+\leanid{LatticeSurgery.xxMerge_stabrep},
+\leanid{LatticeSurgery.xxMerge_prob},
+\leanid{LatticeSurgery.grownBlock_ket_zero_eq_ketX} and
+\leanid{LatticeSurgery.grownBlock_grownBlock_ket_zero} in
+\texttt{FTQCLean/FT/LatticeSurgeryMergeIsometry.lean}.
+
+The frame differs from eq.~mnb: the paper's identification uses $\bar X_2$ as
+the logical $X$, which multiplies $\ket{\bar 1'}$ by $(-1)^M$ and exchanges the
+two forms of eq.~stabrep (\leanid{LatticeSurgery.grow_wrong_frame}). This is a
+choice of Pauli frame, not a change of the statement.
+
+\section{The restriction}
+The merged code is not identified here with the deformed planar patch with its
+seam qubits. That patch is built separately
+(\leanid{LatticeSurgery.roughMergeCode}), with the seam product equal to
+$\bar X_{\mathrm{top}}\bar X_{\mathrm{bottom}}$
+(\leanid{LatticeSurgery.roughMerge_seam_sum}) and the split characterized by
+\leanid{LatticeSurgery.roughSplit_iff}; composing these with the block-level
+statements, the smooth (computational-basis) form of Experiment~1, and splits
+into more than three patches remain open. Elimination: transport the
+block-level statements along the embedding of two surface-code patches and
+the seam into the merged patch.
+
+\begin{thebibliography}{1}
+\bibitem{HFDV12}
+C. Horsman, A. G. Fowler, S. Devitt and R. Van Meter.
+\emph{Surface code quantum computing by lattice surgery}. New J. Phys. 14
+(2012) 123011, arXiv:1111.4022.
+\end{thebibliography}
+\end{document}

@@ -44,6 +44,20 @@ lattice surgery*, New J. Phys. 14 (2012) 123011, arXiv:1111.4022, §3 (eqs. `mer
 * `LatticeSurgery.xxMerge_prob`: the probability of the outcome `M`.
 * `LatticeSurgery.xxMerge_mem_codeSpace`: the merged state lies in the code space of the merged
   code.
+* `LatticeSurgery.grownBlock_ket_zero_eq_ketX`, `LatticeSurgery.grownBlock_grownBlock_ket_zero`:
+  the encoded `|0̄⟩` of a patch merged from two (three) patches is a Bell (GHZ) state of the
+  parts in the `X` basis, with the Pauli frame fixed by the outcomes; splitting such a patch
+  back along the same seams leaves these states (§5.2, Experiment 1, with rough splits).
+
+## Scope
+
+**Scope restriction (lattice surgery at the level of logical blocks):** the merged code is the
+stabilizer code after the measurement of `X̄₁ X̄₂` on two abstract blocks
+(`LatticeSurgery.grownCode`), not the deformed planar patch of `FTQCLean.FT.LatticeSurgeryXX`
+with its seam qubits; the identification of the two (`LatticeSurgery.roughSplit_iff`,
+`LatticeSurgery.roughMerge_seam_sum`) is not composed with the statements here, and the smooth
+(computational-basis) version of Experiment 1 and the splits of more than three patches are not
+stated. See `docs/paper-gaps/horsman_merge_logical_level.tex`.
 -/
 
 open Matrix
@@ -149,6 +163,65 @@ theorem xxMerge_mem_codeSpace (m : F2) (α β α' β' : ℂ) :
       (grownCode B₁ B₂ m).codeSpace := by
   rw [xxMerge_eq_encode]
   exact Submodule.smul_mem _ _ ((grownBlock B₁ B₂ m).encode_mem_codeSpace _)
+
+/-- **A Bell pair by a rough split** (Horsman et al., arXiv:1111.4022, §5.2, Experiment 1, in the
+Hadamard-basis form obtained with rough splits): the encoded `|0̄'⟩` of the merged block is the
+state `(|0̄0̄⟩ + (-1)^M |1̄1̄⟩) / √2` of the two blocks, so splitting the merged patch prepared in
+`|0̄'⟩` leaves this Bell pair, which is `(|+̄ +̄_M⟩ + |-̄ -̄_M⟩) / √2` in the `X` basis. -/
+theorem grownBlock_ket_zero_eq_ketX (m : F2) :
+    (grownBlock B₁ B₂ m).ket 0 = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ •
+      (tensorSum (B₁.ketX 0) (B₂.ketX m) + tensorSum (B₁.ketX 1) (B₂.ketX (1 + m))) := by
+  rw [grownBlock_ket_zero, grownKet0]
+  have hs := inv_sqrt2_sq
+  simp only [LogicalBlock.ketX, tensorSum_add_left, tensorSum_add_right, tensorSum_smul_left,
+    tensorSum_smul_right]
+  set s := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹
+  ext x
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  rcases F2.eq_zero_or_eq_one m with rfl | rfl
+  · simp only [show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl, add_zero,
+      pow_zero, pow_one, one_mul]
+    linear_combination (-2 * s * (tensorSum (B₁.ket 0) (B₂.ket 0) x +
+      tensorSum (B₁.ket 1) (B₂.ket 1) x)) * hs
+  · simp only [show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl, F2.add_self,
+      pow_zero, pow_one, one_mul]
+    linear_combination (-2 * s * (tensorSum (B₁.ket 0) (B₂.ket 0) x -
+      tensorSum (B₁.ket 1) (B₂.ket 1) x)) * hs
+
+/-- **A GHZ state by two rough splits** (Horsman et al., arXiv:1111.4022, §5.2, Experiment 1:
+"subsequent splittings will produce higher-dimensional GHZ states", here in the Hadamard basis):
+the encoded `|0̄''⟩` of the block obtained by merging `B₁`, `B₂` (outcome `M`) and then `B₃`
+(outcome `M'`) is `(|+̄ +̄_M +̄_{M'}⟩ + |-̄ -̄_M -̄_{M'}⟩) / √2`. -/
+theorem grownBlock_grownBlock_ket_zero {ι₃ : Type*} [Fintype ι₃] [DecidableEq ι₃]
+    (B₃ : LogicalBlock ι₃) (m m' : F2) :
+    (grownBlock (grownBlock B₁ B₂ m) B₃ m').ket 0 = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ •
+      (tensorSum (tensorSum (B₁.ketX 0) (B₂.ketX m)) (B₃.ketX m') +
+        tensorSum (tensorSum (B₁.ketX 1) (B₂.ketX (1 + m))) (B₃.ketX (1 + m'))) := by
+  rw [grownBlock_ket_zero, grownKet0, grownBlock_ket_zero, grownBlock_ket_one, grownKet0]
+  have hs := inv_sqrt2_sq
+  simp only [LogicalBlock.ketX, tensorSum_add_left, tensorSum_add_right, tensorSum_smul_left,
+    tensorSum_smul_right]
+  set s := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹
+  ext x
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  set T : F2 → F2 → F2 → ℂ := fun a b c => tensorSum (tensorSum (B₁.ket a) (B₂.ket b))
+    (B₃.ket c) x
+  have e : ∀ a b c, tensorSum (tensorSum (B₁.ket a) (B₂.ket b)) (B₃.ket c) x = T a b c :=
+    fun _ _ _ => rfl
+  simp only [e]
+  rcases F2.eq_zero_or_eq_one m with rfl | rfl <;> rcases F2.eq_zero_or_eq_one m' with rfl | rfl
+  · simp only [show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl, add_zero,
+      pow_zero, pow_one, one_mul]
+    linear_combination (-2 * s ^ 2 * (T 0 0 0 + T 1 1 0 + T 1 0 1 + T 0 1 1)) * hs
+  · simp only [show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl, add_zero,
+      F2.add_self, pow_zero, pow_one, one_mul]
+    linear_combination (-2 * s ^ 2 * (T 0 0 0 + T 1 1 0 - T 1 0 1 - T 0 1 1)) * hs
+  · simp only [show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl, add_zero,
+      F2.add_self, pow_zero, pow_one, one_mul]
+    linear_combination (-2 * s ^ 2 * (T 0 0 0 - T 1 1 0 + T 1 0 1 - T 0 1 1)) * hs
+  · simp only [show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl,
+      F2.add_self, pow_zero, pow_one, one_mul]
+    linear_combination (-2 * s ^ 2 * (T 0 0 0 - T 1 1 0 - T 1 0 1 + T 0 1 1)) * hs
 
 end Merge
 
