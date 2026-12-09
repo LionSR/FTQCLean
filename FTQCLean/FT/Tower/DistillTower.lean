@@ -50,7 +50,8 @@ existing level reduction (`MInj.jReduction`, through `STower.exists_run_s`) prod
 by choice, record by record, and does not record this causality.
 
 * `DistillTower.cnoisy`: the noisy level with causal realizations.
-* `DistillTower.CausalSim lv` (**the hypothesis**): the simulation of `MInj.jReduction` holds
+* `DistillTower.CausalSim lv` (the hypothesis here, proved at every level in
+  `FTQCLean.FT.Tower.CausalTower` as `CTower.causalSim`): the simulation of `MInj.jReduction` holds
   with causal faults on both sides (same bad locations). `DistillTower.CausalTower M σ n`: it
   holds at every level below `n`; it is empty for `n = 0` (`DistillTower.causalTower_zero`).
 * `DistillTower.cReduction`, `DistillTower.credTo`, `DistillTower.rate_credTo`: the causal level
@@ -81,9 +82,9 @@ they are Pauli errors on the raw magic states (`DistillTower.lawG0_waits`,
 
 ## What remains
 
-* **Causal level reduction** (`CausalSim`) is not proved: it needs `STower.exists_run_s` (Lemma
-  14.5 on the Pauli frames) to build its faults location by location from the extended rectangle
-  only. This is the only hypothesis; at `n = 0` it is empty.
+* The causal level reduction (`CausalSim`) is a hypothesis in this file; it is proved for every
+  level in `FTQCLean.FT.Tower.CausalTower` (`CTower.causalSim`), which restates the main theorems
+  here without it (`CTower.distill_statDist_le`, `CTower.distill_lt`).
 * The faults inside the factories are union-bounded at the level `0` (rate `p_th (p/p_th)^(2^n)`
   each); the factories tolerate faults at their leaves only.
 * Pauli faults only; CP faults are not covered.

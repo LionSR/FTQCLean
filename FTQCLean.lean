@@ -725,3 +725,5 @@ import FTQCLean.FT.Tower.CoherentCliffordLiftStep
 import FTQCLean.FT.Tower.DistillFactory
 import FTQCLean.FT.Tower.DistillLift
 import FTQCLean.FT.Tower.DistillTower
+import FTQCLean.FT.Tower.CausalFrame
+import FTQCLean.FT.Tower.CausalTower
