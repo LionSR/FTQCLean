@@ -54,7 +54,9 @@ See `docs/paper-gaps/litinski_twenty_to_four_output_error.tex`.
   `7 p² + O(p³)` and `22 p² + O(p³)`.
 * `bravyiHaah_one_outputErrProb_expansion`, `bravyiHaah_two_outputErrProb_expansion`: each
   output has error `7 p² + O(p³)` and `13 p² + O(p³)`, that is `(1 + 3k) p²`.
-* `bravyiHaah_two_postSelected_expansion`: `22 p² + O(p³)` after post-selection.
+* `bravyiHaah_one_postSelected_expansion`, `bravyiHaah_two_postSelected_expansion`,
+  `bravyiHaah_two_postSelected_output_expansion`: `7 p²`, `22 p²` and `13 p²` (per output)
+  `+ O(p³)` after post-selection.
 -/
 
 open Finset Matrix
@@ -446,22 +448,49 @@ theorem bravyiHaah_two_outputErrProb_expansion (a : Fin (2 * 2)) {p : ℝ} (hp0 
   rw [bravyiHaah_two_card_output, bravyiHaah_card] at h
   exact_mod_cast h
 
-/-- **20-to-4 after post-selection** (Litinski, arXiv:1808.02892v3, §3.2: "`22p²`"): for
-`0 ≤ p ≤ 1/40`, the probability that some output of `bravyiHaah 2` is wrong, conditioned on the
-trivial syndrome, is `22 p²` up to an explicit `O(p³)`. -/
+/-- The acceptance probability of `bravyiHaah m` is at least `1/2` once `(6m+8) p ≤ 1/2`. -/
+private theorem bravyiHaah_half_le_acceptProb (m : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (hp : ((6 * m + 8 : ℕ) : ℝ) * p ≤ 1 / 2) : 1 / 2 ≤ (bravyiHaah m).acceptProb p := by
+  have hge := (bravyiHaah m).acceptProb_ge hp0 hp1
+  rw [bravyiHaah_card] at hge
+  have hbern := (one_sub_pow_bounds hp0 hp1 (6 * m + 8)).1
+  linarith
+
+/-- **14-to-2 after post-selection** (Litinski, arXiv:1808.02892v3, §3.2: output error `7p²`):
+`|P(logical error) / P(accept) − 7 p²| ≤ C p³` for `0 ≤ p ≤ 1/28`. -/
+theorem bravyiHaah_one_postSelected_expansion {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 28) :
+    |(bravyiHaah 1).logicalZErrProb p / (bravyiHaah 1).acceptProb p - 7 * p ^ 2| ≤
+      2 * ((14 * 7 + 2 ^ 14) + 7 * (14 + (14 ^ 2 + 2 ^ 14))) * p ^ 3 := by
+  have hp1 : p ≤ 1 := hp.trans (by norm_num)
+  have hhalf := bravyiHaah_half_le_acceptProb 1 hp0 hp1 (by push_cast; linarith)
+  refine abs_div_acceptProb_sub_le hp0 hp1 (by norm_num) (by norm_num) (by positivity)
+    (bravyiHaah_one_logicalZErrProb_expansion hp0 hp1) ?_ hhalf
+  convert bravyiHaah_abs_acceptProb_sub_le 1 hp0 hp1 using 2
+
+/-- **20-to-4 after post-selection** (Litinski, arXiv:1808.02892v3, §3.2: `22p²`, the
+probability that some output fails): `|P(logical error) / P(accept) − 22 p²| ≤ C p³` for
+`0 ≤ p ≤ 1/40`. -/
 theorem bravyiHaah_two_postSelected_expansion {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 40) :
     |(bravyiHaah 2).logicalZErrProb p / (bravyiHaah 2).acceptProb p - 22 * p ^ 2| ≤
       2 * ((20 * 22 + 2 ^ 20) + 22 * (20 + (20 ^ 2 + 2 ^ 20))) * p ^ 3 := by
   have hp1 : p ≤ 1 := hp.trans (by norm_num)
-  have hacc := bravyiHaah_abs_acceptProb_sub_le 2 hp0 hp1
-  have hge := (bravyiHaah 2).acceptProb_ge hp0 hp1
-  rw [bravyiHaah_card, show 6 * 2 + 8 = 20 from rfl] at hge
-  have hbern := (one_sub_pow_bounds hp0 hp1 20).1
-  have hhalf : 1 / 2 ≤ (bravyiHaah 2).acceptProb p := by
-    push_cast at hbern
-    nlinarith
+  have hhalf := bravyiHaah_half_le_acceptProb 2 hp0 hp1 (by push_cast; linarith)
   refine abs_div_acceptProb_sub_le hp0 hp1 (by norm_num) (by norm_num) (by positivity)
     (bravyiHaah_two_logicalZErrProb_expansion hp0 hp1) ?_ hhalf
-  convert hacc using 2
+  convert bravyiHaah_abs_acceptProb_sub_le 2 hp0 hp1 using 2
+
+/-- **Each output of 20-to-4 after post-selection** (BH, arXiv:1209.2426v1, §4:
+`q_a = (1 + 3k) p²`, here `k = 4`): `|P(output a wrong) / P(accept) − 13 p²| ≤ C p³` for
+`0 ≤ p ≤ 1/40`. -/
+theorem bravyiHaah_two_postSelected_output_expansion (a : Fin (2 * 2)) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p ≤ 1 / 40) :
+    |(bravyiHaah 2).outputErrProb ((bhG₁ 2).row a) p / (bravyiHaah 2).acceptProb p -
+        13 * p ^ 2| ≤
+      2 * ((20 * 13 + 2 ^ 20) + 13 * (20 + (20 ^ 2 + 2 ^ 20))) * p ^ 3 := by
+  have hp1 : p ≤ 1 := hp.trans (by norm_num)
+  have hhalf := bravyiHaah_half_le_acceptProb 2 hp0 hp1 (by push_cast; linarith)
+  refine abs_div_acceptProb_sub_le hp0 hp1 (by norm_num) (by norm_num) (by positivity)
+    (bravyiHaah_two_outputErrProb_expansion a hp0 hp1) ?_ hhalf
+  convert bravyiHaah_abs_acceptProb_sub_le 2 hp0 hp1 using 2
 
 end BravyiHaah

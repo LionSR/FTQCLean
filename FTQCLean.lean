@@ -394,8 +394,10 @@ import FTQCLean.FT.Counting.RectangleExpansion
 import FTQCLean.FT.Counting.RectangleOrdering
 import FTQCLean.FT.Counting.RelativeCyclePeierls
 import FTQCLean.FT.Counting.SurfaceComputationPaths
+import FTQCLean.FT.Counting.SurfaceGadgetPaths
 import FTQCLean.FT.Counting.SurfaceSeamThreshold
 import FTQCLean.FT.Counting.Toric4DLocalRule
+import FTQCLean.FT.Counting.ToricCircuitHookThreshold
 import FTQCLean.FT.Counting.ToricCircuitThreshold
 import FTQCLean.FT.Counting.ToricCircuitWitness
 import FTQCLean.FT.Counting.ToricDetectorCircuitWitness
@@ -885,6 +887,7 @@ import FTQCLean.Stabilizer.BPT.Correctable
 import FTQCLean.Stabilizer.BPT.Lattice
 import FTQCLean.Stabilizer.BPT.Tradeoff
 import FTQCLean.Stabilizer.BaconShorExtraction
+import FTQCLean.Stabilizer.BalancedKunneth
 import FTQCLean.Stabilizer.BalancedLifted
 import FTQCLean.Stabilizer.BalancedProduct
 import FTQCLean.Stabilizer.Basic
@@ -930,6 +933,7 @@ import FTQCLean.Stabilizer.GraphState
 import FTQCLean.Stabilizer.HGP
 import FTQCLean.Stabilizer.HGPDecoder
 import FTQCLean.Stabilizer.HGPHomomorphism
+import FTQCLean.Stabilizer.HGPLogicalBasis
 import FTQCLean.Stabilizer.HGPParameters
 import FTQCLean.Stabilizer.HGPTannerGraph
 import FTQCLean.Stabilizer.HashingBound
