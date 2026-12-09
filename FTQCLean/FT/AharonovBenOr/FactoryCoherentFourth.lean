@@ -98,6 +98,31 @@ theorem rotatedThirdSlice_invariant (α : Word I p) (ha : Function.Injective α)
   apply rotatedThirdSlice_invariant_of_lt (d := d) p α ha h₀ (by omega) β w y t
   rwa [show Fintype.card I - d = 2 * d + 1 by omega]
 
+/-- The clean third and fourth resources give the complementary
+code ket in each nonzero fourth-word slice. -/
+theorem rotatedThirdSlice_clean (α : Word I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (hd : d < Fintype.card I) (w : Word I p) :
+    let S := syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup
+    rotatedThirdSlice p α ha h₀ d S w =
+      S w • syndromeTarget (reedSolomon α (Fintype.card I - d)).toAddSubgroup := by
+  intro S
+  let C := (zeroLabelCode α h₀ d).toAddSubgroup
+  have hU : (weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)).op *ᵥ S =
+      syndromeTarget (reedSolomon α (Fintype.card I - d)).toAddSubgroup := by
+    simpa only [labelZero_eq p] using polynomialFourier_zeroLabel_eq_target α ha h₀ hd
+  have hket : (fun x => S x * S (w - x)) = S w • S := by
+    funext x
+    simp only [Pi.smul_apply, smul_eq_mul]
+    by_cases hx : x ∈ C
+    · have he : S (w - x) = S w := by
+        simpa only [shifted_zero] using shifted_sub p C 0 w x hx
+      rw [he, mul_comm]
+    · have hz : S x = 0 := ite_eq_right hx
+      rw [hz, zero_mul, mul_zero]
+  change (weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)).op *ᵥ
+    (fun x => S x * S (w - x)) = _
+  rw [hket, Matrix.mulVec_smul, hU]
+
 /-- A phase on the fourth resource contributes its character on the
 retained fourth word and the opposite phase on block three. After the
 weighted Fourier, the third probe is a translated code ket. -/

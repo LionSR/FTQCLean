@@ -552,4 +552,34 @@ theorem dit_target_source_support {R : Type} [Fintype R] [DecidableEq R]
   rw [he']
   exact hout
 
+/-- A native preparation replacement in block three or four,
+followed by the addressed complementary check and the ideal output
+rotation, supplies a dit-half target with one-site support. The
+fixed bank here is the physical compiler image of the two raw probes. -/
+theorem dit_target_probe_support {R : Type} [Fintype R] [DecidableEq R]
+    (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
+    (hm : Fintype.card I = 3 * d + 1) (e : Fin (2 * d) ↪ I)
+    (b : ProbeResource) (loc : NativePreparationLocation p α ha h₀ e)
+    (K : Matrix (loc.Local p) (loc.Local p) ℂ) (ψ : R → ℂ)
+    (f : W) (s : TailReference R I p) (q y spare : W) :
+    let C := (zeroLabelCode α h₀ (2 * d)).toAddSubgroup
+    let D := (reedSolomon α (d + 1)).toAddSubgroup
+    let c := polynomialFourierWeights p α ha h₀
+    SelectedSupport p (syndromeTarget D)
+      ((weightedFourierCircuit p c).op *ᵥ fun x =>
+        (probePreparationWithPredicate p α ha h₀ e (D : Set W) b loc K f *ᵥ ψ)
+          (selectedSourceRecord p (C : Set W) (D : Set W) s q y spare x)) := by
+  intro C D c
+  have hs := probeTail_selectedSupport p α ha h₀ e (by omega) (D : Set W) b
+    (locatedPreparation p α ha h₀ e loc K) ψ f s q y spare
+  have h := rotate_support p .forward c hs
+  have hU : (weightedFourierCircuit p c).op *ᵥ syndromeTarget C = syndromeTarget D := by
+    rw [show syndromeTarget C = polynomialLabelKet α h₀ (2 * d) 0 from
+      (labelZero_eq p α h₀ (2 * d)).symm]
+    exact polynomialFourier_zeroLabel_twiceDegree_eq_target α ha h₀ hm
+  rw [fourierLayer_forward, hU] at h
+  have hC : (C : Set W) = (zeroLabelCode α h₀ (2 * d) : Set W) := rfl
+  rw [hC]
+  simpa only [probePreparationWithPredicate] using h
+
 end FTQCLean.AharonovBenOr.RecoveryTargetVerification
