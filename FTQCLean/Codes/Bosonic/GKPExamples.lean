@@ -102,26 +102,26 @@ theorem sqrt_three_mul_inv_sqrt_sqrt_three :
 
 /-- The five-qubit code concatenated with the hexagonal GKP code encodes one qubit. -/
 theorem fiveQubit_hexConcat_relIndex :
-    (FiveQubit513.cyclic.concat hexCode).toAddSubgroup.relIndex
-      (symplecticDual (FiveQubit513.cyclic.concat hexCode)).toAddSubgroup = 4 := by
-  rw [StabCode.relIndex_concat hexCode_numLevels, FiveQubit513.numLogical_cyclic]; norm_num
+    (FiveQubit513.cyclic.gkpConcat hexCode).toAddSubgroup.relIndex
+      (symplecticDual (FiveQubit513.cyclic.gkpConcat hexCode)).toAddSubgroup = 4 := by
+  rw [StabCode.relIndex_gkpConcat hexCode_numLevels, FiveQubit513.numLogical_cyclic]; norm_num
 
 /-- The five-qubit code concatenated with the hexagonal GKP code has distance at least
 `3^{1/4} = √3 · 3^{-1/4}` (`StabCode.distGE_hexConcat`). -/
 theorem fiveQubit_hexConcat_distGE :
-    DistGE (FiveQubit513.cyclic.concat hexCode) (Real.sqrt (Real.sqrt 3)) := by
+    DistGE (FiveQubit513.cyclic.gkpConcat hexCode) (Real.sqrt (Real.sqrt 3)) := by
   have h := StabCode.distGE_hexConcat FiveQubit513.distGE_cyclic
   rwa [Nat.cast_ofNat, sqrt_three_mul_inv_sqrt_sqrt_three] at h
 
 /-- The Steane code concatenated with the hexagonal GKP code has distance at least `3^{1/4}`. -/
 theorem steane_hexConcat_distGE :
-    DistGE (Steane713.code.concat hexCode) (Real.sqrt (Real.sqrt 3)) := by
+    DistGE (Steane713.code.gkpConcat hexCode) (Real.sqrt (Real.sqrt 3)) := by
   have h := StabCode.distGE_hexConcat Steane713.distGE_code
   rwa [Nat.cast_ofNat, sqrt_three_mul_inv_sqrt_sqrt_three] at h
 
 /-- The Shor code concatenated with the hexagonal GKP code has distance at least `3^{1/4}`. -/
 theorem shor_hexConcat_distGE :
-    DistGE (Shor913.code.concat hexCode) (Real.sqrt (Real.sqrt 3)) := by
+    DistGE (Shor913.code.gkpConcat hexCode) (Real.sqrt (Real.sqrt 3)) := by
   have h := StabCode.distGE_hexConcat Shor913.distGE_code
   rwa [Nat.cast_ofNat, sqrt_three_mul_inv_sqrt_sqrt_three] at h
 

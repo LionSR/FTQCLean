@@ -52,7 +52,10 @@ distance `d` gives a GKP code of distance at least `√d · 3^{-1/4}`.
 * `GKP.distGE_concat`: the distance bound `√d δ`.
 * `GKP.concat_squareCode`: with the square base code, `Λ_B(V)` is Construction A.
 * `GKP.relIndex_concat`: `[Λ_B(W) : Λ_B(V)] = p^{dim W - dim V}`, so a stabilizer code with `k`
-  logical qudits gives `p^k` levels (`StabCode.relIndex_concat`, `QuditStabCode.relIndex_concat`).
+  logical qudits gives `p^k` levels (`StabCode.relIndex_gkpConcat`,
+  `QuditStabCode.relIndex_gkpConcat`).
+* `StabCode.gkpConcat`, `QuditStabCode.gkpConcat`: the concatenation of a stabilizer code with a
+  single-mode code.
 * `StabCode.distGE_hexConcat`: a qubit stabilizer code of distance `d` concatenated with the
   hexagonal code has distance at least `√d · 3^{-1/4}`.
 -/
@@ -454,19 +457,19 @@ variable {ι : Type*} [Fintype ι]
 
 /-- The stabilizer lattice of the qubit stabilizer code `S` concatenated with a single-mode GKP
 qubit code `B`. -/
-noncomputable def concat (B : GKP.Code Unit) (S : StabCode ι) : Submodule ℤ (Symp ι ℝ) :=
+noncomputable def gkpConcat (B : GKP.Code Unit) (S : StabCode ι) : Submodule ℤ (Symp ι ℝ) :=
   GKP.concat B 2 S.hat
 
-theorem symplecticDual_concat {B : GKP.Code Unit} (hB : B.numLevels = 2) (S : StabCode ι) :
-    GKP.symplecticDual (S.concat B) = GKP.concat B 2 (Symp.dual S.hat) :=
+theorem symplecticDual_gkpConcat {B : GKP.Code Unit} (hB : B.numLevels = 2) (S : StabCode ι) :
+    GKP.symplecticDual (S.gkpConcat B) = GKP.concat B 2 (Symp.dual S.hat) :=
   GKP.symplecticDual_concat hB S.hat
 
 /-- **Levels of the concatenated code**: a qubit stabilizer code with `k` logical qubits
 concatenated with a single-mode qubit code has `2^k` levels: `[Λ^⊥ : Λ] = (2^k)²`. -/
-theorem relIndex_concat {B : GKP.Code Unit} (hB : B.numLevels = 2) (S : StabCode ι) :
-    (S.concat B).toAddSubgroup.relIndex (GKP.symplecticDual (S.concat B)).toAddSubgroup =
+theorem relIndex_gkpConcat {B : GKP.Code Unit} (hB : B.numLevels = 2) (S : StabCode ι) :
+    (S.gkpConcat B).toAddSubgroup.relIndex (GKP.symplecticDual (S.gkpConcat B)).toAddSubgroup =
       (2 ^ S.numLogical) ^ 2 := by
-  rw [symplecticDual_concat hB, concat, GKP.relIndex_concat S.hat_le_dual]
+  rw [symplecticDual_gkpConcat hB, gkpConcat, GKP.relIndex_concat S.hat_le_dual]
   have h := Symp.finrank_add_finrank_dual S.hat
   have hk := S.rank_add_numLogical
   rw [rank] at hk
@@ -475,18 +478,18 @@ theorem relIndex_concat {B : GKP.Code Unit} (hB : B.numLevels = 2) (S : StabCode
   simp only [F2] at h hk ⊢
   omega
 
-theorem concat_le_symplecticDual {B : GKP.Code Unit} (hB : B.numLevels = 2) (S : StabCode ι) :
-    S.concat B ≤ GKP.symplecticDual (S.concat B) :=
+theorem gkpConcat_le_symplecticDual {B : GKP.Code Unit} (hB : B.numLevels = 2) (S : StabCode ι) :
+    S.gkpConcat B ≤ GKP.symplecticDual (S.gkpConcat B) :=
   fun _ hy _ hx => GKP.concat_isIntegral hB S.isIsotropic_hat hx hy
 
 /-- **Distance of the concatenated code**: a qubit stabilizer code of distance at least `d`
 concatenated with a single-mode qubit code of distance at least `δ` has distance at least
 `√d δ`. -/
-theorem distGE_concat {B : GKP.Code Unit} (hB : B.numLevels = 2) {δ : ℝ} (hδ : 0 ≤ δ)
+theorem distGE_gkpConcat {B : GKP.Code Unit} (hB : B.numLevels = 2) {δ : ℝ} (hδ : 0 ≤ δ)
     (hBδ : B.DistGE δ) {S : StabCode ι} {d : ℕ} (hS : S.DistGE d) :
-    GKP.DistGE (S.concat B) (Real.sqrt d * δ) := by
+    GKP.DistGE (S.gkpConcat B) (Real.sqrt d * δ) := by
   intro y hy hyL
-  rw [symplecticDual_concat hB] at hy
+  rw [symplecticDual_gkpConcat hB] at hy
   refine GKP.distGE_concat hB (V := S.hat) (W := Symp.dual S.hat) (fun w hw hwV => ?_) hδ hBδ
     hy hyL
   by_contra hlt
@@ -495,8 +498,8 @@ theorem distGE_concat {B : GKP.Code Unit} (hB : B.numLevels = 2) {δ : ℝ} (hδ
 /-- **The hexagonal GKP code concatenated with a qubit stabilizer code**: if `S` has distance at
 least `d`, the concatenated code has distance at least `√d · 3^{-1/4}`. -/
 theorem distGE_hexConcat {S : StabCode ι} {d : ℕ} (hS : S.DistGE d) :
-    GKP.DistGE (S.concat GKP.hexCode) (Real.sqrt d * (Real.sqrt (Real.sqrt 3))⁻¹) :=
-  distGE_concat GKP.hexCode_numLevels (by positivity) GKP.hexCode_distGE hS
+    GKP.DistGE (S.gkpConcat GKP.hexCode) (Real.sqrt d * (Real.sqrt (Real.sqrt 3))⁻¹) :=
+  distGE_gkpConcat GKP.hexCode_numLevels (by positivity) GKP.hexCode_distGE hS
 
 end StabCode
 
@@ -506,26 +509,26 @@ variable {p : ℕ} [Fact p.Prime] {ι : Type*} [Fintype ι]
 
 /-- The stabilizer lattice of the qudit stabilizer code `S` concatenated with a single-mode GKP
 code `B` with `p` levels. -/
-noncomputable def concat (B : GKP.Code Unit) (S : QuditStabCode p ι) : Submodule ℤ (Symp ι ℝ) :=
+noncomputable def gkpConcat (B : GKP.Code Unit) (S : QuditStabCode p ι) : Submodule ℤ (Symp ι ℝ) :=
   GKP.concat B p S.hat
 
 /-- With the square base code the concatenated code is the GKP code `S.gkp` of
 `FTQCLean.Codes.Bosonic.GKPQudit`. -/
-theorem concat_squareCode (S : QuditStabCode p ι) :
-    S.concat (GKP.squareCode Unit p (Fact.out : p.Prime).pos) = S.gkp :=
+theorem gkpConcat_squareCode (S : QuditStabCode p ι) :
+    S.gkpConcat (GKP.squareCode Unit p (Fact.out : p.Prime).pos) = S.gkp :=
   GKP.concat_squareCode p S.hat
 
-theorem symplecticDual_concat {B : GKP.Code Unit} (hB : B.numLevels = p)
+theorem symplecticDual_gkpConcat {B : GKP.Code Unit} (hB : B.numLevels = p)
     (S : QuditStabCode p ι) :
-    GKP.symplecticDual (S.concat B) = GKP.concat B p (Symp.dual S.hat) :=
+    GKP.symplecticDual (S.gkpConcat B) = GKP.concat B p (Symp.dual S.hat) :=
   GKP.symplecticDual_concat hB S.hat
 
 /-- **Levels of the concatenated code**: a qudit stabilizer code with `k` logical qudits
 concatenated with a single-mode code with `p` levels has `p^k` levels: `[Λ^⊥ : Λ] = (p^k)²`. -/
-theorem relIndex_concat {B : GKP.Code Unit} (hB : B.numLevels = p) (S : QuditStabCode p ι) :
-    (S.concat B).toAddSubgroup.relIndex (GKP.symplecticDual (S.concat B)).toAddSubgroup =
+theorem relIndex_gkpConcat {B : GKP.Code Unit} (hB : B.numLevels = p) (S : QuditStabCode p ι) :
+    (S.gkpConcat B).toAddSubgroup.relIndex (GKP.symplecticDual (S.gkpConcat B)).toAddSubgroup =
       (p ^ S.numLogical) ^ 2 := by
-  rw [symplecticDual_concat hB, concat, GKP.relIndex_concat S.hat_le_dual]
+  rw [symplecticDual_gkpConcat hB, gkpConcat, GKP.relIndex_concat S.hat_le_dual]
   have h := Symp.finrank_add_finrank_dual S.hat
   have hk := S.rank_add_numLogical
   rw [rank] at hk
@@ -536,11 +539,11 @@ theorem relIndex_concat {B : GKP.Code Unit} (hB : B.numLevels = p) (S : QuditSta
 /-- **Distance of the concatenated code**: a qudit stabilizer code of distance at least `d`
 concatenated with a single-mode code with `p` levels and distance at least `δ` has distance at
 least `√d δ`. -/
-theorem distGE_concat {B : GKP.Code Unit} (hB : B.numLevels = p) {δ : ℝ} (hδ : 0 ≤ δ)
+theorem distGE_gkpConcat {B : GKP.Code Unit} (hB : B.numLevels = p) {δ : ℝ} (hδ : 0 ≤ δ)
     (hBδ : B.DistGE δ) {S : QuditStabCode p ι} {d : ℕ} (hS : S.DistGE d) :
-    GKP.DistGE (S.concat B) (Real.sqrt d * δ) := by
+    GKP.DistGE (S.gkpConcat B) (Real.sqrt d * δ) := by
   intro y hy hyL
-  rw [symplecticDual_concat hB] at hy
+  rw [symplecticDual_gkpConcat hB] at hy
   refine GKP.distGE_concat hB (V := S.hat) (W := Symp.dual S.hat) (fun w hw hwV => ?_) hδ hBδ
     hy hyL
   by_contra hlt
