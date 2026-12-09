@@ -282,8 +282,8 @@ the two verified preparations come before the Steane columns and act on the anci
 the acceptance is the verification rule on the flips of the two preparations, each read by
 itself since they act on disjoint qubits. Hypothesis kept in (b), for both kinds of sites: the
 rule on records reads parities that vanish on the fault-free records ($a_{\rm rec}(s+f)=a(f)$);
-it is the form of verification in Gottesman, Section 13.1, and is not discharged for
-$[[17,1,5]]$.
+it is the form of verification in Gottesman, Section 13.1, and is discharged for $[[17,1,5]]$
+below (\emph{The base identity for $[[17,1,5]]$}).
 
 \emph{Level-$k$ model.} \path{FTQCLean/FT/Tower/Post/SelLevel.lean} defines the level-$k$
 model with the attempts placed in the compiled circuit itself: a location is a location of the
@@ -345,15 +345,48 @@ attempts and the standalone simulations on the discarded ones (the acceptance of
 from the same decoded record, by the identity above and the locality of decoding), but it must
 then bound a bad set that depends on the fault path only, while the used attempts depend on the
 fault. For this the extended rectangle of a selected site is to contain all $m+1$ attempts, as in
-the one-level model. Not proved either, for $[[17,1,5]]$: the base identity
-$a_{\rm rec}(s+f)=a_k(f)$, that is, the detectors of the verifications of \leanid{D5.zeroFrag} and
-\leanid{D5.plusFrag} vanish on the fault-free records (a stabilizer computation of the ideal
-records).
+the one-level model.
+
+\emph{Frame covariance with another bad set (done).} The proof of the frame theorem
+(\leanid{Gadgets.hframe_of_isFTPostE}) uses the truncation of the bad set only through one
+property of the good locations: the faults of the leading error corrections, of the gate
+fragment, and of the trailing error corrections followed by a good location, number at most $t$.
+\path{FTQCLean/FT/Tower/Post/FrameBad.lean} states the theorem for every bad set with this
+property (\leanid{Gadgets.CountGood}, \leanid{Gadgets.hframe_of_isFTPostE_bad}); the bad truncated
+exRecs have it (\leanid{Gadgets.countGood_truncBad}). This is the form needed when the bad set is
+the projection of a truncation computed on the locations of all attempts: truncation is not
+monotone, so the truncation of the projected fault path is not comparable with the projection of
+the truncation.
+
+\emph{The base identity for $[[17,1,5]]$ (done).} The parities read by the verifications of
+\leanid{D5.zeroFrag} and \leanid{D5.plusFrag} are detectors: products of elements of the
+stabilizer tableau run of the fragment from its fresh input with Pauli part $1$
+(\leanid{D5.detOK_zero}, \leanid{D5.detOK_plus}, one kernel decision per fragment). A record of
+nonzero ideal law is detector-consistent, so they vanish on it
+(\leanid{D5.detVal_eq_zero_of_recLaw_ne_zero_zero}), and by linearity
+$a_{\rm rec}(s+f)=a_k(f)$ with $a_{\rm rec}=a_k$ (\leanid{D5.acc_add_of_recLaw_ne_zero}). The two
+verified preparations are blocks on fresh qubits of the verified ancillas (\leanid{D5.zeroBlock},
+\leanid{D5.plusBlock}), so the same holds for the rule of the verified ancillas
+(\leanid{D5.ecAccFlip_add_of_recLaw_ne_zero}). Hence \leanid{D5.exists_siteAcc_succ_iff} holds
+without hypotheses on the record rules, and \leanid{D5.levelReduces_selLevel_one_zero} is the step
+from level $1$ to level $0$ of the level-$k$ model with these rules, at rate
+$92231275465\,q^3$.
 
 \emph{Still open.} (c) the reductions of the level-$k$ model from level $k+1$ to level
-$k\ge1$, with malignant sets of size at most $(m+1)A$ (the acceptance of a level-$j$ attempt read
-through $k-j$ levels is the acceptance of its simulated fault, above, so a model of the attempt
-circuit of its own is not needed for it); and (d) the unconditional $[[17,1,5]]$ tower.
+$k\ge1$ (the acceptance of a level-$j$ attempt read through $k-j$ levels is the acceptance of its
+simulated fault, above, so a model of the attempt circuit of its own is not needed for it); and
+(d) the unconditional $[[17,1,5]]$ tower. A plan for (c): the bad set is the truncation, on the
+locations of the level-$k$ model (all attempt copies), of the projected fault path, with the
+extended rectangle of a copy $(L,a)$ consisting of the copies of the locations of the extended
+rectangle of $L$ whose attempt indices agree with $a$ at every level where they lie below the same
+site; for the profile of used attempts, the locations whose used copy is bad form a bad set with
+the property of \leanid{Gadgets.CountGood}, and the simulating fault takes the whole-circuit
+simulation on the used copies and the standalone simulation on the others. The size of such an
+extended rectangle is not $(m+1)A$ but up to $(m+1)^{j}A$ when the locations of the rectangle lie
+below selected sites at $j$ distinct levels; a bound uniform in $k$ needs a structural property
+of the gadgets (every error correction acting on every data qubit of its block, so that the
+locations of one rectangle descend from at most one selected site below the top level). None of
+this is formalized.
 For $[[17,1,5]]$, \path{FTQCLean/FT/Tower/D5/Tower.lean} proves the rate recursion of a tower
 whose levels reduce at the one-level rate $92231275465\,q^3$: the threshold
 $q_0=92231275465^{-1/2}>1/350000$ (\leanid{D5.one_div_lt_thresholdRate}), the accuracy

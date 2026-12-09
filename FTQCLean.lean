@@ -121,6 +121,7 @@ import FTQCLean.Codes.Quantum.BravyiHaahSubroutine
 import FTQCLean.Codes.Quantum.BravyiKitaevRotatedDistillation
 import FTQCLean.Codes.Quantum.CSSExamples
 import FTQCLean.Codes.Quantum.CSSReindex
+import FTQCLean.Codes.Quantum.CSSReindexComp
 import FTQCLean.Codes.Quantum.ClosedSurfaceCodes
 import FTQCLean.Codes.Quantum.Code422ErasureCircuit
 import FTQCLean.Codes.Quantum.Code422ErasureRecovery
@@ -257,6 +258,7 @@ import FTQCLean.Codes.Relations.Hypercube
 import FTQCLean.Codes.Relations.Perfect
 import FTQCLean.Codes.Relations.Presentations
 import FTQCLean.Codes.Relations.QubitQudit
+import FTQCLean.Codes.Relations.ToricComplex
 import FTQCLean.Codes.Relations.TriorthogonalQRM15
 import FTQCLean.Codes.Zoo.ClassicalSmall
 import FTQCLean.Codes.Zoo.Distance5
@@ -1291,6 +1293,7 @@ import FTQCLean.Stabilizer.HGPHomomorphism
 import FTQCLean.Stabilizer.HGPHorizontalPPM
 import FTQCLean.Stabilizer.HGPLogicalBasis
 import FTQCLean.Stabilizer.HGPParameters
+import FTQCLean.Stabilizer.HGPReindex
 import FTQCLean.Stabilizer.HGPShortenExpurgate
 import FTQCLean.Stabilizer.HGPTannerGraph
 import FTQCLean.Stabilizer.HashingBound
@@ -1303,6 +1306,7 @@ import FTQCLean.Stabilizer.Hilbert.Encoder
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
 import FTQCLean.Stabilizer.Hilbert.Sectors
 import FTQCLean.Stabilizer.Homological
+import FTQCLean.Stabilizer.HomologicalReindex
 import FTQCLean.Stabilizer.HomologyPairing
 import FTQCLean.Stabilizer.InterleavedConcatenation
 import FTQCLean.Stabilizer.KunnethCross

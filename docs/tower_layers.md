@@ -219,7 +219,18 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   `CertificatePE.exists_siteAcc_succ_iff`, `Gadgets.ecAccRec_add_flip`), and the step from level
   `1` to level `0` is the one-level theorem (`CertificatePE.levelReduces_selLevel_one_zero`); for
   `[[17, 1, 5]]` the verified ancillas act on ancillas only and come first (`D5/SelAncEC.lean`).
-  The reductions `LevelReduces I M_{k+1} M_k` for `k ≥ 1` are open. The `[[17, 1, 5]]` rate
+  For `[[17, 1, 5]]` the base hypotheses on the record rules are discharged: the parities of the
+  verifications are detectors of the tableau run of the fresh fragments, one kernel decision per
+  preparation, so they vanish on the fault-free records (`D5/PrepDetectors.lean`:
+  `D5.detOK_zero`, `D5.detOK_plus`, `D5.acc_add_of_recLaw_ne_zero`; about 6.4 GB to build); the two
+  verified preparations are blocks of the verified ancillas (`D5/SelAncDetectors.lean`:
+  `D5.zeroBlock`, `D5.plusBlock`, `D5.ecAccFlip_add_of_recLaw_ne_zero`), giving
+  `D5.exists_siteAcc_succ_iff` without hypotheses and the step from level `1` to level `0` of the
+  model `selLevel` with selection data `D5.selRules` at rate `92231275465 q ^ 3`
+  (`D5.levelReduces_selLevel_one_zero`). Frame covariance with an arbitrary bad set whose good
+  locations satisfy the count of a good truncated exRec (`Post/FrameBad.lean`:
+  `Gadgets.CountGood`, `Gadgets.hframe_of_isFTPostE_bad`), for bad sets computed on a circuit with
+  copies of some locations. The reductions `LevelReduces I M_{k+1} M_k` for `k ≥ 1` are open. The `[[17, 1, 5]]` rate
   recursion with the one-level reductions as a hypothesis: `D5/Tower.lean`
   (`D5.tvDist_le_of_levelReduces`, `D5.toleratesRate_of_levelReduces`, threshold
   `92231275465^{-1/2} > 1/350000`). Fault-set check of a postselected preparation

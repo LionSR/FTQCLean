@@ -27,8 +27,12 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
 
 * `FTQCLean.Tower.D5.ecAccFlip_add_of_recLaw_ne_zero`: the rule of the verified ancillas reads
   the flip only.
+* `FTQCLean.Tower.D5.zeroBlock`, `FTQCLean.Tower.D5.plusBlock`: the two verified preparations
+  are blocks on fresh qubits of the verified ancillas.
 * `FTQCLean.Tower.D5.exists_siteAcc_succ_iff`: acceptance at every depth is the acceptance of a
   simulated physical fault.
+* `FTQCLean.Tower.D5.levelReduces_selLevel_one_zero`: the step from level `1` to level `0` of the
+  model with selection at every level, at the rate `92231275465 q ^ 3`.
 -/
 
 open Finset
@@ -206,17 +210,25 @@ by verified ancillas (`D5.certificatePE` at `D5.core`). -/
 noncomputable def certPE : (gadgets (data ecFrag ecTrack)).CertificatePE 2 :=
   certificatePE ecFrag ecTrack ecSelG ecAcc core ecAcc_zero ec_isFTEC
 
-/-- **The selection data of the `[[17, 1, 5]]` gadgets** (Gottesman, Section 13.1): the
-verified preparations and the verified ancillas of error correction, read on records by their
-own verification rules. -/
-def selRules : (gadgets (data ecFrag ecTrack)).SelRules where
-  sel := ecSelG
-  acc := acc ecFrag ecTrack
-  ecAcc := ecAcc
-  accRec := acc ecFrag ecTrack
-  ecAccRec := ecAccFlip
+instance : DecidablePred certPE.ecSel := inferInstanceAs (DecidablePred ecSelG)
 
-set_option maxRecDepth 4000 in
+/-- **The selection data of the `[[17, 1, 5]]` gadgets** (Gottesman, Section 13.1): the
+verified preparations and the verified ancillas of error correction of `D5.certPE`, read on
+records by their own verification rules. -/
+noncomputable abbrev selRules : (gadgets (data ecFrag ecTrack)).SelRules :=
+  certPE.selRules (acc ecFrag ecTrack) ecAccFlip
+
+/-- The record rule of the verified ancillas is `D5.ecAccFlip`. -/
+theorem selRules_ecAccRec : selRules.ecAccRec = ecAccFlip := by
+  unfold selRules Gadgets.CertificatePE.selRules
+  with_reducible rfl
+
+/-- The rule of the verified ancillas on faults is `D5.ecAcc`. -/
+theorem selRules_ecAcc : selRules.ecAcc = ecAcc := by
+  unfold selRules Gadgets.CertificatePE.selRules certPE certificatePE CSS.certificatePWE checksPWE
+  with_reducible rfl
+
+set_option maxRecDepth 8000 in
 /-- **Acceptance at every depth is the acceptance of a simulated physical fault** for the
 `[[17, 1, 5]]` gadgets (Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §7 and §9; Gottesman,
 Sections 13.1 and 14.5.2): `Gadgets.CertificatePE.exists_siteAcc_succ_iff` with the hypotheses on
@@ -249,7 +261,29 @@ by
   have hprep : ∀ k, k.IsPrep → ∀ s f, ((gadgets (data ecFrag ecTrack)).gate k).recLaw s ≠ 0 →
       selRules.accRec k (s + f) = selRules.acc k f :=
     fun k hk s f hs => acc_add_of_recLaw_ne_zero k hk s f hs
-  have hec := ecAccRec_add_flip ecAccFlip fun s f hs => ecAccFlip_add_of_recLaw_ne_zero s f hs
+  have hec0 := ecAccRec_add_flip ecAccFlip fun s f hs => ecAccFlip_add_of_recLaw_ne_zero s f hs
+  have hec : ∀ s (φ : {e // selRules.sel e} → Symp (Fin 17 ⊕ Fin 136) F2),
+      ((gadgets (data ecFrag ecTrack)).selAnc selRules.sel ecSel_anc).recLaw s ≠ 0 →
+      (∀ a, Symp.support (φ a) ⊆ ((gadgets (data ecFrag ecTrack)).ec.op a.1).support) →
+      selRules.ecAccRec (s + ((gadgets (data ecFrag ecTrack)).selAnc selRules.sel ecSel_anc).flip
+        fun a => Symp.comap Sum.inr (φ a)) = selRules.ecAcc φ := by
+    rw [selRules_ecAccRec, selRules_ecAcc]
+    exact hec0
   exact certPE.exists_siteAcc_succ_iff selRules hC d hprep ecSel_anc ecSel_first hec X hX
+
+/-- **The step from level `1` to level `0` of the `[[17, 1, 5]]` tower with repeat-until-success
+ancillas at every level** (Gottesman, Theorem 14.6 with Sections 13.1 and 14.5.2;
+Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §9): with three attempts of every verified
+ancilla, the level `1` model with the verification rules read on records reduces to the level `0`
+model at the rate `92231275465 q ^ 3 = C(3 · 2737, 3) q ^ 3`. -/
+theorem levelReduces_selLevel_one_zero {Out : Type} [Fintype Out] [DecidableEq Out]
+    {I : Type*} [Fintype I] (C : Circ Out) (hC : C.frag.WellFormed) {q : ℝ} (hq : 0 ≤ q) :
+    LevelReduces I (Gadgets.selLevel (gadgets (data ecFrag ecTrack)) selRules 2 1 C)
+      (Gadgets.selLevel (gadgets (data ecFrag ecTrack)) selRules 2 0 C) q
+      (92231275465 * q ^ 3) := by
+  have h := Gadgets.CertificatePE.levelReduces_selLevel_one_zero (Γ := certPE) (I := I)
+    (acc ecFrag ecTrack) ecAccFlip le_rfl (three_le_card_prep ecFrag ecTrack)
+    three_le_card_ecSel hC hq
+  rwa [cast_choose_exRecBound_ecFrag] at h
 
 end FTQCLean.Tower.D5
