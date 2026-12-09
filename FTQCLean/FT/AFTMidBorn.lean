@@ -414,6 +414,111 @@ theorem outLinAt_physFlip (τ : ℕ) (f : C.Mech → F2) :
     simp only [MidSchedule.faultFunAt, Sum.elim_inr, ite_eq_left h.2, sector_xErr]
   · rfl
 
+/-! ### Frame configurations -/
+
+/-- The frame errors of the schedule sit at the preparation of the block, and are the frame
+errors `C` places at the start. (2406.17653 SI, frame variables) -/
+theorem dataErr_frameEmbed (g : C.sector.Frame → F2) (m : ℕ) (c : Fin B × Bool) (q : ι) :
+    (lt.schedule.sector C.lay).dataErr (lt.schedule.frameEmbed g) m c q =
+      if m = lt.schedule.birth c then C.sector.dataErr (C.sector.frameEmbed g) 0 c q else 0 := by
+  have hbT : lt.schedule.birth c ≤ C.T := (lt.birth_le_death c.1).trans (lt.death_le c.1)
+  by_cases h : m = lt.schedule.birth c
+  · subst h
+    simp [SectorCircuit.dataErr, MidSchedule.frameEmbed, SectorCircuit.frameEmbed,
+      show lt.schedule.birth c < C.T + 2 by omega]
+  · simp [SectorCircuit.dataErr, MidSchedule.frameEmbed, h]
+
+set_option linter.unusedSimpArgs false in
+/-- **The frame errors of `C` and of the schedule** (Zhou et al., arXiv:2406.17653v2, SI, frame
+variables): `C` places the frame error of a frame block at the start, the schedule at the
+preparation of the block. As no layer touches a block before its preparation, the errors differ
+only before the preparation, by the frame error itself. -/
+theorem xErr_frameEmbed (g : C.sector.Frame → F2) (n : ℕ) (c : Fin B × Bool) (q : ι) :
+    C.sector.xErr (C.sector.frameEmbed g) n c q =
+      (lt.schedule.sector C.lay).xErr (lt.schedule.frameEmbed g) n c q +
+        if n < lt.schedule.birth c then C.sector.dataErr (C.sector.frameEmbed g) 0 c q
+        else 0 := by
+  have hB : ∀ x, lt.schedule.birth x = lt.birth x.1 := fun _ => rfl
+  have hD : ∀ x, lt.schedule.death x = lt.death x.1 := fun _ => rfl
+  rw [← sector_xErr]
+  induction n generalizing c with
+  | zero =>
+    change (lt.schedule.sector C.lay).dataErr _ 0 c q =
+      (lt.schedule.sector C.lay).dataErr _ 0 c q + _
+    rw [lt.dataErr_frameEmbed]
+    by_cases hb : 0 = lt.schedule.birth c
+    · rw [ite_eq_left hb, ite_eq_right (by simp only [hB, hD] at *; omega), add_zero]
+      rfl
+    · rw [ite_eq_right hb, ite_eq_left (by simp only [hB, hD] at *; omega), zero_add]
+      rfl
+  | succ n ih =>
+    rw [SectorCircuit.xErr, SectorCircuit.xErr, Matrix.add_apply, Matrix.add_apply]
+    have hd0 : (lt.schedule.sector C.lay).dataErr (C.sector.frameEmbed g) (n + 1) c q = 0 := by
+      simp [SectorCircuit.dataErr, SectorCircuit.frameEmbed]
+    have hsum : ((lt.schedule.sector C.lay).lay n *
+        (lt.schedule.sector C.lay).xErr (C.sector.frameEmbed g) n) c q =
+        ((lt.schedule.sector C.lay).lay n *
+          (lt.schedule.sector C.lay).xErr (lt.schedule.frameEmbed g) n) c q +
+        (if n < lt.schedule.birth c then C.sector.dataErr (C.sector.frameEmbed g) 0 c q
+          else 0) := by
+      simp only [Matrix.mul_apply, ih, mul_add, Finset.sum_add_distrib]
+      congr 1
+      by_cases hc : lt.schedule.birth c ≤ n ∧ n < lt.schedule.death c
+      · rw [Finset.sum_eq_zero fun d _ => ?_]
+        · rw [ite_eq_right (by simp only [hB, hD] at *; omega)]
+        by_cases hcd : (lt.schedule.sector C.lay).lay n c d = 0
+        · rw [hcd, zero_mul]
+        · rcases MidSchedule.lay_ne_zero lt.isLive hcd with rfl | hd
+          · rw [ite_eq_right (by simp only [hB, hD] at *; omega), mul_zero]
+          · rw [ite_eq_right (by simp only [hB, hD] at *; omega), mul_zero]
+      · simp_rw [MidSchedule.lay_apply_of_not_step_left lt.isLive hc, Matrix.one_apply]
+        rw [Finset.sum_eq_single c (fun x _ hx => by simp [Ne.symm hx]) (by simp)]
+        simp
+    rw [hsum, hd0, add_zero, add_assoc, lt.dataErr_frameEmbed]
+    congr 1
+    rcases lt_trichotomy (n + 1) (lt.schedule.birth c) with hb | hb | hb
+    · rw [ite_eq_left (by simp only [hB, hD] at *; omega), ite_eq_right (by simp only [hB, hD] at *; omega), ite_eq_left hb, zero_add]
+    · rw [ite_eq_left (by simp only [hB, hD] at *; omega), ite_eq_left hb, ite_eq_right (by simp only [hB, hD] at *; omega), add_zero]
+    · rw [ite_eq_right (by simp only [hB, hD] at *; omega), ite_eq_right (by simp only [hB, hD] at *; omega), ite_eq_right (by simp only [hB, hD] at *; omega), add_zero]
+
+/-- The transversal measurement of a measured block in the physical flips of a frame
+configuration of `C`: the errors of the frame configuration of the schedule right after the last
+round of the block. (2406.17653 SI, frame variables) -/
+theorem rho_physFlip_frameEmbed_inr (g : C.sector.Frame → F2) {c : Fin B × Bool}
+    (hm : C.sector.measBlk c = true) (q : ι) :
+    C.rho (C.physFlip (C.sector.frameEmbed g)) (.inr (c, q)) =
+      (lt.schedule.sector C.lay).xErr (lt.schedule.frameEmbed g) (lt.schedule.death c + 1) c q := by
+  rw [C.rho_physFlip_inr _ (c, q) hm]
+  have hdT : lt.schedule.death c ≤ C.T := lt.death_le c.1
+  have hbd : lt.schedule.birth c ≤ lt.schedule.death c := lt.birth_le_death c.1
+  change C.sector.xErr _ (C.T + 1) c q = _
+  rw [lt.xErr_frameEmbed, ite_eq_right (by omega), add_zero]
+  have h := MidSchedule.xErr_mask_frozen lt.isLive (lt.schedule.frameEmbed g) c
+    (C.T - lt.schedule.death c)
+  rw [show lt.schedule.death c + 1 + (C.T - lt.schedule.death c) = C.T + 1 by omega,
+    MidSchedule.mask_frameEmbed] at h
+  exact congrFun h q
+
+/-- **The outputs of a frame configuration of the sector model are those of a physical frame
+configuration** (Zhou et al., arXiv:2406.17653v2, SI, frame variables): the outputs of stage `τ`
+flipped by the frame configuration `g` of the schedule are those flipped in `C` by the frame
+configuration `g` of its sector, which are the flips of the `Z`-type stabilizer `frameW g` of the
+input (`AFT.JointCircuit.lflip_frame`). -/
+theorem outLinAt_frame (τ : ℕ) (g : C.sector.Frame → F2) :
+    lt.schedule.outLinAt τ (C.rho (C.physFlip (C.sector.frameEmbed g))) =
+      lt.schedule.outLinAt τ (lt.schedule.faultFunAt C.lay τ (lt.schedule.frameEmbed g)) := by
+  funext o
+  show (if lt.schedule.measBlk o.1 = true ∧ lt.schedule.death o.1 ≤ τ then
+      ∑ q, lt.schedule.logical o.2 q * C.rho (C.physFlip (C.sector.frameEmbed g)) (.inr (o.1, q))
+      else 0) = (if lt.schedule.measBlk o.1 = true ∧ lt.schedule.death o.1 ≤ τ then
+      ∑ q, lt.schedule.logical o.2 q *
+        lt.schedule.faultFunAt C.lay τ (lt.schedule.frameEmbed g) (.inr (o.1, q)) else 0)
+  split_ifs with h
+  · refine Finset.sum_congr rfl fun q _ => ?_
+    rw [lt.rho_physFlip_frameEmbed_inr g h.1 q]
+    simp only [MidSchedule.faultFunAt, Sum.elim_inr, ite_eq_left h.2, MidSchedule.mask_frameEmbed]
+  · rfl
+
 end Lifetimes
 
 end JointCircuit

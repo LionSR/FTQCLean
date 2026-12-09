@@ -122,6 +122,23 @@ count-conditional failure bound for the plane is stated. The remaining
 ingredient is the hypothesis \leanid{Toric.Spacetime.PolygonCount} itself,
 whose constant the paper takes from numerical estimates.
 
+\section{The count proved for $\mu=5$ (2026-12-09)}
+The hypothesis is proved for the elementary constant of the non-backtracking
+count (toric.tex lines 896--905, $2d(2d-1)^{\ell-1}$ with $d=3$):
+\leanid{Toric.Spacetime.polygonCount_five} gives
+$\mathrm{PolygonCount}(L,T,5,\tfrac65TL^2)$ for $L\ge2$, since a simple cycle of
+$n\ge1$ links is a non-backtracking walk from one of its ends and there are at
+most $6TL^2\cdot5^{n-1}$ of them (\leanid{Toric.Spacetime.card_polygons_le}).
+With $\mu=5$ the condition $4\mu^2\tilde p<1$ is $\tilde p<1/100$, which holds
+for $0\le p\le0.0101$ and $q\le0.0101$ (the exact bound on $p$ is
+$(1-\sqrt{0.96})/2=0.010102\ldots$);
+\leanid{Toric.Spacetime.prob_logicalFailure_le_of_polygonCount_five} states the
+failure bound $\tfrac65TL^2(10\sqrt m)^L/(1-10\sqrt m)$ there. This is the
+crude threshold already obtained by
+\leanid{Toric.Spacetime.prob_logicalFailure_le_pathTail}, now as an instance of
+the count-conditional theorem. The printed $p,q<0.0114$ needs
+$\mu\le4.684$, which is not proved and stays the hypothesis.
+
 \begin{thebibliography}{1}
 \bibitem{DKLP02}
 E. Dennis, A. Kitaev, A. Landahl and J. Preskill.

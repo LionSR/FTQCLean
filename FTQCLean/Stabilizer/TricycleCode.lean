@@ -39,6 +39,7 @@ Thm. `thm::dzdx`, and the soundness statements are not formalized. Documented in
 -/
 
 open Matrix
+open scoped Kronecker
 
 namespace Tricycle
 
@@ -85,11 +86,10 @@ theorem hX_mul_hZ_transpose {A B C : Matrix ι ι F2} (hAB : A * B = B * A)
   ext i ⟨r, k⟩
   simp only [Matrix.mul_apply, Matrix.transpose_apply, hX, hZ, Matrix.of_apply,
     Fintype.sum_prod_type, Fin.sum_univ_three, Matrix.zero_apply]
-  fin_cases r <;>
-    simp [xBlock, zBlock, Matrix.transpose_apply]
-  · exact sum_mul_comm_add hAC i k
-  · exact sum_mul_comm_add hBC i k
-  · exact sum_mul_comm_add hAB i k
+  fin_cases r
+  · simpa [xBlock, zBlock] using sum_mul_comm_add hAC i k
+  · simpa [xBlock, zBlock] using sum_mul_comm_add hBC i k
+  · simpa [xBlock, zBlock] using sum_mul_comm_add hAB i k
 
 omit [DecidableEq ι] in
 /-- **Metachecks** (arXiv:2508.10714, eq. `eq:metachecks`): `H_meta H_Z = 0`. -/
@@ -98,16 +98,16 @@ theorem meta_mul_hZ {A B C : Matrix ι ι F2} (hAB : A * B = B * A)
   ext i ⟨r, k⟩
   simp only [Matrix.mul_apply, hMeta, hZ, Matrix.of_apply, Fintype.sum_prod_type,
     Fin.sum_univ_three, Matrix.zero_apply]
-  fin_cases r <;> simp [metaBlock, zBlock]
+  fin_cases r
   · have h := congrArg (fun M => M i k) hBC
     simp only [Matrix.mul_apply] at h
-    rw [h, F2.add_self]
+    simpa [metaBlock, zBlock, h] using F2.add_self (∑ x, C i x * B x k)
   · have h := congrArg (fun M => M i k) hAC
     simp only [Matrix.mul_apply] at h
-    rw [h, F2.add_self]
+    simpa [metaBlock, zBlock, h] using F2.add_self (∑ x, C i x * A x k)
   · have h := congrArg (fun M => M i k) hAB
     simp only [Matrix.mul_apply] at h
-    rw [← h, F2.add_self]
+    simpa [metaBlock, zBlock, h] using F2.add_self (∑ x, B i x * A x k)
 
 /-- The tricycle CSS code of pairwise commuting binary matrices (arXiv:2508.10714,
 Def. *Tricycle codes*), on `3 n_G` qubits. -/
@@ -144,22 +144,23 @@ theorem inf_sup_eq_of_proj {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 
 /-- Every matrix over a field has a generalized inverse: `A Q A = A`. -/
 theorem exists_mul_mul_eq_self {K m n : Type*} [Field K] [Fintype m] [Fintype n]
-    [DecidableEq m] [DecidableEq n] (A : Matrix m n K) : ∃ Q : Matrix n m K, A * Q * A = A := by
+    (A : Matrix m n K) : ∃ Q : Matrix n m K, A * Q * A = A := by
+  classical
   set f := Matrix.toLin' A
   obtain ⟨s, hs⟩ := LinearMap.exists_rightInverse_of_surjective f.rangeRestrict
     (LinearMap.range_rangeRestrict f)
   obtain ⟨q, hq⟩ := Submodule.exists_isCompl (LinearMap.range f)
-  let g := s ∘ₗ Submodule.linearProjOfIsCompl _ q hq
+  let g := s ∘ₗ Submodule.projectionOnto _ _ hq
   refine ⟨LinearMap.toMatrix' g, ?_⟩
   apply Matrix.toLin'.injective
   rw [Matrix.toLin'_mul, Matrix.toLin'_mul, Matrix.toLin'_toMatrix']
-  ext1 v
+  refine LinearMap.ext fun v => ?_
   simp only [LinearMap.comp_apply, g]
-  have hp : Submodule.linearProjOfIsCompl _ q hq (f v) = ⟨f v, LinearMap.mem_range_self f v⟩ :=
-    Submodule.linearProjOfIsCompl_apply_left hq ⟨f v, _⟩
+  have hp : Submodule.projectionOnto _ _ hq (f v) = ⟨f v, LinearMap.mem_range_self f v⟩ :=
+    Submodule.projectionOnto_apply_left hq ⟨f v, _⟩
   rw [hp]
   have := congrArg Subtype.val (LinearMap.congr_fun hs ⟨f v, LinearMap.mem_range_self f v⟩)
-  simpa using this
+  simpa [f, Matrix.toLin'_apply] using this
 
 /-- **The distributivity lemma in the proof of Thm. `thm::dzdx`** (arXiv:2508.10714), over a
 field `K`: for `T_A = A₁ ⊗ 1 ⊗ 1`, `T_B = 1 ⊗ B₁ ⊗ 1`, `T_C = 1 ⊗ 1 ⊗ C₁`,
@@ -181,23 +182,25 @@ theorem ker_inf_sup_eq {K α β γ : Type*} [Field K] [Fintype α] [Fintype β] 
   obtain ⟨Q, hQ⟩ := exists_mul_mul_eq_self A₁
   set P : Matrix α α K := 1 - Q * A₁ with hP
   have hAP : A₁ * P = 0 := by rw [hP, Matrix.mul_sub, mul_one, ← Matrix.mul_assoc, hQ, sub_self]
-  set Π' : Matrix ((α × β) × γ) ((α × β) × γ) K := (P ⊗ₖ (1 : Matrix β β K)) ⊗ₖ 1 with hΠ
-  have hTAΠ : TA * Π' = 0 := by
-    simp only [TA, hΠ, ← Matrix.mul_kronecker_mul, hAP, mul_one, Matrix.zero_kronecker]
-  have hΠfix : Π' = 1 - ((Q ⊗ₖ (1 : Matrix β β K)) ⊗ₖ (1 : Matrix γ γ K)) * TA := by
-    simp only [TA, hΠ, hP, ← Matrix.mul_kronecker_mul, mul_one, Matrix.sub_kronecker,
-      Matrix.one_kronecker_one]
-  have hTB : TB * Π' = Π' * TB := by
-    simp only [TB, hΠ, ← Matrix.mul_kronecker_mul, mul_one, one_mul]
-  have hTC : TC * Π' = Π' * TC := by
-    simp only [TC, hΠ, ← Matrix.mul_kronecker_mul, mul_one, one_mul]
-  refine inf_sup_eq_of_proj _ _ _ Π'.mulVecLin ?_ ?_ ?_ ?_
+  set Pr : Matrix ((α × β) × γ) ((α × β) × γ) K := (P ⊗ₖ (1 : Matrix β β K)) ⊗ₖ 1 with hPr
+  have hTAPr : TA * Pr = 0 := by
+    simp only [TA, hPr, ← Matrix.mul_kronecker_mul, hAP, mul_one, Matrix.zero_kronecker]
+  have hPrfix : Pr = 1 - ((Q ⊗ₖ (1 : Matrix β β K)) ⊗ₖ (1 : Matrix γ γ K)) * TA := by
+    have hsum : Pr + ((Q ⊗ₖ (1 : Matrix β β K)) ⊗ₖ (1 : Matrix γ γ K)) * TA = 1 := by
+      simp only [TA, hPr, ← Matrix.mul_kronecker_mul, mul_one, ← Matrix.add_kronecker, hP,
+        sub_add_cancel, Matrix.one_kronecker_one]
+    rw [← hsum, add_sub_cancel_right]
+  have hTB : TB * Pr = Pr * TB := by
+    simp only [TB, hPr, ← Matrix.mul_kronecker_mul, mul_one, one_mul]
+  have hTC : TC * Pr = Pr * TC := by
+    simp only [TC, hPr, ← Matrix.mul_kronecker_mul, mul_one, one_mul]
+  refine inf_sup_eq_of_proj _ _ _ Pr.mulVecLin ?_ ?_ ?_ ?_
   · intro v
-    simp only [LinearMap.mem_ker, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, hTAΠ,
+    simp only [LinearMap.mem_ker, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, hTAPr,
       Matrix.zero_mulVec]
   · intro v hv
     rw [LinearMap.mem_ker, Matrix.mulVecLin_apply] at hv
-    rw [Matrix.mulVecLin_apply, hΠfix, Matrix.sub_mulVec, Matrix.one_mulVec,
+    rw [Matrix.mulVecLin_apply, hPrfix, Matrix.sub_mulVec, Matrix.one_mulVec,
       ← Matrix.mulVec_mulVec, hv, Matrix.mulVec_zero, sub_zero]
   · intro v hv
     rw [LinearMap.mem_ker, Matrix.mulVecLin_apply] at hv ⊢

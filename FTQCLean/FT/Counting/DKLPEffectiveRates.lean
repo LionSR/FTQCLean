@@ -35,16 +35,24 @@ by counting the faulty locations of the syndrome-measurement circuit that produc
   stochastic circuit faults with rates `p_p, p_CNOT, p_s, p_m` by kind, an attribution with DKLP's
   counts, `3 p_CNOT + 2 p_s < 3.5 × 10⁻⁴` and `p_p + p_m ≤ 1/500`: the minimum-weight decoder
   fails with probability at most `90000 T L² (199/200)^(L - 1)`.
+* `DKLPRates.propagate_printedPair`, `DKLPRates.siteFlip_printed_vs_consistent`: DKLP's printed
+  schedule (north-west-south-east for sites and plaquettes, Fig. nft_data) visits the two links
+  shared by a site and the plaquette to its north-east in opposite orders, and a `Z` error on the
+  freshly prepared plaquette ancilla, which acts trivially, propagates to a `Z` on the site
+  ancilla: the printed circuit does not measure the site check.
 
-**Scope restriction (mechanism catalogue):** the attribution is a hypothesis. That every single
-fault of DKLP's circuit fires one mechanism of the catalogue `DKLPHooks` (singles, horizontal
-hooks in one round, vertical hooks) is not proved, and it fails for the printed north-west-south-
-east schedule: a `Z` error on a plaquette ancilla between its second and third CNOT feeds back to
-the south and east legs at the third and fourth steps, and the two sites detect it in consecutive
-rounds at opposite corners of the plaquette, three links apart in the spacetime lattice; a fault
-before the first CNOT flips the readout at two opposite corners. The generating sets with DKLP's
-counts are therefore the count for the catalogue, not for the circuit. Documented in
-`docs/paper-gaps/dklp_hook_mechanisms.tex`, section "Effective rates from the location count".
+**Scope restriction (mechanism catalogue):** the attribution is a hypothesis; the generating sets
+with DKLP's counts are a count for the catalogue `DKLPHooks`, not a theorem about a circuit.
+**Corrected (false-source, CNOT schedule):** the printed schedule is not a syndrome-measurement
+circuit (`propagate_printedPair`), so DKLP's per-mechanism location counts, which are read off
+that schedule, have no circuit to be derived from; the library's circuit `Toric.Extraction` uses
+the order east-north-south-west, in which shared links are visited in the same order. For that
+circuit a single fault also fires mechanisms outside the catalogue (a plaquette-ancilla `Z`
+between the second and third CNOT is detected at opposite corners of the plaquette in
+consecutive rounds); its threshold is proved on the circuit's own detector graph
+(`FT/Counting/ToricCircuitPathThreshold.lean`, `FT/Counting/ToricTypedDegree.lean`).
+Documented in `docs/paper-gaps/dklp_hook_mechanisms.tex`, section "Effective rates from the
+location count".
 -/
 
 open Finset
@@ -210,6 +218,59 @@ theorem isLocalStochastic_dklpRate {Loc : Type*} [Fintype Loc] [DecidableEq Loc]
         (DKLPRegion.pHook pC ps) (DKLPRegion.qHook pC ps)) :=
   (HookPairs.isLocalStochastic_patternLaw_of_attribution hw gen att hatt).mono fun m =>
     sum_gen_le hpp hpC hps hpm kind m (gen m) (hgen m)
+
+end DKLPRates
+
+namespace DKLPRates
+
+/-- A Pauli frame on four qubits as its `X` and `Z` bits. -/
+abbrev Frame := Fin 4 → Bool × Bool
+
+/-- Propagation of a Pauli frame through a CNOT with control `c` and target `t`: `X` spreads from
+control to target, `Z` from target to control (DKLP §7, toric.tex line 1282). -/
+def cnotFrame (c t : Fin 4) (f : Frame) : Frame := fun i =>
+  if i = t then ((f t).1 ^^ (f c).1, (f t).2)
+  else if i = c then ((f c).1, (f c).2 ^^ (f t).2) else f i
+
+/-- Propagation through a list of CNOTs in time order. -/
+def propagate (gs : List (Fin 4 × Fin 4)) (f : Frame) : Frame :=
+  gs.foldl (fun f g => cnotFrame g.1 g.2 f) f
+
+/-- A `Z` on qubit `i` alone. -/
+def zOn (i : Fin 4) : Frame := fun j => (false, decide (j = i))
+
+/-- **DKLP's printed schedule on one site and one plaquette** (§7, toric.tex lines 1203–1256,
+Fig. nft_data). Qubit `0` is the ancilla of a site `s` (control, prepared in `X = 1`, measured in
+`X`), qubit `1` the ancilla of the plaquette `P` to the north-east of `s` (target, prepared in
+`Z = 1`), qubits `2` and `3` the two links shared by `s` and `P`: the north link of `s` (west link
+of `P`) and the east link of `s` (south link of `P`). In the order north-west-south-east for both
+checks, `s` acts on link `2` in step 1 and on link `3` in step 4, and `P` acts on link `2` in
+step 2 and on link `3` in step 3: by the caption of Fig. nft_data, a north-south link meets the
+site to its south first and the plaquette to its east second, while an east-west link meets the
+plaquette to its north third and the site to its west fourth. -/
+def printedPair : List (Fin 4 × Fin 4) := [(0, 2), (2, 1), (3, 1), (0, 3)]
+
+/-- **DKLP's printed schedule does not measure the site check** (§7, toric.tex lines 1203–1256).
+A `Z` error on the plaquette ancilla right after its preparation in `Z = 1` acts trivially on the
+state, yet it propagates through the printed schedule to a frame with a `Z` on the site ancilla,
+which anticommutes with the measured `X`. Hence, in the noiseless circuit, the outcome of the site
+measurement has mean zero (the propagated frame fixes the state and flips the outcome), and the
+circuit does not measure the site check on code states: the two checks visit their two shared
+links in opposite orders. **Corrected (false-source, CNOT schedule):** the library's circuit
+`Toric.Extraction` uses the order east-north-south-west for both checks, in which every site and
+plaquette visit their shared links in the same order (`Toric.Extraction.shared_precedence`);
+`docs/paper-gaps/dklp_hook_mechanisms.tex`, section "Effective rates from the location count". -/
+theorem propagate_printedPair : propagate printedPair (zOn 1) = fun _ => (false, true) := by
+  decide
+
+/-- The site-ancilla component of the propagated frame: the printed schedule flips the site
+outcome (`true`), while either consistent order, the site first on both shared links or the
+plaquette first on both, does not (`false`). -/
+theorem siteFlip_printed_vs_consistent :
+    (propagate printedPair (zOn 1) 0).2 = true ∧
+      (propagate [(0, 2), (0, 3), (2, 1), (3, 1)] (zOn 1) 0).2 = false ∧
+      (propagate [(2, 1), (3, 1), (0, 2), (0, 3)] (zOn 1) 0).2 = false := by
+  decide
 
 end DKLPRates
 

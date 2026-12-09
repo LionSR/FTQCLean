@@ -284,4 +284,60 @@ hypothesis that the law of the mechanisms (single horizontal, single vertical, h
 vertical hook) is local stochastic with these rates. Everything downstream of that hypothesis,
 with single and hook rates kept separate, is proved.
 
+\section{Effective rates from the location count (2026-12-09)}
+\paragraph{Statement formalized.} \texttt{FT/Counting/DKLPEffectiveRates.lean}. An
+\emph{attribution} (\leanid{HookPairs.IsAttribution}) assigns to every set $\Phi$ of faulty
+circuit locations a set of fired mechanisms, each charged to its own faulty location of its
+generating set $G(m)$, distinct mechanisms to distinct locations; the Pauli fault at each
+location may be adversarial. \leanid{HookPairs.isLocalStochastic_patternLaw_of_attribution}: if
+the circuit faults are local stochastic with rates $p$, the fired mechanisms are local stochastic
+with rates $\sum_{l\in G(m)}p_l$. So DKLP's ``$+$h.o.'' is not needed: the linear count is an
+upper bound for the local stochastic rate. With DKLP's numbers of locations of each kind
+(\leanid{DKLPRates.count}: $5$ CNOTs and $7$ storage steps for a spatial single, one preparation,
+$4$ CNOTs, $6$ storage steps and one measurement for a readout single, $2$ CNOTs and one storage
+step for a horizontal hook, $3$ CNOTs and $2$ storage steps for a vertical hook), the weighted
+counts are exactly DKLP's four rates (\leanid{DKLPRates.sum_count_mul_kindRate}), and
+\leanid{DKLPRates.isLocalStochastic_dklpRate} gives the hypothesis \texttt{noise} of the
+threshold theorems; \leanid{Toric.Spacetime.prob_logicalFailure_le_dklpLocations} composes it
+with \leanid{Toric.Spacetime.prob_logicalFailure_le_dklpPrinted}.
+
+\paragraph{The printed schedule does not measure the checks (false source).} By the caption of
+Fig.~nft\_data (toric.tex lines 1203--1256) a north--south link meets the site to its south in
+step~1 and the plaquette to its east in step~2, and an east--west link meets the plaquette to its
+north in step~3 and the site to its west in step~4. A site $s$ and the plaquette $P$ to its
+north-east share the north and east links of $s$; on the first $s$ acts before $P$, on the second
+$P$ acts before $s$. A $Z$ error on the ancilla of $P$ right after its preparation in $Z=1$ acts
+trivially, but it feeds back to the two shared links in steps $2$ and $3$, and the second of these
+is copied onto the ancilla of $s$ in step~4. The propagated frame fixes the noiseless state and
+anticommutes with the measured $X$ of the site ancilla, so in the noiseless circuit the site
+outcome has mean zero: the printed circuit does not measure the site check on code states.
+Formal certificate on the two checks and their two shared links:
+\leanid{DKLPRates.propagate_printedPair} (the frame is $Z$ on all four qubits) and
+\leanid{DKLPRates.siteFlip_printed_vs_consistent} (the site component is flipped in the printed
+order and not in either consistent order). A full-torus propagation (a scratch computation, not
+part of the library) shows the same: the trivial error flips the round-$t$ outcomes of the sites
+at the south-west and north-east corners of $P$. The library's circuit \leanid{Toric.Extraction}
+uses east--north--south--west for both checks, in which every site and plaquette visit their
+shared links in the same order (\leanid{Toric.Extraction.shared_precedence}); this is the
+correction.
+
+\paragraph{The catalogue of mechanisms.} DKLP's counts are read off the printed schedule, so they
+are a count for the catalogue \leanid{Toric.Spacetime.DKLPHooks} rather than for a circuit. For
+the corrected schedule the catalogue is also incomplete: a $Z$ error on a plaquette ancilla
+between its second and third CNOT (and a $Z\otimes Z$ fault of the third CNOT on ancilla and
+data) feeds back to two data links at different steps, and the two endpoint detectors fire in
+consecutive rounds at opposite corners of the plaquette, three links apart in the spacetime
+lattice (scratch computation of the detector events of every single location fault of one
+plaquette and one site). Such a mechanism has no two-link representative, so no attribution into
+\leanid{Toric.Spacetime.DKLPHooks} exists for the circuit; the circuit's own detector graph, whose
+links include these diagonal pairs, is the route of
+\texttt{FT/Counting/ToricCircuitPathThreshold.lean} and
+\texttt{FT/Counting/ToricTypedDegree.lean}.
+
+\paragraph{Status.} Scope restriction (mechanism catalogue): the count-to-rate step is proved
+with the attribution as a hypothesis. The missing statement is an attribution of the single
+faults of a valid extraction circuit to a catalogue of mechanisms with typed location counts,
+together with a threshold engine for that catalogue (diagonal hooks of three links included);
+DKLP's four-mechanism catalogue cannot serve, for the reasons above.
+
 \end{document}
