@@ -33,8 +33,10 @@ faults sit).
 * **Logical `CNOT`** (`cnotGadget`): nine transversal `CNOT`s between two blocks, acting on pairs
   of frames by the library's `cnotFrame`; a faulty `CNOT` outputs an arbitrary two-qubit Pauli.
 * **Logical Paulis and waits** (`oneGadget (AddMonoidHom.id _)`): they do not change frames.
-* **Preparations** (`prepGadget`): `|0̄⟩ = |0⟩^⊗9` and `|+̄⟩ = |+⟩^⊗9` are product states (with a
-  fixed gauge), so no verification is needed.
+* **Preparations** (`prepGadget`): `|0⟩^⊗9` and `|+⟩^⊗9`. These are not code states: `|0⟩^⊗9` is
+  not fixed by the X-type stabilizers (and dually), so it is `|0̄⟩` only up to a random stabilizer
+  syndrome, which the following EC absorbs. The frame model does not see this distinction;
+  `FTQCLean.FT.Tower.BaconShorTower` prepares a cat state on each line instead.
 * **Measurements** (`measZ`, `measX`): transversal measurement and the majority of the three row
   (column) parities, each a representative of `Z̄` (`X̄`).
 
@@ -355,9 +357,10 @@ theorem cnotGadget_isGCP (t : ℕ) :
   have h := cnotGadget_decodes (φ := φ) h₁ h₂
   exact ⟨h.1.mono hrs, h.2.mono hrs⟩
 
-/-- **The transversal preparation gadget** of `|0̄⟩` (all nine qubits in `|0⟩`) or of `|+̄⟩`
-(all in `|+⟩`): both are product states of the Bacon–Shor code, the gauge being fixed. In the
-frame model the output frame is the Pauli fault `φ` of the nine preparation locations. -/
+/-- **The transversal preparation gadget**: all nine qubits in `|0⟩` (for `|0̄⟩`) or in `|+⟩` (for
+`|+̄⟩`). These product states are logical `|0̄⟩`/`|+̄⟩` only up to a random syndrome of the other
+stabilizer type, which the frame model does not track. In the frame model the output frame is the
+Pauli fault `φ` of the nine preparation locations. -/
 def prepGadget : PrepGadget Q (Symp Q F2) where
   out φ := φ
   faults φ := Symp.weight φ
