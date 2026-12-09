@@ -179,10 +179,10 @@ theorem alternative_eq_subroutine [DecidableEq κ] (T : TriorthogonalMatrix κ �
   rw [hu, diagonal_mul_zNoise_ketBra, zNoise_ketBra, zNoise_ketBra, mul_sum_ketBra_mul,
     mul_sum_ketBra_mul]
   refine Finset.sum_congr rfl fun Φ _ => ?_
-  rw [altKraus_mulVec_ofZ, hu, ketBra_smul, diagonal_mulVec_ofZ_comm]
-  congr 1
-  rw [star_pow, star_neg, star_one, ← mul_pow]
-  simp
+  have hs : ∀ k : ℕ, (-1 : ℂ) ^ k * star ((-1 : ℂ) ^ k) = 1 := fun k => by
+    rw [star_pow, star_neg, star_one, ← mul_pow]
+    simp
+  rw [altKraus_mulVec_ofZ, hu, ketBra_smul, diagonal_mulVec_ofZ_comm, hs, one_smul]
 
 /-- **The alternative distillation subroutine** (Bravyi–Haah, arXiv:1209.2426v1, Appendix
 "Alternative distillation subroutine"): for a triorthogonal matrix and any pattern of `T` and
