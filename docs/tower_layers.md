@@ -605,10 +605,26 @@ core and changes nothing in it.
   not annihilate the encoded input `H.enc f`, with fresh ancillas, lies in `RU` after the
   correction by the flip of `f`): the branch operator of one step factors as the copy on the
   output block after the encoded circuit, the other copies acting on disjoint qubits
-  (`locOp_step_mulVec_eq_zero`). Open: an instance of the certificates and
-  of a logical circuit with the hypothesis at level `0`, such as a measurement-free Clifford
-  preparation (`docs/paper-gaps/gottesman_unencoding.tex`), and an instance of the tower (the Steane modules are not up to date; the `[[15, 7, 3]]` tower is a
-  register tower).
+  (`locOp_step_mulVec_eq_zero`). Open: an instance of a logical circuit with the hypothesis
+  at level `0`, such as a measurement-free Clifford preparation
+  (`docs/paper-gaps/gottesman_unencoding.tex`).
+- `UnencodeCriteria.lean`: the certificates of a decoding gadget from finite checks:
+  `Gadgets.Unenc.SupportedIn.of_detRecords` (a tableau fixing the encoded input whose
+  detector-consistent records lie in `RU`), `Gadgets.Unenc.IsDecoding.of_checks` (the
+  fault-free gadget on the normalizer and on the errors of weight at most `t`, by additivity),
+  `forall_mem_of_le_span` (the logical clauses on a spanning set), `rule_add_of_eq_zero`
+  (a rule read off a syndrome is additive at zero syndrome); the hypothesis at level `0` from the
+  single-qubit `Z` errors (`OutCirc.sec_comap_outFrame_mem_of_zAt`) and for a circuit without
+  measurements (`OutCirc.sec_comap_outFrame_mem_stateStabSector`).
+- The Steane instance of the tower (`Steane/Unencode.lean`, `Steane/UnencodeDecoding.lean`,
+  `Steane/UnencodeTower.lean`): the decoding gadget `Steane.steaneUnenc` (the inverse of an
+  encoder with logical input on qubit `4`, the transfer to a fresh ancilla, and the measurement
+  of the two syndromes; the circuit is our choice, Gottesman fixes only `E⁻¹`), well formed
+  (`steaneUnenc_isWellFormed`), with `IsDecoding` for `t = 1` and the majority rules
+  (`steaneUnenc_isDecoding`) and `SupportedIn` for the records of zero syndrome
+  (`steaneUnenc_supportedIn`); `Steane.steane_ancillaQuality_lev` is
+  `ancillaQuality_lev_of_base` with every certificate discharged, leaving the hypotheses on the
+  logical circuit (including `h0`) and the probabilistic ones.
 
 ## Circuit types: one semantics, canonical middle layers
 

@@ -198,19 +198,37 @@ of the final error of $v$ on the outputs of $C_0$ lies in $S$.
   probability of the record times one state $\rho$, the residual of every $Z$-type input error
   stabilizes $\rho$); record independence of the corrected output is now only its interpretation
   in terms of states.
-\item An instance of the certificate, including its two fields on the ancillas, of the
-  certificate \leanid{Gadgets.Unenc.SupportedIn} of the records on encoded inputs (a finite
-  statement about one fragment, of the shape of the detector-consistent records of a tableau
-  run), and of the well-formedness of the decoding gadget, for a decoding gadget that begins with
-  error correction; and an instance of the logical circuit satisfying the hypothesis at level
-  $0$.
+\item An instance of the logical circuit satisfying the hypothesis at level $0$ for the subspace
+  $S_p$ of the gate stages. It suffices to check the single-qubit $Z$ input errors
+  (\leanid{OutCirc.sec_comap_outFrame_mem_of_zAt}); for a circuit without measurements the
+  hypothesis holds for the sector of the stabilizer of the output state at any record
+  (\leanid{OutCirc.sec_comap_outFrame_mem_stateStabSector}).
 \end{enumerate}
+
+\paragraph{The Steane instance.} The certificates of a decoding gadget reduce to finite checks:
+\leanid{Gadgets.Unenc.IsDecoding.of_checks} derives the correction clauses from the fault-free
+gadget on the normalizer of the code and on the errors of weight at most $t$, by additivity, and
+\leanid{Gadgets.Unenc.SupportedIn.of_detRecords} derives the record certificate from a tableau
+fixing the encoded input whose detector-consistent records lie in the additivity set. For the
+Steane gadgets the decoding gadget \leanid{Steane.steaneUnenc} (20 locations, one ancilla) is the
+inverse of an encoder with the logical input on qubit $4$, the transfer of the logical qubit to a
+fresh ancilla by two \textsc{cnot}s, and the measurement of the remaining six qubits, which reads
+the two syndromes of the input block; the rule is the majority rule on each syndrome. Gottesman
+fixes the decoding only as the inverse $E^{-1}$ of the encoding circuit; the encoder, the transfer
+to an ancilla and the syndrome measurements with their rule are our choice. It is well formed
+(\leanid{Steane.steaneUnenc_isWellFormed}), satisfies \leanid{Gadgets.Unenc.IsDecoding} for
+$t=1$ (\leanid{Steane.steaneUnenc_isDecoding}) and \leanid{Gadgets.Unenc.SupportedIn} for the
+records of zero syndrome (\leanid{Steane.steaneUnenc_supportedIn}), and
+\leanid{Steane.steane_ancillaQuality_lev} is the ancilla hypothesis of the gate stages for the
+Steane tower with every certificate discharged: its remaining hypotheses are those on the logical
+circuit (well formed, outputs acted on and never measured, and the hypothesis at level $0$) and
+the probabilistic ones.
 
 \section{Elimination}
 
-Instantiate the certificate for the Steane tower once its modules are rebuilt, and the hypothesis
-at level $0$ for a measurement-free Clifford preparation of the encoded Bell pair, and the
-certificate of the records of the decoding gadget on encoded inputs.
+Instantiate the hypothesis at level $0$ for a measurement-free Clifford preparation of the
+encoded Bell pair, and show that the sector of the stabilizer of its output state lies in the
+subspace of the gate stages.
 
 \begin{thebibliography}{3}
 \bibitem{G14}
