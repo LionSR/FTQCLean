@@ -5,6 +5,9 @@ import FTQCLean.Binary.PeelingML
 import FTQCLean.Binary.ErasureML
 import FTQCLean.Binary.ClusterParity
 import FTQCLean.Binary.UnionFind
+import FTQCLean.Binary.CycleGeneration
+import FTQCLean.Binary.UnionFindRadius
+import FTQCLean.Binary.UnionFindRounds
 import FTQCLean.Codes.Quantum.ToricErasure
 import FTQCLean.Codes.Quantum.BoundedSurfaceErasure
 import FTQCLean.Cert.Checker
