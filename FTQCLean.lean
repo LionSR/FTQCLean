@@ -682,3 +682,9 @@ import FTQCLean.FT.ExRec.HilbertDepthOneTower
 import FTQCLean.FT.ExRec.HilbertEnvCode
 import FTQCLean.FT.ExRec.HilbertLocalNoise
 import FTQCLean.FT.ExRec.HilbertSteaneReadout
+import FTQCLean.FT.EncodedQuditCat
+import FTQCLean.FT.Lemma135Gadgets
+import FTQCLean.FT.SurfaceRegister
+import FTQCLean.FT.SurfaceSplitStep
+import FTQCLean.FT.Tower.SemanticMalignant
+import FTQCLean.FT.Tower.SemanticMalignantCount
