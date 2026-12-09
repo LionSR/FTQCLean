@@ -161,7 +161,10 @@ variable {IA : Finset nA} (𝓔 : HorizontalHyperedges IA τ)
 def rootBit (t : τ) : {j // j ∉ 𝓔.punct} :=
   ⟨𝓔.root t, 𝓔.notMem_punct_of_mem (𝓔.root_mem t)⟩
 
-omit [Fintype nA] [Fintype τ] [DecidableEq nA] [DecidableEq τ] in
+omit [Fintype nA] [DecidableEq τ] in
+@[simp] theorem rootBit_val (t : τ) : (𝓔.rootBit t).1 = 𝓔.root t := rfl
+
+omit [Fintype nA] [DecidableEq τ] in
 theorem rootBit_injective : Function.Injective 𝓔.rootBit := by
   intro t t' h
   by_contra hne
@@ -243,8 +246,8 @@ theorem isInfoSet_rootSet : (LinearCode.ofCheck (𝓔.ancillaCheck A)).IsInfoSet
         exact hroot _ (𝓔.rootBit_mem_rootSet t)
     funext j
     have := congrFun h0 j.1
-    rw [punctureIncl_mulVec, dif_neg j.2] at this
-    exact this
+    rw [punctureIncl_mulVec] at this
+    simpa [j.2] using this
   · intro v
     refine ⟨∑ t, v (𝓔.rootIdx t) • (fun j : {j // j ∉ 𝓔.punct} => 𝓔.merged hA t j.1),
       Submodule.sum_mem _ fun t _ => Submodule.smul_mem _ _ (𝓔.restrictedMerged_mem hA t), ?_⟩
@@ -252,12 +255,13 @@ theorem isInfoSet_rootSet : (LinearCode.ofCheck (𝓔.ancillaCheck A)).IsInfoSet
     obtain ⟨t', -, rfl⟩ := Finset.mem_image.1 hj
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
     rw [Finset.sum_eq_single t']
-    · rw [rootBit, 𝓔.merged_apply_of_mem hA t' (𝓔.subset t' (𝓔.root_mem t')),
-        if_pos (𝓔.root_mem t'), mul_one]
-      rfl
+    · rw [rootBit_val, 𝓔.merged_apply_of_mem hA t' (𝓔.subset t' (𝓔.root_mem t'))]
+      simp [𝓔.root_mem t', rootIdx]
     · intro t _ htt
-      rw [rootBit, 𝓔.merged_apply_of_mem hA t (𝓔.subset t' (𝓔.root_mem t')), if_neg, mul_zero]
-      exact Finset.disjoint_left.1 (𝓔.disjoint t' t (Ne.symm htt)) (𝓔.root_mem t')
+      have hne : 𝓔.root t' ∉ 𝓔.E t :=
+        Finset.disjoint_left.1 (𝓔.disjoint t' t (Ne.symm htt)) (𝓔.root_mem t')
+      rw [rootBit_val, 𝓔.merged_apply_of_mem hA t (𝓔.subset t' (𝓔.root_mem t'))]
+      simp [hne]
     · simp
 
 omit [Fintype rA] [DecidableEq rA] [DecidableEq τ] in
@@ -277,21 +281,21 @@ theorem infoVec_rootIdx (t : τ) :
   refine sub_eq_zero.1 (hI.1 _ (Submodule.sub_mem _ (LinearCode.infoVec_mem hI _)
     (𝓔.restrictedMerged_mem hA t)) fun j hj => ?_)
   obtain ⟨t', -, rfl⟩ := Finset.mem_image.1 hj
-  have h1 := LinearCode.infoVec_apply hI (𝓔.rootIdx t) (𝓔.rootIdx t')
-  simp only [rootIdx] at h1
-  rw [Pi.sub_apply, h1, rootBit, 𝓔.merged_apply_of_mem hA t (𝓔.subset t' (𝓔.root_mem t'))]
+  have h1 : LinearCode.infoVec hI (𝓔.rootIdx t) (𝓔.rootBit t') =
+      if 𝓔.rootIdx t' = 𝓔.rootIdx t then 1 else 0 :=
+    LinearCode.infoVec_apply hI (𝓔.rootIdx t) (𝓔.rootIdx t')
+  rw [Pi.sub_apply, h1, rootBit_val,
+    𝓔.merged_apply_of_mem hA t (𝓔.subset t' (𝓔.root_mem t'))]
   by_cases htt : t' = t
   · subst htt; simp [𝓔.root_mem t']
   · have hne : 𝓔.root t' ∉ 𝓔.E t :=
       Finset.disjoint_left.1 (𝓔.disjoint t' t htt) (𝓔.root_mem t')
-    have hne' : (⟨𝓔.rootBit t', 𝓔.rootBit_mem_rootSet t'⟩ : 𝓔.rootSet) ≠
-        ⟨𝓔.rootBit t, 𝓔.rootBit_mem_rootSet t⟩ :=
-      fun h => htt (𝓔.rootBit_injective (congrArg Subtype.val h))
+    have hne' : 𝓔.rootIdx t' ≠ 𝓔.rootIdx t := fun h => htt (𝓔.rootIdx_bijective.1 h)
     simp [hne, hne']
 
 variable (B : Matrix rB nB F2) {IB : Finset nB} (hB : (LinearCode.ofCheck B).IsInfoSet IB)
 
-omit [DecidableEq τ] in
+omit [Fintype rA] [Fintype rB] [DecidableEq rA] [DecidableEq rB] [DecidableEq τ] in
 /-- The ancilla `X`-logical `X̄'_{t,b}` is the canonical `X`-logical of `hgp A' B` for the root
 information set. -/
 theorem ancillaX_eq_canonical (t : τ) (b : IB) :
