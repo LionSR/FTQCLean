@@ -58,6 +58,7 @@ such a circuit is not done. See `docs/paper-gaps/zhou_aft_adaptivity.tex`.
 -/
 
 open Finset
+open ComposableFT (tvDist)
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
@@ -467,7 +468,7 @@ theorem tvDist_le_failProb {w : E → ℝ} (hw0 : ∀ e, 0 ≤ w e) (hw1 : ∑ e
   have hμ1 : ∑ o, B.idealLaw o = 1 := by
     unfold idealLaw
     rw [← Finset.sum_div, sum_card_eq, div_self hG.ne']
-  unfold tvDist
+  unfold ComposableFT.tvDist totalVariationDistance
   rw [div_le_iff₀ (by norm_num : (0 : ℝ) < 2)]
   calc ∑ o, |B.noisyLaw w o - B.idealLaw o|
       ≤ ∑ o, (νb o + (B.idealLaw o - νg o)) := by

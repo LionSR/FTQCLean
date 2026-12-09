@@ -63,6 +63,7 @@ time; single-qubit faults between layers, pivot readout errors and ideal syndrom
 -/
 
 open Finset Matrix
+open ComposableFT (tvDist)
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
@@ -363,25 +364,6 @@ theorem lawCausal_sum {E : Type*} [Fintype E] (w : E → ℝ)
   exact congrArg _ (hμ e n h h' hp q)
 
 end Adaptive
-
-/-- **Total variation from a lower bound** (Zhou et al., arXiv:2406.17653v2, proof of SI Theorem
-10): if two probability laws satisfy `q a (1 - b a) ≤ p a` with `b ≥ 0`, they are within
-`∑ q a b a` in total variation. -/
-theorem tvDist_le_of_mul_le {α : Type*} [Fintype α] {p q b : α → ℝ} (hp1 : ∑ a, p a = 1)
-    (hq1 : ∑ a, q a = 1) (hq0 : ∀ a, 0 ≤ q a) (hb0 : ∀ a, 0 ≤ b a)
-    (hpq : ∀ a, q a * (1 - b a) ≤ p a) : tvDist p q ≤ ∑ a, q a * b a := by
-  unfold tvDist
-  rw [div_le_iff₀ (by norm_num : (0 : ℝ) < 2)]
-  have h : ∀ a, |p a - q a| ≤ (p a - q a) + 2 * (q a * b a) := by
-    intro a
-    have hqb := mul_nonneg (hq0 a) (hb0 a)
-    have := hpq a
-    rw [abs_le]
-    constructor <;> nlinarith
-  calc ∑ a, |p a - q a| ≤ ∑ a, ((p a - q a) + 2 * (q a * b a)) := Finset.sum_le_sum fun a _ => h a
-    _ = (∑ a, q a * b a) * 2 := by
-      rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, hp1, hq1, ← Finset.mul_sum]
-      ring
 
 namespace SurfaceMidProgram
 
@@ -881,8 +863,8 @@ theorem tvDist_born_le (hcaus : P.IdealPrefixCausal) {w : Finset P.schedule.Mech
     exact sum_self_eq_one (μ := P.noisyBranch w) (P.noisyBranch_causal hcaus w)
       (P.sum_noisyBranch hw.sum_eq_one)
   have hq0 : ∀ o, 0 ≤ P.idealLaw o := fun o => P.idealBranch_nonneg o o
-  have htv := tvDist_le_of_mul_le (p := P.noisyLaw w) (q := P.idealLaw) (b := b) hp1 hq1 hq0 hb0
-    hpq
+  have htv := ComposableFT.tvDist_le_of_mul_le (p := P.noisyLaw w) (q := P.idealLaw) (b := b)
+    hp1 hq1 hq0 hb0 hpq
   refine htv.trans ?_
   calc ∑ o, P.idealLaw o * b o ≤ ∑ o, P.idealLaw o * (N * ε) :=
         Finset.sum_le_sum fun o _ => mul_le_mul_of_nonneg_left (hbε o) (hq0 o)
