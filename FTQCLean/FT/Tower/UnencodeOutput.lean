@@ -20,7 +20,9 @@ Outside the logical failure event the residual is not zero in general: a good pr
 leave a logical error that acts trivially on the prepared state, such as `Z̄` on `|0̄⟩`, which no
 record reveals and which the unencoding carries to the output qubits. Soundness therefore asks that
 the residual be supported in the bad region modulo a stabilizer space `S`, the form in which the
-consumer of the output uses it.
+consumer of the output uses it. For an ancilla pair the consumer (`CircuitMemory.AncillaQuality`)
+takes the stabilizer space `Sp` of the pair on both blocks at once, which may contain logical
+operators of each block such as `Z̄ ⊗ Z̄` on the encoded Bell pair.
 
 ## Main definitions
 
@@ -40,7 +42,8 @@ consumer of the output uses it.
   `|C₀| p (C(A, t + 1) p ^ t) ^ (2 ^ n - 1)`, and outside the failure event the residual is
   supported in the bad region modulo `S`.
 * `FTQCLean.Tower.Gadgets.Unenc.ancillaQuality_of_sound`: for an ancilla pair, the hypothesis
-  `CircuitMemory.AncillaQuality` of the gate stages.
+  `CircuitMemory.AncillaQuality` of the gate stages, modulo the same subspace `Sp` of the errors
+  of the two blocks for which unencoding is sound.
 
 **Scope restriction (unencoding semantics):** the statements of this file take soundness as the
 property `Gadgets.Unenc.IsUnencodingSound`; it is proved for the tracking rule of every level in
@@ -172,8 +175,10 @@ of the gate stages, link 7 of the constant-overhead chain; Gottesman `1310.2984v
 lines 449–502; FGL `1808.03821`, Lemma 5). The output qubits are the two blocks `Q ⊕ Q` of the
 pair; on a finite probability space `(Ω, w)` the fault paths `Φ ω` have a local stochastic law of
 rate `p ≥ 0`, with faults `F ω` on them and ideal records `s ω`, and records of probability zero
-have weight zero. If unencoding is sound for the stabilizer space `S ×ˢ S` of the pair, the
-sectors of the residuals of the two blocks satisfy `AncillaQuality` with the bad region, rate
+have weight zero. If unencoding is sound modulo a subspace `Sp` of the errors of the two blocks
+(the stabilizer subspace of the ideal pair, which may contain logical operators of each block,
+such as `Z̄ ⊗ Z̄` for the encoded Bell pair of Gottesman Section 6, lines 441–449), the sector of
+the residual of the pair satisfies `AncillaQuality` modulo `Sp` with the bad region, rate
 `2 |U| p` and failure probability `|C₀| p (C(A, t + 1) p ^ t) ^ (2 ^ n - 1)`, for `t ≥ 1` and
 `C(A, t + 1) p ^ t ≤ 1/2`. -/
 theorem ancillaQuality_of_sound {Q : Type} [Fintype Q] [DecidableEq Q] {X : OutCirc Out (Q ⊕ Q)}
@@ -185,23 +190,16 @@ theorem ancillaQuality_of_sound {Q : Type} [Fintype Q] [DecidableEq Q] {X : OutC
     (hs0 : ∀ ω, (U.lev X n).circ.frag.recLaw (s ω) = 0 → w ω = 0) {p : ℝ} (hp : 0 ≤ p)
     (hΦ : IsLocalStochasticSet w Φ p) (ht : 1 ≤ t) (hc : G.levelRatio t p ≤ 1 / 2)
     {fr : ((U.lev X n).circ.Loc → F2) → Symp (Q ⊕ Q) F2}
-    {sec : Symp (Q ⊕ Q) F2 →+ (Q ⊕ Q → F2)} {S : Submodule F2 (Q → F2)}
-    (hsound : IsUnencodingSound (U.lev X n) fr (U.region t X n) (U.fail t X n) sec
-      (S.comap (LinearMap.funLeft F2 F2 (Sum.inl : Q → Q ⊕ Q)) ⊓
-        S.comap (LinearMap.funLeft F2 F2 (Sum.inr : Q → Q ⊕ Q)))) :
-    CircuitMemory.AncillaQuality w S
-      (fun ω q => sec ((U.lev X n).residual fr (F ω) (s ω)) (.inl q))
-      (fun ω q => sec ((U.lev X n).residual fr (F ω) (s ω)) (.inr q))
+    {sec : Symp (Q ⊕ Q) F2 →+ (Q ⊕ Q → F2)} {Sp : Submodule F2 (Q ⊕ Q → F2)}
+    (hsound : IsUnencodingSound (U.lev X n) fr (U.region t X n) (U.fail t X n) sec Sp) :
+    CircuitMemory.AncillaQuality w Sp (fun ω => sec ((U.lev X n).residual fr (F ω) (s ω)))
       (fun ω => (U.unencodeGadget t X n).region (Φ ω)) (2 * Fintype.card U.frag.Loc * p)
       (Fintype.card X.circ.Loc * (p * G.levelRatio t p ^ (2 ^ n - 1))) := by
   refine (U.unencodeGadget t X n).ancillaQuality hw0 (c := 2 * Fintype.card U.frag.Loc) hp hΦ
     (fun o => U.enumerator_regFam_le_two_mul t X n o hp hc)
     (fail := fun ω => U.fail t X n (Φ ω) ∨ (U.lev X n).circ.frag.recLaw (s ω) = 0)
-    (fun ω hω => ?_) ?_
-  · obtain ⟨x, hx, hP⟩ := (hsound.mono (U.region_subset t X n)) (Φ ω) (F ω) (hadm ω)
-      (fun h => hω (Or.inl h)) (s ω) fun h => hω (Or.inr h)
-    refine ⟨⟨_, hx.1, fun q hq => mem_filter.2 ⟨mem_univ _, hP _ hq⟩⟩,
-      ⟨_, hx.2, fun q hq => mem_filter.2 ⟨mem_univ _, hP _ hq⟩⟩⟩
+    (fun ω hω => (hsound.mono (U.region_subset t X n)) (Φ ω) (F ω) (hadm ω)
+      (fun h => hω (Or.inl h)) (s ω) fun h => hω (Or.inr h)) ?_
   · refine le_trans ?_ (U.prob_fail_le t X hw0 n hp hΦ ht (hc.trans (by norm_num)))
     rw [sum_filter, sum_filter]
     refine sum_le_sum fun ω _ => ?_

@@ -22,8 +22,9 @@ no hypothesis between the stages.
 * `CircuitMemory.readSet`, `CircuitMemory.readFlip`: the readout flips of a spacetime bit
   pattern (the bits `(q, T)`, the transversal readout after the last round).
 * `CircuitMemory.AncillaQuality`: the hypothesis on a supplied ancilla block pair, that its
-  residual is supported (up to stabilizers) in a random region of the two blocks with a local
-  stochastic law of a given rate, except with a given probability.
+  residual is supported, up to an element of the stabilizer subspace `Sp` of the pair, in a
+  random region of the two blocks with a local stochastic law of a given rate, except with a given
+  probability.
 * `CircuitMemory.GateChain`: the data of the chain; `GateChain.state` the residual and region
   after `k` stages, `GateChain.StageFails` the failure of one stage, and `GateChain.Fails` the
   failure of one of the first `N` stages.
@@ -31,9 +32,10 @@ no hypothesis between the stages.
 ## Main statements
 
 * `CircuitMemory.IsSSFSector.gateChain_fails_le`: at the explicit rates of the memory stages, if
-  every supplied ancilla pair satisfies `AncillaQuality` at rate `memResRate D k` with failure
-  probability `δ k`, the probability that one of the first `N` stages fails is at most the
-  initial failure probability plus, for every stage, `T` Peierls bounds, and for every gate
+  every supplied ancilla pair satisfies `AncillaQuality` modulo a subspace `Sp k` matching the
+  correction of its gate (`IsPairStab`) at rate `memResRate D k` with failure probability `δ k`,
+  the probability that one of the first `N` stages fails is at most the initial failure
+  probability plus, for every stage, `T` Peierls bounds, and for every gate
   stage, `δ k` plus one more Peierls bound; every region of the chain is local stochastic at rate
   `memResRate D k`.
 
@@ -41,11 +43,13 @@ no hypothesis between the stages.
 `FT/ConstantOverheadGate.lean`: the memory and decoding constants are those of BE-17 in
 `docs/paper-gaps/breuckmann_eberhardt_errata.tex` (threshold depending on the cluster radius `d`,
 failure not decaying with the block length); every ancilla block pair is assumed to satisfy
-`AncillaQuality` at a rate at most `memResRate D k` (its residual supported, up to stabilizers,
-in a random region of the two blocks, local stochastic jointly with all other errors, except
-with probability `δ k`), and its preparation (Gottesman Section 6, lines 449–502; FGL
-`1808.03821`, Lemma 5, link 7) is not formalized. The readout flips of a gate stage are the
-readout bits of that stage's bit pattern, and the logical action of the gates is not modelled.
+`AncillaQuality` at a rate at most `memResRate D k` (its residual supported, up to an element of
+the stabilizer subspace `Sp k` of the pair, in a random region of the two blocks, local
+stochastic jointly with all other errors, except with probability `δ k`), and its preparation
+(Gottesman Section 6, lines 449–502; FGL `1808.03821`, Lemma 5, link 7) is not formalized. The
+readout flips of a gate stage are the readout bits of that stage's bit pattern, and the logical
+action of the gates enters only through `IsPairStab`, with the one-sector restriction recorded
+in `FT/ConstantOverheadGate.lean`.
 -/
 
 open Finset Matrix
@@ -83,34 +87,36 @@ theorem isLocalStochasticSet_readSet {W : Finset (Bit Q C T) → ℝ} {p : ℝ}
 
 open Classical in
 /-- **The quality of a supplied ancilla block pair** (the output of link 7 of the chain in
-`docs/coverage/constant_overhead.md`; Gottesman `1310.2984v3`, Section 6, lines 449–502): the
+`docs/coverage/constant_overhead.md`; Gottesman `1310.2984v3`, Section 6, lines 441–502): the
 region `J` of the disjoint union of the two blocks has a local stochastic law of rate `b` (on the
-probability space of all errors, no independence assumed), and the two residuals `A₁, A₂` fail
-to be supported (up to `S`) in the two halves of `J` with probability at most `δ`. -/
-structure AncillaQuality {Ω : Type*} [Fintype Ω] (w : Ω → ℝ) (S : Submodule F2 (Q → F2))
-    (A₁ A₂ : Ω → Q → F2) (J : Ω → Finset (Q ⊕ Q)) (b δ : ℝ) : Prop where
+probability space of all errors, no independence assumed), and the residual `A` of the pair fails
+to be supported in `J`, up to an element of the stabilizer subspace `Sp` of the pair, with
+probability at most `δ`. The subspace `Sp` is that of the ideal ancilla state, which may contain
+logical operators of each block, such as `Z̄ ⊗ Z̄` for the encoded Bell pair (`graphStab`). -/
+structure AncillaQuality {Ω : Type*} [Fintype Ω] (w : Ω → ℝ) (Sp : Submodule F2 (Q ⊕ Q → F2))
+    (A : Ω → Q ⊕ Q → F2) (J : Ω → Finset (Q ⊕ Q)) (b δ : ℝ) : Prop where
   /-- The region of the pair has a local stochastic law of rate `b`. -/
   region : IsLocalStochasticSet w J b
-  /-- The residuals fail to be supported in their regions with probability at most `δ`. -/
-  fail_le : ∑ ω with ¬ IsSupportedMod S (A₁ ω) (inlPart (J ω)) ∨
-    ¬ IsSupportedMod S (A₂ ω) (inrPart (J ω)), w ω ≤ δ
+  /-- The residual fails to be supported in its region modulo `Sp` with probability at most
+  `δ`. -/
+  fail_le : ∑ ω with ¬ IsSupportedMod Sp (A ω) (J ω), w ω ≤ δ
 
 /-! ## The chain -/
 
 /-- The data of **a chain of memory and gate stages on one block, in one sector**: the
 spacetime bit pattern `bits ω k` of the `T` extraction rounds and the readout of stage `k`, the
-set `gate` of the stages followed by a teleported gate, the ancilla residuals `anc₁ k`, `anc₂ k`
-and region `ancReg k`, the ideal outcome string `ideal k` and the correction `corr k` of the gate
-of stage `k`, and the initial residual `init` with its region `initReg`. -/
+set `gate` of the stages followed by a teleported gate, the residual `anc k` of the ancilla pair
+(on the disjoint union of its two blocks) and its region `ancReg k`, the ideal outcome string
+`ideal k` and the correction `corr k` of the gate of stage `k`, and the initial residual `init`
+with its region `initReg`. -/
 structure GateChain (Ω Q C : Type*) (T : ℕ) where
   /-- The spacetime bits of each stage. -/
   bits : Ω → ℕ → Finset (Bit Q C T)
   /-- The stages followed by a teleported gate. -/
   gate : Finset ℕ
-  /-- The residual of the measured ancilla block of each gate. -/
-  anc₁ : ℕ → Ω → Q → F2
-  /-- The residual of the output ancilla block of each gate. -/
-  anc₂ : ℕ → Ω → Q → F2
+  /-- The residual of the ancilla pair of each gate: the first block is measured, the second
+  becomes the output. -/
+  anc : ℕ → Ω → Q ⊕ Q → F2
   /-- The region of the ancilla pair of each gate. -/
   ancReg : ℕ → Ω → Finset (Q ⊕ Q)
   /-- The ideal outcome string of each gate. -/
@@ -132,8 +138,7 @@ block is the result of the `T` rounds of the stage. -/
 noncomputable def stageGate (k : ℕ) (X : Ω → Q → F2) (Y : Ω → Finset Q) : GateStage Ω Q where
   data ω := memStageResidual H 𝓕 (fun _ ↦ c.bits ω k) (X ω) 1
   dataReg ω := memStageRegion (Y ω) H G d (fun _ ↦ c.bits ω k) 1
-  anc₁ := c.anc₁ k
-  anc₂ := c.anc₂ k
+  anc := c.anc k
   ancReg := c.ancReg k
   readFlip ω := readFlip (c.bits ω k)
   readReg ω := readSet (c.bits ω k)
@@ -157,36 +162,37 @@ noncomputable def state : ℕ → (Ω → Q → F2) × (Ω → Finset Q)
   | k + 1 => c.step H 𝓕 G d k (state k)
 
 /-- **Stage `k` fails** when fed with `X`, `Y`: for a gate stage, the gate fails
-(`GateStage.Fails`); otherwise the residual after the `T` rounds is not supported (up to `S`)
-in the region they leave. -/
-def StageFails (S : Submodule F2 (Q → F2)) (k : ℕ) (X : Ω → Q → F2) (Y : Ω → Finset Q)
-    (ω : Ω) : Prop :=
-  if k ∈ c.gate then (c.stageGate H 𝓕 G d k X Y).Fails H 𝓕 S (c.corr k) ω
+(`GateStage.Fails`, with the stabilizer subspace `Sp k` of its ancilla pair); otherwise the
+residual after the `T` rounds is not supported (up to `S`) in the region they leave. -/
+def StageFails (S : Submodule F2 (Q → F2)) (Sp : ℕ → Submodule F2 (Q ⊕ Q → F2)) (k : ℕ)
+    (X : Ω → Q → F2) (Y : Ω → Finset Q) (ω : Ω) : Prop :=
+  if k ∈ c.gate then (c.stageGate H 𝓕 G d k X Y).Fails H 𝓕 S (Sp k) (c.corr k) ω
   else ¬ IsSupportedMod S (memStageResidual H 𝓕 (fun _ ↦ c.bits ω k) (X ω) 1)
     (memStageRegion (Y ω) H G d (fun _ ↦ c.bits ω k) 1)
 
 /-- **The chain fails within `N` stages**: the initial residual is not supported in the initial
 region, or one of the first `N` stages fails when fed with the output of the previous ones. -/
-def Fails (S : Submodule F2 (Q → F2)) (N : ℕ) (ω : Ω) : Prop :=
+def Fails (S : Submodule F2 (Q → F2)) (Sp : ℕ → Submodule F2 (Q ⊕ Q → F2)) (N : ℕ) (ω : Ω) :
+    Prop :=
   ¬ IsSupportedMod S (c.init ω) (c.initReg ω) ∨
-    ∃ k < N, c.StageFails H 𝓕 G d S k (c.state H 𝓕 G d k).1 (c.state H 𝓕 G d k).2 ω
+    ∃ k < N, c.StageFails H 𝓕 G d S Sp k (c.state H 𝓕 G d k).1 (c.state H 𝓕 G d k).2 ω
 
 variable {c H 𝓕 G d}
 
 /-- Whether a stage fails at `ω` depends on its input residual only through its value at `ω`. -/
-theorem stageFails_congr {S : Submodule F2 (Q → F2)} {k : ℕ} {X X' : Ω → Q → F2}
-    {Y : Ω → Finset Q} {ω : Ω} (h : X ω = X' ω) :
-    c.StageFails H 𝓕 G d S k X Y ω ↔ c.StageFails H 𝓕 G d S k X' Y ω := by
+theorem stageFails_congr {S : Submodule F2 (Q → F2)} {Sp : ℕ → Submodule F2 (Q ⊕ Q → F2)}
+    {k : ℕ} {X X' : Ω → Q → F2} {Y : Ω → Finset Q} {ω : Ω} (h : X ω = X' ω) :
+    c.StageFails H 𝓕 G d S Sp k X Y ω ↔ c.StageFails H 𝓕 G d S Sp k X' Y ω := by
   unfold StageFails
   split_ifs
   · simp only [GateStage.Fails, GateStage.output, GateStage.decoded, GateStage.measured,
-      GateStage.ancReg₂, stageGate, h]
+      GateStage.anc₁, GateStage.anc₂, GateStage.ancReg₂, stageGate, h]
   · rw [h]
 
 /-- If stage `k` does not fail, its output residual is supported in its output region. -/
-theorem supported_step {S : Submodule F2 (Q → F2)} {k : ℕ}
+theorem supported_step {S : Submodule F2 (Q → F2)} {Sp : ℕ → Submodule F2 (Q ⊕ Q → F2)} {k : ℕ}
     {s : (Ω → Q → F2) × (Ω → Finset Q)} {ω : Ω}
-    (h : ¬ c.StageFails H 𝓕 G d S k s.1 s.2 ω) :
+    (h : ¬ c.StageFails H 𝓕 G d S Sp k s.1 s.2 ω) :
     IsSupportedMod S ((c.step H 𝓕 G d k s).1 ω) ((c.step H 𝓕 G d k s).2 ω) := by
   unfold StageFails at h
   unfold step
@@ -195,16 +201,17 @@ theorem supported_step {S : Submodule F2 (Q → F2)} {k : ℕ}
     exact h.2
   · exact not_not.1 h
 
-theorem fails_mono {S : Submodule F2 (Q → F2)} {N : ℕ} {ω : Ω}
-    (h : c.Fails H 𝓕 G d S N ω) : c.Fails H 𝓕 G d S (N + 1) ω := by
+theorem fails_mono {S : Submodule F2 (Q → F2)} {Sp : ℕ → Submodule F2 (Q ⊕ Q → F2)} {N : ℕ} {ω : Ω}
+    (h : c.Fails H 𝓕 G d S Sp N ω) : c.Fails H 𝓕 G d S Sp (N + 1) ω := by
   rcases h with h | ⟨k, hk, h⟩
   · exact Or.inl h
   · exact Or.inr ⟨k, by omega, h⟩
 
 /-- If the chain has not failed within `N` stages, the residual after `N` stages is supported in
 the region after `N` stages. -/
-theorem supported_state {S : Submodule F2 (Q → F2)} {N : ℕ} {ω : Ω}
-    (h : ¬ c.Fails H 𝓕 G d S N ω) :
+theorem supported_state {S : Submodule F2 (Q → F2)} {Sp : ℕ → Submodule F2 (Q ⊕ Q → F2)}
+    {N : ℕ} {ω : Ω}
+    (h : ¬ c.Fails H 𝓕 G d S Sp N ω) :
     IsSupportedMod S ((c.state H 𝓕 G d N).1 ω) ((c.state H 𝓕 G d N).2 ω) := by
   induction N with
   | zero =>
@@ -253,12 +260,13 @@ theorem IsSSFSector.stageFails_le (hH : IsSSFSector H 𝓕 S G c W M Δ D V') {d
     (hΦ : ∀ k, IsLocalStochasticSet w (fun ω ↦ γ.bits ω k) r) (hr0 : 0 ≤ r)
     (hr : r ≤ memBitRate D (1 + M * Δ) ⌈(d : ℝ) * d * (Real.exp 1 * D) ^ d⌉₊ V')
     (hideal : ∀ k ω, H *ᵥ γ.ideal k ω = 0)
-    (hcorr : ∀ k x s, s ∈ S → γ.corr k (x + s) = γ.corr k x) (δ : ℕ → ℝ)
-    (hanc : ∀ k ∈ γ.gate, AncillaQuality w S (γ.anc₁ k) (γ.anc₂ k) (γ.ancReg k)
+    {Sp : ℕ → Submodule F2 (Q ⊕ Q → F2)} (hSp : ∀ k ∈ γ.gate, IsPairStab H S (Sp k) (γ.corr k))
+    (δ : ℕ → ℝ)
+    (hanc : ∀ k ∈ γ.gate, AncillaQuality w (Sp k) (γ.anc k) (γ.ancReg k)
       (memResRate D (1 + M * Δ)) (δ k))
     (k : ℕ) {X : Ω → Q → F2} {Y : Ω → Finset Q} (hX : ∀ ω, IsSupportedMod S (X ω) (Y ω))
     (hY : IsLocalStochasticSet w Y (memResRate D (1 + M * Δ))) :
-    ∑ ω with γ.StageFails H 𝓕 G d S k X Y ω, w ω ≤
+    ∑ ω with γ.StageFails H 𝓕 G d S Sp k X Y ω, w ω ≤
       T * memPeierls (Fintype.card Q) D d +
         if k ∈ γ.gate then δ k + memPeierls (Fintype.card Q) D d else 0 := by
   obtain ⟨m1, m2⟩ := hH.memory_stages hd1 hdW hw0 hw1 (fun ω _ ↦ γ.bits ω k) (fun _ ↦ hΦ k)
@@ -278,9 +286,9 @@ theorem IsSSFSector.stageFails_le (hH : IsSSFSector H 𝓕 S G c W M Δ D V') {d
       (isLocalStochasticSet_comp (X := readSet) (fun ω ↦ γ.bits ω k)
         (isLocalStochasticSet_readSet ((hΦ k).isLocalStochastic hw0 hw1))).mono_rate hr0
         (hr.trans (memBitRate_le_memResRate hD1 hV1 hH.one_le_V'))
-    obtain ⟨g1, -⟩ := hH.gate_stage_memRates hd1 hdW hw0 hw1 g (hcorr k)
+    obtain ⟨g1, -⟩ := hH.gate_stage_memRates hd1 hdW hw0 hw1 g (hSp k hk)
       (fun ω q h ↦ mem_readSet_of_readFlip_ne_zero h) (hideal k) m2 (hanc k hk).region hF
-    have hA : ∑ ω with g.AncFails S ω, w ω ≤ δ k := by
+    have hA : ∑ ω with g.AncFails (Sp k) ω, w ω ≤ δ k := by
       refine le_trans (le_of_eq ?_) (hanc k hk).fail_le
       exact sum_congr (filter_congr fun _ _ ↦ Iff.rfl) fun _ _ ↦ rfl
     have hdata : ∑ ω with ¬ IsSupportedMod S (g.data ω) (g.dataReg ω), w ω =
@@ -297,10 +305,10 @@ Let a sector satisfy `IsSSFSector` with `1 ≤ d ≤ W + 1`, `k₀ = 1 + M Δ`, 
 * the spacetime bits of every stage have a local stochastic law of rate
   `0 ≤ r ≤ memBitRate D k₀ V V'` (`V = ⌈d² (e D)^d⌉`), with no independence between stages;
 * the initial region be local stochastic at rate `memResRate D k₀`;
-* the ideal outcomes of every gate have zero syndrome and every correction be constant on cosets
-  of `S`;
-* every ancilla pair of a gate stage `k` satisfy `AncillaQuality` at rate `memResRate D k₀` with
-  failure probability `δ k`.
+* the ideal outcomes of every gate have zero syndrome;
+* every ancilla pair of a gate stage `k` satisfy `AncillaQuality` modulo a subspace `Sp k` at
+  rate `memResRate D k₀` with failure probability `δ k`, where `Sp k` matches the correction of
+  the gate (`IsPairStab`; Gottesman `1310.2984v3`, Section 6, lines 441–449).
 
 Then, with every stage started from the output of the previous one and no hypothesis between
 the stages, the probability that the chain fails within `N` stages is at most the initial failure
@@ -316,10 +324,11 @@ theorem IsSSFSector.gateChain_fails_le (hH : IsSSFSector H 𝓕 S G c W M Δ D V
     (hr : r ≤ memBitRate D (1 + M * Δ) ⌈(d : ℝ) * d * (Real.exp 1 * D) ^ d⌉₊ V')
     (hinit : IsLocalStochasticSet w γ.initReg (memResRate D (1 + M * Δ)))
     (hideal : ∀ k ω, H *ᵥ γ.ideal k ω = 0)
-    (hcorr : ∀ k x s, s ∈ S → γ.corr k (x + s) = γ.corr k x) (δ : ℕ → ℝ)
-    (hanc : ∀ k ∈ γ.gate, AncillaQuality w S (γ.anc₁ k) (γ.anc₂ k) (γ.ancReg k)
+    {Sp : ℕ → Submodule F2 (Q ⊕ Q → F2)} (hSp : ∀ k ∈ γ.gate, IsPairStab H S (Sp k) (γ.corr k))
+    (δ : ℕ → ℝ)
+    (hanc : ∀ k ∈ γ.gate, AncillaQuality w (Sp k) (γ.anc k) (γ.ancReg k)
       (memResRate D (1 + M * Δ)) (δ k)) (N : ℕ) :
-    ∑ ω with γ.Fails H 𝓕 G d S N ω, w ω ≤
+    ∑ ω with γ.Fails H 𝓕 G d S Sp N ω, w ω ≤
       ∑ ω with ¬ IsSupportedMod S (γ.init ω) (γ.initReg ω), w ω +
         ∑ k ∈ range N, (T * memPeierls (Fintype.card Q) D d +
           if k ∈ γ.gate then δ k + memPeierls (Fintype.card Q) D d else 0) ∧
@@ -329,7 +338,7 @@ theorem IsSSFSector.gateChain_fails_le (hH : IsSSFSector H 𝓕 S G c W M Δ D V
   refine ⟨?_, hreg N⟩
   induction N with
   | zero =>
-    have h := sum_filter_le_of_imp hw0 (A := fun ω ↦ γ.Fails H 𝓕 G d S 0 ω)
+    have h := sum_filter_le_of_imp hw0 (A := fun ω ↦ γ.Fails H 𝓕 G d S Sp 0 ω)
       (B := fun ω ↦ ¬ IsSupportedMod S (γ.init ω) (γ.initReg ω)) (C := fun _ ↦ False)
       fun ω h ↦ by
         rcases h with h | ⟨k, hk, -⟩
@@ -339,20 +348,20 @@ theorem IsSSFSector.gateChain_fails_le (hH : IsSSFSector H 𝓕 S G c W M Δ D V
     simpa using h
   | succ N ih =>
     set X' : Ω → Q → F2 := fun ω ↦
-      if γ.Fails H 𝓕 G d S N ω then 0 else (γ.state H 𝓕 G d N).1 ω with hX'
+      if γ.Fails H 𝓕 G d S Sp N ω then 0 else (γ.state H 𝓕 G d N).1 ω with hX'
     have hX'ω : ∀ ω, IsSupportedMod S (X' ω) ((γ.state H 𝓕 G d N).2 ω) := fun ω ↦ by
-      by_cases hf : γ.Fails H 𝓕 G d S N ω
+      by_cases hf : γ.Fails H 𝓕 G d S Sp N ω
       · rw [hX']
         simp only [hf, ite_true]
         exact isSupportedMod_zero S _
       · rw [hX']
         simp only [hf, ite_false]
         exact GateChain.supported_state hf
-    have hst := hH.stageFails_le hd1 hdW hw0 hw1 γ hΦ hr0 hr hideal hcorr δ hanc N hX'ω (hreg N)
-    have h := sum_filter_le_of_imp hw0 (A := fun ω ↦ γ.Fails H 𝓕 G d S (N + 1) ω)
-      (B := fun ω ↦ γ.Fails H 𝓕 G d S N ω)
-      (C := fun ω ↦ γ.StageFails H 𝓕 G d S N X' (γ.state H 𝓕 G d N).2 ω) fun ω h ↦ by
-        by_cases hf : γ.Fails H 𝓕 G d S N ω
+    have hst := hH.stageFails_le hd1 hdW hw0 hw1 γ hΦ hr0 hr hideal hSp δ hanc N hX'ω (hreg N)
+    have h := sum_filter_le_of_imp hw0 (A := fun ω ↦ γ.Fails H 𝓕 G d S Sp (N + 1) ω)
+      (B := fun ω ↦ γ.Fails H 𝓕 G d S Sp N ω)
+      (C := fun ω ↦ γ.StageFails H 𝓕 G d S Sp N X' (γ.state H 𝓕 G d N).2 ω) fun ω h ↦ by
+        by_cases hf : γ.Fails H 𝓕 G d S Sp N ω
         · exact Or.inl hf
         · refine Or.inr ?_
           rcases h with h | ⟨k, hk, hs⟩

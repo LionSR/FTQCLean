@@ -532,7 +532,8 @@ core and changes nothing in it.
   a tracking rule and the residual `stabTerm` of an input error; soundness `IsUnencodingSound`
   (outside the failure event the sector of the residual is supported in the bad region modulo
   `S`: a good preparation may leave `Z̄` on `|0̄⟩`); from it `unencode_output_of_sound` and
-  `AncillaQuality` (`ancillaQuality_of_sound`).
+  `AncillaQuality` modulo the subspace `Sp` of the pair for which unencoding is sound
+  (`ancillaQuality_of_sound`).
 - `UnencodeSoundState.lean`: a Pauli operator with the final error of a `Z`-type input error maps
   the branch state of the shifted record to that of the record, and stabilizes every branch state
   when no measurement is flipped (`Frag.toMatrix_cliffordAut_conj_branch`).
@@ -560,18 +561,20 @@ core and changes nothing in it.
   (`Frag.conj_recState_add_flipIn`), and the Pauli operator `OutCirc.stabPauli`, equal to
   `stabTerm` on the outputs, does the same for corrected states (`OutCirc.conj_outState_add_flipIn`).
   Not formalized: the partial trace onto the outputs and record independence of the corrected
-  output; with `S = C_Z` of the gate stages the stabilizer hypothesis fails for ancillas with a
-  logical `Z`-type stabilizer (`docs/paper-gaps/gottesman_unencoding.tex`).
+  output. With `C_Z × C_Z` the stabilizer hypothesis failed for ancillas with a logical `Z`-type
+  stabilizer; the gate stages now take a pair subspace `Sp` (`CircuitMemory.AncillaQuality`,
+  `CircuitMemory.IsPairStab`), and what remains is `stabSpan ≤ Sp`
+  (`docs/paper-gaps/gottesman_unencoding.tex`).
 - `UnencodeSoundLevel.lean`: the encoded circuit as a block on fresh qubits of the step
   (`stepBlock`, record marginals); well-formedness at every level (`wellFormed_lev`) from the
   gadgets, the decoding gadget and the logical circuit; the induction step
   `IsUnencodingSound.step`; soundness at level `n` for the tracking rule `frLev`
   (`isUnencodingSound_lev`), with the record and stabilizer hypotheses needed only below `n`, and
   with no stabilizer hypothesis modulo the span `stabSpan` of the residuals of `Z`-type input
-  errors below `n` (`isUnencodingSound_lev_stabSpan`); `AncillaQuality` at every level
-  (`ancillaQuality_lev`), with the noiseless simulation and code-space records of the threshold
-  theorem as hypotheses. Open: that the residual of a `Z`-type input error lies in `S` (that
-  `stabSpan` stabilizes the ideal output), and the record hypothesis of the copies, both statements
+  errors below `n` (`isUnencodingSound_lev_stabSpan`); `AncillaQuality` modulo the pair subspace
+  `Sp` at every level (`ancillaQuality_lev`), with the noiseless simulation and code-space records
+  of the threshold theorem as hypotheses. Open: that the residual of a `Z`-type input error lies in
+  `Sp` (`stabSpan ≤ Sp`, expected only when the corrected output is record-independent), and the record hypothesis of the copies, both statements
   about states that do not reduce in the frame semantics to conditions on the decoding gadget
   alone; an instance of the certificate (`docs/paper-gaps/gottesman_unencoding.tex`), and an
   instance of the tower (the Steane modules are not up to date; the `[[15, 7, 3]]` tower is a

@@ -29,20 +29,23 @@ stages of `CSSCode.hgp_composed_tv_le_of_memory` (links 6 and 8 of the chain in
   bit-flip extraction circuit (the noise model of `CSSCode.hgp_composed_tv_le_of_memory`), with
   the ancilla errors given by any conditional law given the circuit faults, from a fresh block.
   The gate stages need no exactness hypothesis: what remains is `AncillaQuality` for the
-  supplied ancilla pairs.
+  supplied ancilla pairs, modulo subspaces `Sp k` that match the corrections (`IsPairStab`).
 
 **Scope restriction (FGL single-shot, constants and radius; supplied ancilla blocks; one sector
 per circuit):** the constants are those of BE-17 in
 `docs/paper-gaps/breuckmann_eberhardt_errata.tex` (threshold depending on the cluster radius `d`,
 failure not decaying with the block length). Every ancilla pair is assumed to satisfy
 `CircuitMemory.AncillaQuality` at rate `memResRate D k` with a given failure probability `δ k`:
-its residual is supported, up to stabilizers, in a random region of the two blocks that is local
-stochastic jointly with all other errors; its preparation (link 7) is not formalized. The
-protocols of `hgp_gateChain_tv_le` and `hgp_composed_tv_le_of_gates` act on one sector (the
-`Z`-errors), the readout flips of a gate are the readout bits of its stage, the ideal outcomes are
-assumed to have zero syndrome and the corrections to be constant on cosets of the stabilizers,
-and the logical action of the gates is not modelled: the output is assumed ideal whenever no
-stage fails.
+its residual is supported, up to an element of a subspace `Sp k` of the errors of the two blocks,
+in a random region of the two blocks that is local stochastic jointly with all other errors; its
+preparation (link 7) is not formalized. The subspace `Sp k` is assumed to match the correction
+of the gate (`CircuitMemory.IsPairStab`; Gottesman `1310.2984v3`, Section 6, lines 441–449), which
+holds for the encoded Bell pair (`CircuitMemory.isPairStab_graphStab`) and, in one sector, only
+for gates whose correction in that sector depends on that sector's outcomes (the one-sector
+restriction of `FT/ConstantOverheadGate.lean`). The protocols of `hgp_gateChain_tv_le` and
+`hgp_composed_tv_le_of_gates` act on one sector (the `Z`-errors), the readout flips of a gate are
+the readout bits of its stage, the ideal outcomes are assumed to have zero syndrome, and the
+output is assumed ideal whenever no stage fails.
 -/
 
 open Finset Matrix
@@ -61,13 +64,14 @@ of Theorem 1; LTZ `1504.00822`, Theorem 1 for both error types). Under the expan
 for both orderings of the factors and `1 ≤ d ≤ min(m₁, m₂) + 1`, `d ≤ min(m₂', m₁') + 1`, let
 `gZ` (the `Z`-errors) and `gX` (the `X`-errors) be the two sectors of one teleported gate, with
 data, ancilla and readout regions local stochastic at the residual rates `memResRate` of their
-sectors, ideal outcomes of zero syndrome and corrections constant on cosets of the stabilizers,
-and let the memory stages after the gate have spacetime bits of rate `0 ≤ r` below the bit rates
-of both sectors (no independence between sectors, stages or blocks assumed). Then the
-probability that, in either sector, the gate fails or the residual after the `N` memory stages
-is not supported in the last region is at most the sum over the sectors of the data failure
-probability, the ancilla failure probability and `(N T + 1) n / (e D) · (1/2)^d / (1 - 1/2)`;
-both last regions are local stochastic at the residual rates.
+sectors, ideal outcomes of zero syndrome and ancilla pairs taken modulo subspaces `SpZ`, `SpX`
+that match the corrections (`IsPairStab`), and let the memory stages after the gate have
+spacetime bits of rate `0 ≤ r` below the bit rates of both sectors (no independence between
+sectors, stages or blocks assumed). Then the probability that, in either sector, the gate fails
+or the residual after the `N` memory stages is not supported in the last region is at most the
+sum over the sectors of the data failure probability, the ancilla failure probability (modulo
+`SpZ`, `SpX`) and `(N T + 1) n / (e D) · (1/2)^d / (1 - 1/2)`; both last regions are local
+stochastic at the residual rates.
 
 **Scope restriction (FGL single-shot, constants and radius; supplied ancilla blocks):** see the
 module docstring. -/
@@ -79,8 +83,10 @@ theorem hgp_gate_memory_stages_both {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix 
     {Ω : Type*} [Fintype Ω] {w : Ω → ℝ} (hw0 : ∀ ω, 0 ≤ w ω) (hw1 : ∑ ω, w ω = 1)
     (gZ gX : GateStage Ω ((n₁ × n₂) ⊕ (r₁ × r₂)))
     {corrZ corrX : ((n₁ × n₂) ⊕ (r₁ × r₂) → F2) → (n₁ × n₂) ⊕ (r₁ × r₂) → F2}
-    (hcZ : ∀ x s, s ∈ (CSSCode.hgp H₁ H₂).C_Z → corrZ (x + s) = corrZ x)
-    (hcX : ∀ x s, s ∈ (CSSCode.hgp H₁ H₂).C_X → corrX (x + s) = corrX x)
+    {SpZ SpX : Submodule F2
+      (((n₁ × n₂) ⊕ (r₁ × r₂)) ⊕ ((n₁ × n₂) ⊕ (r₁ × r₂)) → F2)}
+    (hSpZ : IsPairStab (hgpHX H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z SpZ corrZ)
+    (hSpX : IsPairStab (hgpHZ H₁ H₂) (CSSCode.hgp H₁ H₂).C_X SpX corrX)
     (hmZ : ∀ ω q, gZ.readFlip ω q ≠ 0 → q ∈ gZ.readReg ω)
     (hmX : ∀ ω q, gX.readFlip ω q ≠ 0 → q ∈ gX.readReg ω)
     (hiZ : ∀ ω, hgpHX H₁ H₂ *ᵥ gZ.ideal ω = 0) (hiX : ∀ ω, hgpHZ H₁ H₂ *ᵥ gX.ideal ω = 0)
@@ -106,24 +112,24 @@ theorem hgp_gate_memory_stages_both {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix 
     (hrX : r ≤ memBitRate (hgpDeg Δ₂' Δ₁' Δ₂ Δ₁) (1 + (Δ₂' + Δ₁') * max Δ₂' Δ₁')
       ⌈(d : ℝ) * d * (Real.exp 1 * (hgpDeg Δ₂' Δ₁' Δ₂ Δ₁ : ℕ)) ^ d⌉₊
       (max (max Δ₂' Δ₁') (Δ₂ + Δ₁))) (N : ℕ) :
-    ∑ ω with ((gZ.Fails (hgpHX H₁ H₂) (hgpFlips H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z corrZ ω ∨
+    ∑ ω with ((gZ.Fails (hgpHX H₁ H₂) (hgpFlips H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z SpZ corrZ ω ∨
           ¬ IsSupportedMod (CSSCode.hgp H₁ H₂).C_Z
             (memStageResidual (hgpHX H₁ H₂) (hgpFlips H₁ H₂) (ΦZ ω)
               (gZ.output (hgpHX H₁ H₂) (hgpFlips H₁ H₂) corrZ ω) N)
             (memStageRegion (gZ.ancReg₂ ω) (hgpHX H₁ H₂)
               (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d (ΦZ ω) N)) ∨
-        (gX.Fails (hgpHZ H₁ H₂) (hgpFlipsX H₁ H₂) (CSSCode.hgp H₁ H₂).C_X corrX ω ∨
+        (gX.Fails (hgpHZ H₁ H₂) (hgpFlipsX H₁ H₂) (CSSCode.hgp H₁ H₂).C_X SpX corrX ω ∨
           ¬ IsSupportedMod (CSSCode.hgp H₁ H₂).C_X
             (memStageResidual (hgpHZ H₁ H₂) (hgpFlipsX H₁ H₂) (ΦX ω)
               (gX.output (hgpHZ H₁ H₂) (hgpFlipsX H₁ H₂) corrX ω) N)
             (memStageRegion (gX.ancReg₂ ω) (hgpHZ H₁ H₂)
               (checkGraph (hgpHZ H₁ H₂) (hgpHX H₁ H₂)) d (ΦX ω) N))), w ω ≤
       (∑ ω with ¬ IsSupportedMod (CSSCode.hgp H₁ H₂).C_Z (gZ.data ω) (gZ.dataReg ω), w ω +
-        ∑ ω with gZ.AncFails (CSSCode.hgp H₁ H₂).C_Z ω, w ω +
+        ∑ ω with gZ.AncFails SpZ ω, w ω +
         (N * T + 1) * memPeierls (Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂)))
           (hgpDeg Δ₁ Δ₂ Δ₁' Δ₂') d) +
       (∑ ω with ¬ IsSupportedMod (CSSCode.hgp H₁ H₂).C_X (gX.data ω) (gX.dataReg ω), w ω +
-        ∑ ω with gX.AncFails (CSSCode.hgp H₁ H₂).C_X ω, w ω +
+        ∑ ω with gX.AncFails SpX ω, w ω +
         (N * T + 1) * memPeierls (Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂)))
           (hgpDeg Δ₂' Δ₁' Δ₂ Δ₁) d) ∧
     IsLocalStochasticSet w (fun ω ↦ memStageRegion (gZ.ancReg₂ ω) (hgpHX H₁ H₂)
@@ -133,10 +139,10 @@ theorem hgp_gate_memory_stages_both {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix 
         (checkGraph (hgpHZ H₁ H₂) (hgpHX H₁ H₂)) d (ΦX ω) N)
       (memResRate (hgpDeg Δ₂' Δ₁' Δ₂ Δ₁) (1 + (Δ₂' + Δ₁') * max Δ₂' Δ₁')) := by
   obtain ⟨hZ1, hZ2⟩ := (isSSFSector_hgpZ hZ (fun i ↦ (hX.row_weight₂ i).le)
-    (fun j ↦ (hX.col_weight₁ j).le) hX.pos₂).gate_memory_stages hd1 hdZ hw0 hw1 gZ hcZ hmZ hiZ
+    (fun j ↦ (hX.col_weight₁ j).le) hX.pos₂).gate_memory_stages hd1 hdZ hw0 hw1 gZ hSpZ hmZ hiZ
     hPZ hJZ hFZ ΦZ hΦZ hr0 hrZ N
   obtain ⟨hX1, hX2⟩ := (isSSFSector_hgpX hX (fun j ↦ (hZ.col_weight₁ j).le)
-    (fun i ↦ (hZ.row_weight₂ i).le) hZ.pos₂).gate_memory_stages hd1 hdX hw0 hw1 gX hcX hmX hiX
+    (fun i ↦ (hZ.row_weight₂ i).le) hZ.pos₂).gate_memory_stages hd1 hdX hw0 hw1 gX hSpX hmX hiX
     hPX hJX hFX ΦX hΦX hr0 hrX N
   exact ⟨sum_filter_or_le hw0 hZ1 hX1, hZ2, hX2⟩
 
@@ -151,9 +157,10 @@ weight at most `w₁ ≥ 1`, columns of `H₂` of weight at most `w₂`), `1 ≤
 
 * spacetime bits local stochastic of rate `0 ≤ r ≤ memBitRate D k₀ V V'` at every stage;
 * an initial region local stochastic at rate `memResRate D k₀`;
-* ideal gate outcomes of zero syndrome and corrections constant on cosets of the stabilizers;
-* every ancilla pair satisfying `AncillaQuality` at rate `memResRate D k₀` with failure
-  probability `δ k`.
+* ideal gate outcomes of zero syndrome;
+* every ancilla pair satisfying `AncillaQuality` modulo a subspace `Sp k` that matches the
+  correction of its gate (`IsPairStab`), at rate `memResRate D k₀` with failure probability
+  `δ k`.
 
 If a protocol produces the ideal output whenever the chain does not fail within `N` stages, its
 output is within total variation `P(initial failure) + ∑_{k < N} (T ε + [k ∈ gate] (δ k + ε))`
@@ -174,13 +181,15 @@ theorem hgp_gateChain_tv_le {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n�
     (hinit : IsLocalStochasticSet w γ.initReg
       (memResRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂)))
     (hideal : ∀ k ω, hgpHX H₁ H₂ *ᵥ γ.ideal k ω = 0)
-    (hcorr : ∀ k x s, s ∈ (CSSCode.hgp H₁ H₂).C_Z → γ.corr k (x + s) = γ.corr k x)
+    {Sp : ℕ → Submodule F2
+      (((n₁ × n₂) ⊕ (r₁ × r₂)) ⊕ ((n₁ × n₂) ⊕ (r₁ × r₂)) → F2)}
+    (hSp : ∀ k ∈ γ.gate, IsPairStab (hgpHX H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z (Sp k) (γ.corr k))
     (δ : ℕ → ℝ)
-    (hanc : ∀ k ∈ γ.gate, AncillaQuality w (CSSCode.hgp H₁ H₂).C_Z (γ.anc₁ k) (γ.anc₂ k)
-      (γ.ancReg k) (memResRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂)) (δ k))
+    (hanc : ∀ k ∈ γ.gate, AncillaQuality w (Sp k) (γ.anc k) (γ.ancReg k)
+      (memResRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂)) (δ k))
     (N : ℕ) {Out : Type*} [Fintype Out] {run : Ω → OptionOutLaw Out} {ideal : Out → ℝ}
     (hstages : ∀ ω, ¬ γ.Fails (hgpHX H₁ H₂) (hgpFlips H₁ H₂)
-      (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d (CSSCode.hgp H₁ H₂).C_Z N ω →
+      (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d (CSSCode.hgp H₁ H₂).C_Z Sp N ω →
       run ω = liftIdeal ideal)
     (hrun : ∀ ω, IsProbDist (run ω)) (hideal' : IsProbDist ideal) :
     tvDist (fun x ↦ ∑ ω, w ω * run ω x) (liftIdeal ideal) ≤
@@ -192,7 +201,7 @@ theorem hgp_gateChain_tv_le {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n�
           else 0) :=
   (tvDist_mixture_le_pred hw0 hw1 hrun (isProbDist_liftIdeal hideal') _ hstages).trans
     ((isSSFSector_hgpZ hL hw₁ hw₂ hw₁0).gateChain_fails_le hd1 hdm hw0 hw1 γ hΦ hr0 hr hinit
-      hideal hcorr δ hanc N).1
+      hideal hSp δ hanc N).1
 
 /-! ## Under circuit noise -/
 
@@ -245,8 +254,9 @@ conditional law `ν E` given `E`. Every stage starts from the output of the prev
 first from a fresh block, and every stage in `γ.gate` is followed by a teleported gate whose
 readout flips are the readout bits of the stage. If
 
-* every ancilla pair of a gate stage `k` satisfies `AncillaQuality` at rate `memResRate D k₀`
-  with failure probability `δ k` (the supplied ancilla blocks, link 7), and
+* every ancilla pair of a gate stage `k` satisfies `AncillaQuality` modulo a subspace `Sp k` that
+  matches the correction of its gate (`IsPairStab`), at rate `memResRate D k₀` with failure
+  probability `δ k` (the supplied ancilla blocks, link 7), and
 * the protocol produces the ideal output whenever no stage of the chain fails,
 
 then its output is within total variation `∑_{k < N} (T ε + [k ∈ gate] (δ k + ε))` of ideal,
@@ -274,17 +284,19 @@ theorem hgp_composed_tv_le_of_gates {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix 
     (γ : GateChain (Finset (Σ _ : Fin N, Bit ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) T) × Ξ)
       ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) T)
     (hideal : ∀ k ω, hgpHX H₁ H₂ *ᵥ γ.ideal k ω = 0)
-    (hcorr : ∀ k x s, s ∈ (CSSCode.hgp H₁ H₂).C_Z → γ.corr k (x + s) = γ.corr k x)
+    {Sp : ℕ → Submodule F2
+      (((n₁ × n₂) ⊕ (r₁ × r₂)) ⊕ ((n₁ × n₂) ⊕ (r₁ × r₂)) → F2)}
+    (hSp : ∀ k ∈ γ.gate, IsPairStab (hgpHX H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z (Sp k) (γ.corr k))
     (δ : ℕ → ℝ)
     (hanc : ∀ k ∈ γ.gate, AncillaQuality
       (fun ω ↦ inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) ω.1 * ν ω.1 ω.2)
-      (CSSCode.hgp H₁ H₂).C_Z (γ.anc₁ k) (γ.anc₂ k) (γ.ancReg k)
+      (Sp k) (γ.anc k) (γ.ancReg k)
       (memResRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂)) (δ k))
     {Out : Type*} [Fintype Out]
     {run : Finset (Σ _ : Fin N, Bit ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) T) × Ξ → OptionOutLaw Out}
     {ideal : Out → ℝ}
     (hstages : ∀ ω, ¬ γ.onStages.Fails (hgpHX H₁ H₂) (hgpFlips H₁ H₂)
-      (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d (CSSCode.hgp H₁ H₂).C_Z N ω →
+      (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d (CSSCode.hgp H₁ H₂).C_Z Sp N ω →
       run ω = liftIdeal ideal)
     (hrun : ∀ ω, IsProbDist (run ω)) (hideal' : IsProbDist ideal) :
     tvDist (fun x ↦ ∑ ω, inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) ω.1 * ν ω.1 ω.2 *
@@ -323,7 +335,7 @@ theorem hgp_composed_tv_le_of_gates {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix 
       (memResRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂)) :=
     isLocalStochasticSet_empty hW1 (memResRate_pos hD1 _).le
   have h := hgp_gateChain_tv_le hL hw₁ hw₂ hw₁0 hd1 hdm hW0 hW1 γ.onStages hΦ hr0 hr hinit
-    hideal hcorr δ hanc N hstages hrun hideal'
+    hideal hSp δ hanc N hstages hrun hideal'
   have h0 : ∑ ω with ¬ IsSupportedMod (CSSCode.hgp H₁ H₂).C_Z (γ.onStages.init ω)
       (γ.onStages.initReg ω), W ω = 0 :=
     sum_filter_eq_zero_of_forall fun ω h ↦ h (isSupportedMod_zero _ _)

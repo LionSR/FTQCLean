@@ -126,7 +126,8 @@ the output. That its sector lies in $S$, at every level, is a hypothesis of the 
   \leanid{Gadgets.Unenc.stabSpan}), with no hypothesis on $S$.
 \item The ancilla hypothesis of the gate stages at every level
   (\leanid{Gadgets.Unenc.ancillaQuality_lev}): with rate $2|U|p$ and failure probability
-  $|C_0|\,p\,(\binom{A}{t+1}p^t)^{2^n-1}$.
+  $|C_0|\,p\,(\binom{A}{t+1}p^t)^{2^n-1}$, modulo the subspace $S_p$ of the error vectors of the
+  two blocks of the pair that the gate stages take.
 \end{enumerate}
 The hypotheses of item~4 beyond the gadgets being fault tolerant, frame-logical and tracked: the
 certificate of the decoding gadget; the gadgets, the decoding gadget and $C_0$ well formed; the
@@ -154,16 +155,25 @@ map additive and local; and the hypothesis on $S$ at every level below $n$.
   the corrected state of the record (\leanid{Frag.recState}, \leanid{Frag.corrState}). Not
   formalized: the partial trace onto the output qubits and the independence of the corrected
   output from the record, which together give that the residual stabilizes the output.
-  The hypothesis is false for the stabilizer space of the gate stages: there $S = C_Z$ of the
-  hypergraph product code in each block, but the span of the residuals is the $Z$ sector of the
-  stabilizer group of the ideal ancilla pair. Already at level $0$, for a preparation by a Clifford
-  circuit without measurements, the residuals of the input errors $Z_q$ are the images of $Z_q$,
-  which generate that whole $Z$ sector; for a pair with a logical $Z$-type stabilizer (a block in
+  The consumer now takes a subspace of the pair. Formerly the gate stages took the ancilla pair
+  modulo $C_Z\times C_Z$, the stabilizer space of the hypergraph product code in each block, and the
+  hypothesis was false there: the span of the residuals is the $Z$ sector of the stabilizer group
+  of the ideal ancilla pair. Already at level $0$, for a preparation by a Clifford circuit without
+  measurements, the residuals of the input errors $Z_q$ are the images of $Z_q$, which generate that
+  whole $Z$ sector; for a pair with a logical $Z$-type stabilizer (a block in
   $\lvert\bar 0\rangle$, or an encoded Bell pair with $\bar Z\otimes\bar Z$) it is not contained in
-  $C_Z\times C_Z$. The fix is on the consumer side: the ancilla hypothesis of the gate stages should
-  take a subspace of the pair, the $Z$ sector of the stabilizer group of the ideal ancilla state,
-  rather than $C_Z\times C_Z$, and the gate stage should use that its elements act trivially on the
-  ancilla, which needs the logical action of the gates.
+  $C_Z\times C_Z$. The ancilla hypothesis of the gate stages
+  (\leanid{CircuitMemory.AncillaQuality}) is now stated modulo a subspace $S_p$ of the error vectors
+  of the two blocks, linked to the correction rule of the gate by one algebraic hypothesis
+  (\leanid{CircuitMemory.IsPairStab}: the first half of an element of $S_p$ has zero syndrome, and
+  shifting the outcome by it and a stabilizer changes the correction by the second half up to a
+  stabilizer), which holds for the graph subspace of a stabilizer-preserving Pauli-frame correction
+  (\leanid{CircuitMemory.isPairStab_graphStab}; the identity gives the encoded Bell pair, Gottesman
+  Section 6, lines 441--449). \leanid{Gadgets.Unenc.ancillaQuality_of_sound} and
+  \leanid{Gadgets.Unenc.ancillaQuality_lev} take $S = S_p$ directly. What remains of this item is
+  $\mathrm{stabSpan} \le S_p$ from the states: that the span of the residuals of $Z$-type input
+  errors lies in the $Z$ sector of the stabilizer group of the ideal ancilla pair, which is expected
+  only when the corrected output is independent of the record.
 \item The record hypothesis of the copies. It concerns the ideal records of the copies of $U$ on
   the output blocks of the encoded circuit, so it holds for every level from a condition on $U$
   alone only when the additivity set is everything; in general it needs that the input of every

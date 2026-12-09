@@ -44,7 +44,8 @@ decoded record.
 * `FTQCLean.Tower.Gadgets.Unenc.isUnencodingSound_lev_stabSpan`: soundness modulo `stabSpan`,
   without the stabilizer hypothesis.
 * `FTQCLean.Tower.Gadgets.Unenc.ancillaQuality_lev`: an ancilla pair prepared and unencoded at
-  level `n` satisfies the hypothesis `CircuitMemory.AncillaQuality` of the gate stages.
+  level `n` satisfies the hypothesis `CircuitMemory.AncillaQuality` of the gate stages, modulo a
+  subspace `Sp` of the errors of the two blocks.
 
 **Scope restriction (unencoding semantics):** the decoding gadget enters through its certificate
 (`Gadgets.Unenc.IsDecoding`); the circuits of every level are well formed when the gadgets, the
@@ -388,13 +389,20 @@ theorem isUnencodingSound_lev_stabSpan {V : Submodule F2 (Symp G.B F2)}
 
 open Classical in
 /-- **An ancilla pair prepared and unencoded at level `n` satisfies `AncillaQuality`** (link 7 of
-the constant-overhead chain; Gottesman `1310.2984v3`, Section 6, lines 449–502; FGL
-`1808.03821`, Lemma 5). Under the hypotheses of `isUnencodingSound_lev` for the stabilizer space
-`S ×ˢ S` of the pair, with output qubits the two blocks `Q ⊕ Q`, fault paths with a local
-stochastic law of rate `p ≥ 0`, ideal records of probability zero of weight zero, `t ≥ 1` and
-`C(A, t + 1) p ^ t ≤ 1/2`, the sectors of the residuals of the two blocks for the tracking rule
-`frLev` satisfy `AncillaQuality` with the bad region, rate `2 |U| p` and failure probability
-`|C₀| p (C(A, t + 1) p ^ t) ^ (2 ^ n - 1)`. -/
+the constant-overhead chain; Gottesman `1310.2984v3`, Section 6, lines 441–502; FGL
+`1808.03821`, Lemma 5). Under the hypotheses of `isUnencodingSound_lev` for a subspace `Sp` of
+the errors of the two blocks `Q ⊕ Q` (the stabilizer subspace of the ideal pair, which may
+contain logical operators of each block, such as `Z̄ ⊗ Z̄` for the encoded Bell pair), with fault
+paths with a local stochastic law of rate `p ≥ 0`, ideal records of probability zero of weight
+zero, `t ≥ 1` and `C(A, t + 1) p ^ t ≤ 1/2`, the sector of the residual of the pair for the
+tracking rule `frLev` satisfies `AncillaQuality` modulo `Sp` with the bad region, rate `2 |U| p`
+and failure probability `|C₀| p (C(A, t + 1) p ^ t) ^ (2 ^ n - 1)`.
+
+The stabilizer hypothesis `hStab` (the sector of the residual of a `Z`-type input error without
+faults lies in `Sp`) is expected only when the corrected output does not depend on the record:
+then the input error acts on the ideal output as a stabilizer
+(`Frag.toMatrix_cliffordAut_conj_branch`); in general `stabSpan ≤ Sp` is a statement about the
+states of the circuits, recorded in `docs/paper-gaps/gottesman_unencoding.tex`. -/
 theorem ancillaQuality_lev {Q : Type} [Fintype Q] [DecidableEq Q] {X : OutCirc Out (Q ⊕ Q)}
     {V : Submodule F2 (Symp G.B F2)}
     {w : (k : Kind) → Symp (Fin k.arity × G.B) F2 → Symp (Fin k.arity × G.B) F2}
@@ -419,12 +427,10 @@ theorem ancillaQuality_lev {Q : Type} [Fintype Q] [DecidableEq Q] {X : OutCirc O
             ((U.lev X k).out o))) 0 ∈ RU)
     {sec : Symp (Q ⊕ Q) F2 →+ (Q ⊕ Q → F2)}
     (hsec : ∀ e e' o, Symp.x e o = Symp.x e' o → Symp.z e o = Symp.z e' o → sec e o = sec e' o)
-    {S : Submodule F2 (Q → F2)}
+    {Sp : Submodule F2 (Q ⊕ Q → F2)}
     (hStab : ∀ k < n, ∀ v : Symp (U.lev X k).circ.Q F2, Symp.x v = 0 →
       ∀ r, (U.lev X k).circ.frag.recLaw r ≠ 0 →
-        sec ((U.lev X k).stabTerm (U.frLev X trX trZ k) v r) ∈
-          S.comap (LinearMap.funLeft F2 F2 (Sum.inl : Q → Q ⊕ Q)) ⊓
-            S.comap (LinearMap.funLeft F2 F2 (Sum.inr : Q → Q ⊕ Q)))
+        sec ((U.lev X k).stabTerm (U.frLev X trX trZ k) v r) ∈ Sp)
     {Ω : Type*} [Fintype Ω] {μ : Ω → ℝ} (hμ0 : ∀ ω, 0 ≤ μ ω)
     {Φ : Ω → Finset (U.lev X n).circ.Loc}
     {F : Ω → (U.lev X n).circ.Loc → Symp (U.lev X n).circ.Q F2}
@@ -433,9 +439,8 @@ theorem ancillaQuality_lev {Q : Type} [Fintype Q] [DecidableEq Q] {X : OutCirc O
     (hs0 : ∀ ω, (U.lev X n).circ.frag.recLaw (s ω) = 0 → μ ω = 0) {p : ℝ} (hp : 0 ≤ p)
     (hΦ : SmallSetFlip.IsLocalStochasticSet μ Φ p) (ht : 1 ≤ t)
     (hc : G.levelRatio t p ≤ 1 / 2) :
-    CircuitMemory.AncillaQuality μ S
-      (fun ω q => sec ((U.lev X n).residual (U.frLev X trX trZ n) (F ω) (s ω)) (.inl q))
-      (fun ω q => sec ((U.lev X n).residual (U.frLev X trX trZ n) (F ω) (s ω)) (.inr q))
+    CircuitMemory.AncillaQuality μ Sp
+      (fun ω => sec ((U.lev X n).residual (U.frLev X trX trZ n) (F ω) (s ω)))
       (fun ω => (U.unencodeGadget t X n).region (Φ ω)) (2 * Fintype.card U.frag.Loc * p)
       (Fintype.card X.circ.Loc * (p * G.levelRatio t p ^ (2 ^ n - 1))) :=
   U.ancillaQuality_of_sound t n hμ0 hadm hs0 hp hΦ ht hc

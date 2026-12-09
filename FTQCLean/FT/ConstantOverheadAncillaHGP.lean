@@ -41,13 +41,14 @@ at every gate stage `k`: an unencoding gadget on the two ancilla blocks whose ba
 distinct output qubits lie on disjoint location sets, with enumerator at most `cU p` at the rate
 `p` of the preparation faults, `cU p ≤ memResRate D k₀`; the ancilla region of the stage equal
 to the bad region of the preparation faults; a logical failure event of probability at most
-`η k`, outside which the ancilla residuals are supported, up to stabilizers, in the two halves
-of that region. The constants of the memory stages are those of BE-17 in
+`η k`, outside which the residual of the ancilla pair is supported in that region up to an
+element of a subspace `Sp k` that matches the correction of the gate (`IsPairStab`). The
+constants of the memory stages are those of BE-17 in
 `docs/paper-gaps/breuckmann_eberhardt_errata.tex` (threshold depending on the cluster radius
 `d`, failure not decaying with the block length). As in `CSSCode.hgp_composed_tv_le_of_gates`,
-the protocol acts on one sector, the ideal outcomes are assumed to have zero syndrome and the
-corrections to be constant on cosets of the stabilizers, and the logical action of the gates is
-not modelled.
+the protocol acts on one sector, the ideal outcomes are assumed to have zero syndrome, and the
+logical action of the gates enters only through `IsPairStab`, with the one-sector restriction
+recorded in `FT/ConstantOverheadGate.lean`.
 -/
 
 open Finset Matrix
@@ -116,8 +117,10 @@ If at every gate stage `k`
 * an unencoding gadget `U k` on the two ancilla blocks has, for every output qubit, enumerator
   at most `cU p` at rate `p`, with `0 ≤ cU` and `cU p ≤ memResRate D k₀`;
 * the ancilla region of stage `k` is the bad region of `U k` at `ξ`;
-* outside a logical failure event `fail k` of probability at most `η k`, the ancilla residuals
-  are supported, up to stabilizers, in the two halves of that region;
+* outside a logical failure event `fail k` of probability at most `η k`, the residual of the
+  ancilla pair is supported in that region up to an element of a subspace `Sp k` that matches
+  the correction of the gate (`IsPairStab`; Gottesman `1310.2984v3`, Section 6, lines
+  441–449);
 
 and the protocol produces the ideal output whenever no stage of the chain fails, then its output
 is within total variation `∑_{k < N} (T ε + [k ∈ gate] (η k + ε))` of ideal,
@@ -146,7 +149,9 @@ theorem hgp_composed_tv_le_of_unencode {H₁ : Matrix r₁ n₁ F2} {H₂ : Matr
     (γ : GateChain (Finset (Σ _ : Fin N, Bit ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) T) × Finset Λ)
       ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) T)
     (hideal : ∀ k ω, hgpHX H₁ H₂ *ᵥ γ.ideal k ω = 0)
-    (hcorr : ∀ k x s, s ∈ (CSSCode.hgp H₁ H₂).C_Z → γ.corr k (x + s) = γ.corr k x)
+    {Sp : ℕ → Submodule F2
+      (((n₁ × n₂) ⊕ (r₁ × r₂)) ⊕ ((n₁ × n₂) ⊕ (r₁ × r₂)) → F2)}
+    (hSp : ∀ k ∈ γ.gate, IsPairStab (hgpHX H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z (Sp k) (γ.corr k))
     (U : ℕ → UnencodeGadget Λ (((n₁ × n₂) ⊕ (r₁ × r₂)) ⊕ ((n₁ × n₂) ⊕ (r₁ × r₂))))
     (fail : ℕ →
       Finset (Σ _ : Fin N, Bit ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) T) × Finset Λ → Prop)
@@ -154,9 +159,7 @@ theorem hgp_composed_tv_le_of_unencode {H₁ : Matrix r₁ n₁ F2} {H₂ : Matr
     (hcb : cU * p ≤ memResRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂))
     (henum : ∀ k ∈ γ.gate, ∀ q, ((U k).bad q).enumerator (fun _ ↦ p) ≤ cU * p)
     (hreg : ∀ k ∈ γ.gate, ∀ ω, γ.ancReg k ω = (U k).region ω.2)
-    (hsupp : ∀ k ∈ γ.gate, ∀ ω, ¬ fail k ω →
-      IsSupportedMod (CSSCode.hgp H₁ H₂).C_Z (γ.anc₁ k ω) (inlPart (γ.ancReg k ω)) ∧
-        IsSupportedMod (CSSCode.hgp H₁ H₂).C_Z (γ.anc₂ k ω) (inrPart (γ.ancReg k ω)))
+    (hsupp : ∀ k ∈ γ.gate, ∀ ω, ¬ fail k ω → IsSupportedMod (Sp k) (γ.anc k ω) (γ.ancReg k ω))
     (hη : ∀ k ∈ γ.gate, ∑ ω with fail k ω,
       inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) ω.1 * ν ω.1 ω.2 ≤ η k)
     {Out : Type*} [Fintype Out]
@@ -164,7 +167,7 @@ theorem hgp_composed_tv_le_of_unencode {H₁ : Matrix r₁ n₁ F2} {H₂ : Matr
       OptionOutLaw Out}
     {ideal : Out → ℝ}
     (hstages : ∀ ω, ¬ γ.onStages.Fails (hgpHX H₁ H₂) (hgpFlips H₁ H₂)
-      (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d (CSSCode.hgp H₁ H₂).C_Z N ω →
+      (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d (CSSCode.hgp H₁ H₂).C_Z Sp N ω →
       run ω = liftIdeal ideal)
     (hrun : ∀ ω, IsProbDist (run ω)) (hideal' : IsProbDist ideal) :
     tvDist (fun x ↦ ∑ ω, inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) ω.1 * ν ω.1 ω.2 *
@@ -182,9 +185,9 @@ theorem hgp_composed_tv_le_of_unencode {H₁ : Matrix r₁ n₁ F2} {H₂ : Matr
   have hW0 : ∀ ω : Finset (Σ _ : Fin N, Bit ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) T) × Finset Λ,
       0 ≤ inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) ω.1 * ν ω.1 ω.2 :=
     fun ω ↦ mul_nonneg (hI0 ω.1) (hν0 ω.1 ω.2)
-  have hanc := γ.ancillaQuality_of_unencode (S := (CSSCode.hgp H₁ H₂).C_Z) hW0 U Prod.snd fail
+  have hanc := γ.ancillaQuality_of_unencode hW0 U Prod.snd fail
     η hp0 hc hcb (isLocalStochasticSet_snd hμ) henum hreg hsupp hη
   exact hgp_composed_tv_le_of_gates hL hw₁ hw₂ hw₁0 hd1 hdm τ hw hκ0 hκ1 hp0 hr0 hr hKp hν0
-    hν1 γ hideal hcorr η hanc hstages hrun hideal'
+    hν1 γ hideal hSp η hanc hstages hrun hideal'
 
 end CSSCode
