@@ -15,7 +15,8 @@
 Classification: scope restriction. The logical failure bound of the windowed
 decoder is proved by the cluster route (Section~\ref{sec:cluster-lean}); on the
 toric spacetime lattice the schedule and the window decoders are constructed, so
-the bound holds with unit costs, a uniform rate and perfect time boundaries; the slab form
+the bound holds for window decoders of least log-odds weight with two rates (data and
+readout, Section~\ref{sec:weighted}) and perfect time boundaries; the slab form
 with the half-weight bound of Section~2 remains without a failure bound.
 
 \section{The printed argument}
@@ -109,8 +110,8 @@ toric instance of the schedule (\texttt{Toric.TimeBoundary} windows) with the
 window bound above. (Superseded for the failure bound by the cluster route of
 Section~\ref{sec:cluster-lean}; the toric slab schedule is constructed and the
 hypotheses of \leanid{LabelledCycles.ClusterSchedule} are derived from the time span
-bound (Section~\ref{sec:cluster-lean}); what remains is to allow weighted costs, two
-rates and noisy time boundaries.)
+bound (Section~\ref{sec:cluster-lean}); weighted costs and two rates are proved
+(Section~\ref{sec:weighted}); what remains is noisy time boundaries.)
 
 \section{A cluster route (analysis of 2026-12-09)}
 The obstruction above disappears if the carried defects of window $j$ are explained inside the
@@ -217,9 +218,8 @@ linear in the number of windows, for local stochastic noise of rate $p$.
 
 What remains a restriction:
 \begin{itemize}
-\item The window decoders minimize the number of labels
-  (\leanid{LabelledCycles.IsMinWindowDecoder}); DKLP weigh data and readout errors by their
-  log-odds. The noise has one rate for all locations.
+\item (Removed 2026-12-09, Section~\ref{sec:weighted}.) The window decoders minimized the
+  number of labels and the noise had one rate for all locations.
 \item The toric winding statement takes the two time boundaries as interior vertices (a
   perfect reference record and a perfect final readout): with open time boundaries, a short
   relatively closed set may wind (\texttt{docs/paper-gaps/dklp\_time\_boundary.tex}), so the
@@ -227,6 +227,45 @@ What remains a restriction:
 \item The threshold $(20e)^{-6}$ is far below the per-window polygon bound and below the
   DKLP estimate; it is a proof constant, not an estimate of the windowed decoder's threshold.
 \end{itemize}
+
+\section{Log-odds weights and two rates (2026-12-09)}\label{sec:weighted}
+DKLP choose, in each window, a chain of least weight $H\log\frac{1-p}{p}+V\log\frac{1-q}{q}$
+(eq.~(weight), toric.tex lines 751--772), $p$ the qubit and $q$ the measurement error rate.
+The cluster route goes through with any nonnegative costs $c$ on the links.
+\begin{itemize}
+\item \leanid{LabelledCycles.IsMinCostWindowDecoder}: window decoders of least cost
+  $c(G)=\sum_{i\in G}c_i$. The toggle inequality becomes
+  $c(Z)\le 2c(Z\cap F)+2c(Z\cap E_k)$ (\leanid{LabelledCycles.cost_le_of_closed}); the
+  shortness step joins the same sets and gives $c(X)\le 6c(X\cap F)$
+  (\leanid{LabelledCycles.short_of}); the bad event is
+  \leanid{LabelledCycles.ClusterBadCost}: a connected $X$ of at least $\ell$ labels with
+  $c(X)\le 6c(X\cap F)$. The deterministic statements (\leanid{LabelledCycles.adjusted_invariant},
+  \leanid{LabelledCycles.residual_eq_symmAcc},
+  \leanid{LabelledCycles.logical_eq_zero_of_not_badCost}) hold for every $c\ge 0$; unit costs
+  are the case $c=1$ (\leanid{LabelledCycles.IsMinWindowDecoder.toCost},
+  \leanid{LabelledCycles.clusterBadCost_one_iff}).
+\item Probability (\leanid{BadFamily.enumerator_costFrac_le},
+  \leanid{SimpleGraph.prob_exists_costFrac_connected_le}): if the rates satisfy
+  $r_i\le e^{-c_i}$, a subset $S\subseteq X$ with $c(X)\le k\,c(S)$ is faulty with
+  probability at most $e^{-c(S)}\le\prod_{i\in X}e^{-c_i/k}$; there are at most $2^{|X|}$
+  such subsets, so with $e^{-c_i}\le\rho^k$ the count of connected sets gives the bound
+  $\frac{|V|}{e\Delta}\frac{(2e\Delta\rho)^\ell}{1-2e\Delta\rho}$
+  (\leanid{LabelledCycles.prob_logical_windowed_le_cost}).
+\item For the log-odds costs $c_i=\log\frac{1-r_i}{r_i}$ one has $e^{-c_i}=\frac{r_i}{1-r_i}\ge r_i$,
+  and $c_i\ge 0$ follows from $\frac{r_i}{1-r_i}\le\rho^6<1$.
+  \leanid{Toric.TimeBoundary.prob_winding_slab_le_logOdds}
+  (\texttt{FTQCLean/FT/Counting/ToricLogOddsWindows.lean}): with rate $p$ on data links and
+  $q$ on readout links and on the reference record, $0<p,q<1$,
+  $\frac{p}{1-p}\le\rho^6$, $\frac{q}{1-q}\le\rho^6$, $20e\rho<1$, the slab schedule with
+  $n=\lfloor (T+1)/s\rfloor+1$ windows and the minimisers
+  \leanid{LabelledCycles.minCostDec} of the log-odds weight fail with probability at most
+  $n\cdot\frac{3sL^2}{10e}\cdot\frac{(20e\rho)^\ell}{1-20e\rho}$ for $1\le\ell\le L$,
+  $2\ell\le s$, $\ell\le B$.
+\end{itemize}
+Both odds are bounded by one $\rho^6$; DKLP's separate factors $(4\mu^2\tilde p)^{H/2}$,
+$(4\mu^2\tilde q)^{V/2}$ for a chain are not reproduced, since their window criterion
+$T\gg\frac{L}{2}\log(4\mu^2\tilde p)^{-1}/\log(4\mu^2\tilde q)^{-1}$ is asymptotic and
+compares with the infinite-memory decoder, which has no finite statement.
 
 \begin{thebibliography}{1}
 \bibitem{DKLP02}
