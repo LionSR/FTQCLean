@@ -60,6 +60,11 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Measuring checks that commute with a fixed operator -/
 
+omit [Fintype ι] [DecidableEq ι] in
+theorem vec_sub_eq_add (a b : ι → F2) : a - b = a + b := by
+  funext i
+  simp [sub_eq_add_neg]
+
 /-- A matrix commuting with a Pauli operator commutes with both of its outcome projectors. -/
 theorem commute_measProj {A : Matrix (ι → F2) (ι → F2) ℂ} {P : Pauli ι}
     (h : Commute A (Pauli.toMatrix P)) (b : F2) : Commute A (Pauli.measProj P b) := by
@@ -132,11 +137,14 @@ theorem coeff_eq_zero_of_logZ_fixed (B : LogicalBlock ι) {Φ : (ι → F2) → 
     rcases F2.eq_zero_or_eq_one (Symp.form B.logZ.toSymp P.toSymp) with e | e
     · exact ⟨1, by rw [one_smul]; exact Pauli.toMatrix_mul_eq_iff.2 e⟩
     · exact ⟨-1, by rw [neg_one_smul]; exact Pauli.toMatrix_mul_eq_neg_iff.2 e⟩
+  have hZ : Pauli.toMatrix B.logZ *ᵥ (Pauli.toMatrix P *ᵥ B.ketPlus) =
+      ε • (Pauli.toMatrix P *ᵥ B.ketX 1) := by
+    rw [Matrix.mulVec_mulVec, hZP, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec,
+      LogicalBlock.ketPlus, LogicalBlock.logZ_mulVec_ketX, zero_add]
+  rw [Matrix.mulVec_smul, hZ] at hΦ
   have h2 := congrArg (fun v => star B.ketPlus ⬝ᵥ (star (Pauli.toMatrix P) *ᵥ v)) hΦ
-  simp only [Matrix.mulVec_smul, Matrix.mulVec_mulVec, hZP, Matrix.smul_mul, ← Matrix.mul_assoc,
-    hu, Matrix.one_mul, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, LogicalBlock.ketPlus,
-    LogicalBlock.logZ_mulVec_ketX, Matrix.one_mulVec, dotProduct_smul,
-    LogicalBlock.star_ketX_dotProduct] at h2
+  simp only [Matrix.mulVec_smul, Matrix.mulVec_mulVec, hu, Matrix.one_mulVec, dotProduct_smul,
+    LogicalBlock.ketPlus, LogicalBlock.star_ketX_dotProduct, smul_eq_mul] at h2
   simpa using h2.symm
 
 /-! ### Code deformation by qubits in `|+⟩` -/
@@ -145,18 +153,19 @@ section Deformation
 
 variable {r r' : ℕ} (h : Fin r → ι → F2) (hz : Fin r' → ι → F2) {C : CSSCode ι}
 
+open Classical in
 /-- The unnormalized state `|u + W⟩`, the uniform superposition over a coset of `W`. -/
-def cosetW (W : Submodule F2 (ι → F2)) (u : ι → F2) : (ι → F2) → ℂ :=
+noncomputable def cosetW (W : Submodule F2 (ι → F2)) (u : ι → F2) : (ι → F2) → ℂ :=
   fun y => if y + u ∈ W then 1 else 0
 
 /-- `Z` checks are diagonal: measuring them keeps the basis states of the outcome syndrome. -/
 theorem synProj_ofZ_mulVec (s : Fin r' → F2) (φ : (ι → F2) → ℂ) :
     AncillaMeas.synProj (fun k => Pauli.ofZ (hz k)) s *ᵥ φ =
       fun y => if (fun k => hz k ⬝ᵥ y) = s then φ y else 0 := by
-  have hφ : φ = ∑ v, φ v • basisVec v := by
+  have hφ : φ = ∑ v, φ v • PlanarInjection.basisVec v := by
     funext y
-    simp [basisVec, Finset.sum_apply]
-  have hmem : ∀ v, basisVec v ∈
+    simp [PlanarInjection.basisVec, Finset.sum_apply]
+  have hmem : ∀ v, PlanarInjection.basisVec v ∈
       Pauli.syndromeSpace (fun k => Pauli.ofZ (hz k)) (fun k => hz k ⬝ᵥ v) :=
     fun v k => toMatrix_ofZ_mulVec_basisVec _ _
   conv_lhs => rw [hφ, Matrix.mulVec_sum]
@@ -164,10 +173,10 @@ theorem synProj_ofZ_mulVec (s : Fin r' → F2) (φ : (ι → F2) → ℂ) :
   funext y
   rw [Finset.sum_apply, Finset.sum_eq_single y]
   · by_cases hy : (fun k => hz k ⬝ᵥ y) = s
-    · simp [hy, basisVec]
+    · simp [hy, PlanarInjection.basisVec]
     · simp [Ne.symm hy, hy]
   · intro v _ hv
-    split_ifs <;> simp [basisVec, Ne.symm hv]
+    split_ifs <;> simp [PlanarInjection.basisVec, Ne.symm hv]
   · simp
 
 omit [DecidableEq ι] in
@@ -194,6 +203,7 @@ variable (hC : C.C_X = LinearCode.ofGenerator (Matrix.of h))
   (hdot : x ⬝ᵥ zl = 1) (hzW : ∀ w ∈ W, zl ⬝ᵥ w = 0) (hk : C.toStabCode.numLogical = 1)
 
 include hx hzl hdot hk in
+omit [DecidableEq ι] in
 /-- With one logical qubit, an element of `C_Z^⊥` orthogonal to `Z̄` is in `C_X`. -/
 theorem mem_C_X_of_dotProduct_eq_zero {v : ι → F2} (hv : v ∈ C.C_Z.dual) (h0 : zl ⬝ᵥ v = 0) :
     v ∈ C.C_X := by
@@ -218,7 +228,7 @@ theorem synProj_ofZ_mulVec_cosetW (sZ : Fin r' → F2) {w₀ : ι → F2} (hw₀
   funext y
   simp only [cosetW, CSSCode.cosetState]
   have hsub : y - (w₀ + u) = (y + u) + w₀ := by
-    rw [sub_eq_add_neg, F2.vec_neg_eq]; abel
+    rw [vec_sub_eq_add]; abel
   rw [hsub]
   by_cases hyu : y + u + w₀ ∈ C.C_X
   · have hdual := C.orth hyu
@@ -228,7 +238,7 @@ theorem synProj_ofZ_mulVec_cosetW (sZ : Fin r' → F2) {w₀ : ι → F2} (hw₀
       funext k
       have := hk' k
       rw [dotProduct_add, dotProduct_add, hdu k, add_zero] at this
-      exact (eq_of_sub_eq_zero (by rw [sub_eq_add_neg, F2.neg_eq]; exact this))
+      exact sub_eq_zero.1 (by rw [sub_eq_add_neg, F2.neg_eq]; exact this)
     have hmem : y + u ∈ W := by
       have := W.add_mem (C_X_le h hC W hW _ hyu) hw₀
       rwa [add_assoc, F2.vec_add_self, add_zero] at this
@@ -239,13 +249,13 @@ theorem synProj_ofZ_mulVec_cosetW (sZ : Fin r' → F2) {w₀ : ι → F2} (hw₀
       refine hyu (mem_C_X_of_dotProduct_eq_zero x zl hx hzl hdot hk ?_ ?_)
       · rw [mem_dual_C_Z_iff hz hCZ]
         intro k
-        rw [dotProduct_add, dotProduct_add, hdu k, add_zero, ← congrFun hsy k, ← hs,
-          F2.add_self]
+        have e : hz k ⬝ᵥ y = hz k ⬝ᵥ w₀ := congrFun (hsy.trans hs.symm) k
+        rw [dotProduct_add, dotProduct_add, hdu k, add_zero, e, F2.add_self]
       · exact hzW _ (W.add_mem hmem hw₀)
     · rfl
     · rfl
 
-include hCZ hx in
+include hCZ in
 /-- If no element of `W` has syndrome `s_Z`, the outcome `s_Z` never occurs on `|u + W⟩`. -/
 theorem synProj_ofZ_mulVec_cosetW_eq_zero (sZ : Fin r' → F2)
     (hno : ∀ w ∈ W, (fun k => hz k ⬝ᵥ w) ≠ sZ) {u : ι → F2} (hu : u ∈ C.C_Z.dual) :
@@ -279,9 +289,10 @@ theorem deform_frame (α β : ℂ) (sX : Fin r → F2) (sZ : Fin r' → F2) :
             β • (LogicalBlock.ofCSS C x zl hx hzl hdot).ket 1)) := by
   by_cases hex : ∃ w ∈ W, (fun k => hz k ⬝ᵥ w) = sZ
   · obtain ⟨w₀, hw₀, hs⟩ := hex
-    have e := synProj_ofZ_mulVec_cosetW h hz hC hCZ W hW x zl hx hzl hdot hzW hk sZ hw₀ hs
-    rw [Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul, e C.C_Z.dual.zero_mem,
-      e hx, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul,
+    have e0 := synProj_ofZ_mulVec_cosetW h hz hC hCZ W hW x zl hx hzl hdot hzW hk sZ hw₀ hs
+      C.C_Z.dual.zero_mem
+    have e1 := synProj_ofZ_mulVec_cosetW h hz hC hCZ W hW x zl hx hzl hdot hzW hk sZ hw₀ hs hx
+    rw [Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul, e0, e1, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul,
       synProj_ofX_mulVec_cosetState h hC, synProj_ofX_mulVec_cosetState h hC]
     refine ⟨w₀, if sX = 0 then ((Real.sqrt (Nat.card C.C_X) : ℝ) : ℂ) else 0, ?_⟩
     split_ifs with h0
@@ -293,14 +304,14 @@ theorem deform_frame (α β : ℂ) (sX : Fin r → F2) (sZ : Fin r' → F2) :
       change _ = _ • (_ *ᵥ (α • (((Real.sqrt (Nat.card C.C_X) : ℝ) : ℂ)⁻¹ • C.cosetState 0) + _))
       simp only [Matrix.mulVec_add, Matrix.mulVec_smul, C.toMatrix_ofX_mulVec_cosetState,
         smul_add, smul_smul]
-      rw [mul_comm _ α, mul_comm _ β, mul_assoc, mul_assoc, mul_inv_cancel₀ hN, mul_one,
-        mul_one, zero_add, add_comm w₀ x]
+      rw [add_zero, zero_add, add_comm x w₀]
+      congr 2 <;> field_simp
     · simp
   · push Not at hex
     refine ⟨0, 0, ?_⟩
     rw [Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul,
-      synProj_ofZ_mulVec_cosetW_eq_zero hz hCZ W hx sZ hex C.C_Z.dual.zero_mem,
-      synProj_ofZ_mulVec_cosetW_eq_zero hz hCZ W hx sZ hex hx]
+      synProj_ofZ_mulVec_cosetW_eq_zero hz hCZ W sZ hex C.C_Z.dual.zero_mem,
+      synProj_ofZ_mulVec_cosetW_eq_zero hz hCZ W sZ hex hx]
     simp
 
 end Deformation
@@ -436,8 +447,8 @@ theorem newFaces_sum :
   funext q
   rcases q with ⟨r', c⟩ | ⟨i, j⟩
   · simp only [newFace, Finset.sum_apply, hgpHZ_apply_inl, Finset.sum_ite_eq', Finset.mem_univ,
-      ↓reduceIte, Pi.add_apply, gCol, Sum.elim_inl, openRepCheck, Matrix.of_apply, Fin.ext_iff,
-      Fin.val_castSucc, Fin.val_last]
+      ↓reduceIte, Pi.add_apply, gCol, Sum.elim_inl]
+    simp only [openRepCheck, Matrix.of_apply, Fin.ext_iff, Fin.val_castSucc, Fin.val_last]
     have hc := c.isLt
     by_cases h1 : c.val = m
     · simp [h1]
@@ -452,6 +463,7 @@ theorem newFaces_sum :
       rw [this, F2.add_self]
     · simp
 
+omit [DecidableEq ι] in
 /-- `Z` of a sum of bit strings is the ordered product of the `Z` operators. -/
 theorem ofZ_sum {n : ℕ} (f : Fin n → ι → F2) :
     (Pauli.ofZ (∑ i, f i) : Pauli ι) = (List.ofFn fun i => Pauli.ofZ (f i)).prod := by
@@ -514,7 +526,7 @@ theorem growZero_logZ_fixed (ψ : (SurfaceQubit m → F2) → ℂ)
       AncillaMeas.synProj (fun j => Pauli.ofX (grownXChecks m j)) sX *ᵥ
         (AncillaMeas.synProj (fun k => Pauli.ofZ (grownZChecks m k)) sZ *ᵥ zeroExt m ψ) :=
   synProj_fixed (commute_newCol_grownXChecks m) sX
-    (synProj_fixed (fun k => commute_ofZ_ofZ _ _) sZ (newCol_mulVec_zeroExt m ψ))
+    (synProj_fixed (fun _ => commute_ofZ_ofZ _ _) sZ (newCol_mulVec_zeroExt m ψ))
 
 /-- The extension of a configuration of the small patch by `0` on the new qubits. -/
 def pushZero (v : SurfaceQubit m → F2) : GrownQubit m → F2 :=
@@ -528,8 +540,10 @@ theorem pushZero_comp_emb (v : SurfaceQubit m → F2) : pushZero m v ∘ emb m =
 theorem zeroExt_ne_zero {ψ : (SurfaceQubit m → F2) → ℂ} (hψ : ψ ≠ 0) : zeroExt m ψ ≠ 0 := by
   obtain ⟨v, hv⟩ := Function.ne_iff.1 hψ
   refine Function.ne_iff.2 ⟨pushZero m v, ?_⟩
-  simp only [zeroExt, Pi.zero_apply]
-  rw [if_pos ⟨fun r => by simp [pushZero], fun i => by simp [pushZero]⟩, pushZero_comp_emb]
+  have hz : (∀ r, pushZero m v (.inl (r, Fin.last (m + 1))) = 0) ∧
+      ∀ i, pushZero m v (.inr (i, Fin.last m)) = 0 :=
+    ⟨fun r => by simp [pushZero], fun i => by simp [pushZero]⟩
+  simp only [zeroExt, Pi.zero_apply, hz, implies_true, and_self, ↓reduceIte, pushZero_comp_emb]
   exact hv
 
 /-- **The printed growth is false** (Horsman et al., arXiv:1111.4022, §4.2, Fig. 7(d)–(e): "the
@@ -574,9 +588,37 @@ theorem mem_extW (y : GrownQubit m → F2) : y ∈ extW m ↔ y ∘ emb m ∈ (s
 new column). -/
 theorem grownXChecks_mem_extW (j : Fin (Fintype.card (Fin m × Fin (m + 2)))) :
     grownXChecks m j ∈ extW m := by
-  rw [mem_extW]
+  rw [mem_extW, grownXChecks]
   obtain ⟨i, c⟩ := (Fintype.equivFin (Fin m × Fin (m + 2))).symm j
-  sorry
+  induction c using Fin.lastCases with
+  | last =>
+    convert (surfaceCode m).C_X.zero_mem
+    funext q
+    rcases q with ⟨r, c'⟩ | ⟨i', j'⟩
+    · simp only [emb, Function.comp_apply, Sum.map_inl, hgpHX_apply_inl, Pi.zero_apply]
+      rw [ite_eq_right_iff]
+      intro h
+      exact absurd h.symm (Fin.castSucc_ne_last _)
+    · simp only [emb, Function.comp_apply, Sum.map_inr, hgpHX_apply_inr, Pi.zero_apply]
+      split_ifs
+      · simp only [openRepCheck, Matrix.of_apply, Fin.val_castSucc, Fin.val_last]
+        have := j'.isLt
+        rw [ite_eq_right_iff]
+        intro h
+        omega
+      · rfl
+  | cast c =>
+    have e : hgpHX (openRepCheck m) (openRepCheck (m + 1)) (i, c.castSucc) ∘ emb m =
+        hgpHX (openRepCheck m) (openRepCheck m) (i, c) := by
+      funext q
+      rcases q with ⟨r, c'⟩ | ⟨i', j'⟩
+      · simp [emb, Fin.castSucc_inj]
+      · simp only [emb, Function.comp_apply, Sum.map_inr, hgpHX_apply_inr]
+        split_ifs
+        · simp [openRepCheck]
+        · rfl
+    rw [e, surfaceCode, CSSCode.hgp, CSSCode.ofCheck_C_X]
+    exact LinearCode.row_mem_ofGenerator _ _
 
 theorem gRow_comp_emb : gRow m 0 ∘ emb m = xRow m 0 := by
   funext q
@@ -594,18 +636,24 @@ theorem plusExt_ket (a : F2) :
         cosetW (extW m) (if a = 0 then 0 else gRow m 0) := by
   funext y
   rcases F2.eq_zero_or_eq_one a with rfl | rfl
-  · simp only [plusExt, rowBlock, LogicalBlock.ket_zero, Pi.smul_apply, cosetW, mem_extW,
-      ↓reduceIte, add_zero]
+  · simp only [plusExt, rowBlock, LogicalBlock.ket_zero, Pi.smul_apply, cosetW, ↓reduceIte]
     change ((Real.sqrt _ : ℝ) : ℂ)⁻¹ • (surfaceCode m).cosetState 0 (y ∘ emb m) = _
-    simp [CSSCode.cosetState]
+    have h1 : y ∘ emb m - 0 ∈ (surfaceCode m).C_X ↔ y + 0 ∈ extW m := by
+      rw [sub_zero, add_zero]; rfl
+    simp only [CSSCode.cosetState, smul_eq_mul]
+    split_ifs with ha hb hb
+    · rfl
+    · exact absurd (h1.1 ha) hb
+    · exact absurd (h1.2 hb) ha
+    · rfl
   · rw [rowBlock, LogicalBlock.ofCSS_ket_one]
-    simp only [plusExt, Pi.smul_apply, cosetW, mem_extW, CSSCode.cosetState,
+    simp only [plusExt, Pi.smul_apply, cosetW, CSSCode.cosetState,
       show (1 : F2) ≠ 0 by decide, ↓reduceIte]
     have e : y ∘ emb m - xRow m 0 = (y + gRow m 0) ∘ emb m := by
       rw [Function.comp_def, Function.comp_def, ← gRow_comp_emb]
       funext q
       simp [sub_eq_add_neg]
-    rw [e]
+    rw [e, mem_extW]
 
 /-- **The corrected growth** (Horsman et al., arXiv:1111.4022, §4.2, Fig. 7(d)–(e), corrected).
 Grow the planar patch of distance `m + 1` holding `α|0̄⟩ + β|1̄⟩` by one column past the ends of
