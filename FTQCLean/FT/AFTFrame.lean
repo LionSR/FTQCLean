@@ -39,9 +39,10 @@ outputs (the matrix `Λ` of the SI).
 
 **Scope restriction (affine record model):** the outcome distribution of the circuit is taken in
 its affine (Pauli-frame sampling) form `r₀ + R g + A e` with uniform `g`. For non-adaptive
-stabilizer circuits with Pauli-basis inputs this is the frame description of the SI; its derivation
-from the Hilbert-space semantics (`StabCircuit`) is not formalized here. See
-`docs/paper-gaps/zhou_aft_frame_model.tex`.
+stabilizer circuits started in a stabilizer state this form is derived from the stabilizer
+simulation and the Born rule in `FTQCLean/FT/AFTStabRecord.lean` (`AFT.FOp.StabLaw.recordModel`);
+the record models built by hand for transversal CNOT circuits (`AFT.SectorCircuit.recordModel`)
+are not identified with the derived ones. See `docs/paper-gaps/zhou_aft_frame_model.tex`.
 -/
 
 open Finset Matrix

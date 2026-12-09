@@ -39,8 +39,9 @@ gadgets on one lane, the `K`-qubit versions of the hypotheses of
 Both are statements about one lane, and they give the reduction for all lanes `κ` at once, with
 faults correlated arbitrarily across lanes. For one logical qubit per block (`Gadgets.toReg`,
 `μ = Unit`) both follow from a certificate (`Gadgets.CertificateT.levelReduces_regCompile`), for
-every number of lanes; and on one lane the register compile is `Gadgets.compile`
-(`Gadgets.compile_toReg_ofCirc`).
+every number of lanes; on one lane the register decoder is the decoder of the gadgets
+(`Gadgets.decodeLane_toReg`), and a register circuit with one lane is a circuit
+(`RCirc.out_ofCirc`).
 
 **Scope restriction (Yamasaki–Koashi, registers):** non-adaptive stabilizer gadgets with Pauli
 faults; every location acts uniformly on all logical qubits of its registers (transversal
@@ -63,12 +64,16 @@ Classical World*, Section 10.1.3 and Theorem 14.6.
 ## Main statements
 
 * `FTQCLean.Tower.RGadgets.levelReduces_compile_of_frame`: the level reduction.
+* `FTQCLean.Tower.RGadgets.IsLaneFT`, `FTQCLean.Tower.RGadgets.IsLaneFT.levelReduces`: the lane
+  hypotheses of fault tolerance and the level reduction they give.
+* `FTQCLean.Tower.Gadgets.CertificateT.isLaneFT_toReg`: a certificate gives the lane hypotheses
+  for one logical qubit per block.
 * `FTQCLean.Tower.RGadgets.card_compile_loc_le`: the size of one level of encoding.
 * `FTQCLean.Tower.Gadgets.CertificateT.levelReduces_regCompile`,
   `FTQCLean.Tower.Gadgets.Certificate.levelReduces_regCompile`: the level reduction of register
   circuits from a certificate, for one logical qubit per block and every number of lanes.
-* `FTQCLean.Tower.Gadgets.compile_toReg_ofCirc`: on one lane, the register compile is
-  `Gadgets.compile`.
+* `FTQCLean.Tower.Gadgets.decodeLane_toReg`: for one logical qubit per block, the decoder of a
+  lane is `Gadgets.decode`.
 -/
 
 open Finset
@@ -208,6 +213,39 @@ theorem levelReduces_compile_of_frame [DecidableEq μ] [Fintype Out] [DecidableE
   have h := congrFun (hcov p.2 (s₁ p.2) (hs p.2)) p.1
   exact h
 
+/-- **The lane hypotheses of fault tolerance** of register gadgets for `t` errors: the gadgets
+are well formed, and for every well-formed register circuit the two hypotheses of
+`RGadgets.levelReduces_compile_of_frame` hold on one lane (noiseless simulation of the product of
+the logical record laws, and frame covariance on every logical qubit with the faults confined to
+the locations whose truncated exRec contains `t + 1` faults). For one logical qubit per block they
+follow from a certificate (`Gadgets.CertificateT.isLaneFT_toReg`). -/
+structure IsLaneFT [Fintype μ] (t : ℕ) : Prop where
+  /-- The gadgets are well formed. -/
+  wellFormed : G.toGadgets.IsWellFormed
+  /-- Noiseless simulation on one lane. -/
+  law : ∀ {κ Out : Type} (C : RCirc (μ × κ) Out), C.frag.WellFormed →
+    ∀ s₀ : μ → C.Loc → F2, ∑ s₁ with G.decodeLane C s₁ = s₀,
+      (G.toGadgets.encFrag C.base).recLaw s₁ = ∏ a, C.frag.recLaw (s₀ a)
+  /-- Frame covariance on one lane. -/
+  frame : ∀ {κ Out : Type} (C : RCirc (μ × κ) Out), C.frag.WellFormed →
+    ∀ Φ F₁, (G.toGadgets.encFrag C.base).Adm Φ F₁ →
+      ∃ (F₀ : μ → C.Loc → Symp C.Q F2) (v : μ → Symp C.Q F2),
+        (∀ a, C.frag.Adm (FT.truncBad (G.toGadgets.exRec C.base) t C.frag.order Φ) (F₀ a)) ∧
+        (∀ a, Symp.x (v a) = 0) ∧
+        ∀ s₁, (G.toGadgets.encFrag C.base).recLaw s₁ ≠ 0 →
+          G.decodeLane C (s₁ + (G.toGadgets.encFrag C.base).flip F₁) =
+            G.decodeLane C s₁ + fun a => C.frag.flipIn (v a) (F₀ a)
+
+variable {G C} in
+/-- **The level reduction from the lane hypotheses**: register gadgets satisfying the lane
+hypotheses of fault tolerance for `t` errors reduce, for every well-formed register circuit with
+any lanes, the rate `q` per register location to `C(exRecBound, t + 1) q ^ (t + 1)`. -/
+theorem IsLaneFT.levelReduces [DecidableEq μ] {t : ℕ} (hG : G.IsLaneFT t) [Fintype Out]
+    [DecidableEq Out] {I : Type*} [Fintype I] (hC : C.frag.WellFormed) {q : ℝ} (hq : 0 ≤ q) :
+    LevelReduces I (RCirc.regModel (G.compile C)) (RCirc.regModel C) q
+      (G.toGadgets.exRecBound.choose (t + 1) * q ^ (t + 1)) :=
+  G.levelReduces_compile_of_frame C t (hG.law C hC) (hG.frame C hC) hq
+
 end RGadgets
 
 /-! ### One logical qubit per block -/
@@ -232,45 +270,27 @@ theorem decodeLane_toReg (C : RCirc (Unit × κ) Out) (s : G.EncLoc C.base → F
     simp only [f, RGadgets.decodeStep, decodeStep, toReg]
     refine Prod.ext rfl (funext fun L' => ?_)
     dsimp only [Function.update]
-    split_ifs <;> first | rfl | (subst_vars; rfl) | contradiction
+    split_ifs <;> first | rfl | (subst_vars; rfl)
   have := List.foldl_hom f (g₁ := G.toReg.decodeStep C s) (g₂ := G.decodeStep C.base s)
     (l := C.frag.order) (init := (fun _ => 0, fun _ => 0)) hstep
   exact (congrFun (congrArg Prod.snd this) L).symm
-
-/-- **On one lane and one logical qubit per block, the register compile is the compile of the
-gadgets**: `G.toReg.compile (ofCirc C) = ofCirc (G.compile C)`. -/
-theorem compile_toReg_ofCirc {κ : Type} [Unique κ] (C : Circ Out) :
-    G.toReg.compile (RCirc.ofCirc (Unit × κ) C) = RCirc.ofCirc κ (G.compile C) := by
-  change RCirc.mk (G.EncQ C) (G.encFrag C) _ = RCirc.mk (G.EncQ C) (G.encFrag C) _
-  refine congrArg (RCirc.mk (G.EncQ C) (G.encFrag C)) (funext fun s => ?_)
-  change C.post (fun L => G.toReg.decodeLane (RCirc.ofCirc (Unit × κ) C) (s default) () L) =
-    C.post (G.decode C (s default))
-  rw [decodeLane_toReg]
-  rfl
 
 end Gadgets
 
 namespace Gadgets.CertificateT
 
-variable {G : Gadgets} {t : ℕ} (Γ : G.CertificateT t) {κ Out : Type} [Fintype κ]
-  [DecidableEq κ] [Fintype Out] [DecidableEq Out] {I : Type*} [Fintype I]
+variable {G : Gadgets} {t : ℕ} (Γ : G.CertificateT t)
 include Γ
 
-/-- **The level reduction of register circuits from a certificate** (Gottesman, Theorem 14.6;
-Yamasaki–Koashi, arXiv:2207.08826v3, the reduction `p_l ≤ A(l) p_{l-1}²` with one logical qubit
-per block): for gadgets with a certificate for `t` errors, one level of encoding of a well-formed
-register circuit with any number of lanes `κ` reduces the rate `q` per register location to
-`C(exRecBound, t + 1) q ^ (t + 1)`. The faults of one location may be correlated across the lanes:
-the hypotheses on one lane (`Gadgets.SimRel.sum_decode_recLaw`, `Gadgets.hframe_of_isFT`) apply
-lane by lane with one set of bad locations. -/
-theorem levelReduces_regCompile (C : RCirc (Unit × κ) Out) (hC : C.frag.WellFormed) {q : ℝ}
-    (hq : 0 ≤ q) :
-    LevelReduces I (RCirc.regModel (G.toReg.compile C)) (RCirc.regModel C) q
-      (G.exRecBound.choose (t + 1) * q ^ (t + 1)) := by
-  have hC' : C.base.frag.WellFormed := hC
-  have hS := Γ.cert.supportedIn_of Γ.tracked Γ.R Γ.Rec Γ.cert_R Γ.cert_Rec
-  refine G.toReg.levelReduces_compile_of_frame C t (fun s₀ => ?_) (fun Φ F₁ hF₁ => ?_) hq
-  · have key : ∀ s₁, G.toReg.decodeLane C s₁ = s₀ ↔ G.decode C.base s₁ = s₀ () := by
+/-- **A certificate gives the lane hypotheses** for one logical qubit per block (Gottesman,
+Theorem 14.6; Yamasaki–Koashi, arXiv:2207.08826v3, the reduction `p_l ≤ A(l) p_{l-1}²` with one
+logical qubit per block): noiseless simulation is `Gadgets.SimRel.sum_decode_recLaw` and frame
+covariance is `Gadgets.hframe_of_isFT`, on the fragment of the register circuit. -/
+theorem isLaneFT_toReg : G.toReg.IsLaneFT t where
+  wellFormed := Γ.wellFormed
+  law {κ Out} C hC s₀ := by
+    have hC' : C.base.frag.WellFormed := hC
+    have key : ∀ s₁, G.toReg.decodeLane C s₁ = s₀ ↔ G.decode C.base s₁ = s₀ () := by
       intro s₁
       constructor
       · rintro rfl
@@ -281,13 +301,31 @@ theorem levelReduces_regCompile (C : RCirc (Unit × κ) Out) (hC : C.frag.WellFo
         rw [G.decodeLane_toReg C s₁, h]
     rw [filter_congr fun s₁ _ => key s₁, Fintype.prod_unique]
     exact ((Γ.cert.isLogical Γ.tracked).simRel hC').sum_decode_recLaw (s₀ ())
-  · obtain ⟨F₀, v, hF₀, hv, hcov⟩ := hframe_of_isFT Γ.isFT Γ.dist Γ.frameLogical Γ.tracked hC'
+  frame {κ Out} C hC Φ F₁ hF₁ := by
+    have hC' : C.base.frag.WellFormed := hC
+    have hS := Γ.cert.supportedIn_of Γ.tracked Γ.R Γ.Rec Γ.cert_R Γ.cert_Rec
+    obtain ⟨F₀, v, hF₀, hv, hcov⟩ := hframe_of_isFT Γ.isFT Γ.dist Γ.frameLogical Γ.tracked hC'
       (fun s hs => hS.recordsIdeal (Γ.cert.isLogical Γ.tracked) hC' s hs) Φ F₁ hF₁
     refine ⟨fun _ => F₀, fun _ => v, fun _ => hF₀, fun _ => hv, fun s₁ hs₁ => ?_⟩
     funext a
     cases a
     exact (G.decodeLane_toReg C _).trans ((hcov s₁ hs₁).trans
       (congrArg (· + _) (G.decodeLane_toReg C s₁).symm))
+
+variable {κ Out : Type} [Fintype κ] [DecidableEq κ] [Fintype Out] [DecidableEq Out] {I : Type*}
+  [Fintype I]
+
+/-- **The level reduction of register circuits from a certificate** (Gottesman, Theorem 14.6;
+Yamasaki–Koashi, arXiv:2207.08826v3, the reduction `p_l ≤ A(l) p_{l-1}²` with one logical qubit
+per block): for gadgets with a certificate for `t` errors, one level of encoding of a well-formed
+register circuit with any number of lanes `κ` reduces the rate `q` per register location to
+`C(exRecBound, t + 1) q ^ (t + 1)`. The faults of one location may be correlated across the lanes:
+the hypotheses on one lane apply lane by lane with one set of bad locations. -/
+theorem levelReduces_regCompile (C : RCirc (Unit × κ) Out) (hC : C.frag.WellFormed) {q : ℝ}
+    (hq : 0 ≤ q) :
+    LevelReduces I (RCirc.regModel (G.toReg.compile C)) (RCirc.regModel C) q
+      (G.exRecBound.choose (t + 1) * q ^ (t + 1)) :=
+  Γ.isLaneFT_toReg.levelReduces hC hq
 
 end Gadgets.CertificateT
 

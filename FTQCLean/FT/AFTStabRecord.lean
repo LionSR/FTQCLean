@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.Matrix.Stabilizer
-import FTQCLean.FT.AFTFrame
+import FTQCLean.FT.AFTCircuit
 
 /-!
 # The affine record model derived from stabilizer-circuit semantics
@@ -47,6 +47,14 @@ probability computed by the stabilizer simulation from the stabilizer state `S`.
   of the circuit, for any detectors that vanish on every possible fault-free record, and the Born
   rule in record-model form. All theorems about record models (`RecordModel.frame_trivial`,
   `RecordModel.tvDist_le_zhou`, ...) apply to it.
+* `AFT.FOp.StabLaw.bornDecodedDist_eq_noisyDist`, `AFT.FOp.StabLaw.bornIdealDist_eq_idealDist`,
+  `AFT.FOp.StabLaw.tvDist_born_le_zhou`: the decoded and ideal output distributions computed from
+  the Born rule are those of the record model, so SI Theorem 10 in total-variation form holds for
+  the Born-rule distributions of the circuit.
+
+The derivation runs at the level of the stabilizer simulation `StabCircuit.sim`, whose agreement
+with the Born rule on the Hilbert space is the library's Gottesman-Knill theorem
+`StabCircuit.sim_spec`; `born_eq_probR` transports every statement to the matrix semantics.
 
 The identification of the matrices `r₀`, `R`, `A` for the transversal CNOT circuits of
 `FTQCLean/FT/AFTCNOTLayer.lean` with those of `CNOTCircuit.xSector.recordModel` is not proved
@@ -775,6 +783,89 @@ theorem forall_det_iff {Det : Type*} [Fintype Det] (det : Matrix Det (Fin (nMeas
     apply hne
     rw [← hgv]
     simp only [add_zero, mulVec_add, h0, hg]
+
+/-- The law of a function of a random variable, by conditioning on its value. -/
+theorem frameLaw_comp {G α β : Type*} [Fintype G] [DecidableEq G] [Fintype α] [DecidableEq α]
+    [DecidableEq β] (X : (G → F2) → α) (F : α → β) (b : β) :
+    frameLaw (fun g => F (X g)) b = ∑ a, frameLaw X a * if F a = b then 1 else 0 := by
+  unfold frameLaw
+  simp_rw [div_mul_eq_mul_div, ← Finset.sum_div, Finset.sum_mul]
+  congr 1
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun g _ => ?_
+  rw [Finset.sum_eq_single (X g)]
+  · simp
+  · intro a _ ha
+    simp [Ne.symm ha]
+  · simp
+
+/-- The decoded output distribution of the circuit computed from the Born-rule probabilities:
+the fault set `Φ` has weight `w Φ`, the record `v` has probability `probR Φ C S v`, and the
+decoded outputs are `decodedOut dec v` of the record model. -/
+noncomputable def bornDecodedDist {Det Out : Type*} [Fintype Det] [Fintype Out] [DecidableEq Out]
+    (M : RecordModel (Fin (nMeas C)) (Fin L.k) Det Out Mech) (w : Finset Mech → ℝ)
+    (dec : (Det → F2) → Mech → F2) (o : Out → F2) : ℝ :=
+  ∑ Φ, w Φ * ∑ v, probR (F2.indicator Φ) C S v * if M.decodedOut dec v = o then 1 else 0
+
+/-- The ideal output distribution computed from the Born-rule probabilities of the fault-free
+circuit. -/
+noncomputable def _root_.AFT.FOp.bornIdealDist (C' : List (FOp ι Mech))
+    (S' : Subgroup (Pauli ι)) {Out : Type*} [Fintype Out] [DecidableEq Out]
+    (out : Matrix Out (Fin (nMeas C')) F2) (o : Out → F2) : ℝ :=
+  ∑ v, probR 0 C' S' v * if out *ᵥ v = o then 1 else 0
+
+theorem bornDecodedDist_eq_noisyDist {Det Out : Type*} [Fintype Det] [Fintype Out]
+    [DecidableEq Out] (det : Matrix Det (Fin (nMeas C)) F2)
+    (hdet : ∀ v, probR 0 C S v ≠ 0 → det *ᵥ v = 0) (out : Matrix Out (Fin (nMeas C)) F2)
+    (w : Finset Mech → ℝ) (dec : (Det → F2) → Mech → F2) :
+    L.bornDecodedDist (L.recordModel det hdet out) w dec =
+      (L.recordModel det hdet out).noisyDist w dec := by
+  funext o
+  unfold bornDecodedDist RecordModel.noisyDist
+  refine Finset.sum_congr rfl fun Φ _ => ?_
+  rw [frameLaw_comp]
+  congr 1
+  refine Finset.sum_congr rfl fun v _ => ?_
+  rw [L.probR_eq_frameLaw_record det hdet out]
+
+theorem bornIdealDist_eq_idealDist {Det Out : Type*} [Fintype Det] [Fintype Out]
+    [DecidableEq Out] (det : Matrix Det (Fin (nMeas C)) F2)
+    (hdet : ∀ v, probR 0 C S v ≠ 0 → det *ᵥ v = 0) (out : Matrix Out (Fin (nMeas C)) F2) :
+    bornIdealDist C S out = (L.recordModel det hdet out).idealDist := by
+  funext o
+  unfold bornIdealDist RecordModel.idealDist
+  change _ = frameLaw (fun g => (fun v => out *ᵥ v) (L.ref + L.frame *ᵥ g)) o
+  rw [frameLaw_comp (fun g => L.ref + L.frame *ᵥ g) (fun v => out *ᵥ v)]
+  refine Finset.sum_congr rfl fun v _ => ?_
+  rw [L.law, mulVec_zero]
+  simp only [add_zero]
+
+/-- **Zhou et al., arXiv:2406.17653v2, SI Theorem 10, total-variation form, for the Born-rule
+distribution of a non-adaptive stabilizer circuit.** For a non-adaptive circuit of Clifford gates,
+Hermitian Pauli measurements and Pauli faults started in a stabilizer state, with detectors that
+vanish on every fault-free record, if the decoding problem of its record model has the transversal
+distance property `d ≤ t·|f|` and adjacency degree at most `48 c r`, then under local stochastic
+noise of rate `p < (121/144) p₀`, `p₀ = (96 e c r)^{-2}`, with a minimum-weight decoder, the
+decoded output distribution computed from the Born rule is within
+`|faults| / (4 e c r) · (p/p₀)^{⌈d/t⌉/2}` of the ideal Born-rule output distribution.
+
+**Local fix (exponent):** `⌈d/t⌉/2` in place of the printed `d/(2t)`, a stronger bound. -/
+theorem tvDist_born_le_zhou {Det Out : Type*} [Fintype Det] [Fintype Out] [DecidableEq Out]
+    (det : Matrix Det (Fin (nMeas C)) F2) (hdet : ∀ v, probR 0 C S v ≠ 0 → det *ᵥ v = 0)
+    (out : Matrix Out (Fin (nMeas C)) F2) {d t c r : ℕ} (hc : 1 ≤ c) (hr : 1 ≤ r) (hd : 0 < d)
+    (ht : 0 < t)
+    (hspread : ∀ f : Mech → F2, (L.recordModel det hdet out).problem.IsLogical f →
+      d ≤ t * hammingNorm f)
+    (hdeg : ∀ v : Mech,
+      ((L.recordModel det hdet out).problem.adjGraph.neighborFinset v).card ≤ 48 * c * r)
+    {dec : Decoder (L.recordModel det hdet out).problem} (hdec : dec.IsMinWeight)
+    {w : Finset Mech → ℝ} {p : ℝ} (hw : IsLocalStochastic w (fun _ => p))
+    (hp0 : 0 ≤ p) (hp : p < (121 / 144 : ℝ) * zhouThreshold c r) :
+    tvDist (L.bornDecodedDist (L.recordModel det hdet out) w dec.decode) (bornIdealDist C S out) ≤
+      (Fintype.card Mech : ℝ) / (4 * Real.exp 1 * (c : ℝ) * (r : ℝ)) *
+        (p / zhouThreshold c r) ^ ((((d + t - 1) / t : ℕ) : ℝ) / 2) := by
+  rw [L.bornDecodedDist_eq_noisyDist det hdet out, L.bornIdealDist_eq_idealDist det hdet out]
+  exact (L.recordModel det hdet out).tvDist_le_zhou hc hr hd ht hspread hdeg hdec hw hp0 hp
 
 end StabLaw
 

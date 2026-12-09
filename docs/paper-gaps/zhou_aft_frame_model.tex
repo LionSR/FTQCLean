@@ -24,8 +24,7 @@ repair $\lambda$. The derivation of this description from the circuit is
 given in words, following Gidney's Pauli-frame sampling.
 
 \section{The statement formalized}
-The outcome distribution is taken in this form as a hypothesis on the
-circuit: the record of a shot is
+The outcome distribution is used in this form: the record of a shot is
 \[
   \mathrm{record}(g,e) = r_0 + R\,g + A\,e \qquad (g \text{ uniform}),
 \]
@@ -33,26 +32,62 @@ the detectors $D$ satisfy $D r_0 = 0$ and $D R = 0$, and the logical
 outputs are the parities $\mathrm{out}\cdot\mathrm{record}$. The matrix
 $\Lambda = \mathrm{out}\cdot R$ is the matrix $\Lambda$ of the source. All
 statements about frame variables, the consistency step and the
-total-variation theorem are proved for this model.
+total-variation theorem are proved for this model
+(\leanid{AFT.RecordModel}).
 
-The derivation of the model from a stabilizer circuit (that a Clifford
-circuit with Pauli noise produces records of this form) is not formalized.
-For one Pauli sector of a non-adaptive circuit of transversal CNOT layers
-the model is constructed explicitly from the circuit data, with the record
-flips of every fault and of every frame variable given by the error
-propagation through the layers.
+\section{The derivation from the circuit}
+The form is derived from the stabilizer simulation of the library
+(\texttt{FTQCLean/FT/AFTStabRecord.lean}). A circuit is a list of
+elementary Clifford gates, measurements of Hermitian Pauli operators, and
+fault locations at which a Pauli operator is applied when a fault
+mechanism fires; it starts in a stabilizer state (a stabilizer group of
+size $2^n$ without $-1$, for instance $|0\rangle$ and $|+\rangle$ block
+preparations). Then:
+\begin{enumerate}
+\item Conjugating the input stabilizer by a Pauli operator $E$ shifts the
+  outcome distribution by the outcomes of the measurements whose operators
+  anticommute with $E$ propagated through the gates
+  (\leanid{AFT.FOp.simP_mapAut_inner}); hence the faults $e$ shift the
+  distribution by a vector $A e$ linear in $e$
+  (\leanid{AFT.FOp.simP_eq_simP_zero}).
+\item The fault-free distribution is uniform on an affine subspace
+  $r_0 + \operatorname{range} R$
+  (\leanid{AFT.FOp.exists_probR_zero_eq_frameLaw}): a deterministic
+  measurement fixes one coordinate; a random measurement of $P$ contributes
+  one frame variable, since the two post-measurement stabilizers are
+  conjugate by a stabilizer element anticommuting with $P$.
+\item The probabilities are those of the Born rule on any normalized state
+  of the stabilizer (\leanid{AFT.FOp.born_eq_probR}, through the
+  Gottesman--Knill theorem \leanid{StabCircuit.sim_spec}).
+\end{enumerate}
+The record model of the circuit is \leanid{AFT.FOp.StabLaw.recordModel},
+for any detectors that vanish on every fault-free record of positive
+probability; \leanid{AFT.FOp.StabLaw.tvDist_born_le_zhou} is the
+total-variation theorem for the Born-rule output distributions.
 
-The deviation is a scope restriction: every statement proved is a statement
-of the source, for the circuits whose records have this form. The
-declarations concerned are \leanid{AFT.RecordModel},
-\leanid{AFT.RecordModel.frame_trivial},
-\leanid{AFT.RecordModel.frameLaw_correctedObs_eq_ideal} and
-\leanid{AFT.SectorCircuit.recordModel}.
+The frame variables obtained this way are indexed by the random
+measurements, not by Pauli operators on the initialization boundary as in
+the source; only the distribution, which is the same, is used.
+
+\section{What remains}
+The scope restriction now concerns only the transversal CNOT circuits of
+\texttt{FTQCLean/FT/AFTCNOTLayer.lean}: the matrices $r_0$, $R$, $A$
+derived from the physical circuit (blocks, ideal syndrome rounds as
+measurements of the check operators, transversal CNOT gates, final
+transversal measurements) are not identified with those of
+\leanid{AFT.SectorCircuit.recordModel}, so the distance property proved
+for the sector models is not yet transported to the derived model. The
+count $|G| = n - r_Z$ of frame variables per block is not proved. The
+declarations still carrying the restriction are
+\leanid{AFT.RecordModel}, \leanid{AFT.SectorCircuit.recordModel} and
+the CNOT-circuit instances built on it.
 
 \section{Elimination}
-Prove that the record of a noisy stabilizer circuit in the library's
-circuit model is affine in uniformly random frame variables and the faults,
-and instantiate \leanid{AFT.RecordModel} from it.
+Build the physical stabilizer circuit of a \leanid{AFT.CNOTCircuit} as a
+list of \leanid{AFT.FOp}, compute its flip vectors through the CNOT layers
+as the block matrices of the layers, and show that the two record models
+have the same detectors, fault flips, outputs and reliable parities, hence
+the same decoding problem.
 
 \begin{thebibliography}{1}
 \bibitem{Z25}

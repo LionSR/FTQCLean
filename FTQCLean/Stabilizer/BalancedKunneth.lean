@@ -29,6 +29,8 @@ Applied to the diagonal action on `C ⊗ D`, this computes the homology of the b
 * `ComplexAction.betti_quotient`: `b_n(C/G) = dim (Z_n ∩ C_n^G) - dim (B_n ∩ C_n^G)`.
 * `ComplexAction.betti_balancedProduct`: the same for `C ⊗_G D` and the invariant chains of
   `C ⊗ D`.
+* `ComplexAction.OrderTwo.betti_quotient_ne`: for `G` of order two the formula fails
+  (`b₀(C/G) = 1`, invariant homology `0`).
 
 **Scope restriction (invariant homology):** the review states the balanced Künneth formula
 `H_n(C ⊗_G D) ≅ ⊕_{p+q=n} H_p(C) ⊗_G H_q(D)` for `|G|` odd (App. A.6, L1081–1082, after
@@ -36,9 +38,10 @@ arXiv:2012.09271). Formalized here is only the reduction of the homology of `C �
 `G`-invariant homology of `C ⊗ D`; the identification of the invariant homology with
 `⊕ H_p(C) ⊗_G H_q(D)` is not formalized. The odd order is used: for `ℤ/2` acting freely on the
 two-term complex `𝔽₂[ℤ/2] → 𝔽₂[ℤ/2]`, multiplication by `1 + g`, the quotient has zero
-boundary, so `b_0(C/G) = 1`, while every invariant `0`-chain is a boundary (a hand computation,
-not formalized). Recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section
-"BE-11: the balanced Künneth formula".
+boundary, so `b_0(C/G) = 1`, while every invariant `0`-chain is a boundary
+(`ComplexAction.OrderTwo.betti_quotient_ne`). Recorded in
+`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section "BE-11: the balanced Künneth
+formula".
 -/
 
 open Finset Matrix
@@ -261,5 +264,100 @@ theorem betti_balancedProduct (hG : Odd (Fintype.card G)) (n : ℕ) :
   (A.tensor B).betti_quotient hG n
 
 end BalancedProduct
+
+/-! ### The order-two counterexample
+
+The odd order is needed (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.6, L1081–1082, scope
+of the balanced Künneth formula): the group `Perm (Fin 2)` of order two acts
+freely, by the swap, on the two-term complex `𝔽₂[ℤ/2] → 𝔽₂[ℤ/2]`, multiplication by `1 + g`
+(the all-ones `2 × 2` matrix). The quotient complex has zero boundary and `b₀ = 1`, while every
+invariant `0`-chain is a boundary, so the invariant homology vanishes and the conclusion of
+`ComplexAction.betti_quotient` fails. -/
+
+namespace OrderTwo
+
+/-- Multiplication by `1 + g` on `𝔽₂[ℤ/2]`: the all-ones matrix. -/
+def H : Matrix (Fin 2) (Fin 2) F2 := fun _ _ => 1
+
+/-- The swap action of `Perm (Fin 2)` on the bits and the checks. -/
+def action : ComplexAction (Equiv.Perm (Fin 2)) (BasedComplex.ofMatrix H) :=
+  ComplexAction.ofMatrix H (MonoidHom.id _) (MonoidHom.id _) fun _ _ _ => rfl
+
+theorem card_group : Fintype.card (Equiv.Perm (Fin 2)) = 2 := by
+  rw [Fintype.card_perm, Fintype.card_fin]
+  rfl
+
+theorem not_odd_card_group : ¬Odd (Fintype.card (Equiv.Perm (Fin 2))) := by
+  rw [card_group]
+  decide
+
+/-- The action is free. -/
+theorem isFree : action.IsFree := by
+  intro i g a h
+  match i, a with
+  | 0, a => revert g a; decide
+  | 1, a => revert g a; decide
+  | _ + 2, a => exact (a : Empty).elim
+
+/-- All `0`-cells lie in one orbit. -/
+theorem orbit_zero_eq (a : Fin 2) : action.orbit 0 a = action.orbit 0 (0 : Fin 2) := by
+  refine action.orbit_eq_iff.2 ⟨Equiv.swap a 0, ?_⟩
+  change Equiv.swap a 0 a = 0
+  exact Equiv.swap_apply_left a 0
+
+/-- The quotient boundary vanishes: every orbit of checks meets a bit twice. -/
+theorem quotientD_zero : action.quotientD 0 = 0 := by
+  ext q q'
+  induction q using Quotient.ind with | _ a => ?_
+  rw [quotientD, Matrix.of_apply, Matrix.zero_apply]
+  have hfilt : (univ.filter fun a' => action.orbit 0 a' = Quotient.mk _ a) = univ := by
+    ext a'
+    simp only [mem_filter, mem_univ, true_and, iff_true]
+    exact (orbit_zero_eq a').trans (orbit_zero_eq a).symm
+  rw [hfilt]
+  change ∑ a : Fin 2, H a q'.out = 0
+  rw [Fin.sum_univ_two]
+  rfl
+
+theorem card_orbit_zero : Fintype.card (action.Orbit 0) = 1 := by
+  rw [Fintype.card_eq_one_iff]
+  refine ⟨action.orbit 0 (0 : Fin 2), fun q => ?_⟩
+  induction q using Quotient.ind with | _ a => exact orbit_zero_eq a
+
+/-- **`b₀(C/G) = 1`.** -/
+theorem betti_zero_quotient : action.quotient.betti 0 = 1 := by
+  change Fintype.card (action.Orbit 0) - (action.quotientD 0).rank = 1
+  rw [quotientD_zero, Matrix.rank_zero, card_orbit_zero]
+
+/-- **Every invariant `0`-chain is a boundary**: an invariant chain is constant, `(c, c)`, and
+equals `H (c, 0)`. -/
+theorem cycles_inf_invariants_zero :
+    ((BasedComplex.ofMatrix H).cycles 0 ⊓ action.invariants 0 : Submodule F2 _) =
+      (BasedComplex.ofMatrix H).boundaries 0 ⊓ action.invariants 0 := by
+  refine le_antisymm (fun x hx => ?_)
+    (inf_le_inf_right _ ((BasedComplex.ofMatrix H).boundaries_le_cycles 0))
+  obtain ⟨-, hinv⟩ := Submodule.mem_inf.1 hx
+  have h10 : x (1 : Fin 2) = x (0 : Fin 2) := hinv (Equiv.swap 0 1) (0 : Fin 2)
+  refine Submodule.mem_inf.2 ⟨⟨Pi.single (0 : Fin 2) (x (0 : Fin 2)), ?_⟩, hinv⟩
+  have key : ∀ i : Fin 2, (H *ᵥ Pi.single 0 (x (0 : Fin 2))) i = x i := by
+    intro i
+    fin_cases i
+    · simp [H, mulVec_single]
+    · simp [H, mulVec_single, h10]
+  funext i
+  exact key i
+
+/-- **The reduction to invariant homology fails for `|G| = 2`**: `b₀(C/G) = 1`, while
+`dim (Z₀ ∩ C₀^G) − dim (B₀ ∩ C₀^G) = 0`. -/
+theorem betti_quotient_ne :
+    action.quotient.betti 0 ≠
+      Module.finrank F2 ((BasedComplex.ofMatrix H).cycles 0 ⊓ action.invariants 0 :
+          Submodule F2 _) -
+        Module.finrank F2 ((BasedComplex.ofMatrix H).boundaries 0 ⊓ action.invariants 0 :
+          Submodule F2 _) := by
+  rw [cycles_inf_invariants_zero, Nat.sub_self, betti_zero_quotient]
+  exact one_ne_zero
+
+end OrderTwo
 
 end ComplexAction

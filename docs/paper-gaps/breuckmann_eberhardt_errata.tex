@@ -11,12 +11,13 @@
 \maketitle
 
 This note collects the errors of the review \cite{BE21} that bear on the statements formalized
-in units BE-1 to BE-12 of \texttt{docs/coverage/breuckmann\_eberhardt.md}. The labels E1, E2,
+in units BE-1 to BE-14 and BE-18 of \texttt{docs/coverage/breuckmann\_eberhardt.md}, and the
+scope restrictions of those units. The labels E1, E2,
 E4, E5, E7, E9, E10, E11, E13 and E18 are those of the ledger; line numbers refer to
 \texttt{main.tex} of the arXiv
 source of version~2. Each deviation is a local fix: the formalized statement is the corrected
-one, and the argument of the review (or of its primary source) proves it. The section on BE-11
-records a scope restriction instead. The exception is
+one, and the argument of the review (or of its primary source) proves it. The sections on
+BE-11, BE-13, BE-14 and BE-18 record scope restrictions instead. The exception is
 E13, a printed claim that is false: it is recorded with a formal counterexample, and the
 formalized statement is the corrected one.
 
@@ -147,13 +148,64 @@ $C \otimes_G D = (C \otimes D)/G$ this computes $H_n(C \otimes_G D)$ from $C \ot
 Odd order is used twice: stabilizers and orbits have odd size, so the pullback commutes with the
 boundaries and inverts the orbit sums on invariant chains. It is needed: $\mathbb{Z}/2$ acting
 freely on $\mathbb{F}_2[\mathbb{Z}/2] \xrightarrow{1+g} \mathbb{F}_2[\mathbb{Z}/2]$ gives a
-quotient with zero boundary and $b_0 = 1$, while every invariant $0$-chain is a boundary. The
+quotient with zero boundary and $b_0 = 1$, while every invariant $0$-chain is a boundary (formalized:
+\leanid{ComplexAction.OrderTwo.betti_quotient_ne}). The
 identification of the invariant homology with $\bigoplus H_p(C) \otimes_G H_q(D)$ is not
 formalized. Elimination: prove it from Maschke's theorem (Mathlib's
 \texttt{RepresentationTheory/Maschke}), which splits the invariants off as a direct summand.
 \paragraph{Lean.} \leanid{ComplexAction.betti_quotient},
 \leanid{ComplexAction.betti_balancedProduct}, \leanid{ComplexAction.map_pullback_cycles},
-\leanid{ComplexAction.map_pullback_boundaries}, \leanid{ComplexAction.range_pullback}.
+\leanid{ComplexAction.map_pullback_boundaries}, \leanid{ComplexAction.range_pullback};
+the order-two example \leanid{ComplexAction.OrderTwo.isFree},
+\leanid{ComplexAction.OrderTwo.betti_zero_quotient},
+\leanid{ComplexAction.OrderTwo.cycles_inf_invariants_zero},
+\leanid{ComplexAction.OrderTwo.betti_quotient_ne}.
+
+\section*{BE-13: the Klein quartic code (\S3.1.1, L345, Fig.~5)}
+\paragraph{Printed.} The Klein quartic code has $n = 84$, $k = 6$, $d_X = 4$, $d_Z = 8$;
+hyperbolic surface codes with check weights five and four exist.
+\paragraph{Scope restriction (distance lower bounds).} Formalized: a connected $\{7,3\}$ map
+on $168$ darts (rotation group $\mathrm{PSL}(2,7)$) with $84$ edges and $k = 6$, check weights
+$7$ and $3$, and $d_Z \le 8$, $d_X \le 4$ from a nontrivial cycle of $8$ edges and a nontrivial
+dual cycle of $4$ edges meeting in one edge; and a connected $\{5,4\}$ map on $120$ darts
+(rotation group $S_5$) with $60$ edges, $k = 8$, check weights $5$ and $4$, $d_Z \le 6$,
+$d_X \le 4$. The lower bounds $d_Z \ge 8$, $d_X \ge 4$ (and $d_Z \ge 6$, $d_X \ge 4$ for the
+$\{5,4\}$ map) were confirmed by an exhaustive computer search of short cycles during the
+formalization, but are not formalized. Elimination: show that every simple loop of the graph
+shorter than the bound is a boundary (and dually), through
+\leanid{SurfaceCode.CombinatorialMap.zDistance_eq_iInf_simpleLoop}, by a certified enumeration
+of short cycles.
+\paragraph{Lean.} \leanid{SurfaceCode.KleinQuartic.map_isRegular},
+\leanid{SurfaceCode.KleinQuartic.numLogical_code},
+\leanid{SurfaceCode.KleinQuartic.zDistance_code_le},
+\leanid{SurfaceCode.KleinQuartic.xDistance_code_le}, and the same names in
+\leanid{SurfaceCode.BringSurface}.
+
+\section*{BE-14 and E20: XYZ product codes (\S4.6, L617--623)}
+\paragraph{Printed.} ``Leverrier--Alpers--Vuillot''; the Chamon code, the XYZ product of three
+repetition codes with block lengths $n_1, n_2, n_3$, encodes $4\gcd(n_1, n_2, n_3)$ qubits.
+\paragraph{Correct.} The authors are Leverrier, Apers and Vuillot (E20, a typo). The repetition
+codes are the cyclic ones, with $n_i$ bits and $n_i$ checks; their XYZ product has
+$4 n_1 n_2 n_3$ qubits, the even sites of the $2n_1 \times 2n_2 \times 2n_3$ torus of
+Bravyi--Leemhuis--Terhal.
+\paragraph{Scope restriction (XYZ products).} Formalized: the construction for three arbitrary
+check matrices, the commutation of the generators, the number of physical qubits, and the
+Chamon code with its $4n_1n_2n_3$ qubits. The count $4\gcd(n_1, n_2, n_3)$ of logical qubits is
+not formalized. Elimination: compute the space of relations among the generators (whose
+dimension is $k$, since there are as many generators as qubits) for cyclic repetition codes.
+\paragraph{Lean.} \leanid{XYZProduct.form_gen}, \leanid{XYZProduct.code},
+\leanid{XYZProduct.hat_code}, \leanid{XYZProduct.card_qubit}, \leanid{XYZProduct.chamon},
+\leanid{XYZProduct.card_qubit_chamon}.
+
+\section*{BE-18: Bravyi--Poulin--Terhal in $D$ dimensions (\S3.4, L452)}
+\paragraph{Printed.} $k d^{2/(D-1)} \le O(n)$ for stabilizer codes with local generators on a
+$D$-dimensional lattice.
+\paragraph{Scope restriction (BPT in $D$ dimensions).} Formalized: the tradeoff for $D = 2$
+($k d^2 \le 5184 w^4 n$) and, in every dimension, the Bravyi--Terhal bound $d \le w L^{D-1}$
+for codes encoding at least one qubit. The tradeoff for $D \ge 3$ is not formalized.
+Elimination: grow correctable cubes of side $\approx d^{1/(D-1)}$ and cover $[L]^D$ by two
+correctable regions and a remainder of size $O(n/d^{2/(D-1)})$, as in the planar proof.
+\paragraph{Lean.} \leanid{StabCode.numLogical_mul_sq_le}, \leanid{StabCode.le_mul_pow_of_isLocal}.
 
 \section*{E13: the number of qubits of Yoder's codes (\S5.2, L659)}
 \paragraph{Printed.} For full-rank generator matrices $G_1$, $G_2$ of $[n_1, k, d_1]$ and

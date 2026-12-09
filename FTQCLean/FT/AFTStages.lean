@@ -32,11 +32,10 @@ which do not see frame images.
   when stage `j` fails with probability at most `ε_j`; `AFT.tvDist_commit_le_uniform` with
   `ε_j = ε` gives `(N + 1) ε`.
 
-**Scope restriction (non-adaptive circuits):** the stages decode a fixed non-adaptive circuit, and
-the per-stage failure bounds `ε_j` are hypotheses: for a stage whose decoding problem is that of
-an affine record model they are supplied by `AFT.RecordModel.tvDist_le_zhou`; the identification
-of the partial decoding of stage `j` with the decoder of that record model is not formalized. See
-`docs/paper-gaps/zhou_aft_adaptivity.tex`.
+**Scope restriction (non-adaptive circuits):** the stages decode a fixed non-adaptive circuit. The
+per-stage failure bounds `ε_j` are hypotheses here; `FTQCLean/FT/AFTStageModels.lean` derives them
+from the record models of the circuit truncated at each stage
+(`AFT.RecordModel.tvDist_commit_le_zhou`). See `docs/paper-gaps/zhou_aft_adaptivity.tex`.
 -/
 
 open Finset Matrix

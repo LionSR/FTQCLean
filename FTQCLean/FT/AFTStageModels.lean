@@ -114,11 +114,10 @@ theorem shotWeight_nonneg {w : Finset ι → ℝ} (hw0 : ∀ Φ, 0 ≤ w Φ) (ω
     0 ≤ shotWeight w ω :=
   div_nonneg (hw0 _) (Nat.cast_nonneg _)
 
-/-- Summing the shot weights over the frame variables of a set of fault sets. The decidability
-instances are implicit, to be unified with those of the statement where the bound is used. -/
+/-- Summing the shot weights over the frame variables of a set of fault sets. -/
 theorem sum_shotWeight_le (w : Finset ι → ℝ) (hw0 : ∀ Φ, 0 ≤ w Φ)
-    (bad : (G → F2) × Finset ι → Prop) {_ : DecidablePred bad} (fail : Finset ι → Prop)
-    {_ : DecidablePred fail} (hbad : ∀ ω, bad ω → fail ω.2) :
+    (bad : (G → F2) × Finset ι → Prop) [DecidablePred bad] (fail : Finset ι → Prop)
+    [DecidablePred fail] (hbad : ∀ ω, bad ω → fail ω.2) :
     ∑ ω with bad ω, shotWeight w ω ≤ ∑ Φ with fail Φ, w Φ := by
   have hcard : (0 : ℝ) < Fintype.card (G → F2) := Nat.cast_pos.2 Fintype.card_pos
   calc ∑ ω with bad ω, shotWeight w ω
@@ -224,23 +223,19 @@ theorem tvDist_commit_le_zhou {r₀ : ℕ} (M : RecordModel Meas G Det (Fin N) �
         (pushLaw (shotWeight w) fun ω => idealReadout W (M.out *ᵥ (M.ref + M.frame *ᵥ ω.1))) ≤
       (N + 1) * ((Fintype.card ι : ℝ) / (4 * Real.exp 1 * (c : ℝ) * (r : ℝ)) *
         (p / zhouThreshold c r) ^ ((((d + t - 1) / t : ℕ) : ℝ) / 2)) := by
-  set ε := (Fintype.card ι : ℝ) / (4 * Real.exp 1 * (c : ℝ) * (r : ℝ)) *
-    (p / zhouThreshold c r) ^ ((((d + t - 1) / t : ℕ) : ℝ) / 2)
-  have key : ∀ j ≤ N, ∀ inst : DecidablePred fun ω : (G → F2) × Finset ι =>
-      ¬ ∃ h, AgreeBelow j (stageOut M (Mj j) (π j) (dec j).decode ω.1 ω.2)
-        (M.out *ᵥ (M.ref + M.frame *ᵥ ω.1) + M.frameLogical *ᵥ h),
-      (@Finset.filter _ _ inst Finset.univ).sum (shotWeight w) ≤ ε := fun j hj _ =>
-    (sum_shotWeight_le w hw.nonneg _ _ fun ω hω hgood =>
-      hω ((hT j hj).agreeBelow_decodedOut (dec j).decode ω.1 ω.2 hgood)).trans
-    (prob_fail_le_zhou (Mj j) hc hr hd ht (hspread j hj) (hdeg j hj) (hdec j hj) hw hp0 hp)
   have hs := tvDist_commit_le_uniform M.frameLogical W hW
     (fun ω j => stageOut M (Mj j) (π j) (dec j).decode ω.1 ω.2)
-    (fun ω => M.out *ᵥ (M.ref + M.frame *ᵥ ω.1)) (shotWeight_nonneg hw.nonneg) ε ?_
+    (fun ω => M.out *ᵥ (M.ref + M.frame *ᵥ ω.1)) (shotWeight_nonneg hw.nonneg)
+    ((Fintype.card ι : ℝ) / (4 * Real.exp 1 * (c : ℝ) * (r : ℝ)) *
+      (p / zhouThreshold c r) ^ ((((d + t - 1) / t : ℕ) : ℝ) / 2)) ?_
   · exact hs
-  · intro j hj
-    convert key j hj (Classical.decPred _) using 2
-    ext ω
-    simp only [Finset.mem_filter]
+  intro j hj
+  -- the decidability instances of the two filters differ; they are compared extensionally
+  convert (sum_stageBad_le (hT j hj) (dec j).decode hw.nonneg).trans
+    (prob_fail_le_zhou (Mj j) hc hr hd ht (hspread j hj) (hdeg j hj) (hdec j hj) hw hp0 hp)
+    using 2
+  ext ω
+  simp only [Finset.mem_filter]
 
 end RecordModel
 

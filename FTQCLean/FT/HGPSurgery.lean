@@ -266,4 +266,387 @@ theorem zDistance_ancillaPatch_le (HA : Matrix rA mA F2) (HB : Matrix rB mB F2)
       ClassicalCode.minDist (LinearCode.ofCheck HB : Set (mB → F2)) :=
   CSSCode.zDistance_hgp_le_left HB HA hA
 
+/-! ### The disjoint-representatives argument -/
+
+section Disjoint
+
+variable {ι : Type*} [Fintype ι]
+
+/-- **One logical qubit.** If a CSS code encodes one logical qubit, every `X`-logical candidate
+`x ∈ C_Z^⊥ ∖ C_X` spans `C_Z^⊥` together with the `X`-stabilizers. -/
+theorem sup_span_eq_dual_of_numLogical_eq_one (C : CSSCode ι)
+    (hk : C.toStabCode.numLogical = 1) {x : ι → F2} (hx : x ∈ C.C_Z.dual) (hxX : x ∉ C.C_X) :
+    C.C_X ⊔ Submodule.span F2 {x} = C.C_Z.dual := by
+  have hle : C.C_X ⊔ Submodule.span F2 {x} ≤ C.C_Z.dual :=
+    sup_le C.orth ((Submodule.span_singleton_le_iff_mem _ _).2 hx)
+  have hlt : C.C_X < C.C_X ⊔ Submodule.span F2 {x} := by
+    refine lt_of_le_of_ne le_sup_left fun h => hxX ?_
+    rw [h]
+    exact Submodule.mem_sup_right (Submodule.mem_span_singleton_self x)
+  have h1 := Submodule.finrank_lt_finrank_of_lt hlt
+  have h2 := C.numLogical_toStabCode_add
+  have h3 := LinearCode.finrank_dual_add_finrank C.C_Z
+  refine Submodule.eq_of_le_of_finrank_le hle ?_
+  omega
+
+/-- In a code with one logical qubit, every nontrivial `Z`-logical operator anticommutes with
+every nontrivial `X`-logical operator. -/
+theorem dotProduct_ne_zero_of_numLogical_eq_one (C : CSSCode ι)
+    (hk : C.toStabCode.numLogical = 1) {x : ι → F2} (hx : x ∈ C.C_Z.dual) (hxX : x ∉ C.C_X)
+    {z : ι → F2} (hz : z ∈ C.C_X.dual) (hzZ : z ∉ C.C_Z) : x ⬝ᵥ z ≠ 0 := by
+  intro h0
+  apply hzZ
+  rw [← LinearCode.dual_dual C.C_Z, LinearCode.mem_dual]
+  intro y hy
+  rw [← sup_span_eq_dual_of_numLogical_eq_one C hk hx hxX, Submodule.mem_sup] at hy
+  obtain ⟨c, hc, s, hs, rfl⟩ := hy
+  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hs
+  rw [add_dotProduct, smul_dotProduct, h0, smul_zero, LinearCode.mem_dual.1 hz c hc, zero_add]
+
+/-- **Disjoint representatives bound the `Z`-distance** (arXiv:2308.08648, SI, proof of
+Prop. `prop:ancilla-patch-params`, last paragraph). If a CSS code encodes one logical qubit and
+has nontrivial `X`-logical operators `x b`, `b ∈ κ`, with pairwise disjoint supports, then every
+nontrivial `Z`-logical operator meets each of them, so the `Z`-distance is at least `|κ|`. -/
+theorem card_le_zDistance_of_disjoint (C : CSSCode ι) (hk : C.toStabCode.numLogical = 1)
+    {κ : Type*} [Fintype κ] (x : κ → ι → F2) (hx : ∀ b, x b ∈ C.C_Z.dual)
+    (hxX : ∀ b, x b ∉ C.C_X) (hdisj : ∀ b b' i, x b i ≠ 0 → x b' i ≠ 0 → b = b') :
+    (Fintype.card κ : ℕ∞) ≤ C.zDistance := by
+  classical
+  rw [CSSCode.le_zDistance_iff]
+  intro z hz hw
+  by_contra hzZ
+  have hex : ∀ b, ∃ i, x b i ≠ 0 ∧ z i ≠ 0 := by
+    intro b
+    have h := dotProduct_ne_zero_of_numLogical_eq_one C hk (hx b) (hxX b) hz hzZ
+    by_contra hne
+    push Not at hne
+    apply h
+    refine Finset.sum_eq_zero fun i _ => ?_
+    by_cases hi : x b i = 0
+    · rw [hi, zero_mul]
+    · rw [hne i hi, mul_zero]
+  choose f hf using hex
+  have hinj : Function.Injective f := fun b b' h =>
+    hdisj b b' (f b) (hf b).1 (h ▸ (hf b').1)
+  have hle : Fintype.card κ ≤ hammingNorm z := by
+    unfold hammingNorm
+    rw [← Finset.card_univ]
+    refine Finset.card_le_card_of_injOn f (by intro b _; simp [(hf b).2]) hinj.injOn
+  omega
+
+end Disjoint
+
+/-! ### `Z`-distance of the ancilla patch -/
+
+/-- The `X`-logical `e_b ⊗ 𝟏` of the ancilla patch `CSSCode.hgp H_B̄ H_Ā`: the column `b` of the
+`m_B × m_A` block (the source's `∏_{k ∈ [m_A]} X_{(k, b)}`). -/
+def xRep (b : mB) : (mB × mA) ⊕ (rB × rA) → F2 :=
+  Sum.elim (fun p => if p.1 = b then 1 else 0) 0
+
+/-- The `Z`-logical `𝟏 ⊗ e_a` of the ancilla patch: the row `a` of the `m_B × m_A` block (the
+source's `∏_{ℓ ∈ [m_B]} Z_{(a, ℓ)}`). -/
+def zRep (a : mA) : (mB × mA) ⊕ (rB × rA) → F2 :=
+  Sum.elim (fun p => if p.2 = a then 1 else 0) 0
+
+omit [DecidableEq rA] [DecidableEq rB] in
+theorem xRep_dotProduct_zRep (b : mB) (a : mA) :
+    (xRep (rA := rA) (rB := rB) b : _ → F2) ⬝ᵥ zRep a = 1 := by
+  classical
+  simp only [dotProduct, xRep, zRep, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
+    Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero, Fintype.sum_prod_type]
+  rw [Finset.sum_eq_single b, Finset.sum_eq_single a]
+  · simp
+  · intro a' _ ha'; simp [ha']
+  · simp
+  · intro b' _ hb'
+    exact Finset.sum_eq_zero fun a' _ => by simp [hb']
+  · simp
+
+/-- `e_b ⊗ 𝟏` lies in `ker H_Z` when `𝟏 ∈ ker H_Ā`. -/
+theorem xRep_mem (HA : Matrix rA mA F2) (HB : Matrix rB mB F2) (hA1 : HA *ᵥ 1 = 0) (b : mB) :
+    xRep b ∈ (CSSCode.hgp HB HA).C_Z.dual := by
+  rw [CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
+  funext ⟨j₁, i₂⟩
+  have h := congrFun hA1 i₂
+  simp only [Matrix.mulVec, dotProduct, Pi.one_apply, mul_one, Pi.zero_apply] at h
+  simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type, xRep,
+    Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero,
+    hgpHZ_apply_inl]
+  rw [Finset.sum_eq_single j₁]
+  · by_cases hj : j₁ = b
+    · subst hj; simpa using h
+    · simp [hj]
+  · intro j _ hj; simp [Ne.symm hj]
+  · simp
+
+/-- `𝟏 ⊗ e_a` lies in `ker H_X` when `𝟏 ∈ ker H_B̄`. -/
+theorem zRep_mem (HA : Matrix rA mA F2) (HB : Matrix rB mB F2) (hB1 : HB *ᵥ 1 = 0) (a : mA) :
+    zRep a ∈ (CSSCode.hgp HB HA).C_X.dual := by
+  rw [CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
+  funext ⟨i₁, j₂⟩
+  have h := congrFun hB1 i₁
+  simp only [Matrix.mulVec, dotProduct, Pi.one_apply, mul_one, Pi.zero_apply] at h
+  simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type, zRep,
+    Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero,
+    hgpHX_apply_inl]
+  by_cases hj : j₂ = a
+  · subst hj
+    refine Eq.trans (Finset.sum_congr rfl fun j₁ _ => ?_) h
+    rw [Finset.sum_eq_single j₂]
+    · simp
+    · intro j _ hj'; simp [Ne.symm hj']
+    · simp
+  · refine Finset.sum_eq_zero fun j₁ _ => Finset.sum_eq_zero fun j _ => ?_
+    by_cases hj' : j₂ = j
+    · subst hj'; simp [hj]
+    · simp [hj']
+
+/-- **`Z`-distance of the ancilla patch, lower bound** (arXiv:2308.08648, SI,
+Prop. `prop:ancilla-patch-params`, by the source's disjoint-representatives argument): if
+`𝟏 ∈ ker H_Ā`, `𝟏 ∈ ker H_B̄`, and the patch encodes one logical qubit, then the `m_B` columns
+`e_b ⊗ 𝟏` are disjoint nontrivial `X`-logicals, so the `Z`-distance is at least `m_B`. -/
+theorem card_le_zDistance_ancillaPatch (HA : Matrix rA mA F2) (HB : Matrix rB mB F2)
+    (hA1 : HA *ᵥ 1 = 0) (hB1 : HB *ᵥ 1 = 0) (hk : (CSSCode.hgp HB HA).toStabCode.numLogical = 1)
+    [Nonempty mA] :
+    (Fintype.card mB : ℕ∞) ≤ (CSSCode.hgp HB HA).zDistance := by
+  obtain ⟨a⟩ := ‹Nonempty mA›
+  refine card_le_zDistance_of_disjoint _ hk xRep (xRep_mem HA HB hA1) (fun b hb => ?_) ?_
+  · have h := LinearCode.mem_dual.1 (zRep_mem HA HB hB1 a) _ hb
+    rw [xRep_dotProduct_zRep] at h
+    exact one_ne_zero h
+  · intro b b' p hb hb'
+    rcases p with ⟨j, i⟩ | q
+    · simp only [xRep, Sum.elim_inl, ne_eq, ite_eq_right_iff, Classical.not_imp] at hb hb'
+      exact hb.1.symm.trans hb'.1
+    · simp [xRep] at hb
+
+/-- The classical distance of a check matrix with kernel `{0, 𝟏}` is the length. -/
+theorem minDist_ofCheck_eq_card {r m : Type*} [Fintype m] [Nonempty m] (H : Matrix r m F2)
+    (hH : ∀ v, H *ᵥ v = 0 ↔ v = 0 ∨ v = 1) :
+    ClassicalCode.minDist (LinearCode.ofCheck H : Set (m → F2)) = Fintype.card m := by
+  classical
+  have hw : hammingNorm (1 : m → F2) = Fintype.card m := by unfold hammingNorm; simp
+  refine le_antisymm ?_ ?_
+  · have h1 : (1 : m → F2) ∈ LinearCode.ofCheck H :=
+      LinearCode.mem_ofCheck.2 ((hH 1).2 (Or.inr rfl))
+    have hne : (1 : m → F2) ≠ 0 := by
+      intro h0; obtain ⟨j⟩ := ‹Nonempty m›; exact one_ne_zero (congrFun h0 j)
+    refine (ClassicalCode.minDist_le_hammingDist (C := (LinearCode.ofCheck H : Set _))
+      h1 (Submodule.zero_mem _) hne).trans ?_
+    rw [hammingDist_zero_right, hw]
+  · refine ENat.forall_natCast_le_iff_le.1 fun d hd => ?_
+    rw [LinearCode.natCast_le_minDist_iff]
+    intro v hv hv0
+    rcases (hH v).1 (LinearCode.mem_ofCheck.1 hv) with rfl | rfl
+    · exact absurd rfl hv0
+    · rw [hw]; exact_mod_cast hd
+
+/-- A check matrix with kernel `{0, 𝟏}` defines a one-dimensional code. -/
+theorem finrank_ofCheck_eq_one {r m : Type*} [Fintype m] [Nonempty m] (H : Matrix r m F2)
+    (hH : ∀ v, H *ᵥ v = 0 ↔ v = 0 ∨ v = 1) : Module.finrank F2 (LinearCode.ofCheck H) = 1 := by
+  have hspan : LinearCode.ofCheck H = Submodule.span F2 {(1 : m → F2)} := by
+    ext v
+    rw [LinearCode.mem_ofCheck, hH, Submodule.mem_span_singleton]
+    constructor
+    · rintro (rfl | rfl)
+      · exact ⟨0, zero_smul _ _⟩
+      · exact ⟨1, one_smul _ _⟩
+    · rintro ⟨a, rfl⟩
+      rcases F2.eq_zero_or_eq_one a with rfl | rfl
+      · left; exact zero_smul _ _
+      · right; exact one_smul _ _
+  rw [hspan, finrank_span_singleton]
+  intro h1
+  obtain ⟨j⟩ := ‹Nonempty m›
+  exact one_ne_zero (congrFun h1 j)
+
+/-- **`Z`-distance of the non-degenerate ancilla patch** (arXiv:2308.08648, SI,
+Prop. `prop:ancilla-patch-params`, `Z` half): `d_Z = m_B = |Z̄_B|`. -/
+theorem zDistance_ancillaPatch (HA : Matrix rA mA F2) (HB : Matrix rB mB F2)
+    (hA : ∀ v, HA *ᵥ v = 0 ↔ v = 0 ∨ v = 1) (hB : ∀ v, HB *ᵥ v = 0 ↔ v = 0 ∨ v = 1)
+    (hBt : LinearCode.ofCheck HBᵀ = ⊥) [Nonempty mA] [Nonempty mB] :
+    (CSSCode.hgp HB HA).zDistance = Fintype.card mB := by
+  refine le_antisymm ?_ ?_
+  · rw [← minDist_ofCheck_eq_card HB hB]
+    refine zDistance_ancillaPatch_le HA HB fun h => ?_
+    have h1 : (1 : mA → F2) ∈ LinearCode.ofCheck HA :=
+      LinearCode.mem_ofCheck.2 ((hA 1).2 (Or.inr rfl))
+    rw [h] at h1
+    obtain ⟨j⟩ := ‹Nonempty mA›
+    exact one_ne_zero (congrFun ((Submodule.mem_bot F2).1 h1) j)
+  · exact card_le_zDistance_ancillaPatch HA HB ((hA 1).2 (Or.inr rfl)) ((hB 1).2 (Or.inr rfl))
+      (numLogical_ancillaPatch HA HB (finrank_ofCheck_eq_one HA hA)
+        (finrank_ofCheck_eq_one HB hB) hBt)
+
+/-- **Distance of the non-degenerate ancilla patch** (arXiv:2308.08648, SI,
+Prop. `prop:ancilla-patch-params`): `d = min(|X̄_A|, |Z̄_B|) = min(m_A, m_B)`. -/
+theorem distance_ancillaPatch (HA : Matrix rA mA F2) (HB : Matrix rB mB F2)
+    (hA : ∀ v, HA *ᵥ v = 0 ↔ v = 0 ∨ v = 1) (hB : ∀ v, HB *ᵥ v = 0 ↔ v = 0 ∨ v = 1)
+    (hBt : LinearCode.ofCheck HBᵀ = ⊥) [Nonempty mA] [Nonempty mB] :
+    (CSSCode.hgp HB HA).toStabCode.distance = min (Fintype.card mA : ℕ∞) (Fintype.card mB) := by
+  have hB0 : LinearCode.ofCheck HB ≠ ⊥ := by
+    intro h
+    have h1 : (1 : mB → F2) ∈ LinearCode.ofCheck HB :=
+      LinearCode.mem_ofCheck.2 ((hB 1).2 (Or.inr rfl))
+    rw [h] at h1
+    obtain ⟨j⟩ := ‹Nonempty mB›
+    exact one_ne_zero (congrFun ((Submodule.mem_bot F2).1 h1) j)
+  rw [CSSCode.distance_toStabCode, xDistance_ancillaPatch HA HB hA hBt hB0,
+    zDistance_ancillaPatch HA HB hA hB hBt]
+
+/-! ### The merged patch -/
+
+section Merged
+
+/-- The qubits of the merged patch (arXiv:2308.08648, SI, Def. *Merged Patch*): the qubits `ι` of
+the `A` code, the qubits `(m_B × m_A) ⊕ (r_B × r_Ā)` of the ancilla patch `CSSCode.hgp H_B̄ H_Ā`,
+and the interface qubits `T ≅ [r_Ā]`, one for each row of `H_Ā`. -/
+abbrev MergedQubit (ι rA mA rB mB : Type*) := ι ⊕ (((mB × mA) ⊕ (rB × rA)) ⊕ rA)
+
+/-- The `X`-checks of the `(A, ℓ)`-merged patch (arXiv:2308.08648, SI, Def. *Merged Patch*): the
+`X`-checks of `A` (eq. `A-merged-stabilizers-5`), the `X`-checks `S_C^X` of the ancilla patch
+(eq. `A-merged-stabilizers-6`), and for each `i ∈ [m_A]` the interface check
+`S^X_{T,i} = X_{e(i)} X_{(ℓ, i)} ∏_j X_{T(j)}^{H_Ā[j,i]}` (eq. `A-merged-stabilizers-T`). Here
+`e : [m_A] → ι` places the support of `X̄_A` inside the `A` code. -/
+def mergedHX (HX : Matrix ρX ι F2) (HA : Matrix rA mA F2) (HB : Matrix rB mB F2) (e : mA → ι)
+    (ℓ : mB) : Matrix (ρX ⊕ ((rB × mA) ⊕ mA)) (MergedQubit ι rA mA rB mB) F2 :=
+  Matrix.of fun
+    | .inl a, .inl q => HX a q
+    | .inl _, .inr _ => 0
+    | .inr (.inl _), .inl _ => 0
+    | .inr (.inl p), .inr (.inl q) => hgpHX HB HA p q
+    | .inr (.inl _), .inr (.inr _) => 0
+    | .inr (.inr i), .inl q => if q = e i then 1 else 0
+    | .inr (.inr i), .inr (.inl q) => if q = .inl (ℓ, i) then 1 else 0
+    | .inr (.inr i), .inr (.inr t) => HA t i
+
+/-- The `Z`-checks of the `(A, ℓ)`-merged patch (arXiv:2308.08648, SI, Def. *Merged Patch*): for
+each row `j` of `H_Ā` the selected `A` check times `Z_{T(j)}` (eq. `A-merged-stabilizers-2`);
+the `Z`-checks `s^Z_{C,(b,j)}` of the ancilla patch, times `Z_{T(j)}` when `b = ℓ`
+(eqs. `A-merged-stabilizers-3`, `A-merged-stabilizers-4`); and the `Z`-checks of `A` outside the
+range of `f` (eq. `A-merged-stabilizers-5`). -/
+def mergedHZ (HZ : Matrix ρZ ι F2) (HA : Matrix rA mA F2) (HB : Matrix rB mB F2) (f : rA → ρZ)
+    (ℓ : mB) :
+    Matrix (rA ⊕ ((mB × rA) ⊕ {k : ρZ // ∀ j, f j ≠ k})) (MergedQubit ι rA mA rB mB) F2 :=
+  Matrix.of fun
+    | .inl j, .inl q => HZ (f j) q
+    | .inl _, .inr (.inl _) => 0
+    | .inl j, .inr (.inr t) => if t = j then 1 else 0
+    | .inr (.inl _), .inl _ => 0
+    | .inr (.inl p), .inr (.inl q) => hgpHZ HB HA p q
+    | .inr (.inl p), .inr (.inr t) => if p.1 = ℓ ∧ p.2 = t then 1 else 0
+    | .inr (.inr k), .inl q => HZ k.1 q
+    | .inr (.inr _), .inr _ => 0
+
+omit [Fintype ρX] [Fintype ρZ] in
+/-- **The stabilizers of the merged patch commute** (arXiv:2308.08648, SI,
+Prop. `prop:merged-params`, first part). The hypotheses say that `H_Ā` is the restriction of the
+selected checks `f` of `A` to the support `e`, and that the checks outside the range of `f` do not
+meet the support. -/
+theorem mergedHX_mul_mergedHZ_transpose (HX : Matrix ρX ι F2) (HZ : Matrix ρZ ι F2)
+    (h : HX * HZᵀ = 0) (HA : Matrix rA mA F2) (HB : Matrix rB mB F2) (e : mA → ι) (f : rA → ρZ)
+    (ℓ : mB) (hres : ∀ j i, HZ (f j) (e i) = HA j i)
+    (hout : ∀ k i, (∀ j, f j ≠ k) → HZ k (e i) = 0) :
+    mergedHX HX HA HB e ℓ * (mergedHZ HZ HA HB f ℓ)ᵀ = 0 := by
+  have hAB := hgpHX_mul_hgpHZ_transpose HB HA
+  ext row col
+  rcases row with a | p | i <;> rcases col with j | p' | k
+  · have := congrFun (congrFun h a) (f j)
+    simpa [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ] using this
+  · simp [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ]
+  · have := congrFun (congrFun h a) k.1
+    simpa [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ] using this
+  · simp [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ]
+  · have := congrFun (congrFun hAB p) p'
+    simpa [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ] using this
+  · simp [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ]
+  · simp [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ, hres,
+      CharTwo.add_self_eq_zero]
+  · obtain ⟨b, t'⟩ := p'
+    by_cases hb : b = ℓ
+    · subst hb
+      simp [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ, CharTwo.add_self_eq_zero]
+    · simp [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ, hb]
+  · simp [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ, hout k.1 i k.2]
+
+/-- The merged patch as a CSS code. -/
+def mergedCode [DecidableEq ρZ] (HX : Matrix ρX ι F2) (HZ : Matrix ρZ ι F2)
+    (h : HX * HZᵀ = 0)
+    (HA : Matrix rA mA F2) (HB : Matrix rB mB F2) (e : mA → ι) (f : rA → ρZ) (ℓ : mB)
+    (hres : ∀ j i, HZ (f j) (e i) = HA j i) (hout : ∀ k i, (∀ j, f j ≠ k) → HZ k (e i) = 0) :
+    CSSCode (MergedQubit ι rA mA rB mB) :=
+  CSSCode.ofCheck _ _ (mergedHX_mul_mergedHZ_transpose HX HZ h HA HB e f ℓ hres hout)
+
+/-- **The joint logical operator is a stabilizer of the merged patch** (arXiv:2308.08648, SI,
+Prop. `prop:merged-params`, second part): `X̄_A X̄_C`, with `X̄_A` the indicator of the range of
+`e` and `X̄_C = e_ℓ ⊗ 𝟏` the column `ℓ` of the ancilla patch, is the product of the interface
+checks `S^X_{T,i}`, because `𝟏 ∈ ker H_Ā`. -/
+theorem jointX_mem_mergedCode [DecidableEq ρZ] (HX : Matrix ρX ι F2) (HZ : Matrix ρZ ι F2)
+    (h : HX * HZᵀ = 0)
+    (HA : Matrix rA mA F2) (HB : Matrix rB mB F2) (e : mA → ι) (f : rA → ρZ) (ℓ : mB)
+    (hres : ∀ j i, HZ (f j) (e i) = HA j i) (hout : ∀ k i, (∀ j, f j ≠ k) → HZ k (e i) = 0)
+    (hA1 : HA *ᵥ 1 = 0) {x : ι → F2}
+    (hx : ∀ q, x q = ∑ i, if q = e i then 1 else 0) :
+    (Sum.elim x (Sum.elim (xRep ℓ) 0) : MergedQubit ι rA mA rB mB → F2) ∈
+      (mergedCode HX HZ h HA HB e f ℓ hres hout).C_X := by
+  rw [mergedCode, CSSCode.ofCheck_C_X, LinearCode.mem_ofGenerator]
+  refine ⟨Sum.elim 0 (Sum.elim 0 1), ?_⟩
+  funext col
+  rcases col with q | (⟨b, a⟩ | p) | t
+  · simp [Matrix.vecMul, dotProduct, Fintype.sum_sum_type, mergedHX, hx]
+  · by_cases hb : b = ℓ
+    · subst hb
+      simp [Matrix.vecMul, dotProduct, Fintype.sum_sum_type, mergedHX, xRep]
+    · simp [Matrix.vecMul, dotProduct, Fintype.sum_sum_type, mergedHX, xRep, hb]
+  · simp [Matrix.vecMul, dotProduct, Fintype.sum_sum_type, mergedHX, xRep]
+  · have := congrFun hA1 t
+    simpa [Matrix.vecMul, dotProduct, Fintype.sum_sum_type, mergedHX, Matrix.mulVec] using this
+
+omit [Fintype ι] [Fintype ρZ] [DecidableEq ι] in
+/-- For the restriction `H_Ā = restrictToSupport HZ f x`, the checks outside the range of `f` do
+not meet `supp x`, as required by `mergedHX_mul_mergedHZ_transpose`. -/
+theorem restrictToSupport_hout {HZ : Matrix ρZ ι F2} {x : ι → F2} {r : Type*} {f : r → ρZ}
+    (hf : ∀ i, (∃ j, x j ≠ 0 ∧ HZ i j ≠ 0) → ∃ k, f k = i) (k : ρZ) (i : {j // x j ≠ 0})
+    (hk : ∀ j, f j ≠ k) : HZ k i.1 = 0 := by
+  by_contra hne
+  obtain ⟨j, hj⟩ := hf k ⟨i.1, i.2, hne⟩
+  exact hk j hj
+
+/-- A binary vector is the sum of the unit vectors of its support. -/
+theorem eq_sum_ite_val (x : ι → F2) (q : ι) :
+    x q = ∑ i : {j // x j ≠ 0}, if q = i.1 then 1 else 0 := by
+  classical
+  by_cases hq : x q = 0
+  · rw [hq]
+    refine (Finset.sum_eq_zero fun i _ => ?_).symm
+    have : q ≠ i.1 := fun h => i.2 (h ▸ hq)
+    simp [this]
+  · rw [Finset.sum_eq_single ⟨q, hq⟩]
+    · simp [f2_ne_zero hq]
+    · intro i _ hi
+      have : q ≠ i.1 := fun h => hi (Subtype.ext h.symm)
+      simp [this]
+    · simp
+
+/-- **`X̄_C X̄_A ∈ ⟨S_M⟩` for the ancilla patch of a minimum-weight logical** (arXiv:2308.08648,
+SI, Prop. `prop:merged-params`): the instance of `jointX_mem_mergedCode` with
+`H_Ā = restrictToSupport HZ f x` and `e` the inclusion of `supp x`. Here `x` is a
+minimum-weight `X`-logical of `A` and `f` selects every check meeting `supp x`. -/
+theorem jointX_mem_mergedCode_restrict [DecidableEq ρZ] (HX : Matrix ρX ι F2)
+    (HZ : Matrix ρZ ι F2) (h : HX * HZᵀ = 0) {x : ι → F2}
+    (hx : x ∈ (CSSCode.ofCheck HX HZ h).C_Z.dual) (hxX : x ∉ (CSSCode.ofCheck HX HZ h).C_X)
+    (hmin : ∀ y ∈ (CSSCode.ofCheck HX HZ h).C_Z.dual, y ∉ (CSSCode.ofCheck HX HZ h).C_X →
+      hammingNorm x ≤ hammingNorm y)
+    (f : rA → ρZ) (hf : ∀ i, (∃ j, x j ≠ 0 ∧ HZ i j ≠ 0) → ∃ k, f k = i)
+    (HB : Matrix rB mB F2) (ℓ : mB) :
+    (Sum.elim x (Sum.elim (xRep ℓ) 0) :
+        MergedQubit ι rA {j // x j ≠ 0} rB mB → F2) ∈
+      (mergedCode HX HZ h (restrictToSupport HZ f x) HB Subtype.val f ℓ (fun _ _ => rfl)
+        (restrictToSupport_hout hf)).C_X :=
+  jointX_mem_mergedCode HX HZ h _ HB _ f ℓ _ _
+    ((mem_ker_restrictToSupport_iff HX HZ h hx hxX hmin f hf 1).2 (Or.inr rfl))
+    (eq_sum_ite_val x)
+
+end Merged
+
 end HGPSurgery

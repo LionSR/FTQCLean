@@ -58,7 +58,7 @@ namespace XYZProduct
 
 section Adjacency
 
-variable {m n : Type*} [Fintype m] [Fintype n]
+variable {m n : Type*}
 
 /-- The **Tanner graph adjacency** of a check matrix `H : 𝔽₂^{m × n}`, a symmetric matrix on
 bits and checks: a bit `b` and a check `c` are adjacent when `H c b = 1`. -/
@@ -127,30 +127,179 @@ def overlap (f g : Cell m₁ n₁ m₂ n₂ m₃ n₃ → Cell m₁ n₁ m₂ n�
     (c c' : Cell m₁ n₁ m₂ n₂ m₃ n₃) : F2 :=
   ∑ q : Qubit m₁ n₁ m₂ n₂ m₃ n₃, f c q.1 * g c' q.1
 
+omit [DecidableEq m₁] [DecidableEq n₁] [DecidableEq m₂] [DecidableEq n₂] [DecidableEq m₃]
+  [DecidableEq n₃] in
 theorem overlap_eq_sum (f g : Cell m₁ n₁ m₂ n₂ m₃ n₃ → Cell m₁ n₁ m₂ n₂ m₃ n₃ → F2)
     (c c' : Cell m₁ n₁ m₂ n₂ m₃ n₃) :
     overlap f g c c' = ∑ q, if parity q = 0 then f c q * g c' q else 0 := by
   rw [overlap, ← Finset.sum_filter]
-  exact (Finset.sum_subtype _ (fun q => by simp) _).symm
+  exact (Finset.sum_subtype (univ.filter fun q => parity q = 0) (fun q => by simp)
+    (fun q => f c q * g c' q)).symm
 
 /-- **Directions `1` and `2` commute**: the overlap of `c` in direction `1` with `c'` in
 direction `2`, at the common neighbour `(c'₁, c₂, c₃)`, equals the overlap of `c` in
 direction `2` with `c'` in direction `1`, at `(c₁, c'₂, c₃)`. -/
 theorem overlap₁₂ (c c' : Cell m₁ n₁ m₂ n₂ m₃ n₃) :
     overlap (dir₁ H₁) (dir₂ H₂) c c' = overlap (dir₂ H₂) (dir₁ H₁) c c' := by
-  sorry
+  obtain ⟨a, b, e⟩ := c
+  obtain ⟨a', b', e'⟩ := c'
+  rw [overlap_eq_sum, overlap_eq_sum, Fintype.sum_eq_single (a', b, e),
+    Fintype.sum_eq_single (a, b', e)]
+  · simp only [dir₁, dir₂, parity, true_and, and_true, mul_ite, mul_one, mul_zero, ite_true]
+    by_cases he : e = e'
+    · subst he
+      simp only [ite_true]
+      by_cases h1 : adj H₁ a a' = 0
+      · simp [h1, adj_comm H₁ a' a]
+      by_cases h2 : adj H₂ b' b = 0
+      · simp [h2, adj_comm H₂ b b']
+      have l1 := level_add_level_of_adj_ne_zero H₁ h1
+      have l2 := level_add_level_of_adj_ne_zero H₂ h2
+      rw [adj_comm H₁ a' a, adj_comm H₂ b b', mul_comm]
+      have key : ∀ x y z w v : ZMod 2, x + y = 1 → w + z = 1 →
+          (y + z + v = 0 ↔ x + w + v = 0) := by decide
+      simp only [key _ _ _ _ _ l1 l2]
+    · simp [Ne.symm he]
+  · intro q hq
+    obtain ⟨x, y, z⟩ := q
+    simp only [dir₁, dir₂, Prod.mk.injEq]
+    split_ifs <;> simp_all
+  · intro q hq
+    obtain ⟨x, y, z⟩ := q
+    simp only [dir₁, dir₂, Prod.mk.injEq]
+    split_ifs <;> simp_all
 
 theorem overlap₁₃ (c c' : Cell m₁ n₁ m₂ n₂ m₃ n₃) :
     overlap (dir₁ H₁) (dir₃ H₃) c c' = overlap (dir₃ H₃) (dir₁ H₁) c c' := by
-  sorry
+  obtain ⟨a, b, e⟩ := c
+  obtain ⟨a', b', e'⟩ := c'
+  rw [overlap_eq_sum, overlap_eq_sum, Fintype.sum_eq_single (a', b, e),
+    Fintype.sum_eq_single (a, b, e')]
+  · simp only [dir₁, dir₃, parity, true_and, and_true, mul_ite, mul_one, mul_zero, ite_true]
+    by_cases hb : b = b'
+    · subst hb
+      simp only [ite_true]
+      by_cases h1 : adj H₁ a a' = 0
+      · simp [h1, adj_comm H₁ a' a]
+      by_cases h3 : adj H₃ e' e = 0
+      · simp [h3, adj_comm H₃ e e']
+      have l1 := level_add_level_of_adj_ne_zero H₁ h1
+      have l3 := level_add_level_of_adj_ne_zero H₃ h3
+      rw [adj_comm H₁ a' a, adj_comm H₃ e e', mul_comm]
+      have key : ∀ x x' y z z' : ZMod 2, x + x' = 1 → z' + z = 1 →
+          (x' + y + z = 0 ↔ x + y + z' = 0) := by decide
+      simp only [key _ _ _ _ _ l1 l3]
+    · simp [Ne.symm hb]
+  · intro q hq
+    obtain ⟨x, y, z⟩ := q
+    simp only [dir₁, dir₃, Prod.mk.injEq]
+    split_ifs <;> simp_all
+  · intro q hq
+    obtain ⟨x, y, z⟩ := q
+    simp only [dir₁, dir₃, Prod.mk.injEq]
+    split_ifs <;> simp_all
 
 theorem overlap₂₃ (c c' : Cell m₁ n₁ m₂ n₂ m₃ n₃) :
     overlap (dir₂ H₂) (dir₃ H₃) c c' = overlap (dir₃ H₃) (dir₂ H₂) c c' := by
-  sorry
+  obtain ⟨a, b, e⟩ := c
+  obtain ⟨a', b', e'⟩ := c'
+  rw [overlap_eq_sum, overlap_eq_sum, Fintype.sum_eq_single (a, b', e),
+    Fintype.sum_eq_single (a, b, e')]
+  · simp only [dir₂, dir₃, parity, and_true, mul_ite, mul_one, mul_zero, ite_true]
+    by_cases ha : a = a'
+    · subst ha
+      simp only [ite_true]
+      by_cases h2 : adj H₂ b b' = 0
+      · simp [h2, adj_comm H₂ b' b]
+      by_cases h3 : adj H₃ e' e = 0
+      · simp [h3, adj_comm H₃ e e']
+      have l2 := level_add_level_of_adj_ne_zero H₂ h2
+      have l3 := level_add_level_of_adj_ne_zero H₃ h3
+      rw [adj_comm H₂ b' b, adj_comm H₃ e e', mul_comm]
+      have key : ∀ x y y' z z' : ZMod 2, y + y' = 1 → z' + z = 1 →
+          (x + y' + z = 0 ↔ x + y + z' = 0) := by decide
+      simp only [key _ _ _ _ _ l2 l3]
+    · simp [Ne.symm ha]
+  · intro q hq
+    obtain ⟨x, y, z⟩ := q
+    simp only [dir₂, dir₃]
+    split_ifs <;> simp_all
+  · intro q hq
+    obtain ⟨x, y, z⟩ := q
+    simp only [dir₂, dir₃]
+    split_ifs <;> simp_all
 
 /-- **The generators commute** (Leverrier–Apers–Vuillot, arXiv:2011.09746; review §4.6,
-L617–619). -/
-theorem form_gen (c c' : Cell m₁ n₁ m₂ n₂ m₃ n₃) : Symp.form (gen H₁ H₂ H₃ c) (gen H₁ H₂ H₃ c') = 0 := by
-  sorry
+L617–619): the symplectic form of two generators is `O₂₁ + O₃₁ + O₃₂ − O₁₂ − O₁₃ − O₂₃`, where
+`O_{ij}` is the overlap of the first in direction `i` with the second in direction `j`, and
+`O_{ij} = O_{ji}`. -/
+theorem form_gen (c c' : Cell m₁ n₁ m₂ n₂ m₃ n₃) :
+    Symp.form (gen H₁ H₂ H₃ c) (gen H₁ H₂ H₃ c') = 0 := by
+  have h12 := overlap₁₂ H₁ H₂ c c'
+  have h13 := overlap₁₃ H₁ H₃ c c'
+  have h23 := overlap₂₃ H₂ H₃ c c'
+  simp only [overlap] at h12 h13 h23
+  simp only [gen, Symp.form_mk, dotProduct, add_mul, mul_add, Finset.sum_add_distrib]
+  rw [h12, h13, h23]
+  ring
+
+variable (m₁ n₁ m₂ n₂ m₃ n₃) in
+/-- The classes of the XYZ product code: the span of the generators of the odd cells. -/
+def span : Submodule F2 (Symp (Qubit m₁ n₁ m₂ n₂ m₃ n₃) F2) :=
+  Submodule.span F2 (Set.range fun c : Check m₁ n₁ m₂ n₂ m₃ n₃ => gen H₁ H₂ H₃ c.1)
+
+theorem isIsotropic_span : Symp.IsIsotropic (span m₁ n₁ m₂ n₂ m₃ n₃ H₁ H₂ H₃) := by
+  rw [Symp.IsIsotropic, span, LinearMap.BilinForm.isTotallyIsotropic_span_iff]
+  rintro _ ⟨c, rfl⟩ _ ⟨c', rfl⟩
+  exact form_gen H₁ H₂ H₃ c.1 c'.1
+
+/-- **The XYZ product code** (Leverrier–Apers–Vuillot, arXiv:2011.09746; Breuckmann–Eberhardt,
+arXiv:2103.06309v2, §4.6, L617–620): the stabilizer generated by the generators of the odd
+cells, with signs `+1`. -/
+noncomputable def code : StabCode (Qubit m₁ n₁ m₂ n₂ m₃ n₃) :=
+  StabCode.ofSigns (isIsotropic_span H₁ H₂ H₃) fun _ => false
+
+theorem hat_code : (code H₁ H₂ H₃).hat = span m₁ n₁ m₂ n₂ m₃ n₃ H₁ H₂ H₃ :=
+  StabCode.hat_ofSigns _ _
+
+/-- The number of logical qubits is the number of qubits minus the dimension of the span of
+the generators. -/
+theorem numLogical_code_add :
+    (code H₁ H₂ H₃).numLogical + Module.finrank F2 (span m₁ n₁ m₂ n₂ m₃ n₃ H₁ H₂ H₃) =
+      Fintype.card (Qubit m₁ n₁ m₂ n₂ m₃ n₃) := by
+  rw [← (code H₁ H₂ H₃).rank_add_numLogical, StabCode.rank, hat_code, add_comm]
+
+omit [DecidableEq m₁] [DecidableEq n₁] [DecidableEq m₂] [DecidableEq n₂] [DecidableEq m₃]
+  [DecidableEq n₃] in
+variable (m₁ n₁ m₂ n₂ m₃ n₃) in
+/-- **The number of physical qubits** of the XYZ product:
+`n₁n₂n₃ + n₁m₂m₃ + m₁n₂m₃ + m₁m₂n₃`, one for each cell with an even number of check
+coordinates. -/
+theorem card_qubit : Fintype.card (Qubit m₁ n₁ m₂ n₂ m₃ n₃) =
+    Fintype.card n₁ * Fintype.card n₂ * Fintype.card n₃ +
+      Fintype.card n₁ * Fintype.card m₂ * Fintype.card m₃ +
+      Fintype.card m₁ * Fintype.card n₂ * Fintype.card m₃ +
+      Fintype.card m₁ * Fintype.card m₂ * Fintype.card n₃ := by
+  rw [Fintype.card_subtype, Finset.card_filter]
+  have h2 : (1 + 1 : ZMod 2) = 0 := rfl
+  simp [Fintype.sum_prod_type, Fintype.sum_sum_type, parity, level, h2]
+  ring
+
+/-! ### The Chamon code -/
+
+/-- **The Chamon code** (Chamon, PRL 94 (2005) 040402; Bravyi–Leemhuis–Terhal,
+arXiv:1006.4871; Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.6, L623): the XYZ product of the
+cyclic repetition codes of lengths `L₁, L₂, L₃ ≥ 2`. -/
+noncomputable def chamon (L₁ L₂ L₃ : ℕ) (h₁ : 2 ≤ L₁) (h₂ : 2 ≤ L₂) (h₃ : 2 ≤ L₃) :
+    StabCode (Qubit (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) :=
+  code (ringRepCheck L₁ h₁) (ringRepCheck L₂ h₂) (ringRepCheck L₃ h₃)
+
+/-- The Chamon code has `4 L₁ L₂ L₃` qubits, the even sites of the `2L₁ × 2L₂ × 2L₃` torus. -/
+theorem card_qubit_chamon (L₁ L₂ L₃ : ℕ) :
+    Fintype.card (Qubit (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) =
+      4 * (L₁ * L₂ * L₃) := by
+  rw [card_qubit]
+  simp only [Fintype.card_fin]
+  ring
 
 end XYZProduct

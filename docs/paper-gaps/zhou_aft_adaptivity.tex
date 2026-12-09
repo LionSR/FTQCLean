@@ -63,9 +63,21 @@ is wrong, up to a frame image, on its first $j$ measurements with
 probability at most $\varepsilon_j$, the law of the committed readout of
 any family of reliable parities, with an abort symbol, is within
 $\sum_{j\le N}\varepsilon_j$ of the ideal readout law in total variation.
-The bounds $\varepsilon_j$ are hypotheses; their identification with the
-logical-failure probability of the decoding problem of the record model of
-stage $j$ is not formalized.
+When stage $j$ decodes the record model of the circuit truncated at
+stage $j$ (a record model whose record is read off the full record and
+whose outputs agree with the full ones on the first $j$ logical
+measurements, \leanid{AFT.RecordModel.IsTruncation}), a stage without
+logical failure of that decoding problem is correct up to a frame image
+(\leanid{AFT.RecordModel.IsTruncation.agreeBelow_decodedOut}), so
+$\varepsilon_j$ is the logical-failure probability of the truncated
+problem and Theorem~10 bounds it. The composed statement is
+\leanid{AFT.RecordModel.tvDist_commit_le_zhou}:
+\[
+  d_{\mathrm{TV}} \le (N+1)\,\frac{|\text{faults}|}{4ecr}
+  \Bigl(\frac{p}{p_0}\Bigr)^{\lceil d/t\rceil/2}
+\]
+for the committed reliable readout with an abort symbol, when every stage
+problem has the distance property and adjacency degree at most $48cr$.
 
 The deviation is a scope restriction to non-adaptive circuits.
 

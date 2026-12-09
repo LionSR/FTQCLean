@@ -95,7 +95,7 @@ theorem popAux_eq (k c : ℕ) : popAux k c = ∑ i ∈ range k, if c.testBit i t
 /-- The entries of `G₀` read off the packed rows. -/
 theorem bh49G₀_eq_bitF2 (r : Fin 13) (j : Fin 49) : bh49G₀ r j = bitF2 (code' r) (48 - j) := by
   have hr : (r : ℕ) < 14 := by omega
-  simp only [bh49G₀, Matrix.of_apply, bh49Row, bitF2, code', dif_pos hr]
+  simp only [bh49G₀, Matrix.of_apply, bh49Row, bitF2, code', hr, ↓reduceDIte]
   rfl
 
 /-- The coefficient vector with the bits of `n`. -/
@@ -107,7 +107,7 @@ theorem bitsOf_apply (n : Fin (2 ^ 13)) (r : Fin 13) :
   rw [Nat.testBit_eq_decide_div_mod_eq]
   apply Fin.ext
   rw [bitsOf, h]
-  rcases Nat.mod_two_eq_zero_or_one ((n : ℕ) / 2 ^ (r : ℕ)) with h' | h' <;> simp [h']
+  rcases Nat.mod_two_eq_zero_or_one ((n : ℕ) / 2 ^ (r : ℕ)) with h' | h' <;> simp [h'] <;> rfl
 
 /-- **The codeword `b G₀` is the packed exclusive or of the selected rows.** -/
 theorem vecMul_bitsOf (n : Fin (2 ^ 13)) (j : Fin 49) :
@@ -143,24 +143,43 @@ theorem countWeight_eq (w N : ℕ) :
   | zero => rfl
   | succ N ih => rw [countWeight, ih, sum_range_succ]
 
+/-- The number of `b` whose codeword weight satisfies `P`, as a sum over the packed
+representatives. -/
+theorem card_filter_eq_sum (P : ℕ → Prop) [DecidablePred P] :
+    #({b : Fin 13 → F2 | P (hammingNorm (b ᵥ* bh49G₀))} : Finset (Fin 13 → F2)) =
+      ∑ n ∈ range (2 ^ 13), if P (popAux 49 (xorRows n 13)) then 1 else 0 := by
+  have h : #({b : Fin 13 → F2 | P (hammingNorm (b ᵥ* bh49G₀))} : Finset (Fin 13 → F2)) =
+      #({n : Fin (2 ^ 13) | P (popAux 49 (xorRows n 13))} : Finset (Fin (2 ^ 13))) := by
+    refine card_equiv finFunctionFinEquiv fun b => ?_
+    have hb : bitsOf (finFunctionFinEquiv b) = b := Equiv.symm_apply_apply _ _
+    have key := hammingNorm_vecMul_eq_popAux (finFunctionFinEquiv b)
+    rw [hb] at key
+    simp only [mem_filter, mem_univ, true_and]
+    rw [key]
+    exact Iff.rfl
+  rw [h, card_filter,
+    ← Fin.sum_univ_eq_sum_range (fun n => if P (popAux 49 (xorRows n 13)) then 1 else 0)]
+
 theorem card_weight_eq_countWeight (w : ℕ) :
     #({b : Fin 13 → F2 | hammingNorm (b ᵥ* bh49G₀) = w} : Finset (Fin 13 → F2)) =
       countWeight w (2 ^ 13) := by
-  have h : #({b : Fin 13 → F2 | hammingNorm (b ᵥ* bh49G₀) = w} : Finset (Fin 13 → F2)) =
-      #({n : Fin (2 ^ 13) | popAux 49 (xorRows n 13) = w} : Finset (Fin (2 ^ 13))) := by
-    refine card_equiv finFunctionFinEquiv fun b => ?_
-    have hb : b = bitsOf (finFunctionFinEquiv b) := by
-      rw [bitsOf, Equiv.symm_apply_apply]
-    simp only [mem_filter, mem_univ, true_and]
-    conv_lhs => rw [hb]
-    rw [hammingNorm_vecMul_eq_popAux]
-  rw [h, card_filter, countWeight_eq,
-    ← Fin.sum_univ_eq_sum_range (fun n => if popAux 49 (xorRows n 13) = w then 1 else 0)]
+  rw [card_filter_eq_sum (· = w), countWeight_eq]
 
 /-- The coefficients of `W₄₉(x) = 1 + 32 x⁸ + 442 x¹⁶ + 6696 x²⁴ + 1021 x³²`. -/
 def w49 (w : ℕ) : ℕ :=
   if w = 0 then 1 else if w = 8 then 32 else if w = 16 then 442 else if w = 24 then 6696
   else if w = 32 then 1021 else 0
+
+/-- The number of `n < N` whose packed codeword has a weight outside `{0, 8, 16, 24, 32}`. -/
+def countOther : ℕ → ℕ
+  | 0 => 0
+  | n + 1 => countOther n + if w49 (popAux 49 (xorRows n 13)) = 0 then 1 else 0
+
+theorem countOther_eq (N : ℕ) :
+    countOther N = ∑ n ∈ range N, if w49 (popAux 49 (xorRows n 13)) = 0 then 1 else 0 := by
+  induction N with
+  | zero => rfl
+  | succ N ih => rw [countOther, ih, sum_range_succ]
 
 set_option maxRecDepth 100000 in
 theorem countWeight_zero : countWeight 0 (2 ^ 13) = 1 := by decide +kernel
@@ -177,60 +196,32 @@ theorem countWeight_twentyFour : countWeight 24 (2 ^ 13) = 6696 := by decide +ke
 set_option maxRecDepth 100000 in
 theorem countWeight_thirtyTwo : countWeight 32 (2 ^ 13) = 1021 := by decide +kernel
 
-/-- Every weight count is `W₄₉`: the five computed counts already exhaust the `2¹³` codewords. -/
+set_option maxRecDepth 100000 in
+theorem countOther_eq_zero : countOther (2 ^ 13) = 0 := by decide +kernel
+
+/-- Every weight count is `W₄₉`. -/
 theorem card_weight_eq_w49 (w : ℕ) :
     #({b : Fin 13 → F2 | hammingNorm (b ᵥ* bh49G₀) = w} : Finset (Fin 13 → F2)) = w49 w := by
-  classical
-  have hval : ∀ w ∈ ({0, 8, 16, 24, 32} : Finset ℕ),
-      #({b : Fin 13 → F2 | hammingNorm (b ᵥ* bh49G₀) = w} : Finset (Fin 13 → F2)) = w49 w := by
-    intro w hw
+  by_cases h : w49 w = 0
+  · rw [h]
+    apply Nat.eq_zero_of_le_zero
+    have hother := card_filter_eq_sum (fun v => w49 v = 0)
+    rw [← countOther_eq, countOther_eq_zero] at hother
+    rw [← hother]
+    refine card_le_card fun b hb => ?_
+    simp only [mem_filter, mem_univ, true_and] at hb ⊢
+    rw [hb]
+    exact h
+  · have hw : w = 0 ∨ w = 8 ∨ w = 16 ∨ w = 24 ∨ w = 32 := by
+      unfold w49 at h
+      split_ifs at h <;> simp_all
     rw [card_weight_eq_countWeight]
-    simp only [mem_insert, mem_singleton] at hw
     rcases hw with rfl | rfl | rfl | rfl | rfl
-    · exact countWeight_zero
-    · exact countWeight_eight
-    · exact countWeight_sixteen
-    · exact countWeight_twentyFour
-    · exact countWeight_thirtyTwo
-  by_cases hw : w ∈ ({0, 8, 16, 24, 32} : Finset ℕ)
-  · exact hval w hw
-  · have hw49 : w49 w = 0 := by
-      simp only [mem_insert, mem_singleton, not_or] at hw
-      simp [w49, hw.1, hw.2.1, hw.2.2.1, hw.2.2.2.1, hw.2.2.2.2]
-    rw [hw49]
-    -- the fibres over `insert w {0, 8, 16, 24, 32}` are disjoint and fill at most `2¹³`
-    set f : (Fin 13 → F2) → ℕ := fun b => hammingNorm (b ᵥ* bh49G₀)
-    have hsum := Finset.card_eq_sum_card_fiberwise (s := (univ : Finset (Fin 13 → F2)))
-      (t := insert w ({0, 8, 16, 24, 32} : Finset ℕ)) (f := f)
-    have hle : #((univ : Finset (Fin 13 → F2)).filter fun b =>
-        f b ∈ insert w ({0, 8, 16, 24, 32} : Finset ℕ)) ≤ 2 ^ 13 := by
-      refine (card_filter_le _ _).trans ?_
-      simp
-    rw [← card_filter_le_iff] at hle
-    have hsplit := Finset.card_eq_sum_card_fiberwise
-      (s := (univ : Finset (Fin 13 → F2)).filter fun b =>
-        f b ∈ insert w ({0, 8, 16, 24, 32} : Finset ℕ))
-      (t := insert w ({0, 8, 16, 24, 32} : Finset ℕ)) (f := f) (fun b hb => (mem_filter.1 hb).2)
-    clear hsum
-    rw [sum_insert hw] at hsplit
-    have hfib : ∀ v, ({b ∈ (univ : Finset (Fin 13 → F2)).filter fun b =>
-        f b ∈ insert w ({0, 8, 16, 24, 32} : Finset ℕ) | f b = v} : Finset (Fin 13 → F2)) =
-        ({b | f b = v} : Finset (Fin 13 → F2)) ∨ v ∉ insert w ({0, 8, 16, 24, 32} : Finset ℕ) := by
-      intro v
-      by_cases hv : v ∈ insert w ({0, 8, 16, 24, 32} : Finset ℕ)
-      · left; ext b; simp only [mem_filter, mem_univ, true_and]
-        exact ⟨fun h => h.2, fun h => ⟨h ▸ hv, h⟩⟩
-      · right; exact hv
-    have h1 := (hfib w).resolve_right (by simp)
-    rw [h1, sum_congr rfl fun v hv => ((hfib v).resolve_right (by simp [hv])) ▸ rfl] at hsplit
-    have h5 : ∑ v ∈ ({0, 8, 16, 24, 32} : Finset ℕ), #({b | f b = v} : Finset (Fin 13 → F2)) =
-        2 ^ 13 := by
-      rw [sum_congr rfl fun v hv => hval v hv]
-      decide
-    have hcard : #((univ : Finset (Fin 13 → F2)).filter fun b =>
-        f b ∈ insert w ({0, 8, 16, 24, 32} : Finset ℕ)) ≤ 2 ^ 13 :=
-      (card_filter_le _ _).trans (by simp)
-    omega
+    · rw [countWeight_zero]; rfl
+    · rw [countWeight_eight]; rfl
+    · rw [countWeight_sixteen]; rfl
+    · rw [countWeight_twentyFour]; rfl
+    · rw [countWeight_thirtyTwo]; rfl
 
 /-! ### The weight enumerator of `𝒢₀` and of its dual -/
 
@@ -247,7 +238,7 @@ theorem weightCount_C_X (w : ℕ) :
       hammingNorm x = w} = (fun b : Fin 13 → F2 => b ᵥ* bh49G₀) ''
         ({b : Fin 13 → F2 | hammingNorm (b ᵥ* bh49G₀) = w} : Finset (Fin 13 → F2)) := by
     ext x
-    simp only [Set.mem_setOf_eq, SetLike.mem_coe, Set.mem_image, coe_filter, mem_univ,
+    simp only [Set.mem_ofPred_eq, SetLike.mem_coe, Set.mem_image, coe_filter, mem_univ,
       true_and]
     rw [TriorthogonalMatrix.toCSSCode_C_X, LinearCode.mem_ofGenerator]
     constructor
@@ -256,6 +247,7 @@ theorem weightCount_C_X (w : ℕ) :
   rw [hset, Set.ncard_image_of_injective _ injective_vecMul_bh49G₀, Set.ncard_coe_finset]
 
 theorem natCard_C_X : Nat.card bh49.toCSSCode.C_X = 2 ^ 13 := by
+  classical
   rw [Nat.card_eq_fintype_card, Module.card_eq_pow_finrank (K := F2), bh49.finrank_C_X]
   simp
 
@@ -314,6 +306,7 @@ theorem notMem_C_Z_of_odd {z : Fin 49 → F2} (hz : z ∈ bh49.toCSSCode.C_X.dua
   rw [show (2 : F2) = 0 from rfl, zero_mul, add_zero] at h0
   exact one_ne_zero h0
 
+set_option maxRecDepth 4000 in
 open Classical in
 /-- **There are `1411` undetected logical `Z` errors of weight `5`.** -/
 theorem card_logical_weight_five :
@@ -356,6 +349,7 @@ theorem single_detected (q : Fin 49) :
     CSSCode.faultVec {q} ∉ bh49.toCSSCode.C_X.dual := by
   rw [TriorthogonalMatrix.mem_C_X_dual_iff]
   intro h
+  change bh49G₀ *ᵥ _ = 0 at h
   obtain ⟨r, hr⟩ := bh49G₀_col_ne_zero q
   apply hr
   have := congrFun h r

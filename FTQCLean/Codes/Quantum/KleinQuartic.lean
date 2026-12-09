@@ -84,7 +84,7 @@ theorem sameCycle_iff_exists_lt_of_iterate {π : Perm D} {r : ℕ} {d : D} (hr :
     rw [Perm.iterate_eq_pow]
     exact (sameCycle_pow_right).2 (SameCycle.refl _ _)
 
-omit [DecidableEq D] in
+omit [Fintype D] [DecidableEq D] in
 /-- The points `π^[i] d`, `i < r`, are distinct when no `0 < i < r` fixes `d`. -/
 theorem injOn_iterate_of_period {π : Perm D} {r : ℕ} {d : D}
     (hmin : ∀ i < r, 0 < i → π^[i] d ≠ d) :
