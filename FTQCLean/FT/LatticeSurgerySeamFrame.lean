@@ -61,7 +61,7 @@ theorem seamPrefix_castSucc_add_succ (s : Fin m → F2) (j : Fin m) :
   · simp
   · intro k _ hk
     have hk' : k.val ≠ j.val := fun e => hk (Fin.ext e)
-    simp only [Fin.coe_castSucc, Fin.val_succ]
+    simp only [Fin.val_castSucc, Fin.val_succ]
     by_cases h : k.val < j.val
     · simp [h, show k.val < j.val + 1 by omega, CharTwo.add_self_eq_zero]
     · simp [h, show ¬ k.val < j.val + 1 by omega]
@@ -109,9 +109,11 @@ theorem syndrome_embTop (w : RoughQubit m → F2) (r : Fin (m + 1)) (j : Fin m) 
   · subst h
     simp only [Fin.val_last, ite_true]
     by_cases h0 : 0 < m
-    · simp [ext0, embTop, seam, h0, show m - 1 < m by omega, show m < 2 * m + 1 by omega]
-      ring
-    · simp [ext0, embTop, seam, show m = 0 by omega]
+    · simp [ext0, embTop, seam, h0, show m - 1 < m by omega, show m < 2 * m + 1 by omega,
+        show m - 1 < 2 * m + 1 by omega]
+      ring_nf
+      simp [show (2 : F2) = 0 from rfl]
+    · exact absurd j.isLt (by omega)
   · have hlt : r.val < m := by
       rcases Nat.lt_or_ge r.val m with h' | h'
       · exact h'
@@ -130,15 +132,18 @@ theorem syndrome_embBot (w : RoughQubit m → F2) (r : Fin (m + 1)) (j : Fin m) 
   rw [hgpHZ_openRep_mulVec_apply, hgpHZ_openRep_mulVec_apply]
   have hr := r.isLt
   by_cases h : r = 0
-  · subst h
-    simp [ext0, embBot, seam]
-    sorry
+  · have hm : 0 < m := by have := j.isLt; omega
+    simp only [h, ite_true]
+    simp [ext0, embBot, seam, hm, show m ≤ 2 * m by omega, show m < 2 * m by omega]
+    ring_nf
+    simp [show (2 : F2) = 0 from rfl]
   · have hpos : 0 < r.val := by
       rcases Nat.eq_zero_or_pos r.val with h' | h'
       · exact absurd (Fin.ext h') h
       · exact h'
     simp only [h, ite_false, add_zero]
-    simp [ext0, embBot, hpos]
-    sorry
+    have e : r.val - 1 + (m + 1) = r.val + m := by omega
+    simp [ext0, embBot, hpos, e, show r.val - 1 < m by omega, show r.val + m ≤ 2 * m by omega,
+      show r.val + (m + 1) ≤ 2 * m ↔ r.val < m by omega]
 
 end LatticeSurgery

@@ -580,6 +580,7 @@ import FTQCLean.FT.IQPHypercube
 import FTQCLean.FT.IQPHypercubePreparation
 import FTQCLean.FT.IQPSparseAnticoncentration
 import FTQCLean.FT.IQPSparseCollision
+import FTQCLean.FT.IQPSparseDegreeD
 import FTQCLean.FT.IQPSparseDepth
 import FTQCLean.FT.IQPSparseDivergence
 import FTQCLean.FT.IQPXEB
