@@ -14,10 +14,10 @@
 
 \noindent\textbf{Verdict: scope restriction (unencoding semantics).} The unencoding circuit, its
 bad families, their enumerator bound uniform in the level, and the probability of the logical
-failure event are formalized, as are one step of unencoding and the decodability of the blocks
-at the end of an encoded circuit. The zero-residual soundness predicate first stated is too
-strong (Section~4); its corrected form, a residual equal to the final error of the logical
-circuit from a $Z$-type input error, is stated and remains a hypothesis.
+failure event are formalized. Soundness of unencoding (outside the failure event, the residual
+off the bad region is the final error of the logical circuit from an input error of $Z$ type) is
+proved at level one for a decoding gadget with a finite certificate, and composed into the
+ancilla hypothesis of the gate stages; at higher levels it is a hypothesis.
 
 \section{The source}
 
@@ -62,74 +62,72 @@ the interface \leanid{CircuitMemory.UnencodeGadget} of the constant-overhead cha
 
 \section{Scope restriction: soundness of unencoding}
 
-\paragraph{The zero-residual predicate is too strong.} The predicate
-\leanid{Gadgets.Unenc.IsUnencodingSound} asks that, for faults $F$ on a fault path $\Phi$ with no
-location of $C_0$ effectively faulty, and every ideal record $s$ of positive probability, the
-residual output error $\mathrm{outErr}(F)+\mathrm{fr}(s+\mathrm{flip}(F))+\mathrm{fr}(s)$ relative
-to a tracking rule $\mathrm{fr}$ vanish at every output qubit outside the bad region of $\Phi$.
-This fails whenever a good preparation gadget can leave a logical error that acts trivially on the
-prepared state. One fault in a preparation of $|\bar 0\rangle$ may leave a frame equivalent to
-$\bar Z$; it is invisible to every later syndrome, so no classical rule can read it from the
-record, and the unencoder carries it to a $Z$ error on the output qubit. The fault path has no
-effectively faulty location and the output qubit need not be in the bad region, yet the residual
-is $Z$ for every rule $\mathrm{fr}$. This is not a defect of the sources: their conclusion is about
-states, and $Z$ acts trivially on $|0\rangle$. In the frame covariance of the tower it is the
-$Z$-type input error $v$ (\leanid{Gadgets.hframe_of_isFT}).
+\paragraph{The residual.} For faults $F$ on a fault path $\Phi$, an ideal record $s$ and a
+tracking rule $\mathrm{fr}$, the residual output error is
+$\mathrm{outErr}(F)+\mathrm{fr}(s+\mathrm{flip}(F))+\mathrm{fr}(s)$. It cannot vanish in general
+outside the bad region: a good preparation of $|\bar 0\rangle$ may leave a frame equivalent to
+$\bar Z$, which no syndrome reveals and which the unencoder carries to a $Z$ error on the output
+qubit. This is not a gap of the sources, whose conclusion is about states: $Z$ acts trivially on
+$|0\rangle$. Soundness (\leanid{Gadgets.Unenc.IsUnencodingSound}) therefore asks that, when no
+location of $C_0$ is effectively faulty, there be an input error $v$ of $C_0$ with zero $X$ part
+such that, for every ideal record of positive probability, the residual at every output qubit $o$
+outside the bad region equal the final error at $o$ of $C_0$ run fault-free from $v$
+(\leanid{Gadgets.Unenc.logOut}).
 
-\paragraph{The corrected predicate.} \leanid{Gadgets.Unenc.IsUnencodingSoundZ}: under the same
-hypotheses there is an input error $v$ of $C_0$ with zero $X$ part such that, for every ideal
-record of positive probability and every output qubit $o$ outside the bad region, the residual at
-$o$ is the final error at $oq(o)$ of $C_0$ run fault-free from the input error $v$. Since $v$ acts
-trivially on $|0\cdots0\rangle$, this is the statement about states. The zero-residual form
-follows when no $Z$-type input error of $C_0$ reaches a designated output
-(\leanid{Gadgets.Unenc.isUnencodingSound_of_soundZ}).
+\paragraph{The final error of a $Z$-type input on the prepared state.} A Pauli operator whose
+symplectic vector is that final error maps the unnormalized state left by the record shifted by
+the flip of $v$ to the state left by the record, and stabilizes the state left by every record when
+$v$ flips no measurement, for instance when $C_0$ has none
+(\leanid{Frag.toMatrix_cliffordAut_conj_branch},
+\leanid{Frag.toMatrix_cliffordAut_conj_branch_of_flip}). The consumer of the output needs the
+residual only modulo a stabilizer space $S$ of one sector; that the sector of the final error of
+$C_0$ from every $Z$-type input error lies in $S$ is a hypothesis of the output theorems
+(\leanid{Gadgets.Unenc.unencode_output_of_sound}, \leanid{Gadgets.Unenc.ancillaQuality_of_sound}).
 
 \paragraph{What is proved.}
 \begin{enumerate}
-\item The blocks at the end of an encoded circuit
-  (\leanid{Gadgets.exists_decodes_effAfter_end}). Under the hypotheses of the frame covariance, for a
-  well-formed $C$ and a qubit $q$ that no measurement acts on and whose locations have good
+\item The blocks at the end of an encoded circuit (\leanid{Gadgets.exists_decodes_effAfter_end}):
+  for a well-formed $C$ and a qubit $q$ that no measurement acts on and whose locations have good
   truncated extended rectangles, the effective frame of the block of $q$ at the end of the
-  compiled circuit is within $t$ errors of a logical frame $l$ in the dual of the code, and the
-  logical coordinates of $l$ are the final error of $C$ at $q$, from the input error $v$ and the
-  faults of the frame covariance (zero when no location is bad). The last extended rectangle on
-  $q$ has no trailing error correction on $q$; its count is bounded by
-  \leanid{Gadgets.count_le_final}.
-\item One step of unencoding (\leanid{Gadgets.Unenc.IsDecoding.unencode_step}). The decoding
-  gadget enters through a certificate \leanid{Gadgets.Unenc.IsDecoding}: fault-free, on an input
-  error within $t$ errors of a logical frame $l$, its output error corrected by classical rules
-  $\mathrm{tr}_X,\mathrm{tr}_Z$ applied to the flip of the record is $(l_x(l),l_z(l))$, and the
-  rules are additive at a set of records. Then, with the frame-aware rule (the tracked frame of the
-  input carried to the output, plus the rule applied to the record corrected by its flip), the
-  output error corrected by the rule on the noisy record relative to the rule on the ideal record is
-  $(l_x(l),l_z(l))$ whenever the effective frame decodes to $l$.
+  compiled circuit is within $t$ errors of a logical frame whose logical coordinates are the final
+  error of $C$ at $q$, from the input error $v$ and the faults of the frame covariance.
+\item One step of unencoding (\leanid{Gadgets.Unenc.IsDecoding.unencode_step}) from a certificate
+  \leanid{Gadgets.Unenc.IsDecoding} of the decoding gadget: fault-free, on an input error within
+  $t$ errors of a logical frame $l$, its output error corrected by classical rules applied to the
+  flip of the record is $(l_x(l),l_z(l))$, and the rules are additive at a set of records.
+\item Soundness at level one (\leanid{Gadgets.Unenc.isUnencodingSound_one}) for the tracking rule
+  \leanid{Gadgets.Unenc.frOne}, from items~1 and~2 and the locality of the frames and flips of a
+  segment of a fragment (\leanid{Frag.flipIn_segment}, \leanid{Frag.comap_outFrame_segment}). Its
+  hypotheses beyond those of the frame covariance: the certificate of the decoding gadget; the
+  ideal records of preparation and unencoding are code-space records for the encoded circuit;
+  for every copy of the decoding gadget, its ideal record corrected by the flip of the tracked
+  frame lies in the additivity set of the certificate; the designated output qubits are never
+  measured in $C_0$.
+\item The ancilla hypothesis of the gate stages at level one
+  (\leanid{Gadgets.Unenc.ancillaQuality_one}): with the hypotheses of item~3, local stochastic
+  fault paths of rate $p$, $t\ge1$ and $\binom{A}{t+1}p^t\le 1/2$, and the hypothesis on $S$
+  above, the pair satisfies the ancilla quality with rate $2|U|p$ and failure probability
+  $|C_0|\,p\binom{A}{t+1}p^t$.
 \end{enumerate}
 
 \paragraph{What remains.}
 \begin{enumerate}
-\item The assembly at level one: identifying the output qubit of
-  \leanid{Gadgets.Unenc.prepUnenc} at $n=1$ with the output of the copy of $U$, and the frames and
-  flips of that copy with those of $U$ on the effective frame of the block (a locality statement
-  for \leanid{Frag.glue} and \leanid{Frag.par}); then items 1 and 2 above give
-  \leanid{Gadgets.Unenc.IsUnencodingSoundZ} at $n=1$, under the additional hypotheses that the
-  ideal records of the compiled circuit are tracked and that the corrected ideal record of each
-  copy lies in the additivity set of the certificate.
-\item The induction over levels: the level-$(n+1)$ unencoder is the level-$n$ simulation of $U$
-  glued to the level-$n$ unencoder; it needs the level reduction to commute with the gluing, and
-  the bad families enlarged by the leading error corrections of extended rectangles straddling the
-  boundary between levels (the constant stays independent of $n$).
-\item An instance of the certificate for a decoding gadget that begins with error correction.
-\item The composition with \leanid{CircuitMemory.UnencodeGadget.ancillaQuality}: its support
-  hypothesis is modulo the stabilizer of the prepared pair, so the final error of $C_0$ from a
-  $Z$-type input must be shown to lie in that stabilizer on the two output blocks.
+\item The induction over levels: the level-$(n+1)$ unencoder is the level-$n$ simulation of the
+  decoding gadget glued to the level-$n$ unencoder. It needs the level reduction of the tower to
+  commute with this gluing, the frame theorem for the level-$n$ simulation of the decoding gadget
+  whose input is an encoded block rather than a fresh preparation, and bad families enlarged by
+  the leading error corrections of the extended rectangles that straddle the boundary between
+  levels, with the enumerator bound re-proved for them (the constant stays independent of $n$).
+\item An instance of the certificate for a decoding gadget that begins with error correction, and
+  the derivation of the two record hypotheses from properties of the gadgets.
+\item The hypothesis on $S$ for a given preparation circuit $C_0$.
 \end{enumerate}
 
 \section{Elimination}
 
-Prove the locality of \leanid{Frag.glue} and \leanid{Frag.par} for frames and flips, derive
-\leanid{Gadgets.Unenc.IsUnencodingSoundZ} at level one from the two proved steps, then at every
-level by the induction above, and instantiate the certificate for the Steane tower once its
-modules are rebuilt.
+Prove the frame theorem for compiled circuits with encoded inputs and glued unencoders, derive
+\leanid{Gadgets.Unenc.IsUnencodingSound} at every level by the induction above, and instantiate
+the certificate for the Steane tower once its modules are rebuilt.
 
 \begin{thebibliography}{3}
 \bibitem{G14}

@@ -516,9 +516,14 @@ core and changes nothing in it.
   `mem_region_of_mem_effFaults`).
 - `UnencodeOutput.lean`: the logical failure probability as an event,
   `Gadgets.prob_effFaults_nonempty_le` (`≤ |C₀| p a^(2^n − 1)`, local stochastic faults, no
-  independence); the output error `Gadgets.Unenc.outErr` (`Frag.outFrame` at the output qubits)
-  and the `residual` relative to a tracking rule; soundness `IsUnencodingSound` is a hypothesis of
-  `unencode_output_of_sound`.
+  independence); the output error `Gadgets.Unenc.outErr` and the `residual` relative to a
+  tracking rule; soundness `IsUnencodingSound` (off the bad region the residual is the final error
+  of `C₀` from a `Z`-type input error, `logOut`: a good preparation may leave `Z̄` on `|0̄⟩`); from
+  it the residual supported modulo `S` (`unencode_output_of_sound`) and `AncillaQuality`
+  (`ancillaQuality_of_sound`), given that the sector of `logOut` of a `Z`-type input lies in `S`.
+- `UnencodeSoundState.lean`: a Pauli operator with the final error of a `Z`-type input error maps
+  the branch state of the shifted record to that of the record, and stabilizes every branch state
+  when no measurement is flipped (`Frag.toMatrix_cliffordAut_conj_branch`).
 - `UnencodeSoundEnd.lean`: the blocks at the end of an encoded circuit,
   `Gadgets.exists_decodes_effAfter_end`: for a qubit no measurement acts on and whose locations
   are good, the effective frame of its block decodes within `t` errors to a logical frame whose
@@ -527,14 +532,14 @@ core and changes nothing in it.
 - `UnencodeSound.lean`: the certificate of a decoding gadget, `Gadgets.Unenc.IsDecoding`
   (fault-free correctness of the corrected output on frames within `t` of a logical frame,
   additive rules), and one step of unencoding with a frame-aware rule
-  (`IsDecoding.unencode_step`). `IsUnencodingSound` (zero residual) is too strong: a good
-  preparation may leave `Z̄` on `|0̄⟩`, which reaches the output qubit; the corrected form
-  `IsUnencodingSoundZ` asks for the final error of `C₀` from a `Z`-type input error
-  (`isUnencodingSound_of_soundZ` recovers the zero form when those do not reach the outputs).
-  Open: that soundness (level-one assembly through the locality of `glue`/`par`, the induction
-  over levels), an instance of the certificate, the composition with `ancillaQuality`
-  (`docs/paper-gaps/gottesman_unencoding.tex`), and an instance of the tower (the Steane modules
-  are not up to date; the `[[15, 7, 3]]` tower is a register tower).
+  (`IsDecoding.unencode_step`).
+- `UnencodeSoundOne.lean`: frames and flips of a fragment that is a segment of a larger one
+  (`Frag.flipIn_segment`, `Frag.comap_outFrame_segment`); soundness at level one for the tracking
+  rule `frOne` (`isUnencodingSound_one`) and `AncillaQuality` at level one
+  (`ancillaQuality_one`). Open: soundness at every level (level reduction commuting with the
+  gluing of unencoders, bad families enlarged at level boundaries), an instance of the
+  certificate (`docs/paper-gaps/gottesman_unencoding.tex`), and an instance of the tower (the
+  Steane modules are not up to date; the `[[15, 7, 3]]` tower is a register tower).
 
 ## Circuit types: one semantics, canonical middle layers
 

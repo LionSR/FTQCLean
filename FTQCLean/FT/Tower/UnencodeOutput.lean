@@ -18,14 +18,23 @@ event of the preparation (some location of `C₀` effectively faulty after `n` l
 with its probability, and states the soundness of unencoding as a property
 (`Gadgets.Unenc.IsUnencodingSound`) from which the output statement follows.
 
+Outside the failure event the residual is not zero in general: a good preparation may leave a
+logical error that acts trivially on the prepared state, such as `Z̄` on `|0̄⟩`, which no record
+reveals and which the unencoder carries to the output qubit. Soundness therefore asks that the
+residual be the final error of `C₀` from an input error of `Z` type (`Gadgets.Unenc.logOut`);
+the consumer of the output needs that error only modulo a stabilizer space `S`.
+
 ## Main definitions
 
 * `FTQCLean.Tower.Gadgets.Unenc.outErr`: the error at the output qubits.
 * `FTQCLean.Tower.Gadgets.Unenc.residual`: the output error relative to a tracking rule `fr`, for
   the ideal record `s`: `outErr F + fr (s + flip F) + fr s`.
 * `FTQCLean.Tower.Gadgets.Unenc.prepFaults`: the faults of the preparation part of a fault path.
+* `FTQCLean.Tower.Gadgets.Unenc.logOut`: the final error of `C₀` from an input error, at the
+  designated qubits.
 * `FTQCLean.Tower.Gadgets.Unenc.IsUnencodingSound`: outside the logical failure event, the
-  residual vanishes at every output qubit outside the bad region.
+  residual at every output qubit outside the bad region is the final error of `C₀` from an input
+  error of `Z` type.
 
 ## Main statements
 
@@ -35,17 +44,18 @@ with its probability, and states the soundness of unencoding as a property
 * `FTQCLean.Tower.Gadgets.Unenc.unencode_output_of_sound`: for a sound unencoding, the bad region
   is local stochastic of rate `2 |U| p`, the logical failure probability is at most
   `|C₀| p (C(A, t + 1) p ^ t) ^ (2 ^ n - 1)`, and outside the failure event the residual is
-  supported in the bad region.
+  supported in the bad region modulo `S`.
+* `FTQCLean.Tower.Gadgets.Unenc.ancillaQuality_of_sound`: for an ancilla pair, the hypothesis
+  `CircuitMemory.AncillaQuality` of the gate stages.
 
 **Scope restriction (unencoding semantics):** the soundness of unencoding
-(`IsUnencodingSound`) is a hypothesis, not proved: it needs a decoding gadget that begins with
-error correction of its block, the frame theorem of the tower for circuits whose inputs are
-encoded blocks rather than fresh preparations (extended rectangles straddling the end of the
-preparation and the boundaries between levels of the unencoder), and a tracking rule for the
-unencoder. Recorded in `docs/paper-gaps/gottesman_unencoding.tex`.
+(`IsUnencodingSound`) is a hypothesis of the output statements here; it is proved at level one
+for decoding gadgets with a certificate (`FTQCLean.FT.Tower.UnencodeSoundOne`), not at every
+level. That the final error of `C₀` from a `Z`-type input lies in `S` is the hypothesis `hS`.
+Recorded in `docs/paper-gaps/gottesman_unencoding.tex`.
 -/
 
-open Finset SmallSetFlip
+open Finset SmallSetFlip CircuitMemory
 
 namespace FTQCLean.Tower
 
@@ -147,19 +157,62 @@ unencoding. -/
 def prepFaults (Φ : Finset (U.prepUnenc C₀ oq n).Loc) : Finset (G.compile^[n] C₀).Loc :=
   Φ.preimage Sum.inl Sum.inl_injective.injOn
 
+/-- **The final error of the logical circuit at the designated qubits**: the error at the end
+of `C₀` from the input error `v` and no fault, read at `oq o` for every designated qubit `o`. -/
+def logOut (v : Symp C₀.Q F2) : Symp O F2 := Symp.comap oq (C₀.frag.outFrame v 0)
+
 /-- **Soundness of unencoding** (the semantic half of link 7; Gottesman `1310.2984v3`,
 Section 6, lines 449–502; FGL `1808.03821`, Lemma 5): for every fault path `Φ` and faults `F` on
 it, if no location of `C₀` is effectively faulty after `n` level reductions of the preparation
-part, then for every ideal record `s` of positive probability the residual relative to the
-tracking rule `fr` vanishes at every output qubit outside the bad region of `Φ`. This is a
-property, not a theorem of the library (see the module docstring). -/
+part, there is an input error `v` of `Z` type of `C₀` such that, for every ideal record `s` of
+positive probability, the residual relative to the tracking rule `fr` is the final error of `C₀`
+from `v` (`logOut`) at every output qubit outside the bad region of `Φ`.
+
+The input error `v` carries the logical errors that a good preparation may leave and that act
+trivially on the prepared state, such as `Z̄` on `|0̄⟩` (Gottesman, Definition 10.14; the input
+error of the frame covariance, `Gadgets.hframe_of_isFT`). No record reveals them, so the residual
+cannot vanish in general; `v` acts trivially on the input `|0…0⟩`
+(`Frag.recLaw_add_flipIn`). -/
 def IsUnencodingSound (fr : ((U.prepUnenc C₀ oq n).Loc → F2) → Symp O F2) : Prop :=
   ∀ (Φ : Finset (U.prepUnenc C₀ oq n).Loc)
     (F : (U.prepUnenc C₀ oq n).Loc → Symp (U.PQ C₀ n O) F2),
     (U.prepUnenc C₀ oq n).Adm Φ F → ¬ (G.effFaults t n C₀ (U.prepFaults C₀ oq n Φ)).Nonempty →
-    ∀ s, (U.prepUnenc C₀ oq n).recLaw s ≠ 0 →
-      ∀ o ∉ (U.unencodeGadget t C₀ oq n).region Φ,
-        Symp.x (U.residual C₀ oq n fr F s) o = 0 ∧ Symp.z (U.residual C₀ oq n fr F s) o = 0
+    ∃ v : Symp C₀.Q F2, Symp.x v = 0 ∧
+      ∀ s, (U.prepUnenc C₀ oq n).recLaw s ≠ 0 →
+        ∀ o ∉ (U.unencodeGadget t C₀ oq n).region Φ,
+          Symp.x (U.residual C₀ oq n fr F s) o = Symp.x (logOut C₀ oq v) o ∧
+            Symp.z (U.residual C₀ oq n fr F s) o = Symp.z (logOut C₀ oq v) o
+
+variable {t U C₀ oq n}
+
+omit [Fintype O] [DecidableEq O] in
+/-- A sector of a Pauli error on `O` (such as its `X` or its `Z` part) that is read qubit by
+qubit takes equal values at a qubit where two errors agree. -/
+theorem sec_add_eq_zero_of_eq {sec : Symp O F2 → O → F2}
+    (hsec : ∀ e e' o, Symp.x e o = Symp.x e' o → Symp.z e o = Symp.z e' o → sec e o = sec e' o)
+    {e e' : Symp O F2} {o : O} (h : Symp.x e o = Symp.x e' o ∧ Symp.z e o = Symp.z e' o) :
+    sec e o + sec e' o = 0 := by
+  rw [hsec e e' o h.1 h.2]
+  exact CharTwo.add_self_eq_zero _
+
+/-- **The residual is supported in the bad region modulo `S`**, for a sound unencoding whose
+logical circuit carries `Z`-type input errors into `S`. The sector `sec` is read qubit by qubit
+(the `X` or the `Z` part); `hS` asks that the sector of the final error of `C₀` from every
+`Z`-type input error lie in `S`. For a circuit without measurements this error is a stabilizer of
+the prepared state (`Frag.toMatrix_cliffordAut_conj_branch`). -/
+theorem IsUnencodingSound.isSupportedMod {fr : ((U.prepUnenc C₀ oq n).Loc → F2) → Symp O F2}
+    (h : U.IsUnencodingSound t C₀ oq n fr) {sec : Symp O F2 → O → F2}
+    (hsec : ∀ e e' o, Symp.x e o = Symp.x e' o → Symp.z e o = Symp.z e' o → sec e o = sec e' o)
+    {S : Submodule F2 (O → F2)} (hS : ∀ v : Symp C₀.Q F2, Symp.x v = 0 → sec (logOut C₀ oq v) ∈ S)
+    {Φ : Finset (U.prepUnenc C₀ oq n).Loc} {F : (U.prepUnenc C₀ oq n).Loc → Symp (U.PQ C₀ n O) F2}
+    (hF : (U.prepUnenc C₀ oq n).Adm Φ F)
+    (hfail : ¬ (G.effFaults t n C₀ (U.prepFaults C₀ oq n Φ)).Nonempty)
+    {s : (U.prepUnenc C₀ oq n).Loc → F2} (hs : (U.prepUnenc C₀ oq n).recLaw s ≠ 0) :
+    IsSupportedMod S (sec (U.residual C₀ oq n fr F s)) ((U.unencodeGadget t C₀ oq n).region Φ) := by
+  obtain ⟨v, hv, hres⟩ := h Φ F hF hfail
+  refine ⟨sec (logOut C₀ oq v), hS v hv, fun o ho => ?_⟩
+  by_contra hmem
+  exact ho (sec_add_eq_zero_of_eq hsec (hres s hs o hmem))
 
 /-- **The output of preparation and unencoding, from soundness** (Gottesman `1310.2984v3`,
 Section 6, lines 449–502; FGL `1808.03821`, Lemma 5). Let the fault paths `Φ ω` of preparation
@@ -171,32 +224,83 @@ space `(Ω, w)`, with faults `F ω` on them, and let `t ≥ 1` and `C(A, t + 1) 
   decoding gadget, independently of `n`;
 * the logical failure event (some location of `C₀` effectively faulty) has probability at most
   `|C₀| p (C(A, t + 1) p ^ t) ^ (2 ^ n - 1)`;
-* if unencoding is sound for the tracking rule `fr`, outside that event the residual vanishes,
-  for every ideal record of positive probability, at every output qubit outside the bad region.
-
-**Scope restriction (unencoding semantics):** soundness is the hypothesis `hsound`; see the
-module docstring. -/
+* if unencoding is sound for the tracking rule `fr`, outside that event, for every ideal record
+  of positive probability, every sector `sec` of the residual read qubit by qubit is supported in
+  the bad region modulo `S`, when the sector of the final error of `C₀` from every `Z`-type input
+  error lies in `S`. -/
 theorem unencode_output_of_sound {Ω : Type*} [Fintype Ω] {w : Ω → ℝ} (hw0 : ∀ ω, 0 ≤ w ω)
     {Φ : Ω → Finset (U.prepUnenc C₀ oq n).Loc}
     {F : Ω → (U.prepUnenc C₀ oq n).Loc → Symp (U.PQ C₀ n O) F2}
     (hadm : ∀ ω, (U.prepUnenc C₀ oq n).Adm (Φ ω) (F ω)) {p : ℝ} (hp : 0 ≤ p)
     (hΦ : IsLocalStochasticSet w Φ p) (ht : 1 ≤ t) (hc : G.levelRatio t p ≤ 1 / 2)
     {fr : ((U.prepUnenc C₀ oq n).Loc → F2) → Symp O F2}
-    (hsound : U.IsUnencodingSound t C₀ oq n fr) :
+    (hsound : U.IsUnencodingSound t C₀ oq n fr) {sec : Symp O F2 → O → F2}
+    (hsec : ∀ e e' o, Symp.x e o = Symp.x e' o → Symp.z e o = Symp.z e' o → sec e o = sec e' o)
+    {S : Submodule F2 (O → F2)}
+    (hS : ∀ v : Symp C₀.Q F2, Symp.x v = 0 → sec (logOut C₀ oq v) ∈ S) :
     IsLocalStochasticSet w (fun ω => (U.unencodeGadget t C₀ oq n).region (Φ ω))
         (2 * Fintype.card U.frag.Loc * p) ∧
       ∑ ω with (G.effFaults t n C₀ (U.prepFaults C₀ oq n (Φ ω))).Nonempty, w ω ≤
         Fintype.card C₀.Loc * (p * G.levelRatio t p ^ (2 ^ n - 1)) ∧
       ∀ ω, ¬ (G.effFaults t n C₀ (U.prepFaults C₀ oq n (Φ ω))).Nonempty →
         ∀ s, (U.prepUnenc C₀ oq n).recLaw s ≠ 0 →
-          ∀ o ∉ (U.unencodeGadget t C₀ oq n).region (Φ ω),
-            Symp.x (U.residual C₀ oq n fr (F ω) s) o = 0 ∧
-              Symp.z (U.residual C₀ oq n fr (F ω) s) o = 0 :=
+          IsSupportedMod S (sec (U.residual C₀ oq n fr (F ω) s))
+            ((U.unencodeGadget t C₀ oq n).region (Φ ω)) :=
   ⟨(U.unencodeGadget t C₀ oq n).isLocalStochasticSet_region hw0 hp hΦ
       (U.enumerator_bad_unencodeGadget_le t C₀ oq hp hc n),
     G.prob_effFaults_nonempty_le t hw0 C₀ n hp (isLocalStochasticSet_preimage_inl hΦ) ht
       (hc.trans (by norm_num)),
-    fun ω hfail s hs o ho => hsound (Φ ω) (F ω) (hadm ω) hfail s hs o ho⟩
+    fun ω hfail _ hs => hsound.isSupportedMod hsec hS (hadm ω) hfail hs⟩
+
+open Classical in
+/-- **A jointly prepared and unencoded ancilla pair satisfies `AncillaQuality`** (the hypothesis
+of the gate stages, link 7 of the constant-overhead chain; Gottesman `1310.2984v3`, Section 6,
+lines 449–502; FGL `1808.03821`, Lemma 5). The output qubits are the two blocks `Q ⊕ Q` of the
+pair; on a finite probability space `(Ω, w)` the fault paths `Φ ω` have a local stochastic law of
+rate `p ≥ 0`, with faults `F ω` on them and ideal records `s ω`, and records of probability zero
+have weight zero. If unencoding is sound and the sector `sec` of the final error of `C₀` from
+every `Z`-type input error lies in `S` on both blocks, the sectors of the residuals of the two
+blocks satisfy `AncillaQuality` with the bad region, rate `2 |U| p` and failure probability
+`|C₀| p (C(A, t + 1) p ^ t) ^ (2 ^ n - 1)`, for `t ≥ 1` and `C(A, t + 1) p ^ t ≤ 1/2`. -/
+theorem ancillaQuality_of_sound {Q : Type} [Fintype Q] [DecidableEq Q] {oq : Q ⊕ Q ↪ C₀.Q}
+    {Ω : Type*} [Fintype Ω] {w : Ω → ℝ} (hw0 : ∀ ω, 0 ≤ w ω)
+    {Φ : Ω → Finset (U.prepUnenc C₀ oq n).Loc}
+    {F : Ω → (U.prepUnenc C₀ oq n).Loc → Symp (U.PQ C₀ n (Q ⊕ Q)) F2}
+    {s : Ω → (U.prepUnenc C₀ oq n).Loc → F2}
+    (hadm : ∀ ω, (U.prepUnenc C₀ oq n).Adm (Φ ω) (F ω))
+    (hs0 : ∀ ω, (U.prepUnenc C₀ oq n).recLaw (s ω) = 0 → w ω = 0) {p : ℝ} (hp : 0 ≤ p)
+    (hΦ : IsLocalStochasticSet w Φ p) (ht : 1 ≤ t) (hc : G.levelRatio t p ≤ 1 / 2)
+    {fr : ((U.prepUnenc C₀ oq n).Loc → F2) → Symp (Q ⊕ Q) F2}
+    (hsound : U.IsUnencodingSound t C₀ oq n fr) {sec : Symp (Q ⊕ Q) F2 → Q ⊕ Q → F2}
+    (hsec : ∀ e e' o, Symp.x e o = Symp.x e' o → Symp.z e o = Symp.z e' o → sec e o = sec e' o)
+    {S : Submodule F2 (Q → F2)}
+    (hS : ∀ v : Symp C₀.Q F2, Symp.x v = 0 →
+      (fun q => sec (logOut C₀ oq v) (.inl q)) ∈ S ∧ (fun q => sec (logOut C₀ oq v) (.inr q)) ∈ S) :
+    CircuitMemory.AncillaQuality w S
+      (fun ω q => sec (U.residual C₀ oq n fr (F ω) (s ω)) (.inl q))
+      (fun ω q => sec (U.residual C₀ oq n fr (F ω) (s ω)) (.inr q))
+      (fun ω => (U.unencodeGadget t C₀ oq n).region (Φ ω)) (2 * Fintype.card U.frag.Loc * p)
+      (Fintype.card C₀.Loc * (p * G.levelRatio t p ^ (2 ^ n - 1))) := by
+  refine (U.unencodeGadget t C₀ oq n).ancillaQuality hw0 (c := 2 * Fintype.card U.frag.Loc) hp hΦ
+    (U.enumerator_bad_unencodeGadget_le t C₀ oq hp hc n)
+    (fail := fun ω => (G.effFaults t n C₀ (U.prepFaults C₀ oq n (Φ ω))).Nonempty ∨
+      (U.prepUnenc C₀ oq n).recLaw (s ω) = 0) (fun ω hω => ?_) ?_
+  · obtain ⟨v, hv, hres⟩ := hsound (Φ ω) (F ω) (hadm ω) fun h => hω (Or.inl h)
+    have hs : (U.prepUnenc C₀ oq n).recLaw (s ω) ≠ 0 := fun h => hω (Or.inr h)
+    refine ⟨⟨_, (hS v hv).1, fun q hq => ?_⟩, ⟨_, (hS v hv).2, fun q hq => ?_⟩⟩ <;>
+      refine mem_filter.2 ⟨mem_univ _, ?_⟩ <;> by_contra hmem <;>
+      exact hq (sec_add_eq_zero_of_eq hsec (hres (s ω) hs _ hmem))
+  · refine le_trans ?_ (G.prob_effFaults_nonempty_le t hw0 C₀ n hp
+      (isLocalStochasticSet_preimage_inl hΦ) ht (hc.trans (by norm_num)))
+    rw [sum_filter, sum_filter]
+    refine sum_le_sum fun ω _ => ?_
+    split_ifs with ha hb hb
+    · exact le_rfl
+    · rcases ha with h | h
+      · exact absurd h hb
+      · exact (hs0 ω h).le
+    · exact hw0 ω
+    · exact le_rfl
 
 end Gadgets.Unenc
 

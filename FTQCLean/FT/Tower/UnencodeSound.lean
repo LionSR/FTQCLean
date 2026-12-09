@@ -7,7 +7,7 @@ import FTQCLean.FT.Tower.UnencodeSoundEnd
 import FTQCLean.FT.Tower.UnencodeOutput
 
 /-!
-# One step of unencoding, and the soundness of unencoding up to the logical circuit
+# One step of unencoding
 
 The output qubit of a decoding gadget for one block (`Gadgets.Unenc`) is correct when its input
 block is within the correction radius of a logical frame (Gottesman, `arXiv:1310.2984v3`,
@@ -20,16 +20,6 @@ frame of the effective input frame (`Gadgets.Unenc.IsDecoding.unencode_step`). T
 step is the block at the end of an encoded circuit, which `Gadgets.exists_decodes_effAfter_end`
 controls.
 
-It also states the soundness of unencoding in the form that holds
-(`Gadgets.Unenc.IsUnencodingSoundZ`). A good encoded preparation may leave a logical error of
-`Z` type on a block that acts trivially on the prepared state, such as `Z̄` on `|0̄⟩`: the input
-error `v` of the frame covariance (`Gadgets.hframe_of_isFT`). It reaches the unencoded output
-qubit as the final error of the logical circuit with that input, which no classical rule can
-read from the record. So outside the logical failure event the residual output error is not
-zero but that of the logical circuit with a `Z`-type input error, which acts trivially on the
-input `|0…0⟩` (`Circ.sum_recLaw_flipIn`). `Gadgets.Unenc.IsUnencodingSound` asks for a zero
-residual and fails whenever a good preparation gadget leaves such an error on an output block.
-
 ## Main definitions
 
 * `FTQCLean.Tower.Gadgets.Unenc.outX`, `outZ`: the error at the output qubit of the fault-free
@@ -38,18 +28,13 @@ residual and fails whenever a good preparation gadget leaves such an error on an
   the tracked frame of the input propagated to the output qubit, plus the rule from the record
   corrected by the flip of that frame.
 * `FTQCLean.Tower.Gadgets.Unenc.IsDecoding`: the certificate of the decoding gadget.
-* `FTQCLean.Tower.Gadgets.Unenc.IsUnencodingSoundZ`: soundness up to the logical circuit with a
-  `Z`-type input error.
 
 ## Main statements
 
 * `FTQCLean.Tower.Gadgets.Unenc.IsDecoding.unencode_step`: one step of unencoding.
-* `FTQCLean.Tower.Gadgets.Unenc.isUnencodingSound_of_soundZ`: the zero-residual form follows
-  when the `Z`-type input errors of the logical circuit do not reach its designated outputs.
 
-**Scope restriction (unencoding semantics):** the soundness of unencoding at every level is not
-proved here; the step and the block at the end of an encoded circuit are, and the decoding
-gadget enters through the certificate `IsDecoding`. Recorded in
+**Scope restriction (unencoding semantics):** the decoding gadget enters through the certificate
+`IsDecoding`, which is not derived from the gadget here. Recorded in
 `docs/paper-gaps/gottesman_unencoding.tex`.
 -/
 
@@ -136,42 +121,6 @@ theorem IsDecoding.unencode_step {V : Submodule F2 (Symp G.B F2)} {t : ℕ}
     f2_abel
   · rw [← h.correctZ _ _ hl hdec, ← hZ, outZ_add, outZ_add, trackZ, trackZ]
     f2_abel
-
-/-! ### Soundness up to the logical circuit -/
-
-variable (t : ℕ) (U) {Out : Type} (C₀ : Circ Out) {O : Type} [Fintype O] [DecidableEq O]
-  (oq : O ↪ C₀.Q) (n : ℕ)
-
-/-- **Soundness of unencoding up to the logical circuit** (Gottesman `1310.2984v3`, Section 6,
-lines 449–502; FGL `1808.03821`, Lemma 5): for every fault path `Φ` and faults `F` on it, if no
-location of `C₀` is effectively faulty after `n` level reductions, there is an input error `v` of
-`Z` type of `C₀` such that, for every ideal record `s` of positive probability and every output
-qubit `o` outside the bad region of `Φ`, the residual relative to the tracking rule `fr` is the
-final error of `C₀` with input `v` and no fault, on the designated qubit `oq o`. Since `v` acts
-trivially on the input `|0…0⟩`, the corrected output is the ideal output of `C₀` up to a
-Pauli error that `C₀` carries from a trivial one. -/
-def IsUnencodingSoundZ (fr : ((U.prepUnenc C₀ oq n).Loc → F2) → Symp O F2) : Prop :=
-  ∀ (Φ : Finset (U.prepUnenc C₀ oq n).Loc)
-    (F : (U.prepUnenc C₀ oq n).Loc → Symp (U.PQ C₀ n O) F2),
-    (U.prepUnenc C₀ oq n).Adm Φ F → ¬ (G.effFaults t n C₀ (U.prepFaults C₀ oq n Φ)).Nonempty →
-    ∃ v : Symp C₀.Q F2, Symp.x v = 0 ∧
-      ∀ s, (U.prepUnenc C₀ oq n).recLaw s ≠ 0 →
-        ∀ o ∉ (U.unencodeGadget t C₀ oq n).region Φ,
-          Symp.x (U.residual C₀ oq n fr F s) o = Symp.x (C₀.frag.outFrame v 0) (oq o) ∧
-            Symp.z (U.residual C₀ oq n fr F s) o = Symp.z (C₀.frag.outFrame v 0) (oq o)
-
-/-- **The zero-residual form** of soundness follows from soundness up to the logical circuit
-when no `Z`-type input error of `C₀` reaches a designated output qubit. -/
-theorem isUnencodingSound_of_soundZ {fr : ((U.prepUnenc C₀ oq n).Loc → F2) → Symp O F2}
-    (h : U.IsUnencodingSoundZ t C₀ oq n fr)
-    (hC₀ : ∀ v : Symp C₀.Q F2, Symp.x v = 0 → ∀ o,
-      Symp.x (C₀.frag.outFrame v 0) (oq o) = 0 ∧ Symp.z (C₀.frag.outFrame v 0) (oq o) = 0) :
-    U.IsUnencodingSound t C₀ oq n fr := by
-  intro Φ F hF hfail s hs o ho
-  obtain ⟨v, hv, hres⟩ := h Φ F hF hfail
-  obtain ⟨h1, h2⟩ := hres s hs o ho
-  rw [h1, h2]
-  exact hC₀ v hv o
 
 end Gadgets.Unenc
 
