@@ -28,7 +28,7 @@ logical state `α|0̄⟩ + β|1̄⟩` up to a Pauli frame `X(w)` chosen by the o
 by qubits in `|+⟩` (`deform_frame`). Documented in `docs/paper-gaps/hfdv12_injection_growth.tex`.
 
 The grown patch is the rectangular planar code `CSSCode.hgp (openRepCheck m) (openRepCheck
-(m + 1))` (`grownCode m`): `surfaceCode m` with one more column of data qubits and one more column
+(m + 1))` (`colGrownCode m`): `surfaceCode m` with one more column of data qubits and one more column
 of dual qubits, on the right, where the logical `X̄` rows end. The source draws the patch
 transposed; its growth "in all directions" is this step applied on each side. Faults are not
 modelled.
@@ -66,7 +66,7 @@ theorem vec_sub_eq_add (a b : ι → F2) : a - b = a + b := by
   simp [sub_eq_add_neg]
 
 /-- A matrix commuting with a Pauli operator commutes with both of its outcome projectors. -/
-theorem commute_measProj {A : Matrix (ι → F2) (ι → F2) ℂ} {P : Pauli ι}
+theorem measProj_commute {A : Matrix (ι → F2) (ι → F2) ℂ} {P : Pauli ι}
     (h : Commute A (Pauli.toMatrix P)) (b : F2) : Commute A (Pauli.measProj P b) := by
   rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · rw [AncillaMeas.measProj_zero_eq]
@@ -80,7 +80,7 @@ theorem commute_synProj {A : Matrix (ι → F2) (ι → F2) ℂ} {r : ℕ} {M : 
     Commute A (AncillaMeas.synProj M s) := by
   refine Commute.list_prod_right _ _ fun B hB => ?_
   obtain ⟨j, rfl⟩ := List.mem_ofFn.1 hB
-  exact commute_measProj (h j) (s j)
+  exact measProj_commute (h j) (s j)
 
 /-- **A fixed operator stays fixed in every branch.** If `A` commutes with every measured check
 and fixes `ψ`, then it fixes every outcome branch of `ψ`. -/
@@ -97,7 +97,7 @@ theorem sum_synProj' {r : ℕ} (M : Fin r → Pauli ι) : ∑ s, AncillaMeas.syn
   exact AncillaMeas.measProj_zero_add_measProj_one _
 
 /-- Measuring two families of checks on a nonzero state leaves a nonzero branch. -/
-theorem exists_branch_ne_zero {r r' : ℕ} (M : Fin r → Pauli ι) (N : Fin r' → Pauli ι)
+theorem exists_twoRound_branch_ne_zero {r r' : ℕ} (M : Fin r → Pauli ι) (N : Fin r' → Pauli ι)
     {ψ : (ι → F2) → ℂ} (hψ : ψ ≠ 0) :
     ∃ s t, AncillaMeas.synProj M s *ᵥ (AncillaMeas.synProj N t *ᵥ ψ) ≠ 0 := by
   by_contra hcon
@@ -109,23 +109,23 @@ theorem exists_branch_ne_zero {r r' : ℕ} (M : Fin r → Pauli ι) (N : Fin r' 
   exact Finset.sum_eq_zero fun s _ => Finset.sum_eq_zero fun t _ => hcon s t
 
 /-- `Z(b)` and `X(a)` commute when `b · a = 0`. -/
-theorem commute_ofZ_ofX {a b : ι → F2} (h : b ⬝ᵥ a = 0) :
+theorem commute_toMatrix_ofZ_ofX {a b : ι → F2} (h : b ⬝ᵥ a = 0) :
     Commute (Pauli.toMatrix (Pauli.ofZ b)) (Pauli.toMatrix (Pauli.ofX a)) := by
   refine Pauli.toMatrix_mul_eq_iff.2 ?_
   rw [GenPauli.toSymp_ofZ, GenPauli.toSymp_ofX, Symp.form_mk, h]
   simp
 
 /-- `Z` operators commute. -/
-theorem commute_ofZ_ofZ (b b' : ι → F2) :
+theorem commute_toMatrix_ofZ_ofZ (b b' : ι → F2) :
     Commute (Pauli.toMatrix (Pauli.ofZ b)) (Pauli.toMatrix (Pauli.ofZ b')) := by
   rw [Commute, SemiconjBy, ← map_mul, ← map_mul, ← GenPauli.ofZ_add, ← GenPauli.ofZ_add,
     add_comm]
 
 /-! ### States fixed by `Z̄` are not frames of `|+̄⟩` -/
 
-/-- **A `Z̄`-eigenstate is no Pauli frame of `|+̄⟩`.** If `Z̄ Φ = Φ` and `Φ = c P |+̄⟩` for a Pauli
-operator `P`, then `c = 0`: `P` commutes or anticommutes with `Z̄`, so `Z̄ P |+̄⟩ = ±P |-̄⟩`, which is
-orthogonal to `P |+̄⟩`. -/
+/-- **A `Z̄`-eigenstate is no Pauli frame of `|+̄⟩`.** If `Z̄ Φ = Φ` and `Φ = c P |+̄⟩` for a
+Pauli operator `P`, then `c = 0`: `P` commutes or anticommutes with `Z̄`, so
+`Z̄ P |+̄⟩ = ±P |-̄⟩`, which is orthogonal to `P |+̄⟩`. -/
 theorem coeff_eq_zero_of_logZ_fixed (B : LogicalBlock ι) {Φ : (ι → F2) → ℂ}
     (hΦ : Pauli.toMatrix B.logZ *ᵥ Φ = Φ) (P : Pauli ι) (c : ℂ)
     (h : Φ = c • (Pauli.toMatrix P *ᵥ B.ketPlus)) : c = 0 := by
@@ -180,7 +180,7 @@ theorem synProj_ofZ_mulVec (s : Fin r' → F2) (φ : (ι → F2) → ℂ) :
   · simp
 
 omit [DecidableEq ι] in
-theorem mem_dual_C_Z_iff (hCZ : C.C_Z = LinearCode.ofGenerator (Matrix.of hz)) (v : ι → F2) :
+theorem mem_dual_C_Z_iff_checks (hCZ : C.C_Z = LinearCode.ofGenerator (Matrix.of hz)) (v : ι → F2) :
     v ∈ C.C_Z.dual ↔ ∀ k, hz k ⬝ᵥ v = 0 := by
   rw [hCZ, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck, funext_iff]
   rfl
@@ -223,7 +223,7 @@ branch is the coset state `|w₀ + u + C_X⟩`. -/
 theorem synProj_ofZ_mulVec_cosetW (sZ : Fin r' → F2) {w₀ : ι → F2} (hw₀ : w₀ ∈ W)
     (hs : (fun k => hz k ⬝ᵥ w₀) = sZ) {u : ι → F2} (hu : u ∈ C.C_Z.dual) :
     AncillaMeas.synProj (fun k => Pauli.ofZ (hz k)) sZ *ᵥ cosetW W u = C.cosetState (w₀ + u) := by
-  have hdu := (mem_dual_C_Z_iff hz hCZ u).1 hu
+  have hdu := (mem_dual_C_Z_iff_checks hz hCZ u).1 hu
   rw [synProj_ofZ_mulVec]
   funext y
   simp only [cosetW, CSSCode.cosetState]
@@ -232,7 +232,7 @@ theorem synProj_ofZ_mulVec_cosetW (sZ : Fin r' → F2) {w₀ : ι → F2} (hw₀
   rw [hsub]
   by_cases hyu : y + u + w₀ ∈ C.C_X
   · have hdual := C.orth hyu
-    have hk' := (mem_dual_C_Z_iff hz hCZ _).1 hdual
+    have hk' := (mem_dual_C_Z_iff_checks hz hCZ _).1 hdual
     have hsy : (fun k => hz k ⬝ᵥ y) = sZ := by
       rw [← hs]
       funext k
@@ -247,7 +247,7 @@ theorem synProj_ofZ_mulVec_cosetW (sZ : Fin r' → F2) {w₀ : ι → F2} (hw₀
     split_ifs with hsy hmem
     · exfalso
       refine hyu (mem_C_X_of_dotProduct_eq_zero x zl hx hzl hdot hk ?_ ?_)
-      · rw [mem_dual_C_Z_iff hz hCZ]
+      · rw [mem_dual_C_Z_iff_checks hz hCZ]
         intro k
         have e : hz k ⬝ᵥ y = hz k ⬝ᵥ w₀ := congrFun (hsy.trans hs.symm) k
         rw [dotProduct_add, dotProduct_add, hdu k, add_zero, e, F2.add_self]
@@ -260,7 +260,7 @@ include hCZ in
 theorem synProj_ofZ_mulVec_cosetW_eq_zero (sZ : Fin r' → F2)
     (hno : ∀ w ∈ W, (fun k => hz k ⬝ᵥ w) ≠ sZ) {u : ι → F2} (hu : u ∈ C.C_Z.dual) :
     AncillaMeas.synProj (fun k => Pauli.ofZ (hz k)) sZ *ᵥ cosetW W u = 0 := by
-  have hdu := (mem_dual_C_Z_iff hz hCZ u).1 hu
+  have hdu := (mem_dual_C_Z_iff_checks hz hCZ u).1 hu
   rw [synProj_ofZ_mulVec]
   funext y
   simp only [cosetW, Pi.zero_apply]
@@ -292,7 +292,8 @@ theorem deform_frame (α β : ℂ) (sX : Fin r → F2) (sZ : Fin r' → F2) :
     have e0 := synProj_ofZ_mulVec_cosetW h hz hC hCZ W hW x zl hx hzl hdot hzW hk sZ hw₀ hs
       C.C_Z.dual.zero_mem
     have e1 := synProj_ofZ_mulVec_cosetW h hz hC hCZ W hW x zl hx hzl hdot hzW hk sZ hw₀ hs hx
-    rw [Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul, e0, e1, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul,
+    rw [Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul, e0, e1, Matrix.mulVec_add,
+      Matrix.mulVec_smul, Matrix.mulVec_smul,
       synProj_ofX_mulVec_cosetState h hC, synProj_ofX_mulVec_cosetState h hC]
     refine ⟨w₀, if sX = 0 then ((Real.sqrt (Nat.card C.C_X) : ℝ) : ℂ) else 0, ?_⟩
     split_ifs with h0
@@ -328,7 +329,7 @@ abbrev GrownQubit : Type :=
   (Fin (m + 1) × Fin (m + 2)) ⊕ (Fin m × Fin (m + 1))
 
 /-- The planar patch grown by one column past the ends of its `X̄` rows. -/
-def grownCode : CSSCode (GrownQubit m) :=
+def colGrownCode : CSSCode (GrownQubit m) :=
   CSSCode.hgp (openRepCheck m) (openRepCheck (m + 1))
 
 /-- The small patch sits in the left `m + 1` columns of the grown patch. -/
@@ -356,22 +357,22 @@ noncomputable def grownZChecks :
   fun k => hgpHZ (openRepCheck m) (openRepCheck (m + 1)) ((Fintype.equivFin _).symm k)
 
 theorem grown_C_X_eq :
-    (grownCode m).C_X = LinearCode.ofGenerator (Matrix.of (grownXChecks m)) := by
-  rw [grownCode, CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.ofGenerator,
+    (colGrownCode m).C_X = LinearCode.ofGenerator (Matrix.of (grownXChecks m)) := by
+  rw [colGrownCode, CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.ofGenerator,
     LinearCode.ofGenerator]
   congr 1
   exact ((Fintype.equivFin _).symm.surjective.range_comp _).symm
 
 theorem grown_C_Z_eq :
-    (grownCode m).C_Z = LinearCode.ofGenerator (Matrix.of (grownZChecks m)) := by
-  rw [grownCode, CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.ofGenerator,
+    (colGrownCode m).C_Z = LinearCode.ofGenerator (Matrix.of (grownZChecks m)) := by
+  rw [colGrownCode, CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.ofGenerator,
     LinearCode.ofGenerator]
   congr 1
   exact ((Fintype.equivFin _).symm.surjective.range_comp _).symm
 
 /-- The grown patch encodes one logical qubit. -/
-theorem numLogical_grownCode : (grownCode m).toStabCode.numLogical = 1 := by
-  rw [grownCode, CSSCode.numLogical_hgp, finrank_ofCheck_openRepCheck,
+theorem numLogical_colGrownCode : (colGrownCode m).toStabCode.numLogical = 1 := by
+  rw [colGrownCode, CSSCode.numLogical_hgp, finrank_ofCheck_openRepCheck,
     finrank_ofCheck_openRepCheck, finrank_ofCheck_openRepCheck_transpose]
   simp
 
@@ -380,8 +381,8 @@ theorem gCol_dotProduct (c : Fin (m + 2)) (v : GrownQubit m → F2) :
   simp [gCol, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type]
 
 /-- Every data column is a logical `Z̄` of the grown patch. -/
-theorem gCol_mem_dual_C_X (c₀ : Fin (m + 2)) : gCol m c₀ ∈ (grownCode m).C_X.dual := by
-  rw [grownCode, CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator,
+theorem gCol_mem_dual_C_X (c₀ : Fin (m + 2)) : gCol m c₀ ∈ (colGrownCode m).C_X.dual := by
+  rw [colGrownCode, CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator,
     LinearCode.mem_ofCheck]
   funext ⟨i, c⟩
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type,
@@ -404,8 +405,8 @@ theorem gCol_mem_dual_C_X (c₀ : Fin (m + 2)) : gCol m c₀ ∈ (grownCode m).C
   · simp [hc]
 
 /-- Every data row is a logical `X̄` of the grown patch. -/
-theorem gRow_mem_dual_C_Z (r₀ : Fin (m + 1)) : gRow m r₀ ∈ (grownCode m).C_Z.dual := by
-  rw [grownCode, CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator,
+theorem gRow_mem_dual_C_Z (r₀ : Fin (m + 1)) : gRow m r₀ ∈ (colGrownCode m).C_Z.dual := by
+  rw [colGrownCode, CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator,
     LinearCode.mem_ofCheck]
   funext ⟨r', j⟩
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type,
@@ -429,8 +430,8 @@ theorem gRow_dotProduct_gCol (r₀ : Fin (m + 1)) (c₀ : Fin (m + 2)) :
   · simp
 
 /-- The grown patch with `X̄` along the top row and `Z̄` along the new column. -/
-noncomputable def grownBlock : LogicalBlock (GrownQubit m) :=
-  LogicalBlock.ofCSS (grownCode m) (gRow m 0) (newCol m) (gRow_mem_dual_C_Z m 0)
+noncomputable def colGrownBlock : LogicalBlock (GrownQubit m) :=
+  LogicalBlock.ofCSS (colGrownCode m) (gRow m 0) (newCol m) (gRow_mem_dual_C_Z m 0)
     (gCol_mem_dual_C_X m _) (gRow_dotProduct_gCol m 0 _)
 
 /-! #### The operator identity -/
@@ -491,16 +492,16 @@ theorem gCol_castSucc_comp_emb (c : Fin (m + 1)) :
 
 /-- The input of the printed growth: the state `ψ` of the small patch and `|0⟩` on every new
 qubit. -/
-def zeroExt (ψ : (SurfaceQubit m → F2) → ℂ) : (GrownQubit m → F2) → ℂ := fun y =>
+def zeroPad (ψ : (SurfaceQubit m → F2) → ℂ) : (GrownQubit m → F2) → ℂ := fun y =>
   if (∀ r, y (.inl (r, Fin.last (m + 1))) = 0) ∧ ∀ i, y (.inr (i, Fin.last m)) = 0 then
     ψ (y ∘ emb m) else 0
 
 /-- `Z` on the new column fixes every input of the printed growth. -/
-theorem newCol_mulVec_zeroExt (ψ : (SurfaceQubit m → F2) → ℂ) :
-    Pauli.toMatrix (Pauli.ofZ (newCol m)) *ᵥ zeroExt m ψ = zeroExt m ψ := by
+theorem newCol_mulVec_zeroPad (ψ : (SurfaceQubit m → F2) → ℂ) :
+    Pauli.toMatrix (Pauli.ofZ (newCol m)) *ᵥ zeroPad m ψ = zeroPad m ψ := by
   rw [CSSPrep.toMatrix_ofZ_mulVec']
   funext y
-  simp only [zeroExt]
+  simp only [zeroPad]
   split_ifs with hy
   · rw [gCol_dotProduct, Finset.sum_eq_zero fun r _ => hy.1 r]
     simp [show (0 : F2).val = 0 from rfl]
@@ -509,7 +510,7 @@ theorem newCol_mulVec_zeroExt (ψ : (SurfaceQubit m → F2) → ℂ) :
 theorem commute_newCol_grownXChecks (j : Fin (Fintype.card (Fin m × Fin (m + 2)))) :
     Commute (Pauli.toMatrix (Pauli.ofZ (newCol m)))
       (Pauli.toMatrix (Pauli.ofX (grownXChecks m j))) :=
-  commute_ofZ_ofX (LinearCode.mem_dual.1 (gCol_mem_dual_C_X m _) _
+  commute_toMatrix_ofZ_ofX (LinearCode.mem_dual.1 (gCol_mem_dual_C_X m _) _
     (grown_C_X_eq m ▸ LinearCode.row_mem_ofGenerator _ j) |>.symm.trans (dotProduct_comm _ _)
     |>.symm)
 
@@ -520,13 +521,13 @@ by `Z` on the new column, a logical `Z̄` of the grown patch: the growth measure
 theorem growZero_logZ_fixed (ψ : (SurfaceQubit m → F2) → ℂ)
     (sX : Fin (Fintype.card (Fin m × Fin (m + 2))) → F2)
     (sZ : Fin (Fintype.card (Fin (m + 1) × Fin (m + 1))) → F2) :
-    Pauli.toMatrix (grownBlock m).logZ *ᵥ
+    Pauli.toMatrix (colGrownBlock m).logZ *ᵥ
         (AncillaMeas.synProj (fun j => Pauli.ofX (grownXChecks m j)) sX *ᵥ
-          (AncillaMeas.synProj (fun k => Pauli.ofZ (grownZChecks m k)) sZ *ᵥ zeroExt m ψ)) =
+          (AncillaMeas.synProj (fun k => Pauli.ofZ (grownZChecks m k)) sZ *ᵥ zeroPad m ψ)) =
       AncillaMeas.synProj (fun j => Pauli.ofX (grownXChecks m j)) sX *ᵥ
-        (AncillaMeas.synProj (fun k => Pauli.ofZ (grownZChecks m k)) sZ *ᵥ zeroExt m ψ) :=
+        (AncillaMeas.synProj (fun k => Pauli.ofZ (grownZChecks m k)) sZ *ᵥ zeroPad m ψ) :=
   synProj_fixed (commute_newCol_grownXChecks m) sX
-    (synProj_fixed (fun _ => commute_ofZ_ofZ _ _) sZ (newCol_mulVec_zeroExt m ψ))
+    (synProj_fixed (fun _ => commute_toMatrix_ofZ_ofZ _ _) sZ (newCol_mulVec_zeroPad m ψ))
 
 /-- The extension of a configuration of the small patch by `0` on the new qubits. -/
 def pushZero (v : SurfaceQubit m → F2) : GrownQubit m → F2 :=
@@ -537,13 +538,13 @@ theorem pushZero_comp_emb (v : SurfaceQubit m → F2) : pushZero m v ∘ emb m =
   funext q
   rcases q with ⟨r, c⟩ | ⟨i, j⟩ <;> simp [pushZero, emb, Fin.castSucc_ne_last]
 
-theorem zeroExt_ne_zero {ψ : (SurfaceQubit m → F2) → ℂ} (hψ : ψ ≠ 0) : zeroExt m ψ ≠ 0 := by
+theorem zeroPad_ne_zero {ψ : (SurfaceQubit m → F2) → ℂ} (hψ : ψ ≠ 0) : zeroPad m ψ ≠ 0 := by
   obtain ⟨v, hv⟩ := Function.ne_iff.1 hψ
   refine Function.ne_iff.2 ⟨pushZero m v, ?_⟩
   have hz : (∀ r, pushZero m v (.inl (r, Fin.last (m + 1))) = 0) ∧
       ∀ i, pushZero m v (.inr (i, Fin.last m)) = 0 :=
     ⟨fun r => by simp [pushZero], fun i => by simp [pushZero]⟩
-  simp only [zeroExt, Pi.zero_apply, hz, implies_true, and_self, ↓reduceIte, pushZero_comp_emb]
+  simp only [zeroPad, Pi.zero_apply, hz, implies_true, and_self, ↓reduceIte, pushZero_comp_emb]
   exact hv
 
 /-- **The printed growth is false** (Horsman et al., arXiv:1111.4022, §4.2, Fig. 7(d)–(e): "the
@@ -555,17 +556,17 @@ theorem growZero_ketPlus_not_frame (B : LogicalBlock (SurfaceQubit m)) :
     ∃ sX sZ,
       AncillaMeas.synProj (fun j => Pauli.ofX (grownXChecks m j)) sX *ᵥ
           (AncillaMeas.synProj (fun k => Pauli.ofZ (grownZChecks m k)) sZ *ᵥ
-            zeroExt m B.ketPlus) ≠ 0 ∧
+            zeroPad m B.ketPlus) ≠ 0 ∧
         ∀ (P : Pauli (GrownQubit m)) (c : ℂ),
           AncillaMeas.synProj (fun j => Pauli.ofX (grownXChecks m j)) sX *ᵥ
               (AncillaMeas.synProj (fun k => Pauli.ofZ (grownZChecks m k)) sZ *ᵥ
-                zeroExt m B.ketPlus) ≠
-            c • (Pauli.toMatrix P *ᵥ (grownBlock m).ketPlus) := by
+                zeroPad m B.ketPlus) ≠
+            c • (Pauli.toMatrix P *ᵥ (colGrownBlock m).ketPlus) := by
   have hne : B.ketPlus ≠ 0 := fun h0 => by
     have := B.star_ketX_dotProduct 0 0
     simp [LogicalBlock.ketPlus] at h0
     simp [h0] at this
-  obtain ⟨sX, sZ, hs⟩ := exists_branch_ne_zero _ _ (zeroExt_ne_zero m hne)
+  obtain ⟨sX, sZ, hs⟩ := exists_twoRound_branch_ne_zero _ _ (zeroPad_ne_zero m hne)
   refine ⟨sX, sZ, hs, fun P c heq => hs ?_⟩
   have hc := coeff_eq_zero_of_logZ_fixed _ (growZero_logZ_fixed m B.ketPlus sX sZ) P c heq
   rw [heq, hc, zero_smul]
@@ -574,7 +575,7 @@ theorem growZero_ketPlus_not_frame (B : LogicalBlock (SurfaceQubit m)) :
 
 /-- The input of the corrected growth, unnormalized: the state `ψ` of the small patch and `|+⟩`
 on every new qubit. -/
-def plusExt (ψ : (SurfaceQubit m → F2) → ℂ) : (GrownQubit m → F2) → ℂ := fun y =>
+def plusPad (ψ : (SurfaceQubit m → F2) → ℂ) : (GrownQubit m → F2) → ℂ := fun y =>
   ψ (y ∘ emb m)
 
 /-- The configurations of the grown patch whose restriction to the small patch is in `C_X`. -/
@@ -630,13 +631,13 @@ theorem gCol_zero_dotProduct_eq_zero (w : GrownQubit m → F2) (hw : w ∈ extW 
   rw [gCol_dotProduct, ← h]
   simp [dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type, surfaceZLogLeft, emb]
 
-theorem plusExt_ket (a : F2) :
-    plusExt m ((rowBlock m 0).ket a) =
+theorem plusPad_ket (a : F2) :
+    plusPad m ((rowBlock m 0).ket a) =
       ((Real.sqrt (Nat.card (surfaceCode m).C_X) : ℝ) : ℂ)⁻¹ •
         cosetW (extW m) (if a = 0 then 0 else gRow m 0) := by
   funext y
   rcases F2.eq_zero_or_eq_one a with rfl | rfl
-  · simp only [plusExt, rowBlock, LogicalBlock.ket_zero, Pi.smul_apply, cosetW, ↓reduceIte]
+  · simp only [plusPad, rowBlock, LogicalBlock.ket_zero, Pi.smul_apply, cosetW, ↓reduceIte]
     change ((Real.sqrt _ : ℝ) : ℂ)⁻¹ • (surfaceCode m).cosetState 0 (y ∘ emb m) = _
     have h1 : y ∘ emb m - 0 ∈ (surfaceCode m).C_X ↔ y + 0 ∈ extW m := by
       rw [sub_zero, add_zero]; rfl
@@ -647,7 +648,7 @@ theorem plusExt_ket (a : F2) :
     · exact absurd (h1.2 hb) ha
     · rfl
   · rw [rowBlock, LogicalBlock.ofCSS_ket_one]
-    simp only [plusExt, Pi.smul_apply, cosetW, CSSCode.cosetState,
+    simp only [plusPad, Pi.smul_apply, cosetW, CSSCode.cosetState,
       show (1 : F2) ≠ 0 by decide, ↓reduceIte]
     have e : y ∘ emb m - xRow m 0 = (y + gRow m 0) ∘ emb m := by
       rw [Function.comp_def, Function.comp_def, ← gRow_comp_emb]
@@ -665,25 +666,25 @@ theorem surfaceGrow_frame (α β : ℂ) (sX : Fin (Fintype.card (Fin m × Fin (m
     ∃ (w : GrownQubit m → F2) (c : ℂ),
       AncillaMeas.synProj (fun j => Pauli.ofX (grownXChecks m j)) sX *ᵥ
           (AncillaMeas.synProj (fun k => Pauli.ofZ (grownZChecks m k)) sZ *ᵥ
-            plusExt m (α • (rowBlock m 0).ket 0 + β • (rowBlock m 0).ket 1)) =
+            plusPad m (α • (rowBlock m 0).ket 0 + β • (rowBlock m 0).ket 1)) =
         c • (Pauli.toMatrix (Pauli.ofX w) *ᵥ
-          (α • (grownBlock m).ket 0 + β • (grownBlock m).ket 1)) := by
-  have hin : plusExt m (α • (rowBlock m 0).ket 0 + β • (rowBlock m 0).ket 1) =
+          (α • (colGrownBlock m).ket 0 + β • (colGrownBlock m).ket 1)) := by
+  have hin : plusPad m (α • (rowBlock m 0).ket 0 + β • (rowBlock m 0).ket 1) =
       ((Real.sqrt (Nat.card (surfaceCode m).C_X) : ℝ) : ℂ)⁻¹ •
         (α • cosetW (extW m) 0 + β • cosetW (extW m) (gRow m 0)) := by
-    have e0 := plusExt_ket m 0
-    have e1 := plusExt_ket m 1
+    have e0 := plusPad_ket m 0
+    have e1 := plusPad_ket m 1
     simp only [show (1 : F2) ≠ 0 by decide, ↓reduceIte] at e0 e1
     funext y
     have h0 := congrFun e0 y
     have h1 := congrFun e1 y
-    simp only [plusExt, Pi.smul_apply, Pi.add_apply, smul_eq_mul] at h0 h1 ⊢
+    simp only [plusPad, Pi.smul_apply, Pi.add_apply, smul_eq_mul] at h0 h1 ⊢
     rw [h0, h1]
     ring
   obtain ⟨w, c, hwc⟩ := deform_frame (grownXChecks m) (grownZChecks m) (grown_C_X_eq m)
     (grown_C_Z_eq m) (extW m) (grownXChecks_mem_extW m) (gRow m 0) (gCol m 0)
     (gRow_mem_dual_C_Z m 0) (gCol_mem_dual_C_X m 0) (gRow_dotProduct_gCol m 0 0)
-    (gCol_zero_dotProduct_eq_zero m) (numLogical_grownCode m) α β sX sZ
+    (gCol_zero_dotProduct_eq_zero m) (numLogical_colGrownCode m) α β sX sZ
   refine ⟨w, ((Real.sqrt (Nat.card (surfaceCode m).C_X) : ℝ) : ℂ)⁻¹ * c, ?_⟩
   rw [hin, Matrix.mulVec_smul, Matrix.mulVec_smul, hwc, smul_smul]
   rfl
