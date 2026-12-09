@@ -81,6 +81,6 @@ theorem xDistance_alternating [Nonempty D] (hc : M.Connected) (hg : M.genus = 0)
     obtain ⟨C, s₁, h1, s₂, h2, hne, -⟩ := x
     rw [mem_singleton] at h1 h2
     exact hne (h1.trans h2.symm)
-  rw [iInf_of_empty, min_eq_left le_top]
+  exact min_eq_left (le_iInf fun C => (IsEmpty.false C).elim)
 
 end BoundedSurface
