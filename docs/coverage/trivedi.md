@@ -30,7 +30,7 @@ is **done** with the correction named, when the paper-gap note listed in
 library convention is not a restriction.
 
 Status count (recounted by script on 2026-12-09): 257 rows of the tables under
-"Section-by-section status", one status per row; **done** 236, **restricted** 3, **open** 1,
+"Section-by-section status", one status per row; **done** 237, **restricted** 3, **open** 0,
 **excluded** 17.
 
 ## Section-by-section status
@@ -239,7 +239,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | §5.1 Example 2 (L939), smooth and rough boundaries: one logical qubit | **done** | `planarCode`, `card_qubits_planarCode`, `numLogical_planarCode` |
 | §5.2 (L963), logical strings and distance `L` | **done** | `xDistance_planarCode`, `zDistance_planarCode`, `distance_planarCode`, `planarCode_square` |
 | §5.3 (L1015), one hole adds one logical qubit | **done** | `numLogical_planarHoleCode`, `PlanarHole.RectHole.numLogical_planarRectHoleCode` |
-| §5.3, `m` holes give `k = m + 1` | **open** | Only one hole is formalized; several holes need a model of disjoint holes and their check counts, beyond the budget of this pass |
+| §5.3 (L1018–L1061), `m` holes give `k = m + 1` | **done** | `PlanarHole.RectHoles.numLogical_planarRectHolesCode` (holes of any sizes), `PlanarHole.RectHoles.counts_planarRectHolesCode` (the printed `n`, `m_x`, `m_z` and `k = m + 1` for `a_x × a_y` holes); no face in two holes, the reading of Fig. 5 recorded in `docs/paper-gaps/trivedi_separated_holes.tex` |
 | §5.4 (L1063), distance of a code with a hole | **done** | `PlanarHole.distance_planarHoleCode_singleton`, `PlanarHole.RectHole.distance_planarRectHoleCode`, `PlanarHole.RectHole.logical_pair` |
 | §5.5 (L1118–1195), topological rules (i)–(iv) | **excluded** | Stated informally, without a class of lattices to which they apply |
 | §5.5 Examples (L1196), counts of logical qubits for lattices with holes and mixed boundaries | **restricted** | One rectangular hole (`PlanarHole.RectHole.numLogical_planarRectHoleCode`) and the two planar examples; the other pictured lattices are not formalized |
@@ -390,6 +390,5 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Row | State |
 |---|---|
 | Part 2 §4.2 | the minimum-weight matching formulation of the decoder |
-| Part 2 §5.3, `m` holes | open: a model of several disjoint holes |
 | Part 2 §5.5 Examples | only one hole and the two planar examples |
 | Part 3 §1.3, threshold for every circuit | `t = 1`, Steane gadgets |

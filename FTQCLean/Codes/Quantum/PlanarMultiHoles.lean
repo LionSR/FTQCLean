@@ -24,9 +24,10 @@ We work in the planar code `planarCode m n` of Example 2 (vertices `Fin (m + 1) 
 notes' `L_x × L_y` lattice of §5.3, whose `(L_x + 1) L_y` edges include the dangling ones, is the
 case `L_x = n`, `L_y = m + 1`. A hole is a `PlanarHole.RectHole m n`: a block of
 `(a_x + 1) × (a_y + 1)` faces, together with the `a_x a_y` vertices and the
-`(a_x + 1) a_y + a_x (a_y + 1)` edges inside it. A family of holes `H : ι → RectHole m n` gives
-the code `PlanarHole.Holes.planarRectHolesCode H`, with all these vertices, edges and faces
-removed. The holes may have different sizes; the notes' statement is the case of equal sizes.
+`(a_x + 1) a_y + a_x (a_y + 1)` edges inside it. A family of holes `H : RectHoles m n ι` (the
+holes `H.hole i`, no face belonging to two of them) gives the code
+`PlanarHole.RectHoles.planarRectHolesCode H`, with all these vertices, edges and faces removed.
+The holes may have different sizes; the notes' statement is the case of equal sizes.
 
 The proof is a rank count. The face checks of the planar code are independent and the kept
 faces vanish on the removed edges, so the kept face checks stay independent. For the vertex
@@ -40,25 +41,27 @@ planar code without holes encodes one qubit.
 
 **Local fix (hole placement):** the notes do not say how the `m` holes are placed; Fig. 5 draws
 them apart, and the count `m (a_x + 1)(a_y + 1)` of removed faces presupposes that no face
-belongs to two holes. This is the one hypothesis on the family (`∀ i j f, (H i).IsFace f →
-(H j).IsFace f → i = j`); without it the counts fail. The holes may touch each other along an
-edge or touch the rough boundaries, and `a_x`, `a_y` may be `0`. The printed counts are
-symmetric in `a_x` and `a_y`, so it does not matter which direction of the lattice is called `x`.
+belongs to two holes. This reading is built into `RectHoles` (the field `unique_face`); two
+overlapping blocks of faces are not two holes, and for them the printed counts fail. The holes may
+touch each other along an edge or touch the rough boundaries, and `a_x`, `a_y` may be `0`. The
+printed counts are symmetric in `a_x` and `a_y`, so it does not matter which direction of the
+lattice is called `x`. Documented in `docs/paper-gaps/trivedi_separated_holes.tex`.
 
 ## Main definitions
 
-* `PlanarHole.Holes.IsHoleFace`, `PlanarHole.Holes.IsHoleVertex`,
-  `PlanarHole.Holes.IsHoleQubit`: the faces, vertices and edges removed by some hole.
-* `PlanarHole.Holes.planarRectHolesCode`: the planar code of Example 2 with the holes `H`.
+* `PlanarHole.RectHoles`: a family of rectangular holes, no face belonging to two of them.
+* `PlanarHole.RectHoles.IsHoleFace`, `PlanarHole.RectHoles.IsHoleVertex`,
+  `PlanarHole.RectHoles.IsHoleQubit`: the faces, vertices and edges removed by some hole.
+* `PlanarHole.RectHoles.planarRectHolesCode`: the planar code of Example 2 with the holes `H`.
 
 ## Main statements
 
-* `PlanarHole.Holes.rank_xChecks`, `PlanarHole.Holes.rank_zChecks`: the kept vertex and face
-  checks are independent.
-* `PlanarHole.Holes.card_isHoleQubit`, `PlanarHole.Holes.card_isHoleVertex`,
-  `PlanarHole.Holes.card_isHoleFace`: the numbers of removed edges, vertices and faces.
-* `PlanarHole.Holes.numLogical_planarRectHolesCode`: **`m` holes give `k = m + 1`**.
-* `PlanarHole.Holes.counts_planarRectHolesCode`: the notes' counts of `n`, `m_x`, `m_z` and
+* `PlanarHole.RectHoles.rank_xChecks`, `PlanarHole.RectHoles.rank_zChecks`: the kept vertex
+  and face checks are independent.
+* `PlanarHole.RectHoles.card_isHoleQubit`, `PlanarHole.RectHoles.card_isHoleVertex`,
+  `PlanarHole.RectHoles.card_isHoleFace`: the numbers of removed edges, vertices and faces.
+* `PlanarHole.RectHoles.numLogical_planarRectHolesCode`: **`m` holes give `k = m + 1`**.
+* `PlanarHole.RectHoles.counts_planarRectHolesCode`: the notes' counts of `n`, `m_x`, `m_z` and
   `k = m + 1` for `m` holes of `a_x × a_y` vertices each.
 -/
 
@@ -113,54 +116,63 @@ theorem exists_isFace_of_isVertex (H H' : RectHole m n) {v : Fin (m + 1) × Fin 
 
 end RectHole
 
-namespace Holes
+/-- **A family of separated rectangular holes** in the planar code of Example 2 (Trivedi,
+NAT3045 (2026), Part 2, §5.3, Fig. 5): the holes `hole i`, indexed by `ι`, no face belonging to
+two of them (see the **Local fix (hole placement)** of the module docstring). -/
+structure RectHoles (m n : ℕ) (ι : Type*) where
+  /-- The holes. -/
+  hole : ι → RectHole m n
+  /-- No face belongs to two holes. -/
+  unique_face : ∀ i j f, (hole i).IsFace f → (hole j).IsFace f → i = j
+
+namespace RectHoles
 
 variable {ι : Type*} [Fintype ι]
 
 /-- The faces removed by some hole of the family `H` (Trivedi, NAT3045 (2026), Part 2, §5.3). -/
-def IsHoleFace (H : ι → RectHole m n) (f : Fin m × Fin (n + 1)) : Prop :=
-  ∃ i, (H i).IsFace f
+def IsHoleFace (H : RectHoles m n ι) (f : Fin m × Fin (n + 1)) : Prop :=
+  ∃ i, (H.hole i).IsFace f
 
 /-- The vertices removed by some hole of the family `H` (Trivedi, NAT3045 (2026), Part 2,
 §5.3). -/
-def IsHoleVertex (H : ι → RectHole m n) (v : Fin (m + 1) × Fin n) : Prop :=
-  ∃ i, (H i).IsVertex v
+def IsHoleVertex (H : RectHoles m n ι) (v : Fin (m + 1) × Fin n) : Prop :=
+  ∃ i, (H.hole i).IsVertex v
 
 /-- The edges (qubits) removed by some hole of the family `H` (Trivedi, NAT3045 (2026), Part 2,
 §5.3). -/
-def IsHoleQubit (H : ι → RectHole m n) (q : (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1))) :
+def IsHoleQubit (H : RectHoles m n ι) (q : (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1))) :
     Prop :=
-  ∃ i, (H i).IsQubit q
+  ∃ i, (H.hole i).IsQubit q
 
 /-- Decidability of the removed faces. Used for Trivedi, NAT3045 (2026), Part 2, §5.3. -/
-instance instDecidablePredIsHoleFace (H : ι → RectHole m n) : DecidablePred (IsHoleFace H) :=
+instance instDecidablePredIsHoleFace (H : RectHoles m n ι) : DecidablePred (IsHoleFace H) :=
   fun _ ↦ by unfold IsHoleFace; infer_instance
 
 /-- Decidability of the removed vertices. Used for Trivedi, NAT3045 (2026), Part 2, §5.3. -/
-instance instDecidablePredIsHoleVertex (H : ι → RectHole m n) :
+instance instDecidablePredIsHoleVertex (H : RectHoles m n ι) :
     DecidablePred (IsHoleVertex H) :=
   fun _ ↦ by unfold IsHoleVertex; infer_instance
 
 /-- Decidability of the removed edges. Used for Trivedi, NAT3045 (2026), Part 2, §5.3. -/
-instance instDecidablePredIsHoleQubit (H : ι → RectHole m n) :
+instance instDecidablePredIsHoleQubit (H : RectHoles m n ι) :
     DecidablePred (IsHoleQubit H) :=
   fun _ ↦ by unfold IsHoleQubit; infer_instance
 
 omit [Fintype ι] in
 /-- A face outside every hole meets no removed edge. Used for Trivedi, NAT3045 (2026), Part 2,
 §5.3. -/
-theorem faceCheck_eq_zero (H : ι → RectHole m n) {f : Fin m × Fin (n + 1)}
+theorem faceCheck_eq_zero (H : RectHoles m n ι) {f : Fin m × Fin (n + 1)}
     (hf : ¬ IsHoleFace H f) {q : (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1))}
     (hq : IsHoleQubit H q) : faceCheck m n f q = 0 := by
   obtain ⟨i, hi⟩ := hq
-  exact (H i).faceCheck_eq_zero (fun h ↦ hf ⟨i, h⟩) hi
+  exact (H.hole i).faceCheck_eq_zero (fun h ↦ hf ⟨i, h⟩) hi
 
 /-- **The planar code with several smooth holes.** The planar code of Example 2 with the
 vertices, edges and faces of every hole of the family `H` removed (Trivedi, NAT3045 (2026),
 Part 2, §5.3, Fig. 5). For a single hole this is `planarRectHoleCode`.
 
 Error Correction Zoo: <https://errorcorrectionzoo.org/c/surface> -/
-def planarRectHolesCode (H : ι → RectHole m n) : CSSCode {q // ¬ IsHoleQubit H q} :=
+def planarRectHolesCode (H : RectHoles m n ι) : CSSCode {q // ¬ IsHoleQubit H q} :=
   CSSCode.ofCheck
     ((hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ).submatrix
       (Subtype.val : {v // ¬ IsHoleVertex H v} → _) Subtype.val)
@@ -188,8 +200,7 @@ theorem vecMul_hgpHX_inl (g : Fin (m + 1) × Fin n → F2) (a : Fin m) (j : Fin 
 
 /-- **The kept vertex checks are independent** (Trivedi, NAT3045 (2026), Part 2, §5.3:
 `m_x = L_x L_y - m a_x a_y`), when no face belongs to two holes. -/
-theorem rank_xChecks (H : ι → RectHole m n)
-    (hH : ∀ i j f, (H i).IsFace f → (H j).IsFace f → i = j) :
+theorem rank_xChecks (H : RectHoles m n ι) :
     ((hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ).submatrix
       (Subtype.val : {v // ¬ IsHoleVertex H v} → _)
       (Subtype.val : {q // ¬ IsHoleQubit H q} → _)).rank =
@@ -228,17 +239,17 @@ theorem rank_xChecks (H : ι → RectHole m n)
     · -- the edge below `(i, j')` is removed: `(i, j')` is on the top side of a hole
       obtain ⟨h, hh⟩ := hq₁
       simp only [RectHole.IsQubit, Fin.val_castSucc] at hh
-      have hnv : ¬ (H h).IsVertex (i, j') := fun hv ↦ hkept ⟨h, hv⟩
+      have hnv : ¬ (H.hole h).IsVertex (i, j') := fun hv ↦ hkept ⟨h, hv⟩
       simp only [RectHole.IsVertex, not_and, not_le] at hnv
-      have htop : j'.val = (H h).b₀ + (H h).ay := by
+      have htop : j'.val = (H.hole h).b₀ + (H.hole h).ay := by
         by_contra hne'
         exact absurd (hnv hh.1 hh.2.1 hh.2.2.1) (by omega)
-      have := (H h).ha
+      have := (H.hole h).ha
       let a : Fin m := ⟨i.val - 1, by omega⟩
       have hq₂ : ¬ IsHoleQubit H (Sum.inl (a, j')) := by
         rintro ⟨h', hh'⟩
         simp only [RectHole.IsQubit, a] at hh'
-        have hface : h = h' := hH h h' (⟨i.val - 1, by omega⟩, j'.castSucc)
+        have hface : h = h' := H.unique_face h h' (⟨i.val - 1, by omega⟩, j'.castSucc)
           (by simp only [RectHole.IsFace, Fin.val_castSucc]; omega)
           (by simp only [RectHole.IsFace, Fin.val_castSucc]; omega)
         subst hface
@@ -267,7 +278,7 @@ theorem rank_xChecks (H : ι → RectHole m n)
 
 /-- **The kept face checks are independent** (Trivedi, NAT3045 (2026), Part 2, §5.3:
 `m_z = (L_y - 1)(L_x + 1) - m (a_x + 1)(a_y + 1)`). -/
-theorem rank_zChecks (H : ι → RectHole m n) :
+theorem rank_zChecks (H : RectHoles m n ι) :
     ((faceCheck m n).submatrix (Subtype.val : {f // ¬ IsHoleFace H f} → _)
       (Subtype.val : {q // ¬ IsHoleQubit H q} → _)).rank =
         Fintype.card {f // ¬ IsHoleFace H f} := by
@@ -302,46 +313,42 @@ theorem rank_zChecks (H : ι → RectHole m n) :
   simpa [g', f.2] using this
 
 /-- The holes remove `∑ (a_x + 1)(a_y + 1)` faces (Trivedi, NAT3045 (2026), Part 2, §5.3). -/
-theorem card_isHoleFace (H : ι → RectHole m n)
-    (hH : ∀ i j f, (H i).IsFace f → (H j).IsFace f → i = j) :
-    Fintype.card {f // IsHoleFace H f} = ∑ i, ((H i).ax + 1) * ((H i).ay + 1) := by
-  rw [card_subtype_of_iff_exists_unique (fun i ↦ (H i).IsFace) (IsHoleFace H) (fun _ ↦ Iff.rfl)
-    (fun f i j hi hj ↦ hH i j f hi hj)]
-  exact Finset.sum_congr rfl fun i _ ↦ (H i).card_isFace
+theorem card_isHoleFace (H : RectHoles m n ι) :
+    Fintype.card {f // IsHoleFace H f} = ∑ i, ((H.hole i).ax + 1) * ((H.hole i).ay + 1) := by
+  rw [card_subtype_of_iff_exists_unique (fun i ↦ (H.hole i).IsFace) (IsHoleFace H) (fun _ ↦ Iff.rfl)
+    (fun f i j hi hj ↦ H.unique_face i j f hi hj)]
+  exact Finset.sum_congr rfl fun i _ ↦ (H.hole i).card_isFace
 
 /-- The holes remove `∑ a_x a_y` vertices (Trivedi, NAT3045 (2026), Part 2, §5.3). -/
-theorem card_isHoleVertex (H : ι → RectHole m n)
-    (hH : ∀ i j f, (H i).IsFace f → (H j).IsFace f → i = j) :
-    Fintype.card {v // IsHoleVertex H v} = ∑ i, (H i).ax * (H i).ay := by
-  rw [card_subtype_of_iff_exists_unique (fun i ↦ (H i).IsVertex) (IsHoleVertex H) (fun _ ↦ Iff.rfl)
-    (fun v i j hi hj ↦ ?_)]
-  · exact Finset.sum_congr rfl fun i _ ↦ (H i).card_isVertex
-  · obtain ⟨f, hf, hf'⟩ := (H i).exists_isFace_of_isVertex (H j) hi hj
-    exact hH i j f hf hf'
+theorem card_isHoleVertex (H : RectHoles m n ι) :
+    Fintype.card {v // IsHoleVertex H v} = ∑ i, (H.hole i).ax * (H.hole i).ay := by
+  rw [card_subtype_of_iff_exists_unique (fun i ↦ (H.hole i).IsVertex) (IsHoleVertex H)
+    (fun _ ↦ Iff.rfl) (fun v i j hi hj ↦ ?_)]
+  · exact Finset.sum_congr rfl fun i _ ↦ (H.hole i).card_isVertex
+  · obtain ⟨f, hf, hf'⟩ := (H.hole i).exists_isFace_of_isVertex (H.hole j) hi hj
+    exact H.unique_face i j f hf hf'
 
 /-- The holes remove `∑ ((a_x + 1) a_y + a_x (a_y + 1))` edges (Trivedi, NAT3045 (2026),
 Part 2, §5.3). -/
-theorem card_isHoleQubit (H : ι → RectHole m n)
-    (hH : ∀ i j f, (H i).IsFace f → (H j).IsFace f → i = j) :
+theorem card_isHoleQubit (H : RectHoles m n ι) :
     Fintype.card {q // IsHoleQubit H q} =
-      ∑ i, (((H i).ax + 1) * (H i).ay + (H i).ax * ((H i).ay + 1)) := by
-  rw [card_subtype_of_iff_exists_unique (fun i ↦ (H i).IsQubit) (IsHoleQubit H) (fun _ ↦ Iff.rfl)
-    (fun q i j hi hj ↦ ?_)]
-  · exact Finset.sum_congr rfl fun i _ ↦ (H i).card_isQubit
-  · obtain ⟨f, hf, hf'⟩ := (H i).exists_isFace_of_isQubit (H j) hi hj
-    exact hH i j f hf hf'
+      ∑ i, (((H.hole i).ax + 1) * (H.hole i).ay + (H.hole i).ax * ((H.hole i).ay + 1)) := by
+  rw [card_subtype_of_iff_exists_unique (fun i ↦ (H.hole i).IsQubit) (IsHoleQubit H)
+    (fun _ ↦ Iff.rfl) (fun q i j hi hj ↦ ?_)]
+  · exact Finset.sum_congr rfl fun i _ ↦ (H.hole i).card_isQubit
+  · obtain ⟨f, hf, hf'⟩ := (H.hole i).exists_isFace_of_isQubit (H.hole j) hi hj
+    exact H.unique_face i j f hf hf'
 
 /-- The number of kept edges, kept vertices and kept faces, with the removed ones added back
 (Trivedi, NAT3045 (2026), Part 2, §5.3): `n + ∑ ((a_x + 1) a_y + a_x (a_y + 1)) =
 (L_x + 1) L_y + (L_y - 1) L_x`, `m_x + ∑ a_x a_y = L_x L_y` and
 `m_z + ∑ (a_x + 1)(a_y + 1) = (L_y - 1)(L_x + 1)`, with `L_x = n`, `L_y = m + 1`. -/
-theorem card_kept (H : ι → RectHole m n)
-    (hH : ∀ i j f, (H i).IsFace f → (H j).IsFace f → i = j) :
+theorem card_kept (H : RectHoles m n ι) :
     Fintype.card {q // ¬ IsHoleQubit H q} +
-        ∑ i, (((H i).ax + 1) * (H i).ay + (H i).ax * ((H i).ay + 1)) =
+        ∑ i, (((H.hole i).ax + 1) * (H.hole i).ay + (H.hole i).ax * ((H.hole i).ay + 1)) =
       (n + 1) * (m + 1) + m * n ∧
-    Fintype.card {v // ¬ IsHoleVertex H v} + ∑ i, (H i).ax * (H i).ay = n * (m + 1) ∧
-    Fintype.card {f // ¬ IsHoleFace H f} + ∑ i, ((H i).ax + 1) * ((H i).ay + 1) =
+    Fintype.card {v // ¬ IsHoleVertex H v} + ∑ i, (H.hole i).ax * (H.hole i).ay = n * (m + 1) ∧
+    Fintype.card {f // ¬ IsHoleFace H f} + ∑ i, ((H.hole i).ax + 1) * ((H.hole i).ay + 1) =
       m * (n + 1) := by
   have hQ := Fintype.card_subtype_compl (IsHoleQubit H)
   have hV := Fintype.card_subtype_compl (IsHoleVertex H)
@@ -349,9 +356,9 @@ theorem card_kept (H : ι → RectHole m n)
   have hQ' := Fintype.card_subtype_le (IsHoleQubit H)
   have hV' := Fintype.card_subtype_le (IsHoleVertex H)
   have hF' := Fintype.card_subtype_le (IsHoleFace H)
-  rw [card_isHoleQubit H hH] at hQ hQ'
-  rw [card_isHoleVertex H hH] at hV hV'
-  rw [card_isHoleFace H hH] at hF hF'
+  rw [card_isHoleQubit H] at hQ hQ'
+  rw [card_isHoleVertex H] at hV hV'
+  rw [card_isHoleFace H] at hF hF'
   simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin] at hQ hV hF hQ' hV' hF'
   refine ⟨?_, ?_, ?_⟩
   · rw [hQ, Nat.sub_add_cancel hQ']
@@ -364,8 +371,7 @@ theorem card_kept (H : ι → RectHole m n)
 "# of encoded qubits = `n - m_x - m_z = m + 1`"). The planar code of Example 2 with a family of
 `|ι|` smooth rectangular holes, no face belonging to two holes, encodes `|ι| + 1` logical
 qubits; the holes may have different sizes. -/
-theorem numLogical_planarRectHolesCode (H : ι → RectHole m n)
-    (hH : ∀ i j f, (H i).IsFace f → (H j).IsFace f → i = j) :
+theorem numLogical_planarRectHolesCode (H : RectHoles m n ι) :
     (planarRectHolesCode H).toStabCode.numLogical = Fintype.card ι + 1 := by
   have h : (planarRectHolesCode H).toStabCode.numLogical +
       ((hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ).submatrix
@@ -375,10 +381,11 @@ theorem numLogical_planarRectHolesCode (H : ι → RectHole m n)
         (Subtype.val : {q // ¬ IsHoleQubit H q} → _)).rank =
         Fintype.card {q // ¬ IsHoleQubit H q} :=
     CSSCode.numLogical_ofCheck_add _ _ _
-  rw [rank_xChecks H hH, rank_zChecks H] at h
-  obtain ⟨hQ, hV, hF⟩ := card_kept H hH
-  have hsum : ∑ i, (((H i).ax + 1) * (H i).ay + (H i).ax * ((H i).ay + 1)) + Fintype.card ι =
-      ∑ i, (H i).ax * (H i).ay + ∑ i, ((H i).ax + 1) * ((H i).ay + 1) := by
+  rw [rank_xChecks H, rank_zChecks H] at h
+  obtain ⟨hQ, hV, hF⟩ := card_kept H
+  have hsum : ∑ i, (((H.hole i).ax + 1) * (H.hole i).ay + (H.hole i).ax * ((H.hole i).ay + 1)) +
+      Fintype.card ι =
+      ∑ i, (H.hole i).ax * (H.hole i).ay + ∑ i, ((H.hole i).ax + 1) * ((H.hole i).ay + 1) := by
     rw [← Finset.card_univ, Finset.card_eq_sum_ones, ← Finset.sum_add_distrib,
       ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
@@ -392,9 +399,8 @@ each, no face belonging to two holes,
 `n = (L_x + 1) L_y + (L_y - 1) L_x - M ((a_x + 1) a_y + (a_y + 1) a_x)`,
 `m_x = L_x L_y - M a_x a_y` and `m_z = (L_y - 1)(L_x + 1) - M (a_x + 1)(a_y + 1)` (stated with
 the subtracted terms moved to the left), and the code encodes `M + 1` qubits. -/
-theorem counts_planarRectHolesCode {M : ℕ} (H : Fin M → RectHole m n)
-    (hH : ∀ i j f, (H i).IsFace f → (H j).IsFace f → i = j) {ax ay : ℕ}
-    (hax : ∀ i, (H i).ax = ax) (hay : ∀ i, (H i).ay = ay) :
+theorem counts_planarRectHolesCode {M : ℕ} (H : RectHoles m n (Fin M)) {ax ay : ℕ}
+    (hax : ∀ i, (H.hole i).ax = ax) (hay : ∀ i, (H.hole i).ay = ay) :
     Fintype.card {q // ¬ IsHoleQubit H q} + M * ((ax + 1) * ay + (ay + 1) * ax) =
         (n + 1) * (m + 1) + m * n ∧
       ((hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ).submatrix
@@ -404,16 +410,16 @@ theorem counts_planarRectHolesCode {M : ℕ} (H : Fin M → RectHole m n)
         (Subtype.val : {q // ¬ IsHoleQubit H q} → _)).rank + M * ((ax + 1) * (ay + 1)) =
         m * (n + 1) ∧
       (planarRectHolesCode H).toStabCode.numLogical = M + 1 := by
-  obtain ⟨hQ, hV, hF⟩ := card_kept H hH
+  obtain ⟨hQ, hV, hF⟩ := card_kept H
   simp only [hax, hay, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
     at hQ hV hF
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [← hQ]
     ring
-  · rw [rank_xChecks H hH, hV]
+  · rw [rank_xChecks H, hV]
   · rw [rank_zChecks H, hF]
-  · rw [numLogical_planarRectHolesCode H hH, Fintype.card_fin]
+  · rw [numLogical_planarRectHolesCode H, Fintype.card_fin]
 
-end Holes
+end RectHoles
 
 end PlanarHole
