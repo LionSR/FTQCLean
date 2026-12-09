@@ -118,19 +118,42 @@ data Weyl span on $D_X\cup F_X\cup D_Z\cup F_Z$. The support statement
 allows coherent errors and keeps the complete reference and both banks.
 It supplies a correctable residual when the union contains one site.
 
-An arbitrary target-bank entry is a fault on an already prepared site's
-boundary. A faulty native seed initializer is also covered. The seed
-Fourier column is nonzero everywhere, and the systematic fill keeps the
-seed's value. Thus the faulty seed column divided by the clean seed
-column gives a diagonal multiplier on that original seed after the
-onsite rescaling. The wired half-round equality retains that multiplier
-at every fixed report. A fault in a preparation SUM can propagate along
-the remaining targets of a seed. Other initializer cuts inside target
-preparation and arbitrary faults in the native fill still require
-their own transport proofs. Repeating reports does not turn correlated disturbances of
-their target blocks into independent errors. The stated proof uses the
-support of each actual report and applies no out-of-radius decoder
-claim.
+\section{Faults inside one target preparation}
+The compiler uses report $j$ directly to correct or exchange data
+coordinate $j$. With an arbitrary computational word in one faulty
+target, every other output coordinate still has its own clean report.
+This conclusion follows from the actual gate controls, including the
+reserve exchange on rejection. The circuit does not take a majority
+of the reports.
+
+The coherent result is different. Before the feedback, the SUMs
+evaluate the $j$th target amplitude at $r_j-x$ for data $x$ and fixed
+raw report $r_j$. A target phase $\chi(z\cdot t)$ produces
+$\chi(z\cdot r_j)\chi(-z\cdot x)$. The first factor is a live record
+amplitude, while the second is already on the data. All the native
+target preparation replacements have a fixed-basis branch theorem
+through this physical loading and feedback. A nonseed blank
+replacement has an exact one-dit convolution law and an onsite unscale
+replacement factors as an exact one-dit operator after the unscale.
+The existing resource radius theorem therefore applies to these cases
+with the usual stated headroom.
+
+For an interior fill fault, take the penultimate SUM into a nonseed
+$t$ of the complementary target. The last SUM into $t$ has a seed $s$
+as its control. This cut exists in the actual list for every choice of
+information set with at least two seeds. Insert a unit phase on $t$
+after its penultimate SUM. The suffix and unscale give the target
+phase $\chi(\alpha_t x_t-\alpha_s x_s)$. Basis support in the target
+code is unchanged, so clean encoded data gives the ordinary accepting
+reports. The phase pulled back to the data becomes a weight-two shift
+under the inverse Fourier. For encoded zero of degree $d\ge2$, the
+shifted zero word has a nonzero amplitude where every one-site Weyl
+term vanishes, by the existing evaluation-code distance bound. Thus
+a report-count argument alone cannot certify the native one-site
+output budget. A source preparation or verification change would
+also have to control this phase transfer. The theorem uses the
+declared target schedule and supplies no general guarantee for
+out-of-radius reports.
 
 \begin{thebibliography}{1}
 \bibitem{abo}
