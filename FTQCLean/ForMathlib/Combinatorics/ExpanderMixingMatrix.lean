@@ -182,9 +182,8 @@ open Matrix
 
 namespace SimpleGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
+variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
-omit [DecidableEq V] in
 /-- A spectral expander has a spectral bound on its adjacency matrix (Trivedi, NAT7038 Recap,
 Section 2, item (c)). -/
 theorem IsSpectralExpander.isSpectralBound {lam : ℝ} (h : G.IsSpectralExpander lam) :
@@ -198,6 +197,7 @@ theorem IsSpectralExpander.card_adj_within_le_sharp_of_matrix {Δ : ℕ} {lam : 
     (hG : G.IsRegularOfDegree Δ) (h : G.IsSpectralExpander lam) (X : Finset V) :
     (#{p ∈ X ×ˢ X | G.Adj p.1 p.2} : ℝ) ≤
       Δ * (#X : ℝ) ^ 2 / Fintype.card V + lam * (#X - (#X : ℝ) ^ 2 / Fintype.card V) := by
+  classical
   have hrow : G.adjMatrix ℝ *ᵥ (fun _ ↦ (1 : ℝ)) = fun _ ↦ (Δ : ℝ) := by
     funext v
     simp only [mulVec, dotProduct, adjMatrix_apply, mul_one, Finset.sum_boole]

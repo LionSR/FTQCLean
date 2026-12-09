@@ -34,7 +34,8 @@ vertical hooks, DKLP's `2` and `4` choices out of `25`.
   is at most `(1 + κ / (4 θ⁴)) · 12 T L² θ Γ₀ · ρ ^ (L - 1) / (1 - ρ)`.
 * `Toric.Spacetime.prob_logicalFailure_le_dklpPrinted`: **DKLP's printed region.** With DKLP's
   circuit rates, if `3 p_CNOT + 2 p_s < 3.5 × 10⁻⁴` (eq. (gate_accuracy)) and
-  `p_p + p_m ≤ 2 × 10⁻³`, then the failure probability is at most
+  `p_p + p_m ≤ 2 × 10⁻³` (DKLP's proviso, toric.tex line 1398), then the failure probability
+  is at most
   `9 × 10⁴ T L² (199/200) ^ (L - 1)`; `prob_logicalFailure_le_dklpStorage`: storage errors only,
   `p_s < 1.75 × 10⁻⁴` (DKLP: `(p_s)_c > 1.7 × 10⁻⁴`).
 
@@ -158,18 +159,21 @@ theorem dklpEff_inj {μ ν : DKLPHooks L T} (hμ : μ ∈ pairs dklpEff univ)
   rcases μ with s | ⟨t, w⟩ | ⟨t, e⟩ <;> rcases ν with s' | ⟨t', w'⟩ | ⟨t', e'⟩
   all_goals try (simp [mem_pairs_dklp] at hμ hν; done)
   · have h1 := (hmem (.inl (t, .inl w))).mp (by simp [dklpEff])
-    simp [dklpEff] at h1
+    simp only [dklpEff, mem_insert, Sum.inl.injEq, Prod.mk.injEq, mem_singleton, reduceCtorEq,
+      and_false, or_false] at h1
     obtain ⟨rfl, rfl⟩ := h1
     rfl
   · have h1 := (hmem (.inl (t, .inl w))).mp (by simp [dklpEff])
     have h2 := (hmem (.inl (t, .inr w))).mp (by simp [dklpEff])
-    simp [dklpEff] at h1 h2
+    simp only [dklpEff, mem_insert, Sum.inl.injEq, Prod.mk.injEq, mem_singleton, reduceCtorEq,
+      or_false] at h1 h2
     rw [← h1.2] at h2
     simp at h2
   · have h1 := (hmem (.inr (t, edgeSite e))).mp (by simp [dklpEff])
     simp [dklpEff] at h1
   · have h1 := (hmem (.inl (t, e))).mp (by simp [dklpEff])
-    simp [dklpEff] at h1
+    simp only [dklpEff, mem_insert, Sum.inl.injEq, Prod.mk.injEq, mem_singleton, reduceCtorEq,
+      or_false] at h1
     obtain ⟨rfl, rfl⟩ := h1
     rfl
 
@@ -240,8 +244,8 @@ entropy). For two distinct links `a`, `b` at a vertex `x`, the factor of the hoo
 `{a, b}` is at most `1 + slotK (slot a x) (slot b x)`: a hook occurs only at the common first end
 of two links of different types, with weight `p_hook / (4 θ⁴)` (two spatial links) or
 `q_hook / (4 θ⁴)` (a spatial and a readout link). -/
-theorem pairFactor_dklp_le (hL : 2 ≤ L) {ps qs ph qh θ : ℝ} (hps : 0 ≤ ps) (hqs : 0 ≤ qs)
-    (hph : 0 ≤ ph) (hqh : 0 ≤ qh) {x : Fin (T + 1) × Site L} {a b : Location L T} (hab : a ≠ b)
+theorem pairFactor_dklp_le (hL : 2 ≤ L) {ps qs ph qh θ : ℝ} (hph : 0 ≤ ph) (hqh : 0 ≤ qh)
+    {x : Fin (T + 1) × Site L} {a b : Location L T} (hab : a ≠ b)
     (hax : Incident linkEnds a x) (hbx : Incident linkEnds b x) :
     pairFactor dklpEff (dklpHookFactor ps qs ph qh θ) a b ≤
       1 + slotK ph qh θ (slot a x) (slot b x) := by
@@ -293,8 +297,8 @@ theorem pairFactor_dklp_le (hL : 2 ≤ L) {ps qs ph qh θ : ℝ} (hps : 0 ≤ ps
 
 /-- **A global bound on the pair factors**: every pair factor is at most `1 + κ / (4 θ⁴)` when
 `p_hook, q_hook ≤ κ`. -/
-theorem pairFactor_dklp_le_const {ps qs ph qh θ κ : ℝ} (hps : 0 ≤ ps) (hqs : 0 ≤ qs)
-    (hph : 0 ≤ ph) (hqh : 0 ≤ qh) (hκh : ph ≤ κ) (hκq : qh ≤ κ) (a b : Location L T) :
+theorem pairFactor_dklp_le_const {ps qs ph qh θ κ : ℝ} (hph : 0 ≤ ph) (hκh : ph ≤ κ)
+    (hκq : qh ≤ κ) (a b : Location L T) :
     pairFactor dklpEff (dklpHookFactor ps qs ph qh θ) a b ≤ 1 + κ / (4 * θ ^ 4) := by
   have hκ0 : 0 ≤ κ := hph.trans hκh
   have hcard : ((pairs dklpEff univ).filter fun μ => dklpEff μ = {a, b}).card ≤ 1 :=
@@ -319,5 +323,203 @@ theorem pairFactor_dklp_le_const {ps qs ph qh θ κ : ℝ} (hps : 0 ≤ ps) (hqs
       rw [div_div, mul_comm (θ ^ 4) 4]
       exact div_le_div_of_nonneg_right hr (by positivity)
     linarith
+
+/-- **Toric memory with DKLP's hooks: the transfer-matrix count** (DKLP §7, toric.tex
+lines 1321–1390). DKLP's model of mechanisms (single errors of rates `p_single`, `q_single`,
+horizontal hooks `p_hook`, vertical hooks `q_hook`) with any local stochastic correlation; a
+uniform minimum-weight decoder (`h = v = 1`) of weight `θ = b⁻¹`; total rates at most `θ²` on
+spatial (`p_single + p_hook + q_hook`) and readout links (`q_single + 2 q_hook`); `p_hook,
+q_hook ≤ κ`; and a slot certificate `1 ≤ G ≤ Γ₀` of rate `ρ < 1`:
+`∑_{s' ≠ s} 2 θ (1 + slotK s s') G (s'.1, ¬s'.2) ≤ ρ G s` for each of the six slots. Then the
+logical failure probability is at most
+`(1 + κ / (4 θ⁴)) · 12 T L² θ Γ₀ · ρ ^ (L - 1) / (1 - ρ)`. -/
+theorem prob_logicalFailure_le_dklpTransfer (hL : 2 ≤ L) (cut : Site L) {b : ℝ} (hb : 1 ≤ b)
+    {ps qs ph qh κ : ℝ} (hps : 0 ≤ ps) (hqs : 0 ≤ qs) (hph : 0 ≤ ph) (hqh : 0 ≤ qh)
+    {W : Finset (DKLPHooks L T) → ℝ} (noise : IsLocalStochastic W (dklpRate ps qs ph qh))
+    (pat : Finset (DKLPHooks L T) → Finset (Location L T))
+    (hpat : ∀ F, pat F ⊆ F.biUnion dklpEff) (htH : ps + ph + qh ≤ b⁻¹ ^ 2)
+    (htV : qs + 2 * qh ≤ b⁻¹ ^ 2) (hκh : ph ≤ κ) (hκq : qh ≤ κ)
+    (G : Fin 3 × Bool → ℝ) (hG1 : ∀ s, 1 ≤ G s) {Γ₀ : ℝ} (hGΓ : ∀ s, G s ≤ Γ₀) {ρ : ℝ}
+    (hρ0 : 0 ≤ ρ) (hρ : ρ < 1)
+    (hcert : ∀ s, ∑ s' ∈ univ.erase s, 2 * b⁻¹ * (1 + slotK ph qh b⁻¹ s s') * G (s'.1, !s'.2)
+      ≤ ρ * G s) :
+    ∑ F with logicalFailure cut 1 1 (pat F) = true, W F ≤
+      (1 + κ / (4 * b⁻¹ ^ 4)) * (12 * T * L ^ 2 * b⁻¹ * Γ₀) * ρ ^ (L - 1) / (1 - ρ) := by
+  have hb0 : 0 < b := by linarith
+  set θ : ℝ := b⁻¹ with hθ
+  have hθ0 : 0 < θ := by positivity
+  have hκ0 : 0 ≤ κ := hph.trans hκh
+  have hθc : (fun t : Location L T => (b ^ edgeCost 1 1 t)⁻¹) = fun _ => θ := by
+    funext t
+    rcases t with _ | _ <;> simp [edgeCost, θ]
+  set f := dklpHookFactor (L := L) (T := T) ps qs ph qh θ with hfdef
+  set z : Location L T → Location L T → ℝ := pairFactor dklpEff f with hzdef
+  set u : Location L T → ℝ := fun _ => 2 * θ with hudef
+  set g : Location L T → Fin (T + 1) × Site L → ℝ := fun i y => G (slot i y) with hgdef
+  have hf1 : ∀ μ, 1 ≤ f μ := one_le_dklpHookFactor hps hqs hph hqh
+  have hz1 : ∀ a b, 1 ≤ z a b := fun a b => one_le_pairFactor dklpEff hf1 a b
+  have hG0 : ∀ s, 0 ≤ G s := fun s => zero_le_one.trans (hG1 s)
+  have htouch : ∀ s : Location L T,
+      touchRate dklpEff (dklpRate ps qs ph qh) s ≤ ((b ^ edgeCost 1 1 s)⁻¹) ^ 2 := by
+    intro s
+    refine (touchRate_dklp_le hps hqs hph hqh s).trans ?_
+    rcases s with _ | _
+    · simp only [edgeCost, Sum.elim_inl, pow_one]
+      exact htH
+    · simp only [edgeCost, Sum.elim_inr, pow_one]
+      exact htV
+  have cert : ∀ j ∈ (univ : Finset (Location L T)), ∀ x, Incident linkEnds j x →
+      ∑ i ∈ univ.filter (fun i => Incident linkEnds i x ∧ i ≠ j),
+        u i * z j i * g i (other linkEnds i x) ≤ ρ * g j x := by
+    intro j _ x hj
+    set F : Fin 3 × Bool → ℝ :=
+      fun s' => 2 * θ * (1 + slotK ph qh θ (slot j x) s') * G (s'.1, !s'.2) with hF
+    have hF0 : ∀ s', 0 ≤ F s' := fun s' => by
+      have hK := slotK_nonneg (θ := θ) hph hqh (slot j x) s'
+      exact mul_nonneg (mul_nonneg (by positivity) (by linarith)) (hG0 _)
+    set S := univ.filter (fun i : Location L T => Incident linkEnds i x ∧ i ≠ j)
+    have hS : ∀ i ∈ S, u i * z j i * g i (other linkEnds i x) ≤ F (slot i x) := by
+      intro i hi
+      obtain ⟨hix, hij⟩ := (mem_filter.mp hi).2
+      simp only [u, g, F]
+      rw [slot_other hL hix]
+      have hzji := pairFactor_dklp_le hL (ps := ps) (qs := qs) (θ := θ) hph hqh (Ne.symm hij)
+        hj hix
+      exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hzji (by positivity))
+        (hG0 _)
+    calc ∑ i ∈ S, u i * z j i * g i (other linkEnds i x)
+        ≤ ∑ i ∈ S, F (slot i x) := sum_le_sum hS
+      _ = ∑ s' ∈ S.image (fun i => slot i x), F s' := by
+          refine (sum_image fun i hi k hk h => ?_).symm
+          exact slot_inj (mem_filter.mp hi).2.1 (mem_filter.mp hk).2.1 h
+      _ ≤ ∑ s' ∈ univ.erase (slot j x), F s' := by
+          refine sum_le_sum_of_subset_of_nonneg (fun s' hs' => ?_) fun s' _ _ => hF0 s'
+          obtain ⟨i, hi, rfl⟩ := mem_image.mp hs'
+          refine mem_erase.mpr ⟨fun h => ?_, mem_univ _⟩
+          exact (mem_filter.mp hi).2.2 (slot_inj (mem_filter.mp hi).2.1 hj h)
+      _ ≤ ρ * g j x := hcert (slot j x)
+  have bound := sum_le_of_cycle_witness_path linkEnds univ u z g (fun _ => by positivity)
+    (fun a b => zero_le_one.trans (hz1 a b)) (fun i _ y => hG1 _) hρ0 hρ
+    (Z := 1 + κ / (4 * θ ^ 4)) (by positivity)
+    (fun a b => pairFactor_dklp_le_const hph hκh hκq a b) cert (patternLaw pat W)
+    (fun P => sum_nonneg fun F _ => noise.nonneg F)
+    (fun P => logicalFailure cut 1 1 P = true)
+    (fun C P => setCost 1 1 C ≤ 2 * setCost 1 1 (C ∩ P)) (L := L) (by omega)
+    (fun F bad => by
+      obtain ⟨C, cyc, _, _, long, heavy⟩ := exists_polygon_of_logicalFailure hL cut 1 1 bad
+      exact ⟨C, subset_univ C, cyc, long.trans (setCost_one_zero_le_card C), heavy⟩)
+    (fun C _ l nd hlC adj => by
+      rw [sum_patternLaw pat W (fun P => setCost 1 1 C ≤ 2 * setCost 1 1 (C ∩ P))]
+      have h1 := sum_heavy_le_cost_pairs dklpEff card_dklpEff_le noise (edgeCost 1 1) hb htouch
+        pat hpat C
+      rw [hθc] at h1
+      refine h1.trans ?_
+      have hprod : ∏ s ∈ C, 2 * (b ^ edgeCost 1 1 s)⁻¹ = (l.map u).prod := by
+        rw [← hlC, List.prod_toFinset _ nd]
+        congr 1
+        refine List.map_congr_left fun s _ => ?_
+        rw [show (b ^ edgeCost 1 1 s)⁻¹ = θ from congrFun hθc s]
+      rw [hprod, ← hlC]
+      exact mul_le_mul_of_nonneg_left (prod_pairs_le_cycPairs dklpEff hf1 linkEnds
+        dklp_hook_share adj) (List.prod_nonneg fun a ha => by
+          obtain ⟨i, _, rfl⟩ := List.mem_map.mp ha
+          positivity))
+  rw [sum_patternLaw pat W (fun P => logicalFailure cut 1 1 P = true)] at bound
+  refine bound.trans ?_
+  have hΓ : ∑ x, ∑ i ∈ (univ : Finset (Location L T)).filter (fun i => Incident linkEnds i x),
+      u i * g i (other linkEnds i x) ≤ 12 * T * L ^ 2 * θ * Γ₀ := by
+    calc _ ≤ ∑ x, ∑ i ∈ (univ : Finset (Location L T)).filter
+          (fun i => Incident linkEnds i x), 2 * θ * Γ₀ :=
+          sum_le_sum fun x _ => sum_le_sum fun i _ =>
+            mul_le_mul_of_nonneg_left (hGΓ _) (by positivity)
+      _ = 2 * ∑ _i : Location L T, 2 * θ * Γ₀ :=
+          sum_sum_incident linkEnds univ (fun i _ => linkEnds_ne hL i) _
+      _ = 12 * T * L ^ 2 * θ * Γ₀ := by
+          rw [sum_const, card_univ, card_location, nsmul_eq_mul]
+          push_cast
+          ring
+  have h1ρ : 0 < 1 - ρ := by linarith
+  rw [div_le_div_iff_of_pos_right h1ρ]
+  refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hΓ (by positivity))
+    (pow_nonneg hρ0 _)
+
+/-- The slot certificate of the printed region (DKLP §7): weights `80, 34` on the two ends of a
+spatial link and `89, 33` on the two ends of a readout link. -/
+def certG (s : Fin 3 × Bool) : ℝ :=
+  if s.2 then (if s.1 = 2 then 89 else 80) else (if s.1 = 2 then 33 else 34)
+
+/-- The certificate weights lie between `1` and `89` (DKLP §7). -/
+theorem one_le_certG (s : Fin 3 × Bool) : 1 ≤ certG s := by
+  unfold certG
+  split_ifs <;> norm_num
+
+/-- The certificate weights lie between `1` and `89` (DKLP §7). -/
+theorem certG_le (s : Fin 3 × Bool) : certG s ≤ 89 := by
+  unfold certG
+  split_ifs <;> norm_num
+
+/-- **The slot certificate of the printed region** (DKLP §7, toric.tex lines 1396–1401). With
+decoder weight `θ = 1/16` and hook rates `p_hook ≤ 7/30000`, `q_hook ≤ 35/100000`, the weights
+`certG` contract by `199/200` at every slot. -/
+theorem certG_cert {ph qh : ℝ} (hph : ph ≤ 7 / 30000) (hqh : qh ≤ 35 / 100000)
+    (s : Fin 3 × Bool) :
+    ∑ s' ∈ univ.erase s, 2 * (16 : ℝ)⁻¹ * (1 + slotK ph qh (16 : ℝ)⁻¹ s s') *
+      certG (s'.1, !s'.2) ≤ 199 / 200 * certG s := by
+  rw [sum_erase_eq_sub (mem_univ s)]
+  obtain ⟨a, e⟩ := s
+  fin_cases a <;> cases e <;>
+    simp [Fintype.sum_prod_type, Fin.sum_univ_three, slotK, certG] <;> norm_num <;> linarith
+
+/-- **DKLP's printed gate-accuracy region, derived** (DKLP §7, eq. (gate_accuracy), toric.tex
+line 1400). Under DKLP's model of the syndrome circuit (rates `p_single = 5 p_CNOT + 7 p_s`,
+`q_single = p_p + 4 p_CNOT + 6 p_s + p_m`, `p_hook = 2 p_CNOT + p_s`,
+`q_hook = 3 p_CNOT + 2 p_s`) with any local stochastic correlation, the uniform minimum-weight
+decoder fails with probability at most `90000 T L² (199/200)^(L-1)` whenever
+`3 p_CNOT + 2 p_s < 3.5 × 10⁻⁴` and `p_p + p_m ≤ 1/500`. The last hypothesis is DKLP's
+proviso (toric.tex line 1398) that `q_single` is not dominated by preparation and measurement
+errors. The count is the transfer-matrix count of the module's **Local fix (hook count)**. -/
+theorem prob_logicalFailure_le_dklpPrinted (hL : 2 ≤ L) (cut : Site L) {pp pC ps pm : ℝ}
+    (hpp : 0 ≤ pp) (hpC : 0 ≤ pC) (hps : 0 ≤ ps) (hpm : 0 ≤ pm)
+    {W : Finset (DKLPHooks L T) → ℝ}
+    (noise : IsLocalStochastic W (dklpRate (DKLPRegion.pSingle pC ps)
+      (DKLPRegion.qSingle pp pC ps pm) (DKLPRegion.pHook pC ps) (DKLPRegion.qHook pC ps)))
+    (pat : Finset (DKLPHooks L T) → Finset (Location L T))
+    (hpat : ∀ F, pat F ⊆ F.biUnion dklpEff) (hq : DKLPRegion.qHook pC ps < 35 / 100000)
+    (hprep : pp + pm ≤ 1 / 500) :
+    ∑ F with logicalFailure cut 1 1 (pat F) = true, W F ≤
+      90000 * T * L ^ 2 * (199 / 200) ^ (L - 1) := by
+  simp only [DKLPRegion.qHook] at hq
+  have hph : DKLPRegion.pHook pC ps ≤ 7 / 30000 := by
+    unfold DKLPRegion.pHook; linarith
+  have hqh : DKLPRegion.qHook pC ps ≤ 35 / 100000 := by
+    unfold DKLPRegion.qHook; linarith
+  have bnd := prob_logicalFailure_le_dklpTransfer hL cut (b := 16) (κ := 35 / 100000) (by norm_num)
+    (by unfold DKLPRegion.pSingle; positivity) (by unfold DKLPRegion.qSingle; positivity)
+    (by unfold DKLPRegion.pHook; positivity) (by unfold DKLPRegion.qHook; positivity) noise pat
+    hpat
+    (by simp only [DKLPRegion.pSingle, DKLPRegion.pHook, DKLPRegion.qHook]; norm_num; linarith)
+    (by simp only [DKLPRegion.qSingle, DKLPRegion.qHook]; norm_num; linarith)
+    (by linarith) hqh certG
+    one_le_certG certG_le (by norm_num) (by norm_num) (certG_cert hph hqh)
+  refine bnd.trans (le_of_sub_nonneg ?_)
+  ring_nf
+  positivity
+
+/-- **DKLP's storage threshold, derived** (DKLP §7, toric.tex lines 1402–1405). With negligible
+CNOT errors and `p_p + p_m ≤ 1/500`, storage errors `p_s < 1.75 × 10⁻⁴` give logical failure
+probability at most `90000 T L² (199/200)^(L-1)`; this contains DKLP's
+`(p_s)_c > 1.7 × 10⁻⁴`. The count is the transfer-matrix count of the module's
+**Local fix (hook count)**. -/
+theorem prob_logicalFailure_le_dklpStorage (hL : 2 ≤ L) (cut : Site L) {pp ps pm : ℝ}
+    (hpp : 0 ≤ pp) (hps : 0 ≤ ps) (hpm : 0 ≤ pm) {W : Finset (DKLPHooks L T) → ℝ}
+    (noise : IsLocalStochastic W (dklpRate (DKLPRegion.pSingle 0 ps)
+      (DKLPRegion.qSingle pp 0 ps pm) (DKLPRegion.pHook 0 ps) (DKLPRegion.qHook 0 ps)))
+    (pat : Finset (DKLPHooks L T) → Finset (Location L T))
+    (hpat : ∀ F, pat F ⊆ F.biUnion dklpEff) (hs : ps < 175 / 1000000)
+    (hprep : pp + pm ≤ 1 / 500) :
+    ∑ F with logicalFailure cut 1 1 (pat F) = true, W F ≤
+      90000 * T * L ^ 2 * (199 / 200) ^ (L - 1) :=
+  prob_logicalFailure_le_dklpPrinted hL cut hpp le_rfl hps hpm noise pat hpat
+    (by unfold DKLPRegion.qHook; linarith) hprep
 
 end Toric.Spacetime

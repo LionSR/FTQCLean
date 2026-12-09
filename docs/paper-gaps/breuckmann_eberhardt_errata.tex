@@ -46,8 +46,14 @@ and $N_2(f,e)$ (a loop counts twice at its vertex, so its column in the $\mathbb
 incidence matrix is zero): every column of each multiplicity matrix sums to $2$, the rows sum
 to $s$ and $r$, the reductions mod $2$ compose to zero, and connectedness of the surface is the
 hypothesis that the only vectors annihilated by the two boundary maps are $0$ and the all-ones
-vector. This is the counting argument of the review, with connectedness stated in linear
-algebra. Instances on $\mathbb{RP}^2$: one vertex, one loop and one face ($[[1,1,1]]$), and the
+vector. That hypothesis is derived from graph connectivity: if every column of $N$ sums to $2$,
+a column with nonzero entries at two distinct rows has entries $1$ there and $0$ elsewhere, so a
+vector $a$ with $aN = 0$ is constant across every edge of the graph on the rows in which two
+rows are adjacent when they share a column; if that graph is connected, $a$ is $0$ or the
+all-ones vector, and conversely the all-ones vector is annihilated since the column sums are
+even. For $N_1$ the graph is the 1-skeleton, for $N_2$ the dual graph. So the count is proved
+under connectivity of the 1-skeleton and of the dual graph, which is what connectedness of the
+cellulated surface means. This is the counting argument of the review. Instances on $\mathbb{RP}^2$: one vertex, one loop and one face ($[[1,1,1]]$), and the
 hemicube $\{4,3\}$ ($[[6,1,2]]$, $X$-distance $2$, $Z$-distance $3$).
 \paragraph{Lean.} \leanid{SurfaceCode.CombinatorialMap.mul_numLogical_of_isRegular},
 \leanid{SurfaceCode.CombinatorialMap.numLogical_eq_of_isRegular},
@@ -55,7 +61,10 @@ hemicube $\{4,3\}$ ($[[6,1,2]]$, $X$-distance $2$, $Z$-distance $3$).
 \leanid{SurfaceCode.mul_numLogical_of_regular_incidence},
 \leanid{SurfaceCode.RP2Loop.numLogical_code}, \leanid{SurfaceCode.HemiCube.numLogical_code},
 \leanid{SurfaceCode.HemiCube.distance_code}
-(\texttt{Codes/Quantum/RegularSurfaceLoops.lean}).
+(\texttt{Codes/Quantum/RegularSurfaceLoops.lean}); \leanid{SurfaceCode.incidenceGraph},
+\leanid{SurfaceCode.vecMul_eq_zero_iff_of_connected},
+\leanid{SurfaceCode.mul_numLogical_of_regular_incidence_of_connected}
+(\texttt{Codes/Quantum/RegularSurfaceConnected.lean}).
 
 \section*{E4: distance of the hypergraph product (\S4.1, L502)}
 \paragraph{Printed.} The hypergraph product of $[n_i, k_i, d_i]$ codes with $r_i$ independent
@@ -192,10 +201,22 @@ restricted to invariants, followed on each summand by the map sending an invaria
 its class among the coinvariants, which is bijective for $|G|$ odd (its composite with the sum
 over the group is multiplication by $|G| = 1$, and the sum over the group vanishes on the
 coinvariant kernel). The identification of $H_n(C \otimes_G D)$ with $H_n(C \otimes D)^G$ is
-used through dimensions only: \leanid{Representation.invariantsEquivCoinvariants},
+the natural map $[y] \mapsto [\pi^* y]$, where $\pi^*$ is the pullback along the orbit map: it
+sends cycles to cycles and boundaries to boundaries, lands in the invariant classes, and is
+injective because a pullback that is a boundary is the pullback of a boundary (averaging over
+the group, $|G|$ odd); it is bijective by the dimension count. Composed with the previous
+equivalence this gives one linear equivalence
+$H_n(C \otimes_G D) \cong \prod_{p+q=n} (H_p(C) \otimes H_q(D))_G$:
+\leanid{Representation.invariantsEquivCoinvariants},
 \leanid{ComplexAction.invariantsKunnethEquiv}, \leanid{ComplexAction.balancedKunnethEquiv},
 \leanid{ComplexAction.finrank_balancedProduct_homology_eq}
-(\texttt{Stabilizer/BalancedKunnethEquiv.lean}).
+(\texttt{Stabilizer/BalancedKunnethEquiv.lean}); \leanid{ComplexAction.pullbackHomology},
+\leanid{ComplexAction.quotientHomologyMap_injective},
+\leanid{ComplexAction.quotientHomologyEquiv},
+\leanid{ComplexAction.balancedProductHomologyEquiv},
+\leanid{ComplexAction.balancedKunnethHomologyEquiv},
+\leanid{ComplexAction.balancedKunnethHomologyEquiv_mk}
+(\texttt{Stabilizer/BalancedKunnethNatural.lean}).
 \paragraph{Lean.} \leanid{ComplexAction.betti_quotient},
 \leanid{ComplexAction.betti_balancedProduct}, \leanid{ComplexAction.map_pullback_cycles},
 \leanid{ComplexAction.map_pullback_boundaries}, \leanid{ComplexAction.range_pullback};
@@ -388,12 +409,19 @@ bounded weights. The balanced product over $G$ of the Tanner codes of two Cayley
 $k \ge (|J| - r)(|J'| - r')|G|$, linear in $n$.
 \paragraph{Scope restriction (BE-16, distance).} The bound $d \in \Omega(n^{3/5})$, and with it
 the specific exponent $4/5$, which follow from the Ramanujan property of the LPS graphs (quoted)
-and the expansion argument of arXiv:2012.09271, are not formalized. Elimination: derive
-small-set expansion of the Tanner matrix of the Cayley multigraph and of its transpose from a
-spectral gap of the Cayley graph (the available expander mixing and Tanner-code results are
-stated for simple graphs), feed it through the identification of the lifted Tanner matrix with
-the lift of the voltage matrix to the Panteleev--Kalachev bound, which then gives
-$d \ge c\,|G|$, and formalize the finer $\Omega(n^{3/5})$ count of arXiv:2012.09271, \S VI.
+and the expansion argument of arXiv:2012.09271, are not formalized. Formalized in conditional
+form: if the Tanner matrix $T$ of the Cayley multigraph has row and column weights at most $w$
+and both $T$ and $T^{\mathsf T}$ are $(\alpha,\beta)$-small-set expanding, then
+$d \ge \lceil \min(\alpha/2,\ \alpha\beta/4,\ \alpha\min(\beta,1)/(4w))\,|H| \rceil$; the
+lifted voltage matrix is $T$ after reindexing $G \times \cdot$ as
+$((G/H) \times \cdot) \times H$, and small-set expansion and the weights are invariant under
+reindexing, so the Panteleev--Kalachev bound applies. The bound is linear in the lift size
+$|H|$, not in $|G|$. Also formalized: the expander mixing lemma for a regular multigraph given
+by a symmetric real matrix with a spectral bound on the complement of the constants, applied to
+the Cayley multigraph (regular of degree $2|J|$). Elimination of the rest: derive the
+small-set expansion of $T$ and $T^{\mathsf T}$ from that spectral bound (the Tanner argument
+over the edges of the multigraph with the local code's distance), and formalize the finer
+$\Omega(n^{3/5})$ count of arXiv:2012.09271, \S VI.
 \paragraph{Lean.} \leanid{BalancedProductCodes.liftA_tannerLift_quot},
 \leanid{BalancedProductCodes.beCode}, \leanid{BalancedProductCodes.beCode_eq_balancedProduct},
 \leanid{BalancedProductCodes.card_qubits_beCode},
@@ -401,7 +429,15 @@ $d \ge c\,|G|$, and formalize the finer $\Omega(n^{3/5})$ count of arXiv:2012.09
 \leanid{BalancedProductCodes.numLogical_beCode_mul_card_le},
 \leanid{CSSCode.card_le_numLogical_groupLiftedProduct},
 \leanid{BalancedProductCodes.card_mul_le_numLogical_cayleyBalanced}
-(\texttt{FTQCLean/Stabilizer/BalancedProductCodes.lean}).
+(\texttt{FTQCLean/Stabilizer/BalancedProductCodes.lean});
+\leanid{BalancedProductCodes.blockMatrix_tannerLift_quot},
+\leanid{LiftedExpanderBound.IsExpanding.submatrix_equiv},
+\leanid{BalancedProductCodes.le_distance_beCode}
+(\texttt{FTQCLean/Stabilizer/BalancedProductDistance.lean});
+\leanid{Matrix.IsSpectralBound.sum_within_le_sharp},
+\leanid{Matrix.IsSpectralBound.le_sum_boundary}, \leanid{Matrix.cayleyAdj_mulVec_one},
+\leanid{SimpleGraph.IsSpectralExpander.card_adj_within_le_sharp_of_matrix}
+(\texttt{FTQCLean/ForMathlib/Combinatorics/ExpanderMixingMatrix.lean}).
 
 \section*{BE-18: Bravyi--Poulin--Terhal in $D$ dimensions (\S3.4, L452)}
 \paragraph{Printed.} $k d^{2/(D-1)} \le O(n)$ for stabilizer codes with local generators on a
@@ -480,8 +516,28 @@ and robustness and distance are invariant under relabelling; so under the same h
 the pair $(H_2, H_1)$ (columns of $H_2$, rows of $H_1$) every $X$-error $e$ with
 $(1 + 3\max(\Delta_1,\Delta_2))|e| \le \min(m_1, m_2)$ is corrected up to an $X$-stabilizer by
 the decoder run on $H_Z e$ with flips inside one $X$-generator.
-\paragraph{Scope restriction.} The running time and the local stochastic analysis of
-Fawzi--Grospellier--Leverrier (L724) are not formalized.
+\paragraph{Formalized (local stochastic noise, perfect syndrome).} Write the decoder's output
+as the sum of the flips it applies, and let $U$ be the union of the fault set $\Phi$ and the
+supports of the applied flips. In the graph on the qubits in which two qubits are adjacent when
+they share a check or a flip, every connected component $K$ of $U$ satisfies
+$|K| \le (1 + M\Delta)\,|K \cap \Phi|$, where $M$ bounds the weight of a flip and $\Delta$ the
+column weight of the check matrix: a flip meeting $K$ lies in $K$, it lowers the syndrome near
+$K$, and that syndrome is at most $\Delta |K \cap \Phi|$. Hence, if $\Phi$ contains no connected
+set $C$ with $d \le |C| \le (1 + M\Delta)|C \cap \Phi|$, $d$ one more than the adversarial
+radius, every component is below that radius; robustness on a component with nonzero syndrome
+gives an improving flip, so the decoder stops only at zero syndrome, and the residual is the sum
+over components of low-weight vectors with zero syndrome, each a stabilizer. With
+$k = 1 + M\Delta$, the Peierls bound at density $1/k$ and the count $(eD)^{m-1}$ of connected
+sets through a vertex give: for local stochastic faults of rate $p \le q^k$ with $2eDq < 1$ and
+errors supported on the faults, the failure probability is at most
+$n/(eD)\cdot(2eDq)^d/(1-2eDq)$. For the $Z$-errors of quantum expander codes,
+$M = \Delta_1 + \Delta_2$, $\Delta = \max(\Delta_1,\Delta_2)$, $d = \min(m_1,m_2) + 1$ and $D$
+is bounded by the row and column weights.
+\paragraph{Scope restriction (perfect syndrome, adversarial-radius constant).} The syndrome is
+read without error; FGL's analysis with syndrome errors (single-shot), which is what Gottesman's
+theorem consumes (L724), and the running time are not formalized. The threshold
+$(2eD)^{-(1+M\Delta)}$ and the exponent $\min(m_1,m_2)+1$ are those of the argument above, not
+FGL's constants.
 \paragraph{Lean.} \leanid{SmallSetFlip.decoder},
 \leanid{SmallSetFlip.add_decoder_mem_of_robust_of_colWeight},
 \leanid{SmallSetFlip.exists_card_uniqueNbr_ge}, \leanid{SmallSetFlip.exists_local_flip},
@@ -490,7 +546,13 @@ Fawzi--Grospellier--Leverrier (L724) are not formalized.
 \leanid{SmallSetFlip.robust_submatrix}, \leanid{CSSCode.hgpFlipsX},
 \leanid{CSSCode.exists_flipX_hgp}, \leanid{CSSCode.add_ssfDecoderX_hgp},
 \leanid{CSSCode.add_ssfDecoder_hgp_both}
-(\texttt{Stabilizer/SmallSetFlipHGPDual.lean}).
+(\texttt{Stabilizer/SmallSetFlipHGPDual.lean}); for random noise
+\leanid{SimpleGraph.card_connectedFinset_mem_le}, \leanid{SmallSetFlip.run},
+\leanid{SmallSetFlip.decoder_eq_sum_run}, \leanid{SmallSetFlip.add_decoder_mem_of_sparse}
+(\texttt{Stabilizer/SmallSetFlipClusters.lean}), \leanid{SmallSetFlip.checkGraph},
+\leanid{SmallSetFlip.card_neighborFinset_checkGraph_le},
+\leanid{SmallSetFlip.sum_decoder_fail_le}, \leanid{CSSCode.sum_ssfDecoder_hgp_fail_le}
+(\texttt{Stabilizer/SmallSetFlipStochastic.lean}).
 
 \begin{thebibliography}{9}
 \bibitem{BE21}

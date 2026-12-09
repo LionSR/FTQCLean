@@ -71,6 +71,86 @@ set_option linter.unusedFintypeInType false
 
 namespace AFT
 
+/-! ### Coefficients carried backward through the layers -/
+
+section Telescope
+
+variable {β : Type*} [Fintype β] [DecidableEq β]
+
+/-- The coefficients `a` carried backward through `k` layers from time `n + k` to time `n`.
+(2406.17653 SI Lemma *transversal*, the reliable parity carried to earlier times) -/
+def backCoef (A : ℕ → Matrix β β F2) (a : β → F2) : ℕ → ℕ → β → F2
+  | 0, _ => a
+  | k + 1, n => backCoef A a k (n + 1) ᵥ* A n
+
+/-- **The coefficients `a` at time `K` carried back to time `n ≤ K`**: `a · A (K - 1) ⋯ A n`.
+(2406.17653 SI Lemma *transversal*) -/
+def coefAt (A : ℕ → Matrix β β F2) (a : β → F2) (K n : ℕ) : β → F2 :=
+  backCoef A a (K - n) n
+
+variable (A : ℕ → Matrix β β F2) (a : β → F2) (K : ℕ)
+
+theorem coefAt_self : coefAt A a K K = a := by
+  simp [coefAt, backCoef]
+
+theorem coefAt_of_lt {n : ℕ} (h : n < K) : coefAt A a K n = coefAt A a K (n + 1) ᵥ* A n := by
+  unfold coefAt
+  rw [show K - n = (K - (n + 1)) + 1 by omega]
+  rfl
+
+/-- **Telescoping** (2406.17653 SI Lemma *transversal*): for a sequence carried by the layers with
+increments `Δ`, `Y (n + 1) = A n Y n + Δ (n + 1)`, the carried coefficients pair `Y n` with the sum
+of the increments up to time `n`. -/
+theorem vecMul_telescope {γ : Type*} [Fintype γ] (Y Δ : ℕ → Matrix β γ F2) (h0 : Y 0 = Δ 0)
+    (hs : ∀ n, Y (n + 1) = A n * Y n + Δ (n + 1)) :
+    ∀ n ≤ K, coefAt A a K n ᵥ* Y n = ∑ m ∈ range (n + 1), coefAt A a K m ᵥ* Δ m := by
+  intro n
+  induction n with
+  | zero => intro _; simp [h0]
+  | succ n ih =>
+    intro hn
+    rw [Finset.sum_range_succ, ← ih (by omega), coefAt_of_lt A a K (show n < K by omega), hs,
+      Matrix.vecMul_add, Matrix.vecMul_vecMul]
+
+/-- Coefficients of a block whose column is the identity in all later layers are not changed.
+(2406.17653 SI Lemma *transversal*) -/
+theorem coefAt_apply_of_col {b : β} :
+    ∀ k n, n + k = K → (∀ m, n ≤ m → m < K → ∀ c, A m c b = (1 : Matrix β β F2) c b) →
+      coefAt A a K n b = a b := by
+  intro k
+  induction k with
+  | zero => intro n hn _; rw [show n = K by omega, coefAt_self]
+  | succ k ih =>
+    intro n hn hcol
+    rw [coefAt_of_lt A a K (show n < K by omega), Matrix.vecMul, dotProduct]
+    simp_rw [hcol n le_rfl (by omega), Matrix.one_apply, mul_ite, mul_one, mul_zero]
+    rw [Finset.sum_ite_eq' Finset.univ b, ite_eq_left (Finset.mem_univ b)]
+    exact ih (n + 1) (by omega) fun m hm hmK c => hcol m (by omega) hmK c
+
+/-- Coefficients supported on blocks whose rows are the identity in all later layers are not
+changed. (2406.17653 SI Lemma *transversal*) -/
+theorem coefAt_eq_of_rows :
+    ∀ k n, n + k = K → (∀ m, n ≤ m → m < K → ∀ c, a c ≠ 0 → ∀ b, A m c b =
+      (1 : Matrix β β F2) c b) → coefAt A a K n = a := by
+  intro k
+  induction k with
+  | zero => intro n hn _; rw [show n = K by omega, coefAt_self]
+  | succ k ih =>
+    intro n hn hrow
+    rw [coefAt_of_lt A a K (show n < K by omega),
+      ih (n + 1) (by omega) fun m hm hmK c => hrow m (by omega) hmK c]
+    funext b
+    rw [Matrix.vecMul, dotProduct]
+    have : ∀ c, a c * A n c b = a c * (1 : Matrix β β F2) c b := by
+      intro c
+      by_cases hc : a c = 0
+      · rw [hc, zero_mul, zero_mul]
+      · rw [hrow n le_rfl (by omega) c hc b]
+    simp_rw [this, Matrix.one_apply, mul_ite, mul_one, mul_zero]
+    rw [Finset.sum_ite_eq' Finset.univ b, ite_eq_left (Finset.mem_univ b)]
+
+end Telescope
+
 /-- **The schedule of a transversal circuit with mid-circuit measurements** (Zhou et al.,
 arXiv:2406.17653v2, SI Definition *decoding strategy*, logical measurements at intermediate
 times): `T` layers, checks and logical representatives of the sector, and for every block its
@@ -532,6 +612,405 @@ def recordModelAt (hL : S.IsLive lay) (τ : ℕ) :
         zero_mul, Finset.sum_const_zero, ite_self, Matrix.zero_apply]
       exact add_zero 0
     · simp only [ite_eq_right ha]
+
+/-! ### Increments of the syndromes -/
+
+/-- The syndrome discrepancy at time `n`: the syndrome of the accumulated errors plus the readout
+flips. (2406.17653 SI Lemma *transversal*) -/
+def synErr (f : S.Mech → F2) (n : ℕ) : Matrix β κ F2 :=
+  S.syn ((S.sector lay).xErr (S.mask f) n) + (S.sector lay).roErr (S.mask f) n
+
+/-- **The detector increment** at time `n`: the syndromes of the data faults of slot `n`, the
+readout flips of round `n` and those of round `n - 1` carried by the layer; at an active detector
+it is the value of the detector (`AFT.MidSchedule.detFunAt_eq_defect`). (2406.17653 SI §B) -/
+def defect (f : S.Mech → F2) (n : ℕ) : Matrix β κ F2 :=
+  S.syn ((S.sector lay).dataErr (S.mask f) n) + (S.sector lay).roErr (S.mask f) n +
+    if n = 0 then 0 else (S.sector lay).lay (n - 1) * (S.sector lay).roErr (S.mask f) (n - 1)
+
+theorem synErr_zero (f : S.Mech → F2) : S.synErr lay f 0 = S.defect lay f 0 := by
+  simp [synErr, defect, SectorCircuit.xErr]
+
+theorem synErr_succ (f : S.Mech → F2) (n : ℕ) :
+    S.synErr lay f (n + 1) = (S.sector lay).lay n * S.synErr lay f n + S.defect lay f (n + 1) := by
+  have key : ∀ A B C D : Matrix β κ F2, A + B + C = A + D + (B + C + D) := fun A B C D => by
+    calc A + B + C = A + B + C + (D + D) := by rw [add_self_of_F2, add_zero]
+      _ = _ := by abel
+  simp only [synErr, defect, SectorCircuit.xErr, Nat.add_sub_cancel, Nat.add_one_ne_zero,
+    ite_false, syn, Matrix.add_mul, Matrix.mul_assoc, Matrix.mul_add]
+  exact key _ _ _ _
+
+variable {S lay}
+
+/-- **At an active detector of stage `τ`, the detector of a fault configuration is its
+increment.** (2406.17653 SI §B) -/
+theorem detFunAt_eq_defect (hL : S.IsLive lay) {τ u : ℕ} (hu : u < S.T + 2) {b : β}
+    (ha : S.ActiveAt τ u b) (f : S.Mech → F2) (j : κ) :
+    S.detFunAt lay τ (S.faultFunAt lay τ f) (⟨u, hu⟩, b, j) = S.defect lay f u b j := by
+  have hact : (S.sector lay).active u b := ⟨fun _ => rfl, fun _ => rfl⟩
+  rw [detFunAt_faultFunAt hL, (S.sector lay).detFun_faultFun (S.mask f)]
+  simp only [ite_eq_left ha, ite_eq_left hact]
+  rfl
+
+/-- The increment vanishes before the preparation of a block. (2406.17653 SI §B) -/
+theorem defect_eq_zero_of_lt_birth (hL : S.IsLive lay) (f : S.Mech → F2) {u : ℕ} {b : β}
+    (h : u < S.birth b) (j : κ) : S.defect lay f u b j = 0 := by
+  have h1 : S.syn ((S.sector lay).dataErr (S.mask f) u) b j = 0 := by
+    simp only [syn, Matrix.mul_apply, transpose_apply, dataErr_mask,
+      ite_eq_right (show ¬(S.birth b ≤ u ∧ u ≤ S.death b + 1) by omega), zero_mul,
+      Finset.sum_const_zero]
+  have h2 : (S.sector lay).roErr (S.mask f) u b j = 0 := by
+    rw [roErr_mask, ite_eq_right (by omega)]
+  have h3 : (if u = 0 then 0 else
+      (S.sector lay).lay (u - 1) * (S.sector lay).roErr (S.mask f) (u - 1)) b j = 0 := by
+    split_ifs
+    · rfl
+    · rw [lay_mul_apply_of_not_step hL (by omega), roErr_mask, ite_eq_right (by omega)]
+  simp only [defect, Matrix.add_apply, h1, h2, h3, add_zero]
+
+/-- The increment vanishes after the transversal measurement of a block. (2406.17653 SI §B) -/
+theorem defect_eq_zero_of_gt_death (hL : S.IsLive lay) (f : S.Mech → F2) {u : ℕ} {b : β}
+    (h : S.death b + 1 < u) (j : κ) : S.defect lay f u b j = 0 := by
+  have h1 : S.syn ((S.sector lay).dataErr (S.mask f) u) b j = 0 := by
+    simp only [syn, Matrix.mul_apply, transpose_apply, dataErr_mask,
+      ite_eq_right (show ¬(S.birth b ≤ u ∧ u ≤ S.death b + 1) by omega), zero_mul,
+      Finset.sum_const_zero]
+  have h2 : (S.sector lay).roErr (S.mask f) u b j = 0 := by
+    rw [roErr_mask, ite_eq_right (by omega)]
+  have h3 : (if u = 0 then 0 else
+      (S.sector lay).lay (u - 1) * (S.sector lay).roErr (S.mask f) (u - 1)) b j = 0 := by
+    split_ifs
+    · rfl
+    · rw [lay_mul_apply_of_not_step hL (by omega), roErr_mask, ite_eq_right (by omega)]
+  simp only [defect, Matrix.add_apply, h1, h2, h3, add_zero]
+
+/-! ### The transversal distance property at every stage -/
+
+/-- The output coefficients of a parity `c₀` on the outputs of stage `τ`. (2406.17653 SI Lemma
+*transversal*) -/
+def outCoef (S : MidSchedule β ι κ Lg) (τ : ℕ) (c₀ : β × Lg → F2) (ℓ : Lg) (b : β) : F2 :=
+  if S.measBlk b = true ∧ S.death b ≤ τ then c₀ (b, ℓ) else 0
+
+/-- **A parity of the outputs of stage `τ`, evaluated on a fault configuration**, is the sum over
+the logical representatives of their pairing with the final errors summed with the output
+coefficients. (2406.17653 SI Lemma *transversal*) -/
+theorem dotProduct_outLinAt (hL : S.IsLive lay) (τ : ℕ) (c₀ : β × Lg → F2) (f : S.Mech → F2) :
+    c₀ ⬝ᵥ S.outLinAt τ (S.faultFunAt lay τ f) = ∑ ℓ, S.logical ℓ ⬝ᵥ
+      (S.outCoef τ c₀ ℓ ᵥ* (S.sector lay).xErr (S.mask f) (S.T + 1)) := by
+  simp only [dotProduct, Fintype.sum_prod_type, Matrix.vecMul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun ℓ _ => ?_
+  simp only [Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  have hfz : ∀ q, (S.sector lay).xErr (S.mask f) (S.T + 1) b q =
+      (S.sector lay).xErr (S.mask f) (S.death b + 1) b q := by
+    intro q
+    have h := xErr_mask_frozen hL f b (S.T - S.death b)
+    rw [show S.death b + 1 + (S.T - S.death b) = S.T + 1 by have := S.death_le b; omega] at h
+    rw [h]
+  simp only [outLinAt, outCoef, LinearMap.coe_mk, AddHom.coe_mk]
+  split_ifs with hb
+  · simp only [faultFunAt, Sum.elim_inr, ite_eq_left hb.2, Finset.mul_sum, hfz]
+    exact Finset.sum_congr rfl fun q _ => by ring
+  · simp
+
+/-- The data errors of one frame variable: one error at the preparation of its block.
+(2406.17653 SI, frame operators) -/
+theorem dataErr_frameEmbed_single (cf : {b : β // S.frameBlk b = true}) (q : ι) (m : ℕ) (b : β)
+    (q' : ι) : (S.sector lay).dataErr (S.frameEmbed (Pi.single (cf, q) 1)) m b q' =
+      if m = S.birth b ∧ b = cf.1 ∧ q' = q then 1 else 0 := by
+  by_cases h3 : m = S.birth b ∧ b = cf.1 ∧ q' = q
+  · obtain ⟨rfl, rfl, rfl⟩ := h3
+    have h1 : S.birth cf.1 < S.T + 2 := by
+      have := (S.birth_le_death cf.1).trans (S.death_le cf.1); omega
+    simp [SectorCircuit.dataErr, frameEmbed, h1, cf.2]
+  · rw [ite_eq_right h3]
+    simp only [SectorCircuit.dataErr, frameEmbed, LinearMap.coe_mk, AddHom.coe_mk]
+    split_ifs with h1
+    · simp only [Sum.elim_inl]
+      split_ifs with h4
+      · rw [Pi.single_apply, ite_eq_right]
+        intro h5
+        exact h3 ⟨h4.1, congrArg Subtype.val (Prod.mk.inj h5).1, (Prod.mk.inj h5).2⟩
+      · rfl
+    · rfl
+
+/-- **The output coefficients carried to the preparation of a frame block vanish** for a reliable
+output parity (Zhou et al., arXiv:2406.17653v2, SI Lemma *trivial_action*, Case 2): a reliable
+parity sees no frame variable, and the frame variable `(b, q)` reaches the outputs through the
+coefficients carried back to the preparation of `b`. -/
+theorem coefAt_birth_eq_zero (hL : S.IsLive lay) (τ : ℕ)
+    (hind : LinearIndependent F2 fun ℓ => S.logical ℓ)
+    (c : (S.recordModelAt lay hL τ).ReliableParity) (cf : {b : β // S.frameBlk b = true})
+    (ℓ : Lg) :
+    coefAt (S.sector lay).lay (S.outCoef τ c.1 ℓ) (S.T + 1) (S.birth cf.1) cf.1 = 0 := by
+  set α : Lg → F2 := fun ℓ =>
+    coefAt (S.sector lay).lay (S.outCoef τ c.1 ℓ) (S.T + 1) (S.birth cf.1) cf.1
+  have hzero : ∑ ℓ, α ℓ • S.logical ℓ = 0 := by
+    funext q
+    set e := S.frameEmbed (Pi.single (cf, q) 1)
+    have h0 : c.1 ⬝ᵥ ((S.recordModelAt lay hL τ).frameLogical *ᵥ Pi.single (cf, q) 1) = 0 := by
+      rw [dotProduct_mulVec, c.2, zero_dotProduct]
+    have h1 : c.1 ⬝ᵥ S.outLinAt τ (S.faultFunAt lay τ e) = 0 := by
+      rw [← h0]
+      congr 1
+      change _ = (LinearMap.toMatrix' (S.outLinAt τ) *
+        LinearMap.toMatrix' (S.faultLinAt lay τ ∘ₗ S.frameEmbed)) *ᵥ _
+      rw [← mulVec_mulVec, LinearMap.toMatrix'_mulVec, LinearMap.toMatrix'_mulVec]
+      rfl
+    rw [dotProduct_outLinAt hL, mask_frameEmbed] at h1
+    change ∑ ℓ, S.logical ℓ ⬝ᵥ (S.outCoef τ c.1 ℓ ᵥ* (S.sector lay).xErr e (S.T + 1)) = 0 at h1
+    have hv : ∀ ℓ, S.outCoef τ c.1 ℓ ᵥ* (S.sector lay).xErr e (S.T + 1) =
+        fun q' => if q' = q then α ℓ else 0 := by
+      intro ℓ
+      have ht := vecMul_telescope (S.sector lay).lay (S.outCoef τ c.1 ℓ) (S.T + 1)
+        ((S.sector lay).xErr e) ((S.sector lay).dataErr e) rfl (fun n => rfl) (S.T + 1) le_rfl
+      rw [coefAt_self] at ht
+      rw [ht]
+      funext q'
+      rw [Finset.sum_apply, Finset.sum_eq_single (S.birth cf.1)]
+      · simp only [Matrix.vecMul, dotProduct, e, dataErr_frameEmbed_single]
+        rw [Finset.sum_eq_single cf.1]
+        · by_cases hq : q' = q
+          · simp [hq, α]
+          · simp [hq]
+        · intro b _ hb
+          simp [hb]
+        · simp
+      · intro m _ hm
+        simp only [Matrix.vecMul, dotProduct, e, dataErr_frameEmbed_single]
+        refine Finset.sum_eq_zero fun b _ => ?_
+        by_cases hb : b = cf.1
+        · subst hb; simp [hm]
+        · simp [hb]
+      · intro hm
+        exfalso
+        apply hm
+        have := (S.birth_le_death cf.1).trans (S.death_le cf.1)
+        exact Finset.mem_range.2 (by omega)
+    simp only [hv, dotProduct, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
+      ite_true] at h1
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
+    rw [← h1]
+    exact Finset.sum_congr rfl fun ℓ _ => mul_comm _ _
+  exact (Fintype.linearIndependent_iff.1 hind) _ hzero ℓ
+
+/-- **The transversal distance property at stage `τ`, qubit form** (Zhou et al.,
+arXiv:2406.17653v2, SI Lemma *transversal* with `t = 1` and Lemma *trivial_action*, for a circuit
+with mid-circuit measurements and fresh blocks): if the code has distance `d` for the measured
+logical representatives and these are linearly independent, the data faults of every logical
+fault configuration of the decoding problem of stage `τ` sit on at least `d` distinct qubit
+positions of a block.
+
+The proof sums the final errors of the blocks measured by stage `τ` with the coefficients of a
+reliable parity and carries the coefficients back through the layers
+(`AFT.vecMul_telescope`): the syndrome of the sum is the sum of the detector increments paired
+with the carried coefficients. Each pairing vanishes: at an active detector the increment
+vanishes; outside a lifetime it vanishes; at the preparation of a frame block the carried
+coefficient vanishes (`AFT.MidSchedule.coefAt_birth_eq_zero`); at the measurement of an
+unmeasured block and after stage `τ` the carried coefficient is the output coefficient, which
+vanishes there. -/
+theorem dist_le_card_of_dataQubits_at (hL : S.IsLive lay) (τ : ℕ) {d : ℕ}
+    (hdist : ∀ x : ι → F2, S.check *ᵥ x = 0 → ∀ ℓ, S.logical ℓ ⬝ᵥ x ≠ 0 → d ≤ hammingNorm x)
+    (hind : LinearIndependent F2 fun ℓ => S.logical ℓ) (f : S.Mech → F2)
+    (hf : (S.recordModelAt lay hL τ).problem.IsLogical f) (Q : Finset ι)
+    (hQ : ∀ (u : Fin (S.T + 2)) (b : β) (q : ι), f (.inl (u, b, q)) ≠ 0 → q ∈ Q) : d ≤ #Q := by
+  obtain ⟨hH, hLf⟩ := hf
+  obtain ⟨c, hc⟩ : ∃ c : (S.recordModelAt lay hL τ).ReliableParity,
+      ((S.recordModelAt lay hL τ).problem.L *ᵥ f) c ≠ 0 := by
+    by_contra h
+    push Not at h
+    exact hLf (funext h)
+  rw [RecordModel.problem_L_mulVec] at hc
+  change c.1 ⬝ᵥ (LinearMap.toMatrix' (S.outLinAt τ) *ᵥ
+    (LinearMap.toMatrix' (S.faultLinAt lay τ) *ᵥ f)) ≠ 0 at hc
+  rw [LinearMap.toMatrix'_mulVec, LinearMap.toMatrix'_mulVec] at hc
+  change c.1 ⬝ᵥ S.outLinAt τ (S.faultFunAt lay τ f) ≠ 0 at hc
+  rw [dotProduct_outLinAt hL] at hc
+  -- the detectors of stage `τ` vanish
+  have hdet : ∀ (u : ℕ) (hu : u < S.T + 2) (b : β) (j : κ), S.ActiveAt τ u b →
+      S.defect lay f u b j = 0 := by
+    intro u hu b j ha
+    have h := congrFun hH (⟨u, hu⟩, b, j)
+    rw [RecordModel.problem_H_mulVec] at h
+    change (LinearMap.toMatrix' (S.detLinAt lay τ) *ᵥ
+      (LinearMap.toMatrix' (S.faultLinAt lay τ) *ᵥ f)) _ = 0 at h
+    rw [LinearMap.toMatrix'_mulVec, LinearMap.toMatrix'_mulVec] at h
+    rw [← detFunAt_eq_defect hL hu ha]
+    exact h
+  set X := (S.sector lay).xErr (S.mask f) (S.T + 1)
+  set v : Lg → ι → F2 := fun ℓ => S.outCoef τ c.1 ℓ ᵥ* X
+  -- the summed final errors are undetected by the code
+  have hsyn : ∀ ℓ, S.check *ᵥ v ℓ = 0 := by
+    intro ℓ
+    set a := S.outCoef τ c.1 ℓ
+    have hcv : S.check *ᵥ v ℓ = a ᵥ* S.synErr lay f (S.T + 1) := by
+      have hro : (S.sector lay).roErr (S.mask f) (S.T + 1) = 0 := by
+        funext b j; simp [SectorCircuit.roErr]
+      funext j
+      simp only [v, synErr, hro, add_zero, mulVec, vecMul, dotProduct, syn, Matrix.mul_apply,
+        transpose_apply, Finset.mul_sum]
+      rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun q _ => by ring
+    have ht := vecMul_telescope (S.sector lay).lay a (S.T + 1) (S.synErr lay f) (S.defect lay f)
+      (S.synErr_zero lay f) (S.synErr_succ lay f) (S.T + 1) le_rfl
+    rw [coefAt_self] at ht
+    rw [hcv, ht]
+    refine Finset.sum_eq_zero fun m hm => ?_
+    have hmT : m < S.T + 2 := Finset.mem_range.1 hm
+    funext j
+    simp only [vecMul, dotProduct, Pi.zero_apply]
+    refine Finset.sum_eq_zero fun b _ => ?_
+    by_cases h1 : m < S.birth b
+    · rw [defect_eq_zero_of_lt_birth hL f h1, mul_zero]
+    by_cases h2 : S.death b + 1 < m
+    · rw [defect_eq_zero_of_gt_death hL f h2, mul_zero]
+    by_cases ha : S.ActiveAt τ m b
+    · rw [hdet m hmT b j ha, mul_zero]
+    suffices hα : coefAt (S.sector lay).lay a (S.T + 1) m b = 0 by rw [hα, zero_mul]
+    by_cases hτ : τ + 1 ≤ m
+    · have hrow : coefAt (S.sector lay).lay a (S.T + 1) m = a := by
+        refine coefAt_eq_of_rows _ a (S.T + 1) (S.T + 1 - m) m (by omega) ?_
+        intro m' hm' _ c' hc' b'
+        have hdc : S.death c' ≤ τ := by
+          by_contra hne
+          exact hc' (by simp [a, outCoef, hne])
+        exact lay_apply_of_not_step_left hL (by omega) b'
+      rw [hrow]
+      simp only [a, outCoef]
+      rw [ite_eq_right]
+      rintro ⟨hm1, hm2⟩
+      have := S.birth_le_death b
+      exact ha ⟨by omega, by omega, fun h => by omega, fun _ => hm1, Or.inr ⟨by omega, by omega⟩⟩
+    · by_cases hfb : m = S.birth b ∧ S.frameBlk b = true
+      · obtain ⟨rfl, hfr⟩ := hfb
+        exact coefAt_birth_eq_zero hL τ hind c ⟨b, hfr⟩ ℓ
+      · by_cases hmb : m = S.death b + 1 ∧ S.measBlk b = false
+        · have hcol : coefAt (S.sector lay).lay a (S.T + 1) m b = a b := by
+            refine coefAt_apply_of_col _ a (S.T + 1) (S.T + 1 - m) m (by omega) ?_
+            intro m' hm' _ c'
+            exact lay_apply_of_not_step_right hL (by omega) c'
+          rw [hcol]
+          simp [a, outCoef, hmb.2]
+        · exfalso
+          refine ha ⟨by omega, by omega, fun h => ?_, fun h => ?_, Or.inl (by omega)⟩
+          · simpa [h] using hfb
+          · simpa [h] using hmb
+  -- some logical sees the summed errors
+  obtain ⟨ℓ, hℓ⟩ : ∃ ℓ, S.logical ℓ ⬝ᵥ v ℓ ≠ 0 := by
+    by_contra h
+    push Not at h
+    exact hc (Finset.sum_eq_zero fun ℓ _ => h ℓ)
+  refine (hdist (v ℓ) (hsyn ℓ) ℓ hℓ).trans ?_
+  rw [← F2.card_support]
+  refine Finset.card_le_card fun q hq => ?_
+  have hvq : v ℓ q ≠ 0 := F2.mem_support.1 hq
+  by_contra hno
+  apply hvq
+  have hzero : ∀ (u : Fin (S.T + 2)) (b : β), S.mask f (.inl (u, b, q)) = 0 := fun u b => by
+    have : f (.inl (u, b, q)) = 0 := by
+      by_contra hfu
+      exact hno (hQ u b q hfu)
+    simp [mask, this]
+  simp only [v, vecMul, dotProduct, X, (S.sector lay).xErr_apply_eq_zero (S.mask f) q hzero,
+    mul_zero, Finset.sum_const_zero]
+
+/-- **The transversal distance property at every stage** (Zhou et al., arXiv:2406.17653v2, SI
+Lemma *transversal* with `t = 1` and Lemma *trivial_action*): every logical fault configuration of
+the decoding problem of stage `τ` has weight at least `d`. -/
+theorem dist_spread_at (hL : S.IsLive lay) (τ : ℕ) {d : ℕ}
+    (hdist : ∀ x : ι → F2, S.check *ᵥ x = 0 → ∀ ℓ, S.logical ℓ ⬝ᵥ x ≠ 0 → d ≤ hammingNorm x)
+    (hind : LinearIndependent F2 fun ℓ => S.logical ℓ) (f : S.Mech → F2)
+    (hf : (S.recordModelAt lay hL τ).problem.IsLogical f) : d ≤ 1 * hammingNorm f := by
+  rw [one_mul]
+  refine (dist_le_card_of_dataQubits_at hL τ hdist hind f hf ((F2.support f).biUnion
+    (Sum.elim (fun p => {p.2.2}) fun _ => ∅)) fun u b q hf => ?_).trans ?_
+  · exact Finset.mem_biUnion.2 ⟨.inl (u, b, q), F2.mem_support.2 hf, by simp⟩
+  · rw [← F2.card_support]
+    refine Finset.card_biUnion_le.trans ?_
+    calc ∑ μ ∈ F2.support f, #((Sum.elim (fun p => {p.2.2}) fun _ => ∅ : S.Mech → Finset ι) μ)
+        ≤ ∑ _μ ∈ F2.support f, 1 := Finset.sum_le_sum fun μ _ => by
+          rcases μ with p | p <;> simp
+      _ = #(F2.support f) := by simp
+
+/-! ### The degree of the decoding problem of every stage -/
+
+/-- **The checks of stage `τ` are among those of the whole circuit**: a nonzero entry of the
+check matrix of stage `τ` is a nonzero entry of the check matrix of the circuit run to the end
+with every detector active. (2406.17653 SI §B) -/
+theorem H_ne_zero_of_H_at_ne_zero (hL : S.IsLive lay) (τ : ℕ) {d : S.Det} {μ : S.Mech}
+    (h : (S.recordModelAt lay hL τ).problem.H d μ ≠ 0) :
+    (S.sector lay).recordModel.problem.H d μ ≠ 0 := by
+  have e1 : (S.recordModelAt lay hL τ).problem.H d μ =
+      S.detFunAt lay τ (S.faultFunAt lay τ (Pi.single μ 1)) d := by
+    have e0 : (S.recordModelAt lay hL τ).problem.H d μ =
+        ((S.recordModelAt lay hL τ).problem.H *ᵥ Pi.single μ 1) d := by
+      rw [mulVec_single_one]; rfl
+    rw [e0, RecordModel.problem_H_mulVec]
+    change (LinearMap.toMatrix' (S.detLinAt lay τ) *ᵥ
+      (LinearMap.toMatrix' (S.faultLinAt lay τ) *ᵥ _)) d = _
+    rw [LinearMap.toMatrix'_mulVec, LinearMap.toMatrix'_mulVec]
+    rfl
+  have e2 : (S.sector lay).recordModel.problem.H d μ =
+      (S.sector lay).detFun ((S.sector lay).faultFun (Pi.single μ 1)) d := by
+    have e0 : (S.sector lay).recordModel.problem.H d μ =
+        ((S.sector lay).recordModel.problem.H *ᵥ Pi.single μ 1) d := by
+      rw [mulVec_single_one]; rfl
+    rw [e0, (S.sector lay).problem_H_mulVec_apply, (S.sector lay).detFun_faultFun]
+  rw [e1, detFunAt_faultFunAt hL] at h
+  rw [e2]
+  split_ifs at h with ha
+  · by_cases hμ : S.LiveMech μ
+    · have hm : S.mask (Pi.single μ 1) = Pi.single μ 1 := by
+        funext μ'
+        change (if S.LiveMech μ' then _ else 0) = _
+        split_ifs with h'
+        · rfl
+        · rw [Pi.single_apply, ite_eq_right]
+          rintro rfl
+          exact h' hμ
+      rwa [hm] at h
+    · have hm : S.mask (Pi.single μ 1) = 0 := by
+        funext μ'
+        change (if S.LiveMech μ' then _ else 0) = _
+        split_ifs with h'
+        · rw [Pi.single_apply, ite_eq_right]
+          · rfl
+          rintro rfl
+          exact hμ h'
+        · rfl
+      exfalso
+      apply h
+      rw [hm]
+      change (S.sector lay).detLin ((S.sector lay).faultLin 0) d = 0
+      rw [map_zero, map_zero, Pi.zero_apply]
+  · exact absurd rfl h
+
+variable {a : ℕ}
+
+/-- **The degree bound at every stage** (Zhou et al., arXiv:2406.17653v2, SI Lemma
+*decoding_graph_degree*): the decoding graph of stage `τ` has degree at most
+`(r + a) · max c (a + 1)` when the checks have row weight `r` and column weight `c` and the
+layers have row and column weight `a`. -/
+theorem degree_le_at (hL : S.IsLive lay) (τ : ℕ) {r c : ℕ} (ha : 1 ≤ a)
+    (hrow : S.check.RowWeightLe r) (hcol : S.check.ColWeightLe c)
+    (hlr : ∀ n, (lay n).RowWeightLe a) (hlc : ∀ n, (lay n).ColWeightLe a) (μ : S.Mech) :
+    haveI := DistProblem.instDecidableRelAdjGraph (S.recordModelAt lay hL τ).problem
+    ((S.recordModelAt lay hL τ).problem.adjGraph.neighborFinset μ).card ≤
+      (r + a) * max c (a + 1) := by
+  have hr : ∀ d, hammingNorm ((S.recordModelAt lay hL τ).problem.H.row d) ≤ r + 1 + a := by
+    intro d
+    refine le_trans ?_ ((S.sector lay).hammingNorm_row_le ha hrow hlr d)
+    exact Finset.card_le_card fun μ' hμ' => Finset.mem_filter.2 ⟨Finset.mem_univ _,
+      H_ne_zero_of_H_at_ne_zero hL τ (Finset.mem_filter.1 hμ').2⟩
+  have hc : ∀ μ', hammingNorm ((S.recordModelAt lay hL τ).problem.H.col μ') ≤
+      max c (a + 1) := by
+    intro μ'
+    refine le_trans ?_ ((S.sector lay).hammingNorm_col_le ha hcol hlc μ')
+    exact Finset.card_le_card fun d hd => Finset.mem_filter.2 ⟨Finset.mem_univ _,
+      H_ne_zero_of_H_at_ne_zero hL τ (Finset.mem_filter.1 hd).2⟩
+  have := (S.recordModelAt lay hL τ).problem.degree_adjGraph_le hr hc μ
+  simpa [show r + 1 + a - 1 = r + a by omega] using this
 
 end MidSchedule
 

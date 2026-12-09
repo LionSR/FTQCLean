@@ -124,6 +124,7 @@ import FTQCLean.Codes.Quantum.PlanarBoundaries
 import FTQCLean.Codes.Quantum.PlanarHoles
 import FTQCLean.Codes.Quantum.ReedMuller
 import FTQCLean.Codes.Quantum.RegularSurfaceCodes
+import FTQCLean.Codes.Quantum.RegularSurfaceConnected
 import FTQCLean.Codes.Quantum.RegularSurfaceLoops
 import FTQCLean.Codes.Quantum.Repetition
 import FTQCLean.Codes.Quantum.Rotated
@@ -634,6 +635,7 @@ import FTQCLean.FT.SolovayKitaev.LowerBound
 import FTQCLean.FT.SolovayKitaev.RunningTime
 import FTQCLean.FT.SolovayKitaev.SpecialUnitary
 import FTQCLean.FT.SteaneRotationForm
+import FTQCLean.FT.SteaneRotationInjection
 import FTQCLean.FT.SteaneYDistillation
 import FTQCLean.FT.SuppressionBounds
 import FTQCLean.FT.SurfaceComputation
@@ -983,6 +985,7 @@ import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
 import FTQCLean.ForMathlib.Combinatorics.BinomialTail
 import FTQCLean.ForMathlib.Combinatorics.ConnectedSetCount
 import FTQCLean.ForMathlib.Combinatorics.ExpanderMixing
+import FTQCLean.ForMathlib.Combinatorics.ExpanderMixingMatrix
 import FTQCLean.ForMathlib.Combinatorics.Krawtchouk
 import FTQCLean.ForMathlib.Combinatorics.LeftRightCayley
 import FTQCLean.ForMathlib.FiniteField.GF4
@@ -1124,6 +1127,7 @@ import FTQCLean.Stabilizer.GF4
 import FTQCLean.Stabilizer.GHZCheckTri7
 import FTQCLean.Stabilizer.GHZControlledMeasurement
 import FTQCLean.Stabilizer.GHZDoubleCheckTri7
+import FTQCLean.Stabilizer.GHZDoubleCheckTri7Full
 import FTQCLean.Stabilizer.GaloisCodewords
 import FTQCLean.Stabilizer.GaloisReduction
 import FTQCLean.Stabilizer.Generators
