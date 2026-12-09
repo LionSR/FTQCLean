@@ -65,8 +65,15 @@ P_{\rm fail}\le 2TL^2\,(2a x_h+b x_v)\,\frac{\rho^{L-1}}{1-\rho}.
 \]
 The region $3a+b+5ab<1$ is exactly where the Perron root of $M$ is below one.
 
-The deviations are local fixes (constants) and a scope restriction (perfect
-measurement as one round). The declarations concerned are
+The deviations are local fixes (constants). The perfect-measurement bound was
+first stated on the spacetime model with one noisy round (a scope restriction);
+it is now also stated on the library's two-dimensional decoding objects for
+every $L\ge 2$ (resolved): for local stochastic $Z$ errors of rate
+$0<p\le\tfrac12$ with $6\sqrt{p(1-p)}<1$, the minimum-weight decoder of one
+perfect syndrome leaves a logical error with probability at most
+$\tfrac43L^2(6\sqrt{p(1-p)})^L/(1-6\sqrt{p(1-p)})$
+(\leanid{Toric.prob_minCorrection_failure_le},
+\leanid{Toric.prob_minWeight_failure_le}). The declarations concerned are
 \leanid{Toric.Spacetime.card_polygons_le},
 \leanid{Toric.Spacetime.prob_logicalFailure_le_pathTail},
 \leanid{Toric.Spacetime.prob_logicalFailure_le_pathTail_succ},

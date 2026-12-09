@@ -154,7 +154,9 @@ fails with probability at most `(4/3) L² (6 √(p (1 - p))) ^ L / (1 - 6 √(p 
 the spacetime model with `T = 1`: data faults, one readout, then the perfect readout. The
 readout-flip rate `q` and cost `v` are arbitrary (`q = 0` is perfect measurement), and the
 bound does not depend on them, because no closed set of links contains a readout flip
-(`subset_spatialLinks_of_closed`). Documented in `docs/paper-gaps/dklp_path_counting.tex`. -/
+(`subset_spatialLinks_of_closed`). Documented in `docs/paper-gaps/dklp_path_counting.tex`. The
+bound on the two-dimensional decoding objects for every `L` is `Toric.prob_minCorrection_failure_le`
+(`FTQCLean.FT.Counting.ToricPlaneThreshold`). -/
 theorem prob_logicalFailure_le_planeTail {w : Finset (Location L 1) → ℝ} {p q : ℝ}
     (noise : IsLocalStochastic w (Sum.elim (fun _ => p) (fun _ => q)))
     (hL : 2 ≤ L) (cut : Site L) (h v : ℕ) {b : ℝ} (hb : 1 ≤ b)

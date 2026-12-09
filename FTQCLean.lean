@@ -77,6 +77,7 @@ import FTQCLean.Codes.Classical.Hamming743
 import FTQCLean.Codes.Classical.HammingGF4
 import FTQCLean.Codes.Classical.Rate
 import FTQCLean.Codes.Classical.Small
+import FTQCLean.Codes.Quantum.BH49
 import FTQCLean.Codes.Quantum.BinaryHamming
 import FTQCLean.Codes.Quantum.BoundedSurfaceCodes
 import FTQCLean.Codes.Quantum.BravyiHaahOutputErrors
@@ -381,6 +382,7 @@ import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.CyclePeierls
 import FTQCLean.FT.Counting.OrderedFaultExpansion
 import FTQCLean.FT.Counting.Peierls
+import FTQCLean.FT.Counting.PlanarSpacetimeCode
 import FTQCLean.FT.Counting.PlanarSpacetimePathThreshold
 import FTQCLean.FT.Counting.RectangleExpansion
 import FTQCLean.FT.Counting.RectangleOrdering
@@ -393,6 +395,7 @@ import FTQCLean.FT.Counting.ToricDetectorCircuitWitness
 import FTQCLean.FT.Counting.ToricDetectorCycles
 import FTQCLean.FT.Counting.ToricMatchingThreshold
 import FTQCLean.FT.Counting.ToricPauliFailure
+import FTQCLean.FT.Counting.ToricPlaneThreshold
 import FTQCLean.FT.Counting.ToricReadoutDetectors
 import FTQCLean.FT.Counting.ToricReadoutMatching
 import FTQCLean.FT.Counting.ToricReadoutOverlap

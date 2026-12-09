@@ -42,6 +42,7 @@ theorem for the co-complex, which exchanges the roles of `X` and `Z`. Recorded i
 -/
 
 open Finset Matrix Module
+open scoped Kronecker
 
 namespace DistanceBalancing
 
@@ -289,5 +290,444 @@ theorem le_xDistance_code (hH : H.rank = Fintype.card R) {dX d : ℕ}
     (hd : ∀ v, H *ᵥ v = 0 → v ≠ 0 → d ≤ hammingNorm v) :
     ((dX * d : ℕ) : ℕ∞) ≤ (code C H).xDistance :=
   CSSCode.le_xDistance_iff.2 (xDistGE_code hH (CSSCode.le_xDistance_iff.1 hC) hd)
+
+
+/-! ### The `Z`-distance -/
+
+omit [DecidableEq R] in
+theorem checkX_mulVec_apply (x : Qubit C R M → F2) (c0 : C.Cell 0) (a : M) :
+    (checkX C H *ᵥ x) (c0, a) =
+      (C.d 0 *ᵥ colX x a) c0 + ((fun b => colY x b c0) ᵥ* H) a := by
+  simp only [Matrix.mulVec, Matrix.vecMul, dotProduct, checkX, Matrix.of_apply,
+    Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Fintype.sum_prod_type, colX, colY]
+  congr 1
+  · rw [Finset.sum_comm]
+    rw [Finset.sum_eq_single a (fun b _ hb => Finset.sum_eq_zero fun _ _ => by simp [Ne.symm hb])
+      (by simp)]
+    simp
+  · rw [Finset.sum_eq_single c0 (fun c _ hc => Finset.sum_eq_zero fun _ _ => by simp [Ne.symm hc])
+      (by simp)]
+    simp [mul_comm]
+
+theorem vecMul_checkZ_inl (w : (C.Cell 2 × M) ⊕ (C.Cell 1 × R) → F2) (c1 : C.Cell 1) (a : M) :
+    (w ᵥ* checkZ C H) (Sum.inl (c1, a)) =
+      (C.d 1 *ᵥ fun c2 => w (Sum.inl (c2, a))) c1 + ((fun b => w (Sum.inr (c1, b))) ᵥ* H) a := by
+  simp only [Matrix.mulVec, Matrix.vecMul, dotProduct, checkZ, Matrix.of_apply,
+    Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Fintype.sum_prod_type]
+  congr 1
+  · rw [Finset.sum_comm]
+    rw [Finset.sum_eq_single a (fun b _ hb => Finset.sum_eq_zero fun _ _ => by simp [hb])
+      (by simp)]
+    simp [mul_comm]
+  · rw [Finset.sum_eq_single c1 (fun c _ hc => Finset.sum_eq_zero fun _ _ => by simp [hc])
+      (by simp)]
+    simp
+
+theorem vecMul_checkZ_inr (w : (C.Cell 2 × M) ⊕ (C.Cell 1 × R) → F2) (c0 : C.Cell 0) (b : R) :
+    (w ᵥ* checkZ C H) (Sum.inr (c0, b)) =
+      (C.d 0 *ᵥ fun c1 => w (Sum.inr (c1, b))) c0 := by
+  simp only [Matrix.mulVec, Matrix.vecMul, dotProduct, checkZ, Matrix.of_apply,
+    Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Fintype.sum_prod_type, mul_zero,
+    Finset.sum_const_zero, zero_add]
+  rw [Finset.sum_comm]
+  rw [Finset.sum_eq_single b (fun b' _ hb => Finset.sum_eq_zero fun _ _ => by simp [hb])
+    (by simp)]
+  simp [mul_comm]
+
+/-- The support of a combination `∑ₐ f a • X a` lies in the union of the supports. -/
+theorem hammingNorm_sum_mul_le {ι κ : Type*} [Fintype ι] [Fintype κ] (f : κ → F2)
+    (X : κ → ι → F2) :
+    hammingNorm (fun i => ∑ a, f a * X a i) ≤ ∑ a, hammingNorm (X a) := by
+  classical
+  simp only [hammingNorm]
+  refine (Finset.card_le_card fun i hi => ?_).trans Finset.card_biUnion_le
+  rw [Finset.mem_filter] at hi
+  obtain ⟨a, -, ha⟩ := Finset.exists_ne_zero_of_sum_ne_zero hi.2
+  exact Finset.mem_biUnion.2 ⟨a, Finset.mem_univ _, Finset.mem_filter.2
+    ⟨Finset.mem_univ _, right_ne_zero_of_mul ha⟩⟩
+
+omit [DecidableEq R] [DecidableEq M] in
+/-- A matrix of full row rank has injective `vecMul`. -/
+theorem vecMul_injective_of_rank (hH : H.rank = Fintype.card R) : Function.Injective H.vecMul := by
+  have h := LinearCode.finrank_ofCheck_add_rank Hᵀ
+  rw [Matrix.rank_transpose, hH, add_eq_right, Submodule.finrank_eq_zero] at h
+  intro u v huv
+  have : u - v ∈ LinearCode.ofCheck Hᵀ := by
+    rw [LinearCode.mem_ofCheck, Matrix.mulVec_transpose, Matrix.sub_vecMul]
+    exact sub_eq_zero.2 huv
+  rw [h, Submodule.mem_bot, sub_eq_zero] at this
+  exact this
+
+omit [DecidableEq R] [DecidableEq M] in
+/-- A basis `g` of `ker H` with a dual family `e` (`e i ⬝ g j = δᵢⱼ`): every vector is
+`v = ∑ᵢ (v ⬝ g i) e i + W H` for some `W`, since `v - ∑ᵢ (v ⬝ g i) e i` is orthogonal to
+`ker H`, hence a combination of the rows of `H`. -/
+theorem exists_dualBasis_kernel :
+    ∃ (l : ℕ) (g e : Fin l → M → F2), (∀ i, H *ᵥ g i = 0) ∧
+      ∀ v : M → F2, ∃ W : R → F2, v = (∑ i, (v ⬝ᵥ g i) • e i) + W ᵥ* H := by
+  classical
+  set K := LinearCode.ofCheck H
+  let b := Module.finBasis F2 K
+  set l := Module.finrank F2 K
+  let g : Fin l → M → F2 := fun i => (b i : M → F2)
+  let G : Matrix (Fin l) M F2 := Matrix.of g
+  have hG : G.rank = l := by
+    have hli : LinearIndependent F2 G.row :=
+      (b.linearIndependent.map' K.subtype K.ker_subtype)
+    simpa using hli.rank_matrix
+  have hsurj := Matrix.mulVec_surjective_iff_rank_eq_card.2 (hG.trans (Fintype.card_fin l).symm)
+  choose e he using fun i : Fin l => hsurj (Pi.single i 1)
+  refine ⟨l, g, e, fun i => LinearCode.mem_ofCheck.1 (b i).2, fun v => ?_⟩
+  set u := v - ∑ i, (v ⬝ᵥ g i) • e i
+  have hu : u ∈ LinearCode.ofGenerator H := by
+    rw [← LinearCode.dual_ofCheck, LinearCode.mem_dual]
+    intro f hf
+    have hrep := b.sum_repr ⟨f, hf⟩
+    have hf' : f = ∑ j, b.repr ⟨f, hf⟩ j • g j := by
+      have := congrArg Subtype.val hrep
+      rw [Submodule.coe_sum] at this
+      simp only [Submodule.coe_smul] at this
+      exact this.symm
+    rw [hf', sum_dotProduct]
+    refine Finset.sum_eq_zero fun j _ => ?_
+    rw [smul_dotProduct]
+    have hj : g j ⬝ᵥ u = 0 := by
+      have hej : ∀ i, g j ⬝ᵥ e i = if i = j then 1 else 0 := fun i => by
+        have := congrFun (he i) j
+        simp only [G, Matrix.mulVec, Matrix.of_apply] at this
+        rw [this, Pi.single_apply]
+        simp [eq_comm]
+      simp only [u, dotProduct_sub, dotProduct_sum, dotProduct_smul, hej, smul_eq_mul,
+        mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
+        dotProduct_comm v, sub_self]
+    rw [hj, smul_zero]
+  obtain ⟨W, hW⟩ := LinearCode.mem_ofGenerator.1 hu
+  exact ⟨W, by rw [hW, add_sub_cancel]⟩
+
+/-- **Distance balancing keeps the `Z`-distance**, lower bound (Breuckmann–Eberhardt,
+arXiv:2103.06309v2, §4.1, L510, corrected as E5; EKZ, arXiv:2004.07935, Theorem
+`thm:product`). If the classical checks are independent and the original code has `Z`-distance
+at least `d_Z`, so has the balanced code: for every `f ∈ ker H` the combination `∑ₐ f a X_a` of
+the columns of a cycle is a cycle of `C` of no larger weight, and a cycle all of whose such
+combinations are boundaries is itself a boundary. -/
+theorem zDistGE_code (hH : H.rank = Fintype.card R) {dZ : ℕ} (hC : (C.css 0).ZDistGE dZ) :
+    (code C H).ZDistGE dZ := by
+  classical
+  rw [code, CSSCode.zDistGE_ofCheck_iff]
+  rw [BasedComplex.css, CSSCode.zDistGE_ofCheck_iff] at hC
+  intro x hx hlt
+  have hcyc : ∀ a c0, (C.d 0 *ᵥ colX x a) c0 + ((fun b => colY x b c0) ᵥ* H) a = 0 :=
+    fun a c0 => by rw [← checkX_mulVec_apply, hx, Pi.zero_apply]
+  -- step 1: every combination `∑ₐ f a X_a` with `H f = 0` is a boundary of `C`
+  have hstep : ∀ f : M → F2, H *ᵥ f = 0 →
+      (fun c1 => ∑ a, f a * colX x a c1) ∈ LinearCode.ofGenerator (C.d 1)ᵀ := by
+    intro f hf
+    refine hC _ (funext fun c0 => ?_) ?_
+    · have h1 : (C.d 0 *ᵥ fun c1 => ∑ a, f a * colX x a c1) c0 =
+          ∑ a, f a * (C.d 0 *ᵥ colX x a) c0 := by
+        simp only [Matrix.mulVec, dotProduct, Finset.mul_sum]
+        rw [Finset.sum_comm]
+        exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+      rw [h1, Pi.zero_apply]
+      have h2 : ∀ a, (C.d 0 *ᵥ colX x a) c0 = ((fun b => colY x b c0) ᵥ* H) a := fun a =>
+        (CharTwo.add_eq_zero (R := F2)).1 (hcyc a c0)
+      simp only [h2]
+      rw [show ∑ a, f a * ((fun b => colY x b c0) ᵥ* H) a =
+          (fun b => colY x b c0) ⬝ᵥ (H *ᵥ f) by
+        rw [dotProduct_mulVec, dotProduct_comm]; rfl, hf, dotProduct_zero]
+    · exact ((hammingNorm_sum_mul_le f fun a => colX x a).trans
+        (sum_hammingNorm_colX_le x)).trans_lt hlt
+  -- step 2: write `X = d₁ Z + W H`
+  obtain ⟨l, g, e, hg, hdec⟩ := exists_dualBasis_kernel (H := H)
+  choose z hz using fun i => LinearCode.mem_ofGenerator.1 (hstep (g i) (hg i))
+  choose W hW using fun c1 => hdec fun a => colX x a c1
+  let w : (C.Cell 2 × M) ⊕ (C.Cell 1 × R) → F2 :=
+    Sum.elim (fun p => ∑ i, z i p.1 * e i p.2) (fun p => W p.1 p.2)
+  have hinl : ∀ c1 a, (w ᵥ* checkZ C H) (Sum.inl (c1, a)) = x (Sum.inl (c1, a)) := by
+    intro c1 a
+    rw [vecMul_checkZ_inl]
+    have hz' : ∀ i, (fun c1 => ∑ a, g i a * colX x a c1) = C.d 1 *ᵥ z i := fun i => by
+      rw [← hz, Matrix.vecMul_transpose]
+    have h1 : (C.d 1 *ᵥ fun c2 => w (Sum.inl (c2, a))) c1 =
+        ∑ i, (C.d 1 *ᵥ z i) c1 * e i a := by
+      simp only [w, Sum.elim_inl, Matrix.mulVec, dotProduct, Finset.mul_sum, Finset.sum_mul]
+      rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+    have h2 := congrFun (hW c1) a
+    rw [h1]
+    simp only [w, Sum.elim_inr]
+    rw [show x (Sum.inl (c1, a)) = colX x a c1 from rfl, h2, Pi.add_apply, Finset.sum_apply]
+    congr 1
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [← hz' i]
+    simp only [Pi.smul_apply, smul_eq_mul, dotProduct]
+    congr 1
+    exact Finset.sum_congr rfl fun _ _ => mul_comm _ _
+  -- the difference is a cycle supported on `C₀ × [r]`, hence zero
+  set y := x + w ᵥ* checkZ C H
+  have hy : checkX C H *ᵥ y = 0 := by
+    rw [Matrix.mulVec_add, hx, ← Matrix.mulVec_transpose, Matrix.mulVec_mulVec,
+      checkX_mul_checkZ_transpose, Matrix.zero_mulVec, add_zero]
+  have hyl : ∀ a, colX y a = 0 := fun a => funext fun c1 => by
+    simp only [colX, y, Pi.add_apply, hinl, Pi.zero_apply]
+    exact CharTwo.add_self_eq_zero _
+  have hyr : ∀ c0 b, colY y b c0 = 0 := by
+    intro c0
+    have : (fun b => colY y b c0) ᵥ* H = 0 ᵥ* H := funext fun a => by
+      have := checkX_mulVec_apply (H := H) y c0 a
+      rw [hy, hyl, Matrix.mulVec_zero, Pi.zero_apply, Pi.zero_apply, zero_add] at this
+      rw [Matrix.zero_vecMul]
+      exact this.symm
+    exact fun b => congrFun (vecMul_injective_of_rank hH this) b
+  have hy0 : y = 0 := funext fun q => by
+    rcases q with ⟨c1, a⟩ | ⟨c0, b⟩
+    · exact congrFun (hyl a) c1
+    · exact hyr c0 b
+  have : x = w ᵥ* checkZ C H := by
+    have := congrArg (· + w ᵥ* checkZ C H) hy0
+    simp only [y, add_assoc, zero_add] at this
+    have h2 : w ᵥ* checkZ C H + w ᵥ* checkZ C H = 0 :=
+      funext fun _ => CharTwo.add_self_eq_zero _
+    rwa [h2, add_zero] at this
+  rw [this]
+  exact LinearCode.vecMul_mem_ofGenerator _ _
+
+/-- The vector `z ⊗ e_a` on `C₁ × [m]`, extended by zero on `C₀ × [r]`. -/
+def tensorSingle (z : C.Cell 1 → F2) (a : M) : Qubit C R M → F2 :=
+  Sum.elim (fun p => if p.2 = a then z p.1 else 0) 0
+
+omit [DecidableEq R] in
+theorem hammingNorm_tensorSingle (z : C.Cell 1 → F2) (a : M) :
+    hammingNorm (tensorSingle (R := R) z a) = hammingNorm z := by
+  classical
+  rw [hammingNorm, hammingNorm, Finset.card_filter, Finset.card_filter, Fintype.sum_sum_type]
+  simp only [tensorSingle, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, ne_eq, not_true_eq_false,
+    ite_false, Finset.sum_const_zero, add_zero, Fintype.sum_prod_type_right]
+  rw [Finset.sum_eq_single a (fun b _ hb => by simp [hb]) (by simp)]
+  simp
+
+/-- **Distance balancing keeps the `Z`-distance**, upper bound (Breuckmann–Eberhardt,
+arXiv:2103.06309v2, §4.1, L510, corrected as E5). If the classical code is nonzero
+(`l ≥ 1`), every nontrivial `Z`-logical `z` of the original code gives the nontrivial
+`Z`-logical `z ⊗ e_a` of the balanced code, of the same weight, where `a` is a bit on which
+some classical codeword is nonzero. -/
+theorem zDistance_code_le (hl : ∃ f : M → F2, H *ᵥ f = 0 ∧ f ≠ 0) :
+    (code C H).zDistance ≤ (C.css 0).zDistance := by
+  classical
+  obtain ⟨f, hf, hf0⟩ := hl
+  obtain ⟨a, ha⟩ := Function.ne_iff.1 hf0
+  have ha1 : f a = 1 := F2.eq_one_of_ne_zero ha
+  refine le_iInf fun ⟨z, hz, hzn⟩ => ?_
+  simp only [BasedComplex.css, CSSCode.ofCheck_C_X, CSSCode.ofCheck_C_Z,
+    LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck] at hz hzn
+  have hmem : tensorSingle (R := R) z a ∈ (code C H).C_X.dual ∧
+      tensorSingle (R := R) z a ∉ (code C H).C_Z := by
+    simp only [code, CSSCode.ofCheck_C_X, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator,
+      LinearCode.mem_ofCheck]
+    refine ⟨funext fun ⟨c0, a'⟩ => ?_, fun hmem => hzn ?_⟩
+    · rw [checkX_mulVec_apply]
+      have h1 : colX (tensorSingle (R := R) z a) a' = if a' = a then z else 0 := by
+        funext c1; by_cases h : a' = a <;> simp [colX, tensorSingle, h]
+      have h2 : (fun b => colY (tensorSingle (R := R) z a) b c0) = 0 := rfl
+      rw [h1, h2, Matrix.zero_vecMul]
+      by_cases h : a' = a <;> simp [h, hz]
+    · obtain ⟨w, hw⟩ := LinearCode.mem_ofGenerator.1 hmem
+      refine LinearCode.mem_ofGenerator.2 ⟨fun c2 => ∑ a', f a' * w (Sum.inl (c2, a')), ?_⟩
+      funext c1
+      have hsum : ∑ a', f a' * (w ᵥ* checkZ C H) (Sum.inl (c1, a')) = z c1 := by
+        rw [hw]
+        simp only [tensorSingle, Sum.elim_inl]
+        rw [Finset.sum_eq_single a (fun b _ hb => by simp [hb]) (by simp)]
+        simp [ha1]
+      rw [← hsum]
+      simp only [vecMul_checkZ_inl, mul_add, Finset.sum_add_distrib]
+      have h3 : ∑ a', f a' * ((fun b => w (Sum.inr (c1, b))) ᵥ* H) a' = 0 := by
+        rw [show ∑ a', f a' * ((fun b => w (Sum.inr (c1, b))) ᵥ* H) a' =
+            (fun b => w (Sum.inr (c1, b))) ⬝ᵥ (H *ᵥ f) by
+          rw [dotProduct_mulVec, dotProduct_comm]; rfl, hf, dotProduct_zero]
+      rw [h3, add_zero, Matrix.vecMul_transpose]
+      simp only [Matrix.mulVec, dotProduct, Finset.mul_sum]
+      rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+  calc (code C H).zDistance ≤ (hammingNorm (tensorSingle (R := R) z a) : ℕ∞) :=
+        iInf_le (fun x : {x // x ∈ (code C H).C_X.dual ∧ x ∉ (code C H).C_Z} =>
+          (hammingNorm x.1 : ℕ∞)) ⟨_, hmem⟩
+    _ = hammingNorm z := by rw [hammingNorm_tensorSingle]
+
+
+/-! ### The balanced code as a tensor product of complexes -/
+
+variable (C H) in
+/-- The cells of degree `0` of `C ⊗ A`, `A = (𝔽₂^r → 𝔽₂^m, Hᵀ)`, are `C₀ × [m]`. -/
+def tensorEquiv₀ : (C.tensor (BasedComplex.ofMatrix Hᵀ)).Cell 0 ≃ C.Cell 0 × M where
+  toFun c :=
+    match c with
+    | ⟨⟨(0, 0), _⟩, p⟩ => p
+    | ⟨⟨(0, _ + 1), h⟩, _⟩ => absurd (Finset.mem_antidiagonal.1 h) (by omega)
+    | ⟨⟨(_ + 1, _), h⟩, _⟩ => absurd (Finset.mem_antidiagonal.1 h) (by omega)
+  invFun p := ⟨Antidiag.mk 0 0 rfl, p⟩
+  left_inv c := by
+    rcases c with ⟨⟨⟨a, b⟩, hab⟩, p⟩
+    have h := Finset.mem_antidiagonal.1 hab
+    match a, b with
+    | 0, 0 => rfl
+    | 0, _ + 1 => omega
+    | _ + 1, _ => omega
+  right_inv _ := rfl
+
+variable (C H) in
+/-- The cells of degree `1` of `C ⊗ A` are the qubits `(C₁ × [m]) ⊕ (C₀ × [r])`. -/
+def tensorEquiv₁ : (C.tensor (BasedComplex.ofMatrix Hᵀ)).Cell 1 ≃ Qubit C R M where
+  toFun c :=
+    match c with
+    | ⟨⟨(1, 0), _⟩, p⟩ => Sum.inl p
+    | ⟨⟨(0, 1), _⟩, p⟩ => Sum.inr p
+    | ⟨⟨(0, 0), h⟩, _⟩ => absurd (Finset.mem_antidiagonal.1 h) (by omega)
+    | ⟨⟨(0, _ + 2), h⟩, _⟩ => absurd (Finset.mem_antidiagonal.1 h) (by omega)
+    | ⟨⟨(1, _ + 1), h⟩, _⟩ => absurd (Finset.mem_antidiagonal.1 h) (by omega)
+    | ⟨⟨(_ + 2, _), h⟩, _⟩ => absurd (Finset.mem_antidiagonal.1 h) (by omega)
+  invFun
+    | Sum.inl p => ⟨Antidiag.mk 1 0 rfl, p⟩
+    | Sum.inr p => ⟨Antidiag.mk 0 1 rfl, p⟩
+  left_inv c := by
+    rcases c with ⟨⟨⟨a, b⟩, hab⟩, p⟩
+    have h := Finset.mem_antidiagonal.1 hab
+    match a, b with
+    | 1, 0 => rfl
+    | 0, 1 => rfl
+    | 0, 0 => omega
+    | 0, _ + 2 => omega
+    | 1, _ + 1 => omega
+    | _ + 2, _ => omega
+  right_inv q := by cases q <;> rfl
+
+variable (C H) in
+/-- The cells of degree `2` of `C ⊗ A` are the `Z`-checks `(C₂ × [m]) ⊕ (C₁ × [r])`. -/
+def tensorEquiv₂ :
+    (C.tensor (BasedComplex.ofMatrix Hᵀ)).Cell 2 ≃ (C.Cell 2 × M) ⊕ (C.Cell 1 × R) where
+  toFun c :=
+    match c with
+    | ⟨⟨(2, 0), _⟩, p⟩ => Sum.inl p
+    | ⟨⟨(1, 1), _⟩, p⟩ => Sum.inr p
+    | ⟨⟨(0, 2), _⟩, (_, y)⟩ => Empty.elim y
+    | ⟨⟨(0, 0), h⟩, _⟩ => absurd (Finset.mem_antidiagonal.1 h) (by omega)
+    | ⟨⟨(0, 1), h⟩, _⟩ => absurd (Finset.mem_antidiagonal.1 h) (by omega)
+    | ⟨⟨(0, _ + 3), h⟩, _⟩ => absurd (Finset.mem_antidiagonal.1 h) (by omega)
+    | ⟨⟨(1, 0), h⟩, _⟩ => absurd (Finset.mem_antidiagonal.1 h) (by omega)
+    | ⟨⟨(1, _ + 2), h⟩, _⟩ => absurd (Finset.mem_antidiagonal.1 h) (by omega)
+    | ⟨⟨(2, _ + 1), h⟩, _⟩ => absurd (Finset.mem_antidiagonal.1 h) (by omega)
+    | ⟨⟨(_ + 3, _), h⟩, _⟩ => absurd (Finset.mem_antidiagonal.1 h) (by omega)
+  invFun
+    | Sum.inl p => ⟨Antidiag.mk 2 0 rfl, p⟩
+    | Sum.inr p => ⟨Antidiag.mk 1 1 rfl, p⟩
+  left_inv c := by
+    rcases c with ⟨⟨⟨a, b⟩, hab⟩, p⟩
+    have h := Finset.mem_antidiagonal.1 hab
+    match a, b with
+    | 2, 0 => rfl
+    | 1, 1 => rfl
+    | 0, 2 => exact Empty.elim p.2
+    | 0, 0 => omega
+    | 0, 1 => omega
+    | 0, _ + 3 => omega
+    | 1, 0 => omega
+    | 1, _ + 2 => omega
+    | 2, _ + 1 => omega
+    | _ + 3, _ => omega
+  right_inv q := by cases q <;> rfl
+
+variable (C H) in
+/-- The `X`-check matrix is the boundary `∂ : (C ⊗ A)₁ → (C ⊗ A)₀` (EKZ, arXiv:2004.07935,
+Definition `def:product`). -/
+theorem tensor_d_zero :
+    (C.tensor (BasedComplex.ofMatrix Hᵀ)).d 0 =
+      (checkX C H).submatrix (tensorEquiv₀ C H) (tensorEquiv₁ C H) := by
+  ext r c
+  rcases r with ⟨⟨⟨a, b⟩, hab⟩, ⟨i, j⟩⟩
+  rcases c with ⟨⟨⟨a', b'⟩, hab'⟩, q⟩
+  have h1 := Finset.mem_antidiagonal.1 hab
+  have h2 := Finset.mem_antidiagonal.1 hab'
+  match a, b, a', b' with
+  | 0, 0, 1, 0 =>
+    rcases q with ⟨i', j'⟩
+    change BasedComplex.tensorBlock C (BasedComplex.ofMatrix Hᵀ) 0 0 1 0 (i, j) (i', j') = _
+    rw [BasedComplex.tensorBlock_succ_left]
+    change (C.d 0 ⊗ₖ (1 : Matrix M M F2)) (i, j) (i', j') = checkX C H (i, j) (Sum.inl (i', j'))
+    simp [checkX, Matrix.kroneckerMap_apply, Matrix.one_apply, eq_comm]
+  | 0, 0, 0, 1 =>
+    rcases q with ⟨i', j'⟩
+    change BasedComplex.tensorBlock C (BasedComplex.ofMatrix Hᵀ) 0 0 0 1 (i, j) (i', j') = _
+    rw [BasedComplex.tensorBlock_succ_right]
+    change ((1 : Matrix (C.Cell 0) (C.Cell 0) F2) ⊗ₖ Hᵀ) (i, j) (i', j') =
+      checkX C H (i, j) (Sum.inr (i', j'))
+    simp [checkX, Matrix.kroneckerMap_apply, Matrix.one_apply]
+    rfl
+  | 0, 0, 0, 0 => omega
+  | 0, 0, 0, _ + 2 => omega
+  | 0, 0, 1, _ + 1 => omega
+  | 0, 0, _ + 2, _ => omega
+  | 0, _ + 1, _, _ => omega
+  | _ + 1, _, _, _ => omega
+
+variable (C H) in
+/-- The `Z`-check matrix is the transposed boundary `∂ : (C ⊗ A)₂ → (C ⊗ A)₁`. -/
+theorem tensor_d_one_transpose :
+    ((C.tensor (BasedComplex.ofMatrix Hᵀ)).d 1)ᵀ =
+      (checkZ C H).submatrix (tensorEquiv₂ C H) (tensorEquiv₁ C H) := by
+  ext r c
+  rcases r with ⟨⟨⟨a, b⟩, hab⟩, p⟩
+  rcases c with ⟨⟨⟨a', b'⟩, hab'⟩, q⟩
+  have h1 := Finset.mem_antidiagonal.1 hab
+  have h2 := Finset.mem_antidiagonal.1 hab'
+  match a, b, a', b' with
+  | 2, 0, 1, 0 =>
+    rcases p with ⟨i, j⟩
+    rcases q with ⟨i', j'⟩
+    change BasedComplex.tensorBlock C (BasedComplex.ofMatrix Hᵀ) 1 0 2 0 (i', j') (i, j) = _
+    rw [BasedComplex.tensorBlock_succ_left]
+    change (C.d 1 ⊗ₖ (1 : Matrix M M F2)) (i', j') (i, j) =
+      checkZ C H (Sum.inl (i, j)) (Sum.inl (i', j'))
+    simp [checkZ, Matrix.kroneckerMap_apply, Matrix.one_apply]
+    split_ifs with h1 h2 h2 <;> first | rfl | exact absurd h1.symm h2 | exact absurd h2.symm h1
+  | 2, 0, 0, 1 =>
+    rcases p with ⟨i, j⟩
+    rcases q with ⟨i', j'⟩
+    change BasedComplex.tensorBlock C (BasedComplex.ofMatrix Hᵀ) 0 1 2 0 (i', j') (i, j) = _
+    rw [BasedComplex.tensorBlock_eq_zero _ _ (by omega) (by omega)]
+    rfl
+  | 1, 1, 1, 0 =>
+    rcases p with ⟨i, j⟩
+    rcases q with ⟨i', j'⟩
+    change BasedComplex.tensorBlock C (BasedComplex.ofMatrix Hᵀ) 1 0 1 1 (i', j') (i, j) = _
+    rw [BasedComplex.tensorBlock_succ_right]
+    change ((1 : Matrix (C.Cell 1) (C.Cell 1) F2) ⊗ₖ Hᵀ) (i', j') (i, j) =
+      checkZ C H (Sum.inr (i, j)) (Sum.inl (i', j'))
+    simp [checkZ, Matrix.kroneckerMap_apply, Matrix.one_apply]
+    exact if_congr eq_comm rfl rfl
+  | 1, 1, 0, 1 =>
+    rcases p with ⟨i, j⟩
+    rcases q with ⟨i', j'⟩
+    change BasedComplex.tensorBlock C (BasedComplex.ofMatrix Hᵀ) 0 1 1 1 (i', j') (i, j) = _
+    rw [BasedComplex.tensorBlock_succ_left]
+    change (C.d 0 ⊗ₖ (1 : Matrix R R F2)) (i', j') (i, j) =
+      checkZ C H (Sum.inr (i, j)) (Sum.inr (i', j'))
+    simp [checkZ, Matrix.kroneckerMap_apply, Matrix.one_apply]
+    split_ifs with h1 h2 h2 <;> first | rfl | exact absurd h1.symm h2 | exact absurd h2.symm h1
+  | 0, 2, _, _ => exact Empty.elim p.2
+  | 0, 0, _, _ => omega
+  | 0, 1, _, _ => omega
+  | 0, _ + 3, _, _ => omega
+  | 1, 0, _, _ => omega
+  | 1, _ + 2, _, _ => omega
+  | 2, _ + 1, _, _ => omega
+  | _ + 3, _, _, _ => omega
+  | 2, 0, 0, 0 => omega
+  | 2, 0, 0, _ + 2 => omega
+  | 2, 0, 1, _ + 1 => omega
+  | 2, 0, _ + 2, _ => omega
+  | 1, 1, 0, 0 => omega
+  | 1, 1, 0, _ + 2 => omega
+  | 1, 1, 1, _ + 1 => omega
+  | 1, 1, _ + 2, _ => omega
 
 end DistanceBalancing

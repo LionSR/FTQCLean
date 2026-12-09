@@ -1,0 +1,74 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Algorithmic fault tolerance with feed-forward: what Theorem~10 needs}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{The printed statement}
+Zhou et al.~\cite{Z25}, Supplementary Information, Theorem~10, bounds the
+``logical error probability'' of a transversal circuit with Clifford
+feed-forward and magic-state inputs by $C (p/p_0)^{d/2t}$. The decoding
+strategy decodes in stages; stage $j$ solves
+$(\Lambda g_l)_{1..j-1} = (b^{(1)}_j)_{1..j-1}\oplus b_{j-1}$ and commits
+the next logical outcome. The proof is a union bound over clusters of the
+decoding graph $\Xi|_j$ of the realized branch.
+
+\section{What is missing}
+\begin{enumerate}
+\item With feed-forward the circuit, and hence the decoding graph, depends
+  on earlier logical outcomes. The union bound must run over the graph of
+  the realized branch, and the noise must be independent of the logical
+  randomness. Neither condition is stated.
+\item The conclusion should compare two distributions: the decoded logical
+  outputs and the ideal ones, with an abort outcome for a failed
+  consistency step. ``Logical error probability'' is not defined for a
+  circuit whose outputs are random.
+\item Property 1 of the consistency step (two repairs consistent with the
+  syndrome differ by frame variables) needs every logical degree of
+  freedom of the realized circuit to be either measured deterministically
+  or randomized by an initialization.
+\end{enumerate}
+
+\section{The statement formalized}
+Only non-adaptive circuits are treated. The fault distribution is a fixed
+distribution on fault sets, independent of the frame variables. The
+conclusion is the total-variation bound
+\[
+  d_{\mathrm{TV}}(\text{decoded}, \text{ideal}) \le
+  \frac{N}{4ecr}\Bigl(\frac{p}{p_0}\Bigr)^{\lceil d/t\rceil/2},
+  \qquad p_0 = (96ecr)^{-2},
+\]
+with $N$ the number of fault locations and a minimum-weight decoder
+(\leanid{AFT.RecordModel.tvDist_le_zhou}). It follows from the coupling
+bound \leanid{AFT.RecordModel.tvDist_noisyDist_le}: the total-variation
+distance is at most the probability that the decoder leaves a fault
+configuration whose effect on the outputs is not a frame image. The
+consistency step is formalized for a fixed non-adaptive circuit
+(\leanid{AFT.commit}, \leanid{AFT.commit_spec},
+\leanid{AFT.commit_eq_some_of_forall}): if every partial decoding is correct
+up to a frame image, no stage aborts and the committed outputs are the
+ideal outputs up to a frame image. In the non-adaptive case item~3 holds
+by construction: the reliable output parities are exactly those orthogonal
+to every frame image (\leanid{AFT.RecordModel.exists_frameLogical_iff}).
+
+The deviation is a scope restriction to non-adaptive circuits.
+
+\section{Elimination}
+Model a circuit with feed-forward as a tree of non-adaptive record models
+indexed by the committed outcomes, with noise independent of the frame
+variables, and prove the coupling bound branch by branch.
+
+\begin{thebibliography}{1}
+\bibitem{Z25}
+H. Zhou, C. Zhao, M. Cain, D. Bluvstein, N. Maskara, C. Duckering,
+H.-Y. Hu, S.-T. Wang, A. Kubica, M. D. Lukin.
+\emph{Low-overhead transversal fault tolerance for universal quantum
+computation}. arXiv:2406.17653v2 (2025).
+\end{thebibliography}
+\end{document}

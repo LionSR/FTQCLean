@@ -455,13 +455,13 @@ theorem bravyiHaah_two_postSelected_expansion {p : ℝ} (hp0 : 0 ≤ p) (hp : p 
   have hp1 : p ≤ 1 := hp.trans (by norm_num)
   have hacc := bravyiHaah_abs_acceptProb_sub_le 2 hp0 hp1
   have hge := (bravyiHaah 2).acceptProb_ge hp0 hp1
-  rw [bravyiHaah_card] at hge
+  rw [bravyiHaah_card, show 6 * 2 + 8 = 20 from rfl] at hge
   have hbern := (one_sub_pow_bounds hp0 hp1 20).1
   have hhalf : 1 / 2 ≤ (bravyiHaah 2).acceptProb p := by
     push_cast at hbern
     nlinarith
   refine abs_div_acceptProb_sub_le hp0 hp1 (by norm_num) (by norm_num) (by positivity)
     (bravyiHaah_two_logicalZErrProb_expansion hp0 hp1) ?_ hhalf
-  convert hacc using 2 <;> norm_num
+  convert hacc using 2
 
 end BravyiHaah

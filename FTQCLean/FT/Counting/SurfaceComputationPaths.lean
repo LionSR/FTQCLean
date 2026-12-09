@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.SurfaceFactory
 import FTQCLean.FT.Counting.PlanarSpacetimePathThreshold
 import FTQCLean.FT.Counting.ToricSpacetimePolygon
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Path witnesses for the gadgets of a surface-code computation
@@ -65,7 +66,9 @@ theorem sum_halfSubsets_le {S : Type*} [Fintype S] [DecidableEq S] (C : Finset S
   calc ∑ F with F ⊆ C ∧ C.card ≤ 2 * F.card, p ^ F.card
       ≤ ∑ F with F ⊆ C ∧ C.card ≤ 2 * F.card, Real.sqrt p ^ C.card := by
         refine sum_le_sum fun F hF => ?_
-        have h2 := (mem_filter.mp hF).2.2
+        have h2 : C.card ≤ 2 * F.card := by
+          simp only [mem_filter] at hF
+          exact hF.2.2
         calc p ^ F.card = Real.sqrt p ^ (2 * F.card) := by rw [pow_mul, Real.sq_sqrt hp]
           _ ≤ Real.sqrt p ^ C.card := pow_le_pow_of_le_one hs hs1 h2
     _ = (#(univ.filter fun F : Finset S => F ⊆ C ∧ C.card ≤ 2 * F.card) : ℝ) *
@@ -74,7 +77,11 @@ theorem sum_halfSubsets_le {S : Type*} [Fintype S] [DecidableEq S] (C : Finset S
         gcongr
         calc (#(univ.filter fun F : Finset S => F ⊆ C ∧ C.card ≤ 2 * F.card) : ℝ)
             ≤ #C.powerset := by
-              exact_mod_cast card_le_card fun F hF => mem_powerset.mpr (mem_filter.mp hF).2.1
+              have : (univ.filter fun F : Finset S => F ⊆ C ∧ C.card ≤ 2 * F.card) ⊆
+                  C.powerset := fun F hF => by
+                simp only [mem_filter] at hF
+                exact mem_powerset.mpr hF.2.1
+              exact_mod_cast card_le_card this
           _ = 2 ^ C.card := by rw [card_powerset]; push_cast; rfl
     _ = _ := (mul_pow _ _ _).symm
 
@@ -152,6 +159,7 @@ theorem walkBound_le_uniformBound {V c : ℝ} {D Δ d : ℕ} {p : ℝ} (hV0 : 0 
   calc 2 * V * (2 * Real.sqrt p) * x ^ (d - 1) / (1 - x)
       ≤ c * (d : ℝ) ^ 3 * (2 * Real.sqrt p) * y ^ (d - 1) / (1 - x) := by
         have : 0 ≤ 1 - x := by linarith
+        have hc : 0 ≤ c * (d : ℝ) ^ 3 := le_trans (by positivity) hV
         gcongr
     _ ≤ c * (d : ℝ) ^ 3 * (2 * Real.sqrt p) * y ^ (d - 1) / (1 - y) := by
         have hc : 0 ≤ c * (d : ℝ) ^ 3 := le_trans (by positivity) hV
@@ -185,7 +193,7 @@ theorem setCost_same {L T : ℕ} (h : ℕ) (S : Finset (Location L T)) :
 code followed by a perfect one, decoded by minimum weight with a uniform cost `h ≥ 1` on data and
 readout links: the logical failure on the local fault set is witnessed under uniform rate `p` with
 weight `walkBound (3 T L²) 5 L p = (6/5) T L² (10 √p) ^ L / (1 - 10 √p)`. -/
-theorem witnessed_toricSpacetime {L T : ℕ} (hL : 2 ≤ L) (cut : Site L) {h : ℕ} (hh : 1 ≤ h)
+theorem witnessed_toricSpacetime {L T : ℕ} (hL : 2 ≤ L) (cut : Toric.Site L) {h : ℕ} (hh : 1 ≤ h)
     (emb : Location L T ↪ Loc) {p : ℝ} (hp : 0 ≤ p) (hr : 5 * (2 * Real.sqrt p) < 1)
     (loc : Ω → Finset (Location L T)) (hloc : ∀ ω, (loc ω).map emb ⊆ path ω) :
     Witnessed path (fun _ => p) (univ.map emb) (fun ω => logicalFailure cut h h (loc ω) = true)
@@ -300,7 +308,10 @@ theorem IsToricMemory.witnessed {R : Finset Loc} {E : Ω → Prop} {d Δ : ℕ} 
   refine walkBound_le_uniformBound (by positivity) ?_ (by norm_num) h5 (by omega) (by omega) hr
   have : (T : ℝ) ≤ d := by exact_mod_cast hT
   push_cast
-  nlinarith [pow_nonneg (Nat.cast_nonneg d : (0 : ℝ) ≤ d) 2]
+  calc 2 * (3 * (T : ℝ) * (d : ℝ) ^ 2) = 6 * ((T : ℝ) * (d : ℝ) ^ 2) := by ring
+    _ ≤ 6 * ((d : ℝ) * (d : ℝ) ^ 2) := by gcongr
+    _ = 6 * (d : ℝ) ^ 3 := by ring
+    _ ≤ c * (d : ℝ) ^ 3 := by gcongr
 
 /-- A planar memory gadget of distance `d ≥ 1` is witnessed with the uniform bound, for `Δ ≥ 2`
 and `c ≥ 6`. -/
@@ -318,7 +329,8 @@ theorem IsPlanarMemory.witnessed {R : Finset Loc} {E : Ω → Prop} {d Δ : ℕ}
   refine walkBound_le_uniformBound (by positivity) ?_ (by norm_num) h5 (by omega) hd hr
   have h3 : (Fintype.card (PlanarSpacetime.Loc d T) : ℝ) ≤ 3 * (d : ℝ) ^ 3 := by
     exact_mod_cast card_loc_le hT
-  nlinarith [pow_nonneg (Nat.cast_nonneg d : (0 : ℝ) ≤ d) 3]
+  calc 2 * (Fintype.card (PlanarSpacetime.Loc d T) : ℝ) ≤ 6 * (d : ℝ) ^ 3 := by linarith
+    _ ≤ c * (d : ℝ) ^ 3 := by gcongr
 
 open scoped Classical in
 /-- **Threshold theorem for surface-code computations with the memory gadgets discharged**

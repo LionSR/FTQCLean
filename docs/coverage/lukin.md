@@ -46,18 +46,19 @@ The following were found in the author listing but not read: 2610.06828, 2610.03
 
 ## Summary
 
-The tables below have 95 rows: **done** 26, **restricted** 12, **open** 45, **excluded** 12. Excluded rows group the numerical and experimental results of each paper.
+The tables below have 95 rows: **done** 26, **restricted** 19, **open** 38, **excluded** 12. Excluded rows group the numerical and experimental results of each paper.
 
 The library already has the counting core of the algorithmic fault-tolerance theorem in `FTQCLean/FT/AFT.lean`. `AFT.zhou_si_theorem_10` reproduces the printed bound `C (p/p₀)^{d/2t}` with the constants of 2406.17653 SI Theorem 10. However, the transversal distance property `d ≤ t·|f|` for logical fault sets enters as the assumed field `AFTModel.dist_spread`.
 
 The only full instance is the surface-code memory (`surfaceCode_zhou_theorem_10`), where `t = 1` and the property is proved.
 
+Units 11–14 add, for non-adaptive circuits in the affine record model, the frame variables, the Λ consistency step and the total-variation conclusion (`AFT.RecordModel.tvDist_le_zhou`). `dist_spread` is proved for one Pauli sector of transversal CNOT circuits on any CSS code (`AFT.SectorCircuit.dist_spread`, `t = 1`), with a surface-code instance (`AFT.surfaceSector_tvDist_le`).
+
 Not yet formalized:
 
-- frame variables, the Λ consistency step and adaptive feed-forward
-- magic-state inputs
-- the total-variation conclusion
-- every transversal-circuit instance of `dist_spread`
+- the derivation of the affine record model from a stabilizer circuit
+- adaptive feed-forward and magic-state inputs
+- `dist_spread` for transversal H, S and fold gates, and with circuit-level syndrome extraction
 
 ## Errors and imprecisions found by the audit
 
@@ -65,9 +66,9 @@ Not yet formalized:
 |---|---|---|---|---|
 | 2312.03982, Methods (CCZ error propagation) | `X⊗I⊗I ↦ ¼(XII + XZI + XIZ − XZZ)` and `CZ = ¼[II + ZI + IZ − ZZ]` | coefficient `½` in both: `CZ = ½(II + ZI + IZ − ZZ)`, and `CCZ (XII) CCZ = X ⊗ CZ` | `Clifford.cz_eq_pauli_sum`, `Clifford.ccz_conj_X_eq_pauli_sum`; the printed `¼` is refuted by `Clifford.ccz_conj_X_ne_quarter` | `docs/paper-gaps/bluvstein_ccz_coefficient.tex` |
 | 2403.03272, §III.A (integer program) | constraint `Σ_{I(C_i)} E_j − 2K_i = ½(1+C_i)`, with `C_i = +1` meaning an even number of errors | right-hand side `½(1−C_i) = σ_i` | `DistProblem.IPFeasible`, `DistProblem.exists_ipFeasible_iff` | `docs/paper-gaps/cain_mle_constraint_sign.tex` |
-| 2406.17653 SI Lemma *trivial action*, Case 2 | a cluster of weight `< d/t` connected to an initialization boundary has logical action in the span of the frame-logical images `P(g_l)` | holds when each code block's initialization fixes a full logical basis (Pauli inputs) and the circuit is Clifford. For general CSS LDPC codes no argument is given that the boundary-truncated action is a frame logical | — | to write: `zhou_aft_boundary_cluster.tex` |
-| 2406.17653 SI Thm 10, decoding with feed-forward | union bound over clusters of the shot-dependent graph `Ξ|_j`, conclusion "logical error probability" | the noise must be independent of the logical randomness, the union bound must run over the graph of the realized branch, and the conclusion is a total-variation bound between the ideal and the noisy output distributions with an abort symbol. None of this is stated | — | to write: `zhou_aft_adaptivity.tex` |
-| 2406.17653 SI, property 1 of the consistency step | any two repairs consistent with the syndrome differ by frame-logical variables | needs every logical degree of freedom of the realized circuit to be either measured deterministically or randomized by an initialization. This is an extra assumption on the circuit | — | as above |
+| 2406.17653 SI Lemma *trivial action*, Case 2 | a cluster of weight `< d/t` connected to an initialization boundary has logical action in the span of the frame-logical images `P(g_l)` | holds when each code block's initialization fixes a full logical basis (Pauli inputs) and the circuit is Clifford. For general CSS LDPC codes no argument is given that the boundary-truncated action is a frame logical | `AFT.SectorCircuit.dist_spread` (one sector, transversal CNOT layers) | `docs/paper-gaps/zhou_aft_boundary_cluster.tex` |
+| 2406.17653 SI Thm 10, decoding with feed-forward | union bound over clusters of the shot-dependent graph `Ξ|_j`, conclusion "logical error probability" | the noise must be independent of the logical randomness, the union bound must run over the graph of the realized branch, and the conclusion is a total-variation bound between the ideal and the noisy output distributions with an abort symbol. None of this is stated | `AFT.RecordModel.tvDist_le_zhou` (non-adaptive) | `docs/paper-gaps/zhou_aft_adaptivity.tex` |
+| 2406.17653 SI, property 1 of the consistency step | any two repairs consistent with the syndrome differ by frame-logical variables | needs every logical degree of freedom of the realized circuit to be either measured deterministically or randomized by an initialization. This is an extra assumption on the circuit | `RecordModel.exists_frameLogical_iff` (automatic for non-adaptive circuits) | as above |
 | 2406.17653 SI Thm 10, exponent | `(p/p₀)^{d/2t}` | `(p/p₀)^{⌈d/t⌉/2}`; the cluster weight is an integer `≥ ⌈d/t⌉`. The printed bound is weaker and follows from it | `AFT.effDist`, `AFT.zhou_si_theorem_10_nat` | local fix, no note needed |
 | 2406.17653 main text, patch growth and single-shot codes | the distance `d₁` of the grown patch replaces `d` | asserted, no proof | — | heuristic |
 | 2406.17653 Methods, multi-stage distillation | protection is additive (`d_in + f`) | a sketch by counterexample, not a theorem | — | heuristic |
@@ -132,17 +133,17 @@ The exceptions are the loose ancilla-patch proof and the overstated parallel-Cli
 | Def. surface-code transversal realization | unrotated, `n = d² + (d−1)²`, `t = 2`, H with reflection, fold-transversal S | open | `Stabilizer/HGP.lean` `surfaceCode m` exists; fold gates are absent |
 | Detector construction per gate | CNOT 3-body detectors `S(i,r−1,X)S(j,r−1,X)S(i,r,X)`, S-gate detectors | restricted | `TransversalCNOTDem.detectors`, `TransversalCNOTDem.detectors_isDeterministic` (`Circuit/TransversalCNOTDem.lean`): CNOT detectors for any two CSS blocks, with syndrome extraction by ideal Pauli product measurements; S-gate detectors absent |
 | Lemma *transversal* | `|supp P(f)| ≤ t|f|` per block | restricted | `weight_toPauliAutList_le`, `spatialSupport_toPauliAutList` for CSS layers; not stated per block for S/fold gates |
-| Frame variables `g_s`, `g_l`; matrix Λ | `|G| = n − r_Z` per block | open | unit 11 |
-| Lemma *frame_trivial* | frame variables do not change the output distribution | open | unit 11 |
-| Def. decoding strategy | partial minimum-weight decoding, then solve `(Λ g_l)_{1..j−1} = …` | open | unit 13 |
-| Corrected observable `L_c = L(z) ⊕ F(κ) ⊕ F(λ)` | — | open | unit 13 |
-| Lemma *trivial_action* Case 1 | cluster `< d/t` away from initialization acts trivially | restricted | `AFTModel.dist_spread` is assumed, not proved, for transversal circuits (unit 12) |
-| Lemma *trivial_action* Case 2 | cluster touching initialization | open | gap, see above |
-| Lemma *logical_error_weight* | consistency and ideal conditional distribution | open | unit 14 |
+| Frame variables `g_s`, `g_l`; matrix Λ | `|G| = n − r_Z` per block | restricted | `AFT.RecordModel`, `RecordModel.frameLogical` (`FT/AFTFrame.lean`): the affine record model `r₀ + R g + A e` is a hypothesis, not derived from the stabilizer circuit (`docs/paper-gaps/zhou_aft_frame_model.tex`); built explicitly for one sector of transversal CNOT circuits by `SectorCircuit.recordModel` |
+| Lemma *frame_trivial* | frame variables do not change the output distribution | restricted | `RecordModel.frameLaw_ideal_add`, `frame_trivial`, `frameLaw_correctedObs_eq_ideal` (`FT/AFTFrame.lean`), in the affine record model |
+| Def. decoding strategy | partial minimum-weight decoding, then solve `(Λ g_l)_{1..j−1} = …` | restricted | `AFT.commit`, `commit_succ_agree` (`FT/AFTConsistency.lean`); non-adaptive circuits (`docs/paper-gaps/zhou_aft_adaptivity.tex`) |
+| Corrected observable `L_c = L(z) ⊕ F(κ) ⊕ F(λ)` | — | restricted | `RecordModel.correctedObs`, `RecordModel.decodedOut` (`FT/AFTFrame.lean`, `FT/AFTCircuit.lean`), in the affine record model |
+| Lemma *trivial_action* Case 1 | cluster `< d/t` away from initialization acts trivially | restricted | `AFT.SectorCircuit.dist_spread` (`FT/AFTTransversalSpread.lean`): `d ≤ 1·|f|` for every logical fault configuration of one Pauli sector of a non-adaptive circuit of transversal layers given by arbitrary block matrices (CNOT layers among them) on any CSS code; no H, S or fold gates, ideal syndrome extraction (`docs/paper-gaps/zhou_aft_boundary_cluster.tex`) |
+| Lemma *trivial_action* Case 2 | cluster touching initialization | restricted | covered by `AFT.SectorCircuit.dist_spread` in the same scope: on blocks initialized in the other basis the reliable parities see no frame operator |
+| Lemma *logical_error_weight* | consistency and ideal conditional distribution | restricted | `AFT.commit_spec`, `commit_eq_some_of_forall` (`FT/AFTConsistency.lean`), `RecordModel.tvDist_noisyDist_le` (`FT/AFTCircuit.lean`); non-adaptive |
 | Counting lemma `N_v(s,α) ≤ (ve)^{s−1}` | — | done | `card_connectedFinset_le` (`ForMathlib/Combinatorics/ConnectedSetCount.lean`) |
 | Half-weight lemma for minimum-weight decoding | `|e| ≥ ⌈s/2⌉` on a failing cluster | done | `exists_halfFaulty_cluster_of_fail` (`FT/AFT.lean`) |
-| SI Thm 10 | `p < (121/144)p₀ ⇒ P_err ≤ C (p/p₀)^{d/2t}`, `p₀ = (96ecr)^{−2}` | restricted | `AFT.zhou_si_theorem_10` and `zhou_si_theorem_10_nat`: exact constants, with `hspread` (distance property) and `hdeg` as hypotheses; the conclusion is the failure probability of one decoding problem, not a TVD bound |
-| SI Thm 11 (surface code) | `p₀ = (1536e)^{−2}`, exponent `d/4` | restricted | `AFT.zhou_si_theorem_11`, `zhouThreshold_four_four`: same hypotheses. `surfaceCode_zhou_theorem_10` is the memory instance with `t = 1` and the property proved (`faultMinWt_surfaceCodeAFTDem`, `degree_surfaceCodeAFTDem_le`) |
+| SI Thm 10 | `p < (121/144)p₀ ⇒ P_err ≤ C (p/p₀)^{d/2t}`, `p₀ = (96ecr)^{−2}` | restricted | `AFT.zhou_si_theorem_10` and `zhou_si_theorem_10_nat`: exact constants, with `hspread` (distance property) and `hdeg` as hypotheses, failure probability of one decoding problem. TVD form for non-adaptive circuits in the affine record model, exponent `⌈d/t⌉/2`: `AFT.RecordModel.tvDist_le_zhou` (`FT/AFTCircuit.lean`); with the distance property and the degree proved for one sector of transversal CNOT circuits: `AFT.SectorCircuit.tvDist_le_zhou` (`FT/AFTTransversalSpread.lean`) |
+| SI Thm 11 (surface code) | `p₀ = (1536e)^{−2}`, exponent `d/4` | restricted | `AFT.zhou_si_theorem_11`, `zhouThreshold_four_four`: same hypotheses. `surfaceCode_zhou_theorem_10` is the memory instance with `t = 1` and the property proved (`faultMinWt_surfaceCodeAFTDem`, `degree_surfaceCodeAFTDem_le`). `AFT.surfaceSector_tvDist_le` is the TVD instance for one sector of a transversal circuit on `surfaceCode m` with `t = 1`, `d = m + 1`, layers of row and column weight `≤ a`, `p₀ = zhouThreshold (a+1) (4+a)` |
 | Asymptotic suppression | `P_err → 0` as `d → ∞` | restricted | `AFT.tendsto_zero`, `surfaceCode_aft_tendsto_zero` (memory) |
 | Steane S-factory formula | `P_out = (7P³(1−P)⁴ + P⁷)/P_ps` | done | `Steane713.yLogicalErrProb_eq`, `yAcceptProb_eq`, `yLogicalErrProb_le` (`FT/SteaneYDistillation.lean`) |
 | Patch growth with single-shot codes | `d₁` replaces `d` | open | heuristic, see above |
@@ -238,7 +239,7 @@ The exceptions are the loose ancilla-patch proof and the overstated parallel-Cli
 
 | Item | Status | Note |
 |---|---|---|
-| 2505.13587 Def. reliable Pauli product; Lemma complete basis (full-rank `V`) | open | unit 13 shares the linear algebra |
+| 2505.13587 Def. reliable Pauli product; Lemma complete basis (full-rank `V`) | restricted | `AFT.IsReliableProduct`, `mem_reliable_iff_isReliable`, `RecordModel.exists_complete_basis` (`FT/AFTConsistency.lean`), in the affine record model |
 | 2505.13587 Lemmas reliable initialization, completeness of the subgraph | open | Clifford back-propagation exists as `backPropSymp` |
 | 2505.13587 Lemma matchable subgraph, Thm single product, Thm universal | open | surface-code instance of unit 14 |
 | 2505.13587 Thm local stochastic for one CNOT; Lemma reduced SE rounds; Lemma union bound | open | — |

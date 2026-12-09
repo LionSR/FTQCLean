@@ -55,11 +55,21 @@ times) with probability at most
 \[
 \tfrac25\,T\bigl(L^2+(L-1)^2+L(L-1)\bigr)\frac{(10\sqrt m)^{L}}{1-10\sqrt m}.
 \]
-This is a scope restriction: the graph is the one drawn in the paper, but
-its identification with the check matrices of the library's planar code is
-not proved. The declaration concerned is
-\leanid{PlanarSpacetime.prob_logicalFailure_le}.
-
+The graph was first stated as drawn in the paper, without its
+identification with the check matrices of the library's planar code
+(\leanid{PlanarSpacetime.prob_logicalFailure_le}, failure measured by the
+crossing parity of the first column). The identification is now proved
+(resolved): for $L=m+1$ the data links of one round are the qubits of the
+hypergraph-product code $\mathrm{planarCode}\ m\ m$, the interior sites are its
+$Z$-checks, and for every set of links the sum over the layers of its parities
+at the site of a face is the $Z$-syndrome of its projection onto one round
+(\leanid{PlanarSpacetime.sum_marks_eq_syndrome}). The logical failure is
+stated on the library's code, as the projected residual lying outside the
+$X$-stabilizer space, and the distance is the $X$-distance $L$ of that code
+(\leanid{PlanarSpacetime.card_le_of_notMem_C_X}); the bound above holds for this
+event (\leanid{PlanarSpacetime.prob_logicalFailure_le_planarCode}). The
+decoder's hypotheses are still stated as relative closure in the spacetime
+graph, which is the phenomenological detector record of the layers.
 
 \section{Transversal CNOT (Section 6.3)}
 Section~6.3 states that the chain

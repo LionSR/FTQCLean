@@ -1,0 +1,64 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Frame variables of algorithmic fault tolerance: the affine record model}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{The printed statement}
+Zhou et al.~\cite{Z25}, Supplementary Information, sections on logical
+qubit initialization and on interpreting logical measurement results,
+describe the outcome distribution of a stabilizer circuit with noise by
+\emph{frame variables}: Pauli operators $g$ on the initialization boundary
+that act trivially on the input state. A shot is a reference record, plus
+the record flips caused by a uniformly random choice of $g$, plus the
+record flips caused by the faults $e$. Lemma \emph{frame\_trivial} states
+that the distribution of the corrected observable
+$L_c = L(z)\oplus F(\kappa)\oplus F(\lambda)$ does not depend on the frame
+repair $\lambda$. The derivation of this description from the circuit is
+given in words, following Gidney's Pauli-frame sampling.
+
+\section{The statement formalized}
+The outcome distribution is taken in this form as a hypothesis on the
+circuit: the record of a shot is
+\[
+  \mathrm{record}(g,e) = r_0 + R\,g + A\,e \qquad (g \text{ uniform}),
+\]
+the detectors $D$ satisfy $D r_0 = 0$ and $D R = 0$, and the logical
+outputs are the parities $\mathrm{out}\cdot\mathrm{record}$. The matrix
+$\Lambda = \mathrm{out}\cdot R$ is the matrix $\Lambda$ of the source. All
+statements about frame variables, the consistency step and the
+total-variation theorem are proved for this model.
+
+The derivation of the model from a stabilizer circuit (that a Clifford
+circuit with Pauli noise produces records of this form) is not formalized.
+For one Pauli sector of a non-adaptive circuit of transversal CNOT layers
+the model is constructed explicitly from the circuit data, with the record
+flips of every fault and of every frame variable given by the error
+propagation through the layers.
+
+The deviation is a scope restriction: every statement proved is a statement
+of the source, for the circuits whose records have this form. The
+declarations concerned are \leanid{AFT.RecordModel},
+\leanid{AFT.RecordModel.frame_trivial},
+\leanid{AFT.RecordModel.frameLaw_correctedObs_eq_ideal} and
+\leanid{AFT.SectorCircuit.recordModel}.
+
+\section{Elimination}
+Prove that the record of a noisy stabilizer circuit in the library's
+circuit model is affine in uniformly random frame variables and the faults,
+and instantiate \leanid{AFT.RecordModel} from it.
+
+\begin{thebibliography}{1}
+\bibitem{Z25}
+H. Zhou, C. Zhao, M. Cain, D. Bluvstein, N. Maskara, C. Duckering,
+H.-Y. Hu, S.-T. Wang, A. Kubica, M. D. Lukin.
+\emph{Low-overhead transversal fault tolerance for universal quantum
+computation}. arXiv:2406.17653v2 (2025).
+\end{thebibliography}
+\end{document}

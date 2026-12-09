@@ -72,6 +72,18 @@ namespace AFT
 theorem add_self_of_F2 {V : Type*} [AddCommGroup V] [Module F2 V] (x : V) : x + x = 0 := by
   rw [← two_smul F2 x, show (2 : F2) = 0 from rfl, zero_smul]
 
+/-- In a module over `F₂`, `a + b = 0` forces `a = b`. -/
+theorem eq_of_add_eq_zero_of_F2 {V : Type*} [AddCommGroup V] [Module F2 V] {a b : V}
+    (h : a + b = 0) : a = b := by
+  rw [← sub_eq_zero, sub_eq_add_neg, neg_eq_of_add_eq_zero_right (add_self_of_F2 b), h]
+
+/-- In a module over `F₂`, a repeated summand cancels. -/
+theorem add_add_add_cancel_of_F2 {V : Type*} [AddCommGroup V] [Module F2 V] (a b c e : V) :
+    a + b + c + (a + e) = b + c + e := by
+  have h := add_self_of_F2 a
+  calc a + b + c + (a + e) = (a + a) + (b + c + e) := by abel
+    _ = b + c + e := by rw [h, zero_add]
+
 /-- One Pauli sector of a non-adaptive circuit of transversal layers on blocks `β` of a CSS code
 (module docstring). -/
 structure SectorCircuit (β ι κ Lg : Type*) where
@@ -198,8 +210,8 @@ def faultLin : (S.Mech → F2) →ₗ[F2] (S.Meas → F2) where
 /-- The syndrome at time `n` read off the record: the outcomes of round `n` for `n ≤ T`, the
 checks recomputed from the final transversal measurement for `n = T + 1`. -/
 def vsyn (z : S.Meas → F2) (n : ℕ) : Matrix β κ F2 :=
-  if h : n < S.T + 1 then fun b j => z (.inl (⟨n, h⟩, b, j))
-  else S.syn fun b q => z (.inr (b, q))
+  if h : n < S.T + 1 then Matrix.of fun b j => z (.inl (⟨n, h⟩, b, j))
+  else S.syn (Matrix.of fun b q => z (.inr (b, q)))
 
 /-- Whether the detector at time `t` on block `b` exists. -/
 def active (t : ℕ) (b : β) : Prop :=
@@ -217,18 +229,16 @@ def detFun (z : S.Meas → F2) : S.Det → F2 := fun d =>
 
 theorem vsyn_add (z z' : S.Meas → F2) (n : ℕ) :
     S.vsyn (z + z') n = S.vsyn z n + S.vsyn z' n := by
-  unfold vsyn
-  split_ifs
-  · rfl
-  · rw [← S.syn_add]; rfl
+  by_cases h : n < S.T + 1
+  · simp only [vsyn, h, ↓reduceDIte]; ext b j; rfl
+  · simp only [vsyn, h, ↓reduceDIte]; rw [← S.syn_add]; congr 1
 
 theorem vsyn_smul (a : F2) (z : S.Meas → F2) (n : ℕ) :
     S.vsyn (a • z) n = a • S.vsyn z n := by
-  unfold vsyn
-  split_ifs
-  · rfl
-  · simp only [syn]
-    rw [← Matrix.smul_mul]; rfl
+  by_cases h : n < S.T + 1
+  · simp only [vsyn, h, ↓reduceDIte]; ext b j; rfl
+  · simp only [vsyn, h, ↓reduceDIte, syn]
+    rw [← Matrix.smul_mul]; congr 1
 
 /-- `detFun` as a linear map. -/
 def detLin : (S.Meas → F2) →ₗ[F2] (S.Det → F2) where
@@ -262,24 +272,24 @@ def frameEmbed : (S.Frame → F2) →ₗ[F2] (S.Mech → F2) where
   map_add' g g' := by
     funext μ
     rcases μ with p | p <;> simp only [Sum.elim_inl, Sum.elim_inr, Pi.add_apply] <;>
-      split_ifs <;> simp
+      (try split_ifs) <;> simp
   map_smul' a g := by
     funext μ
     rcases μ with p | p <;>
       simp only [Sum.elim_inl, Sum.elim_inr, Pi.smul_apply, RingHom.id_apply, smul_eq_mul] <;>
-      split_ifs <;> simp
+      (try split_ifs) <;> simp
 
 /-! ### The detectors flipped by a fault configuration -/
 
 theorem vsyn_faultFun (f : S.Mech → F2) {n : ℕ} (hn : n ≤ S.T + 1) :
     S.vsyn (S.faultFun f) n = S.syn (S.xErr f n) + S.roErr f n := by
-  unfold vsyn
-  split_ifs with h
-  · rfl
+  by_cases h : n < S.T + 1
+  · simp only [vsyn, h, ↓reduceDIte]; ext b j; rfl
   · have hn' : n = S.T + 1 := by omega
     subst hn'
     have hro : S.roErr f (S.T + 1) = 0 := by
       funext b j; simp [roErr]
+    simp only [vsyn, h, ↓reduceDIte]
     rw [hro, add_zero]
     rfl
 
@@ -301,14 +311,8 @@ theorem detFun_faultFun (f : S.Mech → F2) (d : S.Det) :
   · obtain ⟨n, rfl⟩ : ∃ n, t = n + 1 := ⟨t - 1, by omega⟩
     simp only [Nat.add_sub_cancel]
     rw [S.vsyn_faultFun f (by omega), S.vsyn_faultFun f (by omega)]
-    congr 1
     simp only [xErr, S.syn_add, S.syn_mul, Matrix.mul_add]
-    have h2 := add_self_of_F2 (S.lay n * S.syn (S.xErr f n))
-    calc S.lay n * S.syn (S.xErr f n) + S.syn (S.dataErr f (n + 1)) + S.roErr f (n + 1) +
-          (S.lay n * S.syn (S.xErr f n) + S.lay n * S.roErr f n)
-        = (S.lay n * S.syn (S.xErr f n) + S.lay n * S.syn (S.xErr f n)) +
-          (S.syn (S.dataErr f (n + 1)) + S.roErr f (n + 1) + S.lay n * S.roErr f n) := by abel
-      _ = _ := by rw [h2, zero_add]
+    rw [add_add_add_cancel_of_F2]
   · rfl
 
 /-! ### The record model -/
@@ -338,11 +342,15 @@ def recordModel : RecordModel S.Meas S.Frame S.Det (β × Lg) S.Mech where
       have hr : S.roErr (S.frameEmbed g) 0 b = 0 := by
         funext q
         simp [roErr, frameEmbed]
-      simp only [add_zero, Matrix.add_apply, syn, Matrix.mul_apply, hd, hr]
+      simp only [Matrix.add_apply, syn, Matrix.mul_apply, hd, hr]
       simp
     · have hd : S.dataErr (S.frameEmbed g) d.1 = 0 := by
         funext b q
-        simp [dataErr, frameEmbed, h0]
+        simp only [dataErr, frameEmbed, LinearMap.coe_mk, AddHom.coe_mk, Sum.elim_inl]
+        split_ifs with h1 h2
+        · exact (h0 h2.1).elim
+        · rfl
+        · rfl
       have hr : ∀ n, S.roErr (S.frameEmbed g) n = 0 := by
         intro n
         funext b q
@@ -409,13 +417,8 @@ theorem syn_discrepancy (f : S.Mech → F2) (hH : S.recordModel.problem.H *ᵥ f
       rw [problem_H_mulVec_apply] at this
       have ha : S.active (n + 1) b := ⟨fun h => by omega, fun h => by omega⟩
       simpa [ha] using this
-    rw [prop, Matrix.mul_assoc, ← ih (by omega), xErr, S.syn_add, S.syn_mul, Matrix.mul_add]
-    have h2 := add_self_of_F2 (S.lay n * S.roErr f n)
-    calc S.lay n * S.syn (S.xErr f n) + S.syn (S.dataErr f (n + 1)) + S.roErr f (n + 1)
-        = S.lay n * S.syn (S.xErr f n) + (S.syn (S.dataErr f (n + 1)) + S.roErr f (n + 1) +
-            S.lay n * S.roErr f n) + S.lay n * S.roErr f n := by
-          rw [add_assoc _ (S.lay n * S.roErr f n), h2, add_zero]; abel
-      _ = _ := by rw [hdet, add_zero]
+    rw [prop, Matrix.mul_assoc, ← ih (by omega), xErr, S.syn_add, S.syn_mul, Matrix.mul_add,
+      add_assoc, eq_of_add_eq_zero_of_F2 hdet]
 
 /-- On the measured blocks, the syndrome of the final accumulated errors is the initial syndrome
 discrepancy carried by all layers. -/
@@ -433,7 +436,9 @@ theorem syn_final (f : S.Mech → F2) (hH : S.recordModel.problem.H *ᵥ f = 0) 
   have hro : S.roErr f (S.T + 1) = 0 := by funext b j; simp [roErr]
   rw [hro, add_zero, hlay, Matrix.one_mul] at hdet
   have hd := congrFun (congrFun (S.syn_discrepancy f hH (le_refl S.T)) b) j
-  rw [prop, hlay, Matrix.one_mul, xErr, hlay, Matrix.one_mul, S.syn_add, ← hd]
+  rw [prop, hlay, Matrix.one_mul,
+    show S.xErr f (S.T + 1) = S.lay S.T * S.xErr f S.T + S.dataErr f (S.T + 1) from rfl, hlay,
+    Matrix.one_mul, S.syn_add, ← hd]
   simp only [Matrix.add_apply] at hdet ⊢
   rw [← add_zero (S.syn (S.xErr f S.T) b j + S.syn (S.dataErr f (S.T + 1)) b j), ← hdet]
   have h2 := add_self_of_F2 (S.syn (S.dataErr f (S.T + 1)) b j)
@@ -468,7 +473,8 @@ theorem frameLogical_single (c : {b : β // S.frameBlk b = true}) (q : ι) (o : 
   · have hx := S.xErr_eq_prop_of (S.frameEmbed (Pi.single (c, q) 1)) (fun n hn => by
       funext b q'
       simp only [dataErr, frameEmbed, LinearMap.coe_mk, AddHom.coe_mk]
-      split_ifs <;> simp_all <;> omega) (S.T + 1)
+      split_ifs <;> simp_all
+      omega) (S.T + 1)
     have hd : ∀ b q', S.dataErr (S.frameEmbed (Pi.single (c, q) 1)) 0 b q' =
         if b = c.1 ∧ q' = q then 1 else 0 := by
       intro b q'
@@ -479,17 +485,17 @@ theorem frameLogical_single (c : {b : β // S.frameBlk b = true}) (q : ι) (o : 
       · have : ∀ h : S.frameBlk b = true, ((⟨b, h⟩ : {b // S.frameBlk b = true}), q') ≠ (c, q) :=
           fun h hh => hbc (congrArg Subtype.val (Prod.mk.inj hh).1)
         by_cases hfb : S.frameBlk b = true
-        · simp [hfb, hbc, Pi.single_apply, this hfb]
+        · simp [hfb, hbc, this hfb]
         · simp [hfb, hbc]
     simp only [faultFun, Sum.elim_inr, hx, Matrix.mul_apply, hd]
-    simp only [mul_ite, mul_one, mul_zero, ← ite_and]
-    rw [Finset.sum_comm, Finset.sum_eq_single q]
+    simp only [mul_ite, mul_one, mul_zero]
+    rw [Finset.sum_eq_single q]
     · rw [Finset.sum_eq_single c.1]
       · simp
       · intro b _ hb; simp [hb]
       · simp
     · intro q' _ hq'
-      exact Finset.sum_eq_zero fun b _ => by simp [hq']
+      simp [hq']
     · simp
   · rfl
 
@@ -527,17 +533,19 @@ theorem dist_spread {d : ℕ}
     simp only [v, a, Finset.mul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun b _ => ?_
-    split_ifs <;> simp [faultFun, X, mul_left_comm, mul_comm]
+    split_ifs
+    · simp only [faultFun, Matrix.add_apply, Sum.elim_inr, mul_sum, X]
+      exact Finset.sum_congr rfl fun _ _ => by ring
+    · simp only [mul_zero, zero_mul, sum_const_zero, X]
   -- reliability: the coefficients carried to each frame block vanish
   have hrel : ∀ (cf : {b : β // S.frameBlk b = true}) ℓ,
       ∑ b, a ℓ b * S.prop (S.T + 1) b cf = 0 := by
     intro cf
     have hzero : ∑ ℓ, (∑ b, a ℓ b * S.prop (S.T + 1) b cf) • S.logical ℓ = 0 := by
       funext q
-      have h1 := congrFun c.2 (cf, q)
-      rw [← dotProduct_single, ← dotProduct_mulVec] at h1
-      simp only [Pi.zero_apply] at h1
-      rw [← h1, dotProduct, Fintype.sum_prod_type, Finset.sum_apply, Finset.sum_comm]
+      have h1 : c.1 ⬝ᵥ (S.recordModel.frameLogical *ᵥ Pi.single (cf, q) 1) = 0 := by
+        rw [dotProduct_mulVec, c.2, zero_dotProduct]
+      rw [Pi.zero_apply, ← h1, dotProduct, Fintype.sum_prod_type, Finset.sum_apply, Finset.sum_comm]
       refine Finset.sum_congr rfl fun ℓ _ => ?_
       simp only [Pi.smul_apply, smul_eq_mul, Finset.sum_mul, frameLogical_single, a]
       refine Finset.sum_congr rfl fun b _ => ?_
@@ -554,14 +562,14 @@ theorem dist_spread {d : ℕ}
       · rw [S.syn_final f hH b hb j]
       · simp [a, hb]
     have : (S.check *ᵥ v ℓ) j = ∑ b, a ℓ b * S.syn X b j := by
-      simp only [mulVec, dotProduct, v, syn, Matrix.mul_apply, transpose_apply, Finset.mul_sum,
-        Finset.sum_mul]
+      simp only [mulVec, dotProduct, v, syn, Matrix.mul_apply, transpose_apply, Finset.mul_sum]
       rw [Finset.sum_comm]
       exact Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun q _ => by ring
     rw [this, Finset.sum_congr rfl fun b _ => hrow b, Pi.zero_apply]
     simp only [Matrix.mul_apply, Finset.mul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_eq_zero fun cb _ => ?_
+    simp_rw [← mul_assoc]
     rw [← Finset.sum_mul]
     by_cases hcb : S.frameBlk cb = true
     · have := hrel ⟨cb, hcb⟩ ℓ
@@ -608,7 +616,7 @@ theorem H_ne_zero_cases (d : S.Det) (μ : S.Mech) (h : S.recordModel.problem.H d
   obtain ⟨⟨t, ht⟩, b, j⟩ := d
   simp only at h ⊢
   split_ifs at h with ha h0
-  · simp only [Matrix.add_apply, add_zero] at h
+  · simp only [Matrix.add_apply] at h
     by_cases h1 : S.syn (S.dataErr (Pi.single μ 1) t) b j = 0
     · rw [h1, zero_add] at h
       right; left
@@ -616,14 +624,14 @@ theorem H_ne_zero_cases (d : S.Det) (μ : S.Mech) (h : S.recordModel.problem.H d
       split_ifs at h with hlt
       · refine ⟨⟨t, hlt⟩, rfl, ?_⟩
         by_contra hne
-        exact h (by simp [Pi.single_apply, Ne.symm hne])
+        exact h (by simp [Ne.symm hne])
       · exact absurd rfl h
     · left
       obtain ⟨q, -, hq⟩ := Finset.exists_ne_zero_of_sum_ne_zero h1
-      simp only [dataErr, dif_pos ht] at hq
+      simp only [dataErr, ht, ↓reduceDIte] at hq
       refine ⟨q, right_ne_zero_of_mul hq, ?_⟩
       by_contra hne
-      exact hq (by simp [Pi.single_apply, Ne.symm hne])
+      exact hq (by simp [Ne.symm hne])
   · simp only [Matrix.add_apply] at h
     by_cases h1 : S.syn (S.dataErr (Pi.single μ 1) t) b j = 0
     · rw [h1, zero_add] at h
@@ -635,21 +643,21 @@ theorem H_ne_zero_cases (d : S.Det) (μ : S.Mech) (h : S.recordModel.problem.H d
         split_ifs at hc with hlt
         · refine ⟨⟨t - 1, hlt⟩, c, by simp; omega, left_ne_zero_of_mul hc, ?_⟩
           by_contra hne
-          exact hc (by simp [Pi.single_apply, Ne.symm hne])
+          exact hc (by simp [Ne.symm hne])
         · exact absurd (mul_zero _) hc
       · right; left
         simp only [roErr] at h2
         split_ifs at h2 with hlt
         · refine ⟨⟨t, hlt⟩, rfl, ?_⟩
           by_contra hne
-          exact h2 (by simp [Pi.single_apply, Ne.symm hne])
+          exact h2 (by simp [Ne.symm hne])
         · exact absurd rfl h2
     · left
       obtain ⟨q, -, hq⟩ := Finset.exists_ne_zero_of_sum_ne_zero h1
-      simp only [dataErr, dif_pos ht] at hq
+      simp only [dataErr, ht, ↓reduceDIte] at hq
       refine ⟨q, right_ne_zero_of_mul hq, ?_⟩
       by_contra hne
-      exact hq (by simp [Pi.single_apply, Ne.symm hne])
+      exact hq (by simp [Ne.symm hne])
   · exact absurd rfl h
 
 variable {a : ℕ}
@@ -660,8 +668,8 @@ theorem card_lay_row_le (ha : 1 ≤ a) (hl : ∀ n, (S.layer n).RowWeightLe a) (
   split_ifs with h
   · exact hl ⟨n, h⟩ b
   · refine (Finset.card_le_one.2 fun x hx y hy => ?_).trans ha
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Matrix.one_apply] at hx hy
-    split_ifs at hx hy with h1 h2 <;> simp_all
+    simp only [Matrix.one_apply] at hx hy
+    simp_all
 
 theorem card_lay_col_le (ha : 1 ≤ a) (hl : ∀ n, (S.layer n).ColWeightLe a) (n : ℕ) (c : β) :
     #{b | S.lay n b c ≠ 0} ≤ a := by
@@ -669,8 +677,8 @@ theorem card_lay_col_le (ha : 1 ≤ a) (hl : ∀ n, (S.layer n).ColWeightLe a) (
   split_ifs with h
   · exact hl ⟨n, h⟩ c
   · refine (Finset.card_le_one.2 fun x hx y hy => ?_).trans ha
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Matrix.one_apply] at hx hy
-    split_ifs at hx hy with h1 h2 <;> simp_all
+    simp only [Matrix.one_apply] at hx hy
+    simp_all
 
 /-- Row weight of the detector model: at most `r + 1 + a`. -/
 theorem hammingNorm_row_le {r : ℕ} (ha : 1 ≤ a) (hrow : S.check.RowWeightLe r)
@@ -684,7 +692,7 @@ theorem hammingNorm_row_le {r : ℕ} (ha : 1 ≤ a) (hrow : S.check.RowWeightLe 
   have hsub : (univ.filter fun μ => S.recordModel.problem.H.row (t, b, j) μ ≠ 0) ⊆
       A ∪ (R1 ∪ R2).image fun p => .inr (p.1, p.2, j) := by
     intro μ hμ
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Matrix.row] at hμ
+    replace hμ : S.recordModel.problem.H (t, b, j) μ ≠ 0 := (Finset.mem_filter.1 hμ).2
     rcases S.H_ne_zero_cases _ μ hμ with ⟨q, hq, rfl⟩ | ⟨s, hs, rfl⟩ | ⟨s, c, hs, hc, rfl⟩
     · exact Finset.mem_union_left _ (Finset.mem_image.2 ⟨q, by simpa using hq, rfl⟩)
     · exact Finset.mem_union_right _ (Finset.mem_image.2
@@ -699,12 +707,12 @@ theorem hammingNorm_row_le {r : ℕ} (ha : 1 ≤ a) (hrow : S.check.RowWeightLe 
     refine (Finset.card_le_card_of_injOn (fun p => p.2) (t := univ.filter fun c =>
       S.lay ((t : ℕ) - 1) b c ≠ 0) ?_ ?_).trans (S.card_lay_row_le ha hl _ b)
     · intro p hp
-      simp only [R2, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hp
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq]
+      simp only [R2, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hp
+      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq]
       rw [show (t : ℕ) - 1 = p.1 by omega]
       exact hp.2
     · intro x hx y hy hxy
-      simp only [R2, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hx hy
+      simp only [R2, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hx hy
       exact Prod.ext (Fin.ext (by omega)) hxy
   calc hammingNorm (S.recordModel.problem.H.row (t, b, j))
       ≤ #(A ∪ (R1 ∪ R2).image fun p => (.inr (p.1, p.2, j) : S.Mech)) := Finset.card_le_card hsub
@@ -721,7 +729,7 @@ theorem hammingNorm_col_le {c : ℕ} (ha : 1 ≤ a) (hcol : S.check.ColWeightLe 
   · have hsub : (univ.filter fun d => S.recordModel.problem.H.col (.inl (u, cb, q)) d ≠ 0) ⊆
         (univ.filter fun j => S.check j q ≠ 0).image fun j => (u, cb, j) := by
       intro d hd
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Matrix.col] at hd
+      replace hd : S.recordModel.problem.H d _ ≠ 0 := (Finset.mem_filter.1 hd).2
       rcases S.H_ne_zero_cases d _ hd with ⟨q', hq, he⟩ | ⟨s, -, he⟩ | ⟨s, c', -, -, he⟩
       · simp only [Sum.inl.injEq, Prod.mk.injEq] at he
         obtain ⟨rfl, rfl, rfl⟩ := he
@@ -736,7 +744,7 @@ theorem hammingNorm_col_le {c : ℕ} (ha : 1 ≤ a) (hcol : S.check.ColWeightLe 
     have hsub : (univ.filter fun d => S.recordModel.problem.H.col (.inr (s, cb, j)) d ≠ 0) ⊆
         (C1 ∪ C2).image fun p => (p.1, p.2, j) := by
       intro d hd
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Matrix.col] at hd
+      replace hd : S.recordModel.problem.H d _ ≠ 0 := (Finset.mem_filter.1 hd).2
       rcases S.H_ne_zero_cases d _ hd with ⟨q', -, he⟩ | ⟨s', hs, he⟩ | ⟨s', c', hs, hc, he⟩
       · exact absurd he (by simp)
       · simp only [Sum.inr.injEq, Prod.mk.injEq] at he
@@ -754,16 +762,19 @@ theorem hammingNorm_col_le {c : ℕ} (ha : 1 ≤ a) (hcol : S.check.ColWeightLe 
       refine (Finset.card_le_card_of_injOn (fun p => p.2) (t := univ.filter fun b =>
         S.lay s b cb ≠ 0) ?_ ?_).trans (S.card_lay_col_le ha hl _ cb)
       · intro p hp
-        simp only [C2, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hp
+        simp only [C2, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hp
         simpa using hp.2
       · intro x hx y hy hxy
-        simp only [C2, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hx hy
+        simp only [C2, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hx hy
         exact Prod.ext (Fin.ext (by omega)) hxy
     calc hammingNorm (S.recordModel.problem.H.col (.inr (s, cb, j)))
         ≤ #((C1 ∪ C2).image fun p => ((p.1, p.2, j) : S.Det)) := Finset.card_le_card hsub
       _ ≤ #C1 + #C2 := Finset.card_image_le.trans (Finset.card_union_le _ _)
       _ ≤ 1 + a := Nat.add_le_add hC1 hC2
       _ ≤ max c (a + 1) := by omega
+
+instance (S : SectorCircuit β ι κ Lg) : DecidableRel S.recordModel.problem.adjGraph.Adj :=
+  DistProblem.instDecidableRelAdjGraph _
 
 /-- **Degree bound.** Checks of row weight `≤ r` and column weight `≤ c` and layers of row and
 column weight `≤ a` give adjacency degree at most `(r + a) · max c (a + 1)`. -/
@@ -812,9 +823,9 @@ theorem tvDist_le_zhou {d r c : ℕ} (hd : 0 < d) (ha : 1 ≤ a) (hrow : S.check
   have h := S.recordModel.tvDist_le_zhou (d := d) (t := 1) (c := max c (a + 1)) (r := r + a)
     (le_max_of_le_right (by omega)) (by omega) hd one_pos
     (fun f hf => S.dist_spread hdist hind f hf)
-    (fun μ => (S.degree_le ha hrow hcol hlr hlc μ).trans (by
-      rw [show 48 * max c (a + 1) * (r + a) = (r + a) * max c (a + 1) * 48 by ring]
-      exact Nat.le_mul_of_pos_right _ (by norm_num)))
+    (fun μ => (S.degree_le ha hrow hcol hlr hlc μ).trans
+      (show (r + a) * max c (a + 1) ≤ 48 * max c (a + 1) * (r + a) by
+        nlinarith [Nat.zero_le ((r + a) * max c (a + 1))]))
     hdec hw hp0 hp
   simpa using h
 
@@ -866,9 +877,10 @@ theorem surfaceSector_tvDist_le {m B T a : ℕ} (layer : Fin T → Matrix (Fin B
     (by
       rw [Fintype.linearIndependent_iff]
       intro g hg u
-      have hg' : g () • surfaceCodeZLog m = 0 := by simpa using hg
-      rcases smul_eq_zero.1 hg' with h0 | h0
-      · cases u; exact h0
+      rw [Fintype.sum_unique] at hg
+      cases u
+      rcases smul_eq_zero.1 hg with h0 | h0
+      · exact h0
       · exact absurd h0 (surfaceCodeZLog_ne_zero m))
     hdec hw hp0 (by rwa [hmax])
   rw [hmax] at h
