@@ -33,6 +33,9 @@ where `pqw(S)` counts the pairs `i < j` with `S_i ≠ S_j` both non-identity, an
 (`χ̄ ∈ 2 - 2^{-n+1} + p(n) 2^{-2ℓ/n}` for `ℓ ≥ (11/4) n log n`, and `χ̄ ∈ Ω(2^n)` for
 `ℓ ∈ O(n)`) are not formalized; only the exact second moment from which the source derives them,
 and the lower bound by the ideal score. Documented in `docs/paper-gaps/bluvstein_iqp_scope.tex`.
+An explicit non-asymptotic upper bound, anticoncentration at depth `binom(n, 2) (n log 2 +
+log (1/ε))`, and a lower bound showing that the printed rate `2^{-2ℓ/n}` is too fast are in
+`FT/IQPSparseAnticoncentration.lean`.
 -/
 
 open Finset

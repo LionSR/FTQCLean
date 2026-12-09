@@ -439,6 +439,7 @@ import FTQCLean.FT.Counting.DKLPGadgets
 import FTQCLean.FT.Counting.DKLPGadgetsAncilla
 import FTQCLean.FT.Counting.DKLPToffoliAncilla
 import FTQCLean.FT.Counting.FractionalPeierls
+import FTQCLean.FT.Counting.HookPairCount
 import FTQCLean.FT.Counting.LabelComponents
 import FTQCLean.FT.Counting.MergeZZRelation
 import FTQCLean.FT.Counting.MergedPatchMemory
@@ -583,6 +584,7 @@ import FTQCLean.FT.LatticeSurgeryMergeIsometry
 import FTQCLean.FT.LatticeSurgeryMove
 import FTQCLean.FT.LatticeSurgeryMulti
 import FTQCLean.FT.LatticeSurgeryMultiProtocol
+import FTQCLean.FT.LatticeSurgerySeam
 import FTQCLean.FT.LatticeSurgerySmoothSplit
 import FTQCLean.FT.LatticeSurgeryXX
 import FTQCLean.FT.LatticeSurgeryXXFaults
@@ -872,6 +874,7 @@ import FTQCLean.FT.Tower.Post.FrameEC
 import FTQCLean.FT.Tower.Post.PairCheck
 import FTQCLean.FT.Tower.Post.Prep
 import FTQCLean.FT.Tower.Post.Select
+import FTQCLean.FT.Tower.Post.SelectEC
 import FTQCLean.FT.Tower.Post.Threshold
 import FTQCLean.FT.Tower.Post.Verified
 import FTQCLean.FT.Tower.Propagation
@@ -1165,6 +1168,7 @@ import FTQCLean.Stabilizer.SmallSetFlipLocal
 import FTQCLean.Stabilizer.SmallSetFlipNoisy
 import FTQCLean.Stabilizer.Subsystem
 import FTQCLean.Stabilizer.Syndrome
+import FTQCLean.Stabilizer.ToricDistance
 import FTQCLean.Stabilizer.XYZProduct
 import FTQCLean.Stabilizer.XYZProductRelations
 import FTQCLean.Symplectic.Basic

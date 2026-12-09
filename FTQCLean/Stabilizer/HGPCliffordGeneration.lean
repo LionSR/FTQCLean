@@ -46,7 +46,8 @@ is the content of `Stabilizer/HGPHomomorphism.lean`, `Stabilizer/HGPHorizontalPP
 `Stabilizer/HGPGridPPMReadout.lean` (for grid PPMs at the level of classes); the composition of the
 physical gadgets with the logical model is not formalized. The positive half of the theorem (the
 symmetric-code gadget set generates the Clifford group) is not formalized. See
-`docs/paper-gaps/xu_hgp_clifford_generation.tex`.
+`docs/paper-gaps/xu_hgp_clifford_generation.tex`. The H-SWAP and CZ-S gadgets of a symmetric code
+are in `Stabilizer/HGPFoldGadgets.lean`; there the logical CZ-S reaches a non-CSS state.
 -/
 
 open Matrix

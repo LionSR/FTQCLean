@@ -26,16 +26,20 @@ and `2^n E ∑_x p(x)² ≤ 3 + ε` (anticoncentration, `χ̄ ≤ 2 + ε`) as so
 
 ## Main statements
 
-* `IQP.Sparse.card_pqw_eq_zero_le`: at most `3 · 2^n - 2` strings have `pqw(S) = 0`.
+* `IQP.Sparse.card_pqw_eq_zero`: exactly `3 · 2^n - 2` strings have `pqw(S) = 0`.
 * `IQP.Sparse.two_pow_mul_avgCollisionSparse_le`: the explicit bound above, for every `n ≥ 2`
   and every `ℓ`.
 * `IQP.Sparse.two_pow_mul_avgCollisionSparse_le_three_add`: `2^n E ∑_x p(x)² ≤ 3 + ε` for
   `ℓ ≥ binom(n, 2) (n log 2 + log (1/ε))`.
+* `IQP.Sparse.le_two_pow_mul_avgCollisionSparse`: the lower bound
+  `2^n E ∑_x p(x)² ≥ 3 - 2^{1-n} + 2^{-n} (1 - 1/binom(n, 2))^ℓ`, which shows that the rate
+  `(1 - 1/binom(n, 2))^ℓ` cannot be improved to the printed `2^{-2ℓ/n}`.
 
 **Local fix (printed rate of `lem:ac`):** the source states
-`χ̄ ∈ 2 - 2^{-n+1} + p(n) 2^{-2ℓ/n}` for `ℓ ≥ (11/4) n log n`. The `6 binom(n, 2)` strings with
-`pqw(S) = 1` alone contribute `6 binom(n, 2) 2^{-n} (1 - 1/binom(n, 2))^ℓ`, which for `ℓ = n³`
-exceeds `p(n) 2^{-2ℓ/n} = p(n) 2^{-2n²}` for large `n` and every polynomial `p`; the printed rate is
+`χ̄ ∈ 2 - 2^{-n+1} + p(n) 2^{-2ℓ/n}` for `ℓ ≥ (11/4) n log n`. By
+`le_two_pow_mul_avgCollisionSparse` the excess over `2 - 2^{1-n}` is at least
+`2^{-n} (1 - 1/binom(n, 2))^ℓ`, which for `ℓ = n³` exceeds `p(n) 2^{-2ℓ/n} = p(n) 2^{-2n²}` for
+large `n` and every polynomial `p` (this last comparison is not formalized); the printed rate is
 too fast. The bound proved here has rate `(1 - 1/binom(n, 2))^ℓ` and needs `ℓ` of order
 `n³` for anticoncentration; the `n log n` regime of the source is not formalized. Documented in
 `docs/paper-gaps/bluvstein_iqp_scope.tex`.
@@ -96,6 +100,123 @@ theorem card_pqw_eq_zero_le (n : ℕ) :
   have h1 : 1 ≤ 2 ^ n := Nat.one_le_two_pow
   have := (card_le_card hsub).trans (card_insert_le _ _)
   omega
+
+/-- A nonzero string with all its letters in `{0, c}` has `pqw(S) = 0`. -/
+private theorem pqw_eq_zero_of_mem_flatSet {c : Fin 4} {S : Fin n → Fin 4}
+    (hS : S ∈ flatSet n c) : pqw S = 0 := by
+  have h := Fintype.mem_piFinset.1 (mem_erase.1 hS).2
+  rw [pqw, card_eq_zero, filter_eq_empty_iff]
+  rintro p - ⟨h1, h2, h3⟩
+  have a := h p.1.1
+  have b := h p.1.2
+  simp only [mem_insert, mem_singleton] at a b
+  rcases a with a | a <;> rcases b with b | b
+  · exact h1 a
+  · exact h1 a
+  · exact h2 b
+  · exact h3 (a.trans b.symm)
+
+/-- **Exactly `3 · 2^n - 2` strings have `pqw(S) = 0`** (arXiv:2404.19005, proof of `lem:ac`:
+the strings of zero `PQ`-weight "contribute exactly the ideal score"). -/
+theorem card_pqw_eq_zero (n : ℕ) : #{S : Fin n → Fin 4 | pqw S = 0} = 3 * 2 ^ n - 2 := by
+  refine le_antisymm (card_pqw_eq_zero_le n) ?_
+  have hsub : insert 0 (({1, 2, 3} : Finset (Fin 4)).biUnion (flatSet n)) ⊆
+      ({S : Fin n → Fin 4 | pqw S = 0} : Finset _) := by
+    intro S hS
+    refine mem_filter.2 ⟨mem_univ _, ?_⟩
+    rcases mem_insert.1 hS with rfl | hS
+    · rw [pqw, card_eq_zero, filter_eq_empty_iff]
+      rintro p - ⟨h1, -, -⟩
+      exact h1 rfl
+    · obtain ⟨c, -, hc⟩ := mem_biUnion.1 hS
+      exact pqw_eq_zero_of_mem_flatSet hc
+  have h0 : (0 : Fin n → Fin 4) ∉ ({1, 2, 3} : Finset (Fin 4)).biUnion (flatSet n) := by
+    intro h
+    obtain ⟨c, -, hc⟩ := mem_biUnion.1 h
+    exact (mem_erase.1 hc).1 rfl
+  have hdisj : (({1, 2, 3} : Finset (Fin 4)) : Set (Fin 4)).PairwiseDisjoint (flatSet n) := by
+    intro c _ d _ hcd
+    refine disjoint_left.2 fun S hSc hSd => hcd ?_
+    obtain ⟨hne, hc⟩ := mem_erase.1 hSc
+    obtain ⟨i, hi⟩ := Function.ne_iff.1 hne
+    have a := Fintype.mem_piFinset.1 hc i
+    have b := Fintype.mem_piFinset.1 (mem_erase.1 hSd).2 i
+    simp only [mem_insert, mem_singleton] at a b
+    rcases a with a | a
+    · exact absurd a hi
+    · rcases b with b | b
+      · exact absurd b hi
+      · exact a.symm.trans b
+  have hU : #(({1, 2, 3} : Finset (Fin 4)).biUnion (flatSet n)) = 3 * (2 ^ n - 1) := by
+    rw [card_biUnion hdisj]
+    have hc : ∀ c ∈ ({1, 2, 3} : Finset (Fin 4)), #(flatSet n c) = 2 ^ n - 1 := by
+      intro c hc
+      exact card_flatSet (by revert hc; revert c; decide)
+    rw [sum_congr rfl hc, sum_const, smul_eq_mul]
+    rfl
+  have h1 : 1 ≤ 2 ^ n := Nat.one_le_two_pow
+  have := card_le_card hsub
+  rw [card_insert_of_notMem h0, hU] at this
+  omega
+
+/-- The string with letters `1, 2` on the first two qubits and `I` elsewhere. -/
+private def twoLetter (n : ℕ) : Fin n → Fin 4 := fun i =>
+  if i.val = 0 then 1 else if i.val = 1 then 2 else 0
+
+/-- `twoLetter` has `PQ`-weight one: only the pair `(0, 1)` carries two different
+non-identity letters. -/
+private theorem pqw_twoLetter (hn : 2 ≤ n) : pqw (twoLetter n) = 1 := by
+  rw [pqw, card_eq_one]
+  refine ⟨⟨(⟨0, by omega⟩, ⟨1, by omega⟩), by simp [Fin.lt_def]⟩, ?_⟩
+  ext ⟨⟨i, j⟩, hij⟩
+  have hij' : i.val < j.val := hij
+  rw [Finset.mem_filter_univ, mem_singleton]
+  simp only [twoLetter, Subtype.mk.injEq, Prod.mk.injEq, Fin.ext_iff]
+  constructor
+  · rintro ⟨h1, h2, -⟩
+    split_ifs at h1 h2 <;> omega
+  · rintro ⟨h1, h2⟩
+    simp only [h1, h2]
+    decide
+
+/-- **A lower bound showing the printed rate of `lem:ac` is too fast** (arXiv:2404.19005,
+Theorem `lem:ac`): for `n ≥ 2`,
+`2^n E ∑_x p(x)² ≥ 3 - 2^{1-n} + 2^{-n} (1 - 1/binom(n, 2))^ℓ`, from the strings of zero
+`PQ`-weight and one string of `PQ`-weight one. At `ℓ = n³` the excess `2^{-n} e^{-2n + O(1)}`
+is larger than `p(n) 2^{-2ℓ/n} = p(n) 2^{-2n²}` for large `n` and every polynomial `p`; see
+`docs/paper-gaps/bluvstein_iqp_scope.tex`. -/
+theorem le_two_pow_mul_avgCollisionSparse (ℓ : ℕ) (hn : 2 ≤ n) :
+    3 - 2 / 2 ^ n + (1 - 1 / (n.choose 2 : ℝ)) ^ ℓ / 2 ^ n ≤ 2 ^ n * avgCollisionSparse n ℓ := by
+  have hC : (0 : ℝ) < n.choose 2 := by exact_mod_cast Nat.choose_pos hn
+  have hnn : ∀ S : Fin n → Fin 4, 0 ≤ (1 - (pqw S : ℝ) / n.choose 2) ^ ℓ := by
+    intro S
+    refine pow_nonneg ?_ ℓ
+    have hle : (pqw S : ℝ) ≤ n.choose 2 := by
+      rw [← card_pair, pqw, ← Finset.card_univ]
+      exact_mod_cast card_filter_le _ _
+    rw [sub_nonneg, div_le_one hC]; exact hle
+  set A : Finset (Fin n → Fin 4) := {S | pqw S = 0} with hA
+  have hS₀ : twoLetter n ∉ A := by
+    simp [hA, pqw_twoLetter hn]
+  have hsub := sum_le_sum_of_subset_of_nonneg (subset_univ (insert (twoLetter n) A))
+    (fun S _ _ => hnn S)
+  rw [sum_insert hS₀, pqw_twoLetter hn] at hsub
+  have hAsum : ∑ S ∈ A, (1 - (pqw S : ℝ) / n.choose 2) ^ ℓ = 3 * 2 ^ n - 2 := by
+    have h1 : ∀ S ∈ A, (1 - (pqw S : ℝ) / n.choose 2) ^ ℓ = 1 := fun S hS => by
+      rw [(mem_filter.1 hS).2]; simp
+    rw [sum_congr rfl h1, sum_const, nsmul_eq_mul, mul_one, hA, card_pqw_eq_zero]
+    have h2 : 2 ≤ 3 * 2 ^ n := by have := Nat.one_le_two_pow (n := n); omega
+    rw [Nat.cast_sub h2]
+    norm_num
+  rw [hAsum, Nat.cast_one] at hsub
+  rw [avgCollisionSparse_eq ℓ hn]
+  have h2 : (0 : ℝ) < 2 ^ n := by positivity
+  have key : 3 - 2 / 2 ^ n + (1 - 1 / (n.choose 2 : ℝ)) ^ ℓ / 2 ^ n =
+      ((2 : ℝ) ^ n)⁻¹ * ((1 - 1 / (n.choose 2 : ℝ)) ^ ℓ + (3 * 2 ^ n - 2)) := by
+    field_simp
+    ring
+  rw [key]
+  gcongr
 
 /-- **Explicit second-moment bound for sparse random IQP circuits** (arXiv:2404.19005,
 Theorem `lem:ac`, non-asymptotic form): for `n ≥ 2` and every number of layers `ℓ`,
