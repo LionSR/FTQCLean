@@ -610,3 +610,10 @@ import FTQCLean.FT.Tower.InputSteane
 import FTQCLean.FT.Tower.MagicTower
 import FTQCLean.FT.VerifiedCat
 import FTQCLean.Quantum.Channel.FlaggedMixtureConverse
+import FTQCLean.Codes.Quantum.DistillationCorrect
+import FTQCLean.FT.Tower.CliffordDephasing
+import FTQCLean.FT.Tower.CoherentClifford
+import FTQCLean.FT.Tower.CoherentCliffordLocal
+import FTQCLean.FT.Tower.CoherentCliffordTower
+import FTQCLean.FT.Tower.DelayedFeedForward
+import FTQCLean.FT.Tower.TwirledNoise

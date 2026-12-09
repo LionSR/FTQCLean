@@ -63,7 +63,7 @@ stabilizer code, every logical Clifford gate, one block or any number of blocks.
   frame of the frame gadget `cliffordTeleport`, up to the stabilizer `w (δ 0)`.
 * `PauliFrame.ECCircuit.teleCircuit_realizesGate`: the Pauli branches of the circuit realize
   `cliffordTeleport S.hat M δ w Gb` with as many faults as faulty locations.
-* `PauliFrame.ECCircuit.teleCircuit_hilbert_isGa`, `teleCircuit_isFTGate` (**Theorem 13.2 in
+* `PauliFrame.ECCircuit.teleCircuit_hilbert_isGa` (**Theorem 13.2 in
   Hilbert space**, arbitrary CP faults at every location of a fault path, for any ancilla
   preparation realizing a frame gadget with PPP and PCP for `(I ⊗ Ū)|Φ̄⟩`).
 * `PauliFrame.ECCircuit.implementsAction_encodedGate`, `encodedGate_mul_encoderMatrix`: the
