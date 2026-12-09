@@ -574,14 +574,13 @@ core and changes nothing in it.
   `CircuitMemory.IsPairStab`); the stabilizer hypothesis is reduced to level `0` in
   `UnencodeStab.lean` (`docs/paper-gaps/gottesman_unencoding.tex`).
 - `UnencodeMarginal.lean`: the partial trace onto the output qubits (`outTrace`) and its Pauli
-  conjugation rule (`outTrace_conj`); the stabilizer of a state (`stateStab`) and its sector
-  (`stateStabSector`); if the corrected output traced onto the outputs is, at every record of
+  conjugation rule (`outTrace_conj`); the stabilizer of a state (`stateStab`); if the corrected output traced onto the outputs is, at every record of
   positive probability, the probability of the record times one state `ρ`, the residual of every
   `Z`-type input error stabilizes `ρ` (`OutCirc.stabTerm_mem_stateStab`); a `Z`-type input error
   that flips no record (no measurements, `Frag.flipIn_eq_zero_of_not_isMeas`) has its final error
   on the outputs in the stabilizer of the output at every record
   (`OutCirc.comap_outFrame_mem_stateStab`), the hypothesis at level `0` of `UnencodeStab.lean`
-  for a measurement-free logical circuit and `S = stateStabSector sec ρ`.
+  for a measurement-free logical circuit.
 - `UnencodeSoundLevel.lean`: the encoded circuit as a block on fresh qubits of the step
   (`stepBlock`, record marginals); well-formedness at every level (`wellFormed_lev`) from the
   gadgets, the decoding gadget and the logical circuit; the induction step
@@ -614,8 +613,7 @@ core and changes nothing in it.
   fault-free gadget on the normalizer and on the errors of weight at most `t`, by additivity),
   `forall_mem_of_le_span` (the logical clauses on a spanning set), `rule_add_of_eq_zero`
   (a rule read off a syndrome is additive at zero syndrome); the hypothesis at level `0` from the
-  single-qubit `Z` errors (`OutCirc.sec_comap_outFrame_mem_of_zAt`) and for a circuit without
-  measurements (`OutCirc.sec_comap_outFrame_mem_stateStabSector`).
+  single-qubit `Z` errors (`OutCirc.comap_outFrame_mem_of_zAt`).
 - The Steane instance of the tower (`Steane/Unencode.lean`, `Steane/UnencodeDecoding.lean`,
   `Steane/UnencodeTower.lean`): the decoding gadget `Steane.steaneUnenc` (the inverse of an
   encoder with logical input on qubit `4`, the transfer to a fresh ancilla, and the measurement
@@ -637,7 +635,7 @@ core and changes nothing in it.
 - `FT/ConstantOverheadAncillaTower.lean`: the general statements feeding the Steane tower into
   the chain, for an arbitrary chain and arbitrary preparations:
   `GateChain.ancillaQuality_of_steaneTower`,
-  `IsSSFSector.gateChain_fails_le_of_steaneTower` and `CSSCode.hgp_composed_tv_le_of_steaneTower`,
+  and `IsSSFSector.gateChain_fails_le_of_steaneTower`,
   with the ancilla residual, its region and the correction of the gate identified with those of
   the tower by equations, the circuit hypotheses and `h0` on each preparation, and the tower
   fault laws as hypotheses (all discharged for the ancillas `cssGate` in `CSSGateTower.lean` and
@@ -657,36 +655,42 @@ core and changes nothing in it.
   proved for all codes at once, no finite computation), with the circuit hypotheses
   `cssState_wellFormed`, `cssState_out_mem`, `cssState_not_isMeas`. The ancilla of the teleported
   gate with linear correction `L` is `cssGate H S L = cssState (graphStab H S L)^⊥`; for every
-  linear `L` it discharges `h0` for `graphStab H S L` (`cssGate_h0`). For `L = id`, `S = C_Z` and
+  frame pair `(Lx, Lz)` it discharges `h0` for the joint graph subspace of `cssFrame Lx Lz`
+  (`cssGate_h0_symp`, `SympGateState.lean`). For `L = id`, `S = C_Z` and
   `ker H = C_X^⊥` it agrees at frame level with the encoded Bell pair: every `Z`-type input error
   propagates into `bellStab` (`cssGate_id_mem_bellStab`); that `cssGate H C_Z L` prepares
   `(I ⊗ Ū)|Φ̄⟩` is a state-level statement, not proved. The logical controlled-`NOT` within one
   block acts on `Z`-type operators by `logicalCnotZ xt zc`, preserves `C_Z` for `xt ∈ C_Z^⊥`
   (`logicalCnotZ_mem`) and is not the identity for `xt, zc ≠ 0` (`logicalCnotZ_ne_id`).
-- `CSSGateTower.lean`: `cssGate_ancillaQuality_lev`, `AncillaQuality` and `IsPairStab` of the
-  ancilla `cssGate H S L` unencoded at level `n` with only the probabilistic hypotheses left;
-  `cssGateChain`, the chain whose gate of stage `k` uses `cssGate H S (Lc k)` and the correction
-  `Lc k`, with the ancilla residual, ancilla region and correction those of the tower by
-  definition; `IsSSFSector.cssGateChain_fails_le`, its failure bound with the tower fault laws as
-  hypotheses; and `CSSCode.hgp_cssGate_id_mem_bellStab`, the frame-level Bell pair for
-  `hgp H₁ H₂` (`ker hgpHX = C_X^⊥`, `CSSCode.hgpHX_mulVec_eq_zero_iff`).
+- `CSSGateTower.lean`: `sympGateChain`, the chain on both sectors whose gate of stage `k` uses
+  the ancilla prepared by `X k` and unencoded by the Steane tower and the Pauli-frame correction
+  `Λ k`, with the ancilla residual, ancilla region and correction those of the tower by
+  definition; the kernels of the check matrices of `hgp H₁ H₂`
+  (`CSSCode.hgpHX_mulVec_eq_zero_iff`, `CSSCode.hgpHZ_mulVec_eq_zero_iff`); and
+  `CSSCode.hgp_cssGate_id_mem_bellStab`, the frame-level Bell pair for `hgp H₁ H₂`.
 - `FT/ConstantOverheadJointNoise.lean`: one adversarial local stochastic noise law on all
   locations, the extraction locations of the `N` memory stages together with the locations of
   the `N` Steane unencoding towers (`JointLoc`): tower fault paths are restrictions of the global
   path, tower faults are the adversary's Pauli choices, admissible by construction, and ideal
   tower records are sampled independently with the product of the ideal record laws, as in
-  `Circ.out_eq`. The endpoint `CSSCode.hgp_cssGateChain_outcome_tv_le_of_jointNoise`: for any
-  linear corrections `Lc k` preserving `C_Z`, the law of the logical outcome of `cssGateChain` on
-  `hgp H₁ H₂`, read out transversally after `N` stages, is within total variation
-  `∑ stages + ε` of the law of the ideal logical outcome, with the memory rate hypotheses
-  replaced by `p ≤ hgpMemoryThreshold` (`levelRatio 1 p ≤ 1/2` and `40 p ≤ memResRate` remain)
-  and the readout flips the readout bits of the last stage (`jointReadout`), so no hypothesis on
-  the towers or on the readout flips is left; `hgp_logicalCnotChain_outcome_tv_le_of_jointNoise`
-  is the instance with the logical controlled-`NOT` at every gate stage. Scope: one sector (`Z`
-  errors), frame level with ideal outcome strings as data, a perfect initial block, an adversary
-  choosing as a function of the fault path only (not record-adaptive), Pauli faults on tower
-  locations, no separate locations for the teleportation circuit and the final readout, and a
-  threshold depending on the decoding radius `d` (no `ε`, `k₀` form of the Main Theorem yet).
+  `Circ.out_eq`. The endpoint `CSSCode.hgp_sympGateChain_outcome_tv_le_of_jointNoise`: for any
+  Pauli-frame corrections `Λ k` preserving the stabilizers, the law of the logical outcome of
+  `sympGateChain` on both sectors of `hgp H₁ H₂` (one small-set-flip decoder on their direct sum,
+  the residual handed on along the witnessed regions `CSSCode.hgpSympWitRule`), read out
+  transversally after `N` stages, is within total variation `∑ stages + ε` of the law of the
+  ideal logical outcome, for `p ≤ hgpSympWitThreshold Δ₁ Δ₂ Δ₁' Δ₂' c L`, a constant independent
+  of the decoding radius that contains the memory rates, `levelRatio 1 p ≤ 1/2` and
+  `√(40 p) ≤ memResRate`; the readout flips are the readout bits of the last stage
+  (`jointReadout`), so no hypothesis on the towers or on the readout flips is left.
+  `hgp_cssGateChain_outcome_tv_le_of_jointNoise` and
+  `hgp_logicalCnotChain_outcome_tv_le_of_jointNoise` are its instances with logical CSS gates and
+  with the logical controlled-`NOT` at every gate stage;
+  `CSSCode.hgp_family_sympGateChain_outcome_tv_le` (`FT/ConstantOverheadGateFamily.lean`) is its `ε`, `k₀` form along a family of codes, and
+  `CSSCode.exists_hgp_family_sympGateChain_outcome_tv_le` (`FT/ConstantOverheadExistence.lean`)
+  states that form for the random-lift family. Scope: one joint decoder for both sectors, frame
+  level with ideal outcome strings as data, a perfect initial block, an adversary choosing as a
+  function of the fault path only (not record-adaptive), Pauli faults on tower locations, and no
+  separate locations for the teleportation circuit and the final readout.
 
 ## Circuit types: one semantics, canonical middle layers
 

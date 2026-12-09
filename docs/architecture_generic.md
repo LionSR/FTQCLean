@@ -759,8 +759,8 @@ an enumerator bound.
 | state preparation | `FT/FTPreparation.lean` (frame model), `CSSBellPrep.lean` | not yet a stage; open |
 
 (iv) Bridges and retirements. `GateChain Ω Q C T` becomes a list of stages over `cssGates`; its
-theorems `hgp_gateChain_tv_le` (18 hypotheses), `hgp_composed_tv_le_of_gates` (17) and the
-endpoint of section 2.3 are restated as `Stage.simulation` of a composition, with the bundles
+theorems, the chain endpoint `CSSCode.hgp_sympGateChain_outcome_tv_le_of_jointNoise` (22
+hypotheses) and the endpoint of section 2.3, are restated as `Stage.simulation` of a composition, with the bundles
 `HGPSetup`, `AdvLaw`, rate conditions and `Readout`. `FaultTolerant.comp_union` and
 `composeStages_tv_le` are the case `R = R' = PUnit`. `constant_overhead_with_factories` loses its
 independence hypothesis once the factory is a stage on a joint location type.
@@ -917,7 +917,7 @@ and M6 have fixed the target file names; H2 after M7 and after `cssGates` has sh
 
 | Open item | What is missing | Units needed first |
 |---|---|---|
-| threshold for constant overhead independent of the block length (the `ε, k₀` form; today the threshold depends on the decoding radius `d`) | an `IsContracting` decoder property with constants depending only on degrees and expansion; the residual bound as `FaultSetBound` with a rate independent of `n`; percolation bound `prob_maxConnAlpha_ge_le` used through L5 | M2, M3, M6; then M8 for the chain |
+| threshold for constant overhead independent of the block length (the `ε, k₀` form; for the chain of memory and teleported-gate stages the threshold no longer depends on the decoding radius `d`, `CSSCode.hgp_family_sympGateChain_outcome_tv_le`, by the witnessed regions of FGL Lemma 19 rather than a contracting decoder) | an `IsContracting` decoder property with constants depending only on degrees and expansion; the residual bound as `FaultSetBound` with a rate independent of `n`; percolation bound `prob_maxConnAlpha_ge_le` used through L5 | M2, M3, M6; then M8 for the chain |
 | two error sectors from one interleaved extraction circuit | one circuit `syndromeRounds` over `cssGates` with both check types; the two sector problems from `Presentation.sector`; both sector fault sets obtained from one location fault set by `FaultSetBound.image`; failure is the union of the two sector failures, so no independence is needed | M2, M7, M9; then M8 |
 | state-level anchoring (`cssGate` prepares `(I ⊗ Ū)|Φ̄⟩`; frame results imply state results) | `StateSem` for the gate sets and the frame ⇒ record and record ⇔ state bridges; a tower `Certificate` with sound state semantics gives the Kraus-model `FTGadgets` | M7, H2, M13; QICLean static-shape circuits (U4) or a local substitute |
 | initial-state preparation (the perfect initial block is a hypothesis today) | a preparation `Stage` with `R = PUnit` whose `Good'` is the memory invariant; uses unencoding (`UnencodeBad.lean`, coverage unit U15) and `FT/FTPreparation.lean` | M2, M6, M8; coverage units U15, U16 |

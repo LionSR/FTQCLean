@@ -285,10 +285,13 @@ bit, and the bits of both sectors side by side are local stochastic of rate $\sq
 when those of each sector are of rate $\rho$
 (\leanid{ConstantOverheadJointNoise.isLocalStochasticSet_jointBits}). Both sectors are decoded
 by one small-set-flip decoder on their direct sum (\leanid{CircuitMemory.IsSSFSector.sum}), a
-joint greedy decoder whose parameters are the larger of those of the two sectors. The memory
-rate hypotheses are replaced by $p\le$ \leanid{hgpSympThreshold}, which runs each sector at
-$\rho=(r/2)^2$ for the admissible rate $r$ of the direct sum, with
-$\mathrm{levelRatio}(1,p)\le1/2$ and $\sqrt{40p}\le$ \leanid{memResRate} remaining. The flips of the
+joint greedy decoder whose parameters are the larger of those of the two sectors; the residual is
+handed from stage to stage along the witnessed regions of FGL Lemma~19
+(\leanid{CSSCode.hgpSympWitRule}), whose rate involves no decoding radius. The memory and
+tower rate hypotheses are replaced by $p\le$ \leanid{hgpSympWitThreshold}, which runs each sector
+at $\rho=(r/2)^2$ for the admissible witnessed rate $r$ of the direct sum and contains
+$\mathrm{levelRatio}(1,p)\le1/2$ and $\sqrt{40p}\le$ \leanid{memResRate}; it depends on the
+degrees, the witness constant and the depth of the extraction schedule only. The flips of the
 final transversal readout are the readout bits of the last stage, as for the measurements of a
 teleported gate, so their law is derived as well
 (\leanid{ConstantOverheadJointNoise.jointReadout}). For arbitrary Pauli-frame corrections
@@ -308,9 +311,14 @@ of the direct sum; frame level, with the ideal
 outcome strings as data of zero syndrome; a perfect initial block; the adversary chooses its Pauli
 faults as a function of the fault path only, not adaptively on the records; the
 faults at tower locations are Pauli operators; the teleportation circuit and the final readout
-have no separate locations (their readout flips are the readout bits of a stage); and the
-threshold depends on the decoding radius $d$, so the statement is not yet of the form of the Main
-Theorem with $\varepsilon$ and $k_0$.
+have no separate locations (their readout flips are the readout bits of a stage). Since the
+threshold does not depend on the decoding radius, the statement has the form of the Main Theorem
+with $\varepsilon$ and $k_0$ along a family of codes
+(\leanid{CSSCode.hgp_family_sympGateChain_outcome_tv_le}, with the radius $d=\mu_i+1$ and tower
+levels growing with the member), unconditionally for the random-lift family
+(\leanid{CSSCode.exists_hgp_family_sympGateChain_outcome_tv_le}, tower levels at least
+$\lceil\log_2(i+2)\rceil$); the overhead, the depth and the universality of the Main Theorem
+are not part of it.
 
 \paragraph{The Steane instance.} The certificates of a decoding gadget reduce to finite checks:
 \leanid{Gadgets.Unenc.IsDecoding.of_checks} derives the correction clauses from the fault-free
