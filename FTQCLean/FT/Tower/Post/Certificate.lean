@@ -35,7 +35,8 @@ What follows from it:
 selection of the first accepted attempt is not itself a preparation fragment, and no threshold
 theorem for the tower `pauliModel (G.compile^[k] C₀)` with rejecting preparations is derived here;
 the threshold theorem with repeat until success is proved for abstract level reductions in
-`FTQCLean.FT.Tower.Post.Threshold`. Documented in
+`FTQCLean.FT.Tower.Post.Threshold`, and one level of encoding with a selection operation on top
+of the fragments in `FTQCLean.FT.Tower.Post.Select`. Documented in
 `docs/paper-gaps/agp_postselected_preparation.tex`.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 13.1,

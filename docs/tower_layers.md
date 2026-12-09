@@ -184,8 +184,13 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   with at most `t` faults accepts (`CertificateP.toCertificateT`), since fragments are
   non-adaptive and cannot select an attempt. Verification with rejection for CSS codes
   (`Post/Verified.lean`): coset-ball bounds after accepted checks, by pigeonhole over `k`
-  verifiers (`inCosetBall_of_accept`, `verifiedZero_inCosetBall`). Status: the level reduction of
-  the compiled tower with selection is a hypothesis; no code instance.
+  verifiers (`inCosetBall_of_accept`, `verifiedZero_inCosetBall`). One level of encoding with a
+  selection operation on top of the fragments (`Post/FrameReduction.lean`, `Post/Select.lean`):
+  `Gadgets.selModel` (spare attempts at every preparation, output of `G.compile C` with the faults
+  of the used attempt) reduces to `pauliModel C` with rate `C(exRecBound + m * gateBound, t + 1)
+  q ^ (t + 1)` (`CertificateP.levelReduces_selModel`, from `hframe_of_isFTPost`). Status: one
+  level only (a tower needs `compile` on circuits with selection); the finer constant `postConst`
+  is not reached for compiled circuits; no code instance.
 * The CSS-family constructor: `FT/Tower/CSS/` (`CSS.Data`, `CSS.gadgets`, `CSS.Checks`,
   `CSS.certificate`; for `t` errors `CSS.ChecksT` and `CSS.certificateT` in
   `CSS/CertificateT.lean`, sharing the `t`-independent checks `CSS.ChecksCore`). Status: done for self-dual CSS codes and `t = 1`. Wide fragments (any number of qubits): `CSS.WNumbering`, `CSS.ChecksCoreW`, `CSS.ChecksTW`, `CSS.certificateTW` (`CSS/NumCertW.lean`, `CSS/CertificateW.lean`), the same checks with searches that have no 64-qubit bound. Steane error correction with the code's own preparation gadgets is FTEC at `t` once the preparations have PPP and PCP at `t` (`CSS.ChecksT.steaneEC_isFTEC`, `CSS.ChecksTW.steaneEC_isFTEC` in `D5/SteaneEC.lean`, from `PauliFrame.steaneEC_isFTEC`). For `t = 2`, the code-level fields for the `[[17, 1, 5]]` color code (`dist`, the decoder fields, `IsWordDecoder`) are in `FT/Tower/D5/`, with the generic check-and-correct transfer lemmas for ancilla verification in decoding form (`D5/Verification.lean`); the gadgets are open (AGP coverage, unit 15). Proved once

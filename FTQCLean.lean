@@ -88,6 +88,8 @@ import FTQCLean.Codes.Quantum.BH49Enumerator
 import FTQCLean.Codes.Quantum.BinaryHamming
 import FTQCLean.Codes.Quantum.BoundedSurfaceCodes
 import FTQCLean.Codes.Quantum.BravyiHaahOutputErrors
+import FTQCLean.Codes.Quantum.BravyiHaahSubroutine
+import FTQCLean.Codes.Quantum.BravyiKitaevRotatedDistillation
 import FTQCLean.Codes.Quantum.CSSExamples
 import FTQCLean.Codes.Quantum.CSSReindex
 import FTQCLean.Codes.Quantum.ClosedSurfaceCodes
@@ -434,6 +436,8 @@ import FTQCLean.FT.Counting.SpacetimeGaugeModel
 import FTQCLean.FT.Counting.SurfaceComputationPaths
 import FTQCLean.FT.Counting.SurfaceGadgetPaths
 import FTQCLean.FT.Counting.SurfaceSeamThreshold
+import FTQCLean.FT.Counting.SurgeryCNOTGadget
+import FTQCLean.FT.Counting.SurgeryFrameSoundness
 import FTQCLean.FT.Counting.Toric4DLocalRule
 import FTQCLean.FT.Counting.ToricCircuitHookThreshold
 import FTQCLean.FT.Counting.ToricCircuitPathThreshold
@@ -536,6 +540,7 @@ import FTQCLean.FT.HilbertShorEC
 import FTQCLean.FT.HilbertShorECGadget
 import FTQCLean.FT.HilbertVerifiedPrep
 import FTQCLean.FT.IQPCollision
+import FTQCLean.FT.IQPCubicCollision
 import FTQCLean.FT.IQPGateSequence
 import FTQCLean.FT.IQPHypercube
 import FTQCLean.FT.IQPXEB
@@ -811,7 +816,9 @@ import FTQCLean.FT.Tower.PauliCircuit
 import FTQCLean.FT.Tower.PhasePoint
 import FTQCLean.FT.Tower.Post.Attempts
 import FTQCLean.FT.Tower.Post.Certificate
+import FTQCLean.FT.Tower.Post.FrameReduction
 import FTQCLean.FT.Tower.Post.Prep
+import FTQCLean.FT.Tower.Post.Select
 import FTQCLean.FT.Tower.Post.Threshold
 import FTQCLean.FT.Tower.Post.Verified
 import FTQCLean.FT.Tower.Propagation
@@ -1007,6 +1014,7 @@ import FTQCLean.Stabilizer.CSSLogical
 import FTQCLean.Stabilizer.CWS
 import FTQCLean.Stabilizer.ChainComplex
 import FTQCLean.Stabilizer.ChainComplexGeneral
+import FTQCLean.Stabilizer.ChamonTransfer
 import FTQCLean.Stabilizer.CodeCounting
 import FTQCLean.Stabilizer.ColorCode
 import FTQCLean.Stabilizer.ColorCodeHXY

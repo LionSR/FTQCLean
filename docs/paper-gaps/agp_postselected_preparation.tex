@@ -79,7 +79,10 @@ circuit.
   which every branch with at most $t$ faults is accepted.
 \item \path{FTQCLean/FT/Tower/Post/Verified.lean}: verification with rejection for one component
   and for both components of a verified $|\bar0\rangle$; $k\ge t$ verifiers of each kind need no
-  condition on the encoders; one verifier needs a coincidence condition.
+  condition on the encoders; one verifier needs a coincidence condition. These statements are
+  about the classical components; they are not connected to fragments.
+\item \path{FTQCLean/FT/Tower/Post/FrameReduction.lean} and \path{Post/Select.lean}: one level of
+  encoding with repeat-until-success preparations (next section).
 \end{itemize}
 
 \section{Deviation: selection semantics}
@@ -87,24 +90,58 @@ circuit.
 The tower's fragments (\leanid{FTQCLean.Tower.Frag}) are fixed, non-adaptive circuits of
 preparations, Clifford gates and measurements. Selecting the first accepted attempt moves the
 selected block into the rest of the exRec according to measurement outcomes, a classically
-controlled operation that fragments do not have. Therefore:
+controlled operation that fragments do not have.
+
+\paragraph{One level with selection (done).} \path{FTQCLean/FT/Tower/Post/Select.lean} adds the
+selection on top of fragments, without changing them. \leanid{Gadgets.selModel} is the compiled
+circuit \leanid{G.compile C} with $m$ spare attempts of the preparation fragment at every
+preparation location of $C$; a realization is a Pauli fault on all locations, and its outcome
+distribution is that of \leanid{G.compile C} with the \emph{effective fault}: the faults of the
+used attempt (the first accepted, or the last) on the preparation fragment, the given faults
+elsewhere. Two modelling assumptions are made and marked as scope restrictions:
 \begin{enumerate}
-\item the theorem with repeat until success is proved for abstract level reductions, not for the
-  tower $k\mapsto$ \leanid{pauliModel (G.compile^[k] C₀)};
-\item for the tower, a postselected certificate gives the threshold theorem only when every
-  branch with at most $t$ faults is accepted (\leanid{CertificateP.toleratesRate_of_forall_acc}).
+\item \emph{deterministic acceptance}: the rule reads the flip of the record of an attempt, as in
+  \leanid{CertificateP}; this holds when the verification detectors are parities vanishing on
+  the ideal records;
+\item the discarded attempts do not act on the rest of the circuit, and the used attempt is
+  relabelled onto the qubits of attempt $0$ (the attempts are copies of one fragment on disjoint
+  fresh qubits).
 \end{enumerate}
-Elimination plan: extend fragments by a selection operation (a classically controlled relabelling
-of blocks, or classically controlled swaps), with its frame semantics; prove the level reduction
-of the compiled tower with the malignant family above; then the instance at $t=2$ for the
-$[[17,1,5]]$ code follows from a postselected certificate.
+With these, \leanid{CertificateP.levelReduces_selModel} proves level reduction of
+\leanid{selModel} to \leanid{pauliModel C} for a postselected certificate, $t\le m$, and
+preparation fragments with at least $t+1$ locations: the rate $q$ becomes
+$\binom{A+m\,b}{t+1}q^{t+1}$, where $A$ is \leanid{exRecBound} and $b$ is \leanid{gateBound}, the
+size of the largest gate fragment. The proof uses the truncated exRecs of a \emph{projected path}
+(each slot of a preparation fragment carries the faulty locations of all attempts at that slot,
+and all slots when every attempt is faulty), the frame argument with PPP and PCP only on accepted
+branches (\leanid{hframe_of_isFTPost}, a restatement of \leanid{hframe_of_isFT} with the
+postselected properties), and witnesses lifted back to the attempts. A used attempt that is
+rejected forces every attempt to be faulty, hence a bad truncated exRec.
+
+\paragraph{Constant.} The malignant sets are all sets of $t+1$ locations of the exRec together
+with all spare attempts (the crude count of eq.~(14.54) with the attempts included). The finer
+constant $\binom{a}{t+1}(1-bp)^{-r}+r\,b^{m+1}$ of \path{Post/Threshold.lean}, whose malignant
+sets use only the attempts up to the used one, is not obtained for the compiled circuit: the bad
+locations of a level reduction are a function of the fault path, while the used attempt is a
+function of the fault.
+
+\paragraph{Open.}
+\begin{enumerate}
+\item A tower with selection at every level: \leanid{Gadgets.compile} must act on circuits with
+  selection (the spare attempts of level $k$ are compiled at level $k+1$, and the acceptance at
+  level $k$ is read from decoded records). The one-level theorem reduces to \leanid{pauliModel C}
+  of an ordinary circuit, so it does not iterate.
+\item The finer constant above.
+\end{enumerate}
 
 \section{Instance}
 
 For the $[[17,1,5]]$ color code at $t=2$ the script \path{tools/d5_design/post_design.py} finds
 that the postselected tree $A, X, Z(X)$ (four blocks, 68 qubits) satisfies the postselected PPP and
 PCP on all accepted fault sets of size at most two, about $62{,}000$ sets per encoder choice,
-compared with about $3.4$ million sums for the unconditional check. No Lean fragment of it exists.
+compared with about $3.4$ million sums for the unconditional check. No Lean fragment of it exists:
+its fragments, the wide tableau checks on 68 qubits, the acceptance rule and the postselected
+fault-set check are not started, so no kernel cost has been measured.
 
 \section*{Sources}
 P.~Aliferis, D.~Gottesman, J.~Preskill, \emph{Quantum accuracy threshold for concatenated

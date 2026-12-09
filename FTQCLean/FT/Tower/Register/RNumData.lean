@@ -75,6 +75,7 @@ def unitLanes (K : ℕ) (hK : 0 < K) : Num (Unit × Fin K) where
   dq m := ((), ⟨m % K, Nat.mod_lt _ hK⟩)
   dq_ι q := Prod.ext rfl (Fin.ext (Nat.mod_eq_of_lt q.2.isLt))
 
+/-- Every number below `n K` is the number of a reference qubit. -/
 theorem lanes_cover (n K : ℕ) (hn : 0 < n) (hK : 0 < K) (m : ℕ) (hm : m < n * K) :
     (lanes n K hn hK).ι ((lanes n K hn hK).dq m) = m := by
   have hd : m / K < n := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact hm)
@@ -153,6 +154,7 @@ variable (K) in
 /-- The numbers of error correction with its reference lanes. -/
 def eposR : List ℕ := List.range (N.eBase + K)
 
+/-- The numbers of the gate fragment of a kind with its reference lanes enumerate them. -/
 theorem enum_NGR (k : Kind) : Enum (N.NGR hK k) (N.gposR K k) := by
   refine enum_range _ _ (fun q => ?_) fun i hi => ?_
   · rcases q with q | ⟨j, a⟩
@@ -175,6 +177,7 @@ theorem enum_NGR (k : Kind) : Enum (N.NGR hK k) (N.gposR K k) := by
       rw [Num.lanes_cover _ _ _ _ _ (by omega)]
       omega
 
+/-- The numbers of error correction with its reference lanes enumerate them. -/
 theorem enum_NER : Enum (N.NER hK) (N.eposR K) := by
   refine enum_range _ _ (fun q => ?_) fun i hi => ?_
   · rcases q with q | ⟨u, a⟩
@@ -252,6 +255,8 @@ def HER : List ℕ :=
   encHR (N.NER hK) (fun (_ : Unit) (b : D.B) => .inl b) Sum.inr checks lg N.es [()]
 
 omit N in
+/-- The encoder of an unprepared block of `K` logical qubits, described by the checks `Z_b` on
+every qubit and the empty logical operators. -/
 theorem regFreshEnc_eq_ite (y : D.B → F2) (w : Fin K → F2) :
     regFreshEnc D.B (Fin K → F2) y w =
       if (∀ ch ∈ frChecks D, (ch.map y).sum = 0) ∧
@@ -265,6 +270,8 @@ theorem regFreshEnc_eq_ite (y : D.B → F2) (w : Fin K → F2) :
 
 variable {C : CSSCode D.B} {L : Fin K → D.B → F2}
 
+/-- **The input of a gate fragment as the indicator of a kernel**, with its logical columns
+as reference qubits (Gottesman, Section 5.1). -/
 theorem vec_gInR (hc : ∀ y x, y + lword L x ∈ C.C_X ↔
       (∀ ch ∈ checks, (ch.map y).sum = 0) ∧ ∀ a, ((lg a).map y).sum + x a = 0) (k : Kind) :
     Tableau.vec (colCurry (regEncLoc (fun j (b : D.B) => (.inl (j, b) : Fin k.arity × D.B ⊕
@@ -278,6 +285,7 @@ theorem vec_gInR (hc : ∀ y x, y + lword L x ∈ C.C_X ↔
   rw [Fintype.card_fin] at h
   exact h
 
+/-- **The fresh input of a preparation as the indicator of a kernel.** -/
 theorem vec_gFrR (k : Kind) :
     Tableau.vec (colCurry (regEncLoc (fun j (b : D.B) => (.inl (j, b) : Fin k.arity × D.B ⊕
       D.GAnc)) Sum.inr (fun _ => regFreshEnc D.B (Fin K → F2)))) =
@@ -288,6 +296,8 @@ theorem vec_gFrR (k : Kind) :
   rw [one_pow] at h
   exact h
 
+/-- **The input of error correction as the indicator of a kernel** (Gottesman,
+Section 5.1). -/
 theorem vec_eInR (hc : ∀ y x, y + lword L x ∈ C.C_X ↔
       (∀ ch ∈ checks, (ch.map y).sum = 0) ∧ ∀ a, ((lg a).map y).sum + x a = 0) :
     Tableau.vec (colCurry (regEncLoc (fun (_ : Unit) (b : D.B) => (.inl b : D.B ⊕ D.EAnc))
@@ -307,6 +317,7 @@ theorem vec_eInR (hc : ∀ y x, y + lword L x ∈ C.C_X ↔
 def refR (k : Kind) : Num (Fin k.arity × Fin K) :=
   (Num.lanes k.arity K k.arity_pos hK).shift (N.gBase k)
 
+/-- The reference lanes are numbered by `CSS.WNumbering.refR`. -/
 theorem NGR_inr (k : Kind) (r : Fin k.arity × Fin K) :
     (N.NGR hK k).ι (.inr r) = (N.refR hK k).ι r := rfl
 
@@ -318,6 +329,7 @@ def laneOp (k : Kind) (a : Fin K) : RawOp :=
 /-- **The logical instructions of a kind on every lane** of the reference qubits. -/
 def laneOps (k : Kind) : List RawOp := (List.finRange K).map (N.laneOp hK k)
 
+/-- The logical instruction on a lane is a valid instruction. -/
 theorem valid_laneOp (k : Kind) (a : Fin K) : (N.refR hK k).Valid (N.laneOp hK k a) := by
   refine ⟨by rw [laneOp, Num.dq_ι], by rw [laneOp, Num.dq_ι], fun h => ?_, fun h => ?_⟩
   · intro he
@@ -330,11 +342,13 @@ theorem valid_laneOp (k : Kind) (a : Fin K) : (N.refR hK k).Valid (N.laneOp hK k
     congr 3
     omega
 
+/-- The logical instructions on the lanes are valid instructions. -/
 theorem valid_laneOps (k : Kind) : ∀ o ∈ N.laneOps hK k, (N.refR hK k).Valid o := by
   intro o ho
   obtain ⟨a, -, rfl⟩ := List.mem_map.1 ho
   exact N.valid_laneOp hK k a
 
+/-- The operations of a mapped list of instructions. -/
 theorem toOps_map {Q α : Type} (M : Num Q) (f : α → RawOp) (l : List α)
     (h : ∀ o ∈ l.map f, M.Valid o) :
     M.toOps (l.map f) h = l.attach.map fun a =>
@@ -347,6 +361,7 @@ theorem toOps_map {Q α : Type} (M : Num Q) (f : α → RawOp) (l : List α)
     rw [ih]
     rfl
 
+/-- The logical instruction on the lane `a` acts on the qubits `(j, a)`. -/
 theorem emb_laneOp (k : Kind) (a : Fin K) (h : (N.refR hK k).Valid (N.laneOp hK k a))
     (i : Fin k.arity) : (N.refR hK k).emb (N.laneOp hK k a) h i = (i, a) := by
   change (N.refR hK k).dq (if i.val = 0 then (N.laneOp hK k a).q0 else (N.laneOp hK k a).q1) =
@@ -360,6 +375,8 @@ theorem emb_laneOp (k : Kind) (a : Fin K) (h : (N.refR hK k).Valid (N.laneOp hK 
     change k.arity - 1 = i.val
     omega
 
+/-- The logical instruction on the lane `a` is the operation of the kind placed along the
+lane. -/
 theorem toOp_laneOp (k : Kind) (a : Fin K) (h : (N.refR hK k).Valid (N.laneOp hK k a)) :
     (N.refR hK k).toOp (N.laneOp hK k a) h =
       (⟨k, .refl _⟩ : Op (Fin k.arity)).map (LaneRef.laneEmb a) := by

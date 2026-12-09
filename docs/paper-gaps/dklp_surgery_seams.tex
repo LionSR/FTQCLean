@@ -46,6 +46,29 @@ model of a split.
   \leanid{SurfaceComputation.surface_threshold_surgery_split} admits these gadgets in the
   surface-code threshold theorem; \leanid{SurfaceComputation.surface_threshold_clifford} drops
   every magic-state factory hypothesis for computations with no magic state.
+\item \textbf{Soundness for the Pauli-frame class}
+  (\texttt{FTQCLean/FT/Counting/SurgeryFrameSoundness.lean}). A circuit of the class
+  \leanid{SurfaceComputation.SurgeryFrame.Circuit} is a sequence of gadgets, each performing a
+  logical operation (idle, preparation of $|\bar0\rangle$ or $|\bar+\rangle$, destructive
+  $\bar Z$ or $\bar X$ readout, surgery CNOT) and carrying, in each run, discrepancy bits (decoded
+  minus true logical bits). A gadget acts as its ideal operation on the logical Pauli frame and
+  then adds an image of its discrepancy bits that vanishes at zero; it fails when a bit is
+  nonzero; a run is wrong when a readout record is flipped or the final frame is nonzero. The
+  field \texttt{sound} is proved for this class
+  (\leanid{SurfaceComputation.SurgeryFrame.Circuit.sound},
+  \leanid{SurfaceComputation.SurgeryFrame.Circuit.toComputation}), and
+  \leanid{SurfaceComputation.SurgeryFrame.surface_threshold_surgery_circuit} is the threshold
+  theorem for the class with no soundness and no factory hypothesis. The frame injection of the
+  CNOT's merge and readout bits is derived from the exact identity: with announced outcomes
+  $m_i+\delta_i$ the output is the exact CNOT output followed by
+  $\bar Z_C^{\delta_2}\otimes 1\otimes \bar X_T^{\delta_1+\delta_3}$
+  (\leanid{SurfaceComputation.SurgeryFrame.surfaceCode_latticeSurgeryCNOT_decoded}).
+\item \textbf{The full surgery CNOT}
+  (\texttt{FTQCLean/FT/Counting/SurgeryCNOTGadget.lean}).
+  \leanid{SurfaceComputation.IsFullSurgeryCNOT}: the four seam gadgets, the preparation and
+  readout of the ancilla as planar memories (DKLP Section~8.1--8.2), and the logical errors of the
+  two merged patches; witnessed with eight times the uniform bound;
+  \leanid{SurfaceComputation.surface_threshold_surgery_full}.
 \end{itemize}
 
 \section{The deviation}
@@ -54,21 +77,35 @@ A scope restriction, not an error of the source.
 \item The reference layers of the seam models are perfect: the inherited checks before the first
   round of a merge and after the cut of a split belong to the neighbouring gadget.
 \item A seam gadget fails only through a wrong seam parity (merge: the announced eigenvalue;
-  split: the frame bit of the outgoing patches). Logical errors of the merged patch during its
-  rounds and the preparation and readout of the CNOT ancilla are separate gadgets, to be supplied
-  as basic gadgets of the computation.
-\item The soundness of the computation (correct output whenever no gadget fails) remains the
-  field \texttt{sound} of the computation; for computations with magic states the factory
-  hypothesis \texttt{IsFactorySlot} remains. Neither is derived from the exact surgery CNOT
-  (\leanid{LatticeSurgery.surfaceCode_latticeSurgeryCNOT}).
-\item The library's earlier smooth merge \leanid{SurfaceComputation.IsMergeZZ} (detector model
-  with a cluster bound, $\Delta\ge10$) is not identified with the new path model
-  \leanid{SurfaceComputation.IsMergeZZPath}.
+  split: the frame bit of the outgoing patches). The preparation and readout of the CNOT ancilla
+  are planar memory gadgets (the preparation's last round taken perfect, by the convention of
+  item~1). The logical errors of a merged patch during its rounds enter
+  \leanid{SurfaceComputation.IsFullSurgeryCNOT} as gadgets \emph{witnessed by hypothesis}: the
+  merged patch is a $d\times 2d$ rectangle with about $6d^3$ spacetime links, beyond the $3d^3$ of
+  a decoding-graph gadget, and its logical observable (the inherited logical string) is not the
+  seam parity whose distance the seam models prove.
+\item Soundness is derived only for the Pauli-frame class. In that class the form ``ideal
+  operation followed by a logical Pauli determined by the discrepancy bits'' is derived for the
+  merges and the ancilla readout of the CNOT, and is part of the definition for memory rounds,
+  preparations, readouts and the split frame bits (the injection chosen for a split bit is the
+  logical string named above; soundness holds for every injection vanishing at zero).
+  For computations with magic states the field \texttt{sound} and the factory hypothesis
+  \texttt{IsFactorySlot} remain.
+\item The library's earlier smooth merge \leanid{SurfaceComputation.IsMergeZZ} is not
+  identified with \leanid{SurfaceComputation.IsMergeZZPath}, and neither implies the other in
+  Lean: the first is the detector model of the seam (fault locations \texttt{Slot m T}, failure
+  ``some attainable seam word is decoded with the wrong incoming parity'', a cluster bound with
+  $\Delta\ge10$), the second the seam readout model (links of the spacetime graph, failure of the
+  minimum-cost decoder on the actual history, a path bound with $\Delta\ge2$). Relating them
+  needs a map between the fault locations of the two models carrying histories to histories with
+  the same record, which is not constructed.
 \end{enumerate}
 
 \section{Elimination plan}
-Fold the merged-patch memory into the seam model by adding the inherited logical string to the
-failure event (the decoding graph is unchanged); derive \texttt{sound} for a circuit of surgery
-CNOTs from the exact CNOT identity and the frame bits; relate the two smooth-merge models.
+Prove a distance statement for the inherited logical string on the seam decoding graph of a
+merge followed by its split (perfect reference rounds at both ends), which turns the merged-patch
+memory hypothesis of \leanid{SurfaceComputation.IsFullSurgeryCNOT} into a structural gadget;
+derive the frame injections of memory, preparation and split from their exact code-deformation
+statements; construct the map between the two smooth-merge fault models.
 
 \end{document}

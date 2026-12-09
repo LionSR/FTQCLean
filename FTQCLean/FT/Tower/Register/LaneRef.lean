@@ -149,6 +149,7 @@ theorem colCurry_mul {T : Type} [Fintype T] [DecidableEq T]
     colCurry (A * M) = colCurry A * M.submatrix (cur n K) (cur n K) := by
   rw [colCurry_eq, colCurry_eq, submatrix_mul_equiv]
 
+/-- Reading the logical columns as reference qubits is injective. -/
 theorem colCurry_injective {T : Type} [Fintype T] [DecidableEq T] :
     Function.Injective (colCurry : Matrix (T → F2) (Fin n → Fin K → F2) ℂ → _) := by
   intro A B h
@@ -156,6 +157,7 @@ theorem colCurry_injective {T : Type} [Fintype T] [DecidableEq T] :
   have := congrFun (congrFun h z) ((cur n K).symm w)
   simpa [colCurry_eq] using this
 
+/-- Reading the logical columns as reference qubits commutes with junk states. -/
 theorem colCurry_junkMat {T J : Type} [Fintype T] [DecidableEq T] [Fintype J] [DecidableEq J]
     (a : J ↪ T) (χ : (J → F2) → ℂ) (M : Matrix (T → F2) (Fin n → Fin K → F2) ℂ) :
     colCurry (junkMat a χ M) = junkMat a χ (colCurry M) := rfl
@@ -210,6 +212,7 @@ noncomputable def measEncR (k : Kind) (m : Fin K → F2) : Matrix (B → F2) (Fi
   fun z w => if z = 0 then ∏ a, star (measPsi k (m a) (w a)) else 0
 
 omit [DecidableEq B] in
+/-- A measured block is in `|0…0⟩`. -/
 theorem measEncR_ne_zero {k : Kind} {m : Fin K → F2} {z : B → F2} {w : Fin K → F2}
     (h : measEncR B k m z w ≠ 0) : z = 0 := by
   by_contra hz
@@ -219,6 +222,8 @@ theorem measEncR_ne_zero {k : Kind} {m : Fin K → F2} {z : B → F2} {w : Fin K
 noncomputable def measPR (k : Kind) (m : Fin K → F2) : Matrix (Fin K → F2) (Fin K → F2) ℂ :=
   fun w w' => ∏ a, measP k (m a) (w a) (w' a)
 
+/-- The Gram matrix of the encoder of a measured block is the product of the projections of
+the measurement over the lanes. -/
 theorem conjTranspose_measEncR_mul (k : Kind) (m : Fin K → F2) :
     (measEncR B k m)ᴴ * measEncR B k m = measPR k m := by
   ext w w'
