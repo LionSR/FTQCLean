@@ -391,3 +391,275 @@ theorem exists_critical_right_sharp {H₂ : Matrix r₂ n₂ F2} {Δ₂ m₂ : �
       exact Or.inr ⟨i₁, hi₁, h⟩
 
 end SmallSetFlip
+
+namespace CSSCode
+
+open SmallSetFlip
+
+/-- **The weights of FGL's normalized weight** on the qubits of a hypergraph product, scaled by
+`Δ₁ Δ₂` (FGL, arXiv:1808.03821, §3.2: `‖E‖ = |E ∩ A²| / d_B + |E ∩ B²| / d_A`): weight `Δ₁` on
+the `V`-qubits and `Δ₂` on the `C`-qubits, so that a generator, with `Δ₂` `V`-qubits and `Δ₁`
+`C`-qubits, has weighted weight `2 Δ₁ Δ₂`. -/
+def hgpWeight {α β : Type*} (Δ₁ Δ₂ : ℕ) : α ⊕ β → ℕ := Sum.elim (fun _ ↦ Δ₁) (fun _ ↦ Δ₂)
+
+theorem sum_ite_ne_zero {κ : Type*} [Fintype κ] (f : κ → F2) (c : ℕ) :
+    ∑ p, (if f p ≠ 0 then c else 0) = c * hammingNorm f := by
+  rw [hammingNorm, card_filter, mul_sum]
+  refine sum_congr rfl fun p _ ↦ ?_
+  split_ifs <;> simp
+
+/-- The weighted weight of a hypergraph-product error is `Δ₁ |e_V| + Δ₂ |e_C|`. -/
+theorem wNorm_hgpWeight {α β : Type*} [Fintype α] [Fintype β] (Δ₁ Δ₂ : ℕ) (e : α ⊕ β → F2) :
+    wNorm (hgpWeight Δ₁ Δ₂) e =
+      Δ₁ * hammingNorm (fun p ↦ e (Sum.inl p)) + Δ₂ * hammingNorm (fun p ↦ e (Sum.inr p)) := by
+  rw [wNorm, Fintype.sum_sum_type]
+  simp only [hgpWeight, Sum.elim_inl, Sum.elim_inr]
+  rw [sum_ite_ne_zero (fun p ↦ e (Sum.inl p)), sum_ite_ne_zero (fun p ↦ e (Sum.inr p))]
+
+theorem min_le_hgpWeight {α β : Type*} (Δ₁ Δ₂ : ℕ) (q : α ⊕ β) :
+    min Δ₁ Δ₂ ≤ hgpWeight Δ₁ Δ₂ q := by
+  rcases q with q | q
+  · exact min_le_left _ _
+  · exact min_le_right _ _
+
+theorem hgpWeight_le_max {α β : Type*} (Δ₁ Δ₂ : ℕ) (q : α ⊕ β) :
+    hgpWeight Δ₁ Δ₂ q ≤ max Δ₁ Δ₂ := by
+  rcases q with q | q
+  · exact le_max_left _ _
+  · exact le_max_right _ _
+
+variable {r₁ n₁ r₂ n₂ : Type*} [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂]
+  [DecidableEq r₁] [DecidableEq n₁] [DecidableEq r₂] [DecidableEq n₂]
+
+omit [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂] in
+/-- The weighted weight of a flip of lines of the generator `(j₁, i₂)`. -/
+theorem wNorm_lineVec [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂] (Δ₁ Δ₂ : ℕ)
+    (j₁ : n₁) (i₂ : r₂) (A : Finset n₂) (B : Finset r₁) :
+    wNorm (hgpWeight Δ₁ Δ₂) (lineVec j₁ i₂ A B) = Δ₁ * A.card + Δ₂ * B.card := by
+  rw [wNorm_hgpWeight]
+  rw [show (fun p ↦ lineVec j₁ i₂ A B (Sum.inl p)) =
+      fun p : n₁ × n₂ ↦ if p.1 = j₁ ∧ p.2 ∈ A then (1 : F2) else 0 from rfl,
+    show (fun p ↦ lineVec j₁ i₂ A B (Sum.inr p)) =
+      fun p : r₁ × r₂ ↦ if p.2 = i₂ ∧ p.1 ∈ B then (1 : F2) else 0 from rfl,
+    hammingNorm_ite_left, hammingNorm_ite_right]
+
+/-- The `X`-syndrome of a `Z`-stabilizer vanishes. -/
+theorem hgpHX_mulVec_eq_zero_of_mem (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2)
+    {v : (n₁ × n₂) ⊕ (r₁ × r₂) → F2} (hv : v ∈ LinearCode.ofGenerator (hgpHZ H₁ H₂)) :
+    hgpHX H₁ H₂ *ᵥ v = 0 := by
+  classical
+  have h := hgpHX_mul_hgpHZ_transpose H₁ H₂
+  induction hv using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨g, rfl⟩ := hx
+    ext i
+    simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using congrFun (congrFun h i) g
+  | zero => exact mulVec_zero _
+  | add x y _ _ hx hy => rw [mulVec_add, hx, hy, add_zero]
+  | smul a x _ hx => rw [mulVec_smul, hx, smul_zero]
+
+/-- **The flips have weight at most `Δ₁ + Δ₂`**, the weight of a `Z`-generator (FGL,
+arXiv:1808.03821, §3.2: "the weight of the stabilizer generators is `d_A + d_B`"). -/
+theorem hammingNorm_le_of_mem_hgpFlips {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2}
+    {Δ₁ Δ₂ : ℕ} (hc : ∀ j, hammingNorm (H₁.col j) = Δ₁) (hr : ∀ i, hammingNorm (H₂.row i) = Δ₂)
+    {F : (n₁ × n₂) ⊕ (r₁ × r₂) → F2} (hF : F ∈ hgpFlips H₁ H₂) :
+    hammingNorm F ≤ Δ₁ + Δ₂ := by
+  classical
+  simp only [hgpFlips, mem_filter, mem_univ, true_and] at hF
+  obtain ⟨⟨j₁, i₂⟩, hg⟩ := hF
+  have hrow := hgpHZ_row_eq_lineVec H₁ H₂ j₁ i₂
+  have hle : hammingNorm F ≤ hammingNorm ((hgpHZ H₁ H₂).row (j₁, i₂)) :=
+    card_le_card fun q hq ↦ mem_filter.2 ⟨mem_univ _, hg q (mem_filter.1 hq).2⟩
+  rw [hrow, hammingNorm_lineVec] at hle
+  have h1 : (lineV H₂ i₂).card = Δ₂ := hr i₂
+  have h2 : (lineC H₁ j₁).card = Δ₁ := hc j₁
+  omega
+
+/-- **Removing the error lines of a critical generator** (FGL, arXiv:1808.03821, §3.2, Lemma
+"Lemma 8 of LTZ revisited"; LTZ, arXiv:1504.00822, Lemmas 4–5). Let `e ≠ 0` have weight at most
+`min(m₁, m₂)` and be reduced for the weighted weight `N` against every `Z`-generator. Then there
+is a flip `F` inside one `Z`-generator with `F ⊆ e`, `N(F) > 0`, `N(F) ≤ 2 |H F|` (FGL (i):
+`|σ_X(F)| ≥ ½ d_A d_B ‖F‖`) and `|H (e + F)| + |H F| ≤ |H e| + 4 δ N(F)` (FGL (ii):
+`Δ(σ_X(E), F) ≥ |σ_X(F)| - 4 δ d_A d_B ‖F‖`). -/
+theorem exists_subflip_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2} {Δ₁ Δ₂ m₁ m₂ : ℕ}
+    {δ : ℝ} (hL : IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ δ) (hδ0 : 0 ≤ δ)
+    {e : (n₁ × n₂) ⊕ (r₁ × r₂) → F2} (he : e ≠ 0) (hem : hammingNorm e ≤ min m₁ m₂)
+    (hred : ∀ g, wNorm (hgpWeight Δ₁ Δ₂) e ≤
+      wNorm (hgpWeight Δ₁ Δ₂) (e + (hgpHZ H₁ H₂).row g)) :
+    ∃ F ∈ hgpFlips H₁ H₂, (∀ q, F q ≠ 0 → e q ≠ 0) ∧ 0 < wNorm (hgpWeight Δ₁ Δ₂) F ∧
+      wNorm (hgpWeight Δ₁ Δ₂) F ≤ 2 * hammingNorm (hgpHX H₁ H₂ *ᵥ F) ∧
+      (hammingNorm (hgpHX H₁ H₂ *ᵥ (e + F)) : ℝ) + hammingNorm (hgpHX H₁ H₂ *ᵥ F) ≤
+        hammingNorm (hgpHX H₁ H₂ *ᵥ e) + 4 * δ * wNorm (hgpWeight Δ₁ Δ₂) F := by
+  have hm₁ : hammingNorm e ≤ m₁ := hem.trans (min_le_left _ _)
+  have hm₂ : hammingNorm e ≤ m₂ := hem.trans (min_le_right _ _)
+  obtain ⟨j₁, GC, hGC, hχC, hVC, hne₁⟩ := exists_critical_left_sharp hL.col_weight₁ hδ0
+    hL.expand₁ hL.row_ne₁ he hm₁
+  obtain ⟨i₂, GV, hGV, hχV, hCV, hne₂⟩ := exists_critical_right_sharp hL.row_weight₂ hδ0
+    hL.expand₂ hL.col_ne₂ hm₂ j₁ GC hne₁
+  set u : r₁ → F2 := fun i₁ ↦ e (Sum.inr (i₁, i₂)) with hu
+  set w : n₂ → F2 := fun j₂ ↦ e (Sum.inl (j₁, j₂)) with hw
+  -- the syndrome on the good grid is the sum of the errors on the two lines
+  have hgrid : ∀ i₁ ∈ GC, ∀ j₂ ∈ GV, (hgpHX H₁ H₂ *ᵥ e) (i₁, j₂) = u i₁ + w j₂ := by
+    intro i₁ hi₁ j₂ hj₂
+    have hH₁ : H₁ i₁ j₁ = 1 := F2.eq_one_of_ne_zero (mem_filter.1 (hGC hi₁)).2
+    have hH₂ : H₂ i₂ j₂ = 1 := F2.eq_one_of_ne_zero (mem_filter.1 (hGV hj₂)).2
+    rw [hgpHX_mulVec_apply]
+    have h1 : ∑ j, H₁ i₁ j * e (Sum.inl (j, j₂)) = w j₂ := by
+      rw [sum_eq_single j₁ (fun j _ hj ↦ ?_) (by simp), hH₁, one_mul]
+      by_cases hH : H₁ i₁ j = 0
+      · rw [hH, zero_mul]
+      · rw [hVC i₁ hi₁ j hj hH j₂, mul_zero]
+    have h2 : ∑ i, e (Sum.inr (i₁, i)) * H₂ i j₂ = u i₁ := by
+      rw [sum_eq_single i₂ (fun i _ hi ↦ ?_) (by simp), hH₂, mul_one]
+      by_cases hH : H₂ i j₂ = 0
+      · rw [hH, mul_zero]
+      · rw [hCV j₂ hj₂ i hi hH i₁ hi₁, zero_mul]
+    rw [h1, h2, add_comm]
+  set XC := GC.filter (u · ≠ 0)
+  set YC := GC.filter (fun i ↦ ¬ u i ≠ 0)
+  set XV := GV.filter (w · ≠ 0)
+  set YV := GV.filter (fun j ↦ ¬ w j ≠ 0)
+  have hXC : XC ⊆ lineC H₁ j₁ := (filter_subset _ _).trans hGC
+  have hYC : YC ⊆ lineC H₁ j₁ := (filter_subset _ _).trans hGC
+  have hXV : XV ⊆ lineV H₂ i₂ := (filter_subset _ _).trans hGV
+  have hYV : YV ⊆ lineV H₂ i₂ := (filter_subset _ _).trans hGV
+  have hdC : Disjoint XC YC := disjoint_filter_filter_not _ _ _
+  have hdV : Disjoint XV YV := disjoint_filter_filter_not _ _ _
+  have hUC : XC ∪ YC = GC := filter_union_filter_not_eq _ _
+  have hUV : XV ∪ YV = GV := filter_union_filter_not_eq _ _
+  have hcC : XC.card + YC.card = GC.card := card_filter_add_card_filter_not _
+  have hcV : XV.card + YV.card = GV.card := card_filter_add_card_filter_not _
+  have hLC := card_sdiff_add_card_eq_card hGC
+  have hLV := card_sdiff_add_card_eq_card hGV
+  have hLCc : (lineC H₁ j₁).card = Δ₁ := hL.col_weight₁ j₁
+  have hLVc : (lineV H₂ i₂).card = Δ₂ := hL.row_weight₂ i₂
+  have hXCs := card_sdiff_add_card_eq_card hXC
+  have hXVs := card_sdiff_add_card_eq_card hXV
+  have one_of {a : F2} (h : a ≠ 0) : a = 1 := F2.eq_one_of_ne_zero h
+  have zero_of {a : F2} (h : ¬ a ≠ 0) : a = 0 := not_not.1 h
+  have g₁ : ∀ i ∈ XC, ∀ j ∈ YV, (hgpHX H₁ H₂ *ᵥ e) (i, j) ≠ 0 := by
+    intro i hi j hj
+    obtain ⟨hiG, hiu⟩ := mem_filter.1 hi
+    obtain ⟨hjG, hjw⟩ := mem_filter.1 hj
+    rw [hgrid i hiG j hjG, one_of hiu, zero_of hjw]
+    decide
+  have g₂ : ∀ i ∈ YC, ∀ j ∈ XV, (hgpHX H₁ H₂ *ᵥ e) (i, j) ≠ 0 := by
+    intro i hi j hj
+    obtain ⟨hiG, hiu⟩ := mem_filter.1 hi
+    obtain ⟨hjG, hjw⟩ := mem_filter.1 hj
+    rw [hgrid i hiG j hjG, zero_of hiu, one_of hjw]
+    decide
+  have d₁ := le_sub_hammingNorm_flipSyn (hgpHX H₁ H₂ *ᵥ e) hXC hXV hYC hYV hdC hdV g₁ g₂
+  rw [hUC, hUV] at d₁
+  -- the flip of the error lines
+  set F := lineVec j₁ i₂ XV XC with hFdef
+  have hFmem : F ∈ hgpFlips H₁ H₂ := lineVec_mem_hgpFlips hXV hXC
+  have hFe : ∀ q, F q ≠ 0 → e q ≠ 0 := by
+    rintro (⟨a, b⟩ | ⟨a, b⟩) hq
+    · simp only [hFdef, lineVec, Sum.elim_inl] at hq
+      split_ifs at hq with h
+      · obtain ⟨rfl, hb⟩ := h
+        exact (mem_filter.1 hb).2
+      · exact absurd rfl hq
+    · simp only [hFdef, lineVec, Sum.elim_inr] at hq
+      split_ifs at hq with h
+      · obtain ⟨rfl, ha⟩ := h
+        exact (mem_filter.1 ha).2
+      · exact absurd rfl hq
+  have hFg : ∀ q, F q ≠ 0 → (hgpHZ H₁ H₂).row (j₁, i₂) q ≠ 0 := by
+    rw [hgpHZ_row_eq_lineVec]
+    rintro (⟨a, b⟩ | ⟨a, b⟩) hq
+    · simp only [hFdef, lineVec, Sum.elim_inl] at hq ⊢
+      split_ifs at hq with h
+      · obtain ⟨rfl, hb⟩ := h
+        simp [hXV hb]
+      · exact absurd rfl hq
+    · simp only [hFdef, lineVec, Sum.elim_inr] at hq ⊢
+      split_ifs at hq with h
+      · obtain ⟨rfl, ha⟩ := h
+        simp [hXC ha]
+      · exact absurd rfl hq
+  have hwF : wNorm (hgpWeight Δ₁ Δ₂) F = Δ₁ * XV.card + Δ₂ * XC.card := wNorm_lineVec _ _ _ _ _ _
+  have hwg : wNorm (hgpWeight Δ₁ Δ₂) ((hgpHZ H₁ H₂).row (j₁, i₂)) = Δ₁ * Δ₂ + Δ₂ * Δ₁ := by
+    rw [hgpHZ_row_eq_lineVec, wNorm_lineVec, hLVc, hLCc]
+  -- reducedness against the generator `(j₁, i₂)`: the error lines cover at most half of it
+  have hlines : Δ₁ * XV.card + Δ₂ * XC.card ≤ Δ₁ * Δ₂ := by
+    have h1 := wNorm_add_add_two_mul (hgpWeight Δ₁ Δ₂) e ((hgpHZ H₁ H₂).row (j₁, i₂))
+    have h2 := wNorm_le_wMeet (w := hgpWeight Δ₁ Δ₂) (fun q hq ↦ ⟨hFe q hq, hFg q hq⟩)
+    have h3 := hred (j₁, i₂)
+    rw [hwF] at h2
+    rw [hwg, mul_comm Δ₂ Δ₁] at h1
+    omega
+  have htF : hgpHX H₁ H₂ *ᵥ F = flipSyn (lineC H₁ j₁) (lineV H₂ i₂) XC XV :=
+    hgpHX_mulVec_lineVec H₁ H₂ j₁ i₂ XV XC
+  have hHF : hammingNorm (hgpHX H₁ H₂ *ᵥ F) =
+      XC.card * (lineV H₂ i₂ \ XV).card + (lineC H₁ j₁ \ XC).card * XV.card := by
+    rw [htF, hammingNorm_flipSyn hXC hXV]
+  have hpos₁ := hL.pos₁
+  have hpos₂ := hL.pos₂
+  refine ⟨F, hFmem, hFe, ?_, ?_, ?_⟩
+  · rw [hwF]
+    rcases hne₂ with ⟨j₂, hj₂, h⟩ | ⟨i₁, hi₁, h⟩
+    · have : 0 < XV.card := card_pos.2 ⟨j₂, mem_filter.2 ⟨hj₂, h⟩⟩
+      have := Nat.mul_pos hpos₁ this
+      omega
+    · have : 0 < XC.card := card_pos.2 ⟨i₁, mem_filter.2 ⟨hi₁, h⟩⟩
+      have := Nat.mul_pos hpos₂ this
+      omega
+  · -- `N(F) ≤ 2 |H F|`, from `4 a b ≤ Δ₁ a + Δ₂ b` when `Δ₁ a + Δ₂ b ≤ Δ₁ Δ₂`
+    rw [hwF, hHF]
+    have ha : ((lineV H₂ i₂ \ XV).card : ℝ) = Δ₂ - XV.card := by
+      have : ((lineV H₂ i₂ \ XV).card : ℝ) + XV.card = Δ₂ := by exact_mod_cast hXVs.trans hLVc
+      linarith
+    have hb : ((lineC H₁ j₁ \ XC).card : ℝ) = Δ₁ - XC.card := by
+      have : ((lineC H₁ j₁ \ XC).card : ℝ) + XC.card = Δ₁ := by exact_mod_cast hXCs.trans hLCc
+      linarith
+    have hl : (Δ₁ : ℝ) * XV.card + Δ₂ * XC.card ≤ Δ₁ * Δ₂ := by exact_mod_cast hlines
+    have hP : (0 : ℝ) < Δ₁ * Δ₂ := by positivity
+    have k1 : ((Δ₁ : ℝ) * XV.card + Δ₂ * XC.card) ^ 2 ≤
+        ((Δ₁ : ℝ) * XV.card + Δ₂ * XC.card) * (Δ₁ * Δ₂) :=
+      by rw [sq]; exact mul_le_mul_of_nonneg_left hl (by positivity)
+    have k2 : 4 * ((Δ₁ : ℝ) * XV.card) * (Δ₂ * XC.card) ≤
+        ((Δ₁ : ℝ) * XV.card + Δ₂ * XC.card) ^ 2 := by
+      nlinarith [sq_nonneg ((Δ₁ : ℝ) * XV.card - Δ₂ * XC.card)]
+    have k3 : (Δ₁ * Δ₂ : ℝ) * (4 * XV.card * XC.card) ≤
+        (Δ₁ * Δ₂ : ℝ) * (Δ₁ * XV.card + Δ₂ * XC.card) := by nlinarith
+    have k4 := le_of_mul_le_mul_left k3 hP
+    have : ((Δ₁ * XV.card + Δ₂ * XC.card : ℕ) : ℝ) ≤
+        ((2 * (XC.card * (lineV H₂ i₂ \ XV).card + (lineC H₁ j₁ \ XC).card * XV.card) : ℕ) :
+          ℝ) := by
+      push_cast
+      rw [ha, hb]
+      nlinarith
+    exact_mod_cast this
+  · -- the decrease of the syndrome weight
+    rw [hwF, hHF, mulVec_add, htF]
+    have hYV' : (YV.card : ℝ) = Δ₂ - (lineV H₂ i₂ \ GV).card - XV.card := by
+      have h1 : (XV.card : ℝ) + YV.card = GV.card := by exact_mod_cast hcV
+      have h2 : ((lineV H₂ i₂ \ GV).card : ℝ) + GV.card = Δ₂ := by exact_mod_cast hLV.trans hLVc
+      linarith
+    have hYC' : (YC.card : ℝ) = Δ₁ - (lineC H₁ j₁ \ GC).card - XC.card := by
+      have h1 : (XC.card : ℝ) + YC.card = GC.card := by exact_mod_cast hcC
+      have h2 : ((lineC H₁ j₁ \ GC).card : ℝ) + GC.card = Δ₁ := by exact_mod_cast hLC.trans hLCc
+      linarith
+    have ha : ((lineV H₂ i₂ \ XV).card : ℝ) = Δ₂ - XV.card := by
+      have : ((lineV H₂ i₂ \ XV).card : ℝ) + XV.card = Δ₂ := by exact_mod_cast hXVs.trans hLVc
+      linarith
+    have hb : ((lineC H₁ j₁ \ XC).card : ℝ) = Δ₁ - XC.card := by
+      have : ((lineC H₁ j₁ \ XC).card : ℝ) + XC.card = Δ₁ := by exact_mod_cast hXCs.trans hLCc
+      linarith
+    have d₁' : ((XC.card : ℝ) * YV.card + YC.card * XV.card) -
+        (XC.card * (lineV H₂ i₂ \ GV).card + (lineC H₁ j₁ \ GC).card * XV.card) ≤
+        (hammingNorm (hgpHX H₁ H₂ *ᵥ e) : ℝ) -
+          hammingNorm (hgpHX H₁ H₂ *ᵥ e + flipSyn (lineC H₁ j₁) (lineV H₂ i₂) XC XV) := by
+      have := d₁
+      push_cast at this
+      exact_mod_cast this
+    rw [hYV', hYC'] at d₁'
+    push_cast
+    rw [ha, hb]
+    have hx0 : (0 : ℝ) ≤ XC.card := by positivity
+    have hv0 : (0 : ℝ) ≤ XV.card := by positivity
+    nlinarith [mul_le_mul_of_nonneg_left hχV hx0, mul_le_mul_of_nonneg_left hχC hv0]
+
+end CSSCode
