@@ -143,7 +143,13 @@ distance `5` and the decoder are proved; the wide checks of the data and fault t
 error correction are the hypotheses.
 
 **Scope restriction (error correction and wide checks not instantiated):** see the module
-docstring and `docs/paper-gaps/agp_postselected_preparation.tex`. -/
+docstring and `docs/paper-gaps/agp_postselected_preparation.tex`.
+
+**Warning (hypothesis `hec` believed unsatisfiable):** `hec` asks for ECRP and ECCP of the
+error-correction fragment on *every* branch. For a fragment that prepares verified ancillas
+inline and does not branch, a rejected ancilla with one fault may leave an error of high weight
+on the block, so `hec` is not expected to hold for any such fragment. Use the postselected form
+in `FTQCLean/FT/Tower/D5/CertificateE.lean` (`D5.certificatePE`, `D5.levelReducesE`) instead. -/
 def checksPW (core : ChecksCoreW (data ec ecTrack) tri17.toCSSCode)
     (hec : (gadgets (data ec ecTrack)).ecGadget.IsFTEC tri17.toCSSCode.toStabCode.hat 2) :
     ChecksPW (data ec ecTrack) tri17.toCSSCode 2 where
@@ -162,7 +168,13 @@ and Section 14.5.2), from the wide checks of the data and fault tolerance of its
 correction.
 
 **Scope restriction (error correction and wide checks not instantiated):** see the module
-docstring and `docs/paper-gaps/agp_postselected_preparation.tex`. -/
+docstring and `docs/paper-gaps/agp_postselected_preparation.tex`.
+
+**Warning (hypothesis `hec` believed unsatisfiable):** `hec` asks for ECRP and ECCP of the
+error-correction fragment on *every* branch. For a fragment that prepares verified ancillas
+inline and does not branch, a rejected ancilla with one fault may leave an error of high weight
+on the block, so `hec` is not expected to hold for any such fragment. Use the postselected form
+in `FTQCLean/FT/Tower/D5/CertificateE.lean` (`D5.certificatePE`, `D5.levelReducesE`) instead. -/
 noncomputable def certificateP (core : ChecksCoreW (data ec ecTrack) tri17.toCSSCode)
     (hec : (gadgets (data ec ecTrack)).ecGadget.IsFTEC tri17.toCSSCode.toStabCode.hat 2) :
     (gadgets (data ec ecTrack)).CertificateP 2 :=
@@ -198,7 +210,13 @@ adversarial noise of rate `C(exRecBound + m · gateBound, 3) q ^ 3` on `C`.
 
 **Scope restriction (error correction and wide checks not instantiated; deterministic
 acceptance; one level):** see the module docstring and
-`docs/paper-gaps/agp_postselected_preparation.tex`. -/
+`docs/paper-gaps/agp_postselected_preparation.tex`.
+
+**Warning (hypothesis `hec` believed unsatisfiable):** `hec` asks for ECRP and ECCP of the
+error-correction fragment on *every* branch. For a fragment that prepares verified ancillas
+inline and does not branch, a rejected ancilla with one fault may leave an error of high weight
+on the block, so `hec` is not expected to hold for any such fragment. Use the postselected form
+in `FTQCLean/FT/Tower/D5/CertificateE.lean` (`D5.certificatePE`, `D5.levelReducesE`) instead. -/
 theorem levelReduces (core : ChecksCoreW (data ec ecTrack) tri17.toCSSCode)
     (hec : (gadgets (data ec ecTrack)).ecGadget.IsFTEC tri17.toCSSCode.toStabCode.hat 2)
     (C : Circ Out) {m : ℕ} (hm : 2 ≤ m) (hC : C.frag.WellFormed) {q : ℝ} (hq : 0 ≤ q) :

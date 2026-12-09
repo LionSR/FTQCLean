@@ -39,9 +39,10 @@ and `2^n E ∑_x p(x)² ≤ 3 + ε` (anticoncentration, `χ̄ ≤ 2 + ε`) as so
 `χ̄ ∈ 2 - 2^{-n+1} + p(n) 2^{-2ℓ/n}` for `ℓ ≥ (11/4) n log n`. By
 `le_two_pow_mul_avgCollisionSparse` the excess over `2 - 2^{1-n}` is at least
 `2^{-n} (1 - 1/binom(n, 2))^ℓ`, which for `ℓ = n³` exceeds `p(n) 2^{-2ℓ/n} = p(n) 2^{-2n²}` for
-large `n` and every polynomial `p` (this last comparison is not formalized); the printed rate is
-too fast. The bound proved here has rate `(1 - 1/binom(n, 2))^ℓ` and needs `ℓ` of order
-`n³` for anticoncentration; the `n log n` regime of the source is not formalized. Documented in
+large `n` and every polynomial `p` (`IQP.Sparse.mul_pow_div_four_pow_lt_excess` and
+`printed_rate_lt_excess`, `FT/IQPSparseDivergence.lean`); the printed rate is too fast. The
+bound proved here has rate `(1 - 1/binom(n, 2))^ℓ` and needs `ℓ` of order `n³` for
+anticoncentration; the `n log n` regime of the source is `FT/IQPSparseDepth.lean`. Documented in
 `docs/paper-gaps/bluvstein_iqp_scope.tex`.
 -/
 

@@ -88,6 +88,7 @@ import FTQCLean.Codes.PhantomCodes
 import FTQCLean.Codes.PhantomHammingBound
 import FTQCLean.Codes.PhantomHilbert
 import FTQCLean.Codes.PhantomInterblockCNOT
+import FTQCLean.Codes.PhantomInterblockMulti
 import FTQCLean.Codes.PhantomMatrixSum
 import FTQCLean.Codes.PhantomPuncturedDistance
 import FTQCLean.Codes.PhantomPuncturedHypercube
@@ -262,6 +263,7 @@ import FTQCLean.FT.AFTJointSurface
 import FTQCLean.FT.AFTLabelled
 import FTQCLean.FT.AFTLabelledGates
 import FTQCLean.FT.AFTMeasFlip
+import FTQCLean.FT.AFTMidCircuit
 import FTQCLean.FT.AFTSegments
 import FTQCLean.FT.AFTSkeleton
 import FTQCLean.FT.AFTStabRecord
@@ -480,6 +482,7 @@ import FTQCLean.FT.Counting.ToricCircuitWitness
 import FTQCLean.FT.Counting.ToricDetectorCircuitWitness
 import FTQCLean.FT.Counting.ToricDetectorCycles
 import FTQCLean.FT.Counting.ToricHookRegion
+import FTQCLean.FT.Counting.ToricHookTransfer
 import FTQCLean.FT.Counting.ToricMatchingThreshold
 import FTQCLean.FT.Counting.ToricPauliFailure
 import FTQCLean.FT.Counting.ToricPlaneThreshold
@@ -499,6 +502,7 @@ import FTQCLean.FT.Counting.ToricTimeBoundaryThreshold
 import FTQCLean.FT.Counting.ToricTransversalCNOT
 import FTQCLean.FT.Counting.ToricTypedDegree
 import FTQCLean.FT.Counting.ToricWindowedClusters
+import FTQCLean.FT.Counting.TransitionWalkCount
 import FTQCLean.FT.Counting.WindowedClusters
 import FTQCLean.FT.Counting.WindowedRecovery
 import FTQCLean.FT.Decoding.Greedy
@@ -591,8 +595,10 @@ import FTQCLean.FT.LatticeSurgeryMergeIsometry
 import FTQCLean.FT.LatticeSurgeryMove
 import FTQCLean.FT.LatticeSurgeryMulti
 import FTQCLean.FT.LatticeSurgeryMultiProtocol
+import FTQCLean.FT.LatticeSurgeryMultiStrip
 import FTQCLean.FT.LatticeSurgerySeam
 import FTQCLean.FT.LatticeSurgerySeamFrame
+import FTQCLean.FT.LatticeSurgerySmoothSeam
 import FTQCLean.FT.LatticeSurgerySmoothSplit
 import FTQCLean.FT.LatticeSurgeryXX
 import FTQCLean.FT.LatticeSurgeryXXFaults
@@ -824,6 +830,9 @@ import FTQCLean.FT.Tower.CosetTable
 import FTQCLean.FT.Tower.D5.Certificate
 import FTQCLean.FT.Tower.D5.CertificateE
 import FTQCLean.FT.Tower.D5.Code
+import FTQCLean.FT.Tower.D5.ECFT
+import FTQCLean.FT.Tower.D5.ECFrag
+import FTQCLean.FT.Tower.D5.ECSim
 import FTQCLean.FT.Tower.D5.FilterDecodes
 import FTQCLean.FT.Tower.D5.PostCheck
 import FTQCLean.FT.Tower.D5.PostData
@@ -1069,9 +1078,11 @@ import FTQCLean.Stabilizer.BalancedKunneth
 import FTQCLean.Stabilizer.BalancedKunnethEquiv
 import FTQCLean.Stabilizer.BalancedKunnethFormula
 import FTQCLean.Stabilizer.BalancedKunnethInvariant
+import FTQCLean.Stabilizer.BalancedKunnethNatural
 import FTQCLean.Stabilizer.BalancedLifted
 import FTQCLean.Stabilizer.BalancedProduct
 import FTQCLean.Stabilizer.BalancedProductCodes
+import FTQCLean.Stabilizer.BalancedProductDistance
 import FTQCLean.Stabilizer.Basic
 import FTQCLean.Stabilizer.BivariateBicycle
 import FTQCLean.Stabilizer.Bounds
@@ -1172,10 +1183,12 @@ import FTQCLean.Stabilizer.RandomCodes
 import FTQCLean.Stabilizer.ShadowEnumerator
 import FTQCLean.Stabilizer.SmallExamples
 import FTQCLean.Stabilizer.SmallSetFlip
+import FTQCLean.Stabilizer.SmallSetFlipClusters
 import FTQCLean.Stabilizer.SmallSetFlipHGP
 import FTQCLean.Stabilizer.SmallSetFlipHGPDual
 import FTQCLean.Stabilizer.SmallSetFlipLocal
 import FTQCLean.Stabilizer.SmallSetFlipNoisy
+import FTQCLean.Stabilizer.SmallSetFlipStochastic
 import FTQCLean.Stabilizer.Subsystem
 import FTQCLean.Stabilizer.Syndrome
 import FTQCLean.Stabilizer.ToricDistance

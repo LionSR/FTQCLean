@@ -45,9 +45,10 @@ Both families are summed by product formulas over the letters.
 `χ̄ ∈ 2 - 2^{-n+1} + p(n) 2^{-2ℓ/n}` for `ℓ ≥ (11/4) n log n`. The rate is false
 (`FT/IQPSparseDivergence.lean`); what is proved here is `χ̄ ≤ 2 + ε` for
 `ℓ ≥ 30 n log (12 n/ε)` and `n ≥ N(ε)`, with an explicit but larger constant than the source's.
-The condition `n ≥ N(ε)` cannot be dropped at this depth: the strings of `PQ`-weight one alone
-contribute `3 n (n - 1) 2^{-n} (1 - 1/binom(n, 2))^ℓ`. Documented in
-`docs/paper-gaps/bluvstein_iqp_scope.tex`.
+The condition `n ≥ N(ε)` comes from the bound `200^{-⌊n/30⌋}` on the strings with fewer than
+`3 ⌊n/30⌋` non-identity letters. The order `n log n` is necessary
+(`IQP.Sparse.le_depth_of_two_pow_mul_avgCollisionSparse_le`, `FT/IQPSparseDivergence.lean`).
+Documented in `docs/paper-gaps/bluvstein_iqp_scope.tex`.
 -/
 
 open Finset Filter Topology

@@ -29,13 +29,12 @@ where `pqw(S)` counts the pairs `i < j` with `S_i ≠ S_j` both non-identity, an
 * `IQP.Sparse.three_sub_le_two_pow_mul_avgCollisionSparse`: the strings `S` with `pqw(S) = 0`
   alone give `2^n E ∑_x p(x)² ≥ 3 - 2^{1-n}`, the uniform value.
 
-**Scope restriction (asymptotics of `lem:ac`):** the two asymptotic conclusions of `lem:ac`
-(`χ̄ ∈ 2 - 2^{-n+1} + p(n) 2^{-2ℓ/n}` for `ℓ ≥ (11/4) n log n`, and `χ̄ ∈ Ω(2^n)` for
-`ℓ ∈ O(n)`) are not formalized; only the exact second moment from which the source derives them,
-and the lower bound by the ideal score. Documented in `docs/paper-gaps/bluvstein_iqp_scope.tex`.
-An explicit non-asymptotic upper bound, anticoncentration at depth `binom(n, 2) (n log 2 +
-log (1/ε))`, and a lower bound showing that the printed rate `2^{-2ℓ/n}` is too fast are in
-`FT/IQPSparseAnticoncentration.lean`.
+This file proves only the exact second moment from which the source derives the two
+asymptotic conclusions of `lem:ac`, and the lower bound by the ideal score. The conclusions
+themselves, corrected, are in `FT/IQPSparseAnticoncentration.lean` (depth of order `n³`),
+`FT/IQPSparseDepth.lean` (depth `30 n log (12 n/ε)`, and `χ̄ ∉ Ω(2^n)` at linear depth) and
+`FT/IQPSparseDivergence.lean` (exponential divergence at linear depth, the printed rate refuted,
+depth `n log n` necessary); see `docs/paper-gaps/bluvstein_iqp_scope.tex`.
 -/
 
 open Finset

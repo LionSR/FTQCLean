@@ -235,21 +235,21 @@ theorem card_filter_superset_le (C B : Finset S) (hB : B ⊆ C) :
     _ ≤ ((C \ B).powerset).card := card_image_le
     _ = 2 ^ (C.card - B.card) := by rw [card_powerset, card_sdiff_of_subset hB]
 
-/-- **The binomial count of hook positions** (DKLP §7, toric.tex lines 1344–1376). Mechanisms
-`eff μ` of at most two links with a local stochastic law of rates `r`; a weight `θ s > 0` per
-link with `α s ≤ θ s²` (`touchRate`); an anchor `anc μ ∈ eff μ` for every hook; and a notion
-`half` of heavy subsets of the chain `C` with `∏_A θ² ≤ ∏_C θ`. If the flipped pattern
-`pat F` is flipped by faulty mechanisms, then
-`P(C ∩ pat F is heavy) ≤ ∏_{s ∈ C} 2 θ s ∏_{μ hook, anc μ = s} (1 + ρ μ / 4)`. -/
-theorem sum_heavy_le (eff : M → Finset S) (heff : ∀ μ, (eff μ).card ≤ 2)
+omit [Fintype S] in
+/-- **The binomial count of hook positions, hooks inside the chain** (DKLP §7, toric.tex
+lines 1344–1376). Mechanisms `eff μ` of at most two links with a local stochastic law of rates
+`r`; a weight `θ s > 0` per link with `α s ≤ θ s²` (`touchRate`); and a notion `half` of heavy
+subsets of the chain `C` with `∏_A θ² ≤ ∏_C θ`. If the flipped pattern `pat F` is flipped by
+faulty mechanisms, then
+`P(C ∩ pat F is heavy) ≤ ∏_{s ∈ C} 2 θ s · ∏_{μ hook, eff μ ⊆ C} (1 + ρ μ / 4)`: only the hooks
+with both links on the chain carry a factor. -/
+theorem sum_heavy_le_pairs (eff : M → Finset S) (heff : ∀ μ, (eff μ).card ≤ 2)
     {W : Finset M → ℝ} {r : M → ℝ} (noise : IsLocalStochastic W r) (θ : S → ℝ)
-    (hθ : ∀ s, 0 < θ s) (htouch : ∀ s, touchRate eff r s ≤ θ s ^ 2) (anc : M → S)
-    (hanc : ∀ μ, (eff μ).card = 2 → anc μ ∈ eff μ) (pat : Finset M → Finset S)
+    (hθ : ∀ s, 0 < θ s) (htouch : ∀ s, touchRate eff r s ≤ θ s ^ 2) (pat : Finset M → Finset S)
     (hpat : ∀ F, pat F ⊆ F.biUnion eff) (C : Finset S) (half : Finset S → Prop)
     [DecidablePred half] (hhalf : ∀ A ⊆ C, half A → ∏ s ∈ A, θ s ^ 2 ≤ ∏ s ∈ C, θ s) :
     ∑ F with half (C ∩ pat F), W F ≤
-      ∏ s ∈ C, 2 * θ s * ∏ μ ∈ pairs eff univ with anc μ = s,
-        (1 + hookRatio eff r θ μ / 4) := by
+      (∏ s ∈ C, 2 * θ s) * ∏ μ ∈ pairs eff C, (1 + hookRatio eff r θ μ / 4) := by
   classical
   set ρ := hookRatio eff r θ with hρdef
   have hr := noise.rate_nonneg
@@ -337,9 +337,37 @@ theorem sum_heavy_le (eff : M → Finset S) (heff : ∀ μ, (eff μ).card ≤ 2)
     _ = (2 ^ C.card * ∏ s ∈ C, θ s) * ∏ μ ∈ pairs eff C, (ρ μ / 4 + 1) := by
         rw [prod_add]
         simp
-    _ ≤ (2 ^ C.card * ∏ s ∈ C, θ s) *
+    _ = (∏ s ∈ C, 2 * θ s) * ∏ μ ∈ pairs eff C, (1 + ρ μ / 4) := by
+        rw [prod_mul_distrib, prod_const]
+        exact congrArg _ (prod_congr rfl fun μ _ => add_comm _ _)
+
+/-- **The binomial count of hook positions** (DKLP §7, toric.tex lines 1344–1376). Mechanisms
+`eff μ` of at most two links with a local stochastic law of rates `r`; a weight `θ s > 0` per
+link with `α s ≤ θ s²` (`touchRate`); an anchor `anc μ ∈ eff μ` for every hook; and a notion
+`half` of heavy subsets of the chain `C` with `∏_A θ² ≤ ∏_C θ`. If the flipped pattern
+`pat F` is flipped by faulty mechanisms, then
+`P(C ∩ pat F is heavy) ≤ ∏_{s ∈ C} 2 θ s ∏_{μ hook, anc μ = s} (1 + ρ μ / 4)`. -/
+theorem sum_heavy_le (eff : M → Finset S) (heff : ∀ μ, (eff μ).card ≤ 2)
+    {W : Finset M → ℝ} {r : M → ℝ} (noise : IsLocalStochastic W r) (θ : S → ℝ)
+    (hθ : ∀ s, 0 < θ s) (htouch : ∀ s, touchRate eff r s ≤ θ s ^ 2) (anc : M → S)
+    (hanc : ∀ μ, (eff μ).card = 2 → anc μ ∈ eff μ) (pat : Finset M → Finset S)
+    (hpat : ∀ F, pat F ⊆ F.biUnion eff) (C : Finset S) (half : Finset S → Prop)
+    [DecidablePred half] (hhalf : ∀ A ⊆ C, half A → ∏ s ∈ A, θ s ^ 2 ≤ ∏ s ∈ C, θ s) :
+    ∑ F with half (C ∩ pat F), W F ≤
+      ∏ s ∈ C, 2 * θ s * ∏ μ ∈ pairs eff univ with anc μ = s,
+        (1 + hookRatio eff r θ μ / 4) := by
+  classical
+  set ρ := hookRatio eff r θ
+  have hr := noise.rate_nonneg
+  have hθ2 : ∀ μ, 0 < ∏ t ∈ eff μ, θ t ^ 2 := fun μ => prod_pos fun t _ => pow_pos (hθ t) 2
+  have hρ : ∀ μ, 0 ≤ ρ μ := fun μ => div_nonneg (hr μ) (hθ2 μ).le
+  calc ∑ F with half (C ∩ pat F), W F
+      ≤ (∏ s ∈ C, 2 * θ s) * ∏ μ ∈ pairs eff C, (1 + ρ μ / 4) :=
+        sum_heavy_le_pairs eff heff noise θ hθ htouch pat hpat C half hhalf
+    _ ≤ (∏ s ∈ C, 2 * θ s) *
           ∏ s ∈ C, ∏ μ ∈ pairs eff univ with anc μ = s, (1 + ρ μ / 4) := by
-        refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (by positivity) hθC)
+        refine mul_le_mul_of_nonneg_left ?_ (prod_nonneg fun s _ => by
+          have := hθ s; positivity)
         rw [prod_fiberwise_eq_prod_filter]
         have hsub : pairs eff C ⊆ (pairs eff univ).filter fun μ => anc μ ∈ C := by
           intro μ hμ
@@ -347,12 +375,27 @@ theorem sum_heavy_le (eff : M → Finset S) (heff : ∀ μ, (eff μ).card ≤ 2)
           exact ⟨hμ.1, hμ.2 (hanc μ hμ.1)⟩
         have one_le : ∀ μ, 1 ≤ 1 + ρ μ / 4 := fun μ => by
           have := hρ μ; linarith
-        calc ∏ μ ∈ pairs eff C, (ρ μ / 4 + 1)
-            = ∏ μ ∈ pairs eff C, (1 + ρ μ / 4) := prod_congr rfl fun μ _ => add_comm _ _
-          _ ≤ _ := prod_le_prod_of_subset_of_one_le₀ hsub
-              (fun μ _ => (zero_le_one.trans (one_le μ))) fun μ _ _ => one_le μ
+        exact prod_le_prod_of_subset_of_one_le₀ hsub
+          (fun μ _ => (zero_le_one.trans (one_le μ))) fun μ _ _ => one_le μ
     _ = ∏ s ∈ C, 2 * θ s * ∏ μ ∈ pairs eff univ with anc μ = s, (1 + ρ μ / 4) := by
-        rw [prod_mul_distrib, prod_mul_distrib, prod_const]
+        rw [← prod_mul_distrib]
+
+omit [Fintype S] [DecidableEq S] [Fintype M] [DecidableEq M] in
+/-- Half-heaviness of a minimum-cost decoder's residual (DKLP §5.2) in product form: with
+`θ s = b ^ (- c s)`, `b ≥ 1`, a subset `A` with `∑_C c ≤ 2 ∑_A c` has
+`∏_A θ² ≤ ∏_C θ`. -/
+theorem prod_sq_le_of_cost (c : S → ℕ) {b : ℝ} (hb : 1 ≤ b) {A C : Finset S}
+    (hA : ∑ s ∈ C, c s ≤ 2 * ∑ s ∈ A, c s) :
+    ∏ s ∈ A, ((b ^ c s)⁻¹) ^ 2 ≤ ∏ s ∈ C, (b ^ c s)⁻¹ := by
+  have hb0 : 0 < b := by linarith
+  have e1 : ∏ s ∈ A, ((b ^ c s)⁻¹) ^ 2 = b⁻¹ ^ ∑ s ∈ A, 2 * c s := by
+    rw [← prod_pow_eq_pow_sum]
+    exact prod_congr rfl fun s _ => by rw [inv_pow, ← pow_mul, inv_pow, mul_comm]
+  have e2 : ∏ s ∈ C, (b ^ c s)⁻¹ = b⁻¹ ^ ∑ s ∈ C, c s := by
+    rw [← prod_pow_eq_pow_sum]
+    exact prod_congr rfl fun s _ => by rw [inv_pow]
+  rw [e1, e2, ← mul_sum]
+  exact pow_le_pow_of_le_one (by positivity) (inv_le_one_of_one_le₀ hb) hA
 
 /-- **The binomial hook count for a minimum-cost decoder** (DKLP §5.2 and §7). Decoder costs
 `c s ∈ ℕ` and a base `b ≥ 1` give the single-error weights `θ s² = b ^ (- 2 c s)` (DKLP's
@@ -369,15 +412,25 @@ theorem sum_heavy_le_cost (eff : M → Finset S) (heff : ∀ μ, (eff μ).card �
       ∏ s ∈ C, 2 * (b ^ c s)⁻¹ * ∏ μ ∈ pairs eff univ with anc μ = s,
         (1 + hookRatio eff r (fun t => (b ^ c t)⁻¹) μ / 4) := by
   have hb0 : 0 < b := by linarith
-  refine sum_heavy_le eff heff noise (fun t => (b ^ c t)⁻¹) (fun s => by positivity) htouch
-    anc hanc pat hpat C (fun A => ∑ s ∈ C, c s ≤ 2 * ∑ s ∈ A, c s) fun A _ hA => ?_
-  have e1 : ∏ s ∈ A, ((b ^ c s)⁻¹) ^ 2 = b⁻¹ ^ ∑ s ∈ A, 2 * c s := by
-    rw [← prod_pow_eq_pow_sum]
-    exact prod_congr rfl fun s _ => by rw [inv_pow, ← pow_mul, inv_pow, mul_comm]
-  have e2 : ∏ s ∈ C, (b ^ c s)⁻¹ = b⁻¹ ^ ∑ s ∈ C, c s := by
-    rw [← prod_pow_eq_pow_sum]
-    exact prod_congr rfl fun s _ => by rw [inv_pow]
-  rw [e1, e2, ← mul_sum]
-  exact pow_le_pow_of_le_one (by positivity) (inv_le_one_of_one_le₀ hb) hA
+  exact sum_heavy_le eff heff noise (fun t => (b ^ c t)⁻¹) (fun s => by positivity) htouch
+    anc hanc pat hpat C (fun A => ∑ s ∈ C, c s ≤ 2 * ∑ s ∈ A, c s) fun A _ hA =>
+      prod_sq_le_of_cost c hb hA
+
+omit [Fintype S] in
+/-- **The binomial hook count for a minimum-cost decoder, hooks inside the chain** (DKLP §5.2
+and §7). As `sum_heavy_le_cost`, with the hook factors only for the hooks whose two links both
+lie on `C`: the residual pattern of a minimum-cost decoder is half-heavy on `C` with probability
+at most `∏_{s ∈ C} 2 θ s · ∏_{μ hook, eff μ ⊆ C} (1 + ρ μ / 4)`, `θ s = b ^ (- c s)`. -/
+theorem sum_heavy_le_cost_pairs (eff : M → Finset S) (heff : ∀ μ, (eff μ).card ≤ 2)
+    {W : Finset M → ℝ} {r : M → ℝ} (noise : IsLocalStochastic W r) (c : S → ℕ) {b : ℝ}
+    (hb : 1 ≤ b) (htouch : ∀ s, touchRate eff r s ≤ ((b ^ c s)⁻¹) ^ 2)
+    (pat : Finset M → Finset S) (hpat : ∀ F, pat F ⊆ F.biUnion eff) (C : Finset S) :
+    ∑ F with ∑ s ∈ C, c s ≤ 2 * ∑ s ∈ C ∩ pat F, c s, W F ≤
+      (∏ s ∈ C, 2 * (b ^ c s)⁻¹) *
+        ∏ μ ∈ pairs eff C, (1 + hookRatio eff r (fun t => (b ^ c t)⁻¹) μ / 4) := by
+  have hb0 : 0 < b := by linarith
+  exact sum_heavy_le_pairs eff heff noise (fun t => (b ^ c t)⁻¹) (fun s => by positivity)
+    htouch pat hpat C (fun A => ∑ s ∈ C, c s ≤ 2 * ∑ s ∈ A, c s) fun A _ hA =>
+      prod_sq_le_of_cost c hb hA
 
 end HookPairs

@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.IQPSparseAnticoncentration
+import FTQCLean.FT.IQPSparseDepth
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
@@ -27,6 +27,12 @@ this file proves two lower bounds.
   (`IQP.Sparse.mul_pow_div_four_pow_lt_excess`), in particular larger than the printed
   `p(n) 2^{-2ℓ/n}` with `p(n) = n^{11/2}/(2π)^{3/2}` for every `n ≥ 22`
   (`IQP.Sparse.printed_rate_lt_excess`).
+* **Depth of order `n log n` is necessary.** The `n 2^{n-1}` strings with one letter `2` and
+  letters `0, 1` elsewhere give
+  `2^n E ∑_x p(x)² ≥ 3 - (n + 2)/2^n + (n/2) e^{-2ℓ/n}`
+  (`IQP.Sparse.three_sub_add_le_two_pow_mul_avgCollisionSparse`), so `χ̄ ≤ 2 + ε` forces
+  `ℓ ≥ (n/2) log (n / (2 (ε + (n + 2)/2^n)))`
+  (`IQP.Sparse.le_depth_of_two_pow_mul_avgCollisionSparse_le`).
 
 **Local fix (rate of `lem:ac` and the order of divergence in `eq:diverging`):** the source
 claims `χ̄ ∈ 2 - 2^{-n+1} + p(n) 2^{-2ℓ/n}` for `ℓ ≥ (11/4) n log n` and `χ̄ ∈ Ω(2^n)` for
@@ -47,6 +53,7 @@ variable {n : ℕ}
 def minorityStrings (M : Finset (Fin n)) : Finset (Fin n → Fin 4) :=
   Fintype.piFinset fun i => if i ∈ M then ({2} : Finset (Fin 4)) else {0, 1}
 
+/-- Membership in `minorityStrings M`: letter `2` on `M`, letters `0, 1` off `M`. -/
 theorem mem_minorityStrings {M : Finset (Fin n)} {S : Fin n → Fin 4} :
     S ∈ minorityStrings M ↔ ∀ i, (i ∈ M → S i = 2) ∧ (i ∉ M → S i = 0 ∨ S i = 1) := by
   rw [minorityStrings, Fintype.mem_piFinset]
@@ -393,6 +400,249 @@ theorem printed_rate_lt_excess (hn : 16 ≤ n) :
         rw [one_mul, mul_one_div]
         gcongr
     _ < _ := hmain
+
+/-! ### Depth of order `n log n` is necessary -/
+
+/-- On `minorityStrings {i}`, every counted pair is `i` together with a letter `1`. -/
+theorem pqw_le_cnt_one_of_mem {i : Fin n} {S : Fin n → Fin 4}
+    (hS : S ∈ minorityStrings {i}) : pqw S ≤ cnt 1 S := by
+  have h2 := eq_two_iff_of_mem_minorityStrings hS
+  have h01 : ∀ j, j ∉ ({i} : Finset (Fin n)) → S j = 0 ∨ S j = 1 :=
+    fun j => ((mem_minorityStrings.1 hS) j).2
+  -- in a counted pair, one index is `i` and the other carries the letter `1`
+  have hpair : ∀ a b : Fin n, S a ≠ 0 → S b ≠ 0 → S a ≠ S b → a = i → S b = 1 := by
+    intro a b ha hb hab hai
+    have hSa : S a = 2 := (h2 a).2 (by simp [hai])
+    have hbi : b ∉ ({i} : Finset (Fin n)) := by
+      intro hb'; exact hab (hSa.trans ((h2 b).2 hb').symm)
+    rcases h01 b hbi with e | e
+    · exact absurd e hb
+    · exact e
+  have hone : ∀ a b : Fin n, S a ≠ 0 → S b ≠ 0 → S a ≠ S b → a = i ∨ b = i := by
+    intro a b ha hb hab
+    by_contra h
+    rw [not_or] at h
+    rcases h01 a (by simpa using h.1) with e | e
+    · exact ha e
+    rcases h01 b (by simpa using h.2) with e' | e'
+    · exact hb e'
+    · exact hab (e.trans e'.symm)
+  rw [pqw, cnt]
+  refine card_le_card_of_injOn (fun p => if p.1.1 = i then p.1.2 else p.1.1) ?_ ?_
+  · intro p hp
+    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hp ⊢
+    obtain ⟨a1, a2, a3⟩ := hp
+    split_ifs with h
+    · exact hpair _ _ a1 a2 a3 h
+    · rcases hone _ _ a1 a2 a3 with h' | h'
+      · exact absurd h' h
+      · exact hpair _ _ a2 a1 (Ne.symm a3) h'
+  · intro p hp q hq h
+    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hp hq
+    have op := hone _ _ hp.1 hp.2.1 hp.2.2
+    have oq := hone _ _ hq.1 hq.2.1 hq.2.2
+    have lp := Fin.lt_def.1 p.2
+    have lq := Fin.lt_def.1 q.2
+    simp only at h
+    rw [Fin.ext_iff] at op oq
+    split_ifs at h with h1 h2 h2 <;> rw [Fin.ext_iff] at h h1 h2 <;>
+      refine Subtype.ext (Prod.ext (Fin.ext ?_) (Fin.ext ?_)) <;> omega
+
+/-- On `minorityStrings {i}`, a letter `1` forces `pqw(S) ≠ 0`. -/
+theorem pqw_ne_zero_of_mem {i : Fin n} {S : Fin n → Fin 4}
+    (hS : S ∈ minorityStrings {i}) (h1 : cnt 1 S ≠ 0) : pqw S ≠ 0 := by
+  have h2 := eq_two_iff_of_mem_minorityStrings hS
+  have hc : 0 < cnt 2 S := card_pos.2 ⟨i, by simp [(h2 i).2 (mem_singleton_self i)]⟩
+  have hd : 0 < dev 2 S := by
+    obtain ⟨j, hj⟩ := card_pos.1 (Nat.pos_of_ne_zero h1)
+    have hj' : S j = 1 := (mem_filter.1 hj).2
+    exact card_pos.2 ⟨j, by simp [hj']⟩
+  have := cnt_mul_dev_le_pqw (show (2 : Fin 4) ≠ 0 by decide) S
+  have : 0 < cnt 2 S * dev 2 S := Nat.mul_pos hc hd
+  omega
+
+/-- At most one string of `minorityStrings {i}` has `pqw(S) = 0`. -/
+theorem card_filter_pqw_eq_zero_le_one (i : Fin n) :
+    #((minorityStrings {i}).filter fun S => pqw S = 0) ≤ 1 := by
+  refine card_le_one.2 fun S hS T hT => ?_
+  obtain ⟨hS, hS0⟩ := mem_filter.1 hS
+  obtain ⟨hT, hT0⟩ := mem_filter.1 hT
+  have zS : ∀ j, S j ≠ 1 := fun j hj => pqw_ne_zero_of_mem hS
+    (Nat.pos_iff_ne_zero.1 (card_pos.2 ⟨j, by simp [hj]⟩)) hS0
+  have zT : ∀ j, T j ≠ 1 := fun j hj => pqw_ne_zero_of_mem hT
+    (Nat.pos_iff_ne_zero.1 (card_pos.2 ⟨j, by simp [hj]⟩)) hT0
+  funext j
+  have a := (mem_minorityStrings.1 hS) j
+  have b := (mem_minorityStrings.1 hT) j
+  by_cases hj : j ∈ ({i} : Finset (Fin n))
+  · rw [a.1 hj, b.1 hj]
+  · rcases a.2 hj with e | e
+    · rcases b.2 hj with e' | e'
+      · rw [e, e']
+      · exact absurd e' (zT j)
+    · exact absurd e (zS j)
+
+/-- `∑_{S ∈ minorityStrings {i}} w^{cnt_1(S)} = (1 + w)^{n-1}`. -/
+theorem sum_pow_cnt_one_minorityStrings (i : Fin n) (w : ℝ) :
+    ∑ S ∈ minorityStrings {i}, w ^ cnt 1 S = (1 + w) ^ (n - 1) := by
+  simp only [cnt]
+  simp_rw [pow_card_filter_eq_prod (fun a : Fin 4 => a = 1) w]
+  rw [minorityStrings, ← prod_univ_sum (fun j : Fin n =>
+    if j ∈ ({i} : Finset (Fin n)) then ({2} : Finset (Fin 4)) else {0, 1})
+    (fun _ a => if a = 1 then w else 1)]
+  have h : ∀ j : Fin n, ∑ a ∈ (if j ∈ ({i} : Finset (Fin n)) then ({2} : Finset (Fin 4))
+      else {0, 1}), (if a = 1 then w else 1) = if j ∈ ({i} : Finset (Fin n)) then 1 else 1 + w :=
+    fun j => by
+      by_cases hj : j ∈ ({i} : Finset (Fin n)) <;> simp [hj]
+  simp_rw [h]
+  rw [prod_ite, prod_const_one, prod_const, one_mul, filter_not, card_sdiff_of_subset
+    (filter_subset _ _), card_univ, Fintype.card_fin, filter_mem_eq_inter, univ_inter,
+    card_singleton]
+
+/-- **The strings with one letter `2` and letters `0, 1` elsewhere** (arXiv:2404.19005, proof of
+`lem:ac`, the case `k = Θ(n)`, `l = 1`, `m = 0`): for `n ≥ 5`,
+`2^n E ∑_x p(x)² ≥ 3 - (n + 2)/2^n + (n/2) e^{-2ℓ/n}`. -/
+theorem three_sub_add_le_two_pow_mul_avgCollisionSparse (hn : 5 ≤ n) (ℓ : ℕ) :
+    3 - (n + 2) / 2 ^ n + n / 2 * Real.exp (-(2 * ℓ / n)) ≤ 2 ^ n * avgCollisionSparse n ℓ := by
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+  have hn5 : (5 : ℝ) ≤ n := by exact_mod_cast hn
+  have hC : (n.choose 2 : ℝ) = n * ((n : ℝ) - 1) / 2 := Nat.cast_choose_two ℝ n
+  have hCpos : (0 : ℝ) < n.choose 2 := by exact_mod_cast Nat.choose_pos (by omega : 2 ≤ n)
+  set f : (Fin n → Fin 4) → ℝ := fun S => (1 - (pqw S : ℝ) / n.choose 2) ^ ℓ with hf
+  set w := Real.exp (-(2 * ℓ / (n.choose 2 : ℝ))) with hw
+  have hpqwle : ∀ S : Fin n → Fin 4, (pqw S : ℝ) ≤ n.choose 2 := fun S => by
+    rw [← card_pair, pqw, ← Finset.card_univ]
+    exact_mod_cast card_filter_le _ _
+  have hf0 : ∀ S, 0 ≤ f S := fun S => pow_nonneg (by
+    rw [sub_nonneg, div_le_one hCpos]; exact hpqwle S) ℓ
+  have hf1 : ∀ S, f S ≤ 1 := fun S => pow_le_one₀ (by
+    rw [sub_nonneg, div_le_one hCpos]; exact hpqwle S) (by
+    have : 0 ≤ (pqw S : ℝ) / n.choose 2 := by positivity
+    linarith)
+  -- the termwise bound on `minorityStrings {i}`
+  have hterm : ∀ i : Fin n, ∀ S ∈ minorityStrings {i}, w ^ cnt 1 S ≤ f S := by
+    intro i S hS
+    have hp : pqw S ≤ cnt 1 S := pqw_le_cnt_one_of_mem hS
+    have hcn : cnt 1 S ≤ n := by
+      rw [cnt]; exact (card_filter_le _ _).trans (by simp)
+    have hu : (pqw S : ℝ) / n.choose 2 ≤ 1 / 2 := by
+      rw [div_le_iff₀ hCpos, hC]
+      have : (pqw S : ℝ) ≤ n := by exact_mod_cast hp.trans hcn
+      nlinarith
+    calc w ^ cnt 1 S = Real.exp (-(2 * ((cnt 1 S : ℕ) : ℝ) / n.choose 2) * ℓ) := by
+          rw [hw, ← Real.exp_nat_mul]; ring_nf
+      _ ≤ Real.exp (-(2 * ((pqw S : ℕ) : ℝ) / n.choose 2) * ℓ) := by
+          apply Real.exp_le_exp.2
+          have : ((pqw S : ℕ) : ℝ) ≤ (cnt 1 S : ℕ) := by exact_mod_cast hp
+          have hl : (0 : ℝ) ≤ ℓ := Nat.cast_nonneg _
+          have : 2 * ((pqw S : ℕ) : ℝ) / n.choose 2 ≤ 2 * ((cnt 1 S : ℕ) : ℝ) / n.choose 2 :=
+            div_le_div_of_nonneg_right (by linarith) hCpos.le
+          nlinarith
+      _ = Real.exp (-(2 * ((pqw S : ℝ) / n.choose 2))) ^ ℓ := by
+          rw [← Real.exp_nat_mul]; ring_nf
+      _ ≤ f S := pow_le_pow_left₀ (Real.exp_pos _).le
+          (exp_neg_two_mul_le_one_sub (by positivity) hu) ℓ
+  -- disjointness
+  have hdisj : ((univ : Finset (Fin n)) : Set (Fin n)).PairwiseDisjoint
+      (fun i => (minorityStrings {i}).filter fun S => pqw S ≠ 0) := by
+    intro i _ j _ hij
+    refine disjoint_left.2 fun S hS hS' => hij ?_
+    have := (eq_two_iff_of_mem_minorityStrings (mem_filter.1 hS).1 i).2 (mem_singleton_self i)
+    exact (mem_singleton.1 ((eq_two_iff_of_mem_minorityStrings (mem_filter.1 hS').1 i).1 this))
+  set B := (univ : Finset (Fin n → Fin 4)).filter fun S => pqw S = 0 with hB
+  set A := (univ : Finset (Fin n)).biUnion
+    (fun i => (minorityStrings {i}).filter fun S => pqw S ≠ 0) with hA
+  have hAB : Disjoint B A := by
+    refine disjoint_left.2 fun S hS hS' => ?_
+    obtain ⟨i, -, hi⟩ := mem_biUnion.1 hS'
+    exact (mem_filter.1 hi).2 (mem_filter.1 hS).2
+  have hBsum : ∑ S ∈ B, f S = 3 * 2 ^ n - 2 := by
+    have h1 : ∀ S ∈ B, f S = 1 := fun S hS => by
+      rw [hf]; simp only; rw [(mem_filter.1 hS).2]; simp
+    rw [sum_congr rfl h1, sum_const, nsmul_eq_mul, mul_one, hB, card_pqw_eq_zero]
+    have h2 : 2 ≤ 3 * 2 ^ n := by have := Nat.one_le_two_pow (n := n); omega
+    rw [Nat.cast_sub h2]
+    norm_num
+  have hAi : ∀ i : Fin n, (1 + w) ^ (n - 1) - 1 ≤
+      ∑ S ∈ (minorityStrings {i}).filter (fun S => pqw S ≠ 0), f S := by
+    intro i
+    have hsplit := sum_filter_add_sum_filter_not (minorityStrings {i})
+      (fun S => pqw S = 0) f
+    have hz : ∑ S ∈ (minorityStrings {i}).filter (fun S => pqw S = 0), f S ≤ 1 := by
+      calc ∑ S ∈ (minorityStrings {i}).filter (fun S => pqw S = 0), f S
+          ≤ ∑ S ∈ (minorityStrings {i}).filter (fun S => pqw S = 0), (1 : ℝ) :=
+            sum_le_sum fun S _ => hf1 S
+        _ ≤ 1 := by
+            rw [sum_const, nsmul_eq_mul, mul_one]
+            exact_mod_cast card_filter_pqw_eq_zero_le_one i
+    have hge : (1 + w) ^ (n - 1) ≤ ∑ S ∈ minorityStrings {i}, f S := by
+      rw [← sum_pow_cnt_one_minorityStrings i w]
+      exact sum_le_sum fun S hS => hterm i S hS
+    linarith
+  have hAsum : (n : ℝ) * ((1 + w) ^ (n - 1) - 1) ≤ ∑ S ∈ A, f S := by
+    rw [hA, sum_biUnion hdisj]
+    calc (n : ℝ) * ((1 + w) ^ (n - 1) - 1) = ∑ _i : Fin n, ((1 + w) ^ (n - 1) - 1) := by
+          rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+      _ ≤ _ := sum_le_sum fun i _ => hAi i
+  have htot : 3 * 2 ^ n - 2 + (n : ℝ) * ((1 + w) ^ (n - 1) - 1) ≤ ∑ S, f S := by
+    rw [← hBsum]
+    calc ∑ S ∈ B, f S + (n : ℝ) * ((1 + w) ^ (n - 1) - 1) ≤ ∑ S ∈ B, f S + ∑ S ∈ A, f S := by
+          linarith
+      _ = ∑ S ∈ B ∪ A, f S := (sum_union hAB).symm
+      _ ≤ ∑ S, f S := sum_le_sum_of_subset_of_nonneg (subset_univ _) fun S _ _ => hf0 S
+  -- `(1 + w)^{n-1} ≥ 2^{n-1} e^{-2ℓ/n}`
+  set v := Real.exp (-(ℓ / (n.choose 2 : ℝ))) with hv
+  have hwv : w = v ^ 2 := by rw [hw, hv, ← Real.exp_nat_mul]; ring_nf
+  have h1w : 2 * v ≤ 1 + w := by rw [hwv]; nlinarith [sq_nonneg (v - 1)]
+  have hvpow : v ^ (n - 1) = Real.exp (-(2 * ℓ / n)) := by
+    rw [hv, ← Real.exp_nat_mul]
+    congr 1
+    rw [hC, Nat.cast_sub (by omega : 1 ≤ n)]
+    have hn1 : (n : ℝ) - 1 ≠ 0 := by linarith
+    field_simp
+    ring
+  have hpow : 2 ^ (n - 1) * Real.exp (-(2 * ℓ / n)) ≤ (1 + w) ^ (n - 1) := by
+    rw [← hvpow, ← mul_pow]
+    exact pow_le_pow_left₀ (by positivity) h1w _
+  rw [avgCollisionSparse_eq ℓ (by omega)]
+  have h2 : (0 : ℝ) < 2 ^ n := by positivity
+  have h2n : (2 : ℝ) ^ n = 2 * 2 ^ (n - 1) := by
+    rw [← pow_succ']; congr 1; omega
+  have hmain : ((2 : ℝ) ^ n)⁻¹ * (3 * 2 ^ n - 2 + (n : ℝ) * ((1 + w) ^ (n - 1) - 1)) ≤
+      ((2 : ℝ) ^ n)⁻¹ * ∑ S, f S := mul_le_mul_of_nonneg_left htot (by positivity)
+  have hlhs : 3 - (n + 2) / 2 ^ n + n / 2 * Real.exp (-(2 * ℓ / n)) ≤
+      ((2 : ℝ) ^ n)⁻¹ * (3 * 2 ^ n - 2 + (n : ℝ) * ((1 + w) ^ (n - 1) - 1)) := by
+    have e : ((2 : ℝ) ^ n)⁻¹ * (3 * 2 ^ n - 2 + (n : ℝ) * ((1 + w) ^ (n - 1) - 1)) =
+        3 - (n + 2) / 2 ^ n + n * (1 + w) ^ (n - 1) / 2 ^ n := by
+      field_simp; ring
+    rw [e]
+    have : n / 2 * Real.exp (-(2 * ℓ / n)) ≤ n * (1 + w) ^ (n - 1) / 2 ^ n := by
+      rw [h2n, le_div_iff₀ (by positivity)]
+      nlinarith
+    linarith
+  exact hlhs.trans hmain
+
+/-- **Depth of order `n log n` is necessary for anticoncentration** (arXiv:2404.19005,
+Theorem `lem:ac`): for `n ≥ 5` and `ε > 0`, if `2^n E ∑_x p(x)² ≤ 3 + ε` then
+`ℓ ≥ (n/2) log (n / (2 (ε + (n + 2)/2^n)))`. In particular the threshold `(11/4) n log n` of the
+source is of the right order. -/
+theorem le_depth_of_two_pow_mul_avgCollisionSparse_le (hn : 5 ≤ n) {ε : ℝ} (hε : 0 < ε)
+    {ℓ : ℕ} (h : 2 ^ n * avgCollisionSparse n ℓ ≤ 3 + ε) :
+    n / 2 * Real.log (n / (2 * (ε + (n + 2) / 2 ^ n))) ≤ ℓ := by
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+  have hlow := three_sub_add_le_two_pow_mul_avgCollisionSparse hn ℓ
+  set δ := ε + (n + 2) / 2 ^ n with hδ
+  have hδ0 : 0 < δ := by positivity
+  have he : Real.exp (-(2 * ℓ / n)) ≤ 2 * δ / n := by
+    rw [le_div_iff₀ hn0]; linarith
+  have hlog : -(2 * ℓ / n) ≤ Real.log (2 * δ / n) := by
+    rw [← Real.exp_le_exp, Real.exp_log (by positivity)]; exact he
+  have hinv : Real.log (n / (2 * δ)) = -Real.log (2 * δ / n) := by
+    rw [← Real.log_inv, inv_div]
+  rw [hinv]
+  have : 2 * (ℓ : ℝ) / n = 2 / n * ℓ := by ring
+  have hmul : n / 2 * (2 * ℓ / n) = (ℓ : ℝ) := by field_simp
+  nlinarith
 
 end Sparse
 

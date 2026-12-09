@@ -114,6 +114,54 @@ at most four up to a permutation of the logical qubits; also
 \leanid{CSSCode.Interblock.exists_upper'},
 \leanid{CSSCode.Interblock.exists_lower'}).
 
+\section{Interblock depth for $2^a$ blocks: the unidirectional case}
+
+Theorem \texttt{thm:phantom\_css\_interblock\_cnot\_circuits} has two parts:
+depth at most $4(2^a-1)$ up to a residual permutation of the logical qubits for
+every logical $\mathrm{CNOT}$ circuit on $2^a$ codeblocks, and depth at most
+$2(2^a-1)$ with no permutation when the gates are unidirectional. The module
+\texttt{FTQCLean/Codes/PhantomInterblockMulti.lean} proves the second part in the
+following matrix model. A circuit on blocks $\beta$, each with logical qubits
+$\lambda$, is a $\beta\times\beta$ matrix of $\lambda\times\lambda$ binary blocks.
+An in-block layer is $\mathrm{diag}(C_b)$ with every $C_b$ invertible (realized by
+qubit permutations of a phantom code,
+\leanid{CSSCode.LogicalBasis.PhantomIn.exists_inBlock}, at no depth); a
+transversal layer is $1+N$ with every block of $N$ equal to $0$ or $1$, at most
+one nonzero block in each block row and column, and $N^2=0$. The predicate
+\leanid{CSSCode.MultiBlock.Achievable} $d$ $X$ says that $X$ is a product of
+in-block layers and exactly $d$ transversal layers.
+
+\begin{itemize}
+\item One round of the cyclic schedule (a matching $b\mapsto\sigma(b)$ between
+  two halves with arbitrary blocks $A_b$) has depth two, by Malcolm et al.,
+  Lemma IX.7 (\leanid{CSSCode.MultiBlock.achievable_round}).
+\item $\begin{psmallmatrix}1&W\\0&1\end{psmallmatrix}$ and
+  $\begin{psmallmatrix}1&0\\W&1\end{psmallmatrix}$ on two halves of $m$ blocks
+  have depth $2m$: $W$ is the sum of its $m$ cyclic diagonals
+  $b\mapsto b+j \bmod m$ (\leanid{CSSCode.MultiBlock.achievable_upper},
+  \leanid{CSSCode.MultiBlock.achievable_lower}).
+\item A block upper triangular $X$ on $2^a$ blocks (gates only from a later block
+  into an earlier one, or inside a block) with invertible diagonal blocks has
+  depth at most $2(2^a-1)$, by the recursion
+  $X = \mathrm{diag}(A, D)\begin{psmallmatrix}1&A^{-1}B\\0&1\end{psmallmatrix}$
+  (\leanid{CSSCode.MultiBlock.achievable_of_isBlockUpper}). For an invertible
+  block triangular matrix the diagonal blocks are automatically invertible, so
+  this hypothesis only names the invertibility of the circuit. A
+  unidirectional circuit in another order of the blocks is covered by
+  \leanid{CSSCode.MultiBlock.Achievable.reindex}.
+\end{itemize}
+
+\textbf{Scope restriction (the depth model).} The depth is counted in the matrix
+model above: a transversal layer has physical depth one and an in-block layer
+zero. The step from an in-block layer on many blocks to one physical layer of
+qubit permutations is the single-block statement
+\leanid{CSSCode.LogicalBasis.PhantomIn.exists_inBlock} applied to each block; the
+library does not assemble the physical circuit on all blocks.
+
+The general part (depth $4(2^a-1)$ up to a permutation, via a block
+$LU$ decomposition after a permutation of the logical qubits at each level of the
+recursion) is not formalized.
+
 \section{Formalized}
 \begin{itemize}
 \item The logical action is a homomorphism on permutation automorphisms
@@ -142,6 +190,9 @@ at most four up to a permutation of the logical qubits; also
 \item Uniform weight distribution and the Hamming-type bound (Section~3).
 \item Interblock $\mathrm{CNOT}$ depth for two blocks, unconditionally
   (Section~4).
+\item Interblock $\mathrm{CNOT}$ depth $2(2^a-1)$ for unidirectional circuits on
+  $2^a$ blocks (Section~5). Module:
+  \texttt{FTQCLean/Codes/PhantomInterblockMulti.lean}.
 \item Theorem \texttt{thm:phantom\_qRM}. With $m = a + c$ and $\ell = a + 1$,
   the gauge-fixed code \leanid{CSSCode.phantomQRMCode} has
   $C_X = \mathrm{RM}(a, m)$ and $C_Z^\perp = \mathrm{RM}(a,m) +
@@ -180,9 +231,11 @@ at most four up to a permutation of the logical qubits; also
 \item The balanced $[[64,4,8]]$ code of Definition
   \texttt{def:balanced\_64-4-8}; the library's $[[64,4,8]]$ is the gauge-fixed
   quantum Reed--Muller instance above.
-\item The interblock depth for more than two blocks (Theorem
-  \texttt{thm:phantom\_css\_interblock\_cnot\_circuits}, recursive block
-  decomposition and scheduling of the transversal layers into matchings).
+\item The general part of Theorem
+  \texttt{thm:phantom\_css\_interblock\_cnot\_circuits} for $2^a$ blocks (depth
+  $4(2^a-1)$ up to a residual permutation of the logical qubits) and Remark
+  \texttt{remark:phantom\_css\_interblock\_cnot\_circuits} (depth $8k+8$ of the
+  residual permutation); the unidirectional part is formalized (Section~5).
 \item The minimal gate set remark, and the enumeration and SAT results
   (numerical).
 \end{itemize}
