@@ -637,3 +637,12 @@ import FTQCLean.FT.VerifiedCatChain
 import FTQCLean.Quantum.Channel.DSSCapacity
 import FTQCLean.Quantum.Channel.EAStabilizerCapacity
 import FTQCLean.Quantum.Channel.StabilizerCapacity
+import FTQCLean.Crypto.BB84Transcript
+import FTQCLean.Crypto.MultipartyFourier
+import FTQCLean.Crypto.VerifiableSharingDecoding
+import FTQCLean.FT.CompilingEmbedded
+import FTQCLean.FT.Tower.AdaptiveLocal
+import FTQCLean.FT.Tower.MagicCompiled
+import FTQCLean.FT.Tower.MagicLocal
+import FTQCLean.FT.Tower.PhaseCodeBorn
+import FTQCLean.FT.Tower.PhaseCodeGates
