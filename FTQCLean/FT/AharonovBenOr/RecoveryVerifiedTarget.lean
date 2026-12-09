@@ -66,6 +66,18 @@ theorem rotate_support (dir : FourierDirection) (c : I → (ZMod p)ˣ) {S a : W 
   change U *ᵥ (E *ᵥ S) = (U * E * Uᴴ) *ᵥ (U *ᵥ S)
   simp only [Matrix.mulVec_mulVec, mul_assoc, hu, mul_one]
 
+/-- If the input slice is clean under the ideal Fourier layer, a
+replacement of one physical forward factor acts on that site alone. -/
+theorem faulty_rotation_of_clean (c : I → (ZMod p)ˣ) (i : I) (K : DitOp)
+    {s out : W → ℂ} (a : ℂ) (h : (weightedFourierCircuit p c).op *ᵥ s = a • out) :
+    SelectedSupport p out (fourierReplacement .forward c i K *ᵥ s) := by
+  rw [fourierReplacement_post, fourierLayer_forward, ← Matrix.mulVec_mulVec, h,
+    Matrix.mulVec_smul, ← Matrix.smul_mulVec]
+  refine SelectedSupport.of_site p (j := i) ?_ rfl
+  apply ManyBody.mem_supportedOperators_iff.mp
+  exact (ManyBody.supportedOperators (fun _ : I => ZMod p) {i}).smul_mem
+    (ManyBody.placeAt_mem_supportedOperators i _) a
+
 variable {R : Type} [Fintype R] [DecidableEq R]
 variable {α : W} {ha : Function.Injective α} {h₀ : ∀ i, α i ≠ 0}
 variable {d : ℕ} {e : Fin d ↪ I}
@@ -123,12 +135,6 @@ theorem fault_support [Nonempty I] (α : W) (ha : Function.Injective α)
       polynomialFourier_zeroLabel_eq_twiceDegree_target α ha h₀ hm] at h
   | rotation i K =>
     obtain ⟨a, ha'⟩ := clean_rotation p α ha h₀ e hm ψ t
-    simp only [targetBranch, fourierReplacement_post, fourierLayer_forward,
-      ← Matrix.mulVec_mulVec, ha']
-    rw [Matrix.mulVec_smul, ← Matrix.smul_mulVec]
-    refine SelectedSupport.of_site p (j := i) ?_ rfl
-    apply ManyBody.mem_supportedOperators_iff.mp
-    exact (ManyBody.supportedOperators (fun _ : I => ZMod p) {i}).smul_mem
-      (ManyBody.placeAt_mem_supportedOperators i _) a
+    exact faulty_rotation_of_clean p (polynomialFourierWeights p α ha h₀) i K a ha'
 
 end FTQCLean.AharonovBenOr.RecoveryVerifiedTarget

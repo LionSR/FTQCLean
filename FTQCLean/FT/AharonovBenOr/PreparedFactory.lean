@@ -82,23 +82,23 @@ noncomputable def nativeBeforeTail (R : Type) [Fintype R] [DecidableEq R]
 
 /-- Exact joint amplitudes in the physical layout at the final paired
 test. All preliminary flags, words, and the reference are retained. -/
-noncomputable def tailKet (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
+noncomputable def complementaryTailKet (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
     (u : Word I p) (ψ : R → ℂ) : TailInput R I p → ℂ :=
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+  let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
   liveTensor p ψ (syndromeTarget C) (syndromeTarget C) (syndromeTarget D)
       (probeProfile p C u) (syndromeTarget C) ∘ (tailLayout p).symm
 
-theorem nativeBeforeTail_mulVec (α : Word I p) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+theorem nativeBeforeTail_mulVec_of_lt (α : Word I p) (hα : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
     (u : Word I p) (ψ : R → ℂ) :
     nativeBeforeTail p R α hα h₀ e u *ᵥ ψ =
-      tailKet p α h₀ d u ψ ∘ tailLayout p := by
+      complementaryTailKet p α h₀ d u ψ ∘ tailLayout p := by
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+  let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
   let U := weightedFourierCircuit p (polynomialFourierWeights p α hα h₀)
   have hU : U.op *ᵥ syndromeTarget C = syndromeTarget D := by
-    simpa only [labelZero_eq p] using polynomialFourier_zeroLabel_eq_twiceDegree_target α hα h₀ hm
+    simpa only [labelZero_eq p] using polynomialFourier_zeroLabel_eq_target α hα h₀ hd
   have hInv : U.adjoint.op *ᵥ syndromeTarget D = syndromeTarget C := by
     rw [← hU, Matrix.mulVec_mulVec, QuantumCircuit.UnitaryCircuit.op_adjoint]
     have hu : U.opᴴ * U.op = 1 :=
@@ -107,7 +107,7 @@ theorem nativeBeforeTail_mulVec (α : Word I p) (hα : Function.Injective α)
   change (undoFirst p (polynomialFourierWeights p α hα h₀) *
     (PrivateRejectionFlags.prepareAndControl p (Spectators R I p)
       (C : Set (Word I p)) 1 * nativeHead p R α hα h₀ e u)) *ᵥ ψ = _
-  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, nativeHead_mulVec p α hα h₀ e hm]
+  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, nativeHead_mulVec_of_lt p α hα h₀ e hd]
   change undoFirst p (polynomialFourierWeights p α hα h₀) *ᵥ
     (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (Word I p)) 1 *ᵥ
       headTensor p ψ (syndromeTarget D) (syndromeTarget C) (syndromeTarget D)
@@ -120,6 +120,23 @@ theorem nativeBeforeTail_mulVec (α : Word I p) (hα : Function.Injective α)
   change _ = liveTensor p ψ (syndromeTarget C) (syndromeTarget C) (syndromeTarget D)
       (probeProfile p C u) (syndromeTarget C) ((tailLayout p).symm (tailLayout p t))
   rw [Equiv.symm_apply_apply]
+
+/-- Exact joint amplitudes in the physical layout at the final paired
+test. All preliminary flags, words, and the reference are retained. -/
+noncomputable def tailKet (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
+    (u : Word I p) (ψ : R → ℂ) : TailInput R I p → ℂ :=
+  let C := (zeroLabelCode α h₀ d).toAddSubgroup
+  let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+  liveTensor p ψ (syndromeTarget C) (syndromeTarget C) (syndromeTarget D)
+      (probeProfile p C u) (syndromeTarget C) ∘ (tailLayout p).symm
+
+theorem nativeBeforeTail_mulVec (α : Word I p) (hα : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+    (u : Word I p) (ψ : R → ℂ) :
+    nativeBeforeTail p R α hα h₀ e u *ᵥ ψ =
+      tailKet p α h₀ d u ψ ∘ tailLayout p := by
+  rw [nativeBeforeTail_mulVec_of_lt p α hα h₀ e (by omega)]
+  simp only [complementaryTailKet, tailKet, show Fintype.card I - d = 2 * d + 1 by omega]
 
 omit [Fintype R] [DecidableEq R] in
 /-- Every nonzero input to the final compiler has both probes in their codes. -/
@@ -216,6 +233,19 @@ noncomputable def nativeFactoryBranch (R : Type) [Fintype R] [DecidableEq R]
     (α : Word I p) (hα : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
     (u f : Word I p) : Matrix (TailOutput R I p) R ℂ :=
   afterTail p α h₀ d f (nativeBeforeTail p R α hα h₀ e u)
+
+/-- Evaluate the earlier physical circuit in its final compiler layout. -/
+theorem nativeTailInput_mulVec_of_lt (α : Word I p) (hα : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
+    (u : Word I p) (ψ : R → ℂ) :
+    ((nativeBeforeTail p R α hα h₀ e u).submatrix (tailLayout p).symm id) *ᵥ ψ =
+      complementaryTailKet p α h₀ d u ψ := by
+  rw [show (id : R → R) = Equiv.refl R from rfl, Matrix.submatrix_mulVec_equiv]
+  change (nativeBeforeTail p R α hα h₀ e u *ᵥ ψ) ∘ (tailLayout p).symm = _
+  rw [nativeBeforeTail_mulVec_of_lt p α hα h₀ e hd]
+  funext x
+  change complementaryTailKet p α h₀ d u ψ (tailLayout p ((tailLayout p).symm x)) = _
+  rw [Equiv.apply_symm_apply]
 
 /-- Evaluate the earlier physical circuit in its final compiler layout. -/
 theorem nativeTailInput_mulVec (α : Word I p) (hα : Function.Injective α)

@@ -560,6 +560,18 @@ theorem selectedProperty_of_ideal_image (C D : Set W) (P : (W → ℂ) → Prop)
     rw [he]
     exact h0
 
+/-- An ideal compiler leaves zero amplitude outside its actual
+raw-bank image, including after either native probe replacement. -/
+theorem probePreparation_zero_off_image (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (D : Set W) (b : ProbeResource)
+    (l : NativePreparationLocation p α ha h₀ e) (K : Matrix (l.Local p) (l.Local p) ℂ)
+    (ψ : R → ℂ) (f : W) (o : TailOutput R I p)
+    (ho : o ∉ Set.range (coherentImage p (zeroLabelCode α h₀ d : Set W) D)) :
+    (probePreparationWithPredicate p α ha h₀ e D b l K f *ᵥ ψ) o = 0 := by
+  rw [probePreparationWithPredicate]
+  exact elementaryTail_off_image p _ D
+    (beforeTailWithProbe p α ha h₀ e b (locatedPreparation p α ha h₀ e l K)) ψ f o ho
+
 /-- A faulty final copy may leave a dirty bank. Its actual recorded
 branch still has a clean selected block, including rows outside the
 ideal elementary output image. -/

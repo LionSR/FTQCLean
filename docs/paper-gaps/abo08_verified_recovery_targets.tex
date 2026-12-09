@@ -122,15 +122,56 @@ dit-half parameters these are \(d+2\) and \(2d+1\). These distances
 also explain the two-site witness separation for \(d\ge2\). They do
 not supply propagation theorems for faults in the verifier.
 
+\section{The corrected probe preparations and tail}
+
+The resource cuts of the two additional preparations can be checked
+without changing the preliminary code. With a bad third block, a
+fixed fourth record \(w\) confines the third input to a coset of the
+zero-label code. Its character under complementary translations is
+transferred to the first block only when the preliminary bank enables
+the interaction. In this case a nearby zero-label word gives a shift
+representative of weight at most one. If the preliminary test disables
+the interaction, the first block stays clean. Independently, rejection
+by the \emph{final} paired test selects the clean fifth block.
+With a bad fourth block, the third word remains supported in the
+zero-label code before Fourier, so its complementary translations
+have trivial character. Both possible selected blocks stay clean.
+The proofs allow arbitrary replacement matrices at a seed Fourier or
+fill/scaling gate in either resource. The raw fourth word, both banks
+and the live reference are retained. The complete compiler-image
+formula is \path{probeTail_record}; other bank/scratch rows vanish
+by \path{probePreparation_zero_off_image}. Applying the ideal output
+rotation at degree \(2d\) gives \path{dit_target_probe_support}.
+
+For ideal preparations, the corrected earlier circuit supplies a
+separated selected word and a payload on valid raw probe pairs.
+The final copy, private predicate and elementary swap fault proofs
+use this payload with the actual complementary predicate. These are
+single-fault alternatives to a source fault. The compiler is
+recompiled at dimension \(m-k\), with its native gate list attached
+to the same address-labelled serial schedule. The resource seed and
+fill occurrences keep their original indices and labels. The
+terminal readout proof uses the branch operator with the flag still
+live until its own projection. The terminal wait classification
+uses the same physical occurrence and live-wire invariant with
+the corrected schedule, whose final predicate list can have a
+different length. An appended onsite rotation fault is covered on
+the clean factory. A covered factory fault instead uses ideal
+appended rotation.
+
 \section{Remaining scope}
 
-For the dit half, the corrected source preparation result leaves
-the third and fourth resource faults and the rest of the verifier's
-location proof to be transported to the complementary predicate.
-In particular, the degree change has to propagate consistently
-through the actual private tail program, flag-controlled cells,
-and clocked wait and readout proof. The phase-half theorem retains
-its existing one-fault coverage.
+These results do not transport the full original preterminal wait
+classification or all intermediate verifier fault cases. In
+particular, the initializations, forward head, preliminary compiler,
+weighted coupling and inverse Fourier need their corresponding
+complementary-code contracts. The final arithmetic wait theorem
+covers its declared private-lane slots. It does not by itself account
+for every other live wire during that segment. Copy-bank allocation
+and the waits on other blocks during final copying or before selection
+also require the complementary-code transport. The terminal quantum
+clock excludes already-read classical records and off-clock delays.
+The phase-half theorem retains its existing one-fault coverage.
 
 A separate route could use two verified degree-\(d\) zero states
 directly. Let \(B\) be the evaluation code of degree at most \(d\),
