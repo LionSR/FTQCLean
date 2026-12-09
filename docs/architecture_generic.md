@@ -460,8 +460,11 @@ theorem FaultSetBound.mono_set (h : ∀ ω, Y ω ⊆ X ω) : FaultSetBound w Y p
 theorem FaultSetBound.comap (e : γ ↪ β) : FaultSetBound w (fun ω => (X ω).preimage e _) (p ∘ e)
 theorem FaultSetBound.image (f : β → γ) :
     FaultSetBound w (fun ω => (X ω).image f) fun c => ∑ b with f b = c, p b
-theorem FaultSetBound.biUnion (N : β → Finset γ) :      -- spreading through a bounded-degree relation
-    FaultSetBound w (fun ω => (X ω).biUnion N) fun c => ∑ b with c ∈ N b, p b
+-- spreading through a relation of degree `V` (proved: `IsLocalStochasticSet.biUnion`)
+theorem IsLocalStochasticSet.biUnion (hw1 : ∑ ω, w ω = 1) (hX : IsLocalStochasticSet w X p)
+    (N : β → Finset γ) (hV1 : 1 ≤ V) (hN : ∀ b, #(N b) ≤ V) (hback : ∀ c, #{b | c ∈ N b} ≤ V)
+    (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (hps : p ≤ s ^ V) :
+    IsLocalStochasticSet w (fun ω => (X ω).biUnion N) (2 ^ V * s)
 theorem FaultSetBound.pushforward (g : Ω → Ω') (hY : ∀ ω, Y (g ω) = X ω) :
     FaultSetBound (Law.map g w) Y p
 theorem FaultSetBound.mixture (h : ∀ i, FaultSetBound (w i) X p) (c : I → ℝ) (hc : IsProbDist c) :
@@ -469,6 +472,14 @@ theorem FaultSetBound.mixture (h : ∀ i, FaultSetBound (w i) X p) (c : I → �
 theorem FaultSetBound.prod (h₁ : FaultSetBound w₁ X₁ p₁) (h₂ : FaultSetBound w₂ X₂ p₂) :
     FaultSetBound (fun ω => w₁ ω.1 * w₂ ω.2) (fun ω => (X₁ ω.1).disjSum (X₂ ω.2)) (Sum.elim p₁ p₂)
 ```
+
+The `biUnion` lemma with the summed rate `c ↦ ∑ b with c ∈ N b, p b` is false: for `X = {b}`
+with weight `1/2` and `X = ∅` otherwise, rate `p b = 1/2` and `N b = {c₁, c₂}`, the set
+`{c₁, c₂}` lies in the spread set with weight `1/2 > 1/4 = p b · p b`. The tail bound of the
+spread set is a sum over the sets of points of `X` that cover `A`, which costs a factor `2 ^ V`
+and a rate `p ≤ s ^ V`; the proved form above is the one in `FT/Noise/FaultSetBound.lean`. That
+file proves its lemmas for the constant-rate predicate `SmallSetFlip.IsLocalStochasticSet`, not
+for a new `FaultSetBound` with a rate function.
 
 `image` covers unions: the union of two components of a fault set on `β ⊕ β` is the image under
 `Sum.elim id id`, with rate `p₁ + p₂`; no independence is needed. `comap` covers restriction to a
