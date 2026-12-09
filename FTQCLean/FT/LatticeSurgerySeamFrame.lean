@@ -229,4 +229,76 @@ theorem sum_tensorSum_cosetState_mem_grownCode (C₁ : CSSCode ι₁) (C₂ : CS
 
 end Grown
 
+/-! ### The split on the physical qubits -/
+
+/-- The logical `X` string along the last row of `surfaceCode m` has overlap one with the logical
+`Z` string along the right column. -/
+theorem xRow_dotProduct_surfaceZLogRight (r : Fin (m + 1)) :
+    xRow m r ⬝ᵥ surfaceZLogRight m = 1 := by
+  simp only [dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type, xRow, surfaceZLogRight,
+    Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero]
+  rw [Finset.sum_eq_single r]
+  · rw [Finset.sum_eq_single (Fin.last m)]
+    · simp
+    · intro c _ hc; simp [hc]
+    · simp
+  · intro r' _ hr'; exact Finset.sum_eq_zero fun c _ => by simp [hr']
+  · simp
+
+/-- The top patch of the rough merge as a logical block: `surfaceCode m` with logical `X` the
+string along its bottom row `r = m` (next to the seam) and logical `Z` the right column
+(Horsman et al., arXiv:1111.4022, Fig. 6). -/
+noncomputable def topBlock : LogicalBlock (SurfaceQubit m) :=
+  LogicalBlock.ofCSS (surfaceCode m) (xRow m (Fin.last m)) (surfaceZLogRight m)
+    (xRow_logical m (Fin.last m)).1 (surfaceZLogRight_mem_dual_C_X m)
+    (xRow_dotProduct_surfaceZLogRight m (Fin.last m))
+
+/-- The grown code of the rough merge on the two planar patches: the two code spaces with
+`X̄_top X̄_bot = +1` added, where `X̄_top` is the bottom row of the top patch and `X̄_bot` the top
+row of the bottom patch (`surfaceLogicalBlock`). -/
+noncomputable def roughGrownCode : StabCode (SurfaceQubit m ⊕ SurfaceQubit m) :=
+  grownCode (topBlock m) (surfaceLogicalBlock m) 0
+
+/-- **The Pauli frame of the rough split** for the seam outcome `s`: the frame strings
+`X(seamFrameTop s)` on the top patch and `X(seamFrameBot s)` on the bottom patch, along the two
+rows next to the seam (Horsman et al., arXiv:1111.4022, §3). -/
+noncomputable def seamFrame (s : Fin m → F2) : Pauli (SurfaceQubit m ⊕ SurfaceQubit m) :=
+  blockPauli (Pauli.ofX (seamFrameTop m s)) (Pauli.ofX (seamFrameBot m s))
+
+/-- The patch state of the split for a representative `w`: the `X̄ X̄`-symmetrized product of the
+frame-corrected patch cosets. -/
+noncomputable def splitPatchState (w : RoughQubit m → F2) :
+    (SurfaceQubit m ⊕ SurfaceQubit m → F2) → ℂ :=
+  ∑ κ : F2, tensorSum
+    ((surfaceCode m).cosetState
+      (w ∘ embTop m + seamFrameTop m (w ∘ seam m) + κ • xRow m (Fin.last m)))
+    ((surfaceCode m).cosetState (w ∘ embBot m + seamFrameBot m (w ∘ seam m) + κ • xRow m 0))
+
+/-- The frame-corrected patch state lies in the grown code. -/
+theorem splitPatchState_mem {w : RoughQubit m → F2} (hw : w ∈ (roughMergeCode m).C_Z.dual) :
+    splitPatchState m w ∈ (roughGrownCode m).codeSpace :=
+  sum_tensorSum_cosetState_mem_grownCode _ _ _ _ _ _ _ _ _ _ _ _
+    (embTop_add_seamFrameTop_mem m hw) (embBot_add_seamFrameBot_mem m hw)
+
+/-- **The split of a merged coset state, with its frame.** Let `w` represent the coset
+`u + C_X` of the merged patch, with `u` commuting with the merged `Z` checks, and let
+`s = w|_seam` be the seam outcome. Reading the seam in the `Z` basis leaves
+`|s⟩ ⊗ X(f(s)) Φ`, where `f(s)` is the frame `seamFrame s` and `Φ = splitPatchState w` is a code
+state of the grown code `roughGrownCode` (`splitPatchState_mem`). So after the split and the
+frame correction the two patches carry a `+1` eigenstate of `X̄_top X̄_bot` of the two planar
+codes (Horsman et al., arXiv:1111.4022, §3 and eq. mnb; Gottesman, §17.3.3). -/
+theorem seamProj_mulVec_roughMerge_cosetState_frame (u w : RoughQubit m → F2)
+    (hw : w - u ∈ (roughMergeCode m).C_X) :
+    seamProj (seam m) (w ∘ seam m) *ᵥ (roughMergeCode m).cosetState u =
+      seamGlue m (Pauli.toMatrix (seamFrame m (w ∘ seam m)) *ᵥ splitPatchState m w)
+        (w ∘ seam m) := by
+  rw [seamProj_mulVec_roughMerge_cosetState m u w hw, splitPatchState, Matrix.mulVec_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun κ _ => ?_
+  rw [seamFrame, toMatrix_blockPauli_mulVec_tensorSum, CSSCode.toMatrix_ofX_mulVec_cosetState,
+    CSSCode.toMatrix_ofX_mulVec_cosetState]
+  have e : ∀ {ι : Type} (a f x : ι → F2), a + f + x + f = a + x := fun a f x => by
+    rw [add_right_comm, add_assoc a f f, F2.vec_add_self, add_zero]
+  rw [e, e]
+
 end LatticeSurgery
