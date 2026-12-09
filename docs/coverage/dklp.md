@@ -29,18 +29,21 @@ Status values: **done** (Lean declaration and file named, statement read), **res
 (a narrower or differently phrased Lean statement exists; the restriction is named),
 **open**, **excluded** (reason given).
 
-Status count (recounted from the section tables on 2026-12-09, after `SeamRectangle`,
-`RectSpacetimeCode`, `PlanarGrowthFaults`, `AlternatingBoundary`, `SplitDecodedOutcome`, and then
-`HookPairCount`, `ToricHookRegion` for §7): 58 items, of which 37
-**done** (some with a local fix), 12 **restricted**, 0 **open**, 9 **excluded**. The §8.3 row stays **restricted**: the
+Status count (recounted by script on 2026-12-09, after `SeamRectangle`, `RectSpacetimeCode`,
+`PlanarGrowthFaults`, `AlternatingBoundary`, `SplitDecodedOutcome`, `HookPairCount`,
+`ToricHookRegion`, and last `TransitionWalkCount`, `ToricHookTransfer` for §7). Counted: every
+row of the tables under "Section-by-section status" (§2 to §10 and Gottesman Ch. 17), one status
+per row, the first bold status in the row's status column. Not counted: the errors table, the
+units table, and the proposed-theorem sections. 58 items, of which 38 **done** (some with a
+local fix), 11 **restricted**, 0 **open**, 9 **excluded**. The §8.3 row stays **restricted**: the
 moves and the growth step are proved, with the restrictions named in that row. Audit of the other
 restricted and open rows on the same date: only §3.2 (general `e`) was upgraded; each other row
 states what is missing (§4.6 the converse; §5.1 a running-time bound; §5.3 the connective-constant
 count, and for the planar code the decoder stated on the checks rather than on the graph; §6.1
 open chains ending on the final slice; §6.2 the general windowed decoder beyond the toric slab
 schedule; §6.3 block size, the split injections in the frame class, the rotation, magic-state slots, the
-merge-and-split decoder as a seam readout model; §7 (formerly open, now restricted) the orientational
-entropy of the hooks, so the derived constant is `1.9 × 10⁻⁵` instead of the printed `3.5 × 10⁻⁴`; §8.1 the
+merge-and-split decoder as a seam readout model; §7 the effective-rate row (one rate for all
+locations in the generic engine; the printed constant itself is now **done** with a local fix); §8.1 the
 measurement protocol; §17.3.5 the windowed memory inside the whole-computation theorem).
 
 ## Section-by-section status

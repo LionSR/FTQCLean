@@ -988,6 +988,11 @@ theorem H_ne_zero_of_H_at_ne_zero (hL : S.IsLive lay) (τ : ℕ) {d : S.Det} {μ
 
 variable {a : ℕ}
 
+/-- The adjacency of the decoding graph of stage `τ` is decidable. -/
+instance (hL : S.IsLive lay) (τ : ℕ) :
+    DecidableRel (S.recordModelAt lay hL τ).problem.adjGraph.Adj :=
+  DistProblem.instDecidableRelAdjGraph _
+
 /-- **The degree bound at every stage** (Zhou et al., arXiv:2406.17653v2, SI Lemma
 *decoding_graph_degree*): the decoding graph of stage `τ` has degree at most
 `(r + a) · max c (a + 1)` when the checks have row weight `r` and column weight `c` and the
@@ -995,7 +1000,6 @@ layers have row and column weight `a`. -/
 theorem degree_le_at (hL : S.IsLive lay) (τ : ℕ) {r c : ℕ} (ha : 1 ≤ a)
     (hrow : S.check.RowWeightLe r) (hcol : S.check.ColWeightLe c)
     (hlr : ∀ n, (lay n).RowWeightLe a) (hlc : ∀ n, (lay n).ColWeightLe a) (μ : S.Mech) :
-    haveI := DistProblem.instDecidableRelAdjGraph (S.recordModelAt lay hL τ).problem
     ((S.recordModelAt lay hL τ).problem.adjGraph.neighborFinset μ).card ≤
       (r + a) * max c (a + 1) := by
   have hr : ∀ d, hammingNorm ((S.recordModelAt lay hL τ).problem.H.row d) ≤ r + 1 + a := by

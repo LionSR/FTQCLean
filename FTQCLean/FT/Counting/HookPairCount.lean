@@ -37,6 +37,10 @@ This file states that count for an arbitrary family of *mechanisms* `μ`, each f
   (DKLP's north-south link `H₂` for horizontal hooks).
 * `sum_heavy_le_cost`: the same with `θ s = b ^ (- c s)` for the decoder costs `c`, and
   half-heaviness `∑_C c ≤ 2 ∑_{C ∩ pat F} c` (the residual of a minimum-cost decoder, DKLP §5.2).
+* `sum_heavy_le_pairs`, `sum_heavy_le_cost_pairs`: the same bounds with the hook factors
+  `1 + ρ μ / 4` taken over all hooks inside `C`, before they are charged to anchors; the
+  transfer-matrix count (`FTQCLean.FT.Counting.TransitionWalkCount`) distributes them along
+  the steps of a walk instead.
 
 **Local fix (hook count, rates):** two differences from DKLP's count, both recorded in
 `docs/paper-gaps/dklp_hook_mechanisms.tex`, section "Binomial hook count". First, a hook that
