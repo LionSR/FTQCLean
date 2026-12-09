@@ -174,9 +174,9 @@
 - child: qubit_stabilizer
   parent: qudit_stabilizer
   kind: parent
-  lean: [QuditStabCode.ofCSS]
-  status: restricted
-  form: "restricted: at p = 2 the qudit Pauli phases are only +-1, so a stabilizer with an odd number of Y factors in some element is excluded; CSS codes are qudit CSS codes"
+  lean: [CodeRelations.exists_fullQuditStabCode_two_eq, FullQuditStabCode.equivStabCode]
+  status: proved
+  form: "with phases i^k at p = 2, the qudit stabilizers of dimension two are exactly the qubit stabilizers, with the same symplectic subspace, number of encoded qubits and distance"
 
 - child: qudit_5_1_3
   parent: qudit_stabilizer

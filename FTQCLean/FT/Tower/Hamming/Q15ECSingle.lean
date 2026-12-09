@@ -3,7 +3,12 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.Hamming.Q15ECSweep
+import FTQCLean.FT.Tower.Hamming.Q15ECSeg1
+import FTQCLean.FT.Tower.Hamming.Q15ECSeg2
+import FTQCLean.FT.Tower.Hamming.Q15ECSeg3
+import FTQCLean.FT.Tower.Hamming.Q15ECSeg4
+import FTQCLean.FT.Tower.Hamming.Q15ECSeg5
+import FTQCLean.FT.Tower.Hamming.Q15ECSeg6
 
 /-!
 # Error correction of `Q_4` with an input error and at most one fault
@@ -42,49 +47,67 @@ open Reflect FTQCLean.Tower.CSS _root_.FTQCLean.Tower.Hamming.Gadgets
 
 /-! ### One fault without input error -/
 
+/-- **The test of the single faults of error correction**, from the kernel tests of its six
+segments. -/
+theorem ecSigs_good : (sweepSigs ecFs (ecList 4)).all goodEC = true := by
+  have hL : (ecList 4).length = 438 := length_four.2.2
+  have h6 := tailOK_length ecFs goodEC (ecList 4)
+  rw [hL] at h6
+  exact all_sweepSigs_of_tailOK (tailOK_of_segOK (by omega) (by omega) ecSeg1
+    (tailOK_of_segOK (by omega) (by omega) ecSeg2 (tailOK_of_segOK (by omega) (by omega) ecSeg3
+      (tailOK_of_segOK (by omega) (by omega) ecSeg4 (tailOK_of_segOK (by omega) (by omega)
+        ecSeg5 (tailOK_of_segOK (by omega) (by omega) ecSeg6 h6))))))
+
+theorem ecFix_sigE (F : (ecFrag 4 hn).Loc → Symp (Fin (blockLen 4) ⊕ Fin (6 * blockLen 4)) F2) :
+    ecFix (sigE F) = restrictInl ((ecFrag 4 hn).outFrame 0 F) +
+      ecCorr (ruleEC.syn ((ecFrag 4 hn).flipIn 0 F)) := by
+  rw [sigEL_apply, ruleEC_syn_eq, ecFix]
+
 /-- **ECCP of error correction of `Q_4` with one fault and no input error**: the output
 `D + T(σ)` of a single fault is at most one error away from a stabilizer. -/
 theorem ecFault_single (l : (ecFrag 4 hn).Loc)
     (p : Symp (Fin (blockLen 4) ⊕ Fin (6 * blockLen 4)) F2) (hp : p ≠ 0)
     (hs : Symp.support p ⊆ ((ecFrag 4 hn).op l).support) :
     ∃ g, Symp.weight g ≤ 1 ∧ restrictInl ((ecFrag 4 hn).outFrame 0 (Pi.single l p)) +
-      ecCorr (ruleEC.syn ((ecFrag 4 hn).flipIn 0 (Pi.single l p))) + g ∈ code.toStabCode.hat := by
+      ecCorr (ruleEC.syn ((ecFrag 4 hn).flipIn 0 (Pi.single l p))) + g ∈
+        code.toStabCode.hat := by
   have hmem := (ecNum 4 hn).mem_sweepSigs (ecList 4) (valid_ecList 4 hn) enum_ecNum sigE encEC
     ecFs encEC_sig _ ⟨l, p, hp, hs, rfl⟩
   obtain ⟨j, hx, hz⟩ := goodEC_sound _ (List.all_eq_true.1 ecSigs_good _ hmem)
+  rw [ecFix_sigE] at hx hz
   exact exists_hat_of_cls j hx hz
 
 /-! ### The input error -/
 
 /-- The outcomes read by the rule from an input error `e` without faults: the syndrome of its
 `X` part on the first syndrome block and the syndrome of its `Z` part on the second. -/
-def synIn (e : Symp (Fin 15) F2) : ECSyn := (hmat *ᵥ Symp.x e, 0, 0, hmat *ᵥ Symp.z e, 0, 0)
+def synIn (e : Symp (Fin (blockLen 4)) F2) : ECSyn := (hmat *ᵥ Symp.x e, 0, 0, hmat *ᵥ Symp.z e, 0, 0)
 
 /-- `Q15.synIn` as an additive map. -/
-def synInHom : Symp (Fin 15) F2 →+ ECSyn where
+def synInHom : Symp (Fin (blockLen 4)) F2 →+ ECSyn where
   toFun := synIn
   map_zero' := by simp [synIn]
   map_add' e e' := by simp [synIn, mulVec_add]
 
 /-- The numbers of the basis errors of the input block. -/
-def encI : Fin 15 ⊕ Fin 15 → ℕ × ℕ
+def encI : Fin (blockLen 4) ⊕ Fin (blockLen 4) → ℕ × ℕ
   | .inl j => (2 ^ j.val, 0)
   | .inr j => (0, 2 ^ j.val)
 
 /-- The fault-free run of error correction from a basis error of the input block. -/
-def runI (i : Fin 15 ⊕ Fin 15) : (ℕ × ℕ) × List Bool :=
+def runI (i : Fin (blockLen 4) ⊕ Fin (blockLen 4)) : (ℕ × ℕ) × List Bool :=
   run (pairs (ecList 4) fun _ => (0, 0)) (encI i)
 
-theorem extendInl_single : ∀ i : Fin 15 ⊕ Fin 15,
-    (extendInl (Pi.single i 1 : Symp (Fin 15) F2) :
+theorem extendInl_single : ∀ i : Fin (blockLen 4) ⊕ Fin (blockLen 4),
+    (extendInl (Pi.single i 1 : Symp (Fin (blockLen 4)) F2) :
       Symp (Fin (blockLen 4) ⊕ Fin (6 * blockLen 4)) F2) = (ecNum 4 hn).dec (encI i) := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
 /-- **The kernel check of the basis errors of the input block**: the fault-free run leaves the
 data error unchanged, and the outcomes read by the rule are the syndromes of the error. -/
-theorem input_basis : ∀ i : Fin 15 ⊕ Fin 15,
-    restrictInl ((ecNum 4 hn).dec (runI i).1) = (Pi.single i 1 : Symp (Fin 15) F2) ∧
+theorem input_basis : ∀ i : Fin (blockLen 4) ⊕ Fin (blockLen 4),
+    restrictInl ((ecNum 4 hn).dec (runI i).1) = (Pi.single i 1 : Symp (Fin (blockLen 4)) F2) ∧
       ruleEC.syn (fun m : Fin (ecList 4).length => b2f ((runI i).2.reverse.getD m.val false)) =
         synIn (Pi.single i 1) := by
   decide +kernel
@@ -95,7 +118,7 @@ theorem zero_eq_dec : ∀ k : Fin (ecList 4).length,
   fun _ => (ecNum 4 hn).dec_zero.symm
 
 /-- The fault-free fragment on an input error, as an additive map. -/
-def inFrameHom : Symp (Fin 15) F2 →+ Symp (Fin 15) F2 where
+def inFrameHom : Symp (Fin (blockLen 4)) F2 →+ Symp (Fin (blockLen 4)) F2 where
   toFun e := restrictInl ((ecFrag 4 hn).outFrame (extendInl e) 0)
   map_zero' := by
     simp only [extendInl_zero, Frag.outFrame_zero_zero]
@@ -106,7 +129,7 @@ def inFrameHom : Symp (Fin 15) F2 →+ Symp (Fin 15) F2 where
     simp only [extendInl_add, this, restrictInl_add]
 
 /-- The flips of the outcomes caused by an input error, as an additive map. -/
-def inFlipHom : Symp (Fin 15) F2 →+ ((ecFrag 4 hn).Loc → F2) where
+def inFlipHom : Symp (Fin (blockLen 4)) F2 →+ ((ecFrag 4 hn).Loc → F2) where
   toFun e := (ecFrag 4 hn).flipIn (extendInl e) 0
   map_zero' := by
     simp only [extendInl_zero]
@@ -117,16 +140,16 @@ def inFlipHom : Symp (Fin 15) F2 →+ ((ecFrag 4 hn).Loc → F2) where
     change (ecFrag 4 hn).flipIn (extendInl (e + e')) 0 = _
     rw [extendInl_add, this]
 
-theorem inFrameHom_single (i : Fin 15 ⊕ Fin 15) :
+theorem inFrameHom_single (i : Fin (blockLen 4) ⊕ Fin (blockLen 4)) :
     inFrameHom (Pi.single i 1) = Pi.single i 1 := by
-  change restrictInl ((ecFrag 4 hn).outFrame (extendInl (Pi.single i 1 : Symp (Fin 15) F2)) 0) = _
+  change restrictInl ((ecFrag 4 hn).outFrame (extendInl (Pi.single i 1 : Symp (Fin (blockLen 4)) F2)) 0) = _
   rw [extendInl_single]
   exact (congrArg restrictInl ((ecNum 4 hn).outFrame_frag (ecList 4) (valid_ecList 4 hn) _ 0
     zero_eq_dec (encI i))).trans (input_basis i).1
 
-theorem syn_inFlipHom_single (i : Fin 15 ⊕ Fin 15) :
+theorem syn_inFlipHom_single (i : Fin (blockLen 4) ⊕ Fin (blockLen 4)) :
     ruleEC.syn (inFlipHom (Pi.single i 1)) = synIn (Pi.single i 1) := by
-  change ruleEC.syn ((ecFrag 4 hn).flipIn (extendInl (Pi.single i 1 : Symp (Fin 15) F2)) 0) = _
+  change ruleEC.syn ((ecFrag 4 hn).flipIn (extendInl (Pi.single i 1 : Symp (Fin (blockLen 4)) F2)) 0) = _
   rw [extendInl_single]
   have h : (ecFrag 4 hn).flipIn ((ecNum 4 hn).dec (encI i)) 0 =
       fun m : Fin (ecList 4).length => b2f ((runI i).2.reverse.getD m.val false) :=
@@ -135,7 +158,7 @@ theorem syn_inFlipHom_single (i : Fin 15 ⊕ Fin 15) :
 
 /-- **Error correction of `Q_4` leaves its input unchanged without faults** (the field `ec_in`
 of `CSS.RChecks`; Gottesman, Section 12.4). -/
-theorem ec_in (e : Symp (Fin 15) F2) :
+theorem ec_in (e : Symp (Fin (blockLen 4)) F2) :
     restrictInl ((ecFrag 4 hn).outFrame (extendInl e) 0) = e := by
   have h : inFrameHom = AddMonoidHom.id _ := by
     refine AddMonoidHom.functions_ext _ _ _ fun i x => ?_
@@ -146,7 +169,7 @@ theorem ec_in (e : Symp (Fin 15) F2) :
 
 /-- **The rule of error correction reads the syndromes of the input error** (Gottesman,
 Section 12.4): without faults, the outcomes read by `Q15.ruleEC` are `Q15.synIn e`. -/
-theorem ruleEC_syn_flipIn (e : Symp (Fin 15) F2) :
+theorem ruleEC_syn_flipIn (e : Symp (Fin (blockLen 4)) F2) :
     ruleEC.syn ((ecFrag 4 hn).flipIn (extendInl e) 0) = synIn e := by
   have h : ruleEC.syn.comp inFlipHom = synInHom := by
     refine AddMonoidHom.functions_ext _ _ _ fun i x => ?_
@@ -156,6 +179,13 @@ theorem ruleEC_syn_flipIn (e : Symp (Fin 15) F2) :
   exact DFunLike.congr_fun h e
 
 /-! ### The output -/
+
+theorem add_self_symp (v : Symp (Fin (blockLen 4)) F2) : v + v = 0 := by
+  rw [← two_smul F2, show (2 : F2) = 0 by decide, zero_smul]
+
+theorem ecCorr_zero : ecCorr 0 = 0 := ruleEC.corr_zero
+
+theorem ecCorr_eq (u : ECSyn) : ecCorr u = corr15 u := rfl
 
 /-- The rule of error correction tracked from the frame `0` is the correction of the outcomes
 read by `Q15.ruleEC`. -/
@@ -171,7 +201,7 @@ theorem ecTrack_zero (ρ : (ecFrag 4 hn).Loc → F2) :
 
 /-- **The output of error correction of `Q_4`** with the input error `e` and the faults `F`:
 `e + D + T(s(e) + σ)`. -/
-theorem ecOut_eq (e : Symp (Fin 15) F2)
+theorem ecOut_eq (e : Symp (Fin (blockLen 4)) F2)
     (F : (ecFrag 4 hn).Loc → Symp (Fin (blockLen 4) ⊕ Fin (6 * blockLen 4)) F2) :
     (gadgets data).ec.ecOut ((gadgets data).ecTrack 0) e F =
       e + (restrictInl ((ecFrag 4 hn).outFrame 0 F) +
@@ -183,7 +213,7 @@ theorem ecOut_eq (e : Symp (Fin 15) F2)
     (gadgets data).ecTrack 0 ((ecFrag 4 hn).flipIn (extendInl e) F) = _
   rw [h1, h2, restrictInl_add, ec_in, ecTrack_zero, map_add, ruleEC_syn_flipIn, add_assoc]
 
-theorem synIn_eq_zero {n : Symp (Fin 15) F2} (hn : n ∈ Symp.dual code.toStabCode.hat) :
+theorem synIn_eq_zero {n : Symp (Fin (blockLen 4)) F2} (hn : n ∈ Symp.dual code.toStabCode.hat) :
     synIn n = 0 := by
   obtain ⟨hx, hz⟩ := CSSCode.mem_dual_hat_toStabCode.1 hn
   rw [C_Z_eq] at hx
@@ -191,7 +221,7 @@ theorem synIn_eq_zero {n : Symp (Fin 15) F2} (hn : n ∈ Symp.dual code.toStabCo
 
 /-- **The syndromes of the output do not depend on the input error**: the outputs with the
 input errors `e` and `0` differ by an element of the normalizer. -/
-theorem ecOut_add_ecOut_zero (e : Symp (Fin 15) F2)
+theorem ecOut_add_ecOut_zero (e : Symp (Fin (blockLen 4)) F2)
     (F : (ecFrag 4 hn).Loc → Symp (Fin (blockLen 4) ⊕ Fin (6 * blockLen 4)) F2) :
     (gadgets data).ec.ecOut ((gadgets data).ecTrack 0) e F +
         (gadgets data).ec.ecOut ((gadgets data).ecTrack 0) 0 F ∈
@@ -200,10 +230,10 @@ theorem ecOut_add_ecOut_zero (e : Symp (Fin 15) F2)
   refine CSSCode.mem_dual_hat_toStabCode.2 ⟨?_, ?_⟩
   · rw [C_Z_eq]
     refine mem_dual_of_hmat_mulVec ?_
-    simp only [map_add, mulVec_add, hmat_x_ecCorr, synIn, Prod.fst_add, Prod.snd_add, zero_add]
+    simp only [map_add, mulVec_add, ecCorr_eq, hmat_x_ecCorr, synIn, Prod.fst_add, Prod.snd_add, zero_add]
     f2_abel
   · refine mem_dual_of_hmat_mulVec ?_
-    simp only [map_add, mulVec_add, hmat_z_ecCorr, synIn, Prod.fst_add, Prod.snd_add, zero_add]
+    simp only [map_add, mulVec_add, ecCorr_eq, hmat_z_ecCorr, synIn, Prod.fst_add, Prod.snd_add, zero_add]
     f2_abel
 
 /-! ### The fields of the code-specific checks -/
@@ -230,7 +260,7 @@ theorem ec_cp1 : ∀ l p, p ≠ 0 → Symp.support p ⊆ ((gadgets data).ec.op l
 
 /-- **ECRP of error correction of `Q_4` with one fault** (the field `ec_rp1` of `CSS.RChecks`;
 Gottesman, Definition 10.17), for every input error. -/
-theorem ec_rp1 (e : Symp (Fin 15) F2) : ∀ l p, p ≠ 0 →
+theorem ec_rp1 (e : Symp (Fin (blockLen 4)) F2) : ∀ l p, p ≠ 0 →
     Symp.support p ⊆ ((gadgets data).ec.op l).support →
     PassesFilter code.toStabCode.hat 1
       ((gadgets data).ec.ecOut ((gadgets data).ecTrack 0) e (Pi.single l p)) := by
@@ -240,12 +270,12 @@ theorem ec_rp1 (e : Symp (Fin 15) F2) : ∀ l p, p ≠ 0 →
       ((gadgets data).ec.ecOut ((gadgets data).ecTrack 0) 0 (Pi.single l p)) :=
     ⟨g, hg, code.toStabCode.hat_le_dual hm⟩
   have h := h0.add_mem_dual (ecOut_add_ecOut_zero e (Pi.single l p))
-  rwa [← add_assoc, add_comm ((gadgets data).ec.ecOut _ 0 _), add_assoc, add_self_eq_zero',
+  rwa [← add_assoc, add_comm ((gadgets data).ec.ecOut _ 0 _), add_assoc, add_self_symp,
     add_zero] at h
 
 /-- **ECRP of error correction of `Q_4` without fault** (the field `ec_rp0` of `CSS.RChecks`;
 Gottesman, Definition 10.17), for every input error. -/
-theorem ec_rp0 (e : Symp (Fin 15) F2) :
+theorem ec_rp0 (e : Symp (Fin (blockLen 4)) F2) :
     PassesFilter code.toStabCode.hat 0 ((gadgets data).ec.ecOut ((gadgets data).ecTrack 0) e 0) := by
   have h0 : (gadgets data).ec.ecOut ((gadgets data).ecTrack 0) 0 0 = 0 := by
     rw [ecOut_eq, map_zero, zero_add, Frag.flipIn_zero_zero, map_zero, map_zero, ecCorr_zero,
@@ -268,16 +298,16 @@ theorem ec_cp0 : ∀ f, Symp.weight f ≤ 1 → ∃ g, Symp.weight g ≤ 1 ∧
   refine ⟨0, by simp, ?_⟩
   have hc : ecCorr (synIn f) = f := by
     refine Symp.ext_xz ?_ ?_
-    · rw [x_ecCorr]
+    · rw [ecCorr_eq, x_ecCorr]
       simp only [synIn, ↓reduceIte, repc_zero, add_zero]
       exact rep1_hmat_of_hammingNorm_le_one ((hammingNorm_x_le_weight f).trans hf)
-    · rw [z_ecCorr]
+    · rw [ecCorr_eq, z_ecCorr]
       simp only [synIn, ↓reduceIte, repc_zero, add_zero]
       have : synOf (0 : Fin 11 → F2) = 0 := rfl
       rw [this, add_zero]
       exact rep1_hmat_of_hammingNorm_le_one ((hammingNorm_z_le_weight f).trans hf)
   rw [ecOut_eq, Frag.flipIn_zero_zero, map_zero, add_zero, Frag.outFrame_zero_zero,
-    restrictInl_zero, zero_add, hc, add_self_eq_zero', add_zero]
+    restrictInl_zero, zero_add, hc, add_self_symp, add_zero]
   exact Submodule.zero_mem _
 
 end FTQCLean.Tower.Hamming.Q15

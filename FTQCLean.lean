@@ -254,6 +254,7 @@ import FTQCLean.Codes.Relations.Hamming
 import FTQCLean.Codes.Relations.Hypercube
 import FTQCLean.Codes.Relations.Perfect
 import FTQCLean.Codes.Relations.Presentations
+import FTQCLean.Codes.Relations.QubitQudit
 import FTQCLean.Codes.Relations.TriorthogonalQRM15
 import FTQCLean.Codes.Zoo.ClassicalSmall
 import FTQCLean.Codes.Zoo.Distance5
@@ -1108,6 +1109,7 @@ import FTQCLean.Pauli.Matrix.Trace
 import FTQCLean.Pauli.Matrix.Weyl
 import FTQCLean.Pauli.Qubit
 import FTQCLean.Pauli.Qudit
+import FTQCLean.Pauli.QuditFull
 import FTQCLean.Pauli.SelfDualBasis
 import FTQCLean.Pauli.Tensor
 import FTQCLean.Pauli.Weight
@@ -1281,6 +1283,7 @@ import FTQCLean.Stabilizer.QuantumExpanderDecoder
 import FTQCLean.Stabilizer.QuantumTanner
 import FTQCLean.Stabilizer.Qudit
 import FTQCLean.Stabilizer.QuditCodeFamilies
+import FTQCLean.Stabilizer.QuditFull
 import FTQCLean.Stabilizer.RandomCodes
 import FTQCLean.Stabilizer.ShadowEnumerator
 import FTQCLean.Stabilizer.SmallExamples

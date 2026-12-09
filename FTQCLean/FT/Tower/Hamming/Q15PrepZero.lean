@@ -83,24 +83,55 @@ def outZero (F : (prepZeroFrag 4 hn).Loc → Symp (Fin 1 × Fin (blockLen 4) ⊕
 theorem ruleZero_corr (u : (Fin 11 → F2) × (Fin 11 → F2)) :
     ruleZero.corr u = if u.1 = u.2 then xOn (repc u.1) else 0 := rfl
 
+theorem ruleZero_syn_apply (ρ : (prepZeroFrag 4 hn).Loc → F2) :
+    ruleZero.syn ρ = (clsV (strAt (prepZero 4).length 144 ρ),
+      clsV (strAt (prepZero 4).length 174 ρ)) := rfl
+
+theorem bx_add_ruleZero (A : Symp (Fin 1 × Fin (blockLen 4)) F2)
+    (ρ : (prepZeroFrag 4 hn).Loc → F2) :
+    bx (A + ruleZero.corr (ruleZero.syn ρ)) = bx A +
+      if clsV (strAt (prepZero 4).length 144 ρ) = clsV (strAt (prepZero 4).length 174 ρ) then
+        repc (clsV (strAt (prepZero 4).length 144 ρ)) else 0 := by
+  rw [bx_add, ruleZero_corr, ruleZero_syn_apply]
+  split_ifs
+  · rfl
+  · rfl
+
+theorem bz_add_ruleZero (A : Symp (Fin 1 × Fin (blockLen 4)) F2)
+    (ρ : (prepZeroFrag 4 hn).Loc → F2) :
+    bz (A + ruleZero.corr (ruleZero.syn ρ)) = bz A := by
+  rw [bz_add, ruleZero_corr]
+  split_ifs
+  · exact add_zero _
+  · exact add_zero _
+
 theorem bx_outZero (F : (prepZeroFrag 4 hn).Loc → Symp (Fin 1 × Fin (blockLen 4) ⊕
     Fin (2 * blockLen 4)) F2) :
     bx (outZero F) = bx (sigP (prepZero 4) (valid_prepZero 4 hn) F).1 +
         if (sigP (prepZero 4) (valid_prepZero 4 hn) F).2.1 =
             (sigP (prepZero 4) (valid_prepZero 4 hn) F).2.2 then
           repc (sigP (prepZero 4) (valid_prepZero 4 hn) F).2.1 else 0 := by
-  rw [sigP_apply, outZero, bx_add, ruleZero_corr]
-  split_ifs
-  · rfl
-  · rfl
+  rw [sigP_apply]
+  exact bx_add_ruleZero _ _
 
 theorem bz_outZero (F : (prepZeroFrag 4 hn).Loc → Symp (Fin 1 × Fin (blockLen 4) ⊕
     Fin (2 * blockLen 4)) F2) :
     bz (outZero F) = bz (sigP (prepZero 4) (valid_prepZero 4 hn) F).1 := by
-  rw [sigP_apply, outZero, bz_add, ruleZero_corr]
-  split_ifs
-  · exact add_zero _
-  · exact add_zero _
+  rw [sigP_apply]
+  exact bz_add_ruleZero _ _
+
+/-- A block whose `X` class and `Z` syndrome are those of at most one common qubit passes the
+`1`-filter of the stabilizers and is at most one error away from the stabilizer space of
+`|0̄…0̄⟩`. -/
+theorem zero_of_cls (w : Symp (Fin 1 × Fin (blockLen 4)) F2) (j : Fin 15)
+    (hx : clsV (bx w) = 0 ∨ clsV (bx w) = colV j)
+    (hz : synV (bz w) = 0 ∨ synV (bz w) = synOf (colV j)) :
+    PassesFilter (blockHat 1 code.toStabCode.hat) 1 w ∧
+      Decodes (blockHat 1 (zeroSpace code)) 1 w 0 := by
+  obtain ⟨g, hg, hV⟩ := exists_zeroSpace_of_cls (v := blockFrame w 0) j hx hz
+  refine ⟨passesFilter_blockHat_one rfl 0 ⟨g, hg, zeroSpace_le_dual hV⟩,
+    decodes_blockHat_one rfl 0 ⟨g, hg, ?_⟩⟩
+  rwa [blockFrame_zero, add_zero]
 
 theorem outZero_single (l : (prepZeroFrag 4 hn).Loc)
     (p : Symp (Fin 1 × Fin (blockLen 4) ⊕ Fin (2 * blockLen 4)) F2) (hp : p ≠ 0)
@@ -116,11 +147,7 @@ theorem outZero_single (l : (prepZeroFrag 4 hn).Loc)
   have hz' : synV (bz (outZero (Pi.single l p))) = 0 ∨
       synV (bz (outZero (Pi.single l p))) = synOf (colV j) := by
     rwa [bz_outZero]
-  obtain ⟨g, hg, hV⟩ := exists_zeroSpace_of_cls (v := blockFrame (outZero (Pi.single l p)) 0) j
-    hx' hz'
-  refine ⟨passesFilter_blockHat_one rfl 0 ⟨g, hg, zeroSpace_le_dual hV⟩,
-    decodes_blockHat_one rfl 0 ⟨g, hg, ?_⟩⟩
-  rwa [blockFrame_zero, add_zero]
+  exact zero_of_cls _ j hx' hz'
 
 /-- **One fault of the preparation of `|0̄…0̄⟩` of `Q_4`** (Gottesman, Section 12.3 and
 Definitions 10.10–10.11 for one fault; the field `prepZero_single` of `CSS.RChecks`): the output
