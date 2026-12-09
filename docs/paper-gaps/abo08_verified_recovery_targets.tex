@@ -1,0 +1,99 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
+
+\title{Verified Reed--Solomon targets for polynomial recovery}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Source and the two target types}
+
+Journal \S4.10 assumes fault-tolerant zero-state preparation for the
+resources used by correction. For the dit half, it explicitly prepares
+\(\lvert S_0^{2d}\rangle\) and rotates it to the uniform ket of the
+degree-at-most-\(d\) evaluation code. The phase half uses the same
+syndrome-extraction principle after weighted Fourier rotation of the
+data. At \(m=3d+1\) its uniform target is the degree-at-most-\(2d\)
+evaluation code, obtained by rotating \(\lvert S_0^d\rangle\).
+Both conversions use the same physical nodes and the positive-weighted
+character convention of the paper. The Lean conversions are
+\begin{quote}
+\path{polynomialFourier_zeroLabel_twiceDegree_eq_target}\par
+\path{polynomialFourier_zeroLabel_eq_twiceDegree_target}.
+\end{quote}
+
+The one-fault five-block verifier in journal \S4.13.1 includes the
+preparation of its probes in the fault budget. It uses a preliminary
+probe check, the weighted conditional interaction, and the final paired
+coordinate test to select between the candidate and a fifth block.
+An accepted parity or code-membership report alone cannot stand in for
+this preparation contract.
+
+\section{Phase-half target with a native one-location budget}
+
+\path{RecoveryVerifiedTarget.fault_support} attaches the actual onsite
+weighted Fourier layer to the native degree-\(d\) factory. A fault can
+be at one declared native factory location, including the resource
+preparation and the verification operations, or at one gate of the
+appended Fourier layer. It is an arbitrary local replacement of that
+operation in the repository's amplitude model. With a fault in the
+factory, the product Fourier carries the linear one-site operator
+space into itself. With a fault in the Fourier layer, the changed
+factor is a one-site output operator on the clean rotated ket.
+\path{clean_rotation} gives the exact clean target on every fixed
+record. These statements keep the unnormalized amplitudes of the
+original reference, reports, and residual factory registers.
+The fifth-block selection is still performed inside the circuit.
+
+\section{Obstruction for a simpler dit-half verifier}
+
+Consider verifying \(\lvert S_0^{2d}\rangle\) by comparing it with an
+independent uniform auxiliary in the source basis and, after weighted
+Fourier rotation, with another uniform auxiliary in the target basis.
+Each comparison uses a transversal candidate-to-auxiliary SUM and
+reads the auxiliary word. Its fixed-branch amplitude at candidate
+word \(x\) is multiplied by the auxiliary amplitude at \(b-x\),
+where \(b\) is the record. With both auxiliary states ideal, accepting
+both code-membership reports gives the intended uniform target even
+for an arbitrary incoming candidate entangled with a reference.
+
+A single phase replacement at a penultimate native fill SUM of the
+second auxiliary produces a phase on two coordinates of that auxiliary.
+For an ideal candidate and first auxiliary, the phase leaves both
+membership reports admissible. Every accepting pair of reports
+gives a nonzero branch on each nonzero reference amplitude. The physical pullback \(b-x\) applies the
+opposite phase to the rotated candidate, with the record phase retained.
+Transport to the source basis turns it into a two-coordinate shift.
+For \(d\geq2\), the source code has nonzero word weight at least
+\(d+2\), so the amplitude at the shifted zero word cannot arise from
+the linear one-site error space. Product Fourier preserves that
+space, so the dit-half target fails the same bound in its output
+basis. The Lean statement is
+\path{RecoveryTargetVerification.dit_target_verifier_counterexample}.
+
+\section{Remaining scope}
+
+This counterexample concerns two raw comparisons with unprotected
+auxiliary preparation. The degree-\(2d\) case of the published
+five-block verifier at this same length remains a separate
+implementation obligation. The current physical factory theorem
+ties the block length to three times its source degree plus one,
+so the degree-\(d\) instance above does not give the needed
+degree-\(2d\) source at length \(3d+1\). A construction must control
+verifier back-action as well as detect errors of the incoming
+candidate. The statements here use fixed unnormalized branches.
+They do not model adaptive reattempts, probability of acceptance,
+extra timing slots in the appended transversal layer, or the
+joint budget when both a preparation and a verifier location fail.
+
+\begin{thebibliography}{1}
+\bibitem{abo}
+D.~Aharonov and M.~Ben-Or.
+Fault-Tolerant Quantum Computation with Constant Error Rate.
+\emph{SIAM Journal on Computing}, 38(4):1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{DOI link}.
+\end{thebibliography}
+\end{document}
