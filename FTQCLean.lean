@@ -1200,11 +1200,13 @@ import FTQCLean.ForMathlib.Coding.RankCertificate
 import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
 import FTQCLean.ForMathlib.Combinatorics.BinomialTail
 import FTQCLean.ForMathlib.Combinatorics.ConnectedSetCount
+import FTQCLean.ForMathlib.Combinatorics.ExpanderFirstMoment
 import FTQCLean.ForMathlib.Combinatorics.ExpanderMixing
 import FTQCLean.ForMathlib.Combinatorics.ExpanderMixingMatrix
 import FTQCLean.ForMathlib.Combinatorics.GreedyColoring
 import FTQCLean.ForMathlib.Combinatorics.Krawtchouk
 import FTQCLean.ForMathlib.Combinatorics.LeftRightCayley
+import FTQCLean.ForMathlib.Combinatorics.PermCount
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
@@ -1246,6 +1248,7 @@ import FTQCLean.Quantum.Channel.DiamondBounds
 import FTQCLean.Quantum.Channel.DiamondNorm
 import FTQCLean.Quantum.Channel.ErrorModels
 import FTQCLean.Quantum.Channel.IndependentNoise
+import FTQCLean.Quantum.Channel.IndependentNoiseBook
 import FTQCLean.Quantum.Channel.KrausFamily
 import FTQCLean.Quantum.Channel.NoCloning
 import FTQCLean.Quantum.Channel.NoCloningCapacity
@@ -1421,6 +1424,7 @@ import FTQCLean.Stabilizer.Qudit
 import FTQCLean.Stabilizer.QuditCodeFamilies
 import FTQCLean.Stabilizer.QuditFull
 import FTQCLean.Stabilizer.RandomCodes
+import FTQCLean.Stabilizer.RandomLiftExpander
 import FTQCLean.Stabilizer.ShadowEnumerator
 import FTQCLean.Stabilizer.SmallExamples
 import FTQCLean.Stabilizer.SmallSetFlip

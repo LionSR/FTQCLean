@@ -14,21 +14,22 @@ import FTQCLean.FT.Tower.Post.SelLevelSite
 Gottesman's Main Theorem (`arXiv:1310.2984v3`, Theorem `thm:main`, lines 139–154) assumes one
 adversarial local stochastic noise model of rate `p` on the whole simulating circuit. The chain
 of memory and teleported-gate stages with ancillas from the Steane unencoding tower
-(`cssGateChain`, `FT/Tower/CSSGateTower.lean`) takes the faults of the towers as separate random
-variables: for each gate stage `k`, a fault path `Φ k`, faults `F k` and records `s k` on a
-probability space, with three hypotheses on them (`hadm`: the faults are admissible on the fault
-path; `hs0`: records of zero ideal probability have probability zero; `hΦ`: the fault path is
-local stochastic of rate `p`). This file builds that probability space from one noise law.
+(`IsSSFSector.gateChain_fails_le_of_steaneTower`, `FT/ConstantOverheadAncillaTower.lean`) takes
+the faults of the towers as separate random variables: for each gate stage `k`, a fault path
+`Φ k`, faults `F k` and records `s k` on a probability space, with three hypotheses on them
+(`hadm`: the faults are admissible on the fault path; `hs0`: records of zero ideal probability
+have probability zero; `hΦ`: the fault path is local stochastic of rate `p`). This file builds
+that probability space from one noise law, for both sectors of a quantum expander code.
 
-The locations of the protocol are the extraction locations of the `N` memory stages together
+The locations of the protocol are the locations of the `N` memory stages of the interleaved
+extraction circuit of the `X`- and `Z`-checks (`ConstantOverheadCircuitBoth.BothLoc`) together
 with the locations of the `N` Steane unencoding towers (`JointLoc`). A sample is
 
 * a fault path `Ψ`, a set of locations, of law `w`, local stochastic of rate `p` on all
   locations;
-* the adversary's choice, of conditional law `κ Ψ` given the fault path: what every extraction
-  location does when it is faulty (a bit), and a Pauli operator on the qubits of every tower
-  location (`TowerChoice`); only the choices at faulty locations act (`stageConfig`,
-  `towerFault`);
+* the adversary's choice, of conditional law `κ Ψ` given the fault path: the Pauli fault
+  `(x, z) ∈ F2 × F2` of every extraction location, and a Pauli operator on the qubits of every
+  tower location (`TowerChoice`); only the choices at faulty locations act;
 * the ideal record of every tower, independent of the rest, of law the product of the ideal
   record laws (`recWeight`). The noisy record of a tower with faults `F` is the ideal record
   plus the flip of `F` (`FTQCLean.Tower.Circ.out_eq`), so sampling the ideal record
@@ -36,12 +37,14 @@ with the locations of the `N` Steane unencoding towers (`JointLoc`). A sample is
 
 The weight of a sample is `jointWeight w κ`. The fault path of a tower is the restriction of the
 global fault path to its locations (`towerPath`), and its faults are the adversary's Pauli
-choices there, admissible by construction (`adm_towerFault`). The memory bits are local
-stochastic by bounded spreading (the tower locations spread onto no memory bit), the restriction
-of `Ψ` to a tower is local stochastic of rate `p`, and the record factor gives `hs0`. The final
-transversal readout has no separate locations: its flips are the readout bits of the last stage
-(`jointReadout`), as for the measurements of a teleported gate, so their law is derived from the
-same noise law.
+choices there, admissible by construction (`adm_towerFault`). The bits of each sector are local
+stochastic by bounded spreading (the tower locations spread onto no memory bit), and the bits of
+the direct sum of the two sectors (`jointBits`) are local stochastic of rate `√ρ + √ρ` when those
+of each sector are of rate `ρ`. The restriction of `Ψ` to a tower is local stochastic of rate
+`p`, so the ancilla pair of the tower, unencoded on both sectors, has residual of rate
+`√(40 p)` on the Pauli coordinates; the record factor gives `hs0`. The final transversal readout
+has no separate locations: its flips are the readout bits of the last stage (`jointReadout`), as
+for the measurements of a teleported gate, so their law is derived from the same noise law.
 
 ## Main statements
 
@@ -50,26 +53,34 @@ same noise law.
 * `ConstantOverheadJointNoise.isLocalStochasticSet_pathAt`,
   `ConstantOverheadJointNoise.adm_faultAt`,
   `ConstantOverheadJointNoise.jointWeight_eq_zero_of_recAt`: the three tower hypotheses.
-* `CSSCode.hgp_cssGateChain_outcome_tv_le_of_jointNoise`: the law of the logical outcome of the
-  chain on `hgp H₁ H₂` whose gate of stage `k` uses the ancilla `cssGate (hgpHX H₁ H₂) C_Z (Lc k)`
-  for any linear corrections `Lc k` preserving `C_Z`, under one local stochastic noise law on all
-  locations of the protocol, in total variation from the law of the ideal logical outcome.
+* `ConstantOverheadJointNoise.isLocalStochasticSet_jointBits`: the bits of both sectors.
+* `CSSCode.hgp_sympGateChain_outcome_tv_le_of_jointNoise`: the law of the logical outcome of the
+  chain on both sectors of `hgp H₁ H₂` whose gate of stage `k` has any Pauli-frame correction
+  `Λ k` preserving the stabilizers and an ancilla pair prepared by `X k` and unencoded by the
+  Steane tower, under one local stochastic noise law on all locations of the protocol, in total
+  variation from the law of the ideal logical outcome, below the threshold `hgpSympThreshold`.
+* `CSSCode.hgp_cssGateChain_outcome_tv_le_of_jointNoise`: the instance with the logical CSS
+  gates `cssFrame (Lx k) (Lz k)` and the ancillas `hgpCSSPrep`.
 * `CSSCode.hgp_logicalCnotChain_outcome_tv_le_of_jointNoise`: the instance with the logical
   controlled-NOT within one block at every gate stage, not the identity gate
   (`FTQCLean.Tower.logicalCnotZ_ne_id`).
 
-**Scope restriction (one sector; frame level; fresh block; Pauli tower faults; radius-dependent
-threshold):** the statement concerns the `Z`-error sector only (the one-sector restriction of
-`FT/ConstantOverheadGate.lean`) and the propagation of Pauli frames: the ideal run is
-represented by its ideal outcome strings as data of zero syndrome, and that
-`cssGate H C_Z (Lc k)` prepares the state `(I ⊗ Ū)|Φ̄⟩` is not proved
+**Scope restriction (two sectors by a joint decoder; frame level; fresh block; Pauli tower
+faults; radius-dependent threshold):** both sectors are decoded by one small-set-flip decoder
+on the direct sum of the two sectors (`CircuitMemory.IsSSFSector.sum`), a joint greedy decoder
+whose flips are the union of the flips of the two sectors, not by two independent decoders; its
+parameters are the larger of those of the two sectors (`hgpSympDeg`, `hgpSympDensity`,
+`hgpSympWidth`), and the bits of the direct sum have rate `√ρ + √ρ`, so each sector is run at
+`ρ = (r / 2)²`. The statement concerns the propagation of Pauli frames: the ideal run is
+represented by its ideal outcome strings as data of zero syndrome, and that the preparations
+`X k` prepare the intended encoded states is not proved
 (`docs/paper-gaps/gottesman_unencoding.tex`). The memory block starts perfect (no initial error
 and an empty initial region): the initial preparation of the encoded data is not part of the
 noisy circuit. As in the tower (`FTQCLean.Tower.pauliModel`), the faults of the tower locations
-are Pauli operators on the qubits of their locations; the adversary chooses them, as the bits of
-the extraction locations, as a function of the fault path only, not of the records. The
+are Pauli operators on the qubits of their locations; the adversary chooses them, as the faults
+of the extraction locations, as a function of the fault path only, not of the records. The
 teleportation circuit and the final readout have no separate locations: their readout flips are
-the readout bits of a stage. The threshold `hgpMemoryThreshold` depends on the decoding radius
+the readout bits of a stage. The threshold `hgpSympThreshold` depends on the decoding radius
 `d`, so the statement is not of the form of the Main Theorem with `ε` and `k₀`.
 -/
 
@@ -331,7 +342,7 @@ theorem isLocalStochasticSet_pathAt [Fintype α] [DecidableEq α] [Fintype V] {p
     IsLocalStochasticSet (jointWeight w κ) (pathAt Z k) p := by
   by_cases hk : k < N
   · have h : (pathAt Z k : JointSample (towersUpTo Z N) α V → Finset (Z k).Loc) =
-        fun ω : JointSample (towersUpTo Z N) α =>
+        fun ω : JointSample (towersUpTo Z N) α V =>
           towerPath (Y := towersUpTo Z N) ω.1.1 (⟨k, hk⟩ : Fin N) :=
       funext fun (ω : JointSample (towersUpTo Z N) α V) => by simp [pathAt, hk]
     rw [h]
@@ -351,6 +362,23 @@ section Memory
 
 variable {Q CX CZ : Type*} [Fintype Q] [Fintype CX] [Fintype CZ] [DecidableEq Q]
   [DecidableEq CX] [DecidableEq CZ] {S T N : ℕ} {Out : Type} {Y : Fin N → Circ Out}
+
+/-- Decidable equality of the spacetime bits of both sectors, named so that instance search on
+the bits of a quantum expander code stays within its size limit. -/
+instance instDecidableEqBothBit : DecidableEq (Bit (Q ⊕ Q) (CZ ⊕ CX) T) :=
+  inferInstance
+
+/-- Decidable equality of the locations of `N` stages of both sectors, named so that instance
+search on the locations of a quantum expander code stays within its size limit. -/
+instance instDecidableEqBothStageLoc : DecidableEq (Σ _ : Fin N, BothLoc Q CX CZ S T) :=
+  inferInstance
+
+/-- The joint samples with Pauli faults at the locations of `N` stages of both sectors form a
+finite type; named so that instance search on the samples of a quantum expander code stays
+within its size limit. -/
+instance instFintypeJointSampleBoth :
+    Fintype (JointSample Y (Σ _ : Fin N, BothLoc Q CX CZ S T) (F2 × F2)) :=
+  inferInstance
 
 /-- The spacetime bits of stage `k` of the memory on both sectors: the bits of the `X`-error
 sector (checks `HZ`) and of the `Z`-error sector (checks `HX`) flipped by the faulty locations of
@@ -378,11 +406,12 @@ theorem isLocalStochasticSet_jointBits (HX : Matrix CX Q F2) (τX : CX → Q →
     (hZ : IsLocalStochastic (inducedWeight w κ fun Ψ x => zStageBits HX τX HZ τZ Ψ.toLeft x.1)
       fun _ => ρ) (hρ0 : 0 ≤ ρ) (k : ℕ) :
     IsLocalStochasticSet (jointWeight w κ) (jointBits HX τX HZ τZ k)
-      (Real.sqrt ρ + Real.sqrt ρ) :=
-  (IsLocalStochasticSet.jointWeight_of_pair
-    (isLocalStochasticSet_pair_stageBitsAt hX hρ0 k)).sumBits (jointWeight_nonneg hw hκ0)
-    hρ0 hρ0
-    (IsLocalStochasticSet.jointWeight_of_pair (isLocalStochasticSet_pair_stageBitsAt hZ hρ0 k))
+      (Real.sqrt ρ + Real.sqrt ρ) := by
+  have hX1 := isLocalStochasticSet_pair_stageBitsAt hX hρ0 k
+  have hZ1 := isLocalStochasticSet_pair_stageBitsAt hZ hρ0 k
+  have hX2 := IsLocalStochasticSet.jointWeight_of_pair hX1
+  have hZ2 := IsLocalStochasticSet.jointWeight_of_pair hZ1
+  exact IsLocalStochasticSet.sumBits (jointWeight_nonneg hw hκ0) hρ0 hρ0 hX2 hZ2
 
 /-- **The final readout on the joint sample** (Gottesman `1310.2984v3`, Section 6: the block is
 finally measured transversally and the outcomes are decoded classically): the ideal final string
@@ -412,7 +441,8 @@ open CircuitMemory ConstantOverheadCircuit ConstantOverheadCircuitBoth
 /-- The degree bound of the adjacency graph of both sectors of `hgp H₁ H₂`, for the expansion
 parameters `(Δ₁, Δ₂)` of `(H₁, H₂)` and `(Δ₂', Δ₁')` of `(H₂, H₁)`: the larger of the degree
 bounds of the two sectors (`CircuitMemory.IsSSFSector.sum`). -/
-abbrev hgpSympDeg (Δ₁ Δ₂ Δ₁' Δ₂' : ℕ) : ℕ := max (hgpDeg Δ₂' Δ₁' Δ₂ Δ₁) (hgpDeg Δ₁ Δ₂ Δ₁' Δ₂')
+abbrev hgpSympDeg (Δ₁ Δ₂ Δ₁' Δ₂' : ℕ) : ℕ :=
+  max (CSSCode.hgpDeg Δ₂' Δ₁' Δ₂ Δ₁) (CSSCode.hgpDeg Δ₁ Δ₂ Δ₁' Δ₂')
 
 /-- The density parameter `1 + M Δ` of both sectors of `hgp H₁ H₂`. -/
 abbrev hgpSympDensity (Δ₁ Δ₂ Δ₁' Δ₂' : ℕ) : ℕ :=
@@ -443,7 +473,7 @@ noncomputable def hgpSympThreshold (Δ₁ Δ₂ Δ₁' Δ₂' d L : ℕ) : ℝ :
 
 theorem one_le_hgpSympDeg {Δ₁ Δ₂ Δ₁' Δ₂' : ℕ} (hΔ : 1 ≤ Δ₁) (hΔ' : 1 ≤ Δ₁') :
     1 ≤ hgpSympDeg Δ₁ Δ₂ Δ₁' Δ₂' :=
-  le_max_of_le_right (one_le_hgpDeg hΔ hΔ')
+  le_max_of_le_right (CSSCode.one_le_hgpDeg hΔ hΔ')
 
 /-- The threshold of both sectors is positive. -/
 theorem hgpSympThreshold_pos {Δ₁ Δ₂ Δ₁' Δ₂' : ℕ} (hΔ : 1 ≤ Δ₁) (hΔ' : 1 ≤ Δ₁') (d L : ℕ) :
@@ -465,7 +495,8 @@ open CircuitMemory SmallSetFlip ConstantOverheadCircuit ConstantOverheadCircuitB
 
 /-- The Steane unencoding towers of the ancilla preparations `X k`, at the level `n k` at stage
 `k`. -/
-noncomputable abbrev steaneAncTower {Q : Type} (X : ℕ → OutCirc Unit (Q ⊕ Q)) (n : ℕ → ℕ) :
+noncomputable abbrev steaneAncTower {Q : Type} [Fintype Q] [DecidableEq Q]
+    (X : ℕ → OutCirc Unit (Q ⊕ Q)) (n : ℕ → ℕ) :
     ℕ → Circ Unit :=
   fun k => (steaneUnenc.lev (X k) (n k)).circ
 

@@ -22,7 +22,8 @@ norm `1`. When it is at most `1`, the inequality `(n / (t + 1))^(t+1) ≤ C(n, t
 `1 + (1 + 2ε)^n ≤ 1 + e^{(t+1)/6}` is absorbed by the gap between `3e` and `4e + 2`.
 
 The hypothesis `ε ≤ (t + 1)/(n - t - 1)` (read in `ℝ`) is used only to exclude `t ≥ n`, where the
-right side vanishes; `ε ≤ 1/3` is not used.
+right side vanishes; `ε ≤ 1/3` is not used. The statement with `t + 1 ≤ n` in place of both is
+`theorem_1_1_of_succ_le`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), §1.3.4, Theorem 1.1, Lemmas 1.2 and 1.3.
@@ -30,6 +31,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 ## Main statements
 
 * `IndependentNoise.pow_div_le_choose`: `(n / k)^k ≤ C(n, k)` for `k ≤ n`.
+* `IndependentNoise.theorem_1_1_of_succ_le`: **Theorem 1.1** for every `t < n`, any `ε`.
 * `IndependentNoise.theorem_1_1_book`: **Theorem 1.1** as printed.
 -/
 
@@ -102,18 +104,15 @@ private theorem exp_one_sixth_le : Real.exp (1 / 6) ≤ 4 / 3 := by
   norm_num at he ⊢
   linarith
 
-/-- **Gottesman, Theorem 1.1**, as printed (§1.3.4): let `ℰ = ⨂ᵢ ℰᵢ` be an independent channel of
-qubit channels with `‖ℰᵢ - ℐ‖_◇ < ε ≤ (t + 1)/(n - t - 1)` and `ε ≤ 1/3`. Then there is a
-`t`-qubit error map `ℰ̃` with `‖ℰ - ℰ̃‖_◇ < 5 C(n, t + 1) ((4e + 2) ε)^(t+1)`.
-
-The quotient `(t + 1)/(n - t - 1)` is read in `ℝ`. The set of qubits is nonempty (`n ≥ 1`):
-with no qubit the hypothesis `‖ℰᵢ - ℐ‖_◇ < ε` is empty, `ε` may be negative, and the conclusion
-`‖ℰ - ℰ̃‖_◇ < 0` fails; the book's `ε` is positive, as it bounds a norm. The hypothesis
-`ε ≤ 1/3` is not needed. -/
-theorem theorem_1_1_book {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
-    {K : ι → KrausFamily (ZMod 2) (ZMod 2)} (hK : ∀ i, (K i).IsTP) {ε : ℝ} (t : ℕ)
+/-- **Gottesman, Theorem 1.1** (§1.3.4), with the hypothesis on `ε` replaced by `t + 1 ≤ n`:
+let `ℰ = ⨂ᵢ ℰᵢ` be an independent channel of `n ≥ 1` qubit channels with `‖ℰᵢ - ℐ‖_◇ < ε`.
+Then there is a `t`-qubit error map `ℰ̃` with `‖ℰ - ℰ̃‖_◇ < 5 C(n, t + 1) ((4e + 2) ε)^(t+1)`.
+No smallness of `ε` is needed. For `t ≥ n` the right side is `0` and the claim fails; the printed
+hypothesis `ε ≤ (t + 1)/(n - t - 1)` excludes these `t` (`theorem_1_1_book`). -/
+theorem theorem_1_1_of_succ_le {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    {K : ι → KrausFamily (ZMod 2) (ZMod 2)} (hK : ∀ i, (K i).IsTP) {ε : ℝ} {t : ℕ}
     (hε : ∀ i, diamondNorm ((K i).map - LinearMap.id) < ε)
-    (hεt : ε ≤ (t + 1) / ((Fintype.card ι : ℝ) - t - 1)) (_hε13 : ε ≤ 1 / 3) :
+    (hkn : t + 1 ≤ Fintype.card ι) :
     ∃ F : KrausFamily (ι → ZMod 2) (ι → ZMod 2), F.IsSiteErrors t ∧
       diamondNorm ((ManyBody.prodFamily K).map - F.map) <
         5 * (Fintype.card ι).choose (t + 1) * ((4 * Real.exp 1 + 2) * ε) ^ (t + 1) := by
@@ -124,14 +123,6 @@ theorem theorem_1_1_book {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
   have hc12 : 12 ≤ c := by rw [hc]; norm_num at he1; linarith
   obtain ⟨i₀⟩ := (inferInstance : Nonempty ι)
   have hε0 : 0 < ε := (diamondNorm_nonneg _).trans_lt (hε i₀)
-  -- `t + 1 ≤ n`, otherwise the hypothesis forces `ε < 0`.
-  have hkn : t + 1 ≤ n := by
-    by_contra h
-    have hlt : (n : ℝ) - t - 1 < 0 := by
-      have : (n : ℝ) ≤ t := by exact_mod_cast (show n ≤ t by omega)
-      linarith
-    have : (t + 1 : ℝ) / ((n : ℝ) - t - 1) < 0 := div_neg_of_pos_of_neg (by positivity) hlt
-    linarith
   have hC1 : (1 : ℝ) ≤ n.choose (t + 1) := by exact_mod_cast Nat.choose_pos hkn
   set R : ℝ := 5 * n.choose (t + 1) * (c * ε) ^ (t + 1) with hR
   by_cases hbig : 1 < R
@@ -228,5 +219,32 @@ theorem theorem_1_1_book {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
           rw [hR]
           have : 0 < (n.choose (t + 1) : ℝ) * (c * ε) ^ (t + 1) := by positivity
           nlinarith
+
+/-- **Gottesman, Theorem 1.1**, as printed (§1.3.4): let `ℰ = ⨂ᵢ ℰᵢ` be an independent channel of
+qubit channels with `‖ℰᵢ - ℐ‖_◇ < ε ≤ (t + 1)/(n - t - 1)` and `ε ≤ 1/3`. Then there is a
+`t`-qubit error map `ℰ̃` with `‖ℰ - ℰ̃‖_◇ < 5 C(n, t + 1) ((4e + 2) ε)^(t+1)`.
+
+The quotient `(t + 1)/(n - t - 1)` is read in `ℝ`. The set of qubits is nonempty (`n ≥ 1`):
+with no qubit the hypothesis `‖ℰᵢ - ℐ‖_◇ < ε` is empty, `ε` may be negative, and the conclusion
+`‖ℰ - ℰ̃‖_◇ < 0` fails; the book's `ε` is positive, as it bounds a norm. The hypothesis
+`ε ≤ 1/3` is not needed. -/
+theorem theorem_1_1_book {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    {K : ι → KrausFamily (ZMod 2) (ZMod 2)} (hK : ∀ i, (K i).IsTP) {ε : ℝ} (t : ℕ)
+    (hε : ∀ i, diamondNorm ((K i).map - LinearMap.id) < ε)
+    (hεt : ε ≤ (t + 1) / ((Fintype.card ι : ℝ) - t - 1)) (_hε13 : ε ≤ 1 / 3) :
+    ∃ F : KrausFamily (ι → ZMod 2) (ι → ZMod 2), F.IsSiteErrors t ∧
+      diamondNorm ((ManyBody.prodFamily K).map - F.map) <
+        5 * (Fintype.card ι).choose (t + 1) * ((4 * Real.exp 1 + 2) * ε) ^ (t + 1) := by
+  refine theorem_1_1_of_succ_le hK hε ?_
+  obtain ⟨i₀⟩ := (inferInstance : Nonempty ι)
+  have hε0 : 0 < ε := (diamondNorm_nonneg _).trans_lt (hε i₀)
+  -- `t + 1 ≤ n`, otherwise the hypothesis forces `ε < 0`.
+  by_contra h
+  have hlt : (Fintype.card ι : ℝ) - t - 1 < 0 := by
+    have : (Fintype.card ι : ℝ) ≤ t := by exact_mod_cast (show Fintype.card ι ≤ t by omega)
+    linarith
+  have : (t + 1 : ℝ) / ((Fintype.card ι : ℝ) - t - 1) < 0 :=
+    div_neg_of_pos_of_neg (by positivity) hlt
+  linarith
 
 end IndependentNoise
