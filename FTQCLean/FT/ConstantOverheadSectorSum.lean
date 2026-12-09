@@ -311,18 +311,22 @@ def bitSum : Bit Q₁ C₁ T ⊕ Bit Q₂ C₂ T ≃ Bit (Q₁ ⊕ Q₂) (C₁ �
   (Equiv.sumSumSumComm _ _ _ _).trans
     (Equiv.sumCongr (Equiv.sumProdDistrib _ _ _).symm (Equiv.sumProdDistrib _ _ _).symm)
 
+/-- A data bit of the first sector. -/
 @[simp]
 theorem bitSum_inl_inl (q : Q₁) (t : Fin (T + 1)) :
     bitSum (C₁ := C₁) (Q₂ := Q₂) (C₂ := C₂) (.inl (.inl (q, t))) = .inl (.inl q, t) := rfl
 
+/-- A check bit of the first sector. -/
 @[simp]
 theorem bitSum_inl_inr (j : C₁) (t : Fin T) :
     bitSum (Q₁ := Q₁) (Q₂ := Q₂) (C₂ := C₂) (.inl (.inr (j, t))) = .inr (.inl j, t) := rfl
 
+/-- A data bit of the second sector. -/
 @[simp]
 theorem bitSum_inr_inl (q : Q₂) (t : Fin (T + 1)) :
     bitSum (Q₁ := Q₁) (C₁ := C₁) (C₂ := C₂) (.inr (.inl (q, t))) = .inl (.inr q, t) := rfl
 
+/-- A check bit of the second sector. -/
 @[simp]
 theorem bitSum_inr_inr (j : C₂) (t : Fin T) :
     bitSum (Q₁ := Q₁) (C₁ := C₁) (Q₂ := Q₂) (.inr (.inr (j, t))) = .inr (.inr j, t) := rfl
@@ -345,6 +349,7 @@ theorem sumBits_eq_union (Φ₁ : Finset (Bit Q₁ C₁ T)) (Φ₂ : Finset (Bit
 the `Z` sector. -/
 def sympRegion {O : Type*} (J : Finset O) : Finset (O ⊕ O) := J.disjSum J
 
+/-- A point of the doubled region is a point of `J` in either sector. -/
 @[simp]
 theorem mem_sympRegion {O : Type*} {J : Finset O} {x : O ⊕ O} :
     x ∈ sympRegion J ↔ Sum.elim (· ∈ J) (· ∈ J) x := by

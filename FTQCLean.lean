@@ -507,8 +507,11 @@ import FTQCLean.FT.ConstantOverheadGateChain
 import FTQCLean.FT.ConstantOverheadGateHGP
 import FTQCLean.FT.ConstantOverheadJointNoise
 import FTQCLean.FT.ConstantOverheadMemory
+import FTQCLean.FT.ConstantOverheadMemoryFamily
 import FTQCLean.FT.ConstantOverheadMemoryHandoff
 import FTQCLean.FT.ConstantOverheadMemoryStages
+import FTQCLean.FT.ConstantOverheadMemoryWitness
+import FTQCLean.FT.ConstantOverheadSectorSum
 import FTQCLean.FT.Counting.AlphaPercolation
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.CyclePeierls
@@ -590,6 +593,7 @@ import FTQCLean.FT.Decoding.MergedChecks
 import FTQCLean.FT.Decoding.MultiRound
 import FTQCLean.FT.Decoding.SSFWitness
 import FTQCLean.FT.Decoding.SSFWitnessComponents
+import FTQCLean.FT.Decoding.SSFWitnessDeterministic
 import FTQCLean.FT.Decoding.SSFWitnessRounds
 import FTQCLean.FT.Decoding.SmallSetFlipRounds
 import FTQCLean.FT.Decoding.ToricDecodingDegree
@@ -613,6 +617,7 @@ import FTQCLean.FT.ExRec.MultiBlock
 import FTQCLean.FT.ExRec.MultiBlockSimulation
 import FTQCLean.FT.ExRec.OutcomeDistribution
 import FTQCLean.FT.ExRec.Simulation
+import FTQCLean.FT.ExRec.StarCorrectOfCorrect
 import FTQCLean.FT.ExRec.StarPurification
 import FTQCLean.FT.FTErrorCorrection
 import FTQCLean.FT.FTMeasurement
@@ -1129,6 +1134,7 @@ import FTQCLean.FT.Tower.Steane.UnencodeDecoding
 import FTQCLean.FT.Tower.Steane.UnencodeTower
 import FTQCLean.FT.Tower.Steane.WellFormed
 import FTQCLean.FT.Tower.SteaneGadgets
+import FTQCLean.FT.Tower.SympGateState
 import FTQCLean.FT.Tower.SynLinear
 import FTQCLean.FT.Tower.Tableau.Cov
 import FTQCLean.FT.Tower.Tableau.Frame
@@ -1324,6 +1330,7 @@ import FTQCLean.Stabilizer.Convolutional
 import FTQCLean.Stabilizer.ConvolutionalDecoding
 import FTQCLean.Stabilizer.ConvolutionalEncoding
 import FTQCLean.Stabilizer.ConvolutionalGeneral
+import FTQCLean.Stabilizer.ConvolutionalMostLikely
 import FTQCLean.Stabilizer.ConvolutionalTermination
 import FTQCLean.Stabilizer.DegenerateHashing
 import FTQCLean.Stabilizer.Distance
