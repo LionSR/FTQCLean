@@ -365,8 +365,8 @@ theorem vsynAt_rho_physFlip_mask (f : C.Mech → F2) {u : ℕ} {c : Fin B × Boo
     have hro := MidSchedule.roErr_mask lt.schedule C.lay f u c j
     rw [ite_eq_right (by omega)] at hro
     rw [Matrix.add_apply, hro, add_zero]
-    simp only [MidSchedule.vsynAt, ite_eq_left hd, MidSchedule.syn, SectorCircuit.syn,
-      Matrix.mul_apply, Matrix.of_apply, lt.rho_physFlip_mask_inr f (hm hd), hd, sector_xErr]
+    simp only [MidSchedule.vsynAt, MidSchedule.syn, SectorCircuit.syn, Matrix.mul_apply,
+      Matrix.of_apply, lt.rho_physFlip_mask_inr f (hm hd), hd, sector_xErr, ↓reduceIte]
   · rw [sector_faultFun, sector_vsyn]
     exact lt.vsynAt_rho_physFlip _ (by omega) j
 
@@ -404,7 +404,10 @@ theorem outLinAt_physFlip (τ : ℕ) (f : C.Mech → F2) :
     lt.schedule.outLinAt τ (C.rho (C.physFlip (lt.schedule.mask f))) =
       lt.schedule.outLinAt τ (lt.schedule.faultFunAt C.lay τ f) := by
   funext o
-  simp only [MidSchedule.outLinAt, LinearMap.coe_mk, AddHom.coe_mk]
+  show (if lt.schedule.measBlk o.1 = true ∧ lt.schedule.death o.1 ≤ τ then
+      ∑ q, lt.schedule.logical o.2 q * C.rho (C.physFlip (lt.schedule.mask f)) (.inr (o.1, q))
+      else 0) = (if lt.schedule.measBlk o.1 = true ∧ lt.schedule.death o.1 ≤ τ then
+      ∑ q, lt.schedule.logical o.2 q * lt.schedule.faultFunAt C.lay τ f (.inr (o.1, q)) else 0)
   split_ifs with h
   · refine Finset.sum_congr rfl fun q _ => ?_
     rw [lt.rho_physFlip_mask_inr f h.1 q]

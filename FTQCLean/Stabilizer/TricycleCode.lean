@@ -109,4 +109,103 @@ theorem meta_mul_hZ {A B C : Matrix ι ι F2} (hAB : A * B = B * A)
     simp only [Matrix.mul_apply] at h
     rw [← h, F2.add_self]
 
+/-- The tricycle CSS code of pairwise commuting binary matrices (arXiv:2508.10714,
+Def. *Tricycle codes*), on `3 n_G` qubits. -/
+def code (A B C : Matrix ι ι F2) (hAB : A * B = B * A) (hAC : A * C = C * A)
+    (hBC : B * C = C * B) : CSSCode (Fin 3 × ι) :=
+  CSSCode.ofCheck (hX A B C) (hZ A B C) (hX_mul_hZ_transpose hAB hAC hBC)
+
+/-- The tricycle code of `a, b, c ∈ 𝔽₂[G]` for a finite abelian group `G`
+(arXiv:2508.10714, Def. *Tricycle codes*): the matrices are the regular representations
+`𝔹(a)_{α,β} = a(α - β)`. -/
+def groupCode {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G] (a b c : G → F2) :
+    CSSCode (Fin 3 × G) :=
+  code (circMatrix a) (circMatrix b) (circMatrix c) (circMatrix_mul_comm a b)
+    (circMatrix_mul_comm a c) (circMatrix_mul_comm b c)
+
+/-- A tricycle code over `G` has `N = 3 |G|` physical qubits. -/
+theorem card_qubits (G : Type*) [Fintype G] : Fintype.card (Fin 3 × G) = 3 * Fintype.card G := by
+  simp
+
+/-! ### The distributivity lemma in the proof of Thm. `thm::dzdx` -/
+
+/-- An abstract form of the Lemma in the proof of Thm. `thm::dzdx` (arXiv:2508.10714): if a
+linear map `π` maps everything into `K_A`, fixes `K_A`, and preserves `K_B` and `K_C`, then
+`K_A ∩ (K_B + K_C) = (K_A ∩ K_B) + (K_A ∩ K_C)`. -/
+theorem inf_sup_eq_of_proj {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (KA KB KC : Submodule R M) (π : M →ₗ[R] M) (hmem : ∀ v, π v ∈ KA)
+    (hfix : ∀ v ∈ KA, π v = v) (hB : ∀ v ∈ KB, π v ∈ KB) (hC : ∀ v ∈ KC, π v ∈ KC) :
+    KA ⊓ (KB ⊔ KC) = KA ⊓ KB ⊔ KA ⊓ KC := by
+  refine le_antisymm ?_ (sup_le (inf_le_inf_left _ le_sup_left) (inf_le_inf_left _ le_sup_right))
+  rintro v ⟨hA, hBC⟩
+  obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.1 hBC
+  rw [← hfix _ hA, map_add]
+  exact Submodule.add_mem_sup ⟨hmem y, hB y hy⟩ ⟨hmem z, hC z hz⟩
+
+/-- Every matrix over a field has a generalized inverse: `A Q A = A`. -/
+theorem exists_mul_mul_eq_self {K m n : Type*} [Field K] [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] (A : Matrix m n K) : ∃ Q : Matrix n m K, A * Q * A = A := by
+  set f := Matrix.toLin' A
+  obtain ⟨s, hs⟩ := LinearMap.exists_rightInverse_of_surjective f.rangeRestrict
+    (LinearMap.range_rangeRestrict f)
+  obtain ⟨q, hq⟩ := Submodule.exists_isCompl (LinearMap.range f)
+  let g := s ∘ₗ Submodule.linearProjOfIsCompl _ q hq
+  refine ⟨LinearMap.toMatrix' g, ?_⟩
+  apply Matrix.toLin'.injective
+  rw [Matrix.toLin'_mul, Matrix.toLin'_mul, Matrix.toLin'_toMatrix']
+  ext1 v
+  simp only [LinearMap.comp_apply, g]
+  have hp : Submodule.linearProjOfIsCompl _ q hq (f v) = ⟨f v, LinearMap.mem_range_self f v⟩ :=
+    Submodule.linearProjOfIsCompl_apply_left hq ⟨f v, _⟩
+  rw [hp]
+  have := congrArg Subtype.val (LinearMap.congr_fun hs ⟨f v, LinearMap.mem_range_self f v⟩)
+  simpa using this
+
+/-- **The distributivity lemma in the proof of Thm. `thm::dzdx`** (arXiv:2508.10714), over a
+field `K`: for `T_A = A₁ ⊗ 1 ⊗ 1`, `T_B = 1 ⊗ B₁ ⊗ 1`, `T_C = 1 ⊗ 1 ⊗ C₁`,
+`ker T_A ∩ (ker T_B + ker T_C) = (ker T_A ∩ ker T_B) + (ker T_A ∩ ker T_C)`. The proof is the
+source's: `π = P ⊗ 1 ⊗ 1` with `P` a projection onto `ker A₁` commutes with `T_B` and `T_C`.
+
+**Scope restriction (coefficient ring):** the source's ring is `𝔽₂[N]`; see the module
+docstring. -/
+theorem ker_inf_sup_eq {K α β γ : Type*} [Field K] [Fintype α] [Fintype β] [Fintype γ]
+    [DecidableEq α] [DecidableEq β] [DecidableEq γ]
+    (A₁ : Matrix α α K) (B₁ : Matrix β β K) (C₁ : Matrix γ γ K) :
+    let TA : Matrix ((α × β) × γ) ((α × β) × γ) K := (A₁ ⊗ₖ (1 : Matrix β β K)) ⊗ₖ 1
+    let TB : Matrix ((α × β) × γ) ((α × β) × γ) K := ((1 : Matrix α α K) ⊗ₖ B₁) ⊗ₖ 1
+    let TC : Matrix ((α × β) × γ) ((α × β) × γ) K := ((1 : Matrix α α K) ⊗ₖ 1) ⊗ₖ C₁
+    LinearMap.ker TA.mulVecLin ⊓ (LinearMap.ker TB.mulVecLin ⊔ LinearMap.ker TC.mulVecLin) =
+      LinearMap.ker TA.mulVecLin ⊓ LinearMap.ker TB.mulVecLin ⊔
+        LinearMap.ker TA.mulVecLin ⊓ LinearMap.ker TC.mulVecLin := by
+  intro TA TB TC
+  obtain ⟨Q, hQ⟩ := exists_mul_mul_eq_self A₁
+  set P : Matrix α α K := 1 - Q * A₁ with hP
+  have hAP : A₁ * P = 0 := by rw [hP, Matrix.mul_sub, mul_one, ← Matrix.mul_assoc, hQ, sub_self]
+  set Π' : Matrix ((α × β) × γ) ((α × β) × γ) K := (P ⊗ₖ (1 : Matrix β β K)) ⊗ₖ 1 with hΠ
+  have hTAΠ : TA * Π' = 0 := by
+    simp only [TA, hΠ, ← Matrix.mul_kronecker_mul, hAP, mul_one, Matrix.zero_kronecker]
+  have hΠfix : Π' = 1 - ((Q ⊗ₖ (1 : Matrix β β K)) ⊗ₖ (1 : Matrix γ γ K)) * TA := by
+    simp only [TA, hΠ, hP, ← Matrix.mul_kronecker_mul, mul_one, Matrix.sub_kronecker,
+      Matrix.one_kronecker_one]
+  have hTB : TB * Π' = Π' * TB := by
+    simp only [TB, hΠ, ← Matrix.mul_kronecker_mul, mul_one, one_mul]
+  have hTC : TC * Π' = Π' * TC := by
+    simp only [TC, hΠ, ← Matrix.mul_kronecker_mul, mul_one, one_mul]
+  refine inf_sup_eq_of_proj _ _ _ Π'.mulVecLin ?_ ?_ ?_ ?_
+  · intro v
+    simp only [LinearMap.mem_ker, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, hTAΠ,
+      Matrix.zero_mulVec]
+  · intro v hv
+    rw [LinearMap.mem_ker, Matrix.mulVecLin_apply] at hv
+    rw [Matrix.mulVecLin_apply, hΠfix, Matrix.sub_mulVec, Matrix.one_mulVec,
+      ← Matrix.mulVec_mulVec, hv, Matrix.mulVec_zero, sub_zero]
+  · intro v hv
+    rw [LinearMap.mem_ker, Matrix.mulVecLin_apply] at hv ⊢
+    rw [Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, hTB, ← Matrix.mulVec_mulVec, hv,
+      Matrix.mulVec_zero]
+  · intro v hv
+    rw [LinearMap.mem_ker, Matrix.mulVecLin_apply] at hv ⊢
+    rw [Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, hTC, ← Matrix.mulVec_mulVec, hv,
+      Matrix.mulVec_zero]
+
 end Tricycle
