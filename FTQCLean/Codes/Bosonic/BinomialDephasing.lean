@@ -32,6 +32,7 @@ on the parity `i` by `Fock.sum_even_choose_eval_eq_sum_odd`.
   for `L ≤ S`.
 * `Fock.Binomial.corrects_loss_or_dephasing`: the code corrects `{a^ℓ : ℓ ≤ L} ∪ {n̂^d : d ≤ D}`
   for `L ≤ S`, `L ≤ N` and `2D ≤ N`.
+* `Fock.Binomial.mean_photon`: both codewords have mean photon number `(N+1)(S+1)/2`.
 -/
 
 open Finset Matrix
@@ -124,6 +125,41 @@ theorem paritySum_zero_eq_one (g : ℕ → ℝ) (P : Polynomial ℝ) (hdeg : P.n
   rw [paritySum, paritySum, ← Finset.sum_div, ← Finset.sum_div]
   simp only [hg]
   rw [sum_even_choose_eval_eq_sum_odd N P hdeg]
+
+/-- **Mean photon number.** For `N ≥ 1` both binomial codewords have mean photon number
+`⟨W_i| n̂ |W_i⟩ = (N+1)(S+1)/2` (arXiv:1602.00008v2, §II). -/
+theorem mean_photon (hN : 1 ≤ N) (i : Fin 2) :
+    ∑ n ∈ range (dim N S), (n : ℝ) * (amp N S i n * amp N S i n) = (N + 1) * (S + 1) / 2 := by
+  set g : ℕ → ℝ := fun n => (n : ℝ)
+  have hsum : ∀ k : Fin 2, ∑ n ∈ range (dim N S), (n : ℝ) * (amp N S k n * amp N S k n) =
+      paritySum N S g k := fun k => by
+    rw [show (fun n : ℕ => (n : ℝ) * (amp N S k n * amp N S k n)) =
+      fun n => g n * (amp N S k n * amp N S k n) from rfl, sum_mul_amp_mul_amp, ite_eq_left rfl]
+    rfl
+  have heq := paritySum_zero_eq_one N S g (Polynomial.C ((S : ℝ) + 1) * Polynomial.X)
+    ((Polynomial.natDegree_C_mul_le _ _).trans (Polynomial.natDegree_X_le.trans hN))
+    (fun p => by simp [g]; ring)
+  have htot : paritySum N S g 0 + paritySum N S g 1 = (N + 1) * (S + 1) := by
+    rw [paritySum, paritySum, ← Finset.sum_div, ← Finset.sum_div, ← add_div,
+      ← Finset.sum_add_distrib]
+    have hterm : ∀ p ∈ range (N + 2),
+        ((if p % 2 = 0 then ((N + 1).choose p : ℝ) * g (p * (S + 1)) else 0) +
+          (if p % 2 = 1 then ((N + 1).choose p : ℝ) * g (p * (S + 1)) else 0)) =
+        ((S : ℝ) + 1) * ((p * (N + 1).choose p : ℕ) : ℝ) := by
+      intro p _
+      rcases Nat.mod_two_eq_zero_or_one p with hp | hp <;> simp [hp, g] <;> ring
+    rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, ← Nat.cast_sum,
+      Nat.sum_range_mul_choose (N + 1), Nat.add_sub_cancel]
+    push_cast
+    field_simp
+  rw [hsum i]
+  rcases Fin.exists_fin_two.1 ⟨i, rfl⟩ with h0 | h1
+  · subst h0
+    change paritySum N S g 0 = _
+    linarith
+  · subst h1
+    change paritySum N S g 1 = _
+    linarith
 
 /-- The weight `(n - ℓ)^K desc(n, ℓ)` of the diagonal Knill–Laflamme sums. -/
 noncomputable def klWeight (ℓ K : ℕ) (n : ℕ) : ℝ :=
