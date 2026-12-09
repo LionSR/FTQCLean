@@ -181,6 +181,7 @@ theorem mem_blockPairs (k : Fin D) (u w : Fin D → F2) :
   · rintro ⟨hu, rfl⟩
     exact ⟨u, hu, rfl, rfl⟩
 
+/-- Two distinct bits differ by one. -/
 private theorem ne_add_one : ∀ x y : F2, x ≠ y → y = x + 1 := by decide
 
 /-- Two vertices of the hypercube are adjacent iff they differ by a unit vector. -/
@@ -204,6 +205,7 @@ theorem hammingDist_eq_one_iff (u w : Fin D → F2) :
     · subst hi; simp
     · simp [Pi.single_apply, hi]
 
+/-- Adding a unit vector twice is the identity. -/
 private theorem add_single_add_single (u : Fin D → F2) (k : Fin D) :
     u + Pi.single k 1 + Pi.single k 1 = u := by
   rw [add_assoc, F2.vec_add_self, add_zero]
@@ -315,7 +317,7 @@ theorem inCoset_iff (b : Fin 3 → F2) (h : (Fin 3 → ZMod 2) → F2) :
     constructor
     · rintro rfl; rw [add_assoc, F2.vec_add_self, add_zero]
     · rintro rfl; rw [add_assoc, F2.vec_add_self, add_zero]
-  show (h + linWord b = 0 ∨ h + linWord b = 1) ↔ _
+  change (h + linWord b = 0 ∨ h + linWord b = 1) ↔ _
   rw [hc, hc, zero_add]
 
 /-- **Additivity of the cosets**: if `g` is in the coset of `|a⟩`, then `h` is in the coset of
@@ -470,7 +472,7 @@ theorem physPattern_mul_enc (κ : (Fin D → F2) → (Fin 3 → ZMod 2) → ℤ)
     apply hne
     change encState a g = 0
     rw [encState_eq_ite]
-    exact ite_cond_eq_false _ _ (eq_false hc)
+    simp only [hc, ite_false]
   rw [csgn_sum]
   refine Finset.prod_congr rfl fun v _ => ?_
   rw [csgn_eq_neg_one_pow]
@@ -529,12 +531,14 @@ theorem circuitPhase_topBottomGates : circuitPhase topBottomGates = topBottomTPa
   simp [circuitPhase, topBottomGates, Gate.phase, Gate.bitMap, topBottomTParity]
   ring
 
+/-- The weights of uniform `T†` (as in `Cube832Gates`, checked by `decide`). -/
 private theorem uniformTdag_weights' : ∀ a : Fin 3 → F2,
     patternWeight uniformTdag (linWord a) ≡ 4 * (uniformTdagParity a).val [ZMOD 8] ∧
       patternWeight uniformTdag (1 + linWord a) ≡ 4 * (uniformTdagParity a).val [ZMOD 8] := by
   unfold Int.ModEq
   decide
 
+/-- The weights of `T` top / `T†` bottom (as in `Cube832Gates`, checked by `decide`). -/
 private theorem topBottomT_weights' : ∀ a : Fin 3 → F2,
     patternWeight topBottomT (linWord a) ≡ 4 * (topBottomTParity a).val [ZMOD 8] ∧
       patternWeight topBottomT (1 + linWord a) ≡ 4 * (topBottomTParity a).val [ZMOD 8] := by
@@ -547,7 +551,8 @@ def perBlock (gs : List (Gate (Fin 3))) :
   | [] => []
   | v :: L => gs.map (Gate.map (v, ·)) ++ perBlock gs L
 
-omit [DecidableEq ι] in
+omit [Fintype ι] [DecidableEq ι] in
+/-- The phase sum of relabelled gates. -/
 private theorem sum_map_phase_map {ι' : Type*} (gs : List (Gate ι)) (e : ι → ι')
     (s : ι' → F2) :
     ((gs.map (Gate.map e)).map Gate.phase).sum s = (gs.map Gate.phase).sum (s ∘ e) := by
@@ -674,17 +679,20 @@ theorem card_logical_four : Fintype.card ((Fin 4 → F2) × Fin 3) = 48 := by
   simp [Fintype.card_prod, ZMod.card]
 
 omit [DecidableEq Q] in
+/-- A transversal `CNOT` has one gate per position. -/
 private theorem length_blockCNOT (u w : Fin D → F2) :
     (blockCNOT Q u w).length = Fintype.card Q := by
   simp [blockCNOT]
 
 omit [DecidableEq Q] in
+/-- The number of gates of a layer of transversal `CNOT`s. -/
 private theorem length_transCNOT (E : List ((Fin D → F2) × (Fin D → F2))) :
     (transCNOT Q E).length = E.length * Fintype.card Q := by
   induction E with
   | nil => simp [transCNOT]
   | cons e E ih => rw [transCNOT, List.length_append, length_blockCNOT, ih, List.length_cons]; ring
 
+/-- Half of the 16 blocks are controls along each direction. -/
 private theorem card_filter_four : ∀ k : Fin 4,
     (univ.filter fun v : Fin 4 → F2 => v k = 0).card = 8 := by
   decide

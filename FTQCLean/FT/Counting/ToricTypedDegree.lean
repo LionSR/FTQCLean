@@ -99,71 +99,6 @@ theorem slotKind_sectorLocation (s : Sector) (i : ChargedLocation L T) :
 
 /-! ### The stencil count by kind -/
 
-/-- The two values of a bit. -/
-def bitList : List Bool := [false, true]
-
-/-- All local pulse types (DKLP §7: the faults of the four-step schedule). -/
-def shapeList : List Shape :=
-  ([Kind.star, .face, .horizontal, .vertical].flatMap fun k => bitList.map (.prep k)) ++
-  ([east, north, south, west].flatMap fun d => bitList.flatMap fun b =>
-    bitList.flatMap fun c => bitList.map (.cnot d b c)) ++
-  (bitList.flatMap fun b => bitList.map (.read b)) ++
-  (bitList.flatMap fun b => bitList.map (.idle b))
-
-/-- Every fault shape occurs in the shape list (DKLP §7, Fig. 15). -/
-theorem mem_shapeList (g : Shape) : g ∈ shapeList := by
-  cases g with
-  | prep k z => cases k <;> cases z <;> decide
-  | cnot d b c q => cases d <;> cases b <;> cases c <;> cases q <;> decide
-  | read b z | idle b z => cases b <;> cases z <;> decide
-
-/-- Whether a fault is at a final idle slot. -/
-def finalFlag : Fault L → Bool
-  | .finalIdle .. => true
-  | _ => false
-
-/-- The possible final flags of a pulse type. -/
-def clockList : Shape → List Bool
-  | .idle .. => bitList
-  | _ => [false]
-
-/-- The final-round flag of a fault lies in the clock list of its form (DKLP §7). -/
-theorem finalFlag_mem (f : Fault L) : finalFlag f ∈ clockList (form f).2 := by
-  cases f with
-  | prep w P => rcases w with (p | p) | (p | p) <;> simp [finalFlag, form, clockList]
-  | cnot d a P | read a P => cases a <;> simp [finalFlag, form, clockList]
-  | readIdle e P | finalIdle e P => cases e <;> simp [finalFlag, form, clockList, bitList]
-
-/-- The hardware slot of an anchored pulse type. -/
-def slotAt (o : Site L) (g : Shape) (final : Bool) : Slot L :=
-  match g with
-  | .prep k _ => .prep (wire o (k, 0))
-  | .cnot d b .. => .cnot d (anc b o)
-  | .read b _ => .read (anc b o)
-  | .idle b _ =>
-    let e : Edge L := if b then .inr o else .inl o
-    if final then .finalIdle e else .readIdle e
-
-/-- The anchor, pulse type and final flag of a fault determine its slot (DKLP §7). -/
-theorem slotAt_form (f : Fault L) : slotAt (form f).1 (form f).2 (finalFlag f) = f.slot := by
-  have h (o : Site L) : site o 0 = o := site_origin o
-  cases f with
-  | prep w P =>
-    rcases w with (p | p) | (p | p)
-    all_goals apply congrArg Slot.prep
-    all_goals first | apply congrArg Sum.inl | apply congrArg Sum.inr
-    all_goals first | apply congrArg Sum.inl | apply congrArg Sum.inr
-    all_goals exact h p
-  | cnot d a P | read a P => cases a <;> rfl
-  | readIdle e P | finalIdle e P => cases e <;> rfl
-
-/-- A mark: pulse type, final flag and stencil point. -/
-abbrev KindMark := Shape × Bool × (Bool × Point)
-
-/-- All marks (DKLP §7: every way a single fault can meet a detector). -/
-def markList : List KindMark := shapeList.flatMap fun g => (clockList g).flatMap fun z =>
-  (stencil g).map fun q => (g, z, q)
-
 /-- The number of marks of each kind. -/
 def kindCount : SlotKind → ℕ
   | .prep => 6
@@ -173,73 +108,19 @@ def kindCount : SlotKind → ℕ
 
 /-- Each kind occurs in the stencil marks exactly `kindCount` times (DKLP §7). -/
 theorem markList_filter_length (k : SlotKind) :
-    (markList.filter fun m => shapeKind m.1 = k).length = kindCount k := by
+    (marks.filter fun m => shapeKind m.1 = k).length = kindCount k := by
   cases k <;> decide
-
-/-- Every location incident to a detector carries a stencil mark of its kind (DKLP §7). -/
-theorem has_kindMark (hL : 2 ≤ L) (v : Detector L T) (e : Incident hL v) :
-    ∃ (f : LocationLabel e.val.1) (q : Bool × Point),
-      zSignature hL e.val.1.val.1 f.val = e.val.2.val ∧ q ∈ stencil (form f.val).2 ∧
-      (time e.val.1.val.1 q.1, site (form f.val).1 q.2) = v := by
-  obtain ⟨f, hf⟩ := e.val.2.property.2
-  have hv := e.property
-  rw [← hf, signature_eq_stencil] at hv
-  obtain ⟨q, hq, hv⟩ := nonzero_mem _ _ _ hv
-  exact ⟨f, q, hf, hq, hv⟩
-
-/-- The detector time stamp is injective in the round (DKLP §7). -/
-theorem time_inj (b : Bool) : Function.Injective (fun t : Fin T => time t b) := by
-  cases b <;> intro t u h <;> apply Fin.ext
-  all_goals have eq := congrArg Fin.val h; simp_all [time]
 
 /-- **Typed incidence counts of the circuit detector graph** (DKLP §7). At every detector there
 are at most `kindCount k` incident links (distinct hardware location and nonzero edge) whose
-location has kind `k`: `6` preparation, `44` CNOT, `2` measurement and `8` storage links. -/
+location has kind `k`: `6` preparation, `44` CNOT, `2` measurement and `8` storage links. The
+proof is the stencil marking `exists_injective_mark` of `degree_le`, filtered by kind. -/
 theorem typed_degree_le (hL : 2 ≤ L) (v : Detector L T) (k : SlotKind) :
     Nat.card {e : Incident hL v // slotKind e.val.1.val.2 = k} ≤ kindCount k := by
-  classical
-  choose f q sig mem pos using has_kindMark hL v
-  let tag (e : Incident hL v) : KindMark := ((form (f e).val).2, finalFlag (f e).val, q e)
-  have kind (e : Incident hL v) : shapeKind (tag e).1 = slotKind e.val.1.val.2 := by
-    change shapeKind (form (f e).val).2 = _
-    rw [← slotKind_slot, (f e).property]
-  have valid (e : Incident hL v) : tag e ∈ markList :=
-    List.mem_flatMap.mpr ⟨_, mem_shapeList _, List.mem_flatMap.mpr
-      ⟨_, finalFlag_mem _, List.mem_map.mpr ⟨_, mem e, rfl⟩⟩⟩
-  have inj : Function.Injective tag := by
-    intro e g same
-    have shape := congrArg Prod.fst same
-    have final := congrArg (fun a : KindMark => a.2.1) same
-    have offset := congrArg (fun a : KindMark => a.2.2) same
-    change q e = q g at offset
-    have place := (pos e).trans (pos g).symm
-    rw [offset] at place
-    have ht := time_inj _ (congrArg Prod.fst place)
-    have ho := site_injective _ (congrArg Prod.snd place)
-    change (form (f e).val).2 = (form (f g).val).2 at shape
-    change finalFlag (f e).val = finalFlag (f g).val at final
-    change (form (f e).val).1 = (form (f g).val).1 at ho
-    have slot : slotAt (form (f e).val).1 (form (f e).val).2 (finalFlag (f e).val) =
-        slotAt (form (f g).val).1 (form (f g).val).2 (finalFlag (f g).val) := by
-      rw [ho, shape, final]
-    rw [slotAt_form, slotAt_form, (f e).property, (f g).property] at slot
-    have hi : e.val.1 = g.val.1 := Subtype.ext (Prod.ext ht slot)
-    have hw : e.val.2.val = g.val.2.val := by
-      rw [← sig e, ← sig g, signature_eq_stencil, signature_eq_stencil]
-      rw [ht, ho, shape]
-    apply Subtype.ext
-    exact Sigma.ext hi (Subtype.heq_iff_coe_eq (fun x => by rw [hi]) |>.mpr hw)
-  let enc (e : {e : Incident hL v // slotKind e.val.1.val.2 = k}) :
-      {m // m ∈ (markList.filter fun m => shapeKind m.1 = k).toFinset} :=
-    ⟨tag e.1, List.mem_toFinset.mpr (List.mem_filter.mpr ⟨valid e.1, by
-      rw [kind, e.2]; simp⟩)⟩
-  calc Nat.card {e : Incident hL v // slotKind e.val.1.val.2 = k}
-      ≤ Nat.card {m // m ∈ (markList.filter fun m => shapeKind m.1 = k).toFinset} :=
-        Nat.card_le_card_of_injective enc fun a b eq =>
-          Subtype.ext (inj (congrArg Subtype.val eq))
-    _ = (markList.filter fun m => shapeKind m.1 = k).toFinset.card := Nat.card_eq_finsetCard _
-    _ ≤ (markList.filter fun m => shapeKind m.1 = k).length := List.toFinset_card_le _
-    _ = kindCount k := markList_filter_length k
+  refine (card_incident_le_marks hL v _ (fun m => shapeKind m.1 = k) ?_).trans
+    (markList_filter_length k).le
+  intro e he f m hm
+  rw [hm, ← slotKind_slot, f.property, he]
 
 /-- **The typed degree hypothesis of `sectorFailureMass_le_typed`, proved** (DKLP §7): for the
 hardware kinds read in the labelling of either sector, at most `kindCount k` links of kind `k`

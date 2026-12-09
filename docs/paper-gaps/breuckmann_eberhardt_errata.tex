@@ -333,9 +333,10 @@ $c \ge 0$, then $k d^2 \le 2c (\log k)^2 n$ (from $k = 2g$ and $0 \le \log g \le
 combinatorial Loewner inequality (Fetaya's input) and a combinatorial form of Gromov's
 $\mathrm{sys}^2 \le C (\log g)^2 \mathrm{Area}/g$ (Delfosse's input, proved by the exponential
 growth of balls of radius below half the systole), are hypotheses, not theorems. They are
-specific to surfaces: for a general graph with a cohomology class, the product of the least
-weight of a representative and the least length of a cycle pairing oddly with it is not
-$O(n)$ (random signings of expanders). Surfaces with boundary and non-orientable surfaces are not
+specific to surfaces: for a graph that is not embedded in a surface, the product of the least
+weight of a representative of a cohomology class and the least length of a cycle pairing oddly
+with it is not expected to be $O(n)$ (for random signings of expanders the first is of order
+$n$ and the second of order $\log n$), so no argument from the graph alone can give them. Surfaces with boundary and non-orientable surfaces are not
 treated. Elimination: formalize the planarity of small balls in a surface graph and the growth
 argument.
 \paragraph{Lean.} \leanid{SurfaceCode.CombinatorialMap.systole},

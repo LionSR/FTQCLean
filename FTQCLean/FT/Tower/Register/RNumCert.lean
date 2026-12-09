@@ -149,6 +149,8 @@ theorem mem_dual_of_rchecks (hC : C.IsSelfDual) (hLd : ∀ a, L a ∈ C.C_X.dual
   set w : Fin K → F2 := fun a => ((lg a).map y).sum
   have hcw : y + lword L w ∈ C.C_X := (hc y w).2 ⟨hy, fun a => CharTwo.add_self_eq_zero _⟩
   have hy' : y = (y + lword L w) + lword L w := by
+    funext b
+    simp only [Pi.add_apply]
     rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
   have hlw : lword L w ∈ C.C_X.dual := by
     have : lword L w = ∑ a, w a • L a := by
@@ -234,7 +236,9 @@ theorem vec_gIn0R_mul_zero (hL : ∀ x, lword L x ∈ C.C_X → x = 0) (k : Kind
     exact Finset.prod_congr rfl fun p _ => rencV_zero hL _
   rw [mul_apply, Finset.sum_eq_single 0]
   · rw [hrow]
-    simp
+    congr 1
+    calc _ = ∏ _p : Fin k.arity, encNorm C := Finset.prod_congr rfl fun p _ => ite_eq_left rfl
+      _ = _ := by rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
   · intro x _ hx
     rw [hrow]
     obtain ⟨p, hp⟩ : ∃ p : Fin k.arity, (fun a => x (p, a)) ≠ 0 := by
@@ -250,7 +254,8 @@ theorem vec_eIn0R_zero (hL : ∀ x, lword L x ∈ C.C_X → x = 0) :
   change colCurry (eIn0R C L) 0 0 ≠ 0
   simp only [colCurry, regEncLoc, Pi.zero_apply, implies_true, ↓reduceIte, one_mul, renc_zero]
   rw [Finset.prod_eq_single_of_mem () (mem_univ _) (fun u _ hu => absurd (Subsingleton.elim u ())
-    hu), rencV_zero hL]
+    hu), show (fun _ : D.B => (0 : F2)) = 0 from rfl,
+    show (fun _ : Fin K => (0 : F2)) = 0 from rfl, rencV_zero hL]
   simp only [↓reduceIte]
   exact encNorm_ne_zero
 

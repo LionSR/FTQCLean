@@ -35,8 +35,8 @@ The hypotheses are stated for every lower bound of the systoles, so that no arit
 (`CombinatorialMap.zDistance_eq_systole`, `CombinatorialMap.xDistance_eq_systole_dual`).
 
 **Scope restriction (BE-19, systolic inputs):** the two systolic inequalities themselves
-(Fetaya's combinatorial Loewner-type argument; the exponential growth of balls of radius below
-`sys/2` used by Delfosse, after Gromov) are not formalized; they are explicit hypotheses
+(Fetaya's systolic argument; the exponential growth of balls of radius below `sys/2` used
+by Delfosse, after Gromov) are not formalized; they are explicit hypotheses
 (`SystolicProductLe`, `GromovSystolicLe`). Only closed orientable surfaces given by combinatorial
 maps are treated. Recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex` (BE-19).
 
