@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ConstantOverheadAncillaHGP
-import FTQCLean.FT.Tower.Steane.UnencodeBell
+import FTQCLean.FT.Tower.Steane.UnencodeTower
+import FTQCLean.FT.Tower.UnencodeBell
 
 /-!
 # The chain of teleported gates with ancillas from the Steane unencoding tower
@@ -36,19 +37,24 @@ record certificates) are discharged. The hypotheses left are: those of the chain
 memory stages, `hideal` that the ideal outcomes have zero syndrome, `hstages` that the protocol
 is ideal when no stage fails, the noise and rate hypotheses); the circuit hypotheses on each
 preparation `X k` (well formed, every output qubit acted on and never measured) and its
-hypothesis `h0` at level `0` (discharged for the Bell pair of the Steane code by
-`Steane.steaneBell_h0`, but not for a hypergraph product code, for which no encoding circuit is
-constructed); the probabilistic hypotheses of the tower (faults admissible on their locations,
+hypothesis `h0` at level `0` (all four discharged for the encoded Bell pair of any CSS code, in
+particular of `hgp H₁ H₂`, by the preparation `cssBell` of `FT/Tower/CSSBell.lean`); the
+probabilistic hypotheses of the tower (faults admissible on their locations,
 records of zero probability excluded, a local stochastic fault set of rate `p` with
 `levelRatio 1 p ≤ 1/2` and `40 p ≤ memResRate D k₀`); and three identifications, stated as
 equations: the correction `γ.corr k` of the chain is the linear correction `Lc k`, the ancilla
 residual `γ.anc k ω` is the `Z` sector of the residual of the tower at the fault path of `ω`, and
 the ancilla region `γ.ancReg k ω` is the bad region of the unencoding gadget of the tower.
 
-**Scope restriction (no hypergraph product encoder; one sector; identifications):** the
-identifications above and `h0` for the preparation of the ancillas of the hypergraph product code
-are hypotheses (`docs/paper-gaps/gottesman_unencoding.tex`); the chain treats the `Z` sector only,
-with the one-sector restriction recorded in `FT/ConstantOverheadGate.lean`. The preparation faults
+The statements here are general in the preparations `X k` and the corrections `Lc k`. Their
+specialization to the encoded Bell pairs `cssBell (hgp H₁ H₂)`, with the circuit hypotheses,
+`h0` and the three identifications discharged, is `CSSCode.hgp_composed_tv_le_of_cssBellTower`
+(`FT/Tower/CSSBellTower.lean`).
+
+**Scope restriction (general preparations; one sector; identifications):** for general `X k` the
+circuit hypotheses, `h0` and the identifications above are hypotheses
+(`docs/paper-gaps/gottesman_unencoding.tex`); the chain treats the `Z` sector only, with the
+one-sector restriction recorded in `FT/ConstantOverheadGate.lean`. The preparation faults
 of different gate stages are separate random sets `Φ k` on the common probability space, each
 local stochastic of rate `p`, with no independence assumed.
 -/
@@ -130,8 +136,8 @@ corrections `Lc k` preserving `S`, its hypothesis `IsPairStab` discharged by
 the chain fails within `N` stages is at most the initial failure probability plus
 `∑_{k < N} (T ε + [k ∈ gate] (|X k| p · levelRatio 1 p ^ (2 ^ n k - 1) + ε))`.
 
-**Scope restriction (no hypergraph product encoder; one sector; identifications):** see the
-module docstring. -/
+**Scope restriction (general preparations; one sector; identifications):** see the module
+docstring. -/
 theorem IsSSFSector.gateChain_fails_le_of_steaneTower (hH : IsSSFSector H 𝓕 S G c W M Δ D V')
     {d : ℕ} (hd1 : 1 ≤ d) (hdW : d ≤ W + 1) {Ω : Type*} [Fintype Ω] {w : Ω → ℝ}
     (hw0 : ∀ ω, 0 ≤ w ω) (hw1 : ∑ ω, w ω = 1) (γ : GateChain Ω Q C T) {r : ℝ}
@@ -205,10 +211,14 @@ Steane tower (`GateChain.ancillaQuality_of_steaneTower`) on the joint law of the
 and the extra variable, for `40 p ≤ memResRate D k₀`. The output is within total variation
 `∑_{k < N} (T ε + [k ∈ gate] (|X k| p · levelRatio 1 p ^ (2 ^ n k - 1) + ε))` of ideal.
 
-**Scope restriction (no hypergraph product encoder; one sector; identifications):** see the
-module docstring. For the encoded Bell pair `h0` reduces to `OutCirc.h0_bellStab_of_zAt` with
-`hgpHX_mulVec_eq_zero_of_mem_dual`, a statement about the preparation circuit on single-qubit `Z`
-errors that is not discharged for any hypergraph product code. -/
+This is the general statement, for arbitrary preparations `X k` and corrections `Lc k`, from
+which `CSSCode.hgp_composed_tv_le_of_cssBellTower` (`FT/Tower/CSSBellTower.lean`) is derived for
+the encoded Bell pairs `cssBell (hgp H₁ H₂)`, with the circuit hypotheses, `h0` (through
+`OutCirc.h0_bellStab_of_zAt` and `hgpHX_mulVec_eq_zero_of_mem_dual`) and the identifications
+discharged.
+
+**Scope restriction (general preparations; one sector; identifications):** see the module
+docstring. -/
 theorem hgp_composed_tv_le_of_steaneTower {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2}
     {Δ₁ Δ₂ m₁ m₂ : ℕ} {δ₁ δ₂ : ℝ} (hL : IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ₁ δ₂) {w₁ w₂ : ℕ}
     (hw₁ : H₁.RowWeightLe w₁) (hw₂ : H₂.ColWeightLe w₂) (hw₁0 : 1 ≤ w₁) {d : ℕ} (hd1 : 1 ≤ d)

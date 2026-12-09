@@ -51,11 +51,9 @@ part is the part the chain sees.
 * `FTQCLean.Tower.OutCirc.h0_bellStab_of_zAt`: `h0` for `graphStab H C_Z id` once every propagated
   single-qubit `Z` error lies in the Bell-pair subspace.
 
-**Scope restriction (no generic encoder):** the statements reduce `h0` to the behaviour of a
-preparation circuit on single-qubit `Z` errors. No encoding circuit of an arbitrary CSS code (in
-particular of a hypergraph product code) is constructed in the types of the tower; the instance
-of `FTQCLean/FT/Tower/Steane/UnencodeBell.lean` checks the criterion for the Steane code by a
-finite computation. Recorded in `docs/paper-gaps/gottesman_unencoding.tex`.
+The statements reduce `h0` to the behaviour of a preparation circuit on single-qubit `Z` errors.
+A preparation satisfying the criterion for every CSS code, in particular for the hypergraph
+product codes, is `cssBell` (`FTQCLean/FT/Tower/CSSBell.lean`).
 -/
 
 open Finset PauliFrame Matrix CircuitMemory

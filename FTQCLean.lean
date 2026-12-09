@@ -1113,7 +1113,6 @@ import FTQCLean.FT.Tower.Steane.SweepCheck
 import FTQCLean.FT.Tower.Steane.Threshold
 import FTQCLean.FT.Tower.Steane.Tracked
 import FTQCLean.FT.Tower.Steane.Unencode
-import FTQCLean.FT.Tower.Steane.UnencodeBell
 import FTQCLean.FT.Tower.Steane.UnencodeDecoding
 import FTQCLean.FT.Tower.Steane.UnencodeTower
 import FTQCLean.FT.Tower.Steane.WellFormed

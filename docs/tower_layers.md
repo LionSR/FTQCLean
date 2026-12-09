@@ -606,8 +606,8 @@ core and changes nothing in it.
   correction by the flip of `f`): the branch operator of one step factors as the copy on the
   output block after the encoded circuit, the other copies acting on disjoint qubits
   (`locOp_step_mulVec_eq_zero`). An instance of a logical circuit with the hypothesis at level
-  `0` is the encoded Bell pair of the Steane code (`Steane/UnencodeBell.lean`), and of every CSS
-  code, in particular the hypergraph product codes (`CSSBell.lean`).
+  `0` is the encoded Bell pair of every CSS code, in particular the hypergraph product codes
+  (`CSSBell.lean`).
 - `UnencodeCriteria.lean`: the certificates of a decoding gadget from finite checks:
   `Gadgets.Unenc.SupportedIn.of_detRecords` (a tableau fixing the encoded input whose
   detector-consistent records lie in `RU`), `Gadgets.Unenc.IsDecoding.of_checks` (the
@@ -634,18 +634,13 @@ core and changes nothing in it.
   `eq_pairDiag_add_onSnd`), whose `Z` sector lies in `graphStab H C_Z id` for every `H` vanishing
   on `C_X^⊥` (`zSector_mem_graphStab_of_mem_bellStab`); hence `h0` for a Bell-pair preparation
   whose single-qubit `Z` errors propagate into `bellStab` (`OutCirc.h0_bellStab_of_zAt`).
-- `Steane/UnencodeBell.lean`: the encoded Bell pair of the Steane code (`Steane.steaneBell`,
-  `encPlus` and `encZero` and a transversal `CNOT`, 39 instructions, no measurement), its
-  single-qubit `Z` errors in `bellStab` by a kernel check of 14 bit-mask simulations
-  (`steaneBell_mem_bellStab`), `h0` for `graphStab` of the Hamming check matrix, the Steane
-  `C_Z` and the identity (`steaneBell_h0`), and `steaneBell_ancillaQuality_lev`
-  (`AncillaQuality` and `IsPairStab` with only the probabilistic hypotheses left).
-- `FT/ConstantOverheadAncillaTower.lean`: the Steane tower feeding the chain:
+- `FT/ConstantOverheadAncillaTower.lean`: the general statements feeding the Steane tower into
+  the chain, for an arbitrary chain and arbitrary preparations:
   `GateChain.ancillaQuality_of_steaneTower`,
   `IsSSFSector.gateChain_fails_le_of_steaneTower` and `CSSCode.hgp_composed_tv_le_of_steaneTower`,
   with the ancilla residual, its region and the correction of the gate identified with those of
-  the tower by equations, and `h0` a hypothesis on each preparation (discharged for the encoded
-  Bell pair of `hgp H₁ H₂` in `CSSBellTower.lean`).
+  the tower by equations, and the circuit hypotheses and `h0` on each preparation (all discharged
+  for the encoded Bell pair of `hgp H₁ H₂` in `CSSBellTower.lean`).
 - `CSSBellPrep.lean`: pivot bases of binary codes (`PivotBasis`: coordinates `P` and `g_p ∈ V`
   equal to `δ_p` on `P` with `v = ∑_{p ∈ P} v_p g_p` on `V`; `PivotBasis.nonempty` for every
   `V`), the encoding network `|+⟩` on `P`, `|0⟩` elsewhere, `CNOT p → j` for `(g_p)_j = 1`, which
@@ -660,9 +655,14 @@ core and changes nothing in it.
   (`cssBell_mem_bellStab_of_x`, proved for all CSS codes at once, no finite computation), so
   `h0` holds for `graphStab H C_Z id` with `H` vanishing on `C_X^⊥` (`cssBell_h0`), with the
   circuit hypotheses `cssBell_wellFormed`, `cssBell_out_mem`, `cssBell_not_isMeas`.
-- `CSSBellTower.lean`: `CSSCode.hgp_composed_tv_le_of_cssBellTower`, the composition on
-  `hgp H₁ H₂` with the ancillas `cssBell (hgp H₁ H₂)` and the identity correction, without the
-  circuit hypotheses and `h0`; the three identifications remain hypotheses.
+- `CSSBellTower.lean`: `cssBell_ancillaQuality_lev`, for every CSS code `AncillaQuality` and
+  `IsPairStab` of the pair `cssBell C` unencoded at level `n` with only the probabilistic
+  hypotheses left; `cssBellChain`, the chain whose ancilla residual, ancilla region and
+  correction are those of the tower by definition; and
+  `CSSCode.hgp_composed_tv_le_of_cssBellTower`, derived from the general statement, the
+  composition on `hgp H₁ H₂` with the ancillas `cssBell (hgp H₁ H₂)` and the identity correction,
+  stated on the primitive data of the chain, without the circuit hypotheses, `h0` and the three
+  identifications.
 
 ## Circuit types: one semantics, canonical middle layers
 
