@@ -115,7 +115,7 @@ theorem ofZ_mulVec_grownState {e : α → β} (he : Function.Injective e) {p : �
     rfl
   · rw [ite_eq_right h, ite_eq_right h, mul_zero]
 
-omit [DecidableEq α] in
+omit [Fintype α] [DecidableEq α] [DecidableEq β] in
 /-- **The grown state determines the old state** (Gidney–Shutty–Jones, arXiv:2409.17595v1:
 growth keeps the logical state): `ψ ↦ grownState e p ψ` is injective when the fixed points of
 `p` are the old qubits. -/
@@ -162,14 +162,16 @@ def pair19 : Fin 19 → Fin 19 := ![2, 1, 0, 9, 4, 5, 6, 8, 7, 3, 15, 18, 12, 13
 
 theorem e7to19_injective : Function.Injective e7to19 := by decide
 
-theorem pair19_involutive : Function.Involutive pair19 := by decide
+theorem pair19_involutive : Function.Involutive pair19 := by
+  intro b
+  revert b
+  decide
 
 theorem pair19_eq_self_iff : ∀ b, pair19 b = b ↔ ∃ a, e7to19 a = b := by decide
 
-/-- Every face of `tri19` is constant on the Bell pairs. -/
-theorem tri19_row_pair19 (i : Fin 9) (b : Fin 19) :
+/-- Every face of `tri19` of color `0` or `1` is constant on the Bell pairs. -/
+theorem tri19_row_pair19 : ∀ i : Fin 9, tri19.color i ≠ 2 → ∀ b : Fin 19,
     tri19.checkMatrix.row i (pair19 b) = tri19.checkMatrix.row i b := by
-  revert i b
   decide
 
 /-- The faces of `tri19` of colors `0` and `1` restrict on the old qubits to a face of `tri7`
@@ -199,10 +201,10 @@ theorem tri19_face_mulVec_grownState {ψ : (Fin 7 → F2) → ℂ}
         grownState e7to19 pair19 ψ := by
   have hmem := tri19_row_comp_mem i hi
   constructor
-  · rw [ofX_mulVec_grownState _ _ _ (tri19_row_pair19 i),
+  · rw [ofX_mulVec_grownState _ _ _ (tri19_row_pair19 i hi),
       (StabCode.mem_codeSpace.1 hψ) _ (CSSCode.ofX_mem_toStabCode_iff.2 hmem)]
   · rw [ofZ_mulVec_grownState e7to19_injective pair19_involutive pair19_eq_self_iff _
-      (tri19_row_pair19 i),
+      (tri19_row_pair19 i hi),
       (StabCode.mem_codeSpace.1 hψ) _ (CSSCode.ofZ_mem_toStabCode_iff.2 hmem)]
 
 /-- **Growth carries the logical `X`** (Gidney–Shutty–Jones, arXiv:2409.17595v1, §"Cultivation
