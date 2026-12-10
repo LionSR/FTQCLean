@@ -208,7 +208,7 @@ theorem dec_none_mem (g : Symp (Fin 7) F2) (hg : Symp.weight g ≤ 1) :
 
 theorem dec_flag_mem (j : ℕ) (hj : j < 6) (g : Symp (Fin 7) F2) (hg : g ∈ (circ j).hookSet) :
     g + steaneDec (some j) (syn (fun j : Fin 6 => gen j) g) ∈ steaneV := by
-  obtain ⟨j', c, u, v, rfl⟩ := hg
+  obtain ⟨j', c, u, v, rfl⟩ := (circ j).exists_of_mem_hookSet (by norm_num) hg
   rcases dec_flag ⟨j, hj⟩ j' c u v with h | h
   · rw [h]
     exact steaneV.zero_mem

@@ -143,11 +143,13 @@ def gadget : FlagGadget ι (FLoc w → LocFault) where
   flag φ := ∑ L, flagEff L (φ L)
   faults φ := (univ.filter fun L => φ L ≠ 0).card
 
-/-- The flagged errors: a multiple of the suffix `P_{j+1} ⋯ P_{w-1}` and a single-qubit error on
-the data qubit `pos j`. -/
+/-- The flagged errors: none; the suffix `P_1 ⋯ P_{w-1}` (an `X` fault on the ancilla right after
+the first flag gate); or, for `0 < j ≤ w - 2`, the suffix `P_{j+1} ⋯ P_{w-1}` together with a
+single-qubit error on the data qubit `pos j` (a fault on gate `j` whose ancilla part spreads). -/
 def hookSet : Set (Symp ι F2) :=
-  {g | ∃ (j : Fin w) (c u v : F2),
-    g = c • push C.pos (mask (sufN j.val) C.ctrl) + push C.pos (single1 j u v)}
+  {g | g = 0 ∨ g = push C.pos (mask (sufN 0) C.ctrl) ∨
+    ∃ (j : Fin w) (u v : F2), 0 < j.val ∧ j.val ≤ w - 2 ∧
+      g = push C.pos (mask (sufN j.val) C.ctrl) + push C.pos (single1 j u v)}
 
 omit [Fintype ι] in
 theorem dataEff_zero (L : FLoc w) : C.dataEff L 0 = 0 := by
@@ -239,8 +241,20 @@ theorem push_single1_zero (j : Fin w) : push C.pos (single1 j 0 0) = 0 := by
 
 omit [Fintype ι] in
 /-- The trivial error is a flagged error. -/
-theorem zero_mem_hookSet (hw : 0 < w) : (0 : Symp ι F2) ∈ C.hookSet :=
-  ⟨⟨0, hw⟩, 0, 0, 0, by rw [zero_smul, zero_add, push_single1_zero]⟩
+theorem zero_mem_hookSet : (0 : Symp ι F2) ∈ C.hookSet := Or.inl rfl
+
+omit [Fintype ι] in
+/-- Every flagged error is a multiple of a suffix plus a single-qubit error on the data qubit
+before the suffix. -/
+theorem exists_of_mem_hookSet (hw : 0 < w) {g : Symp ι F2} (hg : g ∈ C.hookSet) :
+    ∃ (j : Fin w) (c u v : F2),
+      g = c • push C.pos (mask (sufN j.val) C.ctrl) + push C.pos (single1 j u v) := by
+  rcases hg with rfl | rfl | ⟨j, u, v, -, -, rfl⟩
+  · exact ⟨⟨0, hw⟩, 0, 0, 0, by rw [zero_smul, push_single1_zero, add_zero]⟩
+  · exact ⟨⟨0, hw⟩, 1, 0, 0, by rw [one_smul, push_single1_zero, add_zero]⟩
+  · exact ⟨j, 1, u, v, by rw [one_smul]⟩
+
+theorem f2_eq_one_of_ne_zero : ∀ x : F2, x ≠ 0 → x = 1 := by decide
 
 /-- **The flag property of the flagged circuit** (Chao–Reichardt): a fault-free run measures `M`
 without disturbing the data and without a flag; with one fault the data error is `M` times an
@@ -282,7 +296,7 @@ theorem isFlagStep (hw : 2 ≤ w) : C.gadget.IsFlagStep C.pauli C.hookSet := by
           ∃ (a : F2) (g : Symp ι F2), e + C.dataEff L₀ v = e + a • C.pauli + g ∧
             (flagEff L₀ v = 0 → Symp.weight g ≤ 1) ∧ (flagEff L₀ v ≠ 0 → g ∈ C.hookSet) :=
         fun a ha => ⟨a, 0, by rw [ha, add_zero], fun _ => by simp,
-          fun _ => C.zero_mem_hookSet hw0⟩
+          fun _ => C.zero_mem_hookSet⟩
       cases L₀ with
       | prepA => exact triv (v 0) rfl
       | prepF => exact triv 0 (by simp [dataEff])
@@ -292,7 +306,12 @@ theorem isFlagStep (hw : 2 ≤ w) : C.gadget.IsFlagStep C.pauli C.hookSet := by
         by_cases hc : 0 < j.val ∧ j.val ≤ w - 2
         · have hfj : flagEff (FLoc.gate (w := w) j) v = v 0 := by simp [flagEff, hc]
           refine ⟨0, C.dataEff (FLoc.gate j) v, by rw [zero_smul, add_zero], fun hf => ?_,
-            fun _ => ⟨j, v 0, v 2, v 3, rfl⟩⟩
+            fun hf => Or.inr (Or.inr ⟨j, v 2, v 3, hc.1, hc.2, ?_⟩)⟩
+          swap
+          · rw [hfj] at hf
+            change v 0 • push C.pos (mask (sufN j.val) C.ctrl) +
+              push C.pos (single1 j (v 2) (v 3)) = _
+            rw [f2_eq_one_of_ne_zero _ hf, one_smul]
           rw [hfj] at hf
           change Symp.weight (v 0 • push C.pos (mask (sufN j.val) C.ctrl) +
             push C.pos (single1 j (v 2) (v 3))) ≤ 1
@@ -347,9 +366,15 @@ theorem isFlagStep (hw : 2 ≤ w) : C.gadget.IsFlagStep C.pauli C.hookSet := by
               simp [mask_inl, mask_inr, sufN, hk']
         · refine ⟨0, v 0 • push C.pos (mask (sufN (cnotAfter w i)) C.ctrl), by
             rw [zero_smul, add_zero]; rfl, fun hf => absurd hf hfi, fun _ => ?_⟩
+          by_cases hv : v 0 = 0
+          · exact Or.inl (by rw [hv, zero_smul])
+          rw [f2_eq_one_of_ne_zero _ hv, one_smul]
           fin_cases i
-          · exact ⟨⟨0, hw0⟩, v 0, 0, 0, by rw [push_single1_zero, add_zero]; rfl⟩
-          · exact ⟨⟨w - 2, hw1⟩, v 0, 0, 0, by rw [push_single1_zero, add_zero]; rfl⟩
+          · exact Or.inr (Or.inl rfl)
+          · by_cases hw2 : w - 2 = 0
+            · exact Or.inr (Or.inl (by simp only [cnotAfter]; rw [hw2]; rfl))
+            · exact Or.inr (Or.inr ⟨⟨w - 2, hw1⟩, 0, 0, by simp; omega, le_rfl,
+                by rw [push_single1_zero, add_zero]; rfl⟩)
 
 end FlagCircuit
 
