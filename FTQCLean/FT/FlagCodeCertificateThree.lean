@@ -32,7 +32,7 @@ stated as `LowW ε m c`: no part of weight at most `m` has code `c`.
   latter looked up in a search tree (`PauliFrame.NatTree`).
 * `PauliFrame.mem_false_of_crossCheck`, `PauliFrame.mem_false_of_pairChunks`: Boolean checks of
   the lookups for pairs of lists, by the recursor of the tree, and for a list in chunks against
-  itself, each pair once.
+  itself, each pair once; `PauliFrame.ne_of_neCheck` for sums of pairs.
 -/
 
 open Finset
@@ -353,6 +353,35 @@ theorem NatTree.memR_eq (t : NatTree) (n : ℕ) : t.memR n = t.mem n := by
       by_cases h₂ : k < n
       · rw [ite_eq_left h₂, Nat.blt_eq.mpr h₂, Bool.cond_true]
       · rw [ite_eq_right h₂, (Bool.not_eq_true _).mp (mt Nat.blt_eq.mp h₂), Bool.cond_false]
+
+/-- The keys of a binary search tree, in order. -/
+def NatTree.toList : NatTree → List ℕ
+  | .leaf => []
+  | .node l k r => l.toList ++ k :: r.toList
+
+/-- A key found in a binary search tree is one of its keys. -/
+theorem NatTree.mem_toList {t : NatTree} {n : ℕ} (h : t.mem n = true) : n ∈ t.toList := by
+  induction t with
+  | leaf => exact absurd h Bool.false_ne_true
+  | node l k r hl hr =>
+    rw [NatTree.mem] at h
+    rw [NatTree.toList, List.mem_append, List.mem_cons]
+    split_ifs at h with h₁ h₂
+    · exact Or.inl (hl h)
+    · exact Or.inr (Or.inr (hr h))
+    · exact Or.inr (Or.inl (by omega))
+
+/-- No sum `a ^^^ b`, for `a ∈ A` and `b ∈ B`, is `T`. -/
+def neCheck (T : ℕ) (A B : List ℕ) : Bool :=
+  A.all fun a => B.all fun b => !(a ^^^ b).beq T
+
+theorem ne_of_neCheck {T : ℕ} {A B : List ℕ} (h : neCheck T A B = true) :
+    ∀ a ∈ A, ∀ b ∈ B, a ^^^ b ≠ T := by
+  intro a ha b hb heq
+  simp only [neCheck, List.all_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at h
+  have := h a ha b hb
+  rw [heq, Nat.beq_refl] at this
+  exact Bool.true_eq_false.mp this
 
 /-- No code `a ^^^ b ^^^ T`, for `a ∈ A` and `b ∈ B`, is in the tree. -/
 noncomputable def crossCheck (t : NatTree) (T : ℕ) (A B : List ℕ) : Bool :=

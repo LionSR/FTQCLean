@@ -351,6 +351,8 @@ import FTQCLean.FT.FlagColorCode
 import FTQCLean.FT.FlagColorCode17
 import FTQCLean.FT.FlagColorCode31
 import FTQCLean.FT.FlagColorCode31Circuits
+import FTQCLean.FT.FlagGolay
+import FTQCLean.FT.FlagGolayCircuits
 import FTQCLean.FT.FlagColorCode37
 import FTQCLean.FT.FlagColorCode37Circuits
 import FTQCLean.FT.FlagGrid

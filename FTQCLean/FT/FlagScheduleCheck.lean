@@ -31,6 +31,8 @@ set bits.
 * `PauliFrame.threeFlagEight_core`: three flags on eight gates, for two faults.
 * `PauliFrame.threeFlagSix_core`: three flags on six gates, for three faults.
 * `PauliFrame.fourFlagEight_core`: four flags on eight gates, for three faults.
+* `PauliFrame.FourFlagEight.table1`, `PauliFrame.FourFlagEight.table2`: the flagged patterns of
+  `fourFlagEight` for at most one and at most two faults.
 -/
 
 open Finset
@@ -641,5 +643,123 @@ theorem fourFlagEight_coreN : fourFlagEight.coreN 3 = true := by
 /-- **Four flags make eight gates a `3`-flag gadget.** -/
 theorem fourFlagEight_core : fourFlagEight.Core 3 :=
   FlagSchedule.core_of_coreN fourFlagEight_coreN
+
+/-! ### The flagged patterns of `fourFlagEight` -/
+
+namespace FourFlagEight
+
+open FlagSchedule
+
+
+/-- The hook patterns of one fault with flags `f` (in binary) on eight gates. -/
+def hookMask1 : ℕ → ℕ
+  | 1 => 28948022309329048855892746252171976963317496166410141009864396001978282409985
+  | 2 => 1
+  | 3 => 36185027886661311069865932815214971204146870208012676262330495002472853012480
+  | 4 => 1
+  | 7 => 7689318425915528602346510723233181380881209919202693705745230188025481265152
+  | 8 => 6277101735386680764176071790128604879565730051895802724353
+  | 10 => 26959946673427741530053695850855420096844810838642927925567644762112
+  | 14 => 454079722607991439853547252357945145587294035134178494777825274835813531648
+  | 15 => 452312848583266388373324160190187140051835877600158453279131187530910662656
+  | _ => 0
+
+/-- The data patterns of one fault with flags `f` (in binary) on eight gates. -/
+def dataMask1 : ℕ → ℕ
+  | 1 => 1
+  | 2 => 1
+  | 3 => 5
+  | 4 => 1
+  | 7 => 17
+  | 8 => 18446744073709551617
+  | 10 => 4294967297
+  | 14 => 65793
+  | 15 => 1
+  | _ => 0
+
+/-- The hook patterns of at most two faults with flags `f` (in binary) on eight gates. -/
+def hookMask2 : ℕ → ℕ
+  | 1 => 96003843830304472196677384207255830168770329874470226402243521939745754120471
+  | 2 => 94081072532279355455079166849612620981977565004677935746698300621100379341079
+  | 3 => 110958547816215262478380247055266044909500841832433440857869501984676742430735
+  | 4 => 86844066927987146567678238756515930890292770866151361493075081696513651442007
+  | 5 => 36637340735244577458239256975405158344198706085612834715609698247597818380289
+  | 6 => 7691085299940253653826733815400939386418002497108585360458793289553847255109
+  | 7 => 53855382712988137148395188471974686230488692946252712648669185094688178176204
+  | 8 => 86844066954947506362279593027038941862723101180392104751003221786657806156055
+  | 9 => 28948022309329048862169847987558657727578638548268980505301734313256420380945
+  | 10 => 454087217473578035182124645644112827196695004029355196306756188884386709505
+  | 11 => 36637340762204524131666998505458854195160464422120438824090623287917943980032
+  | 12 => 454079722607991446130648987744625909763365825262783374343555326731616256081
+  | 13 => 452312848583266388373324160190187140051835877600158453280356166630914412624
+  | 14 => 10443840521835873581304979173670398136467932740047043032938805126391499112640
+  | 15 => 10404969293291511066323543326649696753193136654128280249484305199373804912832
+  | _ => 0
+
+/-- The data patterns of at most two faults with flags `f` (in binary) on eight gates. -/
+def dataMask2 : ℕ → ℕ
+  | 1 => 340282366920938463481821351509772796183
+  | 2 => 340282367000166625996085689103316746519
+  | 3 => 1701411834604692317409106757548863980895
+  | 4 => 340282366920938463481821634084261134679
+  | 5 => 4294967313
+  | 6 => 1213666632841572529537297
+  | 7 => 5784800237655953879190962975666137534839
+  | 8 => 6277101735386680764176071790207834256152455600687781314839
+  | 9 => 18446744095185506581
+  | 10 => 1461501637671185285203851458712368991428226908439
+  | 11 => 92233720372842725381
+  | 12 => 18446744073709617413
+  | 13 => 73014773013
+  | 14 => 22388197766829304327859472179882477267392279
+  | 15 => 340282366920938463776969256689125622039
+  | _ => 0
+
+set_option maxHeartbeats 0 in
+-- The kernel enumerates the fault configurations of at most one location.
+theorem table1 : fourFlagEight.tableN 1 hookMask1 dataMask1 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+-- The kernel enumerates the fault configurations of at most two locations with faulty gates in a
+-- range.
+theorem table2_0 : fourFlagEight.tableR 2 hookMask2 dataMask2 0 (8) = true := by
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+-- The kernel enumerates the fault configurations of at most two locations with faulty gates in a
+-- range.
+theorem table2_1 : fourFlagEight.tableR 2 hookMask2 dataMask2 8 (16) = true := by
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+-- The kernel enumerates the fault configurations of at most two locations with faulty gates in a
+-- range.
+theorem table2_2 : fourFlagEight.tableR 2 hookMask2 dataMask2 16 (32) = true := by
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+-- The kernel enumerates the fault configurations of at most two locations with faulty gates in a
+-- range.
+theorem table2_3 : fourFlagEight.tableR 2 hookMask2 dataMask2 32 (64) = true := by
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+-- The kernel enumerates the fault configurations of at most two locations with faulty gates in a
+-- range.
+theorem table2_4 : fourFlagEight.tableR 2 hookMask2 dataMask2 64 (128) = true := by
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+-- The kernel enumerates the fault configurations of at most two locations with faulty gates in a
+-- range.
+theorem table2_5 : fourFlagEight.tableR 2 hookMask2 dataMask2 128 (2 ^ 8) = true := by
+  decide +kernel
+
+theorem table2 : fourFlagEight.tableN 2 hookMask2 dataMask2 = true :=
+  tableR_append table2_0 (tableR_append table2_1 (tableR_append table2_2
+    (tableR_append table2_3 (tableR_append table2_4 table2_5))))
+
+end FourFlagEight
 
 end PauliFrame
