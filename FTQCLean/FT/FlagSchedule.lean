@@ -25,11 +25,9 @@ its opening gate is copied back to the syndrome ancilla by the closing gate.
 
 * `PauliFrame.FlagSchedule.Core`: the finite statement on fault configurations of at most `t`
   locations that makes the circuit a `t`-flag gadget; for a concrete schedule it is checked by
-  `decide`.
+  the Boolean check of `FTQCLean.FT.FlagScheduleCheck`.
 * `PauliFrame.FlagCircuit.schedGadget_isTFlag`: the circuit of a schedule satisfying `Core t` is
   a `t`-flag gadget, with the exact data errors of the flagged faults as flagged errors.
-* `PauliFrame.threeFlagEight_core`: three flags on eight gates, for two faults.
-* `PauliFrame.threeFlagSix_core`: three flags on six gates, for three faults.
 
 Source: flag circuits with several flag qubits: C. Chamberland, M. E. Beverland, *Flag
 fault-tolerant error correction with arbitrary distance codes*, Quantum 2, 53 (2018),
@@ -268,80 +266,5 @@ theorem schedGadget_isTFlag {t : ℕ} (hσ : σ.Core t) :
     ⟨φ, rfl, rfl, rfl⟩, by rw [zero_smul, add_zero]; rfl⟩
 
 end FlagCircuit
-
-/-- Three flags on eight gates: flag `j` is opened after gate `j` and closed after gate
-`j + 4`. -/
-def threeFlagEight : FlagSchedule 8 3 6 where
-  slot := ![0, 1, 2, 4, 5, 6]
-  fl := ![0, 1, 2, 0, 1, 2]
-  openS := ![0, 1, 2]
-  closeS := ![4, 5, 6]
-  openC := ![0, 1, 2]
-  closeC := ![3, 4, 5]
-
-set_option maxHeartbeats 0 in
--- The kernel enumerates every fault configuration of at most two locations.
-set_option synthInstance.maxHeartbeats 0 in
-set_option synthInstance.maxSize 4096 in
-/-- **Three flags make eight gates a `2`-flag gadget.** -/
-theorem threeFlagEight_core : threeFlagEight.Core 2 := by
-  unfold FlagSchedule.Core FlagSchedule.CoreAt
-  decide +kernel
-
-/-- Three flags on six gates: flag `0` is opened and flag `1` is opened after gate `0`, flag `2`
-is opened and flag `0` closed after gate `1`, flag `1` is closed after gate `3` and flag `2`
-after gate `4`. -/
-def threeFlagSix : FlagSchedule 6 3 6 where
-  slot := ![0, 0, 1, 1, 3, 4]
-  fl := ![0, 1, 2, 0, 1, 2]
-  openS := ![0, 0, 1]
-  closeS := ![1, 3, 4]
-  openC := ![0, 1, 2]
-  closeC := ![3, 4, 5]
-
-set_option maxHeartbeats 0 in
--- The kernel enumerates the fault configurations of at most three locations.
-set_option synthInstance.maxHeartbeats 0 in
-set_option synthInstance.maxSize 4096 in
-theorem threeFlagSix_coreAt_00 : ∀ S : Finset (Fin 6), 0 ∉ S → 1 ∉ S → S.card ≤ 3 →
-    threeFlagSix.CoreAt 3 S := by
-  unfold FlagSchedule.CoreAt
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel enumerates the fault configurations of at most three locations.
-set_option synthInstance.maxHeartbeats 0 in
-set_option synthInstance.maxSize 4096 in
-theorem threeFlagSix_coreAt_01 : ∀ S : Finset (Fin 6), 0 ∉ S → 1 ∈ S → S.card ≤ 3 →
-    threeFlagSix.CoreAt 3 S := by
-  unfold FlagSchedule.CoreAt
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel enumerates the fault configurations of at most three locations.
-set_option synthInstance.maxHeartbeats 0 in
-set_option synthInstance.maxSize 4096 in
-theorem threeFlagSix_coreAt_10 : ∀ S : Finset (Fin 6), 0 ∈ S → 1 ∉ S → S.card ≤ 3 →
-    threeFlagSix.CoreAt 3 S := by
-  unfold FlagSchedule.CoreAt
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel enumerates the fault configurations of at most three locations.
-set_option synthInstance.maxHeartbeats 0 in
-set_option synthInstance.maxSize 4096 in
-theorem threeFlagSix_coreAt_11 : ∀ S : Finset (Fin 6), 0 ∈ S → 1 ∈ S → S.card ≤ 3 →
-    threeFlagSix.CoreAt 3 S := by
-  unfold FlagSchedule.CoreAt
-  decide +kernel
-
-/-- **Three flags make six gates a `3`-flag gadget.** -/
-theorem threeFlagSix_core : threeFlagSix.Core 3 := by
-  intro S hS
-  by_cases h0 : (0 : Fin 6) ∈ S <;> by_cases h1 : (1 : Fin 6) ∈ S
-  · exact threeFlagSix_coreAt_11 S h0 h1 hS
-  · exact threeFlagSix_coreAt_10 S h0 h1 hS
-  · exact threeFlagSix_coreAt_01 S h0 h1 hS
-  · exact threeFlagSix_coreAt_00 S h0 h1 hS
 
 end PauliFrame

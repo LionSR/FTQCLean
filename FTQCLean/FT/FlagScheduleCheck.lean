@@ -28,6 +28,8 @@ set bits.
   tables of patterns that pass the check `FlagSchedule.tableN`.
 * `PauliFrame.code_sum_eq_xorOver`: the code of a sum of single qubits is the exclusive or of
   their codes.
+* `PauliFrame.threeFlagEight_core`: three flags on eight gates, for two faults.
+* `PauliFrame.threeFlagSix_core`: three flags on six gates, for three faults.
 * `PauliFrame.fourFlagEight_core`: four flags on eight gates, for three faults.
 -/
 
@@ -579,7 +581,46 @@ theorem code_sum_eq_xorOver (hε : ∀ u v, ε (u + v) = ε u ^^^ ε v) {w : ℕ
 
 end Codes
 
-/-! ### Four flags on eight gates -/
+/-! ### Concrete schedules -/
+
+/-- Three flags on eight gates: flag `j` is opened after gate `j` and closed after gate
+`j + 4`. -/
+def threeFlagEight : FlagSchedule 8 3 6 where
+  slot := ![0, 1, 2, 4, 5, 6]
+  fl := ![0, 1, 2, 0, 1, 2]
+  openS := ![0, 1, 2]
+  closeS := ![4, 5, 6]
+  openC := ![0, 1, 2]
+  closeC := ![3, 4, 5]
+
+set_option maxHeartbeats 0 in
+-- The kernel runs the check on all fault configurations of at most two locations.
+theorem threeFlagEight_coreN : threeFlagEight.coreN 2 = true := by
+  decide +kernel
+
+/-- **Three flags make eight gates a `2`-flag gadget.** -/
+theorem threeFlagEight_core : threeFlagEight.Core 2 :=
+  FlagSchedule.core_of_coreN threeFlagEight_coreN
+
+/-- Three flags on six gates: flag `0` is opened and flag `1` is opened after gate `0`, flag `2`
+is opened and flag `0` closed after gate `1`, flag `1` is closed after gate `3` and flag `2`
+after gate `4`. -/
+def threeFlagSix : FlagSchedule 6 3 6 where
+  slot := ![0, 0, 1, 1, 3, 4]
+  fl := ![0, 1, 2, 0, 1, 2]
+  openS := ![0, 0, 1]
+  closeS := ![1, 3, 4]
+  openC := ![0, 1, 2]
+  closeC := ![3, 4, 5]
+
+set_option maxHeartbeats 0 in
+-- The kernel runs the check on all fault configurations of at most three locations.
+theorem threeFlagSix_coreN : threeFlagSix.coreN 3 = true := by
+  decide +kernel
+
+/-- **Three flags make six gates a `3`-flag gadget.** -/
+theorem threeFlagSix_core : threeFlagSix.Core 3 :=
+  FlagSchedule.core_of_coreN threeFlagSix_coreN
 
 /-- Four flags on eight gates: flags `0` and `1` are opened after gate `0`, flag `2` after gate
 `1` and flag `3` after gate `2`; flag `0` is closed after gate `2`, flag `2` after gate `4`,

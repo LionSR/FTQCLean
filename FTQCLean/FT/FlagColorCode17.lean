@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.FlagSchedule
-import FTQCLean.FT.FlagColorCode
+import FTQCLean.FT.FlagScheduleCheck
 
 /-!
 # Flag fault-tolerant error correction of the `[[17, 1, 5]]` color code for two faults
