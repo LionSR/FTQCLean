@@ -1,0 +1,353 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.FlagSchedule
+import FTQCLean.FT.FlagColorCode
+
+/-!
+# A fast check of the finite core of a flag schedule
+
+`FlagSchedule.Core` quantifies over finite sets of fault locations; deciding it directly makes
+the kernel enumerate `Finset`s, which is out of reach for eight gates and three faults. This
+file gives a Boolean check `FlagSchedule.coreN` on bit masks and proves it sound.
+
+The check uses two reductions. Faults on further gates only shrink the set of gates whose hook
+error is counted, so the faulty gates may be taken to be exactly the gates `T` with an ancilla
+fault. The flag preparation and outcome faults `P`, `Q` only flip flags, so they must cancel
+the flags of the other faults, and at least as many of them are needed as there are raised
+flags. Patterns are bit masks, sums of patterns are exclusive ors, and counts are numbers of
+set bits.
+
+## Main statements
+
+* `PauliFrame.FlagSchedule.core_of_coreN`: a schedule passing the check satisfies `Core t`.
+* `PauliFrame.fourFlagEight_core`: four flags on eight gates, for three faults.
+-/
+
+open Finset
+
+namespace PauliFrame
+
+namespace FlagSchedule
+
+/-! ### Bit masks -/
+
+/-- The number of set bits of `m` below `n`. -/
+def popc (n m : ℕ) : ℕ := ((range n).filter fun k => m.testBit k).card
+
+/-- A function on `Fin n` extended by zero. -/
+def gt {n : ℕ} (f : Fin n → ℕ) (k : ℕ) : ℕ := if h : k < n then f ⟨k, h⟩ else 0
+
+/-- The mask of the `i < n` with `P i`. -/
+def maskOf (P : ℕ → Bool) : ℕ → ℕ
+  | 0 => 0
+  | n + 1 => maskOf P n ||| if P n then 2 ^ n else 0
+
+/-- The exclusive or of `f k` over the set bits `k < n` of `m`. -/
+def xorOver (m : ℕ) (f : ℕ → ℕ) : ℕ → ℕ
+  | 0 => 0
+  | n + 1 => xorOver m f n ^^^ if m.testBit n then f n else 0
+
+/-- The mask of the gates after gate `n`. -/
+def tailN (w n : ℕ) : ℕ := maskOf (fun i => decide (n < i)) w
+
+/-- The number of set bits of `h` below `w` that are not set in `tt`. -/
+def countN (w tt h : ℕ) : ℕ := ((range w).filter fun i => h.testBit i ∧ ¬ tt.testBit i).card
+
+/-- The masks below `2 ^ n` with at most `k` set bits. -/
+def small (n k : ℕ) : List ℕ := (List.range (2 ^ n)).filter fun x => popc n x ≤ k
+
+variable {w nf nc : ℕ} (σ : FlagSchedule w nf nc)
+
+/-- The flags flipped by an ancilla `X` fault after gate `k`. -/
+def gateFlag (k : ℕ) : ℕ := maskOf (fun j => decide (gt σ.openS j < k ∧ k ≤ gt σ.closeS j)) nf
+
+/-- The flags flipped by an ancilla `X` fault after flag gate `c`. -/
+def cAFlag (c : ℕ) : ℕ := maskOf (fun j => decide (gt σ.openC j ≤ c ∧ c < gt σ.closeC j)) nf
+
+/-- The flag flipped by a flag `X` fault after flag gate `c`. -/
+def cFFlag (c : ℕ) : ℕ := 2 ^ gt (fun c => (σ.fl c : ℕ)) c
+
+/-- The flags of ancilla `X` faults `tt` after gates, `a` after flag gates and flag `X` faults
+`b` after flag gates. -/
+def flagN (tt a b : ℕ) : ℕ :=
+  xorOver tt σ.gateFlag w ^^^ xorOver a σ.cAFlag nc ^^^ xorOver b σ.cFFlag nc
+
+/-- The hook pattern of ancilla `X` faults `tt` after gates and `a` after flag gates. -/
+def hookN (tt a : ℕ) : ℕ :=
+  xorOver tt (tailN w) w ^^^ xorOver a (fun c => tailN w (gt σ.slot c)) nc
+
+/-- **The check**: for ancilla faults `tt` after gates and `a`, `b` on flag gates within the
+budget, if the flags can be cancelled within the budget then the hook pattern, up to the
+measured Pauli, has at most as many gates outside `tt` as faults off the gates. -/
+def coreN (t : ℕ) : Bool :=
+  (small w t).all fun tt =>
+  (small nc t).all fun a => if popc w tt + popc nc a ≤ t then
+    (let h := σ.hookN tt a
+    let c := min (countN w tt h) (countN w tt (h ^^^ (2 ^ w - 1)))
+    (small nc t).all fun b =>
+      if popc w tt + popc nc (a ||| b) ≤ t then
+        (let m := popc nc (a ||| b) + popc nf (σ.flagN tt a b)
+        decide (popc w tt + m ≤ t → c ≤ m))
+      else true)
+  else true
+
+/-! ### Decoding the masks -/
+
+theorem testBit_maskOf (P : ℕ → Bool) (n i : ℕ) :
+    (maskOf P n).testBit i = (decide (i < n) && P i) := by
+  induction n with
+  | zero => simp [maskOf]
+  | succ n ih =>
+    rw [maskOf, Nat.testBit_lor, ih]
+    rcases lt_trichotomy i n with h | rfl | h
+    · have h' : i < n + 1 := by omega
+      have hne : n ≠ i := by omega
+      by_cases hP : P n = true <;> simp [h, h', hP, hne]
+    · by_cases hP : P i = true <;> simp [hP]
+    · have h1 : ¬ i < n := by omega
+      have h2 : ¬ i < n + 1 := by omega
+      have hne : n ≠ i := by omega
+      by_cases hP : P n = true <;> simp [h1, h2, hP, hne]
+
+theorem decodeW_zero (n : ℕ) : decodeW n 0 = 0 := by
+  funext k
+  simp [decodeW]
+
+theorem decodeW_xor (n x y : ℕ) : decodeW n (x ^^^ y) = decodeW n x + decodeW n y := by
+  funext k
+  simp only [decodeW, Pi.add_apply, Nat.testBit_xor]
+  cases x.testBit k <;> cases y.testBit k <;> decide
+
+theorem decodeW_xorOver (n m : ℕ) (f : ℕ → ℕ) (N : ℕ) :
+    decodeW n (xorOver m f N) = ∑ k ∈ range N, if m.testBit k then decodeW n (f k) else 0 := by
+  induction N with
+  | zero => simp [xorOver, decodeW_zero]
+  | succ N ih =>
+    rw [xorOver, decodeW_xor, ih, sum_range_succ]
+    by_cases h : m.testBit N <;> simp [h, decodeW_zero]
+
+theorem testBit_encW {N : ℕ} (a : Fin N → F2) (k : Fin N) :
+    (encW a).testBit k = decide (a k = 1) := by
+  have h := congrFun (decodeW_encW a) k
+  simp only [decodeW] at h
+  rcases F2.eq_zero_or_eq_one (a k) with h0 | h1
+  · rw [h0] at h ⊢
+    by_cases hb : (encW a).testBit k = true
+    · simp [hb] at h
+    · simpa using hb
+  · rw [h1]
+    by_cases hb : (encW a).testBit k = true
+    · simpa using hb
+    · simp [hb, h1] at h
+
+theorem decodeW_xorOver_encW {n N : ℕ} (a : Fin N → F2) (f : ℕ → ℕ) :
+    decodeW n (xorOver (encW a) f N) = ∑ k : Fin N, a k • decodeW n (f k) := by
+  rw [decodeW_xorOver, ← Fin.sum_univ_eq_sum_range
+    (fun k => if (encW a).testBit k then decodeW n (f k) else 0)]
+  refine sum_congr rfl fun k _ => ?_
+  rw [testBit_encW]
+  rcases F2.eq_zero_or_eq_one (a k) with h | h <;> simp [h]
+
+theorem decodeW_tailN (w n : ℕ) : decodeW w (tailN w n) = tailPat w n := by
+  funext j
+  simp [decodeW, tailN, testBit_maskOf, j.2, tailPat]
+
+theorem gt_fin {n : ℕ} (f : Fin n → ℕ) (k : Fin n) : gt f k = f k := by
+  simp [gt, k.2]
+
+/-! ### Counting set bits -/
+
+theorem card_range_filter (n : ℕ) (p : ℕ → Prop) [DecidablePred p] :
+    ((range n).filter p).card = (univ.filter fun k : Fin n => p k).card := by
+  rw [← card_map Fin.valEmbedding]
+  congr 1
+  ext k
+  simp only [mem_filter, mem_range, mem_map, mem_univ, true_and, Fin.valEmbedding_apply]
+  constructor
+  · rintro ⟨hk, hp⟩
+    exact ⟨⟨k, hk⟩, hp, rfl⟩
+  · rintro ⟨i, hi, rfl⟩
+    exact ⟨i.2, hi⟩
+
+theorem popc_eq (n x : ℕ) : popc n x = hammingNorm (decodeW n x) := by
+  rw [popc, card_range_filter, hammingNorm]
+  congr 1
+  ext k
+  simp only [mem_filter, mem_univ, true_and, decodeW]
+  by_cases h : x.testBit k = true <;> simp [h]
+
+theorem hammingNorm_ind {n : ℕ} (T : Finset (Fin n)) : hammingNorm (ind T) = T.card := by
+  rw [hammingNorm]
+  congr 1
+  ext k
+  by_cases h : k ∈ T <;> simp [ind, h]
+
+theorem hammingNorm_add_le' {n : ℕ} (x y : Fin n → F2) :
+    hammingNorm (x + y) ≤ hammingNorm x + hammingNorm y := by
+  rw [hammingNorm, hammingNorm, hammingNorm]
+  refine (card_le_card fun k hk => ?_).trans (card_union_le _ _)
+  simp only [mem_filter, mem_univ, true_and, Pi.add_apply, mem_union] at hk ⊢
+  by_contra h
+  simp only [not_or, ne_eq, not_not] at h
+  rw [h.1, h.2, add_zero] at hk
+  exact hk rfl
+
+theorem decodeW_encW_ind {n : ℕ} (T : Finset (Fin n)) : decodeW n (encW (ind T)) = ind T :=
+  decodeW_encW _
+
+theorem popc_encW_ind {n : ℕ} (T : Finset (Fin n)) : popc n (encW (ind T)) = T.card := by
+  rw [popc_eq, decodeW_encW_ind, hammingNorm_ind]
+
+theorem testBit_encW_ind {n : ℕ} (T : Finset (Fin n)) (k : Fin n) :
+    (encW (ind T)).testBit k = decide (k ∈ T) := by
+  rw [testBit_encW]
+  by_cases h : k ∈ T <;> simp [ind, h]
+
+theorem popc_lor_encW_ind {n : ℕ} (A B : Finset (Fin n)) :
+    popc n (encW (ind A) ||| encW (ind B)) = (A ∪ B).card := by
+  rw [popc_eq, ← hammingNorm_ind]
+  congr 1
+  funext k
+  simp only [decodeW, Nat.testBit_lor, testBit_encW_ind, ind, mem_union]
+  by_cases hA : k ∈ A <;> by_cases hB : k ∈ B <;> simp [hA, hB]
+
+theorem countN_eq {w : ℕ} (T : Finset (Fin w)) (h : ℕ) :
+    countN w (encW (ind T)) h = ((univ.filter fun k => decodeW w h k ≠ 0) \ T).card := by
+  rw [countN, card_range_filter]
+  congr 1
+  ext k
+  simp only [mem_filter, mem_univ, true_and, mem_sdiff, testBit_encW_ind, decodeW]
+  by_cases hk : k ∈ T <;> by_cases hb : h.testBit k = true <;> simp [hk, hb]
+
+theorem decodeW_xor_full {w : ℕ} (h : ℕ) :
+    decodeW w (h ^^^ (2 ^ w - 1)) = decodeW w h + 1 := by
+  funext k
+  simp only [decodeW, Nat.testBit_xor, Nat.testBit_two_pow_sub_one, k.2, decide_true,
+    Pi.add_apply, Pi.one_apply]
+  rcases Bool.eq_false_or_eq_true (h.testBit k) with hb | hb <;> rw [hb] <;> decide
+
+theorem mem_small {n k x : ℕ} (hx : x < 2 ^ n) (hk : popc n x ≤ k) : x ∈ small n k := by
+  simp [small, hx, hk]
+
+/-! ### The circuit quantities -/
+
+variable {σ}
+
+theorem decodeW_hookN (kx : Fin w → F2) (cA : Fin nc → F2) :
+    decodeW w (σ.hookN (encW kx) (encW cA)) = σ.hookPatOf kx cA := by
+  rw [hookN, decodeW_xor, decodeW_xorOver_encW, decodeW_xorOver_encW, hookPatOf]
+  simp only [decodeW_tailN, gt_fin]
+
+theorem flagOf_split (kx : Fin w → F2) (cA cF : Fin nc → F2) (pF fF : Fin nf → F2) :
+    σ.flagOf kx cA cF pF fF = pF + fF + σ.flagOf kx cA cF 0 0 := by
+  funext j
+  simp only [flagOf, Pi.add_apply, Pi.zero_apply, zero_add]
+  abel
+
+theorem decodeW_flagN (kx : Fin w → F2) (cA cF : Fin nc → F2) :
+    decodeW nf (σ.flagN (encW kx) (encW cA) (encW cF)) = σ.flagOf kx cA cF 0 0 := by
+  rw [flagN, decodeW_xor, decodeW_xor, decodeW_xorOver_encW, decodeW_xorOver_encW,
+    decodeW_xorOver_encW]
+  funext j
+  have hg : ∀ k : Fin w, decodeW nf (σ.gateFlag k) j =
+      if σ.openS j < k.val ∧ k.val ≤ σ.closeS j then 1 else 0 := fun k => by
+    simp only [decodeW, gateFlag, testBit_maskOf, j.2, decide_true, Bool.true_and, gt_fin]
+    by_cases h : σ.openS j < k.val ∧ k.val ≤ σ.closeS j <;> simp [h]
+  have ha : ∀ c : Fin nc, decodeW nf (σ.cAFlag c) j =
+      if σ.openC j ≤ c.val ∧ c.val < σ.closeC j then 1 else 0 := fun c => by
+    simp only [decodeW, cAFlag, testBit_maskOf, j.2, decide_true, Bool.true_and, gt_fin]
+    by_cases h : σ.openC j ≤ c.val ∧ c.val < σ.closeC j <;> simp [h]
+  have hf : ∀ c : Fin nc, decodeW nf (σ.cFFlag c) j = if σ.fl c = j then 1 else 0 :=
+    fun c => by
+    simp only [decodeW, cFFlag, Nat.testBit_two_pow, gt_fin]
+    by_cases h : σ.fl c = j
+    · simp [h]
+    · have h' : (σ.fl c : ℕ) ≠ j := fun h' => h (Fin.ext h')
+      simp [h, h']
+  simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, hg, ha, hf, smul_eq_mul, mul_ite,
+    mul_one, mul_zero, flagOf, Pi.zero_apply, zero_add]
+  abel
+
+/-- **Soundness of the check.** -/
+theorem core_of_coreN {t : ℕ} (hN : σ.coreN t = true) : σ.Core t := by
+  intro S hS T hT R hR P Q hPQ A hA B hB hAB hfl
+  have hTS : T ⊆ S := mem_powerset.1 hT
+  have hAR : A ⊆ R := mem_powerset.1 hA
+  have hTc : T.card ≤ S.card := card_le_card hTS
+  have hAc : A.card ≤ R.card := card_le_card hAR
+  have pT := popc_encW_ind T
+  have pA := popc_encW_ind A
+  have pB := popc_encW_ind B
+  have hBc : B.card ≤ R.card := card_le_card (mem_powerset.1 hB)
+  have pR : popc nc (encW (ind A) ||| encW (ind B)) = R.card := by
+    rw [popc_lor_encW_ind, hAB]
+  have pF : popc nf (σ.flagN (encW (ind T)) (encW (ind A)) (encW (ind B))) ≤
+      P.card + Q.card := by
+    rw [popc_eq, decodeW_flagN]
+    have h0 := hfl
+    rw [flagOf_split] at h0
+    have : σ.flagOf (ind T) (ind A) (ind B) 0 0 = ind P + ind Q := by
+      funext j
+      have hj := congrFun h0 j
+      simp only [Pi.add_apply, Pi.zero_apply] at hj ⊢
+      revert hj
+      generalize ind P j = x
+      generalize ind Q j = y
+      generalize σ.flagOf (ind T) (ind A) (ind B) 0 0 j = z
+      revert x y z
+      decide
+    rw [this, ← hammingNorm_ind P, ← hammingNorm_ind Q]
+    exact hammingNorm_add_le' _ _
+  rw [coreN, List.all_eq_true] at hN
+  have h1 := hN _ (mem_small (encW_lt (ind T)) (by omega))
+  rw [List.all_eq_true] at h1
+  have h2 := h1 _ (mem_small (encW_lt (ind A)) (by omega))
+  rw [ite_eq_left (by omega), List.all_eq_true] at h2
+  have h3 := h2 _ (mem_small (encW_lt (ind B)) (by omega))
+  rw [ite_eq_left (by omega)] at h3
+  simp only [decide_eq_true_eq] at h3
+  have h4 := h3 (by omega)
+  rw [countN_eq, countN_eq, decodeW_xor_full, decodeW_hookN] at h4
+  have hm : ∀ a : F2, ((univ.filter fun k => σ.hookPatOf (ind T) (ind A) k + a ≠ 0) \ S).card ≤
+      ((univ.filter fun k => σ.hookPatOf (ind T) (ind A) k + a ≠ 0) \ T).card := fun a =>
+    card_le_card (sdiff_subset_sdiff le_rfl hTS)
+  rcases le_total
+      ((univ.filter fun k => σ.hookPatOf (ind T) (ind A) k ≠ 0) \ T).card
+      ((univ.filter fun k => (σ.hookPatOf (ind T) (ind A) + 1) k ≠ 0) \ T).card with hle | hle
+  · refine ⟨0, (hm 0).trans ?_⟩
+    simp only [add_zero]
+    rw [min_eq_left hle] at h4
+    omega
+  · refine ⟨1, (hm 1).trans ?_⟩
+    rw [min_eq_right hle] at h4
+    simp only [Pi.add_apply, Pi.one_apply] at h4
+    omega
+
+end FlagSchedule
+
+/-! ### Four flags on eight gates -/
+
+/-- Four flags on eight gates: flags `0` and `1` are opened after gate `0`, flag `2` after gate
+`1` and flag `3` after gate `2`; flag `0` is closed after gate `2`, flag `2` after gate `4`,
+flag `1` after gate `5` and flag `3` after gate `6`. -/
+def fourFlagEight : FlagSchedule 8 4 8 where
+  slot := ![0, 0, 1, 2, 2, 4, 5, 6]
+  fl := ![0, 1, 2, 3, 0, 2, 1, 3]
+  openS := ![0, 0, 1, 2]
+  closeS := ![2, 5, 4, 6]
+  openC := ![0, 1, 2, 3]
+  closeC := ![4, 6, 5, 7]
+
+set_option maxHeartbeats 0 in
+-- The kernel runs the check on all fault configurations of at most three locations.
+theorem fourFlagEight_coreN : fourFlagEight.coreN 3 = true := by
+  decide +kernel
+
+/-- **Four flags make eight gates a `3`-flag gadget.** -/
+theorem fourFlagEight_core : fourFlagEight.Core 3 :=
+  FlagSchedule.core_of_coreN fourFlagEight_coreN
+
+end PauliFrame
