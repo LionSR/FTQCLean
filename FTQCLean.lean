@@ -171,6 +171,7 @@ import FTQCLean.FT.Assumptions.FreshAncilla
 import FTQCLean.FT.Assumptions.NoiseModels
 import FTQCLean.FT.Assumptions.NonMarkovian
 import FTQCLean.FT.CircuitMemory.Degree
+import FTQCLean.FT.CircuitMemory.Depolarizing
 import FTQCLean.FT.CircuitMemory.Determinism
 import FTQCLean.FT.CircuitMemory.Distance
 import FTQCLean.FT.CircuitMemory.Extraction
@@ -206,6 +207,7 @@ import FTQCLean.FT.Location.FaultExpansion
 import FTQCLean.FT.Location.Kind
 import FTQCLean.FT.Noise.Amplitude
 import FTQCLean.FT.Noise.BasicModel
+import FTQCLean.FT.Noise.Exclusive
 import FTQCLean.FT.Noise.LocalStochastic
 import FTQCLean.FT.PermutationGadgets
 import FTQCLean.FT.SolovayKitaev
