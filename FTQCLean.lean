@@ -325,6 +325,7 @@ import FTQCLean.FT.ThresholdRandom
 import FTQCLean.FT.SharpExponent
 import FTQCLean.FT.ThresholdTheorem
 import FTQCLean.FT.Transversal
+import FTQCLean.FT.TransversalHierarchy
 import FTQCLean.FT.Universality
 import FTQCLean.ForMathlib.Coding.Hamming
 import FTQCLean.ForMathlib.Coding.RankCertificate
