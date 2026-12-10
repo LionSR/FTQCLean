@@ -421,6 +421,7 @@ import FTQCLean.Classical.RandomLocalCodes
 import FTQCLean.Classical.RandomLocalCodesExist
 import FTQCLean.Classical.RandomLocalCodesPE
 import FTQCLean.Classical.RandomLDPC
+import FTQCLean.Classical.RandomExpander
 import FTQCLean.Stabilizer.CWS
 import FTQCLean.Stabilizer.CodeCounting
 import FTQCLean.Stabilizer.ColorCode
