@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Classical.Linear
 import FTQCLean.Binary.F2
 import Mathlib.Algebra.Order.Chebyshev
+import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
 
 /-!
 # The Johnson bound
@@ -27,8 +28,16 @@ codewords is `∑_t 2 a t (|L| - a t)` (`Johnson.sum_sum_hammingDist`). It is at
 
 which rearranges to `|L| (d n - 2 e (n - e)) ≤ d n`.
 
+The Johnson bound turns into the **Elias–Bassalygo** upper bound on the size of a code: the balls
+of radius `e` around the codewords cover each word at most `d n / (d n - 2 e (n - e))` times,
+so `|C| V(n, e) (d n - 2 e (n - e)) ≤ d n 2^n` (`Johnson.card_mul_hammingBallCard_le`), and with
+the entropy estimate of the ball volume the rate of a code of relative distance `δ` is at most
+`1 - H(J(δ)) + o(1)` (`Johnson.card_mul_exp_entropy_le`).
+
 ## References
 
+* L. A. Bassalygo, *New upper bounds for error correcting codes*, Probl. Inf. Transm. 1, 32
+  (1965).
 * S. M. Johnson, *A new upper bound for error-correcting codes*, IRE Trans. Inf. Theory 8, 203
   (1962).
 * V. Guruswami, A. Rudra and M. Sudan, *Essential Coding Theory*, §7.3.
@@ -157,5 +166,68 @@ theorem card_mul_le (L : Finset (ι → F2)) (y : ι → F2) {e d : ℕ}
       rw [e1, e2] at this
       exact le_of_mul_le_mul_left this hpos
     nlinarith
+
+/-! ### The Elias–Bassalygo bound -/
+
+/-- **The Elias–Bassalygo bound.** A binary code `C` of length `n` and minimum distance `d`
+satisfies `|C| V(n, e) (d n - 2 e (n - e)) ≤ d n 2^n` for every `e ≤ n / 2`, where `V(n, e)` is
+the volume of the Hamming ball of radius `e`: the balls of radius `e` around the codewords cover
+every word at most `d n / (d n - 2 e (n - e))` times, by the Johnson bound. -/
+theorem card_mul_hammingBallCard_le (C : Finset (ι → F2)) {e d : ℕ}
+    (hd : ∀ c ∈ C, ∀ c' ∈ C, c ≠ c' → d ≤ hammingDist c c') (he2 : 2 * e ≤ Fintype.card ι) :
+    (#C : ℝ) * hammingBallCard 2 (Fintype.card ι) e *
+        (d * Fintype.card ι - 2 * e * (Fintype.card ι - e)) ≤
+      d * Fintype.card ι * 2 ^ Fintype.card ι := by
+  classical
+  have hcount : ∑ y : ι → F2, #{c ∈ C | hammingDist c y ≤ e} =
+      #C * hammingBallCard 2 (Fintype.card ι) e := by
+    simp only [card_filter]
+    rw [sum_comm]
+    calc ∑ c ∈ C, ∑ y : ι → F2, (if hammingDist c y ≤ e then 1 else 0)
+        = ∑ _c ∈ C, hammingBallCard 2 (Fintype.card ι) e := by
+          refine sum_congr rfl fun c _ => ?_
+          rw [← card_filter, card_hammingDist_le c e, ZMod.card]
+      _ = _ := by rw [sum_const, smul_eq_mul]
+  have hJ : ∀ y : ι → F2, (#{c ∈ C | hammingDist c y ≤ e} : ℝ) *
+      (d * Fintype.card ι - 2 * e * (Fintype.card ι - e)) ≤ d * Fintype.card ι := fun y =>
+    card_mul_le _ y (fun c hc c' hc' h => hd c (mem_filter.1 hc).1 c' (mem_filter.1 hc').1 h)
+      (fun c hc => (mem_filter.1 hc).2) he2
+  have hsum := sum_le_sum fun y (_ : y ∈ (univ : Finset (ι → F2))) => hJ y
+  rw [← sum_mul, sum_const, card_univ, Fintype.card_fun, ZMod.card, nsmul_eq_mul] at hsum
+  have hcount' : (∑ y : ι → F2, (#{c ∈ C | hammingDist c y ≤ e} : ℝ)) =
+      (#C : ℝ) * hammingBallCard 2 (Fintype.card ι) e := by exact_mod_cast hcount
+  rw [hcount'] at hsum
+  calc (#C : ℝ) * hammingBallCard 2 (Fintype.card ι) e *
+        (d * Fintype.card ι - 2 * e * (Fintype.card ι - e)) ≤ ((2 ^ Fintype.card ι : ℕ) : ℝ) *
+          ((d : ℝ) * Fintype.card ι) := hsum
+    _ = _ := by push_cast; ring
+
+/-- **The Elias–Bassalygo bound with entropy**:
+`|C| exp(n H(e / n)) (d n - 2 e (n - e)) ≤ (n + 1) d n 2^n` for `e ≤ n / 2`, so the rate of a
+binary code of relative distance `δ` is at most `1 - H(J(δ)) + o(1)`, with
+`J(δ) = (1 - √(1 - 2 δ)) / 2` the Johnson radius. -/
+theorem card_mul_exp_entropy_le (C : Finset (ι → F2)) {e d : ℕ}
+    (hd : ∀ c ∈ C, ∀ c' ∈ C, c ≠ c' → d ≤ hammingDist c c') (he2 : 2 * e ≤ Fintype.card ι)
+    (hden : 2 * e * (Fintype.card ι - e) ≤ d * Fintype.card ι) :
+    (#C : ℝ) * Real.exp (Fintype.card ι * Real.qaryEntropy 2 (e / Fintype.card ι)) *
+        (d * Fintype.card ι - 2 * e * (Fintype.card ι - e)) ≤
+      (Fintype.card ι + 1) * (d * Fintype.card ι * 2 ^ Fintype.card ι) := by
+  have h1 := card_mul_hammingBallCard_le C hd he2
+  have h2 := exp_qaryEntropy_le_succ_mul_hammingBallCard (q := 2) (n := Fintype.card ι) (t := e)
+    le_rfl (by omega)
+  have hden' : (0 : ℝ) ≤ d * Fintype.card ι - 2 * e * (Fintype.card ι - e) := by
+    have : ((2 * e * (Fintype.card ι - e) : ℕ) : ℝ) ≤ ((d * Fintype.card ι : ℕ) : ℝ) := by
+      exact_mod_cast hden
+    push_cast [Nat.cast_sub (by omega : e ≤ Fintype.card ι)] at this
+    linarith
+  have hC : (0 : ℝ) ≤ #C := by positivity
+  calc (#C : ℝ) * Real.exp (Fintype.card ι * Real.qaryEntropy 2 (e / Fintype.card ι)) *
+        (d * Fintype.card ι - 2 * e * (Fintype.card ι - e))
+      ≤ (#C : ℝ) * ((Fintype.card ι + 1) * hammingBallCard 2 (Fintype.card ι) e) *
+        (d * Fintype.card ι - 2 * e * (Fintype.card ι - e)) := by
+        gcongr
+    _ = (Fintype.card ι + 1) * ((#C : ℝ) * hammingBallCard 2 (Fintype.card ι) e *
+        (d * Fintype.card ι - 2 * e * (Fintype.card ι - e))) := by ring
+    _ ≤ _ := by gcongr
 
 end Johnson
