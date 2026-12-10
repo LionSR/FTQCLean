@@ -286,4 +286,70 @@ theorem zBornLaw_eq_sum {ι O : Type} [Fintype ι] [DecidableEq ι] [Fintype O] 
   refine Finset.sum_congr rfl fun x _ => ?_
   split_ifs <;> simp
 
+
+/-! ### Back-propagated `X`-parities -/
+
+theorem cnot_ofX_apply (c t : Q) (h : c ≠ t) (v : Q → F2) :
+    PauliAut.cnot c t h (Pauli.ofX v) = Pauli.ofX (Function.update v t (v t + v c)) := by
+  ext1
+  · rfl
+  · funext i
+    by_cases hi : i = c <;> simp [Pauli.cnotFun, hi]
+  · rfl
+
+theorem cnot_inv_ofX (c t : Q) (h : c ≠ t) (v : Q → F2) :
+    (PauliAut.cnot c t h)⁻¹ (Pauli.ofX v) = Pauli.ofX (Function.update v t (v t + v c)) := by
+  have e : PauliAut.cnot c t h (Pauli.ofX (Function.update v t (v t + v c))) = Pauli.ofX v := by
+    rw [cnot_ofX_apply]
+    congr 1
+    funext i
+    by_cases hi : i = t
+    · subst hi
+      simp only [Function.update_self, Function.update_of_ne h, add_assoc]
+      rw [show v c + v c = 0 by generalize v c = a; revert a; decide, add_zero]
+    · simp only [Function.update_of_ne hi]
+  rw [← e, PauliAut.inv_apply_apply]
+
+/-- **Back-propagated `X`-parities are `X`-type operators with trivial phase**: in a circuit of
+`CNOT` gates, identity gates and measurements, a parity of measurements of `X`-type operators
+back-propagates to an `X`-type operator. -/
+theorem backPropPauli_eq_ofX : ∀ (c : FlatCircuit Q) (w : Fin (numMeas c) → F2),
+    (∀ i ∈ c, i.IsCnotInstr) → (∀ m, w m ≠ 0 → ∃ v, c.measPauli m = Pauli.ofX v) →
+    ∃ v, backPropPauli c w = Pauli.ofX v
+  | [], _, _, _ => ⟨0, rfl⟩
+  | .gate g :: c, w, hc, hw => by
+    obtain ⟨v, hv⟩ := backPropPauli_eq_ofX c w (fun i hi => hc i (List.mem_cons_of_mem _ hi))
+      (fun m hm => hw m hm)
+    have hg := hc _ List.mem_cons_self
+    rw [backPropPauli, hv]
+    cases g with
+    | CNOT a b h => exact ⟨_, cnot_inv_ofX a b h v⟩
+    | pauli P =>
+      change P = 1 at hg
+      subst hg
+      exact ⟨v, by simp [CliffordGate.toPauliAut]⟩
+    | H _ => exact hg.elim
+    | S _ => exact hg.elim
+    | CZ _ _ _ => exact hg.elim
+  | .mpp P :: c, w, hc, hw => by
+    obtain ⟨v, hv⟩ := backPropPauli_eq_ofX c (fun m => w m.succ)
+      (fun i hi => hc i (List.mem_cons_of_mem _ hi)) (fun m hm => by
+        obtain ⟨u, hu⟩ := hw m.succ hm
+        exact ⟨u, by simpa [measPauli] using hu⟩)
+    rw [backPropPauli, hv]
+    by_cases h0 : w (0 : Fin (numMeas c + 1)) = 1
+    · obtain ⟨u, hu⟩ := hw (0 : Fin (numMeas c + 1)) (by rw [h0]; exact one_ne_zero)
+      change P = Pauli.ofX u at hu
+      simp only [h0, ↓reduceIte, hu]
+      exact ⟨u + v, (GenPauli.ofX_add u v).symm⟩
+    · simp only [h0, ↓reduceIte, one_mul]
+      exact ⟨v, rfl⟩
+
+/-- **The joint Born law of commuting `X`-type operators** `X^{z_o}`, `o ∈ O`, on a vector `ψ`, in
+Fourier form. -/
+noncomputable def xBornLaw {ι O : Type} [Fintype ι] [DecidableEq ι] [Fintype O] [DecidableEq O]
+    (z : O → ι → F2) (ψ : (ι → F2) → ℂ) (o : O → F2) : ℝ :=
+  (((2 : ℂ) ^ Fintype.card O)⁻¹ * ∑ s : O → F2, (-1 : ℂ) ^ (s ⬝ᵥ o).val *
+    (star ψ ⬝ᵥ (Pauli.toMatrix (Pauli.ofX (∑ i, s i • z i)) *ᵥ ψ))).re
+
 end FlatCircuit
