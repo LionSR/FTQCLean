@@ -36,6 +36,10 @@ first output (`Sugiyama.eval_sugiyama_eq_zero_iff`), and normalizing by its cons
 * `Sugiyama.spec`: for every `S` of degree `< 2t`, the output solves the key equation with the
   degree constraints, and the Bézout determinant stays a unit.
 * `Sugiyama.sugiyama_eq`: if at most `t` errors occurred, the output is `c · (Λ, Ω)`, `c ≠ 0`.
+* `Sugiyama.eval_sugiyama_received_eq_zero_iff`, `Sugiyama.error_value_received`: the complete
+  decoder for a cyclic code with zeros `α, …, α^{2t}` (BCH, Reed–Solomon). From the received word
+  `y = c + e` with at most `t` errors alone, the roots of the first output locate the errors and
+  Forney's formula on the outputs gives their values.
 -/
 
 open Polynomial Finset
@@ -312,5 +316,62 @@ theorem locator_eq (hX : ∀ i ∈ T, X i ≠ 0) (hY : ∀ i ∈ T, Y i ≠ 0) (
   obtain ⟨c, hc, h1, -⟩ := sugiyama_eq hX hY hinj ht hT
   rw [h1, eval_mul, eval_C, eval_zero_locator, mul_one, ← mul_assoc, ← C_mul,
     inv_mul_cancel₀ hc, C_1, one_mul]
+
+/-! ### Decoding a received word -/
+
+section Received
+
+variable {K : Type*} [Field K] [Algebra K L] {n : ℕ} [NeZero n] [DecidableEq K]
+
+/-- The syndrome polynomial `∑_{j < m} y(α^{j+1}) x^j` computed from a received word `y`. -/
+noncomputable def recvSyndrome (α : L) (m : ℕ) (y : ZMod n → K) : L[X] :=
+  ∑ j ∈ range m, C (aeval (α ^ (j + 1)) (toPoly K y)) * Polynomial.X ^ j
+
+variable {α : L} {g : K[X]} {t : ℕ} {c e : ZMod n → K}
+
+private theorem received_aux (hα : IsPrimitiveRoot α n) :
+    (∀ i ∈ univ.filter (fun i => e i ≠ 0), (fun i : ZMod n => α ^ i.val) i ≠ 0) ∧
+      (∀ i ∈ univ.filter (fun i => e i ≠ 0), (fun i => algebraMap K L (e i)) i ≠ 0) ∧
+      Set.InjOn (fun i : ZMod n => α ^ i.val) (univ.filter (fun i => e i ≠ 0)) := by
+  have hα0 : α ≠ 0 := hα.ne_zero (NeZero.ne n)
+  exact ⟨fun i _ => pow_ne_zero _ hα0, fun i hi => by simpa using (mem_filter.1 hi).2,
+    fun i _ i' _ h => ZMod.val_injective n (hα.pow_inj (ZMod.val_lt i) (ZMod.val_lt i') h)⟩
+
+/-- **Error locations from the received word.** Let `g` vanish at `α, …, α^{2t}`, with `α` a
+primitive `n`-th root of unity, and let `y = c + e` with `c ∈ gen g` and at most `t ≥ 1` errors.
+The first output of Sugiyama's algorithm on the syndrome polynomial of `y` vanishes exactly at
+the inverses `α^{-i}` of the error positions. -/
+theorem eval_sugiyama_received_eq_zero_iff (hα : IsPrimitiveRoot α n)
+    (hroots : ∀ j < 2 * t, aeval (α ^ (j + 1)) g = 0) (hc : c ∈ gen n g)
+    (he : hammingNorm e ≤ t) (ht : 0 < t) {z : L} :
+    (sugiyama t (recvSyndrome α (2 * t) (c + e))).1.eval z = 0 ↔
+      ∃ i, e i ≠ 0 ∧ z = (α ^ i.val)⁻¹ := by
+  obtain ⟨hX, hY, hinj⟩ := received_aux (e := e) (K := K) hα
+  rw [recvSyndrome, syndrome_received hα hroots hc e,
+    eval_sugiyama_eq_zero_iff hX hY hinj ht he]
+  simp
+
+/-- **Error values from the received word (Forney).** In the situation of
+`eval_sugiyama_received_eq_zero_iff`, at an error position `i` the formal derivative of the first
+output does not vanish at `α^{-i}`, and the error value is `e_i = -r(α^{-i}) / v'(α^{-i})`, where
+`(v, r)` is the output of Sugiyama's algorithm. -/
+theorem error_value_received (hα : IsPrimitiveRoot α n)
+    (hroots : ∀ j < 2 * t, aeval (α ^ (j + 1)) g = 0) (hc : c ∈ gen n g)
+    (he : hammingNorm e ≤ t) (ht : 0 < t) {i : ZMod n} (hi : e i ≠ 0) :
+    (derivative (sugiyama t (recvSyndrome α (2 * t) (c + e))).1).eval (α ^ i.val)⁻¹ ≠ 0 ∧
+      algebraMap K L (e i) =
+        -(sugiyama t (recvSyndrome α (2 * t) (c + e))).2.eval (α ^ i.val)⁻¹ /
+          (derivative (sugiyama t (recvSyndrome α (2 * t) (c + e))).1).eval (α ^ i.val)⁻¹ := by
+  obtain ⟨hX, hY, hinj⟩ := received_aux (e := e) (K := K) hα
+  have hiT : i ∈ univ.filter (fun i => e i ≠ 0) := by simpa using hi
+  rw [recvSyndrome, syndrome_received hα hroots hc e]
+  obtain ⟨c', hc', h1, h2⟩ := sugiyama_eq hX hY hinj ht he
+  obtain ⟨hd, hf⟩ := forney (Y := fun i => algebraMap K L (e i)) hX hinj hiT
+  rw [h1, h2, derivative_C_mul, eval_mul, eval_mul, eval_C]
+  refine ⟨mul_ne_zero hc' hd, ?_⟩
+  rw [hf, eq_div_iff (mul_ne_zero hc' hd)]
+  ring
+
+end Received
 
 end CyclicCode.Sugiyama
