@@ -437,6 +437,7 @@ import FTQCLean.FT.FrameGadgets
 import FTQCLean.FT.FTErrorCorrection
 import FTQCLean.FT.FlagEC
 import FTQCLean.FT.FlagCircuit
+import FTQCLean.FT.FlagSteane
 import FTQCLean.FT.FTMeasurement
 import FTQCLean.Quantum.DecoherenceFree
 import FTQCLean.Quantum.EntanglementDistillation
