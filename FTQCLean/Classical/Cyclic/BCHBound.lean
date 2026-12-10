@@ -150,8 +150,8 @@ theorem bch_bound [DecidableEq K] {α : L} (hα : IsPrimitiveRoot α n) {g : K[X
   exact this
 
 omit [Algebra K L] [NeZero n] in
-open scoped Classical in
-theorem natDegree_lcm_le' (p q : K[X]) : (lcm p q).natDegree ≤ p.natDegree + q.natDegree := by
+theorem natDegree_lcm_le' [DecidableEq K] (p q : K[X]) :
+    (lcm p q).natDegree ≤ p.natDegree + q.natDegree := by
   classical
   by_cases hp : p = 0
   · simp [hp]
@@ -161,8 +161,7 @@ theorem natDegree_lcm_le' (p q : K[X]) : (lcm p q).natDegree ≤ p.natDegree + q
   exact natDegree_le_of_dvd (lcm_dvd (dvd_mul_right p q) (dvd_mul_left q p)) (mul_ne_zero hp hq)
 
 omit [Algebra K L] [NeZero n] in
-open scoped Classical in
-theorem natDegree_lcm_le {ι : Type*} (s : Finset ι) (f : ι → K[X]) :
+theorem natDegree_lcm_le [DecidableEq K] {ι : Type*} (s : Finset ι) (f : ι → K[X]) :
     (s.lcm f).natDegree ≤ ∑ i ∈ s, (f i).natDegree := by
   classical
   induction s using Finset.induction_on with
@@ -201,6 +200,13 @@ theorem aeval_bchGen (α : L) (b δ : ℕ) {j : ℕ} (hj : j < δ - 1) :
   obtain ⟨q, hq⟩ : minpoly K (α ^ (b + j)) ∣ bchGen K α b δ :=
     Finset.dvd_lcm (Finset.mem_range.2 hj)
   rw [hq, map_mul, minpoly.aeval, zero_mul]
+
+omit [NeZero n] [FiniteDimensional K L] in
+theorem bchGen_dvd_of {α : L} {b δ : ℕ} {G : K[X]}
+    (h : ∀ j < δ - 1, minpoly K (α ^ (b + j)) ∣ G) : bchGen K α b δ ∣ G := by
+  classical
+  rw [bchGen, Finset.lcm_dvd_iff]
+  exact fun j hj => h j (Finset.mem_range.1 hj)
 
 omit [NeZero n] [FiniteDimensional K L] in
 theorem bchGen_dvd {α : L} (hα : IsPrimitiveRoot α n) (b δ : ℕ) :
