@@ -91,6 +91,7 @@ import FTQCLean.Classical.SubfieldSubcode
 import FTQCLean.Classical.GeneralizedReedSolomon
 import FTQCLean.Classical.Alternant
 import FTQCLean.Classical.SudanListDecoding
+import FTQCLean.Classical.GuruswamiSudan
 import FTQCLean.Classical.Johnson
 import FTQCLean.Classical.BLR
 import FTQCLean.Classical.Justesen
