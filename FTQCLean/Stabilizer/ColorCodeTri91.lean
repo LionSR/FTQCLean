@@ -100,59 +100,22 @@ theorem tri91_checkMatrix_eq : tri91.checkMatrix =
     Matrix.of fun f v => if Nat.testBit (tri91FaceMask f) v.val then 1 else 0 := by
   decide +kernel
 
+/-- The columns of a right inverse of `tri91.checkMatrix`, as bit masks of qubits. -/
+def tri91RightInverseMask : Fin 45 → ℕ :=
+  ![1, 3, 6, 19, 70, 147, 277, 1152, 4435, 16531, 66965, 266579, 540819, 1066003, 4265158,
+    17301504, 68239750, 272958869, 1074282643, 4313334803, 17252242752, 68992435605, 138513236115,
+    275968442515, 1103891072405, 4415563321557, 17729624997888, 70648992367744, 282595985805525,
+    1130383925073216, 4503738140606611, 18032404102922387, 72129338330382613, 288517353338830848,
+    1154051888531920192, 2310346747354300563, 1182897463726624997376, 4616207211315085459,
+    4727000687298543616000, 18464846574901543955, 18908002766654288774406, 73859386030095356352,
+    75632011066339070595520, 295437544120381101376, 302528044247694592180224]
+
 /-- A right inverse of `tri91.checkMatrix`, certifying full rank `45`. -/
 def tri91RightInverse : Matrix (Fin 91) (Fin 45) F2 :=
-  Matrix.of fun v f =>
-    match v.val with
-    | 0 => if Nat.testBit 729405079403 f.val then 1 else 0
-    | 1 => if Nat.testBit 1824300825406 f.val then 1 else 0
-    | 2 => if Nat.testBit 1104127673428 f.val then 1 else 0
-    | 4 => if Nat.testBit 729405079400 f.val then 1 else 0
-    | 6 => if Nat.testBit 15411182586128 f.val then 1 else 0
-    | 7 => if Nat.testBit 6772557829792 f.val then 1 else 0
-    | 8 => if Nat.testBit 16514706246976 f.val then 1 else 0
-    | 10 => if Nat.testBit 10463232025728 f.val then 1 else 0
-    | 12 => if Nat.testBit 15411182586112 f.val then 1 else 0
-    | 14 => if Nat.testBit 17235483374080 f.val then 1 else 0
-    | 16 => if Nat.testBit 1104127673344 f.val then 1 else 0
-    | 18 => if Nat.testBit 30794951297024 f.val then 1 else 0
-    | 19 => if Nat.testBit 30693334487040 f.val then 1 else 0
-    | 20 => if Nat.testBit 9368298397696 f.val then 1 else 0
-    | 22 => if Nat.testBit 19817787703296 f.val then 1 else 0
-    | 24 => if Nat.testBit 31626285842432 f.val then 1 else 0
-    | 26 => if Nat.testBit 20921374015488 f.val then 1 else 0
-    | 28 => if Nat.testBit 30794951294976 f.val then 1 else 0
-    | 30 => if Nat.testBit 7876043341824 f.val then 1 else 0
-    | 32 => if Nat.testBit 30245579653120 f.val then 1 else 0
-    | 34 => if Nat.testBit 15411182567424 f.val then 1 else 0
-    | 36 => if Nat.testBit 8813811859456 f.val then 1 else 0
-    | 37 => if Nat.testBit 1961797615616 f.val then 1 else 0
-    | 38 => if Nat.testBit 7978044358656 f.val then 1 else 0
-    | 40 => if Nat.testBit 31899007320064 f.val then 1 else 0
-    | 42 => if Nat.testBit 22016572784640 f.val then 1 else 0
-    | 44 => if Nat.testBit 1788920987648 f.val then 1 else 0
-    | 46 => if Nat.testBit 7151254765568 f.val then 1 else 0
-    | 48 => if Nat.testBit 28596160692224 f.val then 1 else 0
-    | 50 => if Nat.testBit 8813809762304 f.val then 1 else 0
-    | 52 => if Nat.testBit 447750340608 f.val then 1 else 0
-    | 54 => if Nat.testBit 1926292832256 f.val then 1 else 0
-    | 56 => if Nat.testBit 7700876361728 f.val then 1 else 0
-    | 58 => if Nat.testBit 30794915512320 f.val then 1 else 0
-    | 60 => if Nat.testBit 17609365913600 f.val then 1 else 0
-    | 61 => if Nat.testBit 103079215104 f.val then 1 else 0
-    | 62 => if Nat.testBit 412316860416 f.val then 1 else 0
-    | 64 => if Nat.testBit 1649267441664 f.val then 1 else 0
-    | 66 => if Nat.testBit 6597069766656 f.val then 1 else 0
-    | 68 => if Nat.testBit 26388279066624 f.val then 1 else 0
-    | 70 => if Nat.testBit 68719476736 f.val then 1 else 0
-    | 72 => if Nat.testBit 274877906944 f.val then 1 else 0
-    | 74 => if Nat.testBit 1099511627776 f.val then 1 else 0
-    | 76 => if Nat.testBit 4398046511104 f.val then 1 else 0
-    | 78 => if Nat.testBit 17592186044416 f.val then 1 else 0
-    | _ => 0
+  Matrix.of fun v f => if Nat.testBit (tri91RightInverseMask f) v.val then 1 else 0
 
 theorem tri91_checkMatrix_mul_rightInverse : tri91.checkMatrix * tri91RightInverse = 1 := by
-  rw [tri91_checkMatrix_eq]
+  rw [tri91_checkMatrix_eq, tri91RightInverse, SyndromeSearch.bitMatrix_mul]
   decide +kernel
 
 theorem tri91_finrank_C_X : Module.finrank F2 tri91.toCSSCode.C_X = 45 :=

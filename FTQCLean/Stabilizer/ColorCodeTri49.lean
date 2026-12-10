@@ -70,38 +70,18 @@ theorem tri49_checkMatrix_eq : tri49.checkMatrix =
     Matrix.of fun f v => if Nat.testBit (tri49FaceMask f) v.val then 1 else 0 := by
   decide +kernel
 
+/-- The columns of a right inverse of `tri49.checkMatrix`, as bit masks of qubits. -/
+def tri49RightInverseMask : Fin 24 → ℕ :=
+  ![5, 7, 1, 39, 10, 4391, 8493, 6439, 295, 1034, 530727, 2132263, 34816, 139274, 536905728,
+    2216829229, 69206311, 268574730, 9126840320, 146635000103, 36507361290, 8832600383498,
+    4434553872394, 44016972472330]
+
 /-- A right inverse of `tri49.checkMatrix`, certifying full rank `24`. -/
 def tri49RightInverse : Matrix (Fin 49) (Fin 24) F2 :=
-  Matrix.of fun v f =>
-    match v.val with
-    | 0 => if Nat.testBit 626159 f.val then 1 else 0
-    | 1 => if Nat.testBit 16461754 f.val then 1 else 0
-    | 2 => if Nat.testBit 626155 f.val then 1 else 0
-    | 3 => if Nat.testBit 15901264 f.val then 1 else 0
-    | 5 => if Nat.testBit 626152 f.val then 1 else 0
-    | 8 => if Nat.testBit 626144 f.val then 1 else 0
-    | 10 => if Nat.testBit 512 f.val then 1 else 0
-    | 11 => if Nat.testBit 810112 f.val then 1 else 0
-    | 12 => if Nat.testBit 1184 f.val then 1 else 0
-    | 13 => if Nat.testBit 15900736 f.val then 1 else 0
-    | 15 => if Nat.testBit 808960 f.val then 1 else 0
-    | 17 => if Nat.testBit 15900672 f.val then 1 else 0
-    | 19 => if Nat.testBit 1024 f.val then 1 else 0
-    | 21 => if Nat.testBit 624640 f.val then 1 else 0
-    | 26 => if Nat.testBit 622592 f.val then 1 else 0
-    | 28 => if Nat.testBit 131072 f.val then 1 else 0
-    | 29 => if Nat.testBit 802816 f.val then 1 else 0
-    | 31 => if Nat.testBit 15761408 f.val then 1 else 0
-    | 33 => if Nat.testBit 786432 f.val then 1 else 0
-    | 35 => if Nat.testBit 15728640 f.val then 1 else 0
-    | 37 => if Nat.testBit 524288 f.val then 1 else 0
-    | 42 => if Nat.testBit 4194304 f.val then 1 else 0
-    | 43 => if Nat.testBit 10485760 f.val then 1 else 0
-    | 45 => if Nat.testBit 8388608 f.val then 1 else 0
-    | _ => 0
+  Matrix.of fun v f => if Nat.testBit (tri49RightInverseMask f) v.val then 1 else 0
 
 theorem tri49_checkMatrix_mul_rightInverse : tri49.checkMatrix * tri49RightInverse = 1 := by
-  rw [tri49_checkMatrix_eq]
+  rw [tri49_checkMatrix_eq, tri49RightInverse, SyndromeSearch.bitMatrix_mul]
   decide +kernel
 
 theorem tri49_finrank_C_X : Module.finrank F2 tri49.toCSSCode.C_X = 24 :=

@@ -80,44 +80,19 @@ theorem tri61_checkMatrix_eq : tri61.checkMatrix =
     Matrix.of fun f v => if Nat.testBit (tri61FaceMask f) v.val then 1 else 0 := by
   decide +kernel
 
+/-- The columns of a right inverse of `tri61.checkMatrix`, as bit masks of qubits. -/
+def tri61RightInverseMask : Fin 30 → ℕ :=
+  ![1, 3, 6, 19, 70, 147, 277, 1152, 4435, 16531, 66965, 266579, 540819, 1066003, 4265158,
+    17301504, 68239750, 272958869, 1074282643, 4313334803, 17252242752, 68992435605, 138513236115,
+    17729624997888, 275968442515, 70648992367744, 1103891072405, 282595985805525, 4415563321557,
+    1130383925073216]
+
 /-- A right inverse of `tri61.checkMatrix`, certifying full rank `30`. -/
 def tri61RightInverse : Matrix (Fin 61) (Fin 30) F2 :=
-  Matrix.of fun v f =>
-    match v.val with
-    | 0 => if Nat.testBit 493764459 f.val then 1 else 0
-    | 1 => if Nat.testBit 21855038 f.val then 1 else 0
-    | 2 => if Nat.testBit 472073300 f.val then 1 else 0
-    | 4 => if Nat.testBit 493764456 f.val then 1 else 0
-    | 6 => if Nat.testBit 940591376 f.val then 1 else 0
-    | 7 => if Nat.testBit 526866080 f.val then 1 else 0
-    | 8 => if Nat.testBit 607325504 f.val then 1 else 0
-    | 10 => if Nat.testBit 641361024 f.val then 1 else 0
-    | 12 => if Nat.testBit 940591360 f.val then 1 else 0
-    | 14 => if Nat.testBit 962408960 f.val then 1 else 0
-    | 16 => if Nat.testBit 472073216 f.val then 1 else 0
-    | 18 => if Nat.testBit 270665728 f.val then 1 else 0
-    | 19 => if Nat.testBit 239898624 f.val then 1 else 0
-    | 20 => if Nat.testBit 974725120 f.val then 1 else 0
-    | 22 => if Nat.testBit 674381824 f.val then 1 else 0
-    | 24 => if Nat.testBit 218660864 f.val then 1 else 0
-    | 26 => if Nat.testBit 873529344 f.val then 1 else 0
-    | 28 => if Nat.testBit 270663680 f.val then 1 else 0
-    | 30 => if Nat.testBit 54788096 f.val then 1 else 0
-    | 32 => if Nat.testBit 235405312 f.val then 1 else 0
-    | 34 => if Nat.testBit 940572672 f.val then 1 else 0
-    | 36 => if Nat.testBit 538968064 f.val then 1 else 0
-    | 37 => if Nat.testBit 12582912 f.val then 1 else 0
-    | 38 => if Nat.testBit 50331648 f.val then 1 else 0
-    | 40 => if Nat.testBit 201326592 f.val then 1 else 0
-    | 42 => if Nat.testBit 805306368 f.val then 1 else 0
-    | 44 => if Nat.testBit 8388608 f.val then 1 else 0
-    | 46 => if Nat.testBit 33554432 f.val then 1 else 0
-    | 48 => if Nat.testBit 134217728 f.val then 1 else 0
-    | 50 => if Nat.testBit 536870912 f.val then 1 else 0
-    | _ => 0
+  Matrix.of fun v f => if Nat.testBit (tri61RightInverseMask f) v.val then 1 else 0
 
 theorem tri61_checkMatrix_mul_rightInverse : tri61.checkMatrix * tri61RightInverse = 1 := by
-  rw [tri61_checkMatrix_eq]
+  rw [tri61_checkMatrix_eq, tri61RightInverse, SyndromeSearch.bitMatrix_mul]
   decide +kernel
 
 theorem tri61_finrank_C_X : Module.finrank F2 tri61.toCSSCode.C_X = 30 :=

@@ -27,7 +27,8 @@ entries.
 
 * `SyndromeSearch.not_reach_of_search`: soundness of the check.
 * `SyndromeSearch.code_notMem_of_search`: no vector of weight at most `k` has its code in `C`.
-* `SyndromeSearch.searchOne_of_expand`: the search split at the states after the first qubits.
+* `SyndromeSearch.searchOne_of_expandG`: the search split at the leaves of a splitting.
+* `SyndromeSearch.bitMatrix_mul`: products of bit matrices by parities of bit masks.
 * `SyndromeSearch.xDistGE_of_search`, `SyndromeSearch.xDistGE_of_search_odd`: the `X`-distance
   of a CSS code from a search.
 -/
@@ -341,5 +342,38 @@ theorem searchOne_of_expandG {T : ℕ} {L₀ : List (ℕ × ℕ)} : ∀ {L : Lis
           exact List.mem_append_left _ hx
         · rw [expandG, ite_eq_right hE, ite_eq_right hk]
           exact List.mem_append_right _ hx
+
+/-! ### Products of bit matrices -/
+
+/-- The parity of the bits of `x` below `n`. -/
+def parity : ℕ → ℕ → Bool
+  | 0, _ => false
+  | n + 1, x => x.testBit 0 ^^ parity n (x / 2)
+
+theorem sum_testBit : ∀ (n x : ℕ),
+    ∑ v : Fin n, (if x.testBit v.val then (1 : F2) else 0) = if parity n x then 1 else 0
+  | 0, x => by simp [parity]
+  | n + 1, x => by
+    rw [Fin.sum_univ_succ]
+    have h : ∀ v : Fin n, x.testBit (Fin.succ v).val = (x / 2).testBit v.val := fun v => by
+      rw [Fin.val_succ, Nat.testBit_div_two]
+    simp only [h, sum_testBit n (x / 2), Fin.val_zero, parity]
+    rcases Bool.eq_false_or_eq_true (x.testBit 0) with h0 | h0 <;>
+      rcases Bool.eq_false_or_eq_true (parity n (x / 2)) with h1 | h1 <;>
+      simp only [h0, h1] <;> decide
+
+/-- **The product of two bit matrices**: an entry is the parity of the common bits of a row
+mask and a column mask. -/
+theorem bitMatrix_mul {r s n : ℕ} (hm : Fin r → ℕ) (cm : Fin s → ℕ) :
+    (Matrix.of fun (f : Fin r) (v : Fin n) =>
+        if Nat.testBit (hm f) v.val then (1 : F2) else 0) *
+      (Matrix.of fun (v : Fin n) (c : Fin s) =>
+        if Nat.testBit (cm c) v.val then (1 : F2) else 0) =
+      Matrix.of fun f c => if parity n (hm f &&& cm c) then 1 else 0 := by
+  ext f c
+  rw [Matrix.mul_apply, Matrix.of_apply, ← sum_testBit]
+  refine Finset.sum_congr rfl fun v _ => ?_
+  simp only [Matrix.of_apply, Nat.testBit_and]
+  cases Nat.testBit (hm f) v.val <;> cases Nat.testBit (cm c) v.val <;> simp
 
 end SyndromeSearch
