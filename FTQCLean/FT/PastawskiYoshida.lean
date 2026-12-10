@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Codes.Quantum.Small
 import FTQCLean.FT.BravyiKoenigTransversal
 
 /-!
@@ -30,6 +31,10 @@ Pauli operators cleaned off regions `R₁, …, R_D` is supported on the complem
 * `BravyiKoenig.logicalLevel_transversal_of_card_le`: **Pastawski–Yoshida** — every transversal
   logical gate of an `[[n, k, d]]` stabilizer code with `n ≤ (D + 1)(d - 1)` lies at level `D`
   of the logical Clifford hierarchy.
+* `BravyiKoenig.fiveQubit_transversal_clifford`, `BravyiKoenig.steane_transversal_levelThree`,
+  `BravyiKoenig.shor_transversal_levelFour`: every transversal logical gate of the `[[5, 1, 3]]`
+  code is a logical Clifford gate, and those of the Steane `[[7, 1, 3]]` and Shor `[[9, 1, 3]]`
+  codes lie at levels `3` and `4`.
 
 Source: F. Pastawski and B. Yoshida, *Fault-tolerant logical gates in quantum error-correcting
 codes*, Phys. Rev. A 91, 012305 (2015), arXiv:1408.1720, Theorem 2 and Corollary 1;
@@ -197,5 +202,35 @@ theorem logicalLevel_transversal_of_card_le (hu : ∀ i, u i * (u i)ᴴ = 1)
     exact ⟨h1, h2⟩
 
 end Stabilizer
+
+/-! ### Examples -/
+
+/-- **The `[[5, 1, 3]]` code has no transversal non-Clifford gate**: every transversal logical
+gate acts on its code space as a logical Clifford gate (`5 ≤ 3 · 2`). -/
+theorem fiveQubit_transversal_clifford {u : Fin 5 → Matrix F2 F2 ℂ}
+    (hu : ∀ i, u i * (u i)ᴴ = 1) (hu' : ∀ i, (u i)ᴴ * u i = 1)
+    (hUl : IsLogical FiveQubit513.cyclic.codeSpace (piKron u)) :
+    LogicalLevel FiveQubit513.cyclic.codeSpace (logicalPaulis FiveQubit513.cyclic) 2
+      (piKron u) :=
+  logicalLevel_transversal_of_card_le hu hu' hUl FiveQubit513.distGE_cyclic (by norm_num) 2
+    (by simp)
+
+/-- Every transversal logical gate of the Steane `[[7, 1, 3]]` code lies at level `3` of the
+logical Clifford hierarchy (`7 ≤ 4 · 2`). -/
+theorem steane_transversal_levelThree {u : Fin 7 → Matrix F2 F2 ℂ}
+    (hu : ∀ i, u i * (u i)ᴴ = 1) (hu' : ∀ i, (u i)ᴴ * u i = 1)
+    (hUl : IsLogical Steane713.code.codeSpace (piKron u)) :
+    LogicalLevel Steane713.code.codeSpace (logicalPaulis Steane713.code) 3 (piKron u) :=
+  logicalLevel_transversal_of_card_le hu hu' hUl Steane713.distGE_code (by norm_num) 3
+    (by simp)
+
+/-- Every transversal logical gate of the Shor `[[9, 1, 3]]` code lies at level `4` of the
+logical Clifford hierarchy (`9 ≤ 5 · 2`). -/
+theorem shor_transversal_levelFour {u : Fin 3 × Fin 3 → Matrix F2 F2 ℂ}
+    (hu : ∀ i, u i * (u i)ᴴ = 1) (hu' : ∀ i, (u i)ᴴ * u i = 1)
+    (hUl : IsLogical Shor913.code.codeSpace (piKron u)) :
+    LogicalLevel Shor913.code.codeSpace (logicalPaulis Shor913.code) 4 (piKron u) :=
+  logicalLevel_transversal_of_card_le hu hu' hUl Shor913.distGE_code (by norm_num) 4
+    (by simp)
 
 end BravyiKoenig
