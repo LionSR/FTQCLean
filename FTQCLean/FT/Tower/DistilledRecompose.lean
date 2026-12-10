@@ -67,7 +67,8 @@ on perfect magic states. The bound is
 * `DRec.distill_latent_statDist_le` measures latency in time stamps (`Fac.scale` leaves idle time
   steps without locations, hence without idle noise); `FTQCLean.FT.Tower.PaddedFactory` fills
   them with waits.
-* The two-line local version of the distilled tower (`MLocal` over `MInj.jlevel`) is not done.
+* The two-line local version of the distilled tower is in `FTQCLean.FT.Tower.DistilledLocal`
+  (`DLocal.local_distill_lt`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Sections 13.2–13.4, 14.3.2, 14.7 (Theorem 14.7), 15.1.2, 15.3.2, 15.4.3 and

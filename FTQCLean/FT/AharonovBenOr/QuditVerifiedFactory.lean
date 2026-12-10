@@ -54,9 +54,9 @@ most `s` reports are corrupted and the others lie within `s` errors of the truth
 
 * `Qudit.near_robustIdx`: the robust estimator.
 * `Qudit.XV.near_out_est`: the first check, with `3 s` errors for `s` faults of the copies.
-* `Qudit.Fac.res_near`: **the spread of the factory**: with `s` faults and `3 s < R + 1`, the
-  residual frame (physical error minus tracked estimate) is within `3 s` errors of a stabilizer of
-  the prepared state in each part.
+* `Qudit.Fac.res_near_u`, `Qudit.Fac.res_near_w`: **the spread of the factory**: with `s` faults
+  and `3 s < R + 1`, the residual frame (physical error minus tracked estimate) is within `3 s`
+  errors of a stabilizer of the prepared state in each part.
 
 ## Restrictions
 

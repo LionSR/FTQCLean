@@ -71,7 +71,11 @@ For a word of gate symbols `g : Fin k → MagicRealize.RGate ι` (Hadamard, `T`,
   with `k (105 · 37 p) ^ (2 ^ r) < ε / 4`, then `n` with
   `locB r k |ι| p_th (p / p_th) ^ (2 ^ n) < ε / 4`; the explicit bound holds for every `r`, `n`.
 
-## What remains: the nearest-neighbour version
+## The nearest-neighbour version
+
+This is now done in `FTQCLean.FT.Tower.DistilledLocal` (`DLocal.local_distill_lt`,
+`DLocal.compiled_local_distilled_level`). The analysis below records why the earlier local tower
+did not compose directly.
 
 The two-line local tower of `FTQCLean.FT.Tower.MagicLocal` (`MLocal.mtower`,
 `MLocal.localize_magic_toleratesRate`) does **not** compose with `DistillTower.comp` and
