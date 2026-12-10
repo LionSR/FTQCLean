@@ -797,3 +797,6 @@ import FTQCLean.FT.Tower.BaconShor5Causal
 import FTQCLean.FT.Tower.BaconShor5InjectCompile
 import FTQCLean.FT.Tower.CoherentEntangledInput
 import FTQCLean.FT.Tower.CoherentEntangledDistill
+import FTQCLean.FT.ExRec.HilbertMemoryRectPath
+import FTQCLean.FT.ExRec.HilbertMemoryColumns
+import FTQCLean.FT.ExRec.HilbertMemoryRectsMeas
