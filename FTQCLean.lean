@@ -200,6 +200,7 @@ import FTQCLean.FT.CircuitTV.Locality
 import FTQCLean.FT.CircuitTV.Memory
 import FTQCLean.FT.CircuitTV.Multi
 import FTQCLean.FT.CircuitTV.Region
+import FTQCLean.FT.CircuitTV.RowCut
 import FTQCLean.FT.CircuitTV.Surgery
 import FTQCLean.FT.CircuitTV.SurgeryJoint
 import FTQCLean.FT.CircuitTV.SurgeryXJoint
