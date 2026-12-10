@@ -21,10 +21,10 @@ to `M`.
 
 ## Main statements
 
-* `PauliFrame.FlagCircuit.dataOut`, `bit`, `flag`: the frame propagation of the circuit.
+* `PauliFrame.FlagCircuit.dataOut`, `bit`, `PauliFrame.FlagFaults.flag`: the frame propagation of the circuit.
 * `PauliFrame.FlagCircuit.gadget_isFlagStep`: the circuit is a flag step of `C.pauli`
-  (`FlagStepGadget.IsFlagStep`), the flagged errors being a tail of `M` times a Pauli of
-  weight at most one (`C.hooks`).
+  (`FlagStepGadget.IsFlagStep`), the flagged errors being the tail of `M` after some gate times
+  a Pauli on the data qubit of that gate (`C.hooks`).
 * `PauliFrame.flagCircuitEC_isECCP`: the Chao–Reichardt protocol with these circuits corrects
   one error, for every stabilizer code of distance at least three whose hooks are
   distinguishable.
@@ -138,9 +138,12 @@ def bit (e : Symp ι F2) (φ : FlagFaults w) : F2 :=
   Symp.form e C.pauli + φ.prepA + ∑ k, Symp.z φ.gateA k + Symp.z φ.cnotA 0 +
     Symp.z φ.cnotA 1 + Symp.z φ.cnotF 0 + φ.flipA
 
-/-- The flagged errors: a tail of `M` times a Pauli of weight at most one. -/
+/-- The flagged errors: the tail of `M` after gate `n` times a Pauli on the data qubit of gate
+`n` (for `n ≥ w` this is the identity). -/
 def hooks : Set (Symp ι F2) :=
-  {h | ∃ (n : ℕ) (g : Symp ι F2), Symp.weight g ≤ 1 ∧ h = C.tail n + g}
+  {h | ∃ (n : ℕ) (v : Symp (Fin w) F2),
+    (∀ j : Fin w, j.val ≠ n → Symp.x v j = 0 ∧ Symp.z v j = 0) ∧ h = C.tail n + push C.pos v}
+
 
 /-- The circuit as a flagged measurement gadget. -/
 def gadget : FlagStepGadget ι (FlagFaults w) where
@@ -154,6 +157,12 @@ def gadget : FlagStepGadget ι (FlagFaults w) where
 theorem tail_self : C.tail w = 0 := by
   have : tailPat w w = 0 := funext fun j => by simp [tailPat, not_lt.2 j.2.le]
   simp [tail, this, mask]
+
+theorem zero_mem_hooks : (0 : Symp ι F2) ∈ C.hooks :=
+  ⟨w, 0, fun _ _ => by simp, by simp [C.tail_self]⟩
+
+theorem tail_mem_hooks (n : ℕ) : C.tail n ∈ C.hooks :=
+  ⟨n, 0, fun _ _ => by simp, by simp⟩
 
 theorem tailPat_of_le {n : ℕ} (h : w ≤ n + 1) : tailPat w n = 0 := by
   funext j
@@ -310,23 +319,23 @@ theorem gadget_isFlagStep : C.gadget.IsFlagStep C.pauli C.hooks where
     change ∃ h ∈ C.hooks, C.dataOut e φ = e + h
     rcases FlagFaults.cases h1 with ⟨hgA, hgD, hcA, hcF⟩ | ⟨k, hgA, hgD, hcA, hcF, hpF, hfF⟩ |
         ⟨c, hcA, hcF, hgA, hgD, hpF, hfF⟩
-    · exact ⟨0, ⟨w, 0, by simp, by simp [C.tail_self]⟩,
-        by simp [dataOut, hookPat, hgA, hgD, hcA, mask]⟩
+    · exact ⟨0, C.zero_mem_hooks, by simp [dataOut, hookPat, hgA, hgD, hcA, mask]⟩
     · have hpat : hookPat φ = Symp.x φ.gateA k • tailPat w k := by
         rw [hookPat, Finset.sum_eq_single k (fun j _ hj => by rw [(hgA j hj).1, zero_smul])
           (by simp)]
         simp [hcA]
-      have hgD' : ∀ j : Fin w, j.val ≠ k.val →
-          Symp.x φ.gateData j = 0 ∧ Symp.z φ.gateData j = 0 :=
-        fun j hj => hgD j fun e => hj (e ▸ rfl)
-      refine ⟨Symp.x φ.gateA k • C.tail k + push C.pos φ.gateData, ?_, ?_⟩
-      · rcases F2.eq_zero_or_eq_one (Symp.x φ.gateA k) with hx | hx
-        · exact ⟨w, _, C.weight_push_le_one k.val hgD', by rw [hx, zero_smul, C.tail_self]⟩
-        · exact ⟨k, _, C.weight_push_le_one k.val hgD', by rw [hx, one_smul]⟩
-      · rw [dataOut, hpat, map_add, tail]
+      have hfl' : φ.flag = if 1 ≤ k.val ∧ k.val + 2 ≤ w then Symp.x φ.gateA k else 0 := by
+        rw [FlagFaults.flag,
+          Finset.sum_eq_single k (fun j _ hj => by split_ifs <;> simp [(hgA j hj).1])
+          (by simp)]
+        simp [hcA, hcF, hpF, hfF]
+      have hx : Symp.x φ.gateA k = 1 := by
         rcases F2.eq_zero_or_eq_one (Symp.x φ.gateA k) with hx | hx
-        · simp [hx, mask]
-        · simp [hx]
+        · exact absurd (by rw [hfl', hx]; split_ifs <;> rfl) hfl
+        · exact hx
+      refine ⟨C.tail k + push C.pos φ.gateData,
+        ⟨k, φ.gateData, fun j hj => hgD j fun e => hj (e ▸ rfl), rfl⟩, ?_⟩
+      rw [dataOut, hpat, map_add, tail, hx, one_smul]
     · have hpat : hookPat φ =
           Symp.x φ.cnotA 0 • tailPat w 0 + Symp.x φ.cnotA 1 • tailPat w (w - 2) := by
         simp [hookPat, hgA]
@@ -341,12 +350,12 @@ theorem gadget_isFlagStep : C.gadget.IsFlagStep C.pauli C.hooks where
       fin_cases c
       · have h1' : Symp.x φ.cnotA 1 = 0 := (hcA 1 (by decide)).1
         rcases F2.eq_zero_or_eq_one (Symp.x φ.cnotA 0) with hx | hx
-        · exact ⟨w, 0, by simp, by simp [hx, h1', C.tail_self]⟩
-        · exact ⟨0, 0, by simp, by simp [hx, h1']⟩
+        · simpa [hx, h1'] using C.zero_mem_hooks
+        · simpa [hx, h1'] using C.tail_mem_hooks 0
       · have h0' : Symp.x φ.cnotA 0 = 0 := (hcA 0 (by decide)).1
         rcases F2.eq_zero_or_eq_one (Symp.x φ.cnotA 1) with hx | hx
-        · exact ⟨w, 0, by simp, by simp [hx, h0', C.tail_self]⟩
-        · exact ⟨w - 2, 0, by simp, by simp [hx, h0']⟩
+        · simpa [hx, h0'] using C.zero_mem_hooks
+        · simpa [hx, h0'] using C.tail_mem_hooks (w - 2)
 
 end FlagCircuit
 

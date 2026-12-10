@@ -30,8 +30,8 @@ layers.
   on the data qubits in a fixed order, and two `CNOT` gates from the syndrome ancilla to the flag
   ancilla (in `|0⟩`) are placed after the first and before the last controlled gate. Every
   single fault that is not flagged leaves a data error of weight at most one up to `M`; a flagged
-  fault leaves a *tail* of `M` (the controlled Paulis after some gate) times a single-qubit
-  Pauli.
+  fault leaves a *tail* of `M` (the controlled Paulis after some gate) times a Pauli on the
+  data qubit of that gate.
 
 ## Main statements
 
