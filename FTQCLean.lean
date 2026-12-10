@@ -746,6 +746,7 @@ import FTQCLean.FT.MinWeightUnion
 import FTQCLean.FT.DecoderLower
 import FTQCLean.FT.ExclusiveDecoderLower
 import FTQCLean.FT.ExclusiveTie
+import FTQCLean.FT.ParityLower
 import FTQCLean.FT.Tower.CoherentAKP
 import FTQCLean.FT.Tower.DecoupledWaits
 import FTQCLean.FT.Tower.MagicCompiledRealized
