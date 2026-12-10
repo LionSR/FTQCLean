@@ -26,6 +26,8 @@ operator is a `Z`-type operator with trivial phase (`backPropPauli_eq_ofZ`).
 * `FlatCircuit.sum_neg_one_pow_trace_branchOp`: **the Born rule for one parity**.
 * `FlatCircuit.sum_cleanDetObsProb_eq`: **the Born rule for the joint law of the observables**.
 * `FlatCircuit.backPropPauli_eq_ofZ`: back-propagated `Z`-parities are `Z`-type operators.
+* `FlatCircuit.zBornLaw_eq_sum`: the Born law of commuting `Z`-type operators is the law of the
+  parities of a computational-basis measurement.
 -/
 
 open Matrix FTQCLean.Semantics QuantumCircuit
@@ -238,5 +240,50 @@ noncomputable def zBornLaw {ι O : Type} [Fintype ι] [DecidableEq ι] [Fintype 
     (z : O → ι → F2) (ψ : (ι → F2) → ℂ) (o : O → F2) : ℝ :=
   (((2 : ℂ) ^ Fintype.card O)⁻¹ * ∑ s : O → F2, (-1 : ℂ) ^ (s ⬝ᵥ o).val *
     (star ψ ⬝ᵥ (Pauli.toMatrix (Pauli.ofZ (∑ i, s i • z i)) *ᵥ ψ))).re
+
+
+theorem toMatrix_ofZ_mulVec {ι : Type} [Fintype ι] [DecidableEq ι] (v : ι → F2)
+    (ψ : (ι → F2) → ℂ) :
+    Pauli.toMatrix (Pauli.ofZ v) *ᵥ ψ = fun x => (-1 : ℂ) ^ (v ⬝ᵥ x).val * ψ x := by
+  funext x
+  simp [Matrix.mulVec, dotProduct, Pauli.toMatrix_apply]
+
+theorem sum_smul_dotProduct {ι O : Type} [Fintype ι] [Fintype O] (s : O → F2) (z : O → ι → F2)
+    (x : ι → F2) : (∑ i, s i • z i) ⬝ᵥ x = s ⬝ᵥ fun i => z i ⬝ᵥ x := by
+  simp only [dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_mul,
+    Finset.mul_sum, mul_assoc]
+  exact Finset.sum_comm
+
+/-- **The Born law of commuting `Z`-type operators is the law of the parities of a
+computational-basis measurement**: the probability of the outcomes `o` is the weight of the basis
+strings `x` with `z_o ⬝ x = o_o` for every `o`. -/
+theorem zBornLaw_eq_sum {ι O : Type} [Fintype ι] [DecidableEq ι] [Fintype O] [DecidableEq O]
+    (z : O → ι → F2) (ψ : (ι → F2) → ℂ) (o : O → F2) :
+    zBornLaw z ψ o =
+      ∑ x : ι → F2, if (fun i => z i ⬝ᵥ x) = o then Complex.normSq (ψ x) else 0 := by
+  have hexp : ∀ s : O → F2,
+      star ψ ⬝ᵥ (Pauli.toMatrix (Pauli.ofZ (∑ i, s i • z i)) *ᵥ ψ) =
+        ∑ x : ι → F2, (-1 : ℂ) ^ (s ⬝ᵥ fun i => z i ⬝ᵥ x).val * (Complex.normSq (ψ x) : ℂ) := by
+    intro s
+    rw [toMatrix_ofZ_mulVec]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    beta_reduce
+    rw [sum_smul_dotProduct, Complex.normSq_eq_conj_mul_self]
+    simp only [Pi.star_apply, RCLike.star_def]
+    ring
+  unfold zBornLaw
+  simp only [hexp]
+  have h : ((2 : ℂ) ^ Fintype.card O)⁻¹ * ∑ s : O → F2, (-1 : ℂ) ^ (s ⬝ᵥ o).val *
+      ∑ x : ι → F2, (-1 : ℂ) ^ (s ⬝ᵥ fun i => z i ⬝ᵥ x).val * (Complex.normSq (ψ x) : ℂ) =
+      ∑ x : ι → F2, (if (fun i => z i ⬝ᵥ x) = o then (1 : ℂ) else 0) *
+        (Complex.normSq (ψ x) : ℂ) := by
+    simp only [indicator_eq_sum_neg_one_pow, Finset.mul_sum, Finset.sum_mul]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun s _ => ?_
+    rw [dotProduct_add, neg_one_pow_add_F2]
+    ring
+  rw [h, Complex.re_sum]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  split_ifs <;> simp
 
 end FlatCircuit
