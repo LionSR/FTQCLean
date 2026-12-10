@@ -11,7 +11,7 @@ differently phrased Lean statement exists; the restriction is named), **open**, 
 | The ensemble: `c` column-permuted copies of the block matrix of `r`-ones rows | **done** | `Gallager.checkMatrix` (`FTQCLean/Classical/LDPC/GallagerCode.lean`); row weight `r` (`hammingNorm_row`), column weight `c` (`hammingNorm_col`), dimension `≥ n - c b` (`finrank_ker_add`) |
 | Codewords: the support meets each block of each layer evenly | **done** | `Gallager.checkMatrix_mulVec_eq_zero_iff`, `Gallager.BlockEven` |
 | All images of a set under a uniform permutation are equally likely | **done** | `Gallager.card_filter_map_mul_choose` (`FTQCLean/Classical/LDPC/Gallager.lean`) |
-| Minimum-distance bound by the first moment | **restricted** | `Gallager.exists_noSmallSupport`, `Gallager.exists_ldpc_code`: for `c ≥ 4`, `16 D⁷ r⁴ ≤ n`, some code of the ensemble has distance `> D`, i.e. distance of order `n^{1/7}`. Gallager's bound is linear in `n`; the polynomial bound is enough for the superlogarithmic distance of `GoodLDPCFamily` |
+| Minimum-distance bound by the first moment | **done** | Polynomial: `Gallager.exists_noSmallSupport`, `Gallager.exists_ldpc_code` (`c ≥ 4`, distance of order `n^{1/7}`). Linear: `Gallager.exists_flipDecodable_linear` (`c ≥ 8`, distance `> A` for `4·36^r r² A ≤ n`), via expansion instead of the first moment of codewords |
 
 ## Sipser–Spielman, *Expander codes* (1996)
 
@@ -21,9 +21,10 @@ differently phrased Lean statement exists; the restriction is named), **open**, 
 | Expander codes have distance `> A` | **done** | `FlipDecoder.lt_hammingNorm_of_mulVec_eq_zero` |
 | Flip decoder: each round lowers the syndrome weight; it stops | **done** | `FlipDecoder.hammingNorm_add_col`, `hammingNorm_step_lt`, `exists_terminal` |
 | Theorem 10: the flip decoder corrects every error of weight `≤ A/2` | **done** | `FlipDecoder.flip_corrects`, `flip_decodes`, with expansion as a hypothesis (`FlipDecoder.Expands`, `|N(S)| > 3c|S|/4`) |
-| Random LDPC codes expand (vertex expansion of the bits) | **restricted** | `Gallager.exists_expanding` (`FTQCLean/Classical/LDPC/GallagerExpansion.lean`): for `K s + 2 s ≤ c s`, `c ≤ r`, `2 (2 c A² r)^c ≤ n`, some Gallager code has `|N(S)| > K |S|` for `0 < |S| ≤ A`. The range `A ~ n^{1/(2c)}` is polynomial, not linear. Union bound over the check sets `M ⊇ N(S)` with Vandermonde's inequality `Gallager.prod_choose_le` |
-| Random LDPC codes expand on the checks, and on both sides at once | **restricted** | `Gallager.exists_expandingT`, `Gallager.exists_expanding_both`: for `L t + 2 t ≤ r t` and `4 (r B)^r ≤ n` every nonempty set of at most `B` checks reads more than `L |T|` bits; one tuple of permutations gives both expansions. Polynomial range `B ~ n^{1/r}` |
+| Random LDPC codes expand (vertex expansion of the bits) | **done** | Polynomial range: `Gallager.exists_expanding`. Linear range: `Gallager.exists_expanding_linear` (`FTQCLean/Classical/LDPC/GallagerLinear.lean`), `K s = (c-2)s`, `4·36^r r² A ≤ n`. Both from the union bound `Gallager.two_mul_card_badL_lt_of` over check sets `M ⊇ N(S)` with Vandermonde's inequality `Gallager.prod_choose_le` |
+| Random LDPC codes expand on the checks, and on both sides at once | **done** | Polynomial range: `Gallager.exists_expandingT`, `Gallager.exists_expanding_both`. Linear range: `Gallager.exists_expanding_linear` (`L t = (r-2)t`), from `Gallager.two_mul_card_badR_lt_of` |
 | Flip-decodable codes exist | **done** | `Gallager.exists_flipDecodable`: `8 ≤ c ≤ r`, row weight `r`, column weight `c`, rate `≥ 1 - c/r`, distance `> A`, and the flip decoder corrects every error of weight `≤ A/2` |
+| Flip-decodable codes with linear radius | **done** | `Gallager.exists_flipDecodable_linear`: `8 ≤ c ≤ r`, `4·36^r r² A ≤ n`, distance `> A`, flip decoder corrects every error of weight `≤ A/2` |
 
 ## Hypergraph-product family and `GoodLDPCFamily`
 

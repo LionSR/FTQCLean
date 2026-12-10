@@ -24,6 +24,10 @@ has every nonempty set `S` of at most `A` bits with more than `(c - 2)|S|` check
 nonempty set `T` of at most `A` checks reading more than `(r - 2)|T|` bits.** The range `A` is
 linear in `n`.
 
+`exists_flipDecodable_linear`: for `8 ≤ c ≤ r`, some Gallager code has distance greater than `A`
+and its Sipser–Spielman flip decoder corrects every error of weight at most `A / 2`, with `A`
+linear in `n`. These are good classical LDPC codes with a linear-time decoder.
+
 Sources: R. G. Gallager, *Low-Density Parity-Check Codes* (1963), Chapter 2; M. Sipser and
 D. A. Spielman, *Expander codes*, IEEE Trans. Inf. Theory 42 (1996), Section 3; A. Leverrier,
 J.-P. Tillich, G. Zémor, *Quantum expander codes*, arXiv:1504.00822, Section 2.
@@ -259,5 +263,35 @@ theorem exists_expanding_linear {A : ℕ} (hc4 : 4 ≤ c) (hc : c ≤ r)
     exact hσ (mem_union_left _ (mem_badL (K := fun s => (c - 2) * s) hS hSA (not_lt.1 hle)))
   · by_contra hle
     exact hσ (mem_union_right _ (mem_badR (L := fun t => (r - 2) * t) hT hTA (not_lt.1 hle)))
+
+/-- **Flip-decodable Gallager codes with linear radius** (Sipser–Spielman, Theorem 10, for
+Gallager's ensemble). For `8 ≤ c ≤ r` and `4 · 36^r r² A ≤ n = b r`, some Gallager code (row
+weight `r`, column weight `c`, dimension at least `n - c b`) is an `(A, c)`-expander. Its distance
+is greater than `A`, and the flip decoder corrects every error of weight at most `A / 2`. Here `A`
+is linear in `n`. -/
+theorem exists_flipDecodable_linear {A : ℕ} (hc8 : 8 ≤ c) (hc : c ≤ r)
+    (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
+    ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
+      (∀ ij, hammingNorm (H ij) = r) ∧ (∀ q, #(FlipDecoder.nbr H q) = c) ∧
+      b * r ≤ Module.finrank F2 (LinearMap.ker H.mulVecLin) + c * b ∧
+      FlipDecoder.Expands H c A ∧
+      (∀ x, x ≠ 0 → H *ᵥ x = 0 → A < hammingNorm x) ∧
+      ∀ e : Fin b × Fin r → F2, 2 * hammingNorm e ≤ A →
+        (∃ s, Relation.ReflTransGen (FlipDecoder.Step H) (H *ᵥ e, 0) s ∧
+          FlipDecoder.Terminal H s) ∧
+        ∀ s, Relation.ReflTransGen (FlipDecoder.Step H) (H *ᵥ e, 0) s →
+          FlipDecoder.Terminal H s → s.2 = e := by
+  obtain ⟨σ, hσ, -⟩ := exists_expanding_linear (b := b) (A := A) (by omega) hc hA
+  have hexp : FlipDecoder.Expands (checkMatrix σ) c A := by
+    intro S hS hSA
+    have h1 := hσ S hS hSA
+    have h2 : 8 * #S ≤ c * #S := Nat.mul_le_mul_right _ hc8
+    rw [Nat.sub_mul] at h1
+    omega
+  have hdeg : ∀ q, #(FlipDecoder.nbr (checkMatrix σ) q) ≤ c :=
+    fun q => (card_nbr_checkMatrix σ q).le
+  exact ⟨checkMatrix σ, hammingNorm_row σ, card_nbr_checkMatrix σ, finrank_ker_add σ, hexp,
+    fun x hx hHx => FlipDecoder.lt_hammingNorm_of_mulVec_eq_zero hdeg hexp hx hHx,
+    fun e he => FlipDecoder.flip_decodes hdeg hexp he⟩
 
 end Gallager
