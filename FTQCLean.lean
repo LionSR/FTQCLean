@@ -56,6 +56,7 @@ import FTQCLean.Classical.Cyclic.QuditQR
 import FTQCLean.Classical.Cyclic.HartmannTzeng
 import FTQCLean.Classical.QuantumReedSolomon
 import FTQCLean.Classical.SubfieldSubcode
+import FTQCLean.Classical.GeneralizedReedSolomon
 import FTQCLean.Classical.SudanListDecoding
 import FTQCLean.Classical.Johnson
 import FTQCLean.Classical.BLR
