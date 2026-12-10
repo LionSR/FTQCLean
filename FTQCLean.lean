@@ -36,6 +36,7 @@ import FTQCLean.Classical.MDSWeights
 import FTQCLean.Classical.Delsarte
 import FTQCLean.Classical.GeneralizedHammingWeights
 import FTQCLean.Classical.CoveringRadius
+import FTQCLean.Classical.PlotkinSum
 import FTQCLean.Classical.PolarBEC
 import FTQCLean.Classical.PolarBECRate
 import FTQCLean.Classical.PolarBECDecoding
