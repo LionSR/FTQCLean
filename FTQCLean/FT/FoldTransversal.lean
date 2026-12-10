@@ -36,7 +36,10 @@ needs to be checked on generators of `C_X` (`FoldTransversal.foldPhase_eq_zero_o
 * `FoldTransversal.Surface13`: the distance-3 planar surface code `[[13, 1, 3]]` with the
   diagonal reflection. Fold-`S` with `S` and `S†` alternating along the diagonal is a logical
   `S` (`Surface13.foldS_xBar`: `X̄ ↦ Ȳ`, `Z̄ ↦ Z̄`), and fold-`H` is a logical Hadamard
-  (`Surface13.foldH_xBar`, `Surface13.foldH_zBar`).
+  (`Surface13.foldH_xBar`, `Surface13.foldH_zBar`). Both are circuits of elementary gates
+  (`Surface13.foldCircuit`: four `CZ`, three `S`, two `S†`; `Surface13.foldHCircuit`: 13 `H`
+  and four swaps), and these circuits map the code space onto itself
+  (`Surface13.map_codeSpace_foldCircuit`, `Surface13.map_codeSpace_foldHCircuit`).
 
 Source: N. P. Breuckmann and S. Burton, *Fold-transversal Clifford gates for quantum codes*,
 Quantum 8, 1372 (2024), arXiv:2202.06647; J. E. Moussa, *Transversal Clifford gates on folded
@@ -426,6 +429,60 @@ theorem foldH_xBar :
 theorem foldH_zBar :
     (PauliAut.perm tau * PauliAut.transversalH (Fin 13)) (ofZ zBar) = ofX xBar := by
   rw [foldH_ofZ, zBar_comp_tau_symm]
+
+/-! #### The circuit -/
+
+/-- Fold-`S` as a circuit of elementary gates: `CZ` across the four mirror pairs, `S` on the
+diagonal qubits `0, 6, 12` and `S† = S³` on the diagonal qubits `3, 9`. -/
+def foldCircuit : CliffordCircuit (Fin 13) :=
+  [.CZ 1 5 (by decide), .CZ 2 10 (by decide), .CZ 4 8 (by decide), .CZ 7 11 (by decide),
+    .S 0, .S 6, .S 12, .S 3, .S 3, .S 3, .S 9, .S 9, .S 9]
+
+/-- The circuit acts on the Pauli group as fold-`S`. -/
+theorem toPauliAut_foldCircuit :
+    CliffordCircuit.toPauliAut foldCircuit = foldS tau tau_tau tS := by
+  refine PauliAut.ext_gen (fun j => ?_) fun j => ?_ <;>
+    rw [CliffordCircuit.toPauliAut_apply, foldS_apply] <;> revert j <;> decide
+
+/-- **The fold-`S` circuit maps the code space of the planar surface code onto itself.** -/
+theorem map_codeSpace_foldCircuit :
+    code.toStabCode.codeSpace.map (CliffordCircuit.toMatrix foldCircuit).mulVecLin =
+      code.toStabCode.codeSpace := by
+  conv_lhs => rw [StabCode.codeSpace]
+  rw [Pauli.map_fixedSpace_of_forall_mul_eq (CliffordCircuit.toMatrix_mem_unitaryGroup _)
+    (CliffordCircuit.toPauliAut foldCircuit) fun P => by
+      rw [CliffordCircuit.toPauliAut_apply]
+      exact CliffordCircuit.toMatrix_mul_toMatrix _ P]
+  change (code.toStabCode.mapAut (CliffordCircuit.toPauliAut foldCircuit)).codeSpace = _
+  rw [toPauliAut_foldCircuit, mapAut_foldS]
+
+/-- The swap of two qubits as three `CNOT`s. -/
+def swapGates (a b : Fin 13) (h : a ≠ b) : CliffordCircuit (Fin 13) :=
+  [.CNOT a b h, .CNOT b a h.symm, .CNOT a b h]
+
+/-- Fold-`H` as a circuit: transversal Hadamard, then the four mirror pairs swapped. -/
+def foldHCircuit : CliffordCircuit (Fin 13) :=
+  (List.finRange 13).map .H ++ swapGates 1 5 (by decide) ++ swapGates 2 10 (by decide) ++
+    swapGates 4 8 (by decide) ++ swapGates 7 11 (by decide)
+
+theorem toPauliAut_foldHCircuit :
+    CliffordCircuit.toPauliAut foldHCircuit =
+      PauliAut.perm tau * PauliAut.transversalH (Fin 13) := by
+  refine PauliAut.ext_gen (fun j => ?_) fun j => ?_ <;>
+    rw [CliffordCircuit.toPauliAut_apply, PauliAut.mul_apply, PauliAut.perm_apply,
+      PauliAut.transversalH_apply] <;> revert j <;> decide
+
+/-- **The fold-`H` circuit maps the code space of the planar surface code onto itself.** -/
+theorem map_codeSpace_foldHCircuit :
+    code.toStabCode.codeSpace.map (CliffordCircuit.toMatrix foldHCircuit).mulVecLin =
+      code.toStabCode.codeSpace := by
+  conv_lhs => rw [StabCode.codeSpace]
+  rw [Pauli.map_fixedSpace_of_forall_mul_eq (CliffordCircuit.toMatrix_mem_unitaryGroup _)
+    (CliffordCircuit.toPauliAut foldHCircuit) fun P => by
+      rw [CliffordCircuit.toPauliAut_apply]
+      exact CliffordCircuit.toMatrix_mul_toMatrix _ P]
+  change (code.toStabCode.mapAut (CliffordCircuit.toPauliAut foldHCircuit)).codeSpace = _
+  rw [toPauliAut_foldHCircuit, mapAut_foldH]
 
 end Surface13
 
