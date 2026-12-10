@@ -340,7 +340,7 @@ import FTQCLean.FT.FlagSteane
 import FTQCLean.FT.FlagFiveQubit
 import FTQCLean.FT.FlagShorEC
 import FTQCLean.FT.FlagShorCircuits
-import FTQCLean.FT.FlagTwo
+import FTQCLean.FT.FlagWeightFour
 import FTQCLean.FT.FlagGrid
 import FTQCLean.FT.FlagSurface
 import FTQCLean.FT.FlagSurfaceCircuits

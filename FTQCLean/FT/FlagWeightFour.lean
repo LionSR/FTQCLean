@@ -6,26 +6,27 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.FlagShorCircuits
 
 /-!
-# The two-ancilla flag circuit tolerates two faults on checks of weight at most four
+# The two-ancilla flag circuit on checks of weight at most four tolerates any number of faults
 
 The flagged circuit of Chao and Reichardt (`FlagCircuit`: one syndrome ancilla, one flag ancilla,
 flag gates after the first and before the last controlled gate) is a `1`-flag gadget for every
-check weight. For checks of weight at most four it is also a **`2`-flag gadget**: two faults
-that leave the flag trivial leave a data error of weight at most two up to the measured Pauli
-(`FlagCircuit.flagGadget_isTFlag_two`). The flagged errors are kept exact
+check weight. For checks of weight at most four it is a **`t`-flag gadget for every `t`**: any
+`s` faults that leave the flag trivial leave a data error of weight at most `s` up to the measured
+Pauli (`FlagCircuit.flagGadget_isTFlag_of_le_four`). For `s ≤ 3` this is a finite statement; for
+`s ≥ 4` it is trivial, as the error lies on at most four qubits. The flagged errors are kept exact
 (`FlagCircuit.flaggedErrors`: the data errors of the fault configurations with a given number of
 faulty locations and a given flag). Combined with the block-restart protocol of
 `FTQCLean.FT.FlagShorEC`, every code with checks of weight at most four whose flagged errors are
-distinguishable for two faults has fault-tolerant flag error correction for two faults with two
-ancillas (`flagCircuitShorEC_isFTEC_two`).
+distinguishable for `t` faults has fault-tolerant flag error correction for `t` faults with two
+ancillas per check (`flagCircuitShorEC_isFTEC_weightFour`).
 
-A computer search (not part of the proof) shows that the bound fails for five gates: for an
-`X`-type check, an `X` fault on the syndrome ancilla together with a `Z` fault on the data qubit
-after gate `1`, and an `X` fault on the syndrome ancilla after gate `3`, leave the flag trivial
-and a data error of weight three up to the check.
+A computer search (not part of the proof) shows that the circuit is not a `2`-flag gadget for
+five gates: for an `X`-type check, an `X` fault on the syndrome ancilla together with a `Z` fault
+on the data qubit after gate `1`, and an `X` fault on the syndrome ancilla after gate `3`, leave
+the flag trivial and a data error of weight three up to the check.
 
 The proof reduces the bound to a finite statement about which gates carry an ancilla `X` fault,
-which locations are faulty and the flag-ancilla faults (`FlagCircuit.core_two`), checked by
+which locations are faulty and the flag-ancilla faults (`FlagCircuit.core_three`), checked by
 `decide` for each number of gates up to four.
 
 Source: the flagged circuit of R. Chao, B. W. Reichardt, *Quantum error correction with only two
@@ -52,10 +53,11 @@ def hookPatOf (w : ℕ) (kx : Fin w → F2) (c0 c1 : F2) : Fin w → F2 :=
 def flagOf (w : ℕ) (kx : Fin w → F2) (c0 f0 f1 pF fF : F2) : F2 :=
   pF + ∑ k : Fin w, (if 1 ≤ k.val ∧ k.val + 2 ≤ w then kx k else 0) + c0 + f0 + f1 + fF
 
-/-- **Combinatorial core of the two-fault bound** for at most four gates. -/
-theorem core_two (w : ℕ) (hw : w ≤ 4) : ∀ (S : Finset (Fin w)) (kx : Fin w → F2)
+/-- **Combinatorial core of the fault bound** for at most three faults and at most four
+gates. -/
+theorem core_three (w : ℕ) (hw : w ≤ 4) : ∀ (S : Finset (Fin w)) (kx : Fin w → F2)
     (c0 c1 f0 f1 pF fF : F2), (∀ k, kx k ≠ 0 → k ∈ S) →
-    S.card + nz2 c0 f0 + nz2 c1 f1 + nz2 pF 0 + nz2 fF 0 ≤ 2 →
+    S.card + nz2 c0 f0 + nz2 c1 f1 + nz2 pF 0 + nz2 fF 0 ≤ 3 →
     flagOf w kx c0 f0 f1 pF fF = 0 →
     ∃ a : F2, ((univ.filter fun k => hookPatOf w kx c0 c1 k + a ≠ 0) \ S).card ≤
       nz2 c0 f0 + nz2 c1 f1 + nz2 pF 0 + nz2 fF 0 := by
@@ -105,15 +107,25 @@ theorem nz2_cnot_le (φ : FlagFaults w) :
   simp only [nz2]
   split_ifs <;> simp_all
 
-/-- **The two-ancilla circuit is a `2`-flag gadget for at most four gates**: two faults that
-do not raise the flag leave a data error of weight at most two up to the measured Pauli. (With
-five gates this fails.) -/
-theorem flagGadget_isTFlag_two (hw : w ≤ 4) :
-    C.flagGadget.IsTFlag C.pauli 2 C.flaggedErrors where
+omit [Fintype ι] [DecidableEq ι] in
+theorem weight_le_card (v : Symp (Fin w) F2) : Symp.weight v ≤ w := by
+  refine (Finset.card_le_univ _).trans ?_
+  rw [Fintype.card_fin]
+
+/-- **The two-ancilla circuit is a `t`-flag gadget for at most four gates**, for every `t`:
+`s` faults that do not raise the flag leave a data error of weight at most `s` up to the
+measured Pauli. -/
+theorem flagGadget_isTFlag_of_le_four (hw : w ≤ 4) (t : ℕ) :
+    C.flagGadget.IsTFlag C.pauli t C.flaggedErrors where
   zero e φ h0 := C.gadget_isFlagStep.zero e φ h0
-  unflagged e φ h2 hfl := by
-    change φ.count ≤ 2 at h2
+  unflagged e φ _ hfl := by
     change φ.flag = 0 at hfl
+    by_cases h4 : 4 ≤ φ.count
+    · refine ⟨0, push C.pos (mask (hookPat φ) C.ctrl + φ.gateData), ?_, ?_⟩
+      · change Symp.weight _ ≤ φ.count
+        exact (weight_push_le _ _).trans ((weight_le_card _).trans (hw.trans h4))
+      · rw [zero_smul, add_zero]
+        rfl
     set S := Symp.support φ.gateA ∪ Symp.support φ.gateData with hS
     have hcount : φ.count = hammingNorm ![φ.prepA, φ.prepF, φ.flipA, φ.flipF] + S.card +
         (Symp.support φ.cnotA ∪ Symp.support φ.cnotF).card := rfl
@@ -121,7 +133,7 @@ theorem flagGadget_isTFlag_two (hw : w ≤ 4) :
     have h3 := nz2_cnot_le φ
     have hkx : ∀ k, Symp.x φ.gateA k ≠ 0 → k ∈ S := fun k hk =>
       Finset.mem_union_left _ (Symp.mem_support.2 (Or.inl hk))
-    obtain ⟨a, ha⟩ := core_two w hw S (fun k => Symp.x φ.gateA k) (Symp.x φ.cnotA 0)
+    obtain ⟨a, ha⟩ := core_three w hw S (fun k => Symp.x φ.gateA k) (Symp.x φ.cnotA 0)
       (Symp.x φ.cnotA 1) (Symp.x φ.cnotF 0) (Symp.x φ.cnotF 1) φ.prepF φ.flipF hkx
       (by omega) hfl
     refine ⟨a, push C.pos (mask (hookPat φ + fun _ => a) C.ctrl + φ.gateData), ?_, ?_⟩
@@ -147,11 +159,15 @@ theorem flagGadget_isTFlag_two (hw : w ≤ 4) :
   flagged e φ _ hfl := ⟨0, push C.pos (mask (hookPat φ) C.ctrl + φ.gateData),
     ⟨φ, rfl, rfl, rfl⟩, by rw [zero_smul, add_zero]; rfl⟩
 
+/-- In particular, a `2`-flag gadget. -/
+theorem flagGadget_isTFlag_two (hw : w ≤ 4) : C.flagGadget.IsTFlag C.pauli 2 C.flaggedErrors :=
+  C.flagGadget_isTFlag_of_le_four hw 2
+
 end FlagCircuit
 
-/-! ### Two faults -/
+/-! ### The protocol -/
 
-section Two
+section Faults
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {V : Submodule F2 (Symp ι F2)} {m : ℕ}
   {wd : ℕ → ℕ}
@@ -161,24 +177,24 @@ def circuitFlagged (m : ℕ) (C : (j : ℕ) → FlagCircuit ι (wd j)) :
     ℕ → F2 → ℕ → Set (Symp ι F2) :=
   fun j c v => if j < m then (C j).flaggedErrors c v else ∅
 
-/-- **Flag error correction with two ancillas for two faults**: for every code whose generators
-are measured by two-ancilla circuits on at most four gates and whose flagged errors are
-distinguishable for two faults, the block-restart flag protocol with `N ≥ 9` rounds per block and
-`B ≥ 3` blocks satisfies ECRP and ECCP for two faults. -/
-theorem flagCircuitShorEC_isFTEC_two (hV : V ≤ Symp.dual V)
+/-- **Flag error correction with two ancillas per check for `t` faults**: for every code whose
+generators are measured by two-ancilla circuits on at most four gates and whose flagged errors are
+distinguishable for `t` faults, the block-restart flag protocol with `N ≥ (t + 1)²` rounds per
+block and `B ≥ t + 1` blocks satisfies ECRP and ECCP for `t` faults. -/
+theorem flagCircuitShorEC_isFTEC_weightFour (hV : V ≤ Symp.dual V)
     (C : (j : ℕ) → FlagCircuit ι (wd j))
     (hM : Submodule.span F2 (Set.range fun j : Fin m => (C j).pauli) = V)
-    (hw : ∀ j < m, wd j ≤ 4) (hH : FlagDistinguishable V (circuitFlagged m C) 2) {N B : ℕ}
-    (hN : 9 ≤ N) (hB : 3 ≤ B) :
+    (hw : ∀ j < m, wd j ≤ 4) {t : ℕ} (hH : FlagDistinguishable V (circuitFlagged m C) t)
+    {N B : ℕ} (hN : (t + 1) * (t + 1) ≤ N) (hB : t + 1 ≤ B) :
     (flagShorEC (fun j => (C j).flagGadget) m (fun j => (C j).pauli) (circuitFlagged m C)
-      2 N B).IsFTEC V 2 := by
+      t N B).IsFTEC V t := by
   refine flagShorEC_isFTEC hV hM (fun j hj => ?_) hH hN hB
   have : (circuitFlagged m C j : F2 → ℕ → Set (Symp ι F2)) = (C j).flaggedErrors := by
     funext _ _
     simp [circuitFlagged, hj]
   rw [this]
-  exact (C j).flagGadget_isTFlag_two (hw j hj)
+  exact (C j).flagGadget_isTFlag_of_le_four (hw j hj) t
 
-end Two
+end Faults
 
 end PauliFrame

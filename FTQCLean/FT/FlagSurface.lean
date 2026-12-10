@@ -3,25 +3,26 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.FlagTwo
+import FTQCLean.FT.FlagWeightFour
 import FTQCLean.FT.FlagGrid
 import FTQCLean.Codes.Quantum.SurfaceCodes
 
 /-!
-# Flag error correction of the rotated surface code for two faults
+# Flag error correction of the rotated surface code to its full distance
 
 On the rotated surface code of distance `2 m + 1` every `X`-type logical operator meets every
 row and every `Z`-type logical operator meets every column. Each check, measured by a
 two-ancilla flagged circuit on its (at most four) qubits, acts on two rows and two columns. By
-`flagDistinguishable_of_grid` the flagged errors are distinguishable for two faults when
-`m ≥ 2`, and the block-restart flag protocol is fault tolerant for two faults with two ancillas
-per check, for **every** gate order (`flagCircuitShorEC_isFTEC_rotatedSurface`).
+`flagDistinguishable_of_grid` the flagged errors are distinguishable for `t ≤ m` faults, and since
+the two-ancilla circuit on at most four gates is a `t`-flag gadget for every `t`, the
+block-restart flag protocol is fault tolerant for `t ≤ m` faults with two ancillas per check, for
+**every** gate order (`flagCircuitShorEC_isFTEC_rotatedSurface`).
 
 ## Main statements
 
 * `PauliFrame.rotatedSurfaceCode_xLogical_meets_row`,
   `PauliFrame.rotatedSurfaceCode_zLogical_meets_col`: the crossing properties.
-* `PauliFrame.flagCircuitShorEC_isFTEC_rotatedSurface`: ECRP and ECCP for two faults, for any
+* `PauliFrame.flagCircuitShorEC_isFTEC_rotatedSurface`: ECRP and ECCP for `t ≤ m` faults, for any
   two-ancilla circuits measuring a generating set of checks, each on at most four qubits in two
   rows and two columns.
 -/
@@ -166,22 +167,22 @@ theorem rotatedSurface_hZ (u : Fin (2 * m + 1) × Fin (2 * m + 1) → F2)
   rw [Finset.card_univ, Fintype.card_fin] at this
   omega
 
-/-- **Flag error correction of the rotated surface code for two faults with two ancillas per
-check.** For distance `2 m + 1 ≥ 5`, any two-ancilla flagged circuits measuring a generating set
-of checks, each on at most four qubits lying in two rows and two columns, in any gate order: the
-block-restart flag protocol with `N ≥ 9` rounds per block and `B ≥ 3` blocks satisfies ECRP and
-ECCP for two faults. -/
-theorem flagCircuitShorEC_isFTEC_rotatedSurface (hm : 2 ≤ m) {M : ℕ}
+/-- **Flag error correction of the rotated surface code to its full distance with two ancillas
+per check.** For distance `2 m + 1` and `t ≤ m` faults, any two-ancilla flagged circuits measuring
+a generating set of checks, each on at most four qubits lying in two rows and two columns, in any
+gate order: the block-restart flag protocol with `N ≥ (t + 1)²` rounds per block and `B ≥ t + 1`
+blocks satisfies ECRP and ECCP for `t` faults. -/
+theorem flagCircuitShorEC_isFTEC_rotatedSurface {t : ℕ} (ht : t ≤ m) {M : ℕ}
     (C : (j : ℕ) → FlagCircuit (Fin (2 * m + 1) × Fin (2 * m + 1)) (wd j))
     (hM : Submodule.span F2 (Set.range fun j : Fin M => (C j).pauli) =
       (rotatedSurfaceCode m).toStabCode.hat)
     (hw : ∀ j < M, wd j ≤ 4)
     (hrow : ∀ j < M, ((univ.image (C j).pos).image Prod.fst).card ≤ 2)
     (hcol : ∀ j < M, ((univ.image (C j).pos).image Prod.snd).card ≤ 2) {N B : ℕ}
-    (hN : 9 ≤ N) (hB : 3 ≤ B) :
+    (hN : (t + 1) * (t + 1) ≤ N) (hB : t + 1 ≤ B) :
     (flagShorEC (fun j => (C j).flagGadget) M (fun j => (C j).pauli) (circuitFlagged M C)
-      2 N B).IsFTEC (rotatedSurfaceCode m).toStabCode.hat 2 := by
-  refine flagCircuitShorEC_isFTEC_two (hat_le_dual_hat _) C hM hw ?_ hN hB
+      t N B).IsFTEC (rotatedSurfaceCode m).toStabCode.hat t := by
+  refine flagCircuitShorEC_isFTEC_weightFour (hat_le_dual_hat _) C hM hw ?_ hN hB
   refine flagDistinguishable_of_grid (rotatedSurfaceCode m).isCSSSplit Prod.fst Prod.snd
     (N := 2 * m + 1) (by omega) rotatedSurface_hX rotatedSurface_hZ
     (fun j => if j < M then univ.image (C j).pos else ∅) ?_ ?_ ?_

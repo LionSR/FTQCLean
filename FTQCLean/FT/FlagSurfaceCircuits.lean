@@ -18,8 +18,8 @@ get two trivial gates). Checks `j < (2 m + 2) m` are the `X`-checks and the next
 
 * `PauliFrame.RotatedSurfaceFlag.span_pauli`: the measured Paulis generate the stabilizer.
 * `PauliFrame.RotatedSurfaceFlag.flagShorEC_isFTEC`: **flag error correction of the rotated
-  surface code of distance `2 m + 1 ≥ 5` for two faults with two ancillas per check** (ECRP and
-  ECCP), with blocks of nine rounds and at most three blocks; no hypothesis remains.
+  surface code of distance `2 m + 1` for `m` faults with two ancillas per check** (ECRP and
+  ECCP), with blocks of `(m + 1)²` rounds and at most `m + 1` blocks; no hypothesis remains.
 -/
 
 open Finset Matrix
@@ -298,14 +298,15 @@ theorem card_cols_le (j : ℕ) :
     simp only [zPos, Fin.mk.injEq]
     omega
 
-/-- **Flag error correction of the rotated surface code with two ancillas per check tolerates
-two faults** (ECRP and ECCP), for distance `2 m + 1 ≥ 5`: blocks of nine rounds of the flagged
-measurements of all checks, at most three blocks, and the flag decoder. -/
-theorem flagShorEC_isFTEC (hm : 2 ≤ m) :
+/-- **Flag error correction of the rotated surface code with two ancillas per check corrects
+up to its full distance** (ECRP and ECCP for `m` faults at distance `2 m + 1`): blocks of
+`(m + 1)²` rounds of the flagged measurements of all checks, at most `m + 1` blocks, and the flag
+decoder. -/
+theorem flagShorEC_isFTEC :
     (flagShorEC (fun j => (circuit m j).flagGadget) (2 * nX m) (fun j => (circuit m j).pauli)
-      (circuitFlagged (2 * nX m) (circuit m)) 2 9 3).IsFTEC
-        (rotatedSurfaceCode m).toStabCode.hat 2 :=
-  flagCircuitShorEC_isFTEC_rotatedSurface hm (circuit m) (span_pauli m) (fun _ _ => le_rfl)
+      (circuitFlagged (2 * nX m) (circuit m)) m ((m + 1) * (m + 1)) (m + 1)).IsFTEC
+        (rotatedSurfaceCode m).toStabCode.hat m :=
+  flagCircuitShorEC_isFTEC_rotatedSurface le_rfl (circuit m) (span_pauli m) (fun _ _ => le_rfl)
     (fun j _ => card_rows_le m j) (fun j _ => card_cols_le m j) le_rfl le_rfl
 
 end RotatedSurfaceFlag
