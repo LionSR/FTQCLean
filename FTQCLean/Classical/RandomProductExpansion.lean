@@ -217,6 +217,113 @@ theorem card_mem_dualTensor_le (x : ι₁ × ι₂ → K) {j : ℕ} (hj : 1 ≤ 
   exact Nat.mul_le_mul_right _ ((card_le_univ (α := Matrix κ₁ ι₁ K) _).trans
     (le_of_eq card_matrix))
 
+open scoped Classical in
+/-- **High-rank words are rarely in a random dual tensor code.** With `n`-column, `k`-row
+matrices, `4 k ≤ n` and `t < 2 k`, a word of column rank above `t` lies in
+`ofGenerator G ⊞ ofCheck H` for at most `2 q^{2 n k - k ⌈(t + 1) / 2⌉}` pairs `(G, H)`. -/
+theorem card_mem_dualTensor_mul_le (x : ι₁ × ι₂ → K) {n k t : ℕ}
+    (hι₁ : Fintype.card ι₁ = n) (hι₂ : Fintype.card ι₂ = n) (hκ₁ : Fintype.card κ₁ = k)
+    (hκ₂ : Fintype.card κ₂ = k) (hn : 4 * k ≤ n) (ht : t + 1 ≤ 2 * k)
+    (hm : t < finrank K (colSpace x)) :
+    #{p : Matrix κ₁ ι₁ K × Matrix κ₂ ι₂ K | x ∈ dualTensor (ofGenerator p.1) (ofCheck p.2)} *
+        Fintype.card K ^ (k * ((t + 1) / 2)) ≤ 2 * Fintype.card K ^ (2 * (n * k)) := by
+  set q := Fintype.card K
+  set m := finrank K (colSpace x)
+  have hq : 1 ≤ q := Fintype.card_pos
+  have hmn : m ≤ n := by
+    have := Submodule.finrank_le (colSpace x)
+    rwa [Module.finrank_fintype_fun_eq_card, hι₁] at this
+  set j₀ := (t + 1) / 2
+  have hj₀ : j₀ ≤ k := by omega
+  set N := #{p : Matrix κ₁ ι₁ K × Matrix κ₂ ι₂ K |
+    x ∈ dualTensor (ofGenerator p.1) (ofCheck p.2)}
+  by_cases hm2 : m ≤ 2 * k
+  · set j := (m + 1) / 2
+    have hj1 : 1 ≤ j := by omega
+    have hjk : j ≤ k := by omega
+    have h := card_mem_dualTensor_le (κ₁ := κ₁) (κ₂ := κ₂) x hj1
+    have hbad := card_le_finrank_inf_ofGenerator_le (κ := κ₁) (colSpace x) j
+    simp only [hι₁, hι₂, hκ₁, hκ₂] at h hbad
+    have e1 : (q ^ m) ^ j * ((q ^ k) ^ j * q ^ (n * (k - j))) * q ^ (n * k) * q ^ (k * j₀) ≤
+        q ^ (2 * (n * k)) := by
+      rw [← pow_mul, ← pow_mul, ← pow_add, ← pow_add, ← pow_add, ← pow_add]
+      apply Nat.pow_le_pow_right hq
+      have h0 : n * (k - j) + n * j = n * k := by rw [← mul_add, Nat.sub_add_cancel hjk]
+      have h1 : k * j₀ ≤ k * j := Nat.mul_le_mul_left _ (by omega)
+      have h2 : (m + 2 * k) * j ≤ n * j := Nat.mul_le_mul_right _ (by omega)
+      have h3 : (m + 2 * k) * j = m * j + k * j + k * j := by ring
+      omega
+    have e2 : q ^ (n * k) * (q ^ (n + (j - 1) - m)) ^ k * q ^ (k * j₀) ≤ q ^ (2 * (n * k)) := by
+      rw [← pow_mul, ← pow_add, ← pow_add]
+      apply Nat.pow_le_pow_right hq
+      have h1 : n + (j - 1) - m + j₀ ≤ n := by omega
+      have h2 := Nat.mul_le_mul_left k h1
+      rw [mul_add] at h2
+      have h3 : (n + (j - 1) - m) * k = k * (n + (j - 1) - m) := mul_comm _ _
+      have h4 : n * k = k * n := mul_comm _ _
+      omega
+    calc N * q ^ (k * j₀)
+        ≤ (#{G : Matrix κ₁ ι₁ K | j ≤ finrank K (colSpace x ⊓ ofGenerator G : LinearCode K ι₁)} *
+            q ^ (n * k) + q ^ (n * k) * (q ^ (n + (j - 1) - m)) ^ k) * q ^ (k * j₀) :=
+          Nat.mul_le_mul_right _ h
+      _ ≤ ((q ^ m) ^ j * ((q ^ k) ^ j * q ^ (n * (k - j))) * q ^ (n * k) +
+            q ^ (n * k) * (q ^ (n + (j - 1) - m)) ^ k) * q ^ (k * j₀) :=
+          Nat.mul_le_mul_right _ (Nat.add_le_add_right (Nat.mul_le_mul_right _ hbad) _)
+      _ = (q ^ m) ^ j * ((q ^ k) ^ j * q ^ (n * (k - j))) * q ^ (n * k) * q ^ (k * j₀) +
+            q ^ (n * k) * (q ^ (n + (j - 1) - m)) ^ k * q ^ (k * j₀) := add_mul _ _ _
+      _ ≤ q ^ (2 * (n * k)) + q ^ (2 * (n * k)) := Nat.add_le_add e1 e2
+      _ = 2 * q ^ (2 * (n * k)) := (two_mul _).symm
+  · have h := card_mem_dualTensor_le (κ₁ := κ₁) (κ₂ := κ₂) x (j := k + 1) (by omega)
+    have hbad := card_le_finrank_inf_ofGenerator_eq_zero (κ := κ₁) (colSpace x) (j := k + 1)
+      (by omega)
+    rw [hbad, zero_mul, zero_add] at h
+    simp only [hι₁, hι₂, hκ₁, hκ₂, Nat.add_sub_cancel] at h
+    have e2 : q ^ (n * k) * (q ^ (n + k - m)) ^ k * q ^ (k * j₀) ≤ q ^ (2 * (n * k)) := by
+      rw [← pow_mul, ← pow_add, ← pow_add]
+      apply Nat.pow_le_pow_right hq
+      have h1 : n + k - m + j₀ ≤ n := by omega
+      have h2 := Nat.mul_le_mul_left k h1
+      rw [mul_add] at h2
+      have h3 : (n + k - m) * k = k * (n + k - m) := mul_comm _ _
+      have h4 : n * k = k * n := mul_comm _ _
+      omega
+    calc N * q ^ (k * j₀) ≤ q ^ (n * k) * (q ^ (n + k - m)) ^ k * q ^ (k * j₀) :=
+          Nat.mul_le_mul_right _ h
+      _ ≤ q ^ (2 * (n * k)) := e2
+      _ ≤ 2 * q ^ (2 * (n * k)) := Nat.le_mul_of_pos_left _ two_pos
+
+open scoped Classical in
+/-- **Union bound over light high-rank words.** -/
+theorem card_exists_highRank_le [DecidableEq K] (w t D E : ℕ)
+    (hB : ∀ x : ι₁ × ι₂ → K, t < finrank K (colSpace x) →
+      #{p : Matrix κ₁ ι₁ K × Matrix κ₂ ι₂ K | x ∈ dualTensor (ofGenerator p.1) (ofCheck p.2)} *
+        D ≤ E) :
+    #{p : Matrix κ₁ ι₁ K × Matrix κ₂ ι₂ K | ∃ x ∈ dualTensor (ofGenerator p.1) (ofCheck p.2),
+        hammingNorm x ≤ w ∧ t < finrank K (colSpace x)} * D ≤
+      hammingBallCard (Fintype.card K) (Fintype.card ι₁ * Fintype.card ι₂) w * E := by
+  set light : Finset (ι₁ × ι₂ → K) := {x | hammingNorm x ≤ w ∧ t < finrank K (colSpace x)}
+  have hsub : ({p : Matrix κ₁ ι₁ K × Matrix κ₂ ι₂ K |
+      ∃ x ∈ dualTensor (ofGenerator p.1) (ofCheck p.2),
+        hammingNorm x ≤ w ∧ t < finrank K (colSpace x)} : Finset _) ⊆
+      light.biUnion fun x =>
+        {p : Matrix κ₁ ι₁ K × Matrix κ₂ ι₂ K | x ∈ dualTensor (ofGenerator p.1) (ofCheck p.2)} := by
+    intro p hp
+    simp only [mem_filter, mem_univ, true_and] at hp
+    obtain ⟨x, hx, hw, ht⟩ := hp
+    exact mem_biUnion.2 ⟨x, mem_filter.2 ⟨mem_univ _, hw, ht⟩, mem_filter.2 ⟨mem_univ _, hx⟩⟩
+  have hlight : light.card ≤ hammingBallCard (Fintype.card K) (Fintype.card ι₁ * Fintype.card ι₂)
+      w := by
+    rw [← Fintype.card_prod, ← card_hammingNorm_le w]
+    exact card_le_card fun x hx => mem_filter.2 ⟨mem_univ _, (mem_filter.1 hx).2.1⟩
+  calc _ ≤ (∑ x ∈ light, #{p : Matrix κ₁ ι₁ K × Matrix κ₂ ι₂ K |
+          x ∈ dualTensor (ofGenerator p.1) (ofCheck p.2)}) * D :=
+        Nat.mul_le_mul_right _ ((card_le_card hsub).trans card_biUnion_le)
+    _ = ∑ x ∈ light, #{p : Matrix κ₁ ι₁ K × Matrix κ₂ ι₂ K |
+          x ∈ dualTensor (ofGenerator p.1) (ofCheck p.2)} * D := sum_mul _ _ _
+    _ ≤ ∑ _x ∈ light, E := sum_le_sum fun x hx => hB x (mem_filter.1 hx).2.2
+    _ = light.card * E := by rw [sum_const, smul_eq_mul]
+    _ ≤ _ := Nat.mul_le_mul_right _ hlight
+
 end Count
 
 end LinearCode
