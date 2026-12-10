@@ -364,4 +364,144 @@ theorem ofSchedX_threshold (sh : Sched V) (T : ℕ) (zL : V → F2)
   simp only [dReg_obsRow] at h
   exact h
 
+/-- **Linear-in-rounds lower bound for every CSS code and schedule.** As `ofSched_threshold`, now
+for any minimum-weight decoder `dec`, and the same reference syndrome also gives the lower bound for
+every decoder: if `X` commutes with the `Z`-checks and has odd overlap with `zL`, then on the
+logical `|0⟩` input under depolarizing noise of strength `p ∈ [0, 1]` the decoded law is at least
+`(1 - (1 - C(|X|, k) (p/16)^k (1 - p)^k)^(T + 1)) / 2` away from the Born law, for every `k` with
+`|X| < 2k ≤ 2|X|`. -/
+theorem ofSched_rounds (sh : Sched V) (T : ℕ) (zL : V → F2)
+    (horth : ∀ a b, sh.hX a ⬝ᵥ sh.hZ b = 0) (hzL : ∀ a, sh.hX a ⬝ᵥ zL = 0) {D : ℕ}
+    (hD : ∀ x : V → F2, (∀ b, sh.hZ b ⬝ᵥ x = 0) → zL ⬝ᵥ x ≠ 0 → D ≤ hammingNorm x) {cX cZ : ℕ}
+    (hX : ∀ q, (Finset.univ.filter fun p : Fin sh.nX × Fin sh.W =>
+      sh.sX p.1 p.2 = some q).card ≤ cX)
+    (hZ : ∀ q, (Finset.univ.filter fun p : Fin sh.nZ × Fin sh.W =>
+      sh.sZ p.1 p.2 = some q).card ≤ cZ)
+    {N : ℕ} (hN1 : 1 ≤ N) (hN : (N - 1) * max 1 sh.W < D)
+    {dec : Decoder (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)}
+    (hmin : dec.IsMinWeight) :
+    ∃ d₀ : Fin (T + 2) × Fin sh.nZ → F2,
+      (∀ {ψ : (Qb V sh T → F2) → ℂ},
+        ψ ∈ (stateCodeB (S := sh) (T := T) ⊥ (zSpan sh) (zSpan_le_dual_bot sh)).codeSpace →
+        star ψ ⬝ᵥ ψ = 1 →
+        ∀ {wt : Finset (Mech V sh.nX sh.nZ sh.W T) → ℝ} {p : ℝ},
+          IsLocalStochastic wt (fun _ => p) →
+          0 ≤ p → p < ((2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
+          tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
+              (detectorsTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
+              (faultModelT (TSched.ofSched sh T)) dec d₀
+              (vecMulVec ψ (star ψ)) wt)
+            (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := sh) (T := T) zL) ψ)) ≤
+            (Fintype.card (Mech V sh.nX sh.nZ sh.W T) : ℝ) /
+                (Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) *
+              (2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) ^ N * p ^ ((N + 1) / 2) *
+                (1 + 2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) /
+              (1 - 2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ) * Real.sqrt p)) ∧
+      ∀ (dec' : Decoder (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL))
+        {X : Finset V}, (∀ b, sh.hZ b ⬝ᵥ F2.indicator X = 0) →
+        zL ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card < 2 * k → k ≤ X.card →
+        ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
+          (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
+            tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
+                (detectorsTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
+                (faultModelT (TSched.ofSched sh T)) dec' d₀
+                (vecMulVec (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh))
+                  (star (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh))))
+                (depolWeight sh T p))
+              (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := sh) (T := T) zL)
+                (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh)))) := by
+  have hdist : (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL).DistGE N :=
+    distGE_generic ∅ _ univ (fun _ _ _ => Finset.notMem_empty _)
+      (fun _ => ⟨zL, rfl, fun x hx hz => hD x (fun b => by
+        have h := hx b (mem_univ _)
+        erw [ofSched_hZ] at h
+        exact h) hz⟩) hN
+  obtain ⟨d₀, hup, hlow⟩ := tvR_threshold_depol_rounds (S := TSched.ofSched sh T)
+    (zSpan sh) (zSpan_le_dual_bot sh) ⟨fun _ _ _ _ h => h, fun _ _ _ _ h => h⟩ ∅
+    (fun _ _ _ _ => rfl) (fun d _ => detCond_ofSched sh horth d) (fun _ : Unit => obsRow zL)
+    (fun _ => zSupp_obsRow zL) (fun _ _ a => by rw [dReg_obsRow]; erw [ofSched_hX]; exact hzL a)
+    hX hZ hN1 hdist hmin
+  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_,
+    fun dec' X hXZ hXo k hk hkX p hp0 hp1 => ?_⟩
+  · have h := hup hψ hnorm hw hp0 hp
+    simp only [dReg_obsRow] at h
+    exact h
+  · have h := hlow dec' (X := X) (fun _ b => by erw [ofSched_hZ]; exact hXZ b)
+      (fun _ _ => by rw [dReg_obsRow, dReg_obsRow]) (o₁ := ()) (by rw [dReg_obsRow]; exact hXo)
+      hk hkX hp0 hp1
+    simp only [dReg_obsRow] at h
+    exact h
+
+/-- **Linear-in-rounds lower bound for the `X`-memory of every CSS code and schedule.** As
+`ofSchedX_threshold`, now for any minimum-weight decoder `dec`, and the same reference syndrome also
+gives the lower bound for every decoder: if `X` commutes with the `Z`-checks and has odd overlap
+with `zL`, then on the logical `|+⟩` input under depolarizing noise of strength `p ∈ [0, 1]` the
+decoded law is at least `(1 - (1 - C(|X|, k) (p/16)^k (1 - p)^k)^(T + 1)) / 2` away from the Born
+law, for every `k` with `|X| < 2k ≤ 2|X|`. -/
+theorem ofSchedX_rounds (sh : Sched V) (T : ℕ) (zL : V → F2)
+    (horth : ∀ a b, sh.hX a ⬝ᵥ sh.hZ b = 0) (hzL : ∀ a, sh.hX a ⬝ᵥ zL = 0) {D : ℕ}
+    (hD : ∀ x : V → F2, (∀ b, sh.hZ b ⬝ᵥ x = 0) → zL ⬝ᵥ x ≠ 0 → D ≤ hammingNorm x) {cX cZ : ℕ}
+    (hX : ∀ q, (Finset.univ.filter fun p : Fin sh.nX × Fin sh.W =>
+      sh.sX p.1 p.2 = some q).card ≤ cX)
+    (hZ : ∀ q, (Finset.univ.filter fun p : Fin sh.nZ × Fin sh.W =>
+      sh.sZ p.1 p.2 = some q).card ≤ cZ)
+    {N : ℕ} (hN1 : 1 ≤ N) (hN : (N - 1) * max 1 sh.W < D)
+    {dec : Decoder (dem (circHT (TSched.ofSched sh T))
+      (detectorsHTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
+      (faultModelHT (TSched.ofSched sh T)))}
+    (hmin : dec.IsMinWeight) :
+    ∃ d₀ : Fin (T + 2) × Fin sh.nZ → F2,
+      (∀ {ψ : (Qb V sh T → F2) → ℂ},
+        ψ ∈ (stateHCodeB (S := sh) (T := T) ⊥ (zSpan sh) (zSpan_le_dual_bot sh)).codeSpace →
+        star ψ ⬝ᵥ ψ = 1 →
+        ∀ {wt : Finset (Mech V sh.nX sh.nZ sh.W T) → ℝ} {p : ℝ},
+          IsLocalStochastic wt (fun _ => p) →
+          0 ≤ p → p < ((2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
+          tvDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
+              (detectorsHTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
+              (faultModelHT (TSched.ofSched sh T)) dec d₀
+              (vecMulVec ψ (star ψ)) wt)
+            (liftIdeal (xBornLaw (fun _ : Unit => dataZ (S := sh) (T := T) zL) ψ)) ≤
+            (Fintype.card (Mech V sh.nX sh.nZ sh.W T) : ℝ) /
+                (Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) *
+              (2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) ^ N * p ^ ((N + 1) / 2) *
+                (1 + 2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) /
+              (1 - 2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ) * Real.sqrt p)) ∧
+      ∀ (dec' : Decoder (dem (circHT (TSched.ofSched sh T))
+      (detectorsHTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
+      (faultModelHT (TSched.ofSched sh T))))
+        {X : Finset V}, (∀ b, sh.hZ b ⬝ᵥ F2.indicator X = 0) →
+        zL ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card < 2 * k → k ≤ X.card →
+        ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
+          (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
+            tvDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
+                (detectorsHTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
+                (faultModelHT (TSched.ofSched sh T)) dec' d₀
+                (vecMulVec (plusInput sh T)
+                  (star (plusInput sh T)))
+                (depolWeight sh T p))
+              (liftIdeal (xBornLaw (fun _ : Unit => dataZ (S := sh) (T := T) zL)
+                (plusInput sh T))) := by
+  have hdist : (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL).DistGE N :=
+    distGE_generic ∅ _ univ (fun _ _ _ => Finset.notMem_empty _)
+      (fun _ => ⟨zL, rfl, fun x hx hz => hD x (fun b => by
+        have h := hx b (mem_univ _)
+        erw [ofSched_hZ] at h
+        exact h) hz⟩) hN
+  obtain ⟨d₀, hup, hlow⟩ := tvRH_threshold_depol_rounds (S := TSched.ofSched sh T)
+    (zSpan sh) (zSpan_le_dual_bot sh) ⟨fun _ _ _ _ h => h, fun _ _ _ _ h => h⟩ ∅
+    (fun _ _ _ _ => rfl) (fun d _ => detCond_ofSched sh horth d) (fun _ : Unit => obsRow zL)
+    (fun _ => zSupp_obsRow zL) (fun _ _ a => by rw [dReg_obsRow]; erw [ofSched_hX]; exact hzL a)
+    hX hZ hN1 hdist hmin
+  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_,
+    fun dec' X hXZ hXo k hk hkX p hp0 hp1 => ?_⟩
+  · have h := hup hψ hnorm hw hp0 hp
+    simp only [dReg_obsRow] at h
+    exact h
+  · have h := hlow dec' (X := X) (fun _ b => by erw [ofSched_hZ]; exact hXZ b)
+      (fun _ _ => by rw [dReg_obsRow, dReg_obsRow]) (o₁ := ()) (by rw [dReg_obsRow]; exact hXo)
+      hk hkX hp0 hp1
+    simp only [dReg_obsRow] at h
+    exact h
+
 end TVExtraction
