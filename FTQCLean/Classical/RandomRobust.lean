@@ -50,9 +50,9 @@ variable {K ι ι₁ ι₂ κ : Type*} [Field K]
 
 section Kernel
 
-variable [Fintype K] [Fintype ι] [Fintype κ]
+variable [Fintype K] [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
 
-omit [Fintype K] [Fintype κ] in
+omit [Fintype K] [Fintype κ] [DecidableEq ι] [DecidableEq κ] in
 /-- A subspace lies in `ker H` iff every row of `H` lies in its dual. -/
 theorem le_ofCheck_iff {W : Submodule K (ι → K)} {H : Matrix κ ι K} :
     W ≤ ofCheck H ↔ ∀ r, H r ∈ dual W := by
@@ -89,13 +89,13 @@ end Kernel
 
 section Puncture
 
-variable [Fintype K] [Fintype ι] [DecidableEq ι] [Fintype κ]
+variable [Fintype K] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
 /-- Extend a word on `T` by a word on `Tᶜ`. -/
 def glue (T : Finset ι) (y : T → K) (z : (Tᶜ : Finset ι) → K) : ι → K := fun j =>
   if h : j ∈ T then y ⟨j, h⟩ else z ⟨j, by simpa using h⟩
 
-omit [Fintype K] in
+omit [Fintype K] [Fintype κ] [DecidableEq κ] in
 theorem restrictWord_glue (T : Finset ι) (y : T → K) (z : (Tᶜ : Finset ι) → K) :
     restrictWord T (glue T y z) = y := by
   funext j
