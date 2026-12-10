@@ -172,4 +172,101 @@ theorem exists_split_of_vanish [Finite ι₁] [Finite ι₂] {C₁ : LinearCode 
     rw [hS] at hmem
     exact congrFun ((Submodule.mem_bot K).1 hmem) j
 
+/-! ### Robustness and closeness to the tensor code -/
+
+/-- The dual tensor code `C₁ ⊞ C₂` is `w`-robust (Leverrier–Zémor, Definition 5): every word `x`
+of weight at most `w` vanishes outside `(R × ι₂) ∪ (ι₁ × S)` with `|R| d₂ ≤ |x|` and
+`|S| d₁ ≤ |x|`. -/
+def IsRobust [DecidableEq K] (C₁ : LinearCode K ι₁) (C₂ : LinearCode K ι₂) (d₁ d₂ w : ℕ) :
+    Prop :=
+  ∀ x ∈ dualTensor C₁ C₂, hammingNorm x ≤ w → ∃ R : Finset ι₁, ∃ S : Finset ι₂,
+    R.card * d₂ ≤ hammingNorm x ∧ S.card * d₁ ≤ hammingNorm x ∧
+      ∀ i j, i ∉ R → j ∉ S → x (i, j) = 0
+
+variable [DecidableEq K]
+
+omit [DecidableEq ι₁] [DecidableEq ι₂] in
+/-- **Closeness to the tensor code** (Leverrier–Zémor, Proposition 7). If `C₁ ⊞ C₂` is
+`w`-robust with `2 w ≤ d₁ d₂`, a word at distance `e₁` from a `C₁`-column word `c` and `e₂` from
+a `C₂`-row word `r`, with `e₁ + e₂ ≤ w`, is within `(3 / 2)(e₁ + e₂)` of `C₁ ⊗ C₂`. -/
+theorem exists_close_productCode {C₁ : LinearCode K ι₁} {C₂ : LinearCode K ι₂} {d₁ d₂ w : ℕ}
+    (h₁ : ∀ a ∈ C₁, a ≠ 0 → d₁ ≤ hammingNorm a) (h₂ : ∀ b ∈ C₂, b ≠ 0 → d₂ ≤ hammingNorm b)
+    (hd₁ : 0 < d₁) (hd₂ : 0 < d₂) (hrob : IsRobust C₁ C₂ d₁ d₂ w) (hw : 2 * w ≤ d₁ * d₂)
+    {x c r : ι₁ × ι₂ → K} (hc : c ∈ productCode C₁ ⊤) (hr : r ∈ productCode ⊤ C₂)
+    (hcr : hammingNorm (x - c) + hammingNorm (x - r) ≤ w) :
+    ∃ y ∈ productCode C₁ C₂,
+      2 * hammingNorm (x - y) ≤ 3 * (hammingNorm (x - c) + hammingNorm (x - r)) := by
+  classical
+  set e₁ := x - c with he₁
+  set e₂ := x - r with he₂
+  set s := hammingNorm e₁ + hammingNorm e₂ with hs
+  have hz : c - r ∈ dualTensor C₁ C₂ :=
+    Submodule.sub_mem _ (Submodule.mem_sup_left hc) (Submodule.mem_sup_right hr)
+  have hzs : hammingNorm (c - r) ≤ s := by
+    have : c - r = e₂ - e₁ := by simp only [he₁, he₂]; abel
+    rw [this]
+    have := hammingNorm_sub_le e₂ e₁
+    omega
+  obtain ⟨R, S, hRc, hSc, hvan⟩ := hrob _ hz (hzs.trans hcr)
+  -- `|R| < d₁` and `|S| < d₂`
+  have hR : R.card < d₁ := by
+    have h : 2 * R.card * d₂ ≤ d₁ * d₂ := by nlinarith
+    have : 2 * R.card ≤ d₁ := Nat.le_of_mul_le_mul_right (by linarith) hd₂
+    omega
+  have hS : S.card < d₂ := by
+    have h : 2 * S.card * d₁ ≤ d₂ * d₁ := by nlinarith
+    have : 2 * S.card ≤ d₂ := Nat.le_of_mul_le_mul_right (by linarith) hd₁
+    omega
+  obtain ⟨c', hc', r', hr', hsplit, hc'S, hr'R⟩ := exists_split_of_vanish
+    (inf_supp_eq_bot h₁ hR) (inf_supp_eq_bot h₂ hS) hz hvan
+  refine ⟨c - c', ⟨fun i => ?_, fun j => C₁.sub_mem (hc.2 j) (hc'.2 j)⟩, ?_⟩
+  · have : c - c' = r + r' := by
+      have h := hsplit
+      rw [sub_eq_iff_eq_add] at h ⊢
+      rw [h]; abel
+    rw [this]
+    exact C₂.add_mem (hr.1 i) (hr'.1 i)
+  -- the error `x - y` lives on `supp e₂ ∪ supp e₁ ∪ R × S`
+  have hsub : ({p | (x - (c - c')) p ≠ 0} : Finset (ι₁ × ι₂)) ⊆
+      ({p | e₂ p ≠ 0} : Finset _) ∪ ({p | e₁ p ≠ 0} : Finset _) ∪ R ×ˢ S := by
+    intro ⟨i, j⟩ hp
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
+    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and,
+      Finset.mem_product]
+    by_cases hi : i ∈ R
+    · by_cases hj : j ∈ S
+      · exact Or.inr ⟨hi, hj⟩
+      · left; right
+        have := hc'S i j hj
+        simp only [he₁, Pi.sub_apply] at hp ⊢
+        rwa [this, sub_zero] at hp
+    · left; left
+      have h1 := hr'R i j hi
+      have h2 := congrFun hsplit (i, j)
+      simp only [Pi.add_apply, Pi.sub_apply] at h2
+      simp only [he₂, Pi.sub_apply] at hp ⊢
+      intro h0
+      apply hp
+      linear_combination h0 - h2 - h1
+  have hcard : hammingNorm (x - (c - c')) ≤ hammingNorm e₂ + hammingNorm e₁ + R.card * S.card := by
+    unfold hammingNorm
+    calc _ ≤ _ := Finset.card_le_card hsub
+      _ ≤ _ := Finset.card_union_le _ _
+      _ ≤ _ := by
+          have := Finset.card_union_le ({p | e₂ p ≠ 0} : Finset (ι₁ × ι₂)) {p | e₁ p ≠ 0}
+          rw [Finset.card_product]
+          omega
+  -- `2 |R| |S| ≤ s`
+  have hRS : 2 * (R.card * S.card) ≤ s := by
+    have h1 : R.card * d₂ * (S.card * d₁) ≤ s * s :=
+      Nat.mul_le_mul (hRc.trans hzs) (hSc.trans hzs)
+    have h2 : 2 * s ≤ d₁ * d₂ := by omega
+    have h3 : 2 * (R.card * S.card) * (d₁ * d₂) ≤ s * (d₁ * d₂) := by
+      calc 2 * (R.card * S.card) * (d₁ * d₂) = 2 * (R.card * d₂ * (S.card * d₁)) := by ring
+        _ ≤ 2 * (s * s) := Nat.mul_le_mul_left _ h1
+        _ = s * (2 * s) := by ring
+        _ ≤ s * (d₁ * d₂) := Nat.mul_le_mul_left _ h2
+    exact Nat.le_of_mul_le_mul_right h3 (Nat.mul_pos hd₁ hd₂)
+  omega
+
 end LinearCode
