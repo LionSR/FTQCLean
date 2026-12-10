@@ -28,6 +28,8 @@ check schedules, with the hook-error condition stated as a hypothesis on the cut
 ## Main results
 
 * `CSSExtraction.memory_decoded_tv_le`: the end-to-end circuit-level threshold bound.
+* `CSSExtraction.memory_zero_decoded_tv_le`: the standard `Z`-memory experiment, starting from
+  all data qubits in `|0⟩` (`cssZeroState`), needs only orthogonality, slot degrees and cuts.
 -/
 
 open Matrix FlatCircuit ComposableFT
@@ -73,5 +75,46 @@ theorem memory_decoded_tv_le (A : LinearCode F2 V) (zL : V → F2)
     (isCommutingCheck_det zL) (isCommutingCheck_obs zL) hdec
     (degree_memDem_le zL hX hZ) (one_le_memDelta _ _ _)
     (distGE_memDem_of_orth zL z lam hz hdisj hhook horth hzL) hd1
+
+omit [DecidableEq V] in
+/-- Every vector lies in the dual of the zero code. -/
+theorem mem_dual_bot (x : V → F2) : x ∈ (⊥ : LinearCode F2 V).dual :=
+  LinearCode.mem_dual.2 fun y hy => by
+    rw [Submodule.mem_bot] at hy
+    rw [hy, zero_dotProduct]
+
+/-- **Circuit-level threshold for the standard CSS `Z`-memory experiment.** All data qubits start
+in `|0⟩` (and the ancillas in `|+⟩`/`|0⟩`), the `(T + 1)`-round extraction circuit runs under local
+stochastic circuit noise, and a cluster-halving decoder corrects the final transversal `Z`-readout.
+The decoded logical outcome is the ideal one up to the cluster bound with degree
+`Δ = memDelta W cX cZ` and distance `d` given by any family of `d` disjoint, hook-safe logical
+representatives. -/
+theorem memory_zero_decoded_tv_le (zL : V → F2) (horth : ∀ a b, S.hX a ⬝ᵥ S.hZ b = 0)
+    (hzL : ∀ a, S.hX a ⬝ᵥ zL = 0) {cX cZ : ℕ}
+    (hX : ∀ q, (Finset.univ.filter fun p : Fin S.nX × Fin S.W =>
+      S.sX p.1 p.2 = some q).card ≤ cX)
+    (hZ : ∀ q, (Finset.univ.filter fun p : Fin S.nZ × Fin S.W =>
+      S.sZ p.1 p.2 = some q).card ≤ cZ)
+    {d : ℕ} (hd1 : 1 ≤ d) (z : Fin d → V → F2) (lam : Fin d → Fin S.nZ → F2)
+    (hz : ∀ i, z i = zL + ∑ b, lam i b • S.hZ b)
+    (hdisj : ∀ q i j, z i q ≠ 0 → z j q ≠ 0 → i = j)
+    (hhook : ∀ a k k' i j, zAt (z i) (S.sX a k) ≠ 0 → zAt (z j) (S.sX a k') ≠ 0 → i = j)
+    {dec : Decoder (memDem S T zL)} (hdec : dec.IsClusterHalving) :
+    ∃ (d₀ : Fin (T + 2) × Fin S.nZ → F2) (o₀ : Unit → F2),
+      ∀ {w : Finset (Mech V S.nX S.nZ S.W T) → ℝ} {p : ℝ},
+        IsLocalStochastic w (fun _ => p) →
+        0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ)) ^ 2)⁻¹ →
+        tvDist (mixedDecodedOutLaw (circ S T) (detectors S T zL) (faultModel S T) dec d₀
+            (Matrix.vecMulVec (cssZeroState (inputCSS (S := S) (T := T) ⊥))
+              (star (cssZeroState (inputCSS (S := S) (T := T) ⊥)))) w)
+            (liftIdeal (delta o₀)) ≤
+          (Fintype.card (Mech V S.nX S.nZ S.W T) : ℝ) /
+              (Real.exp 1 * (memDelta S.W cX cZ : ℝ)) *
+            (2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) ^ d /
+            (1 - 2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) := by
+  obtain ⟨d₀, o₀, h⟩ := memory_decoded_tv_le (S := S) (T := T) ⊥ zL horth
+    (fun _ => mem_dual_bot _) hzL (mem_dual_bot _) hX hZ hd1 z lam hz hdisj hhook hdec
+  exact ⟨d₀, o₀, fun hw hp hpt =>
+    h (cssZeroState_mem_zeroCodeSpace _) (cssZeroState_norm _) hw hp hpt⟩
 
 end CSSExtraction
