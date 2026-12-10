@@ -22,6 +22,8 @@ with `σ^D` for `σ = (2 e Δ √p)^(1/c)`.
 ## Main results
 
 * `TVExtraction.ofSched_family_threshold`.
+* `TVExtraction.ofSched_forgets`: conversely, at fixed distance and `0 < p < 1`, the decoded error
+  of every decoder tends to `1/2` as the number of rounds grows.
 -/
 
 open Finset Matrix FlatCircuit ComposableFT CSSExtraction Filter Topology
@@ -145,5 +147,55 @@ theorem ofSched_family_threshold {V : ℕ → Type} [∀ m, DecidableEq (V m)] [
     field_simp
   rw [heq]
   exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hpow hM0) hK0
+
+/-- **A fixed code forgets.** For every CSS code with a fixed check schedule and every noise
+strength `0 < p < 1`, if `X` commutes with the `Z`-checks and has odd overlap with the `Z`-logical
+`zL`, then for every `ε > 0` and all large numbers of rounds `T`, no decoder of the
+`(T + 1)`-round `Z`-memory is closer than `1/2 - ε` to the Born law on the logical `|0⟩` input under
+location-wise depolarizing noise: idle faults on `X` flip the logical in some round with probability
+tending to one, and the decoded outcome becomes a fair coin. -/
+theorem ofSched_forgets {V : Type} [DecidableEq V] [Fintype V] (sh : Sched V) (zL : V → F2)
+    (horth : ∀ a b, sh.hX a ⬝ᵥ sh.hZ b = 0) (hzL : ∀ a, sh.hX a ⬝ᵥ zL = 0) {X : Finset V}
+    (hXZ : ∀ b, sh.hZ b ⬝ᵥ F2.indicator X = 0) (hXo : zL ⬝ᵥ F2.indicator X ≠ 0) {p : ℝ}
+    (hp0 : 0 < p) (hp1 : p < 1) :
+    ∀ ε > 0, ∀ᶠ T in atTop, ∃ d₀ : Fin (T + 2) × Fin sh.nZ → F2,
+      ∀ dec : Decoder (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL),
+        1 / 2 - ε ≤
+          tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
+              (detectorsTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
+              (faultModelT (TSched.ofSched sh T)) dec d₀
+              (vecMulVec (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh))
+                (star (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh))))
+              (depolWeight sh T p))
+            (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := sh) (T := T) zL)
+              (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh)))) := by
+  intro ε hε
+  have hX1 : 1 ≤ X.card := by
+    rcases Nat.eq_zero_or_pos X.card with h | h
+    · refine absurd (show zL ⬝ᵥ F2.indicator X = 0 from ?_) hXo
+      have e : F2.indicator (∅ : Finset V) = 0 := funext fun i => by simp
+      rw [card_eq_zero.1 h, e, dotProduct_zero]
+    · exact h
+  set a : ℝ := (X.card.choose X.card : ℝ) * ((p / 16) ^ X.card * (1 - p) ^ X.card) with ha
+  have ha0 : 0 < a := by
+    rw [ha, Nat.choose_self, Nat.cast_one, one_mul]
+    exact mul_pos (pow_pos (by linarith) _) (pow_pos (by linarith) _)
+  have ha1 : a ≤ 1 := TVChain.choose_mul_depol_le_one (by omega) hp0.le hp1.le
+  have hlim := tendsto_pow_atTop_nhds_zero_of_lt_one (r := 1 - a) (by linarith) (by linarith)
+  filter_upwards [(tendsto_order.1 hlim).2 (2 * ε) (by linarith)] with T hT
+  have hD : ∀ x : V → F2, (∀ b, sh.hZ b ⬝ᵥ x = 0) → zL ⬝ᵥ x ≠ 0 → 1 ≤ hammingNorm x := by
+    intro x _ hx
+    refine Nat.one_le_iff_ne_zero.2 fun h0 => hx ?_
+    rw [hammingNorm_eq_zero.1 h0, dotProduct_zero]
+  obtain ⟨d₀, -, hlow⟩ := ofSched_rounds sh T zL horth hzL hD
+    (fun _ => Finset.card_filter_le _ _) (fun _ => Finset.card_filter_le _ _) (N := 1) le_rfl
+    (by simp)
+    (DistProblem.isMinWeight_minWeightDecoder _)
+  refine ⟨d₀, fun dec => le_trans ?_ (hlow dec hXZ hXo (k := X.card) (by omega) le_rfl
+    hp0.le hp1.le)⟩
+  have hpow : (1 - a) ^ (T + 1) ≤ (1 - a) ^ T := pow_le_pow_of_le_one (by linarith) (by linarith)
+    (Nat.le_succ T)
+  rw [← ha]
+  linarith
 
 end TVExtraction
