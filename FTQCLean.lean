@@ -196,6 +196,7 @@ import FTQCLean.FT.CircuitTV.Distance
 import FTQCLean.FT.CircuitTV.Extraction
 import FTQCLean.FT.CircuitTV.Locality
 import FTQCLean.FT.CircuitTV.Memory
+import FTQCLean.FT.CircuitTV.Multi
 import FTQCLean.FT.CircuitTV.Region
 import FTQCLean.FT.CircuitTV.Surgery
 import FTQCLean.FT.CircuitTV.Threshold
