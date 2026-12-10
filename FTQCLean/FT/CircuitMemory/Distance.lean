@@ -34,6 +34,8 @@ Kitaev–Landahl–Preskill `quant-ph/0110143`, Section IV; Tomita–Svore `1404
 * `CSSExtraction.sum_lam_H_add_L`: a detector combination plus the observable is a readout
   parity.
 * `CSSExtraction.distGE_memDem`: the circuit-level distance from disjoint, hook-safe cuts.
+* `CSSExtraction.distGE_memDem_hook`: the same with the ordered hook condition (`hookFlip`):
+  every suffix hook meets at most one cut oddly.
 -/
 
 open Matrix
@@ -120,14 +122,30 @@ theorem eq_of_zAt_ne {d : ℕ} {z : Fin d → V → F2}
   | none => exact absurd rfl hi
   | some q => exact hdisj q i j hi hj
 
-/-- **The circuit-level distance of the CSS `Z`-memory.** Let `z i = zL + Σ_b λ i b · hZ b`
-(`i < d`) be `Z`-logical representatives with pairwise disjoint supports, each commuting with
-every `X`-check, such that no `X`-check meets two of them. Then every undetected logical fault of
-the circuit-level `Z`-memory has at least `d` faulty locations. -/
-theorem distGE_memDem {d : ℕ} (zL : V → F2) (z : Fin d → V → F2) (lam : Fin d → Fin S.nZ → F2)
-    (hz : ∀ i, z i = zL + ∑ b, lam i b • S.hZ b)
+/-- The flip of the readout parity on `z` by a fault on the `CNOT` in slot `k` of `X`-check
+`a`: `u` flags an `X` on the ancilla, which spreads to the data qubits of the later slots (a
+*hook*), and `v` an `X` on the data qubit of slot `k`. -/
+def hookFlip (S : Sched V) (z : V → F2) (a : Fin S.nX) (k : Fin S.W) (u v : F2) : F2 :=
+  u * (∑ k', if k < k' then zAt z (S.sX a k') else 0) + v * zAt z (S.sX a k)
+
+omit [DecidableEq V] [Fintype V] in
+theorem exists_zAt_ne_of_hookFlip {z : V → F2} {a : Fin S.nX} {k : Fin S.W} {u v : F2}
+    (h : hookFlip S z a k u v ≠ 0) : ∃ k', zAt z (S.sX a k') ≠ 0 := by
+  by_contra hne
+  push Not at hne
+  simp [hookFlip, hne] at h
+
+/-- **The circuit-level distance of the CSS `Z`-memory, with ordered hooks.** Let
+`z i = zL + Σ_b λ i b · hZ b` (`i < d`) be `Z`-logical representatives with pairwise disjoint
+supports, each commuting with every `X`-check, such that every hook of an `X`-check (the data
+qubits of a suffix of its slots, possibly with the data qubit of the first of them removed)
+meets at most one of them oddly. Then every undetected logical fault of the circuit-level
+`Z`-memory has at least `d` faulty locations. This is the condition met by the rotated surface
+code with a hook-aware `CNOT` order (Tomita–Svore `1404.3747`). -/
+theorem distGE_memDem_hook {d : ℕ} (zL : V → F2) (z : Fin d → V → F2)
+    (lam : Fin d → Fin S.nZ → F2) (hz : ∀ i, z i = zL + ∑ b, lam i b • S.hZ b)
     (hdisj : ∀ q i j, z i q ≠ 0 → z j q ≠ 0 → i = j)
-    (hhook : ∀ a k k' i j, zAt (z i) (S.sX a k) ≠ 0 → zAt (z j) (S.sX a k') ≠ 0 → i = j)
+    (hhook : ∀ a k u v i j, hookFlip S (z i) a k u v ≠ 0 → hookFlip S (z j) a k u v ≠ 0 → i = j)
     (hXz : ∀ i a, S.hX a ⬝ᵥ z i = 0) : (memDem S T zL).DistGE d := by
   refine DistProblem.distGE_of_cuts _ (fun i c => lam i c.2) (fun i μ => readoutFlip (z i) μ)
     (fun i μ => by rw [hz]; exact sum_lam_H_add_L zL (lam i) μ) ?_
@@ -138,9 +156,7 @@ theorem distGE_memDem {d : ℕ} (zL : V → F2) (z : Fin d → V → F2) (lam : 
       exact hdisj q i j (right_ne_zero_of_mul hi) (right_ne_zero_of_mul hj)
   | xg r a k τa τq =>
       rw [readoutFlip_xg] at hi hj
-      obtain ⟨k₁, h₁⟩ := exists_zAt_ne_of_xg hi
-      obtain ⟨k₂, h₂⟩ := exists_zAt_ne_of_xg hj
-      exact hhook a k₁ k₂ i j h₁ h₂
+      exact hhook a k _ _ i j hi hj
   | zg r b k τq τb =>
       rw [readoutFlip_zg] at hi hj
       exact eq_of_zAt_ne hdisj (right_ne_zero_of_mul hi) (right_ne_zero_of_mul hj)
@@ -156,6 +172,28 @@ theorem distGE_memDem {d : ℕ} (zL : V → F2) (z : Fin d → V → F2) (lam : 
   | roF q =>
       rw [readoutFlip_roF] at hi hj
       exact hdisj q i j hi hj
+
+omit [DecidableEq V] [Fintype V] in
+/-- Representatives no `X`-check meets twice satisfy the ordered hook condition, whatever the
+order of the slots. -/
+theorem hookFlip_of_hook {d : ℕ} {z : Fin d → V → F2}
+    (hhook : ∀ a k k' i j, zAt (z i) (S.sX a k) ≠ 0 → zAt (z j) (S.sX a k') ≠ 0 → i = j)
+    (a : Fin S.nX) (k : Fin S.W) (u v : F2) (i j : Fin d) (hi : hookFlip S (z i) a k u v ≠ 0)
+    (hj : hookFlip S (z j) a k u v ≠ 0) : i = j := by
+  obtain ⟨k₁, h₁⟩ := exists_zAt_ne_of_hookFlip hi
+  obtain ⟨k₂, h₂⟩ := exists_zAt_ne_of_hookFlip hj
+  exact hhook a k₁ k₂ i j h₁ h₂
+
+/-- **The circuit-level distance of the CSS `Z`-memory.** Let `z i = zL + Σ_b λ i b · hZ b`
+(`i < d`) be `Z`-logical representatives with pairwise disjoint supports, each commuting with
+every `X`-check, such that no `X`-check meets two of them. Then every undetected logical fault of
+the circuit-level `Z`-memory has at least `d` faulty locations. -/
+theorem distGE_memDem {d : ℕ} (zL : V → F2) (z : Fin d → V → F2) (lam : Fin d → Fin S.nZ → F2)
+    (hz : ∀ i, z i = zL + ∑ b, lam i b • S.hZ b)
+    (hdisj : ∀ q i j, z i q ≠ 0 → z j q ≠ 0 → i = j)
+    (hhook : ∀ a k k' i j, zAt (z i) (S.sX a k) ≠ 0 → zAt (z j) (S.sX a k') ≠ 0 → i = j)
+    (hXz : ∀ i a, S.hX a ⬝ᵥ z i = 0) : (memDem S T zL).DistGE d :=
+  distGE_memDem_hook zL z lam hz hdisj (hookFlip_of_hook hhook) hXz
 
 /-- A representative `zL + Σ_b λ b · hZ b` commutes with every `X`-check when `zL` does and the
 checks are orthogonal. -/
@@ -173,6 +211,17 @@ theorem distGE_memDem_of_orth {d : ℕ} (zL : V → F2) (z : Fin d → V → F2)
     (horth : ∀ a b, S.hX a ⬝ᵥ S.hZ b = 0) (hzL : ∀ a, S.hX a ⬝ᵥ zL = 0) :
     (memDem S T zL).DistGE d :=
   distGE_memDem zL z lam hz hdisj hhook fun i a => by
+    rw [hz]; exact hX_dotProduct_rep zL (lam i) horth hzL a
+
+/-- **The circuit-level distance of the CSS `Z`-memory with ordered hooks**, with the commutation
+of the representatives derived from the orthogonality of the checks. -/
+theorem distGE_memDem_hook_of_orth {d : ℕ} (zL : V → F2) (z : Fin d → V → F2)
+    (lam : Fin d → Fin S.nZ → F2) (hz : ∀ i, z i = zL + ∑ b, lam i b • S.hZ b)
+    (hdisj : ∀ q i j, z i q ≠ 0 → z j q ≠ 0 → i = j)
+    (hhook : ∀ a k u v i j, hookFlip S (z i) a k u v ≠ 0 → hookFlip S (z j) a k u v ≠ 0 → i = j)
+    (horth : ∀ a b, S.hX a ⬝ᵥ S.hZ b = 0) (hzL : ∀ a, S.hX a ⬝ᵥ zL = 0) :
+    (memDem S T zL).DistGE d :=
+  distGE_memDem_hook zL z lam hz hdisj hhook fun i a => by
     rw [hz]; exact hX_dotProduct_rep zL (lam i) horth hzL a
 
 end CSSExtraction
