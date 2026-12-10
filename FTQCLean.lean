@@ -152,6 +152,7 @@ import FTQCLean.FT.AharonovBenOr.FactoryCompiledInstrument
 import FTQCLean.FT.AharonovBenOr.RecoveryMarkedTarget
 import FTQCLean.FT.AharonovBenOr.FactoryMarkedTarget
 import FTQCLean.FT.AharonovBenOr.RecoveryCoherentMarkedTarget
+import FTQCLean.FT.AharonovBenOr.RecoveryExactMarkedTarget
 import FTQCLean.FT.AharonovBenOr.RecoveryPreparedAttachment
 import FTQCLean.FT.AharonovBenOr.RecoveryTargetPhaseWitness
 import FTQCLean.FT.AharonovBenOr.RecoveryVerifiedTarget
