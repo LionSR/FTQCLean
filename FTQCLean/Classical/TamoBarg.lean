@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.LocallyRecoverable
 import FTQCLean.Classical.ReedSolomon
+import FTQCLean.Classical.Cyclic.QuantumRS
 
 /-!
 # Tamo–Barg codes: optimal locally recoverable codes
@@ -60,9 +61,9 @@ omit [Field F] in
 theorem degree_inj {j j' i i' : ℕ} (hi : i < r + 1) (hi' : i' < r + 1)
     (h : j * (r + 1) + i = j' * (r + 1) + i') : j = j' ∧ i = i' := by
   have h1 : (j * (r + 1) + i) / (r + 1) = j := by
-    rw [add_comm, Nat.add_mul_div_right _ _ (Nat.succ_pos r), Nat.div_eq_of_lt hi, zero_add]
+    rw [add_comm, Nat.add_mul_div_right _ _ (by omega : 0 < r + 1), Nat.div_eq_of_lt hi, zero_add]
   have h2 : (j' * (r + 1) + i') / (r + 1) = j' := by
-    rw [add_comm, Nat.add_mul_div_right _ _ (Nat.succ_pos r), Nat.div_eq_of_lt hi', zero_add]
+    rw [add_comm, Nat.add_mul_div_right _ _ (by omega : 0 < r + 1), Nat.div_eq_of_lt hi', zero_add]
   have hj : j = j' := by rw [← h1, h, h2]
   subst hj
   exact ⟨rfl, by omega⟩
@@ -213,5 +214,51 @@ theorem optimal (hα : Function.Injective α) (hg : g.natDegree = r + 1) (hr : 1
     rw [Nat.sub_mul, one_mul, Nat.mul_add, mul_one]
   have h5 : r + 1 ≤ t * r + t := by nlinarith
   omega
+
+/-! ### The multiplicative-group instance
+
+Take `ι = F^×`, `α` the inclusion and `g = X^(r+1)`. When `r + 1 ∣ q - 1`, each fibre of
+`x ↦ x^(r+1)` on `F^×` is a coset of the `(r+1)`-th roots of unity, so it has exactly `r + 1`
+elements. -/
+
+omit [Fintype ι] in
+theorem card_fibre_pow [Fintype F] {ζ : F} (hζ : IsPrimitiveRoot ζ (r + 1))
+    (l : {x : F // x ≠ 0}) :
+    #{l' : {x : F // x ≠ 0} | (X ^ (r + 1) : F[X]).eval l'.1 =
+      (X ^ (r + 1) : F[X]).eval l.1} = r + 1 := by
+  refine (Finset.card_bij (t := nthRootsFinset (r + 1) (1 : F))
+    (fun a _ => a.1 / l.1) ?_ ?_ ?_).trans hζ.card_nthRootsFinset
+  · intro a ha
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, eval_pow, eval_X] at ha
+    rw [mem_nthRootsFinset (by omega : 0 < r + 1), div_pow, ha, div_self (pow_ne_zero _ l.2)]
+  · intro a _ b _ h
+    exact Subtype.ext ((div_left_inj' l.2).1 h)
+  · intro z hz
+    rw [mem_nthRootsFinset (by omega : 0 < r + 1)] at hz
+    have hz0 : z ≠ 0 := by
+      rintro rfl
+      simp at hz
+    refine ⟨⟨z * l.1, mul_ne_zero hz0 l.2⟩, ?_, ?_⟩
+    · simp only [Finset.mem_filter, Finset.mem_univ, true_and, eval_pow, eval_X]
+      rw [mul_pow, hz, one_mul]
+    · simp only
+      rw [mul_div_assoc, div_self l.2, mul_one]
+
+omit [Fintype ι] in
+/-- **Optimal Tamo–Barg codes over `F^×`.** If `r + 1 ∣ q - 1` then there is a linear code of
+length `q - 1`, dimension `t r` and locality `r` meeting the LRC Singleton-type bound. -/
+theorem exists_optimal [Fintype F] (hdiv : r + 1 ∣ Fintype.card F - 1) (hr : 1 ≤ r)
+    (ht : 1 ≤ t) (hn : (t - 1) * (r + 1) + (r - 1) < Fintype.card F - 1) :
+    ∃ C : Submodule F ({x : F // x ≠ 0} → F), finrank F C = t * r ∧
+      LinearCode.HasLocality C r ∧
+      ∀ x ∈ C, x ≠ 0 →
+        Fintype.card F - 1 + 2 ≤ hammingNorm x + t * r + (t * r + r - 1) / r := by
+  obtain ⟨ζ, hζ⟩ := CyclicCode.QuantumRS.exists_primitive hdiv
+  have hcard : Fintype.card {x : F // x ≠ 0} = Fintype.card F - 1 := by
+    rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq]
+  have hg : (X ^ (r + 1) : F[X]).natDegree = r + 1 := natDegree_X_pow _
+  rw [← hcard] at hn ⊢
+  exact ⟨_, optimal (t := t) Subtype.val Subtype.val_injective hg hr ht hn
+    (card_fibre_pow hζ)⟩
 
 end TamoBarg
