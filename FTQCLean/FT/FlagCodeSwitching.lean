@@ -285,4 +285,171 @@ theorem flagSwitch_decodes
 
 end CSS
 
+/-! ### Flagged circuits of `X`-type gauges -/
+
+section XCircuit
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ℕ}
+
+omit [Fintype ι] in
+theorem z_push_mask_ctrlX (pos : Fin w → ι) (s : Fin w → F2) :
+    Symp.z (push pos (mask s (Symp.mk 1 0))) = 0 := by
+  funext i
+  rw [z_push]
+  exact Finset.sum_eq_zero fun k _ => by simp [mask]
+
+omit [Fintype ι] in
+theorem x_push_single1 (pos : Fin w → ι) (k : Fin w) (u v : F2) :
+    Symp.x (push pos (single1 k u v)) = Symp.x (push pos (single1 k u 0)) := by
+  funext i
+  rw [x_push, x_push]
+  rfl
+
+namespace FlagCircuit
+
+variable (C : FlagCircuit ι w)
+
+/-- The `X`-parts of the flagged errors: none, the suffix after gate `0`, and for
+`0 < k ≤ w - 2` the suffix after gate `k` with or without an `X` on the data qubit of gate
+`k`. -/
+def hookX : List (ι → F2) :=
+  0 :: Symp.x (push C.pos (mask (sufN 0) C.ctrl)) ::
+    ((List.finRange w).filter fun k => 0 < k.val ∧ k.val ≤ w - 2).flatMap fun k =>
+      [Symp.x (push C.pos (mask (sufN k.val) C.ctrl) + push C.pos (single1 k 0 0)),
+        Symp.x (push C.pos (mask (sufN k.val) C.ctrl) + push C.pos (single1 k 1 0))]
+
+omit [Fintype ι] in
+theorem x_mem_hookX {g : Symp ι F2} (hg : g ∈ C.hookSet) : Symp.x g ∈ C.hookX := by
+  rcases hg with rfl | rfl | ⟨k, u, v, hk0, hk, rfl⟩
+  · exact List.mem_cons_self ..
+  · exact List.mem_cons_of_mem _ (List.mem_cons_self ..)
+  · refine List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_flatMap.2
+      ⟨k, List.mem_filter.2 ⟨List.mem_finRange k, by simp [hk0, hk]⟩, ?_⟩))
+    rw [map_add, x_push_single1, ← map_add]
+    rcases (by decide : ∀ c : F2, c = 0 ∨ c = 1) u with rfl | rfl
+    · exact List.mem_cons_self ..
+    · exact List.mem_cons_of_mem _ (List.mem_cons_self ..)
+
+/-- For an `X`-type operator the `Z`-parts of the flagged errors have weight at most one. -/
+theorem hammingNorm_z_le_one_of_mem_hookSet (hC : C.ctrl = Symp.mk 1 0) {g : Symp ι F2}
+    (hg : g ∈ C.hookSet) : hammingNorm (Symp.z g) ≤ 1 := by
+  rcases hg with rfl | rfl | ⟨k, u, v, -, -, rfl⟩
+  · simp
+  · rw [hC, z_push_mask_ctrlX]
+    simp
+  · rw [map_add, hC, z_push_mask_ctrlX, zero_add]
+    exact (hammingNorm_z_le_weight _).trans (C.weight_push_le_one k (single1_supp k u v))
+
+omit [Fintype ι] in
+theorem pauli_eq_mk_of_ctrlX (hC : C.ctrl = Symp.mk 1 0) :
+    C.pauli = Symp.mk (Symp.x C.pauli) 0 := by
+  apply Symp.ext_xz
+  · rfl
+  · funext i
+    rw [Symp.z_mk, pauli, hC, z_push]
+    exact Finset.sum_eq_zero fun k _ => by simp
+
+end FlagCircuit
+
+end XCircuit
+
 end PauliFrame
+
+/-! ### The flagged switch from `QRM15` to `faceCode` -/
+
+namespace QRM15Switch
+
+open PauliFrame
+
+local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
+
+/-- The data qubits of the `X`-gauge `x₀ x₃`. -/
+def pos₀ : Fin 4 → Q15 := ![⟨![1, 0, 0, 1], by decide⟩, ⟨![1, 1, 0, 1], by decide⟩,
+  ⟨![1, 0, 1, 1], by decide⟩, ⟨![1, 1, 1, 1], by decide⟩]
+
+/-- The data qubits of the `X`-gauge `x₁ x₃`. -/
+def pos₁ : Fin 4 → Q15 := ![⟨![0, 1, 0, 1], by decide⟩, ⟨![1, 1, 0, 1], by decide⟩,
+  ⟨![0, 1, 1, 1], by decide⟩, ⟨![1, 1, 1, 1], by decide⟩]
+
+/-- The data qubits of the `X`-gauge `x₂ x₃`. -/
+def pos₂ : Fin 4 → Q15 := ![⟨![0, 0, 1, 1], by decide⟩, ⟨![1, 0, 1, 1], by decide⟩,
+  ⟨![0, 1, 1, 1], by decide⟩, ⟨![1, 1, 1, 1], by decide⟩]
+
+/-- The flagged circuits of the three `X`-gauges. -/
+def circ (j : ℕ) : FlagCircuit Q15 4 :=
+  if j = 0 then ⟨pos₀, by decide, Symp.mk 1 0⟩
+  else if j = 1 then ⟨pos₁, by decide, Symp.mk 1 0⟩ else ⟨pos₂, by decide, Symp.mk 1 0⟩
+
+theorem circ_ctrl (j : ℕ) : (circ j).ctrl = Symp.mk 1 0 := by
+  unfold circ
+  split_ifs <;> rfl
+
+/-- The `X`-gauge vectors. -/
+def gaugeA (j : ℕ) : Q15 → F2 := Symp.x (circ j).pauli
+
+/-- The `Z`-gauge vectors. -/
+def gaugeB (j : ℕ) : Q15 → F2 :=
+  if j = 0 then puncturedMonomial {1, 2} else if j = 1 then puncturedMonomial {0, 2}
+  else puncturedMonomial {0, 1}
+
+theorem range_map_gauge : (List.range 3).map (fun j => (gaugeA j, gaugeB j)) = gaugeVecs := by
+  decide +kernel
+
+theorem isFlagStep_circ (j : ℕ) :
+    (circ j).gadget.IsFlagStep (Symp.mk (gaugeA j) 0) (circ j).hookSet := by
+  have h := (circ j).isFlagStep (by norm_num)
+  rwa [(circ j).pauli_eq_mk_of_ctrlX (circ_ctrl j)] at h
+
+theorem hookX_distinct₀ : ∀ u ∈ (circ 0).hookX, ∀ u' ∈ (circ 0).hookX,
+    (∀ S ∈ faceSets, puncturedMonomial S ⬝ᵥ u = puncturedMonomial S ⬝ᵥ u') → u = u' := by
+  decide +kernel
+
+theorem hookX_distinct₁ : ∀ u ∈ (circ 1).hookX, ∀ u' ∈ (circ 1).hookX,
+    (∀ S ∈ faceSets, puncturedMonomial S ⬝ᵥ u = puncturedMonomial S ⬝ᵥ u') → u = u' := by
+  decide +kernel
+
+theorem hookX_distinct₂ : ∀ u ∈ (circ 2).hookX, ∀ u' ∈ (circ 2).hookX,
+    (∀ S ∈ faceSets, puncturedMonomial S ⬝ᵥ u = puncturedMonomial S ⬝ᵥ u') → u = u' := by
+  decide +kernel
+
+/-- **The flagged switch from `QRM15` to `faceCode` is fault tolerant.** The three weight-four
+`X`-gauges are measured one after another with the Chao-Reichardt flagged circuits and the
+partners `Z(x_j x_k)` correct the outcomes `-1`. Two branches with at most one input error or
+fault in total, the same flags and the same syndromes in `faceCode` end in outputs that differ
+by a stabilizer of `faceCode`. -/
+theorem flagSwitch_decodes {e e' : Symp Q15 F2} {ψ ψ' : ℕ → FLoc 4 → LocFault}
+    (hr : Symp.weight e + switchFaults (fun j => (circ j).gadget) ψ 3 ≤ 1)
+    (hr' : Symp.weight e' + switchFaults (fun j => (circ j).gadget) ψ' 3 ≤ 1)
+    (hflag : ∀ j < 3, (circ j).gadget.flag (ψ j) = (circ j).gadget.flag (ψ' j))
+    (hsynZ : ∀ y ∈ faceCode.C_X,
+      y ⬝ᵥ Symp.z (switchTraj (fun j => (circ j).gadget) (fun j => Symp.mk 0 (gaugeB j)) e ψ 3) =
+        y ⬝ᵥ Symp.z (switchTraj (fun j => (circ j).gadget) (fun j => Symp.mk 0 (gaugeB j))
+          e' ψ' 3))
+    (hsynX : ∀ y ∈ faceCode.C_Z,
+      y ⬝ᵥ Symp.x (switchTraj (fun j => (circ j).gadget) (fun j => Symp.mk 0 (gaugeB j)) e ψ 3) =
+        y ⬝ᵥ Symp.x (switchTraj (fun j => (circ j).gadget) (fun j => Symp.mk 0 (gaugeB j))
+          e' ψ' 3)) :
+    Symp.x (switchTraj (fun j => (circ j).gadget) (fun j => Symp.mk 0 (gaugeB j)) e ψ 3) +
+        Symp.x (switchTraj (fun j => (circ j).gadget) (fun j => Symp.mk 0 (gaugeB j))
+          e' ψ' 3) ∈ faceCode.C_X ∧
+      Symp.z (switchTraj (fun j => (circ j).gadget) (fun j => Symp.mk 0 (gaugeB j)) e ψ 3) +
+        Symp.z (switchTraj (fun j => (circ j).gadget) (fun j => Symp.mk 0 (gaugeB j))
+          e' ψ' 3) ∈ faceCode.C_Z := by
+  refine PauliFrame.flagSwitch_decodes (A := QRM15) (Ψ := fun _ => FLoc 4 → LocFault)
+    (range_map_gauge ▸ gaugeFixable) isFlagStep_circ zDistGE_QRM15 xDistGE_faceCode
+    (fun j _ g hg => (circ j).hammingNorm_z_le_one_of_mem_hookSet (circ_ctrl j) hg)
+    (fun j hj g hg g' hg' hsyn => ?_) hr hr' hflag hsynZ hsynX
+  have hgen : ∀ S ∈ faceSets,
+      puncturedMonomial S ⬝ᵥ Symp.x g = puncturedMonomial S ⬝ᵥ Symp.x g' := fun S hS =>
+    hsyn _ (Submodule.subset_span ⟨S, Finset.mem_coe.2 hS, rfl⟩)
+  have hx := (circ j).x_mem_hookX hg
+  have hx' := (circ j).x_mem_hookX hg'
+  have heq : Symp.x g = Symp.x g' := by
+    rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2) with rfl | rfl | rfl
+    · exact hookX_distinct₀ _ hx _ hx' hgen
+    · exact hookX_distinct₁ _ hx _ hx' hgen
+    · exact hookX_distinct₂ _ hx _ hx' hgen
+  rw [heq, F2.vec_add_self]
+  exact Submodule.zero_mem _
+
+end QRM15Switch
