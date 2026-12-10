@@ -209,6 +209,8 @@ import FTQCLean.FT.CircuitTV.Depolarizing
 import FTQCLean.FT.CircuitTV.DepolOptimal
 import FTQCLean.FT.CircuitTV.DepolOptimalH
 import FTQCLean.FT.CircuitTV.ErrorSandwich
+import FTQCLean.FT.CircuitTV.TimelikeLower
+import FTQCLean.FT.CircuitTV.ChainTimelike
 import FTQCLean.FT.CircuitTV.Determinism
 import FTQCLean.FT.CircuitTV.Distance
 import FTQCLean.FT.CircuitTV.Extraction
