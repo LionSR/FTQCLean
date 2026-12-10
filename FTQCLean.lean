@@ -151,6 +151,8 @@ import FTQCLean.FT.AharonovBenOr.CompiledRecoveryGram
 import FTQCLean.FT.AharonovBenOr.FactoryCompiledInstrument
 import FTQCLean.FT.AharonovBenOr.RecoveryMarkedTarget
 import FTQCLean.FT.AharonovBenOr.FactoryMarkedTarget
+import FTQCLean.FT.AharonovBenOr.RecoveryTargetPartition
+import FTQCLean.FT.AharonovBenOr.FactoryTargetPair
 import FTQCLean.FT.AharonovBenOr.RecoveryCoherentMarkedTarget
 import FTQCLean.FT.AharonovBenOr.RecoveryExactMarkedTarget
 import FTQCLean.FT.AharonovBenOr.RecoveryMultiTargetWeyl
