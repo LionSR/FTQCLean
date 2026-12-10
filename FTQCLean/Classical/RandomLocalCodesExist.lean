@@ -367,6 +367,48 @@ structure GoodLocalCodes {A B : Type u} [Fintype A] [DecidableEq A] [Fintype B] 
   rank : finrank F2 CA + finrank F2 CB = s ^ 8
   rank_ne : finrank F2 CA ≠ finrank F2 CB
 
+/-- **Good pairs give good local codes.** In the quantum Tanner regime, a good pair `(G, H)`
+yields local codes `ofGenerator G` and `ofCheck H` with every property required by
+`QuantumTannerFamily`. -/
+theorem goodLocalCodes_of_goodPair {A B : Type u} [Fintype A] [DecidableEq A] [Fintype B]
+    [DecidableEq B] {s D : ℕ} (h : QtRegime s D) (hB : Fintype.card B = s ^ 8)
+    {G : Matrix (Fin (qtRows s)) A F2} {H : Matrix (Fin (qtRows s)) B F2}
+    (hGH : GoodPair (qtRows s) (2 * qtDloc s D) (s ^ 7) (s ^ 11) (s ^ 4)
+      ((qtDloc s D / s ^ 4 - 1) * s ^ 4 + 1) G H) :
+    GoodLocalCodes s D (ofGenerator G) (ofCheck H) := by
+  set dl := qtDloc s D
+  have hs := h.s_ge
+  have h7 := h.pow_seven_le_dloc
+  have hm : (dl / s ^ 4 - 1) * s ^ 4 ≤ dl :=
+    le_trans (Nat.mul_le_mul_right _ (Nat.sub_le _ _)) (Nat.div_mul_le_self _ _)
+  have hw : s ^ 11 / (s ^ 4 + 1) ≤ s ^ 7 := by
+    rw [Nat.div_le_iff_le_mul_add_pred (by positivity)]
+    have : s ^ 11 = s ^ 7 * s ^ 4 := by ring
+    nlinarith [Nat.zero_le (s ^ 7)]
+  refine ⟨fun a ha ha0 => ?_, fun b hb hb0 => ?_, fun a ha ha0 => ?_,
+    fun b hb hb0 => ?_, ?_, ?_, fun A' B' hAB => ?_, fun A' B' hAB => ?_, ?_, ?_⟩
+  · have := hGH.dist_A a ha ha0; omega
+  · have := hGH.dist_B b hb hb0; omega
+  · have := hGH.dist_A_dual a ha ha0; omega
+  · have := hGH.dist_B_dual b hb hb0; omega
+  · exact (hGH.isRobust (by omega) (by omega)).mono (by omega) (by omega)
+      (Nat.pow_le_pow_right (by omega) (by norm_num))
+  · exact (hGH.isRobust_dual (by omega) (by omega)).mono (by omega) (by omega)
+      (Nat.pow_le_pow_right (by omega) (by norm_num))
+  · exact (hGH.isRobust_puncture (by omega) (by omega) A' B' hAB).mono (by omega) (by omega)
+      le_rfl
+  · exact (hGH.isRobust_dual_puncture (by omega) (by omega) A' B' hAB).mono (by omega)
+      (by omega) le_rfl
+  · have := hGH.finrank_B
+    rw [hGH.finrank_A, hB] at *
+    omega
+  · have hB' := hGH.finrank_B
+    rw [hGH.finrank_A]
+    rw [hB] at hB'
+    have : 4 * qtRows s ≤ s ^ 8 := by unfold qtRows; omega
+    have : 1 ≤ qtRows s := le_trans (Nat.one_le_pow _ _ (by omega)) h.pow_seven_le_rows
+    omega
+
 /-- **Existence of good local codes** for quantum Tanner codes. In the regime
 `64 ≤ D`, `512 D (log₂ s + 1) ≤ s`, there are local codes of length `s⁸` with every property
 required by `QuantumTannerFamily`. -/
@@ -393,37 +435,6 @@ theorem exists_good_localCodes {A B : Type u} [Fintype A] [DecidableEq A] [Finty
     push_cast [N] at hcount this
     linarith
   dsimp only at hGH
-  set dl := qtDloc s D
-  have hs := h.s_ge
-  have h7 := h.pow_seven_le_dloc
-  have hm : (dl / s ^ 4 - 1) * s ^ 4 ≤ dl :=
-    le_trans (Nat.mul_le_mul_right _ (Nat.sub_le _ _)) (Nat.div_mul_le_self _ _)
-  have hw : s ^ 11 / (s ^ 4 + 1) ≤ s ^ 7 := by
-    rw [Nat.div_le_iff_le_mul_add_pred (by positivity)]
-    have : s ^ 11 = s ^ 7 * s ^ 4 := by ring
-    nlinarith [Nat.zero_le (s ^ 7)]
-  refine ⟨ofGenerator G, ofCheck H, ⟨fun a ha ha0 => ?_, fun b hb hb0 => ?_, fun a ha ha0 => ?_,
-    fun b hb hb0 => ?_, ?_, ?_, fun A' B' hAB => ?_, fun A' B' hAB => ?_, ?_, ?_⟩⟩
-  · have := hGH.dist_A a ha ha0; omega
-  · have := hGH.dist_B b hb hb0; omega
-  · have := hGH.dist_A_dual a ha ha0; omega
-  · have := hGH.dist_B_dual b hb hb0; omega
-  · exact (hGH.isRobust (by omega) (by omega)).mono (by omega) (by omega)
-      (Nat.pow_le_pow_right (by omega) (by norm_num))
-  · exact (hGH.isRobust_dual (by omega) (by omega)).mono (by omega) (by omega)
-      (Nat.pow_le_pow_right (by omega) (by norm_num))
-  · exact (hGH.isRobust_puncture (by omega) (by omega) A' B' hAB).mono (by omega) (by omega)
-      le_rfl
-  · exact (hGH.isRobust_dual_puncture (by omega) (by omega) A' B' hAB).mono (by omega)
-      (by omega) le_rfl
-  · have := hGH.finrank_B
-    rw [hGH.finrank_A, hB] at *
-    omega
-  · have hB' := hGH.finrank_B
-    rw [hGH.finrank_A]
-    rw [hB] at hB'
-    have : 4 * qtRows s ≤ s ^ 8 := by unfold qtRows; omega
-    have : 1 ≤ qtRows s := le_trans (Nat.one_le_pow _ _ (by omega)) h.pow_seven_le_rows
-    omega
+  exact ⟨_, _, goodLocalCodes_of_goodPair h hB hGH⟩
 
 end LinearCode
