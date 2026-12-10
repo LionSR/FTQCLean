@@ -449,6 +449,7 @@ import FTQCLean.FT.FlagShor
 import FTQCLean.FT.FlagHamming
 import FTQCLean.FT.FlagReedMuller
 import FTQCLean.FT.FlagProtocol
+import FTQCLean.FT.FlagRepProtocol
 import FTQCLean.FT.FlagFiveProtocol
 import FTQCLean.FT.FlagShorProtocol
 import FTQCLean.FT.FlagSteaneProtocol
