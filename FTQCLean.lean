@@ -53,6 +53,7 @@ import FTQCLean.Classical.Cyclic.QuantumBCH
 import FTQCLean.Classical.Cyclic.QuantumRS
 import FTQCLean.Classical.Cyclic.QuditBCH
 import FTQCLean.Classical.Cyclic.QuditQR
+import FTQCLean.Classical.Cyclic.HartmannTzeng
 import FTQCLean.Classical.SudanListDecoding
 import FTQCLean.Classical.Johnson
 import FTQCLean.Classical.BLR
