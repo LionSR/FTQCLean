@@ -764,3 +764,6 @@ import FTQCLean.FT.ConstantOverheadTeleport
 import FTQCLean.FT.ConstantOverheadTeleportNoise
 import FTQCLean.FT.Tower.CoherentFeedForward
 import FTQCLean.FT.Tower.CoherentFeedForwardTower
+import FTQCLean.FT.ExRec.HilbertMemoryECBase
+import FTQCLean.FT.ExRec.HilbertMemoryVerifiedPrep
+import FTQCLean.FT.ExRec.HilbertMemoryFTEC
