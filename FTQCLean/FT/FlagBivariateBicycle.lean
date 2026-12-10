@@ -7,22 +7,24 @@ import FTQCLean.FT.FlagTwoBlock
 import FTQCLean.Stabilizer.BivariateBicycle72
 import FTQCLean.Stabilizer.BivariateBicycle90
 import FTQCLean.Stabilizer.BivariateBicycle108
+import FTQCLean.Stabilizer.BivariateBicycle144
 
 /-!
-# Flag error correction of the bivariate bicycle codes `[[72, 12, 6]]`, `[[90, 8, 10]]` and
-`[[108, 8, 10]]`
+# Flag error correction of the bivariate bicycle codes `[[72, 12, 6]]`, `[[90, 8, 10]]`,
+`[[108, 8, 10]]` and `[[144, 12, 12]]`
 
-The three bivariate bicycle codes of Bravyi et al. whose distances are certified in
-`FTQCLean.Stabilizer.BivariateBicycle72`, `FTQCLean.Stabilizer.BivariateBicycle90` and
-`FTQCLean.Stabilizer.BivariateBicycle108` have distance at least six and checks of weight six.
+The four bivariate bicycle codes of Bravyi et al. whose distances are certified in
+`FTQCLean.Stabilizer.BivariateBicycle72`, `FTQCLean.Stabilizer.BivariateBicycle90`,
+`FTQCLean.Stabilizer.BivariateBicycle108` and `FTQCLean.Stabilizer.BivariateBicycle144` have
+distance at least six and checks of weight six.
 Measuring every check with two interleaved flags (`PauliFrame.TwoBlockFlag.circ`), the
 block-restart protocol with blocks of nine rounds and at most three blocks corrects two faults
 (ECRP and ECCP, Gottesman's Definitions 10.17–10.18), by
 `PauliFrame.TwoBlockFlag.bivariateBicycle_flagShorEC_isFTEC`. With three flags on every check
 (`threeFlagSix`) the protocol corrects up to half the distance
 (`PauliFrame.TwoBlockFlag.bivariateBicycle_sched_flagShorEC_isFTEC`): two faults on the
-`[[72, 12, 6]]` code and four faults, the most its distance allows, on the two codes of distance
-ten.
+`[[72, 12, 6]]` code, four faults on the two codes of distance ten and five faults on the gross
+code `[[144, 12, 12]]`, in each case the most its distance allows.
 
 ## Main statements
 
@@ -33,6 +35,8 @@ ten.
   three flags.
 * `PauliFrame.BB90Flag.threeFlag_flagShorEC_isFTEC`: the `[[90, 8, 10]]` code, four faults.
 * `PauliFrame.BB108Flag.threeFlag_flagShorEC_isFTEC`: the `[[108, 8, 10]]` code, four faults.
+* `PauliFrame.BB144Flag.threeFlag_flagShorEC_isFTEC`: the `[[144, 12, 12]]` gross code, five
+  faults.
 
 Sources: S. Bravyi et al., *High-threshold and low-overhead fault-tolerant quantum memory*,
 Nature 627, 778 (2024), Table 1; C. Chamberland, M. E. Beverland, *Flag fault-tolerant error
@@ -151,5 +155,30 @@ theorem threeFlag_flagShorEC_isFTEC :
     (by rw [← BB108.css, BB108.zDistance]; norm_num)
 
 end BB108Flag
+
+namespace BB144Flag
+
+/-- The terms of `A = x³ + y + y²`. -/
+def a : Fin 3 → ZMod 12 × ZMod 6 := ![(3, 0), (0, 1), (0, 2)]
+
+/-- The terms of `B = y³ + x + x²`. -/
+def b : Fin 3 → ZMod 12 × ZMod 6 := ![(0, 3), (1, 0), (2, 0)]
+
+theorem a_injective : Function.Injective a := by decide
+
+theorem b_injective : Function.Injective b := by decide
+
+/-- **Flag fault-tolerant error correction of the `[[144, 12, 12]]` gross code for five faults**
+with three flags on every check (`threeFlagSix`), in blocks of 36 rounds and at most 6 blocks. -/
+theorem threeFlag_flagShorEC_isFTEC :
+    (flagShorEC (fun j => (TwoBlockFlag.circ a_injective b_injective j).schedGadget threeFlagSix)
+      144 (fun j => (TwoBlockFlag.circ a_injective b_injective j).pauli)
+      (fun j => (TwoBlockFlag.circ a_injective b_injective j).schedErrors threeFlagSix) 5
+      36 6).IsFTEC BB144.css.toStabCode.hat 5 :=
+  TwoBlockFlag.bivariateBicycle_sched_flagShorEC_isFTEC (t := 5) a_injective b_injective
+    (by decide) (by decide) (by rw [← BB144.css, BB144.xDistance]; norm_num)
+    (by rw [← BB144.css, BB144.zDistance]; norm_num)
+
+end BB144Flag
 
 end PauliFrame
