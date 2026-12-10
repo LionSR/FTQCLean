@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitTV.GenericFamily
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # The circuit-level repetition-code memory
@@ -24,6 +25,7 @@ depolarizing noise: `Θ((T + 1) p^⌈d/2⌉)` for odd `d = n + 1`.
 * `TVRepetition.repetition_theta`: the decoded error is `Θ((T + 1) p^⌈d/2⌉)`.
 * `TVRepetition.repetition_family`: with polynomially many rounds, the decoded error tends to zero
   along the family below the threshold.
+* `TVRepetition.threshold_ge`: the threshold `(2 e Δ)⁻²` with `Δ = 4018` exceeds `10⁻⁹`.
 -/
 
 open Finset Matrix FlatCircuit ComposableFT CSSExtraction TVExtraction Filter Topology
@@ -217,5 +219,49 @@ theorem repetition_family (T : ℕ → ℕ) {C : ℝ} {k : ℕ}
         gcongr
         exact hT m
     _ = 40 * C * (((m : ℝ) + 1) ^ (k + 1) * σ ^ (m + 1)) := by ring
+
+
+/-- `Δ = 4018` for the repetition-code schedule. -/
+theorem memDelta_rep : memDelta 2 0 2 = 4018 := rfl
+
+/-- **The circuit threshold of the repetition code exceeds `10⁻⁹`.** With `Δ = 4018`,
+`(2 e Δ)² < 10⁹`. -/
+theorem threshold_ge {p : ℝ} (hp : p ≤ 1 / 10 ^ 9) :
+    p < ((2 * Real.exp 1 * (memDelta 2 0 2 : ℝ)) ^ 2)⁻¹ := by
+  have he := Real.exp_one_lt_d9
+  have he0 : 0 < Real.exp 1 := Real.exp_pos 1
+  rw [memDelta_rep]
+  have h1 : (2 * Real.exp 1 * ((4018 : ℕ) : ℝ)) ^ 2 < 10 ^ 9 := by
+    push_cast
+    nlinarith
+  refine hp.trans_lt ?_
+  rw [one_div]
+  exact (inv_lt_inv₀ (by norm_num) (by positivity)).2 h1
+
+/-- **The repetition-code family tolerates `p ≤ 10⁻⁹`.** `repetition_family` with the explicit
+threshold of `threshold_ge`. -/
+theorem repetition_family_explicit (T : ℕ → ℕ) {C : ℝ} {k : ℕ}
+    (hT : ∀ m, (T m : ℝ) + 1 ≤ C * ((m : ℝ) + 1) ^ k) :
+    ∃ d₀ : ∀ m, Fin (T m + 2) × Fin m → F2,
+      ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 / 10 ^ 9 →
+        ∀ ε > 0, ∀ᶠ m in atTop,
+          ∀ {ψ : (Qb (Fin (m + 1)) (repSched m) (T m) → F2) → ℂ},
+            ψ ∈ (stateCodeB (S := repSched m) (T := T m) ⊥ (zSpan (repSched m))
+              (zSpan_le_dual_bot (repSched m))).codeSpace →
+            star ψ ⬝ᵥ ψ = 1 →
+            ∀ {wt : Finset (Mech (Fin (m + 1)) (repSched m).nX (repSched m).nZ (repSched m).W
+              (T m)) → ℝ},
+              IsLocalStochastic wt (fun _ => p) →
+              tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (repSched m) (T m)))
+                  (detectorsTM (TSched.ofSched (repSched m) (T m)) ∅
+                    fun _ : Unit => obsRow (zL m))
+                  (faultModelT (TSched.ofSched (repSched m) (T m)))
+                  (memDemTM (TSched.ofSched (repSched m) (T m)) ∅
+                    fun _ : Unit => obsRow (zL m)).minWeightDecoder (d₀ m)
+                  (vecMulVec ψ (star ψ)) wt)
+                (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := repSched m) (T := T m) (zL m))
+                  ψ)) ≤ ε := by
+  obtain ⟨d₀, h⟩ := repetition_family T hT
+  exact ⟨d₀, fun hp0 hp => h hp0 (threshold_ge hp)⟩
 
 end TVRepetition

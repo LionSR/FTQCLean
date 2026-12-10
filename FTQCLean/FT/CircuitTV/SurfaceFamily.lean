@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitTV.GenericFamily
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # The rotated surface-code family has a circuit-level threshold
@@ -20,6 +21,9 @@ rounds `T d + 1 ≤ C (d + 1)^k`, the cluster bound `|faults| (2 e Δ)^d p^⌈d/
 * `TVChain.memory_lifetime`: the memory survives a number of rounds of order `p^(-⌈d/2⌉)`.
 * `TVChain.chain_uniform`, `TVChain.chain_family`: the same for lattice surgery with merge windows
   of at least `d` rounds.
+* `TVChain.surface_threshold_ge`: the threshold `(2 e Δ)⁻²` with `Δ = 141078` exceeds `10⁻¹²`, so
+  `TVChain.memory_family_explicit` and `TVChain.chain_family_explicit` hold for every
+  `p ≤ 10⁻¹²`.
 -/
 
 open Finset Matrix FlatCircuit ComposableFT CSSExtraction TVExtraction RotRect TVRowCut
@@ -339,5 +343,64 @@ theorem chain_family (k : ℕ) (T : ℕ → ℕ) (m0 m1 : ℕ → ℕ → ℕ) (
     field_simp
   rw [heq, mul_assoc K]
   exact mul_le_mul_of_nonneg_left hbound hK0
+
+
+/-! ### An explicit threshold -/
+
+/-- **The circuit threshold of the rotated surface code exceeds `10⁻¹²`.** With `Δ = 141078`,
+`(2 e Δ)² < 10¹²`. -/
+theorem surface_threshold_ge {p : ℝ} (hp : p ≤ 1 / 10 ^ 12) :
+    p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ := by
+  have he := Real.exp_one_lt_d9
+  have he0 : 0 < Real.exp 1 := Real.exp_pos 1
+  rw [SurfaceMemory.memDelta_four]
+  have h1 : (2 * Real.exp 1 * ((141078 : ℕ) : ℝ)) ^ 2 < 10 ^ 12 := by
+    push_cast
+    nlinarith
+  refine hp.trans_lt ?_
+  rw [one_div]
+  exact (inv_lt_inv₀ (by norm_num) (by positivity)).2 h1
+
+/-- **The rotated surface-code family tolerates `p ≤ 10⁻¹²`.** `memory_family` with the explicit
+threshold of `surface_threshold_ge`. -/
+theorem memory_family_explicit (T : ℕ → ℕ) {C : ℝ} {k : ℕ}
+    (hT : ∀ d, (T d : ℝ) + 1 ≤ C * ((d : ℝ) + 1) ^ k) :
+    ∃ d₀ : ∀ d, Fin (T d + 2) × Fin (rectSched (chainR d 0) d).nZ → F2,
+      ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 / 10 ^ 12 →
+        ∀ ε > 0, ∀ᶠ d in atTop,
+          ∀ {ψ : (Qb (RQ (chainR d 0) d) (rectSched (chainR d 0) d) (T d) → F2) → ℂ},
+            ψ ∈ (patchCode d 0 (T d)).codeSpace → star ψ ⬝ᵥ ψ = 1 →
+            tvDist (mixedDecodedOutLaw (circT (memSch d (T d)))
+                (detectorsTM (memSch d (T d)) (memEs d (T d)) (memWs d (T d)))
+                (faultModelT (memSch d (T d)))
+                (memDemTM (memSch d (T d)) (memEs d (T d)) (memWs d (T d))).minWeightDecoder
+                  (d₀ d)
+                (vecMulVec ψ (star ψ)) (depolWeight (rectSched (chainR d 0) d) (T d) p))
+              (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d) (T := T d)
+                (chainLog d 0 o)) ψ)) ≤ ε := by
+  obtain ⟨d₀, h⟩ := memory_family T hT
+  exact ⟨d₀, fun hp0 hp => h hp0 (surface_threshold_ge hp)⟩
+
+/-- **Lattice surgery tolerates `p ≤ 10⁻¹²` along the distance family.** `chain_family` with the
+explicit threshold of `surface_threshold_ge`. -/
+theorem chain_family_explicit (k : ℕ) (T : ℕ → ℕ) (m0 m1 : ℕ → ℕ → ℕ) (M : ℕ → ℕ)
+    (hM : ∀ d, Windows k (T d) (m0 d) (m1 d) (M d)) (hMd : ∀ d, d ≤ M d) {C : ℝ} {j : ℕ}
+    (hT : ∀ d, (T d : ℝ) + 1 ≤ C * ((d : ℝ) + 1) ^ j) :
+    ∃ d₀ : ∀ d, Fin (T d + 2) × Fin (rectSched (chainR d k) d).nZ → F2,
+      ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 / 10 ^ 12 →
+        ∀ ε > 0, ∀ᶠ d in atTop,
+          ∀ {ψ : (Qb (RQ (chainR d k) d) (rectSched (chainR d k) d) (T d) → F2) → ℂ},
+            ψ ∈ (patchCode d k (T d)).codeSpace → star ψ ⬝ᵥ ψ = 1 →
+            tvDist (mixedDecodedOutLaw (circT (chainSched d k (T d) (m0 d) (m1 d)))
+                (detectorsTM (chainSched d k (T d) (m0 d) (m1 d)) (chainE d k (T d) (m0 d) (m1 d))
+                  (chainW d k (T d) (m0 d) (m1 d)))
+                (faultModelT (chainSched d k (T d) (m0 d) (m1 d)))
+                (memDemTM (chainSched d k (T d) (m0 d) (m1 d)) (chainE d k (T d) (m0 d) (m1 d))
+                  (chainW d k (T d) (m0 d) (m1 d))).minWeightDecoder (d₀ d)
+                (vecMulVec ψ (star ψ)) (depolWeight (rectSched (chainR d k) d) (T d) p))
+              (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d k) d) (T := T d)
+                (chainLog d k o)) ψ)) ≤ ε := by
+  obtain ⟨d₀, h⟩ := chain_family k T m0 m1 M hM hMd hT
+  exact ⟨d₀, fun hp0 hp => h hp0 (surface_threshold_ge hp)⟩
 
 end TVChain
