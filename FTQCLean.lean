@@ -158,6 +158,7 @@ import FTQCLean.FT.AharonovBenOr.RecoveryExactMarkedTarget
 import FTQCLean.FT.AharonovBenOr.RecoveryMultiTargetWeyl
 import FTQCLean.FT.AharonovBenOr.RecoveryCosetReserve
 import FTQCLean.FT.AharonovBenOr.RecoveryPairWeylBank
+import FTQCLean.FT.AharonovBenOr.FactorySingleTargetBudget
 import FTQCLean.FT.AharonovBenOr.RecoveryPreparedAttachment
 import FTQCLean.FT.AharonovBenOr.RecoveryTargetPhaseWitness
 import FTQCLean.FT.AharonovBenOr.RecoveryVerifiedTarget
