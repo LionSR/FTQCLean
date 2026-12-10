@@ -23,6 +23,8 @@ import FTQCLean.Circuit.AddressedFaultSupport
 import FTQCLean.Classical.Bounds
 import FTQCLean.Classical.Certificate
 import FTQCLean.Classical.Code
+import FTQCLean.Classical.LDPC.Gallager
+import FTQCLean.Classical.LDPC.GallagerCode
 import FTQCLean.Classical.Convolutional
 import FTQCLean.Classical.Decoding
 import FTQCLean.Classical.Dual
