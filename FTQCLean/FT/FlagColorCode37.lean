@@ -131,20 +131,6 @@ theorem code_add (u v : Fin 37 → F2) : code (u + v) = code u ^^^ code v := by
 
 theorem code_zero : code 0 = 0 := by decide
 
-/-- The code of the transported pattern with the binary digits of `n`. -/
-def patCode {w : ℕ} (pos : Fin w → Fin 37) (n : ℕ) : ℕ :=
-  code (Symp.x (push pos (Symp.mk (decodeW w n) 0)))
-
-theorem code_x_push {w : ℕ} (pos : Fin w → Fin 37) (v : Symp (Fin w) F2) :
-    code (Symp.x (push pos v)) = patCode pos (encW (Symp.x v)) := by
-  rw [patCode, decodeW_encW]
-  rfl
-
-theorem code_z_push {w : ℕ} (pos : Fin w → Fin 37) (v : Symp (Fin w) F2) :
-    code (Symp.z (push pos v)) = patCode pos (encW (Symp.z v)) := by
-  rw [patCode, decodeW_encW]
-  rfl
-
 theorem rowK_mulVec_eq_zero {c : Fin 37 → F2} (hc : c ∈ tri37.toCSSCode.C_X) : rowK *ᵥ c = 0 := by
   have hdual : c ∈ tri37.toCSSCode.C_Z.dual := tri37.toCSSCode.orth hc
   rw [ColorComplex2D.toCSSCode_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck] at hdual
@@ -644,6 +630,24 @@ def yTwoTree : NatTree :=
 
 theorem code_single : ∀ i : Fin 37, code (Pi.single i 1) = colCode i := by
   decide +kernel
+
+/-- The code of the pattern with the binary digits of `n` on the qubits `pos`: the exclusive
+or of the codes of its qubits. -/
+def patCode {w : ℕ} (pos : Fin w → Fin 37) (n : ℕ) : ℕ :=
+  FlagSchedule.xorOver n (FlagSchedule.gt fun k => colCode (pos k)) w
+
+theorem gt_code_single {w : ℕ} (pos : Fin w → Fin 37) :
+    (FlagSchedule.gt fun k => code (Pi.single (pos k) 1)) =
+      FlagSchedule.gt fun k => colCode (pos k) := by
+  simp only [code_single]
+
+theorem code_x_push {w : ℕ} (pos : Fin w → Fin 37) (v : Symp (Fin w) F2) :
+    code (Symp.x (push pos v)) = patCode pos (encW (Symp.x v)) := by
+  rw [x_push_eq_sum, code_sum_eq_xorOver code_add, gt_code_single, patCode]
+
+theorem code_z_push {w : ℕ} (pos : Fin w → Fin 37) (v : Symp (Fin w) F2) :
+    code (Symp.z (push pos v)) = patCode pos (encW (Symp.z v)) := by
+  rw [z_push_eq_sum, code_sum_eq_xorOver code_add, gt_code_single, patCode]
 
 theorem colCode_mem_yOne : ∀ i : Fin 37, colCode i ∈ yOne := by decide +kernel
 
