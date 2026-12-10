@@ -203,4 +203,16 @@ theorem card_codeword_list_le (hα : Injective α) {D ℓ κ : ℕ}
       simp only [hammingDist, hFx x hx]
     omega
 
+/-- **Lists of size two beyond half the distance.** Every Hamming ball of radius less than
+`n - n / 3 - 2 κ` contains at most two codewords of the Reed–Solomon code of dimension `κ + 1`.
+For `κ < n / 9` this radius exceeds half the distance `(n - κ) / 2`. -/
+theorem card_codeword_list_le_two (hα : Injective α) {κ : ℕ} (y : ι → K) (L : Finset (ι → K))
+    (hL : ∀ x ∈ L, x ∈ reedSolomon α (κ + 1) ∧
+      hammingDist x y + (Fintype.card ι / 3 + 2 * κ) < Fintype.card ι) :
+    #L ≤ 2 := by
+  refine card_codeword_list_le hα (D := Fintype.card ι / 3 + 2 * κ) ?_ y L hL
+  have h := two_mul_card_monomials (D := Fintype.card ι / 3 + 2 * κ) (ℓ := 2) (κ := κ)
+    (by omega)
+  omega
+
 end Sudan
