@@ -20,10 +20,8 @@ faulty locations and a given flag). Combined with the block-restart protocol of
 distinguishable for `t` faults has fault-tolerant flag error correction for `t` faults with two
 ancillas per check (`flagCircuitShorEC_isFTEC_weightFour`).
 
-A computer search (not part of the proof) shows that the circuit is not a `2`-flag gadget for
-five gates: for an `X`-type check, an `X` fault on the syndrome ancilla together with a `Z` fault
-on the data qubit after gate `1`, and an `X` fault on the syndrome ancilla after gate `3`, leave
-the flag trivial and a data error of weight three up to the check.
+The bound on the weight is sharp: for five gates the circuit is not a `2`-flag gadget
+(`FTQCLean.FT.FlagWeightFive`).
 
 The proof reduces the bound to a finite statement about which gates carry an ancilla `X` fault,
 which locations are faulty and the flag-ancilla faults (`FlagCircuit.core_three`), checked by
