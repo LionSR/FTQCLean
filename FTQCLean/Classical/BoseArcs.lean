@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.MDSLength
+import FTQCLean.Classical.Puncturing
 import Mathlib.LinearAlgebra.CrossProduct
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.GroupTheory.Perm.Cycle.Type
@@ -19,6 +20,10 @@ a generator matrix of a `[n, 3, n - 2]_q` MDS code form an arc, and conversely.
 * `Arc.card_le_of_odd` (**Bose**, 1947): for odd `q`, an arc has at most `q + 1` points.
 * `LinearCode.card_le_of_mds_three`: a `[n, 3, n - 2]_q` MDS code with `q` odd has
   `n ≤ q + 1`. This is the MDS conjecture for codes of dimension `3`.
+* `LinearCode.card_le_of_mds_odd`, `LinearCode.IsMDS.card_le_of_odd`: for `q` odd, an MDS code
+  of dimension `k ≥ 3` has `n ≤ q + k - 2` (shorten to dimension `3`), one better than Bush's
+  bound `LinearCode.IsMDS.card_le`; dually `k ≤ q - 2` when `n - k ≥ 3`
+  (`LinearCode.IsMDS.finrank_le_of_odd`).
 
 **Proof.** Fix a point `g_a`. The functionals vanishing at `g_a` form a plane with `q² - 1` nonzero
 elements; for each other point `g_j` the nonzero multiples of `g_a × g_j` are the `q - 1` nonzero
@@ -383,5 +388,94 @@ theorem IsMDS.card_le_of_codim_three {C : LinearCode K ι} (hC : IsMDS C)
     Fintype.card ι ≤ Fintype.card K + 1 := by
   have h1 := finrank_dual_add_finrank C
   exact (hC.dual (by omega)).card_le_of_finrank_eq_three (by omega) hq
+
+omit [Fintype K] in
+/-- A code of length `m ≥ 3` whose nonzero words have weight at least `m - 2` has dimension at
+most `3`. -/
+theorem finrank_le_three {ι' : Type*} [Fintype ι'] (C : LinearCode K ι') (hm : 3 ≤ Fintype.card ι')
+    (hd : ∀ x ∈ C, x ≠ 0 → Fintype.card ι' - 2 ≤ hammingNorm x) : finrank K C ≤ 3 := by
+  classical
+  by_contra hlt
+  obtain ⟨R, -, hR⟩ := exists_subset_card_eq (s := (univ : Finset ι')) (n := 3)
+    (by rw [card_univ]; exact hm)
+  have h1 := Submodule.finrank_sup_add_finrank_inf_eq C (van (K := K) R)
+  have h2 := finrank_van (K := K) R
+  have h3 := Submodule.finrank_le (C ⊔ van (K := K) R)
+  rw [Module.finrank_fintype_fun_eq_card] at h3
+  have hpos : 0 < finrank K ↥(C ⊓ van R) := by omega
+  obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    (Submodule.one_le_finrank_iff.1 hpos)
+  obtain ⟨hxC, hxR⟩ := Submodule.mem_inf.1 hx
+  have := hd x hxC hx0
+  have := hammingNorm_le_card_sub (mem_van.1 hxR)
+  omega
+
+/-- **Bose's bound for MDS codes of dimension `k ≥ 3`**: for `q` odd, `n ≤ q + k - 2`. Shorten
+`k - 3` times to a `[n - k + 3, 3]` MDS code and apply Bose's theorem. -/
+theorem card_le_of_mds_odd (C : LinearCode K ι) (hk : 3 ≤ finrank K C)
+    (hd : ∀ x ∈ C, x ≠ 0 → Fintype.card ι + 1 - finrank K C ≤ hammingNorm x)
+    (hq : Odd (Fintype.card K)) : Fintype.card ι + 2 ≤ Fintype.card K + finrank K C := by
+  classical
+  set k := finrank K C with hkdef
+  have hkn : k ≤ Fintype.card ι := by simpa using Submodule.finrank_le C
+  obtain ⟨S, -, hS⟩ := exists_subset_card_eq (s := (univ : Finset ι)) (n := k - 3)
+    (by rw [card_univ]; omega)
+  set T := Sᶜ with hT
+  have hTcard : #T + (k - 3) = Fintype.card ι := by rw [hT, card_compl, ← hS]; omega
+  set W := C ⊓ van S with hW
+  have hWdim : k ≤ finrank K W + (k - 3) := by
+    have h1 := Submodule.finrank_sup_add_finrank_inf_eq C (van (K := K) S)
+    have h2 := finrank_van (K := K) S
+    have h3 := Submodule.finrank_le (C ⊔ van (K := K) S)
+    rw [Module.finrank_fintype_fun_eq_card] at h3
+    rw [← hW] at h1
+    omega
+  set C' : LinearCode K T := W.map (restrictWord T) with hC'
+  -- restriction to `T` is injective on `W` and preserves weights
+  have hwt : ∀ c ∈ W, hammingNorm (restrictWord T c) = hammingNorm c := by
+    intro c hc
+    have h := hammingNorm_eq_restrict_add T c
+    have h0 : restrictWord Tᶜ c = 0 := by
+      funext i
+      have hi : (i : ι) ∈ S := by simpa [hT] using i.2
+      exact (mem_van.1 (Submodule.mem_inf.1 hc).2) i hi
+    rw [h0, hammingNorm_zero, add_zero] at h
+    exact h.symm
+  have hC'dim : finrank K C' = finrank K W := by
+    have h := LinearMap.finrank_range_add_finrank_ker ((restrictWord (K := K) T).domRestrict W)
+    have hker : LinearMap.ker ((restrictWord (K := K) T).domRestrict W) = ⊥ := by
+      rw [Submodule.eq_bot_iff]
+      intro x hx
+      apply Subtype.ext
+      have h1 := hwt x.1 x.2
+      rw [show restrictWord T x.1 = 0 from hx, hammingNorm_zero] at h1
+      exact hammingNorm_eq_zero.1 h1.symm
+    rw [hker, finrank_bot, add_zero, LinearMap.range_domRestrict] at h
+    exact h
+  have hC'wt : ∀ x ∈ C', x ≠ 0 → Fintype.card T - 2 ≤ hammingNorm x := by
+    rintro _ ⟨c, hc, rfl⟩ hx0
+    have hc0 : c ≠ 0 := fun h => hx0 (by rw [h, map_zero])
+    rw [hwt c hc, Fintype.card_coe]
+    have := hd c (Submodule.mem_inf.1 hc).1 hc0
+    omega
+  have hT3 : 3 ≤ Fintype.card T := by rw [Fintype.card_coe]; omega
+  have hC'3 : finrank K C' = 3 := le_antisymm (finrank_le_three C' hT3 hC'wt) (by omega)
+  have := card_le_of_mds_three C' hC'3 hC'wt hq
+  rw [Fintype.card_coe] at this
+  omega
+
+/-- **The dual bound**: for `q` odd, an MDS code with `n - k ≥ 3` has `k ≤ q - 2`. -/
+theorem IsMDS.finrank_le_of_odd {C : LinearCode K ι} (hC : IsMDS C)
+    (hk : finrank K C + 3 ≤ Fintype.card ι) (hq : Odd (Fintype.card K)) :
+    finrank K C + 2 ≤ Fintype.card K := by
+  have hdual := hC.dual (by omega)
+  have h1 := finrank_dual_add_finrank C
+  have := card_le_of_mds_odd C.dual (by omega) (fun _ hx hx0 => hdual.le_hammingNorm hx hx0) hq
+  omega
+
+/-- **Bose's bound for MDS codes**: for `q` odd and `k ≥ 3`, `n ≤ q + k - 2`. -/
+theorem IsMDS.card_le_of_odd {C : LinearCode K ι} (hC : IsMDS C) (hk : 3 ≤ finrank K C)
+    (hq : Odd (Fintype.card K)) : Fintype.card ι + 2 ≤ Fintype.card K + finrank K C :=
+  card_le_of_mds_odd C hk (fun _ hx hx0 => hC.le_hammingNorm hx hx0) hq
 
 end LinearCode
