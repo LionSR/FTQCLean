@@ -11,7 +11,9 @@ import FTQCLean.FT.BravyiPoulinTerhalD
 **Theorem** (`BravyiKoenig.GridD.numLogical_mul_sq_le`). A stabilizer code on the `L × L` grid
 with generators of `ℓ^∞`-diameter less than `r`, distance at least `d` and `k` logical qubits
 satisfies `k d² ≤ 8192 r⁴ (5 r + 1)² L²`. For fixed locality this is `k d² = O(n)`, so a local
-two-dimensional code cannot have both a constant rate and a growing distance.
+two-dimensional code cannot have both a constant rate and a growing distance. In `D` dimensions,
+`BravyiKoenig.GridD.numLogical_mul_sq_le_of_tile` gives `k s² = O(L^D)` for every tile size `s`
+with `s^(D-1) r^D ≲ d`, i.e. `k d^(2/(D-1)) = O(n)`.
 
 The proof chooses tiles of side `s ≈ d / (16 r²)` in `numLogical_le`, which bounds `k` by the
 size `≈ 2 (L / s)² (4 r + 1)²` of the corners of the tiling, and uses the Bravyi–Terhal bound
@@ -92,6 +94,34 @@ theorem numLogical_mul_sq_le {S : StabCode (Fin 2 → Fin L)}
         Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hAs 2)
     _ = 8192 * r ^ 4 * (4 * r + 1) ^ 2 * L ^ 2 := by ring
     _ ≤ 8192 * r ^ 4 * (5 * r + 1) ^ 2 * L ^ 2 := by gcongr; omega
+
+/-- **Bravyi–Poulin–Terhal in `D` dimensions.** For every tile size `s` with `5 r < s ≤ L` and
+`2 D r (2 s r)^(D - 1) < d` (so `s` can be taken `≈ d^(1/(D-1)) / r²`), a range-`r` local code on
+`(Fin L)^D` of distance at least `d` satisfies `k s² ≤ 4 D (D - 1) (4 r + 1)² L^D`: that is,
+`k d^(2/(D-1)) = O(n)`. -/
+theorem numLogical_mul_sq_le_of_tile {D : ℕ} {S : StabCode (Fin D → Fin L)} (hD : 1 ≤ D)
+    (hloc : LocalCode.IsLocal gridDist r S) (hr : 1 ≤ r) (hd : S.DistGE d) {s : ℕ}
+    (hs : 5 * r < s) (hsL : s ≤ L) (hsd : 2 * D * r * (2 * s * r) ^ (D - 1) < d) :
+    S.numLogical * s ^ 2 ≤ 4 * D * (D - 1) * (4 * r + 1) ^ 2 * L ^ D := by
+  have hk := numLogical_le hD hloc hr hd hs hsd
+  have hAs : (L / s + 1) * s ≤ 2 * L := by
+    have := Nat.div_mul_le_self L s
+    rw [add_mul, one_mul]
+    omega
+  rcases Nat.lt_or_ge D 2 with hD2 | hD2
+  · have : D = 1 := by omega
+    subst this
+    simp at hk
+    simp [hk]
+  calc S.numLogical * s ^ 2
+      ≤ D * (D - 1) * ((L / s + 1) * (4 * r + 1)) ^ 2 * L ^ (D - 2) * s ^ 2 :=
+        Nat.mul_le_mul_right _ hk
+    _ = D * (D - 1) * (4 * r + 1) ^ 2 * L ^ (D - 2) * ((L / s + 1) * s) ^ 2 := by ring
+    _ ≤ D * (D - 1) * (4 * r + 1) ^ 2 * L ^ (D - 2) * (2 * L) ^ 2 :=
+        Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hAs 2)
+    _ = 4 * D * (D - 1) * (4 * r + 1) ^ 2 * (L ^ (D - 2) * L ^ 2) := by ring
+    _ = 4 * D * (D - 1) * (4 * r + 1) ^ 2 * L ^ D := by
+        rw [← pow_add, Nat.sub_add_cancel hD2]
 
 end GridD
 
