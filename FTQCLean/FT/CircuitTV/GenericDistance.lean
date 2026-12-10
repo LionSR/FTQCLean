@@ -23,6 +23,8 @@ together with the threshold machinery it gives a threshold for every LDPC code f
 
 * `TVExtraction.finFlip_support`: a fault mechanism flips at most `max(1, W)` final readouts.
 * `TVExtraction.distGE_generic`: the circuit distance is at least `D / max(1, W)`.
+* `TVExtraction.ofSched_threshold`: a circuit-level threshold for every CSS code and every fixed
+  check schedule, with exponent `⌈N/2⌉` for every `N` with `(N - 1) max(1, W) < D`.
 -/
 
 open Finset Matrix FlatCircuit ComposableFT CSSExtraction
@@ -211,5 +213,100 @@ theorem distGE_generic (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
   have h1 : hammingNorm f ≤ N - 1 := by omega
   have h2 := Nat.mul_le_mul_right (max 1 S.sh.W) h1
   omega
+
+/-! ### A threshold for every code and every schedule -/
+
+omit [Fintype V] in
+theorem ofSched_hZ (sh : Sched V) (r : Fin (T + 1)) (b : Fin sh.nZ) :
+    (TSched.ofSched sh T).hZ r b = sh.hZ b := rfl
+
+omit [Fintype V] in
+theorem ofSched_hX (sh : Sched V) (r : Fin (T + 1)) (a : Fin sh.nX) :
+    (TSched.ofSched sh T).hX r a = sh.hX a := rfl
+
+/-- The span of the `Z`-checks of a schedule. -/
+def zSpan (sh : Sched V) : LinearCode F2 V := Submodule.span F2 (Set.range sh.hZ)
+
+theorem zSpan_le_dual_bot (sh : Sched V) : zSpan sh ≤ (⊥ : LinearCode F2 V).dual :=
+  fun _ _ => LinearCode.mem_dual.2 fun y hy => by
+    rw [Submodule.mem_bot] at hy
+    rw [hy, zero_dotProduct]
+
+/-- Every comparison of the fixed schedule is deterministic on the states stabilized by the
+`Z`-checks, if the checks are orthogonal. -/
+theorem detCond_ofSched (sh : Sched V) (horth : ∀ a b, sh.hX a ⬝ᵥ sh.hZ b = 0)
+    (d : Fin (T + 2) × Fin sh.nZ) :
+    DetCond (S := TSched.ofSched sh T) (zSpan sh).dual (detRow d) := by
+  obtain ⟨t, b⟩ := d
+  rcases Nat.lt_or_ge t.val (T + 1) with ht | ht
+  · rcases Nat.eq_zero_or_eq_succ_pred t.val with h0 | h0
+    · have e : t = 0 := Fin.ext h0
+      subst e
+      refine detCond_detRow_zero (S := TSched.ofSched sh T) _ b ?_ fun a => ?_
+      · rw [LinearCode.dual_dual]
+        erw [ofSched_hZ]
+        exact Submodule.subset_span ⟨b, rfl⟩
+      · erw [ofSched_hZ, ofSched_hX]; exact horth a b
+    · have e : t = ⟨t.val.pred + 1, by omega⟩ := Fin.ext h0
+      rw [e]
+      refine detCond_detRow_eq (S := TSched.ofSched sh T) _ _ (by omega) b ?_ fun a => ?_
+      · rfl
+      · erw [ofSched_hZ, ofSched_hX]; exact horth a b
+  · have e : t = Fin.last (T + 1) := Fin.ext (by simp only [Fin.val_last]; omega)
+    rw [e]
+    exact detCond_detRow_last (S := TSched.ofSched sh T) _ b
+
+/-- **A circuit-level threshold for every CSS code and every check schedule.** Let the checks of
+the schedule `sh` be orthogonal, let every qubit lie in at most `cX` `X`-check slots and `cZ`
+`Z`-check slots, and let `zL` be a `Z`-logical commuting with the `X`-checks such that every `x`
+commuting with the `Z`-checks and with odd overlap with `zL` has weight at least `D`. For the
+`(T + 1)`-round `Z`-memory with the fixed schedule, every comparison kept and the final readout
+parity of `zL` as observable, there is one reference syndrome `d₀` for which, on every input
+stabilized by the `Z`-checks, below threshold, the minimum-weight decoder reaches the Born law up to
+`|faults| / (e Δ) · (2 e Δ)^N p^⌈N/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)` for every `N ≥ 1` with
+`(N - 1) max(1, W) < D`. No geometric input is needed: the circuit distance comes from
+`distGE_generic`. -/
+theorem ofSched_threshold (sh : Sched V) (T : ℕ) (zL : V → F2)
+    (horth : ∀ a b, sh.hX a ⬝ᵥ sh.hZ b = 0) (hzL : ∀ a, sh.hX a ⬝ᵥ zL = 0) {D : ℕ}
+    (hD : ∀ x : V → F2, (∀ b, sh.hZ b ⬝ᵥ x = 0) → zL ⬝ᵥ x ≠ 0 → D ≤ hammingNorm x) {cX cZ : ℕ}
+    (hX : ∀ q, (Finset.univ.filter fun p : Fin sh.nX × Fin sh.W =>
+      sh.sX p.1 p.2 = some q).card ≤ cX)
+    (hZ : ∀ q, (Finset.univ.filter fun p : Fin sh.nZ × Fin sh.W =>
+      sh.sZ p.1 p.2 = some q).card ≤ cZ)
+    {N : ℕ} (hN1 : 1 ≤ N) (hN : (N - 1) * max 1 sh.W < D) :
+    ∃ d₀ : Fin (T + 2) × Fin sh.nZ → F2,
+      ∀ {ψ : (Qb V sh T → F2) → ℂ},
+        ψ ∈ (stateCodeB (S := sh) (T := T) ⊥ (zSpan sh) (zSpan_le_dual_bot sh)).codeSpace →
+        star ψ ⬝ᵥ ψ = 1 →
+        ∀ {wt : Finset (Mech V sh.nX sh.nZ sh.W T) → ℝ} {p : ℝ},
+          IsLocalStochastic wt (fun _ => p) →
+          0 ≤ p → p < ((2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
+          tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
+              (detectorsTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
+              (faultModelT (TSched.ofSched sh T))
+              (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL).minWeightDecoder d₀
+              (vecMulVec ψ (star ψ)) wt)
+            (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := sh) (T := T) zL) ψ)) ≤
+            (Fintype.card (Mech V sh.nX sh.nZ sh.W T) : ℝ) /
+                (Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) *
+              (2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) ^ N * p ^ ((N + 1) / 2) *
+                (1 + 2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) /
+              (1 - 2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ) * Real.sqrt p) := by
+  have hdist : (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL).DistGE N :=
+    distGE_generic ∅ _ univ (fun _ _ _ => Finset.notMem_empty _)
+      (fun _ => ⟨zL, rfl, fun x hx hz => hD x (fun b => by
+        have h := hx b (mem_univ _)
+        erw [ofSched_hZ] at h
+        exact h) hz⟩) hN
+  obtain ⟨d₀, hup, -⟩ := tvR_threshold_depol_logical_ceil (S := TSched.ofSched sh T)
+    (zSpan sh) (zSpan_le_dual_bot sh) ⟨fun _ _ _ _ h => h, fun _ _ _ _ h => h⟩ ∅
+    (fun _ _ _ _ => rfl) (fun d _ => detCond_ofSched sh horth d) (fun _ : Unit => obsRow zL)
+    (fun _ => zSupp_obsRow zL) (fun _ _ a => by rw [dReg_obsRow]; erw [ofSched_hX]; exact hzL a)
+    hX hZ hN1 hdist
+    (DistProblem.isMinWeight_minWeightDecoder _)
+  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_⟩
+  have h := hup hψ hnorm hw hp0 hp
+  simp only [dReg_obsRow] at h
+  exact h
 
 end TVExtraction
