@@ -358,4 +358,167 @@ theorem sum_hammingNorm_chkView_le {Δ : ℕ} {lam : ℝ} (hΔA : A.card ≤ Δ)
     mul_le_mul_of_nonneg_left hsq hl2
   nlinarith
 
+/-! ### The distance theorem -/
+
+variable {CA : LinearCode F2 A} {CB : LinearCode F2 B}
+
+theorem place_mem_C_X_00 {c : A × B → F2} (hc : c ∈ productCode CA CB) (h : G) :
+    place (L00 A B) h c ∈ (code CA CB).C_X := by
+  refine ⟨(Pi.single h ⟨c, hc⟩, 0), ?_⟩
+  rw [checkMap_apply, Finset.sum_eq_single h (fun h' _ hh' => by simp [Pi.single_eq_of_ne hh'])
+    (by simp)]
+  simp
+
+theorem place_mem_C_X_11 {c : A × B → F2} (hc : c ∈ productCode CA CB) (h : G) :
+    place (L11 A B) h c ∈ (code CA CB).C_X := by
+  refine ⟨(0, Pi.single h ⟨c, hc⟩), ?_⟩
+  rw [checkMap_apply, Finset.sum_eq_single (s := Finset.univ) (f := fun h' =>
+      place (L11 A B) h' ((Pi.single h ⟨c, hc⟩ : G → productCode CA CB) h' :
+        A × B → F2)) h (fun h' _ hh' => by simp [Pi.single_eq_of_ne hh']) (by simp)]
+  simp
+
+omit [DecidableEq G] in
+theorem sum_hammingNorm_chkView (x : Sq A B → F2) :
+    ∑ v, hammingNorm (chkView x v) = 2 * hammingNorm x := by
+  classical
+  rw [Fintype.sum_prod_type, Fintype.sum_bool]
+  simp only [chkView, Bool.cond_true, Bool.cond_false]
+  rw [sum_univ_hammingNorm_view isChart_01, sum_univ_hammingNorm_view isChart_10]
+  ring
+
+/-- **Distance of quantum Tanner codes** (Leverrier–Zémor, Theorems 1 and 17, `Z`-side). Let
+`Cay(G, A)` and `Cay(G, B)` be spectral expanders with constant `λ`, `|A|, |B| ≤ Δ`, and let the
+local codes `C_A`, `C_B` have distance at least `d` with `C_A ⊞ C_B` `w`-robust and resistant to
+puncturing as in `hpunct`. Under the parameter inequalities `hC1`–`hC5` and `hdec` (which hold
+for `W = Θ(|G|)` and large `Δ` when `λ = O(√Δ)`, `d = Θ(Δ)`, `w = Δ^{3/2 - ε}`), every word of
+`C_Z^⊥` of weight at most `W` lies in `C_X`: the `Z`-distance is larger than `W`. -/
+theorem mem_C_X_of_mem_dual_C_Z {Δ d w κ d₁ d' w' m₀ W : ℕ} {lam : ℝ}
+    (hΔA : A.card ≤ Δ) (hΔB : B.card ≤ Δ) (hlam : 0 ≤ lam)
+    (hA : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, leftOp A v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
+    (hB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
+    (hdA : ∀ a ∈ CA, a ≠ 0 → d ≤ hammingNorm a) (hdB : ∀ b ∈ CB, b ≠ 0 → d ≤ hammingNorm b)
+    (hrob : IsRobust CA CB d d w) (hκ : ∀ m, m * d ≤ w → m ≤ κ) (hκd : κ < d)
+    (hpunct : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ d₁ →
+      IsRobust (CA.puncture A') (CB.puncture B') d' d' w')
+    (hd' : 0 < d') (hd'd : d' + d₁ ≤ d) (hw' : 2 * w' ≤ d' * d')
+    (hκw' : (A.card + B.card) * κ ≤ w')
+    (hdec : 3 * ((A.card + B.card) * κ) + 2 * (d₁ * (A.card + B.card)) < m₀ * (d - κ))
+    (hw0 : 0 < w)
+    (hC1 : 4 * Δ * W ≤ (d - κ) * d * Fintype.card G)
+    (hC2 : 4 * Δ ^ 2 * W ≤ w * d * Fintype.card G)
+    (hC3 : 16 * lam ^ 4 ≤ (w : ℝ) ^ 2)
+    (hC4 : 64 * m₀ * lam ^ 2 ≤ ((d - κ : ℕ) : ℝ) ^ 2)
+    (hC5 : 2 * ((A.card + B.card : ℕ) : ℝ) * (32 * lam ^ 6 + 16 * lam ^ 4 * w) <
+      (d₁ + 1) * (w : ℝ) ^ 2 * ((d - κ : ℕ) : ℝ))
+    {x : Sq A B → F2} (hx : x ∈ (code CA CB).C_Z.dual) (hxW : hammingNorm x ≤ W) :
+    x ∈ (code CA CB).C_X := by
+  induction hn : hammingNorm x using Nat.strong_induction_on generalizing x with
+  | _ n ih =>
+  by_cases hx0 : x = 0
+  · rw [hx0]; exact Submodule.zero_mem _
+  have hY : ∀ v, chkView x v ∈ dualTensor CA CB := by
+    rintro ⟨_ | _, h⟩
+    · exact ((mem_dual_C_Z_iff x).1 hx h).1
+    · exact ((mem_dual_C_Z_iff x).1 hx h).2
+  have hne : ∃ v, chkView x v ≠ 0 := by
+    obtain ⟨q, hq⟩ : ∃ q, x q ≠ 0 := by
+      by_contra h
+      push Not at h
+      exact hx0 (funext h)
+    refine ⟨(false, L10 A B q), fun h0 => hq ?_⟩
+    have := congrFun h0 (q.2.1, q.2.2)
+    simp only [chkView, Bool.cond_false, Pi.zero_apply] at this
+    rwa [view_sq10_L10] at this
+  -- the support of the check views is small
+  have hd0 : 0 < d := by omega
+  have hScard : #{v | chkView x v ≠ 0} * d ≤ 2 * W := by
+    calc #{v | chkView x v ≠ 0} * d = #{v | chkView x v ≠ 0} • d := by rw [smul_eq_mul]
+      _ ≤ ∑ v ∈ {v | chkView x v ≠ 0}, hammingNorm (chkView x v) :=
+          Finset.card_nsmul_le_sum _ _ _ fun v hv => by
+            have := min_le_hammingNorm_of_mem_dualTensor hdA hdB (hY v)
+              (Finset.mem_filter.1 hv).2
+            rwa [min_self] at this
+      _ ≤ ∑ v, hammingNorm (chkView x v) :=
+          Finset.sum_le_sum_of_subset (Finset.subset_univ _)
+      _ = 2 * hammingNorm x := sum_hammingNorm_chkView x
+      _ ≤ 2 * W := Nat.mul_le_mul_left _ hxW
+  have hG : (0 : ℝ) < Fintype.card G := by exact_mod_cast Fintype.card_pos
+  have hC1' : 2 * ((Δ : ℝ) / Fintype.card G) * (#{v | chkView x v ≠ 0} : ℕ) ≤
+      ((d - κ : ℕ) : ℝ) := by
+    have hn : 2 * Δ * #{v | chkView x v ≠ 0} ≤ (d - κ) * Fintype.card G := by
+      have : 2 * Δ * #{v | chkView x v ≠ 0} * d ≤ (d - κ) * Fintype.card G * d := by
+        have h1 : 2 * Δ * (#{v | chkView x v ≠ 0} * d) ≤ 2 * Δ * (2 * W) :=
+          Nat.mul_le_mul_left _ hScard
+        calc 2 * Δ * #{v | chkView x v ≠ 0} * d = 2 * Δ * (#{v | chkView x v ≠ 0} * d) := by
+              ring
+          _ ≤ 2 * Δ * (2 * W) := h1
+          _ = 4 * Δ * W := by ring
+          _ ≤ (d - κ) * d * Fintype.card G := hC1
+          _ = (d - κ) * Fintype.card G * d := by ring
+      exact Nat.le_of_mul_le_mul_right this hd0
+    have hn' : (2 * Δ * #{v | chkView x v ≠ 0} : ℝ) ≤ ((d - κ : ℕ) : ℝ) * Fintype.card G := by
+      exact_mod_cast hn
+    rw [show 2 * ((Δ : ℝ) / Fintype.card G) * ((#{v | chkView x v ≠ 0} : ℕ) : ℝ) =
+      (2 * Δ * #{v | chkView x v ≠ 0}) / Fintype.card G by ring, div_le_iff₀ hG]
+    exact hn'
+  have hC2' : 2 * ((Δ : ℝ) ^ 2 / Fintype.card G) * (#{v | chkView x v ≠ 0} : ℕ) ≤ w := by
+    have hn : 2 * Δ ^ 2 * #{v | chkView x v ≠ 0} ≤ w * Fintype.card G := by
+      have : 2 * Δ ^ 2 * #{v | chkView x v ≠ 0} * d ≤ w * Fintype.card G * d := by
+        have h1 : 2 * Δ ^ 2 * (#{v | chkView x v ≠ 0} * d) ≤ 2 * Δ ^ 2 * (2 * W) :=
+          Nat.mul_le_mul_left _ hScard
+        calc 2 * Δ ^ 2 * #{v | chkView x v ≠ 0} * d =
+              2 * Δ ^ 2 * (#{v | chkView x v ≠ 0} * d) := by ring
+          _ ≤ 2 * Δ ^ 2 * (2 * W) := h1
+          _ = 4 * Δ ^ 2 * W := by ring
+          _ ≤ w * d * Fintype.card G := hC2
+          _ = w * Fintype.card G * d := by ring
+      exact Nat.le_of_mul_le_mul_right this hd0
+    have hn' : (2 * (Δ : ℝ) ^ 2 * #{v | chkView x v ≠ 0} : ℝ) ≤ (w : ℝ) * Fintype.card G := by
+      exact_mod_cast hn
+    rw [show 2 * ((Δ : ℝ) ^ 2 / Fintype.card G) * ((#{v | chkView x v ≠ 0} : ℕ) : ℝ) =
+      (2 * Δ ^ 2 * #{v | chkView x v ≠ 0}) / Fintype.card G by ring, div_le_iff₀ hG]
+    exact hn'
+  have hC3' : 16 * (lam ^ 2) ^ 2 ≤ (w : ℝ) ^ 2 := by
+    rw [← pow_mul]; exact hC3
+  have hC4' : 16 * (m₀ : ℝ) * (2 * lam) ^ 2 ≤ ((d - κ : ℕ) : ℝ) ^ 2 := by
+    have e : 16 * (m₀ : ℝ) * (2 * lam) ^ 2 = 64 * m₀ * lam ^ 2 := by ring
+    rw [e]; exact hC4
+  have hC5' : 2 * ((Fintype.card A + Fintype.card B : ℕ) : ℝ) *
+      (8 * (lam ^ 2) ^ 2 * (2 * lam) ^ 2 + 4 * lam ^ 2 * (2 * lam) ^ 2 * w) <
+      (d₁ + 1) * (w : ℝ) ^ 2 * ((d - κ : ℕ) : ℝ) := by
+    have e : 8 * (lam ^ 2) ^ 2 * (2 * lam) ^ 2 + 4 * lam ^ 2 * (2 * lam) ^ 2 * w =
+        32 * lam ^ 6 + 16 * lam ^ 4 * (w : ℝ) := by ring
+    rw [e, Fintype.card_coe, Fintype.card_coe]
+    exact hC5
+  obtain ⟨t, c, hc, hlt⟩ := Link.exists_reduce (L := link A B) (μ := (Δ : ℝ) / Fintype.card G)
+    (lam := 2 * lam) (μQ := (Δ : ℝ) ^ 2 / Fintype.card G) (lamQ := lam ^ 2)
+    (link_compatible x) hdA hdB hrob hκ hκd hpunct hd' hd'd hw'
+    (by simpa [Fintype.card_coe] using hκw') (by simpa [Fintype.card_coe] using hdec) hw0
+    (by positivity) (by positivity) (by positivity) (sum_deg_le hΔA hΔB hlam hA hB)
+    (fun P Q hQ => sum_hammingNorm_chkView_le hΔA hΔB hlam hA hB x P Q hQ) hY hC1' hC2'
+    hC3' hC4' hC5' hne
+  rcases t with ⟨_ | _, h⟩
+  · -- a generator at a vertex of type `00`
+    have hw := hammingNorm_sub_place isChart_00 h x c
+    have hX : genView x (false, h) = view sq00 h x := rfl
+    rw [hX] at hlt
+    have hp := place_mem_C_X_00 hc h
+    have hx' : x - place (L00 A B) h c ∈ (code CA CB).C_Z.dual :=
+      Submodule.sub_mem _ hx ((code CA CB).orth hp)
+    have hmem := ih _ (by omega) hx' (by omega) rfl
+    have e : x = (x - place (L00 A B) h c) + place (L00 A B) h c := by abel
+    rw [e]
+    exact Submodule.add_mem _ hmem hp
+  · -- a generator at a vertex of type `11`
+    have hw := hammingNorm_sub_place isChart_11 h x c
+    have hX : genView x (true, h) = view sq11 h x := rfl
+    rw [hX] at hlt
+    have hp := place_mem_C_X_11 hc h
+    have hx' : x - place (L11 A B) h c ∈ (code CA CB).C_Z.dual :=
+      Submodule.sub_mem _ hx ((code CA CB).orth hp)
+    have hmem := ih _ (by omega) hx' (by omega) rfl
+    have e : x = (x - place (L11 A B) h c) + place (L11 A B) h c := by abel
+    rw [e]
+    exact Submodule.add_mem _ hmem hp
+
 end QuantumTanner
