@@ -287,6 +287,7 @@ import FTQCLean.Semantics.LossSemantics
 import FTQCLean.Stabilizer.Basic
 import FTQCLean.Stabilizer.BivariateBicycle
 import FTQCLean.Stabilizer.BivariateBicycle72
+import FTQCLean.Stabilizer.BivariateBicycle108
 import FTQCLean.Stabilizer.Bounds
 import FTQCLean.Stabilizer.CSS
 import FTQCLean.Stabilizer.CWS
