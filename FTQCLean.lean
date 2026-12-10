@@ -746,3 +746,11 @@ import FTQCLean.FT.Tower.CoherentReadout
 import FTQCLean.FT.Tower.CoherentReadoutCode
 import FTQCLean.FT.Tower.DistilledLocal
 import FTQCLean.FT.Tower.LocalCausalConv
+import FTQCLean.FT.Tower.BaconShor5Input
+import FTQCLean.FT.Tower.BaconShor5Universal
+import FTQCLean.FT.Tower.CoherentInput
+import FTQCLean.FT.Tower.CoherentInputGram
+import FTQCLean.FT.Tower.CoherentInputLift
+import FTQCLean.FT.Tower.CSSInputBorn
+import FTQCLean.FT.ExRec.HilbertClassicalMemory
+import FTQCLean.FT.ExRec.HilbertClassicalMemoryLevel
