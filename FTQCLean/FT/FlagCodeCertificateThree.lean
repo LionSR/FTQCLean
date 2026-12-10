@@ -173,6 +173,119 @@ theorem code_ne_of_flagErr_three (hπ : ∀ v, hammingNorm (π v) ≤ Symp.weigh
       hε, map_add, hε, map_add, hε, map_add, hε, map_add, hε] at heq
     exact hC.three _ (hU _ _ _ _ hh hh') _ (hU _ _ _ _ hg hg') _ (hU _ _ _ _ hk hk') heq
 
+/-- The finite conditions on the codes for three faults, with a list `W` for the sums of the
+parts of a flagged error of one fault and one of two faults of the same event. -/
+structure CodeConditionsThreeW (ε : (ι → F2) → ℕ) (T : ℕ) (F U W : List ℕ) : Prop where
+  /-- No events. -/
+  nil : LowW ε 6 T
+  /-- One event, one fault on each side. -/
+  one_one : ∀ d ∈ U, LowW ε 4 (d ^^^ T)
+  /-- One event, one fault on one side and two on the other. -/
+  one_two : ∀ d ∈ W, LowW ε 3 (d ^^^ T)
+  /-- One event, four or more faults in all. -/
+  one : ∀ d ∈ F, LowW ε 2 (d ^^^ T)
+  /-- Two events, one fault on each side of each. -/
+  two_one_one : ∀ a ∈ U, ∀ b ∈ U, LowW ε 2 (a ^^^ b ^^^ T)
+  /-- Two events, one fault on each side of the first, one and two in the second. -/
+  two_one_two : ∀ a ∈ U, ∀ b ∈ W, LowW ε 1 (a ^^^ b ^^^ T)
+  /-- Two events, one fault on each side of the first, two on each side of the second. -/
+  two_one : ∀ a ∈ U, ∀ b ∈ F, a ^^^ b ≠ T
+  /-- Two events, one and two faults in each. -/
+  two_two : ∀ a ∈ W, ∀ b ∈ W, a ^^^ b ≠ T
+  /-- Three events. -/
+  three : ∀ a ∈ U, ∀ b ∈ U, ∀ c ∈ U, a ^^^ b ^^^ c ≠ T
+
+variable {W : List ℕ}
+
+/-- **The code of the part of the sum of two errors compatible with the same flag events is not
+`T`**, for three faults, with the list `W`. -/
+theorem code_ne_of_flagErr_threeW (hπ : ∀ v, hammingNorm (π v) ≤ Symp.weight v)
+    (hε : ∀ u v, ε (u + v) = ε u ^^^ ε v)
+    (hF : ∀ j c v v' h h', h ∈ H j c v → h' ∈ H j c v' → ε (π h) ^^^ ε (π h') ∈ F)
+    (hU : ∀ j c h h', h ∈ H j c 1 → h' ∈ H j c 1 → ε (π h) ^^^ ε (π h') ∈ U)
+    (hW : ∀ j c h h', h ∈ H j c 1 → h' ∈ H j c 2 → ε (π h) ^^^ ε (π h') ∈ W)
+    (hC : CodeConditionsThreeW ε T F U W)
+    {L : List (ℕ × Λ)} {x y : Symp ι F2} (hx : x ∈ FlagErr H L 3) (hy : y ∈ FlagErr H L 3) :
+    ε (π (x + y)) ≠ T := by
+  have hε0 : ε 0 = 0 := by
+    have h := hε 0 0
+    rw [add_zero] at h
+    have : ε 0 ^^^ ε 0 = 0 := Nat.xor_self _
+    omega
+  have hres : ∀ r r' : Symp ι F2, ∀ m, Symp.weight r + Symp.weight r' ≤ m →
+      hammingNorm (π (r + r')) ≤ m := fun r r' m h =>
+    (hπ _).trans ((Symp.weight_add_le r r').trans h)
+  have hres0 : ∀ r r' : Symp ι F2, Symp.weight r + Symp.weight r' ≤ 0 → ε (π (r + r')) = 0 :=
+    fun r r' h => by
+      rw [hammingNorm_eq_zero.1 (Nat.le_zero.1 (hres r r' 0 h)), hε0]
+  -- the sum of the codes of one event: one of three kinds
+  have hev : ∀ j c v v' h h', 1 ≤ v → 1 ≤ v' → h ∈ H j c v → h' ∈ H j c v' →
+      (v = 1 ∧ v' = 1 ∧ ε (π h) ^^^ ε (π h') ∈ U) ∨
+      (v + v' = 3 ∧ ε (π h) ^^^ ε (π h') ∈ W) ∨ (4 ≤ v + v' ∧ ε (π h) ^^^ ε (π h') ∈ F) :=
+    fun j c v v' h h' hv hv' hh hh' => by
+      by_cases h11 : v = 1 ∧ v' = 1
+      · obtain ⟨rfl, rfl⟩ := h11
+        exact Or.inl ⟨rfl, rfl, hU _ _ _ _ hh hh'⟩
+      by_cases h3 : v + v' = 3
+      · refine Or.inr (Or.inl ⟨h3, ?_⟩)
+        by_cases hv1 : v = 1
+        · subst hv1
+          have : v' = 2 := by omega
+          subst this
+          exact hW _ _ _ _ hh hh'
+        · have hv2 : v = 2 := by omega
+          have : v' = 1 := by omega
+          subst hv2 this
+          rw [Nat.xor_comm]
+          exact hW _ _ _ _ hh' hh
+      · exact Or.inr (Or.inr ⟨by omega, hF _ _ _ _ _ _ hh hh'⟩)
+  rcases flagErr_three_cases hx with ⟨rfl, hxw⟩ | ⟨p, rfl, hxp⟩ | ⟨p, q, rfl, hxpq⟩ |
+      ⟨p, q, s, rfl, hxpqs⟩ <;>
+    rcases flagErr_three_cases hy with ⟨hL, hyw⟩ | ⟨p', hL, hyp⟩ | ⟨p', q', hL, hypq⟩ |
+      ⟨p', q', s', hL, hypqs⟩ <;>
+    simp only [List.cons.injEq, List.cons_ne_nil, List.nil_eq, and_false, and_true,
+      List.ne_cons_self] at hL
+  · exact hC.nil _ (hres x y 6 (by omega))
+  · subst hL
+    obtain ⟨v, h, r, hv, hv3, hh, hr, rfl⟩ := hxp
+    obtain ⟨v', h', r', hv', hv3', hh', hr', rfl⟩ := hyp
+    intro heq
+    rw [show h + r + (h' + r') = (h + h') + (r + r') by abel, map_add, hε, map_add, hε]
+      at heq
+    rcases hev _ _ _ _ _ _ hv hv' hh hh' with ⟨rfl, rfl, hd⟩ | ⟨h3, hd⟩ | ⟨h4, hd⟩
+    · exact hC.one_one _ hd _ (hres r r' 4 (by omega)) (eq_xor_of_xor_eq heq)
+    · exact hC.one_two _ hd _ (hres r r' 3 (by omega)) (eq_xor_of_xor_eq heq)
+    · exact hC.one _ hd _ (hres r r' 2 (by omega)) (eq_xor_of_xor_eq heq)
+  · obtain ⟨rfl, rfl⟩ := hL
+    obtain ⟨v, w, h, g, r, hv, hw, hvw, hh, hg, hr, rfl⟩ := hxpq
+    obtain ⟨v', w', h', g', r', hv', hw', hvw', hh', hg', hr', rfl⟩ := hypq
+    intro heq
+    rw [show h + g + r + (h' + g' + r') = (h + h') + (g + g') + (r + r') by abel, map_add,
+      hε, map_add, hε, map_add, hε, map_add, hε] at heq
+    rcases hev _ _ _ _ _ _ hv hv' hh hh' with ⟨rfl, rfl, dh⟩ | ⟨h3, dh⟩ | ⟨h4, dh⟩ <;>
+      rcases hev _ _ _ _ _ _ hw hw' hg hg' with ⟨rfl, rfl, dg⟩ | ⟨g3, dg⟩ | ⟨g4, dg⟩
+    · exact hC.two_one_one _ dh _ dg _ (hres r r' 2 (by omega)) (eq_xor_of_xor_eq heq)
+    · exact hC.two_one_two _ dh _ dg _ (hres r r' 1 (by omega)) (eq_xor_of_xor_eq heq)
+    · rw [hres0 r r' (by omega), Nat.xor_zero] at heq
+      exact hC.two_one _ dh _ dg heq
+    · refine hC.two_one_two _ dg _ dh _ (hres r r' 1 (by omega)) ?_
+      rw [Nat.xor_comm (ε (π g) ^^^ ε (π g'))]
+      exact eq_xor_of_xor_eq heq
+    · rw [hres0 r r' (by omega), Nat.xor_zero] at heq
+      exact hC.two_two _ dh _ dg heq
+    · omega
+    · rw [hres0 r r' (by omega), Nat.xor_zero, Nat.xor_comm] at heq
+      exact hC.two_one _ dg _ dh heq
+    · omega
+    · omega
+  · obtain ⟨rfl, rfl, rfl⟩ := hL
+    obtain ⟨h, g, k, hh, hg, hk, rfl⟩ := hxpqs
+    obtain ⟨h', g', k', hh', hg', hk', rfl⟩ := hypqs
+    intro heq
+    rw [show h + g + k + (h' + g' + k') = (h + h') + (g + g') + (k + k') by abel, map_add,
+      hε, map_add, hε, map_add, hε, map_add, hε, map_add, hε] at heq
+    exact hC.three _ (hU _ _ _ _ hh hh') _ (hU _ _ _ _ hg hg') _ (hU _ _ _ _ hk hk') heq
+
 end Codes
 
 /-! ### Parts of low weight -/
@@ -294,5 +407,31 @@ theorem flagDistinguishable_three_of_codes {V : Submodule F2 (Symp ι F2)} (hS :
   refine (hS.mem _).2 ⟨hlogx _ hdx ?_, hlogz _ hdz ?_⟩
   · exact code_ne_of_flagErr_three (π := Symp.x) hammingNorm_x_le_weight hεx hFx hUx hCx hx hy
   · exact code_ne_of_flagErr_three (π := Symp.z) hammingNorm_z_le_weight' hεz hFz hUz hCz hx hy
+
+/-- **Flag distinguishability for three faults from codes**, with lists `W` for the sums of the
+parts of a flagged error of one fault and one of two faults of the same event. -/
+theorem flagDistinguishable_three_of_codesW {V : Submodule F2 (Symp ι F2)} (hS : IsCSSSplit V)
+    {H : ℕ → Λ → ℕ → Set (Symp ι F2)} {εx εz : (ι → F2) → ℕ} {Tx Tz : ℕ}
+    {Fx Ux Wx Fz Uz Wz : List ℕ}
+    (hεx : ∀ u v, εx (u + v) = εx u ^^^ εx v) (hεz : ∀ u v, εz (u + v) = εz u ^^^ εz v)
+    (hFx : ∀ j c v v' h h', h ∈ H j c v → h' ∈ H j c v' →
+      εx (Symp.x h) ^^^ εx (Symp.x h') ∈ Fx)
+    (hUx : ∀ j c h h', h ∈ H j c 1 → h' ∈ H j c 1 → εx (Symp.x h) ^^^ εx (Symp.x h') ∈ Ux)
+    (hWx : ∀ j c h h', h ∈ H j c 1 → h' ∈ H j c 2 → εx (Symp.x h) ^^^ εx (Symp.x h') ∈ Wx)
+    (hFz : ∀ j c v v' h h', h ∈ H j c v → h' ∈ H j c v' →
+      εz (Symp.z h) ^^^ εz (Symp.z h') ∈ Fz)
+    (hUz : ∀ j c h h', h ∈ H j c 1 → h' ∈ H j c 1 → εz (Symp.z h) ^^^ εz (Symp.z h') ∈ Uz)
+    (hWz : ∀ j c h h', h ∈ H j c 1 → h' ∈ H j c 2 → εz (Symp.z h) ^^^ εz (Symp.z h') ∈ Wz)
+    (hCx : CodeConditionsThreeW εx Tx Fx Ux Wx) (hCz : CodeConditionsThreeW εz Tz Fz Uz Wz)
+    (hlogx : ∀ u, Symp.mk u 0 ∈ Symp.dual V → εx u ≠ Tx → Symp.mk u 0 ∈ V)
+    (hlogz : ∀ u, Symp.mk 0 u ∈ Symp.dual V → εz u ≠ Tz → Symp.mk 0 u ∈ V) :
+    FlagDistinguishable V H 3 := by
+  intro L x y hx hy hxy
+  obtain ⟨hdx, hdz⟩ := hS.mem_dual _ hxy
+  refine (hS.mem _).2 ⟨hlogx _ hdx ?_, hlogz _ hdz ?_⟩
+  · exact code_ne_of_flagErr_threeW (π := Symp.x) hammingNorm_x_le_weight hεx hFx hUx hWx hCx
+      hx hy
+  · exact code_ne_of_flagErr_threeW (π := Symp.z) hammingNorm_z_le_weight' hεz hFz hUz hWz hCz
+      hx hy
 
 end PauliFrame

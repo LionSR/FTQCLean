@@ -326,7 +326,253 @@ theorem core_of_coreN {t : ℕ} (hN : σ.coreN t = true) : σ.Core t := by
     simp only [Pi.add_apply, Pi.one_apply] at h4
     omega
 
+/-! ### Tables of flagged patterns -/
+
+variable (σ) in
+/-- **The table check** for the gates with faults `s` in `[lo, hi)`: for every fault
+configuration of at most `v` locations with nontrivial flags `f` (gates `s` with faults, ancilla
+`X` faults `tt ⊆ s`, a data pattern `d ⊆ s`, faults `a`, `b` on flag gates and `p`, `q` on the
+flags), bit `hook ^^^ d` of `hm f` and bit `d` of `dm f` are set. -/
+def tableR (v : ℕ) (hm dm : ℕ → ℕ) (lo hi : ℕ) : Bool :=
+  (small w v).all fun s => if lo ≤ s ∧ s < hi then
+  (small w v).all fun tt => if tt &&& s = tt then
+  (small w v).all fun d => if d &&& s = d then
+  (small nc v).all fun a => (small nc v).all fun b =>
+    if popc w s + popc nc (a ||| b) ≤ v then
+  (small nf v).all fun p => if popc w s + popc nc (a ||| b) + popc nf p ≤ v then
+  (small nf v).all fun q =>
+    if popc w s + popc nc (a ||| b) + popc nf p + popc nf q ≤ v ∧
+        σ.flagN tt a b ^^^ p ^^^ q ≠ 0 then
+      (hm (σ.flagN tt a b ^^^ p ^^^ q)).testBit (σ.hookN tt a ^^^ d) &&
+        (dm (σ.flagN tt a b ^^^ p ^^^ q)).testBit d
+    else true
+    else true else true else true else true else true
+
+variable (σ) in
+/-- The table check for all gates with faults. -/
+def tableN (v : ℕ) (hm dm : ℕ → ℕ) : Bool := tableR σ v hm dm 0 (2 ^ w)
+
+/-- The table check on two adjacent ranges. -/
+theorem tableR_append {v : ℕ} {hm dm : ℕ → ℕ} {lo mid hi : ℕ}
+    (h₁ : tableR σ v hm dm lo mid = true) (h₂ : tableR σ v hm dm mid hi = true) :
+    tableR σ v hm dm lo hi = true := by
+  rw [tableR, List.all_eq_true] at h₁ h₂ ⊢
+  intro s hs
+  by_cases hlh : lo ≤ s ∧ s < hi
+  · rw [ite_eq_left hlh]
+    by_cases hm' : s < mid
+    · have := h₁ s hs
+      rwa [ite_eq_left ⟨hlh.1, hm'⟩] at this
+    · have := h₂ s hs
+      rwa [ite_eq_left ⟨by omega, hlh.2⟩] at this
+  · rw [ite_eq_right hlh]
+
+theorem encW_decodeW {n x : ℕ} (hx : x < 2 ^ n) : encW (decodeW n x) = x := by
+  apply Nat.eq_of_testBit_eq
+  intro i
+  by_cases hi : i < n
+  · rw [show i = ((⟨i, hi⟩ : Fin n) : ℕ) from rfl, testBit_encW]
+    simp only [decodeW]
+    by_cases hb : x.testBit i = true <;> simp [hb]
+  · rw [Nat.testBit_lt_two_pow ((encW_lt _).trans_le (Nat.pow_le_pow_right (by norm_num)
+      (by omega))), Nat.testBit_lt_two_pow (hx.trans_le (Nat.pow_le_pow_right (by norm_num)
+      (by omega)))]
+
+theorem maskOf_lt (P : ℕ → Bool) (n : ℕ) : maskOf P n < 2 ^ n :=
+  Nat.lt_pow_two_of_testBit _ fun i hi => by
+    rw [testBit_maskOf]
+    simp [show ¬ i < n by omega]
+
+theorem xorOver_lt {m : ℕ} {f : ℕ → ℕ} {n W : ℕ} (hf : ∀ k < n, f k < 2 ^ W) :
+    xorOver m f n < 2 ^ W := by
+  induction n with
+  | zero => simp [xorOver]
+  | succ n ih =>
+    rw [xorOver]
+    refine Nat.xor_lt_two_pow (ih fun k hk => hf k (by omega)) ?_
+    split_ifs
+    · exact hf n (by omega)
+    · exact Nat.two_pow_pos _
+
+theorem hookN_lt (tt a : ℕ) : σ.hookN tt a < 2 ^ w :=
+  Nat.xor_lt_two_pow (xorOver_lt fun _ _ => maskOf_lt _ _)
+    (xorOver_lt fun _ _ => maskOf_lt _ _)
+
+theorem flagN_lt (tt a b : ℕ) : σ.flagN tt a b < 2 ^ nf := by
+  refine Nat.xor_lt_two_pow (Nat.xor_lt_two_pow (xorOver_lt fun _ _ => maskOf_lt _ _)
+    (xorOver_lt fun _ _ => maskOf_lt _ _)) (xorOver_lt fun c hc => ?_)
+  rw [cFFlag, show c = ((⟨c, hc⟩ : Fin nc) : ℕ) from rfl, gt_fin]
+  exact Nat.pow_lt_pow_right (by norm_num) (σ.fl _).2
+
+theorem and_eq_of_support {n : ℕ} {S : Finset (Fin n)} {x : Fin n → F2}
+    (h : ∀ k, x k ≠ 0 → k ∈ S) : encW x &&& encW (ind S) = encW x := by
+  apply Nat.eq_of_testBit_eq
+  intro i
+  rw [Nat.testBit_and]
+  by_cases hi : i < n
+  · rw [show i = ((⟨i, hi⟩ : Fin n) : ℕ) from rfl, testBit_encW, testBit_encW_ind]
+    by_cases hx : x ⟨i, hi⟩ = 1
+    · simp [hx, h ⟨i, hi⟩ (by rw [hx]; exact one_ne_zero)]
+    · simp [hx]
+  · rw [Nat.testBit_lt_two_pow ((encW_lt _).trans_le (Nat.pow_le_pow_right (by norm_num)
+      (by omega)))]
+    simp
+
+theorem popc_encW {n : ℕ} (x : Fin n → F2) : popc n (encW x) = hammingNorm x := by
+  rw [popc_eq, decodeW_encW]
+
+theorem popc_lor_encW {n : ℕ} (x y : Fin n → F2) :
+    popc n (encW x ||| encW y) = (univ.filter fun c => x c ≠ 0 ∨ y c ≠ 0).card := by
+  rw [popc, card_range_filter]
+  congr 1
+  ext k
+  simp only [mem_filter, mem_univ, true_and, Nat.testBit_lor, testBit_encW, Bool.or_eq_true,
+    decide_eq_true_eq]
+  rcases F2.eq_zero_or_eq_one (x k) with hx | hx <;>
+    rcases F2.eq_zero_or_eq_one (y k) with hy | hy <;> simp [hx, hy]
+
+/-- **Soundness of the table check**: the flagged patterns of at most `v` faults are in the
+tables. -/
+theorem patterns_of_tableN {v : ℕ} {hm dm : ℕ → ℕ} (hN : σ.tableN v hm dm = true)
+    (φ : SchedFaults w nf nc) (hc : φ.count ≤ v) (hfl : FlagCircuit.schedFlag σ φ ≠ 0) :
+    (hm (encW (FlagCircuit.schedFlag σ φ))).testBit
+        (encW (FlagCircuit.schedHook σ φ + Symp.x φ.gateData)) = true ∧
+      (hm (encW (FlagCircuit.schedFlag σ φ))).testBit
+        (encW (FlagCircuit.schedHook σ φ + Symp.z φ.gateData)) = true ∧
+      (dm (encW (FlagCircuit.schedFlag σ φ))).testBit (encW (Symp.x φ.gateData)) = true ∧
+      (dm (encW (FlagCircuit.schedFlag σ φ))).testBit (encW (Symp.z φ.gateData)) = true := by
+  set S := Symp.support φ.gateA ∪ Symp.support φ.gateData with hS
+  have hcount : φ.count = hammingNorm ![φ.prepA, φ.flipA] + hammingNorm φ.prepF +
+      hammingNorm φ.flipF + S.card + (Symp.support φ.cnotA ∪ Symp.support φ.cnotF).card := rfl
+  have h3 := SchedFaults.nzc_le φ
+  rw [nzc] at h3
+  have hsub : ∀ x : Fin w → F2, (∀ k, x k ≠ 0 → k ∈ S) → encW x &&& encW (ind S) = encW x :=
+    fun x hx => and_eq_of_support hx
+  have hA : ∀ k, Symp.x φ.gateA k ≠ 0 → k ∈ S := fun k hk =>
+    mem_union_left _ (Symp.mem_support.2 (Or.inl hk))
+  have hDx : ∀ k, Symp.x φ.gateData k ≠ 0 → k ∈ S := fun k hk =>
+    mem_union_right _ (Symp.mem_support.2 (Or.inl hk))
+  have hDz : ∀ k, Symp.z φ.gateData k ≠ 0 → k ∈ S := fun k hk =>
+    mem_union_right _ (Symp.mem_support.2 (Or.inr hk))
+  have pS := popc_encW_ind S
+  have pR := popc_lor_encW (Symp.x φ.cnotA) (Symp.x φ.cnotF)
+  have pP := popc_encW φ.prepF
+  have pQ := popc_encW φ.flipF
+  have hpos : ∀ n (x : Fin n → F2), popc n (encW x) ≤ v → encW x ∈ small n v :=
+    fun n x h => mem_small (encW_lt x) h
+  set f := σ.flagN (encW (Symp.x φ.gateA)) (encW (Symp.x φ.cnotA)) (encW (Symp.x φ.cnotF)) ^^^
+    encW φ.prepF ^^^ encW φ.flipF with hf
+  have hfe : f = encW (FlagCircuit.schedFlag σ φ) := by
+    rw [hf, ← encW_decodeW (Nat.xor_lt_two_pow (Nat.xor_lt_two_pow (σ.flagN_lt _ _ _)
+      (encW_lt _)) (encW_lt _)), decodeW_xor, decodeW_xor, decodeW_flagN, decodeW_encW,
+      decodeW_encW, FlagCircuit.schedFlag,
+      flagOf_split (Symp.x φ.gateA) (Symp.x φ.cnotA) (Symp.x φ.cnotF) φ.prepF φ.flipF]
+    congr 1
+    abel
+  have hf0 : f ≠ 0 := by
+    rw [hfe]
+    intro h0
+    apply hfl
+    rw [← decodeW_encW (FlagCircuit.schedFlag σ φ), h0, decodeW_zero]
+  have hhook : ∀ x : Fin w → F2, σ.hookN (encW (Symp.x φ.gateA)) (encW (Symp.x φ.cnotA)) ^^^
+      encW x = encW (FlagCircuit.schedHook σ φ + x) := fun x => by
+    rw [← encW_decodeW (Nat.xor_lt_two_pow (σ.hookN_lt _ _) (encW_lt _)), decodeW_xor,
+      decodeW_hookN, decodeW_encW, FlagCircuit.schedHook]
+  rw [tableN, tableR, List.all_eq_true] at hN
+  have h1 := hN _ (hpos w (ind S) (by omega))
+  rw [ite_eq_left ⟨Nat.zero_le _, encW_lt _⟩, List.all_eq_true] at h1
+  have hle : ∀ {n : ℕ} (x : Fin n → F2) (T : Finset (Fin n)), (∀ k, x k ≠ 0 → k ∈ T) →
+      hammingNorm x ≤ T.card := fun x T hx =>
+    card_le_card fun k hk => hx k (mem_filter.1 hk).2
+  have hAc := hle _ _ hA
+  have hcA : hammingNorm (Symp.x φ.cnotA) ≤
+      (univ.filter fun c => Symp.x φ.cnotA c ≠ 0 ∨ Symp.x φ.cnotF c ≠ 0).card :=
+    hle _ _ fun c hc => mem_filter.2 ⟨mem_univ _, Or.inl hc⟩
+  have hcF : hammingNorm (Symp.x φ.cnotF) ≤
+      (univ.filter fun c => Symp.x φ.cnotA c ≠ 0 ∨ Symp.x φ.cnotF c ≠ 0).card :=
+    hle _ _ fun c hc => mem_filter.2 ⟨mem_univ _, Or.inr hc⟩
+  have key : ∀ x : Fin w → F2, (∀ k, x k ≠ 0 → k ∈ S) →
+      (hm f).testBit (encW (FlagCircuit.schedHook σ φ + x)) = true ∧
+        (dm f).testBit (encW x) = true := by
+    intro x hx
+    have hxc := hle _ _ hx
+    have h2 := h1 _ (hpos w (Symp.x φ.gateA) (by rw [popc_encW]; omega))
+    rw [ite_eq_left (hsub _ hA), List.all_eq_true] at h2
+    have h3' := h2 _ (hpos w x (by rw [popc_encW]; omega))
+    rw [ite_eq_left (hsub _ hx), List.all_eq_true] at h3'
+    have h4 := h3' _ (hpos nc (Symp.x φ.cnotA) (by rw [popc_encW]; omega))
+    rw [List.all_eq_true] at h4
+    have h5 := h4 _ (hpos nc (Symp.x φ.cnotF) (by rw [popc_encW]; omega))
+    rw [ite_eq_left (by omega), List.all_eq_true] at h5
+    have h6 := h5 _ (hpos nf φ.prepF (by rw [popc_encW]; omega))
+    rw [ite_eq_left (by omega), List.all_eq_true] at h6
+    have h7 := h6 _ (hpos nf φ.flipF (by rw [popc_encW]; omega))
+    rw [← hf, ite_eq_left ⟨by omega, hf0⟩, Bool.and_eq_true, hhook] at h7
+    exact h7
+  obtain ⟨hx1, hx2⟩ := key _ hDx
+  obtain ⟨hz1, hz2⟩ := key _ hDz
+  rw [hfe] at hx1 hx2 hz1 hz2
+  exact ⟨hx1, hz1, hx2, hz2⟩
+
 end FlagSchedule
+
+/-! ### Codes of transported patterns -/
+
+section Codes
+
+open FlagSchedule
+
+variable {n : ℕ} {ε : (Fin n → F2) → ℕ}
+
+/-- The `X` part of a transported pattern as a sum of single qubits. -/
+theorem x_push_eq_sum {w : ℕ} (pos : Fin w → Fin n) (v : Symp (Fin w) F2) :
+    Symp.x (push pos v) = ∑ k, Symp.x v k • Pi.single (pos k) (1 : F2) := by
+  funext i
+  simp only [push, LinearMap.coe_mk, AddHom.coe_mk, Symp.x_mk, Finset.sum_apply, Pi.smul_apply,
+    Pi.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
+  rw [Finset.sum_filter]
+  exact sum_congr rfl fun k _ => if_congr eq_comm rfl rfl
+
+/-- The `Z` part of a transported pattern as a sum of single qubits. -/
+theorem z_push_eq_sum {w : ℕ} (pos : Fin w → Fin n) (v : Symp (Fin w) F2) :
+    Symp.z (push pos v) = ∑ k, Symp.z v k • Pi.single (pos k) (1 : F2) := by
+  funext i
+  simp only [push, LinearMap.coe_mk, AddHom.coe_mk, Symp.z_mk, Finset.sum_apply, Pi.smul_apply,
+    Pi.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
+  rw [Finset.sum_filter]
+  exact sum_congr rfl fun k _ => if_congr eq_comm rfl rfl
+
+/-- **The code of a sum of single qubits** is the exclusive or of their codes. -/
+theorem code_sum_eq_xorOver (hε : ∀ u v, ε (u + v) = ε u ^^^ ε v) {w : ℕ}
+    (e : Fin w → Fin n → F2) (a : Fin w → F2) :
+    ε (∑ k, a k • e k) = xorOver (encW a) (gt fun k => ε (e k)) w := by
+  have hε0 : ε 0 = 0 := by
+    have h := hε 0 0
+    rw [add_zero] at h
+    have : ε 0 ^^^ ε 0 = 0 := Nat.xor_self _
+    omega
+  have key : ∀ N ≤ w, ε (∑ k ∈ univ.filter (fun k : Fin w => k.val < N), a k • e k) =
+      xorOver (encW a) (gt fun k => ε (e k)) N := by
+    intro N
+    induction N with
+    | zero =>
+      intro _
+      simp [xorOver, hε0]
+    | succ N ih =>
+      intro hN
+      have hins : univ.filter (fun k : Fin w => k.val < N + 1) =
+          insert ⟨N, hN⟩ (univ.filter (fun k : Fin w => k.val < N)) := by
+        ext k
+        simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]
+        omega
+      have ht : (encW a).testBit N = decide (a ⟨N, hN⟩ = 1) := testBit_encW a ⟨N, hN⟩
+      have hg : gt (fun k => ε (e k)) N = ε (e ⟨N, hN⟩) := gt_fin _ ⟨N, hN⟩
+      rw [hins, sum_insert (by simp), hε, ih (by omega), xorOver, Nat.xor_comm, ht, hg]
+      rcases F2.eq_zero_or_eq_one (a ⟨N, hN⟩) with h | h <;> simp [h, hε0]
+  have := key w le_rfl
+  rwa [show univ.filter (fun k : Fin w => k.val < w) = univ by ext k; simp] at this
+
+end Codes
 
 /-! ### Four flags on eight gates -/
 
