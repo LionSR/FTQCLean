@@ -53,8 +53,11 @@ Phys. 17, 083002 (2015).
 * `CSSCode.GaugeFixable.faultyBranch_toMatrix`, `CSSCode.GaugeFixable.add_mem_C_Z_of_syn`:
   with an input error and wrong gauge outcomes the switch leaves the error and gauge errors,
   which the gauge-aware decoder of `B` corrects.
-* `QRM15Switch.faultySwitch`, `QRM15Switch.gauge_decodes`: the switch from `QRM15` tolerates
-  one error together with any number of wrong gauge outcomes.
+* `CSSCode.GaugeFixable.dual`, `CSSCode.GaugeFixable.faultyBranch_swap_toMatrix`,
+  `CSSCode.GaugeFixable.add_mem_C_X_of_syn`: the same for the switch back.
+* `QRM15Switch.faultySwitch`, `QRM15Switch.gauge_decodes`, `QRM15Switch.faultySwitchBack`,
+  `QRM15Switch.gauge_decodes_back`: the switches between `QRM15` and `faceCode` tolerate one
+  error together with any number of wrong gauge outcomes.
 * `QRM15Switch.hadamardSwitch_mulVec_mem`, `QRM15Switch.star_hadamardSwitch_dotProduct`,
   `QRM15Switch.hadamardSwitch_logicalX`, `QRM15Switch.hadamardSwitch_logicalZ`: switching to
   `faceCode`, applying the transversal Hadamard and switching back is a logical Hadamard of
@@ -304,6 +307,55 @@ theorem GaugeVecs.eq_zero_of_mem_span {v : List ((ι → F2) × (ι → F2))} (h
   rw [← hv.sum_eq hm, List.map_congr_left fun p hp => by rw [h0 p hp, zero_smul]]
   simp
 
+omit [DecidableEq ι] in
+theorem GaugeVecs.swap {v : List ((ι → F2) × (ι → F2))} (hv : GaugeVecs v) :
+    GaugeVecs (v.map Prod.swap) where
+  anti q hq := by
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hq
+    rw [Prod.fst_swap, Prod.snd_swap, dotProduct_comm]
+    exact hv.anti p hp
+  pairwise := by
+    rw [List.pairwise_map]
+    refine hv.pairwise.imp fun ⟨h1, h2⟩ => ⟨?_, ?_⟩
+    · rw [Prod.fst_swap, Prod.snd_swap, dotProduct_comm]
+      exact h2
+    · rw [Prod.fst_swap, Prod.snd_swap, dotProduct_comm]
+      exact h1
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem setOf_swap_snd (v : List ((ι → F2) × (ι → F2))) :
+    {z | ∃ q ∈ v.map Prod.swap, q.2 = z} = {x | ∃ p ∈ v, p.1 = x} := by
+  ext x
+  simp only [List.mem_map, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨_, ⟨p, hp, rfl⟩, rfl⟩
+    exact ⟨p, hp, rfl⟩
+  · rintro ⟨p, hp, rfl⟩
+    exact ⟨p.swap, ⟨p, hp, rfl⟩, rfl⟩
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem setOf_swap_fst (v : List ((ι → F2) × (ι → F2))) :
+    {x | ∃ q ∈ v.map Prod.swap, q.1 = x} = {z | ∃ p ∈ v, p.2 = z} := by
+  ext x
+  simp only [List.mem_map, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨_, ⟨p, hp, rfl⟩, rfl⟩
+    exact ⟨p, hp, rfl⟩
+  · rintro ⟨p, hp, rfl⟩
+    exact ⟨p.swap, ⟨p, hp, rfl⟩, rfl⟩
+
+theorem corrOp_gaugeMats_swap : ∀ (v : List ((ι → F2) × (ι → F2))) (c : List Bool),
+    corrOp ((gaugeMats v).map Prod.swap) c =
+      Pauli.toMatrix (Pauli.ofX (gaugeSum (v.map Prod.swap) c) : Pauli ι)
+  | [], c => by
+    cases c <;> simp [corrOp, gaugeMats, gaugeSum]
+  | _ :: _, [] => by simp [corrOp, gaugeMats, gaugeSum]
+  | p :: v, b :: c => by
+    have ih := corrOp_gaugeMats_swap v c
+    simp only [gaugeMats, List.map_cons] at ih ⊢
+    rw [corrOp, ih, gaugeSum, GenPauli.ofX_add, map_mul]
+    cases b <;> simp [pw]
+
 /-! ### Gauge fixing between two CSS codes -/
 
 /-- The relations making the CSS codes `A` and `B` related by gauge fixing with the gauge vectors
@@ -542,6 +594,68 @@ theorem add_mem_C_Z_of_syn_of_weight (h : GaugeFixable A B v) {t : ℕ}
     rw [dotProduct_add, hx x hx', CharTwo.add_self_eq_zero]
   · have := hammingNorm_add_le z z'
     omega
+
+omit [DecidableEq ι] in
+/-- The relations of gauge fixing are symmetric under exchanging `X` and `Z`: the dual of `B`
+and the dual of `A` are related by the swapped gauge vectors. -/
+theorem dual (h : GaugeFixable A B v) : GaugeFixable B.dual A.dual (v.map Prod.swap) where
+  vecs := h.vecs.swap
+  fst_mem q hq := by
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hq
+    exact h.snd_mem p hp
+  snd_mem q hq := by
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hq
+    exact h.fst_mem p hp
+  C_X_le := h.C_Z_le
+  C_Z_le := h.C_X_le
+  C_X_le_sup := by
+    rw [setOf_swap_fst]
+    exact h.C_Z_le_sup
+  C_Z_le_sup := by
+    rw [setOf_swap_snd]
+    exact h.C_X_le_sup
+
+/-- **Switching back with errors and wrong outcomes.** For every Pauli error `E` on a state of
+`B` and all true and reported outcomes of the `Z`-gauge measurements, the corrected state is
+`± E X^k` times the ideal switched state, with `k` a combination of the `X`-gauges `a_i`. -/
+theorem faultyBranch_swap_toMatrix (h : GaugeFixable A B v) {φ : (ι → F2) → ℂ}
+    (hφ : φ ∈ B.toStabCode.codeSpace) (E : Pauli ι) {t r : List Bool}
+    (ht : t.length = v.length) (hr : r.length = v.length) :
+    ∃ c : ℂ, (c = 1 ∨ c = -1) ∧ ∃ k ∈ Submodule.span F2 {x | ∃ p ∈ v, p.1 = x},
+      faultyBranch ((gaugeMats v).map Prod.swap) t r *ᵥ (Pauli.toMatrix E *ᵥ φ) =
+        c • (Pauli.toMatrix (E * Pauli.ofX k) *ᵥ
+          (projList ((gaugeMats v).map Prod.swap) *ᵥ φ)) := by
+  have hσ : List.Forall₂ (fun q b => CommSign q.1 (Pauli.toMatrix E) b)
+      ((gaugeMats v).map Prod.swap)
+      (v.map fun p => decide (Symp.form (Pauli.ofZ p.2 : Pauli ι).toSymp E.toSymp = 1)) := by
+    rw [gaugeMats, List.map_map]
+    exact forall₂_map v _ _ _ fun p _ => commSign_toMatrix (Pauli.ofZ p.2) E
+  have hτ : List.Forall₂ (fun q b => CommSign q.2 (Pauli.toMatrix E) b)
+      ((gaugeMats v).map Prod.swap)
+      (v.map fun p => decide (Symp.form (Pauli.ofX p.1 : Pauli ι).toSymp E.toSymp = 1)) := by
+    rw [gaugeMats, List.map_map]
+    exact forall₂_map v _ _ _ fun p _ => commSign_toMatrix (Pauli.ofX p.1) E
+  refine ⟨sgn r (v.map fun p => decide (Symp.form (Pauli.ofX p.1 : Pauli ι).toSymp E.toSymp = 1)),
+    sgn_eq_one_or _ _, gaugeSum (v.map Prod.swap) (effCorr t r
+      (v.map fun p => decide (Symp.form (Pauli.ofZ p.2 : Pauli ι).toSymp E.toSymp = 1))),
+    setOf_swap_snd v ▸ gaugeSum_mem _ _, ?_⟩
+  rw [faultyBranch_mulVec h.vecs.gaugePairs.swap hσ hτ
+      (by rw [ht, gaugeMats, List.length_map, List.length_map])
+      (by rw [hr, gaugeMats, List.length_map, List.length_map])
+      (h.fst_mulVec hφ), corrOp_gaugeMats_swap, map_mul, ← mulVec_mulVec]
+
+omit [DecidableEq ι] in
+/-- **The gauge-aware decoder of `A`.** After the switch back, `X`-errors distinguished by the
+`Z`-stabilizers of `B`, together with gauge errors `k`, `k'`, are distinguished by the
+`Z`-stabilizers of `A`. -/
+theorem add_mem_C_X_of_syn (h : GaugeFixable A B v) {x x' k k' : ι → F2}
+    (hB : (∀ y ∈ B.C_Z, y ⬝ᵥ x = y ⬝ᵥ x') → x + x' ∈ B.C_X)
+    (hk : k ∈ Submodule.span F2 {x | ∃ p ∈ v, p.1 = x})
+    (hk' : k' ∈ Submodule.span F2 {x | ∃ p ∈ v, p.1 = x})
+    (hsyn : ∀ y ∈ A.C_Z, y ⬝ᵥ (x + k) = y ⬝ᵥ (x' + k')) :
+    x + k + (x' + k') ∈ A.C_X :=
+  h.dual.add_mem_C_Z_of_syn hB ((setOf_swap_snd v).symm ▸ hk) ((setOf_swap_snd v).symm ▸ hk')
+    hsyn
 
 end GaugeFixable
 
@@ -928,5 +1042,22 @@ theorem faceCode_decodes_X {x x' : Q15 → F2} (hx : hammingNorm x ≤ 1)
   · rw [dotProduct_add, hsyn y hy, CharTwo.add_self_eq_zero]
   · have := hammingNorm_add_le x x'
     omega
+
+/-- **The switch back with an error and wrong outcomes.** -/
+theorem faultySwitchBack {φ : (Q15 → F2) → ℂ} (hφ : φ ∈ faceCode.toStabCode.codeSpace)
+    (E : Pauli Q15) {t r : List Bool} (ht : t.length = 3) (hr : r.length = 3) :
+    ∃ c : ℂ, (c = 1 ∨ c = -1) ∧ ∃ k ∈ Submodule.span F2 {x | ∃ p ∈ gaugeVecs, p.1 = x},
+      faultyBranch ((CSSCode.gaugeMats gaugeVecs).map Prod.swap) t r *ᵥ
+          (Pauli.toMatrix E *ᵥ φ) =
+        c • (Pauli.toMatrix (E * Pauli.ofX k) *ᵥ (switchBack *ᵥ φ)) :=
+  gaugeFixable.faultyBranch_swap_toMatrix hφ E ht hr
+
+/-- **The switch back tolerates one `X`-error and any number of wrong outcomes.** -/
+theorem gauge_decodes_back {x x' k k' : Q15 → F2} (hx : hammingNorm x ≤ 1)
+    (hx' : hammingNorm x' ≤ 1) (hk : k ∈ Submodule.span F2 {x | ∃ p ∈ gaugeVecs, p.1 = x})
+    (hk' : k' ∈ Submodule.span F2 {x | ∃ p ∈ gaugeVecs, p.1 = x})
+    (hsyn : ∀ y ∈ QRM15.C_Z, y ⬝ᵥ (x + k) = y ⬝ᵥ (x' + k')) :
+    x + k + (x' + k') ∈ QRM15.C_X :=
+  gaugeFixable.add_mem_C_X_of_syn (fun hs => faceCode_decodes_X hx hx' hs) hk hk' hsyn
 
 end QRM15Switch
