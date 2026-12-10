@@ -590,6 +590,7 @@ import FTQCLean.FT.HilbertFlagCodes
 import FTQCLean.FT.HilbertFlagLookup
 import FTQCLean.FT.HilbertFlagLookupCodes
 import FTQCLean.FT.HilbertFlagRep
+import FTQCLean.FT.HilbertFlagRepCodes
 import FTQCLean.FT.HilbertCatPreparation
 import FTQCLean.FT.HilbertMeasGadgets
 import FTQCLean.FT.Tower.PauliCircuit
