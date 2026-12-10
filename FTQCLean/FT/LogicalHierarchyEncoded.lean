@@ -3,7 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Clifford.HierarchyLevels
 import FTQCLean.FT.BravyiKoenig2D
+import FTQCLean.FT.BravyiKoenigHigher
 import FTQCLean.FT.LogicalHierarchyBridge
 import FTQCLean.Stabilizer.Hilbert.Encoder
 
@@ -28,6 +30,11 @@ as Clifford unitaries (`BravyiKoenig.Grid.logicalU_mem_clifford_of_isLocal2D`).
 * `BravyiKoenig.mul_encoder_of_preserves`: `V W = W (W† V W)` for `V` preserving the code.
 * `BravyiKoenig.logicalLevel_iff_mem_hierarchy`: the abstract equivalence.
 * `BravyiKoenig.logicalLevel_iff_mem_hierarchy_encoder`: the equivalence for stabilizer codes.
+* `BravyiKoenig.not_dense_logicalActions_of_correctsErasure_list`,
+  `BravyiKoenig.Grid.not_dense_logicalActions_of_isLocal2D`: **no universality from local
+  gates.** The logical actions of the locality-preserving logical gates lie in a fixed level of
+  the Clifford hierarchy, which is not dense in the logical unitary group
+  (`Clifford.hierarchy_not_dense`); on a two-dimensional code they are Clifford unitaries.
 -/
 
 open Matrix
@@ -193,5 +200,56 @@ theorem Grid.logicalU_mem_clifford_of_isLocal2D {L r d ρ : ℕ} {S : StabCode (
     logicalU (Lf.encoder z) hUl ∈ Clifford lam :=
   logicalU_mem_clifford_of_logicalLevel_two Lf z hUl
     (Grid.logicalLevel_two_of_isLocal2D hloc hr hd hdρ hUl hU)
+
+/-! ### No universal gate set from locality-preserving gates -/
+
+section NotDense
+
+variable {S : StabCode ι} (Lf : S.LogicalFrame lam) (z : Lf.ZeroState)
+
+/-- The logical actions, through the encoder of `Lf` and `z`, of the logical gates of `S`
+implemented by locality-preserving unitaries with enlargement `enl`. -/
+def logicalActions (enl : Finset ι → Finset ι) : Set (Matrix.unitaryGroup (lam → F2) ℂ) :=
+  {W | ∃ (U : Op ι) (hUl : IsLogical S.codeSpace U),
+    IsLocal U enl ∧ logicalU (Lf.encoder z) hUl = W}
+
+/-- **Bravyi–König non-universality.** If the regions `A₁, …, A_k` and the core region
+`(A₁ᶜ)⁺ ∩ (A₂ᶜ)⁺⁺ ∩ ⋯` are correctable, the logical actions of the locality-preserving logical
+gates lie in the `k`-th level of the Clifford hierarchy. -/
+theorem logicalActions_subset_hierarchy {enl : Finset ι → Finset ι} (hmono : Monotone enl)
+    (As : List (Finset ι)) (hAs : ∀ A ∈ As, S.CorrectsErasure A)
+    (hcore : S.CorrectsErasure (core enl As Finset.univ)) :
+    logicalActions Lf z enl ⊆ Clifford.hierarchy lam As.length := by
+  rintro _ ⟨U, hUl, hU, rfl⟩
+  exact (logicalLevel_iff_mem_hierarchy_encoder Lf z _ hUl).1
+    (logicalLevel_of_correctsErasure_list hUl hU hmono As hAs hcore)
+
+/-- **No universal gate set from locality-preserving logical gates.** Under the hypotheses of
+`logicalActions_subset_hierarchy`, and with at least one encoded qubit, the logical actions of
+the locality-preserving logical gates are not dense in the logical unitary group. -/
+theorem not_dense_logicalActions_of_correctsErasure_list [Nonempty lam]
+    {enl : Finset ι → Finset ι} (hmono : Monotone enl)
+    (As : List (Finset ι)) (hAs : ∀ A ∈ As, S.CorrectsErasure A)
+    (hcore : S.CorrectsErasure (core enl As Finset.univ)) :
+    ¬ Dense (logicalActions Lf z enl) := fun hd =>
+  Clifford.hierarchy_not_dense As.length
+    (hd.mono (logicalActions_subset_hierarchy Lf z hmono As hAs hcore))
+
+end NotDense
+
+/-- **Two-dimensional codes: locality-preserving gates are Clifford and not universal.** On a
+two-dimensional range-`r` local stabilizer code with `8 (5 r + 10 ρ + 1) r² < d` and at least one
+encoded qubit, the logical actions of the logical gates implemented by unitaries spreading
+operators by at most `ρ` are Clifford unitaries, and they are not dense in the logical unitary
+group. -/
+theorem Grid.not_dense_logicalActions_of_isLocal2D [Nonempty lam] {L r d ρ : ℕ}
+    {S : StabCode (Fin L × Fin L)} (hloc : BPT.IsLocal2D L r S) (hr : 1 ≤ r) (hd : S.DistGE d)
+    (hdρ : 8 * (5 * r + 10 * ρ + 1) * r ^ 2 < d) (Lf : S.LogicalFrame lam) (z : Lf.ZeroState) :
+    ¬ Dense (logicalActions Lf z (ball Grid.gdist ρ)) := by
+  intro hdense
+  refine Clifford.hierarchy_not_dense (ι := lam) 2 (hdense.mono ?_)
+  rintro _ ⟨U, hUl, hU, rfl⟩
+  rw [Clifford.mem_hierarchy_two_iff]
+  exact Grid.logicalU_mem_clifford_of_isLocal2D hloc hr hd hdρ Lf z hUl hU
 
 end BravyiKoenig
