@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.HGPGallagerSingleShot
-import FTQCLean.FT.SingleShotResidual
+import FTQCLean.FT.SingleShotRounds
 
 /-!
 # Single-shot decoding of random errors on hypergraph products of Gallager codes
@@ -29,6 +29,9 @@ hypergraph product `hgp H H`, with the good-flip lemma `HGPSSF.key40` (`K = 5`).
 * `hgp_residual_localStochastic`: up to stabilizers, the residual is local stochastic, with a
   parameter of order `q` when syndrome errors have rate at most `q^{101}`
   (`SingleShotPerc.exists_residual_localStochastic` with `K = 5`).
+* `hgp_single_shot_rounds`: over `T` rounds of spacetime noise, the residual stays local
+  stochastic with a parameter independent of `T`, and each round fails with exponentially small
+  probability (`SingleShotPerc.single_shot_rounds` with `K = 5`).
 
 Source: O. Fawzi, A. Grospellier, A. Leverrier, *Constant overhead quantum fault-tolerance with
 quantum expander codes*, arXiv:1808.03821, Theorem 1 and Theorem 13 (one round).
@@ -186,6 +189,58 @@ theorem hgp_residual_localStochastic {W D t : ℕ} (hA : UniqA40 H W) (hB : Uniq
     (fun z hz => hgpHX_mulVec_of_mem_stab hz) hdist (key40 hA hB) (card_nbr_hgpHX_le hcn hrn)
     ht' ht1 (card_neighborFinset_hgp_le hcn hrn) hG1 h hq₀0 hq₀1 (hM ▸ hp₀) hr₀ hq0 hq1 hpq hr
     dec hdec
+  rwa [hM] at this
+
+/-- **Single-shot decoding of `hgp H H` over many rounds** (Fawzi–Grospellier–Leverrier,
+Theorem 1). Under the hypotheses of `hgp_prob_fails_le`, let the spacetime faults of `T` rounds
+be local stochastic with qubit rates at most `p_Q` and syndrome-error rates at most `p_D`, and
+put `ρ = 2 e q / (1 - 2 e Δ_G q)` for `Δ_G = 4 D² + 3 D`. If `2 e Δ_G q₀ < 1`, `2 e Δ_G q < 1`,
+`√ρ + √p_Q ≤ q₀^{11 (1 + D)}`, `√p_D ≤ q₀^{11 (1 + D)}` and `√p_D ≤ q^{101}`, then for any
+choice `decS` of stopped decoder states there are representatives `resid t Φ` of the residuals
+that track the physical residual while no round fails, each round fails with probability at most
+`(|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`, and every `resid s` (`s ≤ T`) is local
+stochastic with parameter `ρ`. -/
+theorem hgp_single_shot_rounds {W D t T : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
+    (hdist : (CSSCode.hgp H H).ZDistGE W) (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
+    (hD : 1 ≤ D) (ht : (11 + 10 * D) * t ≤ W) (ht1 : 1 ≤ t)
+    (decS : ((κ × ι) → F2) → ((κ × ι) → F2) × (Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS σ))
+    {w : Finset (Fin T × (Qb κ ι ⊕ (κ × ι))) → ℝ} {p : Fin T × (Qb κ ι ⊕ (κ × ι)) → ℝ}
+    (h : IsLocalStochastic w p) {pQ pD q₀ q : ℝ} (hpQ0 : 0 ≤ pQ) (hpD0 : 0 ≤ pD)
+    (hpQ : ∀ s x, p (s, .inl x) ≤ pQ) (hpD : ∀ s k, p (s, .inr k) ≤ pD)
+    (hq₀0 : 0 ≤ q₀) (hq₀1 : q₀ ≤ 1)
+    (hr₀ : 2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q₀ < 1)
+    (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
+    (hr : 2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q < 1)
+    (hρQ : Real.sqrt (2 * Real.exp 1 * q /
+        (1 - 2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q)) +
+      Real.sqrt pQ ≤ q₀ ^ (11 * (1 + D)))
+    (hρD : Real.sqrt pD ≤ q₀ ^ (11 * (1 + D))) (hqD : Real.sqrt pD ≤ q ^ 101) :
+    ∃ rep : Finset (Qb κ ι ⊕ (κ × ι)) → Qb κ ι → F2,
+      (∀ (Φ : Finset (Fin T × (Qb κ ι ⊕ (κ × ι)))) t',
+        (∀ s < t', NoFrac (hgpHX H H) (gen H) (11 * (1 + D)) t (eff rep s Φ)) →
+        phys (hgpHX H H) decS t' Φ + resid rep t' Φ ∈ stab H) ∧
+      (∀ s < T, ∑ Φ with ¬ NoFrac (hgpHX H H) (gen H) (11 * (1 + D)) t (eff rep s Φ), w Φ ≤
+        (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) /
+            (Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ)) *
+          (2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q₀) ^ t /
+          (1 - 2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q₀)) ∧
+      (∀ s ≤ T, ∀ A : Finset (Qb κ ι), ∑ Φ with ∀ x ∈ A, resid rep s Φ x ≠ 0, w Φ ≤
+        (2 * Real.exp 1 * q /
+          (1 - 2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q)) ^
+            #A) := by
+  classical
+  simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist
+  have hM : (1 + 2 * 5) * (1 + D) = 11 * (1 + D) := by ring
+  have ht' : (1 + 2 * 5 * (D + 1)) * t ≤ W := by
+    have : 1 + 2 * 5 * (D + 1) = 11 + 10 * D := by ring
+    rw [this]; exact ht
+  have hG1 : 1 ≤ D * (D + D) + D * (D + D) + D + (D + D) := by omega
+  have := single_shot_rounds (K := 5) (Δ := D)
+    (fun z hz => hgpHX_mulVec_of_mem_stab hz) hdist (key40 hA hB) (card_nbr_hgpHX_le hcn hrn)
+    ht' ht1 (card_neighborFinset_hgp_le hcn hrn) hG1 decS hdecS h hpQ0 hpD0 hpQ hpD hq₀0 hq₀1
+    hr₀ hq0 hq1 hr (hM ▸ hρQ) (hM ▸ hρD) hqD
   rwa [hM] at this
 
 -- The noise space `Qb ⊕ (checks)` is a nested sum of products of `Fin` types, whose decidable
