@@ -26,7 +26,9 @@ with zeros `α, …, α^{2t}` and `X_i = α^i`, the received word determines the
   the formal derivative, and `Λ'(X_i⁻¹) ≠ 0`. So the error values follow.
 * **Syndromes of received words** (`CyclicCode.KeyEq.aeval_toPoly_add`): for a codeword `c`
   of a code whose generator vanishes at `α^j`, `y = c + e` has syndrome
-  `aeval (α^j) y = ∑_{i ∈ supp e} e_i (α^i)^j`.
+  `aeval (α^j) y = ∑_{i ∈ supp e} e_i (α^i)^j`; so the syndrome polynomial of the received word is
+  that of the error (`syndrome_received`), and every key-equation solution computed from the
+  received word vanishes at the inverse error locators (`eval_eq_zero_of_received`).
 -/
 
 open Polynomial Finset
@@ -267,5 +269,43 @@ theorem aeval_toPoly_add [DecidableEq K] {g : K[X]} {c e : ZMod n → K} (hc : c
   refine (Finset.sum_subset (Finset.filter_subset _ _) fun i _ hi => ?_).symm
   simp only [mem_filter, mem_univ, true_and, not_not] at hi
   rw [hi, map_zero, zero_mul]
+
+/-- **The received syndrome polynomial.** If `g` vanishes at `α, …, α^{m}` (`α` a primitive
+`n`-th root of unity) and `c ∈ gen g`, the syndrome polynomial computed from `y = c + e` is the
+syndrome polynomial of the error pattern `e` with locators `α^i` and values `e_i`. -/
+theorem syndrome_received [DecidableEq K] {α : L} (hα : IsPrimitiveRoot α n) {g : K[X]} {m : ℕ}
+    (hroots : ∀ j < m, aeval (α ^ (j + 1)) g = 0) {c : ZMod n → K} (hc : c ∈ gen n g)
+    (e : ZMod n → K) :
+    ∑ j ∈ range m, C (aeval (α ^ (j + 1)) (toPoly K (c + e))) * Polynomial.X ^ j =
+      syndrome (univ.filter fun i => e i ≠ 0) (fun i => α ^ i.val)
+        (fun i => algebraMap K L (e i)) m := by
+  unfold syndrome
+  refine Finset.sum_congr rfl fun j hj => ?_
+  have hβn : (α ^ (j + 1)) ^ n = 1 := by
+    rw [← pow_mul, mul_comm, pow_mul, hα.pow_eq_one, one_pow]
+  rw [aeval_toPoly_add hc hβn (hroots j (Finset.mem_range.1 hj))]
+  congr 2
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← pow_mul, ← pow_mul, mul_comm i.val]
+
+/-- **Locating the errors from the received word.** Let `g` vanish at `α, …, α^{2t}` and let
+`y = c + e` with `c ∈ gen g` and at most `t` errors. Every solution `(Λ', Ω')` of the key equation
+`Λ' S_y ≡ Ω' (mod x^{2t})` for the received syndrome polynomial `S_y`, with `deg Λ' ≤ t` and
+`deg Ω' < t`, vanishes at `α^{-i}` for every error position `i`. -/
+theorem eval_eq_zero_of_received [DecidableEq K] {α : L} (hα : IsPrimitiveRoot α n) {g : K[X]}
+    {t : ℕ} (hroots : ∀ j < 2 * t, aeval (α ^ (j + 1)) g = 0) {c e : ZMod n → K}
+    (hc : c ∈ gen n g) (he : hammingNorm e ≤ t) {Λ' Ω' : L[X]}
+    (h : Polynomial.X ^ (2 * t) ∣
+      Λ' * (∑ j ∈ range (2 * t), C (aeval (α ^ (j + 1)) (toPoly K (c + e))) * Polynomial.X ^ j) -
+        Ω')
+    (hΛ : Λ'.natDegree ≤ t) (hΩ : Ω'.natDegree < t) {i : ZMod n} (hi : e i ≠ 0) :
+    Λ'.eval (α ^ i.val)⁻¹ = 0 := by
+  rw [syndrome_received hα hroots hc e] at h
+  have hα0 : α ≠ 0 := hα.ne_zero (NeZero.ne n)
+  exact eval_eq_zero (T := univ.filter fun i => e i ≠ 0) (X := fun i => α ^ i.val)
+    (fun i _ => pow_ne_zero _ hα0)
+    (fun i hi => by simpa using (mem_filter.1 hi).2)
+    (fun i _ i' _ h => ZMod.val_injective n (hα.pow_inj (ZMod.val_lt i) (ZMod.val_lt i') h))
+    he h hΛ hΩ (by simpa using hi)
 
 end CyclicCode.KeyEq
