@@ -207,4 +207,170 @@ theorem card_lt_Z_le {ε δ τ : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) (hτ : 0 <
         · rwa [le_div_iff₀ h1δ]
     _ = 2 ^ n * ε / (1 - δ) + √3 ^ n * √2 / √τ := by rw [add_comm, div_div_eq_mul_div]
 
+theorem sqrt_three_div_two_lt_one : √3 / 2 < 1 := by
+  have : √3 < 2 := by
+    rw [show (2 : ℝ) = √4 by rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]]
+    exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
+  linarith
+
+theorem sqrt_three_div_two_sq : (√3 / 2) ^ 2 = 3 / 4 := by
+  rw [div_pow, Real.sq_sqrt (by norm_num)]; norm_num
+
+/-- **Polar codes achieve the capacity of the binary erasure channel.** For every rate
+`R < 1 - ε` and every `η > 0` there are `n` and a set `A` of at least `R 2^n` of the synthetic
+channels whose erasure probabilities sum to at most `η`. -/
+theorem exists_good_set {ε R η : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) (hR : R < 1 - ε) (hη : 0 < η) :
+    ∃ n, ∃ A : Finset (Fin n → Bool), R * 2 ^ n ≤ #A ∧ ∑ w ∈ A, Z ε n w ≤ η := by
+  by_cases hR0 : R ≤ 0
+  · exact ⟨0, ∅, by simpa using hR0, by simpa using hη.le⟩
+  push Not at hR0
+  set g := 1 - ε - R with hg
+  have hg0 : 0 < g := by linarith
+  have hg1 : g ≤ 1 := by linarith
+  set ρ : ℝ := √3 / 2 with hρ
+  have hρ0 : 0 < ρ := by positivity
+  have hρ1 : ρ < 1 := sqrt_three_div_two_lt_one
+  have hρ2 : ρ ^ 2 = 3 / 4 := sqrt_three_div_two_sq
+  have hs3 : √3 = 2 * ρ := by rw [hρ]; ring
+  set δ : ℝ := min (1 / 2) (g / 8)
+  have hδ0 : 0 < δ := lt_min (by norm_num) (by linarith)
+  have hδh : δ ≤ 1 / 2 := min_le_left _ _
+  have hδg : δ ≤ g / 8 := min_le_right _ _
+  have hεδ : ε / (1 - δ) ≤ ε + g / 4 := by
+    rw [div_le_iff₀ (by linarith)]
+    nlinarith [mul_le_mul_of_nonneg_left hδg h0, mul_le_mul_of_nonneg_left hδg hg0.le]
+  -- stage B: the length `n₁` of the suction stage
+  obtain ⟨n₁, hn₁, hn₁1⟩ := ((tendsto_pow_const_div_const_pow_of_one_lt 4
+    (by norm_num : (1 : ℝ) < 2)).eventually (gt_mem_nhds (by positivity : (0 : ℝ) < g / 320))
+    |>.and (eventually_ge_atTop 1)).exists
+  have h2n₁ : (0 : ℝ) < 2 ^ n₁ := by positivity
+  have hVbad : (#{v : Fin n₁ → Bool | ones v ≤ 4} : ℝ) ≤ g / 4 * 2 ^ n₁ := by
+    have hc : (#{v : Fin n₁ → Bool | ones v ≤ 4} : ℝ) ≤ 5 * ((n₁ : ℝ) + 1) ^ 4 := by
+      exact_mod_cast card_ones_le n₁
+    have hn : ((n₁ : ℝ) + 1) ^ 4 ≤ 16 * (n₁ : ℝ) ^ 4 := by
+      have : (n₁ : ℝ) + 1 ≤ 2 * n₁ := by
+        have : (1 : ℝ) ≤ n₁ := by exact_mod_cast hn₁1
+        linarith
+      calc ((n₁ : ℝ) + 1) ^ 4 ≤ (2 * n₁) ^ 4 := pow_le_pow_left₀ (by positivity) this 4
+        _ = 16 * (n₁ : ℝ) ^ 4 := by ring
+    rw [div_lt_iff₀ h2n₁] at hn₁
+    nlinarith
+  set Vg : Finset (Fin n₁ → Bool) := {v | 5 ≤ ones v}
+  have hVg : (1 - g / 4) * 2 ^ n₁ ≤ (#Vg : ℝ) := by
+    have hsplit := Finset.card_filter_add_card_filter_not (s := (univ : Finset (Fin n₁ → Bool)))
+      (fun v => ones v ≤ 4)
+    have hnot : ({v | ¬ ones v ≤ 4} : Finset (Fin n₁ → Bool)) = Vg := by
+      ext v; simp [Vg]; omega
+    rw [hnot, Finset.card_univ, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] at hsplit
+    have : (#{v : Fin n₁ → Bool | ones v ≤ 4} : ℝ) + #Vg = 2 ^ n₁ := by exact_mod_cast hsplit
+    nlinarith
+  -- stage A: the length `2 m` of the polarization stage
+  have hpow : Tendsto (fun m : ℕ => ρ ^ m) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one hρ0.le hρ1
+  have h8lt : 8 * ρ ^ 32 < 1 := by
+    rw [show ρ ^ 32 = (ρ ^ 2) ^ 16 by ring, hρ2]; norm_num
+  have h8 : Tendsto (fun m : ℕ => (8 * ρ ^ 32) ^ m) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) h8lt
+  have ha := (hpow.const_mul √2).eventually (gt_mem_nhds (by linarith : (√2 * 0 : ℝ) < g / 4))
+  have hb := (hpow.const_mul (2 ^ n₁)).eventually (gt_mem_nhds (by simp : (2 ^ n₁ * 0 : ℝ) < 1))
+  have hd := h8.eventually (gt_mem_nhds hη)
+  have he := hpow.eventually (gt_mem_nhds hδ0)
+  obtain ⟨m, ham, hbm, hcm, hdm, hem⟩ :=
+    (ha.and (hb.and ((eventually_ge_atTop n₁).and (hd.and he)))).exists
+  have hρm0 : 0 < ρ ^ m := by positivity
+  have hρm1 : ρ ^ m ≤ 1 := pow_le_one₀ hρ0.le hρ1.le
+  set τ : ℝ := ρ ^ (2 * m)
+  have hτ : τ = ρ ^ m * ρ ^ m := by simp only [τ, ← pow_add, two_mul]
+  have hτ0 : 0 < τ := by positivity
+  have hτδ : τ ≤ δ := by rw [hτ]; nlinarith
+  have hsqτ : √τ = ρ ^ m := by
+    rw [hτ, ← sq, Real.sqrt_sq hρm0.le]
+  set U : Finset (Fin (2 * m) → Bool) := {u | Z ε (2 * m) u ≤ τ}
+  have hU : (R + g / 2) * 2 ^ (2 * m) ≤ (#U : ℝ) := by
+    have hA := card_lt_Z_le h0 h1 hτ0 hτδ hδh (2 * m)
+    rw [hsqτ, hs3, mul_pow, pow_mul ρ 2 m] at hA
+    have hsplit := Finset.card_filter_add_card_filter_not
+      (s := (univ : Finset (Fin (2 * m) → Bool))) (fun u => Z ε (2 * m) u ≤ τ)
+    have hnot : ({u | ¬ Z ε (2 * m) u ≤ τ} : Finset (Fin (2 * m) → Bool)) =
+        ({u | τ < Z ε (2 * m) u} : Finset _) := by
+      ext u; simp
+    rw [hnot, Finset.card_univ, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] at hsplit
+    have hs : (#U : ℝ) + #{u : Fin (2 * m) → Bool | τ < Z ε (2 * m) u} = 2 ^ (2 * m) := by
+      exact_mod_cast hsplit
+    have h22 : (0 : ℝ) < 2 ^ (2 * m) := by positivity
+    have hterm : (2 : ℝ) ^ (2 * m) * (ρ ^ 2) ^ m * √2 / ρ ^ m = 2 ^ (2 * m) * (√2 * ρ ^ m) := by
+      rw [← pow_mul, mul_comm 2 m, pow_mul]
+      field_simp
+      ring
+    rw [hterm, mul_div_assoc] at hA
+    have h1' := mul_le_mul_of_nonneg_left hεδ h22.le
+    have h2' := mul_le_mul_of_nonneg_left ham.le h22.le
+    nlinarith
+  -- the good set
+  refine ⟨2 * m + n₁, (Vg ×ˢ U).image fun p => combine p.1 p.2, ?_, ?_⟩
+  · have hinj : Set.InjOn (fun p : (Fin n₁ → Bool) × (Fin (2 * m) → Bool) => combine p.1 p.2)
+        (Vg ×ˢ U : Finset _) := by
+      rintro ⟨v, u⟩ _ ⟨v', u'⟩ _ h
+      simp only at h
+      have h1 := congrArg first h
+      have h2 := congrArg last h
+      rw [first_combine, first_combine] at h1
+      rw [last_combine, last_combine] at h2
+      rw [h1, h2]
+    rw [Finset.card_image_of_injOn hinj, Finset.card_product, Nat.cast_mul, pow_add]
+    have hR1 : R ≤ 1 := by linarith
+    have hfac : R ≤ (1 - g / 4) * (R + g / 2) := by nlinarith
+    calc R * (2 ^ (2 * m) * 2 ^ n₁) ≤ (1 - g / 4) * (R + g / 2) * (2 ^ (2 * m) * 2 ^ n₁) :=
+          mul_le_mul_of_nonneg_right hfac (by positivity)
+      _ = ((1 - g / 4) * 2 ^ n₁) * ((R + g / 2) * 2 ^ (2 * m)) := by ring
+      _ ≤ #Vg * #U := mul_le_mul hVg hU (mul_nonneg (by linarith) (by positivity))
+          (Nat.cast_nonneg _)
+  · have hinj : Set.InjOn (fun p : (Fin n₁ → Bool) × (Fin (2 * m) → Bool) => combine p.1 p.2)
+        (Vg ×ˢ U : Finset _) := by
+      rintro ⟨v, u⟩ _ ⟨v', u'⟩ _ h
+      simp only at h
+      have h1 := congrArg first h
+      have h2 := congrArg last h
+      rw [first_combine, first_combine] at h1
+      rw [last_combine, last_combine] at h2
+      rw [h1, h2]
+    rw [Finset.sum_image hinj]
+    set B : ℝ := 2 ^ n₁ * τ
+    have hB0 : 0 ≤ B := by positivity
+    have hBρ : B ≤ ρ ^ m := by
+      simp only [B, hτ]
+      nlinarith
+    have hterm : ∀ p ∈ Vg ×ˢ U, Z ε (2 * m + n₁) (combine p.1 p.2) ≤ (ρ ^ m) ^ 32 := by
+      rintro ⟨v, u⟩ hp
+      simp only [Finset.mem_product, Vg, U, Finset.mem_filter, Finset.mem_univ, true_and] at hp
+      simp only
+      rw [Z_add, first_combine, last_combine]
+      have hz := Z_mem h0 h1 (2 * m) u
+      refine (Z_le_pow hz.1 hp.2 hz.2 n₁ v).trans ?_
+      calc (2 ^ zeros v * τ) ^ 2 ^ ones v ≤ B ^ 2 ^ ones v :=
+            pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_right
+              (pow_le_pow_right₀ (by norm_num) (zeros_le v)) hτ0.le) _
+        _ ≤ B ^ 32 := pow_le_pow_of_le_one hB0 (hBρ.trans hρm1)
+            (by calc 32 = 2 ^ 5 := by norm_num
+                  _ ≤ 2 ^ ones v := Nat.pow_le_pow_right (by norm_num) hp.1)
+        _ ≤ (ρ ^ m) ^ 32 := pow_le_pow_left₀ hB0 hBρ 32
+    calc ∑ p ∈ Vg ×ˢ U, Z ε (2 * m + n₁) (combine p.1 p.2)
+        ≤ ∑ _p ∈ Vg ×ˢ U, (ρ ^ m) ^ 32 := Finset.sum_le_sum hterm
+      _ = #(Vg ×ˢ U) * (ρ ^ m) ^ 32 := by rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ 2 ^ (2 * m + n₁) * (ρ ^ m) ^ 32 := by
+          gcongr
+          calc (#(Vg ×ˢ U) : ℝ) ≤ #(univ : Finset ((Fin n₁ → Bool) × (Fin (2 * m) → Bool))) := by
+                exact_mod_cast Finset.card_le_univ _
+            _ = 2 ^ (2 * m + n₁) := by
+                rw [Finset.card_univ]
+                simp [Fintype.card_prod, pow_add, mul_comm]
+      _ ≤ 2 ^ (3 * m) * (ρ ^ m) ^ 32 := by
+          gcongr
+          · norm_num
+          · omega
+      _ = (8 * ρ ^ 32) ^ m := by
+          rw [mul_pow, ← pow_mul ρ m 32, ← pow_mul ρ 32 m, mul_comm m 32, pow_mul (2 : ℝ) 3 m]
+          norm_num
+      _ ≤ η := hdm.le
+
 end PolarBEC
