@@ -26,6 +26,7 @@ are measured column by column instead, `(r - 1, c - 1)`, `(r, c - 1)`, `(r - 1, 
 * `TVRotatedBad.badSched`: the column-by-column schedule.
 * `TVRotatedBad.sHookVec_hooks`: `⌈d/2⌉` hooks make a logical bit flip.
 * `TVRotatedBad.rotated_bad_order`: the lower bound for every decoder.
+* `TVRotatedBad.rotated_bad_distance`: the circuit distance is exactly `⌈d/2⌉`.
 * `TVRotatedBad.rotated_bad_theta`: the decoded error is `Θ((T + 1) p^⌈⌈d/2⌉/2⌉)`; the generic
   hook bound `D / ⌊W/2⌋` of `ofSched_rounds` is attained.
 -/
@@ -341,5 +342,27 @@ theorem rotated_bad_theta (d T : ℕ) (hd : 2 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
   have h := hlow dec (k := k) (by rw [hc]; exact hk) (by rw [hc]; exact hkN) hp0 hp1
   rw [hc] at h
   exact (frac_le_rounds_lower hk hp0 hp1 (T + 1)).trans h
+
+/-- **The circuit distance of the rotated surface code with the wrong `CNOT` order is exactly
+`⌈d/2⌉`**: every logical fault of the detector error model has weight at least `⌈d/2⌉`, and the
+`⌈d/2⌉` hooks on column `1` form one. -/
+theorem rotated_bad_distance (d T : ℕ) (hd : 2 ≤ d) :
+    (memDemTM (TSched.ofSched (badSched d) T) ∅ fun _ : Unit => obsRow (zrow d 0)).DistGE
+        ((d + 1) / 2) ∧
+      ¬ (memDemTM (TSched.ofSched (badSched d) T) ∅ fun _ : Unit => obsRow (zrow d 0)).DistGE
+        ((d + 1) / 2 + 1) := by
+  have hN : ((d + 1) / 2 - 1) * max 1 ((badSched d).W / 2) < d := by
+    change ((d + 1) / 2 - 1) * max 1 (4 / 2) < d
+    rw [show max 1 (4 / 2) = 2 from rfl]
+    omega
+  refine ⟨distGE_hook ∅ _ univ (fun _ _ _ => Finset.notMem_empty _)
+      (fun _ => ⟨zrow d 0, rfl, fun _ a => by rw [dotProduct_comm]; exact hzL_bad a,
+        fun x hx hz => hD_bad x (fun b => by
+          have h := hx b (mem_univ _)
+          erw [ofSched_hZ] at h
+          exact h) hz⟩) (fun _ a b _ => by rw [dotProduct_comm]; exact horth_bad a b) hN, ?_⟩
+  have h := ofSched_not_distGE (badSched d) T (zrow d 0) (hooks d hd) ∅ (hxZ_hooks hd)
+    (hxo_hooks hd)
+  rwa [card_hooks_empty hd] at h
 
 end TVRotatedBad

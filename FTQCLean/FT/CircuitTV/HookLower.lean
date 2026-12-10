@@ -269,6 +269,38 @@ theorem L_faultSetAt (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
   change ∑ μ ∈ faultSetAt S r H Y, W o ⬝ᵥ (faultModelT S).flipVec μ = _
   rw [sum_flip_faultSetAt (hWz o)]
 
+/-- **Hooks and idle faults of one round adding up to a logical bit flip form a logical fault of
+the detector error model.** -/
+theorem isLogical_faultSetAt (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
+    (W : O → Fin (circT S).numMeas → F2) (hWz : ∀ o, ZSupp (W o)) (r : Fin (T + 1))
+    (H : Finset (Fin S.sh.nX × Fin S.sh.W)) (Y : Finset V)
+    (hxZ : ∀ r' b, S.hZ r' b ⬝ᵥ (hookVec S r H + F2.indicator Y) = 0) {v : O → F2} (hv : v ≠ 0)
+    (hWr : ∀ o, dReg (W o) r.val ⬝ᵥ (hookVec S r H + F2.indicator Y) = v o) :
+    (memDemTM S E W).IsLogical (F2.indicator (faultSetAt S r H Y)) := by
+  refine ⟨H_faultSetAt E W r H Y hxZ, fun h => hv (funext fun o => ?_)⟩
+  rw [L_faultSetAt E W hWz r H Y] at h
+  exact (hWr o).symm.trans (congrFun h o)
+
+omit [Fintype V] [DecidableEq V] in
+theorem hammingNorm_F2_indicator {ι : Type*} [Fintype ι] [DecidableEq ι] (F : Finset ι) :
+    hammingNorm (F2.indicator F) = F.card := by
+  unfold hammingNorm
+  congr 1
+  ext i
+  simp [F2.indicator_apply]
+
+/-- **The circuit distance is at most the number of hooks and idle faults** adding up to a logical
+bit flip. -/
+theorem not_distGE_faultSetAt (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
+    (W : O → Fin (circT S).numMeas → F2) (hWz : ∀ o, ZSupp (W o)) (r : Fin (T + 1))
+    (H : Finset (Fin S.sh.nX × Fin S.sh.W)) (Y : Finset V)
+    (hxZ : ∀ r' b, S.hZ r' b ⬝ᵥ (hookVec S r H + F2.indicator Y) = 0) {v : O → F2} (hv : v ≠ 0)
+    (hWr : ∀ o, dReg (W o) r.val ⬝ᵥ (hookVec S r H + F2.indicator Y) = v o) :
+    ¬ (memDemTM S E W).DistGE (H.card + Y.card + 1) := fun hd => by
+  have h := hd _ (isLogical_faultSetAt E W hWz r H Y hxZ hv hWr)
+  rw [hammingNorm_F2_indicator, card_faultSetAt] at h
+  omega
+
 variable [DecidableEq O]
 
 /-- **The lower bound for every decoder from hooks and idle faults.** Let the hooks `H` and the
@@ -503,5 +535,18 @@ theorem ofSched_hook_rounds (sh : Sched V) (T : ℕ) (zL : V → F2)
       (fun _ _ => by rw [dReg_obsRow]; rfl) hk hkN hp0 hp1
     simp only [dReg_obsRow] at h
     exact h
+
+/-- **The circuit distance of a fixed schedule is at most the number of hooks and idle faults**
+adding up to a logical bit flip. -/
+theorem ofSched_not_distGE (sh : Sched V) (T : ℕ) (zL : V → F2)
+    (H : Finset (Fin sh.nX × Fin sh.W)) (Y : Finset V)
+    (hxZ : ∀ b, sh.hZ b ⬝ᵥ (sHookVec sh H + F2.indicator Y) = 0)
+    (hxo : zL ⬝ᵥ (sHookVec sh H + F2.indicator Y) ≠ 0) :
+    ¬ (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL).DistGE
+      (H.card + Y.card + 1) :=
+  not_distGE_faultSetAt (S := TSched.ofSched sh T) ∅ (fun _ : Unit => obsRow zL)
+    (fun _ => zSupp_obsRow zL) 0 H Y (fun _ b => by erw [ofSched_hZ]; exact hxZ b)
+    (v := fun _ => zL ⬝ᵥ (sHookVec sh H + F2.indicator Y)) (fun h => hxo (congrFun h ()))
+    (fun _ => by rw [dReg_obsRow]; rfl)
 
 end TVExtraction
