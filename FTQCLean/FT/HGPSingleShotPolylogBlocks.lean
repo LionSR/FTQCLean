@@ -15,7 +15,7 @@ and single-shot decoding. For every large `W` we pick the block index `m = q (�
 with `q = ⌈β⌉ + 2`, and `B = ⌊W / k_m⌋ + 1` blocks. Then:
 
 * the `B` blocks hold at least `W` logical qubits;
-* they use at most `2 (r² + c²) / (r - c)² · W` data qubits;
+* for any fixed `η > 0`, they use at most `(1 + η) (r² + c²) / (r - c)² · W` data qubits;
 * each block has at most `K₀ (⌊log₂ W⌋ + 1)²` data qubits;
 * every circuit of transversal CNOTs and noisy transversal measurements on these blocks, of depth
   `T ≤ A W^β`, under composite circuit noise below threshold, fails with probability at most `ε`.
@@ -61,27 +61,30 @@ theorem half_pow_succ_mul (m : ℕ) : (1 / 2 : ℝ) ^ (m + 1) * 2 ^ m = 1 / 2 :=
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
+set_option maxHeartbeats 400000 in
+-- The proof carries the large failure statement of the blocks through a long arithmetic argument.
 /-- **Gottesman's block architecture with single-shot decoding.** Let `121 ≤ c < r`. There are
 Gallager codes `H m` whose hypergraph products have at least `k_m` logical qubits and both
 distances greater than `A_m`, such that the following holds. Fix gate degrees `a, d ≥ 1`, a
 schedule depth `S`, a composite-fault structure `(s, K')`, a rate
 `0 ≤ p ≤ min(p_comp(r, a, d, S, s, K'), p_comp(r, d, a, S, s, K'))`, a polynomial `A W^β` and a
-target `ε > 0`. Then there is a constant `K₀` such that every large number `W` of logical qubits
-fits in `B` blocks of some `hgp (H m) (H m)`, `W ≤ B k_m`, with at most
-`2 (r² + c²) / (r - c)² · W` data qubits in all and at most `K₀ (⌊log₂ W⌋ + 1)²` data qubits per
-block, and for every number `T ≤ A W^β` of rounds every circuit with block-linear gates and noisy
-transversal measurements on these blocks fails with probability at most `ε` (`GatesMeasBound`). -/
+target `ε > 0`, and let `η > 0`. Then there is a constant `K₀` such that every large number `W` of
+logical qubits fits in `B` blocks of some `hgp (H m) (H m)`, `W ≤ B k_m`, with at most
+`(1 + η) (r² + c²) / (r - c)² · W` data qubits in all and at most `K₀ (⌊log₂ W⌋ + 1)²` data
+qubits per block, and for every number `T ≤ A W^β` of rounds every circuit with block-linear gates
+and noisy transversal measurements on these blocks fails with probability at most `ε`
+(`GatesMeasBound`). -/
 theorem exists_css_polylog_blocks_gates_meas {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) :
     ∃ H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2,
       (∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r)) ∧
       (∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical) ∧
       (∀ m, (CSSCode.hgp (H m) (H m)).XDistGE (famA r m + 1) ∧
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1)) ∧
-      ∀ (S s K' a d : ℕ) {p A β ε : ℝ}, 1 ≤ s → 1 ≤ K' → 1 ≤ a → 1 ≤ d → 0 ≤ p →
-        p ≤ pcompGate r a d S s K' → p ≤ pcompGate r d a S s K' → 0 ≤ A → 0 ≤ β → 0 < ε →
+      ∀ (S s K' a d : ℕ) {p A β ε η : ℝ}, 1 ≤ s → 1 ≤ K' → 1 ≤ a → 1 ≤ d → 0 ≤ p →
+        p ≤ pcompGate r a d S s K' → p ≤ pcompGate r d a S s K' → 0 ≤ A → 0 ≤ β → 0 < ε → 0 < η →
       ∃ K₀ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (H m) (H m)).toStabCode.numLogical ∧
-        ((B * famN c r m : ℕ) : ℝ) ≤ 2 * ((r : ℝ) ^ 2 + (c : ℝ) ^ 2) / ((r : ℝ) - c) ^ 2 * W ∧
+        ((B * famN c r m : ℕ) : ℝ) ≤ (1 + η) * ((r : ℝ) ^ 2 + (c : ℝ) ^ 2) / ((r : ℝ) - c) ^ 2 * W ∧
         famN c r m ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → GatesMeasBound (H m) S T B a d s K' p ε := by
   have hr : 1 ≤ r := by omega
@@ -93,7 +96,7 @@ theorem exists_css_polylog_blocks_gates_meas {c r : ℕ} (hc121 : 121 ≤ c) (hc
     unfold famK
     rw [Nat.mul_sub, mul_comm c]
   refine ⟨H, fun m => ⟨hcn m, hrn m⟩, hk, fun m => ⟨hdX m, hdZ m⟩,
-    fun S s K' a d p A β ε hs1 hK1 ha1 hd1 hp0 hpX hpZ hA hβ hε => ?_⟩
+    fun S s K' a d p A β ε η hs1 hK1 ha1 hd1 hp0 hpX hpZ hA hβ hε hη => ?_⟩
   -- The exponent `q` and the block-size constant `K₀`.
   set q := ⌈β⌉₊ + 2 with hq
   set K₀ := (4 * 36 ^ r * r ^ 2 * (11 + 10 * r) * (q + 1)) ^ 2 * (r ^ 2 + c ^ 2) with hK₀
@@ -102,7 +105,8 @@ theorem exists_css_polylog_blocks_gates_meas {c r : ℕ} (hc121 : 121 ≤ c) (hc
     positivity
   have hK₀r : (0 : ℝ) < K₀ := by exact_mod_cast hK₀pos
   -- `n² / 2ⁿ` tends to zero.
-  set δ : ℝ := min (ε / (32 * (A + 1) * K₀)) (1 / (2 * K₀)) with hδ
+  set δ : ℝ := min (ε / (32 * (A + 1) * K₀)) (min 1 η / (2 * K₀)) with hδ
+  have hmin : 0 < min 1 η := lt_min one_pos hη
   have hδ0 : 0 < δ := lt_min (by positivity) (by positivity)
   obtain ⟨L₀, hL₀⟩ := eventually_atTop.mp
     ((tendsto_pow_const_div_const_pow_of_one_lt 2 (by norm_num : (1 : ℝ) < 2)).eventually
@@ -125,25 +129,32 @@ theorem exists_css_polylog_blocks_gates_meas {c r : ℕ} (hc121 : 121 ≤ c) (hc
       _ = 2 * K₀ * δ * 2 ^ L := by ring
   have hW1 : (1 : ℝ) ≤ W := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hW0
   have h2LW : (2 : ℝ) ^ L ≤ W := by exact_mod_cast h2L
-  have hNW : famN c r m ≤ W := by
-    have h1 : (K₀ : ℝ) * ((L : ℝ) + 1) ^ 2 ≤ W := by
+  have hNmin : (famN c r m : ℝ) ≤ min 1 η * W := by
+    have h1 : (K₀ : ℝ) * ((L : ℝ) + 1) ^ 2 ≤ min 1 η * W := by
       refine hpoly.trans ?_
-      have : 2 * K₀ * δ ≤ 1 := by
-        have := min_le_right (ε / (32 * (A + 1) * K₀)) (1 / (2 * K₀))
+      have : 2 * K₀ * δ ≤ min 1 η := by
+        have := min_le_right (ε / (32 * (A + 1) * K₀)) (min 1 η / (2 * K₀))
         rw [← hδ] at this
-        calc 2 * K₀ * δ ≤ 2 * K₀ * (1 / (2 * K₀)) := by gcongr
-          _ = 1 := by field_simp
-      nlinarith [pow_pos (by norm_num : (0 : ℝ) < 2) L]
-    have h2 : ((K₀ * (L + 1) ^ 2 : ℕ) : ℝ) ≤ W := by push_cast; exact h1
-    exact hNK.trans (by exact_mod_cast h2)
+        calc 2 * K₀ * δ ≤ 2 * K₀ * (min 1 η / (2 * K₀)) := by gcongr
+          _ = min 1 η := by field_simp
+      have h2L0 : (0 : ℝ) ≤ 2 ^ L := by positivity
+      calc 2 * K₀ * δ * 2 ^ L ≤ min 1 η * 2 ^ L := mul_le_mul_of_nonneg_right this h2L0
+        _ ≤ min 1 η * W := mul_le_mul_of_nonneg_left h2LW hmin.le
+    have h2 : (famN c r m : ℝ) ≤ K₀ * ((L : ℝ) + 1) ^ 2 := by exact_mod_cast hNK
+    linarith
+  have hW0r : (0 : ℝ) ≤ W := by linarith
+  have hNW : famN c r m ≤ W := by
+    have : (famN c r m : ℝ) ≤ W := hNmin.trans (by
+      have := min_le_left 1 η
+      nlinarith)
+    exact_mod_cast this
+  have hNη : (famN c r m : ℝ) ≤ η * W := hNmin.trans (by
+    have := min_le_right 1 η
+    nlinarith)
   have hkm : famK c r m ≤ W := (famK_le_famN c r m).trans hNW
   have hk0 : 0 < famK c r m := famK_pos hcr m
   set k := famK c r m
   obtain ⟨B, hBdef⟩ : ∃ B, B = W / k + 1 := ⟨_, rfl⟩
-  have hBk : B * k ≤ 2 * W := by
-    have := Nat.div_mul_le_self W k
-    rw [hBdef, add_mul, one_mul]
-    omega
   refine ⟨m, B, ?_, ?_, hNK, fun T hT => ?_⟩
   · -- Enough logical qubits.
     have h1 : W < W / k * k + k := Nat.lt_div_mul_add hk0
@@ -154,15 +165,23 @@ theorem exists_css_polylog_blocks_gates_meas {c r : ℕ} (hc121 : 121 ≤ c) (hc
       have : (c : ℝ) < r := by exact_mod_cast hcr
       have : (0 : ℝ) < (r : ℝ) - c := by linarith
       positivity
-    have hBk' : ((B * k : ℕ) : ℝ) ≤ 2 * W := by exact_mod_cast hBk
+    have hBk1 : B * k ≤ W + k := by
+      have := Nat.div_mul_le_self W k
+      rw [hBdef, add_mul, one_mul]
+      omega
+    have hBk' : ((B * k : ℕ) : ℝ) ≤ W + k := by exact_mod_cast hBk1
+    have hkη : (k : ℝ) ≤ η * W := by
+      have : (k : ℝ) ≤ famN c r m := by exact_mod_cast famK_le_famN c r m
+      linarith
     rw [div_mul_eq_mul_div, le_div_iff₀ hrc]
     have hN := famN_mul c r m hcr.le
     push_cast at hBk' ⊢
     calc (B : ℝ) * famN c r m * ((r : ℝ) - c) ^ 2 = (B : ℝ) * k * ((r : ℝ) ^ 2 + (c : ℝ) ^ 2) := by
           rw [mul_assoc, hN]
           ring
-      _ ≤ 2 * W * ((r : ℝ) ^ 2 + (c : ℝ) ^ 2) := by gcongr
-      _ = 2 * ((r : ℝ) ^ 2 + (c : ℝ) ^ 2) * W := by ring
+      _ ≤ (W + k) * ((r : ℝ) ^ 2 + (c : ℝ) ^ 2) := by gcongr
+      _ ≤ (W + η * W) * ((r : ℝ) ^ 2 + (c : ℝ) ^ 2) := by gcongr
+      _ = (1 + η) * ((r : ℝ) ^ 2 + (c : ℝ) ^ 2) * W := by ring
   -- The failure probability.
   intro Ms hrowM hcolM Meas τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ w hw ad
     had0 had1
@@ -206,7 +225,11 @@ theorem exists_css_polylog_blocks_gates_meas {c r : ℕ} (hc121 : 121 ≤ c) (hc
     rw [← Real.rpow_natCast]
     exact Real.rpow_le_rpow_of_exponent_le hW1 (Nat.le_ceil β)
   have hWc : (1 : ℝ) ≤ (W : ℝ) ^ (⌈β⌉₊) := one_le_pow₀ hW1
-  have hT1 : (T : ℝ) + 1 ≤ (A + 1) * (W : ℝ) ^ (⌈β⌉₊) := by nlinarith
+  have hT1 : (T : ℝ) + 1 ≤ (A + 1) * (W : ℝ) ^ (⌈β⌉₊) := by
+    have := mul_le_mul_of_nonneg_left hWβ hA
+    calc (T : ℝ) + 1 ≤ A * (W : ℝ) ^ (⌈β⌉₊) + (W : ℝ) ^ (⌈β⌉₊) := by
+          linarith only [hT, this, hWc]
+      _ = (A + 1) * (W : ℝ) ^ (⌈β⌉₊) := by ring
   have hB2 : (B : ℝ) ≤ 2 * W := by
     have : B ≤ 2 * W := by
       have := Nat.div_le_self W k
@@ -234,7 +257,7 @@ theorem exists_css_polylog_blocks_gates_meas {c r : ℕ} (hc121 : 121 ≤ c) (hc
       simp only [N]
       exact_mod_cast hNK
     have h2 : 32 * (A + 1) * K₀ * δ ≤ ε := by
-      have := min_le_left (ε / (32 * (A + 1) * K₀)) (1 / (2 * K₀))
+      have := min_le_left (ε / (32 * (A + 1) * K₀)) (min 1 η / (2 * K₀))
       rw [← hδ] at this
       calc 32 * (A + 1) * K₀ * δ ≤ 32 * (A + 1) * K₀ * (ε / (32 * (A + 1) * K₀)) := by gcongr
         _ = ε := by field_simp
