@@ -595,7 +595,10 @@ def Cause {m : ℕ} (g : Gd m) (Ψ : Finset Loc) (μ : Mark m) : Prop :=
       ∃ SS ∈ Λ.bell g μ.1, (∃ h ∈ SS.1, Λ.Fail h Ψ) ∧ ∃ h ∈ SS.2, Λ.Fail h Ψ))
 
 /-- **The hypotheses of the layout**: covered frames, separated regions, nested regions, and a
-cause for every mark that holds. -/
+cause for every mark that holds. Fixed disjoint regions are too strong for Knill's actual
+factories (consecutive teleportations share a Bell pair); `FTQCLean.FT.KnillNestedFactory` uses
+the weaker per-fault-path condition `RecLayout.SoundD` (with `Sound.toSoundD`) and derives it from
+the circuit model. -/
 structure Sound (Λ : RecLayout Loc Gd) : Prop where
   cov : ∀ m (g : Gd m) Ψ, Cov m (Λ.E g Ψ ∪ Λ.D g Ψ) (Λ.u g Ψ)
   reg_sep : ∀ m (g : Gd m) β γ, Sep m β γ → Disjoint (Λ.reg g β) (Λ.reg g γ)
