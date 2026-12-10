@@ -236,14 +236,15 @@ theorem mem_badL {K : ℕ → ℕ} {A : ℕ} {σ : Fin c → Perm (Fin b × Fin 
     mem_powersetCard.2 ⟨subset_univ _, by omega⟩, ?_⟩⟩
   exact mem_filter.2 ⟨mem_univ _, hle⟩
 
-/-- **The union bound for bits**: under `K s + 2 s ≤ c s`, `c ≤ r` and `4 (2 c A² r)^c ≤ n`,
-fewer than half of all permutation tuples are bad. -/
-theorem two_mul_card_badL_lt {A : ℕ} (K : ℕ → ℕ) (hc : c ≤ r) (hK : ∀ s, K s + 2 * s ≤ c * s)
-    (hA : 4 * (2 * c * A ^ 2 * r) ^ c ≤ b * r) :
+/-- **The union bound for bits, from a per-size estimate**: if for each size `w ≤ A` the
+estimate `2 · 2^w C(n, w) C(c b, K w) C(K w · r, c w) ≤ C(n, w)^c` holds, fewer than half of all
+permutation tuples are bad. -/
+theorem two_mul_card_badL_lt_of {A : ℕ} (K : ℕ → ℕ)
+    (hest : ∀ w, 1 ≤ w → w ≤ A → w ≤ b * r ∧ K w ≤ c * b ∧
+      2 * 2 ^ w * (b * r).choose w * (c * b).choose (K w) * (K w * r).choose (c * w) ≤
+        ((b * r).choose w) ^ c) :
     2 * #(badL (b := b) (r := r) (c := c) K A) < ((b * r)!) ^ c := by
   classical
-  have hc2 : 2 ≤ c := by have := hK 1; omega
-  have hr : 0 < r := by omega
   set M := ((b * r)!) ^ c
   calc 2 * #(badL (b := b) (r := r) (c := c) K A)
       ≤ 2 * ∑ w ∈ range A, #((powersetCard (w + 1) univ).biUnion fun S =>
@@ -256,24 +257,9 @@ theorem two_mul_card_badL_lt {A : ℕ} (K : ℕ → ℕ) (hc : c ≤ r) (hK : �
       refine sum_lt_of_two_pow_mul_le (X := fun w => 2 * ∑ S ∈ powersetCard w
         (univ : Finset (Fin b × Fin r)), #(badExp (c := c) (K #S) S)) (by positivity)
         fun w hw1 hwA => ?_
-      have hw : 4 * (2 * c * w ^ 2 * r) ^ c ≤ b * r :=
-        le_trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (Nat.mul_le_mul_right _
-          (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hwA 2))) c)) hA
-      have hwb : w ≤ b := by
-        have hsq : w ≤ w ^ 2 := Nat.le_self_pow (by norm_num) w
-        have h2 : 2 * c * w ^ 2 * r ≤ (2 * c * w ^ 2 * r) ^ c :=
-          Nat.le_self_pow (by omega) _
-        have h4 : 2 * c * w ^ 2 * r ≤ b * r := by omega
-        have h5 : 2 * c * w ^ 2 ≤ b := Nat.le_of_mul_le_mul_right h4 hr
-        have : w ≤ 2 * c * w ^ 2 := by nlinarith
-        omega
-      have hC : 0 < (b * r).choose w :=
-        Nat.choose_pos (hwb.trans (Nat.le_mul_of_pos_right b hr))
+      obtain ⟨hwn, hKw, hw⟩ := hest w hw1 hwA
+      have hC : 0 < (b * r).choose w := Nat.choose_pos hwn
       have hCc : 0 < ((b * r).choose w) ^ c := by positivity
-      have hKw : K w ≤ c * b := by
-        have := hK w
-        have : c * w ≤ c * b := Nat.mul_le_mul_left c hwb
-        omega
       refine Nat.le_of_mul_le_mul_right ?_ hCc
       calc 2 ^ w * (2 * ∑ S ∈ powersetCard w (univ : Finset (Fin b × Fin r)),
               #(badExp (c := c) (K #S) S)) * ((b * r).choose w) ^ c
@@ -294,9 +280,34 @@ theorem two_mul_card_badL_lt {A : ℕ} (K : ℕ → ℕ) (hc : c ≤ r) (hK : �
               (K w * r).choose (c * w)) * M := by
             rw [Finset.sum_const, card_powersetCard, Finset.card_univ, card_points, smul_eq_mul]
             ring
-        _ ≤ ((b * r).choose w) ^ c * M :=
-            Nat.mul_le_mul_right _ (two_pow_mul_expansion_le hw1 hc (hK w) hw)
+        _ ≤ ((b * r).choose w) ^ c * M := Nat.mul_le_mul_right _ hw
         _ = M * ((b * r).choose w) ^ c := mul_comm _ _
+
+/-- **The union bound for bits**: under `K s + 2 s ≤ c s`, `c ≤ r` and `4 (2 c A² r)^c ≤ n`,
+fewer than half of all permutation tuples are bad. -/
+theorem two_mul_card_badL_lt {A : ℕ} (K : ℕ → ℕ) (hc : c ≤ r) (hK : ∀ s, K s + 2 * s ≤ c * s)
+    (hA : 4 * (2 * c * A ^ 2 * r) ^ c ≤ b * r) :
+    2 * #(badL (b := b) (r := r) (c := c) K A) < ((b * r)!) ^ c := by
+  have hc2 : 2 ≤ c := by have := hK 1; omega
+  have hr : 0 < r := by omega
+  refine two_mul_card_badL_lt_of K fun w hw1 hwA => ?_
+  have hw : 4 * (2 * c * w ^ 2 * r) ^ c ≤ b * r :=
+    le_trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (Nat.mul_le_mul_right _
+      (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hwA 2))) c)) hA
+  have hwb : w ≤ b := by
+    have hsq : w ≤ w ^ 2 := Nat.le_self_pow (by norm_num) w
+    have h2 : 2 * c * w ^ 2 * r ≤ (2 * c * w ^ 2 * r) ^ c :=
+      Nat.le_self_pow (by omega) _
+    have h4 : 2 * c * w ^ 2 * r ≤ b * r := by omega
+    have h5 : 2 * c * w ^ 2 ≤ b := Nat.le_of_mul_le_mul_right h4 hr
+    have : w ≤ 2 * c * w ^ 2 := by nlinarith
+    omega
+  have hKw : K w ≤ c * b := by
+    have := hK w
+    have : c * w ≤ c * b := Nat.mul_le_mul_left c hwb
+    omega
+  exact ⟨hwb.trans (Nat.le_mul_of_pos_right b hr), hKw,
+    two_pow_mul_expansion_le hw1 hc (hK w) hw⟩
 
 theorem card_tuples : Fintype.card (Fin c → Perm (Fin b × Fin r)) = ((b * r)!) ^ c := by
   simp [Fintype.card_perm]
@@ -488,14 +499,15 @@ theorem mem_badR {L : ℕ → ℕ} {A : ℕ} {σ : Fin c → Perm (Fin b × Fin 
     mem_powersetCard.2 ⟨subset_univ _, by omega⟩, ?_⟩⟩
   exact mem_filter.2 ⟨mem_univ _, hle⟩
 
-/-- **The union bound for checks**: under `L t + 2 t ≤ t r`, `c ≤ r` and `4 (r A)^r ≤ n`, fewer
-than half of all permutation tuples are bad. -/
-theorem two_mul_card_badR_lt {A : ℕ} (L : ℕ → ℕ) (hc : c ≤ r) (hL : ∀ t, L t + 2 * t ≤ t * r)
-    (hA : 4 * (r * A) ^ r ≤ b * r) :
+/-- **The union bound for checks, from a per-size estimate**: if for each size `w ≤ A` the
+estimate `2 · 2^w C(c b, w) C(n, L w) (L w)^{w r} ≤ n^{w r}` holds, fewer than half of all
+permutation tuples are bad. -/
+theorem two_mul_card_badR_lt_of {A : ℕ} (L : ℕ → ℕ)
+    (hest : ∀ w, 1 ≤ w → w ≤ A → 0 < b * r ∧ L w ≤ b * r ∧
+      2 * 2 ^ w * (c * b).choose w * (b * r).choose (L w) * L w ^ (w * r) ≤
+        (b * r) ^ (w * r)) :
     2 * #(badR (b := b) (c := c) (r := r) L A) < ((b * r)!) ^ c := by
   classical
-  have h2r : 2 ≤ r := by have := hL 1; omega
-  have hr : 0 < r := by omega
   set M := ((b * r)!) ^ c
   calc 2 * #(badR (b := b) (c := c) (r := r) L A)
       ≤ 2 * ∑ w ∈ range A, #((powersetCard (w + 1) univ).biUnion fun T =>
@@ -508,22 +520,8 @@ theorem two_mul_card_badR_lt {A : ℕ} (L : ℕ → ℕ) (hc : c ≤ r) (hL : �
       refine sum_lt_of_two_pow_mul_le (X := fun w => 2 * ∑ T ∈ powersetCard w
         (univ : Finset (Fin c × Fin b)), #(badExpT (r := r) (L #T) T)) (by positivity)
         fun w hw1 hwA => ?_
-      have hLw : L w ≤ r * A := by
-        have := hL w
-        have : w * r ≤ r * A := by rw [mul_comm]; exact Nat.mul_le_mul_left r hwA
-        omega
-      have hw : 4 * L w ^ r ≤ b * r :=
-        le_trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hLw r)) hA
-      have hrA : r * A ≤ (r * A) ^ r := Nat.le_self_pow (by omega) _
-      have hLn : L w ≤ b * r := by omega
-      have hpos : 0 < (b * r) ^ (w * r) := by
-        have hb : 0 < b := by
-          by_contra hb
-          have hb0 : b = 0 := by omega
-          have : 1 ≤ r * A := Nat.mul_pos hr (by omega)
-          rw [hb0] at hA
-          omega
-        positivity
+      obtain ⟨hn, hLn, hw⟩ := hest w hw1 hwA
+      have hpos : 0 < (b * r) ^ (w * r) := by positivity
       refine Nat.le_of_mul_le_mul_right ?_ hpos
       calc 2 ^ w * (2 * ∑ T ∈ powersetCard w (univ : Finset (Fin c × Fin b)),
               #(badExpT (r := r) (L #T) T)) * (b * r) ^ (w * r)
@@ -544,9 +542,31 @@ theorem two_mul_card_badR_lt {A : ℕ} (L : ℕ → ℕ) (hc : c ≤ r) (hL : �
             rw [Finset.sum_const, card_powersetCard, Finset.card_univ, Fintype.card_prod,
               Fintype.card_fin, Fintype.card_fin, smul_eq_mul]
             ring
-        _ ≤ (b * r) ^ (w * r) * M :=
-            Nat.mul_le_mul_right _ (two_pow_mul_expansionT_le hw1 hc (hL w) hw)
+        _ ≤ (b * r) ^ (w * r) * M := Nat.mul_le_mul_right _ hw
         _ = M * (b * r) ^ (w * r) := mul_comm _ _
+
+/-- **The union bound for checks**: under `L t + 2 t ≤ t r`, `c ≤ r` and `4 (r A)^r ≤ n`, fewer
+than half of all permutation tuples are bad. -/
+theorem two_mul_card_badR_lt {A : ℕ} (L : ℕ → ℕ) (hc : c ≤ r) (hL : ∀ t, L t + 2 * t ≤ t * r)
+    (hA : 4 * (r * A) ^ r ≤ b * r) :
+    2 * #(badR (b := b) (c := c) (r := r) L A) < ((b * r)!) ^ c := by
+  have h2r : 2 ≤ r := by have := hL 1; omega
+  have hr : 0 < r := by omega
+  refine two_mul_card_badR_lt_of L fun w hw1 hwA => ?_
+  have hLw : L w ≤ r * A := by
+    have := hL w
+    have : w * r ≤ r * A := by rw [mul_comm]; exact Nat.mul_le_mul_left r hwA
+    omega
+  have hw : 4 * L w ^ r ≤ b * r :=
+    le_trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hLw r)) hA
+  have hrA : r * A ≤ (r * A) ^ r := Nat.le_self_pow (by omega) _
+  have hb : 0 < b := by
+    by_contra hb
+    have hb0 : b = 0 := by omega
+    have : 1 ≤ r * A := Nat.mul_pos hr (by omega)
+    rw [hb0] at hA
+    omega
+  exact ⟨Nat.mul_pos hb hr, by omega, two_pow_mul_expansionT_le hw1 hc (hL w) hw⟩
 
 /-- **Gallager's ensemble expands on the checks for some choice of permutations.** -/
 theorem exists_expandingT {A : ℕ} (L : ℕ → ℕ) (hc : c ≤ r) (hL : ∀ t, L t + 2 * t ≤ t * r)

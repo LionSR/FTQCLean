@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.HGPSmallSetFlip
 import FTQCLean.Stabilizer.HGPGallager
-import FTQCLean.Classical.LDPC.GallagerExpansion
+import FTQCLean.Classical.LDPC.GallagerLinear
 
 /-!
 # Small-set-flip decoding of hypergraph products of Gallager codes
@@ -148,6 +148,54 @@ theorem exists_hgp_ssf {b r c A : ℕ} (hc14 : 14 ≤ c) (hc : c ≤ r)
     · exact HGPGallager.le_minDist_of fun x hx hHx =>
         lt_hammingNorm_of_uniqA (H := Hᵀ) hUB hx hHx
   refine ⟨H, hcn, hrn, hdist, fun e he => ?_⟩
+  exact decodes hUA hUB (fun q => (hcn q).trans_le hc) (fun i => (hrn i).le) hdist
+    (by omega)
+
+/-- **Quantum expander codes: small-set-flip corrects errors of weight linear in `n`**
+(Leverrier–Tillich–Zémor, Theorem 2, for hypergraph products of random Gallager codes). For
+`14 ≤ c ≤ r` and `4 · 36^r r² A ≤ n = b r`, some Gallager code `H` (bit degree `c`, check degree
+`r`, `n` bits) has the following property. The hypergraph product `hgp H H`, on `n² + (c b)²`
+qubits, has `Z`-distance greater than `A`, and small-set-flip corrects every `X`-error `e` with
+`(1 + r)|e| ≤ A` up to a `Z`-stabilizer. Both `A` and the correctable weight are linear in `n`,
+i.e. of order the square root of the number of qubits. -/
+theorem exists_hgp_ssf_linear {b r c A : ℕ} (hc14 : 14 ≤ c) (hc : c ≤ r)
+    (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
+    ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
+      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
+      (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
+      ∀ e : Qb (Fin c × Fin b) (Fin b × Fin r) → F2, (1 + r) * hammingNorm e ≤ A →
+        (∃ s, Relation.ReflTransGen (SmallSetFlip.Step (hgpHX H H) (gen H))
+            (hgpHX H H *ᵥ e, 0) s ∧ SmallSetFlip.Terminal (hgpHX H H) (gen H) s) ∧
+          ∀ s, Relation.ReflTransGen (SmallSetFlip.Step (hgpHX H H) (gen H))
+            (hgpHX H H *ᵥ e, 0) s → SmallSetFlip.Terminal (hgpHX H H) (gen H) s →
+            e + s.2 ∈ LinearCode.ofGenerator (hgpHZ H H) := by
+  obtain ⟨σ, hL, hR⟩ := Gallager.exists_expanding_linear (b := b) (by omega) hc hA
+  set H := Gallager.checkMatrix σ
+  have hcn : ∀ q, #(cn H q) = c := Gallager.hammingNorm_col σ
+  have hrn : ∀ i, #(rn H i) = r := Gallager.hammingNorm_row σ
+  have hUA : UniqA H (A + 1) :=
+    uniqA_of_expansion hcn hc14 fun S hS hW => hL S hS (by omega)
+  have hUB : UniqB H (A + 1) :=
+    uniqB_of_uniqA_transpose (uniqA_of_expansion (H := Hᵀ) (c := r) hrn (by omega)
+      fun T hT hW => hR T hT (by omega))
+  have hd1 := HGPGallager.le_minDist_of fun x hx hHx => lt_hammingNorm_of_uniqA hUA hx hHx
+  have hd2 := HGPGallager.le_minDist_of fun x hx hHx =>
+    lt_hammingNorm_of_uniqA (H := Hᵀ) hUB hx hHx
+  have hdist : (CSSCode.hgp H H).ZDistGE (A + 1) := by
+    rw [← CSSCode.le_zDistance_iff]
+    exact le_trans (le_min hd1 hd2) (CSSCode.min_minDist_le_zDistance_hgp H H)
+  have hdistX : (CSSCode.hgp H H).XDistGE (A + 1) := by
+    rw [← CSSCode.le_xDistance_iff]
+    exact le_trans (le_min hd1 hd2) (CSSCode.min_minDist_le_xDistance_hgp H H)
+  have hk : b * r - c * b ≤ Module.finrank F2 (LinearCode.ofCheck H) := by
+    have h := Gallager.finrank_ker_add σ
+    change _ ≤ Module.finrank F2 (LinearMap.ker (Gallager.checkMatrix σ).mulVecLin)
+    omega
+  have hrate : (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical := by
+    rw [CSSCode.numLogical_hgp, sq]
+    exact (Nat.mul_le_mul hk hk).trans (Nat.le_add_right _ _)
+  refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun e he => ?_⟩
   exact decodes hUA hUB (fun q => (hcn q).trans_le hc) (fun i => (hrn i).le) hdist
     (by omega)
 
