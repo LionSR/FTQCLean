@@ -14,12 +14,14 @@ the kernel enumerate `Finset`s, which is out of reach for eight gates and three 
 file gives a Boolean check `FlagSchedule.coreN` on bit masks and proves it sound, and likewise
 a check `FlagSchedule.tableN` that the flagged patterns of few faults lie in given tables.
 
-The check uses two reductions. Faults on further gates only shrink the set of gates whose hook
+The check uses three reductions. Faults on further gates only shrink the set of gates whose hook
 error is counted, so the faulty gates may be taken to be exactly the gates `T` with an ancilla
 fault. The flag preparation and outcome faults `P`, `Q` only flip flags, so they must cancel
 the flags of the other faults, and at least as many of them are needed as there are raised
-flags. Patterns are bit masks, sums of patterns are exclusive ors, and counts are numbers of
-set bits.
+flags. A flag fault on a flag gate without an ancilla fault costs as much as a flag
+preparation fault, so the flag faults on the flag gates may be taken on the gates with an
+ancilla fault. Patterns are bit masks, sums of patterns are exclusive ors, and counts are
+numbers of set bits.
 
 ## Main statements
 
@@ -31,6 +33,7 @@ set bits.
 * `PauliFrame.threeFlagEight_core`: three flags on eight gates, for two faults.
 * `PauliFrame.threeFlagSix_core`: three flags on six gates, for three faults.
 * `PauliFrame.fourFlagEight_core`: four flags on eight gates, for three faults.
+* `PauliFrame.fiveFlagEight_core`: five flags on eight gates, for four faults.
 * `PauliFrame.FourFlagEight.table1`, `PauliFrame.FourFlagEight.table2`: the flagged patterns of
   `fourFlagEight` for at most one and at most two faults.
 -/
@@ -88,19 +91,24 @@ def flagN (tt a b : ℕ) : ℕ :=
 def hookN (tt a : ℕ) : ℕ :=
   xorOver tt (tailN w) w ^^^ xorOver a (fun c => tailN w (gt σ.slot c)) nc
 
-/-- **The check**: for ancilla faults `tt` after gates and `a`, `b` on flag gates within the
-budget, if the flags can be cancelled within the budget then the hook pattern, up to the
-measured Pauli, has at most as many gates outside `tt` as faults off the gates. -/
+/-- The submasks of the mask `a` below `2 ^ n`. -/
+def subs : ℕ → ℕ → List ℕ
+  | 0, _ => [0]
+  | n + 1, a => if a.testBit n then subs n a ++ (subs n a).map (· ^^^ 2 ^ n) else subs n a
+
+/-- **The check**: for ancilla faults `tt` after gates and `a` on flag gates within the budget,
+and flag faults `b` on the same flag gates, if the flags can be cancelled within the budget
+then the hook pattern, up to the measured Pauli, has at most as many gates outside `tt` as
+faults off the gates. A flag fault on a flag gate without an ancilla fault costs as much as a
+flag preparation fault, so the flag faults may be taken on the gates of `a`. -/
 def coreN (t : ℕ) : Bool :=
   (small w t).all fun tt =>
   (small nc t).all fun a => if popc w tt + popc nc a ≤ t then
     (let h := σ.hookN tt a
     let c := min (countN w tt h) (countN w tt (h ^^^ (2 ^ w - 1)))
-    (small nc t).all fun b =>
-      if popc w tt + popc nc (a ||| b) ≤ t then
-        (let m := popc nc (a ||| b) + popc nf (σ.flagN tt a b)
-        decide (popc w tt + m ≤ t → c ≤ m))
-      else true)
+    (subs nc a).all fun b =>
+      (let m := popc nc a + popc nf (σ.flagN tt a b)
+      decide (popc w tt + m ≤ t → c ≤ m)))
   else true
 
 /-! ### Decoding the masks -/
@@ -241,6 +249,42 @@ theorem decodeW_xor_full {w : ℕ} (h : ℕ) :
 theorem mem_small {n k x : ℕ} (hx : x < 2 ^ n) (hk : popc n x ≤ k) : x ∈ small n k := by
   simp [small, hx, hk]
 
+theorem mem_subs (a : ℕ) : ∀ (n b : ℕ), b < 2 ^ n →
+    (∀ i < n, b.testBit i = true → a.testBit i = true) → b ∈ subs n a
+  | 0, b, hb, _ => by
+    rw [Nat.pow_zero, Nat.lt_one_iff] at hb
+    simp [subs, hb]
+  | n + 1, b, hb, hab => by
+    have hhi : ∀ i, n + 1 ≤ i → b.testBit i = false := fun i hi =>
+      Nat.testBit_lt_two_pow (lt_of_lt_of_le hb (Nat.pow_le_pow_right (by norm_num) hi))
+    by_cases hbn : b.testBit n = true
+    · have han := hab n (by omega) hbn
+      have hlt : b ^^^ 2 ^ n < 2 ^ n := by
+        refine Nat.lt_pow_two_of_testBit _ fun i hi => ?_
+        rw [Nat.testBit_xor, Nat.testBit_two_pow]
+        rcases Nat.eq_or_lt_of_le hi with rfl | hi'
+        · simp [hbn]
+        · rw [hhi i hi']
+          simp [show n ≠ i by omega]
+      have hmem := mem_subs a n (b ^^^ 2 ^ n) hlt fun i hi hbi => by
+        rw [Nat.testBit_xor, Nat.testBit_two_pow] at hbi
+        have hne : n ≠ i := by omega
+        simp only [hne, decide_false, Bool.xor_false] at hbi
+        exact hab i (by omega) hbi
+      rw [subs, ite_eq_left han]
+      refine List.mem_append_right _ (List.mem_map.2 ⟨_, hmem, ?_⟩)
+      rw [Nat.xor_assoc, Nat.xor_self, Nat.xor_zero]
+    · have hlt : b < 2 ^ n := by
+        refine Nat.lt_pow_two_of_testBit _ fun i hi => ?_
+        rcases Nat.eq_or_lt_of_le hi with rfl | hi'
+        · simpa using hbn
+        · exact hhi i hi'
+      have hmem := mem_subs a n b hlt fun i hi hbi => hab i (by omega) hbi
+      rw [subs]
+      split_ifs
+      · exact List.mem_append_left _ hmem
+      · exact hmem
+
 /-! ### The circuit quantities -/
 
 variable {σ}
@@ -281,21 +325,48 @@ theorem decodeW_flagN (kx : Fin w → F2) (cA cF : Fin nc → F2) :
   abel
 
 /-- **Soundness of the check.** -/
+theorem flagOf_cF_add (kx : Fin w → F2) (cA cF cF' : Fin nc → F2) :
+    σ.flagOf kx cA (cF + cF') 0 0 = σ.flagOf kx cA cF 0 0 + σ.flagOf 0 0 cF' 0 0 := by
+  funext j
+  simp only [flagOf, Pi.add_apply, Pi.zero_apply, zero_add, ite_self, sum_const_zero,
+    add_zero]
+  rw [show (∑ c : Fin nc, if σ.fl c = j then cF c + cF' c else 0) =
+      (∑ c : Fin nc, if σ.fl c = j then cF c else 0) +
+        ∑ c : Fin nc, if σ.fl c = j then cF' c else 0 by
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun c _ => ?_
+    split_ifs <;> simp]
+  abel
+
+theorem hammingNorm_flagOf_ind (B : Finset (Fin nc)) :
+    hammingNorm (σ.flagOf 0 0 (ind B) 0 0) ≤ B.card := by
+  refine le_trans ?_ (card_image_le (f := fun c => σ.fl c))
+  refine card_le_card fun j hj => ?_
+  simp only [mem_filter, mem_univ, true_and] at hj
+  by_contra hjB
+  apply hj
+  simp only [flagOf, Pi.zero_apply, zero_add, ite_self, sum_const_zero, add_zero]
+  refine sum_eq_zero fun c _ => ?_
+  split_ifs with hc
+  · by_cases hcB : c ∈ B
+    · exact absurd (mem_image.2 ⟨c, hcB, hc⟩) hjB
+    · simp [ind, hcB]
+  · rfl
+
+theorem ind_inter_add_sdiff {n : ℕ} (A B : Finset (Fin n)) :
+    ind (B ∩ A) + ind (B \ A) = ind B := by
+  funext k
+  by_cases hB : k ∈ B <;> by_cases hA : k ∈ A <;> simp [ind, hA, hB]
+
 theorem core_of_coreN {t : ℕ} (hN : σ.coreN t = true) : σ.Core t := by
   intro S hS T hT R hR P Q hPQ A hA B hB hAB hfl
   have hTS : T ⊆ S := mem_powerset.1 hT
-  have hAR : A ⊆ R := mem_powerset.1 hA
   have hTc : T.card ≤ S.card := card_le_card hTS
-  have hAc : A.card ≤ R.card := card_le_card hAR
   have pT := popc_encW_ind T
   have pA := popc_encW_ind A
-  have pB := popc_encW_ind B
-  have hBc : B.card ≤ R.card := card_le_card (mem_powerset.1 hB)
-  have pR : popc nc (encW (ind A) ||| encW (ind B)) = R.card := by
-    rw [popc_lor_encW_ind, hAB]
-  have pF : popc nf (σ.flagN (encW (ind T)) (encW (ind A)) (encW (ind B))) ≤
-      P.card + Q.card := by
-    rw [popc_eq, decodeW_flagN]
+  have hRc : R.card = A.card + (B \ A).card := by
+    rw [← hAB, ← union_sdiff_self_eq_union, card_union_of_disjoint disjoint_sdiff]
+  have pF : hammingNorm (σ.flagOf (ind T) (ind A) (ind B) 0 0) ≤ P.card + Q.card := by
     have h0 := hfl
     rw [flagOf_split] at h0
     have : σ.flagOf (ind T) (ind A) (ind B) 0 0 = ind P + ind Q := by
@@ -310,13 +381,34 @@ theorem core_of_coreN {t : ℕ} (hN : σ.coreN t = true) : σ.Core t := by
       decide
     rw [this, ← hammingNorm_ind P, ← hammingNorm_ind Q]
     exact hammingNorm_add_le' _ _
+  have pF' : popc nf (σ.flagN (encW (ind T)) (encW (ind A)) (encW (ind (B ∩ A)))) ≤
+      P.card + Q.card + (B \ A).card := by
+    rw [popc_eq, decodeW_flagN]
+    have hsplit : σ.flagOf (ind T) (ind A) (ind (B ∩ A)) 0 0 =
+        σ.flagOf (ind T) (ind A) (ind B) 0 0 + σ.flagOf 0 0 (ind (B \ A)) 0 0 := by
+      rw [← ind_inter_add_sdiff A B, flagOf_cF_add]
+      funext j
+      simp only [Pi.add_apply]
+      generalize σ.flagOf (ind T) (ind A) (ind (B ∩ A)) 0 0 j = x
+      generalize σ.flagOf 0 0 (ind (B \ A)) 0 0 j = y
+      revert x y
+      decide
+    rw [hsplit]
+    exact (hammingNorm_add_le' _ _).trans (add_le_add pF (hammingNorm_flagOf_ind _))
+  have hsub : encW (ind (B ∩ A)) ∈ subs nc (encW (ind A)) :=
+    mem_subs _ nc _ (encW_lt _) fun i hi hbi => by
+      have h1 := testBit_encW_ind (B ∩ A) ⟨i, hi⟩
+      have h2 := testBit_encW_ind A ⟨i, hi⟩
+      simp only at h1 h2
+      rw [h1, decide_eq_true_eq, mem_inter] at hbi
+      rw [h2, decide_eq_true_eq]
+      exact hbi.2
   rw [coreN, List.all_eq_true] at hN
   have h1 := hN _ (mem_small (encW_lt (ind T)) (by omega))
   rw [List.all_eq_true] at h1
   have h2 := h1 _ (mem_small (encW_lt (ind A)) (by omega))
   rw [ite_eq_left (by omega), List.all_eq_true] at h2
-  have h3 := h2 _ (mem_small (encW_lt (ind B)) (by omega))
-  rw [ite_eq_left (by omega)] at h3
+  have h3 := h2 _ hsub
   simp only [decide_eq_true_eq] at h3
   have h4 := h3 (by omega)
   rw [countN_eq, countN_eq, decodeW_xor_full, decodeW_hookN] at h4
@@ -643,6 +735,25 @@ theorem fourFlagEight_coreN : fourFlagEight.coreN 3 = true := by
 /-- **Four flags make eight gates a `3`-flag gadget.** -/
 theorem fourFlagEight_core : fourFlagEight.Core 3 :=
   FlagSchedule.core_of_coreN fourFlagEight_coreN
+
+/-- Five flags on eight gates: the flags of `fourFlagEight` and a fifth flag, opened after gate
+`4` (after flag `2` is closed) and closed after gate `6` (after flag `3` is closed). -/
+def fiveFlagEight : FlagSchedule 8 5 10 where
+  slot := ![0, 0, 1, 2, 2, 4, 4, 5, 6, 6]
+  fl := ![0, 1, 2, 3, 0, 2, 4, 1, 3, 4]
+  openS := ![0, 0, 1, 2, 4]
+  closeS := ![2, 5, 4, 6, 6]
+  openC := ![0, 1, 2, 3, 6]
+  closeC := ![4, 7, 5, 8, 9]
+
+set_option maxHeartbeats 0 in
+-- The kernel runs the check on all fault configurations of at most four locations.
+theorem fiveFlagEight_coreN : fiveFlagEight.coreN 4 = true := by
+  decide +kernel
+
+/-- **Five flags make eight gates a `4`-flag gadget.** -/
+theorem fiveFlagEight_core : fiveFlagEight.Core 4 :=
+  FlagSchedule.core_of_coreN fiveFlagEight_coreN
 
 /-! ### The flagged patterns of `fourFlagEight` -/
 
