@@ -173,12 +173,15 @@ variable {ε ρ α : ℝ} {Δ : ℕ}
 
 /-- A vertex that is not heavy carries fewer than `α Δ` lines. -/
 theorem lnorm_lt_of_not_heavy (hD : D.IsMin) (hs : Stalled CA CB Z ε) (hε : 0 < ε) (hρ : 0 < ρ)
-    (hpe : IsProductExpanding CA CB ρ) (hA : A.card = Δ) (hB : B.card = Δ) (hΔ : 0 < Δ)
-    {σ : Bool × Bool} {h : G} (hh : h ∉ D.heavy (ε * ρ * α * Δ ^ 2 / 2) σ) :
+    (hα : 0 < α) (hpe : IsProductExpanding CA CB ρ) (hA : A.card = Δ) (hB : B.card = Δ)
+    (hΔ : 0 < Δ) {σ : Bool × Bool} {h : G} (hh : h ∉ D.heavy (ε * ρ * α * Δ ^ 2 / 2) σ) :
     (D.lnorm σ h : ℝ) < α * Δ := by
+  by_cases h0 : D.own σ h = 0
+  · rw [D.lnorm_eq_zero_of_own hD h0, Nat.cast_zero]
+    positivity
   have hh' : (ov (D.own σ h) (D.oth σ h) : ℝ) < ε * ρ * α * Δ ^ 2 / 2 := by
     simpa [heavy] using hh
-  have h1 := D.stall_own hs σ h
+  have h1 := D.stall_own hs h0
   have h2 := D.mul_lnorm_le hD hρ.le hpe hA hB σ h
   have h3 : (hammingNorm (D.own σ h) : ℝ) < ρ * α * Δ ^ 2 := by
     by_contra hc
@@ -239,7 +242,11 @@ theorem lt_card_rowNbr (hs : Stalled CA CB Z ε) (hε : 0 ≤ ε) {d : ℕ}
       #{a : A | rowNbr (flip2 τ) (colNbr τ v b) a ∈ D.act (diag τ)} := by
   set x := colPart (D.cl τ v) b
   have hxm : x ∈ productCode CA ⊤ := colPart_mem (D.cl_mem τ v) b
-  have h1 := hs.ov_lt τ v (Submodule.mem_sup_left hxm)
+  have hx0 : x ≠ 0 := fun h0 => (Finset.mem_filter.1 hb).2 (by
+    funext a
+    have := congrFun h0 (a, b)
+    simpa [x, colPart, col] using this)
+  have h1 := hs.ov_lt τ v (Submodule.mem_sup_left hxm) hx0
   rw [D.vw_eq] at h1
   have hc : ov (D.own τ v + D.oth τ v) x = ov (x + D.rl τ v + D.oth τ v) x :=
     ov_congr_left fun p hp => by
@@ -285,7 +292,11 @@ theorem lt_card_colNbr (hs : Stalled CA CB Z ε) (hε : 0 ≤ ε) {d : ℕ}
       #{b : B | colNbr (flip1 τ) (rowNbr τ v a) b ∈ D.act (diag τ)} := by
   set x := rowPart (D.rl τ v) a
   have hxm : x ∈ productCode ⊤ CB := rowPart_mem (D.rl_mem τ v) a
-  have h1 := hs.ov_lt τ v (Submodule.mem_sup_right hxm)
+  have hx0 : x ≠ 0 := fun h0 => (Finset.mem_filter.1 ha).2 (by
+    funext b
+    have := congrFun h0 (a, b)
+    simpa [x, rowPart, row] using this)
+  have h1 := hs.ov_lt τ v (Submodule.mem_sup_right hxm) hx0
   rw [D.vw_eq] at h1
   have hc : ov (D.own τ v + D.oth τ v) x = ov (x + D.cl τ v + D.oth τ v) x :=
     ov_congr_left fun p hp => by
@@ -581,7 +592,7 @@ theorem eq_zero_of_stalled (hD : D.IsMin) (hs : Stalled CA CB Z ε) (hε : 0 < �
     exact (mul_le_mul_of_nonneg_left (hactN _) (by positivity)).trans hNm)
   -- light vertices
   have hlight : ∀ σ h, h ∉ D.heavy w σ → (D.lnorm σ h : ℝ) < α * Δ := fun σ h hh =>
-    D.lnorm_lt_of_not_heavy hD hs hε hρ hpe hA hB hΔ hh
+    D.lnorm_lt_of_not_heavy hD hs hε hρ hα hpe hA hB hΔ hh
   have hLc := D.card_lightCol_le hlight hs hε.le hdA hB hα.le τ hm
   have hLr := D.card_lightRow_le hlight hs hε.le hdB hA hα.le τ hm
   -- every active vertex is heavy or light with a column or a row

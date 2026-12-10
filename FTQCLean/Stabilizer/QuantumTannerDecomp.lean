@@ -27,8 +27,7 @@ their sum. A vertex is **active** when its own part is nonzero.
   vertex sharing the square.
 * `QuantumTanner.Decomp.oth_eq_own_corner`: along a column of `v`, the other part is the own part
   of the row neighbour of the column neighbour.
-* `QuantumTanner.Stalled`, `QuantumTanner.Decomp.stall_own`, `QuantumTanner.Decomp.stall_col`,
-  `QuantumTanner.Decomp.stall_row`: Lemma 14 (the stalled decoder).
+* `QuantumTanner.Stalled`, `QuantumTanner.Decomp.stall_own`: Lemma 14 (the stalled decoder).
 -/
 
 open Finset LinearCode
@@ -374,16 +373,17 @@ end Decomp
 variable [DecidableEq G]
 
 variable (CA CB) in
-/-- No local dual-tensor flip lowers the weight of `Z` by `(1 - ε)` times its own weight. -/
+/-- No nonzero local dual-tensor flip lowers the weight of `Z` by `(1 - ε)` times its own
+weight. -/
 def Stalled (Z : Sq A B → F2) (ε : ℝ) : Prop :=
-  ∀ τ h x, x ∈ dualTensor CA CB →
+  ∀ τ h x, x ∈ dualTensor CA CB → x ≠ 0 →
     (hammingNorm Z : ℝ) - hammingNorm (Z + plc τ h x) < (1 - ε) * hammingNorm x
 
 /-- In a stalled state, `2 ov(Z_v, x) < (2 - ε) |x|` for every local dual-tensor word. -/
 theorem Stalled.ov_lt {Z : Sq A B → F2} {ε : ℝ} (hs : Stalled CA CB Z ε) (τ : Bool × Bool)
-    (h : G) {x : A × B → F2} (hx : x ∈ dualTensor CA CB) :
+    (h : G) {x : A × B → F2} (hx : x ∈ dualTensor CA CB) (hx0 : x ≠ 0) :
     2 * (ov (vw τ h Z) x : ℝ) < (2 - ε) * hammingNorm x := by
-  have h1 := hs τ h x hx
+  have h1 := hs τ h x hx hx0
   have h2 := hammingNorm_add_plc τ h Z x
   have h3 := hammingNorm_add_add_ov (vw τ h Z) x
   have h2' : (hammingNorm (Z + plc τ h x) : ℝ) + hammingNorm (vw τ h Z) =
@@ -396,10 +396,12 @@ namespace Decomp
 
 variable {Z : Sq A B → F2} (D : Decomp CA CB Z)
 
-/-- **Lemma 14, own part**: in a stalled state, `ε |y_v| < 2 ov(y_v, o_v)`. -/
-theorem stall_own {ε : ℝ} (hs : Stalled CA CB Z ε) (τ : Bool × Bool) (h : G) :
+/-- **Lemma 14, own part**: in a stalled state, `ε |y_v| < 2 ov(y_v, o_v)` at an active vertex.
+-/
+theorem stall_own {ε : ℝ} (hs : Stalled CA CB Z ε) {τ : Bool × Bool} {h : G}
+    (h0 : D.own τ h ≠ 0) :
     ε * hammingNorm (D.own τ h) < 2 * ov (D.own τ h) (D.oth τ h) := by
-  have h1 := hs.ov_lt τ h (D.own_mem τ h)
+  have h1 := hs.ov_lt τ h (D.own_mem τ h) h0
   rw [D.vw_eq τ h] at h1
   have h2 := ov_add_self (D.own τ h) (D.oth τ h)
   have h2' : (ov (D.own τ h + D.oth τ h) (D.own τ h) : ℝ) + ov (D.own τ h) (D.oth τ h) =
