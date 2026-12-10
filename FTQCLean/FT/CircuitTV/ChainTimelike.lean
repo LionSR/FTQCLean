@@ -211,4 +211,124 @@ theorem chain_window_lower (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1
     rw [e, hcard] at h
     exact h
 
+/-- **The spacelike sandwich for chain surgery with arbitrary merge windows.** For the chain
+surgery of `k + 1` distance-`d` rotated surface-code patches with merge windows of at least
+`M ≥ 1` rounds, under location-wise depolarizing noise of strength `p ∈ [0, 1]`, there is one
+reference syndrome `d₀` for which the minimum-weight decoder reaches the cluster bound with
+exponent `min(d, M)` below threshold, and no decoder gets the logical `|0⟩` input closer to its
+Born law than `C(d, d/2+1) (p/16)^(d/2+1) (1 - p)^(d/2+1)`. -/
+theorem chain_window_spacelike (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1 ≤ d)
+    (hM : Windows k T m0 m1 M) (hM1 : 1 ≤ M) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    ∃ d₀ : Fin (T + 2) × Fin (rectSched (chainR d k) d).nZ → F2,
+      (∀ {ψ : (Qb (RQ (chainR d k) d) (rectSched (chainR d k) d) T → F2) → ℂ},
+        ψ ∈ (patchCode d k T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
+          p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
+          tvDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
+              (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
+              (faultModelT (chainSched d k T m0 m1))
+              (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1)
+                (chainW d k T m0 m1)).minWeightDecoder d₀
+              (vecMulVec ψ (star ψ)) (depolWeight (rectSched (chainR d k) d) T p))
+            (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
+              (chainLog d k o)) ψ)) ≤
+            (Fintype.card (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
+                (rectSched (chainR d k) d).nZ 4 T) : ℝ) /
+                (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
+              (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ min d M /
+              (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p)) ∧
+      ∀ dec : Decoder (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1)
+          (chainW d k T m0 m1)),
+        ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) * (1 - p) ^ (d / 2 + 1)) ≤
+          tvDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
+              (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
+              (faultModelT (chainSched d k T m0 m1)) dec d₀
+              (vecMulVec (zeroInput (S := rectSched (chainR d k) d) (T := T) (patchZ d k)
+                  (patchZ_le_dual_bot d k))
+                (star (zeroInput (S := rectSched (chainR d k) d) (T := T) (patchZ d k)
+                  (patchZ_le_dual_bot d k))))
+              (depolWeight (rectSched (chainR d k) d) T p))
+            (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
+              (chainLog d k o)) (zeroInput (S := rectSched (chainR d k) d) (T := T)
+                (patchZ d k) (patchZ_le_dual_bot d k)))) := by
+  have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := T) hp0 hp1
+  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
+    (fun _ _ => mem_dual_bot_chain _)
+  have hdist := distGE_chainJoint hd hM
+  have e : (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
+      (dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 o) 0)) =
+      fun o => dataZ (chainLog d k o) :=
+    funext fun o => by rw [dReg_chainW_zero hd hM]
+  have hdet : ∀ c ∉ chainE d k T m0 m1, DetCond (S := chainSched d k T m0 m1)
+      (patchZ d k).dual (detRow c) :=
+    cut_detCond (patchZ d k).dual fun b hb _ => by
+      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩
+  obtain ⟨d₀, hup, hlow⟩ := tvR_threshold_depol_logical (patchZ d k) (patchZ_le_dual_bot d k)
+    cut_isSub (chainE d k T m0 m1) cut_constAt hdet _
+    (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
+    (DistProblem.isMinWeight_minWeightDecoder _)
+  refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_⟩
+  · have h := hup hψ hnorm hw hp0 hp
+    rwa [e] at h
+  · have ho : dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 (.inr 0)) 0 ⬝ᵥ
+        F2.indicator (patchCol d k) ≠ 0 := by
+      rw [indicator_patchCol, dReg_chainW_zero hd hM]
+      simp only [chainLog, Fin.val_zero, zero_mul]
+      rw [zrow_dotProduct_xcolLow (by change 0 < k * (d + 1) + d; omega) (by omega) (by omega)]
+      exact one_ne_zero
+    have hlog := isLogical_idleSet (S := chainSched d k T m0 m1) (patchZ d k)
+      (chainE d k T m0 m1) hdet (chainW d k T m0 m1) (fun o => (hW o).1)
+      (by rw [indicator_patchCol]; exact xcolLow_mem_dual_patchZ d k) ho
+    have hcard : (idleSet (chainSched d k T m0 m1) (patchCol d k)).card = d := by
+      rw [card_idleSet, card_patchCol d k hd]
+    have h := hlow dec (mechLoc_injOn_idleSet (S := chainSched d k T m0 m1) _) hlog
+      (k := d / 2 + 1) (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
+    rw [e, hcard] at h
+    exact h
+
+/-- **Surface-code memory for any number of rounds.** For the `T`-round memory of the
+distance-`d` rotated surface code under location-wise depolarizing noise of strength `p ∈ [0, 1]`,
+there is one reference syndrome `d₀` for which:
+* the minimum-weight decoder reaches, on every input `ψ` of the patch and below threshold, the
+  Born law of the logical `Z` up to `|faults| / (e Δ) · (2 e Δ √p)^d / (1 - 2 e Δ √p)`;
+* **no decoder** gets the logical `|0⟩` input closer to its Born law than
+  `C(d, d/2+1) (p/16)^(d/2+1) (1 - p)^(d/2+1)`. -/
+theorem memory_rounds_sandwich (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    ∃ d₀ : Fin (T + 2) × Fin (rectSched (chainR d 0) d).nZ → F2,
+      (∀ {ψ : (Qb (RQ (chainR d 0) d) (rectSched (chainR d 0) d) T → F2) → ℂ},
+        ψ ∈ (patchCode d 0 T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
+          p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
+          tvDist (mixedDecodedOutLaw (circT (chainSched d 0 T (fun _ => 0) (fun _ => 0)))
+              (detectorsTM (chainSched d 0 T (fun _ => 0) (fun _ => 0))
+                (chainE d 0 T (fun _ => 0) (fun _ => 0)) (chainW d 0 T (fun _ => 0) (fun _ => 0)))
+              (faultModelT (chainSched d 0 T (fun _ => 0) (fun _ => 0)))
+              (memDemTM (chainSched d 0 T (fun _ => 0) (fun _ => 0))
+                (chainE d 0 T (fun _ => 0) (fun _ => 0))
+                (chainW d 0 T (fun _ => 0) (fun _ => 0))).minWeightDecoder d₀
+              (vecMulVec ψ (star ψ)) (depolWeight (rectSched (chainR d 0) d) T p))
+            (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d) (T := T)
+              (chainLog d 0 o)) ψ)) ≤
+            (Fintype.card (Mech (RQ (chainR d 0) d) (rectSched (chainR d 0) d).nX
+                (rectSched (chainR d 0) d).nZ 4 T) : ℝ) /
+                (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
+              (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ d /
+              (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p)) ∧
+      ∀ dec : Decoder (memDemTM (chainSched d 0 T (fun _ => 0) (fun _ => 0))
+          (chainE d 0 T (fun _ => 0) (fun _ => 0)) (chainW d 0 T (fun _ => 0) (fun _ => 0))),
+        ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) * (1 - p) ^ (d / 2 + 1)) ≤
+          tvDist (mixedDecodedOutLaw (circT (chainSched d 0 T (fun _ => 0) (fun _ => 0)))
+              (detectorsTM (chainSched d 0 T (fun _ => 0) (fun _ => 0))
+                (chainE d 0 T (fun _ => 0) (fun _ => 0)) (chainW d 0 T (fun _ => 0) (fun _ => 0)))
+              (faultModelT (chainSched d 0 T (fun _ => 0) (fun _ => 0))) dec d₀
+              (vecMulVec (zeroInput (S := rectSched (chainR d 0) d) (T := T) (patchZ d 0)
+                  (patchZ_le_dual_bot d 0))
+                (star (zeroInput (S := rectSched (chainR d 0) d) (T := T) (patchZ d 0)
+                  (patchZ_le_dual_bot d 0))))
+              (depolWeight (rectSched (chainR d 0) d) T p))
+            (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d) (T := T)
+              (chainLog d 0 o)) (zeroInput (S := rectSched (chainR d 0) d) (T := T)
+                (patchZ d 0) (patchZ_le_dual_bot d 0)))) := by
+  have h := chain_window_spacelike d 0 T (fun _ => 0) (fun _ => 0) d hd
+    (fun _ h1 h2 => absurd h2 (by omega)) hd hp0 hp1
+  rwa [min_self] at h
+
 end TVChain
