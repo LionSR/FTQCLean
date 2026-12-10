@@ -16,7 +16,9 @@ distance at least `d`. For every scale `s > 5 r` with `2 D r (2 s r)^(D - 1) < d
 
 With `s ≈ (d / r^D)^(1/(D-1))` this is the tradeoff `k d^(2/(D-1)) = O(n)` of Bravyi, Poulin and
 Terhal. In one dimension it says that a local code with `d > 2 r` encodes no qubits
-(`BravyiKoenig.GridD.numLogical_eq_zero_of_one_dim`).
+(`BravyiKoenig.GridD.numLogical_eq_zero_of_one_dim`). The file also proves the `D`-dimensional
+Bravyi–Terhal distance bound `d ≤ r L^(D - 1)` for codes encoding at least one qubit
+(`BravyiKoenig.GridD.le_of_distGE`).
 
 ## Proof
 
@@ -167,6 +169,77 @@ theorem numLogical_eq_zero_of_one_dim {S : StabCode (Fin 1 → Fin L)}
     S.numLogical = 0 := by
   have := numLogical_le (D := 1) le_rfl hloc hr hd (s := 5 * r + 1) (by omega) (by simpa using hrd)
   simpa using this
+
+/-! ### The Bravyi–Terhal distance bound -/
+
+/-- The slab `[a, a + r)` in the first coordinate. -/
+def slab (hD : 1 ≤ D) (L a r : ℕ) : Finset (Fin D → Fin L) :=
+  Fintype.piFinset fun i => if i = ⟨0, hD⟩ then ivl L a (a + r) else Finset.univ
+
+theorem mem_slab {hD : 1 ≤ D} {a r : ℕ} {p : Fin D → Fin L} :
+    p ∈ slab hD L a r ↔ a ≤ (p ⟨0, hD⟩).val ∧ (p ⟨0, hD⟩).val < a + r := by
+  simp only [slab, Fintype.mem_piFinset]
+  constructor
+  · intro h
+    simpa [mem_ivl] using h ⟨0, hD⟩
+  · intro h i
+    split_ifs with hi
+    · subst hi
+      exact mem_ivl.mpr h
+    · exact Finset.mem_univ _
+
+theorem card_slab_le (hD : 1 ≤ D) (a r : ℕ) : (slab hD L a r).card ≤ r * L ^ (D - 1) := by
+  refine card_piFinset_le _ ⟨0, hD⟩ ?_ fun j hj => ?_
+  · simp only [ite_true]
+    exact (card_ivl_le _ _).trans (by omega)
+  · simp only [hj, ite_false, Finset.card_univ, Fintype.card_fin, le_refl]
+
+/-- **The Bravyi–Terhal bound in `D` dimensions.** A range-`r` local stabilizer code on
+`Fin D → Fin L` encoding at least one qubit has distance at most `r L^(D - 1)`: otherwise the
+slabs of thickness `r` would be correctable, hence so would the unions of the even and of the
+odd slabs, which cover the grid. -/
+theorem le_of_distGE (hD : 1 ≤ D) (hloc : LocalCode.IsLocal gridDist r S) (hr : 1 ≤ r)
+    (hd : S.DistGE d) (hk : 0 < S.numLogical) : d ≤ r * L ^ (D - 1) := by
+  by_contra hlt
+  push Not at hlt
+  have hslab : ∀ a, S.CorrectsErasure (slab hD L a r) := fun a =>
+    StabCode.correctsErasure_of_card_lt hd ((card_slab_le hD a r).trans_lt hlt)
+  have hsep : ∀ (o : ℕ), o ≤ 1 → ∀ j ∈ Finset.range L, ∀ j' ∈ Finset.range L, j ≠ j' →
+      IsSeparated gridDist r (slab hD L ((2 * j + o) * r) r) (slab hD L ((2 * j' + o) * r) r) := by
+    intro o ho j _ j' _ hjj p hp q hq
+    rw [mem_slab] at hp hq
+    refine le_gridDist_of_coord ⟨0, hD⟩ ?_
+    unfold ad
+    rcases Nat.lt_or_gt_of_ne hjj with h | h
+    · have := Nat.mul_le_mul_right r (show 2 * j + o + 2 ≤ 2 * j' + o by omega)
+      rw [add_mul] at this
+      omega
+    · have := Nat.mul_le_mul_right r (show 2 * j' + o + 2 ≤ 2 * j + o by omega)
+      rw [add_mul] at this
+      omega
+  have hA := correctsErasure_biUnion_of_separated gridDist_self hloc hr (Finset.range L)
+    (fun j => slab hD L ((2 * j + 0) * r) r) (fun _ _ => hslab _) (hsep 0 (by omega))
+  have hB := correctsErasure_biUnion_of_separated gridDist_self hloc hr (Finset.range L)
+    (fun j => slab hD L ((2 * j + 1) * r) r) (fun _ _ => hslab _) (hsep 1 le_rfl)
+  have hcover : ∀ p : Fin D → Fin L,
+      p ∈ (Finset.range L).biUnion (fun j => slab hD L ((2 * j + 0) * r) r) ∨
+        p ∈ (Finset.range L).biUnion (fun j => slab hD L ((2 * j + 1) * r) r) := by
+    intro p
+    set x := (p ⟨0, hD⟩).val
+    have e1 := Nat.lt_div_mul_add (a := x) (by omega : 0 < r)
+    have e2 := Nat.div_mul_le_self x r
+    have hxL : x / r < L := lt_of_le_of_lt (Nat.div_le_self _ _) (p ⟨0, hD⟩).isLt
+    obtain ⟨m, hm | hm⟩ := Nat.even_or_odd' (x / r)
+    · left
+      refine Finset.mem_biUnion.mpr ⟨m, Finset.mem_range.mpr (by omega), mem_slab.mpr ?_⟩
+      rw [add_zero, ← hm]
+      omega
+    · right
+      refine Finset.mem_biUnion.mpr ⟨m, Finset.mem_range.mpr (by omega), mem_slab.mpr ?_⟩
+      rw [← hm]
+      omega
+  have := BPT.numLogical_eq_zero_of_correctsErasure_union hA hB hcover
+  omega
 
 end GridD
 
