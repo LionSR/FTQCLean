@@ -181,6 +181,7 @@ import FTQCLean.FT.CircuitMemory.Region
 import FTQCLean.FT.CircuitMemory.Rotated
 import FTQCLean.FT.CircuitMemory.Surface
 import FTQCLean.FT.CircuitMemory.Threshold
+import FTQCLean.FT.CircuitMemory.XMemory
 import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.Peierls
