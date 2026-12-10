@@ -226,6 +226,7 @@ import FTQCLean.FT.HGPSingleShotCSSCircuitMeas
 import FTQCLean.FT.SingleShotNoisyMeasure
 import FTQCLean.FT.HGPSingleShotNoisyMeasCSS
 import FTQCLean.FT.SingleShotCircuitNoisyMeas
+import FTQCLean.FT.HGPSingleShotCSSCircuitNoisyMeas
 import FTQCLean.FT.SolovayKitaev
 import FTQCLean.FT.SolovayKitaev.Commutator
 import FTQCLean.FT.Threshold.LevelReduction
