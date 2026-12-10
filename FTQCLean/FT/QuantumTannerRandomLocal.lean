@@ -12,8 +12,8 @@ import FTQCLean.Classical.RandomLocalCodesExist
 `QuantumTannerFamily` records two kinds of hypotheses: expansion of the Cayley graphs, and
 properties of the local codes (four distances, robustness of both dual tensor codes and of their
 puncturings, and local rates). The second kind is now a theorem
-(`LinearCode.exists_good_localCodes`): in the regime `64 ≤ D`, `512 D (log₂ s + 1) ≤ s`, good
-local codes exist for every block. This file packages the remaining hypotheses as
+(`LinearCode.exists_good_localCodes`): if `64 ≤ D` and `32768 D³ ≤ s` (the family's own
+condition), good local codes exist for every block. This file packages the remaining hypotheses as
 `QuantumTannerExpanders` and builds a `QuantumTannerFamily` from them
 (`QuantumTannerExpanders.toFamily`), choosing for each block a pair of local codes that a random
 choice produces with probability at least `5 / 8`.
@@ -32,8 +32,8 @@ open Finset LinearCode RobustComplex QuantumTanner
 
 /-- **Expander data for quantum Tanner codes**: groups `G m` of growing order with generator sets
 of size `Δ = s⁸` whose Cayley graphs have second eigenvalue at most `λ ≤ 2 s⁴`, group orders
-growing by at most a factor `γ`, and parameters in the regime `64 ≤ D`,
-`512 D (log₂ s + 1) ≤ s`, `32768 D³ ≤ s`. No hypothesis on local codes. -/
+growing by at most a factor `γ`, and parameters with `64 ≤ D` and `32768 D³ ≤ s`. No hypothesis
+on local codes. -/
 structure QuantumTannerExpanders where
   /-- The groups. -/
   G : ℕ → Type
@@ -50,7 +50,7 @@ structure QuantumTannerExpanders where
   D : ℕ
   /-- The expansion constant. -/
   lam : ℝ
-  hregime : QtRegime s D
+  hD64 : 64 ≤ D
   hs : 32768 * D ^ 3 ≤ s
   cardA : ∀ m, (A m).card = s ^ 8
   cardB : ∀ m, (B m).card = s ^ 8
@@ -72,6 +72,8 @@ attribute [instance] QuantumTannerExpanders.instGroup QuantumTannerExpanders.ins
 namespace QuantumTannerExpanders
 
 variable (E : QuantumTannerExpanders)
+
+theorem hregime : QtRegime E.s E.D := qtRegime_of_le E.hD64 E.hs
 
 theorem exists_local (m : ℕ) :
     ∃ (CA : LinearCode F2 (E.A m)) (CB : LinearCode F2 (E.B m)), GoodLocalCodes E.s E.D CA CB :=
@@ -129,5 +131,20 @@ noncomputable def toFamily : QuantumTannerFamily where
 @[simp] theorem toFamily_D : E.toFamily.D = E.D := rfl
 
 @[simp] theorem toFamily_G : E.toFamily.G = E.G := rfl
+
+/-- **Constant-overhead fault tolerance from expanders alone.** Below a positive threshold,
+quantum Tanner codes built from expander data, with random local codes, run polynomial-depth
+circuits at spatial overhead `2 κ s¹⁶` under circuit noise with hook errors. -/
+theorem constant_overhead (T S : ℕ) {κ : ℕ} {p A β ε : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < E.toFamily.toCSSLDPCFamily.cssThreshold S) (hA : 0 ≤ A) (hβ : 0 ≤ β)
+    (hε : 0 < ε) :
+    ∃ W₀ : ℕ, 1 ≤ W₀ ∧ ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
+      ∃ m : ℕ, (E.toFamily.qcode m).toStabCode.numLogical ≤ W ∧
+        ((E.toFamily.toCSSLDPCFamily.spacetimeFamily T).physQubits κ m W : ℝ) ≤
+          (2 * (κ : ℝ) * (E.s : ℝ) ^ 16) * (W : ℝ) ∧
+        (E.toFamily.toCSSLDPCFamily.spacetimeFamily T).totalFail m W D
+          (ConstantOverheadCSS.spRate (ConstantOverheadCSS.secK (E.s ^ 16) (2 * E.s ^ 16) S)
+            (2 * ConstantOverheadCSS.secM (E.s ^ 16) (2 * E.s ^ 16)) p) ≤ ε :=
+  E.toFamily.quantumTanner_constant_overhead T S hp0 hp hA hβ hε
 
 end QuantumTannerExpanders

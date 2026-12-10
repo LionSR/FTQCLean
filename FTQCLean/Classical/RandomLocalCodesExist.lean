@@ -184,6 +184,54 @@ theorem le_q₀ : 512 * (Nat.log 2 s + 1) * s ^ 3 ≤ qtDloc s D / s ^ 4 := by
 
 end QtRegime
 
+theorem pow_three_mul_le_two_pow (L : ℕ) (hL : 16 ≤ L) : 2 ^ 14 * L ^ 3 ≤ 2 ^ (2 * L) := by
+  induction L, hL using Nat.le_induction with
+  | base => norm_num
+  | succ L hL ih =>
+    have h3 : (L + 1) ^ 3 ≤ 4 * L ^ 3 := by
+      have e1 : (L + 1) ^ 3 = L ^ 3 + 3 * L ^ 2 + 3 * L + 1 := by ring
+      have e2 : 16 * L ^ 2 ≤ L ^ 3 := by
+        rw [pow_succ L 2, mul_comm (L ^ 2) L]; exact Nat.mul_le_mul_right _ hL
+      have e3 : 16 * L ≤ L ^ 2 := by
+        rw [sq]; exact Nat.mul_le_mul_right _ hL
+      omega
+    calc 2 ^ 14 * (L + 1) ^ 3 ≤ 2 ^ 14 * (4 * L ^ 3) := Nat.mul_le_mul_left _ h3
+      _ = 4 * (2 ^ 14 * L ^ 3) := by ring
+      _ ≤ 4 * 2 ^ (2 * L) := Nat.mul_le_mul_left _ ih
+      _ = 2 ^ (2 * (L + 1)) := by rw [mul_add, pow_add]; ring
+
+/-- **The regime from the family's polynomial condition.** If `64 ≤ D` and `32768 D³ ≤ s`, then
+`512 D (log₂ s + 1) ≤ s`. -/
+theorem qtRegime_of_le {s D : ℕ} (hD : 64 ≤ D) (hs : 32768 * D ^ 3 ≤ s) : QtRegime s D := by
+  refine ⟨hD, ?_⟩
+  set L := Nat.log 2 s + 1
+  have hD3 : 64 ^ 3 ≤ D ^ 3 := Nat.pow_le_pow_left hD 3
+  have hs0 : 2 ^ 33 ≤ s := by
+    calc 2 ^ 33 = 32768 * 64 ^ 3 := by norm_num
+      _ ≤ 32768 * D ^ 3 := Nat.mul_le_mul_left _ hD3
+      _ ≤ s := hs
+  have hlog : 2 ^ (L - 1) ≤ s := by
+    simp only [L, Nat.add_sub_cancel]
+    exact Nat.pow_log_le_self 2 (by omega)
+  have hL : 16 ≤ L := by
+    have : 33 ≤ Nat.log 2 s := Nat.le_log_of_pow_le (by norm_num) hs0
+    omega
+  have hsq : 2 ^ 12 * L ^ 3 ≤ s ^ 2 := by
+    have h1 := pow_three_mul_le_two_pow L hL
+    have h2 : 2 ^ (2 * L) = 4 * (2 ^ (L - 1)) ^ 2 := by
+      rw [← pow_mul, show 4 = 2 ^ 2 by norm_num, ← pow_add]
+      congr 1; omega
+    have h3 : (2 ^ (L - 1)) ^ 2 ≤ s ^ 2 := Nat.pow_le_pow_left hlog 2
+    have : 2 ^ 14 * L ^ 3 = 4 * (2 ^ 12 * L ^ 3) := by ring
+    omega
+  have hcube : (512 * D * L) ^ 3 ≤ s ^ 3 := by
+    calc (512 * D * L) ^ 3 = 2 ^ 12 * (32768 * D ^ 3) * L ^ 3 := by ring
+      _ ≤ 2 ^ 12 * s * L ^ 3 := Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hs)
+      _ = s * (2 ^ 12 * L ^ 3) := by ring
+      _ ≤ s * s ^ 2 := Nat.mul_le_mul_left _ hsq
+      _ = s ^ 3 := by ring
+  exact (Nat.pow_le_pow_iff_left (by norm_num)).1 hcube
+
 theorem two_pow_div_le {a b : ℕ} (h : a + 4 ≤ b) : (2 : ℝ) ^ a / 2 ^ b ≤ 1 / 16 := by
   rw [div_le_div_iff₀ (by positivity) (by norm_num), one_mul]
   calc (2 : ℝ) ^ a * 16 = 2 ^ (a + 4) := by rw [pow_add]; norm_num
