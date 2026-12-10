@@ -4,6 +4,7 @@ import FTQCLean.Cert.Checker
 import FTQCLean.Circuit.BornMarginal
 import FTQCLean.Circuit.DecodedTraceReadout
 import FTQCLean.Circuit.Dem
+import FTQCLean.Circuit.ZBack
 import FTQCLean.Circuit.KrausMarginals
 import FTQCLean.Circuit.Loss
 import FTQCLean.Circuit.ReversibleArithmetic
