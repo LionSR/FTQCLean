@@ -159,4 +159,153 @@ theorem exc_bound {e t s F w τ μ lam lamQ : ℝ} (he : 0 ≤ e) (ht : 0 ≤ t)
     _ = μ * e * t * w ^ 2 * τ + lam * √(e * t) * w ^ 2 * τ := by ring
     _ ≤ _ := by nlinarith
 
+/-! ### Gluing generator views to check views -/
+
+/-- Gluing data between generator vertices `V₀` and check vertices `V₁`: the row `a` of the view
+at `t` is shared with the check vertex `rN t a` and the column `b` with `cN t b`; every row and
+column of a check view arises this way (through `rB` and `cB`). -/
+structure Link (A B V₀ V₁ : Type*) where
+  /-- The check vertex sharing the row `a` of the generator vertex `t`. -/
+  rN : V₀ → A → V₁
+  /-- The check vertex sharing the column `b` of the generator vertex `t`. -/
+  cN : V₀ → B → V₁
+  /-- The generator vertex sharing the row `a` of the check vertex `v`. -/
+  rB : V₁ → A → V₀
+  /-- The generator vertex sharing the column `b` of the check vertex `v`. -/
+  cB : V₁ → B → V₀
+  rN_rB : ∀ v a, rN (rB v a) a = v
+  cN_cB : ∀ v b, cN (cB v b) b = v
+
+namespace Link
+
+variable {V₀ V₁ : Type*} [Fintype V₀] [Fintype V₁] [DecidableEq V₀] [DecidableEq V₁]
+  (L : Link A B V₀ V₁)
+
+omit [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B] [Fintype V₀] [Fintype V₁]
+  [DecidableEq V₀] [DecidableEq V₁] [DecidableEq K] in
+/-- The views agree along shared rows and columns. -/
+def Compatible (X : V₀ → A × B → K) (Y : V₁ → A × B → K) : Prop :=
+  (∀ t a b, X t (a, b) = Y (L.rN t a) (a, b)) ∧ ∀ t a b, X t (a, b) = Y (L.cN t b) (a, b)
+
+omit [DecidableEq A] [DecidableEq B] [Fintype V₀] [Fintype V₁] [DecidableEq V₀] in
+/-- The number of edges from the generator vertex `t` into the set `S` of check vertices. -/
+def deg (S : Finset V₁) (t : V₀) : ℕ := #{a | L.rN t a ∈ S} + #{b | L.cN t b ∈ S}
+
+omit [DecidableEq A] [DecidableEq B] [Fintype V₀] [Fintype V₁] [DecidableEq V₀] in
+/-- The number of heavy lines at `t`: rows and columns of weight at least `τ` shared with a check
+vertex of `N`. -/
+def hv (X : V₀ → A × B → K) (N : Finset V₁) (τ : ℕ) (t : V₀) : ℕ :=
+  #{a | L.rN t a ∈ N ∧ τ ≤ hammingNorm (row (X t) a)} +
+    #{b | L.cN t b ∈ N ∧ τ ≤ hammingNorm (col (X t) b)}
+
+variable {L} {X : V₀ → A × B → K} {Y : V₁ → A × B → K}
+
+omit [DecidableEq A] [DecidableEq B] [Fintype V₀] [Fintype V₁] [DecidableEq V₀] in
+/-- **Claim 11**: a heavy line at `t` meets `τ` check vertices of the support. -/
+theorem le_deg_of_hv (hXY : L.Compatible X Y) {S : Finset V₁} (hS : ∀ v, Y v ≠ 0 → v ∈ S)
+    {N : Finset V₁} {τ : ℕ} {t : V₀} (ht : L.hv X N τ t ≠ 0) : τ ≤ L.deg S t := by
+  unfold hv at ht
+  unfold deg
+  rcases Nat.eq_zero_or_pos #{a | L.rN t a ∈ N ∧ τ ≤ hammingNorm (row (X t) a)} with h | h
+  · rw [h, zero_add] at ht
+    obtain ⟨b, hb⟩ := Finset.card_pos.1 (Nat.pos_of_ne_zero ht)
+    have hb' := (Finset.mem_filter.1 hb).2.2
+    refine le_trans hb' (le_trans (Finset.card_le_card fun a ha => ?_) (Nat.le_add_right _ _))
+    have ha' := (Finset.mem_filter.1 ha).2
+    simp only [col] at ha'
+    refine Finset.mem_filter.2 ⟨Finset.mem_univ _, hS _ fun h0 => ha' ?_⟩
+    rw [hXY.1 t a b, h0, Pi.zero_apply]
+  · obtain ⟨a, ha⟩ := Finset.card_pos.1 h
+    have ha' := (Finset.mem_filter.1 ha).2.2
+    refine le_trans ha' (le_trans (Finset.card_le_card fun b hb => ?_) (Nat.le_add_left _ _))
+    have hb' := (Finset.mem_filter.1 hb).2
+    simp only [row] at hb'
+    refine Finset.mem_filter.2 ⟨Finset.mem_univ _, hS _ fun h0 => hb' ?_⟩
+    rw [hXY.2 t a b, h0, Pi.zero_apply]
+
+omit [DecidableEq A] [DecidableEq B] [Fintype V₀] [Fintype V₁] [DecidableEq V₀] in
+/-- A view with `h` heavy lines of weight `τ` has weight at least `h τ / 2`. -/
+theorem hv_mul_le (N : Finset V₁) (τ : ℕ) (t : V₀) :
+    L.hv X N τ t * τ ≤ 2 * hammingNorm (X t) := by
+  unfold hv
+  have hr : #{a | L.rN t a ∈ N ∧ τ ≤ hammingNorm (row (X t) a)} * τ ≤ hammingNorm (X t) := by
+    rw [hammingNorm_eq_sum_rows, ← smul_eq_mul]
+    refine le_trans (Finset.card_nsmul_le_sum _ _ _ fun a ha => (Finset.mem_filter.1 ha).2.2) ?_
+    exact Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
+  have hc : #{b | L.cN t b ∈ N ∧ τ ≤ hammingNorm (col (X t) b)} * τ ≤ hammingNorm (X t) := by
+    rw [hammingNorm_eq_sum_cols, ← smul_eq_mul]
+    refine le_trans (Finset.card_nsmul_le_sum _ _ _ fun b hb => (Finset.mem_filter.1 hb).2.2) ?_
+    exact Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
+  rw [add_mul]
+  omega
+
+theorem card_filter_prod {α β : Type*} [Fintype α] [Fintype β] (P : α → β → Prop)
+    [∀ x y, Decidable (P x y)] :
+    #{p : α × β | P p.1 p.2} = ∑ x, #{y | P x y} := by
+  rw [Finset.card_filter, Fintype.sum_prod_type]
+  simp only [Finset.card_filter]
+
+omit [DecidableEq A] [DecidableEq B] [Fintype V₁] [DecidableEq V₀] in
+/-- **Every light nonzero check view has a heavy line at some generator vertex**: the heavy lines
+outnumber the check vertices that carry one. -/
+theorem card_le_sum_hv (hXY : L.Compatible X Y) {N : Finset V₁} {τ : ℕ}
+    (hN : ∀ v ∈ N, (∃ a, τ ≤ hammingNorm (row (Y v) a)) ∨ ∃ b, τ ≤ hammingNorm (col (Y v) b)) :
+    N.card ≤ ∑ t, L.hv X N τ t := by
+  classical
+  set Nr := N.filter fun v => ∃ a, τ ≤ hammingNorm (row (Y v) a)
+  set Nc := N.filter fun v => ∃ b, τ ≤ hammingNorm (col (Y v) b)
+  have hsub : N ⊆ Nr ∪ Nc := fun v hv => by
+    rcases hN v hv with h | h
+    · exact Finset.mem_union_left _ (Finset.mem_filter.2 ⟨hv, h⟩)
+    · exact Finset.mem_union_right _ (Finset.mem_filter.2 ⟨hv, h⟩)
+  have hr : Nr.card ≤ #{p : V₀ × A | L.rN p.1 p.2 ∈ N ∧ τ ≤ hammingNorm (row (X p.1) p.2)} := by
+    have : ∀ v ∈ Nr, ∃ a, τ ≤ hammingNorm (row (Y v) a) := fun v hv => (Finset.mem_filter.1 hv).2
+    rcases isEmpty_or_nonempty A with hA | hA
+    · have : Nr = ∅ := Finset.eq_empty_of_forall_notMem fun v hv => by
+        obtain ⟨a, _⟩ := this v hv
+        exact IsEmpty.false a
+      rw [this, Finset.card_empty]
+      exact Nat.zero_le _
+    choose! fa hfa using this
+    refine Finset.card_le_card_of_injOn (fun v => (L.rB v (fa v), fa v)) (fun v hv => ?_)
+      (fun v hv v' hv' h => ?_)
+    · refine Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩
+      simp only [L.rN_rB]
+      refine ⟨(Finset.mem_filter.1 hv).1, ?_⟩
+      have : row (X (L.rB v (fa v))) (fa v) = row (Y v) (fa v) := by
+        funext b; simp only [row]; rw [hXY.1, L.rN_rB]
+      rw [this]
+      exact hfa v hv
+    · simp only [Prod.mk.injEq] at h
+      rw [← L.rN_rB v (fa v), ← L.rN_rB v' (fa v'), h.1, h.2]
+  have hc : Nc.card ≤ #{p : V₀ × B | L.cN p.1 p.2 ∈ N ∧ τ ≤ hammingNorm (col (X p.1) p.2)} := by
+    have : ∀ v ∈ Nc, ∃ b, τ ≤ hammingNorm (col (Y v) b) := fun v hv => (Finset.mem_filter.1 hv).2
+    rcases isEmpty_or_nonempty B with hB | hB
+    · have : Nc = ∅ := Finset.eq_empty_of_forall_notMem fun v hv => by
+        obtain ⟨b, _⟩ := this v hv
+        exact IsEmpty.false b
+      rw [this, Finset.card_empty]
+      exact Nat.zero_le _
+    choose! fb hfb using this
+    refine Finset.card_le_card_of_injOn (fun v => (L.cB v (fb v), fb v)) (fun v hv => ?_)
+      (fun v hv v' hv' h => ?_)
+    · refine Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩
+      simp only [L.cN_cB]
+      refine ⟨(Finset.mem_filter.1 hv).1, ?_⟩
+      have : col (X (L.cB v (fb v))) (fb v) = col (Y v) (fb v) := by
+        funext a; simp only [col]; rw [hXY.2, L.cN_cB]
+      rw [this]
+      exact hfb v hv
+    · simp only [Prod.mk.injEq] at h
+      rw [← L.cN_cB v (fb v), ← L.cN_cB v' (fb v'), h.1, h.2]
+  rw [card_filter_prod (fun t a => L.rN t a ∈ N ∧ τ ≤ hammingNorm (row (X t) a))] at hr
+  rw [card_filter_prod (fun t b => L.cN t b ∈ N ∧ τ ≤ hammingNorm (col (X t) b))] at hc
+  unfold hv
+  rw [Finset.sum_add_distrib]
+  calc N.card ≤ (Nr ∪ Nc).card := Finset.card_le_card hsub
+    _ ≤ Nr.card + Nc.card := Finset.card_union_le _ _
+    _ ≤ _ := add_le_add hr hc
+
+end Link
+
 end RobustComplex
