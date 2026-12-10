@@ -32,6 +32,7 @@ import FTQCLean.Classical.SudanListDecoding
 import FTQCLean.Classical.Johnson
 import FTQCLean.Classical.Justesen
 import FTQCLean.Classical.Concatenated
+import FTQCLean.Classical.Wozencraft
 import FTQCLean.Classical.ConcatenatedDecoding
 import FTQCLean.Classical.GMDDecoding
 import FTQCLean.Classical.Singleton
