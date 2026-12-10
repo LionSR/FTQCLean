@@ -24,6 +24,9 @@ stated as `LowW ε m c`: no part of weight at most `m` has code `c`.
 * `PauliFrame.code_ne_of_flagErr_three`: the code of the part of the sum of two such errors is
   not `T`, under the finite conditions.
 * `PauliFrame.flagDistinguishable_three_of_codes`: flag distinguishability for three faults.
+* `PauliFrame.flagDistinguishable_three_of_codesW`: the same with a third list `W` for the sums
+  of the parts of a flagged error of one fault and one of two faults of the same event
+  (`PauliFrame.CodeConditionsThreeW`), for circuits whose patterns of two faults are needed.
 * `PauliFrame.lowW_two`, `PauliFrame.lowW_three`, `PauliFrame.lowW_four`, `PauliFrame.lowW_six`:
   the low-weight conditions from the codes of the parts of weight at most one and two, the
   latter looked up in a search tree (`PauliFrame.NatTree`).

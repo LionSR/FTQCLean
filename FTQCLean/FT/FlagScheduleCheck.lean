@@ -11,7 +11,8 @@ import FTQCLean.FT.FlagColorCode
 
 `FlagSchedule.Core` quantifies over finite sets of fault locations; deciding it directly makes
 the kernel enumerate `Finset`s, which is out of reach for eight gates and three faults. This
-file gives a Boolean check `FlagSchedule.coreN` on bit masks and proves it sound.
+file gives a Boolean check `FlagSchedule.coreN` on bit masks and proves it sound, and likewise
+a check `FlagSchedule.tableN` that the flagged patterns of few faults lie in given tables.
 
 The check uses two reductions. Faults on further gates only shrink the set of gates whose hook
 error is counted, so the faulty gates may be taken to be exactly the gates `T` with an ancilla
@@ -23,6 +24,10 @@ set bits.
 ## Main statements
 
 * `PauliFrame.FlagSchedule.core_of_coreN`: a schedule passing the check satisfies `Core t`.
+* `PauliFrame.FlagSchedule.patterns_of_tableN`: the flagged patterns of at most `v` faults lie in
+  tables of patterns that pass the check `FlagSchedule.tableN`.
+* `PauliFrame.code_sum_eq_xorOver`: the code of a sum of single qubits is the exclusive or of
+  their codes.
 * `PauliFrame.fourFlagEight_core`: four flags on eight gates, for three faults.
 -/
 
