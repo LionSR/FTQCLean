@@ -343,6 +343,7 @@ import FTQCLean.FT.FlagShorCircuits
 import FTQCLean.FT.FlagTwo
 import FTQCLean.FT.FlagGrid
 import FTQCLean.FT.FlagSurface
+import FTQCLean.FT.FlagSurfaceCircuits
 import FTQCLean.FT.FTMeasurement
 import FTQCLean.Quantum.DecoherenceFree
 import FTQCLean.Quantum.EntanglementDistillation
