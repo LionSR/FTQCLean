@@ -22,7 +22,8 @@ The *Hadamard code* encodes `a ∈ 𝔽₂ⁿ` as the table of the linear functi
 
 The Hadamard code is also **locally decodable** (`BLR.card_selfCorrect_ne_le`): if `f` is
 `δ`-close to `ℓ`, then for every `x` the two-query guess `f (x + y) - f y` equals `ℓ x` for all
-but a `2δ` fraction of `y`.
+but a `2δ` fraction of `y`. By Parseval it is also **list decodable**: at most `1 / (4 ε²)`
+linear functions agree with `f` on a `1/2 + ε` fraction of points (`BLR.card_mul_sq_le`).
 
 **Proof of the test.** Write `σ : 𝔽₂ → ℤ` for `0 ↦ 1, 1 ↦ -1`, which is a homomorphism to
 `{±1}`, and put `F x = σ (f x)` and `S a = ∑ₓ F x σ (a ⬝ x)` (the unnormalised Fourier
@@ -207,6 +208,24 @@ theorem card_mul_le (f : (ι → F2) → F2) :
   have := le_of_mul_le_mul_left this hN
   have : (Fintype.card (ι → F2) * dist f a : ℤ) ≤ rejections f := by nlinarith
   exact_mod_cast this
+
+/-- **List decoding of the Hadamard code.** At most `N² / t²` linear functions agree with `f`
+on `(N + t) / 2` or more points, that is, disagree on at most `(N - t) / 2`. -/
+theorem card_mul_sq_le (f : (ι → F2) → F2) (t : ℕ) :
+    #{a | 2 * dist f a + t ≤ Fintype.card (ι → F2)} * t ^ 2 ≤ Fintype.card (ι → F2) ^ 2 := by
+  have h : ∀ a ∈ ({a | 2 * dist f a + t ≤ Fintype.card (ι → F2)} : Finset _),
+      ((t : ℤ) ^ 2) ≤ coeff f a ^ 2 := by
+    intro a ha
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha
+    rw [coeff_eq]
+    have : (t : ℤ) ≤ Fintype.card (ι → F2) - 2 * dist f a := by omega
+    exact pow_le_pow_left₀ (by positivity) this 2
+  have := Finset.card_nsmul_le_sum _ _ _ h
+  have h2 : ∑ a ∈ ({a | 2 * dist f a + t ≤ Fintype.card (ι → F2)} : Finset _), coeff f a ^ 2 ≤
+      ∑ a, coeff f a ^ 2 :=
+    Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun _ _ _ => sq_nonneg _
+  rw [sum_coeff_sq, nsmul_eq_mul] at *
+  exact_mod_cast this.trans h2
 
 /-- Linear functions pass the test with certainty. -/
 theorem rejections_dotProduct (a : ι → F2) : rejections (fun x => a ⬝ᵥ x) = 0 := by
