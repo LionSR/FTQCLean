@@ -60,6 +60,7 @@ import FTQCLean.Codes.Classical.Hamming743
 import FTQCLean.Codes.Classical.HammingGF4
 import FTQCLean.Codes.Classical.Small
 import FTQCLean.Codes.Quantum.Code422ErasureRecovery
+import FTQCLean.Codes.Quantum.CodeSwitching
 import FTQCLean.Codes.Quantum.MagicFactories
 import FTQCLean.Codes.Quantum.ReedMuller
 import FTQCLean.Codes.Quantum.Small
