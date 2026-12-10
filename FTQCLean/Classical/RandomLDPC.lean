@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.Linear
 import FTQCLean.Stabilizer.HGP
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Random LDPC codes from the configuration model
@@ -230,5 +231,211 @@ theorem card_evenFibres_le {h : ℕ} (hh : h ≤ Fintype.card β) :
     smul_eq_mul]
 
 end Even
+
+/-! ### A fixed support -/
+
+section Support
+
+variable {α β : Type*} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β] {c r : ℕ}
+
+/-- **A fixed support is rarely a codeword.** Let `S` have `|S| c = 2 h` sockets. The
+configurations under which every check receives an even number of them number at most
+`n! C(|β|, h) C(h r, 2 h) / C(n, 2 h)`, where `n = |β| r` is the number of sockets. -/
+theorem card_evenConfig_mul_choose_le (hcard : Fintype.card α * c = Fintype.card β * r)
+    (S : Finset α) {h : ℕ} (hL : #S * c = 2 * h) (hh : h ≤ Fintype.card β) :
+    #{σ : α × Fin c ≃ β × Fin r | ∀ i, Even #{p ∈ S ×ˢ (univ : Finset (Fin c)) | (σ p).1 = i}} *
+        (Fintype.card β * r).choose (2 * h) ≤
+      (Fintype.card β * r).factorial * ((Fintype.card β).choose h * (h * r).choose (2 * h)) := by
+  set X : Finset (α × Fin c) := S ×ˢ univ
+  have hX : #X = 2 * h := by rw [card_product, card_univ, Fintype.card_fin, hL]
+  have hPQ : Fintype.card (α × Fin c) = Fintype.card (β × Fin r) := by
+    simp only [Fintype.card_prod, Fintype.card_fin, hcard]
+  have hQ : Fintype.card (β × Fin r) = Fintype.card β * r := by
+    rw [Fintype.card_prod, Fintype.card_fin]
+  set 𝒯 : Finset (Finset (β × Fin r)) := {T ∈ powersetCard (2 * h) (univ : Finset (β × Fin r)) |
+    ∀ i, Even #{q ∈ T | q.1 = i}}
+  have hfib : ∀ σ : α × Fin c ≃ β × Fin r, ∀ i,
+      #{p ∈ X | (σ p).1 = i} = #{q ∈ X.map σ.toEmbedding | q.1 = i} := by
+    intro σ i
+    rw [filter_map, card_map]
+    rfl
+  have hE : ({σ : α × Fin c ≃ β × Fin r | ∀ i, Even #{p ∈ X | (σ p).1 = i}} : Finset _) =
+      ({σ : α × Fin c ≃ β × Fin r | X.map σ.toEmbedding ∈ 𝒯} : Finset _) := by
+    ext σ
+    simp only [mem_filter, mem_univ, true_and, 𝒯, mem_powersetCard, subset_univ, card_map, hX,
+      hfib]
+  rw [hE]
+  have hsum : #{σ : α × Fin c ≃ β × Fin r | X.map σ.toEmbedding ∈ 𝒯} =
+      ∑ T ∈ 𝒯, #{σ : α × Fin c ≃ β × Fin r | X.map σ.toEmbedding = T} := by
+    rw [card_eq_sum_card_fiberwise (f := fun σ : α × Fin c ≃ β × Fin r => X.map σ.toEmbedding)
+      (s := ({σ : α × Fin c ≃ β × Fin r | X.map σ.toEmbedding ∈ 𝒯} : Finset _)) (t := 𝒯)
+      fun σ hσ => (mem_filter.1 hσ).2]
+    refine sum_congr rfl fun T hT => congrArg card ?_
+    ext σ
+    simp only [mem_filter, mem_univ, true_and]
+    exact ⟨fun h => h.2, fun h => ⟨h ▸ hT, h⟩⟩
+  have hf : ∀ T ∈ 𝒯, #{σ : α × Fin c ≃ β × Fin r | X.map σ.toEmbedding = T} *
+      (Fintype.card β * r).choose (2 * h) = (Fintype.card β * r).factorial := by
+    intro T hT
+    have hTc : #T = #X := by rw [hX]; exact (mem_powersetCard.1 (mem_filter.1 hT).1).2
+    have := card_map_eq_mul_choose hPQ X hTc
+    rwa [hQ, hX] at this
+  rw [hsum, sum_mul, sum_congr rfl hf, sum_const, smul_eq_mul, mul_comm]
+  exact Nat.mul_le_mul_left _ (card_evenFibres_le hh)
+
+/-- **Union bound over light supports.** If every support `S` with `1 ≤ |S| < D` is a codeword for
+at most `g |S|` configurations, then at most `∑_{w=1}^{D-1} C(|α|, w) g w` configurations have a
+nonzero codeword of weight below `D`. -/
+theorem card_lowWeight_le (D : ℕ) (g : ℕ → ℝ)
+    (hg : ∀ S : Finset α, 1 ≤ #S → #S < D →
+      (#{σ : α × Fin c ≃ β × Fin r |
+        ∀ i, Even #{p ∈ S ×ˢ (univ : Finset (Fin c)) | (σ p).1 = i}} : ℝ) ≤ g #S) :
+    (#{σ : α × Fin c ≃ β × Fin r |
+        ∃ x : α → F2, x ≠ 0 ∧ hammingNorm x < D ∧ ldpcCheck σ *ᵥ x = 0} : ℝ) ≤
+      ∑ w ∈ Icc 1 (D - 1), ((Fintype.card α).choose w : ℝ) * g w := by
+  set E : Finset α → Finset (α × Fin c ≃ β × Fin r) := fun S =>
+    {σ | ∀ i, Even #{p ∈ S ×ˢ (univ : Finset (Fin c)) | (σ p).1 = i}}
+  have hsub : ({σ : α × Fin c ≃ β × Fin r |
+      ∃ x : α → F2, x ≠ 0 ∧ hammingNorm x < D ∧ ldpcCheck σ *ᵥ x = 0} : Finset _) ⊆
+      (Icc 1 (D - 1)).biUnion fun w => (powersetCard w (univ : Finset α)).biUnion E := by
+    intro σ hσ
+    simp only [mem_filter, mem_univ, true_and] at hσ
+    obtain ⟨x, hx0, hxD, hx⟩ := hσ
+    set S : Finset α := {j | x j ≠ 0}
+    have hS : #S = hammingNorm x := rfl
+    have hS1 : 1 ≤ #S := by rw [hS]; exact hammingNorm_pos_iff.2 hx0
+    refine mem_biUnion.2 ⟨#S, mem_Icc.2 ⟨hS1, by omega⟩, mem_biUnion.2 ⟨S,
+      mem_powersetCard.2 ⟨subset_univ _, rfl⟩, mem_filter.2 ⟨mem_univ _, fun i => ?_⟩⟩⟩
+    have := (ldpcCheck_mulVec_eq_zero_iff σ x).1 hx i
+    convert this using 2
+    ext p
+    simp [S]
+  have hcard := card_le_card hsub
+  have h1 : (#((Icc 1 (D - 1)).biUnion fun w => (powersetCard w (univ : Finset α)).biUnion E) :
+      ℝ) ≤ ∑ w ∈ Icc 1 (D - 1), ∑ S ∈ powersetCard w (univ : Finset α), (#(E S) : ℝ) := by
+    refine (Nat.cast_le.2 card_biUnion_le).trans ?_
+    push_cast
+    exact sum_le_sum fun w _ => by exact_mod_cast card_biUnion_le
+  refine (Nat.cast_le.2 hcard).trans (h1.trans (sum_le_sum fun w hw => ?_))
+  rw [mem_Icc] at hw
+  calc ∑ S ∈ powersetCard w (univ : Finset α), (#(E S) : ℝ)
+      ≤ ∑ _S ∈ powersetCard w (univ : Finset α), g w := by
+        refine sum_le_sum fun S hS => ?_
+        have hSw := (mem_powersetCard.1 hS).2
+        have := hg S (by omega) (by omega)
+        rwa [hSw] at this
+    _ = _ := by rw [sum_const, card_powersetCard, card_univ, nsmul_eq_mul]
+
+end Support
+
+/-! ### Binomial estimates -/
+
+theorem descFactorial_mul_pow_le {a b : ℕ} (hab : a ≤ b) (L : ℕ) :
+    a.descFactorial L * b ^ L ≤ b.descFactorial L * a ^ L := by
+  induction L with
+  | zero => simp
+  | succ L ih =>
+    rw [Nat.descFactorial_succ, Nat.descFactorial_succ, pow_succ, pow_succ]
+    have key : (a - L) * b ≤ (b - L) * a := by
+      rcases le_or_gt L a with hL | hL
+      · obtain ⟨a', rfl⟩ := Nat.exists_eq_add_of_le hL
+        obtain ⟨b', rfl⟩ := Nat.exists_eq_add_of_le (hL.trans hab)
+        simp only [Nat.add_sub_cancel_left]
+        nlinarith
+      · rw [Nat.sub_eq_zero_of_le hL.le, zero_mul]; exact Nat.zero_le _
+    calc (a - L) * a.descFactorial L * (b ^ L * b)
+        = ((a - L) * b) * (a.descFactorial L * b ^ L) := by ring
+      _ ≤ ((b - L) * a) * (b.descFactorial L * a ^ L) := Nat.mul_le_mul key ih
+      _ = (b - L) * b.descFactorial L * (a ^ L * a) := by ring
+
+/-- `C(a, L) / C(b, L) ≤ (a / b)^L` for `a ≤ b`. -/
+theorem choose_mul_pow_le {a b : ℕ} (hab : a ≤ b) (L : ℕ) :
+    a.choose L * b ^ L ≤ b.choose L * a ^ L := by
+  have h := descFactorial_mul_pow_le hab L
+  rw [Nat.descFactorial_eq_factorial_mul_choose, Nat.descFactorial_eq_factorial_mul_choose,
+    mul_assoc, mul_assoc] at h
+  exact Nat.le_of_mul_le_mul_left h (Nat.factorial_pos L)
+
+/-- `C(n, k) ≤ (3 n / k)^k`. -/
+theorem choose_le_three_mul_div_pow (n : ℕ) {k : ℕ} (hk : 1 ≤ k) :
+    (n.choose k : ℝ) ≤ (3 * n / k) ^ k := by
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
+  have h1 : (n.choose k : ℝ) ≤ (n : ℝ) ^ k / k.factorial := Nat.choose_le_pow_div k n
+  have h2 : (k : ℝ) ^ k / k.factorial ≤ 3 ^ k := by
+    refine (Real.pow_div_factorial_le_exp _ hk0.le k).trans ?_
+    rw [← Real.exp_one_pow]
+    exact pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_three.le k
+  have hf : (0 : ℝ) < k.factorial := by exact_mod_cast Nat.factorial_pos k
+  have h3 : (1 : ℝ) / k.factorial ≤ 3 ^ k / k ^ k := by
+    rw [div_le_div_iff₀ hf (by positivity), one_mul]
+    rw [div_le_iff₀ hf] at h2
+    linarith
+  calc (n.choose k : ℝ) ≤ (n : ℝ) ^ k * (1 / k.factorial) := by rwa [mul_one_div]
+    _ ≤ (n : ℝ) ^ k * (3 ^ k / k ^ k) := by gcongr
+    _ = (3 * n / k) ^ k := by rw [div_pow, mul_pow]; ring
+
+/-- The union-bound term: `C(A, w) C(B, h) (h / B)^{2h} ≤ (3 A / w)^w (3 h / B)^h`. -/
+theorem choose_mul_choose_mul_pow_le (A B : ℕ) {w h : ℕ} (hw : 1 ≤ w) (hh : 1 ≤ h) (hB : 0 < B) :
+    (A.choose w : ℝ) * B.choose h * ((h : ℝ) / B) ^ (2 * h) ≤
+      (3 * A / w) ^ w * (3 * h / B) ^ h := by
+  have hB0 : (0 : ℝ) < B := by exact_mod_cast hB
+  have hh0 : (0 : ℝ) < h := by exact_mod_cast hh
+  have e : (3 * B / h : ℝ) ^ h * ((h : ℝ) / B) ^ (2 * h) = (3 * h / B) ^ h := by
+    rw [pow_mul, ← mul_pow]
+    congr 1
+    field_simp
+  calc (A.choose w : ℝ) * B.choose h * ((h : ℝ) / B) ^ (2 * h)
+      ≤ (3 * A / w) ^ w * (3 * B / h) ^ h * ((h : ℝ) / B) ^ (2 * h) := by
+        gcongr
+        · exact choose_le_three_mul_div_pow A hw
+        · exact choose_le_three_mul_div_pow B hh
+    _ = (3 * A / w) ^ w * (3 * h / B) ^ h := by rw [mul_assoc, e]
+
+section Prob
+
+variable {α β : Type*} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β] {c r : ℕ}
+
+/-- **The probability that a fixed support is a codeword**, as a real bound:
+at most `n! C(|β|, h) (h / |β|)^{2h}` configurations, where `|S| c = 2 h`. -/
+theorem card_evenConfig_le (hcard : Fintype.card α * c = Fintype.card β * r) (hr : 2 ≤ r)
+    (S : Finset α) {h : ℕ} (hL : #S * c = 2 * h) (hh : h ≤ Fintype.card β)
+    (hβ : 0 < Fintype.card β) :
+    (#{σ : α × Fin c ≃ β × Fin r |
+        ∀ i, Even #{p ∈ S ×ˢ (univ : Finset (Fin c)) | (σ p).1 = i}} : ℝ) ≤
+      (Fintype.card β * r).factorial * ((Fintype.card β).choose h *
+        ((h : ℝ) / Fintype.card β) ^ (2 * h)) := by
+  set B := Fintype.card β
+  have h1 := card_evenConfig_mul_choose_le hcard S hL hh
+  have hle : h * r ≤ B * r := Nat.mul_le_mul_right _ hh
+  have h2 := choose_mul_pow_le hle (2 * h)
+  have h2h : 2 * h ≤ B * r := by
+    have h3 : B * 2 ≤ B * r := Nat.mul_le_mul_left B hr
+    omega
+  have hC : (0 : ℝ) < (B * r).choose (2 * h) := by exact_mod_cast Nat.choose_pos h2h
+  have hBr : (0 : ℝ) < (B : ℝ) * r := by positivity
+  set E := #{σ : α × Fin c ≃ β × Fin r |
+    ∀ i, Even #{p ∈ S ×ˢ (univ : Finset (Fin c)) | (σ p).1 = i}}
+  have h1' : (E : ℝ) * (B * r).choose (2 * h) ≤
+      (B * r).factorial * (B.choose h * (h * r).choose (2 * h)) := by exact_mod_cast h1
+  have h2' : ((h * r).choose (2 * h) : ℝ) * ((B : ℝ) * r) ^ (2 * h) ≤
+      (B * r).choose (2 * h) * ((h : ℝ) * r) ^ (2 * h) := by exact_mod_cast h2
+  have hratio : ((h * r).choose (2 * h) : ℝ) ≤
+      (B * r).choose (2 * h) * ((h : ℝ) / B) ^ (2 * h) := by
+    have e : ((h : ℝ) / B) ^ (2 * h) = ((h : ℝ) * r) ^ (2 * h) / ((B : ℝ) * r) ^ (2 * h) := by
+      rw [← div_pow]; congr 1; field_simp
+    rw [e, mul_div_assoc', le_div_iff₀ (by positivity)]
+    exact h2'
+  have : (E : ℝ) * (B * r).choose (2 * h) ≤
+      ((B * r).factorial * (B.choose h * ((h : ℝ) / B) ^ (2 * h))) * (B * r).choose (2 * h) := by
+    refine h1'.trans ?_
+    have hf : (0 : ℝ) ≤ (B * r).factorial := by positivity
+    have hb : (0 : ℝ) ≤ B.choose h := by positivity
+    calc ((B * r).factorial : ℝ) * (B.choose h * (h * r).choose (2 * h))
+        ≤ (B * r).factorial * (B.choose h *
+          ((B * r).choose (2 * h) * ((h : ℝ) / B) ^ (2 * h))) := by gcongr
+      _ = _ := by ring
+  exact le_of_mul_le_mul_right this hC
+
+end Prob
 
 end LinearCode
