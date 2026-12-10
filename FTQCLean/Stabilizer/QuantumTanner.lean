@@ -374,4 +374,31 @@ theorem mem_dual_C_X_iff (x : Sq A B → F2) :
       (fun h => (H h).2) v
     simp only [checkMap, LinearMap.coprod_apply, add_dotProduct, h1, h2, add_zero]
 
+/-- **`C_Z^⊥` is a Tanner code**: a word commutes with all `Z`-checks iff its local view at every
+vertex of type `10` and `01` lies in the dual tensor code `C_A ⊗ 𝔽₂^B + 𝔽₂^A ⊗ C_B`. -/
+theorem mem_dual_C_Z_iff (x : Sq A B → F2) :
+    x ∈ (code CA CB).C_Z.dual ↔
+      ∀ h, view sq10 h x ∈ LinearCode.dualTensor CA CB ∧
+        view sq01 h x ∈ LinearCode.dualTensor CA CB := by
+  rw [LinearCode.dualTensor_eq_dual_productCode]
+  constructor
+  · intro hx h
+    have h1 := (mem_dual_range_placeAll_iff isChart_10
+      (LinearCode.productCode CA.dual CB.dual) x).1
+      (fun u => LinearCode.mem_dual.1 hx (placeAll (L10 A B) _ u)
+        ⟨(u, 0), by simp [checkMap]⟩) h
+    have h2 := (mem_dual_range_placeAll_iff isChart_01
+      (LinearCode.productCode CA.dual CB.dual) x).1
+      (fun v => LinearCode.mem_dual.1 hx (placeAll (L01 A B) _ v)
+        ⟨(0, v), by simp [checkMap]⟩) h
+    exact ⟨h1, h2⟩
+  · intro H
+    refine LinearCode.mem_dual.2 ?_
+    rintro _ ⟨⟨u, v⟩, rfl⟩
+    have h1 := (mem_dual_range_placeAll_iff isChart_10
+      (LinearCode.productCode CA.dual CB.dual) x).2 (fun h => (H h).1) u
+    have h2 := (mem_dual_range_placeAll_iff isChart_01
+      (LinearCode.productCode CA.dual CB.dual) x).2 (fun h => (H h).2) v
+    simp only [checkMap, LinearMap.coprod_apply, add_dotProduct, h1, h2, add_zero]
+
 end QuantumTanner
