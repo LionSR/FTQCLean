@@ -203,6 +203,7 @@ import FTQCLean.FT.HGPSingleShotRandom
 import FTQCLean.FT.SingleShotPercolation
 import FTQCLean.FT.SingleShotResidual
 import FTQCLean.FT.SingleShotRounds
+import FTQCLean.FT.SingleShotMemory
 import FTQCLean.FT.SolovayKitaev
 import FTQCLean.FT.SolovayKitaev.Commutator
 import FTQCLean.FT.Threshold.LevelReduction

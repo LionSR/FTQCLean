@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.HGPGallagerSingleShot
-import FTQCLean.FT.SingleShotRounds
+import FTQCLean.FT.SingleShotMemory
 
 /-!
 # Single-shot decoding of random errors on hypergraph products of Gallager codes
@@ -32,6 +32,10 @@ hypergraph product `hgp H H`, with the good-flip lemma `HGPSSF.key40` (`K = 5`).
 * `hgp_single_shot_rounds`: over `T` rounds of spacetime noise, the residual stays local
   stochastic with a parameter independent of `T`, and each round fails with exponentially small
   probability (`SingleShotPerc.single_shot_rounds` with `K = 5`).
+* `hgp_single_shot_memory`, `exists_hgp_single_shot_memory`: after `T` noisy rounds and a final
+  perfect round, a logical error occurs with probability at most `(T + 1)` times the failure
+  probability of one round; for the random Gallager codes this gives a memory with constant
+  rate and both distances linear in `n` (`SingleShotPerc.single_shot_memory`).
 
 Source: O. Fawzi, A. Grospellier, A. Leverrier, *Constant overhead quantum fault-tolerance with
 quantum expander codes*, arXiv:1808.03821, Theorem 1 and Theorem 13 (one round).
@@ -243,6 +247,44 @@ theorem hgp_single_shot_rounds {W D t T : ℕ} (hA : UniqA40 H W) (hB : UniqB40 
     hr₀ hq0 hq1 hr (hM ▸ hρQ) (hM ▸ hρD) hqD
   rwa [hM] at this
 
+/-- **A quantum memory on `hgp H H` with single-shot decoding** (Fawzi–Grospellier–Leverrier,
+Theorem 1). Under the hypotheses of `hgp_single_shot_rounds`, after `T` noisy rounds and a final
+round with a perfect syndrome, a logical error occurs with probability at most
+`(T + 1) (|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`. -/
+theorem hgp_single_shot_memory {W D t T : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
+    (hdist : (CSSCode.hgp H H).ZDistGE W) (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
+    (hD : 1 ≤ D) (ht : (11 + 10 * D) * t ≤ W) (ht1 : 1 ≤ t)
+    (decS : ((κ × ι) → F2) → ((κ × ι) → F2) × (Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS σ))
+    {w : Finset (Fin T × (Qb κ ι ⊕ (κ × ι))) → ℝ} {p : Fin T × (Qb κ ι ⊕ (κ × ι)) → ℝ}
+    (h : IsLocalStochastic w p) {pQ pD q₀ q : ℝ} (hpQ0 : 0 ≤ pQ) (hpD0 : 0 ≤ pD)
+    (hpQ : ∀ s x, p (s, .inl x) ≤ pQ) (hpD : ∀ s k, p (s, .inr k) ≤ pD)
+    (hq₀0 : 0 ≤ q₀) (hq₀1 : q₀ ≤ 1)
+    (hr₀ : 2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q₀ < 1)
+    (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
+    (hr : 2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q < 1)
+    (hρQ : Real.sqrt (2 * Real.exp 1 * q /
+        (1 - 2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q)) +
+      Real.sqrt pQ ≤ q₀ ^ (11 * (1 + D)))
+    (hρD : Real.sqrt pD ≤ q₀ ^ (11 * (1 + D))) (hqD : Real.sqrt pD ≤ q ^ 101) :
+    ∑ Φ with LogicalError (hgpHX H H) (stab H) decS Φ, w Φ ≤
+      ((T : ℝ) + 1) * ((Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) /
+          (Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ)) *
+        (2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q₀) ^ t /
+        (1 - 2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q₀)) := by
+  classical
+  simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist
+  have hM : (1 + 2 * 5) * (1 + D) = 11 * (1 + D) := by ring
+  have ht' : (1 + 2 * 5 * (D + 1)) * t ≤ W := by
+    have : 1 + 2 * 5 * (D + 1) = 11 + 10 * D := by ring
+    rw [this]; exact ht
+  have hG1 : 1 ≤ D * (D + D) + D * (D + D) + D + (D + D) := by omega
+  exact single_shot_memory (K := 5) (Δ := D)
+    (fun z hz => hgpHX_mulVec_of_mem_stab hz) hdist (key40 hA hB) (card_nbr_hgpHX_le hcn hrn)
+    ht' ht1 (card_neighborFinset_hgp_le hcn hrn) hG1 decS hdecS h hpQ0 hpD0 hpQ hpD hq₀0 hq₀1
+    hr₀ hq0 hq1 hr (hM ▸ hρQ) (hM ▸ hρD) hqD
+
 -- The noise space `Qb ⊕ (checks)` is a nested sum of products of `Fin` types, whose decidable
 -- equality instance exceeds the default instance size.
 set_option synthInstance.maxSize 1024 in
@@ -278,5 +320,56 @@ theorem exists_hgp_single_shot_random {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : 
   classical
   exact hgp_prob_fails_le hUA40 hUB40 hdist (fun j => (hcn j).trans_le hc)
     (fun i => (hrn i).le) (by omega) ht ht1 h hp0 hq0 hq1 hpq hr
+
+set_option synthInstance.maxSize 1024 in
+/-- **A constant-rate quantum memory with single-shot decoding** (Fawzi–Grospellier–Leverrier,
+Theorem 1, for hypergraph products of random Gallager codes). For `121 ≤ c ≤ r` and
+`4 · 36^r · r² · A ≤ n = b r`, some Gallager code `H` (bit degree `c`, check degree `r`) has the
+following properties. Its hypergraph product has at least `(n - c b)²` logical qubits and both
+distances greater than `A`. For every `t ≥ 1` with `(11 + 10 r) t ≤ A + 1`, every number `T` of
+rounds, every choice `decS` of stopped decoder states, and every local stochastic distribution
+of spacetime faults with qubit rates at most `p_Q` and syndrome-error rates at most `p_D` that
+satisfies the conditions of `hgp_single_shot_memory` (with `D = r`), a logical error after `T`
+noisy rounds and a final perfect round has probability at most
+`(T + 1) (|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`, `Δ_G = 4 r² + 3 r`. -/
+theorem exists_hgp_single_shot_memory {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
+    (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
+    ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
+      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
+      (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
+      ∀ t T : ℕ, 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 →
+      ∀ (decS : ((Fin c × Fin b) × (Fin b × Fin r) → F2) →
+          ((Fin c × Fin b) × (Fin b × Fin r) → F2) × (Qb (Fin c × Fin b) (Fin b × Fin r) → F2)),
+        (∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS σ) ∧
+          Terminal (hgpHX H H) (gen H) 5 (decS σ)) →
+      ∀ (w : Finset (Fin T × (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕
+          ((Fin c × Fin b) × (Fin b × Fin r)))) → ℝ)
+        (p : Fin T × (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕
+          ((Fin c × Fin b) × (Fin b × Fin r))) → ℝ) (pQ pD q₀ q : ℝ),
+        IsLocalStochastic w p → 0 ≤ pQ → 0 ≤ pD →
+        (∀ s x, p (s, .inl x) ≤ pQ) → (∀ s k, p (s, .inr k) ≤ pD) →
+        0 ≤ q₀ → q₀ ≤ 1 →
+        2 * Real.exp 1 * ((r * (r + r) + r * (r + r) + r + (r + r) : ℕ) : ℝ) * q₀ < 1 →
+        0 ≤ q → q ≤ 1 →
+        2 * Real.exp 1 * ((r * (r + r) + r * (r + r) + r + (r + r) : ℕ) : ℝ) * q < 1 →
+        Real.sqrt (2 * Real.exp 1 * q /
+            (1 - 2 * Real.exp 1 * ((r * (r + r) + r * (r + r) + r + (r + r) : ℕ) : ℝ) * q)) +
+          Real.sqrt pQ ≤ q₀ ^ (11 * (1 + r)) →
+        Real.sqrt pD ≤ q₀ ^ (11 * (1 + r)) → Real.sqrt pD ≤ q ^ 101 →
+        ∑ Φ with LogicalError (hgpHX H H) (stab H) decS Φ, w Φ ≤
+          ((T : ℝ) + 1) * ((Fintype.card (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕
+              ((Fin c × Fin b) × (Fin b × Fin r))) : ℝ) /
+              (Real.exp 1 * ((r * (r + r) + r * (r + r) + r + (r + r) : ℕ) : ℝ)) *
+            (2 * Real.exp 1 * ((r * (r + r) + r * (r + r) + r + (r + r) : ℕ) : ℝ) * q₀) ^ t /
+            (1 - 2 * Real.exp 1 * ((r * (r + r) + r * (r + r) + r + (r + r) : ℕ) : ℝ) * q₀)) := by
+  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hUA40, hUB40⟩ :=
+    exists_gallager_uniq40 (b := b) hc121 hc hA
+  refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun t T ht1 ht decS hdecS w p pQ pD q₀ q h hpQ0 hpD0
+    hpQ hpD hq₀0 hq₀1 hr₀ hq0 hq1 hr hρQ hρD hqD => ?_⟩
+  classical
+  exact hgp_single_shot_memory hUA40 hUB40 hdist (fun j => (hcn j).trans_le hc)
+    (fun i => (hrn i).le) (by omega) ht ht1 decS hdecS h hpQ0 hpD0 hpQ hpD hq₀0 hq₀1 hr₀ hq0 hq1
+    hr hρQ hρD hqD
 
 end HGPSSF
