@@ -212,6 +212,7 @@ import FTQCLean.FT.CircuitTV.Locality
 import FTQCLean.FT.CircuitTV.Memory
 import FTQCLean.FT.CircuitTV.MemoryConverse
 import FTQCLean.FT.CircuitTV.MemoryOrder
+import FTQCLean.FT.CircuitTV.MemoryOptimal
 import FTQCLean.FT.CircuitTV.Multi
 import FTQCLean.FT.CircuitTV.Random
 import FTQCLean.FT.CircuitTV.RandomH
@@ -729,6 +730,7 @@ import FTQCLean.FT.KRUWQubitChannels
 import FTQCLean.FT.MitigationLowerBounds
 import FTQCLean.FT.MinWeightConverse
 import FTQCLean.FT.MinWeightUnion
+import FTQCLean.FT.DecoderLower
 import FTQCLean.FT.Tower.CoherentAKP
 import FTQCLean.FT.Tower.DecoupledWaits
 import FTQCLean.FT.Tower.MagicCompiledRealized
