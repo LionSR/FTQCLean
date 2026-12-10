@@ -190,6 +190,7 @@ import FTQCLean.FT.CircuitMemory.Surgery
 import FTQCLean.FT.CircuitMemory.SurgeryX
 import FTQCLean.FT.CircuitMemory.Threshold
 import FTQCLean.FT.CircuitMemory.XMemory
+import FTQCLean.FT.CircuitTV.Born
 import FTQCLean.FT.CircuitTV.Chain
 import FTQCLean.FT.CircuitTV.ChainRandom
 import FTQCLean.FT.CircuitTV.ChainX
@@ -345,6 +346,7 @@ import FTQCLean.Quantum.Register.Basic
 import FTQCLean.Quantum.Register.Support
 import FTQCLean.Semantics.CircuitBridge
 import FTQCLean.Semantics.LossSemantics
+import FTQCLean.Semantics.ParityLaw
 import FTQCLean.Stabilizer.Basic
 import FTQCLean.Stabilizer.BivariateBicycle
 import FTQCLean.Stabilizer.Bounds
