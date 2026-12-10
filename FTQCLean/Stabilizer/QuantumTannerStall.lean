@@ -357,4 +357,288 @@ theorem card_colT_le {lamB : ℝ} (hlamB : 0 ≤ lamB)
       _ ≤ _ := Finset.sum_le_sum fun u hu => (Finset.mem_filter.1 hu).2.le
   · exact (card_col_le hlamB hspB τ T Q).trans_eq (by ring)
 
+/-! ### Counting the light vertices -/
+
+namespace Decomp
+
+variable {Z : Sq A B → F2} (D : Decomp CA CB Z) {ε α w : ℝ} {Δ : ℕ}
+
+/-- **Light vertices with a column.** Each column of a light vertex of type `τ` is a column of
+a vertex of `T` (more than `m` active row neighbours); a light vertex of `T` carries fewer than
+`α Δ` lines, a heavy one at most `Δ` columns. -/
+theorem card_lightCol_le (hlight : ∀ σ h, h ∉ D.heavy w σ → (D.lnorm σ h : ℝ) < α * Δ)
+    (hs : Stalled CA CB Z ε) (hε : 0 ≤ ε) {d : ℕ} (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x)
+    (hB : B.card = Δ) (hα : 0 ≤ α) (τ : Bool × Bool) {m : ℝ} (hm : m ≤ ε * d / 2 - α * Δ) :
+    (#({v | v ∉ D.heavy w τ ∧ D.cl τ v ≠ 0} : Finset G) : ℝ) ≤
+      α * Δ * #({u | m < #{a : A | rowNbr (flip2 τ) u a ∈ D.act (diag τ)}} : Finset G) +
+        Δ * #(D.heavy w (flip2 τ)) := by
+  set L : Finset G := {v | v ∉ D.heavy w τ ∧ D.cl τ v ≠ 0}
+  set T : Finset G := {u | m < #{a : A | rowNbr (flip2 τ) u a ∈ D.act (diag τ)}}
+  set H := D.heavy w (flip2 τ)
+  -- light vertices with their columns
+  have h1 : #L ≤ #{e : G × B | e.1 ∈ L ∧ e.2 ∈ colSupp (D.cl τ e.1)} := by
+    rw [card_filter_prod L (fun v b => b ∈ colSupp (D.cl τ v)), Finset.card_eq_sum_ones]
+    refine Finset.sum_le_sum fun v hv => ?_
+    have hne := (Finset.mem_filter.1 hv).2.2
+    by_contra h0
+    push Not at h0
+    apply hne
+    funext p
+    refine eq_zero_of_not_mem_colSupp (fun hb => ?_) p.1
+    have : 0 < #{b : B | b ∈ colSupp (D.cl τ v)} :=
+      Finset.card_pos.2 ⟨p.2, Finset.mem_filter.2 ⟨Finset.mem_univ _, hb⟩⟩
+    omega
+  -- move each column to its column neighbour
+  have h2 : #{e : G × B | e.1 ∈ L ∧ e.2 ∈ colSupp (D.cl τ e.1)} ≤
+      #{e : G × B | e.1 ∈ T ∧ e.2 ∈ colSupp (D.cl (flip2 τ) e.1)} := by
+    refine Finset.card_le_card_of_injOn (fun e => (colNbr τ e.1 e.2, e.2)) (fun e he => ?_)
+      (fun e he e' he' h => ?_)
+    · simp only [Finset.coe_filter, Finset.mem_univ, true_and] at he ⊢
+      have hvL := Finset.mem_filter.1 he.1
+      refine ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩, ?_⟩
+      · exact lt_of_le_of_lt hm (D.lt_card_rowNbr hs hε hdA (hlight τ e.1 hvL.2.1) he.2)
+      · have hb := he.2
+        simp only [colSupp, Finset.mem_filter, Finset.mem_univ, true_and] at hb ⊢
+        rwa [← D.col_cl]
+    · simp only [Prod.mk.injEq] at h
+      have hb : e.2 = e'.2 := h.2
+      have hv : e.1 = e'.1 := by
+        have := congrArg (fun g => colNbr (flip2 τ) g e.2) h.1
+        simp only [colNbr_colNbr] at this
+        rw [this, hb, colNbr_colNbr]
+      exact Prod.ext hv hb
+  -- columns at the vertices of `T`
+  have h3 : (#{e : G × B | e.1 ∈ T ∧ e.2 ∈ colSupp (D.cl (flip2 τ) e.1)} : ℝ) ≤
+      α * Δ * #T + Δ * #H := by
+    rw [card_filter_prod T (fun u b => b ∈ colSupp (D.cl (flip2 τ) u))]
+    push_cast
+    have hle : ∀ u ∈ T, (#{b : B | b ∈ colSupp (D.cl (flip2 τ) u)} : ℝ) ≤
+        α * Δ + Δ * (if u ∈ H then 1 else 0) := by
+      intro u _
+      have hc : #{b : B | b ∈ colSupp (D.cl (flip2 τ) u)} ≤ #(colSupp (D.cl (flip2 τ) u)) :=
+        Finset.card_le_card fun b hb => (Finset.mem_filter.1 hb).2
+      by_cases hu : u ∈ H
+      · have : #{b : B | b ∈ colSupp (D.cl (flip2 τ) u)} ≤ Δ := by
+          calc _ ≤ Fintype.card B := Finset.card_le_univ _
+            _ = Δ := by rw [Fintype.card_coe, hB]
+        have hαΔ : 0 ≤ α * Δ := by positivity
+        simp only [hu, ↓reduceIte, mul_one]
+        have : (#{b : B | b ∈ colSupp (D.cl (flip2 τ) u)} : ℝ) ≤ Δ := by exact_mod_cast this
+        linarith
+      · have hl := hlight (flip2 τ) u hu
+        have hc' : (#{b : B | b ∈ colSupp (D.cl (flip2 τ) u)} : ℝ) ≤ D.lnorm (flip2 τ) u := by
+          exact_mod_cast hc.trans (Nat.le_add_right _ _)
+        simp only [hu, ↓reduceIte, mul_zero, add_zero]
+        linarith
+    calc _ ≤ ∑ u ∈ T, (α * Δ + Δ * (if u ∈ H then 1 else 0) : ℝ) := Finset.sum_le_sum hle
+      _ = α * Δ * #T + Δ * #(T.filter (· ∈ H)) := by
+          rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, ← Finset.mul_sum,
+            Finset.card_filter (fun u => u ∈ H) T]
+          push_cast; ring
+      _ ≤ α * Δ * #T + Δ * #H := by
+          gcongr
+          exact fun u hu => (Finset.mem_filter.1 hu).2
+  calc (#L : ℝ) ≤ #{e : G × B | e.1 ∈ T ∧ e.2 ∈ colSupp (D.cl (flip2 τ) e.1)} := by
+        exact_mod_cast h1.trans h2
+    _ ≤ _ := h3
+
+
+/-- **Light vertices with a row**: the row version of `card_lightRow_le`. -/
+theorem card_lightRow_le (hlight : ∀ σ h, h ∉ D.heavy w σ → (D.lnorm σ h : ℝ) < α * Δ)
+    (hs : Stalled CA CB Z ε) (hε : 0 ≤ ε) {d : ℕ} (hdB : ∀ x ∈ CB, x ≠ 0 → d ≤ hammingNorm x)
+    (hA : A.card = Δ) (hα : 0 ≤ α) (τ : Bool × Bool) {m : ℝ} (hm : m ≤ ε * d / 2 - α * Δ) :
+    (#({v | v ∉ D.heavy w τ ∧ D.rl τ v ≠ 0} : Finset G) : ℝ) ≤
+      α * Δ * #({u | m < #{b : B | colNbr (flip1 τ) u b ∈ D.act (diag τ)}} : Finset G) +
+        Δ * #(D.heavy w (flip1 τ)) := by
+  set L : Finset G := {v | v ∉ D.heavy w τ ∧ D.rl τ v ≠ 0}
+  set T : Finset G := {u | m < #{b : B | colNbr (flip1 τ) u b ∈ D.act (diag τ)}}
+  set H := D.heavy w (flip1 τ)
+  -- light vertices with their columns
+  have h1 : #L ≤ #{e : G × A | e.1 ∈ L ∧ e.2 ∈ rowSupp (D.rl τ e.1)} := by
+    rw [card_filter_prod L (fun v b => b ∈ rowSupp (D.rl τ v)), Finset.card_eq_sum_ones]
+    refine Finset.sum_le_sum fun v hv => ?_
+    have hne := (Finset.mem_filter.1 hv).2.2
+    by_contra h0
+    push Not at h0
+    apply hne
+    funext p
+    refine eq_zero_of_not_mem_rowSupp (fun hb => ?_) p.2
+    have : 0 < #{b : A | b ∈ rowSupp (D.rl τ v)} :=
+      Finset.card_pos.2 ⟨p.1, Finset.mem_filter.2 ⟨Finset.mem_univ _, hb⟩⟩
+    omega
+  -- move each column to its column neighbour
+  have h2 : #{e : G × A | e.1 ∈ L ∧ e.2 ∈ rowSupp (D.rl τ e.1)} ≤
+      #{e : G × A | e.1 ∈ T ∧ e.2 ∈ rowSupp (D.rl (flip1 τ) e.1)} := by
+    refine Finset.card_le_card_of_injOn (fun e => (rowNbr τ e.1 e.2, e.2)) (fun e he => ?_)
+      (fun e he e' he' h => ?_)
+    · simp only [Finset.coe_filter, Finset.mem_univ, true_and] at he ⊢
+      have hvL := Finset.mem_filter.1 he.1
+      refine ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩, ?_⟩
+      · exact lt_of_le_of_lt hm (D.lt_card_colNbr hs hε hdB (hlight τ e.1 hvL.2.1) he.2)
+      · have hb := he.2
+        simp only [rowSupp, Finset.mem_filter, Finset.mem_univ, true_and] at hb ⊢
+        rwa [← D.row_rl]
+    · simp only [Prod.mk.injEq] at h
+      have hb : e.2 = e'.2 := h.2
+      have hv : e.1 = e'.1 := by
+        have := congrArg (fun g => rowNbr (flip1 τ) g e.2) h.1
+        simp only [rowNbr_rowNbr] at this
+        rw [this, hb, rowNbr_rowNbr]
+      exact Prod.ext hv hb
+  -- columns at the vertices of `T`
+  have h3 : (#{e : G × A | e.1 ∈ T ∧ e.2 ∈ rowSupp (D.rl (flip1 τ) e.1)} : ℝ) ≤
+      α * Δ * #T + Δ * #H := by
+    rw [card_filter_prod T (fun u b => b ∈ rowSupp (D.rl (flip1 τ) u))]
+    push_cast
+    have hle : ∀ u ∈ T, (#{b : A | b ∈ rowSupp (D.rl (flip1 τ) u)} : ℝ) ≤
+        α * Δ + Δ * (if u ∈ H then 1 else 0) := by
+      intro u _
+      have hc : #{b : A | b ∈ rowSupp (D.rl (flip1 τ) u)} ≤ #(rowSupp (D.rl (flip1 τ) u)) :=
+        Finset.card_le_card fun b hb => (Finset.mem_filter.1 hb).2
+      by_cases hu : u ∈ H
+      · have : #{b : A | b ∈ rowSupp (D.rl (flip1 τ) u)} ≤ Δ := by
+          calc _ ≤ Fintype.card A := Finset.card_le_univ _
+            _ = Δ := by rw [Fintype.card_coe, hA]
+        have hαΔ : 0 ≤ α * Δ := by positivity
+        simp only [hu, ↓reduceIte, mul_one]
+        have : (#{b : A | b ∈ rowSupp (D.rl (flip1 τ) u)} : ℝ) ≤ Δ := by exact_mod_cast this
+        linarith
+      · have hl := hlight (flip1 τ) u hu
+        have hc' : (#{b : A | b ∈ rowSupp (D.rl (flip1 τ) u)} : ℝ) ≤ D.lnorm (flip1 τ) u := by
+          exact_mod_cast hc.trans (Nat.le_add_left _ _)
+        simp only [hu, ↓reduceIte, mul_zero, add_zero]
+        linarith
+    calc _ ≤ ∑ u ∈ T, (α * Δ + Δ * (if u ∈ H then 1 else 0) : ℝ) := Finset.sum_le_sum hle
+      _ = α * Δ * #T + Δ * #(T.filter (· ∈ H)) := by
+          rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, ← Finset.mul_sum,
+            Finset.card_filter (fun u => u ∈ H) T]
+          push_cast; ring
+      _ ≤ α * Δ * #T + Δ * #H := by
+          gcongr
+          exact fun u hu => (Finset.mem_filter.1 hu).2
+  calc (#L : ℝ) ≤ #{e : G × A | e.1 ∈ T ∧ e.2 ∈ rowSupp (D.rl (flip1 τ) e.1)} := by
+        exact_mod_cast h1.trans h2
+    _ ≤ _ := h3
+
+variable {ρ lamA lamB : ℝ}
+
+omit [DecidableEq G] in
+/-- With all active sets empty, the mismatch vanishes. -/
+theorem eq_zero_of_act_empty (h0 : ∀ σ, D.act σ = ∅) : Z = 0 := by
+  classical
+  have hown : ∀ σ h, D.own σ h = 0 := fun σ h => by
+    by_contra hne
+    have : h ∈ D.act σ := Finset.mem_filter.2 ⟨Finset.mem_univ _, hne⟩
+    rw [h0 σ] at this
+    exact Finset.notMem_empty _ this
+  rw [← sum_plc_vw (false, false) Z]
+  refine Finset.sum_eq_zero fun h _ => ?_
+  have : vw (false, false) h Z = 0 := by
+    rw [D.vw_eq, hown, zero_add]
+    funext p
+    rw [D.oth_eq_own_diag, hown]
+  rw [this, map_zero]
+
+/-- **Leverrier–Zémor, Theorem 12.** If the decoder is stalled and the mismatch has a line
+decomposition of small norm, the mismatch vanishes. Here `ρ` is the product-expansion constant,
+`d` a lower bound on both local distances, `w = ε ρ α Δ² / 2`, and `m ≤ ε d / 2 - α Δ`. -/
+theorem eq_zero_of_stalled (hD : D.IsMin) (hs : Stalled CA CB Z ε) (hε : 0 < ε) (hρ : 0 < ρ)
+    (hα : 0 < α) (hpe : IsProductExpanding CA CB ρ) (hA : A.card = Δ) (hB : B.card = Δ)
+    (hΔ : 0 < Δ) {d : ℕ} (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x)
+    (hdB : ∀ x ∈ CB, x ≠ 0 → d ≤ hammingNorm x) (hlamA : 0 ≤ lamA) (hlamB : 0 ≤ lamB)
+    (hspA : ∀ w : G → ℝ, ∑ g, w g = 0 → ∑ g, leftOp A w g ^ 2 ≤ lamA ^ 2 * ∑ g, w g ^ 2)
+    (hspB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lamB ^ 2 * ∑ g, v g ^ 2)
+    {m : ℝ} (hm0 : 0 ≤ m) (hm : m ≤ ε * d / 2 - α * Δ)
+    (hNw : 2 * (Δ ^ 2 / Fintype.card G) * D.norm ≤ ε * ρ * α * Δ ^ 2 / 2)
+    (hNm : 2 * (Δ / Fintype.card G) * D.norm ≤ m)
+    (hK : 4 * (lamA * lamB) ^ 2 * (1 + 2 * Δ) * m ^ 2 +
+        4 * α * Δ * (lamA ^ 2 + lamB ^ 2) * (ε * ρ * α * Δ ^ 2 / 2) ^ 2 <
+      (ε * ρ * α * Δ ^ 2 / 2) ^ 2 * m ^ 2) : Z = 0 := by
+  set w := ε * ρ * α * Δ ^ 2 / 2 with hwdef
+  have hw : 0 < w := by positivity
+  obtain ⟨τ, -, hmax⟩ := Finset.exists_max_image Finset.univ (fun σ => #(D.act σ))
+    Finset.univ_nonempty
+  set M := #(D.act τ)
+  have hact : ∀ σ, (#(D.act σ) : ℝ) ≤ M := fun σ => by exact_mod_cast hmax σ (Finset.mem_univ _)
+  have hactN : ∀ σ, (#(D.act σ) : ℝ) ≤ D.norm := fun σ => by exact_mod_cast D.card_act_le σ
+  have hG : (0 : ℝ) ≤ Fintype.card G := Nat.cast_nonneg _
+  -- heavy vertices
+  have hH : ∀ σ, w ^ 2 * #(D.heavy w σ) ≤ 4 * (lamA * lamB) ^ 2 * M := fun σ => by
+    refine (D.card_heavy_le hlamA hlamB hspA hspB hw.le σ ?_).trans
+      (mul_le_mul_of_nonneg_left (hact _) (by positivity))
+    rw [hA, hB]
+    calc 2 * ((Δ : ℝ) * Δ / Fintype.card G) * #(D.act (diag σ))
+        ≤ 2 * ((Δ : ℝ) * Δ / Fintype.card G) * D.norm :=
+          mul_le_mul_of_nonneg_left (hactN _) (by positivity)
+      _ = 2 * (Δ ^ 2 / Fintype.card G) * D.norm := by ring
+      _ ≤ w := hNw
+  -- the sets `T`
+  have hTc := card_rowT_le hlamA hspA (flip2 τ) (D.act (diag τ)) hm0 (by
+    rw [hA]
+    exact (mul_le_mul_of_nonneg_left (hactN _) (by positivity)).trans hNm)
+  have hTr := card_colT_le hlamB hspB (flip1 τ) (D.act (diag τ)) hm0 (by
+    rw [hB]
+    exact (mul_le_mul_of_nonneg_left (hactN _) (by positivity)).trans hNm)
+  -- light vertices
+  have hlight : ∀ σ h, h ∉ D.heavy w σ → (D.lnorm σ h : ℝ) < α * Δ := fun σ h hh =>
+    D.lnorm_lt_of_not_heavy hD hs hε hρ hpe hA hB hΔ hh
+  have hLc := D.card_lightCol_le hlight hs hε.le hdA hB hα.le τ hm
+  have hLr := D.card_lightRow_le hlight hs hε.le hdB hA hα.le τ hm
+  -- every active vertex is heavy or light with a column or a row
+  have hcover : (M : ℝ) ≤ #(D.heavy w τ) + #({v | v ∉ D.heavy w τ ∧ D.cl τ v ≠ 0} : Finset G) +
+      #({v | v ∉ D.heavy w τ ∧ D.rl τ v ≠ 0} : Finset G) := by
+    have hsub : D.act τ ⊆ D.heavy w τ ∪ ({v | v ∉ D.heavy w τ ∧ D.cl τ v ≠ 0} : Finset G) ∪
+        ({v | v ∉ D.heavy w τ ∧ D.rl τ v ≠ 0} : Finset G) := by
+      intro v hv
+      have hne := (Finset.mem_filter.1 hv).2
+      simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+      by_cases hh : v ∈ D.heavy w τ
+      · exact Or.inl (Or.inl hh)
+      · by_cases hc : D.cl τ v = 0
+        · refine Or.inr ⟨hh, fun hr => hne ?_⟩
+          rw [own, hc, hr, add_zero]
+        · exact Or.inl (Or.inr ⟨hh, hc⟩)
+    have := (Finset.card_le_card hsub).trans ((Finset.card_union_le _ _).trans
+      (Nat.add_le_add_right (Finset.card_union_le _ _) _))
+    exact_mod_cast this
+  -- combine
+  set H0 := (#(D.heavy w τ) : ℝ)
+  set H1 := (#(D.heavy w (flip1 τ)) : ℝ)
+  set H2 := (#(D.heavy w (flip2 τ)) : ℝ)
+  set Tc := (#({u | m < #{a : A | rowNbr (flip2 τ) u a ∈ D.act (diag τ)}} : Finset G) : ℝ)
+  set Tr := (#({u | m < #{b : B | colNbr (flip1 τ) u b ∈ D.act (diag τ)}} : Finset G) : ℝ)
+  have hH0 := hH τ
+  have hH1 := hH (flip1 τ)
+  have hH2 := hH (flip2 τ)
+  have hTc' : m ^ 2 * Tc ≤ 4 * lamA ^ 2 * M := hTc.trans
+    (mul_le_mul_of_nonneg_left (hact _) (by positivity))
+  have hTr' : m ^ 2 * Tr ≤ 4 * lamB ^ 2 * M := hTr.trans
+    (mul_le_mul_of_nonneg_left (hact _) (by positivity))
+  have hw2 : 0 ≤ w ^ 2 := sq_nonneg w
+  have hm2 : 0 ≤ m ^ 2 := sq_nonneg m
+  have hαΔ : 0 ≤ α * Δ := by positivity
+  have key : w ^ 2 * m ^ 2 * M ≤ (4 * (lamA * lamB) ^ 2 * (1 + 2 * Δ) * m ^ 2 +
+      4 * α * Δ * (lamA ^ 2 + lamB ^ 2) * w ^ 2) * M := by
+    have e0 := mul_le_mul_of_nonneg_left hcover (mul_nonneg hw2 hm2)
+    have e1 := mul_le_mul_of_nonneg_left hLc (mul_nonneg hw2 hm2)
+    have e2 := mul_le_mul_of_nonneg_left hLr (mul_nonneg hw2 hm2)
+    have f0 := mul_le_mul_of_nonneg_left hH0 hm2
+    have f1 := mul_le_mul_of_nonneg_left hH1 (mul_nonneg (Nat.cast_nonneg Δ) hm2)
+    have f2 := mul_le_mul_of_nonneg_left hH2 (mul_nonneg (Nat.cast_nonneg Δ) hm2)
+    have g1 := mul_le_mul_of_nonneg_left hTc' (mul_nonneg hαΔ hw2)
+    have g2 := mul_le_mul_of_nonneg_left hTr' (mul_nonneg hαΔ hw2)
+    linear_combination e0 + e1 + e2 + f0 + f1 + f2 + g1 + g2
+  have hM : (M : ℝ) ≤ 0 := by
+    by_contra hpos
+    push Not at hpos
+    have := mul_lt_mul_of_pos_right hK hpos
+    linarith
+  apply D.eq_zero_of_act_empty
+  intro σ
+  have h1 := hact σ
+  have h2 : (#(D.act σ) : ℝ) ≤ 0 := h1.trans hM
+  exact Finset.card_eq_zero.1 (by exact_mod_cast h2.antisymm (Nat.cast_nonneg _))
+
+end Decomp
+
 end QuantumTanner
