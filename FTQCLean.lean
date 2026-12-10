@@ -725,6 +725,7 @@ import FTQCLean.FT.MeasurementFree.CoherentTower
 import FTQCLean.FT.SteaneFTProtocol
 import FTQCLean.FT.BaconShorExRec
 import FTQCLean.FT.BravyiKoenig
+import FTQCLean.FT.BravyiKoenigCircuit
 import FTQCLean.FT.BravyiKoenigTransversal
 import FTQCLean.FT.GeneralCode.CSSProtocol
 import FTQCLean.FT.GeneralCode.OneBitTeleport
