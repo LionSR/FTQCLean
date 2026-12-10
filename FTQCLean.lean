@@ -342,6 +342,9 @@ import FTQCLean.FT.FlagShorEC
 import FTQCLean.FT.FlagShorCircuits
 import FTQCLean.FT.FlagWeightFour
 import FTQCLean.FT.FlagWeightFive
+import FTQCLean.FT.FlagTwoFlags
+import FTQCLean.FT.FlagCodeCertificate
+import FTQCLean.FT.FlagColorCode
 import FTQCLean.FT.FlagGrid
 import FTQCLean.FT.FlagSurface
 import FTQCLean.FT.FlagSurfaceCircuits
