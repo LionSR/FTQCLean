@@ -180,6 +180,7 @@ import FTQCLean.FT.CircuitMemory.Locality
 import FTQCLean.FT.CircuitMemory.Memory
 import FTQCLean.FT.CircuitMemory.RandomStart
 import FTQCLean.FT.CircuitMemory.Region
+import FTQCLean.FT.CircuitMemory.RotRect
 import FTQCLean.FT.CircuitMemory.Rotated
 import FTQCLean.FT.CircuitMemory.RotatedX
 import FTQCLean.FT.CircuitMemory.Surface
