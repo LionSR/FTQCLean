@@ -58,6 +58,7 @@ import FTQCLean.Classical.Cyclic.ConstacyclicFourier
 import FTQCLean.Classical.Cyclic.QuantumConstacyclic
 import FTQCLean.Classical.Cyclic.QuantumConstacyclicMDS
 import FTQCLean.Classical.Cyclic.QuantumCyclicMDS
+import FTQCLean.Classical.Cyclic.QuantumHammingQary
 import FTQCLean.Classical.Cyclic.BinaryBCH
 import FTQCLean.Classical.Cyclic.Dual
 import FTQCLean.Classical.Cyclic.Quantum
