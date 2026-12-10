@@ -410,6 +410,7 @@ import FTQCLean.Classical.ProductExpansion
 import FTQCLean.Classical.Puncturing
 import FTQCLean.Classical.RobustComplex
 import FTQCLean.Classical.RobustCover
+import FTQCLean.Classical.RandomRobust
 import FTQCLean.Stabilizer.CWS
 import FTQCLean.Stabilizer.CodeCounting
 import FTQCLean.Stabilizer.ColorCode
