@@ -259,4 +259,103 @@ theorem sum_deg_le {Δ : ℕ} {lam : ℝ} (hΔA : A.card ≤ Δ) (hΔB : B.card 
     nlinarith
   nlinarith
 
+omit [Group G] [Fintype G] [DecidableEq G] in
+/-- `√(p₀ q₁) + √(q₀ p₁) ≤ √((p₀ + p₁)(q₀ + q₁))`. -/
+theorem two_sqrt_le {p₀ p₁ q₀ q₁ : ℝ} (hp₀ : 0 ≤ p₀) (hp₁ : 0 ≤ p₁) (hq₀ : 0 ≤ q₀)
+    (hq₁ : 0 ≤ q₁) : √(p₀ * q₁) + √(q₀ * p₁) ≤ √((p₀ + p₁) * (q₀ + q₁)) := by
+  rw [Real.sqrt_mul hp₀, Real.sqrt_mul hq₀]
+  have h1 := Real.sq_sqrt hp₀
+  have h2 := Real.sq_sqrt hp₁
+  have h3 := Real.sq_sqrt hq₀
+  have h4 := Real.sq_sqrt hq₁
+  have hl : 0 ≤ √p₀ * √q₁ + √q₀ * √p₁ := by positivity
+  have h5 : (√p₀ * √q₁ + √q₀ * √p₁) ^ 2 ≤ (√((p₀ + p₁) * (q₀ + q₁))) ^ 2 := by
+    rw [Real.sq_sqrt (by positivity)]
+    nlinarith [sq_nonneg (√p₀ * √q₀ - √p₁ * √q₁)]
+  exact (pow_le_pow_iff_left₀ hl (by positivity) two_ne_zero).1 h5
+
+omit [Fintype G] [DecidableEq G] in
+theorem view_sq01_L01 (x : Sq A B → F2) (q : Sq A B) :
+    view sq01 (L01 A B q) x (q.2.1, q.2.2) = x q := by
+  simp only [view]; rw [isChart_01.eq q]
+
+omit [Fintype G] [DecidableEq G] in
+theorem view_sq10_L10 (x : Sq A B → F2) (q : Sq A B) :
+    view sq10 (L10 A B q) x (q.2.1, q.2.2) = x q := by
+  simp only [view]; rw [isChart_10.eq q]
+
+omit [DecidableEq G] in
+/-- **Mixing among check vertices**: the weight carried by check vertices of `P` is controlled
+by the square graph, when the views vanish outside `Q`. -/
+theorem sum_hammingNorm_chkView_le {Δ : ℕ} {lam : ℝ} (hΔA : A.card ≤ Δ) (hΔB : B.card ≤ Δ)
+    (hlam : 0 ≤ lam)
+    (hA : ∀ w : G → ℝ, ∑ g, w g = 0 → ∑ g, leftOp A w g ^ 2 ≤ lam ^ 2 * ∑ g, w g ^ 2)
+    (hB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
+    (x : Sq A B → F2) (P Q : Finset (Bool × G)) (hQ : ∀ v ∉ Q, chkView x v = 0) :
+    (∑ v ∈ P, hammingNorm (chkView x v) : ℝ) ≤
+      (Δ : ℝ) ^ 2 / Fintype.card G * P.card * Q.card + lam ^ 2 * √(P.card * Q.card) := by
+  classical
+  have hcast : (∑ v ∈ P, (hammingNorm (chkView x v) : ℝ)) =
+      ((∑ v ∈ P, hammingNorm (chkView x v) : ℕ) : ℝ) := by push_cast; rfl
+  rw [hcast, sum_split]
+  simp only [chkView, Bool.cond_false, Bool.cond_true]
+  rw [sum_hammingNorm_view isChart_10, sum_hammingNorm_view isChart_01]
+  -- nonzero squares at `P` see check vertices of `Q`
+  have e1 : #{q | L10 A B q ∈ sl P false ∧ x q ≠ 0} ≤
+      #{q | L10 A B q ∈ sl P false ∧ L01 A B q ∈ sl Q true} := by
+    refine Finset.card_le_card fun q hq => ?_
+    obtain ⟨h1, h2⟩ := (Finset.mem_filter.1 hq).2
+    refine Finset.mem_filter.2 ⟨Finset.mem_univ _, h1, ?_⟩
+    simp only [sl, Finset.mem_filter, Finset.mem_univ, true_and]
+    by_contra hn
+    have := congrFun (hQ _ hn) (q.2.1, q.2.2)
+    simp only [chkView, Bool.cond_true, Pi.zero_apply] at this
+    rw [view_sq01_L01] at this
+    exact h2 this
+  have e2 : #{q | L01 A B q ∈ sl P true ∧ x q ≠ 0} ≤
+      #{q | L10 A B q ∈ sl Q false ∧ L01 A B q ∈ sl P true} := by
+    refine Finset.card_le_card fun q hq => ?_
+    obtain ⟨h1, h2⟩ := (Finset.mem_filter.1 hq).2
+    refine Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_, h1⟩
+    simp only [sl, Finset.mem_filter, Finset.mem_univ, true_and]
+    by_contra hn
+    have := congrFun (hQ _ hn) (q.2.1, q.2.2)
+    simp only [chkView, Bool.cond_false, Pi.zero_apply] at this
+    rw [view_sq10_L10] at this
+    exact h2 this
+  have m1 := card_square_le hlam hlam hA hB (sl P false) (sl Q true)
+  have m2 := card_square_le hlam hlam hA hB (sl Q false) (sl P true)
+  have e1' : ((#{q | L10 A B q ∈ sl P false ∧ x q ≠ 0} : ℕ) : ℝ) ≤
+      #{q | L10 A B q ∈ sl P false ∧ L01 A B q ∈ sl Q true} := by exact_mod_cast e1
+  have e2' : ((#{q | L01 A B q ∈ sl P true ∧ x q ≠ 0} : ℕ) : ℝ) ≤
+      #{q | L10 A B q ∈ sl Q false ∧ L01 A B q ∈ sl P true} := by exact_mod_cast e2
+  push_cast
+  rw [card_split P, card_split Q]
+  set p₀ : ℝ := ((sl P false).card : ℝ)
+  set p₁ : ℝ := ((sl P true).card : ℝ)
+  set q₀ : ℝ := ((sl Q false).card : ℝ)
+  set q₁ : ℝ := ((sl Q true).card : ℝ)
+  have hG : (0 : ℝ) < Fintype.card G := by exact_mod_cast Fintype.card_pos
+  have hsq := two_sqrt_le (p₀ := p₀) (p₁ := p₁) (q₀ := q₀) (q₁ := q₁) (by positivity)
+    (by positivity) (by positivity) (by positivity)
+  have hAB : (A.card : ℝ) * B.card ≤ (Δ : ℝ) ^ 2 := by
+    have hA' : (A.card : ℝ) ≤ Δ := by exact_mod_cast hΔA
+    have hB' : (B.card : ℝ) ≤ Δ := by exact_mod_cast hΔB
+    nlinarith [(Nat.cast_nonneg A.card : (0 : ℝ) ≤ A.card),
+      (Nat.cast_nonneg B.card : (0 : ℝ) ≤ B.card)]
+  have hmean : (A.card : ℝ) * B.card * p₀ * q₁ / Fintype.card G +
+      A.card * B.card * q₀ * p₁ / Fintype.card G ≤
+      (Δ : ℝ) ^ 2 / Fintype.card G * (p₀ + p₁) * (q₀ + q₁) := by
+    rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div]
+    refine div_le_div_of_nonneg_right ?_ hG.le
+    have : 0 ≤ p₀ * q₁ := by positivity
+    have : 0 ≤ q₀ * p₁ := by positivity
+    have : 0 ≤ p₀ * q₀ := by positivity
+    have : 0 ≤ p₁ * q₁ := by positivity
+    nlinarith
+  have hl2 : 0 ≤ lam * lam := mul_nonneg hlam hlam
+  have : lam * lam * (√(p₀ * q₁) + √(q₀ * p₁)) ≤ lam * lam * √((p₀ + p₁) * (q₀ + q₁)) :=
+    mul_le_mul_of_nonneg_left hsq hl2
+  nlinarith
+
 end QuantumTanner
