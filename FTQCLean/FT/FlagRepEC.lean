@@ -312,6 +312,15 @@ theorem flagsFrom_zero (ρ : ℕ → (j : ℕ) → Ψ j) (a : ℕ) : flagsFrom G
 theorem flagsFrom_succ (ρ : ℕ → (j : ℕ) → Ψ j) (a n : ℕ) :
     flagsFrom G m ρ a (n + 1) = flagsFrom G m ρ a n ++ frFlags G m ρ (a + n) := rfl
 
+/-- The flagged measurements are among the `m` generators. -/
+theorem flagsFrom_lt (ρ : ℕ → (j : ℕ) → Ψ j) (a : ℕ) : ∀ n, ∀ j ∈ flagsFrom G m ρ a n, j < m
+  | 0 => fun _ h => absurd h (by simp [flagsFrom_zero])
+  | n + 1 => fun j h => by
+    rw [flagsFrom_succ, List.mem_append] at h
+    rcases h with h | h
+    · exact flagsFrom_lt ρ a n j h
+    · exact List.mem_range.1 (List.mem_filter.1 h).1
+
 /-- Rounds without flags add no flagged measurements. -/
 theorem flagsFrom_add_of_nil (ρ : ℕ → (j : ℕ) → Ψ j) (a : ℕ) {b : ℕ} :
     ∀ n, (∀ i, b ≤ i → i < b + n → frFlags G m ρ i = []) → a ≤ b →
@@ -496,7 +505,8 @@ theorem flagRepEC_isECRP (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     (hspan : ∀ x, syn (fun j : Fin m => M j) x = 0 → x ∈ Symp.dual V)
     (hG : ∀ j, (G j).IsTFlagStep (M j) (Hf j) t) {N : ℕ} (hN : (t + 1) * (t + 1) ≤ N)
     {δ : List ℕ → (Fin m → F2) → Symp ι F2}
-    (hδm : ∀ P s, syn (fun j : Fin m => M j) (δ P s) = s) :
+    (hδm : ∀ P x, syn (fun j : Fin m => M j) (δ P (syn (fun j : Fin m => M j) x)) =
+      syn (fun j : Fin m => M j) x) :
     (flagRepEC G m δ t N).IsECRP V t := by
   intro e φ hs
   have hf : ∑ i ∈ range N, flagFaults G m (φ.rounds i) ≤ t := by
@@ -515,8 +525,9 @@ theorem flagRepEC_isECRP (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
   · change flagRepCore G m δ t N e φ.rounds + φ.corr + (u + φ.corr) ∈ Symp.dual V
     rw [flagRepCore, hk]
     set y := frTraj G m e φ.rounds ρ₀
+    have hD : y + δ (flagsFrom G m φ.rounds 0 (k + 1)) (frSyn G m e φ.rounds k) ∈
+        Symp.dual V := hspan _ (by rw [syn_add, hsyn, hδm, f2_add_self])
     set D := δ (flagsFrom G m φ.rounds 0 (k + 1)) (frSyn G m e φ.rounds k)
-    have hD : y + D ∈ Symp.dual V := hspan _ (by rw [syn_add, hδm, hsyn, f2_add_self])
     have : frTraj G m e φ.rounds (k + 1) + D + φ.corr + (u + φ.corr) =
         (frTraj G m e φ.rounds (k + 1) + y + u) + (y + D) := by f2_abel
     rw [this]
@@ -528,7 +539,8 @@ error sets with at most `t` faults from its syndrome. -/
 theorem flagRepEC_isECCP (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     (hG : ∀ j, (G j).IsTFlagStep (M j) (Hf j) t) {N : ℕ} (hN : (t + 1) * (t + 1) ≤ N)
     {δ : List ℕ → (Fin m → F2) → Symp ι F2}
-    (hδc : ∀ P E, InFlagErr Hf P t E → E + δ P (syn (fun j : Fin m => M j) E) ∈ V) :
+    (hδc : ∀ P E, (∀ j ∈ P, j < m) → InFlagErr Hf P t E →
+      E + δ P (syn (fun j : Fin m => M j) E) ∈ V) :
     (flagRepEC G m δ t N).IsECCP V t := by
   intro r e l φ hl ⟨u₀, hu₀, he⟩ hrs
   have hf : ∑ i ∈ range N, flagFaults G m (φ.rounds i) ≤ t := by
@@ -553,7 +565,7 @@ theorem flagRepEC_isECCP (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     rw [hy, syn_add, syn_add, syn_add, syn_eq_zero_of_dual hMV (hV hgV),
       syn_eq_zero_of_dual hMV (hV he), syn_eq_zero_of_dual hMV hl, zero_add, zero_add,
       zero_add]
-  have hcorr := hδc _ _ hE
+  have hcorr := hδc _ _ (flagsFrom_lt φ.rounds 0 (k + 1)) hE
   rw [← hsyn', ← hsyn] at hcorr
   refine ⟨u + φ.corr, ?_, ?_⟩
   · have := Symp.weight_add_le u φ.corr
@@ -577,8 +589,10 @@ theorem flagRepEC_isFTEC (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     (hspan : ∀ x, syn (fun j : Fin m => M j) x = 0 → x ∈ Symp.dual V)
     (hG : ∀ j, (G j).IsTFlagStep (M j) (Hf j) t) {N : ℕ} (hN : (t + 1) * (t + 1) ≤ N)
     {δ : List ℕ → (Fin m → F2) → Symp ι F2}
-    (hδm : ∀ P s, syn (fun j : Fin m => M j) (δ P s) = s)
-    (hδc : ∀ P E, InFlagErr Hf P t E → E + δ P (syn (fun j : Fin m => M j) E) ∈ V) :
+    (hδm : ∀ P x, syn (fun j : Fin m => M j) (δ P (syn (fun j : Fin m => M j) x)) =
+      syn (fun j : Fin m => M j) x)
+    (hδc : ∀ P E, (∀ j ∈ P, j < m) → InFlagErr Hf P t E →
+      E + δ P (syn (fun j : Fin m => M j) E) ∈ V) :
     (flagRepEC G m δ t N).IsFTEC V t :=
   ⟨flagRepEC_isECRP hV hMV hspan hG hN hδm, flagRepEC_isECCP hV hMV hG hN hδc⟩
 
@@ -594,24 +608,26 @@ noncomputable def flagRepDec (Hf : ℕ → ℕ → Set (Symp ι F2)) (M : ℕ �
   if h : ∃ E, InFlagErr Hf P t E ∧ syn (fun j : Fin m => M j) E = s then h.choose else δ₀ s
 
 theorem flagRepDec_syn {δ₀ : (Fin m → F2) → Symp ι F2}
-    (hδ₀ : ∀ s, syn (fun j : Fin m => M j) (δ₀ s) = s) (P : List ℕ) (s : Fin m → F2) :
-    syn (fun j : Fin m => M j) (flagRepDec Hf M m t δ₀ P s) = s := by
+    (hδ₀ : ∀ x, syn (fun j : Fin m => M j) (δ₀ (syn (fun j : Fin m => M j) x)) =
+      syn (fun j : Fin m => M j) x) (P : List ℕ) (x : Symp ι F2) :
+    syn (fun j : Fin m => M j) (flagRepDec Hf M m t δ₀ P (syn (fun j : Fin m => M j) x)) =
+      syn (fun j : Fin m => M j) x := by
   unfold flagRepDec
   split_ifs with h
   · exact h.choose_spec.2
-  · exact hδ₀ s
+  · exact hδ₀ x
 
 /-- Under the flag `t`-FTEC condition, the canonical decoder corrects the flag error sets. -/
 theorem flagRepDec_correct {δ₀ : (Fin m → F2) → Symp ι F2}
-    (hdist : ∀ P E E', InFlagErr Hf P t E → InFlagErr Hf P t E' →
+    (hdist : ∀ P E E', (∀ j ∈ P, j < m) → InFlagErr Hf P t E → InFlagErr Hf P t E' →
       syn (fun j : Fin m => M j) E = syn (fun j : Fin m => M j) E' → E + E' ∈ V)
-    (P : List ℕ) (E : Symp ι F2) (hE : InFlagErr Hf P t E) :
+    (P : List ℕ) (E : Symp ι F2) (hP : ∀ j ∈ P, j < m) (hE : InFlagErr Hf P t E) :
     E + flagRepDec Hf M m t δ₀ P (syn (fun j : Fin m => M j) E) ∈ V := by
   have h : ∃ E', InFlagErr Hf P t E' ∧
       syn (fun j : Fin m => M j) E' = syn (fun j : Fin m => M j) E := ⟨E, hE, rfl⟩
   unfold flagRepDec
   split_ifs
-  exact hdist P E _ hE h.choose_spec.1 h.choose_spec.2.symm
+  exact hdist P E _ hP hE h.choose_spec.1 h.choose_spec.2.symm
 
 /-- **Flag error correction for distance `2 t + 1` with the canonical decoder**: under the flag
 `t`-FTEC condition (Chamberland–Beverland, Definition 11, for the flag error sets of all lists of
@@ -619,8 +635,10 @@ flagged measurements), the protocol satisfies ECRP and ECCP for `t` faults. -/
 theorem flagRepDec_isFTEC (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     (hspan : ∀ x, syn (fun j : Fin m => M j) x = 0 → x ∈ Symp.dual V)
     (hG : ∀ j, (G j).IsTFlagStep (M j) (Hf j) t) {N : ℕ} (hN : (t + 1) * (t + 1) ≤ N)
-    {δ₀ : (Fin m → F2) → Symp ι F2} (hδ₀ : ∀ s, syn (fun j : Fin m => M j) (δ₀ s) = s)
-    (hdist : ∀ P E E', InFlagErr Hf P t E → InFlagErr Hf P t E' →
+    {δ₀ : (Fin m → F2) → Symp ι F2}
+    (hδ₀ : ∀ x, syn (fun j : Fin m => M j) (δ₀ (syn (fun j : Fin m => M j) x)) =
+      syn (fun j : Fin m => M j) x)
+    (hdist : ∀ P E E', (∀ j ∈ P, j < m) → InFlagErr Hf P t E → InFlagErr Hf P t E' →
       syn (fun j : Fin m => M j) E = syn (fun j : Fin m => M j) E' → E + E' ∈ V) :
     (flagRepEC G m (flagRepDec Hf M m t δ₀) t N).IsFTEC V t :=
   flagRepEC_isFTEC hV hMV hspan hG hN (flagRepDec_syn hδ₀) (flagRepDec_correct hdist)
