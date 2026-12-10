@@ -25,6 +25,8 @@ constructions of Panteleev–Kalachev and Leverrier–Zémor.
   columns; probing each entry with `u ⊗ v` for dual codewords that are indicators on these rows
   and columns shows the entry vanishes.
 * `LinearCode.minDist_dualTensor`: the distance of `C₁ ⊞ C₂` is exactly `min d₁ d₂`.
+* `LinearCode.dualTensor_eq_dual_productCode`: `C₁ ⊞ C₂ = (C₁^⊥ ⊗ C₂^⊥)^⊥`, from orthogonality and
+  `dim (C₁ ⊞ C₂) = k₁ n₂ + n₁ k₂ - k₁ k₂`.
 
 ## References
 
@@ -104,6 +106,54 @@ theorem dotProduct_tensor_eq_zero {C₁ : LinearCode K ι₁} {C₂ : LinearCode
     exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
   rw [h1, h2]
   simp [mem_dual.1 hu _ (ha.2 _), mem_dual.1 hv _ (hb.1 _)]
+
+omit [Fintype ι₁] [Fintype ι₂] in
+/-- Arrays with columns in `C₁` and arrays with rows in `C₂` meet in `C₁ ⊗ C₂`. -/
+theorem productCode_top_inf_productCode_top (C₁ : LinearCode K ι₁) (C₂ : LinearCode K ι₂) :
+    productCode C₁ ⊤ ⊓ productCode ⊤ C₂ = productCode C₁ C₂ := by
+  ext x
+  simp only [Submodule.mem_inf, mem_productCode, Submodule.mem_top, implies_true, true_and,
+    and_true]
+  exact and_comm
+
+/-- `dim (C₁ ⊞ C₂) + k₁ k₂ = k₁ n₂ + n₁ k₂`. -/
+theorem finrank_dualTensor_add (C₁ : LinearCode K ι₁) (C₂ : LinearCode K ι₂) :
+    Module.finrank K (dualTensor C₁ C₂) + Module.finrank K C₁ * Module.finrank K C₂ =
+      Module.finrank K C₁ * Fintype.card ι₂ + Fintype.card ι₁ * Module.finrank K C₂ := by
+  have h := Submodule.finrank_sup_add_finrank_inf_eq (productCode C₁ ⊤) (productCode ⊤ C₂)
+  rw [productCode_top_inf_productCode_top, finrank_productCode, finrank_productCode,
+    finrank_productCode, finrank_top, finrank_top, Module.finrank_pi, Module.finrank_pi] at h
+  exact h
+
+/-- **Duality of tensor codes**: `C₁ ⊗ K^ι₂ + K^ι₁ ⊗ C₂ = (C₁^⊥ ⊗ C₂^⊥)^⊥`. -/
+theorem dualTensor_eq_dual_productCode (C₁ : LinearCode K ι₁) (C₂ : LinearCode K ι₂) :
+    dualTensor C₁ C₂ = (productCode C₁.dual C₂.dual).dual := by
+  have hle : dualTensor C₁ C₂ ≤ (productCode C₁.dual C₂.dual).dual := by
+    intro x hx
+    refine mem_dual.2 fun y hy => ?_
+    obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 hx
+    rw [dotProduct_comm, add_dotProduct]
+    have h1 : a ⬝ᵥ y = ∑ j, col a j ⬝ᵥ col y j := by
+      simp only [dotProduct, col, Fintype.sum_prod_type_right]
+    have h2 : b ⬝ᵥ y = ∑ i, row b i ⬝ᵥ row y i := by
+      simp only [dotProduct, row, Fintype.sum_prod_type]
+    rw [h1, h2]
+    simp [mem_dual.1 (hy.2 _) _ (ha.2 _), mem_dual.1 (hy.1 _) _ (hb.1 _)]
+  refine Submodule.eq_of_le_of_finrank_le hle ?_
+  have e1 := finrank_dual_add_finrank (productCode C₁.dual C₂.dual)
+  have e2 := finrank_dualTensor_add C₁ C₂
+  have e3 := finrank_dual_add_finrank C₁
+  have e4 := finrank_dual_add_finrank C₂
+  rw [finrank_productCode, Fintype.card_prod] at e1
+  set k₁ := Module.finrank K C₁
+  set k₂ := Module.finrank K C₂
+  set m₁ := Module.finrank K C₁.dual
+  set m₂ := Module.finrank K C₂.dual
+  rw [← e3, ← e4] at e1 e2
+  have h5 : (m₁ + k₁) * (m₂ + k₂) = m₁ * m₂ + m₁ * k₂ + k₁ * m₂ + k₁ * k₂ := by ring
+  have h6 : k₁ * (m₂ + k₂) = k₁ * m₂ + k₁ * k₂ := by ring
+  have h7 : (m₁ + k₁) * k₂ = m₁ * k₂ + k₁ * k₂ := by ring
+  omega
 
 variable [DecidableEq K]
 
