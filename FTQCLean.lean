@@ -25,6 +25,7 @@ import FTQCLean.Classical.Certificate
 import FTQCLean.Classical.Code
 import FTQCLean.Classical.LDPC.Gallager
 import FTQCLean.Classical.LDPC.GallagerCode
+import FTQCLean.Classical.LDPC.FullRank
 import FTQCLean.Classical.Convolutional
 import FTQCLean.Classical.Decoding
 import FTQCLean.Classical.Dual
@@ -317,6 +318,7 @@ import FTQCLean.Stabilizer.GF4
 import FTQCLean.Stabilizer.Generators
 import FTQCLean.Stabilizer.GraphState
 import FTQCLean.Stabilizer.HGP
+import FTQCLean.Stabilizer.HGPGallager
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition

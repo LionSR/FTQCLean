@@ -17,7 +17,8 @@ differently phrased Lean statement exists; the restriction is named), **open**, 
 
 | Item | Status | Lean |
 |---|---|---|
-| HGP of Gallager codes: constant rate, distance of order `n^{1/14}` or better | **open** | ingredients: `CSSCode.min_minDist_le_distance_hgp`, `finrank_mul_add_rank_hgpHX` |
+| Removing redundant checks (same code, `ker Hᵀ = 0`, no heavier rows or columns) | **done** | `LDPC.exists_independent_rows` (`FTQCLean/Classical/LDPC/FullRank.lean`) |
+| HGP of Gallager codes: `≥ (n - c b)²` logical qubits on `n² + m²` qubits (`m ≤ c b`), weights `≤ r + c`, `X`/`Z` distance `> D` | **done** | `HGPGallager.exists_hgp_gallager` (`FTQCLean/Stabilizer/HGPGallager.lean`), from `CSSCode.numLogical_hgp`, `CSSCode.min_minDist_le_xDistance_hgp`, `min_minDist_le_zDistance_hgp` |
 | Instance of `GoodLDPCFamily` (constant-overhead theorem without a hypothesis on the family) | **open** | |
 | Small-set-flip decoding (Leverrier–Tillich–Zémor, arXiv:1504.00822) | **open** | |
 | Single-shot decoding with noisy syndromes (Fawzi–Grospellier–Leverrier, arXiv:1808.03821) | **open** | |
