@@ -207,6 +207,7 @@ import FTQCLean.FT.CircuitTV.ConverseH
 import FTQCLean.FT.CircuitTV.Degree
 import FTQCLean.FT.CircuitTV.Depolarizing
 import FTQCLean.FT.CircuitTV.DepolOptimal
+import FTQCLean.FT.CircuitTV.DepolOptimalH
 import FTQCLean.FT.CircuitTV.Determinism
 import FTQCLean.FT.CircuitTV.Distance
 import FTQCLean.FT.CircuitTV.Extraction
