@@ -26,6 +26,8 @@ are measured column by column instead, `(r - 1, c - 1)`, `(r, c - 1)`, `(r - 1, 
 * `TVRotatedBad.badSched`: the column-by-column schedule.
 * `TVRotatedBad.sHookVec_hooks`: `⌈d/2⌉` hooks make a logical bit flip.
 * `TVRotatedBad.rotated_bad_order`: the lower bound for every decoder.
+* `TVRotatedBad.rotated_bad_theta`: the decoded error is `Θ((T + 1) p^⌈⌈d/2⌉/2⌉)`; the generic
+  hook bound `D / ⌊W/2⌋` of `ofSched_rounds` is attained.
 -/
 
 open Finset Matrix FlatCircuit ComposableFT CSSExtraction TVExtraction SurfaceMemory
@@ -165,6 +167,29 @@ theorem sHookVec_hooks (hd : 2 ≤ d) : sHookVec (badSched d) (hooks d hd) = xco
     refine Finset.sum_eq_zero fun r _ => ?_
     split_ifs <;> first | rfl | omega
 
+theorem hx_hooks (hd : 2 ≤ d) :
+    sHookVec (badSched d) (hooks d hd) + F2.indicator ∅ = xcol d 1 := by
+  have e0 : F2.indicator (∅ : Finset (RQ d)) = 0 := funext fun i => by simp
+  rw [e0, add_zero, sHookVec_hooks]
+
+theorem hxZ_hooks (hd : 2 ≤ d) (b : Fin (badSched d).nZ) :
+    (badSched d).hZ b ⬝ᵥ (sHookVec (badSched d) (hooks d hd) + F2.indicator ∅) = 0 := by
+  rw [hx_hooks, hZ_bad]
+  exact hZ_dotProduct_xcol b 1
+
+theorem hxo_hooks (hd : 2 ≤ d) :
+    zrow d 0 ⬝ᵥ (sHookVec (badSched d) (hooks d hd) + F2.indicator ∅) ≠ 0 := by
+  rw [hx_hooks, dotProduct, Finset.sum_eq_single ((⟨0, by omega⟩, ⟨1, by omega⟩) : RQ d)]
+  · simp [zrow, xcol]
+  · rintro ⟨x, y⟩ _ hq
+    simp only [zrow, xcol, mul_ite, mul_one, mul_zero]
+    split_ifs with h1 h2 <;> first | rfl | exact absurd (Prod.ext (Fin.ext h2) (Fin.ext h1)) hq
+  · intro h; exact absurd (mem_univ _) h
+
+theorem card_hooks_empty (hd : 2 ≤ d) :
+    (hooks d hd).card + (∅ : Finset (RQ d)).card = (d + 1) / 2 := by
+  rw [card_hooks, card_empty, add_zero]
+
 /-- **The wrong `CNOT` order of the rotated surface code.** For the rotated surface code of
 distance `d ≥ 2` with its `X`-checks measured column by column, there is one reference syndrome
 `d₀` of the logical `|0⟩` input for which, under depolarizing noise of strength `p ∈ [0, 1]`, no
@@ -192,23 +217,129 @@ theorem rotated_bad_order (d T : ℕ) (hd : 2 ≤ d) :
                 (fun _ : Unit => dataZ (S := badSched d) (T := T) (zrow d 0))
                 (zeroInput (S := badSched d) (T := T) (zSpan (badSched d))
                   (zSpan_le_dual_bot (badSched d))))) := by
-  have e0 : F2.indicator (∅ : Finset (RQ d)) = 0 := funext fun i => by simp
-  have hx : sHookVec (badSched d) (hooks d hd) + F2.indicator ∅ = xcol d 1 := by
-    rw [e0, add_zero, sHookVec_hooks]
   obtain ⟨d₀, h⟩ := ofSched_hook_lower (badSched d) T (zrow d 0) horth_bad hzL_bad (hooks d hd) ∅
-    (fun b => by rw [hx, hZ_bad]; exact hZ_dotProduct_xcol b 1)
-    (by
-      rw [hx, dotProduct, Finset.sum_eq_single ((⟨0, by omega⟩, ⟨1, by omega⟩) : RQ d)]
-      · simp [zrow, xcol]
-      · rintro ⟨x, y⟩ _ hq
-        simp only [zrow, xcol, mul_ite, mul_one, mul_zero]
-        split_ifs with h1 h2 <;> first | rfl | exact absurd (Prod.ext (Fin.ext h2) (Fin.ext h1)) hq
-      · intro h; exact absurd (mem_univ _) h)
+    (hxZ_hooks hd) (hxo_hooks hd)
   refine ⟨d₀, fun dec k hk hkN p hp0 hp1 => ?_⟩
-  have hN : (hooks d hd).card + (∅ : Finset (RQ d)).card = (d + 1) / 2 := by
-    rw [card_hooks, card_empty, add_zero]
+  have hN := card_hooks_empty hd
   have h' := h dec (k := k) (by rw [hN]; exact hk) (by rw [hN]; exact hkN) hp0 hp1
   rw [hN] at h'
   exact (frac_le_rounds_lower hk hp0 hp1 (T + 1)).trans h'
+
+/-! ### The matching upper bound -/
+
+theorem rotXc_inj {r r' c c' : Fin (d + 1)} {k : Fin 4} {q : RQ d}
+    (h : rotXc d r c k = some q) (h' : rotXc d r' c' k = some q) : r = r' ∧ c = c' := by
+  suffices r.val = r'.val ∧ c.val = c'.val from ⟨Fin.ext this.1, Fin.ext this.2⟩
+  simp only [rotXc, Option.ite_none_right_eq_some, qAt_eq_some] at h h'
+  split_ifs at h h' <;> omega
+
+/-- Every data qubit lies in at most `4` `X`-check slots. -/
+theorem card_sX_bad (q : RQ d) :
+    (Finset.univ.filter fun p : Fin (badSched d).nX × Fin (badSched d).W =>
+      (badSched d).sX p.1 p.2 = some q).card ≤ 4 := by
+  refine Sched.card_sX_le _ (fun k a a' q h h' => ?_) q
+  obtain ⟨⟨r, c⟩, rfl⟩ := finProdFinEquiv.surjective a
+  obtain ⟨⟨r', c'⟩, rfl⟩ := finProdFinEquiv.surjective a'
+  rw [badSched_sX] at h h'
+  obtain ⟨rfl, rfl⟩ := rotXc_inj h h'
+  rfl
+
+/-- Every data qubit lies in at most `4` `Z`-check slots. -/
+theorem card_sZ_bad (q : RQ d) :
+    (Finset.univ.filter fun p : Fin (badSched d).nZ × Fin (badSched d).W =>
+      (badSched d).sZ p.1 p.2 = some q).card ≤ 4 :=
+  card_sZ_le q
+
+/-- A vector meeting each of `D` columns has weight at least `D`. -/
+theorem le_hammingNorm_of_cols {V : Type} [Fintype V] (col : V → ℕ) {D : ℕ} {x : V → F2}
+    (h : ∀ c < D, ∃ q, col q = c ∧ x q ≠ 0) : D ≤ hammingNorm x := by
+  classical
+  have hsub : range D ⊆ (univ.filter fun q => x q ≠ 0).image col := by
+    intro c hc
+    obtain ⟨q, hq, hx⟩ := h c (mem_range.1 hc)
+    exact mem_image.2 ⟨q, mem_filter.2 ⟨mem_univ _, hx⟩, hq⟩
+  calc D = (range D).card := (card_range D).symm
+    _ ≤ _ := card_le_card hsub
+    _ ≤ _ := card_image_le
+    _ = hammingNorm x := rfl
+
+/-- **The code distance**: every logical bit flip meets all `d` rows. -/
+theorem hD_bad (x : RQ d → F2) (hx : ∀ b, (badSched d).hZ b ⬝ᵥ x = 0)
+    (hz : zrow d 0 ⬝ᵥ x ≠ 0) : d ≤ hammingNorm x := by
+  refine le_hammingNorm_of_cols (fun q : RQ d => q.1.val) fun c hc => ?_
+  have hdot : zrow d c ⬝ᵥ x ≠ 0 := by
+    rw [zrow_eq c hc, add_dotProduct, sum_dotProduct,
+      sum_eq_zero fun b _ => by rw [smul_dotProduct, show (rotSched d).hZ b ⬝ᵥ x = 0 from hx b,
+        smul_zero], add_zero]
+    exact hz
+  obtain ⟨q, _, hq⟩ := exists_ne_zero_of_sum_ne_zero hdot
+  refine ⟨q, ?_, right_ne_zero_of_mul hq⟩
+  have hq1 := left_ne_zero_of_mul hq
+  by_contra hne
+  exact hq1 (ite_eq_right hne)
+
+/-- **The decoded error of the rotated surface code with the wrong `CNOT` order is
+`Θ((T + 1) p^⌈⌈d/2⌉/2⌉)`.** For distance `d ≥ 2` and the column-by-column `X`-checks, under
+depolarizing noise of strength `p` below the threshold `(2 e Δ)^-2` with `Δ = memDelta 4 4 4`, there
+is one reference syndrome `d₀` for which, on the logical `|0⟩` input, no decoder is closer to the
+Born law than `(T + 1) a / (2 (1 + (T + 1) a))` with `a = C(N, k) (p/16)^k (1 - p)^k`,
+`N = ⌈d/2⌉` and `N < 2k ≤ 2N`, while minimum-weight decoding is within
+`|faults| / (e Δ) · (2 e Δ)^N p^⌈N/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)`. The generic hook bound
+`D / ⌊W/2⌋` of `ofSched_rounds` is attained. -/
+theorem rotated_bad_theta (d T : ℕ) (hd : 2 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) :
+    ∃ d₀ : Fin (T + 2) × Fin (badSched d).nZ → F2,
+      (∀ dec : Decoder (memDemTM (TSched.ofSched (badSched d) T) ∅
+          fun _ : Unit => obsRow (zrow d 0)),
+        ∀ {k : ℕ}, (d + 1) / 2 < 2 * k → k ≤ (d + 1) / 2 →
+        ((T + 1 : ℕ) : ℝ) * ((((d + 1) / 2).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
+            (2 * (1 + ((T + 1 : ℕ) : ℝ) *
+              ((((d + 1) / 2).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
+          tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (badSched d) T))
+              (detectorsTM (TSched.ofSched (badSched d) T) ∅
+                fun _ : Unit => obsRow (zrow d 0))
+              (faultModelT (TSched.ofSched (badSched d) T)) dec d₀
+              (vecMulVec (zeroInput (S := badSched d) (T := T) (zSpan (badSched d))
+                  (zSpan_le_dual_bot (badSched d)))
+                (star (zeroInput (S := badSched d) (T := T) (zSpan (badSched d))
+                  (zSpan_le_dual_bot (badSched d)))))
+              (depolWeight (badSched d) T p))
+            (liftIdeal (zBornLaw
+              (fun _ : Unit => dataZ (S := badSched d) (T := T) (zrow d 0))
+              (zeroInput (S := badSched d) (T := T) (zSpan (badSched d))
+                (zSpan_le_dual_bot (badSched d)))))) ∧
+      tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (badSched d) T))
+          (detectorsTM (TSched.ofSched (badSched d) T) ∅ fun _ : Unit => obsRow (zrow d 0))
+          (faultModelT (TSched.ofSched (badSched d) T))
+          (memDemTM (TSched.ofSched (badSched d) T) ∅
+            fun _ : Unit => obsRow (zrow d 0)).minWeightDecoder d₀
+          (vecMulVec (zeroInput (S := badSched d) (T := T) (zSpan (badSched d))
+              (zSpan_le_dual_bot (badSched d)))
+            (star (zeroInput (S := badSched d) (T := T) (zSpan (badSched d))
+              (zSpan_le_dual_bot (badSched d)))))
+          (depolWeight (badSched d) T p))
+        (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := badSched d) (T := T) (zrow d 0))
+          (zeroInput (S := badSched d) (T := T) (zSpan (badSched d))
+            (zSpan_le_dual_bot (badSched d))))) ≤
+        (Fintype.card (Mech (RQ d) (badSched d).nX (badSched d).nZ (badSched d).W T) : ℝ) /
+            (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
+          (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ ((d + 1) / 2) *
+            p ^ (((d + 1) / 2 + 1) / 2) * (1 + 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) /
+          (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
+  have hp1 : p ≤ 1 := hp.le.trans (threshold_le_one_memDelta _ _ _)
+  have hN : ((d + 1) / 2 - 1) * max 1 ((badSched d).W / 2) < d := by
+    change ((d + 1) / 2 - 1) * max 1 (4 / 2) < d
+    rw [show max 1 (4 / 2) = 2 from rfl]
+    omega
+  obtain ⟨d₀, hup, hlow⟩ := ofSched_hook_rounds (badSched d) T (zrow d 0) horth_bad hzL_bad
+    hD_bad card_sX_bad card_sZ_bad (N := (d + 1) / 2) (by omega) hN (hooks d hd) ∅
+    (hxZ_hooks hd) (hxo_hooks hd) (DistProblem.isMinWeight_minWeightDecoder _)
+  refine ⟨d₀, fun dec k hk hkN => ?_, hup (zeroInput_mem (S := badSched d) (T := T) _ _)
+    (zeroInput_norm _ _) (isLocalStochastic_depolWeight (S := badSched d) (T := T) hp0 hp1)
+    hp0 hp⟩
+  have hc := card_hooks_empty hd
+  have h := hlow dec (k := k) (by rw [hc]; exact hk) (by rw [hc]; exact hkN) hp0 hp1
+  rw [hc] at h
+  exact (frac_le_rounds_lower hk hp0 hp1 (T + 1)).trans h
 
 end TVRotatedBad
