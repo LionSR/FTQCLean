@@ -218,6 +218,7 @@ import FTQCLean.FT.HGPSingleShotGates
 import FTQCLean.FT.HGPSingleShotGatesCSS
 import FTQCLean.FT.ExtractionSchedule
 import FTQCLean.FT.SingleShotMeasure
+import FTQCLean.FT.HGPSingleShotMeasCSS
 import FTQCLean.FT.SolovayKitaev
 import FTQCLean.FT.SolovayKitaev.Commutator
 import FTQCLean.FT.Threshold.LevelReduction
