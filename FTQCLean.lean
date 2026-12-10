@@ -19,6 +19,7 @@ import FTQCLean.Classical.HammingCode
 import FTQCLean.Classical.Linear
 import FTQCLean.Classical.ExpanderCodes
 import FTQCLean.Classical.TannerCodes
+import FTQCLean.Classical.ABNNR
 import FTQCLean.Classical.ProductCodes
 import FTQCLean.Classical.ZemorDecoder
 import FTQCLean.Classical.BipartiteTanner
