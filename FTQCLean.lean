@@ -30,6 +30,7 @@ import FTQCLean.Classical.LDPC.FlipDecoder
 import FTQCLean.Classical.LDPC.GallagerExpansion
 import FTQCLean.Classical.LDPC.GallagerLinear
 import FTQCLean.Classical.LDPC.SingleShot
+import FTQCLean.Classical.LDPC.SingleShotLocal
 import FTQCLean.Classical.LDPC.SmallSetFlip
 import FTQCLean.Classical.Convolutional
 import FTQCLean.Classical.Decoding
@@ -175,6 +176,7 @@ import FTQCLean.FT.Assumptions.NonMarkovian
 import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.ConstantOverheadGallager
 import FTQCLean.FT.Counting.BadFamily
+import FTQCLean.FT.Counting.FractionPeierls
 import FTQCLean.FT.Counting.Peierls
 import FTQCLean.FT.Counting.RectangleExpansion
 import FTQCLean.FT.Counting.RectangleOrdering
@@ -197,6 +199,7 @@ import FTQCLean.FT.Noise.Amplitude
 import FTQCLean.FT.Noise.BasicModel
 import FTQCLean.FT.Noise.LocalStochastic
 import FTQCLean.FT.PermutationGadgets
+import FTQCLean.FT.SingleShotPercolation
 import FTQCLean.FT.SolovayKitaev
 import FTQCLean.FT.SolovayKitaev.Commutator
 import FTQCLean.FT.Threshold.LevelReduction
