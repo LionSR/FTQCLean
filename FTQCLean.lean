@@ -338,6 +338,7 @@ import FTQCLean.FT.FlagCircuit
 import FTQCLean.FT.FlagCSS
 import FTQCLean.FT.FlagSteane
 import FTQCLean.FT.FlagFiveQubit
+import FTQCLean.FT.FlagShorEC
 import FTQCLean.FT.FTMeasurement
 import FTQCLean.Quantum.DecoherenceFree
 import FTQCLean.Quantum.EntanglementDistillation
