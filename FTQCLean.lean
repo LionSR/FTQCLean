@@ -348,6 +348,8 @@ import FTQCLean.FT.FlagCodeCertificate
 import FTQCLean.FT.FlagCodeCertificateThree
 import FTQCLean.FT.FlagColorCode
 import FTQCLean.FT.FlagColorCode17
+import FTQCLean.FT.FlagColorCode37
+import FTQCLean.FT.FlagColorCode37Circuits
 import FTQCLean.FT.FlagGrid
 import FTQCLean.FT.FlagSurface
 import FTQCLean.FT.FlagSurfaceCircuits
