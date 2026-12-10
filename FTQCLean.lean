@@ -174,6 +174,7 @@ import FTQCLean.FT.CircuitMemory.Determinism
 import FTQCLean.FT.CircuitMemory.Distance
 import FTQCLean.FT.CircuitMemory.Extraction
 import FTQCLean.FT.CircuitMemory.Memory
+import FTQCLean.FT.CircuitMemory.Region
 import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.Peierls
