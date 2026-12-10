@@ -41,7 +41,8 @@ Bravyi–König argument (`BravyiKoenig.logicalLevel_two_of_correctsErasure`) ap
   circuits of local gates.
 * `BravyiKoenig.Grid.rotatedSurfaceCode_logicalLevel_two`: for the rotated surface code of
   distance `2 m + 1`, every logical gate implemented by a circuit spreading operators by at most
-  `ρ` is a logical Clifford gate once `352 + 320 ρ < 2 m + 1`.
+  `ρ` is a logical Clifford gate once `352 + 320 ρ < 2 m + 1`;
+  `BravyiKoenig.Grid.xzzxSurfaceCode_logicalLevel_two`: the same for the XZZX surface code.
 
 Source: S. Bravyi and R. König, *Classification of topologically protected gates for local
 stabilizer codes*, Phys. Rev. Lett. 110, 170503 (2013), arXiv:1206.1609; S. Bravyi, D. Poulin
@@ -514,6 +515,18 @@ theorem rotatedSurfaceCode_logicalLevel_two (m ρ : ℕ) (hm : 352 + 320 * ρ < 
   refine logicalLevel_two_of_isLocal2D (d := 2 * m + 1)
     (rotatedSurfaceCode_isLocal2D m) (by norm_num)
     (StabCode.le_distance_iff.1 (rotatedSurfaceCode_distance m).ge) ?_ hUl hU
+  have : 8 * (5 * 2 + 10 * ρ + 1) * 2 ^ 2 = 352 + 320 * ρ := by ring
+  omega
+
+/-- **XZZX surface code.** The same statement for the XZZX surface code of distance
+`2 m + 1`. -/
+theorem xzzxSurfaceCode_logicalLevel_two (m ρ : ℕ) (hm : 352 + 320 * ρ < 2 * m + 1)
+    {U : Op (Fin (2 * m + 1) × Fin (2 * m + 1))}
+    (hUl : IsLogical (xzzxSurfaceCode m).codeSpace U) (hU : IsLocal U (ball gdist ρ)) :
+    LogicalLevel (xzzxSurfaceCode m).codeSpace (logicalPaulis (xzzxSurfaceCode m)) 2 U := by
+  refine logicalLevel_two_of_isLocal2D (d := 2 * m + 1)
+    (xzzxSurfaceCode_isLocal2D m) (by norm_num)
+    (StabCode.le_distance_iff.1 (xzzxSurfaceCode_distance m).ge) ?_ hUl hU
   have : 8 * (5 * 2 + 10 * ρ + 1) * 2 ^ 2 = 352 + 320 * ρ := by ring
   omega
 

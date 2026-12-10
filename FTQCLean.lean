@@ -728,6 +728,7 @@ import FTQCLean.FT.BaconShorExRec
 import FTQCLean.FT.BravyiKoenig
 import FTQCLean.FT.BravyiKoenigCircuit
 import FTQCLean.FT.BravyiKoenig2D
+import FTQCLean.FT.BravyiKoenigHigher
 import FTQCLean.FT.BravyiKoenigTransversal
 import FTQCLean.FT.GeneralCode.CSSProtocol
 import FTQCLean.FT.GeneralCode.OneBitTeleport
