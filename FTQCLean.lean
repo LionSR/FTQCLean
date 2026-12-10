@@ -440,6 +440,7 @@ import FTQCLean.FT.FlagCircuit
 import FTQCLean.FT.FlagFTEC
 import FTQCLean.FT.FlagRepEC
 import FTQCLean.FT.FlagRepLookup
+import FTQCLean.FT.FlagTwoFlag
 import FTQCLean.FT.FlagSteane
 import FTQCLean.FT.FlagFive
 import FTQCLean.FT.FlagLookup
