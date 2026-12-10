@@ -397,7 +397,7 @@ theorem tvRH_threshold_depol_rounds (B : LinearCode F2 V)
       (detectorsTM_isDeterministic_B ⊥ B hB E W hdet k))
     (fun k => (isCommutingCheck_hc _ isZInstr_circT _).2
       (isCommutingCheck_of_zSupp (zSupp_detRowE E k)))
-  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_, 
+  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_,
     fun dec' _ hXZ hWr _ ho _ hk hkX _ hp0' hp1' =>
     tvRH_depol_rounds_ge B hB E W hWz hWX dec' d₀
       (hz (plusInput_mem (S := S.sh) (T := T) B hB)) hXZ hWr ho hk hkX hp0' hp1'⟩
