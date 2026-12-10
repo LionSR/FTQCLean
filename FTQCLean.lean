@@ -40,6 +40,7 @@ import FTQCLean.Classical.RankMetric
 import FTQCLean.Classical.LocallyRecoverable
 import FTQCLean.Classical.TamoBarg
 import FTQCLean.Classical.MDSLength
+import FTQCLean.Classical.BoseArcs
 import FTQCLean.Classical.PlotkinSum
 import FTQCLean.Classical.CodeConstructions
 import FTQCLean.Classical.PolarBEC
