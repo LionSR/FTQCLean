@@ -450,6 +450,7 @@ import FTQCLean.Stabilizer.QuantumTannerSingleShotRegime
 import FTQCLean.Stabilizer.QuantumTannerSingleShotZ
 import FTQCLean.Stabilizer.QuantumTannerSingleShotPauli
 import FTQCLean.Stabilizer.QuantumTannerSingleShotStochastic
+import FTQCLean.Stabilizer.QuantumTannerSingleShotMemory
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
