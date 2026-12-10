@@ -206,6 +206,7 @@ import FTQCLean.FT.CircuitTV.Converse
 import FTQCLean.FT.CircuitTV.ConverseH
 import FTQCLean.FT.CircuitTV.Degree
 import FTQCLean.FT.CircuitTV.Depolarizing
+import FTQCLean.FT.CircuitTV.DepolOptimal
 import FTQCLean.FT.CircuitTV.Determinism
 import FTQCLean.FT.CircuitTV.Distance
 import FTQCLean.FT.CircuitTV.Extraction
@@ -733,6 +734,7 @@ import FTQCLean.FT.MitigationLowerBounds
 import FTQCLean.FT.MinWeightConverse
 import FTQCLean.FT.MinWeightUnion
 import FTQCLean.FT.DecoderLower
+import FTQCLean.FT.ExclusiveDecoderLower
 import FTQCLean.FT.Tower.CoherentAKP
 import FTQCLean.FT.Tower.DecoupledWaits
 import FTQCLean.FT.Tower.MagicCompiledRealized
