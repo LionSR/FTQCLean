@@ -269,4 +269,109 @@ theorem card_le_numLogical_add :
   rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_coe, Fintype.card_coe] at h
   nlinarith
 
+/-! ### Local views and the Tanner structure of `C_X^⊥` -/
+
+/-- The square of type-`00` vertex `h` with coordinates `(a, b)`. -/
+def sq00 (h : G) (p : A × B) : Sq A B := (h, p.1, p.2)
+/-- The square of type-`10` vertex `h` with coordinates `(a, b)`. -/
+def sq10 (h : G) (p : A × B) : Sq A B := ((p.1 : G)⁻¹ * h, p.1, p.2)
+/-- The square of type-`01` vertex `h` with coordinates `(a, b)`. -/
+def sq01 (h : G) (p : A × B) : Sq A B := (h * (p.2 : G)⁻¹, p.1, p.2)
+/-- The square of type-`11` vertex `h` with coordinates `(a, b)`. -/
+def sq11 (h : G) (p : A × B) : Sq A B := ((p.1 : G)⁻¹ * h * (p.2 : G)⁻¹, p.1, p.2)
+
+/-- A parametrisation of the squares at each vertex of a type by their coordinates. -/
+structure IsChart (L : Sq A B → G) (s : G → A × B → Sq A B) : Prop where
+  label : ∀ h p, L (s h p) = h
+  coords : ∀ h p, ((s h p).2.1, (s h p).2.2) = p
+  eq : ∀ q, s (L q) (q.2.1, q.2.2) = q
+
+omit [Group G] [Fintype G] [DecidableEq G] in
+theorem isChart_00 : IsChart (L00 A B) sq00 :=
+  ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ => rfl⟩
+
+omit [Fintype G] [DecidableEq G] in
+theorem isChart_10 : IsChart (L10 A B) sq10 :=
+  ⟨fun h p => by simp [L10, sq10], fun _ _ => rfl, fun q => by simp [L10, sq10]⟩
+
+omit [Fintype G] [DecidableEq G] in
+theorem isChart_01 : IsChart (L01 A B) sq01 :=
+  ⟨fun h p => by simp [L01, sq01], fun _ _ => rfl, fun q => by simp [L01, sq01]⟩
+
+omit [Fintype G] [DecidableEq G] in
+theorem isChart_11 : IsChart (L11 A B) sq11 :=
+  ⟨fun h p => by simp [L11, sq11, mul_assoc],
+    fun _ _ => rfl, fun q => by simp [L11, sq11, mul_assoc]⟩
+
+/-- The local view of a word at the vertex `h`: the `A × B` array of its values on the squares
+at `h`. -/
+def view (s : G → A × B → Sq A B) (h : G) (x : Sq A B → F2) : A × B → F2 := fun p => x (s h p)
+
+omit [Group G] in
+/-- Pairing a placed array with a word reads the word's local view. -/
+theorem place_dotProduct {L : Sq A B → G} {s : G → A × B → Sq A B} (hs : IsChart L s) (h : G)
+    (c : A × B → F2) (x : Sq A B → F2) : place L h c ⬝ᵥ x = c ⬝ᵥ view s h x := by
+  unfold dotProduct view
+  simp only [place_apply, ite_mul, zero_mul]
+  rw [← Finset.sum_filter]
+  refine Finset.sum_nbij' (fun q => (q.2.1, q.2.2)) (s h) ?_ ?_ ?_ ?_ ?_
+  · intro q _; exact Finset.mem_univ _
+  · intro p _
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact hs.label h p
+  · intro q hq
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
+    rw [← hq]; exact hs.eq q
+  · intro p _; exact hs.coords h p
+  · intro q hq
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
+    rw [← hq, hs.eq q]
+
+omit [Group G] in
+/-- A word is orthogonal to all checks of the labelling `L` with local code `P` iff all its local
+views lie in `P^⊥`. -/
+theorem mem_dual_range_placeAll_iff {L : Sq A B → G} {s : G → A × B → Sq A B}
+    (hs : IsChart L s) (P : LinearCode F2 (A × B)) (x : Sq A B → F2) :
+    (∀ u : G → P, placeAll L P u ⬝ᵥ x = 0) ↔ ∀ h, view s h x ∈ P.dual := by
+  constructor
+  · intro H h
+    refine LinearCode.mem_dual.2 fun c hc => ?_
+    classical
+    have := H (Pi.single h ⟨c, hc⟩)
+    rw [placeAll_apply, sum_dotProduct, Finset.sum_eq_single h] at this
+    · rw [← place_dotProduct hs]; simpa using this
+    · intro h' _ hh'
+      simp [hh']
+    · intro hh; exact absurd (Finset.mem_univ _) hh
+  · intro H u
+    rw [placeAll_apply, sum_dotProduct]
+    refine Finset.sum_eq_zero fun h _ => ?_
+    rw [place_dotProduct hs]
+    exact LinearCode.mem_dual.1 (H h) _ (u h).2
+
+/-- **`C_X^⊥` is a Tanner code**: a word commutes with all `X`-checks iff its local view at every
+vertex of type `00` and `11` lies in the dual tensor code `C_A^⊥ ⊗ 𝔽₂^B + 𝔽₂^A ⊗ C_B^⊥`. -/
+theorem mem_dual_C_X_iff (x : Sq A B → F2) :
+    x ∈ (code CA CB).C_X.dual ↔
+      ∀ h, view sq00 h x ∈ LinearCode.dualTensor CA.dual CB.dual ∧
+        view sq11 h x ∈ LinearCode.dualTensor CA.dual CB.dual := by
+  rw [LinearCode.dualTensor_eq_dual_productCode, LinearCode.dual_dual, LinearCode.dual_dual]
+  constructor
+  · intro hx h
+    have h1 := (mem_dual_range_placeAll_iff isChart_00 (LinearCode.productCode CA CB) x).1
+      (fun u => LinearCode.mem_dual.1 hx (placeAll (L00 A B) _ u)
+        ⟨(u, 0), by simp [checkMap]⟩) h
+    have h2 := (mem_dual_range_placeAll_iff isChart_11 (LinearCode.productCode CA CB) x).1
+      (fun v => LinearCode.mem_dual.1 hx (placeAll (L11 A B) _ v)
+        ⟨(0, v), by simp [checkMap]⟩) h
+    exact ⟨h1, h2⟩
+  · intro H
+    refine LinearCode.mem_dual.2 ?_
+    rintro _ ⟨⟨u, v⟩, rfl⟩
+    have h1 := (mem_dual_range_placeAll_iff isChart_00 (LinearCode.productCode CA CB) x).2
+      (fun h => (H h).1) u
+    have h2 := (mem_dual_range_placeAll_iff isChart_11 (LinearCode.productCode CA CB) x).2
+      (fun h => (H h).2) v
+    simp only [checkMap, LinearMap.coprod_apply, add_dotProduct, h1, h2, add_zero]
+
 end QuantumTanner
