@@ -34,6 +34,7 @@ import FTQCLean.Classical.Goppa
 import FTQCLean.Classical.Griesmer
 import FTQCLean.Classical.MDSWeights
 import FTQCLean.Classical.Delsarte
+import FTQCLean.Classical.GeneralizedHammingWeights
 import FTQCLean.Classical.PolarBEC
 import FTQCLean.Classical.PolarBECRate
 import FTQCLean.Classical.PolarBECDecoding
