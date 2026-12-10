@@ -192,6 +192,7 @@ import FTQCLean.FT.CircuitMemory.Threshold
 import FTQCLean.FT.CircuitMemory.XMemory
 import FTQCLean.FT.CircuitTV.Born
 import FTQCLean.FT.CircuitTV.Chain
+import FTQCLean.FT.CircuitTV.ChainBorn
 import FTQCLean.FT.CircuitTV.ChainRandom
 import FTQCLean.FT.CircuitTV.ChainX
 import FTQCLean.FT.CircuitTV.ChainXRandom
