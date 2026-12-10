@@ -112,16 +112,16 @@ theorem finrank_inf_vanishOff (C : LinearCode K ι)
     omega
 
 /-- The support of a word. -/
-def supp (c : ι → K) : Finset ι := {i | c i ≠ 0}
+def wordSupp (c : ι → K) : Finset ι := {i | c i ≠ 0}
 
-theorem supp_subset_iff {c : ι → K} {U : Finset ι} : supp c ⊆ U ↔ ∀ i ∉ U, c i = 0 := by
+theorem wordSupp_subset_iff {c : ι → K} {U : Finset ι} : wordSupp c ⊆ U ↔ ∀ i ∉ U, c i = 0 := by
   constructor
   · intro h i hi
     by_contra hne
-    exact hi (h (by simp [supp, hne]))
+    exact hi (h (by simp [wordSupp, hne]))
   · intro h i hi
     by_contra hiU
-    simp only [supp, mem_filter, mem_univ, true_and] at hi
+    simp only [wordSupp, mem_filter, mem_univ, true_and] at hi
     exact hi (h i hiU)
 
 omit [Fintype ι] [DecidableEq K] in
@@ -166,12 +166,12 @@ theorem sum_powerset_neg_one_pow [DecidableEq ι] (S T : Finset ι) :
 /-- **Möbius inversion.** The words of a set `X` with support exactly `T` are counted by the
 words with support inside the subsets of `T`. -/
 theorem card_support_eq [DecidableEq ι] (X : Finset (ι → K)) (T : Finset ι) :
-    (#{x ∈ X | supp x = T} : ℤ) =
-      ∑ U ∈ T.powerset, (-1 : ℤ) ^ (#T - #U) * #{x ∈ X | supp x ⊆ U} := by
+    (#{x ∈ X | wordSupp x = T} : ℤ) =
+      ∑ U ∈ T.powerset, (-1 : ℤ) ^ (#T - #U) * #{x ∈ X | wordSupp x ⊆ U} := by
   simp_rw [card_filter, Nat.cast_sum, mul_sum]
   rw [sum_comm]
   refine sum_congr rfl fun x _ => ?_
-  rw [Nat.cast_ite, Nat.cast_one, Nat.cast_zero, ← sum_powerset_neg_one_pow (supp x) T]
+  rw [Nat.cast_ite, Nat.cast_one, Nat.cast_zero, ← sum_powerset_neg_one_pow (wordSupp x) T]
   refine sum_congr rfl fun U _ => ?_
   rw [Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
 
@@ -188,19 +188,19 @@ theorem card_weight_eq (C : LinearCode K ι)
         (Fintype.card K : ℤ) ^ (u + finrank K C - Fintype.card ι) := by
   classical
   set X : Finset (ι → K) := {c | c ∈ C}
-  have hsub : ∀ U : Finset ι, (#{x ∈ X | supp x ⊆ U} : ℤ) =
+  have hsub : ∀ U : Finset ι, (#{x ∈ X | wordSupp x ⊆ U} : ℤ) =
       (Fintype.card K : ℤ) ^ (#U + finrank K C - Fintype.card ι) := by
     intro U
-    have h1 : #{x ∈ X | supp x ⊆ U} = Fintype.card (C ⊓ vanishOff U : Submodule K (ι → K)) := by
+    have h1 : #{x ∈ X | wordSupp x ⊆ U} = Fintype.card (C ⊓ vanishOff U : Submodule K (ι → K)) := by
       rw [Fintype.card_subtype]
       apply congrArg Finset.card
       ext x
-      simp [X, supp_subset_iff, mem_vanishOff, Submodule.mem_inf]
+      simp [X, wordSupp_subset_iff, mem_vanishOff, Submodule.mem_inf]
     rw [h1, Module.card_eq_pow_finrank (K := K), finrank_inf_vanishOff C hd]
     push_cast
     rfl
   have hw : (#{c : ι → K | c ∈ C ∧ hammingNorm c = w} : ℤ) =
-      ∑ T ∈ powersetCard w (univ : Finset ι), (#{x ∈ X | supp x = T} : ℤ) := by
+      ∑ T ∈ powersetCard w (univ : Finset ι), (#{x ∈ X | wordSupp x = T} : ℤ) := by
     rw [← Nat.cast_sum, ← card_biUnion]
     · apply congrArg (fun s : Finset (ι → K) => ((#s : ℕ) : ℤ))
       ext c
@@ -208,7 +208,7 @@ theorem card_weight_eq (C : LinearCode K ι)
         X]
       constructor
       · rintro ⟨hc, rfl⟩
-        exact ⟨supp c, ⟨rfl, hc, rfl⟩⟩
+        exact ⟨wordSupp c, ⟨rfl, hc, rfl⟩⟩
       · rintro ⟨T, hT, hc, rfl⟩
         exact ⟨hc, hT⟩
     · intro T _ T' _ hTT'
@@ -217,7 +217,7 @@ theorem card_weight_eq (C : LinearCode K ι)
       intro x _ h h'
       exact hTT' (h.symm.trans h')
   rw [hw]
-  have hT : ∀ T ∈ powersetCard w (univ : Finset ι), (#{x ∈ X | supp x = T} : ℤ) =
+  have hT : ∀ T ∈ powersetCard w (univ : Finset ι), (#{x ∈ X | wordSupp x = T} : ℤ) =
       ∑ u ∈ range (w + 1), (w.choose u : ℤ) * (-1) ^ (w - u) *
         (Fintype.card K : ℤ) ^ (u + finrank K C - Fintype.card ι) := by
     intro T hT
