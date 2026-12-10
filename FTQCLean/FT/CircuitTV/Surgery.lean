@@ -347,4 +347,126 @@ theorem cut_identity {V : Type} [DecidableEq V] [Fintype V] {T : ℕ} {S : TSche
   simp only [h2, Finset.sum_add_distrib, Finset.sum_ite_mem, Finset.univ_inter, rMask]
   rw [add_assoc, F2.vec_add_self, add_zero]
 
+/-! ### Distance -/
+
+/-- **The circuit-level distance of lattice surgery with in-flight readout** is at least
+`min(d, m1 - m0 + 1)`. -/
+theorem distGE_surg (hd : 1 ≤ d) (h01 : m0 ≤ m1) (h1T : m1 ≤ T) :
+    (memDemT (surgSched d m0 m1 T) (surgE d m0 m1 T)
+      (rMask ⟨m0, by omega⟩ (mergeB d))).DistGE (min d (m1 - m0 + 1)) := by
+  have hDd : min d (m1 - m0 + 1) ≤ d := min_le_left _ _
+  have hDM : min d (m1 - m0 + 1) ≤ m1 - m0 + 1 := min_le_right _ _
+  have hmerged : ∀ i : Fin (min d (m1 - m0 + 1)),
+      Merged m0 m1 (⟨m0 + i.val, by have := i.isLt; omega⟩ : Fin (T + 1)) := fun i => by
+    have := i.isLt
+    exact ⟨by simp only; omega, by simp only; omega⟩
+  have hz : ∀ i : Fin (min d (m1 - m0 + 1)),
+      zU (S := surgSched d m0 m1 T) ⟨m0 + i.val, by have := i.isLt; omega⟩
+        (cut d (d - 1 - i.val)) =
+        zrow (2 * d + 1) d (d - 1 - i.val) + zrow (2 * d + 1) d (2 * d - (d - 1 - i.val)) :=
+    fun i => by rw [zU_merged (hmerged i), sum_cut _ (by omega)]
+  refine distGE_memDemT_of_rMask (S := surgSched d m0 m1 T) (D := min d (m1 - m0 + 1))
+    (surgE d m0 m1 T) _
+    (fun i => cutCoef (mergeB d) (cut d (d - 1 - i.val)) m0 (m0 + i.val))
+    (fun i => ⟨m0 + i.val, by have := i.isLt; omega⟩) (fun i => cut d (d - 1 - i.val))
+    (fun i => ?_) (fun i j h => ?_) (fun q i j hi hj => ?_)
+    (fun r a k u v i j _ _ hi hj => ?_) (fun i r a _ => ?_) (fun i j hij b hb k q hq => ?_)
+  · have := i.isLt
+    refine cut_identity _ (mergeB_subset_cut hd (by omega)) (by omega) (by omega) ?_
+    intro c hc
+    simp only [surgE, mem_filter, mem_univ, true_and] at hc
+    simp only [cutCoef, hc.1, ↓reduceIte]
+    exact ite_eq_right fun h => by omega
+  · have := congrArg Fin.val h
+    simp only at this
+    exact Fin.ext (by omega)
+  · have := i.isLt
+    have := j.isLt
+    rw [hz] at hi hj
+    simp only [zrow, Pi.add_apply] at hi hj
+    apply Fin.ext
+    split_ifs at hi hj <;> first | omega | exact absurd rfl hi | exact absurd rfl hj
+  · have key : ∀ m : Fin (min d (m1 - m0 + 1)),
+        hookFlipT (surgSched d m0 m1 T) r (zrow (2 * d + 1) d (d - 1 - m.val) +
+          zrow (2 * d + 1) d (2 * d - (d - 1 - m.val))) a k u v ≠ 0 →
+        d - 1 - m.val = (if k.val < 2 then (coordX a).1.val - 1 else (coordX a).1.val) ∨
+          2 * d - (d - 1 - m.val) =
+            (if k.val < 2 then (coordX a).1.val - 1 else (coordX a).1.val) := by
+      intro m hm
+      rw [hookFlipT_add] at hm
+      by_cases h1 : hookFlipT (surgSched d m0 m1 T) r (zrow (2 * d + 1) d (d - 1 - m.val)) a k
+          u v = 0
+      · rw [h1, zero_add] at hm
+        exact Or.inr (surg_hook_row r a k u v _ hm)
+      · exact Or.inl (surg_hook_row r a k u v _ h1)
+    rw [hz] at hi hj
+    have := i.isLt
+    have := j.isLt
+    have h1 := key i hi
+    have h2 := key j hj
+    apply Fin.ext
+    split_ifs at h1 h2 <;> omega
+  · rw [hz, dotProduct_add, surg_hX_dot_zrow, surg_hX_dot_zrow, add_zero]
+  · have hlt : i.val < j.val := by
+      have := Fin.lt_def.1 hij
+      simp only at this
+      omega
+    have := j.isLt
+    have hq1 : (rectSched (2 * d + 1) d).sZ b k = some q := by
+      simpa only [surgSched, hmerged i, true_or, ↓reduceIte] using hq
+    have hq2 : rotZ (2 * d + 1) d (coordR b).1 (coordR b).2 k = some q := hq1
+    have hrow := rotZ_row hq2
+    simp only [cut, mem_filter, mem_univ, true_and] at hb
+    rw [hz]
+    simp only [Pi.add_apply, zrow]
+    rw [ite_eq_right (fun h => by omega), ite_eq_right (fun h => by omega), add_zero]
+
+/-! ### The threshold bound -/
+
+/-- The in-flight readout of `Z ⊗ Z` is deterministic. -/
+theorem surg_detCond_obs (hd : 1 ≤ d) (h01 : m0 ≤ m1) (h1T : m1 ≤ T)
+    (A : LinearCode F2 (RQ (2 * d + 1) d)) (hzLA : zZZ d ∈ A.dual) :
+    DetCond (S := surgSched d m0 m1 T) A (rMask ⟨m0, by omega⟩ (mergeB d)) := by
+  have hz : zU (S := surgSched d m0 m1 T) ⟨m0, by omega⟩ (mergeB d) = zZZ d := by
+    rw [zU_merged ⟨le_refl _, h01⟩, mergeB_eq_cut hd, sum_cut _ (by omega), zZZ,
+      show 2 * d - (d - 1) = d + 1 by omega]
+  refine detCond_rMask A _ _ (by rw [hz]; exact hzLA) fun r a _ => ?_
+  rw [hz, zZZ, dotProduct_add, surg_hX_dot_zrow, surg_hX_dot_zrow, add_zero]
+
+/-- **The circuit-level threshold bound for lattice surgery with in-flight readout.** Two
+distance-`d` rotated surface-code patches are measured separately before round `m0`, merged
+across a seam row in the rounds `m0, …, m1`, split again up to round `T`, and read out
+transversally. The observable is the parity of the seam checks in the first merged round: the
+lattice-surgery measurement of `Z ⊗ Z`. From every input state on which the patch checks and
+`Z ⊗ Z` are deterministic (and the seam on which they act trivially), under local stochastic
+circuit noise of strength `p < (2 e Δ)⁻²`, `Δ = memDelta 4 4 4`, every cluster-halving decoder
+outputs the ideal outcome up to total-variation error
+`|Mech| / (e Δ) · (2 e Δ √p)^min(d, m1 - m0 + 1) / (1 - 2 e Δ √p)`. -/
+theorem surgeryTV_decoded_tv_le (d m0 m1 T : ℕ) (hd : 1 ≤ d) (h01 : m0 ≤ m1) (h1T : m1 ≤ T)
+    (A : LinearCode F2 (RQ (2 * d + 1) d))
+    (hZA : ∀ b ∉ mergeB d, (rectSched (2 * d + 1) d).hZ b ∈ A.dual) (hzLA : zZZ d ∈ A.dual)
+    {dec : Decoder (memDemT (surgSched d m0 m1 T) (surgE d m0 m1 T)
+      (rMask ⟨m0, by omega⟩ (mergeB d)))} (hdec : dec.IsClusterHalving) :
+    ∃ (d₀ : Fin (T + 2) × Fin (rectSched (2 * d + 1) d).nZ → F2) (o₀ : Unit → F2),
+      ∀ {ψ : (Qb (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d) T → F2) → ℂ},
+        ψ ∈ (stateCode (S := rectSched (2 * d + 1) d) (T := T) A).codeSpace →
+        star ψ ⬝ᵥ ψ = 1 →
+        ∀ {w : Finset (Mech (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d).nX
+            (rectSched (2 * d + 1) d).nZ 4 T) → ℝ} {p : ℝ},
+          IsLocalStochastic w (fun _ => p) →
+          0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
+          tvDist (mixedDecodedOutLaw (circT (surgSched d m0 m1 T))
+              (detectorsT (surgSched d m0 m1 T) (surgE d m0 m1 T)
+                (rMask ⟨m0, by omega⟩ (mergeB d)))
+              (faultModelT (surgSched d m0 m1 T)) dec d₀
+              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (delta o₀)) ≤
+            (Fintype.card (Mech (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d).nX
+                (rectSched (2 * d + 1) d).nZ 4 T) : ℝ) /
+                (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
+              (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ min d (m1 - m0 + 1) /
+              (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) :=
+  tv_decoded_tv_le A surg_isSub (surgE d m0 m1 T) surg_constAt (surg_detCond A hZA) _
+    (surg_detCond_obs hd h01 h1T A hzLA) card_sX_le card_sZ_le (by omega)
+    (distGE_surg hd h01 h1T) hdec
+
 end TVSurgery
