@@ -28,7 +28,7 @@ constant fraction of faults.
 `1/M` of faults, and `(1 + 2 K (Δ + 1)) t ≤ W`, then every stopped run leaves a residual within
 `20 K |D|` of the stabilizers**, whatever the total number of faults.
 
-`prob_not_decodes_le`: under local stochastic noise of rate `p ≤ q^M` with `2 e Δ_G q < 1`, where
+`prob_fails_le`: under local stochastic noise of rate `p ≤ q^M` with `2 e Δ_G q < 1`, where
 `Δ_G` bounds the degree of the cluster graph, the probability that some stopped run fails is at
 most `(|V| / (e Δ_G)) (2 e Δ_G q)^t / (1 - 2 e Δ_G q)`.
 
@@ -600,28 +600,36 @@ theorem decodes_of_noFracCluster [Finite ι] {S : Submodule F2 (Q → F2)} {W t 
   rw [h1, h2, h3] at hle
   exact ⟨y, hy, by simpa [add_assoc] using hle⟩
 
-open Classical in
+variable (HX G K) in
+/-- **Failure of the decoder** on the faults `Φ`: some stopped run from their noisy syndrome
+leaves a residual farther than `20 K |D|` from `S`. -/
+def Fails (S : Submodule F2 (Q → F2)) (Φ : Finset (Q ⊕ κ)) : Prop :=
+  ∃ s, ReflTransGen (Step HX G K) (HX *ᵥ errQ Φ + errC Φ, 0) s ∧ Terminal HX G K s ∧
+    ∀ y ∈ S, 20 * K * hammingNorm (errC Φ) < hammingNorm (errQ Φ + s.2 + y)
+
+noncomputable instance (S : Submodule F2 (Q → F2)) : DecidablePred (Fails HX G K S) :=
+  Classical.decPred _
+
 /-- **Single-shot decoding of random errors** (Fawzi–Grospellier–Leverrier, Section 5, with the
 residual bounded in weight). Faults `Φ` (qubit errors and syndrome errors) follow a local
 stochastic distribution `w` of rate `p ≤ q^M`, `M = (1 + 2 K)(1 + Δ)`, where `Δ` bounds the
 column weights and `Δ_G ≥ 1` the degrees of the cluster graph, with `2 e Δ_G q < 1`. Let
-`1 ≤ t` and `(1 + 2 K (Δ + 1)) t ≤ W`. Then the probability that some stopped run leaves a
-residual farther than `20 K |D|` from `S` is at most
+`1 ≤ t` and `(1 + 2 K (Δ + 1)) t ≤ W`. Then the probability that the decoder fails, i.e. some
+stopped run leaves a residual farther than `20 K |D|` from `S`, is at most
 `(|V| / (e Δ_G)) (2 e Δ_G q)^t / (1 - 2 e Δ_G q)`. -/
-theorem prob_not_decodes_le [Finite ι] {S : Submodule F2 (Q → F2)} {W t ΔG : ℕ}
+theorem prob_fails_le [Finite ι] {S : Submodule F2 (Q → F2)} {W t ΔG : ℕ}
     (hS0 : ∀ z ∈ S, HX *ᵥ z = 0)
     (hdist : ∀ x, HX *ᵥ x = 0 → hammingNorm x < W → x ∈ S) (hkey : Key HX G S K W)
     (hcol : ∀ q, #(FlipDecoder.nbr HX q) ≤ Δ) (ht : (1 + 2 * K * (Δ + 1)) * t ≤ W) (ht1 : 1 ≤ t)
+    [DecidableRel (clusterGraph HX G).Adj]
     (hΔG : ∀ v, ((clusterGraph HX G).neighborFinset v).card ≤ ΔG) (hΔG1 : 1 ≤ ΔG)
     {w : Finset (Q ⊕ κ) → ℝ} {p q : ℝ} (h : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p)
     (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : p ≤ q ^ ((1 + 2 * K) * (1 + Δ)))
     (hr : 2 * Real.exp 1 * (ΔG : ℝ) * q < 1) :
-    ∑ Φ with ¬ ∀ s, ReflTransGen (Step HX G K) (HX *ᵥ errQ Φ + errC Φ, 0) s →
-        Terminal HX G K s →
-          ∃ y ∈ S, hammingNorm (errQ Φ + s.2 + y) ≤ 20 * K * hammingNorm (errC Φ),
-        w Φ ≤
+    ∑ Φ with Fails HX G K S Φ, w Φ ≤
       (Fintype.card (Q ⊕ κ) : ℝ) / (Real.exp 1 * (ΔG : ℝ)) *
         (2 * Real.exp 1 * (ΔG : ℝ) * q) ^ t / (1 - 2 * Real.exp 1 * (ΔG : ℝ) * q) := by
+  classical
   refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => h.nonneg _)
     (SimpleGraph.prob_exists_fracFaulty_connected_le (clusterGraph HX G)
       (M := (1 + 2 * K) * (1 + Δ))
@@ -629,11 +637,72 @@ theorem prob_not_decodes_le [Finite ι] {S : Submodule F2 (Q → F2)} {W t ΔG :
       hq0 hq1 hpq hr)
   intro Φ hΦ
   simp only [mem_filter, mem_univ, true_and] at hΦ ⊢
+  obtain ⟨s, hrun, hterm, hfar⟩ := hΦ
   by_contra hno
   push Not at hno
-  exact hΦ fun s hrun hterm => decodes_of_noFracCluster hS0 hdist hkey hcol ht
+  obtain ⟨y, hy, hle⟩ := decodes_of_noFracCluster hS0 hdist hkey hcol ht
     (fun C hC hconn => hno C hC hconn) s hrun hterm
+  exact absurd (hfar y hy) (not_lt.2 hle)
 
 end Combine
+
+/-! ### Degrees of the cluster graph -/
+
+section Degree
+
+variable [Fintype κ] [Fintype Q] [DecidableEq κ] [DecidableEq Q] [Fintype ι] [DecidableEq ι]
+
+omit [DecidableEq κ] [DecidableEq ι] in
+/-- **Degree bound for the cluster graph.** If every qubit is in at most `Δ` checks and `γ`
+generators, every check acts on at most `ρ` qubits and every generator has at most `σ` qubits,
+every vertex of the cluster graph has at most `Δ ρ + γ σ + Δ + ρ` neighbours. -/
+theorem card_neighborFinset_le [DecidableRel (clusterGraph HX G).Adj] {Δ ρ γ σ : ℕ}
+    (hcol : ∀ q, #(FlipDecoder.nbr HX q) ≤ Δ) (hrow : ∀ k, #(univ.filter (HX k · ≠ 0)) ≤ ρ)
+    (hgen : ∀ q, #(univ.filter (q ∈ G ·)) ≤ γ) (hsize : ∀ i, #(G i) ≤ σ) (v : Q ⊕ κ) :
+    ((clusterGraph HX G).neighborFinset v).card ≤ Δ * ρ + γ * σ + Δ + ρ := by
+  classical
+  rcases v with q | k
+  · have hsub : (clusterGraph HX G).neighborFinset (.inl q) ⊆
+        (((FlipDecoder.nbr HX q).biUnion fun k => univ.filter (HX k · ≠ 0)).map
+            Function.Embedding.inl ∪
+          ((univ.filter (q ∈ G ·)).biUnion G).map Function.Embedding.inl) ∪
+          (FlipDecoder.nbr HX q).map Function.Embedding.inr := by
+      rintro (q' | k) h
+      · rw [SimpleGraph.mem_neighborFinset] at h
+        obtain ⟨-, ⟨k, hk, hk'⟩ | ⟨i, hi, hi'⟩⟩ := h
+        · refine mem_union_left _ (mem_union_left _ (mem_map.2 ⟨q', ?_, rfl⟩))
+          exact mem_biUnion.2 ⟨k, by simpa [FlipDecoder.nbr] using hk, by simpa using hk'⟩
+        · refine mem_union_left _ (mem_union_right _ (mem_map.2 ⟨q', ?_, rfl⟩))
+          exact mem_biUnion.2 ⟨i, by simpa using hi, hi'⟩
+      · rw [SimpleGraph.mem_neighborFinset] at h
+        exact mem_union_right _ (mem_map.2 ⟨k, by
+          simpa [FlipDecoder.nbr] using (show HX k q ≠ 0 from h), rfl⟩)
+    refine (card_le_card hsub).trans ((card_union_le _ _).trans ?_)
+    rw [card_map]
+    have h1 := (card_union_le (((FlipDecoder.nbr HX q).biUnion fun k =>
+        univ.filter (HX k · ≠ 0)).map (Function.Embedding.inl : Q ↪ Q ⊕ κ))
+      (((univ.filter (q ∈ G ·)).biUnion G).map (Function.Embedding.inl : Q ↪ Q ⊕ κ)))
+    rw [card_map, card_map] at h1
+    have h2 : #((FlipDecoder.nbr HX q).biUnion fun k => univ.filter (HX k · ≠ 0)) ≤ Δ * ρ :=
+      card_biUnion_le.trans ((sum_le_card_nsmul _ _ ρ fun k _ => hrow k).trans
+        (by rw [smul_eq_mul]; exact Nat.mul_le_mul_right ρ (hcol q)))
+    have h3 : #((univ.filter (q ∈ G ·)).biUnion G) ≤ γ * σ :=
+      card_biUnion_le.trans ((sum_le_card_nsmul _ _ σ fun i _ => hsize i).trans
+        (by rw [smul_eq_mul]; exact Nat.mul_le_mul_right σ (hgen q)))
+    have h4 := hcol q
+    omega
+  · have hsub : (clusterGraph HX G).neighborFinset (.inr k) ⊆
+        (univ.filter (HX k · ≠ 0)).map Function.Embedding.inl := by
+      rintro (q | k') h
+      · rw [SimpleGraph.mem_neighborFinset] at h
+        exact mem_map.2 ⟨q, by simpa using (show HX k q ≠ 0 from h), rfl⟩
+      · rw [SimpleGraph.mem_neighborFinset] at h
+        exact h.elim
+    refine (card_le_card hsub).trans ?_
+    rw [card_map]
+    have := hrow k
+    omega
+
+end Degree
 
 end SingleShotPerc

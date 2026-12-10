@@ -76,36 +76,17 @@ omit [Fintype κ] in
 /-- Strong unique-neighbour expansion of the checks is that of the bits of the transpose. -/
 theorem uniqB40_of_uniqA40_transpose {W : ℕ} (h : UniqA40 Hᵀ W) : UniqB40 H W := h
 
-/-- **Single-shot decoding of hypergraph products of Gallager codes** (Fawzi–Grospellier–Leverrier,
-arXiv:1808.03821, Theorem 17, adversarial form). For `121 ≤ c ≤ r` and
-`4 · 36^r · r² · A ≤ n = b r`, some Gallager code `H` (bit degree `c`, check degree `r`) has the
-following properties. Its hypergraph product has at least `(n - c b)²` logical qubits and both
-distances greater than `A`. For an `X`-error `e` and a syndrome error `D` with
-`|e| + 10 |HX e + D| ≤ A`, the noisy-syndrome decoder run on `HX e + D` stops, and every stopped
-run leaves a residual within `100 |D|` of a `Z`-stabilizer. In repeated rounds with syndrome
-errors of weight at most `B` and new qubit errors of weight at most `B'`, where
-`(100 B + B') + 10 (r (100 B + B') + B) ≤ A`, a residual of weight at most `100 B` stays of
-weight at most `100 B`, up to a `Z`-stabilizer. -/
-theorem exists_hgp_single_shot_linear {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
+/-- **Linear-size Gallager codes with strong unique-neighbour expansion.** For `121 ≤ c ≤ r` and
+`4 · 36^r · r² · A ≤ n = b r`, some Gallager code `H` (bit degree `c`, check degree `r`) has
+`39/40`-unique-neighbour expansion of its bits and checks below `A + 1`, and its hypergraph
+product has at least `(n - c b)²` logical qubits and both distances greater than `A`. -/
+theorem exists_gallager_uniq40 {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
     (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
       (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
-      (∀ (e : Qb (Fin c × Fin b) (Fin b × Fin r) → F2) (D : (Fin c × Fin b) × (Fin b × Fin r) → F2),
-        hammingNorm e + 5 * (2 * hammingNorm (hgpHX H H *ᵥ e + D)) ≤ A →
-        (∃ s, Relation.ReflTransGen (Step (hgpHX H H) (gen H) 5) (hgpHX H H *ᵥ e + D, 0) s ∧
-            Terminal (hgpHX H H) (gen H) 5 s) ∧
-          ∀ s, Relation.ReflTransGen (Step (hgpHX H H) (gen H) 5) (hgpHX H H *ᵥ e + D, 0) s →
-            Terminal (hgpHX H H) (gen H) 5 s →
-            ∃ y ∈ stab H, hammingNorm (e + s.2 + y) ≤ 100 * hammingNorm D) ∧
-      ∀ B B' : ℕ, (100 * B + B') + 5 * (2 * (r * (100 * B + B') + B)) ≤ A →
-        ∀ (e₀ n : Qb (Fin c × Fin b) (Fin b × Fin r) → F2)
-          (D : (Fin c × Fin b) × (Fin b × Fin r) → F2),
-          hammingNorm e₀ ≤ 100 * B → hammingNorm n ≤ B' → hammingNorm D ≤ B →
-          ∀ s, Relation.ReflTransGen (Step (hgpHX H H) (gen H) 5)
-            (hgpHX H H *ᵥ (e₀ + n) + D, 0) s → Terminal (hgpHX H H) (gen H) 5 s →
-            ∃ y ∈ stab H, hammingNorm (e₀ + n + s.2 + y) ≤ 100 * B := by
+      UniqA40 H (A + 1) ∧ UniqB40 H (A + 1) := by
   obtain ⟨σ, hL, hR⟩ := Gallager.exists_expanding_linear (b := b) (by omega) hc hA
   set H := Gallager.checkMatrix σ
   have hcn : ∀ q, #(cn H q) = c := Gallager.hammingNorm_col σ
@@ -136,6 +117,40 @@ theorem exists_hgp_single_shot_linear {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : 
   have hrate : (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical := by
     rw [CSSCode.numLogical_hgp, sq]
     exact (Nat.mul_le_mul hk hk).trans (Nat.le_add_right _ _)
+  exact ⟨H, hcn, hrn, hrate, hdistX, hdist, hUA40, hUB40⟩
+
+/-- **Single-shot decoding of hypergraph products of Gallager codes** (Fawzi–Grospellier–Leverrier,
+arXiv:1808.03821, Theorem 17, adversarial form). For `121 ≤ c ≤ r` and
+`4 · 36^r · r² · A ≤ n = b r`, some Gallager code `H` (bit degree `c`, check degree `r`) has the
+following properties. Its hypergraph product has at least `(n - c b)²` logical qubits and both
+distances greater than `A`. For an `X`-error `e` and a syndrome error `D` with
+`|e| + 10 |HX e + D| ≤ A`, the noisy-syndrome decoder run on `HX e + D` stops, and every stopped
+run leaves a residual within `100 |D|` of a `Z`-stabilizer. In repeated rounds with syndrome
+errors of weight at most `B` and new qubit errors of weight at most `B'`, where
+`(100 B + B') + 10 (r (100 B + B') + B) ≤ A`, a residual of weight at most `100 B` stays of
+weight at most `100 B`, up to a `Z`-stabilizer. -/
+theorem exists_hgp_single_shot_linear {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
+    (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
+    ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
+      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
+      (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
+      (∀ (e : Qb (Fin c × Fin b) (Fin b × Fin r) → F2) (D : (Fin c × Fin b) × (Fin b × Fin r) → F2),
+        hammingNorm e + 5 * (2 * hammingNorm (hgpHX H H *ᵥ e + D)) ≤ A →
+        (∃ s, Relation.ReflTransGen (Step (hgpHX H H) (gen H) 5) (hgpHX H H *ᵥ e + D, 0) s ∧
+            Terminal (hgpHX H H) (gen H) 5 s) ∧
+          ∀ s, Relation.ReflTransGen (Step (hgpHX H H) (gen H) 5) (hgpHX H H *ᵥ e + D, 0) s →
+            Terminal (hgpHX H H) (gen H) 5 s →
+            ∃ y ∈ stab H, hammingNorm (e + s.2 + y) ≤ 100 * hammingNorm D) ∧
+      ∀ B B' : ℕ, (100 * B + B') + 5 * (2 * (r * (100 * B + B') + B)) ≤ A →
+        ∀ (e₀ n : Qb (Fin c × Fin b) (Fin b × Fin r) → F2)
+          (D : (Fin c × Fin b) × (Fin b × Fin r) → F2),
+          hammingNorm e₀ ≤ 100 * B → hammingNorm n ≤ B' → hammingNorm D ≤ B →
+          ∀ s, Relation.ReflTransGen (Step (hgpHX H H) (gen H) 5)
+            (hgpHX H H *ᵥ (e₀ + n) + D, 0) s → Terminal (hgpHX H H) (gen H) 5 s →
+            ∃ y ∈ stab H, hammingNorm (e₀ + n + s.2 + y) ≤ 100 * B := by
+  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hUA40, hUB40⟩ :=
+    exists_gallager_uniq40 (b := b) hc121 hc hA
   refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun e D he => ?_,
     fun B B' hBA e₀ n D he₀ hn hD => ?_⟩
   · exact round hUA40 hUB40 hdist (by omega)

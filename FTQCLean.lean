@@ -199,6 +199,7 @@ import FTQCLean.FT.Noise.Amplitude
 import FTQCLean.FT.Noise.BasicModel
 import FTQCLean.FT.Noise.LocalStochastic
 import FTQCLean.FT.PermutationGadgets
+import FTQCLean.FT.HGPSingleShotRandom
 import FTQCLean.FT.SingleShotPercolation
 import FTQCLean.FT.SolovayKitaev
 import FTQCLean.FT.SolovayKitaev.Commutator
