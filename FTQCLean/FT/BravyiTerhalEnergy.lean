@@ -305,6 +305,115 @@ theorem exists_logical_low_energy (hD : 2 ≤ D) (G : Finset (Pauli (Fin D → F
     exact Subgroup.subset_closure hg
   exact hvD g.toSymp (StabCode.toSymp_mem_hat hgS)
 
+/-! ### The sweep as a path of single-qubit moves -/
+
+/-- The sweep key of a point: its second coordinate first, then its index in an enumeration of
+the grid. Distinct points have distinct keys. -/
+noncomputable def sweepKey (hD : 2 ≤ D) (p : Fin D → Fin L) : ℕ :=
+  (p ⟨1, hD⟩).val * Fintype.card (Fin D → Fin L) + (Fintype.equivFin _ p).val
+
+theorem sweepKey_injective (hD : 2 ≤ D) : Function.Injective (sweepKey (L := L) hD) := by
+  intro p q h
+  have hn := (Fintype.equivFin (Fin D → Fin L) p).isLt
+  have hm := (Fintype.equivFin (Fin D → Fin L) q).isLt
+  have h1 : sweepKey hD p % Fintype.card (Fin D → Fin L) = (Fintype.equivFin _ p).val := by
+    rw [sweepKey, Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hn]
+  have h2 : sweepKey hD q % Fintype.card (Fin D → Fin L) = (Fintype.equivFin _ q).val := by
+    rw [sweepKey, Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hm]
+  rw [h] at h1
+  exact (Fintype.equivFin _).injective (Fin.ext (h1.symm.trans h2))
+
+/-- The points swept in after `m` steps. -/
+noncomputable def sweepSet (hD : 2 ≤ D) (m : ℕ) : Finset (Fin D → Fin L) :=
+  Finset.univ.filter fun p => sweepKey hD p < m
+
+theorem mem_sweepSet {hD : 2 ≤ D} {m : ℕ} {p : Fin D → Fin L} :
+    p ∈ sweepSet hD m ↔ sweepKey hD p < m := by
+  simp [sweepSet]
+
+theorem sweepSet_zero (hD : 2 ≤ D) : sweepSet (L := L) hD 0 = ∅ := by
+  ext p
+  simp [mem_sweepSet]
+
+theorem sweepSet_full (hD : 2 ≤ D) :
+    sweepSet (L := L) hD (L * Fintype.card (Fin D → Fin L)) = Finset.univ := by
+  ext p
+  simp only [mem_sweepSet, Finset.mem_univ, iff_true, sweepKey]
+  have hn := (Fintype.equivFin (Fin D → Fin L) p).isLt
+  have hp := (p ⟨1, hD⟩).isLt
+  have : ((p ⟨1, hD⟩).val + 1) * Fintype.card (Fin D → Fin L) ≤
+      L * Fintype.card (Fin D → Fin L) := Nat.mul_le_mul_right _ hp
+  rw [add_mul, one_mul] at this
+  omega
+
+theorem card_sweepSet_succ_sdiff_le (hD : 2 ≤ D) (m : ℕ) :
+    (sweepSet (L := L) hD (m + 1) \ sweepSet hD m).card ≤ 1 := by
+  refine Finset.card_le_one.mpr fun p hp q hq => sweepKey_injective hD ?_
+  simp only [Finset.mem_sdiff, mem_sweepSet, not_lt] at hp hq
+  omega
+
+/-- The sweep sets lie between whole rows: after `m` steps, every point in a row below
+`m / |grid|` is swept in, and every swept point lies in a row at most `m / |grid|`. -/
+theorem sweepSet_rows (hD : 2 ≤ D) (m : ℕ) :
+    (∀ p : Fin D → Fin L, (p ⟨1, hD⟩).val < m / Fintype.card (Fin D → Fin L) →
+      p ∈ sweepSet hD m) ∧
+    (∀ p ∈ sweepSet (L := L) hD m, (p ⟨1, hD⟩).val ≤ m / Fintype.card (Fin D → Fin L)) := by
+  constructor
+  · intro p hp
+    rw [mem_sweepSet, sweepKey]
+    have hn := (Fintype.equivFin (Fin D → Fin L) p).isLt
+    have h1 : ((p ⟨1, hD⟩).val + 1) * Fintype.card (Fin D → Fin L) ≤
+        m / Fintype.card (Fin D → Fin L) * Fintype.card (Fin D → Fin L) :=
+      Nat.mul_le_mul_right _ hp
+    have h2 := Nat.div_mul_le_self m (Fintype.card (Fin D → Fin L))
+    rw [add_mul, one_mul] at h1
+    omega
+  · intro p hp
+    rw [mem_sweepSet, sweepKey] at hp
+    have hpos : 0 < Fintype.card (Fin D → Fin L) := Fintype.card_pos_iff.mpr ⟨p⟩
+    rw [Nat.le_div_iff_mul_le hpos]
+    omega
+
+/-- **Bravyi–Terhal, as an energy barrier.** Under the hypotheses of
+`exists_logical_low_energy`, there is a nontrivial logical operator `v` and a path
+`e 0 = 0, e 1, …, e N = v` of Pauli errors, each step changing at most one qubit, along which
+every error anticommutes with at most `w r² L^(D - 2)` generators. -/
+theorem exists_logical_path_low_energy (hD : 2 ≤ D) (G : Finset (Pauli (Fin D → Fin L)))
+    (hG : Subgroup.closure (G : Set (Pauli (Fin D → Fin L))) = S.toSubgroup)
+    (hdiam : ∀ g ∈ G, ∀ p ∈ g.support, ∀ q ∈ g.support, gridDist p q < r)
+    (hdeg : ∀ q, (G.filter fun g => q ∈ g.support).card ≤ w) (hr : 1 ≤ r)
+    (hk : 0 < S.numLogical) :
+    ∃ v ∈ Symp.dual S.hat, v ∉ S.hat ∧ ∃ (N : ℕ) (e : ℕ → Symp (Fin D → Fin L) F2),
+      e 0 = 0 ∧ e N = v ∧
+      (∀ m, ∃ s : Finset (Fin D → Fin L), s.card ≤ 1 ∧
+        e (m + 1) - e m ∈ Symp.supported (s : Set (Fin D → Fin L))) ∧
+      ∀ m, energy G (e m) ≤ w * (r * r * L ^ (D - 2)) := by
+  obtain ⟨v, hvD, hvS, hv⟩ := exists_logical_low_energy hD G hG hdiam hdeg hr hk
+  refine ⟨v, hvD, hvS, L * Fintype.card (Fin D → Fin L),
+    fun m => Symp.restrict ((sweepSet (L := L) hD m : Finset _) : Set (Fin D → Fin L)) v,
+    ?_, ?_,
+    fun m => ⟨sweepSet hD (m + 1) \ sweepSet hD m, card_sweepSet_succ_sdiff_le hD m, ?_⟩,
+    fun m => ?_⟩
+  rotate_left 3
+  · exact hv (m / Fintype.card (Fin D → Fin L)) (sweepSet hD m) (sweepSet_rows hD m).1
+      (sweepSet_rows hD m).2
+  · beta_reduce
+    rw [sweepSet_zero]
+    funext j
+    cases j <;> simp
+  · beta_reduce
+    rw [sweepSet_full]
+    funext j
+    cases j <;> simp
+  · intro i hi
+    have hsub : ∀ {p}, p ∈ sweepSet (L := L) hD m → p ∈ sweepSet hD (m + 1) := fun hp =>
+      mem_sweepSet.mpr (by have := mem_sweepSet.mp hp; omega)
+    have hiff : i ∈ sweepSet hD (m + 1) ↔ i ∈ sweepSet hD m := by
+      refine ⟨fun h => ?_, hsub⟩
+      by_contra h'
+      exact hi (by simp [h, h'])
+    constructor <;> simp [hiff]
+
 end GridD
 
 end BravyiKoenig
