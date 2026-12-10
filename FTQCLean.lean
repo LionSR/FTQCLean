@@ -734,3 +734,10 @@ import FTQCLean.FT.ExRec.HilbertSteaneFTEC
 import FTQCLean.FT.ExRec.HilbertSteaneFTECProj
 import FTQCLean.FT.ExRec.HilbertSteaneVerifiedPrep
 import FTQCLean.FT.Tower.CompiledDistilled
+import FTQCLean.FT.ExRec.HilbertCompiledEC
+import FTQCLean.FT.ExRec.HilbertCompiledECLevel
+import FTQCLean.FT.NoisyDeformation
+import FTQCLean.FT.SurfaceUniversalLogic
+import FTQCLean.FT.SurfaceUniversalOps
+import FTQCLean.FT.Tower.DistilledRecompose
+import FTQCLean.FT.Tower.PaddedFactory
