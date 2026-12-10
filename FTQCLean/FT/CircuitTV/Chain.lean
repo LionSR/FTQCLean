@@ -333,6 +333,23 @@ theorem zrow_mem_chainCode {x : ℕ} (hx : seamOff d x = false) :
     simp only [zrow]
     exact ite_eq_right fun h => by rw [h] at hq; rw [hq] at hx; exact absurd hx (by simp)
 
+theorem chainCode_hZA :
+    ∀ b ∉ chainRnd d k, (rectSched (chainR d k) d).hZ b ∈ (chainCode d k).dual :=
+  fun b hb => mem_dual_chainCode fun q hq =>
+    hZ_off (Bool.eq_false_iff.2 fun h' => hb (by simp [chainRnd, h'])) q hq
+
+theorem chainCode_hzS (hd : 1 ≤ d) : ∀ j, 1 ≤ j → j ≤ k →
+    zrow (chainR d k) d (sRow d j - 1) + zrow (chainR d k) d (sRow d j + 1) ∈
+      (chainCode d k).dual := fun j hj1 _ => by
+  have hsd := le_sRow (d := d) hj1
+  exact Submodule.add_mem _
+    (zrow_mem_chainCode (not_seam hj1 (by omega) (by omega) (by omega)))
+    (zrow_mem_chainCode (not_seam hj1 (by omega) (by omega) (by omega)))
+
+theorem chainCode_hzP (hd : 1 ≤ d) :
+    ∀ j ≤ k, zrow (chainR d k) d (j * (d + 1)) ∈ (chainCode d k).dual :=
+  fun j _ => zrow_mem_chainCode (by simpa using patch_row (d := d) (j := j) hd)
+
 /-- **Lattice surgery on a chain from the seam input, decoded by minimum weight.** -/
 theorem chain_seam_minWeight_tv_le (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1 ≤ d)
     (hM1 : 1 ≤ M) (hM : Windows k T m0 m1 M) :
@@ -355,14 +372,7 @@ theorem chain_seam_minWeight_tv_le (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ)
             (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ min d M /
             (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
   obtain ⟨d₀, o₀, h⟩ := chain_decoded_tv_le d k T m0 m1 M hd hM1 hM (chainCode d k)
-    (fun b hb => mem_dual_chainCode fun q hq =>
-      hZ_off (Bool.eq_false_iff.2 fun h' => hb (by simp [chainRnd, h'])) q hq)
-    (fun j hj1 hjk => by
-      have hsd := le_sRow (d := d) hj1
-      exact Submodule.add_mem _
-        (zrow_mem_chainCode (not_seam hj1 (by omega) (by omega) (by omega)))
-        (zrow_mem_chainCode (not_seam hj1 (by omega) (by omega) (by omega))))
-    (fun j _ => zrow_mem_chainCode (by simpa using patch_row (d := d) (j := j) hd))
+    chainCode_hZA (chainCode_hzS hd) (chainCode_hzP hd)
     (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving
   exact ⟨d₀, o₀, fun hw hp hpt =>
     h (cssZeroState_mem_zeroCodeSpace _) (cssZeroState_norm _) hw hp hpt⟩
