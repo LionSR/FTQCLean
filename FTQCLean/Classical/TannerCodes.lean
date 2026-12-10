@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
 -/
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Combinatorics.SimpleGraph.Finite
@@ -57,6 +58,33 @@ orthogonal to the all-ones vector. -/
 def IsSpectralExpander (lam : ℝ) : Prop :=
   ∀ x y : V → ℝ, ∑ v, x v = 0 → ∑ v, y v = 0 →
     bil G x y ^ 2 ≤ lam ^ 2 * (∑ v, x v ^ 2) * ∑ v, y v ^ 2
+
+/-- A bound `‖A y‖ ≤ λ ‖y‖` on vectors orthogonal to the all-ones vector makes `G` a
+`λ`-spectral expander, by Cauchy–Schwarz. -/
+theorem isSpectralExpander_of_norm_le {lam : ℝ}
+    (h : ∀ y : V → ℝ, ∑ v, y v = 0 →
+      ∑ u, (∑ w ∈ G.neighborFinset u, y w) ^ 2 ≤ lam ^ 2 * ∑ v, y v ^ 2) :
+    IsSpectralExpander G lam := by
+  intro x y _ hy
+  calc bil G x y ^ 2 ≤ (∑ u, x u ^ 2) * ∑ u, (∑ w ∈ G.neighborFinset u, y w) ^ 2 :=
+        Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+    _ ≤ (∑ u, x u ^ 2) * (lam ^ 2 * ∑ v, y v ^ 2) := by
+        have : 0 ≤ ∑ u, x u ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+        gcongr
+        exact h y hy
+    _ = lam ^ 2 * (∑ v, x v ^ 2) * ∑ v, y v ^ 2 := by ring
+
+/-- The complete graph is a `1`-spectral expander: on vectors summing to zero its adjacency
+matrix acts as `-1`. -/
+theorem isSpectralExpander_top [DecidableEq V] : IsSpectralExpander (⊤ : SimpleGraph V) 1 := by
+  refine isSpectralExpander_of_norm_le _ fun y hy => ?_
+  have h : ∀ u, ∑ w ∈ (⊤ : SimpleGraph V).neighborFinset u, y w = -y u := by
+    intro u
+    rw [SimpleGraph.neighborFinset_top]
+    have := Finset.sum_compl_add_sum {u} y
+    rw [Finset.sum_singleton, hy] at this
+    linarith
+  simp only [h, neg_sq, one_pow, one_mul, le_refl]
 
 variable {G}
 
@@ -233,6 +261,40 @@ def tannerCode (C : ∀ v, LinearCode K (G.neighborSet v)) : LinearCode K G.edge
 
 theorem mem_tannerCode {C : ∀ v, LinearCode K (G.neighborSet v)} {x : G.edgeSet → K} :
     x ∈ tannerCode C ↔ ∀ v, localView G x v ∈ C v := Iff.rfl
+
+variable (G) in
+/-- The local view at `v` as a linear map. -/
+def localViewₗ (v : V) : (G.edgeSet → K) →ₗ[K] (G.neighborSet v → K) where
+  toFun x := localView G x v
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- **Rate of Tanner codes**: each vertex imposes at most `deg v - dim C v` linear constraints,
+so `|E| ≤ dim (tannerCode C) + ∑ᵥ (deg v - dim C v)`. For a `d`-regular graph with local
+codes of rate `r` this gives rate at least `2 r - 1`. -/
+theorem card_edgeSet_le_finrank_tannerCode [Fintype V] [DecidableRel G.Adj]
+    (C : ∀ v, LinearCode K (G.neighborSet v)) :
+    Fintype.card G.edgeSet ≤
+      Module.finrank K (tannerCode C) + ∑ v, (G.degree v - Module.finrank K (C v)) := by
+  let f : (G.edgeSet → K) →ₗ[K] ∀ v, (G.neighborSet v → K) ⧸ C v :=
+    LinearMap.pi fun v => (C v).mkQ ∘ₗ localViewₗ G v
+  have hker : LinearMap.ker f = tannerCode C := by
+    ext x
+    simp only [LinearMap.mem_ker, f, funext_iff, LinearMap.pi_apply, LinearMap.coe_comp,
+      Function.comp_apply, Submodule.mkQ_apply, Pi.zero_apply, Submodule.Quotient.mk_eq_zero,
+      mem_tannerCode]
+    rfl
+  have hrn := LinearMap.finrank_range_add_finrank_ker f
+  rw [hker, Module.finrank_pi] at hrn
+  have hrange : Module.finrank K (LinearMap.range f) ≤
+      ∑ v, (G.degree v - Module.finrank K (C v)) := by
+    refine (Submodule.finrank_le _).trans ?_
+    rw [Module.finrank_pi_fintype]
+    refine Finset.sum_le_sum fun v _ => ?_
+    have := (C v).finrank_quotient_add_finrank
+    rw [Module.finrank_pi, SimpleGraph.card_neighborSet_eq_degree] at this
+    omega
+  omega
 
 variable [Fintype V] [DecidableRel G.Adj] [DecidableEq K]
 
