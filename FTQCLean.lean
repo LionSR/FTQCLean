@@ -423,6 +423,7 @@ import FTQCLean.Stabilizer.GraphState
 import FTQCLean.Stabilizer.HGP
 import FTQCLean.Stabilizer.QuantumExpanderCodes
 import FTQCLean.Stabilizer.QuantumTanner
+import FTQCLean.Stabilizer.QuantumTannerExpansion
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
