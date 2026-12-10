@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.Cyclic.QuantumConstacyclic
+import FTQCLean.Stabilizer.FieldSingleton
+import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 
 /-!
 # Quantum MDS codes of length `q² + 1` from negacyclic codes
@@ -166,5 +168,50 @@ theorem exists_fieldStabCode_sq_add_one {p : ℕ} [Fact p.Prime] [Algebra (ZMod 
   obtain ⟨S, hS, h1, h2⟩ := exists_fieldStabCode (M := M) (L := L) hp hL (lam := -1)
     (neg_ne_zero.2 one_ne_zero) hα hωn hs Z hfrob hdisj hcons
   exact ⟨S, hS, by rw [← hcard]; exact h1, h2⟩
+
+omit [Finite M] [Algebra L M] [Algebra K M] in
+/-- **Quantum MDS codes `[[q² + 1, q² + 3 - 2d, d]]_q`** for `q ≡ 1 (mod 4)` and every even
+`d = 2m + 2 ≤ q + 1`. The splitting field is the cyclotomic field of order `2(q² + 1)` over
+`GF(q²)`. -/
+theorem exists_mds_sq_add_one {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K]
+    (hp : Odd p) [DecidableEq K] (hL : finrank K L = 2) {r : ℕ}
+    (hq : Fintype.card K = 4 * r + 1) {m : ℕ} (hm : m ≤ 2 * r) :
+    ∃ (S : FieldStabCode p K (ZMod (Fintype.card K ^ 2 + 1))) (hS : S.IsTrue),
+      S.numLogicalF hS + 2 * (2 * m + 1) = Fintype.card K ^ 2 + 1 ∧
+        S.distance = 2 * m + 2 := by
+  set q := Fintype.card K
+  set N := 2 * (q ^ 2 + 1)
+  have hK2 : (2 : K) ≠ 0 := by
+    intro h2
+    have h0 : ((q : ℕ) : K) = 0 := FiniteField.cast_card_eq_zero K
+    rw [hq] at h0
+    push_cast at h0
+    have : (4 * (r : K) + 1) = 2 * (2 * r) + 1 := by ring
+    rw [this, h2, zero_mul, zero_add] at h0
+    exact one_ne_zero h0
+  have hNK : ((N : ℕ) : K) ≠ 0 := by
+    have h0 : ((q : ℕ) : K) = 0 := FiniteField.cast_card_eq_zero K
+    simp only [N]
+    push_cast
+    rw [h0]
+    simpa using hK2
+  have : NeZero ((N : ℕ) : L) :=
+    ⟨by rw [← map_natCast (algebraMap K L)]; exact (_root_.map_ne_zero _).2 hNK⟩
+  have : NeZero N := ⟨by positivity⟩
+  let M := CyclotomicField N L
+  have : FiniteDimensional L M := IsCyclotomicExtension.finiteDimensional {N} L M
+  have : Finite M := Module.finite_of_finite L
+  obtain ⟨S, hS, h1, h2⟩ := exists_fieldStabCode_sq_add_one (M := M) hp hL hq
+    (IsCyclotomicExtension.zeta_spec N L M) hm
+  refine ⟨S, hS, h1, ?_⟩
+  change S.numLogicalF hS + 2 * (2 * m + 1) = q ^ 2 + 1 at h1
+  have hr : 1 ≤ r := by
+    have := Fintype.one_lt_card (α := K)
+    omega
+  have hn : 4 * m + 3 ≤ q ^ 2 + 1 := by
+    rw [hq]
+    nlinarith
+  exact_mod_cast S.distance_eq_of_mds hS (d := 2 * m + 2) (by omega)
+    (by rw [ZMod.card]; change _ = q ^ 2 + 1 + 2; omega) h2
 
 end ConstacyclicCode.Quantum
