@@ -24,11 +24,12 @@ on the ancilla `a` and on the flag `f`. The gates act by conjugation:
 * the flag gate `CNOT(a → f)` maps `X_a` to `X_a X_f` and `Z_f` to `Z_a Z_f`, and fixes `Z_a` and
   `X_f` (`.flag`).
 
-The circuit is the schedule `FlagCircuit.events`: the two preparations, the controlled gates in
+The circuit is the schedule `FLoc.events`: the two preparations, the controlled gates in
 order with the first flag gate after gate `0` and the second after gate `w - 2`, and the two
 measurements. A fault at a location is a frame on its qubits (`FlagCircuit.faultFrame`), added
-after the gate of the location; a measurement fault flips the outcome. The `X` measurement of `a`
-reports the `Z` part of the final frame on `a`, the `Z` measurement of `f` its `X` part on `f`.
+after the gate of the location; a measurement fault is a Pauli operator right before the
+measurement. The `X` measurement of `a` reports the `Z` part of the final frame on `a`, the `Z`
+measurement of `f` its `X` part on `f`.
 
 All gates are controlled by `a`, so `X_a` and `Z_f` are invariants and the effect of a list of
 gates depends only on how often each gate occurs (`FlagCircuit.run_eq`). The run of the noisy
@@ -320,28 +321,32 @@ structure ScheduleOK (w : ℕ) : Prop where
     FGate.ind (FLoc.gates (L.after (FLoc.events w))) = afterInd L
   nflag_after : ∀ L, L ≠ .measA → L ≠ .measF →
     FGate.nflag (FLoc.gates (L.after (FLoc.events w))) = afterFlags L
+  measA_after : FLoc.gates (FLoc.measA.after (FLoc.events w)) = []
+  measF_after : FLoc.gates (FLoc.measF.after (FLoc.events w)) = []
 
 theorem scheduleOK_four : ScheduleOK 4 := ⟨by decide, by decide, by decide, by decide,
-  by decide, by decide⟩
+  by decide, by decide, by decide, by decide⟩
 
 theorem scheduleOK_six : ScheduleOK 6 := ⟨by decide, by decide, by decide, by decide,
-  by decide, by decide⟩
+  by decide, by decide, by decide, by decide⟩
 
 theorem scheduleOK_eight : ScheduleOK 8 := ⟨by decide, by decide, by decide, by decide,
-  by decide, by decide⟩
+  by decide, by decide, by decide, by decide⟩
 
 namespace FlagCircuit
 
 variable (C : FlagCircuit ι w)
 
-/-- The frame of a fault at a location, on the qubits of the location (measurement faults are
-outcome flips, with no frame). -/
+/-- The frame of a fault at a location, on the qubits of the location. A measurement fault is a
+Pauli operator right before the measurement: its component `0` is the part that flips the outcome
+(`Z` on the ancilla, `X` on the flag) and its component `1` the other part. -/
 def faultFrame : FLoc w → LocFault → FFrame ι
   | .prepA, v => ⟨0, v 0, v 1, 0, 0⟩
   | .prepF, v => ⟨0, 0, 0, v 2, v 3⟩
   | .gate k, v => ⟨push C.pos (single1 k (v 2) (v 3)), v 0, v 1, 0, 0⟩
   | .cnot _, v => ⟨0, v 0, v 1, v 2, v 3⟩
-  | _, _ => 0
+  | .measA, v => ⟨0, v 1, v 0, 0, 0⟩
+  | .measF, v => ⟨0, 0, 0, v 0, v 1⟩
 
 /-- One location: its gate, then its fault. -/
 def stepLoc (φ : FLoc w → LocFault) (F : FFrame ι) (L : FLoc w) : FFrame ι :=
@@ -422,12 +427,9 @@ theorem form_single1_sufN (j : Fin w) (u v : F2) :
 data error, the outcome flip and the flag of `FlagCircuit.dataEff`, `bitEff` and `flagEff`. -/
 theorem run_faultFrame (hS : ScheduleOK w) (L : FLoc w) (v : LocFault) :
     (C.run (FLoc.gates (L.after (FLoc.events w))) (C.faultFrame L v)).data = C.dataEff L v ∧
-    (C.run (FLoc.gates (L.after (FLoc.events w))) (C.faultFrame L v)).za +
-        (if L = .measA then v 0 else 0) = bitEff L v ∧
-    (C.run (FLoc.gates (L.after (FLoc.events w))) (C.faultFrame L v)).xf +
-        (if L = .measF then v 0 else 0) = flagEff L v := by
-  rcases L with _ | _ | j | i | _ | _ <;>
-    simp only [reduceCtorEq, ↓reduceIte, add_zero]
+    (C.run (FLoc.gates (L.after (FLoc.events w))) (C.faultFrame L v)).za = bitEff L v ∧
+    (C.run (FLoc.gates (L.after (FLoc.events w))) (C.faultFrame L v)).xf = flagEff L v := by
+  rcases L with _ | _ | j | i | _ | _
   · rw [run_eq, hS.ind_after .prepA nofun nofun,
       hS.nflag_after .prepA nofun nofun]
     simp only [faultFrame, afterInd, afterFlags, dataEff, bitEff, flagEff, pauli]
@@ -445,18 +447,20 @@ theorem run_faultFrame (hS : ScheduleOK w) (L : FLoc w) (v : LocFault) :
       hS.nflag_after (.cnot i) nofun nofun]
     simp only [faultFrame, afterInd, afterFlags, dataEff, bitEff, flagEff]
     refine ⟨by simp, ?_, ?_⟩ <;> split_ifs <;> simp [add_comm]
-  · simp [faultFrame, run_zero, dataEff, bitEff, flagEff]
-  · simp [faultFrame, run_zero, dataEff, bitEff, flagEff]
+  · rw [run_eq, hS.measA_after]
+    simp [faultFrame, dataEff, bitEff, flagEff, FGate.nflag, FGate.ind_nil, mask]
+  · rw [run_eq, hS.measF_after]
+    simp [faultFrame, dataEff, bitEff, flagEff, FGate.nflag, FGate.ind_nil, mask]
 
 /-- **The noisy circuit is the flag gadget.** For a schedule with the expected order, the run of
-the circuit with the fault `φ L` after each location `L` from the input error `e` ends with the
-data error of `FlagCircuit.gadget`; the `X` measurement of the ancilla (the `Z` part on `a`, plus
-its outcome flip) gives its outcome; and the `Z` measurement of the flag (the `X` part on `f`,
-plus its outcome flip) gives its flag. -/
+the circuit with the fault `φ L` after each location `L` (before it for a measurement) from the
+input error `e` ends with the data error of `FlagCircuit.gadget`; the `X` measurement of the
+ancilla, which reads the `Z` part on `a`, gives its outcome; and the `Z` measurement of the flag,
+which reads the `X` part on `f`, gives its flag. -/
 theorem noisyRun_eq_gadget (hS : ScheduleOK w) (e : Symp ι F2) (φ : FLoc w → LocFault) :
     (C.noisy φ (FLoc.events w) (input e)).data = C.gadget.out e φ ∧
-    (C.noisy φ (FLoc.events w) (input e)).za + φ .measA 0 = C.gadget.bit e φ ∧
-    (C.noisy φ (FLoc.events w) (input e)).xf + φ .measF 0 = C.gadget.flag φ := by
+    (C.noisy φ (FLoc.events w) (input e)).za = C.gadget.bit e φ ∧
+    (C.noisy φ (FLoc.events w) (input e)).xf = C.gadget.flag φ := by
   have hsum : C.contrib φ (FLoc.events w) =
       ∑ L, C.run (FLoc.gates (L.after (FLoc.events w))) (C.faultFrame L (φ L)) := by
     rw [C.contrib_eq_sum φ _ hS.nodup, ← List.sum_toFinset _ hS.nodup]
@@ -468,19 +472,15 @@ theorem noisyRun_eq_gadget (hS : ScheduleOK w) (e : Symp ι F2) (φ : FLoc w →
     rw [run_eq, hS.ind_all, hS.nflag_all]
     simp only [input, pauli]
     rw [show (1 : Fin w → F2) = fun _ => 1 from rfl, mask_const, one_smul]
-    ext <;> simp
+    ext1 <;> simp
   rw [noisy_eq, hin, hsum]
-  have hmA : ∑ L : FLoc w, (if L = .measA then φ L 0 else 0) = φ .measA 0 := by
-    simp
-  have hmF : ∑ L : FLoc w, (if L = .measF then φ L 0 else 0) = φ .measF 0 := by
-    simp
   refine ⟨?_, ?_, ?_⟩
   · rw [FFrame.add_data, FFrame.sum_data]
     exact congrArg (e + ·) (Finset.sum_congr rfl fun L _ => (C.run_faultFrame hS L (φ L)).1)
-  · rw [FFrame.add_za, FFrame.sum_za, ← hmA, add_assoc, ← Finset.sum_add_distrib]
+  · rw [FFrame.add_za, FFrame.sum_za]
     exact congrArg (Symp.form e C.pauli + ·)
       (Finset.sum_congr rfl fun L _ => (C.run_faultFrame hS L (φ L)).2.1)
-  · rw [FFrame.add_xf, FFrame.sum_xf, ← hmF, add_assoc, ← Finset.sum_add_distrib]
+  · rw [FFrame.add_xf, FFrame.sum_xf]
     exact (zero_add _).trans
       (Finset.sum_congr rfl fun L _ => (C.run_faultFrame hS L (φ L)).2.2)
 
