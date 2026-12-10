@@ -12,10 +12,10 @@ import FTQCLean.Stabilizer.SyndromeSearch
 The fourth member of the `4.8.8` family after `[[7, 1, 3]]`, `[[17, 1, 5]]` and `[[31, 1, 7]]`:
 six octagons and eighteen faces of weight four.
 
-The qubits are numbered row by row, so that every face closes early in the search
-`SyndromeSearch.search` over the codes (syndrome and parity) of the vectors of weight at most
-`7`, which visits about 36910 nodes; the logical operators have odd weight, which gives the
-weight `8`. A logical operator of weight `9` gives the upper bound.
+The qubits are numbered along the lattice, so that every face closes early in the search
+`SyndromeSearch.search` over the codes (syndrome and parity) of the vectors of weight at most `7`,
+which visits about `3.7 · 10⁴` nodes; the logical operators have odd weight, which gives the weight
+`8`. A logical operator of weight `9` gives the upper bound.
 
 ## Main statements
 
@@ -60,37 +60,48 @@ def tri49 : ColorComplex2D (Fin 49) (Fin 24) where
   even_face := by decide +kernel
   even_inter := by decide +kernel
 
+/-- The faces as bit masks of qubits. -/
+def tri49FaceMask : Fin 24 → ℕ :=
+  ![30, 106, 149, 864, 26328, 104448, 417792, 1607680, 6501120, 8668160, 51904512, 207618048,
+    1714520064, 6858080256, 27380416512, 109521666048, 467279020032, 623038693376, 1262720385024,
+    3710851743744, 33913061769216, 131941395333120, 233096465088512, 527765581332480]
+
+theorem tri49_checkMatrix_eq : tri49.checkMatrix =
+    Matrix.of fun f v => if Nat.testBit (tri49FaceMask f) v.val then 1 else 0 := by
+  decide +kernel
+
 /-- A right inverse of `tri49.checkMatrix`, certifying full rank `24`. -/
 def tri49RightInverse : Matrix (Fin 49) (Fin 24) F2 :=
   Matrix.of fun v f =>
     match v.val with
-    | 0 => ![1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0] f
-    | 1 => ![0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1] f
-    | 2 => ![1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0] f
-    | 3 => ![0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 1, 1] f
-    | 5 => ![0, 0, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0] f
-    | 8 => ![0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0] f
-    | 10 => ![0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] f
-    | 11 => ![0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0] f
-    | 12 => ![0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] f
-    | 13 => ![0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 1, 1] f
-    | 15 => ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0] f
-    | 17 => ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 1, 1] f
-    | 19 => ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] f
-    | 21 => ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0] f
-    | 26 => ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0] f
-    | 28 => ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0] f
-    | 29 => ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0] f
-    | 31 => ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1] f
-    | 33 => ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0] f
-    | 35 => ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1] f
-    | 37 => ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0] f
-    | 42 => ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0] f
-    | 43 => ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1] f
-    | 45 => ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] f
+    | 0 => if Nat.testBit 626159 f.val then 1 else 0
+    | 1 => if Nat.testBit 16461754 f.val then 1 else 0
+    | 2 => if Nat.testBit 626155 f.val then 1 else 0
+    | 3 => if Nat.testBit 15901264 f.val then 1 else 0
+    | 5 => if Nat.testBit 626152 f.val then 1 else 0
+    | 8 => if Nat.testBit 626144 f.val then 1 else 0
+    | 10 => if Nat.testBit 512 f.val then 1 else 0
+    | 11 => if Nat.testBit 810112 f.val then 1 else 0
+    | 12 => if Nat.testBit 1184 f.val then 1 else 0
+    | 13 => if Nat.testBit 15900736 f.val then 1 else 0
+    | 15 => if Nat.testBit 808960 f.val then 1 else 0
+    | 17 => if Nat.testBit 15900672 f.val then 1 else 0
+    | 19 => if Nat.testBit 1024 f.val then 1 else 0
+    | 21 => if Nat.testBit 624640 f.val then 1 else 0
+    | 26 => if Nat.testBit 622592 f.val then 1 else 0
+    | 28 => if Nat.testBit 131072 f.val then 1 else 0
+    | 29 => if Nat.testBit 802816 f.val then 1 else 0
+    | 31 => if Nat.testBit 15761408 f.val then 1 else 0
+    | 33 => if Nat.testBit 786432 f.val then 1 else 0
+    | 35 => if Nat.testBit 15728640 f.val then 1 else 0
+    | 37 => if Nat.testBit 524288 f.val then 1 else 0
+    | 42 => if Nat.testBit 4194304 f.val then 1 else 0
+    | 43 => if Nat.testBit 10485760 f.val then 1 else 0
+    | 45 => if Nat.testBit 8388608 f.val then 1 else 0
     | _ => 0
 
 theorem tri49_checkMatrix_mul_rightInverse : tri49.checkMatrix * tri49RightInverse = 1 := by
+  rw [tri49_checkMatrix_eq]
   decide +kernel
 
 theorem tri49_finrank_C_X : Module.finrank F2 tri49.toCSSCode.C_X = 24 :=
@@ -134,7 +145,9 @@ theorem rowK_mulVec_eq_zero {c : Fin 49 → F2} (hc : c ∈ tri49.toCSSCode.C_X)
   · have := hone c hc
     simpa [rowK, mulVec, hr, dotProduct] using this
 
-theorem code_one : code 1 = 16777216 := by decide +kernel
+theorem code_one : code 1 = 16777216 := by
+  rw [code, rowK, tri49_checkMatrix_eq]
+  decide +kernel
 
 /-- **The logical operators**: a vector of the dual outside the stabilizer is the sum of a
 stabilizer and the all-ones vector; its code is `2 ^ 24` and its weight is odd. -/
@@ -156,7 +169,7 @@ theorem code_eq_and_odd (u : Fin 49 → F2) (hu : u ∈ tri49.toCSSCode.C_Z.dual
         simpa [dotProduct] using this
       simp only [one_smul, Pi.add_apply, Pi.one_apply, Finset.sum_add_distrib, hc0, zero_add,
         Finset.sum_const, Finset.card_univ, Fintype.card_fin]
-      decide
+      decide +kernel
     rw [sum_zmod_two_eq_hammingNorm] at hsum
     have := congrArg ZMod.val hsum
     rwa [ZMod.val_natCast, ZMod.val_one] at this
@@ -172,7 +185,9 @@ def colCode : Fin 49 → ℕ :=
     17989632, 17629184, 18415616, 17956864, 17563648, 18350080, 22020096, 19922944, 24117248,
     27262976, 31457280, 29360128, 25165824]
 
-theorem code_single : ∀ i : Fin 49, code (Pi.single i 1) = colCode i := by
+theorem code_single (i : Fin 49) : code (Pi.single i 1) = colCode i := by
+  rw [code, Matrix.mulVec_single_one, rowK, tri49_checkMatrix_eq]
+  revert i
   decide +kernel
 
 /-- The masks of the search: the checks whose qubits all come before the qubit. -/
@@ -202,7 +217,9 @@ theorem searchList_valid : SyndromeSearch.Valid searchList = true := by decide +
 
 set_option maxHeartbeats 0 in
 -- The kernel runs the search over the vectors of weight at most 7.
-theorem search_7 : SyndromeSearch.search searchList 0 7 [16777216] = true := by decide +kernel
+theorem search_7 : SyndromeSearch.search searchList 0 7 [16777216] = true := by
+  rw [← SyndromeSearch.searchOne_eq]
+  decide +kernel
 
 /-- **No logical operator of weight below 9.** -/
 theorem xDistGE : tri49.toCSSCode.XDistGE 9 :=
@@ -216,13 +233,14 @@ def lightWord : Fin 49 → F2 :=
     0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1]
 
 theorem lightWord_mem_dual : lightWord ∈ tri49.toCSSCode.C_Z.dual := by
-  rw [ColorComplex2D.toCSSCode_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
+  rw [ColorComplex2D.toCSSCode_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck,
+    tri49_checkMatrix_eq]
   decide +kernel
 
 theorem lightWord_notMem_C_X : lightWord ∉ tri49.toCSSCode.C_X := by
   intro hmem
   have heven := tri49.even_hammingNorm_C_X hmem
-  have hw : hammingNorm lightWord = 9 := by decide
+  have hw : hammingNorm lightWord = 9 := by decide +kernel
   rw [hw] at heven
   omega
 
@@ -233,10 +251,10 @@ open Tri49 in
 theorem tri49_xDistance : tri49.toCSSCode.xDistance = 9 := by
   refine le_antisymm ?_ ?_
   · have hle := iInf_le
-      (fun x : {x : Fin 49 → F2 // x ∈ tri49.toCSSCode.C_Z.dual ∧ x ∉ tri49.toCSSCode.C_X} =>
-        (hammingNorm x.1 : ℕ∞))
+      (fun x : {x : Fin 49 → F2 //
+          x ∈ tri49.toCSSCode.C_Z.dual ∧ x ∉ tri49.toCSSCode.C_X} => (hammingNorm x.1 : ℕ∞))
       ⟨lightWord, lightWord_mem_dual, lightWord_notMem_C_X⟩
-    have hw : hammingNorm lightWord = 9 := by decide
+    have hw : hammingNorm lightWord = 9 := by decide +kernel
     simpa [CSSCode.xDistance, hw] using hle
   · rw [show (9 : ℕ∞) = ((9 : ℕ) : ℕ∞) from rfl, CSSCode.le_xDistance_iff]
     exact xDistGE

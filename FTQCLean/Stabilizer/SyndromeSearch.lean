@@ -27,6 +27,7 @@ entries.
 
 * `SyndromeSearch.not_reach_of_search`: soundness of the check.
 * `SyndromeSearch.code_notMem_of_search`: no vector of weight at most `k` has its code in `C`.
+* `SyndromeSearch.searchOne_of_expand`: the search split at the states after the first qubits.
 * `SyndromeSearch.xDistGE_of_search`, `SyndromeSearch.xDistGE_of_search_odd`: the `X`-distance
   of a CSS code from a search.
 -/
@@ -209,5 +210,136 @@ theorem xDistGE_of_search_odd {n : ℕ} (Q : CSSCode (Fin n)) {ε : (Fin n → F
   by_contra hX
   have := hodd u hu hX
   exact code_notMem_of_search hε hL hV hS u (by omega) (hlog u hu hX)
+
+/-! ### One target, and splitting the search -/
+
+/-- The search for a single target `T`, with lighter terms for the kernel. -/
+def searchOne (T : ℕ) : List (ℕ × ℕ) → ℕ → ℕ → Bool
+  | [], s, _ => !s.beq T
+  | (M, col) :: L, s, k =>
+    !((s ^^^ T) &&& M).beq 0 ||
+      (searchOne T L s k && (k.beq 0 || searchOne T L (s ^^^ col) (k - 1)))
+
+theorem searchOne_eq (T : ℕ) : ∀ (L : List (ℕ × ℕ)) (s k : ℕ),
+    searchOne T L s k = search L s k [T]
+  | [], s, k => by simp [searchOne, search]
+  | (M, col) :: L, s, k => by
+    rw [searchOne, search, searchOne_eq T L, searchOne_eq T L]
+    by_cases h : ((s ^^^ T) &&& M).beq 0 = true
+    · have hp : prune M s [T] = [T] := by
+        rw [prune]
+        split_ifs
+        · rfl
+        · simp [h]
+      rw [hp, h]
+      rfl
+    · have hM : M.beq 0 = false := by
+        by_contra hM
+        rw [Bool.not_eq_false] at hM
+        obtain rfl := Nat.eq_of_beq_eq_true hM
+        exact h (by simp)
+      have hp : prune M s [T] = [] := by
+        rw [prune, hM]
+        simp [h]
+      rw [hp, Bool.eq_false_iff.2 h]
+      rfl
+
+/-- The states (running code, remaining weight) of the search for `T` after the first `D`
+qubits, without the pruned branches. -/
+def expandOne (T : ℕ) : List (ℕ × ℕ) → ℕ → ℕ → ℕ → List (ℕ × ℕ)
+  | _, 0, s, k => [(s, k)]
+  | [], _ + 1, s, k => [(s, k)]
+  | (M, col) :: L, D + 1, s, k =>
+    if !((s ^^^ T) &&& M).beq 0 then [] else
+      expandOne T L D s k ++ (if k.beq 0 then [] else expandOne T L D (s ^^^ col) (k - 1))
+
+/-- **The search from the states after the first `D` qubits.** -/
+theorem searchOne_of_expand {T : ℕ} : ∀ {L : List (ℕ × ℕ)} {D s k : ℕ},
+    (∀ x ∈ expandOne T L D s k, searchOne T (L.drop D) x.1 x.2 = true) →
+      searchOne T L s k = true
+  | L, 0, s, k, h => h (s, k) (by simp [expandOne])
+  | [], _ + 1, s, k, h => h (s, k) (by simp [expandOne])
+  | (M, col) :: L, D + 1, s, k, h => by
+    rw [searchOne, Bool.or_eq_true, Bool.and_eq_true, Bool.or_eq_true]
+    by_cases hE : (!((s ^^^ T) &&& M).beq 0) = true
+    · exact Or.inl hE
+    · refine Or.inr ⟨searchOne_of_expand fun x hx => h x ?_, ?_⟩
+      · rw [expandOne, ite_eq_right hE]
+        exact List.mem_append_left _ hx
+      · by_cases hk : k.beq 0 = true
+        · exact Or.inl hk
+        · refine Or.inr (searchOne_of_expand fun x hx => h x ?_)
+          rw [expandOne, ite_eq_right hE, ite_eq_right hk]
+          exact List.mem_append_right _ hx
+
+/-- A property of the members of `F.drop a`, in chunks with the bounds `bs`. -/
+def Chunks {α : Type*} (P : α → Prop) (F : List α) : ℕ → List ℕ → Prop
+  | a, [] => F.drop a = []
+  | a, b :: bs => (∀ x ∈ (F.drop a).take (b - a), P x) ∧ Chunks P F b bs
+
+theorem forall_mem_of_chunks {α : Type*} {P : α → Prop} {F : List α} :
+    ∀ {a : ℕ} {bs : List ℕ}, Chunks P F a bs → ∀ x ∈ F.drop a, P x
+  | a, [], h, x, hx => by
+    rw [Chunks] at h
+    rw [h] at hx
+    exact absurd hx List.not_mem_nil
+  | a, b :: bs, h, x, hx => by
+    obtain ⟨h1, h2⟩ := h
+    by_cases hab : a ≤ b
+    · rw [← List.take_append_drop (b - a) (F.drop a), List.mem_append, List.drop_drop,
+        show a + (b - a) = b by omega] at hx
+      rcases hx with hx | hx
+      · exact h1 x hx
+      · exact forall_mem_of_chunks h2 x hx
+    · refine forall_mem_of_chunks h2 x ?_
+      rw [show a = b + (a - b) by omega, ← List.drop_drop] at hx
+      exact List.mem_of_mem_drop hx
+
+/-- The states (position, running code, remaining weight) of the search for `T` at the leaves of
+a splitting of the search tree: the list `o` of decisions, in preorder, says which nodes are split
+(`true`) and which are leaves (`false`). Also returns the unused decisions. -/
+def expandG (T : ℕ) : List (ℕ × ℕ) → ℕ → List Bool → ℕ → ℕ → List (ℕ × ℕ × ℕ) × List Bool
+  | _, i, [], s, k => ([(i, s, k)], [])
+  | _, i, false :: o, s, k => ([(i, s, k)], o)
+  | [], i, true :: o, s, k => ([(i, s, k)], o)
+  | (M, col) :: L, i, true :: o, s, k =>
+    if !((s ^^^ T) &&& M).beq 0 then ([], o) else
+      if k.beq 0 then expandG T L (i + 1) o s k else
+        ((expandG T L (i + 1) o s k).1 ++
+            (expandG T L (i + 1) (expandG T L (i + 1) o s k).2 (s ^^^ col) (k - 1)).1,
+          (expandG T L (i + 1) (expandG T L (i + 1) o s k).2 (s ^^^ col) (k - 1)).2)
+
+/-- **The search from the leaves of a splitting.** -/
+theorem searchOne_of_expandG {T : ℕ} {L₀ : List (ℕ × ℕ)} : ∀ {L : List (ℕ × ℕ)} {i : ℕ}
+    {o : List Bool} {s k : ℕ}, L₀.drop i = L →
+    (∀ x ∈ (expandG T L i o s k).1, searchOne T (L₀.drop x.1) x.2.1 x.2.2 = true) →
+      searchOne T L s k = true
+  | L, i, [], s, k, hL, h => by
+    have := h (i, s, k) (by simp [expandG])
+    rwa [hL] at this
+  | L, i, false :: o, s, k, hL, h => by
+    have := h (i, s, k) (by simp [expandG])
+    rwa [hL] at this
+  | [], i, true :: o, s, k, hL, h => by
+    have := h (i, s, k) (by simp [expandG])
+    rwa [hL] at this
+  | (M, col) :: L, i, true :: o, s, k, hL, h => by
+    have hL' : L₀.drop (i + 1) = L := by
+      rw [← List.drop_drop, hL]
+      rfl
+    rw [searchOne, Bool.or_eq_true, Bool.and_eq_true, Bool.or_eq_true]
+    by_cases hE : (!((s ^^^ T) &&& M).beq 0) = true
+    · exact Or.inl hE
+    · by_cases hk : k.beq 0 = true
+      · refine Or.inr ⟨searchOne_of_expandG (o := o) hL' fun x hx => h x ?_, Or.inl hk⟩
+        rw [expandG, ite_eq_right hE, ite_eq_left hk]
+        exact hx
+      · refine Or.inr ⟨searchOne_of_expandG (o := o) hL' fun x hx => h x ?_,
+          Or.inr (searchOne_of_expandG (o := (expandG T L (i + 1) o s k).2) hL'
+            fun x hx => h x ?_)⟩
+        · rw [expandG, ite_eq_right hE, ite_eq_right hk]
+          exact List.mem_append_left _ hx
+        · rw [expandG, ite_eq_right hE, ite_eq_right hk]
+          exact List.mem_append_right _ hx
 
 end SyndromeSearch

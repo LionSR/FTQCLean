@@ -293,6 +293,8 @@ import FTQCLean.Stabilizer.CodeCounting
 import FTQCLean.Stabilizer.ColorCode
 import FTQCLean.Stabilizer.SyndromeSearch
 import FTQCLean.Stabilizer.ColorCodeTri49
+import FTQCLean.Stabilizer.ColorCodeTri61
+import FTQCLean.Stabilizer.ColorCodeTri91
 import FTQCLean.Stabilizer.ConcatDecoding
 import FTQCLean.Stabilizer.Concatenation
 import FTQCLean.Stabilizer.Convolutional

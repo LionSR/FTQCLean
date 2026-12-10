@@ -53,7 +53,9 @@ theorem searchList_valid : SyndromeSearch.Valid searchList = true := by decide +
 
 set_option maxHeartbeats 0 in
 -- The kernel runs the search over the parts of weight at most 6.
-theorem search_6 : SyndromeSearch.search searchList 0 6 [32768] = true := by decide +kernel
+theorem search_6 : SyndromeSearch.search searchList 0 6 [32768] = true := by
+  rw [← SyndromeSearch.searchOne_eq]
+  decide +kernel
 
 /-- **No logical operator of weight below 7.** -/
 theorem xDistGE : tri31.toCSSCode.XDistGE 7 :=
@@ -121,7 +123,9 @@ theorem searchList_valid : SyndromeSearch.Valid searchList = true := by decide +
 
 set_option maxHeartbeats 0 in
 -- The kernel runs the search over the parts of weight at most 6.
-theorem search_6 : SyndromeSearch.search searchList 0 6 [262144] = true := by decide +kernel
+theorem search_6 : SyndromeSearch.search searchList 0 6 [262144] = true := by
+  rw [← SyndromeSearch.searchOne_eq]
+  decide +kernel
 
 /-- **No logical operator of weight below 7.** -/
 theorem xDistGE : tri37.toCSSCode.XDistGE 7 :=
@@ -186,7 +190,9 @@ theorem searchList_valid : SyndromeSearch.Valid searchList = true := by decide +
 
 set_option maxHeartbeats 0 in
 -- The kernel runs the search over the parts of weight at most 6.
-theorem search_6 : SyndromeSearch.search searchList 0 6 [2048] = true := by decide +kernel
+theorem search_6 : SyndromeSearch.search searchList 0 6 [2048] = true := by
+  rw [← SyndromeSearch.searchOne_eq]
+  decide +kernel
 
 /-- **No logical operator of weight below 7.** -/
 theorem xDistGE : css.XDistGE 7 :=
