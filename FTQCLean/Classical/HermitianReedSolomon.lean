@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.HermitianConstruction
 import FTQCLean.Classical.QuantumReedSolomon
+import FTQCLean.Stabilizer.FieldSingleton
 
 /-!
 # Quantum MDS codes of length `q²` from Hermitian Reed–Solomon codes
@@ -145,5 +146,56 @@ theorem exists_quantumMDS_hermitian_even [Algebra (ZMod 2) K] (hL : finrank K L 
   refine ⟨S, hS, ?_, h2⟩
   rw [finrank_reedSolomon Function.injective_id hkL, card_eq_sq hL] at h1
   exact h1
+
+/-! ### Exact distances -/
+
+theorem two_mul_lt_sq {q k : ℕ} (hq : 2 ≤ q) (hk : k + 1 ≤ q) : 2 * k < q ^ 2 := by
+  have := Nat.mul_le_mul_right q hq
+  rw [sq]
+  omega
+
+/-- The codes of `exists_quantumMDS_hermitian_field` have distance exactly `k + 1`: they are
+`[[q², q² - 2k, k + 1]]_q` quantum MDS codes. -/
+theorem exists_quantumMDS_hermitian_field_eq {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K]
+    (hp : Odd p) (hL : finrank K L = 2) {k : ℕ} (hk : k + 1 ≤ Fintype.card K) :
+    ∃ (S : FieldStabCode p K L) (hS : S.IsTrue),
+      S.numLogicalF hS + 2 * k = Fintype.card K ^ 2 ∧ S.distance = k + 1 := by
+  obtain ⟨S, hS, h1, h2⟩ := exists_quantumMDS_hermitian_field hp hL hk
+  have h3 := two_mul_lt_sq (Fintype.one_lt_card (α := K)) hk
+  have h4 := card_eq_sq hL
+  refine ⟨S, hS, h1, ?_⟩
+  exact_mod_cast S.distance_eq_of_mds hS (by omega) (by omega) h2
+
+/-- The codes of `exists_quantumMDS_hermitian_even` have distance exactly `k + 1`. -/
+theorem exists_quantumMDS_hermitian_even_eq [Algebra (ZMod 2) K] (hL : finrank K L = 2) {k : ℕ}
+    (hk : k + 1 ≤ Fintype.card K) :
+    ∃ (S : EvenFieldStabCode K L) (hS : S.IsTrue),
+      S.numLogicalF hS + 2 * k = Fintype.card K ^ 2 ∧ S.distance = k + 1 := by
+  obtain ⟨S, hS, h1, h2⟩ := exists_quantumMDS_hermitian_even hL hk
+  have h3 := two_mul_lt_sq (Fintype.one_lt_card (α := K)) hk
+  have h4 := card_eq_sq hL
+  refine ⟨S, hS, h1, ?_⟩
+  exact_mod_cast S.distance_eq_of_mds hS (by omega) (by omega) h2
+
+/-- The Euclidean codes `exists_quantumMDS_field` of length `q` have distance exactly `k + 1` for
+`2k < q`. -/
+theorem exists_quantumMDS_field_eq {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K] {k : ℕ}
+    (hk : 2 * k < Fintype.card K) :
+    ∃ (S : FieldStabCode p K K) (hS : S.IsTrue),
+      S.numLogicalF hS = Fintype.card K - 2 * k ∧ S.distance = k + 1 := by
+  obtain ⟨S, hS, h1, h2⟩ := exists_quantumMDS_field (p := p) hk.le
+  refine ⟨S, hS, h1, ?_⟩
+  exact_mod_cast S.distance_eq_of_mds hS (d := k + 1) (by omega) (by omega)
+    (FieldStabCode.le_distance_iff.1 (by exact_mod_cast h2))
+
+/-- The Euclidean codes `exists_quantumMDS_even` of length `q` have distance exactly `k + 1` for
+`2k < q`. -/
+theorem exists_quantumMDS_even_eq [Algebra (ZMod 2) K] {k : ℕ} (hk : 2 * k < Fintype.card K) :
+    ∃ (S : EvenFieldStabCode K K) (hS : S.IsTrue),
+      S.numLogicalF hS = Fintype.card K - 2 * k ∧ S.distance = k + 1 := by
+  obtain ⟨S, hS, h1, h2⟩ := exists_quantumMDS_even hk.le
+  refine ⟨S, hS, h1, ?_⟩
+  exact_mod_cast S.distance_eq_of_mds hS (d := k + 1) (by omega) (by omega)
+    (EvenFieldStabCode.le_distance_iff.1 (by exact_mod_cast h2))
 
 end ReedSolomon
