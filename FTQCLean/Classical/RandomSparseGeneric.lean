@@ -197,4 +197,121 @@ theorem card_forall_mem_ofGenerator_le {j : ℕ} {w : Fin j → ι → K}
 
 end Fiber
 
+/-! ### The union bound -/
+
+section Union
+
+variable [Fintype K] [DecidableEq K] [Fintype ι]
+
+/-- The number of words of weight at most `a`. -/
+theorem card_hammingNorm_le [DecidableEq ι] (a : ℕ) :
+    #{y : ι → K | hammingNorm y ≤ a} = hammingBallCard (Fintype.card K) (Fintype.card ι) a := by
+  rw [← card_hammingDist_le (0 : ι → K) a]
+  congr 1
+  ext y
+  simp [hammingDist_zero_left]
+
+open scoped Classical in
+/-- **Union bound for sparse genericity.** Let `P m` be a random code such that any `j`
+independent words lie in `P m` for at most `β j` values of `m`. Then at most
+`∑_{d=1}^{t} V^d q^{d j_d} β (j_d)` values fail `(a, t)`-sparse genericity, where
+`j_d = ⌈d / 2⌉` and `V` is the number of words of weight at most `a`. -/
+theorem card_not_sparseGeneric_le {M : Type*} [Fintype M] (P : M → LinearCode K ι)
+    (β : ℕ → ℕ)
+    (hβ : ∀ j (w : Fin j → ι → K), LinearIndependent K w → #{m | ∀ l, w l ∈ P m} ≤ β j)
+    (a t : ℕ) :
+    #{m | ¬ IsSparseGeneric (P m) a t} ≤
+      ∑ d ∈ Icc 1 t, hammingBallCard (Fintype.card K) (Fintype.card ι) a ^ d *
+        ((Fintype.card K ^ d) ^ ((d + 1) / 2) * β ((d + 1) / 2)) := by
+  classical
+  set sparse : Finset (ι → K) := {y | hammingNorm y ≤ a}
+  have hsparse : sparse.card = hammingBallCard (Fintype.card K) (Fintype.card ι) a := by
+    rw [← card_hammingNorm_le a]
+  let word : (d : ℕ) → (Fin d → ι → K) → (Fin ((d + 1) / 2) → Fin d → K) →
+      Fin ((d + 1) / 2) → ι → K := fun d v c l => ∑ i, c l i • v i
+  have hsub : ({m | ¬ IsSparseGeneric (P m) a t} : Finset M) ⊆
+      (Icc 1 t).biUnion fun d => (Fintype.piFinset fun _ : Fin d => sparse).biUnion fun v =>
+        (univ : Finset (Fin ((d + 1) / 2) → Fin d → K)).biUnion fun c =>
+          {m | LinearIndependent K (word d v c) ∧ ∀ l, word d v c l ∈ P m} := by
+    intro m hm
+    simp only [mem_filter, mem_univ, true_and, IsSparseGeneric, not_forall, not_lt] at hm
+    obtain ⟨S, hS, hne, hdt, hhalf⟩ := hm
+    set d := finrank K (Submodule.span K (S : Set (ι → K)))
+    have hd1 : 1 ≤ d := Nat.one_le_iff_ne_zero.2 fun h => hne (Submodule.finrank_eq_zero.1 h)
+    obtain ⟨v, hvS, hvspan⟩ := exists_fin_span_eq S
+    obtain ⟨u, hu, huU⟩ := exists_linearIndependent_mem
+      (U := Submodule.span K (S : Set (ι → K)) ⊓ P m) (j := (d + 1) / 2) (by omega)
+    have hc : ∀ l, ∃ c : Fin d → K, ∑ i, c i • v i = u l := by
+      intro l
+      have := (huU l).1
+      rw [← hvspan] at this
+      exact (Submodule.mem_span_range_iff_exists_fun K).1 this
+    choose c hc using hc
+    have hw : word d v c = u := funext hc
+    refine mem_biUnion.2 ⟨d, mem_Icc.2 ⟨hd1, hdt⟩, mem_biUnion.2 ⟨v, ?_, mem_biUnion.2
+      ⟨c, mem_univ _, ?_⟩⟩⟩
+    · exact Fintype.mem_piFinset.2 fun i => mem_filter.2 ⟨mem_univ _, hS _ (hvS i)⟩
+    · refine mem_filter.2 ⟨mem_univ _, ?_, fun l => ?_⟩
+      · rw [hw]; exact hu
+      · rw [hw]; exact (huU l).2
+  refine (card_le_card hsub).trans (card_biUnion_le.trans (sum_le_sum fun d _ => ?_))
+  refine card_biUnion_le.trans ?_
+  have hinner : ∀ v : Fin d → ι → K, ∀ c : Fin ((d + 1) / 2) → Fin d → K,
+      #{m | LinearIndependent K (word d v c) ∧ ∀ l, word d v c l ∈ P m} ≤ β ((d + 1) / 2) := by
+    intro v c
+    by_cases hli : LinearIndependent K (word d v c)
+    · refine le_trans (card_le_card fun m hm => ?_) (hβ _ _ hli)
+      simp only [mem_filter, mem_univ, true_and] at hm ⊢
+      exact hm.2
+    · rw [card_eq_zero.2 (filter_eq_empty_iff.2 fun m _ h => hli h.1)]
+      exact Nat.zero_le _
+  calc ∑ v ∈ Fintype.piFinset (fun _ : Fin d => sparse),
+        #((univ : Finset (Fin ((d + 1) / 2) → Fin d → K)).biUnion fun c =>
+          {m | LinearIndependent K (word d v c) ∧ ∀ l, word d v c l ∈ P m})
+      ≤ ∑ _v ∈ Fintype.piFinset (fun _ : Fin d => sparse),
+          (Fintype.card K ^ d) ^ ((d + 1) / 2) * β ((d + 1) / 2) := by
+        refine sum_le_sum fun v _ => card_biUnion_le.trans ?_
+        refine (sum_le_sum fun c _ => hinner v c).trans (le_of_eq ?_)
+        rw [sum_const, card_univ, smul_eq_mul, Fintype.card_fun, Fintype.card_fun,
+          Fintype.card_fin, Fintype.card_fin]
+    _ = _ := by
+        rw [sum_const, smul_eq_mul, Fintype.card_piFinset, prod_const, card_univ,
+          Fintype.card_fin, hsparse]
+
+open scoped Classical in
+/-- **Random kernels are sparse-generic** (Kalachev–Panteleev, Lemma 5, matrix model). -/
+theorem card_not_sparseGeneric_ofCheck_le [Fintype κ] (a t : ℕ) :
+    #{H : Matrix κ ι K | ¬ IsSparseGeneric (ofCheck H) a t} ≤
+      ∑ d ∈ Icc 1 t, hammingBallCard (Fintype.card K) (Fintype.card ι) a ^ d *
+        ((Fintype.card K ^ d) ^ ((d + 1) / 2) *
+          (Fintype.card K ^ (Fintype.card ι - (d + 1) / 2)) ^ Fintype.card κ) := by
+  classical
+  refine card_not_sparseGeneric_le (fun H : Matrix κ ι K => ofCheck H)
+    (fun j => (Fintype.card K ^ (Fintype.card ι - j)) ^ Fintype.card κ) ?_ a t
+  intro j w hw
+  have h := card_le_ofCheck (κ := κ) (Submodule.span K (Set.range w))
+  rw [finrank_span_eq_card hw, Fintype.card_fin] at h
+  rw [← h]
+  refine le_of_eq (congrArg card (filter_congr fun H _ => ?_))
+  rw [Submodule.span_le, Set.range_subset_iff]
+  rfl
+
+open scoped Classical in
+/-- **Random row spaces are sparse-generic** (Kalachev–Panteleev, Lemma 5, matrix model). -/
+theorem card_not_sparseGeneric_ofGenerator_le [Fintype κ] (a t : ℕ) :
+    #{G : Matrix κ ι K | ¬ IsSparseGeneric (ofGenerator G) a t} ≤
+      ∑ d ∈ Icc 1 t, hammingBallCard (Fintype.card K) (Fintype.card ι) a ^ d *
+        ((Fintype.card K ^ d) ^ ((d + 1) / 2) *
+          ((Fintype.card K ^ Fintype.card κ) ^ ((d + 1) / 2) *
+            Fintype.card K ^ (Fintype.card ι * (Fintype.card κ - (d + 1) / 2)))) := by
+  classical
+  refine card_not_sparseGeneric_le (fun G : Matrix κ ι K => ofGenerator G)
+    (fun j => (Fintype.card K ^ Fintype.card κ) ^ j *
+      Fintype.card K ^ (Fintype.card ι * (Fintype.card κ - j))) ?_ a t
+  intro j w hw
+  refine le_trans (le_of_eq ?_) (card_forall_mem_ofGenerator_le hw)
+  rfl
+
+end Union
+
 end LinearCode
