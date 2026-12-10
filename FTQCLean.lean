@@ -461,6 +461,7 @@ import FTQCLean.FT.QuantumTannerSingleShotCircuit
 import FTQCLean.FT.QuantumTannerCircuitThreshold
 import FTQCLean.FT.QuantumTannerPauliCircuit
 import FTQCLean.FT.QuantumTannerPauliCircuitThreshold
+import FTQCLean.FT.QuantumTannerSingleShotFamily
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
