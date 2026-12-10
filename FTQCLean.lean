@@ -76,6 +76,7 @@ import FTQCLean.Stabilizer.FieldPropagation
 import FTQCLean.Stabilizer.QuantumMDSLength
 import FTQCLean.Stabilizer.QuantumMDSPure
 import FTQCLean.Stabilizer.FieldShortening
+import FTQCLean.Stabilizer.FieldHamming
 import FTQCLean.Classical.HermitianConstruction
 import FTQCLean.Classical.HermitianReedSolomon
 import FTQCLean.Classical.SubfieldSubcode
