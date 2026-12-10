@@ -30,6 +30,7 @@ import FTQCLean.Classical.ReedSolomon
 import FTQCLean.Classical.BerlekampWelch
 import FTQCLean.Classical.SudanListDecoding
 import FTQCLean.Classical.Johnson
+import FTQCLean.Classical.BLR
 import FTQCLean.Classical.Justesen
 import FTQCLean.Classical.Concatenated
 import FTQCLean.Classical.Wozencraft
