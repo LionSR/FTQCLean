@@ -27,6 +27,7 @@ import FTQCLean.Classical.ReedMuller.Basic
 import FTQCLean.Classical.ReedMuller.Distance
 import FTQCLean.Classical.ReedSolomon
 import FTQCLean.Classical.BerlekampWelch
+import FTQCLean.Classical.SudanListDecoding
 import FTQCLean.Classical.Justesen
 import FTQCLean.Classical.Concatenated
 import FTQCLean.Classical.ConcatenatedDecoding
