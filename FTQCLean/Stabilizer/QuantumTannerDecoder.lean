@@ -458,6 +458,40 @@ theorem stalled_of_final (hpe : IsProductExpanding CA CB ρ) {L : Lines CA CB}
   simp only [Fintype.card_coe] at hle
   exact hf _ ⟨i, j, h, c, r, hc', hr', hx0, hle, hc, rfl⟩
 
+/-! ### The number of steps -/
+
+variable (CA CB) in
+/-- A run of `n` decoder steps. -/
+inductive Run (Z : Sq A B → F2) (ε ρ : ℝ) : ℕ → Lines CA CB → Lines CA CB → Prop
+  | nil (L : Lines CA CB) : Run Z ε ρ 0 L L
+  | cons {n : ℕ} {L L' L'' : Lines CA CB} : Step CA CB Z ε ρ L L' → Run Z ε ρ n L' L'' →
+      Run Z ε ρ (n + 1) L L''
+
+/-- Each step lowers the weight of the running mismatch, so a run of `n` steps lowers it by
+at least `n`. -/
+theorem Run.add_le (hε : ε < 1) {n : ℕ} {L L' : Lines CA CB} (hr : Run CA CB Z ε ρ n L L') :
+    hammingNorm (Z + L'.sum) + n ≤ hammingNorm (Z + L.sum) := by
+  induction hr with
+  | nil => simp
+  | cons hst _ ih =>
+    have := hst.lt hε
+    omega
+
+theorem Run.reflTransGen {n : ℕ} {L L' : Lines CA CB} (hr : Run CA CB Z ε ρ n L L') :
+    Relation.ReflTransGen (Step CA CB Z ε ρ) L L' := by
+  induction hr with
+  | nil => exact Relation.ReflTransGen.refl
+  | cons hst _ ih => exact Relation.ReflTransGen.head hst ih
+
+/-- **The decoder takes at most `4 |e|` steps** on the local syndromes of `e`. -/
+theorem Run.le_four_mul (hε : ε < 1) (e : Sq A B → F2) {n : ℕ} {L : Lines CA CB}
+    (hr : Run CA CB (mismatch CA CB (locSyn CA CB e)) ε ρ n (Lines.zero CA CB) L) :
+    n ≤ 4 * hammingNorm e := by
+  have h1 := hr.add_le hε
+  rw [Lines.sum_zero, add_zero] at h1
+  have h2 := hammingNorm_mismatch_le CA CB e
+  omega
+
 /-! ### The output -/
 
 variable (CA CB) in
