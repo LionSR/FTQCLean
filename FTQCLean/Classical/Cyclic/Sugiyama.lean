@@ -40,6 +40,9 @@ first output (`Sugiyama.eval_sugiyama_eq_zero_iff`), and normalizing by its cons
   decoder for a cyclic code with zeros `α, …, α^{2t}` (BCH, Reed–Solomon). From the received word
   `y = c + e` with at most `t` errors alone, the roots of the first output locate the errors and
   Forney's formula on the outputs gives their values.
+* `Sugiyama.decode_eq`: the explicit decoder `Sugiyama.decode` (received word minus the estimated
+  error pattern `Sugiyama.errorEstimate`) returns the transmitted codeword whenever at most `t`
+  errors occurred.
 -/
 
 open Polynomial Finset
@@ -371,6 +374,52 @@ theorem error_value_received (hα : IsPrimitiveRoot α n)
   refine ⟨mul_ne_zero hc' hd, ?_⟩
   rw [hf, eq_div_iff (mul_ne_zero hc' hd)]
   ring
+
+open Classical in
+/-- The error pattern estimated from a received word: at positions `i` whose inverse locator
+`α^{-i}` is a root of the first output `v` of Sugiyama's algorithm, the Forney value
+`-r(α^{-i}) / v'(α^{-i})`, and `0` elsewhere. -/
+noncomputable def errorEstimate (α : L) (t : ℕ) (y : ZMod n → K) (i : ZMod n) : L :=
+  if (sugiyama t (recvSyndrome α (2 * t) y)).1.eval (α ^ i.val)⁻¹ = 0 then
+    -(sugiyama t (recvSyndrome α (2 * t) y)).2.eval (α ^ i.val)⁻¹ /
+      (derivative (sugiyama t (recvSyndrome α (2 * t) y)).1).eval (α ^ i.val)⁻¹
+  else 0
+
+/-- The decoded word: the received word minus the estimated error pattern. -/
+noncomputable def decode (α : L) (t : ℕ) (y : ZMod n → K) (i : ZMod n) : L :=
+  algebraMap K L (y i) - errorEstimate α t y i
+
+/-- **The error estimate is the error pattern** when at most `t ≥ 1` errors occurred. -/
+theorem errorEstimate_eq (hα : IsPrimitiveRoot α n)
+    (hroots : ∀ j < 2 * t, aeval (α ^ (j + 1)) g = 0) (hc : c ∈ gen n g)
+    (he : hammingNorm e ≤ t) (ht : 0 < t) :
+    errorEstimate α t (c + e) = fun i => algebraMap K L (e i) := by
+  funext i
+  have hiff := fun z => eval_sugiyama_received_eq_zero_iff (z := z) hα hroots hc he ht
+  have hα0 : α ≠ 0 := hα.ne_zero (NeZero.ne n)
+  unfold errorEstimate
+  by_cases hi : e i = 0
+  · have hne : (sugiyama t (recvSyndrome α (2 * t) (c + e))).1.eval (α ^ i.val)⁻¹ ≠ 0 := by
+      rw [ne_eq, hiff]
+      rintro ⟨j, hj, hij⟩
+      have h1 : α ^ i.val = α ^ j.val := inv_injective hij
+      have h2 : i = j := ZMod.val_injective n (hα.pow_inj (ZMod.val_lt i) (ZMod.val_lt j) h1)
+      exact hj (h2 ▸ hi)
+    simp only [hne, ↓reduceIte, hi, map_zero]
+  · have h0 := (hiff ((α ^ i.val)⁻¹)).2 ⟨i, hi, rfl⟩
+    simp only [h0, ↓reduceIte]
+    exact (error_value_received hα hroots hc he ht hi).2.symm
+
+/-- **Correctness of the decoder.** For a cyclic code whose generator vanishes at
+`α, …, α^{2t}` (`α` a primitive `n`-th root of unity, `t ≥ 1`), the decoder recovers every
+codeword from any received word with at most `t` errors. -/
+theorem decode_eq (hα : IsPrimitiveRoot α n)
+    (hroots : ∀ j < 2 * t, aeval (α ^ (j + 1)) g = 0) (hc : c ∈ gen n g)
+    (he : hammingNorm e ≤ t) (ht : 0 < t) :
+    decode α t (c + e) = fun i => algebraMap K L (c i) := by
+  funext i
+  unfold decode
+  rw [errorEstimate_eq hα hroots hc he ht, Pi.add_apply, map_add, add_sub_cancel_right]
 
 end Received
 
