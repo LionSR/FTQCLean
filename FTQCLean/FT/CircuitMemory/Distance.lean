@@ -135,21 +135,13 @@ theorem exists_zAt_ne_of_hookFlip {z : V → F2} {a : Fin S.nX} {k : Fin S.W} {u
   push Not at hne
   simp [hookFlip, hne] at h
 
-/-- **The circuit-level distance of the CSS `Z`-memory, with ordered hooks.** Let
-`z i = zL + Σ_b λ i b · hZ b` (`i < d`) be `Z`-logical representatives with pairwise disjoint
-supports, each commuting with every `X`-check, such that every hook of an `X`-check (the data
-qubits of a suffix of its slots, possibly with the data qubit of the first of them removed)
-meets at most one of them oddly. Then every undetected logical fault of the circuit-level
-`Z`-memory has at least `d` faulty locations. This is the condition met by the rotated surface
-code with a hook-aware `CNOT` order (Tomita–Svore `1404.3747`). -/
-theorem distGE_memDem_hook {d : ℕ} (zL : V → F2) (z : Fin d → V → F2)
-    (lam : Fin d → Fin S.nZ → F2) (hz : ∀ i, z i = zL + ∑ b, lam i b • S.hZ b)
+/-- **Disjoint cuts**: under the hypotheses of `distGE_memDem_hook`, no fault mechanism flips the
+readout parities of two of the representatives. -/
+theorem readoutFlip_disj {d : ℕ} {z : Fin d → V → F2}
     (hdisj : ∀ q i j, z i q ≠ 0 → z j q ≠ 0 → i = j)
     (hhook : ∀ a k u v i j, hookFlip S (z i) a k u v ≠ 0 → hookFlip S (z j) a k u v ≠ 0 → i = j)
-    (hXz : ∀ i a, S.hX a ⬝ᵥ z i = 0) : (memDem S T zL).DistGE d := by
-  refine DistProblem.distGE_of_cuts _ (fun i c => lam i c.2) (fun i μ => readoutFlip (z i) μ)
-    (fun i μ => by rw [hz]; exact sum_lam_H_add_L zL (lam i) μ) ?_
-  intro μ i j hi hj
+    (hXz : ∀ i a, S.hX a ⬝ᵥ z i = 0) (μ : Mech V S.nX S.nZ S.W T) (i j : Fin d)
+    (hi : readoutFlip (z i) μ ≠ 0) (hj : readoutFlip (z j) μ ≠ 0) : i = j := by
   cases μ with
   | idle r q τ =>
       rw [readoutFlip_idle] at hi hj
@@ -172,6 +164,21 @@ theorem distGE_memDem_hook {d : ℕ} (zL : V → F2) (z : Fin d → V → F2)
   | roF q =>
       rw [readoutFlip_roF] at hi hj
       exact hdisj q i j hi hj
+
+/-- **The circuit-level distance of the CSS `Z`-memory, with ordered hooks.** Let
+`z i = zL + Σ_b λ i b · hZ b` (`i < d`) be `Z`-logical representatives with pairwise disjoint
+supports, each commuting with every `X`-check, such that every hook of an `X`-check (the data
+qubits of a suffix of its slots, possibly with the data qubit of the first of them removed)
+meets at most one of them oddly. Then every undetected logical fault of the circuit-level
+`Z`-memory has at least `d` faulty locations. This is the condition met by the rotated surface
+code with a hook-aware `CNOT` order (Tomita–Svore `1404.3747`). -/
+theorem distGE_memDem_hook {d : ℕ} (zL : V → F2) (z : Fin d → V → F2)
+    (lam : Fin d → Fin S.nZ → F2) (hz : ∀ i, z i = zL + ∑ b, lam i b • S.hZ b)
+    (hdisj : ∀ q i j, z i q ≠ 0 → z j q ≠ 0 → i = j)
+    (hhook : ∀ a k u v i j, hookFlip S (z i) a k u v ≠ 0 → hookFlip S (z j) a k u v ≠ 0 → i = j)
+    (hXz : ∀ i a, S.hX a ⬝ᵥ z i = 0) : (memDem S T zL).DistGE d :=
+  DistProblem.distGE_of_cuts _ (fun i c => lam i c.2) (fun i μ => readoutFlip (z i) μ)
+    (fun i μ => by rw [hz]; exact sum_lam_H_add_L zL (lam i) μ) (readoutFlip_disj hdisj hhook hXz)
 
 omit [DecidableEq V] [Fintype V] in
 /-- Representatives no `X`-check meets twice satisfy the ordered hook condition, whatever the
