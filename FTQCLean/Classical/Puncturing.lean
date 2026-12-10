@@ -37,19 +37,19 @@ namespace LinearCode
 variable {K ι ι₁ ι₂ : Type*} [Field K]
 
 /-- Restriction of words to the subset `T`. -/
-def restrictTo (T : Finset ι) : (ι → K) →ₗ[K] (T → K) where
+def restrictWord (T : Finset ι) : (ι → K) →ₗ[K] (T → K) where
   toFun y i := y i
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 @[simp]
-theorem restrictTo_apply (T : Finset ι) (y : ι → K) (i : T) : restrictTo T y i = y i := rfl
+theorem restrictWord_apply (T : Finset ι) (y : ι → K) (i : T) : restrictWord T y i = y i := rfl
 
 /-- The code `C` punctured to `T`. -/
-def puncture (C : LinearCode K ι) (T : Finset ι) : LinearCode K T := C.map (restrictTo T)
+def puncture (C : LinearCode K ι) (T : Finset ι) : LinearCode K T := C.map (restrictWord T)
 
 theorem restrict_mem_puncture {C : LinearCode K ι} {y : ι → K} (hy : y ∈ C) (T : Finset ι) :
-    restrictTo T y ∈ C.puncture T :=
+    restrictWord T y ∈ C.puncture T :=
   Submodule.mem_map_of_mem hy
 
 /-! ### Weights under restriction -/
@@ -60,9 +60,9 @@ variable [Fintype ι] [DecidableEq ι] [DecidableEq K]
 
 /-- The weight of a word is the weight on `T` plus the weight on `Tᶜ`. -/
 theorem hammingNorm_eq_restrict_add (T : Finset ι) (y : ι → K) :
-    hammingNorm y = hammingNorm (restrictTo T y) + hammingNorm (restrictTo Tᶜ y) := by
+    hammingNorm y = hammingNorm (restrictWord T y) + hammingNorm (restrictWord Tᶜ y) := by
   have key : ∀ T : Finset ι,
-      hammingNorm (restrictTo T y) = ∑ i ∈ T, if y i ≠ 0 then 1 else 0 := by
+      hammingNorm (restrictWord T y) = ∑ i ∈ T, if y i ≠ 0 then 1 else 0 := by
     intro T
     unfold hammingNorm
     rw [Finset.card_filter]
@@ -72,15 +72,15 @@ theorem hammingNorm_eq_restrict_add (T : Finset ι) (y : ι → K) :
   rw [Finset.card_filter]
 
 theorem hammingNorm_le_restrict_add (T : Finset ι) (y : ι → K) :
-    hammingNorm y ≤ hammingNorm (restrictTo T y) + Tᶜ.card := by
+    hammingNorm y ≤ hammingNorm (restrictWord T y) + Tᶜ.card := by
   rw [hammingNorm_eq_restrict_add T y]
-  have := hammingNorm_le_card_fintype (x := restrictTo Tᶜ y)
+  have := hammingNorm_le_card_fintype (x := restrictWord Tᶜ y)
   rw [Fintype.card_coe] at this
   omega
 
 omit [DecidableEq ι] in
 theorem hammingNorm_restrict_le (T : Finset ι) (y : ι → K) :
-    hammingNorm (restrictTo T y) ≤ hammingNorm y := by
+    hammingNorm (restrictWord T y) ≤ hammingNorm y := by
   classical
   rw [hammingNorm_eq_restrict_add T y]
   omega
@@ -106,9 +106,9 @@ end Weight
 /-- A linear map from `K^T` to `K^ι` sending every word of `C|_T` to a word of `C` restricting to
 it. -/
 theorem exists_section (C : LinearCode K ι) (T : Finset ι) :
-    ∃ σ : (T → K) →ₗ[K] (ι → K), ∀ y ∈ C.puncture T, σ y ∈ C ∧ restrictTo T (σ y) = y := by
+    ∃ σ : (T → K) →ₗ[K] (ι → K), ∀ y ∈ C.puncture T, σ y ∈ C ∧ restrictWord T (σ y) = y := by
   let f : C →ₗ[K] C.puncture T :=
-    (restrictTo T).restrict (fun x hx => Submodule.mem_map_of_mem hx)
+    (restrictWord T).restrict (fun x hx => Submodule.mem_map_of_mem hx)
   have hf : LinearMap.range f = ⊤ := by
     refine eq_top_iff.2 fun ⟨y, hy⟩ _ => ?_
     obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.1 hy
@@ -162,7 +162,7 @@ theorem exists_lift_productCode {C₁ : LinearCode K ι₁}
     exact C₂.sum_mem fun i' _ => C₂.smul_mem _ (hσ₂ _ (hc'.1 i')).1
   · have h1 := congrFun (hσ₁ _ (hqcol j)).2 i
     have h2 := congrFun (hσ₂ _ (hc'.1 i)).2 j
-    simp only [restrictTo_apply] at h1 h2
+    simp only [restrictWord_apply] at h1 h2
     simp only [c, h1, col, q, h2, row]
 
 /-! ### Local correction -/
@@ -225,7 +225,7 @@ theorem exists_close_of_puncture {C₁ : LinearCode K ι₁} {C₂ : LinearCode 
     calc ∑ j, hammingNorm (col (z' - c₁) j) ≤ ∑ _j : T₂, κ := by
           refine Finset.sum_le_sum fun j _ => ?_
           refine le_trans ?_ (hda j j.2)
-          have : col (z' - c₁) j = restrictTo T₁ (col z j - a j) := by
+          have : col (z' - c₁) j = restrictWord T₁ (col z j - a j) := by
             funext i; simp [col, z', c₁]
           rw [this]
           exact hammingNorm_restrict_le _ _
@@ -235,7 +235,7 @@ theorem exists_close_of_puncture {C₁ : LinearCode K ι₁} {C₂ : LinearCode 
     calc ∑ i, hammingNorm (row (z' - r₁) i) ≤ ∑ _i : T₁, κ := by
           refine Finset.sum_le_sum fun i _ => ?_
           refine le_trans ?_ (hdb i i.2)
-          have : row (z' - r₁) i = restrictTo T₂ (row z i - b i) := by
+          have : row (z' - r₁) i = restrictWord T₂ (row z i - b i) := by
             funext j; simp [row, z', r₁]
           rw [this]
           exact hammingNorm_restrict_le _ _
