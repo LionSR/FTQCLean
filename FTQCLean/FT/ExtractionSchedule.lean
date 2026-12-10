@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.Combinatorics.BipartiteEdgeColoring
-import FTQCLean.FT.ConstantOverheadCircuit
+import FTQCLean.FT.ConstantOverheadCSS
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 
 /-!
@@ -32,6 +32,9 @@ two types (`ExtractionSchedule.exists_isProper_css`).
 
 * `ExtractionSchedule.IsProper`, `ExtractionSchedule.exists_isProper`.
 * `ExtractionSchedule.IsProperCSS`, `ExtractionSchedule.exists_isProper_css`.
+* `ConstantOverheadCSS.CSSLDPCFamily.exists_isProperCSS`: every block of a CSS LDPC family
+  (checks of weight at most `r`, qubits in at most `c` checks of each type) has a proper
+  common-clock schedule of any depth `S ≥ max r (2 c)`, `S > 0`.
 -/
 
 open Finset Matrix
@@ -143,3 +146,19 @@ theorem exists_isProper_css (HX : Matrix CX Q F2) (HZ : Matrix CZ Q F2) {S : ℕ
   · exact Sum.inl_ne_inr (h2 q (.inl jx) (.inr jz) hx hz h)
 
 end ExtractionSchedule
+
+namespace ConstantOverheadCSS.CSSLDPCFamily
+
+open ExtractionSchedule
+
+/-- **Every block of a CSS LDPC family has a proper common-clock schedule** of any depth
+`S ≥ max r (2 c)` with `S > 0`. -/
+theorem exists_isProperCSS (F : CSSLDPCFamily) (m : ℕ) {S : ℕ} (hS : 0 < S) (hr : F.r ≤ S)
+    (hc : 2 * F.c ≤ S) :
+    ∃ (τp : F.Cp m → F.Q m → Fin S) (τb : F.Cb m → F.Q m → Fin S),
+      IsProperCSS (F.Pp m).H (F.Pb m).H τp τb :=
+  exists_isProper_css (F.Pp m).H (F.Pb m).H hS (fun j => (F.hrowp m j).trans hr)
+    (fun j => (F.hrowb m j).trans hr)
+    (fun q => (Nat.add_le_add (F.hcolp m q) (F.hcolb m q)).trans (by omega))
+
+end ConstantOverheadCSS.CSSLDPCFamily
