@@ -781,3 +781,5 @@ import FTQCLean.FT.KnillTopComputation
 import FTQCLean.FT.KnillUniversal
 import FTQCLean.FT.SurfaceGrowthMerge
 import FTQCLean.FT.SurfaceGrowthNoisy
+import FTQCLean.FT.ExRec.HilbertMemoryReorder
+import FTQCLean.FT.ExRec.HilbertMemoryFibre
