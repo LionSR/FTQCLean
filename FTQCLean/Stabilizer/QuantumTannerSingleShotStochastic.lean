@@ -32,6 +32,8 @@ probability over `T` rounds is at most `T · 2^{-(k+1)}`, exponentially small in
 * `QuantumTanner.singleShot_rounds_of_faults`: the deterministic statement.
 * `QuantumTanner.sum_bad_le`: the probability that some round has too many faults.
 * `QuantumTanner.singleShot_stochastic`: both together.
+* `QuantumTanner.singleShot_stochastic_exp`: failure probability at most `T · 2^{-(k+1)}` when
+  `2 e (3 |G| Δ²) p ≤ k + 1`.
 -/
 
 open Finset LinearCode
@@ -290,5 +292,62 @@ theorem singleShot_stochastic {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 0 < 
     (fun v p hp => hη ⟨t, ht⟩ v p hp)
   have h' := h.trans (hΦ ⟨t, ht⟩)
   exact_mod_cast h'
+
+omit [Group G] [DecidableEq G] in
+/-- A round has `3 |G| Δ²` locations: `|G| Δ²` qubits and `2 |G|` check vertices with `Δ²` array
+entries each. -/
+theorem card_roundLoc (hA : A.card = Δ) (hB : B.card = Δ) :
+    Fintype.card (RoundLoc A B) = 3 * Fintype.card G * Δ ^ 2 := by
+  simp only [RoundLoc, Fintype.card_sum, Fintype.card_prod, Fintype.card_coe, hA, hB,
+    Fintype.card_bool]
+  ring
+
+/-- **Single-shot decoding under local stochastic noise, exponential form.** If
+`2 e (3 |G| Δ²) p ≤ k + 1`, the fault paths with more than `k` faults in some round have total
+probability at most `T · 2^{-(k+1)}`; on all other fault paths decoding succeeds as in
+`singleShot_stochastic`. With `k` a constant fraction of `|G|`, the failure probability is
+exponentially small in the number of qubits for `p` below a constant. -/
+theorem singleShot_stochastic_exp {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε) (hε1 : ε < 1)
+    (hρ : 0 < ρ) (hα : 0 < α) (hδ : 0 < δ) (hpe : IsProductExpanding CA CB ρ)
+    (hA : A.card = Δ) (hB : B.card = Δ) (hΔ : 0 < Δ) (hδd : δ * Δ ≤ d)
+    (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x) (hdB : ∀ x ∈ CB, x ≠ 0 → d ≤ hammingNorm x)
+    (hL : 0 ≤ L) (hlamA : 0 ≤ lamA) (hlamB : 0 ≤ lamB) (hlA : lamA ^ 2 ≤ L * Δ)
+    (hlB : lamB ^ 2 ≤ L * Δ)
+    (hspA : ∀ w : G → ℝ, ∑ g, w g = 0 → ∑ g, leftOp A w g ^ 2 ≤ lamA ^ 2 * ∑ g, w g ^ 2)
+    (hspB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lamB ^ 2 * ∑ g, v g ^ 2)
+    (hαL : 512 * L * α ≤ (ε * δ) ^ 2) (hαδ : 8 * α ≤ ε * δ)
+    (hbig : 768 * L ^ 2 ≤ (ε * ρ * α) ^ 2 * Δ)
+    {dX : ℝ} (hdist : ∀ x ∈ (code CA CB).C_Z.dual, (hammingNorm x : ℝ) < dX →
+      x ∈ (code CA CB).C_X)
+    {T : ℕ} [DecidableEq (RoundLoc A B)] {w : Finset (Fin T × RoundLoc A B) → ℝ}
+    {p : ℝ} (hw : IsLocalStochastic w fun _ => p) (hp0 : 0 ≤ p) (k : ℕ) {b : ℝ}
+    (hp : 2 * Real.exp 1 * (3 * Fintype.card G * Δ ^ 2 : ℕ) * p ≤ k + 1)
+    (hbk : (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * k ≤ b)
+    (hn1 : 8 * ((4 * b + 2 * k) / (ρ * Δ) + (2 * b + k) / ((1 - ε) * ρ * Δ)) ≤
+      ε * ρ * α * Fintype.card G)
+    (hn2 : 8 * ((4 * b + 2 * k) / (ρ * Δ) + (2 * b + k) / ((1 - ε) * ρ * Δ)) ≤
+      ε * δ * Fintype.card G)
+    (hX : 2 * b + k + 2 * (2 * b + k) / ((1 - ε) * ρ) +
+      (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * k < dX) :
+    ∑ Φ with (∃ t : Fin T, k < #(Φ.filter (·.1 = t))), w Φ ≤ T * (1 / 2) ^ (k + 1) ∧
+    ∀ Φ : Finset (Fin T × RoundLoc A B), (∀ t : Fin T, #(Φ.filter (·.1 = t)) ≤ k) →
+      ∀ (x : ℕ → Sq A B → F2) (η : ℕ → Bool × G → A × B → F2) (f : ℕ → Sq A B → F2)
+        (Lf : ℕ → Lines CA CB),
+      (∀ (t : Fin T) q, f t q ≠ 0 → (t, Sum.inl q) ∈ Φ) →
+      (∀ (t : Fin T) v p, η t v p ≠ 0 → (t, Sum.inr (v, p)) ∈ Φ) →
+      (∀ t < T, Relation.ReflTransGen
+        (Step CA CB (mismatch CA CB (noisySyn CA CB (x t) (η t))) ε ρ) (Lines.zero CA CB)
+          (Lf t)) →
+      (∀ t < T, ∀ L',
+        ¬ Step CA CB (mismatch CA CB (noisySyn CA CB (x t) (η t))) ε ρ (Lf t) L') →
+      (∀ t < T, x (t + 1) = x t + output CA CB (noisySyn CA CB (x t) (η t)) (Lf t) + f t) →
+      (hammingNorm (x 0) : ℝ) ≤ b →
+      ∀ t ≤ T, ∃ y : Sq A B → F2, x t + y ∈ (code CA CB).C_X ∧ (hammingNorm y : ℝ) ≤ b := by
+  obtain ⟨h1, h2⟩ := singleShot_stochastic hε hε1 hρ hα hδ hpe hA hB hΔ hδd hdA hdB hL hlamA
+    hlamB hlA hlB hspA hspB hαL hαδ hbig hdist hw k hbk hn1 hn2 hX
+  refine ⟨h1.trans ?_, h2⟩
+  rw [card_roundLoc hA hB]
+  refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
+  exact choose_mul_pow_le_half_pow _ _ (Nat.succ_pos k) hp0 (by push_cast at hp ⊢; linarith)
 
 end QuantumTanner
