@@ -90,19 +90,30 @@ theorem loadTargets_dot (C : LinearCode (ZMod p) I) (v w : R × W → ℂ) (r : 
     dot_fixedKet (uniformBank C) (uniformBank_dot p C)
       (fun x => v (r, x)) (fun x => w (r, x))
 
+/-- The physical extraction and private tail matrix after wiring the
+data and target ports. It is independent of target amplitudes. -/
+noncomputable def halfMatrix (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ)
+    (b : W) : Matrix Out In ℂ :=
+  (eval (tailGates C q s.order)).submatrix id (attachTail b) *
+    eval (addressedExtraction s.visits)
+
+theorem halfMatrix_gram (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ) (b : W) :
+    (halfMatrix p s C q b)ᴴ * halfMatrix p s C q b = 1 := by
+  classical
+  let A : Matrix In In ℂ := eval (addressedExtraction s.visits)
+  let T : Matrix Out Out ℂ := eval (tailGates C q s.order)
+  have hA : Aᴴ * A = 1 := Matrix.mem_unitaryGroup_iff'.mp (eval_unitary _)
+  have hT : Tᴴ * T = 1 := Matrix.mem_unitaryGroup_iff'.mp (eval_unitary _)
+  exact isometry_mul (gram_submatrix_columns T (attachTail b) (attachTail_injective p b) hT) hA
+
 /-- One compiled half without projection is a Gram isometry even on a
 non-code input. The reserve birth uses the real named output ports. -/
 theorem ditRun_dot (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ) (b : W)
     (v w : R × W → ℂ) :
     star (ditRun p s C q b v) ⬝ᵥ ditRun p s C q b w = star v ⬝ᵥ w := by
   classical
-  let A : Matrix In In ℂ := eval (addressedExtraction s.visits)
-  let T : Matrix Out Out ℂ := eval (tailGates C q s.order)
-  let M : Matrix Out In ℂ := T.submatrix id (attachTail b) * A
-  have hA : Aᴴ * A = 1 := Matrix.mem_unitaryGroup_iff'.mp (eval_unitary _)
-  have hT : Tᴴ * T = 1 := Matrix.mem_unitaryGroup_iff'.mp (eval_unitary _)
-  have hM : Mᴴ * M = 1 :=
-    isometry_mul (gram_submatrix_columns T (attachTail b) (attachTail_injective p b) hT) hA
+  let M := halfMatrix p s C q b
+  have hM := halfMatrix_gram p s C q b
   have evalEntry (f : R × W → ℂ) (r : R) (y : Out) :
       ditRun p s C q b f (r, y) =
         (M *ᵥ fun z => loadTargets f (uniformBank C) (r, z)) y := by
