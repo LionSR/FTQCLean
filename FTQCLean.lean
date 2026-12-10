@@ -223,6 +223,7 @@ import FTQCLean.FT.SingleShotCircuitGates
 import FTQCLean.FT.HGPSingleShotCSSCircuitGates
 import FTQCLean.FT.HGPSingleShotOverheadGates
 import FTQCLean.FT.HGPSingleShotCSSCircuitMeas
+import FTQCLean.FT.SingleShotNoisyMeasure
 import FTQCLean.FT.SolovayKitaev
 import FTQCLean.FT.SolovayKitaev.Commutator
 import FTQCLean.FT.Threshold.LevelReduction
