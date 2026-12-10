@@ -20,7 +20,9 @@ Unlike in the unrotated code, an `X`-check meets *two* rows, so a hook error cou
 the `CNOT`s of every `X`-check are ordered row by row (`(r - 1, c - 1)`, `(r - 1, c)`, `(r, c - 1)`,
 `(r, c)`), so that every hook meets one row an even number of times
 (`zrow_hook`, the ordered hook condition `hookFlip` of `FT/CircuitMemory/Distance.lean`), and the
-circuit-level distance is the full `d` (Tomita–Svore `1404.3747`).
+circuit-level distance is the full `d` (Tomita–Svore `1404.3747`). The `CNOT`s of every `Z`-check
+are ordered column by column (`(r - 1, c - 1)`, `(r, c - 1)`, `(r - 1, c)`, `(r, c)`), which is the
+hook-safe order for the `X`-memory (`FT/CircuitMemory/RotatedX.lean`).
 
 ## Main results
 
@@ -62,11 +64,11 @@ def rotX (d : ℕ) (r c : Fin (d + 1)) (k : Fin 4) : Option (RQ d) :=
     qAt d (if k.val < 2 then r.val - 1 else r.val) (if k.val % 2 = 0 then c.val - 1 else c.val)
   else none
 
-/-- The four slots of the `Z`-check on plaquette `(r, c)`. -/
+/-- The four slots of the `Z`-check on plaquette `(r, c)`, column by column. -/
 def rotZ (d : ℕ) (r c : Fin (d + 1)) (k : Fin 4) : Option (RQ d) :=
   if (r.val + c.val) % 2 = 1 ∧ 0 < r.val ∧ r.val < d ∧
-      (if k.val % 2 = 0 then 0 < c.val else c.val < d) then
-    qAt d (if k.val < 2 then r.val - 1 else r.val) (if k.val % 2 = 0 then c.val - 1 else c.val)
+      (if k.val < 2 then 0 < c.val else c.val < d) then
+    qAt d (if k.val % 2 = 0 then r.val - 1 else r.val) (if k.val < 2 then c.val - 1 else c.val)
   else none
 
 /-- **The rotated surface-code schedule** on the `(d + 1)^2` plaquettes. -/
@@ -361,21 +363,14 @@ theorem card_mech_rot_le (d : ℕ) :
     nlinarith
   exact_mod_cast hn
 
-/-- **The threshold theorem for the rotated surface-code memory.** For every physical error rate
-`p` below the threshold `(2 e Δ)⁻²` (`Δ = memDelta 4 4 4`) and every `ε > 0`, there is a distance
-beyond which the `d`-round circuit-level memory experiment on the rotated surface code of distance
-`d`, decoded by minimum-weight decoding, outputs the ideal logical outcome up to total-variation
-error `ε`, under every local stochastic circuit noise of strength `p`. -/
-theorem rotated_memory_threshold {p : ℝ} (hp0 : 0 ≤ p)
+/-- **The asymptotic tail bound**: below threshold, the cluster bound with a cubic number of
+fault mechanisms tends to zero with the distance. -/
+theorem eventually_cubic_bound_le {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
-    ∃ D : ℕ, ∀ d ≥ D, ∃ (d₀ : Fin (d + 2) × Fin (rotSched d).nZ → F2) (o₀ : Unit → F2),
-      ∀ {w : Finset (Mech (RQ d) (rotSched d).nX (rotSched d).nZ 4 d) → ℝ},
-        IsLocalStochastic w (fun _ => p) →
-        tvDist (mixedDecodedOutLaw (circ (rotSched d) d) (detectors (rotSched d) d (zrow d 0))
-            (faultModel (rotSched d) d) (memDem (rotSched d) d (zrow d 0)).minWeightDecoder d₀
-            (Matrix.vecMulVec (cssZeroState (inputCSS (S := rotSched d) (T := d) ⊥))
-              (star (cssZeroState (inputCSS (S := rotSched d) (T := d) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤ ε := by
+    ∃ D : ℕ, ∀ d ≥ D, 1 ≤ d ∧ ∀ N : ℝ, N ≤ 140 * ((d : ℝ) + 1) ^ 3 →
+      N / (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
+          (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ d /
+          (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ≤ ε := by
   have hΔ : (0 : ℝ) < memDelta 4 4 4 := by rw [memDelta_four]; norm_num
   have hA : 0 < 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) := by positivity
   have hE : 0 < Real.exp 1 * (memDelta 4 4 4 : ℝ) := by positivity
@@ -394,21 +389,39 @@ theorem rotated_memory_threshold {p : ℝ} (hp0 : 0 ≤ p)
   set δ := ε * (1 - r) * (Real.exp 1 * (memDelta 4 4 4 : ℝ)) / 1120 with hδdef
   have hδ : 0 < δ := by positivity
   obtain ⟨D, hD⟩ := Filter.eventually_atTop.1 ((tendsto_order.1 hlim).2 δ hδ)
-  refine ⟨max D 1, fun d hd => ?_⟩
-  obtain ⟨d₀, o₀, h⟩ := rotated_memory_minWeight_tv_le d d (by omega)
-  refine ⟨d₀, o₀, fun hw => (h hw hp0 hp).trans ?_⟩
-  have hc := card_mech_rot_le d
+  refine ⟨max D 1, fun d hd => ⟨by omega, fun N hc => ?_⟩⟩
   have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast (by omega : 1 ≤ d)
   have hd3 : ((d : ℝ) + 1) ^ 3 ≤ 8 * (d : ℝ) ^ 3 :=
     calc ((d : ℝ) + 1) ^ 3 ≤ (2 * (d : ℝ)) ^ 3 := pow_le_pow_left₀ (by positivity) (by linarith) 3
       _ = 8 * (d : ℝ) ^ 3 := by ring
   have hf : (d : ℝ) ^ 3 * r ^ d < δ := hD d (le_of_max_le_left hd)
   rw [div_le_iff₀ h1r, div_mul_eq_mul_div, div_le_iff₀ hE]
-  calc (Fintype.card (Mech (RQ d) (rotSched d).nX (rotSched d).nZ 4 d) : ℝ) * r ^ d
+  calc N * r ^ d
       ≤ 1120 * (d : ℝ) ^ 3 * r ^ d :=
         mul_le_mul_of_nonneg_right (by linarith) (pow_nonneg hr0 d)
     _ = 1120 * ((d : ℝ) ^ 3 * r ^ d) := by ring
     _ ≤ 1120 * δ := by linarith
     _ = ε * (1 - r) * (Real.exp 1 * (memDelta 4 4 4 : ℝ)) := by rw [hδdef]; ring
+
+/-- **The threshold theorem for the rotated surface-code memory.** For every physical error rate
+`p` below the threshold `(2 e Δ)⁻²` (`Δ = memDelta 4 4 4`) and every `ε > 0`, there is a distance
+beyond which the `d`-round circuit-level memory experiment on the rotated surface code of distance
+`d`, decoded by minimum-weight decoding, outputs the ideal logical outcome up to total-variation
+error `ε`, under every local stochastic circuit noise of strength `p`. -/
+theorem rotated_memory_threshold {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
+    ∃ D : ℕ, ∀ d ≥ D, ∃ (d₀ : Fin (d + 2) × Fin (rotSched d).nZ → F2) (o₀ : Unit → F2),
+      ∀ {w : Finset (Mech (RQ d) (rotSched d).nX (rotSched d).nZ 4 d) → ℝ},
+        IsLocalStochastic w (fun _ => p) →
+        tvDist (mixedDecodedOutLaw (circ (rotSched d) d) (detectors (rotSched d) d (zrow d 0))
+            (faultModel (rotSched d) d) (memDem (rotSched d) d (zrow d 0)).minWeightDecoder d₀
+            (Matrix.vecMulVec (cssZeroState (inputCSS (S := rotSched d) (T := d) ⊥))
+              (star (cssZeroState (inputCSS (S := rotSched d) (T := d) ⊥)))) w)
+            (liftIdeal (delta o₀)) ≤ ε := by
+  obtain ⟨D, hD⟩ := eventually_cubic_bound_le hp0 hp hε
+  refine ⟨D, fun d hd => ?_⟩
+  obtain ⟨hd1, hN⟩ := hD d hd
+  obtain ⟨d₀, o₀, h⟩ := rotated_memory_minWeight_tv_le d d hd1
+  exact ⟨d₀, o₀, fun hw => (h hw hp0 hp).trans (hN _ (card_mech_rot_le d))⟩
 
 end RotatedMemory
