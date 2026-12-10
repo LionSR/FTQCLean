@@ -28,6 +28,8 @@ entries.
 * `SyndromeSearch.not_reach_of_search`: soundness of the check.
 * `SyndromeSearch.code_notMem_of_search`: no vector of weight at most `k` has its code in `C`.
 * `SyndromeSearch.searchOne_of_expandG`: the search split at the leaves of a splitting.
+* `SyndromeSearch.lt_hammingNorm_of_searchNZ`: no nonzero vector of weight at most `k` has code
+  zero, by a search that also bounds the number of flipped checks.
 * `SyndromeSearch.bitMatrix_mul`: products of bit matrices by parities of bit masks.
 * `SyndromeSearch.xDistGE_of_search`, `SyndromeSearch.xDistGE_of_search_odd`: the `X`-distance
   of a CSS code from a search.
@@ -342,6 +344,233 @@ theorem searchOne_of_expandG {T : ℕ} {L₀ : List (ℕ × ℕ)} : ∀ {L : Lis
           exact List.mem_append_left _ hx
         · rw [expandG, ite_eq_right hE, ite_eq_right hk]
           exact List.mem_append_right _ hx
+
+/-! ### Nonzero vectors, with a bound by the number of flipped checks -/
+
+/-- The number of the bits of `x` below `n`. -/
+def pop : ℕ → ℕ → ℕ
+  | 0, _ => 0
+  | n + 1, x => (x.testBit 0).toNat + pop n (x / 2)
+
+theorem xor_div_two (a b : ℕ) : (a ^^^ b) / 2 = a / 2 ^^^ b / 2 := by
+  apply Nat.eq_of_testBit_eq
+  intro i
+  simp only [Nat.testBit_div_two, Nat.testBit_xor]
+
+theorem pop_zero : ∀ n, pop n 0 = 0
+  | 0 => rfl
+  | n + 1 => by rw [pop, Nat.zero_div, pop_zero n, Nat.zero_testBit]; rfl
+
+theorem pop_xor_le : ∀ (n a b : ℕ), pop n (a ^^^ b) ≤ pop n a + pop n b
+  | 0, _, _ => Nat.zero_le _
+  | n + 1, a, b => by
+    simp only [pop, xor_div_two, Nat.testBit_xor]
+    have := pop_xor_le n (a / 2) (b / 2)
+    cases a.testBit 0 <;> cases b.testBit 0 <;> simp <;> omega
+
+/-- At most `t` bits of `x` are set: the lowest set bit is cleared at most `t` times before
+`x` is zero. -/
+def popLE : ℕ → ℕ → Bool
+  | x, 0 => x.beq 0
+  | x, t + 1 => x.beq 0 || popLE (x &&& (x - 1)) t
+
+/-- Clearing the lowest set bit lowers the number of the bits by one. -/
+theorem pop_and_sub_one : ∀ (b x : ℕ), 0 < x → x < 2 ^ b → pop b (x &&& (x - 1)) + 1 = pop b x
+  | 0, x, h0, hb => by rw [pow_zero] at hb; omega
+  | b + 1, x, h0, hb => by
+    have hz : (x &&& (x - 1)).testBit 0 = false := by
+      rw [Nat.testBit_zero, decide_eq_false_iff_not, Nat.and_mod_two_eq_one]
+      omega
+    rw [pop, pop, hz, Nat.and_div_two, Nat.testBit_zero]
+    rcases Nat.mod_two_eq_zero_or_one x with h | h
+    · have h1 : (x - 1) / 2 = x / 2 - 1 := by omega
+      have := pop_and_sub_one b (x / 2) (by omega) (by rw [pow_succ] at hb; omega)
+      rw [h1, h]
+      simp only [zero_ne_one, decide_false, Bool.toNat_false]
+      omega
+    · have h1 : (x - 1) / 2 = x / 2 := by omega
+      rw [h1, Nat.and_self, h]
+      simp only [decide_true, Bool.toNat_true, Bool.toNat_false]
+      omega
+
+theorem popLE_of_pop_le {b : ℕ} : ∀ (t x : ℕ), x < 2 ^ b → pop b x ≤ t → popLE x t = true
+  | 0, x, hb, hp => by
+    rw [popLE, Nat.beq_eq]
+    by_contra h
+    have := pop_and_sub_one b x (by omega) hb
+    omega
+  | t + 1, x, hb, hp => by
+    rw [popLE, Bool.or_eq_true]
+    by_cases h : x = 0
+    · exact Or.inl (by rw [h]; rfl)
+    · have := pop_and_sub_one b x (by omega) hb
+      exact Or.inr (popLE_of_pop_le t _ (lt_of_le_of_lt Nat.and_le_left hb) (by omega))
+
+/-- **The search over the vectors reaching zero**: for the qubits listed as pairs (mask `M`,
+code `col`) with codes flipping at most `w` bits, from the running code `s` with at most `k`
+more qubits, the code `0` is not reached. A branch is cut when a check of the mask is flipped,
+or when more than `w * k` bits are flipped. -/
+def searchZ (w : ℕ) : List (ℕ × ℕ) → ℕ → ℕ → Bool
+  | [], s, _ => !s.beq 0
+  | (M, col) :: L, s, k =>
+    !popLE s (w * k) || !(s &&& M).beq 0 ||
+      (searchZ w L s k && (k.beq 0 || searchZ w L (s ^^^ col) (k - 1)))
+
+/-- Along a path, the bits below `b` flipped are at most `w` per chosen qubit. -/
+theorem pop_le_of_reach {b w : ℕ} : ∀ {L : List (ℕ × ℕ)} {k s c : ℕ}, Reach L k s c →
+    (∀ p ∈ L, pop b p.2 ≤ w) → pop b (s ^^^ c) ≤ w * k
+  | _, _, s, _, .nil _ _, _ => by rw [Nat.xor_self, pop_zero]; exact Nat.zero_le _
+  | _, _, _, _, .skip p h, hL => pop_le_of_reach h fun q hq => hL q (List.mem_cons_of_mem _ hq)
+  | _, _, s, c, .take p h, hL => by
+    have h1 := pop_le_of_reach h fun q hq => hL q (List.mem_cons_of_mem _ hq)
+    have h2 := hL p List.mem_cons_self
+    have he : s ^^^ c = ((s ^^^ p.2) ^^^ c) ^^^ p.2 := by
+      apply Nat.eq_of_testBit_eq
+      intro i
+      simp only [Nat.testBit_xor]
+      cases s.testBit i <;> cases c.testBit i <;> cases p.2.testBit i <;> rfl
+    rw [he]
+    have := pop_xor_le b ((s ^^^ p.2) ^^^ c) p.2
+    rw [Nat.mul_succ]
+    omega
+
+/-- **Soundness of the search reaching zero.** -/
+theorem not_reach_of_searchZ {b w : ℕ} : ∀ {L : List (ℕ × ℕ)} {k s : ℕ},
+    searchZ w L s k = true → Valid L = true → (∀ p ∈ L, pop b p.2 ≤ w ∧ p.2 < 2 ^ b) →
+      s < 2 ^ b → ¬ Reach L k s 0
+  | [], k, s, hS, _, _, _, hR => by
+    cases hR
+    simp [searchZ, Nat.beq_refl] at hS
+  | (M, col) :: L, k, s, hS, hV, hP, hs, hR => by
+    rw [Valid, Bool.and_eq_true, List.all_eq_true] at hV
+    obtain ⟨hV1, hV2⟩ := hV
+    have hM : ∀ p ∈ (M, col) :: L, p.2 &&& M = 0 := fun p hp => Nat.eq_of_beq_eq_true (hV1 p hp)
+    have hP' : ∀ p ∈ L, pop b p.2 ≤ w ∧ p.2 < 2 ^ b := fun p hp =>
+      hP p (List.mem_cons_of_mem _ hp)
+    have hpop := pop_le_of_reach hR fun p hp => (hP p hp).1
+    have hand := and_eq_of_reach hR hM
+    rw [Nat.xor_zero] at hpop hand
+    have hcol : col < 2 ^ b := (hP (M, col) List.mem_cons_self).2
+    rw [searchZ, Bool.or_eq_true, Bool.or_eq_true, Bool.and_eq_true, Bool.or_eq_true] at hS
+    rcases hS with (hW | hA) | ⟨h0, h1⟩
+    · rw [popLE_of_pop_le _ _ hs hpop] at hW
+      exact absurd hW (by decide)
+    · rw [hand] at hA
+      exact absurd hA (by decide)
+    · cases hR with
+      | skip _ h => exact not_reach_of_searchZ h0 hV2 hP' hs h
+      | take _ h =>
+        rcases h1 with h1 | h1
+        · exact absurd (Nat.eq_of_beq_eq_true h1) (Nat.succ_ne_zero _)
+        · exact not_reach_of_searchZ h1 hV2 hP' (Nat.xor_lt_two_pow hs hcol) h
+
+/-- The codes reached from `s` by choosing at least one and at most `k` of the listed qubits. -/
+inductive ReachNZ : List (ℕ × ℕ) → ℕ → ℕ → ℕ → Prop
+  /-- The first qubit is not chosen. -/
+  | skip {L : List (ℕ × ℕ)} {k s c : ℕ} (p : ℕ × ℕ) : ReachNZ L k s c → ReachNZ (p :: L) k s c
+  /-- The first qubit is the first chosen. -/
+  | take {L : List (ℕ × ℕ)} {k s c : ℕ} (p : ℕ × ℕ) :
+      Reach L k (s ^^^ p.2) c → ReachNZ (p :: L) (k + 1) s c
+
+/-- **The search over the nonzero vectors**: no vector of weight between one and `k` reaches
+zero from `s`. -/
+def searchNZ (w : ℕ) : List (ℕ × ℕ) → ℕ → ℕ → Bool
+  | [], _, _ => true
+  | (_, col) :: L, s, k =>
+    searchNZ w L s k && (k.beq 0 || searchZ w L (s ^^^ col) (k - 1))
+
+theorem valid_tail {p : ℕ × ℕ} {L : List (ℕ × ℕ)} (h : Valid (p :: L) = true) :
+    Valid L = true := by
+  rw [Valid, Bool.and_eq_true] at h
+  exact h.2
+
+/-- **Soundness of the search over the nonzero vectors.** -/
+theorem not_reachNZ_of_searchNZ {b w : ℕ} : ∀ {L : List (ℕ × ℕ)} {k s : ℕ},
+    searchNZ w L s k = true → Valid L = true → (∀ p ∈ L, pop b p.2 ≤ w ∧ p.2 < 2 ^ b) →
+      s < 2 ^ b → ¬ ReachNZ L k s 0
+  | [], _, _, _, _, _, _, hR => nomatch hR
+  | (M, col) :: L, k, s, hS, hV, hP, hs, hR => by
+    have hP' : ∀ p ∈ L, pop b p.2 ≤ w ∧ p.2 < 2 ^ b := fun p hp =>
+      hP p (List.mem_cons_of_mem _ hp)
+    have hcol : col < 2 ^ b := (hP (M, col) List.mem_cons_self).2
+    rw [searchNZ, Bool.and_eq_true, Bool.or_eq_true] at hS
+    obtain ⟨h0, h1⟩ := hS
+    cases hR with
+    | skip _ h => exact not_reachNZ_of_searchNZ h0 (valid_tail hV) hP' hs h
+    | take _ h =>
+      rcases h1 with h1 | h1
+      · exact absurd (Nat.eq_of_beq_eq_true h1) (Nat.succ_ne_zero _)
+      · exact not_reach_of_searchZ h1 (valid_tail hV) hP' (Nat.xor_lt_two_pow hs hcol) h
+
+/-- The codes of the nonzero vectors of weight at most `k` are reached from `s` along the list
+of the qubits, choosing at least one. -/
+theorem reachNZ_code : ∀ {n : ℕ} (g : Fin n → ℕ × ℕ) (ε : (Fin n → F2) → ℕ),
+    (∀ u v, ε (u + v) = ε u ^^^ ε v) → (∀ i, ε (Pi.single i 1) = (g i).2) →
+    ∀ (u : Fin n → F2) (k s : ℕ), u ≠ 0 → hammingNorm u ≤ k →
+      ReachNZ (List.ofFn g) k s (s ^^^ ε u)
+  | 0, _, _, _, _, u, _, _, hu0, _ => absurd (Subsingleton.elim u 0) hu0
+  | n + 1, g, ε, hε, hg, u, k, s, hu0, hu => by
+    have hε0 : ε 0 = 0 := by
+      have h := hε 0 0
+      rw [add_zero] at h
+      have : ε 0 ^^^ ε 0 = 0 := Nat.xor_self _
+      omega
+    have hcadd : ∀ u v : Fin n → F2, (Fin.cons 0 (u + v) : Fin (n + 1) → F2) =
+        Fin.cons 0 u + Fin.cons 0 v := fun u v => by
+      funext i
+      refine Fin.cases ?_ (fun j => ?_) i <;> simp
+    have hcsingle : ∀ i : Fin n, (Fin.cons 0 (Pi.single i 1) : Fin (n + 1) → F2) =
+        Pi.single i.succ 1 := fun i => by
+      funext j
+      refine Fin.cases ?_ (fun j => ?_) j
+      · simp [(Fin.succ_ne_zero i).symm]
+      · simp [Pi.single_apply, Fin.succ_inj]
+    set ε' : (Fin n → F2) → ℕ := fun v => ε (Fin.cons 0 v) with hε'
+    have hε'a : ∀ u v, ε' (u + v) = ε' u ^^^ ε' v := fun u v => by
+      simp only [hε', hcadd, hε]
+    have hε'g : ∀ i, ε' (Pi.single i 1) = (g i.succ).2 := fun i => by
+      simp only [hε', hcsingle, hg]
+    have hsplit : u = Fin.cons (u 0) 0 + Fin.cons 0 (fun i => u i.succ) := by
+      funext i
+      refine Fin.cases ?_ (fun j => ?_) i <;> simp
+    have hu' := hu
+    rw [hammingNorm_fin_succ] at hu'
+    rw [List.ofFn_succ]
+    by_cases h0 : u 0 = 0
+    · have hz : (Fin.cons 0 0 : Fin (n + 1) → F2) = 0 := by
+        funext i
+        refine Fin.cases ?_ (fun j => ?_) i <;> simp
+      have htail : (fun i : Fin n => u i.succ) ≠ 0 := fun h => hu0 (by
+        rw [hsplit, h0, h, hz, zero_add])
+      rw [hsplit, hε, h0, hz, hε0, Nat.zero_xor]
+      exact ReachNZ.skip _ (reachNZ_code (fun i => g i.succ) ε' hε'a hε'g _ k s htail
+        (by rw [ite_eq_left h0] at hu'; omega))
+    · have h1 : u 0 = 1 := F2.eq_one_of_ne_zero h0
+      have hs : (Fin.cons 1 0 : Fin (n + 1) → F2) = Pi.single 0 1 := by
+        funext i
+        refine Fin.cases ?_ (fun j => ?_) i
+        · simp
+        · simp [Fin.succ_ne_zero]
+      rw [ite_eq_right h0] at hu'
+      obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
+      rw [hsplit, hε, h1, hs, hg]
+      refine ReachNZ.take _ ?_
+      rw [← Nat.xor_assoc]
+      exact reach_code (fun i => g i.succ) ε' hε'a hε'g _ k' _ (by omega)
+
+/-- **No nonzero vector of weight at most `k` has code zero**, from a search. -/
+theorem lt_hammingNorm_of_searchNZ {n : ℕ} {ε : (Fin n → F2) → ℕ}
+    (hε : ∀ u v, ε (u + v) = ε u ^^^ ε v) {L : List (ℕ × ℕ)} {M : Fin n → ℕ}
+    (hL : L = List.ofFn fun i => (M i, ε (Pi.single i 1))) {b w k : ℕ}
+    (hV : Valid L = true) (hP : ∀ p ∈ L, pop b p.2 ≤ w ∧ p.2 < 2 ^ b)
+    (hS : searchNZ w L 0 k = true)
+    (u : Fin n → F2) (hu0 : u ≠ 0) (hεu : ε u = 0) : k < hammingNorm u := by
+  by_contra hk
+  subst hL
+  have h := reachNZ_code (fun i => (M i, ε (Pi.single i 1))) ε hε (fun i => rfl) u k 0 hu0
+    (by omega)
+  rw [Nat.zero_xor, hεu] at h
+  exact not_reachNZ_of_searchNZ hS hV hP (Nat.two_pow_pos b) h
 
 /-! ### Products of bit matrices -/
 
