@@ -11,11 +11,12 @@ import FTQCLean.FT.CircuitTV.GenericDistance
 Let the data qubits carry a column label `col q`, let every bit-flip pattern that commutes with the
 `Z`-checks and has odd overlap with an observable meet each of the columns `0, …, D - 1`, and let
 every upper interval `{k' ≥ j}` of the slots of an `X`-check, possibly after adding the check
-itself, lie in one column. A fault mechanism flips the final readouts of such an interval of one
-`X`-check, or of at most one data qubit (`finFlip_shape`); up to an `X`-check it therefore touches
-one column (`finFlip_col`). An undetectable fault set that flips an observable has data flips that,
-up to the `X`-checks, form a logical meeting all `D` columns, so it has at least `D` mechanisms
-(`distGE_col`): the circuit distance is the full `D`, with no loss from hooks.
+itself, meet at most one column (qubits with label `≥ D` lie in no column). A fault mechanism
+flips the final readouts of such an interval of one `X`-check, or of at most one data qubit
+(`finFlip_shape`); up to an `X`-check it therefore meets at most one column (`finFlip_col`). An
+undetectable fault set that flips an observable has data flips that, up to the `X`-checks, form a
+logical meeting all `D` columns, so it has at least `D` mechanisms (`distGE_col`): the circuit
+distance is the full `D`, with no loss from hooks.
 
 This abstracts the argument for the surface code with hook-aligned schedules (the hooks of the
 `X`-checks run along the columns of the `Z`-logical) to every CSS code and schedule.
@@ -37,15 +38,16 @@ variable {V : Type} {T : ℕ} {S : TSched V T} [DecidableEq V] [Fintype V]
 /-- The upper slots `k' ≥ j` of a check. -/
 def upSlots (W j : ℕ) : Finset (Fin W) := univ.filter fun k' => j ≤ k'.val
 
-/-- A vector supported in one column. -/
-def OneCol (col : V → ℕ) (v : V → F2) : Prop := ∃ c, ∀ q, v q ≠ 0 → col q = c
+/-- A vector meets at most one of the columns `0, …, D - 1`: qubits with label `≥ D` lie in no
+column. -/
+def OneCol (col : V → ℕ) (D : ℕ) (v : V → F2) : Prop := ∃ c, ∀ q, v q ≠ 0 → col q < D → col q = c
 
 omit [DecidableEq V] [Fintype V] in
-theorem oneCol_of_card_le_one (col : V → ℕ) {A : Finset V} (hA : A.card ≤ 1) {v : V → F2}
-    (h0 : ∀ q ∉ A, v q = 0) : OneCol col v := by
+theorem oneCol_of_card_le_one (col : V → ℕ) (D : ℕ) {A : Finset V} (hA : A.card ≤ 1)
+    {v : V → F2} (h0 : ∀ q ∉ A, v q = 0) : OneCol col D v := by
   rcases A.eq_empty_or_nonempty with he | ⟨q₀, hq₀⟩
-  · exact ⟨0, fun q hq => absurd (h0 q (by rw [he]; exact notMem_empty q)) hq⟩
-  · refine ⟨col q₀, fun q hq => ?_⟩
+  · exact ⟨0, fun q hq _ => absurd (h0 q (by rw [he]; exact notMem_empty q)) hq⟩
+  · refine ⟨col q₀, fun q hq _ => ?_⟩
     have hqA : q ∈ A := by
       by_contra h
       exact hq (h0 q h)
@@ -150,16 +152,16 @@ theorem finFlip_shape (μ : Mech V S.sh.nX S.sh.nZ S.sh.W T) :
 
 /-- **Up to an `X`-check, a fault mechanism touches one column**, when every upper interval of
 the slots of an `X`-check lies in one column up to the check. -/
-theorem finFlip_col (col : V → ℕ)
-    (hhook : ∀ r a j, OneCol col (slotVec S r a (upSlots S.sh.W j)) ∨
-      OneCol col (slotVec S r a (upSlots S.sh.W j) + S.hX r a))
+theorem finFlip_col (col : V → ℕ) (D : ℕ)
+    (hhook : ∀ r a j, OneCol col D (slotVec S r a (upSlots S.sh.W j)) ∨
+      OneCol col D (slotVec S r a (upSlots S.sh.W j) + S.hX r a))
     (μ : Mech V S.sh.nX S.sh.nZ S.sh.W T) :
-    ∃ s : V → F2, (s = 0 ∨ ∃ r a, s = S.hX r a) ∧ OneCol col (finFlip μ + s) := by
+    ∃ s : V → F2, (s = 0 ∨ ∃ r a, s = S.hX r a) ∧ OneCol col D (finFlip μ + s) := by
   rcases finFlip_shape μ with ⟨r, a, j, h⟩ | ⟨A, hA, h0⟩
   · rcases hhook r a j with hc | hc
     · exact ⟨0, Or.inl rfl, by rw [add_zero, h]; exact hc⟩
     · exact ⟨S.hX r a, Or.inr ⟨r, a, rfl⟩, by rw [h]; exact hc⟩
-  · exact ⟨0, Or.inl rfl, by rw [add_zero]; exact oneCol_of_card_le_one col hA h0⟩
+  · exact ⟨0, Or.inl rfl, by rw [add_zero]; exact oneCol_of_card_le_one col D hA h0⟩
 
 variable {O : Type} [Fintype O]
 
@@ -176,8 +178,8 @@ theorem distGE_col (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
       (∀ b ∈ Zs, S.hZ (Fin.last T) b ⬝ᵥ x = 0) → z ⬝ᵥ x ≠ 0 →
         ∀ c < D, ∃ q, col q = c ∧ x q ≠ 0)
     (hXZ : ∀ r a, ∀ b ∈ Zs, S.hZ (Fin.last T) b ⬝ᵥ S.hX r a = 0)
-    (hhook : ∀ r a j, OneCol col (slotVec S r a (upSlots S.sh.W j)) ∨
-      OneCol col (slotVec S r a (upSlots S.sh.W j) + S.hX r a)) :
+    (hhook : ∀ r a j, OneCol col D (slotVec S r a (upSlots S.sh.W j)) ∨
+      OneCol col D (slotVec S r a (upSlots S.sh.W j) + S.hX r a)) :
     (memDemTM S E W).DistGE D := by
   intro f ⟨hH, hL⟩
   set x := finPart (mVec f) with hxdef
@@ -196,7 +198,7 @@ theorem distGE_col (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
     exact hL (by rw [L_mulVec_eq]; exact funext hcon)
   obtain ⟨z, hzW, hzX, hz⟩ := hW o
   rw [hzW, obsRow_dotProduct] at ho
-  choose s hs c hc using finFlip_col (S := S) col hhook
+  choose s hs c hc using finFlip_col (S := S) col D hhook
   set x' : V → F2 := x + ∑ μ, f μ • s μ with hx'def
   have hsZ : ∀ μ, ∀ b ∈ Zs, S.hZ (Fin.last T) b ⬝ᵥ s μ = 0 := by
     intro μ b hb
@@ -228,7 +230,7 @@ theorem distGE_col (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
     obtain ⟨μ, _, hμ⟩ := exists_ne_zero_of_sum_ne_zero hq
     refine mem_image.2 ⟨μ, mem_filter.2 ⟨mem_univ _, left_ne_zero_of_mul hμ⟩, ?_⟩
     rw [← hqc]
-    exact (hc μ q (right_ne_zero_of_mul hμ)).symm
+    exact (hc μ q (right_ne_zero_of_mul hμ) (hqc ▸ mem_range.1 hi)).symm
   calc D = (range D).card := (card_range D).symm
     _ ≤ ((univ.filter fun μ => f μ ≠ 0).image c).card := card_le_card hcover
     _ ≤ (univ.filter fun μ => f μ ≠ 0).card := card_image_le
@@ -247,8 +249,8 @@ theorem ofSched_rounds_col (sh : Sched V) (T : ℕ) (zL : V → F2)
     (horth : ∀ a b, sh.hX a ⬝ᵥ sh.hZ b = 0) (hzL : ∀ a, sh.hX a ⬝ᵥ zL = 0) {D : ℕ}
     (hD1 : 1 ≤ D) (col : V → ℕ)
     (hD : ∀ x : V → F2, (∀ b, sh.hZ b ⬝ᵥ x = 0) → zL ⬝ᵥ x ≠ 0 → ∀ c < D, ∃ q, col q = c ∧ x q ≠ 0)
-    (hhook : ∀ a j, OneCol col (sSlotVec sh a (upSlots sh.W j)) ∨
-      OneCol col (sSlotVec sh a (upSlots sh.W j) + sh.hX a))
+    (hhook : ∀ a j, OneCol col D (sSlotVec sh a (upSlots sh.W j)) ∨
+      OneCol col D (sSlotVec sh a (upSlots sh.W j) + sh.hX a))
     {cX cZ : ℕ}
     (hX : ∀ q, (Finset.univ.filter fun p : Fin sh.nX × Fin sh.W =>
       sh.sX p.1 p.2 = some q).card ≤ cX)
