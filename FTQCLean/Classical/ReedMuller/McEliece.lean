@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Classical.ReedMuller.Basic
+import FTQCLean.Classical.ReedMuller.Distance
 
 /-!
 # McEliece's divisibility theorem for binary Reed–Muller codes
@@ -22,6 +22,14 @@ for `a, b ∈ {0, 1}` (`ReedMuller.sign_add`),
 with `S_J = ⋃_{i ∈ J} S_i`, because a product of monomials is the monomial of the union, of weight
 `2^{m - |S_J|}`. Now `|S_J| ≤ min(m, r |J|)`, and `|J| + m - min(m, r|J|) ≥ ⌈m/r⌉`
 (`ReedMuller.ceil_le`), so `2^{⌈m/r⌉}` divides `2^m - 2 wt(c)`.
+
+## Consequences
+
+* `ReedMuller.mul_mem_reedMuller`: `R(a, m) · R(b, m) ⊆ R(a + b, m)`.
+* `ReedMuller.two_pow_dvd_hammingNorm_mul`, `ReedMuller.two_pow_dvd_hammingNorm_mul₃`: divisibility
+  of the weights of pointwise products, the input to triorthogonality and transversal `T`/`CCZ`.
+* `ReedMuller.four_dvd_hammingNorm` (`2r < m`) and `ReedMuller.eight_dvd_hammingNorm`
+  (`3r < m`): `R(r, m)` is doubly, resp. triply, even.
 
 ## References
 
@@ -183,5 +191,60 @@ theorem two_pow_dvd_hammingNorm {r : ℕ} (hr : 1 ≤ r) {c : (Fin m → ZMod 2)
     have h4 := (mul_dvd_mul_iff_left (two_ne_zero : (2 : ℤ) ≠ 0)).1 h3
     rw [hk', Nat.add_sub_cancel]
     exact_mod_cast h4
+
+/-- The Reed–Muller codes are graded: `R(a, m) · R(b, m) ⊆ R(a + b, m)`. -/
+theorem mul_mem_reedMuller {a b : ℕ} {c₁ c₂ : (Fin m → ZMod 2) → ZMod 2}
+    (h₁ : c₁ ∈ reedMuller a m) (h₂ : c₂ ∈ reedMuller b m) : c₁ * c₂ ∈ reedMuller (a + b) m := by
+  classical
+  have hmul := Submodule.mul_mem_mul h₁ h₂
+  rw [reedMuller, reedMuller, Submodule.span_mul_span] at hmul
+  refine Submodule.span_le.2 ?_ hmul
+  rintro _ ⟨u, ⟨S, hS, rfl⟩, v, ⟨T, hT, rfl⟩, rfl⟩
+  change reedMullerMonomial S * reedMullerMonomial T ∈ _
+  rw [reedMullerMonomial_mul]
+  exact reedMullerMonomial_mem_reedMuller
+    ((card_union_le S T).trans (Nat.add_le_add hS hT))
+
+/-- Weights of products of two Reed–Muller codewords. -/
+theorem two_pow_dvd_hammingNorm_mul {a b : ℕ} (hab : 1 ≤ a + b)
+    {c₁ c₂ : (Fin m → ZMod 2) → ZMod 2} (h₁ : c₁ ∈ reedMuller a m) (h₂ : c₂ ∈ reedMuller b m) :
+    2 ^ ((m + (a + b) - 1) / (a + b) - 1) ∣ hammingNorm (c₁ * c₂) :=
+  two_pow_dvd_hammingNorm hab (mul_mem_reedMuller h₁ h₂)
+
+/-- Weights of products of three Reed–Muller codewords. -/
+theorem two_pow_dvd_hammingNorm_mul₃ {a b d : ℕ} (habd : 1 ≤ a + b + d)
+    {c₁ c₂ c₃ : (Fin m → ZMod 2) → ZMod 2} (h₁ : c₁ ∈ reedMuller a m)
+    (h₂ : c₂ ∈ reedMuller b m) (h₃ : c₃ ∈ reedMuller d m) :
+    2 ^ ((m + (a + b + d) - 1) / (a + b + d) - 1) ∣ hammingNorm (c₁ * c₂ * c₃) :=
+  two_pow_dvd_hammingNorm habd (mul_mem_reedMuller (mul_mem_reedMuller h₁ h₂) h₃)
+
+/-- `2^j ∣ wt(c)` for `c ∈ R(r, m)` as soon as `j r < m`. -/
+theorem two_pow_dvd_hammingNorm_of_mul_lt {r j : ℕ} (hr : 1 ≤ r) (h : j * r < m)
+    {c : (Fin m → ZMod 2) → ZMod 2} (hc : c ∈ reedMuller r m) : 2 ^ j ∣ hammingNorm c := by
+  refine (pow_dvd_pow 2 ?_).trans (two_pow_dvd_hammingNorm hr hc)
+  have : j + 1 ≤ (m + r - 1) / r := by
+    rw [Nat.le_div_iff_mul_le (by omega)]
+    rw [add_mul, one_mul]
+    omega
+  omega
+
+/-- `R(r, m)` is doubly even for `2r < m`. -/
+theorem four_dvd_hammingNorm {r : ℕ} (hr : 1 ≤ r) (h : 2 * r < m)
+    {c : (Fin m → ZMod 2) → ZMod 2} (hc : c ∈ reedMuller r m) : 4 ∣ hammingNorm c :=
+  two_pow_dvd_hammingNorm_of_mul_lt (j := 2) hr h hc
+
+/-- `R(r, m)` is triply even for `3r < m`. -/
+theorem eight_dvd_hammingNorm {r : ℕ} (hr : 1 ≤ r) (h : 3 * r < m)
+    {c : (Fin m → ZMod 2) → ZMod 2} (hc : c ∈ reedMuller r m) : 8 ∣ hammingNorm c :=
+  two_pow_dvd_hammingNorm_of_mul_lt (j := 3) hr h hc
+
+/-- Triple products of codewords of `R(r, m)` have even weight for `3r < m`. -/
+theorem two_dvd_hammingNorm_mul₃ {r : ℕ} (hr : 1 ≤ r) (h : 3 * r < m)
+    {c₁ c₂ c₃ : (Fin m → ZMod 2) → ZMod 2} (h₁ : c₁ ∈ reedMuller r m)
+    (h₂ : c₂ ∈ reedMuller r m) (h₃ : c₃ ∈ reedMuller r m) :
+    2 ∣ hammingNorm (c₁ * c₂ * c₃) := by
+  have hc := mul_mem_reedMuller (mul_mem_reedMuller h₁ h₂) h₃
+  simpa using
+    two_pow_dvd_hammingNorm_of_mul_lt (r := r + r + r) (j := 1) (by omega) (by omega) hc
 
 end ReedMuller
