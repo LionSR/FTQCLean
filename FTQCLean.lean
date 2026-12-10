@@ -741,3 +741,8 @@ import FTQCLean.FT.SurfaceUniversalLogic
 import FTQCLean.FT.SurfaceUniversalOps
 import FTQCLean.FT.Tower.DistilledRecompose
 import FTQCLean.FT.Tower.PaddedFactory
+import FTQCLean.FT.Tower.CoherentCliffordPolylog
+import FTQCLean.FT.Tower.CoherentReadout
+import FTQCLean.FT.Tower.CoherentReadoutCode
+import FTQCLean.FT.Tower.DistilledLocal
+import FTQCLean.FT.Tower.LocalCausalConv
