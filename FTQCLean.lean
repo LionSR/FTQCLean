@@ -278,6 +278,7 @@ import FTQCLean.FT.Noise.Exclusive
 import FTQCLean.FT.Noise.ExclusiveLower
 import FTQCLean.FT.Noise.LocalStochastic
 import FTQCLean.FT.PermutationGadgets
+import FTQCLean.FT.PastawskiYoshida
 import FTQCLean.FT.SolovayKitaev
 import FTQCLean.FT.SolovayKitaev.Commutator
 import FTQCLean.FT.Threshold.LevelReduction
