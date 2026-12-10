@@ -301,26 +301,31 @@ theorem card_not_goodPair_regime_le {A B : Type u} [Fintype A] [DecidableEq A] [
       _ ≤ 1 / 16 := two_pow_div_le h.exponent_le
   linarith
 
+/-- **Good local codes** for quantum Tanner codes with parameters `s`, `D`: every local-code
+hypothesis of `QuantumTannerFamily`, with local distance `dloc = s⁸ / D + 1`. -/
+structure GoodLocalCodes {A B : Type u} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B]
+    (s D : ℕ) (CA : LinearCode F2 A) (CB : LinearCode F2 B) : Prop where
+  distA : ∀ a ∈ CA, a ≠ 0 → qtDloc s D ≤ hammingNorm a
+  distB : ∀ b ∈ CB, b ≠ 0 → qtDloc s D ≤ hammingNorm b
+  distA' : ∀ a ∈ CA.dual, a ≠ 0 → qtDloc s D ≤ hammingNorm a
+  distB' : ∀ b ∈ CB.dual, b ≠ 0 → qtDloc s D ≤ hammingNorm b
+  rob : IsRobust CA CB (qtDloc s D) (qtDloc s D) (s ^ 10)
+  rob' : IsRobust CA.dual CB.dual (qtDloc s D) (qtDloc s D) (s ^ 10)
+  punct : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
+    IsRobust (CA.puncture A') (CB.puncture B') (qtDloc s D - s ^ 7) (qtDloc s D - s ^ 7) (s ^ 11)
+  punct' : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
+    IsRobust (CA.dual.puncture A') (CB.dual.puncture B') (qtDloc s D - s ^ 7)
+      (qtDloc s D - s ^ 7) (s ^ 11)
+  rank : finrank F2 CA + finrank F2 CB = s ^ 8
+  rank_ne : finrank F2 CA ≠ finrank F2 CB
+
 /-- **Existence of good local codes** for quantum Tanner codes. In the regime
 `64 ≤ D`, `512 D (log₂ s + 1) ≤ s`, there are local codes of length `s⁸` with every property
 required by `QuantumTannerFamily`. -/
 theorem exists_good_localCodes {A B : Type u} [Fintype A] [DecidableEq A] [Fintype B]
     [DecidableEq B] {s D : ℕ} (h : QtRegime s D) (hA : Fintype.card A = s ^ 8)
     (hB : Fintype.card B = s ^ 8) :
-    ∃ (CA : LinearCode F2 A) (CB : LinearCode F2 B),
-      (∀ a ∈ CA, a ≠ 0 → qtDloc s D ≤ hammingNorm a) ∧
-      (∀ b ∈ CB, b ≠ 0 → qtDloc s D ≤ hammingNorm b) ∧
-      (∀ a ∈ CA.dual, a ≠ 0 → qtDloc s D ≤ hammingNorm a) ∧
-      (∀ b ∈ CB.dual, b ≠ 0 → qtDloc s D ≤ hammingNorm b) ∧
-      IsRobust CA CB (qtDloc s D) (qtDloc s D) (s ^ 10) ∧
-      IsRobust CA.dual CB.dual (qtDloc s D) (qtDloc s D) (s ^ 10) ∧
-      (∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
-        IsRobust (CA.puncture A') (CB.puncture B') (qtDloc s D - s ^ 7) (qtDloc s D - s ^ 7)
-          (s ^ 11)) ∧
-      (∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
-        IsRobust (CA.dual.puncture A') (CB.dual.puncture B') (qtDloc s D - s ^ 7)
-          (qtDloc s D - s ^ 7) (s ^ 11)) ∧
-      finrank F2 CA + finrank F2 CB = s ^ 8 ∧ finrank F2 CA ≠ finrank F2 CB := by
+    ∃ (CA : LinearCode F2 A) (CB : LinearCode F2 B), GoodLocalCodes s D CA CB := by
   classical
   have hcount := card_not_goodPair_regime_le h hA hB
   set N := Fintype.card (Matrix (Fin (qtRows s)) A F2) *
@@ -349,8 +354,8 @@ theorem exists_good_localCodes {A B : Type u} [Fintype A] [DecidableEq A] [Finty
     rw [Nat.div_le_iff_le_mul_add_pred (by positivity)]
     have : s ^ 11 = s ^ 7 * s ^ 4 := by ring
     nlinarith [Nat.zero_le (s ^ 7)]
-  refine ⟨ofGenerator G, ofCheck H, fun a ha ha0 => ?_, fun b hb hb0 => ?_, fun a ha ha0 => ?_,
-    fun b hb hb0 => ?_, ?_, ?_, fun A' B' hAB => ?_, fun A' B' hAB => ?_, ?_, ?_⟩
+  refine ⟨ofGenerator G, ofCheck H, ⟨fun a ha ha0 => ?_, fun b hb hb0 => ?_, fun a ha ha0 => ?_,
+    fun b hb hb0 => ?_, ?_, ?_, fun A' B' hAB => ?_, fun A' B' hAB => ?_, ?_, ?_⟩⟩
   · have := hGH.dist_A a ha ha0; omega
   · have := hGH.dist_B b hb hb0; omega
   · have := hGH.dist_A_dual a ha ha0; omega

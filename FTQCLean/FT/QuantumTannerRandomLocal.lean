@@ -1,0 +1,133 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.QuantumTannerOverhead
+import FTQCLean.Classical.RandomLocalCodesExist
+
+/-!
+# Quantum Tanner families from expanders alone
+
+`QuantumTannerFamily` records two kinds of hypotheses: expansion of the Cayley graphs, and
+properties of the local codes (four distances, robustness of both dual tensor codes and of their
+puncturings, and local rates). The second kind is now a theorem
+(`LinearCode.exists_good_localCodes`): in the regime `64 ≤ D`, `512 D (log₂ s + 1) ≤ s`, good
+local codes exist for every block. This file packages the remaining hypotheses as
+`QuantumTannerExpanders` and builds a `QuantumTannerFamily` from them
+(`QuantumTannerExpanders.toFamily`), choosing for each block a pair of local codes that a random
+choice produces with probability at least `5 / 8`.
+
+So the constant-overhead theorem for quantum Tanner codes
+(`QuantumTannerFamily.quantumTanner_constant_overhead`) now rests only on the existence of
+left-right Cayley complexes with Ramanujan-like expansion `λ ≤ 2 s⁴` and generator sets of size
+`s⁸` (Leverrier–Zémor take the PSL₂ Cayley graphs of Lubotzky–Phillips–Sarnak and Margulis).
+
+## References
+
+* A. Leverrier and G. Zémor, *Quantum Tanner codes*, FOCS 2022, arXiv:2202.13641, §4.3.
+-/
+
+open Finset LinearCode RobustComplex QuantumTanner
+
+/-- **Expander data for quantum Tanner codes**: groups `G m` of growing order with generator sets
+of size `Δ = s⁸` whose Cayley graphs have second eigenvalue at most `λ ≤ 2 s⁴`, group orders
+growing by at most a factor `γ`, and parameters in the regime `64 ≤ D`,
+`512 D (log₂ s + 1) ≤ s`, `32768 D³ ≤ s`. No hypothesis on local codes. -/
+structure QuantumTannerExpanders where
+  /-- The groups. -/
+  G : ℕ → Type
+  [instGroup : ∀ m, Group (G m)]
+  [instFintype : ∀ m, Fintype (G m)]
+  [instDecEq : ∀ m, DecidableEq (G m)]
+  /-- The left generator sets. -/
+  A : ∀ m, Finset (G m)
+  /-- The right generator sets. -/
+  B : ∀ m, Finset (G m)
+  /-- The size parameter: `Δ = s⁸`. -/
+  s : ℕ
+  /-- The inverse relative local distance. -/
+  D : ℕ
+  /-- The expansion constant. -/
+  lam : ℝ
+  hregime : QtRegime s D
+  hs : 32768 * D ^ 3 ≤ s
+  cardA : ∀ m, (A m).card = s ^ 8
+  cardB : ∀ m, (B m).card = s ^ 8
+  hlam : 0 ≤ lam
+  hlamS : lam ≤ 2 * s ^ 4
+  spectralA : ∀ m (v : G m → ℝ), ∑ g, v g = 0 →
+    ∑ g, leftOp (A m) v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2
+  spectralB : ∀ m (v : G m → ℝ), ∑ g, v g = 0 →
+    ∑ g, rightOp (B m) v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2
+  card_tendsto : Filter.Tendsto (fun m => Fintype.card (G m)) Filter.atTop Filter.atTop
+  /-- The jump ratio of the group orders. -/
+  γ : ℝ
+  hγ_ge : 1 ≤ γ
+  jump_le : ∀ m, (Fintype.card (G (m + 1)) : ℝ) ≤ γ * Fintype.card (G m)
+
+attribute [instance] QuantumTannerExpanders.instGroup QuantumTannerExpanders.instFintype
+  QuantumTannerExpanders.instDecEq
+
+namespace QuantumTannerExpanders
+
+variable (E : QuantumTannerExpanders)
+
+theorem exists_local (m : ℕ) :
+    ∃ (CA : LinearCode F2 (E.A m)) (CB : LinearCode F2 (E.B m)), GoodLocalCodes E.s E.D CA CB :=
+  exists_good_localCodes E.hregime (by rw [Fintype.card_coe, E.cardA])
+    (by rw [Fintype.card_coe, E.cardB])
+
+/-- The left local code of block `m`, chosen among the good ones. -/
+noncomputable def CA (m : ℕ) : LinearCode F2 (E.A m) := (E.exists_local m).choose
+
+/-- The right local code of block `m`, chosen among the good ones. -/
+noncomputable def CB (m : ℕ) : LinearCode F2 (E.B m) := (E.exists_local m).choose_spec.choose
+
+theorem spec (m : ℕ) : GoodLocalCodes E.s E.D (E.CA m) (E.CB m) :=
+  (E.exists_local m).choose_spec.choose_spec
+
+/-- **Quantum Tanner families from expanders alone.** Expander data in the regime, with local
+codes chosen among the good ones, form a `QuantumTannerFamily` with local distance
+`dloc = s⁸ / D + 1`. -/
+noncomputable def toFamily : QuantumTannerFamily where
+  G := E.G
+  A := E.A
+  B := E.B
+  CA := E.CA
+  CB := E.CB
+  s := E.s
+  D := E.D
+  dloc := qtDloc E.s E.D
+  lam := E.lam
+  hD := by have := E.hregime.1; omega
+  hs := E.hs
+  hd := le_mul_qtDloc _ _ E.hregime.D_pos
+  cardA := E.cardA
+  cardB := E.cardB
+  hlam := E.hlam
+  hlamS := E.hlamS
+  spectralA := E.spectralA
+  spectralB := E.spectralB
+  hdA m := (E.spec m).distA
+  hdB m := (E.spec m).distB
+  hdA' m := (E.spec m).distA'
+  hdB' m := (E.spec m).distB'
+  hrob m := (E.spec m).rob
+  hrob' m := (E.spec m).rob'
+  hpunct m := (E.spec m).punct
+  hpunct' m := (E.spec m).punct'
+  hrank m := (E.spec m).rank
+  hrank_ne m := (E.spec m).rank_ne
+  card_tendsto := E.card_tendsto
+  γ := E.γ
+  hγ_ge := E.hγ_ge
+  jump_le := E.jump_le
+
+@[simp] theorem toFamily_s : E.toFamily.s = E.s := rfl
+
+@[simp] theorem toFamily_D : E.toFamily.D = E.D := rfl
+
+@[simp] theorem toFamily_G : E.toFamily.G = E.G := rfl
+
+end QuantumTannerExpanders
