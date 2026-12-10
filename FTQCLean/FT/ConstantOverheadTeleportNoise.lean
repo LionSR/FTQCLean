@@ -54,7 +54,7 @@ except with probability `N (2 Peierls + 2 δ)`.
 * `recSet ω t`: the support of the record error of step `t`; `isNearLS_recSet`: rate
   `pM + pF + pK + 2 ε` up to `2 δ` — Gottesman's condition (28), with the previous output
   block as the input of the step.
-* `prob_exists_halfBad_le` (**a computation of `N` teleported gates**): the probability that the
+* `prob_badRun_le` (**a computation of `N` teleported gates**): the probability that the
   record set of some step is half-bad for the phase or the bit problem is at most
   `N (Peierls_p + Peierls_b + 2 δ)`.
 * `run_eq_of_good` (**exactness on the good event**): on every fault configuration outside that
