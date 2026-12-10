@@ -98,4 +98,22 @@ noncomputable def toSingleShot : SingleShotTannerFamily where
 theorem singleShot_threshold_pos (S : ℕ) : 0 < E.toSingleShot.threshold S :=
   E.toSingleShot.threshold_pos S
 
+/-- **Single-shot memory from expanders alone: the three headline facts.** For quantum Tanner
+codes built from expander data with random local codes:
+* the circuit-level threshold is positive for every schedule depth `S`, and does not depend on the
+  code size (the memory statement itself is `SingleShotTannerFamily.singleShot_memory`);
+* data qubits and ancillas number at most `5 s¹⁶` per logical qubit;
+* for `T m ≤ a |G_m|^β` rounds, the failure bound `2 (T m + 1) 2^{-(k_m + 1)}` tends to `0`. -/
+theorem singleShot_headline (S β : ℕ) {a : ℝ} (T : ℕ → ℕ)
+    (hT : ∀ m, (T m : ℝ) + 1 ≤ a * (Fintype.card (E.G m) : ℝ) ^ β) :
+    0 < E.toSingleShot.threshold S ∧
+    (∀ m, Fintype.card (QuantumTanner.Sq (E.A m) (E.B m)) +
+        Fintype.card (QuantumTanner.ZRow (E.CA m) (E.CB m)) +
+        Fintype.card (QuantumTanner.XRow (E.CA m) (E.CB m)) ≤
+      5 * E.s ^ 16 * (E.toFamily.qcode m).toStabCode.numLogical) ∧
+    Filter.Tendsto (fun m => 2 * ((T m + 1) * (1 / 2 : ℝ) ^ (E.toSingleShot.budget m + 1)))
+      Filter.atTop (nhds 0) :=
+  ⟨E.toSingleShot.threshold_pos S, E.toSingleShot.card_circuitQubits_le,
+    E.toSingleShot.tendsto_failBound_poly β T hT⟩
+
 end QuantumTannerExpanders
