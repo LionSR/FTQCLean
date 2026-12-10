@@ -43,6 +43,13 @@ operators (up to phases) and level `2` the logical Clifford gates.
 * `BravyiKoenig.logicalLevel_two_of_regions`: the geometric form: if every logical Pauli can be
   cleaned off a region `A` and off a region `B`, and `(Aᶜ)⁺ ∩ (Bᶜ)⁺⁺` is correctable, then `U`
   is a logical Clifford gate.
+* `BravyiKoenig.exists_clean`: the Bravyi–Terhal cleaning lemma on the code space.
+* `BravyiKoenig.logicalLevel_one_of_correctsErasure`,
+  `BravyiKoenig.logicalLevel_two_of_correctsErasure`: for a stabilizer code, if `A` and `(Aᶜ)⁺`
+  are correctable, a locality-preserving logical gate is a logical Pauli; if `A`, `B` and
+  `(Aᶜ)⁺ ∩ (Bᶜ)⁺⁺` are correctable, it is a logical Clifford gate.
+* `BravyiKoenig.logicalLevel_two_of_distGE`: the same when the three regions have fewer qubits
+  than the distance.
 
 Source: S. Bravyi and R. König, *Classification of topologically protected gates for local
 stabilizer codes*, Phys. Rev. Lett. 110, 170503 (2013), arXiv:1206.1609; F. Pastawski and
@@ -339,5 +346,93 @@ theorem logicalLevel_two_of_regions (hUl : IsLogical Q U) (hU : IsLocal U enl)
   have h2 : R'.support ⊆ Finset.univ \ B := fun i hi =>
     Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, Finset.disjoint_left.mp hRB hi⟩
   exact supportedOperators_mono (Finset.inter_subset_inter (hmono h1) (hmono (hmono h2)))
+
+/-! ### Stabilizer codes -/
+
+open StabCode Pauli in
+/-- The logical Pauli operators of a stabilizer code: the matrices of the elements of its
+normalizer. -/
+noncomputable def logicalPaulis (S : StabCode ι) : Set (Op ι) :=
+  toMatrix '' (S.normalizer : Set (Pauli ι))
+
+section Stabilizer
+
+open StabCode Pauli
+
+variable {S : StabCode ι}
+
+/-- The matrix of an element of the normalizer is a logical unitary. -/
+theorem isLogical_toMatrix {N : Pauli ι} (hN : N ∈ S.normalizer) :
+    IsLogical S.codeSpace (toMatrix N) :=
+  ⟨toMatrix_mem_unitaryGroup N, fun _ hψ => toMatrix_mulVec_mem_codeSpace hN hψ⟩
+
+theorem isLogical_of_mem_logicalPaulis : ∀ P ∈ logicalPaulis S, IsLogical S.codeSpace P := by
+  rintro _ ⟨N, hN, rfl⟩
+  exact isLogical_toMatrix hN
+
+/-- For a stabilizer code, a region is correctable in the Hilbert-space sense (every operator
+supported on it is detectable) exactly when it is correctable for erasures. -/
+theorem detects_supportedOperators_iff {L : Finset ι} :
+    QCode.Detects S.codeSpace (supportedOperators (fun _ : ι => F2) L) ↔ S.CorrectsErasure L := by
+  rw [show (supportedOperators (fun _ : ι => F2) L : Set (Op ι)) =
+      (Subalgebra.toSubmodule (supportedOperators (fun _ : ι => F2) L).toSubalgebra :
+        Set (Op ι)) from rfl,
+    ← GenPauli.span_toMatrix_support_subset (φ := F2.toPhase) Pauli.phaseChar
+      Pauli.isPrimitive_phaseChar_toPhase L,
+    QCode.detects_span_iff, detects_codeSpace_iff, correctsErasure_iff]
+  exact ⟨fun h P hPN hP => h P hP hPN, fun h P hP hPN => h P hPN hP⟩
+
+/-- **Cleaning on the code space** (Bravyi–Terhal): if the region `L` is correctable, every
+logical Pauli operator acts on the code as a logical Pauli operator supported off `L`. -/
+theorem exists_clean {L : Finset ι} (hL : S.CorrectsErasure L) {N : Pauli ι}
+    (hN : N ∈ S.normalizer) :
+    ∃ N' ∈ S.normalizer, EqOn S.codeSpace (toMatrix N) (toMatrix N') ∧ Disjoint N'.support L := by
+  obtain ⟨M, hM, N', hN', rfl, hd⟩ := exists_logical_disjoint_of_correctsErasure hL hN
+  refine ⟨N', hN', fun ψ hψ => ?_, hd⟩
+  rw [map_mul, ← mulVec_mulVec, mem_codeSpace.1 (toMatrix_mulVec_mem_codeSpace hN' hψ) M hM]
+
+/-- **Bravyi–König for stabilizer codes, one dimension.** If a region `A` is correctable and
+so is the enlargement `(Aᶜ)⁺` of its complement, every locality-preserving logical unitary acts
+on the code as a logical Pauli operator up to phase. -/
+theorem logicalLevel_one_of_correctsErasure (hUl : IsLogical S.codeSpace U) (hU : IsLocal U enl)
+    (hmono : Monotone enl) (A : Finset ι) (hA : S.CorrectsErasure A)
+    (hA' : S.CorrectsErasure (enl (Finset.univ \ A))) :
+    LogicalLevel S.codeSpace (logicalPaulis S) 1 U := by
+  refine logicalLevel_one hUl hU isLogical_of_mem_logicalPaulis ?_
+  rintro _ ⟨N, hN, rfl⟩
+  obtain ⟨N', hN', heq, hd⟩ := exists_clean hA hN
+  refine ⟨N', (isLogical_toMatrix hN').preserves, heq,
+    (detects_supportedOperators_iff.2 hA').mono (supportedOperators_mono (hmono ?_))⟩
+  exact fun i hi => Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, Finset.disjoint_left.mp hd hi⟩
+
+/-- **Bravyi–König for stabilizer codes, two dimensions.** If the regions `A`, `B` and
+`(Aᶜ)⁺ ∩ (Bᶜ)⁺⁺` are correctable, every locality-preserving logical unitary acts on the code as
+a logical Clifford gate. -/
+theorem logicalLevel_two_of_correctsErasure (hUl : IsLogical S.codeSpace U) (hU : IsLocal U enl)
+    (hmono : Monotone enl) (A B : Finset ι) (hA : S.CorrectsErasure A)
+    (hB : S.CorrectsErasure B)
+    (hAB : S.CorrectsErasure (enl (Finset.univ \ A) ∩ enl (enl (Finset.univ \ B)))) :
+    LogicalLevel S.codeSpace (logicalPaulis S) 2 U := by
+  refine logicalLevel_two_of_regions hUl hU hmono isLogical_of_mem_logicalPaulis A B ?_ ?_
+    (detects_supportedOperators_iff.2 hAB)
+  · rintro _ ⟨N, hN, rfl⟩
+    obtain ⟨N', hN', heq, hd⟩ := exists_clean hA hN
+    exact ⟨N', (isLogical_toMatrix hN').preserves, heq, hd⟩
+  · rintro _ ⟨N, hN, rfl⟩
+    obtain ⟨N', hN', heq, hd⟩ := exists_clean hB hN
+    exact ⟨N', (isLogical_toMatrix hN').preserves, heq, hd⟩
+
+/-- **Bravyi–König by counting.** For a stabilizer code of distance at least `d`, if the regions
+`A`, `B` and `(Aᶜ)⁺ ∩ (Bᶜ)⁺⁺` all have fewer than `d` qubits, every locality-preserving logical
+unitary acts on the code as a logical Clifford gate. -/
+theorem logicalLevel_two_of_distGE (hUl : IsLogical S.codeSpace U) (hU : IsLocal U enl)
+    (hmono : Monotone enl) {d : ℕ} (hd : S.DistGE d) (A B : Finset ι) (hA : A.card < d)
+    (hB : B.card < d)
+    (hAB : (enl (Finset.univ \ A) ∩ enl (enl (Finset.univ \ B))).card < d) :
+    LogicalLevel S.codeSpace (logicalPaulis S) 2 U :=
+  logicalLevel_two_of_correctsErasure hUl hU hmono A B (correctsErasure_of_card_lt hd hA)
+    (correctsErasure_of_card_lt hd hB) (correctsErasure_of_card_lt hd hAB)
+
+end Stabilizer
 
 end BravyiKoenig
