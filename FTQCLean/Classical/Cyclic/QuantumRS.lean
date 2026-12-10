@@ -125,6 +125,22 @@ theorem exists_quantumMDS (hn : n ∣ p - 1) {δ : ℕ} (hδ : 2 * (δ - 1) < n)
   rw [finrank_gen hα (by omega)] at hQ1
   omega
 
+open QuditStabCode in
+/-- The cyclic quantum Reed–Solomon codes have distance exactly `δ`: by the qudit quantum
+Singleton bound they are quantum MDS (for `δ ≥ 1`). -/
+theorem exists_quantumMDS_eq (hn : n ∣ p - 1) {δ : ℕ} (hδ1 : 1 ≤ δ) (hδ : 2 * (δ - 1) < n) :
+    ∃ Q : QuditStabCode p (ZMod n), Q.numLogical = n - 2 * (δ - 1) ∧ Q.distance = δ := by
+  obtain ⟨Q, h1, h2⟩ := exists_quantumMDS hn hδ
+  refine ⟨Q, h1, le_antisymm ?_ h2⟩
+  by_contra hlt
+  push Not at hlt
+  have h3 : ((δ + 1 : ℕ) : ℕ∞) ≤ Q.distance := by
+    push_cast
+    exact Order.add_one_le_of_lt hlt
+  have := singleton_bound (S := Q) (δ := δ) (by omega) (le_distance_iff.1 h3)
+  rw [ZMod.card] at this
+  omega
+
 section PrimePower
 
 variable {F : Type*} [Field F] [Fintype F] [DecidableEq F] [Algebra (ZMod p) F]

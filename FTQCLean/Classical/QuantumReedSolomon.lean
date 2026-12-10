@@ -105,6 +105,22 @@ theorem exists_quantumMDS_prime {k : ℕ} (hk : 2 * k ≤ p) :
   have := ZMod.card p
   omega
 
+open QuditStabCode in
+/-- The codes of `exists_quantumMDS_prime` have distance exactly `k + 1` when `2k < p`: by the
+qudit quantum Singleton bound they are quantum MDS. -/
+theorem exists_quantumMDS_prime_eq {k : ℕ} (hk : 2 * k < p) :
+    ∃ Q : QuditStabCode p (ZMod p), Q.numLogical = p - 2 * k ∧ Q.distance = k + 1 := by
+  obtain ⟨Q, h1, h2⟩ := exists_quantumMDS_prime hk.le
+  refine ⟨Q, h1, le_antisymm ?_ h2⟩
+  by_contra hlt
+  push Not at hlt
+  have h3 : ((k + 1 + 1 : ℕ) : ℕ∞) ≤ Q.distance := by
+    push_cast
+    exact Order.add_one_le_of_lt hlt
+  have := singleton_bound (S := Q) (δ := k + 1) (by omega) (le_distance_iff.1 h3)
+  rw [ZMod.card] at this
+  omega
+
 end Prime
 
 section PrimePower
