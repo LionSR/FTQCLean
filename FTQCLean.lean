@@ -347,6 +347,7 @@ import FTQCLean.FT.FlagSchedule
 import FTQCLean.FT.FlagScheduleCheck
 import FTQCLean.FT.FlagCodeCertificate
 import FTQCLean.FT.FlagCodeCertificateThree
+import FTQCLean.FT.FlagCodeCertificateFour
 import FTQCLean.FT.FlagColorCode
 import FTQCLean.FT.FlagColorCode17
 import FTQCLean.FT.FlagColorCode31
