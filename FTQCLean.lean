@@ -521,6 +521,7 @@ import FTQCLean.Stabilizer.SmallExamples
 import FTQCLean.Codes.Quantum.TransversalCliffords
 import FTQCLean.FT.Assumptions.NonUnitalCooling
 import FTQCLean.FT.LogicalClifford
+import FTQCLean.FT.FoldTransversal
 import FTQCLean.FT.MeasurementFree.ClassicalRepetition
 import FTQCLean.FT.MeasurementFree.SteaneEC
 import FTQCLean.FT.TransversalPower
