@@ -469,4 +469,97 @@ theorem surgeryTV_decoded_tv_le (d m0 m1 T : ℕ) (hd : 1 ≤ d) (h01 : m0 ≤ m
     (surg_detCond_obs hd h01 h1T A hzLA) card_sX_le card_sZ_le (by omega)
     (distGE_surg hd h01 h1T) hdec
 
+/-- **Lattice surgery with in-flight readout from the seam input, decoded by minimum weight**:
+the two patches start in `|0…0⟩`, the seam in `|+⟩`. -/
+theorem surgeryTV_seam_minWeight_tv_le (d m0 m1 T : ℕ) (hd : 1 ≤ d) (h01 : m0 ≤ m1)
+    (h1T : m1 ≤ T) :
+    ∃ (d₀ : Fin (T + 2) × Fin (rectSched (2 * d + 1) d).nZ → F2) (o₀ : Unit → F2),
+      ∀ {w : Finset (Mech (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d).nX
+          (rectSched (2 * d + 1) d).nZ 4 T) → ℝ} {p : ℝ},
+        IsLocalStochastic w (fun _ => p) →
+        0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
+        tvDist (mixedDecodedOutLaw (circT (surgSched d m0 m1 T))
+            (detectorsT (surgSched d m0 m1 T) (surgE d m0 m1 T)
+              (rMask ⟨m0, by omega⟩ (mergeB d)))
+            (faultModelT (surgSched d m0 m1 T))
+            (memDemT (surgSched d m0 m1 T) (surgE d m0 m1 T)
+              (rMask ⟨m0, by omega⟩ (mergeB d))).minWeightDecoder d₀
+            (Matrix.vecMulVec (seamState d T) (star (seamState d T))) w)
+            (liftIdeal (delta o₀)) ≤
+          (Fintype.card (Mech (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d).nX
+              (rectSched (2 * d + 1) d).nZ 4 T) : ℝ) /
+              (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
+            (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ min d (m1 - m0 + 1) /
+            (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
+  obtain ⟨d₀, o₀, h⟩ := surgeryTV_decoded_tv_le d m0 m1 T hd h01 h1T (seamCode d)
+    (fun b hb => mem_dual_seamCode (hZ_seam hb)) (mem_dual_seamCode (zZZ_seam hd))
+    (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving
+  exact ⟨d₀, o₀, fun hw hp hpt =>
+    h (cssZeroState_mem_zeroCodeSpace _) (cssZeroState_norm _) hw hp hpt⟩
+
+/-- The number of fault mechanisms of `3d + 1` rounds on the `(2d + 1) × d` grid is cubic in
+`d`. -/
+theorem card_mech_surgTV_le (d : ℕ) :
+    (Fintype.card (Mech (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d).nX
+      (rectSched (2 * d + 1) d).nZ 4 (3 * d)) : ℝ) ≤ 840 * ((d : ℝ) + 1) ^ 3 := by
+  have h : Fintype.card (Mech (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d).nX
+      (rectSched (2 * d + 1) d).nZ 4 (3 * d)) =
+      (3 * d + 1) * (3 * ((2 * d + 1) * d) + 16 * 4 * ((2 * d + 1 + 1) * (d + 1)) +
+        16 * 4 * ((2 * d + 1 + 1) * (d + 1)) + 3 * ((2 * d + 1 + 1) * (d + 1)) +
+        4 * ((2 * d + 1 + 1) * (d + 1))) + (2 * d + 1) * d := by
+    refine (card_mech (S := rectSched (2 * d + 1) d) (T := 3 * d)).trans ?_
+    simp only [rectSched, Fintype.card_prod, Fintype.card_fin]
+  have hn : Fintype.card (Mech (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d).nX
+      (rectSched (2 * d + 1) d).nZ 4 (3 * d)) ≤ 840 * (d + 1) ^ 3 := by
+    rw [h]
+    have e : (2 * d + 1 + 1) * (d + 1) = 2 * ((d + 1) * (d + 1)) := by ring
+    have h1 : (2 * d + 1) * d ≤ 2 * ((d + 1) * (d + 1)) := by nlinarith
+    have h2 : 3 * ((2 * d + 1) * d) + 16 * 4 * ((2 * d + 1 + 1) * (d + 1)) +
+        16 * 4 * ((2 * d + 1 + 1) * (d + 1)) + 3 * ((2 * d + 1 + 1) * (d + 1)) +
+        4 * ((2 * d + 1 + 1) * (d + 1)) ≤ 276 * ((d + 1) * (d + 1)) := by
+      rw [e]; nlinarith
+    have h3 : (3 * d + 1) * (276 * ((d + 1) * (d + 1))) ≤ 828 * (d + 1) ^ 3 := by
+      have : 3 * d + 1 ≤ 3 * (d + 1) := by omega
+      calc (3 * d + 1) * (276 * ((d + 1) * (d + 1)))
+          ≤ (3 * (d + 1)) * (276 * ((d + 1) * (d + 1))) := Nat.mul_le_mul_right _ this
+        _ = 828 * (d + 1) ^ 3 := by ring
+    have h4 : (2 * d + 1) * d ≤ 12 * (d + 1) ^ 3 := by nlinarith
+    calc _ ≤ (3 * d + 1) * (276 * ((d + 1) * (d + 1))) + (2 * d + 1) * d :=
+          Nat.add_le_add_right (Nat.mul_le_mul_left _ h2) _
+      _ ≤ 828 * (d + 1) ^ 3 + 12 * (d + 1) ^ 3 := Nat.add_le_add h3 h4
+      _ = 840 * (d + 1) ^ 3 := by ring
+  exact_mod_cast hn
+
+/-- **The threshold theorem for lattice surgery with in-flight readout.** For every physical
+error rate `p` below the threshold `(2 e Δ)⁻²` and every `ε > 0`, there is a distance beyond
+which the lattice-surgery `Z ⊗ Z` measurement of two distance-`d` rotated surface-code patches
+(from the seam input) — `d` rounds on the separate patches, `d + 1` merged rounds, `d` rounds
+after the split, the `Z ⊗ Z` outcome read from the seam checks of the first merged round,
+decoded by minimum weight — outputs the ideal outcome up to total-variation error `ε` under every
+local stochastic circuit noise of strength `p`. -/
+theorem surgeryTV_threshold {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
+    ∃ D : ℕ, ∀ d ≥ D,
+      ∃ (d₀ : Fin (3 * d + 2) × Fin (rectSched (2 * d + 1) d).nZ → F2) (o₀ : Unit → F2),
+        ∀ {w : Finset (Mech (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d).nX
+            (rectSched (2 * d + 1) d).nZ 4 (3 * d)) → ℝ},
+          IsLocalStochastic w (fun _ => p) →
+          tvDist (mixedDecodedOutLaw (circT (surgSched d d (2 * d) (3 * d)))
+              (detectorsT (surgSched d d (2 * d) (3 * d)) (surgE d d (2 * d) (3 * d))
+                (rMask ⟨d, by omega⟩ (mergeB d)))
+              (faultModelT (surgSched d d (2 * d) (3 * d)))
+              (memDemT (surgSched d d (2 * d) (3 * d)) (surgE d d (2 * d) (3 * d))
+                (rMask ⟨d, by omega⟩ (mergeB d))).minWeightDecoder d₀
+              (Matrix.vecMulVec (seamState d (3 * d)) (star (seamState d (3 * d)))) w)
+              (liftIdeal (delta o₀)) ≤ ε := by
+  obtain ⟨D, hD⟩ := RotatedMemory.eventually_cubic_bound_le' (K := 840) (by norm_num) hp0 hp hε
+  refine ⟨D, fun d hd => ?_⟩
+  obtain ⟨hd1, hN⟩ := hD d hd
+  obtain ⟨d₀, o₀, h⟩ := surgeryTV_seam_minWeight_tv_le d d (2 * d) (3 * d) hd1 (by omega)
+    (by omega)
+  refine ⟨d₀, o₀, fun hw => ?_⟩
+  have h' := h hw hp0 hp
+  rw [show min d (2 * d - d + 1) = d by omega] at h'
+  exact h'.trans (hN _ (card_mech_surgTV_le d))
+
 end TVSurgery
