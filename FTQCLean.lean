@@ -32,6 +32,7 @@ import FTQCLean.Classical.BerlekampWelch
 import FTQCLean.Classical.BCH
 import FTQCLean.Classical.Goppa
 import FTQCLean.Classical.Griesmer
+import FTQCLean.Classical.PolarBEC
 import FTQCLean.Classical.SudanListDecoding
 import FTQCLean.Classical.Johnson
 import FTQCLean.Classical.BLR
