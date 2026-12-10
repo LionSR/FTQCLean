@@ -63,6 +63,7 @@ import FTQCLean.Classical.Cyclic.KeyEquation
 import FTQCLean.Classical.Cyclic.Sugiyama
 import FTQCLean.Classical.QuantumReedSolomon
 import FTQCLean.Stabilizer.FieldSingleton
+import FTQCLean.Stabilizer.FieldPropagation
 import FTQCLean.Classical.HermitianConstruction
 import FTQCLean.Classical.HermitianReedSolomon
 import FTQCLean.Classical.SubfieldSubcode
