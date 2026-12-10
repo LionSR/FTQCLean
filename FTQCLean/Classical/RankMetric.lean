@@ -29,7 +29,8 @@ of the words `(f(g₁), …, f(gₙ))` for the *linearized polynomials* `f = ∑
 * The entries of the codeword span `f(span_K g)`, of dimension `n - dim(ker f ∩ span g) ≥
   n - k + 1` (`Gabidulin.le_rankWeight`).
 * So for `k ≤ n` the code has dimension `k` (`Gabidulin.finrank_code`) and rank distance
-  `n - k + 1`: it is MRD (`Gabidulin.isMRD`).
+  `n - k + 1`: it is MRD (`Gabidulin.isMRD`). Taking `g` a part of a basis gives MRD codes for
+  every `1 ≤ k ≤ n ≤ [L : K]` (`Gabidulin.exists_mrd`).
 -/
 
 open Finset Module Polynomial
@@ -284,5 +285,21 @@ theorem isMRD {g : ι → L} (hg : LinearIndependent K g) {k : ℕ} (hk1 : 1 ≤
   refine ⟨x, hx, hx0, le_antisymm ?_ (le_rankWeight_of_mem hg hx hx0)⟩
   have := rankWeight_le_hammingNorm (K := K) x
   omega
+
+omit [Fintype K] in
+/-- **Existence of MRD codes.** For `1 ≤ k ≤ n ≤ m = [L : K]` there is an `L`-linear code of
+length `n` and dimension `k` whose nonzero words all have rank weight at least `n - k + 1`. -/
+theorem exists_mrd [Finite K] {k : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ Fintype.card ι)
+    (hn : Fintype.card ι ≤ finrank K L) :
+    ∃ C : LinearCode L ι, finrank L C = k ∧
+      ∀ x ∈ C, x ≠ 0 → Fintype.card ι + 1 ≤ rankWeight K x + k := by
+  cases nonempty_fintype K
+  let b := Module.finBasis K L
+  let emb : ι → Fin (finrank K L) := fun i => Fin.castLE hn (Fintype.equivFin ι i)
+  have hemb : Function.Injective emb := fun i j h =>
+    (Fintype.equivFin ι).injective (Fin.castLE_injective hn h)
+  have hg : LinearIndependent K (b ∘ emb) := b.linearIndependent.comp _ hemb
+  obtain ⟨hdim, hd, -⟩ := isMRD hg hk1 hk
+  exact ⟨code K (b ∘ emb) k, hdim, hd⟩
 
 end Gabidulin
