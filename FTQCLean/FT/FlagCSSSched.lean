@@ -17,13 +17,17 @@ gates). Every such schedule satisfies the core for one fault less than its weigh
 `PauliFrame.mixed_flagShorEC_isFTEC` the block-restart protocol corrects `t` faults whenever the
 `X`- and `Z`-distances are at least `2 t + 1` (`PauliFrame.CSSFlag.flagShorEC_isFTEC`).
 
-The checks of the surface and toric codes have weight at most four, so both families correct up
-to half their distance with flag circuits, at every size.
+The same holds for hypergraph products whose checks have weight at most six, with the
+Tillich–Zémor bound in place of the distance. The checks of the surface and toric codes have
+weight at most four, so both families correct up to half their distance with flag circuits, at
+every size.
 
 ## Main statements
 
 * `PauliFrame.CSSFlag.flagShorEC_isFTEC`: flag fault-tolerant error correction of CSS codes with
   check weights at most six, up to half the distance.
+* `PauliFrame.CSSFlag.hgp_flagShorEC_isFTEC`: hypergraph product codes with checks of weight at
+  most six, up to half the Tillich–Zémor distance bound.
 * `PauliFrame.CSSFlag.surfaceCode_flagShorEC_isFTEC`: the surface code of distance `m + 1`
   corrects `t` faults for `2 t ≤ m`.
 * `PauliFrame.CSSFlag.toricCode_flagShorEC_isFTEC`: the toric code of distance `L` corrects `t`
@@ -201,6 +205,35 @@ theorem flagShorEC_isFTEC (h : HX * HZᵀ = 0) (hX : HX.RowWeightLe 6) (hZ : HZ.
     (circ_pauli_mem HX HZ h) (span_pauli HX HZ h)
     (CSSCode.distGE_hat_of_xDistGE_of_zDistGE (CSSCode.le_xDistance_iff.1 hx)
       (CSSCode.le_zDistance_iff.1 hz))
+
+/-- **Flag fault-tolerant error correction of hypergraph product codes.** If the row and column
+weights of `H₁` and `H₂` keep the checks of `CSSCode.hgp H₁ H₂` at weight at most six and the four
+classical distances of `ker H₁`, `ker H₂`, `ker H₁ᵀ` and `ker H₂ᵀ` are at least `2 t + 1`, flag
+circuits correct `t` faults. -/
+theorem hgp_flagShorEC_isFTEC {r₁ n₁ r₂ n₂ : Type*} [Fintype r₁] [Fintype n₁] [Fintype r₂]
+    [Fintype n₂] [DecidableEq r₁] [DecidableEq n₁] [DecidableEq r₂] [DecidableEq n₂]
+    [Nonempty (r₁ × n₂)] [Nonempty (n₁ × r₂)] {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2}
+    {r₁w c₁w r₂w c₂w : ℕ} (hr₁ : H₁.RowWeightLe r₁w) (hc₁ : H₁.ColWeightLe c₁w)
+    (hr₂ : H₂.RowWeightLe r₂w) (hc₂ : H₂.ColWeightLe c₂w) (hX : r₁w + c₂w ≤ 6)
+    (hZ : r₂w + c₁w ≤ 6) {t : ℕ}
+    (hd : ((2 * t + 1 : ℕ) : ℕ∞) ≤
+      min (min (ClassicalCode.minDist (LinearCode.ofCheck H₁ : Set (n₁ → F2)))
+          (ClassicalCode.minDist (LinearCode.ofCheck H₂ : Set (n₂ → F2))))
+        (min (ClassicalCode.minDist (LinearCode.ofCheck H₁ᵀ : Set (r₁ → F2)))
+          (ClassicalCode.minDist (LinearCode.ofCheck H₂ᵀ : Set (r₂ → F2))))) :
+    (flagShorEC (gadget (hgpHX H₁ H₂) (hgpHZ H₁ H₂))
+      (Fintype.card (r₁ × n₂) + Fintype.card (n₁ × r₂))
+      (fun j => (circ (hgpHX H₁ H₂) (hgpHZ H₁ H₂) j).pauli)
+      (errors (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) t ((t + 1) * (t + 1)) (t + 1)).IsFTEC
+      (CSSCode.hgp H₁ H₂).toStabCode.hat t :=
+  flagShorEC_isFTEC _ _ (hgpHX_mul_hgpHZ_transpose _ _)
+    ((rowWeightLe_hgpHX hr₁ hc₂).mono hX) ((rowWeightLe_hgpHZ hc₁ hr₂).mono hZ)
+    ((le_min (hd.trans ((min_le_left _ _).trans (min_le_right _ _)))
+      (hd.trans ((min_le_right _ _).trans (min_le_left _ _)))).trans
+      (CSSCode.min_minDist_le_xDistance_hgp H₁ H₂))
+    ((le_min (hd.trans ((min_le_left _ _).trans (min_le_left _ _)))
+      (hd.trans ((min_le_right _ _).trans (min_le_right _ _)))).trans
+      (CSSCode.min_minDist_le_zDistance_hgp H₁ H₂))
 
 /-- **The surface code of distance `m + 1` corrects `t` faults with flag circuits for
 `2 t ≤ m`.** -/
