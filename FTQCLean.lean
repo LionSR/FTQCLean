@@ -432,6 +432,7 @@ import FTQCLean.Stabilizer.QuantumTannerDistance
 import FTQCLean.Stabilizer.QuantumTannerDistanceDual
 import FTQCLean.Stabilizer.QuantumTannerLTC
 import FTQCLean.Stabilizer.QuantumTannerAsymptotic
+import FTQCLean.Stabilizer.QuantumTannerChecks
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
@@ -742,6 +743,7 @@ import FTQCLean.FT.Tower.PhaseThreshold
 import FTQCLean.Quantum.Channel.MutualInfoAdditivity
 import FTQCLean.Quantum.Channel.PauliEACapacity
 import FTQCLean.FT.ConstantOverheadCSS
+import FTQCLean.FT.QuantumTannerOverhead
 import FTQCLean.FT.ExRec.HilbertBenign
 import FTQCLean.FT.ExRec.HilbertProtocolSim
 import FTQCLean.FT.ExRec.HilbertSharedEnv
