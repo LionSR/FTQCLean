@@ -323,6 +323,7 @@ import FTQCLean.Stabilizer.Generators
 import FTQCLean.Stabilizer.GraphState
 import FTQCLean.Stabilizer.HGP
 import FTQCLean.Stabilizer.HGPGallager
+import FTQCLean.Stabilizer.HGPSmallSetFlip
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
