@@ -18,6 +18,8 @@ the Born law than `(1 - (1 - C(d, w) (p/16)^w (1 - p)^w)^(T - m1 1)) / 2`.
 
 * `TVChain.chain_rounds`, `TVChain.chainX_rounds`: the sharp cluster bound together with this
   lower bound, for `Z`- and `X`-type surgery.
+* `TVChain.chain_theta`, `TVChain.chainX_theta`: both bounds explicit and linear in the number of
+  rounds.
 -/
 
 open Finset Matrix FlatCircuit ComposableFT CSSExtraction TVExtraction RotRect TVRowCut
@@ -251,5 +253,150 @@ theorem chainX_rounds (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1 ≤ 
       (k := w) (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
     rw [e, hcard, card_rounds_after hT] at h
     exact h
+
+/-- The number of fault mechanisms of `T + 1` rounds on a chain of `k + 1` patches. -/
+theorem card_mech_chainT_le (d k T : ℕ) :
+    (Fintype.card (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
+      (rectSched (chainR d k) d).nZ 4 T) : ℝ) ≤
+      140 * ((k : ℝ) + 1) * ((T : ℝ) + 1) * ((d : ℝ) + 1) ^ 2 := by
+  have h : Fintype.card (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
+      (rectSched (chainR d k) d).nZ 4 T) =
+      (T + 1) * (3 * ((k * (d + 1) + d) * d) +
+        16 * 4 * ((k * (d + 1) + d + 1) * (d + 1)) +
+        16 * 4 * ((k * (d + 1) + d + 1) * (d + 1)) + 3 * ((k * (d + 1) + d + 1) * (d + 1)) +
+        4 * ((k * (d + 1) + d + 1) * (d + 1))) + (k * (d + 1) + d) * d := by
+    refine (card_mech (S := rectSched (chainR d k) d) (T := T)).trans ?_
+    simp only [rectSched, Fintype.card_prod, Fintype.card_fin]
+  have hn : Fintype.card (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
+      (rectSched (chainR d k) d).nZ 4 T) ≤ 140 * (k + 1) * (T + 1) * (d + 1) ^ 2 := by
+    rw [h]
+    have e1 : (k * (d + 1) + d + 1) * (d + 1) = (k + 1) * (d + 1) ^ 2 := by ring
+    have e2 : (k * (d + 1) + d) * d ≤ (k + 1) * (d + 1) ^ 2 := by nlinarith
+    rw [e1, show 140 * (k + 1) * (T + 1) * (d + 1) ^ 2 =
+      140 * (T + 1) * ((k + 1) * (d + 1) ^ 2) by ring]
+    generalize (k * (d + 1) + d) * d = X at e2 ⊢
+    generalize (k + 1) * (d + 1) ^ 2 = Y at e2 ⊢
+    have h3 : (T + 1) * X ≤ (T + 1) * Y := Nat.mul_le_mul_left _ e2
+    have h4 : X ≤ (T + 1) * Y := e2.trans (Nat.le_mul_of_pos_left _ (by omega))
+    nlinarith
+  exact_mod_cast hn
+
+/-- **The decoded error of lattice surgery is linear in the number of rounds.** For the chain
+surgery of `k + 1 ≥ 2` distance-`d` rotated surface-code patches with merge windows of at least
+`M ≥ 1` rounds, under location-wise depolarizing noise of strength `p` below threshold, there is one
+reference syndrome `d₀` for which, on the logical `|0⟩` input, no decoder is closer to the Born law
+than `n a / (2 (1 + n a))` with `n = T - m1 1` the number of rounds after the first merge window and
+`a = C(d, w) (p/16)^w (1 - p)^w`, `d < 2w ≤ 2d`, while minimum-weight decoding is within
+`140 (k + 1) (T + 1) (d + 1)^2 / (e Δ) · (2 e Δ)^m p^⌈m/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)` with
+`m = min(d, M)`.
+-/
+theorem chain_theta (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1 ≤ d) (hk : 1 ≤ k)
+    (hM : Windows k T m0 m1 M) (hM1 : 1 ≤ M) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) :
+    ∃ d₀ : Fin (T + 2) × Fin (rectSched (chainR d k) d).nZ → F2,
+      (∀ dec : Decoder (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1)
+          (chainW d k T m0 m1)), ∀ {w : ℕ}, d < 2 * w → w ≤ d →
+        ((T - m1 1 : ℕ) : ℝ) * ((d.choose w : ℝ) * ((p / 16) ^ w * (1 - p) ^ w)) /
+            (2 * (1 + ((T - m1 1 : ℕ) : ℝ) * ((d.choose w : ℝ) * ((p / 16) ^ w * (1 - p) ^ w)))) ≤
+          tvDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
+              (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
+              (faultModelT (chainSched d k T m0 m1)) dec d₀
+              (vecMulVec (zeroInput (S := rectSched (chainR d k) d) (T := T) (patchZ d k)
+                  (patchZ_le_dual_bot d k))
+                (star (zeroInput (S := rectSched (chainR d k) d) (T := T) (patchZ d k)
+                  (patchZ_le_dual_bot d k))))
+              (depolWeight (rectSched (chainR d k) d) T p))
+            (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
+              (chainLog d k o)) (zeroInput (S := rectSched (chainR d k) d) (T := T)
+                (patchZ d k) (patchZ_le_dual_bot d k))))) ∧
+      tvDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
+          (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
+          (faultModelT (chainSched d k T m0 m1))
+          (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1)
+            (chainW d k T m0 m1)).minWeightDecoder d₀
+              (vecMulVec (zeroInput (S := rectSched (chainR d k) d) (T := T) (patchZ d k)
+                  (patchZ_le_dual_bot d k))
+                (star (zeroInput (S := rectSched (chainR d k) d) (T := T) (patchZ d k)
+                  (patchZ_le_dual_bot d k))))
+              (depolWeight (rectSched (chainR d k) d) T p))
+            (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
+              (chainLog d k o)) (zeroInput (S := rectSched (chainR d k) d) (T := T)
+                (patchZ d k) (patchZ_le_dual_bot d k)))) ≤
+        140 * ((k : ℝ) + 1) * ((T : ℝ) + 1) * ((d : ℝ) + 1) ^ 2 /
+            (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
+          (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ min d M * p ^ ((min d M + 1) / 2) *
+            (1 + 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) /
+          (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
+  have hp1 : p ≤ 1 := hp.le.trans RotatedMemory.threshold_le_one
+  have h1r := one_sub_two_e_delta_sqrt_pos hp0 hp
+  have hΔ : (0 : ℝ) < memDelta 4 4 4 := by rw [SurfaceMemory.memDelta_four]; norm_num
+  obtain ⟨d₀, hup, hlow⟩ := chain_rounds d k T m0 m1 M hd hk hM hM1 hp0 hp1
+  refine ⟨d₀, fun dec w hw1 hw2 => le_trans ?_ (hlow dec hw1 hw2), ?_⟩
+  · have ha0 : 0 ≤ (d.choose w : ℝ) * ((p / 16) ^ w * (1 - p) ^ w) :=
+      mul_nonneg (Nat.cast_nonneg _) (mul_nonneg (by positivity) (pow_nonneg (by linarith) w))
+    have h := frac_le_one_sub_pow ha0 (choose_mul_depol_le_one hw1 hp0 hp1) (T - m1 1)
+    rw [mul_comm 2, ← div_div]
+    exact div_le_div_of_nonneg_right h (by norm_num)
+  · refine (hup (zeroInput_mem (S := rectSched (chainR d k) d) (T := T) _ _)
+      (zeroInput_norm _ _) hp).trans ?_
+    gcongr
+    exact card_mech_chainT_le d k T
+
+/-- **The decoded error of `X`-type lattice surgery is linear in the number of rounds.** For the
+Hadamard dual of the chain surgery of `k + 1 ≥ 2` distance-`d` rotated surface-code patches with
+merge windows of at least `M ≥ 1` rounds, under location-wise depolarizing noise of strength `p`
+below threshold, there is one reference syndrome `d₀` for which, on the logical `|+⟩` input, no
+decoder is closer to the Born law than `n a / (2 (1 + n a))` with `n = T - m1 1` the number of
+rounds after the first merge window and `a = C(d, w) (p/16)^w (1 - p)^w`, `d < 2w ≤ 2d`, while
+minimum-weight decoding is within
+`140 (k + 1) (T + 1) (d + 1)^2 / (e Δ) · (2 e Δ)^m p^⌈m/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)` with
+`m = min(d, M)`. -/
+theorem chainX_theta (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1 ≤ d) (hk : 1 ≤ k)
+    (hM : Windows k T m0 m1 M) (hM1 : 1 ≤ M) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) :
+    ∃ d₀ : Fin (T + 2) × Fin (rectSched (chainR d k) d).nZ → F2,
+      (∀ dec : Decoder (dem (circHT (chainSched d k T m0 m1))
+          (detectorsHTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
+          (faultModelHT (chainSched d k T m0 m1))), ∀ {w : ℕ}, d < 2 * w → w ≤ d →
+        ((T - m1 1 : ℕ) : ℝ) * ((d.choose w : ℝ) * ((p / 16) ^ w * (1 - p) ^ w)) /
+            (2 * (1 + ((T - m1 1 : ℕ) : ℝ) * ((d.choose w : ℝ) * ((p / 16) ^ w * (1 - p) ^ w)))) ≤
+          tvDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
+              (detectorsHTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
+              (faultModelHT (chainSched d k T m0 m1)) dec d₀
+              (vecMulVec (plusInput (rectSched (chainR d k) d) T)
+                (star (plusInput (rectSched (chainR d k) d) T)))
+              (depolWeight (rectSched (chainR d k) d) T p))
+            (liftIdeal (xBornLaw (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
+              (chainLog d k o)) (plusInput (rectSched (chainR d k) d) T)))) ∧
+      tvDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
+          (detectorsHTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
+          (faultModelHT (chainSched d k T m0 m1))
+          (dem (circHT (chainSched d k T m0 m1))
+            (detectorsHTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
+            (faultModelHT (chainSched d k T m0 m1))).minWeightDecoder d₀
+              (vecMulVec (plusInput (rectSched (chainR d k) d) T)
+                (star (plusInput (rectSched (chainR d k) d) T)))
+              (depolWeight (rectSched (chainR d k) d) T p))
+            (liftIdeal (xBornLaw (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
+              (chainLog d k o)) (plusInput (rectSched (chainR d k) d) T))) ≤
+        140 * ((k : ℝ) + 1) * ((T : ℝ) + 1) * ((d : ℝ) + 1) ^ 2 /
+            (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
+          (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ min d M * p ^ ((min d M + 1) / 2) *
+            (1 + 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) /
+          (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
+  have hp1 : p ≤ 1 := hp.le.trans RotatedMemory.threshold_le_one
+  have h1r := one_sub_two_e_delta_sqrt_pos hp0 hp
+  have hΔ : (0 : ℝ) < memDelta 4 4 4 := by rw [SurfaceMemory.memDelta_four]; norm_num
+  obtain ⟨d₀, hup, hlow⟩ := chainX_rounds d k T m0 m1 M hd hk hM hM1 hp0 hp1
+  refine ⟨d₀, fun dec w hw1 hw2 => le_trans ?_ (hlow dec hw1 hw2), ?_⟩
+  · have ha0 : 0 ≤ (d.choose w : ℝ) * ((p / 16) ^ w * (1 - p) ^ w) :=
+      mul_nonneg (Nat.cast_nonneg _) (mul_nonneg (by positivity) (pow_nonneg (by linarith) w))
+    have h := frac_le_one_sub_pow ha0 (choose_mul_depol_le_one hw1 hp0 hp1) (T - m1 1)
+    rw [mul_comm 2, ← div_div]
+    exact div_le_div_of_nonneg_right h (by norm_num)
+  · refine (hup (plusInput_mem (S := rectSched (chainR d k) d) (T := T) _ _)
+      plusInput_norm hp).trans ?_
+    gcongr
+    exact card_mech_chainT_le d k T
 
 end TVChain
