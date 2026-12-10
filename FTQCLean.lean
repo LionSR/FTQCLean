@@ -192,7 +192,9 @@ import FTQCLean.FT.CircuitMemory.Threshold
 import FTQCLean.FT.CircuitMemory.XMemory
 import FTQCLean.FT.CircuitTV.Determinism
 import FTQCLean.FT.CircuitTV.Extraction
+import FTQCLean.FT.CircuitTV.Locality
 import FTQCLean.FT.CircuitTV.Memory
+import FTQCLean.FT.CircuitTV.Region
 import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.Peierls
