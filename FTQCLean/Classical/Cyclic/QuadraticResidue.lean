@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.Cyclic.QuantumHamming
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
+import Mathlib.Tactic.NormNum.Prime
 
 /-!
 # Quadratic residue codes and the square root bound
@@ -20,13 +21,16 @@ has coefficients in `𝔽₂` (`QR.exists_lift`). The binary cyclic code `C` it 
 `wt(c)² ≥ p`. Permuting the positions by a non-square `u` gives `c'` with `c'(α^s) = c(α^{su})`,
 which vanishes at the non-squares `s`. The cyclic product `c c'` then vanishes at every `α^s`,
 `s ≠ 0`, and takes the value `1` at `1`, so it is the all-ones word. Its weight `p` is at most
-`wt(c) wt(c') = wt(c)²`.
+`wt(c) wt(c') = wt(c)²`. If `-1` is a non-square one can take `u = -1`; then the `wt(c)`
+diagonal terms of `c(x) c(x⁻¹)` all land at position `0`, giving `wt(c)² - wt(c) + 1 ≥ p`
+(`QR.add_le_sq`).
 
 **Quantum QR codes** (`QR.exists_quantumQR`). For `p ≡ 7 mod 8`, `-1` is a non-square, so no two
 elements of `Q` sum to zero and `C` contains its dual. The dual is exactly the even-weight
 subcode of `C`, so the qubit CSS code built from `C^⊥` has one logical qubit and every nontrivial
 logical operator is an odd-weight codeword of `C`. This gives `[[p, 1, d]]` codes with `d² ≥ p`
-for every prime `p ≡ 7 mod 8`; `p = 7` is the Steane code and `p = 23` the Golay code.
+for every prime `p ≡ 7 mod 8` (`QR.exists_quantumQR`), and the refined bound gives the quantum
+Golay code `[[23, 1, 7]]` (`QR.exists_quantumGolay`).
 
 ## References
 
@@ -43,37 +47,78 @@ section Weight
 
 variable {K : Type*} [Field K] [DecidableEq K] {n : ℕ} [NeZero n]
 
-/-- The cyclic product of two words has weight at most the product of their weights. -/
-theorem hammingNorm_fold_mul_le (a b : ZMod n → K) :
-    hammingNorm (fold K n (toPoly K a * toPoly K b)) ≤ hammingNorm a * hammingNorm b := by
+omit [DecidableEq K] in
+/-- A nonzero position `k` of the cyclic product of `a` and `b` is `i + j` with `a i ≠ 0` and
+`b j ≠ 0`. -/
+theorem exists_of_fold_mul_ne_zero {a b : ZMod n → K} {k : ZMod n}
+    (hk : fold K n (toPoly K a * toPoly K b) k ≠ 0) : ∃ i j, a i ≠ 0 ∧ b j ≠ 0 ∧ i + j = k := by
   have hexp : fold K n (toPoly K a * toPoly K b) =
       ∑ i, ∑ j, Pi.single (i + j) (a i * b j) := by
     simp only [toPoly, sum_mul, mul_sum, monomial_mul_monomial, map_sum, fold_monomial,
       Nat.cast_add, ZMod.natCast_val, ZMod.cast_id', id_eq]
     exact sum_comm
-  rw [hexp]
-  have hsub : ({k | (∑ i, ∑ j, Pi.single (i + j) (a i * b j) : ZMod n → K) k ≠ 0} :
-      Finset (ZMod n)) ⊆
+  rw [hexp] at hk
+  by_contra hne
+  apply hk
+  rw [Finset.sum_apply]
+  refine sum_eq_zero fun i _ => ?_
+  rw [Finset.sum_apply]
+  refine sum_eq_zero fun j _ => ?_
+  rw [Pi.single_apply]
+  split_ifs with hij
+  · by_contra hab
+    exact hne ⟨i, j, left_ne_zero_of_mul hab, right_ne_zero_of_mul hab, hij.symm⟩
+  · rfl
+
+/-- The cyclic product of two words has weight at most the product of their weights. -/
+theorem hammingNorm_fold_mul_le (a b : ZMod n → K) :
+    hammingNorm (fold K n (toPoly K a * toPoly K b)) ≤ hammingNorm a * hammingNorm b := by
+  have hsub : ({k | fold K n (toPoly K a * toPoly K b) k ≠ 0} : Finset (ZMod n)) ⊆
       (({i | a i ≠ 0} : Finset (ZMod n)) ×ˢ ({j | b j ≠ 0} : Finset (ZMod n))).image
         fun x => x.1 + x.2 := by
     intro k hk
-    rw [mem_filter] at hk
-    by_contra hne
-    apply hk.2
-    rw [Finset.sum_apply]
-    refine sum_eq_zero fun i _ => ?_
-    rw [Finset.sum_apply]
-    refine sum_eq_zero fun j _ => ?_
-    rw [Pi.single_apply]
-    split_ifs with hij
-    · by_contra hab
-      exact hne (mem_image.2 ⟨(i, j), mem_product.2 ⟨mem_filter.2 ⟨mem_univ _,
-        left_ne_zero_of_mul hab⟩, mem_filter.2 ⟨mem_univ _, right_ne_zero_of_mul hab⟩⟩,
-        hij.symm⟩)
-    · rfl
+    obtain ⟨i, j, hi, hj, rfl⟩ := exists_of_fold_mul_ne_zero (mem_filter.1 hk).2
+    exact mem_image.2 ⟨(i, j), by simp [hi, hj]⟩
   refine (card_le_card hsub).trans (card_image_le.trans ?_)
   rw [card_product]
   rfl
+
+/-- The cyclic product of `a(x)` and `a(x⁻¹)`: its `wt(a)` diagonal terms all land at position
+`0`, so its weight is at most `wt(a)² - wt(a) + 1`. -/
+theorem hammingNorm_fold_mul_neg_add_le (a : ZMod n → K) :
+    hammingNorm (fold K n (toPoly K a * toPoly K fun i => a (-i))) + hammingNorm a ≤
+      hammingNorm a ^ 2 + 1 := by
+  set A : Finset (ZMod n) := {i | a i ≠ 0}
+  set B : Finset (ZMod n) := {j | a (-j) ≠ 0}
+  set S := (A ×ˢ B).filter fun x => x.1 + x.2 ≠ 0
+  have hsub : ({k | fold K n (toPoly K a * toPoly K fun i => a (-i)) k ≠ 0} :
+      Finset (ZMod n)) ⊆ insert 0 (S.image fun x => x.1 + x.2) := by
+    intro k hk
+    obtain ⟨i, j, hi, hj, rfl⟩ := exists_of_fold_mul_ne_zero (mem_filter.1 hk).2
+    by_cases h0 : i + j = 0
+    · rw [h0]
+      exact mem_insert_self _ _
+    · exact mem_insert_of_mem (mem_image.2 ⟨(i, j), by simp [S, A, B, hi, hj, h0]⟩)
+  have hB : #B = #A := card_equiv (Equiv.neg _) (by simp [A, B])
+  have hdiag : #((A ×ˢ B).filter fun x => ¬(x.1 + x.2 ≠ 0)) = #A := by
+    refine card_nbij' (fun x => x.1) (fun i => (i, -i)) (fun x hx => ?_) (fun i hi => ?_)
+      (fun x hx => ?_) (fun _ _ => rfl)
+    · exact (mem_product.1 (mem_filter.1 hx).1).1
+    · have hi' : a i ≠ 0 := (mem_filter.1 hi).2
+      simp [A, B, hi']
+    · have h := (mem_filter.1 hx).2
+      rw [not_not] at h
+      exact Prod.ext rfl (eq_neg_of_add_eq_zero_right h).symm
+  have hS := card_filter_add_card_filter_not (s := A ×ˢ B) fun x => x.1 + x.2 ≠ 0
+  rw [hdiag, card_product, hB] at hS
+  change #S + #A = #A * #A at hS
+  have h1 := (card_le_card hsub).trans ((card_insert_le _ _).trans
+    (Nat.add_le_add_right card_image_le 1))
+  have e1 : hammingNorm a = #A := rfl
+  have e2 : hammingNorm (fold K n (toPoly K a * toPoly K fun i => a (-i))) =
+      #({k | fold K n (toPoly K a * toPoly K fun i => a (-i)) k ≠ 0} : Finset (ZMod n)) := rfl
+  rw [e1, e2, sq]
+  omega
 
 omit [DecidableEq K] in
 /-- The polynomial of a word has degree below `n`. -/
@@ -287,12 +332,13 @@ theorem aeval_toPoly_comp (c : ZMod p → F2) {u : ZMod p} (hu : u ≠ 0) {β : 
   exact Equiv.sum_comp (Equiv.mulLeft₀ u⁻¹ (inv_ne_zero hu))
     (fun j => algebraMap F2 L (c j) * (β ^ u.val) ^ j.val)
 
-/-- **The square root bound.** Every odd-weight word `c` of the quadratic residue code has
-`wt(c)² ≥ p`. -/
-theorem sq_le_hammingNorm (hα : IsPrimitiveRoot α p) (hp2 : p ≠ 2)
+/-- **The key identity.** For an odd-weight word `c` of the quadratic residue code and a
+non-square `u`, the cyclic product of `c` and its permutation `i ↦ c(u⁻¹ i)` is the all-ones
+word: it vanishes at every `α^s`, `s ≠ 0`, and equals `1` at `1`. -/
+theorem fold_mul_comp_eq_one (hα : IsPrimitiveRoot α p) (hp2 : p ≠ 2)
     (hg : g.map (algebraMap F2 L) = qrPoly p α) {c : ZMod p → F2} (hc : c ∈ gen p g)
-    (hsum : ∑ i, c i ≠ 0) : p ≤ hammingNorm c ^ 2 := by
-  obtain ⟨u, hu⟩ := FiniteField.exists_nonsquare (ringChar_ne_two hp2)
+    (hsum : ∑ i, c i ≠ 0) {u : ZMod p} (hu : ¬IsSquare u) :
+    fold F2 p (toPoly F2 c * toPoly F2 fun i => c (u⁻¹ * i)) = 1 := by
   have hu0 : u ≠ 0 := fun h => hu (h ▸ IsSquare.zero)
   set c' : ZMod p → F2 := fun i => c (u⁻¹ * i) with hc'
   have hαp : α ^ p = 1 := hα.pow_eq_one
@@ -322,14 +368,47 @@ theorem sq_le_hammingNorm (hα : IsPrimitiveRoot α p) (hp2 : p ≠ 2)
       (fun s => by rw [eval_map_algebraMap, eval_map_algebraMap]; exact hval s) ?_
     rw [natDegree_map, natDegree_map, ZMod.card]
     exact max_lt (natDegree_toPoly_lt _) (natDegree_toPoly_lt _)
-  have hP : fold F2 p (toPoly F2 c * toPoly F2 c') = 1 := by
-    rw [← fold_toPoly (fold F2 p (toPoly F2 c * toPoly F2 c')), hpoly, fold_toPoly]
-  have hw := hammingNorm_fold_mul_le c c'
-  rw [hP, hc', hammingNorm_comp_mul c hu0] at hw
-  have hone : hammingNorm (1 : ZMod p → F2) = p := by simp [hammingNorm]
-  rw [hone] at hw
+  rw [← fold_toPoly (fold F2 p (toPoly F2 c * toPoly F2 c')), hpoly, fold_toPoly]
+
+omit [Fact p.Prime] in
+theorem hammingNorm_one [NeZero p] : hammingNorm (1 : ZMod p → F2) = p := by
+  simp [hammingNorm]
+
+/-- **The square root bound.** Every odd-weight word `c` of the quadratic residue code has
+`wt(c)² ≥ p`. -/
+theorem sq_le_hammingNorm (hα : IsPrimitiveRoot α p) (hp2 : p ≠ 2)
+    (hg : g.map (algebraMap F2 L) = qrPoly p α) {c : ZMod p → F2} (hc : c ∈ gen p g)
+    (hsum : ∑ i, c i ≠ 0) : p ≤ hammingNorm c ^ 2 := by
+  obtain ⟨u, hu⟩ := FiniteField.exists_nonsquare (ringChar_ne_two hp2)
+  have hu0 : u ≠ 0 := fun h => hu (h ▸ IsSquare.zero)
+  have hw := hammingNorm_fold_mul_le c fun i => c (u⁻¹ * i)
+  rw [fold_mul_comp_eq_one hα hp2 hg hc hsum hu, hammingNorm_comp_mul c hu0,
+    hammingNorm_one] at hw
   rw [sq]
   exact hw
+
+/-- **The refined square root bound.** If `-1` is a non-square (`p ≡ 3 mod 4`), every
+odd-weight word `c` of the quadratic residue code has `wt(c)² - wt(c) + 1 ≥ p`. -/
+theorem add_le_sq (hα : IsPrimitiveRoot α p) (hp2 : p ≠ 2) (hneg : ¬IsSquare (-1 : ZMod p))
+    (hg : g.map (algebraMap F2 L) = qrPoly p α) {c : ZMod p → F2} (hc : c ∈ gen p g)
+    (hsum : ∑ i, c i ≠ 0) : p + hammingNorm c ≤ hammingNorm c ^ 2 + 1 := by
+  have hw := hammingNorm_fold_mul_neg_add_le c
+  have e : (fun i => c (-i)) = fun i => c ((-1)⁻¹ * i) := by
+    ext i
+    simp
+  rw [e, fold_mul_comp_eq_one hα hp2 hg hc hsum hneg, hammingNorm_one] at hw
+  exact hw
+
+omit [Fact p.Prime] in
+/-- A binary word with nonzero coordinate sum has odd weight. -/
+theorem odd_of_sum_ne_zero [NeZero p] {c : ZMod p → F2} (h : ∑ i, c i ≠ 0) :
+    Odd (hammingNorm c) := by
+  have hs : ∑ i, c i = (hammingNorm c : F2) := by
+    rw [← sum_filter_ne_zero, sum_congr rfl fun i hi => eq_one_of_ne_zero (mem_filter.1 hi).2,
+      sum_const, nsmul_eq_mul, mul_one]
+    rfl
+  rw [hs] at h
+  exact ZMod.natCast_eq_one_iff_odd.1 (eq_one_of_ne_zero h)
 
 /-- For `p ≡ 7 mod 8` the quadratic residue code contains its dual: `-1` is a non-square, so no
 two quadratic residues sum to zero. -/
@@ -388,46 +467,70 @@ theorem mem_dual_of_sum_eq_zero (hα : IsPrimitiveRoot α p)
   rw [hEq]
   exact Submodule.mem_inf.2 ⟨hx, by rw [LinearMap.mem_ker, hσ, hsum]⟩
 
-open QuditStabCode in
+theorem dual_le_dual_dual (hα : IsPrimitiveRoot α p)
+    (hg : g.map (algebraMap F2 L) = qrPoly p α) (hp8 : p % 8 = 7) :
+    (gen p g).dual ≤ (gen p g).dual.dual := by
+  rw [LinearCode.dual_dual]
+  exact dual_le hα hg hp8
+
+open QuditStabCode
+
+/-- The quantum quadratic residue code encodes one qubit. -/
+theorem numLogical_eq (hα : IsPrimitiveRoot α p) (hg : g.map (algebraMap F2 L) = qrPoly p α)
+    (hp8 : p % 8 = 7) : (ofCSS (dual_le_dual_dual hα hg hp8)).numLogical = 1 := by
+  have hp2 : p ≠ 2 := by omega
+  have hq := (quantum_params (p := 2) (dual_le hα hg hp8) (d := 0)
+    fun _ _ _ => Nat.zero_le _).1
+  have hC : finrank (ZMod 2) (gen p g) = p - #(Q p) := finrank_gen hα hg
+  erw [hC] at hq
+  have hQ := two_mul_card_Q hp2
+  omega
+
+/-- **Distance of quantum QR codes.** Every nontrivial logical operator is an odd-weight word
+`c` of the quadratic residue code, so `wt(c)² - wt(c) + 1 ≥ p`. Hence the distance is at least
+any `d` such that no odd `w < d` satisfies this. -/
+theorem le_distance (hα : IsPrimitiveRoot α p) (hg : g.map (algebraMap F2 L) = qrPoly p α)
+    (hp8 : p % 8 = 7) {d : ℕ} (hd : ∀ w < d, Odd w → w ^ 2 + 1 < p + w) :
+    (d : ℕ∞) ≤ (ofCSS (dual_le_dual_dual hα hg hp8)).distance := by
+  have hp2 : p ≠ 2 := by omega
+  have hneg : ¬IsSquare (-1 : ZMod p) := by
+    rw [ZMod.exists_sq_eq_neg_one_iff]
+    omega
+  rw [le_distance_iff, distGE_ofCSS_iff, LinearCode.dual_dual]
+  have key : ∀ x ∈ gen p g, hammingNorm x < d → x ∈ (gen p g).dual := by
+    intro x hx hw
+    by_contra hn
+    have hs : ∑ i, x i ≠ 0 := fun hs => hn (mem_dual_of_sum_eq_zero hα hg hp8 hx hs)
+    have h1 := add_le_sq hα hp2 hneg hg hx hs
+    have h2 := hd _ hw (odd_of_sum_ne_zero hs)
+    omega
+  exact ⟨key, key⟩
+
 /-- **Quantum quadratic residue codes.** For `p ≡ 7 mod 8`, the qubit CSS code with both check
 codes the dual of the quadratic residue code has one logical qubit and distance `d` with
 `d² ≥ p`. -/
 theorem exists_quantum (hα : IsPrimitiveRoot α p) (hg : g.map (algebraMap F2 L) = qrPoly p α)
     (hp8 : p % 8 = 7) :
     ∃ S : QuditStabCode 2 (ZMod p), S.numLogical = 1 ∧ (p : ℕ∞) ≤ S.distance ^ 2 := by
-  have hp2 : p ≠ 2 := by omega
-  have hle : (gen p g).dual ≤ (gen p g).dual.dual := by
-    rw [LinearCode.dual_dual]
-    exact dual_le hα hg hp8
-  refine ⟨ofCSS hle, ?_, ?_⟩
-  · have hq := (quantum_params (p := 2) (dual_le hα hg hp8) (d := 0)
-      fun _ _ _ => Nat.zero_le _).1
-    have hC : finrank (ZMod 2) (gen p g) = p - #(Q p) := finrank_gen hα hg
-    erw [hC] at hq
-    have hQ := two_mul_card_Q hp2
+  refine ⟨_, numLogical_eq hα hg hp8, ?_⟩
+  have hd : ∀ D : ℕ, D ^ 2 < p →
+      ((D + 1 : ℕ) : ℕ∞) ≤ (ofCSS (dual_le_dual_dual hα hg hp8)).distance := by
+    intro D hD
+    refine le_distance hα hg hp8 fun w hw hodd => ?_
+    have h1 : w ^ 2 ≤ D ^ 2 := Nat.pow_le_pow_left (by omega) 2
+    have h2 : 1 ≤ w := hodd.pos
     omega
-  · have key : ∀ x ∈ gen p g, hammingNorm x ^ 2 < p → x ∈ (gen p g).dual := by
-      intro x hx hw
-      by_contra hn
-      have hs : ∑ i, x i ≠ 0 := fun hs => hn (mem_dual_of_sum_eq_zero hα hg hp8 hx hs)
-      exact absurd (sq_le_hammingNorm hα hp2 hg hx hs) (not_le.2 hw)
-    have hd : ∀ d : ℕ, d ^ 2 < p → ((d + 1 : ℕ) : ℕ∞) ≤ (ofCSS hle).distance := by
-      intro d hd
-      rw [le_distance_iff, distGE_ofCSS_iff, LinearCode.dual_dual]
-      have : ∀ x ∈ gen p g, hammingNorm x < d + 1 → x ∈ (gen p g).dual := fun x hx hw =>
-        key x hx (lt_of_le_of_lt (Nat.pow_le_pow_left (by omega) 2) hd)
-      exact ⟨this, this⟩
-    generalize (ofCSS hle).distance = D at hd
-    induction D using ENat.recTopCoe with
-    | top => simp
-    | coe D =>
-      by_contra hlt
-      have hD : D ^ 2 < p := by
-        by_contra h'
-        exact hlt (by exact_mod_cast not_lt.1 h')
-      have := hd D hD
-      have : D + 1 ≤ D := by exact_mod_cast this
-      omega
+  generalize (ofCSS (dual_le_dual_dual hα hg hp8)).distance = D at hd
+  induction D using ENat.recTopCoe with
+  | top => simp
+  | coe D =>
+    by_contra hlt
+    have hD : D ^ 2 < p := by
+      by_contra h'
+      exact hlt (by exact_mod_cast not_lt.1 h')
+    have := hd D hD
+    have : D + 1 ≤ D := by exact_mod_cast this
+    omega
 
 /-- `𝔽_{2^{p-1}}` contains a primitive `p`-th root of unity, since `p ∣ 2^{p-1} - 1`. -/
 theorem exists_primitive_root (hp2 : p ≠ 2) :
@@ -452,6 +555,18 @@ theorem exists_quantumQR (hp8 : p % 8 = 7) :
   have h2 : IsSquare (2 : ZMod p) := (ZMod.exists_sq_eq_two_iff hp2).2 (Or.inr hp8)
   obtain ⟨g, hg⟩ := exists_lift hα.pow_eq_one hp2 h2
   exact exists_quantum hα hg hp8
+
+/-- **The quantum Golay code** `[[23, 1, 7]]`: the quantum quadratic residue code for `p = 23`.
+Its logical operators have odd weight `w` with `w² - w + 1 ≥ 23`, so `w ≥ 7`. -/
+theorem exists_quantumGolay :
+    ∃ S : QuditStabCode 2 (ZMod 23), S.numLogical = 1 ∧ 7 ≤ S.distance := by
+  have : Fact (Nat.Prime 23) := ⟨by norm_num⟩
+  obtain ⟨α, hα⟩ := exists_primitive_root (p := 23) (by norm_num)
+  have h2 : IsSquare (2 : ZMod 23) :=
+    (ZMod.exists_sq_eq_two_iff (by norm_num)).2 (Or.inr (by norm_num))
+  obtain ⟨g, hg⟩ := exists_lift hα.pow_eq_one (by norm_num) h2
+  refine ⟨_, numLogical_eq hα hg (by norm_num), ?_⟩
+  exact_mod_cast le_distance hα hg (by norm_num) (d := 7) (by decide)
 
 end QR
 
