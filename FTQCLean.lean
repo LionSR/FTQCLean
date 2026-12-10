@@ -458,6 +458,7 @@ import FTQCLean.Stabilizer.QuantumTannerMeasuredSyndrome
 import FTQCLean.Stabilizer.QuantumTannerMeasuredSyndromeZ
 import FTQCLean.Stabilizer.QuantumTannerMeasuredThreshold
 import FTQCLean.FT.QuantumTannerSingleShotCircuit
+import FTQCLean.FT.QuantumTannerCircuitThreshold
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
