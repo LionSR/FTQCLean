@@ -30,8 +30,8 @@ to `M`.
   one error, for every stabilizer code of distance at least three whose hooks are
   distinguishable.
 
-Source: R. Chao, B. W. Reichardt, arXiv:1705.02329v1, Figure 1 (b) and the paragraph on hook
-errors.
+Source: R. Chao, B. W. Reichardt, arXiv:1705.02329v1 (flagged syndrome
+extraction and hook errors).
 -/
 
 open Finset
@@ -259,7 +259,7 @@ theorem out_tailPat_zero (e : Symp ι F2) (g : Symp (Fin w) F2)
     f2_abel
 
 /-- **The flagged circuit is a flag step** of its measured Pauli, with the hooks as flagged
-errors (Chao–Reichardt, Figure 1 (b)). -/
+errors (Chao–Reichardt). -/
 theorem gadget_isFlagStep : C.gadget.IsFlagStep C.pauli C.hooks where
   zero e φ h0 := by
     obtain ⟨hpA, hpF, hfA, hfF, hgA, hgD, hcA, hcF⟩ := FlagFaults.eq_zero_of_count h0
@@ -361,6 +361,19 @@ theorem gadget_isFlagStep : C.gadget.IsFlagStep C.pauli C.hooks where
         rcases F2.eq_zero_or_eq_one (Symp.x φ.cnotA 1) with hx | hx
         · simpa [hx, h0'] using C.zero_mem_hooks
         · simpa [hx, h0'] using C.tail_mem_hooks (w - 2)
+
+/-- The circuit with its flag ignored, as an unflagged measurement step (the extraction used
+after a trigger). -/
+def toStepGadget : StepGadget ι (FlagFaults w) where
+  out := C.dataOut
+  bit := C.bit
+  faults := FlagFaults.count
+
+/-- Without faults, the circuit is an ideal measurement of its Pauli. -/
+theorem toStepGadget_isMeasStep : C.toStepGadget.IsMeasStep C.pauli 0 := by
+  intro e φ h0
+  obtain ⟨⟨a, ha⟩, hb, -⟩ := C.gadget_isFlagStep.zero e φ (Nat.le_zero.1 h0)
+  exact ⟨⟨a, 0, by simp, by rw [add_zero]; exact ha⟩, fun _ => hb⟩
 
 end FlagCircuit
 

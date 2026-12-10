@@ -25,8 +25,8 @@ layers.
   the first nontrivial bit or flag, runs one round of (unflagged) syndrome extraction and
   corrects with a standard decoder `δ`, or with the flag decoder `δF i` when the flag of
   generator `i` was raised.
-* **The flagged circuit.** `FlagCircuit` is the circuit of Chao and Reichardt (arXiv:1705.02329,
-  Figure 1 and Figure 2): the syndrome ancilla in `|+⟩` controls the single-qubit Paulis of `M`
+* **The flagged circuit.** `FlagCircuit` is the circuit of Chao and Reichardt (arXiv:1705.02329):
+  the syndrome ancilla in `|+⟩` controls the single-qubit Paulis of `M`
   on the data qubits in a fixed order, and two `CNOT` gates from the syndrome ancilla to the flag
   ancilla (in `|0⟩`) are placed after the first and before the last controlled gate. Every
   single fault that is not flagged leaves a data error of weight at most one up to `M`; a flagged
@@ -60,8 +60,8 @@ counted, as in `PauliFrame.shorEC_isFTEC`. The unflagged extraction is any round
 that are ideal when fault-free; with at most one fault in total it is only executed fault-free.
 
 Source: R. Chao, B. W. Reichardt, *Quantum error correction with only two extra qubits*,
-Phys. Rev. Lett. 121, 050502 (2018), arXiv:1705.02329v1, Section "Flagged syndrome extraction"
-and Figure 1 (distance-three codes, one fault). The ECRP and ECCP properties are those of
+Phys. Rev. Lett. 121, 050502 (2018), arXiv:1705.02329v1 (distance-three codes, one
+fault). The ECRP and ECCP properties are those of
 Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 31 March 2026),
 Definitions 10.17 and 10.18.
 -/

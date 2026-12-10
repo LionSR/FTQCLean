@@ -21,9 +21,11 @@ flag protocol corrects any single input error or fault. By
 * `PauliFrame.SteaneFlag.span_pauli`: their measured Paulis generate the Steane stabilizer.
 * `PauliFrame.SteaneFlag.flagEC_isECCP`: the flag protocol on the Steane code satisfies ECCP for
   `t = 1`, with the minimum-weight decoder and the canonical flag decoders.
+* `PauliFrame.SteaneFlag.flagEC_isECCP_circuits`: the same with the flagged circuits, flags
+  ignored, as the unflagged extraction; no hypothesis remains.
 
-Source: R. Chao, B. W. Reichardt, arXiv:1705.02329v1, Figure 2 (the Steane code with two extra
-qubits).
+Source: R. Chao, B. W. Reichardt, arXiv:1705.02329v1 (the Steane code with two
+extra qubits).
 -/
 
 open Finset Matrix
@@ -119,6 +121,15 @@ theorem flagEC_isECCP {Φ : ℕ → Type*} {P : (j : ℕ) → StepGadget (Fin 7)
     distGE (fun _ _ => le_refl _ |>.trans (by norm_num))
     (fun j _ => by unfold circuit; split_ifs <;> simp) hP
     (isSympDecoder_minWeightSympDecoder _ 1)
+
+/-- The same protocol with the flagged circuits, flags ignored, as the unflagged extraction:
+no hypothesis remains. -/
+theorem flagEC_isECCP_circuits :
+    (flagEC 6 (fun j => (circuit j).gadget) (fun j => (circuit j).toStepGadget)
+      (minWeightSympDecoder fun j : Fin 6 => (circuit j).pauli)
+      (fun i => flagDecoder (fun j : Fin 6 => (circuit j).pauli) (circuit i).hooks)).IsECCP
+        Steane713.code.hat 1 :=
+  flagEC_isECCP fun j => (circuit j).toStepGadget_isMeasStep
 
 end SteaneFlag
 

@@ -9,8 +9,8 @@ import FTQCLean.Codes.Quantum.Small
 /-!
 # Flag error correction of the five-qubit code with two ancillas
 
-The five-qubit `[[5, 1, 3]]` code is the example of Chao and Reichardt (arXiv:1705.02329,
-Figure 1): its four cyclic generators `XZZXI, IXZZX, XIXZZ, ZXIXZ` are measured with flagged
+The five-qubit `[[5, 1, 3]]` code is the example of Chao and Reichardt (arXiv:1705.02329):
+its four cyclic generators `XZZXI, IXZZX, XIXZZ, ZXIXZ` are measured with flagged
 circuits (one syndrome and one flag ancilla each). The code is perfect, so every frame passes the
 `1`-filter and the flag protocol is a full FT error-correction gadget for `t = 1` (ECRP and
 ECCP, Gottesman, Definitions 10.17 and 10.18).
@@ -20,10 +20,13 @@ ECCP, Gottesman, Definitions 10.17 and 10.18).
 * `PauliFrame.FiveQubitFlag.circuit`: the four flagged circuits, gates in the order of the
   qubits.
 * `PauliFrame.FiveQubitFlag.distinguishable`: their flagged errors are distinguishable (a
-  kernel computation over the eleven flagged errors of each circuit).
+  kernel computation over a list of twelve errors containing the flagged errors of each
+  circuit).
 * `PauliFrame.FiveQubitFlag.passesFilter_one`: every frame is within one error of the normalizer.
 * `PauliFrame.FiveQubitFlag.flagEC_isFTEC`: the flag protocol on the five-qubit code is an FT
   error-correction gadget for `t = 1`.
+* `PauliFrame.FiveQubitFlag.flagEC_isFTEC_circuits`: the same with the flagged circuits, flags
+  ignored, as the unflagged extraction; no hypothesis remains.
 -/
 
 open Finset
@@ -165,8 +168,8 @@ theorem passesFilter_one (e : Symp (Fin 5) F2) : PassesFilter cyclic.hat 1 e := 
     rw [← span_pauli]; simp_rw [pauli_circuit]
   exact (syn_eq_syn_iff hM).1 hs.symm
 
-/-- **Flag error correction of the five-qubit code with two ancillas** (Chao–Reichardt,
-Figure 1): the flag protocol with the four flagged circuits, any unflagged extraction that is
+/-- **Flag error correction of the five-qubit code with two ancillas** (Chao–Reichardt):
+the flag protocol with the four flagged circuits, any unflagged extraction that is
 ideal when fault-free, the minimum-weight decoder and the canonical flag decoders is an FT
 error-correction gadget for `t = 1` (ECRP and ECCP). -/
 theorem flagEC_isFTEC {Φ : ℕ → Type*} {P : (j : ℕ) → StepGadget (Fin 5) (Φ j)}
@@ -179,6 +182,15 @@ theorem flagEC_isFTEC {Φ : ℕ → Type*} {P : (j : ℕ) → StepGadget (Fin 5)
     (hat_le_dual_hat _) span_pauli distGE passesFilter_one
     (fun j => (circuit j).gadget_isFlagStep) hP (isSympDecoder_minWeightSympDecoder _ 1)
     fun i hi _ hh => flagDecoder_spec (distinguishable ⟨i, hi⟩) hh
+
+/-- The same protocol with the flagged circuits, flags ignored, as the unflagged extraction:
+no hypothesis remains. -/
+theorem flagEC_isFTEC_circuits :
+    (flagEC 4 (fun j => (circuit j).gadget) (fun j => (circuit j).toStepGadget)
+      (minWeightSympDecoder fun j : Fin 4 => (circuit j).pauli)
+      (fun i => flagDecoder (fun j : Fin 4 => (circuit j).pauli) (circuit i).hooks)).IsFTEC
+        cyclic.hat 1 :=
+  flagEC_isFTEC fun j => (circuit j).toStepGadget_isMeasStep
 
 end FiveQubitFlag
 
