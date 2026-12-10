@@ -407,6 +407,7 @@ import FTQCLean.Stabilizer.CSSCleaning
 import FTQCLean.Classical.DualTensorCodes
 import FTQCLean.Classical.Robustness
 import FTQCLean.Classical.ProductExpansion
+import FTQCLean.Classical.ProductExpansionRobust
 import FTQCLean.Classical.Puncturing
 import FTQCLean.Classical.RobustComplex
 import FTQCLean.Classical.RobustCover
