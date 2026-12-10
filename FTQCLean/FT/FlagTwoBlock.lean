@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FlagTwoFlagsDistance
+import FTQCLean.FT.FlagScheduleDistance
 import FTQCLean.FT.FlagSurfaceCircuits
 import FTQCLean.Stabilizer.BivariateBicycle
 
@@ -25,7 +26,13 @@ Bravyi et al. with distance at least six, such as `[[72, 12, 6]]`, `[[90, 8, 10]
   distance `PauliFrame.DistGE` at least `d`.
 * `PauliFrame.TwoBlockFlag.span_pauli`: the measured Paulis span the stabilizer space.
 * `PauliFrame.TwoBlockFlag.flagShorEC_isFTEC`: flag fault-tolerant error correction for two
-  faults on every such code of distance at least six.
+  faults on every such code of distance at least six, with two flags on every check.
+* `PauliFrame.TwoBlockFlag.sched_flagShorEC_isFTEC`: flag fault-tolerant error correction for
+  `t` faults on every such code of distance at least `2 t + 1`, with three flags on every check
+  (`FTQCLean.FT.FlagScheduleDistance`).
+* `PauliFrame.TwoBlockFlag.bivariateBicycle_flagShorEC_isFTEC`,
+  `PauliFrame.TwoBlockFlag.bivariateBicycle_sched_flagShorEC_isFTEC`: the same for bivariate
+  bicycle codes, from their `X`- and `Z`-distances.
 
 Sources: P. Panteleev, G. Kalachev, *Quantum LDPC codes with almost linear minimum distance*,
 IEEE Trans. Inf. Theory 68, 213 (2022), for two-block codes; S. Bravyi et al., *High-threshold
@@ -284,6 +291,38 @@ theorem bivariateBicycle_flagShorEC_isFTEC {ℓ m : ℕ} [NeZero ℓ] [NeZero m]
   rw [← hcode, ← hcard]
   rw [← hcode] at hx hz
   exact flagShorEC_isFTEC ha hb (CSSCode.distGE_hat_of_xDistGE_of_zDistGE
+    (CSSCode.le_xDistance_iff.1 hx) (CSSCode.le_zDistance_iff.1 hz))
+
+/-- **Flag fault-tolerant error correction of two-block codes up to half the distance.** If the
+code has distance at least `2 t + 1`, measuring every check with three flags
+(`threeFlagSix`), in blocks of `(t + 1)²` rounds and at most `t + 1` blocks, satisfies ECRP and
+ECCP for `t` faults. -/
+theorem sched_flagShorEC_isFTEC {t : ℕ} (hd : DistGE (code a b).toStabCode.hat (2 * t + 1)) :
+    (flagShorEC (fun j => (circ ha hb j).schedGadget threeFlagSix) (2 * Fintype.card G)
+      (fun j => (circ ha hb j).pauli) (fun j => (circ ha hb j).schedErrors threeFlagSix) t
+      ((t + 1) * (t + 1)) (t + 1)).IsFTEC (code a b).toStabCode.hat t :=
+  PauliFrame.sched_flagShorEC_isFTEC (code a b).toStabCode.hat_le_dual (circ ha hb) threeFlagSix
+    threeFlagSix_core_five (circ_pauli_mem ha hb) (span_pauli ha hb) hd
+
+/-- **Flag fault-tolerant error correction of bivariate bicycle codes up to half the distance**,
+with three-term polynomials `A` and `B` (listed by `a` and `b`), measuring every check with
+three flags. -/
+theorem bivariateBicycle_sched_flagShorEC_isFTEC {ℓ m : ℕ} [NeZero ℓ] [NeZero m]
+    {A B : Finset (ZMod ℓ × ZMod m)} {a b : Fin 3 → ZMod ℓ × ZMod m}
+    (ha : Function.Injective a) (hb : Function.Injective b) (hA : univ.image a = A)
+    (hB : univ.image b = B) {t : ℕ}
+    (hx : ((2 * t + 1 : ℕ) : ℕ∞) ≤ (CSSCode.bivariateBicycle ℓ m A B).xDistance)
+    (hz : ((2 * t + 1 : ℕ) : ℕ∞) ≤ (CSSCode.bivariateBicycle ℓ m A B).zDistance) :
+    (flagShorEC (fun j => (circ ha hb j).schedGadget threeFlagSix) (2 * (ℓ * m))
+      (fun j => (circ ha hb j).pauli) (fun j => (circ ha hb j).schedErrors threeFlagSix) t
+      ((t + 1) * (t + 1)) (t + 1)).IsFTEC (CSSCode.bivariateBicycle ℓ m A B).toStabCode.hat t := by
+  have hcode : code a b = CSSCode.bivariateBicycle ℓ m A B := by
+    simp only [code, poly, hA, hB, CSSCode.bivariateBicycle, bbPoly]
+  have hcard : Fintype.card (ZMod ℓ × ZMod m) = ℓ * m := by
+    rw [Fintype.card_prod, ZMod.card, ZMod.card]
+  rw [← hcode, ← hcard]
+  rw [← hcode] at hx hz
+  exact sched_flagShorEC_isFTEC ha hb (CSSCode.distGE_hat_of_xDistGE_of_zDistGE
     (CSSCode.le_xDistance_iff.1 hx) (CSSCode.le_zDistance_iff.1 hz))
 
 end TwoBlockFlag

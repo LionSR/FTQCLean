@@ -351,6 +351,7 @@ import FTQCLean.FT.FlagWeightFour
 import FTQCLean.FT.FlagWeightFive
 import FTQCLean.FT.FlagTwoFlags
 import FTQCLean.FT.FlagTwoFlagsDistance
+import FTQCLean.FT.FlagScheduleDistance
 import FTQCLean.FT.FlagSchedule
 import FTQCLean.FT.FlagScheduleCheck
 import FTQCLean.FT.FlagCodeCertificate
