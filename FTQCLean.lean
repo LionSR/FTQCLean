@@ -221,6 +221,7 @@ import FTQCLean.FT.CircuitTV.ChainRounds
 import FTQCLean.FT.CircuitTV.GenericDistance
 import FTQCLean.FT.CircuitTV.GenericMulti
 import FTQCLean.FT.CircuitTV.GenericColumns
+import FTQCLean.FT.CircuitTV.UnrotatedSurface
 import FTQCLean.FT.CircuitTV.GenericTheta
 import FTQCLean.FT.CircuitTV.GenericFamily
 import FTQCLean.FT.CircuitTV.SurfaceFamily
