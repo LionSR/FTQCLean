@@ -400,4 +400,70 @@ theorem prob_bad_rounds_circuit_le (hA : A.card = Δ) (hB : B.card = Δ) {S T : 
         exact choose_mul_pow_le_half_pow _ _ (Nat.succ_pos k) (extRate_nonneg _ _ S hp0)
           (by push_cast at hpth ⊢; linarith)
 
+
+set_option synthInstance.maxSize 2048 in
+/-- **A circuit-level single-shot memory under circuit noise.** Circuit noise of rate `p` on the
+extraction circuit of the `Z`-checks (local stochastic fault path `ω`, adversarial flips `x`
+with probability `κ ω x`). With probability at least `1 - (T + 1) · 2^{-(k+1)}`, every round of
+the spacetime pattern has at most `k` flipped bits. On each such fault path, whatever the
+decoder runs, the readout corrected by the Pauli frame and the final decoder output lies in
+`C_X`. -/
+theorem singleShot_memory_circuit_stochastic {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε)
+    (hε1 : ε < 1) (hρ : 0 < ρ) (hα : 0 < α) (hδ : 0 < δ) (hpe : IsProductExpanding CA CB ρ)
+    (hA : A.card = Δ) (hB : B.card = Δ) (hΔ : 0 < Δ) (hδd : δ * Δ ≤ d)
+    (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x) (hdB : ∀ x ∈ CB, x ≠ 0 → d ≤ hammingNorm x)
+    (hL : 0 ≤ L) (hlamA : 0 ≤ lamA) (hlamB : 0 ≤ lamB) (hlA : lamA ^ 2 ≤ L * Δ)
+    (hlB : lamB ^ 2 ≤ L * Δ)
+    (hspA : ∀ w : G → ℝ, ∑ g, w g = 0 → ∑ g, leftOp A w g ^ 2 ≤ lamA ^ 2 * ∑ g, w g ^ 2)
+    (hspB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lamB ^ 2 * ∑ g, v g ^ 2)
+    (hαL : 512 * L * α ≤ (ε * δ) ^ 2) (hαδ : 8 * α ≤ ε * δ)
+    (hbig : 768 * L ^ 2 ≤ (ε * ρ * α) ^ 2 * Δ)
+    {dX : ℝ} (hdist : ∀ x ∈ (code CA CB).C_Z.dual, (hammingNorm x : ℝ) < dX →
+      x ∈ (code CA CB).C_X)
+    {S T : ℕ} (τ : ZRow CA CB → Sq A B → Fin S)
+    {w : Finset (ExtLoc (Sq A B) (ZRow CA CB) S T) → ℝ} {p : ℝ}
+    (hw : IsLocalStochastic w fun _ => p)
+    {κ : Finset (ExtLoc (Sq A B) (ZRow CA CB) S T) →
+      (ExtLoc (Sq A B) (ZRow CA CB) S T → F2) → ℝ}
+    (hκ0 : ∀ ω x, 0 ≤ κ ω x) (hκ1 : ∀ ω, ∑ x, κ ω x = 1) (hp0 : 0 ≤ p)
+    (hp1 : (extK (Δ * Δ) S : ℝ) * p ≤ 1) (k : ℕ)
+    (hpth : 2 * Real.exp 1 * (3 * Fintype.card G * Δ ^ 2 : ℕ) *
+      extRate (Δ * Δ) (2 * (Δ * Δ)) S p ≤ k + 1) {b : ℝ}
+    (hbk : (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * (Δ ^ 2 * k) ≤ b)
+    (hn1 : 8 * ((4 * b + 2 * (Δ ^ 2 * k)) / (ρ * Δ) + (2 * b + Δ ^ 2 * k) / ((1 - ε) * ρ * Δ))
+      ≤ ε * ρ * α * Fintype.card G)
+    (hn2 : 8 * ((4 * b + 2 * (Δ ^ 2 * k)) / (ρ * Δ) + (2 * b + Δ ^ 2 * k) / ((1 - ε) * ρ * Δ))
+      ≤ ε * δ * Fintype.card G)
+    (hX : 2 * b + Δ ^ 2 * k + 2 * (2 * b + Δ ^ 2 * k) / ((1 - ε) * ρ) +
+      (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * (Δ ^ 2 * k) < dX)
+    (hb1 : 32 * b ≤ ε * (1 - ε) * ρ ^ 2 * α * Δ * Fintype.card G)
+    (hb2 : 64 * b ≤ ε * (1 - ε) * ρ * δ * Δ * Fintype.card G)
+    (hbX : 2 * b + 8 * b / ((1 - ε) * ρ) < dX) :
+    ∑ ω, ∑ x, (if ∃ t : Fin (T + 1), k < #((F2.support (bitVec (hZ CA CB) τ
+        (restrictTo ω x))).filter (blockOf · = t)) then w ω * κ ω x else 0) ≤
+      (T + 1) * (1 / 2) ^ (k + 1) ∧
+    ∀ x : ExtLoc (Sq A B) (ZRow CA CB) S T → F2,
+      (∀ t : Fin (T + 1), #((F2.support (bitVec (hZ CA CB) τ x)).filter (blockOf · = t)) ≤ k) →
+      ∀ (F : ℕ → Sq A B → F2) (Lf : ℕ → Lines CA CB) (LF : Lines CA CB), F 0 = 0 →
+      (∀ t (ht : t < T), Relation.ReflTransGen (Step CA CB (mismatch CA CB
+        (measSyn CA CB ((fun j => measured (hZ CA CB) τ x ⟨t, ht⟩ j) + hZ CA CB *ᵥ F t))) ε ρ)
+        (Lines.zero CA CB) (Lf t)) →
+      (∀ t (ht : t < T), ∀ L', ¬ Step CA CB (mismatch CA CB
+        (measSyn CA CB ((fun j => measured (hZ CA CB) τ x ⟨t, ht⟩ j) + hZ CA CB *ᵥ F t))) ε ρ
+        (Lf t) L') →
+      (∀ t (ht : t < T), F (t + 1) = F t + output CA CB
+        (measSyn CA CB ((fun j => measured (hZ CA CB) τ x ⟨t, ht⟩ j) + hZ CA CB *ᵥ F t))
+        (Lf t)) →
+      Relation.ReflTransGen (Step CA CB (mismatch CA CB
+        (measSyn CA CB (hZ CA CB *ᵥ (readout x + F T)))) ε ρ) (Lines.zero CA CB) LF →
+      (∀ L', ¬ Step CA CB (mismatch CA CB
+        (measSyn CA CB (hZ CA CB *ᵥ (readout x + F T)))) ε ρ LF L') →
+      readout x + F T + output CA CB (measSyn CA CB (hZ CA CB *ᵥ (readout x + F T))) LF ∈
+        (code CA CB).C_X :=
+  ⟨prob_bad_rounds_circuit_le hA hB τ hw hκ0 hκ1 hp0 hp1 k hpth,
+    fun x hblk F Lf LF hF0 hreach hfinal hF hreachF hfinalF =>
+      singleShot_memory_circuit_of_blocks hε hε1 hρ hα hδ hpe hA hB hΔ hδd hdA hdB hL hlamA
+        hlamB hlA hlB hspA hspB hαL hαδ hbig hdist τ x k hblk hbk hn1 hn2 hX hb1 hb2 hbX F Lf
+        hF0 hreach hfinal hF LF hreachF hfinalF⟩
+
 end QuantumTanner
