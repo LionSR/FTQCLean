@@ -386,13 +386,9 @@ theorem sum_hammingNorm_chkView (x : Sq A B → F2) :
   rw [sum_univ_hammingNorm_view isChart_01, sum_univ_hammingNorm_view isChart_10]
   ring
 
-/-- **Distance of quantum Tanner codes** (Leverrier–Zémor, Theorems 1 and 17, `Z`-side). Let
-`Cay(G, A)` and `Cay(G, B)` be spectral expanders with constant `λ`, `|A|, |B| ≤ Δ`, and let the
-local codes `C_A`, `C_B` have distance at least `d` with `C_A ⊞ C_B` `w`-robust and resistant to
-puncturing as in `hpunct`. Under the parameter inequalities `hC1`–`hC5` and `hdec` (which hold
-for `W = Θ(|G|)` and large `Δ` when `λ = O(√Δ)`, `d = Θ(Δ)`, `w = Δ^{3/2 - ε}`), every word of
-`C_Z^⊥` of weight at most `W` lies in `C_X`: the `Z`-distance is larger than `W`. -/
-theorem mem_C_X_of_mem_dual_C_Z {Δ d w κ d₁ d' w' m₀ W : ℕ} {lam : ℝ}
+/-- **The reduction step** of the distance proof: a nonzero word of `C_Z^⊥` of weight at most
+`W` has a generator vertex whose local view can be brought strictly closer to `C_A ⊗ C_B`. -/
+theorem exists_reduce_genView {Δ d w κ d₁ d' w' m₀ W : ℕ} {lam : ℝ}
     (hΔA : A.card ≤ Δ) (hΔB : B.card ≤ Δ) (hlam : 0 ≤ lam)
     (hA : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, leftOp A v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
     (hB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
@@ -410,12 +406,9 @@ theorem mem_C_X_of_mem_dual_C_Z {Δ d w κ d₁ d' w' m₀ W : ℕ} {lam : ℝ}
     (hC4 : 64 * m₀ * lam ^ 2 ≤ ((d - κ : ℕ) : ℝ) ^ 2)
     (hC5 : 2 * ((A.card + B.card : ℕ) : ℝ) * (32 * lam ^ 6 + 16 * lam ^ 4 * w) <
       (d₁ + 1) * (w : ℝ) ^ 2 * ((d - κ : ℕ) : ℝ))
-    {x : Sq A B → F2} (hx : x ∈ (code CA CB).C_Z.dual) (hxW : hammingNorm x ≤ W) :
-    x ∈ (code CA CB).C_X := by
-  induction hn : hammingNorm x using Nat.strong_induction_on generalizing x with
-  | _ n ih =>
-  by_cases hx0 : x = 0
-  · rw [hx0]; exact Submodule.zero_mem _
+    {x : Sq A B → F2} (hx : x ∈ (code CA CB).C_Z.dual) (hx0 : x ≠ 0)
+    (hxW : hammingNorm x ≤ W) :
+    ∃ t, ∃ c ∈ productCode CA CB, hammingNorm (genView x t - c) < hammingNorm (genView x t) := by
   have hY : ∀ v, chkView x v ∈ dualTensor CA CB := by
     rintro ⟨_ | _, h⟩
     · exact ((mem_dual_C_Z_iff x).1 hx h).1
@@ -497,6 +490,40 @@ theorem mem_C_X_of_mem_dual_C_Z {Δ d w κ d₁ d' w' m₀ W : ℕ} {lam : ℝ}
     (by positivity) (by positivity) (by positivity) (sum_deg_le hΔA hΔB hlam hA hB)
     (fun P Q hQ => sum_hammingNorm_chkView_le hΔA hΔB hlam hA hB x P Q hQ) hY hC1' hC2'
     hC3' hC4' hC5' hne
+  exact ⟨t, c, hc, hlt⟩
+
+/-- **Distance of quantum Tanner codes** (Leverrier–Zémor, Theorems 1 and 17, `Z`-side). Let
+`Cay(G, A)` and `Cay(G, B)` be spectral expanders with constant `λ`, `|A|, |B| ≤ Δ`, and let the
+local codes `C_A`, `C_B` have distance at least `d` with `C_A ⊞ C_B` `w`-robust and resistant to
+puncturing as in `hpunct`. Under the parameter inequalities `hC1`–`hC5` and `hdec` (which hold
+for `W = Θ(|G|)` and large `Δ` when `λ = O(√Δ)`, `d = Θ(Δ)`, `w = Δ^{3/2 - ε}`), every word of
+`C_Z^⊥` of weight at most `W` lies in `C_X`: the `Z`-distance is larger than `W`. -/
+theorem mem_C_X_of_mem_dual_C_Z {Δ d w κ d₁ d' w' m₀ W : ℕ} {lam : ℝ}
+    (hΔA : A.card ≤ Δ) (hΔB : B.card ≤ Δ) (hlam : 0 ≤ lam)
+    (hA : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, leftOp A v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
+    (hB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
+    (hdA : ∀ a ∈ CA, a ≠ 0 → d ≤ hammingNorm a) (hdB : ∀ b ∈ CB, b ≠ 0 → d ≤ hammingNorm b)
+    (hrob : IsRobust CA CB d d w) (hκ : ∀ m, m * d ≤ w → m ≤ κ) (hκd : κ < d)
+    (hpunct : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ d₁ →
+      IsRobust (CA.puncture A') (CB.puncture B') d' d' w')
+    (hd' : 0 < d') (hd'd : d' + d₁ ≤ d) (hw' : 2 * w' ≤ d' * d')
+    (hκw' : (A.card + B.card) * κ ≤ w')
+    (hdec : 3 * ((A.card + B.card) * κ) + 2 * (d₁ * (A.card + B.card)) < m₀ * (d - κ))
+    (hw0 : 0 < w)
+    (hC1 : 4 * Δ * W ≤ (d - κ) * d * Fintype.card G)
+    (hC2 : 4 * Δ ^ 2 * W ≤ w * d * Fintype.card G)
+    (hC3 : 16 * lam ^ 4 ≤ (w : ℝ) ^ 2)
+    (hC4 : 64 * m₀ * lam ^ 2 ≤ ((d - κ : ℕ) : ℝ) ^ 2)
+    (hC5 : 2 * ((A.card + B.card : ℕ) : ℝ) * (32 * lam ^ 6 + 16 * lam ^ 4 * w) <
+      (d₁ + 1) * (w : ℝ) ^ 2 * ((d - κ : ℕ) : ℝ))
+    {x : Sq A B → F2} (hx : x ∈ (code CA CB).C_Z.dual) (hxW : hammingNorm x ≤ W) :
+    x ∈ (code CA CB).C_X := by
+  induction hn : hammingNorm x using Nat.strong_induction_on generalizing x with
+  | _ n ih =>
+  by_cases hx0 : x = 0
+  · rw [hx0]; exact Submodule.zero_mem _
+  obtain ⟨t, c, hc, hlt⟩ := exists_reduce_genView hΔA hΔB hlam hA hB hdA hdB hrob hκ hκd hpunct
+    hd' hd'd hw' hκw' hdec hw0 hC1 hC2 hC3 hC4 hC5 hx hx0 hxW
   rcases t with ⟨_ | _, h⟩
   · -- a generator at a vertex of type `00`
     have hw := hammingNorm_sub_place isChart_00 h x c
