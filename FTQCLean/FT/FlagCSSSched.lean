@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.FlagScheduleMixed
 import FTQCLean.FT.FlagTwoBlock
 import FTQCLean.Stabilizer.HGP
+import FTQCLean.Codes.Quantum.SurfaceCodes
 
 /-!
 # Flag error correction of CSS codes with checks of weight at most seven
@@ -21,7 +22,8 @@ than its weight, so by `PauliFrame.mixed_flagShorEC_isFTEC` the block-restart pr
 The same holds for hypergraph products whose checks have weight at most seven, with the
 Tillich–Zémor bound in place of the distance. The checks of the surface and toric codes have
 weight at most four, so both families correct up to half their distance with flag circuits, at
-every size.
+every size; so does the rotated surface code `[[(2m + 1)², 1, 2m + 1]]`, which corrects `m`
+faults.
 
 ## Main statements
 
@@ -31,6 +33,8 @@ every size.
   most seven, up to half the Tillich–Zémor distance bound.
 * `PauliFrame.CSSFlag.surfaceCode_flagShorEC_isFTEC`: the surface code of distance `m + 1`
   corrects `t` faults for `2 t ≤ m`.
+* `PauliFrame.CSSFlag.rotatedSurfaceCode_flagShorEC_isFTEC`: the rotated surface code of
+  distance `2 m + 1` corrects `m` faults.
 * `PauliFrame.CSSFlag.toricCode_flagShorEC_isFTEC`: the toric code of distance `L` corrects `t`
   faults for `2 t < L`.
 
@@ -265,6 +269,27 @@ theorem surfaceCode_flagShorEC_isFTEC (m : ℕ) [NeZero m] {t : ℕ} (ht : 2 * t
   · change _ ≤ (surfaceCode m).zDistance
     rw [zDistance_surfaceCode]
     exact Nat.cast_le.2 (by omega)
+
+/-- **The rotated surface code of distance `2 m + 1` corrects `m` faults with flag circuits**: its
+weight-four plaquettes are measured with one flag and its weight-two boundary checks without
+flags, in blocks of `(m + 1)²` rounds and at most `m + 1` blocks. -/
+theorem rotatedSurfaceCode_flagShorEC_isFTEC (m : ℕ) [NeZero m] :
+    (flagShorEC (gadget (rotHX m) (rotHZ m)) (2 * ((2 * m + 2) * m))
+      (fun j => (circ (rotHX m) (rotHZ m) j).pauli) (errors (rotHX m) (rotHZ m)) m
+      ((m + 1) * (m + 1)) (m + 1)).IsFTEC (rotatedSurfaceCode m).toStabCode.hat m := by
+  have hm : 2 * ((2 * m + 2) * m) =
+      Fintype.card (Fin (2 * m + 2) × Fin m) + Fintype.card (Fin (2 * m + 2) × Fin m) := by
+    simp only [Fintype.card_prod, Fintype.card_fin]
+    ring
+  rw [hm]
+  refine flagShorEC_isFTEC _ _ (rotHX_mul_rotHZ_transpose m)
+    ((rowWeightLe_rotHX m).mono (by norm_num)) ((rowWeightLe_rotHZ m).mono (by norm_num)) ?_ ?_
+  · change _ ≤ (rotatedSurfaceCode m).xDistance
+    rw [rotatedSurfaceCode_xDistance]
+    norm_num
+  · change _ ≤ (rotatedSurfaceCode m).zDistance
+    rw [rotatedSurfaceCode_zDistance]
+    norm_num
 
 /-- **The toric code of distance `L` corrects `t` faults with flag circuits for `2 t < L`.** -/
 theorem toricCode_flagShorEC_isFTEC (L : ℕ) (hL : 2 ≤ L) [NeZero L] {t : ℕ} (ht : 2 * t < L) :
