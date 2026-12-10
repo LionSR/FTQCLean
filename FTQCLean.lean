@@ -793,6 +793,7 @@ import FTQCLean.FT.QuantumTannerOverhead
 import FTQCLean.FT.QuantumTannerRandomLocal
 import FTQCLean.FT.QuantumTannerSingleShotRandom
 import FTQCLean.FT.RandomLDPCFamily
+import FTQCLean.FT.RandomLDPCFlipThreshold
 import FTQCLean.FT.ExRec.HilbertBenign
 import FTQCLean.FT.ExRec.HilbertProtocolSim
 import FTQCLean.FT.ExRec.HilbertSharedEnv
