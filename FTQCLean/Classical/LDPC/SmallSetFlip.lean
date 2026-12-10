@@ -197,4 +197,13 @@ theorem decodes [Finite ι] {β D W : ℕ} {e : Q → F2} (h : Hyp HX G β D W e
       ∀ s, ReflTransGen (Step HX G) (HX *ᵥ e, 0) s → Terminal HX G s → e + s.2 ∈ S :=
   ⟨exists_terminal HX G _, fun _ hrun hterm => corrects h hS hrun hterm⟩
 
+/-- **Soundness**: under `Hyp`, `e` lies within `β |HX e|` of `S`: some `C` of weight at most
+`β` times the syndrome weight of `e` has `e + C ∈ S`. The decoder's output is such a `C`. -/
+theorem sound [Finite ι] {β D W : ℕ} {e : Q → F2} (h : Hyp HX G β D W e)
+    {S : Set (Q → F2)} (hS : ∀ x : Q → F2, HX *ᵥ x = 0 → hammingNorm x < W → x ∈ S) :
+    ∃ C, e + C ∈ S ∧ hammingNorm C ≤ β * hammingNorm (HX *ᵥ e) := by
+  obtain ⟨s, hrun, hterm⟩ := exists_terminal HX G (HX *ᵥ e, 0)
+  have hinv := inv_of_reflTransGen h hrun
+  exact ⟨s.2, corrects h hS hrun hterm, by have := hinv.2.2; omega⟩
+
 end SmallSetFlip
