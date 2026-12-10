@@ -31,32 +31,6 @@ namespace PauliFrame
 
 namespace Tri31Flag
 
-/-- The masks of the search: the checks whose qubits all come before the qubit. -/
-def searchMasks : Fin 31 → ℕ :=
-  ![0, 0, 0, 0, 1, 0, 0, 0, 64, 0, 2, 0, 4, 0, 128, 0, 256, 0, 0, 0, 8, 0, 16, 0, 32, 0, 4096, 512,
-    8192, 1024, 16384]
-
-/-- The qubits of the search: masks and codes. -/
-def searchList : List (ℕ × ℕ) :=
-  [(0, 32769), (0, 32833), (0, 33025), (0, 33089), (1, 32898), (0, 33026), (0, 33092), (0, 32836),
-    (64, 33410), (0, 33538), (2, 34052), (0, 33796), (4, 32904), (0, 33416), (128, 33552),
-    (0, 34064), (256, 33824), (0, 34848), (0, 36872), (0, 37384), (8, 41488), (0, 42000),
-    (16, 50208), (0, 51232), (32, 36864), (0, 37376), (4096, 41472), (512, 41984), (8192, 50176),
-    (1024, 51200), (16384, 34816)]
-
-theorem searchList_eq :
-    searchList = List.ofFn fun i => (searchMasks i, code (Pi.single i 1)) := by
-  simp only [code_single]
-  decide +kernel
-
-theorem searchList_valid : SyndromeSearch.Valid searchList = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel runs the search over the parts of weight at most 6.
-theorem search_6 : SyndromeSearch.search searchList 0 6 [32768] = true := by
-  rw [← SyndromeSearch.searchOne_eq]
-  decide +kernel
-
 /-- **No logical operator of weight below 7.** -/
 theorem xDistGE : tri31.toCSSCode.XDistGE 7 :=
   SyndromeSearch.xDistGE_of_search _ code_add
@@ -99,33 +73,6 @@ end Tri31Flag
 /-! ### The `[[37, 1, 7]]` color code -/
 
 namespace Tri37Flag
-
-/-- The masks of the search: the checks whose qubits all come before the qubit. -/
-def searchMasks : Fin 37 → ℕ :=
-  ![0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 0, 4, 8, 0, 16, 0, 32, 0, 64, 0, 128, 256, 0, 512, 0, 1024,
-    2048, 0, 4096, 0, 8192, 16384, 0, 32768, 65536]
-
-/-- The qubits of the search: masks and codes. -/
-def searchList : List (ℕ × ℕ) :=
-  [(0, 262152), (0, 262153), (0, 262161), (0, 262162), (0, 262178), (0, 262180), (0, 262148),
-    (0, 262217), (0, 262225), (1, 262290), (0, 262306), (2, 262436), (0, 262404), (4, 262216),
-    (8, 262736), (0, 262800), (16, 263328), (0, 263456), (32, 264256), (0, 264768), (64, 266880),
-    (0, 267392), (128, 263424), (256, 272896), (0, 274944), (512, 283648), (0, 279552),
-    (1024, 272384), (2048, 307200), (0, 315392), (4096, 335872), (0, 368640), (8192, 311296),
-    (16384, 491520), (0, 425984), (32768, 458752), (65536, 393216)]
-
-theorem searchList_eq :
-    searchList = List.ofFn fun i => (searchMasks i, code (Pi.single i 1)) := by
-  simp only [code_single]
-  decide +kernel
-
-theorem searchList_valid : SyndromeSearch.Valid searchList = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel runs the search over the parts of weight at most 6.
-theorem search_6 : SyndromeSearch.search searchList 0 6 [262144] = true := by
-  rw [← SyndromeSearch.searchOne_eq]
-  decide +kernel
 
 /-- **No logical operator of weight below 7.** -/
 theorem xDistGE : tri37.toCSSCode.XDistGE 7 :=
@@ -170,29 +117,6 @@ end Tri37Flag
 /-! ### The `[[23, 1, 7]]` quantum Golay code -/
 
 namespace GolayFlag
-
-/-- The masks of the search: the checks whose qubits all come before the qubit. -/
-def searchMasks : Fin 23 → ℕ :=
-  ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512]
-
-/-- The qubits of the search: masks and codes. -/
-def searchList : List (ℕ × ℕ) :=
-  [(0, 2049), (0, 2051), (0, 2055), (0, 2063), (0, 2079), (0, 2110), (0, 2172), (0, 2297),
-    (0, 2546), (0, 3044), (0, 4041), (0, 3986), (0, 3877), (1, 3658), (2, 3220), (4, 2344),
-    (8, 2640), (16, 3232), (32, 2368), (64, 2688), (128, 3328), (256, 2560), (512, 3072)]
-
-theorem searchList_eq :
-    searchList = List.ofFn fun i => (searchMasks i, code (Pi.single i 1)) := by
-  simp only [code_single]
-  decide +kernel
-
-theorem searchList_valid : SyndromeSearch.Valid searchList = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel runs the search over the parts of weight at most 6.
-theorem search_6 : SyndromeSearch.search searchList 0 6 [2048] = true := by
-  rw [← SyndromeSearch.searchOne_eq]
-  decide +kernel
 
 /-- **No logical operator of weight below 7.** -/
 theorem xDistGE : css.XDistGE 7 :=

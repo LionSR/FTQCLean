@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FlagCodeCertificateThree
+import FTQCLean.Stabilizer.SyndromeSearch
 import FTQCLean.FT.FlagColorCode17
 
 /-!
@@ -721,128 +722,38 @@ theorem code_mem_tree {u : Fin 37 → F2} (hu : hammingNorm u ≤ 2) :
 
 /-! ### The finite conditions -/
 
-/-- The codes of weight at most two in chunks, the earlier ones smaller. -/
-def nilChunks : List (List ℕ) :=
-  [(yTwo.drop 0).take 23,
-  (yTwo.drop 23).take 24,
-  (yTwo.drop 47).take 25,
-  (yTwo.drop 72).take 26,
-  (yTwo.drop 98).take 27,
-  (yTwo.drop 125).take 29,
-  (yTwo.drop 154).take 30,
-  (yTwo.drop 184).take 32,
-  (yTwo.drop 216).take 35,
-  (yTwo.drop 251).take 38,
-  (yTwo.drop 289).take 41,
-  (yTwo.drop 330).take 46,
-  (yTwo.drop 376).take 54,
-  (yTwo.drop 430).take 66,
-  (yTwo.drop 496).take 91,
-  (yTwo.drop 587).take 84]
+/-- The masks of the search: the checks whose qubits all come before the qubit. -/
+def searchMasks : Fin 37 → ℕ :=
+  ![0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 0, 4, 8, 0, 16, 0, 32, 0, 64, 0, 128, 256, 0, 512, 0, 1024,
+    2048, 0, 4096, 0, 8192, 16384, 0, 32768, 65536]
 
-theorem flatten_nilChunks : nilChunks.flatten = yTwo := by decide +kernel
+/-- The qubits of the search: masks and codes. -/
+def searchList : List (ℕ × ℕ) :=
+  [(0, 262152), (0, 262153), (0, 262161), (0, 262162), (0, 262178), (0, 262180), (0, 262148),
+    (0, 262217), (0, 262225), (1, 262290), (0, 262306), (2, 262436), (0, 262404), (4, 262216),
+    (8, 262736), (0, 262800), (16, 263328), (0, 263456), (32, 264256), (0, 264768), (64, 266880),
+    (0, 267392), (128, 263424), (256, 272896), (0, 274944), (512, 283648), (0, 279552),
+    (1024, 272384), (2048, 307200), (0, 315392), (4096, 335872), (0, 368640), (8192, 311296),
+    (16384, 491520), (0, 425984), (32768, 458752), (65536, 393216)]
 
-set_option maxHeartbeats 0 in
--- The kernel looks up the sums of a chunk with itself and the later chunks.
-theorem nil_chunk_0 :
-    crossCheck yTwoTree 262144 ((yTwo.drop 0).take 23) (nilChunks.drop 0).flatten = true := by
+theorem searchList_eq :
+    searchList = List.ofFn fun i => (searchMasks i, code (Pi.single i 1)) := by
+  simp only [code_single]
   decide +kernel
 
-set_option maxHeartbeats 0 in
--- The kernel looks up the sums of a chunk with itself and the later chunks.
-theorem nil_chunk_1 :
-    crossCheck yTwoTree 262144 ((yTwo.drop 23).take 24) (nilChunks.drop 1).flatten = true := by
-  decide +kernel
+theorem searchList_valid : SyndromeSearch.Valid searchList = true := by decide +kernel
 
 set_option maxHeartbeats 0 in
--- The kernel looks up the sums of a chunk with itself and the later chunks.
-theorem nil_chunk_2 :
-    crossCheck yTwoTree 262144 ((yTwo.drop 47).take 25) (nilChunks.drop 2).flatten = true := by
+-- The kernel runs the search over the parts of weight at most six.
+theorem search_6 : SyndromeSearch.search searchList 0 6 [262144] = true := by
+  rw [← SyndromeSearch.searchOne_eq]
   decide +kernel
 
-set_option maxHeartbeats 0 in
--- The kernel looks up the sums of a chunk with itself and the later chunks.
-theorem nil_chunk_3 :
-    crossCheck yTwoTree 262144 ((yTwo.drop 72).take 26) (nilChunks.drop 3).flatten = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel looks up the sums of a chunk with itself and the later chunks.
-theorem nil_chunk_4 :
-    crossCheck yTwoTree 262144 ((yTwo.drop 98).take 27) (nilChunks.drop 4).flatten = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel looks up the sums of a chunk with itself and the later chunks.
-theorem nil_chunk_5 :
-    crossCheck yTwoTree 262144 ((yTwo.drop 125).take 29) (nilChunks.drop 5).flatten = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel looks up the sums of a chunk with itself and the later chunks.
-theorem nil_chunk_6 :
-    crossCheck yTwoTree 262144 ((yTwo.drop 154).take 30) (nilChunks.drop 6).flatten = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel looks up the sums of a chunk with itself and the later chunks.
-theorem nil_chunk_7 :
-    crossCheck yTwoTree 262144 ((yTwo.drop 184).take 32) (nilChunks.drop 7).flatten = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel looks up the sums of a chunk with itself and the later chunks.
-theorem nil_chunk_8 :
-    crossCheck yTwoTree 262144 ((yTwo.drop 216).take 35) (nilChunks.drop 8).flatten = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel looks up the sums of a chunk with itself and the later chunks.
-theorem nil_chunk_9 :
-    crossCheck yTwoTree 262144 ((yTwo.drop 251).take 38) (nilChunks.drop 9).flatten = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel looks up the sums of a chunk with itself and the later chunks.
-theorem nil_chunk_10 :
-    crossCheck yTwoTree 262144 ((yTwo.drop 289).take 41) (nilChunks.drop 10).flatten = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel looks up the sums of a chunk with itself and the later chunks.
-theorem nil_chunk_11 :
-    crossCheck yTwoTree 262144 ((yTwo.drop 330).take 46) (nilChunks.drop 11).flatten = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel looks up the sums of a chunk with itself and the later chunks.
-theorem nil_chunk_12 :
-    crossCheck yTwoTree 262144 ((yTwo.drop 376).take 54) (nilChunks.drop 12).flatten = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel looks up the sums of a chunk with itself and the later chunks.
-theorem nil_chunk_13 :
-    crossCheck yTwoTree 262144 ((yTwo.drop 430).take 66) (nilChunks.drop 13).flatten = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel looks up the sums of a chunk with itself and the later chunks.
-theorem nil_chunk_14 :
-    crossCheck yTwoTree 262144 ((yTwo.drop 496).take 91) (nilChunks.drop 14).flatten = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel looks up the sums of a chunk with itself and the later chunks.
-theorem nil_chunk_15 :
-    crossCheck yTwoTree 262144 ((yTwo.drop 587).take 84) (nilChunks.drop 15).flatten = true := by
-  decide +kernel
-
-theorem nil_check : ∀ a ∈ yTwo, ∀ b ∈ yTwo, yTwoTree.mem (a ^^^ b ^^^ 262144) = false := by
-  rw [← flatten_nilChunks]
-  exact mem_false_of_pairChunks ⟨nil_chunk_0, nil_chunk_1, nil_chunk_2, nil_chunk_3, nil_chunk_4,
-    nil_chunk_5, nil_chunk_6, nil_chunk_7, nil_chunk_8, nil_chunk_9, nil_chunk_10, nil_chunk_11,
-    nil_chunk_12, nil_chunk_13, nil_chunk_14, nil_chunk_15, trivial⟩
+/-- **No part of weight at most six has the code of the logical operator**, by the search
+`SyndromeSearch.search`. -/
+theorem nil_lowW : LowW code 6 262144 := fun u hu h =>
+  SyndromeSearch.code_notMem_of_search code_add searchList_eq searchList_valid search_6 u hu
+    (List.mem_singleton.2 h)
 
 theorem one_one_cross : crossCheck yTwoTree 262144 yTwo oneCodes = true := by
   decide +kernel
@@ -889,7 +800,7 @@ theorem three_check :
   exact Bool.false_ne_true this
 
 theorem codeConditions : CodeConditionsThree code 262144 faceCodes oneCodes where
-  nil := lowW_six code_add (fun _ => code_mem_yTwo) (fun _ => code_mem_tree) nil_check
+  nil := nil_lowW
   one_one d hd := lowW_four code_add (fun _ => code_mem_yTwo) (fun _ => code_mem_tree)
     (one_one_check d hd)
   one d hd := lowW_three code_add (fun _ => code_mem_yOne) (fun _ => code_mem_tree)
