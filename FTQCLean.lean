@@ -336,6 +336,7 @@ import FTQCLean.ForMathlib.Coding.Hamming
 import FTQCLean.ForMathlib.Coding.RankCertificate
 import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
 import FTQCLean.ForMathlib.Combinatorics.BinomialTail
+import FTQCLean.ForMathlib.Combinatorics.BipartiteEdgeColoring
 import FTQCLean.ForMathlib.Combinatorics.ConnectedSetCount
 import FTQCLean.ForMathlib.Combinatorics.Krawtchouk
 import FTQCLean.ForMathlib.FiniteField.GF4
