@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.HGPGallagerSingleShot
-import FTQCLean.FT.SingleShotPercolation
+import FTQCLean.FT.SingleShotResidual
 
 /-!
 # Single-shot decoding of random errors on hypergraph products of Gallager codes
@@ -26,8 +26,12 @@ hypergraph product `hgp H H`, with the good-flip lemma `HGPSSF.key40` (`K = 5`).
   linear in `n`. The failure probability is exponentially small in `t`, which may be taken
   linear in `n`, i.e. of order `√N` for `N` qubits.
 
+* `hgp_residual_localStochastic`: up to stabilizers, the residual is local stochastic, with a
+  parameter of order `q` when syndrome errors have rate at most `q^{101}`
+  (`SingleShotPerc.exists_residual_localStochastic` with `K = 5`).
+
 Source: O. Fawzi, A. Grospellier, A. Leverrier, *Constant overhead quantum fault-tolerance with
-quantum expander codes*, arXiv:1808.03821, Theorem 1 (one round, residual bounded in weight).
+quantum expander codes*, arXiv:1808.03821, Theorem 1 and Theorem 13 (one round).
 -/
 
 open Finset Matrix Relation SingleShot SingleShotPerc
@@ -140,6 +144,49 @@ theorem hgp_prob_fails_le {W D t : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
   exact prob_fails_le (K := 5) (fun z hz => hgpHX_mulVec_of_mem_stab hz) hdist
     (key40 hA hB) (card_nbr_hgpHX_le hcn hrn) ht' ht1 (card_neighborFinset_hgp_le hcn hrn)
     hG1 h hp0 hq0 hq1 hpq' hr
+
+/-- **The residual of single-shot decoding on `hgp H H` is local stochastic**
+(Fawzi–Grospellier–Leverrier, Theorem 13). Under the hypotheses of `hgp_prob_fails_le`, let the
+faults have rates at most `q₀^{11 (1 + D)}` and syndrome-error rates at most `q^{101}`, with
+`2 e Δ_G q₀ < 1` and `2 e Δ_G q < 1` for `Δ_G = 4 D² + 3 D`. For any choice `dec` of stopped
+runs, the event `NoFrac` fails with probability at most
+`(|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`, and some representative `rep` of the
+residual (up to stabilizers) has `P[NoFrac and T ⊆ supp rep] ≤ e^{|T| - 1} (2 q)^{|T|} /
+(1 - 2 e Δ_G q)` for every nonempty set `T` of qubits. -/
+theorem hgp_residual_localStochastic {W D t : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
+    (hdist : (CSSCode.hgp H H).ZDistGE W) (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
+    (hD : 1 ≤ D) (ht : (11 + 10 * D) * t ≤ W) (ht1 : 1 ≤ t)
+    {w : Finset (Qb κ ι ⊕ (κ × ι)) → ℝ} {p : Qb κ ι ⊕ (κ × ι) → ℝ} (h : IsLocalStochastic w p)
+    {q₀ q : ℝ} (hq₀0 : 0 ≤ q₀) (hq₀1 : q₀ ≤ 1) (hp₀ : ∀ l, p l ≤ q₀ ^ (11 * (1 + D)))
+    (hr₀ : 2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q₀ < 1)
+    (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : ∀ k, p (.inr k) ≤ q ^ 101)
+    (hr : 2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q < 1)
+    (dec : Finset (Qb κ ι ⊕ (κ × ι)) → ((κ × ι) → F2) × (Qb κ ι → F2))
+    (hdec : ∀ Φ, ReflTransGen (Step (hgpHX H H) (gen H) 5)
+      (hgpHX H H *ᵥ errQ Φ + errC Φ, 0) (dec Φ) ∧ Terminal (hgpHX H H) (gen H) 5 (dec Φ)) :
+    (∑ Φ with ¬ NoFrac (hgpHX H H) (gen H) (11 * (1 + D)) t Φ, w Φ ≤
+      (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) /
+          (Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ)) *
+        (2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q₀) ^ t /
+        (1 - 2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q₀)) ∧
+    ∃ rep : Finset (Qb κ ι ⊕ (κ × ι)) → Qb κ ι → F2,
+      (∀ Φ, rep Φ + (errQ Φ + (dec Φ).2) ∈ stab H) ∧
+      ∀ T : Finset (Qb κ ι), T.Nonempty →
+        ∑ Φ with NoFrac (hgpHX H H) (gen H) (11 * (1 + D)) t Φ ∧ ∀ x ∈ T, rep Φ x ≠ 0, w Φ ≤
+          Real.exp ((#T : ℝ) - 1) * (2 * q) ^ #T /
+            (1 - 2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q) := by
+  classical
+  simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist
+  have hM : (1 + 2 * 5) * (1 + D) = 11 * (1 + D) := by ring
+  have ht' : (1 + 2 * 5 * (D + 1)) * t ≤ W := by
+    have : 1 + 2 * 5 * (D + 1) = 11 + 10 * D := by ring
+    rw [this]; exact ht
+  have hG1 : 1 ≤ D * (D + D) + D * (D + D) + D + (D + D) := by omega
+  have := exists_residual_localStochastic (K := 5) (Δ := D)
+    (fun z hz => hgpHX_mulVec_of_mem_stab hz) hdist (key40 hA hB) (card_nbr_hgpHX_le hcn hrn)
+    ht' ht1 (card_neighborFinset_hgp_le hcn hrn) hG1 h hq₀0 hq₀1 (hM ▸ hp₀) hr₀ hq0 hq1 hpq hr
+    dec hdec
+  rwa [hM] at this
 
 -- The noise space `Qb ⊕ (checks)` is a nested sum of products of `Fin` types, whose decidable
 -- equality instance exceeds the default instance size.

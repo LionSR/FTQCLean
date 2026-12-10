@@ -191,6 +191,18 @@ theorem Run.sum_le {s : κ → F2} {L : List (Q → F2)} (h : Run HX G K s L) :
     simp only [List.map_cons, List.sum_cons, mulVec_add, ← add_assoc] at ih ⊢
     omega
 
+omit [DecidableEq κ] in
+/-- **Runs are linear in time.** Every admissible flip lowers the syndrome weight, so a run from
+`s` has at most `|s|` flips. -/
+theorem Run.length_le {s : κ → F2} {L : List (Q → F2)} (h : Run HX G K s L) :
+    L.length + hammingNorm (s + HX *ᵥ L.sum) ≤ hammingNorm s := by
+  induction h with
+  | nil s => simp
+  | cons s F L hF _ ih =>
+    have := hF.lt
+    simp only [List.length_cons, List.sum_cons, mulVec_add, ← add_assoc] at ih ⊢
+    omega
+
 /-- **Locality of runs.** Suppose the syndromes of the flips selected by `P` lie in `N`, and the
 syndromes of the others vanish on `N`. Then the selected flips form a run from the restriction of
 the syndrome to `N`. -/
