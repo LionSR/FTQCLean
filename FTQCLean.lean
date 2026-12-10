@@ -62,6 +62,7 @@ import FTQCLean.Codes.Classical.Small
 import FTQCLean.Codes.Quantum.Code422ErasureRecovery
 import FTQCLean.Codes.Quantum.CodeSwitching
 import FTQCLean.Codes.Quantum.CodeSwitchingUniversal
+import FTQCLean.Codes.Quantum.CultivationColor
 import FTQCLean.Codes.Quantum.MagicFactories
 import FTQCLean.Codes.Quantum.ReedMuller
 import FTQCLean.Codes.Quantum.Small
