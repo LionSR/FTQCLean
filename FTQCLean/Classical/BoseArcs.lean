@@ -348,4 +348,40 @@ theorem card_le_of_mds_three (C : LinearCode K ι) (hk : finrank K C = 3)
   have := hd x hxC hx0
   omega
 
+omit [Fintype K] in
+/-- The nonzero words of a linear MDS code have weight at least `n + 1 - k`. -/
+theorem IsMDS.le_hammingNorm {C : LinearCode K ι} (hC : IsMDS C) {x : ι → K} (hx : x ∈ C)
+    (hx0 : x ≠ 0) : Fintype.card ι + 1 - finrank K C ≤ hammingNorm x := by
+  have h1 := minDist_le_hammingNorm C hx hx0
+  have h2 : ClassicalCode.minDist (C : Set (ι → K)) = (Fintype.card ι + 1 - finrank K C : ℕ) := by
+    have := hC
+    rw [IsMDS] at this
+    obtain ⟨d, hd⟩ : ∃ d : ℕ, ClassicalCode.minDist (C : Set (ι → K)) = d := by
+      refine ⟨(ClassicalCode.minDist (C : Set (ι → K))).toNat, (ENat.natCast_toNat ?_).symm⟩
+      intro h
+      rw [h, top_add] at this
+      exact ENat.top_ne_natCast _ (by exact_mod_cast this)
+    rw [hd] at this ⊢
+    have : d + finrank K C = Fintype.card ι + 1 := by exact_mod_cast this
+    congr 1
+    omega
+  rw [h2] at h1
+  exact_mod_cast h1
+
+/-- **Bose's theorem for MDS codes of dimension 3**: `n ≤ q + 1` for `q` odd. -/
+theorem IsMDS.card_le_of_finrank_eq_three {C : LinearCode K ι} (hC : IsMDS C)
+    (hk : finrank K C = 3) (hq : Odd (Fintype.card K)) : Fintype.card ι ≤ Fintype.card K + 1 :=
+  card_le_of_mds_three C hk (fun x hx hx0 => by
+    have := hC.le_hammingNorm hx hx0
+    rw [hk] at this
+    omega) hq
+
+/-- **Bose's theorem for MDS codes of codimension 3**: an `[n, n - 3, 4]_q` MDS code with `q` odd
+has `n ≤ q + 1`. -/
+theorem IsMDS.card_le_of_codim_three {C : LinearCode K ι} (hC : IsMDS C)
+    (hk : finrank K C + 3 = Fintype.card ι) (hq : Odd (Fintype.card K)) :
+    Fintype.card ι ≤ Fintype.card K + 1 := by
+  have h1 := finrank_dual_add_finrank C
+  exact (hC.dual (by omega)).card_le_of_finrank_eq_three (by omega) hq
+
 end LinearCode
