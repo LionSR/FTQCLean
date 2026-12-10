@@ -72,9 +72,11 @@ own are supplied by ancilla factories.
 
 The phase-flip sector (the CNOT from data to ancilla propagates the ancilla's phase flips back
 onto the data, so the spreads include `r` data bits: the same theorems apply with `m = r + 1`),
-the construction of the factories themselves (concatenated codes, `FTQCLean.FT.Threshold`), the
-single-shot decoders of expander codes (Fawzi–Grospellier–Leverrier) which avoid the final
-transversal readout, and the scheduling of the teleported gates.
+the construction of the factories themselves (concatenated codes, `FTQCLean.FT.Threshold`), and
+the scheduling of the teleported gates. The single-shot decoders of expander codes
+(Fawzi–Grospellier–Leverrier), which avoid the final transversal readout, are treated under the
+circuit noise of this file in `FTQCLean.FT.SingleShotCircuit` and
+`FTQCLean.FT.HGPSingleShotCircuit`.
 
 Sources:
 * D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*, Quantum Inf. Comput.
