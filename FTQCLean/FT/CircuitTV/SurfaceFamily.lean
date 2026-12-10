@@ -1,0 +1,146 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.CircuitTV.GenericFamily
+
+/-!
+# The rotated surface-code family has a circuit-level threshold
+
+For the `(T + 1)`-round `Z`-memory of the distance-`d` rotated surface code, the circuit distance
+is `d` and the number of fault mechanisms is at most `140 (T + 1) (d + 1)^2`. With polynomially many
+rounds `T d + 1 ≤ C (d + 1)^k`, the cluster bound `|faults| (2 e Δ)^d p^⌈d/2⌉` tends to zero as
+`d → ∞` below the threshold `(2 e Δ)⁻²`, on every code input.
+
+## Main results
+
+* `TVChain.memory_uniform`: one reference syndrome for all `p` below threshold.
+* `TVChain.memory_family`: the decoded error tends to zero along the family.
+-/
+
+open Finset Matrix FlatCircuit ComposableFT CSSExtraction TVExtraction RotRect TVRowCut
+open MinWeightConverse FTQCLean.Semantics Filter Topology
+
+namespace TVChain
+
+/-- **One reference syndrome for every noise strength.** For the `(T + 1)`-round `Z`-memory of the
+distance-`d` rotated surface code there is one reference syndrome `d₀` for which, on every code
+input and for every `p` below threshold, minimum-weight decoding under location-wise depolarizing
+noise is within the cluster bound of the Born law. -/
+theorem memory_uniform (d T : ℕ) (hd : 1 ≤ d) :
+    ∃ d₀ : Fin (T + 2) × Fin (rectSched (chainR d 0) d).nZ → F2,
+      ∀ {ψ : (Qb (RQ (chainR d 0) d) (rectSched (chainR d 0) d) T → F2) → ℂ},
+        ψ ∈ (patchCode d 0 T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
+        ∀ {p : ℝ}, 0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
+          tvDist (mixedDecodedOutLaw (circT (memSch d T))
+              (detectorsTM (memSch d T) (memEs d T) (memWs d T))
+              (faultModelT (memSch d T))
+              (memDemTM (memSch d T) (memEs d T) (memWs d T)).minWeightDecoder d₀
+              (vecMulVec ψ (star ψ)) (depolWeight (rectSched (chainR d 0) d) T p))
+            (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d) (T := T)
+              (chainLog d 0 o)) ψ)) ≤
+            (Fintype.card (Mech (RQ (chainR d 0) d) (rectSched (chainR d 0) d).nX
+                (rectSched (chainR d 0) d).nZ 4 T) : ℝ) /
+                (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
+              (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ d * p ^ ((d + 1) / 2) *
+                (1 + 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) /
+              (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
+  have hM : Windows 0 T (fun _ => 0) (fun _ => 0) d := fun _ h1 h2 => absurd h2 (by omega)
+  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
+    (fun _ _ => mem_dual_bot_chain _)
+  have hdist := distGE_chainJoint hd hM
+  rw [min_self] at hdist
+  have e : (fun o => dataZ (S := rectSched (chainR d 0) d) (T := T)
+      (dReg (S := memSch d T) (memWs d T o) 0)) =
+      fun o => dataZ (chainLog d 0 o) :=
+    funext fun o => by rw [dReg_chainW_zero hd hM]
+  have hdet : ∀ c ∉ memEs d T, DetCond (S := memSch d T) (patchZ d 0).dual (detRow c) :=
+    cut_detCond (patchZ d 0).dual fun b hb _ => by
+      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩
+  obtain ⟨d₀, hup, -⟩ := tvR_threshold_depol_rounds (patchZ d 0) (patchZ_le_dual_bot d 0)
+    cut_isSub (memEs d T) cut_constAt hdet _
+    (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le hd hdist
+    (DistProblem.isMinWeight_minWeightDecoder _)
+  refine ⟨d₀, fun {ψ} hψ hnorm {p} hp0 hp => ?_⟩
+  have hp1 : p ≤ 1 := hp.le.trans RotatedMemory.threshold_le_one
+  have h := hup hψ hnorm (isLocalStochastic_depolWeight (S := rectSched (chainR d 0) d) (T := T)
+    hp0 hp1) hp0 hp
+  rwa [e] at h
+
+/-- **The rotated surface-code family has a circuit-level threshold.** For the distance-`d` rotated
+surface codes with `T d + 1 ≤ C (d + 1)^k` rounds, there are reference syndromes `d₀ d` such that
+for every `p` below the threshold `(2 e Δ)⁻²` and every `ε > 0`, for all large `d`, minimum-weight
+decoding under location-wise depolarizing noise of strength `p` reaches the Born law within `ε` on
+every code input. -/
+theorem memory_family (T : ℕ → ℕ) {C : ℝ} {k : ℕ}
+    (hT : ∀ d, (T d : ℝ) + 1 ≤ C * ((d : ℝ) + 1) ^ k) :
+    ∃ d₀ : ∀ d, Fin (T d + 2) × Fin (rectSched (chainR d 0) d).nZ → F2,
+      ∀ {p : ℝ}, 0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
+        ∀ ε > 0, ∀ᶠ d in atTop,
+          ∀ {ψ : (Qb (RQ (chainR d 0) d) (rectSched (chainR d 0) d) (T d) → F2) → ℂ},
+            ψ ∈ (patchCode d 0 (T d)).codeSpace → star ψ ⬝ᵥ ψ = 1 →
+            tvDist (mixedDecodedOutLaw (circT (memSch d (T d)))
+                (detectorsTM (memSch d (T d)) (memEs d (T d)) (memWs d (T d)))
+                (faultModelT (memSch d (T d)))
+                (memDemTM (memSch d (T d)) (memEs d (T d)) (memWs d (T d))).minWeightDecoder
+                  (d₀ d)
+                (vecMulVec ψ (star ψ)) (depolWeight (rectSched (chainR d 0) d) (T d) p))
+              (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d) (T := T d)
+                (chainLog d 0 o)) ψ)) ≤ ε := by
+  classical
+  refine ⟨fun d => if h : 1 ≤ d then (memory_uniform d (T d) h).choose else 0,
+    fun {p} hp0 hp ε hε => ?_⟩
+  have hΔ : (0 : ℝ) < memDelta 4 4 4 := by exact_mod_cast one_le_memDelta 4 4 4
+  have h1r := one_sub_two_e_delta_sqrt_pos hp0 hp
+  have hp1 : p ≤ 1 := hp.le.trans RotatedMemory.threshold_le_one
+  set A : ℝ := 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) with hA
+  have hA0 : 0 < A := by positivity
+  set ρ : ℝ := A * Real.sqrt p with hρ
+  have hρ0 : 0 ≤ ρ := mul_nonneg hA0.le (Real.sqrt_nonneg p)
+  have hρ1 : ρ < 1 := by linarith
+  set K : ℝ := (1 + A) / (Real.exp 1 * (memDelta 4 4 4 : ℝ) * (1 - ρ)) with hK
+  have hK0 : 0 ≤ K := by positivity
+  have hC : 1 ≤ C := by
+    have h := hT 0
+    have : (0 : ℝ) ≤ (T 0 : ℝ) := Nat.cast_nonneg _
+    simp only [Nat.cast_zero, zero_add, one_pow, mul_one] at h
+    linarith
+  have hlim := (tendsto_pow_const_mul_const_pow_of_abs_lt_one (k + 2)
+    (abs_lt.2 ⟨by linarith, hρ1⟩)).const_mul (K * (140 * C * 2 ^ (k + 2)))
+  rw [mul_zero] at hlim
+  filter_upwards [eventually_ge_atTop 1, (tendsto_order.1 hlim).2 ε hε] with d hd1 hd
+  intro ψ hψ hnorm
+  simp only [hd1, ↓reduceDIte]
+  have h := (memory_uniform d (T d) hd1).choose_spec hψ hnorm hp0 hp
+  refine h.trans (le_trans ?_ hd.le)
+  set M : ℝ := (Fintype.card (Mech (RQ (chainR d 0) d) (rectSched (chainR d 0) d).nX
+    (rectSched (chainR d 0) d).nZ 4 (T d)) : ℝ) with hM
+  have hM0 : 0 ≤ M := Nat.cast_nonneg _
+  have hMle : M ≤ 140 * ((T d : ℝ) + 1) * ((d : ℝ) + 1) ^ 2 := card_mech_mem_le d (T d)
+  have hpow : A ^ d * p ^ ((d + 1) / 2) ≤ ρ ^ d :=
+    calc A ^ d * p ^ ((d + 1) / 2) ≤ A ^ d * Real.sqrt p ^ d :=
+          mul_le_mul_of_nonneg_left (pow_ceil_half_le_sqrt_pow hp0 hp1 _) (by positivity)
+      _ = ρ ^ d := (mul_pow A _ _).symm
+  have hd2 : (d : ℝ) + 1 ≤ 2 * d := by
+    have : (1 : ℝ) ≤ d := by exact_mod_cast hd1
+    linarith
+  have hbound : M * (A ^ d * p ^ ((d + 1) / 2)) ≤
+      140 * C * 2 ^ (k + 2) * ((d : ℝ) ^ (k + 2) * ρ ^ d) :=
+    calc M * (A ^ d * p ^ ((d + 1) / 2))
+        ≤ 140 * ((T d : ℝ) + 1) * ((d : ℝ) + 1) ^ 2 * ρ ^ d :=
+          mul_le_mul hMle hpow (by positivity) (by positivity)
+      _ ≤ 140 * (C * ((d : ℝ) + 1) ^ k) * ((d : ℝ) + 1) ^ 2 * ρ ^ d := by
+          gcongr
+          exact hT d
+      _ = 140 * C * (((d : ℝ) + 1) ^ (k + 2) * ρ ^ d) := by ring
+      _ ≤ 140 * C * ((2 * (d : ℝ)) ^ (k + 2) * ρ ^ d) := by gcongr
+      _ = 140 * C * 2 ^ (k + 2) * ((d : ℝ) ^ (k + 2) * ρ ^ d) := by ring
+  have heq : M / (Real.exp 1 * (memDelta 4 4 4 : ℝ)) * A ^ d * p ^ ((d + 1) / 2) *
+      (1 + A) / (1 - ρ) = K * (M * (A ^ d * p ^ ((d + 1) / 2))) := by
+    rw [hK]
+    field_simp
+  rw [heq, mul_assoc K]
+  exact mul_le_mul_of_nonneg_left hbound hK0
+
+end TVChain

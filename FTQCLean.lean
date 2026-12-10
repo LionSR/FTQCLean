@@ -221,6 +221,7 @@ import FTQCLean.FT.CircuitTV.ChainRounds
 import FTQCLean.FT.CircuitTV.GenericDistance
 import FTQCLean.FT.CircuitTV.GenericTheta
 import FTQCLean.FT.CircuitTV.GenericFamily
+import FTQCLean.FT.CircuitTV.SurfaceFamily
 import FTQCLean.FT.CircuitTV.Repetition
 import FTQCLean.FT.CircuitTV.Determinism
 import FTQCLean.FT.CircuitTV.Distance
