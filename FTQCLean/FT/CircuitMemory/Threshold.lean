@@ -1,0 +1,77 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.CircuitMemory.Degree
+import FTQCLean.FT.ThresholdTheorem
+
+/-!
+# A circuit-level threshold for CSS `Z`-memory with ancilla-based syndrome extraction
+
+This file assembles the circuit-level memory experiment of `FT/CircuitMemory/` into an
+end-to-end statement about the noisy `QICLean.Circuit` semantics: for every CSS code with
+scheduled checks (`Sched`), the `(T + 1)`-round extraction circuit with fresh ancillas, `CNOT`s
+in the scheduled order and a final transversal readout, under local stochastic circuit noise
+of strength `p` on every location (data idling, both outputs of every `CNOT`, ancilla
+preparation, every readout), decoded by any cluster-halving decoder of its detector error model,
+outputs the ideal logical outcome up to a total-variation error
+
+  `|Mech| / (e Δ) · (2 e Δ √p)^d / (1 - 2 e Δ √p)`,
+
+where `Δ = memDelta W cX cZ` depends only on the schedule width and the slot degrees of the
+qubits, and `d` is the size of any cut certificate (`FT/CircuitMemory/Distance.lean`). This is
+the circuit-level memory threshold of Dennis–Kitaev–Landahl–Preskill (`quant-ph/0110143`,
+Section IV) and Aliferis–Gottesman–Preskill (`quant-ph/0504218`) for CSS codes with arbitrary
+check schedules, with the hook-error condition stated as a hypothesis on the cuts.
+
+## Main results
+
+* `CSSExtraction.memory_decoded_tv_le`: the end-to-end circuit-level threshold bound.
+-/
+
+open Matrix FlatCircuit ComposableFT
+
+namespace CSSExtraction
+
+variable {V : Type} {S : Sched V} {T : ℕ} [DecidableEq V] [Fintype V]
+
+/-- **Circuit-level threshold for CSS `Z`-memory.** Let the checks of the schedule `S` be
+orthogonal, let every qubit lie in at most `cX` `X`-check slots and `cZ` `Z`-check slots, and let
+`zL` be a `Z`-logical commuting with the `X`-checks. Let `z i = zL + Σ_b λ i b · hZ b` (`i < d`)
+be logical representatives with pairwise disjoint supports such that no `X`-check meets two of
+them. Start from any normalized vector `ψ` of `stateCode A` (data in the stabilizer state with
+`X`-stabilizer space `A`, ancillas in `|+⟩`/`|0⟩`), where `hZ b, zL ∈ A^⊥`. Then the decoded noisy
+`(T + 1)`-round extraction circuit reproduces the ideal logical readout up to the cluster
+bound with degree `Δ = memDelta W cX cZ` and distance `d`, for every `p < (2 e Δ)⁻²`. -/
+theorem memory_decoded_tv_le (A : LinearCode F2 V) (zL : V → F2)
+    (horth : ∀ a b, S.hX a ⬝ᵥ S.hZ b = 0) (hZA : ∀ b, S.hZ b ∈ A.dual)
+    (hzL : ∀ a, S.hX a ⬝ᵥ zL = 0) (hzLA : zL ∈ A.dual) {cX cZ : ℕ}
+    (hX : ∀ q, (Finset.univ.filter fun p : Fin S.nX × Fin S.W =>
+      S.sX p.1 p.2 = some q).card ≤ cX)
+    (hZ : ∀ q, (Finset.univ.filter fun p : Fin S.nZ × Fin S.W =>
+      S.sZ p.1 p.2 = some q).card ≤ cZ)
+    {d : ℕ} (hd1 : 1 ≤ d) (z : Fin d → V → F2) (lam : Fin d → Fin S.nZ → F2)
+    (hz : ∀ i, z i = zL + ∑ b, lam i b • S.hZ b)
+    (hdisj : ∀ q i j, z i q ≠ 0 → z j q ≠ 0 → i = j)
+    (hhook : ∀ a k k' i j, zAt (z i) (S.sX a k) ≠ 0 → zAt (z j) (S.sX a k') ≠ 0 → i = j)
+    {dec : Decoder (memDem S T zL)} (hdec : dec.IsClusterHalving) :
+    ∃ (d₀ : Fin (T + 2) × Fin S.nZ → F2) (o₀ : Unit → F2),
+      ∀ {ψ : (Qb V S T → F2) → ℂ}, ψ ∈ (stateCode A).codeSpace → star ψ ⬝ᵥ ψ = 1 →
+        ∀ {w : Finset (Mech V S.nX S.nZ S.W T) → ℝ} {p : ℝ},
+          IsLocalStochastic w (fun _ => p) →
+          0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ)) ^ 2)⁻¹ →
+          tvDist (mixedDecodedOutLaw (circ S T) (detectors S T zL) (faultModel S T) dec d₀
+              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (delta o₀)) ≤
+            (Fintype.card (Mech V S.nX S.nZ S.W T) : ℝ) /
+                (Real.exp 1 * (memDelta S.W cX cZ : ℝ)) *
+              (2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) ^ d /
+              (1 - 2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) :=
+  qicCircuit_decoded_tv_le_of_isStateDeterministic (circ S T) measHermitian_circ
+    (detectors S T zL) (faultModel S T) (stateCode A)
+    (detectors_isStateDeterministic A zL horth hZA hzL hzLA)
+    (isCommutingCheck_det zL) (isCommutingCheck_obs zL) hdec
+    (degree_memDem_le zL hX hZ) (one_le_memDelta _ _ _)
+    (distGE_memDem_of_orth zL z lam hz hdisj hhook horth hzL) hd1
+
+end CSSExtraction
