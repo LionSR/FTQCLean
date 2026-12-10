@@ -28,7 +28,8 @@ circuit-level distance is the full `d` (Tomita–Svore `1404.3747`).
 * `RotatedMemory.horth`, `RotatedMemory.zrow_eq`, `RotatedMemory.zrow_hook`: the code algebra and
   the hook safety of the row-by-row order.
 * `RotatedMemory.rotated_memory_decoded_tv_le`: **the circuit-level threshold theorem for the
-  rotated surface-code memory**.
+  rotated surface-code memory**; `RotatedMemory.rotated_memory_minWeight_tv_le` for minimum-weight
+  decoding.
 -/
 
 open Matrix FlatCircuit ComposableFT CSSExtraction SurfaceMemory
@@ -323,5 +324,23 @@ theorem rotated_memory_decoded_tv_le (d T : ℕ) (hd : 1 ≤ d)
   memory_zero_decoded_tv_le_hook (zrow d 0) horth (fun a => hX_dotProduct_zrow a 0) card_sX_le
     card_sZ_le hd (fun i => zrow d i.val) (fun i => lamR d i.val) (fun i => zrow_eq i.val i.isLt)
     zrow_disj zrow_hook hdec
+
+/-- **The rotated surface-code memory threshold with minimum-weight decoding** of the
+circuit-level detector error model. -/
+theorem rotated_memory_minWeight_tv_le (d T : ℕ) (hd : 1 ≤ d) :
+    ∃ (d₀ : Fin (T + 2) × Fin (rotSched d).nZ → F2) (o₀ : Unit → F2),
+      ∀ {w : Finset (Mech (RQ d) (rotSched d).nX (rotSched d).nZ 4 T) → ℝ} {p : ℝ},
+        IsLocalStochastic w (fun _ => p) →
+        0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
+        tvDist (mixedDecodedOutLaw (circ (rotSched d) T) (detectors (rotSched d) T (zrow d 0))
+            (faultModel (rotSched d) T) (memDem (rotSched d) T (zrow d 0)).minWeightDecoder d₀
+            (Matrix.vecMulVec (cssZeroState (inputCSS (S := rotSched d) (T := T) ⊥))
+              (star (cssZeroState (inputCSS (S := rotSched d) (T := T) ⊥)))) w)
+            (liftIdeal (delta o₀)) ≤
+          (Fintype.card (Mech (RQ d) (rotSched d).nX (rotSched d).nZ 4 T) : ℝ) /
+              (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
+            (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ d /
+            (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) :=
+  rotated_memory_decoded_tv_le d T hd (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving
 
 end RotatedMemory

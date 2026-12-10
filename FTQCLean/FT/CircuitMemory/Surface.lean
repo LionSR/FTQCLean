@@ -33,7 +33,8 @@ four-slot checks, and instantiate the circuit-level `Z`-memory threshold of
 * `SurfaceMemory.surface_memory_decoded_tv_le`: **the circuit-level threshold theorem for the
   surface-code memory**: for every `m` and `T`, decoding the noisy `(T + 1)`-round memory circuit
   with any cluster-halving decoder fails with probability at most
-  `|Mech| / (e Δ) · (2 e Δ √p)^(m + 1) / (1 - 2 e Δ √p)` with `Δ = memDelta 4 4 4`.
+  `|Mech| / (e Δ) · (2 e Δ √p)^(m + 1) / (1 - 2 e Δ √p)` with `Δ = memDelta 4 4 4`;
+  `SurfaceMemory.surface_memory_minWeight_tv_le` for minimum-weight decoding.
 -/
 
 open Matrix FlatCircuit ComposableFT CSSExtraction
@@ -433,5 +434,23 @@ theorem surface_memory_decoded_tv_le (m T : ℕ)
   memory_zero_decoded_tv_le (zcol m 0) horth (fun a => hX_dotProduct_zcol a 0) card_sX_le
     card_sZ_le (Nat.le_add_left 1 m) (fun i => zcol m i.val) (fun i => lamN m i.val)
     (fun i => zcol_eq i.val (Nat.lt_succ_iff.1 i.isLt)) zcol_disj zcol_hook hdec
+
+/-- **The surface-code memory threshold with minimum-weight decoding** of the circuit-level
+detector error model. -/
+theorem surface_memory_minWeight_tv_le (m T : ℕ) :
+    ∃ (d₀ : Fin (T + 2) × Fin (surfSched m).nZ → F2) (o₀ : Unit → F2),
+      ∀ {w : Finset (Mech (SQ m) (surfSched m).nX (surfSched m).nZ 4 T) → ℝ} {p : ℝ},
+        IsLocalStochastic w (fun _ => p) →
+        0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
+        tvDist (mixedDecodedOutLaw (circ (surfSched m) T) (detectors (surfSched m) T (zcol m 0))
+            (faultModel (surfSched m) T) (memDem (surfSched m) T (zcol m 0)).minWeightDecoder d₀
+            (Matrix.vecMulVec (cssZeroState (inputCSS (S := surfSched m) (T := T) ⊥))
+              (star (cssZeroState (inputCSS (S := surfSched m) (T := T) ⊥)))) w)
+            (liftIdeal (delta o₀)) ≤
+          (Fintype.card (Mech (SQ m) (surfSched m).nX (surfSched m).nZ 4 T) : ℝ) /
+              (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
+            (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ (m + 1) /
+            (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) :=
+  surface_memory_decoded_tv_le m T (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving
 
 end SurfaceMemory
