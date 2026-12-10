@@ -199,6 +199,7 @@ import FTQCLean.FT.CircuitTV.Memory
 import FTQCLean.FT.CircuitTV.Multi
 import FTQCLean.FT.CircuitTV.Region
 import FTQCLean.FT.CircuitTV.Surgery
+import FTQCLean.FT.CircuitTV.SurgeryJoint
 import FTQCLean.FT.CircuitTV.Threshold
 import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.Counting.BadFamily
