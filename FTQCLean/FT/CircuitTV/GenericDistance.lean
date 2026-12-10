@@ -1,0 +1,215 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.CircuitTV.ChainRounds
+
+/-!
+# A circuit distance for every code and every schedule
+
+Let a set of fault mechanisms trigger no detector of the time-varying extraction circuit, and let
+every comparison of the checks `b ∈ Zs` be kept. All comparisons of check `b` add up to the final
+readout parity of its last-round support (`sum_detRow_all`), so the flips of the final data readouts
+by the fault set commute with these checks. If the fault set flips an observable that is a final
+readout parity `z`, these flips also have odd overlap with `z`: they form a logical operator of the
+code, of weight at least its distance `D`. A single fault flips at most `max(1, W)` final readouts
+(the hook of an `X`-check ancilla fault), so the fault set has at least `D / max(1, W)` mechanisms.
+
+This is a circuit distance for every CSS code and every check schedule, with no geometric input:
+together with the threshold machinery it gives a threshold for every LDPC code family.
+
+## Main results
+
+* `TVExtraction.finFlip_support`: a fault mechanism flips at most `max(1, W)` final readouts.
+* `TVExtraction.distGE_generic`: the circuit distance is at least `D / max(1, W)`.
+-/
+
+open Finset Matrix FlatCircuit ComposableFT CSSExtraction
+
+namespace TVExtraction
+
+variable {V : Type} {T : ℕ} {S : TSched V T} [DecidableEq V] [Fintype V]
+
+/-- The final-readout flips of a fault mechanism. -/
+noncomputable def finFlip (μ : Mech V S.sh.nX S.sh.nZ S.sh.W T) : V → F2 :=
+  fun q => (faultModelT S).flipVec μ (mIdx (Sum.inr q))
+
+theorem mF_dotProduct_flip (q : V) (μ : Mech V S.sh.nX S.sh.nZ S.sh.W T) :
+    (mF q : Fin (circT S).numMeas → F2) ⬝ᵥ (faultModelT S).flipVec μ = finFlip μ q := by
+  rw [mF, single_dotProduct, one_mul]
+  rfl
+
+variable (S) in
+/-- The data qubits of the slots of `X`-check `a` in round `r`. -/
+def slotsX (r : Fin (T + 1)) (a : Fin S.sh.nX) : Finset V :=
+  univ.biUnion fun k => (S.tX r a k).toFinset
+
+omit [Fintype V] in
+theorem card_slotsX (r : Fin (T + 1)) (a : Fin S.sh.nX) : (slotsX S r a).card ≤ S.sh.W := by
+  refine card_biUnion_le.trans ?_
+  calc ∑ k, (S.tX r a k).toFinset.card ≤ ∑ _k : Fin S.sh.W, 1 :=
+        sum_le_sum fun k _ => by cases S.tX r a k <;> simp
+    _ = S.sh.W := by simp
+
+omit [Fintype V] in
+theorem mem_slotsX {r : Fin (T + 1)} {a : Fin S.sh.nX} {k : Fin S.sh.W} {q : V}
+    (h : S.tX r a k = some q) : q ∈ slotsX S r a :=
+  mem_biUnion.2 ⟨k, mem_univ _, by simp [h]⟩
+
+omit [DecidableEq V] [Fintype V] in
+theorem step_round_le (r : Fin (T + 1)) : S.sh.K * r.val ≤ (T + 1) * S.sh.K := by
+  rw [Nat.mul_comm (T + 1)]; exact Nat.mul_le_mul_left _ (by omega)
+
+omit [DecidableEq V] in
+theorem code_succ_le (r : Fin (T + 1)) (o : RSlot S.sh) :
+    code (Sum.inl (r, o) : Slot V S.sh T) + 1 ≤ (T + 1) * S.sh.K := by
+  rw [code_round]
+  have h1 := off_lt o
+  have h2 : S.sh.K * (r.val + 1) ≤ S.sh.K * (T + 1) := Nat.mul_le_mul_left _ r.isLt
+  rw [Nat.mul_succ] at h2
+  rw [Nat.mul_comm (T + 1)]
+  omega
+
+/-- **A fault mechanism flips at most `max(1, W)` final readouts**: the data qubit it acts on, or
+the data qubits of the slots of an `X`-check whose ancilla it hits. -/
+theorem finFlip_support (μ : Mech V S.sh.nX S.sh.nZ S.sh.W T) :
+    ∃ A : Finset V, A.card ≤ max 1 S.sh.W ∧ ∀ q ∉ A, finFlip μ q = 0 := by
+  cases μ with
+  | idle r q' τ =>
+      refine ⟨{q'}, by simp, fun q hq => ?_⟩
+      rw [← mF_dotProduct_flip, flip_idle (zSupp_mF q), region_mF,
+        rho_fin_dq q (step_round_le r) q', ite_eq_right fun h => hq (by simp [h]), mul_zero]
+  | xg r a k τa τq =>
+      refine ⟨slotsX S r a, (card_slotsX r a).trans (le_max_right _ _), fun q hq => ?_⟩
+      rw [← mF_dotProduct_flip, flip_xg (zSupp_mF q), region_mF,
+        rho_fin_xa q (code_succ_le r _) r a]
+      have h1 : (∑ k' : Fin S.sh.W,
+          if code (Sum.inl (r, Sum.inl (a, k))) + 1 ≤
+              code (Sum.inl (r, Sum.inl (a, k')) : Slot V S.sh T) ∧ S.tX r a k' = some q
+          then (1 : F2) else 0) = 0 :=
+        sum_eq_zero fun k' _ => ite_eq_right fun h => hq (mem_slotsX h.2)
+      have h2 : zAt (fun q'' => rho (S := S) (Sum.inr q)
+          (code (Sum.inl (r, Sum.inl (a, k)) : Slot V S.sh T) + 1) (dq q'')) (S.tX r a k) = 0 := by
+        rcases hk : S.tX r a k with _ | q''
+        · rfl
+        · rw [zAt_some, rho_fin_dq q (code_succ_le r _) q'']
+          exact ite_eq_right fun h => hq (by rw [← h]; exact mem_slotsX hk)
+      rw [h1, h2, mul_zero, mul_zero, add_zero]
+  | zg r b k τq τb =>
+      refine ⟨(S.tZ r b k).toFinset, ?_, fun q hq => ?_⟩
+      · refine le_trans ?_ (le_max_left _ _)
+        cases S.tZ r b k <;> simp
+      · rw [← mF_dotProduct_flip, flip_zg (zSupp_mF q), region_mF, rho_fin_zb,
+          mul_zero, add_zero]
+        rcases hk : S.tZ r b k with _ | q''
+        · rw [zAt_none, mul_zero]
+        · rw [zAt_some, rho_fin_dq q (code_succ_le r _) q'']
+          rw [ite_eq_right fun h => hq (by simp [hk, h]), mul_zero]
+  | prepX r a τ =>
+      refine ⟨slotsX S r a, (card_slotsX r a).trans (le_max_right _ _), fun q hq => ?_⟩
+      rw [← mF_dotProduct_flip, flip_prepX (zSupp_mF q), region_mF,
+        rho_fin_xa q (step_round_le r) r a]
+      rw [sum_eq_zero fun k' _ => ite_eq_right fun h => hq (mem_slotsX h.2), mul_zero]
+  | prepZ r b τ =>
+      refine ⟨∅, by simp, fun q _ => ?_⟩
+      rw [← mF_dotProduct_flip, flip_prepZ (zSupp_mF q), region_mF, rho_fin_zb, mul_zero]
+  | roZ r b =>
+      refine ⟨∅, by simp, fun q _ => ?_⟩
+      rw [← mF_dotProduct_flip, flip_roZ (zSupp_mF q), mF_apply_inl]
+  | roF q' =>
+      refine ⟨{q'}, by simp, fun q hq => ?_⟩
+      rw [← mF_dotProduct_flip, flip_roF (zSupp_mF q), mF_apply_inr,
+        ite_eq_right fun h => hq (by simp [h])]
+
+/-! ### The distance -/
+
+/-- The measurement flips of a set of fault mechanisms. -/
+noncomputable def mVec (f : Mech V S.sh.nX S.sh.nZ S.sh.W T → F2) :
+    Fin (circT S).numMeas → F2 :=
+  ∑ μ, f μ • (faultModelT S).flipVec μ
+
+variable {O : Type} [Fintype O]
+
+theorem H_mulVec_eq (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (W : O → Fin (circT S).numMeas → F2)
+    (f : Mech V S.sh.nX S.sh.nZ S.sh.W T → F2) :
+    (memDemTM S E W).H *ᵥ f = fun d => detRowE E d ⬝ᵥ mVec f := by
+  funext d
+  rw [mVec, dotProduct_sum]
+  refine sum_congr rfl fun μ _ => ?_
+  rw [dotProduct_smul, smul_eq_mul, mul_comm]
+  rfl
+
+theorem L_mulVec_eq (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (W : O → Fin (circT S).numMeas → F2)
+    (f : Mech V S.sh.nX S.sh.nZ S.sh.W T → F2) :
+    (memDemTM S E W).L *ᵥ f = fun o => W o ⬝ᵥ mVec f := by
+  funext o
+  rw [mVec, dotProduct_sum]
+  refine sum_congr rfl fun μ _ => ?_
+  rw [dotProduct_smul, smul_eq_mul, mul_comm]
+  rfl
+
+theorem obsRow_dotProduct (z : V → F2) (m : Fin (circT S).numMeas → F2) :
+    (obsRow z : Fin (circT S).numMeas → F2) ⬝ᵥ m = z ⬝ᵥ finPart m := by
+  rw [obsRow, sum_dotProduct]
+  refine sum_congr rfl fun q _ => ?_
+  rw [smul_dotProduct, mF, single_dotProduct, one_mul, smul_eq_mul]
+  rfl
+
+theorem finPart_mVec (f : Mech V S.sh.nX S.sh.nZ S.sh.W T → F2) (q : V) :
+    finPart (mVec f) q = ∑ μ, f μ * finFlip μ q := by
+  simp only [finPart, mVec, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  rfl
+
+/-- **A circuit distance for every code and every schedule.** Let every comparison of the checks
+`b ∈ Zs` be kept, and let every observable be a final readout parity `z` such that every `x`
+commuting with the last-round supports of the checks of `Zs` and with odd overlap with `z` has
+weight at least `D`. Then every undetectable fault set that flips an observable has at least
+`D / max(1, W)` mechanisms: the detector error model has distance at least every `N` with
+`(N - 1) max(1, W) < D`. -/
+theorem distGE_generic (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
+    (W : O → Fin (circT S).numMeas → F2) (Zs : Finset (Fin S.sh.nZ))
+    (hZs : ∀ b ∈ Zs, ∀ t, (t, b) ∉ E) {D : ℕ}
+    (hW : ∀ o, ∃ z : V → F2, W o = obsRow z ∧ ∀ x : V → F2,
+      (∀ b ∈ Zs, S.hZ (Fin.last T) b ⬝ᵥ x = 0) → z ⬝ᵥ x ≠ 0 → D ≤ hammingNorm x)
+    {N : ℕ} (hN : (N - 1) * max 1 S.sh.W < D) : (memDemTM S E W).DistGE N := by
+  intro f ⟨hH, hL⟩
+  set x := finPart (mVec f) with hxdef
+  have hx : ∀ b ∈ Zs, S.hZ (Fin.last T) b ⬝ᵥ x = 0 := by
+    intro b hb
+    have h0 : ∑ t : Fin (T + 2), (detRow (t, b) : Fin (circT S).numMeas → F2) ⬝ᵥ mVec f = 0 := by
+      refine sum_eq_zero fun t _ => ?_
+      have h := congrFun hH (t, b)
+      rw [H_mulVec_eq] at h
+      simpa [detRowE, hZs b hb t] using h
+    rw [← sum_dotProduct, sum_detRow_all, obsRow_dotProduct] at h0
+    exact h0
+  obtain ⟨o, ho⟩ : ∃ o, W o ⬝ᵥ mVec f ≠ 0 := by
+    by_contra hcon
+    push Not at hcon
+    exact hL (by rw [L_mulVec_eq]; exact funext hcon)
+  obtain ⟨z, hzW, hz⟩ := hW o
+  rw [hzW, obsRow_dotProduct] at ho
+  have hD := hz x hx ho
+  choose A hAc hA0 using finFlip_support (S := S)
+  have hsub : (univ.filter fun q => x q ≠ 0) ⊆ (univ.filter fun μ => f μ ≠ 0).biUnion A := by
+    intro q hq
+    simp only [mem_filter, mem_univ, true_and] at hq
+    rw [hxdef, finPart_mVec] at hq
+    obtain ⟨μ, _, hμ⟩ := exists_ne_zero_of_sum_ne_zero hq
+    refine mem_biUnion.2 ⟨μ, mem_filter.2 ⟨mem_univ _, left_ne_zero_of_mul hμ⟩, ?_⟩
+    by_contra hqA
+    exact right_ne_zero_of_mul hμ (hA0 μ q hqA)
+  have hcard : hammingNorm x ≤ hammingNorm f * max 1 S.sh.W :=
+    calc hammingNorm x = (univ.filter fun q => x q ≠ 0).card := rfl
+      _ ≤ ((univ.filter fun μ => f μ ≠ 0).biUnion A).card := card_le_card hsub
+      _ ≤ ∑ μ ∈ univ.filter fun μ => f μ ≠ 0, (A μ).card := card_biUnion_le
+      _ ≤ ∑ _μ ∈ univ.filter fun μ => f μ ≠ 0, max 1 S.sh.W := sum_le_sum fun μ _ => hAc μ
+      _ = hammingNorm f * max 1 S.sh.W := by rw [sum_const, smul_eq_mul]; rfl
+  by_contra hlt
+  push Not at hlt
+  have h1 : hammingNorm f ≤ N - 1 := by omega
+  have h2 := Nat.mul_le_mul_right (max 1 S.sh.W) h1
+  omega
+
+end TVExtraction
