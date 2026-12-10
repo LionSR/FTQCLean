@@ -17,6 +17,7 @@ import FTQCLean.Classical.Decoding
 import FTQCLean.Classical.Dual
 import FTQCLean.Classical.HammingCode
 import FTQCLean.Classical.Linear
+import FTQCLean.Classical.ExpanderCodes
 import FTQCLean.Classical.MacWilliams
 import FTQCLean.Classical.ReedMuller.Basic
 import FTQCLean.Classical.ReedMuller.Distance
