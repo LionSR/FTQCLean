@@ -29,6 +29,7 @@ import FTQCLean.Classical.ReedMuller.Distance
 import FTQCLean.Classical.ReedMuller.GeneralizedDistance
 import FTQCLean.Classical.ReedMuller.Generalized
 import FTQCLean.Classical.ReedMuller.GeneralizedDual
+import FTQCLean.Classical.ReedMuller.QuantumGeneralized
 import FTQCLean.Classical.ReedMuller.MajorityLogic
 import FTQCLean.Classical.ReedSolomon
 import FTQCLean.Classical.BerlekampWelch
