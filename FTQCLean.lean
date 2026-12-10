@@ -447,6 +447,7 @@ import FTQCLean.Stabilizer.QuantumTannerPauliDecoding
 import FTQCLean.Stabilizer.QuantumTannerSingleShot
 import FTQCLean.Stabilizer.QuantumTannerSingleShotRounds
 import FTQCLean.Stabilizer.QuantumTannerSingleShotRegime
+import FTQCLean.Stabilizer.QuantumTannerSingleShotZ
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
