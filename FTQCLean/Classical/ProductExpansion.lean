@@ -22,6 +22,7 @@ lengths.
 * `LinearCode.IsProductExpanding.isRobust`: product expansion gives robustness for every weight
   bound `w`, with the line constants `d₁ ≤ ρ n₁` and `d₂ ≤ ρ n₂`.
 * `LinearCode.IsProductExpanding.mono`: smaller constants are implied.
+* `LinearCode.IsProductExpanding.symm`: product expansion is symmetric in the two factors.
 
 ## References
 
@@ -97,5 +98,48 @@ theorem isRobust (h : IsProductExpanding C₁ C₂ ρ) (hρ : 0 ≤ ρ) {d₁ d�
   · simp [eq_zero_of_not_mem_colSupp hj, eq_zero_of_not_mem_rowSupp hi]
 
 end IsProductExpanding
+
+/-! ### Transposition -/
+
+/-- The transpose of an array. -/
+def transp (x : ι₁ × ι₂ → K) : ι₂ × ι₁ → K := fun p => x (p.2, p.1)
+
+omit [DecidableEq K] [Fintype ι₁] [Fintype ι₂] in
+theorem transp_add (x y : ι₁ × ι₂ → K) : transp (x + y) = transp x + transp y := rfl
+
+theorem hammingNorm_transp (x : ι₁ × ι₂ → K) : hammingNorm (transp x) = hammingNorm x :=
+  hammingNorm_comp_equiv (Equiv.prodComm ι₂ ι₁) x
+
+theorem colSupp_transp (x : ι₁ × ι₂ → K) : colSupp (transp x) = rowSupp x := by
+  ext i; simp [colSupp, rowSupp, col, row, transp, funext_iff]
+
+theorem rowSupp_transp (x : ι₁ × ι₂ → K) : rowSupp (transp x) = colSupp x := by
+  ext j; simp [colSupp, rowSupp, col, row, transp, funext_iff]
+
+omit [DecidableEq K] [Fintype ι₁] [Fintype ι₂] in
+theorem transp_mem_productCode {C₁ : LinearCode K ι₁} {C₂ : LinearCode K ι₂}
+    {x : ι₁ × ι₂ → K} (hx : x ∈ productCode C₁ C₂) : transp x ∈ productCode C₂ C₁ :=
+  ⟨fun j => hx.2 j, fun i => hx.1 i⟩
+
+omit [Field K] [DecidableEq K] [Fintype ι₁] [Fintype ι₂] in
+theorem transp_transp (x : ι₁ × ι₂ → K) : transp (transp x) = x := rfl
+
+omit [DecidableEq K] [Fintype ι₁] [Fintype ι₂] in
+theorem transp_mem_dualTensor {C₁ : LinearCode K ι₁} {C₂ : LinearCode K ι₂}
+    {x : ι₁ × ι₂ → K} (hx : x ∈ dualTensor C₁ C₂) : transp x ∈ dualTensor C₂ C₁ := by
+  obtain ⟨c, hc, r, hr, rfl⟩ := Submodule.mem_sup.1 hx
+  rw [transp_add]
+  exact Submodule.mem_sup.2 ⟨transp r, transp_mem_productCode hr, transp c,
+    transp_mem_productCode hc, add_comm _ _⟩
+
+/-- **Product expansion is symmetric** in the two factors. -/
+theorem IsProductExpanding.symm {C₁ : LinearCode K ι₁} {C₂ : LinearCode K ι₂} {ρ : ℝ}
+    (h : IsProductExpanding C₁ C₂ ρ) : IsProductExpanding C₂ C₁ ρ := by
+  intro x hx
+  obtain ⟨c, hc, r, hr, hxe, hle⟩ := h (transp x) (transp_mem_dualTensor hx)
+  refine ⟨transp r, transp_mem_productCode hr, transp c, transp_mem_productCode hc, ?_, ?_⟩
+  · rw [← transp_add, add_comm, ← hxe, transp_transp]
+  · rw [colSupp_transp, rowSupp_transp, ← hammingNorm_transp x]
+    linarith
 
 end LinearCode
