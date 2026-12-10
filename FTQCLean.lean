@@ -464,6 +464,7 @@ import FTQCLean.Classical.RandomLDPC
 import FTQCLean.Classical.RandomExpander
 import FTQCLean.Stabilizer.CWS
 import FTQCLean.Stabilizer.CodeCounting
+import FTQCLean.Stabilizer.GottesmanFamily
 import FTQCLean.Stabilizer.ColorCode
 import FTQCLean.Stabilizer.ConcatDecoding
 import FTQCLean.Stabilizer.Concatenation
