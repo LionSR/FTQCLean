@@ -25,8 +25,8 @@ translated to contain a qubit of the origin, and then the search `SyndromeSearch
 two qubits of the origin shows that every vector of the kernel of the `Z`-checks with such a qubit
 and weight at most nine is one of the six `X`-checks through the origin. The search tracks the
 vector itself next to its syndrome, cuts a branch when a check all of whose qubits are decided is
-flipped or when more checks are flipped than the remaining qubits can restore, and visits `1.5 ·
-10⁶` nodes, checked in chunks in `FTQCLean.Stabilizer.BB108.Chunk0` and the following files.
+flipped or when more checks are flipped than the remaining qubits can restore, and visits 1.5
+million nodes, checked in chunks in `FTQCLean.Stabilizer.BB108.Chunk0` and the following files.
 
 ## Main statements
 
