@@ -401,6 +401,7 @@ import FTQCLean.Stabilizer.BivariateBicycle
 import FTQCLean.Stabilizer.Bounds
 import FTQCLean.Stabilizer.CSS
 import FTQCLean.Stabilizer.CSSCleaning
+import FTQCLean.Classical.DualTensorCodes
 import FTQCLean.Stabilizer.CWS
 import FTQCLean.Stabilizer.CodeCounting
 import FTQCLean.Stabilizer.ColorCode
