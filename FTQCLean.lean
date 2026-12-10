@@ -190,6 +190,7 @@ import FTQCLean.FT.CircuitMemory.Surgery
 import FTQCLean.FT.CircuitMemory.SurgeryX
 import FTQCLean.FT.CircuitMemory.Threshold
 import FTQCLean.FT.CircuitMemory.XMemory
+import FTQCLean.FT.CircuitTV.Determinism
 import FTQCLean.FT.CircuitTV.Extraction
 import FTQCLean.FT.CircuitTV.Memory
 import FTQCLean.FT.ConstantOverhead
