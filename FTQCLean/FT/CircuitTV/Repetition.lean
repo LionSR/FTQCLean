@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitTV.GenericTheta
+import FTQCLean.FT.CircuitTV.GenericFamily
 
 /-!
 # The circuit-level repetition-code memory
@@ -22,9 +22,11 @@ depolarizing noise: `Θ((T + 1) p^⌈d/2⌉)` for odd `d = n + 1`.
 * `TVRepetition.hD`: the code distance is `n + 1`.
 * `TVRepetition.card_mech_le`: the circuit has at most `40 (T + 1) (n + 1)` fault mechanisms.
 * `TVRepetition.repetition_theta`: the decoded error is `Θ((T + 1) p^⌈d/2⌉)`.
+* `TVRepetition.repetition_family`: with polynomially many rounds, the decoded error tends to zero
+  along the family below the threshold.
 -/
 
-open Finset Matrix FlatCircuit ComposableFT CSSExtraction TVExtraction
+open Finset Matrix FlatCircuit ComposableFT CSSExtraction TVExtraction Filter Topology
 
 namespace TVRepetition
 
@@ -169,5 +171,51 @@ theorem repetition_theta (n T : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
   refine ⟨d₀, hlow, hup.trans ?_⟩
   gcongr
   exact card_mech_le T
+
+/-- **The repetition-code family has a circuit-level threshold.** For the repetition codes on
+`m + 1` qubits with `T m + 1 ≤ C (m + 1)^k` rounds, there are reference syndromes `d₀ m` such that
+for every `p` below the threshold `(2 e Δ)⁻²` and every `ε > 0`, for all large `m`, the
+minimum-weight decoder reaches the Born law within `ε` on every code input under every
+local-stochastic noise of strength `p`. -/
+theorem repetition_family (T : ℕ → ℕ) {C : ℝ} {k : ℕ}
+    (hT : ∀ m, (T m : ℝ) + 1 ≤ C * ((m : ℝ) + 1) ^ k) :
+    ∃ d₀ : ∀ m, Fin (T m + 2) × Fin m → F2,
+      ∀ {p : ℝ}, 0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 2 0 2 : ℝ)) ^ 2)⁻¹ →
+        ∀ ε > 0, ∀ᶠ m in atTop,
+          ∀ {ψ : (Qb (Fin (m + 1)) (repSched m) (T m) → F2) → ℂ},
+            ψ ∈ (stateCodeB (S := repSched m) (T := T m) ⊥ (zSpan (repSched m))
+              (zSpan_le_dual_bot (repSched m))).codeSpace →
+            star ψ ⬝ᵥ ψ = 1 →
+            ∀ {wt : Finset (Mech (Fin (m + 1)) (repSched m).nX (repSched m).nZ (repSched m).W
+              (T m)) → ℝ},
+              IsLocalStochastic wt (fun _ => p) →
+              tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (repSched m) (T m)))
+                  (detectorsTM (TSched.ofSched (repSched m) (T m)) ∅
+                    fun _ : Unit => obsRow (zL m))
+                  (faultModelT (TSched.ofSched (repSched m) (T m)))
+                  (memDemTM (TSched.ofSched (repSched m) (T m)) ∅
+                    fun _ : Unit => obsRow (zL m)).minWeightDecoder (d₀ m)
+                  (vecMulVec ψ (star ψ)) wt)
+                (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := repSched m) (T := T m) (zL m))
+                  ψ)) ≤ ε := by
+  refine ofSched_family_threshold (V := fun m => Fin (m + 1)) (fun m => repSched m) T
+    (fun m => zL m) (fun _ => horth) (fun _ => hzL) (fun m => m + 1) (fun _ => by omega)
+    (fun _ => hD) (W := 2) (fun _ => rfl) (fun _ => card_sX) (fun _ => card_sZ) ?_
+  intro σ hσ0 hσ1
+  have hlim := ((tendsto_pow_const_mul_const_pow_of_abs_lt_one (k + 1)
+    (abs_lt.2 ⟨by linarith, hσ1⟩)).comp (tendsto_add_atTop_nat 1)).const_mul (40 * C)
+  rw [mul_zero] at hlim
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
+    (fun m => by positivity) (fun m => ?_)
+  have hc := card_mech_le (n := m) (T m)
+  simp only [Function.comp, Nat.cast_add, Nat.cast_one]
+  calc (Fintype.card (Mech (Fin (m + 1)) (repSched m).nX (repSched m).nZ (repSched m).W
+          (T m)) : ℝ) * σ ^ (m + 1)
+      ≤ 40 * ((T m : ℝ) + 1) * ((m : ℝ) + 1) * σ ^ (m + 1) :=
+        mul_le_mul_of_nonneg_right hc (pow_nonneg hσ0 _)
+    _ ≤ 40 * (C * ((m : ℝ) + 1) ^ k) * ((m : ℝ) + 1) * σ ^ (m + 1) := by
+        gcongr
+        exact hT m
+    _ = 40 * C * (((m : ℝ) + 1) ^ (k + 1) * σ ^ (m + 1)) := by ring
 
 end TVRepetition
