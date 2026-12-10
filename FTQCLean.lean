@@ -737,6 +737,7 @@ import FTQCLean.FT.BravyiKoenigHigher
 import FTQCLean.FT.BravyiKoenigD
 import FTQCLean.FT.BravyiPoulinTerhalD
 import FTQCLean.FT.BravyiTerhalEnergy
+import FTQCLean.FT.BravyiPoulinTerhal2D
 import FTQCLean.FT.BravyiKoenigTransversal
 import FTQCLean.FT.GeneralCode.CSSProtocol
 import FTQCLean.FT.GeneralCode.OneBitTeleport
