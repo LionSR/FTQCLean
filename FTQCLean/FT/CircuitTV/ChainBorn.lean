@@ -23,6 +23,7 @@ cluster bound, uniformly over all input states of the patches.
 * `TVChain.chainR_born_threshold`, `TVChain.chainR_born_threshold_depol`: **the threshold theorem
   for multi-patch lattice surgery as a logical measurement**: for every input state of the
   patches, the decoded outcomes have the Born law of `Z_j ⊗ Z_{j+1}` and `Z_j` up to `ε`.
+* `TVChain.memoryR_born_threshold`: the single-patch case, surface-code memory.
 -/
 
 open Finset Matrix FlatCircuit ComposableFT CSSExtraction TVExtraction RotRect TVRowCut
@@ -164,5 +165,34 @@ theorem chainR_born_threshold_depol (k : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
   exact ⟨D, fun d hd => let ⟨d₀, h⟩ := hD d hd
     ⟨d₀, fun hψ hnorm => h hψ hnorm (isLocalStochastic_depolWeight hp0
       (hp.le.trans RotatedMemory.threshold_le_one))⟩⟩
+
+
+/-- **The threshold theorem for surface-code memory as a logical measurement.** The chain with a
+single patch (`k = 0`) is the memory experiment of one distance-`d` rotated surface-code patch for
+`3d + 1` rounds followed by a transversal readout: below threshold, for large distance its decoded
+logical outcome has the Born law of the logical `Z` (`chainLog d 0 (.inr 0)`, the first data row)
+on every input state of the patch, up to total-variation error `ε`. -/
+theorem memoryR_born_threshold {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
+    ∃ D : ℕ, ∀ d ≥ D,
+      ∃ d₀ : Fin (3 * d + 2) × Fin (rectSched (chainR d 0) d).nZ → F2,
+        ∀ {ψ : (Qb (RQ (chainR d 0) d) (rectSched (chainR d 0) d) (3 * d) → F2) → ℂ},
+          ψ ∈ (patchCode d 0 (3 * d)).codeSpace → star ψ ⬝ᵥ ψ = 1 →
+          ∀ {w : Finset (Mech (RQ (chainR d 0) d) (rectSched (chainR d 0) d).nX
+              (rectSched (chainR d 0) d).nZ 4 (3 * d)) → ℝ},
+            IsLocalStochastic w (fun _ => p) →
+            tvDist (mixedDecodedOutLaw
+                (circT (chainSched d 0 (3 * d) (fun _ => d) (fun _ => 2 * d)))
+                (detectorsTM (chainSched d 0 (3 * d) (fun _ => d) (fun _ => 2 * d))
+                  (chainE d 0 (3 * d) (fun _ => d) (fun _ => 2 * d))
+                  (chainW d 0 (3 * d) (fun _ => d) (fun _ => 2 * d)))
+                (faultModelT (chainSched d 0 (3 * d) (fun _ => d) (fun _ => 2 * d)))
+                (memDemTM (chainSched d 0 (3 * d) (fun _ => d) (fun _ => 2 * d))
+                  (chainE d 0 (3 * d) (fun _ => d) (fun _ => 2 * d))
+                  (chainW d 0 (3 * d) (fun _ => d) (fun _ => 2 * d))).minWeightDecoder d₀
+                (Matrix.vecMulVec ψ (star ψ)) w)
+              (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d)
+                (T := 3 * d) (chainLog d 0 o)) ψ)) ≤ ε :=
+  chainR_born_threshold 0 hp0 hp hε
 
 end TVChain
