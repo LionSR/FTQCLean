@@ -31,6 +31,7 @@ import FTQCLean.Classical.LDPC.GallagerExpansion
 import FTQCLean.Classical.LDPC.GallagerLinear
 import FTQCLean.Classical.LDPC.SingleShot
 import FTQCLean.Classical.LDPC.SingleShotLocal
+import FTQCLean.Classical.LDPC.SingleShotRuntime
 import FTQCLean.Classical.LDPC.SmallSetFlip
 import FTQCLean.Classical.Convolutional
 import FTQCLean.Classical.Decoding
