@@ -7,30 +7,33 @@ import FTQCLean.FT.FlagRepEC
 import FTQCLean.FT.FlagLookup
 
 /-!
-# Weight-four flagged circuits are `2`-flag circuits
+# Weight-four flagged circuits are `t`-flag circuits for every `t`
 
 Chamberland and Beverland call a circuit for measuring `P` a `t`-flag circuit if every set of
 `v ≤ t` faults that raises no flag leaves a data error `E` with `min (wt E, wt (E P)) ≤ v`
 (their Definition 6). The flagged circuit of Chao and Reichardt (`FTQCLean.FT.FlagCircuit`) is a
-`1`-flag circuit for every weight. For weight four it is also a `2`-flag circuit: the data error of
-a location fault is a multiple of a suffix of the controlled Paulis plus a single-qubit error on
-the qubit of the gate, and for every pair of location faults that raises no flag the suffixes and
-the touched qubits fit into two qubits, up to the measured operator (`PauliFrame.two_flag_comb`,
-checked by `decide`).
+`1`-flag circuit for every weight. For weight four it is a `t`-flag circuit for every `t`: the
+data error of a location fault is a multiple of a suffix of the controlled Paulis plus a
+single-qubit error on the qubit of the gate, and for every pair (triple) of location faults that
+raises no flag the suffixes and the touched qubits fit into two (three) qubits, up to the measured
+operator (`PauliFrame.two_flag_comb`, `PauliFrame.three_flag_comb`, checked by `decide`); four or
+more faults leave an error on the four qubits of the operator anyway.
 
 With the flag error sets `FlagCircuit.flagErr v` of all data errors of at most `v` faults that
-raise the flag (Chamberland–Beverland, Definition 9), the circuit has the `2`-flag property of
-`FTQCLean.FT.FlagRepEC`, so repeated flag error correction with the canonical decoder corrects two
-faults for every code with weight-four generators that satisfies the flag `2`-FTEC condition
+raise the flag (Chamberland–Beverland, Definition 9), the circuit has the `t`-flag property of
+`FTQCLean.FT.FlagRepEC`, so repeated flag error correction with the canonical decoder corrects `t`
+faults for every code with weight-four generators that satisfies the flag `t`-FTEC condition
 (Chamberland–Beverland, Definition 11).
 
 ## Main statements
 
 * `PauliFrame.FlagCircuit.unflagged_two`: two faults that raise no flag leave an error of weight
   at most two up to the measured operator.
-* `PauliFrame.FlagCircuit.isTFlagStep_two`: the `2`-flag property of weight-four flagged circuits.
+* `PauliFrame.FlagCircuit.unflagged_three`: the same for three faults and weight three.
+* `PauliFrame.FlagCircuit.isTFlagStep_four`: the `t`-flag property of weight-four flagged
+  circuits, for every `t`.
 * `PauliFrame.flagRepCircuits4_isFTEC`: repeated flag error correction with weight-four flagged
-  circuits corrects two faults under the flag `2`-FTEC condition.
+  circuits corrects `t` faults under the flag `t`-FTEC condition.
 
 Sources: C. Chamberland and M. E. Beverland, *Flag fault-tolerant error correction with arbitrary
 distance codes*, Quantum 2, 53 (2018), arXiv:1708.02246, Definitions 6, 9, 11; R. Chao and
@@ -87,6 +90,14 @@ theorem two_flag_comb : ∀ (L₁ L₂ : FLoc 4) (b₁ c₁ b₂ c₂ : F2), L�
     flagB L₁ b₁ c₁ + flagB L₂ b₂ c₂ = 0 → ∃ a : F2,
       (univ.filter (fun k => locMask L₁ b₁ k + locMask L₂ b₂ k + a ≠ 0) ∪ locJ L₁ ∪
         locJ L₂).card ≤ 2 := by
+  decide +kernel
+
+/-- **Triples of location faults of a weight-four flagged circuit**: if the flag flips cancel, the
+suffixes and the touched qubits lie in at most three qubits, up to the measured operator. -/
+theorem three_flag_comb : ∀ (L₁ L₂ L₃ : FLoc 4) (b₁ c₁ b₂ c₂ b₃ c₃ : F2),
+    flagB L₁ b₁ c₁ + flagB L₂ b₂ c₂ + flagB L₃ b₃ c₃ = 0 → ∃ a : F2,
+      (univ.filter (fun k => locMask L₁ b₁ k + locMask L₂ b₂ k + locMask L₃ b₃ k + a ≠ 0) ∪
+        locJ L₁ ∪ locJ L₂ ∪ locJ L₃).card ≤ 3 := by
   decide +kernel
 
 end Local
@@ -173,23 +184,92 @@ theorem unflagged_two (C : FlagCircuit ι 4) {φ : FLoc 4 → LocFault}
   · rw [Pi.add_apply, Pi.add_apply, mask_inr, hm', zero_mul, h₁z, h₂z]
     simp
 
-/-- **Weight-four flagged circuits are `2`-flag circuits** (Chamberland–Beverland, Definitions 6
-and 9): with at most two faults, the data error is a multiple of the measured operator and an
-error of weight at most the number of faults when no flag is raised, and a flag error of
-`flagErr` when it is. -/
-theorem isTFlagStep_two (C : FlagCircuit ι 4) : C.gadget.IsTFlagStep C.pauli C.flagErr 2 := by
+omit [DecidableEq ι] in
+/-- A sum over the locations of effects vanishing at the trivial fault is the sum over the faulty
+locations. -/
+theorem sum_supp {α : Type*} [AddCommMonoid α] (f : FLoc w → LocFault → α) (hf : ∀ L, f L 0 = 0)
+    (φ : FLoc w → LocFault) :
+    ∑ L, f L (φ L) = ∑ L ∈ univ.filter (fun L => φ L ≠ 0), f L (φ L) :=
+  (Finset.sum_subset (Finset.subset_univ _) fun L _ hL => by
+    rw [show φ L = 0 by simpa using hL, hf]).symm
+
+/-- **Three faults that raise no flag** in a weight-four flagged circuit leave a data error of
+weight at most three, up to the measured operator. -/
+theorem unflagged_three (C : FlagCircuit ι 4) {φ : FLoc 4 → LocFault}
+    (h3 : C.gadget.faults φ = 3) (hf : C.gadget.flag φ = 0) :
+    ∃ a : F2, Symp.weight (∑ L, C.dataEff L (φ L) + a • C.pauli) ≤ 3 := by
+  change (univ.filter fun L => φ L ≠ 0).card = 3 at h3
+  obtain ⟨L₁, L₂, L₃, h₁₂, h₁₃, h₂₃, hS⟩ := Finset.card_eq_three.1 h3
+  have hsum : ∀ (f : FLoc 4 → LocFault → Symp ι F2), (∀ L, f L 0 = 0) →
+      ∑ L, f L (φ L) = f L₁ (φ L₁) + f L₂ (φ L₂) + f L₃ (φ L₃) := fun f hf0 => by
+    rw [sum_supp f hf0, hS, Finset.sum_insert (by simp [h₁₂, h₁₃]),
+      Finset.sum_insert (by simp [h₂₃]), Finset.sum_singleton, add_assoc]
+  have hF : flagEff L₁ (φ L₁) + flagEff L₂ (φ L₂) + flagEff L₃ (φ L₃) = 0 := by
+    have h := sum_supp (fun L v => flagEff L v) flagEff_zero φ
+    rw [hS, Finset.sum_insert (by simp [h₁₂, h₁₃]), Finset.sum_insert (by simp [h₂₃]),
+      Finset.sum_singleton, ← add_assoc] at h
+    rw [← h]
+    exact hf
+  rw [flagEff_eq_flagB, flagEff_eq_flagB, flagEff_eq_flagB] at hF
+  obtain ⟨a, ha⟩ := three_flag_comb L₁ L₂ L₃ _ _ _ _ _ _ hF
+  refine ⟨a, ?_⟩
+  have hx : ∑ L, C.dataEff L (φ L) + a • C.pauli = push C.pos
+      (mask (locMask L₁ (φ L₁ 0) + locMask L₂ (φ L₂ 0) + locMask L₃ (φ L₃ 0) + fun _ => a)
+        C.ctrl + (locSgl L₁ (φ L₁) + locSgl L₂ (φ L₂) + locSgl L₃ (φ L₃))) := by
+    rw [hsum _ C.dataEff_zero, C.dataEff_eq, C.dataEff_eq, C.dataEff_eq, mask_add_left,
+      mask_add_left, mask_add_left, mask_const, pauli]
+    simp only [map_add, map_smul]
+    abel
+  rw [hx]
+  refine (weight_push_le _ _).trans ((weight_le_card_of_forall _ fun k hk => ?_).trans ha)
+  simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, not_or,
+    not_not] at hk
+  obtain ⟨⟨⟨hm, hJ₁⟩, hJ₂⟩, hJ₃⟩ := hk
+  obtain ⟨h₁x, h₁z⟩ := locSgl_supp L₁ (φ L₁) k hJ₁
+  obtain ⟨h₂x, h₂z⟩ := locSgl_supp L₂ (φ L₂) k hJ₂
+  obtain ⟨h₃x, h₃z⟩ := locSgl_supp L₃ (φ L₃) k hJ₃
+  have hm' : (locMask L₁ (φ L₁ 0) + locMask L₂ (φ L₂ 0) + locMask L₃ (φ L₃ 0) +
+      (fun _ => a : Fin 4 → F2)) k = 0 := by
+    simpa using hm
+  refine ⟨?_, ?_⟩
+  · rw [Pi.add_apply, Pi.add_apply, Pi.add_apply, mask_inl, hm', zero_mul, h₁x, h₂x, h₃x]
+    simp
+  · rw [Pi.add_apply, Pi.add_apply, Pi.add_apply, mask_inr, hm', zero_mul, h₁z, h₂z, h₃z]
+    simp
+
+/-- The data error of a weight-four flagged circuit has weight at most four. -/
+theorem weight_dataEff_le_four (C : FlagCircuit ι 4) (φ : FLoc 4 → LocFault) :
+    Symp.weight (∑ L, C.dataEff L (φ L)) ≤ 4 := by
+  rw [Finset.sum_congr rfl fun L _ => C.dataEff_eq L (φ L), ← map_sum]
+  exact (weight_push_le _ _).trans ((Symp.weight_le_card _).trans (by simp))
+
+/-- **Weight-four flagged circuits are `t`-flag circuits for every `t`** (Chamberland–Beverland,
+Definitions 6 and 9): with at most `t` faults, the data error is a multiple of the measured
+operator and an error of weight at most the number of faults when no flag is raised, and a flag
+error of `flagErr` when it is. -/
+theorem isTFlagStep_four (C : FlagCircuit ι 4) (t : ℕ) :
+    C.gadget.IsTFlagStep C.pauli C.flagErr t := by
   have h1 := C.isFlagStep (by norm_num)
-  refine ⟨h1.clean, fun e φ h2 => ?_⟩
+  refine ⟨h1.clean, fun e φ _ => ?_⟩
   by_cases hf : C.gadget.flag φ = 0
-  · rcases Nat.lt_or_ge (C.gadget.faults φ) 2 with hlt | hge
-    · obtain ⟨a, g, hout, hw, -⟩ := h1.single e φ (by omega)
-      exact ⟨a, g, hout, hw, fun h => absurd hf h⟩
-    · have h2' : C.gadget.faults φ = 2 := by omega
-      obtain ⟨a, ha⟩ := C.unflagged_two h2' hf
-      refine ⟨a, ∑ L, C.dataEff L (φ L) + a • C.pauli, ?_, fun _ => by rw [h2']; exact ha,
-        fun h => absurd hf h⟩
+  · have hout : ∀ a : F2, C.gadget.out e φ = e + a • C.pauli +
+        (∑ L, C.dataEff L (φ L) + a • C.pauli) := fun a => by
       change e + ∑ L, C.dataEff L (φ L) = _
       f2_abel
+    rcases Nat.lt_or_ge (C.gadget.faults φ) 2 with hlt | hge
+    · obtain ⟨a, g, hout, hw, -⟩ := h1.single e φ (by omega)
+      exact ⟨a, g, hout, hw, fun h => absurd hf h⟩
+    rcases Nat.lt_or_ge (C.gadget.faults φ) 3 with hlt' | hge'
+    · have h2 : C.gadget.faults φ = 2 := by omega
+      obtain ⟨a, ha⟩ := C.unflagged_two h2 hf
+      exact ⟨a, _, hout a, fun _ => by rw [h2]; exact ha, fun h => absurd hf h⟩
+    rcases Nat.lt_or_ge (C.gadget.faults φ) 4 with hlt'' | hge''
+    · have h3 : C.gadget.faults φ = 3 := by omega
+      obtain ⟨a, ha⟩ := C.unflagged_three h3 hf
+      exact ⟨a, _, hout a, fun _ => by rw [h3]; exact ha, fun h => absurd hf h⟩
+    · refine ⟨0, _, hout 0, fun _ => ?_, fun h => absurd hf h⟩
+      rw [zero_smul, add_zero]
+      exact (C.weight_dataEff_le_four φ).trans hge''
   · refine ⟨0, ∑ L, C.dataEff L (φ L), ?_, fun h => absurd h hf,
       fun _ => ⟨φ, le_rfl, hf, rfl⟩⟩
     change e + ∑ L, C.dataEff L (φ L) = _
@@ -201,32 +281,33 @@ section Protocol
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- Repeated flag error correction for two faults, for the code measured by the weight-four
+/-- Repeated flag error correction for `t` faults, for the code measured by the weight-four
 flagged circuits `circ j`, `j < r`, with the canonical decoder and at most `N` rounds. -/
-noncomputable def flagRep2CircuitsEC (circ : ℕ → FlagCircuit ι 4) (r N : ℕ) :
+noncomputable def flagRep4CircuitsEC (circ : ℕ → FlagCircuit ι 4) (r t N : ℕ) :
     ECGadget ι (FlagRepRounds ι fun _ => FLoc 4 → LocFault) :=
   flagRepEC (fun j => (circ j).gadget) r
-    (flagRepDec (fun j v => (circ j).flagErr v) (fun j => (circ j).pauli) r 2
-      (lookup (fun j : Fin r => (circ j).pauli) ∅)) 2 N
+    (flagRepDec (fun j v => (circ j).flagErr v) (fun j => (circ j).pauli) r t
+      (lookup (fun j : Fin r => (circ j).pauli) ∅)) t N
 
-/-- **Repeated flag error correction with weight-four flagged circuits corrects two faults**
-(Chamberland–Beverland, Section 3.1, for `t = 2`): for commuting generators measured by
-weight-four flagged circuits, at least nine rounds, and the flag `2`-FTEC condition (errors of the
-flag error sets with at most two faults and the same syndrome differ by a stabilizer), the
-protocol satisfies ECRP and ECCP for two faults. -/
-theorem flagRepCircuits4_isFTEC (circ : ℕ → FlagCircuit ι 4) (r : ℕ)
-    (hcomm : ∀ i j : Fin r, Symp.form (circ i).pauli (circ j).pauli = 0) {N : ℕ} (hN : 9 ≤ N)
-    (hdist : ∀ P E E', (∀ j ∈ P, j < r) → InFlagErr (fun j v => (circ j).flagErr v) P 2 E →
-      InFlagErr (fun j v => (circ j).flagErr v) P 2 E' →
+/-- **Repeated flag error correction with weight-four flagged circuits corrects `t` faults**
+(Chamberland–Beverland, Section 3.1): for commuting generators measured by weight-four flagged
+circuits, at least `(t + 1)²` rounds, and the flag `t`-FTEC condition (errors of the flag error
+sets with at most `t` faults and the same syndrome differ by a stabilizer), the protocol satisfies
+ECRP and ECCP for `t` faults. -/
+theorem flagRepCircuits4_isFTEC (circ : ℕ → FlagCircuit ι 4) (r t : ℕ)
+    (hcomm : ∀ i j : Fin r, Symp.form (circ i).pauli (circ j).pauli = 0) {N : ℕ}
+    (hN : (t + 1) * (t + 1) ≤ N)
+    (hdist : ∀ P E E', (∀ j ∈ P, j < r) → InFlagErr (fun j v => (circ j).flagErr v) P t E →
+      InFlagErr (fun j v => (circ j).flagErr v) P t E' →
       syn (fun j : Fin r => (circ j).pauli) E = syn (fun j : Fin r => (circ j).pauli) E' →
       E + E' ∈ circSpan circ r) :
-    (flagRep2CircuitsEC circ r N).IsFTEC (circSpan circ r) 2 := by
+    (flagRep4CircuitsEC circ r t N).IsFTEC (circSpan circ r) t := by
   have : Nonempty ι := ⟨(circ 0).pos 0⟩
   exact flagRepDec_isFTEC (G := fun j => (circ j).gadget) (M := fun j => (circ j).pauli)
     (Hf := fun j v => (circ j).flagErr v) (span_le_dual_of_form hcomm)
     (fun j hj => Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩)
-    (fun _ h => mem_dual_of_syn_eq_zero rfl h) (fun j => (circ j).isTFlagStep_two)
-    (by omega) (syn_lookup_syn _ _) hdist
+    (fun _ h => mem_dual_of_syn_eq_zero rfl h) (fun j => (circ j).isTFlagStep_four t)
+    hN (syn_lookup_syn _ _) hdist
 
 end Protocol
 
