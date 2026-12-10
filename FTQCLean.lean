@@ -451,6 +451,7 @@ import FTQCLean.FT.FlagShorProtocol
 import FTQCLean.FT.FlagSteaneProtocol
 import FTQCLean.FT.FlagRotatedSurface
 import FTQCLean.FT.FlagQRM15
+import FTQCLean.FT.FlagPropagation
 import FTQCLean.FT.FTMeasurement
 import FTQCLean.Quantum.DecoherenceFree
 import FTQCLean.Quantum.EntanglementDistillation
