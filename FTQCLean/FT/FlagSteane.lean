@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FlagCircuit
+import FTQCLean.FT.FlagFTEC
 
 /-!
 # Flag error correction for the Steane code
@@ -35,6 +36,8 @@ property for one fault, with only two extra qubits.
 * `PauliFrame.FlagSteane.steaneFlagEC_isECCP`: ECCP for `t = 1` (Gottesman, Definition 10.18).
 * `PauliFrame.FlagSteane.steaneFlagEC_isECRP_zero`: without faults every input returns to the
   code space.
+* `PauliFrame.FlagSteane.steaneFTEC_isFTEC`: with repeated flagged rounds
+  (`FTQCLean.FT.FlagFTEC`) the gadget satisfies both ECRP and ECCP for `t = 1`.
 * `PauliFrame.FlagSteane.not_isECRP_one`: with a single bare second round the protocol does *not*
   satisfy the error-correction recovery property for `t = 1`, whatever the decoder: an arbitrary
   input can stop the flagged round, and one fault in the bare round then leaves an inconsistent
@@ -197,28 +200,66 @@ theorem dec_flag : ∀ (j : Fin 6) (j' : Fin 4) (c u v : F2),
 theorem isFlagStep_circ (j : ℕ) : (circ j).gadget.IsFlagStep (gen j) (circ j).hookSet :=
   (circ j).isFlagStep (by norm_num)
 
+theorem dec_none_mem (g : Symp (Fin 7) F2) (hg : Symp.weight g ≤ 1) :
+    g + steaneDec none (syn (fun j : Fin 6 => gen j) g) ∈ steaneV := by
+  obtain ⟨q, a, b, rfl⟩ := exists_single_of_weight_le_one hg
+  rw [dec_single]
+  exact steaneV.zero_mem
+
+theorem dec_flag_mem (j : ℕ) (hj : j < 6) (g : Symp (Fin 7) F2) (hg : g ∈ (circ j).hookSet) :
+    g + steaneDec (some j) (syn (fun j : Fin 6 => gen j) g) ∈ steaneV := by
+  obtain ⟨j', c, u, v, rfl⟩ := hg
+  rcases dec_flag ⟨j, hj⟩ j' c u v with h | h
+  · rw [h]
+    exact steaneV.zero_mem
+  · rw [Set.mem_singleton_iff.1 h]
+    exact gen_mem j hj
+
 /-- **Flag error correction for the Steane code satisfies ECCP for one fault** (Chao–Reichardt):
 with at most one input error or one fault, the output decodes to the input logical frame. -/
-theorem steaneFlagEC_isECCP : steaneFlagEC.IsECCP steaneV 1 := by
-  refine flagEC_isECCP (M := gen) (H := fun j => (circ j).hookSet) steaneV_le_dual gen_mem
-    isFlagStep_circ (fun j => isMeasStep_toStep (isFlagStep_circ j)) ?_ ?_
-  · intro g hg
-    obtain ⟨q, a, b, rfl⟩ := exists_single_of_weight_le_one hg
-    rw [dec_single]
-    exact steaneV.zero_mem
-  · intro j hj g hg
-    obtain ⟨j', c, u, v, rfl⟩ := hg
-    rcases dec_flag ⟨j, hj⟩ j' c u v with h | h
-    · rw [h]
-      exact steaneV.zero_mem
-    · rw [Set.mem_singleton_iff.1 h]
-      exact gen_mem j hj
+theorem steaneFlagEC_isECCP : steaneFlagEC.IsECCP steaneV 1 :=
+  flagEC_isECCP (M := gen) (H := fun j => (circ j).hookSet) steaneV_le_dual gen_mem
+    isFlagStep_circ (fun j => isMeasStep_toStep (isFlagStep_circ j)) dec_none_mem dec_flag_mem
 
 /-- **Without faults, flag error correction returns every input to the Steane code space.** -/
 theorem steaneFlagEC_isECRP_zero : steaneFlagEC.IsECRP steaneV 0 :=
   flagEC_isECRP_zero (M := gen) (H := fun j => (circ j).hookSet) steaneV_le_dual gen_mem
     (fun _ h => mem_dual_of_syn_eq_zero (M := gen6) rfl h) isFlagStep_circ
     (fun j => isMeasStep_toStep (isFlagStep_circ j)) fun _ => syn_dec _
+
+/-! ### Repeated flagged rounds: a fault-tolerant error-correction gadget -/
+
+theorem syn_flagX : ∀ (r : Fin 3) (σ : Fin 6 → F2),
+    syn (fun j : Fin 6 => gen j) (Symp.mk (flagCorr r (sZ σ)) (dec1 (sX σ))) = σ := by
+  decide
+
+theorem syn_flagZ : ∀ (r : Fin 3) (σ : Fin 6 → F2),
+    syn (fun j : Fin 6 => gen j) (Symp.mk (dec1 (sZ σ)) (flagCorr r (sX σ))) = σ := by
+  decide
+
+/-- The decoder matches every syndrome, with or without flag information. -/
+theorem syn_steaneDec (o : Option ℕ) (σ : Fin 6 → F2) :
+    syn (fun j : Fin 6 => gen j) (steaneDec o σ) = σ := by
+  rcases o with _ | j
+  · exact syn_dec σ
+  · by_cases hj : j < 3
+    · simp only [steaneDec, hj, ↓reduceIte]
+      exact syn_flagX _ σ
+    · simp only [steaneDec, hj, ↓reduceIte]
+      exact syn_flagZ _ σ
+
+/-- **Flag error correction with repeated syndromes for the Steane code**: up to three rounds of
+the six flagged measurements and the flag-aware decoder `steaneDec`. -/
+noncomputable def steaneFTEC : ECGadget (Fin 7) (FlagRounds (Fin 7) fun _ => FLoc 4 → LocFault) :=
+  flagFTEC (fun j => (circ j).gadget) 6 steaneDec
+
+/-- **The Steane code has a fault-tolerant error-correction gadget with two extra qubits**: flag
+error correction with repeated syndromes satisfies ECRP and ECCP for `t = 1` (Gottesman,
+Definitions 10.16–10.18). -/
+theorem steaneFTEC_isFTEC : steaneFTEC.IsFTEC steaneV 1 :=
+  flagFTEC_isFTEC (M := gen) (H := fun j => (circ j).hookSet) steaneV_le_dual gen_mem
+    (fun _ h => mem_dual_of_syn_eq_zero (M := gen6) rfl h) isFlagStep_circ
+    (fun o _ => syn_steaneDec o _) dec_none_mem dec_flag_mem
 
 /-! ### One bare round does not give ECRP -/
 
