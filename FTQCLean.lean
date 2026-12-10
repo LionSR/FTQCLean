@@ -200,6 +200,7 @@ import FTQCLean.FT.CircuitTV.ChainRandom
 import FTQCLean.FT.CircuitTV.ChainX
 import FTQCLean.FT.CircuitTV.ChainXBorn
 import FTQCLean.FT.CircuitTV.ChainXConverse
+import FTQCLean.FT.CircuitTV.ChainXOptimal
 import FTQCLean.FT.CircuitTV.ChainXRandom
 import FTQCLean.FT.CircuitTV.Converse
 import FTQCLean.FT.CircuitTV.ConverseH
