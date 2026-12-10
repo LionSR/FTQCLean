@@ -45,6 +45,8 @@ Phys. Rev. Lett. 111, 090505 (2013).
 * `GaugeFixing.mulVec_projList_of_mem`: the switched state is fixed by every `g_i`.
 * `GaugeFixing.star_projList_mulVec_dotProduct`: it has the squared norm `2⁻ᵏ ‖ψ‖²`.
 * `GaugeFixing.projList_swap_mulVec_projList`: the reverse switch gives back `2⁻ᵏ ψ`.
+* `GaugeFixing.faultyBranch_mulVec`: with an input error and wrong outcomes the corrected state
+  is the error times residual corrections `h_i` of the switched state.
 -/
 
 open Matrix
@@ -288,5 +290,138 @@ theorem projList_mulVec_comm {l : List (Matrix n n ℂ × Matrix n n ℂ)} {a : 
     (ha : ∀ q ∈ l, Commute a q.1) (ψ : n → ℂ) :
     projList l *ᵥ (a *ᵥ ψ) = a *ᵥ (projList l *ᵥ ψ) := by
   rw [mulVec_mulVec, mulVec_mulVec, (commute_projList ha).eq]
+
+/-! ### Gauge fixing with errors and wrong outcomes
+
+An error `e` on the input commutes or anticommutes with each gauge operator. A wrong reported
+outcome applies the wrong correction. Whatever the true outcomes `t` and the reported outcomes
+`r`, the corrected state is, up to a sign, `e` times the corrections `h_i ^ (r_i + t_i + σ_i)`
+applied to the switched state, where `σ_i` records whether `e` anticommutes with `g_i`: the
+errors and the wrong outcomes leave only errors in the gauge partners `h_i`. -/
+
+/-- `h ^ b` for a Boolean exponent. -/
+noncomputable def pw (h : Matrix n n ℂ) (b : Bool) : Matrix n n ℂ := if b then h else 1
+
+/-- The projector onto the eigenspace `(-1) ^ b` of `g`. -/
+noncomputable def projB (g : Matrix n n ℂ) (b : Bool) : Matrix n n ℂ :=
+  if b then projNeg g else proj g
+
+/-- The Kraus operator of the true outcomes `t`, followed by the corrections `h_i` for the
+reported outcomes `r` (`true` for `-1`). -/
+noncomputable def faultyBranch :
+    List (Matrix n n ℂ × Matrix n n ℂ) → List Bool → List Bool → Matrix n n ℂ
+  | p :: l, t :: ts, r :: rs => (pw p.2 r * projB p.1 t) * faultyBranch l ts rs
+  | _, _, _ => 1
+
+/-- The product of the corrections `h_i ^ c_i`. -/
+noncomputable def corrOp : List (Matrix n n ℂ × Matrix n n ℂ) → List Bool → Matrix n n ℂ
+  | p :: l, c :: cs => pw p.2 c * corrOp l cs
+  | _, _ => 1
+
+/-- The residual corrections `r_i + t_i + σ_i`. -/
+def effCorr : List Bool → List Bool → List Bool → List Bool
+  | t :: ts, r :: rs, σ :: σs => xor r (xor t σ) :: effCorr ts rs σs
+  | _, _, _ => []
+
+/-- The sign `(-1) ^ #{i | r_i ∧ τ_i}` from moving the corrections past the error. -/
+def sgn : List Bool → List Bool → ℂ
+  | r :: rs, τ :: τs => (if r && τ then -1 else 1) * sgn rs τs
+  | _, _ => 1
+
+/-- `e` commutes (`b = false`) or anticommutes (`b = true`) with `g`. -/
+def CommSign (g e : Matrix n n ℂ) (b : Bool) : Prop :=
+  g * e = if b then -(e * g) else e * g
+
+section Faulty
+
+variable {g h e : Matrix n n ℂ}
+
+theorem projB_mul_of_commSign {b : Bool} (he : CommSign g e b) (t : Bool) :
+    projB g t * e = e * projB g (xor t b) := by
+  unfold CommSign at he
+  cases b <;> simp only [Bool.false_eq_true, ↓reduceIte] at he <;> cases t <;>
+    simp only [projB, proj, projNeg, Bool.xor_false, Bool.xor_true, Bool.not_false,
+      Bool.not_true, Bool.false_eq_true, ↓reduceIte, Matrix.smul_mul, Matrix.mul_smul,
+      Matrix.add_mul, Matrix.mul_add, Matrix.neg_mul, Matrix.mul_neg, Matrix.one_mul,
+      Matrix.mul_one, he, sub_eq_add_neg, neg_neg]
+
+theorem pw_mul_of_commSign {b : Bool} (he : CommSign h e b) (r : Bool) :
+    pw h r * e = (if r && b then -1 else 1 : ℂ) • (e * pw h r) := by
+  unfold CommSign at he
+  cases b <;> cases r <;> simp [pw, he]
+
+theorem pw_mul_projB (hgh : g * h = -(h * g)) (hhh : h * h = 1) (r b : Bool) :
+    pw h r * projB g b = pw h (xor r b) * proj g * pw h b := by
+  cases b
+  · simp [pw, projB]
+  · cases r
+    · simp only [pw, projB, Bool.xor_true, Bool.not_false, ↓reduceIte, Matrix.one_mul,
+        Bool.false_eq_true]
+      rw [Matrix.mul_assoc, ← mul_projNeg hgh, ← Matrix.mul_assoc, hhh, Matrix.one_mul]
+    · simp only [pw, projB, Bool.xor_true, Bool.not_true, ↓reduceIte, Matrix.one_mul,
+        Bool.false_eq_true]
+      exact mul_projNeg hgh
+
+theorem commute_pw {a : Matrix n n ℂ} (ha : Commute a h) (b : Bool) : Commute a (pw h b) := by
+  cases b
+  · exact Commute.one_right a
+  · exact ha
+
+theorem commute_corrOp {a : Matrix n n ℂ} :
+    ∀ {l : List (Matrix n n ℂ × Matrix n n ℂ)} (c : List Bool), (∀ q ∈ l, Commute a q.2) →
+      Commute a (corrOp l c)
+  | [], _, _ => Commute.one_right a
+  | _ :: _, [], _ => Commute.one_right a
+  | p :: _, b :: c, ha =>
+    (commute_pw (ha p (List.mem_cons_self ..)) b).mul_right
+      (commute_corrOp c fun q hq => ha q (List.mem_cons_of_mem _ hq))
+
+end Faulty
+
+/-- **Gauge fixing with an input error and wrong outcomes.** If the input `e ψ` carries an error
+`e` that commutes or anticommutes with each gauge operator (the signs `σ`, `τ`), then for all
+true outcomes `t` and reported outcomes `r` the corrected state is `± e` times the residual
+corrections `h_i ^ (r_i + t_i + σ_i)` of the switched state. -/
+theorem faultyBranch_mulVec {e : Matrix n n ℂ} {ψ : n → ℂ} :
+    ∀ {l : List (Matrix n n ℂ × Matrix n n ℂ)} {σ τ t r : List Bool}, GaugePairs l →
+      List.Forall₂ (fun q b => CommSign q.1 e b) l σ →
+      List.Forall₂ (fun q b => CommSign q.2 e b) l τ →
+      t.length = l.length → r.length = l.length → (∀ q ∈ l, q.2 *ᵥ ψ = ψ) →
+        faultyBranch l t r *ᵥ (e *ᵥ ψ) =
+          sgn r τ • (e *ᵥ (corrOp l (effCorr t r σ) *ᵥ (projList l *ᵥ ψ)))
+  | [], _, _, [], [], _, .nil, .nil, _, _, _ => by
+    simp [faultyBranch, sgn, corrOp]
+  | p :: l, σ₀ :: σ, τ₀ :: τ, t₀ :: t, r₀ :: r, hl, .cons hσ₀ hσ, .cons hτ₀ hτ, ht, hr, hψ => by
+    have hmem : p ∈ p :: l := List.mem_cons_self ..
+    have ih := faultyBranch_mulVec hl.tail hσ hτ (Nat.succ.inj ht) (Nat.succ.inj hr)
+      (fun q hq => hψ q (List.mem_cons_of_mem _ hq))
+    have key : (pw p.2 r₀ * projB p.1 t₀) * e = (if r₀ && τ₀ then -1 else 1 : ℂ) •
+        (e * pw p.2 (xor r₀ (xor t₀ σ₀)) * proj p.1 * pw p.2 (xor t₀ σ₀)) := by
+      rw [Matrix.mul_assoc, projB_mul_of_commSign hσ₀, ← Matrix.mul_assoc,
+        pw_mul_of_commSign hτ₀, Matrix.smul_mul, Matrix.mul_assoc,
+        pw_mul_projB (hl.anti p hmem) (hl.sq_snd p hmem), ← Matrix.mul_assoc,
+        ← Matrix.mul_assoc]
+    have hX : pw p.2 (xor t₀ σ₀) *ᵥ (corrOp l (effCorr t r σ) *ᵥ (projList l *ᵥ ψ)) =
+        corrOp l (effCorr t r σ) *ᵥ (projList l *ᵥ ψ) := by
+      have hc1 : Commute (pw p.2 (xor t₀ σ₀)) (corrOp l (effCorr t r σ)) :=
+        commute_corrOp _ fun q hq => (commute_pw (hl.head_rel hq).2.1.symm _).symm
+      have hc2 : Commute (pw p.2 (xor t₀ σ₀)) (projList l) :=
+        commute_projList fun q hq => (commute_pw (hl.head_rel hq).2.2.2.symm _).symm
+      have hpψ : pw p.2 (xor t₀ σ₀) *ᵥ ψ = ψ := by
+        cases xor t₀ σ₀
+        · exact one_mulVec ψ
+        · exact hψ p hmem
+      rw [mulVec_mulVec, hc1.eq, ← mulVec_mulVec, mulVec_mulVec (M := pw _ _), hc2.eq,
+        ← mulVec_mulVec, hpψ]
+    have hP : proj p.1 *ᵥ (corrOp l (effCorr t r σ) *ᵥ (projList l *ᵥ ψ)) =
+        corrOp l (effCorr t r σ) *ᵥ (proj p.1 *ᵥ (projList l *ᵥ ψ)) := by
+      have hc : Commute (proj p.1) (corrOp l (effCorr t r σ)) :=
+        commute_corrOp _ fun q hq => (commute_proj (hl.head_rel hq).2.2.1.symm).symm
+      rw [mulVec_mulVec, hc.eq, ← mulVec_mulVec]
+    simp only [faultyBranch, sgn, corrOp, effCorr, projList_cons]
+    rw [← mulVec_mulVec, ih, mulVec_smul, mulVec_mulVec (M := pw p.2 r₀ * projB p.1 t₀), key,
+      smul_mulVec]
+    simp only [← mulVec_mulVec]
+    rw [hX, hP, smul_smul, mul_comm]
 
 end GaugeFixing
