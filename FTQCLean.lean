@@ -191,6 +191,7 @@ import FTQCLean.FT.CircuitMemory.SurgeryX
 import FTQCLean.FT.CircuitMemory.Threshold
 import FTQCLean.FT.CircuitMemory.XMemory
 import FTQCLean.FT.CircuitTV.Chain
+import FTQCLean.FT.CircuitTV.ChainRandom
 import FTQCLean.FT.CircuitTV.ChainX
 import FTQCLean.FT.CircuitTV.Degree
 import FTQCLean.FT.CircuitTV.Depolarizing
@@ -201,6 +202,7 @@ import FTQCLean.FT.CircuitTV.HDual
 import FTQCLean.FT.CircuitTV.Locality
 import FTQCLean.FT.CircuitTV.Memory
 import FTQCLean.FT.CircuitTV.Multi
+import FTQCLean.FT.CircuitTV.Random
 import FTQCLean.FT.CircuitTV.Region
 import FTQCLean.FT.CircuitTV.RowCut
 import FTQCLean.FT.CircuitTV.Surgery
