@@ -31,6 +31,7 @@ law.
 * `TVExtraction.tvR_born_ge`: **the converse bound**: on the logical `|0⟩` input, the decoded law
   is at least the noise weight of the idle fault paths covering more than half of a logical `X`
   away from the Born law.
+* `TVExtraction.tvR_born_two_sided`: the upper and the lower bound with one reference syndrome.
 -/
 
 open Finset Matrix FlatCircuit ComposableFT CSSExtraction MinWeightConverse
@@ -249,5 +250,64 @@ theorem tvR_born_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).du
     rw [card_idleSet] at h1
     refine lt_of_eq_of_lt ?_ hcard
     congr 1
+
+/-- **The two-sided threshold bound.** For the minimum-weight decoder there is one reference
+syndrome `d₀` for which both of the following hold.
+* Upper bound: on every input of the patch code, the decoded law is the Born law up to the
+  cluster bound of order `p^{N/2}`.
+* Lower bound: on the logical `|0⟩` input, the decoded law is, away from the Born law, at least
+  the noise weight of the idle `X` fault paths covering more than half of any logical `X`. -/
+theorem tvR_born_two_sided (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).dual)
+    (hsub : S.IsSub) (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (hconst : ∀ d ∉ E, ConstAt S d)
+    (hdet : ∀ d ∉ E, DetCond B.dual (detRow d : Fin (circT S).numMeas → F2))
+    (W : O → Fin (circT S).numMeas → F2) (hWz : ∀ o, ZSupp (W o))
+    (hWX : ∀ o r a, S.hX r a ⬝ᵥ dReg (W o) r.val = 0) {cX cZ : ℕ}
+    (hX : ∀ q, (Finset.univ.filter fun p : Fin S.sh.nX × Fin S.sh.W =>
+      S.sh.sX p.1 p.2 = some q).card ≤ cX)
+    (hZ : ∀ q, (Finset.univ.filter fun p : Fin S.sh.nZ × Fin S.sh.W =>
+      S.sh.sZ p.1 p.2 = some q).card ≤ cZ)
+    {N : ℕ} (hN1 : 1 ≤ N) (hd : (memDemTM S E W).DistGE N)
+    {dec : Decoder (memDemTM S E W)} (hmin : dec.IsMinWeight) :
+    ∃ d₀ : Fin (T + 2) × Fin S.sh.nZ → F2,
+      (∀ {ψ : (Qb V S.sh T → F2) → ℂ},
+        ψ ∈ (stateCodeB (S := S.sh) (T := T) ⊥ B hB).codeSpace →
+        star ψ ⬝ᵥ ψ = 1 →
+        ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
+          IsLocalStochastic wt (fun _ => p) →
+          0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
+          tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+              (vecMulVec ψ (star ψ)) wt)
+            (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
+            (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
+                (Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) *
+              (2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p) ^ N /
+              (1 - 2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p)) ∧
+      ∀ {X : Finset V}, F2.indicator X ∈ B.dual → ∀ {o₁ : O},
+        dReg (W o₁) 0 ⬝ᵥ F2.indicator X ≠ 0 →
+        ∀ {w : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ}
+          {q : Mech V S.sh.nX S.sh.nZ S.sh.W T → ℝ}, IsLocalStochastic w q →
+          ∑ Y ∈ X.powerset with 2 * (X \ Y).card < N, w (idleSet S Y) ≤
+            tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+                (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
+                  (star (zeroInput (S := S.sh) (T := T) B hB))) w)
+              (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
+                (zeroInput (S := S.sh) (T := T) B hB))) := by
+  obtain ⟨d₀, hz⟩ := FlatCircuit.cleanDetObsProb_eq_zero_of_isDeterministic (O := O)
+    (circT S) measHermitian_circT (detectorsTM S E W) (stateCodeB (S := S.sh) (T := T) ⊥ B hB)
+    (detectorsTM_isDeterministic_B ⊥ B hB E W hdet)
+    (fun d => isCommutingCheck_of_zSupp (zSupp_detRowE E d))
+  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_, fun hXB _ ho _ _ hw =>
+    tvR_born_ge B hB E hdet W hWz hWX hd hmin d₀
+      (hz (zeroInput_mem (S := S.sh) (T := T) B hB)) hXB ho hw⟩
+  have hlaw : cleanObsLaw (circT S) (detectorsTM S E W) (vecMulVec ψ (star ψ)) d₀ =
+      zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
+    funext o
+    rw [← sum_cleanDetObsProb_circT ⊥ B hB hψ E W hWz hWX o, cleanObsLaw,
+      Finset.sum_eq_single d₀ (fun d _ hd => hz hψ d o hd) (fun h => absurd (mem_univ _) h)]
+  rw [← hlaw]
+  exact qicCircuit_decoded_tv_le_random_of_ldpc (circT S) (detectorsTM S E W) (faultModelT S)
+    hmin.isClusterHalving (degree_memDemTM_le hsub E hconst W hX hZ) (one_le_memDelta _ _ _) hd
+    hN1 _ d₀ (hz hψ) (isProbDist_cleanObsLaw (circT S) measHermitian_circT _ hnorm d₀ (hz hψ))
+    hw hp0 hp
 
 end TVExtraction
