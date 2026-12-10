@@ -789,3 +789,6 @@ import FTQCLean.FT.AharonovBenOr.QuditVerifiedFactory
 import FTQCLean.FT.AharonovBenOr.SpreadLevelReduction
 import FTQCLean.FT.Tower.BaconShor5Compile
 import FTQCLean.FT.Tower.BaconShor5Inject
+import FTQCLean.FT.ExRec.HilbertMemorySim
+import FTQCLean.FT.ExRec.HilbertMemoryDecode
+import FTQCLean.FT.ExRec.HilbertMemoryLevelEC
