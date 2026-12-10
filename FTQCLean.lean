@@ -139,6 +139,8 @@ import FTQCLean.FT.AharonovBenOr.FactoryDecodedEffect
 import FTQCLean.FT.AharonovBenOr.FactorySelectionInstrument
 import FTQCLean.FT.AharonovBenOr.FactoryScratchInstrument
 import FTQCLean.FT.AharonovBenOr.FactoryWorkspaceInstrument
+import FTQCLean.FT.AharonovBenOr.FactoryCopyInstrument
+import FTQCLean.FT.AharonovBenOr.FactoryBirthInstrument
 import FTQCLean.FT.AharonovBenOr.FactoryNativeRecovery
 import FTQCLean.FT.AharonovBenOr.FactoryCompiledRecovery
 import FTQCLean.FT.AharonovBenOr.RecoveryPreparedAttachment

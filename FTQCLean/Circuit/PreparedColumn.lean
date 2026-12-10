@@ -159,4 +159,41 @@ theorem rightTensorHom_star (A : Type) [Fintype A] [DecidableEq A]
   rw [Matrix.conjTranspose_kronecker, Matrix.conjTranspose_one]
   rfl
 
+/-- Tensor the identity on any left spectator. The quantum state of the
+spectator need not factor from the channel input. -/
+noncomputable abbrev withLeftIdentity (S : Type) [DecidableEq S] (K : KrausFamily A B) :
+    KrausFamily (S × A) (S × B) :=
+  ⟨K.Index, fun t => (1 : Matrix S S ℂ) ⊗ₖ K.op t⟩
+
+theorem withLeftIdentity_effect (S : Type) [Fintype S] [DecidableEq S] [Fintype B]
+    (K : KrausFamily A B) :
+    (withLeftIdentity S K).effect = (1 : Matrix S S ℂ) ⊗ₖ K.effect := by
+  simp only [KrausFamily.effect, withLeftIdentity, Matrix.conjTranspose_kronecker,
+    Matrix.conjTranspose_one, ← Matrix.mul_kronecker_mul, Matrix.one_mul]
+  ext ⟨s, x⟩ ⟨t, y⟩
+  simp only [Matrix.sum_apply, Matrix.kronecker_apply, Finset.mul_sum]
+
+theorem withLeftIdentity_isTP (S : Type) [Fintype S] [DecidableEq S]
+    [DecidableEq A] [Fintype B] {K : KrausFamily A B} (hK : K.IsTP) :
+    (withLeftIdentity S K).IsTP := by
+  rw [KrausFamily.isTP_iff_effect_eq_one, withLeftIdentity_effect,
+    KrausFamily.isTP_iff_effect_eq_one.mp hK, Matrix.one_kronecker_one]
+
+/-- Carry a channel output through a basis equivalence while preserving
+each environment alternative. -/
+noncomputable abbrev reindexOutput (K : KrausFamily A B) (e : C ≃ B) :
+    KrausFamily A C :=
+  ⟨K.Index, fun t => (K.op t).submatrix e id⟩
+
+theorem reindexOutput_effect [Fintype B] [Fintype C]
+    (K : KrausFamily A B) (e : C ≃ B) :
+    (reindexOutput K e).effect = K.effect :=
+  Finset.sum_congr rfl fun t _ => gram_reindex_rows (K.op t) e
+
+theorem reindexOutput_isTP [DecidableEq A] [Fintype B] [Fintype C]
+    {K : KrausFamily A B} (hK : K.IsTP) (e : C ≃ B) :
+    (reindexOutput K e).IsTP := by
+  rw [KrausFamily.isTP_iff_effect_eq_one, reindexOutput_effect]
+  exact KrausFamily.isTP_iff_effect_eq_one.mp hK
+
 end FTQCLean.CircuitGram
