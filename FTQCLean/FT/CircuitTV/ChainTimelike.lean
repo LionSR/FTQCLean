@@ -19,8 +19,8 @@ window caps the exponent at about `L/2`, however large the distance.
 ## Main results
 
 * `TVChain.zOff_seamCheck`: the seam check of seam `j` is switched on exactly in its window.
-* `TVChain.chain_window_lower`: **the cluster bound and the timelike lower bound** for chain
-  surgery with arbitrary merge windows.
+* `TVChain.chain_window_lower`: **the cluster bound and the timelike and spacelike lower
+  bounds** for chain surgery with arbitrary merge windows.
 -/
 
 open Finset Matrix FlatCircuit ComposableFT CSSExtraction TVExtraction RotRect TVRowCut
@@ -74,8 +74,11 @@ syndrome `d₀` for which:
   Born law of the seam and patch observables up to
   `|faults| / (e Δ) · (2 e Δ √p)^min(d, M) / (1 - 2 e Δ √p)`;
 * **no decoder** gets the logical `|0⟩` input closer to its Born law than
-  `C(L, L/2+1) (p/16)^(L/2+1) (1 - p)^(L/2+1)`: the readout errors of the seam check of seam `j`
-  in its window form an undetectable logical error of the seam outcome. -/
+  `C(L, L/2+1) (p/16)^(L/2+1) (1 - p)^(L/2+1)` (timelike: the readout errors of the seam check of
+  seam `j` in its window form an undetectable logical error of the seam outcome), nor than
+  `C(d, d/2+1) (p/16)^(d/2+1) (1 - p)^(d/2+1)` (spacelike: idle `X` errors on the first column).
+
+When every window has length `M`, the decoded error is therefore `p^Θ(min(d, M))`. -/
 theorem chain_window_lower (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1 ≤ d)
     (hM : Windows k T m0 m1 M) (hM1 : 1 ≤ M) (j : Fin k) (hj0 : 1 ≤ m0 (j.val + 1))
     (hj1 : m1 (j.val + 1) < T) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
@@ -96,12 +99,26 @@ theorem chain_window_lower (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1
                 (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
               (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ min d M /
               (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p)) ∧
-      ∀ dec : Decoder (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1)
+      (∀ dec : Decoder (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1)
           (chainW d k T m0 m1)),
         (((m1 (j.val + 1) + 1 - m0 (j.val + 1)).choose
             ((m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1) : ℕ) : ℝ) *
           ((p / 16) ^ ((m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1) *
             (1 - p) ^ ((m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1)) ≤
+          tvDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
+              (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
+              (faultModelT (chainSched d k T m0 m1)) dec d₀
+              (vecMulVec (zeroInput (S := rectSched (chainR d k) d) (T := T) (patchZ d k)
+                  (patchZ_le_dual_bot d k))
+                (star (zeroInput (S := rectSched (chainR d k) d) (T := T) (patchZ d k)
+                  (patchZ_le_dual_bot d k))))
+              (depolWeight (rectSched (chainR d k) d) T p))
+            (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
+              (chainLog d k o)) (zeroInput (S := rectSched (chainR d k) d) (T := T)
+                (patchZ d k) (patchZ_le_dual_bot d k))))) ∧
+      ∀ dec : Decoder (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1)
+          (chainW d k T m0 m1)),
+        ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) * (1 - p) ^ (d / 2 + 1)) ≤
           tvDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
               (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelT (chainSched d k T m0 m1)) dec d₀
@@ -121,13 +138,15 @@ theorem chain_window_lower (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1
       (dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 o) 0)) =
       fun o => dataZ (chainLog d k o) :=
     funext fun o => by rw [dReg_chainW_zero hd hM]
+  have hdet : ∀ c ∉ chainE d k T m0 m1, DetCond (S := chainSched d k T m0 m1)
+      (patchZ d k).dual (detRow c) :=
+    cut_detCond (patchZ d k).dual fun b hb _ => by
+      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩
   obtain ⟨d₀, hup, hlow⟩ := tvR_threshold_depol_logical (patchZ d k) (patchZ_le_dual_bot d k)
-    cut_isSub (chainE d k T m0 m1) cut_constAt
-    (cut_detCond (patchZ d k).dual fun b hb _ => by
-      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩) _
+    cut_isSub (chainE d k T m0 m1) cut_constAt hdet _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
-  refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_⟩
+  refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_, fun dec => ?_⟩
   · have h := hup hψ hnorm hw hp0 hp
     rwa [e] at h
   · have hwin := hM (j.val + 1) (by omega) (by omega)
@@ -174,6 +193,21 @@ theorem chain_window_lower (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1
     have h := hlow dec (mechLoc_injOn_roZSet (S := chainSched d k T m0 m1) b _) hlog
       (k := (m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1) (by rw [hcard]; omega)
       (by rw [hcard]; omega) hp0 hp1
+    rw [e, hcard] at h
+    exact h
+  · have ho : dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 (.inr 0)) 0 ⬝ᵥ
+        F2.indicator (patchCol d k) ≠ 0 := by
+      rw [indicator_patchCol, dReg_chainW_zero hd hM]
+      simp only [chainLog, Fin.val_zero, zero_mul]
+      rw [zrow_dotProduct_xcolLow (by change 0 < k * (d + 1) + d; omega) (by omega) (by omega)]
+      exact one_ne_zero
+    have hlog := isLogical_idleSet (S := chainSched d k T m0 m1) (patchZ d k)
+      (chainE d k T m0 m1) hdet (chainW d k T m0 m1) (fun o => (hW o).1)
+      (by rw [indicator_patchCol]; exact xcolLow_mem_dual_patchZ d k) ho
+    have hcard : (idleSet (chainSched d k T m0 m1) (patchCol d k)).card = d := by
+      rw [card_idleSet, card_patchCol d k hd]
+    have h := hlow dec (mechLoc_injOn_idleSet (S := chainSched d k T m0 m1) _) hlog
+      (k := d / 2 + 1) (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
     rw [e, hcard] at h
     exact h
 
