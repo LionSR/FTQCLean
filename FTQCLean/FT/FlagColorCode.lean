@@ -304,6 +304,50 @@ theorem FlagFaults.patterns_four (φ : FlagFaults 4) (h2 : φ.count ≤ 2) (hfl 
   · rw [eq_indPat (Symp.z φ.gateData)]
     exact h4
 
+/-! ### Parts of low weight -/
+
+/-- A part of weight at most two is zero, a single qubit or a pair. -/
+theorem eq_of_hammingNorm_le_two {n : ℕ} {u : Fin n → F2} (hu : hammingNorm u ≤ 2) :
+    u = 0 ∨ (∃ i, u = Pi.single i 1) ∨
+      (∃ i j, i ≠ j ∧ u = Pi.single i 1 + Pi.single j 1) := by
+  have hu' : (univ.filter fun k => u k ≠ 0).card ≤ 2 := hu
+  rw [eq_indPat u]
+  generalize univ.filter (fun k => u k ≠ 0) = s at hu' ⊢
+  interval_cases h : s.card
+  · rw [Finset.card_eq_zero.1 h]
+    left
+    funext k
+    simp [indPat]
+  · obtain ⟨i, rfl⟩ := Finset.card_eq_one.1 h
+    refine Or.inr (Or.inl ⟨i, funext fun k => ?_⟩)
+    by_cases hk : k = i
+    · subst hk; simp [indPat]
+    · simp [indPat, hk]
+  · obtain ⟨i, j, hij, rfl⟩ := Finset.card_eq_two.1 h
+    refine Or.inr (Or.inr ⟨i, j, hij, funext fun k => ?_⟩)
+    by_cases hki : k = i
+    · subst hki; simp [indPat, hij]
+    · by_cases hkj : k = j
+      · subst hkj; simp [indPat, hki]
+      · simp [indPat, hki, hkj]
+
+/-- A part of weight at most one is zero or a single qubit. -/
+theorem eq_of_hammingNorm_le_one {n : ℕ} {u : Fin n → F2} (hu : hammingNorm u ≤ 1) :
+    u = 0 ∨ ∃ i, u = Pi.single i 1 := by
+  have hu' : (univ.filter fun k => u k ≠ 0).card ≤ 1 := hu
+  rw [eq_indPat u]
+  generalize univ.filter (fun k => u k ≠ 0) = s at hu' ⊢
+  interval_cases h : s.card
+  · rw [Finset.card_eq_zero.1 h]
+    left
+    funext k
+    simp [indPat]
+  · obtain ⟨i, rfl⟩ := Finset.card_eq_one.1 h
+    refine Or.inr ⟨i, funext fun k => ?_⟩
+    by_cases hk : k = i
+    · subst hk; simp [indPat]
+    · simp [indPat, hk]
+
 namespace Tri19Flag
 
 open ColorCode2D Matrix
@@ -384,47 +428,7 @@ theorem mem_z_of_code_ne (u : Fin 19 → F2)
   have hu' : u ∈ tri19.toCSSCode.C_Z.dual := hu.2
   exact mem_of_code_ne u hu' hc
 
-/-! ### Parts of low weight -/
-
-theorem eq_of_hammingNorm_le_two {u : Fin 19 → F2} (hu : hammingNorm u ≤ 2) :
-    u = 0 ∨ (∃ i, u = Pi.single i 1) ∨
-      (∃ i j, i ≠ j ∧ u = Pi.single i 1 + Pi.single j 1) := by
-  have hu' : (univ.filter fun k => u k ≠ 0).card ≤ 2 := hu
-  rw [eq_indPat u]
-  generalize univ.filter (fun k => u k ≠ 0) = s at hu' ⊢
-  interval_cases h : s.card
-  · rw [Finset.card_eq_zero.1 h]
-    left
-    funext k
-    simp [indPat]
-  · obtain ⟨i, rfl⟩ := Finset.card_eq_one.1 h
-    refine Or.inr (Or.inl ⟨i, funext fun k => ?_⟩)
-    by_cases hk : k = i
-    · subst hk; simp [indPat]
-    · simp [indPat, hk]
-  · obtain ⟨i, j, hij, rfl⟩ := Finset.card_eq_two.1 h
-    refine Or.inr (Or.inr ⟨i, j, hij, funext fun k => ?_⟩)
-    by_cases hki : k = i
-    · subst hki; simp [indPat, hij]
-    · by_cases hkj : k = j
-      · subst hkj; simp [indPat, hki]
-      · simp [indPat, hki, hkj]
-
-theorem eq_of_hammingNorm_le_one {u : Fin 19 → F2} (hu : hammingNorm u ≤ 1) :
-    u = 0 ∨ ∃ i, u = Pi.single i 1 := by
-  have hu' : (univ.filter fun k => u k ≠ 0).card ≤ 1 := hu
-  rw [eq_indPat u]
-  generalize univ.filter (fun k => u k ≠ 0) = s at hu' ⊢
-  interval_cases h : s.card
-  · rw [Finset.card_eq_zero.1 h]
-    left
-    funext k
-    simp [indPat]
-  · obtain ⟨i, rfl⟩ := Finset.card_eq_one.1 h
-    refine Or.inr ⟨i, funext fun k => ?_⟩
-    by_cases hk : k = i
-    · subst hk; simp [indPat]
-    · simp [indPat, hk]
+/-! ### The tables of codes -/
 
 /-- The codes of the parts of the flagged errors of the circuit of face `f` that carry its
 hooks (the `X` parts of an `X`-type check), for flags `c` and at most `v` faults. -/
