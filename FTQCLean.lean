@@ -40,6 +40,7 @@ import FTQCLean.Classical.BECRandomLinear
 import FTQCLean.Classical.BSCRandomLinear
 import FTQCLean.Classical.BSCConverse
 import FTQCLean.Classical.Cyclic.Basic
+import FTQCLean.Classical.Cyclic.BCHBound
 import FTQCLean.Classical.SudanListDecoding
 import FTQCLean.Classical.Johnson
 import FTQCLean.Classical.BLR
