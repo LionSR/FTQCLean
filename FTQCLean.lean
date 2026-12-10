@@ -26,6 +26,7 @@ import FTQCLean.Classical.MacWilliams
 import FTQCLean.Classical.ReedMuller.Basic
 import FTQCLean.Classical.ReedMuller.Distance
 import FTQCLean.Classical.ReedSolomon
+import FTQCLean.Classical.Justesen
 import FTQCLean.Classical.Singleton
 import FTQCLean.Clifford.Circuit
 import FTQCLean.Clifford.Counting
