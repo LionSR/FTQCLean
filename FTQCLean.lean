@@ -50,6 +50,7 @@ import FTQCLean.Classical.BSCRandomLinear
 import FTQCLean.Classical.BSCConverse
 import FTQCLean.Classical.Cyclic.Basic
 import FTQCLean.Classical.Cyclic.BCHBound
+import FTQCLean.Classical.Cyclic.Constacyclic
 import FTQCLean.Classical.Cyclic.BinaryBCH
 import FTQCLean.Classical.Cyclic.Dual
 import FTQCLean.Classical.Cyclic.Quantum
