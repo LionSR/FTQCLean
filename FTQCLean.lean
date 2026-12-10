@@ -435,6 +435,7 @@ import FTQCLean.Stabilizer.QuantumTannerLTC
 import FTQCLean.Stabilizer.QuantumTannerAsymptotic
 import FTQCLean.Stabilizer.QuantumTannerChecks
 import FTQCLean.Stabilizer.QuantumTannerMismatch
+import FTQCLean.Stabilizer.QuantumTannerTypes
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
