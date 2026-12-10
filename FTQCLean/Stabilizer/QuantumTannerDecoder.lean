@@ -307,4 +307,335 @@ theorem exists_decomp_mismatch (hρ : 0 ≤ ρ) (hpe : IsProductExpanding CA CB 
     _ ≤ 4 * hammingNorm e := by
         exact_mod_cast sum_hammingNorm_mismatchPart_le CA CB e
 
+/-! ### The decoder state and step -/
+
+variable (CA CB) in
+/-- The decoder state: the recorded lines, columns of family `i` in `C i`, rows of family `j` in
+`R j`. The running mismatch is `Z + sum`. -/
+structure Lines where
+  /-- The recorded columns. -/
+  C : Bool → Sq A B → F2
+  /-- The recorded rows. -/
+  R : Bool → Sq A B → F2
+  hC : ∀ i, C i ∈ ColSp CA i
+  hR : ∀ j, R j ∈ RowSp CB j
+
+namespace Lines
+
+variable (L : Lines CA CB)
+
+/-- The sum of the recorded lines. -/
+def sum : Sq A B → F2 := L.C false + L.C true + (L.R false + L.R true)
+
+/-- The recorded lines as a decomposition of their sum. -/
+def toDecomp : Decomp CA CB L.sum := ⟨L.C, L.R, L.hC, L.hR, rfl⟩
+
+/-- The number of recorded lines. -/
+def norm : ℕ := L.toDecomp.norm
+
+variable (CA CB) in
+/-- The initial state: nothing recorded. -/
+def zero : Lines CA CB := ⟨fun _ => 0, fun _ => 0, fun _ => Submodule.zero_mem _,
+  fun _ => Submodule.zero_mem _⟩
+
+omit [Fintype G] [DecidableEq G] in
+theorem sum_zero : (zero CA CB).sum = 0 := by simp [sum, zero]
+
+omit [DecidableEq G] in
+theorem norm_zero : (zero CA CB).norm = 0 := by
+  simp [norm, toDecomp, Decomp.norm, zero, colCnt_zero, rowCnt_zero]
+
+/-- Record the column part `c` and the row part `r` of a flip at the vertex `h` of type
+`(i, j)`. -/
+def flip (i j : Bool) (h : G) {c r : A × B → F2} (hc : c ∈ productCode CA ⊤)
+    (hr : r ∈ productCode ⊤ CB) : Lines CA CB where
+  C := Function.update L.C i (L.C i + plc (i, j) h c)
+  R := Function.update L.R j (L.R j + plc (i, j) h r)
+  hC := fun i' => by
+    rcases eq_or_ne i' i with rfl | hi
+    · rw [Function.update_self]; exact Submodule.add_mem _ (L.hC _) (plc_mem_ColSp h hc)
+    · rw [Function.update_of_ne hi]; exact L.hC i'
+  hR := fun j' => by
+    rcases eq_or_ne j' j with rfl | hj
+    · rw [Function.update_self]; exact Submodule.add_mem _ (L.hR _) (plc_mem_RowSp h hr)
+    · rw [Function.update_of_ne hj]; exact L.hR j'
+
+omit [Fintype G] in
+theorem sum_flip (i j : Bool) (h : G) {c r : A × B → F2} (hc : c ∈ productCode CA ⊤)
+    (hr : r ∈ productCode ⊤ CB) : (L.flip i j h hc hr).sum = L.sum + plc (i, j) h (c + r) := by
+  rw [map_add]
+  cases i <;> cases j <;>
+    (simp only [sum, flip, Function.update_self, ne_eq, Bool.false_eq_true, not_false_eq_true,
+        Function.update_of_ne, Bool.true_eq_false]
+     abel)
+
+theorem norm_flip_le (i j : Bool) (h : G) {c r : A × B → F2} (hc : c ∈ productCode CA ⊤)
+    (hr : r ∈ productCode ⊤ CB) :
+    (L.flip i j h hc hr).norm ≤ L.norm + #(colSupp c) + #(rowSupp r) := by
+  have h1 := colCnt_add_le i (L.C i) (plc (i, j) h c)
+  have h2 := rowCnt_add_le j (L.R j) (plc (i, j) h r)
+  rw [colCnt_plc] at h1
+  rw [rowCnt_plc] at h2
+  cases i <;> cases j <;>
+    (simp only [norm, toDecomp, Decomp.norm, flip, Function.update_self, ne_eq,
+        Bool.false_eq_true, not_false_eq_true, Function.update_of_ne, Bool.true_eq_false] at h1 h2 ⊢
+     omega)
+
+end Lines
+
+variable (CA CB) in
+/-- **One step of the decoder** (Algorithm 2): a nonzero local dual-tensor word `c + r`, split
+with few lines, lowers the weight of the running mismatch `Z + L.sum` by at least
+`(1 - ε) |c + r|`; its column and row parts are recorded. -/
+def Step (Z : Sq A B → F2) (ε ρ : ℝ) (L L' : Lines CA CB) : Prop :=
+  ∃ (i j : Bool) (h : G) (c r : A × B → F2) (hc : c ∈ productCode CA ⊤)
+    (hr : r ∈ productCode ⊤ CB), c + r ≠ 0 ∧
+    ρ * (A.card * #(colSupp c) + B.card * #(rowSupp r)) ≤ hammingNorm (c + r) ∧
+    (1 - ε) * hammingNorm (c + r) ≤
+      (hammingNorm (Z + L.sum) : ℝ) - hammingNorm (Z + L.sum + plc (i, j) h (c + r)) ∧
+    L' = L.flip i j h hc hr
+
+variable {Z : Sq A B → F2} {ε : ℝ}
+
+/-- Each step lowers the weight of the running mismatch. -/
+theorem Step.lt (hε : ε < 1) {L L' : Lines CA CB} (hst : Step CA CB Z ε ρ L L') :
+    hammingNorm (Z + L'.sum) < hammingNorm (Z + L.sum) := by
+  obtain ⟨i, j, h, c, r, hc, hr, h0, -, hdec, rfl⟩ := hst
+  rw [Lines.sum_flip, ← add_assoc]
+  have hpos : (0 : ℝ) < hammingNorm (c + r) := by exact_mod_cast hammingNorm_pos_iff.2 h0
+  have : (0 : ℝ) < (1 - ε) * hammingNorm (c + r) := mul_pos (by linarith) hpos
+  exact_mod_cast (by linarith : (hammingNorm (Z + L.sum + plc (i, j) h (c + r)) : ℝ) <
+    hammingNorm (Z + L.sum))
+
+/-- **The potential does not grow**: `(1 - ε) ρ Δ ‖L‖ + |Z + L.sum|`. -/
+theorem Step.potential_le (hε : ε ≤ 1) (hρ : 0 ≤ ρ) (hA : A.card = Δ) (hB : B.card = Δ)
+    {L L' : Lines CA CB} (hst : Step CA CB Z ε ρ L L') :
+    (1 - ε) * ρ * Δ * L'.norm + hammingNorm (Z + L'.sum) ≤
+      (1 - ε) * ρ * Δ * L.norm + hammingNorm (Z + L.sum) := by
+  obtain ⟨i, j, h, c, r, hc, hr, -, hsplit, hdec, rfl⟩ := hst
+  have hn := L.norm_flip_le i j h hc hr
+  rw [Lines.sum_flip, ← add_assoc]
+  rw [hA, hB] at hsplit
+  have hn' : ((L.flip i j h hc hr).norm : ℝ) ≤ L.norm + #(colSupp c) + #(rowSupp r) := by
+    exact_mod_cast hn
+  have h1 : (0 : ℝ) ≤ (1 - ε) * ρ * Δ := by
+    have : 0 ≤ 1 - ε := by linarith
+    positivity
+  have h2 := mul_le_mul_of_nonneg_left hn' h1
+  have h3 : (1 - ε) * (ρ * (Δ * #(colSupp c) + Δ * #(rowSupp r))) ≤
+      (1 - ε) * hammingNorm (c + r) := mul_le_mul_of_nonneg_left hsplit (by linarith)
+  nlinarith
+
+/-- The potential along a run of the decoder. -/
+theorem potential_le_of_reach (hε : ε ≤ 1) (hρ : 0 ≤ ρ) (hA : A.card = Δ) (hB : B.card = Δ)
+    {L L' : Lines CA CB} (hr : Relation.ReflTransGen (Step CA CB Z ε ρ) L L') :
+    (1 - ε) * ρ * Δ * L'.norm + hammingNorm (Z + L'.sum) ≤
+      (1 - ε) * ρ * Δ * L.norm + hammingNorm (Z + L.sum) := by
+  induction hr with
+  | refl => exact le_rfl
+  | tail _ hst ih => exact (hst.potential_le hε hρ hA hB).trans ih
+
+/-- **The decoder stops**: from any state, a run reaches a state with no further step. -/
+theorem exists_final (hε : ε < 1) (L : Lines CA CB) :
+    ∃ L', Relation.ReflTransGen (Step CA CB Z ε ρ) L L' ∧ ∀ L'', ¬ Step CA CB Z ε ρ L' L'' := by
+  induction hn : hammingNorm (Z + L.sum) using Nat.strong_induction_on generalizing L with
+  | _ n ih =>
+    by_cases hf : ∃ L', Step CA CB Z ε ρ L L'
+    · obtain ⟨L', hL'⟩ := hf
+      obtain ⟨L'', h1, h2⟩ := ih _ (hn ▸ hL'.lt hε) L' rfl
+      exact ⟨L'', Relation.ReflTransGen.head hL' h1, h2⟩
+    · push Not at hf
+      exact ⟨L, Relation.ReflTransGen.refl, hf⟩
+
+/-- A state with no further step is stalled. -/
+theorem stalled_of_final (hpe : IsProductExpanding CA CB ρ) {L : Lines CA CB}
+    (hf : ∀ L', ¬ Step CA CB Z ε ρ L L') : Stalled CA CB (Z + L.sum) ε := by
+  intro τ h x hx hx0
+  by_contra hc
+  push Not at hc
+  obtain ⟨c, hc', r, hr', rfl, hle⟩ := hpe x hx
+  rcases τ with ⟨i, j⟩
+  simp only [Fintype.card_coe] at hle
+  exact hf _ ⟨i, j, h, c, r, hc', hr', hx0, hle, hc, rfl⟩
+
+/-! ### The output -/
+
+variable (CA CB) in
+/-- **The decoder output**: the placed minimum-weight local corrections at the `10` vertices and
+the recorded lines through the `10` vertices (columns of family `true`, rows of family
+`false`). -/
+noncomputable def output (σ : Bool × G → LocSyn CA CB) (L : Lines CA CB) : Sq A B → F2 :=
+  ∑ h, placeC (false, h) (minRep CA CB (σ (false, h))) + L.C true + L.R false
+
+theorem view_sum_placeC (b : Bool) (u : G → A × B → F2) (g : G) :
+    (bif b then view sq01 g else view sq10 g) (∑ h, placeC (b, h) (u h)) = u g := by
+  cases b
+  · exact view_sum_place isChart_10 u g
+  · exact view_sum_place isChart_01 u g
+
+/-- **At `Ẑ = 0` the output has the syndrome of `e`.** -/
+theorem output_mem_dual_C_Z (e : Sq A B → F2) (L : Lines CA CB)
+    (h0 : mismatch CA CB (locSyn CA CB e) + L.sum = 0) :
+    e + output CA CB (locSyn CA CB e) L ∈ (code CA CB).C_Z.dual := by
+  set σ := locSyn CA CB e
+  have hmem : ∀ v : Bool × G, chkView e v + minRep CA CB (σ v) ∈ dualTensor CA CB := fun v => by
+    rw [add_comm, ← sub_eq_add_F2]
+    exact minRep_sub_mem CA CB (chkView e v)
+  have hZ : mismatch CA CB σ = ∑ h, placeC (false, h) (minRep CA CB (σ (false, h))) +
+      ∑ h, placeC (true, h) (minRep CA CB (σ (true, h))) := by
+    rw [mismatch, sum_placeC]; rfl
+  have hout : output CA CB σ L = ∑ h, placeC (true, h) (minRep CA CB (σ (true, h))) +
+      L.C false + L.R true := by
+    apply eq_of_add_eq_zero_F2
+    calc output CA CB σ L + (∑ h, placeC (true, h) (minRep CA CB (σ (true, h))) + L.C false +
+          L.R true) = mismatch CA CB σ + L.sum := by
+            rw [hZ]; simp only [output, Lines.sum]; abel
+      _ = 0 := h0
+  rw [mem_dual_C_Z_iff]
+  intro g
+  constructor
+  · have hv : view sq10 g (e + output CA CB σ L) = (chkView e (false, g) +
+        minRep CA CB (σ (false, g))) + vw (true, false) g (L.C true) +
+        vw (true, false) g (L.R false) := by
+      have := view_sum_placeC false (fun h => minRep CA CB (σ (false, h))) g
+      simp only [Bool.cond_false] at this
+      simp only [output]
+      funext p
+      simp only [view, Pi.add_apply, vw_apply, chkView, Bool.cond_false] at this ⊢
+      rw [← congrFun this p]
+      simp only [view]
+      abel
+    rw [hv]
+    exact Submodule.add_mem _ (Submodule.add_mem _ (hmem _)
+      (Submodule.mem_sup_left (vw_mem_of_mem_ColSp (L.hC true) false g)))
+      (Submodule.mem_sup_right (vw_mem_of_mem_RowSp (L.hR false) true g))
+  · have hv : view sq01 g (e + output CA CB σ L) = (chkView e (true, g) +
+        minRep CA CB (σ (true, g))) + vw (false, true) g (L.C false) +
+        vw (false, true) g (L.R true) := by
+      have := view_sum_placeC true (fun h => minRep CA CB (σ (true, h))) g
+      simp only [Bool.cond_true] at this
+      rw [hout]
+      funext p
+      simp only [view, Pi.add_apply, vw_apply, chkView, Bool.cond_true] at this ⊢
+      rw [← congrFun this p]
+      simp only [view]
+      abel
+    rw [hv]
+    exact Submodule.add_mem _ (Submodule.add_mem _ (hmem _)
+      (Submodule.mem_sup_left (vw_mem_of_mem_ColSp (L.hC false) true g)))
+      (Submodule.mem_sup_right (vw_mem_of_mem_RowSp (L.hR true) false g))
+
+omit [DecidableEq G] in
+theorem colCnt_le_norm (L : Lines CA CB) (i : Bool) : colCnt i (L.C i) ≤ L.norm := by
+  cases i <;> (simp only [Lines.norm, Lines.toDecomp, Decomp.norm]; omega)
+
+omit [DecidableEq G] in
+theorem rowCnt_le_norm (L : Lines CA CB) (j : Bool) : rowCnt j (L.R j) ≤ L.norm := by
+  cases j <;> (simp only [Lines.norm, Lines.toDecomp, Decomp.norm]; omega)
+
+/-- `|ê| ≤ |e| + (|A| + |B|) ‖L‖`. -/
+theorem hammingNorm_output_le (e : Sq A B → F2) (L : Lines CA CB) :
+    hammingNorm (output CA CB (locSyn CA CB e) L) ≤
+      hammingNorm e + A.card * L.norm + B.card * L.norm := by
+  have h1 : hammingNorm (∑ h, placeC (false, h) (minRep CA CB (locSyn CA CB e (false, h)))) ≤
+      hammingNorm e := by
+    refine (hammingNorm_sum_le _ _).trans ?_
+    calc ∑ h, hammingNorm (placeC (false, h) (minRep CA CB (locSyn CA CB e (false, h))))
+        ≤ ∑ h, hammingNorm (view sq10 h e) := Finset.sum_le_sum fun h _ => by
+          rw [hammingNorm_placeC]
+          exact hammingNorm_minRep_le CA CB _ rfl
+      _ = hammingNorm e := sum_univ_hammingNorm_view isChart_10 e
+  have h2 := (hammingNorm_le_colCnt true (L.C true)).trans
+    (Nat.mul_le_mul_left _ (colCnt_le_norm L true))
+  have h3 := (hammingNorm_le_rowCnt false (L.R false)).trans
+    (Nat.mul_le_mul_left _ (rowCnt_le_norm L false))
+  calc hammingNorm (output CA CB (locSyn CA CB e) L)
+      ≤ hammingNorm (∑ h, placeC (false, h) (minRep CA CB (locSyn CA CB e (false, h))) +
+          L.C true) + hammingNorm (L.R false) := _root_.hammingNorm_add_le _ _
+    _ ≤ _ := by
+        have := _root_.hammingNorm_add_le
+          (∑ h, placeC (false, h) (minRep CA CB (locSyn CA CB e (false, h)))) (L.C true)
+        omega
+
+/-! ### Correctness -/
+
+/-- **Leverrier–Zémor, Theorem 13: the sequential decoder corrects errors of weight `O(|G|)`.**
+The decoder, run on the local syndromes of `e`, stops; and at any state where it stops, the output
+`ê` has `e + ê ∈ C_X`. The hypotheses are those of Theorem 12 for a decomposition of norm
+`N₀ = 4 |e| / (ρ Δ) + 4 |e| / ((1 - ε) ρ Δ)`, and `(2 + 8 / ((1 - ε) ρ)) |e|` below the weight
+`d_X` from which low-weight words of `C_Z^⊥` lie in `C_X`. -/
+theorem decoder_correct {α lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε) (hε1 : ε < 1) (hρ : 0 < ρ)
+    (hα : 0 < α) (hpe : IsProductExpanding CA CB ρ) (hA : A.card = Δ) (hB : B.card = Δ)
+    (hΔ : 0 < Δ) (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x)
+    (hdB : ∀ x ∈ CB, x ≠ 0 → d ≤ hammingNorm x) (hlamA : 0 ≤ lamA) (hlamB : 0 ≤ lamB)
+    (hspA : ∀ w : G → ℝ, ∑ g, w g = 0 → ∑ g, leftOp A w g ^ 2 ≤ lamA ^ 2 * ∑ g, w g ^ 2)
+    (hspB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lamB ^ 2 * ∑ g, v g ^ 2)
+    {m : ℝ} (hm0 : 0 ≤ m) (hm : m ≤ ε * d / 2 - α * Δ)
+    (hK : 4 * (lamA * lamB) ^ 2 * (1 + 2 * Δ) * m ^ 2 +
+        4 * α * Δ * (lamA ^ 2 + lamB ^ 2) * (ε * ρ * α * Δ ^ 2 / 2) ^ 2 <
+      (ε * ρ * α * Δ ^ 2 / 2) ^ 2 * m ^ 2)
+    {dX : ℝ} (hdist : ∀ x ∈ (code CA CB).C_Z.dual, (hammingNorm x : ℝ) < dX →
+      x ∈ (code CA CB).C_X)
+    (e : Sq A B → F2)
+    (hNw : 2 * (Δ ^ 2 / Fintype.card G) *
+        (4 * hammingNorm e / (ρ * Δ) + 4 * hammingNorm e / ((1 - ε) * ρ * Δ)) ≤
+      ε * ρ * α * Δ ^ 2 / 2)
+    (hNm : 2 * (Δ / Fintype.card G) *
+        (4 * hammingNorm e / (ρ * Δ) + 4 * hammingNorm e / ((1 - ε) * ρ * Δ)) ≤ m)
+    (hX : 2 * hammingNorm e + 8 * hammingNorm e / ((1 - ε) * ρ) < dX) :
+    (∃ L, Relation.ReflTransGen (Step CA CB (mismatch CA CB (locSyn CA CB e)) ε ρ)
+        (Lines.zero CA CB) L ∧
+      ∀ L', ¬ Step CA CB (mismatch CA CB (locSyn CA CB e)) ε ρ L L') ∧
+    ∀ L, Relation.ReflTransGen (Step CA CB (mismatch CA CB (locSyn CA CB e)) ε ρ)
+        (Lines.zero CA CB) L →
+      (∀ L', ¬ Step CA CB (mismatch CA CB (locSyn CA CB e)) ε ρ L L') →
+      e + output CA CB (locSyn CA CB e) L ∈ (code CA CB).C_X := by
+  refine ⟨exists_final hε1 _, fun L hreach hfinal => ?_⟩
+  set Z := mismatch CA CB (locSyn CA CB e)
+  have hΔr : (0 : ℝ) < Δ := by exact_mod_cast hΔ
+  have h1ε : 0 < 1 - ε := by linarith
+  -- the recorded lines are few
+  have hpot := potential_le_of_reach hε1.le hρ.le hA hB hreach
+  rw [Lines.norm_zero, Lines.sum_zero, add_zero, Nat.cast_zero, mul_zero, zero_add] at hpot
+  have hZe : (hammingNorm Z : ℝ) ≤ 4 * hammingNorm e := by
+    exact_mod_cast hammingNorm_mismatch_le CA CB e
+  have hLn : (L.norm : ℝ) ≤ 4 * hammingNorm e / ((1 - ε) * ρ * Δ) := by
+    rw [le_div_iff₀ (by positivity)]
+    have : (0 : ℝ) ≤ hammingNorm (Z + L.sum) := Nat.cast_nonneg _
+    nlinarith
+  -- a small decomposition of the running mismatch
+  obtain ⟨DZ, hDZ⟩ := exists_decomp_mismatch hρ.le hpe hA hB e
+  have hDZn : (DZ.norm : ℝ) ≤ 4 * hammingNorm e / (ρ * Δ) := by
+    rw [le_div_iff₀ (by positivity)]; linarith
+  obtain ⟨D, hDmin, hDle⟩ := (DZ.add L.toDecomp).exists_isMin
+  have hDn : (D.norm : ℝ) ≤
+      4 * hammingNorm e / (ρ * Δ) + 4 * hammingNorm e / ((1 - ε) * ρ * Δ) := by
+    have : D.norm ≤ DZ.norm + L.norm := hDle.trans (Decomp.norm_add_le _ _)
+    have : (D.norm : ℝ) ≤ DZ.norm + L.norm := by exact_mod_cast this
+    linarith
+  have hG : (0 : ℝ) ≤ Fintype.card G := Nat.cast_nonneg _
+  -- Theorem 12 at the stall
+  have h0 := D.eq_zero_of_stalled hDmin (stalled_of_final hpe hfinal) hε hρ hα hpe hA hB hΔ hdA
+    hdB hlamA hlamB hspA hspB hm0 hm
+    ((mul_le_mul_of_nonneg_left hDn (by positivity)).trans hNw)
+    ((mul_le_mul_of_nonneg_left hDn (by positivity)).trans hNm) hK
+  -- the output
+  have hcz := output_mem_dual_C_Z e L h0
+  refine hdist _ hcz (lt_of_le_of_lt ?_ hX)
+  have hw1 := _root_.hammingNorm_add_le e (output CA CB (locSyn CA CB e) L)
+  have hw2 := hammingNorm_output_le e L
+  rw [hA, hB] at hw2
+  have hw : (hammingNorm (e + output CA CB (locSyn CA CB e) L) : ℝ) ≤
+      2 * hammingNorm e + 2 * Δ * L.norm := by
+    have : hammingNorm (e + output CA CB (locSyn CA CB e) L) ≤
+        2 * hammingNorm e + 2 * Δ * L.norm := by
+      have := hw1.trans (Nat.add_le_add_left hw2 _)
+      linarith
+    exact_mod_cast this
+  have heq : 2 * (Δ : ℝ) * (4 * hammingNorm e / ((1 - ε) * ρ * Δ)) =
+      8 * hammingNorm e / ((1 - ε) * ρ) := by
+    field_simp
+    ring
+  nlinarith [mul_le_mul_of_nonneg_left hLn (by positivity : (0 : ℝ) ≤ 2 * Δ)]
+
 end QuantumTanner
