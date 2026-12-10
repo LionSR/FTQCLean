@@ -42,6 +42,7 @@ import FTQCLean.Classical.BSCConverse
 import FTQCLean.Classical.Cyclic.Basic
 import FTQCLean.Classical.Cyclic.BCHBound
 import FTQCLean.Classical.Cyclic.BinaryBCH
+import FTQCLean.Classical.Cyclic.Dual
 import FTQCLean.Classical.SudanListDecoding
 import FTQCLean.Classical.Johnson
 import FTQCLean.Classical.BLR
