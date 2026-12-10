@@ -26,6 +26,8 @@ four-slot checks, and instantiate the circuit-level `Z`-memory threshold of
 ## Main results
 
 * `SurfaceMemory.surfSched`: the schedule.
+* `SurfaceMemory.hX_eq_hgpHX`, `SurfaceMemory.hZ_eq_hgpHZ`: its checks are those of
+  `surfaceCode m`.
 * `SurfaceMemory.horth`, `SurfaceMemory.hX_dotProduct_zcol`, `SurfaceMemory.zcol_eq`: the
   surface-code algebra.
 * `SurfaceMemory.surface_memory_decoded_tv_le`: **the circuit-level threshold theorem for the
@@ -161,6 +163,52 @@ theorem hZ_inr (r : Fin (m + 1)) (j : Fin m) (x y : Fin m) :
     simp only [surfZ, h1, ↓reduceDIte, h2, Fin.isValue, cons_val_zero, Option.some.injEq,
       reduceCtorEq, ↓reduceIte, cons_val_one, add_zero, cons_val, Sum.inr.injEq, Prod.mk.injEq,
       Fin.ext_iff, zero_add] <;> f2_close
+
+/-- The `X`-check `(i, c)` on a vertical edge. -/
+theorem hX_inl (i : Fin m) (c : Fin (m + 1)) (x y : Fin (m + 1)) :
+    (surfSched m).hX (finProdFinEquiv (i, c)) (Sum.inl (x, y)) =
+      if y.val = c.val ∧ (x.val = i.val ∨ x.val = i.val + 1) then 1 else 0 := by
+  rw [hX_eq, Fin.sum_univ_four]
+  by_cases h1 : c.val < m <;> by_cases h2 : 0 < c.val <;>
+    simp only [surfX, h1, ↓reduceDIte, h2, Fin.isValue, cons_val_zero, Option.some.injEq,
+      Sum.inl.injEq, Prod.mk.injEq, Fin.ext_iff, Fin.val_castSucc, cons_val_one, Fin.val_succ,
+      cons_val, reduceCtorEq, ↓reduceIte, add_zero] <;> f2_close
+
+/-- The `X`-check `(i, c)` on a horizontal edge. -/
+theorem hX_inr (i : Fin m) (c : Fin (m + 1)) (x y : Fin m) :
+    (surfSched m).hX (finProdFinEquiv (i, c)) (Sum.inr (x, y)) =
+      if x.val = i.val ∧ (c.val = y.val ∨ c.val = y.val + 1) then 1 else 0 := by
+  rw [hX_eq, Fin.sum_univ_four]
+  by_cases h1 : c.val < m <;> by_cases h2 : 0 < c.val <;>
+    simp only [surfX, h1, ↓reduceDIte, h2, Fin.isValue, cons_val_zero, Option.some.injEq,
+      reduceCtorEq, ↓reduceIte, cons_val_one, add_zero, cons_val, Sum.inr.injEq, Prod.mk.injEq,
+      Fin.ext_iff, zero_add] <;> f2_close
+
+/-- **The scheduled `X`-checks are the `X`-checks of `surfaceCode m`**: the rows of
+`hgpHX (openRepCheck m) (openRepCheck m)`. -/
+theorem hX_eq_hgpHX (i : Fin m) (c : Fin (m + 1)) :
+    (surfSched m).hX (finProdFinEquiv (i, c)) = hgpHX (openRepCheck m) (openRepCheck m) (i, c) := by
+  funext q
+  rcases q with ⟨x, y⟩ | ⟨x, y⟩
+  · rw [hX_inl, hgpHX_apply_inl]
+    simp only [Fin.ext_iff, openRepCheck, of_apply]
+    split_ifs <;> first | rfl | omega
+  · rw [hX_inr, hgpHX_apply_inr]
+    simp only [Fin.ext_iff, openRepCheck, of_apply]
+    split_ifs <;> first | rfl | omega
+
+/-- **The scheduled `Z`-checks are the `Z`-checks of `surfaceCode m`**: the rows of
+`hgpHZ (openRepCheck m) (openRepCheck m)`. -/
+theorem hZ_eq_hgpHZ (r : Fin (m + 1)) (j : Fin m) :
+    (surfSched m).hZ (finProdFinEquiv (r, j)) = hgpHZ (openRepCheck m) (openRepCheck m) (r, j) := by
+  funext q
+  rcases q with ⟨x, y⟩ | ⟨x, y⟩
+  · rw [hZ_inl, hgpHZ_apply_inl]
+    simp only [Fin.ext_iff, openRepCheck, of_apply]
+    split_ifs <;> first | rfl | omega
+  · rw [hZ_inr, hgpHZ_apply_inr]
+    simp only [Fin.ext_iff, openRepCheck, of_apply]
+    split_ifs <;> first | rfl | omega
 
 theorem hX_dot_eq (i : Fin m) (c : Fin (m + 1)) (v : SQ m → F2) :
     (surfSched m).hX (finProdFinEquiv (i, c)) ⬝ᵥ v = ∑ k : Fin 4, zAt v (surfX m i c k) := by
