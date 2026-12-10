@@ -45,6 +45,8 @@ Phys. 17, 083002 (2015).
 * `CSSCode.GaugeFixable.branch_mulVec`: the corrected state does not depend on the outcomes.
 * `CSSCode.GaugeFixable.switchBack_switch`: switching back gives `2⁻ᵏ ψ`.
 * `QRM15Switch.gaugeFixable`: `QRM15` and `faceCode` are related by gauge fixing.
+* `QRM15Switch.numLogical_faceCode`, `QRM15Switch.distance_faceCode`: `faceCode` is a
+  `[[15, 1, 3]]` code.
 * `QRM15Switch.switch_mulVec_mem`, `QRM15Switch.branch_mulVec`,
   `QRM15Switch.switchBack_switch`: the switch to the code with transversal Hadamard, which has
   `map_codeSpace_transversalH`.
@@ -411,6 +413,106 @@ theorem map_codeSpace_transversalH :
       faceCode.toStabCode.codeSpace :=
   isSelfDual_faceCode.map_codeSpace_transversalH
 
+theorem sets_one : ∀ S : Finset (Fin 4), 1 ≤ #S → #S ≤ 1 → S ∈ faceSets := by decide
+
+theorem faceSets_card : ∀ S ∈ faceSets, 1 ≤ #S ∧ #S ≤ 2 := by decide
+
+theorem gaugeFixable_C_X_le : QRM15.C_X ≤ faceCode.C_X := by
+  change puncturedReedMullerEven 1 4 ≤ faceSpan
+  exact Submodule.span_mono (Set.image_mono fun S hS => Finset.mem_coe.2 (sets_one S hS.1 hS.2))
+
+theorem gaugeFixable_C_Z_le : faceCode.C_Z ≤ QRM15.C_Z := by
+  change faceSpan ≤ puncturedReedMullerEven 2 4
+  rw [faceSpan, Submodule.span_le]
+  rintro _ ⟨S, hS, rfl⟩
+  obtain ⟨h1, h2⟩ := faceSets_card S hS
+  exact puncturedMonomial_mem_puncturedReedMullerEven h1 h2
+
+/-! #### `faceCode` is a `[[15, 1, 3]]` code -/
+
+theorem faceSets_card_lt : ∀ S ∈ faceSets, #S < 4 := by decide
+
+/-- The seven monomials of `faceSets` are linearly independent, so `faceSpan` has dimension
+`7`. -/
+theorem finrank_faceSpan : Module.finrank F2 faceSpan = 7 := by
+  have hli : LinearIndependent F2 (fun S : faceSets => puncturedMonomial (m := 4) S.1) :=
+    (linearIndependent_puncturedMonomial_lt 4).comp
+      (fun S : faceSets => (⟨S.1, faceSets_card_lt S.1 S.2⟩ : {S : Finset (Fin 4) // #S < 4}))
+      (fun S T h => Subtype.ext (congrArg (fun x : {S : Finset (Fin 4) // #S < 4} => x.1) h))
+  have hspan :
+      faceSpan = Submodule.span F2 (Set.range fun S : faceSets => puncturedMonomial S.1) := by
+    rw [faceSpan, Set.image_eq_range]
+    rfl
+  rw [hspan, finrank_span_eq_card hli]
+  rfl
+
+/-- `faceCode` encodes one logical qubit. -/
+theorem numLogical_faceCode : faceCode.toStabCode.numLogical = 1 := by
+  have h := faceCode.numLogical_toStabCode_add
+  change _ + Module.finrank F2 faceSpan + Module.finrank F2 faceSpan = _ at h
+  rw [finrank_faceSpan, QRM15.card] at h
+  omega
+
+/-- A weight-`3` logical operator of `faceCode`: the Hamming codeword `(1 + x₂) (1 + x₃)` on the
+face `x₃ = 0`. -/
+def faceLogical : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2 :=
+  1 + puncturedMonomial {2} + puncturedMonomial {3} + puncturedMonomial {2, 3}
+
+theorem hammingNorm_faceLogical : hammingNorm faceLogical = 3 := by
+  decide +kernel
+
+theorem faceSets_dotProduct_faceLogical :
+    ∀ S ∈ faceSets, puncturedMonomial S ⬝ᵥ faceLogical = 0 := by
+  decide +kernel
+
+theorem faceLogical_mem_dual : faceLogical ∈ faceSpan.dual := by
+  refine LinearCode.mem_dual.2 fun y hy => ?_
+  induction hy using Submodule.span_induction with
+  | mem y hy =>
+    obtain ⟨T, hT, rfl⟩ := hy
+    exact faceSets_dotProduct_faceLogical T hT
+  | zero => exact zero_dotProduct _
+  | add x y _ _ hx hy => rw [add_dotProduct, hx, hy, add_zero]
+  | smul c x _ hx => rw [smul_dotProduct, hx, smul_zero]
+
+theorem faceLogical_notMem : faceLogical ∉ faceSpan := by
+  intro h
+  have h2 := QRM15.two_dvd_hammingNorm_C_Z faceLogical (gaugeFixable_C_Z_le h)
+  rw [hammingNorm_faceLogical] at h2
+  omega
+
+/-- `faceCode` has `Z`-distance `3`. -/
+theorem zDistance_faceCode : faceCode.zDistance = 3 := by
+  refine le_antisymm ?_ ?_
+  · have hle : faceCode.zDistance ≤ (hammingNorm faceLogical : ℕ∞) :=
+      iInf_le (fun w : {w : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2 //
+        w ∈ faceCode.C_X.dual ∧ w ∉ faceCode.C_Z} => (hammingNorm w.1 : ℕ∞))
+        ⟨faceLogical, faceLogical_mem_dual, faceLogical_notMem⟩
+    simpa [hammingNorm_faceLogical] using hle
+  · rw [show (3 : ℕ∞) = ((3 : ℕ) : ℕ∞) from rfl, CSSCode.le_zDistance_iff]
+    intro z hz hw
+    by_cases hz0 : z = 0
+    · rw [hz0]
+      exact Submodule.zero_mem _
+    exfalso
+    have hparams : (binaryHammingCode (Fin 4)).HasParams 15 11 3 :=
+      binaryHammingCode_hasParams (κ := Fin 4) (by simp) (by decide) (by simp)
+    have hzH : z ∈ binaryHammingCode (Fin 4) := by
+      rw [← QRM15.dual_C_X_eq_binaryHammingCode]
+      exact LinearCode.dual_anti gaugeFixable_C_X_le hz
+    have h3 := LinearCode.minDist_le_hammingNorm _ hzH hz0
+    rw [hparams.minDist_eq] at h3
+    exact absurd (Nat.cast_le.1 h3) (by omega)
+
+/-- `faceCode` has `X`-distance `3`. -/
+theorem xDistance_faceCode : faceCode.xDistance = 3 :=
+  zDistance_faceCode
+
+/-- `faceCode` has distance `3`: it is a `[[15, 1, 3]]` code. -/
+theorem distance_faceCode : faceCode.toStabCode.distance = 3 := by
+  rw [CSSCode.distance_toStabCode, xDistance_faceCode, zDistance_faceCode]
+  decide
+
 /-- The gauge pairs: the `X`-gauge `x_i x₃` of `faceCode` and the `Z`-gauge `x_j x_k` of `QRM15`,
 with `{i, j, k} = {0, 1, 2}`. -/
 def gaugeVecs :
@@ -422,10 +524,6 @@ def gaugeVecs :
 theorem gaugeVecs_rel : CSSCode.GaugeVecs gaugeVecs where
   anti := by decide +kernel
   pairwise := by decide +kernel
-
-theorem sets_one : ∀ S : Finset (Fin 4), 1 ≤ #S → #S ≤ 1 → S ∈ faceSets := by decide
-
-theorem faceSets_card : ∀ S ∈ faceSets, 1 ≤ #S ∧ #S ≤ 2 := by decide
 
 theorem faceSets_cases :
     ∀ S ∈ faceSets, #S = 1 ∨ S = {0, 3} ∨ S = {1, 3} ∨ S = {2, 3} := by decide
@@ -450,15 +548,8 @@ theorem gaugeFixable : CSSCode.GaugeFixable QRM15 faceCode gaugeVecs where
     · exact puncturedMonomial_mem_puncturedReedMullerEven (S := {1, 2}) (by decide) (by decide)
     · exact puncturedMonomial_mem_puncturedReedMullerEven (S := {0, 2}) (by decide) (by decide)
     · exact puncturedMonomial_mem_puncturedReedMullerEven (S := {0, 1}) (by decide) (by decide)
-  C_X_le := by
-    change puncturedReedMullerEven 1 4 ≤ faceSpan
-    exact Submodule.span_mono (Set.image_mono fun S hS => Finset.mem_coe.2 (sets_one S hS.1 hS.2))
-  C_Z_le := by
-    change faceSpan ≤ puncturedReedMullerEven 2 4
-    rw [faceSpan, Submodule.span_le]
-    rintro _ ⟨S, hS, rfl⟩
-    obtain ⟨h1, h2⟩ := faceSets_card S hS
-    exact puncturedMonomial_mem_puncturedReedMullerEven h1 h2
+  C_X_le := gaugeFixable_C_X_le
+  C_Z_le := gaugeFixable_C_Z_le
   C_X_le_sup := by
     change faceSpan ≤ puncturedReedMullerEven 1 4 ⊔ _
     rw [faceSpan, Submodule.span_le]
