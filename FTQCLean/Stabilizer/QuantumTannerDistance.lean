@@ -138,4 +138,125 @@ theorem link_compatible (x : Sq A B → F2) : (link A B).Compatible (genView x) 
   · rintro ⟨_ | _, h⟩ a b <;> simp [genView, chkView, link, view, sq00, sq10, sq01, sq11,
       mul_assoc]
 
+/-! ### Splitting vertex sets by type -/
+
+omit [Group G] in
+/-- The slice of a set of typed vertices at one type. -/
+def sl (T : Finset (Bool × G)) (i : Bool) : Finset G := {h | (i, h) ∈ T}
+
+omit [Group G] in
+theorem sum_split {M : Type*} [AddCommMonoid M] (f : Bool × G → M) (T : Finset (Bool × G)) :
+    ∑ t ∈ T, f t = ∑ h ∈ sl T false, f (false, h) + ∑ h ∈ sl T true, f (true, h) := by
+  rw [← Finset.univ_inter T, ← Finset.sum_ite_mem, Fintype.sum_prod_type, Fintype.sum_bool,
+    add_comm]
+  simp only [sl, Finset.sum_filter, Finset.univ_inter]
+
+omit [Group G] in
+theorem card_split (T : Finset (Bool × G)) :
+    (T.card : ℝ) = (sl T false).card + (sl T true).card := by
+  have := sum_split (fun _ => (1 : ℝ)) T
+  simpa using this
+
+omit [Group G] in
+theorem sum_card_eq_card_prod {α : Type*} [Fintype α] (P : Finset G) (R : G → α → Prop)
+    [∀ h a, Decidable (R h a)] :
+    ∑ h ∈ P, #{a | R h a} = #{e : G × α | e.1 ∈ P ∧ R e.1 e.2} := by
+  classical
+  have := RobustComplex.Link.card_filter_prod (fun (h : G) (a : α) => h ∈ P ∧ R h a)
+  rw [this, ← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ P)]
+  have h2 : ∑ h ∈ Finset.univ.filter (fun h => ¬h ∈ P), #{a | h ∈ P ∧ R h a} = 0 :=
+    Finset.sum_eq_zero fun h hh => by
+      rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+      exact fun _ _ hR => (Finset.mem_filter.1 hh).2 hR.1
+  rw [h2, add_zero, Finset.filter_mem_eq_inter, Finset.univ_inter]
+  refine Finset.sum_congr rfl fun h hh => ?_
+  congr 1
+  exact Finset.filter_congr fun a _ => by simp [hh]
+
+/-! ### The mixing hypotheses -/
+
+/-- The four edge counts making up the degree sum. -/
+theorem sum_deg_eq (S T : Finset (Bool × G)) :
+    ∑ t ∈ T, (link A B).deg S t =
+      #{e : G × A | e.1 ∈ sl T false ∧ (e.2 : G) * e.1 ∈ sl S false} +
+      #{e : G × B | e.1 ∈ sl T false ∧ e.1 * (e.2 : G) ∈ sl S true} +
+      (#{e : G × A | e.1 ∈ sl T true ∧ (e.2 : G)⁻¹ * e.1 ∈ sl S true} +
+      #{e : G × B | e.1 ∈ sl T true ∧ e.1 * (e.2 : G)⁻¹ ∈ sl S false}) := by
+  have h0 : ∀ h, (link A B).deg S (false, h) =
+      #{a : A | (a : G) * h ∈ sl S false} + #{b : B | h * (b : G) ∈ sl S true} := by
+    intro h
+    unfold Link.deg
+    congr 1 <;> congr 1 <;> exact Finset.filter_congr fun a _ => by simp [link, sl]
+  have h1 : ∀ k, (link A B).deg S (true, k) =
+      #{a : A | (a : G)⁻¹ * k ∈ sl S true} + #{b : B | k * (b : G)⁻¹ ∈ sl S false} := by
+    intro k
+    unfold Link.deg
+    congr 1 <;> congr 1 <;> exact Finset.filter_congr fun a _ => by simp [link, sl]
+  rw [sum_split]
+  simp only [h0, h1, Finset.sum_add_distrib]
+  rw [sum_card_eq_card_prod, sum_card_eq_card_prod, sum_card_eq_card_prod,
+    sum_card_eq_card_prod]
+
+omit [Group G] [Fintype G] [DecidableEq G] in
+/-- `√(ab) + √(ac) + √(dc) + √(db) ≤ 2 √((b + c)(a + d))`. -/
+theorem four_sqrt_le {a b c d : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (hd : 0 ≤ d) :
+    √(a * b) + √(a * c) + √(d * c) + √(d * b) ≤ 2 * √((b + c) * (a + d)) := by
+  rw [Real.sqrt_mul ha, Real.sqrt_mul ha, Real.sqrt_mul hd, Real.sqrt_mul hd]
+  set p := √a + √d
+  set q := √b + √c
+  have hp : p ^ 2 ≤ 2 * (a + d) := by
+    have h1 := Real.sq_sqrt ha
+    have h2 := Real.sq_sqrt hd
+    nlinarith [sq_nonneg (√a - √d)]
+  have hq : q ^ 2 ≤ 2 * (b + c) := by
+    have h1 := Real.sq_sqrt hb
+    have h2 := Real.sq_sqrt hc
+    nlinarith [sq_nonneg (√b - √c)]
+  have hpq : 0 ≤ p * q := by positivity
+  have e : √a * √b + √a * √c + √d * √c + √d * √b = p * q := by ring
+  rw [e]
+  have h4 : (p * q) ^ 2 ≤ (2 * √((b + c) * (a + d))) ^ 2 := by
+    rw [mul_pow, mul_pow, Real.sq_sqrt (by positivity)]
+    have := mul_le_mul hp hq (sq_nonneg _) (by positivity)
+    nlinarith
+  exact (pow_le_pow_iff_left₀ hpq (by positivity) two_ne_zero).1 h4
+
+/-- **Mixing between generator and check vertices.** -/
+theorem sum_deg_le {Δ : ℕ} {lam : ℝ} (hΔA : A.card ≤ Δ) (hΔB : B.card ≤ Δ) (hlam : 0 ≤ lam)
+    (hA : ∀ w : G → ℝ, ∑ g, w g = 0 → ∑ g, leftOp A w g ^ 2 ≤ lam ^ 2 * ∑ g, w g ^ 2)
+    (hB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
+    (S T : Finset (Bool × G)) :
+    (∑ t ∈ T, (link A B).deg S t : ℝ) ≤
+      Δ / Fintype.card G * S.card * T.card + 2 * lam * √(S.card * T.card) := by
+  have hId := sum_deg_eq (A := A) (B := B) S T
+  have hcast : (∑ t ∈ T, ((link A B).deg S t : ℝ)) =
+      ((∑ t ∈ T, (link A B).deg S t : ℕ) : ℝ) := by push_cast; rfl
+  rw [hcast, hId]
+  push_cast
+  have h1 := card_rowL_le hlam hA (sl T false) (sl S false)
+  have h2 := card_colL_le hlam hB (sl T false) (sl S true)
+  have h3 := card_rowR_le hlam hA (sl T true) (sl S true)
+  have h4 := card_colR_le hlam hB (sl T true) (sl S false)
+  rw [card_split S, card_split T]
+  set t0 : ℝ := ((sl T false).card : ℝ)
+  set t1 : ℝ := ((sl T true).card : ℝ)
+  set s0 : ℝ := ((sl S false).card : ℝ)
+  set s1 : ℝ := ((sl S true).card : ℝ)
+  have hG : (0 : ℝ) < Fintype.card G := by exact_mod_cast Fintype.card_pos
+  have hsq := four_sqrt_le (a := t0) (b := s0) (c := s1) (d := t1) (by positivity)
+    (by positivity) (by positivity) (by positivity)
+  have hmean : (A.card : ℝ) * t0 * s0 / Fintype.card G + B.card * t0 * s1 / Fintype.card G +
+      A.card * t1 * s1 / Fintype.card G + B.card * t1 * s0 / Fintype.card G ≤
+      Δ / Fintype.card G * (s0 + s1) * (t0 + t1) := by
+    have hA' : (A.card : ℝ) ≤ Δ := by exact_mod_cast hΔA
+    have hB' : (B.card : ℝ) ≤ Δ := by exact_mod_cast hΔB
+    rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, ← add_div, ← add_div]
+    refine div_le_div_of_nonneg_right ?_ hG.le
+    have : 0 ≤ t0 * s0 := by positivity
+    have : 0 ≤ t0 * s1 := by positivity
+    have : 0 ≤ t1 * s1 := by positivity
+    have : 0 ≤ t1 * s0 := by positivity
+    nlinarith
+  nlinarith
+
 end QuantumTanner
