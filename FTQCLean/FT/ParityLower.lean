@@ -32,6 +32,9 @@ a flipped pair of block `j` see outcomes that differ by the flip, so one of them
 * `ParityLower.sum_mul_sum_replace`: conditioning on the sites `A`.
 * `ParityLower.pair_lower`: one flipped pair of blocks.
 * `ParityLower.parity_lower`: **the parity lower bound**.
+* `ParityLower.choose_mul_le_pairMass`: the pair mass under exclusive noise.
+* `MinWeightConverse.le_tvDist_mixedDecodedOutLaw_parity`: the parity lower bound for every
+  decoder.
 -/
 
 open Finset
@@ -287,6 +290,112 @@ theorem parity_lower (q : Site → Option Loc → ℝ) (hq0 : ∀ s a, 0 ≤ q s
         = pairMass σ q (G j) / 2 + L * (1 - pairMass σ q (G j)) := by rw [hL]; ring
       _ ≤ _ := hmain
 
+/-- **The pair mass under exclusive noise.** With rate `r ≤ 1` per mechanism and total rate at
+most `p ≤ 1` per site, the pair mass of a block `G` at distinct sites is at least
+`C(|G|, k) r^k (1 - p)^k` for every `k` with `|G| < 2k ≤ 2|G|`. -/
+theorem choose_mul_le_pairMass {G : Finset Loc} (hG : Set.InjOn σ G) {k : ℕ}
+    (hk : G.card < 2 * k) (hkG : k ≤ G.card) {r p : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
+    (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
+    (G.card.choose k : ℝ) * (r ^ k * (1 - p) ^ k) ≤
+      pairMass σ (siteProb σ fun _ => r) G := by
+  have hq1 : ∀ s, ∑ l with σ l = s, r ≤ 1 := fun s => (hq s).trans hp1
+  have h1p : 0 ≤ 1 - p := by linarith
+  set A := univ.filter (fun c : Site → Option Loc =>
+    (∀ g ∈ G, c (σ g) = none ∨ c (σ g) = some g) ∧ (onSet σ G c).card = k)
+  have hlow : ∀ c ∈ A, r ^ k * (1 - p) ^ k * offProd σ r G c ≤
+      min (wt (siteProb σ fun _ => r) c) (wt (siteProb σ fun _ => r) (toggle σ G c)) := by
+    intro c hc
+    obtain ⟨hcol, hcard⟩ := (mem_filter.1 hc).2
+    have hoff := offProd_nonneg hr0 hq1 G c
+    refine le_min ?_ ?_
+    · simp only [wt]
+      rw [prod_siteProb_eq hG]
+      refine mul_le_mul_of_nonneg_right (le_trans ?_ (le_prod_col hr0 hp1 hq hcol)) hoff
+      rw [hcard]
+      exact mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one h1p (by linarith) (by omega))
+        (pow_nonneg hr0 _)
+    · simp only [wt]
+      rw [prod_siteProb_eq hG, offProd_toggle]
+      refine mul_le_mul_of_nonneg_right
+        (le_trans ?_ (le_prod_col hr0 hp1 hq (isCol_toggle hG c))) hoff
+      rw [onSet_toggle hG hcol, card_sdiff_of_subset (onSet_subset G c), hcard,
+        show G.card - (G.card - k) = k by omega]
+      exact mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one hr0 hr1 (by omega))
+        (pow_nonneg h1p _)
+  have hsub : A ⊆ univ.filter (IsCol σ G) := fun c hc =>
+    mem_filter.2 ⟨mem_univ _, (mem_filter.1 hc).2.1⟩
+  have hnn : ∀ c, 0 ≤ min (wt (siteProb σ fun _ => r) c)
+      (wt (siteProb σ fun _ => r) (toggle σ G c)) := fun c =>
+    le_min (wt_nonneg (fun s a => siteProb_nonneg (fun _ => hr0) hq1 s a) c)
+      (wt_nonneg (fun s a => siteProb_nonneg (fun _ => hr0) hq1 s a) _)
+  calc (G.card.choose k : ℝ) * (r ^ k * (1 - p) ^ k)
+      = ∑ c ∈ A, r ^ k * (1 - p) ^ k * offProd σ r G c := by
+        rw [← mul_sum, sum_offProd_eq_choose hG k]; ring
+    _ ≤ ∑ c ∈ A, min (wt (siteProb σ fun _ => r) c)
+          (wt (siteProb σ fun _ => r) (toggle σ G c)) := sum_le_sum hlow
+    _ ≤ pairMass σ (siteProb σ fun _ => r) G :=
+        sum_le_sum_of_subset_of_nonneg hsub fun c _ _ => hnn c
+
 end Exclusive
 
 end ParityLower
+
+namespace MinWeightConverse
+
+open Matrix ComposableFT ExclusivePairs ParityLower
+
+/-- **The parity lower bound for every decoder.** Let the clean detectors and observables be
+deterministic, and let the blocks `G i`, `i ∈ 𝓑`, be undetectable sets of mechanisms at pairwise
+disjoint sites, all flipping the observables by the same `v ≠ 0`. Under exclusive noise with rate
+`r` per mechanism and total rate at most `p ≤ 1` per site, every decoder is at least
+`(1 - ∏ᵢ (1 - Sᵢ)) / 2` away from the ideal outcome, where `Sᵢ` is the pair mass of block `i`. -/
+theorem le_tvDist_mixedDecodedOutLaw_parity {Q D O : Type} [Fintype Q] [DecidableEq Q]
+    [Fintype D] [Fintype O] [DecidableEq D] [DecidableEq O]
+    (c : FlatCircuit Q) (δ : DetectorData c D O) (Λ : FaultModel c) (dec : Decoder (dem c δ Λ))
+    (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2) (o₀ : O → F2)
+    (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0)
+    {Site : Type*} [Fintype Site] [DecidableEq Site] {σ : Λ.Mech → Site}
+    {ι : Type*} (G : ι → Finset Λ.Mech) (𝓑 : Finset ι) (hinj : ∀ i ∈ 𝓑, Set.InjOn σ (G i))
+    (hdisj : ∀ i ∈ 𝓑, ∀ j ∈ 𝓑, i ≠ j → Disjoint ((G i).image σ) ((G j).image σ))
+    {v : O → F2} (hv : v ≠ 0) (hH : ∀ i ∈ 𝓑, (dem c δ Λ).H *ᵥ F2.indicator (G i) = 0)
+    (hL : ∀ i ∈ 𝓑, (dem c δ Λ).L *ᵥ F2.indicator (G i) = v) {r p : ℝ} (hr0 : 0 ≤ r)
+    (hp1 : p ≤ 1) (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
+    (1 - ∏ i ∈ 𝓑, (1 - pairMass σ (siteProb σ fun _ => r) (G i))) / 2 ≤
+      tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ (exclusiveWeight σ fun _ => r))
+        (liftIdeal (delta o₀)) := by
+  rw [liftIdeal_delta]
+  have hfun : (fun E : Finset Λ.Mech => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E)) =
+      fun E => delta (decodeDetObs (dem c δ Λ) dec d₀
+        (d₀ + (dem c δ Λ).H *ᵥ F2.indicator E, o₀ + (dem c δ Λ).L *ᵥ F2.indicator E)) :=
+    funext fun E => decodedOutLaw_eq_delta_of_det c δ Λ dec ρ d₀ o₀ hdet _
+  unfold mixedDecodedOutLaw
+  rw [hfun]
+  set y : Finset Λ.Mech → Option (O → F2) := fun E => decodeDetObs (dem c δ Λ) dec d₀
+    (d₀ + (dem c δ Λ).H *ᵥ F2.indicator E, o₀ + (dem c δ Λ).L *ᵥ F2.indicator E) with hy
+  have hq1 : ∀ s, ∑ l with σ l = s, r ≤ 1 := fun s => (hq s).trans hp1
+  have hls := isLocalStochastic_exclusiveWeight (σ := σ) (q := fun _ => r) (fun _ => hr0) hq1
+  refine le_trans ?_ (le_tvDist_mixedLaw_delta hls.nonneg hls.sum_eq_one y (some o₀)
+    (univ.filter fun E => y E ≠ some o₀) fun E hE => (mem_filter.1 hE).2)
+  rw [sum_exclusiveWeight (fun E => y E ≠ some o₀)]
+  have hpar : ∀ i ∈ 𝓑, ∀ c', IsCol σ (G i) c' → y (choicePath σ (toggle σ (G i) c')) =
+      Option.map (· + v) (y (choicePath σ c')) := by
+    intro i hi c' hc'
+    rw [choicePath_toggle (hinj i hi) hc']
+    simp only [hy]
+    rw [F2.indicator_symmDiff, mulVec_add, mulVec_add, hH i hi, hL i hi, add_zero]
+    simp only [decodeDetObs]
+    split_ifs
+    · simp only [Option.map_some, Option.some.injEq]
+      abel
+    · rfl
+  have hx : Option.map (· + v) (some o₀) ≠ some o₀ := by
+    intro h
+    simp only [Option.map_some, Option.some.injEq, add_eq_left] at h
+    exact hv h
+  refine (parity_lower (siteProb σ fun _ => r) (fun s a => siteProb_nonneg (fun _ => hr0) hq1 s a)
+    (fun s => sum_siteProb s) G (Option.map (· + v)) 𝓑 hinj hdisj
+    (fun c' => y (choicePath σ c')) hpar (some o₀) hx).trans_eq (sum_congr rfl fun c' _ => ?_)
+  simp only [wt]
+  split_ifs <;> simp
+
+end MinWeightConverse
