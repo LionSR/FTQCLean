@@ -235,6 +235,7 @@ import FTQCLean.FT.HGPSingleShotTeleport
 import FTQCLean.FT.SingleShotBlocksLogicalDecomp
 import FTQCLean.FT.SingleShotLogicalReadout
 import FTQCLean.FT.HGPConstantOverheadMain
+import FTQCLean.FT.HGPSingleShotTeleportLogical
 import FTQCLean.FT.SolovayKitaev
 import FTQCLean.FT.SolovayKitaev.Commutator
 import FTQCLean.FT.Threshold.LevelReduction
