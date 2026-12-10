@@ -31,8 +31,9 @@ weight below `(δ / 2) (δ / 2 - 2 λ) |X| |Y| / |E|`, a constant fraction of th
   `|E| |S| / (|X| |Y|) < δ / 2 - 2 λ`, then `4 |T| ≤ |S|`.
 * `Bipartite.halfStep_*`: after one half-step on side `f`, the only vertices of that side still
   seeing errors saw at least `δ / 2` errors before.
-* `Bipartite.zemor_correct`: after `m` rounds with `4 |X| < 16 ^ m`, the decoder returns the
-  transmitted codeword.
+* `Bipartite.zemor_correct`: from an error of weight at most `δ B / 2`, after `m + 1` rounds with
+  `B < 4 · 16 ^ m` the decoder returns the transmitted codeword;
+  `Bipartite.zemor_correct_nearest` instantiates the local decoders by nearest-codeword decoding.
 
 ## References
 
@@ -387,5 +388,211 @@ theorem card_supp_halfStep_le_edges {f : E → X} {g : E → Y} {C : ∀ x, Line
         · intro e he
           simp only [Finset.coe_filter, Finset.mem_univ, true_and] at he
           exact he.1
+
+/-! ### Rounds -/
+
+omit [Fintype X] [Fintype Y] in
+theorem card_filter_comm (f : E → X) (g : E → Y) (S : Finset X) (T : Finset Y) :
+    #{e | g e ∈ T ∧ f e ∈ S} = #{e | f e ∈ S ∧ g e ∈ T} := by
+  congr 1
+  ext e
+  simp [and_comm]
+
+omit [DecidableEq X] [DecidableEq Y] in
+theorem div_lt_of_card_le {lam : ℝ} {δ B s : ℕ} (hsB : s ≤ B)
+    (hB : (Fintype.card E : ℝ) * B / (Fintype.card X * Fintype.card Y) < δ / 2 - 2 * lam) :
+    (Fintype.card E : ℝ) * s / (Fintype.card X * Fintype.card Y) < δ / 2 - 2 * lam := by
+  refine lt_of_le_of_lt ?_ hB
+  gcongr
+
+variable [Nonempty X] [Nonempty Y]
+
+/-- One round of Zémor's decoder: decode on the side `f`, then on the side `g`. -/
+def round (f : E → X) (g : E → Y) (decX : ∀ x, ({e // f e = x} → K) → ({e // f e = x} → K))
+    (decY : ∀ y, ({e // g e = y} → K) → ({e // g e = y} → K)) (w : E → K) : E → K :=
+  halfStep g decY (halfStep f decX w)
+
+variable {f : E → X} {g : E → Y} {dX dY : ℕ} {lam : ℝ} {δ : ℕ}
+  {CX : ∀ x, LinearCode K {e // f e = x}} {CY : ∀ y, LinearCode K {e // g e = y}}
+  {decX : ∀ x, ({e // f e = x} → K) → ({e // f e = x} → K)}
+  {decY : ∀ y, ({e // g e = y} → K) → ({e // g e = y} → K)} {c : E → K}
+
+/-- After a half-step on `g` from a word whose errors all end in `T₁` on the side `f`,
+`4 |T₂| ≤ |T₁|` for the new set `T₂` of vertices of `g` seeing errors. -/
+theorem four_mul_card_supp_halfStep_le (hf : IsRegular f dX) (hg : IsRegular g dY)
+    (hlam : 0 ≤ lam) (hG : IsSpectral f g lam) (hdecY : Corrects g CY decY δ)
+    (hcY : ∀ y, view g c y ∈ CY y) (w : E → K)
+    (hT : (Fintype.card E : ℝ) * (supp f (w - c)).card / (Fintype.card X * Fintype.card Y) <
+      δ / 2 - 2 * lam) :
+    4 * (supp g (halfStep g decY w - c)).card ≤ (supp f (w - c)).card := by
+  have h := card_supp_halfStep_le_edges (f := g) (g := f) hdecY hcY w
+  rw [card_filter_comm] at h
+  refine four_mul_card_le hf hg hlam hG ?_ hT
+  exact_mod_cast h
+
+/-- The same on the side `f`, from errors ending in `S` on the side `g`. -/
+theorem four_mul_card_supp_halfStep_le' (hf : IsRegular f dX) (hg : IsRegular g dY)
+    (hlam : 0 ≤ lam) (hG : IsSpectral f g lam) (hdecX : Corrects f CX decX δ)
+    (hcX : ∀ x, view f c x ∈ CX x) (w : E → K)
+    (hS : (Fintype.card E : ℝ) * (supp g (w - c)).card / (Fintype.card X * Fintype.card Y) <
+      δ / 2 - 2 * lam) :
+    4 * (supp f (halfStep f decX w - c)).card ≤ (supp g (w - c)).card := by
+  have h := card_supp_halfStep_le_edges (f := f) (g := g) hdecX hcX w
+  rw [← card_filter_comm] at h
+  refine four_mul_card_le (δ := δ) hg hf hlam hG.symm ?_ ?_
+  · exact_mod_cast h
+  · rw [mul_comm (Fintype.card Y : ℝ)]; exact hS
+
+/-- **One round shrinks the set of erroneous vertices sixteenfold.** -/
+theorem sixteen_mul_card_supp_round_le (hf : IsRegular f dX) (hg : IsRegular g dY)
+    (hlam : 0 ≤ lam) (hG : IsSpectral f g lam) (hdecX : Corrects f CX decX δ)
+    (hdecY : Corrects g CY decY δ) (hcX : ∀ x, view f c x ∈ CX x)
+    (hcY : ∀ y, view g c y ∈ CY y) {B : ℕ}
+    (hB : (Fintype.card E : ℝ) * B / (Fintype.card X * Fintype.card Y) < δ / 2 - 2 * lam)
+    (w : E → K) (hw : (supp g (w - c)).card ≤ B) :
+    16 * (supp g (round f g decX decY w - c)).card ≤ (supp g (w - c)).card := by
+  have h1 := four_mul_card_supp_halfStep_le' hf hg hlam hG hdecX hcX w (div_lt_of_card_le hw hB)
+  have h2 := four_mul_card_supp_halfStep_le hf hg hlam hG hdecY hcY (halfStep f decX w)
+    (div_lt_of_card_le (by omega) hB)
+  unfold round
+  omega
+
+/-- The first round, from an error of weight `W` with `2 W ≤ δ B`: at most `B / 4` vertices of
+`g` see errors afterwards. -/
+theorem four_mul_card_supp_round_le (hf : IsRegular f dX) (hg : IsRegular g dY)
+    (hlam : 0 ≤ lam) (hG : IsSpectral f g lam) (hdecX : Corrects f CX decX δ)
+    (hdecY : Corrects g CY decY δ) (hcX : ∀ x, view f c x ∈ CX x)
+    (hcY : ∀ y, view g c y ∈ CY y) {B : ℕ}
+    (hB : (Fintype.card E : ℝ) * B / (Fintype.card X * Fintype.card Y) < δ / 2 - 2 * lam)
+    (w : E → K) (hw : 2 * hammingNorm (w - c) ≤ δ * B) :
+    4 * (supp g (round f g decX decY w - c)).card ≤ B := by
+  have hδ : 0 < δ := by
+    by_contra h0
+    have : δ = 0 := by omega
+    rw [this] at hB
+    have : 0 ≤ (Fintype.card E : ℝ) * B / (Fintype.card X * Fintype.card Y) := by positivity
+    simp only [CharP.cast_eq_zero, zero_div, zero_sub] at hB
+    linarith
+  have h0 := card_supp_halfStep_mul_le hdecX hcX w
+  have hT1 : (supp f (halfStep f decX w - c)).card ≤ B := by
+    have : (supp f (halfStep f decX w - c)).card * δ ≤ B * δ := by
+      rw [mul_comm B]; omega
+    exact Nat.le_of_mul_le_mul_right this hδ
+  have h2 := four_mul_card_supp_halfStep_le hf hg hlam hG hdecY hcY (halfStep f decX w)
+    (div_lt_of_card_le hT1 hB)
+  unfold round
+  omega
+
+/-- **Zémor's decoder corrects a constant fraction of errors.** Let the local codes on both sides
+correct errors of weight below `δ / 2`, let `B` satisfy `|E| B / (|X| |Y|) < δ / 2 - 2 λ`, and let
+the received word differ from the codeword `c` in at most `δ B / 2` positions. After `m + 1`
+rounds with `B < 4 · 16 ^ m`, the decoder returns `c`. -/
+theorem zemor_correct (hf : IsRegular f dX) (hg : IsRegular g dY)
+    (hlam : 0 ≤ lam) (hG : IsSpectral f g lam) (hdecX : Corrects f CX decX δ)
+    (hdecY : Corrects g CY decY δ) (hcX : ∀ x, view f c x ∈ CX x)
+    (hcY : ∀ y, view g c y ∈ CY y) {B : ℕ}
+    (hB : (Fintype.card E : ℝ) * B / (Fintype.card X * Fintype.card Y) < δ / 2 - 2 * lam)
+    (w : E → K) (hw : 2 * hammingNorm (w - c) ≤ δ * B) {m : ℕ} (hm : B < 4 * 16 ^ m) :
+    (round f g decX decY)^[m + 1] w = c := by
+  have key : ∀ k, (supp g ((round f g decX decY)^[k + 1] w - c)).card * (4 * 16 ^ k) ≤ B := by
+    intro k
+    induction k with
+    | zero =>
+      have := four_mul_card_supp_round_le hf hg hlam hG hdecX hdecY hcX hcY hB w hw
+      simpa [mul_comm] using this
+    | succ k ih =>
+      have hle : (supp g ((round f g decX decY)^[k + 1] w - c)).card ≤ B := by
+        have : 1 ≤ 4 * 16 ^ k := by have := pow_pos (by norm_num : (0 : ℕ) < 16) k; omega
+        nlinarith
+      have h := sixteen_mul_card_supp_round_le hf hg hlam hG hdecX hdecY hcX hcY hB _ hle
+      rw [Function.iterate_succ_apply']
+      calc (supp g (round f g decX decY ((round f g decX decY)^[k + 1] w) - c)).card *
+            (4 * 16 ^ (k + 1))
+          = 16 * (supp g (round f g decX decY ((round f g decX decY)^[k + 1] w) - c)).card *
+            (4 * 16 ^ k) := by ring
+        _ ≤ (supp g ((round f g decX decY)^[k + 1] w - c)).card * (4 * 16 ^ k) :=
+            Nat.mul_le_mul_right _ h
+        _ ≤ B := ih
+  have h := key m
+  have h0 : (supp g ((round f g decX decY)^[m + 1] w - c)).card = 0 := by
+    by_contra hne
+    have : 4 * 16 ^ m ≤ (supp g ((round f g decX decY)^[m + 1] w - c)).card * (4 * 16 ^ m) :=
+      Nat.le_mul_of_pos_left _ (Nat.pos_of_ne_zero hne)
+    omega
+  exact sub_eq_zero.1 (eq_zero_of_supp_eq_empty (Finset.card_eq_zero.1 h0))
+
+end Bipartite
+
+/-! ### A local decoder: the nearest codeword -/
+
+namespace LinearCode
+
+variable {K ι : Type*} [Field K] [DecidableEq K] [Fintype ι] [Finite K]
+
+theorem exists_nearest (C : LinearCode K ι) (w : ι → K) :
+    ∃ c ∈ C, ∀ c' ∈ C, hammingDist w c ≤ hammingDist w c' := by
+  have hfin : (C : Set (ι → K)).Finite := Set.toFinite _
+  obtain ⟨c, hc, hmin⟩ := hfin.toFinset.exists_min_image (hammingDist w)
+    ⟨0, by simp⟩
+  exact ⟨c, by simpa using hc, fun c' hc' => hmin c' (by simpa using hc')⟩
+
+/-- The nearest-codeword decoder of a code over a finite field. -/
+noncomputable def nearest (C : LinearCode K ι) (w : ι → K) : ι → K :=
+  Classical.choose (exists_nearest C w)
+
+/-- The nearest-codeword decoder corrects every error of weight below half the distance. -/
+theorem nearest_add {C : LinearCode K ι} {δ : ℕ} (hC : ∀ x ∈ C, x ≠ 0 → δ ≤ hammingNorm x)
+    {c : ι → K} (hc : c ∈ C) {err : ι → K} (h : 2 * hammingNorm err < δ) :
+    nearest C (c + err) = c := by
+  obtain ⟨hmem, hmin⟩ := Classical.choose_spec (exists_nearest C (c + err))
+  set c' := nearest C (c + err) with hc'
+  by_contra hne
+  have h1 : hammingDist (c + err) c' ≤ hammingDist (c + err) c := hmin c hc
+  have h2 := hammingDist_triangle c (c + err) c'
+  have e1 : hammingDist (c + err) c = hammingNorm err := by
+    rw [hammingDist_comm, hammingDist_eq_hammingNorm]
+    congr 1
+    abel
+  have e2 : hammingDist c (c + err) = hammingNorm err := by
+    rw [hammingDist_eq_hammingNorm]
+    congr 1
+    abel
+  have e3 : hammingDist c c' = hammingNorm (c' - c) := by
+    rw [hammingDist_eq_hammingNorm]
+    congr 1
+    abel
+  have h3 := hC (c' - c) (C.sub_mem hmem hc) (sub_ne_zero.2 (Ne.symm (Ne.symm hne)))
+  omega
+
+end LinearCode
+
+namespace Bipartite
+
+variable {E X Y : Type*} [Fintype E] [Fintype X] [Fintype Y] [DecidableEq X] [DecidableEq Y]
+  {K : Type*} [Field K] [DecidableEq K]
+
+omit [Fintype X] in
+theorem corrects_nearest [Finite K] {f : E → X} {δ : ℕ}
+    {C : ∀ x, LinearCode K {e // f e = x}} (hC : ∀ x, ∀ y ∈ C x, y ≠ 0 → δ ≤ hammingNorm y) :
+    Corrects f C (fun x => LinearCode.nearest (C x)) δ :=
+  fun x _ hc _ h => LinearCode.nearest_add (hC x) hc h
+
+
+variable [Nonempty X] [Nonempty Y] {f : E → X} {g : E → Y} {dX dY : ℕ} {lam : ℝ} {δ : ℕ}
+  {CX : ∀ x, LinearCode K {e // f e = x}} {CY : ∀ y, LinearCode K {e // g e = y}} {c : E → K}
+
+/-- **Zémor's decoder with nearest-codeword local decoding.** If the local codes on both sides
+have distance at least `δ`, the decoder corrects every error of weight at most `δ B / 2`, where
+`|E| B / (|X| |Y|) < δ / 2 - 2 λ`, in `m + 1` rounds once `B < 4 · 16 ^ m`. -/
+theorem zemor_correct_nearest [Finite K] (hf : IsRegular f dX) (hg : IsRegular g dY)
+    (hlam : 0 ≤ lam) (hG : IsSpectral f g lam)
+    (hCX : ∀ x, ∀ y ∈ CX x, y ≠ 0 → δ ≤ hammingNorm y)
+    (hCY : ∀ y, ∀ z ∈ CY y, z ≠ 0 → δ ≤ hammingNorm z) (hcX : ∀ x, view f c x ∈ CX x)
+    (hcY : ∀ y, view g c y ∈ CY y) {B : ℕ}
+    (hB : (Fintype.card E : ℝ) * B / (Fintype.card X * Fintype.card Y) < δ / 2 - 2 * lam)
+    (w : E → K) (hw : 2 * hammingNorm (w - c) ≤ δ * B) {m : ℕ} (hm : B < 4 * 16 ^ m) :
+    (round f g (fun x => LinearCode.nearest (CX x))
+      (fun y => LinearCode.nearest (CY y)))^[m + 1] w = c :=
+  zemor_correct hf hg hlam hG (corrects_nearest hCX) (corrects_nearest hCY) hcX hcY hB w hw hm
 
 end Bipartite

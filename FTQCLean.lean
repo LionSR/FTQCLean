@@ -20,6 +20,7 @@ import FTQCLean.Classical.Linear
 import FTQCLean.Classical.ExpanderCodes
 import FTQCLean.Classical.TannerCodes
 import FTQCLean.Classical.ProductCodes
+import FTQCLean.Classical.ZemorDecoder
 import FTQCLean.Classical.MacWilliams
 import FTQCLean.Classical.ReedMuller.Basic
 import FTQCLean.Classical.ReedMuller.Distance
