@@ -168,25 +168,29 @@ theorem FlagGadget.IsTFlag.one_le_faults {G : FlagGadget ι Ψ Λ} {M : Symp ι 
   exact hψ (hG.zero 0 ψ (by omega)).2.2
 
 open Classical in
-/-- The gadget with its flagged branches replaced by an ideal measurement; it agrees with the
-gadget on unflagged branches. -/
-noncomputable def FlagGadget.masked (G : FlagGadget ι Ψ Λ) (M : Symp ι F2) : StepGadget ι Ψ where
-  out e ψ := if G.flag ψ = 0 then G.out e ψ else e
-  bit e ψ := if G.flag ψ = 0 then G.bit e ψ else Symp.form e M
+/-- The gadget with its flagged branches (and all branches when `on` fails) replaced by an
+ideal measurement; it agrees with the gadget on unflagged branches when `on` holds. -/
+noncomputable def FlagGadget.masked (G : FlagGadget ι Ψ Λ) (M : Symp ι F2) (on : Prop) :
+    StepGadget ι Ψ where
+  out e ψ := if on ∧ G.flag ψ = 0 then G.out e ψ else e
+  bit e ψ := if on ∧ G.flag ψ = 0 then G.bit e ψ else Symp.form e M
   faults := G.faults
 
-theorem FlagGadget.IsTFlag.masked_isMeasStep {G : FlagGadget ι Ψ Λ} {M : Symp ι F2} {t : ℕ}
-    {H : Λ → ℕ → Set (Symp ι F2)} (hG : G.IsTFlag M t H) : (G.masked M).IsMeasStep M t := by
+theorem FlagGadget.masked_isMeasStep {G : FlagGadget ι Ψ Λ} {M : Symp ι F2} {t : ℕ}
+    {H : Λ → ℕ → Set (Symp ι F2)} {on : Prop} (hG : on → G.IsTFlag M t H) :
+    (G.masked M on).IsMeasStep M t := by
+  classical
   intro e ψ hψ
-  by_cases hf : G.flag ψ = 0
+  by_cases hf : on ∧ G.flag ψ = 0
   · refine ⟨?_, fun h0 => ?_⟩
-    · obtain ⟨a, g, hg, h⟩ := hG.unflagged e ψ hψ hf
-      exact ⟨a, g, hg, by simp only [FlagGadget.masked, hf, ↓reduceIte]; exact h⟩
-    · simp only [FlagGadget.masked, hf, ↓reduceIte]
-      exact (hG.zero e ψ h0).2.1
+    · obtain ⟨a, g, hg, h⟩ := (hG hf.1).unflagged e ψ hψ hf.2
+      exact ⟨a, g, hg, by simp only [FlagGadget.masked, hf, and_self, ↓reduceIte]; exact h⟩
+    · simp only [FlagGadget.masked, hf, and_self, ↓reduceIte]
+      exact ((hG hf.1).zero e ψ h0).2.1
   · refine ⟨⟨0, 0, by simp, ?_⟩, fun _ => ?_⟩
-    · simp [FlagGadget.masked, hf]
-    · simp [FlagGadget.masked, hf]
+    · simp only [FlagGadget.masked, hf, ↓reduceIte]
+      simp
+    · simp only [FlagGadget.masked, hf, ↓reduceIte]
 
 open Classical in
 /-- The flag events of one gadget run, for generator `j`: none if the flag is trivial, and the
@@ -392,12 +396,12 @@ theorem blockEvents_eq_nil {N : ℕ} {ψ : ℕ → (j : ℕ) → Ψ j} :
   simp only [blockEvents, accEvents_eq_nil, roundEvents_eq_nil]
 
 /-- A block with a flag contains a fault. -/
-theorem one_le_blockFaults (hF : ∀ j, (F j).IsTFlag (M j) t (H j)) {N : ℕ}
+theorem one_le_blockFaults (hF : ∀ j < m, (F j).IsTFlag (M j) t (H j)) {N : ℕ}
     {ψ : ℕ → (j : ℕ) → Ψ j} (h : blockEvents F m N ψ ≠ []) : 1 ≤ blockFaults F m N ψ := by
   rw [Ne, blockEvents_eq_nil] at h
   push Not at h
   obtain ⟨i, hi, j, hj, hf⟩ := h
-  calc 1 ≤ (F j).faults (ψ i j) := (hF j).one_le_faults hf
+  calc 1 ≤ (F j).faults (ψ i j) := (hF j hj).one_le_faults hf
     _ ≤ roundFaults (flagSteps F) m (ψ i) :=
       Finset.single_le_sum (f := fun j => (flagSteps F j).faults (ψ i j))
         (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 hj)
@@ -407,7 +411,8 @@ theorem one_le_blockFaults (hF : ∀ j, (F j).IsTFlag (M j) t (H j)) {N : ℕ}
 
 /-- With at most `t` faults in the blocks run and `B ≥ t + 1`, the final block has no flag and
 every earlier block has one. -/
-theorem finalBlock_spec (hF : ∀ j, (F j).IsTFlag (M j) t (H j)) {N B : ℕ} (hB : t + 1 ≤ B)
+theorem finalBlock_spec (hF : ∀ j < m, (F j).IsTFlag (M j) t (H j)) {N B : ℕ}
+    (hB : t + 1 ≤ B)
     (ψ : ℕ → ℕ → (j : ℕ) → Ψ j)
     (hψ : ∑ b ∈ range (finalBlock F m N B ψ + 1), blockFaults F m N (ψ b) ≤ t) :
     blockEvents F m N (ψ (finalBlock F m N B ψ)) = [] := by
@@ -440,17 +445,19 @@ variable {ι : Type*} [Fintype ι] {V : Submodule F2 (Symp ι F2)} {Ψ : ℕ →
   {H : ℕ → Λ → ℕ → Set (Symp ι F2)} {t : ℕ}
 
 /-- One round: the data error is compatible with the flag events of the round. -/
-theorem round_exists_flagErr (hMV : ∀ j < m, M j ∈ V) (hF : ∀ j, (F j).IsTFlag (M j) t (H j))
+theorem round_exists_flagErr (hMV : ∀ j < m, M j ∈ V)
+    (hF : ∀ j < m, (F j).IsTFlag (M j) t (H j))
     (e : Symp ι F2) (ψ : (j : ℕ) → Ψ j) (hψ : roundFaults (flagSteps F) m ψ ≤ t) :
     ∃ x ∈ FlagErr H (roundEvents F m ψ) (roundFaults (flagSteps F) m ψ),
       roundTraj (flagSteps F) e ψ m + e + x ∈ V :=
   exists_flagErr_chain (X := roundTraj (flagSteps F) e ψ) fun j hj =>
-    (hF j).exists_flagErr (hMV j hj) _ (ψ j) (le_trans
+    (hF j hj).exists_flagErr (hMV j hj) _ (ψ j) (le_trans
       (Finset.single_le_sum (f := fun j => (flagSteps F j).faults (ψ j))
         (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 hj)) hψ)
 
 /-- One block: the data error is compatible with the flag events of the block. -/
-theorem block_exists_flagErr (hMV : ∀ j < m, M j ∈ V) (hF : ∀ j, (F j).IsTFlag (M j) t (H j))
+theorem block_exists_flagErr (hMV : ∀ j < m, M j ∈ V)
+    (hF : ∀ j < m, (F j).IsTFlag (M j) t (H j))
     {N : ℕ} (e : Symp ι F2) (ψ : ℕ → (j : ℕ) → Ψ j) (hψ : blockFaults F m N ψ ≤ t) :
     ∃ x ∈ FlagErr H (blockEvents F m N ψ) (blockFaults F m N ψ),
       shorTraj (flagSteps F) m e ψ N + e + x ∈ V :=
@@ -460,7 +467,8 @@ theorem block_exists_flagErr (hMV : ∀ j < m, M j ∈ V) (hF : ∀ j, (F j).IsT
         (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 hi)) hψ)
 
 /-- The blocks before block `b`: the data error is compatible with all their flag events. -/
-theorem blocks_exists_flagErr (hMV : ∀ j < m, M j ∈ V) (hF : ∀ j, (F j).IsTFlag (M j) t (H j))
+theorem blocks_exists_flagErr (hMV : ∀ j < m, M j ∈ V)
+    (hF : ∀ j < m, (F j).IsTFlag (M j) t (H j))
     {N : ℕ} (e : Symp ι F2) (ψ : ℕ → ℕ → (j : ℕ) → Ψ j) {b : ℕ}
     (hψ : ∑ k ∈ range b, blockFaults F m N (ψ k) ≤ t) :
     ∃ x ∈ FlagErr H (allEvents F m N ψ b) (∑ k ∈ range b, blockFaults F m N (ψ k)),
@@ -473,26 +481,26 @@ theorem blocks_exists_flagErr (hMV : ∀ j < m, M j ∈ V) (hF : ∀ j, (F j).Is
 /-- The masked gadgets agree with the flagged gadgets on an unflagged round. -/
 theorem roundTraj_masked {ψ : (j : ℕ) → Ψ j} (h : ∀ j < m, (F j).flag (ψ j) = 0)
     (e : Symp ι F2) : ∀ k ≤ m,
-      roundTraj (fun j => (F j).masked (M j)) e ψ k = roundTraj (flagSteps F) e ψ k
+      roundTraj (fun j => (F j).masked (M j) (j < m)) e ψ k = roundTraj (flagSteps F) e ψ k
   | 0, _ => rfl
   | k + 1, hk => by
     simp only [roundTraj]
     rw [roundTraj_masked h e k (by omega)]
-    simp only [FlagGadget.masked, h k (by omega), ↓reduceIte]
+    simp only [FlagGadget.masked, h k (by omega), show k < m by omega, and_self, ↓reduceIte]
     rfl
 
 theorem roundBits_masked {ψ : (j : ℕ) → Ψ j} (h : ∀ j < m, (F j).flag (ψ j) = 0)
     (e : Symp ι F2) :
-    roundBits (fun j => (F j).masked (M j)) m e ψ = roundBits (flagSteps F) m e ψ := by
+    roundBits (fun j => (F j).masked (M j) (j < m)) m e ψ = roundBits (flagSteps F) m e ψ := by
   funext j
   simp only [roundBits]
   rw [roundTraj_masked h e j (le_of_lt j.2)]
-  simp only [FlagGadget.masked, h j j.2, ↓reduceIte]
+  simp only [FlagGadget.masked, h j j.2, j.2, and_self, ↓reduceIte]
   rfl
 
 theorem shorTraj_masked {N : ℕ} {ψ : ℕ → (j : ℕ) → Ψ j}
     (h : ∀ i < N, ∀ j < m, (F j).flag (ψ i j) = 0) (e : Symp ι F2) : ∀ i ≤ N,
-      shorTraj (fun j => (F j).masked (M j)) m e ψ i = shorTraj (flagSteps F) m e ψ i
+      shorTraj (fun j => (F j).masked (M j) (j < m)) m e ψ i = shorTraj (flagSteps F) m e ψ i
   | 0, _ => rfl
   | i + 1, hi => by
     simp only [shorTraj]
@@ -501,7 +509,7 @@ theorem shorTraj_masked {N : ℕ} {ψ : ℕ → (j : ℕ) → Ψ j}
 
 theorem agreed_masked {N : ℕ} {ψ : ℕ → (j : ℕ) → Ψ j}
     (h : ∀ i < N, ∀ j < m, (F j).flag (ψ i j) = 0) (e : Symp ι F2) :
-    agreed N t (shorSynd (fun j => (F j).masked (M j)) m e ψ) =
+    agreed N t (shorSynd (fun j => (F j).masked (M j) (j < m)) m e ψ) =
       agreed N t (shorSynd (flagSteps F) m e ψ) := by
   refine agreed_congr fun i hi => ?_
   simp only [shorSynd]
@@ -514,7 +522,7 @@ frame entering it is the input frame plus an error compatible with the flag even
 earlier blocks and the faults before round `q`; and the frame after the final block is that
 frame up to `V` and an error of weight at most the faults after round `q`. -/
 theorem flagShor_core (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
-    (hF : ∀ j, (F j).IsTFlag (M j) t (H j)) {N B : ℕ} (hN : (t + 1) * (t + 1) ≤ N)
+    (hF : ∀ j < m, (F j).IsTFlag (M j) t (H j)) {N B : ℕ} (hN : (t + 1) * (t + 1) ≤ N)
     (hB : t + 1 ≤ B) (e : Symp ι F2) (ψ : ℕ → ℕ → (j : ℕ) → Ψ j)
     (hψ : ∑ b ∈ range (finalBlock F m N B ψ + 1), blockFaults F m N (ψ b) ≤ t) :
     ∃ q ≤ N,
@@ -539,10 +547,11 @@ theorem flagShor_core (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
   have hsplit := Finset.sum_range_succ (fun b => blockFaults F m N (ψ b)) f
   have hfin : blockFaults F m N (ψ f) ≤ t := by omega
   have hbefore : ∑ k ∈ range f, blockFaults F m N (ψ k) ≤ t := by omega
-  have hGm : ∀ j, ((F j).masked (M j)).IsMeasStep (M j) t := fun j => (hF j).masked_isMeasStep
+  have hGm : ∀ j, ((F j).masked (M j) (j < m)).IsMeasStep (M j) t := fun j =>
+    FlagGadget.masked_isMeasStep (hF j)
   obtain ⟨q, hqN, hagr, g, hg, hm⟩ :=
     shor_core hV hMV hGm hN E₀ (ψ f) (by exact hfin)
-  have hψt : ∀ i < N, roundFaults (fun j => (F j).masked (M j)) m (ψ f i) ≤ t := fun i hi =>
+  have hψt : ∀ i < N, roundFaults (fun j => (F j).masked (M j) (j < m)) m (ψ f i) ≤ t := fun i hi =>
     le_trans (Finset.single_le_sum (f := fun i => roundFaults (flagSteps F) m (ψ f i))
       (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 hi)) hfin
   obtain ⟨E₁, hE₁, hmE⟩ := shorTraj_spec hMV hGm E₀ (ψ f) hψt 0 q (Nat.zero_le q) hqN
@@ -553,7 +562,7 @@ theorem flagShor_core (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
   refine ⟨q, hqN, hagr, ⟨x + E₁, ?_, ?_⟩, g, hg, ?_⟩
   · rw [add_comm x E₁, add_comm (∑ k ∈ range f, _)]
     exact add_mem_flagErr_of_weight _ hE₁ hx
-  · have h0 : shorTraj (fun j => (F j).masked (M j)) m E₀ (ψ f) 0 = E₀ := rfl
+  · have h0 : shorTraj (fun j => (F j).masked (M j) (j < m)) m E₀ (ψ f) 0 = E₀ := rfl
     rw [h0] at hmE
     rw [show shorTraj (flagSteps F) m E₀ (ψ f) q + e + (x + E₁) =
       (shorTraj (flagSteps F) m E₀ (ψ f) q + E₀ + E₁) + (E₀ + e + x) by f2_abel]
@@ -577,7 +586,7 @@ variable {ι : Type*} [Fintype ι] {V : Submodule F2 (Symp ι F2)} {Ψ : ℕ →
 `B ≥ t + 1`. Then the flag protocol satisfies ECRP and ECCP for `t` faults. -/
 theorem flagShorEC_isFTEC (hV : V ≤ Symp.dual V)
     (hM : Submodule.span F2 (Set.range fun j : Fin m => M j) = V)
-    (hF : ∀ j, (F j).IsTFlag (M j) t (H j)) (hH : FlagDistinguishable V H t) {N B : ℕ}
+    (hF : ∀ j < m, (F j).IsTFlag (M j) t (H j)) (hH : FlagDistinguishable V H t) {N B : ℕ}
     (hN : (t + 1) * (t + 1) ≤ N) (hB : t + 1 ≤ B) :
     (flagShorEC F m M H t N B).IsFTEC V t := by
   have hMV : ∀ j < m, M j ∈ V := fun j hj => generators_mem hM ⟨j, hj⟩
