@@ -94,6 +94,16 @@ noncomputable instance (S : Submodule F2 (Q → F2)) (decS : (κ → F2) → (κ
     DecidablePred (LogicalError (T := T) HX S decS) :=
   Classical.decPred _
 
+omit [DecidableEq κ] [DecidableEq Q] in
+/-- **Stopped decoders exist**: the decoder states `decS σ` assumed in this file can be chosen,
+since every run of the decoder from `(σ, 0)` reaches a terminal state
+(`SingleShot.exists_terminal`). -/
+theorem exists_stopped_decoder (HX : Matrix κ Q F2) (G : ι → Finset Q) (K : ℕ) :
+    ∃ decS : (κ → F2) → (κ → F2) × (Q → F2),
+      ∀ σ, ReflTransGen (Step HX G K) (σ, 0) (decS σ) ∧ Terminal HX G K (decS σ) := by
+  choose decS hdecS using fun σ : κ → F2 => exists_terminal HX G K (σ, 0)
+  exact ⟨decS, hdecS⟩
+
 /-- The union bound for a finite family of events. -/
 theorem sum_exists_le {α β : Type*} [Fintype α] {w : α → ℝ}
     (hw : ∀ a, 0 ≤ w a) (I : Finset β) (P : β → α → Prop) [∀ i, DecidablePred (P i)]
