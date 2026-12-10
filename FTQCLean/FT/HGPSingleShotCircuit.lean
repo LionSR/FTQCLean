@@ -23,7 +23,9 @@ schedule `τ` of depth `S` therefore turns circuit noise of rate `p` into faults
 noisy extraction, each decoded by the small-set-flip decoder, followed by a final perfect round
 have logical-error probability `≤ (T + 1) · 2 |V| / (e Δ_G) · 2^{-t}` for every
 `t ≤ (A + 1) / (11 + 10 r)`. The faults may be anything the adversary chooses on a local
-stochastic set of locations.
+stochastic set of locations. `exists_hgp_composite_memory_threshold` extends this to composite
+faults, such as the hook errors of the `X`-check ancillas of a CSS extraction circuit, below
+`p_comp(r, S, s, K') = p_th(r) ^ (s (r + 1)) / (K' extK (2r) S)`.
 
 Source: O. Fawzi, A. Grospellier, A. Leverrier, *Constant overhead quantum fault-tolerance with
 quantum expander codes*, arXiv:1808.03821, Theorem 1 and Section 2.
@@ -115,6 +117,93 @@ theorem exists_hgp_circuit_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) 
   obtain ⟨hrate', hKp⟩ := extRate_le_pth hr hp0 hp
   have hLS := isLocalStochastic_circuitFaults (hgpHX H H) τ hrow hcol hw had0 had1 hp0 hKp
   rw [prob_circuit_logicalError_eq]
+  exact hmem t T ht1 ht decS hdecS _ _ hLS fun _ => hrate'
+
+/-! ### Composite faults (hook errors) -/
+
+/-- **The circuit-level threshold under composite faults**
+`p_comp(r, S, s, K') = p_th(r) ^ (s (r + 1)) / (K' extK (2r) S)`. -/
+noncomputable def pcomp (r S s K' : ℕ) : ℝ :=
+  pth r ^ (s * (r + 1)) / ((K' * extK (r + r) S : ℕ) : ℝ)
+
+theorem pcomp_pos {r : ℕ} (hr : 1 ≤ r) (S s : ℕ) {K' : ℕ} (hK' : 1 ≤ K') : 0 < pcomp r S s K' := by
+  have := pth_pos hr
+  have hK : 0 < K' * extK (r + r) S := Nat.mul_pos hK' (by unfold extK; positivity)
+  unfold pcomp
+  positivity
+
+/-- Below the composite threshold the induced rate is below `p_th(r)`. -/
+theorem compRate_le_pth {r S s K' : ℕ} (hr : 1 ≤ r) (hs : 1 ≤ s) (hK' : 1 ≤ K') {p : ℝ}
+    (hp0 : 0 ≤ p) (hp : p ≤ pcomp r S s K') :
+    compRate K' (r + r) r S s p ≤ pth r ∧ ((K' * extK (r + r) S : ℕ) : ℝ) * p ≤ 1 := by
+  have hpth := pth_pos hr
+  have hK : (0 : ℝ) < ((K' * extK (r + r) S : ℕ) : ℝ) := by
+    have : 0 < K' * extK (r + r) S := Nat.mul_pos hK' (by unfold extK; positivity)
+    exact_mod_cast this
+  have hKp : ((K' * extK (r + r) S : ℕ) : ℝ) * p ≤ pth r ^ (s * (r + 1)) := by
+    unfold pcomp at hp
+    rwa [le_div_iff₀ hK, mul_comm] at hp
+  refine ⟨?_, hKp.trans (pow_le_one₀ hpth.le (pth_le_one hr))⟩
+  unfold compRate
+  have hs' : (1 : ℝ) ≤ s := by exact_mod_cast hs
+  calc (((K' * extK (r + r) S : ℕ) : ℝ) * p) ^ ((1 : ℝ) / (s * (r + 1)))
+      ≤ (pth r ^ (s * (r + 1))) ^ ((1 : ℝ) / (s * (r + 1))) :=
+        Real.rpow_le_rpow (mul_nonneg hK.le hp0) hKp (by positivity)
+    _ = pth r := by
+        rw [← Real.rpow_natCast, ← Real.rpow_mul hpth.le]
+        have : ((s * (r + 1) : ℕ) : ℝ) * ((1 : ℝ) / (s * (r + 1))) = 1 := by
+          push_cast
+          field_simp
+        rw [this, Real.rpow_one]
+
+-- The location space is a nested sum of products of `Fin` types.
+set_option synthInstance.maxSize 1024 in
+/-- **A circuit-level threshold for the single-shot memory under composite faults** (hook errors
+of a CSS extraction circuit). Same code and conclusion as `exists_hgp_circuit_memory_threshold`,
+for a physical circuit with locations `Λ` in which a fault at `λ` flips (as the adversary chooses)
+only the elementary locations `eff λ`. Here every `eff λ` has at most `s ≥ 1` elements and every
+elementary location lies in at most `K' ≥ 1` of them. The physical fault path is local
+stochastic with rate `p ≤ p_comp(r, S, s, K') > 0`. -/
+theorem exists_hgp_composite_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
+    (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
+    ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
+      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
+      (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
+      ∀ (S t T s K' : ℕ), 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 → 1 ≤ s → 1 ≤ K' →
+      ∀ (τ : (Fin c × Fin b) × (Fin b × Fin r) → Qb (Fin c × Fin b) (Fin b × Fin r) → Fin S)
+        (decS : ((Fin c × Fin b) × (Fin b × Fin r) → F2) →
+          ((Fin c × Fin b) × (Fin b × Fin r) → F2) × (Qb (Fin c × Fin b) (Fin b × Fin r) → F2)),
+        (∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS σ) ∧
+          Terminal (hgpHX H H) (gen H) 5 (decS σ)) →
+      ∀ (Λ : Type) [Fintype Λ] [DecidableEq Λ]
+        (eff : Λ → Finset (ExtLoc (Qb (Fin c × Fin b) (Fin b × Fin r))
+          ((Fin c × Fin b) × (Fin b × Fin r)) S T)),
+        (∀ l, #(eff l) ≤ s) → (∀ e, #(univ.filter fun l : Λ => e ∈ eff l) ≤ K') →
+      ∀ (w : Finset Λ → ℝ) (p : ℝ),
+        IsLocalStochastic w (fun _ => p) → 0 ≤ p → p ≤ pcomp r S s K' →
+      ∀ (ad : Finset Λ → (ExtLoc (Qb (Fin c × Fin b) (Fin b × Fin r))
+            ((Fin c × Fin b) × (Fin b × Fin r)) S T → F2) → ℝ),
+        (∀ ω x, 0 ≤ ad ω x) → (∀ ω, ∑ x, ad ω x = 1) →
+        ∑ ω, ∑ x, (if CircLogicalError (hgpHX H H) τ (stab H) decS
+            (restrictTo (ω.biUnion eff) x) then w ω * ad ω x else 0) ≤
+          ((T : ℝ) + 1) * (2 * (Fintype.card (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕
+              ((Fin c × Fin b) × (Fin b × Fin r))) : ℝ) /
+              (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) := by
+  have hr : 1 ≤ r := by omega
+  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hmem⟩ := exists_hgp_memory_threshold hc121 hc hA
+  refine ⟨H, hcn, hrn, hrate, hdistX, hdist,
+    fun S t T s K' ht1 ht hs1 hK1 τ decS hdecS Λ _ _ eff hs hK w p hw hp0 hp ad had0 had1 => ?_⟩
+  have hcn' : ∀ q, #(cn H q) ≤ r := fun q => (hcn q).le.trans hc
+  have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
+  have hrow : ∀ j, hammingNorm ((hgpHX H H).row j) ≤ r + r := fun j =>
+    card_row_hgpHX_le hcn' hrn' j
+  have hcol : ∀ q, hammingNorm ((hgpHX H H).col q) ≤ r := fun q =>
+    card_nbr_hgpHX_le hcn' hrn' q
+  obtain ⟨hrate', hKp⟩ := compRate_le_pth hr hs1 hK1 hp0 hp
+  have hLS := isLocalStochastic_compositeFaults (hgpHX H H) τ eff hrow hcol hs1 hs hK hw had0
+    had1 hp0 hKp
+  rw [prob_composite_logicalError_eq]
   exact hmem t T ht1 ht decS hdecS _ _ hLS fun _ => hrate'
 
 end HGPSSF

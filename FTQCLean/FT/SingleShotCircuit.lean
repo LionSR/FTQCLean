@@ -253,4 +253,116 @@ theorem prob_circuit_logicalError_eq (Sb : Submodule F2 (Q → F2))
   unfold CircLogicalError LogicalError
   rw [circFinal_eq]
 
+/-! ### Composite faults
+
+A physical fault can flip several elementary locations at once: in a CSS memory the ancilla of an
+`X`-check is the control of CNOTs onto its data qubits, so a fault on it puts a bit flip on every
+data qubit it reaches later in the round (a *hook* error). Model the physical locations by a type
+`Λ`. A fault at `λ` flips the elementary locations `eff λ` (in the way the adversary chooses).
+If every `eff λ` has at most `s` elements and every elementary location lies in at most `K'` of
+them, the faults are local stochastic with rate `compRate = (K' extK r S p) ^ (1 / (s (c + 1)))`.
+-/
+
+section Composite
+
+variable {Λ : Type*} (eff : Λ → Finset (ExtLoc Q κ S T))
+
+/-- The faults a physical location can flip. -/
+noncomputable def spreadC (l : Λ) : Finset (Fin T × (Q ⊕ κ)) := (eff l).biUnion (spreadB HX τ)
+
+/-- On a physical fault path `ω`, the faults lie in the spreads of the locations of `ω`. -/
+theorem faults_restrictTo_biUnion_subset (ω : Finset Λ) (x : ExtLoc Q κ S T → F2) :
+    faults HX τ (restrictTo (ω.biUnion eff) x) ⊆ eventFaultPath (spreadC HX τ eff) ω := by
+  intro b hb
+  obtain ⟨e, he, hbe⟩ := mem_eventFaultPath.mp (faults_restrictTo_subset HX τ _ x hb)
+  obtain ⟨l, hl, hel⟩ := mem_biUnion.mp he
+  exact mem_eventFaultPath.mpr ⟨l, hl, mem_biUnion.mpr ⟨e, hel, hbe⟩⟩
+
+omit [Fintype Q] in
+theorem card_spreadC_le {c s : ℕ} (hcol : ∀ q, hammingNorm (HX.col q) ≤ c)
+    (hs : ∀ l, #(eff l) ≤ s) (l : Λ) : #(spreadC HX τ eff l) ≤ s * (c + 1) :=
+  card_biUnion_le_card_mul _ _ _ (fun e _ => card_spreadB_le HX τ hcol e) |>.trans
+    (Nat.mul_le_mul_right _ (hs l))
+
+theorem card_touchC_le [Fintype Λ] {r K' : ℕ} (hrow : ∀ j, hammingNorm (HX.row j) ≤ r)
+    (hK : ∀ e, #(univ.filter fun l : Λ => e ∈ eff l) ≤ K') (b : Fin T × (Q ⊕ κ)) :
+    #(univ.filter fun l : Λ => b ∈ spreadC HX τ eff l) ≤ K' * extK r S := by
+  classical
+  have hsub : (univ.filter fun l : Λ => b ∈ spreadC HX τ eff l) ⊆
+      (univ.filter fun e : ExtLoc Q κ S T => b ∈ spreadB HX τ e).biUnion
+        (fun e => univ.filter fun l : Λ => e ∈ eff l) := by
+    intro l hl
+    obtain ⟨e, he, hbe⟩ := mem_biUnion.mp (mem_filter.mp hl).2
+    exact mem_biUnion.mpr ⟨e, mem_filter.mpr ⟨mem_univ _, hbe⟩, mem_filter.mpr ⟨mem_univ _, he⟩⟩
+  calc #(univ.filter fun l : Λ => b ∈ spreadC HX τ eff l)
+      ≤ #((univ.filter fun e : ExtLoc Q κ S T => b ∈ spreadB HX τ e).biUnion
+          (fun e => univ.filter fun l : Λ => e ∈ eff l)) := card_le_card hsub
+    _ ≤ #(univ.filter fun e : ExtLoc Q κ S T => b ∈ spreadB HX τ e) * K' :=
+        card_biUnion_le_card_mul _ _ _ fun e _ => hK e
+    _ ≤ extK r S * K' := Nat.mul_le_mul_right _ (card_touchB_le HX τ hrow b)
+    _ = K' * extK r S := mul_comm _ _
+
+end Composite
+
+/-- The rate `(K' extK r S p) ^ (1 / (s (c + 1)))` of the faults under composite circuit noise of
+rate `p`. -/
+noncomputable def compRate (K' r c S s : ℕ) (p : ℝ) : ℝ :=
+  (((K' * extK r S : ℕ) : ℝ) * p) ^ ((1 : ℝ) / (s * (c + 1)))
+
+theorem compRate_nonneg (K' r c S s : ℕ) {p : ℝ} (hp : 0 ≤ p) : 0 ≤ compRate K' r c S s p :=
+  Real.rpow_nonneg (mul_nonneg (Nat.cast_nonneg _) hp) _
+
+theorem compRate_le_one (K' r c S s : ℕ) {p : ℝ} (hp : 0 ≤ p)
+    (hp1 : ((K' * extK r S : ℕ) : ℝ) * p ≤ 1) : compRate K' r c S s p ≤ 1 :=
+  Real.rpow_le_one (mul_nonneg (Nat.cast_nonneg _) hp) hp1 (by positivity)
+
+theorem compRate_pow (K' r c S : ℕ) {s : ℕ} (hs : 1 ≤ s) {p : ℝ} (hp : 0 ≤ p) :
+    compRate K' r c S s p ^ (s * (c + 1)) = ((K' * extK r S : ℕ) : ℝ) * p := by
+  unfold compRate
+  rw [← Real.rpow_natCast, ← Real.rpow_mul (mul_nonneg (Nat.cast_nonneg _) hp)]
+  have hs' : (1 : ℝ) ≤ s := by exact_mod_cast hs
+  have : (1 : ℝ) / (s * (c + 1)) * ((s * (c + 1) : ℕ) : ℝ) = 1 := by
+    push_cast
+    field_simp
+  rw [this, Real.rpow_one]
+
+/-- **Composite circuit noise induces local stochastic qubit and syndrome errors.** If the
+physical fault path is local stochastic with rate `p`, a fault at `λ` flips (as the adversary
+chooses) only elementary locations of `eff λ`, every `eff λ` has at most `s ≥ 1` elements and
+every elementary location lies in at most `K'` of them, the faults are local stochastic with rate
+`compRate K' r c S s p`. -/
+theorem isLocalStochastic_compositeFaults {Λ : Type*} [Fintype Λ] [DecidableEq Λ]
+    (eff : Λ → Finset (ExtLoc Q κ S T)) {r c s K' : ℕ} (hrow : ∀ j, hammingNorm (HX.row j) ≤ r)
+    (hcol : ∀ q, hammingNorm (HX.col q) ≤ c) (hs1 : 1 ≤ s) (hs : ∀ l, #(eff l) ≤ s)
+    (hK : ∀ e, #(univ.filter fun l : Λ => e ∈ eff l) ≤ K') {w : Finset Λ → ℝ} {p : ℝ}
+    (hw : IsLocalStochastic w fun _ => p)
+    {ad : Finset Λ → (ExtLoc Q κ S T → F2) → ℝ} (had0 : ∀ ω x, 0 ≤ ad ω x)
+    (had1 : ∀ ω, ∑ x, ad ω x = 1) (hp0 : 0 ≤ p) (hp1 : ((K' * extK r S : ℕ) : ℝ) * p ≤ 1) :
+    IsLocalStochastic (inducedWeight w ad fun ω x => faults HX τ (restrictTo (ω.biUnion eff) x))
+      fun _ => compRate K' r c S s p :=
+  isLocalStochastic_inducedWeight hw had0 had1 (spreadC HX τ eff)
+    (fun ω x => faults_restrictTo_biUnion_subset HX τ eff ω x)
+    (Nat.mul_pos hs1 (Nat.succ_pos c)) (card_spreadC_le HX τ eff hcol hs)
+    (mul_nonneg (Nat.cast_nonneg _) hp0)
+    (fun b => by
+      rw [sum_const, nsmul_eq_mul]
+      exact mul_le_mul_of_nonneg_right (by exact_mod_cast card_touchC_le HX τ eff hrow hK b) hp0)
+    (compRate_nonneg K' r c S s hp0) (compRate_le_one K' r c S s hp0 hp1)
+    (compRate_pow K' r c S hs1 hp0).ge
+
+/-- The logical error of the circuit under composite faults is the logical error of the
+single-shot rounds under the induced law of the faults. -/
+theorem prob_composite_logicalError_eq {Λ : Type*} [Fintype Λ]
+    (eff : Λ → Finset (ExtLoc Q κ S T)) (Sb : Submodule F2 (Q → F2))
+    (decS : (κ → F2) → (κ → F2) × (Q → F2)) (w : Finset Λ → ℝ)
+    (ad : Finset Λ → (ExtLoc Q κ S T → F2) → ℝ) :
+    ∑ ω, ∑ x, (if CircLogicalError HX τ Sb decS (restrictTo (ω.biUnion eff) x)
+        then w ω * ad ω x else 0) =
+      ∑ Φ with LogicalError HX Sb decS Φ,
+        inducedWeight w ad (fun ω x => faults HX τ (restrictTo (ω.biUnion eff) x)) Φ := by
+  rw [sum_inducedWeight_filter]
+  refine sum_congr rfl fun ω _ => sum_congr rfl fun x _ => if_congr ?_ rfl rfl
+  unfold CircLogicalError LogicalError
+  rw [circFinal_eq]
+
 end SingleShotCirc
