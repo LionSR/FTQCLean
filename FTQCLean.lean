@@ -792,3 +792,8 @@ import FTQCLean.FT.Tower.BaconShor5Inject
 import FTQCLean.FT.ExRec.HilbertMemorySim
 import FTQCLean.FT.ExRec.HilbertMemoryDecode
 import FTQCLean.FT.ExRec.HilbertMemoryLevelEC
+import FTQCLean.FT.Tower.BaconShor5InjectTower
+import FTQCLean.FT.Tower.BaconShor5Causal
+import FTQCLean.FT.Tower.BaconShor5InjectCompile
+import FTQCLean.FT.Tower.CoherentEntangledInput
+import FTQCLean.FT.Tower.CoherentEntangledDistill
