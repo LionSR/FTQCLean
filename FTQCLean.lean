@@ -9,6 +9,7 @@ import FTQCLean.Circuit.ProjectiveRecord
 import FTQCLean.Circuit.QuantumRecordInstrument
 import FTQCLean.Circuit.RecordedKraus
 import FTQCLean.Circuit.RecordedGram
+import FTQCLean.Circuit.RecordedContinuation
 import FTQCLean.Circuit.PreparedColumn
 import FTQCLean.Circuit.Dem
 import FTQCLean.Circuit.KrausMarginals
@@ -143,6 +144,7 @@ import FTQCLean.FT.AharonovBenOr.FactoryCopyInstrument
 import FTQCLean.FT.AharonovBenOr.FactoryBirthInstrument
 import FTQCLean.FT.AharonovBenOr.FactoryPreliminaryInstrument
 import FTQCLean.FT.AharonovBenOr.FactoryResourceInstrument
+import FTQCLean.FT.AharonovBenOr.FactoryInitializerInstrument
 import FTQCLean.FT.AharonovBenOr.FactoryNativeRecovery
 import FTQCLean.FT.AharonovBenOr.FactoryCompiledRecovery
 import FTQCLean.FT.AharonovBenOr.RecoveryPreparedAttachment
