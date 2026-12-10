@@ -11,12 +11,12 @@ import FTQCLean.FT.FlagLookup
 Shor's code `[[9, 1, 3]]` has six weight-two `Z`-type generators `Z Z` within each block of three
 qubits and two weight-six `X`-type generators on adjacent blocks. Each generator is measured by a
 flagged circuit with six controlled gates; the weight-two generators use four idle gates on other
-qubits. The `X`-type circuits interleave the two blocks (qubits `0, 1, 3, 2, 4, 5` and
-`3, 4, 6, 5, 7, 8`): in the natural order, a flagged error `X X` on the last two qubits of a block
-has the syndrome of the single error `X` on the first qubit, and the two differ by a logical
-operator. With the interleaved order, flag error correction with repeated syndromes
-(`PauliFrame.flagFTEC`) and the lookup decoder is fault tolerant for one fault, although the code is
-degenerate.
+qubits. Qubit `(b, i)` is qubit `i` of block `b`. The `X`-type circuits interleave the two blocks
+(qubits `(0, 0), (0, 1), (1, 0), (0, 2), (1, 1), (1, 2)`, and similarly for blocks `1` and `2`):
+in the natural order, a flagged error `X X` on the last two qubits of a block has the syndrome of
+the single error `X` on the first qubit, and the two differ by a logical operator. With the
+interleaved order, flag error correction with repeated syndromes (`PauliFrame.flagFTEC`) and the
+lookup decoder is fault tolerant for one fault, although the code is degenerate.
 
 ## Main statements
 
@@ -32,15 +32,15 @@ namespace PauliFrame
 namespace FlagShor
 
 /-- The data qubits of the gates of each generator, in the order of the gates. -/
-def posL : Fin 8 → Fin 6 → Fin 9 :=
-  ![![0, 1, 2, 3, 4, 5],
-    ![1, 2, 0, 3, 4, 5],
-    ![3, 4, 0, 1, 2, 5],
-    ![4, 5, 0, 1, 2, 3],
-    ![6, 7, 0, 1, 2, 3],
-    ![7, 8, 0, 1, 2, 3],
-    ![0, 1, 3, 2, 4, 5],
-    ![3, 4, 6, 5, 7, 8]]
+def posL : Fin 8 → Fin 6 → Fin 3 × Fin 3 :=
+  ![![(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2)],
+    ![(0, 1), (0, 2), (0, 0), (1, 0), (1, 1), (1, 2)],
+    ![(1, 0), (1, 1), (0, 0), (0, 1), (0, 2), (1, 2)],
+    ![(1, 1), (1, 2), (0, 0), (0, 1), (0, 2), (1, 0)],
+    ![(2, 0), (2, 1), (0, 0), (0, 1), (0, 2), (1, 0)],
+    ![(2, 1), (2, 2), (0, 0), (0, 1), (0, 2), (1, 0)],
+    ![(0, 0), (0, 1), (1, 0), (0, 2), (1, 1), (1, 2)],
+    ![(1, 0), (1, 1), (2, 0), (1, 2), (2, 1), (2, 2)]]
 
 theorem posL_injective : ∀ j, Function.Injective (posL j) := by
   decide
@@ -57,12 +57,12 @@ def ctrlL : Fin 8 → Symp (Fin 6) F2 :=
     Symp.mk 1 0]
 
 /-- The flagged circuit of generator `j mod 8`. -/
-def circ (j : ℕ) : FlagCircuit (Fin 9) 6 :=
+def circ (j : ℕ) : FlagCircuit (Fin 3 × Fin 3) 6 :=
   ⟨posL ⟨j % 8, Nat.mod_lt _ (by norm_num)⟩, posL_injective _,
     ctrlL ⟨j % 8, Nat.mod_lt _ (by norm_num)⟩⟩
 
 /-- **The stabilizer space of the code.** -/
-def shorV : Submodule F2 (Symp (Fin 9) F2) := circSpan circ 8
+def shorV : Submodule F2 (Symp (Fin 3 × Fin 3) F2) := circSpan circ 8
 
 /-- The stabilizers by which errors with the same syndrome may differ. -/
 def cs : List (Fin 8 → F2) :=
@@ -80,7 +80,7 @@ def cs : List (Fin 8 → F2) :=
 theorem comm : ∀ i j : Fin 8, Symp.form (circ i).pauli (circ j).pauli = 0 := by
   decide +kernel
 
-theorem dist_single : ∀ (q q' : Fin 9) (a b a' b' : F2),
+theorem dist_single : ∀ (q q' : Fin 3 × Fin 3) (a b a' b' : F2),
     syn (fun j : Fin 8 => (circ j).pauli) (sgl q a b) =
       syn (fun j : Fin 8 => (circ j).pauli) (sgl q' a' b') →
     cs.any (fun c => decide (sgl q a b + sgl q' a' b' = ∑ i, c i • (circ i).pauli)) = true := by
@@ -94,7 +94,7 @@ theorem dist_flag : ∀ j : Fin 8,
 
 /-- **Flag error correction with repeated syndromes and the lookup decoder.** -/
 noncomputable def shorFTEC :
-    ECGadget (Fin 9) (FlagRounds (Fin 9) fun _ => FLoc 6 → LocFault) :=
+    ECGadget (Fin 3 × Fin 3) (FlagRounds (Fin 3 × Fin 3) fun _ => FLoc 6 → LocFault) :=
   flagFTEC (fun j => (circ j).gadget) 8
     (flagLookup (fun j => (circ j).pauli) 8 fun j => (circ j).hookSet)
 
