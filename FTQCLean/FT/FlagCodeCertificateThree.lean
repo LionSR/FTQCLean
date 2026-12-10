@@ -30,6 +30,9 @@ stated as `LowW ε m c`: no part of weight at most `m` has code `c`.
 * `PauliFrame.lowW_two`, `PauliFrame.lowW_three`, `PauliFrame.lowW_four`, `PauliFrame.lowW_six`:
   the low-weight conditions from the codes of the parts of weight at most one and two, the
   latter looked up in a search tree (`PauliFrame.NatTree`).
+* `PauliFrame.mem_false_of_crossCheck`, `PauliFrame.mem_false_of_pairChunks`: Boolean checks of
+  the lookups for pairs of lists, by the recursor of the tree, and for a list in chunks against
+  itself, each pair once.
 -/
 
 open Finset
@@ -332,6 +335,58 @@ inductive NatTree where
 def NatTree.mem : NatTree → ℕ → Bool
   | .leaf, _ => false
   | .node l k r, n => if n < k then l.mem n else if k < n then r.mem n else true
+
+/-- Lookup in a binary search tree by the recursor, which the kernel evaluates faster. -/
+noncomputable def NatTree.memR (t : NatTree) : ℕ → Bool :=
+  NatTree.rec (motive := fun _ => ℕ → Bool) (fun _ => false)
+    (fun _ k _ ml mr n => cond (n.blt k) (ml n) (cond (k.blt n) (mr n) true)) t
+
+theorem NatTree.memR_eq (t : NatTree) (n : ℕ) : t.memR n = t.mem n := by
+  induction t with
+  | leaf => rfl
+  | node l k r hl hr =>
+    change cond (n.blt k) (l.memR n) (cond (k.blt n) (r.memR n) true) = _
+    rw [hl, hr, NatTree.mem]
+    by_cases h₁ : n < k
+    · rw [ite_eq_left h₁, Nat.blt_eq.mpr h₁, Bool.cond_true]
+    · rw [ite_eq_right h₁, (Bool.not_eq_true _).mp (mt Nat.blt_eq.mp h₁), Bool.cond_false]
+      by_cases h₂ : k < n
+      · rw [ite_eq_left h₂, Nat.blt_eq.mpr h₂, Bool.cond_true]
+      · rw [ite_eq_right h₂, (Bool.not_eq_true _).mp (mt Nat.blt_eq.mp h₂), Bool.cond_false]
+
+/-- No code `a ^^^ b ^^^ T`, for `a ∈ A` and `b ∈ B`, is in the tree. -/
+noncomputable def crossCheck (t : NatTree) (T : ℕ) (A B : List ℕ) : Bool :=
+  A.all fun a => B.all fun b => !t.memR (a ^^^ b ^^^ T)
+
+theorem mem_false_of_crossCheck {t : NatTree} {T : ℕ} {A B : List ℕ}
+    (h : crossCheck t T A B = true) : ∀ a ∈ A, ∀ b ∈ B, t.mem (a ^^^ b ^^^ T) = false := by
+  intro a ha b hb
+  simp only [crossCheck, List.all_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at h
+  rw [← NatTree.memR_eq]
+  exact h a ha b hb
+
+/-- The cross checks of chunks of a list with themselves and the later chunks. -/
+def PairChunks (t : NatTree) (T : ℕ) : List (List ℕ) → Prop
+  | [] => True
+  | C :: rest => crossCheck t T C (C :: rest).flatten = true ∧ PairChunks t T rest
+
+/-- The cross checks of the chunks give the cross check of the whole list with itself, by
+symmetry. -/
+theorem mem_false_of_pairChunks {t : NatTree} {T : ℕ} :
+    ∀ {Ls : List (List ℕ)}, PairChunks t T Ls →
+      ∀ a ∈ Ls.flatten, ∀ b ∈ Ls.flatten, t.mem (a ^^^ b ^^^ T) = false
+  | [], _ => by simp
+  | C :: rest, ⟨h, hr⟩ => by
+    have hc := mem_false_of_crossCheck h
+    intro a ha b hb
+    rw [List.flatten_cons] at ha
+    rcases List.mem_append.mp ha with ha | ha
+    · exact hc a ha b hb
+    rw [List.flatten_cons] at hb
+    rcases List.mem_append.mp hb with hb | hb
+    · rw [Nat.xor_comm a b]
+      exact hc b hb a (by rw [List.flatten_cons]; exact List.mem_append_right _ ha)
+    · exact mem_false_of_pairChunks hr a ha b hb
 
 section Low
 

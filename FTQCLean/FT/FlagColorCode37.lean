@@ -721,111 +721,154 @@ theorem code_mem_tree {u : Fin 37 → F2} (hu : hammingNorm u ≤ 2) :
 
 /-! ### The finite conditions -/
 
-set_option maxHeartbeats 0 in
--- The kernel looks up every sum of two codes of weight at most two.
-theorem nil_check_0 :
-    ∀ a ∈ yTwo0, ∀ b ∈ yTwo, yTwoTree.mem (a ^^^ b ^^^ 262144) = false := by
-  decide +kernel
+/-- The codes of weight at most two in chunks, the earlier ones smaller. -/
+def nilChunks : List (List ℕ) :=
+  [(yTwo.drop 0).take 23,
+  (yTwo.drop 23).take 24,
+  (yTwo.drop 47).take 25,
+  (yTwo.drop 72).take 26,
+  (yTwo.drop 98).take 27,
+  (yTwo.drop 125).take 29,
+  (yTwo.drop 154).take 30,
+  (yTwo.drop 184).take 32,
+  (yTwo.drop 216).take 35,
+  (yTwo.drop 251).take 38,
+  (yTwo.drop 289).take 41,
+  (yTwo.drop 330).take 46,
+  (yTwo.drop 376).take 54,
+  (yTwo.drop 430).take 66,
+  (yTwo.drop 496).take 91,
+  (yTwo.drop 587).take 84]
+
+theorem flatten_nilChunks : nilChunks.flatten = yTwo := by decide +kernel
 
 set_option maxHeartbeats 0 in
--- The kernel looks up every sum of two codes of weight at most two.
-theorem nil_check_1 :
-    ∀ a ∈ yTwo1, ∀ b ∈ yTwo, yTwoTree.mem (a ^^^ b ^^^ 262144) = false := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel looks up every sum of two codes of weight at most two.
-theorem nil_check_2 :
-    ∀ a ∈ yTwo2, ∀ b ∈ yTwo, yTwoTree.mem (a ^^^ b ^^^ 262144) = false := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel looks up every sum of two codes of weight at most two.
-theorem nil_check_3 :
-    ∀ a ∈ yTwo3, ∀ b ∈ yTwo, yTwoTree.mem (a ^^^ b ^^^ 262144) = false := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel looks up every sum of two codes of weight at most two.
-theorem nil_check_4 :
-    ∀ a ∈ yTwo4, ∀ b ∈ yTwo, yTwoTree.mem (a ^^^ b ^^^ 262144) = false := by
+-- The kernel looks up the sums of a chunk with itself and the later chunks.
+theorem nil_chunk_0 :
+    crossCheck yTwoTree 262144 ((yTwo.drop 0).take 23) (nilChunks.drop 0).flatten = true := by
   decide +kernel
 
 set_option maxHeartbeats 0 in
--- The kernel looks up every sum of two codes of weight at most two.
-theorem nil_check_5 :
-    ∀ a ∈ yTwo5, ∀ b ∈ yTwo, yTwoTree.mem (a ^^^ b ^^^ 262144) = false := by
+-- The kernel looks up the sums of a chunk with itself and the later chunks.
+theorem nil_chunk_1 :
+    crossCheck yTwoTree 262144 ((yTwo.drop 23).take 24) (nilChunks.drop 1).flatten = true := by
   decide +kernel
 
 set_option maxHeartbeats 0 in
--- The kernel looks up every sum of two codes of weight at most two.
-theorem nil_check_6 :
-    ∀ a ∈ yTwo6, ∀ b ∈ yTwo, yTwoTree.mem (a ^^^ b ^^^ 262144) = false := by
+-- The kernel looks up the sums of a chunk with itself and the later chunks.
+theorem nil_chunk_2 :
+    crossCheck yTwoTree 262144 ((yTwo.drop 47).take 25) (nilChunks.drop 2).flatten = true := by
   decide +kernel
 
 set_option maxHeartbeats 0 in
--- The kernel looks up every sum of two codes of weight at most two.
-theorem nil_check_7 :
-    ∀ a ∈ yTwo7, ∀ b ∈ yTwo, yTwoTree.mem (a ^^^ b ^^^ 262144) = false := by
+-- The kernel looks up the sums of a chunk with itself and the later chunks.
+theorem nil_chunk_3 :
+    crossCheck yTwoTree 262144 ((yTwo.drop 72).take 26) (nilChunks.drop 3).flatten = true := by
   decide +kernel
 
-theorem nil_check : ∀ a ∈ yTwo, ∀ b ∈ yTwo, yTwoTree.mem (a ^^^ b ^^^ 262144) = false :=
-  forall_mem_yTwo nil_check_0 nil_check_1 nil_check_2 nil_check_3 nil_check_4 nil_check_5
-    nil_check_6 nil_check_7
-
-theorem one_one_check_0 :
-    ∀ a ∈ yTwo0, ∀ d ∈ oneCodes, yTwoTree.mem (a ^^^ (d ^^^ 262144)) = false := by
+set_option maxHeartbeats 0 in
+-- The kernel looks up the sums of a chunk with itself and the later chunks.
+theorem nil_chunk_4 :
+    crossCheck yTwoTree 262144 ((yTwo.drop 98).take 27) (nilChunks.drop 4).flatten = true := by
   decide +kernel
 
-theorem one_one_check_1 :
-    ∀ a ∈ yTwo1, ∀ d ∈ oneCodes, yTwoTree.mem (a ^^^ (d ^^^ 262144)) = false := by
+set_option maxHeartbeats 0 in
+-- The kernel looks up the sums of a chunk with itself and the later chunks.
+theorem nil_chunk_5 :
+    crossCheck yTwoTree 262144 ((yTwo.drop 125).take 29) (nilChunks.drop 5).flatten = true := by
   decide +kernel
 
-theorem one_one_check_2 :
-    ∀ a ∈ yTwo2, ∀ d ∈ oneCodes, yTwoTree.mem (a ^^^ (d ^^^ 262144)) = false := by
+set_option maxHeartbeats 0 in
+-- The kernel looks up the sums of a chunk with itself and the later chunks.
+theorem nil_chunk_6 :
+    crossCheck yTwoTree 262144 ((yTwo.drop 154).take 30) (nilChunks.drop 6).flatten = true := by
   decide +kernel
 
-theorem one_one_check_3 :
-    ∀ a ∈ yTwo3, ∀ d ∈ oneCodes, yTwoTree.mem (a ^^^ (d ^^^ 262144)) = false := by
+set_option maxHeartbeats 0 in
+-- The kernel looks up the sums of a chunk with itself and the later chunks.
+theorem nil_chunk_7 :
+    crossCheck yTwoTree 262144 ((yTwo.drop 184).take 32) (nilChunks.drop 7).flatten = true := by
   decide +kernel
 
-theorem one_one_check_4 :
-    ∀ a ∈ yTwo4, ∀ d ∈ oneCodes, yTwoTree.mem (a ^^^ (d ^^^ 262144)) = false := by
+set_option maxHeartbeats 0 in
+-- The kernel looks up the sums of a chunk with itself and the later chunks.
+theorem nil_chunk_8 :
+    crossCheck yTwoTree 262144 ((yTwo.drop 216).take 35) (nilChunks.drop 8).flatten = true := by
   decide +kernel
 
-theorem one_one_check_5 :
-    ∀ a ∈ yTwo5, ∀ d ∈ oneCodes, yTwoTree.mem (a ^^^ (d ^^^ 262144)) = false := by
+set_option maxHeartbeats 0 in
+-- The kernel looks up the sums of a chunk with itself and the later chunks.
+theorem nil_chunk_9 :
+    crossCheck yTwoTree 262144 ((yTwo.drop 251).take 38) (nilChunks.drop 9).flatten = true := by
   decide +kernel
 
-theorem one_one_check_6 :
-    ∀ a ∈ yTwo6, ∀ d ∈ oneCodes, yTwoTree.mem (a ^^^ (d ^^^ 262144)) = false := by
+set_option maxHeartbeats 0 in
+-- The kernel looks up the sums of a chunk with itself and the later chunks.
+theorem nil_chunk_10 :
+    crossCheck yTwoTree 262144 ((yTwo.drop 289).take 41) (nilChunks.drop 10).flatten = true := by
   decide +kernel
 
-theorem one_one_check_7 :
-    ∀ a ∈ yTwo7, ∀ d ∈ oneCodes, yTwoTree.mem (a ^^^ (d ^^^ 262144)) = false := by
+set_option maxHeartbeats 0 in
+-- The kernel looks up the sums of a chunk with itself and the later chunks.
+theorem nil_chunk_11 :
+    crossCheck yTwoTree 262144 ((yTwo.drop 330).take 46) (nilChunks.drop 11).flatten = true := by
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+-- The kernel looks up the sums of a chunk with itself and the later chunks.
+theorem nil_chunk_12 :
+    crossCheck yTwoTree 262144 ((yTwo.drop 376).take 54) (nilChunks.drop 12).flatten = true := by
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+-- The kernel looks up the sums of a chunk with itself and the later chunks.
+theorem nil_chunk_13 :
+    crossCheck yTwoTree 262144 ((yTwo.drop 430).take 66) (nilChunks.drop 13).flatten = true := by
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+-- The kernel looks up the sums of a chunk with itself and the later chunks.
+theorem nil_chunk_14 :
+    crossCheck yTwoTree 262144 ((yTwo.drop 496).take 91) (nilChunks.drop 14).flatten = true := by
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+-- The kernel looks up the sums of a chunk with itself and the later chunks.
+theorem nil_chunk_15 :
+    crossCheck yTwoTree 262144 ((yTwo.drop 587).take 84) (nilChunks.drop 15).flatten = true := by
+  decide +kernel
+
+theorem nil_check : ∀ a ∈ yTwo, ∀ b ∈ yTwo, yTwoTree.mem (a ^^^ b ^^^ 262144) = false := by
+  rw [← flatten_nilChunks]
+  exact mem_false_of_pairChunks ⟨nil_chunk_0, nil_chunk_1, nil_chunk_2, nil_chunk_3, nil_chunk_4,
+    nil_chunk_5, nil_chunk_6, nil_chunk_7, nil_chunk_8, nil_chunk_9, nil_chunk_10, nil_chunk_11,
+    nil_chunk_12, nil_chunk_13, nil_chunk_14, nil_chunk_15, trivial⟩
+
+theorem one_one_cross : crossCheck yTwoTree 262144 yTwo oneCodes = true := by
   decide +kernel
 
 theorem one_one_check :
     ∀ d ∈ oneCodes, ∀ a ∈ yTwo, yTwoTree.mem (a ^^^ (d ^^^ 262144)) = false :=
-  fun d hd => forall_mem_yTwo (p := fun a => yTwoTree.mem (a ^^^ (d ^^^ 262144)) = false)
-    (fun a ha => one_one_check_0 a ha d hd) (fun a ha => one_one_check_1 a ha d hd)
-    (fun a ha => one_one_check_2 a ha d hd) (fun a ha => one_one_check_3 a ha d hd)
-    (fun a ha => one_one_check_4 a ha d hd) (fun a ha => one_one_check_5 a ha d hd)
-    (fun a ha => one_one_check_6 a ha d hd) (fun a ha => one_one_check_7 a ha d hd)
+  fun d hd a ha => by
+    rw [← Nat.xor_assoc]
+    exact mem_false_of_crossCheck one_one_cross a ha d hd
+
+theorem one_cross : crossCheck yTwoTree 262144 yOne faceCodes = true := by
+  decide +kernel
 
 theorem one_check :
-    ∀ d ∈ faceCodes, ∀ a ∈ yOne, yTwoTree.mem (a ^^^ (d ^^^ 262144)) = false := by
-  decide +kernel
+    ∀ d ∈ faceCodes, ∀ a ∈ yOne, yTwoTree.mem (a ^^^ (d ^^^ 262144)) = false :=
+  fun d hd a ha => by
+    rw [← Nat.xor_assoc]
+    exact mem_false_of_crossCheck one_cross a ha d hd
 
 theorem two_one_one_check :
-    ∀ a ∈ oneCodes, ∀ b ∈ oneCodes, yTwoTree.mem (a ^^^ b ^^^ 262144) = false := by
-  decide +kernel
+    ∀ a ∈ oneCodes, ∀ b ∈ oneCodes, yTwoTree.mem (a ^^^ b ^^^ 262144) = false :=
+  mem_false_of_crossCheck (by decide +kernel)
 
-set_option maxHeartbeats 0 in
--- The kernel looks up the codes for every pair.
 theorem two_one_check :
-    ∀ a ∈ oneCodes, ∀ b ∈ faceCodes, yTwoTree.mem (a ^^^ b ^^^ 262144) = false := by
-  decide +kernel
+    ∀ a ∈ oneCodes, ∀ b ∈ faceCodes, yTwoTree.mem (a ^^^ b ^^^ 262144) = false :=
+  mem_false_of_crossCheck (by decide +kernel)
 
 set_option maxHeartbeats 0 in
 -- The kernel compares every pair.
