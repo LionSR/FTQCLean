@@ -406,6 +406,7 @@ import FTQCLean.Stabilizer.Convolutional
 import FTQCLean.Stabilizer.Distance
 import FTQCLean.Stabilizer.EAQECC
 import FTQCLean.Stabilizer.LogicalCounting
+import FTQCLean.Stabilizer.SubsystemCleaning
 import FTQCLean.Stabilizer.Equivalence
 import FTQCLean.Stabilizer.Floquet
 import FTQCLean.Stabilizer.Frame
