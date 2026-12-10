@@ -25,6 +25,8 @@ term, and two new kinds of exceptional vertices appear, counted by the noise:
 * `QuantumTanner.Decomp.stall_own_noisy`: Lemma 14 with noise.
 * `QuantumTanner.Decomp.lt_card_rowNbr_noisy`, `QuantumTanner.Decomp.lt_card_colNbr_noisy`.
 * `QuantumTanner.Decomp.norm_le_of_stalled_noisy`: the noisy Theorem 12.
+* `QuantumTanner.Decomp.norm_le_of_stalled_noisy_large_degree`: for large degree the residual
+  norm is at most `(96 / (ε ρ α) + 128 / (ε δ)) |N|`.
 -/
 
 open Finset LinearCode
@@ -696,6 +698,118 @@ theorem norm_le_of_stalled_noisy (hD : D.IsMin) (hs : Stalled CA CB (W + N) ε)
     have : K * D.norm ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hK.le (Nat.cast_nonneg _)
     have : 0 ≤ 4 * Δ * R := by positivity
     linarith
+
+end Decomp
+
+/-! ### Explicit constants for large degree -/
+
+/-- The mixing condition of the noisy Theorem 12 for large degree, with a factor-two gap. -/
+theorem gap_of_large_degree {ε ρ α δ L lamA lamB : ℝ} {Δ : ℕ} (hε : 0 < ε) (hρ : 0 < ρ)
+    (hα : 0 < α) (hδ : 0 < δ) (hΔ : 0 < Δ) (hL : 0 ≤ L) (hlA : lamA ^ 2 ≤ L * Δ)
+    (hlB : lamB ^ 2 ≤ L * Δ) (hαL : 512 * L * α ≤ (ε * δ) ^ 2)
+    (hbig : 768 * L ^ 2 ≤ (ε * ρ * α) ^ 2 * Δ) :
+    4 * (lamA * lamB) ^ 2 * (1 + 2 * Δ) * (ε * δ * Δ / 4) ^ 2 +
+        4 * α * Δ * (lamA ^ 2 + lamB ^ 2) * (ε * ρ * α * Δ ^ 2 / 4) ^ 2 ≤
+      (ε * ρ * α * Δ ^ 2 / 4) ^ 2 * (ε * δ * Δ / 4) ^ 2 / 2 := by
+  have hΔr : (1 : ℝ) ≤ Δ := by exact_mod_cast hΔ
+  set W := (ε * ρ * α * Δ ^ 2 / 4) ^ 2 with hW
+  set M := (ε * δ * Δ / 4) ^ 2 with hM
+  have hMpos : 0 < M := by positivity
+  have hWnn : 0 ≤ W := by positivity
+  have hlam2 : (lamA * lamB) ^ 2 ≤ (L * Δ) ^ 2 := by
+    rw [mul_pow, sq (L * Δ)]
+    exact mul_le_mul hlA hlB (sq_nonneg _) (by positivity)
+  have h1 : 4 * (lamA * lamB) ^ 2 * (1 + 2 * Δ) ≤ 12 * L ^ 2 * Δ ^ 3 := by
+    have : (1 + 2 * (Δ : ℝ)) ≤ 3 * Δ := by linarith
+    calc 4 * (lamA * lamB) ^ 2 * (1 + 2 * Δ) ≤ 4 * (L * Δ) ^ 2 * (3 * Δ) :=
+          mul_le_mul (by linarith) this (by positivity) (by positivity)
+      _ = 12 * L ^ 2 * Δ ^ 3 := by ring
+  have h2 : 12 * L ^ 2 * Δ ^ 3 ≤ W / 4 := by
+    have : 768 * L ^ 2 * Δ ^ 3 ≤ (ε * ρ * α) ^ 2 * Δ * Δ ^ 3 :=
+      mul_le_mul_of_nonneg_right hbig (by positivity)
+    rw [hW]
+    nlinarith
+  have h3 : 4 * α * Δ * (lamA ^ 2 + lamB ^ 2) ≤ M / 4 := by
+    have : lamA ^ 2 + lamB ^ 2 ≤ 2 * L * Δ := by linarith
+    calc 4 * α * Δ * (lamA ^ 2 + lamB ^ 2) ≤ 4 * α * Δ * (2 * L * Δ) :=
+          mul_le_mul_of_nonneg_left this (by positivity)
+      _ = 8 * L * α * Δ ^ 2 := by ring
+      _ ≤ (ε * δ) ^ 2 / 64 * Δ ^ 2 := by
+          apply mul_le_mul_of_nonneg_right _ (by positivity); linarith
+      _ = M / 4 := by rw [hM]; ring
+  calc 4 * (lamA * lamB) ^ 2 * (1 + 2 * Δ) * M + 4 * α * Δ * (lamA ^ 2 + lamB ^ 2) * W
+      ≤ W / 4 * M + M / 4 * W :=
+        add_le_add (mul_le_mul_of_nonneg_right (h1.trans h2) hMpos.le)
+          (mul_le_mul_of_nonneg_right h3 hWnn)
+    _ = W * M / 2 := by ring
+
+namespace Decomp
+
+variable {W N : Sq A B → F2} (D : Decomp CA CB W) {ε ρ α : ℝ} {Δ : ℕ}
+
+/-- **Single-shot form of Theorem 12.** For large degree, if the decoder is stalled on `W + N` and
+the minimum norm of a decomposition of `W` is below a constant fraction of `|G|`, then it is at
+most `(96 / (ε ρ α) + 128 / (ε δ)) |N|`, independently of the degree. -/
+theorem norm_le_of_stalled_noisy_large_degree {δ L lamA lamB : ℝ} (hD : D.IsMin)
+    (hs : Stalled CA CB (W + N) ε) (hε : 0 < ε) (hρ : 0 < ρ) (hα : 0 < α) (hδ : 0 < δ)
+    (hpe : IsProductExpanding CA CB ρ) (hA : A.card = Δ) (hB : B.card = Δ) (hΔ : 0 < Δ) {d : ℕ}
+    (hδd : δ * Δ ≤ d) (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x)
+    (hdB : ∀ x ∈ CB, x ≠ 0 → d ≤ hammingNorm x) (hL : 0 ≤ L) (hlamA : 0 ≤ lamA)
+    (hlamB : 0 ≤ lamB) (hlA : lamA ^ 2 ≤ L * Δ) (hlB : lamB ^ 2 ≤ L * Δ)
+    (hspA : ∀ w : G → ℝ, ∑ g, w g = 0 → ∑ g, leftOp A w g ^ 2 ≤ lamA ^ 2 * ∑ g, w g ^ 2)
+    (hspB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lamB ^ 2 * ∑ g, v g ^ 2)
+    (hαL : 512 * L * α ≤ (ε * δ) ^ 2) (hαδ : 8 * α ≤ ε * δ)
+    (hbig : 768 * L ^ 2 ≤ (ε * ρ * α) ^ 2 * Δ)
+    (hn1 : 8 * D.norm ≤ ε * ρ * α * Fintype.card G) (hn2 : 8 * D.norm ≤ ε * δ * Fintype.card G) :
+    (D.norm : ℝ) ≤ (96 / (ε * ρ * α) + 128 / (ε * δ)) * hammingNorm N := by
+  have hΔr : (1 : ℝ) ≤ Δ := by exact_mod_cast hΔ
+  have hΔ0 : (0 : ℝ) < Δ := by linarith
+  have hG : (0 : ℝ) < Fintype.card G := by exact_mod_cast Fintype.card_pos
+  obtain ⟨w, hw⟩ : ∃ w : ℝ, w = ε * ρ * α * Δ ^ 2 / 4 := ⟨_, rfl⟩
+  obtain ⟨m, hm⟩ : ∃ m : ℝ, m = ε * δ * Δ / 4 := ⟨_, rfl⟩
+  obtain ⟨κ, hκ⟩ : ∃ κ : ℝ, κ = ε * δ * Δ / 8 := ⟨_, rfl⟩
+  have hwp : 0 < w := by rw [hw]; positivity
+  have hmp : 0 < m := by rw [hm]; positivity
+  have hκp : 0 < κ := by rw [hκ]; positivity
+  have hmd : m ≤ ε * d / 2 - α * Δ - κ := by
+    have h1 : ε * (δ * Δ) ≤ ε * d := mul_le_mul_of_nonneg_left hδd hε.le
+    have h2 : 8 * α * Δ ≤ ε * δ * Δ := mul_le_mul_of_nonneg_right hαδ hΔ0.le
+    rw [hm, hκ]
+    nlinarith
+  have hNw : 2 * (Δ ^ 2 / Fintype.card G) * D.norm ≤ ε * ρ * α * Δ ^ 2 / 4 := by
+    rw [show 2 * ((Δ : ℝ) ^ 2 / Fintype.card G) * D.norm =
+      Δ ^ 2 * (8 * D.norm) / (4 * Fintype.card G) by ring, div_le_iff₀ (by positivity)]
+    nlinarith [mul_le_mul_of_nonneg_left hn1 (by positivity : (0 : ℝ) ≤ Δ ^ 2)]
+  have hNm : 2 * (Δ / Fintype.card G) * D.norm ≤ m := by
+    rw [hm, show 2 * ((Δ : ℝ) / Fintype.card G) * D.norm =
+      Δ * (8 * D.norm) / (4 * Fintype.card G) by ring, div_le_iff₀ (by positivity)]
+    nlinarith [mul_le_mul_of_nonneg_left hn2 hΔ0.le]
+  have hmain := D.norm_le_of_stalled_noisy hD hs hε hρ hα hpe hA hB hΔ hdA hdB hlamA hlamB hspA
+    hspB hκp hmp.le hmd hNw hNm
+  have hgap := gap_of_large_degree hε hρ hα hδ hΔ hL hlA hlB hαL hbig
+  rw [← hw] at hmain hgap
+  rw [← hm] at hgap
+  set n := (hammingNorm N : ℝ)
+  have hn0 : 0 ≤ n := Nat.cast_nonneg _
+  have hX0 : (0 : ℝ) ≤ D.norm := Nat.cast_nonneg _
+  have hP : 0 < w ^ 2 * m ^ 2 / 2 := by positivity
+  -- the coefficient of `|N|`
+  have r1 : w ^ 2 * m ^ 2 / 2 * (96 / (ε * ρ * α)) = 12 * Δ ^ 2 * (w * m ^ 2) := by
+    rw [hw]; field_simp; ring
+  have r2 : w ^ 2 * m ^ 2 / 2 * (128 / (ε * δ)) = 4 * Δ * (2 * w ^ 2 * m ^ 2 / κ) := by
+    rw [hκ, hm]; field_simp; ring
+  have r3 : 4 * (Δ : ℝ) * (1 + 2 * Δ) ≤ 12 * Δ ^ 2 := by nlinarith
+  have hwm : 0 ≤ w * m ^ 2 * n := by positivity
+  refine le_of_mul_le_mul_left ?_ hP
+  calc w ^ 2 * m ^ 2 / 2 * D.norm
+      ≤ (w ^ 2 * m ^ 2 - (4 * (lamA * lamB) ^ 2 * (1 + 2 * Δ) * m ^ 2 +
+          4 * α * Δ * (lamA ^ 2 + lamB ^ 2) * w ^ 2)) * D.norm :=
+        mul_le_mul_of_nonneg_right (by linarith) hX0
+    _ ≤ 4 * Δ * (((1 + 2 * Δ) * w * m ^ 2 + 2 * w ^ 2 * m ^ 2 / κ) * n) := hmain
+    _ = 4 * Δ * (1 + 2 * Δ) * (w * m ^ 2 * n) + 4 * Δ * (2 * w ^ 2 * m ^ 2 / κ) * n := by ring
+    _ ≤ 12 * Δ ^ 2 * (w * m ^ 2 * n) + 4 * Δ * (2 * w ^ 2 * m ^ 2 / κ) * n := by gcongr
+    _ = w ^ 2 * m ^ 2 / 2 * ((96 / (ε * ρ * α) + 128 / (ε * δ)) * n) := by
+        linear_combination (-n) * r1 + (-n) * r2
 
 end Decomp
 
