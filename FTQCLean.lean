@@ -440,6 +440,7 @@ import FTQCLean.Stabilizer.QuantumTannerDecomp
 import FTQCLean.Stabilizer.QuantumTannerStall
 import FTQCLean.Stabilizer.QuantumTannerDecoder
 import FTQCLean.Stabilizer.QuantumTannerDecoderRadius
+import FTQCLean.Stabilizer.QuantumTannerDecoderRegime
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
