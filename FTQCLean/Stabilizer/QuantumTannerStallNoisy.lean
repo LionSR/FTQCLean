@@ -1,0 +1,329 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.Stabilizer.QuantumTannerStall
+
+/-!
+# The stalled decoder with noise
+
+Theorem 12 of Leverrier–Zémor, with noise: the decoder is stalled on `W + N`, where `W` has a
+line decomposition of small norm and `N` is arbitrary. Then the minimum norm of a decomposition
+of `W` is `O(|N|)`. With `N = 0` this recovers `QuantumTanner.Decomp.eq_zero_of_stalled`. This is
+the step behind single-shot decoding: noisy syndromes produce a noisy mismatch, and the decoder
+stops with a residual mismatch whose line part is controlled by the noise.
+
+The proof follows `QuantumTanner.Decomp.eq_zero_of_stalled`. Each local inequality gains a noise
+term, and two new kinds of exceptional vertices appear, counted by the noise:
+
+* **noisy vertices**, whose view of `N` has weight at least `w`: at most `|N| / w` per type;
+* **noisy columns and rows**, meeting `N` in at least `κ` places: at most `|N| / κ` per type.
+
+## Main results
+
+* `QuantumTanner.Decomp.stall_own_noisy`: Lemma 14 with noise.
+* `QuantumTanner.Decomp.lt_card_rowNbr_noisy`, `QuantumTanner.Decomp.lt_card_colNbr_noisy`.
+* `QuantumTanner.Decomp.norm_le_of_stalled_noisy`: the noisy Theorem 12.
+-/
+
+open Finset LinearCode
+
+namespace QuantumTanner
+
+variable {G : Type*} [Group G] [Fintype G] [DecidableEq G] {A B : Finset G}
+variable {CA : LinearCode F2 A} {CB : LinearCode F2 B}
+
+/-! ### More overlaps -/
+
+section Generic
+
+variable {ι : Type*} [Fintype ι]
+
+theorem ov_add_le_right (x y z : ι → F2) : ov x (y + z) ≤ ov x y + ov x z := by
+  classical
+  unfold ov
+  refine (Finset.card_le_card fun p hp => ?_).trans (Finset.card_union_le _ _)
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union,
+    Pi.add_apply] at hp ⊢
+  by_contra h
+  push Not at h
+  have hy := h.1 hp.1
+  have hz := h.2 hp.1
+  exact hp.2 (by rw [hy, hz, add_zero])
+
+theorem ov_le_right (x y : ι → F2) : ov x y ≤ hammingNorm y := by
+  rw [ov_comm]; exact ov_le_left y x
+
+/-- `|x| ≤ ov(x + r + o + n, x) + ov(x, r) + ov(x, o) + ov(x, n)`. -/
+theorem ov_add4_ge (x r o n : ι → F2) :
+    hammingNorm x ≤ ov (x + r + o + n) x + ov x r + ov x o + ov x n := by
+  have h1 := ov_add3_ge x r (o + n)
+  have h2 := ov_add_le_right x o n
+  rw [← add_assoc] at h1
+  omega
+
+variable {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂] [DecidableEq ι₁] [DecidableEq ι₂]
+
+omit [DecidableEq ι₁] in
+/-- A column meets `n` only inside the column `b` of `n`. -/
+theorem ov_colPart_le_colPart (c n : ι₁ × ι₂ → F2) (b : ι₂) :
+    ov (colPart c b) n ≤ hammingNorm (colPart n b) := by
+  unfold ov hammingNorm
+  refine Finset.card_le_card fun p hp => ?_
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
+  have := (colPart_ne hp.1).1
+  simpa [colPart, this] using hp.2
+
+omit [DecidableEq ι₂] in
+/-- A row meets `n` only inside the row `a` of `n`. -/
+theorem ov_rowPart_le_rowPart (r n : ι₁ × ι₂ → F2) (a : ι₁) :
+    ov (rowPart r a) n ≤ hammingNorm (rowPart n a) := by
+  unfold ov hammingNorm
+  refine Finset.card_le_card fun p hp => ?_
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
+  have := (rowPart_ne hp.1).1
+  simpa [rowPart, this] using hp.2
+
+omit [DecidableEq ι₁] in
+/-- The columns of an array partition its support. -/
+theorem sum_hammingNorm_colPart (y : ι₁ × ι₂ → F2) :
+    ∑ b, hammingNorm (colPart y b) = hammingNorm y := by
+  unfold hammingNorm
+  rw [Finset.card_eq_sum_card_fiberwise (f := Prod.snd) (t := Finset.univ)
+    (fun _ _ => Finset.mem_univ _)]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  congr 1
+  ext p
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, colPart]
+  by_cases h : p.2 = b <;> simp [h]
+
+omit [DecidableEq ι₂] in
+/-- The rows of an array partition its support. -/
+theorem sum_hammingNorm_rowPart (y : ι₁ × ι₂ → F2) :
+    ∑ a, hammingNorm (rowPart y a) = hammingNorm y := by
+  unfold hammingNorm
+  rw [Finset.card_eq_sum_card_fiberwise (f := Prod.fst) (t := Finset.univ)
+    (fun _ _ => Finset.mem_univ _)]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  congr 1
+  ext p
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, rowPart]
+  by_cases h : p.1 = a <;> simp [h]
+
+end Generic
+
+/-! ### Counting the noise -/
+
+/-- The vertices of type `σ` whose view of `N` has weight at least `w`. -/
+noncomputable def noisyV (N : Sq A B → F2) (w : ℝ) (σ : Bool × Bool) : Finset G :=
+  {h | w ≤ (hammingNorm (vw σ h N) : ℝ)}
+
+omit [DecidableEq G] in
+theorem card_noisyV_le (N : Sq A B → F2) {w : ℝ} (σ : Bool × Bool) :
+    w * #(noisyV N w σ) ≤ hammingNorm N := by
+  classical
+  calc w * #(noisyV N w σ) = ∑ h ∈ noisyV N w σ, w := by
+        rw [Finset.sum_const, nsmul_eq_mul]; ring
+    _ ≤ ∑ h ∈ noisyV N w σ, (hammingNorm (vw σ h N) : ℝ) :=
+        Finset.sum_le_sum fun h hh => (Finset.mem_filter.1 hh).2
+    _ ≤ ∑ h, (hammingNorm (vw σ h N) : ℝ) :=
+        Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
+          (fun _ _ _ => Nat.cast_nonneg _)
+    _ = hammingNorm N := by
+        rw [← Nat.cast_sum]
+        exact_mod_cast sum_univ_hammingNorm_view (isChart_chart σ) N
+
+/-- The noisy columns at the vertices of type `σ`: pairs `(h, b)` whose column `b` of the view of
+`N` has weight at least `κ`. -/
+noncomputable def noisyCol (N : Sq A B → F2) (κ : ℝ) (σ : Bool × Bool) : Finset (G × B) :=
+  {e | κ ≤ (hammingNorm (colPart (vw σ e.1 N) e.2) : ℝ)}
+
+/-- The noisy rows at the vertices of type `σ`. -/
+noncomputable def noisyRow (N : Sq A B → F2) (κ : ℝ) (σ : Bool × Bool) : Finset (G × A) :=
+  {e | κ ≤ (hammingNorm (rowPart (vw σ e.1 N) e.2) : ℝ)}
+
+theorem card_noisyCol_le (N : Sq A B → F2) {κ : ℝ} (σ : Bool × Bool) :
+    κ * #(noisyCol N κ σ) ≤ hammingNorm N := by
+  calc κ * #(noisyCol N κ σ) = ∑ e ∈ noisyCol N κ σ, κ := by
+        rw [Finset.sum_const, nsmul_eq_mul]; ring
+    _ ≤ ∑ e ∈ noisyCol N κ σ, (hammingNorm (colPart (vw σ e.1 N) e.2) : ℝ) :=
+        Finset.sum_le_sum fun e he => (Finset.mem_filter.1 he).2
+    _ ≤ ∑ e : G × B, (hammingNorm (colPart (vw σ e.1 N) e.2) : ℝ) :=
+        Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
+          (fun _ _ _ => Nat.cast_nonneg _)
+    _ = hammingNorm N := by
+        rw [Fintype.sum_prod_type]
+        simp only [← Nat.cast_sum, sum_hammingNorm_colPart]
+        exact_mod_cast sum_univ_hammingNorm_view (isChart_chart σ) N
+
+theorem card_noisyRow_le (N : Sq A B → F2) {κ : ℝ} (σ : Bool × Bool) :
+    κ * #(noisyRow N κ σ) ≤ hammingNorm N := by
+  calc κ * #(noisyRow N κ σ) = ∑ e ∈ noisyRow N κ σ, κ := by
+        rw [Finset.sum_const, nsmul_eq_mul]; ring
+    _ ≤ ∑ e ∈ noisyRow N κ σ, (hammingNorm (rowPart (vw σ e.1 N) e.2) : ℝ) :=
+        Finset.sum_le_sum fun e he => (Finset.mem_filter.1 he).2
+    _ ≤ ∑ e : G × A, (hammingNorm (rowPart (vw σ e.1 N) e.2) : ℝ) :=
+        Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
+          (fun _ _ _ => Nat.cast_nonneg _)
+    _ = hammingNorm N := by
+        rw [Fintype.sum_prod_type]
+        simp only [← Nat.cast_sum, sum_hammingNorm_rowPart]
+        exact_mod_cast sum_univ_hammingNorm_view (isChart_chart σ) N
+
+namespace Decomp
+
+variable {W N : Sq A B → F2} (D : Decomp CA CB W) {ε ρ α : ℝ} {Δ : ℕ}
+
+/-! ### Local inequalities with noise -/
+
+/-- **Lemma 14 with noise**: `ε |y_v| < 2 ov(y_v, o_v) + 2 ov(y_v, n_v)` at an active vertex. -/
+theorem stall_own_noisy (hs : Stalled CA CB (W + N) ε) {τ : Bool × Bool} {h : G}
+    (h0 : D.own τ h ≠ 0) :
+    ε * hammingNorm (D.own τ h) <
+      2 * ov (D.own τ h) (D.oth τ h) + 2 * ov (D.own τ h) (vw τ h N) := by
+  have h1 := hs.ov_lt τ h (D.own_mem τ h) h0
+  rw [vw_add, D.vw_eq τ h] at h1
+  have h3 := ov_add3_ge (D.own τ h) (D.oth τ h) (vw τ h N)
+  have h1' : 2 * (ov (D.own τ h + D.oth τ h + vw τ h N) (D.own τ h) : ℝ) <
+      (2 - ε) * hammingNorm (D.own τ h) := h1
+  have h3' : (hammingNorm (D.own τ h) : ℝ) ≤ ov (D.own τ h + D.oth τ h + vw τ h N) (D.own τ h) +
+      ov (D.own τ h) (D.oth τ h) + ov (D.own τ h) (vw τ h N) := by exact_mod_cast h3
+  linarith
+
+/-- A vertex that is neither heavy nor noisy carries fewer than `α Δ` lines; here
+`w = ε ρ α Δ² / 4`. -/
+theorem lnorm_lt_of_light_noisy (hD : D.IsMin) (hs : Stalled CA CB (W + N) ε) (hε : 0 < ε)
+    (hρ : 0 < ρ) (hα : 0 < α) (hpe : IsProductExpanding CA CB ρ) (hA : A.card = Δ)
+    (hB : B.card = Δ) (hΔ : 0 < Δ) {σ : Bool × Bool} {h : G}
+    (hh : h ∉ D.heavy (ε * ρ * α * Δ ^ 2 / 4) σ)
+    (hn : h ∉ noisyV N (ε * ρ * α * Δ ^ 2 / 4) σ) :
+    (D.lnorm σ h : ℝ) < α * Δ := by
+  by_cases h0 : D.own σ h = 0
+  · rw [D.lnorm_eq_zero_of_own hD h0, Nat.cast_zero]
+    positivity
+  have hh' : (ov (D.own σ h) (D.oth σ h) : ℝ) < ε * ρ * α * Δ ^ 2 / 4 := by
+    simpa [heavy] using hh
+  have hn' : (hammingNorm (vw σ h N) : ℝ) < ε * ρ * α * Δ ^ 2 / 4 := by
+    simpa [noisyV] using hn
+  have hov : (ov (D.own σ h) (vw σ h N) : ℝ) ≤ hammingNorm (vw σ h N) := by
+    exact_mod_cast ov_le_right _ _
+  have h1 := D.stall_own_noisy hs h0
+  have h2 := D.mul_lnorm_le hD hρ.le hpe hA hB σ h
+  have h3 : (hammingNorm (D.own σ h) : ℝ) < ρ * α * Δ ^ 2 := by
+    by_contra hc
+    push Not at hc
+    nlinarith [mul_le_mul_of_nonneg_left hc hε.le]
+  have hρΔ : 0 < ρ * Δ := by positivity
+  by_contra hc
+  push Not at hc
+  nlinarith [mul_le_mul_of_nonneg_left hc hρΔ.le]
+
+/-- **Lemma 14 for a column, with noise.** -/
+theorem lt_card_rowNbr_noisy (hs : Stalled CA CB (W + N) ε) (hε : 0 ≤ ε) {d : ℕ}
+    (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x) {τ : Bool × Bool} {v : G}
+    (hv : (D.lnorm τ v : ℝ) < α * Δ) {b : B} (hb : b ∈ colSupp (D.cl τ v)) :
+    ε * d / 2 - α * Δ - hammingNorm (colPart (vw τ v N) b) <
+      #{a : A | rowNbr (flip2 τ) (colNbr τ v b) a ∈ D.act (diag τ)} := by
+  set x := colPart (D.cl τ v) b
+  have hxm : x ∈ productCode CA ⊤ := colPart_mem (D.cl_mem τ v) b
+  have hx0 : x ≠ 0 := fun h0 => (Finset.mem_filter.1 hb).2 (by
+    funext a
+    have := congrFun h0 (a, b)
+    simpa [x, colPart, col] using this)
+  have h1 := hs.ov_lt τ v (Submodule.mem_sup_left hxm) hx0
+  rw [vw_add, D.vw_eq] at h1
+  have hc : ov (D.own τ v + D.oth τ v + vw τ v N) x = ov (x + D.rl τ v + D.oth τ v + vw τ v N) x :=
+    ov_congr_left fun p hp => by
+      simp only [own, Pi.add_apply, (colPart_ne hp).2, x]
+  rw [hc] at h1
+  have h3 := ov_add4_ge x (D.rl τ v) (D.oth τ v) (vw τ v N)
+  have h4 : ov x (D.rl τ v) ≤ D.lnorm τ v :=
+    (ov_colPart_le _ _ b).trans (Nat.le_add_left _ _)
+  have h5 : ov x (D.oth τ v) ≤
+      #{a : A | rowNbr (flip2 τ) (colNbr τ v b) a ∈ D.act (diag τ)} := by
+    unfold ov
+    refine Finset.card_le_card_of_injOn (fun p => p.1) (fun p hp => ?_)
+      (fun p hp p' hp' h => ?_)
+    · simp only [Finset.coe_filter, Finset.mem_univ, true_and] at hp ⊢
+      obtain ⟨hpb, -⟩ := colPart_ne hp.1
+      have := hp.2
+      rcases p with ⟨a, b'⟩
+      simp only at hpb ⊢
+      subst hpb
+      rw [D.oth_eq_own_corner] at this
+      exact Finset.mem_filter.2 ⟨Finset.mem_univ _, fun h0 => this (by simp [h0])⟩
+    · simp only [Finset.coe_filter, Finset.mem_univ, true_and] at hp hp'
+      exact Prod.ext h ((colPart_ne hp.1).1.trans (colPart_ne hp'.1).1.symm)
+  have h5n := ov_colPart_le_colPart (D.cl τ v) (vw τ v N) b
+  have h6 : d ≤ hammingNorm x := by
+    have hcol : col (D.cl τ v) b ∈ CA := (D.cl_mem τ v).2 b
+    have hne : col (D.cl τ v) b ≠ 0 := (Finset.mem_filter.1 hb).2
+    exact (hdA _ hcol hne).trans (hammingNorm_col_le_colPart _ _)
+  have h1' : 2 * (ov (x + D.rl τ v + D.oth τ v + vw τ v N) x : ℝ) < (2 - ε) * hammingNorm x := h1
+  have h3' : (hammingNorm x : ℝ) ≤ ov (x + D.rl τ v + D.oth τ v + vw τ v N) x + ov x (D.rl τ v) +
+      ov x (D.oth τ v) + ov x (vw τ v N) := by exact_mod_cast h3
+  have h4' : (ov x (D.rl τ v) : ℝ) ≤ D.lnorm τ v := by exact_mod_cast h4
+  have h5' : (ov x (D.oth τ v) : ℝ) ≤
+      #{a : A | rowNbr (flip2 τ) (colNbr τ v b) a ∈ D.act (diag τ)} := by exact_mod_cast h5
+  have h5n' : (ov x (vw τ v N) : ℝ) ≤ hammingNorm (colPart (vw τ v N) b) := by
+    exact_mod_cast h5n
+  have h6' : ε * d ≤ ε * hammingNorm x := mul_le_mul_of_nonneg_left (by exact_mod_cast h6) hε
+  linarith
+
+/-- **Lemma 14 for a row, with noise.** -/
+theorem lt_card_colNbr_noisy (hs : Stalled CA CB (W + N) ε) (hε : 0 ≤ ε) {d : ℕ}
+    (hdB : ∀ x ∈ CB, x ≠ 0 → d ≤ hammingNorm x) {τ : Bool × Bool} {v : G}
+    (hv : (D.lnorm τ v : ℝ) < α * Δ) {a : A} (ha : a ∈ rowSupp (D.rl τ v)) :
+    ε * d / 2 - α * Δ - hammingNorm (rowPart (vw τ v N) a) <
+      #{b : B | colNbr (flip1 τ) (rowNbr τ v a) b ∈ D.act (diag τ)} := by
+  set x := rowPart (D.rl τ v) a
+  have hxm : x ∈ productCode ⊤ CB := rowPart_mem (D.rl_mem τ v) a
+  have hx0 : x ≠ 0 := fun h0 => (Finset.mem_filter.1 ha).2 (by
+    funext b
+    have := congrFun h0 (a, b)
+    simpa [x, rowPart, row] using this)
+  have h1 := hs.ov_lt τ v (Submodule.mem_sup_right hxm) hx0
+  rw [vw_add, D.vw_eq] at h1
+  have hc : ov (D.own τ v + D.oth τ v + vw τ v N) x = ov (x + D.cl τ v + D.oth τ v + vw τ v N) x :=
+    ov_congr_left fun p hp => by
+      simp only [own, Pi.add_apply, (rowPart_ne hp).2, x]
+      abel
+  rw [hc] at h1
+  have h3 := ov_add4_ge x (D.cl τ v) (D.oth τ v) (vw τ v N)
+  have h4 : ov x (D.cl τ v) ≤ D.lnorm τ v :=
+    (ov_rowPart_le _ _ a).trans (Nat.le_add_right _ _)
+  have h5 : ov x (D.oth τ v) ≤
+      #{b : B | colNbr (flip1 τ) (rowNbr τ v a) b ∈ D.act (diag τ)} := by
+    unfold ov
+    refine Finset.card_le_card_of_injOn (fun p => p.2) (fun p hp => ?_)
+      (fun p hp p' hp' h => ?_)
+    · simp only [Finset.coe_filter, Finset.mem_univ, true_and] at hp ⊢
+      obtain ⟨hpa, -⟩ := rowPart_ne hp.1
+      have := hp.2
+      rcases p with ⟨a', b⟩
+      simp only at hpa ⊢
+      subst hpa
+      rw [D.oth_eq_own_corner'] at this
+      exact Finset.mem_filter.2 ⟨Finset.mem_univ _, fun h0 => this (by simp [h0])⟩
+    · simp only [Finset.coe_filter, Finset.mem_univ, true_and] at hp hp'
+      exact Prod.ext ((rowPart_ne hp.1).1.trans (rowPart_ne hp'.1).1.symm) h
+  have h5n := ov_rowPart_le_rowPart (D.rl τ v) (vw τ v N) a
+  have h6 : d ≤ hammingNorm x := by
+    have hrow : row (D.rl τ v) a ∈ CB := (D.rl_mem τ v).1 a
+    have hne : row (D.rl τ v) a ≠ 0 := (Finset.mem_filter.1 ha).2
+    exact (hdB _ hrow hne).trans (hammingNorm_row_le_rowPart _ _)
+  have h1' : 2 * (ov (x + D.cl τ v + D.oth τ v + vw τ v N) x : ℝ) < (2 - ε) * hammingNorm x := h1
+  have h3' : (hammingNorm x : ℝ) ≤ ov (x + D.cl τ v + D.oth τ v + vw τ v N) x + ov x (D.cl τ v) +
+      ov x (D.oth τ v) + ov x (vw τ v N) := by exact_mod_cast h3
+  have h4' : (ov x (D.cl τ v) : ℝ) ≤ D.lnorm τ v := by exact_mod_cast h4
+  have h5' : (ov x (D.oth τ v) : ℝ) ≤
+      #{b : B | colNbr (flip1 τ) (rowNbr τ v a) b ∈ D.act (diag τ)} := by exact_mod_cast h5
+  have h5n' : (ov x (vw τ v N) : ℝ) ≤ hammingNorm (rowPart (vw τ v N) a) := by
+    exact_mod_cast h5n
+  have h6' : ε * d ≤ ε * hammingNorm x := mul_le_mul_of_nonneg_left (by exact_mod_cast h6) hε
+  linarith
+
+end Decomp
+
+end QuantumTanner
