@@ -142,6 +142,7 @@ import FTQCLean.FT.AharonovBenOr.FactoryWorkspaceInstrument
 import FTQCLean.FT.AharonovBenOr.FactoryCopyInstrument
 import FTQCLean.FT.AharonovBenOr.FactoryBirthInstrument
 import FTQCLean.FT.AharonovBenOr.FactoryPreliminaryInstrument
+import FTQCLean.FT.AharonovBenOr.FactoryResourceInstrument
 import FTQCLean.FT.AharonovBenOr.FactoryNativeRecovery
 import FTQCLean.FT.AharonovBenOr.FactoryCompiledRecovery
 import FTQCLean.FT.AharonovBenOr.RecoveryPreparedAttachment
