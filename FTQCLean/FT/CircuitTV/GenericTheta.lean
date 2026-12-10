@@ -67,6 +67,34 @@ theorem frac_le_rounds_lower {D k : ℕ} (hk : D < 2 * k) {p : ℝ} (hp0 : 0 ≤
   rw [mul_comm 2, ← div_div]
   exact div_le_div_of_nonneg_right h (by norm_num)
 
+/-- The one-round depolarizing weight `C(D, k) (p/16)^k (1 - p)^k` is at most `1` if `D ≤ 2k`. -/
+theorem choose_mul_depol_le_one_of_le {D k : ℕ} (hk : D ≤ 2 * k) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp1 : p ≤ 1) : (D.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k) ≤ 1 := by
+  have hc : (D.choose k : ℝ) ≤ 4 ^ k := by
+    have h : D.choose k ≤ 4 ^ k :=
+      (Nat.choose_le_two_pow D k).trans ((Nat.pow_le_pow_right (by norm_num) hk).trans
+        (by rw [pow_mul]; norm_num))
+    exact_mod_cast h
+  have hq : (p / 16) ^ k * (1 - p) ^ k ≤ (1 / 16) ^ k := by
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (mul_nonneg (by positivity) (by linarith)) (by nlinarith) k
+  calc (D.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k) ≤ 4 ^ k * (1 / 16) ^ k :=
+        mul_le_mul hc hq (by positivity) (by positivity)
+    _ = (1 / 4) ^ k := by rw [← mul_pow]; norm_num
+    _ ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+
+/-- The lower bound `(1 - (1 - a)^n) / 2` dominates `n a / (2 (1 + n a))`, for `D ≤ 2k`. -/
+theorem frac_le_rounds_lower_of_le {D k : ℕ} (hk : D ≤ 2 * k) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp1 : p ≤ 1) (n : ℕ) :
+    (n : ℝ) * ((D.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
+        (2 * (1 + (n : ℝ) * ((D.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
+      (1 - (1 - (D.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ n) / 2 := by
+  have ha0 : 0 ≤ (D.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k) :=
+    mul_nonneg (Nat.cast_nonneg _) (mul_nonneg (by positivity) (pow_nonneg (by linarith) k))
+  have h := TVChain.frac_le_one_sub_pow ha0 (choose_mul_depol_le_one_of_le hk hp0 hp1) n
+  rw [mul_comm 2, ← div_div]
+  exact div_le_div_of_nonneg_right h (by norm_num)
+
 /-- **The decoded error of every CSS `Z`-memory with checks of weight at most three is
 `Θ((T + 1) p^⌈D/2⌉)`.** Let the checks of the schedule `sh` be orthogonal with at most three slots,
 let every qubit lie in at most `cX` `X`-check slots and `cZ` `Z`-check slots, and let `zL` be a

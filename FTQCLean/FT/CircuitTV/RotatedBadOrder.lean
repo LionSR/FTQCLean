@@ -195,13 +195,13 @@ theorem card_hooks_empty (hd : 2 ≤ d) :
 distance `d ≥ 2` with its `X`-checks measured column by column, there is one reference syndrome
 `d₀` of the logical `|0⟩` input for which, under depolarizing noise of strength `p ∈ [0, 1]`, no
 decoder is closer to the Born law than `(T + 1) a / (2 (1 + (T + 1) a))` with
-`a = C(⌈d/2⌉, k) (p/16)^k (1 - p)^k` and `⌈d/2⌉ < 2k ≤ 2⌈d/2⌉`: the decoded error is at least of
+`a = C(⌈d/2⌉, k) (p/16)^k (1 - p)^k` and `⌈d/2⌉ ≤ 2k ≤ 2⌈d/2⌉`: the decoded error is at least of
 order `(T + 1) p^⌈⌈d/2⌉/2⌉` instead of `p^⌈d/2⌉`. -/
 theorem rotated_bad_order (d T : ℕ) (hd : 2 ≤ d) :
     ∃ d₀ : Fin (T + 2) × Fin (badSched d).nZ → F2,
       ∀ (dec : Decoder (memDemTM (TSched.ofSched (badSched d) T) ∅
           fun _ : Unit => obsRow (zrow d 0))) {k : ℕ},
-        (d + 1) / 2 < 2 * k → k ≤ (d + 1) / 2 → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
+        (d + 1) / 2 ≤ 2 * k → k ≤ (d + 1) / 2 → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           ((T + 1 : ℕ) : ℝ) * ((((d + 1) / 2).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
               (2 * (1 + ((T + 1 : ℕ) : ℝ) *
                 ((((d + 1) / 2).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
@@ -224,7 +224,7 @@ theorem rotated_bad_order (d T : ℕ) (hd : 2 ≤ d) :
   have hN := card_hooks_empty hd
   have h' := h dec (k := k) (by rw [hN]; exact hk) (by rw [hN]; exact hkN) hp0 hp1
   rw [hN] at h'
-  exact (frac_le_rounds_lower hk hp0 hp1 (T + 1)).trans h'
+  exact (frac_le_rounds_lower_of_le hk hp0 hp1 (T + 1)).trans h'
 
 /-! ### The matching upper bound -/
 
@@ -284,7 +284,7 @@ theorem hD_bad (x : RQ d → F2) (hx : ∀ b, (badSched d).hZ b ⬝ᵥ x = 0)
 depolarizing noise of strength `p` below the threshold `(2 e Δ)^-2` with `Δ = memDelta 4 4 4`, there
 is one reference syndrome `d₀` for which, on the logical `|0⟩` input, no decoder is closer to the
 Born law than `(T + 1) a / (2 (1 + (T + 1) a))` with `a = C(N, k) (p/16)^k (1 - p)^k`,
-`N = ⌈d/2⌉` and `N < 2k ≤ 2N`, while minimum-weight decoding is within
+`N = ⌈d/2⌉` and `N ≤ 2k ≤ 2N`, while minimum-weight decoding is within
 `|faults| / (e Δ) · (2 e Δ)^N p^⌈N/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)`. The generic hook bound
 `D / ⌊W/2⌋` of `ofSched_rounds` is attained. -/
 theorem rotated_bad_theta (d T : ℕ) (hd : 2 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
@@ -292,7 +292,7 @@ theorem rotated_bad_theta (d T : ℕ) (hd : 2 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
     ∃ d₀ : Fin (T + 2) × Fin (badSched d).nZ → F2,
       (∀ dec : Decoder (memDemTM (TSched.ofSched (badSched d) T) ∅
           fun _ : Unit => obsRow (zrow d 0)),
-        ∀ {k : ℕ}, (d + 1) / 2 < 2 * k → k ≤ (d + 1) / 2 →
+        ∀ {k : ℕ}, (d + 1) / 2 ≤ 2 * k → k ≤ (d + 1) / 2 →
         ((T + 1 : ℕ) : ℝ) * ((((d + 1) / 2).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
             (2 * (1 + ((T + 1 : ℕ) : ℝ) *
               ((((d + 1) / 2).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
@@ -341,7 +341,7 @@ theorem rotated_bad_theta (d T : ℕ) (hd : 2 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
   have hc := card_hooks_empty hd
   have h := hlow dec (k := k) (by rw [hc]; exact hk) (by rw [hc]; exact hkN) hp0 hp1
   rw [hc] at h
-  exact (frac_le_rounds_lower hk hp0 hp1 (T + 1)).trans h
+  exact (frac_le_rounds_lower_of_le hk hp0 hp1 (T + 1)).trans h
 
 /-- **The circuit distance of the rotated surface code with the wrong `CNOT` order is exactly
 `⌈d/2⌉`**: every logical fault of the detector error model has weight at least `⌈d/2⌉`, and the

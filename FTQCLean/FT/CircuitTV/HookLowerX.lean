@@ -35,7 +35,7 @@ idle `X` faults on `Y` of every round have a data error that commutes with the `
 round and has overlap `v o ≠ 0` with the data region of observable `o`. For every decoder and
 every reference syndrome `d₀` of the logical `|0⟩` input, under depolarizing noise of strength
 `p ∈ [0, 1]`, the decoded law is at least `(1 - (1 - C(N, k) (p/16)^k (1 - p)^k)^(T+1)) / 2` away
-from the Born law, with `N = |H| + |Y|` and `N < 2k ≤ 2N`. -/
+from the Born law, with `N = |H| + |Y|` and `N ≤ 2k ≤ 2N`. -/
 theorem tvRH_depol_hooks_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).dual)
     (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
     (W : O → Fin (circT S).numMeas → F2) (hWz : ∀ o, ZSupp (W o))
@@ -48,7 +48,7 @@ theorem tvRH_depol_hooks_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode 
     (hxZ : ∀ r r' b, S.hZ r' b ⬝ᵥ (hookVec S r H + F2.indicator Y) = 0)
     {v : O → F2} (hv : v ≠ 0)
     (hWr : ∀ o r, dReg (W o) r.val ⬝ᵥ (hookVec S r H + F2.indicator Y) = v o)
-    {k : ℕ} (hk : H.card + Y.card < 2 * k) (hkN : k ≤ H.card + Y.card) {p : ℝ} (hp0 : 0 ≤ p)
+    {k : ℕ} (hk : H.card + Y.card ≤ 2 * k) (hkN : k ≤ H.card + Y.card) {p : ℝ} (hp0 : 0 ≤ p)
     (hp1 : p ≤ 1) :
     (1 - (1 - ((H.card + Y.card).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
       tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
@@ -78,7 +78,7 @@ theorem tvRH_depol_hooks_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode 
     erw [L_faultSetAt E W hWz r H Y]
     funext o
     exact hWr o r
-  have h := le_tvDist_mixedDecodedOutLaw_parity_pow _ _ _ dec _ d₀ 0 hdet'
+  have h := le_tvDist_mixedDecodedOutLaw_parity_pow_of_le _ _ _ dec _ d₀ 0 hdet'
     (σ := mechLoc (S := S.sh) (T := T)) (fun r => faultSetAt S r H Y) univ
     (fun r _ => mechLoc_injOn_faultSetAt r H Y) (fun r _ r' _ h => disjoint_faultSetAt h H Y) hv
     (fun r _ => by rw [dem_circHT (S := S) E W]; exact H_faultSetAt E W r H Y (hxZ r)) hL
@@ -121,7 +121,7 @@ theorem tvRH_threshold_depol_hooks (B : LinearCode F2 V) (hB : B ≤ (⊥ : Line
         (Y : Finset V), (∀ r r' b, S.hZ r' b ⬝ᵥ (hookVec S r H + F2.indicator Y) = 0) →
         ∀ {v : O → F2}, v ≠ 0 →
         (∀ o r, dReg (W o) r.val ⬝ᵥ (hookVec S r H + F2.indicator Y) = v o) →
-        ∀ {k : ℕ}, H.card + Y.card < 2 * k → k ≤ H.card + Y.card → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
+        ∀ {k : ℕ}, H.card + Y.card ≤ 2 * k → k ≤ H.card + Y.card → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - ((H.card + Y.card).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) /
               2 ≤
             tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec' d₀
@@ -158,7 +158,7 @@ theorem tvRH_threshold_depol_hooks (B : LinearCode F2 V) (hB : B ≤ (⊥ : Line
 hooks `H` and the idle faults on `Y` add up to a logical bit flip, then on the logical `|+⟩` input
 under depolarizing noise of strength `p ∈ [0, 1]` no decoder is closer to the Born law than
 `(1 - (1 - C(N', k) (p/16)^k (1 - p)^k)^(T+1)) / 2`, with `N' = |H| + |Y|` and
-`N' < 2k ≤ 2N'`. -/
+`N' ≤ 2k ≤ 2N'`. -/
 theorem ofSchedX_hook_rounds (sh : Sched V) (T : ℕ) (zL : V → F2)
     (horth : ∀ a b, sh.hX a ⬝ᵥ sh.hZ b = 0) (hzL : ∀ a, sh.hX a ⬝ᵥ zL = 0) {D : ℕ}
     (hD : ∀ x : V → F2, (∀ b, sh.hZ b ⬝ᵥ x = 0) → zL ⬝ᵥ x ≠ 0 → D ≤ hammingNorm x) {cX cZ : ℕ}
@@ -194,7 +194,7 @@ theorem ofSchedX_hook_rounds (sh : Sched V) (T : ℕ) (zL : V → F2)
       ∀ (dec' : Decoder (dem (circHT (TSched.ofSched sh T))
       (detectorsHTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
       (faultModelHT (TSched.ofSched sh T)))) {k : ℕ},
-        H.card + Y.card < 2 * k → k ≤ H.card + Y.card → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
+        H.card + Y.card ≤ 2 * k → k ≤ H.card + Y.card → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - ((H.card + Y.card).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) /
               2 ≤
             tvDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
