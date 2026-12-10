@@ -443,6 +443,8 @@ import FTQCLean.FT.FlagFive
 import FTQCLean.FT.FlagLookup
 import FTQCLean.FT.FlagSurface
 import FTQCLean.FT.FlagShor
+import FTQCLean.FT.FlagHamming
+import FTQCLean.FT.FlagReedMuller
 import FTQCLean.FT.FTMeasurement
 import FTQCLean.Quantum.DecoherenceFree
 import FTQCLean.Quantum.EntanglementDistillation
