@@ -19,7 +19,8 @@ For such a family, the circuit-level Pauli memory of
 `FTQCLean.FT.QuantumTannerPauliCircuitThreshold` holds at every size `m` below one threshold
 `p₀ = ssThresholdPauliCircuit s D ε ρ α S`, independent of `m`. The per-round budget of flipped
 spacetime bits is `k_m = ⌊c |G_m| / s¹⁶⌋`. This budget tends to infinity, so for a fixed number of
-rounds the failure bound `2 (T + 1) · 2^{-(k_m+1)}` tends to `0`. All the qubits of the circuit
+rounds, and even for a number of rounds polynomial in `|G_m|`, the failure bound
+`2 (T + 1) · 2^{-(k_m+1)}` tends to `0`. All the qubits of the circuit
 (data qubits and the ancillas of both types of checks) number at most `5 s¹⁶` per logical
 qubit: **constant space overhead**.
 
@@ -27,7 +28,8 @@ qubit: **constant space overhead**.
 
 * `SingleShotTannerFamily`.
 * `SingleShotTannerFamily.singleShot_memory`: the memory at size `m` below the threshold.
-* `SingleShotTannerFamily.tendsto_budget`, `SingleShotTannerFamily.tendsto_failBound`.
+* `SingleShotTannerFamily.tendsto_budget`, `SingleShotTannerFamily.tendsto_failBound`, and
+  `SingleShotTannerFamily.tendsto_failBound_poly` for polynomially many rounds.
 * `SingleShotTannerFamily.card_circuitQubits_le`: the constant overhead.
 -/
 
@@ -187,6 +189,66 @@ theorem tendsto_failBound (T : ℕ) :
       (Filter.tendsto_atTop_mono (fun m => Nat.le_succ _) Fam.tendsto_budget)
   have := (h.const_mul ((T : ℝ) + 1)).const_mul 2
   simpa using this
+
+/-- `(1/2)^N = exp (-(log 2) N)`. -/
+theorem half_pow_eq_exp (N : ℕ) : (1 / 2 : ℝ) ^ N = Real.exp (-(Real.log 2 * N)) := by
+  rw [show -(Real.log 2 * N) = N * (-Real.log 2) by ring, Real.exp_nat_mul, Real.exp_neg,
+    Real.exp_log two_pos, one_div]
+
+/-- **Polynomially many rounds**: if the number of rounds `T m` at size `m` is at most
+`a |G_m|^β`, the failure bound `2 (T m + 1) · 2^{-(k_m+1)}` still tends to `0`. -/
+theorem tendsto_failBound_poly (β : ℕ) {a : ℝ} (T : ℕ → ℕ)
+    (hT : ∀ m, (T m : ℝ) + 1 ≤ a * (Fintype.card (Fam.G m) : ℝ) ^ β) :
+    Filter.Tendsto (fun m => 2 * ((T m + 1) * (1 / 2 : ℝ) ^ (Fam.budget m + 1))) Filter.atTop
+      (nhds 0) := by
+  have hc := ssRate_pos Fam.hε Fam.hε1 Fam.hρ Fam.hα Fam.hD Fam.s_pos
+  have hs : (0 : ℝ) < (Fam.s : ℝ) ^ 16 := by have := Fam.s_pos; positivity
+  set c : ℝ := ssRate Fam.s Fam.D Fam.ε Fam.ρ Fam.α / (Fam.s : ℝ) ^ 16 * Real.log 2 with hcdef
+  have hc0 : 0 < c := by
+    have := Real.log_pos one_lt_two
+    positivity
+  clear_value c
+  set n : ℕ → ℝ := fun m => (Fintype.card (Fam.G m) : ℝ) with hn
+  have hn0 : ∀ m, 0 ≤ n m := fun m => Nat.cast_nonneg _
+  -- the bound `2 a n^β exp (-c n)`
+  have hbound : ∀ m, 2 * ((T m + 1) * (1 / 2 : ℝ) ^ (Fam.budget m + 1)) ≤
+      2 * a * (n m ^ β * Real.exp (-(c * n m))) := by
+    intro m
+    have hk : ssRate Fam.s Fam.D Fam.ε Fam.ρ Fam.α * n m / (Fam.s : ℝ) ^ 16 ≤
+        (Fam.budget m : ℝ) + 1 := (Nat.lt_floor_add_one _).le
+    have he : (1 / 2 : ℝ) ^ (Fam.budget m + 1) ≤ Real.exp (-(c * n m)) := by
+      rw [half_pow_eq_exp, Real.exp_le_exp, neg_le_neg_iff]
+      have hl := Real.log_pos one_lt_two
+      have : c * n m = Real.log 2 * (ssRate Fam.s Fam.D Fam.ε Fam.ρ Fam.α * n m /
+          (Fam.s : ℝ) ^ 16) := by rw [hcdef]; ring
+      rw [this]
+      push_cast
+      exact mul_le_mul_of_nonneg_left hk hl.le
+    have h1 := hT m
+    have h2 : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ (Fam.budget m + 1) := by positivity
+    have h3 : (0 : ℝ) ≤ (T m : ℝ) + 1 := by positivity
+    calc 2 * (((T m : ℝ) + 1) * (1 / 2 : ℝ) ^ (Fam.budget m + 1))
+        ≤ 2 * ((a * n m ^ β) * Real.exp (-(c * n m))) := by
+          gcongr
+          exact h3.trans h1
+      _ = 2 * a * (n m ^ β * Real.exp (-(c * n m))) := by ring
+  -- `x^β exp (-c x) → 0`
+  have hlim : Filter.Tendsto (fun x : ℝ => x ^ β * Real.exp (-(c * x))) Filter.atTop (nhds 0) := by
+    have h := (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero β).comp
+      (Filter.tendsto_id.const_mul_atTop hc0)
+    have h' := h.const_mul ((c ^ β)⁻¹)
+    rw [mul_zero] at h'
+    refine h'.congr fun x => ?_
+    simp only [Function.comp, id]
+    have := pow_ne_zero β hc0.ne'
+    rw [mul_pow]
+    field_simp
+  have hn_lim : Filter.Tendsto n Filter.atTop Filter.atTop :=
+    tendsto_natCast_atTop_atTop.comp Fam.card_tendsto
+  have hup := (hlim.comp hn_lim).const_mul (2 * a)
+  rw [mul_zero] at hup
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hup (fun m => ?_) hbound
+  positivity
 
 /-- **Constant space overhead**: the data qubits and the ancillas of both types of checks number
 at most `5 s¹⁶` per logical qubit. -/
