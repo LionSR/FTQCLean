@@ -26,6 +26,7 @@ import FTQCLean.Classical.BipartiteTanner
 import FTQCLean.Classical.MacWilliams
 import FTQCLean.Classical.ReedMuller.Basic
 import FTQCLean.Classical.ReedMuller.Distance
+import FTQCLean.Classical.ReedMuller.GeneralizedDistance
 import FTQCLean.Classical.ReedMuller.MajorityLogic
 import FTQCLean.Classical.ReedSolomon
 import FTQCLean.Classical.BerlekampWelch
