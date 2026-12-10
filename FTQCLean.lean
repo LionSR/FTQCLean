@@ -441,6 +441,7 @@ import FTQCLean.Stabilizer.QuantumTannerDecomp
 import FTQCLean.Stabilizer.QuantumTannerStall
 import FTQCLean.Stabilizer.QuantumTannerStallNoisy
 import FTQCLean.Stabilizer.QuantumTannerDecoder
+import FTQCLean.Stabilizer.QuantumTannerDecoderTime
 import FTQCLean.Stabilizer.QuantumTannerDecoderRadius
 import FTQCLean.Stabilizer.QuantumTannerDecoderRegime
 import FTQCLean.Stabilizer.QuantumTannerDecoderZ
