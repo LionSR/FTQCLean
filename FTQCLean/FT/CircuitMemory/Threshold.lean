@@ -114,6 +114,17 @@ theorem memory_decoded_tv_le (A : LinearCode F2 V) (zL : V → F2)
     (hookFlip_of_hook hhook) hdec
 
 omit [DecidableEq V] in
+/-- The number of fault mechanisms of the `(T + 1)`-round memory circuit. -/
+theorem card_mech : Fintype.card (Mech V S.nX S.nZ S.W T) =
+    (T + 1) * (3 * Fintype.card V + 16 * S.W * S.nX + 16 * S.W * S.nZ + 3 * S.nX + 4 * S.nZ) +
+      Fintype.card V := by
+  have h3 : Fintype.card SinglePauliType = 3 := by decide
+  rw [Fintype.card_congr Mech.equivSum]
+  simp only [MechSum, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, Fintype.card_option,
+    h3]
+  ring
+
+omit [DecidableEq V] in
 /-- Every vector lies in the dual of the zero code. -/
 theorem mem_dual_bot (x : V → F2) : x ∈ (⊥ : LinearCode F2 V).dual :=
   LinearCode.mem_dual.2 fun y hy => by

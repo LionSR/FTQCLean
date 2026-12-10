@@ -30,6 +30,8 @@ circuit-level distance is the full `d` (Tomita–Svore `1404.3747`).
 * `RotatedMemory.rotated_memory_decoded_tv_le`: **the circuit-level threshold theorem for the
   rotated surface-code memory**; `RotatedMemory.rotated_memory_minWeight_tv_le` for minimum-weight
   decoding.
+* `RotatedMemory.rotated_memory_threshold`: **the threshold theorem**: below threshold, the
+  logical failure of the `d`-round memory vanishes as `d → ∞`.
 -/
 
 open Matrix FlatCircuit ComposableFT CSSExtraction SurfaceMemory
@@ -342,5 +344,71 @@ theorem rotated_memory_minWeight_tv_le (d T : ℕ) (hd : 1 ≤ d) :
             (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ d /
             (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) :=
   rotated_memory_decoded_tv_le d T hd (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving
+
+/-- The number of fault mechanisms of the `d`-round rotated memory circuit is cubic in `d`. -/
+theorem card_mech_rot_le (d : ℕ) :
+    (Fintype.card (Mech (RQ d) (rotSched d).nX (rotSched d).nZ 4 d) : ℝ) ≤
+      140 * ((d : ℝ) + 1) ^ 3 := by
+  have h : Fintype.card (Mech (RQ d) (rotSched d).nX (rotSched d).nZ 4 d) =
+      (d + 1) * (3 * (d * d) + 16 * 4 * ((d + 1) * (d + 1)) + 16 * 4 * ((d + 1) * (d + 1)) +
+        3 * ((d + 1) * (d + 1)) + 4 * ((d + 1) * (d + 1))) + d * d := by
+    refine (card_mech (S := rotSched d) (T := d)).trans ?_
+    simp only [rotSched, Fintype.card_prod, Fintype.card_fin]
+  have hn : Fintype.card (Mech (RQ d) (rotSched d).nX (rotSched d).nZ 4 d) ≤
+      140 * (d + 1) ^ 3 := by
+    rw [h]
+    have : d * d ≤ (d + 1) * (d + 1) := Nat.mul_le_mul (by omega) (by omega)
+    nlinarith
+  exact_mod_cast hn
+
+/-- **The threshold theorem for the rotated surface-code memory.** For every physical error rate
+`p` below the threshold `(2 e Δ)⁻²` (`Δ = memDelta 4 4 4`) and every `ε > 0`, there is a distance
+beyond which the `d`-round circuit-level memory experiment on the rotated surface code of distance
+`d`, decoded by minimum-weight decoding, outputs the ideal logical outcome up to total-variation
+error `ε`, under every local stochastic circuit noise of strength `p`. -/
+theorem rotated_memory_threshold {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
+    ∃ D : ℕ, ∀ d ≥ D, ∃ (d₀ : Fin (d + 2) × Fin (rotSched d).nZ → F2) (o₀ : Unit → F2),
+      ∀ {w : Finset (Mech (RQ d) (rotSched d).nX (rotSched d).nZ 4 d) → ℝ},
+        IsLocalStochastic w (fun _ => p) →
+        tvDist (mixedDecodedOutLaw (circ (rotSched d) d) (detectors (rotSched d) d (zrow d 0))
+            (faultModel (rotSched d) d) (memDem (rotSched d) d (zrow d 0)).minWeightDecoder d₀
+            (Matrix.vecMulVec (cssZeroState (inputCSS (S := rotSched d) (T := d) ⊥))
+              (star (cssZeroState (inputCSS (S := rotSched d) (T := d) ⊥)))) w)
+            (liftIdeal (delta o₀)) ≤ ε := by
+  have hΔ : (0 : ℝ) < memDelta 4 4 4 := by rw [memDelta_four]; norm_num
+  have hA : 0 < 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) := by positivity
+  have hE : 0 < Real.exp 1 * (memDelta 4 4 4 : ℝ) := by positivity
+  set r := 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p with hr
+  have hr0 : 0 ≤ r := by positivity
+  have hs : Real.sqrt p < (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ))⁻¹ := by
+    have := Real.sqrt_lt_sqrt hp0 hp
+    rwa [Real.sqrt_inv, Real.sqrt_sq hA.le] at this
+  have hr1 : r < 1 := by
+    calc r < 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ))⁻¹ :=
+          mul_lt_mul_of_pos_left hs hA
+      _ = 1 := mul_inv_cancel₀ hA.ne'
+  have h1r : 0 < 1 - r := by linarith
+  have hlim := tendsto_pow_const_mul_const_pow_of_abs_lt_one 3
+    (by rw [abs_of_nonneg hr0]; exact hr1)
+  set δ := ε * (1 - r) * (Real.exp 1 * (memDelta 4 4 4 : ℝ)) / 1120 with hδdef
+  have hδ : 0 < δ := by positivity
+  obtain ⟨D, hD⟩ := Filter.eventually_atTop.1 ((tendsto_order.1 hlim).2 δ hδ)
+  refine ⟨max D 1, fun d hd => ?_⟩
+  obtain ⟨d₀, o₀, h⟩ := rotated_memory_minWeight_tv_le d d (by omega)
+  refine ⟨d₀, o₀, fun hw => (h hw hp0 hp).trans ?_⟩
+  have hc := card_mech_rot_le d
+  have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast (by omega : 1 ≤ d)
+  have hd3 : ((d : ℝ) + 1) ^ 3 ≤ 8 * (d : ℝ) ^ 3 :=
+    calc ((d : ℝ) + 1) ^ 3 ≤ (2 * (d : ℝ)) ^ 3 := pow_le_pow_left₀ (by positivity) (by linarith) 3
+      _ = 8 * (d : ℝ) ^ 3 := by ring
+  have hf : (d : ℝ) ^ 3 * r ^ d < δ := hD d (le_of_max_le_left hd)
+  rw [div_le_iff₀ h1r, div_mul_eq_mul_div, div_le_iff₀ hE]
+  calc (Fintype.card (Mech (RQ d) (rotSched d).nX (rotSched d).nZ 4 d) : ℝ) * r ^ d
+      ≤ 1120 * (d : ℝ) ^ 3 * r ^ d :=
+        mul_le_mul_of_nonneg_right (by linarith) (pow_nonneg hr0 d)
+    _ = 1120 * ((d : ℝ) ^ 3 * r ^ d) := by ring
+    _ ≤ 1120 * δ := by linarith
+    _ = ε * (1 - r) * (Real.exp 1 * (memDelta 4 4 4 : ℝ)) := by rw [hδdef]; ring
 
 end RotatedMemory
