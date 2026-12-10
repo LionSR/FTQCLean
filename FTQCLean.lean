@@ -59,6 +59,7 @@ import FTQCLean.Classical.Cyclic.QuditBCH
 import FTQCLean.Classical.Cyclic.QuditQR
 import FTQCLean.Classical.Cyclic.HartmannTzeng
 import FTQCLean.Classical.Cyclic.KeyEquation
+import FTQCLean.Classical.Cyclic.Sugiyama
 import FTQCLean.Classical.QuantumReedSolomon
 import FTQCLean.Stabilizer.FieldSingleton
 import FTQCLean.Classical.HermitianConstruction
