@@ -720,6 +720,7 @@ import FTQCLean.FT.Tower.DistillCircuit
 import FTQCLean.FT.KnillTower
 import FTQCLean.FT.KRUWQubitChannels
 import FTQCLean.FT.MitigationLowerBounds
+import FTQCLean.FT.MinWeightConverse
 import FTQCLean.FT.Tower.CoherentAKP
 import FTQCLean.FT.Tower.DecoupledWaits
 import FTQCLean.FT.Tower.MagicCompiledRealized
