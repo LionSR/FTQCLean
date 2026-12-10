@@ -297,6 +297,7 @@ import FTQCLean.FT.Threshold.SteaneWiringCNOT
 import FTQCLean.FT.Threshold.SteaneWiringSites
 import FTQCLean.FT.Threshold.Threshold
 import FTQCLean.FT.ThresholdRandom
+import FTQCLean.FT.SharpExponent
 import FTQCLean.FT.ThresholdTheorem
 import FTQCLean.FT.Transversal
 import FTQCLean.FT.Universality
