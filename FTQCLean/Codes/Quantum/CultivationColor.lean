@@ -89,6 +89,22 @@ theorem isTransversalCheck_piKron (h : ∀ i, Matrix (X i) (X i) ℂ) (hh : ∀ 
     | add x y _ _ hx hy => rw [Matrix.mul_add, Matrix.add_mul]; exact hx.add hy
     | smul c x _ hx => rw [Matrix.mul_smul, Matrix.smul_mul]; exact hx.smul c
 
+/-- **Hook faults**: applying the factors of a transversal check on a set `A` only is an
+operator on the complement of `A` times the check. -/
+theorem piKron_ite_mem_checkSpan (h : ∀ i, Matrix (X i) (X i) ℂ) (hsq : ∀ i, h i * h i = 1)
+    (A : Finset ι) :
+    piKron (fun i => if i ∈ A then h i else 1) ∈ checkSpan (piKron h) Aᶜ := by
+  have : piKron (fun i => if i ∈ A then h i else 1) =
+      piKron (fun i => if i ∈ Aᶜ then h i else 1) * piKron h := by
+    rw [piKron_mul]
+    congr 1
+    funext i
+    by_cases hi : i ∈ A
+    · rw [ite_eq_left hi, ite_eq_right (Finset.notMem_compl.2 hi), Matrix.one_mul]
+    · rw [ite_eq_right hi, ite_eq_left (Finset.mem_compl.2 hi), hsq]
+  rw [this]
+  exact mul_mem_checkSpan_of_isSupportedOn (Matrix.isSupportedOn_piKron_ite _ _)
+
 end PiKron
 
 /-! ### The single-qubit check `H_XY` -/
@@ -218,6 +234,11 @@ theorem hxyN_mulVec_cosetState_one (hDE : C.IsDoublyEven) :
   · rw [ite_eq_left hσ, I_pow_of_four_dvd (hDE _ hσ), mul_one]
   · rw [ite_eq_right hσ, mul_zero, mul_zero]
 
+/-- A hook fault of the check: `H_XY` applied on the qubits of `A` only. -/
+theorem hxyN_partial_mem_checkSpan (A : Finset ι) :
+    piKron (fun i : ι => if i ∈ A then hxy else 1) ∈ checkSpan (hxyN ι) Aᶜ :=
+  piKron_ite_mem_checkSpan (X := fun _ : ι => F2) (fun _ => hxy) (fun _ => hxy_mul_self) A
+
 /-- The encoded magic state `|0̄⟩ + ω^n |1̄⟩`. -/
 noncomputable def magic : (ι → F2) → ℂ := C.cosetState 0 + omega ^ Fintype.card ι • C.cosetState 1
 
@@ -343,13 +364,14 @@ theorem proj_mulVec_eq_smul_magic (hSD : C.IsSelfDual) (hDE : C.IsDoublyEven)
 
 /-- **Cultivation in a color code.** On a self-dual doubly even CSS code with one logical qubit,
 an odd number of qubits and distance at least `d`, run any sequence of `H_XY^{⊗ n}` checks and
-faults supported on fewer than `d` qubits on a code state. If the last check has outcome `+1`,
+faults in the check span of a set of fewer than `d` qubits on a code state (operators on the set,
+and hook faults `Cultivation.hxyN_partial_mem_checkSpan`). If the last check has outcome `+1`,
 the projection of the final state onto the code space is a multiple of the encoded magic state
 `|0̄⟩ + ω^n |1̄⟩`. -/
 theorem colorCode_run_postselect {d : ℕ} (hSD : C.IsSelfDual) (hDE : C.IsDoublyEven)
     (hn : Odd (Fintype.card ι)) (hk : C.toStabCode.numLogical = 1)
     (hd : C.toStabCode.DistGE d) {S : Finset ι} (hS : S.card < d)
-    {l : List (Step (fun _ : ι => F2))} (hl : FaultsOn S l) {ψ : (ι → F2) → ℂ}
+    {l : List (Step (fun _ : ι => F2))} (hl : FaultsIn (hxyN ι) S l) {ψ : (ι → F2) → ℂ}
     (hψ : ψ ∈ C.toStabCode.codeSpace) :
     ∃ c : ℂ, ∀ φ ∈ C.toStabCode.codeSpace,
       star φ ⬝ᵥ (run (hxyN ι) (l ++ [.check true]) *ᵥ ψ) = c * (star φ ⬝ᵥ magic C) := by
@@ -378,7 +400,7 @@ theorem tri7_run_postselect {S : Finset (Fin 7)} (hS : S.card < 3)
   colorCode_run_postselect tri7.toCSSCode tri7.isSelfDual tri7_isDoublyEven
     (by rw [Fintype.card_fin]; decide) tri7_numLogical
     (StabCode.le_distance_iff.1 (by rw [← ColorComplex2D.toStabCode, tri7_distance]; rfl))
-    hS hl hψ
+    hS hl.faultsIn hψ
 
 /-- **Cultivating `T |+⟩` in the `[[17, 1, 5]]` color code**: with faults on at most four
 qubits, a run ending with an `H_XY^{⊗ 17}` check of outcome `+1` leaves the encoded
@@ -392,6 +414,6 @@ theorem tri17_run_postselect {S : Finset (Fin 17)} (hS : S.card < 5)
   colorCode_run_postselect tri17.toCSSCode tri17.isSelfDual tri17_isDoublyEven
     (by rw [Fintype.card_fin]; decide) tri17_numLogical
     (StabCode.le_distance_iff.1 (by rw [← ColorComplex2D.toStabCode, tri17_distance]; rfl))
-    hS hl hψ
+    hS hl.faultsIn hψ
 
 end Cultivation

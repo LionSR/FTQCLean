@@ -41,6 +41,7 @@ Quantum Computer in a Classical World*, Definition 2.3.
 
 * `Cultivation.IsTransversalCheck`: a Hermitian involution whose conjugation preserves supports.
 * `Cultivation.checkSpan`: the span of `A` and `A M` for `A` supported on `S`.
+* `Cultivation.FaultsOn`, `Cultivation.FaultsIn`: faults supported on `S`, or in the check span.
 * `Cultivation.Step`, `Cultivation.run`: a sequence of checks and faults and its operator.
 
 ## Main statements
@@ -129,6 +130,19 @@ theorem projNeg_mul_mem (hM : IsTransversalCheck M) {W : Matrix (∀ i, X i) (�
   rw [GaugeFixing.projNeg, Matrix.smul_mul, Matrix.sub_mul, Matrix.one_mul]
   exact Submodule.smul_mem _ _ (Submodule.sub_mem _ hW (check_mul_mem hM hW))
 
+/-- **The check span is an algebra**: it is closed under products. -/
+theorem mul_mem (hM : IsTransversalCheck M) {W₁ W₂ : Matrix (∀ i, X i) (∀ i, X i) ℂ}
+    (hW₁ : W₁ ∈ checkSpan M S) (hW₂ : W₂ ∈ checkSpan M S) : W₁ * W₂ ∈ checkSpan M S := by
+  induction hW₁ using Submodule.span_induction with
+  | mem B hB =>
+    rcases hB with ⟨A, hA, hBA | hBA⟩ <;> rw [hBA]
+    · exact isSupportedOn_mul_mem hA hW₂
+    · rw [Matrix.mul_assoc]
+      exact isSupportedOn_mul_mem hA (check_mul_mem hM hW₂)
+  | zero => rw [Matrix.zero_mul]; exact Submodule.zero_mem _
+  | add x y _ _ hx hy => rw [Matrix.add_mul]; exact Submodule.add_mem _ hx hy
+  | smul c x _ hx => rw [Matrix.smul_mul]; exact Submodule.smul_mem _ c hx
+
 /-! ### Runs of checks and faults -/
 
 /-- A step of a run: a check whose true outcome is `+1` (`true`) or `-1` (`false`), or a fault,
@@ -163,10 +177,20 @@ theorem run_append (l₁ l₂ : List (Step X)) : run M (l₁ ++ l₂) = run M l�
 def FaultsOn (S : Finset ι) (l : List (Step X)) : Prop :=
   ∀ A, Step.fault A ∈ l → A.IsSupportedOn S
 
-/-- The operator of a run with faults on `S`, followed by any `W` of the check span, stays in
-the check span. -/
+/-- All faults of the run lie in the check span: an operator on `S`, or an operator on `S`
+times the check. The second kind is a hook fault of a transversal check circuit, which applies
+only part of `M` (`Cultivation.piKron_ite_mem_checkSpan`). -/
+def FaultsIn (M : Matrix (∀ i, X i) (∀ i, X i) ℂ) (S : Finset ι) (l : List (Step X)) : Prop :=
+  ∀ A, Step.fault A ∈ l → A ∈ checkSpan M S
+
+omit [∀ i, DecidableEq (X i)] in
+theorem FaultsOn.faultsIn {l : List (Step X)} (hl : FaultsOn S l) : FaultsIn M S l :=
+  fun A hA => mem_checkSpan_of_isSupportedOn (hl A hA)
+
+/-- The operator of a run with faults in the check span, followed by any `W` of the check span,
+stays in the check span. -/
 theorem mul_run_mem (hM : IsTransversalCheck M) :
-    ∀ {l : List (Step X)}, FaultsOn S l → ∀ {W : Matrix (∀ i, X i) (∀ i, X i) ℂ},
+    ∀ {l : List (Step X)}, FaultsIn M S l → ∀ {W : Matrix (∀ i, X i) (∀ i, X i) ℂ},
       W ∈ checkSpan M S → run M l * W ∈ checkSpan M S
   | [], _, W, hW => by rwa [run_nil, Matrix.one_mul]
   | s :: l, hl, W, hW => by
@@ -175,11 +199,11 @@ theorem mul_run_mem (hM : IsTransversalCheck M) :
     match s, hl with
     | .check true, _ => exact proj_mul_mem hM hW
     | .check false, _ => exact projNeg_mul_mem hM hW
-    | .fault A, hl => exact isSupportedOn_mul_mem (hl A List.mem_cons_self) hW
+    | .fault A, hl => exact mul_mem hM (hl A List.mem_cons_self) hW
 
 /-- **The operator of a run lies in the check span.** -/
-theorem run_mem_checkSpan (hM : IsTransversalCheck M) {l : List (Step X)} (hl : FaultsOn S l) :
-    run M l ∈ checkSpan M S := by
+theorem run_mem_checkSpan (hM : IsTransversalCheck M) {l : List (Step X)}
+    (hl : FaultsIn M S l) : run M l ∈ checkSpan M S := by
   have h := mul_run_mem hM hl (one_mem_checkSpan (M := M) (S := S))
   rwa [Matrix.mul_one] at h
 
@@ -233,11 +257,12 @@ theorem proj_mul_postselect (hM : IsTransversalCheck M) (hMQ : ∀ ψ ∈ Q, M *
 
 /-- **Cultivation checks have fault distance `d`.** Let `M` be a transversal check preserving a
 code `Q` of distance at least `d`, and run any sequence of checks (with any true outcomes) and
-faults supported on fewer than `d` sites on a code state `ψ`. If the true outcome of a final
-check is `+1`, the projection of the final state onto the code space is a multiple of
-`P ψ`: postselecting on the trivial syndrome leaves the checked logical state exactly. -/
+faults supported on fewer than `d` sites (or such operators times `M`, hook faults) on a code
+state `ψ`. If the true outcome of a final check is `+1`, the projection of the final state onto
+the code space is a multiple of `P ψ`: postselecting on the trivial syndrome leaves the checked
+logical state exactly. -/
 theorem run_postselect {d : ℕ} (hM : IsTransversalCheck M) (hMQ : ∀ ψ ∈ Q, M *ᵥ ψ ∈ Q)
-    (hQ : QCode.DistGE Q d) (hS : S.card < d) {l : List (Step X)} (hl : FaultsOn S l)
+    (hQ : QCode.DistGE Q d) (hS : S.card < d) {l : List (Step X)} (hl : FaultsIn M S l)
     {ψ : (∀ i, X i) → ℂ} (hψ : ψ ∈ Q) :
     ∃ c : ℂ, ∀ φ ∈ Q, star φ ⬝ᵥ (run M (l ++ [.check true]) *ᵥ ψ) =
       c * (star φ ⬝ᵥ (GaugeFixing.proj M *ᵥ ψ)) := by
@@ -308,7 +333,7 @@ theorem run_checks_of_mem (hM : IsTransversalCheck M) :
 and the true outcome of at least one of them is `+1` (not all are misreported), the projection
 of the final state onto the code space is a multiple of `P ψ`. -/
 theorem run_append_checks {d : ℕ} (hM : IsTransversalCheck M) (hMQ : ∀ ψ ∈ Q, M *ᵥ ψ ∈ Q)
-    (hQ : QCode.DistGE Q d) (hS : S.card < d) {l : List (Step X)} (hl : FaultsOn S l)
+    (hQ : QCode.DistGE Q d) (hS : S.card < d) {l : List (Step X)} (hl : FaultsIn M S l)
     {bs : List Bool} (hbs : true ∈ bs) {ψ : (∀ i, X i) → ℂ} (hψ : ψ ∈ Q) :
     ∃ c : ℂ, ∀ φ ∈ Q, star φ ⬝ᵥ (run M (l ++ bs.map Step.check) *ᵥ ψ) =
       c * (star φ ⬝ᵥ (GaugeFixing.proj M *ᵥ ψ)) := by
@@ -369,6 +394,6 @@ theorem fault_distance {d : ℕ} (hM : IsTransversalCheck M) (hMQ : ∀ ψ ∈ Q
       · rfl
       · exact absurd hb h
     omega
-  exact run_append_checks hM hMQ hQ (by omega) hSl hbs hψ
+  exact run_append_checks hM hMQ hQ (by omega) hSl.faultsIn hbs hψ
 
 end Cultivation
