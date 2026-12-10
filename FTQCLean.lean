@@ -523,6 +523,7 @@ import FTQCLean.Codes.Quantum.TransversalCliffords
 import FTQCLean.FT.Assumptions.NonUnitalCooling
 import FTQCLean.FT.LogicalClifford
 import FTQCLean.FT.LogicalHierarchy
+import FTQCLean.FT.LogicalHierarchyBridge
 import FTQCLean.FT.FoldTransversal
 import FTQCLean.FT.FoldSurface
 import FTQCLean.FT.FoldUnitary
