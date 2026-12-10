@@ -72,7 +72,7 @@ private theorem disjoint_or_disjoint {r : ℕ} {g : Pauli ι} {U V : Finset ι}
 
 omit [DecidableEq ι] in
 /-- Membership in `Symp.dual S.hat` can be checked against any generating set `G` of `S`. -/
-private theorem mem_dual_hat_of_closure {S : StabCode ι}
+theorem mem_dual_hat_of_closure {S : StabCode ι}
     {G : Set (Pauli ι)} (hG : Subgroup.closure G = S.toSubgroup) {v : Symp ι F2}
     (hv : ∀ g ∈ G, Symp.form g.toSymp v = 0) : v ∈ Symp.dual S.hat := by
   rintro _ ⟨P, hP, rfl⟩
