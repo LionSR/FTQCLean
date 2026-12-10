@@ -776,3 +776,8 @@ import FTQCLean.Crypto.VerifiableSharingCSS
 import FTQCLean.Crypto.VerifiableSharingSchedule
 import FTQCLean.FT.ExRec.HilbertMemoryCompile
 import FTQCLean.FT.ExRec.HilbertMemoryViewNoise
+import FTQCLean.FT.CodeGrowthStep
+import FTQCLean.FT.KnillTopComputation
+import FTQCLean.FT.KnillUniversal
+import FTQCLean.FT.SurfaceGrowthMerge
+import FTQCLean.FT.SurfaceGrowthNoisy
