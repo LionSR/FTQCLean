@@ -105,6 +105,10 @@ def Trig (G : (j : ℕ) → FlagGadget ι (Ψ j)) (e : Symp ι F2) (ψ : (j : �
     Prop :=
   (G j).bit (flagTraj G e ψ j) (ψ j) ≠ 0 ∨ (G j).flag (ψ j) ≠ 0
 
+instance (G : (j : ℕ) → FlagGadget ι (Ψ j)) (e : Symp ι F2) (ψ : (j : ℕ) → Ψ j) (j : ℕ) :
+    Decidable (Trig G e ψ j) :=
+  inferInstanceAs (Decidable (_ ∨ _))
+
 open Classical in
 /-- The measurement that stops the flagged round of `m` measurements: the first one that is
 flagged or reports a nontrivial outcome, if any. -/
@@ -128,6 +132,16 @@ theorem flagStop_eq_some {G : (j : ℕ) → FlagGadget ι (Ψ j)} {m j : ℕ} {e
   · obtain rfl := Option.some.inj h
     exact ⟨(Nat.find_spec hex).1, (Nat.find_spec hex).2,
       fun i hi ht => Nat.find_min hex hi ⟨lt_trans hi (Nat.find_spec hex).1, ht⟩⟩
+
+theorem flagStop_eq_some_of {G : (j : ℕ) → FlagGadget ι (Ψ j)} {m j : ℕ} {e : Symp ι F2}
+    {ψ : (j : ℕ) → Ψ j} (hj : j < m) (ht : Trig G e ψ j) (hmin : ∀ i < j, ¬ Trig G e ψ i) :
+    flagStop G m e ψ = some j := by
+  classical
+  have hex : ∃ j, j < m ∧ Trig G e ψ j := ⟨j, hj, ht⟩
+  unfold flagStop
+  rw [dite_eq_left hex]
+  congr 1
+  refine (Nat.find_eq_iff hex).2 ⟨⟨hj, ht⟩, fun i hi h => hmin i hi h.2⟩
 
 /-- The branch of a flag error-correction gadget: the branches of the flagged measurements, of
 the bare measurements of the second round, and the faults of the final transversal correction. -/

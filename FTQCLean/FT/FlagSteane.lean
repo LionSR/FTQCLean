@@ -35,6 +35,10 @@ property for one fault, with only two extra qubits.
 * `PauliFrame.FlagSteane.steaneFlagEC_isECCP`: ECCP for `t = 1` (Gottesman, Definition 10.18).
 * `PauliFrame.FlagSteane.steaneFlagEC_isECRP_zero`: without faults every input returns to the
   code space.
+* `PauliFrame.FlagSteane.not_isECRP_one`: with a single bare second round the protocol does *not*
+  satisfy the error-correction recovery property for `t = 1`, whatever the decoder: an arbitrary
+  input can stop the flagged round, and one fault in the bare round then leaves an inconsistent
+  syndrome. Recovery from arbitrary inputs needs repeated syndrome measurement.
 
 Source: R. Chao and B. W. Reichardt, *Quantum error correction with only two extra qubits*,
 Phys. Rev. Lett. 121, 050502 (2018), arXiv:1705.02329, Figures 1 and 2.
@@ -215,6 +219,105 @@ theorem steaneFlagEC_isECRP_zero : steaneFlagEC.IsECRP steaneV 0 :=
   flagEC_isECRP_zero (M := gen) (H := fun j => (circ j).hookSet) steaneV_le_dual gen_mem
     (fun _ h => mem_dual_of_syn_eq_zero (M := gen6) rfl h) isFlagStep_circ
     (fun j => isMeasStep_toStep (isFlagStep_circ j)) fun _ => syn_dec _
+
+/-! ### One bare round does not give ECRP -/
+
+/-- `X` on qubit `q`. -/
+def xErr (q : Fin 7) : Symp (Fin 7) F2 := Symp.mk (Pi.single q 1) 0
+
+/-- A `Y` data fault after the last gate of a flagged circuit. -/
+def yFault : FLoc 4 → LocFault := fun L => if L = FLoc.gate 3 then ![0, 0, 1, 1] else 0
+
+/-- The fault-free branch. -/
+def φz : FlagFaults (Fin 7) (fun _ => FLoc 4 → LocFault) (fun _ => FLoc 4 → LocFault) :=
+  ⟨fun _ => 0, fun _ => 0, 0⟩
+
+/-- The branch with a single `Y` fault on qubit `6` in the second-round measurement of the
+`Z`-type generator `4`, after the `Z`-type generator `3` and before the `Z`-type generator `5`. -/
+def φy : FlagFaults (Fin 7) (fun _ => FLoc 4 → LocFault) (fun _ => FLoc 4 → LocFault) :=
+  ⟨fun _ => 0, fun j => if j = 4 then yFault else 0, 0⟩
+
+theorem stop_xErr (q : Fin 7) (hq : q = 0 ∨ q = 4) :
+    flagStop (fun j => (circ j).gadget) 6 (xErr q) (fun _ => 0) = some 3 := by
+  refine flagStop_eq_some_of (by norm_num) ?_ ?_ <;> rcases hq with rfl | rfl <;> decide
+
+theorem faults_φz {δ : Option ℕ → (Fin 6 → F2) → Symp (Fin 7) F2} :
+    (flagEC (fun j => (circ j).gadget) (fun j => toStep (circ j).gadget) 6 δ).faults φz = 0 := by
+  change (∑ j ∈ range 6, (circ j).gadget.faults (φz.flagged j)) +
+    roundFaults (fun j => toStep (circ j).gadget) 6 φz.bare + Symp.weight φz.corr = 0
+  decide
+
+theorem faults_φy {δ : Option ℕ → (Fin 6 → F2) → Symp (Fin 7) F2} :
+    (flagEC (fun j => (circ j).gadget) (fun j => toStep (circ j).gadget) 6 δ).faults φy = 1 := by
+  change (∑ j ∈ range 6, (circ j).gadget.faults (φy.flagged j)) +
+    roundFaults (fun j => toStep (circ j).gadget) 6 φy.bare + Symp.weight φy.corr = 1
+  decide
+
+theorem flagInfo_zero : flagInfo (fun j => (circ j).gadget) (fun _ => 0) 3 = none := by
+  decide
+
+theorem round_φz : roundTraj (fun j => toStep (circ j).gadget)
+      (flagTraj (fun j => (circ j).gadget) (xErr 4) (fun _ => 0) 4) φz.bare 6 = xErr 4 ∧
+    roundBits (fun j => toStep (circ j).gadget) 6
+      (flagTraj (fun j => (circ j).gadget) (xErr 4) (fun _ => 0) 4) φz.bare =
+      syn (fun j : Fin 6 => gen j) (xErr 4) := by
+  decide
+
+/-- The data after the faulty second round: `X_0` from the input and `Y_6` from the fault. -/
+def tY : Symp (Fin 7) F2 := Symp.mk (Pi.single 0 1 + Pi.single 6 1) (Pi.single 6 1)
+
+theorem round_φy : roundTraj (fun j => toStep (circ j).gadget)
+      (flagTraj (fun j => (circ j).gadget) (xErr 0) (fun _ => 0) 4) φy.bare 6 = tY ∧
+    roundBits (fun j => toStep (circ j).gadget) 6
+      (flagTraj (fun j => (circ j).gadget) (xErr 0) (fun _ => 0) 4) φy.bare =
+      syn (fun j : Fin 6 => gen j) (xErr 4) := by
+  decide
+
+/-- No single-qubit error has the syndrome left by the `Y` fault. -/
+theorem syn_single_ne : ∀ (q : Fin 7) (a b : F2),
+    syn (fun j : Fin 6 => gen j) (Symp.mk (Pi.single q a) (Pi.single q b)) ≠
+      syn (fun j : Fin 6 => gen j) tY + syn (fun j : Fin 6 => gen j) (xErr 4) := by
+  decide
+
+/-- **One bare round does not give the error-correction recovery property.** With the flagged
+circuits and a single bare second round, the Chao–Reichardt protocol fails ECRP for `t = 1`
+(Gottesman, Definition 10.17) whatever the decoder: an input error `X_0` stops the flagged round,
+and a `Y` fault on qubit `6` between the `Z`-type measurements of the bare round leaves an
+inconsistent syndrome. A decoder that satisfies ECRP without faults must correct that syndrome as
+it corrects `X_4`, and the output is then two errors (`X_2 Z_6`) away from the code space. -/
+theorem not_isECRP_one (δ : Option ℕ → (Fin 6 → F2) → Symp (Fin 7) F2) :
+    ¬ (flagEC (fun j => (circ j).gadget) (fun j => toStep (circ j).gadget) 6 δ).IsECRP
+      steaneV 1 := by
+  intro h
+  have hdual : ∀ x, x ∈ Symp.dual steaneV → syn (fun j : Fin 6 => gen j) x = 0 :=
+    fun x hx => syn_eq_zero_of_dual gen_mem hx
+  -- without faults, the decoder must correct the syndrome of `X_4`
+  obtain ⟨f, hf, hm⟩ := h (xErr 4) φz (by rw [faults_φz]; norm_num)
+  rw [faults_φz] at hf
+  rw [Symp.weight_eq_zero.1 (Nat.le_zero.1 hf), add_zero] at hm
+  change flagCore _ _ 6 δ (xErr 4) φz + φz.corr ∈ _ at hm
+  simp only [flagCore, show φz.flagged = fun _ => 0 from rfl, stop_xErr 4 (Or.inr rfl),
+    flagInfo_zero, round_φz.1, round_φz.2] at hm
+  have h4 := hdual _ hm
+  rw [show φz.corr = 0 from rfl, add_zero, syn_add] at h4
+  -- one `Y` fault in the bare round
+  obtain ⟨g, hg, hmg⟩ := h (xErr 0) φy (by rw [faults_φy])
+  rw [faults_φy] at hg
+  change flagCore _ _ 6 δ (xErr 0) φy + φy.corr + g ∈ _ at hmg
+  simp only [flagCore, show φy.flagged = fun _ => 0 from rfl, stop_xErr 0 (Or.inl rfl),
+    flagInfo_zero, round_φy.1, round_φy.2] at hmg
+  have h0 := hdual _ hmg
+  rw [show φy.corr = 0 from rfl, add_zero, syn_add, syn_add] at h0
+  obtain ⟨q, a, b, rfl⟩ := exists_single_of_weight_le_one hg
+  refine syn_single_ne q a b ?_
+  have hδ : syn (fun j : Fin 6 => gen j) (δ none (syn (fun j : Fin 6 => gen j) (xErr 4))) =
+      syn (fun j : Fin 6 => gen j) (xErr 4) := by
+    rw [← sub_eq_zero, f2_sub, add_comm]
+    exact h4
+  rw [hδ] at h0
+  rw [← sub_eq_zero, f2_sub]
+  rw [← h0]
+  f2_abel
 
 end FlagSteane
 
