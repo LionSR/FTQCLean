@@ -363,11 +363,11 @@ theorem card_mech_rot_le (d : ℕ) :
     nlinarith
   exact_mod_cast hn
 
-/-- **The asymptotic tail bound**: below threshold, the cluster bound with a cubic number of
+/-- **The asymptotic tail bound**: below threshold, the cluster bound with at most `K (d + 1)^3`
 fault mechanisms tends to zero with the distance. -/
-theorem eventually_cubic_bound_le {p : ℝ} (hp0 : 0 ≤ p)
+theorem eventually_cubic_bound_le' {K : ℝ} (hK : 0 ≤ K) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
-    ∃ D : ℕ, ∀ d ≥ D, 1 ≤ d ∧ ∀ N : ℝ, N ≤ 140 * ((d : ℝ) + 1) ^ 3 →
+    ∃ D : ℕ, ∀ d ≥ D, 1 ≤ d ∧ ∀ N : ℝ, N ≤ K * ((d : ℝ) + 1) ^ 3 →
       N / (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
           (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ d /
           (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ≤ ε := by
@@ -386,7 +386,7 @@ theorem eventually_cubic_bound_le {p : ℝ} (hp0 : 0 ≤ p)
   have h1r : 0 < 1 - r := by linarith
   have hlim := tendsto_pow_const_mul_const_pow_of_abs_lt_one 3
     (by rw [abs_of_nonneg hr0]; exact hr1)
-  set δ := ε * (1 - r) * (Real.exp 1 * (memDelta 4 4 4 : ℝ)) / 1120 with hδdef
+  set δ := ε * (1 - r) * (Real.exp 1 * (memDelta 4 4 4 : ℝ)) / (8 * K + 1) with hδdef
   have hδ : 0 < δ := by positivity
   obtain ⟨D, hD⟩ := Filter.eventually_atTop.1 ((tendsto_order.1 hlim).2 δ hδ)
   refine ⟨max D 1, fun d hd => ⟨by omega, fun N hc => ?_⟩⟩
@@ -396,12 +396,23 @@ theorem eventually_cubic_bound_le {p : ℝ} (hp0 : 0 ≤ p)
       _ = 8 * (d : ℝ) ^ 3 := by ring
   have hf : (d : ℝ) ^ 3 * r ^ d < δ := hD d (le_of_max_le_left hd)
   rw [div_le_iff₀ h1r, div_mul_eq_mul_div, div_le_iff₀ hE]
+  have hd0 : 0 ≤ (d : ℝ) ^ 3 * r ^ d := by positivity
   calc N * r ^ d
-      ≤ 1120 * (d : ℝ) ^ 3 * r ^ d :=
-        mul_le_mul_of_nonneg_right (by linarith) (pow_nonneg hr0 d)
-    _ = 1120 * ((d : ℝ) ^ 3 * r ^ d) := by ring
-    _ ≤ 1120 * δ := by linarith
-    _ = ε * (1 - r) * (Real.exp 1 * (memDelta 4 4 4 : ℝ)) := by rw [hδdef]; ring
+      ≤ (8 * K + 1) * (d : ℝ) ^ 3 * r ^ d :=
+        mul_le_mul_of_nonneg_right (by nlinarith) (pow_nonneg hr0 d)
+    _ = (8 * K + 1) * ((d : ℝ) ^ 3 * r ^ d) := by ring
+    _ ≤ (8 * K + 1) * δ := mul_le_mul_of_nonneg_left hf.le (by positivity)
+    _ = ε * (1 - r) * (Real.exp 1 * (memDelta 4 4 4 : ℝ)) := by
+        rw [hδdef]; field_simp
+
+/-- **The asymptotic tail bound** with `140` mechanisms per cubic unit. -/
+theorem eventually_cubic_bound_le {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
+    ∃ D : ℕ, ∀ d ≥ D, 1 ≤ d ∧ ∀ N : ℝ, N ≤ 140 * ((d : ℝ) + 1) ^ 3 →
+      N / (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
+          (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ d /
+          (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ≤ ε :=
+  eventually_cubic_bound_le' (by norm_num) hp0 hp hε
 
 /-- **The threshold theorem for the rotated surface-code memory.** For every physical error rate
 `p` below the threshold `(2 e Δ)⁻²` (`Δ = memDelta 4 4 4`) and every `ε > 0`, there is a distance

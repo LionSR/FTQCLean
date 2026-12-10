@@ -182,6 +182,7 @@ import FTQCLean.FT.CircuitMemory.Region
 import FTQCLean.FT.CircuitMemory.Rotated
 import FTQCLean.FT.CircuitMemory.RotatedX
 import FTQCLean.FT.CircuitMemory.Surface
+import FTQCLean.FT.CircuitMemory.SurfaceThreshold
 import FTQCLean.FT.CircuitMemory.SurfaceX
 import FTQCLean.FT.CircuitMemory.Threshold
 import FTQCLean.FT.CircuitMemory.XMemory
