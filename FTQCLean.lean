@@ -215,6 +215,7 @@ import FTQCLean.FT.CircuitTV.ChainXTimelike
 import FTQCLean.FT.CircuitTV.SharpChain
 import FTQCLean.FT.CircuitTV.SharpEven
 import FTQCLean.FT.CircuitTV.SharpWindow
+import FTQCLean.FT.CircuitTV.ExactExponent
 import FTQCLean.FT.CircuitTV.Determinism
 import FTQCLean.FT.CircuitTV.Distance
 import FTQCLean.FT.CircuitTV.Extraction
