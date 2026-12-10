@@ -38,6 +38,7 @@ import FTQCLean.Classical.PolarBECDecoding
 import FTQCLean.Classical.BECConverse
 import FTQCLean.Classical.BECRandomLinear
 import FTQCLean.Classical.BSCRandomLinear
+import FTQCLean.Classical.BSCConverse
 import FTQCLean.Classical.SudanListDecoding
 import FTQCLean.Classical.Johnson
 import FTQCLean.Classical.BLR
