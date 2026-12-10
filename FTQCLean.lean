@@ -210,6 +210,7 @@ import FTQCLean.FT.HGPSingleShotCircuit
 import FTQCLean.FT.HGPSingleShotFamily
 import FTQCLean.FT.SingleShotCSS
 import FTQCLean.FT.HGPSingleShotCSSCircuit
+import FTQCLean.FT.HGPSingleShotOverhead
 import FTQCLean.FT.SolovayKitaev
 import FTQCLean.FT.SolovayKitaev.Commutator
 import FTQCLean.FT.Threshold.LevelReduction
