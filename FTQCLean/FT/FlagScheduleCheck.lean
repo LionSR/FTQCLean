@@ -431,23 +431,23 @@ theorem core_of_coreN {t : ℕ} (hN : σ.coreN t = true) : σ.Core t := by
 
 variable (σ) in
 /-- **The table check** for the gates with faults `s` in `[lo, hi)`: for every fault
-configuration of at most `v` locations with nontrivial flags `f` (gates `s` with faults, ancilla
-`X` faults `tt ⊆ s`, a data pattern `d ⊆ s`, faults `a`, `b` on flag gates and `p`, `q` on the
-flags), bit `hook ^^^ d` of `hm f` and bit `d` of `dm f` are set. -/
+configuration of at most `v` locations with nontrivial flags `f` (gates `s` with faults, flag
+gates `e` with faults, ancilla `X` faults `tt ⊆ s`, a data pattern `d ⊆ s`, faults `a`, `b ⊆ e`
+on flag gates covering `e`, and `p`, `q` on the flags), bit `hook ^^^ d` of `hm f` and bit `d` of
+`dm f` are set. -/
 def tableR (v : ℕ) (hm dm : ℕ → ℕ) (lo hi : ℕ) : Bool :=
   (small w v).all fun s => if lo ≤ s ∧ s < hi then
-  (small w v).all fun tt => if tt &&& s = tt then
-  (small w v).all fun d => if d &&& s = d then
-  (small nc v).all fun a => (small nc v).all fun b =>
-    if popc w s + popc nc (a ||| b) ≤ v then
-  (small nf v).all fun p => if popc w s + popc nc (a ||| b) + popc nf p ≤ v then
+  (small nc v).all fun e => if popc w s + popc nc e ≤ v then
+  (subs w s).all fun tt => (subs w s).all fun d =>
+  (subs nc e).all fun a => (subs nc e).all fun b => if a ||| b = e then
+  (small nf v).all fun p => if popc w s + popc nc e + popc nf p ≤ v then
   (small nf v).all fun q =>
-    if popc w s + popc nc (a ||| b) + popc nf p + popc nf q ≤ v ∧
+    if popc w s + popc nc e + popc nf p + popc nf q ≤ v ∧
         σ.flagN tt a b ^^^ p ^^^ q ≠ 0 then
       (hm (σ.flagN tt a b ^^^ p ^^^ q)).testBit (σ.hookN tt a ^^^ d) &&
         (dm (σ.flagN tt a b ^^^ p ^^^ q)).testBit d
     else true
-    else true else true else true else true else true
+    else true else true else true else true
 
 variable (σ) in
 /-- The table check for all gates with faults. -/
@@ -582,29 +582,30 @@ theorem patterns_of_tableN {v : ℕ} {hm dm : ℕ → ℕ} (hN : σ.tableN v hm 
   rw [tableN, tableR, List.all_eq_true] at hN
   have h1 := hN _ (hpos w (ind S) (by omega))
   rw [ite_eq_left ⟨Nat.zero_le _, encW_lt _⟩, List.all_eq_true] at h1
-  have hle : ∀ {n : ℕ} (x : Fin n → F2) (T : Finset (Fin n)), (∀ k, x k ≠ 0 → k ∈ T) →
-      hammingNorm x ≤ T.card := fun x T hx =>
-    card_le_card fun k hk => hx k (mem_filter.1 hk).2
-  have hAc := hle _ _ hA
-  have hcA : hammingNorm (Symp.x φ.cnotA) ≤
-      (univ.filter fun c => Symp.x φ.cnotA c ≠ 0 ∨ Symp.x φ.cnotF c ≠ 0).card :=
-    hle _ _ fun c hc => mem_filter.2 ⟨mem_univ _, Or.inl hc⟩
-  have hcF : hammingNorm (Symp.x φ.cnotF) ≤
-      (univ.filter fun c => Symp.x φ.cnotA c ≠ 0 ∨ Symp.x φ.cnotF c ≠ 0).card :=
-    hle _ _ fun c hc => mem_filter.2 ⟨mem_univ _, Or.inr hc⟩
+  have hsubs : ∀ {n : ℕ} (x : Fin n → F2) (m : ℕ), (∀ i, (encW x).testBit i = true →
+      m.testBit i = true) → encW x ∈ subs n m := fun x m h =>
+    mem_subs m _ _ (encW_lt x) fun i _ hi => h i hi
+  have hsS : ∀ x : Fin w → F2, (∀ k, x k ≠ 0 → k ∈ S) → encW x ∈ subs w (encW (ind S)) :=
+    fun x hx => hsubs x _ fun i hi => by
+      rw [← hsub x hx, Nat.testBit_and, Bool.and_eq_true] at hi
+      exact hi.2
+  have he := h1 (encW (Symp.x φ.cnotA) ||| encW (Symp.x φ.cnotF))
+    (mem_small (Nat.or_lt_two_pow (encW_lt _) (encW_lt _)) (by omega))
+  rw [ite_eq_left (by omega), List.all_eq_true] at he
   have key : ∀ x : Fin w → F2, (∀ k, x k ≠ 0 → k ∈ S) →
       (hm f).testBit (encW (FlagCircuit.schedHook σ φ + x)) = true ∧
         (dm f).testBit (encW x) = true := by
     intro x hx
-    have hxc := hle _ _ hx
-    have h2 := h1 _ (hpos w (Symp.x φ.gateA) (by rw [popc_encW]; omega))
-    rw [ite_eq_left (hsub _ hA), List.all_eq_true] at h2
-    have h3' := h2 _ (hpos w x (by rw [popc_encW]; omega))
-    rw [ite_eq_left (hsub _ hx), List.all_eq_true] at h3'
-    have h4 := h3' _ (hpos nc (Symp.x φ.cnotA) (by rw [popc_encW]; omega))
+    have h2 := he _ (hsS _ hA)
+    rw [List.all_eq_true] at h2
+    have h3' := h2 _ (hsS _ hx)
+    rw [List.all_eq_true] at h3'
+    have h4 := h3' (encW (Symp.x φ.cnotA))
+      (hsubs _ _ fun i hi => by rw [Nat.testBit_or, hi, Bool.true_or])
     rw [List.all_eq_true] at h4
-    have h5 := h4 _ (hpos nc (Symp.x φ.cnotF) (by rw [popc_encW]; omega))
-    rw [ite_eq_left (by omega), List.all_eq_true] at h5
+    have h5 := h4 (encW (Symp.x φ.cnotF))
+      (hsubs _ _ fun i hi => by rw [Nat.testBit_or, hi, Bool.or_true])
+    rw [ite_eq_left rfl, List.all_eq_true] at h5
     have h6 := h5 _ (hpos nf φ.prepF (by rw [popc_encW]; omega))
     rw [ite_eq_left (by omega), List.all_eq_true] at h6
     have h7 := h6 _ (hpos nf φ.flipF (by rw [popc_encW]; omega))

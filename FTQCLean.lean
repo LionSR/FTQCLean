@@ -291,6 +291,8 @@ import FTQCLean.Stabilizer.CSS
 import FTQCLean.Stabilizer.CWS
 import FTQCLean.Stabilizer.CodeCounting
 import FTQCLean.Stabilizer.ColorCode
+import FTQCLean.Stabilizer.SyndromeSearch
+import FTQCLean.Stabilizer.ColorCodeTri49
 import FTQCLean.Stabilizer.ConcatDecoding
 import FTQCLean.Stabilizer.Concatenation
 import FTQCLean.Stabilizer.Convolutional
@@ -354,6 +356,7 @@ import FTQCLean.FT.FlagColorCode31
 import FTQCLean.FT.FlagColorCode31Circuits
 import FTQCLean.FT.FlagGolay
 import FTQCLean.FT.FlagGolayCircuits
+import FTQCLean.FT.CodeDistances
 import FTQCLean.FT.FlagColorCode37
 import FTQCLean.FT.FlagColorCode37Circuits
 import FTQCLean.FT.FlagGrid
