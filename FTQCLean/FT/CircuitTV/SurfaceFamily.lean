@@ -17,6 +17,7 @@ rounds `T d + 1 ≤ C (d + 1)^k`, the cluster bound `|faults| (2 e Δ)^d p^⌈d/
 
 * `TVChain.memory_uniform`: one reference syndrome for all `p` below threshold.
 * `TVChain.memory_family`: the decoded error tends to zero along the family.
+* `TVChain.memory_lifetime`: the memory survives a number of rounds of order `p^(-⌈d/2⌉)`.
 -/
 
 open Finset Matrix FlatCircuit ComposableFT CSSExtraction TVExtraction RotRect TVRowCut
@@ -142,5 +143,69 @@ theorem memory_family (T : ℕ → ℕ) {C : ℝ} {k : ℕ}
     field_simp
   rw [heq, mul_assoc K]
   exact mul_le_mul_of_nonneg_left hbound hK0
+
+/-- **The memory lifetime of the surface code.** For the distance-`d` rotated surface-code
+`Z`-memory below threshold and a target error `δ ∈ (0, 1/2)`: with
+`K = 140 (d + 1)^2 (2 e Δ)^d (1 + 2 e Δ) / (e Δ (1 - 2 e Δ √p))`, if `(T + 1) K p^⌈d/2⌉ ≤ δ` then
+minimum-weight decoding is within `δ` of the Born law on every code input; with
+`a = C(d, k) (p/16)^k (1 - p)^k`, `d < 2k ≤ 2d`, if `(T + 1) a ≥ 2δ / (1 - 2δ)` then no decoder is
+within `δ` on the logical `|0⟩` input. So the number of rounds the memory survives is of order
+`p^(-⌈d/2⌉)`. -/
+theorem memory_lifetime (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {δ : ℝ} (hδ1 : δ < 1 / 2) :
+    ∃ d₀ : Fin (T + 2) × Fin (rectSched (chainR d 0) d).nZ → F2,
+      (((T : ℝ) + 1) * (140 * ((d : ℝ) + 1) ^ 2 * (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ d *
+          (1 + 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) / (Real.exp 1 * (memDelta 4 4 4 : ℝ) *
+            (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p))) * p ^ ((d + 1) / 2) ≤ δ →
+        ∀ {ψ : (Qb (RQ (chainR d 0) d) (rectSched (chainR d 0) d) T → F2) → ℂ},
+          ψ ∈ (patchCode d 0 T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
+          tvDist (mixedDecodedOutLaw (circT (memSch d T))
+              (detectorsTM (memSch d T) (memEs d T) (memWs d T))
+              (faultModelT (memSch d T))
+              (memDemTM (memSch d T) (memEs d T) (memWs d T)).minWeightDecoder d₀
+              (vecMulVec ψ (star ψ)) (depolWeight (rectSched (chainR d 0) d) T p))
+            (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d) (T := T)
+              (chainLog d 0 o)) ψ)) ≤ δ) ∧
+      ∀ {k : ℕ}, d < 2 * k → k ≤ d →
+        2 * δ / (1 - 2 * δ) ≤
+          ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) →
+        ∀ dec : Decoder (memDemTM (memSch d T) (memEs d T) (memWs d T)),
+          δ ≤ tvDist (mixedDecodedOutLaw (circT (memSch d T))
+              (detectorsTM (memSch d T) (memEs d T) (memWs d T))
+              (faultModelT (memSch d T)) dec d₀
+              (vecMulVec (zeroInput (S := rectSched (chainR d 0) d) (T := T) (patchZ d 0)
+                  (patchZ_le_dual_bot d 0))
+                (star (zeroInput (S := rectSched (chainR d 0) d) (T := T) (patchZ d 0)
+                  (patchZ_le_dual_bot d 0))))
+              (depolWeight (rectSched (chainR d 0) d) T p))
+            (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d) (T := T)
+              (chainLog d 0 o)) (zeroInput (S := rectSched (chainR d 0) d) (T := T)
+                (patchZ d 0) (patchZ_le_dual_bot d 0)))) := by
+  have hp1 : p ≤ 1 := hp.le.trans RotatedMemory.threshold_le_one
+  have hΔ : (0 : ℝ) < memDelta 4 4 4 := by exact_mod_cast one_le_memDelta 4 4 4
+  have h1r := one_sub_two_e_delta_sqrt_pos hp0 hp
+  obtain ⟨d₀, hup, hlow⟩ := memory_rounds_linear d T hd hp0 hp1
+  refine ⟨d₀, fun hT ψ hψ hnorm => (hup hψ hnorm hp).trans ?_,
+    fun {k} hk hkd hx dec => le_trans ?_ (hlow dec hk hkd)⟩
+  · refine le_trans ?_ hT
+    calc (Fintype.card (Mech (RQ (chainR d 0) d) (rectSched (chainR d 0) d).nX
+            (rectSched (chainR d 0) d).nZ 4 T) : ℝ) / (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
+          (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ d * p ^ ((d + 1) / 2) *
+            (1 + 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) /
+          (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p)
+        ≤ 140 * ((T : ℝ) + 1) * ((d : ℝ) + 1) ^ 2 / (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
+          (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ d * p ^ ((d + 1) / 2) *
+            (1 + 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) /
+          (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
+          gcongr
+          exact card_mech_mem_le d T
+      _ = _ := by field_simp
+  · have h12 : 0 < 1 - 2 * δ := by linarith
+    have hx' := (div_le_iff₀ h12).1 hx
+    have ha0 : 0 ≤ ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) :=
+      mul_nonneg (Nat.cast_nonneg _) (mul_nonneg (Nat.cast_nonneg _)
+        (mul_nonneg (by positivity) (pow_nonneg (by linarith) k)))
+    rw [le_div_iff₀ (by positivity)]
+    nlinarith
 
 end TVChain
