@@ -401,4 +401,21 @@ theorem mem_dual_C_Z_iff (x : Sq A B → F2) :
       (LinearCode.productCode CA.dual CB.dual) x).2 (fun h => (H h).2) v
     simp only [checkMap, LinearMap.coprod_apply, add_dotProduct, h1, h2, add_zero]
 
+/-! ### The square graphs -/
+
+omit [Group G] in
+/-- Every vertex of a charted type meets `|A| |B|` squares. -/
+theorem card_filter_label {L : Sq A B → G} {s : G → A × B → Sq A B} (hs : IsChart L s)
+    (h : G) : #{q | L q = h} = A.card * B.card := by
+  rw [← Fintype.card_coe A, ← Fintype.card_coe B, ← Fintype.card_prod, ← Finset.card_univ]
+  refine Finset.card_nbij' (fun q => (q.2.1, q.2.2)) (s h) ?_ ?_ ?_ ?_
+  · intro q _; exact Finset.mem_coe.2 (Finset.mem_univ _)
+  · intro p _
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and]
+    exact hs.label h p
+  · intro q hq
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and] at hq
+    rw [← hq]; exact hs.eq q
+  · intro p _; exact hs.coords h p
+
 end QuantumTanner
