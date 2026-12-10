@@ -583,6 +583,7 @@ import FTQCLean.Stabilizer.ConvolutionalGeneral
 import FTQCLean.FT.HilbertCatMeasurement
 import FTQCLean.FT.HilbertFlagMeasurement
 import FTQCLean.FT.HilbertFlagEC
+import FTQCLean.FT.HilbertFlagCodes
 import FTQCLean.FT.HilbertCatPreparation
 import FTQCLean.FT.HilbertMeasGadgets
 import FTQCLean.FT.Tower.PauliCircuit
