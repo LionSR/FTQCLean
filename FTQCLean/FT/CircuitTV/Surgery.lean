@@ -213,4 +213,138 @@ theorem surg_hook_row (ρ : Fin (T + 1)) (a : Fin (rectSched (2 * d + 1) d).nX) 
   · simp only [hm, ↓reduceIte] at h'
     exact splitX_hook_row r c k u v i h'
 
+/-! ### Detectors and determinism -/
+
+/-- The excluded comparisons: the seam checks at the merge (random) and at the split. -/
+def surgE (d m0 m1 T : ℕ) : Finset (Fin (T + 2) × Fin (rectSched (2 * d + 1) d).nZ) :=
+  univ.filter fun c => c.2 ∈ mergeB d ∧ (c.1.val = m0 ∨ c.1.val = m1 + 1)
+
+theorem surg_hZ_succ (n : ℕ) (hn : n + 1 ≤ T) (b : Fin (rectSched (2 * d + 1) d).nZ)
+    (h : ¬ (b ∈ mergeB d ∧ (n + 1 = m0 ∨ n + 1 = m1 + 1))) :
+    (surgSched d m0 m1 T).hZ ⟨n + 1, by omega⟩ b = (surgSched d m0 m1 T).hZ ⟨n, by omega⟩ b := by
+  rw [surg_hZ, surg_hZ]
+  simp only [Merged]
+  by_cases hb : b ∈ mergeB d
+  · simp only [hb, true_and] at h
+    simp only [hb, not_true_eq_false, or_false]
+    split_ifs <;> first | rfl | omega
+  · simp [hb]
+
+theorem surg_constAt (c : Fin (T + 2) × Fin (rectSched (2 * d + 1) d).nZ)
+    (hc : c ∉ surgE d m0 m1 T) : ConstAt (surgSched d m0 m1 T) c := by
+  obtain ⟨t, b⟩ := c
+  intro h0 hT
+  dsimp only at h0 hT ⊢
+  obtain ⟨n, hn⟩ : ∃ n, t.val = n + 1 := ⟨t.val - 1, by omega⟩
+  have key := surg_hZ_succ (d := d) (m0 := m0) (m1 := m1) (T := T) n (by omega) b
+    (fun ⟨h1, h2⟩ => hc (by
+      simp only [surgE, mem_filter, mem_univ, true_and]; exact ⟨h1, by omega⟩))
+  have e1 : (⟨t.val, by omega⟩ : Fin (T + 1)) = ⟨n + 1, by omega⟩ := Fin.ext hn
+  have e2 : (⟨t.val - 1, by omega⟩ : Fin (T + 1)) = ⟨n, by omega⟩ := Fin.ext (by simp only; omega)
+  rw [e1, e2]
+  exact key
+
+/-- **The kept comparisons are deterministic** on every input on which the patch checks are. -/
+theorem surg_detCond (A : LinearCode F2 (RQ (2 * d + 1) d))
+    (hZA : ∀ b ∉ mergeB d, (rectSched (2 * d + 1) d).hZ b ∈ A.dual)
+    (c : Fin (T + 2) × Fin (rectSched (2 * d + 1) d).nZ) (hc : c ∉ surgE d m0 m1 T) :
+    DetCond (S := surgSched d m0 m1 T) A (TVExtraction.detRow c) := by
+  obtain ⟨t, b⟩ := c
+  have hc' : ¬ (b ∈ mergeB d ∧ (t.val = m0 ∨ t.val = m1 + 1)) := by
+    simpa only [surgE, mem_filter, mem_univ, true_and] using hc
+  rcases Nat.lt_or_ge t.val (T + 1) with ht | ht
+  · rcases Nat.eq_zero_or_eq_succ_pred t.val with h0 | h0
+    · have e : t = 0 := Fin.ext h0
+      subst e
+      refine detCond_detRow_zero (S := surgSched d m0 m1 T) A b ?_ (fun a => surg_horth 0 a b)
+      rw [surg_hZ]
+      split_ifs with h
+      · by_cases hb : b ∈ mergeB d
+        · rcases h with hm | hm
+          · exact absurd ⟨hb, Or.inl (by simp [Merged] at hm; simp; omega)⟩ hc'
+          · exact absurd hb hm
+        · exact hZA b hb
+      · exact A.dual.zero_mem
+    · obtain ⟨n, hn⟩ : ∃ n, t.val = n + 1 := ⟨t.val.pred, h0⟩
+      rw [show t = ⟨n + 1, by omega⟩ from Fin.ext hn]
+      rw [hn] at hc'
+      refine detCond_detRow_eq (S := surgSched d m0 m1 T) A n (by omega) b
+        (surg_hZ_succ (T := T) n (by omega) b ?_) (fun a => surg_horth _ a b)
+      simpa using hc'
+  · have e : t = Fin.last (T + 1) := Fin.ext (by simp only [Fin.val_last]; omega)
+    subst e
+    exact detCond_detRow_last (S := surgSched d m0 m1 T) A b
+
+/-! ### Cuts -/
+
+/-- The merged checks between the data rows `ρ` and `2d - ρ`. -/
+def cut (d ρ : ℕ) : Finset (Fin (rectSched (2 * d + 1) d).nZ) :=
+  univ.filter fun b => ρ < (coordR b).1.val ∧ (coordR b).1.val ≤ 2 * d - ρ
+
+theorem mergeB_eq_cut (hd : 1 ≤ d) : mergeB d = cut d (d - 1) := by
+  ext b
+  simp only [mergeB, cut, mem_filter, mem_univ, true_and]
+  omega
+
+theorem mergeB_subset_cut (hd : 1 ≤ d) {ρ : ℕ} (hρ : ρ ≤ d - 1) : mergeB d ⊆ cut d ρ := by
+  intro b hb
+  simp only [mergeB, cut, mem_filter, mem_univ, true_and] at hb ⊢
+  omega
+
+/-- **The product of the checks of a cut** is the pair of data rows bounding it. -/
+theorem sum_cut (ρ : ℕ) (hρ : ρ < d) :
+    ∑ b ∈ cut d ρ, (rectSched (2 * d + 1) d).hZ b =
+      zrow (2 * d + 1) d ρ + zrow (2 * d + 1) d (2 * d - ρ) := by
+  rw [zrow_add_zrow _ _ (by omega) (by omega), cut, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  simp only [lamR]
+  split_ifs <;> first | (exfalso; omega) |
+    simp only [add_zero, zero_add, one_smul, zero_smul, F2.add_self]
+
+theorem zU_merged {τ : Fin (T + 1)} (hτ : Merged m0 m1 τ)
+    (U : Finset (Fin (rectSched (2 * d + 1) d).nZ)) :
+    zU (S := surgSched d m0 m1 T) τ U = ∑ b ∈ U, (rectSched (2 * d + 1) d).hZ b := by
+  unfold zU
+  refine Finset.sum_congr rfl fun b _ => ?_
+  rw [surg_hZ, ite_eq_left (Or.inl hτ)]
+
+theorem rotZ_row {R C : ℕ} {r : Fin (R + 1)} {c : Fin (C + 1)} {k : Fin 4} {q : RQ R C}
+    (h : rotZ R C r c k = some q) : q.1.val + 1 = r.val ∨ q.1.val = r.val := by
+  simp only [rotZ, Option.ite_none_right_eq_some, qAt_eq_some] at h
+  split_ifs at h <;> omega
+
+/-- The cut coefficients: the comparisons of the checks of `B` after round `m` and of the other
+checks of `U` up to round `n`. -/
+def cutCoef {V : Type} {T : ℕ} {S : TSched V T} (B U : Finset (Fin S.sh.nZ)) (m n : ℕ)
+    (c : Fin (T + 2) × Fin S.sh.nZ) : F2 :=
+  if c.2 ∈ B then (if m < c.1.val ∧ c.1.val ≤ n then 1 else 0)
+  else if c.2 ∈ U then (if c.1.val ≤ n then 1 else 0) else 0
+
+/-- **A round cut is the observable plus kept comparisons.** -/
+theorem cut_identity {V : Type} [DecidableEq V] [Fintype V] {T : ℕ} {S : TSched V T}
+    (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) {B U : Finset (Fin S.sh.nZ)} (hBU : B ⊆ U)
+    {m n : ℕ} (hmn : m ≤ n) (hn : n ≤ T) (hE : ∀ c ∈ E, cutCoef B U m n c = 0) :
+    ∑ c, cutCoef B U m n c • detRowE E c + rMask ⟨m, by omega⟩ B = rMask ⟨n, by omega⟩ U := by
+  have h1 : ∀ c, cutCoef B U m n c • detRowE E c = cutCoef B U m n c • TVExtraction.detRow c := by
+    intro c
+    unfold detRowE
+    split_ifs with hc
+    · rw [hE c hc, zero_smul, zero_smul]
+    · rfl
+  have h2 : ∀ b, ∑ t : Fin (T + 2), cutCoef B U m n (t, b) • TVExtraction.detRow (t, b) =
+      (if b ∈ U then mZ ⟨n, by omega⟩ b else 0) +
+        (if b ∈ B then mZ ⟨m, by omega⟩ b else 0) := by
+    intro b
+    by_cases hb : b ∈ B
+    · simp only [cutCoef, hb, ↓reduceIte, hBU hb]
+      exact sum_detRow_window b hmn hn
+    · by_cases hbU : b ∈ U
+      · simp only [cutCoef, hb, hbU, ↓reduceIte, add_zero]
+        exact sum_detRow_le b n hn
+      · simp [cutCoef, hb, hbU]
+  simp only [h1]
+  rw [Fintype.sum_prod_type_right]
+  simp only [h2, Finset.sum_add_distrib, Finset.sum_ite_mem, Finset.univ_inter, rMask]
+  rw [add_assoc, F2.vec_add_self, add_zero]
+
 end TVSurgery
