@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.CircuitTV.ChainBorn
 import FTQCLean.FT.CircuitTV.Converse
 import FTQCLean.FT.CircuitMemory.SurgeryX
+import FTQCLean.FT.Noise.ExclusiveLower
 
 /-!
 # The two-sided threshold bound for surface-code memory
@@ -28,6 +29,11 @@ So the decoded error falls exactly as fast as the exclusive noise weight of `⌈
 
 * `TVChain.xcol_mem_dual_patchZ`: every column commutes with the `Z`-checks of the patches.
 * `TVChain.memoryR_born_two_sided`: **the two-sided threshold bound for surface-code memory**.
+* `TVExtraction.le_depolWeight_idleSet`: depolarizing noise puts weight at least
+  `(p/16)^|Y| (1 - p)^L` on the idle `X` faults on `Y` (`L` the number of locations).
+* `TVChain.memoryR_two_sided_depol`: **the two-sided bound under depolarizing noise**: the decoded
+  error of the memory is at most of order `(c √p)^d` on every input, and at least
+  `C(d, ⌊d/2⌋ + 1) (p/16)^(⌊d/2⌋+1) (1 - p)^L` on the logical `|0⟩` input.
 -/
 
 open Finset Matrix FlatCircuit ComposableFT CSSExtraction TVExtraction RotRect TVRowCut
@@ -149,5 +155,92 @@ theorem memoryR_born_two_sided (d : ℕ) (hd : 1 ≤ d) :
     have h := hlow (X := memCol d) (by rw [indicator_memCol]; exact xcol_mem_dual_patchZ d 0 0)
       ho hw
     rwa [e] at h
+
+end TVChain
+
+namespace TVExtraction
+
+variable {V : Type} {T : ℕ} {S : TSched V T} [DecidableEq V] [Fintype V]
+
+/-- **Depolarizing noise on idle faults**: the idle `X` faults on `Y` at the start have weight
+at least `(p/16)^|Y| (1 - p)^L`, `L` the number of locations. -/
+theorem le_depolWeight_idleSet {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (Y : Finset V) :
+    (p / 16) ^ Y.card * (1 - p) ^ Fintype.card (Fin (T + 1) × Loc V S.sh) ≤
+      depolWeight S.sh T p (idleSet S Y) := by
+  rw [← card_idleSet (S := S) Y]
+  refine pow_mul_pow_le_exclusiveWeight (by positivity) hp0 hp1 (fun l => ?_) ?_
+  · rw [sum_const, nsmul_eq_mul]
+    have h := card_fiber_mechLoc_le (S := S.sh) (T := T) l
+    have h' : ((univ.filter fun μ : Mech V S.sh.nX S.sh.nZ S.sh.W T =>
+        mechLoc μ = l).card : ℝ) ≤ 16 := by exact_mod_cast h
+    calc ((univ.filter fun μ : Mech V S.sh.nX S.sh.nZ S.sh.W T => mechLoc μ = l).card : ℝ) *
+          (p / 16) ≤ 16 * (p / 16) := mul_le_mul_of_nonneg_right h' (by positivity)
+      _ = p := by ring
+  · intro μ hμ ν hν h
+    obtain ⟨a, _, rfl⟩ := mem_image.1 hμ
+    obtain ⟨b, _, rfl⟩ := mem_image.1 hν
+    simp only [mechLoc, Prod.mk.injEq, Sum.inl.injEq, true_and] at h
+    rw [h]
+
+end TVExtraction
+
+namespace TVChain
+
+/-- **The two-sided threshold bound for surface-code memory under depolarizing noise.** For the
+distance-`d` rotated surface-code memory with minimum-weight decoding, under location-wise
+depolarizing noise of strength `p`, there is one reference syndrome `d₀` for which:
+* on every input `ψ` of the patch, if `p` is below threshold, the decoded law is the Born law of
+  logical `Z` up to `|faults| / (e Δ) · (2 e Δ √p)^d / (1 - 2 e Δ √p)`;
+* on the logical `|0⟩` input, the decoded law is at least
+  `C(d, ⌊d/2⌋ + 1) (p/16)^(⌊d/2⌋ + 1) (1 - p)^L` away from the Born law (`L` the number of
+  locations): the error really is of order `p^(d/2)`, no smaller. -/
+theorem memoryR_two_sided_depol (d : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    ∃ d₀ : Fin (3 * d + 2) × Fin (rectSched (chainR d 0) d).nZ → F2,
+      (∀ {ψ : (Qb (RQ (chainR d 0) d) (rectSched (chainR d 0) d) (3 * d) → F2) → ℂ},
+        ψ ∈ (patchCode d 0 (3 * d)).codeSpace → star ψ ⬝ᵥ ψ = 1 →
+          p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
+          tvDist (mixedDecodedOutLaw (circT (memS d)) (detectorsTM (memS d) (memE d) (memW d))
+              (faultModelT (memS d)) (memDemTM (memS d) (memE d) (memW d)).minWeightDecoder d₀
+              (vecMulVec ψ (star ψ)) (depolWeight (rectSched (chainR d 0) d) (3 * d) p))
+            (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d) (T := 3 * d)
+              (chainLog d 0 o)) ψ)) ≤
+            (Fintype.card (Mech (RQ (chainR d 0) d) (rectSched (chainR d 0) d).nX
+                (rectSched (chainR d 0) d).nZ 4 (3 * d)) : ℝ) /
+                (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
+              (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ d /
+              (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p)) ∧
+      ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) *
+          (1 - p) ^ Fintype.card (Fin (3 * d + 1) ×
+            Loc (RQ (chainR d 0) d) (rectSched (chainR d 0) d))) ≤
+        tvDist (mixedDecodedOutLaw (circT (memS d)) (detectorsTM (memS d) (memE d) (memW d))
+            (faultModelT (memS d)) (memDemTM (memS d) (memE d) (memW d)).minWeightDecoder d₀
+            (vecMulVec (zeroInput (S := rectSched (chainR d 0) d) (T := 3 * d) (patchZ d 0)
+                (patchZ_le_dual_bot d 0))
+              (star (zeroInput (S := rectSched (chainR d 0) d) (T := 3 * d) (patchZ d 0)
+                (patchZ_le_dual_bot d 0))))
+            (depolWeight (rectSched (chainR d 0) d) (3 * d) p))
+          (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d) (T := 3 * d)
+            (chainLog d 0 o)) (zeroInput (S := rectSched (chainR d 0) d) (T := 3 * d)
+              (patchZ d 0) (patchZ_le_dual_bot d 0)))) := by
+  have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d 0) d) (T := 3 * d) hp0 hp1
+  obtain ⟨d₀, hup, hlow⟩ := memoryR_born_two_sided d hd
+  refine ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp, le_trans ?_ (hlow hw)⟩
+  have hsub : (memCol d).powersetCard (d / 2 + 1) ⊆
+      (memCol d).powerset.filter fun Y => 2 * (memCol d \ Y).card < d := by
+    intro Y hY
+    obtain ⟨hYX, hYc⟩ := mem_powersetCard.1 hY
+    refine mem_filter.2 ⟨mem_powerset.2 hYX, ?_⟩
+    rw [card_sdiff_of_subset hYX, card_memCol d hd, hYc]
+    omega
+  refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg hsub fun Y _ _ => hw.nonneg _)
+  calc ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) *
+        (1 - p) ^ Fintype.card (Fin (3 * d + 1) ×
+          Loc (RQ (chainR d 0) d) (rectSched (chainR d 0) d))) =
+      ∑ Y ∈ (memCol d).powersetCard (d / 2 + 1), (p / 16) ^ Y.card *
+        (1 - p) ^ Fintype.card (Fin (3 * d + 1) ×
+          Loc (RQ (chainR d 0) d) (rectSched (chainR d 0) d)) := by
+        rw [sum_congr rfl fun Y hY => by rw [(mem_powersetCard.1 hY).2], sum_const,
+          card_powersetCard, card_memCol d hd, nsmul_eq_mul]
+    _ ≤ _ := sum_le_sum fun Y _ => le_depolWeight_idleSet (S := memS d) hp0 hp1 Y
 
 end TVChain

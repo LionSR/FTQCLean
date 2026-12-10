@@ -240,6 +240,7 @@ import FTQCLean.FT.Location.Kind
 import FTQCLean.FT.Noise.Amplitude
 import FTQCLean.FT.Noise.BasicModel
 import FTQCLean.FT.Noise.Exclusive
+import FTQCLean.FT.Noise.ExclusiveLower
 import FTQCLean.FT.Noise.LocalStochastic
 import FTQCLean.FT.PermutationGadgets
 import FTQCLean.FT.SolovayKitaev
