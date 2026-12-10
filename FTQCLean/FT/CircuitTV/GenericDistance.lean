@@ -576,7 +576,7 @@ for any minimum-weight decoder `dec`, and the same reference syndrome also gives
 every decoder: if `X` commutes with the `Z`-checks and has odd overlap with `zL`, then on the
 logical `|0⟩` input under depolarizing noise of strength `p ∈ [0, 1]` the decoded law is at least
 `(1 - (1 - C(|X|, k) (p/16)^k (1 - p)^k)^(T + 1)) / 2` away from the Born law, for every `k` with
-`|X| < 2k ≤ 2|X|`. -/
+`|X| ≤ 2k ≤ 2|X|`. -/
 theorem ofSched_rounds (sh : Sched V) (T : ℕ) (zL : V → F2)
     (horth : ∀ a b, sh.hX a ⬝ᵥ sh.hZ b = 0) (hzL : ∀ a, sh.hX a ⬝ᵥ zL = 0) {D : ℕ}
     (hD : ∀ x : V → F2, (∀ b, sh.hZ b ⬝ᵥ x = 0) → zL ⬝ᵥ x ≠ 0 → D ≤ hammingNorm x) {cX cZ : ℕ}
@@ -606,7 +606,7 @@ theorem ofSched_rounds (sh : Sched V) (T : ℕ) (zL : V → F2)
               (1 - 2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ) * Real.sqrt p)) ∧
       ∀ (dec' : Decoder (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL))
         {X : Finset V}, (∀ b, sh.hZ b ⬝ᵥ F2.indicator X = 0) →
-        zL ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card < 2 * k → k ≤ X.card →
+        zL ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card ≤ 2 * k → k ≤ X.card →
         ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
             tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
@@ -645,7 +645,7 @@ theorem ofSched_rounds (sh : Sched V) (T : ℕ) (zL : V → F2)
 gives the lower bound for every decoder: if `X` commutes with the `Z`-checks and has odd overlap
 with `zL`, then on the logical `|+⟩` input under depolarizing noise of strength `p ∈ [0, 1]` the
 decoded law is at least `(1 - (1 - C(|X|, k) (p/16)^k (1 - p)^k)^(T + 1)) / 2` away from the Born
-law, for every `k` with `|X| < 2k ≤ 2|X|`. -/
+law, for every `k` with `|X| ≤ 2k ≤ 2|X|`. -/
 theorem ofSchedX_rounds (sh : Sched V) (T : ℕ) (zL : V → F2)
     (horth : ∀ a b, sh.hX a ⬝ᵥ sh.hZ b = 0) (hzL : ∀ a, sh.hX a ⬝ᵥ zL = 0) {D : ℕ}
     (hD : ∀ x : V → F2, (∀ b, sh.hZ b ⬝ᵥ x = 0) → zL ⬝ᵥ x ≠ 0 → D ≤ hammingNorm x) {cX cZ : ℕ}
@@ -679,7 +679,7 @@ theorem ofSchedX_rounds (sh : Sched V) (T : ℕ) (zL : V → F2)
       (detectorsHTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
       (faultModelHT (TSched.ofSched sh T))))
         {X : Finset V}, (∀ b, sh.hZ b ⬝ᵥ F2.indicator X = 0) →
-        zL ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card < 2 * k → k ≤ X.card →
+        zL ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card ≤ 2 * k → k ≤ X.card →
         ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
             tvDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))

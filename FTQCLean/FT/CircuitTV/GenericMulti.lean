@@ -37,7 +37,7 @@ every minimum-weight decoder reaches the joint Born law of the observables up to
 bound for every `N ≥ 1` with `(N - 1) max(1, ⌊W/2⌋) < D`, and for which, if `X` commutes with the
 `Z`-checks and has odd overlap with `zL o₁`, no decoder is closer than
 `(1 - (1 - C(|X|, k) (p/16)^k (1 - p)^k)^(T + 1)) / 2` on the logical `|0⟩` input under
-depolarizing noise, for `|X| < 2k ≤ 2|X|`. -/
+depolarizing noise, for `|X| ≤ 2k ≤ 2|X|`. -/
 theorem ofSched_rounds_multi (sh : Sched V) (T : ℕ) {O : Type} [Fintype O] [DecidableEq O]
     (zL : O → V → F2)
     (horth : ∀ a b, sh.hX a ⬝ᵥ sh.hZ b = 0) (hzL : ∀ o a, sh.hX a ⬝ᵥ zL o = 0) {D : ℕ}
@@ -69,7 +69,7 @@ theorem ofSched_rounds_multi (sh : Sched V) (T : ℕ) {O : Type} [Fintype O] [De
               (1 - 2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ) * Real.sqrt p)) ∧
       ∀ (dec' : Decoder (memDemTM (TSched.ofSched sh T) ∅ fun o => obsRow (zL o)))
         {X : Finset V}, (∀ b, sh.hZ b ⬝ᵥ F2.indicator X = 0) →
-        ∀ {o₁ : O}, zL o₁ ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card < 2 * k → k ≤ X.card →
+        ∀ {o₁ : O}, zL o₁ ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card ≤ 2 * k → k ≤ X.card →
         ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
             tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
@@ -141,7 +141,7 @@ theorem ofSchedX_rounds_multi (sh : Sched V) (T : ℕ) {O : Type} [Fintype O] [D
       (detectorsHTM (TSched.ofSched sh T) ∅ fun o => obsRow (zL o))
       (faultModelHT (TSched.ofSched sh T))))
         {X : Finset V}, (∀ b, sh.hZ b ⬝ᵥ F2.indicator X = 0) →
-        ∀ {o₁ : O}, zL o₁ ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card < 2 * k → k ≤ X.card →
+        ∀ {o₁ : O}, zL o₁ ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card ≤ 2 * k → k ≤ X.card →
         ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
             tvDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))

@@ -296,6 +296,6 @@ theorem steane_theta (hv : Valid σ τ) (T : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
   have h := hlow dec (k := k) (by rw [card_hook_idle]; exact hk)
     (by rw [card_hook_idle]; exact hkN) hp0 hp1
   rw [card_hook_idle] at h
-  exact (frac_le_rounds_lower_of_le hk hp0 hp1 (T + 1)).trans h
+  exact (frac_le_rounds_lower hk hp0 hp1 (T + 1)).trans h
 
 end TVSteane

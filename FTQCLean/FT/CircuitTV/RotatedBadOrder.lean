@@ -224,7 +224,7 @@ theorem rotated_bad_order (d T : ℕ) (hd : 2 ≤ d) :
   have hN := card_hooks_empty hd
   have h' := h dec (k := k) (by rw [hN]; exact hk) (by rw [hN]; exact hkN) hp0 hp1
   rw [hN] at h'
-  exact (frac_le_rounds_lower_of_le hk hp0 hp1 (T + 1)).trans h'
+  exact (frac_le_rounds_lower hk hp0 hp1 (T + 1)).trans h'
 
 /-! ### The matching upper bound -/
 
@@ -341,7 +341,7 @@ theorem rotated_bad_theta (d T : ℕ) (hd : 2 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
   have hc := card_hooks_empty hd
   have h := hlow dec (k := k) (by rw [hc]; exact hk) (by rw [hc]; exact hkN) hp0 hp1
   rw [hc] at h
-  exact (frac_le_rounds_lower_of_le hk hp0 hp1 (T + 1)).trans h
+  exact (frac_le_rounds_lower hk hp0 hp1 (T + 1)).trans h
 
 /-- **The circuit distance of the rotated surface code with the wrong `CNOT` order is exactly
 `⌈d/2⌉`**: every logical fault of the detector error model has weight at least `⌈d/2⌉`, and the

@@ -218,7 +218,7 @@ that, in each round `r ∈ 𝓑`, `X` is orthogonal to the data regions of the k
 overlap `v o` with the data region of observable `o`, with `v ≠ 0`. For every decoder and every
 reference syndrome `d₀` of the logical `|0⟩` input, under depolarizing noise of strength
 `p ∈ [0, 1]`, the decoded law is at least `(1 - (1 - C(|X|, k) (p/16)^k (1 - p)^k)^|𝓑|) / 2`
-away from the Born law, for every `k` with `|X| < 2k ≤ 2|X|`. -/
+away from the Born law, for every `k` with `|X| ≤ 2k ≤ 2|X|`. -/
 theorem tvR_depol_rounds_on_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).dual)
     (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
     (W : O → Fin (circT S).numMeas → F2) (hWz : ∀ o, ZSupp (W o))
@@ -231,7 +231,7 @@ theorem tvR_depol_rounds_on_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCo
     (hH : ∀ r ∈ 𝓑, ∀ d ∉ E,
       dReg (detRow d : Fin (circT S).numMeas → F2) r.val ⬝ᵥ F2.indicator X = 0)
     {v : O → F2} (hv : v ≠ 0) (hWr : ∀ o, ∀ r ∈ 𝓑, dReg (W o) r.val ⬝ᵥ F2.indicator X = v o)
-    {k : ℕ} (hk : X.card < 2 * k) (hkX : k ≤ X.card) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    {k : ℕ} (hk : X.card ≤ 2 * k) (hkX : k ≤ X.card) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ 𝓑.card) / 2 ≤
       tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
           (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
@@ -258,7 +258,7 @@ theorem tvR_depol_rounds_on_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCo
     rw [L_idleSetAt E W hWz X r]
     funext o
     exact hWr o r hr
-  exact le_tvDist_mixedDecodedOutLaw_parity_pow _ _ _ dec _ d₀ 0 hdet'
+  exact le_tvDist_mixedDecodedOutLaw_parity_pow_of_le _ _ _ dec _ d₀ 0 hdet'
     (σ := mechLoc (S := S.sh) (T := T)) (fun r => idleSetAt S r X) 𝓑
     (fun r _ => mechLoc_injOn_idleSetAt r X) (fun r _ r' _ h => disjoint_idleSetAt h X) hv
     (fun r hr => H_idleSetAt_of E W (hH r hr)) hL (fun r _ => card_idleSetAt r X) hk hkX
@@ -269,7 +269,7 @@ every round and have odd overlap with the data region of an observable, and let 
 of the observables be the same in every round. For every decoder and every reference syndrome
 `d₀` of the logical `|0⟩` input, under depolarizing noise of strength `p ∈ [0, 1]`, the decoded
 law is at least `(1 - (1 - C(|X|, k) (p/16)^k (1 - p)^k)^(T+1)) / 2` away from the Born law, for
-every `k` with `|X| < 2k ≤ 2|X|`. -/
+every `k` with `|X| ≤ 2k ≤ 2|X|`. -/
 theorem tvR_depol_rounds_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).dual)
     (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
     (W : O → Fin (circT S).numMeas → F2) (hWz : ∀ o, ZSupp (W o))
@@ -280,7 +280,7 @@ theorem tvR_depol_rounds_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode 
         (star (zeroInput (S := S.sh) (T := T) B hB))) (d, o) = 0)
     {X : Finset V} (hXZ : ∀ r b, S.hZ r b ⬝ᵥ F2.indicator X = 0)
     (hWr : ∀ o (r : Fin (T + 1)), dReg (W o) r.val = dReg (W o) 0) {o₁ : O}
-    (ho : dReg (W o₁) 0 ⬝ᵥ F2.indicator X ≠ 0) {k : ℕ} (hk : X.card < 2 * k)
+    (ho : dReg (W o₁) 0 ⬝ᵥ F2.indicator X ≠ 0) {k : ℕ} (hk : X.card ≤ 2 * k)
     (hkX : k ≤ X.card) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
       tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
@@ -311,7 +311,7 @@ theorem tvR_depol_rounds_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode 
     rw [L_idleSetAt E W hWz X r]
     funext o
     rw [hWr o r]
-  have h := le_tvDist_mixedDecodedOutLaw_parity_pow _ _ _ dec _ d₀ 0 hdet'
+  have h := le_tvDist_mixedDecodedOutLaw_parity_pow_of_le _ _ _ dec _ d₀ 0 hdet'
     (σ := mechLoc (S := S.sh) (T := T)) (fun r => idleSetAt S r X) univ
     (fun r _ => mechLoc_injOn_idleSetAt r X) (fun r _ r' _ h => disjoint_idleSetAt h X) hv0
     (fun r _ => H_idleSetAt E W hXZ r) hL (fun r _ => card_idleSetAt r X) hk hkX
@@ -328,7 +328,7 @@ one reference syndrome `d₀` for which both of the following hold.
   `p ∈ [0, 1]`, the decoded law is at least `(1 - (1 - C(|X|, k) (p/16)^k (1 - p)^k)^(T+1)) / 2`
   away from the Born law, for every `X` that commutes with the `Z`-checks of every round and has
   odd overlap with an observable, if the observables do not depend on the round, and every `k`
-  with `|X| < 2k ≤ 2|X|`. -/
+  with `|X| ≤ 2k ≤ 2|X|`. -/
 theorem tvR_threshold_depol_rounds (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).dual)
     (hsub : S.IsSub) (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (hconst : ∀ d ∉ E, ConstAt S d)
     (hdet : ∀ d ∉ E, DetCond B.dual (detRow d : Fin (circT S).numMeas → F2))
@@ -358,7 +358,7 @@ theorem tvR_threshold_depol_rounds (B : LinearCode F2 V) (hB : B ≤ (⊥ : Line
       ∀ (dec' : Decoder (memDemTM S E W)) {X : Finset V},
         (∀ r b, S.hZ r b ⬝ᵥ F2.indicator X = 0) →
         (∀ o (r : Fin (T + 1)), dReg (W o) r.val = dReg (W o) 0) →
-        ∀ {o₁ : O}, dReg (W o₁) 0 ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card < 2 * k →
+        ∀ {o₁ : O}, dReg (W o₁) 0 ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card ≤ 2 * k →
         k ≤ X.card → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
             tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec' d₀
@@ -417,7 +417,7 @@ theorem tvR_threshold_depol_rounds_on (B : LinearCode F2 V) (hB : B ≤ (⊥ : L
         (∀ r ∈ 𝓑, ∀ d ∉ E,
           dReg (detRow d : Fin (circT S).numMeas → F2) r.val ⬝ᵥ F2.indicator X = 0) →
         ∀ {v : O → F2}, v ≠ 0 → (∀ o, ∀ r ∈ 𝓑, dReg (W o) r.val ⬝ᵥ F2.indicator X = v o) →
-        ∀ {k : ℕ}, X.card < 2 * k → k ≤ X.card → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
+        ∀ {k : ℕ}, X.card ≤ 2 * k → k ≤ X.card → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ 𝓑.card) / 2 ≤
             tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec' d₀
                 (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
@@ -449,7 +449,7 @@ let the data regions of the observables be the same in every round. For every de
 Hadamard-conjugated circuit and every reference syndrome `d₀` of the logical `|+⟩` input, under
 depolarizing noise of strength `p ∈ [0, 1]`, the decoded law is at least
 `(1 - (1 - C(|X|, k) (p/16)^k (1 - p)^k)^(T+1)) / 2` away from the Born law, for every `k` with
-`|X| < 2k ≤ 2|X|`. -/
+`|X| ≤ 2k ≤ 2|X|`. -/
 theorem tvRH_depol_rounds_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).dual)
     (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
     (W : O → Fin (circT S).numMeas → F2) (hWz : ∀ o, ZSupp (W o))
@@ -461,7 +461,7 @@ theorem tvRH_depol_rounds_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode
         (star (plusInput S.sh T))) (d, o) = 0)
     {X : Finset V} (hXZ : ∀ r b, S.hZ r b ⬝ᵥ F2.indicator X = 0)
     (hWr : ∀ o (r : Fin (T + 1)), dReg (W o) r.val = dReg (W o) 0) {o₁ : O}
-    (ho : dReg (W o₁) 0 ⬝ᵥ F2.indicator X ≠ 0) {k : ℕ} (hk : X.card < 2 * k)
+    (ho : dReg (W o₁) 0 ⬝ᵥ F2.indicator X ≠ 0) {k : ℕ} (hk : X.card ≤ 2 * k)
     (hkX : k ≤ X.card) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
       tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
@@ -494,7 +494,7 @@ theorem tvRH_depol_rounds_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode
     erw [L_idleSetAt E W hWz X r]
     funext o
     rw [hWr o r]
-  have h := le_tvDist_mixedDecodedOutLaw_parity_pow _ _ _ dec _ d₀ 0 hdet'
+  have h := le_tvDist_mixedDecodedOutLaw_parity_pow_of_le _ _ _ dec _ d₀ 0 hdet'
     (σ := mechLoc (S := S.sh) (T := T)) (fun r => idleSetAt S r X) univ
     (fun r _ => mechLoc_injOn_idleSetAt r X) (fun r _ r' _ h => disjoint_idleSetAt h X) hv0
     (fun r _ => by rw [dem_circHT (S := S) E W]; exact H_idleSetAt E W hXZ r) hL
@@ -537,7 +537,7 @@ theorem tvRH_threshold_depol_rounds (B : LinearCode F2 V)
       ∀ (dec' : Decoder (dem (circHT S) (detectorsHTM S E W) (faultModelHT S))) {X : Finset V},
         (∀ r b, S.hZ r b ⬝ᵥ F2.indicator X = 0) →
         (∀ o (r : Fin (T + 1)), dReg (W o) r.val = dReg (W o) 0) →
-        ∀ {o₁ : O}, dReg (W o₁) 0 ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card < 2 * k →
+        ∀ {o₁ : O}, dReg (W o₁) 0 ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card ≤ 2 * k →
         k ≤ X.card → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
             tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec' d₀
@@ -573,7 +573,7 @@ theorem tvRH_threshold_depol_rounds (B : LinearCode F2 V)
 `tvR_depol_rounds_on_ge`, for every decoder of the Hadamard-conjugated circuit and every
 reference syndrome `d₀` of the logical `|+⟩` input, under depolarizing noise of strength
 `p ∈ [0, 1]`, the decoded law is at least `(1 - (1 - C(|X|, k) (p/16)^k (1 - p)^k)^|𝓑|) / 2`
-away from the Born law, for every `k` with `|X| < 2k ≤ 2|X|`. -/
+away from the Born law, for every `k` with `|X| ≤ 2k ≤ 2|X|`. -/
 theorem tvRH_depol_rounds_on_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).dual)
     (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
     (W : O → Fin (circT S).numMeas → F2) (hWz : ∀ o, ZSupp (W o))
@@ -587,7 +587,7 @@ theorem tvRH_depol_rounds_on_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearC
     (hH : ∀ r ∈ 𝓑, ∀ d ∉ E,
       dReg (detRow d : Fin (circT S).numMeas → F2) r.val ⬝ᵥ F2.indicator X = 0)
     {v : O → F2} (hv : v ≠ 0) (hWr : ∀ o, ∀ r ∈ 𝓑, dReg (W o) r.val ⬝ᵥ F2.indicator X = v o)
-    {k : ℕ} (hk : X.card < 2 * k) (hkX : k ≤ X.card) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    {k : ℕ} (hk : X.card ≤ 2 * k) (hkX : k ≤ X.card) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ 𝓑.card) / 2 ≤
       tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
           (vecMulVec (plusInput S.sh T)
@@ -616,7 +616,7 @@ theorem tvRH_depol_rounds_on_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearC
     erw [L_idleSetAt E W hWz X r]
     funext o
     exact hWr o r hr
-  exact le_tvDist_mixedDecodedOutLaw_parity_pow _ _ _ dec _ d₀ 0 hdet'
+  exact le_tvDist_mixedDecodedOutLaw_parity_pow_of_le _ _ _ dec _ d₀ 0 hdet'
     (σ := mechLoc (S := S.sh) (T := T)) (fun r => idleSetAt S r X) 𝓑
     (fun r _ => mechLoc_injOn_idleSetAt r X) (fun r _ r' _ h => disjoint_idleSetAt h X) hv
     (fun r hr => by rw [dem_circHT (S := S) E W]; exact H_idleSetAt_of E W (hH r hr))
@@ -657,7 +657,7 @@ theorem tvRH_threshold_depol_rounds_on (B : LinearCode F2 V)
         (∀ r ∈ 𝓑, ∀ d ∉ E,
           dReg (detRow d : Fin (circT S).numMeas → F2) r.val ⬝ᵥ F2.indicator X = 0) →
         ∀ {v : O → F2}, v ≠ 0 → (∀ o, ∀ r ∈ 𝓑, dReg (W o) r.val ⬝ᵥ F2.indicator X = v o) →
-        ∀ {k : ℕ}, X.card < 2 * k → k ≤ X.card → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
+        ∀ {k : ℕ}, X.card ≤ 2 * k → k ≤ X.card → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ 𝓑.card) / 2 ≤
             tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec' d₀
                 (vecMulVec (plusInput S.sh T) (star (plusInput S.sh T))) (depolWeight S.sh T p))
@@ -703,12 +703,12 @@ theorem frac_le_one_sub_pow {a : ℝ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (n : ℕ) 
   rw [div_le_iff₀ hpos]
   nlinarith
 
-/-- The one-round depolarizing weight `C(d, k) (p/16)^k (1 - p)^k` is at most `1` if `d < 2k`. -/
-theorem choose_mul_depol_le_one {d k : ℕ} (hk : d < 2 * k) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+/-- The one-round depolarizing weight `C(d, k) (p/16)^k (1 - p)^k` is at most `1` if `d ≤ 2k`. -/
+theorem choose_mul_depol_le_one {d k : ℕ} (hk : d ≤ 2 * k) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     (d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k) ≤ 1 := by
   have hc : (d.choose k : ℝ) ≤ 4 ^ k := by
     have h : d.choose k ≤ 4 ^ k :=
-      (Nat.choose_le_two_pow d k).trans ((Nat.pow_le_pow_right (by norm_num) hk.le).trans
+      (Nat.choose_le_two_pow d k).trans ((Nat.pow_le_pow_right (by norm_num) hk).trans
         (by rw [pow_mul]; norm_num))
     exact_mod_cast h
   have hq : (p / 16) ^ k * (1 - p) ^ k ≤ (1 / 16) ^ k := by
@@ -729,7 +729,7 @@ depolarizing noise of strength `p ∈ [0, 1]`, there is one reference syndrome `
 minimum-weight decoder reaches, on every input of the patch and below threshold, the Born law up to
 `|faults| / (e Δ) · (2 e Δ)^d p^⌈d/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)`, and **no decoder** gets the
 logical `|0⟩` input closer to its Born law than
-`(1 - (1 - C(d, k) (p/16)^k (1 - p)^k)^(T+1)) / 2`, for every `k` with `d < 2k ≤ 2d`. The lower
+`(1 - (1 - C(d, k) (p/16)^k (1 - p)^k)^(T+1)) / 2`, for every `k` with `d ≤ 2k ≤ 2d`. The lower
 bound is at least `min(1, (T + 1) C(d, k) (p/16)^k (1 - p)^k) / 4`: the logical error per round
 is bounded below independently of `T`. -/
 theorem memory_rounds (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
@@ -750,7 +750,7 @@ theorem memory_rounds (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p) (hp1 
               (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ d * p ^ ((d + 1) / 2) *
                 (1 + 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) /
               (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p)) ∧
-      ∀ dec : Decoder (memDemTM (memSch d T) (memEs d T) (memWs d T)), ∀ {k : ℕ}, d < 2 * k →
+      ∀ dec : Decoder (memDemTM (memSch d T) (memEs d T) (memWs d T)), ∀ {k : ℕ}, d ≤ 2 * k →
         k ≤ d →
         (1 - (1 - (d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
           tvDist (mixedDecodedOutLaw (circT (memSch d T))
@@ -829,7 +829,7 @@ theorem memory_rounds_linear (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p
               (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ d * p ^ ((d + 1) / 2) *
                 (1 + 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) /
               (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p)) ∧
-      ∀ dec : Decoder (memDemTM (memSch d T) (memEs d T) (memWs d T)), ∀ {k : ℕ}, d < 2 * k →
+      ∀ dec : Decoder (memDemTM (memSch d T) (memEs d T) (memWs d T)), ∀ {k : ℕ}, d ≤ 2 * k →
         k ≤ d →
         ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
             (2 * (1 + ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
@@ -858,7 +858,7 @@ depolarizing noise of strength `p ∈ [0, 1]`, there is one reference syndrome `
 minimum-weight decoder reaches, on every input of the patch and below threshold, the Born law up to
 `|faults| / (e Δ) · (2 e Δ)^d p^⌈d/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)`, and **no decoder** gets the
 logical `|+⟩` input closer to its Born law than
-`(1 - (1 - C(d, k) (p/16)^k (1 - p)^k)^(T+1)) / 2`, for every `k` with `d < 2k ≤ 2d`. The lower
+`(1 - (1 - C(d, k) (p/16)^k (1 - p)^k)^(T+1)) / 2`, for every `k` with `d ≤ 2k ≤ 2d`. The lower
 bound is at least `min(1, (T + 1) C(d, k) (p/16)^k (1 - p)^k) / 4`: the logical error per round
 is bounded below independently of `T`. -/
 theorem memoryX_rounds (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
@@ -883,7 +883,7 @@ theorem memoryX_rounds (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p) (hp1
               (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p)) ∧
       ∀ dec : Decoder (dem (circHT (memSch d T))
           (detectorsHTM (memSch d T) (memEs d T) (memWs d T))
-          (faultModelHT (memSch d T))), ∀ {k : ℕ}, d < 2 * k → k ≤ d →
+          (faultModelHT (memSch d T))), ∀ {k : ℕ}, d ≤ 2 * k → k ≤ d →
         (1 - (1 - (d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
           tvDist (mixedDecodedOutLaw (circHT (memSch d T))
               (detectorsHTM (memSch d T) (memEs d T) (memWs d T))
@@ -962,7 +962,7 @@ theorem memoryX_rounds_linear (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ 
               (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p)) ∧
       ∀ dec : Decoder (dem (circHT (memSch d T))
           (detectorsHTM (memSch d T) (memEs d T) (memWs d T))
-          (faultModelHT (memSch d T))), ∀ {k : ℕ}, d < 2 * k → k ≤ d →
+          (faultModelHT (memSch d T))), ∀ {k : ℕ}, d ≤ 2 * k → k ≤ d →
         ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
             (2 * (1 + ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
           tvDist (mixedDecodedOutLaw (circHT (memSch d T))
@@ -1010,13 +1010,13 @@ theorem card_mech_mem_le (d T : ℕ) :
 `Z`-basis memory of the distance-`d` rotated surface code under location-wise depolarizing noise
 of strength `p` below threshold, there is one reference syndrome `d₀` for which, on the logical
 `|0⟩` input, no decoder is closer to the Born law than `(T + 1) a / (2 (1 + (T + 1) a))` with
-`a = C(d, k) (p/16)^k (1 - p)^k` and `d < 2k ≤ 2d`, while minimum-weight decoding is within
+`a = C(d, k) (p/16)^k (1 - p)^k` and `d ≤ 2k ≤ 2d`, while minimum-weight decoding is within
 `140 (T + 1) (d + 1)^2 / (e Δ) · (2 e Δ)^d p^⌈d/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)`. Taking
 `k = ⌈d/2⌉`, both are linear in the number of rounds and of order `p^⌈d/2⌉`. -/
 theorem memory_theta (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) :
     ∃ d₀ : Fin (T + 2) × Fin (rectSched (chainR d 0) d).nZ → F2,
-      (∀ dec : Decoder (memDemTM (memSch d T) (memEs d T) (memWs d T)), ∀ {k : ℕ}, d < 2 * k →
+      (∀ dec : Decoder (memDemTM (memSch d T) (memEs d T) (memWs d T)), ∀ {k : ℕ}, d ≤ 2 * k →
         k ≤ d →
         ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
             (2 * (1 + ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
@@ -1061,7 +1061,7 @@ theorem memory_theta (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
 `X`-basis memory of the distance-`d` rotated surface code under location-wise depolarizing noise
 of strength `p` below threshold, there is one reference syndrome `d₀` for which, on the logical
 `|+⟩` input, no decoder is closer to the Born law than `(T + 1) a / (2 (1 + (T + 1) a))` with
-`a = C(d, k) (p/16)^k (1 - p)^k` and `d < 2k ≤ 2d`, while minimum-weight decoding is within
+`a = C(d, k) (p/16)^k (1 - p)^k` and `d ≤ 2k ≤ 2d`, while minimum-weight decoding is within
 `140 (T + 1) (d + 1)^2 / (e Δ) · (2 e Δ)^d p^⌈d/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)`. Taking
 `k = ⌈d/2⌉`, both are linear in the number of rounds and of order `p^⌈d/2⌉`. -/
 theorem memoryX_theta (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
@@ -1069,7 +1069,7 @@ theorem memoryX_theta (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
     ∃ d₀ : Fin (T + 2) × Fin (rectSched (chainR d 0) d).nZ → F2,
       (∀ dec : Decoder (dem (circHT (memSch d T))
           (detectorsHTM (memSch d T) (memEs d T) (memWs d T))
-          (faultModelHT (memSch d T))), ∀ {k : ℕ}, d < 2 * k → k ≤ d →
+          (faultModelHT (memSch d T))), ∀ {k : ℕ}, d ≤ 2 * k → k ≤ d →
         ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
             (2 * (1 + ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
           tvDist (mixedDecodedOutLaw (circHT (memSch d T))

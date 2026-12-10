@@ -147,7 +147,7 @@ unrotated surface code of distance `d = m + 1` with its four-slot schedule under
 depolarizing noise of strength `p` below the threshold `(2 e Δ)^-2` with `Δ = memDelta 4 4 4`,
 there is one reference syndrome `d₀` for which, on the logical `|0⟩` input, no decoder is closer
 to the Born law than `(T + 1) a / (2 (1 + (T + 1) a))` with `a = C(d, k) (p/16)^k (1 - p)^k` and
-`d < 2k ≤ 2d`, while minimum-weight decoding is within
+`d ≤ 2k ≤ 2d`, while minimum-weight decoding is within
 `|faults| / (e Δ) · (2 e Δ)^d p^⌈d/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)`. The schedule has checks of
 weight four, so the generic bound `ofSched_theta` does not apply; the columns do the work. -/
 theorem unrotated_theta (m T : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
@@ -155,7 +155,7 @@ theorem unrotated_theta (m T : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
     ∃ d₀ : Fin (T + 2) × Fin (surfSched m).nZ → F2,
       (∀ dec : Decoder (memDemTM (TSched.ofSched (surfSched m) T) ∅
           fun _ : Unit => obsRow (zcol m 0)),
-        ∀ {k : ℕ}, m + 1 < 2 * k → k ≤ m + 1 →
+        ∀ {k : ℕ}, m + 1 ≤ 2 * k → k ≤ m + 1 →
         ((T + 1 : ℕ) : ℝ) * (((m + 1).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
             (2 * (1 + ((T + 1 : ℕ) : ℝ) *
               (((m + 1).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤

@@ -123,7 +123,7 @@ theorem card_mech_le (T : ℕ) :
 `(T + 1)`-round memory of the repetition code on `d = n + 1` qubits, measured by a fixed two-slot
 schedule, under location-wise depolarizing noise of strength `p` below threshold, there is one
 reference syndrome `d₀` for which, on the logical `|0⟩` input, no decoder is closer to the Born law
-than `(T + 1) a / (2 (1 + (T + 1) a))` with `a = C(d, k) (p/16)^k (1 - p)^k` and `d < 2k ≤ 2d`,
+than `(T + 1) a / (2 (1 + (T + 1) a))` with `a = C(d, k) (p/16)^k (1 - p)^k` and `d ≤ 2k ≤ 2d`,
 while minimum-weight decoding is within
 `40 (T + 1) d / (e Δ) · (2 e Δ)^d p^⌈d/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)`. For odd `d` take
 `k = ⌈d/2⌉`: both are linear in the number of rounds and of order `p^⌈d/2⌉`. -/
@@ -132,7 +132,7 @@ theorem repetition_theta (n T : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
     ∃ d₀ : Fin (T + 2) × Fin n → F2,
       (∀ dec : Decoder (memDemTM (TSched.ofSched (repSched n) T) ∅
           fun _ : Unit => obsRow (zL n)),
-        ∀ {k : ℕ}, n + 1 < 2 * k → k ≤ n + 1 →
+        ∀ {k : ℕ}, n + 1 ≤ 2 * k → k ≤ n + 1 →
         ((T + 1 : ℕ) : ℝ) * (((n + 1).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
             (2 * (1 + ((T + 1 : ℕ) : ℝ) *
               (((n + 1).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤

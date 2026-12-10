@@ -154,7 +154,7 @@ theorem memory_family (T : ℕ → ℕ) {C : ℝ} {k : ℕ}
 `Z`-memory below threshold and a target error `δ ∈ (0, 1/2)`: with
 `K = 140 (d + 1)^2 (2 e Δ)^d (1 + 2 e Δ) / (e Δ (1 - 2 e Δ √p))`, if `(T + 1) K p^⌈d/2⌉ ≤ δ` then
 minimum-weight decoding is within `δ` of the Born law on every code input; with
-`a = C(d, k) (p/16)^k (1 - p)^k`, `d < 2k ≤ 2d`, if `(T + 1) a ≥ 2δ / (1 - 2δ)` then no decoder is
+`a = C(d, k) (p/16)^k (1 - p)^k`, `d ≤ 2k ≤ 2d`, if `(T + 1) a ≥ 2δ / (1 - 2δ)` then no decoder is
 within `δ` on the logical `|0⟩` input. So the number of rounds the memory survives is of order
 `p^(-⌈d/2⌉)`. -/
 theorem memory_lifetime (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
@@ -172,7 +172,7 @@ theorem memory_lifetime (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
               (vecMulVec ψ (star ψ)) (depolWeight (rectSched (chainR d 0) d) T p))
             (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d) (T := T)
               (chainLog d 0 o)) ψ)) ≤ δ) ∧
-      ∀ {k : ℕ}, d < 2 * k → k ≤ d →
+      ∀ {k : ℕ}, d ≤ 2 * k → k ≤ d →
         2 * δ / (1 - 2 * δ) ≤
           ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) →
         ∀ dec : Decoder (memDemTM (memSch d T) (memEs d T) (memWs d T)),

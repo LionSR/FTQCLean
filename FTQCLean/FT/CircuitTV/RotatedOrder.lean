@@ -154,14 +154,14 @@ theorem rotated_good_distance (d T : ℕ) (hd : 1 ≤ d) :
 `Θ((T + 1) p^⌈d/2⌉)`.** Under depolarizing noise of strength `p` below the threshold `(2 e Δ)^-2`
 with `Δ = memDelta 4 4 4`, there is one reference syndrome `d₀` for which, on the logical `|0⟩`
 input, no decoder is closer to the Born law than `(T + 1) a / (2 (1 + (T + 1) a))` with
-`a = C(d, k) (p/16)^k (1 - p)^k` and `d < 2k ≤ 2d`, while minimum-weight decoding is within
+`a = C(d, k) (p/16)^k (1 - p)^k` and `d ≤ 2k ≤ 2d`, while minimum-weight decoding is within
 `|faults| / (e Δ) · (2 e Δ)^d p^⌈d/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)`. -/
 theorem rotated_good_theta (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) :
     ∃ d₀ : Fin (T + 2) × Fin (rotSched d).nZ → F2,
       (∀ dec : Decoder (memDemTM (TSched.ofSched (rotSched d) T) ∅
           fun _ : Unit => obsRow (zrow d 0)),
-        ∀ {k : ℕ}, d < 2 * k → k ≤ d →
+        ∀ {k : ℕ}, d ≤ 2 * k → k ≤ d →
         ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
             (2 * (1 + ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
           tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (rotSched d) T))

@@ -334,7 +334,7 @@ theorem chain_theta (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1 ≤ d)
   refine ⟨d₀, fun dec w hw1 hw2 => le_trans ?_ (hlow dec hw1 hw2), ?_⟩
   · have ha0 : 0 ≤ (d.choose w : ℝ) * ((p / 16) ^ w * (1 - p) ^ w) :=
       mul_nonneg (Nat.cast_nonneg _) (mul_nonneg (by positivity) (pow_nonneg (by linarith) w))
-    have h := frac_le_one_sub_pow ha0 (choose_mul_depol_le_one hw1 hp0 hp1) (T - m1 1)
+    have h := frac_le_one_sub_pow ha0 (choose_mul_depol_le_one hw1.le hp0 hp1) (T - m1 1)
     rw [mul_comm 2, ← div_div]
     exact div_le_div_of_nonneg_right h (by norm_num)
   · refine (hup (zeroInput_mem (S := rectSched (chainR d k) d) (T := T) _ _)
@@ -391,7 +391,7 @@ theorem chainX_theta (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1 ≤ d
   refine ⟨d₀, fun dec w hw1 hw2 => le_trans ?_ (hlow dec hw1 hw2), ?_⟩
   · have ha0 : 0 ≤ (d.choose w : ℝ) * ((p / 16) ^ w * (1 - p) ^ w) :=
       mul_nonneg (Nat.cast_nonneg _) (mul_nonneg (by positivity) (pow_nonneg (by linarith) w))
-    have h := frac_le_one_sub_pow ha0 (choose_mul_depol_le_one hw1 hp0 hp1) (T - m1 1)
+    have h := frac_le_one_sub_pow ha0 (choose_mul_depol_le_one hw1.le hp0 hp1) (T - m1 1)
     rw [mul_comm 2, ← div_div]
     exact div_le_div_of_nonneg_right h (by norm_num)
   · refine (hup (plusInput_mem (S := rectSched (chainR d k) d) (T := T) _ _)
