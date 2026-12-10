@@ -1,0 +1,128 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.FlagScheduleDistance
+import FTQCLean.FT.FlagColorCode
+
+/-!
+# Flag error correction up to half the distance with checks of several weights
+
+`FTQCLean.FT.FlagScheduleDistance` measures every generator with the same flag schedule. Here
+generator `j` has its own weight `w j` and its own schedule `σ j`, with `nf j` flags; the flag
+values of all generators are extended by zeros to `ℕ → F2` (`extFlag`). If every schedule
+satisfies the core for `w j - 1` faults, the block-restart protocol corrects `t` faults on every
+code of distance at least `2 t + 1` (`mixed_flagShorEC_isFTEC`). Schedules with this core exist
+for every weight up to six: no flag on two gates, one flag on three and four gates, two flags on
+five gates (`noFlagTwo`, `oneFlagThree`, `oneFlagFour`, `twoFlagFive`) and three flags on six gates
+(`threeFlagSix`).
+
+## Main statements
+
+* `PauliFrame.mixed_flagShorEC_isFTEC`: flag fault-tolerant error correction for `t` faults on
+  every code of distance at least `2 t + 1`, with a schedule per generator.
+* `PauliFrame.noFlagTwo_core`, `PauliFrame.oneFlagThree_core`, `PauliFrame.oneFlagFour_core`,
+  `PauliFrame.twoFlagFive_core`: the cores of the small schedules.
+
+Source: C. Chamberland, M. E. Beverland, *Flag fault-tolerant error correction with arbitrary
+distance codes*, Quantum 2, 53 (2018), arXiv:1708.02246.
+-/
+
+open Finset
+
+namespace PauliFrame
+
+/-- Flag values of `nf` flags, extended by zeros. -/
+def extFlag {nf : ℕ} (c : Fin nf → F2) : ℕ → F2 := fun i => if h : i < nf then c ⟨i, h⟩ else 0
+
+theorem extFlag_injective {nf : ℕ} : Function.Injective (extFlag (nf := nf)) := by
+  intro c c' h
+  funext i
+  have := congrFun h i
+  simpa [extFlag, i.2] using this
+
+theorem extFlag_eq_zero {nf : ℕ} (c : Fin nf → F2) : extFlag c = 0 ↔ c = 0 := by
+  have h0 : extFlag (0 : Fin nf → F2) = 0 := by
+    funext i
+    simp [extFlag]
+  rw [← h0, extFlag_injective.eq_iff]
+
+section Mixed
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {V : Submodule F2 (Symp ι F2)}
+
+/-- **Flag fault-tolerant error correction for `t` faults on every code of distance at least
+`2 t + 1`, with a flag schedule per generator.** Generator `j` of weight `w j` is measured with a
+schedule satisfying the core for `w j - 1` faults; blocks of `(t + 1)²` rounds and at most
+`t + 1` blocks satisfy ECRP and ECCP for `t` faults. -/
+theorem mixed_flagShorEC_isFTEC (hV : V ≤ Symp.dual V) {m t : ℕ} {w nf nc : ℕ → ℕ}
+    (C : (j : ℕ) → FlagCircuit ι (w j)) (σ : (j : ℕ) → FlagSchedule (w j) (nf j) (nc j))
+    (hσ : ∀ j, (σ j).Core (w j - 1)) (hM : ∀ j, (C j).pauli ∈ V)
+    (hspan : Submodule.span F2 (Set.range fun j : Fin m => (C j).pauli) = V)
+    (hd : DistGE V (2 * t + 1)) :
+    (flagShorEC (fun j => ((C j).schedGadget (σ j)).mapFlag extFlag) m (fun j => (C j).pauli)
+      (fun j c v => {h | ∃ c', extFlag c' = c ∧ h ∈ (C j).schedErrors (σ j) c' v}) t
+      ((t + 1) * (t + 1)) (t + 1)).IsFTEC V t :=
+  flagShorEC_isFTEC hV hspan
+    (fun j _ => ((C j).schedGadget_isTFlag (σ j) ((hσ j).of_pred t)).mapFlag extFlag_eq_zero)
+    (flagDistinguishable_of_pairBound hV hd fun j _ _ _ _ _ hh hh' => by
+      obtain ⟨c₁, hc₁, hh₁⟩ := hh
+      obtain ⟨c₂, hc₂, hh₂⟩ := hh'
+      obtain rfl := extFlag_injective (hc₁.trans hc₂.symm)
+      obtain ⟨a, ha⟩ := (C j).schedErrors_add (σ j) (hσ j) hh₁ hh₂
+      exact ⟨a • (C j).pauli, V.smul_mem a (hM j), ha⟩) le_rfl le_rfl
+
+end Mixed
+
+/-! ### Small schedules -/
+
+/-- Two gates without flags. -/
+def noFlagTwo : FlagSchedule 2 0 0 where
+  slot := ![]
+  fl := ![]
+  openS := ![]
+  closeS := ![]
+  openC := ![]
+  closeC := ![]
+
+theorem noFlagTwo_core : noFlagTwo.Core 1 :=
+  FlagSchedule.core_of_coreN (by decide +kernel)
+
+/-- One flag on three gates, opened after gate `0` and closed after gate `1`. -/
+def oneFlagThree : FlagSchedule 3 1 2 where
+  slot := ![0, 1]
+  fl := ![0, 0]
+  openS := ![0]
+  closeS := ![1]
+  openC := ![0]
+  closeC := ![1]
+
+theorem oneFlagThree_core : oneFlagThree.Core 2 :=
+  FlagSchedule.core_of_coreN (by decide +kernel)
+
+/-- One flag on four gates, opened after gate `0` and closed after gate `2`. -/
+def oneFlagFour : FlagSchedule 4 1 2 where
+  slot := ![0, 2]
+  fl := ![0, 0]
+  openS := ![0]
+  closeS := ![2]
+  openC := ![0]
+  closeC := ![1]
+
+theorem oneFlagFour_core : oneFlagFour.Core 3 :=
+  FlagSchedule.core_of_coreN (by decide +kernel)
+
+/-- Two flags on five gates, both opened after gate `0`, closed after gates `2` and `3`. -/
+def twoFlagFive : FlagSchedule 5 2 4 where
+  slot := ![0, 0, 2, 3]
+  fl := ![0, 1, 0, 1]
+  openS := ![0, 0]
+  closeS := ![2, 3]
+  openC := ![0, 1]
+  closeC := ![2, 3]
+
+theorem twoFlagFive_core : twoFlagFive.Core 4 :=
+  FlagSchedule.core_of_coreN (by decide +kernel)
+
+end PauliFrame
