@@ -406,6 +406,7 @@ import FTQCLean.Stabilizer.CSSCleaning
 import FTQCLean.Classical.DualTensorCodes
 import FTQCLean.Classical.Robustness
 import FTQCLean.Classical.Puncturing
+import FTQCLean.Classical.RobustComplex
 import FTQCLean.Stabilizer.CWS
 import FTQCLean.Stabilizer.CodeCounting
 import FTQCLean.Stabilizer.ColorCode
