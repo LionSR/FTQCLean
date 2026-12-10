@@ -187,6 +187,7 @@ import FTQCLean.FT.CircuitMemory.Surface
 import FTQCLean.FT.CircuitMemory.SurfaceThreshold
 import FTQCLean.FT.CircuitMemory.SurfaceX
 import FTQCLean.FT.CircuitMemory.Surgery
+import FTQCLean.FT.CircuitMemory.SurgeryX
 import FTQCLean.FT.CircuitMemory.Threshold
 import FTQCLean.FT.CircuitMemory.XMemory
 import FTQCLean.FT.ConstantOverhead
