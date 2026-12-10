@@ -13,6 +13,15 @@ differently phrased Lean statement exists; the restriction is named), **open**, 
 | All images of a set under a uniform permutation are equally likely | **done** | `Gallager.card_filter_map_mul_choose` (`FTQCLean/Classical/LDPC/Gallager.lean`) |
 | Minimum-distance bound by the first moment | **restricted** | `Gallager.exists_noSmallSupport`, `Gallager.exists_ldpc_code`: for `c ≥ 4`, `16 D⁷ r⁴ ≤ n`, some code of the ensemble has distance `> D`, i.e. distance of order `n^{1/7}`. Gallager's bound is linear in `n`; the polynomial bound is enough for the superlogarithmic distance of `GoodLDPCFamily` |
 
+## Sipser–Spielman, *Expander codes* (1996)
+
+| Item | Status | Lean |
+|---|---|---|
+| Unique-neighbour count `2|N(S)| ≤ |U(S)| + Σ deg`; an `(A, c)`-expander gives `|U(S)| > c|S|/2` | **done** | `FlipDecoder.two_mul_card_nbhd_le`, `FlipDecoder.card_uniq` (`FTQCLean/Classical/LDPC/FlipDecoder.lean`) |
+| Expander codes have distance `> A` | **done** | `FlipDecoder.lt_hammingNorm_of_mulVec_eq_zero` |
+| Flip decoder: each round lowers the syndrome weight; it stops | **done** | `FlipDecoder.hammingNorm_add_col`, `hammingNorm_step_lt`, `exists_terminal` |
+| Theorem 10: the flip decoder corrects every error of weight `≤ A/2` | **done** | `FlipDecoder.flip_corrects`, `flip_decodes`. Expansion is a hypothesis (`FlipDecoder.Expands`, `|N(S)| > 3c|S|/4`); the Gallager ensemble is not yet shown to expand |
+
 ## Hypergraph-product family and `GoodLDPCFamily`
 
 | Item | Status | Lean |

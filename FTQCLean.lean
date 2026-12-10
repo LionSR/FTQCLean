@@ -26,6 +26,7 @@ import FTQCLean.Classical.Code
 import FTQCLean.Classical.LDPC.Gallager
 import FTQCLean.Classical.LDPC.GallagerCode
 import FTQCLean.Classical.LDPC.FullRank
+import FTQCLean.Classical.LDPC.FlipDecoder
 import FTQCLean.Classical.Convolutional
 import FTQCLean.Classical.Decoding
 import FTQCLean.Classical.Dual
