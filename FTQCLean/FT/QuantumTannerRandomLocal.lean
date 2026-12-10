@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.QuantumTannerOverhead
-import FTQCLean.Classical.RandomLocalCodesExist
+import FTQCLean.Classical.RandomLocalCodesPE
 
 /-!
 # Quantum Tanner families from expanders alone
@@ -16,7 +16,9 @@ puncturings, and local rates). The second kind is now a theorem
 condition), good local codes exist for every block. This file packages the remaining hypotheses as
 `QuantumTannerExpanders` and builds a `QuantumTannerFamily` from them
 (`QuantumTannerExpanders.toFamily`), choosing for each block a pair of local codes that a random
-choice produces with probability at least `5 / 8`.
+choice produces with probability at least `7 / 16`. The chosen codes are also
+`1 / (2 s²)`-product-expanding, together with their duals (`LinearCode.exists_good_localCodes_pe`);
+the single-shot decoders use this property.
 
 So the constant-overhead theorem for quantum Tanner codes
 (`QuantumTannerFamily.quantumTanner_constant_overhead`) now rests only on the existence of
@@ -76,8 +78,8 @@ variable (E : QuantumTannerExpanders)
 theorem hregime : QtRegime E.s E.D := qtRegime_of_le E.hD64 E.hs
 
 theorem exists_local (m : ℕ) :
-    ∃ (CA : LinearCode F2 (E.A m)) (CB : LinearCode F2 (E.B m)), GoodLocalCodes E.s E.D CA CB :=
-  exists_good_localCodes E.hregime (by rw [Fintype.card_coe, E.cardA])
+    ∃ (CA : LinearCode F2 (E.A m)) (CB : LinearCode F2 (E.B m)), GoodLocalCodesPE E.s E.D CA CB :=
+  exists_good_localCodes_pe E.hregime (by rw [Fintype.card_coe, E.cardA])
     (by rw [Fintype.card_coe, E.cardB])
 
 /-- The left local code of block `m`, chosen among the good ones. -/
@@ -86,7 +88,7 @@ noncomputable def CA (m : ℕ) : LinearCode F2 (E.A m) := (E.exists_local m).cho
 /-- The right local code of block `m`, chosen among the good ones. -/
 noncomputable def CB (m : ℕ) : LinearCode F2 (E.B m) := (E.exists_local m).choose_spec.choose
 
-theorem spec (m : ℕ) : GoodLocalCodes E.s E.D (E.CA m) (E.CB m) :=
+theorem spec (m : ℕ) : GoodLocalCodesPE E.s E.D (E.CA m) (E.CB m) :=
   (E.exists_local m).choose_spec.choose_spec
 
 /-- **Quantum Tanner families from expanders alone.** Expander data in the regime, with local
