@@ -219,6 +219,7 @@ import FTQCLean.FT.CircuitTV.ExactExponent
 import FTQCLean.FT.CircuitTV.RoundsLower
 import FTQCLean.FT.CircuitTV.ChainRounds
 import FTQCLean.FT.CircuitTV.GenericDistance
+import FTQCLean.FT.CircuitTV.GenericMulti
 import FTQCLean.FT.CircuitTV.GenericTheta
 import FTQCLean.FT.CircuitTV.GenericFamily
 import FTQCLean.FT.CircuitTV.SurfaceFamily
