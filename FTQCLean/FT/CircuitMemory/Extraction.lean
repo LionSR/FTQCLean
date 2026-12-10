@@ -318,6 +318,18 @@ theorem sum_range_eq_sum_slot {M : Type*} [AddCommMonoid M] (f : ℕ → M)
 
 /-! ### Coordinates of pulled-back `Z` vectors -/
 
+omit [DecidableEq V] [Fintype V] in
+/-- Evaluation of `z` at an optional data qubit (`0` at `none`). -/
+def zAt {M : Type*} [Zero M] (z : V → M) : Option V → M
+  | none => 0
+  | some q => z q
+
+omit [DecidableEq V] [Fintype V] in
+@[simp] theorem zAt_none {M : Type*} [Zero M] (z : V → M) : zAt z none = 0 := rfl
+
+omit [DecidableEq V] [Fintype V] in
+@[simp] theorem zAt_some {M : Type*} [Zero M] (z : V → M) (q : V) : zAt z (some q) = z q := rfl
+
 /-- **Pull-back coordinates as sums over slots.** -/
 theorem zR_circ_apply (s n : ℕ) (v : Qb V S T → F2) (j : Qb V S T) :
     (circ S T).zR s n v j = v j +
@@ -354,20 +366,19 @@ theorem ctrlVal_xs_zb :
 
 theorem ctrlVal_xs_xa :
     (slotInstr (Sum.inl (r, Sum.inl (a, k))) : CircuitInstr (Qb V S T)).ctrlVal (xa r' a') z =
-      if r = r' ∧ a = a' then
-        (match S.sX a k with | some q => z (dq q) | none => 0) else 0 := by
+      if r = r' ∧ a = a' then zAt (fun q => z (dq q)) (S.sX a k) else 0 := by
   simp only [slotInstr]
   split
   · next q hq =>
     by_cases h : r = r' ∧ a = a'
     · obtain ⟨rfl, rfl⟩ := h
-      simp [CircuitInstr.ctrlVal]
+      simp [CircuitInstr.ctrlVal, hq]
     · rw [ite_eq_right h]
       simp only [CircuitInstr.ctrlVal]
       rw [ite_eq_right]
       intro heq
       exact h (by simpa using heq)
-  · simp [CircuitInstr.ctrlVal, idleInstr]
+  · next hq => simp [CircuitInstr.ctrlVal, idleInstr, hq]
 
 theorem ctrlVal_zs_xa :
     (slotInstr (Sum.inl (r, Sum.inr (Sum.inl (b, k)))) : CircuitInstr (Qb V S T)).ctrlVal
@@ -449,10 +460,8 @@ theorem zR_circ_xa (s n : ℕ) (v : Qb V S T → F2) (r : Fin (T + 1)) (a : Fin 
       ∑ k : Fin S.W,
         if s ≤ code (Sum.inl (r, Sum.inl (a, k)) : Slot V S T) ∧
             code (Sum.inl (r, Sum.inl (a, k)) : Slot V S T) < s + n then
-          (match S.sX a k with
-            | some q => (circ S T).zR (code (Sum.inl (r, Sum.inl (a, k)) : Slot V S T) + 1)
-                (s + n - code (Sum.inl (r, Sum.inl (a, k)) : Slot V S T) - 1) v (dq q)
-            | none => 0)
+          zAt (fun q => (circ S T).zR (code (Sum.inl (r, Sum.inl (a, k)) : Slot V S T) + 1)
+                (s + n - code (Sum.inl (r, Sum.inl (a, k)) : Slot V S T) - 1) v (dq q)) (S.sX a k)
         else 0 := by
   rw [zR_circ_apply, sum_slot]
   simp only [ctrlVal_xs_xa, ctrlVal_zs_xa, ctrlVal_xm, ctrlVal_zm, ctrlVal_fin, ite_self,
@@ -460,7 +469,7 @@ theorem zR_circ_xa (s n : ℕ) (v : Qb V S T → F2) (r : Fin (T + 1)) (a : Fin 
   congr 1
   rw [Finset.sum_eq_single r, Finset.sum_eq_single a]
   · refine Finset.sum_congr rfl fun k _ => ?_
-    simp
+    simp only [and_self, ite_true]
   · intro a' _ ha'
     refine Finset.sum_eq_zero fun k _ => ?_
     simp [ha']

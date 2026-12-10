@@ -170,6 +170,8 @@ import FTQCLean.FT.Assumptions.Architecture
 import FTQCLean.FT.Assumptions.FreshAncilla
 import FTQCLean.FT.Assumptions.NoiseModels
 import FTQCLean.FT.Assumptions.NonMarkovian
+import FTQCLean.FT.CircuitMemory.Extraction
+import FTQCLean.FT.CircuitMemory.Memory
 import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.Peierls
