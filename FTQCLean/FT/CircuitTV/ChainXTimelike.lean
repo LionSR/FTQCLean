@@ -150,11 +150,11 @@ end TVExtraction
 
 namespace TVChain
 
-/-- **Lattice surgery needs a merge window of order `d`.** For the chain surgery of `k + 1`
-distance-`d` rotated surface-code patches with merge windows of at least `M ≥ 1` rounds, under
-location-wise depolarizing noise of strength `p ∈ [0, 1]`, let seam `j` be merged in the rounds
-`m0, …, m1` with `1 ≤ m0` and `m1 < T`, and let `L = m1 + 1 - m0`. There is one reference
-syndrome `d₀` for which:
+/-- **`X`-type lattice surgery needs a merge window of order `d`.** For the `X`-type chain
+surgery of `k + 1` distance-`d` rotated surface-code patches with merge windows of at least
+`M ≥ 1` rounds, under location-wise depolarizing noise of strength `p ∈ [0, 1]`, let seam `j` be
+merged in the rounds `m0, …, m1` with `1 ≤ m0` and `m1 < T`, and let `L = m1 + 1 - m0`. There is
+one reference syndrome `d₀` for which:
 * the minimum-weight decoder reaches, on every input `ψ` of the patches and below threshold, the
   Born law of the seam and patch observables up to
   `|faults| / (e Δ) · (2 e Δ √p)^min(d, M) / (1 - 2 e Δ √p)`;

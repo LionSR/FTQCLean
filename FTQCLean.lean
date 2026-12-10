@@ -212,6 +212,7 @@ import FTQCLean.FT.CircuitTV.ErrorSandwich
 import FTQCLean.FT.CircuitTV.TimelikeLower
 import FTQCLean.FT.CircuitTV.ChainTimelike
 import FTQCLean.FT.CircuitTV.ChainXTimelike
+import FTQCLean.FT.CircuitTV.SharpChain
 import FTQCLean.FT.CircuitTV.Determinism
 import FTQCLean.FT.CircuitTV.Distance
 import FTQCLean.FT.CircuitTV.Extraction
