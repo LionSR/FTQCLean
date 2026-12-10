@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitTV.SharpEven
 import FTQCLean.FT.ParityLower
+import FTQCLean.FT.CircuitTV.ErrorSandwich
 
 /-!
 # A lower bound that grows with the number of rounds
@@ -23,6 +24,8 @@ the one-round bound: the logical error grows linearly with the number of rounds.
   its data region of round `r`.
 * `TVExtraction.tvR_depol_rounds_ge`: the lower bound with one block per round.
 * `TVExtraction.tvR_threshold_depol_rounds`: the sharp cluster bound together with it.
+* `TVChain.memory_theta`, `TVChain.memoryX_theta`: the decoded error of the `T`-round memory is
+  `Θ((T + 1) p^⌈d/2⌉)`, both bounds explicit.
 * `TVChain.memory_rounds`, `TVChain.memoryX_rounds`: the `T`-round surface-code memory in both
   bases, and `memory_rounds_linear`, `memoryX_rounds_linear`: the bound
   `(T + 1) a / (2 (1 + (T + 1) a))` with `a = C(d, k) (p/16)^k (1 - p)^k`.
@@ -706,5 +709,129 @@ theorem memoryX_rounds_linear (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ 
   have h := frac_le_one_sub_pow ha0 (choose_mul_depol_le_one hk hp0 hp1) (T + 1)
   rw [mul_comm 2, ← div_div]
   exact div_le_div_of_nonneg_right h (by norm_num)
+
+/-- The number of fault mechanisms of the `T`-round memory of one patch is linear in `T`. -/
+theorem card_mech_mem_le (d T : ℕ) :
+    (Fintype.card (Mech (RQ (chainR d 0) d) (rectSched (chainR d 0) d).nX
+      (rectSched (chainR d 0) d).nZ 4 T) : ℝ) ≤ 140 * ((T : ℝ) + 1) * ((d : ℝ) + 1) ^ 2 := by
+  have h : Fintype.card (Mech (RQ (chainR d 0) d) (rectSched (chainR d 0) d).nX
+      (rectSched (chainR d 0) d).nZ 4 T) =
+      (T + 1) * (3 * ((0 * (d + 1) + d) * d) +
+        16 * 4 * ((0 * (d + 1) + d + 1) * (d + 1)) +
+        16 * 4 * ((0 * (d + 1) + d + 1) * (d + 1)) + 3 * ((0 * (d + 1) + d + 1) * (d + 1)) +
+        4 * ((0 * (d + 1) + d + 1) * (d + 1))) + (0 * (d + 1) + d) * d := by
+    refine (card_mech (S := rectSched (chainR d 0) d) (T := T)).trans ?_
+    simp only [rectSched, Fintype.card_prod, Fintype.card_fin]
+  have hn : Fintype.card (Mech (RQ (chainR d 0) d) (rectSched (chainR d 0) d).nX
+      (rectSched (chainR d 0) d).nZ 4 T) ≤ 140 * (T + 1) * (d + 1) ^ 2 := by
+    rw [h]
+    have e1 : (0 * (d + 1) + d + 1) * (d + 1) = (d + 1) ^ 2 := by ring
+    have e2 : (0 * (d + 1) + d) * d ≤ (d + 1) ^ 2 := by nlinarith
+    rw [e1]
+    generalize (0 * (d + 1) + d) * d = X at e2 ⊢
+    generalize (d + 1) ^ 2 = Y at e2 ⊢
+    have h3 : (T + 1) * X ≤ (T + 1) * Y := Nat.mul_le_mul_left _ e2
+    have h4 : X ≤ (T + 1) * Y := e2.trans (Nat.le_mul_of_pos_left _ (by omega))
+    nlinarith
+  exact_mod_cast hn
+
+/-- **The decoded error of the surface-code memory is `Θ((T + 1) p^⌈d/2⌉)`.** For the `T`-round
+`Z`-basis memory of the distance-`d` rotated surface code under location-wise depolarizing noise
+of strength `p` below threshold, there is one reference syndrome `d₀` for which, on the logical
+`|0⟩` input, no decoder is closer to the Born law than `(T + 1) a / (2 (1 + (T + 1) a))` with
+`a = C(d, k) (p/16)^k (1 - p)^k` and `d < 2k ≤ 2d`, while minimum-weight decoding is within
+`140 (T + 1) (d + 1)^2 / (e Δ) · (2 e Δ)^d p^⌈d/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)`. Taking
+`k = ⌈d/2⌉`, both are linear in the number of rounds and of order `p^⌈d/2⌉`. -/
+theorem memory_theta (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) :
+    ∃ d₀ : Fin (T + 2) × Fin (rectSched (chainR d 0) d).nZ → F2,
+      (∀ dec : Decoder (memDemTM (memSch d T) (memEs d T) (memWs d T)), ∀ {k : ℕ}, d < 2 * k →
+        k ≤ d →
+        ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
+            (2 * (1 + ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
+          tvDist (mixedDecodedOutLaw (circT (memSch d T))
+              (detectorsTM (memSch d T) (memEs d T) (memWs d T))
+              (faultModelT (memSch d T)) dec d₀
+              (vecMulVec (zeroInput (S := rectSched (chainR d 0) d) (T := T) (patchZ d 0)
+                  (patchZ_le_dual_bot d 0))
+                (star (zeroInput (S := rectSched (chainR d 0) d) (T := T) (patchZ d 0)
+                  (patchZ_le_dual_bot d 0))))
+              (depolWeight (rectSched (chainR d 0) d) T p))
+            (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d) (T := T)
+              (chainLog d 0 o)) (zeroInput (S := rectSched (chainR d 0) d) (T := T)
+                (patchZ d 0) (patchZ_le_dual_bot d 0))))) ∧
+      tvDist (mixedDecodedOutLaw (circT (memSch d T))
+          (detectorsTM (memSch d T) (memEs d T) (memWs d T))
+          (faultModelT (memSch d T))
+          (memDemTM (memSch d T) (memEs d T) (memWs d T)).minWeightDecoder d₀
+          (vecMulVec (zeroInput (S := rectSched (chainR d 0) d) (T := T) (patchZ d 0)
+              (patchZ_le_dual_bot d 0))
+            (star (zeroInput (S := rectSched (chainR d 0) d) (T := T) (patchZ d 0)
+              (patchZ_le_dual_bot d 0))))
+          (depolWeight (rectSched (chainR d 0) d) T p))
+        (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d) (T := T)
+          (chainLog d 0 o)) (zeroInput (S := rectSched (chainR d 0) d) (T := T)
+            (patchZ d 0) (patchZ_le_dual_bot d 0)))) ≤
+        140 * ((T : ℝ) + 1) * ((d : ℝ) + 1) ^ 2 / (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
+          (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ d * p ^ ((d + 1) / 2) *
+            (1 + 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) /
+          (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
+  have hp1 : p ≤ 1 := hp.le.trans RotatedMemory.threshold_le_one
+  have h1r := one_sub_two_e_delta_sqrt_pos hp0 hp
+  have hΔ : (0 : ℝ) < memDelta 4 4 4 := by rw [SurfaceMemory.memDelta_four]; norm_num
+  obtain ⟨d₀, hup, hlow⟩ := memory_rounds_linear d T hd hp0 hp1
+  refine ⟨d₀, hlow, ?_⟩
+  refine (hup (zeroInput_mem (S := rectSched (chainR d 0) d) (T := T) _ _)
+    (zeroInput_norm _ _) hp).trans ?_
+  gcongr
+  exact card_mech_mem_le d T
+
+/-- **The decoded error of the surface-code `X`-memory is `Θ((T + 1) p^⌈d/2⌉)`.** For the `T`-round
+`X`-basis memory of the distance-`d` rotated surface code under location-wise depolarizing noise
+of strength `p` below threshold, there is one reference syndrome `d₀` for which, on the logical
+`|+⟩` input, no decoder is closer to the Born law than `(T + 1) a / (2 (1 + (T + 1) a))` with
+`a = C(d, k) (p/16)^k (1 - p)^k` and `d < 2k ≤ 2d`, while minimum-weight decoding is within
+`140 (T + 1) (d + 1)^2 / (e Δ) · (2 e Δ)^d p^⌈d/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)`. Taking
+`k = ⌈d/2⌉`, both are linear in the number of rounds and of order `p^⌈d/2⌉`. -/
+theorem memoryX_theta (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) :
+    ∃ d₀ : Fin (T + 2) × Fin (rectSched (chainR d 0) d).nZ → F2,
+      (∀ dec : Decoder (dem (circHT (memSch d T))
+          (detectorsHTM (memSch d T) (memEs d T) (memWs d T))
+          (faultModelHT (memSch d T))), ∀ {k : ℕ}, d < 2 * k → k ≤ d →
+        ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
+            (2 * (1 + ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
+          tvDist (mixedDecodedOutLaw (circHT (memSch d T))
+              (detectorsHTM (memSch d T) (memEs d T) (memWs d T))
+              (faultModelHT (memSch d T)) dec d₀
+              (vecMulVec (plusInput (rectSched (chainR d 0) d) T)
+                (star (plusInput (rectSched (chainR d 0) d) T)))
+              (depolWeight (rectSched (chainR d 0) d) T p))
+            (liftIdeal (xBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d) (T := T)
+              (chainLog d 0 o)) (plusInput (rectSched (chainR d 0) d) T)))) ∧
+      tvDist (mixedDecodedOutLaw (circHT (memSch d T))
+          (detectorsHTM (memSch d T) (memEs d T) (memWs d T))
+          (faultModelHT (memSch d T))
+          (dem (circHT (memSch d T))
+            (detectorsHTM (memSch d T) (memEs d T) (memWs d T))
+            (faultModelHT (memSch d T))).minWeightDecoder d₀
+          (vecMulVec (plusInput (rectSched (chainR d 0) d) T)
+            (star (plusInput (rectSched (chainR d 0) d) T)))
+          (depolWeight (rectSched (chainR d 0) d) T p))
+        (liftIdeal (xBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d) (T := T)
+          (chainLog d 0 o)) (plusInput (rectSched (chainR d 0) d) T))) ≤
+        140 * ((T : ℝ) + 1) * ((d : ℝ) + 1) ^ 2 / (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
+          (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ d * p ^ ((d + 1) / 2) *
+            (1 + 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) /
+          (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
+  have hp1 : p ≤ 1 := hp.le.trans RotatedMemory.threshold_le_one
+  have h1r := one_sub_two_e_delta_sqrt_pos hp0 hp
+  have hΔ : (0 : ℝ) < memDelta 4 4 4 := by rw [SurfaceMemory.memDelta_four]; norm_num
+  obtain ⟨d₀, hup, hlow⟩ := memoryX_rounds_linear d T hd hp0 hp1
+  refine ⟨d₀, hlow, ?_⟩
+  refine (hup (plusInput_mem (S := rectSched (chainR d 0) d) (T := T) _ _)
+    plusInput_norm hp).trans ?_
+  gcongr
+  exact card_mech_mem_le d T
 
 end TVChain
