@@ -148,7 +148,7 @@ theorem distinguishable_of_xType (hV : V ≤ Symp.dual V)
     (hM : Submodule.span F2 (Set.range M) = V) (hd : DistGE V 3) (hS : IsCSSSplit V)
     (C : FlagCircuit ι w) (hw : w ≤ 5) (hX : C.ctrl = Symp.mk 1 0) (hP : C.pauli ∈ V) :
     Distinguishable M V C.hooks := by
-  rintro _ ⟨n, v, hv, rfl⟩ _ ⟨n', v', hv', rfl⟩ hsyn
+  rintro _ ⟨n, v, hv, -, rfl⟩ _ ⟨n', v', hv', -, rfl⟩ hsyn
   have hdual := (syn_eq_syn_iff hM).1 hsyn
   have hu : C.tail n + push C.pos v + (C.tail n' + push C.pos v') =
       push C.pos (Symp.mk (tailPat w n + Symp.x v + (tailPat w n' + Symp.x v'))
@@ -177,7 +177,7 @@ theorem distinguishable_of_zType (hV : V ≤ Symp.dual V)
     (hM : Submodule.span F2 (Set.range M) = V) (hd : DistGE V 3) (hS : IsCSSSplit V)
     (C : FlagCircuit ι w) (hw : w ≤ 5) (hZ : C.ctrl = Symp.mk 0 1) (hP : C.pauli ∈ V) :
     Distinguishable M V C.hooks := by
-  rintro _ ⟨n, v, hv, rfl⟩ _ ⟨n', v', hv', rfl⟩ hsyn
+  rintro _ ⟨n, v, hv, -, rfl⟩ _ ⟨n', v', hv', -, rfl⟩ hsyn
   have hdual := (syn_eq_syn_iff hM).1 hsyn
   have hu : C.tail n + push C.pos v + (C.tail n' + push C.pos v') =
       push C.pos (Symp.mk (Symp.x v + Symp.x v')

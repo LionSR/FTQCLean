@@ -21,7 +21,8 @@ to `M`.
 
 ## Main statements
 
-* `PauliFrame.FlagCircuit.dataOut`, `bit`, `PauliFrame.FlagFaults.flag`: the frame propagation of the circuit.
+* `PauliFrame.FlagCircuit.dataOut`, `bit`, `PauliFrame.FlagFaults.flag`: the frame propagation
+  of the circuit.
 * `PauliFrame.FlagCircuit.gadget_isFlagStep`: the circuit is a flag step of `C.pauli`
   (`FlagStepGadget.IsFlagStep`), the flagged errors being the tail of `M` after some gate times
   a Pauli on the data qubit of that gate (`C.hooks`).
@@ -139,10 +140,12 @@ def bit (e : Symp ι F2) (φ : FlagFaults w) : F2 :=
     Symp.z φ.cnotA 1 + Symp.z φ.cnotF 0 + φ.flipA
 
 /-- The flagged errors: the tail of `M` after gate `n` times a Pauli on the data qubit of gate
-`n` (for `n ≥ w` this is the identity). -/
+`n`, where the Pauli is the identity unless gate `n` lies between the two flag gates
+(`1 ≤ n ≤ w - 2`). -/
 def hooks : Set (Symp ι F2) :=
   {h | ∃ (n : ℕ) (v : Symp (Fin w) F2),
-    (∀ j : Fin w, j.val ≠ n → Symp.x v j = 0 ∧ Symp.z v j = 0) ∧ h = C.tail n + push C.pos v}
+    (∀ j : Fin w, j.val ≠ n → Symp.x v j = 0 ∧ Symp.z v j = 0) ∧
+      (v ≠ 0 → 1 ≤ n ∧ n + 2 ≤ w) ∧ h = C.tail n + push C.pos v}
 
 
 /-- The circuit as a flagged measurement gadget. -/
@@ -159,10 +162,10 @@ theorem tail_self : C.tail w = 0 := by
   simp [tail, this, mask]
 
 theorem zero_mem_hooks : (0 : Symp ι F2) ∈ C.hooks :=
-  ⟨w, 0, fun _ _ => by simp, by simp [C.tail_self]⟩
+  ⟨w, 0, fun _ _ => by simp, fun h => absurd rfl h, by simp [C.tail_self]⟩
 
 theorem tail_mem_hooks (n : ℕ) : C.tail n ∈ C.hooks :=
-  ⟨n, 0, fun _ _ => by simp, by simp⟩
+  ⟨n, 0, fun _ _ => by simp, fun h => absurd rfl h, by simp⟩
 
 theorem tailPat_of_le {n : ℕ} (h : w ≤ n + 1) : tailPat w n = 0 := by
   funext j
@@ -334,7 +337,9 @@ theorem gadget_isFlagStep : C.gadget.IsFlagStep C.pauli C.hooks where
         · exact absurd (by rw [hfl', hx]; split_ifs <;> rfl) hfl
         · exact hx
       refine ⟨C.tail k + push C.pos φ.gateData,
-        ⟨k, φ.gateData, fun j hj => hgD j fun e => hj (e ▸ rfl), rfl⟩, ?_⟩
+        ⟨k, φ.gateData, fun j hj => hgD j fun e => hj (e ▸ rfl), fun _ => ?_, rfl⟩, ?_⟩
+      · by_contra hc
+        exact hfl (by simp [hfl', hc])
       rw [dataOut, hpat, map_add, tail, hx, one_smul]
     · have hpat : hookPat φ =
           Symp.x φ.cnotA 0 • tailPat w 0 + Symp.x φ.cnotA 1 • tailPat w (w - 2) := by
