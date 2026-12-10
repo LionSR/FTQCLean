@@ -22,6 +22,7 @@ differently phrased Lean statement exists; the restriction is named), **open**, 
 | Flip decoder: each round lowers the syndrome weight; it stops | **done** | `FlipDecoder.hammingNorm_add_col`, `hammingNorm_step_lt`, `exists_terminal` |
 | Theorem 10: the flip decoder corrects every error of weight `≤ A/2` | **done** | `FlipDecoder.flip_corrects`, `flip_decodes`, with expansion as a hypothesis (`FlipDecoder.Expands`, `|N(S)| > 3c|S|/4`) |
 | Random LDPC codes expand (vertex expansion of the bits) | **restricted** | `Gallager.exists_expanding` (`FTQCLean/Classical/LDPC/GallagerExpansion.lean`): for `K s + 2 s ≤ c s`, `c ≤ r`, `2 (2 c A² r)^c ≤ n`, some Gallager code has `|N(S)| > K |S|` for `0 < |S| ≤ A`. The range `A ~ n^{1/(2c)}` is polynomial, not linear. Union bound over the check sets `M ⊇ N(S)` with Vandermonde's inequality `Gallager.prod_choose_le` |
+| Random LDPC codes expand on the checks, and on both sides at once | **restricted** | `Gallager.exists_expandingT`, `Gallager.exists_expanding_both`: for `L t + 2 t ≤ r t` and `4 (r B)^r ≤ n` every nonempty set of at most `B` checks reads more than `L |T|` bits; one tuple of permutations gives both expansions. Polynomial range `B ~ n^{1/r}` |
 | Flip-decodable codes exist | **done** | `Gallager.exists_flipDecodable`: `8 ≤ c ≤ r`, row weight `r`, column weight `c`, rate `≥ 1 - c/r`, distance `> A`, and the flip decoder corrects every error of weight `≤ A/2` |
 
 ## Hypergraph-product family and `GoodLDPCFamily`
