@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.Cyclic.QuantumConstacyclic
 import FTQCLean.Stabilizer.FieldSingleton
+import FTQCLean.Classical.Cyclic.QuantumRS
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 
 /-!
@@ -24,6 +25,11 @@ The constacyclic Hermitian construction then gives quantum MDS codes
 `[[q² + 1, q² + 3 - 2d, d]]_q` for all even `d ≤ q + 1`
 (`ConstacyclicCode.Quantum.exists_mds_sq_add_one`). Length `q² + 1` is the largest length for
 which quantum MDS codes of distance above `2` are conjectured to exist.
+
+**Length `q + 1`.** For odd `q` the roots of `X^{q+1} + 1` lie in `GF(q²)` itself, every defining
+set is Frobenius-closed and `ζ ↦ ζ^{-q}` shifts indices by `(q + 1)/2`. Any `m ≤ (q - 1)/2`
+consecutive indices give `[[q + 1, q + 1 - 2m, m + 1]]_q`
+(`ConstacyclicCode.Quantum.exists_mds_add_one`).
 
 ## References
 
@@ -213,5 +219,87 @@ theorem exists_mds_sq_add_one {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K]
     nlinarith
   exact_mod_cast S.distance_eq_of_mds hS (d := 2 * m + 2) (by omega)
     (by rw [ZMod.card]; change _ = q ^ 2 + 1 + 2; omega) h2
+
+/-! ### Length `q + 1` -/
+
+omit [Finite M] [Algebra L M] [Algebra K M] in
+/-- **Quantum MDS codes `[[q + 1, q + 1 - 2m, m + 1]]_q`** for odd `q` and `m ≤ (q - 1)/2`, from
+negacyclic codes of length `q + 1` over `GF(q²)`. Here all roots of `X^{q+1} + 1` already lie in
+`GF(q²)`, so every defining set is Frobenius-closed, and `ζ ↦ ζ^{-q}` shifts indices by
+`(q + 1)/2`. -/
+theorem exists_mds_add_one {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K]
+    (hp : Odd p) [DecidableEq K] (hL : finrank K L = 2) {r : ℕ}
+    (hq : Fintype.card K = 2 * r + 1) {m : ℕ} (hm : m ≤ r) :
+    ∃ (S : FieldStabCode p K (ZMod (Fintype.card K + 1))) (hS : S.IsTrue),
+      S.numLogicalF hS + 2 * m = Fintype.card K + 1 ∧ S.distance = m + 1 := by
+  classical
+  cases nonempty_fintype L
+  set q := Fintype.card K with hq_def
+  set n := q + 1 with hn_def
+  have hn : n = 2 * r + 2 := by rw [hn_def, hq]
+  have hQ : Fintype.card L = q ^ 2 := ReedSolomon.card_eq_sq hL
+  obtain ⟨ω, hω⟩ := CyclicCode.QuantumRS.exists_primitive (F := L) (n := 2 * n)
+    ⟨r, by rw [hQ, hn, hq]; ring_nf; omega⟩
+  have hα : IsPrimitiveRoot (ω ^ 2) n := hω.pow (by positivity) (by ring)
+  have hωn : ω ^ n = algebraMap L L (-1) := by
+    have h1 : ω ^ n * ω ^ n = 1 := by rw [← pow_add, ← two_mul, hω.pow_eq_one]
+    rcases mul_self_eq_one_iff.1 h1 with h | h
+    · exact absurd h (hω.pow_ne_one_of_pos_of_lt (by positivity) (by omega))
+    · rw [h, map_neg, map_one]
+  have hs : ω ^ (q + 1) = (ω ^ 2) ^ (r + 1) := by
+    rw [← pow_mul, hq]
+    ring_nf
+  set Z : Finset (ZMod n) := (range m).image fun j => ((j : ℕ) : ZMod n)
+  have hval : ∀ j < m, ((j : ℕ) : ZMod n).val = j :=
+    fun j hj => ZMod.val_cast_of_lt (by omega)
+  have hcard : #Z = m := by
+    rw [card_image_of_injOn, card_range]
+    intro j hj j' hj' h
+    have h1 := hval j (by simpa using hj)
+    have h2 := hval j' (by simpa using hj')
+    simp only at h
+    rw [h] at h1
+    omega
+  have hmemZ : ∀ k ∈ Z, ∃ j < m, k = ((j : ℕ) : ZMod n) := by
+    intro k hk
+    obtain ⟨j, hj, rfl⟩ := mem_image.1 hk
+    exact ⟨j, by simpa using hj, rfl⟩
+  have hfrob : ∀ k ∈ Z, ∃ k' ∈ Z,
+      zeta (ω ^ 2) ω k' = zeta (ω ^ 2) ω k ^ Fintype.card L :=
+    fun k hk => ⟨k, hk, (FiniteField.pow_card _).symm⟩
+  have hdisj : ∀ k ∈ Z, -((r + 1 : ℕ) : ZMod n) - (q : ZMod n) * k ∉ Z := by
+    intro k hk hk'
+    obtain ⟨j, hj, rfl⟩ := hmemZ k hk
+    obtain ⟨j', hj', h⟩ := hmemZ _ hk'
+    have hdvd : n ∣ r + 1 + q * j + j' := by
+      rw [← ZMod.natCast_eq_zero_iff]
+      push_cast at h ⊢
+      linear_combination -h
+    obtain ⟨t, ht⟩ := hdvd
+    have key : (2 * (r : ℤ) + 2) * ((t : ℤ) - j) = r + 1 + ((j' : ℤ) - j) := by
+      have := congrArg (fun x : ℕ => (x : ℤ)) ht
+      push_cast at this
+      rw [hn, hq] at this
+      push_cast at this
+      linear_combination -this
+    have hj1 : (j : ℤ) < r := by exact_mod_cast (by omega : j < r)
+    have hj'1 : (j' : ℤ) < r := by exact_mod_cast (by omega : j' < r)
+    rcases le_or_gt ((t : ℤ) - j) 0 with hX | hX
+    · have : (2 * (r : ℤ) + 2) * ((t : ℤ) - j) ≤ 0 :=
+        mul_nonpos_of_nonneg_of_nonpos (by positivity) hX
+      have : (0 : ℤ) ≤ j' := by positivity
+      linarith
+    · have : (2 * (r : ℤ) + 2) * 1 ≤ (2 * (r : ℤ) + 2) * ((t : ℤ) - j) :=
+        mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+      have : (0 : ℤ) ≤ j := by positivity
+      linarith
+  have hcons : ∀ j < m + 1 - 1, ((0 + j : ℕ) : ZMod n) ∈ Z :=
+    fun j hj => mem_image.2 ⟨j, mem_range.2 (by omega), by simp⟩
+  obtain ⟨S, hS, h1, h2⟩ := exists_fieldStabCode (M := L) (L := L) hp hL (lam := -1)
+    (neg_ne_zero.2 one_ne_zero) hα hωn hs Z hfrob hdisj hcons
+  rw [hcard] at h1
+  refine ⟨S, hS, h1, ?_⟩
+  exact_mod_cast S.distance_eq_of_mds hS (d := m + 1) (by omega)
+    (by rw [ZMod.card]; omega) h2
 
 end ConstacyclicCode.Quantum
