@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.ProductExpansionRank
+import FTQCLean.Classical.ProductExpansionRobust
 
 /-!
 # Product expansion from sparse genericity
@@ -363,5 +364,112 @@ theorem vanish_of_sparseGeneric {C₁ : LinearCode K ι₁} {C₂ : LinearCode K
   rw [← hcolS] at g₁
   rw [← hrowS] at g₂
   exact not_generic hx' g₁ g₂
+
+omit [DecidableEq K] [Fintype ι₁] [Fintype ι₂] [DecidableEq ι₁] [DecidableEq ι₂] in
+/-- At most `(∑ f) / (b + 1)` indices have `f i > b`. -/
+theorem card_lt_mul_le {α : Type*} [Fintype α] (f : α → ℕ) (b : ℕ) :
+    #{i | b < f i} * (b + 1) ≤ ∑ i, f i := by
+  calc #{i | b < f i} * (b + 1) = ∑ _i ∈ ({i | b < f i} : Finset α), (b + 1) := by
+        rw [sum_const, smul_eq_mul]
+    _ ≤ ∑ i ∈ ({i | b < f i} : Finset α), f i := by
+        refine sum_le_sum fun i hi => ?_
+        simp only [mem_filter, mem_univ, true_and] at hi
+        exact hi
+    _ ≤ ∑ i, f i := sum_le_sum_of_subset (subset_univ _)
+
+omit [DecidableEq ι₁] [DecidableEq ι₂] in
+/-- **Product expansion from sparse genericity** (Kalachev–Panteleev, Theorem 1, deterministic
+part). Let `C₁, C₂` be `(a, t)`-sparse-generic and let every word of `C₁ ⊞ C₂` of weight at most
+`w ≤ b (b + 1)` have column and row spaces of dimension at most `t`, where `2 b ≤ a`. Then the
+pair is `ρ`-product-expanding whenever `ρ (n₁ + n₂) ≤ b + 1` and `ρ · 2 n₁ n₂ ≤ w + 1`. -/
+theorem isProductExpanding_of_sparseGeneric {C₁ : LinearCode K ι₁} {C₂ : LinearCode K ι₂}
+    {a b t w : ℕ} (h₁ : IsSparseGeneric C₁ a t) (h₂ : IsSparseGeneric C₂ a t) (ht : 1 ≤ t)
+    (hb : 2 * b ≤ a) (hw : w ≤ b * (b + 1))
+    (hrank : ∀ x ∈ dualTensor C₁ C₂, hammingNorm x ≤ w →
+      finrank K (colSpace x) ≤ t ∧ finrank K (rowSpace x) ≤ t)
+    {ρ : ℝ} (hρ : 0 ≤ ρ)
+    (hρ₁ : ρ * (Fintype.card ι₁ + Fintype.card ι₂) ≤ b + 1)
+    (hρ₂ : ρ * (2 * Fintype.card ι₁ * Fintype.card ι₂) ≤ w + 1) :
+    IsProductExpanding C₁ C₂ ρ := by
+  classical
+  intro x hx
+  set n₁ := Fintype.card ι₁
+  set n₂ := Fintype.card ι₂
+  by_cases hxw : hammingNorm x ≤ w
+  · obtain ⟨hX, hY⟩ := hrank x hx hxw
+    set A : Finset ι₁ := {i | hammingNorm (row x i) ≤ b}
+    set B : Finset ι₂ := {j | hammingNorm (col x j) ≤ b}
+    have hAc : Aᶜ.card * (b + 1) ≤ hammingNorm x := by
+      have : Aᶜ = ({i | b < hammingNorm (row x i)} : Finset ι₁) := by
+        ext i; simp [A]
+      rw [this, hammingNorm_eq_sum_rows]
+      exact card_lt_mul_le _ b
+    have hBc : Bᶜ.card * (b + 1) ≤ hammingNorm x := by
+      have : Bᶜ = ({j | b < hammingNorm (col x j)} : Finset ι₂) := by
+        ext j; simp [B]
+      rw [this, hammingNorm_eq_sum_cols]
+      exact card_lt_mul_le _ b
+    have hAb : Aᶜ.card ≤ b := by
+      by_contra h
+      have : (b + 1) * (b + 1) ≤ Aᶜ.card * (b + 1) := Nat.mul_le_mul_right _ (by omega)
+      nlinarith
+    have hBb : Bᶜ.card ≤ b := by
+      by_contra h
+      have : (b + 1) * (b + 1) ≤ Bᶜ.card * (b + 1) := Nat.mul_le_mul_right _ (by omega)
+      nlinarith
+    have hd₁ : ∀ v ∈ C₁, v ≠ 0 → a + 1 ≤ hammingNorm v := fun v hv hv0 => h₁.dist ht v hv hv0
+    have hd₂ : ∀ v ∈ C₂, v ≠ 0 → a + 1 ≤ hammingNorm v := fun v hv hv0 => h₂.dist ht v hv hv0
+    have hA := inf_supp_eq_bot hd₁ (R := Aᶜ) (by omega)
+    have hB := inf_supp_eq_bot hd₂ (R := Bᶜ) (by omega)
+    have hvan := vanish_of_sparseGeneric h₁ h₂ hx hX hY hA hB
+      (fun j hj => by
+        have h1 : #{i ∈ A | x (i, j) ≠ 0} ≤ hammingNorm (col x j) :=
+          card_le_card fun i hi => by simp only [mem_filter] at hi ⊢; exact ⟨mem_univ _, hi.2⟩
+        have h2 : hammingNorm (col x j) ≤ b := (mem_filter.1 hj).2
+        omega)
+      (fun i hi => by
+        have h1 : #{j ∈ B | x (i, j) ≠ 0} ≤ hammingNorm (row x i) :=
+          card_le_card fun j hj => by simp only [mem_filter] at hj ⊢; exact ⟨mem_univ _, hj.2⟩
+        have h2 : hammingNorm (row x i) ≤ b := (mem_filter.1 hi).2
+        omega)
+    obtain ⟨c, hc, r, hr, hsplit, hcS, hrR⟩ := exists_split_of_vanish hA hB hx
+      (fun i j hi hj => hvan i (by simpa using hi) j (by simpa using hj))
+    refine ⟨c, hc, r, hr, hsplit, ?_⟩
+    have hcs : ((colSupp c).card : ℝ) ≤ Bᶜ.card :=
+      Nat.cast_le.2 (card_le_card (colSupp_subset_of_vanish hcS))
+    have hrs : ((rowSupp r).card : ℝ) ≤ Aᶜ.card :=
+      Nat.cast_le.2 (card_le_card (rowSupp_subset_of_vanish hrR))
+    have hAc' : (Aᶜ.card : ℝ) * (b + 1) ≤ hammingNorm x := by exact_mod_cast hAc
+    have hBc' : (Bᶜ.card : ℝ) * (b + 1) ≤ hammingNorm x := by exact_mod_cast hBc
+    have hb0 : (0 : ℝ) < b + 1 := by positivity
+    have hx0 : (0 : ℝ) ≤ hammingNorm x := Nat.cast_nonneg _
+    have hn₁ : (0 : ℝ) ≤ n₁ := Nat.cast_nonneg _
+    have hn₂ : (0 : ℝ) ≤ n₂ := Nat.cast_nonneg _
+    have key : ρ * (n₁ * (colSupp c).card + n₂ * (rowSupp r).card) * (b + 1) ≤
+        hammingNorm x * (b + 1) := by
+      calc ρ * (n₁ * (colSupp c).card + n₂ * (rowSupp r).card) * (b + 1)
+          ≤ ρ * (n₁ * (Bᶜ.card * (b + 1)) + n₂ * (Aᶜ.card * (b + 1))) := by
+            have : ρ * (n₁ * (colSupp c).card + n₂ * (rowSupp r).card) * (b + 1) =
+                ρ * (n₁ * ((colSupp c).card * (b + 1)) + n₂ * ((rowSupp r).card * (b + 1))) := by
+              ring
+            rw [this]
+            gcongr
+        _ ≤ ρ * (n₁ * hammingNorm x + n₂ * hammingNorm x) := by gcongr
+        _ = ρ * (n₁ + n₂) * hammingNorm x := by ring
+        _ ≤ (b + 1) * hammingNorm x := mul_le_mul_of_nonneg_right hρ₁ hx0
+        _ = hammingNorm x * (b + 1) := by ring
+    exact le_of_mul_le_mul_right key hb0
+  · obtain ⟨c, hc, r, hr, hsplit⟩ := exists_split_dualTensor hx
+    refine ⟨c, hc, r, hr, hsplit, ?_⟩
+    have hcs : ((colSupp c).card : ℝ) ≤ n₂ := by exact_mod_cast card_le_univ _
+    have hrs : ((rowSupp r).card : ℝ) ≤ n₁ := by exact_mod_cast card_le_univ _
+    have hxw' : (w : ℝ) + 1 ≤ hammingNorm x := by
+      have : w + 1 ≤ hammingNorm x := by omega
+      exact_mod_cast this
+    calc ρ * (n₁ * (colSupp c).card + n₂ * (rowSupp r).card)
+        ≤ ρ * (n₁ * n₂ + n₂ * n₁) := by gcongr
+      _ = ρ * (2 * n₁ * n₂) := by ring
+      _ ≤ w + 1 := hρ₂
+      _ ≤ hammingNorm x := hxw'
 
 end LinearCode
