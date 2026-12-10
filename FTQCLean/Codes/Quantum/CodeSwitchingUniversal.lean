@@ -34,6 +34,9 @@ M. Rispler and M. Müller, PRX Quantum 5, 020345 (2024).
 
 * `QRM15Switch.eq_encoder_mulVec`: every vector of the code space is encoded.
 * `QRM15Switch.hadamardSwitch_mul_encoder`: the switched Hadamard is the logical Hadamard.
+* `QRM15Switch.hadamardBranch_mul_encoder`, `QRM15Switch.sum_hadamardBranch_kraus`: every
+  branch of the switch gives the same logical gate, and the branches form a complete Kraus
+  family.
 * `QRM15Switch.physWord`: words over Clifford + T are implemented on the code.
 * `QRM15Switch.encoded_universal`: the encoded gate set is universal.
 -/
@@ -261,5 +264,53 @@ theorem encoded_universal :
       ≤ ‖encoder‖ * ‖μ₀ • ((l.prod : SU[F2]) : Matrix F2 F2 ℂ) - (U : Matrix F2 F2 ℂ)‖ :=
         Matrix.l2_opNorm_mul _ _
     _ < ε := by rw [norm_encoder, one_mul]; exact hdist
+
+/-! ### All branches of the switched Hadamard -/
+
+theorem hadamard_conjTranspose_mul : (Qubit.hadamard)ᴴ * Qubit.hadamard = 1 := by
+  have h := (Matrix.mem_specialUnitaryGroup_iff.1 su2H_mem_specialUnitaryGroup).1
+  have hc : star (-Complex.I) * -Complex.I = 1 := by simp
+  rwa [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, su2H, conjTranspose_smul,
+    Matrix.smul_mul, Matrix.mul_smul, smul_smul, hc, one_smul] at h
+
+/-- The switched Hadamard in the branch with the outcomes `s` of the three `X`-gauges and `s'` of
+the three `Z`-gauges, each outcome `-1` followed by its gauge correction. -/
+noncomputable def hadamardBranch (s s' : List Bool) : Matrix (Q15 → F2) (Q15 → F2) ℂ :=
+  GaugeFixing.branch ((CSSCode.gaugeMats gaugeVecs).map Prod.swap) s' *
+    Clifford.transversalH Q15 * GaugeFixing.branch (CSSCode.gaugeMats gaugeVecs) s
+
+/-- **Every branch implements the same logical gate**: whatever the six gauge outcomes, the
+corrected branch acts on the code space as `hadamardSwitch`. -/
+theorem hadamardBranch_mul_encoder {s s' : List Bool} (hs : s.length = 3) (hs' : s'.length = 3) :
+    hadamardBranch s s' * encoder = hadamardSwitch * encoder := by
+  ext y a
+  rw [mul_encoder_apply, mul_encoder_apply, hadamardBranch, hadamardSwitch, ← mulVec_mulVec,
+    ← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec,
+    branch_mulVec (logicalKet_mem_codeSpace a) s hs,
+    branch_swap_mulVec (transversalH_mulVec_mem (switch_mulVec_mem (logicalKet_mem_codeSpace a)))
+      s' hs']
+
+/-- **The switching protocol is the logical Hadamard channel**: the `64` branches of the
+switched Hadamard restricted to the code space are the Kraus operators `α_b E H`, each of weight
+`1/64`, and they form a complete Kraus family on the encoded qubit. -/
+theorem sum_hadamardBranch_kraus :
+    ∑ s : Fin 3 → Bool, ∑ s' : Fin 3 → Bool,
+      (hadamardBranch (List.ofFn s) (List.ofFn s') * encoder)ᴴ *
+        (hadamardBranch (List.ofFn s) (List.ofFn s') * encoder) = 1 := by
+  obtain ⟨α, hα, hH⟩ := hadamardSwitch_mul_encoder
+  have hterm : ∀ s s' : Fin 3 → Bool,
+      (hadamardBranch (List.ofFn s) (List.ofFn s') * encoder)ᴴ *
+        (hadamardBranch (List.ofFn s) (List.ofFn s') * encoder) = (1 / 64 : ℂ) • 1 := by
+    intro s s'
+    rw [hadamardBranch_mul_encoder List.length_ofFn List.length_ofFn, hH, Matrix.mul_smul,
+      conjTranspose_smul, conjTranspose_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+      Matrix.mul_assoc, ← Matrix.mul_assoc encoderᴴ, ← decoder, decoder_mul_encoder,
+      Matrix.one_mul, hadamard_conjTranspose_mul, Complex.star_def, Complex.conj_mul', hα]
+    norm_num
+  rw [Finset.sum_congr rfl fun s _ => Finset.sum_congr rfl fun s' _ => hterm s s']
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_pi, Fintype.card_bool,
+    Finset.prod_const, Fintype.card_fin]
+  simp only [← Nat.cast_smul_eq_nsmul ℂ, smul_smul]
+  norm_num
 
 end QRM15Switch
