@@ -8,16 +8,17 @@ import FTQCLean.FT.FlagTwoBlock
 import FTQCLean.Stabilizer.HGP
 
 /-!
-# Flag error correction of CSS codes with checks of weight at most six
+# Flag error correction of CSS codes with checks of weight at most seven
 
 Every row of the check matrices `HX` and `HZ` of a CSS code is measured by a flag circuit on its
 support, in any order, with a schedule for its weight (`PauliFrame.CSSFlag.sched`: no flag on at
-most two gates, one flag on three and four gates, two flags on five gates and three flags on six
-gates). Every such schedule satisfies the core for one fault less than its weight, so by
-`PauliFrame.mixed_flagShorEC_isFTEC` the block-restart protocol corrects `t` faults whenever the
-`X`- and `Z`-distances are at least `2 t + 1` (`PauliFrame.CSSFlag.flagShorEC_isFTEC`).
+most two gates, one flag on three and four gates, two flags on five gates, three flags on six
+gates and four flags on seven gates). Every such schedule satisfies the core for one fault less
+than its weight, so by `PauliFrame.mixed_flagShorEC_isFTEC` the block-restart protocol corrects
+`t` faults whenever the `X`- and `Z`-distances are at least `2 t + 1`
+(`PauliFrame.CSSFlag.flagShorEC_isFTEC`).
 
-The same holds for hypergraph products whose checks have weight at most six, with the
+The same holds for hypergraph products whose checks have weight at most seven, with the
 Tillich–Zémor bound in place of the distance. The checks of the surface and toric codes have
 weight at most four, so both families correct up to half their distance with flag circuits, at
 every size.
@@ -25,9 +26,9 @@ every size.
 ## Main statements
 
 * `PauliFrame.CSSFlag.flagShorEC_isFTEC`: flag fault-tolerant error correction of CSS codes with
-  check weights at most six, up to half the distance.
+  check weights at most seven, up to half the distance.
 * `PauliFrame.CSSFlag.hgp_flagShorEC_isFTEC`: hypergraph product codes with checks of weight at
-  most six, up to half the Tillich–Zémor distance bound.
+  most seven, up to half the Tillich–Zémor distance bound.
 * `PauliFrame.CSSFlag.surfaceCode_flagShorEC_isFTEC`: the surface code of distance `m + 1`
   corrects `t` faults for `2 t ≤ m`.
 * `PauliFrame.CSSFlag.toricCode_flagShorEC_isFTEC`: the toric code of distance `L` corrects `t`
@@ -50,6 +51,7 @@ def schedNf : ℕ → ℕ
   | 4 => 1
   | 5 => 2
   | 6 => 3
+  | 7 => 4
   | _ => 0
 
 /-- The number of flag gates of the schedule for weight `w`. -/
@@ -58,6 +60,7 @@ def schedNc : ℕ → ℕ
   | 4 => 2
   | 5 => 4
   | 6 => 6
+  | 7 => 8
   | _ => 0
 
 /-- The schedule without flags. -/
@@ -78,9 +81,10 @@ def sched : (w : ℕ) → FlagSchedule w (schedNf w) (schedNc w)
   | 4 => oneFlagFour
   | 5 => twoFlagFive
   | 6 => threeFlagSix
-  | w + 7 => noFlag (w + 7)
+  | 7 => fourFlagSeven
+  | w + 8 => noFlag (w + 8)
 
-theorem sched_core {w : ℕ} (h6 : w ≤ 6) : (sched w).Core (w - 1) := by
+theorem sched_core {w : ℕ} (h7 : w ≤ 7) : (sched w).Core (w - 1) := by
   interval_cases w
   · exact FlagSchedule.core_of_coreN (σ := noFlag 0) (by decide +kernel)
   · exact FlagSchedule.core_of_coreN (σ := noFlag 1) (by decide +kernel)
@@ -89,6 +93,7 @@ theorem sched_core {w : ℕ} (h6 : w ≤ 6) : (sched w).Core (w - 1) := by
   · exact oneFlagFour_core
   · exact twoFlagFive_core
   · exact (threeFlagSix_core_five).of_pred 5
+  · exact fourFlagSeven_core
 
 /-- The element numbered `j` modulo the cardinality. -/
 noncomputable def elem {ρ : Type*} [Fintype ρ] [Nonempty ρ] (j : ℕ) : ρ :=
@@ -184,17 +189,17 @@ theorem span_pauli (h : HX * HZᵀ = 0) :
       Fintype.card ρX) by omega, ↓reduceIte, Nat.add_sub_cancel, elem_index]
 
 omit [DecidableEq ι] in
-theorem w_le (hX : HX.RowWeightLe 6) (hZ : HZ.RowWeightLe 6) (j : ℕ) : w HX HZ j ≤ 6 := by
+theorem w_le (hX : HX.RowWeightLe 7) (hZ : HZ.RowWeightLe 7) (j : ℕ) : w HX HZ j ≤ 7 := by
   unfold w row
   split_ifs
   · exact hX _
   · exact hZ _
 
-/-- **Flag fault-tolerant error correction of CSS codes with checks of weight at most six, up to
+/-- **Flag fault-tolerant error correction of CSS codes with checks of weight at most seven, up to
 half the distance.** If the `X`- and `Z`-distances are at least `2 t + 1`, measuring every row of
 `HX` and `HZ` with the schedule for its weight, in blocks of `(t + 1)²` rounds and at most `t + 1`
 blocks, satisfies ECRP and ECCP for `t` faults. -/
-theorem flagShorEC_isFTEC (h : HX * HZᵀ = 0) (hX : HX.RowWeightLe 6) (hZ : HZ.RowWeightLe 6)
+theorem flagShorEC_isFTEC (h : HX * HZᵀ = 0) (hX : HX.RowWeightLe 7) (hZ : HZ.RowWeightLe 7)
     {t : ℕ} (hx : ((2 * t + 1 : ℕ) : ℕ∞) ≤ (CSSCode.ofCheck HX HZ h).xDistance)
     (hz : ((2 * t + 1 : ℕ) : ℕ∞) ≤ (CSSCode.ofCheck HX HZ h).zDistance) :
     (flagShorEC (gadget HX HZ) (Fintype.card ρX + Fintype.card ρZ) (fun j => (circ HX HZ j).pauli)
@@ -207,15 +212,15 @@ theorem flagShorEC_isFTEC (h : HX * HZᵀ = 0) (hX : HX.RowWeightLe 6) (hZ : HZ.
       (CSSCode.le_zDistance_iff.1 hz))
 
 /-- **Flag fault-tolerant error correction of hypergraph product codes.** If the row and column
-weights of `H₁` and `H₂` keep the checks of `CSSCode.hgp H₁ H₂` at weight at most six and the four
+weights of `H₁` and `H₂` keep the checks of `CSSCode.hgp H₁ H₂` at weight at most seven and the four
 classical distances of `ker H₁`, `ker H₂`, `ker H₁ᵀ` and `ker H₂ᵀ` are at least `2 t + 1`, flag
 circuits correct `t` faults. -/
 theorem hgp_flagShorEC_isFTEC {r₁ n₁ r₂ n₂ : Type*} [Fintype r₁] [Fintype n₁] [Fintype r₂]
     [Fintype n₂] [DecidableEq r₁] [DecidableEq n₁] [DecidableEq r₂] [DecidableEq n₂]
     [Nonempty (r₁ × n₂)] [Nonempty (n₁ × r₂)] {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2}
     {r₁w c₁w r₂w c₂w : ℕ} (hr₁ : H₁.RowWeightLe r₁w) (hc₁ : H₁.ColWeightLe c₁w)
-    (hr₂ : H₂.RowWeightLe r₂w) (hc₂ : H₂.ColWeightLe c₂w) (hX : r₁w + c₂w ≤ 6)
-    (hZ : r₂w + c₁w ≤ 6) {t : ℕ}
+    (hr₂ : H₂.RowWeightLe r₂w) (hc₂ : H₂.ColWeightLe c₂w) (hX : r₁w + c₂w ≤ 7)
+    (hZ : r₂w + c₁w ≤ 7) {t : ℕ}
     (hd : ((2 * t + 1 : ℕ) : ℕ∞) ≤
       min (min (ClassicalCode.minDist (LinearCode.ofCheck H₁ : Set (n₁ → F2)))
           (ClassicalCode.minDist (LinearCode.ofCheck H₂ : Set (n₂ → F2))))

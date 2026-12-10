@@ -61,7 +61,8 @@ theorem flagShorEC_isFTEC [Nonempty F] (hw : ∀ f, (K.face f).card ≤ 6) {t : 
       (fun j => (CSSFlag.circ K.checkMatrix K.checkMatrix j).pauli)
       (CSSFlag.errors K.checkMatrix K.checkMatrix) t ((t + 1) * (t + 1)) (t + 1)).IsFTEC
       K.toStabCode.hat t :=
-  CSSFlag.flagShorEC_isFTEC _ _ _ (rowWeightLe K hw) (rowWeightLe K hw) hx hz
+  CSSFlag.flagShorEC_isFTEC _ _ _ ((rowWeightLe K hw).mono (by norm_num))
+    ((rowWeightLe K hw).mono (by norm_num)) hx hz
 
 open ColorCode2D
 
