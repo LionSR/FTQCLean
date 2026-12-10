@@ -188,7 +188,52 @@ theorem logicalU_mem_clifford_of_logicalLevel_two {V : Op ι} (hV : IsLogical S.
   rw [← Clifford.mem_hierarchy_two_iff]
   exact (logicalLevel_iff_mem_hierarchy_encoder L z 2 hV).1 h
 
+theorem logicalU_mul {U V : Op ι} (hU : IsLogical S.codeSpace U)
+    (hV : IsLogical S.codeSpace V) :
+    logicalU (L.encoder z) (hU.mul hV) = logicalU (L.encoder z) hU * logicalU (L.encoder z) hV :=
+  Subtype.ext (logicalBar_mul (L.encoder z) hV.preserves)
+
+theorem logicalU_conjTranspose {U : Op ι} (hU : IsLogical S.codeSpace U) :
+    logicalU (L.encoder z) hU.conjTranspose = (logicalU (L.encoder z) hU)⁻¹ :=
+  Subtype.ext (logicalBar_conjTranspose (L.encoder z) U)
+
 end Stabilizer
+
+section Group
+
+variable {S : StabCode ι}
+
+/-- Level two of the logical hierarchy of a stabilizer code, through any logical frame, is the
+Clifford group of the encoded qubits. -/
+theorem logicalLevel_two_iff_mem_clifford {U : Op ι} (hU : IsLogical S.codeSpace U)
+    (L : S.LogicalFrame lam) (z : L.ZeroState) :
+    LogicalLevel S.codeSpace (logicalPaulis S) 2 U ↔ logicalU (L.encoder z) hU ∈ Clifford lam := by
+  rw [logicalLevel_iff_mem_hierarchy_encoder L z 2 hU, Clifford.mem_hierarchy_two_iff]
+
+/-- **The logical Clifford gates form a group**: a product of logical gates at level two of the
+logical hierarchy is at level two. -/
+theorem LogicalLevel.two_mul {U V : Op ι} (hU : IsLogical S.codeSpace U)
+    (hV : IsLogical S.codeSpace V) (h₁ : LogicalLevel S.codeSpace (logicalPaulis S) 2 U)
+    (h₂ : LogicalLevel S.codeSpace (logicalPaulis S) 2 V) :
+    LogicalLevel S.codeSpace (logicalPaulis S) 2 (U * V) := by
+  obtain ⟨L⟩ := S.exists_logicalFrame
+  obtain ⟨z⟩ := L.nonempty_zeroState
+  rw [logicalLevel_two_iff_mem_clifford hU L z] at h₁
+  rw [logicalLevel_two_iff_mem_clifford hV L z] at h₂
+  rw [logicalLevel_two_iff_mem_clifford (hU.mul hV) L z, logicalU_mul L z hU hV]
+  exact mul_mem h₁ h₂
+
+/-- The inverse of a logical Clifford gate is a logical Clifford gate. -/
+theorem LogicalLevel.two_conjTranspose {U : Op ι} (hU : IsLogical S.codeSpace U)
+    (h : LogicalLevel S.codeSpace (logicalPaulis S) 2 U) :
+    LogicalLevel S.codeSpace (logicalPaulis S) 2 Uᴴ := by
+  obtain ⟨L⟩ := S.exists_logicalFrame
+  obtain ⟨z⟩ := L.nonempty_zeroState
+  rw [logicalLevel_two_iff_mem_clifford hU L z] at h
+  rw [logicalLevel_two_iff_mem_clifford hU.conjTranspose L z, logicalU_conjTranspose L z hU]
+  exact inv_mem h
+
+end Group
 
 /-- **Bravyi–König in two dimensions, on the encoded qubits.** On a two-dimensional range-`r`
 local stabilizer code with `8 (5 r + 10 ρ + 1) r² < d`, every logical gate implemented by a
