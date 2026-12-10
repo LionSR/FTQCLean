@@ -581,6 +581,7 @@ import FTQCLean.FT.HilbertVerifiedPrep
 import FTQCLean.FT.Threshold.OverheadBookkeeping
 import FTQCLean.Stabilizer.ConvolutionalGeneral
 import FTQCLean.FT.HilbertCatMeasurement
+import FTQCLean.FT.HilbertFlagMeasurement
 import FTQCLean.FT.HilbertCatPreparation
 import FTQCLean.FT.HilbertMeasGadgets
 import FTQCLean.FT.Tower.PauliCircuit

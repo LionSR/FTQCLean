@@ -394,6 +394,522 @@ end FlagHCircuit
 
 end Schedule
 
+/-! ### The ideal circuit -/
+
+section Ideal
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ℕ}
+
+/-- A product state of the data and of the ancilla and flag. -/
+noncomputable abbrev tens (φ : (ι → F2) → ℂ) (γ : (Fin 2 → F2) → ℂ) : (ι ⊕ Fin 2 → F2) → ℂ :=
+  tensor (Equiv.refl (ι ⊕ Fin 2)) φ γ
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem tens_add_right (φ : (ι → F2) → ℂ) (γ γ' : (Fin 2 → F2) → ℂ) :
+    tens φ (γ + γ') = tens φ γ + tens φ γ' := by
+  funext t
+  simp [tensor, mul_add]
+
+theorem toMatrix_zA_mulVec (φ : (ι → F2) → ℂ) (c : Fin 2 → F2) :
+    Pauli.toMatrix (Pauli.herm (zA : Symp (ι ⊕ Fin 2) F2)) *ᵥ tens φ (Pi.single c 1) =
+      sgn (c 0) • tens φ (Pi.single c 1) :=
+  toMatrix_herm_ctlVec_mulVec (ι := ι) (κ := Fin 2) 0 φ c
+
+theorem toMatrix_liftD_mulVec (P : Pauli ι) (φ : (ι → F2) → ℂ) (γ : (Fin 2 → F2) → ℂ) :
+    Pauli.toMatrix (liftD P) *ᵥ tens φ γ = tens (Pauli.toMatrix P *ᵥ φ) γ := by
+  have h := toMatrix_glueP_mulVec_tensor (Equiv.refl (ι ⊕ Fin 2)) P
+    (P₂ := (1 : Pauli (Fin 2))) rfl φ γ
+  rw [map_one, Matrix.one_mulVec] at h
+  exact h.symm
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem toMatrix_mulVec_single_of_z {Q : Type*} [Fintype Q] [DecidableEq Q] {P : Pauli Q}
+    (hz : P.z = 0) (hp : P.phase = 0) (c : Q → F2) :
+    Pauli.toMatrix P *ᵥ (Pi.single c 1 : (Q → F2) → ℂ) = Pi.single (c + P.x) 1 := by
+  funext t
+  rw [toMatrix_mulVec_apply, hz, hp]
+  simp only [zero_dotProduct, sgn_zero, AddChar.map_zero_eq_one, one_mul, Pi.single_apply]
+  congr 1
+  apply propext
+  constructor
+  · intro h
+    rw [← h, add_assoc, f2_add_self, add_zero]
+  · intro h
+    rw [h, add_assoc, f2_add_self, add_zero]
+
+theorem toMatrix_xF_mulVec (φ : (ι → F2) → ℂ) (c : Fin 2 → F2) :
+    Pauli.toMatrix (Pauli.herm (xF : Symp (ι ⊕ Fin 2) F2)) *ᵥ tens φ (Pi.single c 1) =
+      tens φ (Pi.single (c + Pi.single 1 1) 1) := by
+  rw [toMatrix_mulVec_tensor]
+  have h1 : pullP (⇑(Equiv.refl (ι ⊕ Fin 2)) ∘ Sum.inl) (Pauli.herm (xF : Symp (ι ⊕ Fin 2) F2))
+      = 1 := by
+    ext i
+    · simp [pullP, xF]
+    · simp [pullP, xF]
+    · change ((Pauli.numY (xF : Symp (ι ⊕ Fin 2) F2) : ℕ) : ZMod 4) = 0
+      rw [Pauli.numY, Finset.card_eq_zero.2]
+      · rfl
+      · rw [Finset.filter_eq_empty_iff]
+        intro q _ h
+        simp [xF] at h
+  rw [h1, map_one, Matrix.one_mulVec, toMatrix_mulVec_single_of_z]
+  · congr 2
+    funext b
+    simp [pullP0, xF, Pi.single_apply]
+  · funext b
+    simp [pullP0, xF]
+  · rfl
+
+namespace FlagHCircuit
+
+variable (H : FlagHCircuit ι w)
+
+theorem gateMat_ctrl_mulVec (k : Fin w) (φ : (ι → F2) → ℂ) (c : Fin 2 → F2) :
+    H.gateMat (.ctrl k) *ᵥ tens φ (Pi.single c 1) =
+      tens (if c 0 = 1 then Pauli.toMatrix (H.L.op k) *ᵥ φ else φ) (Pi.single c 1) := by
+  rw [gateMat, ctrlMat, Matrix.smul_mulVec, Matrix.sub_mulVec, Matrix.add_mulVec,
+    Matrix.add_mulVec, Matrix.one_mulVec, ← Matrix.mulVec_mulVec, toMatrix_liftD_mulVec,
+    toMatrix_zA_mulVec, toMatrix_zA_mulVec]
+  funext t
+  rcases F2.eq_zero_or_eq_one (c 0) with h | h <;>
+    simp only [h, sgn_zero, sgn_one, one_smul, neg_one_smul, Pi.smul_apply, Pi.add_apply,
+      Pi.sub_apply, Pi.neg_apply, smul_eq_mul, zero_ne_one, ↓reduceIte] <;> ring
+
+theorem gateMat_flag_mulVec (φ : (ι → F2) → ℂ) (c : Fin 2 → F2) :
+    H.gateMat .flag *ᵥ tens φ (Pi.single c 1) =
+      tens φ (Pi.single (if c 0 = 1 then c + Pi.single 1 1 else c) 1) := by
+  rw [gateMat, ctrlMat, Matrix.smul_mulVec, Matrix.sub_mulVec, Matrix.add_mulVec,
+    Matrix.add_mulVec, Matrix.one_mulVec, ← Matrix.mulVec_mulVec, toMatrix_xF_mulVec,
+    toMatrix_zA_mulVec, toMatrix_zA_mulVec]
+  have hc : (c + (Pi.single 1 1 : Fin 2 → F2)) 0 = c 0 := by simp
+  rw [hc]
+  funext t
+  rcases F2.eq_zero_or_eq_one (c 0) with h | h <;>
+    simp only [h, sgn_zero, sgn_one, one_smul, neg_one_smul, Pi.smul_apply, Pi.add_apply,
+      Pi.sub_apply, Pi.neg_apply, smul_eq_mul, zero_ne_one, ↓reduceIte] <;> ring
+
+theorem word_single (k : Fin w) : H.L.word (Pi.single k 1) = H.L.op k := by
+  unfold CtrlLayer.word
+  refine Eq.trans (Finset.noncommProd_erase_mul univ (mem_univ k) _
+    (fun a _ b _ _ => H.L.factor_commute _ _ a b)).symm ?_
+  have h1 : ∀ hc, (univ.erase k).noncommProd (fun a => H.L.factor (Pi.single k 1) a) hc = 1 :=
+    fun hc => (Finset.noncommProd_eq_pow_card _ _ _ 1 fun k' hk' => by
+      simp [CtrlLayer.factor, Finset.ne_of_mem_erase hk']).trans (one_pow _)
+  refine (congrArg (· * H.L.factor (Pi.single k 1) k) (h1 _)).trans ?_
+  simp [CtrlLayer.factor]
+
+/-- The gates of a location leave the data alone when the ancilla is in `|0⟩`. -/
+theorem opProd_one_mulVec_zero (Ls : List (FLoc w)) (φ : (ι → F2) → ℂ) {c : Fin 2 → F2}
+    (hc : c 0 = 0) : H.opProd (fun _ => 1) Ls *ᵥ tens φ (Pi.single c 1) =
+      tens φ (Pi.single c 1) := by
+  induction Ls with
+  | nil => simp [opProd]
+  | cons L Ls ih =>
+    simp only [opProd, Matrix.one_mul]
+    rw [← Matrix.mulVec_mulVec]
+    have hL : H.locMat L *ᵥ tens φ (Pi.single c 1) = tens φ (Pi.single c 1) := by
+      rcases L with _ | _ | k | i | _ | _ <;>
+        simp [locMat, FLoc.gate?, gateMat_ctrl_mulVec, gateMat_flag_mulVec, hc]
+    rw [hL, ih]
+
+/-- **The gates of a list of locations when the ancilla is in `|1⟩`**: the data picks up the
+controlled operators (each counted modulo two) and the flag is flipped once per flag gate. -/
+theorem opProd_one_mulVec_one (Ls : List (FLoc w)) (φ : (ι → F2) → ℂ) {c : Fin 2 → F2}
+    (hc : c 0 = 1) : H.opProd (fun _ => 1) Ls *ᵥ tens φ (Pi.single c 1) =
+      tens (Pauli.toMatrix (H.L.word (FGate.ind (FLoc.gates Ls))) *ᵥ φ)
+        (Pi.single (c + FGate.nflag (FLoc.gates Ls) • Pi.single 1 1) 1) := by
+  induction Ls generalizing φ c with
+  | nil => simp [opProd, FLoc.gates, FGate.ind_nil, FGate.nflag, CtrlLayer.word_zero]
+  | cons L Ls ih =>
+    simp only [opProd, Matrix.one_mul]
+    rw [← Matrix.mulVec_mulVec]
+    rcases L with _ | _ | k | i | _ | _
+    · simp only [locMat, FLoc.gate?, Matrix.one_mulVec]
+      exact ih φ hc
+    · simp only [locMat, FLoc.gate?, Matrix.one_mulVec]
+      exact ih φ hc
+    · simp only [locMat, FLoc.gate?]
+      rw [gateMat_ctrl_mulVec]
+      simp only [hc, ↓reduceIte]
+      rw [ih _ hc, Matrix.mulVec_mulVec, ← map_mul]
+      have hg : FLoc.gates (FLoc.gate k :: Ls) = FGate.ctrl k :: FLoc.gates Ls := rfl
+      rw [hg, FGate.ind_cons_ctrl, FGate.nflag_cons_ctrl, add_comm (Pi.single k 1),
+        CtrlLayer.word_add, word_single]
+    · simp only [locMat, FLoc.gate?]
+      have hc' : (c + (Pi.single 1 1 : Fin 2 → F2)) 0 = 1 := by simp [hc]
+      rw [gateMat_flag_mulVec]
+      simp only [hc, ↓reduceIte]
+      rw [ih _ hc']
+      have hg : FLoc.gates (FLoc.cnot i :: Ls) = FGate.flag :: FLoc.gates Ls := rfl
+      rw [hg, FGate.ind_cons_flag, FGate.nflag_cons_flag, add_smul, one_smul, add_assoc]
+    · simp only [locMat, FLoc.gate?, Matrix.one_mulVec]
+      exact ih φ hc
+    · simp only [locMat, FLoc.gate?, Matrix.one_mulVec]
+      exact ih φ hc
+
+/-- The measured operator: the product of the controlled operators. -/
+noncomputable def measOp : Pauli ι := H.L.word 1
+
+theorem measOp_isHermitian : H.measOp.IsHermitian := by
+  rw [GenPauli.isHermitian_iff_mul_self, measOp, ← CtrlLayer.word_add]
+  have : (1 : Fin w → F2) + 1 = 0 := by
+    funext k
+    exact f2_add_self 1
+  rw [this, CtrlLayer.word_zero]
+
+theorem toSymp_measOp : H.measOp.toSymp = H.C.pauli := by
+  rw [measOp, CtrlLayer.toSymp_word]
+  simp only [Pi.one_apply, one_smul, H.toSymp_op, FlagCircuit.gateOp, ← map_sum]
+  rw [FlagCircuit.pauli]
+  congr 1
+  apply Symp.ext_xz <;> funext j <;> simp [mask, Finset.sum_apply, Pi.single_apply]
+
+/-- The input state of the ancilla and the flag: `a` in `|0⟩ + |1⟩`, `f` in `|0⟩`
+(unnormalized). -/
+noncomputable def inState : (Fin 2 → F2) → ℂ := Pi.single ![0, 0] 1 + Pi.single ![1, 0] 1
+
+/-- **The ideal circuit** maps `χ ⊗ (|0⟩ + |1⟩) ⊗ |0⟩` to `χ ⊗ |00⟩ + M χ ⊗ |10⟩`. -/
+theorem idealProd_mulVec_inState (hS : ScheduleOK w) (χ : (ι → F2) → ℂ) :
+    H.opProd (fun _ => 1) (FLoc.events w) *ᵥ tens χ inState =
+      tens χ (Pi.single ![0, 0] 1) + tens (Pauli.toMatrix H.measOp *ᵥ χ) (Pi.single ![1, 0] 1) := by
+  rw [inState, tens_add_right, Matrix.mulVec_add, H.opProd_one_mulVec_zero _ _ rfl,
+    H.opProd_one_mulVec_one _ _ rfl, hS.ind_all, hS.nflag_all, zero_smul, add_zero]
+  rfl
+
+end FlagHCircuit
+
+/-! ### The measurements of the ancilla and the flag -/
+
+/-- The amplitude `⟨o| H |a⟩` of the `X` measurement of the ancilla. -/
+noncomputable def hadA (o a : F2) : ℂ := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * sgn (o * a)
+
+/-- The `X` measurement of the ancilla with the record `o` and the `Z` measurement of the flag
+with the record `r`, keeping the data, as a linear map. -/
+noncomputable def readLin (o r : F2) : ((ι ⊕ Fin 2 → F2) → ℂ) →ₗ[ℂ] ((ι → F2) → ℂ) where
+  toFun Ψ d := ∑ a : F2, hadA o a * Ψ (Sum.elim d ![a, r])
+  map_add' Ψ Ψ' := by
+    funext d
+    simp [mul_add, Finset.sum_add_distrib]
+  map_smul' c Ψ := by
+    funext d
+    simp [Finset.mul_sum, mul_left_comm]
+
+/-- The Kraus operator of the measurements of the ancilla and the flag. -/
+noncomputable def read (o r : F2) : Matrix (ι → F2) (ι ⊕ Fin 2 → F2) ℂ :=
+  LinearMap.toMatrix' (readLin o r)
+
+theorem read_mulVec (o r : F2) (Ψ : (ι ⊕ Fin 2 → F2) → ℂ) (d : ι → F2) :
+    (read o r *ᵥ Ψ) d = ∑ a : F2, hadA o a * Ψ (Sum.elim d ![a, r]) := by
+  rw [read, LinearMap.toMatrix'_mulVec]
+  rfl
+
+end Ideal
+
+/-! ### Evaluating the measurements -/
+
+section Read
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ℕ}
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem sum_F2 (f : F2 → ℂ) : ∑ a : F2, f a = f 0 + f 1 := Fin.sum_univ_two f
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem single_vec2 (c : Fin 2 → F2) (a r : F2) :
+    (Pi.single c (1 : ℂ) : (Fin 2 → F2) → ℂ) ![a, r] = if a = c 0 ∧ r = c 1 then 1 else 0 := by
+  rw [Pi.single_apply]
+  congr 1
+  apply propext
+  constructor
+  · rintro rfl
+    exact ⟨rfl, rfl⟩
+  · rintro ⟨rfl, rfl⟩
+    funext j
+    fin_cases j <;> rfl
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem vec2_add (a r : F2) (v : Fin 2 → F2) : ![a, r] + v = ![a + v 0, r + v 1] := by
+  funext j
+  fin_cases j <;> rfl
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem dotProduct_vec2 (v : Fin 2 → F2) (a r : F2) : v ⬝ᵥ ![a, r] = v 0 * a + v 1 * r := by
+  simp [dotProduct, Fin.sum_univ_two]
+
+/-- **The measurements on the output of the ideal circuit**, for a state fixed by the measured
+operator: the ancilla reports `0` and the flag `0`. -/
+theorem read_ideal (b f : F2) {M : Pauli ι} {χ : (ι → F2) → ℂ}
+    (hχ : Pauli.toMatrix M *ᵥ χ = χ) :
+    read b f *ᵥ (tens χ (Pi.single ![0, 0] 1) + tens (Pauli.toMatrix M *ᵥ χ) (Pi.single ![1, 0] 1))
+      = (2 * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (if f = 0 then 1 else 0) * (if b = 0 then 1 else 0)) •
+        χ := by
+  rw [hχ]
+  funext d
+  rw [read_mulVec, sum_F2, Pi.smul_apply, smul_eq_mul]
+  change hadA b 0 * (χ d * (Pi.single ![0, 0] (1 : ℂ) : (Fin 2 → F2) → ℂ) ![0, f] +
+      χ d * (Pi.single ![1, 0] (1 : ℂ) : (Fin 2 → F2) → ℂ) ![0, f]) +
+    hadA b 1 * (χ d * (Pi.single ![0, 0] (1 : ℂ) : (Fin 2 → F2) → ℂ) ![1, f] +
+      χ d * (Pi.single ![1, 0] (1 : ℂ) : (Fin 2 → F2) → ℂ) ![1, f]) = _
+  simp only [single_vec2, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+    hadA]
+  rcases F2.eq_zero_or_eq_one f with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [sgn_one, two_mul, add_mul]
+
+/-- **A Pauli operator before the measurements** shifts the outcome of the ancilla by its `Z`
+part there and the outcome of the flag by its `X` part there, multiplies by a sign independent
+of the state and acts on the data by its part there. -/
+theorem read_mulVec_toMatrix (o r : F2) (P : Pauli (ι ⊕ Fin 2)) (Ψ : (ι ⊕ Fin 2 → F2) → ℂ) :
+    read o r *ᵥ (Pauli.toMatrix P *ᵥ Ψ) =
+      (Pauli.phaseChar P.phase * sgn (o * P.x (Sum.inr 0)) *
+          sgn (P.z (Sum.inr 1) * (r + P.x (Sum.inr 1)))) •
+        (Pauli.toMatrix (pullP0 Sum.inl P) *ᵥ
+          (read (o + P.z (Sum.inr 0)) (r + P.x (Sum.inr 1)) *ᵥ Ψ)) := by
+  funext d
+  rw [read_mulVec, Pi.smul_apply, toMatrix_mulVec_apply, read_mulVec, smul_eq_mul,
+    Finset.mul_sum, Finset.mul_sum]
+  rw [← Equiv.sum_comp (Equiv.addRight (P.x (Sum.inr 0)))]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  simp only [Equiv.coe_addRight, toMatrix_mulVec_apply, elim_add, dotProduct_elim, vec2_add,
+    dotProduct_vec2, sgn_add, pullP0_phase, pullP0_x, pullP0_z, AddChar.map_zero_eq_one, one_mul,
+    Function.comp_def, hadA, add_assoc, f2_add_self, add_zero, mul_add, add_mul]
+  ring
+
+end Read
+
+/-! ### The circuit -/
+
+section Circuit
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ℕ}
+
+namespace FlagHCircuit
+
+variable (H : FlagHCircuit ι w)
+
+/-- The qubits of the locations: the ancilla, the flag, and the data qubit of each controlled
+gate. -/
+def locSupp : FLoc w → Finset (ι ⊕ Fin 2)
+  | .prepA => {Sum.inr 0}
+  | .prepF => {Sum.inr 1}
+  | .gate k => {Sum.inr 0, Sum.inl (H.C.pos k)}
+  | .cnot _ => {Sum.inr 0, Sum.inr 1}
+  | .measA => {Sum.inr 0}
+  | .measF => {Sum.inr 1}
+
+/-- The local fault of the frame model read off a Pauli operator at a location. -/
+def locFault : FLoc w → Pauli (ι ⊕ Fin 2) → LocFault
+  | .prepA, P => ![P.x (Sum.inr 0), P.z (Sum.inr 0), 0, 0]
+  | .prepF, P => ![0, 0, P.x (Sum.inr 1), P.z (Sum.inr 1)]
+  | .gate k, P => ![P.x (Sum.inr 0), P.z (Sum.inr 0), P.x (Sum.inl (H.C.pos k)),
+      P.z (Sum.inl (H.C.pos k))]
+  | .cnot _, P => ![P.x (Sum.inr 0), P.z (Sum.inr 0), P.x (Sum.inr 1), P.z (Sum.inr 1)]
+  | .measA, P => ![P.z (Sum.inr 0), P.x (Sum.inr 0), 0, 0]
+  | .measF, P => ![P.x (Sum.inr 1), P.z (Sum.inr 1), 0, 0]
+
+theorem locFault_one (L : FLoc w) : H.locFault L 1 = 0 := by
+  funext j
+  cases L <;> fin_cases j <;> rfl
+
+theorem push_single1 (k : Fin w) (u v : F2) :
+    push H.C.pos (single1 k u v) = Symp.mk (Pi.single (H.C.pos k) u) (Pi.single (H.C.pos k) v) := by
+  apply Symp.ext_xz <;> funext i
+  · rw [x_push]
+    by_cases hi : ∃ k', H.C.pos k' = i
+    · obtain ⟨k', rfl⟩ := hi
+      rw [show (univ.filter fun k'' => H.C.pos k'' = H.C.pos k') = {k'} by
+        ext k''; simp [H.C.pos_injective.eq_iff], sum_singleton]
+      by_cases hk : k' = k
+      · subst hk
+        simp [single1]
+      · simp [single1, hk, H.C.pos_injective.ne hk]
+    · simp only [not_exists] at hi
+      rw [show (univ.filter fun k'' => H.C.pos k'' = i) = ∅ by
+        ext k''; simp [hi k''], sum_empty]
+      rw [Symp.x_mk, Pi.single_eq_of_ne fun h => hi k h.symm]
+  · rw [z_push]
+    by_cases hi : ∃ k', H.C.pos k' = i
+    · obtain ⟨k', rfl⟩ := hi
+      rw [show (univ.filter fun k'' => H.C.pos k'' = H.C.pos k') = {k'} by
+        ext k''; simp [H.C.pos_injective.eq_iff], sum_singleton]
+      by_cases hk : k' = k
+      · subst hk
+        simp [single1]
+      · simp [single1, hk, H.C.pos_injective.ne hk]
+    · simp only [not_exists] at hi
+      rw [show (univ.filter fun k'' => H.C.pos k'' = i) = ∅ by
+        ext k''; simp [hi k''], sum_empty]
+      rw [Symp.z_mk, Pi.single_eq_of_ne fun h => hi k h.symm]
+
+/-- **The frame of the local fault read off a Pauli operator on the qubits of a location is the
+vector of the operator.** -/
+theorem emb_faultFrame_locFault (L : FLoc w) {P : Pauli (ι ⊕ Fin 2)}
+    (hP : P.support ⊆ H.locSupp L) : emb (H.C.faultFrame L (H.locFault L P)) = P.toSymp := by
+  have hx : ∀ q, q ∉ H.locSupp L → 0 = P.x q := fun q hq =>
+    (pauli_eq_zero_of_support fun h => hq (hP h)).1.symm
+  have hz : ∀ q, q ∉ H.locSupp L → 0 = P.z q := fun q hq =>
+    (pauli_eq_zero_of_support fun h => hq (hP h)).2.symm
+  apply Symp.ext_xz <;> funext q <;> rcases q with i | j
+  · rcases L with _ | _ | k | i' | _ | _ <;>
+      simp only [emb, FlagCircuit.faultFrame, locFault, Symp.x_mk, Sum.elim_inl, map_zero,
+        Pi.zero_apply, GenPauli.x_toSymp]
+    all_goals try (apply hx; simp [locSupp])
+    rw [push_single1, Symp.x_mk]
+    by_cases hi : i = H.C.pos k
+    · subst hi
+      simp
+    · rw [Pi.single_eq_of_ne hi]
+      exact hx _ (by simp [locSupp, hi])
+  · rcases L with _ | _ | k | i' | _ | _ <;> fin_cases j <;>
+      first | rfl | (apply hx; simp [locSupp])
+  · rcases L with _ | _ | k | i' | _ | _ <;>
+      simp only [emb, FlagCircuit.faultFrame, locFault, Symp.z_mk, Sum.elim_inl, map_zero,
+        Pi.zero_apply, GenPauli.z_toSymp]
+    all_goals try (apply hz; simp [locSupp])
+    rw [push_single1, Symp.z_mk]
+    by_cases hi : i = H.C.pos k
+    · subst hi
+      simp
+    · rw [Pi.single_eq_of_ne hi]
+      exact hz _ (by simp [locSupp, hi])
+  · rcases L with _ | _ | k | i' | _ | _ <;> fin_cases j <;>
+      first | rfl | (apply hz; simp [locSupp])
+
+/-- The bilinear readout `M ↦ (⟨o|_X ⊗ ⟨r|_Z) M (· ⊗ |+⟩ ⊗ |0⟩)`. -/
+noncomputable def readout (o r : F2) :
+    Matrix (ι ⊕ Fin 2 → F2) (ι ⊕ Fin 2 → F2) ℂ →ₗ[ℂ] Matrix (ι → F2) (ι → F2) ℂ where
+  toFun M := read o r * M * embed2 inState
+  map_add' M M' := by rw [Matrix.mul_add, Matrix.add_mul]
+  map_smul' c M := by rw [Matrix.mul_smul, Matrix.smul_mul, RingHom.id_apply]
+
+/-- **The flagged measurement circuit in Hilbert space** for the records `o` of the ancilla and
+`r` of the flag (Chao and Reichardt, Figure 1): the ancilla in `|+⟩` and the flag in `|0⟩`, the
+controlled operators controlled by the ancilla with the two flag gates after gates `0` and
+`w - 2`, the `X` measurement of the ancilla and the `Z` measurement of the flag. Every
+preparation, gate and measurement is a location with an arbitrary fault operator. The value is
+the Kraus operator for the records, from the data block to the data block. -/
+noncomputable def flagMeasCircuit (hS : ScheduleOK w) (o r : F2) :
+    LocGadget (ι ⊕ Fin 2) (FLoc w) (Matrix (ι → F2) (ι → F2) ℂ) where
+  supp := H.locSupp
+  eval := (readout o r).compMultilinearMap (H.bodyML hS)
+
+theorem flagMeasCircuit_pauliBranch (hS : ScheduleOK w) (o r : F2)
+    (P : FLoc w → Pauli (ι ⊕ Fin 2)) :
+    (H.flagMeasCircuit hS o r).pauliBranch P =
+      read o r * H.opProd (fun L => Pauli.toMatrix (P L)) (FLoc.events w) * embed2 inState :=
+  rfl
+
+end FlagHCircuit
+
+end Circuit
+
+/-! ### Realization of the frame gadget -/
+
+section Realize
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ℕ}
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem f2_eq_of_add_eq_zero : ∀ a b : F2, a + b = 0 → b = a := by decide
+
+namespace FlagHCircuit
+
+variable (H : FlagHCircuit ι w)
+
+omit [DecidableEq ι] in
+/-- The input frame on the register is the data frame. -/
+theorem toSymp_liftD_ofSymp (e : Symp ι F2) :
+    (liftD (GenPauli.ofSymp e : Pauli ι)).toSymp = emb (FlagCircuit.input e) := by
+  rw [toSymp_liftD, GenPauli.toSymp_ofSymp]
+  apply Symp.ext_xz <;> funext q <;> rcases q with i | j
+  · rfl
+  · fin_cases j <;> rfl
+  · rfl
+  · fin_cases j <;> rfl
+
+/-- **A Pauli branch of the flagged measurement circuit on `E χ`**: an amplitude independent of
+`χ`, times the indicators that the records are the outcome and the flag of the frame branch, times
+the frame state of the data error of the branch, for every state `χ` fixed by the measured
+operator. -/
+theorem flagMeas_chain (hS : ScheduleOK w) (o r : F2) {Φ : Finset (FLoc w)}
+    {P : FLoc w → Pauli (ι ⊕ Fin 2)} (hP : (H.flagMeasCircuit hS o r).IsPauliFault Φ P)
+    (e : Symp ι F2) : ∃ c : ℂ, ∀ χ : (ι → F2) → ℂ, Pauli.toMatrix H.measOp *ᵥ χ = χ →
+      (H.flagMeasCircuit hS o r).pauliBranch P *ᵥ frameState e χ =
+        (c * (if r + H.C.gadget.flag (fun L => H.locFault L (P L)) = 0 then 1 else 0) *
+            (if o + H.C.gadget.bit e (fun L => H.locFault L (P L)) = 0 then 1 else 0)) •
+          frameState (H.C.gadget.out e fun L => H.locFault L (P L)) χ := by
+  set φ : FLoc w → LocFault := fun L => H.locFault L (P L) with hφ
+  set Vf := H.C.noisy φ (FLoc.events w) (FlagCircuit.input e) with hVf
+  have hrun := H.C.noisyRun_eq_gadget hS e φ
+  have hp : ∀ L ∈ FLoc.events w, emb (H.C.faultFrame L (φ L)) = (P L).toSymp := by
+    intro L _
+    by_cases hL : L ∈ Φ
+    · exact H.emb_faultFrame_locFault L (hP.1 L hL)
+    · refine H.emb_faultFrame_locFault L ?_
+      rw [hP.2 L hL]
+      intro q hq
+      rw [GenPauli.mem_support] at hq
+      simp at hq
+  have hfold := H.foldV_emb (FLoc.events w) hp (FlagCircuit.input e)
+  obtain ⟨c₀, hc₀⟩ := toMatrix_eq_smul_ofSymp (liftD (GenPauli.ofSymp e : Pauli ι))
+  obtain ⟨c₁, hc₁⟩ := H.opProd_mul_sympMat P (FLoc.events w) (emb (FlagCircuit.input e))
+  set Q : Pauli (ι ⊕ Fin 2) := GenPauli.ofSymp (emb Vf) with hQ
+  refine ⟨c₀ * c₁ * (Pauli.phaseChar Q.phase * sgn (o * Q.x (Sum.inr 0)) *
+    sgn (Q.z (Sum.inr 1) * (r + Q.x (Sum.inr 1)))) * (2 * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹),
+    fun χ hχ => ?_⟩
+  have hin : embed2 inState *ᵥ frameState e χ =
+      c₀ • (sympMat (emb (FlagCircuit.input e)) *ᵥ tens χ inState) := by
+    have h := toMatrix_glueP_mulVec_tensor (Equiv.refl (ι ⊕ Fin 2)) (GenPauli.ofSymp e : Pauli ι)
+      (P₂ := (1 : Pauli (Fin 2))) rfl χ inState
+    rw [map_one, Matrix.one_mulVec] at h
+    rw [embed2_mulVec, frameState, h]
+    change Pauli.toMatrix (liftD (GenPauli.ofSymp e : Pauli ι)) *ᵥ _ = _
+    rw [hc₀, Matrix.smul_mulVec, toSymp_liftD_ofSymp]
+  have hpull : pullP0 Sum.inl Q = GenPauli.ofSymp Vf.data := by
+    ext i <;> rfl
+  rw [flagMeasCircuit_pauliBranch, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hin,
+    Matrix.mulVec_smul, Matrix.mulVec_mulVec, hc₁, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec,
+    H.idealProd_mulVec_inState hS, hfold, Matrix.mulVec_smul, Matrix.mulVec_smul]
+  change c₀ • c₁ • (read o r *ᵥ (Pauli.toMatrix Q *ᵥ _)) = _
+  rw [read_mulVec_toMatrix, hpull, read_ideal _ _ hχ]
+  change c₀ • c₁ • (_ • (Pauli.toMatrix (GenPauli.ofSymp Vf.data) *ᵥ
+    ((2 * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (if r + Vf.xf = 0 then 1 else 0) *
+      (if o + Vf.za = 0 then 1 else 0)) • χ))) = _
+  rw [hrun.1, hrun.2.1, hrun.2.2, Matrix.mulVec_smul, smul_smul, smul_smul, smul_smul, frameState]
+  congr 1
+  ring
+
+/-- **The flagged measurement circuit realizes the frame gadget.** On states fixed by the
+measured operator (for instance the codewords, when it is a stabilizer), every Pauli branch of the
+circuit on a fault path `Φ` realizes the frame transition `C.gadget.out` with `#Φ` faults, and a
+nonzero branch reports the outcome `C.gadget.bit` and the flag `C.gadget.flag` of its frame
+branch. -/
+theorem flagMeasCircuit_realizes (hS : ScheduleOK w) (o r : F2) {X : Set ((ι → F2) → ℂ)}
+    (hX : ∀ χ ∈ X, Pauli.toMatrix H.measOp *ᵥ χ = χ) {Φ : Finset (FLoc w)}
+    {P : FLoc w → Pauli (ι ⊕ Fin 2)} (hP : (H.flagMeasCircuit hS o r).IsPauliFault Φ P) :
+    RealizesTr X H.C.gadget.out (fun e φ => H.C.gadget.bit e φ = o ∧ H.C.gadget.flag φ = r)
+      H.C.gadget.faults Φ.card ((H.flagMeasCircuit hS o r).pauliBranch P) := by
+  intro e
+  obtain ⟨c, hc⟩ := H.flagMeas_chain hS o r hP e
+  refine ⟨fun L => H.locFault L (P L), ?_, _, fun hne => ?_, fun χ hχ => hc χ (hX χ hχ)⟩
+  · change (univ.filter fun L => H.locFault L (P L) ≠ 0).card ≤ Φ.card
+    refine Finset.card_le_card fun L hL => ?_
+    by_contra hΦ
+    rw [Finset.mem_filter] at hL
+    exact hL.2 (by rw [hP.2 L hΦ, locFault_one])
+  · constructor
+    · by_contra hb
+      have hb' : ¬ (o + H.C.gadget.bit e (fun L => H.locFault L (P L)) = 0) := fun h =>
+        hb (f2_eq_of_add_eq_zero _ _ h)
+      exact hne (by simp [hb'])
+    · by_contra hf
+      have hf' : ¬ (r + H.C.gadget.flag (fun L => H.locFault L (P L)) = 0) := fun h =>
+        hf (f2_eq_of_add_eq_zero _ _ h)
+      exact hne (by simp [hf'])
+
+end FlagHCircuit
+
+end Realize
+
 end FlagHilbert
 
 end PauliFrame
