@@ -226,6 +226,7 @@ import FTQCLean.FT.CircuitTV.HookLower
 import FTQCLean.FT.CircuitTV.HookLowerX
 import FTQCLean.FT.CircuitTV.RotatedBadOrder
 import FTQCLean.FT.CircuitTV.RotatedOrder
+import FTQCLean.FT.CircuitTV.SteaneFlags
 import FTQCLean.FT.CircuitTV.GenericTheta
 import FTQCLean.FT.CircuitTV.GenericFamily
 import FTQCLean.FT.CircuitTV.SurfaceFamily
