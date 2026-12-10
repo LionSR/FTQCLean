@@ -771,3 +771,8 @@ import FTQCLean.FT.KnillFactoryBridge
 import FTQCLean.FT.KnillNestedFactory
 import FTQCLean.FT.Tower.CoherentDistill
 import FTQCLean.FT.Tower.CoherentDistillTower
+import FTQCLean.Crypto.MultipartyCheaterToffoli
+import FTQCLean.Crypto.VerifiableSharingCSS
+import FTQCLean.Crypto.VerifiableSharingSchedule
+import FTQCLean.FT.ExRec.HilbertMemoryCompile
+import FTQCLean.FT.ExRec.HilbertMemoryViewNoise

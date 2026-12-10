@@ -66,6 +66,11 @@ closed under compilation with genuinely nonlinear classical processing.
 * Ideal locations are pure projective instruments. Locations with several Kraus operators and no
   recorded outcome (a reset without record) are written with their outcome recorded and ignored by
   `upd`.
+* Faults here may read the whole memory, which is more than the book's Definition 10.3 allows.
+  With EC gadgets between locations, the per-level hypothesis `CMLevel` fails for this noise class:
+  a faulty location can read the records of an EC gadget cut from its exRec. The narrower class
+  in `FTQCLean.FT.ExRec.HilbertMemoryViewNoise` (faults see the memory only through the selected
+  instrument) and its tower reduction `toleratesRate_cmTowerV` are the target for EC between levels.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definition 10.1 (item 5: noiseless, instantaneous classical computation),
