@@ -168,6 +168,7 @@ import FTQCLean.FT.Assumptions.FreshAncilla
 import FTQCLean.FT.Assumptions.NoiseModels
 import FTQCLean.FT.Assumptions.NonMarkovian
 import FTQCLean.FT.ConstantOverhead
+import FTQCLean.FT.ConstantOverheadGallager
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.Peierls
 import FTQCLean.FT.Counting.RectangleExpansion

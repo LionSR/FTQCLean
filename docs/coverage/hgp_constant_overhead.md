@@ -19,6 +19,6 @@ differently phrased Lean statement exists; the restriction is named), **open**, 
 |---|---|---|
 | Removing redundant checks (same code, `ker Hᵀ = 0`, no heavier rows or columns) | **done** | `LDPC.exists_independent_rows` (`FTQCLean/Classical/LDPC/FullRank.lean`) |
 | HGP of Gallager codes: `≥ (n - c b)²` logical qubits on `n² + m²` qubits (`m ≤ c b`), weights `≤ r + c`, `X`/`Z` distance `> D` | **done** | `HGPGallager.exists_hgp_gallager` (`FTQCLean/Stabilizer/HGPGallager.lean`), from `CSSCode.numLogical_hgp`, `CSSCode.min_minDist_le_xDistance_hgp`, `min_minDist_le_zDistance_hgp` |
-| Instance of `GoodLDPCFamily` (constant-overhead theorem without a hypothesis on the family) | **open** | |
+| Instance of `GoodLDPCFamily` (constant-overhead theorem without a hypothesis on the family) | **done** | `ConstantOverhead.GallagerHGP.gallagerFamilyX`, `gallagerFamilyZ` (rate `≥ 1/5`, check weight `≤ 12`, `Δ = 132`, distance `m + 2 ≥ c_d N^{1/14}`), `gallager_constant_overhead` (overhead `≤ 10 κ`, below `p < (2 e · 132)⁻²`) (`FTQCLean/FT/ConstantOverheadGallager.lean`). The previous instantiation route, `ClassicalExpanderFamily`, assumes a classical family with linear distance and constructs none |
 | Small-set-flip decoding (Leverrier–Tillich–Zémor, arXiv:1504.00822) | **open** | |
 | Single-shot decoding with noisy syndromes (Fawzi–Grospellier–Leverrier, arXiv:1808.03821) | **open** | |
