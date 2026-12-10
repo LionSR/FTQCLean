@@ -52,6 +52,7 @@ import FTQCLean.Classical.Cyclic.Basic
 import FTQCLean.Classical.Cyclic.BCHBound
 import FTQCLean.Classical.Cyclic.Constacyclic
 import FTQCLean.Classical.Cyclic.ConstacyclicRoots
+import FTQCLean.Classical.Cyclic.ConstacyclicFourier
 import FTQCLean.Classical.Cyclic.BinaryBCH
 import FTQCLean.Classical.Cyclic.Dual
 import FTQCLean.Classical.Cyclic.Quantum
