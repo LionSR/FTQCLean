@@ -20,7 +20,9 @@ differently phrased Lean statement exists; the restriction is named), **open**, 
 | Unique-neighbour count `2|N(S)| ≤ |U(S)| + Σ deg`; an `(A, c)`-expander gives `|U(S)| > c|S|/2` | **done** | `FlipDecoder.two_mul_card_nbhd_le`, `FlipDecoder.card_uniq` (`FTQCLean/Classical/LDPC/FlipDecoder.lean`) |
 | Expander codes have distance `> A` | **done** | `FlipDecoder.lt_hammingNorm_of_mulVec_eq_zero` |
 | Flip decoder: each round lowers the syndrome weight; it stops | **done** | `FlipDecoder.hammingNorm_add_col`, `hammingNorm_step_lt`, `exists_terminal` |
-| Theorem 10: the flip decoder corrects every error of weight `≤ A/2` | **done** | `FlipDecoder.flip_corrects`, `flip_decodes`. Expansion is a hypothesis (`FlipDecoder.Expands`, `|N(S)| > 3c|S|/4`); the Gallager ensemble is not yet shown to expand |
+| Theorem 10: the flip decoder corrects every error of weight `≤ A/2` | **done** | `FlipDecoder.flip_corrects`, `flip_decodes`, with expansion as a hypothesis (`FlipDecoder.Expands`, `|N(S)| > 3c|S|/4`) |
+| Random LDPC codes expand (vertex expansion of the bits) | **restricted** | `Gallager.exists_expanding` (`FTQCLean/Classical/LDPC/GallagerExpansion.lean`): for `K s + 2 s ≤ c s`, `c ≤ r`, `2 (2 c A² r)^c ≤ n`, some Gallager code has `|N(S)| > K |S|` for `0 < |S| ≤ A`. The range `A ~ n^{1/(2c)}` is polynomial, not linear. Union bound over the check sets `M ⊇ N(S)` with Vandermonde's inequality `Gallager.prod_choose_le` |
+| Flip-decodable codes exist | **done** | `Gallager.exists_flipDecodable`: `8 ≤ c ≤ r`, row weight `r`, column weight `c`, rate `≥ 1 - c/r`, distance `> A`, and the flip decoder corrects every error of weight `≤ A/2` |
 
 ## Hypergraph-product family and `GoodLDPCFamily`
 
