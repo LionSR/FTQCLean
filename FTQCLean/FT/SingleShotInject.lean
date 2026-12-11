@@ -197,12 +197,14 @@ def CompositeFailBound (Fail : SectorErr β Q C S T → SectorErr β Q C' S T �
         (restrictTo (ω.toLeft.biUnion effZ) x.2.1, readFlip ω x.2.2)
       then w ω * ad ω x else 0) ≤ ε
 
+omit [DecidableEq C'] in
 -- The location spaces are nested sums of products.
 set_option synthInstance.maxSize 4096 in
-theorem card_filter_injEffX_le {Λ : Type} [Fintype Λ] [DecidableEq Λ]
+theorem card_filter_injEffX_le {Λ : Type} [Fintype Λ]
     {effX : Λ → Finset (ExtLoc (β × Q) (β × C) S T)} {K' : ℕ}
     (h : ∀ e, #(univ.filter fun l : Λ => e ∈ effX l) ≤ K') (e : ExtLoc (β × Q) (β × C) S T) :
     #(univ.filter fun l : InjLoc Λ β Q C C' S T => e ∈ injEffX effX l) ≤ K' + 1 := by
+  classical
   have hsub : (univ.filter fun l : InjLoc Λ β Q C C' S T => e ∈ injEffX effX l) ⊆
       (univ.filter fun l : Λ => e ∈ effX l).map Function.Embedding.inl ∪ {Sum.inr (Sum.inl e)} := by
     rintro (l | e' | e') hl
@@ -215,12 +217,14 @@ theorem card_filter_injEffX_le {Λ : Type} [Fintype Λ] [DecidableEq Λ]
     rw [card_map, card_singleton]
     exact Nat.add_le_add_right (h e) 1))
 
+omit [DecidableEq C] in
 -- The location spaces are nested sums of products.
 set_option synthInstance.maxSize 4096 in
-theorem card_filter_injEffZ_le {Λ : Type} [Fintype Λ] [DecidableEq Λ]
+theorem card_filter_injEffZ_le {Λ : Type} [Fintype Λ]
     {effZ : Λ → Finset (ExtLoc (β × Q) (β × C') S T)} {K' : ℕ}
     (h : ∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K') (e : ExtLoc (β × Q) (β × C') S T) :
     #(univ.filter fun l : InjLoc Λ β Q C C' S T => e ∈ injEffZ effZ l) ≤ K' + 1 := by
+  classical
   have hsub : (univ.filter fun l : InjLoc Λ β Q C C' S T => e ∈ injEffZ effZ l) ⊆
       (univ.filter fun l : Λ => e ∈ effZ l).map Function.Embedding.inl ∪ {Sum.inr (Sum.inr e)} := by
     rintro (l | e' | e') hl
