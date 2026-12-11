@@ -347,13 +347,79 @@ theorem hasParams_sliceCode (Q : QCode (Fin 5 → F2))
     QCode.HasParams (X := fun _ : Fin 4 => F2) (sliceCode a Q) 4 2 :=
   ⟨finrank_sliceCode Q h a, distGE_sliceCode Q h a⟩
 
--- SKEL unit=g08.five_qubit_slices size=L route=frames of `exists_localUnitary_eq_code422`
+/-- Two five-qubit vectors with the same slices at the qubit `a` are equal. -/
+theorem eq_of_forall_sliceMap_eq (a : Fin 5) {ψ χ : (Fin 5 → F2) → ℂ}
+    (h : ∀ s, sliceMap a s χ = sliceMap a s ψ) : χ = ψ := by
+  funext x
+  simpa [sliceMap_apply, Fin.insertNth_self_removeNth] using congrFun (h (x a)) (a.removeNth x)
+
+/-- The conjugate `W R Wᴴ` of a one-qubit reflection `R` by a unitary `W` is a reflection. -/
+theorem isReflection_unitary_conj {W R : Matrix F2 F2 ℂ} (hW : W ∈ Matrix.unitaryGroup F2 ℂ)
+    (hR : Code442.IsReflection R) : Code442.IsReflection (W * R * Wᴴ) := by
+  obtain ⟨hRh, hRt, hRR⟩ := hR
+  have h1 : Wᴴ * W = 1 := (mem_unitaryGroup_iff').1 hW
+  have h2 : W * Wᴴ = 1 := (mem_unitaryGroup_iff).1 hW
+  refine ⟨?_, ?_, ?_⟩
+  · rw [IsHermitian, conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, hRh.eq,
+      Matrix.mul_assoc]
+  · rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, h1, Matrix.one_mul, hRt]
+  · calc W * R * Wᴴ * (W * R * Wᴴ) = W * (R * (Wᴴ * W) * R) * Wᴴ := by
+          simp only [Matrix.mul_assoc]
+      _ = 1 := by rw [h1, Matrix.mul_one, hRR, Matrix.mul_one, h2]
+
 /-- **A `((5, 2, 3))` code has a frame at every qubit**: in the one-qubit frames that carry the
 slice code to the `[[4, 2, 2]]` code, the products of `X`, of `Y` and of `Z` on the other four
 qubits fix the code, and they are the only products of reflections that do. -/
 theorem exists_isFrameAt (Q : QCode (Fin 5 → F2))
     (h : QCode.HasParams (X := fun _ : Fin 5 => F2) Q 2 3) (a : Fin 5) :
     ∃ V : Fin 5 → Matrix F2 F2 ℂ, IsFrameAt Q a V := by
-  sorry
+  obtain ⟨W, hWu, hW⟩ := Code442.exists_localUnitary_eq_code422 _ (hasParams_sliceCode Q h a)
+  have hWW : ∀ j, (W j)ᴴ * W j = 1 := fun j => (mem_unitaryGroup_iff').1 (hWu j)
+  have hP : piKron (fun j => (W j)ᴴ) * piKron W = 1 := by
+    rw [piKron_mul]
+    simp only [hWW, piKron_one]
+  have hmem : ∀ χ ∈ sliceCode a Q, piKron W *ᵥ χ ∈ Code422.code.codeSpace := fun χ hχ => by
+    rw [← hW]
+    exact Submodule.mem_map_of_mem (f := (piKron W).mulVecLin) hχ
+  have hconj : ∀ R : Fin 4 → Matrix F2 F2 ℂ, (∀ χ ∈ Code422.code.codeSpace, piKron R *ᵥ χ = χ) →
+      ∀ χ ∈ sliceCode a Q, piKron (fun j => (W j)ᴴ * R j * W j) *ᵥ χ = χ := by
+    intro R hR χ hχ
+    rw [← piKron_mul, ← piKron_mul, ← mulVec_mulVec, ← mulVec_mulVec, hR _ (hmem χ hχ),
+      mulVec_mulVec, hP, one_mulVec]
+  have hframe : ∀ i j, frameOp a (Fin.insertNth a 1 W) i (a.succAbove j) =
+      (W j)ᴴ * Code442.pauliMat i * W j := fun i j => by
+    simp [frameOp, Fin.succAbove_ne]
+  refine ⟨Fin.insertNth a 1 W, ⟨fun q => ?_, fun i ψ hψ => ?_, fun r hra hr hfix => ?_⟩⟩
+  · rcases Fin.eq_self_or_eq_succAbove a q with rfl | ⟨j, rfl⟩
+    · simp
+    · simpa using hWu j
+  · refine eq_of_forall_sliceMap_eq a fun s => ?_
+    rw [sliceMap_piKron_mulVec a s _ (by simp [frameOp])]
+    simp only [hframe]
+    exact hconj _ (fun χ hχ => Code442.piKron_pauliMat_mulVec_of_mem_code422 i hχ) _
+      (Submodule.mem_iSup_of_mem s (Submodule.mem_map_of_mem hψ))
+  · have hrs : ∀ χ ∈ sliceCode a Q,
+        piKron (fun j => r (a.succAbove j)) *ᵥ χ = χ := fun χ hχ => by
+      obtain ⟨ψ, hψ, φ, hφ, rfl⟩ := mem_sliceCode_iff.1 hχ
+      rw [mulVec_add, ← sliceMap_piKron_mulVec a 0 r hra, ← sliceMap_piKron_mulVec a 1 r hra,
+        hfix ψ hψ, hfix φ hφ]
+    have hfix' : ∀ χ ∈ Code422.code.codeSpace,
+        piKron (fun j => W j * r (a.succAbove j) * (W j)ᴴ) *ᵥ χ = χ := by
+      intro χ hχ
+      rw [← hW] at hχ
+      obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.1 hχ
+      rw [mulVecLin_apply, ← piKron_mul, ← piKron_mul, ← mulVec_mulVec, mulVec_mulVec x,
+        hP, one_mulVec, ← mulVec_mulVec, hrs x hx]
+    obtain ⟨i, hi⟩ := Code442.eq_pauliMat_of_fix_code422 _
+      (fun j => isReflection_unitary_conj (hWu j) (hr _ (Fin.succAbove_ne a j))) hfix'
+    refine ⟨i, fun q hq => ?_⟩
+    obtain ⟨j, rfl⟩ := Fin.exists_succAbove_eq hq
+    have hrj : r (a.succAbove j) = (W j)ᴴ * (W j * r (a.succAbove j) * (W j)ᴴ) * W j := by
+      simp only [Matrix.mul_assoc, hWW, Matrix.mul_one]
+      rw [← Matrix.mul_assoc, hWW, Matrix.one_mul]
+    rw [hframe, hrj]
+    rcases hi j with h1 | h1
+    · exact Or.inl (by rw [h1])
+    · exact Or.inr (by rw [h1, Matrix.mul_neg, Matrix.neg_mul])
 
 end FiveQubit513
