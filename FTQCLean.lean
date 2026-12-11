@@ -487,6 +487,7 @@ import FTQCLean.ForMathlib.Coding.DataProcessing
 import FTQCLean.ForMathlib.Coding.BlahutArimoto
 import FTQCLean.ForMathlib.Coding.FeedbackCapacity
 import FTQCLean.ForMathlib.Coding.ChannelCapacity
+import FTQCLean.ForMathlib.Coding.ZChannel
 import FTQCLean.ForMathlib.Coding.GallagerExponent
 import FTQCLean.ForMathlib.Coding.SlepianWolf
 import FTQCLean.ForMathlib.Coding.SlepianWolfConverse
