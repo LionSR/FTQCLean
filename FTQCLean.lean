@@ -566,6 +566,7 @@ import FTQCLean.ForMathlib.Combinatorics.ExpanderWalk
 import FTQCLean.ForMathlib.Combinatorics.KushilevitzMansour
 import FTQCLean.ForMathlib.Combinatorics.ErdosGallai
 import FTQCLean.ForMathlib.Combinatorics.MayTheorem
+import FTQCLean.ForMathlib.Combinatorics.ListScheduling
 import FTQCLean.ForMathlib.Combinatorics.MotzkinStraus
 import FTQCLean.ForMathlib.Combinatorics.Ramsey333
 import FTQCLean.ForMathlib.Combinatorics.SmallRamsey
