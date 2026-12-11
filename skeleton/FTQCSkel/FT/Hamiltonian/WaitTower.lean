@@ -78,6 +78,42 @@ def blockIdx (P : List (L × CSSTower.Op Q)) (s : Site P) : ℕ :=
 
 end Sched
 
+section Supp
+
+variable {L Q : Type} [DecidableEq Q]
+
+/-- Turning waits into preparations keeps the label and the qubits of every location. -/
+theorem map_fixP_opSupp (T : Finset Q) (P : List (L × CSSTower.Op Q)) :
+    (fixP T P).map (fun x => (x.1, opSupp x.2)) = P.map fun x => (x.1, opSupp x.2) := by
+  induction P generalizing T with
+  | nil => rfl
+  | cons x P ih =>
+    obtain ⟨l, op⟩ := x
+    cases op with
+    | prep q => simp [fixP, ih]
+    | cnot a b h => simp [fixP, ih]
+    | meas q => simp [fixP, ih]
+    | wait q =>
+      simp only [fixP]
+      split_ifs
+      · simp only [List.map_cons, ih]
+      · simp only [List.map_cons, ih]
+        rfl
+
+/-- A schedule only depends on the labels and the qubits of the locations. -/
+theorem isSched_iff_map (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) :
+    IsSched P τ ↔ (P.map fun x => (x.1, opSupp x.2)).Pairwise
+      fun x y => ¬ Disjoint x.2 y.2 → τ x.1 < τ y.1 := by
+  rw [List.pairwise_map]
+  rfl
+
+/-- A property of the label and the qubits of some location, read on the mapped program. -/
+theorem exists_mem_iff_map (P : List (L × CSSTower.Op Q)) (p : L × Finset Q → Prop) :
+    (∃ x ∈ P, p (x.1, opSupp x.2)) ↔ ∃ y ∈ P.map (fun x => (x.1, opSupp x.2)), p y := by
+  simp
+
+end Supp
+
 variable {Out : Type}
 
 /-- **The schedule of `FT(E)`** from a schedule `τ` of `E`: the locations replacing a location
@@ -86,17 +122,29 @@ of the step `j` are performed one after the other in the window of the steps `45
 def sftTime (E : STower.Circuit Out) (τ : E.L → ℕ) : (sft E).L → ℕ :=
   fun s => τ (owner E.prog s) * 450 + blockIdx E.prog s
 
--- SKEL unit=g15.wait_tower size=S route=fixP keeps labels and qubits of every location
 /-- Turning waits into preparations keeps a schedule. -/
 theorem isSched_fixC {E : STower.Circuit Out} {τ : E.L → ℕ} (h : IsSched E.prog τ) :
     IsSched E.fixC.prog τ := by
-  sorry
+  change IsSched (fixP ∅ E.prog) τ
+  rw [isSched_iff_map] at h ⊢
+  rw [map_fixP_opSupp]
+  exact h
 
--- SKEL unit=g15.wait_tower size=S route=fixP keeps labels and qubits of every location
 /-- Turning waits into preparations keeps the property that no alive qubit waits. -/
 theorem isFull_fixC {E : STower.Circuit Out} {τ : E.L → ℕ} (h : IsFull E.prog τ) :
     IsFull E.fixC.prog τ := by
-  sorry
+  intro j q ha
+  change Alive (fixP ∅ E.prog) τ j q at ha
+  change Busy (fixP ∅ E.prog) τ j q
+  have key : ∀ p : E.L × Finset E.Q → Prop,
+      (∃ x ∈ fixP ∅ E.prog, p (x.1, opSupp x.2)) ↔ ∃ x ∈ E.prog, p (x.1, opSupp x.2) := by
+    intro p
+    rw [exists_mem_iff_map, exists_mem_iff_map, map_fixP_opSupp]
+  obtain ⟨⟨x, hx, h1, h2⟩, ⟨y, hy, h3, h4⟩⟩ := ha
+  obtain ⟨x', hx', h1', h2'⟩ := (key fun z => q ∈ z.2 ∧ τ z.1 ≤ j).mp ⟨x, hx, h1, h2⟩
+  obtain ⟨y', hy', h3', h4'⟩ := (key fun z => q ∈ z.2 ∧ j ≤ τ z.1).mp ⟨y, hy, h3, h4⟩
+  obtain ⟨z, hz, h5, h6⟩ := h j q ⟨⟨x', hx', h1', h2'⟩, ⟨y', hy', h3', h4'⟩⟩
+  exact (key fun z => τ z.1 = j ∧ q ∈ z.2).mpr ⟨z, hz, h5, h6⟩
 
 -- SKEL unit=g15.wait_tower size=M route=same owner: blockIdx increases; else a common data block
 /-- **The windows are a schedule of `FT(E)`.** -/
@@ -188,24 +236,34 @@ theorem cohW_pos : 0 < cohW := by
 theorem thresholdRate_cohW : thresholdRate cohW 1 = 1 / cohW := by
   rw [thresholdRate, Nat.cast_one, div_one, Real.rpow_neg_one, one_div]
 
--- SKEL unit=g15.wait_tower size=S route=isSched_wprog, isSched_sftTime, isSched_fixC by induction
 /-- Every level of the tower is scheduled. -/
 theorem isSched_towerW (C : STower.Circuit Out) (τ : C.L → ℕ) (hτ : IsSched C.prog τ) (k : ℕ) :
     IsSched (towerW C τ k).prog (timeW C τ k) := by
-  sorry
+  induction k with
+  | zero => exact hτ
+  | succ k ih =>
+    rw [timeW_succ]
+    exact isSched_wprog (isSched_sftTime _ _ (isSched_fixC ih))
 
--- SKEL unit=g15.wait_tower size=S route=level 0 is the hypothesis, the other levels isFull_wprog
 /-- At every level of the tower no alive qubit waits. -/
 theorem isFull_towerW (C : STower.Circuit Out) (τ : C.L → ℕ) (hfull : IsFull C.prog τ) (k : ℕ) :
     IsFull (towerW C τ k).prog (timeW C τ k) := by
-  sorry
+  cases k with
+  | zero => exact hfull
+  | succ k =>
+    rw [timeW_succ]
+    exact isFull_wprog _ _
 
--- SKEL unit=g15.wait_tower size=S route=prepFirstH_wfill and prepFirstH_sft_fixC by induction
 /-- The locations of every level of the tower act on prepared qubits. -/
 theorem prepFirstH_towerW (C : STower.Circuit Out) (τ : C.L → ℕ) (hτ : IsSched C.prog τ)
     (hC : PrepFirstH C.gates ∅ C.prog) (k : ℕ) :
     PrepFirstH (towerW C τ k).gates ∅ (towerW C τ k).prog := by
-  sorry
+  induction k with
+  | zero => exact hC
+  | succ k ih =>
+    rw [towerW_succ]
+    exact prepFirstH_wfill _ _ (isSched_sftTime _ _ (isSched_fixC (isSched_towerW C τ hτ k)))
+      (prepFirstH_sft_fixC _ ih)
 
 -- SKEL unit=g15.wait_tower size=M route=isLocallyBounded_image, isLocallyBounded_bad, induction
 /-- **Lemma 15.7 for the amplitudes at every level of the tower with its waiting steps,
