@@ -104,9 +104,40 @@ the overall one-occurrence model for a full working period open.
 A separately permitted incoming dit shift is corrected in the earlier
 half under \(\operatorname{wt}(e)+1\le q_X\), which leaves the margin for
 the earlier SUM if it is the charged occurrence. It is not fed uncorrected
-into a newly faulty appended half. Incoming phase shifts and a general
-joint input-deviation theorem are not covered here.
+into a newly faulty appended half. The first statement treats only dit shifts; a joint Weyl extension is
+recorded below.
 The output lane set depends only on the chosen schedule histories, not
 on the input shift. Thus the same certificate extends linearly to a
 coherent superposition of allowed dit shifts of one underlying
 data--reference ket, without resolving or averaging those shifts.
+
+\paragraph{Coherent incoming phase and dit words.}
+\texttt{FactoryChargedWeylTail} uses the same addressed schedules and
+bank selectors for an incoming translation $e$ and phase $z$. The dit
+margin is $\operatorname{wt}(e)+E.\mathrm{charge}\le q_X$.
+The phase margin is
+\[
+  \bigl|\operatorname{supp}(z)\cup D_\mathrm{early}\bigr|\le q_Z,
+  \qquad
+  D_\mathrm{early}=
+  \begin{cases}
+    \varnothing & \text{if the earlier dit circuit is clean},\\
+    \{i\} & \text{if the earlier SUM at data wire }i\text{ was replaced}.
+  \end{cases}
+\]
+The phase from the replacement is added to the incoming phase on that
+very wire, so coincidence consumes one unit of radius. Corrected
+physical branches keep their complex Weyl order and bank amplitudes,
+including the complementary Fourier phase and the complete final
+dit bank. For a fixed early replacement, incoming Weyl label, and
+bank tuple, the coefficient is selected independently of the encoded
+data/reference ket. The proof uses a phase conjugation of the linear
+tail lemma and cancels that conjugation algebraically; it does not
+insert a new phase operation into the scheduled circuit. The output
+sector is fixed before taking the span of input errors.
+These statements instantiate the length $3d+1$ polynomial code and
+its complementary Fourier code, without proving noisy target
+preparation, a noisy phase half or the recursive good-rectangle
+obligation in Section~7.5. The union margin bounds all labels
+permitted at the wire; it is not asserted to be necessary for every
+specific replacement or bank.
