@@ -569,6 +569,7 @@ import FTQCLean.ForMathlib.Combinatorics.AgnosticPAC
 import FTQCLean.ForMathlib.Learning.Perceptron
 import FTQCLean.ForMathlib.Learning.Hedge
 import FTQCLean.ForMathlib.Learning.AdaBoost
+import FTQCLean.ForMathlib.Learning.Littlestone
 import FTQCLean.ForMathlib.Combinatorics.BoundedDifferences
 import FTQCLean.ForMathlib.Combinatorics.RademacherComplexity
 import FTQCLean.ForMathlib.Combinatorics.CauchyBinet
