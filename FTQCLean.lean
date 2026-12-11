@@ -15,6 +15,7 @@ import FTQCLean.Classical.Code
 import FTQCLean.Classical.Convolutional
 import FTQCLean.Classical.Decoding
 import FTQCLean.Classical.Dual
+import FTQCLean.Classical.PlessMoments
 import FTQCLean.Classical.HammingCode
 import FTQCLean.Classical.Linear
 import FTQCLean.Classical.ExpanderCodes
