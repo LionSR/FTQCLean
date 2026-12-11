@@ -97,9 +97,21 @@ noncomputable abbrev shorKnill (S : StabCode ι) (t : ℕ) (ρ : ℕ → ℕ →
   shorTele (Subtype.val : S.hat → Symp ι F2) (minWeightSympDecoder Subtype.val)
     (AddMonoidHom.id _) (bellState S) t ρ ψ₀ mx mz
 
+/-- The encoded Bell pair of a stabilizer code is nonzero. -/
+theorem bellState_ne_zero (S : StabCode ι) : bellState S ≠ 0 := by
+  intro h
+  obtain ⟨χ, hχ, hχ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot S.codeSpace_ne_bot
+  have h0 : S.projector = 0 := by
+    refine vecState_injective ?_
+    rw [vecState_projector, h]
+    funext u
+    rfl
+  apply hχ0
+  rw [← Submodule.projMatrix_mulVec_of_mem _ hχ, ← StabCode.projector_eq_projMatrix, h0,
+    Matrix.zero_mulVec]
+
 variable [Fintype κ] [DecidableEq κ]
 
--- SKEL unit=g13.prepared_gadgets size=M route=ancGadget_krausOp_mem, Shor near space, teleVec
 /-- **Theorem 13.2 with the ancilla prepared by the Shor circuit, in Hilbert space.** Let `S` be
 a stabilizer code of distance at least `2 t + 1` with generators `M`, a decoder `δ` correcting
 `t` errors and a frame of least weight, and let `Ū` implement the logical gate `U_L` and act on
@@ -122,9 +134,27 @@ theorem shorTele_hilbert_isGa {S : StabCode ι} {M : κ' → Symp ι F2} {t : �
     (a : ∀ l, A l) :
     Gadget.IsGa F z t U_L
       ((shorTele M δ w (cliffordAncState S Ubar) t ρ ψ₀ mx mz).krausOp K a) Φ.card := by
-  sorry
+  unfold shorTele at hK ⊢
+  refine Gadget.mem_gaSpace.1 (ancGadget_krausOp_mem ancEmb_injective Sum.inl_injective
+    (N := fun s => if s ≤ t then nearSpace (cliffordAncState S Ubar) s else ⊤)
+    (V := Gadget.gaSpace F z t U_L) (fun Ψ Pf hPf => ?_) (fun s Γ hΓ' Ψ Pf hPf => ?_) hK a)
+  · split_ifs with h
+    · exact shorStatePrep_pauliBranch_mem_nearSpace hΓ
+        (isStateHat_stateStab_cliffordAncState hU hΓ) t ρ ψ₀ hPf h
+    · exact Submodule.mem_top
+  · by_cases hs : s ≤ t
+    · simp only [hs, ↓reduceIte] at hΓ'
+      refine teleBody_branch_mem hΓ' (fun _ _ h _ hx => Gadget.mem_gaSpace.2
+        (isGa_mono' (Gadget.mem_gaSpace.1 hx) h)) (fun Ψ' Pf' hPf' => ?_) hPf
+      exact Gadget.mem_gaSpace.2 (teleCircuit_hilbert_isGa hM hd hδ hU hw
+        (TwoPrepGadget.idealWithError_isPPP _ t)
+        (TwoPrepGadget.idealWithError_isPCP_of_zero_mem _ t)
+        (fun _ _ hPf => idealPrep_realizesTwoPrep _ hPf) F z hMin hUL mx mz
+        (K := fun l (_ : Unit) => Pauli.toMatrix (Pf' l)) (fun _ => hPf'.isFaultFamily)
+        fun _ => ())
+    · exact Gadget.mem_gaSpace.2 ⟨fun r hr => absurd hr (by omega),
+        fun r hr => absurd hr (by omega)⟩
 
--- SKEL unit=g13.prepared_gadgets size=M route=ancGadget_krausOp_mem, teleVec_hilbert_isFTECH
 /-- **Knill error correction with the Bell pair prepared by the Shor circuit, in Hilbert space**
 (end of Section 13.1.3). Let `S` be a stabilizer code of distance at least `2 t + 1` with
 generators `M`, a decoder `δ` correcting `t` errors and a frame of least weight. For all
@@ -143,7 +173,25 @@ theorem shorTele_hilbert_isFTECH {S : StabCode ι} {M : κ' → Symp ι F2} {t :
     (a : ∀ l, A l) :
     Gadget.IsFTECH F z t
       ((shorTele M δ (AddMonoidHom.id _) (bellState S) t ρ ψ₀ mx mz).krausOp K a) Φ.card := by
-  sorry
+  unfold shorTele at hK ⊢
+  refine Gadget.mem_ftecSpace.1 (ancGadget_krausOp_mem ancEmb_injective Sum.inl_injective
+    (N := fun s => if s ≤ t then nearSpace (bellState S) s else ⊤)
+    (V := Gadget.ftecSpace F z t) (fun Ψ Pf hPf => ?_) (fun s Γ hΓ' Ψ Pf hPf => ?_) hK a)
+  · split_ifs with h
+    · exact shorStatePrep_pauliBranch_mem_nearSpace (bellState_ne_zero S)
+        (isStateHat_stateStab_bellState S) t ρ ψ₀ hPf h
+    · exact Submodule.mem_top
+  · by_cases hs : s ≤ t
+    · simp only [hs, ↓reduceIte] at hΓ'
+      refine teleBody_branch_mem hΓ' (fun _ _ h _ hx => Gadget.mem_ftecSpace.2
+        (isFTECH_mono' (Gadget.mem_ftecSpace.1 hx) h)) (fun Ψ' Pf' hPf' => ?_) hPf
+      exact Gadget.mem_ftecSpace.2 (knillCircuit_hilbert_isFTECH hM hd hδ
+        (TwoPrepGadget.idealWithError_isPPP _ t) (TwoPrepGadget.idealWithError_isPCP _ t)
+        (fun _ _ hPf => idealPrep_realizesTwoPrep _ hPf) F z hMin mx mz
+        (K := fun l (_ : Unit) => Pauli.toMatrix (Pf' l)) (fun _ => hPf'.isFaultFamily)
+        fun _ => ())
+    · exact Gadget.mem_ftecSpace.2 ⟨fun h => absurd h (by omega),
+        fun r hr => absurd hr (by omega)⟩
 
 /-- The ancilla of the Clifford correction of the gate teleportation of `U` for the Bell record
 `(mx | mz)`: the state `(I ⊗ C̄)|Φ̄⟩` for the Clifford gate `C = U P U†`, where `P` is the logical
