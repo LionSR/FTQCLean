@@ -915,3 +915,5 @@ import FTQCLean.FT.Lemma135.MagicCode
 import FTQCLean.FT.Lemma135.MagicPrep
 import FTQCLean.FT.Lemma135.MeasRound
 import FTQCLean.FT.Lemma135.QuditVerifiedCat
+import FTQCLean.FT.ExRec.HilbertMemoryInjLevel
+import FTQCLean.FT.ExRec.HilbertMemoryInjRect

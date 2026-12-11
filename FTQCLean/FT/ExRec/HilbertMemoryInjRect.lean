@@ -1,9 +1,10 @@
 /-
 Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertMemoryThreshold
-import FTQCSkel.FT.ExRec.FragileLevel
+import FTQCLean.FT.ExRec.HilbertMemoryFragileLevel
 
 /-!
 # The rectangle of a magic-state injection in the tower of Steane compilations
