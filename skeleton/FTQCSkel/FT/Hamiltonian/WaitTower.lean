@@ -343,6 +343,28 @@ noncomputable def cbadW (C : STower.Circuit Out) (τ : C.L → ℕ) :
       (Φ.image (wattr (sft (towerW C τ m).fixC).prog
         (sftTime (towerW C τ m).fixC (timeW C τ m)))))
 
+/-- `(1 + q) ^ n - 1 ≤ 2 n q` when `n q ≤ 1 / 2`. -/
+theorem one_add_pow_sub_one_le {q : ℝ} (n : ℕ) (hq : 0 ≤ q) (h : n * q ≤ 1 / 2) :
+    (1 + q) ^ n - 1 ≤ 2 * n * q := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  have hq1 : q ≤ 1 := by
+    have : (1 : ℝ) ≤ n := by exact_mod_cast hn
+    nlinarith
+  have h1 : (1 + q) ^ n * (1 - q) ^ n ≤ 1 := by
+    rw [← mul_pow]
+    exact pow_le_one₀ (by nlinarith) (by nlinarith)
+  have h2 : 1 - n * q ≤ (1 - q) ^ n := by
+    have := one_add_mul_le_pow (show (-2 : ℝ) ≤ -q by linarith) n
+    rw [mul_neg, ← sub_eq_add_neg, ← sub_eq_add_neg] at this
+    exact this
+  have h3 : (1 + q) ^ n * (1 - n * q) ≤ 1 :=
+    (mul_le_mul_of_nonneg_left h2 (by positivity)).trans h1
+  have h4 : 0 ≤ (1 + q) ^ n - 1 := by
+    have : 1 ≤ (1 + q) ^ n := one_le_pow₀ (by linarith)
+    linarith
+  nlinarith
+
 section Weights
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -396,7 +418,24 @@ theorem prepFirstH_towerW (C : STower.Circuit Out) (τ : C.L → ℕ) (hτ : IsS
     exact prepFirstH_wfill _ _ (isSched_sftTime _ _ (isSched_fixC (isSched_towerW C τ hτ k)))
       (prepFirstH_sft_fixC _ ih)
 
--- SKEL unit=g15.wait_tower size=M route=isLocallyBounded_image, isLocallyBounded_bad, induction
+omit [NormedSpace ℝ E] in
+/-- The weight pushed from the level `m + 1` is the weight pushed from the level `m` of the
+bad locations of the attributed locations. -/
+theorem pushW_succ (C : STower.Circuit Out) (τ : C.L → ℕ) (m : ℕ)
+    (Wt : Finset (towerW C τ (m + 1)).L → E) :
+    pushW C τ (m + 1) Wt = pushW C τ m
+      (NonMarkovianLevel.levelWeight (badX (towerW C τ m).fixC.nodup) (AddMonoidHom.id E)
+        (NonMarkovianLevel.levelWeight
+          (fun Φ : Finset (towerW C τ (m + 1)).L => Φ.image (wattr (sft (towerW C τ m).fixC).prog
+            (sftTime (towerW C τ m).fixC (timeW C τ m)))) (AddMonoidHom.id E) Wt)) := by
+  funext Ω
+  simp only [pushW, NonMarkovianLevel.levelWeight, AddMonoidHom.id_apply]
+  refine (sum_filter_comp_eq (fun Φ : Finset (towerW C τ (m + 1)).L =>
+    badX (towerW C τ m).fixC.nodup (Φ.image (wattr (sft (towerW C τ m).fixC).prog
+      (sftTime (towerW C τ m).fixC (timeW C τ m))))) (cbadW C τ m) Wt Ω).trans ?_
+  refine sum_congr rfl fun Ψ _ => ?_
+  exact sum_filter_comp_eq _ (badX (towerW C τ m).fixC.nodup) Wt Ψ
+
 /-- **Lemma 15.7 for the amplitudes at every level of the tower with its waiting steps,
 concatenated**: if the fault-path operators of the level `m` are locally bounded with the uniform
 rate `q ≤ q₀ ≤ p_th = 1 / c`, `c = QHam.cohW`, the operators pushed to the level `0` are locally
@@ -406,7 +445,69 @@ theorem isLocallyBounded_pushW (C : STower.Circuit Out) (τ : C.L → ℕ) (hτ 
     ∀ (m : ℕ) (Wt : Finset (towerW C τ m).L → E) (q : ℝ), 0 ≤ q → q ≤ q₀ →
       IsLocallyBounded Wt (fun _ => q) →
         IsLocallyBounded (pushW C τ m Wt) fun _ => NonMarkovianLevel.towerRate cohW 1 q m := by
-  sorry
+  have hc := cohW_pos
+  have hcS := cohS_pos
+  have hcW : cohW = 3600 ^ 2 * cohS := by rw [cohW, fillBound]; norm_num
+  intro m
+  induction m with
+  | zero =>
+    intro Wt q _ _ hW S
+    have h : pushW C τ 0 Wt = Wt := by
+      funext Ω
+      change ∑ Φ ∈ univ.filter (fun Φ : Finset C.L => Φ = Ω), Wt Φ = Wt Ω
+      rw [filter_eq', ite_eq_left (mem_univ _)]
+      exact sum_singleton _ _
+    rw [h, NonMarkovianLevel.towerRate_zero hc]
+    exact hW S
+  | succ m ih =>
+    intro Wt q hq hle hW
+    have hqc : q ≤ 1 / cohW := hle.trans hth
+    have hcq : cohW * q ≤ 1 := by
+      rw [le_div_iff₀ hc] at hqc
+      linarith
+    obtain ⟨r, hr⟩ : ∃ r : ℝ, r = (1 + q) ^ fillBound - 1 := ⟨_, rfl⟩
+    have hr0 : 0 ≤ r := by
+      have : 1 ≤ (1 + q) ^ fillBound := one_le_pow₀ (by linarith)
+      linarith
+    have hcq' := hcq
+    rw [cohW_eq] at hcq'
+    have hfb : (fillBound : ℝ) = 1800 := by norm_num [fillBound]
+    have hr1 : r ≤ 3600 * q := by
+      have h := one_add_pow_sub_one_le fillBound hq (by rw [hfb]; linarith)
+      rw [hfb] at h
+      linarith
+    have hsmall : (1 + 4 * r) ^ 810 ≤ 2 := by
+      refine small_cohS hr0 ?_
+      linarith
+    have hF := isSched_fixC (isSched_towerW C τ hτ m)
+    have hFf := isFull_fixC (isFull_towerW C τ hfull m)
+    have himg := isLocallyBounded_image (E := E)
+      (wattr (sft (towerW C τ m).fixC).prog (sftTime (towerW C τ m).fixC (timeW C τ m)))
+      hq hW (n := fillBound) (card_wattr_fibre_le _ _ hF hFf)
+    rw [← hr] at himg
+    have hstep := DagExRec.Wiring.isLocallyBounded_bad
+      (W := wir (towerW C τ m).fixC.nodup) (Le := Bool × HLoc) (Lg := fun _ => HLoc) (t := 1) hr0
+      himg (fun j => card_exRec_le (towerW C τ m).fixC.toHCircuit.toCircuit j _) hsmall
+    have hle2 : CoherentTower.truncRate 810 1 r ≤ cohW * q ^ (1 + 1) := by
+      refine (CoherentTower.truncRate_le (t := 1) hr0 hsmall).trans ?_
+      change cohS * r ^ (1 + 1) ≤ _
+      have : r ^ (1 + 1) ≤ (3600 * q) ^ (1 + 1) := pow_le_pow_left₀ hr0 hr1 _
+      calc cohS * r ^ (1 + 1) ≤ cohS * (3600 * q) ^ (1 + 1) :=
+            mul_le_mul_of_nonneg_left this hcS.le
+        _ = cohW * q ^ (1 + 1) := by rw [hcW]; ring
+    have hstep' := NonMarkovianLevel.IsLocallyBounded.mono_const hstep
+      (CoherentTower.truncRate_nonneg _ _ hr0) hle2
+    have hq' : 0 ≤ cohW * q ^ (1 + 1) := by positivity
+    have hle' : cohW * q ^ (1 + 1) ≤ q₀ := by
+      refine (CoherentTower.mul_pow_le_self hc (r := 1 + 1) (by omega) hq ?_).trans hle
+      rw [Nat.add_sub_cancel, thresholdRate_cohW]
+      exact hqc
+    have h := ih _ (cohW * q ^ (1 + 1)) hq' hle' hstep'
+    rw [pushW_succ]
+    refine fun S => (h S).trans (le_of_eq ?_)
+    congr 1
+    rw [BitTower.towerRate_eq_iterate' 1 hc le_rfl,
+      BitTower.towerRate_eq_iterate' 1 hc le_rfl, Function.iterate_succ_apply]
 
 /-- **The bad part of the tower with its waiting steps**: the sum of the fault-path operators
 over the fault paths with a nonempty level-`0` fault path has norm at most `(1 + p_m) ^ T - 1`,
@@ -435,12 +536,34 @@ theorem norm_sum_cbadW_ne_le (C : STower.Circuit Out) (τ : C.L → ℕ) (hτ : 
 
 end Weights
 
--- SKEL unit=g15.wait_tower size=M route=card_wattr_fibre_le and card_sft_le; 1800 * 450 = 810000
 /-- **The overhead of the tower with its waiting steps**: the level `k` has at most
 `810000 ^ k` times the locations of `C`. -/
 theorem card_towerW_le (C : STower.Circuit Out) (τ : C.L → ℕ) (hτ : IsSched C.prog τ)
     (hfull : IsFull C.prog τ) (k : ℕ) :
     Fintype.card (towerW C τ k).L ≤ 810000 ^ k * Fintype.card C.L := by
-  sorry
+  induction k with
+  | zero =>
+    rw [pow_zero, one_mul]
+    exact le_rfl
+  | succ k ih =>
+    set F := (towerW C τ k).fixC
+    set τ' := sftTime F (timeW C τ k)
+    have hF := isSched_fixC (isSched_towerW C τ hτ k)
+    have hFf := isFull_fixC (isFull_towerW C τ hfull k)
+    have h1 : Fintype.card ((sft F).L ⊕ WCell (sft F).prog τ') ≤
+        fillBound * Fintype.card (sft F).L := by
+      have h := card_eq_sum_card_fiberwise (s := univ) (t := univ)
+        (f := wattr (sft F).prog τ') fun _ _ => mem_univ _
+      rw [card_univ] at h
+      rw [h]
+      calc ∑ b, #{a | wattr (sft F).prog τ' a = b} ≤ ∑ _b : (sft F).L, fillBound :=
+            sum_le_sum fun s _ => card_wattr_fibre_le F (timeW C τ k) hF hFf s
+        _ = fillBound * Fintype.card (sft F).L := by
+          rw [sum_const, card_univ, smul_eq_mul, mul_comm]
+    have h2 : Fintype.card (sft F).L ≤ 450 * Fintype.card (towerW C τ k).L := card_sft_le F
+    change Fintype.card ((sft F).L ⊕ WCell (sft F).prog τ') ≤ _
+    calc _ ≤ fillBound * (450 * (810000 ^ k * Fintype.card C.L)) :=
+          h1.trans (Nat.mul_le_mul_left _ (h2.trans (Nat.mul_le_mul_left _ ih)))
+      _ = 810000 ^ (k + 1) * Fintype.card C.L := by rw [fillBound, pow_succ]; ring
 
 end QHam

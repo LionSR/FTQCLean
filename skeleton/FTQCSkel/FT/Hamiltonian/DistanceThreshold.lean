@@ -128,7 +128,6 @@ theorem statDist_tower_le_of_hamModel (C : STower.Circuit Out)
     M.W _ (fun Φ => M.W_mem_runSpan Φ h₀)
     (by rw [M.sum_W, M.norm_evolution, hv]) hB
 
--- SKEL unit=g15.ham_distance size=S route=exists_level_tower_lt with δ = min 1 (ε / 5)
 /-- **Theorem 15.5 in the Hamiltonian model as a statistical distance, the threshold, with the
 schedule as part of the model**: a coupling with `m η < 1 / 10484640` is below threshold. For
 every `ε > 0`, from some level on, every Hamiltonian model of the simulation of `C` with coupling
@@ -142,9 +141,27 @@ theorem exists_level_statDist_of_hamModel (C : STower.Circuit Out)
       (∀ l, locCount M.cloc M.steps (some l) ≤ m) → ∀ h₀ : H, ‖h₀‖ = 1 →
       statDist (outDistQ (readQ (towerS C L)) (M.evolution (initVec _ _ h₀))) (C.bornLaw 0) ≤
         ε := by
-  sorry
+  have hq₀ : 0 ≤ (m : ℝ) * η := by positivity
+  have hth : (m : ℝ) * η < thresholdRate cohS 1 := by rw [thresholdRate_cohS]; exact hlt
+  set δ := min 1 (ε / 5) with hδ
+  have hδ0 : 0 < δ := lt_min one_pos (by positivity)
+  obtain ⟨L₀, hL₀⟩ := NonMarkovianLevel.exists_level_tower_lt cohS_pos one_ne_zero hq₀ hth
+    (Fintype.card C.L) hδ0
+  refine ⟨L₀, fun L hL r M hη hm h₀ hn₀ => ?_⟩
+  refine (statDist_tower_le_of_hamModel C hC L M hη hm (small_cohS hq₀ hlt.le) hth.le h₀
+    hn₀).trans ?_
+  set e := (1 + NonMarkovianLevel.towerRate cohS 1 (m * η) L) ^ Fintype.card C.L - 1
+  have he : e < δ := hL₀ L hL
+  have he0 : 0 ≤ e := by
+    have := NonMarkovianLevel.towerRate_nonneg (t := 1) cohS_pos hq₀ L
+    have : (1 : ℝ) ≤ (1 + NonMarkovianLevel.towerRate cohS 1 (m * η) L) ^ Fintype.card C.L :=
+      one_le_pow₀ (by linarith)
+    simp only [e]
+    linarith
+  have h1 : δ ≤ 1 := min_le_left _ _
+  have h2 : δ ≤ ε / 5 := min_le_right _ _
+  nlinarith
 
--- SKEL unit=g15.ham_distance size=S route=polylog_level_le and card_towerS_le, as in pass 1
 /-- **Theorem 15.5 in the Hamiltonian model as a statistical distance, with its overhead and the
 schedule as part of the model.** For a Clifford circuit `C` of `T` locations acting on prepared
 qubits, `0 < m η < 1 / 10484640` and `0 < δ ≤ 1`, there is a level `L` such that every
@@ -164,6 +181,30 @@ theorem exists_level_polylog_statDist_of_hamModel (C : STower.Circuit Out)
       (Fintype.card (towerS C L).L : ℝ) ≤ 450 *
         max 1 (Real.log (Real.exp 1 * Fintype.card C.L / (10484640 * δ)) /
           Real.log (1 / (10484640 * (m * η)))) ^ Real.logb 2 450 * Fintype.card C.L := by
-  sorry
+  have hq : 0 < (m : ℝ) * η := mul_pos (by exact_mod_cast hm0) hη0
+  set x := max 1 (Real.log (Real.exp 1 * Fintype.card C.L / (10484640 * δ)) /
+    Real.log (1 / (10484640 * (m * η)))) with hx
+  have hx1 : 1 ≤ x := le_max_left _ _
+  refine ⟨⌈Real.logb 2 x⌉₊, fun r M hη hm h₀ hn₀ => ?_, ?_⟩
+  · have hth : (m : ℝ) * η ≤ thresholdRate cohS 1 := by rw [thresholdRate_cohS]; exact hlt.le
+    have h := statDist_tower_le_of_hamModel C hC _ M hη hm (small_cohS hq.le hlt.le) hth h₀ hn₀
+    have he := polylog_level_le (Fintype.card C.L) hq hlt hδ hδ1
+    set e := (1 + NonMarkovianLevel.towerRate cohS 1 (m * η) ⌈Real.logb 2 x⌉₊) ^
+      Fintype.card C.L - 1 with he_def
+    have he0 : 0 ≤ e := by
+      have := NonMarkovianLevel.towerRate_nonneg (t := 1) cohS_pos hq.le ⌈Real.logb 2 x⌉₊
+      have : (1 : ℝ) ≤ (1 + NonMarkovianLevel.towerRate cohS 1 (m * η) ⌈Real.logb 2 x⌉₊) ^
+          Fintype.card C.L := one_le_pow₀ (by linarith)
+      simp only [e]
+      linarith
+    refine h.trans ?_
+    nlinarith
+  · have h1 : (Fintype.card (towerS C ⌈Real.logb 2 x⌉₊).L : ℝ) ≤
+        ((450 ^ ⌈Real.logb 2 x⌉₊ : ℕ) : ℝ) * Fintype.card C.L := by
+      exact_mod_cast card_towerS_le C _
+    refine h1.trans (mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg _))
+    have h2 := pow_natCeil_logb_le one_lt_two (by norm_num : (1 : ℝ) ≤ 450) hx1
+    push_cast
+    exact h2
 
 end QHam
