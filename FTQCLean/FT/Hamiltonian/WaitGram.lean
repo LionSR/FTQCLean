@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CoherentCliffordLiftLines
-import FTQCSkel.FT.Hamiltonian.WaitStab
-import FTQCSkel.FT.Hamiltonian.WaitTower
+import FTQCLean.FT.Hamiltonian.WaitStab
+import FTQCLean.FT.Hamiltonian.WaitTower
 
 /-!
 # Lemma 15.7 for the tower with its waiting steps

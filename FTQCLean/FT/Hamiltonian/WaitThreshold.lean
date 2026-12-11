@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.DistanceThreshold
-import FTQCSkel.FT.Hamiltonian.WaitGram
-import FTQCSkel.FT.Hamiltonian.WaitModel
+import FTQCLean.FT.Hamiltonian.DistanceThreshold
+import FTQCLean.FT.Hamiltonian.WaitGram
+import FTQCLean.FT.Hamiltonian.WaitModel
 
 /-!
 # Theorem 15.5 in the Hamiltonian model, with the schedule constructed

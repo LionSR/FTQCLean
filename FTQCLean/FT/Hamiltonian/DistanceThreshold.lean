@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.Threshold
 import FTQCLean.FT.Tower.CoherentCliffordPolylog
-import FTQCSkel.FT.Hamiltonian.DistanceSupport
+import FTQCLean.FT.Hamiltonian.DistanceSupport
 
 /-!
 # Theorem 15.5 in the Hamiltonian model as a statistical distance

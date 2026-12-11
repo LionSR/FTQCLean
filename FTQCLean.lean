@@ -1007,3 +1007,15 @@ import FTQCLean.FT.Universal.BookForm
 import FTQCLean.FT.Universal.GateSet
 import FTQCLean.FT.Universal.JointInput
 import FTQCLean.FT.Universal.Polylog
+import FTQCLean.FT.Hamiltonian.DistanceSupport
+import FTQCLean.FT.Hamiltonian.DistanceThreshold
+import FTQCLean.FT.Hamiltonian.WaitFill
+import FTQCLean.FT.Hamiltonian.WaitGram
+import FTQCLean.FT.Hamiltonian.WaitModel
+import FTQCLean.FT.Hamiltonian.WaitStab
+import FTQCLean.FT.Hamiltonian.WaitThreshold
+import FTQCLean.FT.Hamiltonian.WaitTower
+import FTQCLean.FT.SurfaceUniversal.Instrument
+import FTQCLean.FT.SurfaceUniversal.LogicalProgram
+import FTQCLean.FT.SurfaceUniversal.RotationEmbed
+import FTQCLean.FT.SurfaceUniversal.WordThreshold
