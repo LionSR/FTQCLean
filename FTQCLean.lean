@@ -477,6 +477,7 @@ import FTQCLean.ForMathlib.Coding.GrayCode
 import FTQCLean.ForMathlib.Coding.NoiselessCoding
 import FTQCLean.ForMathlib.Coding.BlockCoding
 import FTQCLean.ForMathlib.Coding.ShannonEntropy
+import FTQCLean.ForMathlib.Coding.RenyiEntropy
 import FTQCLean.ForMathlib.Coding.EntropyCalculus
 import FTQCLean.ForMathlib.Coding.Shearer
 import FTQCLean.ForMathlib.Coding.TypeClasses
