@@ -67,8 +67,9 @@ every step and every block read at the end are alive.
 **Scope restriction (frame reading; `Z`-basis read-out; per-block logical circuits; live blocks;
 pivot bases as data; paired initial blocks; Pauli tower faults):** the
 record of a noisy run is the record of the noiseless circuit plus the decoded Pauli flips, with the
-tape of the circuit independent of the noise sample; this frame reading is derived from the physical
-circuit in `FTQCLean/FT/HGPSingleShotPhysLaw.lean`, and is a model here. The final read-out is in the `Z` basis (a read-out `rd` that sees
+tape of the circuit independent of the noise sample; this frame reading is derived from the
+physical circuit in `FTQCLean/FT/HGPSingleShotPhysLaw.lean`, and is a model here. The final
+read-out is in the `Z` basis (a read-out `rd` that sees
 only `X` parts). The logical circuit is a product of logical CSS circuits on single blocks moved
 between blocks, with no gate between two data blocks. Only blocks alive at the end are read, and the
 data block of every step is alive. The pivot bases of the codes `V i` and `A k` are supplied as
