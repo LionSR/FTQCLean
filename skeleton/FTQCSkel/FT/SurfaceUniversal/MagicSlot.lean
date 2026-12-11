@@ -140,8 +140,8 @@ theorem encLogical_smul (m : ℕ) (κ : ℂ) (v : F2 → ℂ) :
 /-- An encoded state is a code state. -/
 theorem encLogical_mem (m : ℕ) (v : F2 → ℂ) :
     encLogical m v ∈ (surfaceCode m).toStabCode.codeSpace := by
-  -- SKEL unit=g17.surface_magic size=S route=the two encoded basis states are code states
-  sorry
+  exact Submodule.add_mem _ (Submodule.smul_mem _ _ ((surfaceLogicalBlock m).ket_mem_codeSpace 0))
+    (Submodule.smul_mem _ _ ((surfaceLogicalBlock m).ket_mem_codeSpace 1))
 
 /-- **A readout with delivery from a slot with a delivered state**: the delivered state is the
 encoded state of the slot, the intended state is the encoded `|T⟩`, and `ReadOp.deliver` holds
@@ -169,8 +169,154 @@ theorem surface_threshold_numbers {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p :
         (3 : ℝ) ^ r ≤ a * Real.log (N / ε) + b ∧
         cG * N * uniformBound c Δ p d +
           N * factoryBound 15 3 3 ε₀ (cR * uniformBound c Δ p d) r ≤ ε := by
-  -- SKEL unit=g17.surface_magic size=L route=the proof of surface_threshold up to hfin; see unit
-  sorry
+  set ρ := 2 * Real.exp 1 * Δ * Real.sqrt p with hρdef
+  have hΔ' : (0 : ℝ) < Δ := Nat.cast_pos.2 (by omega)
+  have hρ0 : 0 < ρ := by have := Real.sqrt_pos.2 hp; positivity
+  set s := Real.log ρ⁻¹ with hs
+  have hs0 : 0 < s := Real.log_pos ((one_lt_inv₀ hρ0).mpr hr)
+  set c' := c / (Real.exp 1 * Δ * (1 - ρ)) with hc'def
+  have hc' : 0 ≤ c' := by
+    have : 0 < 1 - ρ := by linarith
+    positivity
+  set M := 2 * (cG + 8 * cR) + 2800 * cR + 1 with hMdef
+  have hM : 0 < M := by positivity
+  set X := 48 * c' * M / s ^ 3 with hX
+  set q := 4 * 14865 * ε₀ ^ 2 with hqdef
+  have hq0 : 0 < q := by positivity
+  set Lq := Real.log q⁻¹ with hLq
+  have hLq0 : 0 < Lq := Real.log_pos ((one_lt_inv₀ hq0).mpr hq)
+  have hlq : Real.log q = -Lq := by rw [hLq, Real.log_inv, neg_neg]
+  refine ⟨max (2 / s) (6 / Lq),
+    max (2 / s * |Real.log X| + 2) (6 * |Real.log (2 * ε₀)| / Lq + 9), ?_⟩
+  intro N ε hN hε hε1
+  set Y := (N : ℝ) / ε with hYdef
+  have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
+  have hNpos : (0 : ℝ) < N := by linarith
+  have hY : 1 ≤ Y := by rw [hYdef, le_div_iff₀ hε]; linarith
+  have hlogY : 0 ≤ Real.log Y := Real.log_nonneg hY
+  have ha1 : 2 / s ≤ max (2 / s) (6 / Lq) := le_max_left _ _
+  have ha2 : 6 / Lq ≤ max (2 / s) (6 / Lq) := le_max_right _ _
+  have hb1 : 2 / s * |Real.log X| + 2 ≤
+      max (2 / s * |Real.log X| + 2) (6 * |Real.log (2 * ε₀)| / Lq + 9) := le_max_left _ _
+  have hb2 : 6 * |Real.log (2 * ε₀)| / Lq + 9 ≤
+      max (2 / s * |Real.log X| + 2) (6 * |Real.log (2 * ε₀)| / Lq + 9) := le_max_right _ _
+  -- the distance
+  set η := ε / (N * M) with hηdef
+  have hη : 0 < η := by positivity
+  obtain ⟨d, hd1, hdβ, hdlog⟩ := exists_distance_le_log hc' hρ0 hr hη
+  have hXY : 48 * c' / (Real.log ρ⁻¹ ^ 3 * η) = X * Y := by
+    rw [hX, hYdef, hηdef, ← hs]
+    field_simp
+  have hlogXY : Real.log (X * Y) ≤ |Real.log X| + Real.log Y := by
+    rcases eq_or_ne X 0 with h0 | h0
+    · rw [h0, zero_mul, Real.log_zero]
+      positivity
+    · rw [Real.log_mul h0 (by positivity)]
+      linarith [le_abs_self (Real.log X)]
+  set β := uniformBound c Δ p d with hβdef
+  have hβeq : β = c' * (d : ℝ) ^ 3 * ρ ^ d := uniformBound_eq c hΔ d hr
+  have hβ : β ≤ η := hβeq ▸ hdβ
+  have hβ0 : 0 ≤ β := by rw [hβeq]; positivity
+  -- the number of levels
+  set x := ε / (2 * N * ε₀) with hxdef
+  have hx : 0 < x := by positivity
+  obtain ⟨j, hqj, hjlog⟩ := exists_pow_le_of_log hq0 hq hx
+  obtain ⟨r, hr1, hr2⟩ := exists_three_pow j
+  have hlogx : Real.log x / Real.log q ≤ (Real.log Y + |Real.log (2 * ε₀)|) / Lq := by
+    have hxe : x = (2 * ε₀ * Y)⁻¹ := by
+      rw [hxdef, hYdef]
+      field_simp
+    rw [hxe, Real.log_inv, Real.log_mul (by positivity) (by positivity), hlq, neg_div_neg_eq]
+    apply div_le_div_of_nonneg_right _ hLq0.le
+    linarith [le_abs_self (Real.log (2 * ε₀))]
+  have hj : (j : ℝ) ≤ (Real.log Y + |Real.log (2 * ε₀)|) / Lq + 1 := by
+    refine hjlog.trans ?_
+    gcongr
+    exact max_le (by positivity) hlogx
+  refine ⟨d, r, hd1, ?_, ?_, ?_⟩
+  · -- `d = O(log (N / ε))`
+    rw [hXY] at hdlog
+    refine hdlog.trans (max_le ?_ ?_)
+    · have : 0 ≤ max (2 / s) (6 / Lq) * Real.log Y := by
+        have := le_trans (by positivity : (0 : ℝ) ≤ 2 / s) ha1
+        positivity
+      linarith [hb1, (by positivity : (0 : ℝ) ≤ 2 / s * |Real.log X|)]
+    · have h1 : 2 / s * Real.log (X * Y) ≤ 2 / s * (|Real.log X| + Real.log Y) := by
+        gcongr
+      have h2 : 2 / s * Real.log Y ≤ max (2 / s) (6 / Lq) * Real.log Y :=
+        mul_le_mul_of_nonneg_right ha1 hlogY
+      nlinarith
+  · -- `3^r = O(log (N / ε))`
+    have h3 : (3 : ℝ) ^ r ≤ 3 * (2 * j + 1) := by exact_mod_cast hr2
+    have h4 : (3 : ℝ) * (2 * j + 1) ≤
+        6 / Lq * Real.log Y + (6 * |Real.log (2 * ε₀)| / Lq + 9) := by
+      have e : (6 : ℝ) * ((Real.log Y + |Real.log (2 * ε₀)|) / Lq + 1) + 3 =
+          6 / Lq * Real.log Y + (6 * |Real.log (2 * ε₀)| / Lq + 9) := by
+        ring
+      have e2 : (3 : ℝ) * (2 * j + 1) = 6 * j + 3 := by ring
+      linarith
+    have h5 : 6 / Lq * Real.log Y ≤ max (2 / s) (6 / Lq) * Real.log Y :=
+      mul_le_mul_of_nonneg_right ha2 hlogY
+    linarith
+  · -- the failure probability
+    set δ := cR * β with hδdef
+    have hδ0 : 0 ≤ δ := by positivity
+    have hδs : δ ≤ 1 / 2800 := by
+      have h1 : δ ≤ cR * η := mul_le_mul_of_nonneg_left hβ hcR
+      have h2 : η ≤ 1 / M := by
+        rw [hηdef, div_le_div_iff₀ (by positivity) hM, one_mul]
+        exact mul_le_mul_of_nonneg_right (hε1.trans hN1) hM.le
+      have h3 : cR * (1 / M) ≤ 1 / 2800 := by
+        rw [mul_one_div, div_le_div_iff₀ hM (by norm_num)]
+        linarith
+      calc δ ≤ cR * η := h1
+        _ ≤ cR * (1 / M) := mul_le_mul_of_nonneg_left h2 hcR
+        _ ≤ 1 / 2800 := h3
+    have hD4 : 3 * δ + 4 * δ ^ 3 ≤ 4 * δ := by
+      have hsq : δ ^ 2 ≤ 1 / 4 := by
+        have := pow_le_pow_left₀ hδ0 hδs 2
+        norm_num at this ⊢
+        linarith
+      have e : δ ^ 3 = δ * δ ^ 2 := by ring
+      rw [e]
+      linarith [mul_le_mul_of_nonneg_left hsq hδ0]
+    have hD : 32 * 14865 * (3 * δ + 4 * δ ^ 3) ^ 2 ≤ 1 := by
+      have h0 : 0 ≤ 3 * δ + 4 * δ ^ 3 := by positivity
+      have : (3 * δ + 4 * δ ^ 3) ^ 2 ≤ (4 / 2800) ^ 2 := by
+        apply pow_le_pow_left₀ h0
+        linarith
+      calc 32 * 14865 * (3 * δ + 4 * δ ^ 3) ^ 2 ≤ 32 * 14865 * (4 / 2800) ^ 2 := by gcongr
+        _ ≤ 1 := by norm_num
+    have hqJ : q ^ ((3 ^ r - 1) / 2) ≤ q ^ j :=
+      pow_le_pow_of_le_one hq0.le hq.le (by omega)
+    have hslotb : ε₀ * q ^ ((3 ^ r - 1) / 2) + 2 * (3 * δ + 4 * δ ^ 3) ≤
+        ε / (2 * N) + 8 * δ := by
+      have h1 : ε₀ * q ^ ((3 ^ r - 1) / 2) ≤ ε₀ * x :=
+        mul_le_mul_of_nonneg_left (hqJ.trans hqj) hε₀.le
+      have h2 : ε₀ * x = ε / (2 * N) := by rw [hxdef]; field_simp
+      linarith
+    have hfin : cG * N * β + N * (ε / (2 * N) + 8 * δ) ≤ ε := by
+      have e1 : (N : ℝ) * (ε / (2 * N)) = ε / 2 := by field_simp
+      have e2 : (cG + 8 * cR) * N * η ≤ ε / 2 := by
+        rw [hηdef]
+        have : (cG + 8 * cR) * N * (ε / (N * M)) = (cG + 8 * cR) / M * ε := by
+          field_simp
+        rw [this]
+        have : (cG + 8 * cR) / M ≤ 1 / 2 := by
+          rw [div_le_iff₀ hM]
+          linarith
+        calc (cG + 8 * cR) / M * ε ≤ 1 / 2 * ε := mul_le_mul_of_nonneg_right this hε.le
+          _ = ε / 2 := by ring
+      have e3 : (cG + 8 * cR) * N * β ≤ (cG + 8 * cR) * N * η :=
+        mul_le_mul_of_nonneg_left hβ (by positivity)
+      calc cG * N * β + N * (ε / (2 * N) + 8 * δ)
+          = (cG + 8 * cR) * N * β + N * (ε / (2 * N)) := by rw [hδdef]; ring
+        _ ≤ (cG + 8 * cR) * N * η + ε / 2 := by rw [e1]; linarith
+        _ ≤ ε := by linarith
+    have hfb := factoryBound_le hε₀.le hδ0 hD r
+    have hu : N * factoryBound 15 3 3 ε₀ δ r ≤ N * (ε / (2 * N) + 8 * δ) :=
+      mul_le_mul_of_nonneg_left (hfb.trans hslotb) hNpos.le
+    linarith
 
 open scoped Classical in
 /-- **§17.3.5 with magic states that carry their delivered states.** The statement of
@@ -194,7 +340,29 @@ theorem universal_surgery_threshold_magic {Δ : ℕ} (hΔ : 10 ≤ Δ) {c cG cR 
             (cR * uniformBound (2 * c) Δ p d) r (slotRegion j) (slot j) (st j)) →
           ∑ ω with RunWrong ((prog.map SurgeryOpV.toPairStep).map PairStep.lift) ω,
             μ ω ≤ ε := by
-  -- SKEL unit=g17.surface_magic size=M route=numbers at 2 c; register_prob_runWrong_le; slotBound
-  sorry
+  obtain ⟨a, b, h⟩ := surface_threshold_numbers (c := 2 * c) (cG := cG) (cR := cR) (ε₀ := ε₀)
+    (by omega) (by linarith) hcG hcR hp hr hε₀ hq
+  refine ⟨a, b, fun N ε hN hε hε1 => ?_⟩
+  obtain ⟨d, r, hd, hda, hra, hb⟩ := h N ε hN hε hε1
+  refine ⟨d, r, hd, hda, hra, ?_⟩
+  intro Loc Ω _ _ _ path μ hμ noise n nT slotRegion slot st prog hG hT hslot
+  have hβ0 : 0 ≤ uniformBound (2 * c) Δ p d := clusterBound_nonneg (by positivity) hr
+  have hu0 : 0 ≤ factoryBound 15 3 3 ε₀ (cR * uniformBound (2 * c) Δ p d) r :=
+    factoryBound_nonneg hε₀.le (by positivity) r
+  have hW := register_prob_runWrong_le (fun _ => hp.le) hμ noise
+    (prog.map SurgeryOpV.toPairStep) slotRegion slot
+    (fun g hg ω hω => by
+      obtain ⟨g', -, rfl⟩ := List.mem_map.mp hg
+      exact g'.needs_of_good ω hω)
+    (fun k => (prog.get (Fin.cast (List.length_map _) k)).region) 
+    (fun k => by
+      have := SurgeryOpV.witnessed hd hΔ hc hp.le hr (prog.get (Fin.cast (List.length_map _) k))
+      simpa using this)
+    (fun j => (hslot j).slotBound fun _ => hp.le)
+  rw [List.length_map] at hW
+  have hT' : (nT : ℝ) ≤ N := by exact_mod_cast hT
+  have h1 := mul_le_mul_of_nonneg_right hG hβ0
+  have h2 := mul_le_mul_of_nonneg_right hT' hu0
+  linarith
 
 end SurfaceComputation

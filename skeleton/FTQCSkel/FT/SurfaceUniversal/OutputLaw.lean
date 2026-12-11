@@ -179,6 +179,15 @@ end BornRun
 
 end Born
 
+/-- The matrix of a Clifford + `T` gate is unitary. -/
+theorem _root_.MagicRealize.RGate.mat_mem_unitaryGroup {ι : Type} [Fintype ι] [DecidableEq ι]
+    (g : MagicRealize.RGate ι) : g.mat ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
+  cases g with
+  | had j => exact Clifford.hadamard_mem_unitaryGroup j
+  | t j => exact Clifford.rot_mem_unitaryGroup _ j
+  | tdg j => exact Clifford.rot_mem_unitaryGroup _ j
+  | cx c u h => exact Clifford.cnot_mem_unitaryGroup h
+
 open Distillation LatticeSurgery
 
 variable {Ω Loc : Type*} {path : Ω → Finset Loc} {n d nT : ℕ}
@@ -208,8 +217,34 @@ theorem universal_surgery_threshold_anyFail {Δ : ℕ} (hΔ : 10 ≤ Δ) {c cG c
           (∀ j, IsMagicSlot path (fun _ => p) 3 ε₀
             (cR * uniformBound (2 * c) Δ p d) r (slotRegion j) (slot j) (st j)) →
           ∑ ω with AnyFail prog ω, μ ω ≤ ε := by
-  -- SKEL unit=g17.surface_output size=M route=surface_threshold_numbers at 2 c; Witnessed.biUnion
-  sorry
+  obtain ⟨a, b, h⟩ := surface_threshold_numbers (Δ := Δ) (c := 2 * c) (cG := cG) (cR := cR)
+    (ε₀ := ε₀) (by omega) (by linarith) hcG hcR hp hr hε₀ hq
+  refine ⟨a, b, fun N ε hN hε hε1 => ?_⟩
+  obtain ⟨d, r, hd, hda, hra, hbound⟩ := h N ε hN hε hε1
+  refine ⟨d, r, hd, hda, hra, ?_⟩
+  intro Loc Ω _ _ _ path μ hμ noise n nT slotRegion slot st prog hG hT hslot
+  have hρ : ∀ _ : Loc, (0 : ℝ) ≤ p := fun _ => hp.le
+  have hU : 0 ≤ uniformBound (2 * c) Δ p d :=
+    clusterBound_nonneg (by positivity) hr
+  have hF : 0 ≤ factoryBound 15 3 3 ε₀ (cR * uniformBound (2 * c) Δ p d) r :=
+    factoryBound_nonneg hε₀.le (mul_nonneg hcR hU) r
+  have hW := Witnessed.biUnion hρ univ fun k (_ : k ∈ univ) =>
+    SurgeryOpV.witnessed hd hΔ hc hp.le hr (prog.get k)
+  have hS := Witnessed.biUnion hρ univ fun j (_ : j ∈ univ) =>
+    ((hslot j).slotBound hρ).2
+  rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at hW hS
+  refine (Witnessed.prob_le hμ noise ((hW.or hρ hS).mono subset_rfl (fun ω hω => ?_)
+    le_rfl)).trans ?_
+  · rcases hω with ⟨g, hg, hgω⟩ | ⟨j, hj⟩
+    · obtain ⟨k, rfl⟩ := List.mem_iff_get.mp hg
+      exact Or.inl ⟨k, mem_univ _, hgω⟩
+    · exact Or.inr ⟨j, mem_univ _, hj⟩
+  · have hT' : (nT : ℝ) ≤ N := by exact_mod_cast hT
+    calc (prog.length : ℝ) * uniformBound (2 * c) Δ p d +
+          nT * factoryBound 15 3 3 ε₀ (cR * uniformBound (2 * c) Δ p d) r
+        ≤ cG * N * uniformBound (2 * c) Δ p d +
+          N * factoryBound 15 3 3 ε₀ (cR * uniformBound (2 * c) Δ p d) r := by gcongr
+      _ ≤ ε := hbound
 
 open scoped Classical in
 /-- **The threshold for surface-code computation, for the output distribution** (§17.3.5, in
@@ -236,8 +271,20 @@ theorem surface_threshold_outputLaw {Δ : ℕ} (hΔ : 10 ≤ Δ) {c cG cR ε₀ 
             (R : BornRun ((prog.map SurgeryOpV.toPairStep).map PairStep.lift) Φ X)
             (q : X → ℝ), IsLocalStochastic (pathLaw path R.μ) (fun _ => p) →
             ∑ x, q x = 1 → R.Dominated (AnyFail prog) q → statDist R.outputLaw q ≤ ε := by
-  -- SKEL unit=g17.surface_output size=M route=anyFail bound at μ = R.μ; sum_abs_outputLaw_sub_le
-  sorry
+  obtain ⟨a, b, h⟩ := universal_surgery_threshold_anyFail hΔ hc hcG hcR hp hr hε₀ hq
+  refine ⟨a, b, fun N ε hN hε hε1 => ?_⟩
+  obtain ⟨d, r, hd, hda, hra, hall⟩ := h N ε hN hε hε1
+  refine ⟨d, r, hd, hda, hra, ?_⟩
+  intro Loc Ω _ _ _ path n nT slotRegion slot st prog hG hT hslot Φ X _ _ _ _ R q noise hq1 hdom
+  have hw : ∀ ω, 0 ≤ R.w ω := fun ω => Finset.sum_nonneg fun _ _ => Complex.normSq_nonneg _
+  have hbad := hall path R.μ (fun ω => mul_nonneg (R.ν_nonneg _) (hw ω)) noise n nT slotRegion
+    slot st prog hG hT hslot
+  have hl1 := sum_abs_outputLaw_sub_le R.ν R.ν_nonneg R.ν_sum R.w hw R.fault R.out R.complete q
+    hq1 (AnyFail prog) hdom
+  unfold statDist
+  calc 1 / 2 * ∑ x, |R.outputLaw x - q x| ≤ 1 / 2 * (2 * ∑ ω with AnyFail prog ω, R.μ ω) := by
+        gcongr; exact hl1
+    _ ≤ ε := by linarith
 
 open scoped Classical in
 /-- **The threshold for surface-code computation in the form of Theorem 10.4**: the output
@@ -268,7 +315,18 @@ theorem surface_threshold_circuit {Δ : ℕ} (hΔ : 10 ≤ Δ) {c cG cR ε₀ p 
             statDist R.outputLaw (CompilingBudget.born (CompilingBudget.circuitOut
               (gl.reverse.map MagicRealize.RGate.mat).prod (EuclideanSpace.single 0 1))) ≤
               ε := by
-  -- SKEL unit=g17.surface_output size=M route=surface_threshold_outputLaw; isProbDist_born
-  sorry
+  obtain ⟨a, b, h⟩ := surface_threshold_outputLaw hΔ hc hcG hcR hp hr hε₀ hq
+  refine ⟨a, b, fun N ε hN hε hε1 => ?_⟩
+  obtain ⟨d, r, hd, hda, hra, hall⟩ := h N ε hN hε hε1
+  refine ⟨d, r, hd, hda, hra, ?_⟩
+  intro Loc Ω _ _ _ path n nT slotRegion slot st prog hG hT hslot ι Φ _ _ _ _ gl R noise hdom
+  refine hall path n nT slotRegion slot st prog hG hT hslot R _ noise ?_ hdom
+  have hM : (gl.reverse.map MagicRealize.RGate.mat).prod ∈ Matrix.unitaryGroup (ι → F2) ℂ :=
+    Submonoid.list_prod_mem _ fun g hg => by
+      obtain ⟨g, -, rfl⟩ := List.mem_map.mp hg
+      exact MagicRealize.RGate.mat_mem_unitaryGroup g
+  refine (CompilingBudget.isProbDist_born ?_).sum_eq_one
+  rw [CompilingBudget.norm_circuitOut_of_unitary hM]
+  simp
 
 end SurfaceComputation
