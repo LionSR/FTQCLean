@@ -650,7 +650,7 @@ theorem exists_injective_solutions {x y r R : ℝ} {m : ℕ} (hr : 0 < r) (hR : 
       ((j' : ℕ) : ℝ) < ((j : ℕ) : ℝ) + 1)
     exact Fin.ext (by omega)
   · have e := (hab j).1
-    have hj : ((j : ℕ) : ℝ) + 1 ≤ m := by exact_mod_cast j.2
+    have hj : ((j : ℕ) : ℝ) + 1 ≤ m := by exact_mod_cast j.isLt
     have hj0 : (0 : ℝ) ≤ ((j : ℕ) : ℝ) := Nat.cast_nonneg _
     rw [abs_le] at e ⊢
     constructor <;> nlinarith

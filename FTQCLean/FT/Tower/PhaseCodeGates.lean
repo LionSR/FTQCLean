@@ -432,7 +432,7 @@ theorem rGadget_flip (θ : ℝ) (ψ : Fin 2 → ℂ) (m : Fin 2) :
     (dM θ * ppow pX (m + 1) * (dM θ)ᴴ) *ᵥ zMeas1 m (cnot21 (prod2 ψ (dAnc θ))) =
       (dM θ * pX * (dM θ)ᴴ) *ᵥ (dM θ *ᵥ ψ) := by
   rw [rGadget, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
-  congr 1
+  refine congrArg (· *ᵥ ψ) ?_
   have hX : ppow pX (m + 1) * ppow pX m = pX := by
     fin_cases m <;> simp [ppow]
   calc dM θ * ppow pX (m + 1) * (dM θ)ᴴ * (dM θ * ppow pX m)

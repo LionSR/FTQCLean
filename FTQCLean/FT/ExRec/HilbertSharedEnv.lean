@@ -137,7 +137,7 @@ theorem esl_kron_one_mul [Fintype E] [DecidableEq E] {α β γ : Type} [Fintype 
     (G : Matrix β α ℂ) (N : Matrix (α × E) (γ × E) ℂ) :
     esl e e' ((G ⊗ₖ (1 : Matrix E E ℂ)) * N) = G * esl e e' N := by
   ext x y
-  simp only [esl, Matrix.mul_apply, Fintype.sum_prod_type, kroneckerMap_apply, one_apply,
+  simp only [esl, Matrix.mul_apply, Fintype.sum_prod_type, kroneckerMap_apply, Matrix.one_apply,
     mul_ite, mul_one, mul_zero, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
     ↓reduceIte]
 
@@ -145,7 +145,7 @@ theorem esl_mul_kron_one [Fintype E] [DecidableEq E] {α β γ : Type} [Fintype 
     (N : Matrix (γ × E) (α × E) ℂ) (G : Matrix α β ℂ) :
     esl e e' (N * (G ⊗ₖ (1 : Matrix E E ℂ))) = esl e e' N * G := by
   ext x y
-  simp only [esl, Matrix.mul_apply, Fintype.sum_prod_type, kroneckerMap_apply, one_apply,
+  simp only [esl, Matrix.mul_apply, Fintype.sum_prod_type, kroneckerMap_apply, Matrix.one_apply,
     mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
 
 theorem esl_kron (e e' : E) {α β : Type} (G : Matrix α β ℂ) (W : Matrix E E ℂ) :
@@ -300,7 +300,7 @@ theorem liftE_apply [DecidableEq E] (N : Matrix (B → Y) (B → Y) ℂ) (x y : 
     liftE (E := E) N x y =
       N (blkPart x) (blkPart y) * if envPart x = envPart y then 1 else 0 := by
   change N (blkPart x) (blkPart y) * (1 : Matrix E E ℂ) (envPart x) (envPart y) = _
-  rw [one_apply]
+  rw [Matrix.one_apply]
 
 /-- An operator on the blocks of `S`, the identity on the environment, acts on the blocks
 `some '' S` only. -/

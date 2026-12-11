@@ -116,7 +116,7 @@ theorem rp_sCode {W : Fin 7 → Matrix F2 F2 ℂ} {w : Fin 7 → F2} {Fs : Finse
       have : y' = w := funext fun i => hagree i (Finset.notMem_empty i)
       rw [← hdec, this]
     · have hr0 : r = 0 := by
-        have := Finset.card_pos.2 (Finset.nonempty_iff_ne_empty.2 hFs)
+        have := Finset.card_pos.2 (Finset.ne_empty_iff_nonempty.1 hFs)
         omega
       subst hr0
       rw [sCode_filt_zero_apply] at hF
@@ -133,9 +133,9 @@ theorem rp_sCode {W : Fin 7 → Matrix F2 F2 ℂ} {w : Fin 7 → F2} {Fs : Finse
   ext ⟨x, s⟩ ⟨x', s'⟩
   rw [Matrix.mul_apply, Fintype.sum_prod_type]
   rw [Finset.sum_eq_single x' (fun x'' _ hx'' => Finset.sum_eq_zero fun s'' _ => by
-    simp [kroneckerMap_apply, projL_apply, one_apply, hx'']) (by simp)]
+    simp [kroneckerMap_apply, projL_apply, Matrix.one_apply, hx'']) (by simp)]
   rw [Finset.sum_eq_single s' (fun s'' _ hs'' => by
-    simp [kroneckerMap_apply, one_apply, hs'']) (by simp)]
+    simp [kroneckerMap_apply, hs'']) (by simp)]
   rw [kroneckerMap_apply, one_apply_eq, mul_one, projL_apply]
   by_cases h : x' 0 = decodeBit w
   · simp [h]

@@ -1547,7 +1547,7 @@ theorem norm_badR_le {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 512) (N : QNoise 
       ∑ Ω : Finset (BLoc n 0), if badTopB m Φ = Ω then (if Ω.Nonempty then N.pathOp Φ else 0)
         else 0 := fun Φ => by
     rw [sum_ite_eq]
-    simp [nonempty_iff_ne_empty]
+    simp [← ne_empty_iff_nonempty]
   simp only [e]
   rw [sum_comm]
   refine sum_congr rfl fun Ω _ => ?_

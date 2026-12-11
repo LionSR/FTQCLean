@@ -133,10 +133,10 @@ def suppEquiv (s : Finset E) [DecidablePred (· ∈ s)] : supp s ≃ₗ[F2] (s �
     ext e
     by_cases he : e ∈ s
     · simp [he]
-    · simp [he, z.2 e he]
+    · simp [he, z.property e he]
   right_inv g := by
     funext i
-    simp [i.2]
+    simp [i.property]
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -472,7 +472,7 @@ theorem exists_isLeaf [Finite V] {F : Finset E} (hF : IsForest ends O F) (hne : 
   have hinj : Module.finrank F2 ((supp F).map (relBd ends O)) = F.card := by
     rw [← finrank_supp F, ← LinearMap.range_domRestrict]
     refine LinearMap.finrank_range_of_inj fun a b hab => Subtype.ext ?_
-    exact hF.eq_of_relBd_eq a.2 b.2 hab
+    exact hF.eq_of_relBd_eq a.property b.property hab
   have himg : (supp F).map (relBd ends O) ≤ supp T := by
     rintro _ ⟨z, hz, rfl⟩
     exact fun v hv => hoff z hz v hv

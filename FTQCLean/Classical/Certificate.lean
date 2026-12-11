@@ -91,7 +91,7 @@ theorem lowWeightCheck_eq_true_iff' [Zero A] [DecidableEq A] (step : S → A →
   induction cols generalizing w s used with
   | nil =>
     have hx : ∀ x : Fin ([] : List C).length → A, x = 0 := fun x =>
-      funext fun i => absurd i.2 (Nat.not_lt_zero _)
+      funext fun i => absurd i.isLt (Nat.not_lt_zero _)
     simp only [lowWeightCheck, lowWeightState]
     constructor
     · intro h x hu _

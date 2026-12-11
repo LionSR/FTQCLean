@@ -325,7 +325,7 @@ def convSupp (Pb : LocGadget (ι ⊕ ι₂) Lb ((ι ⊕ ι₂ → F2) → ℂ)) 
 /-- The ancilla of the conversion circuit: the output of the Bell-pair preparation circuit on the
 two Bell blocks. -/
 noncomputable def convAnc (Pb : LocGadget (ι ⊕ ι₂) Lb ((ι ⊕ ι₂ → F2) → ℂ)) :
-    MultilinearMap ℂ (fun _ : Lb => Matrix (ι ⊕ (ι ⊕ ι₂) → F2) (ι ⊕ (ι ⊕ ι₂) → F2) ℂ)
+    MultilinearMap (RingHom.id ℂ) (fun _ : Lb => Matrix (ι ⊕ (ι ⊕ ι₂) → F2) (ι ⊕ (ι ⊕ ι₂) → F2) ℂ)
       ((ι ⊕ ι₂ → F2) → ℂ) :=
   Pb.eval.compLinearMap fun _ => restrictLin Sum.inr
 
@@ -333,7 +333,7 @@ noncomputable def convAnc (Pb : LocGadget (ι ⊕ ι₂) Lb ((ι ⊕ ι₂ → F
 measurements: the transversal `CNOT`, its faults, the faults of the two measurements, the
 correction `R` of the output block and its faults. -/
 noncomputable def convBody (R : Matrix (ι ⊕ (ι ⊕ ι₂) → F2) (ι ⊕ (ι ⊕ ι₂) → F2) ℂ) :
-    MultilinearMap ℂ (fun _ : ι ⊕ (ι ⊕ (ι ⊕ ι₂)) =>
+    MultilinearMap (RingHom.id ℂ) (fun _ : ι ⊕ (ι ⊕ (ι ⊕ ι₂)) =>
       Matrix (ι ⊕ (ι ⊕ ι₂) → F2) (ι ⊕ (ι ⊕ ι₂) → F2) ℂ)
       (Matrix (ι ⊕ (ι ⊕ ι₂) → F2) (ι ⊕ (ι ⊕ ι₂) → F2) ℂ) :=
   mlSumElim seqBilQ (layerQ (L := ι) cnotM) (mlSumElim seqBilQ (layerQ (L := ι) 1)

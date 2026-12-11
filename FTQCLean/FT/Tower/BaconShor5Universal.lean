@@ -136,7 +136,7 @@ theorem trEC_congr (anch o : Bool) (k : Lnk P) {r r' : Site P → Bool}
   simp only [trEC, he]
 
 theorem trEcs_congr (anch o : Bool) (l : L) {r r' : Site P → Bool}
-    (h : ∀ (k : Lnk P) e, k.1.1 = l → r (es P k e) = r' (es P k e)) (qs : List Q)
+    (h : ∀ (k : Lnk P) e, k.val.1 = l → r (es P k e) = r' (es P k e)) (qs : List Q)
     (tr : Tr5 Q L) : trEcs P anch o l r tr qs = trEcs P anch o l r' tr qs := by
   have hF : (fun (tr : Tr5 Q L) q => if hk : BitTower.IsLink (skel P) (l, q) then
       trEC P anch o ⟨(l, q), hk⟩ r tr else tr) = (fun (tr : Tr5 Q L) q =>
@@ -495,16 +495,16 @@ confined to `Φ` that may depend on the logical record, with a normalized outcom
 noncomputable def unoisy (lv : ULevel A) (hg : UGood A lv) : NoisyCircuit lv.B.L Out where
   Real Φ := {G : (A.C.L → Bool) → lv.B.L → Fault //
     (∀ κ l, l ∉ Φ → G κ l = 0) ∧ IsProbDist (lv.lawG G)}
-  out G := lv.lawG G.1
+  out G := lv.lawG G.val
   ideal := lv.lawG fun _ => 0
-  isProbDist_out G := G.2.2
+  isProbDist_out G := G.property.2
   isProbDist_ideal := by
     rw [ULevel.lawG_const hg]
     exact ULevel.isProbDist_physLaw hg 0
   out_empty G := by
-    have : G.1 = fun _ => 0 :=
-      funext fun κ => funext fun l => G.2.1 κ l (Finset.notMem_empty l)
-    change lv.lawG G.1 = _
+    have : G.val = fun _ => 0 :=
+      funext fun κ => funext fun l => G.property.1 κ l (Finset.notMem_empty l)
+    change lv.lawG G.val = _
     rw [this]
 
 /-- **Level reduction for universal circuits and the `[[25, 1, 5]]` code** (Lemma 14.5 and
@@ -518,16 +518,16 @@ noncomputable def ulevelReduction (lv : ULevel A) (hg : UGood A lv) :
   malignant := (levelReduction false (lv.slice 0)).malignant
   sim {Φ} G := by
     have hS : ∀ κ, ∃ G' : lv.B.L → Fault, (∀ l, l ∉ badS lv.B.nodup Φ → G' l = 0) ∧
-        bornLawI (lv.slice κ) lv.inp G' = bornLawI (lv.next.slice κ) lv.next.inp (G.1 κ) := by
+        bornLawI (lv.slice κ) lv.inp G' = bornLawI (lv.next.slice κ) lv.next.inp (G.val κ) := by
       intro κ
-      obtain ⟨G', hG', h⟩ := bornLawI_ft false (lv.slice κ) (Φ := Φ) (G.2.1 κ)
+      obtain ⟨G', hG', h⟩ := bornLawI_ft false (lv.slice κ) (Φ := Φ) (G.property.1 κ)
       exact ⟨G', hG', (h lv.inp).symm⟩
     choose G' hG' hlaw using hS
-    have he : lv.lawG G' = lv.next.lawG G.1 := by
+    have he : lv.lawG G' = lv.next.lawG G.val := by
       funext x
       simp only [ULevel.lawG, hlaw]
-    refine ⟨⟨G', fun κ => hG' κ, he ▸ G.2.2⟩, ?_⟩
-    change lv.lawG G' = lv.next.lawG G.1
+    refine ⟨⟨G', fun κ => hG' κ, he ▸ G.property.2⟩, ?_⟩
+    change lv.lawG G' = lv.next.lawG G.val
     exact he
   exists_disjoint_witness := (levelReduction false (lv.slice 0)).exists_disjoint_witness
 
@@ -570,13 +570,13 @@ fault path, and the physical outcome distribution (the controller decoding in ti
 choosing the bases on the decoded record). -/
 noncomputable def pnoisy (lv : ULevel A) (hg : UGood A lv) : NoisyCircuit lv.B.L Out where
   Real Φ := {F : lv.B.L → Fault // ∀ l, l ∉ Φ → F l = 0}
-  out F := lv.physLaw F.1
+  out F := lv.physLaw F.val
   ideal := lv.physLaw 0
-  isProbDist_out F := ULevel.isProbDist_physLaw hg F.1
+  isProbDist_out F := ULevel.isProbDist_physLaw hg F.val
   isProbDist_ideal := ULevel.isProbDist_physLaw hg 0
   out_empty F := by
-    have : F.1 = 0 := funext fun l => F.2 l (Finset.notMem_empty l)
-    change lv.physLaw F.1 = _
+    have : F.val = 0 := funext fun l => F.property l (Finset.notMem_empty l)
+    change lv.physLaw F.val = _
     rw [this]
 
 /-- **Theorem 14.7 for universal circuits on a distance-5 code, physical form** (`t = 2`): let
@@ -587,7 +587,7 @@ measurement bases on the decoded record) is within `|L| p_th (p / p_th) ^ (3 ^ l
 adaptive Born law of the circuit. No hypothesis on the levels. -/
 theorem universal_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (pnoisy (ulevel A l) (ugood_level l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (ulevel A l).physLaw (ν.real i).1 x) A.bornLaw ≤
+    statDist (fun x => ∑ i, ν.w i * (ulevel A l).physLaw (ν.real i).val x) A.bornLaw ≤
       Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (3 ^ l)) := by
   have hg := ugood_level (A := A) l
   let ν' : AdvNoise (unoisy (ulevel A l) hg) I :=
@@ -595,7 +595,7 @@ theorem universal_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThresho
       w_nonneg := ν.w_nonneg
       w_sum := ν.w_sum
       path := ν.path
-      real := fun i => ⟨fun _ => (ν.real i).1, fun _ => (ν.real i).2, by
+      real := fun i => ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property, by
         rw [ULevel.lawG_const hg]; exact ULevel.isProbDist_physLaw hg _⟩
       rate := ν.rate
       sum_superset_le := ν.sum_superset_le }
@@ -603,7 +603,7 @@ theorem universal_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThresho
   convert h using 2
   funext x
   refine Finset.sum_congr rfl fun i _ => ?_
-  change _ = ν.w i * (ulevel A l).lawG (fun _ => (ν.real i).1) x
+  change _ = ν.w i * (ulevel A l).lawG (fun _ => (ν.real i).val) x
   rw [ULevel.lawG_const hg]
 
 /-- **Theorem 10.4 for universal circuits with the `[[25, 1, 5]]` code**: every rate below
@@ -655,15 +655,15 @@ locations, the ideal record from a point is that of `D`. -/
 theorem conv_frame (D : Circuit Out) {path : D.Q → D.Q → List D.Q}
     (hpath : CSSLine.PathOK path D.prog) (c : Bool) (β : D.L → Bool) (v : D.Q → Bool)
     (l : D.L) :
-    (run (fun y : (CSSLine.conv D path).L => CSSLine.bas β c y.1) (CSSLine.conv D path).prog 0 0
+    (run (fun y : (CSSLine.conv D path).L => CSSLine.bas β c y.val) (CSSLine.conv D path).prog 0 0
       ⟨v, 0⟩).r (CSSLine.main D path l) = (run β D.prog 0 0 ⟨v, 0⟩).r l := by
-  have h1 := (CSSLine.relS_run_pmap (fun y : (CSSLine.conv D path).L => CSSLine.bas β c y.1)
+  have h1 := (CSSLine.relS_run_pmap (fun y : (CSSLine.conv D path).L => CSSLine.bas β c y.val)
     0 0 (CSSLine.rawProg path D.prog)
     (fun _ hy => List.mem_toFinset.mpr (List.mem_map_of_mem hy))
     (s := ⟨v, 0⟩) (s₀ := ⟨v, 0⟩) ⟨rfl, fun _ => rfl⟩).2 (CSSLine.main D path l)
   refine h1.trans ?_
   have hβ : ∀ x ∈ CSSLine.rawProg path D.prog,
-      CSSLine.ext (fun y : (CSSLine.conv D path).L => CSSLine.bas β c y.1) x.1 =
+      CSSLine.ext (fun y : (CSSLine.conv D path).L => CSSLine.bas β c y.val) x.1 =
         CSSLine.bas β c x.1 ∧
         CSSLine.ext (0 : (CSSLine.conv D path).L → PF) x.1 = (0 : CSSLine.RL D.L D.Q → PF) x.1 ∧
         CSSLine.ext (0 : (CSSLine.conv D path).L → Bool) x.1 =
@@ -686,7 +686,7 @@ theorem conv_simE (D : Circuit Out) {path : D.Q → D.Q → List D.Q} {ok : D.L 
     (hpath : CSSLine.PathOK path D.prog) (hatt : CSSLine.AttOK path D.prog ok)
     {Φ : Finset (CSSLine.conv D path).L} {F : (CSSLine.conv D path).L → Fault}
     (hF : ∀ y, y ∉ Φ → F y = 0) :
-    ∃ G : D.L → Fault, (∀ l, l ∉ Φ.biUnion (fun y => CSSLine.parents D.prog ok y.1) →
+    ∃ G : D.L → Fault, (∀ l, l ∉ Φ.biUnion (fun y => CSSLine.parents D.prog ok y.val) →
       G l = 0) ∧ ∀ (v z : D.Q → Bool) ω,
         (CSSLine.conv D path).readout (grecord (CSSLine.conv D path) v z F ω) =
           D.readout (grecord D v z G (CSSLine.tapeHom D path ω)) := by
@@ -833,7 +833,7 @@ noncomputable abbrev lineR (C : Circuit Out) (e : C.Q ≃ Fin N) : Circuit Out w
 /-- The parents of the faults of the line circuit (`CSSLine.parents`). -/
 noncomputable abbrev lpar (C : Circuit Out) (e : C.Q ≃ Fin N) (Φ : Finset (lineR C e).L) :
     Finset (Site C.prog) :=
-  Φ.biUnion fun y => CSSLine.parents (BS5Line.ftC false C).prog CSSLine.SameCell y.1
+  Φ.biUnion fun y => CSSLine.parents (BS5Line.ftC false C).prog CSSLine.SameCell y.val
 
 /-- **The line level from every encoded point**: the outcome of the line circuit from a compact
 point is that of `C` from the logical point, with faults confined to the bad locations of the
@@ -990,7 +990,7 @@ theorem pairwise_rawProg {Q L : Type} [DecidableEq Q] (path : Q → Q → List Q
 /-- The program of the line level is sorted by the rank of the owners. -/
 theorem pairwise_lineProg (C : Circuit Out) (e : C.Q ≃ Fin N) (f : Site C.prog → ℕ)
     (hs : (ftProg C.prog).Pairwise fun x y => f x.1 ≤ f y.1) :
-    (lineR C e).prog.Pairwise fun x y => f x.1.1.1 ≤ f y.1.1.1 := by
+    (lineR C e).prog.Pairwise fun x y => f x.1.val.1 ≤ f y.1.val.1 := by
   have hs' : (BS5Line.ftC false C).prog.Pairwise fun x y => f x.1 ≤ f y.1 := by
     exact List.Pairwise.map _ (fun _ _ h => h) hs
   exact List.Pairwise.pmap (pairwise_rawProg _ _ f hs') _ fun _ _ _ _ h => h
@@ -1005,7 +1005,7 @@ noncomputable def lnext (lv : ULevel A) (e : lv.B.Q ≃ Fin N) : ULevel A where
   B := lineR (lv.slice 0) e
   basK κ := (lineR (lv.slice κ) e).basis
   roK κ := (lineR (lv.slice κ) e).readout
-  own y := lv.own (owner lv.B.prog y.1.1)
+  own y := lv.own (owner lv.B.prog y.val.1)
   inp := encWc (Q := lv.B.Q) false * lv.inp * (encWc (Q := lv.B.Q) false)ᴴ
 
 theorem slice_lnext (lv : ULevel A) (e : lv.B.Q ≃ Fin N) (κ : A.C.L → Bool) :
@@ -1016,11 +1016,11 @@ end ULevel
 theorem UGood.lnext {lv : ULevel A} (hg : UGood A lv) (e : lv.B.Q ≃ Fin N) :
     UGood A (lv.lnext e) where
   bas κ κ' y h := by
-    change CSSLine.bas _ false y.1 = CSSLine.bas _ false y.1
+    change CSSLine.bas _ false y.val = CSSLine.bas _ false y.val
     unfold CSSLine.bas
     split_ifs
     · rfl
-    · exact hg.ft_bas κ κ' y.1.1 h
+    · exact hg.ft_bas κ κ' y.val.1 h
   sorted := pairwise_lineProg (lv.slice 0) e (fun s => A.rk (lv.own (owner lv.B.prog s)))
     (pairwise_ftProg (f := fun l => A.rk (lv.own l)) hg.sorted)
   ro κ κ' ρ ρ' i hκ hρ := by
@@ -1079,16 +1079,16 @@ noncomputable def ulineReduction (X : ULine A) (hg : UGood A X.lv)
     have hS : ∀ κ, ∃ G' : X.lv.B.L → Fault,
         (∀ l, l ∉ (BS5Line.lineLevelReduction (X.lv.slice 0) X.e hNN).bad Φ → G' l = 0) ∧
         bornLawI (X.lv.slice κ) X.lv.inp G' =
-          bornLawI (X.step.lv.slice κ) X.step.lv.inp (G.1 κ) := by
+          bornLawI (X.step.lv.slice κ) X.step.lv.inp (G.val κ) := by
       intro κ
-      obtain ⟨G', hG', h⟩ := bornLawI_line (X.lv.slice κ) X.e hNN (Φ := Φ) (G.2.1 κ)
+      obtain ⟨G', hG', h⟩ := bornLawI_line (X.lv.slice κ) X.e hNN (Φ := Φ) (G.property.1 κ)
       exact ⟨G', hG', (h X.lv.inp).symm⟩
     choose G' hG' hlaw using hS
-    have he : X.lv.lawG G' = X.step.lv.lawG G.1 := by
+    have he : X.lv.lawG G' = X.step.lv.lawG G.val := by
       funext x
       simp only [ULevel.lawG, hlaw]
-    refine ⟨⟨G', fun κ => hG' κ, he ▸ G.2.2⟩, ?_⟩
-    change X.lv.lawG G' = X.step.lv.lawG G.1
+    refine ⟨⟨G', fun κ => hG' κ, he ▸ G.property.2⟩, ?_⟩
+    change X.lv.lawG G' = X.step.lv.lawG G.val
     exact he
   exists_disjoint_witness :=
     (BS5Line.lineLevelReduction (X.lv.slice 0) X.e hNN).exists_disjoint_witness
@@ -1137,7 +1137,7 @@ theorem uline_statDist_le {N₀ : ℕ} (e₀ : A.C.Q ≃ Fin N₀) (h0 : CSSLine
     {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / BS5Line.lineConstQ) (l : ℕ)
     (ν : AdvNoise (pnoisy (ultower A e₀ l).lv (ugood_ultower e₀ l)) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (ultower A e₀ l).lv.physLaw (ν.real i).1 x) A.bornLaw ≤
+    statDist (fun x => ∑ i, ν.w i * (ultower A e₀ l).lv.physLaw (ν.real i).val x) A.bornLaw ≤
       Fintype.card A.C.L * ((BS5Line.lineConstQ * p) ^ (2 ^ l) / BS5Line.lineConstQ) := by
   have hg := ugood_ultower e₀ l
   let ν' : AdvNoise (unoisy (ultower A e₀ l).lv hg) I :=
@@ -1145,7 +1145,7 @@ theorem uline_statDist_le {N₀ : ℕ} (e₀ : A.C.Q ≃ Fin N₀) (h0 : CSSLine
       w_nonneg := ν.w_nonneg
       w_sum := ν.w_sum
       path := ν.path
-      real := fun i => ⟨fun _ => (ν.real i).1, fun _ => (ν.real i).2, by
+      real := fun i => ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property, by
         rw [ULevel.lawG_const hg]; exact ULevel.isProbDist_physLaw hg _⟩
       rate := ν.rate
       sum_superset_le := ν.sum_superset_le }
@@ -1153,7 +1153,7 @@ theorem uline_statDist_le {N₀ : ℕ} (e₀ : A.C.Q ≃ Fin N₀) (h0 : CSSLine
   convert h using 2
   funext x
   refine Finset.sum_congr rfl fun i _ => ?_
-  change _ = ν.w i * (ultower A e₀ l).lv.lawG (fun _ => (ν.real i).1) x
+  change _ = ν.w i * (ultower A e₀ l).lv.lawG (fun _ => (ν.real i).val) x
   rw [ULevel.lawG_const hg]
 
 /-- **Every rate `p` with `c p < 1` is tolerated by the universal line tower**,
@@ -1247,8 +1247,8 @@ on the record of the main locations. -/
 noncomputable def UCirc.loc (A : UCirc Out) (e : A.C.Q ≃ Fin N) : UCirc Out where
   C := convR A.C (LineBitTower.linePath e)
   bas r y := CSSLine.bas (A.bas fun l => r (CSSLine.main A.C (LineBitTower.linePath e) l))
-    false y.1
-  rk y := A.rk y.1.1
+    false y.val
+  rk y := A.rk y.val.1
   causal :=
     { sorted := List.Pairwise.pmap (pairwise_rawProg _ _ A.rk A.causal.sorted) _
         fun _ _ _ _ h => h

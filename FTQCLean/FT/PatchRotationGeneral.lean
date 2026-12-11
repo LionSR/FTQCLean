@@ -195,7 +195,7 @@ theorem mem_gq {p : Site} :
 theorem nodup_gq : (gq L).Nodup := nodup_sites _ _ _
 
 /-- The site of the `i`-th qubit of the register. -/
-def site (i : Fin (N L)) : Site := (gq L)[i.1]'i.2
+def site (i : Fin (N L)) : Site := (gq L)[i.val]'i.isLt
 
 theorem site_mem (i : Fin (N L)) : site L i ∈ gq L := List.getElem_mem _
 

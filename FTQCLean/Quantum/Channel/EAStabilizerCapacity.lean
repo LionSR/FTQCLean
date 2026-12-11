@@ -102,7 +102,7 @@ theorem eaOutput_apply [NeZero M] [NeZero K] (C : EACode N n M K)
   simp only [blockExt_map_apply, eaInput_apply', mul_ite, ite_mul, mul_zero, zero_mul,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true, ite_and, Finset.sum_ite_irrel,
     Finset.sum_const_zero]
-  simp only [mul_apply, star_sum, star_mul', Finset.mul_sum, Finset.sum_mul]
+  simp only [Matrix.mul_apply, star_sum, star_mul', Finset.mul_sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   conv_lhs => enter [2, w]; rw [Finset.sum_comm]
   conv_lhs => rw [Finset.sum_comm]
@@ -312,7 +312,7 @@ theorem sum_star_mul_eq_sum_bobPauli {L : Type} (E : Matrix ((ι ⊕ κ) → F2)
       ∑ u', star (E (u' + Sum.elim (0 : ι → F2) (b + b')) r) *
         (-1 : ℂ) ^ (w ⬝ᵥ fun j ↦ u' (Sum.inr j)).val * E u' r' := by
     intro w
-    simp only [mul_apply, conjTranspose_apply, toMatrix_bobPauli_apply, mul_ite, mul_zero,
+    simp only [Matrix.mul_apply, conjTranspose_apply, toMatrix_bobPauli_apply, mul_ite, mul_zero,
       Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   simp_rw [hentry, Finset.mul_sum]
   rw [Finset.sum_comm, sum_sumArrow]
@@ -440,7 +440,7 @@ theorem eaEncoder_isometry [Finite K']
   have hK : (0 : ℝ) ≤ K := Nat.cast_nonneg K
   have hsq : ((√(K : ℝ) : ℝ) : ℂ) * ((√(K : ℝ) : ℝ) : ℂ) = K := by
     rw [← Complex.ofReal_mul, Real.mul_self_sqrt hK, Complex.ofReal_natCast]
-  rw [mul_apply]
+  rw [Matrix.mul_apply]
   simp only [conjTranspose_apply, eaEncoder_apply]
   have hsum : ∀ y : Fin n → F2, star (((√(K : ℝ) : ℝ) : ℂ) *
       F.encoderMatrix z (Sum.elim y (eb b)) (e r)) *

@@ -87,7 +87,7 @@ theorem f2_add_self (a : Q → F2) : a + a = 0 := by
 theorem IsLocalMat.commute {S T : Finset Q} {M N : Matrix (Q → F2) (Q → F2) ℂ}
     (hM : IsLocalMat S M) (hN : IsLocalMat T N) (hST : Disjoint S T) : M * N = N * M := by
   ext x y
-  rw [mul_apply, mul_apply]
+  rw [Matrix.mul_apply, Matrix.mul_apply]
   by_cases hout : ∃ q, q ∉ S ∧ q ∉ T ∧ x q ≠ y q
   · obtain ⟨q, hqS, hqT, hxy⟩ := hout
     rw [sum_eq_zero, sum_eq_zero]
@@ -263,7 +263,7 @@ theorem qbW_one : qbW L (1 : Matrix (Q → F2) (Q → F2) (H →L[ℂ] H)) = 1 :
 theorem qbW_mul (W W' : Matrix (Q → F2) (Q → F2) (H →L[ℂ] H)) :
     qbW L (W * W') = qbW L W * qbW L W' := by
   ext Ψ p
-  simp only [qbW_apply, mul_apply_eq_comp, mul_apply, _root_.sum_apply,
+  simp only [qbW_apply, mul_apply_eq_comp, Matrix.mul_apply, _root_.sum_apply,
     map_sum]
   exact sum_comm
 
@@ -304,12 +304,12 @@ def locW (S : Finset Q) : Subalgebra ℂ (Matrix (Q → F2) (Q → F2) (H →L[�
   carrier := {W | IsLocalW S W}
   mul_mem' {W W'} hW hW' := by
     refine ⟨fun x y ⟨q, hq, hxy⟩ => ?_, fun x y z hz => ?_⟩
-    · rw [mul_apply]
+    · rw [Matrix.mul_apply]
       refine sum_eq_zero fun w _ => ?_
       by_cases hw : x q = w q
       · rw [hW'.1 w y ⟨q, hq, fun h => hxy (hw.trans h)⟩, mul_zero]
       · rw [hW.1 x w ⟨q, hq, hw⟩, zero_mul]
-    · rw [mul_apply, mul_apply]
+    · rw [Matrix.mul_apply, Matrix.mul_apply]
       refine (Fintype.sum_equiv (Equiv.addRight z) _ _ fun w => ?_).symm
       simp only [Equiv.coe_addRight]
       rw [hW.2 x w z hz, hW'.2 w y z hz]
@@ -574,8 +574,8 @@ theorem exists_sum_vec {S : Finset Q} {O : CoherentTower.Op (Cfg L Q) H} (hO : O
     ∃ (ι : Type) (_ : Fintype ι) (M : ι → Matrix (Q → F2) (Q → F2) ℂ) (h' : ι → H),
       (∀ i, IsLocalMat S (M i)) ∧ O (vec s φ h) = ∑ i, vec s (M i *ᵥ φ) (h' i) := by
   obtain ⟨W, hW, rfl⟩ := mem_qloc.mp hO
-  refine ⟨↥(supF S ×ˢ supF S), inferInstance, fun i => unitM S i.1.1 i.1.2,
-    fun i => W i.1.1 i.1.2 h, fun i => isLocalMat_unitM S _ _, ?_⟩
+  refine ⟨↥(supF S ×ˢ supF S), inferInstance, fun i => unitM S i.val.1 i.val.2,
+    fun i => W i.val.1 i.val.2 h, fun i => isLocalMat_unitM S _ _, ?_⟩
   rw [qbW_eq_sum hW, ← sum_product', ← sum_coe_sort]
   rw [_root_.sum_apply]
   refine sum_congr rfl fun i _ => ?_
@@ -617,8 +617,8 @@ theorem cellP_mul_mem_qloc {S : Finset Q} {O : CoherentTower.Op (Cfg L Q) H}
   obtain ⟨W, hW, rfl⟩ := mem_qloc.mp hO
   set s := supF S ×ˢ supF S
   let e := s.equivFin
-  refine ⟨s.card, fun i b => if b then 0 else unitM S (e.symm i).1.1 (e.symm i).1.2,
-    fun i _ => W (e.symm i).1.1 (e.symm i).1.2, fun i b => ?_, ?_⟩
+  refine ⟨s.card, fun i b => if b then 0 else unitM S (e.symm i).val.1 (e.symm i).val.2,
+    fun i _ => W (e.symm i).val.1 (e.symm i).val.2, fun i b => ?_, ?_⟩
   · cases b
     · exact isLocalMat_unitM S _ _
     · exact isLocalMat_zero S

@@ -335,10 +335,11 @@ theorem steane_protocol134_stochastic {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 
     (hgood i hi).1 (hgood i hi).2.1 (hgood i hi).2.2.1 (hgood i hi).2.2.2
   have hgsum : decDens (z := z) (hMin := hMin)
       (∑ i ∈ g, (b i).out (z := z) (hMin := hMin) hZ hX ρ (WM i)) =
-      ((∑ i ∈ g.attach, w i.1 i.2 : ℝ) : ℂ) • (rhoOut ε).submatrix e1 e1 := by
+      ((∑ i ∈ g.attach, w i.val i.property : ℝ) : ℂ) • (rhoOut ε).submatrix e1 e1 := by
     rw [decDens_sum, ← Finset.sum_attach, Complex.ofReal_sum, Finset.sum_smul]
-    exact Finset.sum_congr rfl fun i _ => hwe i.1 i.2
-  refine ⟨∑ i ∈ g.attach, w i.1 i.2, Finset.sum_nonneg fun i _ => hw i.1 i.2, ?_, ?_,
+    exact Finset.sum_congr rfl fun i _ => hwe i.val i.property
+  refine ⟨∑ i ∈ g.attach, w i.val i.property,
+    Finset.sum_nonneg fun i _ => hw i.val i.property, ?_, ?_,
     QRM15.logicalZErrProb_le hε0 hε1, QRM15.acceptProb_ge hε0 hε1⟩
   · rw [decDens_add, hgsum, decDens_sum, Matrix.add_mulVec, Matrix.sum_mulVec, dotProduct_add,
       dotProduct_sum, Matrix.smul_mulVec, dotProduct_smul, rhoOut_perp hρ hε, smul_eq_mul]

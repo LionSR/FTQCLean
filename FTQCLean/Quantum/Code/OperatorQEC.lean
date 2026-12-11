@@ -124,7 +124,7 @@ theorem conjTranspose_gaugeSlice_mul_mul (M : Matrix (a × b) (a × b) ℂ) (k l
     (gaugeSlice a (Pi.single k 1))ᴴ * M * gaugeSlice a (Pi.single l 1) =
       Matrix.of fun i i' ↦ M (i, k) (i', l) := by
   ext i i'
-  simp only [mul_apply, conjTranspose_apply, gaugeSlice_single_apply, Fintype.sum_prod_type,
+  simp only [Matrix.mul_apply, conjTranspose_apply, gaugeSlice_single_apply, Fintype.sum_prod_type,
     Matrix.of_apply]
   simp [ite_and, apply_ite (starRingEnd ℂ), Finset.sum_ite_eq']
 
@@ -138,8 +138,8 @@ theorem conjTranspose_gaugeSlice_mul_gaugeSlice (k l : b) :
   ext i i'
   by_cases hkl : k = l
   · subst hkl
-    simp [one_apply]
-  · simp [one_apply, hkl]
+    simp [Matrix.one_apply]
+  · simp [hkl]
 
 /-- The compression of `1 ⊗ g` by two basis gauge slices is the scalar `g k l`. -/
 theorem conjTranspose_gaugeSlice_mul_one_kronecker_mul (g : Matrix b b ℂ) (k l : b) :
@@ -147,7 +147,7 @@ theorem conjTranspose_gaugeSlice_mul_one_kronecker_mul (g : Matrix b b ℂ) (k l
       g k l • 1 := by
   rw [conjTranspose_gaugeSlice_mul_mul]
   ext i i'
-  simp [one_apply]
+  simp [Matrix.one_apply]
 
 omit [Fintype a] in
 /-- A gauge slice is the combination of the basis gauge slices with the coefficients of `φ`. -/
@@ -163,10 +163,10 @@ theorem sum_gaugeSlice_mul_conjTranspose :
     ∑ k, gaugeSlice a (Pi.single k 1) * (gaugeSlice a (Pi.single k 1))ᴴ =
       (1 : Matrix (a × b) (a × b) ℂ) := by
   ext p q
-  simp only [Matrix.sum_apply, mul_apply, conjTranspose_apply, gaugeSlice_single_apply]
+  simp only [Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply, gaugeSlice_single_apply]
   obtain ⟨p₁, p₂⟩ := p
   obtain ⟨q₁, q₂⟩ := q
-  simp only [one_apply, Prod.mk.injEq]
+  simp only [Matrix.one_apply, Prod.mk.injEq]
   by_cases h₁ : p₁ = q₁ <;> by_cases h₂ : p₂ = q₂ <;>
     simp [h₁, h₂, ite_and, Finset.sum_ite_eq, eq_comm]
 
@@ -267,8 +267,8 @@ theorem SubsystemDecodes.oqecCondition (h : SubsystemDecodes U D 𝓔) : OQECCon
     simp only [conjTranspose_mul, Matrix.mul_assoc]
   rw [hlhs, conjTranspose_gaugeSlice_mul_mul] at key
   have := congr_fun (congr_fun key i) i'
-  simp only [Matrix.of_apply, Matrix.smul_apply, one_apply, smul_eq_mul] at this
-  rw [this, kronecker_apply, Matrix.of_apply, one_apply]
+  simp only [Matrix.of_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul] at this
+  rw [this, kronecker_apply, Matrix.of_apply, Matrix.one_apply]
   split_ifs <;> simp
 
 /-- **Sufficiency of the operator QEC condition**: if `U` is an isometry and the errors satisfy
@@ -375,17 +375,17 @@ theorem sum_mul_mul_conjTranspose_eq_traceGauge {ι : Type} [Fintype ι]
     rw [hT]
     exact sum_smul_conjTranspose_gaugeSlice_apply _ _ _
   have hrow : ∀ j (p : a × b), (T j * X) i p = ∑ k, c j k * X (i, k) p := fun j p ↦ by
-    simp only [mul_apply, hTe, ite_mul, zero_mul]
+    simp only [Matrix.mul_apply, hTe, ite_mul, zero_mul]
     exact sum_ite_fst i _
   have hlhs : ∀ j, (T j * X * (T j)ᴴ) i i' =
       ∑ l, (∑ k, c j k * X (i, k) (i', l)) * star (c j l) := fun j ↦ by
-    rw [mul_apply]
+    rw [Matrix.mul_apply]
     simp only [hrow, conjTranspose_apply, hTe, apply_ite (star : ℂ → ℂ), star_zero, mul_ite,
       mul_zero]
     exact sum_ite_fst i' _
   rw [Matrix.sum_apply]
-  simp only [hlhs, traceGauge, Matrix.of_apply, mul_apply, kroneckerMap_apply, one_apply, ite_mul,
-    one_mul, zero_mul, sum_ite_fst]
+  simp only [hlhs, traceGauge, Matrix.of_apply, Matrix.mul_apply, kroneckerMap_apply,
+    Matrix.one_apply, ite_mul, one_mul, zero_mul, sum_ite_fst]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   simp only [Finset.sum_mul]
@@ -475,7 +475,7 @@ theorem SubsystemDecodes.map_map_eq_traceGauge [DecidableEq n] (h : SubsystemDec
   ext ⟨i, l⟩ ⟨i', k⟩
   have := congr_fun (congr_fun (hΓ l k) i) i
   simp only [Matrix.smul_apply, one_apply_eq, smul_eq_mul, mul_one] at this
-  rw [kronecker_apply, Matrix.of_apply, one_apply, one_apply]
+  rw [kronecker_apply, Matrix.of_apply, Matrix.one_apply, Matrix.one_apply]
   simp_rw [mul_comm (c _ k), this]
   by_cases hii : i = i' <;> by_cases hlk : l = k <;> simp [hii, hlk]
 
@@ -533,7 +533,7 @@ theorem oqecCondition_unit_iff {U : Matrix n (a × Unit) ℂ} {𝓔 : Set (Matri
     OQECCondition U 𝓔 ↔ ∀ E ∈ 𝓔, ∀ F ∈ 𝓔, ∃ c : ℂ, Uᴴ * (Eᴴ * F) * U = c • 1 := by
   have hk : ∀ g : Matrix Unit Unit ℂ, (1 : Matrix a a ℂ) ⊗ₖ g = g () () • 1 := fun g ↦ by
     ext ⟨i, u⟩ ⟨i', u'⟩
-    simp [one_apply, mul_comm]
+    simp [Matrix.one_apply, mul_comm]
   simp only [OQECCondition, hk]
   refine forall₂_congr fun E _ ↦ forall₂_congr fun F _ ↦ ⟨fun ⟨g, hg⟩ ↦ ⟨_, hg⟩, ?_⟩
   rintro ⟨c, hc⟩

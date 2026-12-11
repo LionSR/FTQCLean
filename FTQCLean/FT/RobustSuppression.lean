@@ -118,7 +118,7 @@ noncomputable def expList (p : Λ → unitary 𝔸) (F : Λ → 𝔸) (H : 𝔸)
 
 omit [CompleteSpace 𝔸] [NormOneClass 𝔸] [CStarRing 𝔸] [NormedAlgebra ℂ 𝔸] in
 theorem unitary_mul_star_self (u : unitary 𝔸) : (u : 𝔸) * star (u : 𝔸) = 1 :=
-  Unitary.mul_star_self_of_mem u.2
+  Unitary.mul_star_self_of_mem u.property
 
 omit [NormOneClass 𝔸] [CStarRing 𝔸] in
 /-- **The toggling frame of an imperfect pulse sequence**: `E_l u = u_K ∏ e^{x}` over the
@@ -181,7 +181,7 @@ theorem norm_pulsedEvolution_sub_le (p : Λ → unitary 𝔸) (F : Λ → 𝔸) 
         (l.map fun a ↦ |w| * ‖F a‖ + |τ| * ‖H‖).sum) := by
   have h := pulsedEvolution_mul_eq p F H τ w l 1
   rw [OneMemClass.coe_one, mul_one] at h
-  rw [h, ← mul_sub, CStarRing.norm_mem_unitary_mul _ (frameAfter p l 1).2, ← sum_expList,
+  rw [h, ← mul_sub, CStarRing.norm_mem_unitary_mul _ (frameAfter p l 1).property, ← sum_expList,
     ← sum_norm_expList p F H τ w l 1]
   exact norm_prod_exp_sub_exp_sum_le _
 
@@ -533,7 +533,7 @@ theorem depolInverseMap_pow_apply {p : ℝ} (hlam : depolLam p ≠ 0) (L : ℕ)
   induction L generalizing σ with
   | zero => simp
   | succ L ih =>
-    rw [pow_succ, Module.End.mul_apply, ih, trace_depolInverseMap hlam, depolInverseMap_apply,
+    rw [pow_succ, mul_apply_eq_comp, ih, trace_depolInverseMap hlam, depolInverseMap_apply,
       depolInverse_eq hlam]
     push_cast
     ext i j
@@ -659,7 +659,7 @@ theorem conj_eigenvectorUnitary_apply {ρ : Matrix n n ℂ} (hρ : ρ.IsHermitia
     (O : Matrix n n ℂ) (i : n) :
     (star (hρ.eigenvectorUnitary : Matrix n n ℂ) * O * hρ.eigenvectorUnitary) i i =
       star ⇑(hρ.eigenvectorBasis i) ⬝ᵥ (O *ᵥ ⇑(hρ.eigenvectorBasis i)) := by
-  simp only [mul_apply, dotProduct, mulVec, Finset.mul_sum, Finset.sum_mul, star_apply,
+  simp only [Matrix.mul_apply, dotProduct, mulVec, Finset.mul_sum, Finset.sum_mul, star_apply,
     Matrix.IsHermitian.eigenvectorUnitary_apply, Pi.star_apply]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
@@ -748,8 +748,8 @@ open scoped Kronecker in
 /-- **The swap trick**: `tr(SWAP (A ⊗ B)) = tr(A B)`. -/
 theorem trace_copySwap_mul_kronecker (A B : Matrix n n ℂ) :
     (copySwap * (A ⊗ₖ B)).trace = (A * B).trace := by
-  simp only [Matrix.trace, diag_apply, mul_apply, copySwap, Matrix.of_apply, ite_mul, one_mul,
-    zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, Fintype.sum_prod_type,
+  simp only [Matrix.trace, diag_apply, Matrix.mul_apply, copySwap, Matrix.of_apply, ite_mul,
+    one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, Fintype.sum_prod_type,
     Prod.swap_prod_mk, kroneckerMap_apply]
   rw [Finset.sum_comm]
 

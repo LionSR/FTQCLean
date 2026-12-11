@@ -14,12 +14,12 @@ syntax of circuits, of codes and of Pauli operators.
 
 A `LocCircuit R Slot W` has a type `Loc` of locations (the index type of `Slot`), for every
 location `l` a module `Slot l` of operators that can be put at `l`, and an evaluation
-`eval : MultilinearMap R Slot W` into a module `W` of operators of the whole circuit. For every
-location it also records the submodule `good l` of the operators that count as *fault-free* at
-`l`. This is a subspace and not a single operator because of the persistent environment of
-adversarial noise: a fault-free location acts as its ideal gate tensored with an arbitrary
-operator on the environment, and after one level of decoding the syndrome registers of the code
-have joined the environment.
+`eval : MultilinearMap (RingHom.id R) Slot W` into a module `W` of operators of the whole
+circuit. For every location it also records the submodule `good l` of the operators that count
+as *fault-free* at `l`. This is a subspace and not a single operator because of the persistent
+environment of adversarial noise: a fault-free location acts as its ideal gate tensored with an
+arbitrary operator on the environment, and after one level of decoding the syndrome registers of
+the code have joined the environment.
 
 A family `N : ∀ l, Slot l` of operators is *faulty at most on* a fault path `Φ : Finset Loc`
 (`C.Supported Φ N`) if `N l` is fault-free for every `l ∉ Φ`. A specification of the circuit is
@@ -64,7 +64,7 @@ structure LocCircuit (R : Type*) [CommSemiring R] {Loc : Type*} (Slot : Loc → 
   /-- The operators that count as fault-free at a location. -/
   good : ∀ l, Submodule R (Slot l)
   /-- The operator of the circuit as a multilinear function of the operators at its locations. -/
-  eval : MultilinearMap R Slot W
+  eval : MultilinearMap (RingHom.id R) Slot W
 
 namespace LocCircuit
 
@@ -104,7 +104,7 @@ theorem Satisfies.mono {C : LocCircuit R Slot W} {P Q : Finset Loc → Submodule
 /-- The circuit with a single location, whose operator is the operator at that location. -/
 def single (g : Submodule R W) : LocCircuit R (fun _ : Unit => W) W where
   good _ := g
-  eval := MultilinearMap.ofSubsingleton R W W () LinearMap.id
+  eval := MultilinearMap.ofSubsingleton (RingHom.id R) W W () LinearMap.id
 
 @[simp]
 theorem single_eval (g : Submodule R W) (N : Unit → W) : (single g).eval N = N () := rfl

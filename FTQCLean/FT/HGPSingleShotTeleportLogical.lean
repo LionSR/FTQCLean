@@ -70,7 +70,8 @@ first `N`, then `M`. -/
 theorem matLogical_mul (HX : Matrix κ Q F2) (S : Submodule F2 (Q → F2)) (M N : Matrix β β F2) :
     matLogical κ Q HX S (M * N) = matLogical κ Q HX S M ∘ₗ matLogical κ Q HX S N := by
   refine LinearMap.ext fun f => funext fun i => ?_
-  simp only [LinearMap.comp_apply, matLogical_apply, mul_apply, sum_smul, smul_sum, smul_smul]
+  simp only [LinearMap.comp_apply, matLogical_apply, Matrix.mul_apply, sum_smul, smul_sum,
+    smul_smul]
   exact sum_comm
 
 /-- The logical action of `blin M` in the product picture, as an equality of tuples:

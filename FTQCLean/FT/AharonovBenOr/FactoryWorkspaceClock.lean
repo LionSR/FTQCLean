@@ -141,8 +141,9 @@ theorem heldColumns_split {H : Type} [Fintype H] [DecidableEq H]
     heldColumns p t E =
       E ⊗ₖ Matrix.basisInclusion ⟨fun b j => laneInput p (b j),
         fun _ _ h => funext fun j => (laneInput p).injective (congrFun h j)⟩ := by
-  rw [heldColumns, BankAllocationClock.untouchedColumns_split,
-    Matrix.basisInclusion_mul_basisInclusion]
+  rw [heldColumns]
+  dsimp only
+  rw [BankAllocationClock.untouchedColumns_split, Matrix.basisInclusion_mul_basisInclusion]
   ext y x
   simp only [Matrix.submatrix_apply, Matrix.kronecker_apply, Equiv.prodComm_apply, Prod.swap]
   exact mul_comm _ _

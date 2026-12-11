@@ -59,7 +59,7 @@ private theorem patch_unique (j : Fin (m + 1) × Fin m) (x y : SurfaceQubit m)
   all_goals simp only [patchPort] at same
   all_goals split_ifs at same <;> try contradiction
   all_goals simp_all [Prod.ext_iff,Fin.ext_iff]
-  all_goals omega
+  omega
 
 def position (b : OldBond m) : Fin 4 :=
   match b.2.val with
@@ -167,7 +167,7 @@ private theorem step_iff (d : Tick) (x y : Site m → F2) :
     y = step d x ↔ (∀ b : gates d, gateOK x y b.val) ∧ (∀ w : (stage m d).Free, y w = x w) := by
   constructor
   · rintro rfl
-    exact ⟨fun b => ⟨congrArg (_ + ·) (increment_at d _ _ b.2),rfl⟩,step_free d x⟩
+    exact ⟨fun b => ⟨congrArg (_ + ·) (increment_at d _ _ b.property),rfl⟩,step_free d x⟩
   · rintro ⟨g,f⟩
     funext w
     by_cases h : w ∈ (stage m d).cells.biUnion (grid m).cell

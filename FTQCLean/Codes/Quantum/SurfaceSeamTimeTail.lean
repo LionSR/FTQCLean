@@ -137,7 +137,9 @@ theorem repaired_apply (h : History m T) (o : Tape m T) (t : Fin m → F2)
     repaired h o t start *ᵥ ψ = if o = tape h (seed h o) then
       Split.scalar (seed h o + syndrome (lastData h)) t •
         (Split.parityProj m (decode o) *ᵥ ψ) else 0 := by
-  rw [repaired,Early.xLayer_kraus,← Matrix.mulVec_mulVec,finished_apply _ _ _ enc]
+  rw [repaired]
+  dsimp only
+  rw [Early.xLayer_kraus,← Matrix.mulVec_mulVec,finished_apply _ _ _ enc]
   split
   · rename_i fit
     let p := patch (lastData h)

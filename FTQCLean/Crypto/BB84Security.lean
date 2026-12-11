@@ -326,7 +326,7 @@ theorem isTP_keyMeasurement : (keyMeasurement κ E).IsTP := by
   change ∑ ab : κ × κ, (keyProj ab)ᴴ * keyProj ab = (1 : Matrix ((κ × κ) × E) _ ℂ)
   ext p q
   simp only [keyProj, diagonal_conjTranspose, diagonal_mul_diagonal,
-    Matrix.sum_apply, diagonal_apply, one_apply]
+    Matrix.sum_apply, diagonal_apply, Matrix.one_apply]
   by_cases h : p = q
   · simp [h]
   · simp [h]

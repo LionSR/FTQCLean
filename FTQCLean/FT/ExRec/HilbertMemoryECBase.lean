@@ -706,7 +706,7 @@ theorem csl_liftI_inr [Fintype α] [Fintype β] [DecidableEq β] [Fintype γ]
     csl e c c' (liftI (e ∘ Sum.inr) B) = B c c' • (1 : Matrix (α → F2) (α → F2) ℂ) := by
   ext σ τ
   rw [csl_apply, liftI, Matrix.of_apply, glueE_comp_inr, glueE_comp_inr, Matrix.smul_apply,
-    one_apply, smul_eq_mul]
+    Matrix.one_apply, smul_eq_mul]
   by_cases h : σ = τ
   · rw [ite_eq_left ((offImg_glueE_inr e σ τ c c').2 h), ite_eq_left h, mul_one]
   · rw [ite_eq_right fun h' => h ((offImg_glueE_inr e σ τ c c').1 h'), ite_eq_right h,
@@ -1256,7 +1256,7 @@ noncomputable def toE (P : PlacedReal op N hι Mr Eb F) :
           (((op l).gateK (P.rd mr)).op (P.outc l mr k))) σ) τ
       simp only [submatrix_apply, kroneckerMap_apply]
       change liftI ι _ (glueE (eSplit hι) σ c) (glueE (eSplit hι) τ c') * A k e e' = _
-      rw [h, one_apply]
+      rw [h, Matrix.one_apply]
       split_ifs <;> simp
     · simp only [conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul,
         Matrix.one_mul]

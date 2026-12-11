@@ -433,6 +433,10 @@ theorem not_hashing_hypothesis {R : ℝ} (hR : 0 ≤ R) :
   have : 0 ≤ R * Real.log 2 := mul_nonneg hR (Real.log_nonneg (by norm_num))
   linarith
 
+-- Elaborating `repCondEntropy (19 / 100) < _` otherwise unfolds the finite sums defining the
+-- entropy and exceeds the recursion limit.
+attribute [local irreducible] repCondEntropy
+
 /-- **The degenerate code has positive rate at `p = 0.19`**: the conditional entropy of the
 logical class given the inner syndrome is less than one bit, `H(L | S) < log 2`. -/
 theorem repCondEntropy_lt_log_two : repCondEntropy (19 / 100) < Real.log 2 := by

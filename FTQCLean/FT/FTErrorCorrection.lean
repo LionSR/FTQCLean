@@ -131,16 +131,16 @@ theorem roundBits_eq_syn (hV : V ≤ Symp.dual V) {M : ℕ → Symp ι F2} {m t 
     (h0 : roundFaults G m ψ = 0) : roundBits G m e ψ = syn (fun j : Fin m => M j) e := by
   funext j
   have hzero : ∀ k ∈ range m, (G k).faults (ψ k) = 0 := Finset.sum_eq_zero_iff.1 h0
-  have hj0 := hzero j (Finset.mem_range.2 j.2)
-  obtain ⟨g, hg, hm⟩ := roundTraj_spec hMV hG e ψ (by omega) j (le_of_lt j.2)
+  have hj0 := hzero j (Finset.mem_range.2 j.isLt)
+  obtain ⟨g, hg, hm⟩ := roundTraj_spec hMV hG e ψ (by omega) j (le_of_lt j.isLt)
   have hg0 : g = 0 := by
     refine Symp.weight_eq_zero.1 (Nat.le_zero.1 (le_trans hg (le_of_eq ?_)))
     exact Finset.sum_eq_zero fun k hk =>
-      hzero k (Finset.mem_range.2 (lt_trans (Finset.mem_range.1 hk) j.2))
+      hzero k (Finset.mem_range.2 (lt_trans (Finset.mem_range.1 hk) j.isLt))
   rw [hg0, add_zero] at hm
   have hstep := hG j (roundTraj G e ψ j) (ψ j) (by omega)
   rw [roundBits, syn_apply, hstep.bit hj0]
-  exact form_eq_of_add_mem (hV (hMV j j.2)) hm
+  exact form_eq_of_add_mem (hV (hMV j j.isLt)) hm
 
 end Round
 
@@ -307,7 +307,7 @@ theorem shor_core (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
       syn (fun j : Fin m => M j) u = syn (fun j : Fin m => M j) v := by
     intro u v huv
     funext j
-    exact form_eq_of_add_mem (hV (hMV j j.2)) huv
+    exact form_eq_of_add_mem (hV (hMV j j.isLt)) huv
   -- a run exists
   obtain ⟨j₀, hj₀N, hj₀⟩ := exists_run_fault_free f hN hψ
   have hne : (runStarts N t (shorSynd G m e ψ)).Nonempty := by
@@ -587,10 +587,11 @@ theorem steaneEC_isFTEC {HX : Matrix ρX ι F2} {HZ : Matrix ρZ ι F2} {t : ℕ
     generalize δX (HX *ᵥ φ.recZ a e) = sz at hsz ⊢
     rw [CSSCode.mem_dual_hat_toStabCode]
     constructor
-    · convert C.C_Z.dual.add_mem (C.C_Z.dual.add_mem hsx φ.x₀.2) (mem_plusHat.1 hmb).1 using 1
+    · convert C.C_Z.dual.add_mem (C.C_Z.dual.add_mem hsx φ.x₀.property) (mem_plusHat.1 hmb).1
+        using 1
       simp only [SteaneECFaults.residual, SteaneECFaults.recX, map_add, Symp.x_mk]
       f2_abel
-    · convert C.C_X.dual.add_mem (C.C_X.dual.add_mem (C.C_X.dual.add_mem hsz φ.z₀.2)
+    · convert C.C_X.dual.add_mem (C.C_X.dual.add_mem (C.C_X.dual.add_mem hsz φ.z₀.property)
         (mem_zeroHat.1 hma).2) (C.C_Z_le_C_X_dual (mem_plusHat.1 hmb).2) using 1
       simp only [SteaneECFaults.residual, SteaneECFaults.recZ, map_add, Symp.z_mk]
       f2_abel
@@ -621,7 +622,7 @@ theorem steaneEC_isFTEC {HX : Matrix ρX ι F2} {HZ : Matrix ρZ ι F2} {t : ℕ
         f2_abel
       have hc : (φ.x₀ : ι → F2) + Symp.x (b + b') + Symp.x l + Symp.x (e + f + l) +
           Symp.x (a + a') ∈ C.C_Z.dual :=
-        C.C_Z.dual.add_mem (C.C_Z.dual.add_mem (C.C_Z.dual.add_mem (C.C_Z.dual.add_mem φ.x₀.2
+        C.C_Z.dual.add_mem (C.C_Z.dual.add_mem (C.C_Z.dual.add_mem (C.C_Z.dual.add_mem φ.x₀.property
           (mem_plusHat.1 hmb).1) hl'.1) (C.orth hm'.1)) (C.orth (mem_zeroHat.1 hma).1)
       have hw : hammingNorm (Symp.x f + Symp.x a' + Symp.x φ.gate1Data + Symp.x b' +
           Symp.x φ.gate2Anc + φ.flip2) ≤ t := by
@@ -650,7 +651,7 @@ theorem steaneEC_isFTEC {HX : Matrix ρX ι F2} {HZ : Matrix ρZ ι F2} {t : ℕ
         f2_abel
       have hc : (φ.z₀ : ι → F2) + Symp.z (a + a') + Symp.z l + Symp.z (e + f + l) ∈
           C.C_X.dual :=
-        C.C_X.dual.add_mem (C.C_X.dual.add_mem (C.C_X.dual.add_mem φ.z₀.2
+        C.C_X.dual.add_mem (C.C_X.dual.add_mem (C.C_X.dual.add_mem φ.z₀.property
           (mem_zeroHat.1 hma).2) hl'.2) (C.C_Z_le_C_X_dual hm'.2)
       have hw : hammingNorm (Symp.z a' + Symp.z f + Symp.z φ.gate1Anc + φ.flip1) ≤ t := by
         have := hammingNorm_add_le' (Symp.z a' + Symp.z f + Symp.z φ.gate1Anc) φ.flip1
@@ -792,8 +793,8 @@ theorem knillEC_isFTEC {M : κ → Symp ι F2} {t : ℕ} {δ : (κ → F2) → S
     (knillEC V M δ Gb).IsFTEC V t := by
   have hρ : ∀ ρ₀ : Symp.dual V, (ρ₀ : Symp ι F2) + δ (syn M ρ₀) ∈ Symp.dual V := by
     intro ρ₀
-    rw [syn_eq_zero_of_mem_dual (generators_mem hM) ρ₀.2]
-    exact (Symp.dual V).add_mem ρ₀.2 (hV (hδ.zero_mem hM hd))
+    rw [syn_eq_zero_of_mem_dual (generators_mem hM) ρ₀.property]
+    exact (Symp.dual V).add_mem ρ₀.property (hV (hδ.zero_mem hM hd))
   refine ⟨fun e φ hφ => ?_, fun r e l φ hl hdec hrs => ?_⟩
   · -- ECRP
     change Gb.faults φ.bell + φ.meas.count + Symp.weight φ.corr ≤ t at hφ
@@ -823,13 +824,14 @@ theorem knillEC_isFTEC {M : κ → Symp ι F2} {t : ℕ} {δ : (κ → F2) → S
     have hgb := weight_bellFaults_le φ.meas
     have hδ0 := hδ.zero_mem hM hd
     dsimp only [knillEC, bellRecord]
-    rw [syn_eq_zero_of_mem_dual (generators_mem hM) φ.ρ₀.2]
+    rw [syn_eq_zero_of_mem_dual (generators_mem hM) φ.ρ₀.property]
     generalize (Gb.out φ.bell).1 = a₁ at hb₁ hb₁₂ ⊢
     generalize (Gb.out φ.bell).2 = a₂ at hb₁₂ ⊢
     generalize Symp.mk (Symp.x φ.meas.gateAnc + φ.meas.flipX)
       (Symp.z φ.meas.gateData + φ.meas.flipZ) = gb at hgb ⊢
     have hn : (φ.ρ₀ : Symp ι F2) + l + (e + f + l) + (a₁ + f₁) ∈ Symp.dual V :=
-      (Symp.dual V).add_mem ((Symp.dual V).add_mem ((Symp.dual V).add_mem φ.ρ₀.2 hl) (hV hm)) hb₁
+      (Symp.dual V).add_mem
+        ((Symp.dual V).add_mem ((Symp.dual V).add_mem φ.ρ₀.property hl) (hV hm)) hb₁
     have hsyn : syn M ((φ.ρ₀ : Symp ι F2) + (e + a₁ + gb)) = syn M (f + f₁ + gb) := by
       have : (φ.ρ₀ : Symp ι F2) + (e + a₁ + gb) =
           ((φ.ρ₀ : Symp ι F2) + l + (e + f + l) + (a₁ + f₁)) + (f + f₁ + gb) := by f2_abel

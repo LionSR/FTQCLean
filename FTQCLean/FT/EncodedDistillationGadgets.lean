@@ -85,7 +85,7 @@ open GateTeleportation
 noncomputable def twirlQ (x z : F2) : ℝ := if x = 1 then 1 / 2 else if z = 1 then 1 else 0
 
 theorem tPhase_pow_four : tPhase ^ 4 = Complex.I := by
-  rw [tPhase, ← Complex.exp_nat_mul]
+  rw [tPhase, ← Complex.exp_natCast_mul]
   convert Complex.exp_pi_div_two_mul_I using 2
   push_cast
   ring
@@ -352,8 +352,8 @@ theorem protocol134T_decodes (hV : V ≤ Symp.dual V) (hd : DistGE V (2 * t + 1)
     (hG : G.IsEncodedDistill D V t Q.Zbar) {d : ℕ} (hD : D.ZDistGE d)
     (φ : {φ : P134Faults κ Φm (Φec × F2) Ψ //
       G.Accept (p134Blocks P (twirlEC Ec Q t) φ) φ.distill})
-    (hlate : φ.1.laterFaults (twirlEC Ec Q t) G ≤ t) (hbad : (φ.1.faultyPreps P).card < d) :
-    Decodes V (φ.1.laterFaults (twirlEC Ec Q t) G)
+    (hlate : φ.val.laterFaults (twirlEC Ec Q t) G ≤ t) (hbad : (φ.val.faultyPreps P).card < d) :
+    Decodes V (φ.val.laterFaults (twirlEC Ec Q t) G)
       ((protocol134 P (twirlEC Ec Q t) G).out φ) 0 := by
   obtain ⟨φ, hacc⟩ := φ
   change ∑ j, (twirlEC Ec Q t).faults (φ.ec j) + G.faults φ.distill ≤ t at hlate
@@ -381,12 +381,12 @@ theorem protocol134T_decodes_of_le (hV : V ≤ Symp.dual V) (hd : DistGE V (2 * 
     Decodes V ((protocol134 P (twirlEC Ec Q t) G).faults φ)
       ((protocol134 P (twirlEC Ec Q t) G).out φ) 0 := by
   have htot : (protocol134 P (twirlEC Ec Q t) G).faults φ =
-      ∑ j, P.faults (φ.1.prep j) + φ.1.laterFaults (twirlEC Ec Q t) G := by
-    change ∑ j, (P.faults (φ.1.prep j) + (twirlEC Ec Q t).faults (φ.1.ec j)) +
-      G.faults φ.1.distill = _
+      ∑ j, P.faults (φ.val.prep j) + φ.val.laterFaults (twirlEC Ec Q t) G := by
+    change ∑ j, (P.faults (φ.val.prep j) + (twirlEC Ec Q t).faults (φ.val.ec j)) +
+      G.faults φ.val.distill = _
     rw [Finset.sum_add_distrib, P134Faults.laterFaults]
     ring
-  have hcard := φ.1.card_faultyPreps_le P
+  have hcard := φ.val.card_faultyPreps_le P
   refine (protocol134T_decodes hV hd Q hP hEc hG hD φ (by omega) (by omega)).mono ?_
   omega
 

@@ -167,7 +167,7 @@ theorem continuous_toMatrix : Continuous (toMatrix (X := X)) := by
     ∏ i : ι, (u i : Matrix (X i) (X i) ℂ) (x i) (y i)
   refine continuous_finsetProd Finset.univ fun i _ ↦ ?_
   have h1 : Continuous (fun u : LocalUnitary X ↦ (u i : Matrix (X i) (X i) ℂ)) :=
-    continuous_subtype_val.comp (continuous_apply i)
+    continuous_subtypeVal.comp (continuous_apply i)
   exact h1.matrix_elem (x i) (y i)
 
 /-- On a register of qubits (`X = fun _ ↦ F2`), `LocalUnitary.toMatrix` agrees with
@@ -213,9 +213,9 @@ theorem PreservesCode.conjTranspose {Q : QCode α} {U : Matrix α α ℂ}
 private theorem eq_projMatrix_of_isHermitian {Q : QCode α} {P : Matrix α α ℂ}
     (hH : P.IsHermitian) (hmem : ∀ ψ, P *ᵥ ψ ∈ Q) (hfix : ∀ ψ ∈ Q, P *ᵥ ψ = ψ) :
     P = Q.projMatrix := by
-  apply Matrix.toLin'.injective
+  apply Matrix.mulVecLin_injective
   refine LinearMap.ext fun φ ↦ ?_
-  simp only [Matrix.toLin'_apply]
+  simp only [Matrix.mulVecLin_apply]
   refine Matrix.eq_of_forall_star_dotProduct_eq (hmem φ) (Q.projMatrix_mulVec_mem φ)
     fun ψ hψ ↦ ?_
   rw [Matrix.star_dotProduct_mulVec, hH.eq, hfix ψ hψ, Q.star_dotProduct_projMatrix_mulVec hψ]
@@ -440,8 +440,8 @@ theorem mem_transversalGroup_iff {Q : QCode (∀ i, X i)} {u : LocalUnitary X} :
 encoder `V : Encoder Q κ`. -/
 def logicalUnitary {Q : QCode (∀ i, X i)} {κ : Type*} [Fintype κ] [DecidableEq κ]
     (V : Encoder Q κ) (u : TransversalGroup Q) : Matrix.unitaryGroup κ ℂ :=
-  ⟨logicalUnitaryMatrix V u.1.toMatrix,
-    logicalUnitaryMatrix_mem_unitaryGroup V u.1.toMatrix_mem_unitaryGroup u.2⟩
+  ⟨logicalUnitaryMatrix V u.val.toMatrix,
+    logicalUnitaryMatrix_mem_unitaryGroup V u.val.toMatrix_mem_unitaryGroup u.property⟩
 
 /-- The logical unitary representation `TransversalGroup Q →* Matrix.unitaryGroup κ ℂ`
 induced by an encoder `V : Encoder Q κ`. -/
@@ -452,72 +452,72 @@ def logicalUnitaryHom {Q : QCode (∀ i, X i)} {κ : Type*} [Fintype κ] [Decida
     change logicalUnitaryMatrix V (1 : LocalUnitary X).toMatrix = 1
     rw [LocalUnitary.toMatrix_one, logicalUnitaryMatrix_one]
   map_mul' u v := Subtype.ext <| by
-    change logicalUnitaryMatrix V (u.1 * v.1).toMatrix =
-      logicalUnitaryMatrix V u.1.toMatrix * logicalUnitaryMatrix V v.1.toMatrix
-    rw [LocalUnitary.toMatrix_mul, logicalUnitaryMatrix_mul V v.2]
+    change logicalUnitaryMatrix V (u.val * v.val).toMatrix =
+      logicalUnitaryMatrix V u.val.toMatrix * logicalUnitaryMatrix V v.val.toMatrix
+    rw [LocalUnitary.toMatrix_mul, logicalUnitaryMatrix_mul V v.property]
 
 @[simp]
 theorem coe_logicalUnitary {Q : QCode (∀ i, X i)} {κ : Type*} [Fintype κ] [DecidableEq κ]
     (V : Encoder Q κ) (u : TransversalGroup Q) :
-    (logicalUnitary V u : Matrix κ κ ℂ) = V.toMatrixᴴ * u.1.toMatrix * V.toMatrix :=
+    (logicalUnitary V u : Matrix κ κ ℂ) = V.toMatrixᴴ * u.val.toMatrix * V.toMatrix :=
   rfl
 
 /-- The kernel of the projective logical action: the normal subgroup of `TransversalGroup Q`
 consisting of transversal unitaries that act as a global phase on `Q`. -/
 def ScalarKernel (Q : QCode (∀ i, X i)) : Subgroup (TransversalGroup Q) where
-  carrier := {u | ActsAsScalarOn Q u.1.toMatrix}
+  carrier := {u | ActsAsScalarOn Q u.val.toMatrix}
   one_mem' := ⟨1, by simp, by simp [LocalUnitary.toMatrix_one]⟩
   mul_mem' {u v} hu hv := by
     obtain ⟨c₁, hc₁, h₁⟩ := hu
     obtain ⟨c₂, hc₂, h₂⟩ := hv
     refine ⟨c₁ * c₂, by simp [hc₁, hc₂], ?_⟩
-    change logicalAction Q (u.1 * v.1).toMatrix = (c₁ * c₂) • Q.projMatrix
-    rw [LocalUnitary.toMatrix_mul, logicalAction_mul v.2]
-    change (Q.projMatrix * u.1.toMatrix * Q.projMatrix) *
-      (Q.projMatrix * v.1.toMatrix * Q.projMatrix) = (c₁ * c₂) • Q.projMatrix
+    change logicalAction Q (u.val * v.val).toMatrix = (c₁ * c₂) • Q.projMatrix
+    rw [LocalUnitary.toMatrix_mul, logicalAction_mul v.property]
+    change (Q.projMatrix * u.val.toMatrix * Q.projMatrix) *
+      (Q.projMatrix * v.val.toMatrix * Q.projMatrix) = (c₁ * c₂) • Q.projMatrix
     rw [h₁, h₂, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Submodule.projMatrix_mul_self]
   inv_mem' {u} hu := by
     obtain ⟨c, hc, h⟩ := hu
     refine ⟨star c, by simp [hc], ?_⟩
-    change Q.projMatrix * u.1⁻¹.toMatrix * Q.projMatrix = star c • Q.projMatrix
+    change Q.projMatrix * u.val⁻¹.toMatrix * Q.projMatrix = star c • Q.projMatrix
     rw [LocalUnitary.toMatrix_inv]
     have h' := congrArg Matrix.conjTranspose h
     simpa [Matrix.conjTranspose_mul, Matrix.mul_assoc] using h'
 
 @[simp]
 theorem mem_scalarKernel_iff {Q : QCode (∀ i, X i)} {u : TransversalGroup Q} :
-    u ∈ ScalarKernel Q ↔ ActsAsScalarOn Q u.1.toMatrix :=
+    u ∈ ScalarKernel Q ↔ ActsAsScalarOn Q u.val.toMatrix :=
   Iff.rfl
 
 instance scalarKernel_normal (Q : QCode (∀ i, X i)) : (ScalarKernel Q).Normal where
   conj_mem u hu g := by
     obtain ⟨c, hc, h⟩ := hu
     refine ⟨c, hc, ?_⟩
-    have hg_inv : PreservesCode Q g.1⁻¹.toMatrix := by
+    have hg_inv : PreservesCode Q g.val⁻¹.toMatrix := by
       rw [LocalUnitary.toMatrix_inv]
-      exact g.2.conjTranspose
-    change logicalAction Q (g.1 * u.1 * g.1⁻¹).toMatrix = c • Q.projMatrix
+      exact g.property.conjTranspose
+    change logicalAction Q (g.val * u.val * g.val⁻¹).toMatrix = c • Q.projMatrix
     rw [LocalUnitary.toMatrix_mul, LocalUnitary.toMatrix_mul,
-      logicalAction_mul hg_inv, logicalAction_mul u.2]
-    change (Q.projMatrix * g.1.toMatrix * Q.projMatrix) *
-      (Q.projMatrix * u.1.toMatrix * Q.projMatrix) *
-      (Q.projMatrix * g.1⁻¹.toMatrix * Q.projMatrix) = c • Q.projMatrix
+      logicalAction_mul hg_inv, logicalAction_mul u.property]
+    change (Q.projMatrix * g.val.toMatrix * Q.projMatrix) *
+      (Q.projMatrix * u.val.toMatrix * Q.projMatrix) *
+      (Q.projMatrix * g.val⁻¹.toMatrix * Q.projMatrix) = c • Q.projMatrix
     rw [h, Matrix.mul_smul, Matrix.smul_mul]
-    congr 1
+    refine congrArg (c • ·) ?_
     calc
-      (Q.projMatrix * g.1.toMatrix * Q.projMatrix) * Q.projMatrix *
-          (Q.projMatrix * g.1⁻¹.toMatrix * Q.projMatrix)
-          = Q.projMatrix * g.1.toMatrix * (Q.projMatrix * Q.projMatrix * Q.projMatrix) *
-              g.1⁻¹.toMatrix * Q.projMatrix := by simp only [Matrix.mul_assoc]
-      _ = Q.projMatrix * (g.1.toMatrix * Q.projMatrix) * g.1⁻¹.toMatrix * Q.projMatrix := by
+      (Q.projMatrix * g.val.toMatrix * Q.projMatrix) * Q.projMatrix *
+          (Q.projMatrix * g.val⁻¹.toMatrix * Q.projMatrix)
+          = Q.projMatrix * g.val.toMatrix * (Q.projMatrix * Q.projMatrix * Q.projMatrix) *
+              g.val⁻¹.toMatrix * Q.projMatrix := by simp only [Matrix.mul_assoc]
+      _ = Q.projMatrix * (g.val.toMatrix * Q.projMatrix) * g.val⁻¹.toMatrix * Q.projMatrix := by
             simp only [Submodule.projMatrix_mul_self, Matrix.mul_assoc]
-      _ = Q.projMatrix * (Q.projMatrix * g.1.toMatrix) * g.1⁻¹.toMatrix * Q.projMatrix := by
-            rw [g.2]
-      _ = (Q.projMatrix * Q.projMatrix) * (g.1.toMatrix * g.1.toMatrixᴴ) * Q.projMatrix := by
+      _ = Q.projMatrix * (Q.projMatrix * g.val.toMatrix) * g.val⁻¹.toMatrix * Q.projMatrix := by
+            rw [g.property]
+      _ = (Q.projMatrix * Q.projMatrix) * (g.val.toMatrix * g.val.toMatrixᴴ) * Q.projMatrix := by
             rw [LocalUnitary.toMatrix_inv]; simp only [Matrix.mul_assoc]
       _ = Q.projMatrix := by
             rw [Submodule.projMatrix_mul_self,
-              unitary_mul_conjTranspose g.1.toMatrix_mem_unitaryGroup, Matrix.mul_one,
+              unitary_mul_conjTranspose g.val.toMatrix_mem_unitaryGroup, Matrix.mul_one,
               Submodule.projMatrix_mul_self]
 
 /-- Two transversal gates represent the same element of `TransversalGroup Q ⧸ ScalarKernel Q`
@@ -529,19 +529,19 @@ theorem quotient_eq_iff_logicalUnitary_smul {Q : QCode (∀ i, X i)} {κ : Type*
         (logicalUnitary V u : Matrix κ κ ℂ) =
           c • (logicalUnitary V v : Matrix κ κ ℂ) := by
   rw [QuotientGroup.eq, mem_scalarKernel_iff, actsAsScalarOn_iff_logicalUnitaryMatrix V]
-  have hmul : logicalUnitaryMatrix V (u⁻¹ * v).1.toMatrix =
+  have hmul : logicalUnitaryMatrix V (u⁻¹ * v).val.toMatrix =
       (logicalUnitary V u : Matrix κ κ ℂ)ᴴ * (logicalUnitary V v : Matrix κ κ ℂ) := by
-    change logicalUnitaryMatrix V (u.1⁻¹ * v.1).toMatrix = _
-    rw [LocalUnitary.toMatrix_mul, logicalUnitaryMatrix_mul V v.2, LocalUnitary.toMatrix_inv,
+    change logicalUnitaryMatrix V (u.val⁻¹ * v.val).toMatrix = _
+    rw [LocalUnitary.toMatrix_mul, logicalUnitaryMatrix_mul V v.property, LocalUnitary.toMatrix_inv,
       ← logicalUnitaryMatrix_conjTranspose]
     rfl
   rw [hmul]
   have hLu1 :
       (logicalUnitary V u : Matrix κ κ ℂ) * (logicalUnitary V u : Matrix κ κ ℂ)ᴴ = 1 :=
-    unitary_mul_conjTranspose (logicalUnitary V u).2
+    unitary_mul_conjTranspose (logicalUnitary V u).property
   have hLu2 :
       (logicalUnitary V u : Matrix κ κ ℂ)ᴴ * (logicalUnitary V u : Matrix κ κ ℂ) = 1 :=
-    unitary_conjTranspose_mul (logicalUnitary V u).2
+    unitary_conjTranspose_mul (logicalUnitary V u).property
   constructor
   · rintro ⟨c, hc1, hc⟩
     refine ⟨star c, by simp [hc1], ?_⟩
@@ -618,17 +618,18 @@ theorem isClosed_scalarKernel (Q : QCode (∀ i, X i)) :
       exact hQ (by rw [hbot, Submodule.projMatrix_bot])
     have heq : (ScalarKernel Q : Set (TransversalGroup Q)) =
         {u : TransversalGroup Q |
-          Q.projMatrix * u.1.toMatrix * Q.projMatrix =
-            ((Q.projMatrix * u.1.toMatrix * Q.projMatrix).trace / (Module.finrank ℂ Q : ℂ)) •
+          Q.projMatrix * u.val.toMatrix * Q.projMatrix =
+            ((Q.projMatrix * u.val.toMatrix * Q.projMatrix).trace / (Module.finrank ℂ Q : ℂ)) •
               Q.projMatrix} := by
       ext u
       simp only [SetLike.mem_coe, mem_scalarKernel_iff,
-        actsAsScalarOn_iff_exists_projMatrix u.1.toMatrix_mem_unitaryGroup u.2, Set.mem_ofPred_eq]
+        actsAsScalarOn_iff_exists_projMatrix u.val.toMatrix_mem_unitaryGroup u.property,
+        Set.mem_ofPred_eq]
       constructor
       · rintro ⟨c, hc⟩
         have htr := congrArg Matrix.trace hc
         rw [Matrix.trace_smul, smul_eq_mul, Submodule.trace_projMatrix] at htr
-        have hc_eq : c = (Q.projMatrix * u.1.toMatrix * Q.projMatrix).trace /
+        have hc_eq : c = (Q.projMatrix * u.val.toMatrix * Q.projMatrix).trace /
             (Module.finrank ℂ Q : ℂ) := by
           rw [htr, mul_div_cancel_right₀ c htr_ne]
         rwa [← hc_eq]
@@ -636,13 +637,20 @@ theorem isClosed_scalarKernel (Q : QCode (∀ i, X i)) :
         exact ⟨_, h⟩
     rw [heq]
     have hact : Continuous (fun u : TransversalGroup Q ↦
-        Q.projMatrix * u.1.toMatrix * Q.projMatrix) :=
-      (continuous_const.mul (LocalUnitary.continuous_toMatrix.comp continuous_subtype_val)).mul
+        Q.projMatrix * u.val.toMatrix * Q.projMatrix) :=
+      (continuous_const.mul (LocalUnitary.continuous_toMatrix.comp continuous_subtypeVal)).mul
         continuous_const
     have htr : Continuous (fun M : Matrix (∀ i, X i) (∀ i, X i) ℂ ↦ M.trace) := by
       change Continuous fun M : Matrix (∀ i, X i) (∀ i, X i) ℂ ↦ ∑ x, M x x
       exact continuous_finsetSum Finset.univ fun x _ ↦ continuous_id.matrix_elem x x
-    exact isClosed_eq hact (((htr.comp hact).div_const _).smul continuous_const)
+    have hg : Continuous (fun u : TransversalGroup Q ↦
+        ((Q.projMatrix * u.val.toMatrix * Q.projMatrix).trace / (Module.finrank ℂ Q : ℂ)) •
+          Q.projMatrix) :=
+      have h1 : Continuous (fun u : TransversalGroup Q ↦
+          (Q.projMatrix * u.val.toMatrix * Q.projMatrix).trace / (Module.finrank ℂ Q : ℂ)) :=
+        (htr.comp hact).div_const _
+      h1.smul (continuous_const (y := Q.projMatrix))
+    exact isClosed_eq hact hg
 
 /-- `ScalarKernel Q` is a compact subset of `TransversalGroup Q`. -/
 theorem isCompact_scalarKernel (Q : QCode (∀ i, X i)) :
@@ -956,7 +964,7 @@ theorem oneParam_actsAsScalar {Q : QCode (∀ i, X i)} (hDist : Q.DistGE 2)
       exact hasDerivAt_exp
     have hcomp : HasDerivAt (fun x : ℝ ↦ Complex.exp (-(c * (x : ℂ))))
         (Complex.exp (-(c * (s : ℂ))) * (-c)) s :=
-      hexp_at.comp s hlin
+      HasDerivAt.comp (h := fun x : ℝ ↦ -(c * (x : ℂ))) s hexp_at hlin
     simpa only [φ, mul_comm] using hcomp
   have hf_deriv : ∀ s : ℝ, HasDerivAt f 0 s := by
     intro s
@@ -1068,7 +1076,7 @@ private theorem tendsto_exp_smul_sub_one_div {n : Type*} [Fintype n] [DecidableE
     (B : Matrix n n ℂ) {ε : ℕ → ℝ} (hε_pos : ∀ k, 0 < ε k)
     (hε_zero : Tendsto ε atTop (𝓝 0)) :
     Tendsto (fun k ↦ (ε k)⁻¹ • (NormedSpace.exp (ε k • B) - 1)) atTop (𝓝 B) := by
-  have _ : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.complete ℂ (Matrix n n ℂ)
+  have _ : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.completeSpace ℂ (Matrix n n ℂ)
   have hderiv : HasDerivAt (fun s : ℝ ↦ NormedSpace.exp (s • B)) B 0 := by
     simpa [NormedSpace.exp_zero] using hasDerivAt_exp_smul_const (𝕂 := ℝ) B 0
   have hslope :
@@ -1091,7 +1099,7 @@ private theorem tendsto_pow_floor_exp {n : Type*} [Fintype n] [DecidableEq n]
     (hu_eq : ∀ k, u k = 1 + ε k • Bseq k)
     (hB_tend : Tendsto Bseq atTop (𝓝 B)) (hB_skew : Bᴴ = -B) (ht : 0 ≤ t) :
     Tendsto (fun k ↦ (u k) ^ ⌊t / ε k⌋₊) atTop (𝓝 (NormedSpace.exp (t • B))) := by
-  have _ : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.complete ℂ (Matrix n n ℂ)
+  have _ : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.completeSpace ℂ (Matrix n n ℂ)
   let m : ℕ → ℕ := fun k ↦ ⌊t / ε k⌋₊
   let Y : ℕ → Matrix n n ℂ := fun k ↦ NormedSpace.exp (ε k • B)
   have hY_pow : ∀ k, Y k ^ m k = NormedSpace.exp (((m k : ℝ) * ε k) • B) := fun k ↦ by
@@ -1154,6 +1162,7 @@ section FullTheorem
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {X : ι → Type*} [∀ i, Fintype (X i)] [∀ i, DecidableEq (X i)]
 
+set_option linter.longDeclaration false in
 /-- **Eastin–Knill Finiteness Theorem**: for any quantum code `Q` on a finite register `X` with
 distance at least `2` (`Q.DistGE 2`), the transversal logical group modulo global phases,
 `TransversalGroup Q ⧸ ScalarKernel Q`, is **finite**. -/
@@ -1174,7 +1183,7 @@ theorem finite_logicalQuotient {Q : QCode (∀ i, X i)} (hDist : Q.DistGE 2) :
   let coeMat : LocalUnitary X → (∀ i, Matrix (X i) (X i) ℂ) :=
     fun u i ↦ (u i : Matrix (X i) (X i) ℂ)
   have hcoeMat_cont : Continuous coeMat :=
-    continuous_pi fun i ↦ continuous_subtype_val.comp (continuous_apply i)
+    continuous_pi fun i ↦ continuous_subtypeVal.comp (continuous_apply i)
   have hcoeMat_inj : Function.Injective coeMat := by
     intro u v h
     funext i
@@ -1183,9 +1192,9 @@ theorem finite_logicalQuotient {Q : QCode (∀ i, X i)} (hDist : Q.DistGE 2) :
       ‖(fun i ↦ A i * coeMat u i : ∀ i, Matrix (X i) (X i) ℂ)‖ = ‖A‖ := by
     intro A u
     simp only [Pi.norm_def]
-    congr 1
+    refine congrArg _ ?_
     refine Finset.sup_congr rfl fun i _ ↦ ?_
-    exact Subtype.ext (l2_opNorm_mul_unitary (A i) (u i).2)
+    exact Subtype.ext (l2_opNorm_mul_unitary (A i) (u i).property)
   -- Step 1: Extract a sequence `v_n ∈ TransversalGroup Q \ ScalarKernel Q` with `v_n → 1`.
   let emb : ℕ ↪ TransversalGroup Q ⧸ ScalarKernel Q := Infinite.natEmbedding _
   have hrep : ∀ n : ℕ, ∃ u : TransversalGroup Q,
@@ -1195,7 +1204,7 @@ theorem finite_logicalQuotient {Q : QCode (∀ i, X i)} (hDist : Q.DistGE 2) :
   have hcomp_img : IsCompact (coeMat '' (TransversalGroup Q : Set (LocalUnitary X))) :=
     (isCompact_transversalGroup Q).image hcoeMat_cont
   obtain ⟨M₀, hM₀_mem, φ, hφ_mono, hφ_tend⟩ :=
-    hcomp_img.tendsto_subseq (fun n ↦ ⟨(u n).1, (u n).2, rfl⟩)
+    hcomp_img.tendsto_subseq (fun n ↦ ⟨(u n).val, (u n).property, rfl⟩)
   obtain ⟨u₀_raw, hu₀_mem, rfl⟩ := hM₀_mem
   let u₀ : TransversalGroup Q := ⟨u₀_raw, hu₀_mem⟩
   let v : ℕ → TransversalGroup Q := fun n ↦ u (φ (n + 1)) * (u (φ n))⁻¹
@@ -1212,32 +1221,32 @@ theorem finite_logicalQuotient {Q : QCode (∀ i, X i)} (hDist : Q.DistGE 2) :
       simpa [_root_.mul_inv_rev] using hinv'
     rw [hu, hu] at hq'
     exact (hφ_mono (Nat.lt_succ_self n)).ne' (emb.injective hq')
-  have hv_tend : Tendsto (fun n ↦ coeMat (v n).1) atTop (𝓝 1) := by
+  have hv_tend : Tendsto (fun n ↦ coeMat (v n).val) atTop (𝓝 1) := by
     rw [tendsto_pi_nhds]
     intro i
-    have h1 : Tendsto (fun n ↦ coeMat (u (φ (n + 1))).1 i) atTop (𝓝 (coeMat u₀.1 i)) :=
+    have h1 : Tendsto (fun n ↦ coeMat (u (φ (n + 1))).val i) atTop (𝓝 (coeMat u₀.val i)) :=
       ((tendsto_pi_nhds.mp hφ_tend) i).comp (tendsto_add_atTop_nat 1)
-    have h2 : Tendsto (fun n ↦ (coeMat (u (φ n)).1 i)ᴴ) atTop (𝓝 ((coeMat u₀.1 i)ᴴ)) :=
+    have h2 : Tendsto (fun n ↦ (coeMat (u (φ n)).val i)ᴴ) atTop (𝓝 ((coeMat u₀.val i)ᴴ)) :=
       (continuous_id.matrix_conjTranspose.tendsto _).comp ((tendsto_pi_nhds.mp hφ_tend) i)
-    have hmul : Tendsto (fun n ↦ coeMat (u (φ (n + 1))).1 i * (coeMat (u (φ n)).1 i)ᴴ) atTop
-        (𝓝 (coeMat u₀.1 i * (coeMat u₀.1 i)ᴴ)) := h1.mul h2
-    have hmul_eq : (fun n ↦ coeMat (v n).1 i) =
-        fun n ↦ coeMat (u (φ (n + 1))).1 i * (coeMat (u (φ n)).1 i)ᴴ := by
+    have hmul : Tendsto (fun n ↦ coeMat (u (φ (n + 1))).val i * (coeMat (u (φ n)).val i)ᴴ) atTop
+        (𝓝 (coeMat u₀.val i * (coeMat u₀.val i)ᴴ)) := h1.mul h2
+    have hmul_eq : (fun n ↦ coeMat (v n).val i) =
+        fun n ↦ coeMat (u (φ (n + 1))).val i * (coeMat (u (φ n)).val i)ᴴ := by
       funext n
       simp [v, coeMat, Matrix.star_eq_conjTranspose]
-    rw [hmul_eq, Pi.one_apply, ← unitary_mul_conjTranspose (u₀.1 i).2]
+    rw [hmul_eq, Pi.one_apply, ← unitary_mul_conjTranspose (u₀.val i).property]
     exact hmul
   -- Step 2: Project each `v n` onto a nearest point `k n ∈ ScalarKernel Q`.
   have hk_exists : ∀ n : ℕ, ∃ k ∈ (ScalarKernel Q : Set (TransversalGroup Q)),
-      IsMinOn (fun g : TransversalGroup Q ↦ ‖coeMat (v n).1 - coeMat g.1‖)
+      IsMinOn (fun g : TransversalGroup Q ↦ ‖coeMat (v n).val - coeMat g.val‖)
         (ScalarKernel Q : Set (TransversalGroup Q)) k := by
     intro n
-    have hcont : Continuous (fun g : TransversalGroup Q ↦ ‖coeMat (v n).1 - coeMat g.1‖) :=
-      (continuous_const.sub (hcoeMat_cont.comp continuous_subtype_val)).norm
+    have hcont : Continuous (fun g : TransversalGroup Q ↦ ‖coeMat (v n).val - coeMat g.val‖) :=
+      (continuous_const.sub (hcoeMat_cont.comp continuous_subtypeVal)).norm
     exact (isCompact_scalarKernel Q).exists_isMinOn ⟨1, one_mem _⟩ hcont.continuousOn
   choose k hk_mem hk_min using hk_exists
   let w : ℕ → TransversalGroup Q := fun n ↦ v n * (k n)⁻¹
-  let ε : ℕ → ℝ := fun n ↦ ‖coeMat (w n).1 - 1‖
+  let ε : ℕ → ℝ := fun n ↦ ‖coeMat (w n).val - 1‖
   have hw_notMem : ∀ n, w n ∉ ScalarKernel Q := fun n hw ↦ by
     have hv_in : v n ∈ ScalarKernel Q := by
       have : w n * k n = v n := by simp [w]
@@ -1246,7 +1255,7 @@ theorem finite_logicalQuotient {Q : QCode (∀ i, X i)} (hDist : Q.DistGE 2) :
     exact hv_notMem n hv_in
   have hε_pos : ∀ n, 0 < ε n := fun n ↦ by
     refine norm_pos_iff.mpr fun h0 ↦ hw_notMem n ?_
-    have h1 : coeMat (w n).1 = coeMat (1 : LocalUnitary X) := sub_eq_zero.mp h0
+    have h1 : coeMat (w n).val = coeMat (1 : LocalUnitary X) := sub_eq_zero.mp h0
     have hw1 : w n = 1 := Subtype.ext (hcoeMat_inj h1)
     rw [hw1]
     exact one_mem _
@@ -1255,49 +1264,50 @@ theorem finite_logicalQuotient {Q : QCode (∀ i, X i)} (hDist : Q.DistGE 2) :
   have hcoeMat_inv : ∀ (u : LocalUnitary X) (i : ι),
       coeMat u⁻¹ i = (coeMat u i)ᴴ := fun _ _ ↦ rfl
   have hcoeMat_one : coeMat (1 : LocalUnitary X) = 1 := rfl
-  have hε_eq_dist : ∀ n, ε n = ‖coeMat (v n).1 - coeMat (k n).1‖ := fun n ↦ by
-    have hrew : coeMat (w n).1 - 1 =
-        fun i ↦ (coeMat (v n).1 - coeMat (k n).1) i * coeMat ((k n)⁻¹).1 i := by
+  have hε_eq_dist : ∀ n, ε n = ‖coeMat (v n).val - coeMat (k n).val‖ := fun n ↦ by
+    have hrew : coeMat (w n).val - 1 =
+        fun i ↦ (coeMat (v n).val - coeMat (k n).val) i * coeMat ((k n)⁻¹).val i := by
       funext i
-      change coeMat ((v n).1 * (k n).1⁻¹) i - 1 =
-        (coeMat (v n).1 i - coeMat (k n).1 i) * coeMat (k n).1⁻¹ i
-      rw [hcoeMat_mul, Matrix.sub_mul, hcoeMat_inv, unitary_mul_conjTranspose ((k n).1 i).2]
+      change coeMat ((v n).val * (k n).val⁻¹) i - 1 =
+        (coeMat (v n).val i - coeMat (k n).val i) * coeMat (k n).val⁻¹ i
+      rw [hcoeMat_mul, Matrix.sub_mul, hcoeMat_inv,
+        unitary_mul_conjTranspose ((k n).val i).property]
     dsimp only [ε]
     rw [hrew, hcoeMat_mul_norm]
   have hε_zero : Tendsto ε atTop (𝓝 0) := by
-    have hsub : Tendsto (fun n ↦ ‖coeMat (v n).1 - (1 : ∀ i, Matrix (X i) (X i) ℂ)‖) atTop
+    have hsub : Tendsto (fun n ↦ ‖coeMat (v n).val - (1 : ∀ i, Matrix (X i) (X i) ℂ)‖) atTop
         (𝓝 0) := by
       simpa using (hv_tend.sub (tendsto_const_nhds (x := (1 : ∀ i, Matrix (X i) (X i) ℂ)))).norm
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsub
       (fun n ↦ (hε_pos n).le) (fun n ↦ ?_)
     rw [hε_eq_dist n]
     have hmin1 := hk_min n (one_mem (ScalarKernel Q))
-    change ‖coeMat (v n).1 - coeMat (k n).1‖ ≤
-      ‖coeMat (v n).1 - coeMat (1 : LocalUnitary X)‖ at hmin1
+    change ‖coeMat (v n).val - coeMat (k n).val‖ ≤
+      ‖coeMat (v n).val - coeMat (1 : LocalUnitary X)‖ at hmin1
     rwa [hcoeMat_one] at hmin1
   have hε_orth : ∀ (n : ℕ) (g : TransversalGroup Q), g ∈ ScalarKernel Q →
-      ε n ≤ ‖coeMat (w n * g).1 - 1‖ := by
+      ε n ≤ ‖coeMat (w n * g).val - 1‖ := by
     intro n g hg
-    have hrew : coeMat (w n * g).1 - 1 =
-        fun i ↦ (coeMat (v n).1 - coeMat (g⁻¹ * k n).1) i * coeMat ((k n)⁻¹ * g).1 i := by
+    have hrew : coeMat (w n * g).val - 1 =
+        fun i ↦ (coeMat (v n).val - coeMat (g⁻¹ * k n).val) i * coeMat ((k n)⁻¹ * g).val i := by
       funext i
-      change coeMat ((v n).1 * (k n).1⁻¹ * g.1) i - 1 =
-        (coeMat (v n).1 i - coeMat (g.1⁻¹ * (k n).1) i) * coeMat ((k n).1⁻¹ * g.1) i
+      change coeMat ((v n).val * (k n).val⁻¹ * g.val) i - 1 =
+        (coeMat (v n).val i - coeMat (g.val⁻¹ * (k n).val) i) * coeMat ((k n).val⁻¹ * g.val) i
       rw [hcoeMat_mul, hcoeMat_mul, hcoeMat_mul, hcoeMat_mul, hcoeMat_inv, hcoeMat_inv,
-        Matrix.sub_mul, Matrix.mul_assoc (coeMat (v n).1 i)]
+        Matrix.sub_mul, Matrix.mul_assoc (coeMat (v n).val i)]
       congr 1
       calc
-        (1 : Matrix (X i) (X i) ℂ) = (coeMat g.1 i)ᴴ * coeMat g.1 i :=
-          (unitary_conjTranspose_mul (g.1 i).2).symm
-        _ = (coeMat g.1 i)ᴴ * (coeMat (k n).1 i * (coeMat (k n).1 i)ᴴ) * coeMat g.1 i := by
-          rw [unitary_mul_conjTranspose ((k n).1 i).2, Matrix.mul_one]
-        _ = (coeMat g.1 i)ᴴ * coeMat (k n).1 i * ((coeMat (k n).1 i)ᴴ * coeMat g.1 i) := by
+        (1 : Matrix (X i) (X i) ℂ) = (coeMat g.val i)ᴴ * coeMat g.val i :=
+          (unitary_conjTranspose_mul (g.val i).property).symm
+        _ = (coeMat g.val i)ᴴ * (coeMat (k n).val i * (coeMat (k n).val i)ᴴ) * coeMat g.val i := by
+          rw [unitary_mul_conjTranspose ((k n).val i).property, Matrix.mul_one]
+        _ = (coeMat g.val i)ᴴ * coeMat (k n).val i * ((coeMat (k n).val i)ᴴ * coeMat g.val i) := by
           simp only [Matrix.mul_assoc]
     rw [hrew, hcoeMat_mul_norm, hε_eq_dist n]
     exact hk_min n (mul_mem (inv_mem hg) (hk_mem n))
   -- Step 3: Extract a unit-norm tangent limit `A` from `A_n = (ε n)⁻¹ • (coeMat (w n) - 1)`.
   let Aseq : ℕ → (∀ i, Matrix (X i) (X i) ℂ) :=
-    fun n ↦ (ε n)⁻¹ • (coeMat (w n).1 - 1)
+    fun n ↦ (ε n)⁻¹ • (coeMat (w n).val - 1)
   have hAseq_sphere :
       ∀ n, Aseq n ∈ Metric.sphere (0 : ∀ i, Matrix (X i) (X i) ℂ) 1 := fun n ↦ by
     rw [Metric.mem_sphere, dist_zero_right]
@@ -1311,7 +1321,7 @@ theorem finite_logicalQuotient {Q : QCode (∀ i, X i)} (hDist : Q.DistGE 2) :
   let A' : ℕ → (∀ i, Matrix (X i) (X i) ℂ) := fun n ↦ Aseq (ψ n)
   have hε'_pos : ∀ n, 0 < ε' n := fun n ↦ hε_pos (ψ n)
   have hε'_zero : Tendsto ε' atTop (𝓝 0) := hε_zero.comp hψ_mono.tendsto_atTop
-  have hw'_eq : ∀ n i, coeMat (w' n).1 i = 1 + ε' n • A' n i := fun n i ↦ by
+  have hw'_eq : ∀ n i, coeMat (w' n).val i = 1 + ε' n • A' n i := fun n i ↦ by
     dsimp only [A', Aseq, ε', w']
     rw [Pi.smul_apply, Pi.sub_apply, Pi.one_apply, smul_inv_smul₀ (hε_pos (ψ n)).ne',
       add_sub_cancel]
@@ -1323,8 +1333,8 @@ theorem finite_logicalQuotient {Q : QCode (∀ i, X i)} (hDist : Q.DistGE 2) :
       (continuous_id.matrix_conjTranspose.tendsto _).comp hA'i
     have hzero_seq :
         ∀ n, (A' n i)ᴴ + A' n i + ε' n • ((A' n i)ᴴ * A' n i) = 0 := fun n ↦ by
-      have hu1 : (coeMat (w' n).1 i)ᴴ * coeMat (w' n).1 i = 1 :=
-        unitary_conjTranspose_mul ((w' n).1 i).2
+      have hu1 : (coeMat (w' n).val i)ᴴ * coeMat (w' n).val i = 1 :=
+        unitary_conjTranspose_mul ((w' n).val i).property
       rw [hw'_eq n i, Matrix.conjTranspose_add, Matrix.conjTranspose_one,
         Matrix.conjTranspose_smul, star_trivial, Matrix.add_mul, Matrix.mul_add, Matrix.mul_add,
         Matrix.one_mul, Matrix.mul_one, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
@@ -1356,30 +1366,30 @@ theorem finite_logicalQuotient {Q : QCode (∀ i, X i)} (hDist : Q.DistGE 2) :
     intro t
     by_cases ht : 0 ≤ t
     · refine (isClosed_transversalGroup Q).mem_of_tendsto (b := atTop)
-        (f := fun n ↦ (w' n).1 ^ ⌊t / ε' n⌋₊) ?_
-        (Eventually.of_forall fun n ↦ pow_mem (w' n).2 _)
+        (f := fun n ↦ (w' n).val ^ ⌊t / ε' n⌋₊) ?_
+        (Eventually.of_forall fun n ↦ pow_mem (w' n).property _)
       rw [tendsto_pi_nhds]
       intro i
       rw [tendsto_subtype_rng]
-      have hpow : ∀ n, (((w' n).1 ^ ⌊t / ε' n⌋₊) i : Matrix (X i) (X i) ℂ) =
-          (coeMat (w' n).1 i) ^ ⌊t / ε' n⌋₊ := fun n ↦ by
+      have hpow : ∀ n, (((w' n).val ^ ⌊t / ε' n⌋₊) i : Matrix (X i) (X i) ℂ) =
+          (coeMat (w' n).val i) ^ ⌊t / ε' n⌋₊ := fun n ↦ by
         simp [coeMat]
       simp_rw [hpow]
-      exact tendsto_pow_floor_exp (fun n ↦ ((w' n).1 i).2) hε'_pos hε'_zero
+      exact tendsto_pow_floor_exp (fun n ↦ ((w' n).val i).property) hε'_pos hε'_zero
         (fun n ↦ hw'_eq n i) ((tendsto_pi_nhds.mp hψ_tend) i) (hA_skew i) ht
     · push Not at ht
       have ht' : 0 ≤ -t := by linarith
       refine (isClosed_transversalGroup Q).mem_of_tendsto (b := atTop)
-        (f := fun n ↦ ((w' n).1⁻¹) ^ ⌊(-t) / ε' n⌋₊) ?_
-        (Eventually.of_forall fun n ↦ pow_mem (inv_mem (w' n).2) _)
+        (f := fun n ↦ ((w' n).val⁻¹) ^ ⌊(-t) / ε' n⌋₊) ?_
+        (Eventually.of_forall fun n ↦ pow_mem (inv_mem (w' n).property) _)
       rw [tendsto_pi_nhds]
       intro i
       rw [tendsto_subtype_rng]
-      have hpow : ∀ n, ((((w' n).1⁻¹) ^ ⌊(-t) / ε' n⌋₊) i : Matrix (X i) (X i) ℂ) =
-          ((coeMat (w' n).1 i)ᴴ) ^ ⌊(-t) / ε' n⌋₊ := fun n ↦ by
+      have hpow : ∀ n, ((((w' n).val⁻¹) ^ ⌊(-t) / ε' n⌋₊) i : Matrix (X i) (X i) ℂ) =
+          ((coeMat (w' n).val i)ᴴ) ^ ⌊(-t) / ε' n⌋₊ := fun n ↦ by
         simp [coeMat, Matrix.star_eq_conjTranspose]
       simp_rw [hpow]
-      have hinv_eq : ∀ n, (coeMat (w' n).1 i)ᴴ = 1 + ε' n • (A' n i)ᴴ := fun n ↦ by
+      have hinv_eq : ∀ n, (coeMat (w' n).val i)ᴴ = 1 + ε' n • (A' n i)ᴴ := fun n ↦ by
         rw [hw'_eq n i, Matrix.conjTranspose_add, Matrix.conjTranspose_one,
           Matrix.conjTranspose_smul, star_trivial]
       have hct_tend : Tendsto (fun n ↦ (A' n i)ᴴ) atTop (𝓝 (-A i)) := by
@@ -1388,7 +1398,7 @@ theorem finite_logicalQuotient {Q : QCode (∀ i, X i)} (hDist : Q.DistGE 2) :
       have hneg_skew : (-A i)ᴴ = -(-A i) := by
         rw [Matrix.conjTranspose_neg, hA_skew i]
       have hlim := tendsto_pow_floor_exp
-        (fun n ↦ (((w' n).1⁻¹ i).2 : (coeMat (w' n).1 i)ᴴ ∈ Matrix.unitaryGroup (X i) ℂ))
+        (fun n ↦ (((w' n).val⁻¹ i).property : (coeMat (w' n).val i)ᴴ ∈ Matrix.unitaryGroup (X i) ℂ))
         hε'_pos hε'_zero hinv_eq hct_tend hneg_skew ht'
       have harg : (-t) • (-A i) = t • A i := by rw [neg_smul, smul_neg, neg_neg]
       rw [harg] at hlim
@@ -1402,20 +1412,20 @@ theorem finite_logicalQuotient {Q : QCode (∀ i, X i)} (hDist : Q.DistGE 2) :
   let g : ℕ → TransversalGroup Q := fun n ↦
     ⟨transversalExpLocal A hA_skew (-ε' n), hexp_mem (-ε' n)⟩
   have hge_one :
-      ∀ n, (1 : ℝ) ≤ ‖(ε' n)⁻¹ • (coeMat (w' n * g n).1 - 1)‖ := fun n ↦ by
+      ∀ n, (1 : ℝ) ≤ ‖(ε' n)⁻¹ • (coeMat (w' n * g n).val - 1)‖ := fun n ↦ by
     have h1 := hε_orth (ψ n) (g n) (hker_exp (-ε' n))
     rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (hε'_pos n).le)]
     exact (le_inv_mul_iff₀ (hε'_pos n)).mpr (by simpa [mul_one] using h1)
   have htend_zero :
-      Tendsto (fun n ↦ (ε' n)⁻¹ • (coeMat (w' n * g n).1 - 1)) atTop (𝓝 0) := by
+      Tendsto (fun n ↦ (ε' n)⁻¹ • (coeMat (w' n * g n).val - 1)) atTop (𝓝 0) := by
     rw [tendsto_pi_nhds]
     intro i
-    have hrew : ∀ n, ((ε' n)⁻¹ • (coeMat (w' n * g n).1 - 1)) i =
+    have hrew : ∀ n, ((ε' n)⁻¹ • (coeMat (w' n * g n).val - 1)) i =
         (ε' n)⁻¹ • (NormedSpace.exp (ε' n • (-A i)) - 1) +
           A' n i * NormedSpace.exp (ε' n • (-A i)) := fun n ↦ by
       simp only [Pi.smul_apply, Pi.sub_apply, Pi.one_apply, coeMat, Subgroup.coe_mul,
         Pi.mul_apply, g, transversalExpLocal]
-      change (ε' n)⁻¹ • (coeMat (w' n).1 i * NormedSpace.exp ((-ε' n) • A i) - 1) = _
+      change (ε' n)⁻¹ • (coeMat (w' n).val i * NormedSpace.exp ((-ε' n) • A i) - 1) = _
       rw [hw'_eq n i, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul, neg_smul, ← smul_neg]
       have hrearr :
           NormedSpace.exp (ε' n • (-A i)) +
@@ -1435,7 +1445,7 @@ theorem finite_logicalQuotient {Q : QCode (∀ i, X i)} (hDist : Q.DistGE 2) :
       simpa [Matrix.mul_one] using ((tendsto_pi_nhds.mp hψ_tend) i).mul hexp1
     simpa [Pi.zero_apply] using h1.add h2
   have hnorm_zero :
-      Tendsto (fun n ↦ ‖(ε' n)⁻¹ • (coeMat (w' n * g n).1 - 1)‖) atTop (𝓝 0) := by
+      Tendsto (fun n ↦ ‖(ε' n)⁻¹ • (coeMat (w' n * g n).val - 1)‖) atTop (𝓝 0) := by
     simpa using htend_zero.norm
   have hcontra : (1 : ℝ) ≤ 0 :=
     le_of_tendsto_of_tendsto tendsto_const_nhds hnorm_zero (Eventually.of_forall hge_one)
@@ -1467,17 +1477,17 @@ theorem isCompact_transversalLogicalSet {Q : QCode (∀ i, X i)} {κ : Type*} [F
   have _ : CompactSpace (Metric.sphere (0 : ℂ) 1) :=
     isCompact_iff_compactSpace.mp (isCompact_sphere (0 : ℂ) 1)
   let Φ : TransversalGroup Q × Metric.sphere (0 : ℂ) 1 → Matrix.unitaryGroup κ ℂ :=
-    fun p ↦ ⟨p.2.1 • (logicalUnitary V p.1 : Matrix κ κ ℂ),
-      smul_mem_unitaryGroup (dist_zero_right p.2.1 ▸ Metric.mem_sphere.mp p.2.2)
-        (logicalUnitary V p.1).2⟩
+    fun p ↦ ⟨p.2.val • (logicalUnitary V p.1 : Matrix κ κ ℂ),
+      smul_mem_unitaryGroup (dist_zero_right p.2.val ▸ Metric.mem_sphere.mp p.2.property)
+        (logicalUnitary V p.1).property⟩
   have hΦ_cont : Continuous Φ := by
     refine Continuous.subtype_mk ?_ _
-    have h1 : Continuous (fun p : TransversalGroup Q × Metric.sphere (0 : ℂ) 1 ↦ p.2.1) :=
-      continuous_subtype_val.comp continuous_snd
+    have h1 : Continuous (fun p : TransversalGroup Q × Metric.sphere (0 : ℂ) 1 ↦ p.2.val) :=
+      continuous_subtypeVal.comp continuous_snd
     have h2 : Continuous (fun p : TransversalGroup Q × Metric.sphere (0 : ℂ) 1 ↦
         (logicalUnitary V p.1 : Matrix κ κ ℂ)) :=
       (continuous_const.matrix_mul (LocalUnitary.continuous_toMatrix.comp
-        (continuous_subtype_val.comp continuous_fst))).matrix_mul continuous_const
+        (continuous_subtypeVal.comp continuous_fst))).matrix_mul continuous_const
     exact h1.smul h2
   have hrange : Set.range Φ = transversalLogicalSet V := by
     ext W
@@ -1622,7 +1632,7 @@ theorem exists_pos_dist_logicalAction {Q : QCode (∀ i, X i)} {κ : Type*} [Fin
   refine ⟨W, ε, hε_pos, fun u c hc ↦ ?_⟩
   let W' : Matrix.unitaryGroup κ ℂ :=
     ⟨c • (logicalUnitary V u : Matrix κ κ ℂ),
-      smul_mem_unitaryGroup hc (logicalUnitary V u).2⟩
+      smul_mem_unitaryGroup hc (logicalUnitary V u).property⟩
   have hW'_mem : W' ∈ transversalLogicalSet V := ⟨u, c, hc, rfl⟩
   have hnot_ball : W' ∉ Metric.ball W ε := fun hb ↦ hball hb hW'_mem
   rw [Metric.mem_ball, not_lt] at hnot_ball

@@ -340,20 +340,21 @@ theorem simJ_causal {lv : JLevel A R} (hg : JGood A lv) {Φ : Finset lv.next.B.L
 theorem causalSim (lv : JLevel A R) (hg : JGood A lv) (hσ : IsDensity σ) :
     CausalSim lv hg hσ := by
   intro Φ G
-  have hlaw : ∀ κ, bornLawI ((lv.toI σ).slice κ) (lv.toI σ).inp (simJ lv Φ G.1 κ) =
-      bornLawI ((lv.next.toI σ).slice κ) (lv.next.toI σ).inp (G.1 κ) := fun κ => by
+  have hlaw : ∀ κ, bornLawI ((lv.toI σ).slice κ) (lv.toI σ).inp (simJ lv Φ G.val κ) =
+      bornLawI ((lv.next.toI σ).slice κ) (lv.next.toI σ).inp (G.val κ) := fun κ => by
     have hP : PrepFirstS (Set.range lv.ι) lv.fP := by
       rw [← lv.coe_regT]
       exact prepFirstS_fixP lv.range_subset_regT (hg.pf κ).prepFirst
     have h2 := CFrame.bornLawI_injG (C := fixT ((lv.toI σ).slice κ) lv.regT) hg.inj hP
       (wl := lv.wl) (fun r => firstOn_fixP (lv.mem_regT r) (hg.first r))
-      (fun r => (hg.wlf κ r).1) (fun r => (hg.wlf κ r).2) hσ (G.2.1 κ)
+      (fun r => (hg.wlf κ r).1) (fun r => (hg.wlf κ r).2) hσ (G.property.1 κ)
     exact (bornLawI_fixT ((lv.toI σ).slice κ) lv.range_subset_regT (hg.pf κ) (lv.toI σ).inp
-      (simJ lv Φ G.1 κ)).symm.trans h2
-  have he : (lv.toI σ).lawG (simJ lv Φ G.1) = (lv.next.toI σ).lawG G.1 := by
+      (simJ lv Φ G.val κ)).symm.trans h2
+  have he : (lv.toI σ).lawG (simJ lv Φ G.val) = (lv.next.toI σ).lawG G.val := by
     funext x
     simp only [ILevel.lawG, hlaw]
-  refine ⟨⟨simJ lv Φ G.1, fun κ l hl => ?_, simJ_causal hg G.2.2.1, he ▸ G.2.2.2⟩, he⟩
+  refine ⟨⟨simJ lv Φ G.val, fun κ l hl => ?_, simJ_causal hg G.property.2.1,
+    he ▸ G.property.2.2⟩, he⟩
   unfold simJ
   split_ifs with h
   · exact absurd h hl
@@ -398,7 +399,7 @@ theorem distill_statDist_le (n : ℕ) {I : Type} [Fintype I]
     (ν : AdvNoise (snoisy (MInj.jlevel (compMagic A M F) n).B) I) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ towerThreshold / 2) (hν : ∀ L, ν.rate L ≤ p) :
     statDist (fun x => ∑ i, ν.w i *
-        ((MInj.jlevel (compMagic A M F) n).toI sigmaT).physLaw (ν.real i).1 x)
+        ((MInj.jlevel (compMagic A M F) n).toI sigmaT).physLaw (ν.real i).val x)
         (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤
       Fintype.card (compW A M F).C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ n)) +
         Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * (37 * p) ^ (2 ^ F.dep)) :=
@@ -414,7 +415,7 @@ theorem distill_lt {p ε : ℝ} (hp0 : 0 ≤ p) (hp : p < towerThreshold / 2) (h
       (ν : AdvNoise (snoisy (MInj.jlevel (compMagic A M (Fac.depth r)) n).B) I),
       (∀ L, ν.rate L ≤ p) →
       statDist (fun x => ∑ i, ν.w i *
-          ((MInj.jlevel (compMagic A M (Fac.depth r)) n).toI sigmaT).physLaw (ν.real i).1 x)
+          ((MInj.jlevel (compMagic A M (Fac.depth r)) n).toI sigmaT).physLaw (ν.real i).val x)
           (A.adaptLaw (MInj.embed M.ι sigmaT)) < ε := by
   obtain ⟨r, n, h⟩ := exists_depth_level (Rm := Rm)
     (fun r => Fintype.card (compW A M (Fac.depth r)).C.L) hp0 hp hε
@@ -438,7 +439,7 @@ theorem tInj_distilled_statDist_le (r n : ℕ) {I : Type} [Fintype I]
       (Fac.depth r)) n).B) I) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold / 2)
     (hν : ∀ L, ν.rate L ≤ p) :
     statDist (fun x => ∑ i, ν.w i * ((MInj.jlevel (compMagic (MInj.withWaits MTower.tInj tMag)
-        tMagicD (Fac.depth r)) n).toI sigmaT).physLaw (ν.real i).1 x)
+        tMagicD (Fac.depth r)) n).toI sigmaT).physLaw (ν.real i).val x)
         (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
       Fintype.card (compW (MInj.withWaits MTower.tInj tMag) tMagicD (Fac.depth r)).C.L *
           (towerThreshold * (p / towerThreshold) ^ (2 ^ n)) +
@@ -453,7 +454,7 @@ theorem tInj_distilled_lt {p ε : ℝ} (hp0 : 0 ≤ p) (hp : p < towerThreshold 
       (ν : AdvNoise (snoisy (MInj.jlevel (compMagic (MInj.withWaits MTower.tInj tMag) tMagicD
         (Fac.depth r)) n).B) I), (∀ L, ν.rate L ≤ p) →
       statDist (fun x => ∑ i, ν.w i * ((MInj.jlevel (compMagic (MInj.withWaits MTower.tInj tMag)
-          tMagicD (Fac.depth r)) n).toI sigmaT).physLaw (ν.real i).1 x)
+          tMagicD (Fac.depth r)) n).toI sigmaT).physLaw (ν.real i).val x)
           (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) < ε := by
   obtain ⟨r, n, h⟩ := exists_depth_level (Rm := Unit)
     (fun r => Fintype.card (compW (MInj.withWaits MTower.tInj tMag) tMagicD (Fac.depth r)).C.L)

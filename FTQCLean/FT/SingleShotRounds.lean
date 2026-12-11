@@ -340,7 +340,7 @@ theorem pow_bound {q r : ℝ} (hq0 : 0 ≤ q) (hr0 : 0 ≤ r) (hr : r < 1) {n : 
     Real.exp ((n : ℝ) - 1) * (2 * q) ^ n / (1 - r) ≤ (2 * Real.exp 1 * q / (1 - r)) ^ n := by
   have h1r : 0 < 1 - r := by linarith
   have he : Real.exp ((n : ℝ) - 1) ≤ Real.exp 1 ^ n := by
-    rw [← Real.exp_nat_mul, mul_one]
+    rw [← Real.exp_natCast_mul, mul_one]
     exact Real.exp_le_exp.2 (by linarith)
   have hpow : (1 - r) ^ n ≤ 1 - r := pow_le_of_le_one h1r.le (by linarith) (by omega)
   calc Real.exp ((n : ℝ) - 1) * (2 * q) ^ n / (1 - r)

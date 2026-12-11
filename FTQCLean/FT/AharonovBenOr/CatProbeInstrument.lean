@@ -107,9 +107,9 @@ noncomputable def outcome (js : List I) (q : (schedule p js).Index) : ZMod p :=
 /-- Choose the physical branch with the prescribed probe report. -/
 noncomputable def selected (js : List I) (r : ZMod p) : (schedule p js).Index := by
   let b : (freshLayer (I := I) p).Index :=
-    ⟨fun k => (Finset.notMem_empty _ k.2).elim, fun ⟨s, _⟩ => by cases s <;> exact ()⟩
+    ⟨fun k => (Finset.notMem_empty _ k.property).elim, fun ⟨s, _⟩ => by cases s <;> exact ()⟩
   let o : (readLayer (I := I) p).Index :=
-    ⟨fun k => (Finset.notMem_empty _ k.2).elim, fun ⟨s, _⟩ => by
+    ⟨fun k => (Finset.notMem_empty _ k.property).elim, fun ⟨s, _⟩ => by
       cases s with
       | none => exact r
       | some _ => exact ()⟩
@@ -123,7 +123,7 @@ private theorem freshIndex_eq (q q' : (freshLayer (I := I) p).Index) :
     q = q' := by
   apply Prod.ext
   · funext c
-    exact (Finset.notMem_empty _ c.2).elim
+    exact (Finset.notMem_empty _ c.property).elim
   · funext ⟨s, hs⟩
     cases s <;> exact Subsingleton.elim (α := Unit) _ _
 
@@ -132,7 +132,7 @@ private theorem readValue_inj (q q' : (readLayer (I := I) p).Index)
     (h : readValue p q = readValue p q') : q = q' := by
   apply Prod.ext
   · funext c
-    exact (Finset.notMem_empty _ c.2).elim
+    exact (Finset.notMem_empty _ c.property).elim
   · funext ⟨s, hs⟩
     cases s with
     | none => exact h

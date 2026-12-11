@@ -32,7 +32,7 @@ def xLayer (u : Word m) : Layer (geometry m) KrausGate (InSystem m) (InSystem m)
   .ofOnsite (xSite u)
 
 def xIndex (u : Word m) : (xLayer u).Index :=
-  ⟨fun z => False.elim (notMem_empty _ z.2),fun w => by
+  ⟨fun z => False.elim (notMem_empty _ z.property),fun w => by
     rcases w with ⟨r|(q|i),h⟩ <;> exact ()⟩
 
 theorem xLayer_kraus (u : Word m) (i : (xLayer u).Index) :
@@ -85,7 +85,9 @@ theorem recovered_apply (e : Word m) (s : Rows m) (rs : List (Rows m))
     {ψ : Word m → ℂ} (enc : ψ ∈ (incoming m).codeSpace) :
     recovered e s rs w t *ᵥ ψ = if (∀ v ∈ rs, v = s) ∧ w = oldWord e then
       Split.scalar s t • (Split.parityProj m (parity s (correction w)) *ᵥ ψ) else 0 := by
-  rw [recovered,xLayer_kraus,← Matrix.mulVec_mulVec,← Matrix.mulVec_mulVec,← Matrix.mulVec_mulVec,
+  rw [recovered]
+  dsimp only
+  rw [xLayer_kraus,← Matrix.mulVec_mulVec,← Matrix.mulVec_mulVec,← Matrix.mulVec_mulVec,
     beforeSplit_apply _ _ _ _ enc]
   split
   · rename_i hit

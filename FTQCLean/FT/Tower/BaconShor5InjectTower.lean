@@ -244,7 +244,7 @@ section InjNext
 variable {Out : Type} (C : Circuit Out) (R : Finset C.Q)
 
 theorem encR_supp (r : RQ C R) :
-    ∀ x ∈ encR C R r, ∀ b ∈ x.2.supp, ∃ p, b = .inl (r.1, p) := by
+    ∀ x ∈ encR C R r, ∀ b ∈ x.2.supp, ∃ p, b = .inl (r.val, p) := by
   intro x hx b hb
   obtain ⟨y, -, rfl⟩ := List.mem_map.mp hx
   rw [supp_map_eq] at hb
@@ -252,7 +252,7 @@ theorem encR_supp (r : RQ C R) :
   exact ⟨p, rfl⟩
 
 theorem encAll_supp :
-    ∀ x ∈ encAll C R, ∀ b ∈ x.2.supp, ∃ r : RQ C R, ∃ p, b = .inl (r.1, p) := by
+    ∀ x ∈ encAll C R, ∀ b ∈ x.2.supp, ∃ r : RQ C R, ∃ p, b = .inl (r.val, p) := by
   intro x hx b hb
   obtain ⟨r, -, hx⟩ := List.mem_flatMap.mp hx
   obtain ⟨p, hp⟩ := encR_supp C R r x hx b hb
@@ -260,8 +260,8 @@ theorem encAll_supp :
 
 /-- The encoder of a register qubit starts with its input wait. -/
 theorem encR_cons (r : RQ C R) :
-    encR C R r = ((r, .inl (0, 0)), .wait (inp C r.1)) ::
-      encL.tail.map fun x => ((r, x.1), x.2.map (blk C r.1) (blk_inj C r.1)) := by
+    encR C R r = ((r, .inl (0, 0)), .wait (inp C r.val)) ::
+      encL.tail.map fun x => ((r, x.1), x.2.map (blk C r.val) (blk_inj C r.val)) := by
   rw [encR]
   conv_lhs => rw [encL_eq]
   rfl
@@ -274,7 +274,7 @@ of a register qubit (an arbitrary location on the other qubits). -/
 def wlN (wl : C.Q → C.L) : BQ C.prog → IL C R
   | .inl (q, _) => if h : q ∈ R then .inl (⟨q, h⟩, .inl (0, 0))
       else .inr (BS5Tower.gs C.prog (wl q) (0, 0))
-  | .inr a => .inr (BS5Tower.gs C.prog a.1.1.1 (0, 0))
+  | .inr a => .inr (BS5Tower.gs C.prog a.1.val.1 (0, 0))
 
 theorem wlN_inp (wl : C.Q → C.L) {r : C.Q} (hr : r ∈ R) :
     wlN C R wl (inp C r) = .inl (⟨r, hr⟩, .inl (0, 0)) := by
@@ -305,7 +305,7 @@ theorem injOK_next {wl : C.Q → C.L} (hok : InjOK C R wl) :
       obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
       obtain ⟨r', hr', hy'⟩ := List.mem_flatMap.mp hy
       obtain ⟨p, hp⟩ := encR_supp C R r' y hy' _ hm
-      have he : r'.1 = r := (Prod.mk.inj (Sum.inl_injective hp)).1.symm
+      have he : r'.val = r := (Prod.mk.inj (Sum.inl_injective hp)).1.symm
       have hnd : (L1 ++ ⟨r, hr⟩ :: L2).Nodup := hL ▸ Finset.nodup_toList _
       have hn : (⟨r, hr⟩ : RQ C R) ∉ L1 := fun h =>
         (List.nodup_append.mp hnd).2.2 _ h _ List.mem_cons_self rfl
@@ -315,7 +315,7 @@ theorem injOK_next {wl : C.Q → C.L} (hok : InjOK C R wl) :
     change FirstPrep (injProg C R) q
     rw [injProg]
     have hE : ∀ x ∈ (encAll C R).map (fun x => ((Sum.inl x.1 : IL C R), x.2)), ∀ b ∈ x.2.supp,
-        ∃ r : RQ C R, ∃ p, b = .inl (r.1, p) := by
+        ∃ r : RQ C R, ∃ p, b = .inl (r.val, p) := by
       intro x hx b hb
       obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
       exact encAll_supp C R y hy b hb
@@ -326,10 +326,10 @@ theorem injOK_next {wl : C.Q → C.L} (hok : InjOK C R wl) :
         refine firstPrep_append ?_ (Or.inr ?_)
         · rw [firstPrep_relab]
           refine firstPrep_flatMap _ _ fun r _ => ?_
-          by_cases hrc : r.1 = c
-          · have e : (Sum.inl (c, p) : BQ C.prog) = blk C r.1 p := by rw [hrc]; rfl
+          by_cases hrc : r.val = c
+          · have e : (Sum.inl (c, p) : BQ C.prog) = blk C r.val p := by rw [hrc]; rfl
             rw [e]
-            exact firstPrep_map (fun e => (r, e)) (blk C r.1) (blk_inj C r.1) encL p
+            exact firstPrep_map (fun e => (r, e)) (blk C r.val) (blk_inj C r.val) encL p
               (firstPrep_of_firstPrepB (firstPrepB_encL p hp))
           · refine firstPrep_of_notMem fun x hx hm => ?_
             obtain ⟨p', hp'⟩ := encR_supp C R r x hx _ hm
@@ -344,7 +344,7 @@ theorem injOK_next {wl : C.Q → C.L} (hok : InjOK C R wl) :
           split_ifs <;> simp [Op.supp, blk]
       · refine firstPrep_append_of_notMem (fun x hx hm => ?_) ?_
         · obtain ⟨r, p', hp'⟩ := hE x hx _ hm
-          exact hc ((Prod.mk.inj (Sum.inl_injective hp')).1 ▸ r.2)
+          exact hc ((Prod.mk.inj (Sum.inl_injective hp')).1 ▸ r.property)
         · rw [firstPrep_relab]
           exact firstPrep_ft C.prog (hok.fresh c hc) p
     · refine firstPrep_append_of_notMem (fun x hx hm => ?_) ?_
@@ -388,7 +388,7 @@ noncomputable def next : JLevel A where
     { B := injC (X.lv.slice 0) X.R
       basK := fun κ => injBasis (X.lv.slice κ) X.R
       roK := fun κ => (injC (X.lv.slice κ) X.R).readout
-      own := Sum.elim (fun e => X.lv.own (X.wl e.1.1)) fun s => X.lv.own (owner X.lv.B.prog s)
+      own := Sum.elim (fun e => X.lv.own (X.wl e.1.val)) fun s => X.lv.own (owner X.lv.B.prog s)
       inp := liftM X.lv.B X.lv.inp }
   R := regN (X.lv.slice 0) X.R
   wl := wlN (X.lv.slice 0) X.R X.wl
@@ -425,13 +425,13 @@ theorem sorted_next (hg : JGood X) :
   · refine List.pairwise_of_forall_mem_list fun a ha b hb => ?_
     obtain ⟨x, -, rfl⟩ := List.mem_map.mp ha
     obtain ⟨y, -, rfl⟩ := List.mem_map.mp hb
-    exact hg.minr _ x.1.1.2 _
+    exact hg.minr _ x.1.1.property _
   · exact List.pairwise_map.mpr
       (pairwise_ftProg (f := fun l => A.rk (X.lv.own l)) hg.ug.sorted)
   · intro a ha b hb
     obtain ⟨x, -, rfl⟩ := List.mem_map.mp ha
     obtain ⟨y, -, rfl⟩ := List.mem_map.mp hb
-    exact hg.minr _ x.1.1.2 _
+    exact hg.minr _ x.1.1.property _
 
 /-- **The invariants pass to the next level.** -/
 theorem next (hg : JGood X) : JGood X.next where
@@ -516,7 +516,7 @@ theorem sum_malInj_le {wl : C.Q → C.L} (hok : InjOK C R wl) {p : IL C R → �
   unfold malInj
   set A : Finset (Finset (IL C R)) := (((wir C.nodup).exRec (Le := ELab) (Lg := fun _ => Pos) l
     fun _ => false).powersetCard 3).image (Finset.map ⟨Sum.inr, Sum.inr_injective⟩)
-  set B : Finset (Finset (IL C R)) := (univ.filter fun r : RQ C R => wl r.1 = l).biUnion
+  set B : Finset (Finset (IL C R)) := (univ.filter fun r : RQ C R => wl r.val = l).biUnion
     fun r => univ.image fun e : EL => ({Sum.inl (r, e)} : Finset (IL C R))
   have hnn : ∀ S : Finset (IL C R), 0 ≤ ∏ x ∈ S, p x := fun S => Finset.prod_nonneg fun x _ => hp0 x
   have hsplit : ∑ S ∈ A ∪ B, ∏ x ∈ S, p x ≤ ∑ S ∈ A, ∏ x ∈ S, p x + ∑ S ∈ B, ∏ x ∈ S, p x := by
@@ -560,11 +560,11 @@ theorem sum_malInj_le {wl : C.Q → C.L} (hok : InjOK C R wl) {p : IL C R → �
       rw [Finset.sum_const, nsmul_eq_mul]
       have h1 := card_wl_le_one C R hok l
       have h0 : 0 ≤ 49 * c + ω := by positivity
-      calc (#(univ.filter fun r : RQ C R => wl r.1 = l) : ℝ) * (49 * c + ω) ≤
+      calc (#(univ.filter fun r : RQ C R => wl r.val = l) : ℝ) * (49 * c + ω) ≤
             1 * (49 * c + ω) := mul_le_mul_of_nonneg_right (by exact_mod_cast h1) h0
         _ = 49 * c + ω := one_mul _
-    · have : (univ.filter fun r : RQ C R => wl r.1 = l) = ∅ :=
-        Finset.filter_eq_empty_iff.mpr fun r _ h => hex ⟨r.1, r.2, h⟩
+    · have : (univ.filter fun r : RQ C R => wl r.val = l) = ∅ :=
+        Finset.filter_eq_empty_iff.mpr fun r _ h => hex ⟨r.val, r.property, h⟩
       rw [this, Finset.sum_empty]
   exact hsplit.trans (add_le_add hA hB)
 
@@ -617,16 +617,16 @@ noncomputable def jReduction (X : JLevel A) (hg : JGood X) :
     have hS : ∀ κ, ∃ G' : X.lv.B.L → Fault,
         (∀ l, l ∉ badS X.lv.B.nodup (phiS X.lv.B X.R X.wl Φ) → G' l = 0) ∧
         bornLawI (X.lv.slice κ) X.lv.inp G' =
-          bornLawI (X.next.lv.slice κ) X.next.lv.inp (G.1 κ) := by
+          bornLawI (X.next.lv.slice κ) X.next.lv.inp (G.val κ) := by
       intro κ
       obtain ⟨G', hG', h⟩ := bornLawI_inj_reb X.lv.B X.R hg.ok (X.lv.basK κ) (X.lv.roK κ)
-        (G.2.1 κ)
+        (G.property.1 κ)
       exact ⟨G', hG', (h X.lv.inp).symm⟩
     choose G' hG' hlaw using hS
-    have he : X.lv.lawG G' = X.next.lv.lawG G.1 := by
+    have he : X.lv.lawG G' = X.next.lv.lawG G.val := by
       funext x
       simp only [ULevel.lawG, hlaw]
-    exact ⟨⟨G', fun κ => hG' κ, he ▸ G.2.2⟩, he⟩
+    exact ⟨⟨G', fun κ => hG' κ, he ▸ G.property.2⟩, he⟩
   exists_disjoint_witness :=
     (injReduction X.lv.B X.R hg.ok hg.ug.inp).exists_disjoint_witness
 
@@ -745,11 +745,11 @@ theorem rate_redTo : ∀ (n : ℕ) (ν : AdvNoise (jnoisy M n) I) {c ω : ℝ}, 
         obtain ⟨r0, h0⟩ := hwl r' hr'
         rw [h0] at h
         exact he (Prod.mk.inj (Sum.inl_injective h)).2
-      · have hm : inp (X.lv.slice 0) r.1 ∈ (jlevel M (n + 1)).R :=
-          (mem_regN (X.lv.slice 0) X.R).mpr ⟨r.1, r.2, rfl⟩
+      · have hm : inp (X.lv.slice 0) r.val ∈ (jlevel M (n + 1)).R :=
+          (mem_regN (X.lv.slice 0) X.R).mpr ⟨r.val, r.property, rfl⟩
         have := hω _ hm
-        have e : (jlevel M (n + 1)).wl (inp (X.lv.slice 0) r.1) = Sum.inl (r, Sum.inl (0, 0)) :=
-          wlN_inp (X.lv.slice 0) X.R X.wl r.2
+        have e : (jlevel M (n + 1)).wl (inp (X.lv.slice 0) r.val) = Sum.inl (r, Sum.inl (0, 0)) :=
+          wlN_inp (X.lv.slice 0) X.R X.wl r.property
         rwa [e] at this
     have hc' : 0 ≤ kC * c ^ 3 := by have := kC_pos; positivity
     refine rate_redTo n ((jred M n).reduce ν) hc' (by positivity) (fun l hl => ?_) fun r hr => ?_
@@ -816,7 +816,7 @@ order and choosing the transversal bases on the decoded record — is within
 `|L| p_th (p / p_th) ^ (3 ^ n) + 100 |R| p` of the ideal adaptive Born law of `A`. -/
 theorem jinj_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ BS5Tower.towerThreshold / 2) (n : ℕ)
     (ν : AdvNoise (pnoisy (jlevel M n).lv (jgood_level M n).ug) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (jlevel M n).lv.physLaw (ν.real i).1 x) A.bornLaw ≤
+    statDist (fun x => ∑ i, ν.w i * (jlevel M n).lv.physLaw (ν.real i).val x) A.bornLaw ≤
       Fintype.card A.C.L * (BS5Tower.towerThreshold * (p / BS5Tower.towerThreshold) ^ (3 ^ n)) +
         #M.R * (100 * p) := by
   have hg := (jgood_level M n).ug
@@ -825,7 +825,7 @@ theorem jinj_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ BS5Tower.towerThr
       w_nonneg := ν.w_nonneg
       w_sum := ν.w_sum
       path := ν.path
-      real := fun i => ⟨fun _ => (ν.real i).1, fun _ => (ν.real i).2, by
+      real := fun i => ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property, by
         rw [ULevel.lawG_const hg]; exact ULevel.isProbDist_physLaw hg _⟩
       rate := ν.rate
       sum_superset_le := ν.sum_superset_le }
@@ -833,7 +833,7 @@ theorem jinj_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ BS5Tower.towerThr
   convert h using 2
   funext x
   refine Finset.sum_congr rfl fun i _ => ?_
-  change _ = ν.w i * (jlevel M n).lv.lawG (fun _ => (ν.real i).1) x
+  change _ = ν.w i * (jlevel M n).lv.lawG (fun _ => (ν.real i).val) x
   rw [ULevel.lawG_const hg]
 
 end Main
@@ -933,7 +933,7 @@ every local stochastic Pauli noise of rate at most `p ≤ p_th / 2` on all locat
 theorem exU_inj_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ BS5Tower.towerThreshold / 2)
     (n : ℕ) (ν : AdvNoise (pnoisy (jlevel exM n).lv (jgood_level exM n).ug) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (jlevel exM n).lv.physLaw (ν.real i).1 x)
+    statDist (fun x => ∑ i, ν.w i * (jlevel exM n).lv.physLaw (ν.real i).val x)
         (fun x : Bool => (1 + (if x then -1 else 1) * (Real.sqrt 2)⁻¹) / 2) ≤
       2 * (BS5Tower.towerThreshold * (p / BS5Tower.towerThreshold) ^ (3 ^ n)) + 100 * p := by
   have h := jinj_statDist_le exM hp0 hp n ν hν

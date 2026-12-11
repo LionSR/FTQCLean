@@ -384,7 +384,7 @@ theorem reindexFam_isTP {W W' : Type} [Fintype W] [DecidableEq W] [Fintype W'] [
   simp only [conjTranspose_submatrix, submatrix_mul_equiv, Matrix.sum_apply,
     submatrix_apply] at h1 ⊢
   rw [h1]
-  simp [one_apply]
+  simp [Matrix.one_apply]
 
 variable {B : Type} [Fintype B] [DecidableEq B] {n : ℕ} {Out : Type}
 
@@ -616,7 +616,7 @@ def idealStorageNoisy (Lg : Type) : NoisyGadget (QCode.FTProtocol.ideal D none).
 theorem sum_vecMulVec_single {W : Type} [Fintype W] [DecidableEq W] :
     ∑ x : W, vecMulVec (Pi.single x (1 : ℂ)) (Pi.single x 1) = 1 := by
   ext u w
-  simp [Matrix.sum_apply, vecMulVec_apply, Pi.single_apply, one_apply]
+  simp [Matrix.sum_apply, vecMulVec_apply, Pi.single_apply, Matrix.one_apply]
 
 /-- The noisy preparation gadget of the ideal protocol: discard the block, prepare the encoded
 basis state. -/

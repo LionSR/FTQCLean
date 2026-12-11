@@ -127,8 +127,9 @@ def parSupp (i j : κ) : ParLoc → Finset (κ ⊕ Unit)
 /-- One location after the matrix `F`: `N ↦ N () F`. -/
 noncomputable def slayer {Q : Type*} [Fintype Q] [DecidableEq Q]
     (F : Matrix (Q → F2) (Q → F2) ℂ) :
-    MultilinearMap ℂ (fun _ : Unit => Matrix (Q → F2) (Q → F2) ℂ) (Matrix (Q → F2) (Q → F2) ℂ) :=
-  MultilinearMap.ofSubsingleton ℂ _ _ () (LinearMap.mulRight ℂ F)
+    MultilinearMap (RingHom.id ℂ) (fun _ : Unit => Matrix (Q → F2) (Q → F2) ℂ)
+      (Matrix (Q → F2) (Q → F2) ℂ) :=
+  MultilinearMap.ofSubsingleton (RingHom.id ℂ) _ _ () (LinearMap.mulRight ℂ F)
 
 theorem slayer_apply {Q : Type*} [Fintype Q] [DecidableEq Q] (F : Matrix (Q → F2) (Q → F2) ℂ)
     (N : Unit → Matrix (Q → F2) (Q → F2) ℂ) : slayer F N = N () * F :=
@@ -138,7 +139,7 @@ theorem slayer_apply {Q : Type*} [Fintype Q] [DecidableEq Q] (F : Matrix (Q → 
 measurement: the fault of the preparation, `CNOT (i → anc)` and its fault, `CNOT (j → anc)` and
 its fault, and the fault of the measurement. -/
 noncomputable def parBody (i j : κ) :
-    MultilinearMap ℂ (fun _ : ParLoc => Matrix (κ ⊕ Unit → F2) (κ ⊕ Unit → F2) ℂ)
+    MultilinearMap (RingHom.id ℂ) (fun _ : ParLoc => Matrix (κ ⊕ Unit → F2) (κ ⊕ Unit → F2) ℂ)
       (Matrix (κ ⊕ Unit → F2) (κ ⊕ Unit → F2) ℂ) :=
   mlSumElim seqBilQ (slayer 1)
     (mlSumElim seqBilQ (slayer (cnotM (Sum.inl i) (Sum.inr ())))
@@ -516,7 +517,7 @@ theorem allApply_frame {K : ℕ → ℕ → Matrix (Fin (n + 1) → F2) (Fin (n 
         exact hc (fun h0 => hc0 (by rw [h0, zero_mul])) i' h
       · rw [show i' = i by omega, shorSynd, hT i le_rfl, hρ'i]
         funext j
-        exact hc' (fun h0 => hc0 (by rw [h0, mul_zero])) j j.2
+        exact hc' (fun h0 => hc0 (by rw [h0, mul_zero])) j j.isLt
     · change roundApply (K i) (allApply n K _ i) n = _
       have hT' : shorTraj (chainChecks n) n e ρ' (i + 1) = roundTraj (chainChecks n) w σ n := by
         change roundTraj (chainChecks n) (shorTraj (chainChecks n) n e ρ' i) (ρ' i) n = _

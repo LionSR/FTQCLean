@@ -411,7 +411,7 @@ def schedEquiv (σ : List ((L × Instr Q K) ⊕ J)) (hnd : (σ.map lab).Nodup)
 (locations and events): the time-ordered product, later steps to the left. -/
 noncomputable def schedMulti (σ : List ((L × Instr Q K) ⊕ J)) (hnd : (σ.map lab).Nodup)
     (hc : ∀ i, i ∈ σ.map lab) (A : Type*) [Ring A] [Algebra ℂ A] :
-    MultilinearMap ℂ (fun _ : L ⊕ J => A) A :=
+    MultilinearMap (RingHom.id ℂ) (fun _ : L ⊕ J => A) A :=
   (MultilinearMap.mkPiAlgebraFin ℂ _ A).domDomCongr (schedEquiv σ hnd hc)
 
 theorem schedMulti_apply (σ : List ((L × Instr Q K) ⊕ J)) (hnd : (σ.map lab).Nodup)
@@ -440,7 +440,7 @@ theorem norm_schedMulti_le [Fintype L] [Fintype J] (σ : List ((L × Instr Q K) 
 locations being fixed to `G`: the map `M` of `PowerLawThreshold.coverWeight`. -/
 noncomputable def schedEvol (σ : List ((L × Instr Q K) ⊕ J)) (hnd : (σ.map lab).Nodup)
     (hc : ∀ i, i ∈ σ.map lab) {A : Type*} [Ring A] [Algebra ℂ A] (G : L → A) :
-    MultilinearMap ℂ (fun _ : J => A) A :=
+    MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A :=
   (schedMulti σ hnd hc A).currySum G
 
 theorem schedEvol_apply (σ : List ((L × Instr Q K) ⊕ J)) (hnd : (σ.map lab).Nodup)
@@ -512,7 +512,7 @@ theorem mem_lab (P : PairSchedule D H J) (i : D.L ⊕ J) : i ∈ P.sched.map lab
 
 /-- The evolution of computer and bath as a multilinear function of the event operators. -/
 noncomputable def evolM [DecidableEq J] (P : PairSchedule D H J) :
-    MultilinearMap ℂ (fun _ : J => Op (St D.Q D.K) H) (Op (St D.Q D.K) H) :=
+    MultilinearMap (RingHom.id ℂ) (fun _ : J => Op (St D.Q D.K) H) (Op (St D.Q D.K) H) :=
   schedEvol P.sched P.nodup P.mem_lab P.G
 
 theorem evolM_apply [DecidableEq J] (P : PairSchedule D H J) (y : J → Op (St D.Q D.K) H) :

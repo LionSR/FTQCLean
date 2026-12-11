@@ -132,7 +132,7 @@ theorem good_cnot_address (Φ : Finset (Site Edge n)) {i : Fin n} {a b c d : Edg
   by_cases empty : active = ∅
   · exact ⟨none, by simpa only [Option.toFinset_none, image_empty] using empty.symm⟩
   · obtain ⟨x, hx⟩ := card_eq_one.mp (Nat.le_antisymm count
-      (card_pos.mpr (nonempty_iff_ne_empty.mpr empty)))
+      (card_pos.mpr (ne_empty_iff_nonempty.mp empty)))
     have member : x ∈ active := hx ▸ mem_singleton_self x
     have full := (region_antitone s.wire (empty_subset (bad s.wire Φ)) i) (mem_inter.mp member).2
     rw [← s.placeCNOT_image hp] at full

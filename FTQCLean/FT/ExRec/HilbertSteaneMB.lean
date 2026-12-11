@@ -489,7 +489,7 @@ theorem blkCX_mul_encoder {κ : Type} (F : Steane713.code.Frame (Fin 1) κ)
     have ha2 : a ≠ j₂ := (Finset.mem_erase.1 (Finset.mem_erase.1 ha).2).1
     simp only [blkCXBits, Function.update_of_ne ha2]
   rw [hrest, ← mul_assoc, ← mul_assoc]
-  congr 1
+  refine congrArg (· * _) ?_
   simp only [blkCXBits, Function.update_self, Function.update_of_ne hj,
     encoderMatrix_apply F hZ hX z, Pi.add_apply]
   by_cases h1 : checkMatrix *ᵥ x j₁ = 0 ∧ parity (x j₁) = l j₁ 0

@@ -151,10 +151,10 @@ theorem norm_sum_cbadI_ne_le (C : STower.Circuit Out) {q₀ : ℝ} (hq₀ : 0 �
   by_cases h : Ω.Nonempty
   · rw [ite_eq_left h]
     refine sum_congr rfl fun Φ hΦ => ?_
-    rw [(mem_filter.mp hΦ).2, ite_eq_left (nonempty_iff_ne_empty.mp h)]
+    rw [(mem_filter.mp hΦ).2, ite_eq_left (ne_empty_iff_nonempty.symm.mp h)]
   · rw [ite_eq_right h]
     refine sum_eq_zero fun Φ hΦ => ?_
-    rw [(mem_filter.mp hΦ).2, ite_eq_right fun h' => h (nonempty_iff_ne_empty.mpr h')]
+    rw [(mem_filter.mp hΦ).2, ite_eq_right fun h' => h (ne_empty_iff_nonempty.symm.mpr h')]
 
 end Tower
 
@@ -297,10 +297,10 @@ theorem liftI (D : STower.Circuit Out) (Ψ : Finset D.L) (w wf : Fr D.Q) (F : D.
       opWait (gadOp (Lk := Lnk P) l ((hc l).choose) g) = true) →
       regRec (ftProg P) F' (gs P l g) = F' (gs P l g) := fun l g h =>
     regRec_eq_of_mw hndF hs (mem_ftProg_gad P (hc l).choose_spec g) h
-  have hre : ∀ (k : Lnk P) b g, (isMeas (ecOp (L := D.L) k.1.2 k b g) = true ∨
-      opWait (ecOp (L := D.L) k.1.2 k b g) = true) →
+  have hre : ∀ (k : Lnk P) b g, (isMeas (ecOp (L := D.L) k.val.2 k b g) = true ∨
+      opWait (ecOp (L := D.L) k.val.2 k b g) = true) →
       regRec (ftProg P) F' (es P k b g) = F' (es P k b g) := fun k b g h => by
-    obtain ⟨op, hm⟩ := hc k.1.1
+    obtain ⟨op, hm⟩ := hc k.val.1
     exact regRec_eq_of_mw hndF hs (mem_ftProg_ec P hnd hm k rfl b g) h
   have hkind : ∀ (l : D.L) (op : Op D.Q) (j : Fin 2) (i : Fin 7),
       (isMeas (gadOp (Lk := Lnk P) l op (Sum.inl (Sum.inr (j, true, i)))) = true ∨
@@ -316,8 +316,8 @@ theorem liftI (D : STower.Circuit Out) (Ψ : Finset D.L) (w wf : Fr D.Q) (F : D.
     fun k b j => funext fun i => hre k b _ (Or.inl rfl)
   have hhe : ∀ k b, hRec (es P k b) (regRec (ftProg P) F') = hRec (es P k b) F' :=
     fun k b => funext fun i => hre k b _ (Or.inl rfl)
-  have hkl : ∀ k : Lnk P, k.1.1 ∈ D.prog.map Prod.fst := fun k => by
-    have := BitTower.mem_of_mem_outs k.2.1
+  have hkl : ∀ k : Lnk P, k.val.1 ∈ D.prog.map Prod.fst := fun k => by
+    have := BitTower.mem_of_mem_outs k.property.1
     rwa [map_fst_skel] at this
   refine ⟨fun k b j => ?_, fun k b => ?_, fun l j => ?_, fun l => ?_, fun l => ?_⟩
   · rw [hpe]; exact (hec k (hkl k) b).1 j

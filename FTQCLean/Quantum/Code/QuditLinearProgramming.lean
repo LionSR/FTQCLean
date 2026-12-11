@@ -160,7 +160,7 @@ end QCode
 namespace QuditStabCode
 
 /-- **There is no `[[11, 7, 3]]₃` qutrit stabilizer code** (more generally none with `k ≥ 7`). -/
-theorem not_distGE_three_of_card_eleven {ι : Type*} [Fintype ι] [Fact (Nat.Prime 3)]
+theorem not_distGE_three_of_card_eleven {ι : Type*} [Fintype ι]
     (S : QuditStabCode 3 ι) (hn : Fintype.card ι = 11) (hk : 7 ≤ S.numLogical) :
     ¬ S.DistGE 3 := by
   classical

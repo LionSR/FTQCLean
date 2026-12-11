@@ -407,7 +407,7 @@ def tSupp (PA : LocGadget ι LA ((ι → F2) → ℂ)) : TLoc ι LA → Finset (
 /-- A layer of fault locations on the register, one on each position, followed (on the right) by
 the matrix `F`: `N ↦ (∏ᵢ N i) F`. -/
 noncomputable def layerT (F : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ) :
-    MultilinearMap ℂ (fun _ : ι => Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ)
+    MultilinearMap (RingHom.id ℂ) (fun _ : ι => Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ)
       (Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ) :=
   (LinearMap.mulRight ℂ F).compMultilinearMap (prodML ι _)
 
@@ -420,14 +420,14 @@ theorem layerT_pauli (F : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ)
 /-- The layer of fault locations after the correction, on the data block: the fault operators
 are restricted to the data block. -/
 noncomputable def corrLayer :
-    MultilinearMap ℂ (fun _ : ι => Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ)
+    MultilinearMap (RingHom.id ℂ) (fun _ : ι => Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ)
       (Matrix (ι → F2) (ι → F2) ℂ) :=
   (prodML ι _).compLinearMap fun _ => restrictLin fun i : ι => ((0 : Fin 2), i)
 
 /-- The magic ancilla as a multilinear function of the fault operators of its preparation,
 restricted to the ancilla block. -/
 noncomputable def ancPrep (PA : LocGadget ι LA ((ι → F2) → ℂ)) :
-    MultilinearMap ℂ (fun _ : LA => Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ)
+    MultilinearMap (RingHom.id ℂ) (fun _ : LA => Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ)
       ((ι → F2) → ℂ) :=
   PA.eval.compLinearMap fun _ => restrictLin fun i : ι => ((1 : Fin 2), i)
 
@@ -1264,7 +1264,7 @@ theorem restrictLin_one_block (b : Fin 2) :
 
 theorem magicPrep_eval_one : magicPrep.eval (fun _ => 1) = magicA := by
   change applyLin magicA (prodML (Fin 7) _ fun _ => 1) = _
-  rw [prodML_one]
+  rw [prodML_one, applyLin, LinearMap.coe_mk, AddHom.coe_mk]
   exact Matrix.one_mulVec _
 
 /-- **The fault-free Steane `T` gadget** for the record `m`: the correction decided by `m`, the `Z`

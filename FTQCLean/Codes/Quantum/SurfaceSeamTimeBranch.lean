@@ -139,7 +139,7 @@ theorem through_apply (h : History m T) (o : Tape m T) (i : Fin (T + 1))
       rw [tape,accumulated_zero,← xor_iff,eq_expected,seed_first]
       simp [z]
     apply if_ctx_congr _ (fun _ => rfl) (fun _ => rfl)
-    simpa only [le_zero_iff,forall_eq] using cond
+    simpa only [nonpos_iff_eq_zero,forall_eq] using cond
   | succ j ih =>
     change (observe _ * (shift (h.data j.succ) * through h o j.castSucc)) *ᵥ ψ = _
     rw [← Matrix.mulVec_mulVec,← Matrix.mulVec_mulVec,ih,accumulated_succ]

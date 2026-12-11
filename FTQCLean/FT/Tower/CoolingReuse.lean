@@ -1146,7 +1146,7 @@ stochastic Pauli noise `ν` of the locations of `B` (the faults of a reused qubi
 location of its preparation), on the input `ρ` of all its qubits. -/
 noncomputable def reuseOut (B : STower.Circuit Out) (γ η : ℝ) (k : ℕ) (ρ : RM B.Q)
     (ν : AdvNoise (snoisy B) I) (o : Out) : ℝ :=
-  ∑ i, ν.w i * reuseLaw B γ η k ρ (ν.real i).1 o
+  ∑ i, ν.w i * reuseLaw B γ η k ρ (ν.real i).val o
 
 theorem reusePop_nonneg {γ η : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (hη1 : η ≤ 1) (k : ℕ) :
     0 ≤ reusePop γ η k :=
@@ -1190,8 +1190,8 @@ theorem exists_advNoise_reuse (B : STower.Circuit Out) (hB : PrepFirstH B.gates 
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [reuseLaw_eq B hγ hγ1 hη hη1, Finset.mul_sum]
   refine Finset.sum_congr rfl fun b _ => ?_
-  have hI : MTower.bornLawI B ρ ((ν.real i).1 + fun l => HCool.coolFault B l (b l)) =
-      B.bornLaw ((ν.real i).1 + fun l => HCool.coolFault B l (b l)) := by
+  have hI : MTower.bornLawI B ρ ((ν.real i).val + fun l => HCool.coolFault B l (b l)) =
+      B.bornLaw ((ν.real i).val + fun l => HCool.coolFault B l (b l)) := by
     rw [← HCool.bornLawI_vac]
     funext o'
     unfold MTower.bornLawI
@@ -1388,7 +1388,7 @@ theorem magic_reuse_statDist_le {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ} 
     {p γ η : ℝ} (hp0 : 0 ≤ p) (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (hη : 0 ≤ η) (hη1 : η ≤ 1) (k : ℕ)
     (hth : p + reusePop γ η k ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (snoisy (ilevel A ρ l).B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun o => ∑ i, ν.w i * reusePhysLaw (ilevel A ρ l) γ η k (ν.real i).1 o)
+    statDist (fun o => ∑ i, ν.w i * reusePhysLaw (ilevel A ρ l) γ η k (ν.real i).val o)
       (A.adaptLaw ρ) ≤ Fintype.card A.C.L *
         (towerThreshold * ((p + reusePop γ η k) / towerThreshold) ^ (2 ^ l)) := by
   set e := reusePop γ η k
@@ -1417,7 +1417,7 @@ the `X` basis. -/
 theorem tInj_reuse_statDist_le {p γ : ℝ} (hp0 : 0 ≤ p) (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (k : ℕ)
     (hth : p + (1 - γ) ^ k / 2 ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (snoisy (ilevel tInj rhoA l).B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun o => ∑ i, ν.w i * reusePhysLaw (ilevel tInj rhoA l) γ 1 k (ν.real i).1 o)
+    statDist (fun o => ∑ i, ν.w i * reusePhysLaw (ilevel tInj rhoA l) γ 1 k (ν.real i).val o)
       (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
         6 * (towerThreshold * ((p + (1 - γ) ^ k / 2) / towerThreshold) ^ (2 ^ l)) := by
   have h := magic_reuse_statDist_le isDensity_rhoA hp0 hγ hγ1 zero_le_one le_rfl k

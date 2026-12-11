@@ -206,15 +206,15 @@ noncomputable def enoisy :
   Real Φ := {x : (PSite b.C.prog → Fault) ×
       Matrix (PQ b.C.prog → F2) (PQ b.C.prog → F2) ℂ //
     BConfL b E Φ x.1 ∧ MTower.IsDensity x.2 ∧ ((∀ e, Sum.inr e ∉ Φ) → x.2 = b.inp)}
-  out x := (b.withInp x.1.2).physLaw out x.1.1
+  out x := (b.withInp x.val.2).physLaw out x.val.1
   ideal := b.physLaw out 0
-  isProbDist_out x := PBot.isProbDist_physLaw out (hg.withInp x.2.2.1) x.1.1
+  isProbDist_out x := PBot.isProbDist_physLaw out (hg.withInp x.property.2.1) x.val.1
   isProbDist_ideal := PBot.isProbDist_physLaw out hg 0
   out_empty x := by
-    have h2 : x.1.2 = b.inp := x.2.2.2 fun e => Finset.notMem_empty _
-    have h1 : x.1.1 = 0 := funext fun l =>
-      (x.2.1 l).2 (by simp) (by simp)
-    change (b.withInp x.1.2).physLaw out x.1.1 = _
+    have h2 : x.val.2 = b.inp := x.property.2.2 fun e => Finset.notMem_empty _
+    have h1 : x.val.1 = 0 := funext fun l =>
+      (x.property.1 l).2 (by simp) (by simp)
+    change (b.withInp x.val.2).physLaw out x.val.1 = _
     rw [h1, h2]
 
 variable {I : Type} [Fintype I]
@@ -227,7 +227,7 @@ noncomputable def bottomOf (ν : AdvNoise (enoisy out b hg E) I) :
   w_nonneg := ν.w_nonneg
   w_sum := ν.w_sum
   path i := (ν.path i).preimage Sum.inl Sum.inl_injective.injOn
-  real i := ⟨(ν.real i).1.1, (ν.real i).2.1⟩
+  real i := ⟨(ν.real i).val.1, (ν.real i).property.1⟩
   rate x := ν.rate (Sum.inl x)
   sum_superset_le S := by
     have h := ν.sum_superset_le (S.map Function.Embedding.inl)
@@ -254,8 +254,9 @@ theorem statDist_enoisy_le (ν : AdvNoise (enoisy out b hg E) I) :
   have hgood : ∀ i, ¬ bad i → (enoisy out b hg E).out (ν.real i) =
       (b.pnoisy out hg).out ((bottomOf out b hg E ν).real i) := by
     intro i hi
-    have h2 : (ν.real i).1.2 = b.inp := (ν.real i).2.2.2 fun e he => hi ⟨e, he⟩
-    change (b.withInp (ν.real i).1.2).physLaw out (ν.real i).1.1 = b.physLaw out (ν.real i).1.1
+    have h2 : (ν.real i).val.2 = b.inp := (ν.real i).property.2.2 fun e he => hi ⟨e, he⟩
+    change (b.withInp (ν.real i).val.2).physLaw out (ν.real i).val.1 =
+      b.physLaw out (ν.real i).val.1
     rw [h2]
   have hpd : ∀ i, IsProbDist ((enoisy out b hg E).out (ν.real i)) := fun i =>
     (enoisy out b hg E).isProbDist_out _

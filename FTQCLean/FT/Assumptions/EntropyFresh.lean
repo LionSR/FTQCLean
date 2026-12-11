@@ -114,7 +114,8 @@ theorem isKrausCP_traceOneMap : IsKrausCP (traceOneMap d) := by
       split_ifs <;> simp [trace]
   simp only [h, traceOneMap_apply]
   ext i j
-  simp only [Matrix.sum_apply, Matrix.single_apply, Matrix.smul_apply, one_apply, smul_eq_mul]
+  simp only [Matrix.sum_apply, Matrix.single_apply, Matrix.smul_apply, Matrix.one_apply,
+    smul_eq_mul]
   by_cases hij : i = j
   · subst hij; simp
   · simp only [hij, ite_false, mul_zero]
@@ -159,7 +160,7 @@ theorem tensorMapId_replaceMap {m : Type*} (q : ℝ)
   ext ⟨i₁, i₂⟩ ⟨j₁, j₂⟩
   simp only [tensorMapId_apply, replaceMap_apply, Matrix.add_apply, Matrix.smul_apply,
     smul_eq_mul, kroneckerMap_apply, partialTraceLeft_apply, trace, Matrix.diag, bipartiteSlice,
-    one_apply]
+    Matrix.one_apply]
   split_ifs <;> ring
 
 end Channel
@@ -588,7 +589,7 @@ theorem map_depolarizingChannel_eq {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
       ∑ a, ∑ b, (depolarizingChannel p).op k u a * star ((depolarizingChannel p).op k v b) *
         ρ a b := by
     intro k
-    simp only [mul_apply, conjTranspose_apply, Finset.sum_mul]
+    simp only [Matrix.mul_apply, conjTranspose_apply, Finset.sum_mul]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun a _ => ?_
     ring
@@ -596,7 +597,7 @@ theorem map_depolarizingChannel_eq {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
   rw [Finset.sum_comm]
   simp_rw [Finset.sum_comm (s := Finset.univ (α := (depolarizingChannel p).Index)),
     ← Finset.sum_mul, FreshAncilla.depolarizing_op_mul_star_sum hp0 hp1]
-  rw [Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply, Matrix.smul_apply, one_apply]
+  rw [Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply, Matrix.smul_apply, Matrix.one_apply]
   simp only [FreshAncilla.sum_zmod2, trace, Matrix.diag]
   have h01 : ∀ w : ZMod 2, w = 0 ∨ w = 1 := by decide
   have hne : (0 : ZMod 2) ≠ 1 := by decide

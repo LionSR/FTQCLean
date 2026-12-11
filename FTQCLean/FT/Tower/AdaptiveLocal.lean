@@ -80,10 +80,10 @@ locations, and every location of a block is owned by the owner of its location. 
 noncomputable def convLevel (lv : Level A) (σ : lv.B.Q → P) (path : lv.B.Q → lv.B.Q → List P) :
     Level A where
   B := conv lv.B σ path
-  hadK κ y := if y.1.2.1 then lv.hadK κ y.1.1 else false
-  phK κ y := if y.1.2.1 then lv.phK κ y.1.1 else false
+  hadK κ y := if y.val.2.1 then lv.hadK κ y.val.1 else false
+  phK κ y := if y.val.2.1 then lv.phK κ y.val.1 else false
   roK κ r := lv.roK κ fun l => r (mainLab lv.B σ path l)
-  own y := lv.own y.1.1
+  own y := lv.own y.val.1
 
 omit [Fintype P] in
 /-- The converted program does not depend on the flags. -/
@@ -101,8 +101,8 @@ flags `had`, `ph` is the conversion of `D` with the flags of the flagged locatio
 theorem conv_reflag {Out' Out'' : Type} (D : STower.Circuit Out') (had ph : D.L → Bool)
     (ro : (D.L → Bool) → Out'') (σ : D.Q → P) (path : D.Q → D.Q → List P) :
     conv (reflag D had ph ro) σ path = reflag (conv D σ path)
-      (fun y => if y.1.2.1 then had y.1.1 else false)
-      (fun y => if y.1.2.1 then ph y.1.1 else false)
+      (fun y => if y.val.2.1 then had y.val.1 else false)
+      (fun y => if y.val.2.1 then ph y.val.1 else false)
       (fun r => ro fun l => r (mainLab D σ path l)) := by
   have hp := progOf_reflag D had ph ro σ path D.prog (fun _ h => h)
   unfold QLocal.conv reflag
@@ -133,7 +133,7 @@ theorem fst_of_mem_rawBlock {Q L : Type} {σ : Q → P} {path : Q → Q → List
 theorem pairwise_conv_prog (lv : Level A) (σ : lv.B.Q → P) (path : lv.B.Q → lv.B.Q → List P)
     (hs : lv.B.prog.Pairwise fun x y => A.rk (lv.own x.1) ≤ A.rk (lv.own y.1)) :
     (conv lv.B σ path).prog.Pairwise fun x y =>
-      A.rk (lv.own x.1.1.1) ≤ A.rk (lv.own y.1.1.1) := by
+      A.rk (lv.own x.1.val.1) ≤ A.rk (lv.own y.1.val.1) := by
   have h : (lv.B.prog.flatMap (rawBlock σ path)).Pairwise fun x y =>
       A.rk (lv.own x.1.1) ≤ A.rk (lv.own y.1.1) := by
     refine List.pairwise_flatMap.mpr ⟨fun x _ => ?_, ?_⟩
@@ -155,13 +155,13 @@ theorem good_conv {lv : Level A} (hg : Good A lv) {σ : lv.B.Q → P}
     rw [slice_convLevel] at h
     exact h
   flags κ κ' s h := by
-    obtain ⟨h1, h2⟩ := hg.flags κ κ' s.1.1 h
+    obtain ⟨h1, h2⟩ := hg.flags κ κ' s.val.1 h
     refine ⟨?_, ?_⟩
-    · change (if s.1.2.1 then lv.hadK κ s.1.1 else false) =
-        (if s.1.2.1 then lv.hadK κ' s.1.1 else false)
+    · change (if s.val.2.1 then lv.hadK κ s.val.1 else false) =
+        (if s.val.2.1 then lv.hadK κ' s.val.1 else false)
       rw [h1]
-    · change (if s.1.2.1 then lv.phK κ s.1.1 else false) =
-        (if s.1.2.1 then lv.phK κ' s.1.1 else false)
+    · change (if s.val.2.1 then lv.phK κ s.val.1 else false) =
+        (if s.val.2.1 then lv.phK κ' s.val.1 else false)
       rw [h2]
   sorted := pairwise_conv_prog lv σ path hg.sorted
   ro κ κ' ρ ρ' i hκ hρ := hg.ro κ κ' _ _ i hκ fun t ht => hρ (mainLab lv.B σ path t) ht
@@ -175,19 +175,19 @@ theorem exists_conv_law (lv : Level A) (hg : Good A lv) {σ : lv.B.Q → P}
     (hWF : WF σ o₀) (hocc : OccOK σ o₀ lv.B.prog) {Φ : Finset (convLevel lv σ path).B.L}
     (G : (anoisy (convLevel lv σ path) (good_conv hg hs)).Real Φ) :
     ∃ G' : (A.C.L → Bool) → lv.B.L → Fault,
-      (∀ κ l, l ∉ Φ.image (fun y => y.1.1) → G' κ l = 0) ∧
-      ∀ κ, (lv.slice κ).bornLaw (G' κ) = ((convLevel lv σ path).slice κ).bornLaw (G.1 κ) := by
-  have hS : ∀ κ, ∃ G' : lv.B.L → Fault, (∀ l, l ∉ Φ.image (fun y => y.1.1) → G' l = 0) ∧
-      (lv.slice κ).bornLaw G' = ((convLevel lv σ path).slice κ).bornLaw (G.1 κ) := by
+      (∀ κ l, l ∉ Φ.image (fun y => y.val.1) → G' κ l = 0) ∧
+      ∀ κ, (lv.slice κ).bornLaw (G' κ) = ((convLevel lv σ path).slice κ).bornLaw (G.val κ) := by
+  have hS : ∀ κ, ∃ G' : lv.B.L → Fault, (∀ l, l ∉ Φ.image (fun y => y.val.1) → G' l = 0) ∧
+      (lv.slice κ).bornLaw G' = ((convLevel lv σ path).slice κ).bornLaw (G.val κ) := by
     intro κ
-    obtain ⟨G', hG', h⟩ := bornLaw_conv (lv.slice κ) σ path hs o₀ hWF hocc (G.1 κ)
+    obtain ⟨G', hG', h⟩ := bornLaw_conv (lv.slice κ) σ path hs o₀ hWF hocc (G.val κ)
     refine ⟨G', fun l hl => ?_,
-      h.symm.trans (bornLaw_of_eq (slice_convLevel lv σ path κ) (G.1 κ) (G.1 κ) HEq.rfl)⟩
+      h.symm.trans (bornLaw_of_eq (slice_convLevel lv σ path κ) (G.val κ) (G.val κ) HEq.rfl)⟩
     by_contra hne
     obtain ⟨y, hy, hFy⟩ := hG' l hne
     by_cases hΦ : y ∈ Φ
     · exact hl (Finset.mem_image.mpr ⟨y, hΦ, hy⟩)
-    · exact hFy (G.2.1 κ y hΦ)
+    · exact hFy (G.property.1 κ y hΦ)
   choose G' hG' hlaw using hS
   exact ⟨G', hG', hlaw⟩
 
@@ -197,13 +197,13 @@ noncomputable def convRef (lv : Level A) (hg : Good A lv) {σ : lv.B.Q → P}
     {path : lv.B.Q → lv.B.Q → List P} (hs : SafeWalks σ path) (o₀ : P → Option lv.B.Q)
     (hWF : WF σ o₀) (hocc : OccOK σ o₀ lv.B.prog) :
     LocationRefinement (anoisy (convLevel lv σ path) (good_conv hg hs)) (anoisy lv hg) where
-  parent y := y.1.1
+  parent y := y.val.1
   sim {Φ} G := by
     obtain ⟨G', hG', hlaw⟩ := exists_conv_law lv hg hs o₀ hWF hocc G
-    have he : lv.lawG G' = (convLevel lv σ path).lawG G.1 := by
+    have he : lv.lawG G' = (convLevel lv σ path).lawG G.val := by
       funext x
       simp only [Level.lawG, hlaw]
-    exact ⟨⟨G', hG', he ▸ G.2.2⟩, he⟩
+    exact ⟨⟨G', hG', he ▸ G.property.2⟩, he⟩
 
 /-- **The conversion keeps the ideal outcome distribution.** -/
 theorem anoisy_convLevel_ideal (lv : Level A) (hg : Good A lv) {σ : lv.B.Q → P}
@@ -281,20 +281,20 @@ noncomputable def stepRef {N : ℕ} (lv : Level A) (hg : Good A lv) (pos : lv.B.
       (anoisy (convLevel (stepLevel lv) (stripσ (slot lv.B pos)) (stripW (slot lv.B pos)))
         (good_conv (good_step hg) (safeWalks_strip _)))
       (anoisy lv.next hg.next) where
-  parent y := y.1.1
+  parent y := y.val.1
   sim {Φ} G := by
     obtain ⟨G', hG', hlaw⟩ := exists_conv_law (stepLevel lv) (good_step hg) (safeWalks_strip _) _
       (wf_none _) (occOK_stepLevel lv hg pos hpos) G
     have hlaw' : ∀ κ, (lv.next.slice κ).bornLaw (G' κ) =
         ((convLevel (stepLevel lv) (stripσ (slot lv.B pos))
-          (stripW (slot lv.B pos))).slice κ).bornLaw (G.1 κ) := by
+          (stripW (slot lv.B pos))).slice κ).bornLaw (G.val κ) := by
       intro κ
       exact (Circuit.bornLaw_fixC (lv.next.slice κ) (hg.next.prep κ) (G' κ)).symm.trans (hlaw κ)
     have he : lv.next.lawG G' = (convLevel (stepLevel lv) (stripσ (slot lv.B pos))
-        (stripW (slot lv.B pos))).lawG G.1 := by
+        (stripW (slot lv.B pos))).lawG G.val := by
       funext x
       simp only [Level.lawG, hlaw']
-    exact ⟨⟨G', hG', he ▸ G.2.2⟩, he⟩
+    exact ⟨⟨G', hG', he ▸ G.property.2⟩, he⟩
 
 /-- **The blocks of a local step have at most `7 (70 r + 70) + 1` locations** if the level has
 range `r`. -/
@@ -403,7 +403,7 @@ decoding the logical record in time order and applying the gates chosen on it. -
 theorem atower_physLaw_statDist_le (X : APlaced A) {r₀ : ℕ} (h0 : RangeOK X.pos X.lv.B.prog r₀)
     {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ thresholdRate (localConst r₀) 1) (l : ℕ)
     (ν : AdvNoise (snoisy (atower X l).lv.B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (atower X l).lv.physLaw (ν.real i).1 x)
+    statDist (fun x => ∑ i, ν.w i * (atower X l).lv.physLaw (ν.real i).val x)
         (anoisy X.lv X.good).ideal ≤ Fintype.card X.lv.B.L *
       (thresholdRate (localConst r₀) 1 * (p / thresholdRate (localConst r₀) 1) ^ (2 ^ l)) := by
   have hg := (atower X l).good
@@ -412,7 +412,7 @@ theorem atower_physLaw_statDist_le (X : APlaced A) {r₀ : ℕ} (h0 : RangeOK X.
       w_nonneg := ν.w_nonneg
       w_sum := ν.w_sum
       path := ν.path
-      real := fun i => ⟨fun _ => (ν.real i).1, fun _ => (ν.real i).2, by
+      real := fun i => ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property, by
         rw [Level.lawG_const hg]; exact Level.isProbDist_physLaw hg _⟩
       rate := ν.rate
       sum_superset_le := ν.sum_superset_le }
@@ -420,7 +420,7 @@ theorem atower_physLaw_statDist_le (X : APlaced A) {r₀ : ℕ} (h0 : RangeOK X.
   convert h using 2
   funext x
   refine Finset.sum_congr rfl fun i _ => ?_
-  rw [anoisy_out_const (atower X l).lv hg (ν'.real i) (ν.real i).1 rfl]
+  rw [anoisy_out_const (atower X l).lv hg (ν'.real i) (ν.real i).val rfl]
 
 end Tower
 
@@ -473,7 +473,7 @@ nearest neighbours of two lines (`isNN_localized`, `isNN_atower`). -/
 theorem localize_adaptive_statDist_le (pos : A.C.Q → Fin N) (hpos : Function.Injective pos)
     {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 708971684445) (l : ℕ)
     (ν : AdvNoise (snoisy (atower (localized A pos) l).lv.B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (atower (localized A pos) l).lv.physLaw (ν.real i).1 x)
+    statDist (fun x => ∑ i, ν.w i * (atower (localized A pos) l).lv.physLaw (ν.real i).val x)
         A.bornLaw ≤ Fintype.card (localized A pos).lv.B.L *
       (1 / 708971684445 * (p / (1 / 708971684445)) ^ (2 ^ l)) := by
   have h := atower_physLaw_statDist_le (localized A pos) (rangeOK_localized pos) hp0

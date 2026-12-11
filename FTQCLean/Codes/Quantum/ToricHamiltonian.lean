@@ -190,10 +190,10 @@ theorem sector_component_eq_zero (hL : 2 ≤ L) {H : Matrix (Edge L → F2) (Edg
   have hind := Pauli.iSupIndep_syndromeSpace (checks hL)
   rw [iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero] at hind
   refine hind univ (fun s => (en s - E) • (μ s : (Edge L → F2) → ℂ))
-    (fun s _ => Submodule.smul_mem _ _ (μ s).2) ?_ s (mem_univ s)
+    (fun s _ => Submodule.smul_mem _ _ (μ s).property) ?_ s (mem_univ s)
   have hH : ∑ s, en s • (μ s : (Edge L → F2) → ℂ) = E • ψ := by
     rw [← h, ← hμ, Matrix.mulVec_sum]
-    exact Finset.sum_congr rfl fun s _ => (hen s _ (μ s).2).symm
+    exact Finset.sum_congr rfl fun s _ => (hen s _ (μ s).property).symm
   simp only [sub_smul, Finset.sum_sub_distrib, hH, ← Finset.smul_sum, hμ, sub_self]
 
 /-! ### Defects come in pairs -/
@@ -334,7 +334,7 @@ theorem hamiltonian_mulVec_eq_zero_iff (hL : 2 ≤ L) (ψ : (Edge L → F2) → 
       refine hc.resolve_left ?_
       exact_mod_cast hammingNorm_ne_zero_iff.2 hs
     rw [← sector_zero, ← hμ, Finset.sum_eq_single 0 (fun s _ hs => hz s hs) (by simp)]
-    exact (μ 0).2
+    exact (μ 0).property
   · intro h
     rw [← sector_zero] at h
     rw [hamiltonian_mulVec_of_mem_sector hL h, hammingNorm_zero, Nat.cast_zero, zero_smul]
@@ -353,7 +353,7 @@ theorem hamiltonian_eigenvalue (hL : 2 ≤ L) {ψ : (Edge L → F2) → ℂ} {E 
   have hc := sector_component_eq_zero hL _
     (fun s _ hφ => hamiltonian_mulVec_of_mem_sector hL hφ) h μ hμ s
   have hE : E = hammingNorm s := (sub_eq_zero.1 ((smul_eq_zero.1 hc).resolve_right hs)).symm
-  obtain ⟨m, hm⟩ := even_hammingNorm_of_mem_sector hL (μ s).2 hs
+  obtain ⟨m, hm⟩ := even_hammingNorm_of_mem_sector hL (μ s).property hs
   exact ⟨m, by rw [hE, hm]; push_cast; ring⟩
 
 /-- The Hamiltonian (17.5) has no eigenstate of energy `1`: a single defect is impossible. -/
@@ -416,10 +416,10 @@ theorem generatorHamiltonian_mulVec_eq_zero_iff (hL : 2 ≤ L) (f₀ v₀ : Site
       have hV : ∀ v, v ≠ v₀ → s (.inl v) = 0 := fun v hv =>
         (ZMod.val_eq_zero _).1 (hE.2 v (Finset.mem_erase.2 ⟨hv, mem_univ _⟩))
       have hF₀ : s (.inr f₀) = 0 := by
-        have hsum := sum_faces_eq_zero_of_mem_sector hL (μ s).2 hne
+        have hsum := sum_faces_eq_zero_of_mem_sector hL (μ s).property hne
         rwa [Finset.sum_eq_single f₀ (fun f _ hf => hF f hf) (by simp)] at hsum
       have hV₀ : s (.inl v₀) = 0 := by
-        have hsum := sum_stars_eq_zero_of_mem_sector hL (μ s).2 hne
+        have hsum := sum_stars_eq_zero_of_mem_sector hL (μ s).property hne
         rwa [Finset.sum_eq_single v₀ (fun v _ hv => hV v hv) (by simp)] at hsum
       apply hs
       funext i
@@ -431,7 +431,7 @@ theorem generatorHamiltonian_mulVec_eq_zero_iff (hL : 2 ≤ L) (f₀ v₀ : Site
         · rw [hf, hF₀]; rfl
         · rw [hF f hf]; rfl
     rw [← sector_zero, ← hμ, Finset.sum_eq_single 0 (fun s _ hs => hz s hs) (by simp)]
-    exact (μ 0).2
+    exact (μ 0).property
   · intro h
     rw [← sector_zero] at h
     rw [generatorHamiltonian_mulVec_of_mem_sector hL f₀ v₀ h]
@@ -542,7 +542,7 @@ private theorem bond_weight {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (x : F2) :
   have hq : 0 < 1 - p := by linarith
   have hs : Real.sqrt (p * (1 - p)) ^ 2 = p * (1 - p) := Real.sq_sqrt (by positivity)
   have he : Real.exp (nishimoriBeta p) ^ 2 = (1 - p) / p := by
-    rw [← Real.exp_nat_mul, show ((2 : ℕ) : ℝ) * nishimoriBeta p =
+    rw [← Real.exp_natCast_mul, show ((2 : ℕ) : ℝ) * nishimoriBeta p =
       Real.log ((1 - p) / p) by rw [nishimoriBeta]; push_cast; ring,
       Real.exp_log (div_pos hq hp0)]
   have hpos : 0 < Real.exp (nishimoriBeta p) := Real.exp_pos _

@@ -367,7 +367,7 @@ theorem zPart_mem (P : Pauli (Fin n)) :
     rcases eq_qb_or_eq_lastEmb hr v with ⟨i, rfl⟩ | ⟨j, rfl⟩
     · rw [Finset.sum_eq_single i (fun i' _ hi' =>
         Pi.single_eq_of_ne (fun h => hi' (qb_injective hr h).symm) _) (by simp)]
-      simp [i.2]
+      simp [i.isLt]
     · simp [Ne.symm (lastEmb_ne_qb hr _ j)]
   change (fun v : Fin n => if v.val < r then P.z v else 0) ∈ A
   rw [hdecomp]

@@ -375,7 +375,7 @@ def faultVecEquiv :
 /-- A `Z`-fault set `Φ` passes the `X`-stabilizer syndrome check of `QRM15` (`faultVec Φ ∈ C_X⊥`)
 if and only if the nonzero coordinate labels in `Φ` sum to `0` in `Fin 4 → ZMod 2`. -/
 theorem faultVec_mem_dual_C_X_iff (Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0}) :
-    faultVec Φ ∈ QRM15.C_X.dual ↔ ∑ q ∈ Φ, q.1 = 0 := by
+    faultVec Φ ∈ QRM15.C_X.dual ↔ ∑ q ∈ Φ, q.val = 0 := by
   rw [dual_C_X_eq_binaryHammingCode, binaryHammingCode, LinearCode.mem_ofCheck, funext_iff,
     funext_iff]
   refine forall_congr' fun i => ?_
@@ -391,46 +391,46 @@ private theorem add_eq_zero_iff_vec (u v : Fin 4 → ZMod 2) : u + v = 0 ↔ u =
     exact F2.vec_add_self u
 
 private theorem add_ne_zero_of_ne {a b : {x : Fin 4 → ZMod 2 // x ≠ 0}} (hab : a ≠ b) :
-    a.1 + b.1 ≠ 0 := by
+    a.val + b.val ≠ 0 := by
   intro h0
-  exact hab (Subtype.ext ((add_eq_zero_iff_vec a.1 b.1).1 h0))
+  exact hab (Subtype.ext ((add_eq_zero_iff_vec a.val b.val).1 h0))
 
 private theorem card_sum_zero_triples :
-    #{Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0} | ∑ q ∈ Φ, q.1 = 0 ∧ #Φ = 3} = 35 := by
+    #{Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0} | ∑ q ∈ Φ, q.val = 0 ∧ #Φ = 3} = 35 := by
   set Q := {x : Fin 4 → ZMod 2 // x ≠ 0}
-  set T : Finset (Finset Q) := univ.filter fun Φ : Finset Q => ∑ q ∈ Φ, q.1 = 0 ∧ #Φ = 3
+  set T : Finset (Finset Q) := univ.filter fun Φ : Finset Q => ∑ q ∈ Φ, q.val = 0 ∧ #Φ = 3
   set P : Finset (Q × Q) := (univ : Finset Q).offDiag
   let pairTriple : Q × Q → Finset Q := fun p =>
-    if h : p.1 ≠ p.2 then {p.1, p.2, ⟨p.1.1 + p.2.1, add_ne_zero_of_ne h⟩} else ∅
+    if h : p.1 ≠ p.2 then {p.1, p.2, ⟨p.1.val + p.2.val, add_ne_zero_of_ne h⟩} else ∅
   have hpt : ∀ {a b : Q} (h : a ≠ b),
-      pairTriple (a, b) = {a, b, ⟨a.1 + b.1, add_ne_zero_of_ne h⟩} :=
+      pairTriple (a, b) = {a, b, ⟨a.val + b.val, add_ne_zero_of_ne h⟩} :=
     fun h => dite_eq_left h
   have hmaps : ∀ p ∈ P, pairTriple p ∈ T := by
     rintro ⟨a, b⟩ hp
     have hab : a ≠ b := (Finset.mem_offDiag.1 hp).2.2
-    let c : Q := ⟨a.1 + b.1, add_ne_zero_of_ne hab⟩
+    let c : Q := ⟨a.val + b.val, add_ne_zero_of_ne hab⟩
     have hac : a ≠ c := by
       intro h
-      have h1 : a.1 = a.1 + b.1 := congrArg Subtype.val h
-      have hb0 : b.1 = 0 := by
-        have := congrArg (a.1 + ·) h1
+      have h1 : a.val = a.val + b.val := congrArg Subtype.val h
+      have hb0 : b.val = 0 := by
+        have := congrArg (a.val + ·) h1
         simpa [← add_assoc, F2.vec_add_self] using this.symm
-      exact b.2 hb0
+      exact b.property hb0
     have hbc : b ≠ c := by
       intro h
-      have h1 : b.1 = a.1 + b.1 := congrArg Subtype.val h
-      have ha0 : a.1 = 0 := by
-        have := congrArg (· + b.1) h1
+      have h1 : b.val = a.val + b.val := congrArg Subtype.val h
+      have ha0 : a.val = 0 := by
+        have := congrArg (· + b.val) h1
         simpa [add_assoc, F2.vec_add_self] using this.symm
-      exact a.2 ha0
+      exact a.property ha0
     have hcard3 : #({a, b, c} : Finset Q) = 3 := by
       rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
       · simp [hbc]
       · simp [hab, hac]
-    have hsum0 : ∑ q ∈ ({a, b, c} : Finset Q), q.1 = 0 := by
+    have hsum0 : ∑ q ∈ ({a, b, c} : Finset Q), q.val = 0 := by
       rw [Finset.sum_insert (by simp [hab, hac]), Finset.sum_insert (by simp [hbc]),
         Finset.sum_singleton]
-      change a.1 + (b.1 + (a.1 + b.1)) = 0
+      change a.val + (b.val + (a.val + b.val)) = 0
       rw [← add_assoc, F2.vec_add_self]
     simp only [T, mem_filter, mem_univ, true_and, hpt hab]
     exact ⟨hsum0, hcard3⟩
@@ -461,14 +461,14 @@ private theorem card_sum_zero_triples :
           exact (Finset.mem_erase.1 hc_mem).1
         have hΦeq : Φ = {a, b, c} := by
           rw [← Finset.insert_erase ha, ← Finset.insert_erase hb', hc]
-        have hsum3 : a.1 + (b.1 + c.1) = 0 := by
+        have hsum3 : a.val + (b.val + c.val) = 0 := by
           rw [hΦeq, Finset.sum_insert (by simp [hab, hca.symm]),
             Finset.sum_insert (by simp [hcb.symm]), Finset.sum_singleton] at hsum
           exact hsum
-        have hc_eq : c = ⟨a.1 + b.1, add_ne_zero_of_ne hab⟩ := by
+        have hc_eq : c = ⟨a.val + b.val, add_ne_zero_of_ne hab⟩ := by
           apply Subtype.ext
-          have h1 : (a.1 + b.1) + c.1 = 0 := by rwa [add_assoc]
-          exact ((add_eq_zero_iff_vec (a.1 + b.1) c.1).1 h1).symm
+          have h1 : (a.val + b.val) + c.val = 0 := by rwa [add_assoc]
+          exact ((add_eq_zero_iff_vec (a.val + b.val) c.val).1 h1).symm
         rw [hΦeq, hc_eq]
     rw [hfilt, Finset.offDiag_card, hcard]
   have hcount : #P = ∑ Φ ∈ T, #{p ∈ P | pairTriple p = Φ} :=
@@ -486,7 +486,7 @@ theorem card_logicalZ_weight_three :
     #{z : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2 |
       z ∈ QRM15.C_X.dual ∧ z ∉ QRM15.C_Z ∧ hammingNorm z = 3} = 35 := by
   have hbij :
-      #{Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0} | ∑ q ∈ Φ, q.1 = 0 ∧ #Φ = 3} =
+      #{Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0} | ∑ q ∈ Φ, q.val = 0 ∧ #Φ = 3} =
       #{z : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2 |
         z ∈ QRM15.C_X.dual ∧ z ∉ QRM15.C_Z ∧ hammingNorm z = 3} := by
     refine Finset.card_equiv faultVecEquiv fun Φ => ?_

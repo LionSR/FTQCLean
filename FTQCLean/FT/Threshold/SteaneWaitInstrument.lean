@@ -89,8 +89,9 @@ theorem EC.transfer (h : EC) (r : ECRaw) (P : Pauli Wire) {d : Ket}
     have sel : chosen (roundLog r.1) (roundLog r.2.1) (roundLog r.2.2) =
         labelSector (h.picked P) := by
       rw [chosen, u, v, w, EC.picked]
-      split <;> rfl
-    rw [sel, EC.out, act_mul]
+      dsimp only
+      split_ifs <;> rfl
+    rw [sel, EC.out, act_mul, frame, Matrix.mulVecLin_apply]
     rfl
 
 set_option maxRecDepth 4000 in

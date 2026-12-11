@@ -269,7 +269,9 @@ theorem sourceFirst_factor (α : W) (ha : Function.Injective α) (h₀ : ∀ i, 
     rw [QuantumCircuit.UnitaryCircuit.op_adjoint]
     exact Matrix.mem_unitaryGroup_iff'.mp U.op_mem_unitaryGroup
   refine ⟨(U.op *ᵥ k) y, ?_⟩
-  rw [sourceFirst, hmasked, Matrix.mulVec_smul, Matrix.mulVec_mulVec, hInv, Matrix.one_mulVec]
+  rw [sourceFirst]
+  dsimp only
+  rw [hmasked, Matrix.mulVec_smul, Matrix.mulVec_mulVec, hInv, Matrix.one_mulVec]
 
 /-- With both initial blocks clean the actual recorded words lie in
 their respective codes, with no conditional error on the first block. -/
@@ -463,6 +465,7 @@ theorem nativeSource_on_selected (α : W) (ha : Function.Injective α) (h₀ : �
     exact congrFun (labelZero_eq p α h₀ d) x
   dsimp only
   rw [nativeSourceBranch, hclean, selectedSourceRecord]
+  dsimp only
   split_ifs with h
   · rw [sourceBranch_on_image p α ha h₀ e hm, ite_eq_left ‹_›]
   · rw [sourceBranch_on_image p α ha h₀ e hm, ite_eq_right ‹_›]

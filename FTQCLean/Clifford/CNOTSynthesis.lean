@@ -212,7 +212,7 @@ theorem eq_one_of_isUpperUnitriOn {A : Matrix (Fin n) (Fin n) F2} (hU : IsUpperU
   ext r c
   rcases lt_or_ge c r with h | h
   · rw [(hU c c.isLt).2 r h, one_apply_ne (Fin.ne_of_gt h)]
-  · rw [hL r c h, one_apply]
+  · rw [hL r c h, Matrix.one_apply]
 
 /-- The transpose of an upper unitriangular matrix is lower unitriangular. -/
 theorem IsUpperUnitriOn.isLowerUnitri_transpose {A : Matrix (Fin n) (Fin n) F2}

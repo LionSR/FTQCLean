@@ -169,7 +169,7 @@ def layer (L : ℕ) (d : Direction) : Layer (geometry L) KrausGate (System L) (S
     have hj : j = d := mem_singleton.mp (mem_product.mp hj).1
     subst i; subst j
     exact disjoint_cells d fun h => hne (Prod.ext rfl h)
-  gate b := cnot b.1.1 b.1.2
+  gate b := cnot b.val.1 b.val.2
   onsite _ := KrausFamily.single 1
 
 private theorem covered (d : Direction) (w : Wire L) :
@@ -200,7 +200,7 @@ private theorem agrees (d : Direction) (x y : Bits L) :
 theorem layer_kraus (d : Direction) (p : (layer L d).Index) (y x : Bits L) :
     (layer L d).kraus KrausGate.ev p y x = if y = step d x then 1 else 0 := by
   rw [Layer.kraus_apply]
-  have free : IsEmpty (layer L d).Free := ⟨fun v => v.2 (covered d v.1)⟩
+  have free : IsEmpty (layer L d).Free := ⟨fun v => v.property (covered d v.val)⟩
   rw [Fintype.prod_empty (ι := (layer L d).Free), mul_one]
   by_cases h : y = step d x
   · rw [ite_eq_left h]

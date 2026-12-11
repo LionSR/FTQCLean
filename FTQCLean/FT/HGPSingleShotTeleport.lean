@@ -76,7 +76,7 @@ theorem card_row_mul_le [Fintype β] [NonUnitalNonAssocSemiring R] [DecidableEq 
   classical
   refine (card_le_card (t := (univ.filter fun j => M i j ≠ 0).biUnion
     fun j => univ.filter fun k => N j k ≠ 0) fun k hk => ?_).trans ?_
-  · rw [mem_filter, mul_apply] at hk
+  · rw [mem_filter, Matrix.mul_apply] at hk
     obtain ⟨j, -, hj⟩ := exists_ne_zero_of_sum_ne_zero hk.2
     exact mem_biUnion.2 ⟨j, mem_filter.2 ⟨mem_univ _, left_ne_zero_of_mul hj⟩,
       mem_filter.2 ⟨mem_univ _, right_ne_zero_of_mul hj⟩⟩
@@ -92,7 +92,7 @@ theorem card_col_mul_le [Fintype β] [NonUnitalNonAssocSemiring R] [DecidableEq 
   classical
   refine (card_le_card (t := (univ.filter fun j => N j k ≠ 0).biUnion
     fun j => univ.filter fun i => M i j ≠ 0) fun i hi => ?_).trans ?_
-  · rw [mem_filter, mul_apply] at hi
+  · rw [mem_filter, Matrix.mul_apply] at hi
     obtain ⟨j, -, hj⟩ := exists_ne_zero_of_sum_ne_zero hi.2
     exact mem_biUnion.2 ⟨j, mem_filter.2 ⟨mem_univ _, right_ne_zero_of_mul hj⟩,
       mem_filter.2 ⟨mem_univ _, left_ne_zero_of_mul hj⟩⟩
@@ -279,7 +279,7 @@ theorem cnotLayerMat_mul_self [Fintype β] [DecidableEq β] {P : Finset (β × �
     · simp [cnotLayerMat, hij, one_apply_ne hij]
   have h2 : E * E = 0 := by
     ext i k
-    rw [mul_apply]
+    rw [Matrix.mul_apply]
     refine sum_eq_zero fun j _ => ?_
     by_cases hji : (j, i) ∈ P
     · simp [hE, hP.not_mem_of_ctrl hji k]

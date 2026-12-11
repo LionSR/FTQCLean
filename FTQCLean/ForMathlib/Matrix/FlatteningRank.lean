@@ -30,17 +30,18 @@ open scoped ComplexOrder
 
 namespace Matrix
 
-variable {𝕜 : Type*} [Field 𝕜] {m n : Type*} [Fintype n]
+variable {𝕜 : Type*} [Field 𝕜] {m n : Type*}
 
 /-- The rank of a sum is at most the sum of the ranks. -/
-theorem rank_add_le (A B : Matrix m n 𝕜) : (A + B).rank ≤ A.rank + B.rank := by
-  unfold rank
+theorem rank_add_le [Finite n] (A B : Matrix m n 𝕜) : (A + B).rank ≤ A.rank + B.rank := by
+  have := Fintype.ofFinite n
+  simp only [← finrank_range_mulVecLin]
   rw [mulVecLin_add]
   exact (Submodule.finrank_mono (LinearMap.range_add_le A.mulVecLin B.mulVecLin)).trans
     (Submodule.finrank_add_le_finrank_add_finrank _ _)
 
 /-- The rank of a finite sum is at most the sum of the ranks. -/
-theorem rank_sum_le {κ : Type*} (s : Finset κ) (A : κ → Matrix m n 𝕜) :
+theorem rank_sum_le [Finite n] {κ : Type*} (s : Finset κ) (A : κ → Matrix m n 𝕜) :
     (∑ k ∈ s, A k).rank ≤ ∑ k ∈ s, (A k).rank := by
   classical
   induction s using Finset.induction_on with
@@ -50,19 +51,20 @@ theorem rank_sum_le {κ : Type*} (s : Finset κ) (A : κ → Matrix m n 𝕜) :
     exact (rank_add_le _ _).trans (Nat.add_le_add_left ih _)
 
 /-- A nonzero matrix has positive rank. -/
-theorem rank_pos_of_ne_zero {A : Matrix m n 𝕜} (hA : A ≠ 0) : 0 < A.rank := by
-  classical
+theorem rank_pos_of_ne_zero [Finite n] {A : Matrix m n 𝕜} (hA : A ≠ 0) : 0 < A.rank := by
+  have := Fintype.ofFinite n
   refine Nat.pos_of_ne_zero fun h ↦ hA ?_
-  rw [rank, Submodule.finrank_eq_zero, LinearMap.range_eq_bot] at h
-  exact Matrix.toLin'.injective (by rw [map_zero]; exact h)
+  rw [← finrank_range_mulVecLin, Submodule.finrank_eq_zero, LinearMap.range_eq_bot] at h
+  exact Matrix.mulVecLin_injective (by rw [mulVecLin_zero]; exact h)
 
 /-- Moving the index `c` of the rows of `W : Matrix (b × c) n` to the columns divides the rank
 by at most `card c`. -/
-theorem rank_le_card_mul_rank_flatten {b c : Type*} [Finite b] [Fintype c]
+theorem rank_le_card_mul_rank_flatten [Finite n] {b c : Type*} [Finite b] [Fintype c]
     (W : Matrix (b × c) n 𝕜) :
     W.rank ≤ Fintype.card c * (of fun (y : b) (q : c × n) ↦ W (y, q.1) q.2).rank := by
   classical
   have := Fintype.ofFinite b
+  have := Fintype.ofFinite n
   set F : Matrix b (c × n) 𝕜 := of fun y q ↦ W (y, q.1) q.2
   have hW : W = ∑ z, diagonal (fun p : b × c ↦ if p.2 = z then (1 : 𝕜) else 0) *
       F.submatrix (Prod.fst : b × c → b) (fun j : n ↦ (z, j)) := by
@@ -76,16 +78,18 @@ theorem rank_le_card_mul_rank_flatten {b c : Type*} [Finite b] [Fintype c]
 
 /-- A matrix indexed by `R × a` that is block diagonal with all blocks equal to `Γ` has rank at
 least `card R * rank Γ`. -/
-theorem card_mul_rank_le_rank_of_eq_ite {R a : Type*} [Fintype R] [DecidableEq R] [Fintype a]
+theorem card_mul_rank_le_rank_of_eq_ite {R a : Type*} [Fintype R] [DecidableEq R] [Finite a]
     (Γ : Matrix a a 𝕜) (P : Matrix (R × a) (R × a) 𝕜)
     (hP : ∀ r x r' x', P (r, x) (r', x') = if r = r' then Γ x x' else 0) :
     Fintype.card R * Γ.rank ≤ P.rank := by
+  have := Fintype.ofFinite a
+  rw [← finrank_range_mulVecLin, ← finrank_range_mulVecLin]
   set U := LinearMap.range Γ.mulVecLin
   let f : (R → U) →ₗ[𝕜] (R × a → 𝕜) :=
     LinearMap.pi fun p ↦ (LinearMap.proj p.2) ∘ₗ U.subtype ∘ₗ (LinearMap.proj p.1)
   have hf : ∀ g, f g ∈ LinearMap.range P.mulVecLin := by
     intro g
-    choose u hu using fun r ↦ (g r).2
+    choose u hu using fun r ↦ (g r).property
     refine ⟨fun p ↦ u p.1 p.2, ?_⟩
     funext ⟨r, x⟩
     have := congrFun (hu r) x
@@ -117,12 +121,12 @@ theorem card_mul_rank_le_of_partialTrace_eq_ite (M : Matrix (a × b × c) R ℂ)
   have hF : Fintype.card R * ΓA.rank ≤ F.rank := by
     rw [← rank_self_mul_conjTranspose F]
     refine card_mul_rank_le_rank_of_eq_ite (R := R) ΓA _ fun r x r' x' ↦ ?_
-    simp only [F, mul_apply, conjTranspose_apply, of_apply, Fintype.sum_prod_type]
+    simp only [F, Matrix.mul_apply, conjTranspose_apply, of_apply, Fintype.sum_prod_type]
     exact hA r r' x x'
   have hG : G * Gᴴ = (Fintype.card R : ℂ) • ΓB := by
     ext y y'
-    simp only [G, mul_apply, conjTranspose_apply, of_apply, Fintype.sum_prod_type,
-      smul_apply, smul_eq_mul]
+    simp only [G, Matrix.mul_apply, conjTranspose_apply, of_apply, Fintype.sum_prod_type,
+      Matrix.smul_apply, smul_eq_mul]
     have h : ∀ r, ∑ z, ∑ x, M (x, y, z) r * star (M (x, y', z) r) = ΓB y y' := fun r ↦ by
       rw [Finset.sum_comm]; simpa using hB r r y y'
     rw [Finset.sum_comm]
@@ -146,7 +150,7 @@ theorem ne_zero_of_partialTrace_eq_ite {M : Matrix (a × b × c) R ℂ} (hM : M 
   intro h0
   refine hM (ext fun ⟨x, y, z⟩ r ↦ ?_)
   have h := hA r r x x
-  rw [ite_eq_left rfl, h0, zero_apply, ← Fintype.sum_prod_type'] at h
+  rw [ite_eq_left rfl, h0, Matrix.zero_apply, ← Fintype.sum_prod_type'] at h
   have h' : (fun q : b × c ↦ M (x, q.1, q.2) r) ⬝ᵥ star (fun q ↦ M (x, q.1, q.2) r) = 0 := h
   exact congrFun (dotProduct_self_star_eq_zero.mp h') (y, z)
 

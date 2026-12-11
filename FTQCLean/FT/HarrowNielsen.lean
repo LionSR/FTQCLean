@@ -198,10 +198,10 @@ theorem isSeparable_smul_add_smul_half {ρ : M4} (hρ : ρ.PosSemidef) (htr : ρ
     rw [hρexp, hhalf]
     simp only [d, Complex.ofReal_add, Complex.ofReal_mul, add_smul, sum_add_distrib, smul_add,
       mul_smul, ← Finset.smul_sum]
-    congr 1
+    refine congrArg₂ (· + ·) ?_ ?_
     · rw [smul_comm]
     · rw [smul_comm]
-      congr 1
+      refine congrArg _ ?_
       rw [sum_eq_single (0, 0)]
       · simp
       · intro p _ hp

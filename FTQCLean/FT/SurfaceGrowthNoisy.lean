@@ -210,7 +210,10 @@ namespace NoisyGrowth
 variable {Ω Loc : Type*} {path : Ω → Finset Loc} (G : NoisyGrowth Ω)
 
 /-- The embeddings of the fault locations of every stage into the locations of the computation:
-the `X` and `Z` faults of the two merges of stage `k`. -/
+the `X` and `Z` faults of the two merges of stage `k`. Every stage `k ∈ ℕ` is embedded, which no
+finite `Loc` allows; for a computation with finitely many locations use
+`FTQCLean.FT.SurfaceFactoryDelivery` (`StageEmb`, `GrownLeaf.witnessed`), which embeds only the
+stages actually run. -/
 structure Embedding (G : NoisyGrowth Ω) (Loc : Type*) where
   eX₁ : (k : ℕ) → FrameDem.Fault (RQ (G.m (k + 1)) (G.m k)) (RZ (G.m (k + 1)) (G.m k)) (G.T k) ↪ Loc
   eZ₁ : (k : ℕ) → FrameDem.Fault (RQ (G.m (k + 1)) (G.m k)) (RX (G.m (k + 1)) (G.m k)) (G.T k) ↪ Loc

@@ -1457,17 +1457,17 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out]
 (`Circuit.bornLaw`); the ideal outcome distribution is the Born rule without faults. -/
 noncomputable def hnoisy (C : Circuit Out) : NoisyCircuit C.L Out where
   Real Φ := {F : C.L → Fault // ∀ l, l ∉ Φ → F l = 0}
-  out F := C.bornLaw F.1
+  out F := C.bornLaw F.val
   ideal := C.bornLaw 0
-  isProbDist_out F := C.isProbDist_bornLaw F.1
+  isProbDist_out F := C.isProbDist_bornLaw F.val
   isProbDist_ideal := C.isProbDist_bornLaw 0
   out_empty F := by
-    have : F.1 = 0 := funext fun l => F.2 l (Finset.notMem_empty l)
-    change C.bornLaw F.1 = _
+    have : F.val = 0 := funext fun l => F.property l (Finset.notMem_empty l)
+    change C.bornLaw F.val = _
     rw [this]
 
 theorem hnoisy_out (C : Circuit Out) {Φ : Finset C.L} (F : (hnoisy C).Real Φ) :
-    (hnoisy C).out F = C.bornLaw F.1 := rfl
+    (hnoisy C).out F = C.bornLaw F.val := rfl
 
 theorem hnoisy_ideal (C : Circuit Out) : (hnoisy C).ideal = C.bornLaw 0 := rfl
 

@@ -280,21 +280,21 @@ def cnotV (b : Bool) (a p : Q) (v : Q → Bool) : Q → Bool :=
 theorem step_cnot_zero {L : Type} [DecidableEq L] (b : Bool) (l : L) {a p : Q} (h : a ≠ p)
     (w : Bool) (s : PSt Q L) : step b l (.cnot a p h) 0 w s = ⟨cnotV b a p s.v, s.r⟩ := by
   cases b <;> ext z <;> simp only [step, cnotV, Prod.fst_zero, Prod.snd_zero,
-    Function.update_apply, Bool.false_eq_true, ↓reduceIte] <;> (try split_ifs) <;> simp_all
+    Function.update_apply, Bool.false_eq_true, ↓reduceIte] <;> split_ifs <;> simp_all
 
 /-- **Three `CNOT`s of one basis make a SWAP.** -/
 theorem swap3 (c : Bool) {p q : Q} (h : p ≠ q) (v : Q → Bool) :
     cnotV c p q (cnotV c q p (cnotV c p q v)) = swapV p q v := by
   funext z
   cases c <;> simp only [cnotV, swapV, Function.update_apply, Equiv.swap_apply_def,
-    Bool.false_eq_true, ↓reduceIte] <;> (try split_ifs) <;> simp_all <;> grind
+    Bool.false_eq_true, ↓reduceIte] <;> split_ifs <;> simp_all <;> grind
 
 /-- **Conjugating a `CNOT` by a SWAP moves its target.** -/
 theorem swapV_cnotV_swapV (b : Bool) {a p q : Q} (hap : a ≠ p) (haq : a ≠ q) (hpq : p ≠ q)
     (v : Q → Bool) : swapV p q (cnotV b a q (swapV p q v)) = cnotV b a p v := by
   funext z
   cases b <;> simp only [cnotV, swapV, Function.update_apply, Equiv.swap_apply_def,
-    Bool.false_eq_true, ↓reduceIte] <;> (try split_ifs) <;> simp_all
+    Bool.false_eq_true, ↓reduceIte] <;> split_ifs <;> simp_all
 
 theorem swapV_apply_of_ne {p q z : Q} (hp : z ≠ p) (hq : z ≠ q) (v : Q → Bool) :
     swapV p q v z = v z := by
@@ -1241,7 +1241,7 @@ def ext {α X : Type} [DecidableEq α] [Zero X] {S : Finset α} (f : S → X) (y
 
 /-- A state of a subtype-labelled program read as a state of the raw program. -/
 def RelS {α : Type} {S : Finset α} (s : PSt Q S) (s₀ : PSt Q α) : Prop :=
-  s.v = s₀.v ∧ ∀ z, s.r z = s₀.r z.1
+  s.v = s₀.v ∧ ∀ z, s.r z = s₀.r z.val
 
 omit [DecidableEq L] in
 theorem relS_step {α : Type} [DecidableEq α] {S : Finset α} (b : Bool) {y : α} (h : y ∈ S)
@@ -1277,7 +1277,7 @@ def main (D : Circuit Out) (path : D.Q → D.Q → List D.Q) (l : D.L) : Lab D p
 
 theorem main_injective (D : Circuit Out) (path : D.Q → D.Q → List D.Q) :
     Function.Injective (main D path) := fun l l' h => by
-  have := congrArg (fun y : Lab D path => y.1.1) h
+  have := congrArg (fun y : Lab D path => y.val.1) h
   exact this
 
 /-- **The conversion of a CSS circuit** `D` along the walks `path` (Gottesman, Section 15.2): every
@@ -1295,11 +1295,11 @@ def conv (D : Circuit Out) (path : D.Q → D.Q → List D.Q) : Circuit Out where
     convert nodup_rawProg path D.nodup using 1
     simp [List.map_pmap]
   complete l := by
-    obtain ⟨y, hy, hyl⟩ := List.mem_map.mp (List.mem_toFinset.mp l.2)
+    obtain ⟨y, hy, hyl⟩ := List.mem_map.mp (List.mem_toFinset.mp l.property)
     refine List.mem_map.mpr ⟨(l, y.2), List.mem_pmap.mpr ⟨y, hy, ?_⟩, rfl⟩
     congr 1
     exact Subtype.ext hyl
-  basis y := bas D.basis false y.1
+  basis y := bas D.basis false y.val
   readout r := D.readout fun l => r (main D path l)
 
 /-- The tape map of the conversion: the tape of the main locations. -/
@@ -1316,14 +1316,14 @@ theorem tapeHom_surjective (D : Circuit Out) (path : D.Q → D.Q → List D.Q) :
 theorem run_conv (D : Circuit Out) (path : D.Q → D.Q → List D.Q) (β : (conv D path).L → Bool)
     (F : (conv D path).L → PF) (ω : (conv D path).L → Bool) (z : (conv D path).L) :
     (run β (conv D path).prog F ω 0).r z =
-      (run (ext β) (rawProg path D.prog) (ext F) (ext ω) 0).r z.1 :=
+      (run (ext β) (rawProg path D.prog) (ext F) (ext ω) 0).r z.val :=
   (relS_run_pmap β F ω _ _ (s₀ := 0) ⟨rfl, fun _ => rfl⟩).2 z
 
 /-- **The outcome of the converted circuit is an outcome of `D`** with faults on the parents. -/
 theorem exists_outcome (D : Circuit Out) {path : D.Q → D.Q → List D.Q} {ok : D.L → D.L → Prop}
     (hpath : PathOK path D.prog) (hatt : AttOK path D.prog ok) {Φ : Finset (conv D path).L}
     {F : (conv D path).L → Fault} (hF : ∀ y, y ∉ Φ → F y = 0) :
-    ∃ G : D.L → Fault, (∀ l, l ∉ Φ.biUnion (fun y => parents D.prog ok y.1) → G l = 0) ∧
+    ∃ G : D.L → Fault, (∀ l, l ∉ Φ.biUnion (fun y => parents D.prog ok y.val) → G l = 0) ∧
       ∀ ω, (conv D path).outcome F ω = D.outcome G (tapeHom D path ω) := by
   classical
   have hsupp : ∀ (i : Fault → PF), i 0 = 0 → ∀ y, y ∉ Φ.map (Function.Embedding.subtype _) →
@@ -1340,7 +1340,7 @@ theorem exists_outcome (D : Circuit Out) {path : D.Q → D.Q → List D.Q} {ok :
   obtain ⟨Gz, hGz, ez⟩ := exists_pic D.nodup hpath hatt (fun l => !D.basis l) true _ _
     (hsupp Prod.snd rfl)
   have hpar : ∀ l, l ∈ (Φ.map (Function.Embedding.subtype _)).biUnion (parents D.prog ok) →
-      l ∈ Φ.biUnion fun y => parents D.prog ok y.1 := by
+      l ∈ Φ.biUnion fun y => parents D.prog ok y.val := by
     intro l hl
     obtain ⟨y, hy, hl⟩ := mem_biUnion.mp hl
     obtain ⟨y', hy', rfl⟩ := mem_map.mp hy
@@ -1357,7 +1357,7 @@ theorem exists_outcome (D : Circuit Out) {path : D.Q → D.Q → List D.Q} {ok :
       unfold ext
       split_ifs with h
       · rfl
-      · exact absurd (main D path l).2 h
+      · exact absurd (main D path l).property h
     unfold Circuit.outcome Circuit.record Circuit.xRun Circuit.zRun
     change D.readout _ = D.readout _
     congr 1
@@ -1414,22 +1414,22 @@ omit [DecidableEq Q] in
 of the longest block. -/
 theorem card_filter_lab_le (D : Circuit Out) (path : D.Q → D.Q → List D.Q) {M : ℕ}
     (hM : ∀ x ∈ D.prog, (blockOf path x.2).length ≤ M) (s : D.L) :
-    #(univ.filter fun y : (conv D path).L => y.1.1 = s) ≤ M := by
+    #(univ.filter fun y : (conv D path).L => y.val.1 = s) ≤ M := by
   classical
   obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (D.complete s)
-  have hsub : (univ.filter fun y : (conv D path).L => y.1.1 = x.1).map
+  have hsub : (univ.filter fun y : (conv D path).L => y.val.1 = x.1).map
       (Function.Embedding.subtype _) ⊆ ((labB x.1 (blockOf path x.2) 0).map Prod.fst).toFinset := by
     intro u hu
     obtain ⟨y, hy, rfl⟩ := mem_map.mp hu
     have hy1 := (mem_filter.mp hy).2
-    obtain ⟨z, hz, hzy⟩ := List.mem_map.mp (List.mem_toFinset.mp y.2)
+    obtain ⟨z, hz, hzy⟩ := List.mem_map.mp (List.mem_toFinset.mp y.property)
     obtain ⟨x', hx', hz'⟩ := mem_rawProg hz
     have hl : x'.1 = x.1 := by rw [← (mem_labB hz').1, hzy]; exact hy1
     have := List.inj_on_of_nodup_map D.nodup hx' hx hl
     subst this
     exact List.mem_toFinset.mpr (List.mem_map.mpr ⟨z, hz', hzy⟩)
-  calc #(univ.filter fun y : (conv D path).L => y.1.1 = x.1)
-      = #((univ.filter fun y : (conv D path).L => y.1.1 = x.1).map
+  calc #(univ.filter fun y : (conv D path).L => y.val.1 = x.1)
+      = #((univ.filter fun y : (conv D path).L => y.val.1 = x.1).map
           (Function.Embedding.subtype _)) := (card_map _).symm
     _ ≤ #(((labB x.1 (blockOf path x.2) 0).map Prod.fst).toFinset) := card_le_card hsub
     _ ≤ ((labB x.1 (blockOf path x.2) 0).map Prod.fst).length := List.toFinset_card_le _
@@ -1443,12 +1443,12 @@ the location charged with the error on its occupant (`parents`). -/
 noncomputable def refinement (D : Circuit Out) {path : D.Q → D.Q → List D.Q}
     (ok : D.L → D.L → Prop) (hpath : PathOK path D.prog) (hatt : AttOK path D.prog ok) :
     LineBitTower.SpreadRefinement (noisy (conv D path)) (noisy D) where
-  parents y := parents D.prog ok y.1
+  parents y := parents D.prog ok y.val
   sim {Φ} F := by
-    obtain ⟨G, hG, hout⟩ := exists_outcome D hpath hatt F.2
+    obtain ⟨G, hG, hout⟩ := exists_outcome D hpath hatt F.property
     refine ⟨⟨G, hG⟩, ?_⟩
-    change lawOf (D.outcome G) = lawOf ((conv D path).outcome F.1)
-    have e : (conv D path).outcome F.1 = fun ω => D.outcome G (tapeHom D path ω + 0) := by
+    change lawOf (D.outcome G) = lawOf ((conv D path).outcome F.val)
+    have e : (conv D path).outcome F.val = fun ω => D.outcome G (tapeHom D path ω + 0) := by
       funext ω; rw [hout, add_zero]
     rw [e]
     exact (lawOf_comp_add (tapeHom D path) (tapeHom_surjective D path) 0 (D.outcome G)).symm
@@ -1492,7 +1492,7 @@ def lineConv (D : Circuit Out) (e : D.Q ≃ Fin M) : Circuit Out :=
 
 theorem mem_conv_prog {D : Circuit Out} {path : D.Q → D.Q → List D.Q}
     {x : (conv D path).L × Op D.Q} (hx : x ∈ (conv D path).prog) :
-    ∃ x₀ ∈ D.prog, (x.2, x.1.1.2.map Prod.snd) ∈ blockOf path x₀.2 ∧ x.1.1.1 = x₀.1 := by
+    ∃ x₀ ∈ D.prog, (x.2, x.1.val.2.map Prod.snd) ∈ blockOf path x₀.2 ∧ x.1.val.1 = x₀.1 := by
   obtain ⟨y, hy, rfl⟩ := List.mem_pmap.mp hx
   obtain ⟨x₀, hx₀, hy₀⟩ := mem_rawProg hy
   exact ⟨x₀, hx₀, (mem_labB hy₀).2.1, (mem_labB hy₀).1⟩
@@ -1598,7 +1598,7 @@ def refineW (F : LineBitTower.SpreadRefinement M N) (R : LevelReduction N N₀)
       obtain ⟨hp, hkT⟩ := W.cutBy_eq_true_iff.mp hk
       exact decide_eq_true ⟨hp, hkT⟩
     refine ⟨fun j => if hj : j ∈ W.bad t (Φ.biUnion F.parents) then
-      (g j).attach.image fun l => pick j hj l.1 l.2 else ∅, fun j hj => ?_,
+      (g j).attach.image fun l => pick j hj l.val l.property else ∅, fun j hj => ?_,
       fun j hj j' hj' hne => ?_⟩
     · rw [hbad] at hj
       simp only [hj, ↓reduceDIte]
@@ -1607,22 +1607,22 @@ def refineW (F : LineBitTower.SpreadRefinement M N) (R : LevelReduction N N₀)
       · have h := mem_powersetCard.mp (hg j hj).1
         exact mem_powersetCard.mpr ⟨h.1.trans (W.exRec_anti fun _ h => absurd h (by simp)), h.2⟩
       · obtain ⟨l, -, rfl⟩ := mem_image.mp hx
-        exact (hpick j hj l.1 l.2).1
+        exact (hpick j hj l.val l.property).1
     · rw [hbad] at hj hj'
       simp only [hj, hj', ↓reduceDIte]
       rw [disjoint_left]
       intro x hx hx'
       obtain ⟨l, -, rfl⟩ := mem_image.mp hx
       obtain ⟨l', -, hl'⟩ := mem_image.mp hx'
-      have h1 := (hpick j hj l.1 l.2).2
-      have h2 := (hpick j' hj' l'.1 l'.2).2
+      have h1 := (hpick j hj l.val l.property).2
+      have h2 := (hpick j' hj' l'.val l'.property).2
       rw [hl'] at h2
-      have hlΨ : l'.1 ∈ Φ.biUnion F.parents := (hg j' hj').2 l'.2
-      have hin : W.inExRec j (W.cutOf t (Φ.biUnion F.parents) j) l'.1 = true := by
+      have hlΨ : l'.val ∈ Φ.biUnion F.parents := (hg j' hj').2 l'.property
+      have hin : W.inExRec j (W.cutOf t (Φ.biUnion F.parents) j) l'.val = true := by
         rw [← hcell _ _ h1 _ h2]
-        exact htr j hj l.1 l.2
+        exact htr j hj l.val l.property
       exact disjoint_left.mp (W.disjoint_faultsIn_of_mem_badBy hj hj' hne)
-        (mem_filter.mpr ⟨hlΨ, hin⟩) (mem_filter.mpr ⟨hlΨ, htr j' hj' l'.1 l'.2⟩)
+        (mem_filter.mpr ⟨hlΨ, hin⟩) (mem_filter.mpr ⟨hlΨ, htr j' hj' l'.val l'.property⟩)
 
 /-- **The enumerator of the composed reduction**: if every location has at most two parents and
 every location of `N` is a parent of at most `B` locations of `M`, a malignant set has at least

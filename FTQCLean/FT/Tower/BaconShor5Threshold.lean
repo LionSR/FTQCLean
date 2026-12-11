@@ -80,7 +80,7 @@ theorem mem_cntSet {Φ : Finset (Site P)} {F : Site P → PF} {S : Site P → Pr
 
 /-- The site is in the leading EC gadget of `j` on the qubit `q`. -/
 def IsLead (j : L) (q : Q) (s : Site P) : Prop :=
-  ∃ (k : Lnk P) (e : ELab), k.cons = j ∧ k.1.2 = q ∧ s = es P k e
+  ∃ (k : Lnk P) (e : ELab), k.cons = j ∧ k.val.2 = q ∧ s = es P k e
 
 /-- **The faults of the leading EC gadget of `j` on `q`.** -/
 noncomputable def nL (Φ : Finset (Site P)) (F : Site P → PF) (j : L) (q : Q) : ℕ :=
@@ -164,7 +164,7 @@ theorem cnt_gad (hF : ∀ s, s ∉ Φ → F s = 0) (l : L) :
     exact ⟨p, by simpa using hs, rfl⟩
 
 theorem nL_eq (hP : (P.map Prod.fst).Nodup) (hF : ∀ s, s ∉ Φ → F s = 0) (k : Lnk P) :
-    nL Φ F k.cons k.1.2 = nE F k := by
+    nL Φ F k.cons k.val.2 = nE F k := by
   rw [← cnt_ec hF k, nL]
   refine cnt_congr fun s _ => ⟨fun ⟨k', e, hc, hq, hs⟩ => ?_, fun ⟨e, hs⟩ => ⟨k, e, rfl, rfl, hs⟩⟩
   rw [BitTower.link_eq_of_cons_eq (nodup_skel' hP) hq hc] at hs
@@ -200,7 +200,7 @@ abbrev badS (hP : (P.map Prod.fst).Nodup) (Φ : Finset (Site P)) : Finset L :=
 theorem badS_empty (hP : (P.map Prod.fst).Nodup) : badS hP (∅ : Finset (Site P)) = ∅ :=
   (wir hP).bad_empty 2
 
-theorem inS_trail {l : L} {k : Lnk P} (hk : k.1.1 = l) (hc : k.cons ∉ badS hP Φ) (e : ELab) :
+theorem inS_trail {l : L} {k : Lnk P} (hk : k.val.1 = l) (hc : k.cons ∉ badS hP Φ) (e : ELab) :
     InS hP Φ l (es P k e) := by
   refine ((wir hP).inExRec_ec (Lg := fun _ => Pos) l _ k e).mpr (Or.inr ⟨by simpa using hk, ?_⟩)
   cases h : (wir hP).cutOf 2 Φ l k with
@@ -226,7 +226,7 @@ theorem nE_le_two (hF : ∀ s, s ∉ Φ → F s = 0) {k : Lnk P} (hc : k.cons �
 /-- **The budget of a good exRec**: the faults of the leading EC gadgets, of the gadget and of a
 trailing EC gadget into a good location are at most two. -/
 theorem budget (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badS hP Φ) {qs : List Q}
-    (hqs : qs.Nodup) {k : Lnk P} (hk : k.1.1 = l) (hc : k.cons ∉ badS hP Φ) :
+    (hqs : qs.Nodup) {k : Lnk P} (hk : k.val.1 = l) (hc : k.cons ∉ badS hP Φ) :
     (qs.map (nL Φ F l)).sum + nG F l + nE F k ≤ 2 := by
   rw [sum_nL l qs hqs, ← cnt_gad hF l, ← cnt_ec hF k, cnt_add, cnt_add]
   · refine cnt_le_two hl fun s _ hs => ?_
@@ -424,7 +424,7 @@ theorem finish_good (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L × Op
       (anch = true → BitTower.IsLink (skel P) (l, q) →
         sC'.v q = maj5 (cw o (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
           (trEcs P anch o l r' trG op.supp) q)))
-    (hr : ∀ (k : Lnk P) e, k.1.1 = l → k.1.2 ∈ op.supp → r' (es P k e) =
+    (hr : ∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ op.supp → r' (es P k e) =
       (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG).r (es P k e)) :
     Inv hP β o Φ F rest sC' (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
         (trEcs P anch o l r' trG op.supp) ∧
@@ -482,7 +482,7 @@ theorem finish_bad (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L × Op 
     (hval : ∀ q ∈ op.supp, BitTower.IsLink (skel P) (l, q) →
       sC'.v q = maj5 (cw o (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
         (trEcs P anch o l r' trG op.supp) q))
-    (hr : ∀ (k : Lnk P) e, k.1.1 = l → k.1.2 ∈ op.supp → r' (es P k e) =
+    (hr : ∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ op.supp → r' (es P k e) =
       (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG).r (es P k e)) :
     Inv hP β o Φ F rest sC' (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
       (trEcs P anch o l r' trG op.supp) := by
@@ -511,7 +511,7 @@ omit [Fintype L] in
 /-- Without faults, the EC gadgets output the decoded word: anchored, the first line. -/
 theorem ideal_out (hF : ∀ s, s ∉ Φ → F s = 0) (hΦ : Φ = ∅) (anch : Bool) (l : L) (op : Op Q)
     {sG : PSt (BQ P) (Site P)} {trG : Tr5 Q L} {r' : Site P → Bool}
-    (hr : ∀ (k : Lnk P) e, k.1.1 = l → k.1.2 ∈ op.supp → r' (es P k e) =
+    (hr : ∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ op.supp → r' (es P k e) =
       (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG).r (es P k e))
     {q : Q} (hq : q ∈ op.supp) (hk : BitTower.IsLink (skel P) (l, q)) :
     maj5 (cw o (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
@@ -897,7 +897,7 @@ theorem inv_step (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L × Op Q)
   have htr : trStep P β o r' tr (l, op) = trEcs P (fresh (β l) op) o l r' trG op.supp := rfl
   rw [hblk, htr]
   rw [hblk] at hrB
-  have hr : ∀ (k : Lnk P) e, k.1.1 = l → k.1.2 ∈ op.supp → r' (es P k e) =
+  have hr : ∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ op.supp → r' (es P k e) =
       (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG).r (es P k e) := by
     intro k e hk hq
     refine hrB _ ?_
@@ -1025,28 +1025,28 @@ theorem trGad_rel (b : Bool) (l : L) (op : Op Q) (φ ρ : Site P → Bool) {A B 
   | wait q => cases b <;> exact ⟨h1, h2⟩
 
 theorem trEC_rel (anch : Bool) (k : Lnk P) (φ ρ : Site P → Bool) {A B C : Tr5 Q L}
-    (hv : ValidEC o anch k ρ (C.est k.1.2)) (hr : TrRel A B C) :
+    (hv : ValidEC o anch k ρ (C.est k.val.2)) (hr : TrRel A B C) :
     TrRel (trEC P anch o k (φ + ρ) A) (trEC P anch o k φ B) (trEC P anch o k ρ C) := by
   obtain ⟨h1, h2⟩ := hr
   obtain ⟨v0, v1⟩ := hv
-  have hA : pick (fun i => eSyn P o k i (φ + ρ) + synW5 (A.est k.1.2)) =
-      pick (fun i => eSyn P o k i φ + synW5 (B.est k.1.2)) +
-        (eSyn P o k 0 ρ + synW5 (C.est k.1.2)) := by
+  have hA : pick (fun i => eSyn P o k i (φ + ρ) + synW5 (A.est k.val.2)) =
+      pick (fun i => eSyn P o k i φ + synW5 (B.est k.val.2)) +
+        (eSyn P o k 0 ρ + synW5 (C.est k.val.2)) := by
     rw [← pick_add_const]
     unfold pick
     refine pickAux_congr _ _ (fun i hi => ?_) 7 0 le_rfl
     rw [eSyn_add, h1, Pi.add_apply, synW5_add, ← v0 i hi]
     abel
-  have hC : pick (fun i => eSyn P o k i ρ + synW5 (C.est k.1.2)) =
-      eSyn P o k 0 ρ + synW5 (C.est k.1.2) := by
-    rw [show pick (fun i => eSyn P o k i ρ + synW5 (C.est k.1.2)) =
-      pick (fun _ => eSyn P o k 0 ρ + synW5 (C.est k.1.2)) from
+  have hC : pick (fun i => eSyn P o k i ρ + synW5 (C.est k.val.2)) =
+      eSyn P o k 0 ρ + synW5 (C.est k.val.2) := by
+    rw [show pick (fun i => eSyn P o k i ρ + synW5 (C.est k.val.2)) =
+      pick (fun _ => eSyn P o k 0 ρ + synW5 (C.est k.val.2)) from
       pickAux_congr _ _ v0 7 0 le_rfl, pick_const]
   refine ⟨?_, h2⟩
   simp only [trEC]
   rw [hA, hC, h1]
   funext q'
-  by_cases hq : q' = k.1.2
+  by_cases hq : q' = k.val.2
   · rw [hq]
     simp only [Function.update_self, Pi.add_apply]
     cases anch
@@ -1353,10 +1353,10 @@ noncomputable def levelReduction (o : Bool) (C : Circuit Out) :
   malignant j :=
     ((wir C.nodup).exRec (Le := ELab) (Lg := fun _ => Pos) j fun _ => false).powersetCard 3
   sim {Φ} F := by
-    obtain ⟨G, hG, h, hout⟩ := exists_sim o C (Φ := Φ) F.2
+    obtain ⟨G, hG, h, hout⟩ := exists_sim o C (Φ := Φ) F.property
     refine ⟨⟨G, hG⟩, ?_⟩
-    change lawOf (C.outcome G) = lawOf ((ft o C).outcome F.1)
-    have e : (ft o C).outcome F.1 = fun ω : Site C.prog → Bool =>
+    change lawOf (C.outcome G) = lawOf ((ft o C).outcome F.val)
+    have e : (ft o C).outcome F.val = fun ω : Site C.prog → Bool =>
         C.outcome G (piHom C.prog C.basis o ω + h) := funext hout
     rw [e]
     exact (lawOf_comp_add (piHom C.prog C.basis o) (piHom_surjective C.basis o) h

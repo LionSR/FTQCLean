@@ -149,7 +149,7 @@ theorem pauliM_unitary (x z : F2) : (pauliM x z)ᴴ * pauliM x z = 1 := by
   ext s s'
   rcases f2_cases s with rfl | rfl <;> rcases f2_cases s' with rfl | rfl <;>
     rcases f2_cases x with rfl | rfl <;> rcases f2_cases z with rfl | rfl <;>
-    simp [Matrix.mul_apply, conjTranspose_apply, pauliM, one_apply, f2_one_add_one, f2_val_one]
+    simp [Matrix.mul_apply, conjTranspose_apply, pauliM, f2_one_add_one, f2_val_one]
 
 /-- The phase gates `diag(1, i ^ c)` are unitary. -/
 theorem phaseM_unitary (c : ZMod 4) : (phaseM c)ᴴ * phaseM c = 1 := by
@@ -240,7 +240,7 @@ theorem isProj_placeFam1 {Q : Type} [Fintype Q] [DecidableEq Q] (q : Q) {G : KFa
 theorem cxQ_unitary {Q : Type} [Fintype Q] [DecidableEq Q] {q q' : Q} (h : q ≠ q') :
     (cxQ q q')ᴴ * cxQ q q' = 1 := by
   ext σ τ
-  simp only [Matrix.mul_apply, conjTranspose_apply, cxQ, DepthOne.permM_apply, one_apply]
+  simp only [Matrix.mul_apply, conjTranspose_apply, cxQ, DepthOne.permM_apply, Matrix.one_apply]
   rw [Finset.sum_eq_single (cxMap q q' σ) (fun ρ _ hρ => by
       rw [ite_eq_right (fun h' => hρ h')]; simp)
     (fun hm => absurd (mem_univ _) hm)]
@@ -834,7 +834,7 @@ def locEq (A : QSpec Q n Out) : (Σ j : Fin (n + 2), Fin (A.kind j).len) ≃ Fin
 
 /-- The first location of the segment of `j`. -/
 def off (A : QSpec Q n Out) (j : Fin (n + 2)) : ℕ :=
-  ∑ i : Fin j, (A.kind (Fin.castLE j.2.le i)).len
+  ∑ i : Fin j, (A.kind (Fin.castLE j.isLt.le i)).len
 
 theorem locEq_val (A : QSpec Q n Out) (p : Σ j : Fin (n + 2), Fin (A.kind j).len) :
     (A.locEq p).val = A.off p.1 + p.2.val := by
@@ -896,9 +896,9 @@ theorem ecPos_inj {a : QK Q} (ha : a.Valid) {t t' : ℕ} {x : Q × Fin 226}
   | _ =>
     simp only [ecPos] at h h'
     split_ifs at h h'
-    all_goals cases h
-    all_goals simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq] at h'
-    all_goals omega
+    cases h
+    simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq] at h'
+    omega
 
 end Sites
 
@@ -926,7 +926,7 @@ noncomputable def siteOf (A : QSpec Q n Out) (j : Fin (n + 2)) (t : Fin (A.kind 
     Site n (Layout.ULink A.blk) (Fin 226) (Fin 459) :=
   if h : ∃ x, ecPos (A.kind j) t = some x ∧ Layout.HasNext A.blk j.val x.1 then
     DagExRec.Site.ec ⟨(j, h.choose.1), ecPos_mem h.choose_spec.1, h.choose_spec.2⟩ h.choose.2
-  else DagExRec.Site.gad j ⟨t, t.2.trans_le (QK.len_le _)⟩
+  else DagExRec.Site.gad j ⟨t, t.isLt.trans_le (QK.len_le _)⟩
 
 theorem siteOf_injective (A : QSpec Q n Out) {j j' : Fin (n + 2)} {t : Fin (A.kind j).len}
     {t' : Fin (A.kind j').len} (h : A.siteOf j t = A.siteOf j' t') :

@@ -141,7 +141,7 @@ theorem split_replacement {V : Type*} [AddCommGroup V] [Module ℂ V]
   by_cases empty : prefixFaults Φ i = ∅
   · exact ⟨none, empty.symm⟩
   · obtain ⟨a, ha⟩ := card_eq_one.mp (show (prefixFaults Φ i).card = 1 by
-      have := card_pos.mpr (nonempty_iff_ne_empty.mpr empty)
+      have := card_pos.mpr (ne_empty_iff_nonempty.mp empty)
       omega)
     exact ⟨some a, ha.symm⟩
 

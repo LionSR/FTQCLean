@@ -38,7 +38,7 @@ private theorem onsite_read (j : Wire) (v : F2 × F2) (k : ZMod 4) :
   change piKron _ = piKron _
   congr 1
   funext i
-  have iden : localMatrix 0 0 = 1 := by ext x y; simp [localMatrix, one_apply]
+  have iden : localMatrix 0 0 = 1 := by ext x y; simp [localMatrix, Matrix.one_apply]
   by_cases eq : i = j <;> simp [eq, localPauli, Function.update_of_ne, Pi.single_eq_of_ne, iden]
 
 /-- On the selected bank the raw-record matrix is precisely the original

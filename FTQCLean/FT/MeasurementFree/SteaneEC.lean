@@ -561,7 +561,7 @@ theorem steaneEC_ecrp_le_one {F₁ F₂ : HalfFaults} (h₁ : F₁.Valid) (h₂ 
       unfold HalfFaults.nf at hle ⊢
       omega
     · -- a fault spoils a bit of the views: the quantum part of the second half is fault-free
-      have hU1 : 1 ≤ #U := card_pos.mpr (nonempty_iff_ne_empty.mpr hU)
+      have hU1 : 1 ≤ #U := card_pos.mpr (ne_empty_iff_nonempty.mp hU)
       have hq : F₂.fp = 0 ∧ F₂.C = ∅ ∧ F₂.K = ∅ := by
         unfold HalfFaults.nf at hle
         exact ⟨by omega, card_eq_zero.mp (by omega), card_eq_zero.mp (by omega)⟩

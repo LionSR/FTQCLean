@@ -337,7 +337,7 @@ noncomputable def glueFam {α : Type*} [DecidableEq α] (F : Finset (Finset α))
     (mk : α → Finset (Finset Loc)) : Finset (Finset Loc) :=
   F.biUnion fun W => ((W.pi mk).filter fun f =>
       ∀ μ (hμ : μ ∈ W) μ' (hμ' : μ' ∈ W), μ ≠ μ' → Disjoint (f μ hμ) (f μ' hμ')).image
-    fun f => W.attach.biUnion fun μ => f μ.1 μ.2
+    fun f => W.attach.biUnion fun μ => f μ.val μ.property
 
 theorem mem_glueFam {α : Type*} [DecidableEq α] {F : Finset (Finset α)}
     {mk : α → Finset (Finset Loc)} {W : Finset α} (hW : W ∈ F) (g : α → Finset Loc)
@@ -355,16 +355,16 @@ theorem sum_glue_le (hp : ∀ l, 0 ≤ p l) {α : Type*} [DecidableEq α] (W : F
     (mk : α → Finset (Finset Loc)) (G : Finset ((μ : α) → μ ∈ W → Finset Loc))
     (hG : G ⊆ W.pi mk) (hd : ∀ f ∈ G, ∀ μ (hμ : μ ∈ W) μ' (hμ' : μ' ∈ W), μ ≠ μ' →
       Disjoint (f μ hμ) (f μ' hμ')) :
-    ∑ f ∈ G, ∏ l ∈ W.attach.biUnion (fun μ => f μ.1 μ.2), p l ≤ ∏ μ ∈ W, wt p (mk μ) := by
+    ∑ f ∈ G, ∏ l ∈ W.attach.biUnion (fun μ => f μ.val μ.property), p l ≤ ∏ μ ∈ W, wt p (mk μ) := by
   unfold wt
   rw [prod_sum]
-  calc ∑ f ∈ G, ∏ l ∈ W.attach.biUnion (fun μ => f μ.1 μ.2), p l
-      = ∑ f ∈ G, ∏ μ ∈ W.attach, ∏ l ∈ f μ.1 μ.2, p l := by
+  calc ∑ f ∈ G, ∏ l ∈ W.attach.biUnion (fun μ => f μ.val μ.property), p l
+      = ∑ f ∈ G, ∏ μ ∈ W.attach, ∏ l ∈ f μ.val μ.property, p l := by
         refine sum_congr rfl fun f hf => ?_
         rw [prod_biUnion]
         intro μ _ μ' _ hne
-        exact hd f hf μ.1 μ.2 μ'.1 μ'.2 fun h => hne (Subtype.ext h)
-    _ ≤ ∑ f ∈ W.pi mk, ∏ μ ∈ W.attach, ∏ l ∈ f μ.1 μ.2, p l :=
+        exact hd f hf μ.val μ.property μ'.val μ'.property fun h => hne (Subtype.ext h)
+    _ ≤ ∑ f ∈ W.pi mk, ∏ μ ∈ W.attach, ∏ l ∈ f μ.val μ.property, p l :=
         sum_le_sum_of_subset_of_nonneg hG fun f _ _ =>
           prod_nonneg fun μ _ => prod_nonneg fun l _ => hp l
 

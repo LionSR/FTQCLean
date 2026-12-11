@@ -802,7 +802,7 @@ theorem exists_five_nodes (hq : 5 < Fintype.card F) :
     rw [Fintype.card_fin, card_ne_zero_subtype]
     omega
   obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le hc
-  exact ⟨fun i => (e i).1, Subtype.val_injective.comp e.injective, fun i => (e i).2⟩
+  exact ⟨fun i => (e i).val, Subtype.val_injective.comp e.injective, fun i => (e i).property⟩
 
 /-- **The polynomial `[[5, 1, 3]]_q` code needs `q > 5`** (Gottesman, p. 138: "it does not work
 for `q = 2, 3`, or `4`"): there are no five distinct nonzero evaluation points in `GF(q)` for
@@ -1264,7 +1264,7 @@ theorem exists_distGE_of_gilbertVarshamov (hp : Odd p) {k d : ℕ} (hk : k ≤ F
       intro g hg V hV
       rw [Symp.isIsotropic_iff]
       rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩
-      simp only [LinearEquiv.coe_coe]
+      simp only [LinearEquiv.coe_toLinearMap]
       rw [hg]
       exact Symp.isIsotropic_iff.1 hV a ha b hb
     have hmap_dual : ∀ (g : Symp ι (ZMod p) ≃ₗ[ZMod p] Symp ι (ZMod p)),
@@ -1273,7 +1273,7 @@ theorem exists_distGE_of_gilbertVarshamov (hp : Odd p) {k d : ℕ} (hk : k ≤ F
           u ∈ Symp.dual V → g u ∈ Symp.dual (V.map g.toLinearMap) := by
       intro g hg V u hu
       rintro _ ⟨a, ha, rfl⟩
-      simp only [LinearEquiv.coe_coe]
+      simp only [LinearEquiv.coe_toLinearMap]
       rw [hg]
       exact hu a ha
     refine card_nbij' (Submodule.map f.toLinearMap) (Submodule.map f.symm.toLinearMap) ?_ ?_ ?_ ?_

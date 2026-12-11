@@ -991,7 +991,7 @@ omit hH in
 theorem reduced_bits (j : Fin r) :
     (reduced hr g j).x = 0 ∧ (reduced hr g j).z = Pi.single (qb hr j) 1 := by
   obtain ⟨⟨ha, -, -, -⟩, -, -⟩ := run_spec hr g (inv_zero hr hc hli) r le_rfl
-  obtain ⟨hx, hz⟩ := ha j j.2
+  obtain ⟨hx, hz⟩ := ha j j.isLt
   have hnd : ((List.finRange r).map (qb hr)).Nodup :=
     (List.nodup_finRange r).map (qb_injective hr)
   have hL := apply_map_H ((List.finRange r).map (qb hr)) hnd ((run hr g r).2 j)
@@ -1045,7 +1045,7 @@ theorem stdEncoder_apply_Z (j : Fin r) :
   congr 1
   have hmask : signMask (reduced hr g) (qb hr j) =
       if (reduced hr g j).phase = 0 then 0 else 1 := by
-    simp only [signMask, val_qb, j.2, ↓reduceDIte]
+    simp only [signMask, val_qb, j.isLt, ↓reduceDIte]
     rfl
   conv_rhs => rw [reduced_eq hr hH hc hli j]
   rw [hmask]

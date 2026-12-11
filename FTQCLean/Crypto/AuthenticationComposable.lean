@@ -239,14 +239,15 @@ theorem insertAt_mul_mul_conjTranspose (r : R) (X : Matrix E E ℂ) :
       Matrix.of fun p p' => if p.1 = r ∧ p'.1 = r then X p.2 p'.2 else 0 := by
   ext ⟨a1, b1⟩ ⟨a2, b2⟩
   by_cases h1 : a1 = r <;> by_cases h2 : a2 = r <;>
-    simp [insertAt, mul_apply, h1, h2, apply_ite star]
+    simp [insertAt, Matrix.mul_apply, h1, h2, apply_ite star]
 
 theorem conjTranspose_insertAt_mul (r : R) :
     (insertAt (R := R) (E := E) r)ᴴ * insertAt (R := R) (E := E) r = (1 : Matrix E E ℂ) := by
   ext e e'
   by_cases he : e = e'
-  · simp [insertAt, mul_apply, he, apply_ite star, Fintype.sum_prod_type, one_apply, ite_and]
-  · simp [insertAt, mul_apply, he, Ne.symm he, apply_ite star, Fintype.sum_prod_type, one_apply,
+  · simp [insertAt, Matrix.mul_apply, he, apply_ite star, Fintype.sum_prod_type, Matrix.one_apply,
+      ite_and]
+  · simp [insertAt, Matrix.mul_apply, he, Ne.symm he, apply_ite star, Fintype.sum_prod_type,
       ite_and]
 
 variable (R E) in
@@ -262,7 +263,7 @@ theorem prependMixed_map (X : Matrix E E ℂ) :
     BellPair.amp_mul_amp, insertAt_mul_mul_conjTranspose]
   ext ⟨r, e⟩ ⟨r', e'⟩
   simp only [Matrix.sum_apply, Matrix.smul_apply, of_apply, smul_eq_mul, kroneckerMap_apply,
-    one_apply]
+    Matrix.one_apply]
   by_cases hr : r = r'
   · subst hr
     simp
@@ -356,7 +357,7 @@ theorem traceOutBob_realOut_keepAttack {R m c A K J : Type} [Fintype m] [Fintype
   have hDc : ∀ k, ∑ j, ∑ o, star (D k j o c₀) * D k j o c₀ = 1 := by
     intro k
     have := congrFun (congrFun (hD k) c₀) c₀
-    simpa [Matrix.sum_apply, mul_apply, conjTranspose_apply] using this
+    simpa [Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply] using this
   ext p p'
   rw [traceOutBob_apply]
   simp only [realOut, refState, Matrix.sum_apply, Matrix.smul_apply, vecMulVec_apply,
@@ -501,7 +502,7 @@ theorem partialTraceRight_phiPlus :
       (Fintype.card m : ℂ)⁻¹ • (1 : Matrix m m ℂ) := by
   ext r r'
   simp only [partialTraceRight_apply, vecMulVec_apply, Pi.star_apply, BellPair.phiPlus,
-    Matrix.smul_apply, one_apply, smul_eq_mul]
+    Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
   by_cases h : r = r'
   · subst h
     simp only [apply_ite star, star_zero, BellPair.star_amp, mul_ite, ite_mul, mul_zero,
@@ -665,7 +666,7 @@ theorem nonempty_of_isTP [Nonempty c] {E : Type} [Fintype E] (Att : KrausFamily 
   by_contra hE
   rw [not_nonempty_iff] at hE
   have h := congrFun (congrFun hAtt (Classical.arbitrary c)) (Classical.arbitrary c)
-  simp [Matrix.sum_apply, mul_apply] at h
+  simp [Matrix.sum_apply, Matrix.mul_apply] at h
 
 /-- **Every scheme is `1`-secure**, so the hypothesis `IsComposableAuth` is satisfiable; the
 bounds above carry content for small `ε`. -/

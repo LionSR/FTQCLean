@@ -86,14 +86,16 @@ private theorem zmod_two_zero_ne_one : (0 : ZMod 2) ≠ 1 := by
 /-- The Pauli matrix `X` is unitary. -/
 theorem pauliX_conjTranspose_mul_self : pauliXᴴ * pauliX = 1 := by
   ext a b
-  simp only [mul_apply, sum_zmod_two, pauliX, conjTranspose_apply, of_apply, one_apply]
+  simp only [Matrix.mul_apply, sum_zmod_two, pauliX, conjTranspose_apply, of_apply,
+    Matrix.one_apply]
   rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
     simp [zmod_two_one_add_one]
 
 /-- The Pauli matrix `Z` is unitary. -/
 theorem pauliZ_conjTranspose_mul_self : pauliZᴴ * pauliZ = 1 := by
   ext a b
-  simp only [mul_apply, sum_zmod_two, pauliZ, conjTranspose_apply, diagonal_apply, one_apply]
+  simp only [Matrix.mul_apply, sum_zmod_two, pauliZ, conjTranspose_apply, diagonal_apply,
+    Matrix.one_apply]
   rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;> simp
 
 /-- The Pauli matrix `Y` is unitary. -/
@@ -101,8 +103,8 @@ theorem pauliY_conjTranspose_mul_self : pauliYᴴ * pauliY = 1 := by
   ext a b
   simp only [pauliY, conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
     Matrix.smul_apply]
-  simp only [mul_apply, sum_zmod_two, pauliZ, pauliX, conjTranspose_apply, diagonal_apply,
-    one_apply, of_apply]
+  simp only [Matrix.mul_apply, sum_zmod_two, pauliZ, pauliX, conjTranspose_apply, diagonal_apply,
+    Matrix.one_apply, of_apply]
   rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
     simp [zmod_two_one_add_one]
 
@@ -196,8 +198,8 @@ theorem isTP_amplitudeDampingChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) :
   change ∑ i : Fin 2, _ = _
   rw [Fin.sum_univ_two]
   ext a b
-  simp only [amplitudeDampingChannel, Matrix.add_apply, mul_apply, sum_zmod_two,
-    conjTranspose_apply, one_apply]
+  simp only [amplitudeDampingChannel, Matrix.add_apply, Matrix.mul_apply, sum_zmod_two,
+    conjTranspose_apply, Matrix.one_apply]
   rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
     simp [← Complex.ofReal_mul, Real.mul_self_sqrt hp,
       Real.mul_self_sqrt (sub_nonneg.mpr hp1)]
@@ -232,7 +234,7 @@ theorem isTP_erasureChannel (α : Type) [Fintype α] [DecidableEq α] {p : ℝ} 
   have hV : (Matrix.of fun (a : Option α) (b : α) ↦ if a = some b then (1 : ℂ) else 0)ᴴ *
       Matrix.of (fun (a : Option α) (b : α) ↦ if a = some b then (1 : ℂ) else 0) = 1 := by
     ext b b'
-    simp [mul_apply, one_apply, eq_comm]
+    simp [Matrix.mul_apply, Matrix.one_apply, eq_comm]
   have hF : ∑ x : α, (Matrix.single (none : Option α) x (1 : ℂ))ᴴ *
       Matrix.single (none : Option α) x (1 : ℂ) = 1 := by
     simp only [conjTranspose_single, star_one, single_mul_single_same, mul_one]
@@ -285,7 +287,7 @@ theorem piKron_eq_smul_piKron_ite (S : Finset ι) (B : ∀ i, Matrix (X i) (X i)
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   by_cases hi : i ∈ S
   · simp [hi]
-  · simp [hi, hc i hi, one_apply]
+  · simp [hi, hc i hi, Matrix.one_apply]
 
 /-- An independent product of Kraus families in which every site outside a set `S` of at most
 `t` sites carries only multiples of the identity is a `t`-site error map

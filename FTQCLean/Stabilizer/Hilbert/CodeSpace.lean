@@ -187,9 +187,9 @@ private theorem eq_projMatrix_of_isHermitian {n : Type*} [Fintype n] [DecidableE
     {Q : Submodule ℂ (n → ℂ)} {P : Matrix n n ℂ} (hH : P.IsHermitian)
     (hmem : ∀ ψ, P *ᵥ ψ ∈ Q) (hfix : ∀ ψ ∈ Q, P *ᵥ ψ = ψ) :
     P = Q.projMatrix := by
-  apply Matrix.toLin'.injective
+  apply Matrix.mulVecLin_injective
   refine LinearMap.ext fun φ => ?_
-  simp only [Matrix.toLin'_apply]
+  simp only [Matrix.mulVecLin_apply]
   refine eq_of_forall_star_dotProduct_eq (hmem φ) (Q.projMatrix_mulVec_mem φ) fun ψ hψ => ?_
   rw [Matrix.star_dotProduct_mulVec, hH.eq, hfix ψ hψ, Q.star_dotProduct_projMatrix_mulVec hψ]
 
@@ -206,8 +206,7 @@ theorem projector_eq_projMatrix (S : StabCode ι) : S.projector = S.codeSpace.pr
   · rw [projector, Matrix.IsHermitian, Matrix.conjTranspose_smul, Matrix.conjTranspose_sum]
     have hstar : star ((Nat.card S : ℂ)⁻¹) = (Nat.card S : ℂ)⁻¹ := by simp
     rw [hstar]
-    congr 1
-    refine Finset.sum_congr rfl fun P hP => ?_
+    refine congrArg _ (Finset.sum_congr rfl fun P hP => ?_)
     exact (isHermitian_toMatrix_iff.2 (S.isHermitian (Finset.mem_filter.1 hP).2)).eq
   · intro ψ Q hQ
     have hmul : toMatrix Q * S.projector = S.projector := by
@@ -257,7 +256,7 @@ theorem IsGeneratedBy.projector_eq_prod {S : StabCode ι} {r : ℕ} {M : Fin r �
   have hA_comm : ∀ i j, Commute (A i) (A j) := fun i j => by
     dsimp only [A]
     rw [Commute, SemiconjBy, Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul]
-    congr 2
+    refine congrArg _ (congrArg _ ?_)
     simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, Matrix.one_mul, (hMi_comm i j).eq]
     abel
   have hMA_eq : ∀ i, toMatrix (M i) * A i = A i := fun i => by

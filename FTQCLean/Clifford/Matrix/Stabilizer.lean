@@ -91,7 +91,7 @@ theorem map_fixedSpace (U : Clifford ι) (S : Set (Pauli ι)) :
     (fixedSpace S).map
         ((U : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ).mulVecLin =
       fixedSpace (conjAut U '' S) :=
-  Pauli.map_fixedSpace_of_forall_mul_eq (U : Matrix.unitaryGroup (ι → F2) ℂ).2 (conjAut U)
+  Pauli.map_fixedSpace_of_forall_mul_eq (U : Matrix.unitaryGroup (ι → F2) ℂ).property (conjAut U)
     (fun P => by rw [toMatrix_conjAut, Matrix.mul_assoc, conjTranspose_mul_self, Matrix.mul_one]) S
 
 /-- A Clifford unitary maps the code space of a stabilizer onto the code space of the image

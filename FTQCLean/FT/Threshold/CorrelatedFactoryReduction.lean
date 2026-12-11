@@ -149,7 +149,7 @@ charged attempt. Taking an image may identify different selections. -/
 noncomputable def combinedWitness (T : Finset J) (W : J → Finset (Finset Loc)) :
     Finset (Finset Loc) := by
   classical
-  exact (T.pi W).image fun f => T.attach.biUnion fun i => f i.1 i.2
+  exact (T.pi W).image fun f => T.attach.biUnion fun i => f i.val i.property
 
 omit [Fintype Loc] [Fintype J] in
 private theorem combinedWitness_mem_of_choices (T : Finset J) (W : J → Finset (Finset Loc))
@@ -157,11 +157,11 @@ private theorem combinedWitness_mem_of_choices (T : Finset J) (W : J → Finset 
     ∃ S ∈ combinedWitness T W, S ⊆ F := by
   classical
   choose g hg using h
-  refine ⟨T.attach.biUnion (fun i => g i.1 i.2), ?_, ?_⟩
+  refine ⟨T.attach.biUnion (fun i => g i.val i.property), ?_, ?_⟩
   · exact mem_image.mpr ⟨g, mem_pi.mpr fun i hi => (hg i hi).1, rfl⟩
   · intro l hl
     obtain ⟨i, _, hli⟩ := mem_biUnion.mp hl
-    exact (hg i.1 i.2).2 hli
+    exact (hg i.val i.property).2 hli
 
 omit [Fintype Loc] [Fintype Ω] in
 private theorem combinedWitness_subset {T : Finset J} {W : J → Finset (Finset Loc)}
@@ -171,7 +171,8 @@ private theorem combinedWitness_subset {T : Finset J} {W : J → Finset (Finset 
   obtain ⟨f, hf, rfl⟩ := mem_image.mp hS
   intro l hl
   obtain ⟨i, _, hli⟩ := mem_biUnion.mp hl
-  exact mem_biUnion.mpr ⟨i.1, mem_univ _, hfit i.1 i.2 _ (mem_pi.mp hf i.1 i.2) hli⟩
+  exact mem_biUnion.mpr
+    ⟨i.val, mem_univ _, hfit i.val i.property _ (mem_pi.mp hf i.val i.property) hli⟩
 
 omit [Fintype J] in
 private theorem combinedWitness_budget_le (T : Finset J) (W : J → Finset (Finset Loc))
@@ -186,9 +187,9 @@ private theorem combinedWitness_budget_le (T : Finset J) (W : J → Finset (Fins
   intro f hf
   rw [prod_biUnion]
   intro i _ j _ hij
-  exact (c.separate i.1 j.1 (fun h => hij (Subtype.ext h))).mono
-    (hfit i.1 i.2 _ (mem_pi.mp hf i.1 i.2))
-    (hfit j.1 j.2 _ (mem_pi.mp hf j.1 j.2))
+  exact (c.separate i.val j.val (fun h => hij (Subtype.ext h))).mono
+    (hfit i.val i.property _ (mem_pi.mp hf i.val i.property))
+    (hfit j.val j.property _ (mem_pi.mp hf j.val j.property))
 
 private def prefixWith (i : J) : Finset J := insert i (univ.filter (· < i))
 

@@ -143,7 +143,7 @@ theorem exists_flip_eq_smul_of_isRefl [Module.Finite F L] {b : BilinForm F L}
       have := LinearIndependent.pair_iff.1 hx a (-1) (by rw [ha, neg_one_smul, add_neg_cancel])
       exact one_ne_zero (neg_eq_zero.1 this.2)
   refine ⟨c, fun x y => ?_⟩
-  rw [← hT, hc, LinearMap.smul_apply, Module.End.one_apply, map_smul, LinearMap.smul_apply,
+  rw [← hT, hc, LinearMap.smul_apply, one_apply_eq_self, map_smul, LinearMap.smul_apply,
     smul_eq_mul]
 
 /-- The form on words is reflexive when the form on the alphabet is nondegenerate and
@@ -311,9 +311,9 @@ omit [Fintype ι] in
 /-- Applying a field automorphism to the entries does not change the dimension of a code. -/
 theorem finrank_conj (σ : K ≃+* K) (C : LinearCode K ι) : finrank K (conj σ C) = finrank K C := by
   let j : C ≃+ conj σ C :=
-    { toFun := fun x => ⟨fun i => σ (x.1 i), x.1, x.2, rfl⟩
-      invFun := fun y => ⟨fun i => σ.symm (y.1 i), by
-        obtain ⟨x, hx, hy⟩ := y.2
+    { toFun := fun x => ⟨fun i => σ (x.val i), x.val, x.property, rfl⟩
+      invFun := fun y => ⟨fun i => σ.symm (y.val i), by
+        obtain ⟨x, hx, hy⟩ := y.property
         rw [← hy]
         simpa using hx⟩
       left_inv := fun x => by ext; simp

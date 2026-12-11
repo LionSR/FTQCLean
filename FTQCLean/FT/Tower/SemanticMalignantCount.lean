@@ -183,6 +183,7 @@ theorem sem_arith {x e n a b r : ℕ}
     have h4 : 1764 * b ≤ 16110 * b := by omega
     omega
 
+set_option linter.longDeclaration false in
 /-- **The semantic count**: a location has at most `206985` semantic malignant pairs. The worst
 case is a `CNOT` with two input and two output links: `727` sites of its exRec are not idle, the
 `168 * 168` pairs of an X-only and a Z-only EC site are benign, and so are the pairs inside one
@@ -618,11 +619,11 @@ theorem benign_pair [Fintype Out] [DecidableEq Out] (o : Bool) (C : Circuit Out)
   refine ⟨hbad, hsem, fun F => ?_⟩
   obtain ⟨r', hr'⟩ := (levelReductionSem o C).sim F
   rw [← hr']
-  have h0 : r'.1 = 0 := funext fun l => r'.2 l (by
+  have h0 : r'.val = 0 := funext fun l => r'.property l (by
     change l ∉ semBad C.nodup C.basis o {x, z}
     rw [hsem]
     exact notMem_empty l)
-  change lawOf (C.outcome r'.1) = lawOf (C.outcome 0)
+  change lawOf (C.outcome r'.val) = lawOf (C.outcome 0)
   rw [h0]
 
 /-- The link of the Bell circuit from the preparation of `|+⟩` to the `CNOT`. -/

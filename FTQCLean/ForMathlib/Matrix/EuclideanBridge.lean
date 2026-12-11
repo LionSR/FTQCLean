@@ -103,9 +103,9 @@ theorem projMatrix_mulVec_eq_self_iff (Q : Submodule ℂ (n → ℂ)) {ψ : n �
 @[simp]
 theorem projMatrix_mul_self (Q : Submodule ℂ (n → ℂ)) :
     Q.projMatrix * Q.projMatrix = Q.projMatrix := by
-  apply Matrix.toLin'.injective
+  apply Matrix.mulVecLin_injective
   refine LinearMap.ext fun ψ ↦ ?_
-  simp only [Matrix.toLin'_apply, ← Matrix.mulVec_mulVec]
+  simp only [Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec]
   exact Q.projMatrix_mulVec_of_mem (Q.projMatrix_mulVec_mem ψ)
 
 /-- The range of the projection is the subspace. -/
@@ -139,7 +139,7 @@ theorem exists_isometry_range_eq (Q : Submodule ℂ (n → ℂ)) :
     ext j k
     have := orthonormal_iff_ite.mp b.orthonormal j k
     rw [Submodule.coe_inner, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] at this
-    rw [mul_apply, one_apply, ← this]
+    rw [Matrix.mul_apply, Matrix.one_apply, ← this]
     rfl
   refine ⟨V, hV, Submodule.eq_of_le_of_finrank_eq ?_ ?_⟩
   · rw [Matrix.range_mulVecLin, Submodule.span_le]
@@ -152,9 +152,9 @@ theorem exists_isometry_range_eq (Q : Submodule ℂ (n → ℂ)) :
 theorem projMatrix_eq_mul_conjTranspose {k : Type*} [Fintype k] [DecidableEq k]
     {Q : Submodule ℂ (n → ℂ)} {V : Matrix n k ℂ} (hV : Vᴴ * V = 1)
     (hQ : LinearMap.range V.mulVecLin = Q) : Q.projMatrix = V * Vᴴ := by
-  apply Matrix.toLin'.injective
+  apply Matrix.mulVecLin_injective
   refine LinearMap.ext fun ψ ↦ ?_
-  simp only [Matrix.toLin'_apply]
+  simp only [Matrix.mulVecLin_apply]
   have hmem : ∀ c, V *ᵥ c ∈ Q := fun c ↦ hQ ▸ LinearMap.mem_range_self V.mulVecLin c
   rw [← mulVec_mulVec]
   refine eq_of_forall_star_dotProduct_eq (Q.projMatrix_mulVec_mem ψ) (hmem _) fun φ hφ ↦ ?_

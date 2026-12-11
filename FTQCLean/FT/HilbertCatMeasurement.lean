@@ -688,7 +688,8 @@ def catSupp (Pc : LocGadget Qc Lc ((κ → F2) → ℂ)) (e : κ → Qc) : CatLo
 /-- The cat state of the circuit: the output of the cat preparation circuit, its fault operators
 restricted to its register `Qc`. -/
 noncomputable def catPrepML (Pc : LocGadget Qc Lc ((κ → F2) → ℂ)) :
-    MultilinearMap ℂ (fun _ : Lc => Matrix (ι ⊕ Qc → F2) (ι ⊕ Qc → F2) ℂ) ((κ → F2) → ℂ) :=
+    MultilinearMap (RingHom.id ℂ) (fun _ : Lc => Matrix (ι ⊕ Qc → F2) (ι ⊕ Qc → F2) ℂ)
+      ((κ → F2) → ℂ) :=
   Pc.eval.compLinearMap fun _ => restrictLin (Sum.inr : Qc → ι ⊕ Qc)
 
 /-- The operator of the cat-state measurement circuit between the cat preparation and the final
@@ -696,7 +697,7 @@ measurements, on the data and the cat qubits: the layer of controlled Paulis and
 the faults of the `X` measurements: `N ↦ M G U`. The fault operators are restricted to the data
 and the cat qubits. -/
 noncomputable def catBody (e : κ → Qc) :
-    MultilinearMap ℂ (fun _ : κ ⊕ κ => Matrix (ι ⊕ Qc → F2) (ι ⊕ Qc → F2) ℂ)
+    MultilinearMap (RingHom.id ℂ) (fun _ : κ ⊕ κ => Matrix (ι ⊕ Qc → F2) (ι ⊕ Qc → F2) ℂ)
       (Matrix (ι ⊕ κ → F2) (ι ⊕ κ → F2) ℂ) :=
   (mlSumElim seqBilQ (layerQ (L := κ) (catU C)) (layerQ (L := κ) 1)).compLinearMap
     fun _ => restrictLin (Sum.map id e)

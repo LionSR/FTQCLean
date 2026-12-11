@@ -227,12 +227,12 @@ theorem mem_hat_toStabCode {C : CSSCode ι} {v : Symp ι F2} :
 
 /-- The symplectic space `C.toStabCode.hat` is linearly isomorphic to `C.C_X × C.C_Z`. -/
 def hatEquivProd (C : CSSCode ι) : C.toStabCode.hat ≃ₗ[F2] C.C_X × C.C_Z where
-  toFun v := (⟨Symp.x v.1, (mem_hat_toStabCode.1 v.2).1⟩,
-    ⟨Symp.z v.1, (mem_hat_toStabCode.1 v.2).2⟩)
-  invFun p := ⟨Symp.mk p.1.1 p.2.1, mem_hat_toStabCode.2 ⟨p.1.2, p.2.2⟩⟩
+  toFun v := (⟨Symp.x v.val, (mem_hat_toStabCode.1 v.property).1⟩,
+    ⟨Symp.z v.val, (mem_hat_toStabCode.1 v.property).2⟩)
+  invFun p := ⟨Symp.mk p.1.val p.2.val, mem_hat_toStabCode.2 ⟨p.1.property, p.2.property⟩⟩
   map_add' _ _ := Prod.ext (Subtype.ext (map_add Symp.x _ _)) (Subtype.ext (map_add Symp.z _ _))
   map_smul' _ _ := Prod.ext (Subtype.ext (map_smul Symp.x _ _)) (Subtype.ext (map_smul Symp.z _ _))
-  left_inv v := Subtype.ext (Symp.mk_x_z v.1)
+  left_inv v := Subtype.ext (Symp.mk_x_z v.val)
   right_inv _ := Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)
 
 /-- The stabilizer rank of a CSS code is the sum of the dimensions of `C_X` and `C_Z`. -/
@@ -461,12 +461,12 @@ theorem zDistGE_ofCheck_iff {ρX ρZ : Type*} [Fintype ρX] [Fintype ρZ] (HX : 
 /-- The `X`-distance of a CSS code: the least Hamming weight of a vector in `C_Z.dual \ C_X`
 (and `⊤` when `C_Z.dual = C_X`). -/
 noncomputable def xDistance (C : CSSCode ι) : ℕ∞ :=
-  ⨅ x : {x : ι → F2 // x ∈ C.C_Z.dual ∧ x ∉ C.C_X}, (hammingNorm x.1 : ℕ∞)
+  ⨅ x : {x : ι → F2 // x ∈ C.C_Z.dual ∧ x ∉ C.C_X}, (hammingNorm x.val : ℕ∞)
 
 /-- The `Z`-distance of a CSS code: the least Hamming weight of a vector in `C_X.dual \ C_Z`
 (and `⊤` when `C_X.dual = C_Z`). -/
 noncomputable def zDistance (C : CSSCode ι) : ℕ∞ :=
-  ⨅ z : {z : ι → F2 // z ∈ C.C_X.dual ∧ z ∉ C.C_Z}, (hammingNorm z.1 : ℕ∞)
+  ⨅ z : {z : ι → F2 // z ∈ C.C_X.dual ∧ z ∉ C.C_Z}, (hammingNorm z.val : ℕ∞)
 
 /-- `d ≤ C.xDistance` if and only if `C.XDistGE d`. -/
 theorem le_xDistance_iff {C : CSSCode ι} {d : ℕ} : (d : ℕ∞) ≤ C.xDistance ↔ C.XDistGE d := by
@@ -603,7 +603,7 @@ theorem xDistance_eq_top_iff {C : CSSCode ι} :
     omega
   · intro h0
     have heq : C.C_X = C.C_Z.dual := Submodule.eq_of_le_of_finrank_eq C.orth (by omega)
-    exact ⟨fun x => x.2.2 (heq.symm.le x.2.1)⟩
+    exact ⟨fun x => x.property.2 (heq.symm.le x.property.1)⟩
 
 /-- The `Z`-distance is `⊤` if and only if the CSS code encodes no logical qubits. -/
 theorem zDistance_eq_top_iff {C : CSSCode ι} :
@@ -619,7 +619,7 @@ theorem zDistance_eq_top_iff {C : CSSCode ι} :
     omega
   · intro h0
     have heq : C.C_Z = C.C_X.dual := Submodule.eq_of_le_of_finrank_eq C.C_Z_le_C_X_dual (by omega)
-    exact ⟨fun z => z.2.2 (heq.symm.le z.2.1)⟩
+    exact ⟨fun z => z.property.2 (heq.symm.le z.property.1)⟩
 
 /-! ### Duality and structural predicates -/
 
