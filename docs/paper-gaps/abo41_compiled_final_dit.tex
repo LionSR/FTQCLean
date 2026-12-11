@@ -71,7 +71,7 @@ from the pointwise sector theorem alone.
 Use the original clean-appended proof for an earlier active SUM fault
 and this proof for a clean prefix with a faulty appended circuit.
 Bounding the union of outgoing coordinates by one requires a shared
-physical-occurrence budget, which is not constructed by these lemmas.
+physical-occurrence budget, which is not constructed by the noisy-half lemmas alone.
 In an interface with a separately allowed incoming shift, distinct
 incoming and new extraction shifts may add in a report. For example,
 in the seven-dit degree-two Reed--Solomon code over \(\mathbf F_{11}\),
@@ -82,3 +82,31 @@ can decode. This is a report-word witness, not a claim that a named
 two-fault physical execution has been certified. The stage still assumes
 clean supplied resources, no additional fault in unmodeled classical
 test logic, and no recursive level-reduction theorem of \S7.5.
+
+\paragraph{One common occurrence budget.}
+\texttt{AddressedFaultBudget} charges each replaced chronological step,
+even when two charges project to the same physical lane. For actual
+extraction and private-terminal schedules, \texttt{DitOccurrenceBudget}
+bounds the union of affected coordinates by the sum of the two occurrence
+counts, and shows that zero charge reinstates both ideal matrices.
+\texttt{FactoryChargedDitTail} adds the earlier named SUM cut to that same
+budget. For at most one occurrence, a clean prefix and faulty appended
+round leave at most one located outgoing bad coordinate. If the named
+earlier SUM is replaced, the appended history has zero charge and evaluates
+to the clean compiled circuit on every input; the earlier replacement
+theorem then gives a scalar times the original ket for each retained bank.
+Neither branch identifies a merely projected output with the physical one.
+The result holds for the stated Reed--Solomon and complementary-distance
+bounds and clean supplied targets. It is not a construction or verification
+of all native rectangle resource factories. In particular it leaves the
+full paper \S7.5 induction, treatment of unmodeled classical faults and
+the overall one-occurrence model for a full working period open.
+A separately permitted incoming dit shift is corrected in the earlier
+half under \(\operatorname{wt}(e)+1\le q_X\), which leaves the margin for
+the earlier SUM if it is the charged occurrence. It is not fed uncorrected
+into a newly faulty appended half. Incoming phase shifts and a general
+joint input-deviation theorem are not covered here.
+The output lane set depends only on the chosen schedule histories, not
+on the input shift. Thus the same certificate extends linearly to a
+coherent superposition of allowed dit shifts of one underlying
+data--reference ket, without resolving or averaging those shifts.

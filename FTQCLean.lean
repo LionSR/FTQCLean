@@ -29,6 +29,7 @@ import FTQCLean.Circuit.KrausMarginals
 import FTQCLean.Circuit.Loss
 import FTQCLean.Circuit.ReversibleArithmetic
 import FTQCLean.Circuit.AddressedFaultSupport
+import FTQCLean.Circuit.AddressedFaultBudget
 import FTQCLean.Classical.Bounds
 import FTQCLean.Classical.Certificate
 import FTQCLean.Classical.Code
@@ -197,6 +198,7 @@ import FTQCLean.FT.AharonovBenOr.FactoryPhaseSUMCompleteness
 import FTQCLean.FT.AharonovBenOr.FactoryDitSUMCompleteness
 import FTQCLean.FT.AharonovBenOr.FactoryCompiledDitTail
 import FTQCLean.FT.AharonovBenOr.FactoryNoisyCompiledDitTail
+import FTQCLean.FT.AharonovBenOr.FactoryChargedDitTail
 import FTQCLean.FT.AharonovBenOr.RecoveryPreparedAttachment
 import FTQCLean.FT.AharonovBenOr.RecoveryTargetPhaseWitness
 import FTQCLean.FT.AharonovBenOr.RecoveryVerifiedTarget
@@ -230,6 +232,7 @@ import FTQCLean.FT.AharonovBenOr.RecoverySetHeadroom
 import FTQCLean.FT.AharonovBenOr.StitchedTailHistories
 import FTQCLean.FT.AharonovBenOr.ExtractionFaultHistory
 import FTQCLean.FT.AharonovBenOr.ExtractionColumnRecovery
+import FTQCLean.FT.AharonovBenOr.DitOccurrenceBudget
 import FTQCLean.FT.AharonovBenOr.DualExtractionFaultSets
 import FTQCLean.FT.AharonovBenOr.PolynomialFourierDual
 import FTQCLean.FT.AharonovBenOr.PolynomialSyndromeCircuit

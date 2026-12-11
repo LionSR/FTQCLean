@@ -90,6 +90,33 @@ noncomputable def cleanPrefixBank (sX sZ : Schedule I) (C D : LinearCode Dit I)
     Joint →ₗ[ℂ] Joint :=
   (phaseBank sZ D qZ c bZ u).comp (ditRun p sX C qX bX)
 
+theorem cleanPrefixBank_shift_eq (sX sZ : Schedule I) (C D : LinearCode Dit I)
+    (qX qZ : ℕ) (c : I → Ditˣ) (bX bZ e : W) (u : Banks) (he : hammingNorm e ≤ qX)
+    (hC : ((2 * qX + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
+    (hD : ((2 * qZ + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (D : Set W))
+    (v : Joint) (hv : ∀ y, v y ≠ 0 → y.2 ∈ C)
+    (hvF : ∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ D) :
+    cleanPrefixBank sX sZ C D qX qZ c bX bZ u (dataWeyl e 0 v) =
+      (idealSpectator C qX e bX u.1 * idealSpectator D qZ 0 bZ u.2) • v := by
+  have hX := ditRun_weyl p sX C qX e 0 bX he hC v hv
+  let ηX := idealSpectator C qX e bX
+  let ηZ := idealSpectator D qZ 0 bZ
+  have hX' : ditRun p sX C qX bX (dataWeyl e 0 v) = dataSpectator v ηX := by
+    simpa only [dataWeyl_zero] using hX
+  have hZ := phaseRun_weyl p sZ D qZ c 0 0 bZ (by simp [hammingNorm]) hD
+    (attachEarlier v ηX) (attachEarlier_rotated_support p D c v ηX hvF)
+  have hshift : weightedFourierPhaseShift p c 0 = 0 := by
+    funext i
+    simp [weightedFourierPhaseShift]
+  simp only [dataWeyl_zero, hshift, dotProduct_zero, AddChar.map_zero_eq_one, one_smul] at hZ
+  change bankSlice u (phaseRun p sZ D qZ c bZ (keepEarlierPorts (ditRun p sX C qX bX
+    (dataWeyl e 0 v)))) = _
+  have hkeep : keepEarlierPorts (dataSpectator v ηX) = attachEarlier v ηX := by
+    simpa only [dataWeyl_zero] using keepEarlierPorts_dataWeyl 0 0 v ηX
+  rw [hX', hkeep, hZ, bothSpectators_product]
+  change bankKet (bothSpectators v (fun u => ηX u.1 * ηZ u.2)) u = _
+  rw [bankKet_both]
+
 theorem cleanPrefixBank_eq (sX sZ : Schedule I) (C D : LinearCode Dit I)
     (qX qZ : ℕ) (c : I → Ditˣ) (bX bZ : W) (u : Banks)
     (hC : ((2 * qX + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
@@ -98,23 +125,9 @@ theorem cleanPrefixBank_eq (sX sZ : Schedule I) (C D : LinearCode Dit I)
     (hvF : ∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ D) :
     cleanPrefixBank sX sZ C D qX qZ c bX bZ u v =
       (idealSpectator C qX 0 bX u.1 * idealSpectator D qZ 0 bZ u.2) • v := by
-  have hX := ditRun_weyl p sX C qX 0 0 bX (by simp [hammingNorm]) hC v hv
-  let ηX := idealSpectator C qX 0 bX
-  let ηZ := idealSpectator D qZ 0 bZ
-  have hX' : ditRun p sX C qX bX v = dataSpectator v ηX := by
-    simpa only [dataWeyl_zero] using hX
-  have hZ := phaseRun_weyl p sZ D qZ c 0 0 bZ (by simp [hammingNorm]) hD
-    (attachEarlier v ηX) (attachEarlier_rotated_support p D c v ηX hvF)
-  have hshift : weightedFourierPhaseShift p c 0 = 0 := by
-    funext i
-    simp [weightedFourierPhaseShift]
-  simp only [dataWeyl_zero, hshift, dotProduct_zero, AddChar.map_zero_eq_one, one_smul] at hZ
-  change bankSlice u (phaseRun p sZ D qZ c bZ (keepEarlierPorts (ditRun p sX C qX bX v))) = _
-  have hkeep : keepEarlierPorts (dataSpectator v ηX) = attachEarlier v ηX := by
-    simpa only [dataWeyl_zero] using keepEarlierPorts_dataWeyl 0 0 v ηX
-  rw [hX', hkeep, hZ, bothSpectators_product]
-  change bankKet (bothSpectators v (fun u => ηX u.1 * ηZ u.2)) u = _
-  rw [bankKet_both]
+  simpa only [dataWeyl_zero] using
+    cleanPrefixBank_shift_eq sX sZ C D qX qZ c bX bZ 0 u
+      (by simp) hC hD v hv hvF
 
 /-- The physical branch of the clean prefix followed by the noisy appended
 dit half. The output retains the complete final bank before slicing. -/
