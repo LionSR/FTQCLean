@@ -56,19 +56,35 @@ theorem ent_add (O O' : CoherentTower.Op (Cfg L Q) H) (p p' : Cfg L Q) :
     ent (O + O') p p' = ent O p p' + ent O' p p' := by
   simp only [ent, ContinuousLinearMap.add_comp, ContinuousLinearMap.comp_add]
 
--- SKEL unit=g15.ham_cellops size=S route=Ψ = ∑ p', injP p' (Ψ p') (ext, injP_apply), then
---   linearity of O and of the projection
+/-- The entry of an operator applied to a bath vector. -/
+theorem ent_apply (O : CoherentTower.Op (Cfg L Q) H) (p p' : Cfg L Q) (h : H) :
+    ent O p p' h = O (injP p' h) p := rfl
+
+/-- A state is the sum of its components. -/
+theorem eq_sum_injP (Ψ : StateSp (Cfg L Q) H) : Ψ = ∑ p', injP p' (Ψ p') := by
+  ext q
+  simp [injP_apply]
+
 /-- An operator is the matrix of its entries. -/
 theorem apply_eq_sum_ent (O : CoherentTower.Op (Cfg L Q) H) (Ψ : StateSp (Cfg L Q) H)
     (p : Cfg L Q) : O Ψ p = ∑ p', ent O p p' (Ψ p') := by
-  sorry
+  conv_lhs => rw [eq_sum_injP Ψ]
+  simp [ent_apply]
 
--- SKEL unit=g15.ham_cellops size=S route=ext h; apply_eq_sum_ent for O at the vector
---   O' (injP p' h)
 /-- The entries of a product: the matrix product of the entries. -/
 theorem ent_mul (O O' : CoherentTower.Op (Cfg L Q) H) (p p' : Cfg L Q) :
     ent (O * O') p p' = ∑ w, ent O p w ∘L ent O' w p' := by
-  sorry
+  ext h
+  rw [ent_apply, _root_.sum_apply, mul_apply_eq_comp, apply_eq_sum_ent]
+  rfl
+
+/-- The entries of a scalar: the scalar on the diagonal and `0` elsewhere. -/
+theorem ent_algebraMap (c : ℂ) (p p' : Cfg L Q) :
+    ent (algebraMap ℂ (CoherentTower.Op (Cfg L Q) H) c) p p' =
+      if p = p' then c • ContinuousLinearMap.id ℂ H else 0 := by
+  ext h
+  rw [ent_apply, Algebra.algebraMap_eq_smul_one]
+  split_ifs with hp <;> simp [injP_apply, hp]
 
 /-- **An operator acting only on the cells of `C`, the qubits of `S` and the bath**: its entries
 vanish between configurations that differ at another cell or another qubit, and between
@@ -88,22 +104,132 @@ theorem IsCellLocal.add {C : Finset L} {S : Finset Q} {O O' : CoherentTower.Op (
   · rw [ent_add, hO.1 p p' h, hO'.1 p p' h, add_zero]
   · rw [ent_add, ent_add, hO.2 p p' r r' h1 h2 h3 h4, hO'.2 p p' r r' h1 h2 h3 h4]
 
--- SKEL unit=g15.ham_cellops size=M route=ent_mul. Vanishing: a middle configuration differs from
---   p or from p' where they differ. Dependence: reindex the middle configurations by replacing
---   the values outside C and S by those of r (an involution-free bijection built from
---   Function.update or piecewise; terms not agreeing with p outside vanish on both sides)
+omit [Fintype Q] [DecidableEq Q] in
+/-- Two qubit configurations that agree on `S` with two others, while each pair agrees outside
+`S`, are related by the same translation vanishing on `S`. -/
+theorem f2_add_eq_of_agree {S : Finset Q} {x x' y y' : Q → F2}
+    (h1 : ∀ q ∈ S, x q = y q ∧ x' q = y' q) (h2 : ∀ q ∉ S, x q = x' q ∧ y q = y' q) :
+    y' + (x + y) = x' := by
+  funext q
+  simp only [Pi.add_apply]
+  by_cases hq : q ∈ S
+  · rw [(h1 q hq).1, ← (h1 q hq).2, CharTwo.add_self_eq_zero, add_zero]
+  · rw [← (h2 q hq).2, ← (h2 q hq).1]
+    generalize x q = a
+    generalize y q = b
+    revert a b
+    decide
+
+omit [Fintype Q] [DecidableEq Q] in
+/-- A local matrix has the same entries at two pairs of configurations that agree on `S` and
+each agree outside `S`. -/
+theorem _root_.QCoh.IsLocalMat.apply_eq_of_agree {S : Finset Q} {M : Matrix (Q → F2) (Q → F2) ℂ}
+    (hM : IsLocalMat S M) {x x' y y' : Q → F2}
+    (h1 : ∀ q ∈ S, x q = y q ∧ x' q = y' q) (h2 : ∀ q ∉ S, x q = x' q ∧ y q = y' q) :
+    M x x' = M y y' := by
+  have h := hM.2 y y' (x + y) fun q hq => by
+    simp only [Pi.add_apply, (h1 q hq).1, CharTwo.add_self_eq_zero]
+  rw [f2_add_add_cancel, f2_add_eq_of_agree h1 h2] at h
+  exact h
+
+/-- An entry of an operator acting only on the cells of `C` and the qubits of `S` vanishes
+between configurations that do not agree outside them. -/
+theorem IsCellLocal.ent_eq_zero {C : Finset L} {S : Finset Q} {O : CoherentTower.Op (Cfg L Q) H}
+    (hO : IsCellLocal C S O) {p p' : Cfg L Q}
+    (h : ¬ ((∀ l ∉ C, p.1 l = p'.1 l) ∧ ∀ q ∉ S, p.2 q = p'.2 q)) : ent O p p' = 0 := by
+  refine hO.1 p p' ?_
+  by_contra h'
+  push Not at h'
+  exact h h'
+
+/-- The configurations of the form `p` on the cells of `C` and the qubits of `S` and `r`
+elsewhere, read with the translation that carries `p` to `r` outside them. -/
+def shiftCfg (C : Finset L) (S : Finset Q) (p r w : Cfg L Q) : Cfg L Q :=
+  (fun l => if l ∈ C then w.1 l else xor (w.1 l) (xor (p.1 l) (r.1 l)),
+    fun q => if q ∈ S then w.2 q else w.2 q + (p.2 q + r.2 q))
+
+omit [Fintype L] [Fintype Q] in
+theorem shiftCfg_involutive (C : Finset L) (S : Finset Q) (p r : Cfg L Q) :
+    Function.Involutive (shiftCfg C S p r) := by
+  intro w
+  ext l
+  · by_cases hl : l ∈ C <;> simp [shiftCfg, hl]
+  · by_cases hq : l ∈ S
+    · simp [shiftCfg, hq]
+    · simp only [shiftCfg, hq, ite_false]
+      rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
+
 /-- The product of two such operators is one. -/
 theorem IsCellLocal.mul {C : Finset L} {S : Finset Q} {O O' : CoherentTower.Op (Cfg L Q) H}
     (hO : IsCellLocal C S O) (hO' : IsCellLocal C S O') : IsCellLocal C S (O * O') := by
-  sorry
+  refine ⟨fun p p' h => ?_, fun p p' r r' h1 h2 h3 h4 => ?_⟩
+  · rw [ent_mul]
+    refine sum_eq_zero fun w _ => ?_
+    rcases h with ⟨l, hl, hne⟩ | ⟨q, hq, hne⟩
+    · by_cases hw : p.1 l = w.1 l
+      · rw [hO'.1 w p' (Or.inl ⟨l, hl, fun h => hne (hw.trans h)⟩),
+          ContinuousLinearMap.comp_zero]
+      · rw [hO.1 p w (Or.inl ⟨l, hl, hw⟩), ContinuousLinearMap.zero_comp]
+    · by_cases hw : p.2 q = w.2 q
+      · rw [hO'.1 w p' (Or.inr ⟨q, hq, fun h => hne (hw.trans h)⟩),
+          ContinuousLinearMap.comp_zero]
+      · rw [hO.1 p w (Or.inr ⟨q, hq, hw⟩), ContinuousLinearMap.zero_comp]
+  · rw [ent_mul, ent_mul]
+    refine Fintype.sum_equiv (shiftCfg_involutive C S p r).toPerm _ _ fun w => ?_
+    simp only [Function.Involutive.coe_toPerm]
+    by_cases hw : (∀ l ∉ C, p.1 l = w.1 l) ∧ ∀ q ∉ S, p.2 q = w.2 q
+    · have hs1 : ∀ l ∉ C, (shiftCfg C S p r w).1 l = r.1 l := fun l hl => by
+        simp only [shiftCfg, hl, ite_false, ← hw.1 l hl]
+        cases p.1 l <;> cases r.1 l <;> rfl
+      have hs2 : ∀ q ∉ S, (shiftCfg C S p r w).2 q = r.2 q := fun q hq => by
+        simp only [shiftCfg, hq, ite_false, ← hw.2 q hq]
+        rw [← add_assoc, CharTwo.add_self_eq_zero, zero_add]
+      rw [hO.2 p w r (shiftCfg C S p r w) (fun l hl => ⟨(h1 l hl).1, by simp [shiftCfg, hl]⟩)
+          (fun q hq => ⟨(h2 q hq).1, by simp [shiftCfg, hq]⟩)
+          (fun l hl => ⟨hw.1 l hl, (hs1 l hl).symm⟩) (fun q hq => ⟨hw.2 q hq, (hs2 q hq).symm⟩),
+        hO'.2 w p' (shiftCfg C S p r w) r' (fun l hl => ⟨by simp [shiftCfg, hl], (h1 l hl).2⟩)
+          (fun q hq => ⟨by simp [shiftCfg, hq], (h2 q hq).2⟩)
+          (fun l hl => ⟨(hw.1 l hl).symm.trans (h3 l hl).1, (hs1 l hl).trans (h3 l hl).2⟩)
+          (fun q hq => ⟨(hw.2 q hq).symm.trans (h4 q hq).1, (hs2 q hq).trans (h4 q hq).2⟩)]
+    · rw [hO.ent_eq_zero hw, ContinuousLinearMap.zero_comp, hO.ent_eq_zero (p := r),
+        ContinuousLinearMap.zero_comp]
+      refine fun h => hw ⟨fun l hl => ?_, fun q hq => ?_⟩
+      · have h' := h.1 l hl
+        simp only [shiftCfg, hl, ite_false] at h'
+        revert h'
+        cases p.1 l <;> cases r.1 l <;> cases w.1 l <;> decide
+      · have h' := h.2 q hq
+        simp only [shiftCfg, hq, ite_false] at h'
+        revert h'
+        generalize p.2 q = a
+        generalize r.2 q = b
+        generalize w.2 q = c
+        revert a b c
+        decide
 
--- SKEL unit=g15.ham_cellops size=S route=the entries of c • 1 are c • id on the diagonal and 0
---   elsewhere (injP_apply); two configurations agreeing outside C, S are equal iff they agree
---   on C and S
+
+omit [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q] in
+/-- Two pairs of functions that agree with each other on `C`, while each pair agrees outside `C`,
+are both equal pairs or both unequal pairs. -/
+theorem eq_iff_eq_of_agree {α β : Type*} {C : Finset α} {a a' c c' : α → β}
+    (h1 : ∀ x ∈ C, a x = c x ∧ a' x = c' x) (h2 : ∀ x ∉ C, a x = a' x ∧ c x = c' x) :
+    a = a' ↔ c = c' := by
+  simp only [funext_iff]
+  refine forall_congr' fun x => ?_
+  by_cases hx : x ∈ C
+  · rw [(h1 x hx).1, (h1 x hx).2]
+  · exact iff_of_true (h2 x hx).1 (h2 x hx).2
+
 /-- The scalars are such operators. -/
 theorem isCellLocal_algebraMap (C : Finset L) (S : Finset Q) (c : ℂ) :
     IsCellLocal C S (algebraMap ℂ (CoherentTower.Op (Cfg L Q) H) c) := by
-  sorry
+  refine ⟨fun p p' h => ?_, fun p p' r r' h1 h2 h3 h4 => ?_⟩
+  · rw [ent_algebraMap, ite_eq_right]
+    rintro rfl
+    rcases h with ⟨l, -, h⟩ | ⟨q, -, h⟩ <;> exact h rfl
+  · have key : p = p' ↔ r = r' := by
+      rw [Prod.ext_iff, Prod.ext_iff, eq_iff_eq_of_agree h1 h3, eq_iff_eq_of_agree h2 h4]
+    simp only [ent_algebraMap, key]
 
 variable (L H) in
 /-- **The algebra of the operators acting only on the cells of `C`, the qubits of `S` and the
@@ -120,39 +246,131 @@ theorem mem_cqloc {C : Finset L} {S : Finset Q} {O : CoherentTower.Op (Cfg L Q) 
     O ∈ cqloc L H C S ↔ IsCellLocal C S O :=
   Iff.rfl
 
--- SKEL unit=g15.ham_cellops size=S route=vanishing is inherited; for the dependence split on
---   whether p and p' agree outside the smaller sets: if not, both entries vanish (r, r' differ
---   at the same place); if so, the smaller condition applies
 /-- The algebra grows with the cells and the qubits. -/
 theorem cqloc_mono {C C' : Finset L} {S S' : Finset Q} (hC : C ⊆ C') (hS : S ⊆ S') :
     cqloc L H C S ≤ cqloc L H C' S' := by
-  sorry
+  intro O hO
+  refine ⟨fun p p' h => hO.1 p p' ?_, fun p p' r r' h1 h2 h3 h4 => ?_⟩
+  · rcases h with ⟨l, hl, h⟩ | ⟨q, hq, h⟩
+    · exact Or.inl ⟨l, fun h' => hl (hC h'), h⟩
+    · exact Or.inr ⟨q, fun h' => hq (hS h'), h⟩
+  by_cases hpp : (∀ l ∉ C, p.1 l = p'.1 l) ∧ ∀ q ∉ S, p.2 q = p'.2 q
+  · refine hO.2 p p' r r' (fun l hl => h1 l (hC hl)) (fun q hq => h2 q (hS hq))
+      (fun l hl => ⟨hpp.1 l hl, ?_⟩) (fun q hq => ⟨hpp.2 q hq, ?_⟩)
+    · by_cases hl' : l ∈ C'
+      · rw [← (h1 l hl').1, ← (h1 l hl').2]
+        exact hpp.1 l hl
+      · exact (h3 l hl').2
+    · by_cases hq' : q ∈ S'
+      · rw [← (h2 q hq').1, ← (h2 q hq').2]
+        exact hpp.2 q hq
+      · exact (h4 q hq').2
+  · rw [hO.ent_eq_zero hpp, hO.ent_eq_zero]
+    refine fun h => hpp ⟨fun l hl => ?_, fun q hq => ?_⟩
+    · by_cases hl' : l ∈ C'
+      · rw [(h1 l hl').1, (h1 l hl').2]
+        exact h.1 l hl
+      · exact (h3 l hl').1
+    · by_cases hq' : q ∈ S'
+      · rw [(h2 q hq').1, (h2 q hq').2]
+        exact h.2 q hq
+      · exact (h4 q hq').1
 
--- SKEL unit=g15.ham_cellops size=S route=as QCoh.isClosed_qloc: O ↦ ent O p p' is continuous
---   (compositions with fixed continuous linear maps); the set is an intersection of closed sets
+/-- An entry depends continuously on the operator. -/
+theorem continuous_ent (p p' : Cfg L Q) :
+    Continuous fun O : CoherentTower.Op (Cfg L Q) H => ent O p p' :=
+  continuous_const.clm_comp (continuous_id.clm_comp continuous_const)
+
 /-- **The algebra is closed.** -/
 theorem isClosed_cqloc (C : Finset L) (S : Finset Q) :
     IsClosed (cqloc L H C S : Set (CoherentTower.Op (Cfg L Q) H)) := by
-  sorry
+  change IsClosed {O | IsCellLocal C S O}
+  simp only [IsCellLocal, Set.ofPred_and, Set.ofPred_forall]
+  refine (isClosed_iInter fun p => isClosed_iInter fun p' => isClosed_iInter fun _ =>
+    isClosed_eq (continuous_ent p p') continuous_const).inter
+    (isClosed_iInter fun p => isClosed_iInter fun p' => isClosed_iInter fun r =>
+      isClosed_iInter fun r' => isClosed_iInter fun _ => isClosed_iInter fun _ =>
+        isClosed_iInter fun _ => isClosed_iInter fun _ =>
+          isClosed_eq (continuous_ent p p') (continuous_ent r r'))
 
--- SKEL unit=g15.ham_cellops size=M route=entries of cellMat l k from cellMat_apply and
---   injP_apply: k (p.1 l, p.2) (p'.1 l, p'.2) • id if p.1 and p'.1 agree outside l, else 0;
---   then the two clauses of IsLocalMat for the blocks (the second clause with z = x + x')
+/-- The entries of the operator of a matrix on the cell `l` and the qubits: the entry of the
+matrix between registers that agree outside `l`, and `0` otherwise. -/
+theorem ent_cellMat (l : L) (k : Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ) (p p' : Cfg L Q) :
+    ent (cellMat (H := H) l k) p p' =
+      (if Function.update p.1 l (p'.1 l) = p'.1 then k (p.1 l, p.2) (p'.1 l, p'.2) else 0) •
+        ContinuousLinearMap.id ℂ H := by
+  ext h
+  rw [ent_apply, cellMat_apply, sum_eq_single (p'.1 l, p'.2)]
+  · by_cases hu : Function.update p.1 l (p'.1 l) = p'.1 <;> simp [injP_apply, hu, Prod.ext_iff]
+  · intro c _ hc
+    rw [injP_apply, ite_eq_right, smul_zero]
+    intro he
+    refine hc (Prod.ext_iff.mpr ⟨?_, by rw [← he]⟩)
+    rw [← he]
+    simp
+  · simp
+
 /-- **The operator of a matrix on a cell of `C` whose blocks are local on `S`** lies in the
 algebra. -/
 theorem cellMat_mem_cqloc {l : L} {C : Finset L} {S : Finset Q} (hl : l ∈ C)
     {k : Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ}
     (hk : ∀ b b', IsLocalMat S (cellBlock k b b')) :
     cellMat l k ∈ cqloc L H C S := by
-  sorry
+  refine ⟨fun p p' h => ?_, fun p p' r r' h1 h2 h3 h4 => ?_⟩
+  · rw [ent_cellMat]
+    rcases h with ⟨l', hl', h⟩ | ⟨q, hq, h⟩
+    · rw [ite_eq_right, zero_smul]
+      intro he
+      have hll : l' ≠ l := fun e => hl' (e ▸ hl)
+      exact h (by simpa [Function.update_of_ne hll] using congrFun he l')
+    · have hz : k (p.1 l, p.2) (p'.1 l, p'.2) = 0 :=
+        (hk (p.1 l) (p'.1 l)).1 p.2 p'.2 ⟨q, hq, h⟩
+      rw [hz, ite_self, zero_smul]
+  · have key : Function.update p.1 l (p'.1 l) = p'.1 ↔
+        Function.update r.1 l (r'.1 l) = r'.1 := by
+      refine eq_iff_eq_of_agree (C := C) (fun x hx => ?_) (fun x hx => ?_)
+      · by_cases hxl : x = l
+        · subst hxl
+          simp [(h1 x hx).2]
+        · simp [Function.update_of_ne hxl, h1 x hx]
+      · have hxl : x ≠ l := fun e => hx (e ▸ hl)
+        simp [Function.update_of_ne hxl, h3 x hx]
+    have hv : k (p.1 l, p.2) (p'.1 l, p'.2) = k (r.1 l, r.2) (r'.1 l, r'.2) := by
+      rw [(h1 l hl).1, (h1 l hl).2]
+      exact (hk (r.1 l) (r'.1 l)).apply_eq_of_agree h2 h4
+    simp only [ent_cellMat, key, hv]
 
--- SKEL unit=g15.ham_cellops size=S route=mem_qloc: O = qbW L W with W local on S; the entries
---   of qbW L W are W p.2 p'.2 if p.1 = p'.1 and 0 otherwise (qbW_apply, injP_apply); the
---   second clause of IsLocalW with z = the difference outside S
+omit [Fintype Q] [DecidableEq Q] in
+/-- A local operator-valued matrix has the same entries at two pairs of configurations that agree
+on `S` and each agree outside `S`. -/
+theorem _root_.QCoh.IsLocalW.apply_eq_of_agree {S : Finset Q}
+    {W : Matrix (Q → F2) (Q → F2) (H →L[ℂ] H)} (hW : IsLocalW S W) {x x' y y' : Q → F2}
+    (h1 : ∀ q ∈ S, x q = y q ∧ x' q = y' q) (h2 : ∀ q ∉ S, x q = x' q ∧ y q = y' q) :
+    W x x' = W y y' := by
+  have h := hW.2 y y' (x + y) fun q hq => by
+    simp only [Pi.add_apply, (h1 q hq).1, CharTwo.add_self_eq_zero]
+  rw [f2_add_add_cancel, f2_add_eq_of_agree h1 h2] at h
+  exact h
+
+/-- The entries of an operator-valued matrix acting on qubits and bath: its entry between the
+qubit configurations when the registers agree, and `0` otherwise. -/
+theorem ent_qbW (W : Matrix (Q → F2) (Q → F2) (H →L[ℂ] H)) (p p' : Cfg L Q) :
+    ent (qbW L W) p p' = if p.1 = p'.1 then W p.2 p'.2 else 0 := by
+  ext h
+  rw [ent_apply, qbW_apply]
+  by_cases hp : p.1 = p'.1 <;> simp [injP_apply, hp, Prod.ext_iff, apply_ite]
+
 /-- **The operators on the qubits of `S` and the bath** lie in the algebra, for every set of
 cells. -/
 theorem qloc_le_cqloc (C : Finset L) (S : Finset Q) : qloc L H S ≤ cqloc L H C S := by
-  sorry
+  intro O hO
+  obtain ⟨W, hW, rfl⟩ := mem_qloc.mp hO
+  refine ⟨fun p p' h => ?_, fun p p' r r' h1 h2 h3 h4 => ?_⟩
+  · rw [ent_qbW]
+    rcases h with ⟨l, -, h⟩ | ⟨q, hq, h⟩
+    · rw [ite_eq_right fun e => h (congrFun e l)]
+    · rw [hW.1 p.2 p'.2 ⟨q, hq, h⟩, ite_self]
+  · simp only [ent_qbW, eq_iff_eq_of_agree h1 h3, hW.apply_eq_of_agree h2 h4]
 
 -- SKEL unit=g15.ham_cellops size=M route=ContinuousLinearMap.ext, then compare components with
 --   apply_eq_sum_ent and cellMat_apply: both sides are sums over a cell value, a qubit

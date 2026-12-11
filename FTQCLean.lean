@@ -937,3 +937,6 @@ import FTQCLean.FT.MeasurementFree.UnitaryModel
 import FTQCLean.FT.MeasurementFree.Universal
 import FTQCLean.FT.SurfaceUniversal.MagicSlot
 import FTQCLean.FT.SurfaceUniversal.OutputLaw
+import FTQCLean.FT.SurfaceUniversal.PatchSites
+import FTQCLean.FT.SurfaceUniversal.RotationInstance
+import FTQCLean.FT.SurfaceUniversal.RotationRounds
