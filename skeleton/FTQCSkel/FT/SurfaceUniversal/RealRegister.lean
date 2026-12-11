@@ -77,6 +77,30 @@ the patches. -/
 noncomputable def regBasis (m : ℕ) (x : κ → F2) : SurfReg (nPatch κ) m → ℂ :=
   fun X => ∏ k, patchKet m x k (getP k X)
 
+namespace PatchRegister
+
+variable {n : ℕ} {α : Type} [Fintype α] [DecidableEq α] {i j : Fin n}
+
+/-- Completing a register word on the patches `i ≠ j` and recording the old content of these
+patches is a bijection of pairs (word, content of the two patches), its own inverse. -/
+def glueEquiv (hij : i ≠ j) : Reg n α × (α ⊕ α → F2) ≃ Reg n α × (α ⊕ α → F2) where
+  toFun p := (glue i j p.1 p.2, pick i j p.1)
+  invFun p := (glue i j p.1 p.2, pick i j p.1)
+  left_inv p := by simp [glue_glue, glue_pick, pick_glue hij]
+  right_inv p := by simp [glue_glue, glue_pick, pick_glue hij]
+
+/-- Summed over all register words, the squared norms of the two-patch slices count every
+register word once for every content of the two patches. -/
+theorem sum_vecNormSq_slice (hij : i ≠ j) (Ψ : Reg n α → ℂ) :
+    ∑ x, vecNormSq (slice i j x Ψ) =
+      Fintype.card (α ⊕ α → F2) * vecNormSq Ψ := by
+  simp only [vecNormSq, slice]
+  rw [← Fintype.sum_prod_type' (f := fun x v => Complex.normSq (Ψ (glue i j x v))),
+    ← (glueEquiv hij).sum_comp]
+  simp [glueEquiv, glue_glue, glue_pick, Fintype.sum_prod_type, mul_sum]
+
+end PatchRegister
+
 variable [DecidableEq κ]
 
 /-- **The encoding of the logical register** in the register of patches of `surfaceCode m`. -/
@@ -136,15 +160,27 @@ namespace PatchGadget
 
 variable {n m : ℕ} {p β : ℝ} {W : Type} [Fintype W]
 
--- SKEL unit=g17.su4_register size=M route=lift_mulVec: the lift acts slice by slice; sum slices
 /-- The operators of a patch gadget on the register, divided by the square root of the mass,
 are a complete Kraus family. -/
 theorem lift_complete (g : PatchGadget n m p β) (F : Finset g.Slot) (Ψ : SurfReg n m → ℂ) :
     ∑ r, vecNormSq ((((Real.sqrt g.mass : ℝ) : ℂ)⁻¹ • g.pair.lift.op (F, r)) *ᵥ Ψ) =
       vecNormSq Ψ := by
-  sorry
+  obtain ⟨C, hC, key⟩ : ∃ C : ℝ, 0 < C ∧ ∀ Φ : SurfReg n m → ℂ,
+      ∑ x, vecNormSq (slice g.pair.i g.pair.j x Φ) = C * vecNormSq Φ :=
+    ⟨_, Nat.cast_pos.2 Fintype.card_pos, PatchRegister.sum_vecNormSq_slice g.pair.ne⟩
+  have hsum : ∑ r, vecNormSq (g.pair.lift.op (F, r) *ᵥ Ψ) = g.mass * vecNormSq Ψ := by
+    refine mul_left_cancel₀ hC.ne' ?_
+    rw [mul_sum]
+    simp_rw [← key]
+    change ∑ r, ∑ x, vecNormSq (slice _ _ x (lift _ _ (g.pair.step.op (F, r)) *ᵥ Ψ)) = _
+    simp_rw [slice_lift g.pair.ne]
+    rw [Finset.sum_comm]
+    simp_rw [g.complete F, ← mul_sum, key]
+    ring
+  simp_rw [Matrix.smul_mulVec, vecNormSq_smul, ← mul_sum, hsum, Complex.normSq_inv,
+    Complex.normSq_ofReal, Real.mul_self_sqrt g.mass_pos.le, ← mul_assoc,
+    inv_mul_cancel₀ g.mass_pos.ne', one_mul]
 
--- SKEL unit=g17.su4_register size=S route=Step.law of the lifted step on enc φ, then hact
 /-- Outside the bad event a patch gadget acts on encoded states as a multiple of the encoded
 Kraus operator, if its ideal operations do. -/
 theorem lift_law (g : PatchGadget n m p β) (enc : (W → ℂ) →ₗ[ℂ] (SurfReg n m → ℂ))
@@ -155,7 +191,11 @@ theorem lift_law (g : PatchGadget n m p β) (enc : (W → ℂ) →ₗ[ℂ] (Surf
     ∃ c : ℂ, ∀ φ : W → ℂ,
       (((Real.sqrt g.mass : ℝ) : ℂ)⁻¹ • g.pair.lift.op (F, r)) *ᵥ enc φ =
         c • enc (K (g.bit r) *ᵥ φ) := by
-  sorry
+  obtain ⟨hf, hn⟩ := g.sound _ h
+  obtain ⟨a, ha⟩ := g.pair.lift.law (F, r) hf hn
+  obtain ⟨c, hc⟩ := hact (F, r) h
+  refine ⟨((Real.sqrt g.mass : ℝ) : ℂ)⁻¹ * a * c, fun φ => ?_⟩
+  rw [Matrix.smul_mulVec, ha _ (hmem φ), hc φ, smul_smul, smul_smul]
 
 /-- **The gadget of a patch gadget** for a Kraus family `K`, through an encoding into the code
 space of the register on which the ideal operations of the step act as `K`: the operators of
