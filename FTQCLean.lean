@@ -646,7 +646,6 @@ import FTQCLean.ForMathlib.Learning.GoldreichLevin
 import FTQCLean.ForMathlib.Learning.FrankWolfe
 import FTQCLean.ForMathlib.Learning.EstimationBounds
 import FTQCLean.ForMathlib.Learning.ConvexGames
-import FTQCLean.ForMathlib.Learning.AlgorithmicStability
 import FTQCLean.ForMathlib.Learning.ProximalGradient
 import FTQCLean.ForMathlib.Learning.Kaczmarz
 import FTQCLean.ForMathlib.Learning.CoordinateDescent
@@ -674,7 +673,6 @@ import FTQCLean.ForMathlib.Learning.NashWelfare
 import FTQCLean.ForMathlib.Learning.FrankWolfe
 import FTQCLean.ForMathlib.Learning.EstimationBounds
 import FTQCLean.ForMathlib.Learning.ConvexGames
-import FTQCLean.ForMathlib.Learning.AlgorithmicStability
 import FTQCLean.ForMathlib.Combinatorics.BoundedDifferences
 import FTQCLean.ForMathlib.Combinatorics.RademacherComplexity
 import FTQCLean.ForMathlib.Combinatorics.CauchyBinet
