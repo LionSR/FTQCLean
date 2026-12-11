@@ -25,6 +25,11 @@ cycle trade along it and leave; repeat. Agents in a cycle get their favourite re
 so they cannot gain in a blocking coalition, and a blocking coalition must therefore live
 entirely among the agents removed later (`exists_on`).
 
+`TopTradingCycles.core_unique` (Roth–Postlewaite): **the strong core is a singleton**. Any
+unblocked allocation must give the agents of the first top cycle their favourite houses
+(otherwise that cycle blocks), hence maps the remaining agents among themselves; induct
+(`unique_on`).
+
 Consequences for any core allocation: **individual rationality** (`InCore.individuallyRational`)
 and **Pareto efficiency** (`InCore.pareto`).
 
@@ -74,17 +79,12 @@ lemma exists_cycle [Finite N] (g : N → N) {R : Finset N} (hR : R.Nonempty)
 
 variable [Finite N] (p : N → Pref N)
 
-/-- **Top trading cycles, inductive form.** On every set `R` of remaining agents there is an
-allocation of `R`'s houses among `R` that no coalition inside `R` blocks. -/
-lemma exists_on (R : Finset N) : ∃ a : N → N, (∀ i ∈ R, a i ∈ R) ∧ Set.InjOn a R ∧
-    ∀ S ⊆ R, ¬ Blocks p a S := by
+/-- **A top trading cycle.** If every agent points to her favourite house `g i` in the
+nonempty set `R`, some nonempty `C ⊆ R` is a cycle: `g` permutes `C`. -/
+lemma top_cycle (R : Finset N) (hR : R.Nonempty) : ∃ C ⊆ R, C.Nonempty ∧ ∃ g : N → N,
+    (∀ i, g i ∈ R) ∧ (∀ i, ∀ x ∈ R, (p i).1 x ≤ (p i).1 (g i)) ∧ (∀ x ∈ C, g x ∈ C) ∧
+    Set.InjOn g C := by
   classical
-  induction R using Finset.strongInduction with
-  | H R ih =>
-  rcases R.eq_empty_or_nonempty with rfl | hR
-  · refine ⟨id, by simp, by simp, fun S hS ⟨_, _, _, _, j, hj, _⟩ => ?_⟩
-    exact absurd (hS hj) (by simp)
-  -- everybody points to her favourite house in `R`
   choose g hgR hgtop using fun i => R.exists_max_image (fun x => (p i).1 x) hR
   obtain ⟨c, hcR, k, hk, hper⟩ := exists_cycle g hR fun i _ => hgR i
   set C := (range k).image (fun j => g^[j] c) with hC
@@ -104,11 +104,23 @@ lemma exists_on (R : Finset N) : ∃ a : N → N, (∀ i ∈ R, a i ∈ R) ∧ S
     intro x hx
     obtain ⟨j, -, rfl⟩ := mem_image.mp hx
     exact hper.apply_iterate j
-  have hinjC : Set.InjOn g C := by
-    intro x hx y hy hxy
-    have hk' : k = (k - 1) + 1 := by omega
-    rw [← hperC x hx, ← hperC y hy, hk', Function.iterate_succ_apply,
-      Function.iterate_succ_apply, hxy]
+  refine ⟨C, hCR, ⟨c, hcC⟩, g, hgR, hgtop, hgC, ?_⟩
+  intro x hx y hy hxy
+  have hk' : k = (k - 1) + 1 := by omega
+  rw [← hperC x hx, ← hperC y hy, hk', Function.iterate_succ_apply,
+    Function.iterate_succ_apply, hxy]
+
+/-- **Top trading cycles, inductive form.** On every set `R` of remaining agents there is an
+allocation of `R`'s houses among `R` that no coalition inside `R` blocks. -/
+lemma exists_on (R : Finset N) : ∃ a : N → N, (∀ i ∈ R, a i ∈ R) ∧ Set.InjOn a R ∧
+    ∀ S ⊆ R, ¬ Blocks p a S := by
+  classical
+  induction R using Finset.strongInduction with
+  | H R ih =>
+  rcases R.eq_empty_or_nonempty with rfl | hR
+  · refine ⟨id, by simp, by simp, fun S hS ⟨_, _, _, _, j, hj, _⟩ => ?_⟩
+    exact absurd (hS hj) (by simp)
+  obtain ⟨C, hCR, ⟨c, hcC⟩, g, hgR, hgtop, hgC, hinjC⟩ := top_cycle p R hR
   -- recurse on the agents outside the cycle
   have hsub : R \ C ⊂ R := sdiff_ssubset hCR ⟨c, hcC⟩
   obtain ⟨a', ha'R, ha'inj, ha'core⟩ := ih (R \ C) hsub
@@ -178,7 +190,74 @@ theorem core_nonempty : ∃ a, InCore p a := by
   obtain ⟨a, -, hinj, hcore⟩ := exists_on p univ
   exact ⟨a, Set.injOn_univ.mp (by simpa using hinj), fun S => hcore S (subset_univ S)⟩
 
+omit [Finite N] in
+/-- In an allocation of `R` that the top cycle `C` does not block, every agent of `C` gets
+her favourite house of `R`. -/
+lemma eq_top_of_unblocked {R C : Finset N} {g a : N → N} (hCR : C ⊆ R)
+    (hgtop : ∀ i, ∀ x ∈ R, (p i).1 x ≤ (p i).1 (g i)) (hgC : ∀ x ∈ C, g x ∈ C)
+    (hinjC : Set.InjOn g C) (haR : ∀ i ∈ R, a i ∈ R) (ha : ¬ Blocks p a C) :
+    ∀ i ∈ C, a i = g i := by
+  intro i hi
+  by_contra hne
+  exact ha ⟨g, hgC, hinjC, fun k hk => hgtop k _ (haR k (hCR hk)), i, hi,
+    lt_of_le_of_ne (hgtop i _ (haR i (hCR hi))) (fun e => hne ((p i).2 e))⟩
+
+omit [Finite N] in
+/-- An injective allocation of `R` agreeing on `C` with a permutation `g` of `C` maps the
+rest of `R` to the rest of `R`. -/
+lemma maps_sdiff [DecidableEq N] {R C : Finset N} {g a : N → N} (hCR : C ⊆ R)
+    (hgC : ∀ x ∈ C, g x ∈ C) (hinjC : Set.InjOn g C) (haR : ∀ i ∈ R, a i ∈ R)
+    (ha : Set.InjOn a R) (hag : ∀ i ∈ C, a i = g i) : ∀ i ∈ R \ C, a i ∈ R \ C := by
+  intro i hi
+  obtain ⟨hiR, hiC⟩ := mem_sdiff.mp hi
+  refine mem_sdiff.mpr ⟨haR i hiR, fun haC => hiC ?_⟩
+  have himC : C.image g = C := eq_of_subset_of_card_le
+    (by intro y hy; obtain ⟨x, hx, rfl⟩ := mem_image.mp hy; exact hgC x hx)
+    (card_image_of_injOn hinjC).ge
+  rw [← himC] at haC
+  obtain ⟨x, hx, hxi⟩ := mem_image.mp haC
+  rw [← hag x hx] at hxi
+  exact (ha (mem_coe.mpr (hCR hx)) (mem_coe.mpr hiR) hxi) ▸ hx
+
+/-- **Uniqueness, inductive form.** Two allocations of `R` that no coalition inside `R`
+blocks coincide on `R`. -/
+lemma unique_on (R : Finset N) {a b : N → N} (haR : ∀ i ∈ R, a i ∈ R) (ha : Set.InjOn a R)
+    (hac : ∀ S ⊆ R, ¬ Blocks p a S) (hbR : ∀ i ∈ R, b i ∈ R) (hb : Set.InjOn b R)
+    (hbc : ∀ S ⊆ R, ¬ Blocks p b S) : ∀ i ∈ R, a i = b i := by
+  classical
+  induction R using Finset.strongInduction with
+  | H R ih =>
+  rcases R.eq_empty_or_nonempty with rfl | hR
+  · simp
+  obtain ⟨C, hCR, ⟨c, hcC⟩, g, -, hgtop, hgC, hinjC⟩ := top_cycle p R hR
+  have hA := eq_top_of_unblocked p hCR hgtop hgC hinjC haR (hac C hCR)
+  have hB := eq_top_of_unblocked p hCR hgtop hgC hinjC hbR (hbc C hCR)
+  have hsub : R \ C ⊆ R := sdiff_subset
+  have key := ih (R \ C) (sdiff_ssubset hCR ⟨c, hcC⟩)
+    (maps_sdiff hCR hgC hinjC haR ha hA) (ha.mono (coe_subset.mpr hsub))
+    (fun S hS => hac S (hS.trans hsub))
+    (maps_sdiff hCR hgC hinjC hbR hb hB) (hb.mono (coe_subset.mpr hsub))
+    (fun S hS => hbc S (hS.trans hsub))
+  intro i hi
+  by_cases hiC : i ∈ C
+  · rw [hA i hiC, hB i hiC]
+  · exact key i (mem_sdiff.mpr ⟨hi, hiC⟩)
+
 variable {p}
+
+/-- **Roth–Postlewaite.** The strong core of a housing market has exactly one element (the top
+trading cycles allocation). -/
+theorem core_unique {a b : N → N} (ha : InCore p a) (hb : InCore p b) : a = b := by
+  have := Fintype.ofFinite N
+  funext i
+  exact unique_on p univ (fun _ _ => mem_univ _) ha.1.injOn (fun S _ => ha.2 S)
+    (fun _ _ => mem_univ _) hb.1.injOn (fun S _ => hb.2 S) i (mem_univ i)
+
+/-- The strong core consists of exactly one allocation. -/
+theorem existsUnique_core (p : N → Pref N) : ∃! a, InCore p a :=
+  let ⟨a, ha⟩ := core_nonempty p
+  ⟨a, ha, fun _ hb => core_unique hb ha⟩
+
 
 omit [Finite N] in
 /-- Core allocations are individually rational: nobody ends up worse than her own house. -/
