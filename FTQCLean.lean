@@ -578,6 +578,7 @@ import FTQCLean.ForMathlib.Learning.SampleCompression
 import FTQCLean.ForMathlib.Learning.SGD
 import FTQCLean.ForMathlib.Learning.Stability
 import FTQCLean.ForMathlib.Learning.Representer
+import FTQCLean.ForMathlib.Learning.WeightedMajority
 import FTQCLean.ForMathlib.Combinatorics.BoundedDifferences
 import FTQCLean.ForMathlib.Combinatorics.RademacherComplexity
 import FTQCLean.ForMathlib.Combinatorics.CauchyBinet
