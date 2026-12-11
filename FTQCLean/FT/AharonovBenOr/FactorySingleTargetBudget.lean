@@ -282,6 +282,43 @@ noncomputable def nativeExpansion (C₁ C₂ : LinearCode (ZMod p) I)
 /-- Exact residual of a native initializer plus a clean second
 source. This equality is for the original pure branch matrices
 and an arbitrary encoded input entangled with the live reference.
+The source coefficients are fixed before choosing the encoded input. -/
+theorem one_native_both_uniform (sX sZ : Schedule I) (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 1 ≤ d)
+    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
+    (K : KrausFamily PUnit (ZMod p)) (j k : I) (hjk : j ≠ k)
+    (i : (nativeSource (R := R) α ha h₀ e₁ l₁ K).Index)
+    (l : (nativeSource (R := R) α ha h₀ e₂ l₂ (KrausFamily.prepare 0)).Index)
+    (C₂ : LinearCode (ZMod p) I) (qZ : ℕ) (hqZ : 1 ≤ qZ) (bX bZ : W)
+    (c : I → (ZMod p)ˣ)
+    (hX : ((2 * d + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (reedSolomon α (d + 1) : Set W))
+    (hZ : ((2 * qZ + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C₂ : Set W)) :
+    let V := nativeSource (R := R) α ha h₀ e₁ l₁ K
+    let T := nativeSource (R := R) α ha h₀ e₂ l₂ (KrausFamily.prepare 0)
+    let M := prepare j k hjk (supply p V) (fun _ => ()) (fun _ => T)
+    let C₁ := reedSolomon α (d + 1)
+    ∃ B : R → R → Small → ℂ, ∀ (ψ : R × W → ℂ),
+      (∀ y, ψ y ≠ 0 → y.2 ∈ C₁) →
+      (∀ y, wordAction (weightedFourierCircuit p c).op ψ y ≠ 0 → y.2 ∈ C₂) →
+      runBoth (R := R) sX sZ C₁ C₂ d qZ c bX bZ j k (M.op ⟨i, l⟩ *ᵥ ψ) =
+        nativeExpansion C₁ C₂ d qZ c bX bZ j k B ψ := by
+  intro V T M C₁
+  obtain ⟨B, hB⟩ := one_native_column α ha h₀ hm hd e₁ e₂ l₁ l₂ K j k hjk i l
+  refine ⟨B, fun ψ hv hF => ?_⟩
+  rw [apply_expansion _ B _ hB, map_sum, nativeExpansion]
+  apply Finset.sum_congr rfl
+  intro U _
+  have hV := transfer_supported B U ψ (C₁ : Set W) hv
+  have hF' : ∀ y, wordAction (weightedFourierCircuit p c).op (transfer B U ψ) y ≠ 0 →
+      y.2 ∈ C₂ := by
+    rw [transfer_fourier]
+    exact transfer_supported B U _ (C₂ : Set W) hF
+  simpa only [nativeTerm, oneTerm_diagonal j k hjk] using
+    runBoth_oneTerm sX sZ C₁ C₂ d qZ c bX bZ hjk U hd hqZ hX hZ (transfer B U ψ) hV hF'
+
+/-- Exact residual of a native initializer plus a clean second
+source. This equality is for the original pure branch matrices
+and an arbitrary encoded input entangled with the live reference.
 The operators in the sum are amplitudes, not a sampled error ensemble. -/
 theorem one_native_both (sX sZ : Schedule I) (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 1 ≤ d)
@@ -302,19 +339,42 @@ theorem one_native_both (sX sZ : Schedule I) (α : W) (ha : Function.Injective �
     ∃ B : R → R → Small → ℂ,
       runBoth (R := R) sX sZ C₁ C₂ d qZ c bX bZ j k (M.op ⟨i, l⟩ *ᵥ ψ) =
         nativeExpansion C₁ C₂ d qZ c bX bZ j k B ψ := by
-  intro V T M C₁
-  obtain ⟨B, hB⟩ := one_native_column α ha h₀ hm hd e₁ e₂ l₁ l₂ K j k hjk i l
-  refine ⟨B, ?_⟩
-  rw [apply_expansion _ B _ hB, map_sum, nativeExpansion]
-  apply Finset.sum_congr rfl
-  intro U _
-  have hV := transfer_supported B U ψ (C₁ : Set W) hv
-  have hF' : ∀ y, wordAction (weightedFourierCircuit p c).op (transfer B U ψ) y ≠ 0 →
-      y.2 ∈ C₂ := by
-    rw [transfer_fourier]
-    exact transfer_supported B U _ (C₂ : Set W) hF
-  simpa only [nativeTerm, oneTerm_diagonal j k hjk] using
-    runBoth_oneTerm sX sZ C₁ C₂ d qZ c bX bZ hjk U hd hqZ hX hZ (transfer B U ψ) hV hF'
+  obtain ⟨B, hB⟩ := one_native_both_uniform sX sZ α ha h₀ hm hd e₁ e₂ l₁ l₂
+    K j k hjk i l C₂ qZ hqZ bX bZ c hX hZ
+  exact ⟨B, hB ψ hv hF⟩
+
+/-- The paper's polynomial code supplies both distance and support
+hypotheses. Only the physical source and circuit alternatives remain
+as explicit parameters. A single expansion works for every entangled input. -/
+theorem one_native_polynomial_uniform (sX sZ : Schedule I) (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
+    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
+    (K : KrausFamily PUnit (ZMod p)) (j k : I) (hjk : j ≠ k)
+    (i : (nativeSource (R := R) α ha h₀ e₁ l₁ K).Index)
+    (l : (nativeSource (R := R) α ha h₀ e₂ l₂ (KrausFamily.prepare 0)).Index)
+    (bX bZ : W) :
+    let V := nativeSource (R := R) α ha h₀ e₁ l₁ K
+    let T := nativeSource (R := R) α ha h₀ e₂ l₂ (KrausFamily.prepare 0)
+    let M := prepare j k hjk (supply p V) (fun _ => ()) (fun _ => T)
+    let C₁ := reedSolomon α (d + 1)
+    let C₂ := reedSolomon α (2 * d + 1)
+    let c := polynomialFourierWeights p α ha h₀
+    ∃ B : R → R → Small → ℂ, ∀ ψ : R × ZMod p → ℂ,
+      let v := polynomialJointKet α h₀ d ψ
+      runBoth (R := R) sX sZ C₁ C₂ d (d / 2) c bX bZ j k (M.op ⟨i, l⟩ *ᵥ v) =
+        nativeExpansion C₁ C₂ d (d / 2) c bX bZ j k B v := by
+  intro V T M C₁ C₂ c
+  have hX := radius_le_minDist p α ha (k := d + 1) (q := d) (by omega) (by omega)
+  have hZ := radius_le_minDist p α ha (k := 2 * d + 1) (q := d / 2) (by omega) (by omega)
+  obtain ⟨B, hB⟩ := one_native_both_uniform sX sZ α ha h₀ hm (by omega)
+    e₁ e₂ l₁ l₂ K j k hjk i l C₂ (d / 2) (by omega) bX bZ c hX hZ
+  refine ⟨B, fun ψ => ?_⟩
+  let v := polynomialJointKet α h₀ d ψ
+  have hC₁ : ∀ y, v y ≠ 0 → y.2 ∈ C₁ := polynomialJointKet_support α h₀ d ψ
+  have hC₂ : ∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ C₂ := by
+    simpa only [c, v, C₂, show Fintype.card I - d = 2 * d + 1 by omega] using
+      polynomial_rotated_support α ha h₀ (d := d) (by omega) ψ
+  exact hB v hC₁ hC₂
 
 /-- The paper's polynomial code supplies both distance and support
 hypotheses. Only the physical source and circuit alternatives remain
@@ -336,15 +396,9 @@ theorem one_native_polynomial (sX sZ : Schedule I) (α : W) (ha : Function.Injec
     ∃ B : R → R → Small → ℂ,
       runBoth (R := R) sX sZ C₁ C₂ d (d / 2) c bX bZ j k (M.op ⟨i, l⟩ *ᵥ v) =
         nativeExpansion C₁ C₂ d (d / 2) c bX bZ j k B v := by
-  intro V T M C₁ C₂ c v
-  have hC₁ : ∀ y, v y ≠ 0 → y.2 ∈ C₁ := polynomialJointKet_support α h₀ d ψ
-  have hC₂ : ∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ C₂ := by
-    simpa only [c, v, C₂, show Fintype.card I - d = 2 * d + 1 by omega] using
-      polynomial_rotated_support α ha h₀ (d := d) (by omega) ψ
-  have hX := radius_le_minDist p α ha (k := d + 1) (q := d) (by omega) (by omega)
-  have hZ := radius_le_minDist p α ha (k := 2 * d + 1) (q := d / 2) (by omega) (by omega)
-  exact one_native_both sX sZ α ha h₀ hm (by omega) e₁ e₂ l₁ l₂ K j k hjk i l
-    C₂ (d / 2) (by omega) bX bZ c hX hZ v hC₁ hC₂
+  obtain ⟨B, hB⟩ := one_native_polynomial_uniform sX sZ α ha h₀ hm hd e₁ e₂ l₁ l₂
+    K j k hjk i l bX bZ
+  exact ⟨B, hB ψ⟩
 
 /-- Physical prefix vectors retain both native rank-one source alternatives.
 Each prefix finishes at a fixed pair of actual raw recovery reports; the
