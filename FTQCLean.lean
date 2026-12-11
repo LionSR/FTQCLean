@@ -145,6 +145,7 @@ import FTQCLean.Codes.Quantum.CodeSwitchingUniversal
 import FTQCLean.Codes.Quantum.CultivationColor
 import FTQCLean.Codes.Quantum.MagicFactories
 import FTQCLean.Codes.Quantum.ReedMuller
+import FTQCLean.Codes.Quantum.ReedMullerTriorthogonal
 import FTQCLean.Codes.Quantum.Small
 import FTQCLean.Codes.Quantum.LocalCodeGrid
 import FTQCLean.Codes.Quantum.SurfaceCodes
