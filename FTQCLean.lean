@@ -501,6 +501,7 @@ import FTQCLean.ForMathlib.Combinatorics.Bondy
 import FTQCLean.ForMathlib.Combinatorics.Borsuk
 import FTQCLean.ForMathlib.Combinatorics.HoffmanSingleton
 import FTQCLean.ForMathlib.Combinatorics.BeckFiala
+import FTQCLean.ForMathlib.Combinatorics.Friendship
 import FTQCLean.ForMathlib.Matrix.HadamardInequality
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
