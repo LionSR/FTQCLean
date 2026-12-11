@@ -848,6 +848,7 @@ import FTQCLean.ForMathlib.Learning.DouglasRachford
 import FTQCLean.ForMathlib.Learning.LagrangeDuality
 import FTQCLean.ForMathlib.Learning.MoreauDecomposition
 import FTQCLean.ForMathlib.Learning.AlternatingProjections
+import FTQCLean.ForMathlib.Learning.Extragradient
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
