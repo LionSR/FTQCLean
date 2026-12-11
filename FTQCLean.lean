@@ -795,6 +795,7 @@ import FTQCLean.ForMathlib.Learning.UniversalApprox
 import FTQCLean.ForMathlib.Learning.LabelSmoothing
 import FTQCLean.ForMathlib.Learning.Clipping
 import FTQCLean.ForMathlib.Learning.PositionalEncoding
+import FTQCLean.ForMathlib.Learning.Momentum
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
