@@ -78,11 +78,24 @@ noncomputable def errU (p : ℝ) (r l k m : ℕ) : ℝ :=
     (√(k * (105 ^ (2 ^ r - 1) * (43 * p) ^ 2 ^ r)) +
       k * (105 ^ (2 ^ r - 1) * (43 * p) ^ 2 ^ r) / 2)
 
--- SKEL unit=g10.cp_book_form size=M route=K := 459 * 840 * 8 ^ 9. For 1 ≤ ε take r = l = 0:
---   locU 0 k m ≤ 56 T and log (2 + T / ε) ≥ log 2. For ε < 1 take r, l of exists_rl_polylog
---   and bound 459 x⁹ L with Λ = log (2 + T / ε) ≥ 1: yU ≤ Λ (log (4515 p) ≤ -6 and
---   log (1 / ε), log (k + 1), (log 16) / 2 ≤ Λ), lbU ≤ 840 T Λ⁴, xU ≤ 8 Λ (log (C p) ≤ -log 2
---   and log (2 lbU / (C ε)) ≤ Λ + 4 log Λ ≤ 5 Λ); p = 0 gives yU = xU = 1 (Real.log 0 = 0)
+/-- `log (4515 p) ≤ -5` below the threshold rate. -/
+theorem log_mul_le_neg_five {p : ℝ} (hp0 : 0 < p) (hp : p < cpThreshold) :
+    Real.log (4515 * p) ≤ -5 := by
+  rw [cpThreshold_eq] at hp
+  rw [Real.log_le_iff_le_exp (by positivity), Real.exp_neg]
+  have he : Real.exp 5 ≤ 149 := by
+    have h := Real.exp_one_pow 5
+    push_cast at h
+    rw [← h]
+    have := Real.exp_one_lt_d9
+    have := Real.exp_pos 1
+    calc Real.exp 1 ^ 5 ≤ 2.7182818286 ^ 5 := by gcongr
+      _ ≤ 149 := by norm_num
+  calc 4515 * p ≤ 1 / 149 := by linarith
+    _ ≤ (Real.exp 5)⁻¹ := by
+      rw [one_div]
+      exact inv_anti₀ (Real.exp_pos 5) he
+
 /-- **The choice of the rounds and the level, in the form of the book** (Gottesman,
 Section 14.7.2, eqs. (14.58)–(14.60), and Section 14.7.5): there is a constant `K` such that,
 for every rate `p` below the threshold, every word of `k` gates on `m ≥ 1` qubits and every
@@ -95,12 +108,102 @@ theorem exists_rl_polyBound :
       ∀ {ε : ℝ}, 0 < ε → ∃ r l : ℕ,
         (ε < 1 → errU p r l k m ≤ ε) ∧
         (459 : ℝ) ^ l * locU r k m ≤ polyBound K 13 (k + 2 * m) ε := by
-  sorry
+  have hC : ((1363).choose 2 : ℝ) = 928203 := by
+    rw [Nat.choose_two_right]
+    norm_num
+  have hl2 := Real.log_two_gt_d9
+  refine ⟨459 * 840 * 8 ^ 9, by norm_num, ?_⟩
+  intro p hp0 hp k m hm ε hε
+  have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast hm
+  have hk : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+  unfold polyBound
+  push_cast
+  set T : ℝ := k + 2 * m with hT
+  set Λ := Real.log (2 + T / ε) with hΛ
+  have hTε : 0 ≤ T / ε := by positivity
+  rcases le_or_gt 1 ε with h1 | h1
+  · refine ⟨0, 0, fun h => absurd h1 (not_le.mpr h), ?_⟩
+    have hΛ2 : Real.log 2 ≤ Λ := Real.log_le_log (by norm_num) (by linarith)
+    have hΛ13 : (1 / 2 : ℝ) ^ 13 ≤ Λ ^ 13 := pow_le_pow_left₀ (by norm_num) (by linarith) 13
+    have := mul_le_mul_of_nonneg_left hΛ13 (show 0 ≤ T by positivity)
+    unfold locU
+    push_cast
+    norm_num at this ⊢
+    nlinarith
+  obtain ⟨r, l, he, hs⟩ := exists_rl_polylog k m hp0 (choose_mul_le_half hp) hε
+  refine ⟨r, l, fun _ => by unfold errU; exact he, hs.trans ?_⟩
+  have hTε' : T ≤ T / ε := le_div_self (by positivity) hε h1.le
+  have hΛ1 : 1 ≤ Λ := by
+    rw [Real.le_log_iff_exp_le (by positivity)]
+    have := Real.exp_one_lt_d9
+    linarith
+  have hΛ0 : 0 < Λ := by linarith
+  have hy : yU p ε k ≤ Λ := by
+    refine max_le hΛ1 ?_
+    rcases hp0.eq_or_lt with rfl | hp0
+    · simp
+      linarith
+    have hden := log_mul_le_neg_five hp0 hp
+    have hmin : min 1 (ε ^ 2 / 16) = ε ^ 2 / 16 := min_eq_right (by nlinarith)
+    have hεi : Real.log ε⁻¹ ≤ Λ := by
+      refine Real.log_le_log (by positivity) ?_
+      have : ε⁻¹ ≤ T / ε := by
+        rw [div_eq_mul_inv]
+        exact le_mul_of_one_le_left (by positivity) (by linarith)
+      linarith
+    have hk1 : Real.log (k + 1) ≤ Λ := Real.log_le_log (by positivity) (by linarith)
+    have h16 : Real.log 16 ≤ 2 * Λ := by
+      have h := Real.log_le_log (by norm_num) (show (16 : ℝ) ≤ (2 + T / ε) ^ 2 by nlinarith)
+      rw [Real.log_pow] at h
+      push_cast at h
+      exact h
+    have hnum : -(5 * Λ) ≤ Real.log (min 1 (ε ^ 2 / 16) / (k + 1)) := by
+      rw [hmin, Real.log_div (by positivity) (by positivity),
+        Real.log_div (by positivity) (by norm_num), Real.log_pow, Real.log_inv] at *
+      push_cast
+      linarith
+    rw [div_le_iff_of_neg (by linarith)]
+    nlinarith
+  have hLb : lbU p ε k m ≤ 840 * T * Λ ^ 4 := by
+    unfold lbU
+    have h4 : yU p ε k ^ 4 ≤ Λ ^ 4 := pow_le_pow_left₀ (by linarith [one_le_yU p ε k]) hy 4
+    have h1' : 1 ≤ Λ ^ 4 := one_le_pow₀ hΛ1
+    nlinarith [mul_le_mul_of_nonneg_left h4 hk,
+      mul_le_mul_of_nonneg_left h1' (show (0 : ℝ) ≤ m by positivity)]
+  have hx : xU p ε (lbU p ε k m) ≤ 8 * Λ := by
+    refine max_le (by linarith) ?_
+    rcases hp0.eq_or_lt with rfl | hp0
+    · rw [mul_zero, Real.log_zero, div_zero]
+      linarith
+    rw [hC]
+    have hden : Real.log (928203 * p) ≤ -Real.log 2 := by
+      rw [← Real.log_inv]
+      refine Real.log_le_log (by positivity) ?_
+      have := choose_mul_le_half hp
+      rw [hC] at this
+      linarith
+    have hLpos := lbU_pos p ε k m
+    have hq : 2 * lbU p ε k m / (928203 * ε) ≤ (2 + T / ε) * Λ ^ 4 := by
+      rw [div_le_iff₀ (by positivity)]
+      have : (2 + T / ε) * Λ ^ 4 * (928203 * ε) = 928203 * (2 * ε + T) * Λ ^ 4 := by
+        field_simp
+      rw [this]
+      nlinarith [pow_pos hΛ0 4, mul_pos hε (pow_pos hΛ0 4)]
+    have hlog : Real.log (2 * lbU p ε k m / (928203 * ε)) ≤ Λ + 4 * Real.log Λ := by
+      calc _ ≤ Real.log ((2 + T / ε) * Λ ^ 4) := Real.log_le_log (by positivity) hq
+        _ = _ := by rw [Real.log_mul (by positivity) (by positivity), Real.log_pow]; push_cast; rfl
+    have hlΛ := Real.log_le_sub_one_of_pos hΛ0
+    have hnum : -(5 * Λ) ≤ Real.log (928203 * ε / (2 * lbU p ε k m)) := by
+      rw [← inv_div, Real.log_inv]
+      linarith
+    rw [div_le_iff_of_neg (by linarith)]
+    nlinarith
+  have hx0 : 0 ≤ xU p ε (lbU p ε k m) := by linarith [one_le_xU p ε (lbU p ε k m)]
+  calc 459 * xU p ε (lbU p ε k m) ^ 9 * lbU p ε k m
+      ≤ 459 * (8 * Λ) ^ 9 * (840 * T * Λ ^ 4) :=
+        mul_le_mul (by gcongr) hLb (lbU_pos p ε k m).le (by positivity)
+    _ = _ := by ring
 
--- SKEL unit=g10.cp_book_form size=S route=with T = n + 2 m and Λ = log (2 + T / ε) ≥ log 2:
---   log (2 + n / (ε / 2)) ≤ 2 Λ, so N ≤ 16 K₂ n Λ⁴ and N + 2 m ≤ (16 K₂ + (log 2)⁻⁴) T Λ⁴;
---   2 + (N + 2 m) / (ε / 2) ≤ max (32 K₂ Λ⁴) 2 * (2 + T / ε), whose log is at most
---   (5 + log (max (32 K₂) 2) / log 2) Λ; K := K₁ (5 + …) ^ 13 (16 K₂ + (log 2)⁻⁴)
 /-- **The size bound of a compiled circuit**: if a circuit of `n` gates on `m ≥ 1` qubits is
 replaced by a word of `N ≤ K₂ n log (2 + n / (ε / 2)) ^ 4` gates, a size bound
 `K₁ T' log (2 + T' / (ε / 2)) ^ 13` in the number `T' = N + 2 m` of locations of the word is a
@@ -109,7 +212,69 @@ theorem polyBound_comp {K₁ K₂ : ℝ} (h₁ : 0 ≤ K₁) (h₂ : 0 ≤ K₂)
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (n N m : ℕ) {ε : ℝ}, 0 < m → 0 < ε →
       (N : ℝ) ≤ polyBound K₂ 4 n (ε / 2) →
       polyBound K₁ 13 (N + 2 * m) (ε / 2) ≤ polyBound K 17 (n + 2 * m) ε := by
-  sorry
+  set c : ℝ := 5 + 2 * Real.log (32 * (K₂ + 1)) with hc
+  have hlc : 0 ≤ Real.log (32 * (K₂ + 1)) := Real.log_nonneg (by linarith)
+  have hc0 : 0 ≤ c := by positivity
+  refine ⟨K₁ * (16 * (K₂ + 1)) * c ^ 13, by positivity, ?_⟩
+  intro n N m ε hm hε hN
+  unfold polyBound at hN ⊢
+  push_cast at hN ⊢
+  have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast hm
+  have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  set T : ℝ := n + 2 * m with hT
+  set Λ := Real.log (2 + T / ε) with hΛ
+  have hTε : 0 ≤ T / ε := by positivity
+  have hΛ2 : Real.log 2 ≤ Λ := Real.log_le_log (by norm_num) (by linarith)
+  have hl2 := Real.log_two_gt_d9
+  have hΛh : 1 / 2 ≤ Λ := by linarith
+  have hΛ0 : 0 < Λ := by linarith
+  have hΛ4 : 1 ≤ 16 * Λ ^ 4 := by
+    have := pow_le_pow_left₀ (by norm_num) hΛh 4
+    norm_num at this
+    linarith
+  have h1 : Real.log (2 + n / (ε / 2)) ≤ 2 * Λ := by
+    have hle : 2 + n / (ε / 2) ≤ 2 * (2 + T / ε) := by
+      have : (n : ℝ) / (ε / 2) = 2 * (n / ε) := by field_simp
+      have : (n : ℝ) / ε ≤ T / ε := div_le_div_of_nonneg_right (by linarith) hε.le
+      linarith
+    calc _ ≤ Real.log (2 * (2 + T / ε)) := Real.log_le_log (by positivity) hle
+      _ = Real.log 2 + Λ := Real.log_mul (by norm_num) (by positivity)
+      _ ≤ 2 * Λ := by linarith
+  have hn2 : 0 ≤ (n : ℝ) / (ε / 2) := by positivity
+  have h1' : Real.log (2 + n / (ε / 2)) ^ 4 ≤ (2 * Λ) ^ 4 :=
+    pow_le_pow_left₀ (Real.log_nonneg (by linarith)) h1 4
+  have hN' : (N : ℝ) ≤ 16 * K₂ * n * Λ ^ 4 := by
+    have := mul_le_mul_of_nonneg_left h1' (show 0 ≤ K₂ * n by positivity)
+    linarith
+  have hNm : (N : ℝ) + 2 * m ≤ 16 * (K₂ + 1) * T * Λ ^ 4 := by
+    have : 2 * (m : ℝ) ≤ 2 * m * (16 * Λ ^ 4) := le_mul_of_one_le_right (by positivity) hΛ4
+    nlinarith [mul_nonneg (mul_nonneg h₂ (show (0 : ℝ) ≤ m by positivity)) (pow_pos hΛ0 4).le,
+      mul_nonneg hn (pow_pos hΛ0 4).le]
+  have hB : 1 ≤ 16 * (K₂ + 1) * Λ ^ 4 := by nlinarith
+  have h2 : 2 + (N + 2 * m) / (ε / 2) ≤ 32 * (K₂ + 1) * Λ ^ 4 * (2 + T / ε) := by
+    have e1 : ((N : ℝ) + 2 * m) / (ε / 2) = 2 * ((N + 2 * m) / ε) := by field_simp
+    have e2 : ((N : ℝ) + 2 * m) / ε ≤ 16 * (K₂ + 1) * Λ ^ 4 * (T / ε) := by
+      rw [mul_div_assoc']
+      exact div_le_div_of_nonneg_right (by linarith) hε.le
+    nlinarith
+  have hpos : 0 < 2 + ((N : ℝ) + 2 * m) / (ε / 2) := by positivity
+  have h3 : Real.log (2 + (N + 2 * m) / (ε / 2)) ≤ c * Λ := by
+    have hlΛ := Real.log_le_sub_one_of_pos hΛ0
+    calc _ ≤ Real.log (32 * (K₂ + 1) * Λ ^ 4 * (2 + T / ε)) := Real.log_le_log hpos h2
+      _ = Real.log (32 * (K₂ + 1)) + 4 * Real.log Λ + Λ := by
+        rw [Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity)
+          (by positivity), Real.log_pow]
+        push_cast
+        ring
+      _ ≤ c * Λ := by nlinarith
+  have hN2 : 0 ≤ ((N : ℝ) + 2 * m) / (ε / 2) := by positivity
+  have hL0 : 0 ≤ Real.log (2 + (N + 2 * m) / (ε / 2)) := Real.log_nonneg (by linarith)
+  have h4 : Real.log (2 + (N + 2 * m) / (ε / 2)) ^ 13 ≤ (c * Λ) ^ 13 :=
+    pow_le_pow_left₀ hL0 h3 13
+  calc K₁ * (N + 2 * m) * Real.log (2 + (N + 2 * m) / (ε / 2)) ^ 13
+      ≤ K₁ * (16 * (K₂ + 1) * T * Λ ^ 4) * (c * Λ) ^ 13 :=
+        mul_le_mul (mul_le_mul_of_nonneg_left hNm h₁) h4 (pow_nonneg hL0 13) (by positivity)
+    _ = _ := by ring
 
 end FProg
 

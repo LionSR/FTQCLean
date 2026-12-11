@@ -116,7 +116,6 @@ theorem exists_bornLawI_jbadTo (M : MagicIn A R) {σ : Matrix (R → F2) (R → 
     obtain ⟨G, h, e⟩ := ih h1
     exact ⟨G, h, e.trans e1⟩
 
--- SKEL unit=g15.magic_reduction size=S route=roK_dec, recDistI_nonneg, exists_bornLawI_jbadTo
 /-- **From a record of the level `n` to the level `0`.** If the circuit of the logical record
 decoded from a physical record `ρ` gives `ρ` positive probability with Pauli faults confined to
 `Φ`, then the circuit of this logical record at the level `0`, with Pauli faults confined to
@@ -129,11 +128,18 @@ theorem exists_level0_of_recDistI_pos (M : MagicIn A R) {σ : Matrix (R → F2) 
     ∃ G : (jlevel M 0).B.L → Fault, (∀ l, l ∉ jbadTo M n Φ → G l = 0) ∧
       0 < bornLawI (((jlevel M 0).toI σ).slice (((jlevel M n).toI σ).dec ρ))
         ((jlevel M 0).toI σ).inp G (((jlevel M n).toI σ).dec ρ) := by
-  sorry
+  set lv := (jlevel M n).toI σ
+  have hg : IGood A lv := (jgood_level M n).igood hσ
+  obtain ⟨G, hG, e⟩ := exists_bornLawI_jbadTo M hσ (lv.dec ρ) n hF
+  refine ⟨G, hG, ?_⟩
+  rw [e]
+  unfold bornLawI
+  refine Finset.sum_pos' (fun r _ => ?_) ⟨ρ, Finset.mem_univ ρ, ?_⟩
+  · exact ite_nonneg (recDistI_nonneg (lv.slice (lv.dec ρ)) hg.inp.psd F r) le_rfl
+  · rwa [ite_eq_left (ILevel.roK_dec hg ρ)]
 
 variable [DecidableEq Out]
 
--- SKEL unit=g15.magic_reduction size=S route=the term of the record κ in the sum of adaptLaw
 /-- **The level `0` without faults is the ideal circuit**: a logical record of positive
 probability in its own circuit, on the register `σ`, has an outcome of positive probability in
 the adaptive Born law of the circuit. -/
@@ -141,7 +147,18 @@ theorem adaptLaw_pos_of_level0 (M : MagicIn A R) {σ : Matrix (R → F2) (R → 
     (hσ : IsDensity σ) (κ : A.C.L → Bool)
     (h : 0 < bornLawI (((jlevel M 0).toI σ).slice κ) ((jlevel M 0).toI σ).inp 0 κ) :
     0 < A.adaptLaw (embed M.ι σ) (A.C.readout κ) := by
-  sorry
+  have hψ : (embed M.ι σ).PosSemidef := (isDensity_embed M.inj hσ).psd
+  have e1 : bornLawI (((jlevel M 0).toI σ).slice κ) ((jlevel M 0).toI σ).inp 0 κ =
+      recDistI (((jlevel M 0).toI σ).slice κ) ((jlevel M 0).toI σ).inp 0 κ :=
+    (Finset.sum_ite_eq' Finset.univ κ _).trans (ite_eq_left (Finset.mem_univ κ))
+  have e2 : recDistI (((jlevel M 0).toI σ).slice κ) ((jlevel M 0).toI σ).inp 0 κ =
+      recDistI (reflag A.C (A.had κ) (A.ph κ) A.C.readout) (embed M.ι σ) 0 κ :=
+    rfl
+  rw [e1, e2] at h
+  unfold FCircuit.adaptLaw
+  refine Finset.sum_pos' (fun r _ => ?_) ⟨κ, Finset.mem_univ κ, ?_⟩
+  · exact ite_nonneg (recDistI_nonneg (reflag A.C (A.had r) (A.ph r) A.C.readout) hψ 0 r) le_rfl
+  · rwa [ite_eq_left rfl]
 
 end Levels
 
@@ -150,7 +167,6 @@ section Distill
 variable {Out Rm : Type} [Finite Out] [DecidableEq Out] [Fintype Rm] [DecidableEq Rm]
   (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac)
 
--- SKEL unit=g15.magic_reduction size=M route=lawG0_waits and comp_adaptLaw, as in level0_good
 /-- **The level `0` of a circuit with distillation factories, with faults containing no
 malignant set**: if the faults `G` are confined to a set `Φ` that contains no malignant set of
 the level `0` (no location other than an input wait of a raw magic state, and no malignant set
@@ -163,7 +179,43 @@ theorem comp_adaptLaw_pos_of_level0 {Φ : Finset (compW A M F).C.L}
     (h : 0 < bornLawI (((jlevel (compMagic A M F) 0).toI sigmaT).slice κ)
       ((jlevel (compMagic A M F) 0).toI sigmaT).inp G κ) :
     0 < A.adaptLaw (embed M.ι sigmaT) ((compW A M F).C.readout κ) := by
-  sorry
+  classical
+  have hinr : ∀ l, (Sum.inr l : (compW A M F).C.L) ∉ Φ := fun l h =>
+    hΦ {Sum.inr l} (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨l, Finset.mem_univ _, rfl⟩))
+      (Finset.singleton_subset_iff.mpr h)
+  have hE : ∀ l, G (.inr l) = 0 := fun l => hG _ (hinr l)
+  set lv := (jlevel (compMagic A M F) 0).toI sigmaT
+  have hg : IGood (compW A M F) lv := (jgood_level _ 0).igood (isDensity_sigmaL F)
+  have hpos : 0 < lv.lawG (fun _ => G) ((compW A M F).C.readout κ) := by
+    unfold ILevel.lawG
+    refine Finset.sum_pos' (fun κ' _ => ite_nonneg
+      ((isProbDist_bornLawI (lv.slice κ') hg.inp G).nonneg κ') le_rfl)
+      ⟨κ, Finset.mem_univ κ, ?_⟩
+    rwa [ite_eq_left rfl]
+  rw [lawG0_waits A M F G hE] at hpos
+  obtain ⟨h1, h2, h3⟩ := phiT_props (leafQ_injective A M F)
+  have hP : ∀ z ∈ waitList A M F, ∃ q, z.2 = .wait q := fun z hz => by
+    obtain ⟨y, -, rfl⟩ := List.mem_map.mp hz
+    exact ⟨_, rfl⟩
+  have hB : ∀ r, ∀ S ∈ F.mal, ¬ S ⊆ Finset.univ.filter fun x => G (.inl (r, x)) ≠ 0 := by
+    intro r S hS h
+    refine hΦ _ (Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨r, Finset.mem_univ _,
+      Finset.mem_image.mpr ⟨S, hS, rfl⟩⟩)) fun y hy => ?_
+    obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hy
+    have hne := (Finset.mem_filter.mp (h hx)).2
+    by_contra hn
+    exact hne (hG _ hn)
+  refine hpos.trans_eq (congrFun (comp_adaptLaw A M F _ ((norm_wK _ _ hP _).trans h3) _ hB
+    (fun r x hx => ?_) fun q hq => ?_) _)
+  · refine facT_wK _ _ hP _ (fun z hz hzq => ?_) _ (h1 (r, x))
+    obtain ⟨y, -, rfl⟩ := List.mem_map.mp hz
+    have : y = (r, x) := leafQ_injective A M F (Op.wait.inj hzq)
+    subst this
+    by_contra hne
+    exact hx (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne⟩)
+  · refine zeroAt_wK _ _ hP _ (fun z hz hzq => ?_) _ (h2 _ fun y e => gr_ne_inl A M F hq e)
+    obtain ⟨y, -, rfl⟩ := List.mem_map.mp hz
+    exact gr_ne_inl A M F hq (Op.wait.inj hzq)
 
 end Distill
 
