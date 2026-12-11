@@ -491,6 +491,7 @@ import FTQCLean.ForMathlib.Combinatorics.SumFree
 import FTQCLean.ForMathlib.Combinatorics.SkewBollobas
 import FTQCLean.ForMathlib.Combinatorics.Joints
 import FTQCLean.ForMathlib.Combinatorics.Dilworth
+import FTQCLean.ForMathlib.Combinatorics.LittlewoodOfford
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
