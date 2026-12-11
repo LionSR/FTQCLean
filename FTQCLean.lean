@@ -355,6 +355,7 @@ import FTQCLean.FT.FlagTwoFlagsDistance
 import FTQCLean.FT.FlagScheduleDistance
 import FTQCLean.FT.FlagScheduleMixed
 import FTQCLean.FT.FlagCSSSched
+import FTQCLean.FT.FlagStabSched
 import FTQCLean.FT.FlagColorCodeSched
 import FTQCLean.FT.FlagSchedule
 import FTQCLean.FT.FlagScheduleCheck
