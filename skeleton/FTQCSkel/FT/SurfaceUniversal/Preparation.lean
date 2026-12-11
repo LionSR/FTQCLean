@@ -79,45 +79,211 @@ open LatticeSurgery.Seam.Persistent (shift)
 
 variable {m T : ℕ} {Ω : Type*}
 
+section XMeas
+
+variable {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+
+/-- The `X` shift `X^u` maps the zero word to the word `u`. -/
+theorem shift_mulVec_single_zero (u y : ι → F2) :
+    (shift u *ᵥ (Pi.single 0 1 : (ι → F2) → ℂ)) y = if u = y then 1 else 0 := by
+  rw [Matrix.mulVec_single_one]
+  simp [Pauli.toMatrix_apply, eq_comm]
+
+/-- The amplitudes of the projection of the zero word onto the `X`-syndrome outcome `r`: a
+character sum over the products of checks equal to the given word. -/
+theorem xMeas_single_zero_apply (H : Matrix κ ι F2) (r : κ → F2) (y : ι → F2) :
+    (xMeas H r *ᵥ (Pi.single 0 1 : (ι → F2) → ℂ)) y = (2 : ℂ)⁻¹ ^ Fintype.card κ *
+      ∑ g : κ → F2, if Hᵀ *ᵥ g = y then bitSign (r ⬝ᵥ g) else 0 := by
+  simp only [xMeas, Matrix.smul_mulVec, Matrix.sum_mulVec, Pi.smul_apply, Finset.sum_apply,
+    smul_eq_mul, shift_mulVec_single_zero, mul_ite, mul_one, mul_zero]
+
+/-- The projection of the zero word onto the syndrome `H a` is the projection onto the trivial
+syndrome followed by `Z^a`. -/
+theorem xMeas_syndrome_single_zero (H : Matrix κ ι F2) (a : ι → F2) :
+    xMeas H (H *ᵥ a) *ᵥ (Pi.single 0 1 : (ι → F2) → ℂ) =
+      zph a *ᵥ (xMeas H 0 *ᵥ Pi.single 0 1) := by
+  funext y
+  rw [zph_eq, Matrix.mulVec_diagonal, xMeas_single_zero_apply, xMeas_single_zero_apply,
+    Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
+  refine sum_congr rfl fun g _ => ?_
+  split_ifs with h
+  · subst h
+    rw [Matrix.dotProduct_mulVec, Matrix.vecMul_transpose, zero_dotProduct]
+    simp [bitSign, mul_comm]
+  · simp
+
+/-- The projection of the zero word onto an outcome `r` that is not a syndrome vanishes: a
+product of checks `Hᵀ g₀ = 0` with `r · g₀ = 1` pairs the terms with opposite signs. -/
+theorem xMeas_single_zero_eq_zero (H : Matrix κ ι F2) {r g₀ : κ → F2} (h0 : Hᵀ *ᵥ g₀ = 0)
+    (h1 : r ⬝ᵥ g₀ = 1) : xMeas H r *ᵥ (Pi.single 0 1 : (ι → F2) → ℂ) = 0 := by
+  funext y
+  rw [xMeas_single_zero_apply, Pi.zero_apply]
+  set f : (κ → F2) → ℂ := fun g => if Hᵀ *ᵥ g = y then bitSign (r ⬝ᵥ g) else 0
+  have hf (g : κ → F2) : f (g + g₀) = -f g := by
+    simp only [f, Matrix.mulVec_add, h0, add_zero, dotProduct_add, h1, Toric.Extraction.sign_add]
+    split_ifs <;> simp [bitSign, show (1 : F2).val = 1 from rfl]
+  have hs : ∑ g, f g = -∑ g, f g :=
+    calc ∑ g, f g = ∑ g, f (g + g₀) := (Equiv.sum_comp (Equiv.addRight g₀) f).symm
+      _ = -∑ g, f g := by rw [← Finset.sum_neg_distrib]; exact sum_congr rfl fun g _ => hf g
+  rw [show ∑ g, f g = 0 from by linear_combination hs / 2, mul_zero]
+
+/-- The projection of the zero word onto the trivial syndrome is constant on the row space of
+the checks and vanishes outside it. -/
+theorem xMeas_zero_single_zero_apply (H : Matrix κ ι F2) (y : ι → F2) :
+    (xMeas H 0 *ᵥ (Pi.single 0 1 : (ι → F2) → ℂ)) y =
+      if ∃ g, Hᵀ *ᵥ g = y then (xMeas H 0 *ᵥ (Pi.single 0 1 : (ι → F2) → ℂ)) 0 else 0 := by
+  split_ifs with h
+  · obtain ⟨g₁, rfl⟩ := h
+    rw [xMeas_single_zero_apply, xMeas_single_zero_apply,
+      ← Equiv.sum_comp (Equiv.addRight g₁)]
+    congr 1
+    refine sum_congr rfl fun g _ => ?_
+    simp only [Equiv.coe_addRight, Matrix.mulVec_add, add_eq_right, zero_dotProduct]
+  · rw [xMeas_single_zero_apply, sum_eq_zero fun g _ => ite_eq_right fun hg => h ⟨g, hg⟩,
+      mul_zero]
+
+end XMeas
+
+/-- An outcome `w` that is not a syndrome `H a` has odd overlap with some product of checks
+`g₀` with `Hᵀ g₀ = 0`. -/
+theorem exists_of_not_syndrome {ι κ : Type} [Fintype ι] [Fintype κ] (H : Matrix κ ι F2)
+    {w : κ → F2} (hw : ¬ ∃ a, w = H *ᵥ a) : ∃ g₀, Hᵀ *ᵥ g₀ = 0 ∧ w ⬝ᵥ g₀ = 1 := by
+  have hmem : w ∉ (LinearCode.ofCheck Hᵀ).dual := by
+    rw [← LinearCode.dual_ofGenerator, LinearCode.dual_dual, LinearCode.mem_ofGenerator]
+    rintro ⟨c, hc⟩
+    exact hw ⟨c, by rw [← hc, Matrix.vecMul_transpose]⟩
+  rw [LinearCode.mem_dual] at hmem
+  push Not at hmem
+  obtain ⟨g₀, hg, hne⟩ := hmem
+  refine ⟨g₀, LinearCode.mem_ofCheck.mp hg, ?_⟩
+  rw [dotProduct_comm]
+  exact (F2.eq_zero_or_eq_one _).resolve_left hne
+
+/-- The `X`-stabilizer words of a patch are the products of its `X` checks. -/
+theorem mem_C_X_iff (y : SurfaceQubit m → F2) :
+    y ∈ (surfaceCode m).C_X ↔
+      ∃ c, (hgpHX (openRepCheck m) (openRepCheck m))ᵀ *ᵥ c = y := by
+  rw [surfaceCode, CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.mem_ofGenerator]
+  simp only [Matrix.mulVec_transpose]
+
+open Classical in
+/-- The amplitudes of `|0̄⟩`: `1 / nX` on the `X`-stabilizer words, `0` elsewhere. -/
+theorem ket_zero_apply (x : SurfaceQubit m → F2) :
+    (surfaceLogicalBlock m).ket 0 x = if x ∈ (surfaceCode m).C_X then (nX m)⁻¹ else 0 := by
+  rw [ket_eq_coset, zero_smul, Pi.smul_apply, CSSCode.cosetState, sub_zero, smul_eq_mul,
+    mul_ite, mul_one, mul_zero]
+
+/-- A product of the `X` checks of the two patches is a product of checks on each patch. -/
+theorem mergePatchHX_transpose_mulVec (g : SurfaceMergeXCheck m → F2) :
+    (mergePatchHX m)ᵀ *ᵥ g = Sum.elim
+      ((hgpHX (openRepCheck m) (openRepCheck m))ᵀ *ᵥ (g ∘ Sum.inl))
+      ((hgpHX (openRepCheck m) (openRepCheck m))ᵀ *ᵥ (g ∘ Sum.inr)) := by
+  have hl (r) (q) := congrFun (mergePatchHX_row_inl (m := m) r) q
+  have hr (r) (q) := congrFun (mergePatchHX_row_inr (m := m) r) q
+  simp only [Matrix.row_apply] at hl hr
+  funext q
+  rcases q with q | q <;>
+    simp [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, hl, hr, Matrix.transpose_apply]
+
+/-- The normalization `nX m` of the logical basis states is nonzero. -/
+theorem nX_ne_zero (m : ℕ) : nX m ≠ 0 := by
+  rw [nX, Complex.ofReal_ne_zero, Real.sqrt_ne_zero']
+  exact_mod_cast Nat.card_pos
+
 /-- The encoded state `|0̄ 0̄⟩` of two patches (not normalized). -/
 noncomputable def zeroPair (m : ℕ) : Early.Word m → ℂ :=
   tensorSum ((surfaceLogicalBlock m).ket 0) ((surfaceLogicalBlock m).ket 0)
 
--- SKEL unit=g17.surface_prep size=S route=mem_sumBlock_iff, slices, ket_mem_codeSpace
 /-- `|0̄ 0̄⟩` is a code state of the two patches. -/
-theorem zeroPair_mem (m : ℕ) : zeroPair m ∈ (incoming m).codeSpace := by
-  sorry
+theorem zeroPair_mem (m : ℕ) : zeroPair m ∈ (incoming m).codeSpace :=
+  tensorSum_mem_codeSpace_sumBlock ((surfaceLogicalBlock m).ket_mem_codeSpace 0)
+    ((surfaceLogicalBlock m).ket_mem_codeSpace 0)
 
--- SKEL unit=g17.surface_prep size=M route=xMeas_zph; xSynProj 0 of the zero word vs ket_eq_coset
+open Classical in
+/-- The amplitudes of `|0̄ 0̄⟩`: `1 / nX²` on the words whose halves are `X`-stabilizer words,
+`0` elsewhere. -/
+theorem zeroPair_apply (y : Early.Word m) :
+    zeroPair m y = if y ∘ Sum.inl ∈ (surfaceCode m).C_X ∧ y ∘ Sum.inr ∈ (surfaceCode m).C_X
+      then (nX m)⁻¹ * (nX m)⁻¹ else 0 := by
+  rw [zeroPair, tensorSum, ket_zero_apply, ket_zero_apply]
+  split_ifs <;> simp_all
+
+/-- The products of the `X` checks of the two patches are the words whose halves are
+`X`-stabilizer words. -/
+theorem exists_mergePatchHX_iff (y : Early.Word m) :
+    (∃ g, (mergePatchHX m)ᵀ *ᵥ g = y) ↔
+      y ∘ Sum.inl ∈ (surfaceCode m).C_X ∧ y ∘ Sum.inr ∈ (surfaceCode m).C_X := by
+  simp only [mem_C_X_iff]
+  constructor
+  · rintro ⟨g, rfl⟩
+    rw [mergePatchHX_transpose_mulVec]
+    exact ⟨⟨_, rfl⟩, ⟨_, rfl⟩⟩
+  · rintro ⟨⟨c₁, h₁⟩, ⟨c₂, h₂⟩⟩
+    refine ⟨Sum.elim c₁ c₂, ?_⟩
+    rw [mergePatchHX_transpose_mulVec]
+    funext q
+    rcases q with q | q
+    · exact congrFun h₁ q
+    · exact congrFun h₂ q
+
 /-- **The physical zero word in the `X`-syndrome basis.** The component of `|0…0⟩` with
 `X` syndrome `w` is a multiple of `|0̄ 0̄⟩` with a `Z` frame (the multiple is `0` when `w` is not
 a syndrome). -/
 theorem xSynProj_single_zero (w : SurfaceMergeXCheck m → F2) :
     ∃ (κ : ℂ) (a : Early.Word m),
       xSynProj w *ᵥ (Pi.single 0 1 : Early.Word m → ℂ) = κ • (zph a *ᵥ zeroPair m) := by
-  sorry
+  by_cases hw : ∃ a, w = mergePatchHX m *ᵥ a
+  · obtain ⟨a, rfl⟩ := hw
+    set v := xMeas (mergePatchHX m) 0 *ᵥ (Pi.single 0 1 : Early.Word m → ℂ)
+    refine ⟨v 0 * nX m * nX m, a, ?_⟩
+    rw [xSynProj, xMeas_syndrome_single_zero, ← Matrix.mulVec_smul]
+    congr 1
+    funext y
+    have hn := nX_ne_zero m
+    rw [xMeas_zero_single_zero_apply, Pi.smul_apply, zeroPair_apply]
+    split_ifs with h₁ h₂ h₂
+    · rw [smul_eq_mul]
+      field_simp
+      rfl
+    · exact absurd ((exists_mergePatchHX_iff y).mp h₁) h₂
+    · exact absurd ((exists_mergePatchHX_iff y).mpr h₂) h₁
+    · simp
+  · obtain ⟨g₀, h0, h1⟩ := exists_of_not_syndrome _ hw
+    exact ⟨0, 0, by rw [xSynProj, xMeas_single_zero_eq_zero _ h0 h1, zero_smul]⟩
 
--- SKEL unit=g17.surface_prep size=S route=zph is diagonal; support of zeroPair is a row space
 /-- A `Z` operator with trivial `X` syndrome fixes `|0̄ 0̄⟩`. -/
 theorem zph_zeroPair {c : Early.Word m} (hc : mergePatchHX m *ᵥ c = 0) :
     zph c *ᵥ zeroPair m = zeroPair m := by
-  sorry
+  funext y
+  rw [zph_eq, Matrix.mulVec_diagonal]
+  by_cases hy : y ∘ Sum.inl ∈ (surfaceCode m).C_X ∧ y ∘ Sum.inr ∈ (surfaceCode m).C_X
+  · obtain ⟨hL, hR⟩ := halves_mem_dual hc
+    have h0 : c ⬝ᵥ y = 0 := by
+      have e : c ⬝ᵥ y = (y ∘ Sum.inl) ⬝ᵥ (c ∘ Sum.inl) + (y ∘ Sum.inr) ⬝ᵥ (c ∘ Sum.inr) := by
+        simp [dotProduct, Fintype.sum_sum_type, mul_comm]
+      rw [e, LinearCode.mem_dual.mp hL _ hy.1, LinearCode.mem_dual.mp hR _ hy.2, add_zero]
+    rw [h0]
+    simp [bitSign]
+  · rw [zeroPair_apply, ite_eq_right hy, mul_zero]
 
 /-- The `Z` fault history consisting of the data error `a` before the first round. -/
 def zFirst (a : Early.Word m) : MemZSlot m T → F2
   | .inl (j, q) => if j = 0 then a q else 0
   | .inr _ => 0
 
+/-- The first data error of `z + zFirst a` is that of `z` plus `a`. -/
 theorem data_add_zFirst_zero (z : MemZSlot m T → F2) (a : Early.Word m) :
     FrameDem.data (z + zFirst a) 0 = FrameDem.data z 0 + a := by
   funext q
   simp [FrameDem.data, zFirst]
 
+/-- The later data errors of `z + zFirst a` are those of `z`. -/
 theorem data_add_zFirst_of_ne (z : MemZSlot m T → F2) (a : Early.Word m) {j : Fin (T + 2)}
     (hj : j ≠ 0) : FrameDem.data (z + zFirst a) j = FrameDem.data z j := by
   funext q
   simp [FrameDem.data, zFirst, hj]
 
+/-- The report flips of `z + zFirst a` are those of `z`. -/
 theorem flip_add_zFirst (z : MemZSlot m T → F2) (a : Early.Word m) :
     FrameDem.flip (z + zFirst a) = FrameDem.flip z := by
   funext j c
