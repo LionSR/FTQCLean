@@ -8,6 +8,7 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.Data.Rat.Init
 import Mathlib.Algebra.Order.Field.Rat
 import Mathlib.Data.ZMod.Basic
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Prime.Basic
 
 /-!
@@ -32,6 +33,12 @@ subsets of an `n`-set such that `|A ∩ B| ∈ L` for all distinct `A, B ∈ F`.
 and `L ⊆ [0, k)`, then `|F| ≤ C(n, s)`: adjoin the functions `(|X| - k) [S ⊆ X]` for `|S| < s`,
 which vanish on `k`-sets.
 
+**Modular version** (`FranklWilson.card_le_modular`, Deza–Frankl–Wilson). If `L` is a set of
+`s` residues mod a prime `p`, no member has size in `L` mod `p`, and distinct members meet in
+`L` mod `p`, then `|F| ≤ ∑_{i ≤ s} C(n, i)`. In particular a family of `(2p - 1)`-sets avoiding
+intersection size `p - 1` has at most `∑_{i < p} C(n, i)` members
+(`FranklWilson.card_le_of_inter_ne`). The function spaces are taken over an arbitrary field.
+
 **Oddtown** (`FranklWilson.oddtown`). A family of odd-size sets with pairwise even intersections
 has at most `n` members: the characteristic vectors over `𝔽₂` are orthonormal.
 
@@ -49,33 +56,35 @@ open Finset Module
 
 namespace FranklWilson
 
-variable {ι : Type*} [DecidableEq ι]
+variable {ι : Type*} [DecidableEq ι] {K : Type*} [Field K] [DecidableEq K]
 
+omit [DecidableEq K] in
 /-- The indicator `X ↦ [S ⊆ X]` of the sets containing `S`. -/
-def mono (S : Finset ι) : Finset ι → ℚ := fun X => if S ⊆ X then 1 else 0
+def mono (S : Finset ι) : Finset ι → K := fun X => if S ⊆ X then 1 else 0
 
 /-- The span of the `[S ⊆ X]` with `|S| ≤ d`. -/
-noncomputable def V (ι : Type*) [Fintype ι] [DecidableEq ι] (d : ℕ) :
-    Submodule ℚ (Finset ι → ℚ) :=
-  Submodule.span ℚ ↑((univ.filter fun S : Finset ι => #S ≤ d).image mono)
+noncomputable def V (K ι : Type*) [Field K] [DecidableEq K] [Fintype ι] [DecidableEq ι] (d : ℕ) :
+    Submodule K (Finset ι → K) :=
+  Submodule.span K ↑((univ.filter fun S : Finset ι => #S ≤ d).image (mono (K := K)))
 
-theorem mono_mem [Fintype ι] {S : Finset ι} {d : ℕ} (hS : #S ≤ d) : mono S ∈ V ι d :=
+theorem mono_mem [Fintype ι] {S : Finset ι} {d : ℕ} (hS : #S ≤ d) : mono S ∈ V K ι d :=
   Submodule.subset_span (mem_coe.2 (mem_image.2 ⟨S, by simp [hS], rfl⟩))
 
-theorem V_mono [Fintype ι] {d e : ℕ} (hde : d ≤ e) : V ι d ≤ V ι e := by
+theorem V_mono [Fintype ι] {d e : ℕ} (hde : d ≤ e) : V K ι d ≤ V K ι e := by
   refine Submodule.span_le.2 fun g hg => ?_
   obtain ⟨S, hS, rfl⟩ := mem_image.1 (mem_coe.1 hg)
   exact mono_mem ((mem_filter.1 hS).2.trans hde)
 
+omit [DecidableEq K] in
 theorem card_inter_eq_sum (A X : Finset ι) :
-    ((#(A ∩ X) : ℕ) : ℚ) = ∑ i ∈ A, if i ∈ X then (1 : ℚ) else 0 := by
+    ((#(A ∩ X) : ℕ) : K) = ∑ i ∈ A, if i ∈ X then (1 : K) else 0 := by
   rw [← filter_mem_eq_inter, card_filter]
   push_cast
   rfl
 
 /-- **Multiplying by a linear form raises the degree by one.** -/
-theorem mul_mem [Fintype ι] {d : ℕ} {g : Finset ι → ℚ} (hg : g ∈ V ι d) (A : Finset ι) (l : ℚ) :
-    (fun X => ((#(A ∩ X) : ℕ) - l) * g X) ∈ V ι (d + 1) := by
+theorem mul_mem [Fintype ι] {d : ℕ} {g : Finset ι → K} (hg : g ∈ V K ι d) (A : Finset ι) (l : K) :
+    (fun X => ((#(A ∩ X) : ℕ) - l) * g X) ∈ V K ι (d + 1) := by
   induction hg using Submodule.span_induction with
   | mem g hg =>
     obtain ⟨S, hS, rfl⟩ := mem_image.1 (mem_coe.1 hg)
@@ -94,11 +103,11 @@ theorem mul_mem [Fintype ι] {d : ℕ} {g : Finset ι → ℚ} (hg : g ∈ V ι 
       (Submodule.smul_mem _ _ (V_mono (Nat.le_succ d) (mono_mem hS')))
     exact (card_insert_le i S).trans (by omega)
   | zero =>
-    have : (fun X => (((#(A ∩ X) : ℕ) : ℚ) - l) * (0 : Finset ι → ℚ) X) = 0 := by
+    have : (fun X => (((#(A ∩ X) : ℕ) : K) - l) * (0 : Finset ι → K) X) = 0 := by
       funext X
       simp
     rw [this]
-    exact (V ι (d + 1)).zero_mem
+    exact (V K ι (d + 1)).zero_mem
   | add g h _ _ hg hh =>
     have : (fun X => ((#(A ∩ X) : ℕ) - l) * (g + h) X) =
         (fun X => ((#(A ∩ X) : ℕ) - l) * g X) + fun X => ((#(A ∩ X) : ℕ) - l) * h X := by
@@ -116,29 +125,32 @@ theorem mul_mem [Fintype ι] {d : ℕ} {g : Finset ι → ℚ} (hg : g ∈ V ι 
     rw [this]
     exact Submodule.smul_mem _ _ hg
 
-/-- The polynomial `f_A(X) = ∏_{l ∈ L, l < |A|} (|A ∩ X| - l)`. -/
-def f (L : Finset ℕ) (A : Finset ι) : Finset ι → ℚ :=
-  fun X => ∏ l ∈ L.filter (· < #A), (((#(A ∩ X) : ℕ) : ℚ) - l)
-
-theorem prod_mem [Fintype ι] (A : Finset ι) (M : Finset ℕ) :
-    (fun X => ∏ l ∈ M, (((#(A ∩ X) : ℕ) : ℚ) - l)) ∈ V ι #M := by
+/-- **A product of `m` linear forms `|A ∩ X| - c_l` has degree at most `m`.** -/
+theorem prod_mem [Fintype ι] {α : Type*} (A : Finset ι) (M : Finset α)
+    (c : α → K) : (fun X => ∏ l ∈ M, (((#(A ∩ X) : ℕ) : K) - c l)) ∈ V K ι #M := by
+  classical
   induction M using Finset.induction_on with
   | empty =>
-    have : (fun X : Finset ι => ∏ l ∈ (∅ : Finset ℕ), (((#(A ∩ X) : ℕ) : ℚ) - l)) = mono ∅ := by
+    have : (fun X : Finset ι => ∏ l ∈ (∅ : Finset α), (((#(A ∩ X) : ℕ) : K) - c l)) =
+        mono ∅ := by
       funext X
       simp [mono]
     rw [this]
     exact mono_mem (by simp)
   | insert l M hl ih =>
-    have : (fun X => ∏ l' ∈ insert l M, (((#(A ∩ X) : ℕ) : ℚ) - l')) =
-        fun X => (((#(A ∩ X) : ℕ) : ℚ) - (l : ℚ)) * ∏ l' ∈ M, (((#(A ∩ X) : ℕ) : ℚ) - l') := by
+    have : (fun X => ∏ l' ∈ insert l M, (((#(A ∩ X) : ℕ) : K) - c l')) =
+        fun X => (((#(A ∩ X) : ℕ) : K) - c l) * ∏ l' ∈ M, (((#(A ∩ X) : ℕ) : K) - c l') := by
       funext X
       rw [prod_insert hl]
     rw [this, card_insert_of_notMem hl]
-    exact mul_mem ih A l
+    exact mul_mem ih A (c l)
 
-theorem f_mem [Fintype ι] (L : Finset ℕ) (A : Finset ι) : f L A ∈ V ι #L :=
-  V_mono (card_filter_le _ _) (prod_mem A _)
+/-- The polynomial `f_A(X) = ∏_{l ∈ L, l < |A|} (|A ∩ X| - l)`. -/
+def f (L : Finset ℕ) (A : Finset ι) : Finset ι → ℚ :=
+  fun X => ∏ l ∈ L.filter (· < #A), (((#(A ∩ X) : ℕ) : ℚ) - l)
+
+theorem f_mem [Fintype ι] (L : Finset ℕ) (A : Finset ι) : f L A ∈ V ℚ ι #L :=
+  V_mono (card_filter_le _ _) (prod_mem A _ fun l : ℕ => (l : ℚ))
 
 theorem f_self_ne_zero (L : Finset ℕ) (A : Finset ι) : f L A A ≠ 0 := by
   simp only [f, inter_self]
@@ -183,11 +195,12 @@ members. -/
 theorem card_le [Fintype ι] {L : Finset ℕ} {F : Finset (Finset ι)}
     (hF : ∀ A ∈ F, ∀ B ∈ F, A ≠ B → #(A ∩ B) ∈ L) :
     #F ≤ #(univ.filter fun S : Finset ι => #S ≤ #L) := by
-  have hli : LinearIndependent ℚ fun A : F => (⟨f L A.1, f_mem L A.1⟩ : V ι #L) :=
-    LinearIndependent.of_comp (V ι #L).subtype (linearIndependent hF)
+  have hli : LinearIndependent ℚ fun A : F => (⟨f L A.1, f_mem L A.1⟩ : V ℚ ι #L) :=
+    LinearIndependent.of_comp (V ℚ ι #L).subtype (linearIndependent hF)
   have h1 := hli.fintype_card_le_finrank
   rw [Fintype.card_coe] at h1
-  have h2 : finrank ℚ (V ι #L) ≤ #((univ.filter fun S : Finset ι => #S ≤ #L).image mono) :=
+  have h2 : finrank ℚ (V ℚ ι #L) ≤
+      #((univ.filter fun S : Finset ι => #S ≤ #L).image (mono (K := ℚ))) :=
     finrank_span_finset_le_card _
   exact h1.trans (h2.trans card_image_le)
 
@@ -224,8 +237,8 @@ theorem card_le_of_inter_eq [Fintype ι] {F : Finset (Finset ι)} {lam : ℕ}
 /-- The auxiliary function `g_S(X) = (|X| - k) [S ⊆ X]`, vanishing on `k`-sets. -/
 def g (k : ℕ) (S : Finset ι) : Finset ι → ℚ := fun X => ((#X : ℕ) - (k : ℚ)) * mono S X
 
-theorem g_mem [Fintype ι] (k : ℕ) (S : Finset ι) : g k S ∈ V ι (#S + 1) := by
-  have h := mul_mem (mono_mem (le_refl #S)) univ k
+theorem g_mem [Fintype ι] (k : ℕ) (S : Finset ι) : g k S ∈ V ℚ ι (#S + 1) := by
+  have h := mul_mem (mono_mem (K := ℚ) (le_refl #S)) univ (k : ℚ)
   simp only [univ_inter] at h
   exact h
 
@@ -244,7 +257,7 @@ theorem card_le_choose [Fintype ι] {L : Finset ℕ} {F : Finset (Finset ι)} {k
   have hfilter : ∀ A ∈ F, L.filter (· < #A) = L := fun A hA =>
     filter_true_of_mem fun l hl => by rw [hk A hA]; exact hL l hl
   -- the family `f_A` (`A ∈ F`) and `g_S` (`S ∈ Small`) inside `V s`
-  let v : F ⊕ Small → V ι s := Sum.elim
+  let v : F ⊕ Small → V ℚ ι s := Sum.elim
     (fun A => ⟨f L A.1, f_mem L A.1⟩)
     (fun S => ⟨g k S.1, V_mono (by have := (mem_filter.1 S.2).2; omega) (g_mem k S.1)⟩)
   have hli : LinearIndependent ℚ v := by
@@ -295,10 +308,10 @@ theorem card_le_choose [Fintype ι] {L : Finset ℕ} {F : Finset (Finset ι)} {k
     · exact hcS S
   have h1 := hli.fintype_card_le_finrank
   rw [Fintype.card_sum, Fintype.card_coe, Fintype.card_coe] at h1
-  have h2 : Module.finrank ℚ (V ι s) ≤
-      #((univ.filter fun S : Finset ι => #S ≤ s).image mono) :=
+  have h2 : Module.finrank ℚ (V ℚ ι s) ≤
+      #((univ.filter fun S : Finset ι => #S ≤ s).image (mono (K := ℚ))) :=
     finrank_span_finset_le_card _
-  have h3 := card_image_le (s := univ.filter fun S : Finset ι => #S ≤ s) (f := mono)
+  have h3 := card_image_le (s := univ.filter fun S : Finset ι => #S ≤ s) (f := mono (K := ℚ))
   have hsplit :
       #(univ.filter fun S : Finset ι => #S ≤ s) = #Small + (Fintype.card ι).choose s := by
     have := card_filter_add_card_filter_not (s := univ.filter fun S : Finset ι => #S ≤ s)
@@ -348,5 +361,73 @@ theorem oddtown [Fintype ι] {F : Finset (Finset ι)} (hodd : ∀ A ∈ F, #A % 
         (heven B.1 B.2 A.1 A.2 fun h => hBA (Subtype.ext h))), mul_zero]
   have := hli.fintype_card_le_finrank
   rwa [Module.finrank_fintype_fun_eq_card, Fintype.card_coe] at this
+
+/-! ### The modular version of Deza, Frankl and Wilson -/
+
+/-- **Modular Frankl–Wilson.** Let `p` be a prime and `L` a set of `s` residues mod `p`. If no
+member of `F` has size in `L` mod `p`, but any two distinct members meet in a number of points
+lying in `L` mod `p`, then `|F| ≤ ∑_{i ≤ s} C(n, i)`. Over `𝔽_p` the polynomials
+`f_A(X) = ∏_{l ∈ L} (|A ∩ X| - l)` satisfy `f_A(A) ≠ 0` and `f_A(B) = 0` for `B ≠ A`. -/
+theorem card_le_modular [Fintype ι] {p : ℕ} [Fact p.Prime] {L : Finset (ZMod p)}
+    {F : Finset (Finset ι)} (hA : ∀ A ∈ F, ((#A : ℕ) : ZMod p) ∉ L)
+    (hF : ∀ A ∈ F, ∀ B ∈ F, A ≠ B → ((#(A ∩ B) : ℕ) : ZMod p) ∈ L) :
+    #F ≤ ∑ i ∈ range (#L + 1), (Fintype.card ι).choose i := by
+  set fM : Finset ι → Finset ι → ZMod p :=
+    fun A X => ∏ l ∈ L, (((#(A ∩ X) : ℕ) : ZMod p) - id l)
+  have hli0 : LinearIndependent (ZMod p) fun A : F => fM A.1 := by
+    rw [Fintype.linearIndependent_iff]
+    intro g hg A
+    have hev := congrFun hg A.1
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hev
+    rw [sum_eq_single A (fun B _ hBA => ?_) (by simp)] at hev
+    · have : fM A.1 A.1 ≠ 0 := by
+        simp only [fM, inter_self, id]
+        exact prod_ne_zero_iff.2 fun l hl => sub_ne_zero.2 fun h => hA A.1 A.2 (h ▸ hl)
+      exact (mul_eq_zero.1 hev).resolve_right this
+    · have hBA' : B.1 ≠ A.1 := fun h => hBA (Subtype.ext h)
+      simp only [fM, id]
+      rw [prod_eq_zero (hF B.1 B.2 A.1 A.2 hBA') (sub_self _), mul_zero]
+  have hli : LinearIndependent (ZMod p)
+      fun A : F => (⟨fM A.1, prod_mem A.1 L id⟩ : V (ZMod p) ι #L) :=
+    LinearIndependent.of_comp (V (ZMod p) ι #L).subtype hli0
+  have h1 := hli.fintype_card_le_finrank
+  rw [Fintype.card_coe] at h1
+  have h2 : finrank (ZMod p) (V (ZMod p) ι #L) ≤
+      #((univ.filter fun S : Finset ι => #S ≤ #L).image (mono (K := ZMod p))) :=
+    finrank_span_finset_le_card _
+  exact h1.trans (h2.trans (card_image_le.trans (card_filter_card_le _).le))
+
+/-- **Frankl–Wilson for forbidden intersection `p - 1`.** For a prime `p`, a family of
+`(2p - 1)`-sets no two of which meet in exactly `p - 1` points has at most `∑_{i < p} C(n, i)`
+members. This is the bound behind the Frankl–Wilson explicit Ramsey graphs and the
+Kahn–Kalai counterexample to Borsuk's conjecture. -/
+theorem card_le_of_inter_ne [Fintype ι] {p : ℕ} [hp : Fact p.Prime] {F : Finset (Finset ι)}
+    (hk : ∀ A ∈ F, #A = 2 * p - 1) (hF : ∀ A ∈ F, ∀ B ∈ F, A ≠ B → #(A ∩ B) ≠ p - 1) :
+    #F ≤ ∑ i ∈ range p, (Fintype.card ι).choose i := by
+  have hp2 := hp.out.two_le
+  set L := (univ : Finset (ZMod p)).erase ((p - 1 : ℕ) : ZMod p)
+  have hL : #L + 1 = p := by
+    rw [card_erase_of_mem (mem_univ _), card_univ, ZMod.card]
+    omega
+  rw [← hL]
+  refine card_le_modular (L := L) (fun A hA => ?_) (fun A hA B hB hAB => ?_)
+  · simp only [L, mem_erase, mem_univ, and_true, not_not, hk A hA]
+    rw [ZMod.natCast_eq_natCast_iff', show 2 * p - 1 = (p - 1) + p by omega, Nat.add_mod_right]
+  · simp only [L, mem_erase, mem_univ, and_true]
+    rw [ne_eq, ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (show p - 1 < p by omega)]
+    have hm : #(A ∩ B) < 2 * p - 1 := by
+      have hle : #(A ∩ B) ≤ #A := card_le_card inter_subset_left
+      rcases hle.lt_or_eq with h | h
+      · rwa [← hk A hA]
+      · exfalso
+        have h1 : A ∩ B = A := eq_of_subset_of_card_le inter_subset_left h.ge
+        have h2 : A ⊆ B := h1 ▸ inter_subset_right
+        exact hAB (eq_of_subset_of_card_le h2 (by rw [hk A hA, hk B hB]))
+    have hne := hF A hA B hB hAB
+    rcases Nat.lt_or_ge (#(A ∩ B)) p with h | h
+    · rw [Nat.mod_eq_of_lt h]
+      exact hne
+    · rw [Nat.mod_eq_sub_mod h, Nat.mod_eq_of_lt (by omega)]
+      omega
 
 end FranklWilson
