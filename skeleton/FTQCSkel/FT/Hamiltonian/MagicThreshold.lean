@@ -149,6 +149,31 @@ theorem wrongProbFF_le_of_good (M : MagicIn A R) (n : ℕ) {ψ : (R → F2) → 
   gcongr
   exact (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr)
 
+omit [DecidableEq Out] in
+/-- **The impossible outcomes come from the fault paths with a bad set in `q`**, the form of
+`QHam.wrongProbFF_le_of_good` with the fault paths grouped by their bad set at the level `0`:
+if Pauli faults confined to a set outside `q` give a logical record positive probability only
+when its outcome has nonzero probability in `ideal`, and the grouped fault-path operators with a
+bad set in `q` sum to an operator of norm at most `b`, the probability of an outcome of
+`ideal`-probability zero is at most `(b ‖h₀‖) ^ 2`. -/
+theorem wrongProbFF_le_of_bad (M : MagicIn A R) (n : ℕ) {ψ : (R → F2) → ℂ}
+    (hψ : ∑ τ, ‖ψ τ‖ ^ 2 = 1) {r : ℕ}
+    (Mh : FFHamModel ((jlevel M n).toI (vecMulVec ψ (star ψ))) H r) (ideal : Out → ℝ)
+    (q : Finset (jlevel M 0).B.L → Prop) [hq : DecidablePred q]
+    (hgood : ∀ (κ : A.C.L → Bool) (Ω₀ : Finset (jlevel M 0).B.L)
+      (G : (jlevel M 0).B.L → Fault), ¬ q Ω₀ → (∀ l, l ∉ Ω₀ → G l = 0) →
+      0 < bornLawI (((jlevel M 0).toI (vecMulVec ψ (star ψ))).slice κ)
+        ((jlevel M 0).toI (vecMulVec ψ (star ψ))).inp G κ → ideal (A.C.readout κ) ≠ 0)
+    (h₀ : H) {b : ℝ} (hb : ‖∑ Ω₀ with q Ω₀, jpush M n Mh.W Ω₀‖ ≤ b) :
+    wrongProbFF ideal ((jlevel M n).toI (vecMulVec ψ (star ψ)))
+        (Mh.evolution (vec 0 (isoM (jlevel M n).ι *ᵥ ψ) h₀)) ≤ (b * ‖h₀‖) ^ 2 := by
+  refine (wrongProbFF_le_of_good M n hψ Mh ideal (fun Ω₀ => ¬ q Ω₀) hgood h₀).trans ?_
+  have e : ∑ Ω with ¬ ¬ q (jbadTo M n Ω), Mh.W Ω = ∑ Ω₀ with q Ω₀, jpush M n Mh.W Ω₀ := by
+    refine Eq.trans ?_ (sum_jpush M n Mh.W q).symm
+    exact sum_congr (filter_congr fun Ω _ => not_not) fun _ _ => rfl
+  rw [e]
+  exact pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_right hb (norm_nonneg _)) 2
+
 omit [DecidableEq Out] [Fintype R] [DecidableEq R] in
 /-- A weight locally bounded with nonnegative rates is locally bounded with larger rates. -/
 theorem isLocallyBounded_of_le {Loc : Type*} [Fintype Loc] [DecidableEq Loc] {E : Type*}
@@ -257,7 +282,6 @@ section Distilled
 variable [Finite Out] {Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out)
   (M : MagicIn A Rm)
 
--- SKEL unit=g15.magic_thm155 size=M route=good := no malignant set; norm_sum_malSet_le
 /-- **The Hamiltonian model on the tower with magic states distilled inside the tower.** For the
 level `n` of the tower of the composite of `A` and `r`-round factories, on raw magic states
 `|T⟩`, and a Hamiltonian model with feed-forward with coupling terms of norm at most `η`, at
@@ -275,7 +299,28 @@ theorem wrongProbFF_distill_le (r n : ℕ) {k : ℕ}
         (Mh.evolution (vec 0 (isoM (jlevel (compMagic A M (Fac.depth r)) n).ι *ᵥ tT) h₀)) ≤
       (((1 + cAmp n (m * η)) ^ Fintype.card (comp A M (Fac.depth r)).C.L *
         (1 + malCost r (38 * (m * η))) ^ Fintype.card Rm - 1) * ‖h₀‖) ^ 2 := by
-  sorry
+  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
+  have hq : 0 ≤ (m : ℝ) * η := by positivity
+  have hS := cohS_pos
+  have hc : 0 ≤ cAmp n (m * η) := by rw [cAmp_eq]; positivity
+  have hw0 : 0 ≤ wAmp n (m * η) (m * η) := wAmp_nonneg n hq hq
+  have hw : wAmp n (m * η) (m * η) ≤ 38 * (m * η) := by
+    have h1 := wAmp_le n hq hlt hq
+    have h2 : (m : ℝ) * η ≤ 1 / 36 := by
+      rw [cohS_eq] at hlt
+      linarith
+    nlinarith
+  refine wrongProbFF_le_of_bad (compMagic A M (Fac.depth r)) n (ψ := tT) sum_norm_tT Mh _
+    (fun Φ : Finset (compW A M (Fac.depth r)).C.L => ∃ S ∈ malSet A M (Fac.depth r), S ⊆ Φ)
+    (hq := fun Φ : Finset (compW A M (Fac.depth r)).C.L => inferInstance)
+    (fun κ Ω₀ G hΩ hG hpos => (comp_adaptLaw_pos_of_level0 A M _
+      (fun S hS hSΩ => hΩ ⟨S, hS, hSΩ⟩) hG κ hpos).ne') h₀ ?_
+  refine (norm_sum_malSet_le A M r hc hw0
+    (isLocallyBounded_jpush_W _ n isDensity_sigmaT Mh hη hm hlt)).trans
+    (sub_le_sub_right ?_ 1)
+  have h0 := malCost_nonneg r hw0
+  gcongr
+  exact malCost_mono r hw0 hw
 
 end Distilled
 
