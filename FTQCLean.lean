@@ -799,6 +799,7 @@ import FTQCLean.ForMathlib.Learning.Momentum
 import FTQCLean.ForMathlib.Learning.Bootstrap
 import FTQCLean.ForMathlib.Learning.ScoringRules
 import FTQCLean.ForMathlib.Learning.AUC
+import FTQCLean.ForMathlib.Learning.ClassificationMetrics
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
