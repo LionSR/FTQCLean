@@ -258,6 +258,59 @@ theorem span_cosetState_eq_codeSpace_R (hr : 1 ≤ r) (hrm : r < m) :
     · right
       exact CSSCode.cosetState_eq_of_sub_mem (by rw [add_sub_cancel_left]; exact hx)
 
+theorem dual_C_X_R (hr : 1 ≤ r) (hrm : r < m) :
+    (codeR hr hrm).C_X.dual = puncturedReedMuller (m - r - 1) m := by
+  have := dual_puncturedReedMullerEven r (m - r - 1)
+  rw [show r + (m - r - 1) + 1 = m by omega] at this
+  exact this
+
+/-- The `X`-distance of `QRM(r, m)` is `2^{m-r} - 1`. -/
+theorem xDistance_R (hr : 1 ≤ r) (hrm : r < m) :
+    (codeR hr hrm).xDistance = (2 ^ (m - r) - 1 : ℕ) := by
+  refine le_antisymm ?_ (CSSCode.le_xDistance_iff.2 fun x hx hw => ?_)
+  · obtain ⟨S, hS⟩ := exists_card_eq (m := m) (k := r) hrm.le
+    have hmem : (fun x : Qubit m => coMonomial S x.1) ∈ (codeR hr hrm).C_Z.dual := by
+      rw [dual_C_Z_R]
+      exact puncture_coMonomial_mem hS.le
+    have hnot : (fun x : Qubit m => coMonomial S x.1) ∉ (codeR hr hrm).C_X :=
+      puncture_coMonomial_notMem hrm hS.le
+    have hle := iInf_le (fun u : {u : Qubit m → F2 // u ∈ (codeR hr hrm).C_Z.dual ∧
+        u ∉ (codeR hr hrm).C_X} => (hammingNorm u.1 : ℕ∞)) ⟨_, hmem, hnot⟩
+    rw [hammingNorm_puncture_coMonomial, hS] at hle
+    exact hle
+  · rw [dual_C_Z_R] at hx
+    by_contra hxC
+    have hx0 : x ≠ 0 := fun h => hxC (h ▸ Submodule.zero_mem _)
+    have := le_hammingNorm_puncturedReedMuller hx hx0
+    omega
+
+/-- The `Z`-distance of `QRM(r, m)` is `2^{r+1} - 1`. -/
+theorem zDistance_R (hr : 1 ≤ r) (hrm : r < m) :
+    (codeR hr hrm).zDistance = (2 ^ (r + 1) - 1 : ℕ) := by
+  refine le_antisymm ?_ (CSSCode.le_zDistance_iff.2 fun z hz hw => ?_)
+  · obtain ⟨S, hS⟩ := exists_card_eq (m := m) (k := m - r - 1) (by omega)
+    have hmem : (fun x : Qubit m => coMonomial S x.1) ∈ (codeR hr hrm).C_X.dual := by
+      rw [dual_C_X_R]
+      exact puncture_coMonomial_mem hS.le
+    have hnot : (fun x : Qubit m => coMonomial S x.1) ∉ (codeR hr hrm).C_Z :=
+      puncture_coMonomial_notMem (by omega) hS.le
+    have hle := iInf_le (fun u : {u : Qubit m → F2 // u ∈ (codeR hr hrm).C_X.dual ∧
+        u ∉ (codeR hr hrm).C_Z} => (hammingNorm u.1 : ℕ∞)) ⟨_, hmem, hnot⟩
+    rw [hammingNorm_puncture_coMonomial, hS, show m - (m - r - 1) = r + 1 by omega] at hle
+    exact hle
+  · rw [dual_C_X_R] at hz
+    by_contra hzC
+    have hz0 : z ≠ 0 := fun h => hzC (h ▸ Submodule.zero_mem _)
+    have := le_hammingNorm_puncturedReedMuller hz hz0
+    rw [show m - (m - r - 1) = r + 1 by omega] at this
+    omega
+
+/-- `QRM(r, m)` has distance `min(2^{r+1}, 2^{m-r}) - 1`. -/
+theorem distance_R (hr : 1 ≤ r) (hrm : r < m) :
+    (codeR hr hrm).toStabCode.distance =
+      min ((2 ^ (r + 1) - 1 : ℕ) : ℕ∞) ((2 ^ (m - r) - 1 : ℕ) : ℕ∞) := by
+  rw [CSSCode.distance_toStabCode, xDistance_R, zDistance_R, min_comm]
+
 variable (hr : 1 ≤ r) (hrm : r < m) {ζ : ℂ} (hζ : ζ ^ 2 ^ level r m = 1)
 include hr hζ
 
