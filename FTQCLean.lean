@@ -897,3 +897,5 @@ import FTQCLean.Stabilizer.GilbertVarshamovEntropy
 import FTQCLean.FT.ExRec.HilbertMemoryThreshold
 import FTQCLean.Stabilizer.ConvolutionalDistanceAll
 import FTQCLean.Stabilizer.FiveQuditTable
+import FTQCLean.Pauli.ModularQudit
+import FTQCLean.Pauli.NiceErrorBasisProd

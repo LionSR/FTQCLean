@@ -587,9 +587,10 @@ theorem not_gilbertVarshamov_fourteen_one_four :
 quaternary entropy in natural units, there is an `[[n, k, d]]` stabilizer code (Gottesman,
 eq. (7.2), p. 109: `k / n ≤ 1 - (d / n) log₂ 3 - h₂(d / n)`).
 
-**Book erratum:** eq. (7.2) is stated "for large `n`" with no restriction on `d / n`. The
-restriction `d / n ≤ 3 / 4` is needed for the entropy estimate of the Hamming ball; with it the
-statement holds for every `n`. -/
+The two side conditions `k ≤ n` and `d / n ≤ 3 / 4` are convenient for the entropy estimate of
+the Hamming ball here but follow from the inequality itself;
+`StabCode.exists_distGE_of_qaryEntropy` and `StabCode.exists_distGE_of_rate_le`
+(`FTQCLean.Stabilizer.GilbertVarshamovEntropy`) state eq. (7.2) without them, for every `n`. -/
 theorem exists_distGE_of_gilbertVarshamov_entropy {k d : ℕ} (hk : k ≤ Fintype.card ι)
     (hd : d * 4 + Fintype.card ι ≤ Fintype.card ι * 4)
     (h : k * Real.log 2 + Fintype.card ι * Real.qaryEntropy 4 ((d : ℝ) / Fintype.card ι) ≤
