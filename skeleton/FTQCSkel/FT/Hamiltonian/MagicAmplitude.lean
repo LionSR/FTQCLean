@@ -64,61 +64,190 @@ theorem HasRepW.congr (h : HasRepW ρ C G κ) {G' : Finset Loc → ℝ} (hG : �
   obtain ⟨a, ha, hG', hc⟩ := h
   exact ⟨a, ha, fun Φ => (hG Φ).symm.trans (hG' Φ), hc⟩
 
--- SKEL unit=g15.magic_amprep size=S route=the coefficient 1 at the empty set, as hasRep_one
 /-- The constant `1` has a representation of cost `1` with empty support. -/
 theorem hasRepW_one : HasRepW (Loc := Loc) ρ ∅ (fun _ => 1) 1 := by
-  sorry
+  classical
+  refine ⟨fun Υ => if Υ = ∅ then 1 else 0, fun Υ h => ?_, fun Φ => ?_, ?_⟩
+  · by_cases hΥ : Υ = ∅
+    · rw [hΥ]
+    · exact absurd (ite_eq_right_iff.mpr fun h' => absurd h' hΥ) h
+  · simp
+  · rw [sum_eq_single (∅ : Finset Loc) (fun Υ _ hΥ => by simp [hΥ]) (by simp)]
+    simp
 
--- SKEL unit=g15.magic_amprep size=S route=the same coefficients; the product over Υ is q ^ #Υ
+/-- The constant `0` has a representation of cost `0` with empty support. -/
+theorem hasRepW_zero : HasRepW (Loc := Loc) ρ ∅ (fun _ => 0) 0 :=
+  ⟨fun _ => 0, fun _ h => absurd rfl h, fun _ => by simp, by simp⟩
+
+/-- The cost of a representation at nonnegative rates is nonnegative. -/
+theorem HasRepW.cost_nonneg (hρ : ∀ l, 0 ≤ ρ l) (h : HasRepW ρ C G κ) : 0 ≤ κ := by
+  obtain ⟨a, -, -, hc⟩ := h
+  exact le_trans (sum_nonneg fun Υ _ => mul_nonneg (abs_nonneg _)
+    (prod_nonneg fun l _ => hρ l)) hc
+
+/-- The negative of a function has a representation of the same cost. -/
+theorem HasRepW.neg (h : HasRepW ρ C G κ) : HasRepW ρ C (fun Φ => -G Φ) κ := by
+  obtain ⟨a, ha, hG, hc⟩ := h
+  refine ⟨fun Υ => -a Υ, fun Υ h => ha Υ (neg_ne_zero.mp h), fun Φ => by
+    simp only; rw [hG, sum_neg_distrib], by simpa using hc⟩
+
 /-- A representation at a uniform rate `q` is one at any rates between `0` and `q` on its
 support. -/
 theorem HasRep.toW {q : ℝ} (h : HasRep q C G κ) (hρ0 : ∀ l ∈ C, 0 ≤ ρ l)
     (hρ : ∀ l ∈ C, ρ l ≤ q) : HasRepW ρ C G κ := by
-  sorry
+  obtain ⟨a, ha, hG, hc⟩ := h
+  refine ⟨a, ha, hG, le_trans (sum_le_sum fun Υ _ => ?_) hc⟩
+  by_cases h0 : a Υ = 0
+  · simp [h0]
+  refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+  have hΥ := ha Υ h0
+  calc ∏ l ∈ Υ, ρ l ≤ ∏ _l ∈ Υ, q :=
+        prod_le_prod₀ (fun l hl => hρ0 l (hΥ hl)) fun l hl => hρ l (hΥ hl)
+    _ = q ^ #Υ := prod_const q
 
 end Basic
 
 variable [DecidableEq Loc] {ρ : Loc → ℝ} {C D : Finset Loc} {G H : Finset Loc → ℝ} {κ κ' : ℝ}
 
--- SKEL unit=g15.magic_amprep size=S route=as AmplitudeRep.norm_sum_smul_le
 /-- **The norm bound of a representation** (Lemma 15.6 with a weight): for fault-path operators
 locally bounded with the rates `ρ`, the sum weighted by `G` has norm at most the cost. -/
 theorem norm_sum_smul_le_of_hasRepW {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     {W : Finset Loc → E} (hW : IsLocallyBounded W ρ) (h : HasRepW ρ C G κ) :
     ‖∑ Φ, G Φ • W Φ‖ ≤ κ := by
-  sorry
+  obtain ⟨a, -, hG, hκ⟩ := h
+  have hsum : ∑ Φ, G Φ • W Φ = ∑ Υ, a Υ • ∑ Φ with Υ ⊆ Φ, W Φ := by
+    simp_rw [hG, sum_smul, smul_sum]
+    refine sum_comm' fun Φ Υ => ?_
+    simp [mem_powerset]
+  rw [hsum]
+  refine (norm_sum_le _ _).trans (le_trans (sum_le_sum fun Υ _ => ?_) hκ)
+  rw [norm_smul, Real.norm_eq_abs]
+  exact mul_le_mul_of_nonneg_left (hW Υ) (abs_nonneg _)
 
--- SKEL unit=g15.magic_amprep size=S route=the single coefficient 1 at {l}
 /-- The indicator of a fault at the location `l` has a representation of cost `ρ l`. -/
 theorem hasRepW_mem (ρ : Loc → ℝ) (l : Loc) :
     HasRepW ρ {l} (fun Φ => if l ∈ Φ then 1 else 0) (ρ l) := by
-  sorry
+  refine ⟨fun Υ => if Υ = {l} then 1 else 0, fun Υ h => ?_, fun Φ => ?_, ?_⟩
+  · by_cases hΥ : Υ = {l}
+    · rw [hΥ]
+    · exact absurd (ite_eq_right_iff.mpr fun h' => absurd h' hΥ) h
+  · rw [sum_ite_eq']
+    simp
+  · rw [sum_eq_single ({l} : Finset Loc) (fun Υ _ hΥ => by simp [hΥ]) (by simp)]
+    simp
 
--- SKEL unit=g15.magic_amprep size=S route=sum of the coefficients, as HasRep.add
 /-- Representations add. -/
 theorem HasRepW.add (h₁ : HasRepW ρ C G κ) (h₂ : HasRepW ρ D H κ') (hρ : ∀ l, 0 ≤ ρ l) :
     HasRepW ρ (C ∪ D) (fun Φ => G Φ + H Φ) (κ + κ') := by
-  sorry
+  obtain ⟨a, ha, hG, hc⟩ := h₁
+  obtain ⟨b, hb, hH, hc'⟩ := h₂
+  refine ⟨fun Υ => a Υ + b Υ, fun Υ h => ?_, fun Φ => by
+    simp only; rw [hG, hH, sum_add_distrib], ?_⟩
+  · simp only at h
+    by_cases haΥ : a Υ = 0
+    · rw [haΥ, zero_add] at h
+      exact (hb Υ h).trans subset_union_right
+    · exact (ha Υ haΥ).trans subset_union_left
+  · calc ∑ Υ, |a Υ + b Υ| * ∏ l ∈ Υ, ρ l
+          ≤ ∑ Υ, (|a Υ| * ∏ l ∈ Υ, ρ l + |b Υ| * ∏ l ∈ Υ, ρ l) :=
+          sum_le_sum fun Υ _ => by
+            rw [← add_mul]
+            exact mul_le_mul_of_nonneg_right (abs_add_le _ _) (prod_nonneg fun l _ => hρ l)
+      _ ≤ κ + κ' := by rw [sum_add_distrib]; exact add_le_add hc hc'
 
--- SKEL unit=g15.magic_amprep size=S route=difference of the coefficients, as HasRep.sub
 /-- Representations subtract, with the sum of the costs. -/
 theorem HasRepW.sub (h₁ : HasRepW ρ C G κ) (h₂ : HasRepW ρ D H κ') (hρ : ∀ l, 0 ≤ ρ l) :
-    HasRepW ρ (C ∪ D) (fun Φ => G Φ - H Φ) (κ + κ') := by
-  sorry
+    HasRepW ρ (C ∪ D) (fun Φ => G Φ - H Φ) (κ + κ') :=
+  (h₁.add h₂.neg hρ).congr fun _ => (sub_eq_add_neg _ _).symm
 
--- SKEL unit=g15.magic_amprep size=M route=convolution of the coefficients, as HasRep.mul
 /-- **Representations on disjoint supports multiply**, with the product of the costs. -/
 theorem HasRepW.mul (h₁ : HasRepW ρ C G κ) (h₂ : HasRepW ρ D H κ') (hCD : Disjoint C D)
     (hρ : ∀ l, 0 ≤ ρ l) : HasRepW ρ (C ∪ D) (fun Φ => G Φ * H Φ) (κ * κ') := by
-  sorry
+  obtain ⟨a, ha, hG, hc⟩ := h₁
+  obtain ⟨b, hb, hH, hc'⟩ := h₂
+  have hsa : ∀ Φ : Finset Loc, ∑ Υ ∈ (Φ ∩ C).powerset, a Υ = ∑ Υ ∈ Φ.powerset, a Υ := by
+    intro Φ
+    refine sum_subset (powerset_mono.mpr inter_subset_left) fun Υ hΥ hΥ' => ?_
+    by_contra hne
+    exact hΥ' (mem_powerset.mpr (subset_inter (mem_powerset.mp hΥ) (ha Υ hne)))
+  have hsb : ∀ Φ : Finset Loc, ∑ Υ ∈ (Φ \ C).powerset, b Υ = ∑ Υ ∈ Φ.powerset, b Υ := by
+    intro Φ
+    refine sum_subset (powerset_mono.mpr sdiff_subset) fun Υ hΥ hΥ' => ?_
+    by_contra hne
+    refine hΥ' (mem_powerset.mpr fun x hx => mem_sdiff.mpr ⟨mem_powerset.mp hΥ hx, fun hxC => ?_⟩)
+    exact disjoint_left.mp hCD hxC (hb Υ hne hx)
+  have hsplit : ∀ Υ₁ Υ₂ : Finset Loc, Υ₁ ⊆ C → Disjoint Υ₂ C →
+      (Υ₁ ∪ Υ₂) ∩ C = Υ₁ ∧ (Υ₁ ∪ Υ₂) \ C = Υ₂ := fun Υ₁ Υ₂ h1 h2 =>
+    ⟨by rw [union_inter_distrib_right, inter_eq_left.mpr h1, disjoint_iff_inter_eq_empty.mp h2,
+        union_empty],
+      by rw [union_sdiff_distrib, sdiff_eq_empty_iff_subset.mpr h1, empty_union,
+        sdiff_eq_self_of_disjoint h2]⟩
+  have hw : ∀ Υ : Finset Loc, 0 ≤ ∏ l ∈ Υ, ρ l := fun Υ => prod_nonneg fun l _ => hρ l
+  refine ⟨fun Υ => a (Υ ∩ C) * b (Υ \ C), fun Υ h => ?_, fun Φ => ?_, ?_⟩
+  · have hb' := hb _ (right_ne_zero_of_mul h)
+    intro x hx
+    by_cases hxC : x ∈ C
+    · exact mem_union_left _ hxC
+    · exact mem_union_right _ (hb' (mem_sdiff.mpr ⟨hx, hxC⟩))
+  · simp only
+    rw [hG, hH, ← hsa, ← hsb, sum_mul_sum, sum_powerset_eq_sum_inter_sdiff Φ C]
+    refine sum_congr rfl fun Υ₁ hΥ₁ => sum_congr rfl fun Υ₂ hΥ₂ => ?_
+    have h1 : Υ₁ ⊆ C := (mem_powerset.mp hΥ₁).trans inter_subset_right
+    have h2 : Disjoint Υ₂ C := disjoint_of_subset_left (mem_powerset.mp hΥ₂) sdiff_disjoint
+    rw [(hsplit Υ₁ Υ₂ h1 h2).1, (hsplit Υ₁ Υ₂ h1 h2).2]
+  · have hA : 0 ≤ ∑ Υ, |a Υ| * ∏ l ∈ Υ, ρ l :=
+      sum_nonneg fun Υ _ => mul_nonneg (abs_nonneg _) (hw Υ)
+    have hB : 0 ≤ ∑ Υ, |b Υ| * ∏ l ∈ Υ, ρ l :=
+      sum_nonneg fun Υ _ => mul_nonneg (abs_nonneg _) (hw Υ)
+    calc ∑ Υ, |a (Υ ∩ C) * b (Υ \ C)| * ∏ l ∈ Υ, ρ l
+        = ∑ Υ ∈ (univ : Finset Loc).powerset, |a (Υ ∩ C) * b (Υ \ C)| * ∏ l ∈ Υ, ρ l := by
+          rw [powerset_univ]
+      _ = ∑ Υ₁ ∈ (univ ∩ C).powerset, ∑ Υ₂ ∈ (univ \ C).powerset,
+            (|a Υ₁| * ∏ l ∈ Υ₁, ρ l) * (|b Υ₂| * ∏ l ∈ Υ₂, ρ l) := by
+          rw [sum_powerset_eq_sum_inter_sdiff univ C]
+          refine sum_congr rfl fun Υ₁ hΥ₁ => sum_congr rfl fun Υ₂ hΥ₂ => ?_
+          have h1 : Υ₁ ⊆ C := (mem_powerset.mp hΥ₁).trans inter_subset_right
+          have h2 : Disjoint Υ₂ C := disjoint_of_subset_left (mem_powerset.mp hΥ₂) sdiff_disjoint
+          rw [(hsplit Υ₁ Υ₂ h1 h2).1, (hsplit Υ₁ Υ₂ h1 h2).2, abs_mul,
+            prod_union (disjoint_of_subset_left h1 h2.symm)]
+          ring
+      _ = (∑ Υ₁ ∈ (univ ∩ C).powerset, |a Υ₁| * ∏ l ∈ Υ₁, ρ l) *
+            ∑ Υ₂ ∈ (univ \ C).powerset, |b Υ₂| * ∏ l ∈ Υ₂, ρ l := by rw [sum_mul_sum]
+      _ ≤ (∑ Υ, |a Υ| * ∏ l ∈ Υ, ρ l) * ∑ Υ, |b Υ| * ∏ l ∈ Υ, ρ l := by
+          refine mul_le_mul (sum_le_sum_of_subset_of_nonneg (subset_univ _) fun Υ _ _ =>
+            mul_nonneg (abs_nonneg _) (hw Υ))
+            (sum_le_sum_of_subset_of_nonneg (subset_univ _) fun Υ _ _ =>
+            mul_nonneg (abs_nonneg _) (hw Υ))
+            (sum_nonneg fun Υ _ => mul_nonneg (abs_nonneg _) (hw Υ)) hA
+      _ ≤ κ * κ' := mul_le_mul hc hc' hB (hA.trans hc)
 
--- SKEL unit=g15.magic_amprep size=S route=induction on the finite set with HasRepW.mul
+omit [Fintype Loc] in
+/-- For supports pairwise disjoint on `insert i s` with `i ∉ s`, the support of `i` is disjoint
+from the union of the supports of `s`. -/
+theorem disjoint_biUnion_insert {ι : Type*} [DecidableEq ι] {s : Finset ι} {i : ι}
+    {Cs : ι → Finset Loc} (hd : ((insert i s : Finset ι) : Set ι).PairwiseDisjoint Cs)
+    (hi : i ∉ s) : Disjoint (Cs i) (s.biUnion Cs) := by
+  rw [disjoint_biUnion_right]
+  intro j hj
+  refine hd (by simp) (by simp [hj]) ?_
+  rintro rfl
+  exact hi hj
+
 /-- **A finite product of representations on pairwise disjoint supports.** -/
 theorem HasRepW.prod {ι : Type*} (s : Finset ι) {Cs : ι → Finset Loc}
     {Gs : ι → Finset Loc → ℝ} {κs : ι → ℝ} (h : ∀ i ∈ s, HasRepW ρ (Cs i) (Gs i) (κs i))
     (hd : (s : Set ι).PairwiseDisjoint Cs) (hρ : ∀ l, 0 ≤ ρ l) :
     HasRepW ρ (s.biUnion Cs) (fun Φ => ∏ i ∈ s, Gs i Φ) (∏ i ∈ s, κs i) := by
-  sorry
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using (hasRepW_one (ρ := ρ))
+  | insert i s hi ih =>
+    have ih' := ih (fun j hj => h j (mem_insert_of_mem hj))
+      (hd.subset (by simp [Set.subset_insert]))
+    have hdis := disjoint_biUnion_insert hd hi
+    refine ((h i (mem_insert_self i s)).mul ih' hdis hρ).congr (fun Φ => ?_) |>.mono
+      (by rw [biUnion_insert]) (by rw [prod_insert hi])
+    rw [prod_insert hi]
 
 omit [DecidableEq Loc] in
 -- SKEL unit=g15.magic_amprep size=M route=coefficients carried to the images of the sets
