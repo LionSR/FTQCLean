@@ -628,6 +628,7 @@ import FTQCLean.ForMathlib.Learning.Newton
 import FTQCLean.ForMathlib.Learning.FTRL
 import FTQCLean.ForMathlib.Learning.MirrorDescent
 import FTQCLean.ForMathlib.Learning.DifferentialPrivacy
+import FTQCLean.ForMathlib.Learning.UCB
 import FTQCLean.ForMathlib.Combinatorics.BoundedDifferences
 import FTQCLean.ForMathlib.Combinatorics.RademacherComplexity
 import FTQCLean.ForMathlib.Combinatorics.CauchyBinet
