@@ -476,6 +476,7 @@ import FTQCLean.ForMathlib.Coding.BlockCoding
 import FTQCLean.ForMathlib.Coding.ShannonEntropy
 import FTQCLean.ForMathlib.Coding.EntropyCalculus
 import FTQCLean.ForMathlib.Coding.Shearer
+import FTQCLean.ForMathlib.Coding.TypeClasses
 import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
 import FTQCLean.ForMathlib.Combinatorics.BinomialTail
 import FTQCLean.ForMathlib.Combinatorics.BipartiteEdgeColoring
