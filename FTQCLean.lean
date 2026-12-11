@@ -884,6 +884,7 @@ import FTQCLean.ForMathlib.Learning.IsotonicRegression
 import FTQCLean.ForMathlib.Learning.SwapRegret
 import FTQCLean.ForMathlib.Learning.DoublingTrick
 import FTQCLean.ForMathlib.Learning.FixedShare
+import FTQCLean.ForMathlib.Learning.UniversalPortfolio
 import FTQCLean.ForMathlib.Learning.TeachingDimension
 import FTQCLean.ForMathlib.Learning.PseudoDimension
 import FTQCLean.ForMathlib.Learning.Halpern
