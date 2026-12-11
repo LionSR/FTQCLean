@@ -119,6 +119,43 @@ structure FFHamModel (lv : ILevel A) (H : Type*) [NormedAddCommGroup H]
   /-- A coupling term without a location vanishes during the time step. -/
   cloc_none : ∀ j < steps, ∀ a, cloc j a = none → ∀ s ∈ Set.Ico (0 : ℝ) 1, hSB a (j + s) = 0
 
+section Sel
+
+variable {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q] {K : Type*}
+
+/-- **A register-controlled choice of Hermitian matrices on a cell is self-adjoint**, when the
+label does not see the cell: the exchange of the value of the cell keeps the label. -/
+theorem isSelfAdjoint_selOp_cellMat {g : (L → Bool) → K} {l : L} (hg : CellInv g l)
+    {k : K → Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ} (hk : ∀ κ, (k κ).IsHermitian) :
+    IsSelfAdjoint (selOp g fun κ => cellMat (H := H) l (k κ)) := by
+  have hk' : ∀ κ i j, star (k κ j i) = k κ i j := fun κ => (hk κ).apply
+  rw [IsSelfAdjoint, ContinuousLinearMap.star_eq_adjoint, eq_comm,
+    ContinuousLinearMap.eq_adjoint_iff]
+  intro Ψ Φ
+  simp only [PiLp.inner_apply, selOp_apply, cellMat_apply, sum_inner, inner_sum, inner_smul_left,
+    inner_smul_right, starRingEnd_apply, hk']
+  rw [← Fintype.sum_prod_type', ← Fintype.sum_prod_type']
+  refine Eq.trans ?_ (Equiv.sum_comp
+    (Function.Involutive.toPerm (cellSwap l) (cellSwap_involutive l))
+    (fun x : Cfg L Q × (Bool × (Q → F2)) => k (g x.1.1) (x.1.1 l, x.1.2) x.2 *
+      inner ℂ (Ψ x.1) (Φ (Function.update x.1.1 l x.2.1, x.2.2))))
+  refine Fintype.sum_congr _ _ fun x => ?_
+  have hgx : g (Function.update x.1.1 l x.2.1) = g x.1.1 := hg _ _
+  simp [cellSwap, hgx]
+
+omit [CompleteSpace H] in
+/-- **A register-controlled choice is a finite sum**: the operator of each label followed by the
+projection onto the configurations of this label. -/
+theorem selOp_eq_sum [Fintype K] [DecidableEq K] (g : (L → Bool) → K)
+    (X : K → CoherentTower.Op (Cfg L Q) H) :
+    selOp g X = ∑ κ, selOp g (fun κ' => if κ' = κ then 1 else 0) * X κ := by
+  ext Ψ p
+  simp only [selOp_apply, FunLike.coe_sum, Finset.sum_apply, WithLp.ofLp_sum, mul_apply_eq_comp]
+  rw [sum_eq_single (g p.1) (fun κ _ hκ => by simp [Ne.symm hκ]) (by simp)]
+  simp
+
+end Sel
+
 namespace FFHamModel
 
 variable {lv : ILevel A} {r : ℕ} (M : FFHamModel lv H r)
@@ -165,38 +202,126 @@ noncomputable def evolution : CoherentTower.Op (Cfg lv.B.L lv.B.Q) H :=
 noncomputable def W (Ω : Finset lv.B.L) : CoherentTower.Op (Cfg lv.B.L lv.B.Q) H :=
   limitW M.HS M.HB M.hSB M.cloc M.steps (Ω.map Function.Embedding.some)
 
--- SKEL unit=g15.magic_model size=S route=each summand is block diagonal in the other cells
 /-- The system Hamiltonian with feed-forward is self-adjoint: the decision at a location does
 not read the cell of the location, so its controlled term is a direct sum, over the registers
 of the other cells, of Hermitian terms. -/
-theorem HS_isSelfAdjoint (hg : IGood A lv) (s : ℝ) : IsSelfAdjoint (M.HS s) := by
-  sorry
+theorem HS_isSelfAdjoint (hg : IGood A lv) (s : ℝ) : IsSelfAdjoint (M.HS s) :=
+  isSelfAdjoint_sum _ fun l _ =>
+    isSelfAdjoint_selOp_cellMat (cellInv_sel hg l) fun κ => M.k_isHermitian κ l _
 
--- SKEL unit=g15.magic_model size=S route=selOp is a finite sum of cell projections times X κ
 /-- The system Hamiltonian with feed-forward is continuous during each time step. -/
 theorem HS_stepwise : IsStepwiseContinuous M.HS M.steps := by
-  sorry
+  classical
+  intro j _
+  refine ⟨fun s => ∑ l with M.time l = j, ∑ κ,
+    selOp (sel lv l) (fun κ' => if κ' = κ then 1 else 0) * cellMat l (M.k κ l s),
+    continuousOn_finsetSum _ fun l _ => continuousOn_finsetSum _ fun κ _ =>
+      continuousOn_const.mul ((continuous_cellMat l).comp_continuousOn (M.k_continuousOn κ l)),
+    fun s hs => ?_⟩
+  have hfl : ⌊(j : ℝ) + s⌋₊ = j := by
+    rw [Nat.floor_eq_iff (by linarith [hs.1, (Nat.cast_nonneg j : (0 : ℝ) ≤ j)])]
+    constructor <;> linarith [hs.1, hs.2]
+  have hfr : Int.fract ((j : ℝ) + s) = s := by
+    rw [Int.fract_natCast_add, Int.fract_eq_self.mpr hs]
+  simp only [HS, hfl, hfr]
+  exact sum_congr rfl fun l _ => selOp_eq_sum _ _
 
--- SKEL unit=g15.magic_model size=S route=as QHam.HamModel.sum_W, from sum_limitW_of_stepwise
+/-- Adding the coupling terms without location to the switched-on terms does not change the
+evolution: these terms vanish during every time step. -/
+theorem switchedEvolution_insert_none (Ξ : Finset (Option lv.B.L)) :
+    switchedEvolution M.HS M.HB M.hSB M.cloc M.steps (insert none Ξ) =
+      switchedEvolution M.HS M.HB M.hSB M.cloc M.steps Ξ := by
+  refine tprod_congr fun j hj => timeOrderedExp_congr_Ico fun s hs => ?_
+  simp only [blockTerms, sum_fullTerms]
+  congr 1
+  refine sum_congr rfl fun a _ => ?_
+  by_cases ha : M.cloc j a = none
+  · rw [M.cloc_none j hj a ha s hs]
+    simp
+  · simp [mem_insert, ha]
+
+/-- A fault path through the coupling terms without location vanishes. -/
+theorem limitW_eq_zero_of_none_mem {Ω : Finset (Option lv.B.L)} (h : none ∈ Ω) :
+    limitW M.HS M.HB M.hSB M.cloc M.steps Ω = 0 := by
+  rw [limitW, ← insert_erase h, sum_powerset_insert (notMem_erase _ _), ← sum_add_distrib]
+  refine sum_eq_zero fun t ht => ?_
+  have ht' := mem_powerset.mp ht
+  have hn : none ∉ t := fun h' => notMem_erase none Ω (ht' h')
+  rw [card_insert_of_notMem (notMem_erase _ _), card_insert_of_notMem hn,
+    switchedEvolution_insert_none, Nat.add_sub_add_right, Nat.sub_add_comm (card_le_card ht'),
+    pow_succ]
+  simp
+
 /-- **The fault-path expansion of the evolution** (eq. (15.33)): the fault-path operators sum to
 the evolution of the model. -/
 theorem sum_W : ∑ Ω, M.W Ω = M.evolution := by
-  sorry
+  rcases subsingleton_or_nontrivial H with hH | hH
+  · ext Ψ p
+    exact Subsingleton.elim _ _
+  have h := sum_filter_eq_sum_map_some (fun _ => True)
+    (limitW M.HS M.HB M.hSB M.cloc M.steps) fun _ => M.limitW_eq_zero_of_none_mem
+  simp only [filter_true] at h
+  rw [evolution, ← sum_limitW_of_stepwise (cloc := M.cloc) M.one_le_steps M.HS_stepwise
+    M.HB_stepwise M.hSB_stepwise, h]
+  rfl
 
--- SKEL unit=g15.magic_model size=S route=as QHam.HamModel.isLocallyBounded_W
 /-- **The fault-path operators are locally bounded** (the hypothesis of Lemma 15.6): the sum of
 the fault paths through the locations of `S` has norm at most the product over `S` of `η` times
 the number of coupling terms of the location. -/
 theorem isLocallyBounded_W (hg : IGood A lv) {η : ℝ}
     (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) :
     IsLocallyBounded M.W fun l => locCount M.cloc M.steps (some l) * η := by
-  sorry
+  intro S
+  rcases subsingleton_or_nontrivial H with hH | hH
+  · have hη0 : 0 ≤ η := (norm_nonneg _).trans
+      (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
+    have h0 : ∑ Φ with S ⊆ Φ, M.W Φ = 0 := by
+      ext Ψ p
+      exact Subsingleton.elim _ _
+    rw [h0, norm_zero]
+    exact prod_nonneg fun l _ => by positivity
+  have h := isLocallyBounded_limitW_of_stepwise (cloc := M.cloc) M.one_le_steps
+    (M.HS_isSelfAdjoint hg) M.HB_isSelfAdjoint M.hSB_isSelfAdjoint M.HS_stepwise M.HB_stepwise
+    M.hSB_stepwise hη (S.map Function.Embedding.some)
+  rw [sum_filter_eq_sum_map_some _ _ fun _ => M.limitW_eq_zero_of_none_mem, prod_map] at h
+  simp only [map_subset_map, Function.Embedding.some_apply] at h
+  exact h
 
--- SKEL unit=g15.magic_model size=S route=as QHam.HamModel.evolution_mem_unitary
 /-- **The evolution with feed-forward is unitary.** -/
 theorem evolution_mem_unitary (hg : IGood A lv) :
     M.evolution ∈ unitary (CoherentTower.Op (Cfg lv.B.L lv.B.Q) H) := by
-  sorry
+  rcases subsingleton_or_nontrivial H with hH | hH
+  · rw [Unitary.mem_iff]
+    constructor <;> ext Ψ p <;> exact Subsingleton.elim _ _
+  have key : ∀ j < M.steps, timeOrderedExp
+      (fun s => M.HS (j + s) + M.HB (j + s) + ∑ a, M.hSB a (j + s)) 1 ∈
+        unitary (CoherentTower.Op (Cfg lv.B.L lv.B.Q) H) := by
+    intro j hj
+    obtain ⟨gS, hgS, hS⟩ := M.HS_stepwise j hj
+    obtain ⟨gB, hgB, hB⟩ := M.HB_stepwise j hj
+    choose g hg' hh using fun a => M.hSB_stepwise a j hj
+    have heq : Set.EqOn (fun s => M.HS (j + s) + M.HB (j + s) + ∑ a, M.hSB a (j + s))
+        (fun s => gS s + gB s + ∑ a, g a s) (Set.Ico 0 1) := fun s hs => by
+      simp only [hS hs, hB hs, fun a => hh a hs]
+    rw [timeOrderedExp_congr_Ico heq]
+    refine timeOrderedExp_mem_unitary zero_le_one
+      ((hgS.add hgB).add (continuousOn_finsetSum _ fun a _ => hg' a)) fun s hs => ?_
+    have hs' := heq hs
+    simp only at hs'
+    rw [← hs']
+    exact ((M.HS_isSelfAdjoint hg _).add (M.HB_isSelfAdjoint _)).add
+      (isSelfAdjoint_sum _ fun a _ => M.hSB_isSelfAdjoint a _)
+  have : ∀ N ≤ M.steps, tprod (fun j : ℕ => timeOrderedExp
+      (fun s => M.HS (j + s) + M.HB (j + s) + ∑ a, M.hSB a (j + s)) 1) N ∈
+        unitary (CoherentTower.Op (Cfg lv.B.L lv.B.Q) H) := by
+    intro N
+    induction N with
+    | zero => exact fun _ => one_mem _
+    | succ N ih =>
+      intro hN
+      rw [tprod_succ]
+      exact mul_mem (key N (by omega)) (ih (by omega))
+  exact this M.steps le_rfl
 
 end FFHamModel
 

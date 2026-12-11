@@ -177,7 +177,17 @@ section Level0
 variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out) (M : MagicIn A Rm)
   {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
--- SKEL unit=g15.magic_distill size=M route=hasRepW_one_sub_prod over locations and magic qubits
+/-- **At least one of several `{0, 1}`-valued events**: `1 - ∏ (1 - G i)` is the indicator
+that some `G i` is `1`. -/
+theorem one_sub_prod_one_sub_eq_ite {ι : Type*} [Fintype ι] (G : ι → ℝ)
+    (hG : ∀ i, G i = 0 ∨ G i = 1) [Decidable (∃ i, G i = 1)] :
+    1 - ∏ i, (1 - G i) = if ∃ i, G i = 1 then 1 else 0 := by
+  split_ifs with h
+  · obtain ⟨i, hi⟩ := h
+    rw [prod_eq_zero (mem_univ i) (by rw [hi, sub_self]), sub_zero]
+  · push Not at h
+    rw [prod_eq_one fun i _ => by rw [(hG i).resolve_right (h i), sub_zero], sub_self]
+
 /-- **The malignant fault paths of the level `0` with distillation factories.** If the
 fault-path operators of the level `0` are locally bounded with the rate `ω` at the input waits
 of the raw magic states and `c` at the other locations, the fault paths that contain a malignant
@@ -189,7 +199,80 @@ theorem norm_sum_malSet_le (r : ℕ) {W₀ : Finset (compW A M (Fac.depth r)).C.
     ‖∑ Φ with ∃ S ∈ malSet A M (Fac.depth r), S ⊆ Φ, W₀ Φ‖ ≤
       (1 + c) ^ Fintype.card (comp A M (Fac.depth r)).C.L *
         (1 + malCost r ω) ^ Fintype.card Rm - 1 := by
-  sorry
+  set F := Fac.depth r
+  let ρ : (compW A M F).C.L → ℝ := rate2 (jlevel (compMagic A M F) 0) c ω
+  have hρl : ∀ y, ρ (Sum.inl y) = ω := fun y => by
+    simp only [ρ, rate2]
+    exact ite_eq_left ⟨y, rfl⟩
+  have hρr : ∀ l, ρ (Sum.inr l) = c := fun l => by
+    simp only [ρ, rate2]
+    refine ite_eq_right ?_
+    rintro ⟨k, hk⟩
+    exact Sum.inl_ne_inr hk
+  have hρ0 : ∀ l, 0 ≤ ρ l := by
+    rintro (y | l)
+    · rw [hρl]; exact hω
+    · rw [hρr]; exact hc
+  let embk : Rm → F.Lv ↪ (compW A M F).C.L := fun k =>
+    ⟨fun x => (Sum.inl (k, x) : (compW A M F).C.L), fun _ _ h =>
+      (Prod.mk.inj (Sum.inl_injective h)).2⟩
+  let inr' : (comp A M F).C.L → (compW A M F).C.L := Sum.inr
+  let ι := (comp A M F).C.L ⊕ Rm
+  let Cs : ι → Finset (compW A M F).C.L :=
+    Sum.elim (fun l : (comp A M F).C.L => {inr' l})
+      fun k => univ.map (embk k)
+  let Gs : ι → Finset (compW A M F).C.L → ℝ :=
+    Sum.elim (fun (l : (comp A M F).C.L) (Φ : Finset (compW A M F).C.L) =>
+      if inr' l ∈ Φ then 1 else 0)
+      fun k (Φ : Finset (compW A M F).C.L) => if ∃ S ∈ F.mal, S.map (embk k) ⊆ Φ then 1 else 0
+  let κs : ι → ℝ := Sum.elim (fun _ => c) fun _ => malCost r ω
+  have hrep : ∀ i ∈ (univ : Finset ι), HasRepW ρ (Cs i) (Gs i) (κs i) := by
+    rintro (l | k) -
+    · have h1 := hasRepW_mem ρ (inr' l)
+      rwa [show ρ (inr' l) = c from hρr l] at h1
+    · exact hasRepW_mal r (embk k) hρ0 fun x => (hρl (k, x)).le
+  have hdis : ((univ : Finset ι) : Set ι).PairwiseDisjoint Cs := by
+    rintro (l | k) - (l' | k') - hne <;> refine disjoint_left.mpr fun a ha ha' => ?_ <;>
+      simp only [Cs, Sum.elim_inl, Sum.elim_inr, mem_singleton, mem_map, mem_univ,
+        true_and] at ha ha'
+    · exact hne (by rw [← Sum.inr_injective (ha.symm.trans ha')])
+    · obtain ⟨x, hx⟩ := ha'
+      exact Sum.inl_ne_inr (hx.trans ha)
+    · obtain ⟨x, hx⟩ := ha
+      exact Sum.inl_ne_inr (hx.trans ha')
+    · obtain ⟨x, rfl⟩ := ha
+      obtain ⟨y, hy⟩ := ha'
+      exact hne (by rw [(Prod.mk.inj (Sum.inl_injective hy)).1])
+  have h := hasRepW_one_sub_prod univ hrep hdis hρ0
+  have hval : ∀ i Φ, Gs i Φ = 0 ∨ Gs i Φ = 1 := by
+    rintro (l | k) Φ <;> simp only [Gs, Sum.elim_inl, Sum.elim_inr] <;> split_ifs <;> simp
+  have hG : ∀ Φ, (1 - ∏ i ∈ univ, (1 - Gs i Φ)) =
+      if ∃ S ∈ malSet A M F, S ⊆ Φ then 1 else 0 := by
+    intro Φ
+    rw [one_sub_prod_one_sub_eq_ite _ fun i => hval i Φ]
+    refine if_congr ?_ rfl rfl
+    simp only [malSet, mem_union, mem_image, mem_univ, true_and, mem_biUnion]
+    constructor
+    · rintro ⟨l | k, hi⟩
+      · refine ⟨{Sum.inr l}, Or.inl ⟨l, rfl⟩, ?_⟩
+        simp only [Gs, Sum.elim_inl, ite_eq_left_iff, zero_ne_one, imp_false, not_not] at hi
+        exact singleton_subset_iff.mpr hi
+      · simp only [Gs, Sum.elim_inr, ite_eq_left_iff, zero_ne_one, imp_false,
+          not_not] at hi
+        obtain ⟨S, hS, hΦ⟩ := hi
+        exact ⟨S.map (embk k), Or.inr ⟨k, S, hS, rfl⟩, hΦ⟩
+    · rintro ⟨S, ⟨l, rfl⟩ | ⟨k, S', hS', rfl⟩, hΦ⟩
+      · exact ⟨Sum.inl l, ite_eq_left (singleton_subset_iff.mp hΦ)⟩
+      · exact ⟨Sum.inr k, by simpa [Gs] using ⟨S', hS', hΦ⟩⟩
+  have hcost : ∏ i ∈ (univ : Finset ι), (1 + κs i) - 1 =
+      (1 + c) ^ Fintype.card (comp A M F).C.L * (1 + malCost r ω) ^ Fintype.card Rm - 1 := by
+    rw [Fintype.prod_sum_type]
+    simp [κs, prod_const, card_univ]
+  have key := norm_sum_smul_le_of_hasRepW hW ((h.congr hG).mono (subset_univ _) hcost.le)
+  convert key using 2
+  rw [sum_filter]
+  refine sum_congr rfl fun Φ _ => ?_
+  split_ifs <;> simp
 
 end Level0
 
