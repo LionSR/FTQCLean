@@ -10,6 +10,7 @@ import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Varshamov–Tenengolts codes correct a single deletion
@@ -20,6 +21,9 @@ single-deletion-correcting code:
 
 **Theorem** (`Deletion.eq_of_removeNth_eq`). If two words of `VT_a(N)` become equal after deleting
 one symbol from each, they are equal. So the word sent can be recovered from any one deletion.
+The same holds for one insertion (`Deletion.eq_of_insert`) and for one asymmetric error `1 → 0`
+(`Deletion.eq_of_update_eq`, `Deletion.update_notMem`), where the checksum drops by the position
+`k + 1 ∈ [1, N]`.
 
 **Proof.** Say position `i ≤ j` (counted from `0`) is deleted from `x` and `j` from `x'`, with the
 same result `y`. Then `x` and `x'` agree outside `[i, j]`, and `x'_m = x_{m+1}` for `i ≤ m < j`.
@@ -245,6 +249,64 @@ theorem eq_of_removeNth_eq {n : ℕ} {a : ZMod (n + 2)} {x x' : Fin (n + 1) → 
   · refine (eq_of_removeNth_eq_of_le ?_ h hy.symm).symm
     rw [← neg_sub]
     exact (dvd_neg).2 hS
+
+/-! ### Insertions and asymmetric errors -/
+
+/-- **Varshamov–Tenengolts codes correct a single insertion** (Levenshtein): if inserting one
+symbol into each of two codewords gives the same word `y`, the codewords are equal. Deleting the
+other insertion point gives a common single deletion. -/
+theorem eq_of_insert {n : ℕ} {a : ZMod (n + 2)} {x x' : Fin (n + 1) → ZMod 2}
+    (hx : x ∈ vt n a) (hx' : x' ∈ vt n a) {y : Fin (n + 2) → ZMod 2} {j k : Fin (n + 2)}
+    (hy : Fin.removeNth j y = x) (hy' : Fin.removeNth k y = x') : x = x' := by
+  by_cases hjk : k = j
+  · rw [← hy, ← hy', hjk]
+  obtain ⟨i, rfl⟩ := Fin.exists_succAbove_eq hjk
+  refine eq_of_removeNth_eq hx hx' (i := i) (j := i.predAbove j) ?_
+  rw [← hy, ← hy', Fin.removeNth_removeNth_eq_swap]
+
+theorem checksum_update {N : ℕ} {x : Fin N → ZMod 2} {k : Fin N} (hk : x k = 1) :
+    checksum (Function.update x k 0) + (k.val + 1) = checksum x := by
+  unfold checksum
+  rw [← add_sum_erase _ _ (mem_univ k), ← add_sum_erase _ _ (mem_univ k),
+    sum_congr rfl fun i hi => by rw [Function.update_of_ne (ne_of_mem_erase hi)]]
+  have h1 : (1 : ZMod 2).val = 1 := rfl
+  simp only [Function.update_self, hk, ZMod.val_zero, h1, mul_zero, mul_one, zero_add]
+  ring
+
+/-- **Varshamov–Tenengolts codes correct a single asymmetric error** (a `1` read as `0`): two
+codewords cannot both decay to the same word by one `1 → 0` flip each, unless they are equal. -/
+theorem eq_of_update_eq {n : ℕ} {a : ZMod (n + 2)} {x x' : Fin (n + 1) → ZMod 2}
+    (hx : x ∈ vt n a) (hx' : x' ∈ vt n a) {k k' : Fin (n + 1)} (hk : x k = 1) (hk' : x' k' = 1)
+    (hy : Function.update x k 0 = Function.update x' k' 0) : x = x' := by
+  have hc : (checksum x : ZMod (n + 2)) = checksum x' := by
+    rw [(mem_filter.1 hx).2, (mem_filter.1 hx').2]
+  rw [← checksum_update hk, ← checksum_update hk', hy] at hc
+  push_cast at hc
+  have hkk : ((k.val : ℕ) : ZMod (n + 2)) = (k'.val : ℕ) := by
+    linear_combination hc
+  rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
+    at hkk
+  have hkk' : k = k' := Fin.ext hkk
+  subst hkk'
+  funext i
+  by_cases hi : i = k
+  · rw [hi, hk, hk']
+  · have := congrFun hy i
+    rwa [Function.update_of_ne hi, Function.update_of_ne hi] at this
+
+/-- A single asymmetric error never turns a Varshamov–Tenengolts codeword into another one. -/
+theorem update_notMem {n : ℕ} {a : ZMod (n + 2)} {x : Fin (n + 1) → ZMod 2}
+    (hx : x ∈ vt n a) {k : Fin (n + 1)} (hk : x k = 1) : Function.update x k 0 ∉ vt n a := by
+  intro hy
+  have hc : (checksum (Function.update x k 0) : ZMod (n + 2)) = checksum x := by
+    rw [(mem_filter.1 hx).2, (mem_filter.1 hy).2]
+  rw [← checksum_update hk] at hc
+  push_cast at hc
+  have h0 : (((k.val + 1 : ℕ)) : ZMod (n + 2)) = ((0 : ℕ) : ZMod (n + 2)) := by
+    push_cast
+    linear_combination -hc
+  rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by omega)] at h0
+  simp at h0
 
 /-- **Some Varshamov–Tenengolts code has at least `2^N / (N + 1)` words.** -/
 theorem exists_card (n : ℕ) : ∃ a : ZMod (n + 2), 2 ^ (n + 1) ≤ (n + 2) * #(vt n a) := by
