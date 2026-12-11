@@ -780,6 +780,7 @@ import FTQCLean.ForMathlib.Learning.Kalman
 import FTQCLean.ForMathlib.Learning.PolicyGradient
 import FTQCLean.ForMathlib.Learning.Elo
 import FTQCLean.ForMathlib.Learning.NaiveBayes
+import FTQCLean.ForMathlib.Learning.Ridge
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
