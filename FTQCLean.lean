@@ -1410,6 +1410,7 @@ import FTQCLean.FT.Tower.PhasePoint
 import FTQCLean.FT.Tower.PhaseStep
 import FTQCLean.FT.Tower.PhaseThreshold
 import FTQCLean.FT.Tower.PhysCircuit
+import FTQCLean.FT.Tower.PhysCircuitLaw
 import FTQCLean.FT.Tower.Post.AttemptBlock
 import FTQCLean.FT.Tower.Post.AttemptBlockEC
 import FTQCLean.FT.Tower.Post.AttemptFrame
