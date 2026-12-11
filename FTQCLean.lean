@@ -85,6 +85,7 @@ import FTQCLean.Classical.Cyclic.QuditQR
 import FTQCLean.Classical.Cyclic.TernaryGolay
 import FTQCLean.Classical.Cyclic.BinaryGolay
 import FTQCLean.Classical.Cyclic.GolayDesign
+import FTQCLean.Classical.AssmusMattson
 import FTQCLean.Classical.Cyclic.QuantumGolay
 import FTQCLean.Classical.Cyclic.BinaryGolayWeights
 import FTQCLean.Classical.Cyclic.QuantumTernaryGolay
