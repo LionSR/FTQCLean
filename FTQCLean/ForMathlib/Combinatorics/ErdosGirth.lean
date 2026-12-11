@@ -10,6 +10,8 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 import Mathlib.Combinatorics.SimpleGraph.Girth
 import Mathlib.Combinatorics.Pigeonhole
+import Mathlib.Data.Nat.Choose.Cast
+import Mathlib.Data.Nat.Choose.Bounds
 
 /-!
 # Graphs of large girth and large chromatic number
@@ -18,18 +20,20 @@ import Mathlib.Combinatorics.Pigeonhole
 finite graph with no cycle of length at most `g` that is not `k`-colourable. Locally the graph
 looks like a forest, yet globally it needs many colours.
 
-**Proof** (the deletion method). Take the random graph `G(n, p)` on `n = m^{4g}` vertices with
-`p = m² / n`, and `a = m^{4g-1}`.
+**Proof** (the deletion method). Take the random graph `G(n, p)` with `m = t²` for
+`t = 16 g + 2 k + 40`, `n = m^{2g+3}`, `p = m^{-(2g+1)}` and `a = m^{2g+2}`, so `n p = m²` and
+`p a = m` (`ErdosGirth.params`).
 
 * The expected number of cycles of length `ℓ ≤ g` (as injective cyclic sequences) is at most
-  `(n p)^ℓ = m^{2ℓ}`, so by Markov the probability that more than `n / (2g)` of them occur is
-  small (`ErdosGirth.expect_cycles_le`).
+  `(n p)^ℓ = m^{2ℓ}` (`ErdosGirth.expect_cyc_le`), so the expected number `X` of short cycles
+  satisfies `2 g E[X] / n ≤ 2 g² / m³ < 1/2`.
 * The probability of an independent set of size `a` is at most
-  `C(n, a) (1 - p)^{C(a, 2)} ≤ exp(a (log n - p (a - 1) / 2))`, which is small since
-  `p (a - 1) ≥ m - 1 ≫ 4g log m` (`ErdosGirth.prob_indep_le`).
-* So some graph has fewer than `n / (2g)` short cycles and no independent `a`-set. Deleting all
-  vertices of short cycles leaves more than `n / 2` vertices, no short cycles, and still no
-  independent `a`-set, so at least `(n / 2) / a = m / 2 > k` colours are needed.
+  `C(n, a) (1 - p)^{C(a, 2)} ≤ exp(a log n - p C(a, 2)) < 1/2` (`ErdosGirth.prob_indep_le`),
+  since `p (a - 1) / 2 ≈ m / 2 ≫ log n`.
+* So some graph has `2 g X < n` and no independent `a`-set (`ErdosGirth.exists_edges`).
+  Deleting all vertices of short cycles leaves more than `n / 2 ≥ k (a - 1)` vertices, no short
+  cycles, and still no independent `a`-set, so no `k`-colouring exists: some colour class would
+  have `a` vertices (`ErdosGirth.exists_graph_of_edges`).
 
 The probability space is modelled by the weights `w(S) = p^{|S|} (1 - p)^{N - |S|}` on edge sets
 `S` (`ErdosGirth.sum_weight_superset`, `ErdosGirth.sum_weight_disjoint`).
@@ -428,5 +432,131 @@ theorem exists_graph_of_edges (g k a : ℕ) (S : Finset (Pair n)) (hI : ¬ HasIn
       rw [hu', hv']
       exact ⟨e.2.ne, by rw [pair_of_lt e.2]; exact heS⟩
     exact C.valid hadj (hu.trans hv.symm)
+
+/-! ### The parameters -/
+
+/-- The numbers: `t = 16 g + 2 k + 40`, `m = t²`, `n = m^{2g+3}`, `a = m^{2g+2}`,
+`p = m^{-(2g+1)}`, so that `n p = m²` and `p a = m`. -/
+theorem params (g k : ℕ) : ∃ n a : ℕ, ∃ p : ℝ, 0 ≤ p ∧ p ≤ 1 ∧ 0 < n ∧ 2 * k * (a - 1) ≤ n ∧
+    (n.choose a : ℝ) * (1 - p) ^ (a.choose 2) +
+      2 * g / n * ∑ ℓ ∈ Icc 3 g, (n : ℝ) ^ ℓ * p ^ ℓ < 1 := by
+  obtain ⟨t, ht⟩ : ∃ t : ℕ, t = 16 * g + 2 * k + 40 := ⟨_, rfl⟩
+  have ht1 : 1 ≤ t := by omega
+  have hm1 : 1 ≤ t ^ 2 := Nat.one_le_pow _ _ ht1
+  refine ⟨(t ^ 2) ^ (2 * g + 3), (t ^ 2) ^ (2 * g + 2), 1 / ((t : ℝ) ^ 2) ^ (2 * g + 1),
+    by positivity, ?_, by positivity, ?_, ?_⟩
+  · have : (1 : ℝ) ≤ ((t : ℝ) ^ 2) ^ (2 * g + 1) :=
+      one_le_pow₀ (by exact_mod_cast hm1)
+    exact div_le_one_of_le₀ this (by positivity)
+  · have h2k : 2 * k ≤ t ^ 2 := le_trans (by omega) (Nat.le_self_pow (by norm_num) t)
+    calc 2 * k * ((t ^ 2) ^ (2 * g + 2) - 1) ≤ 2 * k * (t ^ 2) ^ (2 * g + 2) :=
+          Nat.mul_le_mul_left _ (Nat.sub_le _ _)
+      _ ≤ t ^ 2 * (t ^ 2) ^ (2 * g + 2) := Nat.mul_le_mul_right _ h2k
+      _ = (t ^ 2) ^ (2 * g + 3) := by ring
+  · set T : ℝ := (t : ℝ) with hT
+    have hT1 : (1 : ℝ) ≤ T := by rw [hT]; exact_mod_cast ht1
+    have hTg : (16 * g + 28 : ℝ) ≤ T := by
+      rw [hT, ht]; push_cast; linarith [Nat.cast_nonneg (α := ℝ) k]
+    have hT0 : (0 : ℝ) < T := by linarith
+    set M : ℝ := T ^ 2 with hM
+    have hM1 : 1 ≤ M := by rw [hM]; nlinarith
+    have hM0 : 0 < M := by linarith
+    have hMT : T ≤ M := by rw [hM]; nlinarith
+    push_cast
+    rw [← hT, ← hM]
+    set p : ℝ := 1 / M ^ (2 * g + 1) with hp
+    set A : ℝ := M ^ (2 * g + 2) with hA
+    have hA2 : 2 ≤ A := by
+      rw [hA]
+      calc (2 : ℝ) ≤ M := by nlinarith
+        _ = M ^ 1 := (pow_one M).symm
+        _ ≤ M ^ (2 * g + 2) := pow_le_pow_right₀ hM1 (by omega)
+    -- the cycle term
+    have hcyc : 2 * g / M ^ (2 * g + 3) * ∑ ℓ ∈ Icc 3 g, (M ^ (2 * g + 3)) ^ ℓ * p ^ ℓ < 1 / 2 := by
+      have hnp : M ^ (2 * g + 3) * p = M ^ 2 := by
+        rw [hp]; field_simp; ring
+      have hsum : ∑ ℓ ∈ Icc 3 g, (M ^ (2 * g + 3)) ^ ℓ * p ^ ℓ ≤ g * (M ^ 2) ^ g := by
+        calc ∑ ℓ ∈ Icc 3 g, (M ^ (2 * g + 3)) ^ ℓ * p ^ ℓ
+            = ∑ ℓ ∈ Icc 3 g, (M ^ 2) ^ ℓ := by
+              refine sum_congr rfl fun ℓ _ => ?_
+              rw [← mul_pow, hnp]
+          _ ≤ ∑ _ℓ ∈ Icc 3 g, (M ^ 2) ^ g :=
+              sum_le_sum fun ℓ hℓ => pow_le_pow_right₀ (by nlinarith) (mem_Icc.1 hℓ).2
+          _ = #(Icc 3 g) * (M ^ 2) ^ g := by rw [sum_const, nsmul_eq_mul]
+          _ ≤ g * (M ^ 2) ^ g := by
+              gcongr
+              rw [Nat.card_Icc]
+              exact_mod_cast (by omega : g + 1 - 3 ≤ g)
+      calc 2 * g / M ^ (2 * g + 3) * ∑ ℓ ∈ Icc 3 g, (M ^ (2 * g + 3)) ^ ℓ * p ^ ℓ
+          ≤ 2 * g / M ^ (2 * g + 3) * (g * (M ^ 2) ^ g) := by gcongr
+        _ = 2 * g ^ 2 / M ^ 3 := by field_simp; ring
+        _ < 1 / 2 := by
+          rw [div_lt_div_iff₀ (by positivity) (by norm_num)]
+          have hgM : (2 * g + 1 : ℝ) ≤ M := by linarith
+          have : M ^ 2 ≤ M ^ 3 := pow_le_pow_right₀ hM1 (by norm_num)
+          nlinarith
+    -- the independence term
+    have hind : ((((t ^ 2) ^ (2 * g + 3)).choose ((t ^ 2) ^ (2 * g + 2)) : ℕ) : ℝ) *
+        (1 - p) ^ (((t ^ 2) ^ (2 * g + 2)).choose 2) < 1 / 2 := by
+      set n : ℕ := (t ^ 2) ^ (2 * g + 3) with hn
+      set a : ℕ := (t ^ 2) ^ (2 * g + 2) with ha
+      have hnR : (n : ℝ) = M ^ (2 * g + 3) := by rw [hn]; push_cast; rfl
+      have haR : (a : ℝ) = A := by rw [ha]; push_cast; rfl
+      have hnpos : (0 : ℝ) < n := by rw [hnR]; positivity
+      have hp0 : 0 ≤ p := by positivity
+      have hp1 : p ≤ 1 := div_le_one_of_le₀ (one_le_pow₀ hM1) (by positivity)
+      have hlog : Real.log n ≤ 2 * (2 * g + 3) * T := by
+        rw [hnR, Real.log_pow, hM, Real.log_pow]
+        have := Real.log_le_sub_one_of_pos hT0
+        push_cast
+        nlinarith
+      have hpa : p * A = M := by rw [hp, hA]; field_simp; ring
+      have hCp : ((a.choose 2 : ℕ) : ℝ) * p = (A - 1) * T ^ 2 / 2 := by
+        rw [Nat.cast_choose_two, haR]
+        calc A * (A - 1) / 2 * p = (A - 1) / 2 * (p * A) := by ring
+          _ = (A - 1) * T ^ 2 / 2 := by rw [hpa, hM]; ring
+      have h1 : (n.choose a : ℝ) ≤ (n : ℝ) ^ a := by exact_mod_cast Nat.choose_le_pow n a
+      have h2 : (1 - p) ^ (a.choose 2) ≤ Real.exp (-p) ^ (a.choose 2) :=
+        pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-p)]) _
+      have h3 : (n : ℝ) ^ a = Real.exp (a * Real.log n) := by
+        rw [Real.exp_nat_mul, Real.exp_log hnpos]
+      have h4 : Real.exp (-p) ^ (a.choose 2) = Real.exp ((a.choose 2 : ℕ) * (-p)) :=
+        (Real.exp_nat_mul _ _).symm
+      have key : (a : ℝ) * Real.log n + (a.choose 2 : ℕ) * (-p) ≤ -1 := by
+        have e1 : (a : ℝ) * Real.log n ≤ A * (2 * (2 * g + 3) * T) := by
+          rw [haR]; exact mul_le_mul_of_nonneg_left hlog (by linarith)
+        have e2 : ((a.choose 2 : ℕ) : ℝ) * (-p) = -((A - 1) * T ^ 2 / 2) := by
+          rw [mul_neg, hCp]
+        have e3 : A * T ^ 2 / 4 ≤ (A - 1) * T ^ 2 / 2 := by
+          nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ A - 2) (sq_nonneg T)]
+        have e4 : A * (T * (4 * g + 7)) ≤ A * T ^ 2 / 4 := by
+          have : T * (4 * g + 7) ≤ T ^ 2 / 4 := by nlinarith
+          nlinarith
+        have e5 : 1 ≤ A * T := by nlinarith
+        rw [e2]
+        have e6 : A * (2 * (2 * g + 3) * T) + 1 ≤ A * (T * (4 * g + 7)) := by
+          linarith [show A * (T * (4 * g + 7)) = A * (2 * (2 * g + 3) * T) + A * T by ring]
+        linarith
+      have hexp : Real.exp (-1) < 1 / 2 := by
+        have := Real.add_one_lt_exp (one_ne_zero (α := ℝ))
+        rw [Real.exp_neg, inv_eq_one_div, div_lt_div_iff₀ (Real.exp_pos 1) (by norm_num)]
+        linarith
+      calc (n.choose a : ℝ) * (1 - p) ^ (a.choose 2)
+          ≤ (n : ℝ) ^ a * Real.exp (-p) ^ (a.choose 2) :=
+            mul_le_mul h1 h2 (by positivity) (by positivity)
+        _ = Real.exp ((a : ℝ) * Real.log n + (a.choose 2 : ℕ) * (-p)) := by
+            rw [h3, h4, ← Real.exp_add]
+        _ ≤ Real.exp (-1) := Real.exp_le_exp.2 key
+        _ < 1 / 2 := hexp
+    linarith
+
+/-- **Erdős's theorem.** For all `g` and `k` there is a finite graph of girth greater than `g`
+that is not `k`-colourable. -/
+theorem exists_girth_chromatic (g k : ℕ) :
+    ∃ (V : Type) (_ : Fintype V) (G : SimpleGraph V), (g : ℕ∞) < G.egirth ∧ ¬ G.Colorable k := by
+  obtain ⟨n, a, p, hp0, hp1, hn, hka, h⟩ := params g k
+  obtain ⟨S, hI, hbad⟩ := exists_edges (n := n) g a p hp0 hp1 hn h
+  obtain ⟨G, hg, hk⟩ := exists_graph_of_edges g k a S hI hbad hka
+  exact ⟨_, inferInstance, G, hg, hk⟩
 
 end ErdosGirth

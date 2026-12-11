@@ -503,6 +503,7 @@ import FTQCLean.ForMathlib.Combinatorics.HoffmanSingleton
 import FTQCLean.ForMathlib.Combinatorics.BeckFiala
 import FTQCLean.ForMathlib.Combinatorics.Friendship
 import FTQCLean.ForMathlib.Combinatorics.Tournament
+import FTQCLean.ForMathlib.Combinatorics.ErdosGirth
 import FTQCLean.ForMathlib.Matrix.HadamardInequality
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
