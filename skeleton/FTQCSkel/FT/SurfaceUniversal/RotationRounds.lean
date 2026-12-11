@@ -31,6 +31,7 @@ a stabilizer of the code reached there.
 
 ## Main statements
 
+* `CodeDeformation.isCSS_of_spanOK`: certified rounds keep the CSS type.
 * `CodeDeformation.spanOK_withChecks`: inserting syndrome rounds keeps a protocol certified.
 * `CodeDeformation.segs_law`: a run whose segments are `segsOK` is a scalar multiple of the
   ideal branch for the shifted outcomes.
@@ -90,6 +91,20 @@ theorem spanOK_withChecks : ∀ (s : Stage n) (P : List (Round n × Stage n)) (k
 theorem lastStage_withChecks : ∀ (s : Stage n) (P : List (Round n × Stage n)) (ks : List ℕ),
     lastStage s (withChecks ks P) = lastStage s P := by
   -- SKEL unit=g17.rotation_rounds size=S route=induction on P; lastStage of syndromeRounds is s
+  sorry
+
+/-- **A stage of CSS type has a nonzero state**, for suitable signs: measure all `X`
+generators and then all `Z` generators on any nonzero state; some branch survives. -/
+theorem Stage.exists_ne_zero_of_isCSS {s : Stage n} (hs : s.IsCSS) :
+    ∃ (σ : Bool → ℕ → F2) (ψ : (Fin n → F2) → ℂ), ψ ≠ 0 ∧ InStage s σ ψ := by
+  -- SKEL unit=g17.rotation_rounds size=M route=two check rounds from the stage without generators
+  sorry
+
+/-- **Certified rounds keep the CSS type**: every stage of a span-certified list of rounds
+started at a stage of CSS type is of CSS type. -/
+theorem isCSS_of_spanOK : ∀ (s : Stage n) (P : List (Round n × Stage n)), SpanOK s P →
+    s.IsCSS → ∀ rs ∈ P, rs.2.IsCSS := by
+  -- SKEL unit=g17.rotation_rounds size=M route=carry a nonzero state; protocol_sound; see unit
   sorry
 
 /-- **A segment of a noisy run**: the rounds `P` with true outcomes `o` and the Pauli error
@@ -176,11 +191,16 @@ noncomputable def rotProtoT (L T : ℕ) : Protocol (N L) :=
 
 variable {L : ℕ}
 
+/-- **The initial stage of the rotation is of CSS type**: the checks of the data patch and of
+the four ancilla patches commute, and `X̄_D`, `Z̄_D` commute with the checks of the other type. -/
+theorem isCSS_stageD (hL : 2 ≤ L) : (stageD L).IsCSS := by
+  -- SKEL unit=g17.rotation_rounds size=M route=checkSupp_dot_checkSupp, O empty; boxes separated
+  sorry
+
 /-- **Every stage of the rotation is of CSS type**, and so is its initial stage. -/
 theorem isCSS_rotRounds (hL : 2 ≤ L) :
-    (stageD L).IsCSS ∧ ∀ rs ∈ rotRounds L, rs.2.IsCSS := by
-  -- SKEL unit=g17.rotation_rounds size=L route=checkSupp_dot_checkSupp with the *_diag lemmas
-  sorry
+    (stageD L).IsCSS ∧ ∀ rs ∈ rotRounds L, rs.2.IsCSS :=
+  ⟨isCSS_stageD hL, isCSS_of_spanOK _ _ (spanOK_rotRounds hL) (isCSS_stageD hL)⟩
 
 /-- **The rotation with repeated rounds is certified**, for every `L ≥ 2` and every `T`. -/
 theorem spanOK_rotRoundsT (hL : 2 ≤ L) (T : ℕ) : SpanOK (stageD L) (rotRoundsT L T) :=
