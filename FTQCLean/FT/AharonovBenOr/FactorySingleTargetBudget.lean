@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.RecoveryPairWeylBank
+import FTQCLean.Circuit.CoherentRecordedTail
 
 /-!
 # One native initializer disturbance in a pair of recovery targets
@@ -231,22 +232,52 @@ theorem apply_expansion {j k : I} (M : Matrix ((R × W) × ({i : I // i ∈ J j 
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun U _ => Finset.sum_congr rfl fun a _ => by ring
 
-/-- The transported data consists of reference-linear combinations
-of translations on the marked diagonal, with an exact amplitude in
-both the earlier and later banks. -/
-noncomputable def nativeExpansion (C₁ C₂ : LinearCode (ZMod p) I)
+/-- A single coherent Weyl component with its physical raw-bank amplitudes. -/
+noncomputable def nativeTerm (C₁ C₂ : LinearCode (ZMod p) I)
     (qX qZ : ℕ) (c : I → (ZMod p)ˣ) (bX bZ : W) (j k : I)
-    (B : R → R → Small → ℂ) (ψ : R × W → ℂ) :
+    (B : R → R → Small → ℂ) (ψ : R × W → ℂ) (U : Small) :
     (R × OtherPorts I p) × JointExtractionFault.Output I p → ℂ :=
-  ∑ U : Small,
+  let a := profile j k U.val.x 0
+  let t := profile j k U.val.z 0
+  let f := weightedFourierPhaseShift p c (phaseKick t)
+  let x := Pi.single j (-(U.val.x j))
+  (QuditPauli.phaseChar p U.val.phase *
+    QuditPauli.phaseChar p (forwardPhase c x ⬝ᵥ f)) •
+      bothSpectators (dataWeyl x 0 (transfer B U ψ))
+        (fun u => outputBank C₁ qX bX 0 a t u.1 * idealSpectator C₂ qZ f bZ u.2)
+
+omit [DecidableEq R] in
+/-- The two fixed bank configurations contribute a scalar independent
+of both the data basis word and the live reference index. -/
+theorem nativeTerm_dataSlice (C₁ C₂ : LinearCode (ZMod p) I)
+    (qX qZ : ℕ) (c : I → (ZMod p)ˣ) (bX bZ : W) (j k : I)
+    (B : R → R → Small → ℂ) (ψ : R × W → ℂ) (U : Small)
+    (r : R) (u : OtherPorts I p × OtherPorts I p) :
     let a := profile j k U.val.x 0
     let t := profile j k U.val.z 0
     let f := weightedFourierPhaseShift p c (phaseKick t)
     let x := Pi.single j (-(U.val.x j))
-    (QuditPauli.phaseChar p U.val.phase *
-      QuditPauli.phaseChar p (forwardPhase c x ⬝ᵥ f)) •
-        bothSpectators (dataWeyl x 0 (transfer B U ψ))
-          (fun u => outputBank C₁ qX bX 0 a t u.1 * idealSpectator C₂ qZ f bZ u.2)
+    let η := (QuditPauli.phaseChar p U.val.phase *
+      QuditPauli.phaseChar p (forwardPhase c x ⬝ᵥ f)) *
+      (outputBank C₁ qX bX 0 a t u.1 * idealSpectator C₂ qZ f bZ u.2)
+    FactoryCompiledRecovery.dataSlice p (nativeTerm C₁ C₂ qX qZ c bX bZ j k B ψ U) r u =
+      η • fun y => dataWeyl x 0 (transfer B U ψ) (r, y) := by
+  intro a t f x η
+  funext y
+  have hd : readData (outputSplit.symm (y, u.2)) = y :=
+    congrArg Prod.fst (outputSplit.apply_symm_apply (y, u.2))
+  simp only [FactoryCompiledRecovery.dataSlice, nativeTerm, bothSpectators, Pi.smul_apply,
+    smul_eq_mul, Equiv.apply_symm_apply, hd]
+  dsimp only [η, a, t, f, x]
+  ring
+
+/-- The transported data is a coherent sum of reference-linear translations
+at the marked diagonal, with both raw-bank amplitudes retained. -/
+noncomputable def nativeExpansion (C₁ C₂ : LinearCode (ZMod p) I)
+    (qX qZ : ℕ) (c : I → (ZMod p)ˣ) (bX bZ : W) (j k : I)
+    (B : R → R → Small → ℂ) (ψ : R × W → ℂ) :
+    (R × OtherPorts I p) × JointExtractionFault.Output I p → ℂ :=
+  ∑ U : Small, nativeTerm C₁ C₂ qX qZ c bX bZ j k B ψ U
 
 /-- Exact residual of a native initializer plus a clean second
 source. This equality is for the original pure branch matrices
@@ -282,7 +313,7 @@ theorem one_native_both (sX sZ : Schedule I) (α : W) (ha : Function.Injective �
       y.2 ∈ C₂ := by
     rw [transfer_fourier]
     exact transfer_supported B U _ (C₂ : Set W) hF
-  simpa only [oneTerm_diagonal j k hjk] using
+  simpa only [nativeTerm, oneTerm_diagonal j k hjk] using
     runBoth_oneTerm sX sZ C₁ C₂ d qZ c bX bZ hjk U hd hqZ hX hZ (transfer B U ψ) hV hF'
 
 /-- The paper's polynomial code supplies both distance and support
@@ -314,6 +345,65 @@ theorem one_native_polynomial (sX sZ : Schedule I) (α : W) (ha : Function.Injec
   have hZ := radius_le_minDist p α ha (k := 2 * d + 1) (q := d / 2) (by omega) (by omega)
   exact one_native_both sX sZ α ha h₀ hm (by omega) e₁ e₂ l₁ l₂ K j k hjk i l
     C₂ (d / 2) (by omega) bX bZ c hX hZ v hC₁ hC₂
+
+/-- Physical prefix vectors retain both native rank-one source alternatives.
+Each prefix finishes at a fixed pair of actual raw recovery reports; the
+continuation can read both the source record and those reports. -/
+noncomputable def polynomialPrefix (sX sZ : Schedule I) (α : W)
+    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
+    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
+    (K : KrausFamily PUnit (ZMod p)) (j k : I) (hjk : j ≠ k)
+    (bX bZ : W) (ψ : R × ZMod p → ℂ) :
+    let V := nativeSource (R := R) α ha h₀ e₁ l₁ K
+    let T := nativeSource (R := R) α ha h₀ e₂ l₂ (KrausFamily.prepare 0)
+    V.Index × T.Index → (R × OtherPorts I p) × JointExtractionFault.Output I p → ℂ :=
+  fun i =>
+    let V := nativeSource (R := R) α ha h₀ e₁ l₁ K
+    let T := nativeSource (R := R) α ha h₀ e₂ l₂ (KrausFamily.prepare 0)
+    let M := prepare j k hjk (supply p V) (fun _ => ()) (fun _ => T)
+    runBoth sX sZ (reedSolomon α (d + 1)) (reedSolomon α (2 * d + 1)) d (d / 2)
+      (polynomialFourierWeights p α ha h₀) bX bZ j k
+      (M.op ⟨i.1, i.2⟩ *ᵥ polynomialJointKet α h₀ d ψ)
+
+/-- Consume the actual prefix in a report-dependent correction tail.
+The certified result is a sum of unnormalized fine-branch densities,
+each built from a coherent one-site sum. The tail may be noisy; the
+identity does not assert that a noisy tail preserves the logical state. -/
+theorem polynomialPrefix_tail {C F S G : Type} [Fintype F] [Fintype S] [DecidableEq G]
+    (sX sZ : Schedule I) (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
+    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
+    (K : KrausFamily PUnit (ZMod p)) (j k : I) (hjk : j ≠ k)
+    (bX bZ : W) (ψ : R × ZMod p → ℂ) :
+    let E := (nativeSource (R := R) α ha h₀ e₁ l₁ K).Index ×
+      (nativeSource (R := R) α ha h₀ e₂ l₂ (KrausFamily.prepare 0)).Index
+    let A := (R × OtherPorts I p) × JointExtractionFault.Output I p
+    ∃ B : E → R → R → Small → ℂ,
+      ∀ (T : E → F → Matrix (C × S) A ℂ) (report : E → F → G) (f : G),
+      CoherentRecordedTail.output report
+        (CoherentRecordedTail.branch T
+          (polynomialPrefix sX sZ α ha h₀ d e₁ e₂ l₁ l₂ K j k hjk bX bZ ψ)) f =
+        CoherentRecordedTail.output report
+          (fun e l b => ∑ U : Small,
+            (T e l *ᵥ nativeTerm (reedSolomon α (d + 1)) (reedSolomon α (2 * d + 1))
+              d (d / 2) (polynomialFourierWeights p α ha h₀) bX bZ j k (B e)
+              (polynomialJointKet α h₀ d ψ) U) b) f := by
+  classical
+  intro E A
+  choose B hB using fun e : E =>
+    one_native_polynomial sX sZ α ha h₀ hm hd e₁ e₂ l₁ l₂ K j k hjk e.1 e.2 bX bZ ψ
+  refine ⟨B, fun T report f => CoherentRecordedTail.output_congr report _ _ f ?_⟩
+  intro e l _
+  funext b
+  let v : E → A → ℂ := polynomialPrefix sX sZ α ha h₀ d e₁ e₂ l₁ l₂ K j k hjk bX bZ ψ
+  let w : E → Small → A → ℂ := fun t =>
+    nativeTerm (reedSolomon α (d + 1)) (reedSolomon α (2 * d + 1)) d (d / 2)
+      (polynomialFourierWeights p α ha h₀) bX bZ j k (B t) (polynomialJointKet α h₀ d ψ)
+  have he (a : A) : v e a = ∑ U : Small, (1 : ℂ) * w e U a := by
+    simp only [one_mul, ← Finset.sum_apply]
+    exact congrFun (hB e) a
+  simpa only [one_mul] using
+    CoherentRecordedTail.branch_apply_expansion T v (fun _ _ => 1) w e l he b
 
 local notation "TRef" => TailReference R I p
 local notation "Work" => TailOutput R I p
