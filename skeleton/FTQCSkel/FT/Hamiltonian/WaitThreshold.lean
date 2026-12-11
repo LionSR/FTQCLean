@@ -77,7 +77,6 @@ def HamSimulates (D : STower.Circuit Out) (σ : D.L → ℕ) (P : Out → ℝ) (
         ∀ h₀ : H, ‖h₀‖ = 1 →
           statDist (outDistQ (readQ D) (M.evolution (initVec _ _ h₀))) P ≤ ε
 
--- SKEL unit=g15.wait_thm155 size=M route=statDist_le_of_cover, gramDecodes_towerW, W_mem_runSpan
 /-- **Theorem 15.5 in the Hamiltonian model as a statistical distance, at every level of the
 tower with its waiting steps.** For a Hamiltonian model of the level-`L` circuit with coupling
 terms of norm at most `η`, at most `m` of them at each location, and `m η ≤ 1 / c`,
@@ -93,9 +92,64 @@ theorem statDist_towerW_le_of_hamModel (C : STower.Circuit Out) (τ : C.L → �
     statDist (outDistQ (readQ (towerW C τ L)) (M.evolution (initVec _ _ h₀))) (C.bornLaw 0) ≤
       ((1 + NonMarkovianLevel.towerRate cohW 1 (m * η) L) ^ Fintype.card C.L - 1) *
         (2 + 3 * ((1 + NonMarkovianLevel.towerRate cohW 1 (m * η) L) ^ Fintype.card C.L - 1)) := by
-  sorry
+  classical
+  rcases subsingleton_or_nontrivial H with hH | hH
+  · rw [Subsingleton.elim h₀ 0, norm_zero] at hn₀
+    exact absurd hn₀ zero_ne_one
+  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
+  set ψ₀ := initVec (towerW C τ L).L (towerW C τ L).Q h₀ with hψ₀
+  have hψ : ‖ψ₀‖ = 1 := by rw [hψ₀, norm_initVec, hn₀]
+  have hW : IsLocallyBounded (fun Φ => M.W Φ ψ₀) fun _ => (m : ℝ) * η := by
+    intro S
+    calc ‖∑ Φ with S ⊆ Φ, M.W Φ ψ₀‖ = ‖(∑ Φ with S ⊆ Φ, M.W Φ) ψ₀‖ := by
+          rw [sum_apply]
+      _ ≤ ‖∑ Φ with S ⊆ Φ, M.W Φ‖ * ‖ψ₀‖ := ContinuousLinearMap.le_opNorm _ _
+      _ ≤ ∏ l ∈ S, (m : ℝ) * η := by
+          rw [hψ, mul_one]
+          refine (M.isLocallyBounded_W hη S).trans
+            (prod_le_prod₀ (fun _ _ => by positivity) fun l _ => ?_)
+          gcongr
+          exact_mod_cast hm l
+  have hB := norm_sum_cbadW_ne_le C τ hτ hfull (by positivity) hth L _ hW
+  have h := statDist_le_of_cover (towerW C τ L) (C.isProbDist_bornLaw 0)
+    (fun Φ => cbadW C τ L Φ = ∅)
+    (fun _ _ hΦ hΦ' _ hM _ hM' => gramDecodes_towerW C τ hC hτ L hΦ hΦ' hM hM') M.W ψ₀
+    (fun Φ => M.W_mem_runSpan Φ h₀) (by rw [M.sum_W, M.norm_evolution, hψ])
+    (ε := (1 + NonMarkovianLevel.towerRate cohW 1 (m * η) L) ^ Fintype.card C.L - 1)
+    (by rw [sum_apply]; exact hB)
+  rwa [M.sum_W] at h
 
--- SKEL unit=g15.wait_thm155 size=M route=levels ≥ 1 are filled: exists_hamModel_wfill with m = 2
+/-- The bound of `QHam.statDist_towerW_le_of_hamModel` as a function of `e = (1 + p_L) ^ T - 1`:
+it is at most `5 e` for `0 ≤ e ≤ 1`. -/
+theorem mul_two_add_three_mul_le {e : ℝ} (he : 0 ≤ e) (he1 : e ≤ 1) : e * (2 + 3 * e) ≤ 5 * e := by
+  nlinarith
+
+/-- `(1 + p) ^ T - 1` is nonnegative for `p ≥ 0`. -/
+theorem one_add_pow_sub_one_nonneg {p : ℝ} (hp : 0 ≤ p) (T : ℕ) : 0 ≤ (1 + p) ^ T - 1 := by
+  have : (1 : ℝ) ≤ (1 + p) ^ T := one_le_pow₀ (by linarith)
+  linarith
+
+/-- **The levels `k + 1` of the tower simulate the ideal distribution** within the bound of
+`QHam.statDist_towerW_le_of_hamModel` for `m = 2`, the model being that of
+`QHam.exists_hamModel_wfill`. -/
+theorem hamSimulates_towerW_succ (C : STower.Circuit Out) (τ : C.L → ℕ)
+    (hC : PrepFirstH C.gates ∅ C.prog) (hτ : IsSched C.prog τ) (hfull : IsFull C.prog τ)
+    {η : ℝ} (hη : 0 ≤ η) (hth : 2 * η ≤ 1 / cohW) (k : ℕ) {ε : ℝ}
+    (hε : ((1 + NonMarkovianLevel.towerRate cohW 1 (2 * η) (k + 1)) ^ Fintype.card C.L - 1) *
+        (2 + 3 * ((1 + NonMarkovianLevel.towerRate cohW 1 (2 * η) (k + 1)) ^
+          Fintype.card C.L - 1)) ≤ ε) :
+    HamSimulates H (towerW C τ (k + 1)) (timeW C τ (k + 1)) (C.bornLaw 0) η ε := by
+  intro HB hB hBm hBc g hg hgm hgc hgη
+  obtain ⟨M, -, hMt, hMB, hMη, hMm, hMs⟩ := exists_hamModel_wfill (sft (towerW C τ k).fixC)
+    (sftTime (towerW C τ k).fixC (timeW C τ k))
+    (isSched_sftTime _ _ (isSched_fixC (isSched_towerW C τ hτ k))) HB hB hBm hBc g hg hgm hgc hη
+    hgη
+  refine ⟨M, hMt, hMB, hMs, fun h₀ hn₀ => ?_⟩
+  have h := statDist_towerW_le_of_hamModel C τ hC hτ hfull (k + 1) M hMη hMm
+    (by rw [Nat.cast_ofNat]; exact hth) h₀ hn₀
+  rw [Nat.cast_ofNat] at h
+  exact h.trans hε
+
 /-- **Theorem 15.5 in the Hamiltonian model of Definition 15.2 for Clifford circuits, the
 threshold, with the schedule constructed.** Let `C` be a Clifford circuit whose locations act on
 prepared qubits, with a schedule in which a location (a gate or a wait) acts on every alive
@@ -110,9 +164,19 @@ theorem exists_level_statDist_towerW (C : STower.Circuit Out) (τ : C.L → ℕ)
     (hC : PrepFirstH C.gates ∅ C.prog) (hτ : IsSched C.prog τ) (hfull : IsFull C.prog τ)
     {η : ℝ} (hη : 0 ≤ η) (hlt : 2 * η < 1 / cohW) {ε : ℝ} (hε : 0 < ε) :
     ∃ L₀, ∀ L ≥ L₀, HamSimulates H (towerW C τ L) (timeW C τ L) (C.bornLaw 0) η ε := by
-  sorry
+  have hq₀ : 0 ≤ 2 * η := by positivity
+  obtain ⟨L₀, hL₀⟩ := NonMarkovianLevel.exists_level_tower_lt cohW_pos one_ne_zero hq₀
+    (by rw [thresholdRate_cohW]; exact hlt) (Fintype.card C.L)
+    (lt_min one_pos (by positivity : 0 < ε / 5))
+  refine ⟨L₀ + 1, fun L hL => ?_⟩
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (le_of_add_le_right hL)
+  refine hamSimulates_towerW_succ C τ hC hτ hfull hη hlt.le k ?_
+  have he := hL₀ (k + 1) (by omega)
+  have he0 := one_add_pow_sub_one_nonneg
+    (NonMarkovianLevel.towerRate_nonneg (t := 1) cohW_pos hq₀ (k + 1)) (Fintype.card C.L)
+  refine (mul_two_add_three_mul_le he0 (he.le.trans (min_le_left _ _))).trans ?_
+  linarith [he.trans_le (min_le_right _ _)]
 
--- SKEL unit=g15.wait_thm155 size=M route=L = ⌈log₂ x⌉₊ + 1; arithmetic of polylog_level_le for cohW
 /-- **Theorem 15.5 in the Hamiltonian model of Definition 15.2 for Clifford circuits, with its
 overhead and the schedule constructed.** For `C` as in `QHam.exists_level_statDist_towerW` with
 `T` locations, `0 < 2 η < 1 / c`, `c = QHam.cohW`, and `0 < δ ≤ 1`, there is a level `L` at
@@ -126,7 +190,69 @@ theorem exists_level_polylog_statDist_towerW (C : STower.Circuit Out) (τ : C.L 
       (Fintype.card (towerW C τ L).L : ℝ) ≤ 810000 ^ 2 *
         max 1 (Real.log (Real.exp 1 * Fintype.card C.L / (cohW * δ)) /
           Real.log (1 / (cohW * (2 * η)))) ^ Real.logb 2 810000 * Fintype.card C.L := by
-  sorry
+  set q : ℝ := 2 * η with hqdef
+  have hq : 0 < q := by positivity
+  set c : ℝ := cohW with hcdef
+  set T := Fintype.card C.L with hT
+  have hc : 0 < c := cohW_pos
+  have hcq : c * q < 1 := by
+    calc c * q < c * (1 / c) := by gcongr
+      _ = 1 := by field_simp
+  have hcq0 : 0 < c * q := mul_pos hc hq
+  set x := max 1 (Real.log (Real.exp 1 * T / (c * δ)) / Real.log (1 / (c * q))) with hx
+  have hx1 : 1 ≤ x := le_max_left _ _
+  have hx0 : 0 < x := lt_of_lt_of_le one_pos hx1
+  set L := ⌈Real.logb 2 x⌉₊ with hL
+  have h2L : x ≤ ((2 ^ (L + 1) : ℕ) : ℝ) := by
+    calc x = (2 : ℝ) ^ Real.logb 2 x := (Real.rpow_logb two_pos (by norm_num) hx0).symm
+      _ ≤ (2 : ℝ) ^ ((L : ℕ) : ℝ) := Real.rpow_le_rpow_of_exponent_le one_le_two (Nat.le_ceil _)
+      _ ≤ (2 : ℝ) ^ (((L + 1 : ℕ)) : ℝ) :=
+          Real.rpow_le_rpow_of_exponent_le one_le_two (by exact_mod_cast Nat.le_succ L)
+      _ = ((2 ^ (L + 1) : ℕ) : ℝ) := by rw [Real.rpow_natCast]; push_cast; rfl
+  refine ⟨L + 1, hamSimulates_towerW_succ C τ hC hτ hfull hη.le hlt.le L ?_, ?_⟩
+  · rw [CoherentTower.towerRate_eq_iterate cohW_pos le_rfl, iterate_sq_eq hc.ne']
+    have hrate0 : 0 ≤ (c * q) ^ 2 ^ (L + 1) / c := by positivity
+    have hbound : (1 + (c * q) ^ 2 ^ (L + 1) / c) ^ T - 1 ≤ δ := by
+      rcases Nat.eq_zero_or_pos T with hT0 | hTpos
+      · rw [hT0, pow_zero, sub_self]
+        exact hδ.le
+      have hT0 : (0 : ℝ) < T := by exact_mod_cast hTpos
+      have he := Real.exp_pos 1
+      have hδ' : 0 < c * δ / (Real.exp 1 * T) := by positivity
+      have hlog : Real.log (c * δ / (Real.exp 1 * T)) / Real.log (c * q) ≤
+          ((2 ^ (L + 1) : ℕ) : ℝ) := by
+        refine le_trans (le_of_eq ?_) ((le_max_right _ _).trans h2L)
+        have h1 : Real.log (c * δ / (Real.exp 1 * T)) = -Real.log (Real.exp 1 * T / (c * δ)) := by
+          rw [← Real.log_inv, inv_div]
+        have h2 : Real.log (c * q) = -Real.log (1 / (c * q)) := by
+          rw [← Real.log_inv, one_div, inv_inv]
+        rw [h1, h2, neg_div_neg_eq]
+      have hpow := pow_le_of_log_div_log_le hcq0 hcq hδ' hlog
+      have hp : (c * q) ^ 2 ^ (L + 1) / c ≤ δ / (Real.exp 1 * T) := by
+        rw [div_le_iff₀ hc]
+        calc (c * q) ^ 2 ^ (L + 1) ≤ c * δ / (Real.exp 1 * T) := hpow
+          _ = δ / (Real.exp 1 * T) * c := by ring
+      have hTp : (T : ℝ) * ((c * q) ^ 2 ^ (L + 1) / c) ≤ δ / Real.exp 1 := by
+        calc (T : ℝ) * ((c * q) ^ 2 ^ (L + 1) / c) ≤ T * (δ / (Real.exp 1 * T)) :=
+              mul_le_mul_of_nonneg_left hp hT0.le
+          _ = δ / Real.exp 1 := by field_simp
+      have he1 : 1 ≤ Real.exp 1 := Real.one_le_exp zero_le_one
+      have hTp1 : (T : ℝ) * ((c * q) ^ 2 ^ (L + 1) / c) ≤ 1 :=
+        hTp.trans ((div_le_one he).mpr (hδ1.trans he1))
+      refine (NonMarkovianOverhead.one_add_pow_sub_one_le hrate0 hTp1).trans ?_
+      calc Real.exp 1 * (T * ((c * q) ^ 2 ^ (L + 1) / c)) ≤ Real.exp 1 * (δ / Real.exp 1) :=
+            mul_le_mul_of_nonneg_left hTp he.le
+        _ = δ := by field_simp
+    have h0 := one_add_pow_sub_one_nonneg hrate0 T
+    refine (mul_two_add_three_mul_le h0 (hbound.trans hδ1)).trans ?_
+    linarith
+  · have h1 : (Fintype.card (towerW C τ (L + 1)).L : ℝ) ≤ ((810000 ^ (L + 1) : ℕ) : ℝ) * T := by
+      exact_mod_cast card_towerW_le C τ hτ hfull (L + 1)
+    refine h1.trans (mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg _))
+    have h2 := pow_natCeil_logb_le one_lt_two (by norm_num : (1 : ℝ) ≤ 810000) hx1
+    push_cast
+    rw [pow_succ, mul_comm, _root_.sq, mul_assoc]
+    gcongr
 
 /-- **The tower over an arbitrary Clifford circuit**: the circuit is performed one location per
 time step with its waiting steps as locations (`QHam.wfill` for `QHam.seqTime`), and simulated

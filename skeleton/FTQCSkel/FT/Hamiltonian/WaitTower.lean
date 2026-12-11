@@ -48,12 +48,141 @@ namespace QHam
 
 open QCoh CSSTower HTower STower
 
+/-- The subsets of `X` that are not nonempty: the empty set. -/
+theorem filter_not_nonempty_powerset {α : Type*} (X : Finset α) :
+    X.powerset.filter (fun T : Finset α => ¬ T.Nonempty) = {∅} := by
+  ext T
+  simp only [mem_filter, mem_powerset, not_nonempty_iff_eq_empty, mem_singleton]
+  constructor
+  · exact fun h => h.2
+  · rintro rfl
+    exact ⟨empty_subset _, rfl⟩
+
+/-- **Inclusion-exclusion for one nonempty intersection**: the alternating sum over the nonempty
+subsets of `X` is `1` if `X` is nonempty and `0` otherwise. -/
+theorem sum_powerset_nonempty_neg_one_pow {α : Type*} (X : Finset α) :
+    ∑ T ∈ X.powerset with T.Nonempty, (-1 : ℝ) ^ (#T + 1) = if X.Nonempty then 1 else 0 := by
+  by_cases hX : X.Nonempty
+  · have h := sum_filter_add_sum_filter_not X.powerset (fun T : Finset α => T.Nonempty)
+      fun T => (-1 : ℝ) ^ (#T + 1)
+    rw [filter_not_nonempty_powerset, sum_singleton] at h
+    have h2 : ∑ T ∈ X.powerset, (-1 : ℝ) ^ (#T + 1) = 0 := by
+      have h0 := sum_powerset_neg_one_pow_card_of_nonempty hX
+      have h0' : ∑ T ∈ X.powerset, (-1 : ℝ) ^ #T = 0 := by exact_mod_cast h0
+      simp_rw [pow_succ, ← sum_mul, h0', zero_mul]
+    rw [h2, card_empty, zero_add, pow_one] at h
+    rw [ite_eq_left_iff.mpr fun h' => absurd hX h']
+    linarith
+  · rw [ite_eq_right_iff.mpr fun h' => absurd h' hX, not_nonempty_iff_eq_empty.mp hX]
+    simp [filter_singleton]
+
+/-- The sum of `q ^ #T` over the nonempty subsets `T` of `X` is `(1 + q) ^ #X - 1`. -/
+theorem sum_powerset_nonempty_pow {α : Type*} (X : Finset α) (q : ℝ) :
+    ∑ T ∈ X.powerset with T.Nonempty, q ^ #T = (1 + q) ^ #X - 1 := by
+  have h := sum_filter_add_sum_filter_not X.powerset (fun T : Finset α => T.Nonempty)
+    fun T => q ^ #T
+  rw [filter_not_nonempty_powerset, sum_singleton] at h
+  have h2 := sum_pow_mul_eq_add_pow q 1 X
+  simp only [one_pow, mul_one] at h2
+  rw [h2, card_empty, pow_zero] at h
+  rw [add_comm 1 q]
+  linarith
+
 section Image
 
 variable {A B : Type*} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B]
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
--- SKEL unit=g15.wait_tower size=M route=inclusion-exclusion over nonempty subsets of each fibre
+omit [Fintype B] in
+/-- The induction behind `QHam.isLocallyBounded_image`: the fault paths containing `S₀` whose
+image contains `S`, for `S₀` outside the fibres of `S`. -/
+theorem norm_sum_subset_image_le (f : A → B) {W : Finset A → E} {q : ℝ} (hq : 0 ≤ q)
+    (hW : IsLocallyBounded W fun _ => q) {n : ℕ} (hn : ∀ b, #{a | f a = b} ≤ n) :
+    ∀ (S : Finset B) (S₀ : Finset A), (∀ a ∈ S₀, f a ∉ S) →
+      ‖∑ Φ with S₀ ⊆ Φ ∧ S ⊆ Φ.image f, W Φ‖ ≤ q ^ #S₀ * ((1 + q) ^ n - 1) ^ #S := by
+  intro S
+  induction S using Finset.induction_on with
+  | empty =>
+    intro S₀ _
+    have := hW S₀
+    rw [prod_const] at this
+    simpa using this
+  | @insert b S hb ih =>
+    intro S₀ hS₀
+    set F : Finset A := {a | f a = b} with hF
+    have hid : ∑ Φ with S₀ ⊆ Φ ∧ insert b S ⊆ Φ.image f, W Φ =
+        ∑ T ∈ F.powerset with T.Nonempty,
+          (-1 : ℝ) ^ (#T + 1) • ∑ Φ with S₀ ∪ T ⊆ Φ ∧ S ⊆ Φ.image f, W Φ := by
+      have hR : ∑ T ∈ F.powerset with T.Nonempty,
+          (-1 : ℝ) ^ (#T + 1) • ∑ Φ with S₀ ∪ T ⊆ Φ ∧ S ⊆ Φ.image f, W Φ =
+          ∑ Φ, ∑ T ∈ F.powerset with T.Nonempty, ((-1 : ℝ) ^ (#T + 1) •
+            if S₀ ∪ T ⊆ Φ ∧ S ⊆ Φ.image f then W Φ else 0) := by
+        rw [sum_comm]
+        refine sum_congr rfl fun T _ => ?_
+        rw [sum_filter, smul_sum]
+      rw [hR, sum_filter]
+      refine sum_congr rfl fun Φ _ => ?_
+      have hb' : b ∈ Φ.image f ↔ (F ∩ Φ).Nonempty := by
+        simp only [mem_image, hF]
+        constructor
+        · rintro ⟨a, ha, rfl⟩
+          exact ⟨a, by simp [ha]⟩
+        · rintro ⟨a, ha⟩
+          simp only [mem_inter, mem_filter, mem_univ, true_and] at ha
+          exact ⟨a, ha.2, ha.1⟩
+      by_cases h12 : S₀ ⊆ Φ ∧ S ⊆ Φ.image f
+      · have hc : ∀ T : Finset A, ((-1 : ℝ) ^ (#T + 1) •
+            if S₀ ∪ T ⊆ Φ ∧ S ⊆ Φ.image f then W Φ else 0) =
+            (if T ⊆ Φ then (-1 : ℝ) ^ (#T + 1) else 0) • W Φ := by
+          intro T
+          by_cases h3 : T ⊆ Φ <;> simp [union_subset_iff, h12, h3]
+        simp_rw [hc]
+        rw [← sum_smul, ← sum_filter, filter_filter]
+        have hfil : (F.powerset.filter fun T => T.Nonempty ∧ T ⊆ Φ) =
+            (F ∩ Φ).powerset.filter fun T => T.Nonempty := by
+          ext T
+          simp only [mem_filter, mem_powerset, subset_inter_iff]
+          tauto
+        rw [hfil, sum_powerset_nonempty_neg_one_pow]
+        by_cases hn : (F ∩ Φ).Nonempty
+        · simp [hn, h12, insert_subset_iff, hb'.mpr hn]
+        · simp [hn, insert_subset_iff, hb', h12]
+      · have hc : ∀ T : Finset A, ((-1 : ℝ) ^ (#T + 1) •
+            if S₀ ∪ T ⊆ Φ ∧ S ⊆ Φ.image f then W Φ else 0) = 0 := by
+          intro T
+          simp only [smul_eq_zero]
+          right
+          exact ite_eq_right_iff.mpr fun h => absurd ⟨(union_subset_iff.mp h.1).1, h.2⟩ h12
+        simp_rw [hc, sum_const_zero]
+        exact ite_eq_right_iff.mpr fun h => absurd ⟨h.1, (insert_subset_iff.mp h.2).2⟩ h12
+    rw [hid]
+    have hT : ∀ T ∈ F.powerset.filter (fun T : Finset A => T.Nonempty),
+        ‖(-1 : ℝ) ^ (#T + 1) • ∑ Φ with S₀ ∪ T ⊆ Φ ∧ S ⊆ Φ.image f, W Φ‖ ≤
+          q ^ #S₀ * ((1 + q) ^ n - 1) ^ #S * q ^ #T := by
+      intro T hT
+      have hTF : T ⊆ F := mem_powerset.mp (mem_filter.mp hT).1
+      have hfT : ∀ a ∈ T, f a = b := fun a ha => by simpa [hF] using hTF ha
+      have hdisj : Disjoint S₀ T := by
+        rw [disjoint_left]
+        intro a ha haT
+        exact hS₀ a ha (by rw [hfT a haT]; exact mem_insert_self b S)
+      have h := ih (S₀ ∪ T) fun a ha => by
+        rcases mem_union.mp ha with ha | ha
+        · exact fun h => hS₀ a ha (mem_insert_of_mem h)
+        · rw [hfT a ha]; exact hb
+      rw [norm_smul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
+      refine h.trans (le_of_eq ?_)
+      rw [card_union_of_disjoint hdisj, pow_add]
+      ring
+    have hr : 0 ≤ (1 + q) ^ n - 1 := by
+      have : 1 ≤ (1 + q) ^ n := one_le_pow₀ (by linarith)
+      linarith
+    refine (norm_sum_le _ _).trans ((sum_le_sum hT).trans ?_)
+    rw [← mul_sum, sum_powerset_nonempty_pow, card_insert_of_notMem hb, pow_succ, ← mul_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+    have : (1 + q) ^ #F ≤ (1 + q) ^ n := pow_le_pow_right₀ (by linarith) (hn b)
+    linarith
+
 /-- **Local boundedness along a map of the locations**: if `W` is locally bounded with rate `q`
 and every fibre of `f` has at most `n` elements, the weight of the images of the fault paths is
 locally bounded with rate `(1 + q) ^ n - 1`. -/
@@ -61,8 +190,10 @@ theorem isLocallyBounded_image (f : A → B) {W : Finset A → E} {q : ℝ} (hq 
     (hW : IsLocallyBounded W fun _ => q) {n : ℕ} (hn : ∀ b, #{a | f a = b} ≤ n) :
     IsLocallyBounded
       (NonMarkovianLevel.levelWeight (fun Φ : Finset A => Φ.image f) (AddMonoidHom.id E) W)
-      fun _ => (1 + q) ^ n - 1 := by
-  sorry
+      fun _ => (1 + q) ^ n - 1 :=
+  NonMarkovianLevel.isLocallyBounded_levelWeight _ (fun _ => le_rfl) fun S => by
+    have h := norm_sum_subset_image_le f hq hW hn S ∅ (by simp)
+    simpa [prod_const] using h
 
 end Image
 
