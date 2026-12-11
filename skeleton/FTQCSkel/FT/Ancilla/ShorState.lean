@@ -91,7 +91,6 @@ theorem vecGadget_krausOp_mem {Lb : Type*} [Finite Lb] {Γ : (Fin 2 × ι → F2
   rw [h2]
   exact h3
 
--- SKEL unit=g13.shor_state_prep size=M route=Cor 10.2, restrict_pauli on both parts, toLeft/toRight
 /-- **A gadget with a prepared ancilla from a gadget with a given ancilla.** Let `N s` be
 subspaces of two-block states and `V s` subspaces of operators. Suppose every Pauli branch of the
 preparation `P` on a fault path `Ψ` gives a state of `N #Ψ`, and that for every state `Γ` of
@@ -115,7 +114,19 @@ theorem ancGadget_krausOp_mem {Qp Lp Lb : Type*} [Fintype Qp] [DecidableEq Qp] [
     {Kf : ∀ l, A l → Matrix (Q → F2) (Q → F2) ℂ}
     (hK : (ancGadget P ep B eb K).IsKrausFault Φ Kf) (a : ∀ l, A l) :
     (ancGadget P ep B eb K).krausOp Kf a ∈ V Φ.card := by
-  sorry
+  refine (ancGadget P ep B eb K).krausOp_mem_of_forall_pauli (fun Pf hPf => ?_) hK a
+  obtain ⟨hP1, hP2⟩ := restrict_pauli P hep (Pf := fun l => Pf (Sum.inl l)) (Φ' := Φ.toLeft)
+    (fun l hl => hPf.1 _ (Finset.mem_toLeft.1 hl))
+    (fun l hl => hPf.2 _ fun h' => hl (Finset.mem_toLeft.2 h'))
+  obtain ⟨hB1, hB2⟩ := restrict_pauli B heb (Pf := fun l => Pf (Sum.inr l)) (Φ' := Φ.toRight)
+    (fun l hl => hPf.1 _ (Finset.mem_toRight.1 hl))
+    (fun l hl => hPf.2 _ fun h' => hl (Finset.mem_toRight.2 h'))
+  have h := hB _ _ (hP _ _ hP1) _ _ hB1
+  rw [Finset.card_toLeft_add_card_toRight] at h
+  change K * B.eval (fun l => restrictLin eb (Pauli.toMatrix (Pf (Sum.inr l)))) *
+    embedLin (P.eval fun l => restrictLin ep (Pauli.toMatrix (Pf (Sum.inl l)))) ∈ _
+  rw [hB2, hP2]
+  exact h
 
 end Combinators
 
@@ -171,7 +182,28 @@ noncomputable def shorStatePrep (ζ : (Q → F2) → ℂ) (t : ℕ) (ρ : ℕ �
 
 variable {lam κ : Type*} [Fintype lam] [DecidableEq lam]
 
--- SKEL unit=g13.shor_state_prep size=M route=shorCircuit_hilbert_isPrep at T = stateStab (enc v)
+/-- **Theorem 13.1 for the fixed circuit, for a state given with an encoding.** Let `S` be a
+stabilizer code of distance at least `2 t + 1` with a frame of least weight, and `ζ` a nonzero
+stabilizer state equal to the encoded state `enc v`. For every cat record, every initial state,
+every fault path `Φ` and arbitrary Kraus operators at its locations, the output of the Shor
+preparation of `ζ` satisfies the preparation properties PPP and PCP for `v` with `#Φ` faults. -/
+theorem shorStatePrep_isPrep_of_eq [Finite κ] {S : StabCode Q} (F : S.Frame lam κ)
+    (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {t : ℕ}
+    (hd : S.DistGE (2 * t + 1)) {v : (lam → F2) → ℂ} {ζ : (Q → F2) → ℂ}
+    (hvζ : F.encoderMatrix z *ᵥ v = ζ) (hv : ζ ≠ 0) (hT : IsStateHat (stateStab ζ).hat)
+    (ρ : ℕ → ℕ → Q → F2) (ψ₀ : (Q → F2) → ℂ) {Φ : Finset (ShorLoc (stateStab ζ) t)}
+    {A : ShorLoc (stateStab ζ) t → Type*} {K : ∀ l, A l → Matrix (Q ⊕ Q → F2) (Q ⊕ Q → F2) ℂ}
+    (hK : (shorStatePrep ζ t ρ ψ₀).IsKrausFault Φ K) (a : ∀ l, A l) :
+    Gadget.IsPrep F z t v ((shorStatePrep ζ t ρ ψ₀).krausOp K a) Φ.card := by
+  have hST : S ≤ stateStab ζ := fun P hP => (mem_stateStab hv).2
+    (hvζ ▸ StabCode.mem_codeSpace.1 (encoderMatrix_mulVec_mem_codeSpace F z v) P hP)
+  obtain ⟨hspan, hgS, hk₀⟩ := shorGen_spec (stateStab ζ)
+  obtain ⟨hGc, hPc⟩ := idealCat_hyps (κ := Q) t
+  exact shorCircuit_hilbert_isPrep hST hT (fun j k => fullLayer_toSymp _ _ k)
+    (fun j => (hk₀ j).symm ▸ hgS j) (by simpa only [CatCircuit.full_pauli] using hspan) le_rfl
+    (by simpa only [CatCircuit.full_pauli] using isSympDecoder_minWeightSympDecoder _ t)
+    hGc hPc F z hMin hd (by rw [hvζ]; exact mem_codeSpace_stateStab hv) (by rwa [hvζ]) ρ hK a ψ₀
+
 /-- **Theorem 13.1 for the fixed circuit.** Let `S` be a stabilizer code of distance at least
 `2 t + 1` with a frame of least weight, and `v` a logical state whose encoded state `enc v` is a
 nonzero stabilizer state. For every cat record, every initial state, every fault path `Φ` and
@@ -186,10 +218,9 @@ theorem shorStatePrep_isPrep [Finite κ] {S : StabCode Q} (F : S.Frame lam κ)
     {K : ∀ l, A l → Matrix (Q ⊕ Q → F2) (Q ⊕ Q → F2) ℂ}
     (hK : (shorStatePrep (F.encoderMatrix z *ᵥ v) t ρ ψ₀).IsKrausFault Φ K) (a : ∀ l, A l) :
     Gadget.IsPrep F z t v ((shorStatePrep (F.encoderMatrix z *ᵥ v) t ρ ψ₀).krausOp K a)
-      Φ.card := by
-  sorry
+      Φ.card :=
+  shorStatePrep_isPrep_of_eq F z hMin hd rfl hv hT ρ ψ₀ hK a
 
--- SKEL unit=g13.shor_state_prep size=M route=frame of stateStab ζ, shorStatePrep_isPrep, PPP
 /-- **The Shor preparation of a stabilizer state, without a frame** (Theorem 13.1). Let `ζ` be a
 nonzero state whose stabilizer is the stabilizer of a state. For every cat record, every initial
 state, every fault path `Φ` of at most `t` locations and arbitrary Kraus operators at its
@@ -200,7 +231,19 @@ theorem shorStatePrep_krausOp_mem_nearSpace {ζ : (Q → F2) → ℂ} (hζ : ζ 
     {K : ∀ l, A l → Matrix (Q ⊕ Q → F2) (Q ⊕ Q → F2) ℂ}
     (hK : (shorStatePrep ζ t ρ ψ₀).IsKrausFault Φ K) (a : ∀ l, A l) (hΦ : Φ.card ≤ t) :
     (shorStatePrep ζ t ρ ψ₀).krausOp K a ∈ nearSpace ζ Φ.card := by
-  sorry
+  obtain ⟨M, hM⟩ := (stateStab ζ).exists_isBasis
+  obtain ⟨L⟩ := (stateStab ζ).exists_logicalFrame
+  obtain ⟨F, rfl, -, hMin⟩ := StabCode.exists_frame hM L
+  obtain ⟨z⟩ := F.toLogicalFrame.nonempty_zeroState
+  have hζ' : ζ ∈ LinearMap.range (F.encoderMatrix z).mulVecLin := by
+    rw [F.range_encoderMatrix z]
+    exact mem_codeSpace_stateStab hζ
+  obtain ⟨v, hvζ⟩ := hζ'
+  have hd : (stateStab ζ).DistGE (2 * t + 1) := StabCode.distGE_iff_frame.2 (hT.distGE _)
+  have h := Gadget.IsPrep.mem_nearSpace hMin
+    (shorStatePrep_isPrep_of_eq F z hMin hd hvζ hζ hT ρ ψ₀ hK a) hΦ
+  change F.encoderMatrix z *ᵥ v = ζ at hvζ
+  rwa [hvζ] at h
 
 /-- The Pauli branches of the Shor preparation of a stabilizer state on a fault path of at most
 `t` locations are within as many Pauli errors of the state as the path has locations. -/
