@@ -37,8 +37,6 @@ namespace QSpec
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type} (A : QSpec Q n Out)
 
--- SKEL unit=g10.cp_inj_level size=M route=the proof of exists_sim of the Clifford chain with
--- the bad set badSetI and rectsOKI (simView and simView_out are generic in the bad set)
 set_option synthInstance.maxSize 256 in
 /-- **Lemma 14.5 with injections**: a realization of the compiled circuit with faults `F'` is
 simulated by a realization of the circuit with faults in `badSetI F'`. -/
@@ -47,7 +45,23 @@ theorem exists_simI [DecidableEq Out] {Eb : Type} [Fintype Eb] [DecidableEq Eb] 
     (r : A.compile.circuit.ViewLocalRealization A.compile.blk Eb F') :
     ∃ r0 : A.circuit.ViewLocalRealization A.blk (Sb Eb) (A.badSetI F'),
       r0.toViewRealization.out = r.toViewRealization.out := by
-  sorry
+  classical
+  have hsub : ∀ j, j ∉ A.badSetI F' → j ∉ A.badSet F' := fun j hj h =>
+    hj (mem_union_left _ h)
+  let G : ∀ j, j ∉ A.badSetI F' → CMCircuit.GoodLoc (A.decRect e₀ r (A.procCut F')) j :=
+    fun j hj => (A.rectsOKI Eb e₀ F' r j hj).choose
+  have hG : ∀ j hj, (G j hj).Pf =
+      (1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt (A.blk j) (A.sLead F' j) :=
+    fun j hj => (A.rectsOKI Eb e₀ F' r j hj).choose_spec
+  refine ⟨CMCircuit.simView (A.decRect e₀ r (A.procCut F')) (A.badSetI F') G (env0 r.env)
+    (env0_psd r.env_psd) (env0_trace r.env_trace), ?_⟩
+  funext o
+  rw [CMCircuit.simView_out (A.decRect e₀ r (A.procCut F')) (A.badSetI F') G rfl
+    (fun j hj d => by
+      rw [hG j hj]
+      exact gFilt_mul_eq _ _ _ _ fun b hb => A.leadInv Eb e₀ F' r j (hsub j hj) b hb d) o,
+    A.out_eq_decRect e₀ r (A.procCut F') o]
+  rfl
 
 /-- One level of the tower with the encoder locations of the injections fragile. -/
 noncomputable def cmLevelF [Nonempty Q] [Fintype Out] [DecidableEq Out] :
@@ -60,6 +74,63 @@ noncomputable def cmLevelF [Nonempty Q] [Fintype Out] [DecidableEq Out] :
     let e₀ : EM r.Eb := (0, fun _ => f (q₀, dq 0))
     obtain ⟨r0, h0⟩ := A.exists_simI e₀ r.real
     exact ⟨⟨Sb r.Eb, r0⟩, h0⟩
+
+omit [Fintype Q] [DecidableEq Q] in
+/-- In a segment, the only injection is the location `1` of the encoder of an injection. -/
+theorem segOp_isInj {a : QK Q} {t : ℕ} (h : (segOp a t).IsInj) : a.IsInj ∧ t = 1 := by
+  cases a with
+  | inj q =>
+    refine ⟨trivial, ?_⟩
+    change (segInj q t).IsInj at h
+    unfold segInj at h
+    split_ifs at h with ht
+    · interval_cases t <;> first | rfl | exact h.elim
+    · exact (ecK_not_isInj q _ h).elim
+  | _ => exact (segOp_not_isInj id t h).elim
+
+omit [Fintype Q] [DecidableEq Q] in
+/-- The encoder locations of an injection carry no EC gadget. -/
+theorem ecPos_eq_none {a : QK Q} (ha : a.IsInj) {t : ℕ} (ht : t < 21) : ecPos a t = none := by
+  cases a with
+  | inj q =>
+    simp only [ecPos]
+    split_ifs with h
+    · omega
+    · rfl
+  | _ => exact ha.elim
+
+/-- An injection of the compiled circuit is the location `1` of the segment of an injection. -/
+theorem compile_isInj {x : Fin (A.nc + 2)} (h : (A.compile.kind x).IsInj) :
+    (A.kind (A.locEq.symm x).1).IsInj ∧ (A.locEq.symm x).2.val = 1 :=
+  segOp_isInj h
+
+/-- A location of the compiled circuit placed at the gadget location `a` of `j` is the location
+`a` of the segment of `j`. -/
+theorem siteE_eq_gad {x : Fin (A.nc + 2)} {j : Fin (n + 2)} {a : Fin 459}
+    (h : A.siteE x = DagExRec.Site.gad (Lg := fun _ => Fin 459) j a) :
+    (A.locEq.symm x).1 = j ∧ (A.locEq.symm x).2.val = a.val := by
+  change A.siteOf (A.locEq.symm x).1 (A.locEq.symm x).2 = _ at h
+  unfold siteOf at h
+  split_ifs at h
+  · exact absurd h (DagExRec.Site.ec_ne_gad _ _ _ _)
+  · obtain ⟨h1, h2⟩ := Sigma.mk.inj_iff.1 (Sum.inr_injective h)
+    refine ⟨h1, ?_⟩
+    subst h1
+    exact congrArg Fin.val (eq_of_heq h2)
+
+/-- The location `t < 21` of the segment of an injection is placed at the gadget location `t`
+of the injection. -/
+theorem siteE_of_isInj {x : Fin (A.nc + 2)} (hI : (A.kind (A.locEq.symm x).1).IsInj)
+    (ht : (A.locEq.symm x).2.val < 21) :
+    A.siteE x = DagExRec.Site.gad (Lg := fun _ => Fin 459) (A.locEq.symm x).1
+      ⟨(A.locEq.symm x).2.val, by omega⟩ := by
+  change A.siteOf (A.locEq.symm x).1 (A.locEq.symm x).2 = _
+  have hn : ¬ ∃ y, ecPos (A.kind (A.locEq.symm x).1) (A.locEq.symm x).2 = some y ∧
+      Layout.HasNext A.blk (A.locEq.symm x).1.val y.1 := by
+    rintro ⟨y, hy, -⟩
+    rw [ecPos_eq_none hI ht] at hy
+    cases hy
+  simp only [siteOf, hn, ↓reduceDIte]
 
 end QSpec
 
