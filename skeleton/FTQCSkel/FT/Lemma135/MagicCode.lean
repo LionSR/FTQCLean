@@ -111,6 +111,145 @@ theorem magicAnc_mem_codeSpace : magicAnc F z j ∈ (magicCode F z j).codeSpace 
 theorem magicAnc₁_mem_codeSpace : magicAnc₁ F z j ∈ (magicCode F z j).codeSpace :=
   StabCode.mem_codeSpace.2 fun _ hP => mem_fixer.1 (StabCode.mem_ofSubgroup.1 hP).2
 
+/-- **A product operator on two blocks acts on a vectorized operator** by
+`Γ_M ↦ Γ_{B M Aᵀ}`, where `A` is the product of the factors on block `0` and `B` that of the
+factors on block `1`. -/
+theorem piKron_blocks_mulVec_vecState (a b : ι → Matrix F2 F2 ℂ)
+    (M : Matrix (ι → F2) (ι → F2) ℂ) :
+    Matrix.piKron (fun p : Fin 2 × ι => if p.1 = 0 then a p.2 else b p.2) *ᵥ vecState M =
+      vecState (Matrix.piKron b * M * (Matrix.piKron a)ᵀ) := by
+  funext u
+  let e : (ι → F2) × (ι → F2) ≃ (Fin 2 × ι → F2) :=
+    { toFun := fun x p => if p.1 = 0 then x.1 p.2 else x.2 p.2
+      invFun := fun v => (fun i => v (0, i), fun i => v (1, i))
+      left_inv := fun x => by ext i <;> simp
+      right_inv := fun v => by
+        funext p
+        obtain ⟨q, i⟩ := p
+        fin_cases q <;> simp }
+  simp only [Matrix.mulVec, dotProduct, vecState, Matrix.mul_apply, Matrix.transpose_apply,
+    Matrix.piKron_apply]
+  rw [← e.sum_comp, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  rw [Finset.sum_mul]
+  refine Finset.sum_congr rfl fun y _ => ?_
+  simp only [e, Equiv.coe_fn_mk, Fintype.prod_prod_type, Fin.prod_univ_two, Fin.isValue,
+    ↓reduceIte, one_ne_zero]
+  ring
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- Vectorization is linear. -/
+theorem vecState_smul (c : ℂ) (A : Matrix (ι → F2) (ι → F2) ℂ) :
+    vecState (c • A) = c • vecState A :=
+  rfl
+
+/-- The matrix of a Pauli operator without phase has real entries: its adjoint is its
+transpose. -/
+theorem conjTranspose_toMatrix_ofSymp (v : Symp ι F2) :
+    (Pauli.toMatrix (GenPauli.ofSymp v : Pauli ι))ᴴ =
+      (Pauli.toMatrix (GenPauli.ofSymp v : Pauli ι))ᵀ := by
+  ext t s
+  rw [Matrix.conjTranspose_apply, Matrix.transpose_apply, Pauli.toMatrix_apply]
+  split_ifs <;> simp
+
+/-- A matrix commuting with `Z_j` commutes with the gate `T_j`: both are diagonal in the bit
+`j`, and the matrix does not change that bit. -/
+theorem mul_tGate_of_mul_toMatrix_Z {M : Matrix (Fin k → F2) (Fin k → F2) ℂ}
+    (hM : M * Pauli.toMatrix (Pauli.Z j) = Pauli.toMatrix (Pauli.Z j) * M) :
+    M * Clifford.tGate j = Clifford.tGate j * M := by
+  ext t s
+  rw [Clifford.tGate, Clifford.rot_eq_diagonal, Matrix.mul_diagonal, Matrix.diagonal_mul]
+  by_cases h : t j = s j
+  · rw [h, mul_comm]
+  · have h1 := congrFun₂ hM t s
+    simp only [Matrix.mul_apply, Pauli.toMatrix_Z_apply, mul_ite, ite_mul, mul_zero, zero_mul,
+      Finset.sum_ite_eq', Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte] at h1
+    have h0 : M t s = 0 := by
+      rcases F2.eq_zero_or_eq_one (t j) with ht | ht <;>
+        rcases F2.eq_zero_or_eq_one (s j) with hs | hs
+      · exact absurd (ht.trans hs.symm) h
+      · rw [ht, hs] at h1
+        simp [show (1 : F2).val = 1 from rfl] at h1
+        linear_combination -h1 / 2
+      · rw [ht, hs] at h1
+        simp [show (1 : F2).val = 1 from rfl] at h1
+        linear_combination h1 / 2
+      · exact absurd (ht.trans hs.symm) h
+    rw [h0, zero_mul, mul_zero]
+
+/-- The adjoint of the encoder is unchanged by the code projector: `enc† Π = enc†`. -/
+theorem conjTranspose_encoderMatrix_mul_projector :
+    (F.encoderMatrix z)ᴴ * S.projector = (F.encoderMatrix z)ᴴ := by
+  have hP : S.projector * F.encoderMatrix z = F.encoderMatrix z :=
+    matrix_eq_of_forall_mulVec fun v => by
+      rw [← Matrix.mulVec_mulVec, StabCode.projector_eq_projMatrix]
+      exact Submodule.projMatrix_mulVec_of_mem _ (encoderMatrix_mulVec_mem_codeSpace F z v)
+  have hH : S.projectorᴴ = S.projector := by
+    rw [StabCode.projector_eq_projMatrix, Submodule.conjTranspose_projMatrix]
+  calc (F.encoderMatrix z)ᴴ * S.projector = (S.projectorᴴ * F.encoderMatrix z)ᴴ := by
+        rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose]
+    _ = (F.encoderMatrix z)ᴴ := by rw [hH, hP]
+
+/-- The magic ancilla is the vectorized encoded gate `enc T_j enc†`. -/
+theorem magicAnc_eq :
+    magicAnc F z j =
+      vecState (F.encoderMatrix z * Clifford.tGate j * (F.encoderMatrix z)ᴴ) := by
+  rw [magicAnc, cliffordAncState, encodedGate, Matrix.mul_assoc _ _ S.projector,
+    conjTranspose_encoderMatrix_mul_projector]
+
+/-- The transversal operator `⨂ zWj` acts on the encoder as the logical `± Z_j`. -/
+theorem exists_piKron_zWj_mul_encoderMatrix :
+    ∃ f : F2, Matrix.piKron (zWj F j) * F.encoderMatrix z =
+      sgn f • (F.encoderMatrix z * Pauli.toMatrix (Pauli.Z j : Pauli (Fin k))) := by
+  obtain ⟨f, hf⟩ := exists_toMatrix_eq_sgn_smul_piKron (F.toLogicalFrame.isHermitian_zbar j)
+  have h := F.toLogicalFrame.toMatrix_toHom_mul_encoderMatrix z (Pauli.Z j)
+  rw [StabCode.LogicalFrame.toHom_Z, hf, Matrix.smul_mul] at h
+  refine ⟨f, ?_⟩
+  rw [← h, smul_smul, sgn_mul_self, one_smul]
+  rfl
+
+/-- The second state is, up to sign, the vectorized encoded operator `enc Z_j T_j enc†`. -/
+theorem exists_magicAnc₁_eq :
+    ∃ f : F2, magicAnc₁ F z j = sgn f • vecState (F.encoderMatrix z *
+      (Pauli.toMatrix (Pauli.Z j : Pauli (Fin k)) * Clifford.tGate j) * (F.encoderMatrix z)ᴴ) := by
+  obtain ⟨f, hf⟩ := exists_piKron_zWj_mul_encoderMatrix F z j
+  refine ⟨f, ?_⟩
+  rw [magicAnc₁, magicAnc_eq, show corrW F j = fun p => if p.1 = 0 then
+      (fun _ : ι => (1 : Matrix F2 F2 ℂ)) p.2 else zWj F j p.2 from rfl,
+    piKron_blocks_mulVec_vecState (fun _ : ι => (1 : Matrix F2 F2 ℂ)) (zWj F j),
+    Matrix.piKron_one, Matrix.transpose_one, Matrix.mul_one,
+    ← vecState_smul, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hf]
+  simp only [Matrix.smul_mul, Matrix.mul_assoc]
+
+/-- The second state is not a multiple of the magic ancilla: otherwise `Z_j` would be a
+scalar. -/
+theorem smul_magicAnc_ne_magicAnc₁ (a : ℂ) : a • magicAnc F z j ≠ magicAnc₁ F z j := by
+  intro ha
+  obtain ⟨f, hf⟩ := exists_magicAnc₁_eq F z j
+  rw [magicAnc_eq, hf, ← vecState_smul, ← vecState_smul] at ha
+  have hEE := F.toLogicalFrame.conjTranspose_encoderMatrix_mul_self z
+  have red : ∀ D : Matrix (Fin k → F2) (Fin k → F2) ℂ,
+      (F.encoderMatrix z)ᴴ * (F.encoderMatrix z * D * (F.encoderMatrix z)ᴴ) *
+        F.encoderMatrix z = D := fun D => by
+    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hEE, Matrix.one_mul, Matrix.mul_assoc, hEE,
+      Matrix.mul_one]
+  have h1 := congrArg (fun M => (F.encoderMatrix z)ᴴ * M * F.encoderMatrix z)
+    (vecState_injective ha)
+  simp only [Matrix.mul_smul, Matrix.smul_mul, red] at h1
+  have hT : Clifford.tGate j * (Clifford.tGate j)ᴴ = 1 :=
+    Matrix.mem_unitaryGroup_iff.1 (Clifford.tGate_mem_unitaryGroup j)
+  have h2 := congrArg (· * (Clifford.tGate j)ᴴ) h1
+  simp only [Matrix.smul_mul, Matrix.mul_assoc, hT, Matrix.mul_one] at h2
+  have e0 := congrFun₂ h2 0 0
+  have e1 := congrFun₂ h2 (Pi.single j 1) (Pi.single j 1)
+  simp only [Matrix.smul_apply, one_apply_eq, smul_eq_mul, mul_one, Pauli.toMatrix_Z_apply,
+    ↓reduceIte, Pi.zero_apply, ZMod.val_zero, pow_zero, Pi.single_eq_same,
+    show (1 : F2).val = 1 from rfl, pow_one, mul_neg] at e0 e1
+  have := sgn_mul_self f
+  have h0 : sgn f = 0 := by linear_combination (e1 - e0) / 2
+  rw [h0, zero_mul] at this
+  exact zero_ne_one this
+
 -- SKEL unit=g13.magic_code size=L route=classes (p, h + p), p in N(S) orthogonal to z̄_j
 /-- **The code of the magic ancilla has one logical qubit**: its code space is spanned by
 `(I ⊗ T̄_j)|Φ̄⟩` and `(I ⊗ Z̄_j T̄_j)|Φ̄⟩`. -/
@@ -118,10 +257,11 @@ theorem codeSpace_magicCode :
     (magicCode F z j).codeSpace = Submodule.span ℂ {magicAnc F z j, magicAnc₁ F z j} := by
   sorry
 
--- SKEL unit=g13.magic_code size=S route=vecState_injective; Z_j is not a scalar
 /-- The two states spanning the code of the magic ancilla are linearly independent. -/
 theorem magicAnc₁_notMem_span : magicAnc₁ F z j ∉ Submodule.span ℂ {magicAnc F z j} := by
-  sorry
+  intro h
+  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.1 h
+  exact smul_magicAnc_ne_magicAnc₁ F z j a ha
 
 /-- **The code of the magic ancilla has one logical qubit.** -/
 theorem numLogical_magicCode : (magicCode F z j).numLogical = 1 := by
