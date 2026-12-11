@@ -79,51 +79,132 @@ noncomputable def c (t : Fin P.length) (ω : Fin P.length → RunCoord G) : ℂ 
     if x.fst = t ∧ guard G t ω = true then (G x.fst).scalar (slots G x.fst (ω t).1) x.snd
     else 0
 
--- SKEL unit=g17.su4_run size=S route=the guard reads coordinates before t only (pastRec_congr)
+/-- The guard of a step reads the coordinates before it only. -/
+theorem guard_congr (t : Fin P.length) {ω ω' : Fin P.length → RunCoord G}
+    (h : ∀ s < t, ω s = ω' s) : guard G t ω = guard G t ω' := by
+  unfold guard
+  rw [pastRec_congr t fun s hs => by rw [h s hs]]
+
+/-- Changing the coordinate of step `t` does not change the guard of step `t`. -/
+theorem guard_update (t : Fin P.length) (ω : Fin P.length → RunCoord G) (θ : RunCoord G) :
+    guard G t (Function.update ω t θ) = guard G t ω :=
+  guard_congr G t fun _ hs => Function.update_of_ne hs.ne _ _
+
 /-- The operator of a step depends on the coordinates up to its own only. -/
 theorem A_causal (t : Fin P.length) (ω ω' : Fin P.length → RunCoord G)
     (h : ∀ s ≤ t, ω s = ω' s) : A G t ω = A G t ω' := by
-  sorry
+  unfold A
+  rw [h t le_rfl, guard_congr G t fun s hs => h s hs.le]
+
+/-- The operator of step `t` after changing the coordinate of step `t` to `θ`. -/
+theorem A_update (t : Fin P.length) (ω : Fin P.length → RunCoord G) (θ : RunCoord G) :
+    A G t (Function.update ω t θ) = θ.2.elim (if guard G t ω then 0 else 1) fun x =>
+      if x.fst = t ∧ guard G t ω = true then (G x.fst).op (slots G x.fst θ.1) x.snd else 0 := by
+  rw [A, guard_update, Function.update_self]
+
+/-- The scalar of step `t` after changing the coordinate of step `t` to `θ`. -/
+theorem c_update (t : Fin P.length) (ω : Fin P.length → RunCoord G) (θ : RunCoord G) :
+    c G t (Function.update ω t θ) = θ.2.elim (if guard G t ω then 0 else 1) fun x =>
+      if x.fst = t ∧ guard G t ω = true then (G x.fst).scalar (slots G x.fst θ.1) x.snd
+      else 0 := by
+  rw [c, guard_update, Function.update_self]
+
+/-- A sum over the pairs with a given first component is a sum over the second component. -/
+theorem _root_.Fintype.sum_filter_fst_eq {α β M : Type*} [Fintype α] [Fintype β]
+    [DecidableEq α] [AddCommMonoid M] (a : α) (g : α × β → M) :
+    ∑ x : α × β with x.1 = a, g x = ∑ b, g (a, b) := by
+  rw [Finset.sum_filter, Fintype.sum_prod_type, Finset.sum_eq_single a (fun a' _ h => by
+    simp [h]) (by simp)]
+  simp
 
 open Classical in
--- SKEL unit=g17.su4_run size=M route=split the sum over Option and Sigma; Gadget.complete of G t
 /-- For every past and every fault set the operators of a step are a complete Kraus family. -/
 theorem A_complete (t : Fin P.length) (ω : Fin P.length → RunCoord G)
     (f : Finset (RunLoc G)) (ψ : V → ℂ) :
     ∑ θ : RunCoord G with θ.1 = f, vecNormSq (A G t (Function.update ω t θ) *ᵥ ψ) =
       vecNormSq ψ := by
-  sorry
+  rw [Fintype.sum_filter_fst_eq, Fintype.sum_option, Fintype.sum_sigma]
+  simp only [A_update, Option.elim]
+  cases guard G t ω
+  · simp
+  · rw [Finset.sum_eq_single t (fun s _ hs => by simp [hs]) (by simp)]
+    simpa using (G t).complete (slots G t f) ψ
 
--- SKEL unit=g17.su4_run size=S route=as A_causal
 /-- The scalar and the good event of a step depend on the coordinates up to its own only. -/
 theorem c_causal (t : Fin P.length) (ω ω' : Fin P.length → RunCoord G)
     (h : ∀ s ≤ t, ω s = ω' s) : c G t ω = c G t ω' ∧ (Good G t ω ↔ Good G t ω') := by
-  sorry
+  unfold c Good
+  rw [h t le_rfl, guard_congr G t fun s hs => h s hs.le]
+  exact ⟨rfl, Iff.rfl⟩
+
+/-- On a run whose guard of step `t` holds and whose coordinate of `t` is a record of the
+gadget of `t`, step `t` is good exactly when that gadget does not fail. -/
+theorem good_update_some_self (t : Fin P.length) (ω : Fin P.length → RunCoord G)
+    (hg : guard G t ω = true) (F : Finset (RunLoc G)) (r : (G t).Rec) :
+    Good G t (Function.update ω t (F, some ⟨t, r⟩)) ↔ ¬ (G t).fails (slots G t F, r) := by
+  rw [Good, guard_update, Function.update_self]
+  refine ⟨fun h => h ⟨t, r⟩ rfl rfl hg, fun h x hx _ _ => ?_⟩
+  cases Option.some.inj hx
+  exact h
 
 open Classical in
--- SKEL unit=g17.su4_run size=M route=Gadget.sum_normSq_scalar_le with LInstr.kraus_eq_zero_or_unit
 /-- The scalars of a step are unbiased. -/
 theorem c_unbiased (henc : ∀ φ, vecNormSq (enc φ) = vecNormSq φ) (t : Fin P.length)
     (ω : Fin P.length → RunCoord G) (f : Finset (RunLoc G)) (l : F2) :
     ∑ θ : RunCoord G with θ.1 = f ∧ bit G θ = l ∧ Good G t (Function.update ω t θ),
       Complex.normSq (c G t (Function.update ω t θ)) ≤ 1 := by
-  sorry
+  rw [← Finset.filter_filter, Finset.sum_filter, Fintype.sum_filter_fst_eq,
+    Fintype.sum_option, Fintype.sum_sigma]
+  simp only [c_update, Option.elim]
+  cases hg : guard G t ω
+  · simp only [Bool.false_eq_true, ↓reduceIte, and_false, map_zero, ite_self,
+      Finset.sum_const_zero, add_zero]
+    split_ifs <;> simp
+  · rw [Finset.sum_eq_single t (fun s _ hs => by simp [hs]) (by simp)]
+    simp only [↓reduceIte, map_zero, ite_self, zero_add, and_true]
+    have h := (G t).sum_normSq_scalar_le henc
+      (fun b => LInstr.kraus_eq_zero_or_unit _ b) (slots G t f) l
+    rw [Finset.sum_filter] at h
+    refine le_of_eq_of_le (Finset.sum_congr rfl fun r _ => ?_) h
+    simp only [bit, Option.elim, good_update_some_self G t ω hg]
 
--- SKEL unit=g17.su4_run size=M route=cases on the coordinate of t; Gadget.scalar_spec; progOp
 /-- **The law of a step of the run**: on a good run it acts on encoded states as its scalar
 times the encoded operator of the program for the recorded bits. -/
 theorem A_law (t : Fin P.length) (ω : Fin P.length → RunCoord G) (h : Good G t ω)
     (φ : (κ → F2) → ℂ) :
     A G t ω *ᵥ enc φ = c G t ω • enc (progOp P t (fun s => bit G (ω s)) *ᵥ φ) := by
-  sorry
+  have hop : progOp P t (fun s => bit G (ω s)) = if guard G t ω then
+      (P.get t).instr.kraus (bit G (ω t)) else (LInstr.skip : LInstr κ).kraus (bit G (ω t)) :=
+    rfl
+  rw [hop]
+  unfold A c Good at *
+  rcases hω : ω t with ⟨F, _ | ⟨s, r⟩⟩ <;> simp only [hω] at h ⊢
+  · cases guard G t ω <;> simp [bit, LInstr.kraus]
+  · by_cases hs : s = t ∧ guard G t ω = true
+    · obtain ⟨rfl, hg⟩ := hs
+      simp only [hg, and_self, ↓reduceIte, bit, Option.elim]
+      exact (G s).scalar_spec _ r (h ⟨s, r⟩ rfl rfl hg) φ
+    · simp [hs]
 
--- SKEL unit=g17.su4_run size=M route=image of the bad family of G t under Sigma.mk t
 /-- **The event that step `t` is not good is witnessed** by sets of faulty slots of the gadget
 of `t`, with the weight of that gadget. -/
 theorem witnessed_not_good (t : Fin P.length) :
     Witnessed (path G) (fun _ => p) (univ.map ⟨Sigma.mk t, sigma_mk_injective⟩)
       (fun ω => ¬ Good G t ω) β := by
-  sorry
+  obtain ⟨F, -, hw, he⟩ := (G t).witnessed
+  let e : (G t).Slot ↪ RunLoc G := Function.Embedding.sigmaMk (β := fun s => (G s).Slot) t
+  refine ⟨F.map ⟨Finset.map e, Finset.map_injective e⟩, fun f hf => ?_, fun ω hω => ?_,
+    ?_⟩
+  · obtain ⟨f, -, rfl⟩ := Finset.mem_map.mp hf
+    exact Finset.map_subset_map.mpr (Finset.subset_univ f)
+  · simp only [Good, not_forall] at hω
+    obtain ⟨⟨s, r⟩, hx, hs, hg, hf⟩ := hω
+    obtain rfl : s = t := hs
+    obtain ⟨f, hfF, hfs⟩ := hw (slots G s (ω s).1, r) (not_not.mp hf)
+    refine ⟨f.map e, Finset.mem_map_of_mem _ hfF, fun l hl => ?_⟩
+    obtain ⟨l, hlf, rfl⟩ := Finset.mem_map.mp hl
+    simpa [path, slots, e] using hfs hlf
+  · simpa [BadFamily.enumerator, e] using he
 
 end Run
 
@@ -147,7 +228,6 @@ noncomputable def Realization.ofGadgets (henc : ∀ φ, vecNormSq (enc φ) = vec
   law := Run.A_law G
 
 open Classical in
--- SKEL unit=g17.su4_run size=M route=proof of surface_threshold_words with P := prog gl
 /-- **The threshold for surface-code computation, for the run of a word by gadgets**
 (Section 17.3.5, in the form of Theorem 10.4). Below the threshold there are constants `a`,
 `b` such that for every size `N` and every `ε` a distance `d` and a factory level `r` with
@@ -180,6 +260,35 @@ theorem surface_threshold_gadgets {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p :
             statDist ((Realization.ofGadgets henc G).outputLaw ν (LogicalCompile.outFn gl) φ)
               (CompilingBudget.born (CompilingBudget.circuitOut
                 (gl.reverse.map MagicRealize.RGate.mat).prod (EuclideanSpace.single 0 1))) ≤ ε := by
-  sorry
+  obtain ⟨a, b, h⟩ := surface_threshold_numbers hΔ hc hcG hcR hp hr hε₀ hq
+  refine ⟨a, b, fun N ε hN hε hε1 => ?_⟩
+  obtain ⟨d, r, hd, hda, hra, hbound⟩ := h N ε hN hε hε1
+  refine ⟨d, r, hd, hda, hra,
+    fun {ι} _ _ gl hgl {V} _ _ enc henc G ν φ hν hν1 hφ noise => ?_⟩
+  have hborn : progLaw (LogicalCompile.prog gl) (LogicalCompile.outFn gl) φ =
+      CompilingBudget.born (CompilingBudget.circuitOut
+        (gl.reverse.map MagicRealize.RGate.mat).prod (EuclideanSpace.single 0 1)) :=
+    funext fun x => by
+      rw [LogicalCompile.progLaw_prog gl φ hφ x, LogicalCompile.wordMat, List.take_length]
+      simp [CompilingBudget.born, CompilingBudget.circuitOut, Complex.normSq_eq_norm_sq]
+  rw [← hborn]
+  set R := Realization.ofGadgets henc G
+  refine (R.statDist_le ν hν hν1 _ φ hφ).trans <| (R.prob_not_good_le hp.le
+    (fun t => univ.map ⟨Sigma.mk t, sigma_mk_injective⟩) (Run.witnessed_not_good G) _
+    (fun ω => mul_nonneg (hν _) (sum_nonneg fun _ _ => Complex.normSq_nonneg _)) noise).trans ?_
+  have hU : 0 ≤ uniformBound c Δ p d := by
+    unfold uniformBound
+    exact clusterBound_nonneg (by positivity) hr
+  have hF : 0 ≤ factoryBound 15 3 3 ε₀ (cR * uniformBound c Δ p d) r :=
+    factoryBound_nonneg hε₀.le (mul_nonneg hcR hU) r
+  have hPN : ((LogicalCompile.prog gl).length : ℝ) ≤ N := by
+    rw [LogicalCompile.length_prog]
+    exact_mod_cast (by omega : _ ≤ _).trans hgl
+  calc ((LogicalCompile.prog gl).length : ℝ) * (cG * uniformBound c Δ p d +
+        factoryBound 15 3 3 ε₀ (cR * uniformBound c Δ p d) r)
+      ≤ N * (cG * uniformBound c Δ p d +
+        factoryBound 15 3 3 ε₀ (cR * uniformBound c Δ p d) r) :=
+        mul_le_mul_of_nonneg_right hPN (by positivity)
+    _ ≤ ε := by linarith
 
 end SurfaceComputation
