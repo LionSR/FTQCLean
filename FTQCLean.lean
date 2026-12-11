@@ -84,6 +84,7 @@ import FTQCLean.Classical.Cyclic.BinaryGolay
 import FTQCLean.Classical.Cyclic.GolayDesign
 import FTQCLean.Classical.Cyclic.QuantumGolay
 import FTQCLean.Classical.DoublyEven
+import FTQCLean.Classical.HammingWeights
 import FTQCLean.Classical.Cyclic.HartmannTzeng
 import FTQCLean.Classical.Cyclic.KeyEquation
 import FTQCLean.Classical.Cyclic.Sugiyama
