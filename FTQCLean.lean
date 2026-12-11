@@ -839,6 +839,7 @@ import FTQCLean.FT.HGPSingleShotTeleportLogicalLaw
 import FTQCLean.FT.HGPSingleShotTeleportPrep
 import FTQCLean.FT.HGPSingleShotTeleportStep
 import FTQCLean.FT.HGPSingleShotThreshold
+import FTQCLean.FT.HGPSingleShotTowerLaw
 import FTQCLean.FT.HGPSurgery
 import FTQCLean.FT.HGPSurgeryDressed
 import FTQCLean.FT.HGPSurgeryMerged
@@ -1215,7 +1216,10 @@ import FTQCLean.FT.Tower.CSS.NumData
 import FTQCLean.FT.Tower.CSSBellPrep
 import FTQCLean.FT.Tower.CSSGateState
 import FTQCLean.FT.Tower.CSSInputBorn
+import FTQCLean.FT.Tower.CSSInputPauli
 import FTQCLean.FT.Tower.CSSLine
+import FTQCLean.FT.Tower.CSSStateVector
+import FTQCLean.FT.Tower.CSSUnfold
 import FTQCLean.FT.Tower.CausalFrame
 import FTQCLean.FT.Tower.CausalTower
 import FTQCLean.FT.Tower.Certificate
@@ -1385,6 +1389,7 @@ import FTQCLean.FT.Tower.Noiseless.Factor
 import FTQCLean.FT.Tower.Noiseless.LocOp
 import FTQCLean.FT.Tower.Noiseless.Logical
 import FTQCLean.FT.Tower.Noiseless.OutBlock
+import FTQCLean.FT.Tower.Noiseless.OutJoint
 import FTQCLean.FT.Tower.Noiseless.Rect
 import FTQCLean.FT.Tower.Noiseless.RectStep
 import FTQCLean.FT.Tower.Noiseless.Run
@@ -1428,6 +1433,8 @@ import FTQCLean.FT.Tower.PhysIdealOut
 import FTQCLean.FT.Tower.PhysIdealRec
 import FTQCLean.FT.Tower.PhysIdealRun
 import FTQCLean.FT.Tower.PhysIdealTape
+import FTQCLean.FT.Tower.PhysJunctionCirc
+import FTQCLean.FT.Tower.PhysJunctionInput
 import FTQCLean.FT.Tower.Post.AttemptBlock
 import FTQCLean.FT.Tower.Post.AttemptBlockEC
 import FTQCLean.FT.Tower.Post.AttemptFrame
@@ -1507,6 +1514,7 @@ import FTQCLean.FT.Tower.SigCheck
 import FTQCLean.FT.Tower.SigSweep
 import FTQCLean.FT.Tower.SingleFault
 import FTQCLean.FT.Tower.Steane
+import FTQCLean.FT.Tower.Steane.CSSTowerPrepares
 import FTQCLean.FT.Tower.Steane.Cert
 import FTQCLean.FT.Tower.Steane.Code
 import FTQCLean.FT.Tower.Steane.EC
@@ -1521,7 +1529,9 @@ import FTQCLean.FT.Tower.Steane.SweepCheck
 import FTQCLean.FT.Tower.Steane.Threshold
 import FTQCLean.FT.Tower.Steane.Tracked
 import FTQCLean.FT.Tower.Steane.Unencode
+import FTQCLean.FT.Tower.Steane.UnencodeDecodeState
 import FTQCLean.FT.Tower.Steane.UnencodeDecoding
+import FTQCLean.FT.Tower.Steane.UnencodePrepares
 import FTQCLean.FT.Tower.Steane.UnencodeTower
 import FTQCLean.FT.Tower.Steane.WellFormed
 import FTQCLean.FT.Tower.SteaneGadgets
@@ -1541,6 +1551,8 @@ import FTQCLean.FT.Tower.Tableau.Threshold
 import FTQCLean.FT.Tower.Tableau.Unique
 import FTQCLean.FT.Tower.Threshold
 import FTQCLean.FT.Tower.Tower
+import FTQCLean.FT.Tower.TowerOutCoef
+import FTQCLean.FT.Tower.TowerOutState
 import FTQCLean.FT.Tower.Tracking
 import FTQCLean.FT.Tower.Transversal
 import FTQCLean.FT.Tower.TruncExRec
@@ -1549,8 +1561,11 @@ import FTQCLean.FT.Tower.Unencode
 import FTQCLean.FT.Tower.UnencodeBad
 import FTQCLean.FT.Tower.UnencodeBell
 import FTQCLean.FT.Tower.UnencodeCriteria
+import FTQCLean.FT.Tower.UnencodeDecodeState
 import FTQCLean.FT.Tower.UnencodeMarginal
 import FTQCLean.FT.Tower.UnencodeOutput
+import FTQCLean.FT.Tower.UnencodePrepares
+import FTQCLean.FT.Tower.UnencodePreparesStep
 import FTQCLean.FT.Tower.UnencodeRecState
 import FTQCLean.FT.Tower.UnencodeRecords
 import FTQCLean.FT.Tower.UnencodeSize

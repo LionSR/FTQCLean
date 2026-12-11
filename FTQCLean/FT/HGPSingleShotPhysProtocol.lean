@@ -11,9 +11,10 @@ import FTQCLean.FT.SingleShotPhysEff
 
 Gottesman (`arXiv:1310.2984v3`, Theorem 1 and §§5–7) claims that the output distribution of the
 fault-tolerant simulation under local stochastic noise is close to the output distribution of the
-ideal circuit. `SingleShotBlocks.Phys.Spec.tvDist_physLaw_le` proves this for one physical circuit
-of the single-shot engine (`SingleShotBlocks.Phys.Spec`), under the tower-and-extraction bound
-`SingleShotCSS.TeleTowerBound` and a list of hypotheses. This file reads that circuit off a
+ideal circuit. `SingleShotBlocks.Phys.Spec.tvDist_towerLaw_le` proves this for one run of the
+single-shot engine (`SingleShotBlocks.Phys.Spec`) whose pairs are the outputs of faulted Steane
+towers, under the tower-and-extraction bound `SingleShotCSS.TeleTowerBound` and a list of
+hypotheses. This file reads that circuit off a
 protocol `SingleShotCSS.CSSProtocol` and proves the hypotheses that follow from the structure of
 the protocol. The bound for the protocol and its family form are stated in
 `FTQCLean/FT/HGPSingleShotPhysGuarantee.lean`, where the remaining hypotheses are discharged.
@@ -23,18 +24,20 @@ the protocol. The bound for the protocol and its family form are stated in
 The physical circuit of a protocol `Pr` (`CSSProtocol.physSpec`) has the chain of teleported
 gates, the codes of the pairs, the initial pairs and the slots of `Pr`, the checks of `hgp H H`,
 and the data `CSSProtocol.PhysData`: a pivot basis of the code of every pair (the encoding
-network) and an extraction slot of `Pr.S₀` steps with the `X` checks first
+network of the intermediate circuit `Spec.circ`, which the composite circuit does not run) and an
+extraction slot of `Pr.S₀` steps with the `X` checks first
 (`ExtractionSchedule.XFirst`).
 
 ## The noise
 
-The fault-set law of `tvDist_physLaw_le` lives on the joint locations of the `Nt + Ni` towers of
+The fault-set law of `tvDist_towerLaw_le` lives on the joint locations of the `Nt + Ni` towers of
 `Pr.code` (ancilla pairs of the gates first) and of the counted cells of the engine and the
 read-out. These are the counted locations `Pr.Loc` of the protocol, whose towers run in the order
 of the clock (`finAddFlip`), through `CSSProtocol.protocolLocEquiv`; the counts agree exactly
-(`CSSProtocol.card_jointLoc_eq_card_loc`). The labels of the encoding networks, the injection
-waits and the initial preparations of the physical circuit carry no counted location; the cells
-of the engine that host no operation of the circuit are counted but their faults do not act.
+(`CSSProtocol.card_jointLoc_eq_card_loc`). The initial preparations of the data qubits carry no
+counted location, and neither do the encoding networks and injection waits of the intermediate
+circuit `Spec.circ`, which are not part of the composite circuit; the cells of the engine that
+host no operation of the circuit are counted but their faults do not act.
 
 ## Main definitions
 
@@ -50,15 +53,16 @@ of the engine that host no operation of the circuit are counted but their faults
 * `SingleShotCSS.CSSProtocol.initSynFree_of_eq_anc`: initial pairs that are ancilla pairs of
   logical CSS gates, such as encoded Bell pairs, have no syndrome.
 * `SingleShotCSS.CSSProtocol.pairSynFree_physSpec`, `card_effXE_le`, `card_effZE_le`,
-  `mult_effXE_le`, `mult_effZE_le`: the hypotheses of `tvDist_physLaw_le` that follow from the
+  `mult_effXE_le`, `mult_effZE_le`: the hypotheses of `tvDist_towerLaw_le` that follow from the
   protocol, with spreads at most `2 D` and multiplicities at most `S₀`.
 * `SingleShotCSS.CSSProtocol.card_jointLoc_eq_card_loc`.
 
-**Scope restriction:** the physical circuit is that of `SingleShotBlocks.Phys.Spec`, with its
-restrictions (`FTQCLean/FT/HGPSingleShotPhysLaw.lean`): ideal encoding networks for the pairs,
-syndromes extracted with bare ancillas, the `X` checks first
-(`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`), and the gates run one after the
-other. The junction between the outputs of the towers and the physical pairs is open
+**Scope restriction:** the circuit is the composite of `SingleShotBlocks.Phys.Spec.towerLaw`,
+with the restrictions of `FTQCLean/FT/HGPSingleShotTowerLaw.lean`: Pauli faults with an
+adversary's kernel that depends on the fault set only, syndromes extracted with bare ancillas,
+the `X` checks first (`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`), the gates run
+one after the other, the outputs of the towers are the qubits of the blocks without transfer
+locations, and the initial pairs wait without noise from the end of their towers to round `0`
 (`docs/paper-gaps/gottesman_unencoding.tex`).
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,

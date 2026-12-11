@@ -194,11 +194,12 @@ error of $v$ on the outputs of $C_0$ lies in $S$.
   encoded Bell pair, for a given $C_0$. The level-$n$ statements no longer rest on the independence
   of the corrected output from the record at the levels above $0$: within the frame semantics the
   hypothesis at level $k+1$ reduces to soundness at level $k+1$ and the two certificate fields
-  above. The state-level statement remains available
-  (\leanid{OutCirc.stabTerm_mem_stateStab}: if the corrected output traced onto the outputs is the
-  probability of the record times one state $\rho$, the residual of every $Z$-type input error
-  stabilizes $\rho$); record independence of the corrected output is now only its interpretation
-  in terms of states.
+  above. The state-level statement is proved separately: at every record of the fault-free
+  circuit of level $n$, the output corrected by the tracking rule and traced onto the output
+  qubits is the probability of the record times the state that $C_0$ prepares
+  (\leanid{OutCirc.Prepares}, \leanid{Steane.steane_prepares_lev}); for $C_0$ the preparation
+  \leanid{cssState} of the CSS state of a binary code $V$ that state is the CSS state of $V$
+  (\leanid{Steane.steane_cssState_prepares_lev}).
 \item An instance of the logical circuit satisfying the hypothesis at level $0$ for the subspace
   $S_p$ of the gate stages. It suffices to check the single-qubit $Z$ input errors
   (\leanid{OutCirc.comap_outFrame_mem_of_zAt}); for a circuit without measurements the
@@ -370,14 +371,28 @@ frame reading is then derived as an equality of laws
 read-outs, the mixture over the samples of the joint noise of the Born laws of the circuit with
 the fault pattern of the sample, is the law of the corrected output of the noiseless Bell
 records and final points under an independent uniform tape and of the error vectors of the
-sample. Under the tower bound over the $N_t+N_i$ towers this law is within $\varepsilon$ in
-total variation of the Born law of the logical circuit on the logical CSS state of the joint
-read-outs of the initial pairs, which need not be a product over the blocks
-(\leanid{SingleShotBlocks.Phys.Spec.tvDist_physLaw_le}). Read off a protocol
+sample. In this circuit the pairs come from ideal encoding networks with the residual errors
+of the towers injected on the waits after them; it is the intermediate model of the proof. The
+composite circuit in which every pair is the output of a faulted Steane tower of level $\ell$ of
+the CSS state of its pair code (\leanid{SingleShotBlocks.Phys.Spec.towerLaw}) removes the
+encoding networks and the injection waits, takes the tower outputs as the qubits of the pairs,
+and applies the Pauli frame of every tower, read from its noisy record, as a shift of the record
+read by the controller. Its law equals the law of the intermediate circuit
+(\leanid{SingleShotBlocks.Phys.Spec.towerLaw_eq_physLaw}): at the noisy record $s'$ of a tower
+with faults $F$, its output is the probability of the ideal record $s'+\mathrm{flip}\,F$ times
+the CSS state with the residual error at that record (\leanid{OutCirc.towerOut_of_prepares},
+from \leanid{Steane.steane_cssState_prepares_lev}), the CSS state is the average over the tape
+of the encoding network, and the noisy records are reindexed by the ideal ones, which is possible
+because the adversary's kernel sees the fault set only. Under the tower bound over the $N_t+N_i$
+towers the law of the composite is within $\varepsilon$ in total variation of the Born law of the
+logical circuit on the logical CSS state of the joint read-outs of the initial pairs, which need
+not be a product over the blocks (\leanid{SingleShotBlocks.Phys.Spec.tvDist_towerLaw_le}). Read
+off a protocol
 (\leanid{SingleShotCSS.CSSProtocol.physSpec}), with the fault-set law on its counted locations,
 stopped small-set-flip decoders and the read-out in $C_Z^\perp/C_X$, this is the bound
 \leanid{SingleShotCSS.CSSProtocol.PhysBound}, quantified over every well-formed schedule with at
-least one gate, every choice of encoding networks and extraction slot, every set of read-out
+least one gate, every choice of pivot bases of the pair codes and extraction slot, every set of
+read-out
 points at the end on occupied blocks, every local stochastic fault-set law of rate $p$ and every
 adversary's kernel; the constant-overhead family satisfies it at every rate below its threshold
 (\leanid{SingleShotCSSFamily.constant_overhead_protocol_phys}), and for $\beta_t\ge1$ and every
@@ -388,17 +403,17 @@ The liveness conditions of the preceding scope restriction are derived from the 
 
 \textbf{Scope restriction (physical circuit).} Compared with Theorem~1 and \S\S5--7
 of~\cite{G14}: the faults are Pauli faults and the adversary's kernel depends on the set of
-faulty locations only; the pairs come from ideal encoding networks, and the residual error of
-each tower is injected on the waits after them, so the junction between the outputs of the
-towers and the physical pairs is open; only logical CSS gates are covered, with no supply of
-magic states; the logical circuit acts block by block, with no gate between two data blocks; the
+faulty locations only, not on the outcomes of the towers or of the engine; the Pauli frames of
+the towers are applied classically, as a shift of the record read by the controller; the outputs
+of the towers are the qubits of the blocks, with no transfer location; only logical CSS gates are
+covered, with no supply of magic states; the logical circuit acts block by block, with no gate between two data blocks; the
 gates and the towers run one after the other; the syndromes are extracted with bare ancillas,
 the $Z$-type checks of a slot first
 (\texttt{docs/paper-gaps/gottesman\_bare\_ancilla\_extraction.tex});
 the final read-out is in the $Z$ basis; the codes of the initial pairs have no syndrome; the
 stored initial pairs wait without locations and without noise; classical computation takes no
-time step and no location; the encoding networks, the injection waits and the initial
-preparations carry no counted location; and the bound $N_t+N_i\le W^{\beta_t}$ on the number of
+time step and no location; the initial preparations of the data qubits carry no counted
+location; and the bound $N_t+N_i\le W^{\beta_t}$ on the number of
 towers leaves room for a gate and an initial pair only when $\beta_t\ge1$.
 
 \section{Elimination}
@@ -406,15 +421,18 @@ towers leaves room for a gate and an initial pair only when $\beta_t\ge1$.
 The hypothesis at level $0$ is discharged for the ancilla \leanid{cssGate} of every frame pair
 of logical CSS gates (\leanid{cssGate_h0_symp}), and the laws of the tower faults are derived from
 one noise law on all locations, and the frame reading of the records is derived for the physical
-circuit of the protocol (\leanid{SingleShotBlocks.Phys.Spec.physLaw_eq_frame}). What remains:
-the junction between the outputs of the towers and the physical pairs, that is, that the output
-of a tower is the ideally encoded pair with its residual error, in place of the ideal encoding
-networks with the residual injected after them; the state-level statement that
-\leanid{cssGate}$(H,C_Z,L)$ prepares $(I\otimes\bar U)|\bar\Phi\rangle$; and the restrictions
-of the run and of the physical circuit (an adversary choosing as a function of the fault path
-only, Pauli faults, the placements of the tower qubits as data, logical CSS gates acting block by
-block, sequential gates, $Z$ read-out, stored initial pairs without noise, uncounted classical
-computation and fault-free labels).
+circuit of the protocol (\leanid{SingleShotBlocks.Phys.Spec.physLaw_eq_frame}), and the bound is
+stated on the composite circuit in which every pair is the output of a faulted tower
+(\leanid{SingleShotBlocks.Phys.Spec.tvDist_towerLaw_le}). What remains: the state-level
+statement that \leanid{cssGate}$(H,C_Z,L)$ prepares $(I\otimes\bar U)|\bar\Phi\rangle$ for
+the logical Clifford gate $\bar U$ (it prepares the CSS state of its code,
+\leanid{cssState_prepares}); and the
+restrictions of the run and of the physical circuit (an adversary choosing as a function of the
+fault path only, Pauli faults, the Pauli frames of the towers applied as a shift of the
+controller's input, the tower outputs identified with the qubits of the blocks without transfer
+locations, logical CSS gates acting block by block, sequential gates, bare ancillas with the
+$Z$-type checks of a slot first, $Z$ read-out, stored initial pairs without noise, uncounted classical
+computation, and $\beta_t\ge1$ for the existence of a protocol).
 
 \begin{thebibliography}{3}
 \bibitem{G14}

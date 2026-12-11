@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HGPSingleShotPhysProtocol
+import FTQCLean.FT.HGPSingleShotTowerLaw
 
 /-!
 # The bound of the physical circuit of the constant-overhead protocol
@@ -11,7 +12,9 @@ import FTQCLean.FT.HGPSingleShotPhysProtocol
 Gottesman (`arXiv:1310.2984v3`, Theorem 1 and §§5–7) claims that the output distribution of the
 fault-tolerant simulation under local stochastic noise is close to the output distribution of the
 ideal circuit. This file states that bound for the physical circuit of a protocol
-(`SingleShotCSS.CSSProtocol.PhysBound`) with every datum of the circuit fixed except the ones the
+(`SingleShotCSS.CSSProtocol.PhysBound`), the composite circuit in which every pair of blocks is
+the output of a faulted Steane tower of the CSS state of its pair code
+(`SingleShotBlocks.Phys.Spec.towerLaw`), with every datum of the circuit fixed except the ones the
 claim quantifies over, proves it from the tower bound of the protocol, states it for the
 constant-overhead family (`SingleShotCSSFamily.constant_overhead_protocol_phys`), and shows that
 it applies to a protocol of the family for every large number of logical qubits
@@ -40,7 +43,7 @@ The remaining data are fixed:
   `SingleShotCSS.logMe` (`logRead_frame`); invertibility follows from the commutation form of the
   frame pair, so no logical basis is needed.
 * Liveness: `SingleShotBlocks.Phys.Spec.liveN_mul_add_iff` computes the live blocks of the physical
-  circuit from `schedOcc`, giving the liveness hypotheses of `Phys.Spec.tvDist_physLaw_le`
+  circuit from `schedOcc`, giving the liveness hypotheses of `Phys.Spec.tvDist_towerLaw_le`
   (`dataLive_of_schedOcc`, `endLive_of_schedOcc`, `liveRun_of_schedOcc`).
 
 ## Main definitions
@@ -66,10 +69,11 @@ The remaining data are fixed:
 statements here differ as follows.
 
 * The faults are Pauli faults, and the adversary's kernel depends only on the set of faulty
-  locations.
-* The ancilla pairs come from ideal encoding networks, and the residual error of each tower is
-  injected on the injection waits; the junction between the outputs of the towers and the
-  physical pairs is open (`docs/paper-gaps/gottesman_unencoding.tex`).
+  locations, not on the outcomes of the towers or of the engine.
+* The Pauli frames of the towers are applied classically, as a shift of the record read by the
+  controller (`SingleShotBlocks.Phys.Spec.frameRec`).
+* The outputs of the towers are the qubits of the blocks, with no transfer location
+  (`docs/paper-gaps/gottesman_unencoding.tex`).
 * Only logical CSS gates (`HGPCSSGate`) are covered, and the logical circuit acts block by block
   through `logMe`.
 * The gates and the towers run one after the other, on a well-formed schedule with at least one
@@ -480,7 +484,7 @@ noncomputable def logMe (G : HGPCSSGate H) : LogX H ≃ₗ[F2] LogX H :=
   LinearEquiv.ofInjectiveEndo (logAct G) (logAct_injective G)
 
 /-- **Every logical CSS gate acts on the read-out by its logical action** on points of zero
-syndrome: this is the hypothesis `hM` of `Phys.Spec.tvDist_physLaw_le` for `logRead` and `logMe`.
+syndrome: this is the hypothesis `hM` of `Phys.Spec.tvDist_towerLaw_le` for `logRead` and `logMe`.
 -/
 theorem logRead_frame (G : HGPCSSGate H) (v : Symp (Qb κ ι) F2)
     (hv : hgpSympCheck H *ᵥ v = 0) : logRead H (G.frame v) = logMe G (logRead H v) := by
@@ -607,7 +611,10 @@ data of the physical circuit `Pr.physSpec hs.1 d`, every set `fin` of read-out p
 on blocks occupied at the end of the schedule (`schedOcc`), every fault-set law `w` on the
 counted locations `Pr.Loc` local stochastic of rate `p`, and every adversary's kernel `κP`
 choosing Pauli faults on the faulty cells and tower faults from the fault set: the law of the
-controller's final read-outs at `fin`, with the stopped small-set-flip decoders `ssfDecS`,
+controller's final read-outs at `fin` of the composite circuit (`Phys.Spec.towerLaw`), in which
+every pair is the output of the faulted Steane tower of level `Pr.level` of the CSS state of its
+pair code and the Pauli frames of the towers shift the record read by the controller, with the
+stopped small-set-flip decoders `ssfDecS`,
 `ssfDecS₁` and the logical read-out `logRead` in the `Z` basis, under the noise `w` and `κP` read
 along `protocolLocEquiv`, is within `ε` in total variation of the Born law, on `fin`, of the
 logical circuit with the logical actions `logMe` of the gates on the logical CSS state of the
@@ -620,7 +627,7 @@ def PhysBound (p ε : ℝ) : Prop :=
   ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
     (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
     tvDist
-      ((Pr.physSpec hs.1 d).physLaw (fun k => cssState (Pr.code k)) (fun _ => Pr.level)
+      ((Pr.physSpec hs.1 d).towerLaw (fun k => cssState (Pr.code k)) (fun _ => Pr.level)
         ((Pr.physSpec hs.1 d).ctrl (ssfDecS H B) (ssfDecS₁ H) (fun k => (Pr.gate k).frame)
           (logRead H) fin)
         (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
@@ -633,8 +640,8 @@ def PhysBound (p ε : ℝ) : Prop :=
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- **The tower bound of the protocol gives the bound of its physical circuit**
-(`Phys.Spec.tvDist_physLaw_le`), when every bit and every check of `H` has degree at most
-`D ≥ 1`. The hypotheses of `tvDist_physLaw_le` are discharged by: `IsWellScheduled.init_ne`
+(`Phys.Spec.tvDist_towerLaw_le`), when every bit and every check of `H` has degree at most
+`D ≥ 1`. The hypotheses of `tvDist_towerLaw_le` are discharged by: `IsWellScheduled.init_ne`
 (the initial blocks avoid the first ancilla pair), `dataLive_of_schedOcc`, `pairSynFree_physSpec`,
 `card_effXE_le` and `mult_effXE_le` (spreads at most `2 D`, multiplicities at most `S₀`),
 `ssfDecS_spec`, `ssfDecS₁_spec`, `logRead_stab`, `logRead_x`, `logRead_frame`,
@@ -645,7 +652,7 @@ theorem physBound_of_towerBound {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j)
   intro hs hNt hsyn d fin hfin w hw κP hκ0 hκ1
   have hd : (Pr.physSpec hs.1 d).DataLive :=
     (Pr.physSpec hs.1 d).dataLive_of_schedOcc fun k => (hs.2 k).1
-  exact (Pr.physSpec hs.1 d).tvDist_physLaw_le h (by norm_num) hNt rfl rfl hd
+  exact (Pr.physSpec hs.1 d).tvDist_towerLaw_le h (by norm_num) hNt rfl rfl hd
     (Pr.pairSynFree_physSpec hs.1 d hsyn) (hs.init_ne hNt) hs.1 (ssfDecS H B) (ssfDecS_spec B)
     (ssfDecS₁ H) ssfDecS₁_spec
     (Pr.card_effXE_le hD hcn hrn hs.1 d) (Pr.card_effZE_le hD hcn hrn hs.1 d)
@@ -719,7 +726,7 @@ family with `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block and a number 
 `W ≤ B k_m` and `B N ≤ η / R · W`, and for every sequence of `Nt` logical CSS gates `G k` on
 blocks `tele k` and every family of `Ni` initial pairs `V0 j` on blocks `i₁ j`, `i₂ j` with
 `Nt + Ni ≤ W ^ βt`, the protocol `F.protocol s hs S₀ βt W m B Nt Ni tele G i₁ i₂ V0` has data for
-its physical circuit (encoding networks and an `X`-first slot) and satisfies:
+its physical circuit (pivot bases of the pair codes and an `X`-first slot) and satisfies:
 
 * the guarantees `CSSProtocol.Guarantee` of `constant_overhead_protocol` with spreads `2 D` and
   multiplicities `S₀`: at most `η / R · W` qubits alive at every time step, the clock serving the

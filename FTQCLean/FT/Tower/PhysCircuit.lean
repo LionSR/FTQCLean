@@ -66,10 +66,12 @@ A fault pattern on all of `Spec.Lab` is restricted to them.
 The circuit itself, the distinctness of its labels, the preparation of every qubit before use and
 the Born law are in `FTQCLean.FT.Tower.PhysCircuitLaw`.
 
-**Scope restriction (ideal pair encoders with injected residuals; bare ancillas, `X` sector first;
-sequential gates):** the pairs of blocks are prepared by noiseless encoding networks followed by
-fault-free waits, which carry the residual errors of the towers as Pauli faults; that the output
-of a tower is such a state is not shown here. The syndrome is extracted with one bare ancilla per
+**Scope restriction (bare ancillas, `X` sector first; sequential gates):** in this circuit the
+pairs of blocks are prepared by noiseless encoding networks followed by fault-free waits, which
+carry the residual errors of the towers as Pauli faults. This is the intermediate model of the
+proof, not the circuit of the bound: the composite circuit, in which the outputs of the faulted
+towers are the pairs, has the same law (`SingleShotBlocks.Phys.Spec.towerLaw_eq_physLaw`,
+`FTQCLean.FT.HGPSingleShotTowerLaw`). The syndrome is extracted with one bare ancilla per
 check, every `CNOT` of the `Z`-type checks preceding every `CNOT` of the `X`-type checks of a slot,
 not with the cat-state ancillas of Gottesman (`arXiv:1310.2984v3`, Section 5); see
 `docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`. The gates are teleported one after
@@ -299,16 +301,18 @@ def cellA (t : Fin T) (i : Fin B) (a : CX ⊕ CZ) (j : Fin E.S₀) : E.Lab :=
 def lR (b : Fin (T + 1)) (i : Fin B) (q : Q) : E.Lab :=
   .inl (.inr (b, (i, q)))
 
-/-- The preparation of qubit `o` of pair `c` by its encoding network. -/
+/-- The preparation of qubit `o` of pair `c` by its encoding network (a fault-free label of the
+intermediate circuit only; the composite circuit `Spec.circJ` has no such label). -/
 def lEP (c : Fin (Nt + Ni)) (o : Q ⊕ Q) : E.Lab :=
   .inr (.inl (c, o))
 
-/-- The `CNOT` `pr` of the encoding network of pair `c`. -/
+/-- The `CNOT` `pr` of the encoding network of pair `c` (a fault-free label of the intermediate
+circuit only). -/
 def lEC (c : Fin (Nt + Ni)) (pr : (Q ⊕ Q) × (Q ⊕ Q)) : E.Lab :=
   .inr (.inr (.inl (c, pr)))
 
 /-- The injection wait on qubit `o` of pair `c`, which carries the residual error of its
-tower. -/
+tower (a label of the intermediate circuit only, not a counted location). -/
 def lI (c : Fin (Nt + Ni)) (o : Q ⊕ Q) : E.Lab :=
   .inr (.inr (.inr (.inl (c, o))))
 

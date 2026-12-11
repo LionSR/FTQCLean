@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.PhysJunctionInput
+import FTQCLean.FT.Tower.Steane.CSSTowerPrepares
 
 /-!
 # The law of the engine fed by the outputs of the unencoding towers
@@ -11,9 +12,11 @@ import FTQCLean.FT.Tower.PhysJunctionInput
 In Gottesman's protocol (`arXiv:1310.2984v3`, Sections 6–7 and Theorem 1) the ancilla pairs of
 the teleported gates and the initial pairs are the outputs of preparation and unencoding towers,
 which run under the same noise as the engine. This file defines the law of the composite
-(`Spec.towerLaw`) and proves that it is the physical law `Spec.physLaw` of the engine with ideal
+(`Spec.towerLaw`), proves that it is the law `Spec.physLaw` of the intermediate circuit with ideal
 encoding networks and the residual errors of the towers injected on the pairs
-(`Spec.towerLaw_eq_physLaw`), whenever every tower prepares the CSS state of its pair code.
+(`Spec.towerLaw_eq_physLaw`), whenever every tower prepares the CSS state of its pair code, and
+proves the bound of Theorem 1 for the composite whose towers are the Steane towers of the CSS
+states of the pair codes (`Spec.tvDist_towerLaw_le`).
 
 The composite is the following. Under the joint noise of the towers and the engine (a fault set,
 the adversary's faults at the faulty engine locations and Pauli faults at the faulty tower
@@ -54,12 +57,34 @@ composite are those of `Spec.physLaw`.
   residuals injected.
 * `SingleShotBlocks.Phys.Spec.towerLaw_eq_physLaw`: the law of the composite is the physical
   law, when every tower prepares the CSS state of its pair code.
+* `SingleShotBlocks.Phys.Spec.tvDist_towerLaw_le`: with the Steane towers of level `ℓ` of the
+  CSS states of the pair codes, the law of the controller's final read-outs of the composite is
+  within `ε` in total variation of the logical Born law, under `SingleShotCSS.TeleTowerBound`
+  over the `Nt + Ni` towers and a fault-set law that is local stochastic of rate `p`.
 
-**Scope restriction:** the statement inherits the restrictions of `Spec.physLaw` other than the
-ideal encoding networks (`FTQCLean.FT.HGPSingleShotPhysLaw`). The adversary's kernel depends on
-the fault set only, not on the outcomes of the towers or of the engine. The initial pairs wait
-from the end of their towers to the first round without counted locations
-(`docs/paper-gaps/gottesman_unencoding.tex`).
+**Scope restriction:** compared with Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7, the
+composite differs as follows.
+
+* The faults are Pauli faults, and the adversary's kernel depends on the fault set only, not on
+  the outcomes of the towers or of the engine.
+* The Pauli frames of the towers are applied classically: they enter as a shift of the record
+  read by the controller (`Spec.frameRec`).
+* The outputs of the towers are the qubits of the blocks, with no transfer location, and the
+  initial pairs wait without noise from the end of their towers to round `0`
+  (`docs/paper-gaps/gottesman_unencoding.tex`).
+* The gates are CSS gates (`HGPCSSGate`), and the logical circuit acts block by block through
+  the maps `Me`.
+* The gates are sequential, one per period.
+* The syndromes are extracted with bare ancillas, the `X` checks first
+  (`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`).
+* The final read-out is in the `Z` basis.
+* Classical computation (decoding, frame updates) takes no time step and no location.
+* Some conditions on the live blocks are hypotheses of `Spec.tvDist_towerLaw_le`: the data block
+  of every gate is live when the gate starts, and every read-out point is at the end, on a block
+  live at the end and live in the logical run.
+* The initial blocks are prepared in pairs, by the codes of the initial pairs; their logical
+  state is the logical CSS state of the joint read-outs of the points of these codes
+  (`initReadSpace`), which need not be a product over the blocks.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1 and Sections 6–7.
@@ -277,5 +302,123 @@ theorem towerLaw_eq_physLaw [DecidableEq Out] (hT : 0 < T)
     (E.cellFault X n ω.1.1 ω.1.2.1) (towerAnc X n ω) o)).symm
   simp only [jointWeight, mul_assoc]
   rfl
+
+end SingleShotBlocks.Phys.Spec
+
+/-! ### The bound of the engine fed by the towers -/
+
+namespace SingleShotBlocks.Phys.Spec
+
+open CSSTower.BlockProg CSSTower.ExtProg ExtractionSchedule SingleShotSpace ConstantOverheadCircuit
+  SingleShotBlocks SingleShotCSS HGPSSF ComposableFT
+
+variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι] {H : Matrix κ ι F2}
+  {B T Nt Ni : ℕ} (E : Spec B T Nt Ni (Qb κ ι) (κ × ι) (ι × κ))
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+open Classical Relation SingleShot CircuitMemory FTQCLean.Tower in
+/-- **The engine fed by the towers is close to the logical Born law** (Gottesman
+`arXiv:1310.2984v3`, Theorem 1 and §§5–7). Every pair of the engine is the output of a faulted
+Steane tower of level `ℓ` (`steaneUnenc.lev`) on the preparation of the CSS state of its pair
+code: the ancilla codes of the gates `G` and the codes `V0` of the initial pairs. Under the joint
+noise of these towers, the engine cells and the read-out cells, with a fault-set law `w` local
+stochastic of rate `p` and an adversary's kernel `κP` choosing Pauli faults on the faulty
+locations from the fault set, the law of the controller's final read-outs at the points `fin`,
+with the Pauli frames of the towers read from their records (`Spec.towerLaw`), is within `ε` in
+total variation of the Born law of the logical circuit on the logical CSS state of the logical
+subspace of the initial state, the joint read-outs of the points of the CSS states of the
+initial pair codes `V0 j` placed on their blocks (`initReadSpace`), given the
+tower-and-extraction bound `TeleTowerBound` over the `Nt + Ni` towers.
+
+The proof identifies the law with the intermediate model `Spec.physLaw`
+(`Spec.towerLaw_eq_physLaw`; every tower prepares the CSS state of its pair code,
+`Steane.steane_cssState_prepares_lev`) and bounds that law. -/
+theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
+    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd)
+    (hNt : 0 < Nt) (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
+    (hc : E.PairSynFree)
+    (hI : ∀ j, E.init₁ j ≠ (E.chain.gate ⟨0, hNt⟩).anc₁ ∧
+      E.init₁ j ≠ (E.chain.gate ⟨0, hNt⟩).anc₂ ∧ E.init₂ j ≠ (E.chain.gate ⟨0, hNt⟩).anc₁ ∧
+        E.init₂ j ≠ (E.chain.gate ⟨0, hNt⟩).anc₂)
+    (hinj : Function.Injective (Sum.elim E.init₁ E.init₂))
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
+      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
+    (hsX : ∀ l, #(E.effXE l) ≤ s) (hsZ : ∀ l, #(E.effZE l) ≤ s)
+    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXE l) ≤ K')
+    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZE l) ≤ K')
+    (G : Fin Nt → HGPCSSGate H) (hA : ∀ k, E.code (Fin.castAdd Ni k) = (G k).anc)
+    {O : Type} [AddCommGroup O] [Module F2 O] [Fintype O] [DecidableEq O]
+    (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
+    (hrdx : ∀ v, rd v = rd (Symp.mk (Symp.x v) 0)) (Me : Fin Nt → O ≃ₗ[F2] O)
+    (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 → rd ((G j).frame v) = Me j (rd v))
+    (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι)) (hV0 : ∀ j, E.code (Fin.natAdd Nt j) = V0 j)
+    (fin : Finset (Fin (T + 1) × Fin B)) (hfinL : ∀ m ∈ fin, m.1 = Fin.last T ∧ E.EndLive m.2)
+    (hlive : ∀ m ∈ fin, E.chain.liveRun Nt m.2 = 1)
+    (w : Finset (JointLoc (steaneTowers
+      (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) fun _ => ℓ) E.Cells) → ℝ)
+    (hw : IsLocalStochastic w fun _ => p)
+    (κP : Finset (JointLoc (steaneTowers
+      (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) fun _ => ℓ) E.Cells) →
+      (E.Cells → Fault) × TowerChoice (steaneTowers
+        (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) fun _ => ℓ) → ℝ)
+    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) :
+    tvDist
+      (E.towerLaw (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) (fun _ => ℓ)
+        (E.ctrl decS decS₁ (fun k => (G k).frame) rd fin) w κP)
+      (pushforward (fun y : Fin B → O => fun m : fin => y m.1.2)
+        fun y => ‖LogicalCSS.permVec (E.chain.logicalCirc Me Nt)
+          (LogicalCSS.cssVec (initReadSpace rd E.init₁ E.init₂ V0)) y‖ ^ 2) ≤ ε := by
+  have hT := E.chain.pos_rounds hNt
+  have hprep : ∀ c, (steaneUnenc.lev (cssState (Fin.append (fun k => (G k).anc) V0 c)) ℓ).Prepares
+      (steaneUnenc.frLev (cssState (Fin.append (fun k => (G k).anc) V0 c)) decTrX decTrZ ℓ)
+      (CSSInput.cssRho (E.code c)) := by
+    intro c
+    have hcode : E.code c = Fin.append (fun k => (G k).anc) V0 c := by
+      induction c using Fin.addCases with
+      | left k => rw [hA k, Fin.append_left]
+      | right j => rw [hV0 j, Fin.append_right]
+    rw [hcode]
+    exact Steane.steane_cssState_prepares_lev _ ℓ
+  rw [E.towerLaw_eq_physLaw _ _ _ hT hprep]
+  have hSp0 : ∀ j, ∀ v ∈ (BlockCSS.cssPhase (V0 j)).map pairSymp.toLinearMap,
+      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 ∧
+        (fun i => rd (initBlock E.init₁ E.init₂ (Pi.single j (fstBlock v))
+          (Pi.single j (sndBlock v)) i)) ∈ initReadSpace rd E.init₁ E.init₂ V0 := by
+    intro j v hv
+    obtain ⟨q, hq, rfl⟩ := Submodule.mem_map.1 hv
+    rw [LinearEquiv.coe_coe, fstBlock_pairSymp_eq_halfL, sndBlock_pairSymp_eq_halfR]
+    have hq' : q ∈ BlockCSS.cssPhase (E.code (Fin.natAdd Nt j)) := by
+      rw [hV0 j]
+      exact hq
+    obtain ⟨h1, h2⟩ := E.hgpSympCheck_half_of_pairSynFree hHX hHZ hc _ hq'
+    exact ⟨h1, h2, initRead_single_mem rd _ _ V0 hq⟩
+  have hπ : pushforward (fun r : E.labs → Bool => fun i => rd (E.tapeInit (CSSLine.ext r) i))
+      (unifLabTape E.labs) = LogicalCSS.unifOn (initReadSpace rd E.init₁ E.init₂ V0) := by
+    rw [E.pushforward_tapeInit_labs hT rd, funext hV0]
+  have hD := E.injDisj_of hNt hI hinj
+  have hfin : ∀ m ∈ fin, E.chain.period * Nt ≤ m.1 := fun m hm => by
+    rw [(hfinL m hm).1, Fin.val_last]
+    exact E.chain.period_mul_le
+  refine le_of_eq_of_le ?_ (h.tvDist_born_init_le hVd E.chain hNt fin (stagger E.slot E.τX)
+    (stagger E.slot E.τZ) decS hdecS decS₁ hdecS₁ _ E.effXE E.effZE hsX hsZ hKX hKZ G rd hrd Me
+    hM _ E.init₁ E.init₂ hI hinj V0 _ hSp0
+    (fun j v hv => Submodule.mem_map.2 ⟨_, cssState_mem _ v hv, rfl⟩) w hw (E.engKernel _ _ κP)
+    (E.engKernel_nonneg _ _ hκ0) (E.sum_engKernel _ _ hκ0 hκ1) (unifLabTape E.labs)
+    (isProbDist_unifLabTape _) (fun r => E.tapeInit (CSSLine.ext r))
+    (fun r i => E.hgpSympCheck_tapeInit
+      (fun j _ hy => E.hgpSympCheck_half_of_pairSynFree hHX hHZ hc _ hy) _ i)
+    (fun r => E.tapeAncL (CSSLine.ext r)) (fun r => E.tapeAncR (CSSLine.ext r))
+    (fun r j => E.frame_tapeAncL_add_tapeAncR_mem G hA _ j)
+    hπ hfin hlive)
+  congr 1
+  rw [E.physLaw_eq_frame hHX hHZ hd hD hc decS decS₁ _ (fun k => (G k).frame_mem_hgpSympStab) rd
+    hrd hrdx fin hfinL]
+  simp only [← E.initTeleErrX_engSample hNt G V0 ℓ, ← E.initTeleErrZ_engSample hNt G V0 ℓ]
+  rw [← E.pushforward_engSample]
 
 end SingleShotBlocks.Phys.Spec

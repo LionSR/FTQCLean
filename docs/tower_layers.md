@@ -574,9 +574,7 @@ core and changes nothing in it.
   `CircuitMemory.IsPairStab`); the stabilizer hypothesis is reduced to level `0` in
   `UnencodeStab.lean` (`docs/paper-gaps/gottesman_unencoding.tex`).
 - `UnencodeMarginal.lean`: the partial trace onto the output qubits (`outTrace`) and its Pauli
-  conjugation rule (`outTrace_conj`); the stabilizer of a state (`stateStab`); if the corrected output traced onto the outputs is, at every record of
-  positive probability, the probability of the record times one state `ρ`, the residual of every
-  `Z`-type input error stabilizes `ρ` (`OutCirc.stabTerm_mem_stateStab`); a `Z`-type input error
+  conjugation rule (`outTrace_conj`); the stabilizer of a state (`stateStab`); a `Z`-type input error
   that flips no record (no measurements, `Frag.flipIn_eq_zero_of_not_isMeas`) has its final error
   on the outputs in the stabilizer of the output at every record
   (`OutCirc.comap_outFrame_mem_stateStab`), the hypothesis at level `0` of `UnencodeStab.lean`

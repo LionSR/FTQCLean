@@ -328,7 +328,9 @@ variable {Out : Type} (X : Fin (Nt + Ni) → FTQCLean.Tower.OutCirc Out (Q ⊕ Q
 `arXiv:1310.2984v3`, §7): the adversary's fault on every faulty counted location, no fault on the
 other counted locations, the residual error of tower `c` (`SingleShotCirc.towerAnc`) on the
 injection waits of pair `c`, and no fault on the encoding networks and the initial preparations;
-restricted to the labels of the circuit. -/
+restricted to the labels of the circuit. This is the fault pattern of the intermediate circuit
+`Spec.circ` of `Spec.physLaw`, whose law is that of the engine fed by the faulted towers
+(`Spec.towerLaw_eq_physLaw`). -/
 noncomputable def physFault (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault)) :
     E.labs → Fault :=
   E.circFault (E.faultOf (fun l => if l ∈ ω.1.1.toLeft then ω.1.2.1 l else 0) (towerAnc X n ω))

@@ -25,12 +25,14 @@ class to it.
 * `SingleShotBlocks.Phys.Spec.xRun_circ_r`, `Spec.zRun_circ_r`, `Spec.record_circ`: the runs and
   the record of the circuit are those of the program on all labels.
 
-**Scope restriction (ideal pair encoders with injected residuals; bare ancillas, `X` sector first;
-sequential gates):** the circuit is that of `FTQCLean.FT.Tower.PhysCircuit`: noiseless encoding
-networks of the pairs followed by fault-free waits carrying the residual errors of the towers,
-one bare ancilla per check with the `Z`-type `CNOT`s of a slot first, not the cat-state ancillas
-of Gottesman (`arXiv:1310.2984v3`, Section 5), see
-`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`; gates teleported one after another.
+**Scope restriction (bare ancillas, `X` sector first; sequential gates):** the circuit is that
+of `FTQCLean.FT.Tower.PhysCircuit`: noiseless encoding networks of the pairs followed by
+fault-free waits carrying the residual errors of the towers (the intermediate model, whose law
+is that of the composite circuit fed by the faulted towers,
+`SingleShotBlocks.Phys.Spec.towerLaw_eq_physLaw`), one bare ancilla per check with the
+`Z`-type `CNOT`s of a slot first, not the cat-state ancillas of Gottesman (`arXiv:1310.2984v3`,
+Section 5), see `docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`; gates teleported one
+after another.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Sections 5–7.

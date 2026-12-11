@@ -14,17 +14,11 @@ qubits), and shows that conjugating by a Pauli operator before the partial trace
 the reduced matrix by the Pauli operator restricted to the outputs (`outTrace_conj`). It defines
 the symplectic vectors of the Pauli operators that fix a state (`stateStab`).
 
-The main statement (`OutCirc.stabTerm_mem_stateStab`) is the state-level content of the
-stabilizer hypothesis of the soundness of unencoding (Gottesman, `arXiv:1310.2984v3`, Section 6,
-lines 449–502; Aliferis–Gottesman–Preskill, `quant-ph/0504218`, §5): if, at every record of
-positive probability, the output corrected by the tracking rule is the probability of the record
-times one fixed state `ρ` (the tracking rule is correct), then the residual of a `Z`-type input
-error without faults (`OutCirc.stabTerm`) is the symplectic vector of a Pauli operator fixing
-`ρ`. A `Z`-type input error that flips no record, as in a circuit without measurements, has its
-final error on the outputs in the stabilizer of the corrected output at every record
-(`OutCirc.comap_outFrame_mem_stateStab`): for a measurement-free logical circuit this is the
-hypothesis at level `0` from which `FT/Tower/UnencodeStab.lean` derives the stabilizer hypothesis
-of unencoding at every level.
+A `Z`-type input error that flips no record, as in a circuit without measurements, has its final
+error on the outputs in the stabilizer of the corrected output at every record
+(`OutCirc.comap_outFrame_mem_stateStab`; Gottesman, `arXiv:1310.2984v3`, Section 6,
+lines 449–502): for a measurement-free logical circuit this is the hypothesis at level `0` from
+which `FT/Tower/UnencodeStab.lean` derives the stabilizer hypothesis of unencoding at every level.
 
 ## Main definitions
 
@@ -34,15 +28,8 @@ of unencoding at every level.
 ## Main statements
 
 * `FTQCLean.Tower.outTrace_conj`: the partial trace of a Pauli conjugate.
-* `FTQCLean.Tower.OutCirc.stabTerm_mem_stateStab`: for a correct tracking rule, the residual of a
-  `Z`-type input error stabilizes the output state.
 * `FTQCLean.Tower.OutCirc.comap_outFrame_mem_stateStab`: a `Z`-type input error that flips no
   record stabilizes the output.
-
-**Scope restriction (unencoding semantics):** in `OutCirc.stabTerm_mem_stateStab` the correctness
-of the tracking rule (the corrected output state does not depend on the record) is a hypothesis,
-a statement about the noiseless states of the circuit. Recorded in
-`docs/paper-gaps/gottesman_unencoding.tex`.
 -/
 
 open Matrix Finset
@@ -218,30 +205,11 @@ def stateStab (ρ : Matrix (O → F2) (O → F2) ℂ) : AddSubgroup (Symp O F2) 
     refine ⟨P, ?_, hP⟩
     rw [ZModModule.neg_eq_self]
 
-/-! ### The residual of a `Z`-type input error stabilizes the output -/
+/-! ### A `Z`-type input error that flips no record stabilizes the output -/
 
 namespace OutCirc
 
 variable {Out : Type} (X : OutCirc Out O)
-
-/-- **The residual of a `Z`-type input error stabilizes the output** (Gottesman `1310.2984v3`,
-Section 6, lines 449–502): if at the record `r` and at the record shifted by the flip of `v`
-the output corrected by the tracking rule `fr` is the probability of the record times the state
-`ρ`, then `stabTerm fr v r` is the symplectic vector of a Pauli operator fixing `ρ`. -/
-theorem stabTerm_mem_stateStab (fr : (X.circ.Loc → F2) → Symp O F2)
-    {ρ : Matrix (O → F2) (O → F2) ℂ}
-    (hind : ∀ s, X.circ.frag.recLaw s ≠ 0 →
-      outTrace X.out (X.outState fr s) = (X.circ.frag.recLaw s : ℂ) • ρ)
-    {v : Symp X.circ.Q F2} (hv : Symp.x v = 0) {r : X.circ.Loc → F2}
-    (hr : X.circ.frag.recLaw r ≠ 0) :
-    X.stabTerm fr v r ∈ stateStab ρ := by
-  have hr' : X.circ.frag.recLaw (r + X.circ.frag.flipIn v 0) ≠ 0 := by
-    rwa [Frag.recLaw_add_flipIn _ hv]
-  have h := congrArg (outTrace X.out) (X.conj_outState_add_flipIn fr hv r)
-  rw [outTrace_conj, hind _ hr', hind _ hr, Frag.recLaw_add_flipIn _ hv,
-    X.comap_toSymp_stabPauli, Matrix.mul_smul, Matrix.smul_mul] at h
-  refine ⟨GenPauli.ofSymp (X.stabTerm fr v r), GenPauli.toSymp_ofSymp _, ?_⟩
-  exact smul_right_injective _ (Complex.ofReal_ne_zero.2 hr) h
 
 /-- **A `Z`-type input error that flips no record stabilizes the output** (Gottesman
 `1310.2984v3`, Section 6, lines 449–502): if the input error `v` of `Z` type flips no record (as
