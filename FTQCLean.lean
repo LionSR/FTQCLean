@@ -493,6 +493,7 @@ import FTQCLean.ForMathlib.Combinatorics.Joints
 import FTQCLean.ForMathlib.Combinatorics.Dilworth
 import FTQCLean.ForMathlib.Combinatorics.LittlewoodOfford
 import FTQCLean.ForMathlib.Combinatorics.LoomisWhitney
+import FTQCLean.ForMathlib.Matrix.HadamardInequality
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
