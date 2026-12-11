@@ -529,6 +529,7 @@ import FTQCLean.ForMathlib.Combinatorics.MaxCut
 import FTQCLean.ForMathlib.Combinatorics.TriangleCount
 import FTQCLean.ForMathlib.Combinatorics.LovaszPartition
 import FTQCLean.ForMathlib.Combinatorics.DenseCore
+import FTQCLean.ForMathlib.Combinatorics.GallaiMilgram
 import FTQCLean.ForMathlib.Matrix.HadamardInequality
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
