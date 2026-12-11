@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CompiledDistilled
-import FTQCSkel.FT.MeasurementFree.DeferredLaw
+import FTQCLean.FT.MeasurementFree.DeferredLaw
 
 /-!
 # Measurement-free fault tolerance for universal circuits
