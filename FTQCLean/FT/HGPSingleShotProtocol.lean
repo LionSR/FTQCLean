@@ -387,7 +387,7 @@ theorem exists_card_alive_clockTimeline_le (slot : Fin B → Fin s) (f : α → 
   rcases (clockAncTimeline (P * Nt) P S₀ s slot A).alive u |>.eq_empty_or_nonempty with
     ha | ⟨x₀, hx₀⟩ <;>
     rcases card_clockTower_alive (fun k => f (V k)) hPK hLP u with hw | ⟨k₀, hk1, hk2, hw⟩ <;>
-    beta_reduce at hw
+    beta_reduce at hw ⊢
   · refine ⟨0, fun j => j.elim0, 0, ?_⟩
     rw [hold 0 _ 0 (Nat.zero_le _), ha, card_empty, hw]
     omega
