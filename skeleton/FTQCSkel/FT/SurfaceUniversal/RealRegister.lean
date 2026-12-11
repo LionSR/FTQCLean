@@ -99,7 +99,76 @@ theorem sum_vecNormSq_slice (hij : i ≠ j) (Ψ : Reg n α → ℂ) :
     ← (glueEquiv hij).sum_comp]
   simp [glueEquiv, glue_glue, glue_pick, Fintype.sum_prod_type, mul_sum]
 
+/-- A product state whose factor on every patch is fixed by `B` there is fixed by `B` applied to
+any one patch. -/
+theorem onPatch_mulVec_prod (k : Fin n) (B : Matrix (α → F2) (α → F2) ℂ)
+    {φ : Fin n → (α → F2) → ℂ} (hφ : B *ᵥ φ k = φ k) :
+    onPatch k B *ᵥ (fun x => ∏ l, φ l (getP l x)) = fun x => ∏ l, φ l (getP l x) := by
+  funext x
+  rw [onPatch_mulVec]
+  have hsplit : ∀ y : Reg n α, ∏ l, φ l (getP l y) =
+      φ k (getP k y) * ∏ l ∈ univ.erase k, φ l (getP l y) :=
+    fun y => (Finset.mul_prod_erase univ _ (mem_univ k)).symm
+  have hrest : ∀ w, ∏ l ∈ univ.erase k, φ l (getP l (setP k x w)) =
+      ∏ l ∈ univ.erase k, φ l (getP l x) :=
+    fun w => prod_congr rfl fun l hl => by rw [getP_setP_ne (ne_of_mem_erase hl)]
+  simp only [hsplit, hrest, getP_setP, ← mul_assoc, ← Finset.sum_mul]
+  congr 1
+  exact congrFun hφ (getP k x)
+
+/-- The inner product of two product states of the register is the product over the patches of
+the inner products of their factors. -/
+theorem star_prod_dotProduct_prod (φ χ : Fin n → (α → F2) → ℂ) :
+    star (fun x : Reg n α => ∏ l, φ l (getP l x)) ⬝ᵥ (fun x => ∏ l, χ l (getP l x)) =
+      ∏ l, star (φ l) ⬝ᵥ χ l := by
+  simp only [dotProduct, Pi.star_apply, star_prod, ← Finset.prod_mul_distrib]
+  rw [Fintype.prod_sum, ← (Equiv.curry (Fin n) α F2).sum_comp]
+  rfl
+
 end PatchRegister
+
+/-- The state of every patch in the encoding of a basis state is in the code space of the
+patch. -/
+theorem patchKet_mem (m : ℕ) (x : κ → F2) (k : Fin (nPatch κ)) :
+    patchKet m x k ∈ (surfaceCode m).toStabCode.codeSpace := by
+  induction k using Fin.addCases with
+  | left q =>
+    simp only [patchKet, Fin.addCases_left]
+    exact (surfaceLogicalBlock m).ket_mem_codeSpace _
+  | right s =>
+    simp only [patchKet, Fin.addCases_right]
+    split_ifs
+    · exact (surfaceLogicalBlock m).ket_mem_codeSpace 0
+    · exact (surfaceLogicalBlock m).ketPlus_mem_codeSpace
+
+/-- The state of every patch in the encoding of a basis state is a unit vector. -/
+theorem star_patchKet_dotProduct_self (m : ℕ) (x : κ → F2) (k : Fin (nPatch κ)) :
+    star (patchKet m x k) ⬝ᵥ patchKet m x k = 1 := by
+  induction k using Fin.addCases with
+  | left q => simp [patchKet, LogicalBlock.star_ket_dotProduct]
+  | right s =>
+    simp only [patchKet, Fin.addCases_right]
+    split_ifs
+    · simpa using (surfaceLogicalBlock m).star_ket_dotProduct 0 0
+    · simp [LogicalBlock.ketPlus, LogicalBlock.star_ketX_dotProduct]
+
+/-- The encodings of the basis states of the logical register are orthonormal. -/
+theorem star_regBasis_dotProduct (m : ℕ) (x y : κ → F2) :
+    star (regBasis m x) ⬝ᵥ regBasis m y = if x = y then 1 else 0 := by
+  unfold regBasis
+  rw [PatchRegister.star_prod_dotProduct_prod]
+  split_ifs with h
+  · subst h
+    exact prod_eq_one fun k _ => star_patchKet_dotProduct_self m x k
+  · obtain ⟨q, hq⟩ := Function.ne_iff.mp h
+    refine prod_eq_zero (mem_univ (dataPatch q)) ?_
+    simp [patchKet, dataPatch, LogicalBlock.star_ket_dotProduct, hq]
+
+/-- The encoding of a basis state of the logical register is in the code space of the
+register. -/
+theorem regBasis_mem (m : ℕ) (x : κ → F2) : regBasis m x ∈ surfRegCode (nPatch κ) m :=
+  fun k g hg => PatchRegister.onPatch_mulVec_prod k _
+    (StabCode.mem_codeSpace.mp (patchKet_mem m x k) g hg)
 
 variable [DecidableEq κ]
 
@@ -107,16 +176,28 @@ variable [DecidableEq κ]
 noncomputable def regEnc (m : ℕ) : ((κ → F2) → ℂ) →ₗ[ℂ] (SurfReg (nPatch κ) m → ℂ) :=
   Matrix.mulVecLin (Matrix.of fun X x => regBasis m x X)
 
--- SKEL unit=g17.su4_register size=M route=the regBasis are orthonormal: star_ket_dotProduct
 /-- The encoding of the register preserves the norm. -/
 theorem regEnc_norm (m : ℕ) (φ : (κ → F2) → ℂ) : vecNormSq (regEnc m φ) = vecNormSq φ := by
-  sorry
+  set M : Matrix (SurfReg (nPatch κ) m) (κ → F2) ℂ := Matrix.of fun X x => regBasis m x X
+  have hM : Mᴴ * M = 1 := by
+    ext x y
+    rw [Matrix.mul_apply, Matrix.one_apply, ← star_regBasis_dotProduct]
+    rfl
+  have hnorm : ∀ {V : Type} [Fintype V] (ψ : V → ℂ), (vecNormSq ψ : ℂ) = star ψ ⬝ᵥ ψ := by
+    intro V _ ψ
+    simp [vecNormSq, dotProduct, Complex.normSq_eq_conj_mul_self]
+  apply Complex.ofReal_injective
+  rw [hnorm, hnorm, show regEnc m φ = M *ᵥ φ from rfl, Matrix.star_mulVec,
+    Matrix.dotProduct_mulVec, Matrix.vecMul_vecMul, hM, Matrix.vecMul_one]
 
--- SKEL unit=g17.su4_register size=M route=onPatch on a product state; ket_mem_codeSpace
 /-- Encoded states are in the code space of the register. -/
 theorem regEnc_mem (m : ℕ) (φ : (κ → F2) → ℂ) :
     regEnc m φ ∈ surfRegCode (nPatch κ) m := by
-  sorry
+  have h : regEnc m φ = ∑ x, φ x • regBasis m x := by
+    funext X
+    simp [regEnc, Matrix.mulVec, dotProduct, Finset.sum_apply, mul_comm]
+  rw [h]
+  exact Submodule.sum_mem _ fun x _ => Submodule.smul_mem _ _ (regBasis_mem m x)
 
 /-- **A two-patch step of the library on an explicit sample space**: a run is a set `F` of
 faulty slots and a record `r`. The operators over the records are complete up to the factor

@@ -112,11 +112,16 @@ def wC : ℕ := (1363).choose 2 * 1836 ^ 2
 /-- **The factor of the rate of an injection**: `2 (20 · 1836 + 1) + 1`. -/
 def wInj : ℕ := 73443
 
--- SKEL unit=g10.par_tower size=S route=wn_add_two, wlen_compile_le, nc_add_two_le
 /-- **One level multiplies the number of locations by at most `1836 · 459`.** -/
 theorem TSpec.next_card_le {T : TSpec Q Out} (hS : T.spec.IsSched T.time)
     (hF : T.spec.IsFull T.time) : T.next.n + 2 ≤ 1836 * 459 * (T.n + 2) := by
-  sorry
+  change T.spec.compile.wn (T.spec.ctime T.time) + 2 ≤ _
+  rw [QSpec.wn_add_two]
+  have h1 := Finset.sum_le_card_nsmul Finset.univ _ 1836
+    fun y _ => QSpec.wlen_compile_le hS hF y
+  have h2 := T.spec.nc_add_two_le
+  simp only [Finset.card_univ, Fintype.card_fin, smul_eq_mul] at h1
+  nlinarith
 
 /-- **The size of the level `l` of the tower**: at most `(1836 · 459) ^ l` locations per
 location of the level `0`. -/
@@ -132,7 +137,6 @@ theorem wtower_card_le {T : TSpec Q Out} (hS : T.spec.IsSched T.time)
 
 variable [Fintype Out] [DecidableEq Out]
 
--- SKEL unit=g10.par_tower size=M route=profileReduces_wfill (D = 1836), cmLevelF.profileReduces
 /-- **One level maps the two rates by `fragStep`** (Theorem 14.6 with wait locations): noise
 with the rates `r` on the next level is noise on the circuit with the rate
 `C_w (r false) ^ 2` at the ordinary locations and
@@ -143,9 +147,29 @@ theorem TSpec.profileReduces_next [Nonempty Q] (T : TSpec Q Out)
     ProfileReduces I (T.next.spec.circuit.noisyViewAny T.next.spec.layout.blk)
       (T.spec.circuit.noisyViewAny T.spec.layout.blk) T.next.spec.injKind T.spec.injKind r
       (fragStep (wC : ℝ) (20 * 1836) 1 r) := by
-  sorry
+  intro ν hν
+  have hr' : (0 : Bool → ℝ) ≤ fun b => if b then r true else (1836 : ℕ) * r false := by
+    intro b
+    cases b
+    · exact mul_nonneg (by positivity) (hr false)
+    · exact hr true
+  obtain ⟨ν₁, h1, hν₁⟩ := T.spec.compile.profileReduces_wfill (T.spec.ctime T.time)
+    (D := 1836) (QSpec.wlen_compile_le hS hF) I hr ν hν
+  obtain ⟨ν₀, h0, hν₀⟩ := T.spec.cmLevelF.profileReduces (A := 1363) (N := 20)
+    (fun j => T.spec.card_exRec_le j _) T.spec.compile.injKind T.spec.injKind
+    (fun _ hj => T.spec.cmLevelF_frag_eq_empty hj) (fun _ _ hx hxf => T.spec.cmLevelF_ord hx hxf)
+    T.spec.card_fragPre_inj_le T.spec.card_fragPre_ord_le I hr' ν₁ hν₁
+  refine ⟨ν₀, h0.trans h1, fun L => (hν₀ L).trans_eq ?_⟩
+  have key : fragStep ((1363).choose (1 + 1) : ℕ) (20 : ℕ) 1
+      (fun b => if b then r true else (1836 : ℕ) * r false) =
+      fragStep (wC : ℝ) (20 * 1836) 1 r := by
+    unfold wC
+    generalize (1363).choose (1 + 1) = c
+    funext b
+    cases b <;> simp only [fragStep, Bool.false_eq_true, ite_false, ite_true, Nat.cast_mul,
+      Nat.cast_pow, Nat.cast_ofNat] <;> ring
+  rw [key]
 
--- SKEL unit=g10.par_tower size=M route=exists_advNoise_zero_of_profileReduces, iterate_fragStep_*
 /-- **Theorem 10.4 for the tower with wait locations, level reduction.** If the level `0` is a
 valid schedule without idle steps and `C_w p ≤ 1 / 2`, noise of rate `p` on the level `l`,
 wait locations included, is noise on the level `0` with the rate `(C_w p) ^ (2 ^ l) / C_w` at
@@ -158,7 +182,24 @@ theorem exists_advNoise_wtower [Nonempty Q] (T : TSpec Q Out) (hS : T.spec.IsSch
     ∃ ν₀ : AdvNoise (T.spec.circuit.noisyViewAny T.spec.layout.blk) I, ν₀.out = ν.out ∧
       ∀ L, ν₀.rate L ≤ if T.spec.injKind L = true then (wInj : ℝ) * p
         else 1 / (wC : ℝ) * ((wC : ℝ) * p) ^ 2 ^ l := by
-  sorry
+  have hC : (0 : ℝ) < wC :=
+    Nat.cast_pos.2 (Nat.mul_pos (Nat.choose_pos (by norm_num)) (by norm_num))
+  have hx : (0 : Bool → ℝ) ≤ fun _ => p := fun _ => hp0
+  obtain ⟨ν₀, h1, h2⟩ := exists_advNoise_zero_of_profileReduces
+    (N := fun k => (wtower T k).spec.circuit.noisyViewAny (wtower T k).spec.layout.blk)
+    (kind := fun k => (wtower T k).spec.injKind)
+    (mapsTo_fragStep hC.le (by norm_num) 1)
+    (fun k _ hr => (wtower T k).profileReduces_next (isSched_wtower hS k)
+      (isFull_wtower hS hF k) I hr) l (fun _ => p) hx ν hν
+  refine ⟨ν₀, h1, fun L => (h2 L).trans ?_⟩
+  split_ifs with hL
+  · rw [show (wtower T 0).spec.injKind L = true from hL]
+    refine (iterate_fragStep_true_le hC (by norm_num) hx hp l).trans_eq ?_
+    simp only [wInj]
+    push_cast
+    ring
+  · rw [show (wtower T 0).spec.injKind L = false from Bool.eq_false_iff.2 hL]
+    exact (iterate_fragStep_false hC.ne' _ l).le
 
 end MemTower
 
