@@ -224,13 +224,22 @@ open HilbertStrip
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type} [DecidableEq Out]
 
--- SKEL unit=g10.cp_joint_input size=M route=choose jq from h as in QSpec.exists_real_withInput;
---   take copyReal A A.input A.input_norm jq r hjq (A.withInput A.input A.input_norm is A by eta)
---   with env replaced by ρ₀ read on the copy register,
---   fun f f' => ρ₀ ((envEquiv f).2, (envEquiv f).1) ((envEquiv f').2, (envEquiv f').1);
---   invariant r.stateFrom ρ₀ t m = readOut (unread jq t) (state of the copy at t, m) by
---   induction with sum_readOut_copyOp (valid for every state); new base case
---   readOut univ (A.circuit.inState ⊗ₖ env') = ρ₀; conclude with sum_readOut_empty
+omit [DecidableEq Out] in
+/-- **A joint initial state read out**: the register in `a`, and the environment with its copy
+register in the joint state `ρ₀` (the copy register holding the register part of `ρ₀`), read with
+every qubit taken from the copy register, is `ρ₀`. -/
+theorem readOut_univ_joint {Eb : Type} (a : (Q → F2) → ℂ) (ha : (vecMulVec a (star a)).trace = 1)
+    (ρ₀ : Matrix ((Q → F2) × (Q → Eb)) ((Q → F2) × (Q → Eb)) ℂ) :
+    readOut univ (vecMulVec a (star a) ⊗ₖ ρ₀.submatrix (envEquiv.trans (Equiv.prodComm _ _))
+      (envEquiv.trans (Equiv.prodComm _ _))) = ρ₀ := by
+  have hs : ∑ c, a c * star (a c) = 1 := by simpa [trace, vecMulVec_apply] using ha
+  ext ⟨x, e⟩ ⟨x', e'⟩
+  simp only [readOut_apply, partialTraceRight_apply, submatrix_apply, Function.comp_apply,
+    swapOn, mixOn_univ, copyEquiv, envEquiv, Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk,
+    kroneckerMap_apply, vecMulVec_apply, Pi.star_apply, Equiv.trans_apply,
+    Equiv.prodComm_apply, Prod.swap_prod_mk]
+  rw [← Finset.sum_mul, hs, one_mul]
+
 /-- **A run from an arbitrary joint state is a run on the own input**: for a circuit that
 resets every qubit before using it, a realization with block-local faults started from any
 density matrix `ρ₀` of the register and the environments has the outcome distribution of a
@@ -243,7 +252,61 @@ theorem QSpec.exists_real_from {A : QSpec Q n Out} (h : A.ResetFirst) {Eb : Type
     (htr : ρ₀.trace = 1) :
     ∃ r' : A.circuit.AnyViewRealization A.layout.blk F,
       r'.real.toViewRealization.out = r.toViewRealization.outFrom ρ₀ := by
-  sorry
+  choose jq hjq hfirst using h
+  have hinj : Function.Injective jq := fun q₁ q₂ he => by
+    have h1 := hjq q₁
+    have h2 := hjq q₂
+    rw [he] at h1
+    rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> rw [h1] at h2 <;> simp_all
+  let r0 : (A.withInput A.input A.input_norm).circuit.ViewLocalRealization
+      (A.withInput A.input A.input_norm).layout.blk Eb F := r
+  let g := (envEquiv (Q := Q) (Eb := Eb)).trans (Equiv.prodComm _ _)
+  let c := copyReal A A.input A.input_norm jq r0 hjq
+  let r' : A.circuit.ViewLocalRealization A.layout.blk (Eb × F2) F :=
+    { c with
+      env := ρ₀.submatrix g g
+      env_psd := hρ.submatrix g
+      env_trace := by rw [trace_submatrix_equiv]; exact htr }
+  have key : ∀ t (m : Q → F2), r.toViewRealization.stateFrom ρ₀ t m =
+      readOut (unread jq t) (r'.toRealization.state t m) := by
+    intro t
+    induction t with
+    | zero =>
+      intro m
+      rw [CMCircuit.ViewRealization.stateFrom_zero, CMCircuit.ViewRealization.state_zero,
+        Pi.single_apply, Pi.single_apply]
+      have hU : unread jq 0 = univ := by
+        ext
+        simp [unread]
+      rw [hU]
+      split_ifs
+      · exact (readOut_univ_joint A.input A.circuit.inState_trace ρ₀).symm
+      · exact (map_zero _).symm
+    | succ t ih =>
+      intro m'
+      by_cases ht : t < n + 2
+      · rw [CMCircuit.ViewRealization.stateFrom_succ_of_lt _ _ ht,
+          CMCircuit.ViewRealization.state_succ_of_lt _ ht, map_sum]
+        refine Finset.sum_congr rfl fun m _ => ?_
+        rw [map_sum, ih m]
+        exact sum_readOut_copyOp (ψ := A.input) (hψ := A.input_norm) (r := r0) hjq hfirst
+          hinj ht m m' _
+      · have hU : unread jq (t + 1) = unread jq t := by
+          ext q
+          simp only [unread, mem_filter, mem_univ, true_and]
+          have := (jq q).isLt
+          omega
+        rw [CMCircuit.ViewRealization.stateFrom_succ_of_le _ _ (Nat.not_lt.1 ht),
+          CMCircuit.ViewRealization.state_succ_of_le _ (Nat.not_lt.1 ht), hU, ih m']
+  refine ⟨⟨Eb × F2, r'⟩, funext fun o => ?_⟩
+  have hU : unread jq (n + 2) = ∅ := by
+    ext q
+    simp only [unread, mem_filter, mem_univ, true_and, notMem_empty, iff_false, not_le]
+    exact (jq q).isLt
+  refine Finset.sum_congr rfl fun (m : Q → F2) _ => Finset.sum_congr rfl fun (x : Q → F2) _ => ?_
+  change ∑ e : Q → Eb × F2, (r'.toRealization.state (n + 2) m (x, e) (x, e)).re =
+    ∑ e : Q → Eb, (r.toViewRealization.stateFrom ρ₀ (n + 2) m (x, e) (x, e)).re
+  rw [key (n + 2) m, hU, ← Complex.re_sum, ← Complex.re_sum, sum_readOut_empty]
 
 /-- **A run from a joint state with a reference is a run on the own input**: for a circuit that
 resets every qubit before using it, a realization started from any density matrix of the

@@ -250,15 +250,40 @@ theorem HasRepW.prod {ι : Type*} (s : Finset ι) {Cs : ι → Finset Loc}
     rw [prod_insert hi]
 
 omit [DecidableEq Loc] in
--- SKEL unit=g15.magic_amprep size=M route=coefficients carried to the images of the sets
 /-- **Transport of a representation along an injection of the locations**: a function of the
 fault paths of `Loc'` read on the preimage of a fault path of `Loc`. -/
 theorem HasRepW.comap {Loc' : Type*} [Fintype Loc'] (f : Loc' ↪ Loc)
     {C' : Finset Loc'} {G' : Finset Loc' → ℝ} (h : HasRepW (fun l' => ρ (f l')) C' G' κ) :
     HasRepW ρ (C'.map f) (fun Φ => G' (Φ.preimage f f.injective.injOn)) κ := by
-  sorry
+  classical
+  obtain ⟨a, ha, hG, hc⟩ := h
+  refine ⟨fun Υ => ∑ Υ' with Υ'.map f = Υ, a Υ', fun Υ hne => ?_, fun Φ => ?_, ?_⟩
+  · obtain ⟨Υ', hΥ', hne'⟩ := exists_ne_zero_of_sum_ne_zero hne
+    rw [← (mem_filter.mp hΥ').2]
+    exact map_subset_map.mpr (ha _ hne')
+  · have hfil : ({Υ' | Υ'.map f ∈ Φ.powerset} : Finset (Finset Loc')) =
+        (Φ.preimage f f.injective.injOn).powerset := by
+      ext Υ'
+      simp [map_subset_iff_subset_preimage]
+    simp only
+    rw [hG, sum_fiberwise_eq_sum_filter, hfil]
+  · calc ∑ Υ, |∑ Υ' with Υ'.map f = Υ, a Υ'| * ∏ l ∈ Υ, ρ l
+        = ∑ Υ, ∑ Υ' with Υ'.map f = Υ, |a Υ'| * ∏ l ∈ Υ'.map f, ρ l := by
+          refine sum_congr rfl fun Υ _ => ?_
+          by_cases hex : ∃ Υ' : Finset Loc', Υ'.map f = Υ
+          · obtain ⟨Υ', rfl⟩ := hex
+            have hone : ({Ξ | Ξ.map f = Υ'.map f} : Finset (Finset Loc')) = {Υ'} := by
+              ext Ξ
+              simp
+            rw [hone, sum_singleton, sum_singleton]
+          · have hzero : ({Ξ | Ξ.map f = Υ} : Finset (Finset Loc')) = ∅ :=
+              filter_false_of_mem fun Ξ _ hΞ => hex ⟨Ξ, hΞ⟩
+            rw [hzero, sum_empty, sum_empty, abs_zero, zero_mul]
+      _ = ∑ Υ', |a Υ'| * ∏ l' ∈ Υ', ρ (f l') := by
+          rw [sum_fiberwise]
+          simp_rw [prod_map]
+      _ ≤ κ := hc
 
--- SKEL unit=g15.magic_amprep size=M route=expand the product over the nonempty subsets of s
 /-- **At least one of several events on disjoint supports**: for functions `Gs i` with
 representations of costs `κs i` on pairwise disjoint supports, `1 - ∏ (1 - Gs i)` has a
 representation of cost `∏ (1 + κs i) - 1`. -/
@@ -266,7 +291,21 @@ theorem hasRepW_one_sub_prod {ι : Type*} (s : Finset ι) {Cs : ι → Finset Lo
     {Gs : ι → Finset Loc → ℝ} {κs : ι → ℝ} (h : ∀ i ∈ s, HasRepW ρ (Cs i) (Gs i) (κs i))
     (hd : (s : Set ι).PairwiseDisjoint Cs) (hρ : ∀ l, 0 ≤ ρ l) :
     HasRepW ρ (s.biUnion Cs) (fun Φ => 1 - ∏ i ∈ s, (1 - Gs i Φ)) (∏ i ∈ s, (1 + κs i) - 1) := by
-  sorry
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact (hasRepW_zero.congr fun Φ => by simp).mono (by simp) (by simp)
+  | insert i s hi ih =>
+    have ih' := ih (fun j hj => h j (mem_insert_of_mem hj))
+      (hd.subset (by simp [Set.subset_insert]))
+    have hP := (hasRepW_one.sub ih' hρ).mono (empty_union _).subset le_rfl
+    have hM := (h i (mem_insert_self i s)).mul hP (disjoint_biUnion_insert hd hi) hρ
+    refine ((ih'.add hM hρ).congr fun Φ => ?_).mono ?_ (le_of_eq ?_)
+    · rw [prod_insert hi]
+      ring
+    · rw [biUnion_insert]
+      exact union_subset subset_union_right subset_rfl
+    · rw [prod_insert hi]
+      ring
 
 -- SKEL unit=g15.magic_amprep size=M route=coefficient (-1)^|I| (|I| - 1) of the product over I
 /-- **At least two of several events on disjoint supports**: for functions `Gs i` with values
