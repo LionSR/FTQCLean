@@ -833,6 +833,7 @@ import FTQCLean.FT.HGPSingleShotOverheadGates
 import FTQCLean.FT.HGPSingleShotOverheadMeas
 import FTQCLean.FT.HGPSingleShotOverheadStagger
 import FTQCLean.FT.HGPSingleShotOverheadTower
+import FTQCLean.FT.HGPSingleShotOverheadTowerNoise
 import FTQCLean.FT.HGPSingleShotPolylogBlocks
 import FTQCLean.FT.HGPSingleShotRandom
 import FTQCLean.FT.HGPSingleShotSpace
@@ -969,6 +970,7 @@ import FTQCLean.FT.SingleShotCircuitNoisyMeas
 import FTQCLean.FT.SingleShotFamily
 import FTQCLean.FT.SingleShotGates
 import FTQCLean.FT.SingleShotInject
+import FTQCLean.FT.SingleShotInjectSteane
 import FTQCLean.FT.SingleShotJointNoise
 import FTQCLean.FT.SingleShotLogicalReadout
 import FTQCLean.FT.SingleShotMeasure
