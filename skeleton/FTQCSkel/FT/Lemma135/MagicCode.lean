@@ -250,12 +250,176 @@ theorem smul_magicAnc_ne_magicAnc₁ (a : ℂ) : a • magicAnc F z j ≠ magicA
   rw [h0, zero_mul] at this
   exact zero_ne_one this
 
--- SKEL unit=g13.magic_code size=L route=classes (p, h + p), p in N(S) orthogonal to z̄_j
+/-- A Pauli operator of the two blocks fixing the vectorized `enc T_j enc†` and
+`enc Z_j T_j enc†` lies in the code of the magic ancilla. -/
+theorem mem_magicCode_of_mulVec {P : Pauli (Fin 2 × ι)}
+    (hT : Pauli.toMatrix P *ᵥ vecState (F.encoderMatrix z * Clifford.tGate j *
+      (F.encoderMatrix z)ᴴ) =
+      vecState (F.encoderMatrix z * Clifford.tGate j * (F.encoderMatrix z)ᴴ))
+    (hZT : Pauli.toMatrix P *ᵥ vecState (F.encoderMatrix z *
+      (Pauli.toMatrix (Pauli.Z j : Pauli (Fin k)) * Clifford.tGate j) * (F.encoderMatrix z)ᴴ) =
+      vecState (F.encoderMatrix z * (Pauli.toMatrix (Pauli.Z j : Pauli (Fin k)) *
+        Clifford.tGate j) * (F.encoderMatrix z)ᴴ)) :
+    P ∈ magicCode F z j := by
+  obtain ⟨f, hf⟩ := exists_magicAnc₁_eq F z j
+  refine StabCode.mem_ofSubgroup.2 ⟨mem_fixer.2 ?_, mem_fixer.2 ?_⟩
+  · rw [magicAnc_eq]
+    exact hT
+  · rw [hf, Matrix.mulVec_smul, hZT]
+
+/-- **The diagonal classes of the code of the magic ancilla.** If `p` lies in the normalizer of
+the code and commutes with `Z̄_j`, the Pauli operator of `p` on both blocks fixes the vectorized
+`enc D enc†` for every `D` commuting with the logical operators that commute with `Z_j`. -/
+theorem toMatrix_pairSymp_self_mulVec_vecState {p : Symp ι F2} (hp : p ∈ Symp.dual S.hat)
+    (hpz : Symp.form (F.zbar j).toSymp p = 0) {D : Matrix (Fin k → F2) (Fin k → F2) ℂ}
+    (hD : ∀ M : Matrix (Fin k → F2) (Fin k → F2) ℂ,
+      M * Pauli.toMatrix (Pauli.Z j : Pauli (Fin k)) = Pauli.toMatrix (Pauli.Z j) * M →
+        M * D = D * M) :
+    Pauli.toMatrix (GenPauli.ofSymp (pairSymp (p, p))) *ᵥ
+        vecState (F.encoderMatrix z * D * (F.encoderMatrix z)ᴴ) =
+      vecState (F.encoderMatrix z * D * (F.encoderMatrix z)ᴴ) := by
+  have hN : (GenPauli.ofSymp p : Pauli ι) ∈ S.normalizer := by
+    rw [StabCode.mem_normalizer_iff_toSymp, GenPauli.toSymp_ofSymp]
+    exact hp
+  set L := Pauli.toMatrix (F.toLogicalFrame.logicalHom ⟨GenPauli.ofSymp p, hN⟩)
+  have hPE : Pauli.toMatrix (GenPauli.ofSymp p : Pauli ι) * F.encoderMatrix z =
+      F.encoderMatrix z * L :=
+    F.toLogicalFrame.toMatrix_mul_encoderMatrix z ⟨_, hN⟩
+  have hZP : Pauli.toMatrix (F.zbar j) * Pauli.toMatrix (GenPauli.ofSymp p : Pauli ι) =
+      Pauli.toMatrix (GenPauli.ofSymp p) * Pauli.toMatrix (F.zbar j) :=
+    Pauli.toMatrix_mul_eq_iff.2 (by rwa [GenPauli.toSymp_ofSymp])
+  have hZe : Pauli.toMatrix (F.zbar j) * F.encoderMatrix z =
+      F.encoderMatrix z * Pauli.toMatrix (Pauli.Z j : Pauli (Fin k)) := by
+    have h := F.toLogicalFrame.toMatrix_toHom_mul_encoderMatrix z (Pauli.Z j)
+    rwa [StabCode.LogicalFrame.toHom_Z] at h
+  have hEE := F.toLogicalFrame.conjTranspose_encoderMatrix_mul_self z
+  have hLZ : L * Pauli.toMatrix (Pauli.Z j : Pauli (Fin k)) =
+      Pauli.toMatrix (Pauli.Z j) * L := by
+    have h : F.encoderMatrix z * (L * Pauli.toMatrix (Pauli.Z j : Pauli (Fin k))) =
+        F.encoderMatrix z * (Pauli.toMatrix (Pauli.Z j) * L) := by
+      rw [← Matrix.mul_assoc, ← hPE, Matrix.mul_assoc, ← hZe, ← Matrix.mul_assoc, ← hZP,
+        Matrix.mul_assoc, hPE, ← Matrix.mul_assoc, hZe, Matrix.mul_assoc]
+    have h2 := congrArg (fun M => (F.encoderMatrix z)ᴴ * M) h
+    simpa only [← Matrix.mul_assoc, hEE, Matrix.one_mul] using h2
+  have hLL : L * Lᴴ = 1 := Matrix.mem_unitaryGroup_iff.1 (Pauli.toMatrix_mem_unitaryGroup _)
+  rw [toMatrix_pairSymp_mulVec_vecState]
+  congr 1
+  calc Pauli.toMatrix (GenPauli.ofSymp p : Pauli ι) *
+        (F.encoderMatrix z * D * (F.encoderMatrix z)ᴴ) *
+        (Pauli.toMatrix (GenPauli.ofSymp p : Pauli ι))ᵀ =
+      Pauli.toMatrix (GenPauli.ofSymp p : Pauli ι) * F.encoderMatrix z * D *
+        (Pauli.toMatrix (GenPauli.ofSymp p : Pauli ι) * F.encoderMatrix z)ᴴ := by
+        rw [← conjTranspose_toMatrix_ofSymp, Matrix.conjTranspose_mul]
+        simp only [Matrix.mul_assoc]
+    _ = F.encoderMatrix z * (L * D) * Lᴴ * (F.encoderMatrix z)ᴴ := by
+        rw [hPE, Matrix.conjTranspose_mul]
+        simp only [Matrix.mul_assoc]
+    _ = F.encoderMatrix z * D * (F.encoderMatrix z)ᴴ := by
+        rw [hD L hLZ]
+        simp only [Matrix.mul_assoc]
+        rw [← Matrix.mul_assoc L, hLL, Matrix.one_mul]
+
+/-- For `p` in the normalizer of the code commuting with `Z̄_j`, the vector `(p, p)` of the two
+blocks is a class of the code of the magic ancilla. -/
+theorem pairSymp_self_mem_hat {p : Symp ι F2} (hp : p ∈ Symp.dual S.hat)
+    (hpz : Symp.form (F.zbar j).toSymp p = 0) : pairSymp (p, p) ∈ (magicCode F z j).hat :=
+  StabCode.mem_hat.2 ⟨_, mem_magicCode_of_mulVec F z j
+    (toMatrix_pairSymp_self_mulVec_vecState F z j hp hpz fun _ hM =>
+      mul_tGate_of_mul_toMatrix_Z j hM)
+    (toMatrix_pairSymp_self_mulVec_vecState F z j hp hpz fun M hM => by
+      rw [← Matrix.mul_assoc, hM, Matrix.mul_assoc, mul_tGate_of_mul_toMatrix_Z j hM,
+        Matrix.mul_assoc]),
+    GenPauli.toSymp_ofSymp _⟩
+
+/-- For `h` a class of the code, the vector `(0, h)` of the two blocks is a class of the code of
+the magic ancilla: an element of the stabilizer on block `1` fixes every encoded state. -/
+theorem pairSymp_zero_mem_hat {h : Symp ι F2} (hh : h ∈ S.hat) :
+    pairSymp (0, h) ∈ (magicCode F z j).hat := by
+  obtain ⟨a, ha⟩ := StabCode.toSymp_mem_hat_iff.1
+    (show (GenPauli.ofSymp h : Pauli ι).toSymp ∈ S.hat by rwa [GenPauli.toSymp_ofSymp])
+  have hgE : Pauli.toMatrix (GenPauli.scalar a * GenPauli.ofSymp h : Pauli ι) *
+      F.encoderMatrix z = F.encoderMatrix z :=
+    matrix_eq_of_forall_mulVec fun v => by
+      rw [← Matrix.mulVec_mulVec]
+      exact StabCode.mem_codeSpace.1 (encoderMatrix_mulVec_mem_codeSpace F z v) _ ha
+  have h0 : (GenPauli.ofSymp (0 : Symp ι F2) : Pauli ι) = 1 := by
+    ext1 <;> simp [GenPauli.ofSymp]
+  have hfix : ∀ D : Matrix (Fin k → F2) (Fin k → F2) ℂ,
+      Pauli.toMatrix (GenPauli.scalar a * GenPauli.ofSymp (pairSymp (0, h))) *ᵥ
+        vecState (F.encoderMatrix z * D * (F.encoderMatrix z)ᴴ) =
+      vecState (F.encoderMatrix z * D * (F.encoderMatrix z)ᴴ) := by
+    intro D
+    have hs : Complex.I ^ a.val • Pauli.toMatrix (GenPauli.ofSymp h : Pauli ι) =
+        Pauli.toMatrix (GenPauli.scalar a * GenPauli.ofSymp h : Pauli ι) := by
+      rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul]
+    rw [map_mul, ← Matrix.mulVec_mulVec, toMatrix_pairSymp_mulVec_vecState]
+    simp only [h0, map_one, Matrix.transpose_one, Matrix.mul_one]
+    rw [Pauli.toMatrix_scalar, Matrix.smul_mulVec, Matrix.one_mulVec, ← vecState_smul,
+      ← Matrix.smul_mul, hs, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hgE]
+  refine StabCode.mem_hat.2 ⟨_, mem_magicCode_of_mulVec F z j (hfix _) (hfix _), ?_⟩
+  rw [GenPauli.toSymp_mul, GenPauli.toSymp_scalar, zero_add, GenPauli.toSymp_ofSymp]
+
 /-- **The code of the magic ancilla has one logical qubit**: its code space is spanned by
 `(I ⊗ T̄_j)|Φ̄⟩` and `(I ⊗ Z̄_j T̄_j)|Φ̄⟩`. -/
 theorem codeSpace_magicCode :
     (magicCode F z j).codeSpace = Submodule.span ℂ {magicAnc F z j, magicAnc₁ F z j} := by
-  sorry
+  set H := (magicCode F z j).hat
+  set V : Submodule F2 (Symp ι F2) :=
+    Symp.dual S.hat ⊓ LinearMap.ker (Symp.form (F.zbar j).toSymp)
+  let φ : V × S.hat →ₗ[F2] Symp (Fin 2 × ι) F2 :=
+    pairSymp ∘ₗ LinearMap.prod (V.subtype ∘ₗ LinearMap.fst _ _ _)
+      (V.subtype ∘ₗ LinearMap.fst _ _ _ + S.hat.subtype ∘ₗ LinearMap.snd _ _ _)
+  have hφ : Function.Injective φ := by
+    intro x y hxy
+    obtain ⟨h1, h2⟩ := Prod.ext_iff.1 (pairSymp_injective hxy)
+    have h1' : (x.1 : Symp ι F2) = y.1 := h1
+    have h2' : (x.1 : Symp ι F2) + x.2 = y.1 + y.2 := h2
+    rw [h1', add_right_inj] at h2'
+    exact Prod.ext (Subtype.ext h1') (Subtype.ext h2')
+  have hle : LinearMap.range φ ≤ H := by
+    rintro _ ⟨x, rfl⟩
+    have hx : φ x = pairSymp ((x.1 : Symp ι F2), (x.1 : Symp ι F2)) +
+        pairSymp (0, (x.2 : Symp ι F2)) := by
+      rw [← map_add, Prod.mk_add_mk, add_zero]
+      rfl
+    obtain ⟨hp, hpz⟩ := Submodule.mem_inf.1 x.1.2
+    rw [hx]
+    exact H.add_mem (pairSymp_self_mem_hat F z j hp (LinearMap.mem_ker.1 hpz))
+      (pairSymp_zero_mem_hat F z j x.2.2)
+  have hV : Module.finrank F2 (Symp.dual S.hat) ≤ Module.finrank F2 V + 1 := by
+    have h1 := Submodule.finrank_sup_add_finrank_inf_eq (Symp.dual S.hat)
+      (LinearMap.ker (Symp.form (F.zbar j).toSymp))
+    have h2 := LinearMap.finrank_range_add_finrank_ker (Symp.form (F.zbar j).toSymp)
+    have h3 : Module.finrank F2 (LinearMap.range (Symp.form (F.zbar j).toSymp)) ≤ 1 :=
+      (Submodule.finrank_le _).trans (Module.finrank_self F2).le
+    have h4 := Submodule.finrank_le
+      (Symp.dual S.hat ⊔ LinearMap.ker (Symp.form (F.zbar j).toSymp))
+    have h5 : Module.finrank F2 V = Module.finrank F2 ↥(Symp.dual S.hat ⊓
+      LinearMap.ker (Symp.form (F.zbar j).toSymp)) := rfl
+    omega
+  have hS := Symp.finrank_add_finrank_dual S.hat
+  have hdim : 2 * Fintype.card ι ≤ Module.finrank F2 H + 1 := by
+    have h1 := LinearMap.finrank_range_of_inj hφ
+    rw [Module.finrank_prod] at h1
+    have h3 := Submodule.finrank_mono hle
+    rw [h1] at h3
+    omega
+  have hrank : Module.finrank F2 H + (magicCode F z j).numLogical = 2 * Fintype.card ι := by
+    have h := (magicCode F z j).rank_add_numLogical
+    rwa [StabCode.rank, Fintype.card_prod, Fintype.card_fin] at h
+  have hk : (magicCode F z j).numLogical ≤ 1 := by omega
+  have hli : LinearIndependent ℂ ![magicAnc F z j, magicAnc₁ F z j] :=
+    (LinearIndependent.pair_iff' (magicAnc_ne_zero F z j)).2 fun a ha =>
+      smul_magicAnc_ne_magicAnc₁ F z j a ha
+  have h2 := finrank_span_eq_card hli
+  rw [Matrix.range_cons, Matrix.range_cons, Matrix.range_empty, Set.union_empty,
+    Set.singleton_union, Fintype.card_fin] at h2
+  refine (Submodule.eq_of_le_of_finrank_le ?_ ?_).symm
+  · exact Submodule.span_le.2 (Set.insert_subset_iff.2 ⟨magicAnc_mem_codeSpace F z j,
+      Set.singleton_subset_iff.2 (magicAnc₁_mem_codeSpace F z j)⟩)
+  · rw [StabCode.finrank_codeSpace, h2]
+    calc 2 ^ (magicCode F z j).numLogical ≤ 2 ^ 1 := Nat.pow_le_pow_right two_pos hk
+      _ = 2 := pow_one 2
 
 /-- The two states spanning the code of the magic ancilla are linearly independent. -/
 theorem magicAnc₁_notMem_span : magicAnc₁ F z j ∉ Submodule.span ℂ {magicAnc F z j} := by
