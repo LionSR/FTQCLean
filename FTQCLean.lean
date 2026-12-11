@@ -570,6 +570,7 @@ import FTQCLean.ForMathlib.Combinatorics.KushilevitzMansour
 import FTQCLean.ForMathlib.Combinatorics.ErdosGallai
 import FTQCLean.ForMathlib.Combinatorics.MayTheorem
 import FTQCLean.ForMathlib.Combinatorics.ArrowTheorem
+import FTQCLean.ForMathlib.Combinatorics.GibbardSatterthwaite
 import FTQCLean.ForMathlib.Combinatorics.ListScheduling
 import FTQCLean.ForMathlib.Combinatorics.KCenter
 import FTQCLean.ForMathlib.Combinatorics.VertexCoverApprox
