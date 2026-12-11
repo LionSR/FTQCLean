@@ -863,6 +863,7 @@ import FTQCLean.ForMathlib.Learning.FenchelConjugate
 import FTQCLean.ForMathlib.Learning.MoreauEnvelope
 import FTQCLean.ForMathlib.Learning.Approachability
 import FTQCLean.ForMathlib.Learning.PrimalDualHybridGradient
+import FTQCLean.ForMathlib.Learning.ProximalPointRate
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
