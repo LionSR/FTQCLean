@@ -526,6 +526,7 @@ import FTQCLean.ForMathlib.Combinatorics.DominatingSet
 import FTQCLean.ForMathlib.Combinatorics.DistinctSums
 import FTQCLean.ForMathlib.Combinatorics.ListColouring
 import FTQCLean.ForMathlib.Combinatorics.MaxCut
+import FTQCLean.ForMathlib.Combinatorics.TriangleCount
 import FTQCLean.ForMathlib.Matrix.HadamardInequality
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
