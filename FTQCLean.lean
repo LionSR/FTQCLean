@@ -540,6 +540,7 @@ import FTQCLean.ForMathlib.Combinatorics.BeckFiala
 import FTQCLean.ForMathlib.Combinatorics.Friendship
 import FTQCLean.ForMathlib.Combinatorics.Tournament
 import FTQCLean.ForMathlib.Combinatorics.TournamentKings
+import FTQCLean.ForMathlib.Combinatorics.SmithSet
 import FTQCLean.ForMathlib.Combinatorics.ErdosGirth
 import FTQCLean.ForMathlib.Combinatorics.Ore
 import FTQCLean.ForMathlib.Combinatorics.Chvatal
