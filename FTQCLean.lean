@@ -947,3 +947,6 @@ import FTQCLean.FT.Hamiltonian.Model
 import FTQCLean.FT.Hamiltonian.Support
 import FTQCLean.FT.Hamiltonian.Threshold
 import FTQCLean.FT.Hamiltonian.TimeOrdered
+import FTQCLean.FT.MeasurementFree.FanIn
+import FTQCLean.FT.MeasurementFree.FanInSynthesis
+import FTQCLean.FT.MeasurementFree.FanInTower
