@@ -126,4 +126,156 @@ noncomputable def towerLaw [DecidableEq Out]
         (E.towerIn X n ω.1.1 ω.1.2.2 ω.2)
         (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.1) o
 
+/-! ### The noisy records -/
+
+/-- **The noisy records of the towers**: the ideal record `s c` of tower `c` plus the flip of its
+faults on the fault set `Ψ` (`FTQCLean.Tower.Circ.out_eq`). -/
+noncomputable def noisyRec (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells))
+    (tc : TowerChoice (steaneTowers X n)) (s : TowerRec (steaneTowers X n)) :
+    TowerRec (steaneTowers X n) :=
+  fun c => s c + (steaneUnenc.lev (X c) (n c)).circ.frag.flip (towerFault Ψ tc c)
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+theorem noisyRec_add_flip (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells))
+    (tc : TowerChoice (steaneTowers X n)) (s : TowerRec (steaneTowers X n)) (c : Fin (Nt + Ni)) :
+    E.noisyRec X n Ψ tc s c + (steaneUnenc.lev (X c) (n c)).circ.frag.flip (towerFault Ψ tc c) =
+      s c := by
+  rw [noisyRec, add_assoc, F2.vec_add_self, add_zero]
+
+/-- **The reindexing of the samples by the noisy records**: the sample with the ideal records
+replaced by the noisy records of its faults, an involution. -/
+noncomputable def recFlip : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault) ≃
+    JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault) where
+  toFun ω := (ω.1, E.noisyRec X n ω.1.1 ω.1.2.2 ω.2)
+  invFun ω := (ω.1, E.noisyRec X n ω.1.1 ω.1.2.2 ω.2)
+  left_inv ω := Prod.ext rfl (funext fun c => E.noisyRec_add_flip X n ω.1.1 ω.1.2.2 ω.2 c)
+  right_inv ω := Prod.ext rfl (funext fun c => E.noisyRec_add_flip X n ω.1.1 ω.1.2.2 ω.2 c)
+
+/-! ### One sample -/
+
+/-- The Born law of the engine with the pairs as inputs, read by the controller with a record
+shift `g`. -/
+theorem bornLawI_circJ_shift [DecidableEq Out] (g : E.Lab → Bool)
+    (ρ : Matrix (E.Name → F2) (E.Name → F2) ℂ) (F : E.labsJ → Fault) (o : Out) :
+    bornLawI (E.circJ fun R => rdo (R + g)) ρ F o =
+      ∑ r, if rdo (CSSLine.ext r + g) = o then recDistI (E.circJ rdo) ρ F r else 0 :=
+  rfl
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The engine on the outputs of the towers, on one sample** (Gottesman `arXiv:1310.2984v3`,
+Sections 6–7): when every tower prepares the CSS state of its pair code, the Born law of the
+engine with the pairs as inputs on the outputs of the towers with faults on `Ψ` at the noisy
+records of the ideal records `s`, read with the shift of the frames, is the weight of the ideal
+records times the average, over the bits `t` of the preparations of the encoding networks, of
+the law of the outcome from the points prepared from `t` plus the residual errors of the towers
+at `s`. -/
+theorem bornLawI_towerIn [DecidableEq Out]
+    (hprep : ∀ c, (steaneUnenc.lev (X c) (n c)).Prepares
+      (steaneUnenc.frLev (X c) decTrX decTrZ (n c)) (cssRho (E.code c)))
+    (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells)) (tc : TowerChoice (steaneTowers X n))
+    (Fe : E.Cells → Fault) (s : TowerRec (steaneTowers X n)) (o : Out) :
+    bornLawI (E.circJ fun R => rdo (R + E.frameRec X n rdo (E.noisyRec X n Ψ tc s)))
+        (E.towerIn X n Ψ tc (E.noisyRec X n Ψ tc s)) (fun l => E.faultOf Fe 0 l.1) o =
+      recWeight s * (((2 : ℝ) ^ Fintype.card (Σ _ : Fin (Nt + Ni), Q ⊕ Q))⁻¹ *
+        ∑ t : (Σ _ : Fin (Nt + Ni), Q ⊕ Q) → Bool, lawOf (fun ωJ : E.labsJ → Bool =>
+          (E.circJ rdo).readout (grecord (E.circJ rdo)
+            (Function.extend E.pairIn (E.encPtX t + fun p => ofF (fun o =>
+              pairSymp ((steaneUnenc.lev (X p.1) (n p.1)).residual
+                (steaneUnenc.frLev (X p.1) decTrX decTrZ (n p.1)) (towerFault Ψ tc p.1) (s p.1))
+                (xCoord o)) p.2) 0)
+            (Function.extend E.pairIn (E.encPtZ t + fun p => ofF (fun o =>
+              pairSymp ((steaneUnenc.lev (X p.1) (n p.1)).residual
+                (steaneUnenc.frLev (X p.1) decTrX decTrZ (n p.1)) (towerFault Ψ tc p.1) (s p.1))
+                (zCoord o)) p.2) 0)
+            (fun l => E.faultOf Fe 0 l.1) ωJ)) o) := by
+  set s' := E.noisyRec X n Ψ tc s with hs'
+  set res : ∀ c, Symp (Q ⊕ Q) F2 := fun c => (steaneUnenc.lev (X c) (n c)).residual
+    (steaneUnenc.frLev (X c) decTrX decTrZ (n c)) (towerFault Ψ tc c) (s c) with hres
+  set wfX : (Σ _ : Fin (Nt + Ni), Q ⊕ Q) → Bool := fun p =>
+    ofF (Symp.x (steaneUnenc.frLev (X p.1) decTrX decTrZ (n p.1) (s' p.1))) p.2 with hwfX
+  set wfZ : (Σ _ : Fin (Nt + Ni), Q ⊕ Q) → Bool := fun p =>
+    ofF (Symp.z (steaneUnenc.frLev (X p.1) decTrX decTrZ (n p.1) (s' p.1))) p.2 with hwfZ
+  set wrX : (Σ _ : Fin (Nt + Ni), Q ⊕ Q) → Bool := fun p =>
+    ofF (fun o => pairSymp (res p.1) (xCoord o)) p.2 with hwrX
+  set wrZ : (Σ _ : Fin (Nt + Ni), Q ⊕ Q) → Bool := fun p =>
+    ofF (fun o => pairSymp (res p.1) (zCoord o)) p.2 with hwrZ
+  set FJ : E.labsJ → Fault := fun l => E.faultOf Fe 0 l.1 with hFJ
+  set gJ := grecord (E.circJ rdo) (Function.extend E.pairIn wfX 0)
+    (Function.extend E.pairIn wfZ 0) 0 0 with hgJ
+  set f : ((Σ _ : Fin (Nt + Ni), Q ⊕ Q) → Bool) → (E.labsJ → Bool) → E.labsJ → Bool :=
+    fun t ωJ => grecord (E.circJ rdo) (Function.extend E.pairIn (E.encPtX t + wrX) 0)
+      (Function.extend E.pairIn (E.encPtZ t + wrZ) 0) FJ ωJ with hf
+  -- the coefficients of the outputs of the towers
+  have hcoef : ∀ a b, ppCoef (sigmaTensor fun c =>
+      (steaneUnenc.lev (X c) (n c)).towerOut (towerFault Ψ tc c) (s' c)) a b =
+      (recWeight s : ℂ) * ppCoef (sigmaTensor fun c => cssRho (E.code c))
+        (a + (wrX + wfX)) (b + (wrZ + wfZ)) := by
+    intro a b
+    rw [ppCoef_sigmaTensor, ppCoef_sigmaTensor, recWeight, Complex.ofReal_prod,
+      ← Finset.prod_mul_distrib]
+    refine Finset.prod_congr rfl fun c _ => ?_
+    rw [OutCirc.ppCoef_towerOut _ (hprep c), E.noisyRec_add_flip X n Ψ tc s c]
+    congr 2
+    · funext q
+      simp only [Pi.add_apply, map_add, ofF_add, hwfX, hwrX, pairSymp_xCoord, hres]
+      exact congrArg _ (add_comm _ _)
+    · funext q
+      simp only [Pi.add_apply, map_add, ofF_add, hwfZ, hwrZ, pairSymp_zCoord, hres]
+      exact congrArg _ (add_comm _ _)
+  -- the record distribution at one record
+  have hrec : ∀ r, recDistI (E.circJ rdo) (E.towerIn X n Ψ tc s') FJ r =
+      recWeight s * (((2 : ℝ) ^ Fintype.card (Σ _ : Fin (Nt + Ni), Q ⊕ Q))⁻¹ *
+        ∑ t, lawOf (f t) (r + gJ)) :=
+    fun r => recDistI_outExt_cssRho E.enc (E.circJ rdo) E.pairIn E.prepFirst_circProgJ _ _
+      wrX wfX wrZ wfZ hcoef FJ r
+  refine (E.bornLawI_circJ_shift rdo _ _ FJ o).trans ?_
+  have hr : ∀ r : (E.circJ rdo).L → Bool,
+      (if rdo (CSSLine.ext (r + gJ) + E.frameRec X n rdo s') = o then
+        recDistI (E.circJ rdo) (E.towerIn X n Ψ tc s') FJ (r + gJ) else 0) =
+      if (E.circJ rdo).readout r = o then recWeight s *
+        (((2 : ℝ) ^ Fintype.card (Σ _ : Fin (Nt + Ni), Q ⊕ Q))⁻¹ * ∑ t, lawOf (f t) r) else 0 := by
+    intro r
+    have h1 : CSSLine.ext (r + gJ) + E.frameRec X n rdo s' = CSSLine.ext r :=
+      (congrArg (· + CSSLine.ext gJ) (CSSLine.ext_add_bool r gJ)).trans (add_add_cancel_bool _ _)
+    rw [h1, hrec, add_add_cancel_bool]
+    rfl
+  refine ((Equiv.sum_comp (Equiv.addRight gJ) _).symm.trans
+    (Finset.sum_congr rfl fun r _ => hr r)).trans ?_
+  have e : ∀ r, (if (E.circJ rdo).readout r = o then recWeight s *
+      (((2 : ℝ) ^ Fintype.card (Σ _ : Fin (Nt + Ni), Q ⊕ Q))⁻¹ * ∑ t, lawOf (f t) r) else 0) =
+      recWeight s * (((2 : ℝ) ^ Fintype.card (Σ _ : Fin (Nt + Ni), Q ⊕ Q))⁻¹ *
+        ∑ t, if (E.circJ rdo).readout r = o then lawOf (f t) r else 0) := by
+    intro r
+    split_ifs <;> simp
+  refine (Finset.sum_congr rfl fun r _ => e r).trans ?_
+  rw [← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_comm]
+  congr 2
+  exact Finset.sum_congr rfl fun t _ => sum_ite_lawOf (f t) _ o
+
+/-! ### The law -/
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The towers feeding the engine give the physical law** (Gottesman `arXiv:1310.2984v3`,
+Theorem 1 and Sections 6–7): when every tower prepares, with its tracking rule, the CSS state of
+the pair code of its pair, the law of the engine fed by the faulted towers, with the controller
+reading the record shifted by the frames of the towers, is the physical law of the composite
+circuit, sample by sample of the joint noise. -/
+theorem towerLaw_eq_physLaw [DecidableEq Out] (hT : 0 < T)
+    (hprep : ∀ c, (steaneUnenc.lev (X c) (n c)).Prepares
+      (steaneUnenc.frLev (X c) decTrX decTrZ (n c)) (cssRho (E.code c)))
+    (w : Finset (JointLoc (steaneTowers X n) E.Cells) → ℝ)
+    (κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
+      (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ) :
+    E.towerLaw X n rdo w κP = E.physLaw X n rdo w κP := by
+  funext o
+  refine ((E.recFlip X n).sum_comp _).symm.trans (Finset.sum_congr rfl fun ω _ => ?_)
+  refine (congrArg (w ω.1.1 * κP ω.1.1 ω.1.2 * ·) (E.bornLawI_towerIn X n rdo hprep ω.1.1
+    ω.1.2.2 (E.cellFault X n ω.1.1 ω.1.2.1) ω.2 o)).trans ?_
+  refine Eq.trans ?_ (congrArg (jointWeight w κP ω * ·) (E.bornLaw_circ_faultOf rdo hT
+    (E.cellFault X n ω.1.1 ω.1.2.1) (towerAnc X n ω) o)).symm
+  simp only [jointWeight, mul_assoc]
+  rfl
+
 end SingleShotBlocks.Phys.Spec

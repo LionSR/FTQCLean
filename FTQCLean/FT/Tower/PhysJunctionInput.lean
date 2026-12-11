@@ -36,12 +36,31 @@ of the unencoding towers (Gottesman `arXiv:1310.2984v3`, Sections 6–7):
 * `SingleShotBlocks.Phys.Spec.prepFirst_circProgJ`.
 * `SingleShotBlocks.Phys.Spec.pairX_faultOf`, `Spec.pairZ_faultOf`.
 * `SingleShotBlocks.Phys.Spec.bornLaw_circ_faultOf`.
+* `CircuitMemory.pairSymp_xCoord`, `CircuitMemory.pairSymp_zCoord`: the coordinates of the
+  two-bit vector of a symplectic vector.
+* `CSSLine.ext_add_bool`: the extension by `false` is additive.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Sections 6–7.
 -/
 
 open Finset CSSTower CSSTower.BlockProg SingleShotBlocks.Phys CSSInput CircuitMemory
+
+namespace CircuitMemory
+
+variable {Q : Type}
+
+/-- The coordinate `xCoord o` of `pairSymp v` is the `X` part of `v` at `o`. -/
+theorem pairSymp_xCoord (v : Symp (Q ⊕ Q) F2) (o : Q ⊕ Q) :
+    pairSymp v (xCoord o) = Symp.x v o := by
+  rcases o with q | q <;> rfl
+
+/-- The coordinate `zCoord o` of `pairSymp v` is the `Z` part of `v` at `o`. -/
+theorem pairSymp_zCoord (v : Symp (Q ⊕ Q) F2) (o : Q ⊕ Q) :
+    pairSymp v (zCoord o) = Symp.z v o := by
+  rcases o with q | q <;> rfl
+
+end CircuitMemory
 
 namespace CSSLine
 
@@ -81,15 +100,6 @@ noncomputable def encPtX (t : (Σ _ : Fin (Nt + Ni), Q ⊕ Q) → Bool) :
 noncomputable def encPtZ (t : (Σ _ : Fin (Nt + Ni), Q ⊕ Q) → Bool) :
     (Σ _ : Fin (Nt + Ni), Q ⊕ Q) → Bool :=
   fun p => ofF (Symp.z (BlockCSS.encPoint (E.enc p.1) (toF fun b => t ⟨p.1, b⟩))) p.2
-
-/-- Extending by `0` along an embedding is additive. -/
-theorem extend_add {α β : Type} (j : α ↪ β) (a b : α → Bool) :
-    Function.extend j (a + b) 0 = Function.extend j a 0 + Function.extend j b 0 := by
-  funext n
-  by_cases hn : ∃ p, j p = n
-  · obtain ⟨p, rfl⟩ := hn
-    simp only [Pi.add_apply, j.injective.extend_apply]
-  · simp only [Pi.add_apply, Function.extend_apply' _ _ _ hn, Pi.zero_apply, add_zero]
 
 variable [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ]
 
