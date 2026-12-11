@@ -18,6 +18,10 @@ dual program `min y·b` subject to `y ≥ 0`, `yᵀ A = c`.
 * `LPDuality.weak_duality`: `c·x ≤ y·b` for feasible `x`, `y`.
 * `LPDuality.strong_duality` (von Neumann, Gale–Kuhn–Tucker): if both programs are feasible,
   there are feasible `x`, `y` with `c·x = y·b`; these are optimal.
+* `LPDuality.complementary_slackness`: feasible `x`, `y` have equal objective values iff
+  `y_i (b_i - (A x)_i) = 0` for every `i`.
+* `LPDuality.gordan` (Gordan 1873): `A x < 0` has a solution iff no nonzero `y ≥ 0` has
+  `yᵀ A = 0`.
 -/
 
 namespace LPDuality
@@ -175,5 +179,63 @@ theorem strong_duality (A : Matrix m n K) (b : m → K) (c : n → K)
         rw [← sum_neg_distrib]; exact sum_congr rfl fun j _ => by ring
       rw [e] at h2
       linarith
+
+omit [LinearOrder K] [IsStrictOrderedRing K] in
+/-- The duality gap as a sum of slacks. -/
+theorem gap_eq (A : Matrix m n K) (b : m → K) (c : n → K) {x : n → K} {y : m → K}
+    (hyA : ∀ j, ∑ i, y i * A i j = c j) :
+    ∑ i, y i * b i - ∑ j, c j * x j = ∑ i, y i * (b i - ∑ j, A i j * x j) := by
+  have : ∑ j, c j * x j = ∑ i, y i * ∑ j, A i j * x j := by
+    simp only [← hyA, sum_mul, mul_sum]
+    rw [sum_comm]
+    exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => by ring
+  rw [this, ← sum_sub_distrib]
+  exact sum_congr rfl fun i _ => by ring
+
+/-- **Complementary slackness.** -/
+theorem complementary_slackness (A : Matrix m n K) (b : m → K) (c : n → K) {x : n → K}
+    {y : m → K} (hx : ∀ i, ∑ j, A i j * x j ≤ b i) (hy : 0 ≤ y)
+    (hyA : ∀ j, ∑ i, y i * A i j = c j) :
+    ∑ j, c j * x j = ∑ i, y i * b i ↔ ∀ i, y i * (b i - ∑ j, A i j * x j) = 0 := by
+  have hgap := gap_eq A b c (x := x) hyA
+  have hnn : ∀ i ∈ univ, 0 ≤ y i * (b i - ∑ j, A i j * x j) := fun i _ =>
+    mul_nonneg (hy i) (sub_nonneg.2 (hx i))
+  constructor
+  · intro h i
+    have h0 : ∑ i, y i * (b i - ∑ j, A i j * x j) = 0 := by rw [← hgap, h, sub_self]
+    exact (sum_eq_zero_iff_of_nonneg hnn).1 h0 i (mem_univ i)
+  · intro h
+    have h0 : ∑ i, y i * (b i - ∑ j, A i j * x j) = 0 := sum_eq_zero fun i _ => h i
+    rw [h0, sub_eq_zero] at hgap
+    exact hgap.symm
+
+/-- **Gordan's theorem.** -/
+theorem gordan (A : Matrix m n K) :
+    (∃ x : n → K, ∀ i, ∑ j, A i j * x j < 0) ↔
+      ¬ ∃ y : m → K, 0 ≤ y ∧ y ≠ 0 ∧ ∀ j, ∑ i, y i * A i j = 0 := by
+  constructor
+  · rintro ⟨x, hx⟩ ⟨y, hy0, hyne, hyA⟩
+    obtain ⟨i₀, hi₀⟩ : ∃ i, y i ≠ 0 := by
+      by_contra h; push Not at h; exact hyne (funext h)
+    have hsum : ∑ i, y i * ∑ j, A i j * x j = 0 := by
+      have := gap_eq A (fun _ => 0) (fun _ => 0) (x := x) hyA
+      simp only [mul_zero, sum_const_zero, zero_mul, sub_self, zero_sub, mul_neg,
+        sum_neg_distrib] at this
+      linarith
+    have hlt : ∑ i, y i * ∑ j, A i j * x j < ∑ _i : m, (0 : K) :=
+      sum_lt_sum (fun i _ => mul_nonpos_of_nonneg_of_nonpos (hy0 i) (hx i).le)
+        ⟨i₀, mem_univ _, mul_neg_of_pos_of_neg (lt_of_le_of_ne (hy0 i₀) (Ne.symm hi₀)) (hx i₀)⟩
+    rw [sum_const_zero, hsum] at hlt
+    exact lt_irrefl _ hlt
+  · intro h
+    by_contra hx
+    have hf : ¬ Feasible A (fun _ => (-1 : K)) := by
+      rintro ⟨x, hx'⟩
+      exact hx ⟨x, fun i => by
+        have := hx' i; simp only [mulVec, dotProduct] at this; linarith⟩
+    obtain ⟨y, hy0, hyA, hyb⟩ := certificate_of_not_feasible _ _ hf
+    refine h ⟨y, hy0, fun hy => ?_, fun j => ?_⟩
+    · rw [hy, zero_dotProduct] at hyb; exact lt_irrefl _ hyb
+    · simpa [vecMul, dotProduct] using congrFun hyA j
 
 end LPDuality
