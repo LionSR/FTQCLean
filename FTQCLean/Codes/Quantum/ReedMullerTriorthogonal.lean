@@ -28,6 +28,11 @@ logical weight is `2^m - 1 ≡ 7 (mod 8)`. Hence transversal `T` on every qubit 
 `T†` (`PuncturedRMTriorthogonal.transversalT_logical`). For `(r, m) = (1, 4)` this is the
 `[[15, 1, 3]]` quantum Reed–Muller code used in 15-to-1 distillation.
 
+**Distillation.** For any CSS code with `Z`-distance at least `d`, a round of distillation with
+input error rate `p ≤ 1/(2n)` outputs error rate at most `2 (n choose d) p^d`
+(`CSSCode.postSelectedErr_le_of_zDistGE`). For this family that is order `2^{r+1} - 1`
+suppression (`PuncturedRMTriorthogonal.postSelectedErr_le`).
+
 ## References
 
 * S. Bravyi and J. Haah, *Magic-state distillation with low overhead*, PRA 86, 052329 (2012).
@@ -536,5 +541,111 @@ theorem distance_eq :
   rw [CSSCode.distance_toStabCode, xDistance_eq, zDistance_eq]
   have h2 : 2 ^ (r + 1) ≤ 2 ^ (m - r) := Nat.pow_le_pow_right (by norm_num) (by omega)
   exact min_eq_right (by exact_mod_cast Nat.sub_le_sub_right h2 1)
+
+end PuncturedRMTriorthogonal
+
+/-! ### Error suppression of order `d` in distillation -/
+
+namespace CSSCode
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- **Order-`d` error suppression**: if every undetected logical `Z` error has weight at least `d`
+(`C.ZDistGE d`, `1 ≤ d`), then under independent `Z` noise of rate `0 ≤ p ≤ 1` the probability
+of an undetected logical error is at most `(n choose d) p^d`. -/
+theorem logicalZErrProb_le_choose_of_zDistGE (C : CSSCode ι) {d : ℕ} (hd1 : 1 ≤ d)
+    (hd : C.ZDistGE d) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    C.logicalZErrProb p ≤ ((Fintype.card ι).choose d : ℝ) * p ^ d := by
+  classical
+  have hls := isLocalStochastic_faultWeight (p := fun _ : ι => p) (fun _ => hp0) (fun _ => hp1)
+  have hsub : (univ.filter fun Φ : Finset ι => faultVec Φ ∈ C.C_X.dual ∧ faultVec Φ ∉ C.C_Z) ⊆
+      univ.filter fun Φ : Finset ι => d - 1 < #(Φ ∩ univ) := by
+    intro Φ hΦ
+    obtain ⟨hmem, hnot⟩ := (Finset.mem_filter.1 hΦ).2
+    refine Finset.mem_filter.2 ⟨Finset.mem_univ Φ, ?_⟩
+    rw [Finset.inter_univ]
+    by_contra hle
+    have hlt : hammingNorm (faultVec Φ) < d := by
+      rw [hammingNorm_faultVec]
+      omega
+    exact hnot (hd (faultVec Φ) hmem hlt)
+  have h1 : C.logicalZErrProb p ≤
+      ∑ Φ with d - 1 < #(Φ ∩ (univ : Finset ι)), faultWeight (fun _ => p) Φ :=
+    Finset.sum_le_sum_of_subset_of_nonneg hsub fun Φ _ _ =>
+      faultWeight_nonneg (fun _ => hp0) (fun _ => hp1) Φ
+  have h2 := hls.sum_card_inter_le (univ : Finset ι) (d - 1) (q := p) (fun _ _ => le_rfl)
+  rw [Nat.sub_add_cancel hd1, card_univ] at h2
+  exact h1.trans h2
+
+theorem one_sub_mul_le_one_sub_pow {p : ℝ} (hp1 : p ≤ 1) (n : ℕ) :
+    1 - (n : ℝ) * p ≤ (1 - p) ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ]
+    have hmul : (1 - (n : ℝ) * p) * (1 - p) ≤ (1 - p) ^ n * (1 - p) :=
+      mul_le_mul_of_nonneg_right ih (by linarith)
+    have hsq : 0 ≤ (n : ℝ) * p ^ 2 := mul_nonneg (Nat.cast_nonneg n) (sq_nonneg p)
+    push_cast
+    nlinarith
+
+/-- **Post-selected order-`d` error suppression**: for `0 ≤ p ≤ 1 / (2n)`, the output error rate
+of a distillation round on a code with `C.ZDistGE d` is at most `2 (n choose d) p^d`. -/
+theorem postSelectedErr_le_of_zDistGE (C : CSSCode ι) {d : ℕ} (hd1 : 1 ≤ d) (hd : C.ZDistGE d)
+    (hne : 0 < Fintype.card ι) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p ≤ 1 / (2 * (Fintype.card ι : ℝ))) :
+    C.logicalZErrProb p / C.acceptProb p ≤ 2 * ((Fintype.card ι).choose d : ℝ) * p ^ d := by
+  have hn_pos : (0 : ℝ) < (Fintype.card ι : ℝ) := Nat.cast_pos.2 hne
+  have hn_ge1 : (1 : ℝ) ≤ (Fintype.card ι : ℝ) := by exact_mod_cast hne
+  have hp1 : p ≤ 1 := by
+    have h2 : 1 / (2 * (Fintype.card ι : ℝ)) ≤ 1 := by
+      rw [div_le_one (by positivity)]; linarith
+    exact hp.trans h2
+  have hnp : (Fintype.card ι : ℝ) * p ≤ 1 / 2 := by
+    have := mul_le_mul_of_nonneg_left hp hn_pos.le
+    calc (Fintype.card ι : ℝ) * p ≤ (Fintype.card ι : ℝ) * (1 / (2 * (Fintype.card ι : ℝ))) :=
+          this
+      _ = 1 / 2 := by field_simp
+  have hacc : (1 / 2 : ℝ) ≤ C.acceptProb p :=
+    calc (1 / 2 : ℝ) ≤ 1 - (Fintype.card ι : ℝ) * p := by linarith
+      _ ≤ (1 - p) ^ Fintype.card ι := one_sub_mul_le_one_sub_pow hp1 (Fintype.card ι)
+      _ ≤ C.acceptProb p := C.acceptProb_ge hp0 hp1
+  have hacc_pos : 0 < C.acceptProb p := by linarith
+  have hnum := C.logicalZErrProb_le_choose_of_zDistGE hd1 hd hp0 hp1
+  rw [div_le_iff₀ hacc_pos]
+  calc C.logicalZErrProb p ≤ ((Fintype.card ι).choose d : ℝ) * p ^ d := hnum
+    _ = (2 * ((Fintype.card ι).choose d : ℝ) * p ^ d) * (1 / 2) := by ring
+    _ ≤ (2 * ((Fintype.card ι).choose d : ℝ) * p ^ d) * C.acceptProb p :=
+        mul_le_mul_of_nonneg_left hacc (by positivity)
+
+end CSSCode
+
+namespace PuncturedRMTriorthogonal
+
+variable {m r : ℕ} (hr : 1 ≤ r) (hm : 3 * r < m)
+
+/-- **Distillation with the punctured Reed–Muller triorthogonal codes**: one round of
+`(2^m - 1)`-to-`1` distillation of `T` states with input error rate `p ≤ 1 / (2 (2^m - 1))`
+outputs error rate at most `2 (2^m - 1 choose d) p^d` with `d = 2^{r+1} - 1`. For `(r, m) = (1, 4)`
+this is the cubic suppression of 15-to-1 distillation. -/
+theorem postSelectedErr_le {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p ≤ 1 / (2 * ((2 ^ m - 1 : ℕ) : ℝ))) :
+    (triorthogonal hr hm).toCSSCode.logicalZErrProb p /
+        (triorthogonal hr hm).toCSSCode.acceptProb p ≤
+      2 * (((2 ^ m - 1).choose (2 ^ (r + 1) - 1) : ℕ) : ℝ) * p ^ (2 ^ (r + 1) - 1) := by
+  have hd1 : 1 ≤ 2 ^ (r + 1) - 1 := by
+    have : 2 ≤ 2 ^ (r + 1) := by
+      calc 2 = 2 ^ 1 := by norm_num
+        _ ≤ 2 ^ (r + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
+    omega
+  have hcard := card_qubit_eq (m := m)
+  have hne : 0 < Fintype.card (Qubit m) := by
+    have : 2 ≤ 2 ^ m := by
+      calc 2 = 2 ^ 1 := by norm_num
+        _ ≤ 2 ^ m := Nat.pow_le_pow_right (by norm_num) (by omega)
+    omega
+  have := (triorthogonal hr hm).toCSSCode.postSelectedErr_le_of_zDistGE hd1 (zDistGE hr hm) hne
+    hp0 (by rw [hcard]; exact hp)
+  rwa [hcard] at this
 
 end PuncturedRMTriorthogonal
