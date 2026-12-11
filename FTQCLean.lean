@@ -692,6 +692,7 @@ import FTQCLean.ForMathlib.Learning.MoveToFront
 import FTQCLean.ForMathlib.Learning.Paging
 import FTQCLean.ForMathlib.Learning.Secretary
 import FTQCLean.ForMathlib.Learning.SerialDictatorship
+import FTQCLean.ForMathlib.Learning.SerialDictatorshipPE
 import FTQCLean.ForMathlib.Learning.Prophet
 import FTQCLean.ForMathlib.Learning.MinimaxLowerBounds
 import FTQCLean.ForMathlib.Learning.Hellinger
