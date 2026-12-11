@@ -106,6 +106,7 @@ import FTQCLean.Classical.Hadamard
 import FTQCLean.Classical.Fisher
 import FTQCLean.Classical.Deletion
 import FTQCLean.Classical.Designs
+import FTQCLean.Classical.SymmetricDesigns
 import FTQCLean.Classical.Cyclic.QuantumGolay
 import FTQCLean.Classical.Cyclic.BinaryGolayWeights
 import FTQCLean.Classical.Cyclic.QuantumTernaryGolay
