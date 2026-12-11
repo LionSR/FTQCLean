@@ -598,6 +598,7 @@ import FTQCLean.ForMathlib.Combinatorics.KemenyYoung
 import FTQCLean.ForMathlib.Combinatorics.Schulze
 import FTQCLean.ForMathlib.Combinatorics.ApprovalVoting
 import FTQCLean.ForMathlib.Combinatorics.CycleLemma
+import FTQCLean.ForMathlib.Combinatorics.ParkingFunctions
 import FTQCLean.ForMathlib.Combinatorics.BellmanFord
 import FTQCLean.ForMathlib.Combinatorics.GallaiPotentials
 import FTQCLean.ForMathlib.Combinatorics.Dijkstra
