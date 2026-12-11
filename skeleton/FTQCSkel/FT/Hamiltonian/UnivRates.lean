@@ -37,6 +37,18 @@ namespace QHam
 
 open CSSTower HTower STower ATower MTower MInj QCoh
 
+section Mono
+
+variable {Loc : Type*} [Fintype Loc] [DecidableEq Loc] {E : Type*} [SeminormedAddCommGroup E]
+
+/-- **Local boundedness is monotone in nonnegative rates.** -/
+theorem _root_.IsLocallyBounded.mono_rate {W : Finset Loc → E} {p p' : Loc → ℝ}
+    (h : IsLocallyBounded W p) (hp : ∀ l, 0 ≤ p l) (hle : ∀ l, p l ≤ p' l) :
+    IsLocallyBounded W p' := fun S =>
+  (h S).trans (prod_le_prod₀ (fun l _ => hp l) fun l _ => hle l)
+
+end Mono
+
 section Image
 
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y] {E : Type*}
@@ -149,11 +161,191 @@ theorem isLocallyBounded_image_rate (f : X → Y) {W : Finset X → E} {ρ : X �
       (AddMonoidHom.id E) (fun _ => le_rfl) fun S => by
         simpa using norm_sum_subset_image_le_rate f hW S ∅ (by simp)
 
+/-- **Images along a map with a section.** Let `f : X → Y` have a section `i`, let the rate of
+every location `a ≠ i (f a)` be at most `c`, the rate of `i y` at most `σ y`, and let every fibre
+of `f` have at most `K` elements. The images of locally bounded fault paths are then locally
+bounded with the rate `(1 + c) ^ K (1 + σ y) - 1` at `y`. -/
+theorem isLocallyBounded_image_section (f : X → Y) (i : Y → X) (hi : ∀ y, f (i y) = y)
+    {W : Finset X → E} {ρ : X → ℝ} {σ : Y → ℝ} {c : ℝ} {K : ℕ} (hc : 0 ≤ c)
+    (hρ : ∀ a, 0 ≤ ρ a) (hρi : ∀ y, ρ (i y) ≤ σ y) (hρc : ∀ a, a ≠ i (f a) → ρ a ≤ c)
+    (hK : ∀ y (F : Finset X), (∀ a ∈ F, f a = y) → #F ≤ K) (hW : IsLocallyBounded W ρ) :
+    IsLocallyBounded (fun Ω : Finset Y => ∑ Φ with Φ.image f = Ω, W Φ)
+      fun y => (1 + c) ^ K * (1 + σ y) - 1 := by
+  refine IsLocallyBounded.mono_rate (isLocallyBounded_image_rate f hρ hW) (fun y => ?_)
+    fun y => ?_
+  · have : ∏ a with f a = y, (1 : ℝ) ≤ ∏ a with f a = y, (1 + ρ a) :=
+      prod_le_prod₀ (fun _ _ => zero_le_one) fun a _ => le_add_of_nonneg_right (hρ a)
+    rw [prod_const_one] at this
+    linarith
+  · have hσ : 0 ≤ σ y := (hρ _).trans (hρi y)
+    have hx : ∀ a ∈ ({a | f a = y} : Finset X),
+        1 + ρ a ≤ (1 + c) * (if a = i y then 1 + σ y else 1) := by
+      intro a ha
+      have hfa : f a = y := (mem_filter.mp ha).2
+      split_ifs with hai
+      · rw [hai]
+        nlinarith [hρi y]
+      · rw [mul_one]
+        have := hρc a (by rw [hfa]; exact hai)
+        linarith
+    have hprod := prod_le_prod₀ (fun a _ => by linarith [hρ a]) hx
+    rw [prod_mul_distrib, prod_const, prod_ite_eq' _ (i y), ite_eq_left (by simp [hi])] at hprod
+    have hpow : (1 + c) ^ #({a | f a = y} : Finset X) ≤ (1 + c) ^ K :=
+      pow_le_pow_right₀ (by linarith) (hK y _ fun a ha => (mem_filter.mp ha).2)
+    nlinarith
+
 end Image
+
+variable {Out : Type} {A : FCircuit Out} {R : Type} [Fintype R] [DecidableEq R]
+
+omit [DecidableEq R] in
+/-- The two rates of a level are monotone in both rates. -/
+theorem rate2_le_rate2 (lv : JLevel A R) {c c' ω ω' : ℝ} (hc : c ≤ c') (hω : ω ≤ ω')
+    (l : lv.B.L) : rate2 lv c ω l ≤ rate2 lv c' ω' l := by
+  unfold rate2
+  split_ifs
+  exacts [hω, hc]
+
+section Fill
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+
+omit [DecidableEq R] in
+/-- **Attributing the waits of a filled level**: if at most `K` locations of the level `lv`
+filled with waits along `τ` are attributed to one location of `lv`, fault-path operators that
+are locally bounded with the rates `(c, ω)` give images locally bounded with the rates
+`(1 + c) ^ (K + 1) - 1` and `(1 + ω) (1 + c) ^ K - 1`. -/
+theorem isLocallyBounded_wattr_fillW (lv : JLevel A R) (τ : lv.B.L → ℕ) {K : ℕ}
+    (hK : ∀ s (F : Finset (lv.fillW τ).B.L), (∀ x ∈ F, wattr lv.B.prog τ x = s) → #F ≤ K)
+    {Wt : Finset (lv.fillW τ).B.L → E} {c ω : ℝ} (hc : 0 ≤ c) (hω : 0 ≤ ω)
+    (hW : IsLocallyBounded Wt (rate2 (lv.fillW τ) c ω)) :
+    IsLocallyBounded
+      (fun Ω : Finset lv.B.L => ∑ Φ with Φ.image (wattr lv.B.prog τ) = Ω, Wt Φ)
+      (rate2 lv ((1 + c) ^ (K + 1) - 1) ((1 + ω) * (1 + c) ^ K - 1)) := by
+  have h := isLocallyBounded_image_section (X := (lv.fillW τ).B.L) (wattr lv.B.prog τ)
+    Sum.inl (fun _ => rfl) (σ := rate2 lv c ω) hc (rate2_nonneg _ hc hω) (fun y => by
+      unfold rate2
+      split_ifs with h1 h2 h2
+      · exact le_rfl
+      · obtain ⟨r, hr⟩ := h1
+        exact absurd ⟨r, Sum.inl_injective hr⟩ h2
+      · obtain ⟨r, hr⟩ := h2
+        exact absurd ⟨r, congrArg Sum.inl hr⟩ h1
+      · exact le_rfl) (fun x hx => by
+      unfold rate2
+      split_ifs with h
+      · obtain ⟨r, hr⟩ := h
+        exact absurd (by rw [← hr]; rfl) hx
+      · exact le_rfl) hK hW
+  have h1 : 1 ≤ (1 + c) ^ K := one_le_pow₀ (by linarith)
+  refine h.mono_rate (fun s => ?_) fun s => ?_
+  · have := rate2_nonneg lv hc hω s
+    nlinarith
+  · unfold rate2
+    split_ifs
+    · exact le_of_eq (by ring)
+    · exact le_of_eq (by ring)
+
+end Fill
 
 universe u
 
--- SKEL unit=g15.univ_rates size=L route=image under wattr with card_fibre_nextW_le, then jbad
+/-- The constant `a` of one level of the scheduled tower: `10484640 · 7202²`. -/
+noncomputable def rateA : ℝ := cohS * 7202 ^ 2
+
+theorem rateA_eq : rateA = 543825737170560 := by
+  rw [rateA, cohS_eq]
+  norm_num
+
+/-- The arithmetic of one level, with the powers of `1 + c` as variables. -/
+theorem nextW_arith_aux {c ω p0 p : ℝ} (hc : 0 ≤ c) (hω : 0 ≤ ω)
+    (hac : 543825737170560 * c ≤ 1) (h2 : 1 ≤ p0) (h20 : p0 ≤ p)
+    (hc1 : p - 1 ≤ 2 * (3601 : ℕ) * c) :
+    0 ≤ p - 1 ∧ 0 ≤ (1 + ω) * p0 - 1 ∧ p - 1 ≤ 1 / 10484640 ∧
+      10484640 * (p - 1) ^ 2 ≤ 543825737170560 * c ^ 2 ∧
+      0 ≤ (1 + ((1 + ω) * p0 - 1)) * (1 + (p - 1)) ^ 17 * (1 + 10484640 * (p - 1) ^ 2) - 1 ∧
+      (1 + ((1 + ω) * p0 - 1)) * (1 + (p - 1)) ^ 17 * (1 + 10484640 * (p - 1) ^ 2) - 1 ≤
+        (1 + ω) * (1 + 259274 * c) - 1 := by
+  push_cast at hc1
+  have h1 : 1 ≤ p := h2.trans h20
+  have hp : p - 1 ≤ 7202 * c := by linarith
+  have hcc : 10484640 * (p - 1) ^ 2 ≤ 543825737170560 * c ^ 2 := by
+    have : (p - 1) ^ 2 ≤ (7202 * c) ^ 2 := pow_le_pow_left₀ (by linarith) hp 2
+    nlinarith
+  have hq : 10484640 * (p - 1) ^ 2 ≤ c := by nlinarith
+  have hq0 : 0 ≤ 10484640 * (p - 1) ^ 2 := by positivity
+  have h18 := one_add_pow_sub_one_le 18 (q := p - 1) (by linarith) (by push_cast; linarith)
+  rw [add_sub_cancel] at h18
+  push_cast at h18
+  have hp17 : 1 ≤ p ^ 17 := one_le_pow₀ h1
+  have hQ : p0 * p ^ 17 ≤ p ^ 18 := by
+    rw [pow_succ p 17, mul_comm (p ^ 17) p]
+    exact mul_le_mul_of_nonneg_right h20 (by linarith)
+  have hQ1 : 1 ≤ p0 * p ^ 17 := one_le_mul_of_one_le_of_one_le h2 hp17
+  have hPP : p0 * p ^ 17 * (1 + 10484640 * (p - 1) ^ 2) ≤ 1 + 259274 * c := by nlinarith
+  have hQ2 : 1 ≤ p0 * p ^ 17 * (1 + 10484640 * (p - 1) ^ 2) :=
+    one_le_mul_of_one_le_of_one_le hQ1 (by linarith)
+  have he : (1 + ((1 + ω) * p0 - 1)) * (1 + (p - 1)) ^ 17 * (1 + 10484640 * (p - 1) ^ 2) - 1
+      = (1 + ω) * (p0 * p ^ 17 * (1 + 10484640 * (p - 1) ^ 2)) - 1 := by
+    ring
+  refine ⟨by linarith, by nlinarith, by linarith, hcc, ?_, ?_⟩
+  · rw [he]
+    nlinarith
+  · rw [he]
+    nlinarith
+
+/-- The arithmetic of one level: with `c₁ = (1 + c) ^ (fillJ + 1) - 1` and `rateA c ≤ 1`,
+the rates of `QHam.isLocallyBounded_jbad` are below `rateA c²` and `(1 + ω) (1 + 259274 c) - 1`.
+-/
+theorem nextW_arith {c ω : ℝ} (hc : 0 ≤ c) (hω : 0 ≤ ω) (hac : rateA * c ≤ 1) :
+    0 ≤ (1 + c) ^ (fillJ + 1) - 1 ∧ 0 ≤ (1 + ω) * (1 + c) ^ fillJ - 1 ∧
+      (1 + c) ^ (fillJ + 1) - 1 ≤ 1 / 10484640 ∧
+      cohS * ((1 + c) ^ (fillJ + 1) - 1) ^ 2 ≤ rateA * c ^ 2 ∧
+      0 ≤ (1 + ((1 + ω) * (1 + c) ^ fillJ - 1)) * (1 + ((1 + c) ^ (fillJ + 1) - 1)) ^ 17 *
+          (1 + cohS * ((1 + c) ^ (fillJ + 1) - 1) ^ 2) - 1 ∧
+      (1 + ((1 + ω) * (1 + c) ^ fillJ - 1)) * (1 + ((1 + c) ^ (fillJ + 1) - 1)) ^ 17 *
+          (1 + cohS * ((1 + c) ^ (fillJ + 1) - 1) ^ 2) - 1 ≤
+        (1 + ω) * (1 + 259274 * c) - 1 := by
+  rw [rateA_eq] at hac ⊢
+  rw [cohS_eq]
+  have hc1 := one_add_pow_sub_one_le (fillJ + 1) hc (by
+    rw [show fillJ = 3600 from rfl]
+    push_cast
+    nlinarith)
+  exact nextW_arith_aux hc hω hac (one_le_pow₀ (by linarith))
+    (pow_le_pow_right₀ (by linarith) (Nat.le_succ _)) hc1
+
+/-- **Lemma 15.7 for one level of the scheduled tower with magic states, explicit constants**:
+the rates `(c, ω)` at the level `n + 1` give the rates `(a c², (1 + ω) (1 + 259274 c) - 1)` at
+the level `n`, with `a = QHam.rateA`, if `a c ≤ 1`. -/
+theorem isLocallyBounded_jbadW {Out : Type} {A : FCircuit Out} {R : Type} [Fintype R]
+    [DecidableEq R] (M : MagicIn A R) {E : Type u} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    (n : ℕ) (Wt : Finset (jlevelW M (n + 1)).B.L → E) {c ω : ℝ} (hc : 0 ≤ c) (hω : 0 ≤ ω)
+    (hac : rateA * c ≤ 1) (hW : IsLocallyBounded Wt (rate2 (jlevelW M (n + 1)) c ω)) :
+    IsLocallyBounded
+      (fun Ω : Finset (jlevelW M n).B.L =>
+        ∑ Φ with jbadW (jlevelW M n) (jtimeW M n) Φ = Ω, Wt Φ)
+      (rate2 (jlevelW M n) (rateA * c ^ 2) ((1 + ω) * (1 + 259274 * c) - 1)) := by
+  have h1 := isLocallyBounded_wattr_fillW (jlevelW M n).next
+    ((jlevelW M n).injTime (jtimeW M n)) (K := fillJ) (Wt := Wt) (fun s F hF => by
+      classical
+      refine (card_le_card fun x hx => ?_).trans (card_fibre_nextW_le M n s)
+      exact mem_filter.mpr ⟨mem_univ _, hF x hx⟩) hc hω hW
+  obtain ⟨hc₁0, hω₁, hsm, hcc, hω0, hωω⟩ := nextW_arith hc hω hac
+  have h2 := isLocallyBounded_jbad (jlevelW M n) (jgood_levelW M n) hc₁0 hω₁
+    (small_cohS hc₁0 hsm) h1
+  have he : (fun Ω : Finset (jlevelW M n).B.L =>
+      ∑ Φ with jbadW (jlevelW M n) (jtimeW M n) Φ = Ω, Wt Φ) =
+      fun Ω => ∑ Ψ with jbad (jlevelW M n) Ψ = Ω, ∑ Φ with Φ.image
+        (wattr (jlevelW M n).next.B.prog ((jlevelW M n).injTime (jtimeW M n))) = Ψ, Wt Φ := by
+    funext Ω
+    exact sum_filter_comp_eq (fun Φ => Φ.image
+      (wattr (jlevelW M n).next.B.prog ((jlevelW M n).injTime (jtimeW M n))))
+      (jbad (jlevelW M n)) Wt Ω
+  rw [he]
+  exact h2.mono_rate (rate2_nonneg _ (mul_nonneg cohS_pos.le (sq_nonneg _)) hω0)
+    (rate2_le_rate2 _ hcc hωω)
+
 /-- **Lemma 15.7 for one level of the scheduled tower with magic states.** There are constants
 `a, b ≥ 1` such that, in every tower, if the fault-path operators of the level `n + 1` are
 locally bounded with the rate `c` at the ordinary locations and `ω` at the first locations on
@@ -167,8 +359,9 @@ theorem exists_rates_nextW : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b ∧
       IsLocallyBounded
         (fun Ω : Finset (jlevelW M n).B.L =>
           ∑ Φ with jbadW (jlevelW M n) (jtimeW M n) Φ = Ω, Wt Φ)
-        (rate2 (jlevelW M n) (a * c ^ 2) ((1 + ω) * (1 + b * c) - 1)) := by
-  sorry
+        (rate2 (jlevelW M n) (a * c ^ 2) ((1 + ω) * (1 + b * c) - 1)) :=
+  ⟨rateA, 259274, by rw [rateA_eq]; norm_num, by norm_num,
+    fun M _ _ _ n Wt _ _ hc hω hac hW => isLocallyBounded_jbadW M n Wt hc hω hac hW⟩
 
 -- SKEL unit=g15.univ_rates size=L route=induction on n with exists_rates_nextW, image at level 0
 /-- **Lemma 15.7 for the scheduled tower with magic states, concatenated.** There are constants
