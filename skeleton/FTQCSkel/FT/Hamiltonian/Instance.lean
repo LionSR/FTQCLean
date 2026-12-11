@@ -41,23 +41,92 @@ section Banach
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [NormOneClass A] [CompleteSpace A]
 
--- SKEL unit=g15.ham_instance size=S route=unfold stepExp; exp (z • P) = 1 + (exp z - 1) • P for
---   an idempotent P: the series of exp with P ^ (n + 1) = P (NormedSpace.exp_eq_tsum, or the
---   derivative of both sides in z), at z = -(Δ c) I
+omit [NormOneClass A] in
+/-- The exponential of a multiple of an idempotent: `exp (z P) = 1 + (e ^ z - 1) P`. -/
+theorem exp_smul_of_isIdempotentElem {P : A} (hP : IsIdempotentElem P) (z : ℂ) :
+    NormedSpace.exp (z • P) = 1 + (Complex.exp z - 1) • P := by
+  have h1 := NormedSpace.exp_series_hasSum_exp' (𝕂 := ℂ) (z • P)
+  have h2 : HasSum (fun n : ℕ => ((n.factorial⁻¹ : ℂ) * z ^ n) • P +
+      (if n = 0 then 1 - P else 0)) (Complex.exp z • P + (1 - P)) := by
+    refine HasSum.add ?_ (hasSum_ite_eq 0 (1 - P))
+    have h := NormedSpace.exp_series_hasSum_exp' (𝕂 := ℂ) z
+    simp only [smul_eq_mul] at h
+    rw [Complex.exp_eq_exp_ℂ]
+    exact h.smul_const P
+  have heq : (fun n : ℕ => (n.factorial⁻¹ : ℂ) • (z • P) ^ n) = fun n : ℕ =>
+      ((n.factorial⁻¹ : ℂ) * z ^ n) • P + (if n = 0 then 1 - P else 0) := by
+    funext n
+    rcases n with _ | n
+    · simp
+    · simp [smul_pow, hP.pow_succ_eq, smul_smul]
+  rw [heq] at h1
+  rw [h1.unique h2, sub_smul, one_smul]
+  abel
+
+omit [NormOneClass A] in
+/-- The evolution over one time step of the generator `(π / 2) (1 - V)` of an involution `V` is
+`V`. -/
+theorem stepExp_halfPi_of_mul_self_eq_one {V : A} (hV : V * V = 1) :
+    stepExp (((Real.pi / 2 : ℝ) : ℂ) • (1 - V)) 1 = V := by
+  have hP : IsIdempotentElem ((1 / 2 : ℂ) • (1 - V)) := by
+    simp only [IsIdempotentElem, smul_mul_smul_comm, sub_mul, mul_sub, hV, one_mul, mul_one]
+    module
+  rw [stepExp, smul_smul, show -((1 : ℝ) : ℂ) * Complex.I * ((Real.pi / 2 : ℝ) : ℂ) =
+      (-(Real.pi * Complex.I)) * (1 / 2 : ℂ) by push_cast; ring, ← smul_smul,
+    exp_smul_of_isIdempotentElem hP, Complex.exp_neg, Complex.exp_pi_mul_I, smul_smul]
+  norm_num
+
+omit [NormOneClass A] in
+/-- The evolution over one time step of `θ Z` for an involution `Z`:
+`e ^ (-i θ) (1 + Z) / 2 + e ^ (i θ) (1 - Z) / 2`. -/
+theorem stepExp_smul_of_mul_self_eq_one {Z : A} (hZ : Z * Z = 1) (θ : ℝ) :
+    stepExp ((θ : ℂ) • Z) 1 = Complex.exp (-(θ * Complex.I)) • ((1 / 2 : ℂ) • (1 + Z)) +
+      Complex.exp (θ * Complex.I) • ((1 / 2 : ℂ) • (1 - Z)) := by
+  set P := (1 / 2 : ℂ) • (1 + Z)
+  set R := (1 / 2 : ℂ) • (1 - Z)
+  have hPR : P * R = 0 := by
+    simp only [P, R, smul_mul_smul_comm, add_mul, mul_sub, one_mul, mul_one, hZ]
+    module
+  have hRP : R * P = 0 := by
+    simp only [P, R, smul_mul_smul_comm, sub_mul, mul_add, one_mul, mul_one, hZ]
+    module
+  have hP : IsIdempotentElem P := by
+    rw [IsIdempotentElem]
+    simp only [P, smul_mul_smul_comm, add_mul, mul_add, one_mul, mul_one, hZ]
+    module
+  have hR : IsIdempotentElem R := by
+    rw [IsIdempotentElem]
+    simp only [R, smul_mul_smul_comm, sub_mul, mul_sub, one_mul, mul_one, hZ]
+    module
+  have hZPR : (-((1 : ℝ) : ℂ) * Complex.I) • ((θ : ℂ) • Z) =
+      (-(θ * Complex.I)) • P + (θ * Complex.I) • R := by
+    simp only [P, R]
+    push_cast
+    module
+  have hc : Commute P R := by rw [Commute, SemiconjBy, hPR, hRP]
+  have h1 : (1 : A) = P + R := by simp only [P, R]; module
+  let _ : NormedAlgebra ℚ A := NormedAlgebra.restrictScalars ℚ ℂ A
+  clear_value P R
+  rw [stepExp, hZPR, NormedSpace.exp_add_of_commute ((hc.smul_right _).smul_left _),
+    exp_smul_of_isIdempotentElem hP, exp_smul_of_isIdempotentElem hR]
+  simp only [mul_add, add_mul, one_mul, mul_one, smul_mul_smul_comm, hPR, smul_zero, add_zero]
+  rw [h1]
+  module
+
+set_option linter.unusedSectionVars false in
 /-- **The exponential of a multiple of an idempotent**:
 `exp (-i Δ c P) = 1 + (e ^ (-i Δ c) - 1) P`. -/
 theorem stepExp_smul_of_isIdempotentElem {P : A} (hP : IsIdempotentElem P) (c Δ : ℝ) :
     stepExp ((c : ℂ) • P) Δ = 1 + (Complex.exp (-(Δ * c) * Complex.I) - 1) • P := by
-  sorry
+  rw [stepExp, smul_smul, exp_smul_of_isIdempotentElem hP]
+  ring_nf
 
--- SKEL unit=g15.ham_instance size=S route=P = (1 / 2) • (1 - V) is idempotent and
---   (π / 2) • (1 - V) = π • P; stepExp_smul_of_isIdempotentElem with Complex.exp_pi_mul_I (in the
---   form exp (-π I) = -1): 1 - 2 • P = V
+set_option linter.unusedSectionVars false in
 /-- **An involution is the evolution over one time step of the generator**
 `(π / 2) (1 - V)`. -/
 theorem stepExp_of_mul_self_eq_one {V : A} (hV : V * V = 1) :
-    stepExp (((Real.pi / 2 : ℝ) : ℂ) • (1 - V)) 1 = V := by
-  sorry
+    stepExp (((Real.pi / 2 : ℝ) : ℂ) • (1 - V)) 1 = V :=
+  stepExp_halfPi_of_mul_self_eq_one hV
 
 end Banach
 
@@ -67,9 +136,26 @@ section Cell
 
 variable {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q]
 
--- SKEL unit=g15.ham_instance size=S route=cellMat_smul, cellMat_one, cellMat_mul and
---   stepExp_of_mul_self_eq_one give stepExp … 1 = cellMat l V; then cellMat_apply on Ψ: the
---   terms reading the set cell vanish, the others are those of slotOp_apply
+omit [CompleteSpace H] in
+/-- `cellMat l` commutes with differences. -/
+theorem cellMat_sub (l : L) (k k' : Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ) :
+    cellMat (H := H) l (k - k') = cellMat l k - cellMat l k' := by
+  rw [sub_eq_add_neg, ← neg_one_smul ℂ k', cellMat_add, cellMat_smul]
+  module
+
+omit [CompleteSpace H] in
+/-- **The operator of a matrix on the states whose cell is clear**: if the column of `W` at the
+clear cell is the family `K`, then `cellMat l W` acts on these states as the location operator of
+`K`. -/
+theorem cellMat_apply_of_clear (l : L) {W : Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ}
+    (K : Bool → Matrix (Q → F2) (Q → F2) ℂ) (hK : ∀ b x y, W (b, x) (false, y) = K b x y)
+    {Ψ : StateSp (Cfg L Q) H} (hΨ : ∀ p : Cfg L Q, p.1 l = true → Ψ p = 0) :
+    cellMat l W Ψ = slotOp l K (fun _ => ContinuousLinearMap.id ℂ H) Ψ := by
+  ext p
+  rw [cellMat_apply, slotOp_apply, Fintype.sum_prod_type, Fintype.sum_bool,
+    sum_eq_zero fun y _ => by rw [hΨ _ (Function.update_self _ _ _), smul_zero], zero_add]
+  simp [hK]
+
 /-- **An involution on a cell and the qubits performs a location**: if the column of the
 involution `V` at the clear cell is the family `K` of Kraus operators, the evolution over one
 time step of `(π / 2) (1 - V)` is, on the states whose cell is clear, the location operator of
@@ -80,7 +166,10 @@ theorem stepExp_cellMat_of_involution (l : L)
     {Ψ : StateSp (Cfg L Q) H} (hΨ : ∀ p : Cfg L Q, p.1 l = true → Ψ p = 0) :
     stepExp (cellMat l (((Real.pi / 2 : ℝ) : ℂ) • (1 - V)) : CoherentTower.Op (Cfg L Q) H) 1 Ψ =
       slotOp l K (fun _ => ContinuousLinearMap.id ℂ H) Ψ := by
-  sorry
+  have hVV : (cellMat l V : CoherentTower.Op (Cfg L Q) H) * cellMat l V = 1 := by
+    rw [← cellMat_mul, hV, cellMat_one]
+  rw [cellMat_smul, cellMat_sub, cellMat_one, stepExp_halfPi_of_mul_self_eq_one hVV]
+  exact cellMat_apply_of_clear l K hK hΨ
 
 end Cell
 
