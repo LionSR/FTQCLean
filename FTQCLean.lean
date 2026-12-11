@@ -769,6 +769,7 @@ import FTQCLean.ForMathlib.Learning.Conformal
 import FTQCLean.ForMathlib.Learning.BiasVariance
 import FTQCLean.ForMathlib.Learning.Softmax
 import FTQCLean.ForMathlib.Learning.Logistic
+import FTQCLean.ForMathlib.Learning.DepthSeparation
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
