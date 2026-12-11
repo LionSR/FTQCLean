@@ -591,6 +591,7 @@ import FTQCLean.ForMathlib.Learning.UniversalPrediction
 import FTQCLean.ForMathlib.Learning.ExpertsLowerBound
 import FTQCLean.ForMathlib.Learning.Azuma
 import FTQCLean.ForMathlib.Learning.Halfspaces
+import FTQCLean.ForMathlib.Learning.LowDegree
 import FTQCLean.ForMathlib.Combinatorics.BoundedDifferences
 import FTQCLean.ForMathlib.Combinatorics.RademacherComplexity
 import FTQCLean.ForMathlib.Combinatorics.CauchyBinet
