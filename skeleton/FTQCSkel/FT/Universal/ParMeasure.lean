@@ -284,7 +284,95 @@ theorem embMat_cnot_mulVec (q : ι) (s : R) (Φ : (ι ⊕ R → F2) → ℂ) (y 
   simp only [mulVec, dotProduct, embMat_cnot_apply, ite_mul, one_mul, zero_mul,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
--- SKEL unit=g10.par_measure size=L route=induction from the end; Ψ ρ x is the amplitude at (x, ρ)
+omit [∀ g, Fintype (lam g)] [∀ g, DecidableEq (lam g)] in
+/-- The branches after one more instruction. -/
+theorem mRun_append_singleton (V : ∀ g, (lam g → F2) → Matrix.unitaryGroup (κ g → F2) ℂ)
+    (c : List (MInstr κ lam ι R)) (a : MInstr κ lam ι R) :
+    mRun V (c ++ [a]) = mStep V a (mRun V c) := by
+  simp [mRun, List.foldl_append]
+
+omit [∀ g, Fintype (lam g)] [∀ g, DecidableEq (lam g)] in
+/-- **A slot never written holds `0`**: every branch in which it holds `1` vanishes. -/
+theorem mRun_eq_zero_of_notMem (V : ∀ g, (lam g → F2) → Matrix.unitaryGroup (κ g → F2) ℂ)
+    (c : List (MInstr κ lam ι R)) {s : R} (hs : s ∉ c.filterMap MInstr.slot) {ρ : R → F2}
+    (hρ : ρ s ≠ 0) (x : ι → F2) : mRun V c ρ x = 0 := by
+  induction c using List.reverseRecOn generalizing ρ x with
+  | nil =>
+    simp only [mRun, List.foldl_nil]
+    exact ite_eq_right_iff.2 fun h => absurd (congrFun h.1 s) hρ
+  | append_singleton c a ih =>
+    rw [List.filterMap_append] at hs
+    have hc : s ∉ c.filterMap MInstr.slot := fun h => hs (List.mem_append_left _ h)
+    rw [mRun_append_singleton]
+    cases a with
+    | gate g e t =>
+      simp only [mStep]
+      rw [show mRun V c ρ = 0 from funext (ih hc hρ), mulVec_zero, Pi.zero_apply]
+    | meas q t =>
+      have hts : t ≠ s := by
+        rintro rfl
+        exact hs (List.mem_append_right _ (by simp [MInstr.slot]))
+      simp only [mStep]
+      split_ifs
+      · exact ih hc (by rwa [Function.update_of_ne hts.symm]) x
+      · rfl
+
+/-- The unitary of a circuit over a gate set with one more gate, acting last. -/
+theorem gateSetMat_append_singleton {κ' : G → Type} [∀ g, Fintype (κ' g)]
+    [∀ g, DecidableEq (κ' g)] (U : ∀ g, Matrix.unitaryGroup (κ' g → F2) ℂ)
+    (c : List (Σ g, κ' g ↪ ι)) (a : Σ g, κ' g ↪ ι) :
+    gateSetMat U (c ++ [a]) =
+      CompilingEmbedded.embMat a.snd (U a.fst).val * gateSetMat U c := by
+  simp [gateSetMat]
+  rfl
+
+/-- **The deferred circuit carries the branches**: its amplitude at the register content `x`
+and the slot qubits `ρ` is the branch `ρ` of the circuit at `x`, when every slot is written at
+most once. -/
+theorem gateSetMat_defer_mulVec (V : ∀ g, (lam g → F2) → Matrix.unitaryGroup (κ g → F2) ℂ)
+    (c : List (MInstr κ lam ι R)) (hc : (c.filterMap MInstr.slot).Nodup) (y : ι ⊕ R → F2) :
+    (gateSetMat (deferU V) (c.map defer) *ᵥ fun y' => if y' = 0 then 1 else 0) y =
+      mRun V c (fun s => y (.inr s)) fun q => y (.inl q) := by
+  induction c using List.reverseRecOn generalizing y with
+  | nil =>
+    simp only [List.map_nil, gateSetMat, List.reverse_nil, List.prod_nil, one_mulVec, mRun,
+      List.foldl_nil]
+    refine if_congr ⟨fun h => by subst h; exact ⟨rfl, rfl⟩, fun h => funext ?_⟩ rfl rfl
+    rintro (q | s)
+    · exact congrFun h.2 q
+    · exact congrFun h.1 s
+  | append_singleton c a ih =>
+    rw [List.filterMap_append] at hc
+    have ih := ih (hc.sublist (List.sublist_append_left _ _))
+    rw [List.map_append, List.map_singleton, gateSetMat_append_singleton, ← mulVec_mulVec,
+      mRun_append_singleton]
+    cases a with
+    | gate g e s =>
+      change (CompilingEmbedded.embMat (e.sumMap s) (ctrlMat (V g)) *ᵥ _) y = _
+      rw [embMat_ctrlMat_mulVec]
+      simp only [mStep]
+      congr 1
+      funext x
+      exact ih _
+    | meas q s =>
+      change (CompilingEmbedded.embMat ((unitEmb q).sumMap (unitEmb s)) cnotU.val *ᵥ _) y = _
+      rw [embMat_cnot_mulVec, ih]
+      have hs : s ∉ c.filterMap MInstr.slot := fun h =>
+        List.disjoint_of_nodup_append hc h (by simp [MInstr.slot])
+      set v := y (.inr s) + y (.inl q)
+      have h1 : (fun q' => Function.update y (.inr s) v (.inl q')) = fun q' => y (.inl q') :=
+        funext fun _ => Function.update_of_ne Sum.inl_ne_inr _ _
+      have h2 : (fun s' => Function.update y (.inr s) v (.inr s')) =
+          Function.update (fun s' => y (.inr s')) s v :=
+        Function.update_comp_eq_of_injective y Sum.inr_injective s v
+      simp only [mStep, h1, h2]
+      split_ifs with hq
+      · have hv : v = 0 := by simp only [v, hq, CharTwo.add_self_eq_zero]
+        rw [hv]
+      · refine mRun_eq_zero_of_notMem V c hs ?_ _
+        rw [Function.update_self]
+        exact fun h => hq (CharTwo.add_eq_zero.1 h).symm
+
 /-- **The principle of deferred measurement**: the outcome law of an ideal circuit with
 intermediate measurements and classically controlled gates is the measurement distribution on
 `|0…0⟩` of the deferred circuit of unitary gates on the register and one qubit per record
@@ -292,7 +380,10 @@ slot. -/
 theorem mLaw_eq_gateSetLaw (V : ∀ g, (lam g → F2) → Matrix.unitaryGroup (κ g → F2) ℂ)
     (c : MCircuit κ lam ι R) :
     mLaw V c.instrs = gateSetLaw (deferU V) (c.instrs.map defer) := by
-  sorry
+  funext y
+  rw [mLaw, gateSetLaw, born, ← gateSetMat_defer_mulVec V c.instrs c.nodup y]
+  congr 2
+  simp [circuitOut, EuclideanSpace.single, mulVec, dotProduct]
 
 end FProg
 
