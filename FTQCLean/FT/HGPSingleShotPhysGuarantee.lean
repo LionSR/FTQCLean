@@ -16,9 +16,10 @@ ideal circuit. This file states that bound for the physical circuit of a protoco
 the output of a faulted Steane tower of the CSS state of its pair code
 (`SingleShotBlocks.Phys.Spec.towerLaw`), with every datum of the circuit fixed except the ones the
 claim quantifies over, proves it from the tower bound of the protocol, states it for the
-constant-overhead family (`SingleShotCSSFamily.constant_overhead_protocol_phys`), and shows that
-it applies to a protocol of the family for every large number of logical qubits
-(`SingleShotCSSFamily.exists_protocol_phys`).
+constant-overhead family (`SingleShotCSSFamily.constant_overhead_protocol_phys`), and computes the
+logical CSS state of the read-outs of initial pairs that are gate ancillas
+(`SingleShotCSS.mem_initReadSpace_anc`). `FTQCLean/FT/HGPSingleShotCompile.lean` applies the bound
+to the protocols compiled from logical CNOT circuits.
 
 ## The bound
 
@@ -60,10 +61,10 @@ The remaining data are fixed:
 * `SingleShotCSSFamily.constant_overhead_protocol_phys`: the constant-overhead family satisfies
   `PhysGuarantee`, with `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block, so that the number of
   blocks `B ≥ W / N` tends to infinity.
-* `SingleShotCSSFamily.exists_protocol_phys`: for `βt ≥ 1` and every large `W`, a protocol of the
-  family with one identity gate and one initial encoded Bell pair meets every premise of
-  `PhysBound` with a nonempty set of read-out points.
-* `SingleShotBlocks.exists_isWellScheduled`: a well-formed schedule on four blocks.
+* `SingleShotCSS.map_cssPhase_anc`: the logical read-out space of the ancilla pair of a logical
+  CSS gate `G` is the graph of `logMe G` (Gottesman `arXiv:1310.2984v3`, §6, line 441).
+* `SingleShotCSS.mem_initReadSpace_anc`: the same for a family of initial pairs, each the ancilla
+  pair of a gate.
 
 **Scope restriction:** compared with Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7, the
 statements here differ as follows.
@@ -86,7 +87,7 @@ statements here differ as follows.
 * Classical computation (decoding, frame updates) takes no time step and no location.
 * The bound `Nt + Ni ≤ W ^ βt` on the number of towers leaves room for a gate and an initial pair
   only when `βt ≥ 1`; at `βt = 0` it forces `Nt + Ni ≤ 1`, so a protocol with a gate has no
-  initial pair. `exists_protocol_phys` assumes `1 ≤ βt`.
+  initial pair.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1 and §§5–7.
@@ -498,6 +499,12 @@ theorem logRead_frame (G : HGPCSSGate H) (v : Symp (Qb κ ι) F2)
   rw [logRead_of_mem hx', logRead_of_mem hx, logMe, LinearEquiv.coe_ofInjectiveEndo, logAct_mk]
   congr 1
 
+/-- The logical action of a logical CSS gate on a class. -/
+theorem logMe_mk (G : HGPCSSGate H) (c : ↥(hgpEngineCode H).C_Z.dual) :
+    logMe G (Submodule.Quotient.mk c) =
+      Submodule.Quotient.mk ⟨G.Lx c, G.isFramePair.x_log _ c.2⟩ :=
+  rfl
+
 /-! ### Initial pairs of two logical CSS states -/
 
 section Pair
@@ -538,6 +545,151 @@ theorem mem_dual_pairCode {V₁ V₂ : LinearCode F2 Q} {z : Q ⊕ Q → F2} :
       LinearCode.mem_dual.1 h2 _ hx.2, add_zero]
 
 end Pair
+
+/-! ### The logical state of the initial pairs -/
+
+section InitPairs
+
+variable {B Ni : ℕ} {i₁ i₂ : Fin Ni → Fin B}
+
+/-- With distinct initial blocks, the first block of pair `j` holds the first half of pair `j`. -/
+theorem initBlock_left (hinj : Function.Injective (Sum.elim i₁ i₂)) {V : Type*}
+    [AddCommMonoid V] (f₁ f₂ : Fin Ni → V) (j : Fin Ni) :
+    initBlock i₁ i₂ f₁ f₂ (i₁ j) = f₁ j := by
+  rw [initBlock, Finset.sum_eq_single j]
+  · have h : i₂ j ≠ i₁ j := fun h => Sum.inr_ne_inl (hinj (a₁ := .inr j) (a₂ := .inl j) h)
+    simp [h]
+  · intro j' _ hj
+    have h1 : i₁ j' ≠ i₁ j := fun h =>
+      hj (Sum.inl_injective (hinj (a₁ := .inl j') (a₂ := .inl j) h))
+    have h2 : i₂ j' ≠ i₁ j := fun h => Sum.inr_ne_inl (hinj (a₁ := .inr j') (a₂ := .inl j) h)
+    simp [h1, h2]
+  · exact fun h => absurd (Finset.mem_univ j) h
+
+/-- With distinct initial blocks, the second block of pair `j` holds the second half of pair
+`j`. -/
+theorem initBlock_right (hinj : Function.Injective (Sum.elim i₁ i₂)) {V : Type*}
+    [AddCommMonoid V] (f₁ f₂ : Fin Ni → V) (j : Fin Ni) :
+    initBlock i₁ i₂ f₁ f₂ (i₂ j) = f₂ j := by
+  rw [initBlock, Finset.sum_eq_single j]
+  · have h : i₁ j ≠ i₂ j := fun h => Sum.inl_ne_inr (hinj (a₁ := .inl j) (a₂ := .inr j) h)
+    simp [h]
+  · intro j' _ hj
+    have h1 : i₁ j' ≠ i₂ j := fun h => Sum.inl_ne_inr (hinj (a₁ := .inl j') (a₂ := .inr j) h)
+    have h2 : i₂ j' ≠ i₂ j := fun h =>
+      hj (Sum.inr_injective (hinj (a₁ := .inr j') (a₂ := .inr j) h))
+    simp [h1, h2]
+  · exact fun h => absurd (Finset.mem_univ j) h
+
+/-- A block holding no half of an initial pair holds nothing. -/
+theorem initBlock_of_forall_ne {V : Type*} [AddCommMonoid V] (f₁ f₂ : Fin Ni → V) {i : Fin B}
+    (h : ∀ j, i₁ j ≠ i ∧ i₂ j ≠ i) : initBlock i₁ i₂ f₁ f₂ i = 0 :=
+  Finset.sum_eq_zero fun j _ => by simp [(h j).1, (h j).2]
+
+variable {Q : Type} {O : Type} [AddCommGroup O] [Module F2 O]
+
+/-- **The read-outs of the two halves of a pair**: `rd` of the first block and `rd` of the
+second block. -/
+def pairRead (rd : Symp Q F2 →ₗ[F2] O) : Symp (Q ⊕ Q) F2 →ₗ[F2] O × O :=
+  (rd ∘ₗ halfL).prod (rd ∘ₗ halfR)
+
+theorem pairRead_apply (rd : Symp Q F2 →ₗ[F2] O) (p : Symp (Q ⊕ Q) F2) :
+    pairRead rd p = (rd (halfL p), rd (halfR p)) :=
+  rfl
+
+variable [Fintype Q]
+
+/-- **The logical subspace of the initial state, pair by pair**: for distinct initial blocks, a
+joint read-out `y` lies in `initReadSpace` exactly when, for every pair `j`, the read-outs of its
+two blocks are the read-outs of the two halves of a point of the CSS state of `V j`, and every
+block holding no half of a pair reads `0`. -/
+theorem mem_initReadSpace_iff_pairRead {rd : Symp Q F2 →ₗ[F2] O}
+    (hinj : Function.Injective (Sum.elim i₁ i₂)) {V : Fin Ni → LinearCode F2 (Q ⊕ Q)}
+    {y : Fin B → O} :
+    y ∈ initReadSpace rd i₁ i₂ V ↔
+      (∀ j, (y (i₁ j), y (i₂ j)) ∈ (BlockCSS.cssPhase (V j)).map (pairRead rd)) ∧
+        ∀ i, (∀ j, i₁ j ≠ i ∧ i₂ j ≠ i) → y i = 0 := by
+  rw [mem_initReadSpace]
+  constructor
+  · rintro ⟨p, hp, rfl⟩
+    refine ⟨fun j => ⟨p j, hp j, ?_⟩, fun i hi => ?_⟩
+    · simp only [pairRead_apply, initBlock_left hinj, initBlock_right hinj]
+    · simp only [initBlock_of_forall_ne _ _ hi, map_zero]
+  · rintro ⟨hy, h0⟩
+    choose p hp hpy using hy
+    refine ⟨p, hp, funext fun i => ?_⟩
+    by_cases h1 : ∃ j, i₁ j = i
+    · obtain ⟨j, rfl⟩ := h1
+      rw [initBlock_left hinj]
+      exact (congrArg Prod.fst (hpy j)).symm
+    by_cases h2 : ∃ j, i₂ j = i
+    · obtain ⟨j, rfl⟩ := h2
+      rw [initBlock_right hinj]
+      exact (congrArg Prod.snd (hpy j)).symm
+    push Not at h1 h2
+    rw [h0 i fun j => ⟨h1 j, h2 j⟩, initBlock_of_forall_ne _ _ fun j => ⟨h1 j, h2 j⟩, map_zero]
+
+end InitPairs
+
+/-- **The logical state of the ancilla pair of a logical CSS gate is the graph of the logical
+gate** (Gottesman `arXiv:1310.2984v3`, Section 6, line 441: the ancilla is `(I ⊗ U)|Φ⟩`). The
+read-outs `(logRead` of the first block, `logRead` of the second block`)` of the points of the
+CSS state of `G.anc` are exactly the pairs `(x, logMe G x)`, `x` in the logical `X` space
+`C_Z^⊥ / C_X`. So the logical CSS state of the pair is `∑_x |x⟩|logMe G x⟩ = (I ⊗ Ū)|Φ̄⟩` in the
+logical computational basis (`LogicalCSS.cssVec` of this subspace). The proof reads the points
+through `HGPCSSGate.mem_anc`. -/
+theorem map_cssPhase_anc (G : HGPCSSGate H) :
+    (BlockCSS.cssPhase G.anc).map (pairRead (logRead H)) = (logMe G).toLinearMap.graph := by
+  have hself : ∀ x : Qb κ ι → F2, x + x = 0 := fun x => funext fun q => CharTwo.add_self_eq_zero _
+  ext ⟨u, v⟩
+  rw [LinearMap.mem_graph_iff]
+  constructor
+  · rintro ⟨p, hp, hpuv⟩
+    rw [pairRead_apply, Prod.mk.injEq] at hpuv
+    have hx : Sum.elim (fstBlock (Symp.x p)) (sndBlock (Symp.x p)) ∈ G.anc := by
+      have e : Sum.elim (fstBlock (Symp.x p)) (sndBlock (Symp.x p)) = Symp.x p :=
+        funext fun q => by rcases q with q | q <;> rfl
+      rw [e]
+      exact hp.1
+    obtain ⟨hc, hd⟩ := (G.mem_anc _ _).1 hx
+    have hd' : sndBlock (Symp.x p) ∈ (hgpEngineCode H).C_Z.dual := by
+      have := (hgpEngineCode H).C_Z.dual.add_mem ((hgpEngineCode H).orth hd)
+        (G.isFramePair.x_log _ hc)
+      rwa [add_assoc, hself, add_zero] at this
+    rw [← hpuv.1, ← hpuv.2, logRead_of_mem (v := halfL p) hc, logRead_of_mem (v := halfR p) hd',
+      LinearEquiv.coe_coe, logMe_mk, Submodule.Quotient.eq]
+    simp only [Submodule.mem_comap, Submodule.subtype_apply, AddSubgroupClass.coe_sub]
+    rwa [show ∀ a b : Qb κ ι → F2, a - b = a + b from fun a b => funext fun q =>
+      CharTwo.sub_eq_add _ _]
+  · intro huv
+    induction u using Submodule.Quotient.induction_on with
+    | _ c =>
+    refine ⟨Symp.mk (Sum.elim c.1 (G.Lx c.1)) 0, ⟨?_, ?_⟩, ?_⟩
+    · change Sum.elim c.1 (G.Lx c.1) ∈ G.anc
+      rw [G.mem_anc, hself]
+      exact ⟨c.2, (hgpEngineCode H).C_X.zero_mem⟩
+    · change (0 : Qb κ ι ⊕ Qb κ ι → F2) ∈ G.anc.dual
+      exact Submodule.zero_mem _
+    · obtain rfl : v = logMe G (Submodule.Quotient.mk c) := huv
+      rw [pairRead_apply, logRead_of_mem (v := halfL _) c.2,
+        logRead_of_mem (v := halfR _) (G.isFramePair.x_log _ c.2), logMe_mk]
+      rfl
+
+/-- **Initial pairs that are ancilla pairs of logical CSS gates** (Gottesman `arXiv:1310.2984v3`,
+Section 6, line 441): when the initial blocks are distinct and every initial pair `j` is the
+ancilla pair of a logical CSS gate `G j`, the logical subspace of the initial state consists of
+the read-outs `y` with `y (i₂ j) = logMe (G j) (y (i₁ j))` for every pair and `y i = 0` on the
+blocks holding no half of a pair. Its logical CSS state is the tensor product over the pairs of
+`∑_x |x⟩|logMe (G j) x⟩ = (I ⊗ Ū_j)|Φ̄⟩` (`map_cssPhase_anc`); for the identity gate this is the
+encoded Bell pair. -/
+theorem mem_initReadSpace_anc {B Ni : ℕ} {i₁ i₂ : Fin Ni → Fin B}
+    (hinj : Function.Injective (Sum.elim i₁ i₂)) (G : Fin Ni → HGPCSSGate H)
+    {V : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι)} (hV : ∀ j, V j = (G j).anc)
+    {y : Fin B → LogX H} :
+    y ∈ initReadSpace (logRead H) i₁ i₂ V ↔
+      (∀ j, y (i₂ j) = logMe (G j) (y (i₁ j))) ∧ ∀ i, (∀ j, i₁ j ≠ i ∧ i₂ j ≠ i) → y i = 0 := by
+  simp only [mem_initReadSpace_iff_pairRead hinj, hV, map_cssPhase_anc, LinearMap.mem_graph_iff,
+    LinearEquiv.coe_coe]
 
 /-! ### Stopped decoders -/
 
@@ -676,33 +828,6 @@ end CSSProtocol
 
 end SingleShotCSS
 
-/-! ### A well-formed schedule -/
-
-namespace SingleShotBlocks
-
-/-- **A well-formed schedule exists on four blocks**: one initial pair on blocks `0`, `1` and one
-gate teleporting block `0` through an ancilla pair on blocks `2`, `3`; block `3` is occupied at
-the end. -/
-theorem exists_isWellScheduled {B : ℕ} (hB : 4 ≤ B) :
-    ∃ (tele : Fin 1 → TeleGate B) (i₁ i₂ : Fin 1 → Fin B),
-      IsWellScheduled tele i₁ i₂ ∧ schedOcc tele i₁ i₂ 1 ⟨3, by omega⟩ = 1 := by
-  let g : TeleGate B :=
-    { data := ⟨0, by omega⟩, anc₁ := ⟨2, by omega⟩, anc₂ := ⟨3, by omega⟩
-      data_ne_anc₁ := by simp [Fin.ext_iff]
-      data_ne_anc₂ := by simp [Fin.ext_iff]
-      anc₁_ne_anc₂ := by simp [Fin.ext_iff] }
-  refine ⟨fun _ => g, fun _ => ⟨0, by omega⟩, fun _ => ⟨1, by omega⟩, ⟨?_, fun k => ?_⟩, ?_⟩
-  · rintro (a | a) (b | b) h
-    · exact congrArg Sum.inl (Subsingleton.elim a b)
-    · simp [Fin.ext_iff] at h
-    · simp [Fin.ext_iff] at h
-    · exact congrArg Sum.inr (Subsingleton.elim a b)
-  · obtain rfl : k = 0 := Subsingleton.elim _ _
-    simp [schedOcc, g, Fin.ext_iff]
-  · simp [schedOcc, g]
-
-end SingleShotBlocks
-
 namespace SingleShotCSSFamily
 
 open SingleShotCSS SingleShotBlocks HGPSSF FTQCLean FTQCLean.Tower ExtractionSchedule
@@ -777,71 +902,5 @@ theorem constant_overhead_protocol_phys (F : SingleShotCSSFamily κ ι D R) {η 
     exact { g with
       physBound := fun p hp => CSSProtocol.physBound_of_towerBound _ hD (F.card_cn_le m)
         (F.card_rn_le m) (g.towerBound p hp) }
-
--- The location spaces are nested sums of products.
-set_option synthInstance.maxSize 4096 in
-/-- **The bound of the physical circuit applies to a protocol of the family for every large `W`**
-(Gottesman `arXiv:1310.2984v3`, Theorem 1). With the stagger period `s` and the threshold `pT`
-of `constant_overhead_protocol_phys`, and `βt ≥ 1`: for every target `ε > 0` there are constants
-`C`, `C'` and `W₀` such that for every `W ≥ W₀` there are a code `hgp H_m H_m` of the family and
-`B` blocks with `W ≤ B k_m` and `B N ≤ η / R · W`, and a protocol on them with one identity gate
-(`HGPCSSGate.identity`) and one initial pair, the encoded Bell pair `(HGPCSSGate.identity H).anc`,
-such that the schedule is well formed, the initial code has no syndrome, the physical circuit has
-data, a nonempty set of read-out points at the end lies on blocks occupied at the end, and the
-protocol satisfies `PhysGuarantee`. So every premise of `CSSProtocol.PhysBound` is met by this
-protocol. The number of blocks is at least four, which the schedule needs, because the blocks
-have at most `K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits; `βt ≥ 1` gives room for `Nt + Ni = 2` towers. -/
-theorem exists_protocol_phys (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) {βt : ℕ}
-    (hβt : 1 ≤ βt) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
-        W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
-        ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
-        ∃ (tele : Fin 1 → TeleGate B) (i₁ i₂ : Fin 1 → Fin B),
-          IsWellScheduled tele i₁ i₂ ∧
-          (F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B 1 1 tele
-            (fun _ => HGPCSSGate.identity (F.H m)) i₁ i₂
-            fun _ => (HGPCSSGate.identity (F.H m)).anc).InitSynFree ∧
-          Nonempty (F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B 1 1 tele
-            (fun _ => HGPCSSGate.identity (F.H m)) i₁ i₂
-            fun _ => (HGPCSSGate.identity (F.H m)).anc).PhysData ∧
-          (∃ fin : Finset (Fin ((F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B 1 1 tele
-              (fun _ => HGPCSSGate.identity (F.H m)) i₁ i₂
-              fun _ => (HGPCSSGate.identity (F.H m)).anc).rounds + 1) × Fin B),
-            fin.Nonempty ∧ ∀ x ∈ fin, x.1 = Fin.last _ ∧ schedOcc tele i₁ i₂ 1 x.2 = 1) ∧
-          (F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B 1 1 tele
-            (fun _ => HGPCSSGate.identity (F.H m)) i₁ i₂
-            fun _ => (HGPCSSGate.identity (F.H m)).anc).PhysGuarantee
-            (η / R * W) (C * (Nat.log 2 W + 1) ^ 13) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13)
-            (2 * D) (2 * (D + D + D - 1) + 2) pT ε := by
-  obtain ⟨s, hs, pT, hpT, h⟩ := F.constant_overhead_protocol_phys hη βt
-  refine ⟨s, hs, pT, hpT, fun ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h2⟩ := h ε hε
-  obtain ⟨W₁, hW₁⟩ := Filter.eventually_atTop.1
-    (eventually_mul_log_sq_le (3 * K₀) (δ := 1 / 2) (by norm_num))
-  refine ⟨C, C', max W₀ (max W₁ 2), fun W hW => ?_⟩
-  have hW0 : W₀ ≤ W := le_of_max_le_left hW
-  have hW1 : W₁ ≤ W := le_of_max_le_left (le_of_max_le_right hW)
-  have hW2 : 2 ≤ W := le_of_max_le_right (le_of_max_le_right hW)
-  obtain ⟨m, B, hk, hN, hBN, h3⟩ := h2 W hW0
-  have hB : 4 ≤ B := by
-    by_contra hB
-    have hkN : (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ≤
-        Fintype.card (Qb (κ m) (ι m)) := Nat.sub_le _ _
-    have h1 : W ≤ 3 * (K₀ * (Nat.log 2 W + 1) ^ 2) :=
-      hk.trans (Nat.mul_le_mul (by omega) (hkN.trans hN))
-    have h1' : (W : ℝ) ≤ ((3 * (K₀ * (Nat.log 2 W + 1) ^ 2) : ℕ) : ℝ) := by exact_mod_cast h1
-    have h4 := hW₁ W hW1
-    have hW2' : (2 : ℝ) ≤ W := by exact_mod_cast hW2
-    push_cast at h1' h4
-    linarith
-  obtain ⟨tele, i₁, i₂, hsch, hocc⟩ := exists_isWellScheduled hB
-  obtain ⟨hd, g⟩ := h3 1 1 (hW2.trans (Nat.le_self_pow (by omega) W)) tele
-    (fun _ => HGPCSSGate.identity (F.H m)) i₁ i₂ fun _ => (HGPCSSGate.identity (F.H m)).anc
-  exact ⟨m, B, hk, hBN, tele, i₁, i₂, hsch,
-    CSSProtocol.initSynFree_of_eq_anc _ (fun _ => HGPCSSGate.identity (F.H m)) fun _ => rfl, hd,
-    ⟨{(Fin.last _, ⟨3, by omega⟩)}, Finset.singleton_nonempty _, fun x hx => by
-      rw [Finset.mem_singleton.1 hx]
-      exact ⟨rfl, hocc⟩⟩, g⟩
 
 end SingleShotCSSFamily

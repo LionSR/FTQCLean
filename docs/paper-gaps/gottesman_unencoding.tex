@@ -263,7 +263,14 @@ $a\mapsto a+(x_t\cdot a)\,z_c$ (\leanid{logicalCnotZ}), which preserves $C_Z$ fo
 $x_t\in C_Z^\perp$ (\leanid{logicalCnotZ_mem}) and is not the identity for $x_t,z_c\neq0$
 (\leanid{logicalCnotZ_ne_id}). That \leanid{cssGate}$(H,C_Z,L)$ prepares the state
 $(I\otimes\bar U)|\bar\Phi\rangle$ of the logical Clifford gate $\bar U$ acting on $Z$-type
-operators by $L$ is a statement about states, which is not proved. For logical CSS gates on $\mathrm{hgp}(H,H)$ the hypotheses
+operators by $L$ is proved for the logical CSS gates $G$ on $\mathrm{hgp}(H,H)$ (Gottesman
+line 441): the ancilla code consists of the pairs $(c,d)$ with $c\in C_Z^\perp$ and
+$d+L_x c\in C_X$ (\leanid{SingleShotCSS.HGPCSSGate.mem_anc}), so the logical read-out space in
+$C_Z^\perp/C_X$ of its CSS state is the graph of the logical action $\bar U$ of $G$, that is, the
+state is $\sum_x|x\rangle|\bar Ux\rangle$ in the logical computational basis
+(\leanid{SingleShotCSS.map_cssPhase_anc}); for initial pairs each equal to the ancilla of a gate
+the logical read-out space of the initial blocks is the product of these graphs
+(\leanid{SingleShotCSS.mem_initReadSpace_anc}). For logical CSS gates on $\mathrm{hgp}(H,H)$ the hypotheses
 of the teleported steps of the engine on the correction, the ancilla and $S_p$ hold with the
 ancilla \leanid{cssGate} of the gate (\leanid{SingleShotCSS.cssGate_h0_hgp}).
 
@@ -395,9 +402,15 @@ least one gate, every choice of pivot bases of the pair codes and extraction slo
 read-out
 points at the end on occupied blocks, every local stochastic fault-set law of rate $p$ and every
 adversary's kernel; the constant-overhead family satisfies it at every rate below its threshold
-(\leanid{SingleShotCSSFamily.constant_overhead_protocol_phys}), and for $\beta_t\ge1$ and every
-large number of logical qubits a protocol of the family with one identity gate and one initial
-encoded Bell pair meets every premise (\leanid{SingleShotCSSFamily.exists_protocol_phys}).
+(\leanid{SingleShotCSSFamily.constant_overhead_protocol_phys}). For every sequential circuit of
+logical controlled-\textsc{not} gates, each between two logical qubits of one block, on data
+blocks started in a product of logical $|0\rangle$ and $|+\rangle$ states and read out in the
+logical $Z$ basis, with at most $W^{\beta_t}$ towers in all, the protocol of the family compiled
+from it (every gate teleported onto a free block through its ancilla and back through an encoded
+Bell pair) meets every premise of the bound, and the Born law of its logical circuit, read on the
+data blocks, is the output law of the logical circuit
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cnotCircuit}); the circuit acts on at least
+$W-3k$ of the $W\le Bk$ logical qubits.
 The liveness conditions of the preceding scope restriction are derived from the schedule
 (\leanid{SingleShotBlocks.IsWellScheduled}, \leanid{SingleShotBlocks.schedOcc}).
 
@@ -414,7 +427,10 @@ the final read-out is in the $Z$ basis; the codes of the initial pairs have no s
 stored initial pairs wait without locations and without noise; classical computation takes no
 time step and no location; the initial preparations of the data qubits carry no counted
 location; and the bound $N_t+N_i\le W^{\beta_t}$ on the number of
-towers leaves room for a gate and an initial pair only when $\beta_t\ge1$.
+towers leaves room for a gate and an initial pair only when $\beta_t\ge1$. The logical circuits
+compiled into protocols are the sequential circuits of logical controlled-\textsc{not} gates
+within one block, on product inputs of logical $|0\rangle$ and $|+\rangle$ states, with $2N_p$
+data blocks and two free blocks.
 
 \section{Elimination}
 

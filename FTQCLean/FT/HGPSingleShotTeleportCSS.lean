@@ -38,6 +38,8 @@ controlled-NOT between two logical qubits of one block are logical CSS gates
 
 ## Main statements
 
+* `SingleShotCSS.HGPCSSGate.mem_anc`: the ancilla code explicitly, `(c, d) ∈ anc` exactly when
+  `c ∈ C_Z^⊥` and `d + Lx c ∈ C_X`.
 * `SingleShotCSS.HGPCSSGate.h0`: the `Z`-type input errors of the preparation of the ancilla
   propagate into `pairStab`.
 * `SingleShotCSS.TeleFrameBound.teleCSSBound`.
@@ -104,6 +106,42 @@ theorem h0 : ∀ v : Symp (cssState G.anc).circ.Q F2, Symp.x v = 0 →
     pairSymp (Symp.comap (cssState G.anc).out ((cssState G.anc).circ.frag.outFrame v 0)) ∈
       G.pairStab :=
   cssGate_h0_hgp G.isFramePair
+
+/-- **The ancilla code of a logical CSS gate, explicitly** (Gottesman `arXiv:1310.2984v3`,
+Section 6, lines 441–443): a word `(c, d)` on the two blocks lies in `anc`, the dual of the graph
+subspace of `Lz`, exactly when `c ∈ C_Z^⊥` and `d + Lx c ∈ C_X`. So the `X` stabilizers of the
+ancilla pair are the graph of the action `Lx` on `X`-type logical operators, up to `X`
+stabilizers on the second block. The forward direction is `dual_graphStab_le`; the converse pairs
+`(c, d)` with `(a, Lz a + s)`, `a ∈ C_X^⊥`, `s ∈ C_Z`, and uses `Lx c ⬝ Lz a = c ⬝ a`
+(`IsCSSFramePair.form`), `Lx c ∈ C_Z^⊥` and `Lz a ∈ C_X^⊥` (`lz_dual`). -/
+theorem mem_anc (c d : Qb κ ι → F2) :
+    Sum.elim c d ∈ G.anc ↔
+      c ∈ (hgpEngineCode H).C_Z.dual ∧ d + G.Lx c ∈ (hgpEngineCode H).C_X := by
+  constructor
+  · intro h
+    have h' := dual_graphStab_le (hgpEngineCode H) (hgpHZ_mulVec_eq_zero_iff_mem_dual H)
+      (hgpHX_mulVec_eq_zero_iff_mem_dual H) G.isFramePair h
+    exact ⟨(hgpHX_mulVec_eq_zero_iff_mem_dual H c).1 h'.1, h'.2⟩
+  · rintro ⟨hc, hd⟩
+    refine LinearCode.mem_dual.2 fun p hp => ?_
+    have ha : fstBlock p ∈ (hgpEngineCode H).C_X.dual :=
+      (hgpHZ_mulVec_eq_zero_iff_mem_dual H _).1 hp.1
+    have hb := hp.2
+    rw [CSSCode.dotProduct_blocks]
+    change fstBlock p ⬝ᵥ c + sndBlock p ⬝ᵥ d = 0
+    set a := fstBlock p
+    set b := sndBlock p
+    have h1 : (b + G.Lz a) ⬝ᵥ (d + G.Lx c) = 0 := (hgpEngineCode H).dotProduct_eq_zero' hd hb
+    have h2 : (b + G.Lz a) ⬝ᵥ G.Lx c = 0 := LinearCode.mem_dual.1 (G.isFramePair.x_log c hc) _ hb
+    have h3 : (d + G.Lx c) ⬝ᵥ G.Lz a = 0 := LinearCode.mem_dual.1 (G.lz_dual a ha) _ hd
+    have h4 := G.isFramePair.form c hc a ha
+    have h5 : (2 : F2) = 0 := rfl
+    simp only [add_dotProduct, dotProduct_add] at h1 h2 h3
+    rw [dotProduct_comm (G.Lz a) d, dotProduct_comm (G.Lz a) (G.Lx c), h4, dotProduct_comm c a]
+      at h1
+    rw [dotProduct_comm (G.Lz a) (G.Lx c), h4, dotProduct_comm c a] at h2
+    rw [h4, dotProduct_comm c a] at h3
+    linear_combination h1 - h2 - h3 + (a ⬝ᵥ c) * h5
 
 /-- **The identity is a logical CSS gate**: a memory step, or a move of the data to a fresh
 block. -/
