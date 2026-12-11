@@ -49,23 +49,37 @@ variable {Out : Type} {A : FCircuit Out} {R : Type} [Fintype R] [DecidableEq R]
 noncomputable def magicVec (lv : JLevel A R) : (lv.B.Q → F2) → ℂ :=
   isoM lv.ι *ᵥ tT
 
--- SKEL unit=g15.mfu_universal size=S route=embed is conjugation by isoM; mul_vecMulVec
 /-- The input of a level with perfect raw magic states is the pure state `magicVec`. -/
 theorem inp_toI_sigmaT (lv : JLevel A R) :
     (lv.toI sigmaT).inp = vecMulVec (magicVec lv) (star (magicVec lv)) := by
-  sorry
+  change embed lv.ι sigmaT = _
+  rw [embed, sigmaT, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, ← Matrix.star_mulVec, magicVec]
 
--- SKEL unit=g15.mfu_universal size=M route=both sides are products over the qubits; ι injective
 /-- **The initial state of the measurement-free form** of a level with raw magic states is the
 input of the level with all cells in `|0⟩`. -/
 theorem init_mfOf (lv : JLevel A R) (hι : Function.Injective lv.ι) :
     (mfOf (lv.toI sigmaT) (Finset.univ.image lv.ι)).init =
       liftVec (lv.toI sigmaT) (magicVec lv) := by
-  sorry
+  funext u
+  change (∏ q : lv.B.Q ⊕ lv.B.L, if q ∈ (Finset.univ.image lv.ι).map ⟨Sum.inl, Sum.inl_injective⟩
+      then GateTeleportation.magicStateT (u q) else if u q = 0 then 1 else 0) =
+    if ∀ l : lv.B.L, u (Sum.inr l) = 0 then magicVec lv (fun q => u (Sum.inl q)) else 0
+  rw [Fintype.prod_sum_type, magicVec, isoM_mulVec_tT hι, phiT]
+  simp only [Finset.mem_map, Finset.mem_image, Finset.mem_univ, true_and,
+    Function.Embedding.coeFn_mk, Sum.inl.injEq, reduceCtorEq, and_false, exists_false,
+    ite_false]
+  rw [Finset.prod_boole, Finset.prod_ite, Finset.prod_boole]
+  have hf : (Finset.univ.filter fun x => ∃ a, (∃ r, lv.ι r = a) ∧ a = x) =
+      Finset.univ.image lv.ι := by
+    ext; simp
+  rw [hf, Finset.prod_image fun a _ b _ e => hι e]
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, forall_const, exists_eq_right,
+    not_exists]
+  split_ifs <;> (try simp only [ne_eq] at *) <;>
+    first | (exfalso; tauto) | (rw [mul_one, mul_one]; rfl) | simp
 
 variable [Fintype Out] [DecidableEq Out]
 
--- SKEL unit=g15.mfu_universal size=M route=imageNoise along Prod.fst with F from lawFrom_mfOf
 /-- **Noise on the measurement-free form is noise on the level**: every adversarial local
 stochastic Pauli noise of rate at most `p` on the measurement-free form of a level (the fault of
 a multiplexed gate acting on its target) has the outcome distribution of the level with
@@ -75,7 +89,34 @@ theorem exists_tower_noise (lv : JLevel A R) (hg : JGood A lv) {I : Type} [Finty
     (hν : ∀ l, ν.rate l ≤ p) :
     ∃ ν' : AdvNoise (snoisy lv.B) I, (∀ l, ν'.rate l ≤ 3 * p) ∧
       (fun x => ∑ i, ν'.w i * (lv.toI sigmaT).physLaw (ν'.real i).1 x) = ν.out := by
-  sorry
+  have hg' := hg.igood (σ := sigmaT) isDensity_sigmaT
+  have hF : ∀ i, ∃ F : lv.B.L → Fault, (∀ l, F l ≠ 0 → l ∈ (ν.path i).image Prod.fst) ∧
+      (mfOf (lv.toI sigmaT) (Finset.univ.image lv.ι)).law false (ν.real i).1 =
+        (lv.toI sigmaT).physLaw F := by
+    intro i
+    obtain ⟨F, hF1, hF2⟩ := lawFrom_mfOf hg' (Finset.univ.image lv.ι) (magicVec lv)
+      (inp_toI_sigmaT lv) (ν.real i).1
+    refine ⟨F, fun l hl => ?_, ?_⟩
+    · obtain ⟨j, hj⟩ := hF1 l hl
+      have hm : (l, j) ∈ ν.path i := by
+        by_contra h
+        exact hj ((ν.real i).2 _ h)
+      exact Finset.mem_image.mpr ⟨_, hm, rfl⟩
+    · change Circuit.lawFrom _ false (Circuit.init _) _ = _
+      rw [init_mfOf lv hg.inj, hF2]
+  choose F hF1 hF2 using hF
+  refine ⟨imageNoise ν (snoisy lv.B) Prod.fst fun i =>
+    ⟨F i, fun l hl => by_contra fun h => hl (hF1 i l h)⟩, fun l => ?_, ?_⟩
+  · have key : ∀ g : lv.B.L × Fin 3 → ℝ, (∀ x, g x ≤ p) → ∑ x with x.1 = l, g x ≤ 3 * p := by
+      intro g hg
+      rw [Finset.sum_filter, Fintype.sum_prod_type,
+        Finset.sum_eq_single l (fun b _ hb => by simp [hb]) (by simp)]
+      simp only [ite_true, Fin.sum_univ_three]
+      linarith [hg (l, 0), hg (l, 1), hg (l, 2)]
+    exact key ν.rate hν
+  · funext x
+    simp only [AdvNoise.out, Circuit.noisy_out]
+    exact Finset.sum_congr rfl fun i _ => by rw [hF2]; rfl
 
 end Transfer
 
@@ -92,7 +133,6 @@ noncomputable abbrev mfDistill (r n : ℕ) : Circuit Out :=
   mfOf ((jlevel (compMagic A M (Fac.depth r)) n).toI sigmaT)
     (Finset.univ.image (jlevel (compMagic A M (Fac.depth r)) n).ι)
 
--- SKEL unit=g15.mfu_universal size=S route=CTower.distill_lt at 3 p with exists_tower_noise
 /-- **Measurement-free universal fault tolerance to any accuracy** (Gottesman, Section 15.3.1,
 with Theorems 10.4 and 14.7): let `A` be a Clifford circuit with classical feed-forward (`H`, `S`
 and `S†` chosen from the earlier measurement outcomes) consuming magic states `|T⟩`. For
@@ -113,7 +153,11 @@ theorem mfDistill_lt {p ε : ℝ} (hp0 : 0 ≤ p) (hp : p < towerThreshold / 6) 
     ∃ r n : ℕ, (mfDistill A M r n).Nodup ∧ ∀ {I : Type} [Fintype I]
       (ν : AdvNoise ((mfDistill A M r n).noisy false) I), (∀ l, ν.rate l ≤ p) →
         statDist ν.out (A.adaptLaw (MInj.embed M.ι sigmaT)) < ε := by
-  sorry
+  obtain ⟨r, n, h⟩ := CTower.distill_lt A M (p := 3 * p) (by positivity) (by linarith) hε
+  refine ⟨r, n, mfOf_nodup _ _, fun {I} _ ν hν => ?_⟩
+  obtain ⟨ν', h1, h2⟩ := exists_tower_noise _ (jgood_level _ n) ν hν
+  rw [← h2]
+  exact h ν' h1
 
 end Distill
 
@@ -128,7 +172,6 @@ noncomputable abbrev mfWord (gl : List (RGate ι)) (r n : ℕ) :=
 
 variable (κ : Type) [Fintype κ] [DecidableEq κ] [Nonempty κ]
 
--- SKEL unit=g15.mfu_universal size=M route=CDist.compiled_distilled_level at 3 p
 /-- **Measurement-free fault tolerance for universal circuits, end to end** (Gottesman,
 Section 15.3.1, with Theorems 10.4 and 14.7 and Sections 13.4 and 15.1.2): for every circuit `V`
 of `T ≥ 1` unitary gates on `|κ|` qubits of a register `ι`, every `ε ∈ (0, 1]` and every
@@ -161,7 +204,19 @@ theorem mfWord_level :
             statDist ν.out (born (circuitOut (List.ofFn fun i =>
               ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                 Matrix (ι → F2) (ι → F2) ℂ)).prod (EuclideanSpace.single 0 1))) < ε := by
-  sorry
+  obtain ⟨K, hK⟩ := compiled_distilled_level κ
+  refine ⟨K, fun ι _ _ T e he V ε hT hε hε1 => ?_⟩
+  obtain ⟨-, -, -, gl, hgl, hmain⟩ := hK ι T e he V ε hT hε hε1
+  refine ⟨gl, hgl, fun {p} hp0 hp => ?_⟩
+  obtain ⟨r, n, hcard, h⟩ := hmain (p := 3 * p) (by positivity) (by linarith)
+  refine ⟨r, n, mfOf_nodup _ _, ?_, fun {I} _ ν hν => ?_⟩
+  · change Fintype.card ((dlev gl r n).B.L × Fin 3) ≤ _
+    rw [Fintype.card_eq_nat_card, Nat.card_prod, Nat.card_eq_fintype_card (α := Fin 3),
+      Fintype.card_fin, Nat.card_eq_fintype_card]
+    omega
+  · obtain ⟨ν', h1, h2⟩ := exists_tower_noise _ (jgood_level _ n) ν hν
+    rw [← h2]
+    exact h ν' h1
 
 end Compiled
 

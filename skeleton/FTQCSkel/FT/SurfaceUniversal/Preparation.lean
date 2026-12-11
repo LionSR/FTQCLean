@@ -74,6 +74,8 @@ end Step
 
 open LatticeSurgery LatticeSurgery.Seam LatticeSurgery.Seam.Noise LatticeSurgery.Seam.Time
   LatticeSurgery.Seam.Time.Detector ZFrame SurfaceUniversal PatchRegister
+open Toric.Extraction (bitSign)
+open LatticeSurgery.Seam.Persistent (shift)
 
 variable {m T : ℕ} {Ω : Type*}
 
@@ -101,7 +103,100 @@ theorem zph_zeroPair {c : Early.Word m} (hc : mergePatchHX m *ᵥ c = 0) :
     zph c *ᵥ zeroPair m = zeroPair m := by
   sorry
 
--- SKEL unit=g17.surface_prep size=L route=law of memoryStepXZ with a added to the round-0 Z error
+/-- The `Z` fault history consisting of the data error `a` before the first round. -/
+def zFirst (a : Early.Word m) : MemZSlot m T → F2
+  | .inl (j, q) => if j = 0 then a q else 0
+  | .inr _ => 0
+
+theorem data_add_zFirst_zero (z : MemZSlot m T → F2) (a : Early.Word m) :
+    FrameDem.data (z + zFirst a) 0 = FrameDem.data z 0 + a := by
+  funext q
+  simp [FrameDem.data, zFirst]
+
+theorem data_add_zFirst_of_ne (z : MemZSlot m T → F2) (a : Early.Word m) {j : Fin (T + 2)}
+    (hj : j ≠ 0) : FrameDem.data (z + zFirst a) j = FrameDem.data z j := by
+  funext q
+  simp [FrameDem.data, zFirst, hj]
+
+theorem flip_add_zFirst (z : MemZSlot m T → F2) (a : Early.Word m) :
+    FrameDem.flip (z + zFirst a) = FrameDem.flip z := by
+  funext j c
+  simp [FrameDem.flip, zFirst]
+
+/-- **A `Z` error before the noisy rounds is a fault of the first round.** -/
+theorem memRoundsXZ_mul_zph (f : MemSlot m T → F2) (z : MemZSlot m T → F2)
+    (o : Fin (T + 1) → Early.OldWord m) (xo : Fin (T + 1) → SurfaceMergeXCheck m → F2)
+    (a : Early.Word m) (i : Fin (T + 1)) :
+    memRoundsXZ f z o xo i * zph a =
+      bitSign (a ⬝ᵥ FrameDem.data f 0) • memRoundsXZ f (z + zFirst a) o xo i := by
+  induction i using Fin.induction with
+  | zero =>
+    simp only [memRoundsXZ, Fin.induction_zero, Matrix.mul_assoc, shift_mul_zph,
+      Matrix.mul_smul, flip_add_zFirst, data_add_zFirst_zero]
+    rw [← Matrix.mul_assoc (zph _) (zph a), ← zph_add]
+  | succ j ih =>
+    have hj : (j.succ.castSucc : Fin (T + 2)) ≠ 0 := by simp [Fin.ext_iff]
+    have e (z' : MemZSlot m T → F2) : memRoundsXZ f z' o xo j.succ =
+        xSynProj (xo j.succ + FrameDem.flip z' j.succ) *
+          (synProj (o j.succ + FrameDem.flip f j.succ) * (zph (FrameDem.data z' j.succ.castSucc) *
+            (shift (FrameDem.data f j.succ.castSucc) * memRoundsXZ f z' o xo j.castSucc))) := by
+      simp only [memRoundsXZ, Fin.induction_succ]
+    rw [e, e, Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_assoc, ih,
+      flip_add_zFirst, data_add_zFirst_of_ne z a hj]
+    simp only [Matrix.mul_smul]
+
+/-- **Noisy memory with a consistent `Z` decoder on a code state.** If the `X` decoder does not
+fail on `f`, then for any `Z` fault history `z` the step maps a code state `ψ` to a multiple of
+`Z^c ψ` with `c` without patch `X` syndrome. -/
+theorem memoryXZ_apply (dec : Decoder (memProblem m T)) {decZ : Decoder (memZProblem m T)}
+    (hdecZ : decZ.IsConsistent) (loc : Ω → Finset (MemSlot m T)) (z : MemZSlot m T → F2)
+    (o : Ω → Fin (T + 1) → Early.OldWord m) (xo : Fin (T + 1) → SurfaceMergeXCheck m → F2)
+    (w : Ω → Early.OldWord m) (wx : SurfaceMergeXCheck m → F2) (ω : Ω)
+    (hf : ¬ MemFails dec (F2.indicator (loc ω)))
+    {ψ : Early.Word m → ℂ} (hψ : ψ ∈ (incoming m).codeSpace) :
+    ∃ (κ : ℂ) (c : Early.Word m), mergePatchHX m *ᵥ c = 0 ∧
+      (zMemKraus decZ xo wx * (memKraus dec (o ω) (w ω) *
+        (shift (FrameDem.data (F2.indicator (loc ω)) (Fin.last (T + 1))) *
+          (zph (FrameDem.data z (Fin.last (T + 1))) *
+            memRoundsXZ (F2.indicator (loc ω)) z (o ω) xo (Fin.last T))))) *ᵥ ψ =
+        κ • (zph c *ᵥ ψ) := by
+  set f := F2.indicator (loc ω)
+  obtain ⟨κX, hκX⟩ := (memoryStepFT dec loc o w).law ω hf trivial
+  obtain ⟨c, hc, hψc⟩ := memRoundsXZ_apply f z (o ω) xo (Fin.last T)
+  by_cases hc0 : c = 0
+  · refine ⟨0, 0, Matrix.mulVec_zero _, ?_⟩
+    rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
+      ← Matrix.mulVec_mulVec, hψc ψ hψ, hc0]
+    simp
+  have hx := hc hc0
+  have hlast : FrameDem.data z (Fin.last (T + 1)) + FrameDem.acc z (Fin.last T).castSucc =
+      FrameDem.final z := by
+    rw [← FrameDem.acc_last, FrameDem.acc_pred z (Fin.last (T + 1)) (by simp)]
+    congr 2
+  set e := decZ.decode ((memZProblem m T).H *ᵥ z)
+  refine ⟨c * bitSign (FrameDem.final z ⬝ᵥ FrameDem.data f (Fin.last (T + 1))) *
+    bitSign (FrameDem.final z ⬝ᵥ
+      FrameDem.final (dec.decode (FrameDem.detect T (memRecord (o ω) (w ω))))) * κX *
+    (if wx = mergePatchHX m *ᵥ FrameDem.final z then (1 : ℂ) else 0),
+    FrameDem.final (z + e), FrameDem.syndrome_residual hdecZ z, ?_⟩
+  have hX := hκX ψ hψ
+  change (memKraus dec (o ω) (w ω) * (shift (FrameDem.data f (Fin.last (T + 1))) *
+    memRounds f (o ω) (Fin.last T))) *ᵥ ψ = κX • ((1 : Matrix _ _ ℂ) *ᵥ ψ) at hX
+  rw [Matrix.one_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec] at hX
+  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
+    ← Matrix.mulVec_mulVec, hψc ψ hψ]
+  simp only [Matrix.mulVec_smul]
+  rw [Matrix.mulVec_mulVec (M := zph _) (N := zph _), ← zph_add, hlast, shift_zph_mulVec]
+  simp only [Matrix.mulVec_smul]
+  rw [memKraus_zph, hX]
+  simp only [Matrix.mulVec_smul]
+  rw [zMemKraus, ← Matrix.mulVec_mulVec, xSynProj, xMeas_zph _ _ _ fun g => patch_stab hψ g]
+  split_ifs with hw
+  · rw [Matrix.mulVec_mulVec, ← zph_add, hw, zMemDetect_eq hx, FrameDem.final_add,
+      add_comm (FrameDem.final e)]
+    simp only [smul_smul, mul_one, mul_assoc]
+  · simp
+
 /-- **Noisy memory on a code state with a `Z` frame.** If the `Z` decoder is consistent and the
 `X` decoder does not fail, a memory step maps `Z^a ψ`, for a code state `ψ` of the two patches
 and any `a`, to a multiple of `Z^c ψ` for some `c` with trivial `X` syndrome. -/
@@ -114,7 +209,13 @@ theorem memoryStepXZ_op_zph (dec : Decoder (memProblem m T)) {decZ : Decoder (me
     {ψ : Early.Word m → ℂ} (hψ : ψ ∈ (incoming m).codeSpace) :
     ∃ (κ : ℂ) (c : Early.Word m), mergePatchHX m *ᵥ c = 0 ∧
       (memoryStepXZ dec decZ loc zloc o xo w wx).op ω *ᵥ (zph a *ᵥ ψ) = κ • (zph c *ᵥ ψ) := by
-  sorry
+  obtain ⟨κ, c, hc, h⟩ := memoryXZ_apply dec hdecZ loc (F2.indicator (zloc ω) + zFirst a) o
+    (xo ω) w (wx ω) ω hf hψ
+  refine ⟨bitSign (a ⬝ᵥ FrameDem.data (F2.indicator (loc ω)) 0) * κ, c, hc, ?_⟩
+  have hl : (Fin.last (T + 1)) ≠ 0 := by simp [Fin.ext_iff]
+  rw [Matrix.mulVec_mulVec, ← smul_smul, ← h]
+  simp only [memoryStepXZ, Matrix.mul_assoc, memRoundsXZ_mul_zph, Matrix.mul_smul,
+    data_add_zFirst_of_ne _ a hl, Matrix.smul_mulVec]
 
 /-- **The noisy preparation of a pair of patches in `|0̄ 0̄⟩`**: one noisy memory step applied to
 the physical state `|0…0⟩`. -/
