@@ -45,3 +45,40 @@ disjoint from the code. A normalization proof for all physical outcomes
 does not make the bare label adjoint a decoder on that coset. The next
 contract should expose the outgoing correctable sector explicitly at
 each annotated location.
+
+\paragraph{Complementary case: the appended circuit carries the fault.}
+\texttt{FactoryNoisyCompiledDitTail} now keeps the prefix clean and evaluates
+the marked extraction and private-tail histories in the appended half.
+On code-supported inputs the clean prefix contributes exactly its two
+spectator bank amplitudes and leaves the data and live reference unchanged.
+For each actual final bank, the outgoing data--reference ket belongs to
+the span of Weyl translates on the union of the marked extraction columns
+and terminal lanes. The extraction columns consume the incoming dit
+decoding radius; the terminal lanes enlarge the outgoing support, not
+the extraction radius. This is a located sector, not a logical-identity
+statement about applying the bare label adjoint.
+
+The sector statement and the mixed Gram statement refer to the same
+physical instrument when the history evaluations equal its Kraus
+operators. Mixed Gram completeness requires separately normalized
+extraction alternatives at each earlier bank and normalized terminal
+alternatives for each extraction alternative. It does not assert
+independent fault probabilities and needs no code-support hypothesis.
+Every fine bank is summed at the Gram level, not coherently across
+outcomes. No input-independent Weyl coefficient claim is inferred
+from the pointwise sector theorem alone.
+
+Use the original clean-appended proof for an earlier active SUM fault
+and this proof for a clean prefix with a faulty appended circuit.
+Bounding the union of outgoing coordinates by one requires a shared
+physical-occurrence budget, which is not constructed by these lemmas.
+In an interface with a separately allowed incoming shift, distinct
+incoming and new extraction shifts may add in a report. For example,
+in the seven-dit degree-two Reed--Solomon code over \(\mathbf F_{11}\),
+the relative word \((1,1,0,0,0,0,0)\) has distance two from zero.
+The code has distance five, so every other word is at least distance three
+from that relative word. A radius-one report gate rejects; radius two
+can decode. This is a report-word witness, not a claim that a named
+two-fault physical execution has been certified. The stage still assumes
+clean supplied resources, no additional fault in unmodeled classical
+test logic, and no recursive level-reduction theorem of \S7.5.

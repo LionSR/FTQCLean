@@ -91,7 +91,7 @@ noncomputable def finishActive (sZ : Schedule I) (C D : LinearCode Dit I)
   (idealDitBranch C raw).comp
     (phaseBank sZ D qZ c bZ u)
 
-private theorem bankKet_both (v : Joint) (η : Banks → ℂ) (u : Banks) :
+theorem bankKet_both (v : Joint) (η : Banks → ℂ) (u : Banks) :
     bankKet (bothSpectators v η) u = η u • v := by
   funext ⟨r, x⟩
   have hx : readData (outputSplit.symm (x, u.2)) = x :=
