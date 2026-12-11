@@ -359,6 +359,31 @@ theorem pairSymp_zero_mem_hat {h : Symp ι F2} (hh : h ∈ S.hat) :
   refine StabCode.mem_hat.2 ⟨_, mem_magicCode_of_mulVec F z j (hfix _) (hfix _), ?_⟩
   rw [GenPauli.toSymp_mul, GenPauli.toSymp_scalar, zero_add, GenPauli.toSymp_ofSymp]
 
+omit [DecidableEq ι] in
+/-- The symplectic form of two vectors on two blocks is the sum of the forms block by block. -/
+theorem form_pairSymp (a b c d : Symp ι F2) :
+    Symp.form (pairSymp (a, b)) (pairSymp (c, d)) = Symp.form a c + Symp.form b d := by
+  simp only [Symp.form_apply, dotProduct, pairSymp, LinearMap.coe_mk, AddHom.coe_mk, Symp.x_mk,
+    Symp.z_mk, Fintype.sum_prod_type, Fin.sum_univ_two, Fin.isValue, ↓reduceIte, one_ne_zero]
+  ring
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- A symplectic vector on two blocks is the pair of its parts on block `0` and block `1`. -/
+theorem pairSymp_block (v : Symp (Fin 2 × ι) F2) :
+    pairSymp (Symp.mk (fun i => Symp.x v (0, i)) (fun i => Symp.z v (0, i)),
+      Symp.mk (fun i => Symp.x v (1, i)) (fun i => Symp.z v (1, i))) = v := by
+  refine Symp.ext_xz ?_ ?_ <;> funext ⟨q, i⟩ <;> fin_cases q <;> simp [pairSymp]
+
+omit [DecidableEq ι] in
+/-- The part of a symplectic vector on one block has weight at most that of the vector. -/
+theorem weight_block_le (q : Fin 2) (v : Symp (Fin 2 × ι) F2) :
+    Symp.weight (Symp.mk (fun i => Symp.x v (q, i)) (fun i => Symp.z v (q, i))) ≤
+      Symp.weight v := by
+  refine Finset.card_le_card_of_injOn (fun i => (q, i)) (fun i hi => ?_)
+    (fun a _ b _ h => (Prod.mk.inj h).2)
+  simp only [Finset.mem_coe, Symp.mem_support] at hi ⊢
+  simpa using hi
+
 /-- **The code of the magic ancilla has one logical qubit**: its code space is spanned by
 `(I ⊗ T̄_j)|Φ̄⟩` and `(I ⊗ Z̄_j T̄_j)|Φ̄⟩`. -/
 theorem codeSpace_magicCode :
@@ -440,12 +465,41 @@ theorem numLogical_magicCode : (magicCode F z j).numLogical = 1 := by
   rw [h2] at h
   exact Nat.pow_right_injective le_rfl (h.symm.trans (pow_one 2).symm)
 
--- SKEL unit=g13.magic_code size=M route=hat contains S.hat on each block; split P
 /-- **The code of the magic ancilla has the distance of the code**: an operator of its normalizer
 of weight less than `d` acts on each block as an element of the normalizer of the code of weight
 less than `d`. -/
 theorem distGE_magicCode {d : ℕ} (hd : S.DistGE d) : (magicCode F z j).DistGE d := by
-  sorry
+  intro P hP hw
+  have hv := StabCode.mem_normalizer_iff_toSymp.1 hP
+  set u : Fin 2 → Symp ι F2 := fun q =>
+    Symp.mk (fun i => Symp.x P.toSymp (q, i)) (fun i => Symp.z P.toSymp (q, i))
+  have hv' : pairSymp (u 0, u 1) = P.toSymp := pairSymp_block _
+  have hzbar : ∀ h ∈ S.hat, Symp.form (F.zbar j).toSymp h = 0 := fun h hh =>
+    Symp.form_eq_zero_comm.1 (Symp.mem_dual.1
+      (StabCode.mem_normalizer_iff_toSymp.1 (F.toLogicalFrame.zbar_mem j)) h hh)
+  have hleft : ∀ h ∈ S.hat, pairSymp (h, 0) ∈ (magicCode F z j).hat := fun h hh => by
+    have := add_mem (pairSymp_self_mem_hat F z j (S.hat_le_dual hh) (hzbar h hh))
+      (pairSymp_zero_mem_hat F z j hh)
+    rwa [← map_add, Prod.mk_add_mk, add_zero, ZModModule.add_self] at this
+  have hmem : ∀ q, u q ∈ S.hat := by
+    intro q
+    have hdual : u q ∈ Symp.dual S.hat := Symp.mem_dual.2 fun h hh => by
+      have h0 := Symp.mem_dual.1 hv _ (hleft h hh)
+      have h1 := Symp.mem_dual.1 hv _ (pairSymp_zero_mem_hat F z j hh)
+      rw [← hv', form_pairSymp] at h0 h1
+      simp only [map_zero, LinearMap.zero_apply, add_zero, zero_add] at h0 h1
+      fin_cases q
+      exacts [h0, h1]
+    have h := hd (GenPauli.ofSymp (u q))
+      (StabCode.mem_normalizer_iff_toSymp.2 (by rwa [GenPauli.toSymp_ofSymp]))
+      (by
+        rw [GenPauli.weight_def, GenPauli.toSymp_ofSymp]
+        exact (weight_block_le q _).trans_lt hw)
+    rwa [GenPauli.toSymp_ofSymp] at h
+  have hsplit : pairSymp (u 0, u 1) = pairSymp (u 0, 0) + pairSymp (0, u 1) := by
+    rw [← map_add, Prod.mk_add_mk, add_zero, zero_add]
+  rw [← hv', hsplit]
+  exact add_mem (hleft _ (hmem 0)) (pairSymp_zero_mem_hat F z j (hmem 1))
 
 open Classical in
 /-- **The sign of the magic ancilla under the measured operator**: `0` if `⨂ magicW` fixes
