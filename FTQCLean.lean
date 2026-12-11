@@ -726,6 +726,7 @@ import FTQCLean.ForMathlib.Learning.CongestionGames
 import FTQCLean.ForMathlib.Learning.Cournot
 import FTQCLean.ForMathlib.Learning.NashBargaining
 import FTQCLean.ForMathlib.Learning.Rubinstein
+import FTQCLean.ForMathlib.Learning.RepeatedGames
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
