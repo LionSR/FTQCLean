@@ -577,6 +577,7 @@ import FTQCLean.ForMathlib.Combinatorics.SenParadox
 import FTQCLean.ForMathlib.Combinatorics.MullerSatterthwaite
 import FTQCLean.ForMathlib.Combinatorics.TopTradingCycles
 import FTQCLean.ForMathlib.Combinatorics.MisraGries
+import FTQCLean.ForMathlib.Combinatorics.SubmodularGreedy
 import FTQCLean.ForMathlib.Combinatorics.ListScheduling
 import FTQCLean.ForMathlib.Combinatorics.KCenter
 import FTQCLean.ForMathlib.Combinatorics.VertexCoverApprox
