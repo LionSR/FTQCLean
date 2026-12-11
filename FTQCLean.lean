@@ -121,6 +121,7 @@ import FTQCLean.Classical.SteinerQuadruple
 import FTQCLean.Classical.MacNeish
 import FTQCLean.Classical.SpectralExpansion
 import FTQCLean.Classical.Zarankiewicz
+import FTQCLean.Classical.ShannonCapacity
 import FTQCLean.Classical.Cyclic.QuantumGolay
 import FTQCLean.Classical.Cyclic.BinaryGolayWeights
 import FTQCLean.Classical.Cyclic.QuantumTernaryGolay
