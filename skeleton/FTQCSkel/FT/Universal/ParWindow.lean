@@ -195,6 +195,94 @@ theorem segOp_touch_data {a : QK Q} {q : Q} (hq : q ∈ a.supp) (i : Fin 7) :
     refine ⟨i.val, by simp only [QK.len]; omega, ?_⟩
     simp [segOp, seg1, segMeas, hi, fin7_val, QK.supp, QK.op, QOp.supp]
 
+/-- **A segment reads no slot written by the segment of a location on other blocks**, when the
+location reads no slot written by the other one: the segment of `a₁` reads the slots of its own
+blocks, untouched by the segment of `a₂`, and the decoded data slots of the other blocks, which
+the segment of `a₂` changes only on the blocks whose slot `a₂` writes. -/
+theorem segOp_readsOn_compl {a₁ a₂ : QK Q} (hd : Disjoint a₁.supp a₂.supp)
+    (hr : a₁.ReadsOn {x | x ∉ a₂.wr}) (t₁ t₂ : ℕ) :
+    (segOp a₁ t₁).ReadsOn {x | x ∉ (segOp a₂ t₂).wr} := by
+  set S : Set (Q × MQ) := {x | x ∉ (segOp a₂ t₂).wr}
+  have h3 : ∀ m m' : Q × MQ → F2, (∀ x ∈ S, m x = m' x) →
+      ∀ x ∈ {x : Q × MQ | x.1 ∈ a₁.supp}, m x = m' x := fun m m' hm x hx => hm x fun hxw =>
+    disjoint_left.1 hd hx (segOp_supp a₂ t₂ x (QK.wr_subset_supp _ hxw))
+  have h2 : ∀ m m' : Q × MQ → F2, (∀ x ∈ S, m x = m' x) →
+      ∀ q ∈ {q | q ∉ a₂.wr}, memDecQ m q = memDecQ m' q := by
+    intro m m' hm q hq
+    simp only [memDecQ]
+    congr 1
+    funext i
+    refine hm _ fun hxw => hq ?_
+    rcases (segOp_wr_data hxw rfl).2 with h | h <;> rw [h] <;> simp [QK.wr]
+  have hloc : ∀ c : QK (Q × MQ), c.ReadsOn {x | x.1 ∈ a₁.supp} → c.ReadsOn S :=
+    fun c hc m m' hm => hc m m' (h3 m m' hm)
+  have hec : ∀ q ∈ a₁.supp, ∀ l, (ecK q l).ReadsOn S :=
+    fun q hq l => hloc _ ((ecK_reads q l).mono fun x hx => by
+      simp only [Set.mem_ofPred_eq, hx.1]
+      exact hq)
+  have hv : ∀ q ∈ a₁.supp, ∀ l, (vK q l).ReadsOn S :=
+    fun q hq l => hloc _ ((vK_reads q l).mono fun x hx => by
+      change x.1 ∈ a₁.supp
+      rw [hx]
+      exact hq)
+  have hq1 : ∀ q : Q, a₁.supp = {q} → q ∈ a₁.supp := fun q h => by
+    rw [h]
+    exact mem_singleton_self q
+  have hdec : ∀ q ∈ a₁.supp, ∀ m m' : Q × MQ → F2, (∀ x ∈ S, m x = m' x) →
+      memDecQ m q = memDecQ m' q := fun q hq m m' hm => by
+    simp only [memDecQ]
+    congr 1
+    funext i
+    exact h3 m m' hm _ hq
+  cases a₁ with
+  | prep q =>
+    simp only [segOp, segPrep]
+    split_ifs
+    · exact hv q (hq1 q rfl) t₁
+    · exact hec q (hq1 q rfl) _
+  | had q =>
+    simp only [segOp, seg1]
+    split_ifs
+    · exact QK.readsOn_had _ _
+    · exact hec q (hq1 q rfl) _
+  | cx q q' =>
+    simp only [segOp, segCx]
+    split_ifs
+    · exact QK.readsOn_cx _ _ _
+    · exact hec q (by simp [QK.supp, QK.op, QOp.supp]) _
+    · exact hec q' (by simp [QK.supp, QK.op, QOp.supp]) _
+  | measZ q =>
+    simp only [segOp, segMeas]
+    split_ifs
+    · exact QK.readsOn_measZ _ _
+    · exact hv q (hq1 q rfl) _
+    · exact QK.readsOn_pauli _ fun m m' hm => by rw [hdec q (hq1 q rfl) m m' hm]
+    · exact hec q (hq1 q rfl) _
+  | measX q =>
+    simp only [segOp, segMeas]
+    split_ifs
+    · exact QK.readsOn_measX _ _
+    · exact hv q (hq1 q rfl) _
+    · exact QK.readsOn_pauli _ fun m m' hm => by rw [hdec q (hq1 q rfl) m m' hm]
+    · exact hec q (hq1 q rfl) _
+  | pauli q f =>
+    simp only [segOp, seg1]
+    split_ifs
+    · exact QK.readsOn_pauli _ fun m m' hm =>
+        pauli_eq_of_gate_eq (a := .pauli q f) rfl (hr _ _ (h2 m m' hm))
+    · exact hec q (hq1 q rfl) _
+  | phase q f =>
+    simp only [segOp, seg1]
+    split_ifs
+    · exact QK.readsOn_phase _ fun m m' hm => by
+        rw [phase_eq_of_gate_eq (a := .phase q f) rfl (hr _ _ (h2 m m' hm))]
+    · exact hec q (hq1 q rfl) _
+  | inj q =>
+    simp only [segOp, segInj]
+    split_ifs
+    · exact iK_reads q t₁ _
+    · exact hec q (hq1 q rfl) _
+
 namespace QSpec
 
 /-- **The schedule of the compiled circuit**: the location `t` of the segment of `j` runs at
@@ -207,14 +295,31 @@ theorem ctime_locEq (A : QSpec Q n Out) (τ : Fin (n + 2) → ℕ) (j : Fin (n +
   unfold ctime
   rw [Equiv.symm_apply_apply]
 
--- SKEL unit=g10.par_window size=M route=τ j₂ ≤ τ j₁; segOp_supp; only segMeas writes data slots
 /-- **The compiled circuit of a scheduled circuit is scheduled** by `ctime`: the segments of
 two locations that may run in either order act on disjoint blocks, read the memory of other
 blocks only through their decoded data slots, and write data slots only when their location
 writes the slot of the block. -/
 theorem isSched_compile {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (h : A.IsSched τ) :
     A.compile.IsSched (A.ctime τ) := by
-  sorry
+  intro y₁ y₂ hlt hle
+  obtain ⟨⟨j₁, t₁⟩, rfl⟩ := A.locEq.surjective y₁
+  obtain ⟨⟨j₂, t₂⟩, rfl⟩ := A.locEq.surjective y₂
+  obtain ⟨hj, ht⟩ := A.locEq_lt hlt
+  rw [ctime_locEq, ctime_locEq] at hle
+  have hj' : j₁ < j₂ := lt_of_le_of_ne hj fun e => by
+    subst e
+    have := ht rfl
+    simp only at this
+    omega
+  have hτ : τ j₂ ≤ τ j₁ := by
+    have := t₁.isLt
+    have := QK.len_le (A.kind j₁)
+    omega
+  obtain ⟨hd, h₁, h₂⟩ := h j₁ j₂ hj' hτ
+  simp only [QSpec.blk, compile_kind]
+  refine ⟨disjoint_left.2 fun x hx₁ hx₂ => disjoint_left.1 hd (segOp_supp _ _ x hx₁)
+    (segOp_supp _ _ x hx₂), segOp_readsOn_compl hd h₁ _ _,
+    segOp_readsOn_compl hd.symm h₂ _ _⟩
 
 -- SKEL unit=g10.par_window size=L route=prev in the segment: ≤ 458; else a data qubit and IsFull
 /-- **A qubit of the compiled circuit of a full circuit is idle for at most `916` steps**
