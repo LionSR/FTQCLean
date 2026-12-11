@@ -32,7 +32,7 @@ ideal point `Spec.idealPt` up to a stabilizer.
   of these runs, with the tape extended by `0`.
 
 The hypotheses are those of the state invariant of `FTQCLean.FT.Tower.PhysIdealRec`
-(`Spec.PairDisj`, and `HX HZᵀ = 0` in the `Z` picture), together with the transversal `CNOT` of
+(`Spec.InjDisj`, and `HX HZᵀ = 0` in the `Z` picture), together with the transversal `CNOT` of
 gate `k` acting (`Spec.CnotAt`), which is what makes its blocks measured. This file adds
 no restriction beyond the scope restriction of `FTQCLean.FT.Tower.PhysCircuit`.
 
@@ -192,7 +192,7 @@ theorem idealPt_cnot_data (ω : E.Lab → Bool) {k : Fin Nt}
 /-- **The `Z` measurement of the first ancilla block of gate `k`** (Gottesman
 `arXiv:1310.2984v3`, Section 6) records, without faults, the `X` part of the ideal point of that
 block after the transversal `CNOT`, up to a stabilizer. -/
-theorem bellRec_anc_add_mem (hd : E.PairDisj) (ω : E.Lab → Bool) {k : Fin Nt}
+theorem bellRec_anc_add_mem (hd : E.InjDisj) (ω : E.Lab → Bool) {k : Fin Nt}
     (hc : E.CnotAt (E.chain.period * k + 1) k) :
     (fun q => bf ((run E.basis E.prog 0 ω 0).r
       (E.lR (E.bellRound k).castSucc (E.chain.gate k).anc₁ q))) +
@@ -208,7 +208,7 @@ theorem bellRec_anc_add_mem (hd : E.PairDisj) (ω : E.Lab → Bool) {k : Fin Nt}
 /-- **The `X` measurement of the data block of gate `k`** (Gottesman `arXiv:1310.2984v3`,
 Section 6) records, without faults, the `Z` part of the ideal point of that block after the
 transversal `CNOT`, up to a stabilizer. -/
-theorem bellRec_data_add_mem (hd : E.PairDisj) (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
+theorem bellRec_data_add_mem (hd : E.InjDisj) (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
     (ω : E.Lab → Bool) {k : Fin Nt} (hc : E.CnotAt (E.chain.period * k + 1) k) :
     (fun q => bf ((run (fun l => !E.basis l) E.prog 0 ω 0).r
       (E.lR (E.bellRound k).castSucc (E.chain.gate k).data q))) +
@@ -225,7 +225,7 @@ theorem bellRec_data_add_mem (hd : E.PairDisj) (hcomm : ∀ c c', ∑ q, E.HX c 
 /-- **The final `Z` measurement of a block live at the end** (Gottesman `arXiv:1310.2984v3`,
 Section 6) records, without faults, the `X` part of its ideal point after the last round, up to
 a stabilizer. -/
-theorem finalRec_add_mem (hd : E.PairDisj) (ω : E.Lab → Bool) {i : Fin B} (hr : E.EndLive i) :
+theorem finalRec_add_mem (hd : E.InjDisj) (ω : E.Lab → Bool) {i : Fin B} (hr : E.EndLive i) :
     (fun q => bf ((run E.basis E.prog 0 ω 0).r (E.lR (Fin.last T) i q))) +
       Symp.x (E.idealPt ω (T - 1) i) ∈ LinearCode.ofGenerator E.HZ := by
   have h := E.blockBits_xSt_add_mem hd ω (T - 1) (by have := hr.1; omega) i hr.2

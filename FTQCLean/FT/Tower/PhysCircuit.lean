@@ -340,6 +340,13 @@ theorem pairFst_ne_pairSnd (c : Fin (Nt + Ni)) : E.pairFst c ≠ E.pairSnd c := 
   | left k => simpa [pairFst, pairSnd] using (E.chain.gate k).anc₁_ne_anc₂
   | right j => simpa [pairFst, pairSnd] using E.init_ne j
 
+/-- **The pairs injected in one round act on disjoint blocks.** This holds when the initial
+pairs are disjoint and avoid the ancilla blocks of the first gate (the gates of later rounds are
+injected one per round). -/
+def InjDisj : Prop :=
+  ∀ c c' (i : Fin B), E.pairRound c = E.pairRound c' → (E.pairFst c = i ∨ E.pairSnd c = i) →
+    (E.pairFst c' = i ∨ E.pairSnd c' = i) → c = c'
+
 /-- The qubits of the two blocks of pair `c`. -/
 def pairEmb (c : Fin (Nt + Ni)) : Q ⊕ Q ↪ Qubit B T Q CX CZ :=
   ⟨Sum.elim (fun q => .inl (E.pairFst c, q)) (fun q => .inl (E.pairSnd c, q)), by

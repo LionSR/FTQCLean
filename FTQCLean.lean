@@ -818,6 +818,8 @@ import FTQCLean.FT.HGPSingleShotOverheadMeas
 import FTQCLean.FT.HGPSingleShotOverheadStagger
 import FTQCLean.FT.HGPSingleShotOverheadTower
 import FTQCLean.FT.HGPSingleShotOverheadTowerNoise
+import FTQCLean.FT.HGPSingleShotPhysController
+import FTQCLean.FT.HGPSingleShotPhysControllerOut
 import FTQCLean.FT.HGPSingleShotPolylogBlocks
 import FTQCLean.FT.HGPSingleShotProtocol
 import FTQCLean.FT.HGPSingleShotRandom
@@ -1418,7 +1420,11 @@ import FTQCLean.FT.Tower.PhysFaultRecord
 import FTQCLean.FT.Tower.PhysFaultRound
 import FTQCLean.FT.Tower.PhysFaultSupport
 import FTQCLean.FT.Tower.PhysIdeal
+import FTQCLean.FT.Tower.PhysIdealBell
+import FTQCLean.FT.Tower.PhysIdealOut
 import FTQCLean.FT.Tower.PhysIdealRec
+import FTQCLean.FT.Tower.PhysIdealRun
+import FTQCLean.FT.Tower.PhysIdealTape
 import FTQCLean.FT.Tower.Post.AttemptBlock
 import FTQCLean.FT.Tower.Post.AttemptBlockEC
 import FTQCLean.FT.Tower.Post.AttemptFrame

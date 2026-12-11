@@ -220,11 +220,6 @@ theorem killAt_of_readAt {t : ℕ} {i : Fin B} (h : E.ReadAt t i) : E.KillAt t i
   obtain ⟨k, -, hk, hi⟩ := h
   exact ⟨k, hk, hi⟩
 
-/-- The pairs injected in one round act on disjoint blocks. -/
-def InjDisj : Prop :=
-  ∀ c c' (i : Fin B), E.pairRound c = E.pairRound c' → (E.pairFst c = i ∨ E.pairSnd c = i) →
-    (E.pairFst c' = i ∨ E.pairSnd c' = i) → c = c'
-
 /-! ### The two pictures -/
 
 /-- The bases of the locations in the picture `sec`: `X` picture (`false`) or `Z` picture

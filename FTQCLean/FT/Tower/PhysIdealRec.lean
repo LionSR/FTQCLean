@@ -25,7 +25,7 @@ trivial. This file proves both statements for the physical circuit
 ## Hypotheses
 
 Beyond the data of the run: the pairs injected in one round use distinct blocks
-(`Spec.PairDisj`, a consequence of the disjointness of the preparation slots of the tower); the
+(`Spec.InjDisj`, a consequence of the disjointness of the preparation slots of the tower); the
 checks commute, `HX HZᵀ = 0`; and, for the syndromes, each pair code has both halves in the
 kernel of the checks of their type (`Spec.PairSynFree`), which holds when the pair codes are
 codes of pairs of code states, as in Gottesman's preparation of logical Bell pairs.
@@ -148,7 +148,7 @@ theorem blockBits_zSt_succ (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0) (
 /-- **The state invariant in the `X` picture** (Gottesman `arXiv:1310.2984v3`, Sections 5–6):
 after round `t`, the `X` bits of a live block differ from the `X` part of its ideal point by a
 combination of the `X`-type checks. -/
-theorem blockBits_xSt_add_mem (hd : E.PairDisj) (ω : E.Lab → Bool) :
+theorem blockBits_xSt_add_mem (hd : E.InjDisj) (ω : E.Lab → Bool) :
     ∀ t, t < T → ∀ i, E.liveN t i = true →
       blockBits (E.xSt ω (t + 1)) i + Symp.x (E.idealPt ω t i) ∈
         LinearCode.ofGenerator E.HZ := by
@@ -176,7 +176,7 @@ theorem blockBits_xSt_add_mem (hd : E.PairDisj) (ω : E.Lab → Bool) :
 
 /-- **The state invariant in the `Z` picture**: after round `t`, the `Z` bits of a live block
 differ from the `Z` part of its ideal point by a combination of the `Z`-type checks. -/
-theorem blockBits_zSt_add_mem (hd : E.PairDisj) (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
+theorem blockBits_zSt_add_mem (hd : E.InjDisj) (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
     (ω : E.Lab → Bool) :
     ∀ t, t < T → ∀ i, E.liveN t i = true →
       blockBits (E.zSt ω (t + 1)) i + Symp.z (E.idealPt ω t i) ∈
@@ -206,7 +206,7 @@ theorem blockBits_zSt_add_mem (hd : E.PairDisj) (hcomm : ∀ c c', ∑ q, E.HX c
 /-- **The state invariant** (Gottesman `arXiv:1310.2984v3`, Sections 5–6): in a run without
 faults, the point of a live block after round `t` is its ideal point plus a stabilizer of the code
 of the blocks. The stabilizer depends on the preparation bits of the extraction ancillas. -/
-theorem physPt_eq_idealPt_add (hd : E.PairDisj)
+theorem physPt_eq_idealPt_add (hd : E.InjDisj)
     (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0) (ω : E.Lab → Bool) {t : ℕ} (ht : t < T)
     {i : Fin B} (hl : E.liveN t i = true) :
     ∃ σ ∈ E.stab, physPt (E.xSt ω (t + 1)) (E.zSt ω (t + 1)) i = E.idealPt ω t i + σ := by
@@ -293,7 +293,7 @@ theorem mulVec_HZ_eq_zero (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0) {y
     _ = 0 := sum_eq_zero fun c _ => by rw [hcomm c b, mul_zero]
 
 /-- Before the extraction of round `t`, a live block has no `X` syndrome. -/
-theorem mulVec_blockBits_gateBody_x (hd : E.PairDisj)
+theorem mulVec_blockBits_gateBody_x (hd : E.InjDisj)
     (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0) (hc : E.PairSynFree) (ω : E.Lab → Bool)
     {t : ℕ} (ht : t < T) {i : Fin B} (hl : E.liveN t i = true) :
     E.HX *ᵥ blockBits (run E.basis (E.gateBody ⟨t, ht⟩) 0 ω (E.xSt ω t)) i = 0 := by
@@ -305,7 +305,7 @@ theorem mulVec_blockBits_gateBody_x (hd : E.PairDisj)
     E.mulVec_HX_eq_zero hcomm (LinearCode.mem_ofGenerator.1 (E.extX_mem ω _ i)), add_zero, add_zero]
 
 /-- Before the extraction of round `t`, a live block has no `Z` syndrome. -/
-theorem mulVec_blockBits_gateBody_z (hd : E.PairDisj)
+theorem mulVec_blockBits_gateBody_z (hd : E.InjDisj)
     (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0) (hc : E.PairSynFree) (ω : E.Lab → Bool)
     {t : ℕ} (ht : t < T) {i : Fin B} (hl : E.liveN t i = true) :
     E.HZ *ᵥ blockBits (run (fun l => !E.basis l) (E.gateBody ⟨t, ht⟩) 0 ω (E.zSt ω t)) i = 0 := by
@@ -379,7 +379,7 @@ theorem eq_false_of_bf_eq_zero {b : Bool} (h : bf b = 0) : b = false := by
 
 /-- **The `Z`-type syndrome records of a run without faults are zero** (Gottesman
 `arXiv:1310.2984v3`, Section 5): the record of every check of `HX` of a live block. -/
-theorem run_prog_r_synX (hd : E.PairDisj) (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
+theorem run_prog_r_synX (hd : E.InjDisj) (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
     (hc : E.PairSynFree) (ω : E.Lab → Bool) (t : Fin T) {i : Fin B} (hl : E.live t i = true)
     (c : CX) : (run E.basis E.prog 0 ω 0).r
       (E.cellA t i (.inl c) (lastStep E.xFirst.two_le)) = false := by
@@ -393,7 +393,7 @@ theorem run_prog_r_synX (hd : E.PairDisj) (hcomm : ∀ c c', ∑ q, E.HX c q * E
 
 /-- **The `X`-type syndrome records of a run without faults are zero**: the record of every
 check of `HZ` of a live block. -/
-theorem run_prog_r_synZ (hd : E.PairDisj) (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
+theorem run_prog_r_synZ (hd : E.InjDisj) (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
     (hc : E.PairSynFree) (ω : E.Lab → Bool) (t : Fin T) {i : Fin B} (hl : E.live t i = true)
     (c : CZ) : (run (fun l => !E.basis l) E.prog 0 ω 0).r
       (E.cellA t i (.inr c) (lastStep E.xFirst.two_le)) = false := by
@@ -420,7 +420,7 @@ theorem ext_zero_snd {Out : Type} (rdo : (E.Lab → Bool) → Out) :
 /-- **Every syndrome record of the physical circuit without faults is zero** (Gottesman
 `arXiv:1310.2984v3`, Section 5), for every tape: the records of the checks `HX` (from the `X`
 picture) and `HZ` (from the `Z` picture) of every live block in every round. -/
-theorem record_circ_syn (hd : E.PairDisj) (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
+theorem record_circ_syn (hd : E.InjDisj) (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
     (hc : E.PairSynFree) {Out : Type} (rdo : (E.Lab → Bool) → Out)
     (ω : (E.circ rdo).L → Bool) (t : Fin T) {i : Fin B} (hl : E.live t i = true)
     (a : CX ⊕ CZ) (l : (E.circ rdo).L)

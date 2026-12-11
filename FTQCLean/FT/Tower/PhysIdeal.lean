@@ -212,13 +212,6 @@ theorem exists_of_bornAt {t : ℕ} {i : Fin B} (h : E.BornAt t i) :
   obtain ⟨c, rfl, -⟩ := h
   exact E.exists_pairRound c
 
-/-- **The pairs injected in one round use distinct blocks.** This holds when the initial pairs
-are disjoint and avoid the ancilla blocks of the first gate (the gates of later rounds are
-injected one per round). -/
-def PairDisj : Prop :=
-  ∀ c c' i, E.pairRound c = E.pairRound c' → (E.pairFst c = i ∨ E.pairSnd c = i) →
-    (E.pairFst c' = i ∨ E.pairSnd c' = i) → c = c'
-
 theorem liveN_pred_of_not_bornAt {t : ℕ} {i : Fin B} (h : E.liveN t i = true)
     (hb : ¬ E.BornAt t i) :
     ∃ t', t = t' + 1 ∧ E.liveN t' i = true ∧ ¬ E.KillAt t i := by
@@ -321,7 +314,7 @@ theorem z_cnotAdd (t : ℕ) (p : Fin B → Symp Q F2) (i : Fin B) :
     by_cases h3 : (E.chain.gate k).data = i <;> simp [h1, h2, h3]
 
 /-- The point a block receives is the half of the point of its pair. -/
-theorem bornPt_eq (hd : E.PairDisj) (ω : E.Lab → Bool) {c : Fin (Nt + Ni)} {i : Fin B}
+theorem bornPt_eq (hd : E.InjDisj) (ω : E.Lab → Bool) {c : Fin (Nt + Ni)} {i : Fin B}
     (hi : E.pairFst c = i ∨ E.pairSnd c = i) :
     E.bornPt ω (E.pairRound c) i =
       if E.pairFst c = i then halfL (E.pairPt ω c) else halfR (E.pairPt ω c) := by
@@ -447,7 +440,7 @@ theorem wait_of_mem_gwaitSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)}
 omit [Fintype CX] [Fintype CZ] in
 /-- **The injections act pair by pair**: the bits of a qubit of a pair injected in round `t`
 are those its own encoding network writes. -/
-theorem run_injSeg_v (hd : E.PairDisj) (γ ω : E.Lab → Bool) (t : Fin T)
+theorem run_injSeg_v (hd : E.InjDisj) (γ ω : E.Lab → Bool) (t : Fin T)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) {c : Fin (Nt + Ni)} (hc : E.pairRound c = t)
     (o : Q ⊕ Q) : (run γ (E.injSeg t) 0 ω s).v (E.pairEmb c o) =
       (run γ (encProg (E.enc c) (E.pairEmb c) (E.lEP c) (fun pr => E.lEC c pr.1)) 0 ω s).v
@@ -536,7 +529,7 @@ theorem blockBits_gateBody (γ ω : E.Lab → Bool) (b : Bool)
 omit [Fintype CX] [Fintype CZ] in
 /-- **The gate step in the `X` picture on a qubit of a pair injected in round `t`**: the bit its
 encoding network writes. -/
-theorem bf_run_gateBody_pair_x (hd : E.PairDisj) (ω : E.Lab → Bool) (t : Fin T)
+theorem bf_run_gateBody_pair_x (hd : E.InjDisj) (ω : E.Lab → Bool) (t : Fin T)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) {c : Fin (Nt + Ni)} (hc : E.pairRound c = t)
     (o : Q ⊕ Q) :
     bf ((run E.basis (E.gateBody t) 0 ω s).v (E.pairEmb c o)) = Symp.x (E.pairPt ω c) o := by
@@ -548,7 +541,7 @@ theorem bf_run_gateBody_pair_x (hd : E.PairDisj) (ω : E.Lab → Bool) (t : Fin 
 
 omit [Fintype CX] [Fintype CZ] in
 /-- **The gate step in the `Z` picture on a qubit of a pair injected in round `t`**. -/
-theorem bf_run_gateBody_pair_z (hd : E.PairDisj) (ω : E.Lab → Bool) (t : Fin T)
+theorem bf_run_gateBody_pair_z (hd : E.InjDisj) (ω : E.Lab → Bool) (t : Fin T)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) {c : Fin (Nt + Ni)} (hc : E.pairRound c = t)
     (o : Q ⊕ Q) :
     bf ((run (fun l => !E.basis l) (E.gateBody t) 0 ω s).v (E.pairEmb c o)) =
@@ -560,7 +553,7 @@ theorem bf_run_gateBody_pair_z (hd : E.PairDisj) (ω : E.Lab → Bool) (t : Fin 
   rfl
 
 omit [Fintype CX] [Fintype CZ] in
-theorem blockBits_gateBody_bornAt_x (hd : E.PairDisj) (ω : E.Lab → Bool) (t : Fin T)
+theorem blockBits_gateBody_bornAt_x (hd : E.InjDisj) (ω : E.Lab → Bool) (t : Fin T)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) {i : Fin B} (hb : E.BornAt t i) :
     blockBits (run E.basis (E.gateBody t) 0 ω s) i = Symp.x (E.bornPt ω t i) := by
   obtain ⟨c, hc, hi⟩ := hb
@@ -573,7 +566,7 @@ theorem blockBits_gateBody_bornAt_x (hd : E.PairDisj) (ω : E.Lab → Bool) (t :
     exact E.bf_run_gateBody_pair_x hd ω t s hc (.inr q)
 
 omit [Fintype CX] [Fintype CZ] in
-theorem blockBits_gateBody_bornAt_z (hd : E.PairDisj) (ω : E.Lab → Bool) (t : Fin T)
+theorem blockBits_gateBody_bornAt_z (hd : E.InjDisj) (ω : E.Lab → Bool) (t : Fin T)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) {i : Fin B} (hb : E.BornAt t i) :
     blockBits (run (fun l => !E.basis l) (E.gateBody t) 0 ω s) i =
       Symp.z (E.bornPt ω t i) := by
