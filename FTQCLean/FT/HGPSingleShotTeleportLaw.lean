@@ -37,6 +37,7 @@ two laws are within the failure probability, by the coupling of the noise sample
 ## Main statements
 
 * `SingleShotCSS.teleOut_eq_idealOut_of_good`.
+* `SingleShotCSS.tvDist_le_of_failure_le`: the coupling for one chain from its failure bound.
 * `SingleShotCSS.TeleCSSBound.tvDist_le`, `SingleShotCSS.TeleCSSBound.teleCSSLawBound`.
 * `SingleShotCSSFamily.staggered_overhead_tele_css_law`: the capstone for chains of logical CSS
   gates, with the conclusion in total variation.
@@ -180,6 +181,83 @@ private theorem pushforward_snd {Ω R β : Type*} [Fintype Ω] [Fintype R] [Deci
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 open Classical in
+/-- **The law of the corrected outcomes of one chain is within its failure probability of the
+ideal law in total variation.** The coupling argument of `TeleCSSBound.tvDist_le`, for one chain
+`C` and one sequence of gates `G`, from the bound `hbound` on the probability that the run is
+not correct at the level of Pauli frames. The scope restriction of `TeleCSSBound.tvDist_le`
+(frame reading of the records) applies. -/
+theorem tvDist_le_of_failure_le {H : Matrix κ ι F2} {ℓ : ℕ} {p ε : ℝ} (C : TeleChain B T Nt)
+    (fin : Finset (Fin (T + 1) × Fin B))
+    (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
+    (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (Λ : Type) [Fintype Λ] [DecidableEq Λ]
+    (effX : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T))
+    (effZ : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T))
+    (G : Fin Nt → HGPCSSGate H)
+    (w : Finset (JointLoc (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
+      (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ) (hw : IsLocalStochastic w (fun _ => p))
+    (κ' : Finset (JointLoc (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
+      (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
+      (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
+        TowerChoice (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ) → ℝ)
+    (hκ0 : ∀ Ψ x, 0 ≤ κ' Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ' Ψ x = 1)
+    (hbound : ∑ ω : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
+          (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
+          (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) with
+        ¬ TeleFrameGood H C fin τX τZ decS decS₁ (fun k => (G k).frame)
+          (teleErrX C G ℓ effX ω) (teleErrZ C G ℓ effZ ω)
+          (fun k => towerAnc (fun k => cssState (G k).anc) (fun _ => ℓ) ω k +
+            supportedRep (G k).pairStab
+              (towerAnc (fun k => cssState (G k).anc) (fun _ => ℓ) ω k)
+              (pairRegion (towerReg (fun k => cssState (G k).anc) (fun _ => ℓ) ω k))),
+        jointWeight w κ' ω ≤ ε)
+    {R : Type*} [Fintype R] (ν : R → ℝ) (hν : IsProbDist ν)
+    {O : Type*} [AddCommGroup O] [Module F2 O] [Fintype O] [DecidableEq O]
+    (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
+    (F0 : R → Fin B → Symp (Qb κ ι) F2) (c : R → Fin Nt → Symp (Qb κ ι) F2)
+    (fid : R → Fin (T + 1) × Fin B → Symp (Qb κ ι) F2)
+    (hfin : ∀ m ∈ fin, C.period * Nt ≤ m.1) :
+    tvDist
+      (pushforward
+        (fun ωr : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
+            (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
+            (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
+              R =>
+          fun m : fin => teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) rd (F0 ωr.2)
+            (c ωr.2) (fid ωr.2) (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.1)
+        fun ωr => jointWeight w κ' ωr.1 * ν ωr.2)
+      (pushforward
+        (fun r => fun m : fin => idealOut C (fun k => (G k).frame) rd (F0 r) (c r) (fid r) m.1)
+        ν) ≤ ε := by
+  set P : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
+      (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
+      (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) →
+        Prop := fun ω => TeleFrameGood H C fin τX τZ decS decS₁ (fun k => (G k).frame)
+      (teleErrX C G ℓ effX ω) (teleErrZ C G ℓ effZ ω)
+      (fun k => towerAnc (fun k => cssState (G k).anc) (fun _ => ℓ) ω k +
+        supportedRep (G k).pairStab
+          (towerAnc (fun k => cssState (G k).anc) (fun _ => ℓ) ω k)
+          (pairRegion (towerReg (fun k => cssState (G k).anc) (fun _ => ℓ) ω k))) with hP
+  rw [pushforward_snd
+    (fun r => fun m : fin => idealOut C (fun k => (G k).frame) rd (F0 r) (c r) (fid r) m.1)
+    (jointWeight w κ') (sum_jointWeight hw hκ1) ν]
+  have hw0 : ∀ ωr : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
+      (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
+      (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) × R,
+        0 ≤ jointWeight w κ' ωr.1 * ν ωr.2 := fun ωr =>
+    mul_nonneg (jointWeight_nonneg hw hκ0 _) (hν.nonneg _)
+  refine (tvDist_pushforward_le_of_agree (α := fin → O) hw0 _ _).trans ?_
+  refine le_trans ?_ ((sum_filter_not_mul P _ hν).trans_le hbound)
+  refine sum_le_sum_of_subset_of_nonneg (fun ωr hωr => ?_) fun ωr _ _ => hw0 ωr
+  rw [mem_filter] at hωr ⊢
+  refine ⟨mem_univ _, fun hgood => hωr.2 (funext fun m => ?_)⟩
+  exact teleOut_eq_idealOut_of_good hrd hgood _ _ _ m.2 (hfin _ m.2)
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+open Classical in
 /-- **The law of the corrected outcomes of a chain of teleported logical CSS gates is within `ε`
 of the ideal law in total variation** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections
 6–7, eqs. (28)–(29)). Under the hypotheses of `TeleCSSBound`, for every law `ν` of an ideal tape
@@ -240,33 +318,11 @@ theorem TeleCSSBound.tvDist_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε : �
       (pushforward
         (fun r => fun m : fin => idealOut C (fun k => (G k).frame) rd (F0 r) (c r) (fid r) m.1)
         ν) ≤ ε := by
-  set P : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
-      (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
-      (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) →
-        Prop := fun ω => TeleFrameGood H C fin τX τZ decS decS₁ (fun k => (G k).frame)
-      (teleErrX C G ℓ effX ω) (teleErrZ C G ℓ effZ ω)
-      (fun k => towerAnc (fun k => cssState (G k).anc) (fun _ => ℓ) ω k +
-        supportedRep (G k).pairStab
-          (towerAnc (fun k => cssState (G k).anc) (fun _ => ℓ) ω k)
-          (pairRegion (towerReg (fun k => cssState (G k).anc) (fun _ => ℓ) ω k))) with hP
-  have hbound : ∑ ω with ¬ P ω, jointWeight w κ' ω ≤ ε := by
-    have := h C fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ G w hw κ' hκ0 hκ1
-    convert this using 3 with ω
-    exact Iff.rfl
-  rw [pushforward_snd
-    (fun r => fun m : fin => idealOut C (fun k => (G k).frame) rd (F0 r) (c r) (fid r) m.1)
-    (jointWeight w κ') (sum_jointWeight hw hκ1) ν]
-  have hw0 : ∀ ωr : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
-      (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
-      (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) × R,
-        0 ≤ jointWeight w κ' ωr.1 * ν ωr.2 := fun ωr =>
-    mul_nonneg (jointWeight_nonneg hw hκ0 _) (hν.nonneg _)
-  refine (tvDist_pushforward_le_of_agree (α := fin → O) hw0 _ _).trans ?_
-  refine le_trans ?_ ((sum_filter_not_mul P _ hν).trans_le hbound)
-  refine sum_le_sum_of_subset_of_nonneg (fun ωr hωr => ?_) fun ωr _ _ => hw0 ωr
-  rw [mem_filter] at hωr ⊢
-  refine ⟨mem_univ _, fun hgood => hωr.2 (funext fun m => ?_)⟩
-  exact teleOut_eq_idealOut_of_good hrd hgood _ _ _ m.2 (hfin _ m.2)
+  refine tvDist_le_of_failure_le C fin τX τZ decS decS₁ Λ effX effZ G w hw κ' hκ0 hκ1 ?_ ν hν
+    rd hrd F0 c fid hfin
+  have := h C fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ G w hw κ' hκ0 hκ1
+  convert this using 3
+  exact Iff.rfl
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in

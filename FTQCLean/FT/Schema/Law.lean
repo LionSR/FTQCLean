@@ -15,6 +15,8 @@ coupling bound.
 
 ## Main statements
 
+* `ComposableFT.pushforward_comp`: the pushforward along a composite is the iterated
+  pushforward.
 * `ComposableFT.isProbDist_mixture`: a mixture of probability laws is a probability law.
 * `ComposableFT.tvDist_mixture_mixture_le`: **the coupling bound** for two mixtures with the same
   weights: if the components agree outside a bad event, the mixtures are within the weight of
@@ -33,6 +35,24 @@ bounds against a fixed law (`ComposableFT.tvDist_mixture_le_pred`,
 open Finset
 
 namespace ComposableFT
+
+/-- The pushforward along a composite is the iterated pushforward. -/
+theorem pushforward_comp {α β γ : Type*} [Fintype α] [Fintype β] [DecidableEq β]
+    [DecidableEq γ] (g : α → β) (h : β → γ) (μ : α → ℝ) :
+    pushforward (h ∘ g) μ = pushforward h (pushforward g μ) := by
+  funext z
+  simp only [pushforward]
+  rw [← Finset.sum_fiberwise_of_maps_to (g := g) (t := univ.filter fun y => h y = z)
+    (s := univ.filter fun x => (h ∘ g) x = z) (fun x hx => by simpa using hx)]
+  refine sum_congr rfl fun y hy => ?_
+  rw [filter_filter]
+  refine sum_congr ?_ fun _ _ => rfl
+  ext x
+  simp only [mem_filter, mem_univ, true_and, Function.comp_apply] at hy ⊢
+  constructor
+  · exact fun h' => h'.2
+  · intro hx
+    exact ⟨by rw [hx]; exact hy, hx⟩
 
 variable {Ω α β : Type*} [Fintype Ω] [Fintype α]
 

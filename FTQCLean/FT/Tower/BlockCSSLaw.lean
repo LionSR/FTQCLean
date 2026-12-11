@@ -833,25 +833,6 @@ end Prep
 
 /-! ### The law of the initial points -/
 
-/-- The pushforward along a composite is the iterated pushforward. -/
-theorem pushforward_comp_eq {α β γ : Type*} [Fintype α] [Fintype β] [DecidableEq β]
-    [DecidableEq γ] (g : α → β) (h : β → γ) (μ : α → ℝ) :
-    ComposableFT.pushforward (h ∘ g) μ =
-      ComposableFT.pushforward h (ComposableFT.pushforward g μ) := by
-  funext z
-  simp only [ComposableFT.pushforward]
-  rw [← Finset.sum_fiberwise_of_maps_to (g := g) (t := univ.filter fun y => h y = z)
-    (s := univ.filter fun x => (h ∘ g) x = z) (fun x hx => by simpa using hx)]
-  refine sum_congr rfl fun y hy => ?_
-  rw [filter_filter]
-  refine sum_congr ?_ fun _ _ => rfl
-  ext x
-  simp only [mem_filter, mem_univ, true_and, Function.comp_apply] at hy ⊢
-  constructor
-  · exact fun h' => h'.2
-  · intro hx
-    exact ⟨by rw [hx]; exact hy, hx⟩
-
 namespace Prep
 
 variable {B Nt : ℕ} {Q : Type} [Fintype Q] [DecidableEq Q] (P : Prep B Nt Q)
@@ -910,7 +891,7 @@ theorem pushforward_initPt [Finite O] [DecidableEq O] (rd : Symp Q F2 →ₗ[F2]
     ComposableFT.pushforward (fun ω i => rd (P.initPt ω i)) P.unifTape =
       LogicalCSS.unifOn (Submodule.pi Set.univ fun i => (cssPhase (P.V i)).map rd) := by
   have h : (fun ω i => rd (P.initPt ω i)) = P.initMap rd ∘ toF := rfl
-  rw [h, pushforward_comp_eq, P.pushforward_toF_unifTape, LogicalCSS.pushforward_unifOn,
+  rw [h, ComposableFT.pushforward_comp, P.pushforward_toF_unifTape, LogicalCSS.pushforward_unifOn,
     P.map_top_initMap]
 
 end Prep
