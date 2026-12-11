@@ -1019,3 +1019,12 @@ import FTQCLean.FT.SurfaceUniversal.Instrument
 import FTQCLean.FT.SurfaceUniversal.LogicalProgram
 import FTQCLean.FT.SurfaceUniversal.RotationEmbed
 import FTQCLean.FT.SurfaceUniversal.WordThreshold
+import FTQCLean.Codes.Quantum.FiveQubitUnique
+import FTQCLean.Quantum.Code.FiveQubitSlices
+import FTQCLean.Quantum.Code.FiveQubitStabilizer
+import FTQCLean.Quantum.Code.FourQubitCommuting
+import FTQCLean.Quantum.Code.FourQubitProduct
+import FTQCLean.Quantum.Code.FourQubitUnique
+import FTQCLean.Quantum.Code.SmallPureCodes
+import FTQCLean.Stabilizer.EquivalenceCodeSpace
+import FTQCLean.Stabilizer.FiveQubitStabUnique

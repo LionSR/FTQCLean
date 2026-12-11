@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
-import FTQCSkel.Quantum.Code.FiveQubitSlices
+import FTQCLean.Quantum.Code.FiveQubitSlices
 
 /-!
 # Every `((5, 2, 3))` code is a stabilizer code up to single-qubit unitaries

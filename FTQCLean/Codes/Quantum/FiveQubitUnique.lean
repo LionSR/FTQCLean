@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.Quantum.Code.FiveQubitStabilizer
-import FTQCSkel.Stabilizer.EquivalenceCodeSpace
-import FTQCSkel.Stabilizer.FiveQubitStabUnique
+import FTQCLean.Quantum.Code.FiveQubitStabilizer
+import FTQCLean.Stabilizer.EquivalenceCodeSpace
+import FTQCLean.Stabilizer.FiveQubitStabUnique
 
 /-!
 # The five-qubit code is unique up to single-qubit unitaries

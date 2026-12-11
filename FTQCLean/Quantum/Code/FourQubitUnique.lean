@@ -10,7 +10,7 @@ import FTQCLean.Quantum.Code.Equivalence
 import FTQCLean.Stabilizer.Hilbert.AncillaMeasurement
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
-import FTQCSkel.Quantum.Code.FourQubitProduct
+import FTQCLean.Quantum.Code.FourQubitProduct
 
 /-!
 # Every `((4, 4, 2))` code is the `[[4, 2, 2]]` code up to single-qubit unitaries

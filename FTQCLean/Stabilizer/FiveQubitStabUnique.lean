@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.Small
-import FTQCSkel.Quantum.Code.SmallPureCodes
-import FTQCSkel.Stabilizer.EquivalenceCodeSpace
+import FTQCLean.Quantum.Code.SmallPureCodes
+import FTQCLean.Stabilizer.EquivalenceCodeSpace
 
 /-!
 # Every `[[5, 1, 3]]` stabilizer is equivalent to the stabilizer of the five-qubit code
