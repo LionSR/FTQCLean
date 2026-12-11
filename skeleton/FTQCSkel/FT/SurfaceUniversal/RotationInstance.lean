@@ -116,13 +116,36 @@ noncomputable def op (D : RotationDecoder L T Ω Loc path p β) (E : RotationEmb
     Matrix (SurfaceQubit (L - 1) → F2) (SurfaceQubit (L - 1) → F2) ℂ :=
   E.Eout * (had (N L) * (pauliErr (D.fx ω) (D.fz ω) * segsOp (D.segs ω))) * E.Ein
 
+/-- The transversal Hadamard takes a state of a stage with trivial signs to a state stabilized,
+with trivial signs, by the generators of the stage with their types exchanged. -/
+theorem stab_had_of_inStage {n : ℕ} {s : Stage n} {χ : (Fin n → F2) → ℂ}
+    (h : InStage s 0 χ) (τ : Bool) : Stab (!τ) (s.gens τ) 0 (had n *ᵥ χ) := by
+  intro j hj
+  rw [mulVec_mulVec, ← had_mul_op, ← mulVec_mulVec, h τ j hj, mulVec_smul]
+  rfl
+
+/-- Without failure the corrected run takes the embedded code state to the rotated stage. -/
+theorem stab_had_run (D : RotationDecoder L T Ω Loc path p β) (E : RotationEmbedding L)
+    (ω : Ω) (hω : ¬ D.fails ω) (ψ : (SurfaceQubit (L - 1) → F2) → ℂ)
+    (hψ : ψ ∈ (surfaceCode (L - 1)).toStabCode.codeSpace) (τ : Bool) :
+    Stab (!τ) ((stageRot L).gens τ) 0
+      (had (N L) *ᵥ ((pauliErr (D.fx ω) (D.fz ω) * segsOp (D.segs ω)) *ᵥ (E.Ein *ᵥ ψ))) :=
+  stab_had_of_inStage (D.frame ω hω _ (E.in_stage ψ hψ)).1 τ
+
+/-- The gadget applied to a vector, as the readout of the Hadamard of the corrected run. -/
+theorem op_mulVec (D : RotationDecoder L T Ω Loc path p β) (E : RotationEmbedding L) (ω : Ω)
+    (ψ : (SurfaceQubit (L - 1) → F2) → ℂ) :
+    D.op E ω *ᵥ ψ = E.Eout *ᵥ (had (N L) *ᵥ
+      ((pauliErr (D.fx ω) (D.fz ω) * segsOp (D.segs ω)) *ᵥ (E.Ein *ᵥ ψ))) := by
+  simp only [op, mulVec_mulVec, Matrix.mul_assoc]
+
 /-- Without failure the gadget preserves the code space. -/
 theorem op_mem (D : RotationDecoder L T Ω Loc path p β) (E : RotationEmbedding L) (ω : Ω)
     (hω : ¬ D.fails ω) (ψ : (SurfaceQubit (L - 1) → F2) → ℂ)
     (hψ : ψ ∈ (surfaceCode (L - 1)).toStabCode.codeSpace) :
     D.op E ω *ᵥ ψ ∈ (surfaceCode (L - 1)).toStabCode.codeSpace := by
-  -- SKEL unit=g17.rotation_instance size=S route=E.in_stage, D.frame, had_mul_op, E.out_mem
-  sorry
+  rw [op_mulVec]
+  exact E.out_mem _ (D.stab_had_run E ω hω ψ hψ)
 
 /-- Without failure the gadget takes `X̄` to `Z̄`. -/
 theorem op_logX (D : RotationDecoder L T Ω Loc path p β) (E : RotationEmbedding L) (ω : Ω)
@@ -130,8 +153,9 @@ theorem op_logX (D : RotationDecoder L T Ω Loc path p β) (E : RotationEmbeddin
     (hψ : ψ ∈ (surfaceCode (L - 1)).toStabCode.codeSpace) :
     D.op E ω *ᵥ (Pauli.toMatrix (Pauli.ofX (surfaceXLog (L - 1))) *ᵥ ψ) =
       Pauli.toMatrix (Pauli.ofZ (surfaceZLogRight (L - 1))) *ᵥ (D.op E ω *ᵥ ψ) := by
-  -- SKEL unit=g17.rotation_instance size=M route=E.in_X, D.frame, had_mul_op, E.out_X
-  sorry
+  rw [op_mulVec, op_mulVec, E.in_X ψ hψ, ← (D.frame ω hω _ (E.in_stage ψ hψ)).2.1,
+    mulVec_mulVec _ (had (N L)), had_mul_op, ← mulVec_mulVec, Bool.not_true]
+  exact E.out_X _ (D.stab_had_run E ω hω ψ hψ)
 
 /-- Without failure the gadget takes `Z̄` to `X̄`. -/
 theorem op_logZ (D : RotationDecoder L T Ω Loc path p β) (E : RotationEmbedding L) (ω : Ω)
@@ -139,8 +163,9 @@ theorem op_logZ (D : RotationDecoder L T Ω Loc path p β) (E : RotationEmbeddin
     (hψ : ψ ∈ (surfaceCode (L - 1)).toStabCode.codeSpace) :
     D.op E ω *ᵥ (Pauli.toMatrix (Pauli.ofZ (surfaceZLogRight (L - 1))) *ᵥ ψ) =
       Pauli.toMatrix (Pauli.ofX (surfaceXLog (L - 1))) *ᵥ (D.op E ω *ᵥ ψ) := by
-  -- SKEL unit=g17.rotation_instance size=M route=E.in_Z, D.frame, had_mul_op, E.out_Z
-  sorry
+  rw [op_mulVec, op_mulVec, E.in_Z ψ hψ, ← (D.frame ω hω _ (E.in_stage ψ hψ)).2.2,
+    mulVec_mulVec _ (had (N L)), had_mul_op, ← mulVec_mulVec, Bool.not_false]
+  exact E.out_Z _ (D.stab_had_run E ω hω ψ hψ)
 
 /-- **The rotated Hadamard of Fig. 17.24 as an instance of `RotatedHadamard`**, with the
 physical Kraus operator `RotationDecoder.op`. -/
