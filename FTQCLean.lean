@@ -995,3 +995,15 @@ import FTQCLean.FT.Hamiltonian.TimeOrdered
 import FTQCLean.FT.MeasurementFree.FanIn
 import FTQCLean.FT.MeasurementFree.FanInSynthesis
 import FTQCLean.FT.MeasurementFree.FanInTower
+import FTQCLean.FT.Hamiltonian.MagicAmplitude
+import FTQCLean.FT.Hamiltonian.MagicCausal
+import FTQCLean.FT.Hamiltonian.MagicDistill
+import FTQCLean.FT.Hamiltonian.MagicModel
+import FTQCLean.FT.Hamiltonian.MagicRates
+import FTQCLean.FT.Hamiltonian.MagicReduction
+import FTQCLean.FT.Hamiltonian.MagicSupport
+import FTQCLean.FT.Hamiltonian.MagicThreshold
+import FTQCLean.FT.Universal.BookForm
+import FTQCLean.FT.Universal.GateSet
+import FTQCLean.FT.Universal.JointInput
+import FTQCLean.FT.Universal.Polylog

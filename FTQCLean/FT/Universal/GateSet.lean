@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceUniversal.OutputLaw
-import FTQCSkel.FT.Universal.Polylog
+import FTQCLean.FT.Universal.Polylog
 
 /-!
 # Circuits over a finite gate set as Clifford + `T` words

@@ -4,9 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CompiledDistilled
-import FTQCSkel.FT.Hamiltonian.MagicCausal
-import FTQCSkel.FT.Hamiltonian.MagicDistill
-import FTQCSkel.FT.Hamiltonian.MagicSupport
+import FTQCLean.FT.Hamiltonian.MagicCausal
+import FTQCLean.FT.Hamiltonian.MagicDistill
+import FTQCLean.FT.Hamiltonian.MagicSupport
 
 /-!
 # Theorem 15.5 in the Hamiltonian model for universal circuits

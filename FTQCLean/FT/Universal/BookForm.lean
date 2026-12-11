@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Universal.GateSet
-import FTQCSkel.FT.Universal.JointInput
+import FTQCLean.FT.Universal.GateSet
+import FTQCLean.FT.Universal.JointInput
 
 /-!
 # The threshold theorem in the form of the book
@@ -15,8 +15,8 @@ for ideal circuits over other gates.
 
 `FProg.threshold_cliffordT` is the theorem for words over `H`, `T`, `T†`, `CNOT` under the
 hypothesis `C(1363, 2) p ≤ 1 / 2`, on pure inputs and with a size given by explicit logarithms.
-This file assembles the statements of `FTQCSkel.FT.Universal.JointInput`,
-`FTQCSkel.FT.Universal.Polylog` and `FTQCSkel.FT.Universal.GateSet` into the form of the book:
+This file assembles the statements of `FTQCLean.FT.Universal.JointInput`,
+`FTQCLean.FT.Universal.Polylog` and `FTQCLean.FT.Universal.GateSet` into the form of the book:
 
 * a threshold rate `p_T = FProg.cpThreshold`, the conclusion holding for every `p < p_T`;
 * a fault-tolerant circuit of at most `K T log (2 + T / ε) ^ a` locations for an ideal circuit

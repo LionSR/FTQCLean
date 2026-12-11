@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CoherentCliffordTower
-import FTQCSkel.FT.Hamiltonian.MagicAmplitude
-import FTQCSkel.FT.Hamiltonian.MagicReduction
+import FTQCLean.FT.Hamiltonian.MagicAmplitude
+import FTQCLean.FT.Hamiltonian.MagicReduction
 
 /-!
 # Coherent level reduction for a tower with magic states: two rates
