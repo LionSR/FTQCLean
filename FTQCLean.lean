@@ -634,6 +634,7 @@ import FTQCLean.ForMathlib.Learning.DifferentialPrivacy
 import FTQCLean.ForMathlib.Learning.UCB
 import FTQCLean.ForMathlib.Learning.MDP
 import FTQCLean.ForMathlib.Learning.SkiRental
+import FTQCLean.ForMathlib.Learning.Prophet
 import FTQCLean.ForMathlib.Combinatorics.BoundedDifferences
 import FTQCLean.ForMathlib.Combinatorics.RademacherComplexity
 import FTQCLean.ForMathlib.Combinatorics.CauchyBinet
