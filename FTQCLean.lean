@@ -792,6 +792,7 @@ import FTQCLean.ForMathlib.Learning.Attention
 import FTQCLean.ForMathlib.Learning.BatchNorm
 import FTQCLean.ForMathlib.Learning.EMA
 import FTQCLean.ForMathlib.Learning.UniversalApprox
+import FTQCLean.ForMathlib.Learning.LabelSmoothing
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
