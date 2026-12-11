@@ -828,6 +828,7 @@ import FTQCLean.FT.HGPSingleShotTeleportFrame
 import FTQCLean.FT.HGPSingleShotTeleportIdeal
 import FTQCLean.FT.HGPSingleShotTeleportLaw
 import FTQCLean.FT.HGPSingleShotTeleportLogical
+import FTQCLean.FT.HGPSingleShotTeleportLogicalLaw
 import FTQCLean.FT.HGPSingleShotTeleportStep
 import FTQCLean.FT.HGPSingleShotThreshold
 import FTQCLean.FT.HGPSurgery
