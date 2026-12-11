@@ -536,6 +536,7 @@ import FTQCLean.ForMathlib.Combinatorics.MasterTheorem
 import FTQCLean.ForMathlib.Combinatorics.FastMultiplication
 import FTQCLean.ForMathlib.Combinatorics.BloomFilter
 import FTQCLean.ForMathlib.Combinatorics.Quicksort
+import FTQCLean.ForMathlib.Combinatorics.FisherYates
 import FTQCLean.ForMathlib.Combinatorics.SpernerLemma
 import FTQCLean.ForMathlib.Combinatorics.Brouwer2D
 import FTQCLean.ForMathlib.Combinatorics.PoincareMiranda
