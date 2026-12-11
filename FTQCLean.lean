@@ -475,6 +475,7 @@ import FTQCLean.ForMathlib.Combinatorics.LovaszLocalLemmaApps
 import FTQCLean.ForMathlib.Combinatorics.Ramsey
 import FTQCLean.ForMathlib.Combinatorics.AlonFuredi
 import FTQCLean.ForMathlib.Combinatorics.Kakeya
+import FTQCLean.ForMathlib.Combinatorics.CapSet
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
