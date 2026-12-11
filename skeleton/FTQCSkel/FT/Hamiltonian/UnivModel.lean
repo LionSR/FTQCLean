@@ -37,7 +37,67 @@ open QCoh CSSTower HTower STower ATower CoherentTower NonMarkovianModel NonMarko
 variable {Out : Type} {A : FCircuit Out} {R : Type} [Fintype R] [DecidableEq R]
   {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
--- SKEL unit=g15.univ_model size=M route=as exists_hamModel_wfill and exists_ffHamModel
+omit [Fintype R] [DecidableEq R] in
+/-- **A Hamiltonian model of the circuit of a good level gives a model with feed-forward** with
+the same schedule, bath and coupling, when the rank of the owner of a location is a monotone
+function of its time step: the term of a location on a logical record is an ideal generator of
+the location in the circuit of the record cut to the decisions before the location. -/
+theorem exists_ffHamModel_of_hamModel {lv : ILevel A} (hg : IGood A lv) {r : ℕ}
+    (M₀ : HamModel lv.B H r)
+    (hrk : ∀ l l', A.rk (lv.own l) < A.rk (lv.own l') → M₀.time l < M₀.time l') :
+    ∃ M : FFHamModel lv H r, M.steps = M₀.steps ∧ M.time = M₀.time ∧ M.HB = M₀.HB ∧
+      M.hSB = M₀.hSB ∧ M.cloc = M₀.cloc := by
+  choose k hkH hkloc hkid using fun (κ : A.C.L → Bool) (l : lv.B.L) =>
+    exists_ideal_generator (H := H) (lv.slice κ) (lv.B.prog[seqTime lv.B l]'(seqTime_lt lv.B l))
+  have htr : ∀ κ (l : lv.B.L), ∀ i, A.rk i < A.rk (lv.own l) → κ i = QFF.trunc lv l κ i :=
+    fun κ l i hi => (QFF.trunc_apply_of_lt lv l κ hi).symm
+  exact ⟨{
+    steps := M₀.steps
+    one_le_steps := M₀.one_le_steps
+    time := M₀.time
+    time_lt := M₀.time_lt
+    time_sorted := M₀.time_sorted
+    disjoint := M₀.disjoint
+    time_rank := hrk
+    k := fun κ l _ => k (QFF.trunc lv l κ) l
+    k_isHermitian := fun κ l _ => hkH (QFF.trunc lv l κ) l
+    k_continuousOn := fun _ _ => continuousOn_const
+    k_local := fun κ x hx _ => by
+      have h := hkloc (QFF.trunc lv x.1 κ) x.1
+      rwa [getElem_seqTime lv.B hx] at h
+    k_ideal := fun κ x hx Ψ hΨ => by
+      rcases subsingleton_or_nontrivial H with hH | hH
+      · ext p
+        exact Subsingleton.elim _ _
+      rw [timeOrderedExp_const _ zero_le_one]
+      have h := hkid (QFF.trunc lv x.1 κ) x.1
+      rw [getElem_seqTime lv.B hx] at h
+      have hf := hg.flags κ (QFF.trunc lv x.1 κ) x.1 (htr κ x.1)
+      have hid : idealK (lv.slice κ) x = idealK (lv.slice (QFF.trunc lv x.1 κ)) x := by
+        funext b
+        simp only [idealK, hf.1, hf.2]
+      rw [hid]
+      exact h Ψ hΨ
+    k_causal := fun κ κ' l h => by
+      have e : QFF.trunc lv l κ = QFF.trunc lv l κ' := by
+        funext i
+        unfold QFF.trunc
+        split_ifs with hi
+        · exact h i hi
+        · rfl
+      change (fun _ : ℝ => k (QFF.trunc lv l κ) l) = fun _ => k (QFF.trunc lv l κ') l
+      rw [e]
+    HB := M₀.HB
+    HB_isSelfAdjoint := M₀.HB_isSelfAdjoint
+    HB_mem := M₀.HB_mem
+    HB_stepwise := M₀.HB_stepwise
+    hSB := M₀.hSB
+    hSB_isSelfAdjoint := M₀.hSB_isSelfAdjoint
+    hSB_stepwise := M₀.hSB_stepwise
+    cloc := M₀.cloc
+    cloc_some := M₀.cloc_some
+    cloc_none := M₀.cloc_none }, rfl, rfl, rfl, rfl, rfl⟩
+
 open scoped Classical in
 /-- **The Hamiltonian model with feed-forward of a scheduled level filled with waits.** Let a
 level filled with waits along a schedule `τ` be good, with the rank of the owner of a location a
@@ -65,7 +125,17 @@ theorem exists_ffHamModel_fillW (lv : JLevel A R) (τ : lv.B.L → ℕ) (hg : JG
       (∀ l, locCount Mh.cloc Mh.steps (some l) ≤ 2) ∧
       ∀ j < Mh.steps, ∀ s ∈ Set.Ico (0 : ℝ) 1, ∑ a, Mh.hSB a (j + s) =
         ∑ q with Busy (lv.fillW τ).B.prog (wtime lv.B.prog τ) j q, g q (j + s) := by
-  sorry
+  obtain ⟨M₀, hst, htime, hHB, hη', hcount, hsum⟩ :=
+    exists_hamModel_wfill lv.B τ hτ HB hB hBm hBc g hgs hgm hgc hη hgη
+  obtain ⟨M, h1, h2, h3, h4, h5⟩ := exists_ffHamModel_of_hamModel (hg.igood hσ) M₀
+    (fun l l' h => by rw [htime]; exact hrk l l' h)
+  refine ⟨M, h1.trans hst, h2.trans htime, h3.trans hHB, ?_, ?_, ?_⟩
+  · rw [h1, h4]
+    exact hη'
+  · rw [h1, h5]
+    exact hcount
+  · rw [h1, h4]
+    exact hsum
 
 -- SKEL unit=g15.univ_model size=M route=exists_ffHamModel_fillW at both kinds of level, IsFull
 open scoped Classical in

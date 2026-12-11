@@ -47,17 +47,33 @@ def Gadget.weaken {W V : Type} [Fintype W] [Fintype V] [DecidableEq V]
 
 variable {κ : Type} [Fintype κ] [DecidableEq κ]
 
--- SKEL unit=g17.su4_threshold size=S route=single x 1 + single x 1 = 0 in F2; zProj 0 0 = 1
+omit [Fintype κ] [DecidableEq κ] in
+/-- The sum of a vector over `F2` with itself vanishes. -/
+theorem F2_pi_add_self (v : κ → F2) : v + v = 0 := by
+  funext k
+  simp only [Pi.add_apply, Pi.zero_apply]
+  generalize v k = a
+  fin_cases a <;> decide
+
 /-- The measurement of `Z_x Z_x` is that of the identity: its operator of the bit `0` is the
 identity. -/
 theorem LInstr.kraus_mzz_self {x y : κ} (h : x = y) : (LInstr.mzz x y).kraus 0 = 1 := by
-  sorry
+  subst h
+  rw [LInstr.kraus, F2_pi_add_self, zProj]
+  simp
 
--- SKEL unit=g17.su4_threshold size=S route=single x 1 + single x 1 = 0 in F2; flipOp 0 = 1
 /-- The measurement of `X_x X_x` is that of the identity: its operator of the bit `0` is the
 identity. -/
 theorem LInstr.kraus_mxx_self {x y : κ} (h : x = y) : (LInstr.mxx x y).kraus 0 = 1 := by
-  sorry
+  subst h
+  have hf : flipOp (0 : κ → F2) = 1 := by
+    ext u v
+    simp [flipOp, Matrix.one_apply]
+  rw [LInstr.kraus, F2_pi_add_self, xProj, hf]
+  ext u v
+  simp only [Matrix.smul_apply, Matrix.add_apply, smul_eq_mul]
+  norm_num
+  ring
 
 /-- **The operations that are not constructed here**, as gadgets on the register of patches of
 distance `d` with failure weight `β`: the logical Hadamard (Section 17.3.4: the transversal
@@ -168,7 +184,6 @@ noncomputable def Library.realization {ι : Type} [Fintype ι] [DecidableEq ι] 
       L.gadgetOf ((LogicalCompile.prog gl).get t).instr
 
 open Classical in
--- SKEL unit=g17.su4_threshold size=S route=surface_threshold_gadgets at regEnc and L.gadgetOf
 /-- **The threshold for surface-code computation, for words over `{H, T, T†, CNOT}`, with the
 realization constructed** (Section 17.3.5, in the form of Theorem 10.4). Below the threshold
 there are constants `a`, `b` such that for every size `N` and every `ε` a distance `d` and a
@@ -198,6 +213,11 @@ theorem surface_threshold_words_realized {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε
             statDist ((L.realization gl).outputLaw ν (LogicalCompile.outFn gl) φ)
               (CompilingBudget.born (CompilingBudget.circuitOut
                 (gl.reverse.map MagicRealize.RGate.mat).prod (EuclideanSpace.single 0 1))) ≤ ε := by
-  sorry
+  obtain ⟨a, b, h⟩ := surface_threshold_gadgets hΔ hc hcG hcR hp hr hε₀ hq
+  refine ⟨a, b, fun N ε hN hε hε1 => ?_⟩
+  obtain ⟨d, r, hd, hda, hra, hrun⟩ := h N ε hN hε hε1
+  refine ⟨d, r, hd, hda, hra, fun gl hgl L ν φ hν hν1 hφ hloc => ?_⟩
+  exact hrun gl hgl (regEnc_norm (d - 1))
+    (fun t => L.gadgetOf ((LogicalCompile.prog gl).get t).instr) ν φ hν hν1 hφ hloc
 
 end SurfaceComputation
