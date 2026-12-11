@@ -839,6 +839,7 @@ import FTQCLean.ForMathlib.Learning.LinearRademacher
 import FTQCLean.ForMathlib.Learning.MarginBound
 import FTQCLean.ForMathlib.Learning.RademacherCalculus
 import FTQCLean.ForMathlib.Learning.ImplicitBias
+import FTQCLean.ForMathlib.Learning.PolyakStep
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
