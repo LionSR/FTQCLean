@@ -540,6 +540,7 @@ import FTQCLean.ForMathlib.Combinatorics.FisherYates
 import FTQCLean.ForMathlib.Combinatorics.Necklaces
 import FTQCLean.ForMathlib.Combinatorics.Lame
 import FTQCLean.ForMathlib.Combinatorics.TwoSat
+import FTQCLean.ForMathlib.Combinatorics.TopologicalSort
 import FTQCLean.ForMathlib.Combinatorics.SpernerLemma
 import FTQCLean.ForMathlib.Combinatorics.Brouwer2D
 import FTQCLean.ForMathlib.Combinatorics.PoincareMiranda
