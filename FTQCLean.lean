@@ -560,6 +560,7 @@ import FTQCLean.ForMathlib.Combinatorics.CraigInterpolation
 import FTQCLean.ForMathlib.Combinatorics.PropositionalCompactness
 import FTQCLean.ForMathlib.Combinatorics.StableRoommates
 import FTQCLean.ForMathlib.Combinatorics.Hanoi
+import FTQCLean.ForMathlib.Combinatorics.CalkinWilf
 import FTQCLean.ForMathlib.Combinatorics.SpernerLemma
 import FTQCLean.ForMathlib.Combinatorics.Brouwer2D
 import FTQCLean.ForMathlib.Combinatorics.PoincareMiranda
