@@ -809,6 +809,7 @@ import FTQCLean.ForMathlib.Learning.SurrogateLoss
 import FTQCLean.ForMathlib.Learning.SimpleRegression
 import FTQCLean.ForMathlib.Learning.PowerIteration
 import FTQCLean.ForMathlib.Learning.OptimalTransport1D
+import FTQCLean.ForMathlib.Learning.HMMForward
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
