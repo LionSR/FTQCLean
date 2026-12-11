@@ -575,6 +575,7 @@ import FTQCLean.ForMathlib.Combinatorics.ArrowTheorem
 import FTQCLean.ForMathlib.Combinatorics.GibbardSatterthwaite
 import FTQCLean.ForMathlib.Combinatorics.SenParadox
 import FTQCLean.ForMathlib.Combinatorics.MullerSatterthwaite
+import FTQCLean.ForMathlib.Combinatorics.MedianVoter
 import FTQCLean.ForMathlib.Combinatorics.TopTradingCycles
 import FTQCLean.ForMathlib.Combinatorics.MisraGries
 import FTQCLean.ForMathlib.Combinatorics.SubmodularGreedy
