@@ -760,6 +760,7 @@ import FTQCLean.ForMathlib.Learning.TragedyOfCommons
 import FTQCLean.ForMathlib.Learning.Apportionment
 import FTQCLean.ForMathlib.Learning.WelfareTheorem
 import FTQCLean.ForMathlib.Learning.StochasticDominance
+import FTQCLean.ForMathlib.Learning.VonNeumannMorgenstern
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
