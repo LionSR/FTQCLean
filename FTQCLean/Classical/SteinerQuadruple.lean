@@ -18,6 +18,7 @@ In an elementary abelian `2`-group `V` (every `x` has `x + x = 0`), for instance
 minimum-weight words of the extended Hamming code.
 
 * The number of blocks is `C(2^m, 3) / 4` (`SteinerQuadruple.card_mul_four`).
+* An `S(3, 4, v)` with `v ≥ 2` has `v ≡ 2, 4 (mod 6)` (`SteinerQuadruple.card_mod_six`).
 * Deriving at a point gives a Steiner triple system `S(2, 3, 2^m - 1)` on the remaining points
   (`SteinerQuadruple.isDesign_derived`): the lines of the projective geometry `PG(m - 1, 2)`.
 
@@ -128,5 +129,17 @@ theorem exists_sqs (m : ℕ) :
       #B * 4 = (2 ^ m).choose 3 := by
   refine ⟨blocks _, isDesign (add_self_eq_zero_vec m), ?_⟩
   rw [card_mul_four (add_self_eq_zero_vec m), Fintype.card_fun, ZMod.card, Fintype.card_fin]
+
+/-- **Necessary condition for Steiner quadruple systems:** an `S(3, 4, v)` with `v ≥ 2` has
+`v ≡ 2` or `4 (mod 6)`. The derived design at a point is an `S(2, 3, v - 1)`. -/
+theorem card_mod_six {ι : Type*} [Fintype ι] [DecidableEq ι] {B : Finset (Finset ι)}
+    (hB : Designs.IsDesign 3 4 1 B) (hv : 2 ≤ Fintype.card ι) :
+    Fintype.card ι % 6 = 2 ∨ Fintype.card ι % 6 = 4 := by
+  obtain ⟨p⟩ : Nonempty ι := Fintype.card_pos_iff.1 (by omega)
+  have hc : Fintype.card {x // x ≠ p} = Fintype.card ι - 1 := by
+    rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq]
+  have := Designs.steiner_triple (hB.derived p) (by rw [hc]; omega)
+  rw [hc] at this
+  omega
 
 end SteinerQuadruple
