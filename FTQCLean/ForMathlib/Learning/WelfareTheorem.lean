@@ -20,6 +20,9 @@ every agent maximizes utility over their budget set and markets clear (`∑ x �
 *locally nonsatiated*, every Walrasian equilibrium allocation is **Pareto efficient**: no
 feasible allocation makes everyone weakly and someone strictly better off.
 
+Along the way: budgets bind and the value of excess demand vanishes (**Walras' law**,
+`WelfareTheorem.walras_law`).
+
 **Proof.** A bundle an agent strictly prefers must cost more than their wealth (else they would
 have bought it), and by local nonsatiation a bundle weakly preferred costs at least their wealth
 (`WelfareTheorem.cost_ge_of_le`). Summing, a Pareto improvement costs more than the total
@@ -93,6 +96,21 @@ theorem cost_ge_of_le {u : ι → (Fin m → ℝ) → ℝ} {ω x : ι → Fin m 
     nlinarith
   have := cost_gt_of_lt hW hz' (lt_of_le_of_lt h hbetter)
   linarith
+
+/-- Budgets bind: with local nonsatiation, each agent spends their whole wealth. -/
+theorem budget_binds {u : ι → (Fin m → ℝ) → ℝ} {ω x : ι → Fin m → ℝ} {p : Fin m → ℝ}
+    (hW : IsWalrasian u ω x p) (hL : ∀ i, LocallyNonsatiated (u i)) (i : ι) :
+    cost p (x i) = cost p (ω i) :=
+  le_antisymm (hW.budget i) (cost_ge_of_le hW hL (hW.nonneg i) le_rfl)
+
+/-- **Walras' law**: the value of aggregate excess demand is zero. -/
+theorem walras_law {u : ι → (Fin m → ℝ) → ℝ} {ω x : ι → Fin m → ℝ} {p : Fin m → ℝ}
+    (hW : IsWalrasian u ω x p) (hL : ∀ i, LocallyNonsatiated (u i)) :
+    ∑ k, p k * (∑ i, x i k - ∑ i, ω i k) = 0 := by
+  have h := sum_congr rfl fun i (_ : i ∈ univ) => budget_binds hW hL i
+  unfold cost at h
+  rw [sum_comm, sum_comm (f := fun i k => p k * ω i k)] at h
+  simp only [mul_sub, sum_sub_distrib, mul_sum, h, sub_self]
 
 /-- **First welfare theorem**: Walrasian equilibria are Pareto efficient. -/
 theorem first_welfare {u : ι → (Fin m → ℝ) → ℝ} {ω x : ι → Fin m → ℝ} {p : Fin m → ℝ}
