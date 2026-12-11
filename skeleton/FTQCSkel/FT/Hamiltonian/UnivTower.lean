@@ -301,6 +301,66 @@ theorem firstOn_wprog {P : List (L × CSSTower.Op Q)} {τ : L → ℕ} (hτ : Is
   exact absurd h1 (not_lt.mpr
     (hle e (hW ▸ List.mem_append_left _ he) ((mem_opSupp_iff_mem_supp _ _).mpr hq)))
 
+/-- **No location has many waits attributed to it** if no qubit waits long: if a qubit of a
+location acted on later is acted on within `G` steps, at most `2 G + 1` locations of the filled
+program are attributed to one location. -/
+theorem card_wattr_fibre_le_of_gap {P : List (L × CSSTower.Op Q)} {τ : L → ℕ}
+    (hP : (P.map Prod.fst).Nodup) (hc : ∀ l, l ∈ P.map Prod.fst) (G : ℕ)
+    (hgap : ∀ z ∈ P, ∀ y₁ ∈ P, ∀ qb ∈ opSupp z.2, qb ∈ opSupp y₁.2 → τ z.1 < τ y₁.1 →
+      ∃ y ∈ P, qb ∈ opSupp y.2 ∧ τ z.1 < τ y.1 ∧ τ y.1 < τ z.1 + G)
+    (s : L) [DecidablePred fun x : L ⊕ WCell P τ => wattr P τ x = s] :
+    #{x : L ⊕ WCell P τ | wattr P τ x = s} ≤ 2 * G + 1 := by
+  obtain ⟨z, hz, hzs⟩ := List.mem_map.mp (hc s)
+  have hB : ∀ c : WCell P τ, wattr P τ (Sum.inr c) = s →
+      ((c.val.1 : ℕ), c.val.2) ∈ Ioo (τ s) (τ s + G) ×ˢ opSupp z.2 := by
+    intro c hcs
+    obtain ⟨x, hx, hx1, hq, hlt, hmax⟩ := isPrev_wattr P τ c
+    rw [hcs] at hx1 hlt hmax
+    have hxz : x = z := List.inj_on_of_nodup_map hP hx hz (hx1.trans hzs.symm)
+    rw [hxz] at hq
+    obtain ⟨y, hy, hqy, hjy⟩ := c.property.1.2
+    have hzy : τ z.1 < τ y.1 := by
+      rw [hzs]
+      exact lt_of_lt_of_le hlt hjy
+    obtain ⟨y', hy', hqy', h1, h2⟩ := hgap z hz y hy _ hq hqy hzy
+    rw [hzs] at h1 h2
+    have h3 : (c.val.1 : ℕ) < τ y'.1 := by
+      by_contra h
+      rcases lt_or_eq_of_le (not_lt.mp h) with h | h
+      · have := hmax y' hy' hqy' h
+        omega
+      · exact c.property.2 ⟨y', hy', h, hqy'⟩
+    simp only [mem_product, mem_Ioo]
+    exact ⟨⟨hlt, by omega⟩, hq⟩
+  let g : L ⊕ WCell P τ → Option (ℕ × Q) :=
+    Sum.elim (fun _ => none) fun c => some ((c.val.1 : ℕ), c.val.2)
+  have hcard := card_le_card_of_injOn g
+    (s := univ.filter fun x => wattr P τ x = s)
+    (t := insert none ((Ioo (τ s) (τ s + G) ×ˢ opSupp z.2).map Function.Embedding.some))
+    (fun x hx => by
+      rcases x with l | c
+      · exact mem_insert_self _ _
+      · exact mem_insert_of_mem (mem_map_of_mem _ (hB c (mem_filter.mp hx).2)))
+    (fun x hx x' hx' he => by
+      have hx := (mem_filter.mp hx).2
+      have hx' := (mem_filter.mp hx').2
+      rcases x with l | c <;> rcases x' with l' | c'
+      · simp only [wattr_inl] at hx hx'
+        rw [hx, hx']
+      · simp [g] at he
+      · simp [g] at he
+      · simp only [g, Sum.elim_inr, Option.some.injEq, Prod.mk.injEq] at he
+        exact congrArg Sum.inr (Subtype.ext (Prod.ext (Fin.ext he.1) he.2)))
+  refine hcard.trans ((card_insert_le _ _).trans ?_)
+  rw [card_map, card_product, Nat.card_Ioo, Nat.add_sub_cancel_left]
+  have h2 : #(opSupp z.2) ≤ 2 := by
+    rcases z with ⟨l, op⟩
+    cases op with
+    | cnot a b h => exact card_le_two
+    | _ => simp [opSupp]
+  have := Nat.mul_le_mul (Nat.sub_le G 1) h2
+  omega
+
 end Generic
 
 /-! ### The invariants of a filled level -/
@@ -475,6 +535,75 @@ theorem isSched_next (hg : JGood A lv) (hτ : IsSched lv.B.prog τ) :
     obtain ⟨qb, hq, hq'⟩ := Finset.not_disjoint_iff.mp hd
     exact injTime_enc_lt hg hτ ha' hb' hq hq'
 
+/-- **No qubit of the next level waits long**: a qubit of a location of the next level that is
+acted on later is acted on within `900` steps; an encoder qubit within `468` steps, by the
+simulation of the first location on its register qubit. -/
+theorem exists_next_lt_injTime (hg : JGood A lv) (hτ : IsSched lv.B.prog τ)
+    (hfull : IsFull lv.B.prog τ) :
+    ∀ z ∈ lv.next.B.prog, ∀ y₁ ∈ lv.next.B.prog, ∀ qb ∈ opSupp z.2, qb ∈ opSupp y₁.2 →
+      lv.injTime τ z.1 < lv.injTime τ y₁.1 → ∃ y ∈ lv.next.B.prog, qb ∈ opSupp y.2 ∧
+        lv.injTime τ z.1 < lv.injTime τ y.1 ∧ lv.injTime τ y.1 < lv.injTime τ z.1 + 900 := by
+  intro z hz y₁ hy₁ qb hq hq₁ hlt
+  rcases List.mem_append.mp hz with hz | hz
+  · obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hz
+    obtain ⟨r, x, -, rfl⟩ := mem_epre_prog ha
+    have hb := supp_mapOp7 _ _ ((mem_opSupp_iff_mem_supp _ _).mp hq)
+    have hy0 : (lv.wl r, CSSTower.Op.wait (lv.ι r)) ∈ lv.fP := by
+      have hf : FirstOn (lv.ι r) (lv.wl r) lv.fP := firstOn_fixP (lv.mem_regT r) (hg.first r)
+      obtain ⟨P1, P2, he, -⟩ := hf
+      rw [he]
+      exact List.mem_append_right _ List.mem_cons_self
+    obtain ⟨g, hgq⟩ := exists_gadOp_inl (Lk := Lnk lv.fP) (lv.wl r)
+      (op := CSSTower.Op.wait (lv.ι r)) (a := lv.ι r) (by simp [Op.supp]) qb.2
+    have hw : (gs lv.fP (lv.wl r) g, gadOp (lv.wl r) (CSSTower.Op.wait (lv.ι r)) g) ∈
+        blockProg lv.fP (lv.wl r, CSSTower.Op.wait (lv.ι r)) :=
+      List.mem_append_left _ (List.mem_map.mpr ⟨g, mem_hLabels g, rfl⟩)
+    have hwin := sftTime_window (fixT lv.B lv.regT) τ hy0 hw
+    dsimp only at hwin
+    have hk := x.1.isLt
+    refine ⟨(Sum.inr (gs lv.fP (lv.wl r) g), gadOp (lv.wl r) (CSSTower.Op.wait (lv.ι r)) g),
+      List.mem_append_right _ (List.mem_map.mpr ⟨_, List.mem_flatMap.mpr ⟨_, hy0, hw⟩, rfl⟩),
+      ?_, ?_, ?_⟩
+    · have he : qb = (Sum.inl (lv.ι r), qb.2) := Prod.ext hb rfl
+      rw [he]
+      exact hgq
+    · change τ (lv.wl r) * 450 + 432 + x.1.val <
+        sftTime (fixT lv.B lv.regT) τ (gs lv.fP (lv.wl r) g) + 450
+      omega
+    · change sftTime (fixT lv.B lv.regT) τ (gs lv.fP (lv.wl r) g) + 450 <
+        τ (lv.wl r) * 450 + 432 + x.1.val + 900
+      omega
+  · obtain ⟨b, hb, rfl⟩ := List.mem_map.mp hz
+    rcases List.mem_append.mp hy₁ with hy₁ | hy₁
+    · obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hy₁
+      exact absurd hlt (not_lt.mpr (injTime_enc_lt hg hτ ha hb hq₁ hq).le)
+    · obtain ⟨b', hb', rfl⟩ := List.mem_map.mp hy₁
+      have hlt' : sftTime (fixT lv.B lv.regT) τ b.1 < sftTime (fixT lv.B lv.regT) τ b'.1 := by
+        have : sftTime (fixT lv.B lv.regT) τ b.1 + 450 <
+            sftTime (fixT lv.B lv.regT) τ b'.1 + 450 := hlt
+        omega
+      obtain ⟨y, hy, hqy, h1, h2⟩ := exists_next_lt (fixT lv.B lv.regT) τ
+        (isSched_fixP lv.regT hτ) (isFull_fixP lv.regT hfull) hb hb' hq hq₁ hlt'
+      refine ⟨(Sum.inr y.1, y.2), List.mem_append_right _ (List.mem_map.mpr ⟨y, hy, rfl⟩), hqy,
+        ?_, ?_⟩
+      · change sftTime (fixT lv.B lv.regT) τ b.1 + 450 < sftTime (fixT lv.B lv.regT) τ y.1 + 450
+        omega
+      · change sftTime (fixT lv.B lv.regT) τ y.1 + 450 <
+          sftTime (fixT lv.B lv.regT) τ b.1 + 450 + 900
+        omega
+
+/-- **The size of the next level**: at most `468` locations per location of the level, the `18`
+locations of the encoder of every register qubit and at most `450` of the simulation. -/
+theorem card_next_le (hg : JGood A lv) : Fintype.card lv.next.B.L ≤ 468 * Fintype.card lv.B.L := by
+  have h1 : Fintype.card R ≤ Fintype.card lv.B.L := Fintype.card_le_of_injective _ hg.wlinj
+  have h2 : Fintype.card (sft (fixT lv.B lv.regT)).L ≤ 450 * Fintype.card lv.B.L :=
+    card_sft_le (fixT lv.B lv.regT)
+  have h3 : Fintype.card lv.next.B.L =
+      Fintype.card (R × Fin 18) + Fintype.card (sft (fixT lv.B lv.regT)).L :=
+    Fintype.card_sum
+  rw [h3, Fintype.card_prod, Fintype.card_fin]
+  omega
+
 end Next
 
 omit [Fintype R] [DecidableEq R] in
@@ -546,20 +675,86 @@ theorem rank_jtimeW (M : MagicIn A R) (n : ℕ) (l l' : (jlevelW M n).B.L)
     jtimeW M n l < jtimeW M n l' :=
   (jlevelW_invariants M n).2.2 l l' h
 
--- SKEL unit=g15.univ_tower size=L route=card_wattr_fibre_le; encoder gaps below 468 steps
+/-- **The size of the level `0`**: the circuit with one location per step, filled with waits, has
+at most `3 N²` locations, `N` the number of locations of the circuit. -/
+theorem card_wfill_seqTime_le {Out' : Type} (D : STower.Circuit Out') :
+    Fintype.card (D.L ⊕ WCell D.prog (seqTime D)) ≤ 3 * Fintype.card D.L ^ 2 := by
+  have hlen : D.prog.length = Fintype.card D.L := by
+    have h1 := List.toFinset_card_of_nodup D.nodup
+    rw [List.length_map] at h1
+    rw [← h1, eq_univ_of_forall fun l => List.mem_toFinset.mpr (D.complete l), card_univ]
+  set N := Fintype.card D.L
+  set S : Finset D.Q := (D.prog.flatMap fun x => x.2.supp).toFinset
+  have hS : #S ≤ 2 * N := by
+    refine (List.toFinset_card_le _).trans ?_
+    rw [List.length_flatMap, ← hlen]
+    have := List.sum_le_length_nsmul (D.prog.map fun x => x.2.supp.length) 2 (by
+      intro k hk
+      obtain ⟨x, -, rfl⟩ := List.mem_map.mp hk
+      cases x.2 <;> simp [Op.supp])
+    simpa [mul_comm] using this
+  have hW : Fintype.card (WCell D.prog (seqTime D)) ≤ wsteps (seqTime D) * #S := by
+    rw [← card_range (wsteps (seqTime D)), ← card_product, ← card_univ]
+    refine card_le_card_of_injOn (fun c => ((c.val.1 : ℕ), c.val.2)) (fun c _ => ?_)
+      (fun c _ c' _ h => ?_)
+    · obtain ⟨⟨x, hx, hq, -⟩, -⟩ := c.property.1
+      exact mem_product.mpr ⟨mem_range.mpr c.val.1.isLt, List.mem_toFinset.mpr
+        (List.mem_flatMap.mpr ⟨x, hx, (mem_opSupp_iff_mem_supp _ _).mp hq⟩)⟩
+    · simp only [Prod.mk.injEq] at h
+      exact Subtype.ext (Prod.ext (Fin.ext h.1) h.2)
+  rw [Fintype.card_sum]
+  rcases Nat.eq_zero_or_pos N with h0 | hpos
+  · rw [h0] at hS ⊢
+    have : #S = 0 := by omega
+    rw [this, mul_zero] at hW
+    omega
+  · have hws : wsteps (seqTime D) ≤ N := by
+      have : univ.sup (seqTime D) ≤ N - 1 := Finset.sup_le fun l _ => by
+        have := seqTime_lt D l
+        omega
+      unfold wsteps
+      omega
+    have := Nat.mul_le_mul hws hS
+    nlinarith
+
 open scoped Classical in
 /-- **No qubit waits long**: at most `QHam.fillJ` locations of the next level with its waits
 are attributed to one location of the next level. -/
 theorem card_fibre_nextW_le (M : MagicIn A R) (n : ℕ) (s : (jlevelW M n).next.B.L) :
     #{x : (jlevelW M (n + 1)).B.L |
       wattr (jlevelW M n).next.B.prog ((jlevelW M n).injTime (jtimeW M n)) x = s} ≤ fillJ := by
-  sorry
+  obtain ⟨hg, hτ, -⟩ := jlevelW_invariants M n
+  convert (card_wattr_fibre_le_of_gap (jlevelW M n).next.B.nodup (jlevelW M n).next.B.complete
+    900 (exists_next_lt_injTime hg hτ (isFull_jtimeW M n)) s).trans
+      (show 2 * 900 + 1 ≤ fillJ by norm_num [fillJ]) using 1
+  exact card_bij (fun a _ => a) (fun a ha => mem_filter.mpr ⟨mem_univ _, (mem_filter.mp ha).2⟩)
+    (fun _ _ _ _ h => h) fun b hb => ⟨b, mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hb).2⟩, rfl⟩
 
--- SKEL unit=g15.univ_tower size=L route=two qubits per location at level 0; 468 fillJ a level
 /-- **The size of the levels**: the level `n` has at most `(468 · fillJ) ^ n · 3 N²` locations,
 `N` the number of locations of the circuit. -/
 theorem card_jlevelW_le (M : MagicIn A R) (n : ℕ) :
     Fintype.card (jlevelW M n).B.L ≤ (468 * fillJ) ^ n * (3 * Fintype.card A.C.L ^ 2) := by
-  sorry
+  induction n with
+  | zero =>
+    rw [pow_zero, one_mul]
+    exact card_wfill_seqTime_le (jlevel0 M).B
+  | succ n ih =>
+    have h1 : Fintype.card (jlevelW M (n + 1)).B.L ≤
+        fillJ * Fintype.card (jlevelW M n).next.B.L := by
+      classical
+      have h := card_eq_sum_card_fiberwise (s := (univ : Finset (jlevelW M (n + 1)).B.L))
+        (t := univ) (f := fun x : (jlevelW M (n + 1)).B.L =>
+          wattr (jlevelW M n).next.B.prog ((jlevelW M n).injTime (jtimeW M n)) x)
+        fun _ _ => mem_univ _
+      rw [card_univ] at h
+      rw [h]
+      calc _ ≤ ∑ _s : (jlevelW M n).next.B.L, fillJ :=
+            sum_le_sum fun s _ => by convert card_fibre_nextW_le M n s
+        _ = fillJ * Fintype.card (jlevelW M n).next.B.L := by
+          rw [sum_const, card_univ, smul_eq_mul, mul_comm]
+    have h2 := card_next_le (jgood_levelW M n)
+    calc _ ≤ fillJ * (468 * ((468 * fillJ) ^ n * (3 * Fintype.card A.C.L ^ 2))) :=
+          h1.trans (Nat.mul_le_mul_left _ (h2.trans (Nat.mul_le_mul_left _ ih)))
+      _ = (468 * fillJ) ^ (n + 1) * (3 * Fintype.card A.C.L ^ 2) := by ring
 
 end QHam
