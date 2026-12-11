@@ -142,4 +142,15 @@ theorem hasMOLS_two (n : ℕ) (hn : n % 4 ≠ 2) : HasMOLS n 2 := by
     exact (iha (mod_four_of_coprime hab hn)).mul
       (ihb (mod_four_of_coprime hab.symm (by rwa [mul_comm])))
 
+/-- **At most `n - 1` MOLS of order `n ≥ 2`.** -/
+theorem HasMOLS.add_one_le {n k : ℕ} (h : HasMOLS n k) (hn : 2 ≤ n) : k + 1 ≤ n := by
+  obtain ⟨α, iα, L, hα, hL, hLo⟩ := h
+  have := card_add_one_le hL hLo (by omega)
+  rwa [Fintype.card_fin, hα] at this
+
+/-- **There is no pair of orthogonal Latin squares of order `2`.** -/
+theorem not_hasMOLS_two_two : ¬ HasMOLS 2 2 := fun h => by
+  have := h.add_one_le le_rfl
+  omega
+
 end LatinSquares
