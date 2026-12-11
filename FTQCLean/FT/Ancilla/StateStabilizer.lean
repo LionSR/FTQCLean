@@ -265,8 +265,7 @@ theorem projector_mul_toMatrix_ofSymp (S : StabCode ι) {v : Symp ι F2}
       Pauli.toMatrix (GenPauli.ofSymp v) * S.projector := by
   classical
   rw [StabCode.projector, Matrix.smul_mul, Matrix.mul_smul, Finset.sum_mul, Finset.mul_sum]
-  congr 1
-  refine Finset.sum_congr rfl fun g hg => ?_
+  refine congrArg _ (Finset.sum_congr rfl fun g hg => ?_)
   have hc : Commute g (GenPauli.ofSymp v : Pauli ι) := by
     rw [Pauli.commute_iff, GenPauli.toSymp_ofSymp]
     exact hv _ (StabCode.toSymp_mem_hat (Finset.mem_filter.1 hg).2)
@@ -363,7 +362,7 @@ theorem isStateHat_stateStab_cliffordAncState {S : StabCode ι}
     exact Prod.ext (Subtype.ext h1') (Subtype.ext h2')
   have hle : LinearMap.range φ ≤ T := by
     rintro _ ⟨x, rfl⟩
-    exact key _ x.1.2 _ x.2.2
+    exact key _ x.1.property _ x.2.property
   have hdim : 2 * Fintype.card ι ≤ Module.finrank F2 T := by
     have h1 := LinearMap.finrank_range_of_inj hφ
     rw [Module.finrank_prod] at h1

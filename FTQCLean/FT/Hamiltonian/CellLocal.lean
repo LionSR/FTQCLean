@@ -494,7 +494,7 @@ theorem prod_ite_unitM_apply (xs : List (L × Finset Q))
       exact fun h' => h (funext fun q => h'.2.2 q (by simp))
   | cons e xs ih =>
     rw [List.pairwise_cons] at hdisj
-    rw [List.map_cons, List.prod_cons, mul_apply]
+    rw [List.map_cons, List.prod_cons, Matrix.mul_apply]
     by_cases hb : b e.1 = c e.1
     · have hU : ∀ q, q ∈ (e :: xs).toFinset.biUnion Prod.snd ↔
           q ∈ e.2 ∨ q ∈ xs.toFinset.biUnion Prod.snd := by
@@ -585,7 +585,7 @@ theorem prod_slotOp_apply (xs : List (L × Finset Q)) (hnd : (xs.map Prod.fst).N
         · simp [hl, hle]
     simp only [hM, hc, smul_sum, smul_smul]
     rw [sum_comm]
-    simp only [List.map_cons, List.prod_cons, mul_apply, sum_smul]
+    simp only [List.map_cons, List.prod_cons, Matrix.mul_apply, sum_smul]
 
 /-- A qubit-bath product with the identity on the qubits acts by its bath operator on every
 component. -/
@@ -628,9 +628,9 @@ theorem exists_sum_slotOp_of_mem_cqloc (xs : List (L × Finset Q))
     simp only [T, h, singleton_biUnion]
   let s : Finset ((L → Bool) × (Q → F2) × (Q → F2)) :=
     (univ.filter fun c : L → Bool => ∀ l ∉ C, c l = false) ×ˢ (supF U ×ˢ supF U)
-  let E : s → H →L[ℂ] H := fun i => ent O (i.1.1, i.1.2.1) (fun _ => false, i.1.2.2)
+  let E : s → H →L[ℂ] H := fun i => ent O (i.val.1, i.val.2.1) (fun _ => false, i.val.2.2)
   let M : s → L → Bool → Matrix (Q → F2) (Q → F2) ℂ := fun i l b =>
-    if b = i.1.1 l then unitM (T l) (restr (T l) i.1.2.1) (restr (T l) i.1.2.2) else 0
+    if b = i.val.1 l then unitM (T l) (restr (T l) i.val.2.1) (restr (T l) i.val.2.2) else 0
   refine ⟨s, inferInstance, E, M, fun i x hx b => ?_, fun Ψ hΨ => ?_⟩
   · simp only [M, hT x hx]
     split_ifs
@@ -639,11 +639,12 @@ theorem exists_sum_slotOp_of_mem_cqloc (xs : List (L × Finset Q))
   ext p
   set clr : L → Bool := fun l => if l ∈ xs.map Prod.fst then false else p.1 l with hclr
   have hcoef : ∀ (i : s) z, (xs.map fun x => M i x.1 (p.1 x.1)).prod p.2 z =
-      if (∀ e ∈ xs, p.1 e.1 = i.1.1 e.1) ∧ (∀ q ∈ U, p.2 q = i.1.2.1 q ∧ z q = i.1.2.2 q) ∧
+      if (∀ e ∈ xs, p.1 e.1 = i.val.1 e.1) ∧ (∀ q ∈ U, p.2 q = i.val.2.1 q ∧ z q = i.val.2.2 q) ∧
         ∀ q ∉ U, p.2 q = z q then 1 else 0 := by
     intro i z
     have h : (xs.map fun x => M i x.1 (p.1 x.1)) = xs.map fun e =>
-        if p.1 e.1 = i.1.1 e.1 then unitM e.2 (restr e.2 i.1.2.1) (restr e.2 i.1.2.2) else 0 :=
+        if p.1 e.1 = i.val.1 e.1 then unitM e.2 (restr e.2 i.val.2.1) (restr e.2 i.val.2.2)
+        else 0 :=
       List.map_congr_left fun x hx => by simp only [M, hT x hx]
     rw [h, prod_ite_unitM_apply xs hdisj]
   have key : ∀ z, ∑ i : s, ((xs.map fun x => M i x.1 (p.1 x.1)).prod p.2 z) • E i =
@@ -668,7 +669,7 @@ theorem exists_sum_slotOp_of_mem_cqloc (xs : List (L × Finset Q))
         rw [hcoef, ite_eq_right, zero_smul]
         intro h
         refine hi (Subtype.ext ?_)
-        have hmem := i.2
+        have hmem := i.property
         simp only [s, mem_product, mem_filter, mem_univ, true_and] at hmem
         refine Prod.ext (funext fun l => ?_) (Prod.ext (funext fun q => ?_) (funext fun q => ?_))
         · by_cases hl : l ∈ C

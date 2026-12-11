@@ -162,7 +162,7 @@ theorem projL_kron_mulVec_embed {v : (Fin 7 → F2) → ℂ} (hv : v ∈ evenDec
         rw [conjTranspose_apply, Stab.embed_apply_eq_zero DepthOne.sFrame_zbar DepthOne.sFrame_xbar
           DepthOne.sFrame_dec DepthOne.sZero s hd, star_zero, zero_mul]
   · intro s' _ hs
-    simp [kroneckerMap_apply, one_apply, Ne.symm hs]
+    simp [kroneckerMap_apply, Ne.symm hs]
   · simp
   · intro x' _ hx
     refine Finset.sum_eq_zero fun s' _ => ?_
@@ -226,7 +226,8 @@ theorem restEq_regE_iff (q : Q) (v w : Fin 3 × Fin 7 → F2)
   have hd : ∀ (p : Fin 3 × Fin 7) (i : Fin 7), p.1 ≠ 0 → ιP q p ≠ (q, dq i) := fun p i hp h => by
     simp only [ιP, dq, Prod.mk.injEq, Sum.inl.injEq, true_and] at h
     exact hp (by rw [h])
-  have hc : ∀ (g : Compl (ιP q)) (i : Fin 7), g.val ≠ (q, dq i) := fun g i h => g.2 (0, i) h.symm
+  have hc : ∀ (g : Compl (ιP q)) (i : Fin 7), g.val ≠ (q, dq i) :=
+    fun g i h => g.property (0, i) h.symm
   constructor
   · rintro ⟨h1, h2⟩
     have hp : ∀ p : Fin 3 × Fin 7, p.1 ≠ 0 → v p = w p := fun p hp => by
@@ -263,7 +264,7 @@ theorem rawOp_submatrix_regE [DecidableEq Eb] (Φ : Matrix (Fin 7 → F2) (Fin 7
   have hdat : ∀ (v : Fin 3 × Fin 7 → F2) (u : (Compl (ιP q) → F2) × (Q × MQ → Eb)),
       (fun i => (regE (ιP_injective q) Eb (v, u)).1 (q, dq i)) = b0 v :=
     fun v u => funext fun i => regE_fst_ιP q v u (0, i)
-  rw [submatrix_apply, kroneckerMap_apply, one_apply]
+  rw [submatrix_apply, kroneckerMap_apply, Matrix.one_apply]
   unfold rawOp
   rw [hdat, hdat]
   simp only [restEq_regE_iff, lift0, of_apply]

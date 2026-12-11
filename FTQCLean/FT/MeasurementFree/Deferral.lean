@@ -173,7 +173,7 @@ omit [DecidableEq Q] [DecidableEq L] in
 theorem liftF_one : (liftF fun _ => (1 : Matrix (Q → F2) (Q → F2) ℂ)) =
     (1 : Matrix (Q ⊕ L → F2) _ ℂ) := by
   refine matrix_ext_elim fun a c a' c' => ?_
-  rw [liftF_apply, one_apply, one_apply]
+  rw [liftF_apply, Matrix.one_apply, Matrix.one_apply]
   simp only [elim_eq_elim]
   by_cases hc : c = c' <;> by_cases ha : a = a' <;> simp [ha, hc]
 

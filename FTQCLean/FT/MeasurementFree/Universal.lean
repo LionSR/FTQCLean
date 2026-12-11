@@ -88,19 +88,19 @@ theorem exists_tower_noise (lv : JLevel A R) (hg : JGood A lv) {I : Type} [Finty
     (ν : AdvNoise ((mfOf (lv.toI sigmaT) (Finset.univ.image lv.ι)).noisy false) I) {p : ℝ}
     (hν : ∀ l, ν.rate l ≤ p) :
     ∃ ν' : AdvNoise (snoisy lv.B) I, (∀ l, ν'.rate l ≤ 3 * p) ∧
-      (fun x => ∑ i, ν'.w i * (lv.toI sigmaT).physLaw (ν'.real i).1 x) = ν.out := by
+      (fun x => ∑ i, ν'.w i * (lv.toI sigmaT).physLaw (ν'.real i).val x) = ν.out := by
   have hg' := hg.igood (σ := sigmaT) isDensity_sigmaT
   have hF : ∀ i, ∃ F : lv.B.L → Fault, (∀ l, F l ≠ 0 → l ∈ (ν.path i).image Prod.fst) ∧
-      (mfOf (lv.toI sigmaT) (Finset.univ.image lv.ι)).law false (ν.real i).1 =
+      (mfOf (lv.toI sigmaT) (Finset.univ.image lv.ι)).law false (ν.real i).val =
         (lv.toI sigmaT).physLaw F := by
     intro i
     obtain ⟨F, hF1, hF2⟩ := lawFrom_mfOf hg' (Finset.univ.image lv.ι) (magicVec lv)
-      (inp_toI_sigmaT lv) (ν.real i).1
+      (inp_toI_sigmaT lv) (ν.real i).val
     refine ⟨F, fun l hl => ?_, ?_⟩
     · obtain ⟨j, hj⟩ := hF1 l hl
       have hm : (l, j) ∈ ν.path i := by
         by_contra h
-        exact hj ((ν.real i).2 _ h)
+        exact hj ((ν.real i).property _ h)
       exact Finset.mem_image.mpr ⟨_, hm, rfl⟩
     · change Circuit.lawFrom _ false (Circuit.init _) _ = _
       rw [init_mfOf lv hg.inj, hF2]
