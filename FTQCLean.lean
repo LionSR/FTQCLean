@@ -501,6 +501,7 @@ import FTQCLean.ForMathlib.Coding.ShamirSecretSharing
 import FTQCLean.ForMathlib.Coding.Incompressibility
 import FTQCLean.ForMathlib.Coding.SigmaProtocols
 import FTQCLean.ForMathlib.Coding.MerkleHash
+import FTQCLean.ForMathlib.Coding.ElGamal
 import FTQCLean.ForMathlib.Coding.TwoSourceExtractor
 import FTQCLean.ForMathlib.Coding.KWiseIndependence
 import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
