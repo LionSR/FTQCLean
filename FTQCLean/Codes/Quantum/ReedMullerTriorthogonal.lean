@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.MagicFactories
 import FTQCLean.Codes.Quantum.ReedMuller
+import FTQCLean.Classical.ReedMuller.McEliece
 
 /-!
 # Triorthogonal punctured Reed–Muller codes with transversal `T†`
@@ -17,9 +18,10 @@ For `1 ≤ r` and `3r < m`, puncture the Reed–Muller code `R(r, m)` at the ori
 A product of rows is the monomial of the union of their variable sets, of weight `2^{m - |U|}`
 when `U ≠ ∅`. As `|U| ≤ 3r < m` this is even, so the matrix is triorthogonal
 (`PuncturedRMTriorthogonal.triorthogonal`). It encodes one logical qubit in `2^m - 1` physical
-qubits, and has distance at least `2^{r+1} - 1` (`PuncturedRMTriorthogonal.distGE`): the
-logical candidates are the punctured Reed–Muller codes `R*(r, m)` and `R*(m - r - 1, m)`, of
-distances `2^{m-r} - 1` and `2^{r+1} - 1`.
+qubits and has distance exactly `2^{r+1} - 1` (`PuncturedRMTriorthogonal.distance_eq`). The
+logical candidates are the punctured Reed–Muller codes `R*(r, m)` and `R*(m - r - 1, m)`
+(`PuncturedRMTriorthogonal.le_hammingNorm_puncturedReedMuller`), and the complemented monomials
+`∏_{i ∈ S} (1 + x_i)` attain the `X`- and `Z`-distances `2^{m-r} - 1` and `2^{r+1} - 1`.
 
 The stabilizer weights `2^{m - |S|}` are divisible by `8` and the pairwise overlaps by `4`, and the
 logical weight is `2^m - 1 ≡ 7 (mod 8)`. Hence transversal `T` on every qubit acts as logical
@@ -116,6 +118,137 @@ theorem le_hammingNorm_puncturedReedMuller {s : ℕ} {c : Qubit m → ZMod 2}
   have h1 := (LinearCode.natCast_le_minDist_iff _).1 (pow_le_minDist_reedMuller m s) f hf hf0
   have h2 := hammingNorm_le_puncture_add_one f
   change 2 ^ (m - s) - 1 ≤ hammingNorm (fun x : Qubit m => f x.1)
+  omega
+
+/-- If the word does not vanish at the origin, puncturing loses exactly one unit of weight. -/
+theorem hammingNorm_eq_puncture_add_one (f : (Fin m → ZMod 2) → ZMod 2) (h0 : f 0 ≠ 0) :
+    hammingNorm f = hammingNorm (fun x : Qubit m => f x.1) + 1 := by
+  classical
+  unfold hammingNorm
+  have : ({y | f y ≠ 0} : Finset _) =
+      insert 0 (({x | f x.1 ≠ 0} : Finset (Qubit m)).map (Function.Embedding.subtype _)) := by
+    ext y
+    rw [mem_insert, mem_map, mem_filter]
+    by_cases hy : y = 0
+    · subst hy
+      simp [h0]
+    · simp only [mem_univ, true_and, hy, false_or]
+      constructor
+      · intro h
+        exact ⟨⟨y, hy⟩, by simpa using h, rfl⟩
+      · rintro ⟨x, hx, rfl⟩
+        simpa using hx
+  rw [this, card_insert_of_notMem, card_map]
+  rw [mem_map]
+  rintro ⟨x, _, hx⟩
+  exact x.2 hx
+
+/-- A Hamming weight is invariant under a permutation of the coordinates. -/
+theorem hammingNorm_comp_equiv {α : Type*} [Fintype α] (f : α → ZMod 2) (e : α ≃ α) :
+    hammingNorm (f ∘ e) = hammingNorm f := by
+  classical
+  unfold hammingNorm
+  rw [← card_map e.toEmbedding]
+  congr 1
+  ext y
+  simp only [mem_map, mem_filter, mem_univ, true_and, Function.comp_apply,
+    Equiv.toEmbedding_apply]
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    exact hx
+  · intro hy
+    exact ⟨e.symm y, by simpa using hy, by simp⟩
+
+/-- The complemented monomial `∏_{i ∈ S} (1 + x_i)`, the indicator of `{x : x_i = 0, i ∈ S}`. -/
+def coMonomial (S : Finset (Fin m)) : (Fin m → ZMod 2) → ZMod 2 := fun x => ∏ i ∈ S, (1 + x i)
+
+theorem coMonomial_eq (S : Finset (Fin m)) :
+    coMonomial S = reedMullerMonomial S ∘ Equiv.addRight 1 := by
+  funext x
+  simp only [coMonomial, Function.comp_apply, Equiv.coe_addRight, reedMullerMonomial_apply,
+    Pi.add_apply, Pi.one_apply, add_comm]
+
+theorem hammingNorm_coMonomial (S : Finset (Fin m)) :
+    hammingNorm (coMonomial S) = 2 ^ (m - #S) := by
+  have h := hammingNorm_reedMullerMonomial S
+  have hle : #S ≤ m := (card_le_univ S).trans_eq (Fintype.card_fin m)
+  rw [coMonomial_eq, hammingNorm_comp_equiv]
+  rw [show 2 ^ m = 2 ^ (m - #S) * 2 ^ #S by rw [← pow_add, Nat.sub_add_cancel hle]] at h
+  exact Nat.eq_of_mul_eq_mul_right (by positivity) h
+
+theorem coMonomial_zero (S : Finset (Fin m)) : coMonomial S 0 = 1 := by
+  simp [coMonomial]
+
+theorem coMonomial_mem_reedMuller (S : Finset (Fin m)) : coMonomial S ∈ reedMuller #S m := by
+  classical
+  induction S using Finset.induction_on with
+  | empty =>
+    have : coMonomial (∅ : Finset (Fin m)) = 1 := by funext x; simp [coMonomial]
+    rw [this]
+    exact one_mem_reedMuller 0 m
+  | insert a S ha ih =>
+    have h1 : (1 + reedMullerMonomial {a} : (Fin m → ZMod 2) → ZMod 2) ∈ reedMuller 1 m :=
+      Submodule.add_mem _ (one_mem_reedMuller 1 m)
+        (reedMullerMonomial_mem_reedMuller (by simp))
+    have heq : coMonomial (insert a S) = (1 + reedMullerMonomial {a}) * coMonomial S := by
+      funext x
+      simp only [coMonomial, prod_insert ha, Pi.mul_apply, Pi.add_apply, Pi.one_apply,
+        reedMullerMonomial_singleton]
+    rw [heq, card_insert_of_notMem ha, add_comm]
+    exact ReedMuller.mul_mem_reedMuller h1 ih
+
+/-- A word of `R*(s, m)⁰` extends to a word of `R(s, m)` vanishing at the origin. -/
+theorem exists_of_mem_puncturedReedMullerEven {s : ℕ} {c : Qubit m → ZMod 2}
+    (hc : c ∈ puncturedReedMullerEven s m) :
+    ∃ g ∈ reedMuller s m, g 0 = 0 ∧ c = fun x : Qubit m => g x.1 := by
+  induction hc using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨S, ⟨h1, h2⟩, rfl⟩ := hx
+    refine ⟨reedMullerMonomial S, reedMullerMonomial_mem_reedMuller h2, ?_, rfl⟩
+    obtain ⟨i, hi⟩ := card_pos.1 (by omega : 0 < #S)
+    exact Finset.prod_eq_zero hi rfl
+  | zero => exact ⟨0, Submodule.zero_mem _, rfl, rfl⟩
+  | add x y _ _ hx hy =>
+    obtain ⟨g, hg, hg0, rfl⟩ := hx
+    obtain ⟨g', hg', hg0', rfl⟩ := hy
+    exact ⟨g + g', Submodule.add_mem _ hg hg', by simp [hg0, hg0'], rfl⟩
+  | smul a x _ hx =>
+    obtain ⟨g, hg, hg0, rfl⟩ := hx
+    exact ⟨a • g, Submodule.smul_mem _ a hg, by simp [hg0], rfl⟩
+
+/-- The punctured complemented monomial lies in `R*(s, m)` for `|S| ≤ s`. -/
+theorem puncture_coMonomial_mem {s : ℕ} {S : Finset (Fin m)} (hS : #S ≤ s) :
+    (fun x : Qubit m => coMonomial S x.1) ∈ puncturedReedMuller s m :=
+  LinearCode.mem_restrict.2 ⟨_, reedMuller_mono hS m (coMonomial_mem_reedMuller S), rfl⟩
+
+/-- ... but not in `R*(s, m)⁰` when `s < m`. -/
+theorem puncture_coMonomial_notMem {s : ℕ} (hs : s < m) {S : Finset (Fin m)} (hS : #S ≤ s) :
+    (fun x : Qubit m => coMonomial S x.1) ∉ puncturedReedMullerEven s m := by
+  intro h
+  obtain ⟨g, hg, hg0, hcg⟩ := exists_of_mem_puncturedReedMullerEven h
+  set d := coMonomial S - g
+  have hd : d ∈ reedMuller s m :=
+    Submodule.sub_mem _ (reedMuller_mono hS m (coMonomial_mem_reedMuller S)) hg
+  have hd0 : d 0 = 1 := by simp [d, coMonomial_zero, hg0]
+  have hdx : (fun x : Qubit m => d x.1) = 0 := by
+    funext x
+    have := congrFun hcg x
+    simp only [d, Pi.sub_apply, Pi.zero_apply]
+    rw [this, sub_self]
+  have hw := hammingNorm_eq_puncture_add_one d (by rw [hd0]; exact one_ne_zero)
+  rw [hdx, hammingNorm_zero] at hw
+  have hne : d ≠ 0 := fun h => by rw [h] at hd0; exact zero_ne_one hd0
+  have h1 := (LinearCode.natCast_le_minDist_iff _).1 (pow_le_minDist_reedMuller m s) d hd hne
+  have h2 : 2 ≤ 2 ^ (m - s) := by
+    calc 2 = 2 ^ 1 := by norm_num
+      _ ≤ 2 ^ (m - s) := Nat.pow_le_pow_right (by norm_num) (by omega)
+  omega
+
+theorem hammingNorm_puncture_coMonomial (S : Finset (Fin m)) :
+    hammingNorm (fun x : Qubit m => coMonomial S x.1) = 2 ^ (m - #S) - 1 := by
+  have h := hammingNorm_eq_puncture_add_one (coMonomial S)
+    (by rw [coMonomial_zero]; exact one_ne_zero)
+  rw [hammingNorm_coMonomial] at h
   omega
 
 /-! ### The triorthogonal matrix -/
@@ -334,19 +467,74 @@ theorem zDistGE : (triorthogonal hr hm).toCSSCode.ZDistGE (2 ^ (r + 1) - 1) := b
   rw [show m - (m - r - 1) = r + 1 by omega] at this
   omega
 
-/-- `X`-distance at least `2^{r+1} - 1` (in fact at least `2^{m-r} - 1`). -/
-theorem xDistGE : (triorthogonal hr hm).toCSSCode.XDistGE (2 ^ (r + 1) - 1) := by
+/-- `X`-distance at least `2^{m-r} - 1`. -/
+theorem xDistGE' : (triorthogonal hr hm).toCSSCode.XDistGE (2 ^ (m - r) - 1) := by
   intro x hx hw
   rw [dual_C_Z_eq] at hx
   by_contra hxC
   have hx0 : x ≠ 0 := fun h => hxC (h ▸ Submodule.zero_mem _)
   have h1 := le_hammingNorm_puncturedReedMuller hx hx0
-  have h2 : 2 ^ (r + 1) ≤ 2 ^ (m - r) := Nat.pow_le_pow_right (by norm_num) (by omega)
   omega
+
+/-- `X`-distance at least `2^{r+1} - 1`. -/
+theorem xDistGE : (triorthogonal hr hm).toCSSCode.XDistGE (2 ^ (r + 1) - 1) := by
+  intro x hx hw
+  have h2 : 2 ^ (r + 1) ≤ 2 ^ (m - r) := Nat.pow_le_pow_right (by norm_num) (by omega)
+  exact xDistGE' hr hm x hx (by omega)
 
 /-- **The punctured Reed–Muller triorthogonal code is a `[[2^m - 1, 1, ≥ 2^{r+1} - 1]]` code**,
 for `1 ≤ r` and `3r < m`, with transversal `T†` (`transversalT_logical`). -/
 theorem distGE : (triorthogonal hr hm).toCSSCode.toStabCode.DistGE (2 ^ (r + 1) - 1) :=
   CSSCode.distGE_toStabCode_iff.2 ⟨xDistGE hr hm, zDistGE hr hm⟩
+
+omit hr hm in
+theorem exists_card_eq {k : ℕ} (hk : k ≤ m) : ∃ S : Finset (Fin m), #S = k := by
+  obtain ⟨S, -, hS⟩ := Finset.exists_subset_card_eq
+    (show k ≤ #(univ : Finset (Fin m)) by rw [card_univ, Fintype.card_fin]; exact hk)
+  exact ⟨S, hS⟩
+
+/-- The `X`-distance is exactly `2^{m-r} - 1`. -/
+theorem xDistance_eq : (triorthogonal hr hm).toCSSCode.xDistance = (2 ^ (m - r) - 1 : ℕ) := by
+  refine le_antisymm ?_ (CSSCode.le_xDistance_iff.2 (xDistGE' hr hm))
+  obtain ⟨S, hS⟩ := exists_card_eq (m := m) (k := r) (by omega)
+  have hmem : (fun x : Qubit m => coMonomial S x.1) ∈ (triorthogonal hr hm).toCSSCode.C_Z.dual := by
+    rw [dual_C_Z_eq]
+    exact puncture_coMonomial_mem hS.le
+  have hnot : (fun x : Qubit m => coMonomial S x.1) ∉ (triorthogonal hr hm).toCSSCode.C_X := by
+    rw [C_X_eq]
+    exact puncture_coMonomial_notMem (by omega) hS.le
+  have hle := iInf_le (fun u : {u : Qubit m → F2 // u ∈ (triorthogonal hr hm).toCSSCode.C_Z.dual ∧
+      u ∉ (triorthogonal hr hm).toCSSCode.C_X} => (hammingNorm u.1 : ℕ∞)) ⟨_, hmem, hnot⟩
+  rw [hammingNorm_puncture_coMonomial, hS] at hle
+  exact hle
+
+/-- The `Z`-distance is exactly `2^{r+1} - 1`. -/
+theorem zDistance_eq : (triorthogonal hr hm).toCSSCode.zDistance = (2 ^ (r + 1) - 1 : ℕ) := by
+  refine le_antisymm ?_ (CSSCode.le_zDistance_iff.2 (zDistGE hr hm))
+  obtain ⟨S, hS⟩ := exists_card_eq (m := m) (k := m - r - 1) (by omega)
+  have hmem : (fun x : Qubit m => coMonomial S x.1) ∈ (triorthogonal hr hm).toCSSCode.C_X.dual := by
+    rw [dual_C_X_eq]
+    exact puncture_coMonomial_mem hS.le
+  have hnot : (fun x : Qubit m => coMonomial S x.1) ∉ (triorthogonal hr hm).toCSSCode.C_Z := by
+    intro h
+    have hd : (triorthogonal hr hm).toCSSCode.C_Z = puncturedReedMullerEven (m - r - 1) m := by
+      have key : (puncturedReedMullerEven (m - r - 1) m).dual = puncturedReedMuller r m := by
+        have := dual_puncturedReedMullerEven (m - r - 1) r
+        rwa [show m - r - 1 + r + 1 = m by omega] at this
+      rw [← LinearCode.dual_dual (triorthogonal hr hm).toCSSCode.C_Z, dual_C_Z_eq, ← key,
+        LinearCode.dual_dual]
+    rw [hd] at h
+    exact puncture_coMonomial_notMem (by omega) hS.le h
+  have hle := iInf_le (fun u : {u : Qubit m → F2 // u ∈ (triorthogonal hr hm).toCSSCode.C_X.dual ∧
+      u ∉ (triorthogonal hr hm).toCSSCode.C_Z} => (hammingNorm u.1 : ℕ∞)) ⟨_, hmem, hnot⟩
+  rw [hammingNorm_puncture_coMonomial, hS, show m - (m - r - 1) = r + 1 by omega] at hle
+  exact hle
+
+/-- **The punctured Reed–Muller triorthogonal code has distance exactly `2^{r+1} - 1`.** -/
+theorem distance_eq :
+    (triorthogonal hr hm).toCSSCode.toStabCode.distance = (2 ^ (r + 1) - 1 : ℕ) := by
+  rw [CSSCode.distance_toStabCode, xDistance_eq, zDistance_eq]
+  have h2 : 2 ^ (r + 1) ≤ 2 ^ (m - r) := Nat.pow_le_pow_right (by norm_num) (by omega)
+  exact min_eq_right (by exact_mod_cast Nat.sub_le_sub_right h2 1)
 
 end PuncturedRMTriorthogonal
