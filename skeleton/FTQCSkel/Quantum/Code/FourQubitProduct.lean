@@ -276,7 +276,145 @@ theorem exists_pairProd_basis_of_decomposition (C : QCode (Fin 4 → F2))
   rw [h4] at htrC
   exact_mod_cast htrC
 
--- SKEL unit=g08.code442_product size=M route=purity at qubits `0, 1, 2, 3` on the product basis
+/-- The Pauli label of four qubits made of the label `w` on the pair `{0, 1}` and the label `w'`
+on the pair `{2, 3}`. -/
+private def glue (w w' : Symp (Fin 2) F2) : Symp (Fin 4) F2 :=
+  Sum.elim ![w (.inl 0), w (.inl 1), w' (.inl 0), w' (.inl 1)]
+    ![w (.inr 0), w (.inr 1), w' (.inr 0), w' (.inr 1)]
+
+/-- The number of `Y` factors of a glued label is the sum of those of its two halves. -/
+private theorem numY_glue (w w' : Symp (Fin 2) F2) :
+    Pauli.numY (glue w w') = Pauli.numY w + Pauli.numY w' := by
+  simp only [Pauli.numY, Finset.card_filter]
+  rw [Fin.sum_univ_four, Fin.sum_univ_two, Fin.sum_univ_two, add_assoc]
+  rfl
+
+/-- The sign of a sum of bits is the product of the signs. -/
+private theorem neg_one_pow_val_add (a b : F2) :
+    (-1 : ℂ) ^ (a + b).val = (-1) ^ a.val * (-1) ^ b.val := by
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [show ((1 : F2) + 1) = 0 from rfl, ZMod.val_one]
+
+/-- The Pauli matrix of a glued label is the tensor product of the Pauli matrices of its
+halves. -/
+private theorem sigma_glue_apply (w w' : Symp (Fin 2) F2) (x y : Fin 4 → F2) :
+    Pauli.sigma (glue w w') x y =
+      Pauli.sigma w ![x 0, x 1] ![y 0, y 1] * Pauli.sigma w' ![x 2, x 3] ![y 2, y 3] := by
+  have hc : (x = y + (Pauli.herm (glue w w')).x) ↔ (![x 0, x 1] = ![y 0, y 1] + (Pauli.herm w).x ∧
+      ![x 2, x 3] = ![y 2, y 3] + (Pauli.herm w').x) := by
+    simp [funext_iff, Fin.forall_fin_succ, glue]
+    tauto
+  have hd : Symp.z (glue w w') ⬝ᵥ y = Symp.z w ⬝ᵥ ![y 0, y 1] + Symp.z w' ⬝ᵥ ![y 2, y 3] := by
+    simp [dotProduct, Fin.sum_univ_four, glue]
+    ring
+  have hp : Complex.I ^ (((Pauli.numY (glue w w') : ℕ) : ZMod 4)).val =
+      Complex.I ^ ((Pauli.numY w : ZMod 4)).val * Complex.I ^ ((Pauli.numY w' : ZMod 4)).val := by
+    rw [← Pauli.phaseChar_apply, ← Pauli.phaseChar_apply, ← Pauli.phaseChar_apply, numY_glue,
+      Nat.cast_add, AddChar.map_add_eq_mul]
+  rw [Pauli.sigma, Pauli.sigma, Pauli.sigma, Pauli.toMatrix_apply, Pauli.toMatrix_apply,
+    Pauli.toMatrix_apply]
+  simp only [hc]
+  by_cases h1 : ![x 0, x 1] = ![y 0, y 1] + (Pauli.herm w).x
+  · by_cases h2 : ![x 2, x 3] = ![y 2, y 3] + (Pauli.herm w').x
+    · simp only [h1, h2, and_self, ite_true, Pauli.herm_phase, Pauli.herm_z, hd, hp,
+        neg_one_pow_val_add]
+      ring
+    · simp only [h2, and_false, ite_false, mul_zero]
+  · simp only [h1, false_and, ite_false, zero_mul]
+
+/-- The Pauli label of two qubits acting as `X^a Z^b` on the first qubit and trivially on the
+second one. -/
+private def lab (a b : F2) : Symp (Fin 2) F2 := Sum.elim ![a, 0] ![b, 0]
+
+/-- A sum over one bit. -/
+private theorem sum_F2 {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ a, f a = f 0 + f 1 :=
+  Fin.sum_univ_two f
+
+/-- A sum over the four configurations of two qubits. -/
+private theorem sum_two_qubits {M : Type*} [AddCommMonoid M] (f : (Fin 2 → F2) → M) :
+    ∑ p, f p = f ![0, 0] + f ![0, 1] + f ![1, 0] + f ![1, 1] := by
+  rw [← (piFinTwoEquiv fun _ => F2).symm.sum_comp, Fintype.sum_prod_type]
+  simp only [sum_F2, piFinTwoEquiv_symm_apply, add_assoc]
+  rfl
+
+/-- The number of `Y` factors of the labels `X`, `Z`, `Y` on the first qubit of a pair. -/
+private theorem numY_lab : Pauli.numY (lab 1 0) = 0 ∧ Pauli.numY (lab 0 1) = 0 ∧
+    Pauli.numY (lab 1 1) = 1 := by
+  decide
+
+/-- The action of a Pauli matrix on a vector: `(σ_v φ)(t) = i^{#Y} (-1)^{z · (t + x)} φ(t + x)`. -/
+private theorem sigma_mulVec_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (v : Symp ι F2)
+    (φ : (ι → F2) → ℂ) (t : ι → F2) :
+    (Pauli.sigma v *ᵥ φ) t = Complex.I ^ ((Pauli.numY v : ZMod 4)).val *
+      (-1) ^ (Symp.z v ⬝ᵥ (t + Symp.x v)).val * φ (t + Symp.x v) := by
+  have hxx : Symp.x v + Symp.x v = 0 := funext fun i => CharTwo.add_self_eq_zero _
+  rw [mulVec, dotProduct, Fintype.sum_eq_single (t + Symp.x v)]
+  · rw [Pauli.sigma, Pauli.toMatrix_apply, ite_eq_left_of_eq_true]
+    · rfl
+    · refine eq_true ?_
+      change t = t + Symp.x v + Symp.x v
+      rw [add_assoc, hxx, add_zero]
+  · intro s hs
+    rw [Pauli.sigma, Pauli.toMatrix_apply, ite_eq_right_of_eq_false, zero_mul]
+    refine eq_false fun h => hs ?_
+    change t = s + Symp.x v at h
+    rw [h, add_assoc, hxx, add_zero]
+
+/-- The `x` part of `lab a b`. -/
+private theorem x_lab (a b : F2) : Symp.x (lab a b) = ![a, 0] := by
+  funext i; fin_cases i <;> rfl
+
+/-- The `z` part of `lab a b`. -/
+private theorem z_lab (a b : F2) : Symp.z (lab a b) = ![b, 0] := by
+  funext i; fin_cases i <;> rfl
+
+/-- **The one-qubit reduced operator from three Pauli expectations.** If the matrix elements of
+`X`, `Z` and `Y` on the first qubit between two two-qubit vectors `β`, `β'` vanish, then
+`B' Bᴴ = ½ ⟨β, β'⟩ 1` for their matrices of coefficients `B`, `B'`. -/
+private theorem coeffMatrix_mul_conjTranspose_eq (β β' : (Fin 2 → F2) → ℂ)
+    (hX : star β ⬝ᵥ (Pauli.sigma (lab 1 0) *ᵥ β') = 0)
+    (hZ : star β ⬝ᵥ (Pauli.sigma (lab 0 1) *ᵥ β') = 0)
+    (hY : star β ⬝ᵥ (Pauli.sigma (lab 1 1) *ᵥ β') = 0) :
+    coeffMatrix β' * (coeffMatrix β)ᴴ = (2⁻¹ * (star β ⬝ᵥ β')) • (1 : Matrix F2 F2 ℂ) := by
+  simp only [dotProduct, sigma_mulVec_apply, sum_two_qubits, x_lab, z_lab, numY_lab] at hX hY hZ ⊢
+  simp [show (1 : F2) + 1 = 0 from rfl, show ZMod.val (1 : ZMod 4) = 1 from rfl,
+    show ZMod.val (1 : F2) = 1 from rfl] at hX hY hZ
+  ext a a'
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one a' with rfl | rfl <;>
+    simp [coeffMatrix, Matrix.mul_apply, sum_F2]
+  · linear_combination (1 / 2 : ℂ) * hZ
+  · linear_combination (norm := ring_nf) (1 / 2 : ℂ) * hX - (Complex.I / 2) * hY
+    simp only [Complex.I_sq]
+    ring
+  · linear_combination (norm := ring_nf) (1 / 2 : ℂ) * hX + (Complex.I / 2) * hY
+    simp only [Complex.I_sq]
+    ring
+  · linear_combination (-1 / 2 : ℂ) * hZ
+
+/-- A glued Pauli matrix acts on a product of pairs factor by factor. -/
+private theorem sigma_glue_mulVec_pairProd (w w' : Symp (Fin 2) F2) (β γ : (Fin 2 → F2) → ℂ) :
+    Pauli.sigma (glue w w') *ᵥ pairProd β γ =
+      pairProd (Pauli.sigma w *ᵥ β) (Pauli.sigma w' *ᵥ γ) := by
+  funext x
+  simp only [mulVec, dotProduct, sigma_glue_apply, pairProd]
+  rw [sum_split (fun p r => Pauli.sigma w ![x 0, x 1] p * Pauli.sigma w' ![x 2, x 3] r *
+    (β p * γ r)), Finset.sum_mul_sum]
+  exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+
+/-- The matrix element of a glued Pauli matrix between products of pairs is the product of the
+matrix elements of its halves. -/
+private theorem star_dotProduct_sigma_glue (w w' : Symp (Fin 2) F2) (β γ β' γ' : (Fin 2 → F2) → ℂ) :
+    star (pairProd β γ) ⬝ᵥ (Pauli.sigma (glue w w') *ᵥ pairProd β' γ') =
+      (star β ⬝ᵥ (Pauli.sigma w *ᵥ β')) * (star γ ⬝ᵥ (Pauli.sigma w' *ᵥ γ')) := by
+  rw [sigma_glue_mulVec_pairProd, star_dotProduct_pairProd]
+
+/-- The six glued labels `X`, `Z`, `Y` on qubit `0` and on qubit `2` have weight one. -/
+private theorem weight_glue :
+    Symp.weight (glue (lab 1 0) 0) = 1 ∧ Symp.weight (glue (lab 0 1) 0) = 1 ∧
+    Symp.weight (glue (lab 1 1) 0) = 1 ∧ Symp.weight (glue 0 (lab 1 0)) = 1 ∧
+    Symp.weight (glue 0 (lab 0 1)) = 1 ∧ Symp.weight (glue 0 (lab 1 1)) = 1 := by
+  decide
+
 /-- **The factors of a product basis of a `((4, 4, 2))` code.** If such a code is spanned by
 `β_s ⊗ γ_s` with `β_s` of norm one and `(γ_s)` orthonormal, then every `β_s` and every `γ_s` is
 maximally entangled and the `β_s` are pairwise orthogonal. -/
@@ -287,7 +425,49 @@ theorem isMaxEntangled_of_span_pairProd (C : QCode (Fin 4 → F2))
     (hC : C = Submodule.span ℂ (Set.range fun s => pairProd (β s) (γ s))) :
     (∀ s, IsMaxEntangled (β s)) ∧ (∀ s, IsMaxEntangled (γ s)) ∧
       ∀ s t, s ≠ t → star (β s) ⬝ᵥ β t = 0 := by
-  sorry
+  have hp := C.isPure_of_hasParams_four_four_two (by simp) h
+  have hmem : ∀ s, pairProd (β s) (γ s) ∈ C := fun s => hC ▸ Submodule.subset_span ⟨s, rfl⟩
+  have hpure : ∀ w w', Symp.weight (glue w w') = 1 → ∀ s t,
+      (star (β s) ⬝ᵥ (Pauli.sigma w *ᵥ β t)) * (star (γ s) ⬝ᵥ (Pauli.sigma w' *ᵥ γ t)) = 0 :=
+    fun w w' hw s t => by
+      rw [← star_dotProduct_sigma_glue]
+      exact hp.star_dotProduct_sigma_mulVec (by omega) (by omega) (hmem s) (hmem t)
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := weight_glue
+  have hγ1 : ∀ s, star (γ s) ⬝ᵥ γ s = 1 := fun s => by simp [hγ]
+  have hG : ∀ s t, coeffMatrix (γ t) * (coeffMatrix (γ s))ᴴ =
+      (2⁻¹ * (star (γ s) ⬝ᵥ γ t)) • (1 : Matrix F2 F2 ℂ) ∨ star (β s) ⬝ᵥ β t = 0 := by
+    intro s t
+    by_cases hb : star (β s) ⬝ᵥ β t = 0
+    · exact Or.inr hb
+    refine Or.inl (coeffMatrix_mul_conjTranspose_eq _ _ ?_ ?_ ?_)
+    · simpa [Pauli.sigma_zero, hb] using hpure 0 _ h4 s t
+    · simpa [Pauli.sigma_zero, hb] using hpure 0 _ h5 s t
+    · simpa [Pauli.sigma_zero, hb] using hpure 0 _ h6 s t
+  have hγmax : ∀ s, IsMaxEntangled (γ s) := fun s => by
+    rcases hG s s with h | h
+    · rw [IsMaxEntangled, h, hγ1, mul_one]
+    · rw [hβ] at h; exact absurd h one_ne_zero
+  refine ⟨fun s => ?_, hγmax, fun s t hst => ?_⟩
+  · rw [IsMaxEntangled, coeffMatrix_mul_conjTranspose_eq _ _ ?_ ?_ ?_, hβ, mul_one]
+    · simpa [Pauli.sigma_zero, hγ1] using hpure _ 0 h1 s s
+    · simpa [Pauli.sigma_zero, hγ1] using hpure _ 0 h2 s s
+    · simpa [Pauli.sigma_zero, hγ1] using hpure _ 0 h3 s s
+  · rcases hG s t with h | h
+    · exfalso
+      simp only [hγ, hst, ↓reduceIte, mul_zero, zero_smul] at h
+      have hs := hγmax s
+      have ht := hγmax t
+      rw [IsMaxEntangled] at hs ht
+      have hinv : ((2 : ℂ) • (coeffMatrix (γ s))ᴴ) * coeffMatrix (γ s) = 1 := by
+        rw [mul_eq_one_comm, Matrix.mul_smul, hs, smul_smul]
+        norm_num
+      have h0 : coeffMatrix (γ t) = 0 := by
+        rw [← Matrix.mul_one (coeffMatrix (γ t)), ← hinv, Matrix.smul_mul, Matrix.mul_smul,
+          ← Matrix.mul_assoc, h, Matrix.zero_mul, smul_zero]
+      rw [h0, Matrix.zero_mul] at ht
+      have := congrFun (congrFun ht 0) 0
+      simp at this
+    · exact h
 
 /-- **A `((4, 4, 2))` code is spanned by four products of maximally entangled pairs** (Rains
 1999): `C = span {β_s ⊗ γ_s}` with `(β_s)` and `(γ_s)` orthonormal families of maximally

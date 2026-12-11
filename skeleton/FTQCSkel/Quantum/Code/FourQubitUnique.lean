@@ -8,6 +8,8 @@ import FTQCLean.Codes.Quantum.Small
 import FTQCLean.Codes.Quantum.SteaneTransversalClifford
 import FTQCLean.Quantum.Code.Equivalence
 import FTQCLean.Stabilizer.Hilbert.AncillaMeasurement
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import FTQCSkel.Quantum.Code.FourQubitProduct
 
 /-!
@@ -42,8 +44,11 @@ This is what makes the one-qubit frames of the slices of a `((5, 2, 3))` code ri
 -/
 
 open Matrix Module MagicTwirl SteaneTransversal
+open scoped ComplexOrder
 
 namespace Code442
+
+attribute [local simp] F2_one_add_one F2_val_one F2_one_ne_zero F2_zero_ne_one
 
 /-- **The four Bell vectors** `|00⟩ + |11⟩`, `|00⟩ - |11⟩`, `|01⟩ + |10⟩`, `|01⟩ - |10⟩`,
 not normalized. -/
@@ -92,7 +97,230 @@ theorem pairProd_smul (c c' : ℂ) (β γ : (Fin 2 → F2) → ℂ) :
   simp only [pairProd, Pi.smul_apply, smul_eq_mul]
   ring
 
--- SKEL unit=g08.code442_unique size=L route=`√2 B_s B_0⁻¹` traceless unitaries, diagonalize one
+/-- For traceless `2 × 2` matrices, `A B + B A = tr (A B)`. -/
+theorem mul_add_mul_of_trace_eq_zero {A B : Matrix F2 F2 ℂ} (hA : A.trace = 0)
+    (hB : B.trace = 0) : A * B + B * A = (A * B).trace • (1 : Matrix F2 F2 ℂ) := by
+  simp only [Matrix.trace, Matrix.diag, sum_F2] at hA hB ⊢
+  have hA' : A 1 1 = -A 0 0 := by linear_combination hA
+  have hB' : B 1 1 = -B 0 0 := by linear_combination hB
+  ext i j
+  rcases F2_cases i with rfl | rfl <;> rcases F2_cases j with rfl | rfl <;>
+    simp [Matrix.mul_apply, sum_F2, hA', hB'] <;> ring
+
+/-- A traceless unitary `2 × 2` matrix squares to a nonzero scalar `κ`, and its adjoint is
+`κ⁻¹ P`. -/
+theorem exists_mul_self_eq_smul {P : Matrix F2 F2 ℂ} (hu : Pᴴ * P = 1) (ht : P.trace = 0) :
+    ∃ κ : ℂ, κ ≠ 0 ∧ P * P = κ • (1 : Matrix F2 F2 ℂ) ∧ Pᴴ = κ⁻¹ • P := by
+  have h := mul_add_mul_of_trace_eq_zero ht ht
+  set κ := (P * P).trace / 2
+  have hsq : P * P = κ • (1 : Matrix F2 F2 ℂ) := by
+    have : (2 : ℂ) • (P * P) = (2 * κ) • (1 : Matrix F2 F2 ℂ) := by
+      rw [two_smul, h, show 2 * κ = (P * P).trace by simp [κ]; ring]
+    rw [mul_smul] at this
+    exact smul_right_injective _ two_ne_zero this
+  have hκ : κ ≠ 0 := by
+    intro h0
+    rw [h0, zero_smul] at hsq
+    have : P = 0 := by rw [← Matrix.one_mul P, ← hu, Matrix.mul_assoc, hsq, Matrix.mul_zero]
+    rw [this, Matrix.mul_zero] at hu
+    exact zero_ne_one hu
+  refine ⟨κ, hκ, hsq, ?_⟩
+  calc Pᴴ = Pᴴ * (κ⁻¹ • (P * P)) := by
+        rw [hsq, smul_smul, inv_mul_cancel₀ hκ, one_smul, Matrix.mul_one]
+    _ = κ⁻¹ • P := by rw [Matrix.mul_smul, ← Matrix.mul_assoc, hu, Matrix.one_mul]
+
+/-- Every `2 × 2` complex matrix has a unit eigenvector. -/
+theorem exists_unit_eigenvector (M : Matrix F2 F2 ℂ) :
+    ∃ μ : ℂ, ∃ e : F2 → ℂ, star e ⬝ᵥ e = 1 ∧ M *ᵥ e = μ • e := by
+  obtain ⟨μ, hμ⟩ := Module.End.exists_eigenvalue M.mulVecLin
+  obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector
+  have hMv : M *ᵥ v = μ • v := by
+    rw [← Matrix.mulVecLin_apply]; exact Module.End.mem_eigenspace_iff.1 hv.1
+  have hr0 : star v ⬝ᵥ v ≠ 0 := fun h => hv.2 (dotProduct_star_self_eq_zero.1 h)
+  have hpos := dotProduct_star_self_nonneg v
+  have hre : star v ⬝ᵥ v = ((star v ⬝ᵥ v).re : ℂ) :=
+    (Complex.ext rfl (by simp [(Complex.nonneg_iff.1 hpos).2.symm]))
+  set s : ℂ := (Real.sqrt (star v ⬝ᵥ v).re : ℂ)
+  have hs : star s * s = star v ⬝ᵥ v := by
+    rw [hre]
+    simp only [s, Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul]
+    rw [Real.mul_self_sqrt (Complex.nonneg_iff.1 hpos).1]
+  have hs0 : s ≠ 0 := by
+    intro h; rw [h, mul_zero] at hs; exact hr0 hs.symm
+  refine ⟨μ, s⁻¹ • v, ?_, ?_⟩
+  · rw [star_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, ← hs, star_inv₀]
+    have : star s ≠ 0 := star_ne_zero.2 hs0
+    field_simp
+  · rw [mulVec_smul, hMv, smul_comm]
+
+/-- Moving a matrix across the inner product `⟨u, v⟩ = star u ⬝ᵥ v`. -/
+theorem star_mulVec_dotProduct (M : Matrix F2 F2 ℂ) (u v : F2 → ℂ) :
+    star (M *ᵥ u) ⬝ᵥ v = star u ⬝ᵥ (Mᴴ *ᵥ v) := by
+  rw [star_mulVec, dotProduct_mulVec]
+
+/-- The matrix whose rows are the conjugates of the vectors `e 0`, `e 1`. -/
+def frameMat (e : F2 → F2 → ℂ) : Matrix F2 F2 ℂ :=
+  Matrix.of fun i a => star (e i a)
+
+/-- Conjugating by `frameMat e` gives the matrix of inner products `⟨e i, M e j⟩`. -/
+theorem frameMat_mul_mul (e : F2 → F2 → ℂ) (M : Matrix F2 F2 ℂ) :
+    frameMat e * M * (frameMat e)ᴴ = Matrix.of fun i j => star (e i) ⬝ᵥ (M *ᵥ e j) := by
+  ext i j
+  simp only [frameMat, Matrix.mul_apply, conjTranspose_apply, of_apply, star_star, dotProduct,
+    mulVec, Pi.star_apply, Finset.sum_mul, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  simp only [mul_assoc]
+
+/-- **A unitary frame for two anticommuting traceless unitaries**: they become nonzero
+multiples of `Z` and `X`. -/
+theorem exists_frame {P₁ P₂ : Matrix F2 F2 ℂ} (hu₁ : P₁ᴴ * P₁ = 1) (hu₂ : P₂ᴴ * P₂ = 1)
+    (ht₂ : P₂.trace = 0) (hanti : P₁ * P₂ = -(P₂ * P₁)) :
+    ∃ W : Matrix F2 F2 ℂ, W * Wᴴ = 1 ∧ ∃ μ ν : ℂ, μ ≠ 0 ∧ ν ≠ 0 ∧
+      W * P₁ * Wᴴ = μ • xzMat 0 1 ∧ W * P₂ * Wᴴ = ν • xzMat 1 0 := by
+  obtain ⟨κ, hκ, hsq, -⟩ := exists_mul_self_eq_smul hu₂ ht₂
+  obtain ⟨ν, hν⟩ := IsAlgClosed.exists_pow_nat_eq κ two_pos
+  obtain ⟨μ, e₀, he₀, hP₁e₀⟩ := exists_unit_eigenvector P₁
+  set f := P₂ *ᵥ e₀ with hf
+  have hff : star f ⬝ᵥ f = 1 := by
+    rw [star_mulVec_dotProduct, mulVec_mulVec, hu₂, one_mulVec, he₀]
+  have hP₂f : P₂ *ᵥ f = κ • e₀ := by
+    rw [hf, mulVec_mulVec, hsq, smul_mulVec, one_mulVec]
+  have hP₁f : P₁ *ᵥ f = -μ • f := by
+    rw [hf, mulVec_mulVec, hanti, neg_mulVec, ← mulVec_mulVec, hP₁e₀, mulVec_smul, neg_smul]
+  have hμ : star μ * μ = 1 := by
+    have h := star_mulVec_dotProduct P₁ e₀ (P₁ *ᵥ e₀)
+    rw [mulVec_mulVec, hu₁, one_mulVec, he₀, hP₁e₀, star_smul, smul_dotProduct,
+      dotProduct_smul, he₀] at h
+    simpa [mul_comm] using h
+  have hκ1 : star κ * κ = 1 := by
+    have h : star (P₂ *ᵥ f) ⬝ᵥ (P₂ *ᵥ f) = 1 := by
+      rw [star_mulVec_dotProduct, mulVec_mulVec, hu₂, one_mulVec, hff]
+    rw [hP₂f, star_smul, smul_dotProduct, dotProduct_smul, he₀] at h
+    simpa [mul_comm] using h
+  have hν1 : star ν * ν = 1 := by
+    have h1 : (Complex.normSq κ : ℂ) = 1 := by rw [Complex.normSq_eq_conj_mul_self]; exact hκ1
+    have h2 : Complex.normSq ν ^ 2 = 1 := by
+      rw [← map_pow, hν]; exact_mod_cast h1
+    have h3 := (pow_eq_one_iff_of_nonneg (Complex.normSq_nonneg ν) two_ne_zero).1 h2
+    rw [show star ν = (starRingEnd ℂ) ν from rfl, ← Complex.normSq_eq_conj_mul_self, h3,
+      Complex.ofReal_one]
+  have hν0 : ν ≠ 0 := by rintro rfl; simp at hν1
+  have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
+  have ht : star e₀ ⬝ᵥ f = 0 := by
+    have hadj : P₁ᴴ *ᵥ e₀ = star μ • e₀ := by
+      have h : μ • (P₁ᴴ *ᵥ e₀) = e₀ := by
+        rw [← mulVec_smul, ← hP₁e₀, mulVec_mulVec, hu₁, one_mulVec]
+      calc P₁ᴴ *ᵥ e₀ = (star μ * μ) • (P₁ᴴ *ᵥ e₀) := by rw [hμ, one_smul]
+        _ = star μ • e₀ := by rw [mul_smul, h]
+    have h := star_mulVec_dotProduct P₁ᴴ e₀ f
+    rw [conjTranspose_conjTranspose, hadj, hP₁f, star_smul, smul_dotProduct, dotProduct_smul,
+      star_star, smul_eq_mul, smul_eq_mul] at h
+    have h2 : (2 * μ) * (star e₀ ⬝ᵥ f) = 0 := by linear_combination h
+    exact (mul_eq_zero.1 h2).resolve_left (mul_ne_zero two_ne_zero hμ0)
+  set e₁ := ν⁻¹ • f with he₁
+  have o01 : star e₀ ⬝ᵥ e₁ = 0 := by rw [he₁, dotProduct_smul, ht, smul_zero]
+  have o10 : star e₁ ⬝ᵥ e₀ = 0 := by rw [star_dotProduct, o01, star_zero]
+  have o11 : star e₁ ⬝ᵥ e₁ = 1 := by
+    rw [he₁, star_smul, smul_dotProduct, dotProduct_smul, hff, smul_eq_mul, smul_eq_mul,
+      star_inv₀, mul_one, ← mul_inv, hν1, inv_one]
+  have hP₂e₀ : P₂ *ᵥ e₀ = ν • e₁ := by rw [he₁, smul_smul, mul_inv_cancel₀ hν0, one_smul]
+  have hP₂e₁ : P₂ *ᵥ e₁ = ν • e₀ := by
+    rw [he₁, mulVec_smul, hP₂f, smul_smul, ← hν]
+    congr 1
+    field_simp
+  have hP₁e₁ : P₁ *ᵥ e₁ = -μ • e₁ := by rw [he₁, mulVec_smul, hP₁f, smul_comm]
+  refine ⟨frameMat fun i => if i = 0 then e₀ else e₁, ?_, μ, ν, hμ0, hν0, ?_, ?_⟩
+  · have h := frameMat_mul_mul (fun i => if i = 0 then e₀ else e₁) 1
+    rw [Matrix.mul_one] at h
+    rw [h]
+    ext i j
+    rcases F2_cases i with rfl | rfl <;> rcases F2_cases j with rfl | rfl <;>
+      simp [he₀, o01, o10, o11]
+  · rw [frameMat_mul_mul]
+    ext i j
+    rcases F2_cases i with rfl | rfl <;> rcases F2_cases j with rfl | rfl <;>
+      simp [hP₁e₀, hP₁e₁, he₀, o01, o10, o11, xzMat_apply]
+  · rw [frameMat_mul_mul]
+    ext i j
+    rcases F2_cases i with rfl | rfl <;> rcases F2_cases j with rfl | rfl <;>
+      simp [hP₂e₀, hP₂e₁, he₀, o01, o10, o11, xzMat_apply]
+
+/-- A unitary `2 × 2` matrix trace-orthogonal to `1`, `Z` and `X` is a nonzero multiple of
+`X Z`. -/
+theorem exists_eq_smul_xzMat_one_one {Q : Matrix F2 F2 ℂ} (hu : Qᴴ * Q = 1)
+    (ht : Q.trace = 0) (hz : (Qᴴ * xzMat 0 1).trace = 0) (hx : (Qᴴ * xzMat 1 0).trace = 0) :
+    ∃ l : ℂ, l ≠ 0 ∧ Q = l • xzMat 1 1 := by
+  simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, sum_F2, conjTranspose_apply,
+    xzMat_apply] at ht hz hx
+  simp only [RCLike.star_def, add_zero, ↓reduceIte, mul_zero, ZMod.val_zero, pow_zero, mul_one,
+    one_ne_zero, zero_ne_one, F2_val_one, pow_one, mul_neg, zero_add, F2_one_add_one] at hz hx
+  have hz' : Q 0 0 - Q 1 1 = 0 := by
+    have := congrArg (starRingEnd ℂ) hz; simp at this; linear_combination this
+  have hx' : Q 1 0 + Q 0 1 = 0 := by
+    have := congrArg (starRingEnd ℂ) hx; simp at this; linear_combination this
+  have h00 : Q 0 0 = 0 := by linear_combination (ht + hz') / 2
+  have h11 : Q 1 1 = 0 := by linear_combination (ht - hz') / 2
+  have heq : Q = (-Q 0 1) • xzMat 1 1 := by
+    ext i j
+    rcases F2_cases i with rfl | rfl <;> rcases F2_cases j with rfl | rfl <;>
+      simp [xzMat_apply, h00, h11]
+    linear_combination hx'
+  refine ⟨-Q 0 1, fun h => ?_, heq⟩
+  rw [h, zero_smul] at heq
+  rw [heq, Matrix.mul_zero] at hu
+  exact zero_ne_one hu
+
+/-- The matrix of coefficients of `(U 0 ⊗ U 1) β` is `U 0 B (U 1)ᵀ`. -/
+theorem coeffMatrix_piKron_mulVec (U : Fin 2 → Matrix F2 F2 ℂ) (β : (Fin 2 → F2) → ℂ) :
+    coeffMatrix (piKron U *ᵥ β) = U 0 * coeffMatrix β * (U 1)ᵀ := by
+  ext a c
+  simp only [coeffMatrix, of_apply, mulVec, dotProduct, piKron_apply, Fin.prod_univ_two,
+    Matrix.mul_apply, transpose_apply, Finset.sum_mul]
+  rw [← Fintype.sum_equiv (piFinTwoEquiv fun _ => F2).symm (fun p => U 0 a p.1 * U 1 c p.2 *
+    β ![p.1, p.2]) _ (fun p => rfl)]
+  rw [Fintype.sum_prod_type, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun k _ => ?_
+  ring
+
+/-- The inner product of two two-qubit vectors is the trace pairing of their matrices of
+coefficients. -/
+theorem star_dotProduct_eq_trace (β β' : (Fin 2 → F2) → ℂ) :
+    star β ⬝ᵥ β' = ((coeffMatrix β)ᴴ * coeffMatrix β').trace := by
+  simp only [dotProduct, Matrix.trace, Matrix.diag, Matrix.mul_apply, conjTranspose_apply,
+    coeffMatrix, of_apply, Pi.star_apply]
+  rw [← Fintype.sum_equiv (piFinTwoEquiv fun _ => F2).symm (fun p => star (β ![p.1, p.2]) *
+    β' ![p.1, p.2]) _ (fun p => rfl), Fintype.sum_prod_type, Finset.sum_comm]
+
+/-- A two-qubit vector is determined by its matrix of coefficients. -/
+theorem eq_of_coeffMatrix_eq {β β' : (Fin 2 → F2) → ℂ} (h : coeffMatrix β = coeffMatrix β') :
+    β = β' := by
+  funext x
+  have hx : ![x 0, x 1] = x := by funext i; fin_cases i <;> rfl
+  have := congrFun (congrFun h (x 0)) (x 1)
+  simpa only [coeffMatrix, of_apply, hx] using this
+
+/-- The matrix of coefficients of a multiple. -/
+theorem coeffMatrix_smul (c : ℂ) (β : (Fin 2 → F2) → ℂ) :
+    coeffMatrix (c • β) = c • coeffMatrix β := rfl
+
+/-- The matrices of coefficients of the Bell vectors: `1`, `Z`, `X` and `-X Z`. -/
+theorem coeffMatrix_bell :
+    coeffMatrix (bell 0) = 1 ∧ coeffMatrix (bell 1) = xzMat 0 1 ∧
+      coeffMatrix (bell 2) = xzMat 1 0 ∧ coeffMatrix (bell 3) = -xzMat 1 1 := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;>
+  · ext a c
+    rcases F2_cases a with rfl | rfl <;> rcases F2_cases c with rfl | rfl <;>
+      simp [coeffMatrix, bell, xzMat_apply]
+
+/-- Conjugation by a unitary preserves the trace pairing. -/
+theorem trace_conj_pairing {W A B : Matrix F2 F2 ℂ} (hW : Wᴴ * W = 1) :
+    ((W * A * Wᴴ)ᴴ * (W * B * Wᴴ)).trace = (Aᴴ * B).trace := by
+  rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose]
+  calc (W * (Aᴴ * Wᴴ) * (W * B * Wᴴ)).trace = (W * (Aᴴ * (Wᴴ * W) * B) * Wᴴ).trace := by
+        simp only [Matrix.mul_assoc]
+    _ = (Aᴴ * B).trace := by
+        rw [hW, Matrix.mul_one, Matrix.trace_mul_cycle, hW, Matrix.one_mul]
+
 /-- **The Bell lemma.** Four pairwise orthogonal maximally entangled two-qubit vectors are
 carried to the four Bell vectors, in the given order and up to nonzero scalars, by a unitary on
 each of the two qubits. -/
@@ -100,7 +328,102 @@ theorem exists_localUnitary_bell (β : Fin 4 → (Fin 2 → F2) → ℂ)
     (hβ : ∀ s, IsMaxEntangled (β s)) (horth : ∀ s t, s ≠ t → star (β s) ⬝ᵥ β t = 0) :
     ∃ U : Fin 2 → Matrix F2 F2 ℂ, (∀ i, U i ∈ Matrix.unitaryGroup F2 ℂ) ∧
       ∀ s, ∃ c : ℂ, c ≠ 0 ∧ piKron U *ᵥ β s = c • bell s := by
-  sorry
+  set B := fun s => coeffMatrix (β s) with hBdef
+  have hB : ∀ s, B s * (B s)ᴴ = (2⁻¹ : ℂ) • 1 := hβ
+  have hB' : ∀ s, (B s)ᴴ * B s = (2⁻¹ : ℂ) • 1 := fun s => by
+    have h : ((2 : ℂ) • B s) * (B s)ᴴ = 1 := by
+      rw [Matrix.smul_mul, hB, smul_smul]; norm_num
+    rw [mul_eq_one_comm, Matrix.mul_smul] at h
+    rw [← h, smul_smul]; norm_num
+  have hor : ∀ s t, s ≠ t → ((B s)ᴴ * B t).trace = 0 := fun s t hst => by
+    rw [← star_dotProduct_eq_trace]; exact horth s t hst
+  set P := fun s => (2 : ℂ) • (B s * (B 0)ᴴ) with hPdef
+  have hPadj : ∀ s, (P s)ᴴ = (2 : ℂ) • (B 0 * (B s)ᴴ) := fun s => by
+    simp [hPdef, conjTranspose_smul, conjTranspose_mul]
+  have hPu : ∀ s, (P s)ᴴ * P s = 1 := fun s => by
+    rw [hPadj]
+    simp only [hPdef, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc (B s)ᴴ, hB', Matrix.smul_mul, Matrix.one_mul, Matrix.mul_smul, hB,
+      smul_smul, smul_smul]
+    norm_num
+  have hPt : ∀ s, s ≠ 0 → (P s).trace = 0 := fun s hs => by
+    simp only [hPdef, Matrix.trace_smul, smul_eq_mul]
+    rw [Matrix.trace_mul_comm, hor 0 s (Ne.symm hs), mul_zero]
+  have hPo : ∀ s t, s ≠ t → ((P s)ᴴ * P t).trace = 0 := fun s t hst => by
+    rw [hPadj]
+    simp only [hPdef, Matrix.smul_mul, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul]
+    have : (B 0 * (B s)ᴴ * (B t * (B 0)ᴴ)).trace = (2⁻¹ : ℂ) * ((B s)ᴴ * B t).trace := by
+      rw [← Matrix.mul_assoc, Matrix.trace_mul_comm, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
+        hB']
+      simp only [Matrix.smul_mul, Matrix.one_mul, Matrix.trace_smul, smul_eq_mul]
+    rw [this, hor s t hst]
+    ring
+  have hP0 : P 0 = 1 := by
+    simp only [hPdef, hB, smul_smul]; norm_num
+  -- the anticommutation of `P 1` and `P 2`
+  obtain ⟨κ, hκ, -, hadj⟩ := exists_mul_self_eq_smul (hPu 1) (hPt 1 (by decide))
+  have hanti : P 1 * P 2 = -(P 2 * P 1) := by
+    have h12 : (P 1 * P 2).trace = 0 := by
+      have h := hPo 1 2 (by decide)
+      rw [hadj, Matrix.smul_mul, Matrix.trace_smul, smul_eq_mul] at h
+      exact (mul_eq_zero.1 h).resolve_left (inv_ne_zero hκ)
+    have h := mul_add_mul_of_trace_eq_zero (hPt 1 (by decide)) (hPt 2 (by decide))
+    rw [h12, zero_smul] at h
+    exact eq_neg_of_add_eq_zero_left h
+  obtain ⟨W, hW, μ, ν, hμ, hν, hW1, hW2⟩ :=
+    exists_frame (hPu 1) (hPu 2) (hPt 2 (by decide)) hanti
+  have hW' : Wᴴ * W = 1 := mul_eq_one_comm.1 hW
+  obtain ⟨l, hl, hW3⟩ : ∃ l : ℂ, l ≠ 0 ∧ W * P 3 * Wᴴ = l • xzMat 1 1 := by
+    refine exists_eq_smul_xzMat_one_one ?_ ?_ ?_ ?_
+    · rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose]
+      simp only [Matrix.mul_assoc]
+      rw [← Matrix.mul_assoc Wᴴ W, hW', Matrix.one_mul, ← Matrix.mul_assoc (P 3)ᴴ, hPu,
+        Matrix.one_mul, hW]
+    · rw [Matrix.trace_mul_cycle, hW', Matrix.one_mul, hPt 3 (by decide)]
+    · have h := trace_conj_pairing (A := P 3) (B := P 1) hW'
+      rw [hW1, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul, hPo 3 1 (by decide)] at h
+      exact (mul_eq_zero.1 h).resolve_left hμ
+    · have h := trace_conj_pairing (A := P 3) (B := P 2) hW'
+      rw [hW2, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul, hPo 3 2 (by decide)] at h
+      exact (mul_eq_zero.1 h).resolve_left hν
+  set r : ℂ := ((Real.sqrt 2 : ℝ) : ℂ) with hr
+  have hrr : r * r = 2 := by
+    rw [hr, ← Complex.ofReal_mul, Real.mul_self_sqrt zero_le_two, Complex.ofReal_ofNat]
+  have hr0 : r ≠ 0 := by rintro h; rw [h, zero_mul] at hrr; norm_num at hrr
+  have hrs : star r = r := Complex.conj_ofReal _
+  set V := r • ((B 0)ᴴ * Wᴴ) with hV
+  refine ⟨![W, Vᵀ], fun i => ?_, ?_⟩
+  · fin_cases i
+    · exact mem_unitaryGroup_iff.2 (by rw [star_eq_conjTranspose]; exact hW)
+    · refine transpose_mem_unitaryGroup_iff.2 (mem_unitaryGroup_iff.2 ?_)
+      rw [star_eq_conjTranspose, hV, conjTranspose_smul, conjTranspose_mul,
+        conjTranspose_conjTranspose, conjTranspose_conjTranspose, hrs, Matrix.smul_mul,
+        Matrix.mul_smul, smul_smul, hrr, Matrix.mul_assoc, ← Matrix.mul_assoc Wᴴ, hW',
+        Matrix.one_mul, hB', smul_smul]
+      norm_num
+  have key : ∀ s, coeffMatrix (piKron ![W, Vᵀ] *ᵥ β s) = (r / 2) • (W * P s * Wᴴ) := fun s => by
+    rw [coeffMatrix_piKron_mulVec]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, transpose_transpose, hV, hPdef,
+      Matrix.mul_smul, Matrix.smul_mul, smul_smul, Matrix.mul_assoc]
+    congr 1
+    field_simp
+  have h0 : ∃ c : ℂ, c ≠ 0 ∧ piKron ![W, Vᵀ] *ᵥ β 0 = c • bell 0 :=
+    ⟨r / 2, div_ne_zero hr0 two_ne_zero, eq_of_coeffMatrix_eq (by
+      rw [key, coeffMatrix_smul, coeffMatrix_bell.1, hP0, Matrix.mul_one, hW])⟩
+  have h1 : ∃ c : ℂ, c ≠ 0 ∧ piKron ![W, Vᵀ] *ᵥ β 1 = c • bell 1 :=
+    ⟨r / 2 * μ, mul_ne_zero (div_ne_zero hr0 two_ne_zero) hμ, eq_of_coeffMatrix_eq (by
+      rw [key, coeffMatrix_smul, coeffMatrix_bell.2.1, hW1, smul_smul])⟩
+  have h2 : ∃ c : ℂ, c ≠ 0 ∧ piKron ![W, Vᵀ] *ᵥ β 2 = c • bell 2 :=
+    ⟨r / 2 * ν, mul_ne_zero (div_ne_zero hr0 two_ne_zero) hν, eq_of_coeffMatrix_eq (by
+      rw [key, coeffMatrix_smul, coeffMatrix_bell.2.2.1, hW2, smul_smul])⟩
+  have h3 : ∃ c : ℂ, c ≠ 0 ∧ piKron ![W, Vᵀ] *ᵥ β 3 = c • bell 3 :=
+    ⟨-(r / 2 * l), neg_ne_zero.2 (mul_ne_zero (div_ne_zero hr0 two_ne_zero) hl),
+      eq_of_coeffMatrix_eq (by
+        rw [key, coeffMatrix_smul, coeffMatrix_bell.2.2.2, hW3, smul_smul, neg_smul_neg])⟩
+  intro s
+  fin_cases s
+  exacts [h0, h1, h2, h3]
+
 
 /-- The Bell vectors, with integer coefficients. -/
 def bellInt : Fin 4 → (Fin 2 → F2) → ℤ
