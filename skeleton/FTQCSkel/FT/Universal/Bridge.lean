@@ -64,12 +64,65 @@ theorem exists_out_eq_adaptLaw [DecidableEq Out] (B : FCircuit Out) (hB : Plain 
       ∀ q ∈ J, (∀ j ∈ F, (j : ℕ) ≠ resetLoc (Sum.inl q : UQ B)) → ∀ k, FacT (ψ k) q := by
   sorry
 
--- SKEL unit=g10.cp_logical_bridge size=M route=v = t(τ (ℓ y)) u; tBasis_orth_apply true false
+/-- **Updating a leaf of an extension** is extending the updated leaf values. -/
+theorem extend_update_leaf {Q Y : Type} [DecidableEq Q] [DecidableEq Y] {ℓ : Y → Q}
+    (hℓ : Function.Injective ℓ) (x : Y → F2) (σ : Q → F2) (y : Y) (a : F2) :
+    Function.update (Function.extend ℓ x σ) (ℓ y) a =
+      Function.extend ℓ (Function.update x y a) σ := by
+  funext q
+  by_cases hq : ∃ y', ℓ y' = q
+  · obtain ⟨y', rfl⟩ := hq
+    rw [hℓ.extend_apply]
+    by_cases e : y' = y
+    · subst e; simp
+    · rw [Function.update_of_ne (hℓ.ne e), Function.update_of_ne e, hℓ.extend_apply]
+  · rw [Function.extend_apply' _ _ _ hq, Function.update_of_ne fun e => hq ⟨y, e.symm⟩,
+      Function.extend_apply' _ _ _ hq]
+
+open GateTeleportation MagicTwirl in
 /-- **A leaf in `|T⟩` has no weight out of `|T⟩`.** -/
 theorem wgt_eq_zero_of_facT {Q Y : Type} [Fintype Q] [DecidableEq Q] [Fintype Y]
     [DecidableEq Y] {ℓ : Y → Q} (hℓ : Function.Injective ℓ) {v : (Q → F2) → ℂ} {y : Y}
     (h : FacT v (ℓ y)) {β : Y → Bool} (hβ : β y = true) : QDistill.wgt ℓ v β = 0 := by
-  sorry
+  have hc : ∀ σ, QDistill.coef ℓ v β σ = 0 := by
+    intro σ
+    refine (mul_left_inj' (magicStateT_ne_zero 0)).1 ?_
+    rw [zero_mul, QDistill.coef, Finset.sum_mul]
+    let C : ({ j // j ≠ y } → F2) → ℂ := fun z =>
+      (∏ y' ∈ univ.erase y, star (tBasis (β y') ((Equiv.funSplitAt y F2).symm (0, z) y'))) *
+        v (Function.extend ℓ ((Equiv.funSplitAt y F2).symm (0, z)) σ)
+    have key : ∀ x : Y → F2, (∏ y', star (tBasis (β y') (x y'))) *
+        v (Function.extend ℓ x σ) * magicStateT 0 =
+        (star (tBasis true (x y)) * magicStateT (x y)) *
+          C (Equiv.funSplitAt y F2 x).2 := by
+      intro x
+      have hx : (Equiv.funSplitAt y F2).symm (0, (Equiv.funSplitAt y F2 x).2) =
+          Function.update x y 0 := by
+        funext j
+        by_cases e : j = y
+        · subst e; simp
+        · simp [Equiv.funSplitAt, e]
+      have hf := h.gen (Function.extend ℓ x σ) (x y) 0
+      rw [extend_update_leaf hℓ, extend_update_leaf hℓ, Function.update_eq_self] at hf
+      simp only [C, hx]
+      rw [← Finset.mul_prod_erase univ _ (mem_univ y), hβ, mul_assoc, hf]
+      have hp : ∏ y' ∈ univ.erase y, star (tBasis (β y') (Function.update x y 0 y')) =
+          ∏ y' ∈ univ.erase y, star (tBasis (β y') (x y')) :=
+        Finset.prod_congr rfl fun y' hy' => by
+          rw [Function.update_of_ne (Finset.ne_of_mem_erase hy')]
+      rw [hp]
+      ring
+    simp only [key]
+    rw [← (Equiv.funSplitAt y F2).symm.sum_comp, Fintype.sum_prod_type]
+    simp only [Equiv.apply_symm_apply]
+    have hy : ∀ a z, (Equiv.funSplitAt y F2).symm (a, z) y = a := fun a z => by
+      simp [Equiv.funSplitAt]
+    simp only [hy, ← Finset.mul_sum, ← Finset.sum_mul]
+    have ho := congrArg star (QDistill.tBasis_orth_apply true false)
+    simp only [star_sum, star_mul', star_star, Bool.true_eq_false, ite_false, star_zero] at ho
+    rw [show ∑ a, star (tBasis true a) * magicStateT a = 0 by
+      rw [← ho]; exact Finset.sum_congr rfl fun a _ => rfl, zero_mul]
+  simp [QDistill.wgt, hc]
 
 variable {Rm : Type} [Fintype Rm] [DecidableEq Rm] [Fintype Out] [DecidableEq Out]
 
