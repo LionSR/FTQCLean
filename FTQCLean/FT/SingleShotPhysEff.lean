@@ -64,11 +64,11 @@ parameters.
 
 **Scope restriction (bare ancillas, `X`-sector first):** the effects are those of one bare
 ancilla per check with its hook errors, in a slot where every `CNOT` of `HX` precedes every
-`CNOT` of `HZ`, not those of the Shor ancillas of Gottesman (`arXiv:1310.2984v3`, Section 3). See
+`CNOT` of `HZ`, not those of the Shor ancillas of Gottesman (`arXiv:1310.2984v3`, Section 5). See
 `docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
-Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Sections 3 and 7.
+Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Sections 5 and 7.
 -/
 
 open Finset ExtractionSchedule ConstantOverheadCircuit SingleShotSpace
@@ -559,7 +559,7 @@ theorem card_row_hgpHZ_le {H : Matrix κ ι F2} {D : ℕ} (hcn : ∀ j, #(cn H j
 -- The location spaces are nested sums of products.
 set_option synthInstance.maxSize 4096 in
 /-- **The effects of the counted locations for `hgp H H`** (Gottesman `arXiv:1310.2984v3`,
-Sections 3 and 7). If every bit and every check of `H` has degree at most `D ≥ 1`, there is an
+Sections 5 and 7). If every bit and every check of `H` has degree at most `D ≥ 1`, there is an
 `XFirst` slot of `S₀ = 2 (3 D - 1) + 2` steps for the checks of `hgp H H` such that for every
 assignment of slots, live blocks and transversal `CNOT`s (with at most one control per target),
 the `X` and `Z` effects of the counted locations have spreads of size at most `sc = 2 D` and

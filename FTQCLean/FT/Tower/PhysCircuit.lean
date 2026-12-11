@@ -10,9 +10,9 @@ import FTQCLean.FT.Tower.CSSLine
 /-!
 # The physical circuit of the single-shot engine
 
-Gottesman (`arXiv:1310.2984v3`, Sections 3–5) runs a computation on `B` blocks of a CSS code by
+Gottesman (`arXiv:1310.2984v3`, Sections 5–7) runs a computation on `B` blocks of a CSS code by
 rounds of syndrome extraction, logical gates teleported through encoded ancilla pairs
-(Sections 4–5), and transversal measurements. This file writes one run of the engine of
+(Section 6), and transversal measurements. This file writes one run of the engine of
 `FTQCLean.FT.HGPSingleShotProtocol` as one noisy CSS circuit of `FTQCLean.FT.Tower.PauliCircuit`
 (`SingleShotBlocks.Phys.Spec.circ`, built in `FTQCLean.FT.Tower.PhysCircuitLaw`), on the data
 qubits `Fin B × Q` and a fresh ancilla for every check, block and round.
@@ -71,12 +71,12 @@ sequential gates):** the pairs of blocks are prepared by noiseless encoding netw
 fault-free waits, which carry the residual errors of the towers as Pauli faults; that the output
 of a tower is such a state is not shown here. The syndrome is extracted with one bare ancilla per
 check, every `CNOT` of the `Z`-type checks preceding every `CNOT` of the `X`-type checks of a slot,
-not with the cat-state ancillas of Gottesman (`arXiv:1310.2984v3`, Section 3); see
+not with the cat-state ancillas of Gottesman (`arXiv:1310.2984v3`, Section 5); see
 `docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`. The gates are teleported one after
 another (no simultaneous gates, Section 8).
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
-Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Sections 3–5.
+Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Sections 5–7.
 -/
 
 open Finset CSSTower CSSTower.BlockProg CSSTower.ExtProg ExtractionSchedule
@@ -230,7 +230,7 @@ end Frag
 /-! ### The data of a run -/
 
 /-- **The data of one run of the single-shot engine** (Gottesman `arXiv:1310.2984v3`,
-Sections 3–5): the chain of teleported gates on `B` blocks of `Q` qubits over `T` rounds, the
+Sections 5–7): the chain of teleported gates on `B` blocks of `Q` qubits over `T` rounds, the
 `Ni` initial pairs of blocks `(init₁ j, init₂ j)`, the CSS codes of the `Nt + Ni` pairs (the
 ancilla pair of gate `k` at `Fin.castAdd Ni k`, the initial pair `j` at `Fin.natAdd Nt j`) with
 pivot bases whose encoding networks prepare them, the checks `HX` (`Z`-type, reading `X` errors)

@@ -707,7 +707,7 @@ variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
 -- The location spaces are nested sums of products.
 set_option synthInstance.maxSize 4096 in
 /-- **The constant-overhead protocol for sequences of logical CSS gates, with the law of its
-physical circuit** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–8; the code family in the
+physical circuit** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7; the code family in the
 single-shot form of Fawzi–Grospellier–Leverrier `arXiv:1808.03821`, Theorem 1 and Lemma 5).
 
 In words: let `F` be a single-shot CSS family of degree at most `D` with rate bound `R`, let

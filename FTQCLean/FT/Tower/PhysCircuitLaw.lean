@@ -9,7 +9,7 @@ import FTQCLean.FT.Tower.PhysCircuit
 # The law of the physical circuit of the single-shot engine
 
 For the program `SingleShotBlocks.Phys.Spec.prog` of one run of the engine (Gottesman,
-`arXiv:1310.2984v3`, Sections 3–5), written in `FTQCLean.FT.Tower.PhysCircuit`, this file shows
+`arXiv:1310.2984v3`, Sections 5–7), written in `FTQCLean.FT.Tower.PhysCircuit`, this file shows
 that its labels are distinct and that it prepares every qubit before a `CNOT` or a measurement
 acts on it, builds the CSS circuit `Spec.circ` on the labels occurring in the program (so that
 every label of the circuit occurs), and transfers the Born law and the frame of the circuit
@@ -29,11 +29,11 @@ class to it.
 sequential gates):** the circuit is that of `FTQCLean.FT.Tower.PhysCircuit`: noiseless encoding
 networks of the pairs followed by fault-free waits carrying the residual errors of the towers,
 one bare ancilla per check with the `Z`-type `CNOT`s of a slot first, not the cat-state ancillas
-of Gottesman (`arXiv:1310.2984v3`, Section 3), see
+of Gottesman (`arXiv:1310.2984v3`, Section 5), see
 `docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`; gates teleported one after another.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
-Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Sections 3–5.
+Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Sections 5–7.
 -/
 
 open Finset CSSTower CSSTower.BlockProg CSSTower.ExtProg ExtractionSchedule
@@ -565,7 +565,7 @@ theorem mem_labs {y : E.Lab × Op (Qubit B T Q CX CZ)} (hy : y ∈ E.prog) : y.1
 noncomputable def circProg : List (E.labs × Op (Qubit B T Q CX CZ)) :=
   E.prog.pmap (fun y (h : y.1 ∈ E.labs) => ((⟨y.1, h⟩ : E.labs), y.2)) fun _ => E.mem_labs
 
-/-- **The physical circuit of the run `E`** (Gottesman `arXiv:1310.2984v3`, Sections 3–5), with
+/-- **The physical circuit of the run `E`** (Gottesman `arXiv:1310.2984v3`, Sections 5–7), with
 the classical read-out `rdo` of the record on all labels (the cells of labels that are not in the
 program read `false`): the CSS circuit (`CSSTower.Circuit`) on the data qubits and ancillas, with
 the program `Spec.prog` and the bases `Spec.basis`. -/
