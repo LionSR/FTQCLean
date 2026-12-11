@@ -32,13 +32,102 @@ namespace SurfaceComputation
 
 variable {κ : Type} [Fintype κ] [DecidableEq κ]
 
--- SKEL unit=g17.su4_gadget size=M route=cases on the instruction; a basis state or an X eigenstate
+/-- Squared norms of vectors are nonnegative. -/
+theorem vecNormSq_nonneg {V : Type*} [Fintype V] (ψ : V → ℂ) : 0 ≤ vecNormSq ψ :=
+  Finset.sum_nonneg fun v _ => Complex.normSq_nonneg (ψ v)
+
+/-- A basis vector has squared norm one. -/
+theorem vecNormSq_single {V : Type*} [Fintype V] [DecidableEq V] (u : V) :
+    vecNormSq (Pi.single u (1 : ℂ)) = 1 := by
+  rw [vecNormSq, Finset.sum_eq_single u (fun v _ hv => by simp [Pi.single_eq_of_ne hv])
+    (by simp)]
+  simp
+
+/-- An idempotent operator is zero or fixes a unit vector, hence attains norm one. -/
+theorem eq_zero_or_unit_of_idem {V : Type*} [Fintype V] (P : Matrix V V ℂ)
+    (hP : ∀ ψ, P *ᵥ (P *ᵥ ψ) = P *ᵥ ψ) :
+    P = 0 ∨ ∃ φ : V → ℂ, vecNormSq φ = 1 ∧ vecNormSq (P *ᵥ φ) = 1 := by
+  classical
+  by_cases h : ∃ ψ, P *ᵥ ψ ≠ 0
+  · obtain ⟨ψ, hψ⟩ := h
+    have hn : 0 < vecNormSq (P *ᵥ ψ) := by
+      refine lt_of_le_of_ne (vecNormSq_nonneg _) fun h0 => hψ ?_
+      have := (Finset.sum_eq_zero_iff_of_nonneg fun v _ =>
+        Complex.normSq_nonneg ((P *ᵥ ψ) v)).mp h0.symm
+      exact funext fun v => Complex.normSq_eq_zero.mp (this v (Finset.mem_univ v))
+    set n := vecNormSq (P *ᵥ ψ)
+    have hφ : vecNormSq (((Real.sqrt n)⁻¹ : ℝ) • (P *ᵥ ψ) : V → ℂ) = 1 := by
+      rw [show (((Real.sqrt n)⁻¹ : ℝ) • (P *ᵥ ψ) : V → ℂ) =
+          (((Real.sqrt n)⁻¹ : ℝ) : ℂ) • (P *ᵥ ψ) from rfl, vecNormSq_smul,
+        Complex.normSq_ofReal, ← mul_inv, Real.mul_self_sqrt hn.le, inv_mul_cancel₀ hn.ne']
+    refine Or.inr ⟨_, hφ, ?_⟩
+    rw [show (((Real.sqrt n)⁻¹ : ℝ) • (P *ᵥ ψ) : V → ℂ) =
+        (((Real.sqrt n)⁻¹ : ℝ) : ℂ) • (P *ᵥ ψ) from rfl, Matrix.mulVec_smul, hP]
+    exact hφ
+  · push Not at h
+    refine Or.inl (Matrix.ext fun i j => ?_)
+    have := congrFun (h (Pi.single j 1)) i
+    simpa [Matrix.mulVec_single_one] using this
+
+/-- The outcome projectors of a `Z` measurement are idempotent. -/
+theorem zProj_mulVec_mulVec (v : κ → F2) (b : F2) (ψ : (κ → F2) → ℂ) :
+    zProj v b *ᵥ (zProj v b *ᵥ ψ) = zProj v b *ᵥ ψ := by
+  funext u
+  rw [zProj_mulVec, zProj_mulVec]
+  split_ifs <;> simp
+
+/-- The outcome projectors of an `X` measurement are idempotent. -/
+theorem xProj_mulVec_mulVec (w : κ → F2) (b : F2) (ψ : (κ → F2) → ℂ) :
+    xProj w b *ᵥ (xProj w b *ᵥ ψ) = xProj w b *ᵥ ψ := by
+  funext u
+  have hs : ((-1 : ℂ) ^ b.val) * (-1 : ℂ) ^ b.val = 1 := by
+    rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
+  simp only [xProj_mulVec, add_assoc, F2.vec_add_self, add_zero]
+  linear_combination (2⁻¹ * 2⁻¹ * ψ u) * hs
+
+/-- The reset to a unit vector with outcome `b` maps the basis state `Pi.single i b` to a unit
+vector. -/
+theorem vecNormSq_resetOp_single (i : κ) {φ : F2 → ℂ} (hφ : vecNormSq φ = 1) (b : F2) :
+    vecNormSq (resetOp i φ b *ᵥ Pi.single (Pi.single i b) 1) = 1 := by
+  have h := sum_vecNormSq_resetOp i hφ (Pi.single (Pi.single i b) 1)
+  rw [vecNormSq_single, Finset.sum_eq_single b (fun b' _ hb' => ?_) (by simp)] at h
+  · exact h
+  · have h0 : resetOp i φ b' *ᵥ Pi.single (Pi.single i b) (1 : ℂ) = 0 := by
+      funext u
+      rw [resetOp_mulVec, Pi.single_eq_of_ne, mul_zero, Pi.zero_apply]
+      intro he
+      exact hb' (by simpa using congrFun he i)
+    rw [h0, vecNormSq_zero]
+
+/-- An instruction without outcome has a norm-preserving Kraus operator for the bit `0`. -/
+theorem LInstr.vecNormSq_kraus_zero (I : LInstr κ) (h1 : I.kraus 1 = 0) (ψ : (κ → F2) → ℂ) :
+    vecNormSq (I.kraus 0 *ᵥ ψ) = vecNormSq ψ := by
+  simpa [sum_F2, h1] using I.sum_vecNormSq_kraus ψ
+
 /-- **Every Kraus operator of an instruction is zero or attains norm one**: either it vanishes
 or it maps some unit vector to a unit vector. -/
 theorem LInstr.kraus_eq_zero_or_unit (I : LInstr κ) (b : F2) :
     I.kraus b = 0 ∨
       ∃ φ : (κ → F2) → ℂ, vecNormSq φ = 1 ∧ vecNormSq (I.kraus b *ᵥ φ) = 1 := by
-  sorry
+  have hu : ∀ J : LInstr κ, J.kraus 1 = 0 → (∀ c : F2, c ≠ 0 → J.kraus c = 0) →
+      J.kraus b = 0 ∨
+        ∃ φ : (κ → F2) → ℂ, vecNormSq φ = 1 ∧ vecNormSq (J.kraus b *ᵥ φ) = 1 := by
+    intro J h1 hc
+    by_cases hb : b = 0
+    · subst hb
+      exact Or.inr ⟨Pi.single 0 1, vecNormSq_single _, by
+        rw [J.vecNormSq_kraus_zero h1, vecNormSq_single]⟩
+    · exact Or.inl (hc b hb)
+  cases I with
+  | skip => exact hu _ (by simp [LInstr.kraus]) fun c hc => by simp [LInstr.kraus, hc]
+  | had i => exact hu _ (by simp [LInstr.kraus]) fun c hc => by simp [LInstr.kraus, hc]
+  | mzz i j => exact eq_zero_or_unit_of_idem _ (zProj_mulVec_mulVec _ b)
+  | mxx i j => exact eq_zero_or_unit_of_idem _ (xProj_mulVec_mulVec _ b)
+  | mz i => exact eq_zero_or_unit_of_idem _ (zProj_mulVec_mulVec _ b)
+  | mx i => exact eq_zero_or_unit_of_idem _ (xProj_mulVec_mulVec _ b)
+  | prep i s =>
+    exact Or.inr ⟨Pi.single (Pi.single i b) 1, vecNormSq_single _,
+      vecNormSq_resetOp_single i s.vecNormSq_vec b⟩
 
 /-- **A gadget for the Kraus family `K`** through the encoding `enc`, under faults of strength
 `p`, with failure weight `β`. For every set `F` of faulty slots the operators `op F r` over the
@@ -88,15 +177,17 @@ zero otherwise. -/
 noncomputable def scalar (g : Gadget enc K p β) (F : Finset g.Slot) (r : g.Rec) : ℂ :=
   if h : ¬ g.fails (F, r) ∧ K (g.bit r) ≠ 0 then Classical.choose (g.law F r h.1) else 0
 
--- SKEL unit=g17.su4_gadget size=S route=unfold; when K (bit r) = 0 both sides vanish
 /-- The scalar satisfies the law of the gadget. -/
 theorem scalar_spec (g : Gadget enc K p β) (F : Finset g.Slot) (r : g.Rec)
     (h : ¬ g.fails (F, r)) (φ : W → ℂ) :
     g.op F r *ᵥ enc φ = g.scalar F r • enc (K (g.bit r) *ᵥ φ) := by
-  sorry
+  by_cases hK : K (g.bit r) = 0
+  · obtain ⟨c, hc⟩ := g.law F r h
+    rw [hc, hK, Matrix.zero_mulVec, map_zero, smul_zero, smul_zero]
+  · rw [scalar, dite_eq_left ⟨h, hK⟩]
+    exact Classical.choose_spec (g.law F r h) φ
 
 open Classical in
--- SKEL unit=g17.su4_gadget size=M route=completeness on enc φ₀, φ₀ a unit vector kept by K l
 /-- **Unbiasedness from completeness.** If the encoding preserves the norm and every `K b` is
 zero or attains norm one, then for every fault set and every bit the squared scalars of the
 records with that bit on which the gadget does not fail sum to at most one. -/
@@ -105,13 +196,24 @@ theorem sum_normSq_scalar_le (g : Gadget enc K p β)
     (hK : ∀ b, K b = 0 ∨ ∃ φ : W → ℂ, vecNormSq φ = 1 ∧ vecNormSq (K b *ᵥ φ) = 1)
     (F : Finset g.Slot) (l : F2) :
     ∑ r with g.bit r = l ∧ ¬ g.fails (F, r), Complex.normSq (g.scalar F r) ≤ 1 := by
-  sorry
+  rcases hK l with hl | ⟨φ₀, hφ₀, hKφ₀⟩
+  · rw [Finset.sum_eq_zero fun r hr => ?_]
+    · exact zero_le_one
+    · have hb := (Finset.mem_filter.mp hr).2.1
+      rw [scalar, dite_eq_right fun h' => h'.2 (hb ▸ hl), map_zero]
+  calc ∑ r with g.bit r = l ∧ ¬ g.fails (F, r), Complex.normSq (g.scalar F r)
+      = ∑ r with g.bit r = l ∧ ¬ g.fails (F, r), vecNormSq (g.op F r *ᵥ enc φ₀) := by
+        refine Finset.sum_congr rfl fun r hr => ?_
+        obtain ⟨-, hb, hf⟩ := Finset.mem_filter.mp hr
+        rw [g.scalar_spec F r hf, vecNormSq_smul, henc, hb, hKφ₀, mul_one]
+    _ ≤ ∑ r, vecNormSq (g.op F r *ᵥ enc φ₀) :=
+        Finset.sum_le_univ_sum_of_nonneg fun r => vecNormSq_nonneg _
+    _ = 1 := by rw [g.complete, henc, hφ₀]
 
--- SKEL unit=g17.su4_gadget size=S route=Witnessed.bot or the empty bad family; β ≥ 0 is needed
 /-- The event that never happens is witnessed with any nonnegative weight. -/
 theorem witnessed_false {Ω Loc : Type} (path : Ω → Finset Loc) (ρ : Loc → ℝ)
-    (R : Finset Loc) {b : ℝ} (hb : 0 ≤ b) : Witnessed path ρ R (fun _ => False) b := by
-  sorry
+    (R : Finset Loc) {b : ℝ} (hb : 0 ≤ b) : Witnessed path ρ R (fun _ => False) b :=
+  (Witnessed.bot R).mono subset_rfl (fun _ h => h) hb
 
 /-- **The gadget that does nothing**, for a Kraus family whose operator of the bit `0` is the
 identity: no slot, one record, the identity operator. It realizes `skip` and the measurements
