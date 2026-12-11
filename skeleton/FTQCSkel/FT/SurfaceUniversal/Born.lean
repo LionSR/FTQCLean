@@ -7,6 +7,8 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Basic.Real.Basic
 import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
 # From the probability of a wrong run to the distance of output distributions
@@ -43,7 +45,6 @@ open Finset
 
 namespace SurfaceComputation
 
--- SKEL unit=g17.surface_assembly size=S route=split P into good and bad parts; good part ≤ q
 /-- **Output distributions of a noisy and of an ideal process.** Let `ν` be a probability
 distribution on fault configurations, `w ω ≥ 0` weights of runs that sum to `1` over the runs
 with any given faults, and `q` a probability distribution on outputs such that, for all faults
@@ -58,6 +59,52 @@ theorem sum_abs_outputLaw_sub_le {Ω Φ X : Type*} [Fintype Ω] [Fintype Φ] [Fi
     (hdom : ∀ f x, ∑ ω with fault ω = f ∧ out ω = x ∧ ¬ Bad ω, w ω ≤ q x) :
     ∑ x, |(∑ ω with out ω = x, ν (fault ω) * w ω) - q x| ≤
       2 * ∑ ω with Bad ω, ν (fault ω) * w ω := by
-  sorry
+  set P : Ω → ℝ := fun ω => ν (fault ω) * w ω
+  have hP0 : ∀ ω, 0 ≤ P ω := fun ω => mul_nonneg (hν _) (hw _)
+  have htot : ∑ ω, P ω = 1 := by
+    rw [← Finset.sum_fiberwise univ fault P, ← hν1]
+    refine Finset.sum_congr rfl fun f _ => ?_
+    rw [← mul_one (ν f), ← hcomplete f, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun ω hω => by
+      change ν (fault ω) * w ω = _
+      rw [(Finset.mem_filter.mp hω).2]
+  have hG : ∀ x, ∑ ω with out ω = x ∧ ¬ Bad ω, P ω ≤ q x := by
+    intro x
+    rw [← Finset.sum_fiberwise _ fault P]
+    calc ∑ f, ∑ ω ∈ {ω | out ω = x ∧ ¬ Bad ω} with fault ω = f, P ω
+        = ∑ f, ν f * ∑ ω with fault ω = f ∧ out ω = x ∧ ¬ Bad ω, w ω := by
+          refine Finset.sum_congr rfl fun f _ => ?_
+          rw [Finset.filter_filter, Finset.mul_sum]
+          refine Finset.sum_congr (by ext; simp [and_comm]) fun ω hω => ?_
+          change ν (fault ω) * w ω = _
+          rw [(Finset.mem_filter.mp hω).2.1]
+      _ ≤ ∑ f, ν f * q x :=
+          Finset.sum_le_sum fun f _ => mul_le_mul_of_nonneg_left (hdom f x) (hν f)
+      _ = q x := by rw [← Finset.sum_mul, hν1, one_mul]
+  have hsplit : ∀ x, ∑ ω with out ω = x, P ω =
+      ∑ ω with out ω = x ∧ ¬ Bad ω, P ω + ∑ ω with out ω = x ∧ Bad ω, P ω := by
+    intro x
+    rw [← Finset.sum_filter_add_sum_filter_not _ (fun ω => ¬ Bad ω)]
+    simp only [Finset.filter_filter, not_not]
+  have hpt : ∀ x, |∑ ω with out ω = x, P ω - q x| ≤
+      (q x - ∑ ω with out ω = x ∧ ¬ Bad ω, P ω) + ∑ ω with out ω = x ∧ Bad ω, P ω := by
+    intro x
+    rw [hsplit x, abs_le]
+    have := hG x
+    have : 0 ≤ ∑ ω with out ω = x ∧ Bad ω, P ω := Finset.sum_nonneg fun ω _ => hP0 ω
+    constructor <;> linarith
+  have hfib : ∀ R : Ω → Prop, ∀ [DecidablePred R],
+      ∑ x, ∑ ω with out ω = x ∧ R ω, P ω = ∑ ω with R ω, P ω := by
+    intro R _
+    rw [← Finset.sum_fiberwise _ out P]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    rw [Finset.filter_filter]
+    exact Finset.sum_congr (by ext; simp [and_comm]) fun _ _ => rfl
+  have hgood : ∑ ω with ¬ Bad ω, P ω = 1 - ∑ ω with Bad ω, P ω := by
+    rw [← htot, ← Finset.sum_filter_add_sum_filter_not univ Bad]; ring
+  calc _ ≤ ∑ x, ((q x - ∑ ω with out ω = x ∧ ¬ Bad ω, P ω) +
+        ∑ ω with out ω = x ∧ Bad ω, P ω) := Finset.sum_le_sum fun x _ => hpt x
+    _ = _ := by
+      rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, hq1, hfib, hfib, hgood]; ring
 
 end SurfaceComputation

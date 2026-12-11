@@ -224,7 +224,6 @@ noncomputable def prepPlusStep (rdec : Decoder (readProblem m)) (hrdec : rdec.Is
 
 variable {Loc : Type*} {path : Ω → Finset Loc}
 
--- SKEL unit=g17.surface_prep size=S route=Witnessed.or, witnessed_readStep, witnessed_memoryStepFT
 /-- **A reset to `|0̄⟩` has a cluster witness**: with cluster-halving readout and `X` decoders
 it fails with weight `clusterBound |patch| 6 (m + 1) p + clusterBound |MemSlot m T| 10 (m + 1) p`
 on the locations of the readout and of the `X` history of the preparation. -/
@@ -243,10 +242,11 @@ theorem witnessed_prepZeroStep [DecidableEq Loc] (rdec : Decoder (readProblem m)
     Witnessed path (fun _ => p) (univ.map remb ∪ univ.map emb)
       (prepZeroStep rdec hrdec.1 dec hdecZ rloc y loc zloc o xo w wx r).fails
       (clusterBound (Fintype.card (SurfaceQubit m)) 6 (m + 1) p +
-        clusterBound (Fintype.card (MemSlot m T)) 10 (m + 1) p) := by
-  sorry
+        clusterBound (Fintype.card (MemSlot m T)) 10 (m + 1) p) :=
+  Witnessed.or (fun _ => hp)
+    (witnessed_readStep rdec hrdec _ _ remb hp (rate_le_of_le (by norm_num) hr) rloc hrloc y _)
+    (witnessed_memoryStepFT dec hdec emb hp hr loc hloc o w)
 
--- SKEL unit=g17.surface_prep size=S route=the failure event is that of prepZeroStep; same proof
 /-- **A reset to `|+̄⟩` has a cluster witness**, with the bound of `witnessed_prepZeroStep`. -/
 theorem witnessed_prepPlusStep [DecidableEq Loc] (rdec : Decoder (readProblem m))
     (hrdec : rdec.IsClusterHalving) (dec : Decoder (memProblem m T))
@@ -263,7 +263,9 @@ theorem witnessed_prepPlusStep [DecidableEq Loc] (rdec : Decoder (readProblem m)
     Witnessed path (fun _ => p) (univ.map remb ∪ univ.map emb)
       (prepPlusStep rdec hrdec.1 dec hdecZ rloc y loc zloc o xo w wx r).fails
       (clusterBound (Fintype.card (SurfaceQubit m)) 6 (m + 1) p +
-        clusterBound (Fintype.card (MemSlot m T)) 10 (m + 1) p) := by
-  sorry
+        clusterBound (Fintype.card (MemSlot m T)) 10 (m + 1) p) :=
+  Witnessed.or (fun _ => hp)
+    (witnessed_readStep rdec hrdec _ _ remb hp (rate_le_of_le (by norm_num) hr) rloc hrloc y _)
+    (witnessed_memoryStepFT dec hdec emb hp hr loc hloc o w)
 
 end SurfaceComputation

@@ -133,16 +133,98 @@ theorem evol_snoc {L : Type} (full : Bool) (F : L → Flt Q) (P : List (L × Gat
     (x : L × Gate Q) : evol full F (P ++ [x]) = x.2.kraus full (F x.1) * evol full F P := by
   simp [evol, List.foldl_append]
 
--- SKEL unit=g15.mfu_model size=S route=cnot is an involution; mux is block diagonal in the controls
+/-- An entry of a single-qubit gate on the qubit `t` vanishes between basis vectors that differ
+on a qubit other than `t`. -/
+theorem onSite_apply_eq_zero (t : Q) (K : Matrix F2 F2 ℂ) {u v : Q → F2}
+    (h : ¬ ∀ q ≠ t, u q = v q) : Qubit.onSite t K u v = 0 := by
+  unfold Qubit.onSite
+  rw [Matrix.piKron_update_apply]
+  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
+    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
+  exact ite_eq_right h
+
+/-- An entry of a single-qubit gate on the qubit `t` vanishes between basis vectors that differ
+on a qubit other than `t`. -/
+theorem G1.mat_apply_eq_zero (g : G1) (t : Q) {u v : Q → F2} (h : ¬ ∀ q ≠ t, u q = v q) :
+    g.mat t u v = 0 := by
+  cases g with
+  | id =>
+    rw [G1.mat, Matrix.one_apply_ne]
+    rintro rfl
+    exact h fun _ _ => rfl
+  | x =>
+    rw [G1.mat, pmat_apply, ite_eq_right]
+    rintro rfl
+    exact h fun q hq => by simp [Pi.single_eq_of_ne hq]
+  | z =>
+    rw [G1.mat, pmat_apply, ite_eq_right]
+    rintro rfl
+    exact h fun q _ => by simp
+  | h => exact onSite_apply_eq_zero t _ h
+  | s => exact onSite_apply_eq_zero t _ h
+  | sdg =>
+    rw [G1.mat, Matrix.conjTranspose_apply, Clifford.phaseGate, Clifford.rot,
+      onSite_apply_eq_zero t _ fun h' => h fun q hq => (h' q hq).symm, star_zero]
+
+/-- **Single-qubit gates are unitary.** -/
+theorem G1.conjTranspose_mat_mul_mat (g : G1) (t : Q) : (g.mat t)ᴴ * g.mat t = 1 := by
+  cases g with
+  | id => simp [G1.mat]
+  | x => exact pmat_conjTranspose_mul_self _ _
+  | z => exact pmat_conjTranspose_mul_self _ _
+  | h =>
+    have := Clifford.hadamard_mem_unitaryGroup t
+    rwa [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose] at this
+  | s =>
+    have := Clifford.rot_mem_unitaryGroup (Real.pi / 4) t
+    rwa [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose] at this
+  | sdg =>
+    have := Clifford.rot_mem_unitaryGroup (Real.pi / 4) t
+    rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose] at this
+    rw [G1.mat, conjTranspose_conjTranspose]
+    exact this
+
 /-- **Gates are unitary.** -/
 theorem Gate.conjTranspose_mat_mul_mat (g : Gate Q) : g.matᴴ * g.mat = 1 := by
-  sorry
+  cases g with
+  | cx c t h =>
+    have := Clifford.cnot_mem_unitaryGroup h
+    rwa [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose] at this
+  | mux S sel t hsel ht =>
+    ext v w
+    rw [← G1.conjTranspose_mat_mul_mat (sel v) t, Matrix.mul_apply, Matrix.mul_apply]
+    refine Finset.sum_congr rfl fun u _ => ?_
+    simp only [Gate.mat, Matrix.conjTranspose_apply, Matrix.of_apply]
+    by_cases huv : ∀ q ≠ t, u q = v q
+    · rw [hsel u v fun q hq => huv q fun hqt => ht (hqt ▸ hq)]
+    · rw [G1.mat_apply_eq_zero _ t huv, G1.mat_apply_eq_zero _ t huv, star_zero, zero_mul,
+        zero_mul]
 
--- SKEL unit=g15.mfu_model size=S route=induction with evol_snoc, unitarity of pmat and of gates
+/-- A location with its fault is unitary. -/
+theorem Gate.conjTranspose_kraus_mul_kraus (full : Bool) (g : Gate Q) (f : Flt Q) :
+    (g.kraus full f)ᴴ * g.kraus full f = 1 := by
+  rw [Gate.kraus, Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc _ (pmat _ _),
+    pmat_conjTranspose_mul_self, Matrix.one_mul, g.conjTranspose_mat_mul_mat]
+
 /-- **The evolution is unitary**, for every assignment of Pauli faults. -/
 theorem conjTranspose_evol_mul_evol {L : Type} (full : Bool) (F : L → Flt Q)
     (P : List (L × Gate Q)) : (evol full F P)ᴴ * evol full F P = 1 := by
-  sorry
+  induction P using List.reverseRecOn with
+  | nil => simp [evol_nil]
+  | append_singleton P x ih =>
+    rw [evol_snoc, Matrix.conjTranspose_mul, Matrix.mul_assoc,
+      ← Matrix.mul_assoc _ (Gate.kraus _ _ _), Gate.conjTranspose_kraus_mul_kraus, Matrix.one_mul,
+      ih]
+
+/-- A unitary matrix preserves the squared norm `∑ u, |v u|²` of a vector. -/
+theorem sum_normSq_mulVec_of_unitary {U : Matrix (Q → F2) (Q → F2) ℂ} (hU : Uᴴ * U = 1)
+    (v : (Q → F2) → ℂ) : ∑ u, Complex.normSq ((U *ᵥ v) u) = ∑ u, Complex.normSq (v u) := by
+  have key : ∀ w : (Q → F2) → ℂ, ((∑ u, Complex.normSq (w u) : ℝ) : ℂ) = star w ⬝ᵥ w := by
+    intro w
+    simp [dotProduct, Complex.normSq_eq_conj_mul_self]
+  apply Complex.ofReal_injective
+  rw [key, key, Matrix.star_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, hU,
+    Matrix.one_mulVec]
 
 end Gates
 
@@ -181,10 +263,15 @@ def FanIn (k : ℕ) : Prop := ∀ x ∈ C.prog, x.2.ctrl.card ≤ k
 noncomputable def init (u : C.Q → F2) : ℂ :=
   ∏ q, if q ∈ C.magic then magicStateT (u q) else if u q = 0 then 1 else 0
 
--- SKEL unit=g15.mfu_model size=S route=product over the qubits of one-qubit sums
 /-- The initial state is a unit vector. -/
 theorem sum_normSq_init : ∑ u, Complex.normSq (C.init u) = 1 := by
-  sorry
+  simp only [init, map_prod]
+  rw [← Fintype.prod_sum (fun q (a : F2) => Complex.normSq
+    (if q ∈ C.magic then magicStateT a else if a = 0 then 1 else 0))]
+  refine Finset.prod_eq_one fun q _ => ?_
+  split_ifs
+  · simpa [Complex.sq_norm] using DistillTower.sum_norm_magicStateT
+  · simp
 
 variable [DecidableEq Out]
 
@@ -199,12 +286,16 @@ noncomputable def law (full : Bool) (F : C.L → Flt C.Q) (x : Out) : ℝ :=
 
 variable [Fintype Out]
 
--- SKEL unit=g15.mfu_model size=S route=sum the indicator over x, then unitarity of evol
 /-- From a unit vector the outcome distribution is a probability distribution. -/
 theorem isProbDist_lawFrom (full : Bool) {v : (C.Q → F2) → ℂ}
     (hv : ∑ u, Complex.normSq (v u) = 1) (F : C.L → Flt C.Q) :
-    IsProbDist (C.lawFrom full v F) := by
-  sorry
+    IsProbDist (C.lawFrom full v F) where
+  nonneg x := Finset.sum_nonneg fun u _ => by split_ifs <;> simp [Complex.normSq_nonneg]
+  sum_eq_one := by
+    simp only [lawFrom]
+    rw [Finset.sum_comm]
+    simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+    rw [← hv, sum_normSq_mulVec_of_unitary (conjTranspose_evol_mul_evol full F C.prog)]
 
 /-- **The outcome distribution is a probability distribution.** -/
 theorem isProbDist_law (full : Bool) (F : C.L → Flt C.Q) : IsProbDist (C.law full F) :=
@@ -238,13 +329,45 @@ section Image
 variable {Loc Loc' : Type} [Fintype Loc] [DecidableEq Loc] [DecidableEq Loc']
   {Out Out' : Type} [Fintype Out] [Fintype Out'] {I : Type} [Fintype I]
 
--- SKEL unit=g15.mfu_model size=M route=Finset.prod_sum over sections of π on S, sum_superset_le
 /-- **The image of a local stochastic fault path is local stochastic**, with the rate of a
 location the sum of the rates over its fiber. -/
 theorem sum_superset_image_le {N : NoisyCircuit Loc Out} (ν : AdvNoise N I) (π : Loc → Loc')
     (S : Finset Loc') :
     ∑ i with S ⊆ (ν.path i).image π, ν.w i ≤ ∏ l' ∈ S, ∑ l with π l = l', ν.rate l := by
-  sorry
+  classical
+  set fib : Loc' → Finset Loc := fun l' => {l | π l = l'}
+  -- the image of a section of `π` over `S`
+  set T : (∀ a ∈ S, Loc) → Finset Loc := fun p => S.attach.image fun x => p x.1 x.2
+  have hT : ∀ p ∈ S.pi fib, ∏ l ∈ T p, ν.rate l = ∏ x ∈ S.attach, ν.rate (p x.1 x.2) := by
+    intro p hp
+    refine Finset.prod_image fun x _ y _ hxy => Subtype.ext ?_
+    have hx := (Finset.mem_filter.1 (Finset.mem_pi.1 hp x.1 x.2)).2
+    have hy := (Finset.mem_filter.1 (Finset.mem_pi.1 hp y.1 y.2)).2
+    rw [← hx, ← hy]
+    exact congrArg π hxy
+  have hex : ∀ i, S ⊆ (ν.path i).image π → ∃ p ∈ S.pi fib, T p ⊆ ν.path i := by
+    intro i hi
+    have h : ∀ a ∈ S, ∃ l ∈ ν.path i, π l = a := fun a ha => Finset.mem_image.1 (hi ha)
+    choose p hp hπ using h
+    refine ⟨p, Finset.mem_pi.2 fun a ha => by simp [fib, hπ a ha], fun l hl => ?_⟩
+    obtain ⟨x, -, rfl⟩ := Finset.mem_image.1 hl
+    exact hp x.1 x.2
+  calc ∑ i with S ⊆ (ν.path i).image π, ν.w i
+      ≤ ∑ i with S ⊆ (ν.path i).image π, ∑ p ∈ S.pi fib with T p ⊆ ν.path i, ν.w i := by
+        refine Finset.sum_le_sum fun i hi => ?_
+        obtain ⟨p, hp, hpi⟩ := hex i (Finset.mem_filter.1 hi).2
+        exact Finset.single_le_sum (f := fun _ => ν.w i) (fun _ _ => ν.w_nonneg i)
+          (Finset.mem_filter.2 ⟨hp, hpi⟩)
+    _ ≤ ∑ i, ∑ p ∈ S.pi fib with T p ⊆ ν.path i, ν.w i :=
+        Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun i _ _ =>
+          Finset.sum_nonneg fun _ _ => ν.w_nonneg i
+    _ = ∑ p ∈ S.pi fib, ∑ i with T p ⊆ ν.path i, ν.w i := by
+        simp only [Finset.sum_filter]
+        exact Finset.sum_comm
+    _ ≤ ∑ p ∈ S.pi fib, ∏ x ∈ S.attach, ν.rate (p x.1 x.2) :=
+        Finset.sum_le_sum fun p hp => (ν.sum_superset_le (T p)).trans_eq (hT p hp)
+    _ = ∏ l' ∈ S, ∑ l with π l = l', ν.rate l :=
+        (Finset.prod_sum S fib fun _ l => ν.rate l).symm
 
 /-- **The image of an adversarial noise** under the map `π` of the locations: the same hidden
 variable and weights, the image fault paths, given realizations `r'` confined to them, and the
