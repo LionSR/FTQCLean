@@ -19,6 +19,7 @@ The *type* of a sequence `x : Fin n → α` is its vector of letter counts. Sequ
 * `MethodOfTypes.prod_eq_prod_pow`: an i.i.d. probability depends only on the type.
 * `MethodOfTypes.card_typeClass_mul_prod_pow_le`: `|T_c| ∏ c_a^{c_a} ≤ n^n` (multinomial bound).
 * `MethodOfTypes.card_typeClass_le_exp`: `|T_c| ≤ exp(n H(c/n))`.
+* `MethodOfTypes.sum_typeClass_prodDist_le_exp`: `Pⁿ(T_c) ≤ exp(-n D(c/n ‖ P))`.
 -/
 
 open Finset Real NoiselessCoding
@@ -118,5 +119,65 @@ theorem card_typeClass_le_exp (c : α → ℕ) (hc : ∑ a, c a = n) :
   rw [hprod] at h
   have := mul_le_mul_of_nonneg_right h (exp_pos (n * DiscreteEntropy.H fun a => (c a : ℝ) / n)).le
   rwa [mul_assoc, ← exp_add, neg_add_cancel, exp_zero, mul_one, one_mul] at this
+
+/-- The i.i.d. probability of the type class `T_c`. -/
+theorem sum_typeClass_prodDist (c : α → ℕ) (P : α → ℝ) :
+    ∑ x ∈ typeClass n c, prodDist n P x = #(typeClass n c) * ∏ a, P a ^ c a := by
+  rw [← nsmul_eq_mul, ← sum_const]
+  refine sum_congr rfl fun x hx => ?_
+  rw [prodDist, prod_eq_prod_pow, (mem_filter.1 hx).2]
+
+/-- **Type-class probability, product form.** For any `P ≥ 0`, with `Q = c/n`,
+`Pⁿ(T_c) · ∏ Q_a^{c_a} ≤ ∏ P_a^{c_a}`. -/
+theorem sum_typeClass_prodDist_mul_le (c : α → ℕ) (hc : ∑ a, c a = n) {P : α → ℝ}
+    (hP : ∀ a, 0 ≤ P a) :
+    (∑ x ∈ typeClass n c, prodDist n P x) * ∏ a, ((c a : ℝ) / n) ^ c a ≤ ∏ a, P a ^ c a := by
+  rw [sum_typeClass_prodDist, mul_comm _ (∏ a, P a ^ c a), mul_assoc]
+  have h := card_typeClass_mul_prod_le c hc
+  have h0 : 0 ≤ ∏ a, P a ^ c a := prod_nonneg fun a _ => pow_nonneg (hP a) _
+  calc (∏ a, P a ^ c a) * ((#(typeClass n c) : ℝ) * ∏ a, ((c a : ℝ) / n) ^ c a)
+      ≤ (∏ a, P a ^ c a) * 1 := mul_le_mul_of_nonneg_left h h0
+    _ = ∏ a, P a ^ c a := mul_one _
+
+/-- Relative entropy `D(Q ‖ P) = ∑ Q log (Q / P)` in nats. -/
+noncomputable def klDiv (Q P : α → ℝ) : ℝ := ∑ a, Q a * log (Q a / P a)
+
+/-- **Sanov-type bound.** For a distribution `P > 0` and a type `c` with `Q = c/n`,
+`Pⁿ(T_c) ≤ exp(-n D(Q ‖ P))`. -/
+theorem sum_typeClass_prodDist_le_exp (c : α → ℕ) (hc : ∑ a, c a = n) {P : α → ℝ}
+    (hP : ∀ a, 0 < P a) :
+    ∑ x ∈ typeClass n c, prodDist n P x ≤
+      exp (-(n * klDiv (fun a => (c a : ℝ) / n) P)) := by
+  have h := sum_typeClass_prodDist_mul_le c hc fun a => (hP a).le
+  have hQ : ∀ a, 0 < c a → (0 : ℝ) < (c a : ℝ) / n := fun a hpos => by
+    have hcn : c a ≤ n := hc ▸ single_le_sum (fun a _ => Nat.zero_le (c a)) (mem_univ a)
+    have : (0 : ℝ) < c a := by exact_mod_cast hpos
+    have : (0 : ℝ) < n := by exact_mod_cast hpos.trans_le hcn
+    positivity
+  have hpow : ∀ (R : α → ℝ), (∀ a, 0 < c a → 0 < R a) →
+      ∏ a, R a ^ c a = exp (∑ a, (c a : ℝ) * log (R a)) := by
+    intro R hR
+    rw [exp_sum]
+    refine prod_congr rfl fun a _ => ?_
+    rcases Nat.eq_zero_or_pos (c a) with h0 | hpos
+    · simp [h0]
+    · rw [← rpow_natCast, rpow_def_of_pos (hR a hpos), mul_comm]
+  rw [hpow _ hQ, hpow _ fun a _ => hP a] at h
+  have hkl : -(n * klDiv (fun a => (c a : ℝ) / n) P) =
+      ∑ a, (c a : ℝ) * log (P a) - ∑ a, (c a : ℝ) * log ((c a : ℝ) / n) := by
+    rw [klDiv, mul_sum, ← sum_sub_distrib, ← sum_neg_distrib]
+    refine sum_congr rfl fun a _ => ?_
+    rcases Nat.eq_zero_or_pos (c a) with h0 | hpos
+    · simp [h0]
+    · have hQa := hQ a hpos
+      have hn : (n : ℝ) ≠ 0 := by
+        intro hn
+        rw [hn, div_zero] at hQa
+        exact lt_irrefl _ hQa
+      rw [log_div hQa.ne' (hP a).ne']
+      field_simp
+      ring
+  rw [hkl, exp_sub, le_div_iff₀ (exp_pos _)]
+  exact h
 
 end MethodOfTypes
