@@ -863,6 +863,7 @@ import FTQCLean.ForMathlib.Probability.GamblersRuin
 import FTQCLean.ForMathlib.Probability.GaltonWatson
 import FTQCLean.ForMathlib.Probability.Karamata
 import FTQCLean.ForMathlib.Probability.Bonferroni
+import FTQCLean.ForMathlib.Probability.ClosedTesting
 import FTQCLean.ForMathlib.Probability.NeymanPearson
 import FTQCLean.ForMathlib.Probability.CouponCollector
 import FTQCLean.ForMathlib.Probability.PolyaUrn
