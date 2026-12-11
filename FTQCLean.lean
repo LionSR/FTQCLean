@@ -583,6 +583,7 @@ import FTQCLean.ForMathlib.Combinatorics.BoundedDifferences
 import FTQCLean.ForMathlib.Combinatorics.RademacherComplexity
 import FTQCLean.ForMathlib.Combinatorics.CauchyBinet
 import FTQCLean.ForMathlib.Combinatorics.MatrixTree
+import FTQCLean.ForMathlib.Combinatorics.BipartiteTrees
 import FTQCLean.ForMathlib.Combinatorics.MarcusTardos
 import FTQCLean.ForMathlib.Combinatorics.StanleyWilf
 import FTQCLean.ForMathlib.Matrix.HadamardInequality
