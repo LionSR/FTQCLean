@@ -674,6 +674,7 @@ import FTQCLean.ForMathlib.Probability.StatDist
 import FTQCLean.ForMathlib.Probability.UnionBound
 import FTQCLean.ForMathlib.Probability.Doeblin
 import FTQCLean.ForMathlib.Probability.PageRank
+import FTQCLean.ForMathlib.Probability.MetropolisHastings
 import FTQCLean.ForMathlib.Symplectic.Basic
 import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.ForMathlib.Symplectic.Counting
