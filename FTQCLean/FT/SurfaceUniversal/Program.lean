@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.SurfaceUniversal.Preparation
-import FTQCSkel.FT.SurfaceUniversal.Rotation
+import FTQCLean.FT.SurfaceUniversal.Preparation
+import FTQCLean.FT.SurfaceUniversal.Rotation
 
 /-!
 # Programs with noisy preparations and rotated Hadamards: the threshold

@@ -926,3 +926,8 @@ import FTQCLean.FT.Universal.ResetFirst
 import FTQCLean.FT.Universal.ResetState
 import FTQCLean.FT.Universal.Translate
 import FTQCLean.FT.Universal.Universal
+import FTQCLean.FT.SurfaceUniversal.Born
+import FTQCLean.FT.SurfaceUniversal.Cnot
+import FTQCLean.FT.SurfaceUniversal.Preparation
+import FTQCLean.FT.SurfaceUniversal.Program
+import FTQCLean.FT.SurfaceUniversal.Rotation
