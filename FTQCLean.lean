@@ -538,6 +538,7 @@ import FTQCLean.ForMathlib.Combinatorics.MoonMoser
 import FTQCLean.ForMathlib.Combinatorics.Bonami
 import FTQCLean.ForMathlib.Combinatorics.KKL
 import FTQCLean.ForMathlib.Combinatorics.FriedgutJunta
+import FTQCLean.ForMathlib.Combinatorics.MonotoneInfluence
 import FTQCLean.ForMathlib.Combinatorics.MotzkinStraus
 import FTQCLean.ForMathlib.Combinatorics.Ramsey333
 import FTQCLean.ForMathlib.Combinatorics.SmallRamsey
