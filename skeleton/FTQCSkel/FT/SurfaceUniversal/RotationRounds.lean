@@ -306,6 +306,26 @@ noncomputable def segsIdeal : List (Seg n) → Matrix (Fin n → F2) (Fin n → 
   | [] => 1
   | g :: l => segsIdeal l * g.ideal
 
+/-- **An operator of one type through a Pauli error** `X^{fx} Z^{fz}`: the sign of the overlap
+with the part of the other type. -/
+theorem op_mul_pauliErr (τ : Bool) (v fx fz : Fin n → F2) :
+    op τ v * pauliErr fx fz = sgn ((if τ then fz else fx) ⬝ᵥ v) • (pauliErr fx fz * op τ v) := by
+  have hz : Commute (op false v) (op false fz) := commute_op (Or.inl rfl)
+  have hx : Commute (op true v) (op true fx) := commute_op (Or.inl rfl)
+  cases τ
+  · rw [pauliErr, ← Matrix.mul_assoc, op_mul_op_of_ne (t := true) (s := false) (by decide),
+      Matrix.smul_mul, Matrix.mul_assoc, Matrix.mul_assoc, hz.eq]
+    simp
+  · rw [pauliErr, ← Matrix.mul_assoc, hx.eq, Matrix.mul_assoc,
+      op_mul_op_of_ne (t := false) (s := true) (by decide), Matrix.mul_smul]
+    simp [Matrix.mul_assoc]
+
+/-- `CodeDeformation.op_mul_pauliErr` on vectors. -/
+theorem op_mulVec_pauliErr (τ : Bool) (v fx fz : Fin n → F2) (w : (Fin n → F2) → ℂ) :
+    op τ v *ᵥ (pauliErr fx fz *ᵥ w) =
+      sgn ((if τ then fz else fx) ⬝ᵥ v) • (pauliErr fx fz *ᵥ (op τ v *ᵥ w)) := by
+  rw [Matrix.mulVec_mulVec, op_mul_pauliErr, Matrix.smul_mulVec, Matrix.mulVec_mulVec]
+
 /-- The branch of a concatenation of protocols: the first protocol, then the second with the
 outcome words shifted by the number of rounds of the first. -/
 theorem protoBranch_append : ∀ (P Q : Protocol n) (o : ℕ → ℕ → F2),
@@ -482,7 +502,31 @@ theorem rotation_segs_frame (hL : 2 ≤ L) (T : ℕ) {l : List (Seg (N L))}
           (pauliErr fx fz * segsOp l) *ᵥ (op true (X0 L) *ᵥ ψ) ∧
         op false (Zr L) *ᵥ ((pauliErr fx fz * segsOp l) *ᵥ ψ) =
           (pauliErr fx fz * segsOp l) *ᵥ (op false (Z0 L) *ᵥ ψ) := by
-  -- SKEL unit=g17.rotation_rounds size=L route=segs_law at σ = 0, then rotationT_allL; see unit
-  sorry
+  obtain ⟨κ, hκ⟩ := segs_law (stageD L) l hok 0
+  obtain ⟨o', ho'⟩ := segsIdeal_eq_protoBranch l
+  rw [hl] at ho'
+  obtain ⟨σ', ε, hrot⟩ := rotationT_allL hL T 0 o'
+  refine ⟨σ', ε, fun fx fz hX hZ hXr hZr ψ hψ => ?_⟩
+  have hrun : ∀ φ, InStage (stageD L) 0 φ → (pauliErr fx fz * segsOp l) *ᵥ φ =
+      κ • (pauliErr fx fz *ᵥ (protoBranch (rotProtoT L T) o' *ᵥ φ)) := by
+    intro φ hφ
+    rw [← Matrix.mulVec_mulVec, hκ φ hφ, ho', Matrix.mulVec_smul]
+  have hD := isCSS_stageD hL
+  obtain ⟨hin, hx, hz⟩ := hrot ψ hψ
+  rw [hrun ψ hψ, hrun (op true (X0 L) *ᵥ ψ) (hψ.op_logical hD true),
+    hrun (op false (Z0 L) *ᵥ ψ) (hψ.op_logical hD false)]
+  refine ⟨fun τ j hj => ?_, ?_, ?_⟩
+  · have hs : (if τ then fz else fx) ⬝ᵥ ((stageRot L).gens τ)[j] = σ' τ j := by
+      cases τ
+      · exact hZ j hj
+      · exact hX j hj
+    rw [Matrix.mulVec_smul, op_mulVec_pauliErr, hin τ j hj, Matrix.mulVec_smul, hs,
+      smul_smul (sgn _), sgn_mul_self, one_smul, Pi.zero_apply, Pi.zero_apply, sgn_zero, one_smul]
+  · have e : (if true = true then fz else fx) ⬝ᵥ Xr L = ε true := hXr
+    rw [Matrix.mulVec_smul, op_mulVec_pauliErr, hx, Matrix.mulVec_smul, e, smul_smul (sgn _),
+      sgn_mul_self, one_smul]
+  · have e : (if false = true then fz else fx) ⬝ᵥ Zr L = ε false := hZr
+    rw [Matrix.mulVec_smul, op_mulVec_pauliErr, hz, Matrix.mulVec_smul, e, smul_smul (sgn _),
+      sgn_mul_self, one_smul]
 
 end PatchRotation
