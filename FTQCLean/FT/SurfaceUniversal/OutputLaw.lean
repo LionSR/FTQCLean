@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceUniversal.Born
 import FTQCLean.FT.Tower.MagicRealize
-import FTQCSkel.FT.SurfaceUniversal.MagicSlot
+import FTQCLean.FT.SurfaceUniversal.MagicSlot
 
 /-!
 # The output distribution of a surface-code computation

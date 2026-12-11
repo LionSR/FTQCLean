@@ -935,3 +935,5 @@ import FTQCLean.FT.MeasurementFree.Deferral
 import FTQCLean.FT.MeasurementFree.DeferredLaw
 import FTQCLean.FT.MeasurementFree.UnitaryModel
 import FTQCLean.FT.MeasurementFree.Universal
+import FTQCLean.FT.SurfaceUniversal.MagicSlot
+import FTQCLean.FT.SurfaceUniversal.OutputLaw

@@ -58,6 +58,37 @@ local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
 /-- The product state of fifteen one-qubit states. -/
 def tensorVec (χ : Q15 → F2 → ℂ) : (Q15 → F2) → ℂ := fun x => ∏ i, χ i (x i)
 
+/-- The amplitudes of `|T⟩` are nonzero. -/
+theorem magicStateT_apply_ne_zero (a : F2) : magicStateT a ≠ 0 := by
+  rw [magicStateT_apply]
+  exact mul_ne_zero (Complex.exp_ne_zero _) (by simp)
+
+/-- `X⁰ Z⁰` is the identity. -/
+theorem xzMat_zero_zero : xzMat 0 0 = 1 := by
+  ext t s
+  simp [xzMat_apply, Matrix.one_apply]
+
+/-- The sign of a sum in `𝔽₂` is the product of the signs. -/
+theorem neg_one_pow_val_sum {ι : Type*} (s : Finset ι) (f : ι → F2) :
+    (-1 : ℂ) ^ (∑ i ∈ s, f i).val = ∏ i ∈ s, (-1 : ℂ) ^ (f i).val := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [sum_insert ha, prod_insert ha, ZMod.val_add, ← neg_one_pow_eq_pow_mod_two, pow_add, ih]
+
+/-- A nonzero `Z` error on at most two qubits of `QRM15` is detected: it is not in `C_X^⊥`, the
+Hamming code of distance three. -/
+theorem notMem_dual_C_X_of_card_le_two {e : Q15 → F2} (he : e ≠ 0)
+    (h : (univ.filter fun i => e i ≠ 0).card ≤ 2) : e ∉ QRM15.C_X.dual := by
+  intro hd
+  rw [QRM15.dual_C_X_eq_binaryHammingCode, binaryHammingCode] at hd
+  have h3 := ClassicalCode.le_minDist_iff.mp
+    (Matrix.IsHammingMatrix.three_le_minDist_ofCheck (isHammingMatrix_binaryHammingMatrix _)) e
+    hd 0 (Submodule.zero_mem _) he
+  rw [hammingDist_zero_right, hammingNorm] at h3
+  exact absurd h3 (by exact_mod_cast (by omega : ¬ 3 ≤ (univ.filter fun i => e i ≠ 0).card))
+
 open Classical in
 /-- **Protocol 13.2 on arbitrary bad inputs.** If at most two of the fifteen inputs are not
 multiples of `|T⟩`, every Kraus operator of the protocol gives a multiple of `|T⟩` (possibly
@@ -66,8 +97,62 @@ rejected. -/
 theorem protocol132Kraus_mulVec_tensorVec (b : Q15 → F2) (χ : Q15 → F2 → ℂ)
     (h : (univ.filter fun i => ¬ ∃ κ : ℂ, χ i = κ • magicStateT).card ≤ 2) :
     ∃ c : ℂ, protocol132Kraus b *ᵥ tensorVec χ = c • magicStateT := by
-  -- SKEL unit=g17.surface_magic size=L route=expand bad factors in T, ZT; see unit
-  sorry
+  have hT := magicStateT_apply_ne_zero
+  set α : Q15 → ℂ := fun i => (χ i 0 / magicStateT 0 + χ i 1 / magicStateT 1) / 2 with hα
+  set β : Q15 → ℂ := fun i => (χ i 0 / magicStateT 0 - χ i 1 / magicStateT 1) / 2 with hβ
+  have hdec : ∀ i a, χ i a = (α i + β i * (-1) ^ a.val) * magicStateT a := by
+    intro i a
+    rcases F2_cases a with rfl | rfl
+    · simp only [hα, hβ, ZMod.val_zero, pow_zero, mul_one]
+      field_simp [hT 0]
+      ring
+    · simp only [hα, hβ, show (1 : F2).val = 1 from rfl, pow_one, mul_neg_one]
+      field_simp [hT 1]
+      ring
+  have hbad : ∀ i, β i ≠ 0 → ¬ ∃ κ : ℂ, χ i = κ • magicStateT := by
+    rintro i hi ⟨κ, hκ⟩
+    refine hi ?_
+    simp only [hβ, hκ, Pi.smul_apply, smul_eq_mul, mul_div_assoc, div_self (hT 0),
+      div_self (hT 1), sub_self, zero_div]
+  set w : (Q15 → F2) → ℂ := fun e => ∏ i, if e i = 0 then α i else β i with hw
+  set Ψ := magicState (Clifford.transversalT Q15) with hΨ
+  have hexp : tensorVec χ = ∑ e, w e • (Pauli.toMatrix (Pauli.ofZ e) *ᵥ Ψ) := by
+    funext y
+    have hprod : ∏ i, (α i + β i * (-1) ^ (y i).val) =
+        ∑ e : Q15 → F2, w e * ∏ i, (-1 : ℂ) ^ (e i * y i).val := by
+      calc ∏ i, (α i + β i * (-1) ^ (y i).val)
+          = ∏ i, ∑ a : F2, (if a = 0 then α i else β i) * (-1 : ℂ) ^ (a * y i).val := by
+            refine prod_congr rfl fun i _ => ?_
+            rw [sum_F2]
+            simp
+        _ = ∑ e : Q15 → F2, ∏ i, (if e i = 0 then α i else β i) * (-1 : ℂ) ^ (e i * y i).val :=
+            Fintype.prod_sum _
+        _ = _ := by simp only [hw, prod_mul_distrib]
+    simp only [tensorVec, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+      CSSCode.toMatrix_ofZ_mulVec_apply, hΨ, magicState_transversalT, hdec, prod_mul_distrib,
+      hprod, dotProduct, neg_one_pow_val_sum, sum_mul, mul_assoc]
+  have hterm : ∀ e : Q15 → F2, ∃ c : ℂ,
+      w e • (protocol132Kraus b *ᵥ (Pauli.toMatrix (Pauli.ofZ e) *ᵥ Ψ)) =
+        c • magicStateT := by
+    intro e
+    rw [hΨ, protocol132Kraus_mulVec_ofZ]
+    split_ifs with he
+    · by_cases hw0 : w e = 0
+      · exact ⟨0, by rw [hw0, zero_smul, zero_smul]⟩
+      have he0 : e = 0 := by
+        by_contra hne
+        refine notMem_dual_C_X_of_card_le_two hne ((card_le_card fun i hi => ?_).trans h) he
+        simp only [mem_filter, mem_univ, true_and] at hi ⊢
+        refine hbad i fun h0 => hw0 ?_
+        exact prod_eq_zero (mem_univ i) (by simp [hi, h0])
+      subst he0
+      exact ⟨w 0 * ((-1 : ℂ) ^ ((0 : Q15 → F2) ⬝ᵥ b).val * telNorm Q15), by
+        simp only [zero_dotProduct, xzMat_zero_zero, one_mulVec, smul_smul]⟩
+    · exact ⟨0, by rw [smul_zero, zero_smul]⟩
+  choose c hc using hterm
+  refine ⟨∑ e, c e, ?_⟩
+  rw [hexp, mulVec_sum, sum_smul]
+  simp only [mulVec_smul, hc]
 
 variable {Loc : Type*} [DecidableEq Loc] {Ω : Type*}
 
