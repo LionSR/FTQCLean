@@ -659,6 +659,7 @@ import FTQCLean.ForMathlib.Combinatorics.SubmodularGreedy
 import FTQCLean.ForMathlib.Combinatorics.KnapsackGreedy
 import FTQCLean.ForMathlib.Combinatorics.IntervalScheduling
 import FTQCLean.ForMathlib.Combinatorics.WeightedIntervalScheduling
+import FTQCLean.ForMathlib.Combinatorics.FloydWarshall
 import FTQCLean.ForMathlib.Combinatorics.SmithRule
 import FTQCLean.ForMathlib.Combinatorics.JacksonRule
 import FTQCLean.ForMathlib.Combinatorics.JohnsonFlowShop
