@@ -94,6 +94,7 @@ import FTQCLean.Classical.SmallCodes
 import FTQCLean.Classical.SelfDualExistence
 import FTQCLean.Classical.PerfectParameters
 import FTQCLean.Classical.MassFormula
+import FTQCLean.Classical.SelfDualGV
 import FTQCLean.Classical.Cyclic.QuantumGolay
 import FTQCLean.Classical.Cyclic.BinaryGolayWeights
 import FTQCLean.Classical.Cyclic.QuantumTernaryGolay

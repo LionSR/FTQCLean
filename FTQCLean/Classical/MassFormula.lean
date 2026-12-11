@@ -104,36 +104,39 @@ theorem good_snoc_iff (U : LinearCode (ZMod 2) ι) {j : ℕ} (s : Fin j → ι �
 
 /-! ### Counting -/
 
+/-- The base sequence (only `𝟙`) is good in a code containing `𝟙`, for even lengths. -/
+theorem good_zero (U : LinearCode (ZMod 2) ι) (hU : (1 : ι → ZMod 2) ∈ U)
+    (hn : Even (Fintype.card ι)) [Nonempty ι] (s : Fin 0 → ι → ZMod 2) : Good U s := by
+  have hr : Set.range (Fin.cons 1 s : Fin 1 → ι → ZMod 2) = {1} := by
+    rw [Fin.range_cons, Set.range_eq_empty, insert_empty_eq]
+  refine ⟨linearIndependent_finCons.2 ⟨linearIndependent_empty_type, ?_⟩, ?_, ?_⟩
+  · rw [Set.range_eq_empty, Submodule.span_empty, Submodule.mem_bot]
+    intro h
+    have := congrFun h (Classical.arbitrary ι)
+    simp at this
+  · rw [span1, hr, Submodule.span_le, Set.singleton_subset_iff]
+    exact hU
+  · rw [span1, hr, span_le_dual_iff]
+    simp only [Set.mem_singleton_iff, forall_eq]
+    exact one_dotProduct_one hn
+
 open scoped Classical in
 theorem card_good_zero (U : LinearCode (ZMod 2) ι) (hU : (1 : ι → ZMod 2) ∈ U)
     (hn : Even (Fintype.card ι)) [Nonempty ι] :
     #(univ.filter fun s : Fin 0 → ι → ZMod 2 => Good U s) = 1 := by
-  classical
-  have hgood : ∀ s : Fin 0 → ι → ZMod 2, Good U s := by
-    intro s
-    have hr : Set.range (Fin.cons 1 s : Fin 1 → ι → ZMod 2) = {1} := by
-      rw [Fin.range_cons, Set.range_eq_empty, insert_empty_eq]
-    refine ⟨linearIndependent_finCons.2 ⟨linearIndependent_empty_type, ?_⟩, ?_, ?_⟩
-    · rw [Set.range_eq_empty, Submodule.span_empty, Submodule.mem_bot]
-      intro h
-      have := congrFun h (Classical.arbitrary ι)
-      simp at this
-    · rw [span1, hr, Submodule.span_le, Set.singleton_subset_iff]
-      exact hU
-    · rw [span1, hr, span_le_dual_iff]
-      simp only [Set.mem_singleton_iff, forall_eq]
-      exact one_dotProduct_one hn
-  rw [filter_true_of_mem fun s _ => hgood s, card_univ, Fintype.card_unique]
+  rw [filter_true_of_mem fun s _ => good_zero U hU hn s, card_univ, Fintype.card_unique]
 
 open scoped Classical in
-theorem card_good_succ (U : LinearCode (ZMod 2) ι) {j : ℕ} (f : ℕ)
-    (hf : ∀ s : Fin j → ι → ZMod 2, Good U s →
-      #(univ.filter fun v => v ∈ U ∧ v ∈ (span1 s).dual ∧ v ∉ span1 s) = f) :
-    #(univ.filter fun t : Fin (j + 1) → ι → ZMod 2 => Good U t) =
-      #(univ.filter fun s : Fin j → ι → ZMod 2 => Good U s) * f := by
+/-- **Counting by extension.** If the sequences of length `j + 1` satisfying `P` are the
+extensions `snoc s v` of sequences satisfying `Q` by `v ∈ A s`, and each `A s` has `f`
+elements, then `#P = #Q · f`. -/
+theorem card_succ_of_snoc {j : ℕ} (P : (Fin (j + 1) → ι → ZMod 2) → Prop)
+    (Q : (Fin j → ι → ZMod 2) → Prop) (A : (Fin j → ι → ZMod 2) → (ι → ZMod 2) → Prop)
+    (hP : ∀ s v, P (Fin.snoc s v) ↔ Q s ∧ A s v) (f : ℕ)
+    (hf : ∀ s, Q s → #(univ.filter (A s)) = f) :
+    #(univ.filter P) = #(univ.filter Q) * f := by
   classical
-  rw [card_eq_sum_card_fiberwise (f := Fin.init)
-    (t := univ.filter fun s : Fin j → ι → ZMod 2 => Good U s)]
+  rw [card_eq_sum_card_fiberwise (f := Fin.init) (t := univ.filter Q)]
   · rw [← smul_eq_mul, ← sum_const]
     refine sum_congr rfl fun s hs => ?_
     rw [mem_filter] at hs
@@ -142,11 +145,11 @@ theorem card_good_succ (U : LinearCode (ZMod 2) ι) {j : ℕ} (f : ℕ)
     · intro t ht
       simp only [coe_filter, mem_filter, mem_univ, true_and, Set.mem_ofPred_eq] at ht ⊢
       have := ht.1
-      rw [← Fin.snoc_init_self t, ht.2, good_snoc_iff] at this
+      rw [← Fin.snoc_init_self t, ht.2, hP] at this
       exact this.2
     · intro v hv
       simp only [coe_filter, mem_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hv ⊢
-      exact ⟨(good_snoc_iff U s v).2 ⟨hs.2, hv⟩, by simp⟩
+      exact ⟨(hP s v).2 ⟨hs.2, hv⟩, by simp⟩
     · intro t ht
       simp only [coe_filter, mem_filter, mem_univ, true_and, Set.mem_ofPred_eq] at ht
       change Fin.snoc s (t (Fin.last j)) = t
@@ -156,8 +159,16 @@ theorem card_good_succ (U : LinearCode (ZMod 2) ι) {j : ℕ} (f : ℕ)
       simp
   · intro t ht
     simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at ht ⊢
-    rw [← Fin.snoc_init_self t, good_snoc_iff] at ht
+    rw [← Fin.snoc_init_self t, hP] at ht
     exact ht.1
+
+open scoped Classical in
+theorem card_good_succ (U : LinearCode (ZMod 2) ι) {j : ℕ} (f : ℕ)
+    (hf : ∀ s : Fin j → ι → ZMod 2, Good U s →
+      #(univ.filter fun v => v ∈ U ∧ v ∈ (span1 s).dual ∧ v ∉ span1 s) = f) :
+    #(univ.filter fun t : Fin (j + 1) → ι → ZMod 2 => Good U t) =
+      #(univ.filter fun s : Fin j → ι → ZMod 2 => Good U s) * f := by
+  convert card_succ_of_snoc _ _ _ (good_snoc_iff U) f fun s hs => by convert hf s hs
 
 open scoped Classical in
 theorem card_mem (W : LinearCode (ZMod 2) ι) :
