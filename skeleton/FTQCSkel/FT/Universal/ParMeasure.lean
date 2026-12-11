@@ -94,11 +94,18 @@ noncomputable def ctrlMat (V : (Λ → F2) → Matrix.unitaryGroup (K → F2) �
       (V fun a => x (.inr a)).val (fun k => x (.inl k)) (fun k => y (.inl k))
     else 0
 
--- SKEL unit=g10.par_measure size=M route=block diagonal in the control; each block is unitary
 /-- A gate controlled by qubits is unitary. -/
 theorem ctrlMat_mem_unitaryGroup (V : (Λ → F2) → Matrix.unitaryGroup (K → F2) ℂ) :
     ctrlMat V ∈ Matrix.unitaryGroup (K ⊕ Λ → F2) ℂ := by
-  sorry
+  set e : (K ⊕ Λ → F2) ≃ (K → F2) × (Λ → F2) := Equiv.sumArrowEquivProdArrow K Λ F2
+  have h : ctrlMat V = (Matrix.blockDiagonal fun b => (V b).val).submatrix e e := by
+    ext x y
+    simp only [ctrlMat, Matrix.of_apply, Matrix.submatrix_apply, Matrix.blockDiagonal_apply, e,
+      Equiv.sumArrowEquivProdArrow, Equiv.coe_fn_mk, Function.comp_def]
+  rw [h, Matrix.mem_unitaryGroup_iff', star_eq_conjTranspose, conjTranspose_submatrix,
+    submatrix_mul_equiv, blockDiagonal_conjTranspose, ← blockDiagonal_mul]
+  simp_rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem (SetLike.coe_mem _)]
+  rw [← Pi.one_def, blockDiagonal_one, submatrix_one_equiv]
 
 /-- A gate controlled by qubits, as a unitary. -/
 noncomputable def ctrlU (V : (Λ → F2) → Matrix.unitaryGroup (K → F2) ℂ) :
@@ -114,6 +121,9 @@ noncomputable def cnotU : Matrix.unitaryGroup (Unit ⊕ Unit → F2) ℂ :=
 /-- One qubit of a register, as an embedding. -/
 def unitEmb {α : Type} (a : α) : Unit ↪ α :=
   ⟨fun _ => a, fun _ _ _ => rfl⟩
+
+/-- The embedding of one qubit takes the value of that qubit. -/
+@[simp] theorem unitEmb_apply {α : Type} (a : α) (u : Unit) : unitEmb a u = a := rfl
 
 variable {G : Type} {κ lam : G → Type}
 
@@ -180,7 +190,6 @@ noncomputable def mLaw (V : ∀ g, (lam g → F2) → Matrix.unitaryGroup (κ g 
 
 omit [∀ g, Fintype (κ g)] [∀ g, DecidableEq (κ g)] [∀ g, Fintype (lam g)]
   [∀ g, DecidableEq (lam g)] in
--- SKEL unit=g10.par_measure size=M route=embMat_apply; the sum over y' reduces to the register part
 /-- **A controlled gate of the deferred circuit acts on every branch of the records as the
 selected gate.** -/
 theorem embMat_ctrlMat_mulVec {K Λ : Type} [Fintype K] [DecidableEq K] [Fintype Λ]
@@ -189,17 +198,91 @@ theorem embMat_ctrlMat_mulVec {K Λ : Type} [Fintype K] [DecidableEq K] [Fintype
     (CompilingEmbedded.embMat (e.sumMap s) (ctrlMat W) *ᵥ Φ) y =
       (CompilingEmbedded.embMat e (W fun a => y (.inr (s a))).val *ᵥ
         fun x => Φ (Sum.elim x fun r => y (.inr r))) fun q => y (.inl q) := by
-  sorry
+  simp only [mulVec, dotProduct]
+  rw [← (Equiv.sumArrowEquivProdArrow ι R F2).symm.sum_comp, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  have hsymm : ∀ p : (ι → F2) × (R → F2),
+      (Equiv.sumArrowEquivProdArrow ι R F2).symm p = Sum.elim p.1 p.2 := fun _ => rfl
+  rw [Finset.sum_eq_single (fun r => y (.inr r))]
+  · have hiff : (∀ i : ι ⊕ R, (∀ k, e.sumMap s k ≠ i) → y i = Sum.elim x (fun r => y (.inr r)) i)
+        ↔ ∀ i, (∀ k, e k ≠ i) → y (.inl i) = x i := by
+      refine ⟨fun h i hi => h (.inl i) ?_, ?_⟩
+      · rintro (k | k) hk
+        · exact hi k (Sum.inl_injective hk)
+        · exact Sum.inr_ne_inl hk
+      · rintro h (i | r) hi
+        · exact h i fun k hk => hi (.inl k) (congrArg Sum.inl hk)
+        · rfl
+    simp only [hsymm, CompilingEmbedded.embMat_apply, ctrlMat, Matrix.of_apply, hiff]
+    simp only [Function.comp_apply, Function.Embedding.coe_sumMap, Sum.map_inr, Sum.map_inl,
+      Sum.elim_inr, Sum.elim_inl, ↓reduceIte]
+    rfl
+  · intro ρ _ hρ
+    simp only [hsymm, CompilingEmbedded.embMat_apply, ctrlMat, Matrix.of_apply]
+    split_ifs with h1 h2
+    · refine absurd (funext fun r => ?_) hρ
+      by_cases hr : ∃ a, s a = r
+      · obtain ⟨a, rfl⟩ := hr
+        exact (congrFun h2 a).symm
+      · refine (h1 (.inr r) ?_).symm
+        rintro (k | k) hk
+        · exact Sum.inl_ne_inr hk
+        · exact hr ⟨k, Sum.inr_injective hk⟩
+    all_goals exact zero_mul _
+  · exact fun h => absurd (Finset.mem_univ _) h
 
 omit [∀ g, Fintype (κ g)] [∀ g, DecidableEq (κ g)] [∀ g, Fintype (lam g)]
   [∀ g, DecidableEq (lam g)] in
--- SKEL unit=g10.par_measure size=S route=embMat_apply, permM_apply; one term of the sum
+/-- **The entries of the `CNOT` of a deferred measurement**: one nonzero entry in every row. -/
+theorem embMat_cnot_apply (q : ι) (s : R) (y y' : ι ⊕ R → F2) :
+    CompilingEmbedded.embMat ((unitEmb q).sumMap (unitEmb s)) cnotU.val y y' =
+      if y' = Function.update y (.inr s) (y (.inr s) + y (.inl q)) then 1 else 0 := by
+  rw [CompilingEmbedded.embMat_apply]
+  change (if _ then DepthOne.permM _ _ _ else 0) = _
+  rw [DepthOne.permM_apply]
+  have hqs : (Sum.inl q : ι ⊕ R) ≠ .inr s := Sum.inl_ne_inr
+  by_cases h : y' = Function.update y (.inr s) (y (.inr s) + y (.inl q))
+  · subst h
+    have hC : ∀ i, (∀ k, (unitEmb q).sumMap (unitEmb s) k ≠ i) →
+        y i = Function.update y (.inr s) (y (.inr s) + y (.inl q)) i := fun i hi =>
+      (Function.update_of_ne (fun h => hi (.inr ()) h.symm) _ _).symm
+    have hP : y ∘ (unitEmb q).sumMap (unitEmb s) = cxMap (.inl ()) (.inr ())
+        (Function.update y (.inr s) (y (.inr s) + y (.inl q)) ∘
+          (unitEmb q).sumMap (unitEmb s)) := by
+      funext k
+      rcases k with ⟨⟩ | ⟨⟩ <;>
+        simp [cxMap, add_assoc, CharTwo.add_self_eq_zero]
+    simp only [hP, ↓reduceIte]
+    exact ite_eq_left hC
+  · rw [ite_eq_right_iff.2 fun h' => absurd h' h]
+    split_ifs with hC hP
+    · refine absurd (funext fun i => ?_) h
+      have h1 := congrFun hP (.inl ())
+      have h2 := congrFun hP (.inr ())
+      simp [cxMap] at h1 h2
+      by_cases his : i = .inr s
+      · subst his
+        simp [h2, ← h1, add_assoc, CharTwo.add_self_eq_zero]
+      · rw [Function.update_of_ne his]
+        by_cases hiq : i = .inl q
+        · subst hiq
+          exact h1.symm
+        · refine (hC i fun k => ?_).symm
+          rcases k with ⟨⟩ | ⟨⟩
+          · exact fun h => hiq h.symm
+          · exact fun h => his h.symm
+    · rfl
+    · rfl
+
+omit [∀ g, Fintype (κ g)] [∀ g, DecidableEq (κ g)] [∀ g, Fintype (lam g)]
+  [∀ g, DecidableEq (lam g)] in
 /-- **The `CNOT` of a deferred measurement** adds the measured qubit to the qubit of the
 slot. -/
 theorem embMat_cnot_mulVec (q : ι) (s : R) (Φ : (ι ⊕ R → F2) → ℂ) (y : ι ⊕ R → F2) :
     (CompilingEmbedded.embMat ((unitEmb q).sumMap (unitEmb s)) cnotU.val *ᵥ Φ) y =
       Φ (Function.update y (.inr s) (y (.inr s) + y (.inl q))) := by
-  sorry
+  simp only [mulVec, dotProduct, embMat_cnot_apply, ite_mul, one_mul, zero_mul,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
 -- SKEL unit=g10.par_measure size=L route=induction from the end; Ψ ρ x is the amplitude at (x, ρ)
 /-- **The principle of deferred measurement**: the outcome law of an ideal circuit with
