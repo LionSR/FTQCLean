@@ -321,6 +321,24 @@ chain because $S_p$ lies in the graph subspace of the correction.
 state-level semantics of the circuit, and the law of the ideal records (the Born law of the
 logical circuit) and the initial state are not part of the statement.
 
+\paragraph{The output law.} For a noiseless block circuit preparing the initial blocks in CSS
+states $|V_i\rangle$ with $C_X\le V_i\le C_Z^\perp$ and the ancilla pairs in the CSS states of
+the gates, the Born law of its corrected $Z$ read-out equals the Born law of the logical circuit
+on the tensor product of the logical CSS states, on the blocks alive at the end
+(\leanid{SingleShotBlocks.BlockCSS.Prep.bornLaw_corrOut_eq_logicalBorn}); this is exact. Under
+noise, the law of the corrected read-out is within $\varepsilon$ of that Born law in total
+variation (\leanid{SingleShotBlocks.BlockCSS.Prep.TeleCSSBound.tvDist_frameReadOut_le}), and the
+constant-overhead protocol carries this bound
+(\leanid{SingleShotCSSFamily.constant_overhead_protocol_born}).
+
+\textbf{Scope restriction (frame reading; ready and live blocks; $Z$ read-out).} The record of a
+noisy run is taken to be the record of the noiseless circuit plus the decoded Pauli flips, the
+tape of the circuit independent of the noise sample; this reading is not derived from a physical
+noisy extraction circuit. The data block of every step and every block read at the end are
+alive (readiness of the blocks, needed for the records, follows from liveness); the final
+read-out is in the $Z$ basis; the logical circuit is a product of circuits on single blocks; the
+initial blocks of the noisy run are perfect.
+
 \section{Elimination}
 
 The hypothesis at level $0$ is discharged for the ancilla \leanid{cssGate} of every frame pair

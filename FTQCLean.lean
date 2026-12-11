@@ -824,11 +824,14 @@ import FTQCLean.FT.HGPSingleShotSpace
 import FTQCLean.FT.HGPSingleShotStagger
 import FTQCLean.FT.HGPSingleShotTeleport
 import FTQCLean.FT.HGPSingleShotTeleportCSS
+import FTQCLean.FT.HGPSingleShotTeleportCircuitLaw
+import FTQCLean.FT.HGPSingleShotTeleportDefect
 import FTQCLean.FT.HGPSingleShotTeleportFrame
 import FTQCLean.FT.HGPSingleShotTeleportIdeal
 import FTQCLean.FT.HGPSingleShotTeleportLaw
 import FTQCLean.FT.HGPSingleShotTeleportLogical
 import FTQCLean.FT.HGPSingleShotTeleportLogicalLaw
+import FTQCLean.FT.HGPSingleShotTeleportPrep
 import FTQCLean.FT.HGPSingleShotTeleportStep
 import FTQCLean.FT.HGPSingleShotThreshold
 import FTQCLean.FT.HGPSurgery
@@ -1188,6 +1191,8 @@ import FTQCLean.FT.Tower.BaconShorTower
 import FTQCLean.FT.Tower.BaconShorTowerGadgets
 import FTQCLean.FT.Tower.BitCircuit
 import FTQCLean.FT.Tower.BitThreshold
+import FTQCLean.FT.Tower.BlockCSSLaw
+import FTQCLean.FT.Tower.BlockCSSProgram
 import FTQCLean.FT.Tower.BlockFrames
 import FTQCLean.FT.Tower.BornBridge
 import FTQCLean.FT.Tower.CSS.Action
