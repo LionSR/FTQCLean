@@ -95,7 +95,6 @@ def outputLaw [DecidableEq X] (R : Realization P Loc Θ Φ V) (ν : (Fin P.lengt
   ∑ ω with out (fun t => R.bit (ω t)) = x, R.μ ν φ ω
 
 open Classical in
--- SKEL unit=g17.su3_threshold size=S route=causal_statDist_le and sum_vecNormSq_progOp
 /-- **The output of a realization is close to the ideal output of the program**: the
 statistical distance is at most the probability that some gadget is not good. -/
 theorem statDist_le [Nonempty Θ] [Fintype Φ] [Fintype X] [DecidableEq X]
@@ -103,11 +102,13 @@ theorem statDist_le [Nonempty Θ] [Fintype Φ] [Fintype X] [DecidableEq X]
     (hν1 : ∑ f, ν f = 1) (out : (Fin P.length → F2) → X) (φ : (κ → F2) → ℂ)
     (hφ : vecNormSq φ = 1) :
     statDist (R.outputLaw ν out φ) (progLaw P out φ) ≤
-      ∑ ω with ¬ ∀ t, R.good t ω, R.μ ν φ ω := by
-  sorry
+      ∑ ω with ¬ ∀ t, R.good t ω, R.μ ν φ ω :=
+  causal_statDist_le (W := κ → F2) P.length R.A R.flt R.bit R.causal R.complete R.enc
+    R.enc_norm (progOp P) R.c R.good R.causal_c
+    (fun t ω f l => by convert R.unbiased t ω f l) R.law ν hν hν1 out φ hφ
+    (sum_vecNormSq_progOp P φ ▸ hφ)
 
 open Classical in
--- SKEL unit=g17.su3_threshold size=S route=Witnessed.biUnion over the steps and Witnessed.prob_le
 /-- **The probability that some gadget is not good.** If the event that gadget `t` is not good
 is witnessed by fault sets in `region t` with bound `β`, then under local stochastic noise of
 strength `p` on the fault path the probability that some gadget is not good is at most the
@@ -118,7 +119,11 @@ theorem prob_not_good_le [Fintype Loc] [DecidableEq Loc] (R : Realization P Loc 
     (μ : (Fin P.length → Θ) → ℝ) (hμ : ∀ ω, 0 ≤ μ ω)
     (noise : IsLocalStochastic (pathLaw R.path μ) (fun _ => p)) :
     ∑ ω with ¬ ∀ t, R.good t ω, μ ω ≤ P.length * β := by
-  sorry
+  have h := Witnessed.biUnion (fun _ => hp) univ (fun t _ => hW t)
+  rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at h
+  refine Witnessed.prob_le hμ noise (h.mono subset_rfl (fun ω hω => ?_) le_rfl)
+  obtain ⟨t, ht⟩ := not_forall.mp hω
+  exact ⟨t, mem_univ t, ht⟩
 
 end Realization
 
