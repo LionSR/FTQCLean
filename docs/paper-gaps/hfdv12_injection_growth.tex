@@ -99,8 +99,9 @@ $m+1$, in \texttt{FTQCLean/FT/LatticeSurgeryGrowth.lean}. The library draws
 the patch transposed, so the logical $X$ strings are rows and the growth past
 their ends adds a column: the grown patch is the rectangular planar code
 $\mathrm{HGP}(H_m,H_{m+1})$ of the open repetition checks
-(\leanid{PatchGrowth.colGrownCode}), with $m+1$ new data qubits in the new
-column and $m$ new dual qubits.
+(\leanid{PatchGrowth.rectCode}, the code $\mathrm{HGP}(H_a,H_b)$ with $a+1$
+rows and $b+1$ columns of data qubits, here $a=m$ and $b=m+1$), with $m+1$ new
+data qubits in the new column and $m$ new dual qubits.
 \begin{itemize}
 \item The operator identity~\eqref{eq:hfdv12_injection_growth_product}: the
   bit strings of the new faces sum to the old right column plus the new column
@@ -127,14 +128,38 @@ column and $m$ new dual qubits.
   $X$ frame. Here $W$ is the set of configurations whose restriction to the
   small patch is an $X$ stabilizer, and $\bar Z$ is the left column, which the
   growth does not touch.
+\item Growth past the ends of the logical $Z$ strings, with every new qubit in
+  $\ket0$ as printed, on the physical qubits: the rectangular patch with $a+1$
+  rows is grown by one row at the bottom, where its $\bar Z$ columns end, and
+  the $X$ checks and then the $Z$ checks of the grown patch are measured. For
+  every $\alpha,\beta$ and every outcome, the branch is
+  $c\,Z(w)(\alpha\ket{\bar0}+\beta\ket{\bar1})$ in the grown patch
+  (\leanid{PatchGrowth.rowGrow_frame}). It is the planar instance of code
+  deformation by qubits in $\ket0$ (\leanid{PatchGrowth.deform_frame_zero}): if
+  $U$ lies in $C_Z^\perp$ and is orthogonal to $\bar Z$, then measuring the
+  checks on $\alpha\ket{U}+\beta\ket{\bar x+U}$ preserves the logical state up
+  to a $Z$ frame. This is not a second proof: it is the previous statement for
+  the dual code $(C_Z,C_X)$, conjugated by transversal Hadamard, which exchanges
+  $\ket+$ and $\ket0$ and the two kinds of checks. Here $U$ is the set of
+  configurations that vanish on the new qubits and restrict to an $X$
+  stabilizer of the small patch (\leanid{PatchGrowth.zeroExt_cosetW}).
+\item Growth in both directions, Fig.~7(d), with the corrected initial states:
+  from the planar patch of distance $m+1$, first a column in $\ket+$ past the
+  $\bar X$ ends, then a row in $\ket0$ past the $\bar Z$ ends, the new corner
+  qubit included. For every $\alpha,\beta$ and all outcomes of the four rounds
+  of measurement, the branch is
+  $c\,X(w_X)Z(w_Z)(\alpha\ket{\bar0}+\beta\ket{\bar1})$ in the planar patch of
+  distance $m+2$ (\leanid{PatchGrowth.surfaceGrowBoth_frame}). The $X$ frame of
+  the first step passes through the second step and shifts its $Z$ outcomes by
+  its syndrome (\leanid{PatchGrowth.twoRound_ofX_mulVec}).
 \end{itemize}
 
 \section{Not formalized}
-The growth past the ends of the logical $Z$ strings is formalized only at the
-level of logical blocks (\leanid{LatticeSurgery.grow_by_merge}), not on the
-physical qubits. The injection itself is formalized for every distance
-directly, so the growth stage is not needed to obtain an injected patch of any
-distance; faults are not modelled.
+Each growth step is proved once, from distance $m+1$ to $m+2$; the repetition
+``to any desired code distance'' is not stated as a theorem, since the Pauli
+frame left by one step is not carried through the next. The injection itself
+is formalized for every distance directly, so the growth stage is not needed to
+obtain an injected patch of any distance. Faults are not modelled.
 
 \begin{thebibliography}{1}
 \bibitem{HFDV12}

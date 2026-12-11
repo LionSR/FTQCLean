@@ -52,7 +52,7 @@ forms, or only part of the unnumbered content), **not found**.
 | Def 1.8 independent channel | done | `ManyBody.prodFamily`, `map_pi_eq_piMap` (`Quantum/Channel/DiamondNorm.lean`) | |
 | Def 1.9 weight / `t`-qubit error | done | `KrausFamily.IsSiteErrors` (`Quantum/Channel/Noise.lean`), `ManyBody.weightAtMostOperators` | |
 | Def 1.10 `t`-qubit erasure | done | `KrausFamily.IsErasures` (`Quantum/Channel/Noise.lean`) | |
-| Thm 1.1 independent channel ≈ `t`-qubit error map | restricted | `theorem_1_1`, `theorem_1_1_choose`, `theorem_1_1_qubit` (`Quantum/Channel/IndependentNoise.lean`) | Weaker constant: prefactor `1 + (1 + 3ε)^n` instead of `5`, base `4eε` instead of `(4e+2)ε`, and the stronger hypothesis `4ε(n−t−1) ≤ t+1` instead of `ε ≤ (t+1)/(n−t−1)`. The module records gaps in the book's proof (eqs. (1.60), (1.63), (1.65)) that make the printed constant unproved |
+| Thm 1.1 independent channel ≈ `t`-qubit error map | done | `theorem_1_1`, `theorem_1_1_of_succ_le` (`Quantum/Channel/IndependentNoiseBook.lean`) | The printed statement, constants `5` and `(4e+2)ε`, by another argument; the construction of the book's proof gives the weaker bound of `exists_siteErrors_approx_choose_of_card_le` (`Quantum/Channel/IndependentNoise.lean`), and the module records gaps in the book's proof (eqs. (1.60), (1.63), (1.65)) |
 | Lemma 1.2 binomial tail bounds | done | `binomial_tail_le`, `sum_choose_mul_pow_le` (`ForMathlib/Combinatorics/BinomialTail.lean`, `Quantum/Channel/DiamondBounds.lean`) | |
 | Lemma 1.3 Kraus form near the identity | done | `lemma_1_3`, sharper `exists_kraus_near_id` (`Quantum/Channel/IndependentNoise.lean`) | |
 

@@ -275,19 +275,6 @@ theorem memResRate_anti {D k k' : ℕ} (hD : 1 ≤ D) (h : k ≤ k') :
   unfold memResRate
   exact pow_le_pow_left₀ h0 (by linarith) 4
 
-/-- The bit rate of the memory stages is below their residual rate. -/
-theorem memBitRate_le_memResRate {D k V V' : ℕ} (hD : 1 ≤ D) (hV : 1 ≤ V) (hV' : 1 ≤ V') :
-    memBitRate D k V V' ≤ memResRate D k := by
-  obtain ⟨-, -, hs0, hs1, hs'0, hs'1, -, -, hpb, h2s', h2s, -⟩ :=
-    memRates_spec (k := k) hD hV hV'
-  have h2V : (1 : ℝ) ≤ 2 ^ V := one_le_pow₀ (by norm_num)
-  have h2V' : (1 : ℝ) ≤ 2 ^ V' := one_le_pow₀ (by norm_num)
-  have h1 : memS' D k V V' ^ V' ≤ memS' D k V V' := pow_le_of_le_one hs'0 hs'1 (by omega)
-  have h2 : memS' D k V V' ≤ memS D k V ^ V := le_trans (by nlinarith) h2s'
-  have h3 : memS D k V ^ V ≤ memS D k V := pow_le_of_le_one hs0 hs1 (by omega)
-  have h4 : memS D k V ≤ memResRate D k := le_trans (by nlinarith) h2s.le
-  linarith
-
 end Rates
 
 /-! ## Readout of a transversally measured block -/

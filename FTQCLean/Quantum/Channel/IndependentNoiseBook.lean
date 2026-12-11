@@ -9,9 +9,10 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 /-!
 # Theorem 1.1 with the book's constants
 
-`FTQCLean.Quantum.Channel.IndependentNoise` proves Theorem 1.1 with a prefactor
-`1 + (1 + a)^n` and under a smallness hypothesis that the printed statement does not carry; the
-printed proof has gaps at eqs. (1.60), (1.63) and (1.65) (recorded there). This file proves the
+`FTQCLean.Quantum.Channel.IndependentNoise` builds the `t`-site error map of Theorem 1.1 and
+bounds its distance with a prefactor `1 + (1 + a)^n` and under a smallness hypothesis that the
+printed statement does not carry (`exists_siteErrors_approx_choose_of_card_le`); the printed
+proof has gaps at eqs. (1.60), (1.63) and (1.65) (recorded there). This file proves the
 printed statement itself, with the constants `5` and `4e + 2`.
 
 The argument: the bound `5 C(n, t + 1) ((4e + 2) ε)^(t+1)` is trivial when it exceeds `1`, since
@@ -32,7 +33,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 
 * `IndependentNoise.pow_div_le_choose`: `(n / k)^k ≤ C(n, k)` for `k ≤ n`.
 * `IndependentNoise.theorem_1_1_of_succ_le`: **Theorem 1.1** for every `t < n`, any `ε`.
-* `IndependentNoise.theorem_1_1_book`: **Theorem 1.1** as printed.
+* `IndependentNoise.theorem_1_1`: **Theorem 1.1** as printed.
 -/
 
 open Matrix
@@ -108,7 +109,7 @@ private theorem exp_one_sixth_le : Real.exp (1 / 6) ≤ 4 / 3 := by
 let `ℰ = ⨂ᵢ ℰᵢ` be an independent channel of `n ≥ 1` qubit channels with `‖ℰᵢ - ℐ‖_◇ < ε`.
 Then there is a `t`-qubit error map `ℰ̃` with `‖ℰ - ℰ̃‖_◇ < 5 C(n, t + 1) ((4e + 2) ε)^(t+1)`.
 No smallness of `ε` is needed. For `t ≥ n` the right side is `0` and the claim fails; the printed
-hypothesis `ε ≤ (t + 1)/(n - t - 1)` excludes these `t` (`theorem_1_1_book`). -/
+hypothesis `ε ≤ (t + 1)/(n - t - 1)` excludes these `t` (`theorem_1_1`). -/
 theorem theorem_1_1_of_succ_le {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
     {K : ι → KrausFamily (ZMod 2) (ZMod 2)} (hK : ∀ i, (K i).IsTP) {ε : ℝ} {t : ℕ}
     (hε : ∀ i, diamondNorm ((K i).map - LinearMap.id) < ε)
@@ -180,8 +181,9 @@ theorem theorem_1_1_of_succ_le {ι : Type} [Fintype ι] [DecidableEq ι] [Nonemp
       have h1 : ((n : ℝ) - t - 1) * (a + b) ≤ n * (3 * ε) :=
         mul_le_mul (by linarith) hab (by positivity) (by positivity)
       nlinarith
-    obtain ⟨F, hF, hbound⟩ := theorem_1_1_choose (X := fun _ : ι => ZMod 2) hK (D := 2)
-      (fun _ => by simp) hε0.le (by linarith) (fun i => (hε i).le) t hnt
+    obtain ⟨F, hF, hbound⟩ := exists_siteErrors_approx_choose_of_card_le
+      (X := fun _ : ι => ZMod 2) hK (D := 2) (fun _ => by simp) hε0.le (by linarith)
+      (fun i => (hε i).le) t hnt
     refine ⟨F, hF, hbound.trans_lt ?_⟩
     change (1 + (1 + a) ^ n) * (n.choose (t + 1) * (Real.exp 1 * (a + b)) ^ (t + 1)) < R
     -- The prefactor.
@@ -228,7 +230,7 @@ The quotient `(t + 1)/(n - t - 1)` is read in `ℝ`. The set of qubits is nonemp
 with no qubit the hypothesis `‖ℰᵢ - ℐ‖_◇ < ε` is empty, `ε` may be negative, and the conclusion
 `‖ℰ - ℰ̃‖_◇ < 0` fails; the book's `ε` is positive, as it bounds a norm. The hypothesis
 `ε ≤ 1/3` is not needed. -/
-theorem theorem_1_1_book {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+theorem theorem_1_1 {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
     {K : ι → KrausFamily (ZMod 2) (ZMod 2)} (hK : ∀ i, (K i).IsTP) {ε : ℝ} (t : ℕ)
     (hε : ∀ i, diamondNorm ((K i).map - LinearMap.id) < ε)
     (hεt : ε ≤ (t + 1) / ((Fintype.card ι : ℝ) - t - 1)) (_hε13 : ε ≤ 1 / 3) :

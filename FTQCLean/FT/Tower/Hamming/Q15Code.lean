@@ -18,7 +18,7 @@ the column `j + 1` of the binary Hamming matrix (bit `i` of `j + 1` is the entry
 The seven logical qubits are read along the masks `428, 689, 794, 2198, 2339, 2573, 3008`
 (`Q15.lvec`): `X̄_a = X^{L_a}`, `Z̄_a = Z^{L_a}`. The masks are orthonormal, orthogonal to the
 simplex code, and of weight `1 mod 4`, so the transversal phase gate is the logical phase gate
-on every logical qubit (Gottesman, Section 12.1). With a dual basis of the code (`Q15.hh`,
+on every logical qubit (Gottesman, Section 11.4). With a dual basis of the code (`Q15.hh`,
 `Q15.phi`, found by `tools/hamming_design/dualbasis.py`) the stabilizer coset of every logical
 configuration is cut out by the four Hamming checks and the seven logical parities
 (`Q15.add_lword_mem_iff`), which is the description of the register encoder used by the numeric
@@ -140,7 +140,7 @@ theorem renc_isometry (f : Symp (Fin 15) F2) :
   CSS.renc_isometry (C := code) lword_mem_imp f
 
 /-- The logical masks have weight `1 mod 4`, so the transversal phase gate acts as the logical
-phase gate on every logical qubit (Gottesman, Section 12.1). -/
+phase gate on every logical qubit (Gottesman, Section 11.4). -/
 theorem hammingNorm_lvec (a : Fin 7) : hammingNorm (lvec a) % 4 = 1 := by
   revert a
   decide

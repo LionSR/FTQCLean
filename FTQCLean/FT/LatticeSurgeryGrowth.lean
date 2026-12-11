@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Clifford.Matrix.LogicalMeasurement
 import FTQCLean.FT.LatticeSurgeryInjection
 import FTQCLean.FT.LatticeSurgeryMulti
 import FTQCLean.Stabilizer.InterleavedConcatenation
@@ -27,15 +28,19 @@ occurs with nonzero amplitude and is not a Pauli-frame image of `|+̄⟩`
 `|+⟩` (the growth adds no qubit past the `Z̄` ends here); then every outcome branch is the grown
 logical state `α|0̄⟩ + β|1̄⟩` up to a Pauli frame `X(w)` chosen by the outcomes
 (`surfaceGrow_frame`), for any `α`, `β`. The generic statement is code deformation of a CSS code
-by qubits in `|+⟩` (`deform_frame`). Documented in `docs/paper-gaps/hfdv12_injection_growth.tex`.
+by qubits in `|+⟩` (`deform_frame`). Past the ends of the `Z̄` strings the printed state `|0⟩` is
+correct: every outcome branch is the grown logical state up to a frame `Z(w)` (`rowGrow_frame`),
+the planar instance of code deformation by qubits in `|0⟩` (`deform_frame_zero`), which is
+obtained from `deform_frame` for the dual code by transversal Hadamard. Growth in both directions,
+Fig. 7(d), is the composition of the two (`surfaceGrowBoth_frame`). Documented in
+`docs/paper-gaps/hfdv12_injection_growth.tex`.
 
-The grown patch is the rectangular planar code
-`CSSCode.hgp (openRepCheck m) (openRepCheck (m + 1))` (`colGrownCode m`): `surfaceCode m` with one
-more column of data qubits and one more column of dual qubits, on the right, where the logical
-`X̄` rows end. The source draws the patch transposed, with `X̄` along a column, and its Fig. 7(d)
-adds qubits beyond the bottom boundary, where those columns end (and beyond the right boundary,
-where the logical `Z̄` strings end, which is the growth of `LatticeSurgery.grow_by_merge`). Faults
-are not modelled.
+The patches are the rectangular planar codes `rectCode a b = HGP(H_a, H_b)` of the open
+repetition checks, with `a + 1` rows and `b + 1` columns of data qubits, `X̄` along the top row
+and `Z̄` along a column. The column growth adds a column on the right, where the `X̄` rows end
+(`surfaceCode m` to `rectCode m (m + 1)`); the row growth adds a row at the bottom, where the
+`Z̄` columns end (`rectCode a b` to `rectCode (a + 1) b`). The source draws the patch transposed,
+with `X̄` along a column. Faults are not modelled.
 
 ## Main declarations
 
@@ -51,7 +56,12 @@ are not modelled.
   `∏ (new faces) = Z(old right column) Z(new column)`.
 * `PatchGrowth.growZero_logZ_fixed`, `PatchGrowth.growZero_ketPlus_not_frame`: the counterexample
   to the printed growth.
-* `PatchGrowth.surfaceGrow_frame`: the corrected growth.
+* `PatchGrowth.surfaceGrow_frame`: the corrected growth past the `X̄` ends.
+* `PatchGrowth.deform_frame_zero`: code deformation by qubits in `|0⟩`, by Hadamard duality.
+* `PatchGrowth.zeroExt`, `PatchGrowth.zeroExt_cosetW`: padding a state by `|0⟩`.
+* `PatchGrowth.rowGrow_frame`: growth past the `Z̄` ends, with new qubits in `|0⟩`.
+* `PatchGrowth.surfaceGrowBoth_frame`: growth in both directions, by a column in `|+⟩` and then
+  a row in `|0⟩`.
 -/
 
 open Finset Matrix
@@ -323,7 +333,6 @@ end Deformation
 
 /-! ### Moving an `X` frame through a measurement -/
 
-omit [Fintype ι] in
 /-- `X` operators commute. -/
 theorem commute_toMatrix_ofX_ofX (a a' : ι → F2) :
     Commute (Pauli.toMatrix (Pauli.ofX a)) (Pauli.toMatrix (Pauli.ofX a')) := by
@@ -474,6 +483,11 @@ variable {r r' : ℕ} (h : Fin r → ι → F2) (hz : Fin r' → ι → F2) {C :
   (hzl : zl ∈ C.C_X.dual) (hdot : x ⬝ᵥ zl = 1) (hk : C.toStabCode.numLogical = 1)
 
 include hC hCZ hk in
+/-- **Code deformation by qubits in `|0⟩`**, the Hadamard dual of `deform_frame`. For a CSS code
+with one logical qubit, `X̄ = X(x)` and `Z̄ = Z(zl)`, and a subspace `U` of `C_Z^⊥` orthogonal to
+`Z̄`, measuring the `X` checks and then the `Z` checks on `α|U⟩ + β|x + U⟩` gives
+`c Z(w) (α|0̄⟩ + β|1̄⟩)` in every branch. The proof applies `deform_frame` to the dual code
+`C.dual` and conjugates by transversal Hadamard. -/
 theorem deform_frame_zero (U : Submodule F2 (ι → F2)) (hU : U ≤ C.C_Z.dual)
     (hzU : ∀ u ∈ U, zl ⬝ᵥ u = 0) (α β : ℂ) (sX : Fin r → F2) (sZ : Fin r' → F2) :
     ∃ (w : ι → F2) (c : ℂ),
@@ -588,19 +602,19 @@ theorem dotProduct_eq_comp (he : Function.Injective e) {y : ι → F2} (hy : y �
   (Fintype.sum_of_injective e he _ (fun q => z q * y q)
     (fun q hq => by simp [show y q = 0 from hy q hq]) fun _ => rfl).symm
 
-omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 theorem zeroExt_add (ψ φ : (κ → F2) → ℂ) : zeroExt e (ψ + φ) = zeroExt e ψ + zeroExt e φ := by
   funext y
   simp only [zeroExt, Pi.add_apply]
   split_ifs <;> simp
 
-omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 theorem zeroExt_smul (c : ℂ) (ψ : (κ → F2) → ℂ) : zeroExt e (c • ψ) = c • zeroExt e ψ := by
   funext y
   simp only [zeroExt, Pi.smul_apply]
   split_ifs <;> simp
 
-omit [DecidableEq κ] in
+omit [Fintype κ] [DecidableEq κ] in
 /-- `Z(z)` with `z` supported on the new qubits fixes every state padded by `|0⟩`. -/
 theorem toMatrix_ofZ_mulVec_zeroExt {z : ι → F2} (hz : ∀ k, z (e k) = 0) (ψ : (κ → F2) → ℂ) :
     Pauli.toMatrix (Pauli.ofZ z) *ᵥ zeroExt e ψ = zeroExt e ψ := by
@@ -616,7 +630,7 @@ theorem toMatrix_ofZ_mulVec_zeroExt {z : ι → F2} (hz : ∀ k, z (e k) = 0) (�
     · rw [hy q hq, mul_zero]
   · rw [mul_zero]
 
-omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 /-- Padding a nonzero state by `|0⟩` gives a nonzero state. -/
 theorem zeroExt_ne_zero (he : Function.Injective e) {ψ : (κ → F2) → ℂ} (hψ : ψ ≠ 0) :
     zeroExt e ψ ≠ 0 := by
@@ -626,7 +640,6 @@ theorem zeroExt_ne_zero (he : Function.Injective e) {ψ : (κ → F2) → ℂ} (
   simp only [zeroExt, Pi.zero_apply, extend_mem_zeroOff, ↓reduceIte, hcomp]
   exact hv
 
-omit [DecidableEq κ] in
 /-- **An `X` frame on the old qubits passes to the padded state:**
 `(X(v) ψ) ⊗ |0⟩ = X(v ⊕ 0) (ψ ⊗ |0⟩)`. -/
 theorem zeroExt_ofX_mulVec (he : Function.Injective e) (v : κ → F2) (ψ : (κ → F2) → ℂ) :
@@ -636,9 +649,14 @@ theorem zeroExt_ofX_mulVec (he : Function.Injective e) (v : κ → F2) (ψ : (κ
   funext y
   have hcomp : (y + Function.extend e v 0) ∘ e = y ∘ e + v :=
     funext fun k => by simp [he.extend_apply v 0 k]
-  simp only [zeroExt, add_mem_zeroOff_iff e (extend_mem_zeroOff e v), hcomp]
+  simp only [zeroExt, hcomp]
+  by_cases hy : y ∈ zeroOff e
+  · have h' := (add_mem_zeroOff_iff e (extend_mem_zeroOff e v)).2 hy
+    simp only [hy, h', ↓reduceIte]
+  · have h' := mt (add_mem_zeroOff_iff e (extend_mem_zeroOff e v)).1 hy
+    simp only [hy, h', ↓reduceIte]
 
-omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 open Classical in
 /-- Padding the coset state `|u + D⟩` by `|0⟩` gives the coset state of the configurations
 vanishing on the new qubits and restricting to `D`. -/
@@ -650,11 +668,10 @@ theorem zeroExt_cosetW (D : Submodule F2 (κ → F2)) {u : κ → F2} {u' : ι �
   simp only [zeroExt, cosetW, Submodule.mem_inf, Submodule.mem_comap,
     add_mem_zeroOff_iff e hu']
   by_cases hy : y ∈ zeroOff e
-  · rw [if_pos hy]
-    simp only [hy, and_true]
-    exact if_congr (by rw [LinearMap.funLeft_apply, hcomp]) rfl rfl
-  · rw [if_neg hy]
-    simp [hy]
+  · simp only [hy, and_true, ↓reduceIte]
+    exact if_congr (by rw [show LinearMap.funLeft F2 F2 e (y + u') = (y + u') ∘ e from rfl,
+      hcomp]) rfl rfl
+  · simp [hy]
 
 end Padding
 
@@ -843,10 +860,11 @@ theorem gCol_castSucc_comp_emb (c : Fin (m + 1)) :
 
 /-! #### The printed growth: new qubits in `|0⟩` -/
 
-theorem emb_injective : Function.Injective (emb m) :=
-  Sum.map_injective.2 ⟨fun p q h => Prod.ext (congrArg Prod.fst h)
-    (Fin.castSucc_injective _ (congrArg Prod.snd h)), fun p q h => Prod.ext
-    (congrArg Prod.fst h) (Fin.castSucc_injective _ (congrArg Prod.snd h))⟩
+theorem emb_injective : Function.Injective (emb m) := by
+  refine Sum.map_injective.2 ⟨?_, ?_⟩ <;>
+  · intro p q h
+    simp only [Prod.mk.injEq, Fin.castSucc_inj] at h
+    exact Prod.ext h.1 h.2
 
 /-- The new column vanishes on the small patch. -/
 theorem newCol_emb (q : SurfaceQubit m) : newCol m (emb m q) = 0 := by
@@ -922,7 +940,7 @@ theorem mem_extW (y : GrownQubit m → F2) : y ∈ extW m ↔ y ∘ emb m ∈ (s
 new column). -/
 theorem rectXChecks_mem_extW (j : Fin (Fintype.card (Fin m × Fin (m + 1 + 1)))) :
     rectXChecks m (m + 1) j ∈ extW m := by
-  rw [mem_extW, grownXChecks]
+  rw [mem_extW, rectXChecks]
   obtain ⟨i, c⟩ := (Fintype.equivFin (Fin m × Fin (m + 1 + 1))).symm j
   induction c using Fin.lastCases with
   | last =>
@@ -1036,10 +1054,11 @@ variable (a b : ℕ)
 def rowEmb : RectQubit a b → RectQubit (a + 1) b :=
   Sum.map (fun p => (p.1.castSucc, p.2)) (fun p => (p.1.castSucc, p.2))
 
-theorem rowEmb_injective : Function.Injective (rowEmb a b) :=
-  Sum.map_injective.2 ⟨fun p q h => Prod.ext (Fin.castSucc_injective _ (congrArg Prod.fst h))
-    (congrArg Prod.snd h), fun p q h => Prod.ext (Fin.castSucc_injective _ (congrArg Prod.fst h))
-    (congrArg Prod.snd h)⟩
+theorem rowEmb_injective : Function.Injective (rowEmb a b) := by
+  refine Sum.map_injective.2 ⟨?_, ?_⟩ <;>
+  · intro p q h
+    simp only [Prod.mk.injEq, Fin.castSucc_inj] at h
+    exact Prod.ext h.1 h.2
 
 theorem gCol_comp_rowEmb (c : Fin (b + 1)) : gCol (a + 1) b c ∘ rowEmb a b = gCol a b c := by
   funext q
@@ -1118,7 +1137,7 @@ theorem rowGrow_frame (c₀ : Fin (b + 1)) (α β : ℂ)
       ((Real.sqrt (Nat.card (rectCode a b).C_X) : ℝ) : ℂ)⁻¹ •
         (α • cosetW U 0 + β • cosetW U (gRow (a + 1) b 0)) := by
     rw [rectBlock, ofCSS_ket_add, zeroExt_smul, zeroExt_add, zeroExt_smul, zeroExt_smul,
-      zeroExt_cosetW e _ (zeroOff e).zero_mem rfl,
+      zeroExt_cosetW e _ (u := 0) (zeroOff e).zero_mem rfl,
       zeroExt_cosetW e _ (gRow_mem_zeroOff a b) (gRow_comp_rowEmb a b)]
   have hU : U ≤ (rectCode (a + 1) b).C_Z.dual := fun y hy =>
     (mem_dual_C_Z_iff_checks (rectZChecks (a + 1) b) (rectCode_C_Z_eq (a + 1) b) y).2 fun k => by

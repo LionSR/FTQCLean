@@ -44,7 +44,7 @@ tower).
 Source: Yamasaki, Koashi, *Time-Efficient Constant-Space-Overhead Fault-Tolerant Quantum
 Computation*, arXiv:2207.08826v3, Section "Proof of existence of threshold", eqs. `bound`,
 `p_th`, `p_L`, and Theorem `general_logical_error_rate`; Gottesman, *Surviving as a Quantum
-Computer in a Classical World*, Theorem 10.4 and Section 14.3.2; Nguyen, Pattison,
+Computer in a Classical World*, Theorem 10.4 and Section 14.7.2; Nguyen, Pattison,
 arXiv:2411.03632v2, Lemma `concat-threshold`.
 
 ## Main definitions
@@ -137,7 +137,7 @@ theorem wellFormed_levelTower {G : ℕ → Gadgets} (hG : ∀ l, (G (l + 1)).IsW
 /-! ### Size -/
 
 /-- The size of a partial tower: at most `∏_{j < n} rectBound (G (m + j + 1))` times the number
-of locations of `C` (Gottesman, Section 14.3.2, p. 272). -/
+of locations of `C` (Gottesman, Section 14.7.2, p. 272). -/
 theorem card_levelTower_loc_le (G : ℕ → Gadgets) (C : Circ Out) :
     ∀ m n, Fintype.card (levelTower G m n C).Loc ≤
       (∏ j ∈ range n, (G (m + j + 1)).rectBound) * Fintype.card C.Loc
@@ -155,7 +155,7 @@ theorem card_levelTower_loc_le (G : ℕ → Gadgets) (C : Circ Out) :
           exact prod_congr rfl fun j _ => by rw [show m + (j + 1) + 1 = m + 1 + j + 1 by omega]
 
 /-- **The size of the level `L` tower**: at most `∏_{l = 1}^{L} rectBound (G l)` times the
-number of locations of `C₀` (Gottesman, Section 14.3.2, p. 272; Yamasaki–Koashi,
+number of locations of `C₀` (Gottesman, Section 14.7.2, p. 272; Yamasaki–Koashi,
 arXiv:2207.08826v3, the location count of a level `L` circuit). -/
 theorem card_levelCompile_loc_le (G : ℕ → Gadgets) (C₀ : Circ Out) (L : ℕ) :
     Fintype.card (levelCompile G L C₀).Loc ≤

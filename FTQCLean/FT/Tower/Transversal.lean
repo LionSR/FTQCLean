@@ -28,7 +28,8 @@ supported on `T` (`Frag.IsTransversal.outFrame_mem`). Hence
 * the latter is a check on generators (`forall_blockFrame_mem_of_span`).
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 10.2
-(Definitions 10.10 and 10.11) and Section 6.4 (transversal gates); Aliferis–Gottesman–Preskill,
+(Definitions 10.10 and 10.11) and Section 11.1 (Definition 11.1 and Proposition 11.1,
+transversal gates); Aliferis–Gottesman–Preskill,
 quant-ph/0504218, §3.
 
 ## Main definitions

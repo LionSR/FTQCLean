@@ -18,7 +18,7 @@ import Mathlib.Data.Finset.NoncommProd
 
 A *transversal* gate acts independently on each qubit (for a single-block gate) or independently
 on corresponding pairs of qubits across blocks (for a two-block gate such as transversal CNOT).
-Such gates are automatically fault-tolerant in Gottesman's sense (Definition 10.4): a single-block
+Such gates are automatically fault-tolerant in Gottesman's sense (Proposition 11.1): a single-block
 transversal unitary preserves the exact support and weight of every error operator, and a
 transversal CNOT between two blocks can copy an error at site `i` from one block to site `i` of
 the other block, but never propagates errors between distinct qubit indices within a block.
@@ -51,9 +51,10 @@ logical actions of the four canonical transversal gates on CSS codes:
    `[[15, 1, 3]]` Reed-Muller code), `T^⊗n` preserves the code space and acts diagonally on
    `|0̄⟩` and `|1̄⟩` with relative phase `e^{-iπ/4}` (logical `T†`).
 
-Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
-2024), Chapter 10 (Definition 10.4), Chapter 12 (Section 12.1, transversal Clifford gates on CSS
-codes), and Chapter 13 (transversal non-Clifford `T` gates and triorthogonal codes); Bravyi–Haah
+Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
+31 March 2026), Section 11.1 (Definition 11.1, Proposition 11.1), Section 11.4 (Theorem 11.5,
+transversal Clifford gates on CSS codes), and Section 11.5.1 (a transversal non-Clifford `T`
+gate; triorthogonal codes are not treated in the draft); Bravyi–Haah
 (2012); Bluvstein et al. (2023/2025); Zhou et al. (algorithmic fault tolerance).
 
 ## Main definitions
@@ -200,7 +201,7 @@ namespace FT
 variable {ι : Type*} [Fintype ι]
 
 /-- A single-block transversal operator `⨂ i, U i` applying a one-qubit matrix `U i` independently
-to each qubit `i` of the register (Gottesman, Definition 10.4). -/
+to each qubit `i` of the register (Gottesman, Definition 11.1). -/
 def transversal1 (U : ι → Matrix F2 F2 ℂ) : Matrix (ι → F2) (ι → F2) ℂ :=
   Matrix.piKronecker U
 
@@ -214,8 +215,8 @@ theorem transversal1_mem_unitaryGroup [DecidableEq ι] {U : ι → Matrix F2 F2 
     funext fun i => Unitary.star_mul_self_of_mem (hU i)
   rw [h1, Matrix.piKronecker_one]
 
-/-- **Zero error spread of single-block transversal unitaries** (Gottesman, Chapter 10,
-Definition 10.4): conjugating an operator `E` supported on `T` by a transversal unitary
+/-- **Zero error spread of single-block transversal unitaries** (Gottesman, Section 11.1,
+Proposition 11.1): conjugating an operator `E` supported on `T` by a transversal unitary
 `⨂ i, U i` yields an operator still supported on `T`. -/
 theorem isSupportedOn_conj_transversal1 [DecidableEq ι] {U : ι → Matrix F2 F2 ℂ}
     (hU : ∀ i, U i ∈ Matrix.unitaryGroup F2 ℂ) {E : Matrix (ι → F2) (ι → F2) ℂ}
@@ -270,8 +271,8 @@ theorem opSupport_conj_transversal1 [DecidableEq ι] {U : ι → Matrix F2 F2 �
     rw [hcancel] at hback
     exact Matrix.opSupport_subset_iff.2 hback
 
-/-- **Weight preservation of single-block transversal unitaries** (Gottesman, Chapter 10,
-Definition 10.4): conjugating any error operator `E` by a single-block transversal unitary leaves
+/-- **Weight preservation of single-block transversal unitaries** (Gottesman, Section 11.1,
+Proposition 11.1): conjugating any error operator `E` by a single-block transversal unitary leaves
 its operator weight unchanged (`0` error spread). -/
 theorem opWeight_conj_transversal1 [DecidableEq ι] {U : ι → Matrix F2 F2 ℂ}
     (hU : ∀ i, U i ∈ Matrix.unitaryGroup F2 ℂ) (E : Matrix (ι → F2) (ι → F2) ℂ) :
@@ -412,7 +413,7 @@ open Pauli
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Transversal CNOT across two blocks (`false` as control, `true` as target), as a phase-fixing
-automorphism of the Pauli group (Gottesman, Section 12.1). It equals the commuting product of
+automorphism of the Pauli group (Gottesman, Section 11.4). It equals the commuting product of
 `PauliAut.cnot (false, i) (true, i) _` over `i : ι` (`PauliAut.transversalCNOT_eq_noncommProd`). -/
 def transversalCNOT (ι : Type*) [Fintype ι] [DecidableEq ι] : PauliAut (Bool × ι) :=
   mk { toFun := transversalCNOTFun
@@ -559,7 +560,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The transversal CNOT matrix on two blocks `Bool × ι` (block `false` as control, block `true`
 as target): it maps `|s⟩` to the basis vector with `s (false, i)` added to `s (true, i)` for every
-qubit `i : ι` (Gottesman, Section 12.1). -/
+qubit `i : ι` (Gottesman, Section 11.4). -/
 def transversalCNOT (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Matrix (Bool × ι → F2) (Bool × ι → F2) ℂ :=
   Matrix.of fun s' s =>
@@ -699,9 +700,9 @@ namespace FT
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- **Fault tolerance (blockwise non-error-spreading) of transversal CNOT** (Gottesman, Chapter 10,
-Definition 10.4): if an operator `E` on two blocks `Bool × ι` is supported on `S`, then after
-conjugation by `Clifford.transversalCNOT ι` it is supported on
+/-- **Fault tolerance (blockwise non-error-spreading) of transversal CNOT** (Gottesman,
+Section 11.1, Proposition 11.1): if an operator `E` on two blocks `Bool × ι` is supported on
+`S`, then after conjugation by `Clifford.transversalCNOT ι` it is supported on
 `S.image (fun p => (false, p.2)) ∪ S.image (fun p => (true, p.2))`. Consequently, within each
 block errors remain confined to `S.image Prod.snd` (of size `≤ #S`) and never spread between
 distinct qubit indices within a block. -/
@@ -785,7 +786,7 @@ namespace CSSCode
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- **Transversal CNOT preserves the stabilizer of any CSS code** (Gottesman, Section 12.1):
+/-- **Transversal CNOT preserves the stabilizer of any CSS code** (Gottesman, Section 11.4):
 applying `CNOT^⊗n` between two copies of an arbitrary CSS code `C` maps `C.twoBlock.toStabCode`
 onto itself. -/
 theorem mapAut_transversalCNOT (C : CSSCode ι) :
@@ -811,7 +812,7 @@ theorem mapAut_transversalCNOT (C : CSSCode ι) :
   · rintro ⟨⟨hx0, hx1⟩, ⟨hz0, hz1⟩, hp⟩
     exact ⟨⟨hx0, C.C_X.add_mem hx1 hx0⟩, ⟨C.C_Z.add_mem hz0 hz1, hz1⟩, hp⟩
 
-/-- **Exact logical CNOT on CSS coset states** (Gottesman, Section 12.1; Zhou et al., AFT):
+/-- **Exact logical CNOT on CSS coset states** (Gottesman, Section 11.4; Zhou et al., AFT):
 for ANY CSS code `C` and any coset representatives `u, v : ι → F2`, transversal CNOT maps
 `|u + C_X⟩ ⊗ |v + C_X⟩` to `|u + C_X⟩ ⊗ |v + u + C_X⟩`. -/
 theorem transversalCNOT_mulVec_cosetState (C : CSSCode ι) (u v : ι → F2) :
@@ -914,7 +915,7 @@ open Pauli
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Transversal Hadamard `H^⊗n`, as a phase-fixing automorphism of the Pauli group (Gottesman,
-Section 12.1). It equals the commuting product of `PauliAut.hadamard i` over `i : ι`
+Section 11.4). It equals the commuting product of `PauliAut.hadamard i` over `i : ι`
 (`PauliAut.transversalH_eq_noncommProd`). -/
 def transversalH (ι : Type*) [Fintype ι] [DecidableEq ι] : PauliAut ι :=
   mk { toFun := transversalHFun
@@ -1005,7 +1006,7 @@ open Pauli
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- Transversal Hadamard `H^⊗n` on the qubit register `ι` (Gottesman, Section 12.1). -/
+/-- Transversal Hadamard `H^⊗n` on the qubit register `ι` (Gottesman, Section 11.4). -/
 noncomputable def transversalH (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Matrix (ι → F2) (ι → F2) ℂ :=
   Matrix.piKronecker fun _ => Qubit.hadamard
@@ -1036,7 +1037,7 @@ namespace CSSCode
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- **Transversal Hadamard exchanges a CSS code with its dual** (Gottesman, Section 12.1):
+/-- **Transversal Hadamard exchanges a CSS code with its dual** (Gottesman, Section 11.4):
 for any CSS code `C`, `H^⊗n` maps `C.toStabCode` to `C.dual.toStabCode`. -/
 theorem mapAut_transversalH (C : CSSCode ι) :
     C.toStabCode.mapAut (PauliAut.transversalH ι) = C.dual.toStabCode := by
@@ -1124,7 +1125,7 @@ open Pauli
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Transversal phase gate `(R_{π/4})^⊗n`, as a phase-fixing automorphism of the Pauli group
-(Gottesman, Section 12.1). It equals the commuting product of `PauliAut.phaseGate i` over `i : ι`
+(Gottesman, Section 11.4). It equals the commuting product of `PauliAut.phaseGate i` over `i : ι`
 (`PauliAut.transversalS_eq_noncommProd`). -/
 def transversalS (ι : Type*) [Fintype ι] [DecidableEq ι] : PauliAut ι :=
   mk { toFun := transversalSFun
@@ -1248,7 +1249,7 @@ open Pauli
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- Transversal phase gate `(R_{π/4})^⊗n` on the qubit register `ι` (Gottesman, Section 12.1). -/
+/-- Transversal phase gate `(R_{π/4})^⊗n` on the qubit register `ι` (Gottesman, Section 11.4). -/
 noncomputable def transversalS (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Matrix (ι → F2) (ι → F2) ℂ :=
   Matrix.piKronecker fun _ => Qubit.rot (Real.pi / 4)
@@ -1280,7 +1281,7 @@ namespace CSSCode
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- **Transversal phase gate preserves the stabilizer of any doubly-even self-dual CSS code**
-(Gottesman, Section 12.1): if `C.IsSelfDual` and `C.IsDoublyEven`, then `S^⊗n` maps `C.toStabCode`
+(Gottesman, Section 11.4): if `C.IsSelfDual` and `C.IsDoublyEven`, then `S^⊗n` maps `C.toStabCode`
 onto itself. -/
 theorem IsSelfDual.mapAut_transversalS {C : CSSCode ι} (hSD : C.IsSelfDual)
     (hDE : C.IsDoublyEven) :
@@ -1325,7 +1326,7 @@ open Pauli
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Transversal non-Clifford `T = R_{π/8}` gate `(R_{π/8})^⊗n` on the qubit register `ι`
-(Gottesman, Chapter 13; Bravyi–Haah; Bluvstein et al.). -/
+(Gottesman, Section 11.5.1; Bravyi–Haah; Bluvstein et al.). -/
 noncomputable def transversalT (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Matrix (ι → F2) (ι → F2) ℂ :=
   Matrix.piKronecker fun _ => Qubit.rot (Real.pi / 8)
@@ -1460,7 +1461,7 @@ private theorem exp_nat_mul_pi_div_four_I (k : ℕ) :
     ring
   rw [hsplit, Complex.exp_add, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow, one_mul]
 
-/-- **Transversal `T` gate action on CSS coset states** (Gottesman, Chapter 13; Bravyi–Haah):
+/-- **Transversal `T` gate action on CSS coset states** (Gottesman, Section 11.5.1; Bravyi–Haah):
 whenever all strings in the coset `u + C_X` have the same Hamming weight modulo `8`, `T^⊗n` acts on
 the coset state `|u + C_X⟩` as multiplication by the phase
 `e^{-i n π/8} e^{i (|u| mod 8) π/4}`. -/
@@ -1542,7 +1543,7 @@ theorem transversalT_mulVec_cosetState_of_mod_eight_eq_seven (C : CSSCode ι) (u
     rw [hsplit, Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one]
   rwa [hphase] at h
 
-/-- **Triorthogonal `k = 1` transversal `T` theorem** (Gottesman, Chapter 13; Bravyi–Haah;
+/-- **Triorthogonal `k = 1` transversal `T` theorem** (Gottesman, Section 11.5.1; Bravyi–Haah;
 Bluvstein et al.): for a `k = 1` CSS code with logical representative `u ∈ C_Z.dual` satisfying
 `|x| ≡ 0 (mod 8)` and `|u + x| ≡ 7 (mod 8)` for all `x ∈ C_X`, transversal `T` acts diagonally on
 `|0̄⟩ = C.cosetState 0` and `|1̄⟩ = C.cosetState u` with relative phase `e^{-iπ/4}` (logical `T†`)

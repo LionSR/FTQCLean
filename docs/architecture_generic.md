@@ -675,7 +675,7 @@ structure Gadgets.LevelBound (G : Gadgets) (c : ℝ) (r : ℝ) : Prop where
 ```
 
 Rate conditions are bundled per protocol in a structure with named fields (for the
-constant-overhead family: `memory : p ≤ hgpMemoryThreshold …`, `tower : levelRatio 1 p ≤ 1/2`,
+constant-overhead family: `memory : p ≤ hgpWitThreshold …`, `tower : levelRatio 1 p ≤ 1/2`,
 `handoff : 40 * p ≤ memResRate …`).
 
 The three threshold theorems as instances of L4:

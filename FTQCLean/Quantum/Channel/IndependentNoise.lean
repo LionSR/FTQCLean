@@ -26,7 +26,9 @@ identity in the diamond norm, `‖E_i - I‖_◇ ≤ ε`, for general (not only 
   remainder `Gᴴ G`, whose rows give the other operators. This gives better constants than the
   book's, from which the book's statement follows.
 * **Theorem 1.1.** The independent channel is close to a `t`-site error map, built as in the
-  book from the decompositions of Lemma 1.3.
+  book from the decompositions of Lemma 1.3, with a weaker bound than the printed one; the
+  printed statement is `theorem_1_1` (`FTQCLean.Quantum.Channel.IndependentNoiseBook`), which
+  derives it from the bound here.
 
 ## Book errata and gaps
 
@@ -63,9 +65,9 @@ identity in the diamond norm, `‖E_i - I‖_◇ ≤ ε`, for general (not only 
 * `truncFamily`, `isSiteErrors_truncFamily`: the approximating `t`-site error map.
 * `exists_siteErrors_approx`: **Theorem 1.1** from per-site Kraus decompositions,
   `‖E - F‖_◇ ≤ (1 + (1 + a)^n) ∑_{j > t} C(n, j) (a + b)^j`.
-* `theorem_1_1`, `theorem_1_1_choose`, `theorem_1_1_qubit`: **Theorem 1.1** with the constants
-  of Lemma 1.3; for qubits, `‖E - F‖_◇ ≤ (1 + (1 + 3ε)^n) C(n, t + 1) (4eε)^(t+1)` when
-  `ε ≤ 1/3` and `4ε(n - t - 1) ≤ t + 1`.
+* `exists_siteErrors_approx_of_card_le`, `exists_siteErrors_approx_choose_of_card_le`: the bound
+  of `exists_siteErrors_approx` with the constants of Lemma 1.3, for sites of dimension at most
+  `D`; the second under the hypothesis of Lemma 1.2 (b).
 -/
 
 open Matrix
@@ -1129,13 +1131,14 @@ theorem exists_siteErrors_approx {K : ∀ i, KrausFamily (X i) (X i)} (hK : ∀ 
       le_mul_of_one_le_left (by positivity) (by linarith)
     linarith
 
-/-- **Gottesman, Theorem 1.1** (sites of dimension at most `D`, explicit constants). Let
+/-- **The construction of Gottesman's Theorem 1.1 with explicit constants** (sites of dimension
+at most `D`; weaker than the printed statement, which is `theorem_1_1`). Let
 `E = ⨂ i, E_i` be an independent channel on `n` sites with `‖E_i - I‖_◇ ≤ ε ≤ 1`. With
 `a = √D ε / √(1 - ε/2) + ε/2` and `b = D ε / 2` (Lemma 1.3), there is a `t`-site error map `F`
 with `‖E - F‖_◇ ≤ (1 + (1 + a)^n) ∑_{j > t} C(n, j) (a + b)^j`, and if moreover
 `(n - t - 1)(a + b) ≤ t + 1`, then `‖E - F‖_◇ ≤ (1 + (1 + a)^n) C(n, t + 1) (e (a + b))^(t+1)`
 (Lemma 1.2 (b)). -/
-theorem theorem_1_1 {K : ∀ i, KrausFamily (X i) (X i)} [∀ i, Nonempty (X i)]
+theorem exists_siteErrors_approx_of_card_le {K : ∀ i, KrausFamily (X i) (X i)} [∀ i, Nonempty (X i)]
     (hK : ∀ i, (K i).IsTP) {D : ℕ} (hD : ∀ i, Fintype.card (X i) ≤ D) {ε : ℝ} (hε0 : 0 ≤ ε)
     (hε1 : ε ≤ 1) (hε : ∀ i, diamondNorm ((K i).map - LinearMap.id) ≤ ε) (t : ℕ) :
     ∃ F : KrausFamily (∀ i, X i) (∀ i, X i), F.IsSiteErrors t ∧
@@ -1152,11 +1155,13 @@ theorem theorem_1_1 {K : ∀ i, KrausFamily (X i) (X i)} [∀ i, Nonempty (X i)]
     nlinarith [mul_le_mul_of_nonneg_right h hε0]
   · exact mul_le_mul_of_nonneg_right hDi (by positivity)
 
-/-- **Gottesman, Theorem 1.1** with Lemma 1.2 (b): under `(n - t - 1)(a + b) ≤ t + 1` the bound
-of `theorem_1_1` is at most `(1 + (1 + a)^n) C(n, t + 1) (e (a + b))^(t+1)`. -/
-theorem theorem_1_1_choose {K : ∀ i, KrausFamily (X i) (X i)} [∀ i, Nonempty (X i)]
-    (hK : ∀ i, (K i).IsTP) {D : ℕ} (hD : ∀ i, Fintype.card (X i) ≤ D) {ε : ℝ} (hε0 : 0 ≤ ε)
-    (hε1 : ε ≤ 1) (hε : ∀ i, diamondNorm ((K i).map - LinearMap.id) ≤ ε) (t : ℕ)
+/-- The bound of Gottesman's Theorem 1.1 with Lemma 1.2 (b): under `(n - t - 1)(a + b) ≤ t + 1`
+the bound of `exists_siteErrors_approx_of_card_le` is at most
+`(1 + (1 + a)^n) C(n, t + 1) (e (a + b))^(t+1)`. -/
+theorem exists_siteErrors_approx_choose_of_card_le {K : ∀ i, KrausFamily (X i) (X i)}
+    [∀ i, Nonempty (X i)] (hK : ∀ i, (K i).IsTP) {D : ℕ} (hD : ∀ i, Fintype.card (X i) ≤ D)
+    {ε : ℝ} (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) (hε : ∀ i, diamondNorm ((K i).map - LinearMap.id) ≤ ε)
+    (t : ℕ)
     (hnt : ((Fintype.card ι : ℝ) - t - 1) *
       ((√(1 - ε / 2))⁻¹ * (√(D : ℝ) * ε) + ε / 2 + D * (ε / 2)) ≤ t + 1) :
     ∃ F : KrausFamily (∀ i, X i) (∀ i, X i), F.IsSiteErrors t ∧
@@ -1165,43 +1170,9 @@ theorem theorem_1_1_choose {K : ∀ i, KrausFamily (X i) (X i)} [∀ i, Nonempty
           ((Fintype.card ι).choose (t + 1) *
             (Real.exp 1 * ((√(1 - ε / 2))⁻¹ * (√(D : ℝ) * ε) + ε / 2 + D * (ε / 2))) ^
               (t + 1)) := by
-  obtain ⟨F, hF, hbound⟩ := theorem_1_1 hK hD hε0 hε1 hε t
+  obtain ⟨F, hF, hbound⟩ := exists_siteErrors_approx_of_card_le hK hD hε0 hε1 hε t
   exact ⟨F, hF, hbound.trans (mul_le_mul_of_nonneg_left
     (sum_choose_mul_pow_le _ _ (by positivity) hnt) (by positivity))⟩
-
-/-- **Gottesman, Theorem 1.1 for qubits**: for an independent channel of qubit channels with
-`‖E_i - I‖_◇ ≤ ε ≤ 1/3` and `4 ε (n - t - 1) ≤ t + 1` there is a `t`-qubit error map `F` with
-`‖E - F‖_◇ ≤ (1 + (1 + 3ε)^n) C(n, t + 1) (4 e ε)^(t+1)`. (The book states
-`5 C(n, t + 1) ((4e + 2) ε)^(t+1)` under `ε ≤ (t + 1)/(n - t - 1)` alone; see the module
-documentation for the gaps in its proof.) -/
-theorem theorem_1_1_qubit {ι : Type} [Fintype ι] [DecidableEq ι]
-    {K : ι → KrausFamily (ZMod 2) (ZMod 2)} (hK : ∀ i, (K i).IsTP) {ε : ℝ} (hε0 : 0 ≤ ε)
-    (hε13 : ε ≤ 1 / 3) (hε : ∀ i, diamondNorm ((K i).map - LinearMap.id) ≤ ε) (t : ℕ)
-    (hnt : ((Fintype.card ι : ℝ) - t - 1) * (4 * ε) ≤ t + 1) :
-    ∃ F : KrausFamily (ι → ZMod 2) (ι → ZMod 2), F.IsSiteErrors t ∧
-      diamondNorm ((ManyBody.prodFamily K).map - F.map) ≤
-        (1 + (1 + 3 * ε) ^ Fintype.card ι) *
-          ((Fintype.card ι).choose (t + 1) * (Real.exp 1 * (4 * ε)) ^ (t + 1)) := by
-  obtain ⟨F, hF, hbound⟩ := theorem_1_1 (X := fun _ : ι => ZMod 2) hK (D := 2)
-    (fun _ => by simp) hε0 (by linarith) hε t
-  refine ⟨F, hF, hbound.trans ?_⟩
-  set a := (√(1 - ε / 2))⁻¹ * (√((2 : ℕ) : ℝ) * ε) + ε / 2 with ha
-  have hs : (√(1 - ε / 2))⁻¹ ≤ √2 := by
-    rw [inv_le_comm₀ (Real.sqrt_pos.mpr (by linarith)) (Real.sqrt_pos.mpr two_pos),
-      ← Real.sqrt_inv]
-    exact Real.sqrt_le_sqrt (by linarith)
-  have ha0 : 0 ≤ a := by positivity
-  have ha3 : a ≤ 3 * ε := by
-    have h2 : √(2 : ℝ) * √2 = 2 := Real.mul_self_sqrt zero_le_two
-    have h3 : (√(1 - ε / 2))⁻¹ * (√((2 : ℕ) : ℝ) * ε) ≤ √2 * (√2 * ε) := by
-      push_cast
-      exact mul_le_mul_of_nonneg_right hs (by positivity)
-    nlinarith
-  have hab : a + ((2 : ℕ) : ℝ) * (ε / 2) ≤ 4 * ε := by push_cast; linarith
-  have hsum := sum_choose_mul_pow_le (Fintype.card ι) t (ε := 4 * ε) (by positivity) hnt
-  refine mul_le_mul (by gcongr) ((Finset.sum_le_sum fun j _ => ?_).trans hsum) (by positivity)
-    (by positivity)
-  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hab j) (by positivity)
 
 end Theorem11
 

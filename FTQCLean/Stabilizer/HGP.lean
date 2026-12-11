@@ -29,8 +29,9 @@ each with check weights at most `4`.
 
 Source: J.-P. Tillich and G. Zémor, *Quantum LDPC codes with positive rate and minimum distance
 proportional to the square root of the blocklength*, arXiv:0903.0566v2 (Definition 3,
-Propositions 4 and 14, Theorem 15); D. Gottesman, *Surviving as a Quantum Computer in a Classical
-World* (draft of 7 May 2024), Chapter 20.
+Propositions 4 and 14, Theorem 15); for the toric and surface codes, D. Gottesman, *Surviving as
+a Quantum Computer in a Classical World* (draft of 31 March 2026), Section 17.1 (the draft does
+not treat hypergraph product codes).
 
 ## Main definitions
 
@@ -256,7 +257,7 @@ theorem hgpHX_eq_submatrix_hgpHZ {r₁ n₁ r₂ n₂ : Type*}
     simp [hgpSwapEquiv]
 
 /-- The Tillich–Zémor hypergraph product CSS code built from two binary parity-check matrices
-`H₁` and `H₂` (Tillich–Zémor, Definition 3; Gottesman, Chapter 20).
+`H₁` and `H₂` (Tillich–Zémor, Definition 3).
 
 Error Correction Zoo: <https://errorcorrectionzoo.org/c/hypergraph_product> -/
 def CSSCode.hgp {r₁ n₁ r₂ n₂ : Type*}

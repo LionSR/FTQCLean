@@ -504,8 +504,8 @@ theorem transversalCNOT_ofZ_pair (u v : ι → F2) :
 /-- **Transversal CNOT is logical CNOT between corresponding logical qubits** of two blocks of a
 CSS code with a logical basis: `X̄_k ⊗ 1 ↦ X̄_k ⊗ X̄_k`, `1 ⊗ X̄_k ↦ 1 ⊗ X̄_k`,
 `Z̄_k ⊗ 1 ↦ Z̄_k ⊗ 1`, `1 ⊗ Z̄_k ↦ Z̄_k ⊗ Z̄_k` (Yamasaki–Koashi, arXiv:2207.08826v3, the
-transversal gates of `Q_r`; Gottesman, Section 12.1). It preserves the stabilizer of the two
-blocks by `CSSCode.mapAut_transversalCNOT`. -/
+transversal gates of `Q_r`; Gottesman, Section 11.4, Theorem 11.5). It preserves the stabilizer
+of the two blocks by `CSSCode.mapAut_transversalCNOT`. -/
 theorem LogicalBasis.transversalCNOT {C : CSSCode ι} {κ : Type*} [Fintype κ]
     (b : C.LogicalBasis κ) (k : κ) :
     PauliAut.transversalCNOT ι (Pauli.ofX (pair (b.lx k) 0)) =
