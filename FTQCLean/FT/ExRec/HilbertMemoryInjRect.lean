@@ -157,7 +157,7 @@ theorem injRest_apply (x u v : Fin 7 → F2) :
     · push Not at h
       obtain ⟨i, hi, hne⟩ := h
       rw [piKron_apply, Finset.prod_eq_zero (mem_univ i), zero_mul]
-      simp [hadFac, hi, one_apply, Ne.symm hne]
+      simp [hadFac, hi, Ne.symm hne]
   · exact fun h => absurd (mem_univ _) h
 
 
@@ -396,7 +396,7 @@ theorem restEq_regE_ιD_iff (q : Q) (v w : Fin 7 → F2)
   constructor
   · rintro ⟨h1, h2⟩
     refine Prod.ext (funext fun g => ?_) h2
-    have := h1 g.val fun i h => g.2 i h.symm
+    have := h1 g.val fun i h => g.property i h.symm
     rwa [regE_fst_complD, regE_fst_complD] at this
   · rintro rfl
     refine ⟨fun x hx => ?_, rfl⟩
@@ -416,7 +416,7 @@ theorem rawOp_submatrix_regE_ιD [DecidableEq Eb] (Φ : Matrix (Fin 7 → F2) (F
   have hdat : ∀ (v : Fin 7 → F2) (u : (Compl (ιD q) → F2) × (Q × MQ → Eb)),
       (fun i => (regE (ιD_injective q) Eb (v, u)).1 (q, dq i)) = v :=
     fun v u => funext fun i => regE_fst_ιD q v u i
-  rw [submatrix_apply, kroneckerMap_apply, one_apply]
+  rw [submatrix_apply, kroneckerMap_apply, Matrix.one_apply]
   unfold rawOp
   rw [hdat, hdat]
   simp only [restEq_regE_ιD_iff]

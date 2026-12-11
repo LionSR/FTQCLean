@@ -151,7 +151,7 @@ theorem Gate.mat_mulVec_single {g : Gate X} (hg : g.XType) (v : X → F2) :
     · rw [hS y hy]
       rcases hg v with hv | hv
       · rw [hv, ite_eq_right (by simp), Pi.single_zero, add_zero]
-        simp [G1.mat, one_apply, Pi.single_apply]
+        simp [G1.mat, Matrix.one_apply, Pi.single_apply]
       · rw [hv, ite_eq_left rfl]
         simp [G1.mat, pmat_apply, Pi.single_apply]
     · rw [G1.mat_apply_eq_zero _ _ hy, Pi.single_apply, ite_eq_right]
@@ -302,7 +302,7 @@ first `n` steps set the bit `j ≤ n` to the agreement of the qubits of `D` with
 theorem progAct_chain (p : Fin D.card → F2) (s : Q ⊕ R → F2)
     (hs : ∀ j, s (ancQ D ι p j) = if j = 0 then 1 else 0) (n : ℕ) (hn : n ≤ D.card)
     (j : Fin (D.card + 1)) :
-    progAct (List.ofFn fun i : Fin n => stepG D ι p ⟨i, i.2.trans_le hn⟩) s (ancQ D ι p j) =
+    progAct (List.ofFn fun i : Fin n => stepG D ι p ⟨i, i.isLt.trans_le hn⟩) s (ancQ D ι p j) =
       if j.val ≤ n then chainVal D (fun q => s (.inl q)) p j else 0 := by
   induction n generalizing j with
   | zero =>

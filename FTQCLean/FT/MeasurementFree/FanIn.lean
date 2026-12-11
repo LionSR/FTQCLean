@@ -54,17 +54,17 @@ set of locations `Φ` are those of `N` and, if `Φ` is not inside `W`, every pro
 distribution on the outcomes. A fault outside `W` is counted as an arbitrary failure. -/
 def junk (N : NoisyCircuit Loc Out) (W : Finset Loc) : NoisyCircuit Loc Out where
   Real Φ := N.Real Φ ⊕ {μ : Out → ℝ // IsProbDist μ ∧ ¬ Φ ⊆ W}
-  out r := Sum.elim (fun r => N.out r) (fun μ => μ.1) r
+  out r := Sum.elim (fun r => N.out r) (fun μ => μ.val) r
   ideal := N.ideal
   isProbDist_out r := by
     rcases r with r | μ
     · exact N.isProbDist_out r
-    · exact μ.2.1
+    · exact μ.property.1
   isProbDist_ideal := N.isProbDist_ideal
   out_empty r := by
     rcases r with r | μ
     · exact N.out_empty r
-    · exact absurd (Finset.empty_subset W) μ.2.2
+    · exact absurd (Finset.empty_subset W) μ.property.2
 
 /-- The ideal distribution of the completion is that of the circuit. -/
 @[simp]
@@ -82,7 +82,7 @@ theorem statDist_junk_le_of_good [DecidableEq Loc] {N : NoisyCircuit Loc Out} {W
   refine statDist_le_of_good ν 𝓜 fun i hi => ?_
   rcases hr : ν.real i with r | μ
   · exact h r hi
-  · obtain ⟨l, hl, hlW⟩ := Finset.not_subset.mp μ.2.2
+  · obtain ⟨l, hl, hlW⟩ := Finset.not_subset.mp μ.property.2
     exact absurd (Finset.singleton_subset_iff.mpr hl) (hi _ (hW l hlW))
 
 end Junk

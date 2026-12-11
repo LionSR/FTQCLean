@@ -332,7 +332,7 @@ theorem shorMagic_hilbert_isGa (S : StabCode ι) {t : ℕ} (hd : S.DistGE (2 * t
   have hcard' := Finset.card_toLeft_add_card_toRight (u := Φ.toRight)
   have hne := cliffordAncState_encodedGate_ne_zero F z (magicCorr hU (recordPauli
     F.toLogicalFrame (Subtype.val : S.hat → Symp ι F2) (minWeightSympDecoder Subtype.val) mx mz) :
-      Matrix.unitaryGroup (lam → F2) ℂ).2
+      Matrix.unitaryGroup (lam → F2) ℂ).property
   have hΓ' := shorStatePrep_pauliBranch_mem_nearSpace hne
     (isStateHat_stateStab_cliffordAncState (implementsAction_encodedGate F z _) hne) t ρ ψ₀ h3
     (by omega)
@@ -380,7 +380,7 @@ theorem shorTele_clifford_isFTGate (S : StabCode ι) {t : ℕ} (hd : S.DistGE (2
     (shorTele_hilbert_isGa (span_range_subtype_val S.hat) hd
       (isSympDecoder_minWeightSympDecoder _ t) (implementsAction_encodedGate F z C)
       (isFrameAction_cliffordAction _ C)
-      (cliffordAncState_encodedGate_ne_zero F z (C : Matrix.unitaryGroup (lam → F2) ℂ).2)
+      (cliffordAncState_encodedGate_ne_zero F z (C : Matrix.unitaryGroup (lam → F2) ℂ).property)
       F z hMin (encodedGate_mul_encoderMatrix F z _) ρ ψ₀ mx mz hK a)
 
 /-- **Theorem 13.2 across `m` blocks with the ancilla prepared by the Shor circuit, with the
@@ -429,7 +429,7 @@ theorem shorTele_blocks_isFTBlockGate (S : StabCode ι) {t : ℕ} (hd : S.DistGE
     F.toLogicalFrame (fun p => by rw [hF]; rfl) (fun p => by rw [hF]; rfl) z
   exact (F₀.toIdealDecoder z₀ hMin₀ hd).isFTBlockGate_of_isFTGate
     (F.toIdealDecoder z hMin (distGE_blockPower hd m)) hc henc
-    (C : Matrix.unitaryGroup (Fin m × lam → F2) ℂ).2
+    (C : Matrix.unitaryGroup (Fin m × lam → F2) ℂ).property
     (shorTele_blocks_isFTGate S hd m F z hMin C ρ ψ₀ mx mz hK a)
 
 /-- **Knill error correction of every stabilizer code with the Bell pair prepared by the Shor
