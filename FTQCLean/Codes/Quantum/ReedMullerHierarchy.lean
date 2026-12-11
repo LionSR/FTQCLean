@@ -24,6 +24,10 @@ puncture of a word of `R(1, m)` vanishing at the origin, whose weight McEliece's
 multiple of `2^{m-1}` (`QRMHierarchy.two_pow_dvd_hammingNorm`). The other coset `1 + C_X` has
 weights `2^m - 1 - wt(x) ≡ -1 (mod 2^{m-1})`.
 
+**Higher order.** More generally `QRM(r, m)`, with `C_X = R*(r, m)⁰`, has transversal
+`diag(1, ζ)` for `ζ^{2^{⌈m/r⌉ - 1}} = 1` (`QRMHierarchy.diagonal_mem_codeSpace_R`), by McEliece's
+divisibility theorem for `R(r, m)`.
+
 ## References
 
 * E. Knill, R. Laflamme and W. Zurek, *Threshold accuracy for quantum computation* (1996).
@@ -161,6 +165,141 @@ theorem diagonal_mem_codeSpace {ψ : (Qubit m → F2) → ℂ} (hψ : ψ ∈ (co
     · rw [diagonal_mulVec_cosetState_zero hm hζ]
       exact Submodule.subset_span (Set.mem_insert _ _)
     · rw [diagonal_mulVec_cosetState_one hm hζ]
+      exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_insert_of_mem _ rfl))
+  | zero =>
+    rw [Matrix.mulVec_zero]
+    exact Submodule.zero_mem _
+  | add φ₁ φ₂ _ _ h₁ h₂ =>
+    rw [Matrix.mulVec_add]
+    exact Submodule.add_mem _ h₁ h₂
+  | smul c φ _ hφ =>
+    rw [Matrix.mulVec_smul]
+    exact Submodule.smul_mem _ c hφ
+
+end QRMHierarchy
+
+/-! ### Higher order: `QRM(r, m)` and McEliece's theorem -/
+
+namespace QRMHierarchy
+
+open PuncturedRMTriorthogonal
+
+variable {r m : ℕ}
+
+/-- The quantum Reed–Muller code `QRM(r, m)` for `1 ≤ r < m`: `C_X = R*(r, m)⁰`,
+`C_Z = R*(m - r - 1, m)⁰`. It is a `[[2^m - 1, 1, min(2^{r+1}, 2^{m-r}) - 1]]` code. -/
+def codeR (_hr : 1 ≤ r) (hrm : r < m) : CSSCode (Qubit m) :=
+  puncturedQuantumReedMuller r (m - r - 1) m (by omega)
+
+/-- The exponent `⌈m/r⌉ - 1` of McEliece's theorem. -/
+def level (r m : ℕ) : ℕ := (m + r - 1) / r - 1
+
+theorem level_le (hr : 1 ≤ r) : level r m ≤ m := by
+  unfold level
+  have : (m + r - 1) / r ≤ m + 1 := by
+    rw [Nat.div_le_iff_le_mul_add_pred (by omega)]
+    have : m + 1 ≤ r * (m + 1) := Nat.le_mul_of_pos_left _ hr
+    omega
+  omega
+
+/-- Every `X`-stabilizer of `QRM(r, m)` has weight divisible by `2^{⌈m/r⌉ - 1}`. -/
+theorem two_pow_level_dvd (hr : 1 ≤ r) {x : Qubit m → ZMod 2}
+    (hx : x ∈ puncturedReedMullerEven r m) : 2 ^ level r m ∣ hammingNorm x := by
+  obtain ⟨g, hg, hg0, rfl⟩ := exists_of_mem_puncturedReedMullerEven hx
+  rw [hammingNorm_subtype_of_zero g hg0]
+  exact ReedMuller.two_pow_dvd_hammingNorm hr hg
+
+theorem hammingNorm_one_add_level (hr : 1 ≤ r) {x : Qubit m → ZMod 2}
+    (hx : x ∈ puncturedReedMullerEven r m) :
+    ∃ k, hammingNorm (1 + x) = 2 ^ level r m * k + (2 ^ level r m - 1) := by
+  obtain ⟨a, ha⟩ := two_pow_level_dvd hr hx
+  have hsum := hammingNorm_one_add_add_hammingNorm x
+  rw [card_qubit_eq] at hsum
+  obtain ⟨b, hb⟩ : 2 ^ level r m ∣ 2 ^ m := pow_dvd_pow 2 (level_le hr)
+  set N := 2 ^ level r m
+  have hN : 1 ≤ N := Nat.one_le_two_pow
+  have h2m : 1 ≤ 2 ^ m := Nat.one_le_two_pow
+  clear_value N
+  -- `wt(1 + x) + 1 = N (b - a)` with `b > a`
+  have hab : a < b := by
+    by_contra h
+    have : N * b ≤ N * a := Nat.mul_le_mul_left _ (by omega)
+    omega
+  obtain ⟨c, rfl⟩ : ∃ c, b = a + c + 1 := ⟨b - a - 1, by omega⟩
+  refine ⟨c, ?_⟩
+  have : N * (a + c + 1) = N * a + N * c + N := by ring
+  omega
+
+theorem dual_C_Z_R (hr : 1 ≤ r) (hrm : r < m) :
+    (codeR hr hrm).C_Z.dual = puncturedReedMuller r m := by
+  have := dual_puncturedReedMullerEven (m - r - 1) r
+  rw [show m - r - 1 + r + 1 = m by omega] at this
+  exact this
+
+theorem span_cosetState_eq_codeSpace_R (hr : 1 ≤ r) (hrm : r < m) :
+    Submodule.span ℂ ({(codeR hr hrm).cosetState 0, (codeR hr hrm).cosetState 1} : Set _) =
+      (codeR hr hrm).toStabCode.codeSpace := by
+  rw [← CSSCode.span_cosetState_eq_codeSpace]
+  congr 1
+  ext ψ
+  simp only [Set.mem_image, SetLike.mem_coe, Set.mem_insert_iff, Set.mem_singleton_iff]
+  constructor
+  · rintro (rfl | rfl)
+    · exact ⟨0, Submodule.zero_mem _, rfl⟩
+    · refine ⟨1, ?_, rfl⟩
+      rw [dual_C_Z_R]
+      exact (mem_puncturedReedMuller_iff_mem_even_or_one_add).2
+        (Or.inr ⟨0, Submodule.zero_mem _, by simp⟩)
+  · rintro ⟨u, hu, rfl⟩
+    rw [dual_C_Z_R, mem_puncturedReedMuller_iff_mem_even_or_one_add] at hu
+    rcases hu with hu | ⟨x, hx, rfl⟩
+    · left
+      exact CSSCode.cosetState_eq_of_sub_mem (by rw [sub_zero]; exact hu)
+    · right
+      exact CSSCode.cosetState_eq_of_sub_mem (by rw [add_sub_cancel_left]; exact hx)
+
+variable (hr : 1 ≤ r) (hrm : r < m) {ζ : ℂ} (hζ : ζ ^ 2 ^ level r m = 1)
+include hr hζ
+
+/-- `diag(1, ζ)^{⊗ n}` fixes `|0̄⟩` of `QRM(r, m)` when `ζ^{2^{⌈m/r⌉ - 1}} = 1`. -/
+theorem diagonal_mulVec_cosetState_zero_R :
+    Matrix.diagonal (fun y : Qubit m → F2 => ζ ^ hammingNorm y) *ᵥ (codeR hr hrm).cosetState 0 =
+      (codeR hr hrm).cosetState 0 := by
+  classical
+  ext y
+  simp only [Matrix.mulVec_diagonal, CSSCode.cosetState, sub_zero]
+  split_ifs with hy
+  · obtain ⟨c, hc⟩ := two_pow_level_dvd hr hy
+    rw [hc, pow_mul, hζ, one_pow, mul_one]
+  · rw [mul_zero]
+
+/-- `diag(1, ζ)^{⊗ n}` multiplies `|1̄⟩` of `QRM(r, m)` by `ζ^{2^{⌈m/r⌉ - 1} - 1} = ζ⁻¹`. -/
+theorem diagonal_mulVec_cosetState_one_R :
+    Matrix.diagonal (fun y : Qubit m → F2 => ζ ^ hammingNorm y) *ᵥ (codeR hr hrm).cosetState 1 =
+      ζ ^ (2 ^ level r m - 1) • (codeR hr hrm).cosetState 1 := by
+  classical
+  ext y
+  simp only [Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul, CSSCode.cosetState]
+  split_ifs with hy
+  · have hy1 : y = 1 + (y - 1) := by abel
+    obtain ⟨k, hk⟩ := hammingNorm_one_add_level hr hy
+    rw [hy1, hk, pow_add, pow_mul, hζ, one_pow, one_mul, mul_one]
+  · simp
+
+/-- **Transversal gates from McEliece's theorem**: `diag(1, ζ)^{⊗ n}` preserves the code space of
+`QRM(r, m)` whenever `ζ^{2^{⌈m/r⌉ - 1}} = 1`. For `(r, m) = (2, 7)` this is a `[[127, 1, 7]]` code
+with transversal `T`. -/
+theorem diagonal_mem_codeSpace_R {ψ : (Qubit m → F2) → ℂ}
+    (hψ : ψ ∈ (codeR hr hrm).toStabCode.codeSpace) :
+    Matrix.diagonal (fun y : Qubit m → F2 => ζ ^ hammingNorm y) *ᵥ ψ ∈
+      (codeR hr hrm).toStabCode.codeSpace := by
+  rw [← span_cosetState_eq_codeSpace_R] at hψ ⊢
+  induction hψ using Submodule.span_induction with
+  | mem φ hφ =>
+    rcases hφ with rfl | rfl
+    · rw [diagonal_mulVec_cosetState_zero_R hr hrm hζ]
+      exact Submodule.subset_span (Set.mem_insert _ _)
+    · rw [diagonal_mulVec_cosetState_one_R hr hrm hζ]
       exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_insert_of_mem _ rfl))
   | zero =>
     rw [Matrix.mulVec_zero]
