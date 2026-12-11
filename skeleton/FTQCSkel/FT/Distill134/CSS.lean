@@ -85,18 +85,48 @@ theorem CliffBranch.isFTGate (F : C.toStabCode.Frame (Fin 1) κ) (z : F.toLogica
   teleCircuit_clifford_isFTGate C.toStabCode hd F z hMin Cl b.mx b.mz
     (A := fun _ => Unit) (fun _ => b.isFault) _
 
--- SKEL unit=g13.distill134_css size=S route=phL is diagonal with entries of modulus one
 /-- The inverse of the logical phase gate is unitary. -/
 theorem phL_sdg_mem_unitaryGroup :
     phL (Complex.I ^ 3) ∈ Matrix.unitaryGroup (Fin 1 → F2) ℂ := by
-  sorry
+  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, phL,
+    Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
+  ext a b
+  simp only [Matrix.diagonal_apply, Matrix.one_apply, Pi.star_apply]
+  split_ifs <;> simp_all [pow_three]
 
--- SKEL unit=g13.distill134_css size=S route=cube of Clifford.phaseGate, or conjugate X and Z
+/-- The inverse of the logical phase gate times the phase gate `rot (π / 4)` is the global phase
+`e^{-iπ/4}`. -/
+theorem phL_sdg_mul_phaseGate :
+    phL (Complex.I ^ 3) * Clifford.phaseGate (0 : Fin 1) =
+      Complex.exp (-(Real.pi / 4 : ℝ) * Complex.I) • 1 := by
+  rw [Clifford.phaseGate, Clifford.rot_eq_diagonal, phL, Matrix.diagonal_mul_diagonal,
+    ← Matrix.diagonal_one, ← Matrix.diagonal_smul]
+  congr 1
+  funext s
+  rcases F2.eq_zero_or_eq_one (s 0) with h | h
+  · simp [h]
+  · rw [h]
+    simp only [one_ne_zero, ↓reduceIte, Pi.smul_apply, smul_eq_mul, mul_one]
+    have : Complex.I ^ 3 = Complex.exp (-(Real.pi / 2 : ℝ) * Complex.I) := by
+      rw [neg_mul, Complex.exp_neg, Complex.ofReal_div, Complex.ofReal_ofNat,
+        Complex.exp_pi_div_two_mul_I]
+      simp [pow_three]
+    rw [this, ← Complex.exp_add]
+    congr 1
+    simp [ZMod.val_one]
+    ring
+
 /-- The inverse of the logical phase gate is in the Clifford group. -/
 theorem phL_sdg_mem_clifford :
     (⟨phL (Complex.I ^ 3), phL_sdg_mem_unitaryGroup⟩ : Matrix.unitaryGroup (Fin 1 → F2) ℂ) ∈
       _root_.Clifford (Fin 1) := by
-  sorry
+  set S : Matrix.unitaryGroup (Fin 1 → F2) ℂ :=
+    ⟨Clifford.phaseGate 0, Clifford.rot_mem_unitaryGroup (Real.pi / 4) 0⟩
+  have hS : S ∈ _root_.Clifford (Fin 1) := Clifford.phaseGate_mem_clifford 0
+  have hV : ⟨phL (Complex.I ^ 3), phL_sdg_mem_unitaryGroup⟩ * S ∈ _root_.Clifford (Fin 1) :=
+    Clifford.mem_hierarchy_two_iff.1 (Clifford.hierarchy_mono (k := 0) (by norm_num)
+      (Clifford.mem_hierarchy_zero_iff.2 ⟨_, phL_sdg_mul_phaseGate⟩))
+  simpa using (_root_.Clifford (Fin 1)).mul_mem hV ((_root_.Clifford (Fin 1)).inv_mem hS)
 
 /-- The inverse of the phase gate as an element of the Clifford group of one logical qubit: the
 correction of a teleportation slot after the outcome `0`. -/
@@ -167,12 +197,16 @@ noncomputable def Branch.corrOp (b : Branch F z t) (j : Q15) : Matrix (ι → F2
 noncomputable def Branch.corrFaults (b : Branch F z t) (j : Q15) : ℕ :=
   if (b.meas j).outcome t = 0 then (b.sdg j).Φ.card else 0
 
--- SKEL unit=g13.distill134_css size=S route=cases on the outcome; CliffBranch.isFTGate, phL_one
 /-- The correction of a slot is a fault-tolerant gadget of the phase correction. -/
 theorem Branch.isFT_corr (b : Branch F z t) (j : Q15) :
     (F.toIdealDecoder z hMin hd).IsFTGate (phL (corrS ((b.meas j).outcome t) ^ 3))
       (b.corrOp j) (b.corrFaults j) := by
-  sorry
+  unfold Branch.corrOp Branch.corrFaults
+  rcases F2.eq_zero_or_eq_one ((b.meas j).outcome t) with h | h
+  · simp only [h, ↓reduceIte, corrS]
+    exact CliffBranch.isFTGate F z hMin hd (b.sdg j)
+  · simp only [h, one_ne_zero, ↓reduceIte, corrS, one_pow, phL_one]
+    exact QCode.IdealDecoder.isFTGate_one _
 
 include hu hv in
 /-- The measurement of the logical `Z` as a measurement of a basis projector. -/
@@ -268,14 +302,40 @@ theorem Branch.isFTPrep (b : Branch F z t) (Ψin : (Q15 → ι → F2) → ℂ) 
   (b.toRound hMin hd hu hv).isFTPrep_of_total Ψin hE hV
     (fun a ha => funext fun _ => hacc a ha) htot
 
+/-- The fault-free Knill branch: records `0` and an empty fault path. -/
+noncomputable def zeroKnill (C : CSSCode ι) : KnillBranch C :=
+  ⟨0, 0, ∅, fun _ => 1, ⟨fun l hl => absurd hl (Finset.notMem_empty l),
+    fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩
+
+/-- The fault-free measurement branch: the ideal cat state, no faults and all readouts `0`. -/
+noncomputable def zeroMeas (C : CSSCode ι) : MeasBranch C :=
+  ⟨fun _ => ⟨PauliFrame.CatMeasCircuit.catVec ι, 0, catVec_mem_filterSpace,
+    ∅, fun _ => 1, fun _ _ => rfl, ∅, fun _ => 1, fun _ _ => rfl, 0⟩, fun _ => zeroKnill C⟩
+
+/-- The fault-free measurement branch has outcome `0`. -/
+theorem zeroMeas_outcome (C : CSSCode ι) (t : ℕ) : (zeroMeas C).outcome t = 0 := by
+  refine majority_eq (t := t) ?_
+  have : (Finset.range (2 * t + 1)).filter (fun i => ((zeroMeas C).rounds i).bit ≠ 0) = ∅ :=
+    Finset.filter_eq_empty_iff.2 fun i _ => by simp [zeroMeas, CatRound.bit]
+  rw [this, Finset.card_empty]
+  exact Nat.zero_le _
+
+/-- The fault-free measurement branch has no faults. -/
+theorem zeroMeas_faults (C : CSSCode ι) (t : ℕ) : (zeroMeas C).faults t = 0 := by
+  simp [MeasBranch.faults, zeroMeas, zeroKnill, CatRound.faults]
+
 omit [Fintype κ] [DecidableEq κ] in
--- SKEL unit=g13.distill134_css size=S route=fault-free branches as in CSSProtocol.nonempty_branches
 /-- **Every round has a branch**: the fault-free branches of all its gadgets. -/
 theorem nonempty_branch (F : C.toStabCode.Frame (Fin 1) κ) (z : F.toLogicalFrame.ZeroState)
     (t : ℕ) : Nonempty (Branch F z t) := by
-  sorry
+  obtain ⟨⟨pb⟩, -, -, ⟨hb⟩, -, ⟨cb⟩, -⟩ := nonempty_branches C F z t
+  exact ⟨⟨fun _ => pb, fun _ => hb, ⟨∅, fun _ => 1, fun _ _ => rfl⟩, fun _ => zeroKnill C,
+    fun _ => cb, fun _ => zeroMeas C, fun _ => 0, fun _ => ⟨0, 0, ∅, fun _ => 1,
+      ⟨fun l hl => absurd hl (Finset.notMem_empty l),
+        fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩,
+    fun _ => zeroKnill C, ⟨∅, fun _ => 1, fun _ _ => rfl⟩, fun _ => hb, fun _ => zeroMeas C,
+    fun _ => 0⟩⟩
 
--- SKEL unit=g13.distill134_css size=M route=exists_cssFrame; fault-free branches, all records 0
 /-- **Protocol 13.4 is defined for every CSS code with one logical qubit**: for distance at least
 `2 t + 1` there are a CSS frame of least weight, an encoded zero state and a branch of the round
 without faults that is accepted, so `Branch.isFTPrep` is not vacuous. -/
@@ -285,7 +345,25 @@ theorem exists_branch (C : CSSCode ι) (hk : C.toStabCode.numLogical = 1) {t : �
       (hMin : F.IsMinWeight) (u v : ι → F2) (hu : F.xbar 0 = Pauli.ofX u)
       (hv : F.zbar 0 = Pauli.ofZ v) (b : Branch F z t),
         (b.toRound hMin hd hu hv).totalFaults = 0 ∧ (b.toRound hMin hd hu hv).Accepted := by
-  sorry
+  obtain ⟨F, u, v, hu, hv, hMin⟩ := exists_cssFrame C hk
+  obtain ⟨z⟩ := StabCode.LogicalFrame.nonempty_zeroState F.toLogicalFrame
+  let kb : KnillBranch C := zeroKnill C
+  let hb : HBranch F z := ⟨0, 0, ∅, fun _ => 1, ⟨fun l hl => absurd hl (Finset.notMem_empty l),
+    fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩
+  let sb : CliffBranch F z sdgCliff := ⟨0, 0, ∅, fun _ => 1,
+    ⟨fun l hl => absurd hl (Finset.notMem_empty l),
+      fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩
+  let cb : CXBranch ι := ⟨∅, 0, le_rfl, fun _ => 1, fun _ _ => rfl⟩
+  let nb : NetBranch ι := ⟨∅, fun _ => 1, fun _ _ => rfl⟩
+  let pb : PrepBranch C t := ⟨0, kb, zeroMeas C, zeroMeas_outcome C t⟩
+  let b : Branch F z t := ⟨fun _ => pb, fun _ => hb, nb, fun _ => kb, fun _ => cb,
+    fun _ => zeroMeas C, fun _ => 0, fun _ => sb, fun _ => kb, nb, fun _ => hb,
+    fun _ => zeroMeas C, fun _ => 0⟩
+  refine ⟨F, z, hMin, u, v, hu, hv, b, ?_, fun a _ => ?_⟩
+  · simp [Round.totalFaults, Branch.toRound, Branch.plusPrep, Branch.decode, Branch.slot,
+      PlusPrep.faults, Decode.faults, QCode.IdealDecoder.TeleSlot.faults, Branch.corrFaults, b,
+      pb, kb, hb, sb, cb, nb, zeroKnill, zeroMeas_faults]
+  · exact funext fun _ => zeroMeas_outcome C t
 
 end CSS
 

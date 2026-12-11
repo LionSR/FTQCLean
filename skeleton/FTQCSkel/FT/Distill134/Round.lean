@@ -53,7 +53,42 @@ section Compose
 variable {J : Type} [Fintype J] [DecidableEq J] {L : Type} [Fintype L] [DecidableEq L]
   {D : QCode.IdealDecoder C t L}
 
--- SKEL unit=g13.distill134_round size=M route=through exists_mul_blockEnc and exists_mul_enc
+/-- **GPP and GCP on the blocks from the corrupted encoders**: if for every error `E` acting on
+at most `r a` sites of each block `a`, with `∑ a, r a + s ≤ t`, the operator `op E (⨂ enc)` is a
+corrupted encoder `W (⨂ enc) U` with `W` on at most `∑ a, r a + s` sites of every block, then
+`op` is a gate branch on the blocks for `U` with `s` faults. -/
+theorem isFTBlockGate_of_forall_mul_blockEnc [Nonempty L] {U : Matrix (J → L) (J → L) ℂ}
+    {op : Matrix (J → ∀ i, X i) (J → ∀ i, X i) ℂ} {s : ℕ}
+    (h : ∀ r : J → ℕ, ∑ a, r a + s ≤ t → ∀ E ∈ blockErrors X r,
+      ∃ W ∈ blockErrors X (fun _ : J => ∑ a, r a + s),
+        op * E * blockEnc D.enc J = W * blockEnc D.enc J * U) :
+    D.IsFTBlockGate U op s := by
+  have hle : ∀ r : J → ℕ, ∑ a, r a + s ≤ t → ∀ a, r a ≤ t := fun r hr a =>
+    le_trans (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ a)) (by omega)
+  refine ⟨fun r hr Ψ hΨ => ?_, fun r hr => D.blockDecodeCorrect_of_forall (hle r hr)
+    fun E hE k => ?_⟩
+  · rw [blockFilterSpace_eq_errorRange D.enc] at hΨ ⊢
+    induction hΨ using Submodule.span_induction with
+    | mem φ hφ =>
+      obtain ⟨E, hE, x, rfl⟩ := hφ
+      obtain ⟨W, hW, hWE⟩ := h r hr E hE
+      rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hWE, ← Matrix.mulVec_mulVec,
+        ← Matrix.mulVec_mulVec]
+      exact mulVec_mem_errorRange hW _
+    | zero => simp
+    | add v₁ v₂ _ _ h₁ h₂ =>
+      rw [Matrix.mulVec_add]
+      exact add_mem h₁ h₂
+    | smul a v _ hv =>
+      rw [Matrix.mulVec_smul]
+      exact Submodule.smul_mem _ a hv
+  · obtain ⟨W, hW, hWE⟩ := h r hr E hE
+    obtain ⟨a, ha⟩ := D.blockDec_exists_scalar (fun _ => hr) hW k
+    refine ⟨a, ?_⟩
+    have h1 : (D.blockDec J).op k * (op * E * blockEnc D.enc J) = a • U := by
+      rw [hWE, ← Matrix.mul_assoc, ← Matrix.mul_assoc, ha, Matrix.smul_mul, Matrix.one_mul]
+    simpa only [Matrix.mul_assoc] using h1
+
 /-- **A fault-tolerant gate on the blocks followed by a fault-tolerant gate on every block** is a
 fault-tolerant gate on the blocks, with the faults added (Definitions 10.12 and 10.14 on several
 blocks). -/
@@ -62,7 +97,38 @@ theorem IsFTBlockGate.piKron_mul [Nonempty L] {U : Matrix (J → L) (J → L) �
     {V : J → Matrix L L ℂ} {g : J → Matrix (∀ i, X i) (∀ i, X i) ℂ} {sg : J → ℕ}
     (hg : ∀ a, D.IsFTGate (V a) (g a) (sg a)) :
     D.IsFTBlockGate (Matrix.piKron V * U) (Matrix.piKron g * G) (s + ∑ a, sg a) := by
-  sorry
+  refine isFTBlockGate_of_forall_mul_blockEnc fun r hr E hE => ?_
+  obtain ⟨W, hW, hWE⟩ := hG.exists_mul_blockEnc D (w := r) (by omega) hE
+  have hsg : ∀ a, (∑ b, r b + s) + sg a ≤ t := fun a => by
+    have := Finset.single_le_sum (f := sg) (fun _ _ => Nat.zero_le _) (Finset.mem_univ a)
+    omega
+  have key : ∀ W ∈ blockErrors X (fun _ : J => ∑ b, r b + s),
+      ∃ W' ∈ blockErrors X (fun _ : J => ∑ b, r b + (s + ∑ a, sg a)),
+        Matrix.piKron g * W * blockEnc D.enc J = W' * blockEnc D.enc J * Matrix.piKron V := by
+    intro W hW
+    induction hW using Submodule.span_induction with
+    | mem M hM =>
+      obtain ⟨F, hF, rfl⟩ := hM
+      choose F' hF' hF'e using fun a => (hg a).exists_mul_enc D (hsg a) (hF a)
+      refine ⟨Matrix.piKron F', piKron_mem_blockErrors fun a =>
+        siteErrors_mono ?_ (hF' a), ?_⟩
+      · have := Finset.single_le_sum (f := sg) (fun _ _ => Nat.zero_le _) (Finset.mem_univ a)
+        omega
+      · simp only [blockEnc, Matrix.piKron_mul, hF'e]
+    | zero => exact ⟨0, zero_mem _, by simp⟩
+    | add W₁ W₂ _ _ h₁ h₂ =>
+      obtain ⟨W₁', hW₁', e₁⟩ := h₁
+      obtain ⟨W₂', hW₂', e₂⟩ := h₂
+      exact ⟨W₁' + W₂', add_mem hW₁' hW₂', by
+        simp only [Matrix.mul_add, Matrix.add_mul, e₁, e₂]⟩
+    | smul c W _ hW =>
+      obtain ⟨W', hW', e⟩ := hW
+      exact ⟨c • W', Submodule.smul_mem _ c hW', by
+        simp only [Matrix.mul_smul, Matrix.smul_mul, e]⟩
+  obtain ⟨W', hW', e⟩ := key W hW
+  refine ⟨W', by simpa only [add_assoc] using hW', ?_⟩
+  rw [Matrix.mul_assoc (Matrix.piKron g), Matrix.mul_assoc (Matrix.piKron g), hWE,
+    ← Matrix.mul_assoc, ← Matrix.mul_assoc, e, Matrix.mul_assoc]
 
 end Compose
 
