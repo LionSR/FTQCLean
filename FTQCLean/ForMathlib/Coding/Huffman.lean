@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Coding.NoiselessCoding
 import Mathlib.Algebra.Order.Rearrangement
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.List.FinRange
@@ -27,7 +28,9 @@ into one weight `a + b`, paying `a + b`, until one weight remains.
 
 **Theorem** (`Huffman.optimal`; Huffman 1952). The Huffman cost `H(w)` is the optimal
 expected length: every Kraft-feasible `ℓ` has `H(w) ≤ ∑ wᵢ ℓᵢ` (`Huffman.le_cost`), and some
-Kraft-feasible `ℓ` attains it (`Huffman.exists_cost_eq`).
+Kraft-feasible `ℓ` attains it (`Huffman.exists_cost_eq`). Consequently
+`H₂(p) ≤ H(p) < H₂(p) + 1` for a probability vector `p` (`Huffman.entropy_le_H`,
+`Huffman.H_lt_entropy_add_one`).
 
 **Proof of the lower bound**, by induction on `m`. Sort the weights increasingly and, by the
 rearrangement inequality, the lengths decreasingly. Lowering `ℓ₀` to `ℓ₁` keeps Kraft's
@@ -286,5 +289,29 @@ theorem optimal {w : Fin m → ℝ} (hw : ∀ i, 0 ≤ w i) :
     (∃ ℓ : Fin m → ℕ, kraft ℓ ≤ 1 ∧ cost w ℓ = H w) ∧
       ∀ ℓ : Fin m → ℕ, kraft ℓ ≤ 1 → H w ≤ cost w ℓ :=
   ⟨exists_cost_eq m w, le_cost m w hw⟩
+
+/-! ### The entropy bounds -/
+
+/-- **Entropy sandwich, lower half**: the Huffman cost of a probability vector is at least its
+binary entropy. -/
+theorem entropy_le_H {p : Fin m → ℝ} (hp0 : ∀ i, 0 ≤ p i) (hp1 : ∑ i, p i = 1) :
+    NoiselessCoding.entropy 2 p ≤ H p := by
+  obtain ⟨ℓ, hk, hc⟩ := exists_cost_eq m p
+  rw [← hc]
+  refine NoiselessCoding.entropy_le_of_kraft le_rfl hp0 hp1 ℓ ?_
+  simpa [kraft] using hk
+
+/-- **Entropy sandwich, upper half**: if all probabilities are positive, the Huffman cost is
+less than the binary entropy plus one (compare with the Shannon code). -/
+theorem H_lt_entropy_add_one {p : Fin m → ℝ} [NeZero m] (hp : ∀ i, 0 < p i)
+    (hp1 : ∑ i, p i = 1) : H p < NoiselessCoding.entropy 2 p + 1 := by
+  classical
+  obtain ⟨c, hinj, hpf, hlt⟩ := NoiselessCoding.exists_prefixFree_lt (D := 2) le_rfl hp hp1
+  have hk : kraft (fun i => (c i).length) ≤ 1 := by
+    have := InformationTheory.IsPrefixFree.finsetSum_one_div_card_pow_length_le_one
+      (S := univ.image c) (by rwa [coe_image, coe_univ, Set.image_univ])
+    rw [sum_image fun i _ j _ h => hinj h, Fintype.card_fin] at this
+    simpa [kraft] using this
+  exact (le_cost m p (fun i => (hp i).le) _ hk).trans_lt hlt
 
 end Huffman
