@@ -330,25 +330,29 @@ the gates, the Born law of its corrected $Z$ read-out equals the Born law of the
 on the tensor product of the logical CSS states, on the blocks alive at the end
 (\leanid{SingleShotBlocks.BlockCSS.Prep.bornLaw_corrOut_eq_logicalBorn}); this is exact. Under
 noise, the law of the corrected read-out is within $\varepsilon$ of that Born law in total
-variation (\leanid{SingleShotBlocks.BlockCSS.Prep.TeleCSSBound.tvDist_frameReadOut_le}), and the
-constant-overhead protocol carries this bound
-(\leanid{SingleShotCSSFamily.constant_overhead_protocol_born}). For one chain whose initial blocks
-are prepared in pairs by towers as well, the same bound holds from the tower bound with one tower
-per gate and one per initial pair
+variation (\leanid{SingleShotBlocks.BlockCSS.Prep.TeleCSSBound.tvDist_frameReadOut_le}). For a
+chain whose initial blocks are prepared in pairs by towers as well, the same bound holds from the
+tower bound with one tower per gate and one per initial pair
 (\leanid{SingleShotCSS.TeleTowerBound.tvDist_frameReadOut_init_le}): the error a good tower
 leaves on an initial block is a state stabilizer, whose logical read-out lies in the logical
-subspace of the block, and the uniform law on that subspace is invariant under the shift.
+subspace of the block, and the uniform law on that subspace is invariant under the shift. The
+constant-overhead protocol carries this bound
+(\leanid{SingleShotCSSFamily.constant_overhead_protocol_born}): its towers of the initial pairs
+run one per protocol step before the first gate step, and are counted in its width, its horizon
+and its locations, with at most $W^{\beta_t}$ towers in all.
 
-\textbf{Scope restriction (frame reading; ready and live blocks; $Z$ read-out).} The record of a
+\textbf{Scope restriction (frame reading; ready and live blocks; $Z$ read-out; stored initial
+pairs).} The record of a
 noisy run is taken to be the record of the noiseless circuit plus the decoded Pauli flips, the
 tape of the circuit independent of the noise sample; this reading is not derived from a physical
 noisy extraction circuit. The data block of every step and every block read at the end are
 alive (readiness of the blocks, needed for the records, follows from liveness); the final
 read-out is in the $Z$ basis; the logical circuit is a product of circuits on single blocks; the
 pivot bases of the codes are data; the gates are logical CSS gates and the tower faults Pauli
-faults. The initial blocks of the noisy run are perfect in the protocol; initial blocks prepared
-by towers are covered for one chain only, and are not yet counted in the width, time and
-locations of the protocol.
+faults. The tower bound charges each initial block with the residual error of its tower at
+round $0$ and nothing else, so the pairs prepared by the initial towers wait from the end of their
+towers to round $0$ without counted locations and without noise; their qubits are counted in the
+width from the first time step on. Blocks outside the initial pairs start without error.
 
 \section{Elimination}
 

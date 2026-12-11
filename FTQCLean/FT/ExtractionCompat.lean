@@ -161,9 +161,10 @@ theorem hgp_overlap (H : Matrix κ ι F2) (c : κ × ι) (c' : ι × κ) :
   have h := congrFun (congrFun (hgpHX_mul_hgpHZ_transpose H H) c) c'
   simpa [Matrix.mul_apply] using h
 
+omit [Fintype κ] [Fintype ι] in
 /-- **Valid schedules for the `Z` checks of `hgp H H`**, from those of its `X` checks through the
 symmetry `hgpHZ H H = (hgpHX H H).submatrix swap σ`. -/
-theorem Valid.hgpHZ_of_hgpHX {H : Matrix κ ι F2} {S : ℕ} {τ : κ × ι → Qb κ ι → Fin S}
+theorem valid_hgpHZ_of_hgpHX {H : Matrix κ ι F2} {S : ℕ} {τ : κ × ι → Qb κ ι → Fin S}
     (h : Valid (hgpHX H H) τ) :
     Valid (hgpHZ H H) fun c q => τ c.swap (hgpSwapEquiv κ ι κ ι q) := by
   rw [hgpHZ_eq_submatrix_hgpHX]
@@ -181,6 +182,6 @@ theorem exists_xfirst_hgp {H : Matrix κ ι F2} {D : ℕ} (hD : 1 ≤ D) (hcn : 
         XFirst (hgpHX H H) (hgpHZ H H) (slotFst τX) (slotSnd τZ) := by
   obtain ⟨τ, hτ⟩ := exists_valid (hgpHX H H) (a := D + D) (d := D) (by omega) hD
     (card_row_hgpHX_le hcn hrn) (card_nbr_hgpHX_le hcn hrn)
-  exact ⟨τ, _, hτ, hτ.hgpHZ_of_hgpHX, XFirst.slot hτ hτ.hgpHZ_of_hgpHX⟩
+  exact ⟨τ, _, hτ, valid_hgpHZ_of_hgpHX hτ, XFirst.slot hτ (valid_hgpHZ_of_hgpHX hτ)⟩
 
 end HGPSSF

@@ -67,9 +67,11 @@ c (⌊log₂ W⌋ + 1) ^ 13` with `c = 8 (K₀ + 1)² (4 (βt + 1)) ^ 9`
 without time):** the towers run one after the other, one location per time step (no parallelism
 inside a tower, no parallel logical gates, Section 8); the counted protocol has a prelude step of
 memory rounds before the chain, which the failure bound of the chain does not cover (the blocks
-are taken perfect at the start of the chain, as in the capstone); the gate step between rounds is
-counted as one location per data qubit but given no time step of its own, as in
-`FTQCLean/FT/HGPSingleShotSpace.lean`; classical computation is not counted. The bounds are
+are taken as they are at the start of the chain); the gate step between rounds is counted as one
+location per data qubit but given no time step of its own, as in
+`FTQCLean/FT/HGPSingleShotSpace.lean` (the clock of `FTQCLean/FT/HGPSingleShotProtocol.lean`
+removes the prelude and gives the gate step its own time step); classical computation is not
+counted. The bounds are
 explicit bounds of the shape of the source's claim, not the source's `O(·)` expression with
 `1 / (η − 1)`. See `docs/paper-gaps/gottesman_unencoding.tex`.
 
@@ -345,7 +347,7 @@ set_option synthInstance.maxSize 4096 in
 (39); the code family in the single-shot form of Fawzi–Grospellier–Leverrier
 `arXiv:1808.03821`, Theorem 1 and Lemma 5).
 
-In words: the statement of `staggered_overhead_tele_css`, in which for every large `W` the code
+In words: the statement of `staggered_overhead_tower_noise`, in which for every large `W` the code
 `hgp H_m H_m` and the number `B` of blocks moreover satisfy, with `N` the block size,
 `L = towerTime N βt W` the size bound of a tower and `P = telePeriod L (s S₀)` the period:
 
@@ -358,15 +360,19 @@ In words: the statement of `staggered_overhead_tele_css`, in which for every lar
   `towerTimeline` (one per protocol step), have their locations on the clock served by their
   timelines (`towerLayout_serves`); the protocol timeline of `Nt + 1` protocol steps with these
   windows has width at most `η / R · W` at every horizon (the window hypotheses of
-  `staggered_overhead_tele_css` are discharged); every qubit dies by the time step
+  `staggered_overhead_tower_noise` are discharged); every qubit dies by the time step
   `(Nt + 1) P s S₀`; and the number of physical locations (`ProtocolLoc`) is at most
   `(Nt + 1) ((4 c + 12 s S₀ + 1) η / R + c) W (⌊log₂ W⌋ + 1) ^ 13`, `c = towerConst K₀ βt`;
-* the failure bound `TeleCSSBound` of chains of teleported logical CSS gates, as in
-  `staggered_overhead_tele_css`.
+* the failure bound `TeleTowerBound` of the teleportation circuits with tower-prepared pairs, as
+  in `staggered_overhead_tower_noise`, for every number `Nt ≤ W ^ βt` of towers. The bound
+  `TeleCSSBound` of chains of teleported logical CSS gates with perfect initial blocks follows
+  (`TeleTowerBound.teleFrameDefectBound`, `TeleFrameDefectBound.teleFrameBound`,
+  `TeleFrameBound.teleCSSBound`), and so does the bound with initial blocks prepared by towers
+  (`TeleTowerBound.teleChain_init`), the towers of the initial pairs counted among the `Nt`.
 
-**Scope restriction (sequential towers and gates; prelude; locations as counted; frame level;
-CSS gates; perfect initial blocks; Pauli tower faults; rate bound):** see the module docstrings
-of this file and of `FTQCLean/FT/HGPSingleShotTeleportCSS.lean`, and
+**Scope restriction (sequential towers and gates; prelude; locations as counted; representative
+modulo `Sp`; placements as data; Pauli tower faults; rate bound):** see the module docstrings
+of this file and of `FTQCLean/FT/HGPSingleShotOverheadTowerNoise.lean`, and
 `docs/paper-gaps/gottesman_unencoding.tex`. -/
 theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {η : ℝ}
     (hη : 1 < η) (βt Vd : ℕ) (hVd : 2 ≤ Vd) :
@@ -408,8 +414,8 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
             (Nt + 1) * (((4 * towerConst K₀ βt + 12 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) +
               towerConst K₀ βt) * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) ∧
         ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → ∀ Nt : ℕ, Nt ≤ W ^ βt →
-          TeleCSSBound (F.H m) (s * S₀) T B sc K' (towerLevel βt W) Nt p ε := by
-  obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead_tele_css hη βt Vd hVd
+          TeleTowerBound (F.H m) (s * S₀) T B sc K' Vd (towerLevel βt W) Nt p ε := by
+  obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead_tower_noise hη βt Vd hVd
   refine ⟨s, hs, hpos, fun S₀ sc K' p A β ε hS₀ hsc hp0 hp hA hε => ?_⟩
   obtain ⟨K₀, W₀, hW⟩ := hmain S₀ sc K' hS₀ hsc hp0 hp hA hε
   obtain ⟨W₁, hW₁⟩ := Filter.eventually_atTop.1

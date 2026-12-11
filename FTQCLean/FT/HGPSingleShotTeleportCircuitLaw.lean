@@ -37,9 +37,12 @@ the ancilla code `A k = (G k).anc` of its gate, each with a pivot basis.
   (`FTQCLean/FT/HGPSingleShotTeleportPrep.lean`): the ideal tape of
   `SingleShotCSS.TeleTowerBound.tvDist_born_init_le` is the tape of the noiseless block circuit.
 * `SingleShotCSSFamily.constant_overhead_protocol_born`: the constant-overhead protocol of
-  `SingleShotCSSFamily.constant_overhead_protocol` with the guarantee extended
-  (`SingleShotCSS.CSSProtocol.BornGuarantee`) by this bound in total variation for the chain of
-  the protocol (`SingleShotCSS.CSSProtocol.BornBound`), derived from its failure bound.
+  `SingleShotCSSFamily.constant_overhead_protocol`, whose clock, width and location count include
+  the towers of its initial pairs, with the guarantee extended
+  (`SingleShotCSS.CSSProtocol.BornGuarantee`) by the bound in total variation for the protocol
+  with tower-prepared initial blocks (`SingleShotCSS.CSSProtocol.InitBornBound`), derived from its
+  tower bound, and by the bound with perfect initial blocks
+  (`SingleShotCSS.CSSProtocol.BornBound`), derived from its failure bound.
 
 Readiness of the blocks, needed for the records of the noiseless circuit, is derived from
 liveness (`TeleChain.readyRun_eq_one_of_live`), so only liveness is assumed: the data block of
@@ -48,7 +51,8 @@ every step and every block read at the end are alive.
 ## Main definitions
 
 * `SingleShotBlocks.BlockCSS.Prep.frameReadOut`.
-* `SingleShotCSS.CSSProtocol.BornBound`, `SingleShotCSS.CSSProtocol.BornGuarantee`.
+* `SingleShotCSS.CSSProtocol.BornBound`, `SingleShotCSS.CSSProtocol.InitBornBound`,
+  `SingleShotCSS.CSSProtocol.BornGuarantee`.
 
 ## Main statements
 
@@ -57,22 +61,24 @@ every step and every block read at the end are alive.
   `SingleShotBlocks.BlockCSS.Prep.TeleCSSBound.tvDist_frameReadOut_le`.
 * `SingleShotCSS.TeleTowerBound.tvDist_frameReadOut_init_le`.
 * `SingleShotCSS.CSSProtocol.bornBound_of_failBound`,
+  `SingleShotCSS.CSSProtocol.initBornBound_of_towerBound`,
   `SingleShotCSSFamily.constant_overhead_protocol_born`.
 
 **Scope restriction (frame reading; `Z`-basis read-out; per-block logical circuits; live blocks;
-pivot bases as data; perfect or paired initial blocks in the noisy run; Pauli tower faults):** the
+pivot bases as data; paired initial blocks; Pauli tower faults):** the
 record of a noisy run is the record of the noiseless circuit plus the decoded Pauli flips, with the
 tape of the circuit independent of the noise sample; this frame reading is not yet derived from a
 physical noisy extraction circuit. The final read-out is in the `Z` basis (a read-out `rd` that sees
 only `X` parts). The logical circuit is a product of logical CSS circuits on single blocks moved
 between blocks, with no gate between two data blocks. Only blocks alive at the end are read, and the
 data block of every step is alive. The pivot bases of the codes `V i` and `A k` are supplied as
-data. In the noisy run the initial data blocks are perfect, except in
-`SingleShotCSS.TeleTowerBound.tvDist_frameReadOut_init_le`, a statement about one chain and not
-about the protocol, where they are prepared by towers in pairs `(i₁ j, i₂ j)` distinct from the
-ancilla blocks of the first step. The faults of the towers are Pauli faults. For the family
-statement the remaining restrictions of `SingleShotCSSFamily.constant_overhead_protocol` (rate
-bound, sequential gates, classical computation, abstract fault spreads) apply. See
+data. In `SingleShotCSS.TeleTowerBound.tvDist_frameReadOut_init_le` and
+`SingleShotCSS.CSSProtocol.InitBornBound` the initial data blocks are prepared by towers in pairs
+`(i₁ j, i₂ j)` distinct from the ancilla blocks of the first step, and every other block starts
+without error; in `SingleShotCSS.CSSProtocol.BornBound` and the statements before it they are
+perfect. The faults of the towers are Pauli faults. For the family statement the remaining
+restrictions of `SingleShotCSSFamily.constant_overhead_protocol` (rate bound, stored initial
+pairs without noise, sequential gates, classical computation, abstract fault spreads) apply. See
 `docs/paper-gaps/gottesman_unencoding.tex`.
 -/
 
@@ -407,12 +413,13 @@ open Relation SingleShot SingleShotPerc SingleShotCirc SingleShotBlocks HGPSSF C
   ConstantOverheadJointNoise SmallSetFlip FTQCLean FTQCLean.Tower ComposableFT
 
 variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι] {H : Matrix κ ι F2}
-  {B Nt : ℕ} (Pr : CSSProtocol H B Nt)
+  {B Nt Ni : ℕ} (Pr : CSSProtocol H B Nt Ni)
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-/-- **The bound in total variation against the logical circuit for the chain of the protocol**
-(Gottesman `arXiv:1310.2984v3`, Theorem 1): for every block circuit `P` whose initial codes lie
+/-- **The bound in total variation against the logical circuit for the chain of the protocol,
+with perfect initial blocks** (Gottesman `arXiv:1310.2984v3`, Theorem 1): the initial blocks of
+the noisy run taken without error, for every block circuit `P` whose initial codes lie
 between `C_X` and `C_Z^⊥` and whose ancilla codes are the CSS states of the gates of the
 protocol, with the data of `FailBound` (read-outs `fin`, schedules, stopped decoders, physical
 circuit `Λ` with spreads at most `sc` and multiplicities at most `K'`, a law `w` local stochastic
@@ -491,18 +498,128 @@ theorem bornBound_of_failBound {sc K' : ℕ} {p ε : ℝ} (hf : Pr.FailBound sc 
   convert this using 3
   exact Iff.rfl
 
-/-- **The guarantees of a protocol with the bound in total variation**: the guarantees
-`Guarantee` together with the bound `BornBound` against the Born law of the logical circuit at
-every rate at most `pT`. -/
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The bound in total variation against the logical circuit for the protocol with
+tower-prepared initial blocks** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Section 5): the
+noise acts on the locations of the engine, the read-out and the `Nt + Ni` towers `code` of the
+protocol, and initial pair `j`, the output of its tower, is injected at round `0` on the blocks
+`init₁ j`, `init₂ j` (`initTeleErrX`, `initTeleErrZ`). If there is a gate (`0 < Nt`), the
+initial blocks are distinct and are not ancilla blocks of the first gate, then for every block
+circuit `P` whose initial codes lie between `C_X` and `C_Z^⊥` and whose ancilla codes are the CSS
+states of the gates, with the data of `FailBound` (read-outs `fin`, schedules, stopped decoders,
+physical circuit `Λ` with spreads at most `sc` and multiplicities at most `K'`), every `Z`-basis
+read-out `rd` vanishing on the stabilizers on which the gates act by invertible logical actions
+`Me j`, residual subspaces `Sp0 j` of the initial towers whose halves have zero syndrome and
+read-outs in the logical subspaces of the initial codes of `P`, every law `w` local stochastic of
+rate `p` and every adversary `κ'`, with read-outs after the last step and the data block of every
+step and every block read alive: the law of the corrected read-out of the frame reading
+(`BlockCSS.Prep.frameReadOut`) is within `ε` in total variation of the Born law of the logical
+circuit on the tensor product of the logical CSS states of the initial blocks. This is
+`TeleTowerBound.tvDist_frameReadOut_init_le` for the chain, gates and initial pairs of the
+protocol. -/
+def InitBornBound (sc K' : ℕ) (p ε : ℝ) : Prop :=
+  ∀ (hNt : 0 < Nt),
+    (∀ j, Pr.init₁ j ≠ (Pr.chain.gate ⟨0, hNt⟩).anc₁ ∧ Pr.init₁ j ≠ (Pr.chain.gate ⟨0, hNt⟩).anc₂ ∧
+      Pr.init₂ j ≠ (Pr.chain.gate ⟨0, hNt⟩).anc₁ ∧ Pr.init₂ j ≠ (Pr.chain.gate ⟨0, hNt⟩).anc₂) →
+    Function.Injective (Sum.elim Pr.init₁ Pr.init₂) →
+  ∀ (P : BlockCSS.Prep B Nt (Qb κ ι)),
+    (∀ i, (hgpEngineCode H).C_X ≤ P.V i ∧ P.V i ≤ (hgpEngineCode H).C_Z.dual) →
+    (∀ k, P.A k = (Pr.gate k).anc) →
+  ∀ (fin : Finset (Fin (Pr.rounds + 1) × Fin B))
+    (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin (Pr.s * Pr.S₀))
+    (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin (Pr.s * Pr.S₀))
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2)),
+    (∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
+      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ)) →
+  ∀ (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2)),
+    (∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS₁ σ)) →
+  ∀ (Λ : Type) [Fintype Λ] [DecidableEq Λ]
+    (effX : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) (Pr.s * Pr.S₀) Pr.rounds))
+    (effZ : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) (Pr.s * Pr.S₀) Pr.rounds)),
+    (∀ l, #(effX l) ≤ sc) → (∀ l, #(effZ l) ≤ sc) →
+    (∀ e, #(univ.filter fun l : Λ => e ∈ effX l) ≤ K') →
+    (∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K') →
+  ∀ (O : Type) [AddCommGroup O] [Module F2 O] [Fintype O] [DecidableEq O]
+    (rd : Symp (Qb κ ι) F2 →ₗ[F2] O), (∀ s ∈ hgpSympStab H, rd s = 0) →
+    (∀ v, rd v = rd (Symp.mk (Symp.x v) 0)) →
+  ∀ (Me : Fin Nt → O ≃ₗ[F2] O),
+    (∀ j v, hgpSympCheck H *ᵥ v = 0 → rd ((Pr.gate j).frame v) = Me j (rd v)) →
+  ∀ (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)),
+    (∀ j, ∀ v ∈ Sp0 j,
+      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 ∧
+        rd (fstBlock v) ∈ (BlockCSS.cssPhase (P.V (Pr.init₁ j))).map rd ∧
+        rd (sndBlock v) ∈ (BlockCSS.cssPhase (P.V (Pr.init₂ j))).map rd) →
+    (∀ j, ∀ v : Symp (cssState (Pr.initCode j)).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (cssState (Pr.initCode j)).out
+        ((cssState (Pr.initCode j)).circ.frag.outFrame v 0)) ∈ Sp0 j) →
+  ∀ (w : Finset (JointLoc (steaneTowers
+      (fun k => cssState (Fin.append (fun k => (Pr.gate k).anc) Pr.initCode k))
+        fun _ => Pr.level) (Λ ⊕ RLoc (Fin B) (Qb κ ι) Pr.rounds)) → ℝ),
+    IsLocalStochastic w (fun _ => p) →
+  ∀ (κ' : Finset (JointLoc (steaneTowers
+      (fun k => cssState (Fin.append (fun k => (Pr.gate k).anc) Pr.initCode k))
+        fun _ => Pr.level) (Λ ⊕ RLoc (Fin B) (Qb κ ι) Pr.rounds)) →
+      (SectorErr (Fin B) (Qb κ ι) (κ × ι) (Pr.s * Pr.S₀) Pr.rounds ×
+        SectorErr (Fin B) (Qb κ ι) (ι × κ) (Pr.s * Pr.S₀) Pr.rounds) ×
+        TowerChoice (steaneTowers
+          (fun k => cssState (Fin.append (fun k => (Pr.gate k).anc) Pr.initCode k))
+            fun _ => Pr.level) → ℝ),
+    (∀ Ψ x, 0 ≤ κ' Ψ x) → (∀ Ψ, ∑ x, κ' Ψ x = 1) →
+    (∀ m ∈ fin, Pr.chain.period * Nt ≤ m.1) →
+    (∀ k : Fin Nt, Pr.chain.liveRun k (Pr.chain.gate k).data = 1) →
+    (∀ m ∈ fin, Pr.chain.liveRun Nt m.2 = 1) →
+    tvDist
+      (pushforward
+        (fun ωr : JointSampleOf (steaneTowers
+            (fun k => cssState (Fin.append (fun k => (Pr.gate k).anc) Pr.initCode k))
+              fun _ => Pr.level)
+            (Λ ⊕ RLoc (Fin B) (Qb κ ι) Pr.rounds)
+            (SectorErr (Fin B) (Qb κ ι) (κ × ι) (Pr.s * Pr.S₀) Pr.rounds ×
+              SectorErr (Fin B) (Qb κ ι) (ι × κ) (Pr.s * Pr.S₀) Pr.rounds) ×
+              (P.Lab → Bool) =>
+          fun m : fin => P.frameReadOut Pr.chain Pr.gate τX τZ decS decS₁ rd fin
+            ((P.circ Pr.chain (P.corrOut Pr.chain (fun j => (Pr.gate j).frame) rd fin)).record
+              0 ωr.2)
+            (initTeleErrX Pr.chain hNt Pr.gate Pr.initCode Pr.level Pr.init₁ Pr.init₂ effX ωr.1)
+            (initTeleErrZ Pr.chain hNt Pr.gate Pr.initCode Pr.level Pr.init₁ Pr.init₂ effZ ωr.1)
+            m)
+        fun ωr => jointWeight w κ' ωr.1 * P.unifTape ωr.2)
+      (pushforward (fun y : Fin B → O => fun m : fin => y m.1.2)
+        fun y => ‖LogicalCSS.permVec (Pr.chain.logicalCirc Me Nt)
+          (LogicalCSS.cssVec
+            (Submodule.pi Set.univ fun i => (BlockCSS.cssPhase (P.V i)).map rd)) y‖ ^ 2) ≤ ε
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The tower bound of the protocol gives the bound in total variation against the logical
+circuit with tower-prepared initial blocks** (`TeleTowerBound.tvDist_frameReadOut_init_le`). -/
+theorem initBornBound_of_towerBound {sc K' : ℕ} {p ε : ℝ} (h : Pr.TowerBound sc K' p ε) :
+    Pr.InitBornBound sc K' p ε := by
+  intro hNt hI hinj P hV hA fin τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ O
+    _ _ _ _ rd hrd hrdx Me hM Sp0 hSp0 h00 w hw κ' hκ0 hκ1 hfin hstep hlive
+  exact TeleTowerBound.tvDist_frameReadOut_init_le h (by norm_num) P Pr.chain hNt fin τX τZ decS
+    hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ Pr.gate hV hA rd hrd hrdx Me hM Pr.init₁
+    Pr.init₂ hI hinj Pr.initCode Sp0 hSp0 h00 w hw κ' hκ0 hκ1 hfin hstep hlive
+
+/-- **The guarantees of a protocol with the bounds in total variation**: the guarantees
+`Guarantee` together with the bounds `BornBound` (perfect initial blocks) and `InitBornBound`
+(tower-prepared initial blocks) against the Born law of the logical circuit at every rate at
+most `pT`. -/
 structure BornGuarantee (space : ℝ) (C : ℕ) (C' : ℝ) (sc K' : ℕ) (pT ε : ℝ) : Prop
     extends Pr.Guarantee space C C' sc K' pT ε where
   bornBound : ∀ p, p ≤ pT → Pr.BornBound sc K' p ε
+  initBornBound : ∀ p, p ≤ pT → Pr.InitBornBound sc K' p ε
 
-/-- The guarantees of a protocol extend to the guarantees with the bound in total variation,
-through its failure bound (`bornBound_of_failBound`). -/
+/-- The guarantees of a protocol extend to the guarantees with the bounds in total variation,
+through its failure bound (`bornBound_of_failBound`) and its tower bound
+(`initBornBound_of_towerBound`). -/
 theorem Guarantee.bornGuarantee {space : ℝ} {C : ℕ} {C' : ℝ} {sc K' : ℕ} {pT ε : ℝ}
     (g : Pr.Guarantee space C C' sc K' pT ε) : Pr.BornGuarantee space C C' sc K' pT ε :=
-  { g with bornBound := fun p hp => Pr.bornBound_of_failBound (g.failBound p hp) }
+  { g with
+    bornBound := fun p hp => Pr.bornBound_of_failBound (g.failBound p hp)
+    initBornBound := fun p hp => Pr.initBornBound_of_towerBound (g.towerBound p hp) }
 
 end SingleShotCSS.CSSProtocol
 
@@ -515,13 +632,18 @@ variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
 
 -- The location spaces are nested sums of products.
 set_option synthInstance.maxSize 4096 in
-/-- **The constant-overhead protocol for sequences of logical CSS gates, with the output law**
-(Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections 6–8; the code family in the single-shot
-form of Fawzi–Grospellier–Leverrier `arXiv:1808.03821`, Theorem 1 and Lemma 5). The statement of
-`constant_overhead_protocol`, whose protocol `F.protocol s hs S₀ βt W m B Nt tele G` satisfies,
-besides the guarantees `Guarantee` (width at most `η / R · W`, the clock serving its locations,
-horizon and location counts, the failure bound at every rate `p ≤ pT`), the bound in total
-variation `CSSProtocol.BornBound` at every rate `p ≤ pT`: for every noiseless block circuit
+/-- **The constant-overhead protocol for sequences of logical CSS gates on tower-prepared initial
+blocks, with the output law** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections 5–8; the
+code family in the single-shot form of Fawzi–Grospellier–Leverrier `arXiv:1808.03821`, Theorem 1
+and Lemma 5). The statement of `constant_overhead_protocol`, whose protocol
+`F.protocol s hs S₀ βt W m B Nt Ni tele G i₁ i₂ V0`, for `Nt + Ni ≤ W ^ βt`, satisfies, besides
+the guarantees `Guarantee` (width at most `η / R · W` with the `Ni` initial towers and the stored
+initial pairs counted, the clock serving its locations, horizon at most
+`(Ni + Nt + 1) C (⌊log₂ W⌋ + 1) ^ 13`, at most `(Ni + Nt + 1) C' W (⌊log₂ W⌋ + 1) ^ 13` counted
+locations, the failure and tower bounds at every rate `p ≤ pT`), the bounds in total variation
+at every rate `p ≤ pT`: `CSSProtocol.InitBornBound`, for the noise on the engine, the read-out
+and all `Nt + Ni` towers, the initial pairs prepared by their towers and injected at round `0`,
+and `CSSProtocol.BornBound`, for perfect initial blocks. For every noiseless block circuit
 preparing code states of `hgp H_m H_m` and the ancilla pairs of the gates, the law of the
 corrected `Z` read-out of a noisy run in the frame reading is within `ε` of the Born law of the
 logical circuit on the tensor product of the logical CSS states of the initial blocks, on the
@@ -532,9 +654,10 @@ theorem constant_overhead_protocol_born (F : SingleShotCSSFamily κ ι D R) {η 
       ∃ pT : ℝ, 0 < pT ∧ ∀ ε : ℝ, 0 < ε → ∃ (C : ℕ) (C' : ℝ) (W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
-        ∀ Nt : ℕ, Nt ≤ W ^ βt →
-        ∀ (tele : Fin Nt → TeleGate B) (G : Fin Nt → HGPCSSGate (F.H m)),
-          (F.protocol s hs S₀ βt W m B Nt tele G).BornGuarantee (η / R * W)
+        ∀ Nt Ni : ℕ, Nt + Ni ≤ W ^ βt →
+        ∀ (tele : Fin Nt → TeleGate B) (G : Fin Nt → HGPCSSGate (F.H m)) (i₁ i₂ : Fin Ni → Fin B)
+          (V0 : Fin Ni → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))),
+          (F.protocol s hs S₀ βt W m B Nt Ni tele G i₁ i₂ V0).BornGuarantee (η / R * W)
             (C * (Nat.log 2 W + 1) ^ 13) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) sc K' pT
             ε := by
   obtain ⟨s, hs, h⟩ := F.constant_overhead_protocol hη βt
@@ -544,6 +667,7 @@ theorem constant_overhead_protocol_born (F : SingleShotCSSFamily κ ι D R) {η 
   obtain ⟨C, C', W₀, h3⟩ := h2 ε hε
   refine ⟨C, C', W₀, fun W hW => ?_⟩
   obtain ⟨m, B, h4, h5, h6⟩ := h3 W hW
-  exact ⟨m, B, h4, h5, fun Nt hNt tele G => (h6 Nt hNt tele G).bornGuarantee⟩
+  exact ⟨m, B, h4, h5, fun Nt Ni hNi tele G i₁ i₂ V0 =>
+    (h6 Nt Ni hNi tele G i₁ i₂ V0).bornGuarantee⟩
 
 end SingleShotCSSFamily
