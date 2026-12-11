@@ -20,6 +20,8 @@ optimality condition of `p x = argmin_z f z + ½‖z - x‖²`). The Moreau enve
 * `Moreau.conj_subdiff`: if `y = x - p x` then `p x ∈ ∂f*(y)`, so `x ↦ x - p x` is a proximal
   map of `f*` (**Moreau's decomposition** `x = prox_f x + prox_{f*} x`).
 * `Moreau.env_add_env_conj`: `e_f x + e_{f*} x = ½‖x‖²`.
+* `Moreau.env_ge_of_lipschitz` (**smoothing accuracy**): if `f` is `G`-Lipschitz then
+  `f x - G²/2 ≤ e_f x ≤ f x`, so the envelope is a `1`-smooth `G²/2`-approximation of `f`.
 
 ## References
 
@@ -102,5 +104,13 @@ theorem env_add_env_conj (hp : IsProx f p) (x : E) :
   conv_rhs => rw [e]
   rw [norm_add_sq_real]
   ring
+
+omit [InnerProductSpace ℝ E] in
+/-- **Smoothing accuracy of the Moreau envelope.** -/
+theorem env_ge_of_lipschitz {G : ℝ} (hf : ∀ a b, |f a - f b| ≤ G * ‖a - b‖) (x : E) :
+    f x - G ^ 2 / 2 ≤ env f p x := by
+  unfold env
+  have h := (abs_le.1 (hf x (p x))).2
+  nlinarith [sq_nonneg (‖x - p x‖ - G)]
 
 end Moreau
