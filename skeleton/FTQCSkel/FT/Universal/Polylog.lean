@@ -9,7 +9,7 @@ import FTQCLean.FT.Universal.Universal
 # The threshold rate and the size `O(T polylog (T / ε))`
 
 Gottesman, *Surviving as a Quantum Computer in a Classical World*, Theorem 10.4 and its proof in
-Section 14.7.2 (eqs. (14.57)–(14.60)), with the count of Section 14.7.5.
+Section 14.7.2 (eqs. (14.54)–(14.60)), with the count of Section 14.7.5.
 
 `FProg.threshold_cliffordT` states the threshold theorem for Clifford + `T` words under the
 hypothesis `C(1363, 2) p ≤ 1 / 2`, with the size `459 x⁹ L` of the fault-tolerant circuit given
@@ -41,7 +41,7 @@ namespace FProg
 
 /-- **The threshold rate** of the Clifford + `T` scheme on the concatenated Steane code:
 `p_T = 1 / (2 C(1363, 2))`, half the inverse of the number of pairs of locations of the largest
-extended rectangle (Gottesman, eq. (14.57)); the factor `2` keeps the error rate of the
+extended rectangle (Gottesman, eq. (14.54)); the factor `2` keeps the error rate of the
 injected magic states below the threshold of their distillation at every level. -/
 noncomputable def cpThreshold : ℝ := 1 / (2 * ((1363).choose 2 : ℝ))
 
