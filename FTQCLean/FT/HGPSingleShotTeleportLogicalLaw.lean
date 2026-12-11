@@ -56,15 +56,10 @@ bits (`SingleShotCSS.zReadout_frame_logicalCnot`).
 * `SingleShotCSS.rd_ideal_eq_logicalRun`, `SingleShotCSS.idealLaw_eq_logical`.
 * `SingleShotCSS.TeleCSSBound.tvDist_born_le`.
 
-**Scope restriction (ideal tape; one read-out basis; per-block logical circuits; live blocks):**
-the hypotheses on the ideal tape (initial points of zero syndrome whose logical read-outs are
-uniform on a product of logical subspaces, ancilla pairs satisfying the pair relation of the
-frame correction) are assumed, to be discharged by the noiseless circuit preparing the blocks and
-the ancilla pairs; one read-out map `rd` is used for every final block (a single basis, such as
-the logical `Z` operators of the `X` part); the logical circuit is a product of per-block
-circuits moved between blocks, since a `TeleChain` has no gate acting on two data blocks; only
-final blocks alive at the end are identified with the logical circuit. See
-`docs/paper-gaps/gottesman_unencoding.tex`.
+The statements before the last one are exact, with every hypothesis explicit. The restrictions
+of the comparison with the logical circuit (the ideal tape, one read-out basis, per-block logical
+circuits, alive blocks) are recorded once, in the scope restriction of
+`SingleShotCSS.TeleCSSBound.tvDist_born_le`.
 -/
 
 open Finset Matrix ConstantOverheadCircuit
@@ -382,5 +377,90 @@ theorem proj_single_eq_zero {K : Type*} [DecidableEq K] {jc jt : K} (hne : jc �
   Pi.single_eq_of_ne hne _
 
 end Instances
+
+/-! ### The bound in total variation against the logical circuit -/
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The law of the corrected outcomes of a chain of teleported logical CSS gates is within `ε`
+of the Born law of the logical circuit in total variation** (Gottesman `arXiv:1310.2984v3`,
+Theorem 1: the fault-tolerant simulation reproduces the output distribution of the ideal circuit
+up to the failure probability). Under the hypotheses of `TeleCSSBound`, take an ideal tape `r`
+with law `ν`: initial points `π0 r` of zero syndrome and ancilla pairs `(u₁ r, u₂ r)` satisfying
+the pair relation of the frame corrections, with Bell records `idealRec` and final records
+`idealRun`, the frame starting at zero. Let `rd` be a read-out vanishing on the stabilizers on
+which every gate `G j` acts on vectors of zero syndrome by the invertible logical action `Me j`
+(`hM`), and let the read-outs of the initial points be uniform on the product of the logical
+subspaces `Wlog i` (`hπ`). Then for every set `fin` of final read-outs after the last step on
+blocks alive at the end, the law of the corrected outcomes `teleOut` over the joint noise and the
+tape is within `ε` in total variation of the marginal on `fin` of the Born law of the logical
+circuit `TeleChain.logicalCirc Me Nt` applied to the tensor product of the logical CSS states
+`|Wlog i⟩`.
+
+**Scope restriction (frame reading of the records; ideal tape; one read-out basis; per-block
+logical circuits; live blocks):** the law of the protocol rests on the frame reading of the
+records, as in `TeleCSSBound.tvDist_le`, with the restrictions of `TeleCSSBound` (frame level,
+CSS gates, perfect initial blocks, Pauli tower faults). The hypotheses on the ideal tape
+(`hπ0`, `hπ`, `hpair`) are assumed here, to be discharged by the noiseless circuit preparing the
+initial blocks and the ancilla pairs; a single read-out map `rd`, that is one basis of read-out,
+is used for every final block; the logical circuit is a product of circuits on single blocks
+moved between blocks, since a `TeleChain` has no gate acting on two data blocks; only blocks alive
+at the end (`hlive`) are read. See `docs/paper-gaps/gottesman_unencoding.tex`. -/
+theorem TeleCSSBound.tvDist_born_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε : ℝ}
+    (h : TeleCSSBound H S T B s K' ℓ Nt p ε) (C : TeleChain B T Nt)
+    (fin : Finset (Fin (T + 1) × Fin B))
+    (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
+    (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
+      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
+    (Λ : Type) [Fintype Λ] [DecidableEq Λ]
+    (effX : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T))
+    (effZ : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T))
+    (hsX : ∀ l, #(effX l) ≤ s) (hsZ : ∀ l, #(effZ l) ≤ s)
+    (hKX : ∀ e, #(univ.filter fun l : Λ => e ∈ effX l) ≤ K')
+    (hKZ : ∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K')
+    (G : Fin Nt → HGPCSSGate H)
+    (w : Finset (JointLoc (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
+      (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ) (hw : IsLocalStochastic w (fun _ => p))
+    (κ' : Finset (JointLoc (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
+      (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
+      (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
+        TowerChoice (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ) → ℝ)
+    (hκ0 : ∀ Ψ x, 0 ≤ κ' Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ' Ψ x = 1)
+    {R : Type*} [Fintype R] (ν : R → ℝ) (hν : IsProbDist ν)
+    {O : Type*} [AddCommGroup O] [Module F2 O] [Fintype O] [DecidableEq O]
+    (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
+    (Me : Fin Nt → O ≃ₗ[F2] O)
+    (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 → rd ((G j).frame v) = Me j (rd v))
+    (π0 : R → Fin B → Symp (Qb κ ι) F2) (hπ0 : ∀ r i, hgpSympCheck H *ᵥ π0 r i = 0)
+    (u₁ u₂ : R → Fin Nt → Symp (Qb κ ι) F2)
+    (hpair : ∀ r j, (G j).frame (u₁ r j) + u₂ r j ∈ hgpSympStab H)
+    (Wlog : Fin B → Submodule F2 O)
+    (hπ : pushforward (fun r i => rd (π0 r i)) ν = LogicalCSS.unifOn (Submodule.pi Set.univ Wlog))
+    (hfin : ∀ m ∈ fin, C.period * Nt ≤ m.1) (hlive : ∀ m ∈ fin, C.liveRun Nt m.2 = 1) :
+    tvDist
+      (pushforward
+        (fun ωr : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
+            (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
+            (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
+              R =>
+          fun m : fin => teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) rd 0
+            (C.idealRec (π0 ωr.2) (u₁ ωr.2) (u₂ ωr.2))
+            (fun m => C.idealRun (π0 ωr.2) (u₂ ωr.2) Nt m.2)
+            (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.1)
+        fun ωr => jointWeight w κ' ωr.1 * ν ωr.2)
+      (pushforward (fun y : Fin B → O => fun m : fin => y m.1.2)
+        fun y => ‖LogicalCSS.permVec (C.logicalCirc Me Nt)
+          (LogicalCSS.cssVec (Submodule.pi Set.univ Wlog)) y‖ ^ 2) ≤ ε := by
+  rw [← C.logicalLaw_eq_born Me Wlog fin hlive,
+    ← idealLaw_eq_logical C G rd hrd (fun j => (Me j).toLinearMap) hM ν π0 hπ0 u₁ u₂ hpair Wlog
+      hπ fin]
+  exact h.tvDist_le C fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ G w hw κ'
+    hκ0 hκ1 ν hν rd hrd (fun _ => 0) (fun r => C.idealRec (π0 r) (u₁ r) (u₂ r))
+    (fun r m => C.idealRun (π0 r) (u₂ r) Nt m.2) hfin
 
 end SingleShotCSS
