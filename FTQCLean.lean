@@ -569,6 +569,7 @@ import FTQCLean.ForMathlib.Combinatorics.MayTheorem
 import FTQCLean.ForMathlib.Combinatorics.ListScheduling
 import FTQCLean.ForMathlib.Combinatorics.KCenter
 import FTQCLean.ForMathlib.Combinatorics.VertexCoverApprox
+import FTQCLean.ForMathlib.Combinatorics.LoomisWhitney
 import FTQCLean.ForMathlib.Combinatorics.MotzkinStraus
 import FTQCLean.ForMathlib.Combinatorics.Ramsey333
 import FTQCLean.ForMathlib.Combinatorics.SmallRamsey
