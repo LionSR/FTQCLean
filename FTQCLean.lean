@@ -541,6 +541,7 @@ import FTQCLean.ForMathlib.Combinatorics.StableMatching
 import FTQCLean.ForMathlib.Combinatorics.Kneser
 import FTQCLean.ForMathlib.Combinatorics.MooreBound
 import FTQCLean.ForMathlib.Combinatorics.DeBruijnErdos
+import FTQCLean.ForMathlib.Combinatorics.KahnIndependent
 import FTQCLean.ForMathlib.Matrix.HadamardInequality
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
