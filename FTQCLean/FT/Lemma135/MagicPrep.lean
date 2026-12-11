@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.GeneralCode.CSSMagicTGadget
-import FTQCSkel.FT.Lemma135.MagicCode
+import FTQCLean.FT.Lemma135.MagicCode
 
 /-!
 # The magic ancilla of the `T` gate prepared by the gadget of Lemma 13.5

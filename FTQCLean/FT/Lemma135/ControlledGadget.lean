@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Lemma135Gadgets
-import FTQCSkel.FT.Lemma135.MeasRound
-import FTQCSkel.FT.Lemma135.QuditVerifiedCat
+import FTQCLean.FT.Lemma135.MeasRound
+import FTQCLean.FT.Lemma135.QuditVerifiedCat
 
 /-!
 # Lemma 13.5 for fault-tolerant gadgets of unitary gates with scratch qudits

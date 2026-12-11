@@ -909,3 +909,9 @@ import FTQCLean.FT.Distill134.Iterate
 import FTQCLean.FT.Distill134.KeepSyndrome
 import FTQCLean.FT.Distill134.Round
 import FTQCLean.FT.Distill134.Stabilizer
+import FTQCLean.FT.ExRec.HilbertMemoryFragileLevel
+import FTQCLean.FT.Lemma135.ControlledGadget
+import FTQCLean.FT.Lemma135.MagicCode
+import FTQCLean.FT.Lemma135.MagicPrep
+import FTQCLean.FT.Lemma135.MeasRound
+import FTQCLean.FT.Lemma135.QuditVerifiedCat
