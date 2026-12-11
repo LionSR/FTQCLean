@@ -5,22 +5,24 @@ Authors: FTQCLean contributors
 -/
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Fintype.Powerset
+import Mathlib.Data.Finset.Lattice.Fold
+import Mathlib.Order.Monotone.Defs
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Data.Fin.Basic
-import Mathlib.Order.Monotone.Basic
 
 /-!
 # The Erdős–Szekeres theorem
 
-**Theorem** (`ErdosSzekeres.exists_mono`). An injective sequence `f : Fin n → α` into a linear
-order with `r s < n` has a strictly increasing subsequence of length `r + 1` or a strictly
-decreasing subsequence of length `s + 1`.
+Every sequence of more than `r s` distinct elements of a linear order has a strictly increasing
+subsequence of length `r + 1` or a strictly decreasing subsequence of length `s + 1`.
 
-**Proof** (Seidenberg). Label each position `i` by the pair `(a i, b i)`, the lengths of the
-longest increasing and longest decreasing subsequences ending at `i`. For `i < j` the labels
-differ: if `f i < f j` then every increasing subsequence ending at `i` extends by `j`, so
-`a i < a j`, and similarly `b i < b j` if `f j < f i`. If all labels lay in `[1, r] × [1, s]`
-there would be at most `r s < n` of them.
+*Proof* (Seidenberg). Label position `i` by the pair `(a i, d i)` of the longest increasing and
+decreasing subsequences ending at `i`. For `i < j` the pair strictly grows in one coordinate,
+since `xⱼ` extends an increasing subsequence ending at `i` if `xᵢ < xⱼ` and a decreasing one
+otherwise. So the labels are distinct, and if they lie in `[1, r] × [1, s]` there are at most
+`r s` positions.
+
+* `ErdosSzekeres.erdos_szekeres`.
 
 ## References
 
@@ -33,92 +35,100 @@ open Finset
 
 namespace ErdosSzekeres
 
-variable {α : Type*} [LinearOrder α] {n : ℕ}
+variable {α : Type*} {n : ℕ} (f : Fin n → α)
 
-/-- The subsequences (finite sets of positions) ending at `i` on which `f` is strictly increasing
-(`inc = true`) or strictly decreasing (`inc = false`). -/
-def ending (f : Fin n → α) (inc : Bool) (i : Fin n) : Finset (Finset (Fin n)) :=
-  (univ : Finset (Fin n)).powerset.filter fun t => i ∈ t ∧ (∀ j ∈ t, j ≤ i) ∧
-    ∀ j ∈ t, ∀ k ∈ t, j < k → (if inc then f j < f k else f k < f j)
+open Classical in
+/-- Length of the longest subsequence ending at `i` along which `R` holds between consecutive
+(hence, for transitive `R`, all) earlier and later terms. -/
+noncomputable def len (R : α → α → Prop) (i : Fin n) : ℕ :=
+  ((univ : Finset (Finset (Fin n))).filter fun I =>
+    i ∈ I ∧ (∀ j ∈ I, j ≤ i) ∧ ∀ j ∈ I, ∀ k ∈ I, j < k → R (f j) (f k)).sup card
 
-theorem singleton_mem (f : Fin n → α) (inc : Bool) (i : Fin n) : {i} ∈ ending f inc i := by
-  simp [ending]
+open Classical in
+theorem le_len (R : α → α → Prop) {i : Fin n} {I : Finset (Fin n)} (hi : i ∈ I)
+    (hle : ∀ j ∈ I, j ≤ i) (hR : ∀ j ∈ I, ∀ k ∈ I, j < k → R (f j) (f k)) :
+    I.card ≤ len f R i :=
+  le_sup (f := card) (mem_filter.2 ⟨mem_univ _, hi, hle, hR⟩)
 
-/-- The length of the longest monotone subsequence ending at `i`. -/
-def len (f : Fin n → α) (inc : Bool) (i : Fin n) : ℕ :=
-  (ending f inc i).sup card
+open Classical in
+theorem exists_len (R : α → α → Prop) (i : Fin n) : ∃ I : Finset (Fin n), i ∈ I ∧
+    (∀ j ∈ I, j ≤ i) ∧ (∀ j ∈ I, ∀ k ∈ I, j < k → R (f j) (f k)) ∧ I.card = len f R i := by
+  have hne : ((univ : Finset (Finset (Fin n))).filter fun I =>
+      i ∈ I ∧ (∀ j ∈ I, j ≤ i) ∧ ∀ j ∈ I, ∀ k ∈ I, j < k → R (f j) (f k)).Nonempty :=
+    ⟨{i}, mem_filter.2 ⟨mem_univ _, mem_singleton_self _, fun _ hj => (mem_singleton.1 hj).le,
+      fun _j hj _k hk h => absurd ((mem_singleton.1 hj).trans (mem_singleton.1 hk).symm) h.ne⟩⟩
+  obtain ⟨I, hI, h⟩ := exists_mem_eq_sup _ hne card
+  obtain ⟨-, h1, h2, h3⟩ := mem_filter.1 hI
+  exact ⟨I, h1, h2, h3, h.symm⟩
 
-theorem exists_eq_len (f : Fin n → α) (inc : Bool) (i : Fin n) :
-    ∃ t ∈ ending f inc i, #t = len f inc i := by
-  obtain ⟨t, ht, h⟩ := exists_mem_eq_sup _ ⟨_, singleton_mem f inc i⟩ card
-  exact ⟨t, ht, h.symm⟩
+theorem one_le_len (R : α → α → Prop) (i : Fin n) : 1 ≤ len f R i :=
+  le_len f R (I := {i}) (mem_singleton_self _) (fun _ hj => (mem_singleton.1 hj).le)
+    fun _j hj _k hk h => absurd ((mem_singleton.1 hj).trans (mem_singleton.1 hk).symm) h.ne
 
-theorem one_le_len (f : Fin n → α) (inc : Bool) (i : Fin n) : 1 ≤ len f inc i :=
-  le_sup (f := card) (singleton_mem f inc i) |>.trans' (by simp)
+/-- Extending the best subsequence ending at `i` by a later `j`. -/
+theorem len_lt (R : α → α → Prop) (hR : ∀ a b c, R a b → R b c → R a c) {i j : Fin n}
+    (hij : i < j) (h : R (f i) (f j)) : len f R i < len f R j := by
+  obtain ⟨I, hi, hle, hI, hc⟩ := exists_len f R i
+  have hj : j ∉ I := fun hj => absurd (hle j hj) (not_le.2 hij)
+  have := le_len f R (I := insert j I) (mem_insert_self _ _)
+    (fun k hk => by
+      rcases mem_insert.1 hk with rfl | hk
+      · exact le_rfl
+      · exact (hle k hk).trans hij.le)
+    (fun k hk l hl hkl => by
+      rcases mem_insert.1 hk with hk' | hk' <;> rcases mem_insert.1 hl with hl' | hl'
+      · exact absurd (hk'.trans hl'.symm) hkl.ne
+      · exact absurd ((hle l hl').trans_lt (hk' ▸ hij)) (not_lt.2 hkl.le)
+      · rw [hl']
+        rcases (hle k hk').lt_or_eq with hki | hki
+        · exact hR _ _ _ (hI k hk' i hi hki) h
+        · rw [hki]; exact h
+      · exact hI k hk' l hl' hkl)
+  rw [card_insert_of_notMem hj, hc] at this
+  omega
 
-/-- Extending a monotone subsequence ending at `i` by a later position `j`. -/
-theorem len_lt (f : Fin n → α) (inc : Bool) {i j : Fin n} (hij : i < j)
-    (hf : if inc then f i < f j else f j < f i) : len f inc i < len f inc j := by
-  obtain ⟨t, ht, hcard⟩ := exists_eq_len f inc i
-  simp only [ending, mem_filter, mem_powerset, subset_univ, true_and] at ht
-  obtain ⟨hit, hle, hmono⟩ := ht
-  have hjt : j ∉ t := fun h => absurd (hle j h) (not_le.2 hij)
-  have hmem : insert j t ∈ ending f inc j := by
-    simp only [ending, mem_filter, mem_powerset, subset_univ, true_and, mem_insert,
-      forall_eq_or_imp, le_refl]
-    refine ⟨Or.inl trivial, fun k hk => ((hle k hk).trans hij.le), ?_, fun k hk => ?_⟩
-    · refine ⟨fun h => absurd h (lt_irrefl _), fun k hk hjk => ?_⟩
-      exact absurd ((hle k hk).trans_lt hij) (not_lt.2 hjk.le)
-    · refine ⟨fun hkj => ?_, fun l hl hkl => hmono k hk l hl hkl⟩
-      have hki : k ≤ i := hle k hk
-      rcases hki.lt_or_eq with hki | rfl
-      · have h1 := hmono k hk i hit hki
-        cases inc
-        · simp only [Bool.false_eq_true, ↓reduceIte] at h1 hf ⊢; exact hf.trans h1
-        · simp only [↓reduceIte] at h1 hf ⊢; exact h1.trans hf
-      · exact hf
-  calc len f inc i = #t := hcard.symm
-    _ < #(insert j t) := by rw [card_insert_of_notMem hjt]; omega
-    _ ≤ len f inc j := le_sup (f := card) hmem
-
-theorem label_injective {f : Fin n → α} (hf : Function.Injective f) :
-    Function.Injective fun i => (len f true i, len f false i) := by
-  intro i j hij
-  simp only [Prod.mk.injEq] at hij
-  by_contra hne
-  rcases lt_or_gt_of_ne hne with h | h
-  · rcases lt_or_gt_of_ne (hf.ne hne) with h' | h'
-    · exact absurd hij.1 (len_lt f true h (by simpa using h')).ne
-    · exact absurd hij.2 (len_lt f false h (by simpa using h')).ne
-  · rcases lt_or_gt_of_ne (hf.ne hne) with h' | h'
-    · exact absurd hij.2 (len_lt f false h (by simpa using h')).ne'
-    · exact absurd hij.1 (len_lt f true h (by simpa using h')).ne'
-
-/-- **The Erdős–Szekeres theorem.** An injective sequence of length `n > r s` has a strictly
-increasing subsequence of length `r + 1` or a strictly decreasing one of length `s + 1`. -/
-theorem exists_mono {f : Fin n → α} (hf : Function.Injective f) {r s : ℕ} (hn : r * s < n) :
-    (∃ t : Finset (Fin n), #t = r + 1 ∧ ∀ j ∈ t, ∀ k ∈ t, j < k → f j < f k) ∨
-      ∃ t : Finset (Fin n), #t = s + 1 ∧ ∀ j ∈ t, ∀ k ∈ t, j < k → f k < f j := by
+/-- **Erdős–Szekeres.** -/
+theorem erdos_szekeres [LinearOrder α] (hf : Function.Injective f) {r s : ℕ} (hn : r * s < n) :
+    (∃ I : Finset (Fin n), r < I.card ∧ ∀ j ∈ I, ∀ k ∈ I, j < k → f j < f k) ∨
+      ∃ I : Finset (Fin n), s < I.card ∧ ∀ j ∈ I, ∀ k ∈ I, j < k → f k < f j := by
   by_contra hcon
   rw [not_or] at hcon
   obtain ⟨h1, h2⟩ := hcon
-  -- every label lies in `[1, r] × [1, s]`
-  have hlab : ∀ i, len f true i ∈ Icc 1 r ∧ len f false i ∈ Icc 1 s := by
-    intro i
-    refine ⟨mem_Icc.2 ⟨one_le_len f true i, ?_⟩, mem_Icc.2 ⟨one_le_len f false i, ?_⟩⟩
-    all_goals by_contra! hlt
-    · obtain ⟨t, ht, hcard⟩ := exists_eq_len f true i
-      simp only [ending, mem_filter] at ht
-      obtain ⟨u, hu, hucard⟩ := exists_subset_card_eq (s := t) (n := r + 1) (by omega)
-      exact h1 ⟨u, hucard, fun j hj k hk hjk => by simpa using ht.2.2.2 j (hu hj) k (hu hk) hjk⟩
-    · obtain ⟨t, ht, hcard⟩ := exists_eq_len f false i
-      simp only [ending, mem_filter] at ht
-      obtain ⟨u, hu, hucard⟩ := exists_subset_card_eq (s := t) (n := s + 1) (by omega)
-      exact h2 ⟨u, hucard, fun j hj k hk hjk => by simpa using ht.2.2.2 j (hu hj) k (hu hk) hjk⟩
-  have hcard := card_le_card_of_injOn (s := (univ : Finset (Fin n))) (t := Icc 1 r ×ˢ Icc 1 s)
-    (fun i => (len f true i, len f false i))
-    (fun i _ => mem_product.2 (hlab i)) (label_injective hf).injOn
-  simp only [card_univ, Fintype.card_fin, card_product, Nat.card_Icc, Nat.add_sub_cancel] at hcard
+  let Ri : α → α → Prop := fun x y => x < y
+  let Rd : α → α → Prop := fun x y => y < x
+  have ti : ∀ x y z, Ri x y → Ri y z → Ri x z := fun _ _ _ => lt_trans
+  have td : ∀ x y z, Rd x y → Rd y z → Rd x z := fun _ _ _ hxy hyz => hyz.trans hxy
+  have ha : ∀ i, len f Ri i ≤ r := fun i => by
+    obtain ⟨I, -, -, hI, hc⟩ := exists_len f Ri i
+    by_contra h
+    exact h1 ⟨I, by omega, hI⟩
+  have hd : ∀ i, len f Rd i ≤ s := fun i => by
+    obtain ⟨I, -, -, hI, hc⟩ := exists_len f Rd i
+    by_contra h
+    exact h2 ⟨I, by omega, hI⟩
+  have key : ∀ i j, i < j → len f Ri i ≠ len f Ri j ∨ len f Rd i ≠ len f Rd j := by
+    intro i j h
+    rcases lt_or_gt_of_ne (hf.ne h.ne) with hfx | hfx
+    · exact Or.inl (len_lt f Ri ti h hfx).ne
+    · exact Or.inr (len_lt f Rd td h hfx).ne
+  have hinj : Function.Injective fun i => (len f Ri i, len f Rd i) := by
+    intro i j hij
+    simp only [Prod.mk.injEq] at hij
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with h | h
+    · rcases key i j h with h' | h'
+      · exact h' hij.1
+      · exact h' hij.2
+    · rcases key j i h with h' | h'
+      · exact h' hij.1.symm
+      · exact h' hij.2.symm
+  have hsub : (univ.image fun i => (len f Ri i, len f Rd i)) ⊆ Icc 1 r ×ˢ Icc 1 s := fun p hp => by
+    obtain ⟨i, -, rfl⟩ := mem_image.1 hp
+    simp only [mem_product, mem_Icc]
+    exact ⟨⟨one_le_len f _ i, ha i⟩, one_le_len f _ i, hd i⟩
+  have := card_le_card hsub
+  rw [card_image_of_injective _ hinj, card_univ, Fintype.card_fin, card_product, Nat.card_Icc,
+    Nat.card_Icc, Nat.add_sub_cancel, Nat.add_sub_cancel] at this
   omega
 
 end ErdosSzekeres
