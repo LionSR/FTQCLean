@@ -26,3 +26,25 @@ The trailing recovery is ideal. This does not identify a corrupted
 extraction gate, a multiport fault, an incorrect reserve choice, or
 a classical record fault with this terminal model. It is not the
 two-fault good-rectangle theorem or a local-stochastic threshold.
+
+\paragraph{Physical output and selective Kraus map.}
+The terminal operator is at the declared wait on compiled output port
+\((i,\operatorname{inr}0)\). Splitting the actual output word into data
+and the remaining ports identifies the action with the same one-site
+operator on the data, before or after masking the two existing raw
+banks. The adjoint of the polynomial label encoder now recovers every
+logical label: distinct constant-term fibers are disjoint by polynomial
+interpolation, and each translated fiber is normalized.
+
+Each distinct fine Kraus outcome (including the native source columns,
+the retained bank configurations, the wait operator, and the new ideal
+raw pair) gives a decoded operator of the form \(A_e\otimes I\).
+Coarsening applies the reference Kraus map to each logical block of
+an arbitrary input matrix, including the off-diagonal blocks.
+The logical marginal entry of a selected outcome is the trace pairing
+with that outcome's reference effect. Only the summed trace-preserving
+case yields unconditional marginal preservation. The branch theorem
+does not count repeated indices as independent faults and does not
+supply trace preservation for an arbitrary chosen family of outcomes.
+This proves the stated endpoint slice of the sparse-path obligation
+in \S7.5, not the induction over noisy working periods.
