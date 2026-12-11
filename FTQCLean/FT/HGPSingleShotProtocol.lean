@@ -332,7 +332,7 @@ theorem card_clockTower_alive (X : Fin Nt → Circ Out) {Pt : ℕ} (hPt : 0 < Pt
           Fintype.card (X k).Q := by
   classical
   rw [Timeline.card_alive_sigma]
-  by_cases h : ∃ k, ((towerTimeline Pt L k (X k).Q).alive u).Nonempty
+  by_cases h : ∃ k : Fin Nt, ((towerTimeline Pt L k (X k).Q).alive u).Nonempty
   · obtain ⟨k, q, hq⟩ := h
     have hk := (Timeline.mem_alive _).1 hq
     simp only [towerTimeline] at hk
@@ -386,7 +386,8 @@ theorem exists_card_alive_clockTimeline_le (slot : Fin B → Fin s) (f : α → 
     exact ⟨Nat.zero_le _, hu⟩
   rcases (clockAncTimeline (P * Nt) P S₀ s slot A).alive u |>.eq_empty_or_nonempty with
     ha | ⟨x₀, hx₀⟩ <;>
-    rcases card_clockTower_alive (fun k => f (V k)) hPK hLP u with hw | ⟨k₀, hk1, hk2, hw⟩
+    rcases card_clockTower_alive (fun k => f (V k)) hPK hLP u with hw | ⟨k₀, hk1, hk2, hw⟩ <;>
+    beta_reduce at hw
   · refine ⟨0, fun j => j.elim0, 0, ?_⟩
     rw [hold 0 _ 0 (Nat.zero_le _), ha, card_empty, hw]
     omega
@@ -395,7 +396,7 @@ theorem exists_card_alive_clockTimeline_le (slot : Fin B → Fin s) (f : α → 
     omega
   · refine ⟨0, fun j => j.elim0, slot x₀.2.1 * S₀, ?_⟩
     rw [hold 0 _ _ (hu' 0 _), hw]
-    have := card_clockAnc_alive_le slot hS₀ (Nat.mul_pos hPold (Nat.succ_pos 0)) hx₀
+    have := card_clockAnc_alive_le slot hS₀ (Tr' := Pold * (0 + 1)) (by positivity) hx₀
     omega
   · -- the tower and the ancillas overlap: the slot lies inside the window of the tower
     have hσ : (slot x₀.2.1 : ℕ) * S₀ ≤ L - 1 := by
@@ -414,7 +415,7 @@ theorem exists_card_alive_clockTimeline_le (slot : Fin B → Fin s) (f : α → 
       omega
     refine ⟨1, fun _ => V k₀, slot x₀.2.1 * S₀, ?_⟩
     rw [hold 1 _ _ (hu' 1 _), hone _ _ hσ]
-    have := card_clockAnc_alive_le slot hS₀ (Nat.mul_pos hPold (Nat.succ_pos 1)) hx₀
+    have := card_clockAnc_alive_le slot hS₀ (Tr' := Pold * (1 + 1)) (by positivity) hx₀
     omega
 
 end Width
@@ -686,7 +687,8 @@ theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ
     have h : Pr.timeline.width D' ≤ ⌊η / R * W⌋₊ := by
       refine Pr.timeline.width_le_iff.2 fun u _ => ?_
       obtain ⟨n, V', u', hle⟩ := exists_card_alive_clockTimeline_le
-        (Pold := telePeriod L (s * S₀)) (Qd := Fin B × Qb (κ m) (ι m)) (A := (κ m × ι m) ⊕ (ι m × κ m)) (modSlot hs B)
+        (Pold := telePeriod L (s * S₀)) (Qd := Fin B × Qb (κ m) (ι m))
+        (A := (κ m × ι m) ⊕ (ι m × κ m)) (modSlot hs B)
         (fun V => (steaneUnenc.lev (cssState V) (towerLevel βt W)).circ) (fun k => (G k).anc)
         hS₀ (by omega) hLP (by have := three_le_telePeriod L (s * S₀); omega) u
       obtain ⟨-, hw, -, -⟩ := hrun n V'

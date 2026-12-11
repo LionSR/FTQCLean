@@ -91,6 +91,7 @@ def idealOut (C : TeleChain B T Nt) (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F
     (m : Fin (T + 1) × Fin B) : O :=
   rd (fid m + C.frameRun Γ F0 c Nt m.2)
 
+omit [Fintype κ] [Fintype ι] in
 private theorem rd_add_eq_of_mem {H : Matrix κ ι F2} {rd : Symp (Qb κ ι) F2 →ₗ[F2] O}
     (hrd : ∀ s ∈ hgpSympStab H, rd s = 0) (f d X Y : Symp (Qb κ ι) F2)
     (h : d + X + Y ∈ hgpSympStab H) : rd (f + d + X) = rd (f + Y) := by
@@ -161,8 +162,8 @@ private theorem sum_filter_not_mul {Ω R : Type*} [Fintype Ω] [Fintype R] (P : 
   rw [sum_filter, sum_filter, Fintype.sum_prod_type]
   refine sum_congr rfl fun ω _ => ?_
   split_ifs
-  · rw [← mul_sum, hν.sum_eq_one, mul_one]
   · simp
+  · simp only [← mul_sum, hν.sum_eq_one, mul_one]
 
 /-- The law of a function of the second component under a product of a probability weight `jw`
 with a law `ν` is its law under `ν`. -/
@@ -239,14 +240,30 @@ theorem TeleCSSBound.tvDist_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε : �
       (pushforward
         (fun r => fun m : fin => idealOut C (fun k => (G k).frame) rd (F0 r) (c r) (fid r) m.1)
         ν) ≤ ε := by
-  have hbound := h C fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ G w hw κ'
-    hκ0 hκ1
-  rw [pushforward_snd _ _ (sum_jointWeight hw hκ1)]
-  refine (tvDist_pushforward_le_of_agree
-    (fun ωr => mul_nonneg (jointWeight_nonneg hw hκ0 _) (hν.nonneg _)) _ _).trans ?_
-  refine le_trans ?_ ((sum_filter_not_mul _ _ hν).trans_le hbound)
-  refine sum_le_sum_of_subset_of_nonneg (fun ωr hωr => ?_)
-    fun ωr _ _ => mul_nonneg (jointWeight_nonneg hw hκ0 _) (hν.nonneg _)
+  set P : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
+      (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
+      (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) →
+        Prop := fun ω => TeleFrameGood H C fin τX τZ decS decS₁ (fun k => (G k).frame)
+      (teleErrX C G ℓ effX ω) (teleErrZ C G ℓ effZ ω)
+      (fun k => towerAnc (fun k => cssState (G k).anc) (fun _ => ℓ) ω k +
+        supportedRep (G k).pairStab
+          (towerAnc (fun k => cssState (G k).anc) (fun _ => ℓ) ω k)
+          (pairRegion (towerReg (fun k => cssState (G k).anc) (fun _ => ℓ) ω k))) with hP
+  have hbound : ∑ ω with ¬ P ω, jointWeight w κ' ω ≤ ε := by
+    have := h C fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ G w hw κ' hκ0 hκ1
+    convert this using 3 with ω
+    exact Iff.rfl
+  rw [pushforward_snd
+    (fun r => fun m : fin => idealOut C (fun k => (G k).frame) rd (F0 r) (c r) (fid r) m.1)
+    (jointWeight w κ') (sum_jointWeight hw hκ1) ν]
+  have hw0 : ∀ ωr : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
+      (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
+      (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) × R,
+        0 ≤ jointWeight w κ' ωr.1 * ν ωr.2 := fun ωr =>
+    mul_nonneg (jointWeight_nonneg hw hκ0 _) (hν.nonneg _)
+  refine (tvDist_pushforward_le_of_agree (α := fin → O) hw0 _ _).trans ?_
+  refine le_trans ?_ ((sum_filter_not_mul P _ hν).trans_le hbound)
+  refine sum_le_sum_of_subset_of_nonneg (fun ωr hωr => ?_) fun ωr _ _ => hw0 ωr
   rw [mem_filter] at hωr ⊢
   refine ⟨mem_univ _, fun hgood => hωr.2 (funext fun m => ?_)⟩
   exact teleOut_eq_idealOut_of_good hrd hgood _ _ _ m.2 (hfin _ m.2)
