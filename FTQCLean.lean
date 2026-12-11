@@ -523,6 +523,7 @@ import FTQCLean.ForMathlib.Combinatorics.ErdosSzekeres
 import FTQCLean.ForMathlib.Combinatorics.SortingLowerBound
 import FTQCLean.ForMathlib.Combinatorics.SpernerLemma
 import FTQCLean.ForMathlib.Combinatorics.Brouwer2D
+import FTQCLean.ForMathlib.Combinatorics.PoincareMiranda
 import FTQCLean.ForMathlib.Combinatorics.RegularSubgraph
 import FTQCLean.ForMathlib.Combinatorics.GrahamPollak
 import FTQCLean.ForMathlib.Combinatorics.EquiangularLines
