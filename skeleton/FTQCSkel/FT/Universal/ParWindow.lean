@@ -47,7 +47,64 @@ open HilbertStrip MemEC BlockCode
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type}
 
--- SKEL unit=g10.par_window size=M route=cases on a; vOp_first, ecOp_first, le_of_mem_supp_vOp
+/-- A data qubit of a block is not a qubit of a verification of the EC gadget. -/
+theorem dq_ne_jV (i : Fin 7) (κ : Fin 2) (p : Fin 3 × Fin 7) : dq i ≠ jV κ p := by
+  unfold dq jV
+  split_ifs
+  · simp only [ne_eq, Sum.inl.injEq, Prod.mk.injEq, not_and]
+    exact fun h => absurd h.symm (Fin.succ_ne_zero κ)
+  · simp
+
+/-- The column location `i.val` of a segment of seven column locations is the location on the
+data qubit `i`. -/
+theorem fin7_val (i : Fin 7) : SteaneCh.fin7 i.val = i :=
+  Fin.ext (SteaneCh.fin7_val_of_lt i.isLt)
+
+omit [Fintype Q] in
+/-- **The verified preparation prepares each of its qubits before using it**: inside a part of
+a segment running the verified preparation of the block `q₀` from the position `o` on, a qubit
+of a location is prepared there or used before. -/
+theorem vK_part_prep_or_earlier {a : QK Q} {q₀ : Q} {o t : ℕ} (hot : o ≤ t)
+    (hseg : ∀ l, o + l ≤ t → segOp a (o + l) = vK q₀ l) {x : Q × MQ}
+    (hx : x ∈ (segOp a t).supp) : segOp a t = .prep x ∨ ∃ s < t, x ∈ (segOp a s).supp := by
+  have ht : segOp a t = vK q₀ (t - o) := by
+    rw [← hseg (t - o) (by omega), Nat.add_sub_cancel' hot]
+  rw [ht] at hx ⊢
+  obtain ⟨p, rfl⟩ := exists_of_mem_supp_conv (ιP_injective q₀) _ _ hx
+  have hle := le_of_mem_supp_vOp ((mem_supp_conv_iff (ιP_injective q₀) _ _ p).1 hx)
+  have hp : vK q₀ (19 * p.1.val + p.2.val) = .prep (ιP q₀ p) := by
+    simp only [vK, vOp_first]
+    rfl
+  rcases lt_or_eq_of_le hle with h | h
+  · refine Or.inr ⟨o + (19 * p.1.val + p.2.val), by omega, ?_⟩
+    rw [hseg _ (by omega), hp]
+    simp [QK.supp, QK.op, QOp.supp]
+  · rw [← h, hp]
+    exact Or.inl rfl
+
+omit [Fintype Q] in
+/-- **The EC gadget prepares each qubit of its verifications before using it**: inside a part
+of a segment running the EC gadget of the block `q₀` from the position `o` on, a qubit of a
+verification is prepared there or used before. -/
+theorem ecK_part_prep_or_earlier {a : QK Q} {q₀ : Q} {o t : ℕ} (hot : o ≤ t)
+    (hseg : ∀ l, o + l ≤ t → segOp a (o + l) = ecK q₀ l) {q : Q} {κ : Fin 2}
+    {p : Fin 3 × Fin 7} (hx : (q, jV κ p) ∈ (segOp a t).supp) :
+    segOp a t = .prep (q, jV κ p) ∨ ∃ s < t, (q, jV κ p) ∈ (segOp a s).supp := by
+  have ht : segOp a t = ecK q₀ (t - o) := by
+    rw [← hseg (t - o) (by omega), Nat.add_sub_cancel' hot]
+  rw [ht] at hx ⊢
+  obtain rfl : q = q₀ := ecK_supp q₀ _ _ hx
+  have hle := le_of_mem_supp_ecOp ((mem_supp_conv_iff (ιB_injective q) _ _ _).1 hx)
+  have hp : ecK q (92 * κ.val + (19 * p.1.val + p.2.val)) = .prep (q, jV κ p) := by
+    simp only [ecK, ecOp_first]
+    rfl
+  rcases lt_or_eq_of_le hle with h | h
+  · refine Or.inr ⟨o + (92 * κ.val + (19 * p.1.val + p.2.val)), by omega, ?_⟩
+    rw [hseg _ (by omega), hp]
+    simp [QK.supp, QK.op, QOp.supp]
+  · rw [← h, hp]
+    exact Or.inl rfl
+
 omit [Fintype Q] in
 /-- **The qubits of a block outside the data are prepared afresh in every segment**: a location
 of a segment acting on a qubit of a verification of the EC gadget is the preparation of that
@@ -55,14 +112,88 @@ qubit, or is preceded in the segment by a location acting on it. -/
 theorem segOp_ws_prep_or_earlier {a : QK Q} {t : ℕ} (ht : t < a.len) {q : Q} {κ : Fin 2}
     {p : Fin 3 × Fin 7} (hx : (q, jV κ p) ∈ (segOp a t).supp) :
     segOp a t = .prep (q, jV κ p) ∨ ∃ s < t, (q, jV κ p) ∈ (segOp a s).supp := by
-  sorry
+  have hj : ∀ i, jV κ p ≠ dq i := fun i h => dq_ne_jV i κ p h.symm
+  cases a with
+  | prep q₀ =>
+    by_cases h92 : t < 92
+    · exact vK_part_prep_or_earlier (o := 0) (q₀ := q₀) (Nat.zero_le t)
+        (fun l hl => by simp [segOp, segPrep, show l < 92 by omega]) hx
+    · exact ecK_part_prep_or_earlier (o := 92) (q₀ := q₀) (by omega)
+        (fun l hl => by simp [segOp, segPrep]) hx
+  | cx q₀ q₁ =>
+    by_cases h7 : t < 7
+    · simp [segOp, segCx, h7, QK.supp, QK.op, QOp.supp, hj] at hx
+    by_cases h233 : t < 233
+    · exact ecK_part_prep_or_earlier (o := 7) (q₀ := q₀) (by omega)
+        (fun l hl => by simp [segOp, segCx, show 7 + l < 233 by omega]) hx
+    · exact ecK_part_prep_or_earlier (o := 233) (q₀ := q₁) (by omega)
+        (fun l hl => by simp [segOp, segCx, show ¬ 233 + l < 7 by omega]) hx
+  | measZ q₀ =>
+    by_cases h7 : t < 7
+    · simp [segOp, segMeas, h7, QK.supp, QK.op, QOp.supp, hj] at hx
+    by_cases h99 : t < 99
+    · exact vK_part_prep_or_earlier (o := 7) (q₀ := q₀) (by omega)
+        (fun l hl => by simp [segOp, segMeas, show 7 + l < 99 by omega]) hx
+    by_cases h106 : t < 106
+    · simp [segOp, segMeas, h7, h99, h106, QK.supp, QK.op, QOp.supp, hj] at hx
+    · exact ecK_part_prep_or_earlier (o := 106) (q₀ := q₀) (by omega)
+        (fun l hl => by
+          simp [segOp, segMeas, show ¬ 106 + l < 7 by omega, show ¬ 106 + l < 99 by omega]) hx
+  | measX q₀ =>
+    by_cases h7 : t < 7
+    · simp [segOp, segMeas, h7, QK.supp, QK.op, QOp.supp, hj] at hx
+    by_cases h99 : t < 99
+    · exact vK_part_prep_or_earlier (o := 7) (q₀ := q₀) (by omega)
+        (fun l hl => by simp [segOp, segMeas, show 7 + l < 99 by omega]) hx
+    by_cases h106 : t < 106
+    · simp [segOp, segMeas, h7, h99, h106, QK.supp, QK.op, QOp.supp, hj] at hx
+    · exact ecK_part_prep_or_earlier (o := 106) (q₀ := q₀) (by omega)
+        (fun l hl => by
+          simp [segOp, segMeas, show ¬ 106 + l < 7 by omega, show ¬ 106 + l < 99 by omega]) hx
+  | inj q₀ =>
+    by_cases h21 : t < 21
+    · simp only [segOp, segInj, h21, ↓reduceIte, iK] at hx
+      obtain ⟨i, hi⟩ := exists_of_mem_supp_conv (ιD_injective q₀) _ _ hx
+      exact absurd (congrArg Prod.snd hi) (dq_ne_jV i κ p)
+    · exact ecK_part_prep_or_earlier (o := 21) (q₀ := q₀) (by omega)
+        (fun l hl => by simp [segOp, segInj]) hx
+  | _ q₀ =>
+    by_cases h7 : t < 7
+    · simp [segOp, seg1, h7, QK.supp, QK.op, QOp.supp, hj] at hx
+    · exact ecK_part_prep_or_earlier (o := 7) (q₀ := q₀) (by omega)
+        (fun l hl => by simp [segOp, seg1]) hx
 
--- SKEL unit=g10.par_window size=S route=cases on a; the column location i, or vOp_first, injOp_val
 omit [Fintype Q] in
 /-- **Every segment on a block acts on each of its data qubits.** -/
 theorem segOp_touch_data {a : QK Q} {q : Q} (hq : q ∈ a.supp) (i : Fin 7) :
     ∃ t < a.len, (q, dq i) ∈ (segOp a t).supp := by
-  sorry
+  have hi := i.isLt
+  cases a with
+  | prep q₀ =>
+    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at hq
+    subst hq
+    refine ⟨i.val, by simp only [QK.len]; omega, ?_⟩
+    have h := vOp_first (0, i)
+    simp only [Fin.val_zero, mul_zero, zero_add] at h
+    simp only [segOp, segPrep, show i.val < 92 by omega, ↓reduceIte, vK, h]
+    simp [conv, ιP, dq, QK.supp, QK.op, QOp.supp]
+  | cx q₀ q₁ =>
+    refine ⟨i.val, by simp only [QK.len]; omega, ?_⟩
+    simp only [QK.supp, QK.op, QOp.supp, mem_insert, mem_singleton] at hq
+    simp only [segOp, segCx, hi, ↓reduceIte, fin7_val]
+    rcases hq with rfl | rfl <;> simp [QK.supp, QK.op, QOp.supp]
+  | inj q₀ =>
+    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at hq
+    subst hq
+    refine ⟨i.val, by simp only [QK.len]; omega, ?_⟩
+    simp only [segOp, segInj, show i.val < 21 by omega, ↓reduceIte, iK]
+    rcases injOp_val (R := Unit) i with h | h <;> rw [h] <;>
+      simp [conv, ιD, QK.supp, QK.op, QOp.supp]
+  | _ =>
+    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at hq
+    subst hq
+    refine ⟨i.val, by simp only [QK.len]; omega, ?_⟩
+    simp [segOp, seg1, segMeas, hi, fin7_val, QK.supp, QK.op, QOp.supp]
 
 namespace QSpec
 
