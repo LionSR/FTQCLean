@@ -489,6 +489,7 @@ import FTQCLean.ForMathlib.Coding.RateDistortion
 import FTQCLean.ForMathlib.Coding.BECPolarization
 import FTQCLean.ForMathlib.Coding.PolarCode
 import FTQCLean.ForMathlib.Coding.NetworkCoding
+import FTQCLean.ForMathlib.Coding.NetworkMenger
 import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
 import FTQCLean.ForMathlib.Combinatorics.BinomialTail
 import FTQCLean.ForMathlib.Combinatorics.BipartiteEdgeColoring
