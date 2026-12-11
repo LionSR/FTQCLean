@@ -249,7 +249,6 @@ theorem Decode.isBlockToOneLocal {O : Type} (Dc : Decode D O) :
 
 /-! ### The `Z`-type generators never fire -/
 
--- SKEL unit=g13.distill134_round size=M route=pairLogical_mulVec, rest_mulVec, support of plusL
 /-- **The outcomes of the `Z`-type generators are trivial with certainty**: whatever the magic
 states are, the logical state before step 6 is supported on the words of the punctured
 Reed–Muller code, so a branch of steps 6–7 with a nontrivial outcome on one of the ten blocks
@@ -258,7 +257,44 @@ theorem decodeLogical_mulVec_eq_zero (b : Q15 → F2) {out : Q15 → L1}
     (hout : ∃ a, a ∉ infoSet ∧ out a ≠ 0) (y : (Q15 → L1) → ℂ) :
     (decodeLogical out * Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL) *ᵥ y =
       0 := by
-  sorry
+  obtain ⟨a0, ha0, hout0⟩ := hout
+  have ha0p : a0 ≠ pAll := fun h => ha0 (h ▸ pAll_mem_infoSet)
+  have ha0h : a0 ∉ hSet := fun h => ha0 (Finset.mem_insert_of_mem h)
+  have hφ : ∀ σ, (¬ ∃ c a, eQ σ = rmWord c a) →
+      ((Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL) *ᵥ y) σ = 0 := by
+    intro σ hσ
+    have hy : y = (y ∘ eQ.symm) ∘ eQ := by
+      funext z
+      simp
+    have h0 : (QRM15.encoder *ᵥ ketPlus) (eQ σ) = 0 := by
+      rw [QRM15.encoder_mulVec]
+      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, logicalKet_apply]
+      rw [ite_eq_right fun ⟨a, ha⟩ => hσ ⟨0, a, ha⟩, ite_eq_right fun ⟨a, ha⟩ => hσ ⟨1, a, ha⟩]
+      ring
+    rw [hy, pairLogical_mulVec, Pi.smul_apply, Function.comp_apply, rest_mulVec]
+    simp [h0]
+  have hdec : ∀ x σ, (∃ c a, eQ σ = rmWord c a) → decodeLogical out x σ = 0 := by
+    rintro x σ ⟨c, a, hv⟩
+    have hρ : blkLin Dmat σ a0 = 0 := by
+      rw [l1_ext]
+      change eQ (blkLin Dmat σ) a0 = 0
+      rw [blkLin_Dmat_eQ, qC_eq_off _ ha0p, (qA_eq_zero_off_iff _).2 ⟨c, a, hv⟩ a0 ha0]
+    rw [decodeLogical, ← Matrix.mul_assoc, mul_permMat_apply, Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun τ _ => ?_
+    rw [contractExcept_apply, hadOnL, Matrix.piKron_apply]
+    by_cases hτ : τ a0 = out a0
+    · exact mul_eq_zero_of_right _ (Finset.prod_eq_zero (Finset.mem_univ a0)
+        (by simp [ha0h, hτ, hρ, hout0]))
+    · exact mul_eq_zero_of_left (Finset.prod_eq_zero (Finset.mem_univ a0)
+        (by simp [ha0p, hτ])) _
+  rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec]
+  set φ := (Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL) *ᵥ y
+  funext x
+  rw [Pi.zero_apply, Matrix.mulVec, dotProduct]
+  refine Finset.sum_eq_zero fun σ _ => ?_
+  by_cases h : ∃ c a, eQ σ = rmWord c a
+  · rw [hdec x σ h, zero_mul]
+  · rw [hφ σ h, mul_zero]
 
 /-- **The logical circuit tolerates two bad magic states, keeping the `Z`-type outcomes**: when the
 outcomes of the four `X`-type generators are trivial, the logical circuit maps magic states with
@@ -365,14 +401,26 @@ theorem Round.isFTPrep_of_total {O : Type} (R : Round D O) (Ψin : (Q15 → ∀ 
   · unfold Round.outFaults
     omega
 
--- SKEL unit=g13.distill134_round size=S route=Round.op, distillOp_mul_blockEnc_local, zero vector
 /-- **A round with a nontrivial outcome of a `Z`-type generator has no output**: within the
 budgets, the branch vanishes on every input, so the `Z`-type generators need not be compared with
 anything. -/
 theorem Round.op_mulVec_eq_zero {O : Type} (R : Round D O) (Ψin : (Q15 → ∀ i, X i) → ℂ)
     (hz : ∃ a, a ∉ infoSet ∧ R.dec.out a ≠ 0) (hblk : ∀ j, R.blockFaults j ≤ t)
     (hout : R.outFaults ≤ t) : R.op *ᵥ Ψin = 0 := by
-  sorry
+  have hm : ∀ y ∈ (⊤ : Submodule ℂ ((Q15 → L1) → ℂ)), ∃ c : ℂ,
+      QCode.IdealDecoder.distillLogical R.slot plusL (decodeLogical R.dec.out) *ᵥ y =
+        c • (0 : L1 → ℂ) := by
+    intro y _
+    refine ⟨0, ?_⟩
+    have h := decodeLogical_mulVec_eq_zero R.b hz y
+    rw [show (fun j => slotLogical (R.b j)) = fun j => (R.slot j).logical from
+      funext fun j => (R.slot_logical j).symm] at h
+    rw [smul_zero]
+    exact h
+  have h := QCode.IdealDecoder.distillOp_isFTPrep_local R.slot R.prep.isFTBlockPrep
+    R.dec.isBlockToOneLocal R.isFT_ec Ψin (fun _ => Submodule.mem_top) hm (fun j => hblk j) hout
+  obtain ⟨G, _, hG⟩ := h.exists_eq D hout
+  rw [Round.op, ← Matrix.mulVec_mulVec, hG, Matrix.mulVec_zero]
 
 /-! ### The inputs of a round -/
 

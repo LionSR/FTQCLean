@@ -28,7 +28,11 @@ whole memory**.
 * `meas q w`, `measX q w`: the `Z` and `X` measurements (Kraus operators `|o⟩⟨o|` and `|o⟩⟨o| H`),
   the outcome written noiselessly into the memory by `w`;
 * `pauli q f`: the Pauli `X^a Z^b` with `(a, b) = f r` an arbitrary (nonlinear) function of the
-  memory `r` (`pauliM`).
+  memory `r` (`pauliM`);
+* `phase q f`: the phase gate `diag(1, i^c)` (the identity, `S`, `Z`, `S†`) with `c = f r` an
+  arbitrary function of the memory (`phaseM`);
+* `inj q`: the preparation of the magic state `|A⟩ = (|0⟩ + e^{iπ/4}|1⟩)/√2` (Kraus operators
+  `|A⟩⟨x|`, `ketAbra`), the resource of the `π/8` gate (Gottesman, §13.3.2).
 
 `QOp.gate`, `QOp.upd`, `QOp.supp`: the ideal Kraus operator of an outcome given the memory, the
 noiseless update of the memory, the qubits. `QOp.map` places a location along a map of qubits, and
@@ -68,7 +72,8 @@ noiseless update of the memory, the qubits. `QOp.map` places a location along a 
 * `prodUpTo_mem_span`: products of combinations are combinations of products.
 * `encOp`, `encGad_eq` (**the Steane encoder**): the `19` locations preparing a block in `|0⟩`,
   applying Hadamards to the qubits `3, 5, 6` and nine `CNOT`s give, for the outcomes `x` of the
-  preparations, the operator `|0̄⟩⟨x|` up to a nonzero factor.
+  preparations, the operator `|0̄⟩⟨x|` up to a nonzero factor. `injOp`: the `21` locations of
+  the (not fault-tolerant) encoder of an injected magic state.
 
 The verified preparation of `|0̄⟩` and the Steane EC gadget built from these locations are in
 `FTQCLean.FT.ExRec.HilbertMemoryVerifiedPrep` (`cmVer_mem`) and
@@ -77,7 +82,8 @@ The verified preparation of `|0̄⟩` and the Steane EC gadget built from these 
 ## What remains for the multi-level threshold with EC in the memory model
 
 * A compiler of the family of `QOp` circuits on blocks (preparation, Hadamard, `CNOT`, `Z` and
-  `X` measurements into the memory, memory-controlled Paulis) into the Steane code with the
+  `X` measurements into the memory, memory-controlled Paulis and phase gates, injections)
+  into the Steane code with the
   verified preparation (`vOp`) as the preparation gadget and the EC gadget (`ecOp`) on every
   link: the compiled circuit is again such a circuit (the block `b` becoming the qubits
   `(b, q)`, `q : MQ`, the memory the raw records, the controls composed with the Hamming
@@ -90,7 +96,8 @@ The verified preparation of `|0̄⟩` and the Steane EC gadget built from these 
   gives the multi-level threshold.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
-31 March 2026), Definition 10.1 (item 5), Definitions 10.2, 10.3, Section 12.3.1, Section 13.1.
+31 March 2026), Definition 10.1 (item 5), Definitions 10.2, 10.3, Section 12.3.1, Section 13.1,
+Section 13.3.2.
 -/
 
 open Finset Matrix
@@ -111,6 +118,19 @@ def ket0bra (x : F2) : Matrix F2 F2 ℂ :=
 /-- The Pauli `X^x Z^z` on a qubit: `|s + x⟩⟨s|` with the sign `(-1)^(z s)`. -/
 noncomputable def pauliM (x z : F2) : Matrix F2 F2 ℂ :=
   Matrix.of fun t s => if t = s + x then (-1) ^ (z * s).val else 0
+
+/-- The phase gate `diag(1, i^c)` on a qubit: the identity, `S`, `Z`, `S†` for `c = 0, 1, 2, 3`. -/
+noncomputable def phaseM (c : ZMod 4) : Matrix F2 F2 ℂ :=
+  Matrix.diagonal fun b => if b = 0 then 1 else Complex.I ^ c.val
+
+/-- The amplitudes of the magic state `|A⟩ = (|0⟩ + e^{iπ/4} |1⟩) / √2`. -/
+noncomputable def magicAmp (a : F2) : ℂ :=
+  ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * if a = 0 then 1 else Complex.exp (Real.pi / 4 * Complex.I)
+
+/-- `|A⟩⟨x|`: the Kraus operator of the preparation of the magic state `|A⟩` on a qubit found in
+`|x⟩`. -/
+noncomputable def ketAbra (x : F2) : Matrix F2 F2 ℂ :=
+  Matrix.of fun a b => if b = x then magicAmp a else 0
 
 section Qubits
 
@@ -147,6 +167,10 @@ inductive QOp (Q R : Type)
   | measX (q : Q) (w : R → F2 → R)
   /-- The Pauli `X^a Z^b`, `(a, b) = f r` for the memory `r`. -/
   | pauli (q : Q) (f : R → F2 × F2)
+  /-- The phase gate `diag(1, i^(f r))` for the memory `r`. -/
+  | phase (q : Q) (f : R → ZMod 4)
+  /-- The preparation of the magic state `|A⟩ = (|0⟩ + e^{iπ/4} |1⟩) / √2`. -/
+  | inj (q : Q)
 
 namespace QOp
 
@@ -161,6 +185,8 @@ def O : QOp Q R → Type
   | meas _ _ => F2
   | measX _ _ => F2
   | pauli _ _ => Unit
+  | phase _ _ => Unit
+  | inj _ => F2
 
 instance instFintypeO : ∀ a : QOp Q R, Fintype a.O
   | prep _ => inferInstanceAs (Fintype F2)
@@ -169,6 +195,8 @@ instance instFintypeO : ∀ a : QOp Q R, Fintype a.O
   | meas _ _ => inferInstanceAs (Fintype F2)
   | measX _ _ => inferInstanceAs (Fintype F2)
   | pauli _ _ => inferInstanceAs (Fintype Unit)
+  | phase _ _ => inferInstanceAs (Fintype Unit)
+  | inj _ => inferInstanceAs (Fintype F2)
 
 instance instDecEqO : ∀ a : QOp Q R, DecidableEq a.O
   | prep _ => inferInstanceAs (DecidableEq F2)
@@ -177,6 +205,8 @@ instance instDecEqO : ∀ a : QOp Q R, DecidableEq a.O
   | meas _ _ => inferInstanceAs (DecidableEq F2)
   | measX _ _ => inferInstanceAs (DecidableEq F2)
   | pauli _ _ => inferInstanceAs (DecidableEq Unit)
+  | phase _ _ => inferInstanceAs (DecidableEq Unit)
+  | inj _ => inferInstanceAs (DecidableEq F2)
 
 /-- The noiseless update of the memory. -/
 def upd : (a : QOp Q R) → R → a.O → R
@@ -186,6 +216,8 @@ def upd : (a : QOp Q R) → R → a.O → R
   | meas _ w, r, o => w r o
   | measX _ w, r, o => w r o
   | pauli _ _, r, _ => r
+  | phase _ _, r, _ => r
+  | inj _, r, _ => r
 
 /-- The placement of a location along a map of the qubits. -/
 def map {Q' : Type} (j : Q → Q') : QOp Q R → QOp Q' R
@@ -195,6 +227,8 @@ def map {Q' : Type} (j : Q → Q') : QOp Q R → QOp Q' R
   | meas q w => meas (j q) w
   | measX q w => measX (j q) w
   | pauli q f => pauli (j q) f
+  | phase q f => phase (j q) f
+  | inj q => inj (j q)
 
 /-- The outcomes of a location are those of the placed location. -/
 def mapO {Q' : Type} (j : Q → Q') : (a : QOp Q R) → a.O → (a.map j).O
@@ -204,6 +238,8 @@ def mapO {Q' : Type} (j : Q → Q') : (a : QOp Q R) → a.O → (a.map j).O
   | meas _ _, x => x
   | measX _ _, x => x
   | pauli _ _, x => x
+  | phase _ _, x => x
+  | inj _, x => x
 
 /-- A location which is not a measurement. -/
 def NoMeas : QOp Q R → Prop
@@ -218,6 +254,8 @@ theorem upd_of_noMeas : ∀ (a : QOp Q R), a.NoMeas → ∀ (r : R) (o : a.O), a
   | meas _ _, h, _, _ => absurd h id
   | measX _ _, h, _, _ => absurd h id
   | pauli _ _, _, _, _ => rfl
+  | phase _ _, _, _, _ => rfl
+  | inj _, _, _, _ => rfl
 
 theorem noMeas_map {Q' : Type} (j : Q → Q') : ∀ (a : QOp Q R), a.NoMeas → (a.map j).NoMeas
   | prep _, _ => trivial
@@ -226,6 +264,8 @@ theorem noMeas_map {Q' : Type} (j : Q → Q') : ∀ (a : QOp Q R), a.NoMeas → 
   | meas _ _, h => h
   | measX _ _, h => h
   | pauli _ _, _ => trivial
+  | phase _ _, _ => trivial
+  | inj _, _ => trivial
 
 /-- **Reading and writing the memory through a lens** (`get`, `set`): a location of a gadget whose
 memory is a part of a larger memory. -/
@@ -236,6 +276,8 @@ def mapMem {R' : Type} (get : R' → R) (set : R' → R → R') : QOp Q R → QO
   | meas q w => meas q fun r o => set r (w (get r) o)
   | measX q w => measX q fun r o => set r (w (get r) o)
   | pauli q f => pauli q fun r => f (get r)
+  | phase q f => phase q fun r => f (get r)
+  | inj q => inj q
 
 /-- **The memory updates of a location read through a lawful lens.** -/
 theorem mapMem_upd {R' : Type} {get : R' → R} {set : R' → R → R'} (hs : ∀ r, set r (get r) = r) :
@@ -247,6 +289,8 @@ theorem mapMem_upd {R' : Type} {get : R' → R} {set : R' → R → R'} (hs : �
   | meas _ _, _, o => ⟨o, rfl⟩
   | measX _ _, _, o => ⟨o, rfl⟩
   | pauli _ _, r, o => ⟨o, (hs r).symm⟩
+  | phase _ _, r, o => ⟨o, (hs r).symm⟩
+  | inj _, r, o => ⟨o, (hs r).symm⟩
 
 variable [DecidableEq Q]
 
@@ -258,6 +302,8 @@ def supp : QOp Q R → Finset Q
   | meas q _ => {q}
   | measX q _ => {q}
   | pauli q _ => {q}
+  | phase q _ => {q}
+  | inj q => {q}
 
 variable [Fintype Q]
 
@@ -269,6 +315,8 @@ noncomputable def gate : (a : QOp Q R) → R → a.O → Matrix (Q → F2) (Q �
   | meas q _, _, o => place1 q (hZ o)
   | measX q _, _, o => place1 q (hX o)
   | pauli q f, r, _ => place1 q (pauliM (f r).1 (f r).2)
+  | phase q f, r, _ => place1 q (phaseM (f r))
+  | inj q, _, x => place1 q (ketAbra x)
 
 /-- The ideal instrument of a location, the memory being `r`. -/
 noncomputable def gateK (a : QOp Q R) (r : R) : KFam (Q → F2) :=
@@ -283,6 +331,8 @@ theorem mapMem_supp {R' : Type} (get : R' → R) (set : R' → R → R') :
   | meas _ _ => rfl
   | measX _ _ => rfl
   | pauli _ _ => rfl
+  | phase _ _ => rfl
+  | inj _ => rfl
 
 theorem mapMem_gate {R' : Type} {get : R' → R}
     {set : R' → R → R'} (hs : ∀ r, set r (get r) = r) :
@@ -295,6 +345,8 @@ theorem mapMem_gate {R' : Type} {get : R' → R}
   | meas _ _, _, o => ⟨o, rfl, rfl⟩
   | measX _ _, _, o => ⟨o, rfl, rfl⟩
   | pauli _ _, r, o => ⟨o, (hs r).symm, rfl⟩
+  | phase _ _, r, o => ⟨o, (hs r).symm, rfl⟩
+  | inj _, r, o => ⟨o, (hs r).symm, rfl⟩
 
 end QOp
 
@@ -384,6 +436,8 @@ theorem QOp.liftI_gate [DecidableEq α] {R : Type} {ι : α → β} (hι : Funct
   | QOp.meas q _, _, _ => liftI_place1 hι q _
   | QOp.measX q _, _, _ => liftI_place1 hι q _
   | QOp.pauli q _, _, _ => liftI_place1 hι q _
+  | QOp.phase q _, _, _ => liftI_place1 hι q _
+  | QOp.inj q, _, _ => liftI_place1 hι q _
 
 omit [Fintype α] [Fintype β] in
 theorem QOp.map_supp [DecidableEq α] {R : Type} {ι : α → β} (hι : Function.Injective ι) :
@@ -394,6 +448,8 @@ theorem QOp.map_supp [DecidableEq α] {R : Type} {ι : α → β} (hι : Functio
   | QOp.meas q _ => by simp [QOp.map, QOp.supp]
   | QOp.measX q _ => by simp [QOp.map, QOp.supp]
   | QOp.pauli q _ => by simp [QOp.map, QOp.supp]
+  | QOp.phase q _ => by simp [QOp.map, QOp.supp]
+  | QOp.inj q => by simp [QOp.map, QOp.supp]
 
 theorem prodUpTo_liftI' [DecidableEq α] {ι : α → β} (hι : Function.Injective ι)
     (Z : ℕ → Matrix (α → F2) (α → F2) ℂ) :
@@ -411,6 +467,8 @@ theorem QOp.exists_liftI_gate [DecidableEq α] {R : Type} {ι : α → β} (hι 
   | QOp.meas q _, _, o => ⟨o, (liftI_place1 hι q _).symm⟩
   | QOp.measX q _, _, o => ⟨o, (liftI_place1 hι q _).symm⟩
   | QOp.pauli q _, _, o => ⟨o, (liftI_place1 hι q _).symm⟩
+  | QOp.phase q _, _, o => ⟨o, (liftI_place1 hι q _).symm⟩
+  | QOp.inj q, _, o => ⟨o, (liftI_place1 hι q _).symm⟩
 
 /-- **A placed location: its Kraus operators are placed Kraus operators, with the same memory
 update.** -/
@@ -424,6 +482,8 @@ theorem QOp.exists_liftI_gate_upd [DecidableEq α] {R : Type} {ι : α → β}
   | QOp.meas q _, _, o => ⟨o, (liftI_place1 hι q _).symm, fun _ => rfl⟩
   | QOp.measX q _, _, o => ⟨o, (liftI_place1 hι q _).symm, fun _ => rfl⟩
   | QOp.pauli q _, _, o => ⟨o, (liftI_place1 hι q _).symm, fun _ => rfl⟩
+  | QOp.phase q _, _, o => ⟨o, (liftI_place1 hι q _).symm, fun _ => rfl⟩
+  | QOp.inj q, _, o => ⟨o, (liftI_place1 hι q _).symm, fun _ => rfl⟩
 
 /-- **An operator supported on the image of an injective map is placed along it.** -/
 theorem exists_liftI_of_isSupportedOn {ι : α → β} (hι : Function.Injective ι)
@@ -526,6 +586,8 @@ theorem QOp.isSupportedOn_gate {Q R : Type} [Fintype Q] [DecidableEq Q] :
   | QOp.meas q _, _, _ => isSupportedOn_place1 q _
   | QOp.measX q _, _, _ => isSupportedOn_place1 q _
   | QOp.pauli q _, _, _ => isSupportedOn_place1 q _
+  | QOp.phase q _, _, _ => isSupportedOn_place1 q _
+  | QOp.inj q, _, _ => isSupportedOn_place1 q _
 
 /-! ### Slices between configurations of part of the qubits -/
 
@@ -1280,6 +1342,23 @@ def encOp {R : Type} : ℕ → QOp (Fin 7) R
   | 17 => .cx 6 2
   | 18 => .cx 6 4
   | _ => .had 0
+
+/-- **The `21` locations of the Steane encoder of an injected magic state** on the qubits of a
+block: the preparation of the magic state `|A⟩` on the qubit `1` and of `|0⟩` on the six others
+(`0 … 6`, the location `i` on the qubit `i`), the `CNOT`s from the qubit `1` to the qubits `2` and
+`4` (`7, 8`; the logical `X` of the block acts on the qubits `1, 2, 4`), then the Hadamards and
+the nine `CNOT`s of `encOp` (`9 … 20`). -/
+def injOp {R : Type} : ℕ → QOp (Fin 7) R
+  | 0 => .prep 0
+  | 1 => .inj 1
+  | 2 => .prep 2
+  | 3 => .prep 3
+  | 4 => .prep 4
+  | 5 => .prep 5
+  | 6 => .prep 6
+  | 7 => .cx 1 2
+  | 8 => .cx 1 4
+  | t => encOp (t - 2)
 
 theorem cxMap_cxMap {Q : Type} [DecidableEq Q] {q q' : Q} (h : q ≠ q') (σ : Q → F2) :
     cxMap q q' (cxMap q q' σ) = σ := by

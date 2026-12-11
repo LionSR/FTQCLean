@@ -10,7 +10,8 @@ import FTQCLean.FT.ExRec.HilbertMemoryColumns
 rectangles
 
 `FTQCLean.FT.ExRec.HilbertMemoryColumns` proves the correctness of the good rectangles
-(`QSpec.RectsOKAt`) at every Hadamard, `CNOT` and classically controlled Pauli location. This file
+(`QSpec.RectsOKAt`) at every Hadamard, `CNOT`, classically controlled Pauli and classically
+controlled phase location. This file
 assembles: the hypothesis `QSpec.RectsOK` of the multi-level threshold reduces to the measurement
 and preparation locations, and it holds outright for circuits without them.
 
@@ -25,8 +26,8 @@ and preparation locations, and it holds outright for circuits without them.
 * `QSpec.rectsOK_of_mp`: `RectsOK` from `RectsOKAt` at the measurements and preparations.
 * `QSpec.rectsOK_of_isUnitary`, `QSpec.levelReduces_of_isUnitary` (**one level of Theorem 10.4
   with EC between the locations, unconditionally, for circuits of Hadamards, `CNOT`s and
-  classically controlled Paulis**: noise of rate `q` on the compilation is simulated by noise of
-  rate `C(1363, 2) q²`), and the instance `levelReduces_hcxX`.
+  classically controlled Paulis and phase gates**: noise of rate `q` on the compilation is
+  simulated by noise of rate `C(1363, 2) q²`), and the instance `levelReduces_hcxX`.
 * `toleratesRate_towerSpec_of_mp`, `statDist_le_towerSpec_of_mp`,
   `toleratesRate_feedTower_of_mp`: the multi-level threshold of the tower from the correctness of
   the good measurement and preparation rectangles at every level.
@@ -146,40 +147,48 @@ end Block
 
 /-! ### The good rectangles of the compiler: what is proved and what remains -/
 
-/-- **The measurement and preparation locations**, whose good rectangles are not covered by
-`QSpec.rectsOKAt_of_unitary`. -/
+/-- **The measurement, preparation and injection locations**, whose good rectangles are not
+covered by `QSpec.rectsOKAt_of_unitary` and `QSpec.rectsOKAt_phase`. -/
 def QK.IsMP {Q : Type} : QK Q → Prop
   | .prep _ => True
   | .measZ _ => True
   | .measX _ => True
+  | .inj _ => True
   | _ => False
 
-/-- The unitary locations: Hadamard, `CNOT`, classically controlled Pauli. -/
+/-- The unitary locations: Hadamard, `CNOT`, classically controlled Pauli, classically controlled
+phase gate. -/
 def QK.IsUnitary {Q : Type} : QK Q → Prop
   | .had _ => True
   | .cx _ _ => True
   | .pauli _ _ => True
+  | .phase _ _ => True
   | _ => False
 
 namespace QSpec
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type} (A : QSpec Q n Out)
 
+/-- The good rectangles of a unitary location are correct. -/
 theorem rectsOKAt_of_isUnitary {j : Fin (n + 2)} (hk : (A.kind j).IsUnitary) :
     A.RectsOKAt j := by
+  by_cases hp : ∃ q f, A.kind j = .phase q f
+  · exact A.rectsOKAt_phase j hp
   refine A.rectsOKAt_of_unitary j ?_
-  revert hk
+  revert hk hp
   cases A.kind j with
-  | had q => exact fun _ => Or.inl ⟨q, rfl⟩
-  | cx q q' => exact fun _ => Or.inr (Or.inl ⟨q, q', rfl⟩)
-  | pauli q f => exact fun _ => Or.inr (Or.inr ⟨q, f, rfl⟩)
-  | prep _ => exact fun h => h.elim
-  | measZ _ => exact fun h => h.elim
-  | measX _ => exact fun h => h.elim
+  | had q => exact fun _ _ => Or.inl ⟨q, rfl⟩
+  | cx q q' => exact fun _ _ => Or.inr (Or.inl ⟨q, q', rfl⟩)
+  | pauli q f => exact fun _ _ => Or.inr (Or.inr ⟨q, f, rfl⟩)
+  | phase q f => exact fun _ hp => absurd ⟨q, f, rfl⟩ hp
+  | prep _ => exact fun h _ => h.elim
+  | measZ _ => exact fun h _ => h.elim
+  | measX _ => exact fun h _ => h.elim
+  | inj _ => exact fun h _ => h.elim
 
 /-- **`RectsOK` reduced to the measurement and preparation locations**: the good rectangles of
-every Hadamard, `CNOT` and classically controlled Pauli location are correct
-(`rectsOKAt_of_unitary`), so the correctness of all the good rectangles follows from that of the
+every Hadamard, `CNOT`, classically controlled Pauli and phase location are correct
+(`rectsOKAt_of_isUnitary`), so the correctness of all the good rectangles follows from that of the
 good rectangles of the measurements and preparations. -/
 theorem rectsOK_of_mp (h : ∀ j, (A.kind j).IsMP → A.RectsOKAt j) : A.RectsOK := by
   refine A.rectsOK_of_forall fun j => ?_
@@ -195,9 +204,9 @@ theorem rectsOK_of_isUnitary (h : ∀ j, (A.kind j).IsUnitary) : A.RectsOK :=
   A.rectsOK_of_forall fun j => A.rectsOKAt_of_isUnitary (h j)
 
 /-- **One level of Theorem 10.4 with EC between the locations, unconditionally, for circuits of
-Hadamards, `CNOT`s and classically controlled Paulis** (Gottesman, Theorems 14.1, 14.6,
-eq. (14.49), `t = 1`): under block-local CP faults seeing the selected gate (environments of any
-type), noise of rate `q` on the Steane compilation `A.compile` (transversal gadgets, verified
+Hadamards, `CNOT`s and classically controlled Paulis and phase gates** (Gottesman, Theorems 14.1,
+14.6, eq. (14.49), `t = 1`): under block-local CP faults seeing the selected gate (environments of
+any type), noise of rate `q` on the Steane compilation `A.compile` (transversal gadgets, verified
 preparations and EC gadgets on every link, noiseless classical memory) is simulated by noise of
 rate `C(1363, 2) q²` on `A`. -/
 theorem levelReduces_of_isUnitary [Nonempty Q] [Fintype Out] [DecidableEq Out]

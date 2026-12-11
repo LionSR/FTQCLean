@@ -23,7 +23,8 @@ preparation (`cmVer_mem_placed`) hold **inside every realization of the compiled
 `QK Q`: the locations on the qubits `Q` with the memory `Q → F2` (one classical slot per qubit,
 holding the last outcome measured on it): preparation of `|0⟩`, Hadamard, `CNOT` (distinct
 qubits), `Z` and `X` measurements (the qubit left in `|o⟩`, the outcome written into its slot), and
-the Pauli `X^a Z^b` with `(a, b)` an arbitrary function of the memory. `QSpec Q n Out`: `n + 2`
+the Pauli `X^a Z^b` and the phase gate `diag(1, i^c)` with `(a, b)` and `c` arbitrary functions
+of the memory, and the injection of the magic state `|A⟩` (`inj q`). `QSpec Q n Out`: `n + 2`
 such locations, any input state, any readout map of the final memory and readout;
 `QSpec.circuit` is the `CMCircuit` (every ideal location is a projective instrument,
 `QK.isProj_gateK`).
@@ -38,6 +39,10 @@ decoding of the seven data slots of every block). Every location becomes a **seg
 
 * `prep q`: the verified preparation `vOp` on the data block (copies: the two ancilla blocks),
   then the EC gadget `ecOp` on the block (`318` locations);
+* `phase q f`: the seven column phase gates with the exponent negated (`S^{⊗7}` is the logical
+  `S†`, Gottesman §11.3), then `ecOp` (`233`);
+* `inj q`: the `21` locations of the encoder `injOp` of the injected state on the data block (not
+  fault tolerant), then `ecOp` (`247`);
 * `had q`, `pauli q f`: the seven column gates (the Pauli chosen by `f ∘ memDecQ`), then
   `ecOp` (`233`);
 * `cx q q'`: the seven column `CNOT`s, then `ecOp` on `q` and on `q'` (`459`);
@@ -74,6 +79,8 @@ placed `QOp`s converted by `conv`, their measurements writing the slots of the m
   many faults as faulty locations in the stretch (`cmFtGad_isECb_placed`).
 * `QSpec.v_mem` (**the verified preparation in situ**): the same for the verified preparations of
   the preparation and measurement segments (`vStarts`, `vStarts_spec`, `cmVer_mem_placed`).
+* `QK.IsInj`, `QSpec.NoInj`, `QSpec.NoInj.compile`, `noInj_towerSpec`, `noInj_feedQ`: the
+  circuits without injections are closed under compilation.
 * `QSpec.ec_isECb_trivial`, `feedQ`, `feedTower`: non-vacuity (fault-free realizations of every
   compiled circuit; a measurement controlling a Pauli, compiled at every level).
 
@@ -91,9 +98,9 @@ commute once the records are summed out), and the readout. With it,
 `HilbertMB.toleratesRate_cmTowerV` and `QSpec.card_exRec_le` give the multi-level threshold.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
-31 March 2026), Definition 10.1 (item 5), Definitions 10.2, 10.3, 10.5, 10.6, Section 12.3
-(Steane EC, transversal gates and measurements), Theorem 12.5, Section 13.1, Definitions
-14.2–14.4, Procedure 14.1.
+31 March 2026), Definition 10.1 (item 5), Definitions 10.2, 10.3, 10.5, 10.6, Section 11.3,
+Section 12.3 (Steane EC, transversal gates and measurements), Theorem 12.5, Section 13.1,
+Section 13.3.2, Definitions 14.2–14.4, Procedure 14.1.
 -/
 
 open Finset Matrix
@@ -143,6 +150,51 @@ theorem pauliM_unitary (x z : F2) : (pauliM x z)ᴴ * pauliM x z = 1 := by
   rcases f2_cases s with rfl | rfl <;> rcases f2_cases s' with rfl | rfl <;>
     rcases f2_cases x with rfl | rfl <;> rcases f2_cases z with rfl | rfl <;>
     simp [Matrix.mul_apply, conjTranspose_apply, pauliM, one_apply, f2_one_add_one, f2_val_one]
+
+/-- The phase gates `diag(1, i ^ c)` are unitary. -/
+theorem phaseM_unitary (c : ZMod 4) : (phaseM c)ᴴ * phaseM c = 1 := by
+  rw [phaseM, Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+  congr 1
+  funext b
+  by_cases hb : b = 0
+  · simp [hb]
+  · simp [hb, ← mul_pow]
+
+/-- The magic state `|A⟩` is normalized. -/
+theorem magicAmp_norm : star (magicAmp 0) * magicAmp 0 + star (magicAmp 1) * magicAmp 1 = 1 := by
+  have h2 : (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) * (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = 1 / 2 := by
+    rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
+    norm_num
+  have hz : (Real.pi / 4 * Complex.I : ℂ) = ((Real.pi / 4 : ℝ) : ℂ) * Complex.I := by
+    push_cast; ring
+  have he : (starRingEnd ℂ) (Complex.exp (Real.pi / 4 * Complex.I)) *
+      Complex.exp (Real.pi / 4 * Complex.I) = 1 := by
+    rw [hz, Complex.conj_mul', Complex.norm_exp_ofReal_mul_I]
+    norm_num
+  simp only [magicAmp, star_mul', Complex.star_def, Complex.conj_inv, Complex.conj_ofReal]
+  simp only [↓reduceIte, map_one, mul_one, one_ne_zero]
+  rw [h2, mul_mul_mul_comm, h2, he]
+  norm_num
+
+/-- `(|A⟩⟨x|)† |A⟩⟨x| = |x⟩⟨x|`. -/
+theorem ketAbra_conj_mul (x : F2) :
+    (ketAbra x)ᴴ * ketAbra x = Matrix.diagonal fun a => if a = x then 1 else 0 := by
+  ext a b
+  simp only [Matrix.mul_apply, conjTranspose_apply, ketAbra, Matrix.of_apply, diagonal_apply]
+  by_cases ha : a = x <;> by_cases hb : b = x
+  · subst ha; subst hb
+    rw [sum_f2]
+    simpa using magicAmp_norm
+  · have : a ≠ b := fun h => hb (h ▸ ha)
+    simp [hb, this]
+  · simp [ha]
+  · simp [ha]
+
+/-- The preparation of `|A⟩` on a qubit found in a basis state, with Kraus operators `|A⟩⟨x|`,
+is a projective instrument. -/
+theorem isProj_ketAbra : (KFam.mk F2 ketAbra).IsProj :=
+  isProj_of_diag _ (fun x a => a = x) (fun x => ketAbra_conj_mul x)
+    (fun a => ⟨a, rfl, fun _ h => h.symm⟩) (fun x => ⟨x, rfl⟩)
 
 theorem isProj_ket0bra : (KFam.mk F2 ket0bra).IsProj :=
   isProj_of_diag _ (fun x a => a = x) (fun x => ket0bra_conj_mul x)
@@ -222,6 +274,10 @@ inductive QK (Q : Type)
   | measX (q : Q)
   /-- The Pauli `X^a Z^b`, `(a, b) = f m` for the memory `m`. -/
   | pauli (q : Q) (f : (Q → F2) → F2 × F2)
+  /-- The phase gate `diag(1, i^(f m))` for the memory `m`. -/
+  | phase (q : Q) (f : (Q → F2) → ZMod 4)
+  /-- The preparation of the magic state `|A⟩ = (|0⟩ + e^{iπ/4} |1⟩) / √2`. -/
+  | inj (q : Q)
 
 namespace QK
 
@@ -235,6 +291,8 @@ def op : QK Q → QOp Q (Q → F2)
   | measZ q => .meas q fun m o => Function.update m q o
   | measX q => .measX q fun m o => Function.update m q o
   | pauli q f => .pauli q f
+  | phase q f => .phase q f
+  | inj q => .inj q
 
 /-- The `CNOT`s act on two distinct qubits. -/
 def Valid (a : QK Q) : Prop :=
@@ -266,6 +324,15 @@ omit [DecidableEq Q] in
 theorem valid_pauli (q : Q) (f : (Q → F2) → F2 × F2) : (pauli q f).Valid :=
   fun _ _ e => by cases e
 
+omit [DecidableEq Q] in
+/-- A classically controlled phase location is valid. -/
+theorem valid_phase (q : Q) (f : (Q → F2) → ZMod 4) : (phase q f).Valid :=
+  fun _ _ e => by cases e
+
+omit [DecidableEq Q] in
+/-- An injection location is valid. -/
+theorem valid_inj (q : Q) : (inj q).Valid := fun _ _ e => by cases e
+
 /-- The qubits of a location. -/
 def supp (a : QK Q) : Finset Q :=
   a.op.supp
@@ -285,6 +352,8 @@ theorem isProj_gateK : ∀ (a : QK Q), a.Valid → ∀ m, (a.op.gateK m).IsProj
   | measZ q, _, _ => isProj_placeFam1 q isProj_hZ
   | measX q, _, _ => isProj_placeFam1 q isProj_hX
   | pauli q f, _, m => isProj_placeFam1 q (KFam.isProj_unitFam (pauliM_unitary (f m).1 (f m).2))
+  | phase q f, _, m => isProj_placeFam1 q (KFam.isProj_unitFam (phaseM_unitary (f m)))
+  | inj q, _, _ => isProj_placeFam1 q isProj_ketAbra
 
 end QK
 
@@ -318,6 +387,15 @@ theorem cxNe_encOp {R : Type} (t : ℕ) : CxNe (encOp t : QOp (Fin 7) R) := by
   unfold encOp
   split <;> intro x y e <;> cases e <;> decide
 
+/-- The `CNOT`s of the encoder of an injected state act on distinct qubits. -/
+theorem cxNe_injOp {R : Type} (t : ℕ) : CxNe (injOp t : QOp (Fin 7) R) := by
+  unfold injOp
+  split
+  all_goals first
+    | exact cxNe_encOp _
+    | (intro x y e; cases e; done)
+    | (intro x y e; cases e; decide)
+
 theorem cxNe_vOp (t : ℕ) : CxNe (vOp t) := by
   unfold vOp
   split_ifs
@@ -343,6 +421,48 @@ theorem cxNe_ecOp (t : ℕ) : CxNe (ecOp t) := by
     apply cxNe_mapMem
     apply cxNe_map Sum.inl_injective
     exact cxNe_eTail _
+
+/-! ### Gadget locations other than injections -/
+
+/-- A `QOp` which is not a magic-state injection. -/
+def NotInj {α R : Type} (a : QOp α R) : Prop :=
+  ∀ x, a ≠ .inj x
+
+theorem notInj_map {α β R : Type} (j : α → β) (a : QOp α R) (h : NotInj a) :
+    NotInj (a.map j) := by
+  intro x e
+  cases a with
+  | inj a => exact h a rfl
+  | _ => cases e
+
+theorem notInj_mapMem {α R R' : Type} (get : R' → R) (set : R' → R → R') (a : QOp α R)
+    (h : NotInj a) : NotInj (a.mapMem get set) := by
+  intro x e
+  cases a with
+  | inj a => exact h a rfl
+  | _ => cases e
+
+theorem notInj_encOp {R : Type} (t : ℕ) : NotInj (encOp t : QOp (Fin 7) R) := by
+  unfold encOp
+  split <;> intro x e <;> cases e
+
+theorem notInj_vOp (t : ℕ) : NotInj (vOp t) := by
+  unfold vOp
+  split_ifs
+  · exact notInj_map _ _ (notInj_encOp _)
+  · unfold vTail
+    split_ifs <;> intro x e <;> cases e
+
+theorem notInj_eTail (t : ℕ) : NotInj (eTail t) := by
+  rw [eTail]
+  split_ifs <;> intro x e <;> cases e
+
+theorem notInj_ecOp (t : ℕ) : NotInj (ecOp t) := by
+  rw [ecOp]
+  split_ifs
+  · exact notInj_mapMem _ _ _ (notInj_map _ _ (notInj_vOp _))
+  · exact notInj_mapMem _ _ _ (notInj_map _ _ (notInj_vOp _))
+  · exact notInj_mapMem _ _ _ (notInj_map _ _ (notInj_eTail _))
 
 /-! ### Circuits of the family -/
 
@@ -409,6 +529,8 @@ def conv {α R Q' : Type} (ι : α → Q') (rd : (Q' → F2) → R) : QOp α R �
   | .meas a _ => .measZ (ι a)
   | .measX a _ => .measX (ι a)
   | .pauli a f => .pauli (ι a) (f ∘ rd)
+  | .phase a f => .phase (ι a) (f ∘ rd)
+  | .inj a => .inj (ι a)
 
 theorem conv_valid {α R Q' : Type} {ι : α → Q'} (hι : Function.Injective ι)
     (rd : (Q' → F2) → R) : ∀ a : QOp α R, CxNe a → (conv ι rd a).Valid
@@ -418,6 +540,8 @@ theorem conv_valid {α R Q' : Type} {ι : α → Q'} (hι : Function.Injective �
   | .meas _ _, _ => QK.valid_measZ _
   | .measX _ _, _ => QK.valid_measX _
   | .pauli _ _, _ => QK.valid_pauli _ _
+  | .phase _ _, _ => QK.valid_phase _ _
+  | .inj _, _ => QK.valid_inj _
 
 /-- The memory slot of the record `p` of the part `c` of the EC gadget (`c = 0, 1`: the two
 verifications, `c = 2`: the syndrome extraction): the qubit whose measurement writes it. -/
@@ -455,6 +579,21 @@ noncomputable def ecK (q : Q) (t : ℕ) : QK (Q × MQ) :=
 def vK (q : Q) (t : ℕ) : QK (Q × MQ) :=
   conv (ιP q) (vRd q) (vOp t)
 
+/-- The data block of `q`. -/
+def ιD (q : Q) : Fin 7 → Q × MQ := fun i => (q, dq i)
+
+/-- The data qubits of a block are distinct. -/
+theorem ιD_injective (q : Q) : Function.Injective (ιD q) := fun _ _ h =>
+  dq_injective (Prod.ext_iff.1 h).2
+
+/-- The location `t` of the encoder of an injected magic state on the data block of `q`. -/
+def iK (q : Q) (t : ℕ) : QK (Q × MQ) :=
+  conv (ιD q) (fun _ => ()) (injOp t)
+
+/-- The locations of the encoder of an injected state are valid. -/
+theorem iK_valid (q : Q) (t : ℕ) : (iK q t).Valid :=
+  conv_valid (ιD_injective q) _ _ (cxNe_injOp t)
+
 theorem ecK_valid (q : Q) (t : ℕ) : (ecK q t).Valid :=
   conv_valid (ιB_injective q) _ _ (cxNe_ecOp t)
 
@@ -469,6 +608,8 @@ def QK.len : QK Q → ℕ
   | .measZ _ => 332
   | .measX _ => 332
   | .pauli _ _ => 233
+  | .phase _ _ => 233
+  | .inj _ => 247
 
 theorem QK.len_pos (a : QK Q) : 2 ≤ a.len := by
   cases a <;> simp [QK.len]
@@ -496,6 +637,10 @@ noncomputable def segCx (q q' : Q) (t : ℕ) : QK (Q × MQ) :=
   if t < 7 then .cx (q, dq (fin7 t)) (q', dq (fin7 t))
   else if t < 233 then ecK q (t - 7) else ecK q' (t - 233)
 
+/-- The segment of an injection: the encoder of the injected state, then the EC gadget. -/
+noncomputable def segInj (q : Q) (t : ℕ) : QK (Q × MQ) :=
+  if t < 21 then iK q t else ecK q (t - 21)
+
 /-- **The segment of a location**: the location `t` of its gadget, then of its EC gadgets. -/
 noncomputable def segOp : QK Q → ℕ → QK (Q × MQ)
   | .prep q => segPrep q
@@ -504,6 +649,16 @@ noncomputable def segOp : QK Q → ℕ → QK (Q × MQ)
   | .measZ q => segMeas .measZ q
   | .measX q => segMeas .measX q
   | .pauli q f => seg1 (fun x => .pauli x (f ∘ memDecQ)) q
+  | .phase q f => seg1 (fun x => .phase x (fun m => -f (memDecQ m))) q
+  | .inj q => segInj q
+
+/-- The segment of a classically controlled phase gate: seven column phase gates with the
+exponent negated, then the EC gadget. -/
+theorem segOp_phase (q : Q) (f : (Q → F2) → ZMod 4) :
+    segOp (.phase q f) = seg1 (fun x => .phase x (fun m => -f (memDecQ m))) q := rfl
+
+/-- The segment of an injection. -/
+theorem segOp_inj (q : Q) : segOp (.inj q) = segInj q := rfl
 
 theorem segOp_had (q : Q) : segOp (.had q) = seg1 QK.had q := rfl
 
@@ -560,6 +715,16 @@ theorem segOp_valid : ∀ (a : QK Q), a.Valid → ∀ t, (segOp a t).Valid
   | .pauli q f, _, t => by
     rw [segOp_pauli]
     exact seg1_valid (gk := fun x => .pauli x (f ∘ memDecQ)) (fun x => QK.valid_pauli x _) q t
+  | .phase q f, _, t => by
+    rw [segOp_phase]
+    exact seg1_valid (gk := fun x => .phase x (fun m => -f (memDecQ m)))
+      (fun x => QK.valid_phase x _) q t
+  | .inj q, _, t => by
+    change (segInj q t).Valid
+    unfold segInj
+    split_ifs
+    · exact iK_valid q t
+    · exact ecK_valid q _
 
 end Compile
 
@@ -708,6 +873,8 @@ def ecPos : QK Q → ℕ → Option (Q × Fin 226)
   | .measZ q, t => if h : 106 ≤ t ∧ t < 332 then some (q, ⟨t - 106, by omega⟩) else none
   | .measX q, t => if h : 106 ≤ t ∧ t < 332 then some (q, ⟨t - 106, by omega⟩) else none
   | .pauli q _, t => if h : 7 ≤ t ∧ t < 233 then some (q, ⟨t - 7, by omega⟩) else none
+  | .phase q _, t => if h : 7 ≤ t ∧ t < 233 then some (q, ⟨t - 7, by omega⟩) else none
+  | .inj q, t => if h : 21 ≤ t ∧ t < 247 then some (q, ⟨t - 21, by omega⟩) else none
 
 theorem ecPos_mem {a : QK Q} {t : ℕ} {x : Q × Fin 226} (h : ecPos a t = some x) :
     x.1 ∈ a.supp := by
@@ -805,6 +972,8 @@ def convO : (a : QOp α R) → (conv ι rd a).op.O → a.O
   | .meas _ _, o => o
   | .measX _ _, o => o
   | .pauli _ _, o => o
+  | .phase _ _, o => o
+  | .inj _, o => o
 
 /-- Its inverse. -/
 def convI : (a : QOp α R) → a.O → (conv ι rd a).op.O
@@ -814,6 +983,8 @@ def convI : (a : QOp α R) → a.O → (conv ι rd a).op.O
   | .meas _ _, o => o
   | .measX _ _, o => o
   | .pauli _ _, o => o
+  | .phase _ _, o => o
+  | .inj _, o => o
 
 theorem convO_eq_iff : ∀ (a : QOp α R) (o : (conv ι rd a).op.O) (o' : a.O),
     convO ι rd a o = o' ↔ o = convI ι rd a o'
@@ -823,6 +994,8 @@ theorem convO_eq_iff : ∀ (a : QOp α R) (o : (conv ι rd a).op.O) (o' : a.O),
   | .meas _ _, _, _ => Iff.rfl
   | .measX _ _, _, _ => Iff.rfl
   | .pauli _ _, _, _ => Iff.rfl
+  | .phase _ _, _, _ => Iff.rfl
+  | .inj _, _, _ => Iff.rfl
 
 /-- A default outcome. -/
 def defO : (a : QOp α R) → a.O
@@ -832,6 +1005,8 @@ def defO : (a : QOp α R) → a.O
   | .meas _ _ => (0 : F2)
   | .measX _ _ => (0 : F2)
   | .pauli _ _ => ()
+  | .phase _ _ => ()
+  | .inj _ => (0 : F2)
 
 /-- **The measurements of a gadget location write the slot read at their record** through the
 lens `rd`. -/
@@ -850,6 +1025,8 @@ theorem conv_gate [Fintype Q'] [Fintype α] [DecidableEq α] (hι : Function.Inj
   | .meas x _, _, _ => (liftI_place1 hι x _).symm
   | .measX x _, _, _ => (liftI_place1 hι x _).symm
   | .pauli x _, _, _ => (liftI_place1 hι x _).symm
+  | .phase x _, _, _ => (liftI_place1 hι x _).symm
+  | .inj x, _, _ => (liftI_place1 hι x _).symm
 
 theorem conv_upd : ∀ (a : QOp α R), LensOK ι rd a → ∀ (m : Q' → F2) (o : (conv ι rd a).op.O),
       rd ((conv ι rd a).op.upd m o) = a.upd (rd m) (convO ι rd a o)
@@ -859,6 +1036,8 @@ theorem conv_upd : ∀ (a : QOp α R), LensOK ι rd a → ∀ (m : Q' → F2) (o
   | .meas x w, h, m, o => h x w (Or.inl rfl) m o
   | .measX x w, h, m, o => h x w (Or.inr rfl) m o
   | .pauli _ _, _, _, _ => rfl
+  | .phase _ _, _, _, _ => rfl
+  | .inj _, _, _, _ => rfl
 
 theorem conv_supp [DecidableEq α] (hι : Function.Injective ι) :
     ∀ a : QOp α R, (conv ι rd a).supp = a.supp.map ⟨ι, hι⟩
@@ -868,6 +1047,8 @@ theorem conv_supp [DecidableEq α] (hι : Function.Injective ι) :
   | .meas _ _ => by simp [conv, QK.supp, QK.op, QOp.supp]
   | .measX _ _ => by simp [conv, QK.supp, QK.op, QOp.supp]
   | .pauli _ _ => by simp [conv, QK.supp, QK.op, QOp.supp]
+  | .phase _ _ => by simp [conv, QK.supp, QK.op, QOp.supp]
+  | .inj _ => by simp [conv, QK.supp, QK.op, QOp.supp]
 
 variable {rd}
 
@@ -1261,6 +1442,15 @@ theorem segOp_pauli_ec (q : Q) (f : (Q → F2) → F2 × F2) {l : ℕ} :
     segOp (.pauli q f) (7 + l) = ecK q l := by
   rw [segOp_pauli, seg1, ite_eq_right (by omega), Nat.add_sub_cancel_left]
 
+/-- The EC gadget of the segment of a classically controlled phase gate starts at `7`. -/
+theorem segOp_phase_ec (q : Q) (f : (Q → F2) → ZMod 4) {l : ℕ} :
+    segOp (.phase q f) (7 + l) = ecK q l := by
+  rw [segOp_phase, seg1, ite_eq_right (by omega), Nat.add_sub_cancel_left]
+
+/-- The EC gadget of the segment of an injection starts at `21`. -/
+theorem segOp_inj_ec (q : Q) {l : ℕ} : segOp (.inj q) (21 + l) = ecK q l := by
+  rw [segOp_inj, segInj, ite_eq_right (by omega), Nat.add_sub_cancel_left]
+
 theorem segOp_cx_ec (q q' : Q) {l : ℕ} (hl : l < 226) : segOp (.cx q q') (7 + l) = ecK q l := by
   rw [segOp_cx, segCx, ite_eq_right (by omega), ite_eq_left (by omega), Nat.add_sub_cancel_left]
 
@@ -1285,6 +1475,8 @@ def ecStarts : QK Q → List (Q × ℕ)
   | .measZ q => [(q, 106)]
   | .measX q => [(q, 106)]
   | .pauli q _ => [(q, 7)]
+  | .phase q _ => [(q, 7)]
+  | .inj q => [(q, 21)]
 
 /-- The positions of the verified preparations of a segment. -/
 def vStarts : QK Q → List (Q × ℕ)
@@ -1320,6 +1512,14 @@ theorem ecStarts_spec : ∀ (a : QK Q) (x : Q × ℕ), x ∈ ecStarts a →
     simp only [ecStarts, List.mem_singleton] at hx
     subst hx
     exact ⟨by simp [QK.len], fun l _ => segOp_pauli_ec q f⟩
+  | .phase q f, x, hx => by
+    simp only [ecStarts, List.mem_singleton] at hx
+    subst hx
+    exact ⟨by simp [QK.len], fun l _ => segOp_phase_ec q f⟩
+  | .inj q, x, hx => by
+    simp only [ecStarts, List.mem_singleton] at hx
+    subst hx
+    exact ⟨by simp [QK.len], fun l _ => segOp_inj_ec q⟩
 
 theorem vStarts_spec : ∀ (a : QK Q) (x : Q × ℕ), x ∈ vStarts a →
     x.2 + 92 ≤ a.len ∧ ∀ l < 92, segOp a (x.2 + l) = vK x.1 l
@@ -1338,6 +1538,8 @@ theorem vStarts_spec : ∀ (a : QK Q) (x : Q × ℕ), x ∈ vStarts a →
   | .had _, _, hx => by simp [vStarts] at hx
   | .cx _ _, _, hx => by simp [vStarts] at hx
   | .pauli _ _, _, hx => by simp [vStarts] at hx
+  | .phase _ _, _, hx => by simp [vStarts] at hx
+  | .inj _, _, hx => by simp [vStarts] at hx
 
 end Stretches
 
@@ -1416,6 +1618,60 @@ noncomputable def towerSpec {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Ou
     (A : QSpec Q n Out) : ∀ k, (N : ℕ) × QSpec (towerQ Q k) N Out
   | 0 => ⟨n, A⟩
   | k + 1 => ⟨_, (towerSpec A k).2.compile⟩
+
+/-- **The magic-state injection locations.** -/
+def QK.IsInj {Q : Type} : QK Q → Prop
+  | .inj _ => True
+  | _ => False
+
+/-- A circuit of the family without magic-state injections. -/
+def QSpec.NoInj {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type}
+    (A : QSpec Q n Out) : Prop :=
+  ∀ j, ¬ (A.kind j).IsInj
+
+/-- A gadget location other than an injection is placed as a location other than an
+injection. -/
+theorem conv_not_isInj {α R Q : Type} (ι : α → Q) (rd : (Q → F2) → R) {a : QOp α R}
+    (h : NotInj a) : ¬ (conv ι rd a).IsInj := by
+  cases a with
+  | inj a => exact (h a rfl).elim
+  | _ => exact id
+
+/-- The EC gadget contains no injection. -/
+theorem ecK_not_isInj {Q : Type} (q : Q) (t : ℕ) : ¬ (ecK q t).IsInj :=
+  conv_not_isInj _ _ (notInj_ecOp t)
+
+/-- The verified preparation contains no injection. -/
+theorem vK_not_isInj {Q : Type} (q : Q) (t : ℕ) : ¬ (vK q t).IsInj :=
+  conv_not_isInj _ _ (notInj_vOp t)
+
+/-- The segment of a location which is not an injection contains no injection. -/
+theorem segOp_not_isInj {Q : Type} {a : QK Q} (h : ¬ a.IsInj) (t : ℕ) :
+    ¬ (segOp a t).IsInj := by
+  cases a with
+  | inj q => exact (h trivial).elim
+  | _ =>
+    simp only [segOp, segPrep, seg1, segCx, segMeas]
+    split_ifs <;> first
+      | exact ecK_not_isInj _ _
+      | exact vK_not_isInj _ _
+      | exact id
+
+/-- **The compilation of a circuit without injections has no injection.** -/
+theorem QSpec.NoInj.compile {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type}
+    {A : QSpec Q n Out} (h : A.NoInj) : A.compile.NoInj := fun _ =>
+  segOp_not_isInj (h _) _
+
+/-- **The tower of a circuit without injections has no injection.** -/
+theorem noInj_towerSpec {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type}
+    {A : QSpec Q n Out} (h : A.NoInj) : ∀ k, (towerSpec A k).2.NoInj
+  | 0 => h
+  | k + 1 => (noInj_towerSpec h k).compile
+
+/-- The instance circuit has no injection. -/
+theorem noInj_feedQ : feedQ.NoInj := by
+  intro j
+  fin_cases j <;> exact id
 
 /-- **The tower of the instance**: the circuit compiled `k` times, every level a circuit of the
 family with its EC gadgets and verified preparations in the memory model. -/

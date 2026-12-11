@@ -206,6 +206,8 @@ def gLen : QK Q → ℕ
   | .measZ _ => 106
   | .measX _ => 106
   | .pauli _ _ => 7
+  | .phase _ _ => 7
+  | .inj _ => 21
 
 theorem ecPos_of_lt_gLen : ∀ (a : QK Q) {t : ℕ}, t < gLen a → ecPos a t = none
   | .prep _, t, h => by simp only [gLen] at h; simp only [ecPos]; exact dite_eq_right (by omega)
@@ -217,6 +219,8 @@ theorem ecPos_of_lt_gLen : ∀ (a : QK Q) {t : ℕ}, t < gLen a → ecPos a t = 
   | .measZ _, t, h => by simp only [gLen] at h; simp only [ecPos]; exact dite_eq_right (by omega)
   | .measX _, t, h => by simp only [gLen] at h; simp only [ecPos]; exact dite_eq_right (by omega)
   | .pauli _ _, t, h => by simp only [gLen] at h; simp only [ecPos]; exact dite_eq_right (by omega)
+  | .phase _ _, t, h => by simp only [gLen] at h; simp only [ecPos]; exact dite_eq_right (by omega)
+  | .inj _, t, h => by simp only [gLen] at h; simp only [ecPos]; exact dite_eq_right (by omega)
 
 end Gadget
 
@@ -442,6 +446,18 @@ theorem rectL_good {j : Fin (n + 2)} (hj : j ∉ A.badSet F') :
     simp only [gLen] at hgad ⊢
     rw [show QK.len (QK.pauli q f) = 7 + 226 from rfl, finRng_add, List.filter_append, hgad, h]
     simp [ecStarts]
+  | phase q f =>
+    have h := hec q (by simp [hsupp, QK.supp, QK.op, QOp.supp])
+    simp only [ecOff] at h
+    simp only [gLen] at hgad ⊢
+    rw [show QK.len (QK.phase q f) = 7 + 226 from rfl, finRng_add, List.filter_append, hgad, h]
+    simp [ecStarts]
+  | inj q =>
+    have h := hec q (by simp [hsupp, QK.supp, QK.op, QOp.supp])
+    simp only [ecOff] at h
+    simp only [gLen] at hgad ⊢
+    rw [show QK.len (QK.inj q) = 21 + 226 from rfl, finRng_add, List.filter_append, hgad, h]
+    simp [ecStarts]
 
 /-! ### The fault budget of a good location -/
 
@@ -636,6 +652,14 @@ theorem ecStarts_ecOff : ∀ (a : QK Q), a.Valid → ∀ x ∈ ecStarts a,
     simp only [ecStarts, List.mem_singleton] at hx
     subst hx
     simp [QK.supp, QK.op, QOp.supp, ecOff, gLen]
+  | .phase q f, _, x, hx => by
+    simp only [ecStarts, List.mem_singleton] at hx
+    subst hx
+    simp [QK.supp, QK.op, QOp.supp, ecOff, gLen]
+  | .inj q, _, x, hx => by
+    simp only [ecStarts, List.mem_singleton] at hx
+    subst hx
+    simp [QK.supp, QK.op, QOp.supp, ecOff, gLen]
 
 omit [Fintype Q] [DecidableEq Q] in
 theorem ecStarts_nodup : ∀ (a : QK Q), a.Valid → ((ecStarts a).map Prod.fst).Nodup
@@ -645,6 +669,8 @@ theorem ecStarts_nodup : ∀ (a : QK Q), a.Valid → ((ecStarts a).map Prod.fst)
   | .measZ _, _ => by simp [ecStarts]
   | .measX _, _ => by simp [ecStarts]
   | .pauli _ _, _ => by simp [ecStarts]
+  | .phase _ _, _ => by simp [ecStarts]
+  | .inj _, _ => by simp [ecStarts]
 
 /-- **The fault budget of a kept EC gadget**: the leading EC gadgets, the gadget and the EC gadget
 of `x` have at most one fault in all. -/

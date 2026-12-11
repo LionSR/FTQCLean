@@ -659,6 +659,8 @@ def ecOff {Q : Type} [DecidableEq Q] : QK Q → Q → ℕ
   | .measZ _, _ => 106
   | .measX _, _ => 106
   | .pauli _ _, _ => 7
+  | .phase _ _, _ => 7
+  | .inj _, _ => 21
 
 theorem mem_ecStarts_ecOff {Q : Type} [DecidableEq Q] :
     ∀ (a : QK Q) {b : Q}, b ∈ a.supp → (b, ecOff a b) ∈ ecStarts a
@@ -688,6 +690,14 @@ theorem mem_ecStarts_ecOff {Q : Type} [DecidableEq Q] :
     subst h
     simp [ecStarts, ecOff]
   | .pauli q f, b, h => by
+    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
+    subst h
+    simp [ecStarts, ecOff]
+  | .phase q f, b, h => by
+    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
+    subst h
+    simp [ecStarts, ecOff]
+  | .inj q, b, h => by
     simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
     subst h
     simp [ecStarts, ecOff]
@@ -762,6 +772,20 @@ theorem ecPos_ecOff {Q : Type} [DecidableEq Q] :
     simp only [ecPos]
     split_ifs <;> first | omega |
       (simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]; omega)
+  | .phase q f, _, b, h, l, hl => by
+    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
+    subst h
+    change ecPos (QK.phase b f) (7 + l) = _
+    simp only [ecPos]
+    split_ifs <;> first | omega |
+      (simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]; omega)
+  | .inj q, _, b, h, l, hl => by
+    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
+    subst h
+    change ecPos (QK.inj b) (21 + l) = _
+    simp only [ecPos]
+    split_ifs <;> first | omega |
+      (simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]; omega)
 
 set_option maxRecDepth 8000 in
 /-- **After the EC gadget of `b`, a segment acts on other blocks only** (the EC gadget of the
@@ -803,6 +827,16 @@ theorem segOp_supp_late {Q : Type} [DecidableEq Q] :
     simp only [ecOff, QK.len] at h1 h2
     omega
   | .pauli q f, _, b, h, t, h1, h2, _, _ => by
+    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
+    subst h
+    simp only [ecOff, QK.len] at h1 h2
+    omega
+  | .phase q f, _, b, h, t, h1, h2, _, _ => by
+    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
+    subst h
+    simp only [ecOff, QK.len] at h1 h2
+    omega
+  | .inj q, _, b, h, t, h1, h2, _, _ => by
     simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
     subst h
     simp only [ecOff, QK.len] at h1 h2

@@ -417,6 +417,8 @@ def outBit : (b : QK X) → b.op.O → F2
   | .had _, _ => 0
   | .cx _ _, _ => 0
   | .pauli _ _, _ => 0
+  | .phase _ _, _ => 0
+  | .inj _, o => o
 
 /-- The gate of a `Z` measurement is the projector onto the recorded outcome. -/
 theorem gate_measZ_eq {x : X} : ∀ b : QK X, b = .measZ x → ∀ (m : X → F2) (o : b.op.O),

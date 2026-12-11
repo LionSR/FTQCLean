@@ -60,14 +60,84 @@ theorem isNearConst_of_card_le {s : ℕ} (h : Fintype.card ι ≤ s) (x : ι →
     IsNearConst x s :=
   ⟨0, (card_filter_le _ _).trans (by simpa using h)⟩
 
--- SKEL unit=g13.qudit_cat size=S route=matrix units |x i⟩⟨b| where x differs from b, on catVec
+omit [DecidableEq ι] in
+/-- The amplitudes of the cat state: the number of constant strings equal to `y`. -/
+theorem catVec_apply (y : ι → ZMod r) :
+    catVec r ι y = ∑ b : ZMod r, if y = (fun _ => b) then 1 else 0 := by
+  simp [catVec, Finset.sum_apply, Pi.single_apply]
+
+/-- An operator applied to the cat state: the sum of its columns at the constant strings. -/
+theorem mulVec_catVec_apply (E : Matrix (ι → ZMod r) (ι → ZMod r) ℂ) (y : ι → ZMod r) :
+    (E *ᵥ catVec r ι) y = ∑ b : ZMod r, E y (fun _ => b) := by
+  simp only [Matrix.mulVec, dotProduct, catVec_apply, Finset.mul_sum, mul_ite, mul_one, mul_zero]
+  rw [Finset.sum_comm]
+  simp
+
 /-- **The basis states close to a constant string pass the filter of the cat code**: for
 `s ≥ 1`, a basis state differing from a constant string in at most `s` places is an error on at
 most `s` qudits applied to the cat state. -/
 theorem single_mem_filterSpace {x : ι → ZMod r} {s : ℕ} (hs : 1 ≤ s) (hx : IsNearConst x s) :
     (Pi.single x 1 : (ι → ZMod r) → ℂ) ∈
       filterSpace (X := fun _ : ι => ZMod r) (catCode r ι) s := by
-  sorry
+  obtain ⟨b, hb⟩ := hx
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
+  · have hcat : catVec r ι = (r : ℂ) • Pi.single x 1 := by
+      funext y
+      rw [catVec_apply, Subsingleton.elim y x]
+      have hx : ∀ c : ZMod r, x = fun _ => c := fun c => Subsingleton.elim _ _
+      simp only [Finset.sum_boole, Pi.smul_apply, Pi.single_eq_same, smul_eq_mul, mul_one]
+      rw [Finset.filter_true_of_mem fun c _ => hx c, Finset.card_univ, ZMod.card]
+    have hr : (r : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne r)
+    have h : (Pi.single x 1 : (ι → ZMod r) → ℂ) = (r : ℂ)⁻¹ • catVec r ι := by
+      rw [hcat, smul_smul, inv_mul_cancel₀ hr, one_smul]
+    rw [h]
+    exact le_filterSpace _ _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
+  set D := univ.filter fun i => x i ≠ b
+  set D' := if D.Nonempty then D else {i₀}
+  have hD' : D'.Nonempty := by
+    by_cases h : D.Nonempty
+    · simp [D', h]
+    · simp [D', h]
+  have hcard : D'.card ≤ s := by
+    by_cases h : D.Nonempty
+    · simpa [D', h] using hb
+    · simpa [D', h] using hs
+  have hoff : ∀ i ∉ D', x i = b := by
+    intro i hi
+    by_contra hne
+    have hiD : i ∈ D := by simp [D, hne]
+    exact hi (by simp [D', show D.Nonempty from ⟨i, hiD⟩, hiD])
+  let cond : (ι → ZMod r) → (ι → ZMod r) → Prop := fun y z =>
+    (∀ i ∈ D', z i = b ∧ y i = x i) ∧ ∀ i ∉ D', y i = z i
+  let E : Matrix (ι → ZMod r) (ι → ZMod r) ℂ := Matrix.of fun y z => if cond y z then 1 else 0
+  have htr : ∀ σ τ σ' τ' : ι → ZMod r, (∀ v ∈ D', σ v = σ' v) → (∀ v ∈ D', τ v = τ' v) →
+      (∀ v ∉ D', σ' v = τ' v) → cond σ τ → cond σ' τ' := by
+    intro σ τ σ' τ' h1 h2 h4 hc
+    refine ⟨fun i hi => ⟨?_, ?_⟩, h4⟩
+    · rw [← h2 i hi]; exact (hc.1 i hi).1
+    · rw [← h1 i hi]; exact (hc.1 i hi).2
+  have hE : E.IsSupportedOn (X := fun _ : ι => ZMod r) D' := by
+    refine ⟨fun σ τ ⟨v, hv, hne⟩ => ite_eq_right fun h => hne (h.2 v hv),
+      fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
+    simp only [E, Matrix.of_apply]
+    exact if_congr ⟨htr σ τ σ' τ' h1 h2 h4,
+      htr σ' τ' σ τ (fun v hv => (h1 v hv).symm) (fun v hv => (h2 v hv).symm) h3⟩ rfl rfl
+  have hEcat : E *ᵥ catVec r ι = Pi.single x 1 := by
+    funext y
+    rw [mulVec_catVec_apply, Finset.sum_eq_single b]
+    · simp only [E, cond, Matrix.of_apply, Pi.single_apply, true_and]
+      refine if_congr ⟨fun h => funext fun i => ?_, fun h => ?_⟩ rfl rfl
+      · by_cases hi : i ∈ D'
+        · exact h.1 i hi
+        · rw [h.2 i hi, hoff i hi]
+      · subst h
+        exact ⟨fun _ _ => rfl, fun i hi => hoff i hi⟩
+    · intro b' _ hb'
+      obtain ⟨i, hi⟩ := hD'
+      exact ite_eq_right fun h => hb' (h.1 i hi).1
+    · simp
+  rw [← hEcat]
+  exact mulVec_mem_filterSpace (hE.mem_siteErrors hcard) (Submodule.mem_span_singleton_self _)
 
 /-- A state supported on the strings within distance `s ≥ 1` of a constant string passes the
 `s`-filter of the cat code. -/
@@ -275,12 +345,55 @@ variable {κ ι : Type} [Fintype κ] [DecidableEq κ] [Fintype ι] [DecidableEq 
 becomes the qudit `e k`). -/
 def reindex (e : κ ≃ ι) (γ : (κ → ZMod r) → ℂ) : (ι → ZMod r) → ℂ := fun x => γ (x ∘ e)
 
--- SKEL unit=g13.qudit_cat size=S route=as VerifiedCatChain.reindexVec_mem_filterSpace
+/-- `reindex` as a linear map. -/
+def reindexLin (e : κ ≃ ι) : ((κ → ZMod r) → ℂ) →ₗ[ℂ] ((ι → ZMod r) → ℂ) where
+  toFun := reindex e
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+omit [DecidableEq κ] [DecidableEq ι] in
+/-- Relabelling the cat qudits maps the cat state to the cat state. -/
+theorem reindex_catVec (e : κ ≃ ι) : reindex e (catVec r κ) = catVec r ι := by
+  funext x
+  have hb : ∀ b : ZMod r, x ∘ e = (fun _ => b) ↔ x = fun _ => b := fun b =>
+    ⟨fun h => funext fun i => by simpa using congrFun h (e.symm i), fun h => by rw [h]; rfl⟩
+  simp only [reindex, catVec, Finset.sum_apply, Pi.single_apply, hb]
+
+/-- Relabelling the cat qudits intertwines an operator with its relabelled operator. -/
+theorem reindex_mulVec (e : κ ≃ ι) (E : Matrix (κ → ZMod r) (κ → ZMod r) ℂ)
+    (ψ : (κ → ZMod r) → ℂ) :
+    reindex e (E *ᵥ ψ) = E.submatrix (· ∘ e) (· ∘ e) *ᵥ reindex e ψ := by
+  funext x
+  simp only [reindex, Matrix.mulVec, dotProduct, Matrix.submatrix_apply]
+  exact (Fintype.sum_equiv (Equiv.arrowCongr e (Equiv.refl (ZMod r))).symm _ _ fun y => by
+    simp [Equiv.arrowCongr]).symm
+
 /-- **Relabelling the cat qudits preserves the filters of the cat code.** -/
 theorem reindex_mem_filterSpace (e : κ ≃ ι) {s : ℕ} {γ : (κ → ZMod r) → ℂ}
     (h : γ ∈ filterSpace (X := fun _ : κ => ZMod r) (catCode r κ) s) :
     reindex e γ ∈ filterSpace (X := fun _ : ι => ZMod r) (catCode r ι) s := by
-  sorry
+  change γ ∈ (filterSpace (X := fun _ : ι => ZMod r) (catCode r ι) s).comap (reindexLin e)
+  refine (Submodule.span_le.mpr ?_) h
+  rintro _ ⟨E, hE, ψ, hψ, rfl⟩
+  change reindex e (E *ᵥ ψ) ∈ filterSpace (X := fun _ : ι => ZMod r) (catCode r ι) s
+  rw [reindex_mulVec]
+  refine mulVec_mem_filterSpace ?_ ?_
+  · have hle : siteErrors (fun _ : κ => ZMod r) s ≤ (siteErrors (fun _ : ι => ZMod r) s).comap
+        ({ toFun := fun A : Matrix (κ → ZMod r) (κ → ZMod r) ℂ => A.submatrix (· ∘ e) (· ∘ e)
+           map_add' := fun A B => by rw [Matrix.submatrix_add]; rfl
+           map_smul' := fun c A => by ext; simp } :
+          Matrix (κ → ZMod r) (κ → ZMod r) ℂ →ₗ[ℂ] Matrix (ι → ZMod r) (ι → ZMod r) ℂ) := by
+      refine iSup_le fun S A hA => ?_
+      exact (Matrix.IsSupportedOn.submatrix_equiv hA e).mem_siteErrors
+        (by rw [Finset.card_map]; exact S.2)
+    exact hle hE
+  · obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hψ
+    change reindexLin e (c • catVec r κ) ∈ catCode r ι
+    rw [map_smul]
+    exact Submodule.smul_mem _ c (by
+      change reindex e (catVec r κ) ∈ catCode r ι
+      rw [reindex_catVec]
+      exact Submodule.mem_span_singleton_self _)
 
 end Reindex
 

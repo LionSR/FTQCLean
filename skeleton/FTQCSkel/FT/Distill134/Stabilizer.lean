@@ -80,11 +80,18 @@ theorem exists_netClifford {M Minv : Matrix Q15 Q15 F2} (h1 : Minv * M = 1)
     ∃ Cl : _root_.Clifford (Fin 15 × Fin 1), onBlocks Cl = permMat M L1 := by
   sorry
 
--- SKEL unit=g13.distill134_stab size=S route=entries; qubitBlocks, Clifford.cnot, blkCXBits
 /-- The `CNOT` between two blocks of one logical qubit each. -/
 theorem crossCNOTBlocks_eq_blkCX :
     crossCNOTBlocks (0 : Fin 1) 0 = blkCX (0 : Fin 2) 1 L1 := by
-  sorry
+  ext x y
+  rw [crossCNOTBlocks, Matrix.submatrix_apply, Clifford.cnot, Matrix.of_apply, blkCX,
+    Matrix.of_apply]
+  refine if_congr ?_ rfl rfl
+  rw [Equiv.symm_apply_eq, qubitBlocks_update, blkCXBits]
+  congr! 2
+  funext i
+  fin_cases i
+  simp [qubitBlocks]
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι}
   {κ : Type} [Fintype κ] [DecidableEq κ] {κ₂ κ₁₅ : Type}
@@ -180,12 +187,17 @@ noncomputable def Branch.corrFaults (b : Branch F z F₂ z₂ F₁₅ z₁₅ Cl
     (j : Q15) : ℕ :=
   if (b.meas j).outcome t f = 0 then (b.sdg j).2.Φ.card else 0
 
--- SKEL unit=g13.distill134_stab size=S route=cases on the outcome; ShorCliffBranch.isFTGate
+omit [Finite κ₂] [Finite κ₁₅] in
 /-- The correction of a slot is a fault-tolerant gadget of the phase correction. -/
 theorem Branch.isFT_corr (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t) (f : F2) (j : Q15) :
     (F.toIdealDecoder z hMin hd).IsFTGate (phL (corrS ((b.meas j).outcome t f) ^ 3))
       (b.corrOp f j) (b.corrFaults f j) := by
-  sorry
+  unfold Branch.corrOp Branch.corrFaults
+  rcases F2.eq_zero_or_eq_one ((b.meas j).outcome t f) with h | h
+  · simp only [h, ↓reduceIte, corrS]
+    exact ShorCliffBranch.isFTGate F z hMin hd (b.sdg j)
+  · simp only [h, one_ne_zero, ↓reduceIte, corrS, one_pow, phL_one]
+    exact QCode.IdealDecoder.isFTGate_one _
 
 include hf in
 /-- The measurement of the logical `Z` as a measurement of a basis projector. -/
