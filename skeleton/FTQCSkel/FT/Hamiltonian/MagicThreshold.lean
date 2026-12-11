@@ -72,7 +72,6 @@ section Tower
 variable {A : FCircuit Out} {R : Type} [Fintype R] [DecidableEq R]
 
 omit [DecidableEq Out] in
--- SKEL unit=g15.magic_thm155 size=M route=sum_W, W_apply, recDistI_pos_of_W, level reduction
 /-- **The impossible outcomes come from the fault paths with a bad set that is not good.** Let
 the register of magic states be in a unit vector `ψ`, and let `good` be a property of the sets
 of locations of the level `0` such that, for every logical record `κ`, Pauli faults confined to
@@ -92,7 +91,63 @@ theorem wrongProbFF_le_of_good (M : MagicIn A R) (n : ℕ) {ψ : (R → F2) → 
     wrongProbFF ideal ((jlevel M n).toI (vecMulVec ψ (star ψ)))
         (Mh.evolution (vec 0 (isoM (jlevel M n).ι *ᵥ ψ) h₀)) ≤
       (‖∑ Ω with ¬ good (jbadTo M n Ω), Mh.W Ω‖ * ‖h₀‖) ^ 2 := by
-  sorry
+  have hσ := isDensity_pure hψ
+  have hg : IGood A ((jlevel M n).toI (vecMulVec ψ (star ψ))) := (jgood_level M n).igood hσ
+  have hzero : ∀ p : Cfg ((jlevel M n).toI (vecMulVec ψ (star ψ))).B.L
+        ((jlevel M n).toI (vecMulVec ψ (star ψ))).B.Q,
+      ideal (A.C.readout (((jlevel M n).toI (vecMulVec ψ (star ψ))).dec
+        (regRec (jlevel M n).B.prog p.1))) = 0 →
+        ∀ Ω, good (jbadTo M n Ω) → Mh.W Ω (vec 0 (isoM (jlevel M n).ι *ᵥ ψ) h₀) p = 0 := by
+    intro p hp Ω hΩ
+    by_contra hne
+    rw [Mh.W_apply hg Ω _ p] at hne
+    obtain ⟨F, hF, hpos⟩ := (Mh.slice _).recDistI_pos_of_W _ Ω h₀ p hne
+    have e2 : ((jlevel M n).toI (vecMulVec ψ (star ψ))).inp =
+        vecMulVec (isoM (jlevel M n).ι *ᵥ ψ) (star (isoM (jlevel M n).ι *ᵥ ψ)) :=
+      embed_vecMulVec _ _
+    have hpos' : 0 < recDistI (((jlevel M n).toI (vecMulVec ψ (star ψ))).slice
+        (((jlevel M n).toI (vecMulVec ψ (star ψ))).dec (regRec (jlevel M n).B.prog p.1)))
+        ((jlevel M n).toI (vecMulVec ψ (star ψ))).inp F (regRec (jlevel M n).B.prog p.1) := by
+      rw [e2]
+      exact hpos
+    obtain ⟨G, hG, hG0⟩ := exists_level0_of_recDistI_pos M hσ n hF _ hpos'
+    exact hgood _ _ G hΩ hG hG0 hp
+  have hev : ∀ p : Cfg ((jlevel M n).toI (vecMulVec ψ (star ψ))).B.L
+        ((jlevel M n).toI (vecMulVec ψ (star ψ))).B.Q,
+      ideal (A.C.readout (((jlevel M n).toI (vecMulVec ψ (star ψ))).dec
+        (regRec (jlevel M n).B.prog p.1))) = 0 →
+        Mh.evolution (vec 0 (isoM (jlevel M n).ι *ᵥ ψ) h₀) p =
+          (∑ Ω with ¬ good (jbadTo M n Ω), Mh.W Ω) (vec 0 (isoM (jlevel M n).ι *ᵥ ψ) h₀) p := by
+    intro p hp
+    have hsplit : Mh.evolution = (∑ Ω with ¬ good (jbadTo M n Ω), Mh.W Ω) +
+        ∑ Ω with good (jbadTo M n Ω), Mh.W Ω := by
+      let : DecidablePred fun Ω : Finset ((jlevel M n).toI (vecMulVec ψ (star ψ))).B.L =>
+          good (jbadTo M n Ω) := fun Ω => ‹DecidablePred good› (jbadTo M n Ω)
+      rw [← Mh.sum_W]
+      exact (sum_filter_not_add_sum_filter _ _ _).symm
+    rw [hsplit, _root_.add_apply, PiLp.add_apply, add_eq_left]
+    have e : (∑ Ω with good (jbadTo M n Ω), Mh.W Ω) (vec 0 (isoM (jlevel M n).ι *ᵥ ψ) h₀) =
+        ∑ Ω with good (jbadTo M n Ω), Mh.W Ω (vec 0 (isoM (jlevel M n).ι *ᵥ ψ) h₀) :=
+      _root_.sum_apply _ _ _
+    rw [e, QCoh.sum_apply']
+    exact sum_eq_zero fun Ω hΩ => hzero p hp Ω (mem_filter.mp hΩ).2
+  have hnorm : ‖(vec 0 (isoM (jlevel M n).ι *ᵥ ψ) h₀ :
+      StateSp (Cfg ((jlevel M n).toI (vecMulVec ψ (star ψ))).B.L
+        ((jlevel M n).toI (vecMulVec ψ (star ψ))).B.Q) H)‖ ≤ ‖h₀‖ := by
+    have h1 := QRead.norm_vec_zero (L := ((jlevel M n).toI (vecMulVec ψ (star ψ))).B.L)
+      (isoM (jlevel M n).ι *ᵥ ψ) h₀
+    have h2 : ∑ y, ‖(isoM (jlevel M n).ι *ᵥ ψ) y‖ ^ 2 = 1 := by
+      have h3 := (isDensity_embed (jgood_level M n).inj hσ).trace_eq
+      rw [embed_vecMulVec, Matrix.trace_vecMulVec] at h3
+      rw [← re_dotProduct_star', h3, Complex.one_re]
+    rw [h2, one_mul] at h1
+    exact ((pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h1).le
+  unfold wrongProbFF
+  refine (sum_congr rfl fun p hp => by rw [hev p (mem_filter.mp hp).2]).trans_le ?_
+  refine (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => by positivity).trans ?_
+  rw [← PiLp.norm_sq_eq_of_L2]
+  gcongr
+  exact (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr)
 
 -- SKEL unit=g15.magic_thm155 size=M route=good := empty; jpush, norm_sum_nonempty_le, wAmp_le
 /-- **The Hamiltonian model on the tower with raw magic states injected at every level.** For a
