@@ -665,6 +665,7 @@ import FTQCLean.ForMathlib.Learning.DifferentialPrivacy
 import FTQCLean.ForMathlib.Learning.UCB
 import FTQCLean.ForMathlib.Learning.MDP
 import FTQCLean.ForMathlib.Learning.SkiRental
+import FTQCLean.ForMathlib.Learning.MoveToFront
 import FTQCLean.ForMathlib.Learning.Prophet
 import FTQCLean.ForMathlib.Learning.MinimaxLowerBounds
 import FTQCLean.ForMathlib.Learning.Hellinger
