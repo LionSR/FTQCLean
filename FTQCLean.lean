@@ -1411,6 +1411,14 @@ import FTQCLean.FT.Tower.PhaseStep
 import FTQCLean.FT.Tower.PhaseThreshold
 import FTQCLean.FT.Tower.PhysCircuit
 import FTQCLean.FT.Tower.PhysCircuitLaw
+import FTQCLean.FT.Tower.PhysFault
+import FTQCLean.FT.Tower.PhysFaultGate
+import FTQCLean.FT.Tower.PhysFaultInject
+import FTQCLean.FT.Tower.PhysFaultRecord
+import FTQCLean.FT.Tower.PhysFaultRound
+import FTQCLean.FT.Tower.PhysFaultSupport
+import FTQCLean.FT.Tower.PhysIdeal
+import FTQCLean.FT.Tower.PhysIdealRec
 import FTQCLean.FT.Tower.Post.AttemptBlock
 import FTQCLean.FT.Tower.Post.AttemptBlockEC
 import FTQCLean.FT.Tower.Post.AttemptFrame
