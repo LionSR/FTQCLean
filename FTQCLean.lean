@@ -473,6 +473,7 @@ import FTQCLean.ForMathlib.Coding.RankCertificate
 import FTQCLean.ForMathlib.Coding.KraftConverse
 import FTQCLean.ForMathlib.Coding.NoiselessCoding
 import FTQCLean.ForMathlib.Coding.BlockCoding
+import FTQCLean.ForMathlib.Coding.ShannonEntropy
 import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
 import FTQCLean.ForMathlib.Combinatorics.BinomialTail
 import FTQCLean.ForMathlib.Combinatorics.BipartiteEdgeColoring
