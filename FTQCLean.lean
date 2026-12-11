@@ -479,6 +479,7 @@ import FTQCLean.ForMathlib.Combinatorics.CapSet
 import FTQCLean.ForMathlib.Combinatorics.Sunflower
 import FTQCLean.ForMathlib.Combinatorics.CaroWei
 import FTQCLean.ForMathlib.Combinatorics.SetPairs
+import FTQCLean.ForMathlib.Combinatorics.RegularSubgraph
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
