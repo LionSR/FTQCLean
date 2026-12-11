@@ -158,6 +158,8 @@ import FTQCLean.FT.AharonovBenOr.RecoveryCoherentMarkedTarget
 import FTQCLean.FT.AharonovBenOr.RecoveryExactMarkedTarget
 import FTQCLean.FT.AharonovBenOr.RecoveryMultiTargetWeyl
 import FTQCLean.FT.AharonovBenOr.RecoveryCosetReserve
+import FTQCLean.FT.AharonovBenOr.FactoryPairSelect
+import FTQCLean.FT.AharonovBenOr.RecoveryFactoryPairSelect
 import FTQCLean.FT.AharonovBenOr.RecoveryPairWeylBank
 import FTQCLean.FT.AharonovBenOr.FactorySingleTargetBudget
 import FTQCLean.FT.AharonovBenOr.FactoryTerminalWeylBudget
@@ -189,6 +191,7 @@ import FTQCLean.FT.AharonovBenOr.RecoveryLaneFault
 import FTQCLean.FT.AharonovBenOr.RecoveryFaultLocations
 import FTQCLean.FT.AharonovBenOr.RecoveryFourierFault
 import FTQCLean.FT.AharonovBenOr.StitchedRecoveryLocations
+import FTQCLean.FT.AharonovBenOr.RecoveryInternalTailWait
 import FTQCLean.FT.AharonovBenOr.RecoveryWeylSet
 import FTQCLean.FT.AharonovBenOr.RecoveryTailHistory
 import FTQCLean.FT.AharonovBenOr.RecoverySetHeadroom
@@ -237,6 +240,7 @@ import FTQCLean.FT.Threshold.ProfiledReduction
 import FTQCLean.FT.Threshold.VerifiedRestart
 import FTQCLean.FT.Threshold.CorrelatedFactory
 import FTQCLean.FT.Threshold.CorrelatedFactoryReduction
+import FTQCLean.FT.Threshold.RecordedRectangleReduction
 import FTQCLean.FT.Threshold.WitnessOverlap
 import FTQCLean.FT.Threshold.ReplacementBudget
 import FTQCLean.FT.Threshold.StarCorrect
