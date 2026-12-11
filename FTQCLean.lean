@@ -785,6 +785,7 @@ import FTQCLean.ForMathlib.Learning.Lasso
 import FTQCLean.ForMathlib.Learning.Quantile
 import FTQCLean.ForMathlib.Learning.RankCorrelation
 import FTQCLean.ForMathlib.Learning.Welford
+import FTQCLean.ForMathlib.Learning.Bessel
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
