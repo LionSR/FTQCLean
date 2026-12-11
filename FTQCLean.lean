@@ -839,7 +839,9 @@ import FTQCLean.FT.HGPSingleShotRandom
 import FTQCLean.FT.HGPSingleShotSpace
 import FTQCLean.FT.HGPSingleShotStagger
 import FTQCLean.FT.HGPSingleShotTeleport
+import FTQCLean.FT.HGPSingleShotTeleportFrame
 import FTQCLean.FT.HGPSingleShotTeleportLogical
+import FTQCLean.FT.HGPSingleShotTeleportStep
 import FTQCLean.FT.HGPSingleShotThreshold
 import FTQCLean.FT.HGPSurgery
 import FTQCLean.FT.HGPSurgeryDressed

@@ -1,0 +1,627 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.HGPSingleShotOverheadTowerNoise
+
+/-!
+# Chains of teleported gates on the single-shot engine
+
+Gottesman (`arXiv:1310.2984v3`, Sections 6–7, eqs. (28)–(29)) performs a logical gate `U` on a
+block by teleporting the block through an encoded ancilla pair `(I ⊗ U)|Φ⟩` prepared elsewhere:
+the pair is placed on two fresh blocks, a transversal CNOT couples the data block to the first
+ancilla block, both are measured transversally, and the second ancilla block carries `U` of the
+data up to a Pauli correction read off the outcomes. This file writes a sequence of such steps as
+a circuit of the single-shot engine of `FTQCLean/FT/HGPSingleShotTeleport.lean`:
+
+* `SingleShotBlocks.TeleGate`: one teleported gate, given by the data block and the two ancilla
+  blocks.
+* `SingleShotBlocks.TeleChain`: `Nt` teleported gates run one after the other, step `k` in the
+  rounds `g k, …, g k + g - 1` of period `g ≥ 3`: before round `g k` the two ancilla blocks are
+  reset (`resetSetMat`), and the ancilla pair is injected on their data locations at the first
+  time step of round `g k` (`TeleChain.pl`); before round `g k + 1` the transversal CNOT from the
+  data block to the first ancilla block acts (`cnotLayerMat`); after round `g k + 1` both blocks
+  are measured transversally (`TeleChain.meas`), and before round `g k + 2` they are reset, the
+  second ancilla block carrying the output.
+
+Every gate step of a chain is a `TeleStep` (`TeleChain.teleStep_mat`), its transpose is the chain
+with the CNOT reversed (`TeleChain.mat_transpose`: the sector of `Z` errors sees the CNOT from the
+first ancilla block to the data block), and the placements of the ancilla pairs are injective, so
+at most one tower qubit sits on any elementary location (`TeleChain.card_filter_pl_le`). Hence the
+failure bound `SingleShotCSS.TeleTowerBound` of `FTQCLean/FT/HGPSingleShotOverheadTowerNoise.lean`
+applies to every chain with the placements of the chain
+(`SingleShotCSS.TeleTowerBound.teleChain`), which replaces the placements as data.
+
+The second half of the file follows the errors injected by the ancilla pairs through the gates of
+the chain (`TeleChain.injRun`): before step `k` each block holds the second halves of the pairs of
+the earlier steps whose output it is (`TeleChain.blockRun`), and the block measured in either
+sector after the CNOT holds the error of the data block plus the first half of the pair of step `k`
+(`TeleChain.injRun_measTime_tgt`). These are the propagation facts used at frame level in
+`FTQCLean/FT/HGPSingleShotTeleportFrame.lean`.
+
+## Main statements
+
+* `SingleShotBlocks.TeleChain.teleStep_mat`, `SingleShotBlocks.TeleChain.mat_transpose`.
+* `SingleShotBlocks.TeleChain.card_filter_pl_le`: the placements have fibres of size at most `1`.
+* `SingleShotCSS.TeleTowerBound.teleChain`: the failure bound for chains of teleported gates.
+* `SingleShotBlocks.TeleChain.injRun_period_mul`, `SingleShotBlocks.TeleChain.injRun_measTime_tgt`,
+  `SingleShotBlocks.TeleChain.injRun_of_le`, `SingleShotBlocks.TeleChain.injRun_mem_bker`.
+
+**Scope restriction (sequential steps; one teleported block per step):** the steps of a chain run
+one after the other, each teleporting one data block; Gottesman's simultaneous gates on many
+blocks (Section 8) are not modelled. The logical gate of a step enters only through its ancilla
+pair. See `docs/paper-gaps/gottesman_unencoding.tex` for the frame-level reading of the pairs.
+-/
+
+open Finset Matrix
+
+namespace SingleShotBlocks
+
+variable {B : ℕ}
+
+/-- **One teleported gate** (Gottesman `arXiv:1310.2984v3`, Section 6, eqs. (28)–(29)): the data
+block, the ancilla block measured with it, and the ancilla block that becomes the output. -/
+structure TeleGate (B : ℕ) where
+  /-- The data block. -/
+  data : Fin B
+  /-- The first ancilla block, measured with the data block. -/
+  anc₁ : Fin B
+  /-- The second ancilla block, carrying the output. -/
+  anc₂ : Fin B
+  data_ne_anc₁ : data ≠ anc₁
+  data_ne_anc₂ : data ≠ anc₂
+  anc₁_ne_anc₂ : anc₁ ≠ anc₂
+
+namespace TeleGate
+
+variable (G : TeleGate B)
+
+/-- The control of the transversal CNOT in the sector of `X` errors (`rev = false`: the data
+block) or of `Z` errors (`rev = true`: the first ancilla block). -/
+def ctl (rev : Bool) : Fin B := if rev then G.anc₁ else G.data
+
+/-- The target of the transversal CNOT in either sector: the block whose measured outcome sees
+both blocks. -/
+def tgt (rev : Bool) : Fin B := if rev then G.data else G.anc₁
+
+theorem ctl_ne_tgt (rev : Bool) : G.ctl rev ≠ G.tgt rev := by
+  cases rev
+  · exact G.data_ne_anc₁
+  · exact Ne.symm G.data_ne_anc₁
+
+/-- The gate step of the teleported gate before its `r`-th round, in the sector `rev`: the reset
+of the ancilla blocks, the transversal CNOT, the reset of the measured blocks, and no gate. -/
+def stepMat (rev : Bool) (r : ℕ) : Matrix (Fin B) (Fin B) F2 :=
+  if r = 0 then resetSetMat {G.anc₁, G.anc₂}
+  else if r = 1 then cnotLayerMat {(G.ctl rev, G.tgt rev)}
+  else if r = 2 then resetSetMat {G.data, G.anc₁}
+  else resetSetMat ∅
+
+/-- Every gate step of a teleported gate is a CNOT layer or a reset. -/
+theorem teleStep_stepMat (rev : Bool) (r : ℕ) : TeleStep (G.stepMat rev r) := by
+  unfold stepMat
+  split_ifs
+  · exact teleStep_resetSetMat _
+  · exact Or.inl ⟨_, isCnotLayer_singleton (G.ctl_ne_tgt rev), rfl⟩
+  · exact teleStep_resetSetMat _
+  · exact teleStep_resetSetMat _
+
+/-- The sector of `Z` errors sees the transposed steps: the CNOT is reversed. -/
+theorem stepMat_transpose (r : ℕ) : (G.stepMat false r)ᵀ = G.stepMat true r := by
+  unfold stepMat
+  split_ifs
+  · exact resetSetMat_transpose _
+  · rw [cnotLayerMat_transpose, image_singleton]
+    rfl
+  · exact resetSetMat_transpose _
+  · exact resetSetMat_transpose _
+
+theorem stepMat_zero (rev : Bool) : G.stepMat rev 0 = resetSetMat {G.anc₁, G.anc₂} := by
+  simp [stepMat]
+
+theorem stepMat_one (rev : Bool) : G.stepMat rev 1 = cnotLayerMat {(G.ctl rev, G.tgt rev)} := by
+  simp [stepMat]
+
+theorem stepMat_two (rev : Bool) : G.stepMat rev 2 = resetSetMat {G.data, G.anc₁} := by
+  simp [stepMat]
+
+theorem stepMat_of_three_le (rev : Bool) {r : ℕ} (hr : 3 ≤ r) :
+    G.stepMat rev r = resetSetMat ∅ := by
+  simp only [stepMat, show r ≠ 0 by omega, show r ≠ 1 by omega, show r ≠ 2 by omega,
+    ↓reduceIte]
+
+end TeleGate
+
+/-- **A chain of teleported gates** on `B` blocks with `T` rounds: `Nt` teleported gates, step
+`k` occupying the rounds `period * k, …, period * k + period - 1` (Gottesman
+`arXiv:1310.2984v3`, Sections 6–7). -/
+structure TeleChain (B T Nt : ℕ) where
+  /-- The teleported gates. -/
+  gate : Fin Nt → TeleGate B
+  /-- The number of rounds of one step. -/
+  period : ℕ
+  three_le_period : 3 ≤ period
+  period_mul_le : period * Nt ≤ T
+
+namespace TeleChain
+
+variable {T Nt : ℕ} (C : TeleChain B T Nt)
+
+theorem period_pos : 0 < C.period := by
+  have := C.three_le_period
+  omega
+
+/-- **The gate step of the chain before round `s`**, in the sector `rev`. -/
+def mat (rev : Bool) (s : ℕ) : Matrix (Fin B) (Fin B) F2 :=
+  if h : s / C.period < Nt then (C.gate ⟨s / C.period, h⟩).stepMat rev (s % C.period)
+  else resetSetMat ∅
+
+/-- Every gate step of a chain is a CNOT layer or a reset. -/
+theorem teleStep_mat (rev : Bool) (s : ℕ) : TeleStep (C.mat rev s) := by
+  unfold mat
+  split_ifs
+  · exact TeleGate.teleStep_stepMat _ _ _
+  · exact teleStep_resetSetMat _
+
+/-- The sector of `Z` errors sees the chain with every CNOT reversed. -/
+theorem mat_transpose (s : ℕ) : (C.mat false s)ᵀ = C.mat true s := by
+  unfold mat
+  split_ifs
+  · exact TeleGate.stepMat_transpose _ _
+  · exact resetSetMat_transpose _
+
+/-- The gate step in round `r` of step `k`. -/
+theorem mat_mul_add (rev : Bool) {k : ℕ} (hk : k < Nt) {r : ℕ} (hr : r < C.period) :
+    C.mat rev (C.period * k + r) = (C.gate ⟨k, hk⟩).stepMat rev r := by
+  have h1 : (C.period * k + r) / C.period = k := by
+    rw [Nat.mul_add_div C.period_pos, Nat.div_eq_of_lt hr, add_zero]
+  have h2 : (C.period * k + r) % C.period = r := by
+    rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hr]
+  have hk' : (C.period * k + r) / C.period < Nt := by rw [h1]; exact hk
+  simp only [mat, hk', dite_true]
+  simp only [h1, h2]
+
+/-- After the last step there is no gate. -/
+theorem mat_of_le (rev : Bool) {s : ℕ} (hs : C.period * Nt ≤ s) : C.mat rev s = resetSetMat ∅ := by
+  have h : ¬ s / C.period < Nt := by
+    rw [not_lt, Nat.le_div_iff_mul_le C.period_pos, mul_comm]
+    exact hs
+  simp only [mat, h, dite_false]
+
+/-- The round in which the ancilla pair of step `k` is injected. -/
+def round (k : Fin Nt) : Fin T :=
+  ⟨C.period * k, lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_left k.isLt C.period_pos)
+    C.period_mul_le⟩
+
+/-- The time of the transversal measurements of step `k`: after its first two rounds. -/
+def measTime (k : Fin Nt) : Fin (T + 1) :=
+  ⟨C.period * k + 2, by
+    have h1 := C.three_le_period
+    have h2 := C.period_mul_le
+    have h3 : C.period * (k + 1) ≤ C.period * Nt := Nat.mul_le_mul_left _ k.isLt
+    rw [mul_add, mul_one] at h3
+    omega⟩
+
+/-- The transversal measurements of the chain: the data block and the first ancilla block of
+every step, after the CNOT. -/
+def meas : Finset (Fin (T + 1) × Fin B) :=
+  univ.biUnion fun k => {(C.measTime k, (C.gate k).data), (C.measTime k, (C.gate k).anc₁)}
+
+theorem mem_meas_data (k : Fin Nt) : (C.measTime k, (C.gate k).data) ∈ C.meas :=
+  mem_biUnion.2 ⟨k, mem_univ _, mem_insert_self _ _⟩
+
+theorem mem_meas_anc₁ (k : Fin Nt) : (C.measTime k, (C.gate k).anc₁) ∈ C.meas :=
+  mem_biUnion.2 ⟨k, mem_univ _, mem_insert_of_mem (mem_singleton_self _)⟩
+
+/-- **The placement of the ancilla pair of step `k`**: the qubit `q` of the first (second) block
+of the pair sits on the data location of qubit `q` of the first (second) ancilla block at the
+first time step of round `period * k`, right after the reset. -/
+def pl {P D : Type*} {S : ℕ} (k : Fin Nt) (o : P ⊕ P) :
+    ConstantOverheadCircuit.ExtLoc (Fin B × P) D S T :=
+  .inl ((Sum.elim (fun _ => (C.gate k).anc₁) (fun _ => (C.gate k).anc₂) o, Sum.elim id id o), 0,
+    C.round k)
+
+/-- The placements of the ancilla pairs are injective. -/
+theorem pl_injective {P D : Type*} {S : ℕ} :
+    Function.Injective fun ko : Σ _ : Fin Nt, P ⊕ P => (C.pl (D := D) (S := S) ko.1 ko.2) := by
+  rintro ⟨k, o⟩ ⟨k', o'⟩ h
+  simp only [pl, Sum.inl.injEq, Prod.mk.injEq] at h
+  obtain ⟨⟨hb, hq⟩, -, hr⟩ := h
+  have hk : k = k' := by
+    have := congrArg Fin.val hr
+    simp only [round] at this
+    exact Fin.ext (Nat.eq_of_mul_eq_mul_left C.period_pos this)
+  subst hk
+  have := (C.gate k).anc₁_ne_anc₂
+  rcases o with q | q <;> rcases o' with q' | q' <;>
+    simp_all [Sum.elim_inl, Sum.elim_inr]
+
+/-- **At most one tower qubit on any elementary location.** -/
+theorem card_filter_pl_le {P D : Type*} [Fintype P] [DecidableEq P] [DecidableEq D] {S : ℕ}
+    (e : ConstantOverheadCircuit.ExtLoc (Fin B × P) D S T) :
+    #(univ.filter fun ko : Σ _ : Fin Nt, P ⊕ P => C.pl ko.1 ko.2 = e) ≤ 1 := by
+  refine card_le_one.2 fun a ha b hb => C.pl_injective (D := D) (S := S) ?_
+  exact (mem_filter.1 ha).2.trans (mem_filter.1 hb).2.symm
+
+
+/-! ### The injected errors along the chain -/
+
+section Run
+
+variable {Q : Type*}
+
+/-- **The injected errors of round `t` on block `i`**: if `t = period * j`, the error `f₁ j` on
+the first and `f₂ j` on the second ancilla block of step `j`, and zero otherwise. -/
+def injBlock (f₁ f₂ : Fin Nt → Q → F2) (t : ℕ) (i : Fin B) : Q → F2 :=
+  ∑ j : Fin Nt, if C.period * j = t then
+    (if i = (C.gate j).anc₁ then f₁ j else 0) + (if i = (C.gate j).anc₂ then f₂ j else 0)
+  else 0
+
+/-- The injected errors of round `t` on all blocks. -/
+def injSlice (f₁ f₂ : Fin Nt → Q → F2) (t : ℕ) : Fin B × Q → F2 :=
+  fun iq => C.injBlock f₁ f₂ t iq.1 iq.2
+
+/-- **The injected errors after `t` rounds**, in the sector `rev`: the gate steps of the chain act
+on them, and the errors injected in round `t` are added. -/
+def injRun (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) : ℕ → Fin B × Q → F2
+  | 0 => 0
+  | t + 1 => blin (C.mat rev t) (injRun rev f₁ f₂ t) + C.injSlice f₁ f₂ t
+
+/-- **A quantity carried by the blocks along the chain**: starting from `init`, step `k` writes
+`out k` (a function of the values before the step) on its output block and clears its data
+block and its first ancilla block; the other blocks keep their values. -/
+def blockRun {V : Type*} [Zero V] (init : Fin B → V) (out : Fin Nt → (Fin B → V) → V) :
+    ℕ → Fin B → V
+  | 0 => init
+  | k + 1 =>
+    if h : k < Nt then fun i =>
+      if i = (C.gate ⟨k, h⟩).anc₂ then out ⟨k, h⟩ (blockRun init out k)
+      else if i = (C.gate ⟨k, h⟩).data ∨ i = (C.gate ⟨k, h⟩).anc₁ then 0
+      else blockRun init out k i
+    else blockRun init out k
+
+theorem blockRun_succ {V : Type*} [Zero V] (init : Fin B → V)
+    (out : Fin Nt → (Fin B → V) → V) {k : ℕ} (hk : k < Nt) (i : Fin B) :
+    C.blockRun init out (k + 1) i =
+      if i = (C.gate ⟨k, hk⟩).anc₂ then out ⟨k, hk⟩ (C.blockRun init out k)
+      else if i = (C.gate ⟨k, hk⟩).data ∨ i = (C.gate ⟨k, hk⟩).anc₁ then 0
+      else C.blockRun init out k i := by
+  simp [blockRun, hk]
+
+/-- A map vanishing at `0` commutes with a carried quantity whose outputs do not depend on the
+earlier values. -/
+theorem blockRun_map {V W : Type*} [Zero V] [Zero W] (φ : V → W) (hφ : φ 0 = 0)
+    (init : Fin B → V) (out : Fin Nt → V) :
+    ∀ k i, φ (C.blockRun init (fun k _ => out k) k i) =
+      C.blockRun (fun i => φ (init i)) (fun k _ => φ (out k)) k i := by
+  intro k
+  induction k with
+  | zero => intro i; rfl
+  | succ k ih =>
+    intro i
+    by_cases hk : k < Nt
+    · rw [blockRun_succ _ _ _ hk, blockRun_succ _ _ _ hk]
+      split_ifs
+      · rfl
+      · exact hφ
+      · exact ih i
+    · simp only [blockRun, hk, dite_false]
+      exact ih i
+
+theorem injBlock_period_mul (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ} (hk : k < Nt) (i : Fin B) :
+    C.injBlock f₁ f₂ (C.period * k) i =
+      (if i = (C.gate ⟨k, hk⟩).anc₁ then f₁ ⟨k, hk⟩ else 0) +
+        (if i = (C.gate ⟨k, hk⟩).anc₂ then f₂ ⟨k, hk⟩ else 0) := by
+  unfold injBlock
+  rw [Fintype.sum_eq_single ⟨k, hk⟩ fun j hj => ?_]
+  · simp
+  · have : C.period * j ≠ C.period * k := fun h =>
+      hj (Fin.ext (Nat.eq_of_mul_eq_mul_left C.period_pos h))
+    simp [this]
+
+theorem injBlock_eq_zero (f₁ f₂ : Fin Nt → Q → F2) {t : ℕ}
+    (ht : ∀ j : Fin Nt, C.period * j ≠ t) (i : Fin B) : C.injBlock f₁ f₂ t i = 0 :=
+  sum_eq_zero fun j _ => by simp [ht j]
+
+/-- No errors are injected in the rounds `period * k + r` with `0 < r < period`. -/
+theorem injBlock_mul_add (f₁ f₂ : Fin Nt → Q → F2) (k : ℕ) {r : ℕ} (hr0 : 0 < r)
+    (hr : r < C.period) (i : Fin B) : C.injBlock f₁ f₂ (C.period * k + r) i = 0 := by
+  refine C.injBlock_eq_zero f₁ f₂ (fun j h => ?_) i
+  have h1 := congrArg (· % C.period) h
+  simp only [Nat.mul_mod_right, Nat.mul_add_mod, Nat.mod_eq_of_lt hr] at h1
+  omega
+
+/-- No errors are injected after the last step. -/
+theorem injBlock_of_le (f₁ f₂ : Fin Nt → Q → F2) {t : ℕ} (ht : C.period * Nt ≤ t) (i : Fin B) :
+    C.injBlock f₁ f₂ t i = 0 := by
+  refine C.injBlock_eq_zero f₁ f₂ (fun j h => ?_) i
+  have := Nat.mul_lt_mul_of_pos_left j.isLt C.period_pos
+  omega
+
+theorem injRun_succ (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) (t : ℕ) :
+    C.injRun rev f₁ f₂ (t + 1) = blin (C.mat rev t) (C.injRun rev f₁ f₂ t) +
+      C.injSlice f₁ f₂ t := rfl
+
+theorem blin_resetSetMat_empty (u : Fin B × Q → F2) :
+    blin (resetSetMat (∅ : Finset (Fin B))) u = u := by
+  funext ⟨i, q⟩
+  rw [blin_resetSetMat]
+  simp
+
+
+
+/-- After the reset and the injection of step `k`, the ancilla blocks hold the pair. -/
+theorem injRun_period_mul_add_one (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ} (hk : k < Nt)
+    (i : Fin B) (q : Q) :
+    C.injRun rev f₁ f₂ (C.period * k + 1) (i, q) =
+      if i = (C.gate ⟨k, hk⟩).anc₁ then f₁ ⟨k, hk⟩ q
+      else if i = (C.gate ⟨k, hk⟩).anc₂ then f₂ ⟨k, hk⟩ q
+      else C.injRun rev f₁ f₂ (C.period * k) (i, q) := by
+  have hm := C.mat_mul_add rev hk (r := 0) C.period_pos
+  rw [add_zero] at hm
+  rw [injRun_succ, hm, Pi.add_apply, injSlice]
+  simp only
+  rw [injBlock_period_mul _ _ _ hk, TeleGate.stepMat_zero, blin_resetSetMat]
+  have h12 := (C.gate ⟨k, hk⟩).anc₁_ne_anc₂
+  by_cases h1 : i = (C.gate ⟨k, hk⟩).anc₁
+  · subst h1
+    simp [h12]
+  · by_cases h2 : i = (C.gate ⟨k, hk⟩).anc₂
+    · subst h2
+      simp [Ne.symm h12]
+    · simp [h1, h2]
+
+/-- After the CNOT of step `k`, the target holds the error of the data block plus the first half
+of the pair, in either sector. -/
+theorem injRun_period_mul_add_two_tgt (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ}
+    (hk : k < Nt) (q : Q) :
+    C.injRun rev f₁ f₂ (C.period * k + 2) ((C.gate ⟨k, hk⟩).tgt rev, q) =
+      C.injRun rev f₁ f₂ (C.period * k) ((C.gate ⟨k, hk⟩).data, q) + f₁ ⟨k, hk⟩ q := by
+  have hm := C.mat_mul_add rev hk (r := 1) (by have := C.three_le_period; omega)
+  rw [show C.period * k + 2 = (C.period * k + 1) + 1 from rfl, injRun_succ, hm, Pi.add_apply,
+    injSlice]
+  simp only
+  rw [injBlock_mul_add _ _ _ _ one_pos (by have := C.three_le_period; omega), Pi.zero_apply,
+    add_zero, TeleGate.stepMat_one,
+    blin_cnotLayerMat_target (isCnotLayer_singleton ((C.gate ⟨k, hk⟩).ctl_ne_tgt rev))
+      (mem_singleton_self _),
+    injRun_period_mul_add_one _ _ _ _ hk, injRun_period_mul_add_one _ _ _ _ hk]
+  have h01 := (C.gate ⟨k, hk⟩).data_ne_anc₁
+  have h02 := (C.gate ⟨k, hk⟩).data_ne_anc₂
+  cases rev
+  · simp [TeleGate.ctl, TeleGate.tgt, h01, h02, add_comm]
+  · simp [TeleGate.ctl, TeleGate.tgt, h01, h02]
+
+/-- After the CNOT of step `k`, the blocks other than the target are unchanged. -/
+theorem injRun_period_mul_add_two_ne (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ}
+    (hk : k < Nt) {i : Fin B} (hi : i ≠ (C.gate ⟨k, hk⟩).tgt rev) (q : Q) :
+    C.injRun rev f₁ f₂ (C.period * k + 2) (i, q) =
+      C.injRun rev f₁ f₂ (C.period * k + 1) (i, q) := by
+  have hm := C.mat_mul_add rev hk (r := 1) (by have := C.three_le_period; omega)
+  rw [show C.period * k + 2 = (C.period * k + 1) + 1 from rfl, injRun_succ, hm, Pi.add_apply,
+    injSlice]
+  simp only
+  rw [injBlock_mul_add _ _ _ _ one_pos (by have := C.three_le_period; omega), Pi.zero_apply,
+    add_zero, TeleGate.stepMat_one]
+  refine blin_cnotLayerMat_ne (fun c h => hi ?_) _ q
+  exact (congrArg Prod.snd (mem_singleton.1 h))
+
+/-- After the reset of the measured blocks of step `k`. -/
+theorem injRun_period_mul_add_three (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ}
+    (hk : k < Nt) (i : Fin B) (q : Q) :
+    C.injRun rev f₁ f₂ (C.period * k + 3) (i, q) =
+      if i = (C.gate ⟨k, hk⟩).data ∨ i = (C.gate ⟨k, hk⟩).anc₁ then 0
+      else C.injRun rev f₁ f₂ (C.period * k + 1) (i, q) := by
+  by_cases h3 : C.period = 3
+  · -- the reset is the last gate step of the step `k`
+    have hm := C.mat_mul_add rev hk (r := 2) (by omega)
+    rw [show C.period * k + 3 = (C.period * k + 2) + 1 from rfl, injRun_succ, hm, Pi.add_apply,
+      injSlice]
+    simp only
+    rw [injBlock_mul_add _ _ _ _ two_pos (by omega), Pi.zero_apply, add_zero,
+      TeleGate.stepMat_two, blin_resetSetMat]
+    simp only [mem_insert, mem_singleton]
+    split_ifs with h
+    · rfl
+    · refine C.injRun_period_mul_add_two_ne rev f₁ f₂ hk (fun e => h ?_) q
+      cases rev
+      · exact Or.inr e
+      · exact Or.inl e
+  · have hm := C.mat_mul_add rev hk (r := 2) (by have := C.three_le_period; omega)
+    rw [show C.period * k + 3 = (C.period * k + 2) + 1 from rfl, injRun_succ, hm, Pi.add_apply,
+      injSlice]
+    simp only
+    rw [injBlock_mul_add _ _ _ _ two_pos (by have := C.three_le_period; omega), Pi.zero_apply,
+      add_zero, TeleGate.stepMat_two, blin_resetSetMat]
+    simp only [mem_insert, mem_singleton]
+    split_ifs with h
+    · rfl
+    · refine C.injRun_period_mul_add_two_ne rev f₁ f₂ hk (fun e => h ?_) q
+      cases rev
+      · exact Or.inr e
+      · exact Or.inl e
+
+/-- The rounds `3, …, period` of step `k` have no gate and no injection. -/
+theorem injRun_period_mul_add_of_le (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ}
+    (hk : k < Nt) : ∀ r, 3 ≤ r → r ≤ C.period →
+      C.injRun rev f₁ f₂ (C.period * k + r) = C.injRun rev f₁ f₂ (C.period * k + 3) := by
+  intro r
+  induction r with
+  | zero => intro h; omega
+  | succ r ih =>
+    intro h3 hr
+    rcases Nat.eq_or_lt_of_le h3 with h | h
+    · rw [← h]
+    · have hr' : r < C.period := by omega
+      rw [← add_assoc, injRun_succ, C.mat_mul_add rev hk hr',
+        TeleGate.stepMat_of_three_le _ _ (by omega), blin_resetSetMat_empty,
+        ih (by omega) hr'.le]
+      funext iq
+      rw [Pi.add_apply, injSlice]
+      rw [injBlock_mul_add _ _ _ _ (by omega) hr', Pi.zero_apply, add_zero]
+
+/-- **One step of the chain on the injected errors**: after step `k` the output block holds the
+second half of the pair, the data block and the first ancilla block are clear, and the other
+blocks are unchanged. -/
+theorem injRun_period_mul_succ (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ} (hk : k < Nt)
+    (i : Fin B) (q : Q) :
+    C.injRun rev f₁ f₂ (C.period * (k + 1)) (i, q) =
+      if i = (C.gate ⟨k, hk⟩).anc₂ then f₂ ⟨k, hk⟩ q
+      else if i = (C.gate ⟨k, hk⟩).data ∨ i = (C.gate ⟨k, hk⟩).anc₁ then 0
+      else C.injRun rev f₁ f₂ (C.period * k) (i, q) := by
+  rw [mul_add, mul_one, C.injRun_period_mul_add_of_le rev f₁ f₂ hk C.period C.three_le_period
+    le_rfl, injRun_period_mul_add_three _ _ _ _ hk, injRun_period_mul_add_one _ _ _ _ hk]
+  have h01 := (C.gate ⟨k, hk⟩).data_ne_anc₁
+  have h02 := (C.gate ⟨k, hk⟩).data_ne_anc₂
+  have h12 := (C.gate ⟨k, hk⟩).anc₁_ne_anc₂
+  by_cases h2 : i = (C.gate ⟨k, hk⟩).anc₂
+  · subst h2
+    simp [Ne.symm h02, Ne.symm h12]
+  · by_cases h0 : i = (C.gate ⟨k, hk⟩).data ∨ i = (C.gate ⟨k, hk⟩).anc₁
+    · simp [h2, h0]
+    · have h1 : i ≠ (C.gate ⟨k, hk⟩).anc₁ := fun e => h0 (Or.inr e)
+      simp [h2, h1]
+
+/-- **The injected errors at the start of step `k`** are the second halves of the pairs carried
+along the chain (`blockRun`). -/
+theorem injRun_period_mul (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) :
+    ∀ k ≤ Nt, ∀ i q, C.injRun rev f₁ f₂ (C.period * k) (i, q) =
+      C.blockRun 0 (fun k _ => f₂ k) k i q := by
+  intro k
+  induction k with
+  | zero => intro _ i q; simp [injRun, blockRun]
+  | succ k ih =>
+    intro hk i q
+    have hk' : k < Nt := hk
+    rw [C.injRun_period_mul_succ rev f₁ f₂ hk', C.blockRun_succ _ _ hk']
+    split_ifs
+    · rfl
+    · rfl
+    · exact ih hk'.le i q
+
+/-- **The measured outcome of step `k`**, in either sector: the target of the CNOT holds the
+error carried by the data block plus the first half of the pair. -/
+theorem injRun_measTime_tgt (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) (k : Fin Nt) (q : Q) :
+    C.injRun rev f₁ f₂ (C.measTime k) ((C.gate k).tgt rev, q) =
+      C.blockRun 0 (fun k _ => f₂ k) k (C.gate k).data q + f₁ k q := by
+  have h := C.injRun_period_mul_add_two_tgt rev f₁ f₂ k.isLt q
+  simp only [Fin.eta] at h
+  rw [measTime, h, C.injRun_period_mul rev f₁ f₂ k k.isLt.le]
+
+/-- **After the last step** the injected errors are those carried along the chain. -/
+theorem injRun_of_le (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) :
+    ∀ t, C.period * Nt ≤ t → ∀ i q, C.injRun rev f₁ f₂ t (i, q) =
+      C.blockRun 0 (fun k _ => f₂ k) Nt i q := by
+  intro t
+  induction t with
+  | zero =>
+    intro ht i q
+    have h := C.injRun_period_mul rev f₁ f₂ Nt le_rfl i q
+    have hN : C.period * Nt = 0 := by omega
+    rwa [hN] at h
+  | succ t ih =>
+    intro ht i q
+    rcases Nat.eq_or_lt_of_le ht with h | h
+    · rw [← h]
+      exact C.injRun_period_mul rev f₁ f₂ Nt le_rfl i q
+    · rw [injRun_succ, C.mat_of_le rev (by omega), blin_resetSetMat_empty, Pi.add_apply,
+        injSlice]
+      simp only
+      rw [injBlock_of_le _ _ _ (by omega), Pi.zero_apply, add_zero]
+      exact ih (by omega) i q
+
+/-- **The injected errors have zero syndrome** when every half of every pair has. -/
+theorem injRun_mem_bker [Fintype Q] {K : Type*} {HX : Matrix K Q F2}
+    (rev : Bool) {f₁ f₂ : Fin Nt → Q → F2} (h₁ : ∀ j, HX *ᵥ f₁ j = 0)
+    (h₂ : ∀ j, HX *ᵥ f₂ j = 0) : ∀ t, C.injRun rev f₁ f₂ t ∈ bker (Fin B) HX := by
+  have hslice : ∀ t, C.injSlice f₁ f₂ t ∈ bker (Fin B) HX := by
+    intro t
+    rw [mem_bker]
+    funext ⟨i, c⟩
+    rw [mulVec_bdiag]
+    have e : blk (C.injSlice f₁ f₂ t) i = C.injBlock f₁ f₂ t i := rfl
+    rw [e, injBlock, mulVec_sum]
+    simp only [Finset.sum_apply, Pi.zero_apply]
+    refine sum_eq_zero fun j _ => ?_
+    split_ifs <;> simp [mulVec_add, h₁, h₂]
+  intro t
+  induction t with
+  | zero => exact (bker (Fin B) HX).zero_mem
+  | succ t ih => exact (bker (Fin B) HX).add_mem (blin_mem_bker _ ih) (hslice t)
+
+end Run
+
+end TeleChain
+
+end SingleShotBlocks
+
+namespace SingleShotCSS
+
+open Relation SingleShot SingleShotPerc ConstantOverheadCircuit SingleShotCirc SingleShotBlocks
+  HGPSSF CircuitMemory ConstantOverheadJointNoise SmallSetFlip FTQCLean.Tower
+
+variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+open Classical in
+/-- **The failure bound for chains of teleported gates** (Gottesman `arXiv:1310.2984v3`,
+Theorem `thm:main` and Sections 6–7, eqs. (28)–(29)). Let `TeleTowerBound` hold with placement
+degree `Vd ≥ 1`. For every chain `C` of `Nt` teleported gates on `B` blocks of `hgp H H` with
+`T` rounds, every set `fin` of further transversal measurements (such as the final read-out),
+and all schedules, stopped decoders, physical circuits, Steane-tower ancilla pairs `V k` with
+stabilizer subspaces `Sp k`, laws and adversaries as in `TeleTowerBound`: the probability that
+some tower fails or the chain fails on the run with the injected representatives is at most
+`ε`. The gate steps are those of the chain, the measurements those of the chain and `fin`, and
+the ancilla pair of step `k` is placed on the two ancilla blocks of step `k` right after their
+reset (`TeleChain.pl`). -/
+theorem TeleTowerBound.teleChain {H : Matrix κ ι F2} {S T B s K' Vd ℓ Nt : ℕ} {p ε : ℝ}
+    (h : TeleTowerBound H S T B s K' Vd ℓ Nt p ε) (hVd : 1 ≤ Vd) (C : TeleChain B T Nt)
+    (fin : Finset (Fin (T + 1) × Fin B))
+    (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
+    (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
+      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
+    (Λ : Type) [Fintype Λ] [DecidableEq Λ]
+    (effX : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T))
+    (effZ : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T))
+    (hsX : ∀ l, #(effX l) ≤ s) (hsZ : ∀ l, #(effZ l) ≤ s)
+    (hKX : ∀ e, #(univ.filter fun l : Λ => e ∈ effX l) ≤ K')
+    (hKZ : ∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K')
+    (V : Fin Nt → LinearCode F2 (Qb κ ι ⊕ Qb κ ι))
+    (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
+    (h0 : ∀ k, ∀ v : Symp (cssState (V k)).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (cssState (V k)).out ((cssState (V k)).circ.frag.outFrame v 0)) ∈
+        Sp k)
+    (w : Finset (JointLoc (steaneTowers (fun k => cssState (V k)) fun _ => ℓ)
+      (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ) (hw : IsLocalStochastic w (fun _ => p))
+    (κ' : Finset (JointLoc (steaneTowers (fun k => cssState (V k)) fun _ => ℓ)
+      (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
+      (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
+        TowerChoice (steaneTowers (fun k => cssState (V k)) fun _ => ℓ) → ℝ)
+    (hκ0 : ∀ Ψ x, 0 ≤ κ' Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ' Ψ x = 1) :
+    (∑ ω : JointSampleOf (steaneTowers (fun k => cssState (V k)) fun _ => ℓ)
+          (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
+          (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) with
+        ((∃ k, ¬ IsSupportedMod (Sp k) (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω k)
+            (pairRegion (towerReg (fun k => cssState (V k)) (fun _ => ℓ) ω k))) ∨
+          BlockCircFail H τX τZ (C.mat false) (C.meas ∪ fin) decS decS₁
+            (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 +
+              towerInjX C.pl Sp (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω)
+                (towerReg (fun k => cssState (V k)) (fun _ => ℓ) ω),
+            readFlip ω.1.1.toLeft ω.1.2.1.1.2)
+            (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 +
+              towerInjZ C.pl Sp (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω)
+                (towerReg (fun k => cssState (V k)) (fun _ => ℓ) ω),
+            readFlip ω.1.1.toLeft ω.1.2.1.2.2)),
+        jointWeight w κ' ω) ≤ ε :=
+  h (C.mat false) (C.teleStep_mat false) (C.meas ∪ fin) τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ
+    hsX hsZ hKX hKZ V Sp h0 w hw κ' hκ0 hκ1 C.pl C.pl
+    (fun e => (C.card_filter_pl_le e).trans hVd) (fun e => (C.card_filter_pl_le e).trans hVd)
+
+end SingleShotCSS
