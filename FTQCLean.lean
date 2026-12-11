@@ -469,6 +469,7 @@ import FTQCLean.ForMathlib.Combinatorics.BipartiteEdgeColoring
 import FTQCLean.ForMathlib.Combinatorics.ConnectedSetCount
 import FTQCLean.ForMathlib.Combinatorics.Krawtchouk
 import FTQCLean.ForMathlib.Combinatorics.LovaszLocalLemma
+import FTQCLean.ForMathlib.Combinatorics.LovaszLocalLemmaApps
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
