@@ -109,20 +109,35 @@ theorem exists_isComplete (d : ℕ) :
     ∃ (R : PrepRecords d) (mass : ℝ), 0 < mass ∧ R.IsComplete mass := by
   sorry
 
--- SKEL unit=g17.su4_prep size=S route=unfold step, prepZeroStep, Step.discharge: the need is True
 /-- The reset has no requirement. -/
 theorem needs_step (plus : Bool) (θ : Finset (PrepSlot d) × R.Rec) :
     (R.step plus).needs θ := by
-  sorry
+  cases plus <;> trivial
 
--- SKEL unit=g17.su4_prep size=S route=PrepOp.witnessed for the PrepOp with these data; mono
 /-- **The failure of the reset is witnessed** by sets of its faulty slots, with the uniform
 bound at distance `d`. -/
 theorem witnessed_step (hd : 1 ≤ d) {Δ : ℕ} (hΔ : 10 ≤ Δ) {c p : ℝ} (hc : 36 ≤ c)
     (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) (plus : Bool) :
     Witnessed (fun θ : Finset (PrepSlot d) × R.Rec => θ.1) (fun _ => p) Finset.univ
       (R.step plus).fails (uniformBound c Δ p d) := by
-  sorry
+  classical
+  let g : PrepOp (Finset (PrepSlot d) × R.Rec) (PrepSlot d) 2 d (fun θ => θ.1) :=
+    { i := 0, j := 1, ne := by decide, plus := plus
+      remb := ⟨Sum.inl, Sum.inl_injective⟩
+      emb := ⟨Sum.inr ∘ Sum.inl, Sum.inr_injective.comp Sum.inl_injective⟩
+      rloc := R.rloc, hrloc := fun θ q hq => by
+        obtain ⟨a, ha, rfl⟩ := Finset.mem_map.mp hq
+        exact Finset.mem_preimage.mp ha
+      y := fun θ => R.y θ.2, loc := R.loc, hloc := fun θ q hq => by
+        obtain ⟨a, ha, rfl⟩ := Finset.mem_map.mp hq
+        exact Finset.mem_preimage.mp ha
+      zloc := R.zloc, o := fun θ => R.o θ.2, xo := fun θ => R.xo θ.2, w := fun θ => R.w θ.2
+      wx := fun θ => R.wx θ.2, r := fun θ => R.r θ.2 }
+  have hstep : g.toPairStep.step = R.step plus := by
+    cases plus <;> rfl
+  have h := PrepOp.witnessed hd hΔ hc hp hr g
+  rw [hstep] at h
+  exact h.mono (subset_univ _) (fun _ h => h) le_rfl
 
 variable {κ : Type} [Fintype κ] [DecidableEq κ]
 

@@ -95,20 +95,41 @@ theorem exists_isComplete (d : ℕ) :
     ∃ (R : MergeRecords d) (mass : ℝ), 0 < mass ∧ R.IsComplete mass := by
   sorry
 
--- SKEL unit=g17.su4_merge size=S route=unfold step and the two library steps; the need is True
 /-- The merge-and-split has no requirement. -/
 theorem needs_step (rough : Bool) (alg : Selection) (θ : Finset (MergeSlot d) × R.Rec) :
     (R.step rough alg).needs θ := by
-  sorry
+  unfold step
+  cases rough <;> trivial
 
--- SKEL unit=g17.su4_merge size=S route=witnessed_(rough)MergeSplitStep_uniform, emb inl and inr
 /-- **The failure of the merge-and-split is witnessed** by sets of its faulty slots, with the
 uniform bound at distance `d`. -/
 theorem witnessed_step (hd : 1 ≤ d) {Δ : ℕ} (hΔ : 10 ≤ Δ) {c p : ℝ} (hc : 36 ≤ c)
     (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) (rough : Bool) (alg : Selection) :
     Witnessed (fun θ : Finset (MergeSlot d) × R.Rec => θ.1) (fun _ => p) Finset.univ
       (R.step rough alg).fails (uniformBound c Δ p d) := by
-  sorry
+  classical
+  have hX := (DistProblem.isMinWeight_minWeightDecoder (outProblem (d - 1) (d - 1)))
+    |>.isClusterHalving
+  have hZ := (DistProblem.isMinWeight_minWeightDecoder (splitProblem (d - 1) (d - 1)))
+    |>.isClusterHalving
+  have hl : ∀ θ : Finset (MergeSlot d) × R.Rec,
+      (θ.1.preimage Sum.inl Sum.inl_injective.injOn).map Function.Embedding.inl ⊆ θ.1 :=
+    fun θ x hx => by
+      obtain ⟨a, ha, rfl⟩ := Finset.mem_map.mp hx
+      exact Finset.mem_preimage.mp ha
+  have hr' : ∀ θ : Finset (MergeSlot d) × R.Rec,
+      (θ.1.preimage Sum.inr Sum.inr_injective.injOn).map Function.Embedding.inr ⊆ θ.1 :=
+    fun θ x hx => by
+      obtain ⟨a, ha, rfl⟩ := Finset.mem_map.mp hx
+      exact Finset.mem_preimage.mp ha
+  unfold step
+  cases rough
+  · exact (witnessed_mergeSplitStep_uniform alg hd _ hX _ hZ Function.Embedding.inl
+      Function.Embedding.inr hΔ hc hp hr _ hl _ hr' _ _ _ _ _).mono (subset_univ _)
+      (fun _ h => h) le_rfl
+  · exact (witnessed_roughMergeSplitStep_uniform alg hd _ hX _ hZ Function.Embedding.inl
+      Function.Embedding.inr hΔ hc hp hr _ hl _ hr' _ _ _ _ _).mono (subset_univ _)
+      (fun _ h => h) le_rfl
 
 variable {κ : Type} [Fintype κ] [DecidableEq κ]
 
