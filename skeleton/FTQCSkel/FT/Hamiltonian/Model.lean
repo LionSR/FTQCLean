@@ -193,16 +193,27 @@ theorem HS_stepwise : IsStepwiseContinuous M.HS M.steps := by
   have hc := continuousOn_list_sum (M.layer j) h1
   exact ⟨_, hc, fun s hs => M.HS_add j hs⟩
 
--- SKEL unit=g15.ham_step size=L route=on [0, 1) the generator is X + Y (sum_fullTerms, HS_add):
---   X the terms of the locations of the layer outside Ξ, Y the terms of the others, H_B and the
---   coupling terms of Ξ. Replace H_B and the coupling terms by their continuous representatives
---   (HB_stepwise, hSB_stepwise, timeOrderedExp_congr_Ico). Y s lies in the algebra: cellMat_mem_
---   cqloc with k_local, qloc_le_cqloc and cqloc_mono with HB_mem and with cloc_some (the term
---   acts on the qubits of a location of the layer in Ξ), cloc_none (the term vanishes; a term
---   with cloc j a ∉ Ξ is switched off). Every term of X commutes with
---   Y s' (commute_cellMat_of_mem_cqloc: another cell by D.nodup, disjoint qubits by
---   M.disjoint) and with the other terms of X. Then timeOrderedExp_add_of_commute,
---   timeOrderedExp_list_sum_of_commute for X, timeOrderedExp_mem with isClosed_cqloc for Y
+/-- The locations of a time step have distinct labels and act on disjoint qubits. -/
+theorem pairwise_layer (j : ℕ) : (M.layer j).Pairwise fun x y =>
+    x.1 ≠ y.1 ∧ Disjoint (opSupp x.2) (opSupp y.2) := by
+  rw [layer, List.pairwise_filter]
+  refine ((List.pairwise_map.mp D.nodup).and M.disjoint).imp fun ⟨hne, hd⟩ hx hy => ⟨hne, hd ?_⟩
+  simp only [decide_eq_true_eq] at hx hy
+  rw [hx, hy]
+
+/-- Two locations of a time step with different labels act on disjoint qubits. -/
+theorem disjoint_of_mem_layer {j : ℕ} {x y : D.L × CSSTower.Op D.Q} (hx : x ∈ M.layer j)
+    (hy : y ∈ M.layer j) (hxy : x.1 ≠ y.1) : Disjoint (opSupp x.2) (opSupp y.2) := by
+  have : Std.Symm fun x y : D.L × CSSTower.Op D.Q =>
+      x.1 ≠ y.1 ∧ Disjoint (opSupp x.2) (opSupp y.2) := ⟨fun _ _ h => ⟨h.1.symm, h.2.symm⟩⟩
+  exact ((M.pairwise_layer j).forall hx hy fun h => hxy (h ▸ rfl)).2
+
+/-- A list sum splits into the sums over the elements that satisfy a predicate and the others. -/
+theorem _root_.List.sum_map_eq_filter_add_filter {α β : Type*} [AddCommMonoid β] (l : List α)
+    (p : α → Bool) (f : α → β) :
+    (l.map f).sum = ((l.filter p).map f).sum + ((l.filter fun x => !p x).map f).sum := by
+  rw [← List.sum_append, ← List.map_append, ((List.filter_append_perm p l).map f).sum_eq]
+
 /-- **The evolution of a step factors**: it is the product of the evolutions of the terms of the
 locations of the step outside `Ξ` and an operator acting only on the cells and the qubits of the
 locations of the step in `Ξ`, and the bath. -/
@@ -212,7 +223,118 @@ theorem exists_stepEvol_eq (Ξ : Finset (Option D.L)) {j : ℕ} (hj : j < M.step
       M.stepEvol Ξ j = (((M.layer j).filter fun x => some x.1 ∉ Ξ).map fun x =>
         timeOrderedExp (fun s => (cellMat x.1 (M.k x.1 s) :
           CoherentTower.Op (Cfg D.L D.Q) H)) 1).prod * Y := by
-  sorry
+  rcases subsingleton_or_nontrivial H with hH | hH
+  · refine ⟨0, zero_mem _, ?_⟩
+    ext Ψ p
+    exact Subsingleton.elim _ _
+  set good := (M.layer j).filter fun x => some x.1 ∉ Ξ with hgood
+  set bad := (M.layer j).filter fun x => some x.1 ∈ Ξ with hbad
+  set C := ((M.faulty Ξ j).map Prod.fst).toFinset with hC
+  set S := (M.faulty Ξ j).toFinset.biUnion Prod.snd with hS
+  have hmemC : ∀ {l}, l ∈ C ↔ ∃ y ∈ bad, y.1 = l := by
+    intro l
+    rw [hC, List.mem_toFinset, faulty, List.map_map]
+    simp only [List.mem_map, Function.comp_apply]
+    exact Iff.rfl
+  have hsubS : ∀ y ∈ bad, opSupp y.2 ⊆ S := fun y hy _ hq =>
+    Finset.mem_biUnion.2 ⟨(y.1, opSupp y.2), List.mem_toFinset.2 (List.mem_map_of_mem hy), hq⟩
+  have hnotC : ∀ x ∈ good, x.1 ∉ C := by
+    intro x hx hxC
+    obtain ⟨y, hy, hyx⟩ := hmemC.1 hxC
+    have h1 := (List.mem_filter.1 hx).2
+    have h2 := (List.mem_filter.1 hy).2
+    simp only [decide_eq_true_eq] at h1 h2
+    exact h1 (hyx ▸ h2)
+  have hdisjS : ∀ x ∈ good, Disjoint (opSupp x.2) S := by
+    intro x hx
+    rw [hS, Finset.disjoint_biUnion_right]
+    intro i hi
+    rw [List.mem_toFinset, faulty, List.mem_map] at hi
+    obtain ⟨y, hy, rfl⟩ := hi
+    exact M.disjoint_of_mem_layer (List.mem_of_mem_filter hx) (List.mem_of_mem_filter hy)
+      fun h => hnotC x hx (hmemC.2 ⟨y, hy, h.symm⟩)
+  obtain ⟨gB, hgBc, hgB⟩ := M.HB_stepwise j hj
+  choose g hgc hg using fun a => M.hSB_stepwise a j hj
+  let kt : D.L × CSSTower.Op D.Q → ℝ → CoherentTower.Op (Cfg D.L D.Q) H :=
+    fun x s => cellMat x.1 (M.k x.1 s)
+  let X : ℝ → CoherentTower.Op (Cfg D.L D.Q) H := fun s => (good.map fun x => kt x s).sum
+  let Y : ℝ → CoherentTower.Op (Cfg D.L D.Q) H := fun s => (bad.map fun x => kt x s).sum + gB s +
+    ∑ a, if M.cloc j a ∈ Ξ then g a s else 0
+  have hkt : ∀ x, ContinuousOn (kt x) (Set.Icc 0 1) := fun x =>
+    (continuous_cellMat x.1).comp_continuousOn (M.k_continuousOn x.1)
+  have hloc : ∀ x ∈ D.prog, ∀ s b b', IsLocalMat (opSupp x.2) (cellBlock (M.k x.1 s) b b') :=
+    M.k_local
+  have hXc : ContinuousOn X (Set.Icc 0 1) := continuousOn_list_sum good fun x _ => hkt x
+  have hYc : ContinuousOn Y (Set.Icc 0 1) := by
+    refine ((continuousOn_list_sum bad fun x _ => hkt x).add hgBc).add
+      (continuousOn_finsetSum _ fun a _ => ?_)
+    by_cases h : M.cloc j a ∈ Ξ
+    · simp only [h, ite_true]
+      exact hgc a
+    · simp only [h, ite_false]
+      exact continuousOn_const
+  have hYmem : ∀ s ∈ Set.Ico (0 : ℝ) 1, Y s ∈ cqloc D.L H C S := by
+    intro s hs
+    refine add_mem (add_mem (Subalgebra.list_sum_mem _ ?_) ?_) (sum_mem fun a _ => ?_)
+    · rintro _ hm
+      obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hm
+      exact cellMat_mem_cqloc (hmemC.2 ⟨y, hy, rfl⟩) fun b b' =>
+        (hloc y (M.mem_layer.1 (List.mem_of_mem_filter hy)).1 s b b').mono (hsubS y hy)
+    · rw [← hgB hs]
+      exact cqloc_mono subset_rfl (Finset.empty_subset S) (qloc_le_cqloc C ∅ (M.HB_mem _))
+    · split_ifs with ha
+      · rw [← hg a hs]
+        cases hc : M.cloc j a with
+        | none =>
+          simp only [M.cloc_none j hj a hc s hs]
+          exact zero_mem _
+        | some l =>
+          obtain ⟨x, hx, rfl, ht, hmem⟩ := M.cloc_some j hj a l hc
+          have hxb : x ∈ bad := List.mem_filter.2 ⟨M.mem_layer.2 ⟨hx, ht⟩, by simpa [hc] using ha⟩
+          exact cqloc_mono subset_rfl (hsubS x hxb) (qloc_le_cqloc C _ (hmem s hs))
+      · exact zero_mem _
+  have hXY : ∀ s ∈ Set.Ico (0 : ℝ) 1, ∀ s' ∈ Set.Ico (0 : ℝ) 1, Commute (X s) (Y s') := by
+    intro s _ s' hs'
+    refine Commute.list_sum_left _ _ fun _ hm => ?_
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hm
+    exact commute_cellMat_of_mem_cqloc (hnotC x hx) (hdisjS x hx)
+      (hloc x (M.mem_layer.1 (List.mem_of_mem_filter hx)).1 s) (hYmem s' hs')
+  have hgen : ∀ s ∈ Set.Ico (0 : ℝ) 1,
+      ∑ i, blockTerms M.HS M.HB M.hSB M.cloc Ξ j i s = X s + Y s := by
+    intro s hs
+    have hsplit := List.sum_map_eq_filter_add_filter (M.layer j)
+      (fun x => decide (some x.1 ∉ Ξ))
+      (fun x => (cellMat x.1 (M.k x.1 s) : CoherentTower.Op (Cfg D.L D.Q) H))
+    have hbad' : ((M.layer j).filter fun x => !decide (some x.1 ∉ Ξ)) = bad := by
+      rw [hbad]
+      exact List.filter_congr fun x _ => by simp
+    rw [hbad'] at hsplit
+    simp only [blockTerms, sum_fullTerms]
+    rw [M.HS_add j hs, show M.HB (j + s) = gB s from hgB hs]
+    have hsum : (∑ a, if M.cloc j a ∈ Ξ then M.hSB a (j + s) else 0) =
+        ∑ a, if M.cloc j a ∈ Ξ then g a s else 0 :=
+      sum_congr rfl fun a _ => by rw [show M.hSB a (j + s) = g a s from hg a hs]
+    rw [hsum]
+    rw [hsplit]
+    simp only [X, Y]
+    abel
+  have hX : timeOrderedExp X 1 = (good.map fun x => timeOrderedExp (kt x) 1).prod := by
+    have hpw : (good.map kt).Pairwise fun X Y =>
+        ∀ s ∈ Set.Ico (0 : ℝ) 1, ∀ s' ∈ Set.Ico (0 : ℝ) 1, Commute (X s) (Y s') := by
+      rw [List.pairwise_map]
+      refine ((M.pairwise_layer j).sublist List.filter_sublist).imp_of_mem
+        fun {x y} hx hy hxy s _ s' _ => ?_
+      exact commute_cellMat_of_mem_cqloc (C := {y.1}) (Finset.notMem_singleton.2 hxy.1) hxy.2
+        (hloc _ (M.mem_layer.1 (List.mem_of_mem_filter hx)).1 s)
+        (cellMat_mem_cqloc (Finset.mem_singleton_self _)
+          (hloc _ (M.mem_layer.1 (List.mem_of_mem_filter hy)).1 s'))
+    have h := timeOrderedExp_list_sum_of_commute zero_le_one (good.map kt)
+      (fun _ hm => by obtain ⟨x, _, rfl⟩ := List.mem_map.1 hm; exact hkt x) hpw
+    simp only [List.map_map, Function.comp_def] at h
+    exact h
+  refine ⟨timeOrderedExp Y 1, timeOrderedExp_mem (isClosed_cqloc C S) zero_le_one hYc hYmem, ?_⟩
+  rw [stepEvol, timeOrderedExp_congr_Ico (G := fun s => X s + Y s) hgen,
+    timeOrderedExp_add_of_commute zero_le_one hXc hYc hXY, hX]
 
 -- SKEL unit=g15.ham_step size=L route=exists_stepEvol_eq, then exists_sum_slotOp_of_mem_cqloc
 --   for Y on the list M.faulty Ξ j (distinct cells by D.nodup, disjoint sets by M.disjoint)

@@ -372,10 +372,13 @@ theorem qloc_le_cqloc (C : Finset L) (S : Finset Q) : qloc L H S ≤ cqloc L H C
     · rw [hW.1 p.2 p'.2 ⟨q, hq, h⟩, ite_self]
   · simp only [ent_qbW, eq_iff_eq_of_agree h1 h3, hW.apply_eq_of_agree h2 h4]
 
--- SKEL unit=g15.ham_cellops size=M route=ContinuousLinearMap.ext, then compare components with
---   apply_eq_sum_ent and cellMat_apply: both sides are sums over a cell value, a qubit
---   configuration on S and a configuration of O; the entries of O do not see the cell l and the
---   qubits of S (second clause of IsCellLocal), the blocks of k do not see the qubits outside S
+/-- Two operators with the same entries are equal. -/
+theorem ent_ext {O O' : CoherentTower.Op (Cfg L Q) H} (h : ∀ p p', ent O p p' = ent O' p p') :
+    O = O' := by
+  ext Ψ p
+  rw [apply_eq_sum_ent, apply_eq_sum_ent]
+  simp only [h]
+
 /-- **Operators on different cells and disjoint qubits commute**: the operator of a matrix on a
 cell outside `C` with blocks local on `S` commutes with every operator on the cells of `C`, the
 qubits of a set disjoint from `S`, and the bath. -/
@@ -383,7 +386,80 @@ theorem commute_cellMat_of_mem_cqloc {l : L} {C : Finset L} {S S' : Finset Q} (h
     (hS : Disjoint S S') {k : Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ}
     (hk : ∀ b b', IsLocalMat S (cellBlock k b b')) {O : CoherentTower.Op (Cfg L Q) H}
     (hO : O ∈ cqloc L H C S') : Commute (cellMat l k) O := by
-  sorry
+  have hO' : IsCellLocal C S' O := hO
+  have hlC : ∀ x ∈ C, x ≠ l := fun x hx e => hl (e ▸ hx)
+  have hSS : ∀ q ∈ S, q ∉ S' := fun q hq => disjoint_left.mp hS hq
+  refine ent_ext fun p p' => ?_
+  set w₁ : Cfg L Q :=
+    (Function.update p.1 l (p'.1 l), fun q => if q ∈ S then p'.2 q else p.2 q) with hw₁
+  set w₂ : Cfg L Q :=
+    (Function.update p'.1 l (p.1 l), fun q => if q ∈ S then p.2 q else p'.2 q) with hw₂
+  have hL : ∑ w, ent (cellMat l k) p w ∘L ent O w p' = ent (cellMat l k) p w₁ ∘L ent O w₁ p' := by
+    refine Fintype.sum_eq_single w₁ fun w hw => ?_
+    rw [ent_cellMat, ContinuousLinearMap.smul_comp, ContinuousLinearMap.id_comp]
+    split_ifs with hu
+    · by_cases hwl : w.1 l = p'.1 l
+      · have h2 : w.2 ≠ w₁.2 := fun e => hw (Prod.ext (by rw [← hu, hwl]) e)
+        obtain ⟨q, hq⟩ := Function.ne_iff.mp h2
+        by_cases hqS : q ∈ S
+        · simp only [hw₁, hqS, ite_true] at hq
+          rw [hO'.1 w p' (Or.inr ⟨q, hSS q hqS, hq⟩), smul_zero]
+        · simp only [hw₁, hqS, ite_false] at hq
+          have hz : k (p.1 l, p.2) (w.1 l, w.2) = 0 :=
+            (hk (p.1 l) (w.1 l)).1 p.2 w.2 ⟨q, hqS, fun e => hq e.symm⟩
+          rw [hz, zero_smul]
+      · rw [hO'.1 w p' (Or.inl ⟨l, hl, hwl⟩), smul_zero]
+    · rw [zero_smul]
+  have hR : ∑ w, ent O p w ∘L ent (cellMat l k) w p' = ent O p w₂ ∘L ent (cellMat l k) w₂ p' := by
+    refine Fintype.sum_eq_single w₂ fun w hw => ?_
+    rw [ent_cellMat, ContinuousLinearMap.comp_smul, ContinuousLinearMap.comp_id]
+    split_ifs with hu
+    · by_cases hwl : w.1 l = p.1 l
+      · have h1 : w.1 = w₂.1 := by
+          rw [hw₂, ← hu, Function.update_idem, ← hwl, Function.update_eq_self]
+        have h2 : w.2 ≠ w₂.2 := fun e => hw (Prod.ext h1 e)
+        obtain ⟨q, hq⟩ := Function.ne_iff.mp h2
+        by_cases hqS : q ∈ S
+        · simp only [hw₂, hqS, ite_true] at hq
+          rw [hO'.1 p w (Or.inr ⟨q, hSS q hqS, fun e => hq e.symm⟩), smul_zero]
+        · simp only [hw₂, hqS, ite_false] at hq
+          have hz : k (w.1 l, w.2) (p'.1 l, p'.2) = 0 :=
+            (hk (w.1 l) (p'.1 l)).1 w.2 p'.2 ⟨q, hqS, hq⟩
+          rw [hz, zero_smul]
+      · rw [hO'.1 p w (Or.inl ⟨l, hl, fun e => hwl e.symm⟩), smul_zero]
+    · rw [zero_smul]
+  change ent (cellMat l k * O) p p' = ent (O * cellMat l k) p p'
+  rw [ent_mul, ent_mul, hL, hR, ent_cellMat, ent_cellMat, ContinuousLinearMap.smul_comp,
+    ContinuousLinearMap.id_comp, ContinuousLinearMap.comp_smul, ContinuousLinearMap.comp_id]
+  have hv : k (p.1 l, p.2) (w₁.1 l, w₁.2) = k (w₂.1 l, w₂.2) (p'.1 l, p'.2) := by
+    have a : w₁.1 l = p'.1 l := by simp [hw₁]
+    have b : w₂.1 l = p.1 l := by simp [hw₂]
+    rw [a, b]
+    exact (hk (p.1 l) (p'.1 l)).apply_eq_of_agree (x := p.2) (x' := w₁.2) (y := w₂.2)
+      (y' := p'.2) (fun q hq => by simp [hw₁, hw₂, hq]) (fun q hq => by simp [hw₁, hw₂, hq])
+  have hu₁ : Function.update p.1 l (w₁.1 l) = w₁.1 := by simp [hw₁]
+  have hu₂ : Function.update w₂.1 l (p'.1 l) = p'.1 := by simp [hw₂]
+  rw [ite_eq_left hu₁, ite_eq_left hu₂, hv]
+  congr 1
+  by_cases hA : (∀ x ∉ C, x ≠ l → p.1 x = p'.1 x) ∧ ∀ q ∉ S', q ∉ S → p.2 q = p'.2 q
+  · refine hO'.2 w₁ p' p w₂
+      (fun x hx => by simp [hw₁, hw₂, Function.update_of_ne (hlC x hx)])
+      (fun q hq => by simp [hw₁, hw₂, show q ∉ S from fun h => hSS q h hq])
+      (fun x hx => ?_) (fun q hq => ?_)
+    · by_cases hxl : x = l
+      · subst hxl
+        simp [hw₁, hw₂]
+      · simp [hw₁, hw₂, Function.update_of_ne hxl, hA.1 x hx hxl]
+    · by_cases hqS : q ∈ S
+      · simp [hw₁, hw₂, hqS]
+      · simp [hw₁, hw₂, hqS, hA.2 q hq hqS]
+  · have h₁ : ent O w₁ p' = 0 := hO'.ent_eq_zero fun h =>
+      hA ⟨fun x hx hxl => by simpa [hw₁, Function.update_of_ne hxl] using h.1 x hx,
+        fun q hq hqS => by simpa [hw₁, hqS] using h.2 q hq⟩
+    have h₂ : ent O p w₂ = 0 := hO'.ent_eq_zero fun h =>
+      hA ⟨fun x hx hxl => by simpa [hw₂, Function.update_of_ne hxl] using h.1 x hx,
+        fun q hq hqS => by simpa [hw₂, hqS] using h.2 q hq⟩
+    rw [h₁, h₂]
 
 -- SKEL unit=g15.ham_cellops size=L route=index set: triples (c, u, v) of a register value on the
 --   labels of xs and two qubit configurations on the union U of the sets (as a subtype or a
