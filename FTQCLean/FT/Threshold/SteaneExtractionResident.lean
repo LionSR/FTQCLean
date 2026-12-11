@@ -34,7 +34,9 @@ private theorem half_row (h : Half) (a : Axis) (r : HalfRaw) (d : Ket) :
     half h.detector a r d = prepared h r (!b) r.2.2.2 •
       row a r.2.2.1 (gate a *ᵥ tensorBlock d (basis a (prepared h r b))) := by
   dsimp only
-  rw [← half_physical, physicalHalf, fixed_pair, observe_place, row_measure]
+  rw [← half_physical, physicalHalf]
+  dsimp only
+  rw [fixed_pair, observe_place, row_measure]
   rfl
 
 set_option maxHeartbeats 800000 in
@@ -50,7 +52,9 @@ theorem resident_eq (h : Half) (f : Labels) (a : Axis) (r : HalfRaw) (d : Ket) :
   have clock (cs : List Clock) (v : Ket) :
       clockRun h.waits cs v = act (accumulate h.waits cs 1) v := by
     simpa only [act, map_one, one_mulVec] using clock_run h.waits cs 1 v
-  rw [resident, observe_place, ← row_measure, coupled_eq f a b,
+  rw [resident]
+  dsimp only
+  rw [observe_place, ← row_measure, coupled_eq f a b,
     row_pair a r.2.2.1 (dataWord f a b) (candidateWord f b)]
   change clockRun h.waits (late b) (act S (prepared h r (!b)) r.2.2.2 •
     (coefficient A r.2.2.1 • act _ _)) = _

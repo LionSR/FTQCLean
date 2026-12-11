@@ -49,18 +49,18 @@ abbrev Defect (s : Site L → F2) : Type := {v : Site L // s v ≠ 0}
 
 /-- The toric distance between two defects, on unordered pairs. -/
 def defectDist (hL : 2 ≤ L) (s : Site L → F2) : Sym2 (Defect s) → ℚ :=
-  Sym2.lift ⟨fun a b => (pairCost a.1 b.1 : ℚ), fun a b => by dsimp only; rw [pairCost_comm hL]⟩
+  Sym2.lift ⟨fun a b => (pairCost a.val b.val : ℚ), fun a b => by dsimp only; rw [pairCost_comm hL]⟩
 
 @[simp] theorem defectDist_mk (hL : 2 ≤ L) (s : Site L → F2) (a b : Defect s) :
-    defectDist hL s s(a, b) = pairCost a.1 b.1 := rfl
+    defectDist hL s s(a, b) = pairCost a.val b.val := rfl
 
 /-- The ordered pairs of sites underlying a set of unordered pairs of defects. -/
 noncomputable def pairsOf {s : Site L → F2} (M : Finset (Sym2 (Defect s))) :
     List (Site L × Site L) :=
-  M.toList.map fun e => (e.out.1.1, e.out.2.1)
+  M.toList.map fun e => (e.out.1.val, e.out.2.val)
 
 theorem endpoints_pairsOf {s : Site L → F2} (M : Finset (Sym2 (Defect s))) :
-    endpoints (pairsOf M) = M.toList.flatMap fun e => [e.out.1.1, e.out.2.1] := by
+    endpoints (pairsOf M) = M.toList.flatMap fun e => [e.out.1.val, e.out.2.val] := by
   simp [endpoints, pairsOf, List.flatMap_map]
 
 /-- Perfect matchings give perfect pairings. -/
@@ -80,8 +80,8 @@ theorem isPerfectPairing_pairsOf {s : Site L → F2} {M : Finset (Sym2 (Defect s
       rw [Function.onFun, List.disjoint_left]
       intro v hve hvf
       apply hef
-      have hmem : ∀ g : Sym2 (Defect s), v ∈ [g.out.1.1, g.out.2.1] →
-          ∃ d : Defect s, d ∈ g ∧ d.1 = v := by
+      have hmem : ∀ g : Sym2 (Defect s), v ∈ [g.out.1.val, g.out.2.val] →
+          ∃ d : Defect s, d ∈ g ∧ d.val = v := by
         intro g hg
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
         rcases hg with h | h
@@ -97,8 +97,8 @@ theorem isPerfectPairing_pairsOf {s : Site L → F2} {M : Finset (Sym2 (Defect s
   · rintro ⟨e, -, hv⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hv
     rcases hv with rfl | rfl
-    · exact e.out.1.2
-    · exact e.out.2.2
+    · exact e.out.1.property
+    · exact e.out.2.property
   · intro hv
     have hcov : (⟨v, hv⟩ : Defect s) ∈ cover M := hM.2 ▸ mem_univ _
     obtain ⟨e, he, hde⟩ := Edmonds.mem_cover.mp hcov
@@ -166,13 +166,13 @@ theorem isPerfect_matchingOf {s : Site L → F2} {qs : List (Site L × Site L)}
       have : Std.Symm fun p q : Site L × Site L => [p.1, p.2].Disjoint [q.1, q.2] :=
         ⟨fun _ _ h => h.symm⟩
       have hdis := hpw.forall hp hq hpq
-      have h1 : d.1 ∈ [p.1, p.2] := by
+      have h1 : d.val ∈ [p.1, p.2] := by
         rcases Sym2.mem_iff.mp hde with rfl | rfl <;> simp
-      have h2 : d.1 ∈ [q.1, q.2] := by
+      have h2 : d.val ∈ [q.1, q.2] := by
         rcases Sym2.mem_iff.mp hdf with rfl | rfl <;> simp
       exact List.disjoint_left.mp hdis h1 h2
   · refine eq_univ_of_forall fun d => ?_
-    have hd : d.1 ∈ endpoints qs := h.mem_iff.mpr ((mem_defects s d.1).mpr d.2)
+    have hd : d.val ∈ endpoints qs := h.mem_iff.mpr ((mem_defects s d.val).mpr d.property)
     obtain ⟨p, hp, hdp⟩ := List.mem_flatMap.mp hd
     refine Edmonds.mem_cover.mpr ⟨_, hmem.mpr ⟨p, hp, rfl⟩, ?_⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hdp
@@ -222,7 +222,7 @@ theorem isMinimumPairing_of_isMaxWeight (hL : 2 ≤ L) {s : Site L → F2} (hs :
   have hd : ∀ e ∈ (completeEdges : Finset (Sym2 (Defect s))), defectDist hL s e < C := by
     intro e _
     induction e using Sym2.ind with
-    | h a b => exact hC a.1 b.1
+    | mk a b => exact hC a.val b.val
   obtain ⟨hperf, hmin⟩ := (isMaxWeight_complete_iff_minCost (even_card_defect hL hs) hd M).mp hM
   refine ⟨isPerfectPairing_pairsOf hperf, fun qs hqs => ?_⟩
   have h := hmin _ (isPerfect_matchingOf hqs)
@@ -238,7 +238,7 @@ theorem isMaxWeight_of_isMinimumPairing (hL : 2 ≤ L) {s : Site L → F2} (hs :
   have hd : ∀ e ∈ (completeEdges : Finset (Sym2 (Defect s))), defectDist hL s e < C := by
     intro e _
     induction e using Sym2.ind with
-    | h a b => exact hC a.1 b.1
+    | mk a b => exact hC a.val b.val
   refine (isMaxWeight_complete_iff_minCost (even_card_defect hL hs) hd _).mpr
     ⟨isPerfect_matchingOf hp.1, fun N hN => ?_⟩
   rw [weight_matchingOf hL hp.1, ← matchingCost_pairsOf hL]

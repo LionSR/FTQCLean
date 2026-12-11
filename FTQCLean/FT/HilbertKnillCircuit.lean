@@ -231,7 +231,7 @@ def knillSupp (Pb : LocGadget (Fin 2 × ι) Lb ((Fin 2 × ι → F2) → ℂ)) :
 /-- The ancilla of the Knill EC circuit: the output of the Bell-pair preparation circuit on the
 blocks `1` and `2`. -/
 noncomputable def knillAnc (Pb : LocGadget (Fin 2 × ι) Lb ((Fin 2 × ι → F2) → ℂ)) :
-    MultilinearMap ℂ (fun _ : Lb => Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ)
+    MultilinearMap (RingHom.id ℂ) (fun _ : Lb => Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ)
       ((Fin 2 × ι → F2) → ℂ) :=
   Pb.eval.compLinearMap fun _ => restrictLin fun p : Fin 2 × ι => (p.1.succ, p.2)
 
@@ -239,7 +239,7 @@ noncomputable def knillAnc (Pb : LocGadget (Fin 2 × ι) Lb ((Fin 2 × ι → F2
 measurements: transversal `CNOT` from the data to block `1`, its faults, the faults of the two
 measurements, the correction `R` of block `2` and its faults: `N ↦ Cf R Mz Mx G U`. -/
 noncomputable def knillBody (R : Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ) :
-    MultilinearMap ℂ (fun _ : ι ⊕ (ι ⊕ (ι ⊕ ι)) =>
+    MultilinearMap (RingHom.id ℂ) (fun _ : ι ⊕ (ι ⊕ (ι ⊕ ι)) =>
       Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ) (Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ) :=
   mlSumElim seqBil (layer (cnotMat 0 1)) (mlSumElim seqBil (layer 1)
     (mlSumElim seqBil (layer 1) (layer R)))
@@ -750,8 +750,8 @@ theorem knillConv_isFTConv {M : κ → Symp ι F2} {t : ℕ} {δ : (κ → F2) �
     (hGC : Gb.IsPCP (bellHat₂ L) t) : (knillConv V M δ L Gb).IsFTConv V V₂ L t := by
   have hρ : ∀ ρ₀ : Symp.dual V, (ρ₀ : Symp ι F2) + δ (syn M ρ₀) ∈ Symp.dual V := by
     intro ρ₀
-    rw [syn_eq_zero_of_mem_dual (generators_mem hM) ρ₀.2]
-    exact (Symp.dual V).add_mem ρ₀.2 (hV (hδ.zero_mem hM hd))
+    rw [syn_eq_zero_of_mem_dual (generators_mem hM) ρ₀.property]
+    exact (Symp.dual V).add_mem ρ₀.property (hV (hδ.zero_mem hM hd))
   refine ⟨fun e φ hφ => ?_, fun r e l φ hl hdec hrs => ?_⟩
   · -- ECRP
     change Gb.faults φ.bell + φ.meas.count + Symp.weight φ.corr ≤ t at hφ
@@ -781,13 +781,14 @@ theorem knillConv_isFTConv {M : κ → Symp ι F2} {t : ℕ} {δ : (κ → F2) �
     have hgb := weight_bellFaults_le φ.meas
     have hδ0 := hδ.zero_mem hM hd
     dsimp only [knillConv, bellRecord]
-    rw [syn_eq_zero_of_mem_dual (generators_mem hM) φ.ρ₀.2]
+    rw [syn_eq_zero_of_mem_dual (generators_mem hM) φ.ρ₀.property]
     generalize (Gb.out φ.bell).1 = a₁ at hb₁ hb₁₂ ⊢
     generalize (Gb.out φ.bell).2 = a₂ at hb₁₂ ⊢
     generalize Symp.mk (Symp.x φ.meas.gateAnc + φ.meas.flipX)
       (Symp.z φ.meas.gateData + φ.meas.flipZ) = gb at hgb ⊢
     have hn : (φ.ρ₀ : Symp ι F2) + l + (e + f + l) + (a₁ + f₁) ∈ Symp.dual V :=
-      (Symp.dual V).add_mem ((Symp.dual V).add_mem ((Symp.dual V).add_mem φ.ρ₀.2 hl) (hV hm)) hb₁
+      (Symp.dual V).add_mem
+        ((Symp.dual V).add_mem ((Symp.dual V).add_mem φ.ρ₀.property hl) (hV hm)) hb₁
     have hsyn : syn M ((φ.ρ₀ : Symp ι F2) + (e + a₁ + gb)) = syn M (f + f₁ + gb) := by
       have : (φ.ρ₀ : Symp ι F2) + (e + a₁ + gb) =
           ((φ.ρ₀ : Symp ι F2) + l + (e + f + l) + (a₁ + f₁)) + (f + f₁ + gb) := by f2_abel

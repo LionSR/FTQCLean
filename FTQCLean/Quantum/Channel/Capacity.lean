@@ -162,7 +162,7 @@ noncomputable def maxEntCol (k : Type) [Fintype k] [DecidableEq k] : Matrix (k �
 theorem maxEntCol_isometry [Nonempty k] : (maxEntCol k)ᴴ * maxEntCol k = 1 := by
   have hM : (Fintype.card k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   ext u u'
-  simp only [maxEntCol, mul_apply, conjTranspose_apply, of_apply, one_apply_eq,
+  simp only [maxEntCol, Matrix.mul_apply, conjTranspose_apply, of_apply, one_apply_eq,
     Fintype.sum_prod_type]
   have : ∀ x y : k, star (maxEntVec k (x, y)) * maxEntVec k (x, y) =
       if x = y then ((Fintype.card k : ℂ))⁻¹ else 0 := fun x y ↦ by
@@ -179,7 +179,7 @@ noncomputable def maxEntState (k : Type) [Fintype k] [DecidableEq k] :
 
 theorem maxEntState_apply [Nonempty k] (p q : k × k) :
     maxEntState k p q = if p.1 = p.2 ∧ q.1 = q.2 then ((Fintype.card k : ℂ))⁻¹ else 0 := by
-  simp only [maxEntState, maxEntCol, mul_apply, conjTranspose_apply, of_apply,
+  simp only [maxEntState, maxEntCol, Matrix.mul_apply, conjTranspose_apply, of_apply,
     Finset.univ_unique, Finset.sum_singleton]
   exact maxEntVec_mul_star p q
 
@@ -199,7 +199,7 @@ theorem rectangularTraceNorm_maxEntState [Nonempty k] :
   have heq : euclideanOuterProduct u u = maxEntState k := by
     ext p q
     simp only [euclideanOuterProduct, vecMulVec_apply, Pi.star_apply, maxEntState, maxEntCol,
-      mul_apply, conjTranspose_apply, of_apply, Finset.univ_unique, Finset.sum_singleton, u]
+      Matrix.mul_apply, conjTranspose_apply, of_apply, Finset.univ_unique, Finset.sum_singleton, u]
   rw [← heq, h]
 
 /-- The blocks of the maximally entangled state are the matrix units divided by `M`. -/
@@ -214,8 +214,8 @@ theorem blk_maxEntState [Nonempty k] (x x' : k) :
 theorem trace_blockExt_maxEntState_mul [Nonempty k] (Λ : Matrix k k ℂ →ₗ[ℂ] Matrix k k ℂ) :
     (blockExt Λ k (maxEntState k) * maxEntState k).trace =
       ((Fintype.card k : ℂ))⁻¹ ^ 2 * ∑ x, ∑ x', Λ (Matrix.single x x' 1) x x' := by
-  simp only [Matrix.trace, Matrix.diag_apply, mul_apply, maxEntState_apply, mul_ite, mul_zero,
-    Fintype.sum_prod_type]
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, maxEntState_apply, mul_ite,
+    mul_zero, Fintype.sum_prod_type]
   simp only [blockExt, of_apply, blk_maxEntState, map_smul, Matrix.smul_apply, smul_eq_mul]
   simp only [ite_and, Finset.sum_ite_eq, Finset.mem_univ, ite_true, Finset.sum_ite_irrel,
     Finset.sum_const_zero, Finset.mul_sum]
@@ -323,7 +323,8 @@ theorem sum_sum_normSq_op_eq_one {K : KrausFamily α β} (hK : K.IsTP) (x : α) 
   rw [Complex.ofReal_one, ← h]
   push_cast
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [mul_apply, conjTranspose_apply, Complex.normSq_eq_conj_mul_self, Complex.star_def]
+  simp only [Matrix.mul_apply, conjTranspose_apply, Complex.normSq_eq_conj_mul_self,
+    Complex.star_def]
 
 /-- **The Kraus operators of a channel have total squared Hilbert–Schmidt norm equal to the
 input dimension**: `∑_i ‖K_i‖₂² = tr (∑ K_iᴴ K_i) = |α|`. -/
@@ -831,8 +832,7 @@ theorem IsAchievableQRate.of_comp_right {N : KrausFamily α β} {L : KrausFamily
   refine ⟨M, hM, ⟨(L.tensorPow n).comp C.enc, C.dec,
     (KrausFamily.isTP_tensorPow hL n).comp C.isTP_enc, C.isTP_dec⟩, hC.trans_eq ?_⟩
   unfold CapacityCode.fidelity CapacityCode.channel
-  congr 1
-  refine LinearMap.ext fun ρ ↦ ?_
+  refine congrArg entFidelity (LinearMap.ext fun ρ ↦ ?_)
   simp only [LinearMap.comp_apply, KrausFamily.map_comp, KrausFamily.map_tensorPow_comp]
 
 /-- **Data processing at the output**: post-processing the output of a channel, in particular

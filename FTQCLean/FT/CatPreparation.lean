@@ -302,7 +302,7 @@ theorem ParityFaults.eq_zero_of_count_eq_zero {φ : ParityFaults} (h : φ.count 
     φ.prep = 0 ∧ φ.cnot₁Cat = 0 ∧ φ.cnot₁Anc = 0 ∧ φ.cnot₂Cat = 0 ∧ φ.cnot₂Anc = 0 ∧
       φ.meas = 0 := by
   unfold ParityFaults.count at h
-  split_ifs at h with h1 h2 h3 h4 <;> simp_all
+  split_ifs at h with h1 h2 h3 h4; simp_all
 
 /-- The single-qubit errors left by the faulty `CNOT`s weigh at most the number of faults. -/
 theorem weight_parity_le (i j : κ) (φ : ParityFaults) :
@@ -395,19 +395,19 @@ theorem catDetect_decodes {t : ℕ} {Φe : Type*} {Ψ : ℕ → Type*} {E : Prep
     (hφ : (detectPrep E G n t).faults φ ≤ t) :
     Decodes (catHat (Fin (n + 1))) ((detectPrep E G n t).faults φ)
       ((detectPrep E G n t).out φ) 0 := by
-  have hφ' : E.faults φ.1.enc + ∑ i ∈ range t, roundFaults G n (φ.1.rounds i) ≤ t := hφ
-  change Decodes _ (E.faults φ.1.enc + ∑ i ∈ range t, roundFaults G n (φ.1.rounds i))
-    (shorTraj G n (E.out φ.1.enc) φ.1.rounds t) 0
+  have hφ' : E.faults φ.val.enc + ∑ i ∈ range t, roundFaults G n (φ.val.rounds i) ≤ t := hφ
+  change Decodes _ (E.faults φ.val.enc + ∑ i ∈ range t, roundFaults G n (φ.val.rounds i))
+    (shorTraj G n (E.out φ.val.enc) φ.val.rounds t) 0
   have hMV : ∀ j < n, chainZZ n j ∈ catHat (Fin (n + 1)) := fun j _ => chainZZ_mem_catHat n j
-  set e₀ := E.out φ.1.enc
-  set ψ := φ.1.rounds
+  set e₀ := E.out φ.val.enc
+  set ψ := φ.val.rounds
   have hψt : ∀ i < t, roundFaults G n (ψ i) ≤ t := fun i hi =>
     le_trans (Finset.single_le_sum (f := fun i => roundFaults G n (ψ i))
       (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 hi)) (by omega)
   have hIco : ∀ j, ∑ k ∈ Ico j t, roundFaults G n (ψ k) ≤ ∑ i ∈ range t, roundFaults G n (ψ i) :=
     fun j => Finset.sum_le_sum_of_subset fun k hk =>
       Finset.mem_range.2 (Finset.mem_Ico.1 hk).2
-  by_cases hE0 : E.faults φ.1.enc = 0
+  by_cases hE0 : E.faults φ.val.enc = 0
   · -- the encoder is fault-free: its output is exact
     obtain ⟨g, hg, hm⟩ := shorTraj_spec hMV hG e₀ ψ hψt 0 t (Nat.zero_le _) le_rfl
     refine ⟨g, hg.trans ((hIco 0).trans (Nat.le_add_left _ _)), ?_⟩
@@ -419,7 +419,7 @@ theorem catDetect_decodes {t : ℕ} {Φe : Type*} {Ψ : ℕ → Type*} {E : Prep
   · -- some round is fault-free; it certifies that its input has a constant `X` part
     obtain ⟨j, hj, hfj⟩ := (exists_zero_of_sum_le _ _ hφ').resolve_left hE0
     have hsyn := roundBits_eq_syn catHat_le_dual hMV hG (shorTraj G n e₀ ψ j) (ψ j) hfj
-    have hacc : shorSynd G n e₀ ψ j = 0 := φ.2 j hj
+    have hacc : shorSynd G n e₀ ψ j = 0 := φ.property j hj
     rw [shorSynd] at hacc
     rw [hacc] at hsyn
     have hconst := x_eq_of_syn_eq_zero hsyn.symm

@@ -232,7 +232,7 @@ theorem twistedEC_not_ideal (hd : DistGE V (2 * t + 1)) {L : Symp ι F2}
     rw [ite_eq_right he₀, add_zero]
   have hyd : y ∈ Symp.dual V := (Symp.dual V).add_mem (vDec_mem_dual V e₀) hLd
   have hsyn : syn (Subtype.val : V → Symp ι F2) y = 0 :=
-    syn_eq_zero_of_mem_dual (fun v => v.2) hyd
+    syn_eq_zero_of_mem_dual (fun v => v.property) hyd
   have h0 := (isSympDecoder_minWeightSympDecoder (Subtype.val : V → Symp ι F2) t).zero_mem
     (span_range_subtype_val V) hd
   have hvy : vDec V y = y + minWeightSympDecoder (Subtype.val : V → Symp ι F2) 0 := by
@@ -248,7 +248,7 @@ theorem twistedEC_not_ideal (hd : DistGE V (2 * t + 1)) {L : Symp ι F2}
 theorem vDec_add_self_mem (hd : DistGE V (2 * t + 1)) {y : Symp ι F2} (hy : y ∈ Symp.dual V) :
     vDec V y + y ∈ V := by
   have hsyn : syn (Subtype.val : V → Symp ι F2) y = 0 :=
-    syn_eq_zero_of_mem_dual (fun v => v.2) hy
+    syn_eq_zero_of_mem_dual (fun v => v.property) hy
   have h0 := (isSympDecoder_minWeightSympDecoder (Subtype.val : V → Symp ι F2) t).zero_mem
     (span_range_subtype_val V) hd
   change y + minWeightSympDecoder _ (syn _ y) + y ∈ V
@@ -739,7 +739,7 @@ noncomputable def malLevelReduction (hdet : P.IsDeterministic op) :
   bad := (wiring op).badBy (P.Mal op)
   malignant := P.minMal op
   sim r := by
-    obtain ⟨o, ho⟩ := exists_logFlip_eqBy hdet (goodCorrect_mal r.2)
+    obtain ⟨o, ho⟩ := exists_logFlip_eqBy hdet (goodCorrect_mal r.property)
     exact ⟨o, by change pointDistOn _ = pointDistOn _; rw [ho]⟩
   exists_disjoint_witness :=
     exists_disjoint_witness_of_family op (fun _ _ _ h => exists_minMal_subset h)

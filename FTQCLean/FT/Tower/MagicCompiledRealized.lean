@@ -104,7 +104,7 @@ theorem word_statDist_le (gl : List (RGate ι)) {ψ : EuclideanSpace ℂ (ι →
     (ν : AdvNoise (snoisy (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).B) I)
     (hν : ∀ L, ν.rate L ≤ p) :
     statDist (fun x => ∑ i, ν.w i *
-        (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).1 x)
+        (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).val x)
       (born (circuitOut (gl.reverse.map RGate.mat).prod ψ)) ≤
       (3 * gl.length + Fintype.card ι) * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) := by
   have h := magic_statDist_le (isDensity_inp gl.get _ (sum_norm_sq_of_norm hψ)) hp0 hp l ν hν
@@ -163,7 +163,7 @@ theorem compiled_realized_of_compiler {f : ℝ → ℝ}
             (3 * (T * f (ε / (2 * T))) + Fintype.card ι) *
               (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) < ε / 2 →
             statDist (fun x => ∑ i, ν.w i *
-                (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).1 x)
+                (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).val x)
               (born (circuitOut (List.ofFn fun i =>
                 ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                   Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε := by
@@ -222,7 +222,7 @@ theorem compiled_realized_level_of_compiler {f : ℝ → ℝ}
             (ν : AdvNoise (snoisy (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).B) I),
             (∀ L, ν.rate L ≤ p) →
             statDist (fun x => ∑ i, ν.w i *
-                (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).1 x)
+                (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).val x)
               (born (circuitOut (List.ofFn fun i =>
                 ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                   Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε := by
@@ -261,7 +261,7 @@ theorem compiled_realized :
               (3 * (T * (K * Real.log (2 * T / ε) ^ skExponent)) + Fintype.card ι) *
                 (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) < ε / 2 →
               statDist (fun x => ∑ i, ν.w i *
-                  (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).1 x)
+                  (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).val x)
                 (born (circuitOut (List.ofFn fun i =>
                   ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                     Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε := by
@@ -292,7 +292,7 @@ theorem compiled_realized_level :
               (ν : AdvNoise (snoisy (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).B) I),
               (∀ L, ν.rate L ≤ p) →
               statDist (fun x => ∑ i, ν.w i *
-                  (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).1 x)
+                  (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).val x)
                 (born (circuitOut (List.ofFn fun i =>
                   ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                     Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε := by
@@ -325,7 +325,7 @@ theorem compiled_realized_log {A₀ B₀ : ℝ} (h : CliffordTExact.NormEquation
               (3 * (T * (K * Real.log (2 * T / ε))) + Fintype.card ι) *
                 (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) < ε / 2 →
               statDist (fun x => ∑ i, ν.w i *
-                  (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).1 x)
+                  (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).val x)
                 (born (circuitOut (List.ofFn fun i =>
                   ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                     Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε := by
@@ -355,7 +355,7 @@ theorem compiled_realized_level_log {A₀ B₀ : ℝ} (h : CliffordTExact.NormEq
               (ν : AdvNoise (snoisy (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).B) I),
               (∀ L, ν.rate L ≤ p) →
               statDist (fun x => ∑ i, ν.w i *
-                  (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).1 x)
+                  (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).val x)
                 (born (circuitOut (List.ofFn fun i =>
                   ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                     Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε := by

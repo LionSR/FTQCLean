@@ -131,7 +131,7 @@ theorem sum_powerset_neg_one_pow_smul_sum (g : Finset α → G) (Ω : Finset α)
           · intro V hV; exact Finset.sdiff_sdiff_eq_self (mem_powerset.mp hV)
           · intro V hV; exact Finset.sdiff_sdiff_eq_self (mem_powerset.mp hV)
           · intro V _; rfl
-        · refine nonempty_iff_ne_empty.mpr fun h => hne ?_
+        · refine ne_empty_iff_nonempty.mp fun h => hne ?_
           exact Subset.antisymm hsub (sdiff_eq_empty_iff_subset.mp h)
       rw [hz, zero_smul]
     · intro V hV V' hV' h
@@ -153,7 +153,7 @@ variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] {J Loc : Type*} [Finty
 /-- The fault-path operators of the model whose interaction is switched off outside `Ω` (its
 interaction factors are `1` at the fine-grained locations outside `Ω`) are those of the model
 for the fault paths inside `Ω`, and `0` for the others. -/
-theorem fineWeight_switchOff (M : MultilinearMap ℂ (fun _ : J => A) A) (loc : J → Loc)
+theorem fineWeight_switchOff (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A) (loc : J → Loc)
     (X : J → A) (Ω Ξ : Finset Loc) :
     fineWeight M loc (fun j => if loc j ∈ Ω then X j else 1) Ξ =
       if Ξ ⊆ Ω then fineWeight M loc X Ξ else 0 := by
@@ -176,7 +176,7 @@ theorem fineWeight_switchOff (M : MultilinearMap ℂ (fun _ : J => A) A) (loc : 
 switched off outside `Ω`** (Lemma 15.6: `W_Ω` "performs the correct ideal operation at locations
 `L ∉ Ω`"): `∑_{Ξ ⊆ Ω} W_Ξ = M (X^Ω)`, `X^Ω` the interaction factors at the fine-grained locations
 of `Ω` and `1` elsewhere. -/
-theorem sum_subset_fineWeight [Finite Loc] (M : MultilinearMap ℂ (fun _ : J => A) A)
+theorem sum_subset_fineWeight [Finite Loc] (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
     (loc : J → Loc) (X : J → A) (Ω : Finset Loc) :
     ∑ Ξ ∈ Ω.powerset, fineWeight M loc X Ξ = M fun j => if loc j ∈ Ω then X j else 1 := by
   have := Fintype.ofFinite Loc
@@ -188,7 +188,8 @@ theorem sum_subset_fineWeight [Finite Loc] (M : MultilinearMap ℂ (fun _ : J =>
 /-- **The inclusion-exclusion formula for the fault-path operators**:
 `W_Ω = ∑_{Ξ ⊆ Ω} (-1) ^ (|Ω| - |Ξ|) M (X^Ξ)`. In particular `W_Ω` only depends on the interaction
 factors of the fine-grained locations of `Ω`. -/
-theorem fineWeight_eq_sum_switchOff [Finite Loc] (M : MultilinearMap ℂ (fun _ : J => A) A)
+theorem fineWeight_eq_sum_switchOff [Finite Loc]
+    (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
     (loc : J → Loc) (X : J → A) (Ω : Finset Loc) :
     fineWeight M loc X Ω =
       ∑ Ξ ∈ Ω.powerset, (-1 : ℤ) ^ (#Ω - #Ξ) • M fun j => if loc j ∈ Ξ then X j else 1 := by

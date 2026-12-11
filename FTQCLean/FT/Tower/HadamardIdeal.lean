@@ -177,7 +177,7 @@ theorem exact_syn {x : W7} (h : Exact x 0) : syn x = 0 := h.1
 theorem lift_ec (β had : L → Bool) (c : Site P → Bool) (k : Lnk P) (hc : AdmEC P c k)
     (w : HV Q) (x : HV (FQ P)) (hx : LiftS w x) :
     ∃ x', hback (ftBasis P β false) (ftHad P had) c 0 (ecProg P k) (some x) = some x' ∧
-      LiftS w x' ∧ ∀ q', q' ≠ k.1.2 →
+      LiftS w x' ∧ ∀ q', q' ≠ k.val.2 →
         getU x' (Sum.inl q') = getU x (Sum.inl q') ∧
           getV x' (Sum.inl q') = getV x (Sum.inl q') := by
   obtain ⟨s, u, v⟩ := x
@@ -185,7 +185,7 @@ theorem lift_ec (β had : L → Bool) (c : Site P → Bool) (k : Lnk P) (hc : Ad
   simp only [getU_mk, getV_mk] at hd ha hs
   obtain ⟨e0, e1, ec⟩ := hc
   unfold hRec at e0 e1
-  set q := k.1.2
+  set q := k.val.2
   have hdq : ∀ c', (Sum.inl q : BN Q L (Lnk P)) ≠ eb k true c' := fun c' h => by simp [eb] at h
   have hdq' : ∀ c', (Sum.inl q : BN Q L (Lnk P)) ≠ eb k false c' := fun c' h => by simp [eb] at h
   rw [ecProg, hback_append]
@@ -216,19 +216,19 @@ theorem lift_ec (β had : L → Bool) (c : Site P → Bool) (k : Lnk P) (hc : Ad
   · by_cases hq : q' = q
     · subst hq
       simp only [getU_mk, getV_mk, u', setW_same]
-      obtain ⟨d1, d2, d3, d4⟩ := hd k.1.2
+      obtain ⟨d1, d2, d3, d4⟩ := hd k.val.2
       refine ⟨?_, ?_, ?_, ?_⟩
-      · rw [show (fun i => u (Sum.inl k.1.2, i) + c (es P k true (Sum.inr (true, i)))) =
-          (fun i => u (Sum.inl k.1.2, i)) + (fun i => c (es P k true (Sum.inr (true, i))))
+      · rw [show (fun i => u (Sum.inl k.val.2, i) + c (es P k true (Sum.inr (true, i)))) =
+          (fun i => u (Sum.inl k.val.2, i)) + (fun i => c (es P k true (Sum.inr (true, i))))
           from rfl, syn_add, d1, e1.1, add_zero]
-      · rw [show (fun i => u (Sum.inl k.1.2, i) + c (es P k true (Sum.inr (true, i)))) =
-          (fun i => u (Sum.inl k.1.2, i)) + (fun i => c (es P k true (Sum.inr (true, i))))
+      · rw [show (fun i => u (Sum.inl k.val.2, i) + c (es P k true (Sum.inr (true, i)))) =
+          (fun i => u (Sum.inl k.val.2, i)) + (fun i => c (es P k true (Sum.inr (true, i))))
           from rfl, par_add, d2, e1.2, add_zero]
-      · rw [show (fun i => v (Sum.inl k.1.2, i) + c (es P k false (Sum.inr (true, i)))) =
-          (fun i => v (Sum.inl k.1.2, i)) + (fun i => c (es P k false (Sum.inr (true, i))))
+      · rw [show (fun i => v (Sum.inl k.val.2, i) + c (es P k false (Sum.inr (true, i)))) =
+          (fun i => v (Sum.inl k.val.2, i)) + (fun i => c (es P k false (Sum.inr (true, i))))
           from rfl, syn_add, d3, e0.1, add_zero]
-      · rw [show (fun i => v (Sum.inl k.1.2, i) + c (es P k false (Sum.inr (true, i)))) =
-          (fun i => v (Sum.inl k.1.2, i)) + (fun i => c (es P k false (Sum.inr (true, i))))
+      · rw [show (fun i => v (Sum.inl k.val.2, i) + c (es P k false (Sum.inr (true, i)))) =
+          (fun i => v (Sum.inl k.val.2, i)) + (fun i => c (es P k false (Sum.inr (true, i))))
           from rfl, par_add, d4, e0.2, add_zero]
     · have hq2 : (Sum.inl q' : BN Q L (Lnk P)) ≠ Sum.inl q := fun h => hq (Sum.inl_injective h)
       simp only [getU_mk, getV_mk, u', setW_other _ hq2]

@@ -608,7 +608,7 @@ theorem gamma_depolInverse_pow_le {p : ℝ} (hp : 0 ≤ p) (hp34 : p < 3 / 4) (L
         rw [h1]
         linarith [Real.add_one_le_exp (6 * p / (3 - 4 * p))]
     _ = Real.exp (6 * p * L / (3 - 4 * p)) := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         congr 1
         ring
 
@@ -718,14 +718,14 @@ continuously differentiable on `[0, Λ]` with `|f^{(n+1)}| ≤ C` there, then ex
 `(C / n!) ∑_j |w_j| c_j^{n+1}`. For scales `c_j = λ r_j` this is `O(λ^{n+1})`, since the weights
 depend only on the `r_j` (`richardsonWeight_smul`). -/
 theorem richardson_taylor_error_le {n : ℕ} {c : Fin (n + 1) → ℝ} (hc : Function.Injective c)
-    {Λ : ℝ} (hΛ : 0 ≤ Λ) (hnode : ∀ j, c j ∈ Set.Icc 0 Λ) {f : ℝ → ℝ}
+    {Λ : ℝ} (hnode : ∀ j, c j ∈ Set.Icc 0 Λ) {f : ℝ → ℝ}
     (hf : ContDiffOn ℝ (n + 1) f (Set.Icc 0 Λ)) {C : ℝ}
     (hC : ∀ y ∈ Set.Icc 0 Λ, ‖iteratedDerivWithin (n + 1) f (Set.Icc 0 Λ) y‖ ≤ C) :
     |∑ j, richardsonWeight c j * f (c j) - f 0| ≤
       C / n ! * ∑ j, |richardsonWeight c j| * |c j| ^ (n + 1) := by
   refine richardson_error_le hc (degree_taylorPoly_lt f (Set.Icc 0 Λ) n)
     (eval_zero_taylorPoly f _ n).symm fun j ↦ ?_
-  have h := taylor_mean_remainder_bound hΛ hf (hnode j) hC
+  have h := taylor_mean_remainder_bound hf (hnode j) hC
   rw [eval_taylorPoly, ← Real.norm_eq_abs]
   rw [sub_zero] at h
   refine h.trans (le_of_eq ?_)

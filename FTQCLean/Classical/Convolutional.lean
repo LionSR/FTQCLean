@@ -361,10 +361,10 @@ theorem exists_wt_eq_freeDist {C : ConvCode G ι} (hC : C ≠ ⊥) :
   obtain ⟨c₀, hc₀, h₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hC
   have : Nonempty {c // c ∈ C ∧ c ≠ 0} := ⟨⟨c₀, hc₀, h₀⟩⟩
   obtain ⟨⟨c, hc, h0⟩, ha⟩ :=
-    ENat.exists_eq_iInf (fun x : {c // c ∈ C ∧ c ≠ 0} => (wt x.1 : ℕ∞))
+    ENat.exists_eq_iInf (fun x : {c // c ∈ C ∧ c ≠ 0} => (wt x.val : ℕ∞))
   refine ⟨c, hc, h0, le_antisymm (freeDist_le_wt hc h0) ?_⟩
   rw [ha, le_freeDist_iff]
-  exact fun c' hc' h0' => iInf_le (fun x : {c // c ∈ C ∧ c ≠ 0} => (wt x.1 : ℕ∞)) ⟨c', hc', h0'⟩
+  exact fun c' hc' h0' => iInf_le (fun x : {c // c ∈ C ∧ c ≠ 0} => (wt x.val : ℕ∞)) ⟨c', hc', h0'⟩
 
 end Code
 
@@ -469,7 +469,7 @@ theorem image_window_eq (a : ℤ) (W : ℕ) :
   ext k
   simp only [mem_image, mem_univ, true_and, Finset.mem_Ico]
   constructor
-  · rintro ⟨t, rfl⟩; have := t.2; omega
+  · rintro ⟨t, rfl⟩; have := t.isLt; omega
   · rintro ⟨h1, h2⟩
     exact ⟨⟨(k - a).toNat, by omega⟩, by simp; omega⟩
 
@@ -519,7 +519,7 @@ theorem supportedIn_unwindow (a : ℤ) (W : ℕ) (y : Fin W × ι → F2) :
   obtain ⟨t, -, ht⟩ := Finset.exists_ne_zero_of_sum_ne_zero hk
   have h1 : a + t = k := by
     by_contra h1; exact ht (ite_eq_right_iff.2 fun h => absurd h h1)
-  have := t.2; omega
+  have := t.isLt; omega
 
 /-- The terminated block code of length `W` of a convolutional code: the windows of the
 codewords supported in `[a, a + W)`. -/

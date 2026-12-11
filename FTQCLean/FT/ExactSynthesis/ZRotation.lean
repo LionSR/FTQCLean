@@ -438,7 +438,7 @@ theorem exists_exactSU_of_hasDenom (U : SU[F2]) {k : ℕ}
     (hU : HasDenom (ofF2 (U : Matrix F2 F2 ℂ)) k) :
     ∃ (u t : ZOmega) (h : ZOmega.normSq u + ZOmega.normSq t = 2 ^ k), U = exactSU h := by
   obtain ⟨M, hM⟩ := hU
-  obtain ⟨c, x, y, z, hn, hUeq⟩ := exists_su2OfAxis_of_mem_specialUnitaryGroup U.2
+  obtain ⟨c, x, y, z, hn, hUeq⟩ := exists_su2OfAxis_of_mem_specialUnitaryGroup U.property
   set S : ℝ := Real.sqrt 2 ^ k with hS_def
   have hS : S ≠ 0 := by positivity
   have hSC : ((S : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hS

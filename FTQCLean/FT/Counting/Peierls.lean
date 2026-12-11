@@ -225,23 +225,23 @@ private lemma reachable_induce_componentOf {V : Type*} {G : SimpleGraph V} {S : 
     (ha : (G.induce (S : Set V)).Reachable ⟨u, hu⟩ a)
     (W : (G.induce (S : Set V)).Walk a b) :
     (G.induce (componentOf G S u : Set V)).Reachable
-      ⟨a.1, mem_componentOf.2 ⟨hu, a.2, ha⟩⟩
-      ⟨b.1, mem_componentOf.2 ⟨hu, b.2, ha.trans ⟨W⟩⟩⟩ := by
+      ⟨a.val, mem_componentOf.2 ⟨hu, a.property, ha⟩⟩
+      ⟨b.val, mem_componentOf.2 ⟨hu, b.property, ha.trans ⟨W⟩⟩⟩ := by
   induction W with
   | nil => exact SimpleGraph.Reachable.refl _
   | @cons x y z hxy W' ih =>
     have hy : (G.induce (S : Set V)).Reachable ⟨u, hu⟩ y := ha.trans hxy.reachable
     have hstep : (G.induce (componentOf G S u : Set V)).Adj
-        ⟨x.1, mem_componentOf.2 ⟨hu, x.2, ha⟩⟩
-        ⟨y.1, mem_componentOf.2 ⟨hu, y.2, hy⟩⟩ := hxy
+        ⟨x.val, mem_componentOf.2 ⟨hu, x.property, ha⟩⟩
+        ⟨y.val, mem_componentOf.2 ⟨hu, y.property, hy⟩⟩ := hxy
     exact hstep.reachable.trans (ih hy)
 
 private lemma isConnectedFinset_componentOf {V : Type*} {G : SimpleGraph V} {S : Finset V}
     {u : V} (hu : u ∈ S) : G.IsConnectedFinset (componentOf G S u) := by
   have : Nonempty (componentOf G S u : Set V) := ⟨⟨u, self_mem_componentOf hu⟩⟩
   refine SimpleGraph.Connected.mk fun a b => ?_
-  obtain ⟨_, haS, ⟨Wa⟩⟩ := mem_componentOf.1 a.2
-  obtain ⟨_, hbS, ⟨Wb⟩⟩ := mem_componentOf.1 b.2
+  obtain ⟨_, haS, ⟨Wa⟩⟩ := mem_componentOf.1 a.property
+  obtain ⟨_, hbS, ⟨Wb⟩⟩ := mem_componentOf.1 b.property
   have hra :=
     reachable_induce_componentOf hu (SimpleGraph.Reachable.refl (⟨u, hu⟩ : (S : Set V))) Wa
   have hrb :=

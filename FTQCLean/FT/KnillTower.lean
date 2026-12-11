@@ -61,10 +61,13 @@ rejects the whole tower.
 
 * The level reduction (an accepted and correct level-`l` tower simulates a fault-free location,
   an accepted erroneous one a faulty location) is built into `KnillTower.outcome`; it is not
-  derived from the Hilbert-space semantics of concatenated circuits.
-* The tower is homogeneous: every gadget has the same location type `L`, as in Knill's `C4`
-  scheme where every location is implemented by an error-detecting teleportation. The `C6` layer
-  and the decoding of the top level by `C4/C6` error correction are not part of the tower.
+  derived here. `FTQCLean.FT.KnillConcatSemantics` derives it in phase space (`semED_eq_outcome`)
+  for concatenated error-detecting teleportation.
+* The tower is homogeneous: every gadget has the same location type `L`, with one sub-tower per
+  `C4` qubit. This does not match Knill's pair packing: a level-`l` `C4` block encodes a pair, and
+  `C4` cannot detect pair errors (`XXII` is a logical `X`). `FTQCLean.FT.KnillHTower` and
+  `FTQCLean.FT.KnillConcatTeleport` treat the actual `C4/C6` scheme (`C6` on pairs above level 1)
+  and its flagged decoding.
 * The acceptance probability `1 - N ^ l q` decays with the level: the bound is of the
   post-selected (ancilla-factory) kind, not an unconditional threshold for a computation.
 * The Hilbert acceptance test tied to the branch record of the Bell-pair preparation remains
@@ -156,7 +159,7 @@ theorem outcome_one (R : Rules L d 1) (Φ : Finset (Fin 1 → L)) :
   congr 1
   ext x
   by_cases h : (sub x Φ).Nonempty
-  · simp [outcome, (hsub x).1 h, h.ne_empty]
+  · simp [outcome, (hsub x).1 h, h]
   · simp [outcome, mt (hsub x).2 h, not_nonempty_iff_eq_empty.1 h]
 
 /-- The embedding of the paths below `x`. -/
@@ -168,8 +171,8 @@ def consEmb {l : ℕ} (x : L) : (Fin l → L) ↪ (Fin (l + 1) → L) :=
 def mal (L : Type u) [Fintype L] [DecidableEq L] (d : ℕ) : (l : ℕ) → Finset (Finset (Fin l → L))
   | 0 => {univ}
   | l + 1 => (univ.powersetCard d).biUnion fun S =>
-      (S.pi fun _ => mal L d l).image fun f => S.attach.biUnion fun x => (f x.1 x.2).map
-        (consEmb x.1)
+      (S.pi fun _ => mal L d l).image fun f => S.attach.biUnion fun x => (f x.val x.property).map
+        (consEmb x.val)
 
 /-- **An accepted error of the level-`l` tower contains a malignant set of faults**: an accepted
 error needs `d` sub-towers accepted with an error, each of which needs a malignant set below
@@ -190,7 +193,7 @@ theorem exists_mal_of_bad : ∀ (l : ℕ) (R : Rules L d l) (Φ : Finset (Fin l 
     have hx : ∀ x ∈ S, ∃ W ∈ mal L d l, W ⊆ sub x Φ := fun x hx =>
       exists_mal_of_bad l (R.2 x) (sub x Φ) (by simpa [hB] using hSB hx)
     choose f hf hfΦ using hx
-    refine ⟨S.attach.biUnion fun x => (f x.1 x.2).map (consEmb x.1), ?_, ?_⟩
+    refine ⟨S.attach.biUnion fun x => (f x.val x.property).map (consEmb x.val), ?_, ?_⟩
     · simp only [mal, mem_biUnion, mem_powersetCard, mem_image]
       exact ⟨S, ⟨subset_univ _, hS⟩, f, mem_pi.2 fun x hx => hf x hx, rfl⟩
     · intro π hπ
@@ -258,7 +261,7 @@ theorem sum_mal_le {q : ℝ} (hq : 0 ≤ q) : ∀ (l : ℕ) (p : (Fin l → L) �
       sum_mal_le hq l (fun π => p (Fin.cons x π)) (fun π => hp0 _) (fun π => hpq _)
     have hdisj : ∀ (S : Finset L) (f : (x : L) → x ∈ S → Finset (Fin l → L)),
         (S.attach : Set {x // x ∈ S}).PairwiseDisjoint
-          fun x => (f x.1 x.2).map (consEmb x.1) := by
+          fun x => (f x.val x.property).map (consEmb x.val) := by
       intro S f x _ y _ hxy
       refine disjoint_left.2 fun π hπx hπy => hxy ?_
       obtain ⟨π₁, -, rfl⟩ := mem_map.1 hπx
@@ -267,7 +270,8 @@ theorem sum_mal_le {q : ℝ} (hq : 0 ≤ q) : ∀ (l : ℕ) (p : (Fin l → L) �
       simp only [consEmb, Function.Embedding.coeFn_mk, Fin.cons_zero] at this
       exact Subtype.ext this.symm
     have hS : ∀ S ∈ univ.powersetCard d, ∑ W ∈ (S.pi fun _ => mal L d l).image
-        (fun f => S.attach.biUnion fun x => (f x.1 x.2).map (consEmb x.1)), ∏ π ∈ W, p π ≤
+        (fun f => S.attach.biUnion fun x => (f x.val x.property).map (consEmb x.val)),
+          ∏ π ∈ W, p π ≤
           bound ((Fintype.card L).choose d) q d l ^ d := by
       intro S hS
       rw [mem_powersetCard] at hS
@@ -282,7 +286,8 @@ theorem sum_mal_le {q : ℝ} (hq : 0 ≤ q) : ∀ (l : ℕ) (p : (Fin l → L) �
         _ = _ := by rw [prod_const, hS.2]
     calc ∑ W ∈ mal L d (l + 1), ∏ π ∈ W, p π
         ≤ ∑ S ∈ univ.powersetCard d, ∑ W ∈ (S.pi fun _ => mal L d l).image
-            (fun f => S.attach.biUnion fun x => (f x.1 x.2).map (consEmb x.1)), ∏ π ∈ W, p π :=
+            (fun f => S.attach.biUnion fun x => (f x.val x.property).map (consEmb x.val)),
+              ∏ π ∈ W, p π :=
           sum_biUnion_le_sum_of_nonneg _ _ _ fun W => prod_nonneg fun π _ => hp0 π
       _ ≤ ∑ _S ∈ univ.powersetCard d, bound ((Fintype.card L).choose d) q d l ^ d :=
           sum_le_sum hS

@@ -112,8 +112,8 @@ theorem idealPart_one [Nonempty S] : idealPart (1 : Matrix (S × E) (S × E) ℂ
     ext i j
     by_cases hij : i = j
     · subst hij
-      simp [one_apply]
-    · simp [one_apply, hij]
+      simp
+    · simp [hij]
   have hc : (Fintype.card S : ℂ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
   rw [idealPart, h, smul_smul, inv_mul_cancel₀ hc, one_smul, one_kronecker_one]
 
@@ -157,7 +157,7 @@ over the fault paths of the operators with the faulty part of `V U†` on the fa
 ideal part elsewhere, and these are locally bounded with the rate `2 ε`. -/
 theorem isLocallyBounded_purified {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
     [NormOneClass A] {J : Type*} [Fintype J] [DecidableEq J]
-    (M : MultilinearMap ℂ (fun _ : J => A) A) (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖)
+    (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A) (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖)
     {S E : J → Type*} [∀ j, Fintype (S j)] [∀ j, DecidableEq (S j)] [∀ j, Nonempty (S j)]
     [∀ j, Fintype (E j)] [∀ j, DecidableEq (E j)]
     (ι : ∀ j, Matrix (S j × E j) (S j × E j) ℂ →ₗ[ℂ] A) (hι : ∀ j x, ‖ι j x‖ ≤ ‖x‖)
@@ -214,7 +214,7 @@ theorem sum_norm_sq_sub_le {a b : Matrix n n ℂ} (ha : a.PosSemidef) (hb : b.Po
   have hX : X.IsHermitian := ha.isHermitian.sub hb.isHermitian
   set Um : Matrix n n ℂ := (hX.eigenvectorUnitary : Matrix n n ℂ) with hUm
   set d : n → ℝ := hX.eigenvalues with hd
-  have hU : Um ∈ Matrix.unitaryGroup n ℂ := hX.eigenvectorUnitary.2
+  have hU : Um ∈ Matrix.unitaryGroup n ℂ := hX.eigenvectorUnitary.property
   have hUU : star Um * Um = 1 := Unitary.star_mul_self_of_mem hU
   have hUU' : Um * star Um = 1 := Unitary.mul_star_self_of_mem hU
   have hspec : X = Um * diagonal (RCLike.ofReal ∘ d) * star Um := by
@@ -400,7 +400,7 @@ theorem choi_map_apply (K : KrausFamily k l) (p q : l × k) :
   simp only [choi, of_apply, KrausFamily.map_apply, Matrix.sum_apply]
   congr 1
   refine sum_congr rfl fun i _ => ?_
-  simp [mul_apply, single_apply, conjTranspose_apply, ite_and, Finset.sum_ite_eq, ite_mul]
+  simp [Matrix.mul_apply, single_apply, conjTranspose_apply, ite_and, Finset.sum_ite_eq, ite_mul]
 
 /-- The Choi matrix of a completely positive map is positive semidefinite. -/
 theorem choi_posSemidef [Finite l] (K : KrausFamily k l) : (choi K.map).PosSemidef := by
@@ -445,14 +445,14 @@ theorem stinespring_isometry {K : KrausFamily k l} (hK : K.IsTP) :
   set sq := CFC.sqrt (choi K.map) with hsq
   have hd : (0 : ℝ) ≤ Fintype.card k := Nat.cast_nonneg _
   ext a b
-  rw [mul_apply, Fintype.sum_prod_type]
+  rw [Matrix.mul_apply, Fintype.sum_prod_type]
   simp only [conjTranspose_apply, stinespring, of_apply, star_mul', Complex.star_def,
     Complex.conj_ofReal]
   have hrow : ∀ o : l, ∑ e : l × k, (Real.sqrt (Fintype.card k) : ℂ) *
       (starRingEnd ℂ) (sq (o, a) e) * ((Real.sqrt (Fintype.card k) : ℂ) * sq (o, b) e) =
       (Fintype.card k : ℂ) * choi K.map (o, b) (o, a) := by
     intro o
-    rw [← sqrt_choi_mul_self K, mul_apply, mul_sum]
+    rw [← sqrt_choi_mul_self K, Matrix.mul_apply, mul_sum]
     refine sum_congr rfl fun e _ => ?_
     rw [← hsq, ← Complex.star_def, sqrt_choi_conj K]
     have hsd : (Real.sqrt (Fintype.card k) : ℂ) * (Real.sqrt (Fintype.card k) : ℂ) =
@@ -472,7 +472,7 @@ theorem stinespring_isometry {K : KrausFamily k l} (hK : K.IsTP) :
   rw [show ∑ o : l, (Fintype.card k : ℂ) * (((Fintype.card k : ℂ))⁻¹ *
       K.map (single b a 1) o o) = ∑ o, K.map (single b a 1) o o by
     refine sum_congr rfl fun o _ => ?_
-    field_simp, htr, one_apply]
+    field_simp, htr, Matrix.one_apply]
   by_cases hab : a = b
   · subst hab
     simp [trace]
@@ -508,9 +508,9 @@ theorem map_eq_sum_stinespring (K : KrausFamily k l) (X : Matrix k k ℂ) (o o' 
   have hR : ∀ e, (stinespring K * X * (stinespring K)ᴴ) (o, e) (o', e) =
       ∑ b, ∑ a, c * sq (o, a) e * X a b * ((starRingEnd ℂ) c * sq e (o', b)) := by
     intro e
-    rw [mul_apply]
+    rw [Matrix.mul_apply]
     refine sum_congr rfl fun b _ => ?_
-    rw [mul_apply, sum_mul, conjTranspose_apply]
+    rw [Matrix.mul_apply, sum_mul, conjTranspose_apply]
     refine sum_congr rfl fun a _ => ?_
     simp only [stinespring, of_apply, star_mul', ← hsq, ← hc]
     rw [hsq, sqrt_choi_conj K, ← hsq, Complex.star_def]
@@ -518,7 +518,7 @@ theorem map_eq_sum_stinespring (K : KrausFamily k l) (X : Matrix k k ℂ) (o o' 
   calc ∑ a, ∑ b, X a b * K.map (single a b 1) o o'
       = ∑ a, ∑ b, ∑ e : l × k, c * sq (o, a) e * X a b * ((starRingEnd ℂ) c * sq e (o', b)) := by
         refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
-        rw [← hk a b, ← sqrt_choi_mul_self K, mul_apply, ← hsq, mul_sum, mul_sum]
+        rw [← hk a b, ← sqrt_choi_mul_self K, Matrix.mul_apply, ← hsq, mul_sum, mul_sum]
         refine sum_congr rfl fun e _ => ?_
         rw [← hcc]
         ring

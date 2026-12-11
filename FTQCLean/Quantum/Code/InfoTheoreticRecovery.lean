@@ -98,10 +98,10 @@ theorem traceEntropy_ptrR_vecMulVec (v : P × Q → ℂ) :
   set G : Matrix P Q ℂ := Matrix.of fun p q ↦ v (p, q)
   have h1 : ptrR (vecMulVec v (star v)) = G * Gᴴ := by
     ext p p'
-    simp [ptrR, vecMulVec_apply, mul_apply, G]
+    simp [ptrR, vecMulVec_apply, Matrix.mul_apply, G]
   have h2 : ptrL (vecMulVec v (star v)) = (Gᴴ * G).transpose := by
     ext q q'
-    simp only [ptrL, vecMulVec_apply, Pi.star_apply, transpose_apply, mul_apply,
+    simp only [ptrL, vecMulVec_apply, Pi.star_apply, transpose_apply, Matrix.mul_apply,
       conjTranspose_apply, of_apply, G]
     exact Finset.sum_congr rfl fun p _ ↦ mul_comm _ _
   rw [h1, h2, ConditionalMovement.QuantumSSA.traceEntropy_transpose
@@ -139,7 +139,7 @@ noncomputable def refEnvState (K : KrausFamily (Fin M) B) :
 
 theorem maxEntState_eq_vecMulVec (k : Type) [Fintype k] [DecidableEq k] (p q : k × k) :
     maxEntState k p q = maxEntVec k p * star (maxEntVec k q) := by
-  simp [maxEntState, maxEntCol, mul_apply, conjTranspose_apply]
+  simp [maxEntState, maxEntCol, Matrix.mul_apply, conjTranspose_apply]
 
 omit [Fintype B] [DecidableEq B] in
 /-- **`Ω` purifies the output**: `ρ_{BR}((b, r), (b', r')) = ∑_e Ω((r, e), b) Ω((r', e), b')^*`. -/
@@ -163,7 +163,7 @@ theorem ptrL_maxEntState [NeZero M] :
   have : Nonempty (Fin M) := ⟨⟨0, Nat.pos_of_ne_zero (NeZero.ne M)⟩⟩
   ext r r'
   change ∑ x, maxEntState (Fin M) (x, r) (x, r') = _
-  simp only [maxEntState_apply, Matrix.smul_apply, one_apply, Complex.real_smul]
+  simp only [maxEntState_apply, Matrix.smul_apply, Matrix.one_apply, Complex.real_smul]
   by_cases h : r = r'
   · subst h
     simp [Finset.sum_ite_eq']
@@ -347,7 +347,7 @@ theorem isTP_recoveryOfIsometry [NeZero M] {E J : Type} [Fintype E] [Fintype J]
   change ∑ k : E ⊕ J, ((recoveryOfIsometry V).op k)ᴴ * (recoveryOfIsometry V).op k = 1
   rw [← hV]
   ext b b'
-  simp only [Matrix.sum_apply, Fintype.sum_sum_type, mul_apply, conjTranspose_apply,
+  simp only [Matrix.sum_apply, Fintype.sum_sum_type, Matrix.mul_apply, conjTranspose_apply,
     Fintype.sum_prod_type]
   simp only [recoveryOfIsometry, Sum.elim_inl, Sum.elim_inr, of_apply, apply_ite star,
     star_zero, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
@@ -367,7 +367,7 @@ theorem overlap_eq_sum_normSq [NeZero M] {ι : Type} [Fintype ι] {w : ι → Fi
     push_cast
     simp only [Complex.normSq_eq_conj_mul_self, ← Complex.star_def, star_sum, star_mul',
       star_star, Finset.sum_mul_sum]
-    simp only [Matrix.trace, Matrix.diag, mul_apply, maxEntState_eq_vecMulVec, hσ,
+    simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, maxEntState_eq_vecMulVec, hσ,
       Finset.mul_sum]
     refine (Finset.sum_congr rfl fun i _ ↦ Finset.sum_comm).trans ?_
     rw [Finset.sum_comm]
@@ -452,8 +452,8 @@ theorem star_purifiedOutput_dotProduct [NeZero M] {K : KrausFamily (Fin M) B} (h
 theorem one_kronecker_mulVec_apply {A S R : Type} [Fintype A] [DecidableEq A] [Fintype R]
     (V : Matrix S R ℂ) (ψ : A × R → ℂ) (a : A) (j : S) :
     (((1 : Matrix A A ℂ) ⊗ₖ V) *ᵥ ψ) (a, j) = ∑ b, V j b * ψ (a, b) := by
-  simp only [mulVec, dotProduct, Fintype.sum_prod_type, kroneckerMap_apply, one_apply, ite_mul,
-    one_mul, zero_mul]
+  simp only [mulVec, dotProduct, Fintype.sum_prod_type, kroneckerMap_apply, Matrix.one_apply,
+    ite_mul, one_mul, zero_mul]
   rw [Finset.sum_eq_single a (fun x _ hx ↦ by simp [Ne.symm hx]) (by simp)]
   simp
 
@@ -486,7 +486,7 @@ theorem exists_recovery_of_refMutualInfo_le [NeZero M] {K : KrausFamily (Fin M) 
     have : Nonempty (Fin M) := ⟨⟨0, Nat.pos_of_ne_zero (NeZero.ne M)⟩⟩
     ext r r'
     simp only [partialTraceRight_apply, vecMulVec_apply, Pi.star_apply, φM, maxEntVec_mul_star,
-      Matrix.smul_apply, one_apply, Complex.real_smul, Fintype.card_fin]
+      Matrix.smul_apply, Matrix.one_apply, Complex.real_smul, Fintype.card_fin]
     by_cases h : r = r'
     · subst h
       simp [Finset.sum_ite_eq']

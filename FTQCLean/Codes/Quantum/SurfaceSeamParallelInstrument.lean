@@ -47,10 +47,10 @@ def prepare (m : ℕ) : Layer (grid m) KrausGate (Boundary m) (Register m) := .o
 def readout (m : ℕ) : Layer (grid m) KrausGate (Register m) (Boundary m) := .ofOnsite endSite
 
 def ready (m : ℕ) : (prepare m).Index :=
-  ⟨fun b => False.elim (notMem_empty _ b.2),fun w => by rcases w with ⟨_|_,_⟩ <;> exact ()⟩
+  ⟨fun b => False.elim (notMem_empty _ b.property),fun w => by rcases w with ⟨_|_,_⟩ <;> exact ()⟩
 
 def atRead (s : Word m) : (readout m).Index :=
-  ⟨fun b => False.elim (notMem_empty _ b.2),fun w => by
+  ⟨fun b => False.elim (notMem_empty _ b.property),fun w => by
     rcases w with ⟨r|q,_⟩
     · exact s r
     · exact ()⟩
@@ -163,7 +163,7 @@ noncomputable def recordEquiv (m : ℕ) : (instrument m).Index ≃ Word m where
     rcases p with ⟨j,k⟩
     have eq : ready m = j := by
       apply Prod.ext
-      · exact funext fun b => False.elim (notMem_empty _ b.2)
+      · exact funext fun b => False.elim (notMem_empty _ b.property)
       · funext ⟨w,hw⟩
         cases w <;> rfl
     apply Sigma.ext eq
@@ -174,7 +174,7 @@ noncomputable def recordEquiv (m : ℕ) : (instrument m).Index ≃ Word m where
     · apply only_couplings
     · apply Sigma.ext
       · apply Prod.ext
-        · exact funext fun b => False.elim (notMem_empty _ b.2)
+        · exact funext fun b => False.elim (notMem_empty _ b.property)
         · funext ⟨w,hw⟩
           cases w <;> rfl
       · exact heq_of_eq rfl

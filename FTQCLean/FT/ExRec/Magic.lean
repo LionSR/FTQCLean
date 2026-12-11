@@ -93,7 +93,7 @@ theorem tCorr_teleport (j : lam) (a : Symp lam F2) (ψ : (lam → F2) → ℂ) :
   change ((HierarchyTeleportation.teleportCorr (tUnitary j) (GenPauli.ofSymp a) :
     Matrix.unitaryGroup (lam → F2) ℂ) : Matrix (lam → F2) (lam → F2) ℂ) *ᵥ _ = _
   rw [HierarchyTeleportation.coe_teleportCorr]
-  exact HierarchyTeleportation.gate_teleportation (tUnitary j).2
+  exact HierarchyTeleportation.gate_teleportation (tUnitary j).property
     (Pauli.toMatrix_mem_unitaryGroup _) ψ
 
 variable (Pr : FTProtocol S L t)

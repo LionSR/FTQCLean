@@ -33,7 +33,7 @@ def word (p : (measure m).Index) (i : Fin m) : F2 :=
   p.2 ⟨.inr (.inr i), by simp [measure,Layer.ofOnsite]⟩
 
 private def wordIndex (t : Fin m → F2) : (measure m).Index :=
-  ⟨fun b => False.elim (notMem_empty _ b.2),fun w => by
+  ⟨fun b => False.elim (notMem_empty _ b.property),fun w => by
     rcases w with ⟨r|(q|i),h⟩
     · exact ()
     · exact ()
@@ -44,7 +44,7 @@ def wordEquiv (m : ℕ) : (measure m).Index ≃ (Fin m → F2) where
   invFun := wordIndex
   left_inv p := by
     apply Prod.ext
-    · exact funext fun b => False.elim (notMem_empty _ b.2)
+    · exact funext fun b => False.elim (notMem_empty _ b.property)
     · funext ⟨w,h⟩
       rcases w with r|(q|i) <;> rfl
   right_inv _ := rfl
@@ -132,7 +132,7 @@ theorem protocol_components (j : (protocol m).Index) :
       exact congrArg (_ * ·) (submatrix_mul_equiv _ _ input (outputEquiv m) input).symm
 
 private def frameIndex (t : Fin m → F2) : (frameLayer t).Index :=
-  ⟨fun b => False.elim (notMem_empty _ b.2),fun w => by
+  ⟨fun b => False.elim (notMem_empty _ b.property),fun w => by
     rcases w with ⟨r|(q|i),h⟩ <;> exact ()⟩
 
 private def splitEquiv (m : ℕ) : (splitCircuit m).Index ≃ (Fin m → F2) where
@@ -149,7 +149,7 @@ private def splitEquiv (m : ℕ) : (splitCircuit m).Index ≃ (Fin m → F2) whe
       apply heq_of_eq
       apply Sigma.ext
       · apply Prod.ext
-        · exact funext fun z => False.elim (notMem_empty _ z.2)
+        · exact funext fun z => False.elim (notMem_empty _ z.property)
         · funext ⟨w,hw⟩
           rcases w with r|(v|k) <;> rfl
       · exact heq_of_eq rfl

@@ -107,14 +107,14 @@ structure IsNonBacktrackingWalk (G : SimpleGraph V) {m : ℕ} (v : Fin (m + 1) �
   /-- Every consecutive pair of vertices is joined by an edge of `G`. -/
   adj : ∀ i : Fin m, G.Adj (v i.castSucc) (v i.succ)
   /-- The walk never immediately steps back to the vertex visited two steps earlier. -/
-  noBacktrack : ∀ i : Fin (m - 1), v ⟨i.1, by omega⟩ ≠ v ⟨i.1 + 2, by omega⟩
+  noBacktrack : ∀ i : Fin (m - 1), v ⟨i.val, by omega⟩ ≠ v ⟨i.val + 2, by omega⟩
 
 instance instDecidableIsNonBacktrackingWalk (G : SimpleGraph V) [DecidableEq V]
     [DecidableRel G.Adj] {m : ℕ} (v : Fin (m + 1) → V) :
     Decidable (G.IsNonBacktrackingWalk v) :=
   decidable_of_iff
     ((∀ i : Fin m, G.Adj (v i.castSucc) (v i.succ)) ∧
-      (∀ i : Fin (m - 1), v ⟨i.1, by omega⟩ ≠ v ⟨i.1 + 2, by omega⟩))
+      (∀ i : Fin (m - 1), v ⟨i.val, by omega⟩ ≠ v ⟨i.val + 2, by omega⟩))
     ⟨fun h => ⟨h.1, h.2⟩, fun h => ⟨h.adj, h.noBacktrack⟩⟩
 
 /-- A *simple path* of length `m` in `G` is a walk `v : Fin (m + 1) → V` whose vertices are
@@ -138,7 +138,7 @@ theorem IsSimplePath.isNonBacktrackingWalk {G : SimpleGraph V} {m : ℕ} {v : Fi
   adj := h.adj
   noBacktrack i heq := by
     have hfin := h.injective heq
-    have hval : i.1 = i.1 + 2 := congrArg Fin.val hfin
+    have hval : i.val = i.val + 2 := congrArg Fin.val hfin
     omega
 
 /-- The prefix of length `m` of a non-backtracking walk of length `m + 1` is non-backtracking. -/
@@ -148,7 +148,7 @@ theorem IsNonBacktrackingWalk.prefix {G : SimpleGraph V} {m : ℕ} {w : Fin (m +
   adj i := by
     rw [← Fin.succ_castSucc]
     exact hw.adj i.castSucc
-  noBacktrack i := hw.noBacktrack ⟨i.1, by omega⟩
+  noBacktrack i := hw.noBacktrack ⟨i.val, by omega⟩
 
 /-- The finset of `Sym2 V` edges traversed by a vertex sequence `v : Fin (m + 1) → V`. -/
 def walkSym2Edges [DecidableEq V] {m : ℕ} (v : Fin (m + 1) → V) : Finset (Sym2 V) :=
@@ -218,7 +218,7 @@ private lemma card_nonBacktrackingWalksFromEdge_succ_le (G : SimpleGraph V) [Fin
     ∀ k : ℕ, (G.nonBacktrackingWalksFromEdge u₀ u₁ (k + 1) (Nat.succ_pos k)).card ≤ (Δ - 1) ^ k
   | 0 => by
     rw [pow_zero]
-    let w₀ : Fin 2 → V := fun i => if i.1 = 0 then u₀ else u₁
+    let w₀ : Fin 2 → V := fun i => if i.val = 0 then u₀ else u₁
     have hsub : G.nonBacktrackingWalksFromEdge u₀ u₁ 1 (Nat.succ_pos 0) ⊆ {w₀} := by
       intro w hw
       rw [mem_singleton]

@@ -346,7 +346,7 @@ private lemma cast_mul_choose_le_mul_exp_pow {Δ t s : ℕ} (ht : 1 ≤ t) (hts 
       gcongr
       linarith [Real.add_one_le_exp u]
     have hexp_eq : Real.exp u ^ (m - 1) = Real.exp ((t : ℝ) - u) := by
-      rw [← Real.exp_nat_mul, hm1_cast]
+      rw [← Real.exp_natCast_mul, hm1_cast]
       congr 1
       simp only [u]
       field_simp
@@ -383,7 +383,7 @@ private lemma cast_mul_choose_le_mul_exp_pow {Δ t s : ℕ} (ht : 1 ≤ t) (hts 
     rw [← pow_succ', Nat.sub_add_cancel hm]
   have hrhs : Real.exp ((t : ℝ) - 1) * (Real.exp 1 * (Δ : ℝ)) ^ m =
       (Δ : ℝ) ^ m * Real.exp ((m : ℝ) + (t : ℝ) - 1) := by
-    rw [mul_pow, ← Real.exp_nat_mul, mul_one]
+    rw [mul_pow, ← Real.exp_natCast_mul, mul_one]
     calc Real.exp ((t : ℝ) - 1) * (Real.exp (m : ℝ) * (Δ : ℝ) ^ m)
         = (Δ : ℝ) ^ m * (Real.exp ((t : ℝ) - 1) * Real.exp (m : ℝ)) := by ring
       _ = (Δ : ℝ) ^ m * Real.exp ((m : ℝ) + (t : ℝ) - 1) := by
@@ -423,7 +423,7 @@ private lemma exists_adj_of_walk_mem_notMem {V : Type*} {G : SimpleGraph V} {S U
   | @cons u v c hadj W' ih =>
     by_cases hv : v.val ∈ U
     · exact ih hv hb
-    · exact ⟨u.val, ha, v.val, v.2, hv, hadj⟩
+    · exact ⟨u.val, ha, v.val, v.property, hv, hadj⟩
 
 end ConnectedSetCount
 
@@ -475,8 +475,8 @@ theorem isConnectedFinset_iff_isClusterCover_singleton {G : SimpleGraph V} {v : 
   · rintro ⟨hRS, hreach⟩
     have : Nonempty (S : Set V) := ⟨⟨v, hv⟩⟩
     refine SimpleGraph.Connected.mk fun a b => ?_
-    obtain ⟨ra, hra, ha⟩ := hreach a.1 a.2
-    obtain ⟨rb, hrb, hb⟩ := hreach b.1 b.2
+    obtain ⟨ra, hra, ha⟩ := hreach a.val a.property
+    obtain ⟨rb, hrb, hb⟩ := hreach b.val b.property
     have hra' : ra = v := mem_singleton.1 hra
     have hrb' : rb = v := mem_singleton.1 hrb
     subst hra'
@@ -520,7 +520,7 @@ private lemma nbr_adj {G : SimpleGraph V} [DecidableRel G.Adj] {Δ : ℕ} {v w :
   split_ifs at h with hj
   have hw := Option.some.inj h
   rw [← hw]
-  exact (mem_neighborFinset G v _).1 ((G.neighborFinset v).equivFin.symm ⟨j.val, hj⟩).2
+  exact (mem_neighborFinset G v _).1 ((G.neighborFinset v).equivFin.symm ⟨j.val, hj⟩).property
 
 private lemma nbr_surj {G : SimpleGraph V} [DecidableRel G.Adj] {Δ : ℕ}
     (hΔ : ∀ v, (G.neighborFinset v).card ≤ Δ) {v w : V} (hadj : G.Adj v w) :

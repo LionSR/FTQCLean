@@ -84,6 +84,7 @@ private theorem ideal_near (r : Log) (P : Pauli Wire) {ψ v : Ket} (hψ : ψ ∈
     (hv : v ∈ errorSpan (act P ψ)) : RoundFault.ideal.run r v ∈ errorSpan (act P ψ) := by
   rw [RoundFault.refines]
   change _ • perfect r.selected v ∈ _
+  rw [perfect, LinearMap.comp_apply]
   exact (errorSpan _).smul_mem _ (idealCheck_shifted .phase r.selected.phaseFactory
     r.selected.phaseRaw P hψ
     (idealCheck_shifted .bit r.selected.bitFactory r.selected.bitRaw P hψ hv))
@@ -214,8 +215,9 @@ theorem ideal_all_sectors (r s t : Log) (d : Ket) :
   by_cases hrs : sector r = sector s
   · by_cases hst : sector s = sector t
     · have htr := (hrs.trans hst).symm
-      simp only [hrs.symm, chosen, htr, ↓reduceIte, map_smul, frame_act, smul_smul, and_self]
-      ac_rfl
+      rw [ite_eq_left hrs.symm, ite_eq_left htr, ite_eq_left ⟨hrs, hst⟩, chosen,
+        ite_eq_left hrs, ← hrs, map_smul, map_smul, map_smul, frame_act, smul_smul, smul_smul]
+      exact congrArg (· • _) (by ring)
     · simp [hrs, hst, Ne.symm hst]
   · simp [hrs, Ne.symm hrs]
 

@@ -132,7 +132,7 @@ theorem isShareVec_transversal_iff [Finite B] (L : (B → F) ≃ₗ[F] (B → F)
     IsShareVec α k (L s) (transversal L x) ↔ IsShareVec α k s x := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.map L.toLinearMap⟩
   have h' := h.map L.symm.toLinearMap
-  simp only [LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] at h'
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] at h'
   convert h' using 1
   funext b i
   change x b i = L.symm (L fun b' ↦ x b' i) b
@@ -178,7 +178,7 @@ theorem exists_isRecombination (hα : Function.Injective α) (hk : k ≤ Fintype
     have hf' : ∀ i, (f : F[X]).eval (α i) = 0 := fun i ↦ congrFun hf i
     by_contra hne
     refine hne (eq_zero_of_natDegree_lt_card_of_eval_eq_zero _ hα hf' ?_)
-    have hdeg := mem_degreeLT.mp f.2
+    have hdeg := mem_degreeLT.mp f.property
     exact ((natDegree_lt_iff_degree_lt hne).mpr hdeg).trans_le hk
   obtain ⟨g, hg⟩ := ev.exists_leftInverse_of_injective hker
   let φ : (ι → F) →ₗ[F] F := (leval 0).comp ((degreeLT F k).subtype.comp g)

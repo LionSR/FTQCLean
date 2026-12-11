@@ -289,7 +289,7 @@ theorem embMat_mem_unitary {e : κ → ι} (he : Function.Injective e)
 /-- A `κ`-qubit unitary placed on the qubits `e κ` of the register. -/
 noncomputable def embU {e : κ → ι} (he : Function.Injective e)
     (U : Matrix.unitaryGroup (κ → F2) ℂ) : Matrix.unitaryGroup (ι → F2) ℂ :=
-  ⟨embMat e U, embMat_mem_unitary he U.2⟩
+  ⟨embMat e U, embMat_mem_unitary he U.property⟩
 
 theorem onSite_apply_entry' {ν : Type*} [Fintype ν] [DecidableEq ν] (j : ν)
     (K : Matrix F2 F2 ℂ) (t s : ν → F2) :
@@ -430,7 +430,7 @@ theorem compiled_budget {T : ℕ} (hT : 0 < T) (U : Fin T → Matrix.unitaryGrou
   refine ⟨hdist', fun D' q pl hD' hq0 hq1 hq hpl => ?_⟩
   have hU : (List.ofFn fun i => (U i : Matrix (ι → F2) (ι → F2) ℂ)).prod ∈
       unitary (Matrix (ι → F2) (ι → F2) ℂ) :=
-    SolovayKitaev.list_prod_ofFn_mem_unitary fun i => (U i).2
+    SolovayKitaev.list_prod_ofFn_mem_unitary fun i => (U i).property
   have hideal := isProbDist_born (n := ι → F2)
     (ψ := circuitOut (List.ofFn fun i => (U i : Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)
     (by rw [norm_circuitOut_of_unitary hU, hψ])

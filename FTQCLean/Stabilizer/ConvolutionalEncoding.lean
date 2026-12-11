@@ -849,8 +849,8 @@ def bottleneckState (ψ : P × M → ℂ) (B : Matrix (M × R × F₁) (M × R �
 omit [DecidableEq R] in
 theorem opR_mulVec (E : Matrix R R ℂ) (v : P × M × R × F₁ × F₂ → ℂ) (i : P × M × R × F₁ × F₂) :
     (opR E *ᵥ v) i = ∑ r', E i.2.2.1 r' * v (i.1, i.2.1, r', i.2.2.2) := by
-  simp [opR, mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type, one_apply, ite_mul,
-    Finset.sum_ite_eq]
+  simp [opR, mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type, Matrix.one_apply,
+    ite_mul, Finset.sum_ite_eq]
 
 omit [Fintype P] [Fintype M] [Fintype R] [Fintype F₁] [Fintype F₂] in
 theorem opR_one : opR (P := P) (M := M) (F₁ := F₁) (F₂ := F₂) (1 : Matrix R R ℂ) = 1 := by

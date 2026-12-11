@@ -297,16 +297,16 @@ choice of errors after the locations of `Φ`, each supported on its location, an
 `obs` of the final frame. -/
 def toNoisy (C : Circuit Loc Q G Out) : NoisyCircuit Loc Out where
   Real Φ := {E : Loc → Q → G // C.Confined Φ E}
-  out r := pointMass (C.obs (C.run r.1))
+  out r := pointMass (C.obs (C.run r.val))
   ideal := pointMass (C.obs 0)
   isProbDist_out _ := isProbDist_pointMass _
   isProbDist_ideal := isProbDist_pointMass _
   out_empty r := by
-    change pointMass (C.obs (C.run r.1)) = _
-    rw [C.run_eq_zero fun l => r.2.2 l (notMem_empty l)]
+    change pointMass (C.obs (C.run r.val)) = _
+    rw [C.run_eq_zero fun l => r.property.2 l (notMem_empty l)]
 
 theorem toNoisy_out (C : Circuit Loc Q G Out) {Φ : Finset Loc} (r : C.toNoisy.Real Φ) :
-    C.toNoisy.out r = pointMass (C.obs (C.run r.1)) := rfl
+    C.toNoisy.out r = pointMass (C.obs (C.run r.val)) := rfl
 
 end Circuit
 
@@ -394,21 +394,21 @@ def refinement (N : Fin m → Op D G) (B : Fin m → List (Op P G)) (V : (P → 
   parent := Sigma.fst
   sim {Φ} r := by
     classical
-    let E' : Fin m → D → G := fun k => V (runPairs (blockPairs B r.1 k) 0)
+    let E' : Fin m → D → G := fun k => V (runPairs (blockPairs B r.val k) 0)
     have hconf : (ofFn N obs).Confined (Φ.image Sigma.fst) E' := by
       refine ⟨fun k => ?_, fun k hk => ?_⟩
       · refine suppIn_runPairs _ (by rw [map_fst_blockPairs]; exact h2 k) fun p hp => ?_
         obtain ⟨i, -, rfl⟩ := List.mem_map.mp hp
-        exact r.2.1 ⟨k, i⟩
-      · change V (runPairs (blockPairs B r.1 k) 0) = 0
+        exact r.property.1 ⟨k, i⟩
+      · change V (runPairs (blockPairs B r.val k) 0) = 0
         rw [runPairs_zero, map_zero]
         intro p hp
         obtain ⟨i, -, rfl⟩ := List.mem_map.mp hp
-        exact r.2.2 ⟨k, i⟩ fun h => hk (mem_image.mpr ⟨_, h, rfl⟩)
+        exact r.property.2 ⟨k, i⟩ fun h => hk (mem_image.mpr ⟨_, h, rfl⟩)
     refine ⟨⟨E', hconf⟩, ?_⟩
     change pointMass (obs _) = pointMass (obs (V _))
     congr 2
-    change runPairs _ 0 = V ((ofBlocks B (obs ∘ V)).run r.1)
+    change runPairs _ 0 = V ((ofBlocks B (obs ∘ V)).run r.val)
     rw [run_ofBlocks, V_runPairs_flatMap N B V h1, map_zero]
     rfl
 

@@ -105,7 +105,7 @@ structure LocGadget (Q Loc W : Type*) [Fintype Q] [DecidableEq Q] [AddCommMonoid
   /-- The qubits of each location. -/
   supp : Loc → Finset Q
   /-- The operator of the circuit as a multilinear function of the fault operators. -/
-  eval : MultilinearMap ℂ (fun _ : Loc => Matrix (Q → F2) (Q → F2) ℂ) W
+  eval : MultilinearMap (RingHom.id ℂ) (fun _ : Loc => Matrix (Q → F2) (Q → F2) ℂ) W
 
 namespace LocGadget
 
@@ -152,7 +152,8 @@ theorem eval_update_linearComb [DecidableEq Loc] (N : Loc → Matrix (Q → F2) 
     (α β : ℂ) (E F : Matrix (Q → F2) (Q → F2) ℂ) :
     G.eval (Function.update N L (α • E + β • F)) =
       α • G.eval (Function.update N L E) + β • G.eval (Function.update N L F) := by
-  rw [G.eval.map_update_add, G.eval.map_update_smul, G.eval.map_update_smul]
+  rw [G.eval.map_update_add, G.eval.map_update_smul, G.eval.map_update_smul, RingHom.id_apply,
+    RingHom.id_apply]
 
 /-- **Theorem 10.1 (Gottesman, p. 171).** Let `C₁` and `C₂` be two realizations of a gadget that
 differ only at the location `L`, carrying `E` and `F` there, and let `C₃` carry `α E + β F`
@@ -615,8 +616,8 @@ theorem encoderMatrix_mulVec_mem_codeSpace {S : StabCode ι} (F : S.Frame lam κ
 theorem matrix_eq_of_forall_mulVec {m n : Type*} [Fintype n]
     {A B : Matrix m n ℂ} (h : ∀ v, A *ᵥ v = B *ᵥ v) : A = B := by
   classical
-  exact Matrix.toLin'.injective (LinearMap.ext fun v => by
-    rw [Matrix.toLin'_apply, Matrix.toLin'_apply, h v])
+  exact Matrix.mulVecLin_injective (LinearMap.ext fun v => by
+    rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, h v])
 
 /-- **An operator realizes a frame EC gadget with `s` faults** (the frame semantics of a Pauli
 branch). For every Pauli error `E` on the input there is one branch `φ` of the frame gadget `G`

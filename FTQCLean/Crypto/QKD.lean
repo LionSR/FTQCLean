@@ -427,9 +427,9 @@ theorem card_keyOf_fiber (C₁ C₂ : LinearCode F2 ι) (h : C₂ ≤ C₁) (κ 
     Nat.card {v : C₁ // keyOf C₁ C₂ v = κ} = Nat.card C₂ := by
   obtain ⟨v₀, rfl⟩ := (C₂.comap C₁.subtype).mkQ_surjective κ
   refine Nat.card_congr
-    { toFun := fun v ↦ ⟨(v.1 : ι → F2) - v₀, keyOf_eq_keyOf_iff.mp v.2⟩
-      invFun := fun w ↦ ⟨⟨w.1 + v₀, C₁.add_mem (h w.2) v₀.2⟩,
-        keyOf_eq_keyOf_iff.mpr (by simp [w.2])⟩
+    { toFun := fun v ↦ ⟨(v.val : ι → F2) - v₀, keyOf_eq_keyOf_iff.mp v.property⟩
+      invFun := fun w ↦ ⟨⟨w.val + v₀, C₁.add_mem (h w.property) v₀.property⟩,
+        keyOf_eq_keyOf_iff.mpr (by simp [w.property])⟩
       left_inv := fun v ↦ by ext; simp
       right_inv := fun w ↦ by ext; simp }
 
@@ -437,8 +437,8 @@ theorem card_keyOf_fiber (C₁ C₂ : LinearCode F2 ι) (h : C₂ ≤ C₁) (κ 
 theorem card_key_mul_card (C₁ C₂ : LinearCode F2 ι) (h : C₂ ≤ C₁) :
     Nat.card (C₁ ⧸ C₂.comap C₁.subtype) * Nat.card C₂ = Nat.card C₁ := by
   have e : C₂.comap C₁.subtype ≃ C₂ :=
-    { toFun := fun w ↦ ⟨w.1.1, w.2⟩
-      invFun := fun w ↦ ⟨⟨w.1, h w.2⟩, w.2⟩
+    { toFun := fun w ↦ ⟨w.val.val, w.property⟩
+      invFun := fun w ↦ ⟨⟨w.val, h w.property⟩, w.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [← Nat.card_congr e, mul_comm, ← Submodule.card_eq_card_quotient_mul_card]

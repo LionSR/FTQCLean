@@ -316,16 +316,16 @@ theorem _root_.Pauli.mem_or_neg_mem_of_card_eq {S : Subgroup (Pauli ι)}
     rw [Symp.isIsotropic_iff]
     rintro _ ⟨M₁, hM₁, rfl⟩ _ ⟨M₂, hM₂, rfl⟩
     exact Pauli.commute_iff.1 (hComm M₁ hM₁ M₂ hM₂)
-  let f : S → W := fun M => ⟨M.1.toSymp, M.1, M.2, rfl⟩
+  let f : S → W := fun M => ⟨M.val.toSymp, M.val, M.property, rfl⟩
   have hf_bij : Function.Bijective f := by
     refine ⟨fun M₁ M₂ hM => Subtype.ext ?_, fun ⟨v, M, hM, hv⟩ => ⟨⟨M, hM⟩, Subtype.ext hv⟩⟩
-    have hM' : M₁.1.toSymp = M₂.1.toSymp := congrArg Subtype.val hM
-    have h0 : (M₁.1 * M₂.1⁻¹).toSymp = 0 := by
+    have hM' : M₁.val.toSymp = M₂.val.toSymp := congrArg Subtype.val hM
+    have h0 : (M₁.val * M₂.val⁻¹).toSymp = 0 := by
       rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, hM', add_neg_cancel]
-    have hsc : M₁.1 * M₂.1⁻¹ = scalar (M₁.1 * M₂.1⁻¹).phase :=
+    have hsc : M₁.val * M₂.val⁻¹ = scalar (M₁.val * M₂.val⁻¹).phase :=
       GenPauli.toSymp_eq_zero_iff.1 h0
-    have hk : (M₁.1 * M₂.1⁻¹).phase = 0 :=
-      hPhase _ (hsc ▸ S.mul_mem M₁.2 (S.inv_mem M₂.2))
+    have hk : (M₁.val * M₂.val⁻¹).phase = 0 :=
+      hPhase _ (hsc ▸ S.mul_mem M₁.property (S.inv_mem M₂.property))
     rw [hk, GenPauli.scalar_zero] at hsc
     exact mul_inv_eq_one.1 hsc
   have hW_card : Nat.card W = 2 ^ Fintype.card ι := by

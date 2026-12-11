@@ -1200,7 +1200,7 @@ theorem tri17_xDistance : tri17.toCSSCode.xDistance = 5 := by
   refine le_antisymm ?_ ?_
   · have hle := iInf_le
       (fun x : {x : Fin 17 → F2 // x ∈ tri17.toCSSCode.C_Z.dual ∧ x ∉ tri17.toCSSCode.C_X} =>
-        (hammingNorm x.1 : ℕ∞))
+        (hammingNorm x.val : ℕ∞))
       ⟨tri17LightWord, tri17LightWord_mem_dual, tri17LightWord_notMem_C_X⟩
     have h5 : hammingNorm tri17LightWord = 5 := by decide
     simpa [CSSCode.xDistance, h5] using hle
@@ -1339,7 +1339,7 @@ theorem tri19_xDistance : tri19.toCSSCode.xDistance = 5 := by
   refine le_antisymm ?_ ?_
   · have hle := iInf_le
       (fun x : {x : Fin 19 → F2 // x ∈ tri19.toCSSCode.C_Z.dual ∧ x ∉ tri19.toCSSCode.C_X} =>
-        (hammingNorm x.1 : ℕ∞))
+        (hammingNorm x.val : ℕ∞))
       ⟨tri19LightWord, tri19LightWord_mem_dual, tri19LightWord_notMem_C_X⟩
     have h5 : hammingNorm tri19LightWord = 5 := by decide
     simpa [CSSCode.xDistance, h5] using hle
@@ -2299,7 +2299,7 @@ theorem hex666_1_1_xDistance : (hex666 1 1).toCSSCode.xDistance = 4 := by
   · have hle := iInf_le
       (fun x : {x : HexVert 1 1 → F2 //
         x ∈ (hex666 1 1).toCSSCode.C_Z.dual ∧ x ∉ (hex666 1 1).toCSSCode.C_X} =>
-        (hammingNorm x.1 : ℕ∞))
+        (hammingNorm x.val : ℕ∞))
       ⟨hex11LightWord, hex11LightWord_mem_dual, hex11LightWord_notMem_C_X⟩
     have h4 : hammingNorm hex11LightWord = 4 := by decide
     simpa [CSSCode.xDistance, h4] using hle
@@ -2696,8 +2696,9 @@ abbrev Tetra15Face : Type := {p : Fin 4 × Fin 4 × F2 // p.1 ≠ p.2.1 ∧ (p.2
 punctured quantum Reed-Muller code `QRM15` (Bombin & Martin-Delgado, PRL 98, 160502 (2007);
 Kubica, Yoshida, and Pastawski, 2015). -/
 def tetra15 : ColorComplex3D Tetra15Vert (Fin 4) Tetra15Face where
-  cell c := Finset.univ.filter fun v : Tetra15Vert => v.1 c = 1
-  face f := Finset.univ.filter fun v : Tetra15Vert => v.1 f.1.1 = 1 ∧ v.1 f.1.2.1 = f.1.2.2
+  cell c := Finset.univ.filter fun v : Tetra15Vert => v.val c = 1
+  face f := Finset.univ.filter fun v : Tetra15Vert =>
+    v.val f.val.1 = 1 ∧ v.val f.val.2.1 = f.val.2.2
   cellColor c := c
   eight_dvd_cell := by decide
   four_dvd_cell_inter := by decide
@@ -2728,7 +2729,7 @@ theorem tetra15_toCSSCode_eq_QRM15 : tetra15.toCSSCode = QRM15 := by
     funext v
     simp only [ColorComplex3D.checkMatrixX_row, colorIndicator_apply, tetra15, Finset.mem_filter,
       Finset.mem_univ, true_and, puncturedMonomial_singleton]
-    rcases F2.eq_zero_or_eq_one (v.1 c) with h | h <;> simp [h]
+    rcases F2.eq_zero_or_eq_one (v.val c) with h | h <;> simp [h]
   have hface_row_one : ∀ (i j : Fin 4) (hij : i < j),
       tetra15.checkMatrixZ.row ⟨(i, j, 1), ⟨ne_of_lt hij, fun _ => hij⟩⟩ =
         puncturedMonomial {i, j} := by
@@ -2737,8 +2738,8 @@ theorem tetra15_toCSSCode_eq_QRM15 : tetra15.toCSSCode = QRM15 := by
     simp only [ColorComplex3D.checkMatrixZ_row, colorIndicator_apply, tetra15, Finset.mem_filter,
       Finset.mem_univ, true_and, puncturedMonomial_apply,
       Finset.prod_pair (ne_of_lt hij)]
-    rcases F2.eq_zero_or_eq_one (v.1 i) with hi | hi <;>
-      rcases F2.eq_zero_or_eq_one (v.1 j) with hj | hj <;> simp [hi, hj]
+    rcases F2.eq_zero_or_eq_one (v.val i) with hi | hi <;>
+      rcases F2.eq_zero_or_eq_one (v.val j) with hj | hj <;> simp [hi, hj]
   have hface_row_zero : ∀ (i j : Fin 4) (hij : i ≠ j),
       tetra15.checkMatrixZ.row ⟨(i, j, 0), ⟨hij, fun (h : (0 : F2) = 1) => absurd h (by decide)⟩⟩ =
         puncturedMonomial {i} + puncturedMonomial {i, j} := by
@@ -2747,8 +2748,8 @@ theorem tetra15_toCSSCode_eq_QRM15 : tetra15.toCSSCode = QRM15 := by
     simp only [ColorComplex3D.checkMatrixZ_row, colorIndicator_apply, tetra15, Finset.mem_filter,
       Finset.mem_univ, true_and, Pi.add_apply, puncturedMonomial_singleton,
       puncturedMonomial_apply, Finset.prod_pair hij]
-    rcases F2.eq_zero_or_eq_one (v.1 i) with hi | hi <;>
-      rcases F2.eq_zero_or_eq_one (v.1 j) with hj | hj <;>
+    rcases F2.eq_zero_or_eq_one (v.val i) with hi | hi <;>
+      rcases F2.eq_zero_or_eq_one (v.val j) with hj | hj <;>
       simp [hi, hj, CharTwo.add_self_eq_zero]
   apply CSSCode.ext
   · rw [ColorComplex3D.toCSSCode_C_X, LinearCode.ofGenerator, QRM15,

@@ -389,8 +389,8 @@ def gadList (l : L) (ins : Instr Q K) : List (Site t P × FInstr t Q K) :=
 /-- **The EC gadget of the link `k`**: measurement of the block into its scratch cells, then the
 correction of every bit that disagrees with the majority. -/
 def ecList (k : Link P) : List (Site t P × FInstr t Q K) :=
-  measPhase t k.1.2 (fun i => DagExRec.Site.ec k (Sum.inl i)) (List.finRange (2 * t + 1)) ++
-    corrPhase t k.1.2 (fun i => DagExRec.Site.ec k (Sum.inr i)) (List.finRange (2 * t + 1))
+  measPhase t k.val.2 (fun i => DagExRec.Site.ec k (Sum.inl i)) (List.finRange (2 * t + 1)) ++
+    corrPhase t k.val.2 (fun i => DagExRec.Site.ec k (Sum.inr i)) (List.finRange (2 * t + 1))
 
 /-- The EC gadgets of the outgoing links of the location `l`, on its bits `qs`. -/
 def ecsOf (l : L) (qs : List Q) : List (Site t P × FInstr t Q K) :=
@@ -416,17 +416,17 @@ and the cells `(inl c, i)` alone. -/
 theorem run_ecList (k : Link P) (F : Site t P → Option Fault)
     (s : St (Q × Fin (2 * t + 1)) ((K ⊕ Q) × Fin (2 * t + 1))) :
     (∀ q' j, (run (ecList t P k) F s).x (q', j) =
-      if q' = k.1.2 then ecOut F (smOf t P k) (scOf t P k) (fun i => s.x (k.1.2, i)) j
+      if q' = k.val.2 then ecOut F (smOf t P k) (scOf t P k) (fun i => s.x (k.val.2, i)) j
       else s.x (q', j)) ∧
     ∀ c j, (run (ecList t P k) F s).r (Sum.inl c, j) = s.r (Sum.inl c, j) := by
   rw [ecList, run_append]
-  obtain ⟨m1, m2, m3⟩ := run_measPhase t (K := K) k.1.2 (smOf t P k) F _
+  obtain ⟨m1, m2, m3⟩ := run_measPhase t (K := K) k.val.2 (smOf t P k) F _
     (List.nodup_finRange _) s
-  obtain ⟨c1, c2⟩ := run_corrPhase t (K := K) k.1.2 (scOf t P k) F _ (List.nodup_finRange _)
-    (run (measPhase t k.1.2 (smOf t P k) (List.finRange (2 * t + 1))) F s)
+  obtain ⟨c1, c2⟩ := run_corrPhase t (K := K) k.val.2 (scOf t P k) F _ (List.nodup_finRange _)
+    (run (measPhase t k.val.2 (smOf t P k) (List.finRange (2 * t + 1))) F s)
   refine ⟨fun q' j => ?_, fun c j => by rw [c2, m3]⟩
   rw [c1]
-  by_cases hq : q' = k.1.2
+  by_cases hq : q' = k.val.2
   · subst hq
     simp only [List.mem_finRange, and_true, ↓reduceIte]
     rw [m1]
@@ -494,7 +494,7 @@ variable (t P) in
 /-- The location of `C` whose exRec part a site is: the producer of the link of an EC location,
 the location of a gadget location. -/
 def owner : Site t P → L
-  | Sum.inl (k, _) => k.1.1
+  | Sum.inl (k, _) => k.val.1
   | Sum.inr ⟨j, _⟩ => j
 
 omit [DecidableEq K] in
@@ -527,7 +527,7 @@ theorem mem_ecList {k : Link P} {s : Site t P} (h : s ∈ (ecList t P k).map Pro
 omit [DecidableEq K] in
 theorem mem_ecsOf {l : L} {qs : List Q} {s : Site t P}
     (h : s ∈ (ecsOf t P l qs).map Prod.fst) :
-    ∃ (k : Link P) (a : ECLoc t), k.1.1 = l ∧ k.1.2 ∈ qs ∧ s = DagExRec.Site.ec k a := by
+    ∃ (k : Link P) (a : ECLoc t), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k a := by
   obtain ⟨y, hy, rfl⟩ := List.mem_map.mp h
   obtain ⟨q, hq, hy⟩ := List.mem_flatMap.mp hy
   by_cases hl : IsLink P (l, q)
@@ -540,7 +540,7 @@ theorem mem_ecsOf {l : L} {qs : List Q} {s : Site t P}
 omit [DecidableEq K] in
 theorem mem_dite_ecList {l : L} {q : Q} {s : Site t P}
     (h : s ∈ (if h : IsLink P (l, q) then ecList t P ⟨(l, q), h⟩ else []).map Prod.fst) :
-    ∃ (k : Link P) (a : ECLoc t), k.1 = (l, q) ∧ s = DagExRec.Site.ec k a := by
+    ∃ (k : Link P) (a : ECLoc t), k.val = (l, q) ∧ s = DagExRec.Site.ec k a := by
   by_cases hl : IsLink P (l, q)
   · rw [dite_eq_left hl] at h
     obtain ⟨a, ha⟩ := mem_ecList h
@@ -607,15 +607,15 @@ theorem mem_ftProg (hc : ∀ l : L, l ∈ P.map Prod.fst) (s : Site t P) :
     s ∈ (ftProg t P).map Prod.fst := by
   rw [ftProg, List.map_flatMap, List.mem_flatMap]
   rcases s with ⟨k, a⟩ | ⟨j, i⟩
-  · obtain ⟨ins, hmem, hq⟩ := exists_of_mem_outs k.2.1
-    refine ⟨(k.1.1, ins), hmem, ?_⟩
+  · obtain ⟨ins, hmem, hq⟩ := exists_of_mem_outs k.property.1
+    refine ⟨(k.val.1, ins), hmem, ?_⟩
     rw [List.map_append, List.mem_append]
     refine Or.inr (List.mem_map.mpr ?_)
-    have hk : IsLink P (k.1.1, k.1.2) := k.2
-    have hmem' : (ecList t P k).map Prod.fst ⊆ (ecsOf t P k.1.1 ins.supp).map Prod.fst := by
+    have hk : IsLink P (k.val.1, k.val.2) := k.property
+    have hmem' : (ecList t P k).map Prod.fst ⊆ (ecsOf t P k.val.1 ins.supp).map Prod.fst := by
       intro s hs
       obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hs
-      refine List.mem_map.mpr ⟨y, List.mem_flatMap.mpr ⟨k.1.2, hq, ?_⟩, rfl⟩
+      refine List.mem_map.mpr ⟨y, List.mem_flatMap.mpr ⟨k.val.2, hq, ?_⟩, rfl⟩
       rw [dite_eq_left hk]
       exact hy
     have hs : (Sum.inl (k, a) : Site t P) ∈ (ecList t P k).map Prod.fst := by

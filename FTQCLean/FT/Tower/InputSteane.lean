@@ -170,20 +170,20 @@ theorem encode_apply (ρ : Matrix (Q → F2) (Q → F2) ℂ) (y y' : FQ P → F2
 /-- The valid basis states of a given logical value, block by block. -/
 def fibEquiv (z : Q → F2) :
     {y : FQ P → F2 // Valid y ∧ lval y = z} ≃ ∀ q, {w : W7 // syn w = 0 ∧ bf (par w) = z q} where
-  toFun y q := ⟨blk y.1 q, y.2.1.2 q, congrFun y.2.2 q⟩
-  invFun f := ⟨fun p => Sum.elim (fun q => bf ((f q).1 p.2)) (fun _ => 0) p.1,
+  toFun y q := ⟨blk y.val q, y.property.1.2 q, congrFun y.property.2 q⟩
+  invFun f := ⟨fun p => Sum.elim (fun q => bf ((f q).val p.2)) (fun _ => 0) p.1,
     ⟨fun _ _ => rfl, fun q => by
-      have e : blk (P := P) (fun p => Sum.elim (fun q => bf ((f q).1 p.2)) (fun _ => 0) p.1) q =
-          (f q).1 := funext fun i => tb_bf _
-      rw [e]; exact (f q).2.1⟩, funext fun q => by
-      have e : blk (P := P) (fun p => Sum.elim (fun q => bf ((f q).1 p.2)) (fun _ => 0) p.1) q =
-          (f q).1 := funext fun i => tb_bf _
-      rw [lval, e]; exact (f q).2.2⟩
+      have e : blk (P := P) (fun p => Sum.elim (fun q => bf ((f q).val p.2)) (fun _ => 0) p.1) q =
+          (f q).val := funext fun i => tb_bf _
+      rw [e]; exact (f q).property.1⟩, funext fun q => by
+      have e : blk (P := P) (fun p => Sum.elim (fun q => bf ((f q).val p.2)) (fun _ => 0) p.1) q =
+          (f q).val := funext fun i => tb_bf _
+      rw [lval, e]; exact (f q).property.2⟩
   left_inv y := Subtype.ext (funext fun p => by
     obtain ⟨b, i⟩ := p
     rcases b with q | b
     · exact bf_tb _
-    · exact (y.2.1.1 b i).symm)
+    · exact (y.property.1.1 b i).symm)
   right_inv f := funext fun q => Subtype.ext (funext fun i => tb_bf _)
 
 /-- **`8 ^ |Q|` valid basis states of each logical value.** -/
@@ -555,7 +555,7 @@ noncomputable def levelReductionI (D : STower.Circuit Out) {ρ : Matrix (D.Q →
   bad Φ := badX D.nodup Φ
   malignant := (CSSTower.levelReduction false D.toHCircuit.toCircuit).malignant
   sim {Φ} F := by
-    obtain ⟨G, hG, h⟩ := bornLawI_sft D hρ (Φ := Φ) F.2
+    obtain ⟨G, hG, h⟩ := bornLawI_sft D hρ (Φ := Φ) F.property
     exact ⟨⟨G, hG⟩, h⟩
   exists_disjoint_witness :=
     (CSSTower.levelReduction false D.toHCircuit.toCircuit).exists_disjoint_witness

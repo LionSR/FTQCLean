@@ -90,7 +90,7 @@ theorem Realizes.mul {M N : Matrix (ZMod 2 × ZMod 2) (ZMod 2 × ZMod 2) ℂ} (h
     (hN : Realizes N) : Realizes (M * N) := by
   obtain ⟨W, hW, h⟩ := hM
   obtain ⟨W', hW', h'⟩ := hN
-  exact ⟨W * W', mul_mem hW hW', mul_intertwine h h'⟩
+  exact ⟨W * W', (Submonoid.closure twoBlockPulses).mul_mem hW hW', mul_intertwine h h'⟩
 
 /-- The gate `M` on the first (`false`) or the second (`true`) encoded qubit. -/
 def blockGate : Bool → Matrix (ZMod 2) (ZMod 2) ℂ →
@@ -450,15 +450,15 @@ theorem phaseRealizes_toPair (U : Matrix.unitaryGroup (Fin 2 → ZMod 2) ℂ) :
     (p := fun (x : Matrix.unitaryGroup (Fin 2 → ZMod 2) ℂ) _ ↦
       PhaseRealizes (toPair (x : Matrix (Fin 2 → ZMod 2) (Fin 2 → ZMod 2) ℂ))) ?_ ?_ ?_ ?_ hU
   · rintro x (⟨j, u, rfl⟩ | hx)
-    · exact phaseRealizes_onSite j u.2
+    · exact phaseRealizes_onSite j u.property
     · rcases hx with rfl | rfl
       · exact phaseRealizes_cnot (by decide)
       · exact phaseRealizes_cnot (by decide)
   · rintro x (⟨j, u, rfl⟩ | hx)
     · rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose]
-      change PhaseRealizes (toPair (Qubit.onSite j u.1)ᴴ)
+      change PhaseRealizes (toPair (Qubit.onSite j u.val)ᴴ)
       rw [Qubit.onSite_conjTranspose]
-      exact phaseRealizes_onSite j (u⁻¹).2
+      exact phaseRealizes_onSite j (u⁻¹).property
     · rcases hx with rfl | rfl
       · rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose]
         change PhaseRealizes (toPair (Clifford.cnot (0 : Fin 2) 1)ᴴ)
@@ -527,7 +527,7 @@ theorem realizes_smul_one {w : ℂ} (hw : ‖w‖ = 1) :
       ← Complex.ofReal_sin]
     ring
   have hsq : ((Real.cos θ : ℂ) - Complex.I * Real.sin θ) ^ 2 = -w := by
-    rw [hcis, ← Complex.exp_nat_mul]
+    rw [hcis, ← Complex.exp_natCast_mul]
     have := Complex.norm_mul_exp_arg_mul_I (-w)
     rw [norm_neg, hw, Complex.ofReal_one, one_mul] at this
     rw [← this]
@@ -589,7 +589,7 @@ theorem exists_twoBlockPulses_eq (U : Matrix.unitaryGroup (ZMod 2 × ZMod 2) ℂ
   have hU' : U' ∈ Matrix.unitaryGroup (Fin 2 → ZMod 2) ℂ := by
     rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.conjTranspose_submatrix,
       Matrix.submatrix_mul_equiv, ← Matrix.star_eq_conjTranspose,
-      Matrix.mem_unitaryGroup_iff'.mp U.2, Matrix.submatrix_one_equiv]
+      Matrix.mem_unitaryGroup_iff'.mp U.property, Matrix.submatrix_one_equiv]
   have h := (phaseRealizes_toPair ⟨U', hU'⟩).realizes
   have he : toPair U' = U := by
     simp [toPair, U', Matrix.submatrix_submatrix]

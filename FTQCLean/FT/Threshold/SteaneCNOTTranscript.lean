@@ -48,8 +48,7 @@ private theorem repeat_correct (r : Log) (x : Ket) (hx : x ∈ code.codeSpace) :
     rw [assemble_coordinates, assemble_single]
   rw [Transcript.ideal_sector]
   simp only [repeated, Transcript.amplitude, and_self, ite_true, coord, Pi.single_eq_same]
-  congr 1
-  ring
+  exact congrArg (· • x) (by ring)
 
 theorem zero_record_nonzero : scalar zeroLog ≠ 0 := by
   simp [Layout.ThreeRound.scalar, RoundFault.coeff, RoundFault.phaseEvent, RoundFault.bitEvent,

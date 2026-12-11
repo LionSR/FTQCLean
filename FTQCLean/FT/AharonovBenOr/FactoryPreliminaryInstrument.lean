@@ -364,6 +364,8 @@ theorem workspaceBank_clean (α : W) (ha : Function.Injective α) (h₀ : ∀ i,
   rw [blankFamily_prepare_op, blank_beforeWorkspace, rawFamily_zero_op]
   simp only [beforeWorkspace, bankProgram, Matrix.mul_assoc]
 
+set_option maxHeartbeats 650000 in
+-- The expanded preparation and bank factors require extra elaboration on RC2.
 theorem workspacePrefix_branch (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (lane : I) (s : S) (K : KrausFamily PUnit D)
     (t : K.Index) (f : W) :
@@ -372,25 +374,28 @@ theorem workspacePrefix_branch (α : W) (ha : Function.Injective α) (h₀ : ∀
       RecoveryComplementaryEarly.Fault.branch p α ha h₀ e (.preliminaryPredicate lane
         (FactoryInitialization.preliminaryWorkspaceInitialization p (zeroLabelCode α h₀ d)
           s (fun a => K.op t a PUnit.unit))) f := by
-  rw [finish_branch p α ha h₀ d (workspaceBank p α ha h₀ e lane s K) t f]
-  unfold RecoveryComplementaryEarly.Fault.branch RecoveryComplementaryEarly.Fault.columns
-  congr 1
-  change control p α ha h₀ * (_ * ((onWorkspace p lane s K).op t *
-    beforeWorkspace p α ha h₀ e)) = _
-  rw [onWorkspace_op]
-  simp only [predicateLocationBeforeTail, prepareWithPredicateLane, workspaceProgram_factor,
-    control, beforeWorkspace]
   let J : Matrix H H ℂ := 1
   let U : Matrix Bank Bank ℂ := PrivateRejectionFlags.predicateBank p (zeroLabelCode α h₀ d)
-  let X := ManyBody.placeAt (X := fun _ : I => Lane) lane
+  let X : Matrix Bank Bank ℂ := ManyBody.placeAt (X := fun _ : I => Lane) lane
     (FactoryInitialization.inputOp p s.val (fun a => K.op t a PUnit.unit))
-  let O := control (R := R) p α ha h₀
-  have h : (J ⊗ₖ U) * (J ⊗ₖ X) = J ⊗ₖ (U * X) := by
+  let A : Matrix (H × Bank) R ℂ := beforeWorkspace p α ha h₀ e
+  let cut := FactoryInitialization.preliminaryWorkspaceInitialization p (zeroLabelCode α h₀ d)
+    s (fun a => K.op t a PUnit.unit)
+  have hwork : (workspaceBank p α ha h₀ e lane s K).op t =
+      (J ⊗ₖ U) * ((J ⊗ₖ X) * A) := by
+    change (J ⊗ₖ U) * ((onWorkspace p lane s K).op t * A) = _
+    rw [onWorkspace_op]
+  have hloc : predicateLocationBeforeTail p α ha h₀ e lane cut =
+      control p α ha h₀ * ((J ⊗ₖ (U * X)) * A) := by
+    simp only [predicateLocationBeforeTail, prepareWithPredicateLane, cut, workspaceProgram_factor,
+      control, J, U, X, A, beforeWorkspace, Matrix.mul_assoc]
+  have hbank : (J ⊗ₖ U) * (J ⊗ₖ X) = J ⊗ₖ (U * X) := by
     rw [← Matrix.mul_kronecker_mul]
     simp [J]
-  simp only [← Matrix.mul_assoc]
-  rw [show (O * (J ⊗ₖ U)) * (J ⊗ₖ X) = O * (J ⊗ₖ (U * X)) by
-    rw [Matrix.mul_assoc, h]]
+  rw [finish_branch p α ha h₀ d (workspaceBank p α ha h₀ e lane s K) t f, hwork]
+  change _ = elementaryTail p (zeroLabelCode α h₀ d) (reedSolomon α (Fintype.card I - d)) f
+    (predicateLocationBeforeTail p α ha h₀ e lane cut)
+  rw [hloc, ← hbank, Matrix.mul_assoc (J ⊗ₖ U) (J ⊗ₖ X) A]
 
 end Workspace
 

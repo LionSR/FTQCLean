@@ -532,8 +532,8 @@ theorem rank_add_numLogical (S : QuditStabCode p ι) : S.rank + S.numLogical = F
 /-- A qudit stabilizer with `r` independent generators has `p ^ r` elements. -/
 theorem card_eq (S : QuditStabCode p ι) : Nat.card S = p ^ S.rank := by
   classical
-  have e : S ≃ S.hat := Equiv.ofBijective (fun P => ⟨P.1.toSymp, toSymp_mem_hat P.2⟩)
-    ⟨fun P Q h => Subtype.ext (S.eq_of_toSymp_eq P.2 Q.2 (congrArg Subtype.val h)),
+  have e : S ≃ S.hat := Equiv.ofBijective (fun P => ⟨P.val.toSymp, toSymp_mem_hat P.property⟩)
+    ⟨fun P Q h => Subtype.ext (S.eq_of_toSymp_eq P.property Q.property (congrArg Subtype.val h)),
       fun ⟨_, P, hP, h⟩ => ⟨⟨P, hP⟩, Subtype.ext h⟩⟩
   have : Fintype S.hat := Fintype.ofFinite _
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Module.card_eq_pow_finrank (K := ZMod p),
@@ -562,7 +562,7 @@ theorem IsGeneratedBy.hat_eq {S : QuditStabCode p ι} {M : κ → QuditPauli p �
 theorem exists_isBasis (S : QuditStabCode p ι) :
     ∃ M : Fin S.rank → QuditPauli p ι, S.IsBasis M := by
   have b : Basis (Fin S.rank) (ZMod p) S.hat := Module.finBasis (ZMod p) S.hat
-  choose M hMS hMb using fun i => mem_hat.1 (b i).2
+  choose M hMS hMb using fun i => mem_hat.1 (b i).property
   have hv : (fun i => (M i).toSymp) = S.hat.subtype ∘ b := funext hMb
   have hle : Subgroup.closure (Set.range M) ≤ S.toSubgroup := by
     rw [Subgroup.closure_le]
@@ -682,13 +682,13 @@ theorem hat_ofGenerators [Fintype κ] (hp : Odd p) (M : κ → QuditPauli p ι)
 noncomputable def ofIsotropic (hp : Odd p) (W : Submodule (ZMod p) (Symp ι (ZMod p)))
     (hW : Symp.IsIsotropic W) : QuditStabCode p ι :=
   let b := Module.finBasis (ZMod p) W
-  ofGenerators hp (fun i => GenPauli.ofSymp (b i).1)
+  ofGenerators hp (fun i => GenPauli.ofSymp (b i).val)
     (fun i j => by
       rw [QuditPauli.commute_iff, GenPauli.toSymp_ofSymp, GenPauli.toSymp_ofSymp]
-      exact Symp.isIsotropic_iff.1 hW _ (b i).2 _ (b j).2)
+      exact Symp.isIsotropic_iff.1 hW _ (b i).property _ (b j).property)
     (by
       rw [GenPauli.isIndependent_iff]
-      have hfun : (fun i => (GenPauli.ofSymp (b i).1 : QuditPauli p ι).toSymp) =
+      have hfun : (fun i => (GenPauli.ofSymp (b i).val : QuditPauli p ι).toSymp) =
           W.subtype ∘ b := funext fun i => GenPauli.toSymp_ofSymp _
       rw [hfun]
       exact b.linearIndependent.map' W.subtype W.ker_subtype)
@@ -697,7 +697,7 @@ noncomputable def ofIsotropic (hp : Odd p) (W : Submodule (ZMod p) (Symp ι (ZMo
 @[simp] theorem hat_ofIsotropic (hp : Odd p) (W : Submodule (ZMod p) (Symp ι (ZMod p)))
     (hW : Symp.IsIsotropic W) : (ofIsotropic hp W hW).hat = W := by
   let b := Module.finBasis (ZMod p) W
-  have hfun : (fun i => (GenPauli.ofSymp (b i).1 : QuditPauli p ι).toSymp) = W.subtype ∘ b :=
+  have hfun : (fun i => (GenPauli.ofSymp (b i).val : QuditPauli p ι).toSymp) = W.subtype ∘ b :=
     funext fun i => GenPauli.toSymp_ofSymp _
   rw [ofIsotropic, hat_ofGenerators, hfun, Set.range_comp, Submodule.span_image, b.span_eq,
     Submodule.map_top, Submodule.range_subtype]
@@ -776,10 +776,10 @@ theorem finrank_dual_hat (S : QuditStabCode p ι) :
 theorem card_normalizer (S : QuditStabCode p ι) :
     Nat.card S.normalizer = p * p ^ (Fintype.card ι + S.numLogical) := by
   let e : S.normalizer ≃ Symp.dual S.hat × ZMod p :=
-    { toFun := fun P => (⟨P.1.toSymp, mem_normalizer_iff_toSymp.1 P.2⟩, P.1.phase)
-      invFun := fun q => ⟨GenPauli.scalar q.2 * GenPauli.ofSymp q.1.1,
-        mem_normalizer_iff_toSymp.2 (by simp [q.1.2])⟩
-      left_inv := fun P => Subtype.ext (GenPauli.eq_scalar_mul_ofSymp P.1).symm
+    { toFun := fun P => (⟨P.val.toSymp, mem_normalizer_iff_toSymp.1 P.property⟩, P.val.phase)
+      invFun := fun q => ⟨GenPauli.scalar q.2 * GenPauli.ofSymp q.1.val,
+        mem_normalizer_iff_toSymp.2 (by simp [q.1.property])⟩
+      left_inv := fun P => Subtype.ext (GenPauli.eq_scalar_mul_ofSymp P.val).symm
       right_inv := fun q => Prod.ext (Subtype.ext (by simp)) (by simp [GenPauli.scalar_mul_eq]) }
   rw [Nat.card_congr e, Nat.card_prod, Module.natCard_eq_pow_finrank (K := ZMod p),
     finrank_dual_hat, Nat.card_zmod, mul_comm]
@@ -813,7 +813,7 @@ def DistGE (S : QuditStabCode p ι) (d : ℕ) : Prop :=
 /-- The combinatorial distance of a qudit stabilizer: the least weight of an element of `N(S)`
 outside `S` up to phase, or `⊤` when `k = 0`. -/
 noncomputable def distance (S : QuditStabCode p ι) : ℕ∞ :=
-  ⨅ v : {v : Symp ι (ZMod p) // v ∈ Symp.dual S.hat ∧ v ∉ S.hat}, (Symp.weight v.1 : ℕ∞)
+  ⨅ v : {v : Symp ι (ZMod p) // v ∈ Symp.dual S.hat ∧ v ∉ S.hat}, (Symp.weight v.val : ℕ∞)
 
 /-- The distance condition in the symplectic space. -/
 theorem distGE_iff_symp {S : QuditStabCode p ι} {d : ℕ} :
@@ -859,7 +859,7 @@ theorem distance_eq_top_iff {S : QuditStabCode p ι} : S.distance = ⊤ ↔ S.nu
   · intro h
     exact le_antisymm (fun v hv => by_contra fun hn => h.false ⟨v, hv, hn⟩) S.hat_le_dual
   · intro h
-    exact ⟨fun v => v.2.2 (h.le v.2.1)⟩
+    exact ⟨fun v => v.property.2 (h.le v.property.1)⟩
 
 theorem exists_inv_mul_toSymp_eq {P : QuditPauli p ι} {t : ℕ} (hP : P.weight ≤ 2 * t) :
     ∃ E F : QuditPauli p ι, E.weight ≤ t ∧ F.weight ≤ t ∧ (E⁻¹ * F).toSymp = P.toSymp := by
@@ -989,11 +989,12 @@ theorem mem_hat_ofCSS {C_X C_Z : LinearCode (ZMod p) ι} {h : C_X ≤ C_Z.dual}
 /-- Linear isomorphism `(ofCSS h).hat ≃ₗ[ZMod p] C_X × C_Z`. -/
 def hatEquivProd_ofCSS {C_X C_Z : LinearCode (ZMod p) ι} (h : C_X ≤ C_Z.dual) :
     (ofCSS h).hat ≃ₗ[ZMod p] C_X × C_Z where
-  toFun v := (⟨Symp.x v.1, (mem_hat_ofCSS.1 v.2).1⟩, ⟨Symp.z v.1, (mem_hat_ofCSS.1 v.2).2⟩)
-  invFun q := ⟨Symp.mk q.1.1 q.2.1, mem_hat_ofCSS.2 ⟨q.1.2, q.2.2⟩⟩
+  toFun v :=
+    (⟨Symp.x v.val, (mem_hat_ofCSS.1 v.property).1⟩, ⟨Symp.z v.val, (mem_hat_ofCSS.1 v.property).2⟩)
+  invFun q := ⟨Symp.mk q.1.val q.2.val, mem_hat_ofCSS.2 ⟨q.1.property, q.2.property⟩⟩
   map_add' _ _ := Prod.ext (Subtype.ext (map_add Symp.x _ _)) (Subtype.ext (map_add Symp.z _ _))
   map_smul' _ _ := Prod.ext (Subtype.ext (map_smul Symp.x _ _)) (Subtype.ext (map_smul Symp.z _ _))
-  left_inv v := Subtype.ext (Symp.mk_x_z v.1)
+  left_inv v := Subtype.ext (Symp.mk_x_z v.val)
   right_inv _ := Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)
 
 /-- The stabilizer rank of a qudit CSS code is `dim C_X + dim C_Z`. -/
@@ -1033,12 +1034,12 @@ theorem mem_normalizer_ofCSS {C_X C_Z : LinearCode (ZMod p) ι} {h : C_X ≤ C_Z
 /-- The `X`-distance of a qudit CSS code: the least Hamming weight of a vector in `C_Z.dual \ C_X`.
 -/
 noncomputable def cssXDistance (C_X C_Z : LinearCode (ZMod p) ι) : ℕ∞ :=
-  ⨅ x : {x : ι → ZMod p // x ∈ C_Z.dual ∧ x ∉ C_X}, (hammingNorm x.1 : ℕ∞)
+  ⨅ x : {x : ι → ZMod p // x ∈ C_Z.dual ∧ x ∉ C_X}, (hammingNorm x.val : ℕ∞)
 
 /-- The `Z`-distance of a qudit CSS code: the least Hamming weight of a vector in `C_X.dual \ C_Z`.
 -/
 noncomputable def cssZDistance (C_X C_Z : LinearCode (ZMod p) ι) : ℕ∞ :=
-  ⨅ z : {z : ι → ZMod p // z ∈ C_X.dual ∧ z ∉ C_Z}, (hammingNorm z.1 : ℕ∞)
+  ⨅ z : {z : ι → ZMod p // z ∈ C_X.dual ∧ z ∉ C_Z}, (hammingNorm z.val : ℕ∞)
 
 theorem le_cssXDistance_iff {C_X C_Z : LinearCode (ZMod p) ι} {d : ℕ} :
     (d : ℕ∞) ≤ cssXDistance C_X C_Z ↔ ∀ x ∈ C_Z.dual, hammingNorm x < d → x ∈ C_X := by
@@ -1121,8 +1122,10 @@ theorem min_minDist_le_distance_ofCSS {C_X C_Z : LinearCode (ZMod p) ι} (h : C_
       (ClassicalCode.minDist (C_X.dual : Set (ι → ZMod p))) ≤ (ofCSS h).distance := by
   rw [distance_ofCSS]
   refine min_le_min (le_iInf fun x => ?_) (le_iInf fun z => ?_)
-  · exact LinearCode.minDist_le_hammingNorm C_Z.dual x.2.1 fun h0 => x.2.2 (h0 ▸ C_X.zero_mem)
-  · exact LinearCode.minDist_le_hammingNorm C_X.dual z.2.1 fun h0 => z.2.2 (h0 ▸ C_Z.zero_mem)
+  · exact LinearCode.minDist_le_hammingNorm C_Z.dual x.property.1
+      fun h0 => x.property.2 (h0 ▸ C_X.zero_mem)
+  · exact LinearCode.minDist_le_hammingNorm C_X.dual z.property.1
+      fun h0 => z.property.2 (h0 ▸ C_Z.zero_mem)
 
 /-! ### Hilbert-space code space, projector, dimension, detection, and distance equivalence -/
 
@@ -1157,9 +1160,9 @@ private theorem eq_projMatrix_of_isHermitian {n : Type*} [Fintype n] [DecidableE
     {Q : Submodule ℂ (n → ℂ)} {P : Matrix n n ℂ} (hH : P.IsHermitian)
     (hmem : ∀ ψ, P *ᵥ ψ ∈ Q) (hfix : ∀ ψ ∈ Q, P *ᵥ ψ = ψ) :
     P = Q.projMatrix := by
-  apply Matrix.toLin'.injective
+  apply Matrix.mulVecLin_injective
   refine LinearMap.ext fun φ => ?_
-  simp only [Matrix.toLin'_apply]
+  simp only [Matrix.mulVecLin_apply]
   refine Matrix.eq_of_forall_star_dotProduct_eq (hmem φ) (Q.projMatrix_mulVec_mem φ) fun ψ hψ => ?_
   rw [Matrix.star_dotProduct_mulVec, hH.eq, hfix ψ hψ, Q.star_dotProduct_projMatrix_mulVec hψ]
 
@@ -1178,8 +1181,7 @@ theorem projector_eq_projMatrix (S : QuditStabCode p ι) :
   · rw [projector, Matrix.IsHermitian, Matrix.conjTranspose_smul, Matrix.conjTranspose_sum]
     have hstar : star ((Nat.card S : ℂ)⁻¹) = (Nat.card S : ℂ)⁻¹ := by simp
     rw [hstar]
-    congr 1
-    refine Finset.sum_bij (fun P _ => P⁻¹) ?_ ?_ ?_ ?_
+    refine congrArg _ (Finset.sum_bij (fun P _ => P⁻¹) ?_ ?_ ?_ ?_)
     · intro P hP
       exact Finset.mem_filter.2 ⟨Finset.mem_univ _, inv_mem (Finset.mem_filter.1 hP).2⟩
     · intro _ _ _ _ h
@@ -1318,9 +1320,9 @@ theorem toMatrix_mem_detectable_iff {S : QuditStabCode p ι} {P : QuditPauli p �
           _ = 0 := by rw [h0, Matrix.mulVec_zero]
       exact hψ₀_ne h1
     have hmul : QuditPauli.toMatrix P * S.projector = c • S.projector := by
-      apply Matrix.toLin'.injective
+      apply Matrix.mulVecLin_injective
       refine LinearMap.ext fun ψ => ?_
-      simp only [Matrix.toLin'_apply, ← Matrix.mulVec_mulVec, Matrix.smul_mulVec]
+      simp only [Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec, Matrix.smul_mulVec]
       exact hact _ (S.projector_eq_projMatrix ▸ S.codeSpace.projMatrix_mulVec_mem ψ)
     by_contra hnot
     have htr := congrArg Matrix.trace hmul
@@ -1455,14 +1457,14 @@ theorem hamming_bound {S : QuditStabCode p ι} {t : ℕ} (hd : S.DistGE (2 * t +
   classical
   obtain ⟨M, hM⟩ := S.exists_isBasis
   let f : {v : Symp ι (ZMod p) // Symp.weight v < t + 1} → (Fin S.rank → ZMod p) :=
-    fun v => QuditPauli.syndrome M (GenPauli.ofSymp v.1)
+    fun v => QuditPauli.syndrome M (GenPauli.ofSymp v.val)
   have hf : Function.Injective f := fun v w hvw => by
-    have hv : (GenPauli.ofSymp v.1 : QuditPauli p ι).weight ≤ t := by
+    have hv : (GenPauli.ofSymp v.val : QuditPauli p ι).weight ≤ t := by
       rw [GenPauli.weight_def, GenPauli.toSymp_ofSymp]
-      exact Nat.lt_succ_iff.1 v.2
-    have hw : (GenPauli.ofSymp w.1 : QuditPauli p ι).weight ≤ t := by
+      exact Nat.lt_succ_iff.1 v.property
+    have hw : (GenPauli.ofSymp w.val : QuditPauli p ι).weight ≤ t := by
       rw [GenPauli.weight_def, GenPauli.toSymp_ofSymp]
-      exact Nat.lt_succ_iff.1 w.2
+      exact Nat.lt_succ_iff.1 w.property
     have hEq := syndrome_injOn_of_not_isDegenerateFor hM.isGeneratedBy hd hn hv hw hvw
     rw [GenPauli.toSymp_ofSymp, GenPauli.toSymp_ofSymp] at hEq
     exact Subtype.ext hEq
@@ -1580,7 +1582,7 @@ theorem cssXDistance_eq : QuditStabCode.cssXDistance classicalCode classicalCode
   refine le_antisymm ?_ ?_
   · have hle := iInf_le
       (fun x : {x : Fin 3 → ZMod 3 // x ∈ classicalCode.dual ∧ x ∉ classicalCode} =>
-        (hammingNorm x.1 : ℕ∞))
+        (hammingNorm x.val : ℕ∞))
       ⟨logicalVec, logicalVec_mem_dual, logicalVec_notMem⟩
     have h2 : hammingNorm logicalVec = 2 := by decide
     simpa [QuditStabCode.cssXDistance, h2] using hle
@@ -1962,7 +1964,7 @@ theorem distance_code (hp : Odd p) : (code p hp).distance = 3 := by
   refine le_antisymm ?_ (QuditStabCode.le_distance_iff.2 (distGE_code p hp))
   have hle := iInf_le
     (fun v : {v : Symp (Fin 5) (ZMod p) // v ∈ Symp.dual (code p hp).hat ∧ v ∉ (code p hp).hat} =>
-      (Symp.weight v.1 : ℕ∞))
+      (Symp.weight v.val : ℕ∞))
     ⟨logicalSymp p, by rw [hat_code]; exact ⟨logicalSymp_mem_dual p, logicalSymp_notMem p⟩⟩
   simpa [QuditStabCode.distance, weight_logicalSymp p] using hle
 

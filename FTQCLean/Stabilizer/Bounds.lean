@@ -82,14 +82,14 @@ theorem hamming_bound {S : StabCode ι} {t : ℕ} (hd : S.DistGE (2 * t + 1))
   classical
   obtain ⟨M, hM⟩ := S.exists_isBasis
   let f : {v : Symp ι F2 // Symp.weight v < t + 1} → (Fin S.rank → F2) :=
-    fun v => Pauli.syndrome M (GenPauli.ofSymp v.1)
+    fun v => Pauli.syndrome M (GenPauli.ofSymp v.val)
   have hf : Function.Injective f := fun v w hvw => by
-    have hv : (GenPauli.ofSymp v.1 : Pauli ι).weight ≤ t := by
+    have hv : (GenPauli.ofSymp v.val : Pauli ι).weight ≤ t := by
       rw [GenPauli.weight_def, GenPauli.toSymp_ofSymp]
-      exact Nat.lt_succ_iff.1 v.2
-    have hw : (GenPauli.ofSymp w.1 : Pauli ι).weight ≤ t := by
+      exact Nat.lt_succ_iff.1 v.property
+    have hw : (GenPauli.ofSymp w.val : Pauli ι).weight ≤ t := by
       rw [GenPauli.weight_def, GenPauli.toSymp_ofSymp]
-      exact Nat.lt_succ_iff.1 w.2
+      exact Nat.lt_succ_iff.1 w.property
     have hEq := syndrome_injOn_of_not_isDegenerateFor hM.isGeneratedBy hd hn hv hw hvw
     rw [GenPauli.toSymp_ofSymp, GenPauli.toSymp_ofSymp] at hEq
     exact Subtype.ext hEq
@@ -108,11 +108,11 @@ theorem hamming_bound {S : StabCode ι} {t : ℕ} (hd : S.DistGE (2 * t + 1))
 private theorem exists_stabCode_hat_eq {V : Submodule F2 (Symp ι F2)} (hV : Symp.IsIsotropic V) :
     ∃ S : StabCode ι, S.hat = V := by
   let b := Module.finBasis F2 V
-  let M : Fin (Module.finrank F2 V) → Pauli ι := fun i => Pauli.herm (b i).1
+  let M : Fin (Module.finrank F2 V) → Pauli ι := fun i => Pauli.herm (b i).val
   have hH : ∀ i, (M i).IsHermitian := fun i => Pauli.isHermitian_herm _
   have hc : ∀ i j, Commute (M i) (M j) := fun i j => by
     rw [Pauli.commute_iff, Pauli.toSymp_herm, Pauli.toSymp_herm]
-    exact Symp.isIsotropic_iff.1 hV _ (b i).2 _ (b j).2
+    exact Symp.isIsotropic_iff.1 hV _ (b i).property _ (b j).property
   have hfun : (fun i => (M i).toSymp) = V.subtype ∘ b := funext fun i => Pauli.toSymp_herm _
   have hi : GenPauli.IsIndependent M := by
     rw [GenPauli.isIndependent_iff, hfun]
@@ -254,7 +254,7 @@ theorem exists_distGE_of_gilbertVarshamov {k d : ℕ} (hk : k ≤ Fintype.card �
       intro g hg V hV
       rw [Symp.isIsotropic_iff]
       rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩
-      simp only [LinearEquiv.coe_coe]
+      simp only [LinearEquiv.coe_toLinearMap]
       rw [hg]
       exact Symp.isIsotropic_iff.1 hV a ha b hb
     have hmap_dual : ∀ (g : Symp ι F2 ≃ₗ[F2] Symp ι F2),
@@ -263,7 +263,7 @@ theorem exists_distGE_of_gilbertVarshamov {k d : ℕ} (hk : k ≤ Fintype.card �
           u ∈ Symp.dual V → g u ∈ Symp.dual (V.map g.toLinearMap) := by
       intro g hg V u hu
       rintro _ ⟨a, ha, rfl⟩
-      simp only [LinearEquiv.coe_coe]
+      simp only [LinearEquiv.coe_toLinearMap]
       rw [hg]
       exact hu a ha
     refine card_nbij' (Submodule.map f.toLinearMap) (Submodule.map f.symm.toLinearMap) ?_ ?_ ?_ ?_

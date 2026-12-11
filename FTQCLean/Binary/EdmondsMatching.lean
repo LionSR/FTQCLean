@@ -725,6 +725,7 @@ private theorem isMatching_union_left {E M M' : Finset (Sym2 V)} (h : IsMatching
     IsMatching (M ∪ M') M :=
   ⟨subset_union_left, h.disjoint⟩
 
+set_option linter.longDeclaration false in
 /-- **The hard half of Berge's theorem.** If a matching `M'` is larger than `M`, there is an
 augmenting path for `M`, alternating between edges of `M'` and of `M`, from an unmatched
 vertex to an unmatched vertex. -/
@@ -923,7 +924,7 @@ theorem exists_augPath_of_card_lt [Finite V] {E : Finset (Sym2 V)} (hE : Looples
         rfl (hM.mono sdiff_subset) (hM'.mono sdiff_subset) (by omega)
       refine AugPath.lift (isMatching_union_left (hM.mono sdiff_subset)) sdiff_subset
         sdiff_subset ?_ P hP
-      rw [sdiff_sdiff_right_self, inf_eq_inter, inter_eq_right.mpr hPM, Finset.disjoint_left]
+      rw [sdiff_sdiff_right_self, inter_eq_right.mpr hPM, Finset.disjoint_left]
       intro v hv hv'
       obtain ⟨f, hf, hvf⟩ := mem_cover.mp hv
       obtain ⟨g, hg, hvg⟩ := mem_cover.mp hv'
@@ -1165,7 +1166,7 @@ theorem adjust_feasible {E : Finset (Sym2 V)} (hE : Loopless E) {O I : Finset V}
     ∀ e ∈ E, w e ≤ pot (adjust O I Δ x) e := by
   intro e he
   induction e using Sym2.ind with
-  | h a b =>
+  | mk a b =>
   have hab : a ≠ b := fun h => hE _ he (Sym2.mk_isDiag_iff.mpr h)
   have hf := hfeas _ he
   have hswap : s(b, a) ∈ E := Sym2.eq_swap ▸ he
@@ -1665,12 +1666,12 @@ def boundaryCost (dist : Sym2 D → ℚ) (bdist : D → ℚ) : Sym2 (D ⊕ D) �
 @[simp] theorem boundaryCost_inl (dist : Sym2 D → ℚ) (bdist : D → ℚ) (e : Sym2 D) :
     boundaryCost dist bdist (e.map Sum.inl) = dist e := by
   induction e using Sym2.ind with
-  | h a b => rfl
+  | mk a b => rfl
 
 @[simp] theorem boundaryCost_inr (dist : Sym2 D → ℚ) (bdist : D → ℚ) (e : Sym2 D) :
     boundaryCost dist bdist (e.map Sum.inr) = 0 := by
   induction e using Sym2.ind with
-  | h a b => rfl
+  | mk a b => rfl
 
 @[simp] theorem boundaryCost_twin (dist : Sym2 D → ℚ) (bdist : D → ℚ) (u : D) :
     boundaryCost dist bdist (twin u) = bdist u := rfl
@@ -1786,7 +1787,7 @@ theorem weight_liftPairing [Fintype D] [DecidableEq D] (dist : Sym2 D → ℚ) (
     obtain ⟨e₀, -, rfl⟩ := mem_image.mp he
     obtain ⟨f₀, -, hf⟩ := mem_image.mp he'
     induction e₀ using Sym2.ind with
-    | h a b =>
+    | mk a b =>
     have : Sum.inl a ∈ f₀.map Sum.inr := hf ▸ Sym2.mem_mk_left _ _
     exact inl_notMem_map_inr this
   have hT : Disjoint (P.image (Sym2.map Sum.inl) ∪ P.image (Sym2.map Sum.inr))
@@ -1855,7 +1856,7 @@ theorem pairingCost_pull_le [Fintype D] [DecidableEq D] {dist : Sym2 D → ℚ} 
   have hnonneg : ∀ e ∈ M, 0 ≤ boundaryCost dist bdist e := by
     intro e _
     induction e using Sym2.ind with
-    | h a b => rcases a with a | a <;> rcases b with b | b <;>
+    | mk a b => rcases a with a | a <;> rcases b with b | b <;>
         simp [boundaryCost, boundaryCostFun, hd, hb]
   calc pairingCost dist bdist P
       = ∑ e ∈ P.image (Sym2.map Sum.inl) ∪ (univ \ cover P).image twin,

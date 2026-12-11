@@ -60,8 +60,8 @@ private theorem read_data (i : Wire) (M : Matrix F2 F2 ℂ) (u : JointKet) (m : 
     by_cases eq : j = i <;> simp [eq, config, Function.update_of_ne]
   change (∑ t : Cell, (M ⊗ₖ (1 : Matrix F2 F2 ℂ)) (x i,m i) t *
     u (Function.update (config x m) i t)) = _
-  simp only [kroneckerMap_apply, one_apply, Fintype.sum_prod_type, mul_ite, mul_one, mul_zero,
-    ite_mul, zero_mul, sum_ite_eq, mem_univ, ite_true]
+  simp only [kroneckerMap_apply, Matrix.one_apply, Fintype.sum_prod_type, mul_ite, mul_one,
+    mul_zero, ite_mul, zero_mul, sum_ite_eq, mem_univ, ite_true]
   exact sum_congr rfl fun a _ => congrArg (fun z => M (x i) a * u z) (conf a)
 
 theorem after_data (a : Axis) (m : Word) (j : Wire) (M : Matrix F2 F2 ℂ) (d v : Ket) :
@@ -79,8 +79,9 @@ theorem counts : ∀ (k : Clock) (b : Bool), (early b).count k = (k.before b).to
 theorem single_half (f : Detector) (k : Clock) (v : Label) (a : Axis) (r : HalfRaw) (d : Ket) :
     (Half.mk f (pulse k v)).branch a r d = if k.before (halfRecord r).port then
       half f a r (act (pauli v) d) else act (pauli v) (half f a r d) := by
-  cases pos : k.before (halfRecord r).port <;>
-    simp [Half.branch, accumulate_pulse, (counts k _).1, (counts k _).2, pos, act]
+  simp only [Half.branch, LinearMap.comp_apply, Matrix.mulVecLin_apply, accumulate_pulse,
+    (counts k _).1, (counts k _).2, mul_one]
+  cases pos : k.before (halfRecord r).port <;> simp [act]
 
 def Clock.matrix (k : Clock) (j : Wire) (M : Matrix F2 F2 ℂ) : (k.site j).Error := by
   cases k <;> exact M
@@ -107,7 +108,10 @@ private theorem event_pulse (a : Axis) (r : Record) (d : Ket) (k : Clock) (j : W
   | factory t => exact pre t
   | convert => exact pre 0
   | read => exact post
-  | disabled => cases hp : r.port <;> first | exact post | exact pre 0
+  | disabled =>
+    cases hp : r.port
+    · exact post
+    · exact pre 0
 
 private theorem local_id : localMatrix 0 0 = 1 := by
   ext a b

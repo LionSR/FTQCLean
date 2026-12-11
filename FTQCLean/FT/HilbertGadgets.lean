@@ -148,7 +148,7 @@ variable {ι : Type*} [Fintype ι]
 /-- The product of the operators at all the locations `ι`, in a fixed order, as a multilinear
 map. -/
 noncomputable def prodML (ι : Type*) [Fintype ι] (A : Type*) [Ring A] [Algebra ℂ A] :
-    MultilinearMap ℂ (fun _ : ι => A) A :=
+    MultilinearMap (RingHom.id ℂ) (fun _ : ι => A) A :=
   (MultilinearMap.mkPiAlgebraFin ℂ (Fintype.card ι) A).domDomCongr (Fintype.equivFin ι).symm
 
 theorem prodML_apply {A : Type*} [Ring A] [Algebra ℂ A] (N : ι → A) :
@@ -391,7 +391,7 @@ theorem zParityProj_mulVec_mem_codeSpace (C : CSSCode ι) (ω : C.C_X.dual → F
     · have hpar : zParities C a = zParities C b := by
         funext zb
         rw [zParities, zParities, hab, dotProduct_add, dotProduct_comm (zb : ι → F2) P.x,
-          LinearCode.mem_dual.1 zb.2 _ hPx, add_zero]
+          LinearCode.mem_dual.1 zb.property _ hPx, add_zero]
       rw [hpar, mul_comm]
     · simp [Pauli.toMatrix_apply, hab]
   rw [Matrix.mulVec_mulVec, hcomm, ← Matrix.mulVec_mulVec, hχ P hP]

@@ -612,7 +612,7 @@ inductive DL where
 /-- **The generator matrix of the code `C_X + ⟨1⟩` of the logical `X̄`-cosets**: the row `0`
 is the all-ones word (the logical `X̄`), the row `k + 1` is the row `k` of the Hamming matrix
 (an `X`-stabilizer generator). -/
-def gen (i : Fin 5) (p : Q15) : Bool := Fin.cases true (fun k => decide (p.1 k = 1)) i
+def gen (i : Fin 5) (p : Q15) : Bool := Fin.cases true (fun k => decide (p.val k = 1)) i
 
 /-- **The codeword of the information word `v`**: `v₀ 1 + ∑ₖ vₖ₊₁ hₖ`, the sum of the rows of
 `gen` selected by `v`. -/
@@ -700,8 +700,8 @@ def rk : DL → ℕ
 theorem rk_of_mem_stage (i : Fin 12) : ∀ x ∈ (stage i : List (DL × Op (DQ R))), rk x.1 = i := by
   fin_cases i <;>
     simp [stage, st0, st1, st2, st3, st4, st5, st6, st7, st8, st9, st10, st11, rk, fanL, layerL,
-      List.mem_flatMap] <;>
-    aesop
+      List.mem_flatMap]
+  aesop
 
 /-! ### The registers -/
 
@@ -1284,7 +1284,7 @@ end Gadget
 noncomputable def w8 : ℂ := Complex.exp (Real.pi / 8 * Complex.I)
 
 theorem w8_pow_16 : w8 ^ 16 = 1 := by
-  rw [w8, ← Complex.exp_nat_mul,
+  rw [w8, ← Complex.exp_natCast_mul,
     show ((16 : ℕ) : ℂ) * (Real.pi / 8 * Complex.I) = 2 * Real.pi * Complex.I by push_cast; ring]
   exact Complex.exp_two_pi_mul_I
 
@@ -1296,7 +1296,7 @@ theorem w8_ne_zero : w8 ≠ 0 := Complex.exp_ne_zero _
 theorem exp_eq_w8_pow {θ : ℂ} (n : ℕ) (k : ℤ)
     (h : θ = n * (Real.pi / 8 * Complex.I) + k * (2 * Real.pi * Complex.I)) :
     Complex.exp θ = w8 ^ n := by
-  rw [w8, ← Complex.exp_nat_mul, h, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+  rw [w8, ← Complex.exp_natCast_mul, h, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
 
 /-- The exponent of a phase of the gadget. -/
 def ex (x : F2) (n0 n1 : ℕ) : ℕ := if x = 0 then n0 else n1
@@ -1356,7 +1356,7 @@ theorem corr_phase (c : Bool) (x : F2) :
     rcases F2_cases x with rfl | rfl <;> rfl
 
 theorem w8_pow_8 : w8 ^ 8 = -1 := by
-  rw [w8, ← Complex.exp_nat_mul,
+  rw [w8, ← Complex.exp_natCast_mul,
     show ((8 : ℕ) : ℂ) * (Real.pi / 8 * Complex.I) = Real.pi * Complex.I by push_cast; ring]
   exact Complex.exp_pi_mul_I
 
@@ -1371,12 +1371,12 @@ theorem prod_neg_one_pow : ∀ s y : Fin 4 → F2,
 
 /-- The signed counts of the syndrome sum: `∑_{y : j · y = c} (-1)^{s · y}`. -/
 theorem sum_sign_fiber : ∀ (s : Fin 4 → F2) (j : Q15) (c : F2),
-    ∑ y : Fin 4 → F2, (if j.1 ⬝ᵥ y = c then (-1 : ℤ) ^ ((s ⬝ᵥ y).val) else 0) =
-      if s = 0 then 8 else if s = j.1 then (if c = 0 then 8 else -8) else 0 := by
+    ∑ y : Fin 4 → F2, (if j.val ⬝ᵥ y = c then (-1 : ℤ) ^ ((s ⬝ᵥ y).val) else 0) =
+      if s = 0 then 8 else if s = j.val then (if c = 0 then 8 else -8) else 0 := by
   decide +kernel
 
 /-- The codeword of the information word `(a, y)` on the qubit `p`: `a + p · y`. -/
-theorem cw_cons : ∀ (a : F2) (y : Fin 4 → F2) (p : Q15), cw (Fin.cons a y) p = a + p.1 ⬝ᵥ y := by
+theorem cw_cons : ∀ (a : F2) (y : Fin 4 → F2) (p : Q15), cw (Fin.cons a y) p = a + p.val ⬝ᵥ y := by
   decide +kernel
 
 /-- **The phases of a perfect teleported magic state on a codeword**: `∏_p S† T (c_p) = T(a)`
@@ -1471,20 +1471,21 @@ theorem summand_eq (j : Q15) (χ : (DQ R → F2) → ℂ)
 
 /-- The signed counts of the syndrome sum as complex numbers. -/
 noncomputable def ncnt (s : Fin 4 → F2) (j : Q15) (t : F2) : ℂ :=
-  if s = 0 then 8 else if s = j.1 then (if t = 0 then 8 else -8) else 0
+  if s = 0 then 8 else if s = j.val then (if t = 0 then 8 else -8) else 0
 
 omit [Fintype R] [DecidableEq R] in
 theorem sum_syndrome (s : Fin 4 → F2) (j : Q15) (a : F2) (f : F2 → ℂ) :
-    ∑ y : Fin 4 → F2, (∏ k, Qubit.hadamard (s k) (y k)) * f (a + j.1 ⬝ᵥ y) =
+    ∑ y : Fin 4 → F2, (∏ k, Qubit.hadamard (s k) (y k)) * f (a + j.val ⬝ᵥ y) =
       (4 : ℂ)⁻¹ * ∑ t, ncnt s j t * f (a + t) := by
-  have hf : ∀ y : Fin 4 → F2, f (a + j.1 ⬝ᵥ y) = ∑ t, if j.1 ⬝ᵥ y = t then f (a + t) else 0 := by
+  have hf : ∀ y : Fin 4 → F2,
+      f (a + j.val ⬝ᵥ y) = ∑ t, if j.val ⬝ᵥ y = t then f (a + t) else 0 := by
     intro y
     rw [Finset.sum_ite_eq]
     simp
   simp_rw [prod_hadamard, hf, Finset.mul_sum]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun t _ => ?_
-  have hcnt : ∑ y : Fin 4 → F2, (if j.1 ⬝ᵥ y = t then (-1 : ℂ) ^ ((s ⬝ᵥ y).val) else 0) =
+  have hcnt : ∑ y : Fin 4 → F2, (if j.val ⬝ᵥ y = t then (-1 : ℂ) ^ ((s ⬝ᵥ y).val) else 0) =
       ncnt s j t := by
     have := congrArg (fun z : ℤ => (z : ℂ)) (sum_sign_fiber s j t)
     push_cast at this
@@ -1541,7 +1542,7 @@ theorem gadget_output_T (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (j : Q15)
   · simp only [hc, implies_true, and_self, ↓reduceIte, Ψ_update,
       summand_eq r m ψ j χ hψ hχ hr σ hc.1, Fin.cons_zero, cw_cons]
     have key : ∀ a : F2, ∑ y : Fin 4 → F2, (∏ k, Qubit.hadamard (bf (m (.ms k))) (y k)) *
-        (gT a * hdef r m χ σ j (a + j.1 ⬝ᵥ y)) =
+        (gT a * hdef r m χ σ j (a + j.val ⬝ᵥ y)) =
           gT a * ((4 : ℂ)⁻¹ * ∑ t, ncnt (synR m) j t * hdef r m χ σ j (a + t)) := by
       intro a
       rw [← sum_syndrome (synR m) j a (hdef r m χ σ j), Finset.mul_sum]
@@ -1560,7 +1561,7 @@ theorem gadget_output_T (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (j : Q15)
       · have hr0 : synR r ≠ 0 := fun h' => h0 (hs.1 h')
         simp only [zeta, hr0, ne_eq, not_false_eq_true, ↓reduceIte, ncnt, h0, sphF_eq, ex_zero,
           ex_one]
-        by_cases hj : synR m = j.1
+        by_cases hj : synR m = j.val
         · simp only [hj, ↓reduceIte, one_ne_zero]
           rw [← pow_add, ← pow_add, show 14 + 14 = 8 + 8 + 8 + 4 by rfl]
           simp only [pow_add, w8_pow_8]

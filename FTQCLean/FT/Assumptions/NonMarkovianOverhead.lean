@@ -110,7 +110,7 @@ theorem norm_exp_I_smul_sub_one_le {h : A} (hh : IsSelfAdjoint h) :
     exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h2
   · have hU : ‖NormedSpace.exp (Complex.I • h)‖ = 1 := by
       rw [← hx]
-      exact CStarRing.norm_of_mem_unitary (selfAdjoint.expUnitary x).2
+      exact CStarRing.norm_of_mem_unitary (selfAdjoint.expUnitary x).property
     calc ‖NormedSpace.exp (Complex.I • h) - 1‖
         ≤ ‖NormedSpace.exp (Complex.I • h)‖ + ‖(1 : A)‖ := norm_sub_le _ _
       _ = 2 := by rw [hU, norm_one]; norm_num
@@ -118,7 +118,7 @@ theorem norm_exp_I_smul_sub_one_le {h : A} (hh : IsSelfAdjoint h) :
 
 theorem exp_I_smul_mem_unitary {h : A} (hh : IsSelfAdjoint h) :
     NormedSpace.exp (Complex.I • h) ∈ unitary A :=
-  (selfAdjoint.expUnitary ⟨h, hh⟩).2
+  (selfAdjoint.expUnitary ⟨h, hh⟩).property
 
 end CStar
 
@@ -266,8 +266,8 @@ theorem partialTraceLeft_eq_sum_compress (X : Matrix (α × E) (α × E) ℂ) :
     partialTraceLeft X =
       ∑ a, (basisRegisterInjection (a := E) a)ᴴ * X * basisRegisterInjection a := by
   ext i j
-  simp only [partialTraceLeft_apply, Matrix.sum_apply, mul_apply, conjTranspose_apply,
-    basisRegisterInjection, Fintype.sum_prod_type, one_apply]
+  simp only [partialTraceLeft_apply, Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply,
+    basisRegisterInjection, Fintype.sum_prod_type, Matrix.one_apply]
   refine Finset.sum_congr rfl fun a _ => ?_
   simp [apply_ite (starRingEnd ℂ), ite_mul]
 
@@ -320,8 +320,8 @@ theorem sum_pauli4_mul_star (a b c d : ZMod 2) :
   have h11 : (1 : ZMod 2) + 1 = 0 := by decide
   rcases h01 a with rfl | rfl <;> rcases h01 b with rfl | rfl <;> rcases h01 c with rfl | rfl <;>
     rcases h01 d with rfl | rfl <;>
-    simp [pauli4, Fin.sum_univ_four, pauliX, pauliY, pauliZ, mul_apply, sum_zmod2,
-      hne, hne.symm, h11, one_apply, Complex.conj_I] <;> ring_nf
+    simp [pauli4, Fin.sum_univ_four, pauliX, pauliY, pauliZ, Matrix.mul_apply, sum_zmod2,
+      hne, hne.symm, h11, Complex.conj_I] <;> ring_nf
 
 /-- The Pauli traces: `tr P = 0` for `P ≠ I`. -/
 theorem trace_pauli4 {k : Fin 4} (hk : k ≠ 0) : (pauli4 k)ᴴ.trace = 0 := by
@@ -329,7 +329,7 @@ theorem trace_pauli4 {k : Fin 4} (hk : k ≠ 0) : (pauli4 k)ᴴ.trace = 0 := by
   have h11 : (1 : ZMod 2) + 1 = 0 := by decide
   fin_cases k
   · exact absurd rfl hk
-  all_goals simp [pauli4, trace, pauliX, pauliY, pauliZ, mul_apply, sum_zmod2, hne,
+  all_goals simp [pauli4, trace, pauliX, pauliY, pauliZ, Matrix.mul_apply, sum_zmod2, hne,
     hne.symm, h11]
 
 /-- The environment operator multiplying the Pauli `P` in the expansion of an operator `M` on a
@@ -341,8 +341,8 @@ noncomputable def pauliCoeff (M : Matrix (ZMod 2 × E) (ZMod 2 × E) ℂ) (k : F
 theorem pauliCoeff_apply (M : Matrix (ZMod 2 × E) (ZMod 2 × E) ℂ) (k : Fin 4) (e e' : E) :
     pauliCoeff M k e e' =
       1 / 2 * ∑ c, ∑ c', star (pauli4 k c' c) * M (c', e) (c, e') := by
-  simp only [pauliCoeff, Matrix.smul_apply, partialTraceLeft_apply, mul_apply,
-    conjTranspose_apply, Fintype.sum_prod_type, kroneckerMap_apply, one_apply, smul_eq_mul]
+  simp only [pauliCoeff, Matrix.smul_apply, partialTraceLeft_apply, Matrix.mul_apply,
+    conjTranspose_apply, Fintype.sum_prod_type, kroneckerMap_apply, Matrix.one_apply, smul_eq_mul]
   congr 1
   refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun c' _ => ?_
   simp [mul_ite, ite_mul]
@@ -391,8 +391,8 @@ theorem pauli4_unitary (k : Fin 4) : (pauli4 k)ᴴ * pauli4 k = 1 := by
   have h11 : (1 : ZMod 2) + 1 = 0 := by decide
   ext a b
   rcases h01 a with rfl | rfl <;> rcases h01 b with rfl | rfl <;> fin_cases k <;>
-    simp [pauli4, pauliX, pauliY, pauliZ, mul_apply, sum_zmod2, hne, hne.symm, h11, one_apply,
-      Complex.conj_I]
+    simp [pauli4, pauliX, pauliY, pauliZ, Matrix.mul_apply, sum_zmod2, hne, hne.symm, h11,
+      Matrix.one_apply, Complex.conj_I]
 
 theorem norm_pauli4_kronecker_one_le (k : Fin 4) :
     ‖(pauli4 k)ᴴ ⊗ₖ (1 : Matrix E E ℂ)‖ ≤ 1 := by
@@ -609,7 +609,7 @@ theorem norm_prod_exp_sub_prod_firstOrder_le {N : ℕ} (G H : Fin N → A) (hG :
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp
   have hpow : Real.exp (Δ * η) * Real.exp (Δ * η) ^ (N - 1) = Real.exp (N * (Δ * η)) := by
-    rw [← pow_succ', ← Real.exp_nat_mul, Nat.sub_add_cancel hN]
+    rw [← pow_succ', ← Real.exp_natCast_mul, Nat.sub_add_cancel hN]
   calc (∑ j : Fin N, _) * Real.exp (Δ * η) ^ (N - 1)
       ≤ N * ((Δ * η) ^ 2 / 2 * Real.exp (Δ * η)) * Real.exp (Δ * η) ^ (N - 1) :=
         mul_le_mul_of_nonneg_right hsum (by positivity)
@@ -659,7 +659,7 @@ theorem one_add_pow_sub_one_le {y : ℝ} (hy : 0 ≤ y) {T : ℕ} (hTy : T * y �
   have h1 : (1 + y) ^ T ≤ Real.exp (T * y) := by
     calc (1 + y) ^ T ≤ Real.exp y ^ T :=
           pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp y]) T
-      _ = Real.exp (T * y) := (Real.exp_nat_mul y T).symm
+      _ = Real.exp (T * y) := (Real.exp_natCast_mul T y).symm
   have h2 := FaultPathExpansion.exp_sub_one_le_mul_exp (y := T * y)
   have h3 : Real.exp (T * y) ≤ Real.exp 1 := Real.exp_le_exp.mpr hTy
   have hTy0 : 0 ≤ T * y := mul_nonneg (Nat.cast_nonneg T) hy

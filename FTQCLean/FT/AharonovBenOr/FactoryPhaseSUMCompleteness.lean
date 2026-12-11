@@ -85,23 +85,46 @@ theorem sumPort_isTP (f : Cut I) {N : KrausFamily (Ports f p) (Ports f p)}
   placeFamily_isTP _ (fun A =>
     ManyBody.placeAlong_conjTranspose (X := fun _ : Wire => Dit) (inclusion f) A) hN
 
-set_option maxHeartbeats 650000 in
--- Normalize the loaded-half identity at an arbitrary square extraction matrix.
-private theorem runHalfInput_entry (s : Schedule I) (C : LinearCode Dit I) (q : ℕ)
-    (b : W) (A : Matrix In In ℂ) (v : Joint) (r : R) (y : Out) :
-    runHalfInput C b A (eval (tailGates C q s.order)) v (r, y) =
-      (((eval (tailGates C q s.order)).submatrix id (attachTail b) * A) *ᵥ
+noncomputable local instance localCodeFintype (C : LinearCode Dit I) : Fintype C :=
+  Fintype.ofFinite C
+
+/-- The loaded code-bank amplitude agrees with the codeword-indexed
+sum for every extraction matrix, without factoring it through an ideal circuit. -/
+theorem runHalfInput_matrix (C : LinearCode Dit I) (b : W) (A : Matrix In In ℂ)
+    (T : Matrix Out Out ℂ) (v : Joint) (r : R) (y : Out) :
+    runHalfInput C b A T v (r, y) =
+      ((T.submatrix id (attachTail b) * A) *ᵥ
         (fun z : In => loadTargets v (uniformBank C) (r, z))) y := by
-  let G : Matrix In In ℂ := eval (RepeatedExtraction.addressedExtraction s.visits)
-  have hG : G * Gᴴ = 1 :=
-    Matrix.mem_unitaryGroup_iff.mp (eval_unitary (RepeatedExtraction.addressedExtraction s.visits))
-  have hA : G * (Gᴴ * A) = A := by rw [← Matrix.mul_assoc, hG, Matrix.one_mul]
-  have h := congrFun (loadedHalf_uniform s C q b (Gᴴ * A) 1 v) (r, y)
-  unfold loadedHalf at h
-  change (((eval (tailGates C q s.order) * 1).submatrix id (attachTail b) *
-    (G * (Gᴴ * A))) *ᵥ (fun z : In => loadTargets v (uniformBank C) (r, z))) y =
-      runHalfInput C b (G * (Gᴴ * A)) (eval (tailGates C q s.order) * 1) v (r, y) at h
-  simpa only [hA, mul_one] using h.symm
+  classical
+  let M := T.submatrix id (attachTail b) * A
+  let rawBasis : In ≃ W × JointExtractionFault.Raw I p := RepeatedExtraction.wordBasis
+  symm
+  change (∑ w : In, M y w * loadTargets v (uniformBank C) (r, w)) = _
+  rw [← Equiv.sum_comp rawBasis.symm, Fintype.sum_prod_type]
+  apply Finset.sum_congr rfl
+  intro x _
+  let S := Finset.univ.filter (fun t : JointExtractionFault.Raw I p => ∀ j, t j ∈ C)
+  have hS (t : JointExtractionFault.Raw I p) : t ∈ S ↔ ∀ j, t j ∈ C := by simp [S]
+  let f (t : JointExtractionFault.Raw I p) :=
+    M y (rawBasis.symm (x, t)) * (targetAmplitude C * v (r, x))
+  have hterm (t : JointExtractionFault.Raw I p) :
+      M y (rawBasis.symm (x, t)) * loadTargets v (uniformBank C) (r, rawBasis.symm (x, t)) =
+        if t ∈ S then f t else 0 := by
+    change _ * (v (r, (rawBasis (rawBasis.symm (x, t))).1) *
+      uniformBank C (rawBasis (rawBasis.symm (x, t))).2) = _
+    rw [Equiv.apply_symm_apply, uniformBank_apply]
+    by_cases h : ∀ j, t j ∈ C <;> simp [h, hS, f, mul_comm]
+  simp_rw [hterm]
+  rw [← Finset.sum_filter]
+  have hfilter : Finset.univ.filter (· ∈ S) = S := by ext t; simp
+  rw [hfilter, Finset.sum_subtype S hS]
+  exact Equiv.sum_comp
+    ({ toFun := fun t : {t : JointExtractionFault.Raw I p // ∀ j, t j ∈ C} =>
+         fun j => ⟨t.val j, t.property j⟩
+       invFun := fun t : I → C => ⟨fun j => (t j).val, fun j => (t j).property⟩
+       left_inv := fun _ => rfl
+       right_inv := fun _ => rfl } : {t : JointExtractionFault.Raw I p // ∀ j, t j ∈ C} ≃ (I → C))
+    (fun t : I → C => f (fun j => (t j).val))
 
 private theorem tailColumn_gram (s : Schedule I) (C : LinearCode Dit I) (q : ℕ) (b : W) :
     let T := (eval (tailGates C q s.order)).submatrix id (attachTail b)
@@ -144,7 +167,7 @@ theorem runHalfInput_sum_dot (s : Schedule I) (C : LinearCode Dit I) (q : ℕ)
           B i v₀ (r, y) =
             (T *ᵥ (A.op i *ᵥ (fun z : In => loadTargets v₀ (uniformBank C) (r, z)))) y := by
         rw [Matrix.mulVec_mulVec]
-        exact runHalfInput_entry s C q b _ v₀ r y
+        exact runHalfInput_matrix C b (A.op i) (eval (tailGates C q s.order)) v₀ r y
       have hrow (i : A.Index) :
           (∑ y : Out, g i r y) = star (A.op i *ᵥ a r) ⬝ᵥ (A.op i *ᵥ a' r) := by
         simpa only [g, hentry, dotProduct, Pi.star_apply] using

@@ -137,7 +137,7 @@ theorem placeOn_apply (S : Finset ι)
     (K : Matrix (∀ i : {i // i ∈ S}, X i) (∀ i : {i // i ∈ S}, X i) ℂ) (σ τ : ∀ i, X i) :
     placeOn S K σ τ = if ∀ v ∉ S, σ v = τ v then K (fun v ↦ σ v) (fun v ↦ τ v) else 0 := by
   simp only [placeOn, reindex_apply, Equiv.symm_symm, submatrix_apply, kroneckerMap_apply,
-    one_apply, mul_ite, mul_one, mul_zero, Register.cut_snd_eq_iff]
+    Matrix.one_apply, mul_ite, mul_one, mul_zero, Register.cut_snd_eq_iff]
   rfl
 
 /-- Entries of `K ⊗ 1` at configurations given by their cuts. -/
@@ -146,7 +146,7 @@ theorem placeOn_cut_apply (S : Finset ι)
     (a b : ∀ i : {i // i ∈ S}, X i) (y z : ∀ i : {i // i ∉ S}, X i) :
     placeOn S K ((Register.cut X S).symm (a, y)) ((Register.cut X S).symm (b, z)) =
       if y = z then K a b else 0 := by
-  simp [placeOn, one_apply]
+  simp [placeOn, Matrix.one_apply]
 
 theorem placeOn_one (S : Finset ι) : placeOn (X := X) S 1 = 1 := by
   simp [placeOn]
@@ -166,14 +166,14 @@ theorem placeOn_add (S : Finset ι)
     (K L : Matrix (∀ i : {i // i ∈ S}, X i) (∀ i : {i // i ∈ S}, X i) ℂ) :
     placeOn S (K + L) = placeOn S K + placeOn S L := by
   ext σ τ
-  simp only [placeOn_apply, add_apply]
+  simp only [placeOn_apply, Matrix.add_apply]
   split_ifs <;> simp
 
 theorem placeOn_smul (S : Finset ι) (c : ℂ)
     (K : Matrix (∀ i : {i // i ∈ S}, X i) (∀ i : {i // i ∈ S}, X i) ℂ) :
     placeOn S (c • K) = c • placeOn S K := by
   ext σ τ
-  simp only [placeOn_apply, smul_apply]
+  simp only [placeOn_apply, Matrix.smul_apply]
   split_ifs <;> simp
 
 /-- Placement is injective when every site has a basis state: the entries of `K` are entries
@@ -219,7 +219,8 @@ theorem trace_placeOn_mul [∀ i, DecidableEq (X i)] (S : Finset ι)
     (K : Matrix (∀ i : {i // i ∈ S}, X i) (∀ i : {i // i ∈ S}, X i) ℂ)
     (A : Matrix (∀ i, X i) (∀ i, X i) ℂ) :
     (placeOn S K * A).trace = (K * reducedOn S A).trace := by
-  simp only [trace, diag_apply, mul_apply, reducedOn_apply, Finset.mul_sum, Register.sum_cut S,
+  simp only [trace, diag_apply, Matrix.mul_apply, reducedOn_apply, Finset.mul_sum,
+    Register.sum_cut S,
     placeOn_cut_apply, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_comm
 
@@ -275,14 +276,14 @@ theorem piKron_mul [DecidableEq ι] [∀ i, Fintype (Y i)] (K : ∀ i, Matrix (X
     (L : ∀ i, Matrix (Y i) (Z i) ℂ) :
     piKron K * piKron L = piKron fun i ↦ K i * L i := by
   ext x z
-  simp only [mul_apply, piKron_apply, ← Finset.prod_mul_distrib]
+  simp only [Matrix.mul_apply, piKron_apply, ← Finset.prod_mul_distrib]
   exact (Fintype.prod_sum fun i j ↦ K i (x i) j * L i j (z i)).symm
 
 @[simp]
 theorem piKron_one [∀ i, DecidableEq (X i)] :
     piKron (fun i ↦ (1 : Matrix (X i) (X i) ℂ)) = 1 := by
   ext x y
-  simp only [piKron_apply, one_apply, Finset.prod_ite_zero, Finset.prod_const_one,
+  simp only [piKron_apply, Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one,
     Finset.mem_univ, forall_const, funext_iff]
 
 theorem piKron_conjTranspose (K : ∀ i, Matrix (X i) (Y i) ℂ) :
@@ -296,7 +297,7 @@ theorem piKron_sum [DecidableEq ι] {J : ι → Type*} [∀ i, Fintype (J i)]
     (F : ∀ i, J i → Matrix (X i) (Y i) ℂ) :
     ∑ j : (∀ i, J i), piKron (fun i ↦ F i (j i)) = piKron fun i ↦ ∑ j, F i j := by
   ext x y
-  simp only [sum_apply, piKron_apply]
+  simp only [Matrix.sum_apply, piKron_apply]
   exact (Fintype.prod_sum fun i j ↦ F i j (x i) (y i)).symm
 
 /-- An entry of a product operator whose factor at site `i` is replaced by `M`. -/
@@ -314,14 +315,14 @@ theorem piKron_update_add [DecidableEq ι] (K : ∀ i, Matrix (X i) (Y i) ℂ) (
     piKron (Function.update K i (M + N)) =
       piKron (Function.update K i M) + piKron (Function.update K i N) := by
   ext x y
-  simp only [add_apply, piKron_update_apply, add_mul]
+  simp only [Matrix.add_apply, piKron_update_apply, add_mul]
 
 /-- The product operator is homogeneous in each factor. -/
 theorem piKron_update_smul [DecidableEq ι] (K : ∀ i, Matrix (X i) (Y i) ℂ) (i : ι) (c : ℂ)
     (M : Matrix (X i) (Y i) ℂ) :
     piKron (Function.update K i (c • M)) = c • piKron (Function.update K i M) := by
   ext x y
-  simp only [smul_apply, piKron_update_apply, smul_eq_mul, mul_assoc]
+  simp only [Matrix.smul_apply, piKron_update_apply, smul_eq_mul, mul_assoc]
 
 /-- The trace of a product operator is the product of the traces of its factors. -/
 theorem trace_piKron [DecidableEq ι] [∀ i, Fintype (X i)] (K : ∀ i, Matrix (X i) (X i) ℂ) :
@@ -335,7 +336,7 @@ theorem piKron_one_add [DecidableEq ι] [∀ i, DecidableEq (X i)]
     (B : ∀ i, Matrix (X i) (X i) ℂ) :
     piKron (fun i ↦ 1 + B i) = ∑ S : Finset ι, piKron fun i ↦ if i ∈ S then B i else 1 := by
   ext x y
-  simp only [piKron_apply, add_apply, sum_apply, add_comm (1 : Matrix _ _ ℂ) _]
+  simp only [piKron_apply, Matrix.add_apply, Matrix.sum_apply, add_comm (1 : Matrix _ _ ℂ) _]
   rw [Finset.prod_add (fun i ↦ B i (x i) (y i)) fun i ↦ (1 : Matrix (X i) (X i) ℂ) (x i) (y i),
     Finset.powerset_univ]
   refine Finset.sum_congr rfl fun S _ ↦ ?_

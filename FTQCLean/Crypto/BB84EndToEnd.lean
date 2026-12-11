@@ -269,7 +269,7 @@ theorem star_dotProduct_partialTraceRight_mulVec {P : Type} [Fintype P]
       ∑ w : Symp τ F2, star (pauliBell w t) * pauliBell w t' = if t = t' then 1 else 0 := by
     intro t t'
     have h := congrFun (congrFun (Pauli.hermBasis τ).sum_vecMulVec_bellVec t') t
-    rw [Matrix.sum_apply, one_apply] at h
+    rw [Matrix.sum_apply, Matrix.one_apply] at h
     simp only [vecMulVec_apply, Pi.star_apply] at h
     rw [show (if t = t' then (1 : ℂ) else 0) = if t' = t then 1 else 0 from by
       by_cases htt : t = t' <;> simp [htt, eq_comm]]
@@ -706,26 +706,26 @@ theorem decodeLabel_apply_of_mem_hat {M : (Matrix G G F2)ˣ} {RX RZ : Finset G}
     calc ((M : Matrix G G F2) *ᵥ (c ᵥ* xChecks M RX)) g
         = ∑ a : RX, c a * ((M : Matrix G G F2) * ((M⁻¹ : (Matrix G G F2)ˣ) : Matrix G G F2))
             g a := by
-          simp only [mulVec, vecMul, dotProduct, xChecks, mul_apply, Finset.mul_sum]
+          simp only [mulVec, vecMul, dotProduct, xChecks, Matrix.mul_apply, Finset.mul_sum]
           rw [Finset.sum_comm]
           exact sum_congr rfl fun a _ => sum_congr rfl fun j _ => by ring
       _ = 0 := by
           rw [hMM]
           refine Finset.sum_eq_zero fun a _ => ?_
-          have hga : g ≠ (a : G) := fun h' => hgX (h' ▸ a.2)
+          have hga : g ≠ (a : G) := fun h' => hgX (h' ▸ a.property)
           rw [one_apply_ne hga, mul_zero]
   · change (Symp.z v ᵥ* ((M⁻¹ : (Matrix G G F2)ˣ) : Matrix G G F2)) g = 0
     rw [← hc']
     calc ((c' ᵥ* zChecks M RZ) ᵥ* ((M⁻¹ : (Matrix G G F2)ˣ) : Matrix G G F2)) g
         = ∑ b : RZ, c' b * ((M : Matrix G G F2) * ((M⁻¹ : (Matrix G G F2)ˣ) : Matrix G G F2))
             b g := by
-          simp only [vecMul, dotProduct, zChecks, mul_apply, Finset.mul_sum, Finset.sum_mul]
+          simp only [vecMul, dotProduct, zChecks, Matrix.mul_apply, Finset.mul_sum, Finset.sum_mul]
           rw [Finset.sum_comm]
           exact sum_congr rfl fun b _ => sum_congr rfl fun j _ => by ring
       _ = 0 := by
           rw [hMM]
           refine Finset.sum_eq_zero fun b _ => ?_
-          have hbg : (b : G) ≠ g := fun h' => hgZ (h' ▸ b.2)
+          have hbg : (b : G) ≠ g := fun h' => hgZ (h' ▸ b.property)
           rw [one_apply_ne hbg, mul_zero]
 
 /-- The key positions of the random CSS code after decoding: the positions outside
@@ -784,8 +784,8 @@ theorem fidelity_le_keyPairs (M : (Matrix G G F2)ˣ) {RX RZ : Finset G} (h : Dis
         · have h0 : (splitSymp (keySplit RX RZ) (decodeLabel M x)).1 = 0 := by
             funext q
             rcases q with k | k
-            · exact (decodeLabel_apply_of_mem_hat hx k.2).1
-            · exact (decodeLabel_apply_of_mem_hat hx k.2).2
+            · exact (decodeLabel_apply_of_mem_hat hx k.property).1
+            · exact (decodeLabel_apply_of_mem_hat hx k.property).2
           rw [ite_eq_left hx, ite_eq_left h0, star_pauliBell_decodeLabel]
         · rw [ite_eq_right hx, Complex.zero_re]
           split_ifs

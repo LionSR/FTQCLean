@@ -301,8 +301,8 @@ theorem dfs8Encoder_isometry : dfs8Encoderᴴ * dfs8Encoder = 1 := by
   have h := dfs4Encoder_isometry
   have hik := congr_fun (congr_fun h i) k
   have hjl := congr_fun (congr_fun h j) l
-  simp only [mul_apply, conjTranspose_apply] at hik hjl
-  rw [mul_apply, ← Equiv.sum_comp blockEquiv.symm, Fintype.sum_prod_type]
+  simp only [Matrix.mul_apply, conjTranspose_apply] at hik hjl
+  rw [Matrix.mul_apply, ← Equiv.sum_comp blockEquiv.symm, Fintype.sum_prod_type]
   simp only [conjTranspose_apply, dfs8Encoder, Matrix.of_apply, star_mul']
   have hb : ∀ y z : Fin 4 → ZMod 2, block false (blockEquiv.symm (y, z)) = y ∧
       block true (blockEquiv.symm (y, z)) = z := fun y z ↦ ⟨rfl, rfl⟩
@@ -348,7 +348,7 @@ theorem permOp_liftPerm_false_mul_dfs8Encoder {σ : Equiv.Perm (Fin 4)}
   rw [permOp_mul_apply] at hi
   have key : (dfs8Encoder * (M ⊗ₖ (1 : Matrix (ZMod 2) (ZMod 2) ℂ))) x (i, j) =
       (dfs4Encoder * M) (block false x) i * dfs4Encoder (block true x) j := by
-    rw [mul_apply, Fintype.sum_prod_type, mul_apply, Finset.sum_mul]
+    rw [Matrix.mul_apply, Fintype.sum_prod_type, Matrix.mul_apply, Finset.sum_mul]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [Finset.sum_eq_single j (fun l _ hl ↦ by simp [one_apply_ne hl]) (by simp)]
     simp only [dfs8Encoder, Matrix.of_apply, kroneckerMap_apply, one_apply_eq]
@@ -367,8 +367,8 @@ theorem permOp_liftPerm_true_mul_dfs8Encoder {σ : Equiv.Perm (Fin 4)}
   rw [permOp_mul_apply] at hj
   have key : (dfs8Encoder * ((1 : Matrix (ZMod 2) (ZMod 2) ℂ) ⊗ₖ M)) x (i, j) =
       dfs4Encoder (block false x) i * (dfs4Encoder * M) (block true x) j := by
-    rw [mul_apply, Fintype.sum_prod_type,
-      Finset.sum_eq_single i (fun k _ hk ↦ by simp [one_apply_ne hk]) (by simp), mul_apply,
+    rw [Matrix.mul_apply, Fintype.sum_prod_type,
+      Finset.sum_eq_single i (fun k _ hk ↦ by simp [one_apply_ne hk]) (by simp), Matrix.mul_apply,
       Finset.mul_sum]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     simp only [dfs8Encoder, Matrix.of_apply, kroneckerMap_apply, one_apply_eq]
@@ -398,7 +398,7 @@ theorem blockSwap_mul_self : blockSwap * blockSwap = 1 := by
 theorem permOp_blockSwap_mul_dfs8Encoder :
     permOp blockSwap * dfs8Encoder = dfs8Encoder * logicalSwap := by
   ext x ⟨i, j⟩
-  rw [permOp_mul_apply, mul_apply, Finset.sum_eq_single (j, i)]
+  rw [permOp_mul_apply, Matrix.mul_apply, Finset.sum_eq_single (j, i)]
   · simp only [dfs8Encoder, Matrix.of_apply, logicalSwap, Prod.swap_prod_mk, ↓reduceIte,
       mul_one]
     rw [mul_comm]
@@ -450,7 +450,7 @@ theorem exchangeGate_blockSwap_eq_exp (θ : ℝ) :
     rw [permOp_mul, blockSwap_mul_self]
     ext x y
     simp [permOp, Matrix.one_apply, eq_comm]
-  exact (exp_neg_I_mul_smul_of_mul_self_eq_one h θ).symm
+  exact (exp_neg_I_mul_smul_of_mul_self_eq_one (by exact h) θ).symm
 
 /-- A two-qubit state `ψ` is a product state if `ψ(i, j) = a(i) b(j)`. -/
 def IsProductState (ψ : ZMod 2 × ZMod 2 → ℂ) : Prop :=

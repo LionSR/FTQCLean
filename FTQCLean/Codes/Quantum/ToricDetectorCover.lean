@@ -168,7 +168,7 @@ theorem step_correct (o : Site L) (d : Direction) (w : LiftWire) :
     simp only [Equiv.apply_symm_apply] at h
     cases d <;> simp [step, wire, h, partner, site, shift_down, shift_up, Sector.spreads,
       -finRotate_apply, -finRotate_symm_apply]
-    all_goals rfl
+    rfl
 
 theorem flatStep_correct (o : Site L) (d : Direction) (ws : List LiftWire) :
     parity (wire o) (ws.flatMap (step d)) = act .z d (parity (wire o) ws) := by

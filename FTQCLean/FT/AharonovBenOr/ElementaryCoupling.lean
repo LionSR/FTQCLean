@@ -117,7 +117,7 @@ theorem evalLayer_eq_lanes (A : I → LocalMatrix p) :
   ext y x
   let L := FlaggedCoupling.layer p (fun i => install p i (A i))
   let ind : L.Index := (fun _ => (), fun _ => ())
-  let : IsEmpty L.Free := ⟨fun s => s.2 (Finset.mem_biUnion.mpr
+  let : IsEmpty L.Free := ⟨fun s => s.property (Finset.mem_biUnion.mpr
     ⟨s.val.1, Finset.mem_univ _, (FlaggedCoupling.mem_cell s.val.1 s.val).mpr rfl⟩)⟩
   change L.kraus KrausGate.ev ind y x = _
   rw [Layer.kraus_apply, Matrix.submatrix_apply, Matrix.piKronecker_apply]

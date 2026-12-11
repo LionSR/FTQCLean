@@ -35,7 +35,7 @@ theorem expand_bank (r : Transcript) (c : Circuit) :
     rw [r.branch_apply]
     exact arbitrary_input c r.first r.middle r.last d
   simpa only [sectorTerm, LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.proj_apply,
-    LinearEquiv.coe_coe, LinearMap.id_apply] using filtered_transfer _ hf LinearMap.id x
+    LinearEquiv.coe_toLinearMap, LinearMap.id_apply] using filtered_transfer _ hf LinearMap.id x
 
 def Path.input (p : Path) (target : Bool) : Circuit :=
   match p with
@@ -87,7 +87,7 @@ theorem Suffix.all_sectors {I V : Type*} [AddCommGroup V] [Module ℂ V]
         (blocks (p.val.entries r false u v) (p.val.entries r true w z) (d j))) := by
   dsimp only
   simp only [← map_sum]
-  congr 1
+  refine congrArg _ ?_
   funext j
   simp only [Suffix.branch, LinearMap.comp_apply, Finset.sum_apply, ← map_sum]
   rw [p.val.leading_sectors r]

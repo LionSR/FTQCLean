@@ -130,7 +130,7 @@ theorem hadamardLayerMatrix_mul_self (T : Finset ι) :
     hadamardLayerMatrix T * hadamardLayerMatrix T = 1 := by
   rw [hadamardLayerMatrix, fromBlocks_multiply, ← fromBlocks_one]
   simp only [diagonal_mul_diagonal, diagonal_add]
-  congr 1 <;> ext r c <;> by_cases h : r ∈ T <;> simp [diagonal_apply, one_apply, h]
+  congr 1 <;> ext r c <;> by_cases h : r ∈ T <;> simp [diagonal_apply, Matrix.one_apply, h]
 
 /-- The upper layer is the lower layer conjugated by the Hadamard layer on all qubits. -/
 theorem upperMatrix_eq (Y : Matrix ι ι F2) :
@@ -486,7 +486,7 @@ theorem exists_eq_transpose_mul_add_diagonal {X : Matrix (Fin n) (Fin n) F2} (hX
     rw [det_of_isUpperTriangular htri]
     simp [(hg _).1]
   · ext i i'
-    rw [Matrix.add_apply, mul_apply]
+    rw [Matrix.add_apply, Matrix.mul_apply]
     by_cases hii' : i = i'
     · subst hii'
       simp only [transpose_apply, of_apply, diagonal_apply_eq]
@@ -675,7 +675,7 @@ theorem two_pow_sq_le_of_forall_realizes {m : ℕ}
   have hcard : Nat.card (symplecticGroup (Fin n) F2) ≤ (univ.image f).card := by
     have := Nat.card_le_card_of_injective
       (fun S : symplecticGroup (Fin n) F2 =>
-        (⟨S.1, hsub S.1 S.2⟩ : (univ.image f : Finset _)))
+        (⟨S.val, hsub S.val S.property⟩ : (univ.image f : Finset _)))
       (fun a b hab => Subtype.ext (by simpa using congrArg Subtype.val hab))
     rwa [Nat.card_eq_finsetCard] at this
   have hlow : 2 ^ (n ^ 2) ≤ Nat.card (symplecticGroup (Fin n) F2) := by

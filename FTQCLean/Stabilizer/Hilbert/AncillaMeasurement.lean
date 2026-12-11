@@ -391,8 +391,8 @@ theorem ctrlPauli_mulVec_branch (P : Pauli ι) (v₀ v₁ : (ι → F2) → ℂ)
 /-- A controlled product is the product of the controlled factors: the controlled-`P` of
 Figure 12.1a is the sequence of the controlled single-qubit Paulis `P_i`. -/
 theorem ctrlPauli_mul (P Q : Pauli ι) : ctrlPauli (P * Q) = ctrlPauli P * ctrlPauli Q := by
-  refine Matrix.toLin'.injective (LinearMap.ext fun Φ => ?_)
-  rw [Matrix.toLin'_apply, Matrix.toLin'_apply, ← Matrix.mulVec_mulVec, ← branch_ancBranch Φ,
+  refine Matrix.mulVecLin_injective (LinearMap.ext fun Φ => ?_)
+  rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec, ← branch_ancBranch Φ,
     ctrlPauli_mulVec_branch, ctrlPauli_mulVec_branch, ctrlPauli_mulVec_branch, map_mul,
     Matrix.mulVec_mulVec]
 

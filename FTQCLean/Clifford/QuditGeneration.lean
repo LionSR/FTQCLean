@@ -581,7 +581,7 @@ theorem exists_mem_closure_toSympHom_eq (hp : Odd p) (A : Matrix.symplecticGroup
     ∃ φ ∈ Subgroup.closure (gateSet hp), toSympHom φ = A := by
   have hA : ∀ v w : Symp ι (ZMod p),
       Symp.form ((A : Matrix (ι ⊕ ι) (ι ⊕ ι) (ZMod p)) *ᵥ v) (A *ᵥ w) = Symp.form v w :=
-    (Symp.mem_symplecticGroup_iff _).1 A.2
+    (Symp.mem_symplecticGroup_iff _).1 A.property
   have key : ∀ s : Finset ι, ∃ φ ∈ Subgroup.closure (gateSet hp), ∀ i ∈ s,
       φ.sympImage ((A : Matrix (ι ⊕ ι) (ι ⊕ ι) (ZMod p)) *ᵥ sympX i) = sympX i ∧
         φ.sympImage ((A : Matrix (ι ⊕ ι) (ι ⊕ ι) (ZMod p)) *ᵥ sympZ i) = sympZ i := by
@@ -590,7 +590,7 @@ theorem exists_mem_closure_toSympHom_eq (hp : Odd p) (A : Matrix.symplecticGroup
     | empty => exact ⟨1, one_mem _, by simp⟩
     | insert k s hks ih =>
       obtain ⟨φ, hφ, hfix⟩ := ih
-      set f : Symp ι (ZMod p) → Symp ι (ZMod p) := fun u => φ.sympImage (A.1 *ᵥ u) with hf_def
+      set f : Symp ι (ZMod p) → Symp ι (ZMod p) := fun u => φ.sympImage (A.val *ᵥ u) with hf_def
       have hf : ∀ v w, Symp.form (f v) (f w) = Symp.form v w := fun v w => by
         rw [hf_def, form_sympImage, hA]
       have hv0 : f (sympX k) ≠ 0 := by
@@ -604,8 +604,8 @@ theorem exists_mem_closure_toSympHom_eq (hp : Odd p) (A : Matrix.symplecticGroup
       have hg : ∀ v w, Symp.form (g v) (g w) = Symp.form v w := fun v w => by
         rw [hg_def, form_sympImage, hf]
       have hgfix : ∀ i ∈ s, g (sympX i) = sympX i ∧ g (sympZ i) = sympZ i := fun i hi => by
-        change ψ₁.sympImage (φ.sympImage (A.1 *ᵥ sympX i)) = sympX i ∧
-          ψ₁.sympImage (φ.sympImage (A.1 *ᵥ sympZ i)) = sympZ i
+        change ψ₁.sympImage (φ.sympImage (A.val *ᵥ sympX i)) = sympX i ∧
+          ψ₁.sympImage (φ.sympImage (A.val *ᵥ sympZ i)) = sympZ i
         exact ⟨by rw [(hfix i hi).1, (hψ₁.2 i hi).1], by rw [(hfix i hi).2, (hψ₁.2 i hi).2]⟩
       have hgX : g (sympX k) = sympX k := h₁
       have hzk : Symp.z (g (sympZ k)) k = 1 := by
@@ -617,7 +617,7 @@ theorem exists_mem_closure_toSympHom_eq (hp : Odd p) (A : Matrix.symplecticGroup
       refine ⟨ψ₂ * ψ₁ * φ, mul_mem (mul_mem hψ₂.1 hψ₁.1) hφ, fun i hi => ?_⟩
       simp only [sympImage_mul]
       rcases Finset.mem_insert.1 hi with rfl | hi
-      · exact ⟨by rw [show ψ₁.sympImage (φ.sympImage (A.1 *ᵥ sympX i)) = sympX i from h₁, h₂X],
+      · exact ⟨by rw [show ψ₁.sympImage (φ.sympImage (A.val *ᵥ sympX i)) = sympX i from h₁, h₂X],
           h₂⟩
       · rw [(hfix i hi).1, (hfix i hi).2, (hψ₁.2 i hi).1, (hψ₁.2 i hi).2, (hψ₂.2 i hi).1,
           (hψ₂.2 i hi).2]

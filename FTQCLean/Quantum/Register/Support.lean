@@ -149,13 +149,13 @@ theorem zero (S : Finset ι) : (0 : Matrix (∀ i, X i) (∀ i, X i) ℂ).IsSupp
 
 theorem add (hA : A.IsSupportedOn S) (hB : B.IsSupportedOn S) : (A + B).IsSupportedOn S := by
   refine ⟨fun σ τ h ↦ ?_, fun σ τ σ' τ' h1 h2 h3 h4 ↦ ?_⟩
-  · rw [add_apply, hA.1 σ τ h, hB.1 σ τ h, add_zero]
-  · rw [add_apply, add_apply, hA.2 σ τ σ' τ' h1 h2 h3 h4, hB.2 σ τ σ' τ' h1 h2 h3 h4]
+  · rw [Matrix.add_apply, hA.1 σ τ h, hB.1 σ τ h, add_zero]
+  · rw [Matrix.add_apply, Matrix.add_apply, hA.2 σ τ σ' τ' h1 h2 h3 h4, hB.2 σ τ σ' τ' h1 h2 h3 h4]
 
 theorem smul (c : ℂ) (hA : A.IsSupportedOn S) : (c • A).IsSupportedOn S := by
   refine ⟨fun σ τ h ↦ ?_, fun σ τ σ' τ' h1 h2 h3 h4 ↦ ?_⟩
-  · rw [smul_apply, hA.1 σ τ h, smul_zero]
-  · rw [smul_apply, smul_apply, hA.2 σ τ σ' τ' h1 h2 h3 h4]
+  · rw [Matrix.smul_apply, hA.1 σ τ h, smul_zero]
+  · rw [Matrix.smul_apply, Matrix.smul_apply, hA.2 σ τ σ' τ' h1 h2 h3 h4]
 
 theorem neg (hA : A.IsSupportedOn S) : (-A).IsSupportedOn S := by
   simpa using hA.smul (-1)
@@ -185,7 +185,7 @@ theorem isSupportedOn_one [Fintype ι] [∀ i, DecidableEq (X i)] (S : Finset ι
     · by_cases hv : v ∈ S
       · rw [h1 v hv, h2 v hv, h]
       · exact h3 v hv
-  simp only [one_apply, h]
+  simp only [Matrix.one_apply, h]
 
 /-- Every operator is supported on the set of all sites. -/
 theorem isSupportedOn_univ [Fintype ι] (A : Matrix (∀ i, X i) (∀ i, X i) ℂ) :
@@ -208,8 +208,8 @@ theorem IsSupportedOn.mul_apply (hA : A.IsSupportedOn S) (σ τ : ∀ i, X i) :
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   refine Finset.sum_eq_single _ (fun y _ hy ↦ ?_) (fun h ↦ absurd (Finset.mem_univ _) h)
   obtain ⟨v, hv⟩ := Function.ne_iff.mp hy
-  rw [hA.1 _ _ ⟨v.1, v.2, ?_⟩, zero_mul]
-  rw [Register.cut_symm_apply_of_notMem _ _ v.2]
+  rw [hA.1 _ _ ⟨v.val, v.property, ?_⟩, zero_mul]
+  rw [Register.cut_symm_apply_of_notMem _ _ v.property]
   exact fun h ↦ hv h.symm
 
 /-- The product of two operators supported on `S` is supported on `S`. -/
@@ -297,8 +297,8 @@ theorem isSupportedOn_placeOn (S : Finset ι)
   · rw [placeOn_apply, ite_eq_right fun h ↦ hne (h v hv)]
   · rw [placeOn_apply, placeOn_apply, ite_eq_left h3, ite_eq_left h4]
     congr 1 <;> funext v
-    · exact h1 v v.2
-    · exact h2 v v.2
+    · exact h1 v v.property
+    · exact h2 v v.property
 
 /-- An operator is supported on `S` exactly when it has the form `K ⊗ 1` for an operator `K` on
 the sites of `S` (Gottesman, Definition 1.9, p. 18). -/
@@ -328,10 +328,10 @@ theorem placeOn_piKron (S : Finset ι) (L : ∀ i : {i // i ∈ S}, Matrix (X i)
   set f : ι → ℂ := fun i ↦
     (if h : i ∈ S then L ⟨i, h⟩ else (1 : Matrix (X i) (X i) ℂ)) (σ i) (τ i) with hf
   have h₁ : ∏ i : {i // i ∈ S}, f i = ∏ i : {i // i ∈ S}, L i (σ i) (τ i) :=
-    Finset.prod_congr rfl fun i _ ↦ by simp only [hf, i.2, ↓reduceDIte]
+    Finset.prod_congr rfl fun i _ ↦ by simp only [hf, i.property, ↓reduceDIte]
   have h₂ : ∏ i : {i // i ∉ S}, f i = if ∀ v ∉ S, σ v = τ v then 1 else 0 := by
     have h : ∀ i : {i // i ∉ S}, f i = if σ i = τ i then 1 else 0 := fun i ↦ by
-      simp only [hf, i.2, ↓reduceDIte, one_apply]
+      simp only [hf, i.property, ↓reduceDIte, Matrix.one_apply]
     rw [Finset.prod_congr rfl fun i _ ↦ h i, Fintype.prod_boole]
     simp only [Subtype.forall]
   calc placeOn S (piKron L) σ τ = (∏ i : {i // i ∈ S}, f i) * ∏ i : {i // i ∉ S}, f i := by
@@ -418,7 +418,7 @@ theorem supportedOperators_eq_span_piKron (S : Finset ι) :
     dsimp only
     rw [Matrix.piKron_ite_eq_placeOn, single_one_eq_piKron]
     refine congrArg (placeOn S) (congrArg piKron (funext fun i ↦ ?_))
-    simp [i.2]
+    simp [i.property]
   · rintro _ ⟨B, rfl⟩
     exact Matrix.isSupportedOn_piKron_ite S B
 
@@ -512,8 +512,9 @@ theorem opSupport_eq_empty_iff [∀ i, DecidableEq (X i)] {A : Matrix (∀ i, X 
     rw [h] at hA
     obtain ⟨K, rfl⟩ := isSupportedOn_iff_exists_placeOn.mp hA
     have : Subsingleton (∀ i : {i // i ∈ (∅ : Finset ι)}, X i) :=
-      ⟨fun a b ↦ funext fun i ↦ absurd i.2 (Finset.notMem_empty _)⟩
-    let x : ∀ i : {i // i ∈ (∅ : Finset ι)}, X i := fun i ↦ absurd i.2 (Finset.notMem_empty _)
+      ⟨fun a b ↦ funext fun i ↦ absurd i.property (Finset.notMem_empty _)⟩
+    let x : ∀ i : {i // i ∈ (∅ : Finset ι)}, X i :=
+      fun i ↦ absurd i.property (Finset.notMem_empty _)
     refine ⟨K x x, ?_⟩
     rw [← placeOn_one ∅, ← placeOn_smul]
     congr 1
@@ -555,11 +556,11 @@ theorem mem_siteErrors_of_opWeight_le {A : Matrix (∀ i, X i) (∀ i, X i) ℂ}
 theorem siteErrors_eq_span (t : ℕ) :
     siteErrors X t = Submodule.span ℂ {A : Matrix (∀ i, X i) (∀ i, X i) ℂ | A.opWeight ≤ t} := by
   refine le_antisymm (iSup_le fun S A hA ↦ ?_) (Submodule.span_le.mpr fun A hA ↦ ?_)
-  · exact Submodule.subset_span (Matrix.IsSupportedOn.opWeight_le hA |>.trans S.2)
+  · exact Submodule.subset_span (Matrix.IsSupportedOn.opWeight_le hA |>.trans S.property)
   · exact mem_siteErrors_of_opWeight_le hA
 
 theorem siteErrors_mono {s t : ℕ} (h : s ≤ t) : siteErrors X s ≤ siteErrors X t :=
-  iSup_le fun S _ hA ↦ Matrix.IsSupportedOn.mem_siteErrors hA (S.2.trans h)
+  iSup_le fun S _ hA ↦ Matrix.IsSupportedOn.mem_siteErrors hA (S.property.trans h)
 
 theorem one_mem_siteErrors (t : ℕ) : (1 : Matrix (∀ i, X i) (∀ i, X i) ℂ) ∈ siteErrors X t :=
   (isSupportedOn_one (∅ : Finset ι)).mem_siteErrors (by simp)
@@ -598,18 +599,18 @@ theorem siteErrors_add_le_span_mul (s t : ℕ) :
   refine iSup_le fun S ↦ ?_
   rw [supportedOperators_eq_span_piKron, Submodule.span_le]
   rintro _ ⟨B, rfl⟩
-  obtain ⟨S₁, hS₁, hcard⟩ := Finset.exists_subset_card_eq (min_le_right s S.1.card)
-  have hS := S.2
+  obtain ⟨S₁, hS₁, hcard⟩ := Finset.exists_subset_card_eq (min_le_right s S.val.card)
+  have hS := S.property
   refine Submodule.subset_span ⟨(piKron fun i ↦ if i ∈ S₁ then B i else 1)ᴴ,
     (Matrix.isSupportedOn_piKron_ite S₁ B).conjTranspose.mem_siteErrors
       (hcard ▸ min_le_left _ _),
-    piKron fun i ↦ if i ∈ S.1 \ S₁ then B i else 1,
+    piKron fun i ↦ if i ∈ S.val \ S₁ then B i else 1,
     (Matrix.isSupportedOn_piKron_ite _ B).mem_siteErrors
       (by rw [Finset.card_sdiff_of_subset hS₁]; omega), ?_⟩
   rw [conjTranspose_conjTranspose, piKron_mul]
   refine congrArg piKron (funext fun i ↦ ?_)
   by_cases h₁ : i ∈ S₁
   · simp [h₁, hS₁ h₁]
-  · by_cases h : i ∈ S.1 <;> simp [h₁, h]
+  · by_cases h : i ∈ S.val <;> simp [h₁, h]
 
 end SiteErrors

@@ -286,13 +286,14 @@ theorem cliffordTeleport_decodes (hV : V ≤ Symp.dual V) (hM : Submodule.span F
   have hgb := weight_bellFaults_le φ.meas
   have hδ0 := hδ.zero_mem hM hd
   dsimp only [cliffordTeleport, teleportRecord, bellRecord]
-  rw [syn_eq_zero_of_mem_dual (generators_mem hM) φ.ρ₀.2]
+  rw [syn_eq_zero_of_mem_dual (generators_mem hM) φ.ρ₀.property]
   generalize (Gb.out φ.bell).1 = a₁ at hb₁ hb₁₂ ⊢
   generalize (Gb.out φ.bell).2 = a₂ at hb₁₂ ⊢
   generalize Symp.mk (Symp.x φ.meas.gateAnc + φ.meas.flipX)
     (Symp.z φ.meas.gateData + φ.meas.flipZ) = gb at hgb ⊢
   have hn : (φ.ρ₀ : Symp ι F2) + l + (e + f + l) + (a₁ + f₁) ∈ Symp.dual V :=
-    (Symp.dual V).add_mem ((Symp.dual V).add_mem ((Symp.dual V).add_mem φ.ρ₀.2 hl) (hV hm)) hb₁
+    (Symp.dual V).add_mem
+      ((Symp.dual V).add_mem ((Symp.dual V).add_mem φ.ρ₀.property hl) (hV hm)) hb₁
   have hsyn : syn M ((φ.ρ₀ : Symp ι F2) + (e + a₁ + gb)) = syn M (f + f₁ + gb) := by
     have : (φ.ρ₀ : Symp ι F2) + (e + a₁ + gb) =
         ((φ.ρ₀ : Symp ι F2) + l + (e + f + l) + (a₁ + f₁)) + (f + f₁ + gb) := by f2_abel
@@ -329,8 +330,8 @@ theorem cliffordTeleport_passesFilter (hV : V ≤ Symp.dual V)
     (fun v v' hv hv' => ⟨hV hv, hV hv', V.add_mem (hw.map_mem v hv) hv'⟩) hd hGP hGC φ.bell
     (by omega)
   have hρ : (φ.ρ₀ : Symp ι F2) + δ (syn M φ.ρ₀) ∈ Symp.dual V := by
-    rw [syn_eq_zero_of_mem_dual (generators_mem hM) φ.ρ₀.2]
-    exact (Symp.dual V).add_mem φ.ρ₀.2 (hV (hδ.zero_mem hM hd))
+    rw [syn_eq_zero_of_mem_dual (generators_mem hM) φ.ρ₀.property]
+    exact (Symp.dual V).add_mem φ.ρ₀.property (hV (hδ.zero_mem hM hd))
   refine ⟨f₂ + φ.corr, Symp.weight_add_le _ _ |>.trans (Nat.add_le_add_right hf₂ _), ?_⟩
   change (Gb.out φ.bell).2 + w (teleportRecord Gb e φ + δ (syn M (teleportRecord Gb e φ))) +
       w ((φ.ρ₀ : Symp ι F2) + δ (syn M φ.ρ₀)) + φ.corr + (f₂ + φ.corr) ∈ Symp.dual V
@@ -400,7 +401,8 @@ theorem magicTeleport (hV : V ≤ Symp.dual V) (hM : Submodule.span F2 (Set.rang
     ⟨f₂, hf₂, by rw [show a₂ + f₂ + (a₂ + f₂) = 0 by f2_abel]; exact V.zero_mem⟩
   refine ⟨a₁ + f₁, a₂ + f₂, hb₁, hb₁₂, ?_, hdec₂, ?_⟩
   · have hn : (ρ₀ : Symp ι F2) + l + (e + f + l) + (a₁ + f₁) ∈ Symp.dual V :=
-      (Symp.dual V).add_mem ((Symp.dual V).add_mem ((Symp.dual V).add_mem ρ₀.2 hl) (hV hm)) hb₁
+      (Symp.dual V).add_mem
+        ((Symp.dual V).add_mem ((Symp.dual V).add_mem ρ₀.property hl) (hV hm)) hb₁
     have hrec : (ρ₀ : Symp ι F2) + bellRecord e a₁ g =
         ((ρ₀ : Symp ι F2) + l + (e + f + l) + (a₁ + f₁)) + (f + f₁ + gb) := by
       have hbr : bellRecord e a₁ g = e + a₁ + gb := rfl
@@ -930,7 +932,7 @@ open scoped Matrix.Norms.L2Operator in
 /-- **The logical gate set is universal** (Section 13.2.3): every unitary of determinant one is
 approximated to any accuracy by a product of logical Clifford gates and `T` gates. -/
 theorem logicalGates_universal (U : Matrix.specialUnitaryGroup (lam → F2) ℂ) {ε : ℝ}
-    (hε : 0 < ε) : ∃ W ∈ Subgroup.closure (logicalGates lam), ‖W.1 - U.1‖ < ε := by
+    (hε : 0 < ε) : ∃ W ∈ Subgroup.closure (logicalGates lam), ‖W.val - U.val‖ < ε := by
   obtain ⟨W, hW, -, hWU⟩ := Universality.exists_cliffordT_approx_specialUnitary U hε
   exact ⟨W, cliffordTSubgroup_le_closure_logicalGates hW, hWU⟩
 

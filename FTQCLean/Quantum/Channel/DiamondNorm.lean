@@ -317,7 +317,7 @@ input dimension (Gottesman, Section 1.3.4; Kitaev's completely bounded trace nor
 value. -/
 noncomputable def diamondNorm (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ) : ℝ :=
   ⨆ Y : {Y : Matrix (k × k) (k × k) ℂ // rectangularTraceNorm Y ≤ 1},
-    rectangularTraceNorm (blockExt Φ k Y.1)
+    rectangularTraceNorm (blockExt Φ k Y.val)
 
 instance (R : Type) [Fintype R] [DecidableEq R] :
     Nonempty {Y : Matrix (k × R) (k × R) ℂ // rectangularTraceNorm Y ≤ 1} :=
@@ -331,11 +331,11 @@ theorem blockExt_zero (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ) (R : Type
 
 theorem bddAbove_diamondNorm (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ) :
     BddAbove (Set.range fun Y : {Y : Matrix (k × k) (k × k) ℂ // rectangularTraceNorm Y ≤ 1} =>
-      rectangularTraceNorm (blockExt Φ k Y.1)) := by
+      rectangularTraceNorm (blockExt Φ k Y.val)) := by
   refine ⟨opSumBound Φ, ?_⟩
   rintro _ ⟨Y, rfl⟩
-  exact (rectangularTraceNorm_blockExt_le_opSumBound Φ k Y.1).trans
-    (mul_le_of_le_one_right (opSumBound_nonneg Φ) Y.2)
+  exact (rectangularTraceNorm_blockExt_le_opSumBound Φ k Y.val).trans
+    (mul_le_of_le_one_right (opSumBound_nonneg Φ) Y.property)
 
 theorem le_diamondNorm (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ) {Y : Matrix (k × k) (k × k) ℂ}
     (hY : rectangularTraceNorm Y ≤ 1) :
@@ -350,7 +350,7 @@ theorem diamondNorm_le {Φ : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ} {c : ℝ
     (h : ∀ Y : Matrix (k × k) (k × k) ℂ,
       rectangularTraceNorm (blockExt Φ k Y) ≤ c * rectangularTraceNorm Y) :
     diamondNorm Φ ≤ c :=
-  ciSup_le fun Y => (h Y.1).trans (mul_le_of_le_one_right hc Y.2)
+  ciSup_le fun Y => (h Y.val).trans (mul_le_of_le_one_right hc Y.property)
 
 /-- The homogeneous form of the definition, with the reference system of the input
 dimension. -/
@@ -482,20 +482,20 @@ norm is the same. -/
 theorem diamondNorm_eq_iSup_ref (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ) {R : Type} [Fintype R]
     [DecidableEq R] (f : k ↪ R) :
     diamondNorm Φ = ⨆ Y : {Y : Matrix (k × R) (k × R) ℂ // rectangularTraceNorm Y ≤ 1},
-      rectangularTraceNorm (blockExt Φ R Y.1) := by
+      rectangularTraceNorm (blockExt Φ R Y.val) := by
   have hbdd : BddAbove (Set.range fun Y : {Y : Matrix (k × R) (k × R) ℂ //
-      rectangularTraceNorm Y ≤ 1} => rectangularTraceNorm (blockExt Φ R Y.1)) := by
+      rectangularTraceNorm Y ≤ 1} => rectangularTraceNorm (blockExt Φ R Y.val)) := by
     refine ⟨diamondNorm Φ, ?_⟩
     rintro _ ⟨Y, rfl⟩
-    exact (rectangularTraceNorm_blockExt_le Φ Y.1).trans
-      (mul_le_of_le_one_right (diamondNorm_nonneg Φ) Y.2)
+    exact (rectangularTraceNorm_blockExt_le Φ Y.val).trans
+      (mul_le_of_le_one_right (diamondNorm_nonneg Φ) Y.property)
   refine le_antisymm (diamondNorm_le_of_ref f ?_ ?_) (ciSup_le fun Y => ?_)
   · exact (rectangularTraceNorm_nonneg _).trans (le_ciSup hbdd ⟨0, by simp⟩)
   · refine (rectangularTraceNorm_map_le_mul_iff_unit_dyads (blockExtLin Φ R) _).mpr ?_
     intro u v hu hv
     exact le_ciSup hbdd ⟨_, (rectangularTraceNorm_euclideanOuterProduct_of_unit u v hu hv).le⟩
-  · exact (rectangularTraceNorm_blockExt_le Φ Y.1).trans
-      (mul_le_of_le_one_right (diamondNorm_nonneg Φ) Y.2)
+  · exact (rectangularTraceNorm_blockExt_le Φ Y.val).trans
+      (mul_le_of_le_one_right (diamondNorm_nonneg Φ) Y.property)
 
 omit [Fintype k] [DecidableEq k] [Fintype l] [DecidableEq l] in
 /-- A matrix on the system together with a one-point reference system. -/
@@ -519,15 +519,15 @@ theorem rectangularTraceNorm_map_le (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix l l 
 
 /-- The trace norm induced on `Φ`: `sup_{‖X‖₁ ≤ 1} ‖Φ(X)‖₁`, without a reference system. -/
 noncomputable def inducedTraceNorm (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ) : ℝ :=
-  ⨆ X : {X : Matrix k k ℂ // rectangularTraceNorm X ≤ 1}, rectangularTraceNorm (Φ X.1)
+  ⨆ X : {X : Matrix k k ℂ // rectangularTraceNorm X ≤ 1}, rectangularTraceNorm (Φ X.val)
 
 /-- **The diamond norm dominates the induced trace norm.** -/
 theorem inducedTraceNorm_le_diamondNorm (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ) :
     inducedTraceNorm Φ ≤ diamondNorm Φ := by
   have : Nonempty {X : Matrix k k ℂ // rectangularTraceNorm X ≤ 1} :=
     ⟨⟨0, by rw [rectangularTraceNorm_zero]; exact zero_le_one⟩⟩
-  exact ciSup_le fun X => (rectangularTraceNorm_map_le Φ X.1).trans
-    (mul_le_of_le_one_right (diamondNorm_nonneg Φ) X.2)
+  exact ciSup_le fun X => (rectangularTraceNorm_map_le Φ X.val).trans
+    (mul_le_of_le_one_right (diamondNorm_nonneg Φ) X.property)
 
 @[simp]
 theorem diamondNorm_zero : diamondNorm (0 : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ) = 0 :=
@@ -860,7 +860,7 @@ theorem prod_update_apply (Φ : ∀ i, Matrix (X i) (X i) ℂ →ₗ[ℂ] Matrix
 
 /-- The tensor product is multilinear in its factors. -/
 noncomputable def piMapMultilinear :
-    MultilinearMap ℂ (fun i => Matrix (X i) (X i) ℂ →ₗ[ℂ] Matrix (X i) (X i) ℂ)
+    MultilinearMap (RingHom.id ℂ) (fun i => Matrix (X i) (X i) ℂ →ₗ[ℂ] Matrix (X i) (X i) ℂ)
       (Matrix (∀ i, X i) (∀ i, X i) ℂ →ₗ[ℂ] Matrix (∀ i, X i) (∀ i, X i) ℂ) where
   toFun := piMap
   map_update_add' := by
@@ -880,7 +880,8 @@ noncomputable def piMapMultilinear :
     ext p q
     rw [LinearMap.smul_apply, Matrix.smul_apply, piMap_single, piMap_single,
       piKron_apply, piKron_apply, prod_update_apply, prod_update_apply,
-      LinearMap.smul_apply, Matrix.smul_apply, smul_eq_mul, smul_eq_mul, mul_assoc]
+      LinearMap.smul_apply, Matrix.smul_apply, smul_eq_mul, smul_eq_mul, mul_assoc,
+      RingHom.id_apply]
 
 @[simp]
 theorem piMapMultilinear_apply (Φ : ∀ i, Matrix (X i) (X i) ℂ →ₗ[ℂ] Matrix (X i) (X i) ℂ) :
@@ -910,7 +911,7 @@ theorem piMap_update_id (a : ι) (φ : Matrix (X a) (X a) ℂ →ₗ[ℂ] Matrix
   by_cases h : ∀ i, i ≠ a → x i = p i ∧ y i = q i
   · have h' : (fun j : {j // j ≠ a} => x j) = (fun j : {j // j ≠ a} => p j) ∧
         (fun j : {j // j ≠ a} => y j) = (fun j : {j // j ≠ a} => q j) :=
-      ⟨funext fun j => (h j j.2).1, funext fun j => (h j j.2).2⟩
+      ⟨funext fun j => (h j j.property).1, funext fun j => (h j j.property).2⟩
     rw [ite_eq_left_of_eq_true _ _ (eq_true h), ite_eq_left_of_eq_true _ _ (eq_true h'), mul_one]
   · have h' : ¬((fun j : {j // j ≠ a} => x j) = (fun j : {j // j ≠ a} => p j) ∧
         (fun j : {j // j ≠ a} => y j) = (fun j : {j // j ≠ a} => q j)) := fun h' =>

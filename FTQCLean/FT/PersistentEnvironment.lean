@@ -73,7 +73,7 @@ variable {A : Type*} [Ring A] [Algebra ℂ A] {n : ℕ}
 
 /-- The product of `n` steps `N i * g i` in the order of the steps: step `0` acts first, so the
 product is `(N (n-1) * g (n-1)) * ⋯ * (N 0 * g 0)`. It is multilinear in the `N i`. -/
-def stepProd (g : Fin n → A) : MultilinearMap ℂ (fun _ : Fin n => A) A :=
+def stepProd (g : Fin n → A) : MultilinearMap (RingHom.id ℂ) (fun _ : Fin n => A) A :=
   ((MultilinearMap.mkPiAlgebraFin ℂ n A).compLinearMap
     (fun i => LinearMap.mulRight ℂ (g (Fin.rev i)))).domDomCongr Fin.revPerm
 
@@ -129,7 +129,7 @@ theorem envBlock_kronecker_one_mul {Y K X E : Type*} [Fintype K] [DecidableEq E]
     envBlock ((D ⊗ₖ (1 : Matrix E E ℂ)) * M) e e' = D * envBlock M e e' := by
   ext y x
   simp only [envBlock, Matrix.of_apply, Matrix.mul_apply, Fintype.sum_prod_type,
-    kroneckerMap_apply, one_apply, mul_ite, mul_one, mul_zero, ite_mul, zero_mul,
+    kroneckerMap_apply, Matrix.one_apply, mul_ite, mul_one, mul_zero, ite_mul, zero_mul,
     Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
 /-- **Tracing out the environment** (Gottesman, Theorem 10.3, the properties "extended by the
@@ -184,7 +184,7 @@ variable {Q : Type*} [Fintype Q] [DecidableEq Q] {n : ℕ} {X Y E : Type*} (C : 
 
 /-- The operator of the circuit as a multilinear function of the fault operators: the location
 `i` carries `N i * gate i`, applied in the order of the locations. -/
-noncomputable def eval : MultilinearMap ℂ (fun _ : Fin n => Matrix (Q → F2) (Q → F2) ℂ)
+noncomputable def eval : MultilinearMap (RingHom.id ℂ) (fun _ : Fin n => Matrix (Q → F2) (Q → F2) ℂ)
     (Matrix Y X ℂ) :=
   (sandwich C.out C.inj).compMultilinearMap (stepProd C.gate)
 
@@ -199,7 +199,7 @@ location `i` now carries an operator `U i` on the register *and* an environment 
 interaction with the environment. The environment is carried along through the whole circuit
 (it is persistent), starts and ends in an arbitrary state (it is an extra input and output), and
 is otherwise untouched. -/
-noncomputable def envEval : MultilinearMap ℂ
+noncomputable def envEval : MultilinearMap (RingHom.id ℂ)
     (fun _ : Fin n => Matrix ((Q → F2) × E) ((Q → F2) × E) ℂ) (Matrix (Y × E) (X × E) ℂ) :=
   (sandwich (C.out ⊗ₖ (1 : Matrix E E ℂ)) (C.inj ⊗ₖ (1 : Matrix E E ℂ))).compMultilinearMap
     (stepProd fun i => C.gate i ⊗ₖ (1 : Matrix E E ℂ))

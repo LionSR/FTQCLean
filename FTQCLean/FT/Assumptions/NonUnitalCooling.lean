@@ -93,7 +93,7 @@ theorem star_ite_one_zero (c : Prop) [Decidable c] :
 /-- Conjugating by a permutation unitary permutes the entries. -/
 theorem permU_mul_mul_conjTranspose_apply (σ : β → β) (M : Matrix β β ℂ) (x y : β) :
     (permU σ * M * (permU σ)ᴴ) x y = M (σ x) (σ y) := by
-  simp only [permU, mul_apply, conjTranspose_apply, star_ite_one_zero, ite_mul, one_mul,
+  simp only [permU, Matrix.mul_apply, conjTranspose_apply, star_ite_one_zero, ite_mul, one_mul,
     zero_mul, mul_ite, mul_one, mul_zero]
   simp [sum_ite_eq]
 
@@ -101,8 +101,8 @@ theorem permU_mul_mul_conjTranspose_apply (σ : β → β) (M : Matrix β β ℂ
 theorem permU_conjTranspose_mul {σ : β → β} (hσ : ∀ x, σ (σ x) = x) :
     (permU σ)ᴴ * permU σ = 1 := by
   ext x y
-  simp only [permU, mul_apply, conjTranspose_apply, star_ite_one_zero, ite_mul, one_mul,
-    zero_mul, one_apply]
+  simp only [permU, Matrix.mul_apply, conjTranspose_apply, star_ite_one_zero, ite_mul, one_mul,
+    zero_mul, Matrix.one_apply]
   have : ∀ z, σ z = x ↔ z = σ x := fun z => ⟨fun h => by rw [← h, hσ], fun h => by rw [h, hσ]⟩
   simp only [this, sum_ite_eq', mem_univ, ite_true]
   rw [hσ]
@@ -175,14 +175,14 @@ theorem exists_fixedPoint (h : IsContraction Φ μ) (hμ : μ < 1) {ρ₀ : Matr
   have hinj : Function.Injective T := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro X hX
-    have hX' : Φ X.1 - X.1 = 0 := congrArg Subtype.val hX
-    exact Subtype.ext (h.eq_zero_of_map_eq hμ X.2 (sub_eq_zero.mp hX'))
+    have hX' : Φ X.val - X.val = 0 := congrArg Subtype.val hX
+    exact Subtype.ext (h.eq_zero_of_map_eq hμ X.property (sub_eq_zero.mp hX'))
   have hb : ρ₀ - Φ ρ₀ ∈ (traceless : Submodule ℂ (Matrix α α ℂ)) := by
     rw [mem_traceless, trace_sub, h.trace_map, sub_self]
   obtain ⟨X, hX⟩ := (LinearMap.injective_iff_surjective.mp hinj) ⟨_, hb⟩
-  have hX' : Φ X.1 - X.1 = ρ₀ - Φ ρ₀ := congrArg Subtype.val hX
-  refine ⟨ρ₀ + X.1, ?_, ?_⟩
-  · rw [trace_add, hρ₀, mem_traceless.mp X.2, add_zero]
+  have hX' : Φ X.val - X.val = ρ₀ - Φ ρ₀ := congrArg Subtype.val hX
+  refine ⟨ρ₀ + X.val, ?_, ?_⟩
+  · rw [trace_add, hρ₀, mem_traceless.mp X.property, add_zero]
   · rw [map_add]
     rw [sub_eq_sub_iff_add_eq_add] at hX'
     rw [add_comm (Φ ρ₀)]
@@ -350,7 +350,7 @@ theorem map_gadChannel_apply {p η : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (hη : 
     rw [← Complex.ofReal_mul, Real.mul_self_sqrt hp]
   rw [gadChannel, KrausFamily.map_mixture hw, Fin.sum_univ_four]
   refine ⟨?_, ?_, ?_, ?_⟩ <;>
-    simp [mul_apply, Matrix.diagonal_apply, Complex.conj_ofReal]
+    simp [Matrix.mul_apply, Matrix.diagonal_apply, Complex.conj_ofReal]
   · linear_combination (η : ℂ) * ρ 1 1 * hs' + (1 - (η : ℂ)) * ρ 0 0 * hs
   · linear_combination (η : ℂ) * ρ 1 1 * hs + (1 - (η : ℂ)) * ρ 0 0 * hs'
   · ring
@@ -382,7 +382,7 @@ theorem thermal_eq (η : ℝ) :
     thermal η = (η : ℂ) • ground + ((1 - η : ℝ) : ℂ) • (pauliX * ground * pauliXᴴ) := by
   ext a b
   rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
-    simp [thermal, ground, pauliX, mul_apply, sum_zmod2, Matrix.single_apply]
+    simp [thermal, ground, pauliX, Matrix.mul_apply, sum_zmod2, Matrix.single_apply]
 
 theorem thermal_apply (η : ℝ) :
     thermal η 0 0 = η ∧ thermal η 1 1 = ((1 - η : ℝ) : ℂ) ∧ thermal η 0 1 = 0 ∧
@@ -694,7 +694,7 @@ theorem lossChannel_map_apply {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
   rw [KrausFamily.map_apply, Matrix.sum_apply]
   erw [Fintype.sum_option]
   rcases u with a | ⟨⟩ <;> rcases v with b | ⟨⟩ <;>
-    simp [lossChannel, mul_apply, Matrix.single_apply, sum_zmod2,
+    simp [lossChannel, Matrix.mul_apply, Matrix.single_apply, sum_zmod2,
       Complex.conj_ofReal, trace]
   · push_cast at hs
     linear_combination σ a b * hs
@@ -714,7 +714,7 @@ theorem detectReplace_map_apply (ρ : Matrix Leaky Leaky ℂ) (x y : ZMod 2 × Z
         (if x = (0, 0) ∧ y = (0, 0) then ρ (.inr ()) (.inr ()) else 0) := by
   rw [KrausFamily.map_apply, Matrix.sum_apply]
   erw [Fintype.sum_bool]
-  simp [detectReplace, mul_apply, Fintype.sum_sum_type, Matrix.single_apply]
+  simp [detectReplace, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.single_apply]
   have e1 : ((0, 0) = y) ↔ y = (0, 0) := eq_comm
   have e2 : ((0, 0) = x) ↔ x = (0, 0) := eq_comm
   by_cases hx : x.2 = 1 <;> by_cases hy : y.2 = 1 <;>

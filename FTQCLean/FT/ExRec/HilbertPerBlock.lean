@@ -470,21 +470,21 @@ block `b ∈ blk j` enters the next location acting on `b`, if there is one. The
 `n + 1` may act on no block. -/
 def ofUses : Layout n B (ULink blk) where
   W :=
-    { prod := fun p => p.1.1
-      cons := fun p => ⟨nextUse blk p.1.1.val p.1.2 p.2.2, nextUse_lt blk _ _ _⟩
+    { prod := fun p => p.val.1
+      cons := fun p => ⟨nextUse blk p.val.1.val p.val.2 p.property.2, nextUse_lt blk _ _ _⟩
       rk := fun j => j.val
-      rk_lt := fun p => (nextUse_spec blk p.1.1.val p.1.2 p.2.2).1
+      rk_lt := fun p => (nextUse_spec blk p.val.1.val p.val.2 p.property.2).1
       depth := n + 2
       rk_lt_depth := fun j => j.isLt }
   rk_eq _ := rfl
   blk := blk
-  lblk p := p.1.2
-  lblk_prod p := p.2.1
+  lblk p := p.val.2
+  lblk_prod p := p.property.1
   lblk_cons p := by
-    obtain ⟨_, h, hb⟩ := nextUse_spec blk p.1.1.val p.1.2 p.2.2
+    obtain ⟨_, h, hb⟩ := nextUse_spec blk p.val.1.val p.val.2 p.property.2
     exact hb
   lblk_between p j h1 h2 :=
-    notMem_of_lt_nextUse blk p.1.1.val p.1.2 p.2.2 h1 h2 j.isLt
+    notMem_of_lt_nextUse blk p.val.1.val p.val.2 p.property.2 h1 h2 j.isLt
   lblk_inj p p' h1 h2 := Subtype.ext (Prod.ext h1 h2)
 
 @[simp]
@@ -523,7 +523,7 @@ theorem card_ulink_le [Fintype B] :
     Fintype.card (ULink blk) ≤ ∑ j, (blk j).card := by
   classical
   have h : Fintype.card (ULink blk) ≤ Fintype.card (Σ j : Fin (n + 2), {b // b ∈ blk j}) :=
-    Fintype.card_le_of_injective (fun p => ⟨p.1.1, ⟨p.1.2, p.2.1⟩⟩)
+    Fintype.card_le_of_injective (fun p => ⟨p.val.1, ⟨p.val.2, p.property.1⟩⟩)
       fun ⟨⟨j, b⟩, hp⟩ ⟨⟨j', b'⟩, hp'⟩ h => by
         simp only [Sigma.mk.injEq] at h
         obtain ⟨rfl, h2⟩ := h

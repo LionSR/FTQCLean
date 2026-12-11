@@ -501,7 +501,7 @@ theorem su2_exists_balanced_groupComm (U : Matrix.specialUnitaryGroup F2 ℂ) :
     ∃ V W : Matrix.specialUnitaryGroup F2 ℂ, U = V * W * V⁻¹ * W⁻¹ ∧
       ‖(V : Matrix F2 F2 ℂ) - 1‖ ≤ √‖(U : Matrix F2 F2 ℂ) - 1‖ ∧
       ‖(W : Matrix F2 F2 ℂ) - 1‖ ≤ √‖(U : Matrix F2 F2 ℂ) - 1‖ := by
-  obtain ⟨q, hq, hUq⟩ := exists_quat_of_mem_specialUnitaryGroup U.2
+  obtain ⟨q, hq, hUq⟩ := exists_quat_of_mem_specialUnitaryGroup U.property
   obtain ⟨v, hv, w, hw, hcomm, hvn, hwn⟩ := exists_balanced_groupComm_quat hq
   refine ⟨quatToSU hv, quatToSU hw, ?_, ?_, ?_⟩
   · apply Subtype.ext

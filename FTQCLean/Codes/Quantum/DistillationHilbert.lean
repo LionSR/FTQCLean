@@ -957,7 +957,7 @@ theorem protocol132Kraus_mulVec_of_local (b : Q15 → F2) {E : Finset Q15} (hE :
         (Clifford.transversalT Q15 *ᵥ ξ)))) =
       Clifford.transversalT Q15 *ᵥ (Matrix.diagonal d *ᵥ (encoder *ᵥ ketPlus)) := by
     rw [protocol132_data]
-    congr 1
+    refine congrArg _ ?_
     funext x
     rw [Matrix.mulVec_diagonal]
   have hmid : transversalSdg Q15 *ᵥ (Clifford.transversalT Q15 *ᵥ
@@ -1232,9 +1232,9 @@ theorem mul_projMatrix_comm {n : Type*} [Fintype n] [DecidableEq n] (Q : Submodu
   have key : ∀ M : Matrix n n ℂ, (∀ v ∈ Q, M *ᵥ v ∈ Q) →
       Q.projMatrix * M * Q.projMatrix = M * Q.projMatrix := by
     intro M hM
-    apply Matrix.toLin'.injective
+    apply Matrix.mulVecLin_injective
     refine LinearMap.ext fun x => ?_
-    simp only [Matrix.toLin'_apply, ← Matrix.mulVec_mulVec]
+    simp only [Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec]
     exact Q.projMatrix_mulVec_of_mem (hM _ (Q.projMatrix_mulVec_mem x))
   have hW := key W h1
   have hWH := congrArg Matrix.conjTranspose (key Wᴴ h2)

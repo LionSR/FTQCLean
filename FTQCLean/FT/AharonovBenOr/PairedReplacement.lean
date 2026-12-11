@@ -117,7 +117,7 @@ def splitFlags : Bank I p ≃ SpareBank I p × Word I p where
   right_inv a := by
     apply Prod.ext
     · funext j s
-      exact dite_eq_right s.2
+      exact dite_eq_right s.property
     · funext j
       change (if _h : PrivateRejectionFlags.flagSite (I := Bool × I) p =
         PrivateRejectionFlags.flagSite p then a.2 j else a.1 j ⟨_, _h⟩) = _

@@ -281,7 +281,9 @@ theorem sourceFirst_factor_of_lt (α : W) (ha : Function.Injective α) (h₀ : �
     rw [QuantumCircuit.UnitaryCircuit.op_adjoint]
     exact Matrix.mem_unitaryGroup_iff'.mp U.op_mem_unitaryGroup
   refine ⟨(U.op *ᵥ k) y, ?_⟩
-  rw [sourceFirst, hmasked, Matrix.mulVec_smul, Matrix.mulVec_mulVec, hInv, Matrix.one_mulVec]
+  rw [sourceFirst]
+  dsimp only
+  rw [hmasked, Matrix.mulVec_smul, Matrix.mulVec_mulVec, hInv, Matrix.one_mulVec]
 
 /-- The restricted first ket on a known computational coset projects
 onto one displaced code ket when the paired Fourier record is fixed. -/
@@ -553,6 +555,7 @@ theorem nativeSource_complement_on_selected (α : W) (ha : Function.Injective α
       syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup = syndromeTarget D := by
     simpa only [labelZero_eq p] using polynomialFourier_zeroLabel_eq_target α ha h₀ hd
   rw [nativeSourceBranchWithPredicate, hclean, selectedSourceRecord]
+  dsimp only
   split_ifs with h
   · rw [sourceBranchWithPredicate_on_image p α ha h₀ e D (D : Set W) hU, ite_eq_left ‹_›]
   · rw [sourceBranchWithPredicate_on_image p α ha h₀ e D (D : Set W) hU, ite_eq_right ‹_›]

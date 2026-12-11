@@ -281,7 +281,7 @@ theorem diagProj_data_mul_onPhaseAncillas (Q : (ι → F) → Prop) [DecidablePr
       onPhaseAncillas P * diagProj (fun ω : RegistersK F ι E m k => Q ω.1.1) := by
   ext ⟨⟨x, b⟩, ⟨a, e⟩⟩ ⟨⟨x', b'⟩, ⟨a', e'⟩⟩
   simp only [diagProj, diagonal_mul, mul_diagonal, onPhaseAncillas, kroneckerMap_apply,
-    one_apply]
+    Matrix.one_apply]
   by_cases hx : x = x'
   · subst hx
     ring
@@ -433,7 +433,7 @@ theorem fourierFrameK_mul_submatrix_multiPhaseShift (ψ : AddChar F ℂ) (s : Fi
       (fourierFrameK ψ * Y * (fourierFrameK ψ)ᴴ).submatrix (fourierShiftK s).symm
         (fourierShiftK s).symm := by
   ext i j
-  simp only [mul_apply, submatrix_apply, conjTranspose_apply]
+  simp only [Matrix.mul_apply, submatrix_apply, conjTranspose_apply]
   rw [← (multiPhaseShift s).sum_comp]
   refine Finset.sum_congr rfl fun l _ => ?_
   rw [← (multiPhaseShift s).sum_comp]
@@ -462,7 +462,7 @@ theorem diagProj_ancillas_eq_kronecker (Q : (Fin k × ι → F) → Prop) [Decid
       ((1 : Matrix (ι → F) (ι → F) ℂ) ⊗ₖ diagProj Q) ⊗ₖ
         (1 : Matrix ((Fin m → ι → F) × E) ((Fin m → ι → F) × E) ℂ) := by
   ext ⟨⟨x, b⟩, q⟩ ⟨⟨x', b'⟩, q'⟩
-  simp only [diagProj, diagonal_apply, kroneckerMap_apply, one_apply, Prod.mk.injEq]
+  simp only [diagProj, diagonal_apply, kroneckerMap_apply, Matrix.one_apply, Prod.mk.injEq]
   by_cases hx : x = x' <;> by_cases hb : b = b' <;> by_cases hq : q = q' <;> simp [hx, hb, hq]
 
 open Classical in
@@ -561,7 +561,7 @@ theorem average_afterRounds_fourierBad_le {ψ : AddChar F ℂ} (hψ : ψ ≠ 1)
       _ = (diagProj (fun ω : RegistersK F ι E m k => ¬ AgreesOn CZ H ω.1.1) *
             (T * σ r * Tᴴ)).trace.re := by
           rw [fourierBadDataK]
-          congr 1
+          refine congrArg _ ?_
           calc (Tᴴ * diagProj (fun ω : RegistersK F ι E m k => ¬ AgreesOn CZ H ω.1.1) * T *
                 σ r).trace
               = (Tᴴ * (diagProj (fun ω : RegistersK F ι E m k => ¬ AgreesOn CZ H ω.1.1) * T *
@@ -575,18 +575,13 @@ theorem average_afterRounds_fourierBad_le {ψ : AddChar F ℂ} (hψ : ψ ≠ 1)
           rw [trace_mul_comm, ← Matrix.mul_assoc, (mul_eq_one_comm.1 hT), Matrix.one_mul]
       _ ≤ ρ.trace.re := re_trace_diagProj_mul_mul_le _ hρ
   have hF : (0 : ℝ) < Fintype.card F := Nat.cast_pos.2 Fintype.card_pos
-  calc (((Fintype.card F : ℝ) ^ (k + 1)) ^ m * (Fintype.card F : ℝ) ^ k)⁻¹ *
-        ∑ r : Fin m → F × (Fin k → F), ∑ s : Fin k → F,
-          (fourierBadDataK ψ CZ H * afterRounds CX H (fourierPassProjK ψ CZ H) r s ρ).trace.re
-      ≤ (((Fintype.card F : ℝ) ^ (k + 1)) ^ m * (Fintype.card F : ℝ) ^ k)⁻¹ *
-          ∑ _r : Fin m → F × (Fin k → F), ρ.trace.re :=
-        mul_le_mul_of_nonneg_left (sum_le_sum fun r _ => hr r) (by positivity)
-    _ = ((Fintype.card F : ℝ) ^ k)⁻¹ * ρ.trace.re := by
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_prod,
-          Fintype.card_fun, Fintype.card_fin, Fintype.card_fin, nsmul_eq_mul]
-        push_cast
-        field_simp
-        ring
+  refine (mul_le_mul_of_nonneg_left (sum_le_sum fun r _ => hr r) (by positivity)).trans
+    (le_of_eq ?_)
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_prod,
+    Fintype.card_fun, Fintype.card_fin, Fintype.card_fin, nsmul_eq_mul]
+  push_cast
+  field_simp
+  ring
 
 open Classical in
 /-- **Soundness amplification of the two-basis verification of VQSS** (Crépeau-Gottesman-Smith
