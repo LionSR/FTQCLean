@@ -834,6 +834,7 @@ import FTQCLean.ForMathlib.Learning.PCA
 import FTQCLean.ForMathlib.Learning.WilcoxonSignedRank
 import FTQCLean.ForMathlib.Learning.ElasticNet
 import FTQCLean.ForMathlib.Learning.Contraction
+import FTQCLean.ForMathlib.Learning.CoveringNumbers
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
