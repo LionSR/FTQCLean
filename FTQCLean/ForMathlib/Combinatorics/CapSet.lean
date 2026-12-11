@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import Mathlib.FieldTheory.Finite.Polynomial
 import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.Basic.Real.Basic
 
 /-!
 # The Ellenberg–Gijswijt bound for sets without three-term progressions
@@ -16,7 +17,7 @@ where `2 = -1`, these are exactly the **cap sets**: no three distinct points on 
 
 **Theorem** (`CapSet.card_le`, Ellenberg–Gijswijt 2017). Such a set satisfies
 `|A| ≤ 3 · #{α ∈ {0, …, q - 1}ⁿ : 3 ∑ αᵢ ≤ (q - 1) n}`. For `q = 3` the right side is
-`O(2.756ⁿ)`, exponentially smaller than `3ⁿ`.
+at most `2.7552ⁿ` (`CapSet.card_le_pow_zmod_three`), exponentially smaller than `3ⁿ`.
 
 **Proof (polynomial method of Croot–Lev–Pach and Ellenberg–Gijswijt).**
 
@@ -397,5 +398,46 @@ theorem card_le_zmod_three {ι : Type} [Fintype ι] [DecidableEq ι] (A : Finset
     rw [h]; funext i; simp only [Pi.add_apply, Pi.zero_apply]
     generalize c i = t; revert t; decide)
   simpa using h
+
+/-- The generating-function (Chernoff) bound on the number of monomials:
+`m · y^{2n} ≤ (1 + y³ + y⁶)ⁿ` for `0 < y ≤ 1`. -/
+theorem card_red_three_mul_le {ι : Type} [Fintype ι] [DecidableEq ι] {y : ℝ} (hy0 : 0 < y)
+    (hy1 : y ≤ 1) :
+    (#{α ∈ red (ι := ι) 3 | 3 * ∑ i, α i ≤ 2 * Fintype.card ι} : ℝ) * y ^ (2 * Fintype.card ι)
+      ≤ (1 + y ^ 3 + y ^ 6) ^ Fintype.card ι := by
+  calc (#{α ∈ red (ι := ι) 3 | 3 * ∑ i, α i ≤ 2 * Fintype.card ι} : ℝ) *
+        y ^ (2 * Fintype.card ι)
+      = ∑ _α ∈ {α ∈ red (ι := ι) 3 | 3 * ∑ i, α i ≤ 2 * Fintype.card ι},
+          y ^ (2 * Fintype.card ι) := by rw [sum_const, nsmul_eq_mul]
+    _ ≤ ∑ α ∈ {α ∈ red (ι := ι) 3 | 3 * ∑ i, α i ≤ 2 * Fintype.card ι}, y ^ (3 * ∑ i, α i) :=
+        sum_le_sum fun α hα => pow_le_pow_of_le_one hy0.le hy1 (mem_filter.mp hα).2
+    _ ≤ ∑ α ∈ red (ι := ι) 3, y ^ (3 * ∑ i, α i) :=
+        sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => by positivity
+    _ = ∏ _i : ι, ∑ j ∈ range 3, y ^ (3 * j) := by
+        rw [red, prod_univ_sum]
+        refine sum_congr rfl fun α _ => ?_
+        rw [mul_sum, prod_pow_eq_pow_sum]
+    _ = (1 + y ^ 3 + y ^ 6) ^ Fintype.card ι := by
+        rw [prod_const, card_univ]
+        simp [sum_range_succ]
+
+/-- **Cap sets are exponentially small** (Ellenberg–Gijswijt): a cap set in `𝔽₃ⁿ` has at most
+`3 · 2.7552ⁿ` points. -/
+theorem card_le_pow_zmod_three {ι : Type} [Fintype ι] (A : Finset (ι → ZMod 3))
+    (hA : ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, a + b + c = 0 → a = b) :
+    (#A : ℝ) ≤ 3 * 2.7552 ^ Fintype.card ι := by
+  classical
+  set n := Fintype.card ι
+  set m := #{α ∈ red (ι := ι) 3 | 3 * ∑ i, α i ≤ 2 * n}
+  have h1 : (#A : ℝ) ≤ 3 * m := by exact_mod_cast card_le_zmod_three A hA
+  have h2 := card_red_three_mul_le (ι := ι) (y := 21 / 25) (by norm_num) (by norm_num)
+  have h3 : (1 + (21 / 25 : ℝ) ^ 3 + (21 / 25) ^ 6) ≤ 2.7552 * ((21 / 25) ^ 2) := by norm_num
+  have h4 : (m : ℝ) * ((21 / 25 : ℝ) ^ 2) ^ n ≤ 2.7552 ^ n * ((21 / 25) ^ 2) ^ n := by
+    rw [← pow_mul]
+    refine h2.trans ?_
+    rw [pow_mul, ← mul_pow]
+    exact pow_le_pow_left₀ (by positivity) h3 n
+  have h5 : (m : ℝ) ≤ 2.7552 ^ n := le_of_mul_le_mul_right h4 (by positivity)
+  linarith
 
 end CapSet
