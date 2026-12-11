@@ -56,6 +56,11 @@ namespace SurfaceComputation
 /-- The squared norm of a vector. -/
 def vecNormSq {V : Type*} [Fintype V] (ψ : V → ℂ) : ℝ := ∑ v, Complex.normSq (ψ v)
 
+/-- The squared norm of a multiple of a vector. -/
+theorem vecNormSq_smul {V : Type*} [Fintype V] (κ : ℂ) (ψ : V → ℂ) :
+    vecNormSq (κ • ψ) = Complex.normSq κ * vecNormSq ψ := by
+  simp [vecNormSq, Complex.normSq_mul, mul_sum]
+
 section Causal
 
 variable {V Θ Φ R X : Type*} [Fintype V] [DecidableEq V] [Fintype Θ]
@@ -63,6 +68,25 @@ variable {V Θ Φ R X : Type*} [Fintype V] [DecidableEq V] [Fintype Θ]
 /-- The operator of a run of `n` steps, step `0` first; the `t`-th operator is `A t ω`. -/
 def runProd {I : Type*} (n : ℕ) (A : Fin n → I → Matrix V V ℂ) (ω : I) : Matrix V V ℂ :=
   (List.ofFn fun t => A t ω).reverse.prod
+
+/-- **Products of operators that act as multiples of others on a subspace.** If `M t` acts on
+the subspace `S` as `a t` times `K t`, and every `K t` preserves `S`, then on `S` the ordered
+product of the `M t` (step `0` first) is `∏ t, a t` times the ordered product of the `K t`,
+which again lies in `S`. -/
+theorem ofFn_reverse_prod_mulVec_eq_smul (S : Submodule ℂ (V → ℂ)) :
+    ∀ (n : ℕ) (M K : Fin n → Matrix V V ℂ) (a : Fin n → ℂ),
+      (∀ t, ∀ ψ ∈ S, M t *ᵥ ψ = a t • (K t *ᵥ ψ)) → (∀ t, ∀ ψ ∈ S, K t *ᵥ ψ ∈ S) →
+      ∀ ψ ∈ S, (List.ofFn M).reverse.prod *ᵥ ψ = (∏ t, a t) • ((List.ofFn K).reverse.prod *ᵥ ψ) ∧
+        (List.ofFn K).reverse.prod *ᵥ ψ ∈ S
+  | 0, M, K, a, _, _, ψ, hψ => by simp [hψ]
+  | n + 1, M, K, a, hM, hK, ψ, hψ => by
+    obtain ⟨h1, h2⟩ := ofFn_reverse_prod_mulVec_eq_smul S n (fun t => M t.castSucc)
+      (fun t => K t.castSucc) (fun t => a t.castSucc) (fun t => hM _) (fun t => hK _) ψ hψ
+    simp only [List.ofFn_succ', List.concat_eq_append, List.reverse_append, List.reverse_cons,
+      List.reverse_nil, List.nil_append, List.cons_append, List.prod_cons, ← mulVec_mulVec, h1,
+      mulVec_smul, Fin.prod_univ_castSucc]
+    refine ⟨?_, hK _ _ h2⟩
+    rw [hM _ _ h2, smul_smul, mul_comm]
 
 open Classical in
 /-- **Scalars of a causal run.** Paths are words `ω : Fin n → Θ`; the scalar `c t ω` and the
@@ -79,8 +103,47 @@ theorem sum_prod_normSq_le_one (n : ℕ) (c : Fin n → (Fin n → Θ) → ℂ)
     (f : Fin n → Φ) (l : Fin n → R) :
     ∑ ω with ∀ t, flt (ω t) = f t ∧ rec (ω t) = l t ∧ good t ω,
       ∏ t, Complex.normSq (c t ω) ≤ 1 := by
-  -- SKEL unit=g17.surface_output size=M route=induction on n, splitting off the last letter
-  sorry
+  induction n with
+  | zero =>
+    calc _ ≤ ∑ ω : Fin 0 → Θ, ∏ t, Complex.normSq (c t ω) :=
+          sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => by simp
+      _ = 1 := by simp
+  | succ n ih =>
+    rcases isEmpty_or_nonempty Θ with hΘ | ⟨⟨θ₀⟩⟩
+    · have : IsEmpty (Fin (n + 1) → Θ) := ⟨fun ω => IsEmpty.false (ω 0)⟩
+      simp
+    set c' : Fin n → (Fin n → Θ) → ℂ := fun t ω' => c t.castSucc (Fin.snoc ω' θ₀)
+    set good' : Fin n → (Fin n → Θ) → Prop := fun t ω' => good t.castSucc (Fin.snoc ω' θ₀)
+    have hcs : ∀ (t : Fin n) (ω' : Fin n → Θ) θ, c t.castSucc (Fin.snoc ω' θ) = c' t ω' ∧
+        (good t.castSucc (Fin.snoc ω' θ) ↔ good' t ω') := by
+      intro t ω' θ
+      refine hc _ _ _ fun s hs => ?_
+      obtain ⟨s', rfl⟩ := Fin.exists_castSucc_eq.mpr (Fin.ne_last_of_lt (hs.trans_lt
+        (Fin.castSucc_lt_last t)))
+      simp
+    have ih' := ih c' good'
+      (fun t ω ω' h => hc _ _ _ fun s hs => by
+        obtain ⟨s', rfl⟩ := Fin.exists_castSucc_eq.mpr (Fin.ne_last_of_lt (hs.trans_lt
+          (Fin.castSucc_lt_last t)))
+        simpa using h s' (Fin.castSucc_le_castSucc_iff.mp hs))
+      (fun t ω' f' l' => by
+        simpa only [c', good', Fin.snoc_update] using hsum t.castSucc (Fin.snoc ω' θ₀) f' l')
+      (fun t => f t.castSucc) (fun t => l t.castSucc)
+    rw [sum_filter, ← (Fin.snocEquiv fun _ => Θ).sum_comp, Fintype.sum_prod_type, sum_comm]
+    refine (sum_le_sum fun ω' _ => ?_).trans ((sum_filter _ _).symm.le.trans ih')
+    have h1 : ∀ θ t, c t.castSucc (Fin.snoc ω' θ) = c' t ω' := fun θ t => (hcs t ω' θ).1
+    have h2 : ∀ θ t, good t.castSucc (Fin.snoc ω' θ) ↔ good' t ω' := fun θ t => (hcs t ω' θ).2
+    simp only [Fin.snocEquiv_apply, Fin.prod_univ_castSucc, Fin.forall_fin_succ',
+      Fin.snoc_castSucc, Fin.snoc_last, h1, h2]
+    have hG : 0 ≤ ∏ t, Complex.normSq (c' t ω') :=
+      prod_nonneg fun _ _ => Complex.normSq_nonneg _
+    split_ifs with hP'
+    · simp only [hP', implies_true, true_and]
+      rw [← sum_filter, ← mul_sum]
+      refine mul_le_of_le_one_right hG ?_
+      simpa only [Fin.update_snoc_last] using hsum (Fin.last n) (Fin.snoc ω' θ₀) (f (Fin.last n))
+        (l (Fin.last n))
+    · simp [hP']
 
 open Classical in
 /-- **A causal run is dominated by its ideal branch, record by record.** If moreover step `t`
@@ -101,8 +164,20 @@ theorem sum_vecNormSq_runProd_le (n : ℕ) (S : Submodule ℂ (V → ℂ))
     (f : Fin n → Φ) (l : Fin n → R) (ψ : V → ℂ) (hψ : ψ ∈ S) :
     ∑ ω with ∀ t, flt (ω t) = f t ∧ rec (ω t) = l t ∧ good t ω,
       vecNormSq (runProd n A ω *ᵥ ψ) ≤ vecNormSq (runProd n N l *ᵥ ψ) := by
-  -- SKEL unit=g17.surface_output size=M route=runProd A ω ψ = (∏ c) • runProd N l ψ; scalar lemma
-  sorry
+  have hV : 0 ≤ vecNormSq (runProd n N l *ᵥ ψ) :=
+    sum_nonneg fun _ _ => Complex.normSq_nonneg _
+  calc _ = ∑ ω with ∀ t, flt (ω t) = f t ∧ rec (ω t) = l t ∧ good t ω,
+        (∏ t, Complex.normSq (c t ω)) * vecNormSq (runProd n N l *ᵥ ψ) := by
+        refine sum_congr rfl fun ω hω => ?_
+        have hω := (mem_filter.mp hω).2
+        have hrec : (fun s => rec (ω s)) = l := funext fun s => (hω s).2.1
+        rw [runProd, runProd, (ofFn_reverse_prod_mulVec_eq_smul S n _ _ _
+          (fun t => hrec ▸ hlaw t ω (hω t).2.2) (fun t => hmaps t l) ψ hψ).1, vecNormSq_smul,
+          map_prod]
+    _ ≤ 1 * vecNormSq (runProd n N l *ᵥ ψ) := by
+        rw [← sum_mul]
+        exact mul_le_mul_of_nonneg_right (sum_prod_normSq_le_one n c good flt rec hc hsum f l) hV
+    _ = _ := one_mul _
 
 open Classical in
 /-- **Domination for causal runs** (the hypothesis `hdom` of `sum_abs_outputLaw_sub_le`). With
@@ -125,8 +200,22 @@ theorem sum_vecNormSq_runProd_le_ideal [Fintype R] [DecidableEq X] (n : ℕ)
     ∑ ω with (∀ t, flt (ω t) = f t) ∧ out (fun t => rec (ω t)) = x ∧ ∀ t, good t ω,
       vecNormSq (runProd n A ω *ᵥ ψ) ≤
         ∑ l with out l = x, vecNormSq (runProd n N l *ᵥ ψ) := by
-  -- SKEL unit=g17.surface_output size=M route=fibre over the record word; sum_vecNormSq_runProd_le
-  sorry
+  rw [← sum_fiberwise _ (fun ω t => rec (ω t)), sum_filter]
+  refine sum_le_sum fun l _ => ?_
+  split_ifs with hl
+  · refine le_of_eq_of_le (sum_congr ?_ fun _ _ => rfl)
+      (sum_vecNormSq_runProd_le n S A N c good flt rec hc hsum hlaw hmaps f l ψ hψ)
+    ext ω
+    simp only [filter_filter, mem_filter, mem_univ, true_and]
+    constructor
+    · rintro ⟨⟨hf, -, hg⟩, rfl⟩
+      exact fun t => ⟨hf t, rfl, hg t⟩
+    · intro h
+      have hrec : (fun t => rec (ω t)) = l := funext fun t => (h t).2.1
+      exact ⟨⟨fun t => (h t).1, hrec ▸ hl, fun t => (h t).2.2⟩, hrec⟩
+  · refine (sum_eq_zero fun ω hω => ?_).le
+    simp only [filter_filter, mem_filter, mem_univ, true_and] at hω
+    exact absurd (hω.2 ▸ hω.1.2.1) hl
 
 end Causal
 

@@ -306,20 +306,55 @@ noncomputable def segsIdeal : List (Seg n) → Matrix (Fin n → F2) (Fin n → 
   | [] => 1
   | g :: l => segsIdeal l * g.ideal
 
+/-- The branch of a concatenation of protocols: the first protocol, then the second with the
+outcome words shifted by the number of rounds of the first. -/
+theorem protoBranch_append : ∀ (P Q : Protocol n) (o : ℕ → ℕ → F2),
+    protoBranch (P ++ Q) o = protoBranch Q (fun i => o (i + P.length)) * protoBranch P o
+  | [], Q, o => by simp [protoBranch]
+  | (r, _, _) :: P, Q, o => by
+    rw [List.cons_append, protoBranch, protoBranch, protoBranch_append P Q, Matrix.mul_assoc]
+    congr 2
+
+/-- The branch of a protocol depends only on the outcome words of its rounds. -/
+theorem protoBranch_congr : ∀ (P : Protocol n) {o o' : ℕ → ℕ → F2},
+    (∀ i < P.length, o i = o' i) → protoBranch P o = protoBranch P o'
+  | [], _, _, _ => rfl
+  | (r, _, _) :: P, o, o', h => by
+    rw [protoBranch, protoBranch, h 0 (by simp),
+      protoBranch_congr P fun i hi => h (i + 1) (by simp [hi])]
+
 /-- **The law of a segmented noisy run.** If the residual of every segment is a product of
 generators of the stage reached at its end, the run acts on the states of the initial stage
 (with signs `σ`) as a scalar multiple of its ideal branch. -/
 theorem segs_law : ∀ (s : Stage n) (l : List (Seg n)), segsOK s l → ∀ σ : Bool → ℕ → F2,
     ∃ κ : ℂ, ∀ ψ : (Fin n → F2) → ℂ, InStage s σ ψ →
-      segsOp l *ᵥ ψ = κ • (segsIdeal l *ᵥ ψ) := by
-  -- SKEL unit=g17.rotation_rounds size=M route=induction on l; noisy_law, then protocol_sound
-  sorry
+      segsOp l *ᵥ ψ = κ • (segsIdeal l *ᵥ ψ)
+  | _, [], _, _ => ⟨1, fun ψ _ => by simp [segsOp, segsIdeal]⟩
+  | s, g :: l, hok, σ => by
+    obtain ⟨⟨hP, ⟨cx, hx⟩, ⟨cz, hz⟩⟩, hl⟩ := hok
+    obtain ⟨κ₁, h₁⟩ := noisy_law hP σ g.o g.x g.z g.xf g.zf hx hz
+    obtain ⟨σ', _, hs⟩ := protocol_sound s g.P hP σ (shiftOuts g.P g.o g.x g.z 0 0)
+    obtain ⟨κ₂, h₂⟩ := segs_law _ l hl σ'
+    refine ⟨κ₁ * κ₂, fun ψ hψ => ?_⟩
+    have e₁ : g.op *ᵥ ψ = κ₁ • (g.ideal *ᵥ ψ) := h₁ ψ hψ
+    rw [segsOp, segsIdeal, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, e₁,
+      Matrix.mulVec_smul, h₂ (g.ideal *ᵥ ψ) (hs ψ hψ).1, smul_smul]
 
 /-- The ideal branch of a list of segments is a branch of the concatenated protocol. -/
 theorem segsIdeal_eq_protoBranch (l : List (Seg n)) :
     ∃ o' : ℕ → ℕ → F2, segsIdeal l = protoBranch (l.flatMap Seg.P) o' := by
-  -- SKEL unit=g17.rotation_rounds size=M route=protoBranch of an append; glue the outcome words
-  sorry
+  induction l with
+  | nil => exact ⟨fun _ => 0, rfl⟩
+  | cons g l ih =>
+    obtain ⟨o'', ho⟩ := ih
+    let o₀ := shiftOuts g.P g.o g.x g.z 0 0
+    refine ⟨fun i => if i < g.P.length then o₀ i else o'' (i - g.P.length), ?_⟩
+    rw [List.flatMap_cons, protoBranch_append, segsIdeal, ho, Seg.ideal]
+    congr 1
+    · congr 1
+      funext i
+      simp
+    · exact protoBranch_congr _ fun i hi => by simp [hi, o₀]
 
 end CodeDeformation
 

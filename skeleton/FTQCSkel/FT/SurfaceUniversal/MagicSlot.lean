@@ -113,20 +113,111 @@ inductive IsMagicSlot (path : Ω → Finset Loc) (ρ : Loc → ℝ) (K : ℕ) (�
 
 variable {path : Ω → Finset Loc} {ρ : Loc → ℝ} {K : ℕ} {ε₀ δ : ℝ}
 
+/-- The first accepted candidate: if the first candidate that is not rejected has outcome
+`o ≠ reject`, then some candidate `c` has outcome `o` and all candidates before `c` are
+rejected. -/
+theorem firstAccepted_ofFn_eq : ∀ {K : ℕ} (f : Fin K → Outcome) {o : Outcome},
+    o ≠ .reject → firstAccepted (List.ofFn f) = o →
+      ∃ c, f c = o ∧ ∀ c' < c, f c' = .reject
+  | 0, f, o, ho, h => absurd (by simpa [firstAccepted] using h.symm) ho
+  | K + 1, f, o, ho, h => by
+    rw [List.ofFn_succ] at h
+    unfold firstAccepted at h
+    split_ifs at h with h0
+    · obtain ⟨c, hc, hlt⟩ := firstAccepted_ofFn_eq (fun i : Fin K => f i.succ) ho h
+      refine ⟨c.succ, hc, fun c' hc' => ?_⟩
+      cases c' using Fin.cases with
+      | zero => exact h0
+      | succ c' => exact hlt c' (Fin.succ_lt_succ_iff.mp hc')
+    · exact ⟨0, h, fun c' hc' => absurd hc' (Fin.not_lt_zero c')⟩
+
+open Classical in
+/-- A round whose Kraus operator is a multiple of one of Protocol 13.2, with at most two inputs
+that are not good and every good input a multiple of `|T⟩`, outputs a multiple of `|T⟩`. -/
+theorem exists_mulVec_tensorVec_eq_smul {M : Matrix F2 (Q15 → F2) ℂ}
+    (hM : ∃ (κ : ℂ) (b : Q15 → F2), M = κ • protocol132Kraus b) {o : Q15 → Outcome}
+    {χ : Q15 → F2 → ℂ} (hle : (univ.filter fun i => o i ≠ .good).card ≤ 2)
+    (hgood : ∀ i, o i = .good → ∃ κ : ℂ, χ i = κ • magicStateT) :
+    ∃ κ : ℂ, M *ᵥ tensorVec χ = κ • magicStateT := by
+  obtain ⟨κ, b, rfl⟩ := hM
+  have hsub : (univ.filter fun i => ¬ ∃ κ : ℂ, χ i = κ • magicStateT) ⊆
+      univ.filter fun i => o i ≠ .good := by
+    intro i hi
+    simp only [mem_filter, mem_univ, true_and] at hi ⊢
+    exact fun h => hi (hgood i h)
+  obtain ⟨c, hc⟩ := protocol132Kraus_mulVec_tensorVec b χ ((card_le_card hsub).trans hle)
+  exact ⟨κ * c, by rw [smul_mulVec, hc, smul_smul]⟩
+
 /-- **A good slot delivers a multiple of `|T⟩`**, at every level. -/
 theorem IsMagicSlot.deliver {k : ℕ} {R : Finset Loc} {out : Ω → Outcome} {st : Ω → F2 → ℂ}
     (h : IsMagicSlot path ρ K ε₀ δ k R out st) (ω : Ω) (hω : out ω = .good) :
     ∃ κ : ℂ, st ω = κ • magicStateT := by
-  -- SKEL unit=g17.surface_magic size=M route=cases h; first accepted candidate; candGood, hst
-  sorry
+  cases h with
+  | leaf never inj good => exact good ω hω
+  | step hchild hnode disjChild disjCand law hacc hrej candReject candGood first hst =>
+    obtain ⟨c, hc, hlt⟩ := firstAccepted_ofFn_eq _ (by decide) ((first ω).symm.trans hω)
+    obtain ⟨hac, κ, hκ⟩ := (candGood c ω).mp hc
+    exact ⟨κ, (hst ω c hac fun c' hc' => (candReject c' ω).mp (hlt c' hc')).trans hκ⟩
 
 /-- **The factory bound for slots with delivered states**: the bound of
 `IsFactorySlot.slotBound` for the 15-to-1 protocol, which detects two bad inputs. -/
 theorem IsMagicSlot.slotBound (hρ : ∀ l, 0 ≤ ρ l) {k : ℕ} {R : Finset Loc} {out : Ω → Outcome}
     {st : Ω → F2 → ℂ} (h : IsMagicSlot path ρ K ε₀ δ k R out st) :
     SlotBound path ρ R out (factoryBound 15 3 K ε₀ δ k) := by
-  -- SKEL unit=g17.surface_magic size=L route=induction; Witnessed.atLeast, slot_witnessed
-  sorry
+  classical
+  induction h with
+  | leaf never inj good =>
+    have key : ∀ o : Outcome, o ≠ .reject → o ≠ .good → o = .bad := by decide
+    exact ⟨inj, inj.mono subset_rfl (fun ω h => key _ (never ω) h) le_rfl⟩
+  | @step k child cst Rc nodeFail Rn acc noisy cand out st hchild hnode disjChild disjCand law
+      hacc hrej candReject candGood first hst ih =>
+    have hcard : Fintype.card Q15 = 15 := QRM15.card
+    have hgood : ∀ c ω, ¬ nodeFail c ω → acc c ω →
+        (univ.filter fun i => child c i ω ≠ .good).card ≤ 2 → cand c ω = .good := by
+      intro c ω hn ha hle
+      refine (candGood c ω).mpr ⟨ha, exists_mulVec_tensorVec_eq_smul (law c ω hn) ?_
+        fun i hi => (hchild c i).deliver ω hi⟩
+      convert hle
+    have hbad : ∀ c, Witnessed path ρ (Rn c ∪ univ.biUnion (Rc c)) (fun ω => cand c ω = .bad)
+        (δ + (15 : ℕ).choose 3 * factoryBound 15 3 K ε₀ δ k ^ 3) := by
+      intro c
+      have h3 := Witnessed.atLeast hρ 3 (disjChild c) fun i => (ih c i).1
+      rw [hcard] at h3
+      refine ((hnode c).or hρ h3).mono subset_rfl (fun ω hω => ?_) le_rfl
+      by_cases hn : nodeFail c ω
+      · exact Or.inl hn
+      refine Or.inr (by_contra fun hno => ?_)
+      have ha : acc c ω := by
+        by_contra ha
+        rw [← candReject] at ha
+        rw [ha] at hω
+        exact absurd hω (by decide)
+      have hle : (univ.filter fun i => child c i ω ≠ .good).card ≤ 2 := by
+        by_contra hlt
+        obtain ⟨S, hS, hSc⟩ :=
+          exists_subset_card_eq (s := univ.filter fun i => child c i ω ≠ .good) (n := 3)
+            (by omega)
+        refine hno ⟨S, mem_powersetCard.mpr ⟨subset_univ S, hSc⟩, fun i hi => ?_⟩
+        have hi' := (mem_filter.mp (hS hi)).2
+        have key : ∀ o : Outcome, o ≠ .reject → o ≠ .good → o = .bad := by decide
+        exact key _ (hrej c ω ha i) hi'
+      rw [hgood c ω hn ha hle] at hω
+      exact absurd hω (by decide)
+    have hng : ∀ c, Witnessed path ρ (Rn c ∪ univ.biUnion (Rc c)) (fun ω => cand c ω ≠ .good)
+        (δ + 15 * factoryBound 15 3 K ε₀ δ k) := by
+      intro c
+      have h1 := Witnessed.biUnion hρ univ fun i _ => (ih c i).2
+      rw [sum_const, card_univ, hcard, nsmul_eq_mul] at h1
+      push_cast at h1
+      refine ((hnode c).or hρ h1).mono subset_rfl (fun ω hω => ?_) le_rfl
+      by_cases hn : nodeFail c ω
+      · exact Or.inl hn
+      refine Or.inr (by_contra fun hall => hω (hgood c ω hn ?_ ?_))
+      · push Not at hall
+        exact hacc c ω hn fun i => hall i (mem_univ i)
+      · push Not at hall
+        simp [hall]
+    exact slot_witnessed hρ disjCand hbad hng first
 
 /-- The encoding of a one-qubit state in `surfaceCode m`. -/
 noncomputable def encLogical (m : ℕ) (v : F2 → ℂ) : (SurfaceQubit m → F2) → ℂ :=
