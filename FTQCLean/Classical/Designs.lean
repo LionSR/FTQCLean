@@ -33,6 +33,10 @@ every `t`-subset of points lies in exactly `λ` blocks (`Designs.IsDesign`).
 * **Fisher's inequality** (`Designs.IsDesign.card_le`): a `2`-design with `λ ≥ 1` and `k < v`
   has at least `v` blocks.
 * **The Fano plane** (`Designs.isDesign_fano`) is a `2`-`(7, 3, 1)` design.
+* **Complete and complementary designs** (`Designs.isDesign_powersetCard`,
+  `Designs.IsDesign.compl`). All `k`-sets form a `t`-`(v, k, C(v - t, k - t))` design; the
+  complements of the blocks of a `2`-`(v, k, λ)` design with `b` blocks and replication `r`
+  form a `2`-`(v, v - k, b - 2r + λ)` design.
 * **Derived designs** (`Designs.IsDesign.derived`). The blocks through a point `p`, with `p`
   removed, form a `(t - 1)`-`(v - 1, k - 1, λ)` design.
 
@@ -263,5 +267,45 @@ theorem isDesign_fano : IsDesign 2 3 1 fano := by
     rcases hb with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
   · obtain ⟨x, y, hxy, rfl⟩ := card_eq_two.1 hT
     fin_cases x <;> fin_cases y <;> first | exact absurd rfl hxy | rfl
+
+/-! ### Complete and complementary designs -/
+
+/-- **The complete design:** all `k`-subsets form a `t`-`(v, k, C(v - t, k - t))` design. -/
+theorem isDesign_powersetCard [Fintype ι] {t k : ℕ} (htk : t ≤ k) :
+    IsDesign t k ((Fintype.card ι - t).choose (k - t)) ((univ : Finset ι).powersetCard k) := by
+  refine ⟨fun b hb => (mem_powersetCard.1 hb).2, fun T hT => ?_⟩
+  rw [← card_univ, ← hT, ← card_between (subset_univ T) (by omega : #T ≤ k)]
+  congr 1
+  ext b
+  simp only [mem_filter, mem_powersetCard, subset_univ, true_and, mem_powerset]
+  tauto
+
+/-- **The complementary design.** If `B` is a `2`-`(v, k, λ)` design with `b` blocks and
+replication number `r`, the complements of its blocks form a `2`-`(v, v - k, b - 2r + λ)`
+design: a block avoids both of two points unless it contains one of them, and
+`r + r - λ` blocks do. -/
+theorem IsDesign.compl [Fintype ι] {k lam r : ℕ} {B : Finset (Finset ι)}
+    (hB : IsDesign 2 k lam B) (hr : ∀ x, #(B.filter (x ∈ ·)) = r) :
+    IsDesign 2 (Fintype.card ι - k) (#B + lam - 2 * r) (B.image (fun b => bᶜ)) := by
+  refine ⟨fun b hb => ?_, fun T hT => ?_⟩
+  · obtain ⟨c, hc, rfl⟩ := mem_image.1 hb
+    rw [card_compl, hB.card_eq c hc]
+  · obtain ⟨x, y, hxy, rfl⟩ := card_eq_two.1 hT
+    rw [filter_image, card_image_of_injective _ compl_injective]
+    have hxy2 := hB.count {x, y} (card_pair hxy)
+    have hu := card_union_add_card_inter (B.filter (x ∈ ·)) (B.filter (y ∈ ·))
+    rw [← filter_or, ← filter_and, hr, hr] at hu
+    have hi : (B.filter fun b => x ∈ b ∧ y ∈ b) = B.filter ({x, y} ⊆ ·) := by
+      congr 1
+      ext b
+      simp [insert_subset_iff]
+    have hc := card_filter_add_card_filter_not (s := B) (fun b => x ∈ b ∨ y ∈ b)
+    have hn : (B.filter fun b => {x, y} ⊆ bᶜ) = B.filter fun b => ¬ (x ∈ b ∨ y ∈ b) := by
+      congr 1
+      ext b
+      simp [insert_subset_iff, mem_compl]
+    rw [hn]
+    rw [hi, hxy2] at hu
+    omega
 
 end Designs
