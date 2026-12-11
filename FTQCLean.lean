@@ -506,6 +506,7 @@ import FTQCLean.ForMathlib.Combinatorics.Friendship
 import FTQCLean.ForMathlib.Combinatorics.Tournament
 import FTQCLean.ForMathlib.Combinatorics.ErdosGirth
 import FTQCLean.ForMathlib.Combinatorics.Ore
+import FTQCLean.ForMathlib.Combinatorics.Chvatal
 import FTQCLean.ForMathlib.Combinatorics.ShannonPentagon
 import FTQCLean.ForMathlib.Combinatorics.Mycielski
 import FTQCLean.ForMathlib.Combinatorics.Goodman

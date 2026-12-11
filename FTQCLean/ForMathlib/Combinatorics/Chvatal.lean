@@ -111,4 +111,128 @@ theorem isHamiltonian_of_sup_edge (G : SimpleGraph V) [DecidableRel G.Adj] {u v 
     by_contra h
     exact hg ⟨j, (mem_gaps G).2 h⟩
 
+/-- Chvátal's degree condition, in counting form: for `1 ≤ i < n / 2`, if at least `i` vertices
+have degree `≤ i`, then fewer than `n - i` vertices have degree `< n - i`. -/
+def ChvatalCond (G : SimpleGraph V) [DecidableRel G.Adj] : Prop :=
+  ∀ i, 1 ≤ i → 2 * i < Fintype.card V → i ≤ #{v | G.degree v ≤ i} →
+    #{v | G.degree v < Fintype.card V - i} < Fintype.card V - i
+
+theorem isHamiltonian_top (h3 : 3 ≤ Fintype.card V) : (⊤ : SimpleGraph V).IsHamiltonian :=
+  isHamiltonian_of_ore ⊤ h3 fun u v huv h => absurd ((top_adj u v).2 huv) h
+
+/-- **Chvátal's theorem.** A graph on `n ≥ 3` vertices satisfying Chvátal's degree condition is
+Hamiltonian. -/
+theorem isHamiltonian_of_chvatal (G : SimpleGraph V) [DecidableRel G.Adj]
+    (h3 : 3 ≤ Fintype.card V) (hC : ChvatalCond G) : G.IsHamiltonian := by
+  classical
+  set n := Fintype.card V with hn
+  by_contra hG
+  -- a maximal non-Hamiltonian supergraph
+  obtain ⟨H, hH, hmax⟩ := exists_max_image
+    ({H | G ≤ H ∧ ¬ H.IsHamiltonian} : Finset (SimpleGraph V))
+    (fun H => #({p | H.Adj p.1 p.2} : Finset (V × V)))
+    ⟨G, by simp [hG]⟩
+  simp only [mem_filter, mem_univ, true_and] at hH hmax
+  obtain ⟨hGH, hHn⟩ := hH
+  have hdegGH : ∀ x, G.degree x ≤ H.degree x := fun x => degree_le_of_le hGH
+  -- every non-adjacent pair of `H` has degree sum `< n`
+  have hpair : ∀ u v, u ≠ v → ¬ H.Adj u v → H.degree u + H.degree v < n := by
+    intro u v huv hnadj
+    by_contra hge
+    push Not at hge
+    refine hHn (isHamiltonian_of_sup_edge H h3 hge ?_)
+    by_contra hH'
+    have h1 := hmax (H ⊔ edge u v) ⟨le_sup_of_le_left hGH, hH'⟩
+    have hlt : H ≤ H ⊔ edge u v := le_sup_left
+    have hss : ({p | H.Adj p.1 p.2} : Finset (V × V)) ⊂
+        ({p | (H ⊔ edge u v).Adj p.1 p.2} : Finset (V × V)) := by
+      refine Finset.ssubset_iff_subset_ne.2 ⟨fun p hp => ?_, fun h => ?_⟩
+      · simp only [mem_filter, mem_univ, true_and] at hp ⊢
+        exact hlt hp
+      · have : (u, v) ∈ ({p | (H ⊔ edge u v).Adj p.1 p.2} : Finset (V × V)) := by
+          simp [edge_adj, huv]
+        rw [← h] at this
+        simp only [mem_filter, mem_univ, true_and] at this
+        exact hnadj this
+    exact absurd h1 (not_le.2 (by convert card_lt_card hss))
+  -- `H` is not complete
+  obtain ⟨u₀, v₀, huv₀, hnadj₀⟩ : ∃ u v, u ≠ v ∧ ¬ H.Adj u v := by
+    by_contra h
+    push Not at h
+    have : H = ⊤ := by
+      ext u v
+      simp only [top_adj]
+      exact ⟨H.ne_of_adj, h u v⟩
+    exact hHn (this ▸ isHamiltonian_top h3)
+  -- a non-adjacent pair of maximal degree sum
+  obtain ⟨⟨u₁, v₁⟩, hp, hpmax⟩ := exists_max_image
+    ({p | p.1 ≠ p.2 ∧ ¬ H.Adj p.1 p.2} : Finset (V × V))
+    (fun p => H.degree p.1 + H.degree p.2) ⟨(u₀, v₀), by simp [huv₀, hnadj₀]⟩
+  simp only [mem_filter, mem_univ, true_and] at hp hpmax
+  have key : ∀ u v, u ≠ v → ¬ H.Adj u v →
+      (∀ x y, x ≠ y → ¬ H.Adj x y → H.degree x + H.degree y ≤ H.degree u + H.degree v) →
+      H.degree u ≤ H.degree v → False := by
+    intro u v huv hnadj hm hle
+    have hs := hpair u v huv hnadj
+    -- the non-neighbours of `v` have degree `≤ deg u`
+    have hA : n - 1 - H.degree v ≤ #{x | G.degree x ≤ H.degree u} := by
+      have hW : #(univ \ insert v (H.neighborFinset v)) = n - 1 - H.degree v := by
+        rw [card_sdiff_of_subset (subset_univ _), card_insert_of_notMem (by simp),
+          card_neighborFinset_eq_degree, card_univ]
+        omega
+      rw [← hW]
+      refine card_le_card fun w hw => ?_
+      simp only [mem_sdiff, mem_univ, mem_insert, mem_neighborFinset, true_and, not_or] at hw
+      simp only [mem_filter, mem_univ, true_and]
+      have := hm w v hw.1 (fun h => hw.2 h.symm)
+      have := hdegGH w
+      omega
+    -- the non-neighbours of `u`, and `u`, have degree `< n - deg u`
+    have hB : n - H.degree u ≤ #{x | G.degree x < n - H.degree u} := by
+      have hX : #(univ \ H.neighborFinset u) = n - H.degree u := by
+        rw [card_sdiff_of_subset (subset_univ _), card_neighborFinset_eq_degree, card_univ]
+      rw [← hX]
+      refine card_le_card fun w hw => ?_
+      simp only [mem_sdiff, mem_univ, mem_neighborFinset, true_and] at hw
+      simp only [mem_filter, mem_univ, true_and]
+      have := hdegGH w
+      by_cases hwu : w = u
+      · subst hwu; omega
+      · have := hm u w (Ne.symm hwu) hw
+        omega
+    rcases Nat.eq_zero_or_pos (H.degree u) with h0 | hpos
+    · -- `u` is isolated in `H`: use `i = 1`
+      have hv : H.degree v ≤ n - 2 := by
+        have : insert u (insert v (H.neighborFinset v)) ⊆ univ := subset_univ _
+        have h := card_le_card this
+        rw [card_insert_of_notMem, card_insert_of_notMem (by simp),
+          card_neighborFinset_eq_degree, card_univ] at h
+        · omega
+        · simp only [mem_insert, mem_neighborFinset, not_or]
+          exact ⟨huv, fun h => hnadj h.symm⟩
+      have h1 : 1 ≤ #{x | G.degree x ≤ 1} :=
+        card_pos.2 ⟨u, by simp only [mem_filter, mem_univ, true_and]; have := hdegGH u; omega⟩
+      have h2 : n - 1 ≤ #{x | G.degree x < n - 1} := by
+        calc n - 1 ≤ #(univ : Finset V) := by rw [card_univ]; omega
+          _ ≤ _ := card_le_card fun w _ => by
+            simp only [mem_filter, mem_univ, true_and]
+            have := hdegGH w
+            by_cases hwu : w = u
+            · subst hwu; omega
+            · have hwadj : ¬ H.Adj u w := fun h => by
+                have := H.degree_pos_iff_exists_adj u |>.2 ⟨w, h⟩
+                omega
+              have := hm u w (Ne.symm hwu) hwadj
+              omega
+      have := hC 1 le_rfl (by omega) h1
+      rw [← hn] at this
+      omega
+    · have := hC (H.degree u) hpos (by omega) (by omega)
+      rw [← hn] at this
+      omega
+  rcases le_total (H.degree u₁) (H.degree v₁) with hle | hle
+  · exact key u₁ v₁ hp.1 hp.2 (fun x y hxy h => hpmax (x, y) ⟨hxy, h⟩) hle
+  · exact key v₁ u₁ (Ne.symm hp.1) (fun h => hp.2 h.symm)
+      (fun x y hxy h => by have := hpmax (x, y) ⟨hxy, h⟩; dsimp only at this; omega) hle
+
 end Chvatal
