@@ -46,22 +46,40 @@ noncomputable def malCost : ℕ → ℝ → ℝ
   | 0, ω => ω
   | j + 1, ω => 105 * malCost j ω ^ 2 * (1 + malCost j ω) ^ 13
 
--- SKEL unit=g15.magic_distill size=S route=induction on the number of rounds
 /-- The amplitude of the malignant sets is nonnegative. -/
-theorem malCost_nonneg : ∀ (r : ℕ) {ω : ℝ}, 0 ≤ ω → 0 ≤ malCost r ω := by
-  sorry
+theorem malCost_nonneg : ∀ (r : ℕ) {ω : ℝ}, 0 ≤ ω → 0 ≤ malCost r ω
+  | 0, _, hω => hω
+  | r + 1, _, hω => by
+    have := malCost_nonneg r hω
+    simp only [malCost]
+    positivity
 
--- SKEL unit=g15.magic_distill size=S route=induction on the number of rounds, gcongr
 /-- The amplitude of the malignant sets is monotone in the leaf rate. -/
-theorem malCost_mono : ∀ (r : ℕ) {ω ω' : ℝ}, 0 ≤ ω → ω ≤ ω' → malCost r ω ≤ malCost r ω' := by
-  sorry
+theorem malCost_mono : ∀ (r : ℕ) {ω ω' : ℝ}, 0 ≤ ω → ω ≤ ω' → malCost r ω ≤ malCost r ω'
+  | 0, _, _, _, h => h
+  | r + 1, _, _, hω, h => by
+    have h0 := malCost_nonneg r hω
+    have h1 := malCost_mono r hω h
+    simp only [malCost]
+    gcongr
 
--- SKEL unit=g15.magic_distill size=S route=induction, 105 x^2 (1 + x)^13 ≤ 210 x^2 for x ≤ 1/210
 /-- **The amplitude of the malignant sets decreases doubly exponentially** with the number of
 rounds: `malCost r ω ≤ (210 ω) ^ (2 ^ r) / 210` when `210 ω ≤ 1`. -/
 theorem malCost_le : ∀ (r : ℕ) {ω : ℝ}, 0 ≤ ω → 210 * ω ≤ 1 →
-    malCost r ω ≤ (210 * ω) ^ (2 ^ r) / 210 := by
-  sorry
+    malCost r ω ≤ (210 * ω) ^ (2 ^ r) / 210
+  | 0, ω, _, _ => by simp [malCost]
+  | r + 1, ω, hω, h => by
+    have h0 := malCost_nonneg r hω
+    have ih := malCost_le r hω h
+    have hp : (210 * ω) ^ (2 ^ r) ≤ 1 := pow_le_one₀ (by positivity) h
+    have hx : malCost r ω ≤ 1 / 210 := ih.trans (by linarith)
+    have h13 : (1 + malCost r ω) ^ 13 ≤ 2 :=
+      (pow_le_pow_left₀ (by positivity) (by linarith : 1 + malCost r ω ≤ 1 + 1 / 210) 13).trans
+        (by norm_num)
+    calc malCost (r + 1) ω = 105 * malCost r ω ^ 2 * (1 + malCost r ω) ^ 13 := rfl
+      _ ≤ 105 * malCost r ω ^ 2 * 2 := by gcongr
+      _ ≤ 210 * ((210 * ω) ^ (2 ^ r) / 210) ^ 2 := by nlinarith [pow_le_pow_left₀ h0 ih 2]
+      _ = (210 * ω) ^ (2 ^ (r + 1)) / 210 := by rw [pow_succ 2, pow_mul]; ring
 
 -- SKEL unit=g15.magic_distill size=M route=induction on r with hasRepW_two_le over the 15 copies
 /-- **The malignant indicator of a factory has a representation of cost `malCost r ω`.** For
