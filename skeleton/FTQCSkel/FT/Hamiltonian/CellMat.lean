@@ -137,20 +137,44 @@ theorem cellMat_sum {ι : Type*} (l : L) (s : Finset ι)
   | empty => simp [cellMat_zero]
   | insert i s hi ih => rw [sum_insert hi, sum_insert hi, cellMat_add, ih]
 
--- SKEL unit=g15.ham_texp size=S route=k is the finite sum of its entries times matrix units
---   (cellMat_sum, cellMat_smul); each term is a continuous scalar times a constant operator
 /-- The operator of a matrix on a cell and the qubits depends continuously on the matrix. -/
 theorem continuous_cellMat (l : L) :
     Continuous fun k : Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ => cellMat (H := H) l k := by
-  sorry
+  have h : (fun k : Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ => cellMat (H := H) l k) =
+      fun k => ∑ c, ∑ c', k c c' • cellMat (H := H) l (Matrix.single c c' 1) := by
+    funext k
+    conv_lhs => rw [Matrix.matrix_eq_sum_single k]
+    simp only [cellMat_sum, ← cellMat_smul, Matrix.smul_single, smul_eq_mul, mul_one]
+  rw [h]
+  fun_prop
 
--- SKEL unit=g15.ham_texp size=M route=ContinuousLinearMap.eq_adjoint_iff, the inner product
---   of PiLp as a sum over configurations; reindex the pairs (s, b) by s ↦ update s l b
+/-- The exchange of a configuration and a value of the cell `l` and the qubits:
+`(p, c) ↦ ((p[l := c]), (p l, p_Q))`. -/
+def cellSwap (l : L) (x : Cfg L Q × (Bool × (Q → F2))) : Cfg L Q × (Bool × (Q → F2)) :=
+  ((Function.update x.1.1 l x.2.1, x.2.2), (x.1.1 l, x.1.2))
+
+omit [Fintype L] [Fintype Q] [DecidableEq Q] in
+/-- The exchange of a configuration and a value of the cell is an involution. -/
+theorem cellSwap_involutive (l : L) : Function.Involutive (cellSwap (Q := Q) l) := by
+  rintro ⟨⟨s, x⟩, b, y⟩
+  simp [cellSwap]
+
 /-- **A Hermitian matrix on a cell and the qubits gives a self-adjoint operator.** -/
 theorem isSelfAdjoint_cellMat [CompleteSpace H] (l : L)
     {k : Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ} (hk : k.IsHermitian) :
     IsSelfAdjoint (cellMat (H := H) l k) := by
-  sorry
+  rw [IsSelfAdjoint, ContinuousLinearMap.star_eq_adjoint, eq_comm,
+    ContinuousLinearMap.eq_adjoint_iff]
+  intro Ψ Φ
+  simp only [PiLp.inner_apply, cellMat_apply, sum_inner, inner_sum, inner_smul_left,
+    inner_smul_right, starRingEnd_apply, hk.apply]
+  rw [← Fintype.sum_prod_type', ← Fintype.sum_prod_type']
+  refine Eq.trans ?_ (Equiv.sum_comp
+    (Function.Involutive.toPerm (cellSwap l) (cellSwap_involutive l))
+    (fun x : Cfg L Q × (Bool × (Q → F2)) =>
+      k (x.1.1 l, x.1.2) x.2 * inner ℂ (Ψ x.1) (Φ (Function.update x.1.1 l x.2.1, x.2.2))))
+  refine Fintype.sum_congr _ _ fun x => ?_
+  simp [cellSwap]
 
 /-- An operator on the cell `l` and the qubits keeps another cell `l'` clear. -/
 theorem cellMat_apply_eq_zero_of_clear {l l' : L} (hl : l' ≠ l)
