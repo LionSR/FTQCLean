@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Ancilla.StateStabilizer
+import FTQCLean.FT.Ancilla.StateStabilizer
 
 /-!
 # The Shor preparation circuit of a stabilizer state, and gadgets fed by a preparation circuit

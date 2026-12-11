@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Ancilla.PreparedGadgets
+import FTQCLean.FT.Ancilla.PreparedGadgets
 import FTQCLean.FT.GeneralCode.StabProtocol
 
 /-!
@@ -12,7 +12,7 @@ import FTQCLean.FT.GeneralCode.StabProtocol
 `FTQCLean.FT.GeneralCode.StabProtocol` assembles a universal fault-tolerant protocol
 (Definition 10.5) for every stabilizer code from gadgets whose encoded ancillas are ideal states
 followed by a fault location on each qubit. Here the same protocol is assembled from the gadgets
-of `FTQCSkel.FT.Ancilla.PreparedGadgets`, whose ancillas are produced inside the gadget by the
+of `FTQCLean.FT.Ancilla.PreparedGadgets`, whose ancillas are produced inside the gadget by the
 Shor preparation circuit of Theorem 13.1, the faults of the preparation being counted with
 those of the gadget:
 
