@@ -584,6 +584,7 @@ import FTQCLean.ForMathlib.Combinatorics.TopTradingCycles
 import FTQCLean.ForMathlib.Combinatorics.MisraGries
 import FTQCLean.ForMathlib.Combinatorics.SubmodularGreedy
 import FTQCLean.ForMathlib.Combinatorics.KnapsackGreedy
+import FTQCLean.ForMathlib.Combinatorics.IntervalScheduling
 import FTQCLean.ForMathlib.Combinatorics.WeightedVertexCover
 import FTQCLean.ForMathlib.Combinatorics.BinPacking
 import FTQCLean.ForMathlib.Combinatorics.ListScheduling
