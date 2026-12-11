@@ -19,7 +19,10 @@ The capacity `∑ ½ log (1 + p i / N i)` is maximized, among allocations `p ≥
 `∑ (ν - N i)⁺ = P`.
 
 * `WaterFilling.optimal`: water-filling maximizes `∑ log (N i + p i)`, hence the capacity;
-* `WaterFilling.exists_level`: a water level exists for every budget `P ≥ 0`.
+* `WaterFilling.exists_level`: a water level exists for every budget `P ≥ 0`;
+* `WaterFilling.reverse_optimal`: dually, for parallel Gaussian sources with variances `σ² i`,
+  the distortions `D i = min λ (σ² i)` minimize the rate `∑ ½ log (σ² i / D i)` at a given
+  total distortion (*reverse water-filling*).
 
 The proof uses `log x - log y ≤ (x - y) / y` and the fact that `N i + p i = max ν (N i)`.
 
@@ -86,5 +89,33 @@ theorem exists_level [Fintype ι] [Nonempty ι] (hN : ∀ i, 0 < N i) {P : ℝ} 
   obtain ⟨ν, hν, he⟩ := intermediate_value_Icc hle (continuous_total N).continuousOn
     ⟨by rw [h0]; exact hP, h1⟩
   exact ⟨ν, lt_of_lt_of_le (hN i₀) hν.1, he⟩
+
+/-! ### Reverse water-filling -/
+
+/-- The reverse water-filling distortions `min λ (σ² i)`. -/
+noncomputable def distort (σ2 : ι → ℝ) (lam : ℝ) (i : ι) : ℝ := min lam (σ2 i)
+
+/-- **Reverse water-filling is optimal** for parallel Gaussian sources: among distortion
+allocations `0 < D i ≤ σ² i` with the same total, `D i = min λ (σ² i)` maximizes
+`∑ log D i`, hence minimizes the rate `∑ ½ log (σ² i / D i)`. -/
+theorem reverse_optimal [Fintype ι] (σ2 : ι → ℝ) {lam : ℝ} (hlam : 0 < lam) (hσ : ∀ i, 0 < σ2 i)
+    (D : ι → ℝ) (hD0 : ∀ i, 0 < D i) (hD1 : ∀ i, D i ≤ σ2 i)
+    (hsum : ∑ i, D i = ∑ i, distort σ2 lam i) :
+    ∑ i, log (D i) ≤ ∑ i, log (distort σ2 lam i) := by
+  have key : ∀ i, log (D i) - log (distort σ2 lam i) ≤ (D i - distort σ2 lam i) / lam := by
+    intro i
+    have hm : 0 < distort σ2 lam i := lt_min hlam (hσ i)
+    rw [← log_div (hD0 i).ne' hm.ne']
+    refine (log_le_sub_one_of_pos (div_pos (hD0 i) hm)).trans ?_
+    rw [div_sub_one hm.ne']
+    unfold distort
+    rcases le_total lam (σ2 i) with h | h
+    · rw [min_eq_left h]
+    · rw [min_eq_right h]
+      rw [div_le_div_iff₀ (hσ i) hlam]
+      nlinarith [mul_le_mul_of_nonpos_left h (show D i - σ2 i ≤ 0 by linarith [hD1 i])]
+  have := sum_le_sum fun i (_ : i ∈ univ) => key i
+  rw [sum_sub_distrib, ← sum_div, sum_sub_distrib, hsum, sub_self, zero_div] at this
+  linarith
 
 end WaterFilling
