@@ -424,4 +424,51 @@ theorem exists_code_of_mincut [Fintype E] (hlt : ∀ e, tl e < hd e) {s h : ℕ}
   obtain ⟨k, hkS, hdet⟩ := exists_code hlt sink P S hS
   exact ⟨k, hkS, fun τ => ⟨(P τ).lst, (P τ).hd_lst, decode hlt k (P τ) (hdet τ)⟩⟩
 
+
+/-- Behind a cut, every global encoding vector lies in the span of those of the edges leaving
+the cut. -/
+theorem gv_mem_span_cut [Fintype E] (hlt : ∀ e, tl e < hd e) {s h : ℕ}
+    {F : Type*} [Field F] (k : Var E h → F) (U : Finset ℕ) (hs : s ∈ U) (e : E)
+    (he : tl e ∉ U) : gv tl hd s h hlt k e ∈ Submodule.span F
+      (gv tl hd s h hlt k '' ↑((univ : Finset E).filter fun e => tl e ∈ U ∧ hd e ∉ U)) := by
+  induction hn : tl e using Nat.strong_induction_on generalizing e with
+  | _ n ih =>
+    have hes : tl e ≠ s := fun h' => he (h' ▸ hs)
+    have hvec : gv tl hd s h hlt k e =
+        ∑ e' : {e' : E // hd e' = tl e}, k (Sum.inl (e'.1, e)) • gv tl hd s h hlt k e'.1 := by
+      funext i
+      rw [gv_eq]
+      simp only [hes, ↓reduceIte, zero_add, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+    rw [hvec]
+    refine Submodule.sum_mem _ fun e' _ => Submodule.smul_mem _ _ ?_
+    by_cases h' : tl e'.1 ∈ U
+    · refine Submodule.subset_span ⟨e'.1, mem_coe.2 ?_, rfl⟩
+      exact mem_filter.2 ⟨mem_univ _, h', by rw [e'.2]; exact he⟩
+    · exact ih (tl e'.1) ((lt_of_lt_of_eq (hlt e'.1) e'.2).trans_eq hn) e'.1 h' rfl
+
+/-- **Min-cut is an upper bound.**  If a sink can decode all `h` source symbols from the
+symbols on `h` of its incoming edges, every cut separating it from the source is crossed by
+at least `h` edges.  Together with `exists_code_of_mincut` this is the max-flow min-cut theorem
+for linear network coding. -/
+theorem mincut_of_decodable [Fintype E] (hlt : ∀ e, tl e < hd e) {s h : ℕ} {F : Type*}
+    [Field F] (k : Var E h → F) {t : ℕ} (L : Fin h → E) (hL : ∀ i, hd (L i) = t)
+    (hdet : (Matrix.of fun i j => gv tl hd s h hlt k (L i) j).det ≠ 0) (U : Finset ℕ)
+    (hs : s ∈ U) (ht : t ∉ U) : h ≤ #(univ.filter fun e => tl e ∈ U ∧ hd e ∉ U) := by
+  classical
+  set C := (univ : Finset E).filter fun e => tl e ∈ U ∧ hd e ∉ U
+  have hind := Matrix.linearIndependent_rows_of_det_ne_zero hdet
+  have hrange : Set.range (fun i => (Matrix.of fun i j => gv tl hd s h hlt k (L i) j) i) ≤
+      Submodule.span F ((C.image (gv tl hd s h hlt k) : Finset (Fin h → F)) : Set (Fin h → F)) := by
+    rintro _ ⟨i, rfl⟩
+    change gv tl hd s h hlt k (L i) ∈ _
+    by_cases hi : tl (L i) ∈ U
+    · exact Submodule.subset_span (mem_coe.2 (mem_image_of_mem _
+        (mem_filter.2 ⟨mem_univ _, hi, (hL i).symm ▸ ht⟩)))
+    · rw [coe_image]
+      exact gv_mem_span_cut hlt k U hs (L i) hi
+  have := linearIndependent_le_span' _ hind _ hrange
+  have h2 : (h : Cardinal.{u_2}) ≤ (#(C.image (gv tl hd s h hlt k)) : Cardinal.{u_2}) := by
+    simpa using this
+  exact (Nat.cast_le.1 h2).trans card_image_le
+
 end NetworkCoding
