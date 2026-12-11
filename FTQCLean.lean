@@ -523,6 +523,7 @@ import FTQCLean.ForMathlib.Combinatorics.ChromaticBounds
 import FTQCLean.ForMathlib.Combinatorics.Landau
 import FTQCLean.ForMathlib.Combinatorics.LatinRectangle
 import FTQCLean.ForMathlib.Combinatorics.DominatingSet
+import FTQCLean.ForMathlib.Combinatorics.DistinctSums
 import FTQCLean.ForMathlib.Matrix.HadamardInequality
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
