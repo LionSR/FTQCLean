@@ -821,6 +821,7 @@ import FTQCLean.FT.HGPSingleShotCSSCircuitGates
 import FTQCLean.FT.HGPSingleShotCSSCircuitMeas
 import FTQCLean.FT.HGPSingleShotCSSCircuitNoisyMeas
 import FTQCLean.FT.HGPSingleShotCircuit
+import FTQCLean.FT.HGPSingleShotCount
 import FTQCLean.FT.HGPSingleShotFamily
 import FTQCLean.FT.HGPSingleShotGates
 import FTQCLean.FT.HGPSingleShotGatesCSS
@@ -839,6 +840,7 @@ import FTQCLean.FT.HGPSingleShotRandom
 import FTQCLean.FT.HGPSingleShotSpace
 import FTQCLean.FT.HGPSingleShotStagger
 import FTQCLean.FT.HGPSingleShotTeleport
+import FTQCLean.FT.HGPSingleShotTeleportCSS
 import FTQCLean.FT.HGPSingleShotTeleportFrame
 import FTQCLean.FT.HGPSingleShotTeleportLogical
 import FTQCLean.FT.HGPSingleShotTeleportStep
