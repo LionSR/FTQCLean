@@ -894,3 +894,6 @@ import FTQCLean.Codes.Quantum.ToricMatchingConstant
 import FTQCLean.FT.ExRec.HilbertMemoryRectsPrep
 import FTQCLean.FT.ExRec.HilbertMemoryRectsReadout
 import FTQCLean.Stabilizer.GilbertVarshamovEntropy
+import FTQCLean.FT.ExRec.HilbertMemoryThreshold
+import FTQCLean.Stabilizer.ConvolutionalDistanceAll
+import FTQCLean.Stabilizer.FiveQuditTable
