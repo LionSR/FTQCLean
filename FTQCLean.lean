@@ -803,6 +803,7 @@ import FTQCLean.ForMathlib.Learning.ClassificationMetrics
 import FTQCLean.ForMathlib.Learning.WeightDecay
 import FTQCLean.ForMathlib.Learning.KnowledgeDistillation
 import FTQCLean.ForMathlib.Learning.LeaveOneOut
+import FTQCLean.ForMathlib.Learning.Huber
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
