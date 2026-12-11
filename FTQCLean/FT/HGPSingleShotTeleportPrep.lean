@@ -204,7 +204,7 @@ theorem blin_mat_zero_initBlock {Ni : ℕ} (rev : Bool) (i₁ i₂ : Fin Ni → 
       fun iq => initBlock i₁ i₂ f₁ f₂ iq.1 iq.2 := by
   funext ⟨i, q⟩
   by_cases hN : 0 < Nt
-  · have hm := C.mat_mul_add rev hN (r := 0) C.period_pos
+  · have hm := C.mat_mul_add rev hN (r := 0) C.period_pos (by decide)
     rw [mul_zero, add_zero] at hm
     rw [hm, TeleGate.stepMat_zero, blin_resetSetMat]
     split_ifs with hi
@@ -306,12 +306,17 @@ variable {V : Type*} [AddCommGroup V] [Module F2 V]
 private theorem f2_add_self₃ (v : V) : v + v = 0 := by
   rw [← two_smul F2 v, show (2 : F2) = 0 from rfl, zero_smul]
 
+variable (lk : Fin B × Fin B → (Fin B → V) → Fin B → V)
+  (hadd : ∀ e F G, lk e (F + G) = lk e F + lk e G)
+include hadd
+
 /-- **The frame is additive in the records**: the frame kept from records `d + e` is the frame
-kept from `d` plus the frame kept from `e` starting from zero. -/
+kept from `d` plus the frame kept from `e` starting from zero, when the links act additively. -/
 theorem frameRun_add (Γ : Fin Nt → V →ₗ[F2] V) (F0 : Fin B → V) (d e : Fin Nt → V) :
-    ∀ n i, C.frameRun Γ F0 (d + e) n i = C.frameRun Γ F0 d n i + C.frameRun Γ 0 e n i := by
+    ∀ n i, C.frameRun lk Γ F0 (d + e) n i =
+      C.frameRun lk Γ F0 d n i + C.frameRun lk Γ 0 e n i := by
   intro n i
-  have := C.blockRun_add F0 0 (fun k F => Γ k ((d + e) k + F (C.gate k).data))
+  have := C.blockRun_add lk lk lk hadd F0 0 (fun k F => Γ k ((d + e) k + F (C.gate k).data))
     (fun k F => Γ k (d k + F (C.gate k).data)) (fun k F => Γ k (e k + F (C.gate k).data))
     (fun k F G => by
       simp only [Pi.add_apply, ← map_add]
@@ -321,12 +326,12 @@ theorem frameRun_add (Γ : Fin Nt → V →ₗ[F2] V) (F0 : Fin B → V) (d e : 
   exact this
 
 /-- **The frame of the initial errors**: the frame kept from the records of the carried initial
-errors `W = blockRun e0 0` is `W` plus the frame image `blockRun e0 (fun k F => Γ k (F data))`
-of the initial errors. -/
+errors `W = blockRun lk e0 0` is `W` plus the frame image `blockRun lk e0 (fun k F => Γ k (F data))`
+of the initial errors, when the links act additively. -/
 theorem frameRun_zero_blockRun (Γ : Fin Nt → V →ₗ[F2] V) (e0 : Fin B → V) :
-    ∀ n i, C.frameRun Γ 0 (fun k => C.blockRun e0 (fun _ _ => 0) k (C.gate k).data) n i =
-      C.blockRun e0 (fun _ _ => 0) n i +
-        C.blockRun e0 (fun k F => Γ k (F (C.gate k).data)) n i := by
+    ∀ n i, C.frameRun lk Γ 0 (fun k => C.blockRun lk e0 (fun _ _ => 0) k (C.gate k).data) n i =
+      C.blockRun lk e0 (fun _ _ => 0) n i +
+        C.blockRun lk e0 (fun k F => Γ k (F (C.gate k).data)) n i := by
   intro n
   induction n with
   | zero => intro i; simp [frameRun, blockRun, f2_add_self₃]
@@ -334,7 +339,10 @@ theorem frameRun_zero_blockRun (Γ : Fin Nt → V →ₗ[F2] V) (e0 : Fin B → 
     intro i
     by_cases hn : n < Nt
     · simp only [frameRun] at ih ⊢
-      rw [blockRun_succ _ _ _ hn, blockRun_succ _ _ _ hn, blockRun_succ _ _ _ hn]
+      rw [blockRun_succ _ _ _ _ hn, blockRun_succ _ _ _ _ hn, blockRun_succ _ _ _ _ hn,
+        ← Pi.add_apply (C.linkApply lk _ _), ← C.linkApply_add lk hadd]
+      refine congrArg (fun F => C.linkApply lk ⟨n, hn⟩ F i) (funext fun i => ?_)
+      simp only [Pi.add_apply]
       split_ifs
       · rw [ih, ← add_assoc, f2_add_self₃, zero_add, zero_add]
       · rw [add_zero]
@@ -458,9 +466,11 @@ theorem TeleFrameGoodDefect.of_shift {H : Matrix κ ι F2} {C : TeleChain B T Nt
     (hrec : ∀ k, sympMeasDec H C τX τZ decS decS₁ a' b' (C.measTime k, (C.gate k).anc₁)
         (C.measTime k, (C.gate k).data) =
       sympMeasDec H C τX τZ decS decS₁ a b (C.measTime k, (C.gate k).anc₁)
-        (C.measTime k, (C.gate k).data) + C.blockRun e0 (fun _ _ => 0) k (C.gate k).data)
+        (C.measTime k, (C.gate k).data) +
+        C.blockRun TeleChain.linkSymp e0 (fun _ _ => 0) k (C.gate k).data)
     (hfin : ∀ m ∈ fin, C.period * Nt ≤ m.1 → sympMeasDec H C τX τZ decS decS₁ a' b' m m =
-      sympMeasDec H C τX τZ decS decS₁ a b m m + C.blockRun e0 (fun _ _ => 0) Nt m.2) :
+      sympMeasDec H C τX τZ decS decS₁ a b m m +
+        C.blockRun TeleChain.linkSymp e0 (fun _ _ => 0) Nt m.2) :
     TeleFrameGoodDefect H C fin τX τZ decS decS₁ Γ a' b' p e0 := by
   intro c F0
   obtain ⟨h1, h2⟩ := h c F0
@@ -468,37 +478,40 @@ theorem TeleFrameGoodDefect.of_shift {H : Matrix κ ι F2} {C : TeleChain B T Nt
       (C.measTime k, (C.gate k).data)) =
       (c + fun k => sympMeasDec H C τX τZ decS decS₁ a b (C.measTime k, (C.gate k).anc₁)
         (C.measTime k, (C.gate k).data)) +
-        fun k : Fin Nt => C.blockRun e0 (fun _ _ => 0) k (C.gate k).data := by
+        fun k : Fin Nt => C.blockRun TeleChain.linkSymp e0 (fun _ _ => 0) k (C.gate k).data := by
     funext k
     simp only [Pi.add_apply, hrec]
     abel
-  have hF : ∀ n i, C.frameRun Γ F0 (c + fun k => sympMeasDec H C τX τZ decS decS₁ a' b'
+  have hF : ∀ n i, C.frameRun TeleChain.linkSymp Γ F0
+      (c + fun k => sympMeasDec H C τX τZ decS decS₁ a' b'
       (C.measTime k, (C.gate k).anc₁) (C.measTime k, (C.gate k).data)) n i =
-      C.frameRun Γ F0 (c + fun k => sympMeasDec H C τX τZ decS decS₁ a b
+      C.frameRun TeleChain.linkSymp Γ F0 (c + fun k => sympMeasDec H C τX τZ decS decS₁ a b
         (C.measTime k, (C.gate k).anc₁) (C.measTime k, (C.gate k).data)) n i +
-      C.frameRun Γ 0 (fun k => C.blockRun e0 (fun _ _ => 0) k (C.gate k).data) n i := by
+      C.frameRun TeleChain.linkSymp Γ 0
+        (fun k => C.blockRun TeleChain.linkSymp e0 (fun _ _ => 0) k (C.gate k).data) n i := by
     rw [hd]
-    exact C.frameRun_add Γ F0 _ _
-  have hP : ∀ n i, C.blockRun e0 (fun k _ => sndBlock (p k)) n i =
-      C.blockRun 0 (fun k _ => sndBlock (p k)) n i + C.blockRun e0 (fun _ _ => 0) n i := by
+    exact C.frameRun_add TeleChain.linkSymp TeleChain.linkSymp_add Γ F0 _ _
+  have hP : ∀ n i, C.blockRun TeleChain.linkSymp e0 (fun k _ => sndBlock (p k)) n i =
+      C.blockRun TeleChain.linkSymp 0 (fun k _ => sndBlock (p k)) n i +
+        C.blockRun TeleChain.linkSymp e0 (fun _ _ => 0) n i := by
     intro n i
-    have := C.blockRun_add 0 e0 (fun k _ => sndBlock (p k)) (fun k _ => sndBlock (p k))
-      (fun _ _ => 0) (fun _ _ _ => (add_zero _).symm) n i
+    have := C.blockRun_add _ _ _ TeleChain.linkSymp_add 0 e0 (fun k _ => sndBlock (p k))
+      (fun k _ => sndBlock (p k)) (fun _ _ => 0) (fun _ _ _ => (add_zero _).symm) n i
     rwa [zero_add] at this
-  have hD : ∀ n i, C.blockRun e0 (fun k F => Γ k (fstBlock (p k)) + sndBlock (p k) +
-      Γ k (F (C.gate k).data)) n i =
-      C.blockRun 0 (fun k F => Γ k (fstBlock (p k)) + sndBlock (p k) +
+  have hD : ∀ n i, C.blockRun TeleChain.linkSymp e0
+      (fun k F => Γ k (fstBlock (p k)) + sndBlock (p k) + Γ k (F (C.gate k).data)) n i =
+      C.blockRun TeleChain.linkSymp 0 (fun k F => Γ k (fstBlock (p k)) + sndBlock (p k) +
         Γ k (F (C.gate k).data)) n i +
-      C.blockRun e0 (fun k F => Γ k (F (C.gate k).data)) n i := by
+      C.blockRun TeleChain.linkSymp e0 (fun k F => Γ k (F (C.gate k).data)) n i := by
     intro n i
-    have := C.blockRun_add 0 e0
+    have := C.blockRun_add _ _ _ TeleChain.linkSymp_add 0 e0
       (fun k F => Γ k (fstBlock (p k)) + sndBlock (p k) + Γ k (F (C.gate k).data))
       (fun k F => Γ k (fstBlock (p k)) + sndBlock (p k) + Γ k (F (C.gate k).data))
       (fun k F => Γ k (F (C.gate k).data)) (fun k F G => by
       simp only [Pi.add_apply, map_add]
       abel) n i
     rwa [zero_add] at this
-  have hZ := C.frameRun_zero_blockRun Γ e0
+  have hZ := C.frameRun_zero_blockRun TeleChain.linkSymp TeleChain.linkSymp_add Γ e0
   refine ⟨fun n i => ?_, fun m hm hT => ?_⟩
   · rw [hF, hP, hD, hZ]
     convert h1 n i using 1
@@ -528,12 +541,12 @@ theorem sympMeasDec_add_initInj (H : Matrix κ ι F2) (C : TeleChain B T Nt) (hN
         (C.measTime k, (C.gate k).anc₁) (C.measTime k, (C.gate k).data) =
       sympMeasDec H C τX τZ decS decS₁ a b (C.measTime k, (C.gate k).anc₁)
         (C.measTime k, (C.gate k).data) +
-        C.blockRun (initErr i₁ i₂ s0) (fun _ _ => 0) k (C.gate k).data) ∧
+        C.blockRun TeleChain.linkSymp (initErr i₁ i₂ s0) (fun _ _ => 0) k (C.gate k).data) ∧
     ∀ m : Fin (T + 1) × Fin B, C.period * Nt ≤ m.1 → sympMeasDec H C τX τZ decS decS₁
         (a.1 + ∑ j, pairInjX (initPl (C.pos_rounds hNt) i₁ i₂ j) (s0 j), a.2)
         (b.1 + ∑ j, pairInjZ (initPl (C.pos_rounds hNt) i₁ i₂ j) (s0 j), b.2) m m =
       sympMeasDec H C τX τZ decS decS₁ a b m m +
-        C.blockRun (initErr i₁ i₂ s0) (fun _ _ => 0) Nt m.2 := by
+        C.blockRun TeleChain.linkSymp (initErr i₁ i₂ s0) (fun _ _ => 0) Nt m.2 := by
   have hI' : ∀ (h : 0 < Nt) j, i₁ j ≠ (C.gate ⟨0, h⟩).anc₁ ∧ i₁ j ≠ (C.gate ⟨0, h⟩).anc₂ ∧
       i₂ j ≠ (C.gate ⟨0, h⟩).anc₁ ∧ i₂ j ≠ (C.gate ⟨0, h⟩).anc₂ := fun _ => hI
   have hT := C.pos_rounds hNt
@@ -570,13 +583,17 @@ theorem sympMeasDec_add_initInj (H : Matrix κ ι F2) (C : TeleChain B T Nt) (hN
       exact C.measDec_add_initInj hT i₁ i₂ (hgpHZ H H) τZ true (zDecS decS) (zDecS₁ decS₁) hI'
         (fun j o => s0 j (zCoord o)) (fun j => hgpHZ_mulVec_z_of_hgpSympCheck (hs0 j).1)
         (fun j => hgpHZ_mulVec_z_of_hgpSympCheck (hs0 j).2) m hm b.1 b.2
-  have cX : ∀ n i q, C.blockRun (fun i q => initErr i₁ i₂ s0 i (Sum.inl q)) (fun _ _ => 0) n i q =
-      C.blockRun (initErr i₁ i₂ s0) (fun _ _ => 0) n i (Sum.inl q) := fun n i q =>
-    (congrFun (C.blockRun_map (fun v : Symp (Qb κ ι) F2 => fun q => v (Sum.inl q)) rfl
+  have cX : ∀ n i q, C.blockRun (TeleChain.linkAdd false)
+      (fun i q => initErr i₁ i₂ s0 i (Sum.inl q)) (fun _ _ => 0) n i q =
+      C.blockRun TeleChain.linkSymp (initErr i₁ i₂ s0) (fun _ _ => 0) n i (Sum.inl q) :=
+    fun n i q => (congrFun (C.blockRun_map (fun v : Symp (Qb κ ι) F2 => fun q => v (Sum.inl q))
+      rfl TeleChain.linkSymp (TeleChain.linkAdd false) (fun _ _ _ => rfl)
       (initErr i₁ i₂ s0) (fun _ => 0) n i) q).symm
-  have cZ : ∀ n i q, C.blockRun (fun i q => initErr i₁ i₂ s0 i (Sum.inr q)) (fun _ _ => 0) n i q =
-      C.blockRun (initErr i₁ i₂ s0) (fun _ _ => 0) n i (Sum.inr q) := fun n i q =>
-    (congrFun (C.blockRun_map (fun v : Symp (Qb κ ι) F2 => fun q => v (Sum.inr q)) rfl
+  have cZ : ∀ n i q, C.blockRun (TeleChain.linkAdd true)
+      (fun i q => initErr i₁ i₂ s0 i (Sum.inr q)) (fun _ _ => 0) n i q =
+      C.blockRun TeleChain.linkSymp (initErr i₁ i₂ s0) (fun _ _ => 0) n i (Sum.inr q) :=
+    fun n i q => (congrFun (C.blockRun_map (fun v : Symp (Qb κ ι) F2 => fun q => v (Sum.inr q))
+      rfl TeleChain.linkSymp (TeleChain.linkAdd true) (fun _ _ _ => rfl)
       (initErr i₁ i₂ s0) (fun _ => 0) n i) q).symm
   have hmeas : ∀ k : Fin Nt, 0 < (C.measTime k).val := fun k => by
     simp [TeleChain.measTime]
@@ -853,23 +870,26 @@ theorem teleOut_eq_logicalRun_of_good {H : Matrix κ ι F2} {C : TeleChain B T N
     (hgood : TeleFrameGoodDefect H C fin τX τZ decS decS₁ (fun k => (G k).frame) a b p e0)
     (hp : ∀ k, p k ∈ (G k).pairStab) (he0 : ∀ i, hgpSympCheck H *ᵥ e0 i = 0)
     (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
-    (M : Fin Nt → O →ₗ[F2] O)
+    (hrdX : ∀ v, Symp.x v = 0 → rd v = 0) (M : Fin Nt → O →ₗ[F2] O)
     (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 → rd ((G j).frame v) = M j (rd v))
     (π0 : Fin B → Symp (Qb κ ι) F2) (hπ0 : ∀ i, hgpSympCheck H *ᵥ π0 i = 0)
     (u₁ u₂ : Fin Nt → Symp (Qb κ ι) F2)
     (hpair : ∀ j, (G j).frame (u₁ j) + u₂ j ∈ hgpSympStab H)
     {m : Fin (T + 1) × Fin B} (hm : m ∈ fin) (hlate : C.period * Nt ≤ m.1) :
-    teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) rd 0 (C.idealRec π0 u₁ u₂)
-        (fun m => C.idealRun π0 u₂ Nt m.2) a b m =
+    teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) rd 0
+        (C.idealRec TeleChain.linkSymp π0 u₁ u₂)
+        (fun m => C.idealRun TeleChain.linkSymp π0 u₂ Nt m.2) a b m =
       C.logicalRun M (fun i => rd (π0 i) + rd (e0 i)) Nt m.2 := by
-  have h2 := (hgood (C.idealRec π0 u₁ u₂) 0).2 m hm hlate
+  have h2 := (hgood (C.idealRec TeleChain.linkSymp π0 u₁ u₂) 0).2 m hm hlate
   have hδ : ∀ k, (G k).frame (fstBlock (p k)) + sndBlock (p k) ∈ hgpSympStab H := fun k => by
     rw [add_comm]
     exact (hp k).2
-  have hD : rd (C.blockRun e0 (fun k F => (G k).frame (fstBlock (p k)) + sndBlock (p k) +
-      (G k).frame (F (C.gate k).data)) Nt m.2) =
+  have hD : rd (C.blockRun TeleChain.linkSymp e0 (fun k F => (G k).frame (fstBlock (p k)) +
+      sndBlock (p k) + (G k).frame (F (C.gate k).data)) Nt m.2) =
       C.logicalRun M (fun i => rd (e0 i)) Nt m.2 :=
     C.blockRun_comp_of_inv (fun v => hgpSympCheck H *ᵥ v = 0) (mulVec_zero _) rd (map_zero rd)
+      TeleChain.linkSymp (TeleChain.linkAdd false) (fun e F hF => hgpSympCheck_linkSymp e F hF)
+      (fun e F _ => TeleChain.rd_linkSymp rd hrdX e F)
       e0 he0 _ (fun k x => M k (x (C.gate k).data))
       (fun k F hF => by
         rw [mulVec_add, hgpSympCheck_mulVec_of_mem H (hδ k), zero_add]
@@ -877,8 +897,10 @@ theorem teleOut_eq_logicalRun_of_good {H : Matrix κ ι F2} {C : TeleChain B T N
       (fun k F hF => by rw [map_add, hrd _ (hδ k), zero_add, hM k _ (hF _)]) Nt m.2
   unfold teleOut
   beta_reduce
-  rw [rd_eq_of_mem hrd h2, hD, rd_ideal_eq_logicalRun C G rd hrd M hM π0 hπ0 u₁ u₂ hpair m.2]
-  exact (C.blockRun_add (fun i => rd (π0 i)) (fun i => rd (e0 i))
+  rw [rd_eq_of_mem hrd h2, hD,
+    rd_ideal_eq_logicalRun C G rd hrd hrdX M hM π0 hπ0 u₁ u₂ hpair m.2]
+  exact (C.blockRun_add _ _ _ (TeleChain.linkAdd_add false) (fun i => rd (π0 i))
+    (fun i => rd (e0 i))
     (fun j x => M j (x (C.gate j).data)) (fun j x => M j (x (C.gate j).data))
     (fun j x => M j (x (C.gate j).data)) (fun k F G => by simp [map_add]) Nt m.2).symm
 
@@ -988,7 +1010,7 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
     (G : Fin Nt → HGPCSSGate H)
     {O : Type*} [AddCommGroup O] [Module F2 O] [Fintype O] [DecidableEq O]
     (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
-    (Me : Fin Nt → O ≃ₗ[F2] O)
+    (hrdX : ∀ v, Symp.x v = 0 → rd v = 0) (Me : Fin Nt → O ≃ₗ[F2] O)
     (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 → rd ((G j).frame v) = Me j (rd v))
     (W : Submodule F2 (Fin B → O)) (i₁ i₂ : Fin Ni → Fin B)
     (hI : ∀ j, i₁ j ≠ (C.gate ⟨0, hNt⟩).anc₁ ∧ i₁ j ≠ (C.gate ⟨0, hNt⟩).anc₂ ∧
@@ -1027,8 +1049,8 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
             (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
               R =>
           fun m : fin => teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) rd 0
-            (C.idealRec (π0 ωr.2) (u₁ ωr.2) (u₂ ωr.2))
-            (fun m => C.idealRun (π0 ωr.2) (u₂ ωr.2) Nt m.2)
+            (C.idealRec TeleChain.linkSymp (π0 ωr.2) (u₁ ωr.2) (u₂ ωr.2))
+            (fun m => C.idealRun TeleChain.linkSymp (π0 ωr.2) (u₂ ωr.2) Nt m.2)
             (initTeleErrX C hNt G V0 ℓ i₁ i₂ effX ωr.1)
             (initTeleErrZ C hNt G V0 ℓ i₁ i₂ effZ ωr.1) m.1)
         fun ωr => jointWeight w κ' ωr.1 * ν ωr.2)
@@ -1094,7 +1116,7 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
           (fun r i => rd (π0 r i))) ν := by
         congr 1
         funext r m
-        exact teleOut_eq_logicalRun_of_good hgood hp he0 rd hrd _ hM (π0 r)
+        exact teleOut_eq_logicalRun_of_good hgood hp he0 rd hrd hrdX _ hM (π0 r)
           (hπ0 r) (u₁ r) (u₂ r) (hpair r) m.2 (hfin _ m.2)
     _ = L0 := by
         rw [pushforward_comp, pushforward_comp, hπ, pushforward_add_unifOn ha]

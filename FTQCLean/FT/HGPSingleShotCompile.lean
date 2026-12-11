@@ -440,8 +440,9 @@ variable {T : ℕ} (C : List (InBlockCnot (2 * Np) K)) (Ch : TeleChain B T (2 * 
 
 omit [DecidableEq K] in
 /-- **Two steps of the logical circuit of the compiled protocol** apply the logical action of gate
-`m` to its data block, when the second free block carries `0`. -/
-theorem circStep_two (hCh : Ch.gate = tele hB hNp C) {m : ℕ} (hm : m < C.length + 1)
+`m` to its data block, when the second free block carries `0` and the chain has no link. -/
+theorem circStep_two (hCh : Ch.gate = tele hB hNp C) (hl : ∀ k, Ch.link k = none) {m : ℕ}
+    (hm : m < C.length + 1)
     (z : Fin B → LogX H) (h2 : z (spare₂ hB) = 0) :
     Ch.circStep (fun k => logMe (gate LB C k)) (2 * m + 1)
         (Ch.circStep (fun k => logMe (gate LB C k)) (2 * m) z) =
@@ -452,7 +453,8 @@ theorem circStep_two (hCh : Ch.gate = tele hB hNp C) {m : ℕ} (hm : m < C.lengt
   simp only [TeleChain.circStep, (by omega : 2 * m < 2 * (C.length + 1)),
     (by omega : 2 * m + 1 < 2 * (C.length + 1)), dite_true, TeleChain.swapStep_apply, hCh,
     tele_even, tele_odd, gate_even, gate_odd, outGate, backGate, logMe_identity, h2, map_zero,
-    Function.update_apply]
+    Function.update_apply, LinearEquiv.trans_apply, TeleChain.linkStep_apply, TeleChain.linkApply,
+    hl, Option.elim_none]
   by_cases hi : i = dataBlock hB (blkAt hNp C m)
   · simp [hi]
   · by_cases hi2 : i = spare₂ hB
@@ -464,7 +466,8 @@ theorem circStep_two (hCh : Ch.gate = tele hB hNp C) {m : ℕ} (hm : m < C.lengt
 /-- **The logical circuit of the compiled protocol simulates the logical CNOT circuit**: after
 `2 m` steps the free blocks carry `0` and the logical bits of the data blocks are those of the
 first `m` gates, from logical values vanishing on the free blocks. -/
-theorem logicalCirc_two_mul (hCh : Ch.gate = tele hB hNp C) (y : Fin B → LogX H)
+theorem logicalCirc_two_mul (hCh : Ch.gate = tele hB hNp C) (hl : ∀ k, Ch.link k = none)
+    (y : Fin B → LogX H)
     (h1 : y (spare₁ hB) = 0) (h2 : y (spare₂ hB) = 0) :
     ∀ m, m ≤ C.length + 1 →
       Ch.logicalCirc (fun k => logMe (gate LB C k)) (2 * m) y (spare₁ hB) = 0 ∧
@@ -473,13 +476,13 @@ theorem logicalCirc_two_mul (hCh : Ch.gate = tele hB hNp C) (y : Fin B → LogX 
         cnotCirc (C.take m) (readData hB LB y)
   | 0, _ => ⟨h1, h2, rfl⟩
   | m + 1, hm => by
-    obtain ⟨ih1, ih2, ih3⟩ := logicalCirc_two_mul hCh y h1 h2 m (by omega)
+    obtain ⟨ih1, ih2, ih3⟩ := logicalCirc_two_mul hCh hl y h1 h2 m (by omega)
     have hd := dataBlock_ne_spare hB (blkAt hNp C m)
     have e : Ch.logicalCirc (fun k => logMe (gate LB C k)) (2 * (m + 1)) y =
         Ch.circStep (fun k => logMe (gate LB C k)) (2 * m + 1)
           (Ch.circStep (fun k => logMe (gate LB C k)) (2 * m)
             (Ch.logicalCirc (fun k => logMe (gate LB C k)) (2 * m) y)) := rfl
-    rw [e, circStep_two hB hNp LB C Ch hCh (by omega) _ ih2, cnotCirc_take_succ, ← ih3]
+    rw [e, circStep_two hB hNp LB C Ch hCh hl (by omega) _ ih2, cnotCirc_take_succ, ← ih3]
     refine ⟨?_, ?_, readData_update hB hNp LB C[m]? _⟩
     · rw [Function.update_of_ne (Ne.symm hd.1), ih1]
     · rw [Function.update_of_ne (Ne.symm hd.2), ih2]
@@ -555,10 +558,11 @@ theorem exists_readData_eq {inp : Fin (2 * Np) → K → Bool} {w : Fin (2 * Np)
     exact LB.sum_smul_dotProduct (w i) k
 
 /-- **The ideal law of the compiled protocol is the output law of the logical CNOT circuit**: for
-every chain whose gates are the compiled schedule, the Born law of its logical circuit, with the
-logical actions of the compiled gates, on the logical CSS state of the initial pairs, read by
-`logZRead` on the data blocks, is `cnotLaw inp C`. -/
+every chain without links whose gates are the compiled schedule, the Born law of its logical
+circuit, with the logical actions of the compiled gates, on the logical CSS state of the initial
+pairs, read by `logZRead` on the data blocks, is `cnotLaw inp C`. -/
 theorem pushforward_readData_born (hCh : Ch.gate = tele hB hNp C)
+    (hl : ∀ k, Ch.link k = none)
     (inp : Fin (2 * Np) → K → Bool) :
     pushforward (readData hB LB)
         (fun y => ‖LogicalCSS.permVec (Ch.logicalCirc (fun k => logMe (gate LB C k))
@@ -575,13 +579,13 @@ theorem pushforward_readData_born (hCh : Ch.gate = tele hB hNp C)
   constructor
   · rintro ⟨_, ⟨y, hy, rfl⟩, rfl⟩
     obtain ⟨h1, h2⟩ := spare_eq_zero_of_mem hB LB hy
-    obtain ⟨-, -, h3⟩ := logicalCirc_two_mul hB hNp LB C Ch hCh y h1 h2 _ le_rfl
+    obtain ⟨-, -, h3⟩ := logicalCirc_two_mul hB hNp LB C Ch hCh hl y h1 h2 _ le_rfl
     rw [List.take_of_length_le (by omega)] at h3
     exact ⟨_, readData_mem hB LB hy, h3.symm⟩
   · rintro ⟨w, hw, rfl⟩
     obtain ⟨y, hy, rfl⟩ := exists_readData_eq hB LB hw
     obtain ⟨h1, h2⟩ := spare_eq_zero_of_mem hB LB hy
-    obtain ⟨-, -, h3⟩ := logicalCirc_two_mul hB hNp LB C Ch hCh y h1 h2 _ le_rfl
+    obtain ⟨-, -, h3⟩ := logicalCirc_two_mul hB hNp LB C Ch hCh hl y h1 h2 _ le_rfl
     rw [List.take_of_length_le (by omega)] at h3
     exact ⟨_, ⟨y, hy, rfl⟩, h3⟩
 
@@ -722,6 +726,6 @@ theorem exists_protocol_of_cnotCircuit (F : SingleShotCSSFamily κ ι D R) {η :
       (fun _ => CnotCompile.isLogicalCSS_inputCode LB inp _),
     hd, CnotCompile.finData_occ hB hNp Cc _, g, ?_⟩
   rw [CnotCompile.pushforward_readFin]
-  exact CnotCompile.pushforward_readData_born hB hNp LB Cc _ rfl inp
+  exact CnotCompile.pushforward_readData_born hB hNp LB Cc _ rfl (fun _ => rfl) inp
 
 end SingleShotCSSFamily

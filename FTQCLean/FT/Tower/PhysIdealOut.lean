@@ -41,12 +41,13 @@ namespace SingleShotBlocks.TeleChain
 
 variable {B T Nt : ℕ} (C : TeleChain B T Nt) {V : Type*} [AddCommGroup V] [Module F2 V]
 
-/-- **A frame kept from stabilizer records is a stabilizer**: if the frame maps preserve `Sv`
-and every record lies in `Sv`, the frame started from zero lies in `Sv`. -/
-theorem frameRun_zero_mem (Sv : Submodule F2 V) (Γ : Fin Nt → V →ₗ[F2] V)
-    (hΓ : ∀ k, ∀ s ∈ Sv, Γ k s ∈ Sv) (e : Fin Nt → V) (he : ∀ k, e k ∈ Sv) :
-    ∀ n i, C.frameRun Γ 0 e n i ∈ Sv :=
-  C.blockRun_inv (· ∈ Sv) Sv.zero_mem 0 (fun _ => Sv.zero_mem) _
+/-- **A frame kept from stabilizer records is a stabilizer**: if the frame maps and the links
+preserve `Sv` and every record lies in `Sv`, the frame started from zero lies in `Sv`. -/
+theorem frameRun_zero_mem (lk : Fin B × Fin B → (Fin B → V) → Fin B → V)
+    (Sv : Submodule F2 V) (hlk : ∀ e F, (∀ i, F i ∈ Sv) → ∀ i, lk e F i ∈ Sv)
+    (Γ : Fin Nt → V →ₗ[F2] V) (hΓ : ∀ k, ∀ s ∈ Sv, Γ k s ∈ Sv) (e : Fin Nt → V)
+    (he : ∀ k, e k ∈ Sv) : ∀ n i, C.frameRun lk Γ 0 e n i ∈ Sv :=
+  C.blockRun_inv (· ∈ Sv) Sv.zero_mem lk hlk 0 (fun _ => Sv.zero_mem) _
     fun k _ hF => hΓ k _ (Sv.add_mem (he k) (hF _))
 
 end SingleShotBlocks.TeleChain
@@ -66,21 +67,27 @@ theorem f2_eq_add_add {V : Type*} [AddCommGroup V] [Module F2 V] (a b : V) :
 
 omit [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι] in
 /-- **The noiseless corrected outcome is invariant under stabilizer shifts**: Bell records
-shifted by elements of `Sv`, preserved by the frame maps, and a final record shifted by an
+shifted by elements of `Sv`, preserved by the frame maps and the links, and a final record
+shifted by an
 element of `W ⊇ Sv`, on which the read-out vanishes, give the same corrected outcome. -/
 theorem idealOut_congr (C : TeleChain B T Nt)
     (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2) (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
     (F0 : Fin B → Symp (Qb κ ι) F2) (Sv W : Submodule F2 (Symp (Qb κ ι) F2))
-    (hΓ : ∀ k, ∀ s ∈ Sv, Γ k s ∈ Sv) (hSW : Sv ≤ W) (hrd : ∀ s ∈ W, rd s = 0)
+    (hΓ : ∀ k, ∀ s ∈ Sv, Γ k s ∈ Sv)
+    (hlk : ∀ (e : Fin B × Fin B) (F : Fin B → Symp (Qb κ ι) F2), (∀ i, F i ∈ Sv) →
+      ∀ i, TeleChain.linkSymp e F i ∈ Sv) (hSW : Sv ≤ W)
+    (hrd : ∀ s ∈ W, rd s = 0)
     {c c' : Fin Nt → Symp (Qb κ ι) F2} {fid fid' : Fin (T + 1) × Fin B → Symp (Qb κ ι) F2}
     (hc : ∀ k, c' k + c k ∈ Sv) {m : Fin (T + 1) × Fin B} (hfid : fid' m + fid m ∈ W) :
     idealOut C Γ rd F0 c' fid' m = idealOut C Γ rd F0 c fid m := by
   have hcc : c' = c + (c' + c) := funext fun k => f2_eq_add_add (c' k) (c k)
-  have he := C.frameRun_zero_mem Sv Γ hΓ (c' + c) hc Nt m.2
+  have he := C.frameRun_zero_mem TeleChain.linkSymp Sv hlk Γ hΓ (c' + c) hc Nt m.2
   unfold idealOut
-  rw [hcc, C.frameRun_add, f2_eq_add_add (fid' m) (fid m)]
-  have h : fid m + (fid' m + fid m) + (C.frameRun Γ F0 c Nt m.2 + C.frameRun Γ 0 (c' + c) Nt m.2)
-      = fid m + C.frameRun Γ F0 c Nt m.2 + ((fid' m + fid m) + C.frameRun Γ 0 (c' + c) Nt m.2) := by
+  rw [hcc, C.frameRun_add TeleChain.linkSymp TeleChain.linkSymp_add,
+    f2_eq_add_add (fid' m) (fid m)]
+  set f := C.frameRun TeleChain.linkSymp Γ
+  have h : fid m + (fid' m + fid m) + (f F0 c Nt m.2 + f 0 (c' + c) Nt m.2)
+      = fid m + f F0 c Nt m.2 + ((fid' m + fid m) + f 0 (c' + c) Nt m.2) := by
     abel
   rw [h, map_add, hrd _ (W.add_mem hfid (hSW he)), add_zero]
 
@@ -95,14 +102,17 @@ theorem teleOut_congr (H : Matrix κ ι F2) (C : TeleChain B T Nt)
     (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
     (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (F0 : Fin B → Symp (Qb κ ι) F2)
     (Sv W : Submodule F2 (Symp (Qb κ ι) F2))
-    (hΓ : ∀ k, ∀ s ∈ Sv, Γ k s ∈ Sv) (hSW : Sv ≤ W) (hrd : ∀ s ∈ W, rd s = 0)
+    (hΓ : ∀ k, ∀ s ∈ Sv, Γ k s ∈ Sv)
+    (hlk : ∀ (e : Fin B × Fin B) (F : Fin B → Symp (Qb κ ι) F2), (∀ i, F i ∈ Sv) →
+      ∀ i, TeleChain.linkSymp e F i ∈ Sv) (hSW : Sv ≤ W)
+    (hrd : ∀ s ∈ W, rd s = 0)
     {c c' : Fin Nt → Symp (Qb κ ι) F2} {fid fid' : Fin (T + 1) × Fin B → Symp (Qb κ ι) F2}
     (hc : ∀ k, c' k + c k ∈ Sv)
     (a : SectorErr (Fin B) (Qb κ ι) (κ × ι) S T) (b : SectorErr (Fin B) (Qb κ ι) (ι × κ) S T)
     {m : Fin (T + 1) × Fin B} (hfid : fid' m + fid m ∈ W) :
     teleOut H C τX τZ decS decS₁ Γ rd F0 c' fid' a b m =
       teleOut H C τX τZ decS decS₁ Γ rd F0 c fid a b m := by
-  have he := C.frameRun_zero_mem Sv Γ hΓ (c' + c) hc Nt m.2
+  have he := C.frameRun_zero_mem TeleChain.linkSymp Sv hlk Γ hΓ (c' + c) hc Nt m.2
   unfold teleOut
   generalize (fun k => sympMeasDec H C τX τZ decS decS₁ a b
     (C.measTime k, (C.gate k).anc₁) (C.measTime k, (C.gate k).data)) = D
@@ -111,11 +121,11 @@ theorem teleOut_congr (H : Matrix κ ι F2) (C : TeleChain B T Nt)
     simp only [Pi.add_apply]
     conv_lhs => rw [f2_eq_add_add (c' k) (c k)]
     abel
-  rw [hcc, C.frameRun_add, f2_eq_add_add (fid' m) (fid m)]
-  have h : fid m + (fid' m + fid m) + d +
-      (C.frameRun Γ F0 (c + D) Nt m.2 + C.frameRun Γ 0 (c' + c) Nt m.2) =
-      fid m + d + C.frameRun Γ F0 (c + D) Nt m.2 +
-        ((fid' m + fid m) + C.frameRun Γ 0 (c' + c) Nt m.2) := by
+  rw [hcc, C.frameRun_add TeleChain.linkSymp TeleChain.linkSymp_add,
+    f2_eq_add_add (fid' m) (fid m)]
+  set f := C.frameRun TeleChain.linkSymp Γ
+  have h : fid m + (fid' m + fid m) + d + (f F0 (c + D) Nt m.2 + f 0 (c' + c) Nt m.2) =
+      fid m + d + f F0 (c + D) Nt m.2 + ((fid' m + fid m) + f 0 (c' + c) Nt m.2) := by
     abel
   rw [h, map_add, hrd _ (W.add_mem hfid (hSW he)), add_zero]
 
@@ -145,10 +155,12 @@ theorem idealOut_phys_eq (hd : E.InjDisj) (hcomm : ∀ c c', ∑ q, E.HX c q * E
     (hrd : ∀ s ∈ E.stab, rd s = 0) (hrdx : ∀ v, rd v = rd (Symp.mk (Symp.x v) 0))
     (F0 : Fin B → Symp (Qb κ ι) F2) {m : Fin (T + 1) × Fin B} (hr : E.EndLive m.2) :
     idealOut E.chain Γ rd F0 (E.physBellRec ω) (fun m => E.physFinalRec ω m.2) m =
-      idealOut E.chain Γ rd F0 (E.chain.idealRec (E.tapeInit ω) (E.tapeAncL ω) (E.tapeAncR ω))
-        (fun m => E.chain.idealRun (E.tapeInit ω) (E.tapeAncR ω) Nt m.2) m := by
+      idealOut E.chain Γ rd F0
+        (E.chain.idealRec TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncL ω) (E.tapeAncR ω))
+        (fun m => E.chain.idealRun TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncR ω) Nt m.2) m := by
   refine idealOut_congr E.chain Γ rd F0 E.stab
-    ((LinearCode.ofGenerator E.HZ).comap Symp.x) hΓ (fun s hs => (E.mem_stab.1 hs).1)
+    ((LinearCode.ofGenerator E.HZ).comap Symp.x) hΓ
+    (fun e F hF i => TeleChain.linkSymp_mem_sumStab _ _ e F hF i) (fun s hs => (E.mem_stab.1 hs).1)
     (fun s hs => ?_) (fun k => E.physBellRec_add_idealRec_mem hd hcomm ω (hcnot k)) ?_
   · rw [hrdx]
     exact hrd _ (E.mem_stab.2 ⟨hs, by rw [Symp.z_mk]; exact Submodule.zero_mem _⟩)

@@ -31,9 +31,9 @@ is `P` rounds, `P S₀ s` time steps. The protocol has `Nt + 1` protocol steps:
   step, after the tower has finished. Protocol step `0` is a prelude of memory rounds during which
   the first tower runs.
 
-The period `P = ⌊L / (s S₀)⌋ + 3` (`SingleShotSpace.telePeriod`) is long enough for a tower to
-run during one step (`SingleShotSpace.le_telePeriod_mul`) and at least `3`, as a chain needs
-(`TeleChain.three_le_period`). The data blocks wait through the tower's run under single-shot
+The period `P = ⌊L / (s S₀)⌋ + 4` (`SingleShotSpace.telePeriod`) is long enough for a tower to
+run during one step (`SingleShotSpace.le_telePeriod_mul`) and at least `4`, as a chain needs
+(`TeleChain.four_le_period`). The data blocks wait through the tower's run under single-shot
 rounds; these rounds are rounds of the chain, so the failure bound of the engine, which counts
 all `T` rounds, covers them.
 
@@ -56,8 +56,8 @@ c (⌊log₂ W⌋ + 1) ^ 13` with `c = 8 (K₀ + 1)² (4 (βt + 1)) ^ 9`
 (`SingleShotSpace.towerTime_le`), so
 (`SingleShotCSSFamily.staggered_overhead_tele_css_count`):
 
-* time per logical gate: `P s S₀ ≤ (c + 3 s S₀) (⌊log₂ W⌋ + 1) ^ 13`;
-* locations: `#locations ≤ (Nt + 1) ((4 c + 12 s S₀ + 1) η / R + c) W (⌊log₂ W⌋ + 1) ^ 13`,
+* time per logical gate: `P s S₀ ≤ (c + 4 s S₀) (⌊log₂ W⌋ + 1) ^ 13`;
+* locations: `#locations ≤ (Nt + 1) ((4 c + 16 s S₀ + 1) η / R + c) W (⌊log₂ W⌋ + 1) ^ 13`,
   i.e. `O(W polylog W)` per logical gate, the `W` logical qubits all being corrected in every
   round;
 * the space bound `η / R · W` holds with the constructed tower windows, no window hypothesis
@@ -257,11 +257,12 @@ end Towers
 
 section Size
 
-/-- **The period of the counted chain**: `⌊L / m⌋ + 3` rounds of `m` time steps, enough for a
-tower of `L` locations and at least the `3` rounds of a teleported gate. -/
-def telePeriod (L m : ℕ) : ℕ := L / m + 3
+/-- **The period of the counted chain**: `⌊L / m⌋ + 4` rounds of `m` time steps, enough for a
+tower of `L` locations and at least the `4` rounds of a step of a chain (the three rounds of a
+teleported gate and the round of a link). -/
+def telePeriod (L m : ℕ) : ℕ := L / m + 4
 
-theorem three_le_telePeriod (L m : ℕ) : 3 ≤ telePeriod L m := Nat.le_add_left _ _
+theorem four_le_telePeriod (L m : ℕ) : 4 ≤ telePeriod L m := Nat.le_add_left _ _
 
 /-- A tower of `L` locations runs during one protocol step. -/
 theorem le_telePeriod_mul {L m : ℕ} (hm : 0 < m) : L ≤ telePeriod L m * m := by
@@ -269,12 +270,12 @@ theorem le_telePeriod_mul {L m : ℕ} (hm : 0 < m) : L ≤ telePeriod L m * m :=
   rw [telePeriod, add_mul]
   omega
 
-/-- A protocol step has at most `L + 3 m` time steps. -/
-theorem telePeriod_mul_le (L m : ℕ) : telePeriod L m * m ≤ L + 3 * m := by
+/-- A protocol step has at most `L + 4 m` time steps. -/
+theorem telePeriod_mul_le (L m : ℕ) : telePeriod L m * m ≤ L + 4 * m := by
   rw [telePeriod, add_mul]
   exact Nat.add_le_add_right (Nat.div_mul_le_self L m) _
 
-theorem telePeriod_le (L m : ℕ) : telePeriod L m ≤ L + 3 :=
+theorem telePeriod_le (L m : ℕ) : telePeriod L m ≤ L + 4 :=
   Nat.add_le_add_right (Nat.div_le_self L m) _
 
 /-- **The size bound of a Steane tower of a pair ancilla on blocks of `N` qubits** at level
@@ -354,7 +355,7 @@ In words: the statement of `staggered_overhead_tower_noise`, in which for every 
 * `B N ≤ η / R · W`: the data qubits fit in the space bound;
 * `P ≤ W`, so a chain of `Nt ≤ W ^ βt` steps of period `P` has at most `W ^ (βt + 1)` rounds;
 * time per logical gate: a protocol step has
-  `P s S₀ ≤ (towerConst K₀ βt + 3 s S₀) (⌊log₂ W⌋ + 1) ^ 13` time steps;
+  `P s S₀ ≤ (towerConst K₀ βt + 4 s S₀) (⌊log₂ W⌋ + 1) ^ 13` time steps;
 * for every number `Nt` of gates and all pair ancillas `V k` prepared in their Steane towers of
   level `towerLevel βt W`: the towers, run one after the other in the windows of
   `towerTimeline` (one per protocol step), have their locations on the clock served by their
@@ -362,7 +363,7 @@ In words: the statement of `staggered_overhead_tower_noise`, in which for every 
   windows has width at most `η / R · W` at every horizon (the window hypotheses of
   `staggered_overhead_tower_noise` are discharged); every qubit dies by the time step
   `(Nt + 1) P s S₀`; and the number of physical locations (`ProtocolLoc`) is at most
-  `(Nt + 1) ((4 c + 12 s S₀ + 1) η / R + c) W (⌊log₂ W⌋ + 1) ^ 13`, `c = towerConst K₀ βt`;
+  `(Nt + 1) ((4 c + 16 s S₀ + 1) η / R + c) W (⌊log₂ W⌋ + 1) ^ 13`, `c = towerConst K₀ βt`;
 * the failure bound `TeleTowerBound` of the teleportation circuits with tower-prepared pairs, as
   in `staggered_overhead_tower_noise`, for every number `Nt ≤ W ^ βt` of towers. The bound
   `TeleCSSBound` of chains of teleported logical CSS gates with perfect initial blocks follows
@@ -386,7 +387,7 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
         telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) ≤ W ∧
         telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) * (s * S₀) ≤
-          (towerConst K₀ βt + 3 * s * S₀) * (Nat.log 2 W + 1) ^ 13 ∧
+          (towerConst K₀ βt + 4 * s * S₀) * (Nat.log 2 W + 1) ^ 13 ∧
         (∀ (Nt : ℕ) (V : Fin Nt → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))),
           (Timeline.sigma fun k : Fin Nt => towerTimeline
               (telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) * (s * S₀))
@@ -411,7 +412,7 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
               (telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) * (Nt + 1))
               S₀ s fun k => (steaneUnenc.lev (cssState (V k)) (towerLevel βt W)).circ) : ℕ) :
                 ℝ) ≤
-            (Nt + 1) * (((4 * towerConst K₀ βt + 12 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) +
+            (Nt + 1) * (((4 * towerConst K₀ βt + 16 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) +
               towerConst K₀ βt) * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) ∧
         ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → ∀ Nt : ℕ, Nt ≤ W ^ βt →
           TeleTowerBound (F.H m) (s * S₀) T B sc K' Vd (towerLevel βt W) Nt p ε := by
@@ -420,10 +421,10 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
   obtain ⟨K₀, W₀, hW⟩ := hmain S₀ sc K' hS₀ hsc hp0 hp hA hε
   obtain ⟨W₁, hW₁⟩ := Filter.eventually_atTop.1
     (eventually_towerW_le K₀ βt 9 (δ := 1 / 2) (by norm_num))
-  refine ⟨K₀, max W₀ (max W₁ 6), fun W hW' => ?_⟩
+  refine ⟨K₀, max W₀ (max W₁ 8), fun W hW' => ?_⟩
   have hW0 : W₀ ≤ W := le_trans (le_max_left _ _) hW'
   have hW1 : W₁ ≤ W := le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hW'
-  have hW6 : 6 ≤ W := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hW'
+  have hW6 : 8 ≤ W := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hW'
   obtain ⟨m, B, hk, hN, hwidth, hbound⟩ := hW W hW0
   set N := Fintype.card (Qb (κ m) (ι m)) with hNdef
   set L := towerTime N βt W with hLdef
@@ -433,7 +434,7 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
   set c := towerConst K₀ βt with hcdef
   have hM : 0 < M := Nat.mul_pos hs hS₀
   have hLP : L ≤ P * M := le_telePeriod_mul hM
-  have hPM : P * M ≤ L + 3 * M := telePeriod_mul_le L M
+  have hPM : P * M ≤ L + 4 * M := telePeriod_mul_le L M
   have hLc : L ≤ c * X := towerTime_le hN
   have hX1 : 1 ≤ X := Nat.one_le_pow _ _ (Nat.succ_pos _)
   have hWr : (1 : ℝ) ≤ W := by exact_mod_cast le_trans (by norm_num) hW6
@@ -455,18 +456,18 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
   refine ⟨m, B, hk, hN, hBN, ?_, ?_, fun Nt V => ⟨?_, fun D' => ?_, fun x => ?_, ?_⟩, hbound⟩
   · -- `P ≤ W`
     have hL2 : (L : ℝ) ≤ 1 / 2 * W := hW₁ W hW1 N hN
-    have hP3 : P ≤ L + 3 := telePeriod_le L M
-    have hW6' : (6 : ℝ) ≤ W := by exact_mod_cast hW6
-    have : (P : ℝ) ≤ L + 3 := by exact_mod_cast hP3
+    have hP3 : P ≤ L + 4 := telePeriod_le L M
+    have hW6' : (8 : ℝ) ≤ W := by exact_mod_cast hW6
+    have : (P : ℝ) ≤ L + 4 := by exact_mod_cast hP3
     exact_mod_cast (by linarith : (P : ℝ) ≤ W)
   · -- time per logical gate
-    calc P * M ≤ L + 3 * M := hPM
-      _ ≤ c * X + 3 * M * X := Nat.add_le_add hLc (Nat.le_mul_of_pos_right _ hX1)
-      _ = (c + 3 * s * S₀) * X := by rw [hMdef]; ring
+    calc P * M ≤ L + 4 * M := hPM
+      _ ≤ c * X + 4 * M * X := Nat.add_le_add hLc (Nat.le_mul_of_pos_right _ hX1)
+      _ = (c + 4 * s * S₀) * X := by rw [hMdef]; ring
   · exact towerLayout_serves _ (fun k => hLoc (V k)) hLP
   · exact hwidth _ _ D' V _ (a := fun k => k * (P * M)) (b := fun k => k * (P * M) + (L - 1))
       (fun _ _ => ⟨le_rfl, le_rfl⟩) (pairwise_towerWindow (Nat.mul_pos (by
-        have := three_le_telePeriod L M; omega) hM) hLP)
+        have := four_le_telePeriod L M; omega) hM) hLP)
   · exact death_teleTimeline_le _ _ _ _ hLP x
   · -- the location count
     have hcount := card_protocolLoc_le (Q := Qb (κ m) (ι m)) (A := (κ m × ι m) ⊕ (ι m × κ m))
@@ -488,27 +489,27 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
         _ = 4 * M * N := by ring
     have hnat : Fintype.card (ProtocolLoc (Qb (κ m) (ι m)) ((κ m × ι m) ⊕ (ι m × κ m)) B
         (P * (Nt + 1)) S₀ s fun k => (steaneUnenc.lev (cssState (V k)) (towerLevel βt W)).circ)
-        ≤ (Nt + 1) * ((4 * c + 12 * s * S₀ + 1) * X * (B * N) + c * X) := by
+        ≤ (Nt + 1) * ((4 * c + 16 * s * S₀ + 1) * X * (B * N) + c * X) := by
       refine hcount.trans ?_
       have e1 : P * (B * (N * (s * S₀ + 2) + a * S₀)) ≤ 4 * (P * M) * (B * N) := by
         calc P * (B * (N * (s * S₀ + 2) + a * S₀)) ≤ P * (B * (4 * M * N)) :=
               Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hround)
           _ = 4 * (P * M) * (B * N) := by ring
-      have e2 : 4 * (P * M) ≤ (4 * c + 12 * s * S₀) * X := by
-        calc 4 * (P * M) ≤ 4 * (c * X + 3 * M * X) :=
+      have e2 : 4 * (P * M) ≤ (4 * c + 16 * s * S₀) * X := by
+        calc 4 * (P * M) ≤ 4 * (c * X + 4 * M * X) :=
               Nat.mul_le_mul_left _ (hPM.trans (Nat.add_le_add hLc (Nat.le_mul_of_pos_right _ hX1)))
-          _ = (4 * c + 12 * s * S₀) * X := by rw [hMdef]; ring
-      have e3 : 4 * (P * M) * (B * N) ≤ (4 * c + 12 * s * S₀) * X * (B * N) :=
+          _ = (4 * c + 16 * s * S₀) * X := by rw [hMdef]; ring
+      have e3 : 4 * (P * M) * (B * N) ≤ (4 * c + 16 * s * S₀) * X * (B * N) :=
         Nat.mul_le_mul_right _ e2
       have e4 : B * N ≤ (Nt + 1) * (X * (B * N)) :=
         le_trans (Nat.le_mul_of_pos_left _ hX1) (Nat.le_mul_of_pos_left _ (Nat.succ_pos _))
       calc (Nt + 1) * (P * (B * (N * (s * S₀ + 2) + a * S₀)) + L) + B * N
-          ≤ (Nt + 1) * ((4 * c + 12 * s * S₀) * X * (B * N) + c * X) + (Nt + 1) * (X * (B * N)) :=
+          ≤ (Nt + 1) * ((4 * c + 16 * s * S₀) * X * (B * N) + c * X) + (Nt + 1) * (X * (B * N)) :=
             Nat.add_le_add (Nat.mul_le_mul_left _ (Nat.add_le_add (e1.trans e3) hLc)) e4
-        _ = (Nt + 1) * ((4 * c + 12 * s * S₀ + 1) * X * (B * N) + c * X) := by ring
-    have hR : (((Nt + 1) * ((4 * c + 12 * s * S₀ + 1) * X * (B * N) + c * X) : ℕ) : ℝ) ≤
-        (Nt + 1 : ℝ) * (((4 * c + 12 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) + c) * W * (X : ℝ) := by
-      set K : ℕ := 4 * c + 12 * s * S₀ + 1
+        _ = (Nt + 1) * ((4 * c + 16 * s * S₀ + 1) * X * (B * N) + c * X) := by ring
+    have hR : (((Nt + 1) * ((4 * c + 16 * s * S₀ + 1) * X * (B * N) + c * X) : ℕ) : ℝ) ≤
+        (Nt + 1 : ℝ) * (((4 * c + 16 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) + c) * W * (X : ℝ) := by
+      set K : ℕ := 4 * c + 16 * s * S₀ + 1
       have hcW : (c : ℝ) ≤ c * W := le_mul_of_one_le_right (Nat.cast_nonneg _) hWr
       have h1 : (K : ℝ) * ((B * N : ℕ) : ℝ) ≤ (K : ℝ) * (η / R * W) :=
         mul_le_mul_of_nonneg_left hBN (Nat.cast_nonneg _)

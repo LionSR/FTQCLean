@@ -81,7 +81,7 @@ def teleOut (H : Matrix κ ι F2) (C : TeleChain B T Nt)
     (a : SectorErr (Fin B) (Qb κ ι) (κ × ι) S T) (b : SectorErr (Fin B) (Qb κ ι) (ι × κ) S T)
     (m : Fin (T + 1) × Fin B) : O :=
   rd (fid m + sympMeasDec H C τX τZ decS decS₁ a b m m +
-    C.frameRun Γ F0 (c + fun k => sympMeasDec H C τX τZ decS decS₁ a b
+    C.frameRun TeleChain.linkSymp Γ F0 (c + fun k => sympMeasDec H C τX τZ decS decS₁ a b
       (C.measTime k, (C.gate k).anc₁) (C.measTime k, (C.gate k).data)) Nt m.2)
 
 /-- **The corrected outcome of a final read-out in the ideal run**: the ideal record `fid m`
@@ -90,7 +90,7 @@ def idealOut (C : TeleChain B T Nt) (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F
     (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (F0 : Fin B → Symp (Qb κ ι) F2)
     (c : Fin Nt → Symp (Qb κ ι) F2) (fid : Fin (T + 1) × Fin B → Symp (Qb κ ι) F2)
     (m : Fin (T + 1) × Fin B) : O :=
-  rd (fid m + C.frameRun Γ F0 c Nt m.2)
+  rd (fid m + C.frameRun TeleChain.linkSymp Γ F0 c Nt m.2)
 
 omit [Fintype κ] [Fintype ι] in
 private theorem rd_add_eq_of_mem {H : Matrix κ ι F2} {rd : Symp (Qb κ ι) F2 →ₗ[F2] O}

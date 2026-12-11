@@ -23,7 +23,11 @@ are `TeleChain.idealRec` and its final records `TeleChain.idealRun`. By
 `TeleChain.frameRun_ideal_mem_zero` the randomness of the Bell pairs cancels, and the corrected
 read-out of a final block is the logical run `TeleChain.logicalRun` of the read-outs of the
 initial points, step `j` applying the logical action `M j` of its gate to its data block and
-writing the result on its output block (`SingleShotCSS.rd_ideal_eq_logicalRun`). When the joint
+writing the result on its output block, and then its link `(c, t)`, if any, adding the value of
+block `c` to that of block `t` (`SingleShotCSS.rd_ideal_eq_logicalRun`). For this the read-out
+sees only the `X` parts (`hrdX`), on which the transversal CNOT of a link acts as the logical CNOT
+from block `c` to block `t` (`TeleChain.rd_linkSymp`; Gottesman `arXiv:1310.2984v3`, Section 6,
+lines 439–443). When the joint
 read-outs of the initial points of all blocks are uniform on a logical subspace `W` of
 `Fin B → O`, the ideal law is the law of the logical run of a uniform point
 (`SingleShotCSS.idealLaw_eq_logical`), and on blocks alive at the end this is the Born law of the
@@ -31,8 +35,10 @@ logical circuit acting on the logical CSS state `|W⟩`, measured on those block
 (`SingleShotBlocks.TeleChain.logicalLaw_eq_born`). The subspace `W` need not be a product over
 the blocks: an encoded Bell pair on two blocks gives the diagonal. The logical circuit is the
 unitary `TeleChain.logicalCirc`: step `j` exchanges the contents of its data block and its output
-block, applying `M j` on the way to the output (`TeleChain.swapStep`); on alive blocks it agrees
-with the logical run (`TeleChain.logicalRun_eq_logicalCirc`).
+block, applying `M j` on the way to the output (`TeleChain.swapStep`), and then applies the CNOT
+of its link (`TeleChain.linkStep`); on alive blocks (`TeleChain.liveRun`: the target of a link
+stays alive when both of its blocks are) it agrees with the logical run
+(`TeleChain.logicalRun_eq_logicalCirc`).
 
 Combined with `SingleShotCSS.TeleCSSBound.tvDist_le` this gives the bound in total variation
 between the protocol's corrected outcomes and the Born law of the logical circuit
@@ -58,8 +64,8 @@ bits (`SingleShotCSS.zReadout_frame_logicalCnot`).
 * `SingleShotCSS.TeleCSSBound.tvDist_born_le`.
 
 The statements before the last one are exact, with every hypothesis explicit. The restrictions
-of the comparison with the logical circuit (the ideal tape, one read-out basis, per-block logical
-circuits, alive blocks) are recorded once, in the scope restriction of
+of the comparison with the logical circuit (the ideal tape, one read-out basis, alive blocks) are
+recorded once, in the scope restriction of
 `SingleShotCSS.TeleCSSBound.tvDist_born_le`.
 -/
 
@@ -75,15 +81,20 @@ variable {O : Type*} [AddCommGroup O] [Module F2 O]
 
 /-- **The logical run of a chain**: block `i` starts with the logical value `x0 i`, step `j`
 writes `M j` of the value of its data block on its output block, and clears its data block and
-its first ancilla block. -/
+its first ancilla block; the link of step `j` from `c` to `t` adds the value of `c` to `t` (the
+logical transversal CNOT on read-outs of the `X` part). -/
 def logicalRun (M : Fin Nt → O →ₗ[F2] O) (x0 : Fin B → O) : ℕ → Fin B → O :=
-  C.blockRun x0 fun j x => M j (x (C.gate j).data)
+  C.blockRun (linkAdd false) x0 fun j x => M j (x (C.gate j).data)
+
+/-- The action of a link on the alive blocks: the target stays alive when the control is. -/
+def linkLive (e : Fin B × Fin B) (F : Fin B → F2) : Fin B → F2 :=
+  fun i => if i = e.2 then F i * F e.1 else F i
 
 /-- **The alive blocks**: every block is alive at the start, step `j` makes its output block
-alive exactly when its data block is, and kills its data block and its first ancilla block. A
-block is alive when `liveRun` is `1`. -/
+alive exactly when its data block is, and kills its data block and its first ancilla block; the
+target of a link stays alive when its control is. A block is alive when `liveRun` is `1`. -/
 def liveRun : ℕ → Fin B → F2 :=
-  C.blockRun (fun _ => 1) fun j x => x (C.gate j).data
+  C.blockRun linkLive (fun _ => 1) fun j x => x (C.gate j).data
 
 /-- **One step of the logical circuit**: the contents of the data block and of the output block
 are exchanged, with `M` applied on the way to the output block and `M⁻¹` on the way back. -/
@@ -114,16 +125,73 @@ theorem swapStep_apply (Me : O ≃ₗ[F2] O) (g : TeleGate B) (x : Fin B → O) 
       if i = g.anc₂ then Me (x g.data) else if i = g.data then Me.symm (x g.anc₂) else x i :=
   rfl
 
-/-- The step of the logical circuit before round `n`: `swapStep` of gate `n`, or the identity
-after the last gate. -/
+/-- **The logical transversal CNOT** from block `e.1` to block `e.2`: `x ↦ x + x_{e.1}` on block
+`e.2`. -/
+def linkLin (e : Fin B × Fin B) : (Fin B → O) →ₗ[F2] (Fin B → O) where
+  toFun := linkAdd false e
+  map_add' := linkAdd_add false e
+  map_smul' c x := by
+    funext i
+    simp only [linkAdd, Pi.smul_apply, RingHom.id_apply]
+    split_ifs <;> simp [smul_add]
+
+theorem linkLin_involutive {e : Fin B × Fin B} (h : e.1 ≠ e.2) :
+    Function.Involutive (linkLin (O := O) e) := by
+  intro x
+  funext i
+  simp only [linkLin, LinearMap.coe_mk, AddHom.coe_mk, linkAdd, linkPair, Bool.false_eq_true,
+    ↓reduceIte, h]
+  split_ifs
+  · rw [add_assoc, ← two_smul F2 (x e.1), show (2 : F2) = 0 from rfl, zero_smul, add_zero]
+  · rfl
+
+/-- **The logical link of step `k`**: the logical transversal CNOT of its link, or the
+identity. -/
+def linkStep (k : Fin Nt) : (Fin B → O) ≃ₗ[F2] (Fin B → O) :=
+  match h : C.link k with
+  | none => LinearEquiv.refl F2 _
+  | some e => LinearEquiv.ofInvolutive (linkLin e) (linkLin_involutive (C.link_ne k e h))
+
+theorem linkStep_apply (k : Fin Nt) (x : Fin B → O) :
+    C.linkStep k x = C.linkApply (linkAdd false) k x := by
+  unfold linkStep
+  split
+  · next h => rw [C.linkApply_of_none _ h]; rfl
+  · next e h => rw [C.linkApply_of_some _ h]; rfl
+
+/-- The step of the logical circuit before round `n`: `swapStep` of gate `n` followed by the
+logical link of step `n`, or the identity after the last gate. -/
 def circStep (Me : Fin Nt → O ≃ₗ[F2] O) (n : ℕ) : (Fin B → O) ≃ₗ[F2] (Fin B → O) :=
-  if h : n < Nt then swapStep (Me ⟨n, h⟩) (C.gate ⟨n, h⟩) else LinearEquiv.refl F2 _
+  if h : n < Nt then (swapStep (Me ⟨n, h⟩) (C.gate ⟨n, h⟩)).trans (C.linkStep ⟨n, h⟩)
+  else LinearEquiv.refl F2 _
 
 /-- **The logical circuit of a chain**, a permutation of the logical computational basis of the
-`B` blocks: the product of its first `n` steps `swapStep`. -/
+`B` blocks: the product of its first `n` steps `circStep`. -/
 def logicalCirc (Me : Fin Nt → O ≃ₗ[F2] O) : ℕ → (Fin B → O) ≃ₗ[F2] (Fin B → O)
   | 0 => LinearEquiv.refl F2 _
   | n + 1 => (logicalCirc Me n).trans (C.circStep Me n)
+
+private theorem f2_mul_eq_one {a b : F2} (h : a * b = 1) : a = 1 ∧ b = 1 := by
+  revert a b
+  decide
+
+omit [Module F2 O] in
+/-- A link agrees on two carried logical values on the blocks alive after it, when they agree on
+the blocks alive before it. -/
+theorem linkApply_eq_of_live (k : Fin Nt) (Wl : Fin B → F2) (Wv S : Fin B → O)
+    (h : ∀ j, Wl j = 1 → Wv j = S j) (i : Fin B) (hi : C.linkApply linkLive k Wl i = 1) :
+    C.linkApply (linkAdd false) k Wv i = C.linkApply (linkAdd false) k S i := by
+  rcases hl : C.link k with _ | e
+  · rw [C.linkApply_of_none _ hl] at hi
+    rw [C.linkApply_of_none _ hl, C.linkApply_of_none _ hl]
+    exact h i hi
+  · rw [C.linkApply_of_some _ hl] at hi
+    rw [C.linkApply_of_some _ hl, C.linkApply_of_some _ hl]
+    simp only [linkAdd, linkLive, linkPair, Bool.false_eq_true, ↓reduceIte] at hi ⊢
+    split_ifs at hi ⊢
+    · obtain ⟨h1, h2⟩ := f2_mul_eq_one hi
+      rw [h i h1, h e.1 h2]
+    · exact h i hi
 
 /-- **On alive blocks the logical run is the logical circuit**: for invertible logical actions
 `Me j`, the value of an alive block in the logical run is its value under the logical circuit. -/
@@ -137,20 +205,22 @@ theorem logicalRun_eq_logicalCirc (Me : Fin Nt → O ≃ₗ[F2] O) (x0 : Fin B �
     intro i hi
     by_cases hn : n < Nt
     · simp only [logicalRun, liveRun] at ih hi ⊢
-      rw [blockRun_succ _ _ _ hn] at hi
-      rw [blockRun_succ _ _ _ hn, logicalCirc, LinearEquiv.trans_apply]
-      simp only [circStep, hn, ↓reduceDIte, swapStep_apply]
-      by_cases h2 : i = (C.gate ⟨n, hn⟩).anc₂
-      · simp only [h2, ↓reduceIte] at hi ⊢
-        rw [LinearEquiv.coe_coe, ih _ hi]
-      · simp only [h2, ↓reduceIte] at hi ⊢
-        by_cases h01 : i = (C.gate ⟨n, hn⟩).data ∨ i = (C.gate ⟨n, hn⟩).anc₁
-        · simp only [h01, ↓reduceIte] at hi
-          exact absurd hi (by decide)
-        · have hd : ¬i = (C.gate ⟨n, hn⟩).data := fun h => h01 (Or.inl h)
-          have ha : ¬i = (C.gate ⟨n, hn⟩).anc₁ := fun h => h01 (Or.inr h)
-          simp only [hd, ha, or_self, ↓reduceIte] at hi ⊢
-          exact ih i hi
+      rw [blockRun_succ _ _ _ _ hn] at hi
+      rw [blockRun_succ _ _ _ _ hn, logicalCirc, LinearEquiv.trans_apply]
+      simp only [circStep, hn, ↓reduceDIte, LinearEquiv.trans_apply, linkStep_apply]
+      refine C.linkApply_eq_of_live _ _ _ _ (fun j hj => ?_) i hi
+      rw [swapStep_apply]
+      by_cases h2 : j = (C.gate ⟨n, hn⟩).anc₂
+      · simp only [h2, ↓reduceIte] at hj ⊢
+        rw [LinearEquiv.coe_coe, ih _ hj]
+      · simp only [h2, ↓reduceIte] at hj ⊢
+        by_cases h01 : j = (C.gate ⟨n, hn⟩).data ∨ j = (C.gate ⟨n, hn⟩).anc₁
+        · simp only [h01, ↓reduceIte] at hj
+          exact absurd hj (by decide)
+        · have hd : ¬j = (C.gate ⟨n, hn⟩).data := fun h => h01 (Or.inl h)
+          have ha : ¬j = (C.gate ⟨n, hn⟩).anc₁ := fun h => h01 (Or.inr h)
+          simp only [hd, ha, or_self, ↓reduceIte] at hj ⊢
+          exact ih j hj
     · simp only [logicalRun, liveRun, blockRun, hn, dite_false] at ih hi ⊢
       rw [logicalCirc, LinearEquiv.trans_apply]
       simp only [circStep, hn, ↓reduceDIte, LinearEquiv.refl_apply]
@@ -176,6 +246,23 @@ theorem logicalLaw_eq_born [Fintype O] [DecidableEq O] (Me : Fin Nt → O ≃ₗ
   funext x0 m
   exact C.logicalRun_eq_logicalCirc Me x0 Nt m.1.2 (hlive _ m.2)
 
+/-- **A read-out of the `X` part sees the link as the logical transversal CNOT**: if `rd`
+vanishes on the Pauli points with zero `X` part, then `rd` of the link applied to Pauli points is
+the link `linkAdd false` applied to their read-outs. -/
+theorem rd_linkSymp {Q : Type*} (rd : Symp Q F2 →ₗ[F2] O) (hrdX : ∀ v, Symp.x v = 0 → rd v = 0)
+    (e : Fin B × Fin B) (F : Fin B → Symp Q F2) (i : Fin B) :
+    rd (linkSymp e F i) = linkAdd false e (fun j => rd (F j)) i := by
+  have key : ∀ v w : Symp Q F2, Symp.x v = Symp.x w → rd v = rd w := fun v w h => by
+    rw [← sub_eq_zero, ← map_sub]
+    exact hrdX _ (by rw [map_sub, h, sub_self])
+  simp only [linkAdd, linkPair, Bool.false_eq_true, ↓reduceIte]
+  split_ifs with h
+  · rw [← map_add]
+    refine key _ _ (funext fun q => ?_)
+    simp [linkSymp, linkAdd, linkPair, h]
+  · refine key _ _ (funext fun q => ?_)
+    simp [linkSymp, linkAdd, linkPair, h]
+
 end Logical
 
 end SingleShotBlocks.TeleChain
@@ -192,6 +279,19 @@ section Ideal
 
 variable {O : Type*} [AddCommGroup O] [Module F2 O]
 
+/-- The links preserve the points of zero syndrome. -/
+theorem hgpSympCheck_linkSymp {H : Matrix κ ι F2} (e : Fin B × Fin B)
+    (F : Fin B → Symp (Qb κ ι) F2) (hF : ∀ j, hgpSympCheck H *ᵥ F j = 0) (i : Fin B) :
+    hgpSympCheck H *ᵥ TeleChain.linkSymp e F i = 0 := by
+  have hx := TeleChain.linkAdd_inv (fun x => hgpHX H H *ᵥ x = 0)
+    (fun a b ha hb => by rw [mulVec_add, ha, hb, add_zero]) false e (fun j => F j ∘ Sum.inl)
+    (fun j => hgpHX_mulVec_x_of_hgpSympCheck (hF j)) i
+  have hz := TeleChain.linkAdd_inv (fun x => hgpHZ H H *ᵥ x = 0)
+    (fun a b ha hb => by rw [mulVec_add, ha, hb, add_zero]) true e (fun j => F j ∘ Sum.inr)
+    (fun j => hgpHZ_mulVec_z_of_hgpSympCheck (hF j)) i
+  rw [sumCheck_mulVec, TeleChain.linkSymp_inl, TeleChain.linkSymp_inr, hx, hz,
+    Sum.elim_zero_zero]
+
 /-- **The corrected read-out of the noiseless run is the logical run** (Gottesman
 `arXiv:1310.2984v3`, Sections 5–6, state-level reading of teleportation). Let `rd` be a read-out
 vanishing on the stabilizers and let the logical action `M j` of gate `j` describe `rd` after the
@@ -201,25 +301,32 @@ point of every block plus the Pauli frame kept from the noiseless records is the
 the read-outs of the initial points. -/
 theorem rd_ideal_eq_logicalRun {H : Matrix κ ι F2} (C : TeleChain B T Nt)
     (G : Fin Nt → HGPCSSGate H) (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
-    (hrd : ∀ s ∈ hgpSympStab H, rd s = 0) (M : Fin Nt → O →ₗ[F2] O)
+    (hrd : ∀ s ∈ hgpSympStab H, rd s = 0) (hrdX : ∀ v, Symp.x v = 0 → rd v = 0)
+    (M : Fin Nt → O →ₗ[F2] O)
     (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 → rd ((G j).frame v) = M j (rd v))
     (π0 : Fin B → Symp (Qb κ ι) F2) (hπ0 : ∀ i, hgpSympCheck H *ᵥ π0 i = 0)
     (u₁ u₂ : Fin Nt → Symp (Qb κ ι) F2)
     (hpair : ∀ j, (G j).frame (u₁ j) + u₂ j ∈ hgpSympStab H) (i : Fin B) :
-    rd (C.idealRun π0 u₂ Nt i +
-        C.frameRun (fun j => (G j).frame) 0 (C.idealRec π0 u₁ u₂) Nt i) =
+    rd (C.idealRun TeleChain.linkSymp π0 u₂ Nt i +
+        C.frameRun TeleChain.linkSymp (fun j => (G j).frame) 0
+          (C.idealRec TeleChain.linkSymp π0 u₁ u₂) Nt i) =
       C.logicalRun M (fun i => rd (π0 i)) Nt i := by
-  have hmem := C.frameRun_ideal_mem_zero (hgpSympStab H) (fun j => (G j).frame)
+  have hmem := C.frameRun_ideal_mem_zero TeleChain.linkSymp (hgpSympStab H)
+    TeleChain.linkSymp_add (TeleChain.linkSymp_mem_sumStab _ _) (fun j => (G j).frame)
     (fun j => (G j).frame_mem_hgpSympStab) π0 u₁ u₂ hpair Nt i
-  set a := C.idealRun π0 u₂ Nt i +
-    C.frameRun (fun j => (G j).frame) 0 (C.idealRec π0 u₁ u₂) Nt i
-  set b := C.frameRun (fun j => (G j).frame) π0 0 Nt i with hb_def
+  set a := C.idealRun TeleChain.linkSymp π0 u₂ Nt i +
+    C.frameRun TeleChain.linkSymp (fun j => (G j).frame) 0
+      (C.idealRec TeleChain.linkSymp π0 u₁ u₂) Nt i
+  set b := C.frameRun TeleChain.linkSymp (fun j => (G j).frame) π0 0 Nt i with hb_def
   have hb : b + b = 0 := by
     rw [← two_smul F2 b, show (2 : F2) = 0 from rfl, zero_smul]
   have hab : a = a + b + b := by rw [add_assoc, hb, add_zero]
   rw [hab, map_add, hrd _ hmem, zero_add, hb_def]
   exact C.blockRun_comp_of_inv (fun v => hgpSympCheck H *ᵥ v = 0) (mulVec_zero _) rd
-    (map_zero rd) π0 hπ0 _ _ (fun k F hF => by simpa using (G k).hgpSympCheck_frame _ (hF _))
+    (map_zero rd) TeleChain.linkSymp (TeleChain.linkAdd false)
+    (fun e F hF => hgpSympCheck_linkSymp e F hF)
+    (fun e F _ => TeleChain.rd_linkSymp rd hrdX e F) π0 hπ0 _ _
+    (fun k F hF => by simpa using (G k).hgpSympCheck_frame _ (hF _))
     (fun k F hF => by simpa using hM k _ (hF _)) Nt i
 
 /-- **The ideal law is the law of the logical run of a uniform logical point.** For an ideal tape
@@ -230,7 +337,8 @@ if the joint read-outs of the initial points are uniform on a logical subspace `
 values of the logical run on `fin`, started from a uniform point of `W`. -/
 theorem idealLaw_eq_logical {H : Matrix κ ι F2} (C : TeleChain B T Nt)
     (G : Fin Nt → HGPCSSGate H) [Fintype O] [DecidableEq O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
-    (hrd : ∀ s ∈ hgpSympStab H, rd s = 0) (M : Fin Nt → O →ₗ[F2] O)
+    (hrd : ∀ s ∈ hgpSympStab H, rd s = 0) (hrdX : ∀ v, Symp.x v = 0 → rd v = 0)
+    (M : Fin Nt → O →ₗ[F2] O)
     (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 → rd ((G j).frame v) = M j (rd v))
     {R : Type*} [Fintype R] (ν : R → ℝ) (π0 : R → Fin B → Symp (Qb κ ι) F2)
     (hπ0 : ∀ r i, hgpSympCheck H *ᵥ π0 r i = 0) (u₁ u₂ : R → Fin Nt → Symp (Qb κ ι) F2)
@@ -239,12 +347,14 @@ theorem idealLaw_eq_logical {H : Matrix κ ι F2} (C : TeleChain B T Nt)
     (hπ : pushforward (fun r i => rd (π0 r i)) ν = LogicalCSS.unifOn W)
     (fin : Finset (Fin (T + 1) × Fin B)) :
     pushforward (fun r => fun m : fin => idealOut C (fun j => (G j).frame) rd 0
-        (C.idealRec (π0 r) (u₁ r) (u₂ r)) (fun m => C.idealRun (π0 r) (u₂ r) Nt m.2) m.1) ν =
+        (C.idealRec TeleChain.linkSymp (π0 r) (u₁ r) (u₂ r))
+        (fun m => C.idealRun TeleChain.linkSymp (π0 r) (u₂ r) Nt m.2) m.1) ν =
       pushforward (fun x0 => fun m : fin => C.logicalRun M x0 Nt m.1.2) (LogicalCSS.unifOn W) := by
   rw [← hπ, ← pushforward_comp]
   congr 1
   funext r m
-  exact rd_ideal_eq_logicalRun C G rd hrd M hM (π0 r) (hπ0 r) (u₁ r) (u₂ r) (hpair r) m.1.2
+  exact rd_ideal_eq_logicalRun C G rd hrd hrdX M hM (π0 r) (hπ0 r) (u₁ r) (u₂ r) (hpair r)
+    m.1.2
 
 end Ideal
 
@@ -373,15 +483,15 @@ alive at the end, the law of the corrected outcomes `teleOut` over the joint noi
 within `ε` in total variation of the marginal on `fin` of the Born law of the logical circuit
 `TeleChain.logicalCirc Me Nt` applied to the logical CSS state `|W⟩`.
 
-**Scope restriction (frame reading of the records; ideal tape; one read-out basis; per-block
-logical circuits; live blocks):** the law of the protocol rests on the frame reading of the
+**Scope restriction (frame reading of the records; ideal tape; one read-out basis; live
+blocks):** the law of the protocol rests on the frame reading of the
 records, as in `TeleCSSBound.tvDist_le`, with the restrictions of `TeleCSSBound` (frame level,
 CSS gates, perfect initial blocks, Pauli tower faults). The hypotheses on the ideal tape
 (`hπ0`, `hπ`, `hpair`) are assumed here, to be discharged by the noiseless circuit preparing the
 initial blocks and the ancilla pairs; a single read-out map `rd`, that is one basis of read-out,
-is used for every final block; the logical circuit is a product of circuits on single blocks
-moved between blocks, since a `TeleChain` has no gate acting on two data blocks; only blocks alive
-at the end (`hlive`) are read. See `docs/paper-gaps/gottesman_unencoding.tex`. -/
+is used for every final block, and it sees only the `X` parts (`hrdX`); the gates between two
+blocks are the links of the chain, logical CNOTs; only blocks alive at the end (`hlive`) are
+read. See `docs/paper-gaps/gottesman_unencoding.tex`. -/
 theorem TeleCSSBound.tvDist_born_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε : ℝ}
     (h : TeleCSSBound H S T B s K' ℓ Nt p ε) (C : TeleChain B T Nt)
     (fin : Finset (Fin (T + 1) × Fin B))
@@ -410,7 +520,7 @@ theorem TeleCSSBound.tvDist_born_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε
     {R : Type*} [Fintype R] (ν : R → ℝ) (hν : IsProbDist ν)
     {O : Type*} [AddCommGroup O] [Module F2 O] [Fintype O] [DecidableEq O]
     (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
-    (Me : Fin Nt → O ≃ₗ[F2] O)
+    (hrdX : ∀ v, Symp.x v = 0 → rd v = 0) (Me : Fin Nt → O ≃ₗ[F2] O)
     (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 → rd ((G j).frame v) = Me j (rd v))
     (π0 : R → Fin B → Symp (Qb κ ι) F2) (hπ0 : ∀ r i, hgpSympCheck H *ᵥ π0 r i = 0)
     (u₁ u₂ : R → Fin Nt → Symp (Qb κ ι) F2)
@@ -425,17 +535,17 @@ theorem TeleCSSBound.tvDist_born_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε
             (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
               R =>
           fun m : fin => teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) rd 0
-            (C.idealRec (π0 ωr.2) (u₁ ωr.2) (u₂ ωr.2))
-            (fun m => C.idealRun (π0 ωr.2) (u₂ ωr.2) Nt m.2)
+            (C.idealRec TeleChain.linkSymp (π0 ωr.2) (u₁ ωr.2) (u₂ ωr.2))
+            (fun m => C.idealRun TeleChain.linkSymp (π0 ωr.2) (u₂ ωr.2) Nt m.2)
             (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.1)
         fun ωr => jointWeight w κ' ωr.1 * ν ωr.2)
       (pushforward (fun y : Fin B → O => fun m : fin => y m.1.2)
         fun y => ‖LogicalCSS.permVec (C.logicalCirc Me Nt) (LogicalCSS.cssVec W) y‖ ^ 2) ≤ ε := by
   rw [← C.logicalLaw_eq_born Me W fin hlive,
-    ← idealLaw_eq_logical C G rd hrd (fun j => (Me j).toLinearMap) hM ν π0 hπ0 u₁ u₂ hpair W hπ
-      fin]
+    ← idealLaw_eq_logical C G rd hrd hrdX (fun j => (Me j).toLinearMap) hM ν π0 hπ0 u₁ u₂ hpair
+      W hπ fin]
   exact h.tvDist_le C fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ G w hw κ'
-    hκ0 hκ1 ν hν rd hrd (fun _ => 0) (fun r => C.idealRec (π0 r) (u₁ r) (u₂ r))
-    (fun r m => C.idealRun (π0 r) (u₂ r) Nt m.2) hfin
+    hκ0 hκ1 ν hν rd hrd (fun _ => 0) (fun r => C.idealRec TeleChain.linkSymp (π0 r) (u₁ r) (u₂ r))
+    (fun r m => C.idealRun TeleChain.linkSymp (π0 r) (u₂ r) Nt m.2) hfin
 
 end SingleShotCSS

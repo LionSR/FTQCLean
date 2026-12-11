@@ -18,12 +18,14 @@ a circuit of the single-shot engine of `FTQCLean/FT/HGPSingleShotTeleport.lean`:
 * `SingleShotBlocks.TeleGate`: one teleported gate, given by the data block and the two ancilla
   blocks.
 * `SingleShotBlocks.TeleChain`: `Nt` teleported gates run one after the other, step `k` in the
-  rounds `g k, …, g k + g - 1` of period `g ≥ 3`: before round `g k` the two ancilla blocks are
+  rounds `g k, …, g k + g - 1` of period `g ≥ 4`: before round `g k` the two ancilla blocks are
   reset (`resetSetMat`), and the ancilla pair is injected on their data locations at the first
   time step of round `g k` (`TeleChain.pl`); before round `g k + 1` the transversal CNOT from the
   data block to the first ancilla block acts (`cnotLayerMat`); after round `g k + 1` both blocks
   are measured transversally (`TeleChain.meas`), and before round `g k + 2` they are reset, the
-  second ancilla block carrying the output.
+  second ancilla block carrying the output. Before round `g k + 3` the **link** of step `k`, if
+  any, acts: a transversal CNOT between two blocks (`TeleChain.link`, `TeleChain.linkMat`), the
+  logical CNOT between them (Gottesman `arXiv:1310.2984v3`, Section 6, lines 439–443).
 
 Every gate step of a chain is a `TeleStep` (`TeleChain.teleStep_mat`), its transpose is the chain
 with the CNOT reversed (`TeleChain.mat_transpose`: the sector of `Z` errors sees the CNOT from the
@@ -33,11 +35,12 @@ failure bound `SingleShotCSS.TeleTowerBound` of `FTQCLean/FT/HGPSingleShotOverhe
 applies to every chain with the placements of the chain
 (`SingleShotCSS.TeleTowerBound.teleChain`), which replaces the placements as data.
 
-The second half of the file follows the errors on the blocks at the start and the errors injected
-by the ancilla pairs through the gates of the chain (`TeleChain.injRun`): before step `k` each block
+The second half of the file follows the errors on the blocks at the start and the errors injected by
+the ancilla pairs through the gates of the chain (`TeleChain.injRun`): before step `k` each block
 holds its initial error, if it has not been measured, and the second halves of the pairs of the
-earlier steps whose output it is (`TeleChain.blockRun`), and the block measured in either sector
-after the CNOT holds the error of the data block plus the first half of the pair of step `k`
+earlier steps whose output it is, moved by the links of the earlier steps (`TeleChain.blockRun`,
+with the action `TeleChain.linkAdd` of a link on one sector), and the block measured in either
+sector after the CNOT holds the error of the data block plus the first half of the pair of step `k`
 (`TeleChain.injRun_measTime_tgt`). These are the propagation facts used at frame level in
 `FTQCLean/FT/HGPSingleShotTeleportFrame.lean`.
 
@@ -52,9 +55,10 @@ after the CNOT holds the error of the data block plus the first half of the pair
   and additivity of a carried quantity.
 
 **Scope restriction (sequential steps; one teleported block per step):** the steps of a chain run
-one after the other, each teleporting one data block; Gottesman's simultaneous gates on many
-blocks (Section 8) are not modelled. The logical gate of a step enters only through its ancilla
-pair. See `docs/paper-gaps/gottesman_unencoding.tex` for the frame-level reading of the pairs.
+one after the other, each teleporting one data block and applying at most one link; Gottesman's
+simultaneous gates on many blocks (Section 8) are not modelled. The logical gate of a step enters
+only through its ancilla pair and its link. See `docs/paper-gaps/gottesman_unencoding.tex` for the
+frame-level reading of the pairs.
 -/
 
 open Finset Matrix
@@ -138,32 +142,86 @@ end TeleGate
 
 /-- **A chain of teleported gates** on `B` blocks with `T` rounds: `Nt` teleported gates, step
 `k` occupying the rounds `period * k, …, period * k + period - 1` (Gottesman
-`arXiv:1310.2984v3`, Sections 6–7). -/
+`arXiv:1310.2984v3`, Sections 6–7). Step `k` may end with a **link**: a transversal CNOT from
+block `c` to block `t` (`link k = some (c, t)`), acting before round `period * k + 3`, after the
+teleported gate of the step; for CSS codes a transversal CNOT is the logical CNOT between the two
+blocks (Gottesman `arXiv:1310.2984v3`, Section 6). -/
 structure TeleChain (B T Nt : ℕ) where
   /-- The teleported gates. -/
   gate : Fin Nt → TeleGate B
+  /-- The link of each step: a transversal CNOT `(control, target)` between two blocks, or none.
+  -/
+  link : Fin Nt → Option (Fin B × Fin B)
+  link_ne : ∀ k e, link k = some e → e.1 ≠ e.2
   /-- The number of rounds of one step. -/
   period : ℕ
-  three_le_period : 3 ≤ period
+  four_le_period : 4 ≤ period
   period_mul_le : period * Nt ≤ T
 
 namespace TeleChain
 
 variable {T Nt : ℕ} (C : TeleChain B T Nt)
 
-theorem period_pos : 0 < C.period := by
-  have := C.three_le_period
+theorem three_le_period : 3 ≤ C.period := by
+  have := C.four_le_period
   omega
 
-/-- **The gate step of the chain before round `s`**, in the sector `rev`. -/
+theorem period_pos : 0 < C.period := by
+  have := C.four_le_period
+  omega
+
+/-- The (control, target) pair of the link `e` in the sector `rev`: in the sector of `Z` errors
+the transversal CNOT is reversed. -/
+def linkPair (rev : Bool) (e : Fin B × Fin B) : Fin B × Fin B :=
+  if rev then e.swap else e
+
+theorem linkPair_ne {rev : Bool} {e : Fin B × Fin B} (h : e.1 ≠ e.2) :
+    (linkPair rev e).1 ≠ (linkPair rev e).2 := by
+  cases rev
+  · exact h
+  · exact Ne.symm h
+
+/-- **The link of step `k` as a gate step**, in the sector `rev`: the transversal CNOT of the
+link, or no gate. -/
+def linkMat (rev : Bool) (k : Fin Nt) : Matrix (Fin B) (Fin B) F2 :=
+  (C.link k).elim (resetSetMat ∅) fun e => cnotLayerMat {linkPair rev e}
+
+theorem linkMat_of_none (rev : Bool) {k : Fin Nt} (h : C.link k = none) :
+    C.linkMat rev k = resetSetMat ∅ := by
+  simp [linkMat, h]
+
+theorem linkMat_of_some (rev : Bool) {k : Fin Nt} {e : Fin B × Fin B} (h : C.link k = some e) :
+    C.linkMat rev k = cnotLayerMat {linkPair rev e} := by
+  simp [linkMat, h]
+
+theorem teleStep_linkMat (rev : Bool) (k : Fin Nt) : TeleStep (C.linkMat rev k) := by
+  rcases h : C.link k with _ | e
+  · rw [C.linkMat_of_none rev h]
+    exact teleStep_resetSetMat _
+  · rw [C.linkMat_of_some rev h]
+    exact Or.inl ⟨_, isCnotLayer_singleton (linkPair_ne (C.link_ne k e h)), rfl⟩
+
+theorem linkMat_transpose (k : Fin Nt) : (C.linkMat false k)ᵀ = C.linkMat true k := by
+  rcases h : C.link k with _ | e
+  · rw [C.linkMat_of_none false h, C.linkMat_of_none true h]
+    exact resetSetMat_transpose _
+  · rw [C.linkMat_of_some false h, C.linkMat_of_some true h, cnotLayerMat_transpose,
+      image_singleton]
+    rfl
+
+/-- **The gate step of the chain before round `s`**, in the sector `rev`: the step of the
+teleported gate, and the link of the step before its fourth round. -/
 def mat (rev : Bool) (s : ℕ) : Matrix (Fin B) (Fin B) F2 :=
-  if h : s / C.period < Nt then (C.gate ⟨s / C.period, h⟩).stepMat rev (s % C.period)
+  if h : s / C.period < Nt then
+    if s % C.period = 3 then C.linkMat rev ⟨s / C.period, h⟩
+    else (C.gate ⟨s / C.period, h⟩).stepMat rev (s % C.period)
   else resetSetMat ∅
 
 /-- Every gate step of a chain is a CNOT layer or a reset. -/
 theorem teleStep_mat (rev : Bool) (s : ℕ) : TeleStep (C.mat rev s) := by
   unfold mat
   split_ifs
+  · exact C.teleStep_linkMat _ _
   · exact TeleGate.teleStep_stepMat _ _ _
   · exact teleStep_resetSetMat _
 
@@ -171,19 +229,30 @@ theorem teleStep_mat (rev : Bool) (s : ℕ) : TeleStep (C.mat rev s) := by
 theorem mat_transpose (s : ℕ) : (C.mat false s)ᵀ = C.mat true s := by
   unfold mat
   split_ifs
+  · exact C.linkMat_transpose _
   · exact TeleGate.stepMat_transpose _ _
   · exact resetSetMat_transpose _
 
-/-- The gate step in round `r` of step `k`. -/
-theorem mat_mul_add (rev : Bool) {k : ℕ} (hk : k < Nt) {r : ℕ} (hr : r < C.period) :
-    C.mat rev (C.period * k + r) = (C.gate ⟨k, hk⟩).stepMat rev r := by
-  have h1 : (C.period * k + r) / C.period = k := by
-    rw [Nat.mul_add_div C.period_pos, Nat.div_eq_of_lt hr, add_zero]
-  have h2 : (C.period * k + r) % C.period = r := by
-    rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hr]
+private theorem div_mod_mul_add {k r : ℕ} (hr : r < C.period) :
+    (C.period * k + r) / C.period = k ∧ (C.period * k + r) % C.period = r :=
+  ⟨by rw [Nat.mul_add_div C.period_pos, Nat.div_eq_of_lt hr, add_zero],
+    by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hr]⟩
+
+/-- The gate step in round `r ≠ 3` of step `k`. -/
+theorem mat_mul_add (rev : Bool) {k : ℕ} (hk : k < Nt) {r : ℕ} (hr : r < C.period)
+    (hr3 : r ≠ 3) : C.mat rev (C.period * k + r) = (C.gate ⟨k, hk⟩).stepMat rev r := by
+  obtain ⟨h1, h2⟩ := C.div_mod_mul_add (k := k) hr
   have hk' : (C.period * k + r) / C.period < Nt := by rw [h1]; exact hk
-  simp only [mat, hk', dite_true]
-  simp only [h1, h2]
+  simp only [mat, hk', dite_true, h2, hr3, ↓reduceIte]
+  simp only [h1]
+
+/-- The gate step before round `3` of step `k` is its link. -/
+theorem mat_mul_add_three (rev : Bool) {k : ℕ} (hk : k < Nt) :
+    C.mat rev (C.period * k + 3) = C.linkMat rev ⟨k, hk⟩ := by
+  obtain ⟨h1, h2⟩ := C.div_mod_mul_add (k := k) (r := 3) (by have := C.four_le_period; omega)
+  have hk' : (C.period * k + 3) / C.period < Nt := by rw [h1]; exact hk
+  simp only [mat, hk', dite_true, h2, ↓reduceIte]
+  simp only [h1]
 
 /-- After the last step there is no gate. -/
 theorem mat_of_le (rev : Bool) {s : ℕ} (hs : C.period * Nt ≤ s) : C.mat rev s = resetSetMat ∅ := by
@@ -273,89 +342,231 @@ def injRun (rev : Bool) (u : Fin B → Q → F2) (f₁ f₂ : Fin Nt → Q → F
   | 0 => fun iq => u iq.1 iq.2
   | t + 1 => blin (C.mat rev t) (injRun rev u f₁ f₂ t) + C.injSlice f₁ f₂ t
 
+/-- **The action of a link on values carried by the blocks**, in the sector `rev`: the
+transversal CNOT `e = (c, t)` adds the value of `c` to `t` in the sector of `X` errors
+(`rev = false`) and the value of `t` to `c` in the sector of `Z` errors. -/
+def linkAdd {V : Type*} [Add V] (rev : Bool) (e : Fin B × Fin B) (F : Fin B → V) :
+    Fin B → V :=
+  fun i => if i = (linkPair rev e).2 then F i + F (linkPair rev e).1 else F i
+
+theorem linkAdd_add {V : Type*} [AddCommMonoid V] (rev : Bool) (e : Fin B × Fin B)
+    (F G : Fin B → V) : linkAdd rev e (F + G) = linkAdd rev e F + linkAdd rev e G := by
+  funext i
+  simp only [linkAdd, Pi.add_apply]
+  split_ifs <;> abel
+
+/-- A property closed under addition is preserved by the links acting additively. -/
+theorem linkAdd_inv {V : Type*} [Add V] (P : V → Prop) (hP : ∀ a b, P a → P b → P (a + b))
+    (rev : Bool) (e : Fin B × Fin B) (F : Fin B → V) (hF : ∀ i, P (F i)) (i : Fin B) :
+    P (linkAdd rev e F i) := by
+  unfold linkAdd
+  split_ifs
+  · exact hP _ _ (hF _) (hF _)
+  · exact hF i
+
+/-- **The action of a link on Pauli errors** `Q ⊕ Q → F2` carried by the blocks (the `X` part
+first): the `X` part of the control is added to the target, and the `Z` part of the target to the
+control. -/
+def linkSymp {Q : Type*} (e : Fin B × Fin B) (F : Fin B → Q ⊕ Q → F2) : Fin B → Q ⊕ Q → F2 :=
+  fun i => Sum.elim (linkAdd false e (fun j q => F j (.inl q)) i)
+    (linkAdd true e (fun j q => F j (.inr q)) i)
+
+theorem linkSymp_inl {Q : Type*} (e : Fin B × Fin B) (F : Fin B → Q ⊕ Q → F2) (i : Fin B) :
+    linkSymp e F i ∘ Sum.inl = linkAdd false e (fun j => F j ∘ Sum.inl) i := rfl
+
+theorem linkSymp_inr {Q : Type*} (e : Fin B × Fin B) (F : Fin B → Q ⊕ Q → F2) (i : Fin B) :
+    linkSymp e F i ∘ Sum.inr = linkAdd true e (fun j => F j ∘ Sum.inr) i := rfl
+
+theorem linkSymp_add {Q : Type*} (e : Fin B × Fin B) (F G : Fin B → Q ⊕ Q → F2) :
+    linkSymp e (F + G) = linkSymp e F + linkSymp e G := by
+  funext i o
+  rcases o with q | q <;>
+  · simp only [linkSymp, linkAdd, Pi.add_apply, Sum.elim_inl, Sum.elim_inr]
+    split_ifs
+    · change F i _ + G i _ + (F _ _ + G _ _) = F i _ + F _ _ + (G i _ + G _ _)
+      abel
+    · rfl
+
+/-- **The link of step `k` applied to values carried by the blocks**, by the action `lk` of a
+transversal CNOT `(c, t)`; nothing happens if step `k` has no link. -/
+def linkApply {V : Type*} (lk : Fin B × Fin B → (Fin B → V) → Fin B → V) (k : Fin Nt)
+    (F : Fin B → V) : Fin B → V :=
+  (C.link k).elim F fun e => lk e F
+
+theorem linkApply_of_none {V : Type*} (lk : Fin B × Fin B → (Fin B → V) → Fin B → V)
+    {k : Fin Nt} (h : C.link k = none) (F : Fin B → V) : C.linkApply lk k F = F := by
+  simp [linkApply, h]
+
+theorem linkApply_of_some {V : Type*} (lk : Fin B × Fin B → (Fin B → V) → Fin B → V)
+    {k : Fin Nt} {e : Fin B × Fin B} (h : C.link k = some e) (F : Fin B → V) :
+    C.linkApply lk k F = lk e F := by
+  simp [linkApply, h]
+
+theorem linkApply_add {V : Type*} [Add V] (lk : Fin B × Fin B → (Fin B → V) → Fin B → V)
+    (hadd : ∀ e F G, lk e (F + G) = lk e F + lk e G) (k : Fin Nt) (F G : Fin B → V) :
+    C.linkApply lk k (F + G) = C.linkApply lk k F + C.linkApply lk k G := by
+  rcases hl : C.link k with _ | e
+  · simp only [C.linkApply_of_none _ hl]
+  · simp only [C.linkApply_of_some _ hl, hadd]
+
 /-- **A quantity carried by the blocks along the chain**: starting from `init`, step `k` writes
 `out k` (a function of the values before the step) on its output block and clears its data
-block and its first ancilla block; the other blocks keep their values. -/
-def blockRun {V : Type*} [Zero V] (init : Fin B → V) (out : Fin Nt → (Fin B → V) → V) :
-    ℕ → Fin B → V
+block and its first ancilla block; the other blocks keep their values; then the link of step
+`k` acts by `lk`. -/
+def blockRun {V : Type*} [Zero V] (lk : Fin B × Fin B → (Fin B → V) → Fin B → V)
+    (init : Fin B → V) (out : Fin Nt → (Fin B → V) → V) : ℕ → Fin B → V
   | 0 => init
   | k + 1 =>
-    if h : k < Nt then fun i =>
-      if i = (C.gate ⟨k, h⟩).anc₂ then out ⟨k, h⟩ (blockRun init out k)
+    if h : k < Nt then C.linkApply lk ⟨k, h⟩ fun i =>
+      if i = (C.gate ⟨k, h⟩).anc₂ then out ⟨k, h⟩ (blockRun lk init out k)
       else if i = (C.gate ⟨k, h⟩).data ∨ i = (C.gate ⟨k, h⟩).anc₁ then 0
-      else blockRun init out k i
-    else blockRun init out k
+      else blockRun lk init out k i
+    else blockRun lk init out k
 
-theorem blockRun_succ {V : Type*} [Zero V] (init : Fin B → V)
-    (out : Fin Nt → (Fin B → V) → V) {k : ℕ} (hk : k < Nt) (i : Fin B) :
-    C.blockRun init out (k + 1) i =
-      if i = (C.gate ⟨k, hk⟩).anc₂ then out ⟨k, hk⟩ (C.blockRun init out k)
+theorem blockRun_succ {V : Type*} [Zero V] (lk : Fin B × Fin B → (Fin B → V) → Fin B → V)
+    (init : Fin B → V) (out : Fin Nt → (Fin B → V) → V) {k : ℕ} (hk : k < Nt) :
+    C.blockRun lk init out (k + 1) = C.linkApply lk ⟨k, hk⟩ fun i =>
+      if i = (C.gate ⟨k, hk⟩).anc₂ then out ⟨k, hk⟩ (C.blockRun lk init out k)
       else if i = (C.gate ⟨k, hk⟩).data ∨ i = (C.gate ⟨k, hk⟩).anc₁ then 0
-      else C.blockRun init out k i := by
+      else C.blockRun lk init out k i := by
   simp [blockRun, hk]
 
-/-- A map vanishing at `0` commutes with a carried quantity whose outputs do not depend on the
-earlier values. -/
+/-- A step without a link. -/
+theorem blockRun_succ_of_none {V : Type*} [Zero V]
+    (lk : Fin B × Fin B → (Fin B → V) → Fin B → V) (init : Fin B → V)
+    (out : Fin Nt → (Fin B → V) → V) {k : ℕ} (hk : k < Nt) (hl : C.link ⟨k, hk⟩ = none)
+    (i : Fin B) :
+    C.blockRun lk init out (k + 1) i =
+      if i = (C.gate ⟨k, hk⟩).anc₂ then out ⟨k, hk⟩ (C.blockRun lk init out k)
+      else if i = (C.gate ⟨k, hk⟩).data ∨ i = (C.gate ⟨k, hk⟩).anc₁ then 0
+      else C.blockRun lk init out k i := by
+  rw [C.blockRun_succ lk init out hk, C.linkApply_of_none lk hl]
+
+theorem blockRun_of_le {V : Type*} [Zero V] (lk : Fin B × Fin B → (Fin B → V) → Fin B → V)
+    (init : Fin B → V) (out : Fin Nt → (Fin B → V) → V) {k : ℕ} (hk : ¬ k < Nt) :
+    C.blockRun lk init out (k + 1) = C.blockRun lk init out k := by
+  simp [blockRun, hk]
+
+/-- Without links, the action of the links does not matter. -/
+theorem blockRun_congr_lk {V : Type*} [Zero V] (hl : ∀ k, C.link k = none)
+    (lk lk' : Fin B × Fin B → (Fin B → V) → Fin B → V) (init : Fin B → V)
+    (out : Fin Nt → (Fin B → V) → V) : C.blockRun lk init out = C.blockRun lk' init out := by
+  funext n
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    by_cases hn : n < Nt
+    · rw [C.blockRun_succ _ _ _ hn, C.blockRun_succ _ _ _ hn, C.linkApply_of_none _ (hl _),
+        C.linkApply_of_none _ (hl _), ih]
+    · rw [C.blockRun_of_le _ _ _ hn, C.blockRun_of_le _ _ _ hn, ih]
+
+/-- A map vanishing at `0` and commuting with the links commutes with a carried quantity whose
+outputs do not depend on the earlier values. -/
 theorem blockRun_map {V W : Type*} [Zero V] [Zero W] (φ : V → W) (hφ : φ 0 = 0)
+    (lk : Fin B × Fin B → (Fin B → V) → Fin B → V) (lk' : Fin B × Fin B → (Fin B → W) → Fin B → W)
+    (hlk : ∀ e F i, φ (lk e F i) = lk' e (fun j => φ (F j)) i)
     (init : Fin B → V) (out : Fin Nt → V) :
-    ∀ k i, φ (C.blockRun init (fun k _ => out k) k i) =
-      C.blockRun (fun i => φ (init i)) (fun k _ => φ (out k)) k i := by
+    ∀ k i, φ (C.blockRun lk init (fun k _ => out k) k i) =
+      C.blockRun lk' (fun i => φ (init i)) (fun k _ => φ (out k)) k i := by
   intro k
   induction k with
   | zero => intro i; rfl
   | succ k ih =>
     intro i
     by_cases hk : k < Nt
-    · rw [blockRun_succ _ _ _ hk, blockRun_succ _ _ _ hk]
-      split_ifs
-      · rfl
-      · exact hφ
-      · exact ih i
+    · rw [blockRun_succ _ _ _ _ hk, blockRun_succ _ _ _ _ hk]
+      have hw : (fun j => φ (if j = (C.gate ⟨k, hk⟩).anc₂ then out ⟨k, hk⟩
+          else if j = (C.gate ⟨k, hk⟩).data ∨ j = (C.gate ⟨k, hk⟩).anc₁ then 0
+          else C.blockRun lk init (fun k _ => out k) k j)) = fun j =>
+          if j = (C.gate ⟨k, hk⟩).anc₂ then φ (out ⟨k, hk⟩)
+          else if j = (C.gate ⟨k, hk⟩).data ∨ j = (C.gate ⟨k, hk⟩).anc₁ then 0
+          else C.blockRun lk' (fun i => φ (init i)) (fun k _ => φ (out k)) k j := by
+        funext j
+        split_ifs
+        · rfl
+        · exact hφ
+        · exact ih j
+      rcases hl : C.link ⟨k, hk⟩ with _ | e
+      · rw [C.linkApply_of_none _ hl, C.linkApply_of_none _ hl]
+        exact congrFun hw i
+      · rw [C.linkApply_of_some _ hl, C.linkApply_of_some _ hl, hlk, hw]
     · simp only [blockRun, hk, dite_false]
       exact ih i
 
 /-- **An invariant of a carried quantity**: a property of single blocks that holds at `0`, at
-every initial value and for every output computed from values with the property holds for every
-block at every step. -/
-theorem blockRun_inv {V : Type*} [Zero V] (P : V → Prop) (h0 : P 0) (init : Fin B → V)
+every initial value, for every output computed from values with the property, and is preserved
+by the links, holds for every block at every step. -/
+theorem blockRun_inv {V : Type*} [Zero V] (P : V → Prop) (h0 : P 0)
+    (lk : Fin B × Fin B → (Fin B → V) → Fin B → V)
+    (hlk : ∀ e F, (∀ i, P (F i)) → ∀ i, P (lk e F i)) (init : Fin B → V)
     (hinit : ∀ i, P (init i)) (out : Fin Nt → (Fin B → V) → V)
     (hout : ∀ k F, (∀ i, P (F i)) → P (out k F)) :
-    ∀ n i, P (C.blockRun init out n i) := by
+    ∀ n i, P (C.blockRun lk init out n i) := by
   intro n
   induction n with
   | zero => exact hinit
   | succ n ih =>
-    intro i
     by_cases hn : n < Nt
-    · rw [blockRun_succ _ _ _ hn]
-      split_ifs
-      · exact hout _ _ ih
-      · exact h0
-      · exact ih i
+    · rw [blockRun_succ _ _ _ _ hn]
+      have hw : ∀ i, P (if i = (C.gate ⟨n, hn⟩).anc₂ then out ⟨n, hn⟩ (C.blockRun lk init out n)
+          else if i = (C.gate ⟨n, hn⟩).data ∨ i = (C.gate ⟨n, hn⟩).anc₁ then 0
+          else C.blockRun lk init out n i) := by
+        intro i
+        split_ifs
+        · exact hout _ _ ih
+        · exact h0
+        · exact ih i
+      rcases hl : C.link ⟨n, hn⟩ with _ | e
+      · rw [C.linkApply_of_none _ hl]
+        exact hw
+      · rw [C.linkApply_of_some _ hl]
+        exact hlk e _ hw
     · simp only [blockRun, hn, dite_false]
-      exact ih i
+      exact ih
 
-/-- **A carried quantity with additive outputs is additive**: if `out k (F + G)` is
-`out₁ k F + out₂ k G`, the run of `out` from `init₁ + init₂` is the sum of the runs of `out₁`
-from `init₁` and of `out₂` from `init₂`. -/
-theorem blockRun_add {V : Type*} [AddCommGroup V] (init₁ init₂ : Fin B → V)
+/-- **A carried quantity with additive outputs and links is additive**: if `out k (F + G)` is
+`out₁ k F + out₂ k G` and the links act additively, the run of `out` from `init₁ + init₂` is the
+sum of the runs of `out₁` from `init₁` and of `out₂` from `init₂`. -/
+theorem blockRun_add {V : Type*} [AddCommGroup V]
+    (lk lk₁ lk₂ : Fin B × Fin B → (Fin B → V) → Fin B → V)
+    (hlk : ∀ e F G, lk e (F + G) = lk₁ e F + lk₂ e G) (init₁ init₂ : Fin B → V)
     (out out₁ out₂ : Fin Nt → (Fin B → V) → V)
     (h : ∀ k F G, out k (F + G) = out₁ k F + out₂ k G) :
-    ∀ n i, C.blockRun (init₁ + init₂) out n i =
-      C.blockRun init₁ out₁ n i + C.blockRun init₂ out₂ n i := by
+    ∀ n i, C.blockRun lk (init₁ + init₂) out n i =
+      C.blockRun lk₁ init₁ out₁ n i + C.blockRun lk₂ init₂ out₂ n i := by
   intro n
   induction n with
   | zero => intro i; rfl
   | succ n ih =>
     intro i
     by_cases hn : n < Nt
-    · rw [blockRun_succ _ _ _ hn, blockRun_succ _ _ _ hn, blockRun_succ _ _ _ hn]
-      have hF : C.blockRun (init₁ + init₂) out n =
-          C.blockRun init₁ out₁ n + C.blockRun init₂ out₂ n := funext ih
-      split_ifs
-      · rw [hF, h]
-      · rw [add_zero]
-      · exact ih i
+    · rw [blockRun_succ _ _ _ _ hn, blockRun_succ _ _ _ _ hn, blockRun_succ _ _ _ _ hn]
+      have hF : C.blockRun lk (init₁ + init₂) out n =
+          C.blockRun lk₁ init₁ out₁ n + C.blockRun lk₂ init₂ out₂ n := funext ih
+      have hw : (fun j => if j = (C.gate ⟨n, hn⟩).anc₂ then
+            out ⟨n, hn⟩ (C.blockRun lk (init₁ + init₂) out n)
+          else if j = (C.gate ⟨n, hn⟩).data ∨ j = (C.gate ⟨n, hn⟩).anc₁ then 0
+          else C.blockRun lk (init₁ + init₂) out n j) =
+          (fun j => if j = (C.gate ⟨n, hn⟩).anc₂ then
+            out₁ ⟨n, hn⟩ (C.blockRun lk₁ init₁ out₁ n)
+          else if j = (C.gate ⟨n, hn⟩).data ∨ j = (C.gate ⟨n, hn⟩).anc₁ then 0
+          else C.blockRun lk₁ init₁ out₁ n j) +
+          (fun j => if j = (C.gate ⟨n, hn⟩).anc₂ then
+            out₂ ⟨n, hn⟩ (C.blockRun lk₂ init₂ out₂ n)
+          else if j = (C.gate ⟨n, hn⟩).data ∨ j = (C.gate ⟨n, hn⟩).anc₁ then 0
+          else C.blockRun lk₂ init₂ out₂ n j) := by
+        funext j
+        simp only [Pi.add_apply]
+        split_ifs
+        · rw [hF, h]
+        · rw [add_zero]
+        · exact ih j
+      rcases hl : C.link ⟨n, hn⟩ with _ | e
+      · rw [C.linkApply_of_none _ hl, C.linkApply_of_none _ hl, C.linkApply_of_none _ hl]
+        exact congrFun hw i
+      · rw [C.linkApply_of_some _ hl, C.linkApply_of_some _ hl, C.linkApply_of_some _ hl, hw,
+          hlk]
+        rfl
     · simp only [blockRun, hn, dite_false]
       exact ih i
 
@@ -414,7 +625,7 @@ theorem injRun_period_mul_add_one (rev : Bool) (u : Fin B → Q → F2)
       if i = (C.gate ⟨k, hk⟩).anc₁ then f₁ ⟨k, hk⟩ q
       else if i = (C.gate ⟨k, hk⟩).anc₂ then f₂ ⟨k, hk⟩ q
       else C.injRun rev u f₁ f₂ (C.period * k) (i, q) := by
-  have hm := C.mat_mul_add rev hk (r := 0) C.period_pos
+  have hm := C.mat_mul_add rev hk (r := 0) C.period_pos (by decide)
   rw [add_zero] at hm
   rw [injRun_succ, hm, Pi.add_apply, injSlice]
   simp only
@@ -435,7 +646,7 @@ theorem injRun_period_mul_add_two_tgt (rev : Bool) (u : Fin B → Q → F2)
     (hk : k < Nt) (q : Q) :
     C.injRun rev u f₁ f₂ (C.period * k + 2) ((C.gate ⟨k, hk⟩).tgt rev, q) =
       C.injRun rev u f₁ f₂ (C.period * k) ((C.gate ⟨k, hk⟩).data, q) + f₁ ⟨k, hk⟩ q := by
-  have hm := C.mat_mul_add rev hk (r := 1) (by have := C.three_le_period; omega)
+  have hm := C.mat_mul_add rev hk (r := 1) (by have := C.three_le_period; omega) (by decide)
   rw [show C.period * k + 2 = (C.period * k + 1) + 1 from rfl, injRun_succ, hm, Pi.add_apply,
     injSlice]
   simp only
@@ -456,7 +667,7 @@ theorem injRun_period_mul_add_two_ne (rev : Bool) (u : Fin B → Q → F2)
     (hk : k < Nt) {i : Fin B} (hi : i ≠ (C.gate ⟨k, hk⟩).tgt rev) (q : Q) :
     C.injRun rev u f₁ f₂ (C.period * k + 2) (i, q) =
       C.injRun rev u f₁ f₂ (C.period * k + 1) (i, q) := by
-  have hm := C.mat_mul_add rev hk (r := 1) (by have := C.three_le_period; omega)
+  have hm := C.mat_mul_add rev hk (r := 1) (by have := C.three_le_period; omega) (by decide)
   rw [show C.period * k + 2 = (C.period * k + 1) + 1 from rfl, injRun_succ, hm, Pi.add_apply,
     injSlice]
   simp only
@@ -474,7 +685,7 @@ theorem injRun_period_mul_add_three (rev : Bool) (u : Fin B → Q → F2)
       else C.injRun rev u f₁ f₂ (C.period * k + 1) (i, q) := by
   by_cases h3 : C.period = 3
   · -- the reset is the last gate step of the step `k`
-    have hm := C.mat_mul_add rev hk (r := 2) (by omega)
+    have hm := C.mat_mul_add rev hk (r := 2) (by omega) (by decide)
     rw [show C.period * k + 3 = (C.period * k + 2) + 1 from rfl, injRun_succ, hm, Pi.add_apply,
       injSlice]
     simp only
@@ -487,7 +698,7 @@ theorem injRun_period_mul_add_three (rev : Bool) (u : Fin B → Q → F2)
       cases rev
       · exact Or.inr e
       · exact Or.inl e
-  · have hm := C.mat_mul_add rev hk (r := 2) (by have := C.three_le_period; omega)
+  · have hm := C.mat_mul_add rev hk (r := 2) (by have := C.three_le_period; omega) (by decide)
     rw [show C.period * k + 3 = (C.period * k + 2) + 1 from rfl, injRun_succ, hm, Pi.add_apply,
       injSlice]
     simp only
@@ -501,11 +712,38 @@ theorem injRun_period_mul_add_three (rev : Bool) (u : Fin B → Q → F2)
       · exact Or.inr e
       · exact Or.inl e
 
-/-- The rounds `3, …, period` of step `k` have no gate and no injection. -/
+/-- The link of step `k` on errors, in the sector `rev`. -/
+theorem blin_linkMat (rev : Bool) (k : Fin Nt) (X : Fin B × Q → F2) (i : Fin B)
+    (q : Q) : blin (C.linkMat rev k) X (i, q) =
+      C.linkApply (linkAdd rev) k (fun i q => X (i, q)) i q := by
+  rcases hl : C.link k with _ | e
+  · rw [C.linkMat_of_none rev hl, C.linkApply_of_none _ hl, blin_resetSetMat_empty]
+  · rw [C.linkMat_of_some rev hl, C.linkApply_of_some _ hl]
+    have hL := isCnotLayer_singleton (linkPair_ne (rev := rev) (C.link_ne k e hl))
+    simp only [linkAdd]
+    split_ifs with h
+    · subst h
+      rw [blin_cnotLayerMat_target hL (mem_singleton_self _), Pi.add_apply]
+    · rw [blin_cnotLayerMat_ne (fun c hc => h ?_)]
+      exact congrArg Prod.snd (mem_singleton.1 hc)
+
+/-- After the link of step `k`. -/
+theorem injRun_period_mul_add_four (rev : Bool) (u : Fin B → Q → F2)
+    (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ} (hk : k < Nt) (i : Fin B) (q : Q) :
+    C.injRun rev u f₁ f₂ (C.period * k + 4) (i, q) =
+      C.linkApply (linkAdd rev) ⟨k, hk⟩
+        (fun i q => C.injRun rev u f₁ f₂ (C.period * k + 3) (i, q)) i q := by
+  rw [show C.period * k + 4 = (C.period * k + 3) + 1 from rfl, injRun_succ,
+    C.mat_mul_add_three rev hk, Pi.add_apply, injSlice]
+  simp only
+  rw [injBlock_mul_add _ _ _ _ (by norm_num) (by have := C.four_le_period; omega), Pi.zero_apply,
+    add_zero, blin_linkMat]
+
+/-- The rounds `4, …, period` of step `k` have no gate and no injection. -/
 theorem injRun_period_mul_add_of_le (rev : Bool) (u : Fin B → Q → F2)
     (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ}
-    (hk : k < Nt) : ∀ r, 3 ≤ r → r ≤ C.period →
-      C.injRun rev u f₁ f₂ (C.period * k + r) = C.injRun rev u f₁ f₂ (C.period * k + 3) := by
+    (hk : k < Nt) : ∀ r, 4 ≤ r → r ≤ C.period →
+      C.injRun rev u f₁ f₂ (C.period * k + r) = C.injRun rev u f₁ f₂ (C.period * k + 4) := by
   intro r
   induction r with
   | zero => intro h; omega
@@ -514,7 +752,7 @@ theorem injRun_period_mul_add_of_le (rev : Bool) (u : Fin B → Q → F2)
     rcases Nat.eq_or_lt_of_le h3 with h | h
     · rw [← h]
     · have hr' : r < C.period := by omega
-      rw [← add_assoc, injRun_succ, C.mat_mul_add rev hk hr',
+      rw [← add_assoc, injRun_succ, C.mat_mul_add rev hk hr' (by omega),
         TeleGate.stepMat_of_three_le _ _ (by omega), blin_resetSetMat_empty,
         ih (by omega) hr'.le]
       funext iq
@@ -523,16 +761,20 @@ theorem injRun_period_mul_add_of_le (rev : Bool) (u : Fin B → Q → F2)
 
 /-- **One step of the chain on the injected errors**: after step `k` the output block holds the
 second half of the pair, the data block and the first ancilla block are clear, and the other
-blocks are unchanged. -/
+blocks are unchanged; then the link of step `k` acts. -/
 theorem injRun_period_mul_succ (rev : Bool) (u : Fin B → Q → F2)
     (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ} (hk : k < Nt)
     (i : Fin B) (q : Q) :
     C.injRun rev u f₁ f₂ (C.period * (k + 1)) (i, q) =
-      if i = (C.gate ⟨k, hk⟩).anc₂ then f₂ ⟨k, hk⟩ q
-      else if i = (C.gate ⟨k, hk⟩).data ∨ i = (C.gate ⟨k, hk⟩).anc₁ then 0
-      else C.injRun rev u f₁ f₂ (C.period * k) (i, q) := by
-  rw [mul_add, mul_one, C.injRun_period_mul_add_of_le rev u f₁ f₂ hk C.period C.three_le_period
-    le_rfl, injRun_period_mul_add_three _ _ _ _ _ hk, injRun_period_mul_add_one _ _ _ _ _ hk]
+      C.linkApply (linkAdd rev) ⟨k, hk⟩ (fun i q =>
+        if i = (C.gate ⟨k, hk⟩).anc₂ then f₂ ⟨k, hk⟩ q
+        else if i = (C.gate ⟨k, hk⟩).data ∨ i = (C.gate ⟨k, hk⟩).anc₁ then 0
+        else C.injRun rev u f₁ f₂ (C.period * k) (i, q)) i q := by
+  rw [mul_add, mul_one, C.injRun_period_mul_add_of_le rev u f₁ f₂ hk C.period C.four_le_period
+    le_rfl, injRun_period_mul_add_four _ _ _ _ _ hk]
+  refine congrArg (fun F : Fin B → Q → F2 => C.linkApply (linkAdd rev) ⟨k, hk⟩ F i q)
+    (funext fun i => funext fun q => ?_)
+  rw [injRun_period_mul_add_three _ _ _ _ _ hk, injRun_period_mul_add_one _ _ _ _ _ hk]
   have h01 := (C.gate ⟨k, hk⟩).data_ne_anc₁
   have h02 := (C.gate ⟨k, hk⟩).data_ne_anc₂
   have h12 := (C.gate ⟨k, hk⟩).anc₁_ne_anc₂
@@ -545,17 +787,19 @@ theorem injRun_period_mul_succ (rev : Bool) (u : Fin B → Q → F2)
       simp [h2, h1]
 
 /-- **The errors at the start of step `k`** are the initial errors and the second halves of the
-pairs carried along the chain (`blockRun`). -/
+pairs carried along the chain (`blockRun`), the links acting additively. -/
 theorem injRun_period_mul (rev : Bool) (u : Fin B → Q → F2) (f₁ f₂ : Fin Nt → Q → F2) :
     ∀ k ≤ Nt, ∀ i q, C.injRun rev u f₁ f₂ (C.period * k) (i, q) =
-      C.blockRun u (fun k _ => f₂ k) k i q := by
+      C.blockRun (linkAdd rev) u (fun k _ => f₂ k) k i q := by
   intro k
   induction k with
   | zero => intro _ i q; simp [injRun, blockRun]
   | succ k ih =>
     intro hk i q
     have hk' : k < Nt := hk
-    rw [C.injRun_period_mul_succ rev u f₁ f₂ hk', C.blockRun_succ _ _ hk']
+    rw [C.injRun_period_mul_succ rev u f₁ f₂ hk', C.blockRun_succ _ _ _ hk']
+    refine congrArg (fun F : Fin B → Q → F2 => C.linkApply (linkAdd rev) ⟨k, hk'⟩ F i q)
+      (funext fun i => funext fun q => ?_)
     split_ifs
     · rfl
     · rfl
@@ -566,7 +810,7 @@ error carried by the data block plus the first half of the pair. -/
 theorem injRun_measTime_tgt (rev : Bool) (u : Fin B → Q → F2)
     (f₁ f₂ : Fin Nt → Q → F2) (k : Fin Nt) (q : Q) :
     C.injRun rev u f₁ f₂ (C.measTime k) ((C.gate k).tgt rev, q) =
-      C.blockRun u (fun k _ => f₂ k) k (C.gate k).data q + f₁ k q := by
+      C.blockRun (linkAdd rev) u (fun k _ => f₂ k) k (C.gate k).data q + f₁ k q := by
   have h := C.injRun_period_mul_add_two_tgt rev u f₁ f₂ k.isLt q
   simp only [Fin.eta] at h
   rw [measTime, h, C.injRun_period_mul rev u f₁ f₂ k k.isLt.le]
@@ -574,7 +818,7 @@ theorem injRun_measTime_tgt (rev : Bool) (u : Fin B → Q → F2)
 /-- **After the last step** the errors are those carried along the chain. -/
 theorem injRun_of_le (rev : Bool) (u : Fin B → Q → F2) (f₁ f₂ : Fin Nt → Q → F2) :
     ∀ t, C.period * Nt ≤ t → ∀ i q, C.injRun rev u f₁ f₂ t (i, q) =
-      C.blockRun u (fun k _ => f₂ k) Nt i q := by
+      C.blockRun (linkAdd rev) u (fun k _ => f₂ k) Nt i q := by
   intro t
   induction t with
   | zero =>

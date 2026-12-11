@@ -493,7 +493,7 @@ structure CSSProtocol (H : Matrix κ ι F2) (B Nt Ni : ℕ) where
   S₀ : ℕ
   /-- The number of rounds of a protocol step. -/
   period : ℕ
-  three_le_period : 3 ≤ period
+  four_le_period : 4 ≤ period
   /-- The bound on the number of locations of a tower. -/
   towerLen : ℕ
   /-- The level of the Steane towers. -/
@@ -507,11 +507,13 @@ variable {H : Matrix κ ι F2} {B Nt Ni : ℕ} (Pr : CSSProtocol H B Nt Ni)
 abbrev rounds : ℕ := Pr.period * Nt
 
 /-- **The chain of teleported gates of the protocol**: gate `k` in the rounds
-`period k, …, period k + period - 1` of the engine. -/
+`period k, …, period k + period - 1` of the engine, with no link between blocks. -/
 def chain : TeleChain B Pr.rounds Nt where
   gate := Pr.tele
+  link _ := none
+  link_ne _ _ h := nomatch h
   period := Pr.period
-  three_le_period := Pr.three_le_period
+  four_le_period := Pr.four_le_period
   period_mul_le := le_rfl
 
 /-- **The codes of the pairs prepared by the towers**, in the order of the failure bound
@@ -677,7 +679,7 @@ def protocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s) (S₀ β
   s_pos := hs
   S₀ := S₀
   period := telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀ + 2)
-  three_le_period := three_le_telePeriod _ _
+  four_le_period := four_le_telePeriod _ _
   towerLen := towerTime (Fintype.card (Qb (κ m) (ι m))) βt W
   level := towerLevel βt W
 
@@ -731,8 +733,8 @@ theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ
   refine ⟨s, hs, fun S₀ sc K' hS₀ hsc => ⟨_, hpos S₀ sc K', fun ε hε => ?_⟩⟩
   obtain ⟨K₀, W₀, hW⟩ := hmain S₀ sc K' (A := 1) (β := (βt : ℝ) + 1) hS₀ hsc
     (hpos S₀ sc K').le le_rfl zero_le_one hε
-  refine ⟨towerConst K₀ βt + 3 * (s * S₀ + 2),
-    ((4 * towerConst K₀ βt + 12 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) + towerConst K₀ βt, K₀, W₀,
+  refine ⟨towerConst K₀ βt + 4 * (s * S₀ + 2),
+    ((4 * towerConst K₀ βt + 16 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) + towerConst K₀ βt, K₀, W₀,
     fun W hW' => ?_⟩
   obtain ⟨m, B, hk, hN, hBN, hPW, -, hrun, hbound⟩ := hW W hW'
   refine ⟨m, B, hk, hN, hBN, fun Nt Ni hNi tele G i₁ i₂ V0 => ?_⟩
@@ -743,8 +745,8 @@ theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ
   have hM : 0 < s * S₀ := Nat.mul_pos hs hS₀
   have hLP : L ≤ telePeriod L (s * S₀ + 2) * (s * S₀ + 2) := le_telePeriod_mul hM2
   have hP'P : telePeriod L (s * S₀ + 2) ≤ telePeriod L (s * S₀) :=
-    Nat.add_le_add_right (Nat.div_le_div_left (by omega) hM) 3
-  have hP3 := three_le_telePeriod L (s * S₀ + 2)
+    Nat.add_le_add_right (Nat.div_le_div_left (by omega) hM) 4
+  have hP3 := four_le_telePeriod L (s * S₀ + 2)
   have hLoc : ∀ c, Fintype.card (Pr.tower c).Loc ≤ L := fun c =>
     (Nat.le_add_left _ _).trans (card_lev_le_towerTime _ βt W)
   -- the rounds of the chain and the failure bounds
@@ -767,7 +769,7 @@ theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ
         (A := (κ m × ι m) ⊕ (ι m × κ m)) (modSlot hs B)
         (fun V => (steaneUnenc.lev (cssState V) (towerLevel βt W)).circ)
         (fun c => Pr.code (finAddFlip c))
-        hS₀ (by omega) hLP (by have := three_le_telePeriod L (s * S₀); omega) u
+        hS₀ (by omega) hLP (by have := four_le_telePeriod L (s * S₀); omega) u
       obtain ⟨-, hw, -, -⟩ := hrun n V'
       refine hle.trans (Nat.le_floor ?_)
       exact (Nat.cast_le.2 (Timeline.card_alive_le_width _ le_rfl)).trans (hw u')
@@ -777,7 +779,7 @@ theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ
     have h2 : L ≤ towerConst K₀ βt * (Nat.log 2 W + 1) ^ 13 := towerTime_le hN
     have hX1 : 1 ≤ (Nat.log 2 W + 1) ^ 13 := Nat.one_le_pow _ _ (Nat.succ_pos _)
     have h3 : telePeriod L (s * S₀ + 2) * (s * S₀ + 2) ≤
-        (towerConst K₀ βt + 3 * (s * S₀ + 2)) * (Nat.log 2 W + 1) ^ 13 := by
+        (towerConst K₀ βt + 4 * (s * S₀ + 2)) * (Nat.log 2 W + 1) ^ 13 := by
       rw [add_mul]
       exact h1.trans (Nat.add_le_add h2 (Nat.le_mul_of_pos_right _ hX1))
     exact Nat.mul_le_mul_left _ h3

@@ -405,8 +405,8 @@ theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     rw [(hfinL m hm).1, Fin.val_last]
     exact E.chain.period_mul_le
   refine le_of_eq_of_le ?_ (h.tvDist_born_init_le hVd E.chain hNt fin (stagger E.slot E.τX)
-    (stagger E.slot E.τZ) decS hdecS decS₁ hdecS₁ _ E.effXE E.effZE hsX hsZ hKX hKZ G rd hrd Me
-    hM _ E.init₁ E.init₂ hI hinj V0 _ hSp0
+    (stagger E.slot E.τZ) decS hdecS decS₁ hdecS₁ _ E.effXE E.effZE hsX hsZ hKX hKZ G rd hrd
+    (fun v hv => by rw [hrdx, hv, Symp.mk_zero, map_zero]) Me hM _ E.init₁ E.init₂ hI hinj V0 _ hSp0
     (fun j v hv => Submodule.mem_map.2 ⟨_, cssState_mem _ v hv, rfl⟩) w hw (E.engKernel _ _ κP)
     (E.engKernel_nonneg _ _ hκ0) (E.sum_engKernel _ _ hκ0 hκ1) (unifLabTape E.labs)
     (isProbDist_unifLabTape _) (fun r => E.tapeInit (CSSLine.ext r))

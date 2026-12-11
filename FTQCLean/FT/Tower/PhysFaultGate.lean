@@ -51,7 +51,9 @@ theorem blin_mat_cnot_ne (rev : Bool) (k : Fin Nt) {i : Fin B} (hi : i ≠ (C.ga
     (fun k' hk' => absurd hk'.symm (C.period_mul_add_ne one_pos (by omega)))
     (fun k' hk' => ?_)
     (fun k' hk' => absurd hk' (C.period_mul_add_ne_add (r := 2) (r' := 1) (by omega) (by omega)
-      (by omega))) u q
+      (by omega)))
+    (fun k' hk' => absurd hk' (C.period_mul_add_ne_add (r := 3) (r' := 1)
+      (by have := C.four_le_period; omega) (by omega) (by omega))) u q
   obtain rfl : k' = k := Fin.ext (C.eq_of_period_mul_add_eq hk')
   exact hi
 
@@ -576,7 +578,8 @@ theorem gate_step (hF : E.EncFree F) (hD : E.InjDisj) (t : Fin T) (u : Fin B × 
           exact (hc ⟨k, ⟨hk, hi, by rw [← hk]; exact E.liveN_anc₁ k⟩, Or.inl rfl⟩).elim
       · push Not at h1
         refine (E.chain.blin_mat_of_forall sec (fun k hk => ⟨fun h => ?_, fun h => ?_⟩)
-          (fun k hk h => h1 k hk h) (fun k hk => ⟨fun h => ?_, fun h => ?_⟩) u q)
+          (fun k hk h => h1 k hk h) (fun k hk => ⟨fun h => ?_, fun h => ?_⟩)
+          (fun k _ e he => absurd (he.symm.trans (E.link_none k)) (by simp)) u q)
         · exact hb ⟨Fin.castAdd Ni k, by simpa [pairRound] using hk, Or.inl (by simp [pairFst, h])⟩
         · exact hb ⟨Fin.castAdd Ni k, by simpa [pairRound] using hk, Or.inr (by simp [pairSnd, h])⟩
         · exact hK ⟨k, hk, Or.inl h.symm⟩

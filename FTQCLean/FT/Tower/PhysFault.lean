@@ -86,16 +86,23 @@ theorem eq_of_period_mul_add_eq {k k' r : ℕ} (h : C.period * k + r = C.period 
   Nat.eq_of_mul_eq_mul_left C.period_pos (by omega)
 
 /-- **The gate step keeps the error of a block** that is not reset and not the target of the
-transversal `CNOT` in that round. -/
+transversal `CNOT` of a gate or of a link in that round. -/
 theorem blin_mat_of_forall (rev : Bool) {t : ℕ} {i : Fin B}
     (h0 : ∀ k : Fin Nt, C.period * k = t → i ≠ (C.gate k).anc₁ ∧ i ≠ (C.gate k).anc₂)
     (h1 : ∀ k : Fin Nt, C.period * k + 1 = t → i ≠ (C.gate k).tgt rev)
     (h2 : ∀ k : Fin Nt, C.period * k + 2 = t → i ≠ (C.gate k).data ∧ i ≠ (C.gate k).anc₁)
+    (h3 : ∀ k : Fin Nt, C.period * k + 3 = t → ∀ e, C.link k = some e → i ≠ (linkPair rev e).2)
     (u : Fin B × Q → F2) (q : Q) : blin (C.mat rev t) u (i, q) = u (i, q) := by
   unfold mat
-  split_ifs with h
+  split_ifs with h hr3
   · have ht : C.period * (t / C.period) + t % C.period = t := Nat.div_add_mod t C.period
-    have hlt : t % C.period < C.period := Nat.mod_lt _ C.period_pos
+    set k : Fin Nt := ⟨t / C.period, h⟩ with hk
+    rcases hl : C.link k with _ | e
+    · rw [C.linkMat_of_none rev hl, blin_resetSetMat_empty]
+    · rw [C.linkMat_of_some rev hl]
+      refine blin_cnotLayerMat_ne (fun c hc => h3 k (by simp only [hk]; omega) e hl ?_) u q
+      exact congrArg Prod.snd (mem_singleton.1 hc)
+  · have ht : C.period * (t / C.period) + t % C.period = t := Nat.div_add_mod t C.period
     set k : Fin Nt := ⟨t / C.period, h⟩ with hk
     unfold TeleGate.stepMat
     split_ifs with r0 r1 r2
@@ -114,7 +121,7 @@ theorem blin_mat_of_forall (rev : Bool) {t : ℕ} {i : Fin B}
 theorem blin_mat_reset0 (rev : Bool) (k : Fin Nt) {i : Fin B}
     (hi : i = (C.gate k).anc₁ ∨ i = (C.gate k).anc₂) (u : Fin B × Q → F2) (q : Q) :
     blin (C.mat rev (C.period * k)) u (i, q) = 0 := by
-  have hm := C.mat_mul_add rev k.isLt (r := 0) C.period_pos
+  have hm := C.mat_mul_add rev k.isLt (r := 0) C.period_pos (by decide)
   rw [add_zero] at hm
   rw [hm, TeleGate.stepMat_zero, blin_resetSetMat,
     ite_eq_left (by rcases hi with rfl | rfl <;> simp)]
@@ -124,6 +131,7 @@ theorem blin_mat_reset2 (rev : Bool) (k : Fin Nt) {i : Fin B}
     (hi : i = (C.gate k).data ∨ i = (C.gate k).anc₁) (u : Fin B × Q → F2) (q : Q) :
     blin (C.mat rev (C.period * k + 2)) u (i, q) = 0 := by
   have hm := C.mat_mul_add rev k.isLt (r := 2) (by have := C.three_le_period; omega)
+    (by decide)
   rw [hm, TeleGate.stepMat_two, blin_resetSetMat,
     ite_eq_left (by rcases hi with rfl | rfl <;> simp)]
 
@@ -132,6 +140,7 @@ theorem blin_mat_tgt (rev : Bool) (k : Fin Nt) (u : Fin B × Q → F2) (q : Q) :
     blin (C.mat rev (C.period * k + 1)) u ((C.gate k).tgt rev, q) =
       u ((C.gate k).tgt rev, q) + u ((C.gate k).ctl rev, q) := by
   have hm := C.mat_mul_add rev k.isLt (r := 1) (by have := C.three_le_period; omega)
+    (by decide)
   rw [hm, TeleGate.stepMat_one]
   exact blin_cnotLayerMat_target (isCnotLayer_singleton ((C.gate k).ctl_ne_tgt rev))
     (mem_singleton_self _) u q
@@ -401,7 +410,7 @@ theorem blin_mat_cases (sec : Bool) (t : ℕ) (i : Fin B) (u : Fin B × Q → F2
   refine Or.inr (Or.inr ⟨E.chain.blin_mat_of_forall sec
     (fun k hk => ⟨fun h => (h0 k hk).1 h, fun h => (h0 k hk).2 h⟩)
     (fun k hk h => h1 k hk h) (fun k hk => ⟨fun h => (h2 k hk).1 h, fun h => (h2 k hk).2 h⟩)
-    u q, ?_⟩)
+    (fun k _ e he => absurd (he.symm.trans (E.link_none k)) (by simp)) u q, ?_⟩)
   rintro ⟨k, hk, hi | hi⟩
   · exact (h2 k hk).1 hi.symm
   · exact (h2 k hk).2 hi.symm

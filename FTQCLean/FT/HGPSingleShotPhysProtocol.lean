@@ -158,6 +158,7 @@ initial blocks are distinct (`hinj`). -/
 def physSpec (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂)) (d : Pr.PhysData) :
     Phys.Spec B Pr.rounds Nt Ni (Qb κ ι) (κ × ι) (ι × κ) where
   chain := Pr.chain
+  link_none _ := rfl
   init₁ := Pr.init₁
   init₂ := Pr.init₂
   init_ne := Pr.init_ne_of_injective hinj

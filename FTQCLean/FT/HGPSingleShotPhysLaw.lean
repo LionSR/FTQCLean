@@ -305,10 +305,10 @@ theorem physOut_record_eq_teleOut (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H
     E.physOut decS decS₁ (zDecS decS) (zDecS₁ decS₁) Γ rd (CSSLine.ext ((E.circ rdo).record F ω))
         (Fin.last T, i) =
       teleOut H E.chain (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ Γ rd 0
-        (E.chain.idealRec (E.tapeInit (CSSLine.ext ω)) (E.tapeAncL (CSSLine.ext ω))
-          (E.tapeAncR (CSSLine.ext ω)))
-        (fun m => E.chain.idealRun (E.tapeInit (CSSLine.ext ω)) (E.tapeAncR (CSSLine.ext ω)) Nt
-          m.2)
+        (E.chain.idealRec TeleChain.linkSymp (E.tapeInit (CSSLine.ext ω))
+          (E.tapeAncL (CSSLine.ext ω)) (E.tapeAncR (CSSLine.ext ω)))
+        (fun m => E.chain.idealRun TeleChain.linkSymp (E.tapeInit (CSSLine.ext ω))
+          (E.tapeAncR (CSSLine.ext ω)) Nt m.2)
         (E.errX (CSSLine.ext F)) (E.errZ (CSSLine.ext F)) (Fin.last T, i) := by
   have hcomm := E.hcomm_of_hgp hHX hHZ
   have hS := E.stab_eq_hgpSympStab hHX hHZ
@@ -317,6 +317,7 @@ theorem physOut_record_eq_teleOut (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H
     (E.mulVec_rawR_record_zero_last rdo hD hcomm hc ω hi)]
   refine teleOut_congr H E.chain _ _ decS decS₁ Γ rd 0 E.stab
     ((LinearCode.ofGenerator E.HZ).comap Symp.x) (fun k s hs => by rw [hS] at hs ⊢; exact hΓ k s hs)
+    (fun e F hF i => TeleChain.linkSymp_mem_sumStab _ _ e F hF i)
     (fun s hs => (E.mem_stab.1 hs).1) (fun s hs => ?_) (fun k => ?_) _ _ ?_
   · rw [hrdx]
     refine hrd _ ?_
@@ -575,9 +576,9 @@ theorem physLaw_eq_frame (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
         (fun ωr : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault) × (E.labs → Bool) =>
           fun m : fin => teleOut H E.chain (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁
             Γ rd 0
-            (E.chain.idealRec (E.tapeInit (CSSLine.ext ωr.2)) (E.tapeAncL (CSSLine.ext ωr.2))
-              (E.tapeAncR (CSSLine.ext ωr.2)))
-            (fun m => E.chain.idealRun (E.tapeInit (CSSLine.ext ωr.2))
+            (E.chain.idealRec TeleChain.linkSymp (E.tapeInit (CSSLine.ext ωr.2))
+              (E.tapeAncL (CSSLine.ext ωr.2)) (E.tapeAncR (CSSLine.ext ωr.2)))
+            (fun m => E.chain.idealRun TeleChain.linkSymp (E.tapeInit (CSSLine.ext ωr.2))
               (E.tapeAncR (CSSLine.ext ωr.2)) Nt m.2)
             (E.errX (CSSLine.ext (E.physFault X n ωr.1)))
             (E.errZ (CSSLine.ext (E.physFault X n ωr.1))) m.1)

@@ -66,16 +66,18 @@ A fault pattern on all of `Spec.Lab` is restricted to them.
 The circuit itself, the distinctness of its labels, the preparation of every qubit before use and
 the Born law are in `FTQCLean.FT.Tower.PhysCircuitLaw`.
 
-**Scope restriction (bare ancillas, `X` sector first; sequential gates):** in this circuit the
-pairs of blocks are prepared by noiseless encoding networks followed by fault-free waits, which
-carry the residual errors of the towers as Pauli faults. This is the intermediate model of the
-proof, not the circuit of the bound: the composite circuit, in which the outputs of the faulted
-towers are the pairs, has the same law (`SingleShotBlocks.Phys.Spec.towerLaw_eq_physLaw`,
-`FTQCLean.FT.HGPSingleShotTowerLaw`). The syndrome is extracted with one bare ancilla per
-check, every `CNOT` of the `Z`-type checks preceding every `CNOT` of the `X`-type checks of a slot,
-not with the cat-state ancillas of Gottesman (`arXiv:1310.2984v3`, Section 5); see
-`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`. The gates are teleported one after
-another (no simultaneous gates, Section 8).
+**Scope restriction (bare ancillas, `X` sector first; sequential gates; chains without links):** in
+this circuit the pairs of blocks are prepared by noiseless encoding networks followed by fault-free
+waits, which carry the residual errors of the towers as Pauli faults. This is the intermediate model
+of the proof, not the circuit of the bound: the composite circuit, in which the outputs of the
+faulted towers are the pairs, has the same law (`SingleShotBlocks.Phys.Spec.towerLaw_eq_physLaw`,
+`FTQCLean.FT.HGPSingleShotTowerLaw`). The syndrome is extracted with one bare ancilla per check,
+every `CNOT` of the `Z`-type checks preceding every `CNOT` of the `X`-type checks of a slot, not
+with the cat-state ancillas of Gottesman (`arXiv:1310.2984v3`, Section 5); see
+`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`. The gates are teleported one after another
+(no simultaneous gates, Section 8). The circuit has no location for the transversal `CNOT` of a link
+between two blocks (`TeleChain.link`, Section 6, lines 439–443), so the chain of a run has no link
+(`Spec.link_none`); see `docs/paper-gaps/gottesman_unencoding.tex`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Sections 5–7.
@@ -241,6 +243,8 @@ of `S₀` steps given by `τX`, `τZ`, and the slot of each block among `s` slot
 structure Spec (B T Nt Ni : ℕ) (Q CX CZ : Type) [Fintype Q] [DecidableEq Q] where
   /-- The chain of teleported gates. -/
   chain : TeleChain B T Nt
+  /-- The chain has no link between blocks (scope restriction of the module docstring). -/
+  link_none : ∀ k, chain.link k = none
   /-- The first blocks of the initial pairs. -/
   init₁ : Fin Ni → Fin B
   /-- The second blocks of the initial pairs. -/

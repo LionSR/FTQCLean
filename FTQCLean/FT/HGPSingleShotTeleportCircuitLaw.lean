@@ -64,22 +64,22 @@ every step and every block read at the end are alive.
   `SingleShotCSS.CSSProtocol.initBornBound_of_towerBound`,
   `SingleShotCSSFamily.constant_overhead_protocol_born`.
 
-**Scope restriction (frame reading; `Z`-basis read-out; per-block logical circuits; live blocks;
-pivot bases as data; paired initial blocks; Pauli tower faults):** the
-record of a noisy run is the record of the noiseless circuit plus the decoded Pauli flips, with the
-tape of the circuit independent of the noise sample; this frame reading is derived from the
-physical circuit in `FTQCLean/FT/HGPSingleShotPhysLaw.lean`, and is a model here. The final
-read-out is in the `Z` basis (a read-out `rd` that sees
-only `X` parts). The logical circuit is a product of logical CSS circuits on single blocks moved
-between blocks, with no gate between two data blocks. Only blocks alive at the end are read, and the
-data block of every step is alive. The pivot bases of the codes `V i` and `A k` are supplied as
-data. In `SingleShotCSS.TeleTowerBound.tvDist_frameReadOut_init_le` and
-`SingleShotCSS.CSSProtocol.InitBornBound` the initial data blocks are prepared by towers in pairs
-`(i₁ j, i₂ j)` distinct from the ancilla blocks of the first step, and every other block starts
-without error; in `SingleShotCSS.CSSProtocol.BornBound` and the statements before it they are
+**Scope restriction (frame reading; `Z`-basis read-out; chains without links; live blocks; pivot
+bases as data; paired initial blocks; Pauli tower faults):** the record of a noisy run is the record
+of the noiseless circuit plus the decoded Pauli flips, with the tape of the circuit independent of
+the noise sample; this frame reading is derived from the physical circuit in
+`FTQCLean/FT/HGPSingleShotPhysLaw.lean`, and is a model here. The final read-out is in the `Z` basis
+(a read-out `rd` that sees only `X` parts). The noiseless block circuit has no gate for the link of
+a chain, so the chain has no link (`hl`), and the logical circuit is a product of logical CSS
+circuits on single blocks moved between blocks, with no gate between two data blocks. Only blocks
+alive at the end are read, and the data block of every step is alive. The pivot bases of the codes
+`V i` and `A k` are supplied as data. In `SingleShotCSS.TeleTowerBound.tvDist_frameReadOut_init_le`
+and `SingleShotCSS.CSSProtocol.InitBornBound` the initial data blocks are prepared by towers in
+pairs `(i₁ j, i₂ j)` distinct from the ancilla blocks of the first step, and every other block
+starts without error; in `SingleShotCSS.CSSProtocol.BornBound` and the statements before it they are
 perfect. The faults of the towers are Pauli faults. For the family statement the remaining
-restrictions of `SingleShotCSSFamily.constant_overhead_protocol` (rate bound, stored initial
-pairs without noise, sequential gates, classical computation, abstract fault spreads) apply. See
+restrictions of `SingleShotCSSFamily.constant_overhead_protocol` (rate bound, stored initial pairs
+without noise, sequential gates, classical computation, abstract fault spreads) apply. See
 `docs/paper-gaps/gottesman_unencoding.tex`.
 -/
 
@@ -106,6 +106,12 @@ theorem isProbDist_unifTape {Q : Type} [Fintype Q] [DecidableEq Q] (P : Prep B N
 
 variable {O : Type} [AddCommGroup O] [Module F2 O]
 
+/-- A read-out that sees only `X` parts vanishes on the points with zero `X` part. -/
+theorem rd_eq_zero_of_x_eq_zero {Q : Type} (rd : Symp Q F2 →ₗ[F2] O)
+    (hrdx : ∀ v, rd v = rd (Symp.mk (Symp.x v) 0)) (v : Symp Q F2) (hv : Symp.x v = 0) :
+    rd v = 0 := by
+  rw [hrdx, hv, Symp.mk_zero, map_zero]
+
 /-- **The Born law of the noiseless block circuit with corrected `Z` read-out is the Born law of
 the logical circuit** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections 5–6, at zero
 noise). Let every initial code satisfy `C_X ≤ V i ≤ C_Z^⊥` and every ancilla code be the CSS
@@ -117,7 +123,7 @@ final `Z` record of each block of `fin` corrected by the Pauli frame of its Bell
 marginal on `fin` of the Born law of the logical circuit `logicalCirc Me Nt` applied to the
 tensor product of the logical CSS states `|rd(V i)⟩`. -/
 theorem bornLaw_corrOut_eq_logicalBorn [Fintype O] [DecidableEq O] (P : Prep B Nt (Qb κ ι))
-    (C : TeleChain B T Nt) (G : Fin Nt → HGPCSSGate H)
+    (C : TeleChain B T Nt) (hl : ∀ k, C.link k = none) (G : Fin Nt → HGPCSSGate H)
     (hV : ∀ i, (hgpEngineCode H).C_X ≤ P.V i ∧ P.V i ≤ (hgpEngineCode H).C_Z.dual)
     (hA : ∀ k, P.A k = (G k).anc) (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
     (hrd : ∀ s ∈ hgpSympStab H, rd s = 0) (hrdx : ∀ v, rd v = rd (Symp.mk (Symp.x v) 0))
@@ -131,9 +137,11 @@ theorem bornLaw_corrOut_eq_logicalBorn [Fintype O] [DecidableEq O] (P : Prep B N
         fun y => ‖LogicalCSS.permVec (C.logicalCirc Me Nt)
           (LogicalCSS.cssVec (Submodule.pi Set.univ fun i => (cssPhase (P.V i)).map rd))
             y‖ ^ 2 := by
-  rw [P.bornLaw_corrOut C _ rd hrdx fin (fun k => C.readyRun_eq_one_of_live (hstep k))
-      (fun m hm => C.readyRun_eq_one_of_live (hlive m hm)),
-    idealLaw_eq_logical C G rd hrd (fun j => (Me j).toLinearMap) hM P.unifTape P.initPt
+  rw [P.bornLaw_corrOut C hl _ rd hrdx fin
+      (fun k => C.readyRun_eq_one_of_live hl _ (hstep k))
+      (fun m hm => C.readyRun_eq_one_of_live hl _ (hlive m hm)),
+    idealLaw_eq_logical C G rd hrd (rd_eq_zero_of_x_eq_zero rd hrdx)
+      (fun j => (Me j).toLinearMap) hM P.unifTape P.initPt
       (P.hgpSympCheck_initPt hV) P.u₁ P.u₂ (P.frame_u₁_add_u₂_mem G hA) _ (P.pushforward_initPt rd)
       fin,
     C.logicalLaw_eq_born Me _ fin hlive]
@@ -157,7 +165,8 @@ def frameReadOut (P : Prep B Nt (Qb κ ι)) (C : TeleChain B T Nt) (G : Fin Nt �
 block read alive, the corrected read-out of the frame reading is `teleOut` of the ideal tape of
 the initial points and ancilla pairs of the circuit. -/
 theorem frameReadOut_record (P : Prep B Nt (Qb κ ι)) (C : TeleChain B T Nt)
-    (G : Fin Nt → HGPCSSGate H) (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
+    (hl : ∀ k, C.link k = none) (G : Fin Nt → HGPCSSGate H)
+    (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
     (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2)) (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
@@ -168,13 +177,13 @@ theorem frameReadOut_record (P : Prep B Nt (Qb κ ι)) (C : TeleChain B T Nt)
     (b : SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) (m : fin) :
     P.frameReadOut C G τX τZ decS decS₁ rd fin ((P.circ C rdo).record 0 ω) a b m =
       teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) rd 0
-        (C.idealRec (P.initPt ω) (P.u₁ ω) (P.u₂ ω))
-        (fun m => C.idealRun (P.initPt ω) (P.u₂ ω) Nt m.2) a b m.1 := by
+        (C.idealRec TeleChain.linkSymp (P.initPt ω) (P.u₁ ω) (P.u₂ ω))
+        (fun m => C.idealRun TeleChain.linkSymp (P.initPt ω) (P.u₂ ω) Nt m.2) a b m.1 := by
   have hb : P.bellRec ((P.circ C rdo).record 0 ω) =
-      C.idealRec (P.initPt ω) (P.u₁ ω) (P.u₂ ω) :=
-    funext fun k => P.bellRec_record C ω _ k (C.readyRun_eq_one_of_live (hstep k))
+      C.idealRec TeleChain.linkSymp (P.initPt ω) (P.u₁ ω) (P.u₂ ω) :=
+    funext fun k => P.bellRec_record C ω hl _ k (C.readyRun_eq_one_of_live hl _ (hstep k))
   simp only [frameReadOut, teleOut]
-  rw [hb, P.finRec_record C ω _ _ (C.readyRun_eq_one_of_live (hlive m.1 m.2))]
+  rw [hb, P.finRec_record C ω hl _ _ (C.readyRun_eq_one_of_live hl _ (hlive m.1 m.2))]
   simp only [map_add]
   rw [← hrdx]
 
@@ -190,7 +199,7 @@ flips of the sector errors of the noise sample (`frameReadOut`). The hypotheses 
 read-out and the alive blocks are those of `bornLaw_corrOut_eq_logicalBorn`, which identifies the
 right-hand side with the Born law of the noiseless block circuit. -/
 theorem tvDist_frameReadOut_le_of_failure_le {ℓ : ℕ} {p ε : ℝ} (P : Prep B Nt (Qb κ ι))
-    (C : TeleChain B T Nt) (fin : Finset (Fin (T + 1) × Fin B))
+    (C : TeleChain B T Nt) (hl : ∀ k, C.link k = none) (fin : Finset (Fin (T + 1) × Fin B))
     (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
     (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
@@ -238,15 +247,16 @@ theorem tvDist_frameReadOut_le_of_failure_le {ℓ : ℕ} {p ε : ℝ} (P : Prep 
         fun y => ‖LogicalCSS.permVec (C.logicalCirc Me Nt)
           (LogicalCSS.cssVec (Submodule.pi Set.univ fun i => (cssPhase (P.V i)).map rd)) y‖ ^ 2) ≤
       ε := by
-  simp_rw [P.frameReadOut_record C G τX τZ decS decS₁ rd hrdx fin hstep hlive]
+  simp_rw [P.frameReadOut_record C hl G τX τZ decS decS₁ rd hrdx fin hstep hlive]
   rw [← C.logicalLaw_eq_born Me _ fin hlive,
-    ← idealLaw_eq_logical C G rd hrd (fun j => (Me j).toLinearMap) hM P.unifTape P.initPt
+    ← idealLaw_eq_logical C G rd hrd (rd_eq_zero_of_x_eq_zero rd hrdx)
+      (fun j => (Me j).toLinearMap) hM P.unifTape P.initPt
       (P.hgpSympCheck_initPt hV) P.u₁ P.u₂ (P.frame_u₁_add_u₂_mem G hA) _ (P.pushforward_initPt rd)
       fin]
   exact tvDist_le_of_failure_le C fin τX τZ decS decS₁ Λ effX effZ G w hw κ' hκ0 hκ1 hbound
     P.unifTape P.isProbDist_unifTape rd hrd (fun _ => 0)
-    (fun r => C.idealRec (P.initPt r) (P.u₁ r) (P.u₂ r))
-    (fun r m => C.idealRun (P.initPt r) (P.u₂ r) Nt m.2) hfin
+    (fun r => C.idealRec TeleChain.linkSymp (P.initPt r) (P.u₁ r) (P.u₂ r))
+    (fun r m => C.idealRun TeleChain.linkSymp (P.initPt r) (P.u₂ r) Nt m.2) hfin
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -266,7 +276,7 @@ Born law of the noiseless block circuit (`bornLaw_corrOut_eq_logicalBorn`). The 
 restriction of the module docstring applies. -/
 theorem TeleCSSBound.tvDist_frameReadOut_le {s K' ℓ : ℕ} {p ε : ℝ}
     (h : TeleCSSBound H S T B s K' ℓ Nt p ε) (P : Prep B Nt (Qb κ ι)) (C : TeleChain B T Nt)
-    (fin : Finset (Fin (T + 1) × Fin B))
+    (hl : ∀ k, C.link k = none) (fin : Finset (Fin (T + 1) × Fin B))
     (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
     (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
@@ -311,7 +321,7 @@ theorem TeleCSSBound.tvDist_frameReadOut_le {s K' ℓ : ℕ} {p ε : ℝ}
         fun y => ‖LogicalCSS.permVec (C.logicalCirc Me Nt)
           (LogicalCSS.cssVec (Submodule.pi Set.univ fun i => (cssPhase (P.V i)).map rd)) y‖ ^ 2) ≤
       ε := by
-  refine P.tvDist_frameReadOut_le_of_failure_le C fin τX τZ decS decS₁ Λ effX effZ G w hw κ' hκ0
+  refine P.tvDist_frameReadOut_le_of_failure_le C hl fin τX τZ decS decS₁ Λ effX effZ G w hw κ' hκ0
     hκ1 ?_ hV hA rd hrd hrdx Me hM hfin hstep hlive
   have := h C fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ G w hw κ' hκ0 hκ1
   convert this using 3
@@ -337,7 +347,7 @@ Born law of the noiseless block circuit (`bornLaw_corrOut_eq_logicalBorn`). The 
 restriction of the module docstring applies. -/
 theorem _root_.SingleShotCSS.TeleTowerBound.tvDist_frameReadOut_init_le {Ni s K' Vd ℓ : ℕ}
     {p ε : ℝ} (h : TeleTowerBound H S T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd)
-    (P : Prep B Nt (Qb κ ι)) (C : TeleChain B T Nt) (hNt : 0 < Nt)
+    (P : Prep B Nt (Qb κ ι)) (C : TeleChain B T Nt) (hl : ∀ k, C.link k = none) (hNt : 0 < Nt)
     (fin : Finset (Fin (T + 1) × Fin B))
     (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
     (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
@@ -401,9 +411,9 @@ theorem _root_.SingleShotCSS.TeleTowerBound.tvDist_frameReadOut_init_le {Ni s K'
         fun y => ‖LogicalCSS.permVec (C.logicalCirc Me Nt)
           (LogicalCSS.cssVec (Submodule.pi Set.univ fun i => (cssPhase (P.V i)).map rd)) y‖ ^ 2) ≤
       ε := by
-  simp_rw [P.frameReadOut_record C G τX τZ decS decS₁ rd hrdx fin hstep hlive]
+  simp_rw [P.frameReadOut_record C hl G τX τZ decS decS₁ rd hrdx fin hstep hlive]
   exact h.tvDist_born_init_le hVd C hNt fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ
-    hKX hKZ G rd hrd Me hM _ i₁ i₂ hI hinj V0 Sp0 hSp0 h00 w
+    hKX hKZ G rd hrd (rd_eq_zero_of_x_eq_zero rd hrdx) Me hM _ i₁ i₂ hI hinj V0 Sp0 hSp0 h00 w
     hw κ' hκ0 hκ1 P.unifTape P.isProbDist_unifTape P.initPt (P.hgpSympCheck_initPt hV) P.u₁ P.u₂
     (P.frame_u₁_add_u₂_mem G hA) (P.pushforward_initPt rd) hfin hlive
 
@@ -494,7 +504,8 @@ theorem bornBound_of_failBound {sc K' : ℕ} {p ε : ℝ} (hf : Pr.FailBound sc 
     Pr.BornBound sc K' p ε := by
   intro P hV hA fin τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ w hw κ' hκ0
     hκ1 O _ _ _ _ rd hrd hrdx Me hM hfin hstep hlive
-  refine P.tvDist_frameReadOut_le_of_failure_le Pr.chain fin τX τZ decS decS₁ Λ effX effZ Pr.gate
+  refine P.tvDist_frameReadOut_le_of_failure_le Pr.chain (fun _ => rfl) fin τX τZ decS decS₁ Λ
+    effX effZ Pr.gate
     w hw κ' hκ0 hκ1 ?_ hV hA rd hrd hrdx Me hM hfin hstep hlive
   have := hf fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ w hw κ' hκ0 hκ1
   convert this using 3
@@ -603,7 +614,8 @@ theorem initBornBound_of_towerBound {sc K' : ℕ} {p ε : ℝ} (h : Pr.TowerBoun
     Pr.InitBornBound sc K' p ε := by
   intro hNt hI hinj P hV hA fin τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ O
     _ _ _ _ rd hrd hrdx Me hM Sp0 hSp0 h00 w hw κ' hκ0 hκ1 hfin hstep hlive
-  exact TeleTowerBound.tvDist_frameReadOut_init_le h (by norm_num) P Pr.chain hNt fin τX τZ decS
+  exact TeleTowerBound.tvDist_frameReadOut_init_le h (by norm_num) P Pr.chain (fun _ => rfl) hNt
+    fin τX τZ decS
     hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ Pr.gate hV hA rd hrd hrdx Me hM Pr.init₁
     Pr.init₂ hI hinj Pr.initCode Sp0 hSp0 h00 w hw κ' hκ0 hκ1 hfin hstep hlive
 

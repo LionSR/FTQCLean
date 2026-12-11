@@ -166,17 +166,19 @@ theorem idealPt_descent (ω : E.Lab → Bool) {i : Fin B} (a : ℕ) :
 
 /-! ### The noiseless run of the chain -/
 
-theorem idealRun_zero {V : Type*} [AddCommGroup V] [Module F2 V] (π0 : Fin B → V)
-    (u₂ : Fin Nt → V) : E.chain.idealRun π0 u₂ 0 = π0 :=
+theorem idealRun_zero {V : Type*} [AddCommGroup V] [Module F2 V]
+    (lk : Fin B × Fin B → (Fin B → V) → Fin B → V) (π0 : Fin B → V) (u₂ : Fin Nt → V) :
+    E.chain.idealRun lk π0 u₂ 0 = π0 :=
   rfl
 
-theorem idealRun_succ {V : Type*} [AddCommGroup V] [Module F2 V] (π0 : Fin B → V)
+theorem idealRun_succ {V : Type*} [AddCommGroup V] [Module F2 V]
+    (lk : Fin B × Fin B → (Fin B → V) → Fin B → V) (π0 : Fin B → V)
     (u₂ : Fin Nt → V) {k : ℕ} (hk : k < Nt) (i : Fin B) :
-    E.chain.idealRun π0 u₂ (k + 1) i =
+    E.chain.idealRun lk π0 u₂ (k + 1) i =
       if i = (E.chain.gate ⟨k, hk⟩).anc₂ then u₂ ⟨k, hk⟩
       else if i = (E.chain.gate ⟨k, hk⟩).data ∨ i = (E.chain.gate ⟨k, hk⟩).anc₁ then 0
-      else E.chain.idealRun π0 u₂ k i :=
-  E.chain.blockRun_succ _ _ hk i
+      else E.chain.idealRun lk π0 u₂ k i :=
+  E.chain.blockRun_succ_of_none _ _ _ hk (E.link_none _) i
 
 /-- The second ancilla block of gate `k` holds the second half of its pair after the transversal
 `CNOT`. -/
@@ -207,10 +209,12 @@ point after `k + 1` steps. -/
 theorem idealPt_eq_idealRun_succ (hd : E.InjDisj) (ω : E.Lab → Bool) {k : ℕ} (hk : k < Nt)
     (hR : ∀ i, E.liveN (E.chain.period * k) i = true → i ≠ (E.chain.gate ⟨k, hk⟩).anc₁ →
       i ≠ (E.chain.gate ⟨k, hk⟩).anc₂ →
-      E.idealPt ω (E.chain.period * k) i = E.chain.idealRun (E.tapeInit ω) (E.tapeAncR ω) k i)
+      E.idealPt ω (E.chain.period * k) i =
+        E.chain.idealRun TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncR ω) k i)
     {t : ℕ} (ht1 : E.chain.period * k + 2 ≤ t) (ht2 : t ≤ E.chain.period * (k + 1)) {i : Fin B}
     (hl : E.liveN t i = true) (hb : ∀ s, E.chain.period * k < s → s ≤ t → ¬ E.BornAt s i) :
-    E.idealPt ω t i = E.chain.idealRun (E.tapeInit ω) (E.tapeAncR ω) (k + 1) i := by
+    E.idealPt ω t i =
+      E.chain.idealRun TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncR ω) (k + 1) i := by
   obtain ⟨hl1, he1, hk1⟩ := E.idealPt_descent ω (i := i) (E.chain.period * k + 1) t (by omega)
     hl (fun s h1 h2 => hb s (by omega) h2)
     (fun s k' h1 h2 hc => absurd hc (E.not_cnotAt_between h1 (by omega) k'))
@@ -226,7 +230,7 @@ theorem idealPt_eq_idealRun_succ (hd : E.InjDisj) (ω : E.Lab → Bool) {k : ℕ
         Fin.ext (Nat.eq_of_mul_eq_mul_left E.chain.period_pos (by have := hc.1; omega) :
           (k' : ℕ) = k)
       exact ⟨ha', hd'⟩
-  rw [he1, E.idealPt_succ_of_not_bornAt ω hnb, hcz, add_zero, E.idealRun_succ _ _ hk]
+  rw [he1, E.idealPt_succ_of_not_bornAt ω hnb, hcz, add_zero, E.idealRun_succ _ _ _ hk]
   by_cases h2 : i = (E.chain.gate ⟨k, hk⟩).anc₂
   · rw [ite_eq_left_iff.2 fun h => absurd h2 h, h2]
     exact E.idealPt_anc₂ hd ω ⟨k, hk⟩
@@ -283,7 +287,7 @@ theorem idealPt_eq_idealRun_checkpoint (hd : E.InjDisj) (ω : E.Lab → Bool) :
     ∀ k ≤ Nt, ∀ i, E.liveN (E.chain.period * k) i = true →
       (∀ h : k < Nt, i ≠ (E.chain.gate ⟨k, h⟩).anc₁ ∧ i ≠ (E.chain.gate ⟨k, h⟩).anc₂) →
       E.idealPt ω (E.chain.period * k) i =
-        E.chain.idealRun (E.tapeInit ω) (E.tapeAncR ω) k i := by
+        E.chain.idealRun TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncR ω) k i := by
   intro k
   induction k with
   | zero =>
@@ -314,7 +318,8 @@ theorem idealPt_eq_idealRun_checkpoint (hd : E.InjDisj) (ω : E.Lab → Bool) :
 round holds its point in the noiseless run of the chain after all `Nt` steps. -/
 theorem idealPt_last_eq_idealRun (hd : E.InjDisj) (ω : E.Lab → Bool) (hT : 0 < T) {i : Fin B}
     (hl : E.liveN (T - 1) i = true) :
-    E.idealPt ω (T - 1) i = E.chain.idealRun (E.tapeInit ω) (E.tapeAncR ω) Nt i := by
+    E.idealPt ω (T - 1) i =
+      E.chain.idealRun TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncR ω) Nt i := by
   have hp := E.chain.three_le_period
   have hle := E.chain.period_mul_le
   rcases Nat.lt_or_ge (T - 1) (E.chain.period * Nt) with h | h
@@ -368,10 +373,12 @@ plus `idealRec` of the tape quantities lies in `Spec.stab`. -/
 theorem physBellRec_add_idealRec_mem (hd : E.InjDisj)
     (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0) (ω : E.Lab → Bool) {k : Fin Nt}
     (hc : E.CnotAt (E.chain.period * k + 1) k) :
-    E.physBellRec ω k + E.chain.idealRec (E.tapeInit ω) (E.tapeAncL ω) (E.tapeAncR ω) k ∈
+    E.physBellRec ω k +
+        E.chain.idealRec TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncL ω) (E.tapeAncR ω) k ∈
       E.stab := by
   have hdata : E.idealPt ω (E.chain.period * k) (E.chain.gate k).data =
-      E.chain.idealRun (E.tapeInit ω) (E.tapeAncR ω) k (E.chain.gate k).data := by
+      E.chain.idealRun TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncR ω) k
+        (E.chain.gate k).data := by
     obtain ⟨t', ht', hl0, -⟩ :=
       E.liveN_pred_of_not_bornAt hc.2.1 (E.not_bornAt_of_cnotAt hc _)
     obtain rfl : E.chain.period * k = t' := by omega
@@ -394,7 +401,7 @@ plus the `X` part of its noiseless point after all `Nt` steps lies in the span o
 theorem physFinalRec_add_idealRun_mem (hd : E.InjDisj) (ω : E.Lab → Bool) {i : Fin B}
     (hr : E.EndLive i) :
     Symp.x (E.physFinalRec ω i) +
-      Symp.x (E.chain.idealRun (E.tapeInit ω) (E.tapeAncR ω) Nt i) ∈
+      Symp.x (E.chain.idealRun TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncR ω) Nt i) ∈
         LinearCode.ofGenerator E.HZ := by
   have h := E.finalRec_add_mem hd ω hr
   rw [E.idealPt_last_eq_idealRun hd ω hr.1 hr.2] at h

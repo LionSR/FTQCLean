@@ -348,39 +348,62 @@ end Inject
 
 section Frame
 variable {V : Type*} [AddCommGroup V] [Module F2 V]
-
+  (lk : Fin B × Fin B → (Fin B → V) → Fin B → V)
 
 /-- **The Pauli frame of the chain** with records `d`: step `k` writes on its output block the
 correction `Γ k` of the record of step `k` plus the frame of its data block, the frame of the
-data block and of the first ancilla block is cleared, and the frame starts from `F0`. -/
+data block and of the first ancilla block is cleared, the link of step `k` acts on the frames by
+`lk`, and the frame starts from `F0`. -/
 def frameRun (Γ : Fin Nt → V →ₗ[F2] V) (F0 : Fin B → V) (d : Fin Nt → V) : ℕ → Fin B → V :=
-  C.blockRun F0 fun k F => Γ k (d k + F (C.gate k).data)
+  C.blockRun lk F0 fun k F => Γ k (d k + F (C.gate k).data)
 
 /-- **The propagated defect**: step `k` writes on its output block the defect `δ k` plus `Γ k` of
-the propagated defect of its data block; the run starts from zero. -/
+the propagated defect of its data block, and the link of step `k` acts by `lk`; the run starts
+from zero. -/
 def defectRun (Γ : Fin Nt → V →ₗ[F2] V) (δ : Fin Nt → V) : ℕ → Fin B → V :=
-  C.blockRun 0 fun k F => δ k + Γ k (F (C.gate k).data)
+  C.blockRun lk 0 fun k F => δ k + Γ k (F (C.gate k).data)
 
-/-- Defects in `Sv` propagate inside `Sv`. -/
-theorem defectRun_mem (Sv : Submodule F2 V) (Γ : Fin Nt → V →ₗ[F2] V)
+/-- Defects in `Sv` propagate inside `Sv`, when the links preserve `Sv` on every block. -/
+theorem defectRun_mem (Sv : Submodule F2 V)
+    (hlk : ∀ e F, (∀ i, F i ∈ Sv) → ∀ i, lk e F i ∈ Sv) (Γ : Fin Nt → V →ₗ[F2] V)
     (hΓ : ∀ k, ∀ s ∈ Sv, Γ k s ∈ Sv) (δ : Fin Nt → V) (hδ : ∀ k, δ k ∈ Sv) :
-    ∀ n i, C.defectRun Γ δ n i ∈ Sv :=
-  C.blockRun_inv (· ∈ Sv) Sv.zero_mem 0 (fun _ => Sv.zero_mem) _
+    ∀ n i, C.defectRun lk Γ δ n i ∈ Sv :=
+  C.blockRun_inv (· ∈ Sv) Sv.zero_mem lk hlk 0 (fun _ => Sv.zero_mem) _
     fun k _ hF => Sv.add_mem (hδ k) (hΓ k _ (hF _))
+
+/-- A link acting additively and preserving `Sv` on every block keeps a sum of four carried
+quantities in `Sv`. -/
+theorem linkApply_add_mem (Sv : Submodule F2 V)
+    (hadd : ∀ e F G, lk e (F + G) = lk e F + lk e G)
+    (hlk : ∀ e F, (∀ i, F i ∈ Sv) → ∀ i, lk e F i ∈ Sv) (k : Fin Nt) (G₁ G₂ G₃ G₄ : Fin B → V)
+    (h : ∀ i, G₁ i + G₂ i + G₃ i + G₄ i ∈ Sv) (i : Fin B) :
+    C.linkApply lk k G₁ i + C.linkApply lk k G₂ i + C.linkApply lk k G₃ i +
+      C.linkApply lk k G₄ i ∈ Sv := by
+  rcases hl : C.link k with _ | e
+  · simp only [C.linkApply_of_none _ hl]
+    exact h i
+  · simp only [C.linkApply_of_some _ hl]
+    have := congrFun (show lk e (G₁ + G₂ + G₃ + G₄) = lk e G₁ + lk e G₂ + lk e G₃ + lk e G₄ by
+      rw [hadd, hadd, hadd]) i
+    simp only [Pi.add_apply] at this
+    rw [← this]
+    exact hlk e _ (fun j => h j) i
 
 /-- **The frame telescoping**: let the decoded records `d k` differ from the ideal records `c k`,
 up to `Sv`, by the second halves `p₂` carried to the data block plus the first half `p₁ k` of the
 pair error of step `k`. Then the frames kept from `d` and from `c` differ, up to `Sv`, by the
 carried second halves plus the carried defects (`defectRun`), the defect of step `k` being the
-failure `Γ k (p₁ k) + p₂ k` of the pair relation. When the pair relation holds the defect run
-lies in `Sv` (`defectRun_mem`). -/
-theorem frameRun_add_defect (Sv : Submodule F2 V) (Γ : Fin Nt → V →ₗ[F2] V)
+failure `Γ k (p₁ k) + p₂ k` of the pair relation. The links act additively and preserve `Sv` on
+every block. When the pair relation holds the defect run lies in `Sv` (`defectRun_mem`). -/
+theorem frameRun_add_defect (Sv : Submodule F2 V)
+    (hadd : ∀ e F G, lk e (F + G) = lk e F + lk e G)
+    (hlk : ∀ e F, (∀ i, F i ∈ Sv) → ∀ i, lk e F i ∈ Sv) (Γ : Fin Nt → V →ₗ[F2] V)
     (hΓ : ∀ k, ∀ s ∈ Sv, Γ k s ∈ Sv) (F0 : Fin B → V) (d c p₁ p₂ : Fin Nt → V)
     (hrec : ∀ k : Fin Nt,
-      d k + c k + C.blockRun 0 (fun k _ => p₂ k) k (C.gate k).data + p₁ k ∈ Sv) :
-    ∀ n i, C.frameRun Γ F0 d n i + C.frameRun Γ F0 c n i +
-      C.blockRun 0 (fun k _ => p₂ k) n i +
-      C.defectRun Γ (fun k => Γ k (p₁ k) + p₂ k) n i ∈ Sv := by
+      d k + c k + C.blockRun lk 0 (fun k _ => p₂ k) k (C.gate k).data + p₁ k ∈ Sv) :
+    ∀ n i, C.frameRun lk Γ F0 d n i + C.frameRun lk Γ F0 c n i +
+      C.blockRun lk 0 (fun k _ => p₂ k) n i +
+      C.defectRun lk Γ (fun k => Γ k (p₁ k) + p₂ k) n i ∈ Sv := by
   intro n
   induction n with
   | zero =>
@@ -391,8 +414,9 @@ theorem frameRun_add_defect (Sv : Submodule F2 V) (Γ : Fin Nt → V →ₗ[F2] 
     intro i
     by_cases hn : n < Nt
     · simp only [frameRun, defectRun] at ih ⊢
-      rw [blockRun_succ _ _ _ hn, blockRun_succ _ _ _ hn, blockRun_succ _ _ _ hn,
-        blockRun_succ _ _ _ hn]
+      rw [blockRun_succ _ _ _ _ hn, blockRun_succ _ _ _ _ hn, blockRun_succ _ _ _ _ hn,
+        blockRun_succ _ _ _ _ hn]
+      refine C.linkApply_add_mem lk Sv hadd hlk ⟨n, hn⟩ _ _ _ _ (fun i => ?_) i
       split_ifs with h2 h01
       · have hs := hΓ ⟨n, hn⟩ _ (Sv.add_mem (hrec ⟨n, hn⟩) (ih (C.gate ⟨n, hn⟩).data))
         convert hs using 1
@@ -406,6 +430,15 @@ theorem frameRun_add_defect (Sv : Submodule F2 V) (Γ : Fin Nt → V →ₗ[F2] 
       exact ih i
 
 end Frame
+
+/-- The links preserve the stabilizers of a direct sum on every block. -/
+theorem linkSymp_mem_sumStab {Q : Type*} (Sx Sz : Submodule F2 (Q → F2)) (e : Fin B × Fin B)
+    (F : Fin B → Q ⊕ Q → F2) (hF : ∀ i, F i ∈ CircuitMemory.sumStab Sx Sz) (i : Fin B) :
+    linkSymp e F i ∈ CircuitMemory.sumStab Sx Sz :=
+  ⟨linkAdd_inv (· ∈ Sx) (fun _ _ => Sx.add_mem) false e (fun j => F j ∘ Sum.inl)
+      (fun j => (hF j).1) i,
+    linkAdd_inv (· ∈ Sz) (fun _ _ => Sz.add_mem) true e (fun j => F j ∘ Sum.inr)
+      (fun j => (hF j).2) i⟩
 
 end SingleShotBlocks.TeleChain
 
@@ -526,7 +559,7 @@ written on the output block of step `k` and cleared with the data block and the 
 block. -/
 def _root_.SingleShotBlocks.TeleChain.pairRun (C : TeleChain B T Nt)
     (p : Fin Nt → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) : ℕ → Fin B → Symp (Qb κ ι) F2 :=
-  C.blockRun 0 fun k _ => sndBlock (p k)
+  C.blockRun TeleChain.linkSymp 0 fun k _ => sndBlock (p k)
 
 /-- **The decoded records of a run of the chain, from zero syndromes of the pair errors.** Let
 the pair errors `A k` differ from the representatives `R k` by vectors `A k + R k` both of whose
@@ -599,21 +632,29 @@ theorem teleChain_records_of_syndrome (H : Matrix κ ι F2) (C : TeleChain B T N
       (fun j => hgpHZ_mulVec_z_of_hgpSympCheck (hfst j))
       (fun j => hgpHZ_mulVec_z_of_hgpSympCheck (hsnd j)) m _ rZ
   have huX : ∀ n i q, C.pairRun (fun j => A j + R j) n i (.inl q) =
-      C.blockRun 0 (fun k _ q => (A k + R k) (xCoord (.inr q))) n i q := fun n i q =>
-    congrFun (C.blockRun_map (fun v : Symp (Qb κ ι) F2 => v ∘ Sum.inl) rfl 0
+      C.blockRun (TeleChain.linkAdd false) 0 (fun k _ q => (A k + R k) (xCoord (.inr q))) n i
+        q :=
+    fun n i q => congrFun (C.blockRun_map (fun v : Symp (Qb κ ι) F2 => v ∘ Sum.inl) rfl
+      TeleChain.linkSymp (TeleChain.linkAdd false) (fun e F i => TeleChain.linkSymp_inl e F i)
+      0
       (fun k => sndBlock (A k + R k)) n i) q
   have huZ : ∀ n i q, C.pairRun (fun j => A j + R j) n i (.inr q) =
-      C.blockRun 0 (fun k _ q => (A k + R k) (zCoord (.inr q))) n i q := fun n i q =>
-    congrFun (C.blockRun_map (fun v : Symp (Qb κ ι) F2 => v ∘ Sum.inr) rfl 0
+      C.blockRun (TeleChain.linkAdd true) 0 (fun k _ q => (A k + R k) (zCoord (.inr q))) n i
+        q :=
+    fun n i q => congrFun (C.blockRun_map (fun v : Symp (Qb κ ι) F2 => v ∘ Sum.inr) rfl
+      TeleChain.linkSymp (TeleChain.linkAdd true) (fun e F i => TeleChain.linkSymp_inr e F i)
+      0
       (fun k => sndBlock (A k + R k)) n i) q
   refine ⟨fun k => ?_, fun m hm hT => ?_⟩
   · have tX : ∀ q, C.injRun false 0 (fun j q => (A j + R j) (xCoord (.inl q)))
         (fun j q => (A j + R j) (xCoord (.inr q))) (C.measTime k) ((C.gate k).anc₁, q) =
-        C.blockRun 0 (fun k _ q => (A k + R k) (xCoord (.inr q))) k (C.gate k).data q +
+        C.blockRun (TeleChain.linkAdd false) 0 (fun k _ q => (A k + R k) (xCoord (.inr q))) k
+          (C.gate k).data q +
           (A k + R k) (xCoord (.inl q)) := C.injRun_measTime_tgt false 0 _ _ k
     have tZ : ∀ q, C.injRun true 0 (fun j q => (A j + R j) (zCoord (.inl q)))
         (fun j q => (A j + R j) (zCoord (.inr q))) (C.measTime k) ((C.gate k).data, q) =
-        C.blockRun 0 (fun k _ q => (A k + R k) (zCoord (.inr q))) k (C.gate k).data q +
+        C.blockRun (TeleChain.linkAdd true) 0 (fun k _ q => (A k + R k) (zCoord (.inr q))) k
+          (C.gate k).data q +
           (A k + R k) (zCoord (.inl q)) := C.injRun_measTime_tgt true 0 _ _ k
     have key : sympMeasDec H C τX τZ decS decS₁
         (xX + ∑ j, pairInjX (C.pl j) (A j), rX) (xZ + ∑ j, pairInjZ (C.pl j) (A j), rZ)
@@ -665,22 +706,24 @@ def TeleFrameGood (H : Matrix κ ι F2) (C : TeleChain B T Nt) (fin : Finset (Fi
     (a : SectorErr (Fin B) (Qb κ ι) (κ × ι) S T) (b : SectorErr (Fin B) (Qb κ ι) (ι × κ) S T)
     (p : Fin Nt → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) : Prop :=
   ∀ (c : Fin Nt → Symp (Qb κ ι) F2) (F0 : Fin B → Symp (Qb κ ι) F2),
-    (∀ n i, C.frameRun Γ F0 (c + fun k => sympMeasDec H C τX τZ decS decS₁ a b
+    (∀ n i, C.frameRun TeleChain.linkSymp Γ F0
+        (c + fun k => sympMeasDec H C τX τZ decS decS₁ a b
         (C.measTime k, (C.gate k).anc₁) (C.measTime k, (C.gate k).data)) n i +
-      C.frameRun Γ F0 c n i + C.pairRun p n i ∈ hgpSympStab H) ∧
+      C.frameRun TeleChain.linkSymp Γ F0 c n i + C.pairRun p n i ∈ hgpSympStab H) ∧
     ∀ m ∈ fin, C.period * Nt ≤ m.1 → sympMeasDec H C τX τZ decS decS₁ a b m m +
-      C.frameRun Γ F0 (c + fun k => sympMeasDec H C τX τZ decS decS₁ a b
+      C.frameRun TeleChain.linkSymp Γ F0
+        (c + fun k => sympMeasDec H C τX τZ decS decS₁ a b
         (C.measTime k, (C.gate k).anc₁) (C.measTime k, (C.gate k).data)) Nt m.2 +
-      C.frameRun Γ F0 c Nt m.2 ∈ hgpSympStab H
+      C.frameRun TeleChain.linkSymp Γ F0 c Nt m.2 ∈ hgpSympStab H
 
 /-- **A run of the chain is correct at the level of Pauli frames up to carried defects.** For
 the pair errors `p k` relative to their representatives and errors `e0` on the blocks at the
 start: for every choice of ideal Bell records `c` and initial frame `F0`, the frame kept from the
 decoded records and the frame kept from the ideal records differ, on every block after every
 step, by the carried second halves of `p` and the initial errors
-(`blockRun e0 fun k _ => sndBlock (p k)`) plus the carried defects, up to a stabilizer; and the
-decoded outcome of every final read-out after the last step, corrected by the kept frame, equals
-the ideal correction plus the carried defects of its block, up to a stabilizer. The defect of
+(`blockRun linkSymp e0 fun k _ => sndBlock (p k)`) plus the carried defects, up to a stabilizer;
+and the decoded outcome of every final read-out after the last step, corrected by the kept frame,
+equals the ideal correction plus the carried defects of its block, up to a stabilizer. The defect of
 step `k` is `Γ k (fstBlock (p k)) + sndBlock (p k)`, the failure of the pair relation; the
 carried defects start from `e0` and step `k` writes on its output block its defect plus `Γ k` of
 the carried defect of its data block (Gottesman `arXiv:1310.2984v3`, Section 5 and Section 6,
@@ -697,16 +740,19 @@ def TeleFrameGoodDefect (H : Matrix κ ι F2) (C : TeleChain B T Nt)
     (p : Fin Nt → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)
     (e0 : Fin B → Symp (Qb κ ι) F2) : Prop :=
   ∀ (c : Fin Nt → Symp (Qb κ ι) F2) (F0 : Fin B → Symp (Qb κ ι) F2),
-    (∀ n i, C.frameRun Γ F0 (c + fun k => sympMeasDec H C τX τZ decS decS₁ a b
+    (∀ n i, C.frameRun TeleChain.linkSymp Γ F0
+        (c + fun k => sympMeasDec H C τX τZ decS decS₁ a b
         (C.measTime k, (C.gate k).anc₁) (C.measTime k, (C.gate k).data)) n i +
-      C.frameRun Γ F0 c n i + C.blockRun e0 (fun k _ => sndBlock (p k)) n i +
-      C.blockRun e0 (fun k F => Γ k (fstBlock (p k)) + sndBlock (p k) +
+      C.frameRun TeleChain.linkSymp Γ F0 c n i +
+      C.blockRun TeleChain.linkSymp e0 (fun k _ => sndBlock (p k)) n i +
+      C.blockRun TeleChain.linkSymp e0 (fun k F => Γ k (fstBlock (p k)) + sndBlock (p k) +
         Γ k (F (C.gate k).data)) n i ∈ hgpSympStab H) ∧
     ∀ m ∈ fin, C.period * Nt ≤ m.1 → sympMeasDec H C τX τZ decS decS₁ a b m m +
-      C.frameRun Γ F0 (c + fun k => sympMeasDec H C τX τZ decS decS₁ a b
+      C.frameRun TeleChain.linkSymp Γ F0
+        (c + fun k => sympMeasDec H C τX τZ decS decS₁ a b
         (C.measTime k, (C.gate k).anc₁) (C.measTime k, (C.gate k).data)) Nt m.2 +
-      C.frameRun Γ F0 c Nt m.2 +
-      C.blockRun e0 (fun k F => Γ k (fstBlock (p k)) + sndBlock (p k) +
+      C.frameRun TeleChain.linkSymp Γ F0 c Nt m.2 +
+      C.blockRun TeleChain.linkSymp e0 (fun k F => Γ k (fstBlock (p k)) + sndBlock (p k) +
         Γ k (F (C.gate k).data)) Nt m.2 ∈ hgpSympStab H
 
 /-- **Frame-level correctness of one run of a chain up to carried defects** (Gottesman
@@ -740,7 +786,8 @@ theorem teleChain_frame_defect_of_not_fail (H : Matrix κ ι F2) (C : TeleChain 
   obtain ⟨h1, h2⟩ := teleChain_records_of_syndrome H C fin τX τZ decS decS₁ xX rX xZ rZ A R
     (fun k => (hSp k _ (hAR k)).1) (fun k => (hSp k _ (hAR k)).2) hfail
   intro c F0
-  have hfr := C.frameRun_add_defect (hgpSympStab H) Γ hΓS F0
+  have hfr := C.frameRun_add_defect TeleChain.linkSymp (hgpSympStab H) TeleChain.linkSymp_add
+    (TeleChain.linkSymp_mem_sumStab _ _) Γ hΓS F0
     (c + fun k => sympMeasDec H C τX τZ decS decS₁ (xX + ∑ j, pairInjX (C.pl j) (A j), rX)
       (xZ + ∑ j, pairInjZ (C.pl j) (A j), rZ) (C.measTime k, (C.gate k).anc₁)
       (C.measTime k, (C.gate k).data)) c (fun k => fstBlock (A k + R k))
@@ -769,7 +816,8 @@ theorem TeleFrameGoodDefect.teleFrameGood {H : Matrix κ ι F2} {C : TeleChain B
     (h : TeleFrameGoodDefect H C fin τX τZ decS decS₁ Γ a b p 0)
     (hpair : ∀ k, Γ k (fstBlock (p k)) + sndBlock (p k) ∈ hgpSympStab H) :
     TeleFrameGood H C fin τX τZ decS decS₁ Γ a b p := by
-  have hD := C.defectRun_mem (hgpSympStab H) Γ hΓS _ hpair
+  have hD := C.defectRun_mem TeleChain.linkSymp (hgpSympStab H)
+    (TeleChain.linkSymp_mem_sumStab _ _) Γ hΓS _ hpair
   intro c F0
   obtain ⟨h1, h2⟩ := h c F0
   exact ⟨fun n i => ((hgpSympStab H).add_mem_iff_left (hD n i)).1 (h1 n i),

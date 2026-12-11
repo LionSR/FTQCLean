@@ -236,7 +236,7 @@ def physOut {O : Type*} [AddCommGroup O] [Module F2 O]
     (decSZ₁ : (CZ → F2) → (CZ → F2) × (Q → F2)) (Γ : Fin Nt → Symp Q F2 →ₗ[F2] Symp Q F2)
     (rd : Symp Q F2 →ₗ[F2] O) (rec : E.Lab → Bool) (m : Fin (T + 1) × Fin B) : O :=
   rd (Symp.mk (E.decX decSX decSX₁ rec m) 0 +
-    E.chain.frameRun Γ 0 (fun k =>
+    E.chain.frameRun TeleChain.linkSymp Γ 0 (fun k =>
       Symp.mk (E.decX decSX decSX₁ rec (E.chain.measTime k, (E.chain.gate k).anc₁))
         (E.decZ decSZ decSZ₁ rec (E.chain.measTime k, (E.chain.gate k).data))) Nt m.2)
 

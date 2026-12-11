@@ -365,10 +365,10 @@ namespace TeleChain
 
 variable {B T : ℕ}
 
-/-- **The occupied blocks are alive in the logical run** when the data block of every gate is
-occupied when the gate starts. -/
-theorem liveRun_of_schedOcc {Nt Ni : ℕ} (C : TeleChain B T Nt) (i₁ i₂ : Fin Ni → Fin B)
-    (hd : ∀ k : Fin Nt, schedOcc C.gate i₁ i₂ k (C.gate k).data = 1) :
+/-- **The occupied blocks are alive in the logical run** of a chain without links when the
+data block of every gate is occupied when the gate starts. -/
+theorem liveRun_of_schedOcc {Nt Ni : ℕ} (C : TeleChain B T Nt) (hl : ∀ k, C.link k = none)
+    (i₁ i₂ : Fin Ni → Fin B) (hd : ∀ k : Fin Nt, schedOcc C.gate i₁ i₂ k (C.gate k).data = 1) :
     ∀ n i, schedOcc C.gate i₁ i₂ n i = 1 → C.liveRun n i = 1 := by
   intro n
   induction n with
@@ -378,7 +378,7 @@ theorem liveRun_of_schedOcc {Nt Ni : ℕ} (C : TeleChain B T Nt) (i₁ i₂ : Fi
     by_cases hn : n < Nt
     · rw [schedOcc_succ _ _ _ hn] at hi
       simp only [liveRun] at ih ⊢
-      rw [blockRun_succ _ _ _ hn]
+      rw [blockRun_succ_of_none _ _ _ _ hn (hl _)]
       by_cases h2 : i = (C.gate ⟨n, hn⟩).anc₂
       · rw [ite_eq_left h2]
         exact ih _ (hd ⟨n, hn⟩)
@@ -814,8 +814,8 @@ theorem physBound_of_towerBound {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j)
     (fun j => logMe (Pr.gate j)) (fun j v hv => logRead_frame _ v hv) Pr.initCode
     (Pr.physSpec_code_natAdd hs.1 d) fin
     (fun m hm => ⟨(hfin m hm).1, (Pr.physSpec hs.1 d).endLive_of_schedOcc rfl hNt (hfin m hm).2⟩)
-    (fun m hm => Pr.chain.liveRun_of_schedOcc Pr.init₁ Pr.init₂ (fun k => (hs.2 k).1) Nt m.2
-      (hfin m hm).2)
+    (fun m hm => Pr.chain.liveRun_of_schedOcc (fun _ => rfl) Pr.init₁ Pr.init₂
+      (fun k => (hs.2 k).1) Nt m.2 (hfin m hm).2)
     _ (Pr.isLocalStochastic_protocolLoc hw) _ (fun Ψ x => hκ0 _ x) (fun Ψ => hκ1 _)
 
 /-- **The guarantees of a protocol with the bound of its physical circuit**: `Guarantee` and

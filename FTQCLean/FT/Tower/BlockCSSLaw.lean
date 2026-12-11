@@ -37,6 +37,11 @@ The record theorems hold for the blocks that are ready (`TeleChain.readyRun`), t
 whose point the ideal run keeps: a consumed block holds random bits in the circuit where the
 ideal run writes `0`. The final measurement is in the `Z` basis, so `Prep.bornLaw_corrOut`
 assumes a read-out that sees only `X` parts.
+
+**Scope restriction (chains without links):** the circuit has no gate for the transversal
+`CNOT` that a link of the chain (`TeleChain.link`) applies between two blocks (Gottesman
+`arXiv:1310.2984v3`, Section 6, lines 439–443), so the record theorems assume a chain without
+links (`∀ k, C.link k = none`). Documented in `docs/paper-gaps/gottesman_unencoding.tex`.
 -/
 
 open Finset Matrix CSSTower CSSTower.BlockProg FTQCLean.Tower
@@ -51,20 +56,22 @@ variable {B T Nt : ℕ} (C : TeleChain B T Nt)
 (initially every block; after step `k` its output block, while its data and first ancilla
 blocks are consumed), `0` on the consumed blocks. -/
 def readyRun : ℕ → Fin B → F2 :=
-  C.blockRun (fun _ => 1) fun _ _ => 1
+  C.blockRun (fun _ F => F) (fun _ => 1) fun _ _ => 1
 
 /-- **A live block is ready**: the blocks on which the alive indicator
 `blockRun 1 (fun j x => x (gate j).data)` is `1` (a step's output is alive when its data block
 was) are ready. -/
-theorem readyRun_eq_one_of_live {n : ℕ} {i : Fin B}
-    (h : C.blockRun (fun _ => (1 : F2)) (fun j x => x (C.gate j).data) n i = 1) :
+theorem readyRun_eq_one_of_live (hl : ∀ k, C.link k = none)
+    (lk : Fin B × Fin B → (Fin B → F2) → Fin B → F2) {n : ℕ} {i : Fin B}
+    (h : C.blockRun lk (fun _ => (1 : F2)) (fun j x => x (C.gate j).data) n i = 1) :
     C.readyRun n i = 1 := by
+  rw [C.blockRun_congr_lk hl lk (fun _ F => F)] at h
   induction n generalizing i with
   | zero => rfl
   | succ n ih =>
     rw [readyRun]
     by_cases hk : n < Nt
-    · rw [C.blockRun_succ _ _ hk] at h ⊢
+    · rw [C.blockRun_succ_of_none _ _ _ hk (hl _)] at h ⊢
       split_ifs at h ⊢ with h₂ h₀
       · rfl
       · exact absurd h zero_ne_one
@@ -712,8 +719,10 @@ theorem zSt_succ {n : ℕ} (hn : n < Nt) :
 /-- **Every ready block of the noiseless run holds its point in the ideal run of the chain**
 (Gottesman `arXiv:1310.2984v3`, Sections 4–5): after `n` steps, a block that is ready holds the
 point `idealRun (initPt ω) (u₂ ω) n` in both pictures. -/
-theorem blockPt_xSt (n : ℕ) (hn : n ≤ Nt) (i : Fin B) (hr : C.readyRun n i = 1) :
-    blockPt (P.xSt C ω n) (P.zSt C ω n) i = C.idealRun (P.initPt ω) (P.u₂ ω) n i := by
+theorem blockPt_xSt (hl : ∀ k, C.link k = none) (n : ℕ) (hn : n ≤ Nt) (i : Fin B)
+    (hr : C.readyRun n i = 1) :
+    blockPt (P.xSt C ω n) (P.zSt C ω n) i =
+      C.idealRun TeleChain.linkSymp (P.initPt ω) (P.u₂ ω) n i := by
   induction n generalizing i with
   | zero =>
     have hx : P.xSt C ω 0 = run P.basis (P.initPre B) 0 ω 0 := by
@@ -724,8 +733,9 @@ theorem blockPt_xSt (n : ℕ) (hn : n ≤ Nt) (i : Fin B) (hr : C.readyRun n i =
     rfl
   | succ n ih =>
     have hk : n < Nt := by omega
-    rw [TeleChain.readyRun, C.blockRun_succ _ _ hk] at hr
-    rw [TeleChain.idealRun, C.blockRun_succ _ _ hk, P.xSt_succ C ω hk, P.zSt_succ C ω hk]
+    rw [TeleChain.readyRun, C.blockRun_succ_of_none _ _ _ hk (hl _)] at hr
+    rw [TeleChain.idealRun, C.blockRun_succ_of_none _ _ _ hk (hl _), P.xSt_succ C ω hk,
+      P.zSt_succ C ω hk]
     split_ifs at hr ⊢ with h₂ h₀
     · subst h₂
       exact P.blockPt_stepSeg_anc₂ C ω _ _ _
@@ -803,10 +813,11 @@ theorem lMD_mem_stepSeg (k : Fin Nt) (q : Q) : P.lMD k q ∈ (P.stepSeg C k).map
 /-- **The Bell record of the noiseless block circuit at step `k` is the ideal Bell record**
 `idealRec` of the chain (Gottesman `arXiv:1310.2984v3`, Sections 4–5), when the data block of
 step `k` is ready. -/
-theorem bellRec_record {Out : Type} (rdo : (P.Lab → Bool) → Out) (k : Fin Nt)
-    (hr : C.readyRun k (C.gate k).data = 1) :
-    P.bellRec ((P.circ C rdo).record 0 ω) k = C.idealRec (P.initPt ω) (P.u₁ ω) (P.u₂ ω) k := by
-  rw [TeleChain.idealRec, ← P.blockPt_xSt C ω k k.isLt.le _ hr]
+theorem bellRec_record (hl : ∀ k, C.link k = none) {Out : Type} (rdo : (P.Lab → Bool) → Out)
+    (k : Fin Nt) (hr : C.readyRun k (C.gate k).data = 1) :
+    P.bellRec ((P.circ C rdo).record 0 ω) k =
+      C.idealRec TeleChain.linkSymp (P.initPt ω) (P.u₁ ω) (P.u₂ ω) k := by
+  rw [TeleChain.idealRec, ← P.blockPt_xSt C ω hl k k.isLt.le _ hr]
   refine Symp.ext_xz (funext fun q => ?_) (funext fun q => ?_)
   · simp only [bellRec, blockPt, Symp.x_mk, map_add, Pi.add_apply]
     rw [P.record_of_step C ω rdo k (P.lMA_mem_stepSeg C k q)]
@@ -816,10 +827,11 @@ theorem bellRec_record {Out : Type} (rdo : (P.Lab → Bool) → Out) (k : Fin Nt
     exact P.bf_stepSeg_r_lMD C ω k _ q
 
 /-- **The final `Z` measurement of a ready block records the `X` part of its ideal point.** -/
-theorem finRec_record {Out : Type} (rdo : (P.Lab → Bool) → Out) (i : Fin B)
-    (hr : C.readyRun Nt i = 1) :
-    P.finRec ((P.circ C rdo).record 0 ω) i = Symp.x (C.idealRun (P.initPt ω) (P.u₂ ω) Nt i) := by
-  rw [← P.blockPt_xSt C ω Nt le_rfl i hr]
+theorem finRec_record (hl : ∀ k, C.link k = none) {Out : Type} (rdo : (P.Lab → Bool) → Out)
+    (i : Fin B) (hr : C.readyRun Nt i = 1) :
+    P.finRec ((P.circ C rdo).record 0 ω) i =
+      Symp.x (C.idealRun TeleChain.linkSymp (P.initPt ω) (P.u₂ ω) Nt i) := by
+  rw [← P.blockPt_xSt C ω hl Nt le_rfl i hr]
   funext q
   have hnd : ((univ : Finset (Fin B × Q)).toList.map P.lF).Nodup :=
     (nodup_toList _).map fun a b h => by simpa [lF] using h
@@ -944,7 +956,8 @@ variable {O : Type} [AddCommGroup O] [Module F2 O]
 def corrOut (C : TeleChain B T Nt) (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
     (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (fin : Finset (Fin (T + 1) × Fin B))
     (rec : P.Lab → Bool) (m : fin) : O :=
-  rd (Symp.mk (P.finRec rec m.1.2) 0 + C.frameRun Γ 0 (P.bellRec rec) Nt m.1.2)
+  rd (Symp.mk (P.finRec rec m.1.2) 0 +
+    C.frameRun TeleChain.linkSymp Γ 0 (P.bellRec rec) Nt m.1.2)
 
 /-- **The Born law of the corrected read-out of the noiseless block circuit is the ideal law**
 (Gottesman `arXiv:1310.2984v3`, Sections 4–6): with a read-out `rd` that sees only `X` parts
@@ -952,23 +965,24 @@ def corrOut (C : TeleChain B T Nt) (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2
 are ready, the Born law of the circuit on `|0…0⟩` is the pushforward of the uniform tape under
 the ideal corrected outcomes `idealOut` of the initial points `initPt`, the ideal Bell records
 `idealRec` and the ideal final points. -/
-theorem bornLaw_corrOut [DecidableEq O] (C : TeleChain B T Nt)
+theorem bornLaw_corrOut [DecidableEq O] (C : TeleChain B T Nt) (hl : ∀ k, C.link k = none)
     (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2) (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
     (hrdx : ∀ v, rd v = rd (Symp.mk (Symp.x v) 0)) (fin : Finset (Fin (T + 1) × Fin B))
     (hready : ∀ k : Fin Nt, C.readyRun k (C.gate k).data = 1)
     (hfin : ∀ m ∈ fin, C.readyRun Nt m.2 = 1) :
     (P.circ C (P.corrOut C Γ rd fin)).bornLaw 0 =
       ComposableFT.pushforward (fun ω => fun m : fin => idealOut C Γ rd 0
-        (C.idealRec (P.initPt ω) (P.u₁ ω) (P.u₂ ω))
-        (fun m => C.idealRun (P.initPt ω) (P.u₂ ω) Nt m.2) m.1) P.unifTape := by
+        (C.idealRec TeleChain.linkSymp (P.initPt ω) (P.u₁ ω) (P.u₂ ω))
+        (fun m => C.idealRun TeleChain.linkSymp (P.initPt ω) (P.u₂ ω) Nt m.2) m.1)
+        P.unifTape := by
   rw [P.bornLaw_circ]
   congr 1
   funext ω m
   have hb : P.bellRec ((P.circ C (P.corrOut C Γ rd fin)).record 0 ω) =
-      C.idealRec (P.initPt ω) (P.u₁ ω) (P.u₂ ω) :=
-    funext fun k => P.bellRec_record C ω _ k (hready k)
+      C.idealRec TeleChain.linkSymp (P.initPt ω) (P.u₁ ω) (P.u₂ ω) :=
+    funext fun k => P.bellRec_record C ω hl _ k (hready k)
   simp only [corrOut, idealOut]
-  rw [hb, P.finRec_record C ω _ _ (hfin m.1 m.2), map_add, map_add, ← hrdx]
+  rw [hb, P.finRec_record C ω hl _ _ (hfin m.1 m.2), map_add, map_add, ← hrdx]
 
 end Prep
 
