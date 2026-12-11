@@ -39,6 +39,40 @@ namespace Code442
 
 attribute [local simp] F2_one_add_one F2_val_one F2_one_ne_zero F2_zero_ne_one
 
+/-- The Pauli matrices `X`, `Y`, `Z` are reflections. -/
+theorem isReflection_pauliMat (i : Fin 3) : IsReflection (pauliMat i) := by
+  refine ⟨?_, ?_, ?_⟩
+  · ext s t
+    fin_cases i <;> rcases F2_cases s with rfl | rfl <;> rcases F2_cases t with rfl | rfl <;>
+      simp [pauliMat, sigmaX, sigmaY, sigmaZ, xzMat_apply, Matrix.conjTranspose_apply]
+  · fin_cases i <;> simp [pauliMat, sigmaX, sigmaY, sigmaZ, xzMat_apply, Matrix.trace, sum_F2]
+  · ext s t
+    fin_cases i <;> rcases F2_cases s with rfl | rfl <;> rcases F2_cases t with rfl | rfl <;>
+      simp [pauliMat, sigmaX, sigmaY, sigmaZ, xzMat_apply, Matrix.mul_apply]
+
+/-- The six matrices `±X`, `±Y`, `±Z` are different: if `σ_i = ±σ_j` then `i = j`. -/
+theorem eq_of_pauliMat_eq_or_eq_neg {i j : Fin 3}
+    (h : pauliMat i = pauliMat j ∨ pauliMat i = -pauliMat j) : i = j := by
+  have e : ∀ M N : Matrix F2 F2 ℂ, M = N → M 0 0 = N 0 0 ∧ M 0 1 = N 0 1 :=
+    fun M N h => by subst h; exact ⟨rfl, rfl⟩
+  rcases h with h | h <;> have h' := e _ _ h <;> fin_cases i <;> fin_cases j <;>
+    simp [pauliMat, sigmaX, sigmaY, sigmaZ, xzMat_apply, Complex.ext_iff] at h' ⊢
+
+/-- The conjugate `Wᴴ R W` of a reflection `R` by a unitary `W` is a reflection. -/
+theorem IsReflection.conj {R W : Matrix F2 F2 ℂ} (hR : IsReflection R) (hW : W * Wᴴ = 1) :
+    IsReflection (Wᴴ * R * W) := by
+  obtain ⟨hH, htr, hsq⟩ := hR
+  refine ⟨?_, ?_, ?_⟩
+  · rw [IsHermitian, conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, hH.eq,
+      Matrix.mul_assoc]
+  · rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, hW, Matrix.one_mul, htr]
+  · calc Wᴴ * R * W * (Wᴴ * R * W) = Wᴴ * (R * (W * Wᴴ) * R) * W := by
+          simp only [Matrix.mul_assoc]
+      _ = 1 := by
+          rw [hW, Matrix.mul_one, hsq, Matrix.mul_one]
+          exact (mul_eq_one_comm.1 hW)
+
+
 /-- A one-qubit reflection that commutes or anticommutes with each of `X`, `Y`, `Z` is one of
 them up to sign. -/
 theorem IsReflection.eq_pauliMat_of_commute_or_anticommute {R : Matrix F2 F2 ℂ}
@@ -85,7 +119,46 @@ namespace FiveQubit513
 
 open Code442
 
--- SKEL unit=g08.five_qubit_stabilizer size=M route=conjugate one frame product by another
+/-- If `H² = 1` and `H G H = ±G`, then `G` and `H` commute or anticommute, and so do their
+conjugates by a unitary `W`. -/
+theorem conj_commute_or_anticommute {W G H : Matrix F2 F2 ℂ} (hu2 : Wᴴ * W = 1)
+    (hH : H * H = 1) (h : H * G * H = G ∨ H * G * H = -G) :
+    W * G * Wᴴ * (W * H * Wᴴ) = W * H * Wᴴ * (W * G * Wᴴ) ∨
+      W * G * Wᴴ * (W * H * Wᴴ) = -(W * H * Wᴴ * (W * G * Wᴴ)) := by
+  have e : H * G = H * G * H * H := by rw [Matrix.mul_assoc _ H H, hH, Matrix.mul_one]
+  have hHG : H * G = G * H ∨ H * G = -(G * H) := by
+    rcases h with h | h
+    · exact Or.inl (by rw [e, h])
+    · exact Or.inr (by rw [e, h, Matrix.neg_mul])
+  have hW : ∀ A B : Matrix F2 F2 ℂ, W * A * Wᴴ * (W * B * Wᴴ) = W * (A * B) * Wᴴ := by
+    intro A B
+    calc W * A * Wᴴ * (W * B * Wᴴ) = W * A * (Wᴴ * W) * B * Wᴴ := by
+          simp only [Matrix.mul_assoc]
+      _ = W * (A * B) * Wᴴ := by rw [hu2, Matrix.mul_one]; simp only [Matrix.mul_assoc]
+  rw [hW, hW]
+  rcases hHG with e | e
+  · exact Or.inl (by rw [e])
+  · exact Or.inr (by rw [e, Matrix.mul_neg, Matrix.neg_mul, neg_neg])
+
+/-- Every factor of a product of Pauli matrices in unitary frames is Hermitian and squares to
+the identity. -/
+theorem frameOp_conjTranspose_and_mul_self {a : Fin 5} {V : Fin 5 → Matrix F2 F2 ℂ}
+    (hV : ∀ q, V q ∈ Matrix.unitaryGroup F2 ℂ) (i : Fin 3) (q : Fin 5) :
+    (frameOp a V i q)ᴴ = frameOp a V i q ∧ frameOp a V i q * frameOp a V i q = 1 := by
+  unfold frameOp
+  split_ifs
+  · simp
+  · have hR := (isReflection_pauliMat i).conj (W := V q) (Matrix.mem_unitaryGroup_iff.1 (hV q))
+    exact ⟨hR.1, hR.2.2⟩
+
+/-- A factor of a product of Pauli matrices in unitary frames at a qubit `q ≠ a` is a
+reflection. -/
+theorem isReflection_frameOp {a : Fin 5} {V : Fin 5 → Matrix F2 F2 ℂ}
+    (hV : ∀ q, V q ∈ Matrix.unitaryGroup F2 ℂ) (i : Fin 3) {q : Fin 5} (hq : q ≠ a) :
+    IsReflection (frameOp a V i q) := by
+  simp only [frameOp, hq, ite_false]
+  exact (isReflection_pauliMat i).conj (Matrix.mem_unitaryGroup_iff.1 (hV q))
+
 /-- **Frames at different qubits are compatible.** For frames `V` at `a` and `V'` at `a' ≠ a`
 of the same code, and a qubit `q` other than `a` and `a'`, the Pauli matrices of the frame
 `V q` are, in the frame `V' q`, Pauli matrices up to sign. -/
@@ -94,7 +167,65 @@ theorem IsFrameAt.exists_pauliMat_conj {Q : QCode (Fin 5 → F2)} {a a' : Fin 5}
     (haa' : a ≠ a') {q : Fin 5} (hq : q ≠ a) (hq' : q ≠ a') (i : Fin 3) :
     ∃ j : Fin 3, V' q * ((V q)ᴴ * pauliMat i * V q) * (V' q)ᴴ = pauliMat j ∨
       V' q * ((V q)ᴴ * pauliMat i * V q) * (V' q)ᴴ = -pauliMat j := by
-  sorry
+  set g := frameOp a V i
+  have hgq : g q = (V q)ᴴ * pauliMat i * V q := by simp [g, frameOp, hq]
+  have hcomm : ∀ i' : Fin 3, frameOp a' V' i' q * g q * frameOp a' V' i' q = g q ∨
+      frameOp a' V' i' q * g q * frameOp a' V' i' q = -g q := by
+    intro i'
+    set g' := frameOp a' V' i'
+    set r : Fin 5 → Matrix F2 F2 ℂ := fun p => g' p * g p * g' p
+    have hg'a' : g' a' = 1 := by simp [g', frameOp]
+    have hga : g a = 1 := by simp [g, frameOp]
+    have hfix : ∀ ψ ∈ Q, piKron r *ᵥ ψ = ψ := by
+      intro ψ hψ
+      have : piKron r = piKron g' * piKron g * piKron g' := by
+        rw [piKron_mul, piKron_mul]
+      rw [this, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hV'.fix i' ψ hψ, hV.fix i ψ hψ,
+        hV'.fix i' ψ hψ]
+    have hra : r a = 1 := by
+      simp only [r, hga, Matrix.mul_one]
+      exact (frameOp_conjTranspose_and_mul_self hV'.unitary i' a).2
+    have hrq : ∀ p, p ≠ a → IsReflection (r p) := by
+      intro p hp
+      obtain ⟨h1, h2⟩ := frameOp_conjTranspose_and_mul_self hV'.unitary i' p
+      have h := (isReflection_frameOp hV.unitary i hp).conj (W := g' p) (by rw [h1, h2])
+      rwa [h1] at h
+    obtain ⟨i₀, hi₀⟩ := hV.unique r hra hrq hfix
+    have hii₀ : i = i₀ := by
+      have h := hi₀ a' haa'.symm
+      simp only [r, hg'a', Matrix.one_mul, Matrix.mul_one, g, frameOp, haa'.symm, ite_false] at h
+      have hu : V a' * (V a')ᴴ = 1 := Matrix.mem_unitaryGroup_iff.1 (hV.unitary a')
+      have key : ∀ M : Matrix F2 F2 ℂ,
+          V a' * ((V a')ᴴ * M * V a') * (V a')ᴴ = M := fun M => by
+        calc V a' * ((V a')ᴴ * M * V a') * (V a')ᴴ =
+              V a' * (V a')ᴴ * M * (V a' * (V a')ᴴ) := by
+              simp only [Matrix.mul_assoc]
+          _ = M := by rw [hu, Matrix.one_mul, Matrix.mul_one]
+      refine eq_of_pauliMat_eq_or_eq_neg ?_
+      rcases h with h | h
+      · left
+        rw [← key (pauliMat i), h, key]
+      · right
+        rw [← key (pauliMat i), h, Matrix.mul_neg, Matrix.neg_mul, key]
+    subst hii₀
+    exact hi₀ q hq
+  have hu1 : V' q * (V' q)ᴴ = 1 := Matrix.mem_unitaryGroup_iff.1 (hV'.unitary q)
+  have hu2 : (V' q)ᴴ * V' q = 1 := Matrix.mem_unitaryGroup_iff'.1 (hV'.unitary q)
+  have hσ : ∀ i' : Fin 3, V' q * frameOp a' V' i' q * (V' q)ᴴ = pauliMat i' := by
+    intro i'
+    simp only [frameOp, hq', ite_false]
+    calc V' q * ((V' q)ᴴ * pauliMat i' * V' q) * (V' q)ᴴ =
+          V' q * (V' q)ᴴ * pauliMat i' * (V' q * (V' q)ᴴ) := by simp only [Matrix.mul_assoc]
+      _ = pauliMat i' := by rw [hu1, Matrix.one_mul, Matrix.mul_one]
+  have hR : IsReflection (V' q * g q * (V' q)ᴴ) := by
+    have h := (isReflection_frameOp hV.unitary i hq).conj (W := (V' q)ᴴ)
+      (by rwa [conjTranspose_conjTranspose])
+    rwa [conjTranspose_conjTranspose] at h
+  rw [← hgq]
+  refine hR.eq_pauliMat_of_commute_or_anticommute fun i' => ?_
+  have h := conj_commute_or_anticommute hu2
+    (frameOp_conjTranspose_and_mul_self hV'.unitary i' q).2 (hcomm i')
+  rwa [hσ] at h
 
 -- SKEL unit=g08.five_qubit_stabilizer size=L route=`U q := V (q + 1) q`; compatibility of frames
 /-- **Common frames.** A five-qubit code with a frame at every qubit is carried by a unitary
