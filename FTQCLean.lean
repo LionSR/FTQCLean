@@ -524,6 +524,7 @@ import FTQCLean.ForMathlib.Combinatorics.MaxSat
 import FTQCLean.ForMathlib.Combinatorics.Resolution
 import FTQCLean.ForMathlib.Combinatorics.Tseitin
 import FTQCLean.ForMathlib.Combinatorics.DPLL
+import FTQCLean.ForMathlib.Combinatorics.SATPreprocessing
 import FTQCLean.ForMathlib.Combinatorics.HornSat
 import FTQCLean.ForMathlib.Combinatorics.Ramsey
 import FTQCLean.ForMathlib.Combinatorics.AlonFuredi
