@@ -231,46 +231,47 @@ theorem two_pow_mul_sum_choose {D : LinearCode (ZMod 2) ι} {T : Finset ι} {j :
 
 /-- A function on a set `W` of `s` naturals whose binomial moments of order `< s` vanish is
 zero on `W`. -/
-theorem eq_zero_of_sum_choose (W : Finset ℕ) :
-    ∀ z : ℕ → ℤ, (∀ i < #W, ∑ w ∈ W, z w * (w.choose i : ℤ) = 0) → ∀ w ∈ W, z w = 0 := by
+theorem eq_zero_of_sum_choose {R : Type*} [CommRing R] [IsDomain R] [CharZero R]
+    (W : Finset ℕ) :
+    ∀ z : ℕ → R, (∀ i < #W, ∑ w ∈ W, z w * (w.choose i : R) = 0) → ∀ w ∈ W, z w = 0 := by
   induction W using Finset.induction_on with
   | empty => simp
   | insert a W haW ih =>
     intro z hz
-    have hz' : ∀ i < #W, ∑ w ∈ W, (z w * ((w : ℤ) - a)) * (w.choose i : ℤ) = 0 := by
+    have hz' : ∀ i < #W, ∑ w ∈ W, (z w * ((w : R) - a)) * (w.choose i : R) = 0 := by
       intro i hi
-      have hrec : ∀ w : ℕ, ((w : ℤ) - a) * (w.choose i : ℤ) =
-          (i + 1) * (w.choose (i + 1) : ℤ) + ((i : ℤ) - a) * (w.choose i : ℤ) := by
+      have hrec : ∀ w : ℕ, ((w : R) - a) * (w.choose i : R) =
+          (i + 1) * (w.choose (i + 1) : R) + ((i : R) - a) * (w.choose i : R) := by
         intro w
         have h := Nat.choose_succ_right_eq w i
         rcases le_or_gt i w with hiw | hiw
-        · have : ((w - i : ℕ) : ℤ) = w - i := Nat.cast_sub hiw
-          have h' : ((w.choose (i + 1) * (i + 1) : ℕ) : ℤ) = ((w.choose i * (w - i) : ℕ) : ℤ) :=
+        · have : ((w - i : ℕ) : R) = w - i := Nat.cast_sub hiw
+          have h' : ((w.choose (i + 1) * (i + 1) : ℕ) : R) = ((w.choose i * (w - i) : ℕ) : R) :=
             congrArg _ h
           push_cast [this] at h'
-          linear_combination (-1 : ℤ) * h'
+          linear_combination (-1 : R) * h'
         · rw [Nat.choose_eq_zero_of_lt hiw, Nat.choose_eq_zero_of_lt (by omega)]
           simp
       have h1 := hz (i + 1) (by rw [card_insert_of_notMem haW]; omega)
       have h0 := hz i (by rw [card_insert_of_notMem haW]; omega)
       rw [sum_insert haW] at h1 h0
-      have : ∑ w ∈ insert a W, (z w * ((w : ℤ) - a)) * (w.choose i : ℤ) = 0 := by
+      have : ∑ w ∈ insert a W, (z w * ((w : R) - a)) * (w.choose i : R) = 0 := by
         simp_rw [mul_assoc, hrec, mul_add, sum_add_distrib]
         rw [sum_insert haW, sum_insert haW]
-        have e1 : ∑ w ∈ W, z w * ((i + 1) * (w.choose (i + 1) : ℤ)) =
-            (i + 1) * ∑ w ∈ W, z w * (w.choose (i + 1) : ℤ) := by
+        have e1 : ∑ w ∈ W, z w * ((i + 1) * (w.choose (i + 1) : R)) =
+            (i + 1) * ∑ w ∈ W, z w * (w.choose (i + 1) : R) := by
           rw [mul_sum]; exact sum_congr rfl fun _ _ => by ring
-        have e2 : ∑ w ∈ W, z w * (((i : ℤ) - a) * (w.choose i : ℤ)) =
-            ((i : ℤ) - a) * ∑ w ∈ W, z w * (w.choose i : ℤ) := by
+        have e2 : ∑ w ∈ W, z w * (((i : R) - a) * (w.choose i : R)) =
+            ((i : R) - a) * ∑ w ∈ W, z w * (w.choose i : R) := by
           rw [mul_sum]; exact sum_congr rfl fun _ _ => by ring
         rw [e1, e2]
-        linear_combination (↑i + 1) * h1 + ((i : ℤ) - a) * h0
+        linear_combination (↑i + 1) * h1 + ((i : R) - a) * h0
       rwa [sum_insert haW, sub_self, mul_zero, zero_mul, zero_add] at this
     have hW := ih _ hz'
     have hzW : ∀ w ∈ W, z w = 0 := by
       intro w hw
       have h := hW w hw
-      have hne : (w : ℤ) - a ≠ 0 := by
+      have hne : (w : R) - a ≠ 0 := by
         rw [sub_ne_zero, Ne, Nat.cast_inj]
         rintro rfl
         exact haW hw
