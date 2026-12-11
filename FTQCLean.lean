@@ -845,6 +845,7 @@ import FTQCLean.ForMathlib.Learning.FirmlyNonexpansive
 import FTQCLean.ForMathlib.Learning.KrasnoselskiiMann
 import FTQCLean.ForMathlib.Learning.MonotoneOperator
 import FTQCLean.ForMathlib.Learning.DouglasRachford
+import FTQCLean.ForMathlib.Learning.LagrangeDuality
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
