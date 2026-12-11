@@ -45,6 +45,7 @@ import FTQCLean.Classical.MDSWeights
 import FTQCLean.Classical.Delsarte
 import FTQCLean.Classical.GeneralizedHammingWeights
 import FTQCLean.Classical.CoveringRadius
+import FTQCLean.Classical.PerfectCodeDesign
 import FTQCLean.Classical.RankMetric
 import FTQCLean.Classical.LocallyRecoverable
 import FTQCLean.Classical.TamoBarg
