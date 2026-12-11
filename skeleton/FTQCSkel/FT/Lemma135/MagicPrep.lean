@@ -161,7 +161,6 @@ noncomputable def corrLog (W : ι → Matrix F2 F2 ℂ) (o : F2) :
     Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ :=
   if o = magicSign F z j W then 1 else logicalOf F₁ z₁ (Matrix.piKron (corrW F j))
 
--- SKEL unit=g13.magic_gadget size=M route=logical space spanned by the two eigenvectors
 /-- **The projector of the reported sign followed by the correction lands on the magic ancilla**
 (Lemma 13.5, deterministic form): the logical qubit of the code of the magic ancilla is spanned
 by the logical states of `(I ⊗ T̄_j)|Φ̄⟩` and `(I ⊗ Z̄_j T̄_j)|Φ̄⟩`, eigenvectors of the measured
@@ -171,7 +170,57 @@ theorem corrLog_mulVec_logProj {W : ι → Matrix F2 F2 ℂ}
     (y : (Fin 1 → F2) → ℂ) :
     ∃ c : ℂ, corrLog F₁ z₁ W o *ᵥ
       (logProj (logicalOf F₁ z₁ (Matrix.piKron (magicW F W j))) o *ᵥ y) = c • magicLog F₁ z₁ := by
-  sorry
+  have hlog : ∀ (A : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ) (ψ : (Fin 2 × ι → F2) → ℂ),
+      ψ ∈ (magicCode F z j).codeSpace →
+        logicalOf F₁ z₁ A *ᵥ ((F₁.encoderMatrix z₁)ᴴ *ᵥ ψ) =
+          (F₁.encoderMatrix z₁)ᴴ *ᵥ (A *ᵥ ψ) := fun A ψ hψ => by
+    simpa only [logicalOf, Matrix.mulVec_mulVec, Matrix.mul_assoc] using
+      congrArg (fun w => (F₁.encoderMatrix z₁)ᴴ *ᵥ (A *ᵥ w))
+        (F₁.toLogicalFrame.encoderMatrix_mul_conjTranspose_mulVec z₁ hψ)
+  set σ := sgn (magicSign F z j W) with hσ
+  set v₁ := (F₁.encoderMatrix z₁)ᴴ *ᵥ magicAnc₁ F z j with hv₁
+  have hy : ∃ a b : ℂ, y = a • magicLog F₁ z₁ + b • v₁ := by
+    have hx : F₁.encoderMatrix z₁ *ᵥ y ∈
+        Submodule.span ℂ {magicAnc F z j, magicAnc₁ F z j} := by
+      rw [← codeSpace_magicCode, ← F₁.toLogicalFrame.range_encoderMatrix z₁]
+      exact LinearMap.mem_range_self _ y
+    obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.1 hx
+    refine ⟨a, b, ?_⟩
+    have h := congrArg ((F₁.encoderMatrix z₁)ᴴ *ᵥ ·) hab
+    simp only [Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_mulVec,
+      F₁.toLogicalFrame.conjTranspose_encoderMatrix_mul_self z₁, Matrix.one_mulVec] at h
+    rw [← h, magicLog, hv₁]
+  obtain ⟨a, b, rfl⟩ := hy
+  have hU₀ : logicalOf F₁ z₁ (Matrix.piKron (magicW F W j)) *ᵥ magicLog F₁ z₁ =
+      σ • magicLog F₁ z₁ := by
+    rw [magicLog, hlog _ _ (magicAnc_mem_codeSpace F z j), piKron_magicW_mulVec_magicAnc hWU,
+      Matrix.mulVec_smul]
+  have hU₁ : logicalOf F₁ z₁ (Matrix.piKron (magicW F W j)) *ᵥ v₁ = -(σ • v₁) := by
+    rw [hv₁, hlog _ _ (magicAnc₁_mem_codeSpace F z j), piKron_magicW_mulVec_magicAnc₁ hWU,
+      Matrix.mulVec_neg, Matrix.mulVec_smul]
+  have hP : logProj (logicalOf F₁ z₁ (Matrix.piKron (magicW F W j))) o *ᵥ
+      (a • magicLog F₁ z₁ + b • v₁) =
+        ((1 + sgn o * σ) / 2 * a) • magicLog F₁ z₁ + ((1 - sgn o * σ) / 2 * b) • v₁ := by
+    rw [logProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec, Matrix.smul_mulVec,
+      Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul, hU₀, hU₁]
+    module
+  rw [hP, corrLog]
+  by_cases ho : o = magicSign F z j W
+  · have h1 : sgn o * σ = 1 := by rw [ho, hσ, sgn_mul_self]
+    refine ⟨a, ?_⟩
+    rw [ite_eq_left ho, Matrix.one_mulVec, h1]
+    module
+  · have ho' : o = magicSign F z j W + 1 := by
+      rcases F2.eq_zero_or_eq_one o with h | h <;>
+        rcases F2.eq_zero_or_eq_one (magicSign F z j W) with h' | h' <;>
+        simp_all [F2.add_self]
+    have h1 : sgn o * σ = -1 := by
+      rw [ho', sgn_add, sgn_one, hσ, mul_right_comm, sgn_mul_self, one_mul]
+    have hC : logicalOf F₁ z₁ (Matrix.piKron (corrW F j)) *ᵥ v₁ = magicLog F₁ z₁ := by
+      rw [hv₁, hlog _ _ (magicAnc₁_mem_codeSpace F z j), piKron_corrW_mulVec_magicAnc₁, magicLog]
+    refine ⟨b, ?_⟩
+    rw [ite_eq_right ho, h1, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul, hC]
+    module
 
 /-- The one-qubit Hermitian Pauli matrices are unitary. -/
 theorem siteHerm_mem_unitaryGroup (a b : F2) : siteHerm a b ∈ Matrix.unitaryGroup F2 ℂ := by
