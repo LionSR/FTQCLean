@@ -512,6 +512,7 @@ import FTQCLean.ForMathlib.Combinatorics.Kakeya
 import FTQCLean.ForMathlib.Combinatorics.CapSet
 import FTQCLean.ForMathlib.Combinatorics.Sunflower
 import FTQCLean.ForMathlib.Combinatorics.CaroWei
+import FTQCLean.ForMathlib.Combinatorics.Chomp
 import FTQCLean.ForMathlib.Combinatorics.SetPairs
 import FTQCLean.ForMathlib.Combinatorics.RegularSubgraph
 import FTQCLean.ForMathlib.Combinatorics.GrahamPollak
