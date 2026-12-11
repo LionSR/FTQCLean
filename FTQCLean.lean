@@ -479,6 +479,7 @@ import FTQCLean.ForMathlib.Coding.Shearer
 import FTQCLean.ForMathlib.Coding.TypeClasses
 import FTQCLean.ForMathlib.Coding.ChannelConverse
 import FTQCLean.ForMathlib.Coding.ChannelCoding
+import FTQCLean.ForMathlib.Coding.SteinLemma
 import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
 import FTQCLean.ForMathlib.Combinatorics.BinomialTail
 import FTQCLean.ForMathlib.Combinatorics.BipartiteEdgeColoring
