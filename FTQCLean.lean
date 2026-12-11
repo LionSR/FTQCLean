@@ -496,6 +496,7 @@ import FTQCLean.ForMathlib.Combinatorics.LittlewoodOfford
 import FTQCLean.ForMathlib.Combinatorics.LoomisWhitney
 import FTQCLean.ForMathlib.Combinatorics.ErdosSzekeres
 import FTQCLean.ForMathlib.Combinatorics.Schur
+import FTQCLean.ForMathlib.Combinatorics.Bondy
 import FTQCLean.ForMathlib.Matrix.HadamardInequality
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
