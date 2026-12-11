@@ -20,3 +20,24 @@ coset separation and vanishing contraction. It is not a full
 physical-channel model of the later gates. A further correcting
 syndrome stage, rather than bare label projection, is needed on
 this branch.
+
+\paragraph{An active extraction SUM in the next dit round.}
+The replaced gate is a scheduled data--target SUM on its original two
+ports, not an idle or an extra operator at the end of the circuit.
+For fixed fine source choices and old physical bank pair, the native
+prefix with a marked initializer alternative in the first source
+and a clean complementary source gives a coherent sum of
+translations at the marked diagonal. Their dit weight is at most
+one. The active replacement can add at most one report coordinate,
+which fits the dit radius \(d\ge 2\). Both report and data phases are
+retained in the two-port Weyl expansion.
+
+The actual compiled phase circuit, with its own clean supplied
+resources and retained physical report bank, removes the remaining
+phase at the replaced gate's coordinate. It can leave a dit shift at
+that same coordinate. One extra \emph{ideal} dit syndrome then corrects
+it. At fixed old and new banks and final syndrome, the output lies in
+the encoded image with a single reference-only matrix independent of
+the logical input. This is a linear-amplitude statement. It neither
+normalizes the selected result nor certifies a noisy last syndrome.
+

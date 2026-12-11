@@ -32,9 +32,8 @@ local notation "Dit" => ZMod p
 local notation "Env" => OtherPorts I p
 local notation "Out" => JointExtractionFault.Output I p
 
-/-- The Kraus operator replacing the active weighted inverse-Fourier
-factor is followed, in the post-layer representation only, by the
-adjoint of the ideal inverse factor. -/
+/-- The post-layer residual applies the adjoint of the ideal inverse
+factor first, then the actual replacement Kraus operator. -/
 noncomputable def inverseResidual (c : Ditˣ) (F : Matrix Dit Dit ℂ) :
     Matrix Dit Dit ℂ :=
   F * (FourierDirection.inverse.factor c)ᴴ
