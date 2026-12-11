@@ -245,6 +245,239 @@ theorem exists_mem_iff_map (P : List (L × CSSTower.Op Q)) (p : L × Finset Q �
 
 end Supp
 
+section ListAux
+variable {α : Type*} [DecidableEq α]
+
+/-- The elements before `s` in a list containing `s` do not see what follows the list. -/
+theorem takeWhile_ne_append_of_mem {l₁ : List α} (l₂ : List α) {s : α} (h : s ∈ l₁) :
+    (l₁ ++ l₂).takeWhile (fun a => a ≠ s) = l₁.takeWhile fun a => a ≠ s := by
+  induction l₁ with
+  | nil => simp at h
+  | cons c l ih =>
+    by_cases hc : c = s
+    · subst hc
+      simp
+    · have hs : s ∈ l := by
+        rcases List.mem_cons.mp h with h | h
+        · exact absurd h.symm hc
+        · exact h
+      rw [List.cons_append, List.takeWhile_cons_of_pos (by simpa using hc),
+        List.takeWhile_cons_of_pos (by simpa using hc), ih hs]
+
+/-- The position of an element of a list is smaller than its length. -/
+theorem length_takeWhile_ne_lt {l : List α} {s : α} (h : s ∈ l) :
+    (l.takeWhile fun a => a ≠ s).length < l.length := by
+  induction l with
+  | nil => simp at h
+  | cons c l ih =>
+    by_cases hc : c = s
+    · subst hc
+      simp
+    · have hs : s ∈ l := by
+        rcases List.mem_cons.mp h with h | h
+        · exact absurd h.symm hc
+        · exact h
+      rw [List.takeWhile_cons_of_pos (by simpa using hc)]
+      simpa using ih hs
+
+/-- The positions in a list without repetition increase along the list. -/
+theorem pairwise_length_takeWhile_ne (l : List α) (hl : l.Nodup) :
+    l.Pairwise fun a b =>
+      (l.takeWhile fun x => x ≠ a).length < (l.takeWhile fun x => x ≠ b).length := by
+  induction l with
+  | nil => exact List.Pairwise.nil
+  | cons c l ih =>
+    have hc := (List.nodup_cons.mp hl).1
+    have hne : ∀ a ∈ l, a ≠ c := fun a ha he => hc (he ▸ ha)
+    refine List.pairwise_cons.mpr ⟨fun a ha => ?_, ?_⟩
+    · rw [List.takeWhile_cons_of_neg (by simp), List.takeWhile_cons_of_pos (by simpa using
+        (hne a ha).symm)]
+      simp
+    · refine (ih (List.nodup_cons.mp hl).2).imp_of_mem fun {a b} ha hb h => ?_
+      rw [List.takeWhile_cons_of_pos (by simpa using (hne a ha).symm),
+        List.takeWhile_cons_of_pos (by simpa using (hne b hb).symm)]
+      simpa using h
+
+end ListAux
+
+section Qubits
+
+variable {B : Type} [DecidableEq B]
+
+/-- The qubits of the preparation gadget lie in its copies. -/
+theorem mem_opSupp_pOp {blk : Fin 3 → B} {hblk : Function.Injective blk} (p : PLoc)
+    {x : B × Fin 7} (hx : x ∈ opSupp (pOp blk hblk p)) : ∃ c, x.1 = blk c := by
+  rcases p with ⟨c, i | j⟩ | ⟨j, b, i⟩
+  · simp only [pOp, opSupp, mem_singleton] at hx
+    exact ⟨c, by rw [hx]⟩
+  · simp only [pOp, opSupp, mem_insert, mem_singleton] at hx
+    rcases hx with hx | hx <;> exact ⟨c, by rw [hx]⟩
+  · cases b
+    · simp only [pOp, opSupp, mem_insert, mem_singleton] at hx
+      rcases hx with hx | hx
+      · exact ⟨0, by rw [hx]⟩
+      · exact ⟨j.succ, by rw [hx]⟩
+    · simp only [pOp, opSupp, mem_singleton] at hx
+      exact ⟨j.succ, by rw [hx]⟩
+
+/-- The qubits of a coupling gadget lie in its data block or in its ancilla copies. -/
+theorem mem_opSupp_hOp {d : B} {blk : Fin 3 → B} {hblk : Function.Injective blk}
+    {hd : ∀ c, d ≠ blk c} (g : HLoc) {x : B × Fin 7} (hx : x ∈ opSupp (hOp d blk hblk hd g)) :
+    x.1 = d ∨ ∃ c, x.1 = blk c := by
+  rcases g with p | ⟨b, i⟩
+  · exact Or.inr (mem_opSupp_pOp (hblk := hblk) p hx)
+  · cases b
+    · simp only [hOp, opSupp, mem_insert, mem_singleton] at hx
+      rcases hx with hx | hx
+      · exact Or.inl (by rw [hx])
+      · exact Or.inr ⟨0, by rw [hx]⟩
+    · simp only [hOp, opSupp, mem_singleton] at hx
+      exact Or.inr ⟨0, by rw [hx]⟩
+
+end Qubits
+
+/-- The qubits of a location, as a finite set and as a list. -/
+theorem mem_opSupp_iff_mem_supp {X : Type} [DecidableEq X] (op : Op X) (q : X) :
+    q ∈ opSupp op ↔ q ∈ op.supp := by
+  cases op <;> simp [opSupp, Op.supp]
+
+section Block
+
+variable {L Q : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × CSSTower.Op Q)}
+
+/-- **The blocks of the qubits of the part of `FT(C)` replacing `x`**: the data blocks of the
+qubits of `x`, the ancilla copies of its gadget and those of the EC gadgets of its links. -/
+def BlkQ (P : List (L × CSSTower.Op Q)) (x : L × CSSTower.Op Q) (b : BN Q L (Lnk P)) : Prop :=
+  (∃ a ∈ x.2.supp, b = Sum.inl a) ∨ (∃ c, b = gb x.1 c) ∨
+    ∃ (k : Lnk P) (h : Bool) (c : Fin 3), k.val.1 = x.1 ∧ b = eb k h c
+
+/-- Every qubit of the part of `FT(C)` replacing `x` is in a block of `x`. -/
+theorem blkQ_of_mem_blockProg {x : L × CSSTower.Op Q} {z : Site P × CSSTower.Op (FQ P)}
+    (hz : z ∈ blockProg P x) {qb : FQ P} (hq : qb ∈ opSupp z.2) : BlkQ P x qb.1 := by
+  rcases List.mem_append.mp hz with hz | hz
+  · obtain ⟨g, -, rfl⟩ := List.mem_map.mp hz
+    obtain ⟨l, op⟩ := x
+    cases op with
+    | prep q =>
+      rcases g with p | g
+      · obtain ⟨c, hc⟩ := mem_opSupp_pOp (hblk := prepBlk_injective q l) p hq
+        rw [hc]
+        fin_cases c
+        · exact Or.inl ⟨q, by simp [Op.supp], rfl⟩
+        · exact Or.inr (Or.inl ⟨1, rfl⟩)
+        · exact Or.inr (Or.inl ⟨2, rfl⟩)
+      · simp only [gadOp, opSupp, mem_singleton] at hq
+        exact Or.inr (Or.inl ⟨0, by rw [hq]; rfl⟩)
+    | cnot a c h =>
+      rcases g with p | ⟨b, i⟩
+      · simp only [gadOp, opSupp, mem_singleton] at hq
+        exact Or.inr (Or.inl ⟨0, by rw [hq]; rfl⟩)
+      · cases b
+        · simp only [gadOp, opSupp, mem_insert, mem_singleton] at hq
+          rcases hq with hq | hq
+          · exact Or.inl ⟨a, by simp [Op.supp], by rw [hq]⟩
+          · exact Or.inl ⟨c, by simp [Op.supp], by rw [hq]⟩
+        · simp only [gadOp, opSupp, mem_singleton] at hq
+          exact Or.inr (Or.inl ⟨0, by rw [hq]; rfl⟩)
+    | meas q =>
+      rcases mem_opSupp_hOp (hd := fun c h => by simp [gb] at h) g hq with h | ⟨c, h⟩
+      · exact Or.inl ⟨q, by simp [Op.supp], h⟩
+      · exact Or.inr (Or.inl ⟨c, h⟩)
+    | wait q =>
+      rcases g with p | ⟨b, i⟩
+      · simp only [gadOp, opSupp, mem_singleton] at hq
+        exact Or.inr (Or.inl ⟨0, by rw [hq]; rfl⟩)
+      · cases b
+        · simp only [gadOp, opSupp, mem_singleton] at hq
+          exact Or.inl ⟨q, by simp [Op.supp], by rw [hq]⟩
+        · simp only [gadOp, opSupp, mem_singleton] at hq
+          exact Or.inr (Or.inl ⟨0, by rw [hq]; rfl⟩)
+  · obtain ⟨q, hq', hz⟩ := List.mem_flatMap.mp hz
+    by_cases hl : BitTower.IsLink (skel P) (x.1, q)
+    · rw [dite_eq_left hl] at hz
+      rcases List.mem_append.mp hz with hz | hz <;>
+      · obtain ⟨g, -, rfl⟩ := List.mem_map.mp hz
+        rcases mem_opSupp_hOp (hd := fun c he => by simp [eb] at he) g hq with h | ⟨c, h⟩
+        · exact Or.inl ⟨q, hq', h⟩
+        · exact Or.inr (Or.inr ⟨_, _, c, rfl, h⟩)
+    · rw [dite_eq_right hl] at hz
+      simp at hz
+
+/-- Two blocks of distinct locations share only data blocks of common qubits. -/
+theorem BlkQ.eq_inl {x y : L × CSSTower.Op Q} (hxy : x.1 ≠ y.1) {b : BN Q L (Lnk P)}
+    (hx : BlkQ P x b) (hy : BlkQ P y b) : ∃ a ∈ x.2.supp, a ∈ y.2.supp ∧ b = Sum.inl a := by
+  rcases hx with ⟨a, ha, rfl⟩ | ⟨c, rfl⟩ | ⟨k, h, c, hk, rfl⟩
+  · rcases hy with ⟨a', ha', he⟩ | ⟨c', he⟩ | ⟨k', h', c', hk', he⟩
+    · obtain rfl := Sum.inl_injective he
+      exact ⟨a, ha, ha', rfl⟩
+    · simp [gb] at he
+    · simp [eb] at he
+  · rcases hy with ⟨a', ha', he⟩ | ⟨c', he⟩ | ⟨k', h', c', hk', he⟩
+    · simp [gb] at he
+    · simp only [gb, Sum.inr.injEq, Sum.inl.injEq, Prod.mk.injEq] at he
+      exact absurd he.1 hxy
+    · simp [gb, eb] at he
+  · rcases hy with ⟨a', ha', he⟩ | ⟨c', he⟩ | ⟨k', h', c', hk', he⟩
+    · simp [eb] at he
+    · simp [gb, eb] at he
+    · simp only [eb, Sum.inr.injEq, Prod.mk.injEq] at he
+      exact absurd (hk.symm.trans ((congrArg (fun k : Lnk P => k.val.1) he.1).trans hk')) hxy
+
+/-- The EC gadgets of the links of a location on the qubits `qs` have at most `180` locations
+for each qubit. -/
+theorem length_ecsOf_le (l : L) (qs : List Q) : (ecsOf P l qs).length ≤ 180 * qs.length := by
+  induction qs with
+  | nil => simp [ecsOf]
+  | cons q qs ih =>
+    rw [ecsOf, List.flatMap_cons, List.length_append, List.length_cons]
+    have h1 : (if h : BitTower.IsLink (skel P) (l, q) then ecProg P ⟨(l, q), h⟩ else []).length
+        ≤ 180 := by
+      split_ifs
+      · simp [ecProg, gProg, hLabels, pLabels, encLabels, cmpLabels]
+      · simp
+    have := ih
+    rw [ecsOf] at this
+    nlinarith
+
+/-- The part of `FT(C)` replacing a location has at most `450` locations. -/
+theorem length_blockProg_le (x : L × CSSTower.Op Q) : (blockProg P x).length ≤ 450 := by
+  rw [blockProg, List.length_append]
+  have h1 : (gProg (gs P x.1) (gadOp (Lk := Lnk P) x.1 x.2)).length = 90 := by
+    simp [gProg, hLabels, pLabels, encLabels, cmpLabels]
+  have h2 := length_ecsOf_le (P := P) x.1 x.2.supp
+  have h3 : x.2.supp.length ≤ 2 := by cases x.2 <;> simp [Op.supp]
+  omega
+
+/-- The position of a location of `FT(C)` in the part replacing its location of `C`. -/
+theorem blockIdx_eq {M : List (L × CSSTower.Op Q)} (hM : (M.map Prod.fst).Nodup)
+    {x : L × CSSTower.Op Q} (hx : x ∈ M) {s : Site P} (hs : s ∈ (blockProg P x).map Prod.fst) :
+    (((M.flatMap (blockProg P)).map Prod.fst).takeWhile fun s' => s' ≠ s).countP
+      (fun s' => owner P s' = owner P s) =
+      (((blockProg P x).map Prod.fst).takeWhile fun s' => s' ≠ s).length := by
+  obtain ⟨M₁, M₂, rfl⟩ := List.append_of_mem hx
+  have hown := owner_of_mem_block hs
+  have hpre : ∀ a ∈ (M₁.flatMap (blockProg P)).map Prod.fst, owner P a ≠ x.1 := by
+    intro a ha
+    obtain ⟨z, hz, rfl⟩ := List.mem_map.mp ha
+    obtain ⟨y, hy, hz⟩ := List.mem_flatMap.mp hz
+    rw [owner_of_mem_block (List.mem_map_of_mem (f := Prod.fst) hz)]
+    rw [List.map_append, List.nodup_append] at hM
+    exact hM.2.2 _ (List.mem_map_of_mem hy) _ (by simp)
+  rw [List.flatMap_append, List.flatMap_cons, List.map_append, List.map_append,
+    List.takeWhile_append_of_pos (fun a ha => by
+      have := hpre a ha
+      simp only [decide_eq_true_eq]
+      rintro rfl
+      exact this hown),
+    takeWhile_ne_append_of_mem _ hs, List.countP_append]
+  rw [List.countP_eq_zero.mpr (fun a ha => by simpa [hown] using hpre a ha), zero_add,
+    List.countP_eq_length.mpr]
+  intro a ha
+  have := owner_of_mem_block ((List.takeWhile_sublist _).subset ha)
+  simp [this, hown]
+
+end Block
+
 variable {Out : Type}
 
 /-- **The schedule of `FT(E)`** from a schedule `τ` of `E`: the locations replacing a location
@@ -277,11 +510,46 @@ theorem isFull_fixC {E : STower.Circuit Out} {τ : E.L → ℕ} (h : IsFull E.pr
   obtain ⟨z, hz, h5, h6⟩ := h j q ⟨⟨x', hx', h1', h2'⟩, ⟨y', hy', h3', h4'⟩⟩
   exact (key fun z => τ z.1 = j ∧ q ∈ z.2).mpr ⟨z, hz, h5, h6⟩
 
--- SKEL unit=g15.wait_tower size=M route=same owner: blockIdx increases; else a common data block
 /-- **The windows are a schedule of `FT(E)`.** -/
 theorem isSched_sftTime (E : STower.Circuit Out) (τ : E.L → ℕ) (hτ : IsSched E.prog τ) :
     IsSched (sft E).prog (sftTime E τ) := by
-  sorry
+  have hidx : ∀ x ∈ E.prog, ∀ s ∈ (blockProg E.prog x).map Prod.fst, blockIdx E.prog s =
+      (((blockProg E.prog x).map Prod.fst).takeWhile fun s' => s' ≠ s).length :=
+    fun x hx s hs => blockIdx_eq E.nodup hx hs
+  have hlt : ∀ x ∈ E.prog, ∀ s ∈ (blockProg E.prog x).map Prod.fst, blockIdx E.prog s < 450 := by
+    intro x hx s hs
+    rw [hidx x hx s hs]
+    have h1 := length_takeWhile_ne_lt hs
+    rw [List.length_map] at h1
+    exact lt_of_lt_of_le h1 (length_blockProg_le x)
+  change (E.prog.flatMap (blockProg E.prog)).Pairwise fun z z' =>
+    ¬ Disjoint (opSupp z.2) (opSupp z'.2) → sftTime E τ z.1 < sftTime E τ z'.1
+  rw [List.pairwise_flatMap]
+  refine ⟨fun x hx => ?_, ?_⟩
+  · have h := pairwise_length_takeWhile_ne _ (nodup_blockProg (P := E.prog) x)
+    rw [List.pairwise_map] at h
+    refine h.imp_of_mem fun {z z'} hz hz' hl _ => ?_
+    have hs := List.mem_map_of_mem (f := Prod.fst) hz
+    have hs' := List.mem_map_of_mem (f := Prod.fst) hz'
+    simp only [sftTime]
+    rw [owner_of_mem_block hs, owner_of_mem_block hs', hidx x hx _ hs, hidx x hx _ hs']
+    omega
+  · have hpw : E.prog.Pairwise fun x y => x.1 ≠ y.1 := List.pairwise_map.mp E.nodup
+    have hτ' : E.prog.Pairwise fun x y =>
+        ¬ Disjoint (opSupp x.2) (opSupp y.2) → τ x.1 < τ y.1 := hτ
+    refine (hτ'.and hpw).imp_of_mem fun {x y} hx hy hxy z hz z' hz' hd => ?_
+    obtain ⟨qb, hq, hq'⟩ := Finset.not_disjoint_iff.mp hd
+    obtain ⟨a, ha, ha', -⟩ :=
+      (blkQ_of_mem_blockProg hz hq).eq_inl hxy.2 (blkQ_of_mem_blockProg hz' hq')
+    have h1 := hxy.1 (Finset.not_disjoint_iff.mpr
+      ⟨a, (mem_opSupp_iff_mem_supp _ _).mpr ha, (mem_opSupp_iff_mem_supp _ _).mpr ha'⟩)
+    have hs := List.mem_map_of_mem (f := Prod.fst) hz
+    have hs' := List.mem_map_of_mem (f := Prod.fst) hz'
+    have h2 := hlt x hx _ hs
+    simp only [sftTime]
+    rw [owner_of_mem_block hs, owner_of_mem_block hs']
+    omega
+
 
 /-- The number of locations of the filled simulation attributed to one location. -/
 def fillBound : ℕ := 1800

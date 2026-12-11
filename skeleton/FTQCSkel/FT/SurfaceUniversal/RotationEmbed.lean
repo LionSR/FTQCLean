@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceUniversal.RotationInstance
 import FTQCLean.FT.SurfaceUniversal.PatchSites
+import FTQCLean.FT.PatchRotationStages
 
 /-!
 # The patch inside the register of the rotation
@@ -49,23 +50,93 @@ def rotEout (L : ℕ) : Matrix (SurfaceQubit (L - 1) → F2) (Fin (N L) → F2) 
 
 variable {L : ℕ}
 
--- SKEL unit=g17.su3_rot_embedding size=S route=patchSite_mem_gq, site_injective
+/-- Every qubit site of the register is the site of a qubit. -/
+theorem exists_site_eq {p : Site} (hp : p ∈ gq L) : ∃ i, site L i = p := by
+  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hp
+  exact ⟨⟨i, hi⟩, rfl⟩
+
+/-- A sum over the qubits of the register picking the qubit at a given site. -/
+theorem sum_ite_site_eq {p : Site} {i : Fin (N L)} (hi : site L i = p) (g : Fin (N L) → F2) :
+    ∑ j, (if p = site L j then g j else 0) = g i := by
+  rw [Finset.sum_eq_single i (fun j _ hj => ite_eq_right fun (h : p = site L j) =>
+    hj (site_injective L (h.symm.trans hi.symm))) (by simp), ite_eq_left hi.symm]
+
+/-- A sum over the qubits of the patch picking the qubit with a given site, for an injective
+placement of the qubits. -/
+theorem sum_ite_eq_site {f : SurfaceQubit (L - 1) → Site} (hf : Function.Injective f)
+    {q : SurfaceQubit (L - 1)} {i : Fin (N L)} (hi : site L i = f q)
+    (u : SurfaceQubit (L - 1) → F2) :
+    ∑ q', (if f q' = site L i then u q' else 0) = u q := by
+  rw [Finset.sum_eq_single q (fun q' _ hq' => ite_eq_right fun h => hq' (hf (h.trans hi)))
+    (by simp), ite_eq_left hi.symm]
+
+/-- The pairing of a word padded along a placement of the qubits with a word on the register
+is the pairing with the restriction along that placement. -/
+theorem pad_dotProduct (f : SurfaceQubit (L - 1) → Site) (u : SurfaceQubit (L - 1) → F2)
+    (y : Fin (N L) → F2) :
+    (fun i => ∑ q, if f q = site L i then u q else 0) ⬝ᵥ y =
+      u ⬝ᵥ fun q => ∑ i, if f q = site L i then y i else 0 := by
+  simp only [dotProduct, Finset.sum_mul, Finset.mul_sum, ite_mul, mul_ite, zero_mul, mul_zero]
+  exact Finset.sum_comm
+
+/-- Padding on the data patch is additive. -/
+theorem padD_add (u v : SurfaceQubit (L - 1) → F2) : padD L (u + v) = padD L u + padD L v := by
+  funext i
+  simp only [padD, Pi.add_apply, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun q _ => ?_
+  split_ifs <;> simp
+
+/-- Padding on the rotated patch is additive. -/
+theorem padR_add (u v : SurfaceQubit (L - 1) → F2) : padR L (u + v) = padR L u + padR L v := by
+  funext i
+  simp only [padR, Pi.add_apply, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun q _ => ?_
+  split_ifs <;> simp
+
+/-- Restriction to the data patch is additive. -/
+theorem resD_add (y z : Fin (N L) → F2) : resD L (y + z) = resD L y + resD L z := by
+  funext q
+  simp only [resD, Pi.add_apply, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  split_ifs <;> simp
+
+/-- The pairing of a word padded on the data patch with a word of the register. -/
+theorem padD_dotProduct (u : SurfaceQubit (L - 1) → F2) (y : Fin (N L) → F2) :
+    padD L u ⬝ᵥ y = u ⬝ᵥ resD L y :=
+  pad_dotProduct (patchSite L) u y
+
+/-- Padding on the rotated patch preserves the pairing of words. -/
+theorem padR_dotProduct_padR (hL : 1 ≤ L) (u x : SurfaceQubit (L - 1) → F2) :
+    padR L u ⬝ᵥ padR L x = u ⬝ᵥ x := by
+  refine (pad_dotProduct (rotSite L) u (padR L x)).trans (congrArg _ (funext fun q => ?_))
+  obtain ⟨i, hi⟩ := exists_site_eq (patchSite_mem_gq hL q).2
+  rw [sum_ite_site_eq hi, padR, sum_ite_eq_site (rotSite_injective L) hi]
+
+/-- Two words of the register agree after adding a padded word twice. -/
+theorem add_add_add_self (y r p : Fin (N L) → F2) : y + p + (r + p) = y + r := by
+  rw [add_add_add_comm, F2.vec_add_self, add_zero]
+
 /-- Restriction to the data patch is a left inverse of the padding by zeros. -/
 theorem resD_padD (hL : 1 ≤ L) (x : SurfaceQubit (L - 1) → F2) : resD L (padD L x) = x := by
-  sorry
+  funext q
+  obtain ⟨i, hi⟩ := exists_site_eq (patchSite_mem_gq hL q).1
+  rw [resD, sum_ite_site_eq hi, padD, sum_ite_eq_site (patchSite_injective L) hi]
 
 open Classical in
--- SKEL unit=g17.su3_rot_embedding size=S route=the sum over x has the single term x = resD L y
 /-- The amplitudes of an embedded state. -/
 theorem rotEin_mulVec_apply (ψ : (SurfaceQubit (L - 1) → F2) → ℂ) (y : Fin (N L) → F2) :
     (rotEin L *ᵥ ψ) y = if y + padD L (resD L y) ∈ ancSpan L then ψ (resD L y) else 0 := by
-  sorry
+  simp only [mulVec, dotProduct, rotEin]
+  rw [Finset.sum_eq_single (resD L y)]
+  · by_cases h : y + padD L (resD L y) ∈ ancSpan L <;> simp [h]
+  · intro x _ hx
+    simp [Ne.symm hx]
+  · simp
 
--- SKEL unit=g17.su3_rot_embedding size=S route=rotEin_mulVec_apply, resD_padD, zero is in the span
 /-- The embedding keeps the amplitudes of the patch: it is injective. -/
 theorem rotEin_mulVec_padD (hL : 1 ≤ L) (ψ : (SurfaceQubit (L - 1) → F2) → ℂ)
     (x : SurfaceQubit (L - 1) → F2) : (rotEin L *ᵥ ψ) (padD L x) = ψ x := by
-  sorry
+  rw [rotEin_mulVec_apply, resD_padD hL, F2.vec_add_self, ite_eq_left (zero_mem _)]
 
 /-- The amplitudes read from the rotated patch. -/
 theorem rotEout_mulVec_apply (φ : (Fin (N L) → F2) → ℂ) (x : SurfaceQubit (L - 1) → F2) :
@@ -79,20 +150,28 @@ theorem rotEin_inStage (hL : 2 ≤ L) (ψ : (SurfaceQubit (L - 1) → F2) → �
     InStage (stageD L) 0 (rotEin L *ᵥ ψ) := by
   sorry
 
--- SKEL unit=g17.su3_rot_embedding size=S route=padD_logical, op true is a translation of words
 /-- `X̄` of the patch is `X̄_D`. -/
 theorem rotEin_X (hL : 2 ≤ L) (ψ : (SurfaceQubit (L - 1) → F2) → ℂ) :
     rotEin L *ᵥ (Pauli.toMatrix (Pauli.ofX (surfaceXLog (L - 1))) *ᵥ ψ) =
       op true (X0 L) *ᵥ (rotEin L *ᵥ ψ) := by
-  sorry
+  have h1 : 1 ≤ L := by omega
+  funext y
+  change _ = (Pauli.toMatrix (Pauli.ofX (X0 L)) *ᵥ _) y
+  simp only [rotEin_mulVec_apply, SurfaceUniversal.toMatrix_ofX_mulVec_apply]
+  rw [← (padD_logical h1).1, resD_add, resD_padD h1, padD_add, add_add_add_self]
 
--- SKEL unit=g17.su3_rot_embedding size=M route=padD_logical, ofZ_mulVec_eq, zLeft_add_zRight_mem
 /-- `Z̄` of the patch is `Z̄_D`. -/
 theorem rotEin_Z (hL : 2 ≤ L) (ψ : (SurfaceQubit (L - 1) → F2) → ℂ)
     (hψ : ψ ∈ (surfaceCode (L - 1)).toStabCode.codeSpace) :
     rotEin L *ᵥ (Pauli.toMatrix (Pauli.ofZ (surfaceZLogRight (L - 1))) *ᵥ ψ) =
       op false (Z0 L) *ᵥ (rotEin L *ᵥ ψ) := by
-  sorry
+  have h1 : 1 ≤ L := by omega
+  rw [← SurfaceUniversal.ofZ_mulVec_eq hψ (SurfaceUniversal.zLeft_add_zRight_mem (L - 1))]
+  funext y
+  change _ = (Pauli.toMatrix (Pauli.ofZ (Z0 L)) *ᵥ _) y
+  simp only [rotEin_mulVec_apply, SurfaceUniversal.toMatrix_ofZ_mulVec_apply]
+  rw [← (padD_logical h1).2, padD_dotProduct]
+  split_ifs <;> simp
 
 -- SKEL unit=g17.su3_rot_embedding size=L route=padR_hgpHX, padR_hgpHZ are generators of split4
 /-- A state stabilized by the Hadamard images of the generators of the rotated stage, with
@@ -110,12 +189,15 @@ theorem rotEout_X (hL : 2 ≤ L) (φ : (Fin (N L) → F2) → ℂ)
       Pauli.toMatrix (Pauli.ofZ (surfaceZLogRight (L - 1))) *ᵥ (rotEout L *ᵥ φ) := by
   sorry
 
--- SKEL unit=g17.su3_rot_embedding size=S route=padR_logical, op true is a translation of words
 /-- The Hadamard image of `Z̄_rot` is `X̄` of the patch. -/
 theorem rotEout_Z (hL : 2 ≤ L) (φ : (Fin (N L) → F2) → ℂ) :
     rotEout L *ᵥ (op true (Zr L) *ᵥ φ) =
       Pauli.toMatrix (Pauli.ofX (surfaceXLog (L - 1))) *ᵥ (rotEout L *ᵥ φ) := by
-  sorry
+  have h1 : 1 ≤ L := by omega
+  funext x
+  rw [rotEout_mulVec_apply, SurfaceUniversal.toMatrix_ofX_mulVec_apply, rotEout_mulVec_apply,
+    padR_add, (padR_logical h1).2]
+  exact SurfaceUniversal.toMatrix_ofX_mulVec_apply _ _ _
 
 /-- **The patch inside the register of the rotation** (the instance of `RotationEmbedding`),
 for every `L ≥ 2`. -/
