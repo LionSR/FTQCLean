@@ -742,6 +742,7 @@ import FTQCLean.ForMathlib.Probability.UnionBound
 import FTQCLean.ForMathlib.Probability.Doeblin
 import FTQCLean.ForMathlib.Probability.GamblersRuin
 import FTQCLean.ForMathlib.Probability.CouponCollector
+import FTQCLean.ForMathlib.Probability.PolyaUrn
 import FTQCLean.ForMathlib.Probability.ReflectionPrinciple
 import FTQCLean.ForMathlib.Probability.PageRank
 import FTQCLean.ForMathlib.Probability.MetropolisHastings
