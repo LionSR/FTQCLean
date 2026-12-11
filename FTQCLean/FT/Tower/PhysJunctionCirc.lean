@@ -33,9 +33,9 @@ network of `c` and touched by nothing else before it. The encoding networks and 
 * `SingleShotBlocks.Phys.Spec.filter_unfoldL_prog`: the encoding networks and injection waits
   of the unfolded program are `Spec.pairProg`, the encoding networks of the pairs on their fresh
   names, round after round.
-* `SingleShotBlocks.Phys.Spec.run_prog_r`: the record of a run of the program is the record of
-  the run of `Spec.progJ` from the point reached by `Spec.pairProg`, for every basis, fault
-  pattern and tape.
+* `SingleShotBlocks.Phys.Spec.run_prog_r_eq_progJ`: the record of a run of the program is the
+  record of the run of `Spec.progJ` from the point reached by `Spec.pairProg`, for every basis,
+  fault pattern and tape.
 * `SingleShotBlocks.Phys.Spec.bf_pairX`, `Spec.bf_pairZ`, `Spec.pairX_of_ne`, `Spec.pairZ_of_ne`:
   that point: on the qubits of pair `c`, the point of its encoding network plus the faults of its
   injection waits; `0` elsewhere.
@@ -264,7 +264,7 @@ instance instDecidableEqName : DecidableEq E.Name :=
 
 /-- **The record of a run of the engine is the record of the run of `Spec.progJ` from the point
 reached by the pairs alone**, for every basis, fault pattern and tape. -/
-theorem run_prog_r (β : E.Lab → Bool) (F : E.Lab → PF) (ω : E.Lab → Bool) :
+theorem run_prog_r_eq_progJ (β : E.Lab → Bool) (F : E.Lab → PF) (ω : E.Lab → Bool) :
     (run β E.prog F ω 0).r = (run β E.progJ F ω (run β E.pairProg F ω 0)).r := by
   rw [run_r_eq_filter E.isPair E.nodup_prog (E.freshOK_prog fun _ => false) β F ω 0, liftSt_zero,
     filter_unfoldL_prog]
@@ -508,7 +508,7 @@ theorem ext_record_circ (rdo : (E.Lab → Bool) → Out) (F : E.Lab → Fault)
     fun b G => PSt.ext rfl (E.run_pairProg_r b G ω 0)
   have hJ : ∀ (b : E.Lab → Bool) (G : E.Lab → PF) (l : E.Lab),
       (run b E.prog G ω 0).r l = (run b E.progJ G ω ⟨(run b E.pairProg G ω 0).v, 0⟩).r l :=
-    fun b G l => by rw [E.run_prog_r b G ω, ← hpt]
+    fun b G l => by rw [E.run_prog_r_eq_progJ b G ω, ← hpt]
   funext l
   by_cases hl : l ∈ E.labs
   · have hL : CSSLine.ext ((E.circ rdo).record (fun l => F l.1) (fun l => ω l.1)) l =
