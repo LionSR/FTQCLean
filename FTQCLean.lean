@@ -829,6 +829,7 @@ import FTQCLean.ForMathlib.Learning.RatioCut
 import FTQCLean.ForMathlib.Learning.KernelKMeans
 import FTQCLean.ForMathlib.Learning.Ensembles
 import FTQCLean.ForMathlib.Learning.FisherDiscriminant
+import FTQCLean.ForMathlib.Learning.NormalizedCut
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
