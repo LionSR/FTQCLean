@@ -18,7 +18,8 @@ Let `adj k` be the adjacent transposition of positions `k, k + 1` (the identity 
   adds one at an ascent;
 * `BubbleSort.exists_descent`: every permutation other than the identity has a descent;
 * `BubbleSort.inv_le_length`: sorting `σ` by adjacent swaps takes at least `inv σ` swaps;
-* `BubbleSort.exists_sort`: bubble sort (swapping descents) uses exactly `inv σ` swaps.
+* `BubbleSort.exists_sort`: bubble sort (swapping descents) uses exactly `inv σ` swaps;
+* `BubbleSort.sign_eq`: `sign σ = (-1) ^ inv σ`.
 
 So the number of inversions is the length of `σ` in the Coxeter generators of the symmetric
 group, and it is at most `n (n - 1) / 2` (`Inversions.inv_le`).
@@ -167,5 +168,22 @@ theorem inv_eq_min (σ : Perm (Fin n)) :
     (∃ L : List ℕ, L.length = inv σ ∧ σ * (L.map adj).prod = 1) ∧
       ∀ L : List ℕ, σ * (L.map adj).prod = 1 → inv σ ≤ L.length :=
   ⟨exists_sort σ, inv_le_length σ⟩
+
+/-- **The sign of a permutation** is `(-1)^(number of inversions)`. -/
+theorem sign_eq (σ : Perm (Fin n)) : Perm.sign σ = (-1) ^ inv σ := by
+  induction h : inv σ using Nat.strong_induction_on generalizing σ with
+  | _ m ih =>
+    by_cases hσ : σ = 1
+    · subst hσ; rw [inv_one] at h; subst h; simp
+    obtain ⟨k, hk, hd⟩ := exists_descent hσ
+    have hstep := inv_mul_swap_of_lt σ (i := ⟨k, by omega⟩) (j := ⟨k + 1, hk⟩) rfl hd
+    have hne : (⟨k, by omega⟩ : Fin n) ≠ ⟨k + 1, hk⟩ := by simp [Fin.ext_iff]
+    have := ih _ (by omega) (σ * swap ⟨k, by omega⟩ ⟨k + 1, hk⟩) rfl
+    rw [Perm.sign_mul, Perm.sign_swap hne] at this
+    obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
+    have hm' : inv (σ * swap ⟨k, by omega⟩ ⟨k + 1, hk⟩) = m' := by omega
+    rw [hm'] at this
+    rw [pow_succ, ← this, mul_assoc]
+    simp
 
 end BubbleSort
