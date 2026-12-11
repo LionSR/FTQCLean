@@ -857,6 +857,7 @@ import FTQCLean.ForMathlib.Learning.ADMM
 import FTQCLean.ForMathlib.Learning.ForwardBackward
 import FTQCLean.ForMathlib.Learning.RobbinsSiegmund
 import FTQCLean.ForMathlib.Learning.FejerConvergence
+import FTQCLean.ForMathlib.Learning.SplittingConvergence
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
