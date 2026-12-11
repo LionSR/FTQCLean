@@ -486,6 +486,7 @@ import FTQCLean.ForMathlib.Coding.GallagerExponent
 import FTQCLean.ForMathlib.Coding.SlepianWolf
 import FTQCLean.ForMathlib.Coding.SlepianWolfConverse
 import FTQCLean.ForMathlib.Coding.RateDistortion
+import FTQCLean.ForMathlib.Coding.BECPolarization
 import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
 import FTQCLean.ForMathlib.Combinatorics.BinomialTail
 import FTQCLean.ForMathlib.Combinatorics.BipartiteEdgeColoring
