@@ -41,7 +41,7 @@ noiseless. This file states it for circuits whose idle qubits carry noisy wait l
 * `FProg.exists_rl_wBound`, `FProg.wBound_comp`: the choice of the rounds and the level.
 * `FProg.threshold_cliffordT_wait`, `FProg.threshold_gateSet_wait`: Theorem 10.4 with wait
   locations for Clifford + `T` words and for circuits over a finite gate set.
-* `FProg.threshold_wait`: Theorem 10.4 with wait locations for ideal circuits with
+* `FProg.threshold_wait_quadratic`: Theorem 10.4 with wait locations for ideal circuits with
   intermediate measurements and classically controlled gates.
 -/
 
@@ -180,7 +180,7 @@ every location, wait locations included, an outcome distribution within `ε` of 
 distribution of the word on `|0…0⟩`, and has at most `K T ^ 2 log (2 + T / ε) ^ 28` locations,
 `T = k + 2 m`.
 
-**Scope restriction:** as `threshold_wait`. -/
+**Scope restriction:** as `threshold_wait_quadratic`. -/
 theorem threshold_cliffordT_wait :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ {p : ℝ}, 0 ≤ p → p < wThreshold →
       ∀ {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] (gl : List (RGate ι)) {ε : ℝ},
@@ -205,7 +205,7 @@ theorem threshold_cliffordT_wait :
 `|0…0⟩` and followed by the measurement of every qubit, with at most
 `K T ^ 2 log (2 + T / ε) ^ 36` locations, `T = n + 2 m`.
 
-**Scope restriction:** as `threshold_wait`, and ideal circuits without intermediate
+**Scope restriction:** as `threshold_wait_quadratic`, and ideal circuits without intermediate
 measurements. -/
 theorem threshold_gateSet_wait {G : Type} [Finite G] {κ : G → Type} [∀ g, Fintype (κ g)]
     [∀ g, DecidableEq (κ g)] [∀ g, Nonempty (κ g)]
@@ -268,7 +268,7 @@ distillation rounds and a level `l` such that the fault-tolerant circuit `ftW gl
   preparation and a final measurement;
 * the classical control of a gate reads a bounded number of records through the finite
   family `V`, and every record slot is written at most once. -/
-theorem threshold_wait {G : Type} [Finite G] {κ lam : G → Type} [∀ g, Fintype (κ g)]
+theorem threshold_wait_quadratic {G : Type} [Finite G] {κ lam : G → Type} [∀ g, Fintype (κ g)]
     [∀ g, DecidableEq (κ g)] [∀ g, Nonempty (κ g)] [∀ g, Finite (lam g)]
     (V : ∀ g, (lam g → F2) → Matrix.unitaryGroup (κ g → F2) ℂ) :
     ∃ K : ℝ, ∀ {p : ℝ}, 0 ≤ p → p < wThreshold →
