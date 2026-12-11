@@ -605,6 +605,7 @@ import FTQCLean.ForMathlib.Combinatorics.JacksonRule
 import FTQCLean.ForMathlib.Combinatorics.JohnsonFlowShop
 import FTQCLean.ForMathlib.Combinatorics.UnitJobScheduling
 import FTQCLean.ForMathlib.Combinatorics.WeightedVertexCover
+import FTQCLean.ForMathlib.Combinatorics.Wythoff
 import FTQCLean.ForMathlib.Combinatorics.BinPacking
 import FTQCLean.ForMathlib.Combinatorics.ListScheduling
 import FTQCLean.ForMathlib.Combinatorics.KCenter
