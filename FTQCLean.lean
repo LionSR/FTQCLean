@@ -638,6 +638,7 @@ import FTQCLean.ForMathlib.Learning.MDP
 import FTQCLean.ForMathlib.Learning.SkiRental
 import FTQCLean.ForMathlib.Learning.Prophet
 import FTQCLean.ForMathlib.Learning.MinimaxLowerBounds
+import FTQCLean.ForMathlib.Learning.Hellinger
 import FTQCLean.ForMathlib.Combinatorics.BoundedDifferences
 import FTQCLean.ForMathlib.Combinatorics.RademacherComplexity
 import FTQCLean.ForMathlib.Combinatorics.CauchyBinet
