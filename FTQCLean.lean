@@ -727,6 +727,7 @@ import FTQCLean.ForMathlib.Matrix.JacobiIteration
 import FTQCLean.ForMathlib.Matrix.NullSpaceProperty
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.FourierMotzkin
+import FTQCLean.ForMathlib.LinearAlgebra.LPDuality
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
 import FTQCLean.ForMathlib.Matrix.FlatteningRank
