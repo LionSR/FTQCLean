@@ -10,6 +10,7 @@ import FTQCLean.Circuit.QuantumRecordInstrument
 import FTQCLean.Circuit.RecordedKraus
 import FTQCLean.Circuit.RecordedGram
 import FTQCLean.Circuit.RecordedContinuation
+import FTQCLean.Circuit.CoherentRecordedTail
 import FTQCLean.Circuit.PreparedColumn
 import FTQCLean.Circuit.Dem
 import FTQCLean.Circuit.KrausMarginals
