@@ -879,6 +879,7 @@ import FTQCLean.ForMathlib.Learning.NatarajanDimension
 import FTQCLean.ForMathlib.Learning.TeachingDimension
 import FTQCLean.ForMathlib.Learning.PseudoDimension
 import FTQCLean.ForMathlib.Learning.Halpern
+import FTQCLean.ForMathlib.Learning.BarrierMethod
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
