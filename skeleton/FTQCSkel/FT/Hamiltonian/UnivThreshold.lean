@@ -113,7 +113,6 @@ end Simulates
 
 universe u
 
--- SKEL unit=g15.univ_thm155 size=M route=as wrongProbFF_distill_le, with the scheduled tower
 /-- **The Hamiltonian model on the scheduled tower with distillation factories, at every number
 of rounds and every level.** There are constants `a, b ≥ 1` such that, for a circuit `A`
 consuming magic states, each fed by a factory of `r` rounds, and every Hamiltonian model with
@@ -142,7 +141,33 @@ theorem exists_wrongProbFF_distillW_le : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b ∧
               (1 + malCost r (b * (4 * η +
                 (Fintype.card (jlevelW (compMagic A M (Fac.depth r)) 0).B.L : ℝ) *
                   (a * (2 * η)) ^ 2 ^ n))) ^ Fintype.card Rm - 1) * ‖h₀‖) ^ 2 := by
-  sorry
+  obtain ⟨a, b, ha, hb, hab⟩ := exists_rates_jpushW.{u}
+  refine ⟨a, b, ha, hb, fun A M r n k Mh η hη hm h2η ha2 hN h₀ => ?_⟩
+  set N₀ : ℝ := (Fintype.card (jlevelW (compMagic A M (Fac.depth r)) 0).B.L : ℝ)
+  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
+  have h2η0 : 0 ≤ 2 * η := by positivity
+  have hW : IsLocallyBounded Mh.W
+      (rate2 (jlevelW (compMagic A M (Fac.depth r)) n) (2 * η) (2 * η)) := by
+    refine isLocallyBounded_of_le
+      (Mh.isLocallyBounded_W ((jgood_levelW _ n).igood isDensity_sigmaT) hη)
+      (fun l => by positivity) fun l => ?_
+    have e : rate2 (jlevelW (compMagic A M (Fac.depth r)) n) (2 * η) (2 * η) l = 2 * η := by
+      unfold rate2; split_ifs <;> rfl
+    rw [e]
+    exact mul_le_mul_of_nonneg_right (by exact_mod_cast hm l) hη0
+  have hP := hab (compMagic A M (Fac.depth r)) n Mh.W h2η0 h2η0 h2η ha2 hN hW
+  have hc : 0 ≤ N₀ * (a * (2 * η)) ^ 2 ^ n := by positivity
+  have hω : 0 ≤ b * (2 * η + 2 * η + N₀ * (a * (2 * η)) ^ 2 ^ n) := by positivity
+  have hB := norm_sum_malSet_le A M r hc hω hP
+  have e : 2 * η + 2 * η + N₀ * (a * (2 * η)) ^ 2 ^ n =
+      4 * η + N₀ * (a * (2 * η)) ^ 2 ^ n := by ring
+  rw [e] at hB
+  exact @wrongProbFF_le_of_badW _ _ _ _ _ _ _ _ _ (compMagic A M (Fac.depth r)) n tT
+    sum_norm_tT _ Mh _
+    (fun Φ : Finset (compW A M (Fac.depth r)).C.L => ∃ S ∈ malSet A M (Fac.depth r), S ⊆ Φ)
+    (fun Φ : Finset (compW A M (Fac.depth r)).C.L => inferInstance)
+    (fun κ Ω₀ G hΩ hG hpos => (comp_adaptLaw_pos_of_level0 A M _
+      (fun S hS hSΩ => hΩ ⟨S, hS, hSΩ⟩) hG κ hpos).ne') h₀ _ hB
 
 section Words
 
