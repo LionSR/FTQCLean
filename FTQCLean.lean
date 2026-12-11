@@ -118,6 +118,7 @@ import FTQCLean.Classical.RaoBound
 import FTQCLean.Classical.DifferenceSets
 import FTQCLean.Classical.Hyperoval
 import FTQCLean.Classical.SteinerQuadruple
+import FTQCLean.Classical.MacNeish
 import FTQCLean.Classical.Cyclic.QuantumGolay
 import FTQCLean.Classical.Cyclic.BinaryGolayWeights
 import FTQCLean.Classical.Cyclic.QuantumTernaryGolay
