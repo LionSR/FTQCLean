@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.Small
 import FTQCSkel.Quantum.Code.SmallPureCodes
+import FTQCSkel.Stabilizer.EquivalenceCodeSpace
 
 /-!
 # Every `[[5, 1, 3]]` stabilizer is equivalent to the stabilizer of the five-qubit code
@@ -17,16 +18,17 @@ the linear program (`QCode.weightCoeff_eq_of_hasParams_five_two_three`) its fift
 other than the identity all have weight four. Counting the elements that act trivially on a
 given qubit shows that exactly three of them do, for each of the five qubits, and that these
 three show three different Pauli matrices at each other qubit. A stabilizer with this
-structure is brought to the stabilizer `XZZXI, IXZZX, XIXZZ, ZXIXZ` of Table 3.2 by one-qubit
-Clifford operations, Pauli operators and a permutation of the qubits.
+structure is brought to the stabilizer `XZZXI, IXZZX, XIXZZ, ZXIXZ` of Table 3.2 by a
+permutation of the qubits and one-qubit Clifford operations (`StabCode.LCEquiv`).
 
 ## Main statements
 
 * `FiveQubit513.weight_eq_four_of_mem`: the elements of a `[[5, 1, 3]]` stabilizer other than
   the identity have weight four.
 * `FiveQubit513.ncard_notMem_support`: four elements act trivially on a given qubit.
-* `FiveQubit513.isEquivalent_cyclic`: every `[[5, 1, 3]]` stabilizer is equivalent to
-  `FiveQubit513.cyclic`.
+* `FiveQubit513.exists_reindex_lcEquiv_cyclic`, `FiveQubit513.isEquivalent_cyclic`: every
+  `[[5, 1, 3]]` stabilizer is `FiveQubit513.cyclic` up to a permutation of the qubits and
+  one-qubit Clifford operations.
 -/
 
 open Module
@@ -82,18 +84,29 @@ theorem x_ne_or_z_ne_of_notMem_support (S : StabCode (Fin 5))
 
 -- SKEL unit=g08.five_qubit_stab_unique size=L route=normalize to `XXXXI`, `ZZZZI`; twelve cases
 /-- **A stabilizer on five qubits with sixteen elements, all of weight four except the
-identity, is equivalent to the stabilizer of the five-qubit code.** -/
-theorem isEquivalent_cyclic_of_weight (S : StabCode (Fin 5)) (hr : S.rank = 4)
-    (hw : ∀ P ∈ S, P ≠ 1 → P.weight = 4) : S.IsEquivalent cyclic := by
+identity, is the stabilizer of the five-qubit code up to a permutation of the qubits and
+one-qubit Clifford operations.** -/
+theorem exists_reindex_lcEquiv_cyclic_of_weight (S : StabCode (Fin 5)) (hr : S.rank = 4)
+    (hw : ∀ P ∈ S, P ≠ 1 → P.weight = 4) :
+    ∃ σ : Equiv.Perm (Fin 5), StabCode.LCEquiv (S.reindex σ) cyclic := by
   sorry
 
-/-- **Every `[[5, 1, 3]]` stabilizer is equivalent to the stabilizer of the five-qubit code**
-(the stabilizer part of the uniqueness stated in Gottesman, Section 8.2.2, p. 134). -/
-theorem isEquivalent_cyclic (S : StabCode (Fin 5)) (hk : S.numLogical = 1) (hd : S.DistGE 3) :
-    S.IsEquivalent cyclic := by
-  refine isEquivalent_cyclic_of_weight S ?_ fun P hP hP1 => weight_eq_four_of_mem S hk hd hP hP1
+/-- **Every `[[5, 1, 3]]` stabilizer is the stabilizer of the five-qubit code up to a
+permutation of the qubits and one-qubit Clifford operations** (the stabilizer part of the
+uniqueness stated in Gottesman, Section 8.2.2, p. 134). -/
+theorem exists_reindex_lcEquiv_cyclic (S : StabCode (Fin 5)) (hk : S.numLogical = 1)
+    (hd : S.DistGE 3) : ∃ σ : Equiv.Perm (Fin 5), StabCode.LCEquiv (S.reindex σ) cyclic := by
+  refine exists_reindex_lcEquiv_cyclic_of_weight S ?_
+    fun P hP hP1 => weight_eq_four_of_mem S hk hd hP hP1
   have h := S.rank_add_numLogical
   rw [hk, Fintype.card_fin] at h
   omega
+
+/-- **Every `[[5, 1, 3]]` stabilizer is equivalent to the stabilizer of the five-qubit code**,
+in the sense of `StabCode.IsEquivalent`. -/
+theorem isEquivalent_cyclic (S : StabCode (Fin 5)) (hk : S.numLogical = 1) (hd : S.DistGE 3) :
+    S.IsEquivalent cyclic := by
+  obtain ⟨σ, h⟩ := exists_reindex_lcEquiv_cyclic S hk hd
+  exact (StabCode.isEquivalent_reindex σ S).trans h.isEquivalent
 
 end FiveQubit513

@@ -19,20 +19,20 @@ stabilizer or not, and no permutation of the qubits is needed. This file assembl
 * a `((5, 2, 3))` code is a stabilizer code after a unitary on each qubit
   (`FiveQubit513.exists_localUnitary_isStabilizerCode`);
 * its stabilizer is equivalent to the stabilizer `XZZXI, IXZZX, XIXZZ, ZXIXZ` of Table 3.2
-  (`FiveQubit513.isEquivalent_cyclic`), that is, locally equivalent to a relabelling of it
-  (`StabCode.IsEquivalent.exists_reindex_isLocallyEquivalent`);
-* every relabelling of the qubits of the stabilizer of Table 3.2 is locally equivalent to it:
-  the cyclic shift maps it to itself, a transposition is undone by one-qubit Clifford
-  operations, and the two generate all permutations;
-* locally equivalent stabilizers have code spaces related by a unitary on each qubit
-  (`StabCode.IsLocallyEquivalent.exists_localUnitary`).
+  (`FiveQubit513.isEquivalent_cyclic`), that is, locally Clifford equivalent to a relabelling
+  of it (`StabCode.IsEquivalent.exists_reindex_lcEquiv`);
+* every relabelling of the qubits of the stabilizer of Table 3.2 is locally Clifford
+  equivalent to it: the cyclic shift maps it to itself, a transposition is undone by one-qubit
+  Clifford operations, and the two generate all permutations;
+* locally Clifford equivalent stabilizers have code spaces related by a unitary on each qubit
+  (`StabCode.LCEquiv.exists_localUnitary`).
 
 ## Main statements
 
-* `FiveQubit513.isLocallyEquivalent_reindex`: the stabilizer of the five-qubit code is locally
-  equivalent to each of its relabellings.
-* `FiveQubit513.isLocallyEquivalent_cyclic`: every `[[5, 1, 3]]` stabilizer is locally
-  equivalent to the stabilizer of the five-qubit code.
+* `FiveQubit513.lcEquiv_reindex_cyclic`: the stabilizer of the five-qubit code is locally
+  Clifford equivalent to each of its relabellings.
+* `FiveQubit513.lcEquiv_cyclic`: every `[[5, 1, 3]]` stabilizer is locally Clifford equivalent
+  to the stabilizer of the five-qubit code.
 * `FiveQubit513.exists_localUnitary_eq_cyclic`, `FiveQubit513.exists_localUnitary_eq`: every
   `((5, 2, 3))` code is the five-qubit code up to a unitary on each qubit; any two such codes
   are related by a unitary on each qubit.
@@ -49,36 +49,36 @@ theorem reindex_finRotate_cyclic : cyclic.reindex (finRotate 5) = cyclic := by
   ext Q
   rw [StabCode.mem_reindex, ← reindex_finRotate_mem_cyclic_iff, MulEquiv.apply_symm_apply]
 
--- SKEL unit=g08.five_qubit_assembly size=M route=`H, H, S, HSH, S` on qubits `0..4`, then signs
+-- SKEL unit=g08.five_qubit_assembly size=M route=blocks `H, H, S, HSH, S`; `lcEquiv_iff_exists_hat`
 /-- Exchanging the qubits `0` and `1` of the stabilizer of the five-qubit code gives a
-stabilizer that is locally equivalent to it. -/
-theorem isLocallyEquivalent_reindex_swap :
-    (cyclic.reindex (Equiv.swap 0 1)).IsLocallyEquivalent cyclic := by
+stabilizer that is locally Clifford equivalent to it. -/
+theorem lcEquiv_reindex_swap_cyclic :
+    StabCode.LCEquiv (cyclic.reindex (Equiv.swap 0 1)) cyclic := by
   sorry
 
 -- SKEL unit=g08.five_qubit_assembly size=S route=`reindex (σ * τ)` is `reindex σ` of `reindex τ`
 /-- The permutations of the qubits that map the stabilizer of the five-qubit code to a locally
-equivalent stabilizer are closed under products. -/
-theorem isLocallyEquivalent_reindex_mul {σ τ : Equiv.Perm (Fin 5)}
-    (hσ : (cyclic.reindex σ).IsLocallyEquivalent cyclic)
-    (hτ : (cyclic.reindex τ).IsLocallyEquivalent cyclic) :
-    (cyclic.reindex (σ * τ)).IsLocallyEquivalent cyclic := by
+Clifford equivalent stabilizer are closed under products. -/
+theorem lcEquiv_reindex_mul_cyclic {σ τ : Equiv.Perm (Fin 5)}
+    (hσ : StabCode.LCEquiv (cyclic.reindex σ) cyclic)
+    (hτ : StabCode.LCEquiv (cyclic.reindex τ) cyclic) :
+    StabCode.LCEquiv (cyclic.reindex (σ * τ)) cyclic := by
   sorry
 
 -- SKEL unit=g08.five_qubit_assembly size=M route=`Equiv.Perm.closure_prime_cycle_swap`
-/-- **The stabilizer of the five-qubit code is locally equivalent to each of its
+/-- **The stabilizer of the five-qubit code is locally Clifford equivalent to each of its
 relabellings**: every permutation of the five qubits is undone by one-qubit Clifford
 operations. -/
-theorem isLocallyEquivalent_reindex (σ : Equiv.Perm (Fin 5)) :
-    (cyclic.reindex σ).IsLocallyEquivalent cyclic := by
+theorem lcEquiv_reindex_cyclic (σ : Equiv.Perm (Fin 5)) :
+    StabCode.LCEquiv (cyclic.reindex σ) cyclic := by
   sorry
 
-/-- **Every `[[5, 1, 3]]` stabilizer is locally equivalent to the stabilizer of the five-qubit
-code**: no permutation of the qubits is needed. -/
-theorem isLocallyEquivalent_cyclic (S : StabCode (Fin 5)) (hk : S.numLogical = 1)
-    (hd : S.DistGE 3) : S.IsLocallyEquivalent cyclic := by
-  obtain ⟨σ, h⟩ := (isEquivalent_cyclic S hk hd).exists_reindex_isLocallyEquivalent
-  exact h.trans (isLocallyEquivalent_reindex σ)
+/-- **Every `[[5, 1, 3]]` stabilizer is locally Clifford equivalent to the stabilizer of the
+five-qubit code**: no permutation of the qubits is needed. -/
+theorem lcEquiv_cyclic (S : StabCode (Fin 5)) (hk : S.numLogical = 1) (hd : S.DistGE 3) :
+    StabCode.LCEquiv S cyclic := by
+  obtain ⟨σ, h⟩ := (isEquivalent_cyclic S hk hd).exists_reindex_lcEquiv
+  exact h.trans (lcEquiv_reindex_cyclic σ)
 
 /-- **Uniqueness of the five-qubit code** (Gottesman, Section 8.2.2, p. 134): every
 `((5, 2, 3))` qubit code is carried by a unitary on each qubit to the code space of the
@@ -96,7 +96,7 @@ theorem exists_localUnitary_eq_cyclic (Q : QCode (Fin 5 → F2))
   have hd : S.DistGE 3 := StabCode.distGE_codeSpace_iff.1 (by
     rw [hS]
     exact (hE.distGE_iff 3).2 h.distGE)
-  obtain ⟨V, hV, hcs⟩ := (isLocallyEquivalent_cyclic S hk hd).exists_localUnitary
+  obtain ⟨V, hV, hcs⟩ := (lcEquiv_cyclic S hk hd).exists_localUnitary
   refine ⟨fun q => V q * U₁ q, fun q => mul_mem (hV q) (hU₁ q), ?_⟩
   rw [hcs, hS, QCode.localUnitary_localUnitary]
 
