@@ -274,10 +274,10 @@ theorem linearIndepOn_cosetState (C : CSSCode ι) :
   have h := congrArg (fun w => star (i : (ι → F2) → ℂ) ⬝ᵥ w) hg
   simp only [id, dotProduct_sum, dotProduct_smul, dotProduct_zero, smul_eq_mul] at h
   rw [Finset.sum_eq_single i] at h
-  · rw [horth _ i.2 _ i.2, ite_eq_left rfl] at h
+  · rw [horth _ i.property _ i.property, ite_eq_left rfl] at h
     exact (mul_eq_zero.1 h).resolve_right hcard
   · intro j _ hji
-    rw [horth _ i.2 _ j.2, ite_eq_right fun h => hji (Subtype.ext h.symm), mul_zero]
+    rw [horth _ i.property _ j.property, ite_eq_right fun h => hji (Subtype.ext h.symm), mul_zero]
   · intro hni
     exact absurd hi hni
 

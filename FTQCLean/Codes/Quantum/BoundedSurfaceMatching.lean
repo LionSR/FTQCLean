@@ -83,7 +83,7 @@ theorem eq_of_inr_mem_boundaryGraph {e : Sym2 (D ⊕ D)} (he : e ∈ boundaryGra
   rcases he with (⟨e₀, -, rfl⟩ | ⟨e₀, he₀, rfl⟩) | ⟨u, -, rfl⟩
   · exact absurd ha inr_notMem_map_inl
   · induction e₀ using Sym2.ind with
-    | h x y =>
+    | mk x y =>
       have hxy : x ≠ y := by simpa using (mem_filter.mp he₀).2
       rw [Sym2.map_mk] at ha ⊢
       rcases Sym2.mem_iff.mp ha with h | h
@@ -385,21 +385,21 @@ variable {V E : Type*} [DecidableEq V] [Fintype E] (ends : E → V × V)
 
 /-- The distance between two defects of the defect set `D`, on unordered pairs. -/
 noncomputable def defectDist (D : Finset V) : Sym2 {v // v ∈ D} → ℚ :=
-  Sym2.lift ⟨fun a b => (chainDist ends a.1 b.1 : ℚ), fun a b => by
+  Sym2.lift ⟨fun a b => (chainDist ends a.val b.val : ℚ), fun a b => by
     dsimp only; rw [chainDist_comm]⟩
 
 /-- The distance of the pair `s(a, b)` is `d(a, b)`. -/
 @[simp] theorem defectDist_mk (D : Finset V) (a b : {v // v ∈ D}) :
-    defectDist ends D s(a, b) = chainDist ends a.1 b.1 := rfl
+    defectDist ends D s(a, b) = chainDist ends a.val b.val := rfl
 
 /-- The distance from a defect of `D` to the rough boundaries `R`. -/
 noncomputable def defectRoughDist (R D : Finset V) (a : {v // v ∈ D}) : ℚ :=
-  roughDist ends R a.1
+  roughDist ends R a.val
 
 /-- Distances between defects are nonnegative. -/
 theorem defectDist_nonneg (D : Finset V) (e : Sym2 {v // v ∈ D}) : 0 ≤ defectDist ends D e := by
   induction e using Sym2.ind with
-  | h a b => exact Nat.cast_nonneg _
+  | mk a b => exact Nat.cast_nonneg _
 
 /-- Distances from defects to the rough boundaries are nonnegative. -/
 theorem defectRoughDist_nonneg (R D : Finset V) (a : {v // v ∈ D}) :
@@ -408,18 +408,18 @@ theorem defectRoughDist_nonneg (R D : Finset V) (a : {v // v ∈ D}) :
 
 /-- A shortest chain joining the two defects of a pair. -/
 noncomputable def pairChain (D : Finset V) : Sym2 {v // v ∈ D} → E → F2 :=
-  Sym2.lift ⟨fun a b => minChain ends (EndpointPairing.mark a.1 b.1), fun a b => by
+  Sym2.lift ⟨fun a b => minChain ends (EndpointPairing.mark a.val b.val), fun a b => by
     dsimp only; rw [mark_comm]⟩
 
 /-- The chain of the pair `s(a, b)` is a shortest chain with boundary `{a, b}`. -/
 @[simp] theorem pairChain_mk (D : Finset V) (a b : {v // v ∈ D}) :
-    pairChain ends D s(a, b) = minChain ends (EndpointPairing.mark a.1 b.1) := rfl
+    pairChain ends D s(a, b) = minChain ends (EndpointPairing.mark a.val b.val) := rfl
 
 /-- The chain of a pair weighs at most the distance of the pair. -/
 theorem hammingNorm_pairChain_le (D : Finset V) (e : Sym2 {v // v ∈ D}) :
     (hammingNorm (pairChain ends D e) : ℚ) ≤ defectDist ends D e := by
   induction e using Sym2.ind with
-  | h a b =>
+  | mk a b =>
     rw [pairChain_mk, defectDist_mk]
     exact_mod_cast hammingNorm_minChain_le ends _
 
@@ -428,7 +428,7 @@ pair of `P`, and of a shortest chain from each defect not covered by `P` to a ne
 boundary. -/
 noncomputable def routePairing (R D : Finset V) (P : Finset (Sym2 {v // v ∈ D})) : E → F2 :=
   ∑ e ∈ P, pairChain ends D e +
-    ∑ a ∈ univ \ cover P, minChain ends (EndpointPairing.mark a.1 (nearestRough ends R a.1))
+    ∑ a ∈ univ \ cover P, minChain ends (EndpointPairing.mark a.val (nearestRough ends R a.val))
 
 /-- The weight of a sum of chains is at most the sum of their weights. -/
 theorem hammingNorm_sum_le {ι : Type*} (s : Finset ι) (f : ι → E → F2) :
@@ -446,7 +446,7 @@ theorem hammingNorm_routePairing_le (R D : Finset V) (P : Finset (Sym2 {v // v �
       pairingCost (defectDist ends D) (defectRoughDist ends R D) P := by
   have h := (hammingNorm_add_le _ _).trans (Nat.add_le_add (hammingNorm_sum_le P
     (pairChain ends D)) (hammingNorm_sum_le (univ \ cover P)
-      fun a => minChain ends (EndpointPairing.mark a.1 (nearestRough ends R a.1))))
+      fun a => minChain ends (EndpointPairing.mark a.val (nearestRough ends R a.val))))
   rw [routePairing]
   refine (Nat.cast_le.mpr h).trans ?_
   push_cast
@@ -454,7 +454,7 @@ theorem hammingNorm_routePairing_le (R D : Finset V) (P : Finset (Sym2 {v // v �
   gcongr with e _ a _
   · exact hammingNorm_pairChain_le ends D e
   · rw [defectRoughDist]
-    exact_mod_cast hammingNorm_minChain_nearestRough_le ends R a.1
+    exact_mod_cast hammingNorm_minChain_nearestRough_le ends R a.val
 
 end Route
 
@@ -467,7 +467,7 @@ matching of the complete graph on `D`, with the same covered vertices. -/
 theorem exists_subtype_matching {D : Finset V} {P : Finset (Sym2 V)}
     (hP : IsMatching completeEdges P) (hPD : cover P ⊆ D) :
     ∃ Q : Finset (Sym2 {v // v ∈ D}), IsMatching completeEdges Q ∧
-      Q.image (Sym2.map Subtype.val) = P ∧ ∀ a, a ∈ cover Q ↔ a.1 ∈ cover P := by
+      Q.image (Sym2.map Subtype.val) = P ∧ ∀ a, a ∈ cover Q ↔ a.val ∈ cover P := by
   have hinj : Function.Injective (Sym2.map (Subtype.val : {v // v ∈ D} → V)) :=
     Sym2.map.injective Subtype.val_injective
   set Q : Finset (Sym2 {v // v ∈ D}) := univ.filter fun e => e.map Subtype.val ∈ P
@@ -479,7 +479,7 @@ theorem exists_subtype_matching {D : Finset V} {P : Finset (Sym2 V)}
       exact (mem_filter.mp he').2
     · intro he
       induction e using Sym2.ind with
-      | h x y =>
+      | mk x y =>
         have hx := hPD (mem_cover.mpr ⟨_, he, Sym2.mem_mk_left _ _⟩)
         have hy := hPD (mem_cover.mpr ⟨_, he, Sym2.mem_mk_right _ _⟩)
         exact mem_image.mpr
@@ -489,7 +489,7 @@ theorem exists_subtype_matching {D : Finset V} {P : Finset (Sym2 V)}
     refine mem_filter.mpr ⟨mem_univ _, ?_⟩
     have h' := (mem_filter.mp h).2
     rwa [Sym2.isDiag_map Subtype.val_injective] at h'
-  · exact hinj (hP.disjoint _ (mem_filter.mp he).2 _ (mem_filter.mp hf).2 a.1
+  · exact hinj (hP.disjoint _ (mem_filter.mp he).2 _ (mem_filter.mp hf).2 a.val
       (Sym2.mem_map.mpr ⟨a, hae, rfl⟩) (Sym2.mem_map.mpr ⟨a, haf, rfl⟩))
   · constructor
     · intro h
@@ -565,7 +565,7 @@ theorem exists_vertexPairing (z : E → F2) :
   intro z hzn
   by_cases hD : K.defects R z = ∅
   · exact ⟨∅, IsMatching.empty _, by simp [cover], by simp [hD]⟩
-  obtain ⟨u, hu⟩ := nonempty_iff_ne_empty.mpr hD
+  obtain ⟨u, hu⟩ := ne_empty_iff_nonempty.mp hD
   have hu' := (K.mem_defects R).1 hu
   set T := univ.filter fun e => z e ≠ 0 with hT
   have hzT : z = indicator T := eq_indicator_support z
@@ -642,7 +642,7 @@ theorem exists_pairing_cost_le {z : E → F2} {D : Finset V}
     rw [← himage, sum_image (Sym2.map.injective Subtype.val_injective).injOn, weight]
     refine sum_congr rfl fun e _ => ?_
     induction e using Sym2.ind with
-    | h a b => rfl
+    | mk a b => rfl
   have h2 : ∑ a ∈ univ \ cover Q, defectRoughDist K.ends R D a =
       ∑ u ∈ D \ cover P, (roughDist K.ends R u : ℚ) := by
     have : (univ \ cover Q).map (Function.Embedding.subtype _) = D \ cover P := by
@@ -650,7 +650,7 @@ theorem exists_pairing_cost_le {z : E → F2} {D : Finset V}
       simp only [mem_map, mem_sdiff, mem_univ, true_and, Function.Embedding.coe_subtype]
       constructor
       · rintro ⟨a, ha, rfl⟩
-        exact ⟨a.2, fun h => ha ((hcovQ a).2 h)⟩
+        exact ⟨a.property, fun h => ha ((hcovQ a).2 h)⟩
       · rintro ⟨hu, hPu⟩
         exact ⟨⟨u, hu⟩, fun h => hPu ((hcovQ _).1 h), rfl⟩
     rw [← this, sum_map]
@@ -661,12 +661,12 @@ theorem exists_pairing_cost_le {z : E → F2} {D : Finset V}
 omit [Fintype V] in
 /-- Summing the point masses of the elements of `D` gives the indicator of `D`. -/
 theorem sum_single_subtype (D : Finset V) (v : V) :
-    ∑ a : {x // x ∈ D}, (Pi.single a.1 1 : V → F2) v = if v ∈ D then 1 else 0 := by
+    ∑ a : {x // x ∈ D}, (Pi.single a.val 1 : V → F2) v = if v ∈ D then 1 else 0 := by
   by_cases hv : v ∈ D
   · rw [ite_eq_left hv, sum_eq_single ⟨v, hv⟩ (fun b _ hb => Pi.single_eq_of_ne
       (fun h => hb (Subtype.ext h.symm)) _) (by simp), Pi.single_eq_same]
   · rw [ite_eq_right hv]
-    exact sum_eq_zero fun a _ => Pi.single_eq_of_ne (by rintro rfl; exact hv a.2) _
+    exact sum_eq_zero fun a _ => Pi.single_eq_of_ne (by rintro rfl; exact hv a.property) _
 
 /-- **A cheap pairing routes to a chain with the given defects.** If a pairing of the defects
 `D` (off the rough boundaries) costs at most the number of edges, every pair and every unpaired
@@ -689,32 +689,32 @@ theorem defects_routePairing {D : Finset V} (hD : Disjoint D R)
   have hrough : ∀ a ∈ univ \ cover P, defectRoughDist K.ends R D a ≤ Fintype.card E :=
     fun a ha => (single_le_sum (fun a _ => defectRoughDist_nonneg K.ends R D a) ha).trans
       (by linarith)
-  set g : {v // v ∈ D} → V → F2 := fun a => Pi.single a.1 1 with hg
+  set g : {v // v ∈ D} → V → F2 := fun a => Pi.single a.val 1 with hg
   have hpairbd : ∀ e ∈ P, ∀ v ∉ R,
       bd K.ends (pairChain K.ends D e) v = ∑ x ∈ e.toFinset, g x v := by
     intro e he v _
     have hdiag := (mem_filter.mp (hP.subset he)).2
     have hle := hpair e he
     induction e using Sym2.ind with
-    | h a b =>
+    | mk a b =>
       have hab : a ≠ b := by simpa using hdiag
       rw [defectDist_mk] at hle
       rw [pairChain_mk, bd_minChain K.ends (by exact_mod_cast hle), Sym2.toFinset_mk_eq,
         sum_pair hab]
       rfl
   have hroughbd : ∀ a ∈ univ \ cover P, ∀ v ∉ R,
-      bd K.ends (minChain K.ends (EndpointPairing.mark a.1 (nearestRough K.ends R a.1))) v =
+      bd K.ends (minChain K.ends (EndpointPairing.mark a.val (nearestRough K.ends R a.val))) v =
         g a v := by
     intro a ha v hv
-    have hle : roughDist K.ends R a.1 ≤ Fintype.card E := by
+    have hle : roughDist K.ends R a.val ≤ Fintype.card E := by
       have := hrough a ha
       rw [defectRoughDist] at this
       exact_mod_cast this
     have hne := nonempty_of_roughDist_le K.ends hle
     rw [← chainDist_nearestRough K.ends hne] at hle
-    have hvn : v ≠ nearestRough K.ends R a.1 := by
+    have hvn : v ≠ nearestRough K.ends R a.val := by
       rintro rfl
-      exact hv (nearestRough_mem K.ends hne a.1)
+      exact hv (nearestRough_mem K.ends hne a.val)
     rw [bd_minChain K.ends hle, EndpointPairing.mark, Pi.add_apply, Pi.single_eq_of_ne hvn,
       add_zero]
   have htotal : ∀ v ∉ R, bd K.ends (routePairing K.ends R D P) v = ∑ a, g a v := by
@@ -723,7 +723,7 @@ theorem defects_routePairing {D : Finset V} (hD : Disjoint D R)
       rw [bd, mulVec_sum, Finset.sum_apply, cover, sum_biUnion hP.pairwiseDisjoint]
       exact sum_congr rfl fun e he => hpairbd e he v hv
     have e2 : bd K.ends (∑ a ∈ univ \ cover P,
-        minChain K.ends (EndpointPairing.mark a.1 (nearestRough K.ends R a.1))) v =
+        minChain K.ends (EndpointPairing.mark a.val (nearestRough K.ends R a.val))) v =
         ∑ x ∈ univ \ cover P, g x v := by
       rw [bd, mulVec_sum, Finset.sum_apply]
       exact sum_congr rfl fun a ha => hroughbd a ha v hv
@@ -805,13 +805,13 @@ theorem decode_via_boundary_maxWeight_card {z : E → F2} {D : Finset V} (hz : K
         hammingNorm (routePairing K.ends R D (pullPairing M)) ≤ hammingNorm z' := by
   refine K.decode_via_boundary_maxWeight hz (fun e => ?_) (fun a => ?_) hM
   · induction e using Sym2.ind with
-    | h a b =>
-      have := chainDist_le_card_add_one K.ends a.1 b.1
+    | mk a b =>
+      have := chainDist_le_card_add_one K.ends a.val b.val
       rw [defectDist_mk]
-      have : (chainDist K.ends a.1 b.1 : ℚ) ≤ Fintype.card E + 1 := by exact_mod_cast this
+      have : (chainDist K.ends a.val b.val : ℚ) ≤ Fintype.card E + 1 := by exact_mod_cast this
       linarith
-  · have := roughDist_le_card_add_one K.ends R a.1
-    have : (roughDist K.ends R a.1 : ℚ) ≤ Fintype.card E + 1 := by exact_mod_cast this
+  · have := roughDist_le_card_add_one K.ends R a.val
+    have : (roughDist K.ends R a.val : ℚ) ≤ Fintype.card E + 1 := by exact_mod_cast this
     rw [defectRoughDist]
     linarith
 

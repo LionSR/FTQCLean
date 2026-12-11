@@ -223,8 +223,8 @@ theorem IsFTCtrl.round_isMeasRound [Nonempty L]
     refine iSup_le fun S => ?_
     rw [supportedOperators_eq_span_piKron, Submodule.span_le]
     rintro _ ⟨B, rfl⟩
-    exact (hI.round_piKron_catVec_isMeasRound m (S := S.1) (fun p => if p ∈ S.1 then B p else 1)
-      (fun p hp => by simp [hp]) hΛ hΛT).mono (by have := S.2; omega)
+    exact (hI.round_piKron_catVec_isMeasRound m (S := S.val) (fun p => if p ∈ S.val then B p else 1)
+      (fun p hp => by simp [hp]) hΛ hΛT).mono (by have := S.property; omega)
   have hle : filterSpace (X := fun _ : Fin n => ZMod r) (QuditCat.catCode r (Fin n)) s ≤ P := by
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨E, hE, ψ, hψ, rfl⟩
@@ -443,7 +443,7 @@ theorem lemma135_deterministic_of_isMeasRound {V : Matrix.unitaryGroup (lam → 
   rw [coe_teleportCorr] at hC
   exact IdealDecoder.measBlocks_correct_isFTPrep_of_isMeasRound
     (fun a ha => by
-      rw [pow_two, conjOps_mul_self V.2 (S.isHermitian (hM.isGeneratedBy.mem ⟨a, ha⟩))])
-    hA hB hC hB₀ (fun y => correction_mulVec V.2 hM.isGeneratedBy hS hξ hξ0 oA hQ y) ψ
+      rw [pow_two, conjOps_mul_self V.property (S.isHermitian (hM.isGeneratedBy.mem ⟨a, ha⟩))])
+    hA hB hC hB₀ (fun y => correction_mulVec V.property hM.isGeneratedBy hS hξ hξ0 oA hQ y) ψ
 
 end Lemma135Derived

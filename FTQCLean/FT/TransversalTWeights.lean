@@ -72,7 +72,7 @@ private theorem exp_nat_mul_pi_div_four_I_mod (k : ℕ) :
       exact_mod_cast (Nat.div_add_mod k 8).symm
     rw [hnat]
     ring
-  rw [hsplit, Complex.exp_add, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow, one_mul]
+  rw [hsplit, Complex.exp_add, Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow, one_mul]
 
 /-- **Eq. (11.38)** (Gottesman, Section 11.5.1): if every word of `C_X` (the book's `C₂⊥`) has
 weight divisible by `8` and `wt(u · x)` is divisible by `4` for every `x ∈ C_X`, then the
