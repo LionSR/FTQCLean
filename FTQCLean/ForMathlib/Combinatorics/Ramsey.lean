@@ -21,6 +21,7 @@ matter). A set `T` is `b`-*monochromatic* if every pair inside `T` has colour `b
 * **Erdős's lower bound** (`Ramsey.exists_no_mono`). If `2 C(n, k) < 2^{C(k, 2)}`, some colouring
   of the pairs of an `n`-set has no monochromatic `k`-set: `R(k, k) > n`. A fixed `k`-set is
   monochromatic for a `2^{1 - C(k, 2)}` fraction of colourings; take a union bound.
+  In particular `R(k, k) > 2^{k/2}` for `k ≥ 3` (`Ramsey.exists_no_mono_of_sq_le`).
 * **Spencer's lower bound** (`Ramsey.exists_no_mono_lll`). The same conclusion holds if
   `e (C(k, 2) C(n - 2, k - 2) + 1) ≤ 2^{C(k, 2) - 1}`, by the Local Lemma: the event for `T`
   depends only on events for `k`-sets sharing a pair with `T`.
@@ -246,5 +247,51 @@ theorem exists_no_mono_lll {k : ℕ} (hk : 2 ≤ k)
   obtain ⟨⟨u, hu, hu'⟩, ⟨w, hw, hw'⟩⟩ := hc ⟨T, hT⟩
   exact ⟨fun hm => Bool.false_ne_true (hw'.symm.trans (hm w hw)),
     fun hm => Bool.false_ne_true ((hm u hu).symm.trans hu')⟩
+
+omit [Fintype V] in
+theorem four_mul_two_pow_lt_factorial_sq {k : ℕ} (hk : 3 ≤ k) : 4 * 2 ^ k < (k.factorial) ^ 2 := by
+  induction k, hk using Nat.le_induction with
+  | base => decide
+  | succ k hk ih =>
+    rw [Nat.factorial_succ, mul_pow, pow_succ]
+    have h1 : 2 ≤ (k + 1) ^ 2 := by nlinarith
+    calc 4 * (2 ^ k * 2) = 2 * (4 * 2 ^ k) := by ring
+      _ < 2 * k.factorial ^ 2 := by omega
+      _ ≤ (k + 1) ^ 2 * k.factorial ^ 2 := Nat.mul_le_mul_right _ h1
+
+/-- **`R(k, k) > 2^{k/2}`** (Erdős): for `k ≥ 3`, if `n² ≤ 2^k` some colouring of the pairs of an
+`n`-set has no monochromatic `k`-set. -/
+theorem exists_no_mono_of_sq_le {k : ℕ} (hk : 3 ≤ k) (hn : Fintype.card V ^ 2 ≤ 2 ^ k) :
+    ∃ c : Finset V → Bool, ∀ T : Finset V, #T = k → ¬ Mono c true T ∧ ¬ Mono c false T := by
+  refine exists_no_mono ?_
+  set n := Fintype.card V
+  set C := n.choose k
+  -- `k! C ≤ n^k`
+  have h1 : k.factorial * C ≤ n ^ k := by
+    rw [← Nat.descFactorial_eq_factorial_mul_choose]
+    exact Nat.descFactorial_le_pow n k
+  have h2 : (n ^ k) ^ 2 ≤ 2 ^ (k * k) := by
+    rw [← pow_mul, mul_comm k 2, pow_mul, pow_mul]
+    exact Nat.pow_le_pow_left hn k
+  have hck : k.choose 2 * 2 = k * (k - 1) := by
+    rw [Nat.choose_two_right]
+    exact Nat.div_mul_cancel (Nat.even_mul_pred_self k).two_dvd
+  have hkk : k * k = k * (k - 1) + k := by
+    obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+    simp only [Nat.add_sub_cancel]
+    ring
+  have h3 := four_mul_two_pow_lt_factorial_sq hk
+  -- `(2 C)² (k!)² ≤ 4 · 2^{k²} < (k!)² 2^{k(k-1)}`
+  have hP : 0 < 2 ^ (k * (k - 1)) := by positivity
+  have key : (2 * C) ^ 2 * k.factorial ^ 2 < 2 ^ (k * (k - 1)) * k.factorial ^ 2 := by
+    calc (2 * C) ^ 2 * k.factorial ^ 2 = 4 * (k.factorial * C) ^ 2 := by ring
+      _ ≤ 4 * (n ^ k) ^ 2 := Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h1 2)
+      _ ≤ 4 * 2 ^ (k * k) := Nat.mul_le_mul_left _ h2
+      _ = 2 ^ (k * (k - 1)) * (4 * 2 ^ k) := by rw [hkk, pow_add]; ring
+      _ < 2 ^ (k * (k - 1)) * k.factorial ^ 2 := Nat.mul_lt_mul_of_pos_left h3 hP
+  have key' : (2 * C) ^ 2 < (2 ^ k.choose 2) ^ 2 := by
+    rw [← pow_mul, hck]
+    exact Nat.lt_of_mul_lt_mul_right key
+  exact lt_of_pow_lt_pow_left₀ 2 (Nat.zero_le _) key'
 
 end Ramsey
