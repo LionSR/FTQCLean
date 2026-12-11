@@ -24,6 +24,11 @@ A **Hadamard matrix** of order `n` is an `n × n` matrix `H` with entries `±1` 
   `H_{xy} = 1` for `x = y`, `χ(y - x)` otherwise, is Hadamard. Orthogonality of two core rows is
   the Jacobi sum identity `∑_t χ(t) χ(t - a) = -1` for `a ≠ 0` (`Hadamard.sum_χ_mul_χ_sub`),
   together with `χ(-1) = -1`. This gives orders `4, 8, 12, 20, 24, 32, 44, 48, …`.
+* **Paley II** (`Hadamard.isHadamard_paley2`). For a prime `p ≡ 1 (mod 4)` the bordered matrix
+  `C` with zero diagonal, border `1` and core `χ(y - x)` is symmetric with `C Cᵀ = p I`
+  (`Hadamard.conf_mul`), and `C ⊗ [[1, 1], [1, -1]] + I ⊗ [[1, -1], [-1, -1]]` is Hadamard of
+  order `2 (p + 1)`: the cross terms cancel because `C` is symmetric. This gives orders
+  `12, 28, 36, 60, 76, …`.
 * **Hadamard codes** (`Hadamard.two_mul_hammingDist`). Two distinct rows, read as binary words,
   are at Hamming distance exactly `n / 2`.
 
@@ -245,6 +250,156 @@ theorem isHadamard_paley (hp : p % 4 = 3) : IsHadamard (paley p) := by
         simp [hxx]
 
 end Paley
+
+/-! ### Paley's second construction -/
+
+section PaleyII
+
+variable {p : ℕ} [Fact p.Prime]
+
+theorem ringChar_ne_two_of_one (hp : p % 4 = 1) : ringChar (ZMod p) ≠ 2 := by
+  rw [ZMod.ringChar_zmod_n]
+  omega
+
+theorem χ_neg_one_of_one (hp : p % 4 = 1) : χ p (-1) = 1 := by
+  rw [χ, quadraticChar_neg_one (ringChar_ne_two_of_one hp), ZMod.card]
+  exact ZMod.χ₄_nat_one_mod_four hp
+
+/-- **The Jacobi sum identity** `∑_t χ(t) χ(t - a) = -1` for `a ≠ 0`, `p ≡ 1 (mod 4)`. -/
+theorem sum_χ_mul_χ_sub_of_one (hp : p % 4 = 1) {a : ZMod p} (ha : a ≠ 0) :
+    ∑ t, χ p t * χ p (t - a) = -1 := by
+  have hJ : jacobiSum (χ p) (χ p) = -1 := by
+    have h := jacobiSum_nontrivial_inv (quadraticChar_ne_one (ringChar_ne_two_of_one hp))
+    rw [MulChar.IsQuadratic.inv (quadraticChar_isQuadratic (F := ZMod p)),
+      χ_neg_one_of_one hp] at h
+    exact h
+  rw [← Fintype.sum_bijective (a * ·) (mulLeft_bijective₀ a ha) (fun x => χ p a * χ p a *
+    (χ p (-1) * (χ p x * χ p (1 - x)))) _ fun x => ?_]
+  · rw [← mul_sum, ← mul_sum, ← jacobiSum, hJ, χ_mul_self ha, χ_neg_one_of_one hp]
+    ring
+  · rw [show a * x - a = a * ((-1) * (1 - x)) by ring, map_mul, map_mul, map_mul]
+    ring
+
+theorem sum_χ_mul_self : ∑ t, χ p t * χ p t = (p : ℤ) - 1 := by
+  have : ∀ t : ZMod p, χ p t * χ p t = 1 - if t = 0 then 1 else 0 := by
+    intro t
+    by_cases ht : t = 0
+    · simp [ht]
+    · simp only [ht, ite_false, sub_zero]
+      exact χ_mul_self ht
+  rw [Finset.sum_congr rfl fun t _ => this t, sum_sub_distrib]
+  simp
+
+theorem sum_χ_sub (hp : p % 4 = 1) (x : ZMod p) : ∑ y, χ p (y - x) = 0 := by
+  rw [Fintype.sum_equiv (Equiv.subRight x) (fun y => χ p (y - x)) (χ p) fun y => rfl]
+  exact quadraticChar_sum_zero (ringChar_ne_two_of_one hp)
+
+/-- The symmetric **conference matrix** of order `p + 1`: zero diagonal, `1` on the border and
+`χ(y - x)` in the core. -/
+noncomputable def conf (p : ℕ) [Fact p.Prime] : Matrix (Option (ZMod p)) (Option (ZMod p)) ℤ
+  | none, none => 0
+  | none, some _ => 1
+  | some _, none => 1
+  | some x, some y => χ p (y - x)
+
+theorem conf_transpose (hp : p % 4 = 1) : (conf p)ᵀ = conf p := by
+  ext i j
+  rcases i with _ | x <;> rcases j with _ | y
+  · rfl
+  · rfl
+  · rfl
+  · simp only [transpose_apply, conf]
+    rw [show x - y = (-1) * (y - x) by ring, map_mul, χ_neg_one_of_one hp, one_mul]
+
+theorem conf_self (i : Option (ZMod p)) : conf p i i = 0 := by
+  rcases i with _ | x
+  · rfl
+  · simp [conf]
+
+theorem conf_cases {i j : Option (ZMod p)} (hij : i ≠ j) : conf p i j = 1 ∨ conf p i j = -1 := by
+  rcases i with _ | x <;> rcases j with _ | y
+  · exact absurd rfl hij
+  · exact Or.inl rfl
+  · exact Or.inl rfl
+  · exact quadraticChar_dichotomy (sub_ne_zero.2 fun h => hij (by rw [h]))
+
+/-- **The conference matrix satisfies `C Cᵀ = p I`.** -/
+theorem conf_mul (hp : p % 4 = 1) : conf p * conf p = (p : ℤ) • (1 : Matrix _ _ ℤ) := by
+  ext i k
+  rw [Matrix.mul_apply, Fintype.sum_option, Matrix.smul_apply, Matrix.one_apply]
+  rcases i with _ | x <;> rcases k with _ | x'
+  · simp [conf]
+  · simp only [conf, mul_one, zero_add, reduceCtorEq, ite_false, smul_zero]
+    rw [Fintype.sum_congr _ (fun y => χ p (y - x')) fun y => by
+      rw [one_mul, show x' - y = (-1) * (y - x') by ring, map_mul, χ_neg_one_of_one hp,
+        one_mul]]
+    exact sum_χ_sub hp x'
+  · simp only [conf, mul_zero, zero_add, reduceCtorEq, ite_false, smul_zero, mul_one]
+    exact sum_χ_sub hp x
+  · simp only [conf, mul_one, Option.some.injEq]
+    have hsym : ∀ y, χ p (y - x) * χ p (x' - y) = χ p (y - x) * χ p (y - x') := fun y => by
+      rw [show x' - y = (-1) * (y - x') by ring, map_mul, χ_neg_one_of_one hp, one_mul]
+    simp only [hsym]
+    by_cases hxx : x = x'
+    · subst hxx
+      rw [Fintype.sum_equiv (Equiv.subRight x) (fun y => χ p (y - x) * χ p (y - x))
+        (fun t => χ p t * χ p t) fun y => rfl, sum_χ_mul_self]
+      simp
+    · rw [Fintype.sum_equiv (Equiv.subRight x) (fun y => χ p (y - x) * χ p (y - x'))
+        (fun t => χ p t * χ p (t - (x' - x))) fun y => by
+          simp only [Equiv.subRight_apply]
+          ring_nf,
+        sum_χ_mul_χ_sub_of_one hp (sub_ne_zero.2 (Ne.symm hxx))]
+      simp [hxx]
+
+/-- The auxiliary `2 × 2` matrix `[[1, -1], [-1, -1]]`. -/
+def K₂ : Matrix (Fin 2) (Fin 2) ℤ := !![1, -1; -1, -1]
+
+/-- **Paley's second Hadamard matrix** `C ⊗ H₂ + I ⊗ K₂`, of order `2 (p + 1)`. -/
+noncomputable def paley2 (p : ℕ) [Fact p.Prime] :
+    Matrix (Option (ZMod p) × Fin 2) (Option (ZMod p) × Fin 2) ℤ :=
+  conf p ⊗ₖ H₂ + (1 : Matrix (Option (ZMod p)) (Option (ZMod p)) ℤ) ⊗ₖ K₂
+
+/-- **Paley's second theorem:** for a prime `p ≡ 1 (mod 4)` there is a Hadamard matrix of
+order `2 (p + 1)`. -/
+theorem isHadamard_paley2 (hp : p % 4 = 1) : IsHadamard (paley2 p) := by
+  refine ⟨fun ⟨i, k⟩ ⟨j, l⟩ => ?_, ?_⟩
+  · simp only [paley2, Matrix.add_apply, kroneckerMap_apply, one_apply]
+    by_cases hij : i = j
+    · subst hij
+      simp only [conf_self, zero_mul, ite_true, one_mul, zero_add]
+      fin_cases k <;> fin_cases l <;> simp [K₂]
+    · simp only [hij, ite_false, zero_mul, add_zero]
+      rcases conf_cases hij with h | h <;> rcases isHadamard_H₂.1 k l with h' | h' <;>
+        simp [h, h']
+  · have hHK : H₂ * K₂ᵀ + K₂ * H₂ᵀ = 0 := by
+      ext a b
+      simp only [Matrix.add_apply, Matrix.mul_apply, Fin.sum_univ_two, transpose_apply]
+      fin_cases a <;> fin_cases b <;> simp [H₂, K₂]
+    have hKK : K₂ * K₂ᵀ = (2 : ℤ) • (1 : Matrix (Fin 2) (Fin 2) ℤ) := by
+      ext a b
+      simp only [Matrix.smul_apply, Matrix.mul_apply, Fin.sum_univ_two, transpose_apply]
+      fin_cases a <;> fin_cases b <;> simp [K₂]
+    have hHH : H₂ * H₂ᵀ = (2 : ℤ) • (1 : Matrix (Fin 2) (Fin 2) ℤ) := by
+      simpa using isHadamard_H₂.2
+    have hT := conf_transpose hp
+    calc paley2 p * (paley2 p)ᵀ
+        = (conf p * (conf p)ᵀ) ⊗ₖ (H₂ * H₂ᵀ) + (conf p ⊗ₖ (H₂ * K₂ᵀ) +
+          (conf p)ᵀ ⊗ₖ (K₂ * H₂ᵀ)) + (1 : Matrix (Option (ZMod p)) _ ℤ) ⊗ₖ (K₂ * K₂ᵀ) := by
+          simp only [paley2, transpose_add, ← kroneckerMap_transpose, Matrix.add_mul,
+            Matrix.mul_add, ← mul_kronecker_mul, transpose_one, Matrix.one_mul, Matrix.mul_one]
+          abel
+      _ = ((p : ℤ) • (1 : Matrix (Option (ZMod p)) _ ℤ)) ⊗ₖ
+            ((2 : ℤ) • (1 : Matrix (Fin 2) (Fin 2) ℤ)) +
+          (1 : Matrix (Option (ZMod p)) _ ℤ) ⊗ₖ ((2 : ℤ) • (1 : Matrix (Fin 2) (Fin 2) ℤ)) := by
+          rw [hT, conf_mul hp, hHH, hKK, ← kronecker_add, hHK, kronecker_zero, add_zero]
+      _ = _ := by
+          rw [smul_kronecker, kronecker_smul, one_kronecker_one, smul_smul,
+            ← add_smul, Fintype.card_prod, Fintype.card_option, ZMod.card, Fintype.card_fin]
+          push_cast
+          ring_nf
+
+end PaleyII
 
 /-! ### Hadamard codes -/
 
