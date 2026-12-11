@@ -483,6 +483,561 @@ noncomputable def selBits {Q : Type} [DecidableEq Q] (D : Finset Q) (sel : (Q �
     (R : Finset G1) (r : Fin 2) (p : Fin D.card → F2) : F2 :=
   if r = 0 then (selCode R (sel (extD D p))).1 else (selCode R (sel (extD D p))).2
 
+section Sector
+variable {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L]
+
+/-- **A gate acting on the qubits of `Q` controlled by the register**: if every `M c` leaves
+the qubits of `E` unchanged and the register content `ρ a` and the sign `σ a` of the state
+depend only on the qubits of `E`, the state stays a register-recorded copy of `N φ`. -/
+theorem liftF_mulVec_sector {Φ : (Q ⊕ L → F2) → ℂ} {φ : (Q → F2) → ℂ} {ρ : (Q → F2) → L → F2}
+    {σ : (Q → F2) → ℂ} (hΦ : ∀ a c, Φ (Sum.elim a c) = if c = ρ a then σ a * φ a else 0)
+    (E : Q → Prop) (hρ : ∀ a a', (∀ q, E q → a q = a' q) → ρ a = ρ a')
+    (hσ : ∀ a a', (∀ q, E q → a q = a' q) → σ a = σ a')
+    (M : (L → F2) → Matrix (Q → F2) (Q → F2) ℂ) (hM : ∀ c q, E q → Keeps (M c) q)
+    (N : Matrix (Q → F2) (Q → F2) ℂ) (hMN : ∀ a a', M (ρ a) a a' = N a a') (a : Q → F2)
+    (c : L → F2) :
+    (liftF M *ᵥ Φ) (Sum.elim a c) = if c = ρ a then σ a * (N *ᵥ φ) a else 0 := by
+  have hag : ∀ c a', M c a a' ≠ 0 → ∀ q, E q → a q = a' q := fun c a' h q hq => by
+    by_contra h'
+    exact h (hM c q hq a a' h')
+  rw [liftF_mulVec]
+  simp only [mulVec, dotProduct, hΦ]
+  split_ifs with hc
+  · subst hc
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun a' _ => ?_
+    by_cases h0 : M (ρ a) a a' = 0
+    · rw [h0, ← hMN, h0]; simp
+    · have e := hag _ a' h0
+      rw [← hρ a a' e, ← hσ a a' e, ite_eq_left rfl, hMN]
+      ring
+  · refine Finset.sum_eq_zero fun a' _ => ?_
+    by_cases h0 : M c a a' = 0
+    · rw [h0, zero_mul]
+    · rw [ite_eq_right fun h => hc (h.trans (hρ a a' (hag c a' h0)).symm), mul_zero]
+
+/-- **A Pauli fault on the qubits and the register**: it shifts the register content by its `X`
+part, and multiplies the sign by the sign of its `Z` part on the register. -/
+theorem pmat_elim_mulVec_sector {Φ : (Q ⊕ L → F2) → ℂ} {φ : (Q → F2) → ℂ}
+    {ρ : (Q → F2) → L → F2} {σ : (Q → F2) → ℂ}
+    (hΦ : ∀ a c, Φ (Sum.elim a c) = if c = ρ a then σ a * φ a else 0) (x z : Q → F2)
+    (xr zr : L → F2) (a : Q → F2) (c : L → F2) :
+    (pmat (Sum.elim x xr) (Sum.elim z zr) *ᵥ Φ) (Sum.elim a c) =
+      if c = ρ (a + x) + xr then (sg (zr ⬝ᵥ ρ (a + x)) * σ (a + x)) * (pmat x z *ᵥ φ) a
+      else 0 := by
+  rw [mulVec_pmat, mulVec_pmat, elim_add, hΦ, dot_elim]
+  have hiff : c + xr = ρ (a + x) ↔ c = ρ (a + x) + xr := by
+    constructor <;> intro h
+    · rw [← h, add_assoc, F2.vec_add_self, add_zero]
+    · rw [h, add_assoc, F2.vec_add_self, add_zero]
+  by_cases hc : c = ρ (a + x) + xr
+  · rw [ite_eq_left (hiff.mpr hc), ite_eq_left hc, hiff.mpr hc]
+    simp only [sg_add, Sum.elim_inl, Sum.elim_inr]
+    ring
+  · rw [ite_eq_right fun h => hc (hiff.mp h), ite_eq_right hc, mul_zero]
+
+/-- **A classical program on the qubits and the register**: if it permutes the basis and leaves
+the qubits of `Q` unchanged, it replaces the register content `ρ a` by its image. -/
+theorem perm_mulVec_sector {Φ : (Q ⊕ L → F2) → ℂ} {φ : (Q → F2) → ℂ}
+    {ρ : (Q → F2) → L → F2} {σ : (Q → F2) → ℂ}
+    (hΦ : ∀ a c, Φ (Sum.elim a c) = if c = ρ a then σ a * φ a else 0)
+    (M : Matrix (Q ⊕ L → F2) (Q ⊕ L → F2) ℂ) (act : (Q ⊕ L → F2) → Q ⊕ L → F2)
+    (hM : ∀ v, M *ᵥ Pi.single v 1 = Pi.single (act v) 1)
+    (hinl : ∀ v q, act v (.inl q) = v (.inl q)) (a : Q → F2) (c : L → F2) :
+    (M *ᵥ Φ) (Sum.elim a c) =
+      if c = (fun r => act (Sum.elim a (ρ a)) (.inr r)) then σ a * φ a else 0 := by
+  have hMe : ∀ y v, M y v = if y = act v then 1 else 0 := fun y v => by
+    have := congrFun (hM v) y
+    rw [mulVec_single_one] at this
+    simpa [Pi.single_apply] using this
+  have hact : ∀ a', act (Sum.elim a' (ρ a')) =
+      Sum.elim a' (fun r => act (Sum.elim a' (ρ a')) (.inr r)) := fun a' => by
+    funext y
+    rcases y with q | r
+    · exact hinl _ q
+    · rfl
+  simp only [mulVec, dotProduct, hMe, ite_mul, one_mul, zero_mul]
+  rw [sum_sumElim]
+  rw [Finset.sum_congr rfl fun a' _ => Finset.sum_eq_single (ρ a')
+    (fun c' _ hc' => by simp [hΦ, hc']) (by simp)]
+  simp only [hΦ, ite_true]
+  rw [Finset.sum_eq_single a]
+  · rw [hact]
+    simp only [elim_eq_elim, true_and, Sum.elim_inr]
+    by_cases hc : c = fun r => act (Sum.elim a (ρ a)) (.inr r) <;> simp [hc]
+  · intro a' _ ha'
+    rw [hact]
+    simp [elim_eq_elim, Ne.symm ha']
+  · simp
+
+omit [Fintype Q] [Fintype L] in
+/-- The restriction of a bit string on `Q ⊕ L` to a set whose qubits of `Q` form `T`. -/
+theorem maskTo_elim {T' : Finset (Q ⊕ L)} {T : Finset Q} (hT : ∀ q, Sum.inl q ∈ T' ↔ q ∈ T)
+    (v : Q ⊕ L → F2) :
+    maskTo T' v = Sum.elim (maskTo T fun q => v (.inl q)) fun r => maskTo T' v (.inr r) := by
+  funext y
+  rcases y with q | r
+  · simp [maskTo, hT]
+  · rfl
+
+/-- A sign has norm one. -/
+theorem normSq_sg (b : F2) : Complex.normSq (sg b) = 1 := by
+  rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp
+
+/-- **The last gate of a block, with its fault**: a gate `g'` on `Q ⊕ L` whose matrix acts on
+`Q` by `M c` on the register content `c`, faulty on its whole support, acts on a
+register-recorded state as the gate `g` faulty on its target, with the register content and the
+sign changed by the fault. -/
+theorem kraus_mulVec_sector {Φ : (Q ⊕ L → F2) → ℂ} {φ : (Q → F2) → ℂ}
+    {ρ : (Q → F2) → L → F2} {σ : (Q → F2) → ℂ}
+    (hΦ : ∀ a c, Φ (Sum.elim a c) = if c = ρ a then σ a * φ a else 0)
+    (E : Q → Prop) (hρ : ∀ a a', (∀ q, E q → a q = a' q) → ρ a = ρ a')
+    (hσ : ∀ a a', (∀ q, E q → a q = a' q) → σ a = σ a')
+    (g' : Gate (Q ⊕ L)) (g : Gate Q) (M : (L → F2) → Matrix (Q → F2) (Q → F2) ℂ)
+    (hg' : g'.mat = liftF M) (hM : ∀ c q, E q → Keeps (M c) q)
+    (hMN : ∀ a a', M (ρ a) a a' = g.mat a a')
+    (hT : ∀ q, Sum.inl q ∈ g'.fsupp true ↔ q ∈ g.fsupp false) (f' : Flt (Q ⊕ L))
+    (a : Q → F2) (c : L → F2) :
+    (g'.kraus true f' *ᵥ Φ) (Sum.elim a c) =
+      if c = ρ (a + maskTo (g.fsupp false) (fun q => f'.1 (.inl q))) +
+          fun r => maskTo (g'.fsupp true) f'.1 (.inr r) then
+        (sg ((fun r => maskTo (g'.fsupp true) f'.2 (.inr r)) ⬝ᵥ
+          ρ (a + maskTo (g.fsupp false) (fun q => f'.1 (.inl q)))) *
+          σ (a + maskTo (g.fsupp false) (fun q => f'.1 (.inl q)))) *
+          (g.kraus false ((fun q => f'.1 (.inl q)), fun q => f'.2 (.inl q)) *ᵥ φ) a
+      else 0 := by
+  have hA := liftF_mulVec_sector hΦ E hρ hσ M hM g.mat hMN
+  have hB := pmat_elim_mulVec_sector hA (maskTo (g.fsupp false) (fun q => f'.1 (.inl q)))
+    (maskTo (g.fsupp false) (fun q => f'.2 (.inl q)))
+    (fun r => maskTo (g'.fsupp true) f'.1 (.inr r))
+    (fun r => maskTo (g'.fsupp true) f'.2 (.inr r)) a c
+  rw [← maskTo_elim hT, ← maskTo_elim hT, ← hg', mulVec_mulVec, mulVec_mulVec] at hB
+  exact hB
+
+/-- With faults only at labels where they vanish, the evolution is the product of the gate
+matrices. -/
+theorem evol_eq_foldl {Λ : Type} (full : Bool) (F : Λ → Flt Q) (P : List (Λ × Gate Q))
+    (hP : ∀ y ∈ P, F y.1 = 0) :
+    evol full F P = (P.map Prod.snd).foldl (fun N g => g.mat * N) 1 := by
+  induction P using List.reverseRecOn with
+  | nil => rfl
+  | append_singleton P y ih =>
+    rw [evol_snoc, ih fun z hz => hP z (by simp [hz]), List.map_append, List.foldl_append]
+    have hm : ∀ T : Finset Q, maskTo T (0 : Q → F2) = 0 := fun T => funext fun q => by
+      simp [maskTo]
+    simp only [List.map_cons, List.map_nil, List.foldl_cons, List.foldl_nil]
+    rw [Gate.kraus, hP y (by simp), Prod.fst_zero, Prod.snd_zero, hm, pmat_zero_zero',
+      one_mul]
+
+end Sector
+section Refine
+
+variable {Out : Type}
+
+namespace Circuit
+
+variable (C : Circuit Out)
+
+/-- The gates of the circuit from the location `l` on, the gate of `l` first. -/
+def suffixAt (l : C.L) : List (C.L × Gate C.Q) := C.prog.dropWhile fun y => decide (y.1 ≠ l)
+
+/-- The qubits that no gate from the location `l` on targets. -/
+def deadAt (l : C.L) : Finset C.Q := univ.filter fun q => ∀ y ∈ C.suffixAt l, y.2.tgt ≠ q
+
+/-- The gate at the location `l`. -/
+def gateAt (l : C.L) : Option (Gate C.Q) := (C.suffixAt l).head?.map Prod.snd
+
+/-- **The fresh registers of the refinement**: for every location `l`, the registers of the
+selector program of the qubits dead at `l`. -/
+abbrev FReg : Type := Σ l : C.L, SelReg (C.deadAt l).card
+
+/-- The fresh registers are finite. -/
+instance : Fintype C.FReg := inferInstanceAs (Fintype (Σ l : C.L, SelReg (C.deadAt l).card))
+
+/-- The fresh registers have decidable equality. -/
+instance : DecidableEq C.FReg :=
+  inferInstanceAs (DecidableEq (Σ l : C.L, SelReg (C.deadAt l).card))
+
+/-- The registers of the location `l` among the fresh registers. -/
+def regEmb (l : C.L) : SelReg (C.deadAt l).card ↪ C.FReg :=
+  ⟨Sigma.mk (β := fun l => SelReg (C.deadAt l).card) l, sigma_mk_injective⟩
+
+/-- **The selector program of the location `l`**: for a selection that is not constant, the
+selector program of its code on the qubits dead at `l`; otherwise nothing. -/
+noncomputable def selAt (l : C.L) : List (Gate (C.Q ⊕ C.FReg)) :=
+  match C.gateAt l with
+  | some (.mux _ sel _ _ _) =>
+    if ∀ u v, sel u = sel v then [] else
+      selProg (C.deadAt l) (C.regEmb l) (selBits (C.deadAt l) sel (univ.image sel))
+  | _ => []
+
+/-- **The gate replacing the gate of the location `l`**: a `CNOT` stays; a constant selection
+becomes a gate without controls; any other selection becomes the gate controlled by the two
+outputs of the selector program of `l`, decoded. -/
+noncomputable def finGateAt (l : C.L) : Option (Gate (C.Q ⊕ C.FReg)) :=
+  match C.gateAt l with
+  | none => none
+  | some (.cx c t h) => some (.cx (.inl c) (.inl t) (by simpa using h))
+  | some (.mux _ sel t _ _) => some <|
+    if ∀ u v, sel u = sel v then Gate.u1 (sel 0) (.inl t) else
+      .mux {outQ _ (C.regEmb l) 0, outQ _ (C.regEmb l) 1}
+        (fun w => selDecode (univ.image sel) (w (outQ _ (C.regEmb l) 0))
+          (w (outQ _ (C.regEmb l) 1))) (.inl t)
+        (fun u v h => by rw [h _ (by simp), h _ (by simp)]) (by simp [outQ])
+
+/-- The labels of the refinement: the locations of the circuit, and the gates of the selector
+programs. -/
+abbrev FLab : Type := C.L ⊕ Σ l : C.L, Fin (C.selAt l).length
+
+/-- **The gates replacing the location `l`**: its selector program, then its gate. -/
+noncomputable def blockAt (l : C.L) : List (C.FLab × Gate (C.Q ⊕ C.FReg)) :=
+  List.ofFn (fun j : Fin (C.selAt l).length => (.inr ⟨l, j⟩, (C.selAt l).get j)) ++
+    (C.finGateAt l).toList.map fun g => (.inl l, g)
+
+/-- **The refinement with gates of at most two controls** (Gottesman, Section 15.3.1): the
+qubits of the circuit and the fresh registers, the blocks of the locations in order, the same
+magic qubits and the readout of the qubits of the circuit. -/
+noncomputable def fanInTwo : Circuit Out where
+  Q := C.Q ⊕ C.FReg
+  L := C.FLab
+  prog := C.prog.flatMap fun x => C.blockAt x.1
+  magic := C.magic.map ⟨Sum.inl, Sum.inl_injective⟩
+  readout w := C.readout fun q => w (.inl q)
+
+variable {C}
+
+/-- With distinct labels, the gates from the location of `x` on are `x` and the gates after
+it. -/
+theorem suffixAt_eq (hn : C.Nodup) {P₁ P₂ : List (C.L × Gate C.Q)} {x : C.L × Gate C.Q}
+    (hP : C.prog = P₁ ++ x :: P₂) : C.suffixAt x.1 = x :: P₂ := by
+  have hn' : ∀ y ∈ P₁, y.1 ≠ x.1 := by
+    have := hn
+    rw [Nodup, hP, List.map_append, List.nodup_append] at this
+    exact fun y hy => this.2.2 _ (List.mem_map_of_mem hy) _ (by simp)
+  rw [suffixAt, hP, List.dropWhile_append_of_pos fun y hy => by simpa using hn' y hy,
+    List.dropWhile_cons_of_neg (by simp)]
+
+/-- With distinct labels, the gate at the location of `x` is the gate of `x`. -/
+theorem gateAt_eq (hn : C.Nodup) {P₁ P₂ : List (C.L × Gate C.Q)} {x : C.L × Gate C.Q}
+    (hP : C.prog = P₁ ++ x :: P₂) : C.gateAt x.1 = some x.2 := by
+  rw [gateAt, suffixAt_eq hn hP]
+  rfl
+
+/-- With distinct labels, the qubits dead at the location of `x` are those that neither `x`
+nor a later gate targets. -/
+theorem mem_deadAt (hn : C.Nodup) {P₁ P₂ : List (C.L × Gate C.Q)} {x : C.L × Gate C.Q}
+    (hP : C.prog = P₁ ++ x :: P₂) (q : C.Q) :
+    q ∈ C.deadAt x.1 ↔ ∀ y ∈ x :: P₂, y.2.tgt ≠ q := by
+  rw [deadAt, suffixAt_eq hn hP]
+  simp
+
+/-- The initial state of the refinement: the initial state of the circuit with clear
+registers. -/
+theorem init_fanInTwo (a : C.Q → F2) (c : C.FReg → F2) :
+    C.fanInTwo.init (Sum.elim a c) = if c = 0 then C.init a else 0 := by
+  change ∏ q : C.Q ⊕ C.FReg, (if q ∈ C.magic.map ⟨Sum.inl, Sum.inl_injective⟩ then
+    GateTeleportation.magicStateT (Sum.elim a c q) else if Sum.elim a c q = 0 then 1 else 0) = _
+  rw [Fintype.prod_sum_type]
+  have h1 : (∏ q : C.Q, (if (Sum.inl q : C.Q ⊕ C.FReg) ∈ C.magic.map ⟨Sum.inl, Sum.inl_injective⟩
+      then GateTeleportation.magicStateT (Sum.elim a c (.inl q))
+      else if Sum.elim a c (.inl q) = 0 then 1 else 0)) = C.init a :=
+    Finset.prod_congr rfl fun q _ => by
+      simp only [Finset.mem_map, Function.Embedding.coeFn_mk, Sum.inl.injEq, exists_eq_right]
+      rfl
+  have h2 : (∏ r : C.FReg, (if (Sum.inr r : C.Q ⊕ C.FReg) ∈ C.magic.map ⟨Sum.inl, Sum.inl_injective⟩
+      then GateTeleportation.magicStateT (Sum.elim a c (.inr r))
+      else if Sum.elim a c (.inr r) = 0 then 1 else 0)) = if c = 0 then 1 else 0 := by
+    by_cases hc : c = 0
+    · subst hc
+      rw [ite_eq_left rfl]
+      exact Finset.prod_eq_one fun r _ => by simp
+    · obtain ⟨r, hr⟩ := Function.ne_iff.mp hc
+      rw [ite_eq_right hc]
+      refine Finset.prod_eq_zero (Finset.mem_univ r) ?_
+      simp only [Pi.zero_apply] at hr
+      simp only [Finset.mem_map, Function.Embedding.coeFn_mk, reduceCtorEq, and_false,
+        exists_false, ite_false]
+      exact ite_eq_right hr
+  rw [h1, h2]
+  split_ifs <;> simp
+
+
+/-- The fault of a location of the circuit read off the fault of its gate in the refinement:
+its part on the qubits of the circuit. -/
+def fltOf (F' : C.FLab → Flt (C.Q ⊕ C.FReg)) (l : C.L) : Flt C.Q :=
+  (fun q => (F' (.inl l)).1 (.inl q), fun q => (F' (.inl l)).2 (.inl q))
+
+/-- With faults only at the gates of the locations, the evolution of the block of `l` is the
+selector program of `l` followed by the gate of `l` with its fault. -/
+theorem evol_blockAt (F' : C.FLab → Flt (C.Q ⊕ C.FReg)) (hF' : ∀ l, F' (.inr l) = 0)
+    (l : C.L) :
+    evol true F' (C.blockAt l) = evol true F' ((C.finGateAt l).toList.map fun g => (.inl l, g)) *
+      (C.selAt l).foldl (fun N g => g.mat * N)
+        (1 : Matrix (C.Q ⊕ C.FReg → F2) (C.Q ⊕ C.FReg → F2) ℂ) := by
+  rw [blockAt, evol_append, evol_eq_foldl true F'
+    (List.ofFn fun j : Fin (C.selAt l).length => (.inr ⟨l, j⟩, (C.selAt l).get j)) fun y hy => ?_]
+  · rw [List.map_ofFn]
+    congr 2
+    exact List.ofFn_get _
+  · obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hy
+    exact hF' _
+
+/-- The gates of the selector program of `l` are classical, with at most two controls, a target
+in the registers of `l`, and controls dead at `l` or in the registers. -/
+theorem selAt_gate {l : C.L} {g : Gate (C.Q ⊕ C.FReg)} (hg : g ∈ C.selAt l) :
+    g.ctrl.card ≤ 2 ∧ g.XType ∧ (∃ w, g.tgt = .inr ⟨l, w⟩) ∧
+      ∀ x ∈ g.ctrl, (∃ q ∈ C.deadAt l, x = .inl q) ∨ ∃ r, x = .inr r := by
+  unfold selAt at hg
+  split at hg
+  · split_ifs at hg
+    · simp at hg
+    · obtain ⟨h₁, h₂, ⟨w, h₃⟩, h₄⟩ := selProg_gate _ _ _ hg
+      refine ⟨h₁, h₂, ⟨w, h₃⟩, fun x hx => ?_⟩
+      rcases h₄ x hx with h | ⟨w, h⟩
+      · exact .inl h
+      · exact .inr ⟨_, h⟩
+  · simp at hg
+
+/-- The selector program of `l` does not change the qubits of the circuit. -/
+theorem progAct_selAt_inl (l : C.L) (s : C.Q ⊕ C.FReg → F2) (q : C.Q) :
+    progAct (C.selAt l) s (.inl q) = s (.inl q) :=
+  progAct_apply_of_forall_ne _ _ fun g hg => by
+    obtain ⟨w, h⟩ := (selAt_gate hg).2.2.1
+    rw [h]
+    exact Sum.inl_ne_inr
+
+/-- With distinct labels, the gates after `x` have other labels. -/
+theorem fst_ne_of_mem_suffix (hn : C.Nodup) {P₁ P₂ : List (C.L × Gate C.Q)}
+    {x : C.L × Gate C.Q} (hP : C.prog = P₁ ++ x :: P₂) {y : C.L × Gate C.Q} (hy : y ∈ P₂) :
+    y.1 ≠ x.1 := by
+  have := hn
+  rw [Nodup, hP, List.map_append, List.nodup_append, List.map_cons, List.nodup_cons] at this
+  exact fun h => this.2.1.1 (h ▸ List.mem_map_of_mem hy)
+
+/-- **The invariant of the refinement**: after the blocks of a prefix `Pre` of the program, the
+state of the refinement is the state of the circuit after `Pre`, recorded in the registers by a
+content `ρ a` and multiplied by a sign `σ a` that depend only on the qubits that no later gate
+targets; the registers of the later locations are clear. -/
+theorem fanInTwo_sector (hn : C.Nodup) (hd : C.CtrlDead) (h4 : C.Sel4)
+    (F' : C.FLab → Flt (C.Q ⊕ C.FReg)) (hF' : ∀ l, F' (.inr l) = 0)
+    (v₀ : (C.Q ⊕ C.FReg → F2) → ℂ) (hv₀ : ∀ a c, v₀ (Sum.elim a c) = if c = 0 then C.init a else 0)
+    (Pre Rest : List (C.L × Gate C.Q)) (hP : C.prog = Pre ++ Rest) :
+    ∃ (ρ : (C.Q → F2) → C.FReg → F2) (σ : (C.Q → F2) → ℂ),
+      (∀ a c, (evol true F' (Pre.flatMap fun x => C.blockAt x.1) *ᵥ v₀)
+          (Sum.elim a c) = if c = ρ a then σ a * (evol false (C.fltOf F') Pre *ᵥ C.init) a
+          else 0) ∧
+      (∀ a a', (∀ q, (∀ y ∈ Rest, y.2.tgt ≠ q) → a q = a' q) → ρ a = ρ a' ∧ σ a = σ a') ∧
+      (∀ a, ∀ y ∈ Rest, ∀ w, ρ a ⟨y.1, w⟩ = 0) ∧ ∀ a, Complex.normSq (σ a) = 1 := by
+  induction Pre using List.reverseRecOn generalizing Rest with
+  | nil =>
+    refine ⟨fun _ => 0, fun _ => 1, fun a c => ?_, fun _ _ _ => ⟨rfl, rfl⟩,
+      fun _ _ _ _ => rfl, fun _ => by simp⟩
+    simp only [List.flatMap_nil, evol_nil, one_mulVec, one_mul]
+    exact hv₀ a c
+  | append_singleton Pre x ih =>
+    have hP' : C.prog = Pre ++ x :: Rest := by simp [hP]
+    obtain ⟨ρ, σ, hΦ, hdep, hz, hnorm⟩ := ih (x :: Rest) hP'
+    obtain ⟨l, g⟩ := x
+    set E : C.Q → Prop := fun q => ∀ y ∈ (l, g) :: Rest, y.2.tgt ≠ q with hE
+    have hgate : C.gateAt l = some g := gateAt_eq hn hP'
+    have hdead : ∀ q, q ∈ C.deadAt l ↔ E q := mem_deadAt hn hP'
+    have hne : ∀ y ∈ Rest, y.1 ≠ l := fun y hy => fst_ne_of_mem_suffix hn hP' hy
+    have hρ : ∀ a a', (∀ q, E q → a q = a' q) → ρ a = ρ a' := fun a a' h => (hdep a a' h).1
+    have hσ : ∀ a a', (∀ q, E q → a q = a' q) → σ a = σ a' := fun a a' h => (hdep a a' h).2
+    have hz' : ∀ a, ∀ y ∈ Rest, ∀ w, ρ a ⟨y.1, w⟩ = 0 :=
+      fun a y hy => hz a y (List.mem_cons_of_mem _ hy)
+    have hEt : ∀ q, E q → q ≠ g.tgt := fun q hq h => hq (l, g) List.mem_cons_self h.symm
+    set φ := evol false (C.fltOf F') Pre *ᵥ C.init
+    have final : ∀ (Ψ : (C.Q ⊕ C.FReg → F2) → ℂ) (ρ' : (C.Q → F2) → C.FReg → F2),
+        (∀ a c, Ψ (Sum.elim a c) = if c = ρ' a then σ a * φ a else 0) →
+        (∀ a a', (∀ q, E q → a q = a' q) → ρ' a = ρ' a') →
+        (∀ a, ∀ y ∈ Rest, ∀ w, ρ' a ⟨y.1, w⟩ = 0) →
+        ∀ (g' : Gate (C.Q ⊕ C.FReg)) (M : (C.FReg → F2) → Matrix (C.Q → F2) (C.Q → F2) ℂ),
+        g'.mat = liftF M → (∀ c q, E q → Keeps (M c) q) →
+        (∀ a a', M (ρ' a) a a' = g.mat a a') →
+        (∀ q, Sum.inl q ∈ g'.fsupp true ↔ q ∈ g.fsupp false) →
+        (∀ r, Sum.inr r ∈ g'.fsupp true → r.1 = l) →
+        ∃ (ρ₁ : (C.Q → F2) → C.FReg → F2) (σ₁ : (C.Q → F2) → ℂ),
+          (∀ a c, (g'.kraus true (F' (.inl l)) *ᵥ Ψ) (Sum.elim a c) =
+            if c = ρ₁ a then σ₁ a * (g.kraus false (C.fltOf F' l) *ᵥ φ) a else 0) ∧
+          (∀ a a', (∀ q, (∀ y ∈ Rest, y.2.tgt ≠ q) → a q = a' q) →
+            ρ₁ a = ρ₁ a' ∧ σ₁ a = σ₁ a') ∧
+          (∀ a, ∀ y ∈ Rest, ∀ w, ρ₁ a ⟨y.1, w⟩ = 0) ∧ ∀ a, Complex.normSq (σ₁ a) = 1 := by
+      intro Ψ ρ' hΨ hρ' hz₁ g' M hg' hM hMN hT hT'
+      set f' := F' (.inl l)
+      set x₀ := maskTo (g.fsupp false) fun q => f'.1 (.inl q)
+      refine ⟨fun a => ρ' (a + x₀) + fun r => maskTo (g'.fsupp true) f'.1 (.inr r),
+        fun a => sg ((fun r => maskTo (g'.fsupp true) f'.2 (.inr r)) ⬝ᵥ ρ' (a + x₀)) *
+          σ (a + x₀),
+        kraus_mulVec_sector hΨ E hρ' hσ g' g M hg' hM hMN hT f', fun a a' h => ?_,
+        fun a y hy w => ?_, fun a => ?_⟩
+      · have h' : ∀ q, E q → (a + x₀) q = (a' + x₀) q := fun q hq => by
+          rw [Pi.add_apply, Pi.add_apply, h q fun y hy => hq y (List.mem_cons_of_mem _ hy)]
+        simp only [hρ' _ _ h', hσ _ _ h']
+        exact ⟨trivial, trivial⟩
+      · have hm : Sum.inr ⟨y.1, w⟩ ∉ g'.fsupp true := fun h => hne y hy (hT' _ h)
+        simp [hz₁ _ y hy w, maskTo, hm]
+      · rw [map_mul, normSq_sg, hnorm, one_mul]
+    have hev1 : ∀ g' : Gate (C.Q ⊕ C.FReg), C.finGateAt l = some g' →
+        evol true F' ((Pre ++ [(l, g)]).flatMap fun x => C.blockAt x.1) =
+          g'.kraus true (F' (.inl l)) * (C.selAt l).foldl (fun N g => g.mat * N) 1 *
+            evol true F' (Pre.flatMap fun x => C.blockAt x.1) := fun g' hg' => by
+      rw [List.flatMap_append, evol_append, List.flatMap_singleton, evol_blockAt F' hF', hg']
+      simp [evol]
+    have hev2 : evol false (C.fltOf F') (Pre ++ [(l, g)]) *ᵥ C.init =
+        g.kraus false (C.fltOf F' l) *ᵥ φ := by
+      rw [evol_snoc, ← mulVec_mulVec]
+    simp only [hev2]
+    cases g with
+    | cx c t h =>
+      have hsel : C.selAt l = [] := by simp [selAt, hgate]
+      have hfin : C.finGateAt l = some (.cx (.inl c) (.inl t) (by simpa using h)) := by
+        simp [finGateAt, hgate]
+      simp only [hev1 _ hfin, hsel, List.foldl_nil, Matrix.mul_one]
+      rw [← mulVec_mulVec]
+      exact final _ ρ hΦ hρ hz' _ (fun _ => Clifford.cnot c t) (cnot_inl c t)
+        (fun _ q hq => keeps_cnot (hEt q hq)) (fun _ _ => rfl) (by simp [Gate.fsupp])
+        (by simp [Gate.fsupp])
+    | mux S sel t hsel ht =>
+      by_cases hc : ∀ u v, sel u = sel v
+      · have hsl : C.selAt l = [] := by
+          simp only [selAt, hgate]
+          rw [ite_eq_left hc]
+        have hfin : C.finGateAt l = some (Gate.u1 (sel 0) (.inl t)) := by
+          simp only [finGateAt, hgate]
+          rw [ite_eq_left hc]
+        simp only [hev1 _ hfin, hsl, List.foldl_nil, Matrix.mul_one]
+        rw [← mulVec_mulVec]
+        exact final _ ρ hΦ hρ hz' _ (fun _ => (sel 0).mat t) (G1_mat_inl (sel 0) t)
+          (fun _ q hq => keeps_g1 _ (hEt q hq)) (fun a a' => by rw [hc 0 a]; rfl)
+          (by simp [Gate.fsupp, Gate.u1]) (by simp [Gate.fsupp, Gate.u1])
+      · set R := univ.image sel
+        set P := selProg (C.deadAt l) (C.regEmb l) (selBits (C.deadAt l) sel R)
+        have hsl : C.selAt l = P := by
+          simp only [selAt, hgate]
+          rw [ite_eq_right hc]
+        set g' : Gate (C.Q ⊕ C.FReg) := .mux {outQ _ (C.regEmb l) 0, outQ _ (C.regEmb l) 1}
+          (fun w => selDecode R (w (outQ _ (C.regEmb l) 0)) (w (outQ _ (C.regEmb l) 1)))
+          (.inl t) (fun u v h => by rw [h _ (by simp), h _ (by simp)]) (by simp [outQ])
+        have hfin : C.finGateAt l = some g' := by
+          simp only [finGateAt, hgate]
+          rw [ite_eq_right hc]
+        have hR : R.card ≤ 4 := by
+          obtain ⟨R₀, hR₀, hR₀'⟩ := h4 (l, .mux S sel t hsel ht) (by rw [hP']; simp)
+          exact (Finset.card_le_card fun g hg => by
+            obtain ⟨u, -, rfl⟩ := Finset.mem_image.mp hg
+            exact hR₀' u).trans hR₀
+        have hseld : ∀ u v : C.Q → F2, (∀ q ∈ C.deadAt l, u q = v q) → sel u = sel v := by
+          obtain ⟨D, hD, hD'⟩ := hd Pre Rest (l, .mux S sel t hsel ht) hP'
+          exact fun u v h => hD u v fun q hq => h q ((hdead q).mpr (hD' q hq))
+        simp only [hev1 _ hfin, hsl]
+        rw [← mulVec_mulVec, ← mulVec_mulVec]
+        have hPg : ∀ x ∈ P, x.XType := fun x hx => (selProg_gate _ _ _ hx).2.1
+        set ρ' : (C.Q → F2) → C.FReg → F2 := fun a r => progAct P (Sum.elim a (ρ a)) (.inr r)
+        have hΨ := perm_mulVec_sector hΦ _ (progAct P) (foldl_mat_mulVec_single hPg)
+          (fun v q => progAct_flatMap_inl _ _ _ _ v q)
+        have hout : ∀ a r, ρ' a ⟨l, .inl r⟩ = selBits (C.deadAt l) sel R r
+            fun i => a (dq _ i) := fun a r => by
+          have := progAct_selProg_outQ (C.deadAt l) (C.regEmb l) (selBits (C.deadAt l) sel R)
+            (Sum.elim a (ρ a)) (fun p j => hz a _ List.mem_cons_self (.inr (p, j))) r
+          have h0 : ρ a ⟨l, .inl r⟩ = 0 := hz a _ List.mem_cons_self (.inl r)
+          simp only [outQ, Sum.elim_inr, Sum.elim_inl] at this
+          rw [show ρ' a ⟨l, .inl r⟩ = progAct P (Sum.elim a (ρ a)) (.inr ((C.regEmb l) (.inl r)))
+            from rfl, this]
+          change ρ a ⟨l, .inl r⟩ + _ = _
+          rw [h0, zero_add]
+        refine final _ ρ' hΨ (fun a a' h => funext fun r => ?_) (fun a y hy w => ?_) g'
+          (fun c => (selDecode R (c ⟨l, .inl 0⟩) (c ⟨l, .inl 1⟩)).mat t) ?_
+          (fun _ q hq => keeps_g1 _ (hEt q hq)) (fun a a' => ?_) ?_ ?_
+        · have hρa := hρ a a' h
+          refine progAct_congr P (fun y => (∃ q ∈ C.deadAt l, y = .inl q) ∨ ∃ r, y = .inr r)
+            (fun g hg => ?_) (fun y hy => ?_) _ (.inr ⟨r, rfl⟩)
+          · obtain ⟨-, -, ⟨w, h₃⟩, h₄⟩ := selProg_gate _ _ _ hg
+            exact ⟨fun x hx => (h₄ x hx).imp id fun ⟨w, h⟩ => ⟨_, h⟩, .inr ⟨_, h₃⟩⟩
+          · rcases hy with ⟨q, hq, rfl⟩ | ⟨r, rfl⟩
+            · exact h q ((hdead q).mp hq)
+            · exact congrFun hρa r
+        · change progAct P _ _ = 0
+          rw [progAct_apply_of_forall_ne _ _ fun g hg => ?_]
+          · exact hz' a y hy w
+          · obtain ⟨-, -, ⟨w', h₃⟩, -⟩ := selProg_gate _ _ _ hg
+            rw [h₃]
+            simp [regEmb, hne y hy]
+        · refine matrix_ext_elim fun a c a' c' => ?_
+          change (selDecode R (c ⟨l, .inl 0⟩) (c ⟨l, .inl 1⟩)).mat (Sum.inl t) (Sum.elim a c)
+            (Sum.elim a' c') = _
+          rw [G1_mat_inl, liftF_apply, liftF_apply]
+        · change (selDecode R (ρ' a ⟨l, .inl 0⟩) (ρ' a ⟨l, .inl 1⟩)).mat t a a' =
+            (sel a).mat t a a'
+          rw [hout, hout]
+          simp only [selBits, ↓reduceIte, Fin.isValue, one_ne_zero]
+          rw [selDecode_selCode hR (Finset.mem_image_of_mem _ (Finset.mem_univ _)),
+            hseld _ _ fun q hq => extD_apply_of_mem _ a hq]
+        · intro q
+          simp [g', Gate.fsupp, outQ]
+        · intro r hr
+          simp only [g', Gate.fsupp, outQ, regEmb, Function.Embedding.coeFn_mk, ite_true,
+            Finset.mem_insert, Finset.mem_singleton, reduceCtorEq, false_or, Sum.inr.injEq] at hr
+          rcases hr with rfl | rfl <;> rfl
+
+/-- The gates of the block of `l`: those of the selector program of `l`, and the gate replacing
+the gate of `l`. -/
+theorem mem_blockAt {l : C.L} {y : C.FLab × Gate (C.Q ⊕ C.FReg)} (hy : y ∈ C.blockAt l) :
+    (∃ j, y.1 = .inr ⟨l, j⟩ ∧ y.2 ∈ C.selAt l) ∨ (y.1 = .inl l ∧ C.finGateAt l = some y.2) := by
+  rcases List.mem_append.mp hy with hy | hy
+  · obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hy
+    exact .inl ⟨j, rfl, List.get_mem _ _⟩
+  · obtain ⟨g, hg, rfl⟩ := List.mem_map.mp hy
+    exact .inr ⟨rfl, Option.mem_toList.mp hg⟩
+
+/-- The gate replacing a gate has at most two controls. -/
+theorem card_ctrl_finGateAt {l : C.L} {g : Gate (C.Q ⊕ C.FReg)} (hg : C.finGateAt l = some g) :
+    g.ctrl.card ≤ 2 := by
+  unfold finGateAt at hg
+  split at hg
+  · simp at hg
+  · obtain rfl := Option.some.inj hg
+    simp [Gate.ctrl]
+  · obtain rfl := Option.some.inj hg
+    split_ifs <;> simp [Gate.ctrl, Gate.u1, Finset.card_le_two]
+
+/-- The labels of the block of `l` belong to `l`. -/
+theorem loc_of_mem_blockAt {l : C.L} {y : C.FLab × Gate (C.Q ⊕ C.FReg)}
+    (hy : y ∈ C.blockAt l) : Sum.elim id Sigma.fst y.1 = l := by
+  rcases mem_blockAt hy with ⟨j, h, -⟩ | ⟨h, -⟩ <;> rw [h] <;> rfl
+
+/-- The gates of one block have distinct labels. -/
+theorem nodup_blockAt (l : C.L) : ((C.blockAt l).map Prod.fst).Nodup := by
+  rw [blockAt, List.map_append, List.nodup_append, List.map_ofFn, List.map_map]
+  refine ⟨List.nodup_ofFn.mpr fun i j h => ?_, ?_, fun a ha b hb => ?_⟩
+  · simpa using h
+  · cases C.finGateAt l <;> simp
+  · obtain ⟨i, rfl⟩ := List.mem_ofFn.mp ha
+    obtain ⟨g, -, rfl⟩ := List.mem_map.mp hb
+    simp
+
+/-- The refinement has distinct labels. -/
+theorem fanInTwo_nodup (hn : C.Nodup) : C.fanInTwo.Nodup := by
+  change ((C.prog.flatMap fun x => C.blockAt x.1).map Prod.fst).Nodup
+  rw [List.map_flatMap, List.nodup_flatMap]
+  refine ⟨fun x _ => nodup_blockAt x.1, (List.pairwise_map.mp hn).imp fun {a b} hab => ?_⟩
+  intro z hza hzb
+  obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hza
+  obtain ⟨y', hy', hyy⟩ := List.mem_map.mp hzb
+  exact hab ((loc_of_mem_blockAt hy).symm.trans (hyy ▸ loc_of_mem_blockAt hy'))
+
+/-- The refinement has at most two controls per gate. -/
+theorem fanInTwo_fanIn : C.fanInTwo.FanIn 2 := by
+  intro y hy
+  obtain ⟨x, -, hy⟩ := List.mem_flatMap.mp hy
+  rcases mem_blockAt hy with ⟨j, -, h⟩ | ⟨-, h⟩
+  · exact (selAt_gate h).1
+  · exact card_ctrl_finGateAt h
+
+end Circuit
+
+end Refine
+
 section Synthesis
 
 /-- **Two selector bits by classical gates of fan-in two**: a selection `sel` with at most four
@@ -549,8 +1104,44 @@ theorem exists_fanIn_two_refinement [DecidableEq Out] (C : Circuit Out) (hn : C.
       ∀ F' : C'.L → Flt C'.Q, (∀ l', l' ∉ Set.range fin → F' l' = 0) →
         ∃ F : C.L → Flt C.Q, (∀ l, F l ≠ 0 → F' (fin l) ≠ 0) ∧
           C'.law true F' = C.law false F := by
-  -- SKEL unit=g15.mfu_fanin_synth size=L route=fresh register per gate; sectors of dead qubits
-  sorry
+  refine ⟨C.fanInTwo, Sum.inl, Sum.inl_injective, Circuit.fanInTwo_nodup hn,
+    Circuit.fanInTwo_fanIn, fun x hx hc => ?_, fun F' hF' => ?_⟩
+  · obtain ⟨P₁, P₂, hP⟩ := List.append_of_mem hx
+    have hgate := Circuit.gateAt_eq hn hP
+    obtain ⟨l, g⟩ := x
+    cases g with
+    | cx c t h => exact hc.elim
+    | mux S sel t hsel ht =>
+      refine ⟨(.inl l, Gate.u1 (sel 0) (.inl t)), List.mem_flatMap.mpr ⟨_, hx, ?_⟩, rfl, rfl⟩
+      refine List.mem_append_right _ (List.mem_map.mpr ⟨_, Option.mem_toList.mpr ?_, rfl⟩)
+      simp only [Circuit.finGateAt, hgate]
+      rw [ite_eq_left (show ∀ u v, sel u = sel v from hc)]
+      rfl
+  · have hF'' : ∀ l, F' (.inr l) = 0 := fun l => hF' _ fun ⟨l', h⟩ => Sum.inl_ne_inr h
+    refine ⟨C.fltOf F', fun l hl h => hl ?_, funext fun o => ?_⟩
+    · simp [Circuit.fltOf, h]
+      rfl
+    obtain ⟨ρ, σ, hΦ, -, -, hnorm⟩ := Circuit.fanInTwo_sector hn hd h4 F' hF'' C.fanInTwo.init
+      Circuit.init_fanInTwo C.prog [] (List.append_nil _).symm
+    change ∑ y : C.Q ⊕ C.FReg → F2, (if C.readout (fun q => y (.inl q)) = o then
+      Complex.normSq ((evol true F' (C.prog.flatMap fun x => C.blockAt x.1) *ᵥ
+        C.fanInTwo.init) y) else 0) = _
+    rw [← (Equiv.sumArrowEquivProdArrow _ _ _).symm.sum_comp, Fintype.sum_prod_type]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    simp only [Equiv.sumArrowEquivProdArrow, Equiv.coe_fn_symm_mk]
+    rw [Finset.sum_eq_single (ρ a)]
+    · simp only [Sum.elim_inl]
+      have h1 := hΦ a (ρ a)
+      rw [ite_eq_left rfl] at h1
+      erw [h1]
+      rw [map_mul, hnorm, one_mul]
+      rfl
+    · intro c _ hc
+      have h1 := hΦ a c
+      rw [ite_eq_right hc] at h1
+      erw [h1]
+      simp
+    · simp
 
 variable {A : FCircuit Out} (lv : ILevel A)
 
