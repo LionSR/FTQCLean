@@ -471,6 +471,7 @@ import FTQCLean.FT.Universality
 import FTQCLean.ForMathlib.Coding.Hamming
 import FTQCLean.ForMathlib.Coding.RankCertificate
 import FTQCLean.ForMathlib.Coding.KraftConverse
+import FTQCLean.ForMathlib.Coding.EliasCodes
 import FTQCLean.ForMathlib.Coding.NoiselessCoding
 import FTQCLean.ForMathlib.Coding.BlockCoding
 import FTQCLean.ForMathlib.Coding.ShannonEntropy
