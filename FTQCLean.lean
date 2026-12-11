@@ -869,3 +869,7 @@ import FTQCLean.FT.Tower.PhaseCodeCausal
 import FTQCLean.FT.Tower.PhaseCodeUniversal
 import FTQCLean.FT.Tower.PhaseCodePhysical
 import FTQCLean.FT.Tower.PhaseCodeInject
+import FTQCLean.FT.ExRec.HilbertMemoryMPAlgebra
+import FTQCLean.FT.ExRec.HilbertMemoryMPRects
+import FTQCLean.FT.SurfaceFactoryDelivery
+import FTQCLean.FT.SurfaceRegisterCNOT
