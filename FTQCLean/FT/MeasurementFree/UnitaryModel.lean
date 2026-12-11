@@ -307,18 +307,18 @@ the location. With `full = true` a fault acts on every qubit of its location; wi
 `full = false` the fault of a multiplexed gate acts on its target only. -/
 noncomputable def noisy (full : Bool) : NoisyCircuit C.L Out where
   Real Φ := {F : C.L → Flt C.Q // ∀ l, l ∉ Φ → F l = 0}
-  out F := C.law full F.1
+  out F := C.law full F.val
   ideal := C.law full 0
-  isProbDist_out F := C.isProbDist_law full F.1
+  isProbDist_out F := C.isProbDist_law full F.val
   isProbDist_ideal := C.isProbDist_law full 0
   out_empty F := by
-    have : F.1 = 0 := funext fun l => F.2 l (Finset.notMem_empty l)
-    change C.law full F.1 = _
+    have : F.val = 0 := funext fun l => F.property l (Finset.notMem_empty l)
+    change C.law full F.val = _
     rw [this]
 
 /-- The outcome distribution of a realization is the outcome distribution of its faults. -/
 theorem noisy_out (full : Bool) {Φ : Finset C.L} (F : (C.noisy full).Real Φ) :
-    (C.noisy full).out F = C.law full F.1 := rfl
+    (C.noisy full).out F = C.law full F.val := rfl
 
 end Circuit
 
@@ -337,12 +337,12 @@ theorem sum_superset_image_le {N : NoisyCircuit Loc Out} (ν : AdvNoise N I) (π
   classical
   set fib : Loc' → Finset Loc := fun l' => {l | π l = l'}
   -- the image of a section of `π` over `S`
-  set T : (∀ a ∈ S, Loc) → Finset Loc := fun p => S.attach.image fun x => p x.1 x.2
-  have hT : ∀ p ∈ S.pi fib, ∏ l ∈ T p, ν.rate l = ∏ x ∈ S.attach, ν.rate (p x.1 x.2) := by
+  set T : (∀ a ∈ S, Loc) → Finset Loc := fun p => S.attach.image fun x => p x.val x.property
+  have hT : ∀ p ∈ S.pi fib, ∏ l ∈ T p, ν.rate l = ∏ x ∈ S.attach, ν.rate (p x.val x.property) := by
     intro p hp
     refine Finset.prod_image fun x _ y _ hxy => Subtype.ext ?_
-    have hx := (Finset.mem_filter.1 (Finset.mem_pi.1 hp x.1 x.2)).2
-    have hy := (Finset.mem_filter.1 (Finset.mem_pi.1 hp y.1 y.2)).2
+    have hx := (Finset.mem_filter.1 (Finset.mem_pi.1 hp x.val x.property)).2
+    have hy := (Finset.mem_filter.1 (Finset.mem_pi.1 hp y.val y.property)).2
     rw [← hx, ← hy]
     exact congrArg π hxy
   have hex : ∀ i, S ⊆ (ν.path i).image π → ∃ p ∈ S.pi fib, T p ⊆ ν.path i := by
@@ -351,7 +351,7 @@ theorem sum_superset_image_le {N : NoisyCircuit Loc Out} (ν : AdvNoise N I) (π
     choose p hp hπ using h
     refine ⟨p, Finset.mem_pi.2 fun a ha => by simp [fib, hπ a ha], fun l hl => ?_⟩
     obtain ⟨x, -, rfl⟩ := Finset.mem_image.1 hl
-    exact hp x.1 x.2
+    exact hp x.val x.property
   calc ∑ i with S ⊆ (ν.path i).image π, ν.w i
       ≤ ∑ i with S ⊆ (ν.path i).image π, ∑ p ∈ S.pi fib with T p ⊆ ν.path i, ν.w i := by
         refine Finset.sum_le_sum fun i hi => ?_
@@ -364,7 +364,7 @@ theorem sum_superset_image_le {N : NoisyCircuit Loc Out} (ν : AdvNoise N I) (π
     _ = ∑ p ∈ S.pi fib, ∑ i with T p ⊆ ν.path i, ν.w i := by
         simp only [Finset.sum_filter]
         exact Finset.sum_comm
-    _ ≤ ∑ p ∈ S.pi fib, ∏ x ∈ S.attach, ν.rate (p x.1 x.2) :=
+    _ ≤ ∑ p ∈ S.pi fib, ∏ x ∈ S.attach, ν.rate (p x.val x.property) :=
         Finset.sum_le_sum fun p hp => (ν.sum_superset_le (T p)).trans_eq (hT p hp)
     _ = ∏ l' ∈ S, ∑ l with π l = l', ν.rate l :=
         (Finset.prod_sum S fib fun _ l => ν.rate l).symm

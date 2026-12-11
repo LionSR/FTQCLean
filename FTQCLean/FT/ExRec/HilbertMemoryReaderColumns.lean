@@ -252,7 +252,7 @@ omit [Fintype Q] [DecidableEq Q] in
 /-- A function on the one-element subtype of `{q}` is constant. -/
 theorem fun_single_eq {α : Type} {q : Q} (f : {c // c ∈ ({q} : Finset Q)} → α) :
     f = fun _ => f ⟨q, Finset.mem_singleton_self q⟩ :=
-  funext fun c => congrArg f (Subtype.ext (Finset.mem_singleton.1 c.2))
+  funext fun c => congrArg f (Subtype.ext (Finset.mem_singleton.1 c.property))
 
 /-- **A transversal operator with one nontrivial column on a single block** is an operator on
 the data qubits of the block. -/
@@ -291,7 +291,7 @@ theorem of_place1_single (q : Q) (K : Matrix F2 F2 ℂ) :
       {c // c ∈ ({q} : Finset Q)}) K (fun _ => a) (fun _ => b)) = K := by
   ext a b
   rw [of_apply, place1_apply', ite_eq_left fun c hc =>
-    absurd (Subtype.ext (Finset.mem_singleton.1 c.2)) hc, mul_one]
+    absurd (Subtype.ext (Finset.mem_singleton.1 c.property)) hc, mul_one]
 
 /-- **Data slices of a reading column**: anything if faulty, a multiple of the column operator
 if good. -/
@@ -349,7 +349,8 @@ theorem dsl_rawOp (u u' : Q → EM Eb) (Φ : Matrix (Fin 7 → F2) (Fin 7 → F2
   simp only [esl, submatrix_apply, Equiv.symm_apply_apply]
   change place1 q (Φ ⊗ₖ (1 : Matrix (EM Eb) (EM Eb) ℂ)) (fun c => (y c, u c))
     (fun c => (y' c, u' c)) = _
-  rw [place1_apply', kroneckerMap_apply, Matrix.smul_apply, place1_apply', one_apply, smul_eq_mul]
+  rw [place1_apply', kroneckerMap_apply, Matrix.smul_apply, place1_apply', Matrix.one_apply,
+    smul_eq_mul]
   by_cases hu : u = u'
   · subst hu
     simp [Prod.ext_iff]
@@ -740,7 +741,7 @@ theorem place1_hZ_kronecker (q : Q) (a : F2) :
     place1 q (hZ a) ⊗ₖ (1 : Matrix (Q → E) (Q → E) ℂ) =
       diagonal fun p : (Q → F2) × (Q → E) => if p.1 q = a then 1 else 0 := by
   ext ⟨x, s⟩ ⟨y, t⟩
-  simp only [kroneckerMap_apply, place1_apply', hZ, of_apply, one_apply, diagonal_apply,
+  simp only [kroneckerMap_apply, place1_apply', hZ, of_apply, diagonal_apply,
     Prod.mk.injEq]
   by_cases hxy : x = y
   · subst hxy
