@@ -9,6 +9,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 import Mathlib.Combinatorics.SimpleGraph.Girth
+import Mathlib.Combinatorics.Pigeonhole
 
 /-!
 # Graphs of large girth and large chromatic number
@@ -334,6 +335,98 @@ theorem prob_indep_le (a : ℕ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
         exact choose_two_le_card_inside A
     _ = _ := by rw [sum_const, card_powersetCard, card_univ, Fintype.card_fin, nsmul_eq_mul]
 
+theorem exists_lt_one_of_sum_lt {ι : Type*} [Fintype ι] (w f : ι → ℝ) (hw : ∀ i, 0 ≤ w i)
+    (h1 : ∑ i, w i = 1) (hf : ∑ i, w i * f i < 1) : ∃ i, f i < 1 := by
+  by_contra h
+  push Not at h
+  have : ∑ i, w i ≤ ∑ i, w i * f i :=
+    sum_le_sum fun i _ => le_mul_of_one_le_right (hw i) (h i)
+  linarith
+
+/-- **The first moment step.** If the expected value of `1[independent a-set] + 2g X / n` is
+below `1`, some edge set has no independent `a`-set and fewer than `n / 2` vertices on short
+cycles. -/
+theorem exists_edges (g a : ℕ) (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hn : 0 < n)
+    (h : (n.choose a : ℝ) * (1 - p) ^ (a.choose 2) +
+      2 * g / n * ∑ ℓ ∈ Icc 3 g, (n : ℝ) ^ ℓ * p ^ ℓ < 1) :
+    ∃ S : Finset (Pair n), ¬ HasIndep a S ∧ 2 * #(bad g S) < n := by
+  classical
+  have hsum : ∑ S : Finset (Pair n),
+      wt p S * ((if HasIndep a S then 1 else 0) + 2 * g / n * X g S) < 1 := by
+    calc ∑ S : Finset (Pair n), wt p S * ((if HasIndep a S then 1 else 0) + 2 * g / n * X g S)
+        = ∑ S : Finset (Pair n), (if HasIndep a S then wt p S else 0) +
+            2 * g / n * ∑ S : Finset (Pair n), wt p S * X g S := by
+          rw [mul_sum, ← sum_add_distrib]
+          refine sum_congr rfl fun S _ => ?_
+          split_ifs <;> ring
+      _ ≤ (n.choose a : ℝ) * (1 - p) ^ (a.choose 2) +
+            2 * g / n * ∑ ℓ ∈ Icc 3 g, (n : ℝ) ^ ℓ * p ^ ℓ := by
+          gcongr
+          · exact prob_indep_le p a hp0 hp1
+          · exact expect_X_le p g hp0
+      _ < 1 := h
+  obtain ⟨S, hS⟩ := exists_lt_one_of_sum_lt (wt p)
+    (fun S => (if HasIndep a S then 1 else 0) + 2 * g / n * X g S)
+    (wt_nonneg hp0 hp1) (sum_weight p) hsum
+  have hX : (0 : ℝ) ≤ 2 * g / n * X g S := by positivity
+  refine ⟨S, fun hI => ?_, ?_⟩
+  · simp only [hI, ↓reduceIte] at hS
+    linarith
+  · have h2 : 2 * g / n * (X g S : ℝ) < 1 := by
+      split_ifs at hS <;> linarith
+    have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+    rw [div_mul_eq_mul_div, div_lt_one hnR] at h2
+    have h3 : (2 * #(bad g S) : ℝ) ≤ 2 * g * X g S := by
+      have := card_bad_le g S
+      rw [mul_assoc]
+      gcongr
+      exact_mod_cast this
+    exact_mod_cast h3.trans_lt h2
+
 end Random
+
+/-! ### Deleting the short cycles -/
+
+/-- **The deletion step.** Removing the vertices on short cycles leaves a graph of girth `> g`;
+if there is no independent `a`-set and more than `k (a - 1)` vertices remain, it is not
+`k`-colourable. -/
+theorem exists_graph_of_edges (g k a : ℕ) (S : Finset (Pair n)) (hI : ¬ HasIndep a S)
+    (hbad : 2 * #(bad g S) < n) (hka : 2 * k * (a - 1) ≤ n) :
+    ∃ G : SimpleGraph {v : Fin n // v ∉ bad g S}, (g : ℕ∞) < G.egirth ∧ ¬ G.Colorable k := by
+  classical
+  refine ⟨(toGraph S).comap Subtype.val, ?_, ?_⟩
+  · apply lt_egirth_of
+    intro ℓ h3 hg c hc hcyc
+    have hmem : Subtype.val ∘ c ∈ cyc ℓ S := by
+      simp only [cyc, inj, mem_filter, mem_univ, true_and]
+      exact ⟨Subtype.val_injective.comp hc, fun i => hcyc i⟩
+    have : (c ⟨0, by omega⟩).1 ∈ bad g S := by
+      simp only [bad, mem_biUnion, mem_Icc, mem_image, mem_univ, true_and]
+      exact ⟨ℓ, ⟨h3, hg⟩, _, hmem, ⟨0, by omega⟩, rfl⟩
+    exact (c ⟨0, by omega⟩).2 this
+  · rintro ⟨C⟩
+    have hcard : k * (a - 1) < Fintype.card {v : Fin n // v ∉ bad g S} := by
+      simp only [Fintype.card_subtype, filter_not, filter_mem_eq_inter, univ_inter,
+        card_univ_sdiff, Fintype.card_fin]
+      have : 2 * k * (a - 1) = 2 * (k * (a - 1)) := by ring
+      omega
+    obtain ⟨y, -, hy⟩ := exists_lt_card_fiber_of_mul_lt_card_of_maps_to
+      (s := (univ : Finset {v : Fin n // v ∉ bad g S})) (t := (univ : Finset (Fin k)))
+      (f := C) (n := a - 1) (fun _ _ => mem_univ _) (by simpa using hcard)
+    obtain ⟨A, hAB, hA⟩ := exists_subset_card_eq
+      (s := ({x ∈ univ | C x = y} : Finset {v : Fin n // v ∉ bad g S}).map
+        (Function.Embedding.subtype _)) (n := a) (by rw [card_map]; omega)
+    apply hI
+    refine ⟨A, hA, disjoint_left.2 fun e he heS => ?_⟩
+    simp only [inside, mem_filter, mem_univ, true_and] at he
+    obtain ⟨u, hu, hu'⟩ := mem_map.1 (hAB he.1)
+    obtain ⟨v, hv, hv'⟩ := mem_map.1 (hAB he.2)
+    simp only [mem_filter, mem_univ, true_and] at hu hv
+    simp only [Function.Embedding.coe_subtype] at hu' hv'
+    have hadj : ((toGraph S).comap Subtype.val).Adj u v := by
+      change Adj S u.1 v.1
+      rw [hu', hv']
+      exact ⟨e.2.ne, by rw [pair_of_lt e.2]; exact heS⟩
+    exact C.valid hadj (hu.trans hv.symm)
 
 end ErdosGirth
