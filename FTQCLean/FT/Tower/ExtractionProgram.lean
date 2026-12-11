@@ -66,8 +66,8 @@ def SuppDisj (x y : L × Op R) : Prop :=
   ∀ r ∈ x.2.supp, r ∉ y.2.supp
 
 /-- The bits of a location on its own qubits depend only on the incoming bits of those qubits. -/
-theorem step_v_congr (b : Bool) (l : L) (op : Op R) (f : PF) (w : Bool) {s s' : PSt R L}
-    (h : ∀ r ∈ op.supp, s.v r = s'.v r) {r : R} (hr : r ∈ op.supp) :
+theorem step_v_congr_of_supp (b : Bool) (l : L) (op : Op R) (f : PF) (w : Bool)
+    {s s' : PSt R L} (h : ∀ r ∈ op.supp, s.v r = s'.v r) {r : R} (hr : r ∈ op.supp) :
     (step b l op f w s).v r = (step b l op f w s').v r := by
   cases op with
   | prep q =>
@@ -89,8 +89,8 @@ theorem step_v_congr (b : Bool) (l : L) (op : Op R) (f : PF) (w : Bool) {s s' : 
     simp [step, hq]
 
 /-- The record a location writes depends only on the incoming bits of its qubits and record. -/
-theorem step_r_congr (b : Bool) (l : L) (op : Op R) (f : PF) (w : Bool) {s s' : PSt R L}
-    (h : ∀ r ∈ op.supp, s.v r = s'.v r) (hr : s.r l = s'.r l) :
+theorem step_r_congr_of_supp (b : Bool) (l : L) (op : Op R) (f : PF) (w : Bool)
+    {s s' : PSt R L} (h : ∀ r ∈ op.supp, s.v r = s'.v r) (hr : s.r l = s'.r l) :
     (step b l op f w s).r l = (step b l op f w s').r l := by
   cases op with
   | prep q => exact hr
@@ -128,7 +128,7 @@ theorem run_v_of_pairwise (β : L → Bool) {P : List (L × Op R)} (hP : P.Pairw
     rw [run_cons]
     by_cases hxP : x ∈ P
     · rw [ih _ hP.2 hxP]
-      refine step_v_congr _ _ _ _ _ (fun r' hr' => ?_) hr
+      refine step_v_congr_of_supp _ _ _ _ _ (fun r' hr' => ?_) hr
       exact BlockProg.step_v_of_notMem _ _ _ _ _ _ fun hy => hP.1 x hxP r' hy hr'
     · obtain rfl : x = y := (List.mem_cons.1 hx).resolve_right hxP
       exact BlockProg.run_v_of_notMem _ _ _ _ _ fun z hz hz' => hP.1 z hz r hr hz'
@@ -149,7 +149,8 @@ theorem run_r_of_pairwise (β : L → Bool) {P : List (L × Op R)} (hP : P.Pairw
     by_cases hxP : x ∈ P
     · rw [ih _ hP.2 hn.2 hxP]
       have hne : x.1 ≠ y.1 := fun he => hn.1 (he ▸ List.mem_map_of_mem hxP)
-      refine step_r_congr _ _ _ _ _ (fun r' hr' => ?_) (BlockProg.step_r_of_ne _ _ _ _ _ _ hne)
+      refine step_r_congr_of_supp _ _ _ _ _ (fun r' hr' => ?_)
+        (BlockProg.step_r_of_ne _ _ _ _ _ _ hne)
       exact BlockProg.step_v_of_notMem _ _ _ _ _ _ fun hy => hP.1 x hxP r' hy hr'
     · obtain rfl : x = y := (List.mem_cons.1 hx).resolve_right hxP
       exact BlockProg.run_r_of_notMem _ _ _ _ _ hn.1

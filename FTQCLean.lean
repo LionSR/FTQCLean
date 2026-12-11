@@ -749,6 +749,7 @@ import FTQCLean.FT.ExactSynthesis.Approximation
 import FTQCLean.FT.ExactSynthesis.GridProblem
 import FTQCLean.FT.ExactSynthesis.Ring
 import FTQCLean.FT.ExactSynthesis.ZRotation
+import FTQCLean.FT.ExtractionCompat
 import FTQCLean.FT.ExtractionSchedule
 import FTQCLean.FT.FTErrorCorrection
 import FTQCLean.FT.FTMeasurement
@@ -1295,6 +1296,9 @@ import FTQCLean.FT.Tower.DistilledLocal
 import FTQCLean.FT.Tower.DistilledRecompose
 import FTQCLean.FT.Tower.EffectiveFrame
 import FTQCLean.FT.Tower.ErrorCorrection
+import FTQCLean.FT.Tower.ExtractionProgram
+import FTQCLean.FT.Tower.ExtractionProgramCSS
+import FTQCLean.FT.Tower.ExtractionProgramRun
 import FTQCLean.FT.Tower.FaultSets
 import FTQCLean.FT.Tower.FrameGadget
 import FTQCLean.FT.Tower.FrameReduction

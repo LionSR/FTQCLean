@@ -278,7 +278,7 @@ theorem bf_run_slotProg_rec (hs : Sched H τ) (hlab : Function.Injective lab) {�
     (hγ : ∀ a j, γ (lab (.anc a j)) = ancBasis rd a j) {a : A} (ha : rd a = true) :
     bf ((run γ (slotProg H τ lab W) F ω s).r (lab (.anc a (lastStep hs.two_le)))) =
       (∑ q, H a q * (toF s.v (W.dq q) +
-          ∑ j : Fin S₀ with j < τ a q, dataFlip H τ lab rd F ω j q)) +
+          ∑ j : Fin S₀ with j.val < (τ a q).val, dataFlip H τ lab rd F ω j q)) +
         (∑ j : Fin S₀ with j.val < S₀ - 1, bf (F (lab (.anc a j))).1.1) +
         bf (F (lab (.anc a (lastStep hs.two_le)))).2 := by
   have h2 := hs.two_le
@@ -308,7 +308,6 @@ theorem bf_run_slotProg_rec (hs : Sched H τ) (hlab : Function.Injective lab) {�
   by_cases h0 : H a q = 0
   · simp [h0]
   · rw [ite_eq_left (by have := hs.last a q h0; omega), dv]
-    rfl
 
 /-- **No other record cell is written.** -/
 theorem run_slotProg_r_of_ne (hs : Sched H τ) {γ : L → Bool}
