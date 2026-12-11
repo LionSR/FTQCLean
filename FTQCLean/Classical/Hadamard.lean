@@ -61,13 +61,11 @@ theorem sum_mul_eq_zero (hH : IsHadamard H) {i k : ι} (hik : i ≠ k) :
   have := congrFun (congrFun hH.2 i) k
   simpa [Matrix.mul_apply, Matrix.one_apply, hik] using this
 
-/-- **The order of a Hadamard matrix is `1`, `2` or a multiple of `4`.** -/
-theorem four_dvd (hH : IsHadamard H) (hn : 3 ≤ Fintype.card ι) : 4 ∣ Fintype.card ι := by
-  obtain ⟨a, b, c, hab, hac, hbc⟩ : ∃ a b c : ι, a ≠ b ∧ a ≠ c ∧ b ≠ c := by
-    obtain ⟨s, hs⟩ := exists_subset_card_eq (s := (univ : Finset ι)) (n := 3)
-      (by rwa [card_univ])
-    obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := card_eq_three.1 hs.2
-    exact ⟨a, b, c, hab, hac, hbc⟩
+/-- **Three rows agree in sign pattern on a quarter of the columns:** for distinct rows `a, b, c`,
+`4 #{j : H_{aj} H_{bj} = H_{aj} H_{cj} = 1} = n`. -/
+theorem four_mul_card_filter (hH : IsHadamard H) {a b c : ι} (hab : a ≠ b) (hac : a ≠ c)
+    (hbc : b ≠ c) :
+    4 * #(univ.filter fun j => H a j * H b j = 1 ∧ H a j * H c j = 1) = Fintype.card ι := by
   set x : ι → ℤ := fun j => H a j * H b j
   set y : ι → ℤ := fun j => H a j * H c j
   have hx : ∑ j, x j = 0 := sum_mul_eq_zero hH hab
@@ -91,10 +89,20 @@ theorem four_dvd (hH : IsHadamard H) (hn : 3 ≤ Fintype.card ι) : 4 ∣ Fintyp
     simp
   simp only [hterm] at hsum
   rw [← sum_filter, sum_const, nsmul_eq_mul] at hsum
-  have : (Fintype.card ι : ℤ) = 4 * #(univ.filter fun j => x j = 1 ∧ y j = 1) := by
+  have : ((4 * #(univ.filter fun j => x j = 1 ∧ y j = 1) : ℕ) : ℤ) = Fintype.card ι := by
     rw [← hsum]
+    push_cast
     ring
-  exact ⟨_, by exact_mod_cast this⟩
+  exact_mod_cast this
+
+/-- **The order of a Hadamard matrix is `1`, `2` or a multiple of `4`.** -/
+theorem four_dvd (hH : IsHadamard H) (hn : 3 ≤ Fintype.card ι) : 4 ∣ Fintype.card ι := by
+  obtain ⟨a, b, c, hab, hac, hbc⟩ : ∃ a b c : ι, a ≠ b ∧ a ≠ c ∧ b ≠ c := by
+    obtain ⟨s, hs⟩ := exists_subset_card_eq (s := (univ : Finset ι)) (n := 3)
+      (by rwa [card_univ])
+    obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := card_eq_three.1 hs.2
+    exact ⟨a, b, c, hab, hac, hbc⟩
+  exact ⟨_, (four_mul_card_filter hH hab hac hbc).symm⟩
 
 /-! ### Sylvester's construction -/
 
