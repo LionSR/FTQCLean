@@ -817,6 +817,7 @@ import FTQCLean.ForMathlib.Probability.PaleyZygmund
 import FTQCLean.ForMathlib.Probability.Karger
 import FTQCLean.ForMathlib.Probability.VonNeumannExtractor
 import FTQCLean.ForMathlib.Probability.RandomPermutation
+import FTQCLean.ForMathlib.Probability.Records
 import FTQCLean.ForMathlib.Symplectic.Basic
 import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.ForMathlib.Symplectic.Counting
