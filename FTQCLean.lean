@@ -588,6 +588,7 @@ import FTQCLean.ForMathlib.Combinatorics.BordaCount
 import FTQCLean.ForMathlib.Combinatorics.Banzhaf
 import FTQCLean.ForMathlib.Combinatorics.CycleLemma
 import FTQCLean.ForMathlib.Combinatorics.BellmanFord
+import FTQCLean.ForMathlib.Combinatorics.GallaiPotentials
 import FTQCLean.ForMathlib.Combinatorics.TopTradingCycles
 import FTQCLean.ForMathlib.Combinatorics.MisraGries
 import FTQCLean.ForMathlib.Combinatorics.SubmodularGreedy
