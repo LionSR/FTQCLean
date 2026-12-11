@@ -686,6 +686,7 @@ import FTQCLean.ForMathlib.Combinatorics.SumcheckPolynomial
 import FTQCLean.ForMathlib.Combinatorics.SharpSATSumcheck
 import FTQCLean.ForMathlib.Combinatorics.MultilinearExtension
 import FTQCLean.ForMathlib.Combinatorics.GraphNonIsomorphism
+import FTQCLean.ForMathlib.Combinatorics.GraphIsomorphismZK
 import FTQCLean.ForMathlib.Combinatorics.TriangleCount
 import FTQCLean.ForMathlib.Combinatorics.LovaszPartition
 import FTQCLean.ForMathlib.Combinatorics.DenseCore
