@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HGPSingleShotTeleportStep
+import FTQCLean.FT.Tower.SympGateState
 
 /-!
 # Frame-level correctness of chains of teleported gates
@@ -19,32 +20,37 @@ frame correctly.
 ## The argument
 
 The failure bound controls the run in which the representative `R k` of each pair error is
-injected. The pair error `A k` itself differs from `R k` by `p k = A k + R k ∈ Sp k`, and `Sp k`
-lies in the graph subspace of `Γ k` (`CircuitMemory.graphStab`): the first half of `p k` has
-zero syndrome and the second half is `Γ k` of the first up to a stabilizer.
+injected. The pair error `A k` itself differs from `R k` by `p k = A k + R k ∈ Sp k`, and both
+halves of the elements of `Sp k` have zero syndrome.
 
 * `SingleShotCirc.measDec_add_of`, `SingleShotCirc.circFinalG_add_of`: on the engine, flips that
   add zero-syndrome data errors after every round and flip no outcome leave the decoder's
   outcomes and frame unchanged and move every decoded outcome by the added data error.
 * `SingleShotBlocks.TeleChain.measDec_add_chainInj`: the errors injected by `p` along the chain
   (`TeleChain.chainInj`) are such flips; their data errors are `TeleChain.injRun`.
-* `SingleShotCSS.teleChain_records_of_not_fail`: if the run with the representatives does not
+* `SingleShotCSS.teleChain_records_of_syndrome`: if the run with the representatives does not
   fail, the decoded Bell record of step `k` (`SingleShotCSS.sympMeasDec`) is, up to a stabilizer,
   the carried second halves `TeleChain.pairRun` on the data block plus the first half of `p k`;
-  and every final read-out after the last step is the carried second halves of its block. Only
-  the zero syndromes of both halves of `p k` are used
-  (`SingleShotCSS.teleChain_records_of_syndrome`).
-* `SingleShotBlocks.TeleChain.frameRun_add_mem`: a telescoping over the steps. The frame kept
+  and every final read-out after the last step is the carried second halves of its block.
+* `SingleShotBlocks.TeleChain.frameRun_add_defect`: a telescoping over the steps. The frame kept
   from the decoded records and the frame kept from the ideal records differ by the carried
-  second halves, since `Γ k` of the first half of `p k` equals its second half up to a stabilizer.
-* `SingleShotCSS.teleChain_frame_of_not_fail`: hence the run is correct at the level of Pauli
-  frames (`SingleShotCSS.TeleFrameGood`): every final read-out corrected by the kept frame equals
-  the ideal outcome corrected by the ideal frame, up to a stabilizer, so every logical read-out
-  agrees with the ideal one for the composed frame map.
-* `SingleShotCSS.TeleTowerBound.teleFrameBound`,
-  `SingleShotCSSFamily.staggered_overhead_tele_frame`: the frame-level bound `TeleFrameBound`
-  for chains, and its form at overhead `η / R` for every `η > 1` with the Steane towers counted
-  in space and noise.
+  second halves and the carried defects (`TeleChain.defectRun`), the defect of step `k` being
+  `Γ k` of the first half of `p k` plus its second half.
+* `SingleShotCSS.teleChain_frame_defect_of_not_fail`: hence the run is correct at the level of
+  Pauli frames up to carried defects (`SingleShotCSS.TeleFrameGoodDefect`). The predicate also
+  carries errors `e0` present on the blocks at the start, supplied by towers preparing the initial
+  blocks in `FTQCLean/FT/HGPSingleShotTeleportPrep.lean`. For a step that prepares a fresh
+  logical state the defect need not be a stabilizer: the second half of a state stabilizer can be
+  a logical operator fixing that state (Gottesman `arXiv:1310.2984v3`, Section 5).
+* `SingleShotCSS.TeleFrameGoodDefect.teleFrameGood`: when `Sp k` lies in the graph subspace of
+  `Γ k` (`CircuitMemory.graphStab`), the defects are stabilizers and the run is correct at the
+  level of Pauli frames (`SingleShotCSS.TeleFrameGood`): every final read-out corrected by the
+  kept frame equals the ideal outcome corrected by the ideal frame, up to a stabilizer.
+* `SingleShotCSS.TeleTowerBound.teleFrameDefectBound`,
+  `SingleShotCSS.TeleFrameDefectBound.teleFrameBound`,
+  `SingleShotCSSFamily.staggered_overhead_tele_frame`: the bounds `TeleFrameDefectBound` and
+  `TeleFrameBound` for chains, and the latter at overhead `η / R` for every `η > 1` with the
+  Steane towers counted in space and noise.
 * `SingleShotCSS.cssGate_h0_hgp`, `SingleShotCSS.cssFrame_mem_hgpSympStab`,
   `SingleShotCSS.hgpSympCheck_cssFrame`: for logical CSS gates, the hypotheses of
   `TeleFrameBound` on `Γ k`, `V k` and `Sp k` hold with the ancilla `cssGate` of the gate.
@@ -53,11 +59,12 @@ The ideal records enter as data: the decoded record is the ideal record plus the
 (the Pauli-frame reading of measurement outcomes). The law of the ideal records (the Born law of
 the logical circuit) and the initial state are not part of this file.
 
-**Scope restriction (sequential steps; graph-subspace pairs; frame level):** the steps run one
-after the other on single blocks; the corrections `Γ k` are linear maps of Pauli errors that
-preserve the stabilizers and the zero-syndrome vectors of `hgp H H` (for a CSS gate this asks
-`Lz` to preserve the `Z`-type operators commuting with the `X` stabilizers, which
-`IsCSSFramePair` does not contain); `Sp k` lies in the graph subspace of `Γ k`, and the towers
+**Scope restriction (sequential steps; zero-syndrome pair halves; frame level):** the steps run
+one after the other on single blocks; the corrections `Γ k` are linear maps of Pauli errors that
+preserve the stabilizers of `hgp H H`, and both halves of the elements of `Sp k` have zero
+syndrome; for `TeleFrameGood` the corrections also preserve the zero-syndrome vectors (for a CSS
+gate this asks `Lz` to preserve the `Z`-type operators commuting with the `X` stabilizers, which
+`IsCSSFramePair` does not contain) and `Sp k` lies in the graph subspace of `Γ k`, and the towers
 prepare only CSS ancillas (`cssState`), so gates mixing the sectors enter only through `Γ k` and
 an ancilla with such `Sp k`. The statements are about error vectors and Pauli frames, not
 states. See `docs/paper-gaps/gottesman_unencoding.tex`.
@@ -79,10 +86,11 @@ private theorem f2_cancel₂ {x r I P a : F2} (h0 : x = r + I) (hI : I = a) (hP 
 private theorem f2_add_self {V : Type*} [AddCommGroup V] [Module F2 V] (v : V) : v + v = 0 := by
   rw [← two_smul F2 v, show (2 : F2) = 0 from rfl, zero_smul]
 
-private theorem f2_regroup {V : Type*} [AddCommGroup V] [Module F2 V] (a b c u : V) :
-    a + b + c = a + u + (b + c + u) := by
-  calc a + b + c = a + b + c + (u + u) := by rw [f2_add_self, add_zero]
-    _ = a + u + (b + c + u) := by abel
+/-- `a + c + d + e = (a + b) + (c + d + b + e)` over `F2`. -/
+private theorem f2_regroup {V : Type*} [AddCommGroup V] [Module F2 V] (a b c d e : V) :
+    a + c + d + e = (a + b) + (c + d + b + e) := by
+  calc a + c + d + e = a + c + d + e + (b + b) := by rw [f2_add_self, add_zero]
+    _ = (a + b) + (c + d + b + e) := by abel
 
 namespace SingleShotCirc
 
@@ -264,7 +272,7 @@ theorem roundFlip_chainInj (g : Fin Nt → Q ⊕ Q → F2) (iq : Fin B × Q) (t 
 /-- **The injected data errors with gates are the injected errors of the chain.** -/
 theorem dataG_chainInj (rev : Bool) (g : Fin Nt → Q ⊕ Q → F2) :
     ∀ t ≤ T, dataG (fun s => blin (C.mat rev s)) (C.chainInj (κ := κ) (S := S) g) t =
-      C.injRun rev (fun j q => g j (.inl q)) (fun j q => g j (.inr q)) t := by
+      C.injRun rev 0 (fun j q => g j (.inl q)) (fun j q => g j (.inr q)) t := by
   intro t
   induction t with
   | zero => intro _; rfl
@@ -299,7 +307,7 @@ theorem bdiag_mulVec_dataG_chainInj (h₁ : ∀ j, Hm *ᵥ (fun q => g j (.inl q
     (h₂ : ∀ j, Hm *ᵥ (fun q => g j (.inr q)) = 0) {t : ℕ} (ht : t ≤ T) :
     bdiag Hm *ᵥ dataG (fun s => blin (C.mat rev s)) (C.chainInj (κ := κ) (S := S) g) t = 0 := by
   rw [C.dataG_chainInj rev g t ht, ← mem_bker]
-  exact C.injRun_mem_bker rev h₁ h₂ t
+  exact C.injRun_mem_bker rev (bker (Fin B) Hm).zero_mem h₁ h₂ t
 
 /-- **One sector of the chain with the pairs injected**: if both halves of every pair error have
 zero syndrome, the decoded outcome of every measurement moves by the injected error of the
@@ -310,7 +318,8 @@ theorem measDec_add_chainInj (decS₁ : (κ → F2) → (κ → F2) × (Q → F2
     (r : RLoc (Fin B) Q T → F2) :
     measDec Hm τ (fun s => blin (C.mat rev s)) decS decS₁ m (x + C.chainInj g) r =
       measDec Hm τ (fun s => blin (C.mat rev s)) decS decS₁ m x r +
-        fun q => C.injRun rev (fun j q => g j (.inl q)) (fun j q => g j (.inr q)) m.1 (m.2, q) := by
+        fun q => C.injRun rev 0 (fun j q => g j (.inl q)) (fun j q => g j (.inr q)) m.1
+          (m.2, q) := by
   have hm1 : m.1.val ≤ T := Nat.lt_succ_iff.mp m.1.isLt
   have hm : Hm *ᵥ
       blk (dataG (fun s => blin (C.mat rev s)) (C.chainInj (κ := κ) (S := S) g) m.1) m.2 = 0 := by
@@ -328,7 +337,7 @@ theorem circFinalG_add_chainInj (h₁ : ∀ j, Hm *ᵥ (fun q => g j (.inl q)) =
     (h₂ : ∀ j, Hm *ᵥ (fun q => g j (.inr q)) = 0) (x : ExtLoc (Fin B × Q) (Fin B × κ) S T → F2) :
     circFinalG (bdiag Hm) τ (fun s => blin (C.mat rev s)) decS (x + C.chainInj g) =
       circFinalG (bdiag Hm) τ (fun s => blin (C.mat rev s)) decS x +
-        C.injRun rev (fun j q => g j (.inl q)) (fun j q => g j (.inr q)) T := by
+        C.injRun rev 0 (fun j q => g j (.inl q)) (fun j q => g j (.inr q)) T := by
   rw [circFinalG_add_of (bdiag Hm) τ _ (fun t u v => blin_add _ u v) decS x _
     (fun t => C.bdiag_mulVec_dataG_chainInj Hm rev g h₁ h₂ t.isLt) (C.bitVec_chainInj _ τ g)
     (C.bdiag_mulVec_dataG_chainInj Hm rev g h₁ h₂ le_rfl), C.dataG_chainInj rev g _ le_rfl]
@@ -347,26 +356,45 @@ data block and of the first ancilla block is cleared, and the frame starts from 
 def frameRun (Γ : Fin Nt → V →ₗ[F2] V) (F0 : Fin B → V) (d : Fin Nt → V) : ℕ → Fin B → V :=
   C.blockRun F0 fun k F => Γ k (d k + F (C.gate k).data)
 
-theorem frameRun_add_mem (Sv : Submodule F2 V) (Γ : Fin Nt → V →ₗ[F2] V)
+/-- **The propagated defect**: step `k` writes on its output block the defect `δ k` plus `Γ k` of
+the propagated defect of its data block; the run starts from zero. -/
+def defectRun (Γ : Fin Nt → V →ₗ[F2] V) (δ : Fin Nt → V) : ℕ → Fin B → V :=
+  C.blockRun 0 fun k F => δ k + Γ k (F (C.gate k).data)
+
+/-- Defects in `Sv` propagate inside `Sv`. -/
+theorem defectRun_mem (Sv : Submodule F2 V) (Γ : Fin Nt → V →ₗ[F2] V)
+    (hΓ : ∀ k, ∀ s ∈ Sv, Γ k s ∈ Sv) (δ : Fin Nt → V) (hδ : ∀ k, δ k ∈ Sv) :
+    ∀ n i, C.defectRun Γ δ n i ∈ Sv :=
+  C.blockRun_inv (· ∈ Sv) Sv.zero_mem 0 (fun _ => Sv.zero_mem) _
+    fun k _ hF => Sv.add_mem (hδ k) (hΓ k _ (hF _))
+
+/-- **The frame telescoping**: let the decoded records `d k` differ from the ideal records `c k`,
+up to `Sv`, by the second halves `p₂` carried to the data block plus the first half `p₁ k` of the
+pair error of step `k`. Then the frames kept from `d` and from `c` differ, up to `Sv`, by the
+carried second halves plus the carried defects (`defectRun`), the defect of step `k` being the
+failure `Γ k (p₁ k) + p₂ k` of the pair relation. When the pair relation holds the defect run
+lies in `Sv` (`defectRun_mem`). -/
+theorem frameRun_add_defect (Sv : Submodule F2 V) (Γ : Fin Nt → V →ₗ[F2] V)
     (hΓ : ∀ k, ∀ s ∈ Sv, Γ k s ∈ Sv) (F0 : Fin B → V) (d c p₁ p₂ : Fin Nt → V)
     (hrec : ∀ k : Fin Nt,
-      d k + c k + C.blockRun 0 (fun k _ => p₂ k) k (C.gate k).data + p₁ k ∈ Sv)
-    (hpair : ∀ k, Γ k (p₁ k) + p₂ k ∈ Sv) :
+      d k + c k + C.blockRun 0 (fun k _ => p₂ k) k (C.gate k).data + p₁ k ∈ Sv) :
     ∀ n i, C.frameRun Γ F0 d n i + C.frameRun Γ F0 c n i +
-      C.blockRun 0 (fun k _ => p₂ k) n i ∈ Sv := by
+      C.blockRun 0 (fun k _ => p₂ k) n i +
+      C.defectRun Γ (fun k => Γ k (p₁ k) + p₂ k) n i ∈ Sv := by
   intro n
   induction n with
   | zero =>
     intro i
-    simp only [frameRun, blockRun, f2_add_self, Pi.zero_apply, Sv.zero_mem]
+    simp only [frameRun, defectRun, blockRun, f2_add_self, Pi.zero_apply]
+    exact Sv.zero_mem
   | succ n ih =>
     intro i
     by_cases hn : n < Nt
-    · simp only [frameRun] at ih ⊢
-      rw [blockRun_succ _ _ _ hn, blockRun_succ _ _ _ hn, blockRun_succ _ _ _ hn]
+    · simp only [frameRun, defectRun] at ih ⊢
+      rw [blockRun_succ _ _ _ hn, blockRun_succ _ _ _ hn, blockRun_succ _ _ _ hn,
+        blockRun_succ _ _ _ hn]
       split_ifs with h2 h01
-      · have hs := Sv.add_mem (hΓ ⟨n, hn⟩ _ (Sv.add_mem (hrec ⟨n, hn⟩) (ih (C.gate ⟨n, hn⟩).data)))
-          (hpair ⟨n, hn⟩)
+      · have hs := hΓ ⟨n, hn⟩ _ (Sv.add_mem (hrec ⟨n, hn⟩) (ih (C.gate ⟨n, hn⟩).data))
         convert hs using 1
         simp only [map_add]
         rw [← sub_eq_zero]
@@ -374,9 +402,8 @@ theorem frameRun_add_mem (Sv : Submodule F2 V) (Γ : Fin Nt → V →ₗ[F2] V)
         simp [two_zsmul, f2_add_self]
       · simp only [add_zero, Sv.zero_mem]
       · exact ih i
-    · simp only [frameRun, blockRun, hn, dite_false] at ih ⊢
+    · simp only [frameRun, defectRun, blockRun, hn, dite_false] at ih ⊢
       exact ih i
-
 
 end Frame
 
@@ -507,7 +534,7 @@ halves have zero syndrome. If the block circuit with the representatives injecte
 then the decoded Bell record of step `k` is, up to a stabilizer, the carried second halves
 `pairRun` on the data block plus the first half of `A k + R k`, and every final read-out after
 the last step is the carried second halves of its block. No relation between the two halves is
-used (`teleChain_records_of_not_fail` derives the zero syndromes from the graph subspace). -/
+used. -/
 theorem teleChain_records_of_syndrome (H : Matrix κ ι F2) (C : TeleChain B T Nt)
     (fin : Finset (Fin (T + 1) × Fin B))
     (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
@@ -552,7 +579,7 @@ theorem teleChain_records_of_syndrome (H : Matrix κ ι F2) (C : TeleChain B T N
   have hX : ∀ m, measDec (hgpHX H H) τX (fun s => blin (C.mat false s)) decS decS₁ m
       (xX + ∑ j, pairInjX (C.pl j) (A j)) rX =
       measDec (hgpHX H H) τX (fun s => blin (C.mat false s)) decS decS₁ m
-        (xX + ∑ j, pairInjX (C.pl j) (R j)) rX + fun q => C.injRun false
+        (xX + ∑ j, pairInjX (C.pl j) (R j)) rX + fun q => C.injRun false 0
           (fun j q => (A j + R j) (xCoord (.inl q))) (fun j q => (A j + R j) (xCoord (.inr q)))
           m.1 (m.2, q) := fun m => by
     rw [hdX, ← add_assoc]
@@ -563,7 +590,7 @@ theorem teleChain_records_of_syndrome (H : Matrix κ ι F2) (C : TeleChain B T N
   have hZ : ∀ m, measDec (hgpHZ H H) τZ (fun s => blin (C.mat true s)) (zDecS decS)
       (zDecS₁ decS₁) m (xZ + ∑ j, pairInjZ (C.pl j) (A j)) rZ =
       measDec (hgpHZ H H) τZ (fun s => blin (C.mat true s)) (zDecS decS) (zDecS₁ decS₁) m
-        (xZ + ∑ j, pairInjZ (C.pl j) (R j)) rZ + fun q => C.injRun true
+        (xZ + ∑ j, pairInjZ (C.pl j) (R j)) rZ + fun q => C.injRun true 0
           (fun j q => (A j + R j) (zCoord (.inl q))) (fun j q => (A j + R j) (zCoord (.inr q)))
           m.1 (m.2, q) := fun m => by
     rw [hdZ, ← add_assoc]
@@ -580,14 +607,14 @@ theorem teleChain_records_of_syndrome (H : Matrix κ ι F2) (C : TeleChain B T N
     congrFun (C.blockRun_map (fun v : Symp (Qb κ ι) F2 => v ∘ Sum.inr) rfl 0
       (fun k => sndBlock (A k + R k)) n i) q
   refine ⟨fun k => ?_, fun m hm hT => ?_⟩
-  · have tX : ∀ q, C.injRun false (fun j q => (A j + R j) (xCoord (.inl q)))
+  · have tX : ∀ q, C.injRun false 0 (fun j q => (A j + R j) (xCoord (.inl q)))
         (fun j q => (A j + R j) (xCoord (.inr q))) (C.measTime k) ((C.gate k).anc₁, q) =
         C.blockRun 0 (fun k _ q => (A k + R k) (xCoord (.inr q))) k (C.gate k).data q +
-          (A k + R k) (xCoord (.inl q)) := C.injRun_measTime_tgt false _ _ k
-    have tZ : ∀ q, C.injRun true (fun j q => (A j + R j) (zCoord (.inl q)))
+          (A k + R k) (xCoord (.inl q)) := C.injRun_measTime_tgt false 0 _ _ k
+    have tZ : ∀ q, C.injRun true 0 (fun j q => (A j + R j) (zCoord (.inl q)))
         (fun j q => (A j + R j) (zCoord (.inr q))) (C.measTime k) ((C.gate k).data, q) =
         C.blockRun 0 (fun k _ q => (A k + R k) (zCoord (.inr q))) k (C.gate k).data q +
-          (A k + R k) (zCoord (.inl q)) := C.injRun_measTime_tgt true _ _ k
+          (A k + R k) (zCoord (.inl q)) := C.injRun_measTime_tgt true 0 _ _ k
     have key : sympMeasDec H C τX τZ decS decS₁
         (xX + ∑ j, pairInjX (C.pl j) (A j), rX) (xZ + ∑ j, pairInjZ (C.pl j) (A j), rZ)
         (C.measTime k, (C.gate k).anc₁) (C.measTime k, (C.gate k).data) +
@@ -615,47 +642,11 @@ theorem teleChain_records_of_syndrome (H : Matrix κ ι F2) (C : TeleChain B T N
       funext c
       rcases c with q | q
       · rw [Pi.add_apply, sympMeasDec, Sum.elim_inl, Sum.elim_inl]
-        exact f2_cancel₂ (congrFun (hX _) q) (C.injRun_of_le false _ _ _ hT _ q) (huX _ _ q)
+        exact f2_cancel₂ (congrFun (hX _) q) (C.injRun_of_le false 0 _ _ _ hT _ q) (huX _ _ q)
       · rw [Pi.add_apply, sympMeasDec, Sum.elim_inr, Sum.elim_inr]
-        exact f2_cancel₂ (congrFun (hZ _) q) (C.injRun_of_le true _ _ _ hT _ q) (huZ _ _ q)
+        exact f2_cancel₂ (congrFun (hZ _) q) (C.injRun_of_le true 0 _ _ _ hT _ q) (huZ _ _ q)
     rw [key, sumElim_mem_sumStab]
     exact ⟨hNX _ (mem_union_right _ hm), hNZ _ (mem_union_right _ hm)⟩
-
-/-- **The decoded records of a run of the chain**: `teleChain_records_of_syndrome`, with the zero
-syndromes of both halves of `A k + R k` drawn from the graph subspace of `Γ k`. -/
-theorem teleChain_records_of_not_fail (H : Matrix κ ι F2) (C : TeleChain B T Nt)
-    (fin : Finset (Fin (T + 1) × Fin B))
-    (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
-    (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
-    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
-    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
-    (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
-    (hΓK : ∀ k v, hgpSympCheck H *ᵥ v = 0 → hgpSympCheck H *ᵥ Γ k v = 0)
-    (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
-    (hSp : ∀ k, Sp k ≤ graphStab (hgpSympCheck H) (hgpSympStab H) (Γ k))
-    (xX : ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T → F2)
-    (rX : RLoc (Fin B) (Qb κ ι) T → F2)
-    (xZ : ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T → F2)
-    (rZ : RLoc (Fin B) (Qb κ ι) T → F2)
-    (A R : Fin Nt → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) (hAR : ∀ k, A k + R k ∈ Sp k)
-    (hfail : ¬ BlockCircFail H τX τZ (C.mat false) (C.meas ∪ fin) decS decS₁
-      (xX + ∑ j, pairInjX (C.pl j) (R j), rX) (xZ + ∑ j, pairInjZ (C.pl j) (R j), rZ)) :
-    (∀ k : Fin Nt, sympMeasDec H C τX τZ decS decS₁
-        (xX + ∑ j, pairInjX (C.pl j) (A j), rX) (xZ + ∑ j, pairInjZ (C.pl j) (A j), rZ)
-        (C.measTime k, (C.gate k).anc₁) (C.measTime k, (C.gate k).data) +
-        C.pairRun (fun j => A j + R j) k (C.gate k).data + fstBlock (A k + R k) ∈
-          hgpSympStab H) ∧
-    ∀ m ∈ fin, C.period * Nt ≤ m.1 → sympMeasDec H C τX τZ decS decS₁
-        (xX + ∑ j, pairInjX (C.pl j) (A j), rX) (xZ + ∑ j, pairInjZ (C.pl j) (A j), rZ) m m +
-        C.pairRun (fun j => A j + R j) Nt m.2 ∈ hgpSympStab H := by
-  -- the pair errors relative to the representatives
-  have hp := fun k => hSp k (hAR k)
-  have hfst : ∀ k, hgpSympCheck H *ᵥ fstBlock (A k + R k) = 0 := fun k => (hp k).1
-  have hsnd : ∀ k, hgpSympCheck H *ᵥ sndBlock (A k + R k) = 0 := fun k => by
-    have e : sndBlock (A k + R k) = (sndBlock (A k + R k) + Γ k (fstBlock (A k + R k))) +
-        Γ k (fstBlock (A k + R k)) := by rw [add_assoc, f2_add_self, add_zero]
-    rw [e, mulVec_add, hgpSympCheck_mulVec_of_mem H (hp k).2, hΓK k _ (hfst k), add_zero]
-  exact teleChain_records_of_syndrome H C fin τX τZ decS decS₁ xX rX xZ rZ A R hfst hsnd hfail
 
 /-- **A run of the chain is correct at the level of Pauli frames.** For every choice of ideal Bell
 records `c` and initial frame `F0`: the frame kept from the decoded records (the ideal records
@@ -682,14 +673,51 @@ def TeleFrameGood (H : Matrix κ ι F2) (C : TeleChain B T Nt) (fin : Finset (Fi
         (C.measTime k, (C.gate k).anc₁) (C.measTime k, (C.gate k).data)) Nt m.2 +
       C.frameRun Γ F0 c Nt m.2 ∈ hgpSympStab H
 
-/-- **Frame-level correctness of one run of a chain of teleported gates** (Gottesman
-`arXiv:1310.2984v3`, Sections 6–7, eqs. (28)–(29)). Let the pair error subspaces `Sp k` lie in
-the graph subspaces of corrections `Γ k` that preserve the stabilizers and the zero-syndrome
-vectors of `hgp H H`, and let the pair errors `A k` differ from the representatives `R k` by
-elements of `Sp k`. If the block circuit with the representatives injected does not fail, then
-the run with the pair errors `A k` injected is correct at the level of Pauli frames
-(`TeleFrameGood`). -/
-theorem teleChain_frame_of_not_fail (H : Matrix κ ι F2) (C : TeleChain B T Nt)
+/-- **A run of the chain is correct at the level of Pauli frames up to carried defects.** For
+the pair errors `p k` relative to their representatives and errors `e0` on the blocks at the
+start: for every choice of ideal Bell records `c` and initial frame `F0`, the frame kept from the
+decoded records and the frame kept from the ideal records differ, on every block after every
+step, by the carried second halves of `p` and the initial errors
+(`blockRun e0 fun k _ => sndBlock (p k)`) plus the carried defects, up to a stabilizer; and the
+decoded outcome of every final read-out after the last step, corrected by the kept frame, equals
+the ideal correction plus the carried defects of its block, up to a stabilizer. The defect of
+step `k` is `Γ k (fstBlock (p k)) + sndBlock (p k)`, the failure of the pair relation; the
+carried defects start from `e0` and step `k` writes on its output block its defect plus `Γ k` of
+the carried defect of its data block (Gottesman `arXiv:1310.2984v3`, Section 5 and Section 6,
+eqs. (28)–(29)). With `e0 = 0` and defects in the stabilizers this is `TeleFrameGood`
+(`TeleFrameGoodDefect.teleFrameGood`). -/
+def TeleFrameGoodDefect (H : Matrix κ ι F2) (C : TeleChain B T Nt)
+    (fin : Finset (Fin (T + 1) × Fin B))
+    (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
+    (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
+    (a : SectorErr (Fin B) (Qb κ ι) (κ × ι) S T) (b : SectorErr (Fin B) (Qb κ ι) (ι × κ) S T)
+    (p : Fin Nt → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)
+    (e0 : Fin B → Symp (Qb κ ι) F2) : Prop :=
+  ∀ (c : Fin Nt → Symp (Qb κ ι) F2) (F0 : Fin B → Symp (Qb κ ι) F2),
+    (∀ n i, C.frameRun Γ F0 (c + fun k => sympMeasDec H C τX τZ decS decS₁ a b
+        (C.measTime k, (C.gate k).anc₁) (C.measTime k, (C.gate k).data)) n i +
+      C.frameRun Γ F0 c n i + C.blockRun e0 (fun k _ => sndBlock (p k)) n i +
+      C.blockRun e0 (fun k F => Γ k (fstBlock (p k)) + sndBlock (p k) +
+        Γ k (F (C.gate k).data)) n i ∈ hgpSympStab H) ∧
+    ∀ m ∈ fin, C.period * Nt ≤ m.1 → sympMeasDec H C τX τZ decS decS₁ a b m m +
+      C.frameRun Γ F0 (c + fun k => sympMeasDec H C τX τZ decS decS₁ a b
+        (C.measTime k, (C.gate k).anc₁) (C.measTime k, (C.gate k).data)) Nt m.2 +
+      C.frameRun Γ F0 c Nt m.2 +
+      C.blockRun e0 (fun k F => Γ k (fstBlock (p k)) + sndBlock (p k) +
+        Γ k (F (C.gate k).data)) Nt m.2 ∈ hgpSympStab H
+
+/-- **Frame-level correctness of one run of a chain up to carried defects** (Gottesman
+`arXiv:1310.2984v3`, Theorem 1, Section 5 and Section 6, eqs. (28)–(29)). Let the corrections
+`Γ k` preserve the stabilizers of `hgp H H`, and let the pair errors `A k` differ from the
+representatives `R k` by elements of subspaces `Sp k` both halves of whose elements have zero
+syndrome. If the block circuit with the representatives injected does not fail, the run with the
+pair errors `A k` injected is correct at the level of Pauli frames up to the carried defects
+(`TeleFrameGoodDefect`, with no initial errors). No relation between the halves of `Sp k` and
+`Γ k` is assumed. -/
+theorem teleChain_frame_defect_of_not_fail (H : Matrix κ ι F2) (C : TeleChain B T Nt)
     (fin : Finset (Fin (T + 1) × Fin B))
     (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
     (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
@@ -697,9 +725,9 @@ theorem teleChain_frame_of_not_fail (H : Matrix κ ι F2) (C : TeleChain B T Nt)
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
     (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
     (hΓS : ∀ k, ∀ v ∈ hgpSympStab H, Γ k v ∈ hgpSympStab H)
-    (hΓK : ∀ k v, hgpSympCheck H *ᵥ v = 0 → hgpSympCheck H *ᵥ Γ k v = 0)
     (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
-    (hSp : ∀ k, Sp k ≤ graphStab (hgpSympCheck H) (hgpSympStab H) (Γ k))
+    (hSp : ∀ k, ∀ v ∈ Sp k,
+      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
     (xX : ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T → F2)
     (rX : RLoc (Fin B) (Qb κ ι) T → F2)
     (xZ : ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T → F2)
@@ -707,25 +735,45 @@ theorem teleChain_frame_of_not_fail (H : Matrix κ ι F2) (C : TeleChain B T Nt)
     (A R : Fin Nt → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) (hAR : ∀ k, A k + R k ∈ Sp k)
     (hfail : ¬ BlockCircFail H τX τZ (C.mat false) (C.meas ∪ fin) decS decS₁
       (xX + ∑ j, pairInjX (C.pl j) (R j), rX) (xZ + ∑ j, pairInjZ (C.pl j) (R j), rZ)) :
-    TeleFrameGood H C fin τX τZ decS decS₁ Γ (xX + ∑ j, pairInjX (C.pl j) (A j), rX)
-      (xZ + ∑ j, pairInjZ (C.pl j) (A j), rZ) fun j => A j + R j := by
-  obtain ⟨h1, h2⟩ := teleChain_records_of_not_fail H C fin τX τZ decS decS₁ Γ hΓK Sp hSp xX rX
-    xZ rZ A R hAR hfail
+    TeleFrameGoodDefect H C fin τX τZ decS decS₁ Γ (xX + ∑ j, pairInjX (C.pl j) (A j), rX)
+      (xZ + ∑ j, pairInjZ (C.pl j) (A j), rZ) (fun j => A j + R j) 0 := by
+  obtain ⟨h1, h2⟩ := teleChain_records_of_syndrome H C fin τX τZ decS decS₁ xX rX xZ rZ A R
+    (fun k => (hSp k _ (hAR k)).1) (fun k => (hSp k _ (hAR k)).2) hfail
   intro c F0
-  have hfr := C.frameRun_add_mem (hgpSympStab H) Γ hΓS F0
+  have hfr := C.frameRun_add_defect (hgpSympStab H) Γ hΓS F0
     (c + fun k => sympMeasDec H C τX τZ decS decS₁ (xX + ∑ j, pairInjX (C.pl j) (A j), rX)
       (xZ + ∑ j, pairInjZ (C.pl j) (A j), rZ) (C.measTime k, (C.gate k).anc₁)
       (C.measTime k, (C.gate k).data)) c (fun k => fstBlock (A k + R k))
     (fun k => sndBlock (A k + R k)) (fun k => by
       rw [Pi.add_apply, add_comm (c k), add_assoc _ (c k) (c k), f2_add_self, add_zero]
       exact h1 k)
-    (fun k => by
-      rw [add_comm]
-      exact (hSp k (hAR k)).2)
   refine ⟨hfr, fun m hm hT => ?_⟩
   have hs := (hgpSympStab H).add_mem (h2 m hm hT) (hfr Nt m.2)
   convert hs using 1
-  exact f2_regroup _ _ _ _
+  exact f2_regroup _ _ _ _ _
+
+/-- **With the pair relation, correctness up to carried defects is frame-level correctness**: if
+the defects `Γ k (fstBlock (p k)) + sndBlock (p k)` are stabilizers and there are no initial
+errors, the carried defects are stabilizers (`TeleChain.defectRun_mem`) and
+`TeleFrameGoodDefect` gives `TeleFrameGood`. -/
+theorem TeleFrameGoodDefect.teleFrameGood {H : Matrix κ ι F2} {C : TeleChain B T Nt}
+    {fin : Finset (Fin (T + 1) × Fin B)}
+    {τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S}
+    {τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S}
+    {decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2)}
+    {decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2)}
+    {Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2}
+    (hΓS : ∀ k, ∀ v ∈ hgpSympStab H, Γ k v ∈ hgpSympStab H)
+    {a : SectorErr (Fin B) (Qb κ ι) (κ × ι) S T} {b : SectorErr (Fin B) (Qb κ ι) (ι × κ) S T}
+    {p : Fin Nt → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2}
+    (h : TeleFrameGoodDefect H C fin τX τZ decS decS₁ Γ a b p 0)
+    (hpair : ∀ k, Γ k (fstBlock (p k)) + sndBlock (p k) ∈ hgpSympStab H) :
+    TeleFrameGood H C fin τX τZ decS decS₁ Γ a b p := by
+  have hD := C.defectRun_mem (hgpSympStab H) Γ hΓS _ hpair
+  intro c F0
+  obtain ⟨h1, h2⟩ := h c F0
+  exact ⟨fun n i => ((hgpSympStab H).add_mem_iff_left (hD n i)).1 (h1 n i),
+    fun m hm hT => ((hgpSympStab H).add_mem_iff_left (hD Nt m.2)).1 (h2 m hm hT)⟩
 
 
 /-! ### Logical CSS gates -/
@@ -858,15 +906,72 @@ def TeleFrameBound (H : Matrix κ ι F2) (S T B s K' ℓ Nt : ℕ) (p ε : ℝ) 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 open Classical in
-/-- **The failure bound gives the frame-level bound for chains of teleported gates**: outside the
-event bounded by `TeleTowerBound.teleChain` (some tower fails or the block circuit with the
-representatives fails), the pair errors differ from their representatives by elements of `Sp k`
-(`add_supportedRep_mem`) and the run is correct at the level of Pauli frames
-(`teleChain_frame_of_not_fail`). -/
-theorem TeleTowerBound.teleFrameBound {H : Matrix κ ι F2} {S T B s K' Vd ℓ Nt : ℕ} {p ε : ℝ}
-    (h : TeleTowerBound H S T B s K' Vd ℓ Nt p ε) (hVd : 1 ≤ Vd) :
-    TeleFrameBound H S T B s K' ℓ Nt p ε := by
-  intro C fin τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ Γ hΓS hΓK V Sp hSp h0
+/-- **The frame-level bound up to carried defects for chains of teleported gates** (Gottesman
+`arXiv:1310.2984v3`, Theorem 1, Section 5 and Sections 6–7, eqs. (28)–(29)). The statement of
+`TeleFrameBound` with the graph-subspace hypothesis on `Sp k` replaced by zero syndromes of both
+halves of its elements, the hypothesis on the zero-syndrome vectors dropped, and the good event
+`TeleFrameGood` replaced by: every pair error differs from its representative by an element of
+`Sp k`, and the run is correct up to carried defects (`TeleFrameGoodDefect`). -/
+def TeleFrameDefectBound (H : Matrix κ ι F2) (S T B s K' ℓ Nt : ℕ) (p ε : ℝ) : Prop :=
+  ∀ (C : TeleChain B T Nt) (fin : Finset (Fin (T + 1) × Fin B))
+    (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
+    (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2)),
+    (∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
+      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ)) →
+  ∀ (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2)),
+    (∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS₁ σ)) →
+  ∀ (Λ : Type) [Fintype Λ] [DecidableEq Λ]
+    (effX : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T))
+    (effZ : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T)),
+    (∀ l, #(effX l) ≤ s) → (∀ l, #(effZ l) ≤ s) →
+    (∀ e, #(univ.filter fun l : Λ => e ∈ effX l) ≤ K') →
+    (∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K') →
+  ∀ (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2),
+    (∀ k, ∀ v ∈ hgpSympStab H, Γ k v ∈ hgpSympStab H) →
+  ∀ (V : Fin Nt → LinearCode F2 (Qb κ ι ⊕ Qb κ ι))
+    (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)),
+    (∀ k, ∀ v ∈ Sp k, hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0) →
+    (∀ k, ∀ v : Symp (cssState (V k)).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (cssState (V k)).out ((cssState (V k)).circ.frag.outFrame v 0)) ∈
+        Sp k) →
+  ∀ (w : Finset (JointLoc (steaneTowers (fun k => cssState (V k)) fun _ => ℓ)
+      (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ), IsLocalStochastic w (fun _ => p) →
+  ∀ (κ' : Finset (JointLoc (steaneTowers (fun k => cssState (V k)) fun _ => ℓ)
+      (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
+      (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
+        TowerChoice (steaneTowers (fun k => cssState (V k)) fun _ => ℓ) → ℝ),
+    (∀ Ψ x, 0 ≤ κ' Ψ x) → (∀ Ψ, ∑ x, κ' Ψ x = 1) →
+    (∑ ω : JointSampleOf (steaneTowers (fun k => cssState (V k)) fun _ => ℓ)
+          (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
+          (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) with
+        ¬ ((∀ k, towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω k +
+            supportedRep (Sp k) (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω k)
+              (pairRegion (towerReg (fun k => cssState (V k)) (fun _ => ℓ) ω k)) ∈ Sp k) ∧
+          TeleFrameGoodDefect H C fin τX τZ decS decS₁ Γ
+            (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 +
+                ∑ k, pairInjX (C.pl k) (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω k),
+              readFlip ω.1.1.toLeft ω.1.2.1.1.2)
+            (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 +
+                ∑ k, pairInjZ (C.pl k) (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω k),
+              readFlip ω.1.1.toLeft ω.1.2.1.2.2)
+            (fun k => towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω k +
+              supportedRep (Sp k) (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω k)
+                (pairRegion (towerReg (fun k => cssState (V k)) (fun _ => ℓ) ω k))) 0),
+        jointWeight w κ' ω) ≤ ε
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+open Classical in
+/-- **The failure bound gives the frame-level bound up to carried defects**: outside the event
+bounded by `TeleTowerBound.teleChain`, the pair errors differ from their representatives by
+elements of `Sp k` (`add_supportedRep_mem`) and the run is correct up to carried defects
+(`teleChain_frame_defect_of_not_fail`). -/
+theorem TeleTowerBound.teleFrameDefectBound {H : Matrix κ ι F2} {S T B s K' Vd ℓ Nt : ℕ}
+    {p ε : ℝ} (h : TeleTowerBound H S T B s K' Vd ℓ Nt p ε) (hVd : 1 ≤ Vd) :
+    TeleFrameDefectBound H S T B s K' ℓ Nt p ε := by
+  intro C fin τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ Γ hΓS V Sp hSp h0
     w hw κ' hκ0 hκ1
   refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun ω _ _ => jointWeight_nonneg hw hκ0 ω)
     (h.teleChain hVd C fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ V Sp h0 w hw
@@ -876,11 +981,39 @@ theorem TeleTowerBound.teleFrameBound {H : Matrix κ ι F2} {S T B s K' Vd ℓ N
   refine ⟨mem_univ _, ?_⟩
   by_contra hc
   obtain ⟨ht, hf⟩ := not_or.1 hc
-  exact hω.2 (teleChain_frame_of_not_fail H C fin τX τZ decS decS₁ Γ hΓS hΓK Sp hSp _ _ _ _
-    (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω)
+  have hmem := fun k => add_supportedRep_mem (not_exists_not.1 ht k)
+  exact hω.2 ⟨hmem, teleChain_frame_defect_of_not_fail H C fin τX τZ decS decS₁ Γ hΓS Sp hSp _ _ _
+    _ (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω)
     (fun k => supportedRep (Sp k) (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω k)
-      (pairRegion (towerReg (fun k => cssState (V k)) (fun _ => ℓ) ω k)))
-    (fun k => add_supportedRep_mem (not_exists_not.1 ht k)) hf)
+      (pairRegion (towerReg (fun k => cssState (V k)) (fun _ => ℓ) ω k))) hmem hf⟩
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+open Classical in
+/-- **The frame-level bound up to carried defects gives the frame-level bound**: for pair
+subspaces in the graph subspaces of corrections preserving the zero-syndrome vectors, both halves
+of every element have zero syndrome, and on the good event of `TeleFrameDefectBound` the defects
+are stabilizers, so the run is correct at the level of Pauli frames
+(`TeleFrameGoodDefect.teleFrameGood`). -/
+theorem TeleFrameDefectBound.teleFrameBound {H : Matrix κ ι F2} {S T B s K' ℓ Nt : ℕ} {p ε : ℝ}
+    (h : TeleFrameDefectBound H S T B s K' ℓ Nt p ε) : TeleFrameBound H S T B s K' ℓ Nt p ε := by
+  intro C fin τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ Γ hΓS hΓK V Sp hSp h0
+    w hw κ' hκ0 hκ1
+  have hSp' : ∀ k, ∀ v ∈ Sp k,
+      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 := fun k v hv => by
+    have hg := hSp k hv
+    refine ⟨hg.1, ?_⟩
+    have e : sndBlock v = (sndBlock v + Γ k (fstBlock v)) + Γ k (fstBlock v) := by
+      rw [add_assoc, f2_add_self, add_zero]
+    rw [e, mulVec_add, hgpSympCheck_mulVec_of_mem H hg.2, hΓK k _ hg.1, add_zero]
+  refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun ω _ _ => jointWeight_nonneg hw hκ0 ω)
+    (h C fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ Γ hΓS V Sp hSp' h0 w hw κ'
+      hκ0 hκ1)
+  intro ω hω
+  rw [mem_filter] at hω ⊢
+  refine ⟨mem_univ _, fun ⟨hmem, hgood⟩ => hω.2 (hgood.teleFrameGood hΓS fun k => ?_)⟩
+  rw [add_comm]
+  exact (hSp k (hmem k)).2
 
 end SingleShotCSS
 
@@ -930,6 +1063,7 @@ theorem staggered_overhead_tele_frame (F : SingleShotCSSFamily κ ι D R) {η : 
   obtain ⟨K₀, W₀, hW⟩ := hmain S₀ sc K' hS₀ hsc hp0 hp hA hε
   refine ⟨K₀, W₀, fun W hW' => ?_⟩
   obtain ⟨m, B, h1, h2, h3, h4⟩ := hW W hW'
-  exact ⟨m, B, h1, h2, h3, fun T hT Nt hNt => (h4 T hT Nt hNt).teleFrameBound (by omega)⟩
+  exact ⟨m, B, h1, h2, h3, fun T hT Nt hNt =>
+    ((h4 T hT Nt hNt).teleFrameDefectBound (by omega)).teleFrameBound⟩
 
 end SingleShotCSSFamily

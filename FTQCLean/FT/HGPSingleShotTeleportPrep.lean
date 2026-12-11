@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.HGPSingleShotTeleportDefect
 import FTQCLean.FT.HGPSingleShotTeleportLogicalLaw
 
 /-!
@@ -18,11 +17,12 @@ of blocks, injected at the first time step of round `0` on the data locations of
 The output of one run is then not pointwise the ideal output: the error left by a good tower on
 an initial block is a state stabilizer, whose halves have zero syndrome but may act as logical
 operators. It enters the run as an initial error `e0` (`SingleShotCSS.initErr`) carried by the
-blocks, which the frame of `FTQCLean/FT/HGPSingleShotTeleportDefect.lean` reads like a carried
-defect. Its logical read-out lies in the logical subspaces of the blocks
-(`SingleShotCSS.prep_defect_mem`), so on a good run the read-out is the logical run from the
-ideal logical inputs shifted by that read-out. The uniform law on the logical subspaces is
-invariant under the shift, and mixing over the noise gives the law statement.
+blocks, which the frame of `FTQCLean/FT/HGPSingleShotTeleportFrame.lean`
+(`SingleShotCSS.TeleFrameGoodDefect`) reads like a carried defect. Its logical read-out lies in
+the logical subspaces of the blocks (`SingleShotCSS.prep_defect_mem`), so on a good run the
+read-out is the logical run from the ideal logical inputs shifted by that read-out. The uniform
+law on the logical subspaces is invariant under the shift, and mixing over the noise gives the law
+statement.
 
 The initial errors enter at round `0` through generic placements, not through a preparation step
 of the chain. A preparation step would need dead data and first-ancilla blocks, whose records
@@ -32,8 +32,6 @@ tape.
 ## Main definitions
 
 * `SingleShotBlocks.initPl`: the placement of an initial pair at round `0`.
-* `SingleShotBlocks.TeleChain.flowRun`: the error vector carried by the block circuit from an
-  initial value.
 * `SingleShotCSS.initErr`: the initial errors on the blocks from the errors of the pairs.
 * `SingleShotCSS.initTeleErrX`, `SingleShotCSS.initTeleErrZ`: the sector errors of a sample of
   the joint noise with prepared initial blocks.
@@ -58,7 +56,9 @@ initial blocks come in pairs `(i₁ j, i₂ j)`, pairwise distinct and distinct 
 blocks of the first step. Every other block starts with zero error, and a block that has been
 measured or reset is treated as a code block with meaningful syndrome records; the physical
 circuit gives such blocks no code state. The hypotheses on the ideal tape (`hπ0`, `hπ`, `hpair`)
-are assumed. A single read-out map is used for every final block, only blocks alive at the end
+are assumed here; `SingleShotCSS.TeleTowerBound.tvDist_frameReadOut_init_le`
+(`FTQCLean/FT/HGPSingleShotTeleportCircuitLaw.lean`) discharges them for the tape of the noiseless
+block circuit. A single read-out map is used for every final block, only blocks alive at the end
 are read, and the steps act one after another. See `docs/paper-gaps/gottesman_unencoding.tex`.
 -/
 
@@ -163,163 +163,13 @@ namespace TeleChain
 
 variable {Nt : ℕ} (C : TeleChain B T Nt)
 
-section Flow
+section Init
 
 variable {Q : Type*}
-
-/-- **Errors present on the blocks at the start, moved by the gate steps** of the chain in the
-sector `rev`, with nothing injected. -/
-def flowRun (rev : Bool) (u : Fin B × Q → F2) : ℕ → Fin B × Q → F2
-  | 0 => u
-  | t + 1 => blin (C.mat rev t) (flowRun rev u t)
 
 /-- A chain with a step has a round. -/
 theorem pos_rounds (C : TeleChain B T Nt) (hNt : 0 < Nt) : 0 < T :=
   lt_of_lt_of_le (Nat.mul_pos C.period_pos hNt) C.period_mul_le
-
-theorem flowRun_succ (rev : Bool) (u : Fin B × Q → F2) (t : ℕ) :
-    C.flowRun rev u (t + 1) = blin (C.mat rev t) (C.flowRun rev u t) := rfl
-
-/-- The reset of the ancilla blocks of step `k`. -/
-theorem flowRun_period_mul_add_one (rev : Bool) (u : Fin B × Q → F2) {k : ℕ} (hk : k < Nt)
-    (i : Fin B) (q : Q) :
-    C.flowRun rev u (C.period * k + 1) (i, q) =
-      if i = (C.gate ⟨k, hk⟩).anc₁ ∨ i = (C.gate ⟨k, hk⟩).anc₂ then 0
-      else C.flowRun rev u (C.period * k) (i, q) := by
-  have hm := C.mat_mul_add rev hk (r := 0) C.period_pos
-  rw [add_zero] at hm
-  rw [flowRun_succ, hm, TeleGate.stepMat_zero, blin_resetSetMat]
-  simp only [mem_insert, mem_singleton]
-
-/-- After the CNOT of step `k` the target holds the error of the data block. -/
-theorem flowRun_period_mul_add_two_tgt (rev : Bool) (u : Fin B × Q → F2) {k : ℕ}
-    (hk : k < Nt) (q : Q) :
-    C.flowRun rev u (C.period * k + 2) ((C.gate ⟨k, hk⟩).tgt rev, q) =
-      C.flowRun rev u (C.period * k) ((C.gate ⟨k, hk⟩).data, q) := by
-  have hm := C.mat_mul_add rev hk (r := 1) (by have := C.three_le_period; omega)
-  rw [show C.period * k + 2 = (C.period * k + 1) + 1 from rfl, flowRun_succ, hm,
-    TeleGate.stepMat_one,
-    blin_cnotLayerMat_target (isCnotLayer_singleton ((C.gate ⟨k, hk⟩).ctl_ne_tgt rev))
-      (mem_singleton_self _),
-    flowRun_period_mul_add_one _ _ _ hk, flowRun_period_mul_add_one _ _ _ hk]
-  have h01 := (C.gate ⟨k, hk⟩).data_ne_anc₁
-  have h02 := (C.gate ⟨k, hk⟩).data_ne_anc₂
-  cases rev
-  · simp [TeleGate.ctl, TeleGate.tgt, h01, h02]
-  · simp [TeleGate.ctl, TeleGate.tgt, h01, h02]
-
-/-- After the CNOT of step `k` the blocks other than the target are unchanged. -/
-theorem flowRun_period_mul_add_two_ne (rev : Bool) (u : Fin B × Q → F2) {k : ℕ}
-    (hk : k < Nt) {i : Fin B} (hi : i ≠ (C.gate ⟨k, hk⟩).tgt rev) (q : Q) :
-    C.flowRun rev u (C.period * k + 2) (i, q) = C.flowRun rev u (C.period * k + 1) (i, q) := by
-  have hm := C.mat_mul_add rev hk (r := 1) (by have := C.three_le_period; omega)
-  rw [show C.period * k + 2 = (C.period * k + 1) + 1 from rfl, flowRun_succ, hm,
-    TeleGate.stepMat_one]
-  refine blin_cnotLayerMat_ne (fun c h => hi ?_) _ q
-  exact (congrArg Prod.snd (mem_singleton.1 h))
-
-/-- After the reset of the measured blocks of step `k`. -/
-theorem flowRun_period_mul_add_three (rev : Bool) (u : Fin B × Q → F2) {k : ℕ}
-    (hk : k < Nt) (i : Fin B) (q : Q) :
-    C.flowRun rev u (C.period * k + 3) (i, q) =
-      if i = (C.gate ⟨k, hk⟩).data ∨ i = (C.gate ⟨k, hk⟩).anc₁ then 0
-      else C.flowRun rev u (C.period * k + 1) (i, q) := by
-  have hm := C.mat_mul_add rev hk (r := 2) (by have := C.three_le_period; omega)
-  rw [show C.period * k + 3 = (C.period * k + 2) + 1 from rfl, flowRun_succ, hm,
-    TeleGate.stepMat_two, blin_resetSetMat]
-  simp only [mem_insert, mem_singleton]
-  split_ifs with h
-  · rfl
-  · refine C.flowRun_period_mul_add_two_ne rev u hk (fun e => h ?_) q
-    cases rev
-    · exact Or.inr e
-    · exact Or.inl e
-
-/-- The rounds `3, …, period` of step `k` have no gate. -/
-theorem flowRun_period_mul_add_of_le (rev : Bool) (u : Fin B × Q → F2) {k : ℕ}
-    (hk : k < Nt) : ∀ r, 3 ≤ r → r ≤ C.period →
-      C.flowRun rev u (C.period * k + r) = C.flowRun rev u (C.period * k + 3) := by
-  intro r
-  induction r with
-  | zero => intro h; omega
-  | succ r ih =>
-    intro h3 hr
-    rcases Nat.eq_or_lt_of_le h3 with h | h
-    · rw [← h]
-    · have hr' : r < C.period := by omega
-      rw [← add_assoc, flowRun_succ, C.mat_mul_add rev hk hr',
-        TeleGate.stepMat_of_three_le _ _ (by omega), blin_resetSetMat_empty,
-        ih (by omega) hr'.le]
-
-/-- **One step of the chain on the initial errors**: the data block and both ancilla blocks are
-cleared, the other blocks are unchanged. -/
-theorem flowRun_period_mul_succ (rev : Bool) (u : Fin B × Q → F2) {k : ℕ} (hk : k < Nt)
-    (i : Fin B) (q : Q) :
-    C.flowRun rev u (C.period * (k + 1)) (i, q) =
-      if i = (C.gate ⟨k, hk⟩).anc₂ then 0
-      else if i = (C.gate ⟨k, hk⟩).data ∨ i = (C.gate ⟨k, hk⟩).anc₁ then 0
-      else C.flowRun rev u (C.period * k) (i, q) := by
-  rw [mul_add, mul_one, C.flowRun_period_mul_add_of_le rev u hk C.period C.three_le_period
-    le_rfl, flowRun_period_mul_add_three _ _ _ hk, flowRun_period_mul_add_one _ _ _ hk]
-  by_cases h2 : i = (C.gate ⟨k, hk⟩).anc₂
-  · simp [h2]
-  · by_cases h0 : i = (C.gate ⟨k, hk⟩).data ∨ i = (C.gate ⟨k, hk⟩).anc₁
-    · simp [h2, h0]
-    · have h1 : i ≠ (C.gate ⟨k, hk⟩).anc₁ := fun e => h0 (Or.inr e)
-      simp [h2, h1]
-
-/-- **The initial errors at the start of step `k`** are those carried along the chain with
-nothing written on the output blocks. -/
-theorem flowRun_period_mul (rev : Bool) (u : Fin B × Q → F2) :
-    ∀ k ≤ Nt, ∀ i q, C.flowRun rev u (C.period * k) (i, q) =
-      C.blockRun (fun i q => u (i, q)) (fun _ _ => 0) k i q := by
-  intro k
-  induction k with
-  | zero => intro _ i q; rfl
-  | succ k ih =>
-    intro hk i q
-    have hk' : k < Nt := hk
-    rw [C.flowRun_period_mul_succ rev u hk', C.blockRun_succ _ _ hk']
-    split_ifs
-    · rfl
-    · rfl
-    · exact ih hk'.le i q
-
-/-- **The measured outcome of step `k`**: the target of the CNOT holds the initial error carried
-by the data block. -/
-theorem flowRun_measTime_tgt (rev : Bool) (u : Fin B × Q → F2) (k : Fin Nt) (q : Q) :
-    C.flowRun rev u (C.measTime k) ((C.gate k).tgt rev, q) =
-      C.blockRun (fun i q => u (i, q)) (fun _ _ => 0) k (C.gate k).data q := by
-  have h := C.flowRun_period_mul_add_two_tgt rev u k.isLt q
-  simp only [Fin.eta] at h
-  rw [measTime, h, C.flowRun_period_mul rev u k k.isLt.le]
-
-/-- **After the last step** the initial errors are those carried along the chain. -/
-theorem flowRun_of_le (rev : Bool) (u : Fin B × Q → F2) :
-    ∀ t, C.period * Nt ≤ t → ∀ i q, C.flowRun rev u t (i, q) =
-      C.blockRun (fun i q => u (i, q)) (fun _ _ => 0) Nt i q := by
-  intro t
-  induction t with
-  | zero =>
-    intro ht i q
-    have h := C.flowRun_period_mul rev u Nt le_rfl i q
-    have hN : C.period * Nt = 0 := by omega
-    rwa [hN] at h
-  | succ t ih =>
-    intro ht i q
-    rcases Nat.eq_or_lt_of_le ht with h | h
-    · rw [← h]
-      exact C.flowRun_period_mul rev u Nt le_rfl i q
-    · rw [flowRun_succ, C.mat_of_le rev (by omega), blin_resetSetMat_empty]
-      exact ih (by omega) i q
-
-/-- **The initial errors keep zero syndrome.** -/
-theorem flowRun_mem_bker [Fintype Q] {K : Type*} {HX : Matrix K Q F2} (rev : Bool)
-    {u : Fin B × Q → F2} (hu : u ∈ bker (Fin B) HX) : ∀ t, C.flowRun rev u t ∈ bker (Fin B) HX := by
-  intro t
-  induction t with
-  | zero => exact hu
-  | succ t ih => exact blin_mem_bker _ ih
 
 /-- The initial errors are untouched by the reset before the first round when the initial blocks
 are not the ancilla blocks of the first step. -/
@@ -346,7 +196,7 @@ theorem blin_mat_zero_initBlock {Ni : ℕ} (rev : Bool) (i₁ i₂ : Fin Ni → 
       simp [this]
     rw [C.mat_of_le rev h0, blin_resetSetMat_empty]
 
-end Flow
+end Init
 
 section InitSector
 
@@ -362,15 +212,14 @@ theorem dataG_initInj (rev : Bool)
       i₂ j ≠ (C.gate ⟨0, h⟩).anc₁ ∧ i₂ j ≠ (C.gate ⟨0, h⟩).anc₂)
     (g : Fin Ni → Q ⊕ Q → F2) :
     ∀ t ≤ T, 0 < t → dataG (fun s => blin (C.mat rev s)) (initInj (κ := κ) (S := S) hT i₁ i₂ g) t =
-      C.flowRun rev (fun iq => initBlock i₁ i₂ (fun j q => g j (.inl q))
-        (fun j q => g j (.inr q)) iq.1 iq.2) t := by
+      C.injRun rev (initBlock i₁ i₂ (fun j q => g j (.inl q)) (fun j q => g j (.inr q))) 0 0 t := by
   intro t
   induction t with
   | zero => intro _ h; omega
   | succ t ih =>
     intro ht _
     have h : t < T := ht
-    rw [dataG_succ _ _ ⟨t, h⟩, flowRun_succ]
+    rw [dataG_succ _ _ ⟨t, h⟩, injRun_succ, C.injSlice_zero, add_zero]
     rcases Nat.eq_zero_or_pos t with rfl | ht0
     · refine Eq.trans ?_ (C.blin_mat_zero_initBlock rev i₁ i₂ hI _ _).symm
       funext iq
@@ -396,8 +245,8 @@ theorem measDec_add_initInj (Hm : Matrix κ Q F2) (τ : Fin B × κ → Fin B ×
     (x : ExtLoc (Fin B × Q) (Fin B × κ) S T → F2) (r : RLoc (Fin B) Q T → F2) :
     measDec Hm τ (fun s => blin (C.mat rev s)) decS decS₁ m (x + initInj hT i₁ i₂ g) r =
       measDec Hm τ (fun s => blin (C.mat rev s)) decS decS₁ m x r +
-        fun q => C.flowRun rev (fun iq => initBlock i₁ i₂ (fun j q => g j (.inl q))
-          (fun j q => g j (.inr q)) iq.1 iq.2) m.1 (m.2, q) := by
+        fun q => C.injRun rev (initBlock i₁ i₂ (fun j q => g j (.inl q))
+          (fun j q => g j (.inr q))) 0 0 m.1 (m.2, q) := by
   have hu : (fun iq : Fin B × Q => initBlock i₁ i₂ (fun j q => g j (.inl q))
       (fun j q => g j (.inr q)) iq.1 iq.2) ∈ bker (Fin B) Hm := by
     rw [mem_bker]
@@ -413,7 +262,7 @@ theorem measDec_add_initInj (Hm : Matrix κ Q F2) (τ : Fin B × κ → Fin B ×
   have hd : ∀ t ≤ T, 0 < t → bdiag Hm *ᵥ dataG (fun s => blin (C.mat rev s))
       (initInj (κ := κ) (S := S) hT i₁ i₂ g) t = 0 := fun t ht h0 => by
     rw [C.dataG_initInj hT i₁ i₂ rev hI g t ht h0, ← mem_bker]
-    exact C.flowRun_mem_bker rev hu t
+    exact C.injRun_mem_bker rev hu (fun _ => mulVec_zero _) (fun _ => mulVec_zero _) t
   have hm1 : m.1.val ≤ T := Nat.lt_succ_iff.mp m.1.isLt
   have hm : Hm *ᵥ blk (dataG (fun s => blin (C.mat rev s))
       (initInj (κ := κ) (S := S) hT i₁ i₂ g) m.1) m.2 = 0 := by
@@ -665,23 +514,21 @@ theorem sympMeasDec_add_initInj (H : Matrix κ ι F2) (C : TeleChain B T Nt) (hN
   have hI' : ∀ (h : 0 < Nt) j, i₁ j ≠ (C.gate ⟨0, h⟩).anc₁ ∧ i₁ j ≠ (C.gate ⟨0, h⟩).anc₂ ∧
       i₂ j ≠ (C.gate ⟨0, h⟩).anc₁ ∧ i₂ j ≠ (C.gate ⟨0, h⟩).anc₂ := fun _ => hI
   have hT := C.pos_rounds hNt
-  have eX : (fun iq : Fin B × Qb κ ι => initBlock i₁ i₂ (fun j q => s0 j (xCoord (Sum.inl q)))
-      (fun j q => s0 j (xCoord (Sum.inr q))) iq.1 iq.2) =
-      fun iq => initErr i₁ i₂ s0 iq.1 (Sum.inl iq.2) := by
-    funext iq
+  have eX : initBlock i₁ i₂ (fun j q => s0 j (xCoord (Sum.inl q)))
+      (fun j q => s0 j (xCoord (Sum.inr q))) = fun i q => initErr i₁ i₂ s0 i (Sum.inl q) := by
+    funext i q
     rw [initErr, initBlock_apply, initBlock_apply]
     rfl
-  have eZ : (fun iq : Fin B × Qb κ ι => initBlock i₁ i₂ (fun j q => s0 j (zCoord (Sum.inl q)))
-      (fun j q => s0 j (zCoord (Sum.inr q))) iq.1 iq.2) =
-      fun iq => initErr i₁ i₂ s0 iq.1 (Sum.inr iq.2) := by
-    funext iq
+  have eZ : initBlock i₁ i₂ (fun j q => s0 j (zCoord (Sum.inl q)))
+      (fun j q => s0 j (zCoord (Sum.inr q))) = fun i q => initErr i₁ i₂ s0 i (Sum.inr q) := by
+    funext i q
     rw [initErr, initBlock_apply, initBlock_apply]
     rfl
   have hX : ∀ m : Fin (T + 1) × Fin B, 0 < m.1.val →
       measDec (hgpHX H H) τX (fun s => blin (C.mat false s)) decS decS₁ m
         (a.1 + ∑ j, pairInjX (initPl hT i₁ i₂ j) (s0 j)) a.2 =
       measDec (hgpHX H H) τX (fun s => blin (C.mat false s)) decS decS₁ m a.1 a.2 +
-        fun q => C.flowRun false (fun iq => initErr i₁ i₂ s0 iq.1 (Sum.inl iq.2)) m.1 (m.2, q) :=
+        fun q => C.injRun false (fun i q => initErr i₁ i₂ s0 i (Sum.inl q)) 0 0 m.1 (m.2, q) :=
     fun m hm => by
       rw [← eX]
       exact C.measDec_add_initInj hT i₁ i₂ (hgpHX H H) τX false decS decS₁ hI'
@@ -694,7 +541,7 @@ theorem sympMeasDec_add_initInj (H : Matrix κ ι F2) (C : TeleChain B T Nt) (hN
         (b.1 + ∑ j, pairInjZ (initPl hT i₁ i₂ j) (s0 j)) b.2 =
       measDec (hgpHZ H H) τZ (fun s => blin (C.mat true s)) (zDecS decS) (zDecS₁ decS₁) m
         b.1 b.2 +
-        fun q => C.flowRun true (fun iq => initErr i₁ i₂ s0 iq.1 (Sum.inr iq.2)) m.1 (m.2, q) :=
+        fun q => C.injRun true (fun i q => initErr i₁ i₂ s0 i (Sum.inr q)) 0 0 m.1 (m.2, q) :=
     fun m hm => by
       rw [← eZ]
       exact C.measDec_add_initInj hT i₁ i₂ (hgpHZ H H) τZ true (zDecS decS) (zDecS₁ decS₁) hI'
@@ -715,19 +562,19 @@ theorem sympMeasDec_add_initInj (H : Matrix κ ι F2) (C : TeleChain B T Nt) (hN
     rcases c with q | q
     · rw [Pi.add_apply, sympMeasDec, sympMeasDec, Sum.elim_inl, Sum.elim_inl, hX _ (hmeas k),
         Pi.add_apply, ← cX]
-      exact congrArg _ (C.flowRun_measTime_tgt false _ k q)
+      exact congrArg _ ((C.injRun_measTime_tgt false _ 0 0 k q).trans (add_zero _))
     · rw [Pi.add_apply, sympMeasDec, sympMeasDec, Sum.elim_inr, Sum.elim_inr, hZ _ (hmeas k),
         Pi.add_apply, ← cZ]
-      exact congrArg _ (C.flowRun_measTime_tgt true _ k q)
+      exact congrArg _ ((C.injRun_measTime_tgt true _ 0 0 k q).trans (add_zero _))
   · have hm : 0 < m.1.val := lt_of_lt_of_le (Nat.mul_pos C.period_pos hNt) hT'
     funext c
     rcases c with q | q
     · rw [Pi.add_apply, sympMeasDec, sympMeasDec, Sum.elim_inl, Sum.elim_inl, hX _ hm,
         Pi.add_apply, ← cX]
-      exact congrArg _ (C.flowRun_of_le false _ _ hT' _ q)
+      exact congrArg _ (C.injRun_of_le false _ 0 0 _ hT' _ q)
     · rw [Pi.add_apply, sympMeasDec, sympMeasDec, Sum.elim_inr, Sum.elim_inr, hZ _ hm,
         Pi.add_apply, ← cZ]
-      exact congrArg _ (C.flowRun_of_le true _ _ hT' _ q)
+      exact congrArg _ (C.injRun_of_le true _ 0 0 _ hT' _ q)
 
 /-- **Frame-level correctness of one run of a chain with prepared initial blocks, up to carried
 defects** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Section 5). As in

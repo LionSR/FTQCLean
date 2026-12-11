@@ -311,11 +311,14 @@ teleportation, correcting the output block by a Pauli frame read from the Bell r
 library runs chains of teleported gates on the single-shot engine at the level of Pauli frames:
 outside the failure event of the run in which the representatives are injected, every decoded
 Bell record determines the Pauli frame correctly and every logical read-out agrees with the ideal
-one for the composed frame map (\leanid{SingleShotCSS.teleChain_frame_of_not_fail}); with the
+one for the composed frame map, up to the carried defects
+(\leanid{SingleShotCSS.teleChain_frame_defect_of_not_fail}); with the
 Steane towers counted in space and noise this holds at space overhead $\eta/R$ for every
 $\eta>1$ (\leanid{SingleShotCSSFamily.staggered_overhead_tele_frame}). The difference between
 the ancilla error and its injected representative, an element of $S_p$, is carried through the
-chain because $S_p$ lies in the graph subspace of the correction.
+chain as a defect, the failure of the pair relation; when $S_p$ lies in the graph subspace of the
+correction the defects are stabilizers and the frames agree up to a stabilizer
+(\leanid{SingleShotCSS.TeleFrameGoodDefect.teleFrameGood}).
 
 \textbf{Scope restriction (frame level).} The ideal records enter as data; there is no
 state-level semantics of the circuit, and the law of the ideal records (the Born law of the
@@ -329,7 +332,12 @@ on the tensor product of the logical CSS states, on the blocks alive at the end
 noise, the law of the corrected read-out is within $\varepsilon$ of that Born law in total
 variation (\leanid{SingleShotBlocks.BlockCSS.Prep.TeleCSSBound.tvDist_frameReadOut_le}), and the
 constant-overhead protocol carries this bound
-(\leanid{SingleShotCSSFamily.constant_overhead_protocol_born}).
+(\leanid{SingleShotCSSFamily.constant_overhead_protocol_born}). For one chain whose initial blocks
+are prepared in pairs by towers as well, the same bound holds from the tower bound with one tower
+per gate and one per initial pair
+(\leanid{SingleShotCSS.TeleTowerBound.tvDist_frameReadOut_init_le}): the error a good tower
+leaves on an initial block is a state stabilizer, whose logical read-out lies in the logical
+subspace of the block, and the uniform law on that subspace is invariant under the shift.
 
 \textbf{Scope restriction (frame reading; ready and live blocks; $Z$ read-out).} The record of a
 noisy run is taken to be the record of the noiseless circuit plus the decoded Pauli flips, the
@@ -337,7 +345,10 @@ tape of the circuit independent of the noise sample; this reading is not derived
 noisy extraction circuit. The data block of every step and every block read at the end are
 alive (readiness of the blocks, needed for the records, follows from liveness); the final
 read-out is in the $Z$ basis; the logical circuit is a product of circuits on single blocks; the
-initial blocks of the noisy run are perfect.
+pivot bases of the codes are data; the gates are logical CSS gates and the tower faults Pauli
+faults. The initial blocks of the noisy run are perfect in the protocol; initial blocks prepared
+by towers are covered for one chain only, and are not yet counted in the width, time and
+locations of the protocol.
 
 \section{Elimination}
 

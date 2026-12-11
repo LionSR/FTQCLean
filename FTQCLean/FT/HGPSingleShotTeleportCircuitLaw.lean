@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HGPSingleShotProtocol
-import FTQCLean.FT.HGPSingleShotTeleportLogicalLaw
+import FTQCLean.FT.HGPSingleShotTeleportPrep
 import FTQCLean.FT.Tower.BlockCSSLaw
 
 /-!
@@ -31,6 +31,11 @@ the ancilla code `A k = (G k).anc` of its gate, each with a pivot basis.
   the decoded Pauli flips of the run, the tape of the circuit being independent of the noise
   sample (`BlockCSS.Prep.frameReadOut`). The law of the corrected read-out is then within `ε` in
   total variation of the Born law of the logical circuit.
+* In words, `SingleShotCSS.TeleTowerBound.tvDist_frameReadOut_init_le`: the same bound when the
+  initial data blocks of the noisy run are prepared in pairs by towers as well, from the tower
+  bound with one tower per gate and one per initial pair
+  (`FTQCLean/FT/HGPSingleShotTeleportPrep.lean`): the ideal tape of
+  `SingleShotCSS.TeleTowerBound.tvDist_born_init_le` is the tape of the noiseless block circuit.
 * `SingleShotCSSFamily.constant_overhead_protocol_born`: the constant-overhead protocol of
   `SingleShotCSSFamily.constant_overhead_protocol` with the guarantee extended
   (`SingleShotCSS.CSSProtocol.BornGuarantee`) by this bound in total variation for the chain of
@@ -50,21 +55,25 @@ every step and every block read at the end are alive.
 * `SingleShotBlocks.BlockCSS.Prep.bornLaw_corrOut_eq_logicalBorn`.
 * `SingleShotBlocks.BlockCSS.Prep.tvDist_frameReadOut_le_of_failure_le`,
   `SingleShotBlocks.BlockCSS.Prep.TeleCSSBound.tvDist_frameReadOut_le`.
+* `SingleShotCSS.TeleTowerBound.tvDist_frameReadOut_init_le`.
 * `SingleShotCSS.CSSProtocol.bornBound_of_failBound`,
   `SingleShotCSSFamily.constant_overhead_protocol_born`.
 
 **Scope restriction (frame reading; `Z`-basis read-out; per-block logical circuits; live blocks;
-pivot bases as data; perfect initial blocks in the noisy run; Pauli tower faults):** the record
-of a noisy run is the record of the noiseless circuit plus the decoded Pauli flips, with the tape
-of the circuit independent of the noise sample; this frame reading is not yet derived from a
-physical noisy extraction circuit. The final read-out is in the `Z` basis (a read-out `rd` that
-sees only `X` parts). The logical circuit is a product of logical CSS circuits on single blocks
-moved between blocks, with no gate between two data blocks. Only blocks alive at the end are
-read, and the data block of every step is alive. The pivot bases of the codes `V i` and `A k`
-are supplied as data. In the noisy run the initial data blocks are perfect, and the faults of
-the towers are Pauli faults; for the family statement the remaining restrictions of
-`SingleShotCSSFamily.constant_overhead_protocol` (rate bound, sequential gates, classical
-computation, abstract fault spreads) apply. See `docs/paper-gaps/gottesman_unencoding.tex`.
+pivot bases as data; perfect or paired initial blocks in the noisy run; Pauli tower faults):** the
+record of a noisy run is the record of the noiseless circuit plus the decoded Pauli flips, with the
+tape of the circuit independent of the noise sample; this frame reading is not yet derived from a
+physical noisy extraction circuit. The final read-out is in the `Z` basis (a read-out `rd` that sees
+only `X` parts). The logical circuit is a product of logical CSS circuits on single blocks moved
+between blocks, with no gate between two data blocks. Only blocks alive at the end are read, and the
+data block of every step is alive. The pivot bases of the codes `V i` and `A k` are supplied as
+data. In the noisy run the initial data blocks are perfect, except in
+`SingleShotCSS.TeleTowerBound.tvDist_frameReadOut_init_le`, a statement about one chain and not
+about the protocol, where they are prepared by towers in pairs `(i₁ j, i₂ j)` distinct from the
+ancilla blocks of the first step. The faults of the towers are Pauli faults. For the family
+statement the remaining restrictions of `SingleShotCSSFamily.constant_overhead_protocol` (rate
+bound, sequential gates, classical computation, abstract fault spreads) apply. See
+`docs/paper-gaps/gottesman_unencoding.tex`.
 -/
 
 open Finset Matrix ConstantOverheadCircuit
@@ -300,6 +309,95 @@ theorem TeleCSSBound.tvDist_frameReadOut_le {s K' ℓ : ℕ} {p ε : ℝ}
   have := h C fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ G w hw κ' hκ0 hκ1
   convert this using 3
   exact Iff.rfl
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The law of the corrected read-out of a noisy run with tower-prepared initial blocks is
+within `ε` of the Born law of the logical circuit** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and
+Section 5). The tower bound has `Nt + Ni` towers: the first `Nt` prepare the ancilla pairs of the
+gates `G k`, the last `Ni` prepare the initial pairs of blocks `(i₁ j, i₂ j)`, injected at round
+`0` (`SingleShotCSS.initTeleErrX`, `SingleShotCSS.initTeleErrZ`), whose residual subspaces
+`Sp0 j` have halves of zero syndrome read inside the logical subspaces `rd (V i)` of the initial
+codes of the noiseless block circuit `P`. The record of the run is the record of `P.circ C`, run
+on a uniform tape independent of the noise sample, plus the decoded Pauli flips of the run
+(`frameReadOut`), so the ideal tape of `SingleShotCSS.TeleTowerBound.tvDist_born_init_le` is the
+tape of that circuit and its hypotheses hold (`Prep.hgpSympCheck_initPt`,
+`Prep.frame_u₁_add_u₂_mem`, `Prep.pushforward_initPt`). The law of the corrected read-out is then
+within `ε` in total variation of the marginal on `fin` of the Born law of the logical circuit
+`logicalCirc Me Nt` on the tensor product of the logical CSS states `|rd(V i)⟩`, which is the
+Born law of the noiseless block circuit (`bornLaw_corrOut_eq_logicalBorn`). The scope
+restriction of the module docstring applies. -/
+theorem _root_.SingleShotCSS.TeleTowerBound.tvDist_frameReadOut_init_le {Ni s K' Vd ℓ : ℕ}
+    {p ε : ℝ} (h : TeleTowerBound H S T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd)
+    (P : Prep B Nt (Qb κ ι)) (C : TeleChain B T Nt) (hNt : 0 < Nt)
+    (fin : Finset (Fin (T + 1) × Fin B))
+    (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
+    (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
+      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
+    (Λ : Type) [Fintype Λ] [DecidableEq Λ]
+    (effX : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T))
+    (effZ : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T))
+    (hsX : ∀ l, #(effX l) ≤ s) (hsZ : ∀ l, #(effZ l) ≤ s)
+    (hKX : ∀ e, #(univ.filter fun l : Λ => e ∈ effX l) ≤ K')
+    (hKZ : ∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K')
+    (G : Fin Nt → HGPCSSGate H)
+    (hV : ∀ i, (hgpEngineCode H).C_X ≤ P.V i ∧ P.V i ≤ (hgpEngineCode H).C_Z.dual)
+    (hA : ∀ k, P.A k = (G k).anc) [Fintype O] [DecidableEq O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
+    (hrd : ∀ s ∈ hgpSympStab H, rd s = 0) (hrdx : ∀ v, rd v = rd (Symp.mk (Symp.x v) 0))
+    (Me : Fin Nt → O ≃ₗ[F2] O)
+    (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 → rd ((G j).frame v) = Me j (rd v))
+    (i₁ i₂ : Fin Ni → Fin B)
+    (hI : ∀ j, i₁ j ≠ (C.gate ⟨0, hNt⟩).anc₁ ∧ i₁ j ≠ (C.gate ⟨0, hNt⟩).anc₂ ∧
+      i₂ j ≠ (C.gate ⟨0, hNt⟩).anc₁ ∧ i₂ j ≠ (C.gate ⟨0, hNt⟩).anc₂)
+    (hinj : Function.Injective (Sum.elim i₁ i₂))
+    (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι))
+    (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
+    (hSp0 : ∀ j, ∀ v ∈ Sp0 j,
+      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 ∧
+        rd (fstBlock v) ∈ (cssPhase (P.V (i₁ j))).map rd ∧
+        rd (sndBlock v) ∈ (cssPhase (P.V (i₂ j))).map rd)
+    (h00 : ∀ j, ∀ v : Symp (cssState (V0 j)).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (cssState (V0 j)).out ((cssState (V0 j)).circ.frag.outFrame v 0)) ∈
+        Sp0 j)
+    (w : Finset (JointLoc (steaneTowers
+      (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) fun _ => ℓ)
+      (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ) (hw : IsLocalStochastic w (fun _ => p))
+    (κ' : Finset (JointLoc (steaneTowers
+      (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) fun _ => ℓ)
+      (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
+      (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
+        TowerChoice (steaneTowers
+          (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) fun _ => ℓ) → ℝ)
+    (hκ0 : ∀ Ψ x, 0 ≤ κ' Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ' Ψ x = 1)
+    (hfin : ∀ m ∈ fin, C.period * Nt ≤ m.1)
+    (hstep : ∀ k : Fin Nt, C.liveRun k (C.gate k).data = 1)
+    (hlive : ∀ m ∈ fin, C.liveRun Nt m.2 = 1) :
+    tvDist
+      (pushforward
+        (fun ωr : JointSampleOf (steaneTowers
+            (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) fun _ => ℓ)
+            (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
+            (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
+              (P.Lab → Bool) =>
+          fun m : fin => P.frameReadOut C G τX τZ decS decS₁ rd fin
+            ((P.circ C (P.corrOut C (fun j => (G j).frame) rd fin)).record 0 ωr.2)
+            (initTeleErrX C hNt G V0 ℓ i₁ i₂ effX ωr.1)
+            (initTeleErrZ C hNt G V0 ℓ i₁ i₂ effZ ωr.1) m)
+        fun ωr => jointWeight w κ' ωr.1 * P.unifTape ωr.2)
+      (pushforward (fun y : Fin B → O => fun m : fin => y m.1.2)
+        fun y => ‖LogicalCSS.permVec (C.logicalCirc Me Nt)
+          (LogicalCSS.cssVec (Submodule.pi Set.univ fun i => (cssPhase (P.V i)).map rd)) y‖ ^ 2) ≤
+      ε := by
+  simp_rw [P.frameReadOut_record C G τX τZ decS decS₁ rd hrdx fin hstep hlive]
+  exact h.tvDist_born_init_le hVd C hNt fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ
+    hKX hKZ G rd hrd Me hM (fun i => (cssPhase (P.V i)).map rd) i₁ i₂ hI hinj V0 Sp0 hSp0 h00 w
+    hw κ' hκ0 hκ1 P.unifTape P.isProbDist_unifTape P.initPt (P.hgpSympCheck_initPt hV) P.u₁ P.u₂
+    (P.frame_u₁_add_u₂_mem G hA) (P.pushforward_initPt rd) hfin hlive
 
 end SingleShotBlocks.BlockCSS.Prep
 

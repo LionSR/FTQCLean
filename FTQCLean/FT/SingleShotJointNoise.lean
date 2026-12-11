@@ -3,12 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Decoding.SSFWitnessDual
 import FTQCLean.FT.Noise.JointLaw
-import FTQCLean.FT.Schema.Law
-import FTQCLean.FT.SingleShotInject
-import FTQCLean.FT.Tower.Post.SelLevelSite
-import FTQCLean.FT.Tower.SympGateState
 import FTQCLean.FT.Tower.UnencodeSupply
 
 /-!

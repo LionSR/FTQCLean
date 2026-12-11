@@ -33,10 +33,11 @@ failure bound `SingleShotCSS.TeleTowerBound` of `FTQCLean/FT/HGPSingleShotOverhe
 applies to every chain with the placements of the chain
 (`SingleShotCSS.TeleTowerBound.teleChain`), which replaces the placements as data.
 
-The second half of the file follows the errors injected by the ancilla pairs through the gates of
-the chain (`TeleChain.injRun`): before step `k` each block holds the second halves of the pairs of
-the earlier steps whose output it is (`TeleChain.blockRun`), and the block measured in either
-sector after the CNOT holds the error of the data block plus the first half of the pair of step `k`
+The second half of the file follows the errors on the blocks at the start and the errors injected
+by the ancilla pairs through the gates of the chain (`TeleChain.injRun`): before step `k` each block
+holds its initial error, if it has not been measured, and the second halves of the pairs of the
+earlier steps whose output it is (`TeleChain.blockRun`), and the block measured in either sector
+after the CNOT holds the error of the data block plus the first half of the pair of step `k`
 (`TeleChain.injRun_measTime_tgt`). These are the propagation facts used at frame level in
 `FTQCLean/FT/HGPSingleShotTeleportFrame.lean`.
 
@@ -47,6 +48,8 @@ sector after the CNOT holds the error of the data block plus the first half of t
 * `SingleShotCSS.TeleTowerBound.teleChain`: the failure bound for chains of teleported gates.
 * `SingleShotBlocks.TeleChain.injRun_period_mul`, `SingleShotBlocks.TeleChain.injRun_measTime_tgt`,
   `SingleShotBlocks.TeleChain.injRun_of_le`, `SingleShotBlocks.TeleChain.injRun_mem_bker`.
+* `SingleShotBlocks.TeleChain.blockRun_inv`, `SingleShotBlocks.TeleChain.blockRun_add`: invariants
+  and additivity of a carried quantity.
 
 **Scope restriction (sequential steps; one teleported block per step):** the steps of a chain run
 one after the other, each teleporting one data block; Gottesman's simultaneous gates on many
@@ -262,11 +265,13 @@ def injBlock (f₁ f₂ : Fin Nt → Q → F2) (t : ℕ) (i : Fin B) : Q → F2 
 def injSlice (f₁ f₂ : Fin Nt → Q → F2) (t : ℕ) : Fin B × Q → F2 :=
   fun iq => C.injBlock f₁ f₂ t iq.1 iq.2
 
-/-- **The injected errors after `t` rounds**, in the sector `rev`: the gate steps of the chain act
-on them, and the errors injected in round `t` are added. -/
-def injRun (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) : ℕ → Fin B × Q → F2
-  | 0 => 0
-  | t + 1 => blin (C.mat rev t) (injRun rev f₁ f₂ t) + C.injSlice f₁ f₂ t
+/-- **The errors on the blocks after `t` rounds**, in the sector `rev`: block `i` starts with the
+error `u i`, the gate steps of the chain act on the errors, and the errors injected in round `t`
+are added. With `u = 0` these are the errors injected by the ancilla pairs; with `f₁ = f₂ = 0`
+the errors present at the start, moved by the gate steps. -/
+def injRun (rev : Bool) (u : Fin B → Q → F2) (f₁ f₂ : Fin Nt → Q → F2) : ℕ → Fin B × Q → F2
+  | 0 => fun iq => u iq.1 iq.2
+  | t + 1 => blin (C.mat rev t) (injRun rev u f₁ f₂ t) + C.injSlice f₁ f₂ t
 
 /-- **A quantity carried by the blocks along the chain**: starting from `init`, step `k` writes
 `out k` (a function of the values before the step) on its output block and clears its data
@@ -309,6 +314,51 @@ theorem blockRun_map {V W : Type*} [Zero V] [Zero W] (φ : V → W) (hφ : φ 0 
     · simp only [blockRun, hk, dite_false]
       exact ih i
 
+/-- **An invariant of a carried quantity**: a property of single blocks that holds at `0`, at
+every initial value and for every output computed from values with the property holds for every
+block at every step. -/
+theorem blockRun_inv {V : Type*} [Zero V] (P : V → Prop) (h0 : P 0) (init : Fin B → V)
+    (hinit : ∀ i, P (init i)) (out : Fin Nt → (Fin B → V) → V)
+    (hout : ∀ k F, (∀ i, P (F i)) → P (out k F)) :
+    ∀ n i, P (C.blockRun init out n i) := by
+  intro n
+  induction n with
+  | zero => exact hinit
+  | succ n ih =>
+    intro i
+    by_cases hn : n < Nt
+    · rw [blockRun_succ _ _ _ hn]
+      split_ifs
+      · exact hout _ _ ih
+      · exact h0
+      · exact ih i
+    · simp only [blockRun, hn, dite_false]
+      exact ih i
+
+/-- **A carried quantity with additive outputs is additive**: if `out k (F + G)` is
+`out₁ k F + out₂ k G`, the run of `out` from `init₁ + init₂` is the sum of the runs of `out₁`
+from `init₁` and of `out₂` from `init₂`. -/
+theorem blockRun_add {V : Type*} [AddCommGroup V] (init₁ init₂ : Fin B → V)
+    (out out₁ out₂ : Fin Nt → (Fin B → V) → V)
+    (h : ∀ k F G, out k (F + G) = out₁ k F + out₂ k G) :
+    ∀ n i, C.blockRun (init₁ + init₂) out n i =
+      C.blockRun init₁ out₁ n i + C.blockRun init₂ out₂ n i := by
+  intro n
+  induction n with
+  | zero => intro i; rfl
+  | succ n ih =>
+    intro i
+    by_cases hn : n < Nt
+    · rw [blockRun_succ _ _ _ hn, blockRun_succ _ _ _ hn, blockRun_succ _ _ _ hn]
+      have hF : C.blockRun (init₁ + init₂) out n =
+          C.blockRun init₁ out₁ n + C.blockRun init₂ out₂ n := funext ih
+      split_ifs
+      · rw [hF, h]
+      · rw [add_zero]
+      · exact ih i
+    · simp only [blockRun, hn, dite_false]
+      exact ih i
+
 theorem injBlock_period_mul (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ} (hk : k < Nt) (i : Fin B) :
     C.injBlock f₁ f₂ (C.period * k) i =
       (if i = (C.gate ⟨k, hk⟩).anc₁ then f₁ ⟨k, hk⟩ else 0) +
@@ -339,9 +389,14 @@ theorem injBlock_of_le (f₁ f₂ : Fin Nt → Q → F2) {t : ℕ} (ht : C.perio
   have := Nat.mul_lt_mul_of_pos_left j.isLt C.period_pos
   omega
 
-theorem injRun_succ (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) (t : ℕ) :
-    C.injRun rev f₁ f₂ (t + 1) = blin (C.mat rev t) (C.injRun rev f₁ f₂ t) +
+theorem injRun_succ (rev : Bool) (u : Fin B → Q → F2) (f₁ f₂ : Fin Nt → Q → F2) (t : ℕ) :
+    C.injRun rev u f₁ f₂ (t + 1) = blin (C.mat rev t) (C.injRun rev u f₁ f₂ t) +
       C.injSlice f₁ f₂ t := rfl
+
+/-- Nothing is injected by zero pairs. -/
+theorem injSlice_zero (t : ℕ) : C.injSlice (0 : Fin Nt → Q → F2) 0 t = 0 := by
+  funext iq
+  simp [injSlice, injBlock]
 
 theorem blin_resetSetMat_empty (u : Fin B × Q → F2) :
     blin (resetSetMat (∅ : Finset (Fin B))) u = u := by
@@ -352,12 +407,13 @@ theorem blin_resetSetMat_empty (u : Fin B × Q → F2) :
 
 
 /-- After the reset and the injection of step `k`, the ancilla blocks hold the pair. -/
-theorem injRun_period_mul_add_one (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ} (hk : k < Nt)
+theorem injRun_period_mul_add_one (rev : Bool) (u : Fin B → Q → F2)
+    (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ} (hk : k < Nt)
     (i : Fin B) (q : Q) :
-    C.injRun rev f₁ f₂ (C.period * k + 1) (i, q) =
+    C.injRun rev u f₁ f₂ (C.period * k + 1) (i, q) =
       if i = (C.gate ⟨k, hk⟩).anc₁ then f₁ ⟨k, hk⟩ q
       else if i = (C.gate ⟨k, hk⟩).anc₂ then f₂ ⟨k, hk⟩ q
-      else C.injRun rev f₁ f₂ (C.period * k) (i, q) := by
+      else C.injRun rev u f₁ f₂ (C.period * k) (i, q) := by
   have hm := C.mat_mul_add rev hk (r := 0) C.period_pos
   rw [add_zero] at hm
   rw [injRun_succ, hm, Pi.add_apply, injSlice]
@@ -374,10 +430,11 @@ theorem injRun_period_mul_add_one (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2)
 
 /-- After the CNOT of step `k`, the target holds the error of the data block plus the first half
 of the pair, in either sector. -/
-theorem injRun_period_mul_add_two_tgt (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ}
+theorem injRun_period_mul_add_two_tgt (rev : Bool) (u : Fin B → Q → F2)
+    (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ}
     (hk : k < Nt) (q : Q) :
-    C.injRun rev f₁ f₂ (C.period * k + 2) ((C.gate ⟨k, hk⟩).tgt rev, q) =
-      C.injRun rev f₁ f₂ (C.period * k) ((C.gate ⟨k, hk⟩).data, q) + f₁ ⟨k, hk⟩ q := by
+    C.injRun rev u f₁ f₂ (C.period * k + 2) ((C.gate ⟨k, hk⟩).tgt rev, q) =
+      C.injRun rev u f₁ f₂ (C.period * k) ((C.gate ⟨k, hk⟩).data, q) + f₁ ⟨k, hk⟩ q := by
   have hm := C.mat_mul_add rev hk (r := 1) (by have := C.three_le_period; omega)
   rw [show C.period * k + 2 = (C.period * k + 1) + 1 from rfl, injRun_succ, hm, Pi.add_apply,
     injSlice]
@@ -386,7 +443,7 @@ theorem injRun_period_mul_add_two_tgt (rev : Bool) (f₁ f₂ : Fin Nt → Q →
     add_zero, TeleGate.stepMat_one,
     blin_cnotLayerMat_target (isCnotLayer_singleton ((C.gate ⟨k, hk⟩).ctl_ne_tgt rev))
       (mem_singleton_self _),
-    injRun_period_mul_add_one _ _ _ _ hk, injRun_period_mul_add_one _ _ _ _ hk]
+    injRun_period_mul_add_one _ _ _ _ _ hk, injRun_period_mul_add_one _ _ _ _ _ hk]
   have h01 := (C.gate ⟨k, hk⟩).data_ne_anc₁
   have h02 := (C.gate ⟨k, hk⟩).data_ne_anc₂
   cases rev
@@ -394,10 +451,11 @@ theorem injRun_period_mul_add_two_tgt (rev : Bool) (f₁ f₂ : Fin Nt → Q →
   · simp [TeleGate.ctl, TeleGate.tgt, h01, h02]
 
 /-- After the CNOT of step `k`, the blocks other than the target are unchanged. -/
-theorem injRun_period_mul_add_two_ne (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ}
+theorem injRun_period_mul_add_two_ne (rev : Bool) (u : Fin B → Q → F2)
+    (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ}
     (hk : k < Nt) {i : Fin B} (hi : i ≠ (C.gate ⟨k, hk⟩).tgt rev) (q : Q) :
-    C.injRun rev f₁ f₂ (C.period * k + 2) (i, q) =
-      C.injRun rev f₁ f₂ (C.period * k + 1) (i, q) := by
+    C.injRun rev u f₁ f₂ (C.period * k + 2) (i, q) =
+      C.injRun rev u f₁ f₂ (C.period * k + 1) (i, q) := by
   have hm := C.mat_mul_add rev hk (r := 1) (by have := C.three_le_period; omega)
   rw [show C.period * k + 2 = (C.period * k + 1) + 1 from rfl, injRun_succ, hm, Pi.add_apply,
     injSlice]
@@ -408,11 +466,12 @@ theorem injRun_period_mul_add_two_ne (rev : Bool) (f₁ f₂ : Fin Nt → Q → 
   exact (congrArg Prod.snd (mem_singleton.1 h))
 
 /-- After the reset of the measured blocks of step `k`. -/
-theorem injRun_period_mul_add_three (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ}
+theorem injRun_period_mul_add_three (rev : Bool) (u : Fin B → Q → F2)
+    (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ}
     (hk : k < Nt) (i : Fin B) (q : Q) :
-    C.injRun rev f₁ f₂ (C.period * k + 3) (i, q) =
+    C.injRun rev u f₁ f₂ (C.period * k + 3) (i, q) =
       if i = (C.gate ⟨k, hk⟩).data ∨ i = (C.gate ⟨k, hk⟩).anc₁ then 0
-      else C.injRun rev f₁ f₂ (C.period * k + 1) (i, q) := by
+      else C.injRun rev u f₁ f₂ (C.period * k + 1) (i, q) := by
   by_cases h3 : C.period = 3
   · -- the reset is the last gate step of the step `k`
     have hm := C.mat_mul_add rev hk (r := 2) (by omega)
@@ -424,7 +483,7 @@ theorem injRun_period_mul_add_three (rev : Bool) (f₁ f₂ : Fin Nt → Q → F
     simp only [mem_insert, mem_singleton]
     split_ifs with h
     · rfl
-    · refine C.injRun_period_mul_add_two_ne rev f₁ f₂ hk (fun e => h ?_) q
+    · refine C.injRun_period_mul_add_two_ne rev u f₁ f₂ hk (fun e => h ?_) q
       cases rev
       · exact Or.inr e
       · exact Or.inl e
@@ -437,15 +496,16 @@ theorem injRun_period_mul_add_three (rev : Bool) (f₁ f₂ : Fin Nt → Q → F
     simp only [mem_insert, mem_singleton]
     split_ifs with h
     · rfl
-    · refine C.injRun_period_mul_add_two_ne rev f₁ f₂ hk (fun e => h ?_) q
+    · refine C.injRun_period_mul_add_two_ne rev u f₁ f₂ hk (fun e => h ?_) q
       cases rev
       · exact Or.inr e
       · exact Or.inl e
 
 /-- The rounds `3, …, period` of step `k` have no gate and no injection. -/
-theorem injRun_period_mul_add_of_le (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ}
+theorem injRun_period_mul_add_of_le (rev : Bool) (u : Fin B → Q → F2)
+    (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ}
     (hk : k < Nt) : ∀ r, 3 ≤ r → r ≤ C.period →
-      C.injRun rev f₁ f₂ (C.period * k + r) = C.injRun rev f₁ f₂ (C.period * k + 3) := by
+      C.injRun rev u f₁ f₂ (C.period * k + r) = C.injRun rev u f₁ f₂ (C.period * k + 3) := by
   intro r
   induction r with
   | zero => intro h; omega
@@ -464,14 +524,15 @@ theorem injRun_period_mul_add_of_le (rev : Bool) (f₁ f₂ : Fin Nt → Q → F
 /-- **One step of the chain on the injected errors**: after step `k` the output block holds the
 second half of the pair, the data block and the first ancilla block are clear, and the other
 blocks are unchanged. -/
-theorem injRun_period_mul_succ (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ} (hk : k < Nt)
+theorem injRun_period_mul_succ (rev : Bool) (u : Fin B → Q → F2)
+    (f₁ f₂ : Fin Nt → Q → F2) {k : ℕ} (hk : k < Nt)
     (i : Fin B) (q : Q) :
-    C.injRun rev f₁ f₂ (C.period * (k + 1)) (i, q) =
+    C.injRun rev u f₁ f₂ (C.period * (k + 1)) (i, q) =
       if i = (C.gate ⟨k, hk⟩).anc₂ then f₂ ⟨k, hk⟩ q
       else if i = (C.gate ⟨k, hk⟩).data ∨ i = (C.gate ⟨k, hk⟩).anc₁ then 0
-      else C.injRun rev f₁ f₂ (C.period * k) (i, q) := by
-  rw [mul_add, mul_one, C.injRun_period_mul_add_of_le rev f₁ f₂ hk C.period C.three_le_period
-    le_rfl, injRun_period_mul_add_three _ _ _ _ hk, injRun_period_mul_add_one _ _ _ _ hk]
+      else C.injRun rev u f₁ f₂ (C.period * k) (i, q) := by
+  rw [mul_add, mul_one, C.injRun_period_mul_add_of_le rev u f₁ f₂ hk C.period C.three_le_period
+    le_rfl, injRun_period_mul_add_three _ _ _ _ _ hk, injRun_period_mul_add_one _ _ _ _ _ hk]
   have h01 := (C.gate ⟨k, hk⟩).data_ne_anc₁
   have h02 := (C.gate ⟨k, hk⟩).data_ne_anc₂
   have h12 := (C.gate ⟨k, hk⟩).anc₁_ne_anc₂
@@ -483,18 +544,18 @@ theorem injRun_period_mul_succ (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) {k
     · have h1 : i ≠ (C.gate ⟨k, hk⟩).anc₁ := fun e => h0 (Or.inr e)
       simp [h2, h1]
 
-/-- **The injected errors at the start of step `k`** are the second halves of the pairs carried
-along the chain (`blockRun`). -/
-theorem injRun_period_mul (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) :
-    ∀ k ≤ Nt, ∀ i q, C.injRun rev f₁ f₂ (C.period * k) (i, q) =
-      C.blockRun 0 (fun k _ => f₂ k) k i q := by
+/-- **The errors at the start of step `k`** are the initial errors and the second halves of the
+pairs carried along the chain (`blockRun`). -/
+theorem injRun_period_mul (rev : Bool) (u : Fin B → Q → F2) (f₁ f₂ : Fin Nt → Q → F2) :
+    ∀ k ≤ Nt, ∀ i q, C.injRun rev u f₁ f₂ (C.period * k) (i, q) =
+      C.blockRun u (fun k _ => f₂ k) k i q := by
   intro k
   induction k with
   | zero => intro _ i q; simp [injRun, blockRun]
   | succ k ih =>
     intro hk i q
     have hk' : k < Nt := hk
-    rw [C.injRun_period_mul_succ rev f₁ f₂ hk', C.blockRun_succ _ _ hk']
+    rw [C.injRun_period_mul_succ rev u f₁ f₂ hk', C.blockRun_succ _ _ hk']
     split_ifs
     · rfl
     · rfl
@@ -502,39 +563,42 @@ theorem injRun_period_mul (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) :
 
 /-- **The measured outcome of step `k`**, in either sector: the target of the CNOT holds the
 error carried by the data block plus the first half of the pair. -/
-theorem injRun_measTime_tgt (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) (k : Fin Nt) (q : Q) :
-    C.injRun rev f₁ f₂ (C.measTime k) ((C.gate k).tgt rev, q) =
-      C.blockRun 0 (fun k _ => f₂ k) k (C.gate k).data q + f₁ k q := by
-  have h := C.injRun_period_mul_add_two_tgt rev f₁ f₂ k.isLt q
+theorem injRun_measTime_tgt (rev : Bool) (u : Fin B → Q → F2)
+    (f₁ f₂ : Fin Nt → Q → F2) (k : Fin Nt) (q : Q) :
+    C.injRun rev u f₁ f₂ (C.measTime k) ((C.gate k).tgt rev, q) =
+      C.blockRun u (fun k _ => f₂ k) k (C.gate k).data q + f₁ k q := by
+  have h := C.injRun_period_mul_add_two_tgt rev u f₁ f₂ k.isLt q
   simp only [Fin.eta] at h
-  rw [measTime, h, C.injRun_period_mul rev f₁ f₂ k k.isLt.le]
+  rw [measTime, h, C.injRun_period_mul rev u f₁ f₂ k k.isLt.le]
 
-/-- **After the last step** the injected errors are those carried along the chain. -/
-theorem injRun_of_le (rev : Bool) (f₁ f₂ : Fin Nt → Q → F2) :
-    ∀ t, C.period * Nt ≤ t → ∀ i q, C.injRun rev f₁ f₂ t (i, q) =
-      C.blockRun 0 (fun k _ => f₂ k) Nt i q := by
+/-- **After the last step** the errors are those carried along the chain. -/
+theorem injRun_of_le (rev : Bool) (u : Fin B → Q → F2) (f₁ f₂ : Fin Nt → Q → F2) :
+    ∀ t, C.period * Nt ≤ t → ∀ i q, C.injRun rev u f₁ f₂ t (i, q) =
+      C.blockRun u (fun k _ => f₂ k) Nt i q := by
   intro t
   induction t with
   | zero =>
     intro ht i q
-    have h := C.injRun_period_mul rev f₁ f₂ Nt le_rfl i q
+    have h := C.injRun_period_mul rev u f₁ f₂ Nt le_rfl i q
     have hN : C.period * Nt = 0 := by omega
     rwa [hN] at h
   | succ t ih =>
     intro ht i q
     rcases Nat.eq_or_lt_of_le ht with h | h
     · rw [← h]
-      exact C.injRun_period_mul rev f₁ f₂ Nt le_rfl i q
+      exact C.injRun_period_mul rev u f₁ f₂ Nt le_rfl i q
     · rw [injRun_succ, C.mat_of_le rev (by omega), blin_resetSetMat_empty, Pi.add_apply,
         injSlice]
       simp only
       rw [injBlock_of_le _ _ _ (by omega), Pi.zero_apply, add_zero]
       exact ih (by omega) i q
 
-/-- **The injected errors have zero syndrome** when every half of every pair has. -/
+/-- **The errors on the blocks have zero syndrome** when the initial errors and every half of
+every pair have. -/
 theorem injRun_mem_bker [Fintype Q] {K : Type*} {HX : Matrix K Q F2}
-    (rev : Bool) {f₁ f₂ : Fin Nt → Q → F2} (h₁ : ∀ j, HX *ᵥ f₁ j = 0)
-    (h₂ : ∀ j, HX *ᵥ f₂ j = 0) : ∀ t, C.injRun rev f₁ f₂ t ∈ bker (Fin B) HX := by
+    (rev : Bool) {u : Fin B → Q → F2} (hu : (fun iq : Fin B × Q => u iq.1 iq.2) ∈ bker (Fin B) HX)
+    {f₁ f₂ : Fin Nt → Q → F2} (h₁ : ∀ j, HX *ᵥ f₁ j = 0)
+    (h₂ : ∀ j, HX *ᵥ f₂ j = 0) : ∀ t, C.injRun rev u f₁ f₂ t ∈ bker (Fin B) HX := by
   have hslice : ∀ t, C.injSlice f₁ f₂ t ∈ bker (Fin B) HX := by
     intro t
     rw [mem_bker]
@@ -547,7 +611,7 @@ theorem injRun_mem_bker [Fintype Q] {K : Type*} {HX : Matrix K Q F2}
     split_ifs <;> simp [mulVec_add, h₁, h₂]
   intro t
   induction t with
-  | zero => exact (bker (Fin B) HX).zero_mem
+  | zero => exact hu
   | succ t ih => exact (bker (Fin B) HX).add_mem (blin_mem_bker _ ih) (hslice t)
 
 end Run
