@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceUniversal.Program
-import FTQCSkel.FT.SurfaceUniversal.RealGadget
+import FTQCLean.FT.SurfaceUniversal.RealGadget
 
 /-!
 # The register of surface-code patches and its encoding

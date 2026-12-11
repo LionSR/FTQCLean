@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CodeGrowthStep
 import FTQCLean.FT.SurfaceRegisterCNOT
-import FTQCSkel.FT.SurfaceUniversal.RealRegister
+import FTQCLean.FT.SurfaceUniversal.RealRegister
 
 /-!
 # The lattice-surgery measurements as gadgets
@@ -29,7 +29,7 @@ open Finset Matrix
 namespace SurfaceComputation
 
 open LatticeSurgery LatticeSurgery.Seam LatticeSurgery.Seam.Time
-  LatticeSurgery.Seam.Time.Detector PatchRegister
+  LatticeSurgery.Seam.Time.Detector _root_.PatchRegister
 
 /-- **An enumeration of the records of a merge-and-split at distance `d`**: the syndrome tape
 of the merged rounds, the `X` checks of the rounds, the readout of the seam, and the final

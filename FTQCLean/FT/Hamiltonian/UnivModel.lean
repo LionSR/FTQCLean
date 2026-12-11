@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.MagicModel
 import FTQCLean.FT.Hamiltonian.WaitModel
-import FTQCSkel.FT.Hamiltonian.UnivTower
+import FTQCLean.FT.Hamiltonian.UnivTower
 
 /-!
 # The Hamiltonian model with feed-forward on the scheduled tower with injected magic states

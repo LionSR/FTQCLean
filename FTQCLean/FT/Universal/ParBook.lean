@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Universal.BookForm
-import FTQCSkel.FT.Universal.ParMeasure
-import FTQCSkel.FT.Universal.ParTower
+import FTQCLean.FT.Universal.ParMeasure
+import FTQCLean.FT.Universal.ParTower
 
 /-!
 # The threshold theorem in the circuit model of the book: time steps and wait locations

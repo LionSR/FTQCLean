@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Universal.ParSched
+import FTQCLean.FT.Universal.ParSched
 
 /-!
 # The schedule of the compiled circuit: one window of 459 steps per time step

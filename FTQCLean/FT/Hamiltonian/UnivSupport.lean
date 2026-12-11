@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.MagicThreshold
-import FTQCSkel.FT.Hamiltonian.UnivTower
+import FTQCLean.FT.Hamiltonian.UnivTower
 
 /-!
 # Level reduction of one logical record of the scheduled tower with injected magic states

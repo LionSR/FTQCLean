@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Universal.ParAbsorb
-import FTQCSkel.FT.Universal.ParWindow
+import FTQCLean.FT.Universal.ParAbsorb
+import FTQCLean.FT.Universal.ParWindow
 
 /-!
 # The tower of Steane compilations with wait locations, and its level reduction

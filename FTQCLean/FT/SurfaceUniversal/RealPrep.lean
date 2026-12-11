@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.SurfaceUniversal.RealRegister
+import FTQCLean.FT.SurfaceUniversal.RealRegister
 
 /-!
 # The resets to `|0̄⟩` and `|+̄⟩` as gadgets
@@ -26,7 +26,7 @@ open Finset Matrix
 namespace SurfaceComputation
 
 open LatticeSurgery LatticeSurgery.Seam LatticeSurgery.Seam.Time
-  LatticeSurgery.Seam.Time.Detector PatchRegister SurfaceUniversal
+  LatticeSurgery.Seam.Time.Detector _root_.PatchRegister SurfaceUniversal
 
 /-- **An enumeration of the records of a reset at distance `d`**: the bits of the readout of
 the old patch, and the records of the preparation of the new one (the syndromes of its rounds,
@@ -102,7 +102,8 @@ theorem shift_mul_shift' (a b : ι → F2) : shift a * shift b = shift (a + b) :
 variable {κ : Type} [Fintype κ] [DecidableEq κ]
 
 /-- The measurement of commuting `X` checks has self-adjoint branches. -/
-theorem conjTranspose_xMeas (H : Matrix κ ι F2) (r : κ → F2) : (xMeas H r)ᴴ = xMeas H r := by
+private theorem conjTranspose_xMeas (H : Matrix κ ι F2) (r : κ → F2)
+    : (xMeas H r)ᴴ = xMeas H r := by
   simp [xMeas, conjTranspose_sum, conjTranspose_shift_self, bitSign]
 
 /-- A product of `X` checks acts on a branch of their measurement as the sign of the outcome. -/

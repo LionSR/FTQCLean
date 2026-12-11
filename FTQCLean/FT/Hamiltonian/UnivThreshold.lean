@@ -5,9 +5,9 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.MagicThreshold
 import FTQCLean.FT.Hamiltonian.WaitThreshold
-import FTQCSkel.FT.Hamiltonian.UnivModel
-import FTQCSkel.FT.Hamiltonian.UnivRates
-import FTQCSkel.FT.Hamiltonian.UnivSupport
+import FTQCLean.FT.Hamiltonian.UnivModel
+import FTQCLean.FT.Hamiltonian.UnivRates
+import FTQCLean.FT.Hamiltonian.UnivSupport
 
 /-!
 # Theorem 15.5 for Clifford + `T` words on the scheduled tower

@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.UnivTower
+import FTQCLean.FT.Hamiltonian.UnivTower
 
 /-!
 # Lemma 15.7 for the amplitudes of the scheduled tower with injected magic states
