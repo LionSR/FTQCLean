@@ -494,8 +494,8 @@ theorem roundBits_masked {ψ : (j : ℕ) → Ψ j} (h : ∀ j < m, (F j).flag (�
     roundBits (fun j => (F j).masked (M j) (j < m)) m e ψ = roundBits (flagSteps F) m e ψ := by
   funext j
   simp only [roundBits]
-  rw [roundTraj_masked h e j (le_of_lt j.2)]
-  simp only [FlagGadget.masked, h j j.2, j.2, and_self, ↓reduceIte]
+  rw [roundTraj_masked h e j (le_of_lt j.isLt)]
+  simp only [FlagGadget.masked, h j j.isLt, j.isLt, and_self, ↓reduceIte]
   rfl
 
 theorem shorTraj_masked {N : ℕ} {ψ : ℕ → (j : ℕ) → Ψ j}

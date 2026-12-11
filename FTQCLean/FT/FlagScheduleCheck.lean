@@ -170,10 +170,10 @@ theorem decodeW_xorOver_encW {n N : ℕ} (a : Fin N → F2) (f : ℕ → ℕ) :
 
 theorem decodeW_tailN (w n : ℕ) : decodeW w (tailN w n) = tailPat w n := by
   funext j
-  simp [decodeW, tailN, testBit_maskOf, j.2, tailPat]
+  simp [decodeW, tailN, testBit_maskOf, j.isLt, tailPat]
 
 theorem gt_fin {n : ℕ} (f : Fin n → ℕ) (k : Fin n) : gt f k = f k := by
-  simp [gt, k.2]
+  simp [gt, k.isLt]
 
 /-! ### Counting set bits -/
 
@@ -187,7 +187,7 @@ theorem card_range_filter (n : ℕ) (p : ℕ → Prop) [DecidablePred p] :
   · rintro ⟨hk, hp⟩
     exact ⟨⟨k, hk⟩, hp, rfl⟩
   · rintro ⟨i, hi, rfl⟩
-    exact ⟨i.2, hi⟩
+    exact ⟨i.isLt, hi⟩
 
 theorem popc_eq (n x : ℕ) : popc n x = hammingNorm (decodeW n x) := by
   rw [popc, card_range_filter, hammingNorm]
@@ -242,7 +242,7 @@ theorem countN_eq {w : ℕ} (T : Finset (Fin w)) (h : ℕ) :
 theorem decodeW_xor_full {w : ℕ} (h : ℕ) :
     decodeW w (h ^^^ (2 ^ w - 1)) = decodeW w h + 1 := by
   funext k
-  simp only [decodeW, Nat.testBit_xor, Nat.testBit_two_pow_sub_one, k.2, decide_true,
+  simp only [decodeW, Nat.testBit_xor, Nat.testBit_two_pow_sub_one, k.isLt, decide_true,
     Pi.add_apply, Pi.one_apply]
   rcases Bool.eq_false_or_eq_true (h.testBit k) with hb | hb <;> rw [hb] <;> decide
 
@@ -307,11 +307,11 @@ theorem decodeW_flagN (kx : Fin w → F2) (cA cF : Fin nc → F2) :
   funext j
   have hg : ∀ k : Fin w, decodeW nf (σ.gateFlag k) j =
       if σ.openS j < k.val ∧ k.val ≤ σ.closeS j then 1 else 0 := fun k => by
-    simp only [decodeW, gateFlag, testBit_maskOf, j.2, decide_true, Bool.true_and, gt_fin]
+    simp only [decodeW, gateFlag, testBit_maskOf, j.isLt, decide_true, Bool.true_and, gt_fin]
     by_cases h : σ.openS j < k.val ∧ k.val ≤ σ.closeS j <;> simp [h]
   have ha : ∀ c : Fin nc, decodeW nf (σ.cAFlag c) j =
       if σ.openC j ≤ c.val ∧ c.val < σ.closeC j then 1 else 0 := fun c => by
-    simp only [decodeW, cAFlag, testBit_maskOf, j.2, decide_true, Bool.true_and, gt_fin]
+    simp only [decodeW, cAFlag, testBit_maskOf, j.isLt, decide_true, Bool.true_and, gt_fin]
     by_cases h : σ.openC j ≤ c.val ∧ c.val < σ.closeC j <;> simp [h]
   have hf : ∀ c : Fin nc, decodeW nf (σ.cFFlag c) j = if σ.fl c = j then 1 else 0 :=
     fun c => by
@@ -503,7 +503,7 @@ theorem flagN_lt (tt a b : ℕ) : σ.flagN tt a b < 2 ^ nf := by
   refine Nat.xor_lt_two_pow (Nat.xor_lt_two_pow (xorOver_lt fun _ _ => maskOf_lt _ _)
     (xorOver_lt fun _ _ => maskOf_lt _ _)) (xorOver_lt fun c hc => ?_)
   rw [cFFlag, show c = ((⟨c, hc⟩ : Fin nc) : ℕ) from rfl, gt_fin]
-  exact Nat.pow_lt_pow_right (by norm_num) (σ.fl _).2
+  exact Nat.pow_lt_pow_right (by norm_num) (σ.fl _).isLt
 
 theorem and_eq_of_support {n : ℕ} {S : Finset (Fin n)} {x : Fin n → F2}
     (h : ∀ k, x k ≠ 0 → k ∈ S) : encW x &&& encW (ind S) = encW x := by

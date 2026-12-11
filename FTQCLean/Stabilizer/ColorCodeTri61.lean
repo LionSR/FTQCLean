@@ -278,7 +278,7 @@ theorem tri61_xDistance : tri61.toCSSCode.xDistance = 9 := by
   refine le_antisymm ?_ ?_
   · have hle := iInf_le
       (fun x : {x : Fin 61 → F2 //
-          x ∈ tri61.toCSSCode.C_Z.dual ∧ x ∉ tri61.toCSSCode.C_X} => (hammingNorm x.1 : ℕ∞))
+          x ∈ tri61.toCSSCode.C_Z.dual ∧ x ∉ tri61.toCSSCode.C_X} => (hammingNorm x.val : ℕ∞))
       ⟨lightWord, lightWord_mem_dual, lightWord_notMem_C_X⟩
     have hw : hammingNorm lightWord = 9 := by decide +kernel
     simpa [CSSCode.xDistance, hw] using hle

@@ -105,7 +105,7 @@ noncomputable def elem {ρ : Type*} [Fintype ρ] [Nonempty ρ] (j : ℕ) : ρ :=
 
 theorem elem_index {ρ : Type*} [Fintype ρ] [Nonempty ρ] (r : ρ) :
     elem (Fintype.equivFin ρ r : ℕ) = r := by
-  simp only [elem, Nat.mod_eq_of_lt (Fintype.equivFin ρ r).2, Fin.eta, Equiv.symm_apply_apply]
+  simp only [elem, Nat.mod_eq_of_lt (Fintype.equivFin ρ r).isLt, Fin.eta, Equiv.symm_apply_apply]
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -124,7 +124,7 @@ theorem ind_pos (u : ι → F2) : (fun i => if ∃ k, pos u k = i then (1 : F2) 
   have hiff : (∃ k, pos u k = i) ↔ u i ≠ 0 := by
     constructor
     · rintro ⟨k, rfl⟩
-      exact (mem_filter.1 ((supp u).equivFin.symm k).2).2
+      exact (mem_filter.1 ((supp u).equivFin.symm k).property).2
     · intro hi
       exact ⟨(supp u).equivFin ⟨i, mem_filter.2 ⟨mem_univ _, hi⟩⟩, by simp [pos]⟩
   obtain h | h := FlagCircuit.f2_zero_or_one (u i) <;> simp [hiff, h]
@@ -184,10 +184,10 @@ theorem span_pauli (h : HX * HZᵀ = 0) :
     (fun r => ⟨⟨Fintype.equivFin ρZ r + Fintype.card ρX, ?_⟩, ?_⟩)
   · rintro _ ⟨j, rfl⟩
     exact circ_pauli_mem HX HZ h j
-  · have := (Fintype.equivFin ρX r).2
+  · have := (Fintype.equivFin ρX r).isLt
     omega
-  · simp only [circ_pauli, row, (Fintype.equivFin ρX r).2, ↓reduceIte, elem_index]
-  · have := (Fintype.equivFin ρZ r).2
+  · simp only [circ_pauli, row, (Fintype.equivFin ρX r).isLt, ↓reduceIte, elem_index]
+  · have := (Fintype.equivFin ρZ r).isLt
     omega
   · simp only [circ_pauli, row, show ¬((Fintype.equivFin ρZ r : ℕ) + Fintype.card ρX <
       Fintype.card ρX) by omega, ↓reduceIte, Nat.add_sub_cancel, elem_index]

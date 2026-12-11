@@ -49,7 +49,7 @@ theorem pos_injective (p : Symp ι F2) : Function.Injective (pos p) := fun _ _ h
 
 omit [DecidableEq ι] in
 theorem pos_mem (p : Symp ι F2) (k : Fin (Symp.support p).card) : pos p k ∈ Symp.support p :=
-  ((Symp.support p).equivFin.symm k).2
+  ((Symp.support p).equivFin.symm k).property
 
 /-- The circuit measuring `p`: one controlled gate on every qubit of its support, applying the
 component of `p` on that qubit. -/
@@ -128,7 +128,7 @@ theorem stabCode_flagShorEC_isFTEC (S : StabCode ι) {κ : Type*} [Fintype κ] [
     · rintro ⟨j, rfl⟩
       exact ⟨_, rfl⟩
     · rintro ⟨k, rfl⟩
-      exact ⟨⟨Fintype.equivFin κ k, (Fintype.equivFin κ k).2⟩, by
+      exact ⟨⟨Fintype.equivFin κ k, (Fintype.equivFin κ k).isLt⟩, by
         simp only [CSSFlag.elem_index]⟩
 
 omit [DecidableEq ι] in

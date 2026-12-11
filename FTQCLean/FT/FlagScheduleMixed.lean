@@ -41,7 +41,7 @@ theorem extFlag_injective {nf : ℕ} : Function.Injective (extFlag (nf := nf)) :
   intro c c' h
   funext i
   have := congrFun h i
-  simpa [extFlag, i.2] using this
+  simpa [extFlag, i.isLt] using this
 
 theorem extFlag_eq_zero {nf : ℕ} (c : Fin nf → F2) : extFlag c = 0 ↔ c = 0 := by
   have h0 : extFlag (0 : Fin nf → F2) = 0 := by

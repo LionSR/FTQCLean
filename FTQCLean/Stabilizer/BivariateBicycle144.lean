@@ -339,6 +339,7 @@ theorem testBit_code_shiftRight (x : Fin 144 → F2) (q : Fin 144) :
     · simp
   rw [Nat.testBit_shiftRight, testBit_code, dite_eq_left_of_eq_true (eq_true (by omega)), hrow]
 
+set_option linter.longDeclaration false in
 /-- The vectors of `allowed` are stabilizers. -/
 theorem allowed_mem : ∀ a ∈ allowed,
     (fun p => if a.testBit (qubitEquiv p) then (1 : F2) else 0) ∈ css.C_X := by

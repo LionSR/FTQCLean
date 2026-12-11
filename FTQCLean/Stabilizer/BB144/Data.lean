@@ -387,6 +387,7 @@ def allowed : List ℕ :=
 /-- The leaf test: a vector with zero syndrome that is not one of the stabilizers `allowed`. -/
 def bad (c : ℕ) : Bool := (c &&& synMask).beq 0 && !allowed.contains (c >>> 72)
 
+set_option linter.longDeclaration false in
 /-- The splitting of the search tree from qubit `0`: the nodes split (`true`) and the leaves
 (`false`). -/
 def oracle0 : List Bool :=

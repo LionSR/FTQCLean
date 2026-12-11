@@ -263,6 +263,7 @@ def dataTab1 : ℕ → ℕ → List ℕ
   | 10, 15 => [0]
   | _, _ => []
 
+set_option linter.longDeclaration false in
 /-- The codes of the parts of the flagged errors of at most two faults of the circuit of check
 `f` that carry its hook, for flags `c` (in binary). -/
 def hookTab2 : ℕ → ℕ → List ℕ
@@ -487,6 +488,7 @@ def hookTab2 : ℕ → ℕ → List ℕ
   | 10, 15 => [91, 183, 236, 308, 347, 617, 638, 894, 990, 1002, 3163, 3488, 3710, 3837, 3966]
   | _, _ => []
 
+set_option linter.longDeclaration false in
 /-- The codes of the parts of the flagged errors of at most two faults of the circuit of check
 `f` that carry only data faults, for flags `c` (in binary). -/
 def dataTab2 : ℕ → ℕ → List ℕ
@@ -717,7 +719,7 @@ theorem hook_table1 : ∀ f : Fin 11, ∀ fc : Fin 16, ∀ n : Fin 256,
   · exact hook_table1_0 f (Nat.zero_le _) h1
   by_cases h2 : f.val < 8
   · exact hook_table1_1 f (by omega) h2
-  · exact hook_table1_2 f (by omega) f.2
+  · exact hook_table1_2 f (by omega) f.isLt
 
 set_option maxHeartbeats 0 in
 -- The kernel computes the codes of the tabulated patterns on the checks in a range.
@@ -744,7 +746,7 @@ theorem data_table1 : ∀ f : Fin 11, ∀ fc : Fin 16, ∀ n : Fin 256,
   · exact data_table1_0 f (Nat.zero_le _) h1
   by_cases h2 : f.val < 8
   · exact data_table1_1 f (by omega) h2
-  · exact data_table1_2 f (by omega) f.2
+  · exact data_table1_2 f (by omega) f.isLt
 
 set_option maxHeartbeats 0 in
 -- The kernel computes the codes of the tabulated patterns on the checks in a range.
@@ -771,7 +773,7 @@ theorem hook_table2 : ∀ f : Fin 11, ∀ fc : Fin 16, ∀ n : Fin 256,
   · exact hook_table2_0 f (Nat.zero_le _) h1
   by_cases h2 : f.val < 8
   · exact hook_table2_1 f (by omega) h2
-  · exact hook_table2_2 f (by omega) f.2
+  · exact hook_table2_2 f (by omega) f.isLt
 
 set_option maxHeartbeats 0 in
 -- The kernel computes the codes of the tabulated patterns on the checks in a range.
@@ -798,7 +800,7 @@ theorem data_table2 : ∀ f : Fin 11, ∀ fc : Fin 16, ∀ n : Fin 256,
   · exact data_table2_0 f (Nat.zero_le _) h1
   by_cases h2 : f.val < 8
   · exact data_table2_1 f (by omega) h2
-  · exact data_table2_2 f (by omega) f.2
+  · exact data_table2_2 f (by omega) f.isLt
 
 
 set_option maxHeartbeats 0 in

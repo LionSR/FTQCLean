@@ -135,7 +135,7 @@ def xCol0 (k : Fin (2 * m + 2) × Fin m) : ℕ := 2 * k.2.val + (k.1.val + 1) % 
 def xPos (k : Fin (2 * m + 2) × Fin m) (i : Fin 4) : Fin (2 * m + 1) × Fin (2 * m + 1) :=
   (⟨xRow0 m k + i.val / 2, by have := m_pos m; unfold xRow0; omega⟩,
     ⟨xCol0 m k + i.val % 2, by
-      have := m_pos m; have := k.2.2; unfold xCol0; omega⟩)
+      have := m_pos m; have := k.2.isLt; unfold xCol0; omega⟩)
 
 /-- The first row of the block of the `Z`-check `(b, i)`. -/
 def zRow0 (k : Fin (2 * m + 2) × Fin m) : ℕ :=

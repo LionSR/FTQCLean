@@ -358,10 +358,10 @@ theorem flagEC_isECRP_zero (hV : V ≤ Symp.dual V)
       (hδ.add_mem_dual hM e₁)
   · have he : e ∈ Symp.dual V := by
       refine mem_dual_of_syn_eq_zero hM (funext fun j => ?_)
-      have hnt : ¬ Triggers F e φ.flagged j := fun h => htr ⟨j, j.2, h⟩
-      have hb := ((hF j).zero (flagTraj F e φ.flagged j) _ (hzero j j.2)).2.1
+      have hnt : ¬ Triggers F e φ.flagged j := fun h => htr ⟨j, j.isLt, h⟩
+      have hb := ((hF j).zero (flagTraj F e φ.flagged j) _ (hzero j j.isLt)).2.1
       have hform : Symp.form (flagTraj F e φ.flagged j) (M j) = Symp.form e (M j) :=
-        form_eq_of_add_mem (hV (hMV j j.2)) (htraj j j.2.le)
+        form_eq_of_add_mem (hV (hMV j j.isLt)) (htraj j j.isLt.le)
       simp only [syn_apply, Pi.zero_apply]
       rw [← hform, ← hb]
       exact not_not.1 fun hne => hnt (Or.inl hne)

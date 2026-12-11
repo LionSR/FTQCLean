@@ -234,6 +234,7 @@ theorem code_z_push {w : ℕ} (pos : Fin w → Fin 23) (v : Symp (Fin w) F2) :
 
 /-! ### The lists of codes -/
 
+set_option linter.longDeclaration false in
 /-- The codes of the patterns on one check. -/
 def faceTree : NatTree :=
   (.node (.node (.node (.node (.node (.node (.node (.node (.node (.node

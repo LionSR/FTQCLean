@@ -57,7 +57,7 @@ theorem xDistance_eq : tri31.toCSSCode.xDistance = 7 := by
   refine le_antisymm ?_ ?_
   · have hle := iInf_le
       (fun x : {x : Fin 31 → F2 // x ∈ tri31.toCSSCode.C_Z.dual ∧ x ∉ tri31.toCSSCode.C_X} =>
-        (hammingNorm x.1 : ℕ∞))
+        (hammingNorm x.val : ℕ∞))
       ⟨lightWord, lightWord_mem_dual, lightWord_notMem_C_X⟩
     have hw : hammingNorm lightWord = 7 := by decide
     simpa [CSSCode.xDistance, hw] using hle
@@ -101,7 +101,7 @@ theorem xDistance_eq : tri37.toCSSCode.xDistance = 7 := by
   refine le_antisymm ?_ ?_
   · have hle := iInf_le
       (fun x : {x : Fin 37 → F2 // x ∈ tri37.toCSSCode.C_Z.dual ∧ x ∉ tri37.toCSSCode.C_X} =>
-        (hammingNorm x.1 : ℕ∞))
+        (hammingNorm x.val : ℕ∞))
       ⟨lightWord, lightWord_mem_dual, lightWord_notMem_C_X⟩
     have hw : hammingNorm lightWord = 7 := by decide
     simpa [CSSCode.xDistance, hw] using hle
@@ -145,7 +145,7 @@ theorem xDistance_eq : css.xDistance = 7 := by
   refine le_antisymm ?_ ?_
   · have hle := iInf_le
       (fun x : {x : Fin 23 → F2 // x ∈ css.C_Z.dual ∧ x ∉ css.C_X} =>
-        (hammingNorm x.1 : ℕ∞))
+        (hammingNorm x.val : ℕ∞))
       ⟨lightWord, lightWord_mem_dual, lightWord_notMem_C_X⟩
     have hw : hammingNorm lightWord = 7 := by decide
     simpa [CSSCode.xDistance, hw] using hle

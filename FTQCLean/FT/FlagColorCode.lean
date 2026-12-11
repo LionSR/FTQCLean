@@ -202,7 +202,7 @@ theorem decodeW_encW {w : ℕ} (a : Fin w → F2) : decodeW w (encW a) = a := by
   funext k
   have h : (encW a).testBit k = decide (a k = 1) := by
     rw [encW, SyndromePacking.testBit_bitmask_sum]
-    simp [k.2]
+    simp [k.isLt]
   simp only [decodeW, h]
   rcases F2.eq_zero_or_eq_one (a k) with h0 | h1
   · simp [h0]

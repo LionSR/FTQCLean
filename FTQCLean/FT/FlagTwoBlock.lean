@@ -244,7 +244,7 @@ theorem circ_pauli_mem (j : ℕ) : (circ ha hb j).pauli ∈ (code a b).toStabCod
 
 omit [DecidableEq G] in
 theorem elem_index (g : G) : elem (Fintype.equivFin G g : ℕ) = g := by
-  simp only [elem, Nat.mod_eq_of_lt (Fintype.equivFin G g).2, Fin.eta, Equiv.symm_apply_apply]
+  simp only [elem, Nat.mod_eq_of_lt (Fintype.equivFin G g).isLt, Fin.eta, Equiv.symm_apply_apply]
 
 /-- **The measured Paulis span the stabilizer space.** -/
 theorem span_pauli :
@@ -256,10 +256,10 @@ theorem span_pauli :
   · rintro _ ⟨j, rfl⟩
     rw [← code_eq]
     exact circ_pauli_mem ha hb j
-  · have := (Fintype.equivFin G g).2
+  · have := (Fintype.equivFin G g).isLt
     omega
-  · simp only [circ, (Fintype.equivFin G g).2, ↓reduceIte, elem_index, xCirc_pauli]
-  · have := (Fintype.equivFin G g).2
+  · simp only [circ, (Fintype.equivFin G g).isLt, ↓reduceIte, elem_index, xCirc_pauli]
+  · have := (Fintype.equivFin G g).isLt
     omega
   · simp only [circ, show ¬((Fintype.equivFin G g : ℕ) + Fintype.card G < Fintype.card G) by
       omega, ↓reduceIte, Nat.add_sub_cancel, elem_index, zCirc_pauli]

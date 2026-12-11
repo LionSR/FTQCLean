@@ -566,7 +566,7 @@ theorem tri91_xDistance : tri91.toCSSCode.xDistance = 11 := by
   refine le_antisymm ?_ ?_
   · have hle := iInf_le
       (fun x : {x : Fin 91 → F2 //
-          x ∈ tri91.toCSSCode.C_Z.dual ∧ x ∉ tri91.toCSSCode.C_X} => (hammingNorm x.1 : ℕ∞))
+          x ∈ tri91.toCSSCode.C_Z.dual ∧ x ∉ tri91.toCSSCode.C_X} => (hammingNorm x.val : ℕ∞))
       ⟨lightWord, lightWord_mem_dual, lightWord_notMem_C_X⟩
     have hw : hammingNorm lightWord = 11 := by decide +kernel
     simpa [CSSCode.xDistance, hw] using hle

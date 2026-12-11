@@ -232,7 +232,7 @@ theorem tri49_xDistance : tri49.toCSSCode.xDistance = 9 := by
   refine le_antisymm ?_ ?_
   · have hle := iInf_le
       (fun x : {x : Fin 49 → F2 //
-          x ∈ tri49.toCSSCode.C_Z.dual ∧ x ∉ tri49.toCSSCode.C_X} => (hammingNorm x.1 : ℕ∞))
+          x ∈ tri49.toCSSCode.C_Z.dual ∧ x ∉ tri49.toCSSCode.C_X} => (hammingNorm x.val : ℕ∞))
       ⟨lightWord, lightWord_mem_dual, lightWord_notMem_C_X⟩
     have hw : hammingNorm lightWord = 9 := by decide +kernel
     simpa [CSSCode.xDistance, hw] using hle

@@ -685,7 +685,7 @@ theorem colCode_pair_mem_yTwo (i j : Fin 37) : colCode i ^^^ colCode j ∈ yTwo 
   · exact colCode_pair_mem_yTwo_1 i j (by omega) h2
   by_cases h3 : i.val < 28
   · exact colCode_pair_mem_yTwo_2 i j (by omega) h3
-  · exact colCode_pair_mem_yTwo_3 i j (by omega) i.2
+  · exact colCode_pair_mem_yTwo_3 i j (by omega) i.isLt
 
 theorem forall_mem_yTwo {p : ℕ → Prop} (h0 : ∀ a ∈ yTwo0, p a) (h1 : ∀ a ∈ yTwo1, p a)
     (h2 : ∀ a ∈ yTwo2, p a) (h3 : ∀ a ∈ yTwo3, p a) (h4 : ∀ a ∈ yTwo4, p a)

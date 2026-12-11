@@ -158,7 +158,7 @@ def gadget : FlagStepGadget ι (FlagFaults w) where
 /-! #### Patterns -/
 
 theorem tail_self : C.tail w = 0 := by
-  have : tailPat w w = 0 := funext fun j => by simp [tailPat, not_lt.2 j.2.le]
+  have : tailPat w w = 0 := funext fun j => by simp [tailPat, not_lt.2 j.isLt.le]
   simp [tail, this, mask]
 
 theorem zero_mem_hooks : (0 : Symp ι F2) ∈ C.hooks :=
@@ -349,7 +349,7 @@ theorem gadget_isFlagStep : C.gadget.IsFlagStep C.pauli C.hooks where
         rw [dataOut, hpat, hgD, add_zero, mask_add_left, map_add, tail, tail]
         rcases F2.eq_zero_or_eq_one (Symp.x φ.cnotA 0) with h0 | h0 <;>
         rcases F2.eq_zero_or_eq_one (Symp.x φ.cnotA 1) with h1 | h1 <;>
-          simp only [h0, h1, zero_smul, one_smul] <;> try simp [mask]
+          simp only [h0, h1, zero_smul, one_smul] <;> simp [mask]
       rw [hdata]
       refine ⟨_, ?_, rfl⟩
       fin_cases c
