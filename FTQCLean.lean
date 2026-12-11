@@ -586,6 +586,7 @@ import FTQCLean.ForMathlib.Learning.EXP3
 import FTQCLean.ForMathlib.Learning.LogRegret
 import FTQCLean.ForMathlib.Learning.UniversalPrediction
 import FTQCLean.ForMathlib.Learning.ExpertsLowerBound
+import FTQCLean.ForMathlib.Learning.Azuma
 import FTQCLean.ForMathlib.Combinatorics.BoundedDifferences
 import FTQCLean.ForMathlib.Combinatorics.RademacherComplexity
 import FTQCLean.ForMathlib.Combinatorics.CauchyBinet
