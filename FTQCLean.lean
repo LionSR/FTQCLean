@@ -789,6 +789,7 @@ import FTQCLean.ForMathlib.Probability.BirthDeath
 import FTQCLean.ForMathlib.Probability.GraphWalk
 import FTQCLean.ForMathlib.Probability.OddsTheorem
 import FTQCLean.ForMathlib.Probability.BretagnolleHuber
+import FTQCLean.ForMathlib.Probability.MorrisCounter
 import FTQCLean.ForMathlib.Symplectic.Basic
 import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.ForMathlib.Symplectic.Counting
