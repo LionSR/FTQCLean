@@ -758,6 +758,7 @@ import FTQCLean.ForMathlib.Learning.Kelly
 import FTQCLean.ForMathlib.Learning.Bertrand
 import FTQCLean.ForMathlib.Learning.TragedyOfCommons
 import FTQCLean.ForMathlib.Learning.Apportionment
+import FTQCLean.ForMathlib.Learning.WelfareTheorem
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
