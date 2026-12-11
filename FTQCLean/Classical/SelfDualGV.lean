@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.MassFormula
+import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
 
 /-!
 # Self-dual codes meet the Gilbert–Varshamov bound
@@ -16,6 +17,11 @@ of them (`LinearCode.MassFormula.card_selfDual_eq_mul`). Words of odd weight lie
 Averaging over all self-dual codes then gives the **Gilbert–Varshamov bound for self-dual codes**
 (`LinearCode.MassFormula.exists_selfDual_le_hammingNorm`): if there are at most `2^{m-1}` nonzero
 words of even weight `< d`, with `d ≤ n`, some self-dual code has minimum distance at least `d`.
+In entropy form
+(`LinearCode.MassFormula.exists_selfDual_of_entropy`): if `2t ≤ n` and
+`exp (n H(t / n)) ≤ 2^{m-1}` (natural-unit binary entropy `H`), some self-dual code has minimum
+distance greater than `t`; so self-dual codes of relative distance `δ` exist for all large
+`n` whenever `H(δ) < (log 2) / 2`, matching the Gilbert–Varshamov bound at rate `1/2`.
 
 The count of codes containing `v` uses the sequences of `LinearCode.MassFormula` that start
 with `v`: they extend `𝟙, v` instead of `𝟙`.
@@ -321,5 +327,34 @@ theorem exists_selfDual_le_hammingNorm [DecidableEq ι] {m d : ℕ} (hn : Fintyp
   rw [hN] at this
   have := this.trans (Nat.mul_le_mul_right Nv h4)
   nlinarith
+
+/-- **The Gilbert–Varshamov bound for self-dual codes, entropy form.** -/
+theorem exists_selfDual_of_entropy {m t : ℕ} (hn : Fintype.card ι = 2 * m)
+    (hm : 2 ≤ m) (ht : 2 * t ≤ 2 * m)
+    (hH : Real.exp ((2 * m : ℕ) * Real.qaryEntropy 2 (t / (2 * m : ℕ))) ≤ 2 ^ (m - 1)) :
+    ∃ C : LinearCode (ZMod 2) ι, C.IsSelfDual ∧ ∀ x ∈ C, x ≠ 0 → t + 1 ≤ hammingNorm x := by
+  classical
+  refine exists_selfDual_le_hammingNorm hn hm (by omega) ?_
+  have hball : #(univ.filter fun y : ι → ZMod 2 => hammingNorm y ≤ t) =
+      hammingBallCard 2 (2 * m) t := by
+    have := card_hammingDist_le (0 : ι → ZMod 2) t
+    rw [ZMod.card, hn] at this
+    rw [← this]
+    congr 1
+    ext y
+    simp [hammingDist_zero_left]
+  have hle : #(univ.filter fun x : ι → ZMod 2 =>
+      0 < hammingNorm x ∧ hammingNorm x < t + 1 ∧ Even (hammingNorm x)) ≤
+        hammingBallCard 2 (2 * m) t := by
+    rw [← hball]
+    exact card_le_card fun x hx => by
+      simp only [mem_filter, mem_univ, true_and] at hx ⊢
+      omega
+  have hR := hammingBallCard_le_exp_qaryEntropy (q := 2) (n := 2 * m) (t := t) le_rfl
+    (by omega)
+  have : (hammingBallCard 2 (2 * m) t : ℝ) ≤ ((2 ^ (m - 1) : ℕ) : ℝ) := by
+    push_cast
+    exact hR.trans hH
+  exact hle.trans (by exact_mod_cast this)
 
 end LinearCode.MassFormula
