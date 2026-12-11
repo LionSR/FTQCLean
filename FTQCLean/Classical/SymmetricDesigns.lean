@@ -24,6 +24,9 @@ matrix `N` is then square, and `N Nᵀ = (k - λ) I + λ J` with `J` the all-one
   `2`-`(v, k, λ)` design every point lies on `r = k` blocks, so `k (k - 1) = λ (v - 1)` and
   `n + λ v = k²` for `n = k - λ`. Hence for `v` even, `k - λ` is a perfect square.
   For example there is no symmetric `2`-`(22, 7, 2)` design (`SymmetricDesign.no_22_7_2`).
+* **Dual design** (`Designs.IsDesign.card_inter_of_symmetric`). Any two blocks of a symmetric
+  design meet in exactly `λ` points: `N` is invertible and commutes with `J`, so conjugating
+  `N Nᵀ = n I + λ J` by `N` gives `Nᵀ N = n I + λ J` (`SymmetricDesign.transpose_mul_eq`).
 
 ## References
 
@@ -108,11 +111,118 @@ theorem not_isSquare_five : ¬ IsSquare (5 : ℤ) := by
 
 end SymmetricDesign
 
+namespace SymmetricDesign
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- **The dual of a symmetric design.** If `N` is invertible, commutes with `J` and satisfies
+`N Nᵀ = n I + λ J`, then also `Nᵀ N = n I + λ J`: conjugate by `N`. -/
+theorem transpose_mul_eq {K : Type*} [Field K] {N : Matrix ι ι K} {n lam : K}
+    (hN : N * Nᵀ = n • (1 : Matrix ι ι K) + lam • J ι K) (hJ : J ι K * N = N * J ι K)
+    (hdet : N.det ≠ 0) : Nᵀ * N = n • (1 : Matrix ι ι K) + lam • J ι K := by
+  have hinv : N⁻¹ * N = 1 := nonsing_inv_mul N hdet.isUnit
+  calc Nᵀ * N = N⁻¹ * (N * Nᵀ) * N := by rw [← Matrix.mul_assoc, hinv, Matrix.one_mul]
+    _ = N⁻¹ * (n • (1 : Matrix ι ι K) + lam • J ι K) * N := by rw [hN]
+    _ = n • (N⁻¹ * N) + lam • (N⁻¹ * (J ι K * N)) := by
+      rw [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.mul_smul, Matrix.smul_mul,
+        Matrix.smul_mul, Matrix.mul_one, Matrix.mul_assoc]
+    _ = n • (1 : Matrix ι ι K) + lam • (N⁻¹ * N * J ι K) := by
+      rw [hJ, ← Matrix.mul_assoc, hinv]
+    _ = _ := by rw [hinv, Matrix.one_mul]
+
+end SymmetricDesign
+
 namespace Designs
 
 open SymmetricDesign
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-! ### Incidence matrices of symmetric designs -/
+
+section Incidence
+
+variable (R : Type*) [CommRing R] {B : Finset (Finset ι)}
+
+/-- The square incidence matrix `N_{x y} = [x ∈ e(y)]`, blocks labelled by points via `e`. -/
+def incidence (e : ι ≃ {b // b ∈ B}) : Matrix ι ι R := of fun x y => if x ∈ (e y).1 then 1 else 0
+
+theorem incidence_mul_transpose_apply (e : ι ≃ {b // b ∈ B}) (x y : ι) :
+    (incidence R e * (incidence R e)ᵀ) x y = (#(B.filter fun b => x ∈ b ∧ y ∈ b) : R) := by
+  simp only [incidence, Matrix.mul_apply, transpose_apply, of_apply]
+  rw [Fintype.sum_equiv e (fun z => (if x ∈ (e z).1 then (1 : R) else 0) *
+    if y ∈ (e z).1 then 1 else 0) (fun b => (if x ∈ b.1 then (1 : R) else 0) *
+    if y ∈ b.1 then 1 else 0) fun z => rfl,
+    sum_coe_sort B (fun b => (if x ∈ b then (1 : R) else 0) * if y ∈ b then 1 else 0),
+    card_filter]
+  push_cast
+  refine sum_congr rfl fun b _ => ?_
+  by_cases hx : x ∈ b <;> by_cases hy : y ∈ b <;> simp [hx, hy]
+
+theorem transpose_mul_incidence_apply (e : ι ≃ {b // b ∈ B}) (y y' : ι) :
+    ((incidence R e)ᵀ * incidence R e) y y' = (#((e y).1 ∩ (e y').1) : R) := by
+  simp only [incidence, Matrix.mul_apply, transpose_apply, of_apply, ite_zero_mul_ite_zero,
+    mul_one]
+  rw [sum_boole]
+  congr 2
+  ext x
+  simp
+
+theorem J_mul_incidence_apply (e : ι ≃ {b // b ∈ B}) (x y : ι) :
+    (J ι R * incidence R e) x y = (#(e y).1 : R) := by
+  simp only [incidence, J, Matrix.mul_apply, of_apply, one_mul]
+  rw [sum_boole]
+  congr 2
+  ext z
+  simp
+
+theorem incidence_mul_J_apply (e : ι ≃ {b // b ∈ B}) (x y : ι) :
+    (incidence R e * J ι R) x y = (#(B.filter (x ∈ ·)) : R) := by
+  simp only [incidence, J, Matrix.mul_apply, of_apply, mul_one]
+  rw [Fintype.sum_equiv e (fun z => if x ∈ (e z).1 then (1 : R) else 0)
+    (fun b => if x ∈ b.1 then (1 : R) else 0) fun z => rfl,
+    sum_coe_sort B (fun b => if x ∈ b then (1 : R) else 0), sum_boole]
+
+end Incidence
+
+/-- In a symmetric `2`-design with `k ≥ 2`, every point lies on exactly `k` blocks. -/
+theorem IsDesign.rep_eq_of_symmetric {k lam : ℕ} {B : Finset (Finset ι)}
+    (hB : IsDesign 2 k lam B) (hb : #B = Fintype.card ι) (hk : 2 ≤ k)
+    (hpos : 0 < Fintype.card ι) (x : ι) : #(B.filter (x ∈ ·)) = k := by
+  have hrep := hB.rep_mul
+  have hsum := hB.card_mul_eq_sum
+  obtain ⟨x₀⟩ : Nonempty ι := Fintype.card_pos_iff.1 hpos
+  have hall : ∀ x, #(B.filter (x ∈ ·)) = #(B.filter (x₀ ∈ ·)) := fun x =>
+    Nat.eq_of_mul_eq_mul_right (show 0 < k - 1 by omega) ((hrep x).trans (hrep x₀).symm)
+  rw [sum_congr rfl fun x _ => hall x, sum_const, card_univ, smul_eq_mul, hb] at hsum
+  rw [hall x]
+  exact (Nat.eq_of_mul_eq_mul_left hpos hsum).symm
+
+/-- **`N Nᵀ = (k - λ) I + λ J`** for a symmetric `2`-design. -/
+theorem IsDesign.incidence_mul_transpose (R : Type*) [CommRing R] {k lam : ℕ}
+    {B : Finset (Finset ι)} (hB : IsDesign 2 k lam B) (hb : #B = Fintype.card ι) (hk : 2 ≤ k)
+    (hpos : 0 < Fintype.card ι) (e : ι ≃ {b // b ∈ B}) :
+    incidence R e * (incidence R e)ᵀ =
+      ((k : R) - lam) • (1 : Matrix ι ι R) + (lam : R) • J ι R := by
+  ext x y
+  rw [incidence_mul_transpose_apply]
+  by_cases hxy : x = y
+  · subst hxy
+    simp only [and_self, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply_eq, J,
+      of_apply, smul_eq_mul, mul_one]
+    rw [hB.rep_eq_of_symmetric hb hk hpos x]
+    ring
+  · simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply_ne hxy, J, of_apply,
+      smul_eq_mul, mul_zero, zero_add, mul_one]
+    rw [← hB.count {x, y} (card_pair hxy)]
+    congr 2
+    refine filter_congr fun b _ => ?_
+    rw [insert_subset_iff, singleton_subset_iff]
+
+omit [DecidableEq ι] in
+theorem card_eq_card_coe {B : Finset (Finset ι)} (hb : #B = Fintype.card ι) :
+    Fintype.card ι = Fintype.card {b // b ∈ B} := by
+  rw [Fintype.card_coe, hb]
 
 /-- **Bruck–Ryser–Chowla, even case.** A symmetric `2`-`(v, k, λ)` design (as many blocks as
 points) with `λ < k`, `2 ≤ k` and `v > 0` even has `k - λ` a perfect square. -/
@@ -120,58 +230,48 @@ theorem IsDesign.isSquare_of_symmetric {k lam : ℕ} {B : Finset (Finset ι)}
     (hB : IsDesign 2 k lam B) (hb : #B = Fintype.card ι) (hk : 2 ≤ k) (hlk : lam < k)
     (hpos : 0 < Fintype.card ι) (hv : Even (Fintype.card ι)) : IsSquare ((k : ℤ) - lam) := by
   set v := Fintype.card ι with hv_def
-  -- every point lies on `k` blocks
-  have hr : ∀ x : ι, #(B.filter (x ∈ ·)) = k := by
-    have hrep := hB.rep_mul
-    have hsum := hB.card_mul_eq_sum
-    obtain ⟨x₀⟩ : Nonempty ι := Fintype.card_pos_iff.1 hpos
-    have hall : ∀ x, #(B.filter (x ∈ ·)) = #(B.filter (x₀ ∈ ·)) := fun x =>
-      Nat.eq_of_mul_eq_mul_right (show 0 < k - 1 by omega) ((hrep x).trans (hrep x₀).symm)
-    rw [sum_congr rfl fun x _ => hall x, sum_const, card_univ, smul_eq_mul, hb] at hsum
-    intro x
-    rw [hall x]
-    exact (Nat.eq_of_mul_eq_mul_left hpos hsum).symm
   have hkk : k * (k - 1) = lam * (v - 1) := by
     obtain ⟨x₀⟩ : Nonempty ι := Fintype.card_pos_iff.1 hpos
     have := hB.rep_mul x₀
-    rwa [hr x₀] at this
-  -- the square incidence matrix
-  have hcard : Fintype.card ι = Fintype.card {b // b ∈ B} := by rw [Fintype.card_coe, hb]
-  let e : ι ≃ {b // b ∈ B} := Fintype.equivOfCardEq hcard
-  let N : Matrix ι ι ℤ := of fun x y => if x ∈ (e y).1 then 1 else 0
-  have hNN : ∀ x y, (N * Nᵀ) x y = (#(B.filter fun b => x ∈ b ∧ y ∈ b) : ℤ) := by
-    intro x y
-    simp only [N, Matrix.mul_apply, transpose_apply, of_apply]
-    rw [Fintype.sum_equiv e (fun z => (if x ∈ (e z).1 then (1 : ℤ) else 0) *
-      if y ∈ (e z).1 then 1 else 0) (fun b => (if x ∈ b.1 then (1 : ℤ) else 0) *
-      if y ∈ b.1 then 1 else 0) fun z => rfl,
-      sum_coe_sort B (fun b => (if x ∈ b then (1 : ℤ) else 0) * if y ∈ b then 1 else 0),
-      card_filter]
-    push_cast
-    refine sum_congr rfl fun b _ => ?_
-    by_cases hx : x ∈ b <;> by_cases hy : y ∈ b <;> simp [hx, hy]
-  have hN : N * Nᵀ = ((k : ℤ) - lam) • (1 : Matrix ι ι ℤ) + (lam : ℤ) • J ι ℤ := by
-    ext x y
-    rw [hNN]
-    by_cases hxy : x = y
-    · subst hxy
-      simp only [and_self, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply_eq, J,
-        of_apply, smul_eq_mul, mul_one]
-      rw [hr x]
-      ring
-    · simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply_ne hxy, J, of_apply,
-        smul_eq_mul, mul_zero, zero_add, mul_one]
-      rw [← hB.count {x, y} (card_pair hxy)]
-      congr 2
-      refine filter_congr fun b _ => ?_
-      rw [insert_subset_iff, singleton_subset_iff]
-  refine isSquare_of_even hN (k := k) ?_ (by omega) (by omega) hv
+    rwa [hB.rep_eq_of_symmetric hb hk hpos x₀] at this
+  let e : ι ≃ {b // b ∈ B} := Fintype.equivOfCardEq (card_eq_card_coe hb)
+  refine isSquare_of_even (hB.incidence_mul_transpose ℤ hb hk hpos e) (k := k) ?_ (by omega)
+    (by omega) hv
   have : (k : ℤ) * (k - 1) = lam * (v - 1) := by
     have h1 : ((k * (k - 1) : ℕ) : ℤ) = ((lam * (v - 1) : ℕ) : ℤ) := by rw [hkk]
     push_cast [Nat.cast_sub (by omega : 1 ≤ k), Nat.cast_sub (by omega : 1 ≤ v)] at h1
     exact h1
   rw [← hv_def]
   linear_combination -this
+
+/-- **Any two blocks of a symmetric `2`-`(v, k, λ)` design meet in exactly `λ` points.** -/
+theorem IsDesign.card_inter_of_symmetric {k lam : ℕ} {B : Finset (Finset ι)}
+    (hB : IsDesign 2 k lam B) (hb : #B = Fintype.card ι) (hk : 2 ≤ k) (hlk : lam < k)
+    (hpos : 0 < Fintype.card ι) {b b' : Finset ι} (hbB : b ∈ B) (hb'B : b' ∈ B) (hne : b ≠ b') :
+    #(b ∩ b') = lam := by
+  let e : ι ≃ {b // b ∈ B} := Fintype.equivOfCardEq (card_eq_card_coe hb)
+  have hN := hB.incidence_mul_transpose ℚ hb hk hpos e
+  have hJ : J ι ℚ * incidence ℚ e = incidence ℚ e * J ι ℚ := by
+    ext x y
+    rw [J_mul_incidence_apply, incidence_mul_J_apply, hB.card_eq _ (e y).2,
+      hB.rep_eq_of_symmetric hb hk hpos x]
+  have h1 : (0 : ℚ) < (k : ℚ) - lam := by
+    have : (lam : ℚ) < k := by exact_mod_cast hlk
+    linarith
+  have hdet : (incidence ℚ e).det ≠ 0 := by
+    intro h0
+    have := congrArg det hN
+    rw [det_mul, det_transpose, h0, zero_mul, det_smul_one_add_smul_J h1.ne' hpos] at this
+    have h2 : (0 : ℚ) < (k : ℚ) - lam + Fintype.card ι * lam := by positivity
+    exact absurd this.symm (mul_ne_zero (pow_ne_zero _ h1.ne') h2.ne')
+  have hT := transpose_mul_eq hN hJ hdet
+  have hentry := congrFun (congrFun hT (e.symm ⟨b, hbB⟩)) (e.symm ⟨b', hb'B⟩)
+  rw [transpose_mul_incidence_apply, Equiv.apply_symm_apply, Equiv.apply_symm_apply] at hentry
+  have hne' : e.symm ⟨b, hbB⟩ ≠ e.symm ⟨b', hb'B⟩ := fun h =>
+    hne (congrArg Subtype.val (e.symm.injective h))
+  simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply_ne hne', J, of_apply,
+    smul_eq_mul, mul_zero, zero_add, mul_one] at hentry
+  exact_mod_cast hentry
 
 end Designs
 
