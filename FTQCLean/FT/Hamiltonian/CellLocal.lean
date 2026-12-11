@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.CellMat
+import FTQCLean.FT.Hamiltonian.CellMat
 
 /-!
 # Operators on some register cells, some qubits and the bath
@@ -142,13 +142,15 @@ theorem IsCellLocal.ent_eq_zero {C : Finset L} {S : Finset Q} {O : CoherentTower
   push Not at h'
   exact h h'
 
-/-- The configurations of the form `p` on the cells of `C` and the qubits of `S` and `r`
-elsewhere, read with the translation that carries `p` to `r` outside them. -/
+/-- The translation of configurations that keeps the cells of `C` and the qubits of `S` and adds
+`p + r` elsewhere: it carries a configuration agreeing with `p` outside `C` and `S` to one agreeing
+with `r` there. -/
 def shiftCfg (C : Finset L) (S : Finset Q) (p r w : Cfg L Q) : Cfg L Q :=
   (fun l => if l ∈ C then w.1 l else xor (w.1 l) (xor (p.1 l) (r.1 l)),
     fun q => if q ∈ S then w.2 q else w.2 q + (p.2 q + r.2 q))
 
 omit [Fintype L] [Fintype Q] in
+/-- The translation is an involution. -/
 theorem shiftCfg_involutive (C : Finset L) (S : Finset Q) (p r : Cfg L Q) :
     Function.Involutive (shiftCfg C S p r) := by
   intro w
@@ -461,15 +463,140 @@ theorem commute_cellMat_of_mem_cqloc {l : L} {C : Finset L} {S S' : Finset Q} (h
         fun q hq hqS => by simpa [hw₂, hqS] using h.2 q hq⟩
     rw [h₁, h₂]
 
--- SKEL unit=g15.ham_cellops size=L route=index set: triples (c, u, v) of a register value on the
---   labels of xs and two qubit configurations on the union U of the sets (as a subtype or a
---   product of supF, as in QCoh.exists_sum_vec); E i = ent O (c, u) (0, v); M i l b = unitM S_l
---   (restr S_l u) (restr S_l v) if b = c l and 0 otherwise. Components by apply_eq_sum_ent: on Ψ
---   only p' with clear cells of xs and p'.2 = p.2 outside U contribute, and there ent O p p'
---   depends on p.1 on the labels and on p.2, p'.2 on U. The product of the location operators,
---   by induction on xs (slotOp_apply), reads Ψ at the cleared cells with the product of the
---   matrices; a product of unitM on disjoint sets is unitM on the union. Empty list: one bath
---   operator, ι = Unit
+omit [Fintype Q] in
+/-- Two configurations have the same restriction to `T` iff they agree on `T`. -/
+theorem restr_eq_restr_iff {T : Finset Q} {x u : Q → F2} :
+    restr T x = restr T u ↔ ∀ q ∈ T, x q = u q := by
+  simp only [restr, funext_iff]
+  refine forall_congr' fun q => ?_
+  by_cases hq : q ∈ T <;> simp [hq]
+
+/-- The entries of the matrix unit of the restrictions of `u` and `v` to `T`. -/
+theorem unitM_restr_apply (T : Finset Q) (u v x y : Q → F2) :
+    unitM T (restr T u) (restr T v) x y =
+      if (∀ q ∈ T, x q = u q ∧ y q = v q) ∧ ∀ q ∉ T, x q = y q then 1 else 0 := by
+  simp only [unitM, restr_eq_restr_iff, forall_and, and_assoc]
+
+/-- **A product of matrix units on disjoint sets of qubits** is the matrix unit on their union,
+with the cell factors of the locations. -/
+theorem prod_ite_unitM_apply (xs : List (L × Finset Q))
+    (hdisj : xs.Pairwise fun x y => Disjoint x.2 y.2) (b c : L → Bool) (u v x y : Q → F2) :
+    (xs.map fun e => if b e.1 = c e.1 then unitM e.2 (restr e.2 u) (restr e.2 v) else 0).prod
+        x y =
+      if (∀ e ∈ xs, b e.1 = c e.1) ∧ (∀ q ∈ xs.toFinset.biUnion Prod.snd, x q = u q ∧ y q = v q) ∧
+        ∀ q ∉ xs.toFinset.biUnion Prod.snd, x q = y q then 1 else 0 := by
+  induction xs generalizing x with
+  | nil =>
+    by_cases h : x = y
+    · subst h
+      simp
+    · rw [List.map_nil, List.prod_nil, one_apply_ne h, ite_eq_right]
+      exact fun h' => h (funext fun q => h'.2.2 q (by simp))
+  | cons e xs ih =>
+    rw [List.pairwise_cons] at hdisj
+    rw [List.map_cons, List.prod_cons, mul_apply]
+    by_cases hb : b e.1 = c e.1
+    · have hU : ∀ q, q ∈ (e :: xs).toFinset.biUnion Prod.snd ↔
+          q ∈ e.2 ∨ q ∈ xs.toFinset.biUnion Prod.snd := by
+        intro q
+        simp
+      have hdj : ∀ q ∈ xs.toFinset.biUnion Prod.snd, q ∉ e.2 := by
+        intro q hq hqe
+        obtain ⟨a, ha, hqa⟩ := mem_biUnion.mp hq
+        exact disjoint_left.mp (hdisj.1 a (List.mem_toFinset.mp ha)) hqe hqa
+      set w₀ : Q → F2 := fun q => if q ∈ e.2 then v q else x q with hw₀
+      rw [sum_eq_single w₀]
+      · simp only [hb, ite_true, unitM_restr_apply, ih hdisj.2, ite_zero_mul_ite_zero, mul_one]
+        congr 1
+        refine propext ⟨fun ⟨⟨hA, hA'⟩, hB, hC, hD⟩ => ⟨?_, fun q hq => ?_, fun q hq => ?_⟩,
+          fun ⟨hB, hP, hR⟩ => ⟨⟨fun q hq => ⟨(hP q ((hU q).2 (Or.inl hq))).1, by simp [hw₀, hq]⟩,
+            fun q hq => by simp [hw₀, hq]⟩, fun e' he' => hB e' (List.mem_cons_of_mem _ he'),
+            fun q hq => ?_, fun q hq => ?_⟩⟩
+        · intro e' he'
+          rcases List.mem_cons.mp he' with rfl | he'
+          · exact hb
+          · exact hB e' he'
+        · rcases (hU q).1 hq with hq | hq
+          · have hy := hD q fun h => hdj q h hq
+            simp only [hw₀, hq, ite_true] at hy
+            exact ⟨(hA q hq).1, hy.symm⟩
+          · have hx := (hC q hq).1
+            simp only [hw₀, hdj q hq, ite_false] at hx
+            exact ⟨hx, (hC q hq).2⟩
+        · have hq1 : q ∉ e.2 := fun h => hq ((hU q).2 (Or.inl h))
+          have hq2 : q ∉ xs.toFinset.biUnion Prod.snd := fun h => hq ((hU q).2 (Or.inr h))
+          have hy := hD q hq2
+          simp only [hw₀, hq1, ite_false] at hy
+          exact hy
+        · have hP' := hP q ((hU q).2 (Or.inr hq))
+          simp only [hw₀, hdj q hq, ite_false]
+          exact hP'
+        · by_cases hqe : q ∈ e.2
+          · simp only [hw₀, hqe, ite_true]
+            exact (hP q ((hU q).2 (Or.inl hqe))).2.symm
+          · simp only [hw₀, hqe, ite_false]
+            exact hR q fun h => ((hU q).1 h).elim hqe hq
+      · intro w _ hw
+        simp only [hb, ite_true]
+        rw [unitM_restr_apply, ite_eq_right, zero_mul]
+        intro h
+        refine hw (funext fun q => ?_)
+        by_cases hq : q ∈ e.2
+        · simp [hw₀, hq, (h.1 q hq).2]
+        · simp [hw₀, hq, (h.2 q hq).symm]
+      · simp
+    · simp only [hb, ite_false, Matrix.zero_apply, zero_mul, sum_const_zero]
+      rw [ite_eq_right]
+      exact fun h => hb (h.1 e List.mem_cons_self)
+
+/-- **A product of location operators with the identity on the bath** reads the state with the
+cells of the locations cleared, with the product of the matrices of the locations as
+coefficients. -/
+theorem prod_slotOp_apply (xs : List (L × Finset Q)) (hnd : (xs.map Prod.fst).Nodup)
+    (M : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) (Ψ : StateSp (Cfg L Q) H) (p : Cfg L Q) :
+    (xs.map fun x => slotOp x.1 (M x.1) fun _ => ContinuousLinearMap.id ℂ H).prod Ψ p =
+      ∑ z, (xs.map fun x => M x.1 (p.1 x.1)).prod p.2 z •
+        Ψ (fun l => if l ∈ xs.map Prod.fst then false else p.1 l, z) := by
+  induction xs generalizing p with
+  | nil =>
+    rw [sum_eq_single p.2]
+    · simp
+    · intro z _ hz
+      simp only [List.map_nil, List.prod_nil]
+      rw [one_apply_ne (Ne.symm hz), zero_smul]
+    · simp
+  | cons e xs ih =>
+    rw [List.map_cons, List.nodup_cons] at hnd
+    rw [List.map_cons, List.prod_cons, mul_apply_eq_comp, slotOp_apply]
+    simp only [ih hnd.2, ContinuousLinearMap.id_apply]
+    have hM : (xs.map fun x => M x.1 (Function.update p.1 e.1 false x.1)) =
+        xs.map fun x => M x.1 (p.1 x.1) := by
+      refine List.map_congr_left fun x hx => ?_
+      have hxe : x.1 ≠ e.1 := fun h => hnd.1 (h ▸ List.mem_map_of_mem hx)
+      rw [Function.update_of_ne hxe]
+    have hc : (fun l => if l ∈ xs.map Prod.fst then false else Function.update p.1 e.1 false l) =
+        fun l => if l ∈ (e :: xs).map Prod.fst then false else p.1 l := by
+      funext l
+      by_cases hl : l ∈ xs.map Prod.fst
+      · simp [hl]
+      · by_cases hle : l = e.1
+        · subst hle
+          simp
+        · simp [hl, hle]
+    simp only [hM, hc, smul_sum, smul_smul]
+    rw [sum_comm]
+    simp only [List.map_cons, List.prod_cons, mul_apply, sum_smul]
+
+/-- A qubit-bath product with the identity on the qubits acts by its bath operator on every
+component. -/
+theorem qbOp_one_apply (E : H →L[ℂ] H) (Φ : StateSp (Cfg L Q) H) (p : Cfg L Q) :
+    qbOp L 1 E Φ p = E (Φ p) := by
+  rw [qbOp_apply, sum_eq_single p.2]
+  · simp
+  · intro y _ hy
+    rw [one_apply_ne (Ne.symm hy), zero_smul]
+  · simp
+
 /-- **An operator on the cells and qubits of several locations and the bath is, on states with
 clear cells, a sum of products of location operators.** For locations with distinct cells and
 disjoint sets of qubits, every operator on these cells, these qubits and the bath agrees on the
@@ -485,6 +612,102 @@ theorem exists_sum_slotOp_of_mem_cqloc (xs : List (L × Finset Q))
       ∀ Ψ : StateSp (Cfg L Q) H, (∀ p : Cfg L Q, (∃ x ∈ xs, p.1 x.1 = true) → Ψ p = 0) →
         O Ψ = ∑ i, qbOp L 1 (E i)
           ((xs.map fun x => slotOp x.1 (M i x.1) fun _ => ContinuousLinearMap.id ℂ H).prod Ψ) := by
-  sorry
+  set C := (xs.map Prod.fst).toFinset with hC
+  set U := xs.toFinset.biUnion Prod.snd with hU
+  have hO' : IsCellLocal C U O := hO
+  have hmemC : ∀ l, l ∈ C ↔ l ∈ xs.map Prod.fst := fun l => List.mem_toFinset
+  let T : L → Finset Q := fun l => (xs.toFinset.filter fun e => e.1 = l).biUnion Prod.snd
+  have hT : ∀ x ∈ xs, T x.1 = x.2 := by
+    intro x hx
+    have h : (xs.toFinset.filter fun e => e.1 = x.1) = {x} := by
+      ext e
+      simp only [mem_filter, List.mem_toFinset, mem_singleton]
+      refine ⟨fun ⟨he, h1⟩ => List.inj_on_of_nodup_map hnd he hx h1, fun h => ?_⟩
+      subst h
+      exact ⟨hx, rfl⟩
+    simp only [T, h, singleton_biUnion]
+  let s : Finset ((L → Bool) × (Q → F2) × (Q → F2)) :=
+    (univ.filter fun c : L → Bool => ∀ l ∉ C, c l = false) ×ˢ (supF U ×ˢ supF U)
+  let E : s → H →L[ℂ] H := fun i => ent O (i.1.1, i.1.2.1) (fun _ => false, i.1.2.2)
+  let M : s → L → Bool → Matrix (Q → F2) (Q → F2) ℂ := fun i l b =>
+    if b = i.1.1 l then unitM (T l) (restr (T l) i.1.2.1) (restr (T l) i.1.2.2) else 0
+  refine ⟨s, inferInstance, E, M, fun i x hx b => ?_, fun Ψ hΨ => ?_⟩
+  · simp only [M, hT x hx]
+    split_ifs
+    · exact isLocalMat_unitM _ _ _
+    · exact isLocalMat_zero _
+  ext p
+  set clr : L → Bool := fun l => if l ∈ xs.map Prod.fst then false else p.1 l with hclr
+  have hcoef : ∀ (i : s) z, (xs.map fun x => M i x.1 (p.1 x.1)).prod p.2 z =
+      if (∀ e ∈ xs, p.1 e.1 = i.1.1 e.1) ∧ (∀ q ∈ U, p.2 q = i.1.2.1 q ∧ z q = i.1.2.2 q) ∧
+        ∀ q ∉ U, p.2 q = z q then 1 else 0 := by
+    intro i z
+    have h : (xs.map fun x => M i x.1 (p.1 x.1)) = xs.map fun e =>
+        if p.1 e.1 = i.1.1 e.1 then unitM e.2 (restr e.2 i.1.2.1) (restr e.2 i.1.2.2) else 0 :=
+      List.map_congr_left fun x hx => by simp only [M, hT x hx]
+    rw [h, prod_ite_unitM_apply xs hdisj]
+  have key : ∀ z, ∑ i : s, ((xs.map fun x => M i x.1 (p.1 x.1)).prod p.2 z) • E i =
+      ent O p (clr, z) := by
+    intro z
+    by_cases hz : ∀ q ∉ U, p.2 q = z q
+    · set c₀ : L → Bool := fun l => if l ∈ C then p.1 l else false with hc₀
+      have hi0 : (c₀, restr U p.2, restr U z) ∈ s := by
+        simp only [s, mem_product, mem_filter, mem_univ, true_and, restr_mem_supF, and_true]
+        intro l hl
+        simp [hc₀, hl]
+      have hcells : ∀ e ∈ xs, p.1 e.1 = c₀ e.1 := fun e he => by
+        simp [hc₀, (hmemC e.1).2 (List.mem_map_of_mem he)]
+      rw [Fintype.sum_eq_single ⟨_, hi0⟩]
+      · rw [hcoef, ite_eq_left ⟨hcells, fun q hq => by simp [restr, hq], hz⟩, one_smul]
+        refine (hO'.2 p (clr, z) _ _ (fun l hl => ⟨by simp [hc₀, hl], ?_⟩)
+          (fun q hq => by simp [restr, hq]) (fun l hl => ⟨?_, by simp [hc₀, hl]⟩)
+          (fun q hq => ⟨hz q hq, by simp [restr, hq]⟩)).symm
+        · exact ite_eq_left ((hmemC l).1 hl)
+        · exact (ite_eq_right fun h => hl ((hmemC l).2 h)).symm
+      · intro i hi
+        rw [hcoef, ite_eq_right, zero_smul]
+        intro h
+        refine hi (Subtype.ext ?_)
+        have hmem := i.2
+        simp only [s, mem_product, mem_filter, mem_univ, true_and] at hmem
+        refine Prod.ext (funext fun l => ?_) (Prod.ext (funext fun q => ?_) (funext fun q => ?_))
+        · by_cases hl : l ∈ C
+          · obtain ⟨e, he, rfl⟩ := List.mem_map.mp ((hmemC l).1 hl)
+            exact ((h.1 e he).symm.trans (hcells e he))
+          · simp [hc₀, hl, hmem.1 l hl]
+        · by_cases hq : q ∈ U
+          · simp [restr, hq, (h.2.1 q hq).1]
+          · simp [restr, hq, mem_supF.mp hmem.2.1 q hq]
+        · by_cases hq : q ∈ U
+          · simp [restr, hq, (h.2.1 q hq).2]
+          · simp [restr, hq, mem_supF.mp hmem.2.2 q hq]
+    · push Not at hz
+      obtain ⟨q, hq, hne⟩ := hz
+      rw [hO'.1 p (clr, z) (Or.inr ⟨q, hq, hne⟩)]
+      refine sum_eq_zero fun i _ => ?_
+      rw [hcoef, ite_eq_right (fun h => hne (h.2.2 q hq)), zero_smul]
+  have hL : O Ψ p = ∑ z, ent O p (clr, z) (Ψ (clr, z)) := by
+    rw [apply_eq_sum_ent, Fintype.sum_prod_type, sum_eq_single clr]
+    · intro a _ ha
+      obtain ⟨l, hl⟩ := Function.ne_iff.mp ha
+      by_cases hlx : l ∈ xs.map Prod.fst
+      · obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hlx
+        have hc : clr x.1 = false := ite_eq_left hlx
+        have hal : a x.1 = true := by simpa [hc] using hl
+        refine sum_eq_zero fun z _ => ?_
+        rw [hΨ (a, z) ⟨x, hx, hal⟩, map_zero]
+      · have hlC : l ∉ C := fun h => hlx ((hmemC l).1 h)
+        refine sum_eq_zero fun z _ => ?_
+        have hc : clr l = p.1 l := ite_eq_right hlx
+        have hpa : p.1 l ≠ a l := fun e => hl (by rw [hc, e])
+        rw [hO'.1 p (a, z) (Or.inl ⟨l, hlC, hpa⟩), _root_.zero_apply]
+    · simp
+  rw [hL, WithLp.ofLp_sum, Finset.sum_apply]
+  simp only [qbOp_one_apply, prod_slotOp_apply xs hnd, map_sum, map_smul]
+  rw [sum_comm]
+  refine sum_congr rfl fun z _ => ?_
+  rw [← key z, _root_.sum_apply]
+  simp only [_root_.smul_apply]
+  rfl
 
 end QHam
