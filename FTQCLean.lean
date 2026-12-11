@@ -494,6 +494,7 @@ import FTQCLean.ForMathlib.Coding.Huffman
 import FTQCLean.ForMathlib.Coding.LeftoverHash
 import FTQCLean.ForMathlib.Coding.PerfectSecrecy
 import FTQCLean.ForMathlib.Coding.TwoSourceExtractor
+import FTQCLean.ForMathlib.Coding.KWiseIndependence
 import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
 import FTQCLean.ForMathlib.Combinatorics.BinomialTail
 import FTQCLean.ForMathlib.Combinatorics.BipartiteEdgeColoring
