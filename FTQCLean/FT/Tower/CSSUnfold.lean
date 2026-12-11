@@ -231,8 +231,8 @@ theorem prepFirst_unfoldFrom {S : Set Q} {P : List (L × Op Q)} (hP : PrepFirst 
     | meas q => exact ⟨hS q hP.1, ih hP.2 hS⟩
     | wait q => exact ih hP hS
 
-/-- **The unfolding preserves preparation before use.** -/
 omit [DecidableEq L] in
+/-- **The unfolding preserves preparation before use.** -/
 theorem prepFirst_unfoldL {P : List (L × Op Q)} (hP : PrepFirst (∅ : Set Q) P) :
     PrepFirst (∅ : Set (Q × Option L)) (unfoldL P) :=
   prepFirst_unfoldFrom hP fun _ h => h.elim
@@ -262,7 +262,7 @@ def unfold (C : Circuit Out) : Circuit Out where
 theorem record_unfold (C : Circuit Out) (F : C.L → Fault) (ω : C.L → Bool) :
     C.unfold.record F ω = C.record F ω := by
   funext l
-  exact if_congr rfl
+  exact if_congr Iff.rfl
     (congrFun (run_unfoldL_r (fun l => !C.basis l) C.prog (fun l => (F l).2) ω 0) l)
     (congrFun (run_unfoldL_r C.basis C.prog (fun l => (F l).1) ω 0) l)
 
@@ -280,17 +280,39 @@ section Hoist
 
 variable {R L : Type} [DecidableEq R] [DecidableEq L]
 
+/-- A location reads the bits of its own qubits only. -/
+theorem step_v_local (b : Bool) (l : L) (op : Op R) (f : PF) (w : Bool) {s t : PSt R L}
+    (hv : ∀ q ∈ op.supp, s.v q = t.v q) :
+    ∀ z ∈ op.supp, (step b l op f w s).v z = (step b l op f w t).v z := by
+  cases op <;> cases b <;> simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false,
+    forall_eq_or_imp, forall_eq] at hv ⊢ <;> simp [step, Function.update_apply, hv]
+
+/-- A location writes its record from the bits of its own qubits only. -/
+theorem step_r_local (b : Bool) (l : L) (op : Op R) (f : PF) (w : Bool) {s t : PSt R L}
+    (hv : ∀ q ∈ op.supp, s.v q = t.v q) (hr : s.r = t.r) :
+    (step b l op f w s).r = (step b l op f w t).r := by
+  cases op <;> cases b <;> simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false,
+    forall_eq_or_imp, forall_eq] at hv <;> simp [step, hv, hr]
+
 /-- **Two locations on disjoint qubits commute** when the first one is not a measurement (so
 that it writes no record). -/
 theorem step_comm (b b' : Bool) (l l' : L) {op op' : Op R} (h : NoMeas op)
     (hd : op.supp.Disjoint op'.supp) (f f' : PF) (w w' : Bool) (s : PSt R L) :
     step b l op f w (step b' l' op' f' w' s) = step b' l' op' f' w' (step b l op f w s) := by
-  cases op with
-  | meas q => exact h.elim
-  | _ =>
-    cases op' <;> cases b <;> cases b' <;> simp [Op.supp] at hd <;> ext z <;>
-      simp only [step, Bool.false_eq_true, ↓reduceIte, Function.update_apply] <;>
-      split_ifs <;> simp_all
+  have hA : ∀ q ∈ op.supp, (step b' l' op' f' w' s).v q = s.v q := fun q hq =>
+    step_v_of_notMem _ _ _ _ _ _ (List.disjoint_left.1 hd hq)
+  have hA' : ∀ q ∈ op'.supp, (step b l op f w s).v q = s.v q := fun q hq =>
+    step_v_of_notMem _ _ _ _ _ _ (List.disjoint_right.1 hd hq)
+  ext z
+  · by_cases hz : z ∈ op.supp
+    · rw [step_v_local b l op f w hA z hz,
+        step_v_of_notMem _ _ _ _ _ _ (List.disjoint_left.1 hd hz)]
+    · rw [step_v_of_notMem _ _ _ _ _ _ hz]
+      by_cases hz' : z ∈ op'.supp
+      · rw [step_v_local b' l' op' f' w' hA' z hz']
+      · rw [step_v_of_notMem _ _ _ _ _ _ hz', step_v_of_notMem _ _ _ _ _ _ hz',
+          step_v_of_notMem _ _ _ _ _ _ hz]
+  · rw [step_r_of_noMeas b l h, step_r_local b' l' op' f' w' hA' (step_r_of_noMeas b l h f w s)]
 
 /-- **The locations of `D` commute with the earlier locations outside `D`**: they are not
 measurements, and every location outside `D` is on qubits disjoint from those of every later
@@ -374,6 +396,7 @@ theorem freshOK_append (D : L → Bool) (fr : R → Bool) (A B : List (L × Op R
   | nil => simp [FreshOK, freshAfter]
   | cons x A ih => simp only [List.cons_append, FreshOK, ih, freshAfter, List.foldl_cons, and_assoc]
 
+omit [DecidableEq L] in
 theorem nextFresh_mono (D : L → Bool) {fr fr' : R → Bool} (h : ∀ q, fr q = true → fr' q = true)
     (l : L) (op : Op R) (q : R) (hq : nextFresh D fr l op q = true) :
     nextFresh D fr' l op q = true := by
@@ -390,6 +413,7 @@ theorem nextFresh_mono (D : L → Bool) {fr fr' : R → Bool} (h : ∀ q, fr q =
   · simp only [Bool.and_eq_true] at hq ⊢
     exact ⟨h q hq.1, hq.2⟩
 
+omit [DecidableEq L] in
 /-- More fresh qubits make `FreshOK` easier. -/
 theorem freshOK_mono (D : L → Bool) {P : List (L × Op R)} :
     ∀ {fr fr' : R → Bool}, (∀ q, fr q = true → fr' q = true) → FreshOK D fr P →
@@ -401,6 +425,7 @@ theorem freshOK_mono (D : L → Bool) {P : List (L × Op R)} :
     refine ⟨fun hD => ⟨(hP.1 hD).1, fun q hq => nextFresh_mono D h _ _ q ((hP.1 hD).2 q hq)⟩,
       ih (nextFresh_mono D h x.1 x.2) hP.2⟩
 
+omit [DecidableEq L] in
 /-- A program without locations of `D` satisfies `FreshOK`. -/
 theorem freshOK_of_forall (D : L → Bool) (fr : R → Bool) {P : List (L × Op R)}
     (h : ∀ x ∈ P, D x.1 = false) : FreshOK D fr P := by
@@ -410,12 +435,14 @@ theorem freshOK_of_forall (D : L → Bool) (fr : R → Bool) {P : List (L × Op 
     refine ⟨fun hD => by simp [h x List.mem_cons_self] at hD, ih _ fun y hy => ?_⟩
     exact h y (List.mem_cons_of_mem _ hy)
 
+omit [DecidableEq L] in
 /-- **`FreshOK` from every initial fresh set** (`FreshAll`) holds for a concatenation. -/
 theorem freshOK_append_of_forall (D : L → Bool) {A B : List (L × Op R)}
     (hA : ∀ fr, FreshOK D fr A) (hB : ∀ fr, FreshOK D fr B) (fr : R → Bool) :
     FreshOK D fr (A ++ B) :=
   (freshOK_append D fr A B).2 ⟨hA fr, hB _⟩
 
+omit [DecidableEq L] in
 theorem freshOK_flatMap_of_forall (D : L → Bool) {α : Type} {l : List α}
     {f : α → List (L × Op R)} (h : ∀ a ∈ l, ∀ fr, FreshOK D fr (f a)) (fr : R → Bool) :
     FreshOK D fr (l.flatMap f) := by
@@ -426,6 +453,7 @@ theorem freshOK_flatMap_of_forall (D : L → Bool) {α : Type} {l : List α}
     exact freshOK_append_of_forall D (h a List.mem_cons_self)
       (ih fun b hb => h b (List.mem_cons_of_mem _ hb)) fr
 
+omit [DecidableEq L] in
 /-- `FreshOK` with no fresh qubit initially gives `FreshOK` from every initial fresh set. -/
 theorem freshOK_of_freshOK_false (D : L → Bool) {P : List (L × Op R)}
     (h : FreshOK D (fun _ => false) P) (fr : R → Bool) : FreshOK D fr P :=
@@ -439,6 +467,7 @@ section UnfoldHoist
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L] (D : L → Bool)
 
+omit [DecidableEq L] in
 /-- **The lifetimes on which a location of `D` acts**: in the unfolding of `P` from the
 current lifetimes `cur` and the fresh qubits `fr`, a location of `D` acts on lifetimes started
 in `P`, or on the current lifetime of a fresh qubit. -/
@@ -472,12 +501,13 @@ theorem name_unfoldFrom {P : List (L × Op Q)} {cur : Q → Option L} {fr : Q �
             simp [nextCur]
           · refine Or.inr ⟨?_, by simpa [nextCur, hq] using he⟩
             unfold nextFresh at hf
-            split_ifs at hf <;> simp_all [Function.update_of_ne hq]
+            split_ifs at hf <;> simp_all
         | _ =>
           refine Or.inr ⟨?_, by simpa [nextCur] using he⟩
           unfold nextFresh at hf
           split_ifs at hf <;> simp_all
 
+omit [DecidableEq L] in
 theorem hoistOK_unfoldFrom {P : List (L × Op Q)} (hnd : (P.map Prod.fst).Nodup)
     {cur : Q → Option L} (hcur : ∀ q l, cur q = some l → l ∉ P.map Prod.fst) {fr : Q → Bool}
     (hP : FreshOK D fr P) : HoistOK D (unfoldFrom cur P) := by
@@ -507,6 +537,7 @@ theorem hoistOK_unfoldFrom {P : List (L × Op Q)} (hnd : (P.map Prod.fst).Nodup)
     · exact hcur' q l' he hl'
     · simp [nextFresh, show D l = false from hD, hq] at hf
 
+omit [DecidableEq L] in
 /-- **After the unfolding, the locations of `D` commute with the earlier locations outside `D`**
 when `P` has distinct labels and `FreshOK D fr P` holds. -/
 theorem hoistOK_unfoldL {P : List (L × Op Q)} (hnd : (P.map Prod.fst).Nodup) {fr : Q → Bool}
@@ -523,7 +554,7 @@ theorem run_unfoldL_hoist {P : List (L × Op Q)} (hnd : (P.map Prod.fst).Nodup) 
       (run β ((unfoldL P).filter fun x => D x.1) F ω s) :=
   run_hoist D β F ω (hoistOK_unfoldL D hnd hP) s
 
-omit [DecidableEq Q] [DecidableEq L] in
+omit [DecidableEq L] in
 theorem noMeas_of_freshOK {P : List (L × Op Q)} {fr : Q → Bool} (hP : FreshOK D fr P)
     {x : L × Op Q} (hx : x ∈ P) (hD : D x.1 = true) : NoMeas x.2 := by
   induction P generalizing fr with
@@ -540,7 +571,7 @@ theorem run_filter_r {P : List (L × Op Q)} {fr : Q → Bool} (hP : FreshOK D fr
   refine run_r_of_noMeas β F ω s fun y hy => ?_
   obtain ⟨hy, hD⟩ := List.mem_filter.1 hy
   obtain ⟨x, hx, g, rfl⟩ := mem_unfoldL hy
-  exact Op.noMeas_tagged.2 (noMeas_of_freshOK D hP hx (by simpa using hD))
+  exact Op.noMeas_tagged.2 (noMeas_of_freshOK D hP hx hD)
 
 /-- **The record of a program is the record of the unfolding with the fresh locations
 deleted**, run from the point reached by them. -/
