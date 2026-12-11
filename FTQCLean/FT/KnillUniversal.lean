@@ -272,7 +272,7 @@ theorem dv_eq (hρ : ∀ t b, ρ₀ t b ∈ N n) (hπ : ∀ t b, π₀ t b ∈ N
     dv P εp S ρ₀ π₀ (run P εp S rep ρ₀ π₀ C r.1).1 r =
       some (L n (if r.2.2 then π₀ r.1 r.2.1 else ρ₀ r.1 r.2.1)) := by
   obtain ⟨t, b, s⟩ := r
-  rw [run_eq P εp S rep ρ₀ π₀ C hρ hπ t t.2.le fun r _ hp => hs r hp, prevN_eq_prevT S t.2]
+  rw [run_eq P εp S rep ρ₀ π₀ C hρ hπ t t.isLt.le fun r _ hp => hs r hp, prevN_eq_prevT S t.isLt]
   exact dv_of_decR hρ hπ t b s (hs _ hr)
 
 /-- **Every adaptive choice of a successful run is the ideal one**: the logical Clifford applied
@@ -280,7 +280,7 @@ at step `t` to slot `b` is the one chosen from the actual logical outcomes. -/
 theorem choice_eq (hρ : ∀ t b, ρ₀ t b ∈ N n) (hπ : ∀ t b, π₀ t b ∈ N n)
     (hs : ∀ r, Phys P r → decR P εp S r = some 0) (t : Fin T) (b : Fin k) :
     C t b (run P εp S rep ρ₀ π₀ C t).2 = C t b (ideal P ρ₀ t) := by
-  rw [run_eq P εp S rep ρ₀ π₀ C hρ hπ t t.2.le fun r _ hp => hs r hp]
+  rw [run_eq P εp S rep ρ₀ π₀ C hρ hπ t t.isLt.le fun r _ hp => hs r hp]
 
 /-- **Classically controlled decisions are the ideal ones**: any function of the decoded
 history (for instance the acceptance of a logical verification or distillation round) takes on a
@@ -432,7 +432,7 @@ theorem tInj_correct {t t' : Fin T} {d m : Fin k} {a : KA n} (hT : TInj P C t t'
       simp only [ideal, hT.kd_m, and_true]
       rw [ite_eq_left (by rw [hT.succ]; exact Nat.lt_succ_self _)]
     rw [hi]
-  · have ht : (t' : ℕ) + 1 ≤ T := t'.2
+  · have ht : (t' : ℕ) + 1 ≤ T := t'.isLt
     rw [run_eq P εp S rep ρ₀ π₀ C hρ hπ _ ht fun r _ hp => hs r hp]
     simp only [prevN]
     rw [dite_eq_left ⟨Nat.succ_pos _, ht⟩]

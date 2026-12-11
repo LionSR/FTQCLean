@@ -329,10 +329,10 @@ theorem blockLocal_transversal (Λ : Layout ℕ ℕ) (S : Fin m → Gate2 ℕ G)
   set y := (Fintype.equivFin (LocOf Λ S × Fin B)).symm j
   refine ⟨y.1, ?_, ?_⟩
   · change (B * (pairOf Λ S obs y.1).1 + (y.2 : ℕ)) / B ∈ _
-    rw [div_slice _ y.2.2, pairOf_spec]
+    rw [div_slice _ y.2.isLt, pairOf_spec]
     simp
   · change (B * (pairOf Λ S obs y.1).2 + (y.2 : ℕ)) / B ∈ _
-    rw [div_slice _ y.2.2, pairOf_spec]
+    rw [div_slice _ y.2.isLt, pairOf_spec]
     simp
 
 /-- **A self-similar strip tower of transversal simulations**: the gates `S₀` of the first level,

@@ -81,7 +81,7 @@ theorem kronecker_one_mulVec_bellPair [DecidableEq n] (A : Matrix n n ℂ) :
     (A ⊗ₖ (1 : Matrix n n ℂ)) *ᵥ bellPair = bellVec A := by
   funext p
   simp only [mulVec, dotProduct, kroneckerMap_apply, bellPair, bellVec, Fintype.sum_prod_type,
-    one_apply]
+    Matrix.one_apply]
   rw [Finset.sum_eq_single p.2]
   · simp
   · intro b _ hb
@@ -96,7 +96,7 @@ theorem one_kronecker_mulVec_bellPair [DecidableEq n] (U : Matrix n n ℂ) :
     ((1 : Matrix n n ℂ) ⊗ₖ U) *ᵥ bellPair = bellVec Uᵀ := by
   funext p
   simp only [mulVec, dotProduct, kroneckerMap_apply, bellPair, bellVec, Fintype.sum_prod_type,
-    one_apply, transpose_apply]
+    Matrix.one_apply, transpose_apply]
   rw [Finset.sum_eq_single p.1]
   · rw [Finset.sum_eq_single p.1]
     · simp
@@ -111,7 +111,7 @@ theorem one_kronecker_mulVec_bellPair [DecidableEq n] (U : Matrix n n ℂ) :
 theorem star_bellVec_dotProduct_bellVec (A B : Matrix n n ℂ) :
     star (bellVec A) ⬝ᵥ bellVec B = (Aᴴ * B).trace := by
   simp only [dotProduct, Pi.star_apply, bellVec, Fintype.sum_prod_type, trace, Matrix.diag,
-    mul_apply, conjTranspose_apply]
+    Matrix.mul_apply, conjTranspose_apply]
   exact Finset.sum_comm
 
 /-- The joint state `|ψ⟩ ⊗ χ` of the data register and a two-register resource; the first pair
@@ -128,7 +128,7 @@ def bellProj (β : n × n → ℂ) (v : (n × n) × n → ℂ) : n → ℂ :=
 theorem vecMulVec_kronecker_mulVec [DecidableEq n] (β : n × n → ℂ) (v : (n × n) × n → ℂ) :
     (vecMulVec β (star β) ⊗ₖ (1 : Matrix n n ℂ)) *ᵥ v = fun q => β q.1 * bellProj β v q.2 := by
   funext q
-  simp only [mulVec, dotProduct, kroneckerMap_apply, vecMulVec_apply, one_apply, bellProj,
+  simp only [mulVec, dotProduct, kroneckerMap_apply, vecMulVec_apply, Matrix.one_apply, bellProj,
     Fintype.sum_prod_type (f := fun r : (n × n) × n => _), Pi.star_apply, Finset.mul_sum]
   refine Finset.sum_congr rfl fun p _ => ?_
   rw [Finset.sum_eq_single q.2]
@@ -166,7 +166,7 @@ theorem bellProj_joint [DecidableEq n] (A U : Matrix n n ℂ) (ψ : n → ℂ) :
       (U * Aᴴ) *ᵥ ψ := by
   rw [one_kronecker_mulVec_bellPair]
   funext z
-  simp only [bellProj, bellVec, joint, Fintype.sum_prod_type, mulVec, dotProduct, mul_apply,
+  simp only [bellProj, bellVec, joint, Fintype.sum_prod_type, mulVec, dotProduct, Matrix.mul_apply,
     conjTranspose_apply, transpose_apply, Finset.sum_mul]
   refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
   ring
@@ -189,7 +189,7 @@ theorem gate_teleportation [DecidableEq n] {U A : Matrix n n ℂ} (hU : U ∈ un
 theorem one_kronecker_mulVec_apply {m : Type*} [Fintype m] [DecidableEq m]
     (B : Matrix n n ℂ) (v : m × n → ℂ) (q : m × n) :
     (((1 : Matrix m m ℂ) ⊗ₖ B) *ᵥ v) q = (B *ᵥ fun z => v (q.1, z)) q.2 := by
-  simp only [mulVec, dotProduct, kroneckerMap_apply, one_apply, Fintype.sum_prod_type]
+  simp only [mulVec, dotProduct, kroneckerMap_apply, Matrix.one_apply, Fintype.sum_prod_type]
   rw [Finset.sum_eq_single q.1]
   · simp
   · intro b _ hb
@@ -359,7 +359,7 @@ theorem sum_vecMulVec_bellVec_xz :
       ((2 : ℂ) ^ Fintype.card ι) • (1 : Matrix ((ι → F2) × (ι → F2)) ((ι → F2) × (ι → F2)) ℂ) := by
   ext ⟨x, y⟩ ⟨x', y'⟩
   simp only [Matrix.sum_apply, vecMulVec_apply, bellVec, Pi.star_apply, toMatrix_xz_apply,
-    Matrix.smul_apply, one_apply, smul_eq_mul, Prod.mk.injEq]
+    Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, Prod.mk.injEq]
   have hinner : ∀ a : ι → F2, ∑ b : ι → F2,
       (if x = y + a then (-1 : ℂ) ^ (b ⬝ᵥ y).val else 0) *
         star (if x' = y' + a then (-1 : ℂ) ^ (b ⬝ᵥ y').val else 0) =
@@ -478,7 +478,7 @@ theorem hierarchy_gate_teleportation {k : ℕ} {U : unitaryGroup (ι → F2) ℂ
         (U : Matrix (ι → F2) (ι → F2) ℂ) *ᵥ ψ :=
   ⟨teleportCorr U P, teleportCorr_mem_hierarchy hU P, by
     rw [coe_teleportCorr]
-    exact gate_teleportation U.2 (Pauli.toMatrix_mem_unitaryGroup P) ψ⟩
+    exact gate_teleportation U.property (Pauli.toMatrix_mem_unitaryGroup P) ψ⟩
 
 /-- **Universal fault tolerance by teleportation** (Section 13.2.3): for a gate `U ∈ C_3`, every
 Bell outcome `P` has a Clifford correction after which Bob holds `U |ψ⟩`. -/
@@ -571,7 +571,7 @@ noncomputable def hadamardAll : Matrix (ι → F2) (ι → F2) ℂ :=
 theorem kronecker_one_mulVec_apply {m : Type*} [Fintype m] [DecidableEq m]
     (A : Matrix (ι → F2) (ι → F2) ℂ) (v : (ι → F2) × m → ℂ) (q : (ι → F2) × m) :
     ((A ⊗ₖ (1 : Matrix m m ℂ)) *ᵥ v) q = (A *ᵥ fun x => v (x, q.2)) q.1 := by
-  simp only [mulVec, dotProduct, kroneckerMap_apply, one_apply, Fintype.sum_prod_type]
+  simp only [mulVec, dotProduct, kroneckerMap_apply, Matrix.one_apply, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun x _ => ?_
   rw [Finset.sum_eq_single q.2]
   · simp
@@ -736,7 +736,7 @@ theorem exists_eq_smul_of_mem_conjFixedSpace {U : Matrix (ι → F2) (ι → F2)
   have hU'' : U * Uᴴ = 1 := Unitary.mul_star_self_of_mem hU
   have h1 := (S.finrank_codeSpace_eq_one_iff).2 hS
   have hne : (⟨ψ, hψ⟩ : S.codeSpace) ≠ 0 := fun h => hψ0 (congrArg Subtype.val h)
-  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_nonzero' _ hne).1 h1
+  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' _ hne).1 h1
     ⟨Uᴴ *ᵥ φ, (mem_conjFixedSpace_iff hU).1 hφ⟩
   have hc' : c • ψ = Uᴴ *ᵥ φ := congrArg Subtype.val hc
   refine ⟨c, ?_⟩

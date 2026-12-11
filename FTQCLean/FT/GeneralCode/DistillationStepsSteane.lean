@@ -88,10 +88,10 @@ def pt (i : Fin 4) : Q15 := ⟨Pi.single i 1, fun h => by simpa using congrFun h
 /-- The point `1111` of `𝔽₂⁴ \ 0`. -/
 def pAll : Q15 := ⟨fun _ => 1, fun h => by simpa using congrFun h 0⟩
 
-theorem pt_apply (i k : Fin 4) : (pt i).1 k = if k = i then 1 else 0 := by
+theorem pt_apply (i k : Fin 4) : (pt i).val k = if k = i then 1 else 0 := by
   simp [pt, Pi.single_apply]
 
-@[simp] theorem pAll_apply (k : Fin 4) : pAll.1 k = 1 := rfl
+@[simp] theorem pAll_apply (k : Fin 4) : pAll.val k = 1 := rfl
 
 theorem pt_injective : Function.Injective pt := by decide
 
@@ -155,19 +155,19 @@ def aVal (u : Q15 → F2) (i : Fin 4) : F2 := u (pt i) + cVal u
 
 /-- **The word of `R*(1, 4)` with the values `u` on the information set**:
 `x ↦ c + ∑ᵢ xᵢ aᵢ`. -/
-def encW (u : Q15 → F2) : Q15 → F2 := fun x => cVal u + ∑ i, x.1 i * aVal u i
+def encW (u : Q15 → F2) : Q15 → F2 := fun x => cVal u + ∑ i, x.val i * aVal u i
 
 /-- The words `x ↦ c + a · x` of `R*(1, 4)`. -/
-def rmWord (c : F2) (a : Fin 4 → F2) : Q15 → F2 := fun x => c + ∑ i, x.1 i * a i
+def rmWord (c : F2) (a : Fin 4 → F2) : Q15 → F2 := fun x => c + ∑ i, x.val i * a i
 
 /-- Restriction to the information set. -/
 def proj (u : Q15 → F2) : Q15 → F2 := fun x => if x ∈ infoSet then u x else 0
 
-theorem sum_pt_mul (i : Fin 4) (f : Fin 4 → F2) : ∑ k, (pt i).1 k * f k = f i := by
+theorem sum_pt_mul (i : Fin 4) (f : Fin 4 → F2) : ∑ k, (pt i).val k * f k = f i := by
   simp only [pt_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
     ↓reduceIte]
 
-theorem sum_pAll_mul (f : Fin 4 → F2) : ∑ k, pAll.1 k * f k = ∑ k, f k := by
+theorem sum_pAll_mul (f : Fin 4 → F2) : ∑ k, pAll.val k * f k = ∑ k, f k := by
   simp [pAll]
 
 theorem encW_pt (u : Q15 → F2) (i : Fin 4) : encW u (pt i) = u (pt i) := by
@@ -730,7 +730,7 @@ theorem transversalOp_hadPos_mul_blockEnc (S : Finset Q15) :
     rw [piKron_piKron_eq_transversalOp]
     rfl
   rw [h1, blockEnc, Matrix.piKron_mul, hadOnL, Matrix.piKron_mul]
-  congr 1
+  refine congrArg _ ?_
   funext a
   by_cases ha : a ∈ S
   · simp only [ha, ↓reduceIte]

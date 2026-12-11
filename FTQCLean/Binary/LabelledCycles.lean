@@ -132,7 +132,7 @@ theorem decompose [Finite V] [DecidableEq ι] (ends : ι → V × V) (S : Finset
   by_cases empty : S = ∅
   · exact ⟨[],by simp,by simp,by simp [empty]⟩
   obtain ⟨C,sub,nonempty,cyc,zero⟩ :=
-    exists_cycle ends S (nonempty_iff_ne_empty.mpr empty) good even
+    exists_cycle ends S (ne_empty_iff_nonempty.mp empty) good even
   have rest := sum_sdiff (f := edgeMark ends) sub
   rw [zero,add_zero,even] at rest
   obtain ⟨cs,disj,cycles,cover⟩ := decompose ends (S \ C)

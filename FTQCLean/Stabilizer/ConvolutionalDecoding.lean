@@ -171,13 +171,13 @@ def syndrome (W : ℕ) (e : Symp (Fin W × ι) F2) : Q.FitsIn 0 W → F2 :=
 
 /-- The time at which the syndrome bit of the shifted generator `D^k M_j` is checked: the last
 block it can reach, `min (k + m, W - 1)`. -/
-def checkTime (m W : ℕ) (p : Q.FitsIn 0 W) : ℕ := (min (p.1.1 + m) ((W : ℤ) - 1)).toNat
+def checkTime (m W : ℕ) (p : Q.FitsIn 0 W) : ℕ := (min (p.val.1 + m) ((W : ℤ) - 1)).toNat
 
 /-- The syndrome bit of the shifted generator `p`, read on the window `w` of the error at its
 check time. -/
 def localSyn (m W : ℕ) (p : Q.FitsIn 0 W) (w : Fin (m + 1) → Symp ι F2) : F2 :=
   ∑ d : Fin (m + 1), if (d : ℕ) ≤ Q.checkTime m W p then
-    Symp.form (w d) (blk (delay p.1.1 • Q.gen p.1.2) ((Q.checkTime m W p - d : ℕ) : ℤ)) else 0
+    Symp.form (w d) (blk (delay p.val.1 • Q.gen p.val.2) ((Q.checkTime m W p - d : ℕ) : ℤ)) else 0
 
 /-- The trellis of the quantum Viterbi algorithm (Gottesman, Algorithm 9.2) for the code
 terminated to `W` blocks with measured syndrome `σ`: the symbols are the Pauli errors on a
@@ -221,15 +221,15 @@ theorem syndrome_eq_localSyn (hQ : ∀ j, SupportedIn (Q.gen j) 0 (m + 1)) {W : 
     (e : Symp (Fin W × ι) F2) (σ : Q.FitsIn 0 W → F2) (p : Q.FitsIn 0 W) :
     Q.syndrome W e p =
       Q.localSyn m W p ((Q.syndTrellis m W σ).win (errSeq e) (Q.checkTime m W p)) := by
-  set v := delay p.1.1 • Q.gen p.1.2
+  set v := delay p.val.1 • Q.gen p.val.2
   set τ := Q.checkTime m W p
-  have hv : SupportedIn v p.1.1 (m + 1) := by simpa using (hQ p.1.2).delay_smul p.1.1
-  have hblk : ∀ t : ℤ, blk v t ≠ 0 → p.1.1 ≤ t ∧ t ≤ p.1.1 + m ∧ 0 ≤ t ∧ t < W := by
+  have hv : SupportedIn v p.val.1 (m + 1) := by simpa using (hQ p.val.2).delay_smul p.val.1
+  have hblk : ∀ t : ℤ, blk v t ≠ 0 → p.val.1 ≤ t ∧ t ≤ p.val.1 + m ∧ 0 ≤ t ∧ t < W := by
     intro t ht
     obtain ⟨u, hu⟩ : ∃ u, (v u).coeff t ≠ 0 := by
       by_contra h; push Not at h; exact ht (funext h)
     have h1 := hv u t hu
-    have h2 := p.2 u t hu
+    have h2 := p.property u t hu
     push_cast at h1 h2
     omega
   set φ : ℕ → Symp ι F2 → F2 := fun t a => Symp.form a (blk v t) with hφ
@@ -703,15 +703,15 @@ theorem supportedIn_M0 : SupportedIn M0 0 1 := fun u k hk => by
 
 /-- The shifted generators lying in a window starting at block `0` are the shifts `D^k M_j` with
 `k ≥ 0`, since every generator acts on block `0`. -/
-theorem nonneg_of_fitsIn {W : ℕ} (p : code.FitsIn 0 W) : 0 ≤ p.1.1 := by
+theorem nonneg_of_fitsIn {W : ℕ} (p : code.FitsIn 0 W) : 0 ≤ p.val.1 := by
   have hj : ∀ j, blk (gen j) 0 ≠ 0 := fun j => by
     have := blk_gen j 0
     simp only [Fin.val_zero, Nat.cast_zero] at this
     rw [this]; clear this; revert j; decide
-  have h0 := hj p.1.2
-  obtain ⟨u, hu⟩ : ∃ u, (gen p.1.2 u).coeff 0 ≠ 0 := by
+  have h0 := hj p.val.2
+  obtain ⟨u, hu⟩ : ∃ u, (gen p.val.2 u).coeff 0 ≠ 0 := by
     by_contra h; push Not at h; exact h0 (funext h)
-  have := p.2 u p.1.1 (by simpa [code] using hu)
+  have := p.property u p.val.1 (by simpa [code] using hu)
   omega
 
 /-- **The terminated code of Table 9.2 with the terminator `M₀`**: on `W ≥ 1` blocks, the
@@ -721,7 +721,7 @@ code `QConvCode.truncated` of Table 9.2. -/
 theorem form_M0_truncGen {W : ℕ} (hW : 0 < W) (p : code.FitsIn 0 W) :
     Symp.form (windowSymp 0 W M0) (code.truncGen 0 W p) = 0 := by
   rw [QConvCode.truncGen, form_windowSymp (supportedIn_M0.mono hW)]
-  exact (pairing_M0 (nonneg_of_fitsIn p)).1 p.1.2
+  exact (pairing_M0 (nonneg_of_fitsIn p)).1 p.val.2
 
 /-- The generators of the terminated code: `M₀` and the shifted generators in the window. -/
 def termGen (W : ℕ) : Option (code.FitsIn 0 W) → Symp (Fin W × Fin 5) F2

@@ -186,7 +186,7 @@ theorem supp_mulVec_subset_nbhd (x : ι → F2) : supp (H *ᵥ x) ⊆ nbhd H (su
   simp only [supp, mem_filter, mem_univ, true_and] at hj
   rw [mulVec_apply_eq_card] at hj
   obtain ⟨q, hq⟩ : ((supp x).filter (H j · ≠ 0)).Nonempty := by
-    rw [nonempty_iff_ne_empty]
+    rw [← ne_empty_iff_nonempty]
     rintro h
     simp [h] at hj
   rw [mem_filter] at hq

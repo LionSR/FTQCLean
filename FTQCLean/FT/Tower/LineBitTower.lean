@@ -112,7 +112,7 @@ theorem mem_fiber {l : LocN} {x : LocM} : x ∈ F.fiber l ↔ l ∈ F.parents x 
 /-- The *lifts* of a set `S` of locations of `N`: a choice, for every element of `S`, of a
 location of `M` of which it is a parent. -/
 def lifts (S : Finset LocN) : Finset (Finset LocM) :=
-  (S.pi fun l => F.fiber l).image fun f => S.attach.image fun l => f l.1 l.2
+  (S.pi fun l => F.fiber l).image fun f => S.attach.image fun l => f l.val l.property
 
 theorem subset_biUnion_of_mem_lifts {S : Finset LocN} {T : Finset LocM} (h : T ∈ F.lifts S) :
     S ⊆ T.biUnion F.parents := by
@@ -161,25 +161,25 @@ def refine {N₀ : NoisyCircuit Loc₀ Out} (R : LevelReduction N N₀) (G : Loc
     have hpick : ∀ L hL l hl, pick L hL l hl ∈ Φ ∧ l ∈ F.parents (pick L hL l hl) :=
       fun L hL l hl => Classical.choose_spec (hex L hL l hl)
     refine ⟨fun L => if hL : L ∈ R.bad (Φ.biUnion F.parents) then
-      (g L).attach.image fun l => pick L hL l.1 l.2 else ∅, fun L hL => ?_,
+      (g L).attach.image fun l => pick L hL l.val l.property else ∅, fun L hL => ?_,
       fun L hL L' hL' hne => ?_⟩
     · simp only [hL, ↓reduceDIte]
       refine ⟨mem_biUnion.mpr ⟨g L, (hg L hL).1, mem_image.mpr ⟨fun l hl => pick L hL l hl,
         mem_pi.mpr fun l hl => F.mem_fiber.mpr (hpick L hL l hl).2, rfl⟩⟩, fun x hx => ?_⟩
       obtain ⟨l, -, rfl⟩ := mem_image.mp hx
-      exact (hpick L hL l.1 l.2).1
+      exact (hpick L hL l.val l.property).1
     · simp only [hL, hL', ↓reduceDIte]
       rw [disjoint_left]
       intro x hx hx'
       obtain ⟨l, -, rfl⟩ := mem_image.mp hx
       obtain ⟨l', -, hl'⟩ := mem_image.mp hx'
-      have h1 := (hpick L hL l.1 l.2).2
-      have h2 := (hpick L' hL' l'.1 l'.2).2
+      have h1 := (hpick L hL l.val l.property).2
+      have h2 := (hpick L' hL' l'.val l'.property).2
       rw [hl'] at h2
-      by_cases hll : l'.1 = l.1
-      · exact disjoint_left.mp (hd L hL L' hL' hne) l.2 (hll ▸ l'.2)
-      · exact hne (hsep _ _ h1 _ h2 (Ne.symm hll) L L' (hG L _ (hg L hL).1 l.2)
-          (hG L' _ (hg L' hL').1 l'.2))
+      by_cases hll : l'.val = l.val
+      · exact disjoint_left.mp (hd L hL L' hL' hne) l.property (hll ▸ l'.property)
+      · exact hne (hsep _ _ h1 _ h2 (Ne.symm hll) L L' (hG L _ (hg L hL).1 l.property)
+          (hG L' _ (hg L' hL').1 l'.property))
 
 /-- **The enumerator of the composed reduction.** If the malignant sets of `R` have `s`
 elements, every location has at most two parents and every location of `N` is a parent of at
@@ -283,10 +283,10 @@ def linePath (e : Q ≃ Fin M) (a b : Q) : List Q :=
 theorem lt_of_mem_lineSteps {u v : Fin M} {x : ℕ}
     (h : x ∈ (v : ℕ) :: LocalFrame.steps v (LineSpread.tgt u v)) : x < M := by
   rcases List.mem_cons.mp h with rfl | h
-  · exact v.2
+  · exact v.isLt
   · have h1 := LineSpread.mem_steps h
-    have h2 := u.2
-    have h3 := v.2
+    have h2 := u.isLt
+    have h3 := v.isLt
     unfold LineSpread.tgt at h1
     split_ifs at h1 <;> omega
 
@@ -312,7 +312,7 @@ theorem map_lineSteps (e : Q ≃ Fin M) (a b : Q) :
   rw [List.map_cons, linePath]
   congr 1
   rw [eq_comm, Equiv.symm_apply_eq]
-  exact Fin.ext (val_wrap _ (e b).2)
+  exact Fin.ext (val_wrap _ (e b).isLt)
 
 theorem nodup_linePath (e : Q ≃ Fin M) {a b : Q} (hab : a ≠ b) :
     (a :: b :: linePath e a b).Nodup := by
@@ -334,11 +334,11 @@ theorem walkEnd_linePath (e : Q ≃ Fin M) (a b : Q) :
   rw [show LocalFrame.walkEnd b (linePath e a b) =
       LocalFrame.walkEnd (e.symm (wrap (e a) (e b))) (linePath e a b) by
     rw [show e.symm (wrap (e a) (e b)) = b from (Equiv.symm_apply_eq _).mpr
-      (Fin.ext (val_wrap _ (e b).2))]]
+      (Fin.ext (val_wrap _ (e b).isLt))]]
   rw [linePath, LocalFrame.walkEnd_map (fun x => e.symm (wrap (e a) x)), LocalFrame.walkEnd_steps,
     Equiv.apply_symm_apply, val_wrap]
-  have h1 := (e a).2
-  have h2 := (e b).2
+  have h1 := (e a).isLt
+  have h2 := (e b).isLt
   unfold LineSpread.tgt
   split_ifs <;> omega
 
@@ -358,7 +358,7 @@ theorem walk_linePath (e : Q ≃ Fin M) (a b : Q) :
         val_wrap _ (hlt q (List.mem_cons_of_mem _ List.mem_cons_self))]
       exact hw.1
   have hb : e.symm (wrap (e a) (e b)) = b :=
-    (Equiv.symm_apply_eq _).mpr (Fin.ext (val_wrap _ (e b).2))
+    (Equiv.symm_apply_eq _).mpr (Fin.ext (val_wrap _ (e b).isLt))
   have := key _ _ (LocalFrame.walk_steps (e b) (LineSpread.tgt (e a) (e b)))
     fun x hx => lt_of_mem_lineSteps hx
   rwa [hb] at this
@@ -455,8 +455,8 @@ theorem fst_mem_of_mem_linePath (e : Q ≃ Fin N) {a b : Q} (hadj : Geometry.Lin
   have hm := mem_linePath (e := ftEquiv t e) (fun h => hab (congrArg Prod.fst h)) hw
   rw [val_ftEquiv, val_ftEquiv, val_ftEquiv] at hm
   simp only at hm
-  have hi := i.2
-  have hi' := w.2.2
+  have hi := i.isLt
+  have hi' := w.2.isLt
   unfold Geometry.LineAdj at hadj
   rcases hadj with hadj | hadj
   · have h1 : i + (2 * t + 1) * e a < w.2 + (2 * t + 1) * e w.1 := by
@@ -834,16 +834,16 @@ variable {P : Type} [DecidableEq P] [Fintype P] {Out : Type}
 /-- The locations of the block of a location number at most `A` when every block does. -/
 theorem card_site_le (D : BitCircuit Out) (home : D.Q ↪ P) (path : D.Q → D.Q → List P) {A : ℕ}
     (hA : ∀ x ∈ D.prog, (blockOf home path x.2).length ≤ A) (l : D.L) :
-    #(univ.filter fun y : (conv D home path).L => y.1.1 = l) ≤ A := by
+    #(univ.filter fun y : (conv D home path).L => y.val.1 = l) ≤ A := by
   classical
   obtain ⟨⟨l', ins⟩, hmem, hl'⟩ := List.mem_map.mp (D.complete l)
   simp only at hl'
   subst hl'
   let T := ((labBlock (blockOf home path ins) 0).map Prod.fst).toFinset
-  refine (card_le_card_of_injOn (fun y : (conv D home path).L => y.1.2) (t := T)
+  refine (card_le_card_of_injOn (fun y : (conv D home path).L => y.val.2) (t := T)
     (fun y hy => ?_) (fun y hy y' hy' he => ?_)).trans ?_
-  · have hpar : y.1.1 = l' := (mem_filter.mp (mem_coe.mp hy)).2
-    have hy0 := List.mem_map.mp (List.mem_toFinset.mp y.2)
+  · have hpar : y.val.1 = l' := (mem_filter.mp (mem_coe.mp hy)).2
+    have hy0 := List.mem_map.mp (List.mem_toFinset.mp y.property)
     obtain ⟨x, hx, z, hz, he⟩ := mem_rawProg hy0.choose_spec.1
     have hy1 := hy0.choose_spec.2
     have hxl : x.1 = l' := by rw [← hpar, ← hy1, he]
@@ -851,10 +851,10 @@ theorem card_site_le (D : BitCircuit Out) (home : D.Q ↪ P) (path : D.Q → D.Q
     subst hxi
     rw [Finset.mem_coe, List.mem_toFinset]
     refine List.mem_map.mpr ⟨z, hz, ?_⟩
-    change z.1 = y.1.2
+    change z.1 = y.val.2
     rw [← hy1, he]
-  · have hpar : y.1.1 = l' := (mem_filter.mp (mem_coe.mp hy)).2
-    have hpar' : y'.1.1 = l' := (mem_filter.mp (mem_coe.mp hy')).2
+  · have hpar : y.val.1 = l' := (mem_filter.mp (mem_coe.mp hy)).2
+    have hpar' : y'.val.1 = l' := (mem_filter.mp (mem_coe.mp hy')).2
     exact Subtype.ext (Prod.ext (hpar.trans hpar'.symm) he)
   · refine (List.toFinset_card_le _).trans ?_
     rw [List.length_map, length_labBlock]
@@ -945,12 +945,12 @@ location of the slice of the bit it moves (`par`). The field `sim` is proved
 (`exists_line_sim`), for every circuit `C` acting on neighbours of the line. -/
 noncomputable def lineRefinement (hNN : LineNN (K := C.K) e C.prog) :
     SpreadRefinement (noisy (lineConv (ft t C) (ftEquiv t e))) (noisy (ft t C)) where
-  parents y := par t C y.1.1 y.1.2.2
+  parents y := par t C y.val.1 y.val.2.2
   sim {Φ} F := by
     obtain ⟨Fc, hFc, heq⟩ := exists_line_sim e hNN
       (fun y : (ft t C).L × ℕ × Option (ft t C).Q =>
         if h : y ∈ Lab (ft t C) (Function.Embedding.refl _) (linePath (ftEquiv t e)) then
-          F.1 ⟨y, h⟩ else none) C.prog C.nodup (fun _ h => h) St.init
+          F.val ⟨y, h⟩ else none) C.prog C.nodup (fun _ h => h) St.init
     refine ⟨⟨Fc, fun site hs => ?_⟩, ?_⟩
     · by_contra hne
       obtain ⟨s', k, occ, hF, hmem⟩ := hFc site hne
@@ -958,15 +958,15 @@ noncomputable def lineRefinement (hNN : LineNN (K := C.K) e C.prog) :
       split_ifs at hF with hl
       · have hΦ : (⟨(s', k, occ), hl⟩ : (lineConv (ft t C) (ftEquiv t e)).L) ∈ Φ := by
           by_contra h
-          exact hF (F.2 _ h)
+          exact hF (F.property _ h)
         exact hs (mem_biUnion.mpr ⟨_, hΦ, hmem⟩)
       · exact hF rfl
-    · have h1 := run_conv (ft t C) (Function.Embedding.refl _) (linePath (ftEquiv t e)) F.1
+    · have h1 := run_conv (ft t C) (Function.Embedding.refl _) (linePath (ftEquiv t e)) F.val
         St.init
       change PauliFrame.pointDistOn ((ft t C).readout
           (run (C.prog.flatMap (blk t C)) Fc St.init).r) =
         PauliFrame.pointDistOn ((ft t C).readout
-          (run (lineConv (ft t C) (ftEquiv t e)).prog F.1 St.init).r)
+          (run (lineConv (ft t C) (ftEquiv t e)).prog F.val St.init).r)
       rw [← heq]
       exact congrArg (fun st => PauliFrame.pointDistOn ((ft t C).readout st.r)) h1.symm
 
@@ -977,10 +977,10 @@ blocks of the sites of one gadget. -/
 theorem card_fiber_lineRefinement_le (hNN : LineNN (K := C.K) e C.prog) (l : Site t C.prog) :
     #((lineRefinement t C e hNN).fiber l) ≤ (2 * t + 1) * (4 * t + 1) := by
   have hsub : (lineRefinement t C e hNN).fiber l ⊆ (siteGroup t C l).biUnion fun s : (ft t C).L =>
-      univ.filter fun y : (lineConv (ft t C) (ftEquiv t e)).L => y.1.1 = s := by
+      univ.filter fun y : (lineConv (ft t C) (ftEquiv t e)).L => y.val.1 = s := by
     intro y hy
-    have hy' : l ∈ par t C y.1.1 y.1.2.2 := (lineRefinement t C e hNN).mem_fiber.mp hy
-    exact mem_biUnion.mpr ⟨y.1.1, mem_siteGroup_of_mem_par hy', mem_filter.mpr ⟨mem_univ _, rfl⟩⟩
+    have hy' : l ∈ par t C y.val.1 y.val.2.2 := (lineRefinement t C e hNN).mem_fiber.mp hy
+    exact mem_biUnion.mpr ⟨y.val.1, mem_siteGroup_of_mem_par hy', mem_filter.mpr ⟨mem_univ _, rfl⟩⟩
   refine (card_le_card hsub).trans ((card_biUnion_le_card_mul _ _ _ fun s _ =>
     card_site_le (ft t C) _ _ (length_blockOf_line e hNN) s).trans ?_)
   exact Nat.mul_le_mul_right _ (card_siteGroup_le t C l)
@@ -991,7 +991,7 @@ noncomputable def lineLevelReduction (hNN : LineNN (K := C.K) e C.prog) :
     LevelReduction (noisy (lineConv (ft t C) (ftEquiv t e))) (noisy C) :=
   (lineRefinement t C e hNN).refine (levelReduction t C)
     (fun L => C.wiring.exRec (Le := ECLoc t) (Lg := fun _ => Fin (2 * t + 1)) L fun _ => false)
-    (fun _ _ hS => (mem_powersetCard.mp hS).1) fun y => par_sep y.1.1 y.1.2.2
+    (fun _ _ hS => (mem_powersetCard.mp hS).1) fun y => par_sep y.val.1 y.val.2.2
 
 /-- The constant of the level map of the line tower:
 `c = C(9 n, t + 1) (n (4 t + 1))^(t + 1)`, `n = 2 t + 1`. -/
@@ -1006,9 +1006,9 @@ theorem enumerator_lineLevelReduction_le (hNN : LineNN (K := C.K) e C.prog) {q :
     (lineLevelReduction t e hNN).enumerator L q ≤ lineConst t * q ^ (t / 2 + 1) := by
   have h := (lineRefinement t C e hNN).enumerator_refine_le (levelReduction t C)
     (fun L => C.wiring.exRec (Le := ECLoc t) (Lg := fun _ => Fin (2 * t + 1)) L fun _ => false)
-    (fun _ _ hS => (mem_powersetCard.mp hS).1) (fun y => par_sep y.1.1 y.1.2.2)
+    (fun _ _ hS => (mem_powersetCard.mp hS).1) (fun y => par_sep y.val.1 y.val.2.2)
     (B := (2 * t + 1) * (4 * t + 1)) (s := t + 1) (card_fiber_lineRefinement_le t e hNN)
-    (fun y => card_par_le y.1.1 y.1.2.2) (fun _ _ hS => (mem_powersetCard.mp hS).2) hq0 hq1 L
+    (fun y => card_par_le y.val.1 y.val.2.2) (fun _ _ hS => (mem_powersetCard.mp hS).2) hq0 hq1 L
   refine h.trans ?_
   have hexp : (t + 1 + 1) / 2 = t / 2 + 1 := by omega
   rw [hexp]

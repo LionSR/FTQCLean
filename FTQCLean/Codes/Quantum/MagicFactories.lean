@@ -357,7 +357,7 @@ private theorem exp_int_mul_pi_div_four_eq_of_zmod8 {a b : ℤ}
     rw [hab]
     push_cast
     ring
-  rw [hsplit, Complex.exp_add, Complex.exp_int_mul, Complex.exp_two_pi_mul_I, _root_.one_zpow,
+  rw [hsplit, Complex.exp_add, Complex.exp_intCast_mul, Complex.exp_two_pi_mul_I, _root_.one_zpow,
     mul_one]
 
 @[simp] theorem phase8_zero : phase8 0 = 1 := by
@@ -399,24 +399,24 @@ theorem phase8_natCast (n : ℕ) :
 phase). -/
 theorem phase8_pow_four_of_even {z : ZMod 8} (hz : 2 ∣ z.val) : phase8 z ^ 4 = 1 := by
   obtain ⟨k, hk⟩ := hz
-  rw [phase8, ← Complex.exp_nat_mul]
+  rw [phase8, ← Complex.exp_natCast_mul]
   have harg : (4 : ℕ) * (((z.val : ℕ) : ℂ) * (Real.pi / 4) * Complex.I) =
       (k : ℂ) * (2 * Real.pi * Complex.I) := by
     rw [hk]
     push_cast
     ring
-  rw [harg, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow]
+  rw [harg, Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow]
 
 /-- `phase8` of a multiple of `4` in `ZMod 8` is `±1` (`Z`/`CZ`-type Clifford phase). -/
 theorem phase8_sq_of_four_dvd {z : ZMod 8} (hz : 4 ∣ z.val) : phase8 z ^ 2 = 1 := by
   obtain ⟨k, hk⟩ := hz
-  rw [phase8, ← Complex.exp_nat_mul]
+  rw [phase8, ← Complex.exp_natCast_mul]
   have harg : (2 : ℕ) * (((z.val : ℕ) : ℂ) * (Real.pi / 4) * Complex.I) =
       (k : ℂ) * (2 * Real.pi * Complex.I) := by
     rw [hk]
     push_cast
     ring
-  rw [harg, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow]
+  rw [harg, Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow]
 
 /-- `phase8` of `7 : ZMod 8` is `e^{-i π / 4}` (the `T†` phase). -/
 theorem phase8_seven : phase8 7 = Complex.exp (-(Real.pi / 4) * Complex.I) := by
@@ -610,7 +610,7 @@ theorem transversalSignedT_mem_hierarchy_three (sgn : ι → Bool) :
       cases sgn j
       · exact rot_neg_pi_div_four_mem_clifford' j
       · exact phaseGate_mem_clifford j
-    exact mul_mem hR (ofPauli (Pauli.X j)).2
+    exact mul_mem hR (ofPauli (Pauli.X j)).property
   · have hZ : transversalSignedT sgn * Pauli.toMatrix (Pauli.Z j) =
         Pauli.toMatrix (Pauli.Z j) * transversalSignedT sgn :=
       piKron_rot_mul_toMatrix_Z' θ j
@@ -621,7 +621,7 @@ theorem transversalSignedT_mem_hierarchy_three (sgn : ι → Bool) :
       rw [hZ, Matrix.mul_assoc, mul_conjTranspose_self U, Matrix.mul_one]
     change U * Pauli.toUnitary (Pauli.Z j) * U⁻¹ ∈ Clifford ι
     rw [hconj]
-    exact (ofPauli (Pauli.Z j)).2
+    exact (ofPauli (Pauli.Z j)).property
 
 end Clifford
 
@@ -1230,8 +1230,6 @@ theorem transversalTDag_logical (T : TriorthogonalMatrix κ σ ι)
       ring
     rw [hpair0, sub_zero, hsum7, ← Int.cast_neg, phase8_intCast]
     congr 2
-    push_cast
-    ring
   · rw [toCSSCode_C_X] at ht
     simp [ht]
 
@@ -1901,7 +1899,7 @@ theorem bravyiHaah_zDistance (m : ℕ) (hm : 1 ≤ m) : (bravyiHaah m).zDistance
     rw [hammingNorm, hsupp, Finset.card_pair hne]
   have hle : (bravyiHaah m).zDistance ≤ (hammingNorm z₀ : ℕ∞) :=
     iInf_le (fun z : {z : BHQubit m → F2 // z ∈ (bravyiHaah m).C_X.dual ∧ z ∉ (bravyiHaah m).C_Z} =>
-      (hammingNorm z.1 : ℕ∞)) ⟨z₀, hz₀_mem, hz₀_not⟩
+      (hammingNorm z.val : ℕ∞)) ⟨z₀, hz₀_mem, hz₀_not⟩
   simpa [hw] using hle
 
 private theorem rm13_core_weight_ge_four (cf c0 c1 c2 : F2)
@@ -2005,6 +2003,7 @@ theorem bravyiHaah_distance (m : ℕ) (hm : 1 ≤ m) :
   have hx := bravyiHaah_xDistance_ge_four m
   exact min_eq_right (le_trans (by norm_num) hx)
 
+set_option linter.longDeclaration false in
 /-- `bhSign m` satisfies `IsPureLogicalT` on `bravyiHaahTriorthogonal m` for EVERY `m : ℕ`
 (both odd and even `m`). -/
 theorem bravyiHaah_isPureLogicalT (m : ℕ) :

@@ -104,9 +104,9 @@ variable {Q L : Type} [DecidableEq Q] [DecidableEq L] (P : List (L × Op Q)) (β
 
 /-- The flips of the lifted path through the EC gadget of `k`. -/
 def ecFl (k : Lnk P) (W : Fr (FQ P)) (sX sZ : V7) : Site P → Bool
-  | Sum.inl (_, (false, g)) => echF (swp W) (Sum.inl k.1.2) sZ g
-  | Sum.inl (_, (true, g)) => echF (setB W (Sum.inl k.1.2) (fun i => W.1 (Sum.inl k.1.2, i))
-      (fun i => W.2 (Sum.inl k.1.2, i) + sZ i)) (Sum.inl k.1.2) sX g
+  | Sum.inl (_, (false, g)) => echF (swp W) (Sum.inl k.val.2) sZ g
+  | Sum.inl (_, (true, g)) => echF (setB W (Sum.inl k.val.2) (fun i => W.1 (Sum.inl k.val.2, i))
+      (fun i => W.2 (Sum.inl k.val.2, i) + sZ i)) (Sum.inl k.val.2) sX g
   | Sum.inr _ => false
 
 /-- **The EC gadget of a link changes the line `L` of its data block into the line `L'`**: by
@@ -114,16 +114,16 @@ simplex words injected from its two ancillas, or by nothing if the two lines agr
 transversal locations of `A` need both lines to vanish at their position, the ancillas meeting
 `A` need equal lines; nothing is needed if the data block is trivial. -/
 theorem ec_step (k : Lnk P) (W : Fr (FQ P)) (x z : F2) (kL kL' : Fin 7)
-    (hW : ∀ i, W.1 (Sum.inl k.1.2, i) = x * lw kL i ∧ W.2 (Sum.inl k.1.2, i) = z * lw kL i)
+    (hW : ∀ i, W.1 (Sum.inl k.val.2, i) = x * lw kL i ∧ W.2 (Sum.inl k.val.2, i) = z * lw kL i)
     (hz : ∀ h c, BZero W (eb k h c))
     (hc : (x = 0 ∧ z = 0) ∨
       ((∀ h b i, es P k h (Sum.inr (b, i)) ∈ A → line kL i = false ∧ line kL' i = false) ∧
         ((∃ h q, es P k h (Sum.inl q) ∈ A) → kL = kL'))) :
     ∃ W' F', SPath (ftBasis P β false) (ftHad P had) (ftHad P ph) A (ecProg P k) W W' F' ∧
-      (∀ i, W'.1 (Sum.inl k.1.2, i) = x * lw kL' i ∧ W'.2 (Sum.inl k.1.2, i) = z * lw kL' i) ∧
-      (∀ y : FQ P, y.1 ≠ Sum.inl k.1.2 → (∀ h c, y.1 ≠ eb k h c) →
+      (∀ i, W'.1 (Sum.inl k.val.2, i) = x * lw kL' i ∧ W'.2 (Sum.inl k.val.2, i) = z * lw kL' i) ∧
+      (∀ y : FQ P, y.1 ≠ Sum.inl k.val.2 → (∀ h c, y.1 ≠ eb k h c) →
         W'.1 y = W.1 y ∧ W'.2 y = W.2 y) ∧ EcOK P F' k := by
-  set d : BN Q L (Lnk P) := Sum.inl k.1.2
+  set d : BN Q L (Lnk P) := Sum.inl k.val.2
   -- the injected words
   have hblk : (∃ h q, es P k h (Sum.inl q) ∈ A) ∨ ¬∃ h q, es P k h (Sum.inl q) ∈ A := em _
   obtain ⟨sX, sZ, hsX, hsZ, hX, hZ, hA0, hA1, hpos⟩ : ∃ sX sZ : V7,
@@ -155,7 +155,7 @@ theorem ec_step (k : Lnk P) (W : Fr (FQ P)) (x z : F2) (kL kL' : Fin 7)
   obtain ⟨W', hW', eW'⟩ := ec_spath (ftBasis P β false) (ftHad P had) (ftHad P ph) A
     (ecFl P k W sX sZ) d (eb_injective k false) (eb_injective k true) hd0 hd1
     (fun c c' he => by simp [eb] at he) (es P k false) (es P k true)
-    (ecOp k.1.2 k false) (ecOp k.1.2 k true) (fun q => rfl) (fun i => rfl) (fun i => rfl)
+    (ecOp k.val.2 k false) (ecOp k.val.2 k true) (fun q => rfl) (fun i => rfl) (fun i => rfl)
     (fun q => rfl) (fun i => rfl) (fun i => rfl) (fun g => rfl) (fun g => rfl) (fun g => rfl) W
     (hz false) (hz true) sX sZ hsX hsZ (fun g => rfl) (fun g => rfl) hA0
     (fun b i hi => by
@@ -576,18 +576,18 @@ line `kL` of its block into the target line of its link. -/
 theorem ecs_step (l : L) (x z : Q → F2) (kL : Fin 7) (tgt : Q → Fin 7) :
     ∀ (qs : List Q) (W : Fr (FQ P)), qs.Nodup →
       (∀ q ∈ qs, ∀ i, W.1 (Sum.inl q, i) = x q * lw kL i ∧ W.2 (Sum.inl q, i) = z q * lw kL i) →
-      (∀ k : Lnk P, k.1.1 = l → k.1.2 ∈ qs → ∀ h c, BZero W (eb k h c)) →
-      (∀ k : Lnk P, k.1.1 = l → k.1.2 ∈ qs → (x k.1.2 = 0 ∧ z k.1.2 = 0) ∨
+      (∀ k : Lnk P, k.val.1 = l → k.val.2 ∈ qs → ∀ h c, BZero W (eb k h c)) →
+      (∀ k : Lnk P, k.val.1 = l → k.val.2 ∈ qs → (x k.val.2 = 0 ∧ z k.val.2 = 0) ∨
         ((∀ h b i, es P k h (Sum.inr (b, i)) ∈ A →
-          line kL i = false ∧ line (tgt k.1.2) i = false) ∧
-          ((∃ h g, es P k h (Sum.inl g) ∈ A) → kL = tgt k.1.2))) →
+          line kL i = false ∧ line (tgt k.val.2) i = false) ∧
+          ((∃ h g, es P k h (Sum.inl g) ∈ A) → kL = tgt k.val.2))) →
       (∀ q ∈ qs, ¬BitTower.IsLink (skel P) (l, q) → tgt q = kL) →
       ∃ W' F', SPath (ftBasis P β false) (ftHad P had) (ftHad P ph) A (ecsOf P l qs) W W' F' ∧
         (∀ q ∈ qs, ∀ i, W'.1 (Sum.inl q, i) = x q * lw (tgt q) i ∧
           W'.2 (Sum.inl q, i) = z q * lw (tgt q) i) ∧
         (∀ y : FQ P, (∀ q ∈ qs, y.1 ≠ Sum.inl q) →
-          (∀ k : Lnk P, k.1.1 = l → ∀ h c, y.1 ≠ eb k h c) → W'.1 y = W.1 y ∧ W'.2 y = W.2 y) ∧
-        (∀ k : Lnk P, k.1.1 = l → k.1.2 ∈ qs → EcOK P F' k)
+          (∀ k : Lnk P, k.val.1 = l → ∀ h c, y.1 ≠ eb k h c) → W'.1 y = W.1 y ∧ W'.2 y = W.2 y) ∧
+        (∀ k : Lnk P, k.val.1 = l → k.val.2 ∈ qs → EcOK P F' k)
   | [], W, _, _, _, _, _ => ⟨W, fun _ => false, rfl, fun q hq => absurd hq List.not_mem_nil,
       fun _ _ _ => ⟨rfl, rfl⟩, fun k _ hk => absurd hk List.not_mem_nil⟩
   | q :: qs, W, hnd, hW, hz, hc, hnl => by
@@ -602,11 +602,11 @@ theorem ecs_step (l : L) (x z : Q → F2) (kL : Fin 7) (tgt : Q → Fin 7) :
       set k : Lnk P := ⟨(l, q), hk⟩
       obtain ⟨W₁, F₁, hs₁, hd₁, ho₁, hok₁⟩ := ec_step P β had ph A k W (x q) (z q) kL (tgt q)
         (hW q List.mem_cons_self) (hz k rfl List.mem_cons_self) (hc k rfl List.mem_cons_self)
-      have hkne : ∀ k' : Lnk P, k'.1.2 ∈ qs → k' ≠ k := fun k' hk' e => by
+      have hkne : ∀ k' : Lnk P, k'.val.2 ∈ qs → k' ≠ k := fun k' hk' e => by
         subst e; exact hnd.1 hk'
       obtain ⟨W₂, F₂, hs₂, hd₂, ho₂, hok₂⟩ := ecs_step l x z kL tgt qs W₁ hnd.2
         (fun q' hq' i => by
-          have hne : (Sum.inl q' : BN Q L (Lnk P)) ≠ Sum.inl k.1.2 := fun e => by
+          have hne : (Sum.inl q' : BN Q L (Lnk P)) ≠ Sum.inl k.val.2 := fun e => by
             have e' : q' = q := Sum.inl_injective e
             exact hnd.1 (e' ▸ hq')
           obtain ⟨a1, a2⟩ := ho₁ (Sum.inl q', i) hne (fun h c e => by simp [eb] at e)
@@ -666,7 +666,7 @@ theorem ecs_step (l : L) (x z : Q → F2) (kL : Fin 7) (tgt : Q → Fin 7) :
         · exact hd₂ q' hq' i
       · rcases List.mem_cons.mp hq' with hq' | hq'
         · exact absurd (show BitTower.IsLink (skel P) (l, q) by
-            rw [← hk', ← hq']; exact k'.2) hk
+            rw [← hk', ← hq']; exact k'.property) hk
         · exact hok₂ k' hk' hq'
 
 theorem mem_opSupp_iff {X : Type} [DecidableEq X] (op : Op X) (q : X) :
@@ -674,8 +674,8 @@ theorem mem_opSupp_iff {X : Type} [DecidableEq X] (op : Op X) (q : X) :
   cases op <;> simp [opSupp, Op.supp]
 
 theorem mem_supp_of_link (hnd : (P.map Prod.fst).Nodup) {l : L} {op : Op Q} (hm : (l, op) ∈ P)
-    (k : Lnk P) (hk : k.1.1 = l) : k.1.2 ∈ op.supp := by
-  obtain ⟨ins, h1, h2⟩ := BitTower.exists_of_mem_outs k.2.1
+    (k : Lnk P) (hk : k.val.1 = l) : k.val.2 ∈ op.supp := by
+  obtain ⟨ins, h1, h2⟩ := BitTower.exists_of_mem_outs k.property.1
   obtain ⟨⟨l', op'⟩, hm', he⟩ := List.mem_map.mp h1
   simp only [Prod.mk.injEq] at he
   obtain ⟨e1, rfl⟩ := he
@@ -694,19 +694,19 @@ theorem gadRes_congr {l : L} {qs : List Q} {opP : Op Q} {x z x' z' : Q → F2} {
 theorem block_of_gad (hnd : (P.map Prod.fst).Nodup) (l : L) (opP : Op Q) (hm : (l, opP) ∈ P)
     (x z : Q → F2) (kL : Fin 7) (t : Bool) (W : Fr (FQ P))
     (hg : GadRes P β had ph A l opP.supp opP x z kL W t)
-    (hfrk : ∀ k : Lnk P, k.1.1 = l → ∀ h c, BZero W (eb k h c)) (tgt : Q → Fin 7)
+    (hfrk : ∀ k : Lnk P, k.val.1 = l → ∀ h c, BZero W (eb k h c)) (tgt : Q → Fin 7)
     (hnl : ∀ q ∈ opP.supp, ¬BitTower.IsLink (skel P) (l, q) → tgt q = kL)
-    (hec : ∀ k : Lnk P, k.1.1 = l → (x k.1.2 = 0 ∧ z k.1.2 = 0) ∨
+    (hec : ∀ k : Lnk P, k.val.1 = l → (x k.val.2 = 0 ∧ z k.val.2 = 0) ∨
       ((∀ h b i, es P k h (Sum.inr (b, i)) ∈ A →
-        line kL i = false ∧ line (tgt k.1.2) i = false) ∧
-        ((∃ h g, es P k h (Sum.inl g) ∈ A) → kL = tgt k.1.2))) :
+        line kL i = false ∧ line (tgt k.val.2) i = false) ∧
+        ((∃ h g, es P k h (Sum.inl g) ∈ A) → kL = tgt k.val.2))) :
     ∃ W' F', SPath (ftBasis P β false) (ftHad P had) (ftHad P ph) A (blockProg P (l, opP)) W W'
         F' ∧
       (∀ q ∈ opP.supp, ∀ i, W'.1 (Sum.inl q, i) = x q * lw (tgt q) i ∧
         W'.2 (Sum.inl q, i) = z q * lw (tgt q) i) ∧
       (∀ y : FQ P, (∀ q ∈ opP.supp, y.1 ≠ Sum.inl q) → (∀ c, y.1 ≠ gb l c) →
-        (∀ k : Lnk P, k.1.1 = l → ∀ h c, y.1 ≠ eb k h c) → W'.1 y = W.1 y ∧ W'.2 y = W.2 y) ∧
-      GadOK P F' l t ∧ ∀ k : Lnk P, k.1.1 = l → EcOK P F' k := by
+        (∀ k : Lnk P, k.val.1 = l → ∀ h c, y.1 ≠ eb k h c) → W'.1 y = W.1 y ∧ W'.2 y = W.2 y) ∧
+      GadOK P F' l t ∧ ∀ k : Lnk P, k.val.1 = l → EcOK P F' k := by
   obtain ⟨W₁, F₁, hs₁, hd₁, ho₁, hok₁⟩ := hg
   obtain ⟨W₂, F₂, hs₂, hd₂, ho₂, hok₂⟩ := ecs_step P β had ph A l x z kL tgt opP.supp W₁
     opP.supp_nodup hd₁
@@ -930,15 +930,15 @@ theorem gs_mem_block (x : L × Op Q) (g : HLoc) : gs P x.1 g ∈ (blockProg P x)
   exact Or.inl (List.mem_map_of_mem (mem_hLabels g))
 
 theorem es_mem_block (hnd : (P.map Prod.fst).Nodup) {l : L} {op : Op Q} (hm : (l, op) ∈ P)
-    (k : Lnk P) (hk : k.1.1 = l) (b : Bool) (g : HLoc) :
+    (k : Lnk P) (hk : k.val.1 = l) (b : Bool) (g : HLoc) :
     es P k b g ∈ (blockProg P (l, op)).map Prod.fst := by
   rw [blockProg_fst, List.mem_append]
   refine Or.inr ?_
   rw [ecsOf, List.map_flatMap, List.mem_flatMap]
-  refine ⟨k.1.2, mem_supp_of_link P hnd hm k hk, ?_⟩
-  have hk' : BitTower.IsLink (skel P) (l, k.1.2) := by rw [← hk]; exact k.2
+  refine ⟨k.val.2, mem_supp_of_link P hnd hm k hk, ?_⟩
+  have hk' : BitTower.IsLink (skel P) (l, k.val.2) := by rw [← hk]; exact k.property
   rw [dite_eq_left hk']
-  have e : (⟨(l, k.1.2), hk'⟩ : Lnk P) = k := Subtype.ext (Prod.ext hk.symm rfl)
+  have e : (⟨(l, k.val.2), hk'⟩ : Lnk P) = k := Subtype.ext (Prod.ext hk.symm rfl)
   rw [e, ecProg_fst, List.mem_append]
   cases b
   · exact Or.inl (List.mem_map_of_mem (mem_hLabels g))
@@ -967,7 +967,7 @@ def EncD (S : Set Q) (cur : Q → Fin 7) (w : Fr Q) (W : Fr (FQ P)) : Prop :=
 /-- The ancillas of the gadgets of the locations `Ls` and of the EC gadgets of their outgoing
 links are trivial. -/
 def Fresh (Ls : List L) (W : Fr (FQ P)) : Prop :=
-  (∀ l ∈ Ls, ∀ c, BZero W (gb l c)) ∧ ∀ k : Lnk P, k.1.1 ∈ Ls → ∀ h c, BZero W (eb k h c)
+  (∀ l ∈ Ls, ∀ c, BZero W (gb l c)) ∧ ∀ k : Lnk P, k.val.1 ∈ Ls → ∀ h c, BZero W (eb k h c)
 
 /-- **An admissible choice of lines** for the locations of `A` outside the locations of `Ψ`:
 the line of `l` vanishes at the position of every location of `A` in the gadget of `l`; one
@@ -977,10 +977,10 @@ every transversal location of `A` in its EC gadget, and agree if an ancilla of t
 structure LineOK : Prop where
   gad : ∀ l ∉ Ψ, ∀ g i, hpos g = some i → gs P l g ∈ A → line (ln l) i = false
   src : ∀ l ∉ Ψ, ∃ c₀, ∀ j, gs P l (Sum.inl (Sum.inl (c₀, Sum.inr j))) ∉ A
-  ecp : ∀ k : Lnk P, k.1.1 ∉ Ψ → k.cons ∉ Ψ → ∀ h b i, es P k h (Sum.inr (b, i)) ∈ A →
-    line (ln k.1.1) i = false ∧ line (ln k.cons) i = false
-  ecb : ∀ k : Lnk P, k.1.1 ∉ Ψ → k.cons ∉ Ψ → (∃ h g, es P k h (Sum.inl g) ∈ A) →
-    ln k.1.1 = ln k.cons
+  ecp : ∀ k : Lnk P, k.val.1 ∉ Ψ → k.cons ∉ Ψ → ∀ h b i, es P k h (Sum.inr (b, i)) ∈ A →
+    line (ln k.val.1) i = false ∧ line (ln k.cons) i = false
+  ecb : ∀ k : Lnk P, k.val.1 ∉ Ψ → k.cons ∉ Ψ → (∃ h g, es P k h (Sum.inl g) ∈ A) →
+    ln k.val.1 = ln k.cons
 
 /-- **The walk**: along a suffix `R` of the program of `C` (with `C'` = `fixP` of it), a path of
 `C` avoiding `Ψ` from an encoded frame lifts to a path of the blocks of `FT(C')` avoiding `A`,
@@ -995,7 +995,7 @@ theorem walk (hnd : (P.map Prod.fst).Nodup) (hok : LineOK P A Ψ ln) :
       ∃ W' F', SPath (ftBasis P β false) (ftHad P had) (ftHad P ph) A
           ((fixP T R).flatMap (blockProg P)) W W' F' ∧
         (∀ x ∈ R, GadOK P F' x.1 (isMeas x.2 && F x.1)) ∧
-        ∀ k : Lnk P, k.1.1 ∈ R.map Prod.fst → EcOK P F' k
+        ∀ k : Lnk P, k.val.1 ∈ R.map Prod.fst → EcOK P F' k
   | [], T, S, w, wf, F, cur, W, _, _, _, _, _, _, _ =>
     ⟨W, fun _ => false, by simp only [fixP, List.flatMap_nil]; rfl, by simp, by simp⟩
   | (l, opD) :: R, T, S, w, wf, F, cur, W, ⟨pre, hpre⟩, hST, hpf, hpath, henc, hcur, hfr => by
@@ -1033,11 +1033,11 @@ theorem walk (hnd : (P.map Prod.fst).Nodup) (hok : LineOK P A Ψ ln) :
     let tgt : Q → Fin 7 := fun q =>
       if h : BitTower.IsLink (skel P) (l, q) then ln (BitTower.Link.cons (⟨(l, q), h⟩ : Lnk P))
       else ln l
-    have htgt : ∀ k : Lnk P, k.1.1 = l → tgt k.1.2 = ln k.cons := fun k hk => by
-      have hk' : BitTower.IsLink (skel P) (l, k.1.2) := by rw [← hk]; exact k.2
-      have e : (⟨(l, k.1.2), hk'⟩ : Lnk P) = k := Subtype.ext (Prod.ext hk.symm rfl)
+    have htgt : ∀ k : Lnk P, k.val.1 = l → tgt k.val.2 = ln k.cons := fun k hk => by
+      have hk' : BitTower.IsLink (skel P) (l, k.val.2) := by rw [← hk]; exact k.property
+      have e : (⟨(l, k.val.2), hk'⟩ : Lnk P) = k := Subtype.ext (Prod.ext hk.symm rfl)
       simp only [tgt, dite_eq_left hk', e]
-    have hcons : ∀ k : Lnk P, k.1.1 = l → BitTower.firstUse (skel R) k.1.2 = some k.cons :=
+    have hcons : ∀ k : Lnk P, k.val.1 = l → BitTower.firstUse (skel R) k.val.2 = some k.cons :=
       fun k hk => by rw [← hnext, ← hk]; exact k.nextUse_eq
     -- the block of `l`
     have hg := gad_step P β had ph A hnd l opD opP hm S S' hrel w w' (F l) hst (ln l) W
@@ -1061,12 +1061,12 @@ theorem walk (hnd : (P.map Prod.fst).Nodup) (hok : LineOK P A Ψ ln) :
       (fun q _ hq => by simp only [tgt, dite_eq_right hq])
       fun k hk => by
         rw [htgt k hk, ← hk]
-        have hq : k.1.2 ∈ opD.supp := hsupp ▸ mem_supp_of_link P hnd hm k hk
+        have hq : k.val.2 ∈ opD.supp := hsupp ▸ mem_supp_of_link P hnd hm k hk
         by_cases hl : l ∈ Ψ
-        · have h := (hzz hl).2 k.1.2 ((mem_opSupp_iff _ _).mpr hq)
+        · have h := (hzz hl).2 k.val.2 ((mem_opSupp_iff _ _).mpr hq)
           exact Or.inl ⟨by simp [effw, h.1], by simp [effw, h.2]⟩
         by_cases hc : k.cons ∈ Ψ
-        · have h := spath_zero_of_firstUse R w' wf F k.1.2 k.cons hrest (hcons k hk) hc
+        · have h := spath_zero_of_firstUse R w' wf F k.val.2 k.cons hrest (hcons k hk) hc
           exact Or.inl ⟨by simp [effw, h.1], by simp [effw, h.2]⟩
         · rw [← hk] at hl
           exact Or.inr ⟨hok.ecp k hl hc, hok.ecb k hl hc⟩
@@ -1121,7 +1121,7 @@ theorem walk (hnd : (P.map Prod.fst).Nodup) (hok : LineOK P A Ψ ln) :
               exact hne e.1) (fun k _ h c' e => by simp [eb, gb] at e)
           rw [a1, a2]; exact hfr.1 l' (List.mem_cons_of_mem _ hl') c i,
         fun k hk h c i => by
-          have hne : k.1.1 ≠ l := fun e => hlR (e ▸ hk)
+          have hne : k.val.1 ≠ l := fun e => hlR (e ▸ hk)
           obtain ⟨a1, a2⟩ := ho₁ (eb k h c, i) (fun q _ e => by simp [eb] at e)
             (fun c' e => by simp [eb, gb] at e) (fun k' hk' h' c' e => by
               simp only [eb, Sum.inr.injEq, Prod.mk.injEq] at e
@@ -1233,13 +1233,13 @@ theorem mem_ftProg_gad (P : List (L × Op Q)) {l : L} {op : Op Q} (hm : (l, op) 
   exact List.mem_map.mpr ⟨g, mem_hLabels g, rfl⟩
 
 theorem mem_ftProg_ec (P : List (L × Op Q)) (hnd : (P.map Prod.fst).Nodup) {l : L} {op : Op Q}
-    (hm : (l, op) ∈ P) (k : Lnk P) (hk : k.1.1 = l) (b : Bool) (g : HLoc) :
-    (es P k b g, ecOp k.1.2 k b g) ∈ ftProg P := by
+    (hm : (l, op) ∈ P) (k : Lnk P) (hk : k.val.1 = l) (b : Bool) (g : HLoc) :
+    (es P k b g, ecOp k.val.2 k b g) ∈ ftProg P := by
   refine List.mem_flatMap.mpr ⟨(l, op), hm, List.mem_append_right _ ?_⟩
-  refine List.mem_flatMap.mpr ⟨k.1.2, mem_supp_of_link P hnd hm k hk, ?_⟩
-  have hk' : BitTower.IsLink (skel P) (l, k.1.2) := by rw [← hk]; exact k.2
+  refine List.mem_flatMap.mpr ⟨k.val.2, mem_supp_of_link P hnd hm k hk, ?_⟩
+  have hk' : BitTower.IsLink (skel P) (l, k.val.2) := by rw [← hk]; exact k.property
   rw [dite_eq_left hk']
-  have e : (⟨(l, k.1.2), hk'⟩ : Lnk P) = k := Subtype.ext (Prod.ext hk.symm rfl)
+  have e : (⟨(l, k.val.2), hk'⟩ : Lnk P) = k := Subtype.ext (Prod.ext hk.symm rfl)
   rw [e]
   cases b
   · exact List.mem_append_left _ (List.mem_map.mpr ⟨g, mem_hLabels g, rfl⟩)
@@ -1287,10 +1287,10 @@ theorem lift_of_lineOK (D : STower.Circuit Out) (hD : PrepFirstH D.gates ∅ D.p
       opWait (gadOp (Lk := Lnk P) l ((hcP l).choose) g) = true) →
       regRec (ftProg P) F' (gs P l g) = F' (gs P l g) := fun l g h =>
     regRec_eq_of_mw hndF hs (mem_ftProg_gad P (hcP l).choose_spec g) h
-  have hre : ∀ (k : Lnk P) b g, (isMeas (ecOp (L := D.L) k.1.2 k b g) = true ∨
-      opWait (ecOp (L := D.L) k.1.2 k b g) = true) →
+  have hre : ∀ (k : Lnk P) b g, (isMeas (ecOp (L := D.L) k.val.2 k b g) = true ∨
+      opWait (ecOp (L := D.L) k.val.2 k b g) = true) →
       regRec (ftProg P) F' (es P k b g) = F' (es P k b g) := fun k b g h => by
-    obtain ⟨op, hm⟩ := hcP k.1.1
+    obtain ⟨op, hm⟩ := hcP k.val.1
     exact regRec_eq_of_mw hndF hs (mem_ftProg_ec P hnd hm k rfl b g) h
   have hkind : ∀ (l : D.L) (op : Op D.Q) (j : Fin 2) (i : Fin 7),
       (isMeas (gadOp (Lk := Lnk P) l op (Sum.inl (Sum.inr (j, true, i)))) = true ∨
@@ -1306,8 +1306,8 @@ theorem lift_of_lineOK (D : STower.Circuit Out) (hD : PrepFirstH D.gates ∅ D.p
     fun k b j => funext fun i => hre k b _ (Or.inl rfl)
   have hhe : ∀ k b, hRec (es P k b) (regRec (ftProg P) F') = hRec (es P k b) F' :=
     fun k b => funext fun i => hre k b _ (Or.inl rfl)
-  have hkl : ∀ k : Lnk P, k.1.1 ∈ D.prog.map Prod.fst := fun k => by
-    have := BitTower.mem_of_mem_outs k.2.1
+  have hkl : ∀ k : Lnk P, k.val.1 ∈ D.prog.map Prod.fst := fun k => by
+    have := BitTower.mem_of_mem_outs k.property.1
     have e : P.map Prod.fst = D.prog.map Prod.fst := map_fst_fixP ∅ D.prog
     rwa [map_fst_skel, e] at this
   refine ⟨fun k b j => ?_, fun k b => ?_, fun l j => ?_, fun l => ?_, fun l => ?_⟩

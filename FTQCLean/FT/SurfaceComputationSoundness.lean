@@ -653,13 +653,12 @@ theorem hilbertRound_smul (K : (Q15 → F2) → Matrix F2 (Q15 → F2) ℂ) {κ 
   classical
   unfold hilbertRound classify
   simp only [Matrix.smul_mulVec, smul_eq_zero, hκ, false_or]
-  congr 1
-  congr 1
-  congr 1
-  apply propext
-  refine forall_congr' fun b => ⟨fun ⟨c, hc⟩ => ⟨κ⁻¹ * c, ?_⟩, fun ⟨c, hc⟩ => ⟨κ * c, ?_⟩⟩
-  · rw [mul_smul, ← hc, smul_smul, inv_mul_cancel₀ hκ, one_smul]
-  · rw [hc, smul_smul]
+  have h : (∀ b, ∃ c : ℂ, κ • K b *ᵥ roundInput o = c • magicStateT) ↔
+      ∀ b, ∃ c : ℂ, K b *ᵥ roundInput o = c • magicStateT := by
+    refine forall_congr' fun b => ⟨fun ⟨c, hc⟩ => ⟨κ⁻¹ * c, ?_⟩, fun ⟨c, hc⟩ => ⟨κ * c, ?_⟩⟩
+    · rw [mul_smul, ← hc, smul_smul, inv_mul_cancel₀ hκ, one_smul]
+    · rw [hc, smul_smul]
+  simp only [h]
 
 variable {Loc : Type*} [DecidableEq Loc] {Ω : Type*} {path : Ω → Finset Loc} {ρ : Loc → ℝ}
 

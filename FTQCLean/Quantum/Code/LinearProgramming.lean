@@ -197,7 +197,7 @@ theorem exists_le_finrank_eq {n : Type*} [Finite n] (Q : Submodule ℂ (n → �
     (b.linearIndependent.comp _ (Fin.castLE_injective hm)).map' Q.subtype Q.ker_subtype
   refine ⟨Submodule.span ℂ (Set.range f), Submodule.span_le.2 ?_, ?_⟩
   · rintro _ ⟨i, rfl⟩
-    exact (b _).2
+    exact (b _).property
   · rw [finrank_span_eq_card hli, Fintype.card_fin]
 
 /-- A code of dimension at least `m` and distance at least `d` contains a code of dimension

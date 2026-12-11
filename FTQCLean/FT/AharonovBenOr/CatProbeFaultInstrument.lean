@@ -40,9 +40,9 @@ noncomputable def outcome (pre post : List I) (e z : ZMod p)
 noncomputable def selected (pre post : List I) (e z r : ZMod p) :
     (schedule p pre post e z).Index := by
   let b : (freshLayer (I := I) p).Index :=
-    ⟨fun c => (Finset.notMem_empty _ c.2).elim, fun ⟨s, _⟩ => by cases s <;> exact ()⟩
+    ⟨fun c => (Finset.notMem_empty _ c.property).elim, fun ⟨s, _⟩ => by cases s <;> exact ()⟩
   let o : (readLayer (I := I) p).Index :=
-    ⟨fun c => (Finset.notMem_empty _ c.2).elim, fun ⟨s, _⟩ => by
+    ⟨fun c => (Finset.notMem_empty _ c.property).elim, fun ⟨s, _⟩ => by
       cases s with
       | none => exact r
       | some _ => exact ()⟩

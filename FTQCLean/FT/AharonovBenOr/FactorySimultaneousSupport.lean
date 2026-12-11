@@ -104,6 +104,7 @@ theorem factoryWithProbes_accepted_zero_off_region (α : Word I p) (ha : Functio
       congrArg (fun a : PairedReplacement.Output (TailReference R I p) I p => a.1.1.1.2) hk
     have hx : ¬ NearRegion p C.toAddSubgroup S x.1.1.2 := by rwa [hJ, hfirst] at ho
     rw [simultaneousTailKet]
+    dsimp only
     rw [simultaneousProbeSlice_zero_off_region p C.toAddSubgroup S _ β γ hβ _ _ _ hx]
     simp
   all_goals simp

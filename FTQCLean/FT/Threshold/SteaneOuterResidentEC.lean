@@ -41,9 +41,10 @@ private theorem encoded_row (v : Six) (r : ECRaw) (P : Pauli Wire) :
       (normalizedEC v).amp P r •
         (Pauli.toMatrix ((normalizedEC v).out P) * BareRead.Nested.encoder) := by
   ext y b
-  change ((ecMatrix v r * Pauli.toMatrix P * BareRead.Nested.encoder).col b) y =
-    (normalizedEC v).amp P r * ((Pauli.toMatrix _ * BareRead.Nested.encoder).col b) y
-  rw [col_mul_eq_mulVec_col,col_mul_eq_mulVec_col,← mulVec_mulVec,row_apply,normalized_ec]
+  rw [Matrix.smul_apply, smul_eq_mul,
+    ← Matrix.col_apply (ecMatrix v r * Pauli.toMatrix P * BareRead.Nested.encoder) b y,
+    ← Matrix.col_apply (Pauli.toMatrix ((normalizedEC v).out P) * BareRead.Nested.encoder) b y,
+    col_mul_eq_mulVec_col,col_mul_eq_mulVec_col,← mulVec_mulVec,row_apply,normalized_ec]
   exact congrFun (WaitHistory.EC.transfer _ _ P (bitKet_encoded b)) y
 
 theorem parallel_transfer (v : Banks) (r : Readings) (E : Frames) (z : Ket) :

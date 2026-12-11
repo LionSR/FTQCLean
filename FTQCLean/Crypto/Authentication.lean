@@ -112,15 +112,15 @@ omit [DecidableEq n] in
 /-- The Hilbert-Schmidt pairing as the dot product of the columns of the entry matrix. -/
 theorem trace_conjTranspose_mul_eq_sum (A B : Matrix n n ℂ) :
     (Aᴴ * B).trace = ∑ p : n × n, star (A p.1 p.2) * B p.1 p.2 := by
-  simp only [trace, diag_apply, mul_apply, conjTranspose_apply, Fintype.sum_prod_type]
+  simp only [trace, diag_apply, Matrix.mul_apply, conjTranspose_apply, Fintype.sum_prod_type]
   exact Finset.sum_comm
 
 /-- The columns of the entry matrix are orthogonal, each of squared norm `|n|`. -/
 theorem conjTranspose_entryMatrix_mul [DecidableEq V] (h : IsUnitaryErrorBasis U) :
     (entryMatrix U)ᴴ * entryMatrix U = (Fintype.card n : ℂ) • 1 := by
   ext v w
-  rw [mul_apply, Matrix.smul_apply, one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
-    ← h.trace_conjTranspose_mul_eq v w, trace_conjTranspose_mul_eq_sum]
+  rw [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite, mul_one,
+    mul_zero, ← h.trace_conjTranspose_mul_eq v w, trace_conjTranspose_mul_eq_sum]
   rfl
 
 /-- **Completeness of a unitary error basis**: the entry matrix is square, so its rows are
@@ -147,7 +147,7 @@ theorem entryMatrix_mul_conjTranspose (h : IsUnitaryErrorBasis U) :
 theorem sum_mul_star (h : IsUnitaryErrorBasis U) (a x b y : n) :
     ∑ v, U v a x * star (U v b y) = if a = b ∧ x = y then (Fintype.card n : ℂ) else 0 := by
   have := congrFun (congrFun h.entryMatrix_mul_conjTranspose (a, x)) (b, y)
-  simp only [mul_apply, Matrix.smul_apply, one_apply, Prod.mk.injEq, entryMatrix,
+  simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, Prod.mk.injEq, entryMatrix,
     conjTranspose_apply, of_apply, smul_eq_mul, mul_ite, mul_one, mul_zero] at this
   exact this
 
@@ -159,12 +159,12 @@ theorem sum_mul_mul_conjTranspose (h : IsUnitaryErrorBasis U) (ρ : Matrix n n �
   have hterm : ∀ v, (U v * ρ * (U v)ᴴ) a b =
       ∑ x, ∑ y, ρ x y * (U v a x * star (U v b y)) := by
     intro v
-    simp only [mul_apply, conjTranspose_apply, Finset.sum_mul]
+    simp only [Matrix.mul_apply, conjTranspose_apply, Finset.sum_mul]
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by ring
   rw [Matrix.sum_apply, Finset.sum_congr rfl fun v _ ↦ hterm v, Finset.sum_comm]
   simp_rw [Finset.sum_comm (γ := V), ← Finset.mul_sum, h.sum_mul_star]
-  rw [Matrix.smul_apply, one_apply, smul_eq_mul, trace]
+  rw [Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, trace]
   by_cases hab : a = b
   · subst hab
     simp only [true_and, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
@@ -279,9 +279,9 @@ theorem card_mul_card_le_card_index (K : KrausFamily n m) {c : ℂ} (hc : c ≠ 
     ext ⟨a, x⟩ ⟨b, y⟩
     have h := congrFun (congrFun (hK (Matrix.single x y 1)) a) b
     rw [map_matrixUnit_apply] at h
-    simp only [mul_apply, Matrix.smul_apply, one_apply, Prod.mk.injEq, M, conjTranspose_apply,
-      of_apply]
-    rw [h, Matrix.smul_apply, one_apply, smul_eq_mul, smul_eq_mul]
+    simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, Prod.mk.injEq, M,
+      conjTranspose_apply, of_apply]
+    rw [h, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, smul_eq_mul]
     by_cases hxy : x = y
     · subst hxy
       simp [trace_single_eq_same, and_comm]
@@ -364,7 +364,7 @@ theorem IsPurityTest.sum_le {K : Type} [Fintype K] {S : K → StabCode ι} {ε :
     (Finset.mem_univ 0), add_sub_cancel_left, Finset.mul_sum]
   have h0 : (Nat.card {κ : K // (S κ).IsUndetectedLogical 0} : ℝ) = 0 := by
     rw [Nat.cast_eq_zero, Nat.card_eq_zero]
-    exact Or.inl ⟨fun κ ↦ not_isUndetectedLogical_zero _ κ.2⟩
+    exact Or.inl ⟨fun κ ↦ not_isUndetectedLogical_zero _ κ.property⟩
   rw [h0, zero_mul, zero_add]
   refine Finset.sum_le_sum fun v hv ↦ ?_
   have := h v (Finset.ne_of_mem_erase hv)
@@ -397,7 +397,7 @@ number `C` of those for which `v ≠ 0` is an undetected logical error satisfies
 theorem card_undetectedLogical_eq {k : ℕ} (hk : k ≤ Fintype.card ι) {v : Symp ι F2}
     (hv : v ≠ 0) :
     (4 ^ Fintype.card ι - 1) *
-        Nat.card {S : {S : StabCode ι // S.numLogical = k} // S.1.IsUndetectedLogical v} =
+        Nat.card {S : {S : StabCode ι // S.numLogical = k} // S.val.IsUndetectedLogical v} =
       Nat.card {S : StabCode ι // S.numLogical = k} *
         (2 ^ (Fintype.card ι + k) - 2 ^ (Fintype.card ι - k)) := by
   rw [← card_sub_one_mul_card_logical hk hv]
@@ -430,7 +430,7 @@ theorem undetectedFraction_le {k : ℕ} (hk : k ≤ Fintype.card ι) :
 `(2^(n+k) - 2^(n-k)) / (4^n - 1)`: averaging over the Clifford group, a nonidentity Pauli is an
 undetected logical error of exactly this fraction of the codes. -/
 theorem isPurityTest_numLogical {k : ℕ} (hk : k ≤ Fintype.card ι) :
-    IsPurityTest (fun S : {S : StabCode ι // S.numLogical = k} ↦ S.1)
+    IsPurityTest (fun S : {S : StabCode ι // S.numLogical = k} ↦ S.val)
       (((2 ^ (Fintype.card ι + k) - 2 ^ (Fintype.card ι - k) : ℕ) : ℝ) /
         ((4 ^ Fintype.card ι - 1 : ℕ) : ℝ)) := by
   intro v hv
@@ -457,7 +457,7 @@ theorem average_chiDiag_le_numLogical {k : ℕ} (hk : k ≤ Fintype.card ι)
     (A : KrausFamily (ι → F2) (ι → F2)) (hA : A.IsTP) :
     (Fintype.card {S : StabCode ι // S.numLogical = k} : ℝ)⁻¹ *
         ∑ S : {S : StabCode ι // S.numLogical = k}, ∑ v,
-          (if S.1.IsUndetectedLogical v then (Pauli.hermBasis ι).chiDiag A v else 0) ≤
+          (if S.val.IsUndetectedLogical v then (Pauli.hermBasis ι).chiDiag A v else 0) ≤
       ((2 : ℝ) ^ (Fintype.card ι - k))⁻¹ * (1 - (Pauli.hermBasis ι).chiDiag A 0) := by
   refine ((isPurityTest_numLogical hk).average_chiDiag_le A hA).trans ?_
   refine mul_le_mul_of_nonneg_right (undetectedFraction_le hk) ?_

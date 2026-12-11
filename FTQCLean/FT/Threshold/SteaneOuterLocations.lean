@@ -80,7 +80,7 @@ theorem affected_one (h : History) {Φ : Finset Address} (inside : Confined h Φ
     (one : Φ.card ≤ 1) (ok : LowerOK h) : (affected h Φ).card ≤ 1 := by
   by_cases empty : Φ = ∅
   · simp [affected,empty]
-  obtain ⟨s,hs⟩ := nonempty_iff_ne_empty.mpr empty
+  obtain ⟨s,hs⟩ := ne_empty_iff_nonempty.mp empty
   have eq : Φ = {s} := eq_singleton_iff_unique_mem.mpr
     ⟨hs,fun t ht => card_le_one_iff.mp one ht hs⟩
   rw [affected,eq, singleton_biUnion]

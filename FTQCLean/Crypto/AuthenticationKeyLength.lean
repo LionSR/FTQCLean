@@ -277,7 +277,7 @@ theorem star_refVec_dotProduct_self [Nonempty m] {V : Matrix c (m × A) ℂ} (hV
   classical
   have h : ∀ r : m, ∑ y : c, star (V y (r, α)) * V y (r, α) = 1 := fun r => by
     have := congrFun (congrFun hV (r, α)) (r, α)
-    simpa [mul_apply, one_apply] using this
+    simpa [Matrix.mul_apply, Matrix.one_apply] using this
   simp only [dotProduct, refVec, Pi.star_apply, star_mul', BellPair.star_amp,
     Fintype.sum_prod_type]
   have h2 : ∀ r : m, ∑ y : c, BellPair.amp m * star (V y (r, α)) * (BellPair.amp m * V y (r, α)) =
@@ -297,7 +297,8 @@ theorem partialTraceLeft_refCipher (q : K → ℝ) (V : K → Matrix c (m × A) 
     partialTraceLeft (refCipher q V) = cipherAvg q V := by
   ext y y'
   simp only [partialTraceLeft_apply, refCipher, cipherAvg, Matrix.sum_apply, Matrix.smul_apply,
-    vecMulVec_apply, refVec, Pi.star_apply, star_mul', BellPair.star_amp, smul_eq_mul, mul_apply,
+    vecMulVec_apply, refVec, Pi.star_apply, star_mul', BellPair.star_amp, smul_eq_mul,
+    Matrix.mul_apply,
     conjTranspose_apply]
   rw [Finset.sum_comm, Fintype.sum_prod_type]
   refine sum_congr rfl fun k _ => ?_
@@ -313,7 +314,7 @@ theorem decoupled_eq (q : K → ℝ) (V : K → Matrix c (m × A) ℂ) :
     decoupled q V = ∑ k, ((q k / ((Fintype.card m : ℝ) ^ 2 * Fintype.card A) : ℝ) : ℂ) •
       ((1 : Matrix m m ℂ) ⊗ₖ (V k * (V k)ᴴ)) := by
   ext ⟨r, y⟩ ⟨r', y'⟩
-  simp only [decoupled, cipherAvg, kroneckerMap_apply, Matrix.smul_apply, one_apply,
+  simp only [decoupled, cipherAvg, kroneckerMap_apply, Matrix.smul_apply, Matrix.one_apply,
     Matrix.sum_apply, smul_eq_mul]
   rw [Finset.mul_sum]
   refine sum_congr rfl fun k _ => ?_
@@ -499,7 +500,7 @@ theorem mixedCipher_eq (V : K → Matrix c m ℂ) :
       (V κ * (V κ)ᴴ) := by
   ext y y'
   simp only [mixedCipher, cipherState, Matrix.sum_apply, Matrix.smul_apply, vecMulVec_apply,
-    smul_eq_mul, mul_apply, conjTranspose_apply, Pi.star_apply, mulVec, dotProduct,
+    smul_eq_mul, Matrix.mul_apply, conjTranspose_apply, Pi.star_apply, mulVec, dotProduct,
     Pi.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
     ↓reduceIte]
   simp only [Finset.mul_sum]

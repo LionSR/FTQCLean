@@ -145,7 +145,7 @@ theorem projL_ne_zero (o : F2) : projL o ≠ 0 := fun h => by
 theorem sum_projL : ∑ o, projL o = 1 := by
   ext x y
   rw [Matrix.sum_apply, Fintype.sum_eq_single (x 0) fun o ho => by simp [projL_apply, Ne.symm ho]]
-  simp [projL_apply, one_apply]
+  simp [projL_apply, Matrix.one_apply]
 
 /-! ### Locations -/
 
@@ -426,7 +426,7 @@ theorem meas_gcp {W : Fin 7 → Matrix F2 F2 ℂ} {w : Fin 7 → F2} {Fs : Finse
           sFrame.embed sZero y' (x', 0) else 0 := by
       rw [hM, Matrix.mul_apply, Fintype.sum_prod_type]
       rw [Finset.sum_eq_single x' (fun x'' _ hx'' => Finset.sum_eq_zero fun s'' _ => by
-        simp [kroneckerMap_apply, one_apply, hx'']) (by simp)]
+        simp [kroneckerMap_apply, hx'']) (by simp)]
       simp only [kroneckerMap_apply, one_apply_eq, one_mul, sCode_filt_zero_apply]
       rw [Finset.sum_eq_single s' (fun s'' _ hs'' => by simp [hs'']) (by simp)]
       by_cases hs' : s' = 0

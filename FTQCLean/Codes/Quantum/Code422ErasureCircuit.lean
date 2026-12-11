@@ -128,7 +128,7 @@ theorem coupler_kraus (i : Fin 4) (p : (coupler i).Index) :
 private abbrev unique_coupler (i : Fin 4) : Unique (coupler i).Index := by
   let u : (coupler i).Index :=
     ⟨fun b => by
-        have hb : b.1 = i := Finset.mem_singleton.mp b.2
+        have hb : b.val = i := Finset.mem_singleton.mp b.property
         rcases b with ⟨b, hb'⟩
         change b = i at hb
         subst b
@@ -138,7 +138,7 @@ private abbrev unique_coupler (i : Fin 4) : Unique (coupler i).Index := by
   intro p
   apply Prod.ext
   · funext b
-    have hb : b.1 = i := Finset.mem_singleton.mp b.2
+    have hb : b.val = i := Finset.mem_singleton.mp b.property
     rcases b with ⟨b, hb'⟩
     change b = i at hb
     subst b
@@ -244,21 +244,21 @@ def discardRecord (p : discardLayer.Index) : Auxiliary :=
   (p.2 ⟨0, noCell 0⟩, p.2 ⟨3, noCell 3⟩)
 
 private def readIndex (j : Auxiliary) : discardLayer.Index :=
-  ⟨fun b => False.elim ((Finset.notMem_empty _ : b.1 ∉ (∅ : Finset (Fin 4))) b.2),
+  ⟨fun b => False.elim ((Finset.notMem_empty _ : b.val ∉ (∅ : Finset (Fin 4))) b.property),
     fun v =>
-      if h0 : v.1 = 0 then
+      if h0 : v.val = 0 then
         (Subtype.ext h0 : v = ⟨0, noCell 0⟩).symm ▸
           (j.1 : (discardLayer.onsite ⟨0, noCell 0⟩).Index)
-      else if h1 : v.1 = 1 then
+      else if h1 : v.val = 1 then
         (Subtype.ext h1 : v = ⟨1, noCell 1⟩).symm ▸
           (() : (discardLayer.onsite ⟨1, noCell 1⟩).Index)
-      else if h2 : v.1 = 2 then
+      else if h2 : v.val = 2 then
         (Subtype.ext h2 : v = ⟨2, noCell 2⟩).symm ▸
           (() : (discardLayer.onsite ⟨2, noCell 2⟩).Index)
       else
         (Subtype.ext (by
           have h : ∀ i : Site, i ≠ 0 → i ≠ 1 → i ≠ 2 → i = 3 := by decide
-          exact h v.1 h0 h1 h2) : v = ⟨3, noCell 3⟩).symm ▸
+          exact h v.val h0 h1 h2) : v = ⟨3, noCell 3⟩).symm ▸
           (j.2 : (discardLayer.onsite ⟨3, noCell 3⟩).Index)⟩
 
 def discardRecordEquiv : discardLayer.Index ≃ Auxiliary where
@@ -267,7 +267,7 @@ def discardRecordEquiv : discardLayer.Index ≃ Auxiliary where
   left_inv p := by
     apply Prod.ext
     · funext c
-      exact False.elim ((Finset.notMem_empty _ : c.1 ∉ (∅ : Finset (Fin 4))) c.2)
+      exact False.elim ((Finset.notMem_empty _ : c.val ∉ (∅ : Finset (Fin 4))) c.property)
     · funext ⟨i,h⟩
       fin_cases i
       · rfl

@@ -44,11 +44,24 @@ noncomputable def checkClocks (h : History) : List Wire → List Clock
   | [] => []
   | i :: ls => checkClock i :: h.insert (.check i) :: checkClocks h ls
 
+private theorem idealChecks_cons (i : Wire) (ls : List Wire) (u : State) :
+    idealChecks (i :: ls) u = idealChecks ls (checkMatrix i *ᵥ u) := by
+  rw [idealChecks, idealChecks, List.foldl_cons]
+
+private theorem afterChecks_cons (h : History) (i : Wire) (ls : List Wire) (P : JointPauli) :
+    afterChecks h (i :: ls) P = afterChecks h ls (joined h (.check i) * checkFrame i P) := by
+  rw [afterChecks, afterChecks, List.foldl_cons]
+
+private theorem checkClocks_cons (h : History) (i : Wire) (ls : List Wire) :
+    checkClocks h (i :: ls) = checkClock i :: h.insert (.check i) :: checkClocks h ls := rfl
+
 theorem clean_checks (ls : List Wire) (u : State) :
     Runs (ls.map checkClock) (cells u) (cells (idealChecks ls u)) := by
   induction ls generalizing u with
   | nil => exact Runs.nil _
-  | cons i ls ih => exact Runs.cons (fun k => (checkClock_run i _ k).trans (check_cells i _)) (ih _)
+  | cons i ls ih =>
+    rw [List.map_cons, idealChecks_cons]
+    exact Runs.cons (fun k => (checkClock_run i _ k).trans (check_cells i _)) (ih _)
 
 theorem noisy_checks (h : History) (ls : List Wire) (P : JointPauli) (u : State) :
     Runs (checkClocks h ls) (cells (acted P u))
@@ -56,6 +69,7 @@ theorem noisy_checks (h : History) (ls : List Wire) (P : JointPauli) (u : State)
   induction ls generalizing P u with
   | nil => exact Runs.nil _
   | cons i ls ih =>
+    rw [checkClocks_cons, afterChecks_cons, idealChecks_cons]
     apply Runs.cons (fun k => (checkClock_run i _ k).trans (check_cells i _))
     rw [check_transport]
     apply Runs.cons (insert_cells h (.check i) _)

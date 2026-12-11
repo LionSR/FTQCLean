@@ -77,8 +77,9 @@ theorem Gate.conjugate (g : Gate) (P : Frames) (d : State) :
     cases b <;> simp only [LinearMap.comp_apply, Gate.ideal, applyPair, Gate.propagate,
       bankMap, Bool.false_eq_true, ite_false, ite_true, reduceCtorEq, blocks_product,
       error_product, LinearMap.id_apply] <;>
-      exact congrArg₂ tensorBlock (by first | exact step _ _ | rfl)
-        (by first | exact step _ _ | rfl)
+      simp only [Matrix.mulVecLin_apply]
+    · exact congrArg₂ tensorBlock (step _ _) rfl
+    · exact congrArg₂ tensorBlock rfl (step _ _)
 
 theorem Gate.prop_support (g : Gate) (P : Frames) (b : Bool) {S : Finset Wire}
     (h : ∀ c, g.active c → (P c).support ⊆ S) (hb : g.active b) :

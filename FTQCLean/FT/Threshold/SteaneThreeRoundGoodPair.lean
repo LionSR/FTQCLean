@@ -57,7 +57,7 @@ private theorem optional {X : Type*} (s : Finset X) (h : s.card ≤ 1) :
   by_cases hz : s = ∅
   · exact ⟨none, hz.symm⟩
   · obtain ⟨x, hx⟩ := card_eq_one.mp (show s.card = 1 by
-      have := card_pos.mpr (nonempty_iff_ne_empty.mpr hz)
+      have := card_pos.mpr (ne_empty_iff_nonempty.mp hz)
       omega)
     exact ⟨some x, hx.symm⟩
 
@@ -74,7 +74,7 @@ theorem good_iff (Φ : Finset PairSite) : bad Φ = ∅ ↔ ∃ p : GoodPath, p.s
       obtain ⟨r,er⟩ := optional Φ.toRight.toRight (by omega)
       refine ⟨.separate l r, ?_⟩
       simpa only [GoodPath.sites, el, er, h] using parts
-    · have hm := card_pos.mpr (nonempty_iff_ne_empty.mpr h)
+    · have hm := card_pos.mpr (ne_empty_iff_nonempty.mp h)
       obtain ⟨i,ei⟩ := card_eq_one.mp (show Φ.toRight.toLeft.card = 1 by omega)
       have el : Φ.toLeft = ∅ := card_eq_zero.mp (by omega)
       have er : Φ.toRight.toRight = ∅ := card_eq_zero.mp (by omega)

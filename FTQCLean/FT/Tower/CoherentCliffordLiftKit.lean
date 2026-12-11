@@ -232,7 +232,7 @@ theorem liftSymp_of_prog_eq_nil {D : STower.Circuit Out} (hD : D.prog = []) : Li
     have := D.fixC.complete l
     rw [hfix] at this
     exact List.not_mem_nil this
-  have hK : ∀ k : Lnk D.fixC.prog, False := fun k => hL k.1.1
+  have hK : ∀ k : Lnk D.fixC.prog, False := fun k => hL k.val.1
   refine ⟨(0, 0), 0, ?_, ⟨fun k => (hK k).elim, fun k => (hK k).elim, fun l => (hL l).elim,
     fun l => (hL l).elim, fun l => (hL l).elim⟩⟩
   rw [sft_fixC_prog_eq_nil hD]

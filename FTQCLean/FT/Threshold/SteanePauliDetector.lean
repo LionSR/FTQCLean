@@ -61,7 +61,9 @@ noncomputable def half (f : Detector) (a : Axis) (t : HalfRaw) : CNOT.EndBlock :
 
 theorem half_physical (f : Detector) (a : Axis) (t : HalfRaw) (d : Ket) :
     physicalHalf f a t d = half f a t d := by
-  rw [physicalHalf, fixed_pair, observe_place]
+  rw [physicalHalf]
+  dsimp only
+  rw [fixed_pair, observe_place]
   simp only [detectorFactory_eq, map_smul, basis_ideal, Pi.smul_apply, smul_eq_mul]
   change _ • branch a _ d (_ • ancilla a) = _
   rw [← ancMap_apply, map_smul, ancMap_apply]
@@ -93,7 +95,7 @@ theorem half_mass (f : Detector) (s : Report) :
       ((if report m = s then (1 / 16 : ℝ) else 0) * Complex.normSq (zeroKet y)) := by
     by_cases h : report m = s <;>
       simp [halfAmp, factor, h, Complex.normSq_mul]
-    all_goals ring
+    ring
   simp_rw [Fintype.sum_prod_type, split, ← mul_sum, ← sum_mul]
   simp only [show ∑ y, Complex.normSq (zeroKet y) = 1 from zeroKet_mass, mul_one, raw]
   simp_rw [← mul_sum]

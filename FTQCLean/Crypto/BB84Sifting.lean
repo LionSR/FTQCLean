@@ -179,14 +179,14 @@ theorem isTP_reducedAttack (e : P ≃ S ⊕ R) {Att : KrausFamily (P → F2) ((P
       if x = x' then 1 else 0 := fun x x' => by
     have hAtt' : ∑ i, (Att.op i)ᴴ * Att.op i = 1 := hAtt
     have h := congrFun (congrFun hAtt' x) x'
-    rw [Matrix.sum_apply, one_apply] at h
+    rw [Matrix.sum_apply, Matrix.one_apply] at h
     rw [← h]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [mul_apply]
+    rw [Matrix.mul_apply]
     rfl
   change ∑ id, (((reducedAttack e Att).op id)ᴴ * (reducedAttack e Att).op id) = 1
   ext u u'
-  rw [Matrix.sum_apply, one_apply]
+  rw [Matrix.sum_apply, Matrix.one_apply]
   refine (Fintype.sum_prod_type _).trans ?_
   simp only [Fintype.sum_prod_type]
   have hre : ∀ (i : Att.Index) (d : R → F2), ∑ w : R → F2,
@@ -195,7 +195,7 @@ theorem isTP_reducedAttack (e : P ≃ S ⊕ R) {Att : KrausFamily (P → F2) ((P
         Att.op i y ((bitsEquiv e).symm (u', d)) := fun i d => by
     rw [← sum_rest_out e, Finset.mul_sum]
     refine Finset.sum_congr rfl fun w _ => ?_
-    rw [mul_apply, Finset.mul_sum]
+    rw [Matrix.mul_apply, Finset.mul_sum]
     refine Finset.sum_congr rfl fun out _ => ?_
     simp only [reducedAttack, restOp, conjTranspose_apply, Matrix.smul_apply, of_apply, smul_eq_mul,
       star_mul']

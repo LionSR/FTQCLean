@@ -607,9 +607,18 @@ theorem mbSimE_correctL (hff : Λ.FedOrFresh) (hp : IsPrepSpec C pin)
       Q.gDec B * (r.rectK j cut).op a * (Q.gDec B)ᴴ *
         (freshProj Λ pin j ⊗ₖ Q.gFilt S ρ) = (C.gate j * freshProj Λ pin j) ⊗ₖ A := by
     rintro ⟨a₁, a₂⟩
+    -- Transport `a₂` along `listK` of `realizationOfE r` (the same maps) without unifying the
+    -- two simulation structures, which is expensive.
+    have e : (Q.realizationOfE r).listK outs = r.listK outs := by
+      simp only [MBSim.Realization.listK, realizationOfE]
+    have key : ∀ (X Y : KFam (B → Y)) (e : X = Y) (a : Y.idx),
+        X.op (cast (congrArg KFam.idx e).symm a) = Y.op a := by
+      rintro X _ rfl a
+      rfl
     obtain ⟨K, hK, hKc⟩ := listK_op_eqP (Q.realizationOfE r) outs (fun k hk k' hk' hkk' =>
         Λ.lblk_inj k k' ((Finset.mem_filter.1 hk).2.1.trans (Finset.mem_filter.1 hk').2.1.symm)
-          hkk') a₂
+          hkk') (cast (congrArg KFam.idx e).symm a₂)
+    rw [key _ _ e a₂] at hK
     have hG := (r.gad_adm j).2 a₁
     have hρsum' : ∑ b ∈ Λ.blk j, ρ b = ∑ k ∈ ins, sk k := hρsum
     have hr : ∑ b ∈ Λ.blk j, ρ b + s ≤ t := by omega
@@ -625,8 +634,6 @@ theorem mbSimE_correctL (hff : Λ.FedOrFresh) (hp : IsPrepSpec C pin)
     refine ⟨A, ?_⟩
     change Q.gDec B * ((r.listK outs).op a₂ * (r.gad j).op a₁) * (Q.gDec B)ᴴ *
       (freshProj Λ pin j ⊗ₖ Q.gFilt (Λ.blk j) ρ) = _
-    change Q.gDec B * (((Q.realizationOfE r).listK outs).op a₂ * (r.gad j).op a₁) *
-      (Q.gDec B)ᴴ * (freshProj Λ pin j ⊗ₖ Q.gFilt (Λ.blk j) ρ) = _
     rw [hK]
     exact hA
   choose A hA using hrect

@@ -202,7 +202,7 @@ theorem frameAvg_of_invariant {l : List (unitary 𝔸)} (hne : l ≠ []) {y : �
 
 omit [NormedAlgebra ℂ 𝔸] [NormOneClass 𝔸] [CStarRing 𝔸] in
 theorem isFrameInvariant_one (l : List (unitary 𝔸)) : IsFrameInvariant l 1 := fun u _ => by
-  rw [mul_one, Unitary.star_mul_self_of_mem u.2]
+  rw [mul_one, Unitary.star_mul_self_of_mem u.property]
 
 omit [NormedAlgebra ℂ 𝔸] [NormOneClass 𝔸] [CStarRing 𝔸] in
 theorem IsFrameInvariant.pow {l : List (unitary 𝔸)} {y : 𝔸} (hy : IsFrameInvariant l y)
@@ -224,7 +224,7 @@ omit [NormedAlgebra ℂ 𝔸] [NormOneClass 𝔸] [CStarRing 𝔸] in
 /-- An element invariant under a unitary commutes with it and with its adjoint. -/
 theorem commute_of_star_mul_mul_eq {u : unitary 𝔸} {y : 𝔸} (h : star (u : 𝔸) * y * u = y) :
     (u : 𝔸) * y = y * u ∧ star (u : 𝔸) * y = y * star (u : 𝔸) := by
-  have h1 : (u : 𝔸) * star (u : 𝔸) = 1 := Unitary.mul_star_self_of_mem u.2
+  have h1 : (u : 𝔸) * star (u : 𝔸) = 1 := Unitary.mul_star_self_of_mem u.property
   constructor
   · calc (u : 𝔸) * y = (u : 𝔸) * (star (u : 𝔸) * y * u) := by rw [h]
       _ = ((u : 𝔸) * star (u : 𝔸)) * y * u := by noncomm_ring
@@ -522,7 +522,7 @@ theorem cdd_step {l : List (unitary 𝔸)} (hl : IsDecouplingCycle l) {U : 𝔸}
         β := fun u _ => by
       change ‖star (u : 𝔸) * U * u - 1‖ = ‖U - 1‖
       rw [← norm_star_mul_mul u (U - 1), mul_sub, sub_mul, mul_one,
-        Unitary.star_mul_self_of_mem u.2]
+        Unitary.star_mul_self_of_mem u.property]
     rw [List.map_congr_left this, List.map_const', List.sum_replicate, nsmul_eq_mul]
   refine ⟨hP1, hsum ▸ hP2, ?_⟩
   -- part 3: the distance from the invariant operators

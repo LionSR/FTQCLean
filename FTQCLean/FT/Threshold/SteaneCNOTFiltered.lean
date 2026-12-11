@@ -26,6 +26,12 @@ private def insertBank (target : Bool) (fixed : Ket) : Ket →ₗ[ℂ] State whe
   map_add' x y := by cases target <;> funext t <;> simp [tensorBlock, add_mul, mul_add]
   map_smul' a x := by cases target <;> funext t <;> simp [tensorBlock, mul_left_comm, mul_assoc]
 
+private theorem insertBank_true (fixed x : Ket) : insertBank true fixed x = tensorBlock fixed x :=
+  rfl
+
+private theorem insertBank_false (fixed x : Ket) : insertBank false fixed x = tensorBlock x fixed :=
+  rfl
+
 theorem tensor_encoded {x y : Ket} (hx : x ∈ code.codeSpace) (hy : y ∈ code.codeSpace) :
     tensorBlock x y ∈ Encoded := by
   have basis (v w : Word) (hv : v ∈ css.C_Z.dual) (hw : w ∈ css.C_Z.dual) :
@@ -48,7 +54,10 @@ theorem tensor_encoded {x y : Ket} (hx : x ∈ code.codeSpace) (hy : y ∈ code.
     rw [show code.codeSpace = _ from css.span_cosetState_eq_codeSpace.symm]
     apply Submodule.span_le.mpr
     rintro _ ⟨v, hv, rfl⟩
-    exact right v hv hy
+    have h := right v hv hy
+    rw [Submodule.mem_comap, insertBank_true] at h
+    rw [SetLike.mem_coe, Submodule.mem_comap, insertBank_false]
+    exact h
   exact left hx
 
 /-- Span of states with at most one data error on each output bank, with arbitrary
@@ -94,6 +103,33 @@ private theorem leading_filtered (s : Suffix) (target : Bool) {v y : Ket}
   · have hz := Hadamard.filter_row_zero hu hv
     simp [hz, act]
 
+/-! Equations for the components of each kind of path, stated separately so that `simp` does
+not have to discharge the side conditions of the overlapping-pattern equation lemmas. -/
+
+private theorem ideal_leading (r : Boundary) : Path.ideal.leading r = r.ideal := rfl
+private theorem ideal_gate : Path.ideal.gate = .ideal := rfl
+private theorem ideal_output (t : Bool) : Path.ideal.output t = .ideal := rfl
+
+private theorem inl_leading (b : Bool) (a : Address) (F : Site.Error (.inl (b, a)))
+    (r : Boundary) :
+    (Path.fault (.inl (b, a)) F).leading r = r.onSide b (.fault a.1 a.2.1 a.2.2 F) := rfl
+private theorem inl_gate (b : Bool) (a : Address) (F : Site.Error (.inl (b, a))) :
+    (Path.fault (.inl (b, a)) F).gate = .ideal := rfl
+private theorem inl_output (b : Bool) (a : Address) (F : Site.Error (.inl (b, a))) (t : Bool) :
+    (Path.fault (.inl (b, a)) F).output t = .ideal := rfl
+
+private theorem mid_leading (i : Wire) (F : Site.Error (.inr (.inl i))) (r : Boundary) :
+    (Path.fault (.inr (.inl i)) F).leading r = r.ideal := rfl
+private theorem mid_gate (i : Wire) (F : Site.Error (.inr (.inl i))) :
+    (Path.fault (.inr (.inl i)) F).gate = .fault i F := rfl
+private theorem mid_output (i : Wire) (F : Site.Error (.inr (.inl i))) (t : Bool) :
+    (Path.fault (.inr (.inl i)) F).output t = .ideal := rfl
+
+private theorem inr_leading (b : Bool) (a : Address) (F : Site.Error (.inr (.inr (b, a))))
+    (r : Boundary) : (Path.fault (.inr (.inr (b, a))) F).leading r = r.ideal := rfl
+private theorem inr_gate (b : Bool) (a : Address) (F : Site.Error (.inr (.inr (b, a)))) :
+    (Path.fault (.inr (.inr (b, a))) F).gate = .ideal := rfl
+
 private theorem path_filtered (s : Suffix) (r : Boundary) (p : s.AllowedPath) (x y : Ket) :
     s.branch r p (tensorBlock x y) ∈ filtered := by
   have clean : r.ideal (tensorBlock x y) ∈ Encoded := by
@@ -105,18 +141,22 @@ private theorem path_filtered (s : Suffix) (r : Boundary) (p : s.AllowedPath) (x
   obtain ⟨p, hp⟩ := p
   cases p with
   | ideal =>
-    simp only [Suffix.branch, Path.output, Path.leading, Path.gate, Gate.matrix_ideal,
+    simp only [Suffix.branch, ideal_output, ideal_leading, ideal_gate, Gate.matrix_ideal,
       LinearMap.comp_apply, Matrix.mulVecLin_apply]
     exact replaces_filtered (s.run_clean _ _) (logical_encoded clean) (logical_encoded clean)
   | fault l F =>
     rcases l with ⟨b, a⟩ | i | ⟨b, a⟩
-    · cases b <;> simp only [Suffix.branch, Path.output, Path.leading, Path.gate, Gate.matrix_ideal,
+    · cases b <;> simp only [Suffix.branch, inl_output, inl_leading, inl_gate, Gate.matrix_ideal,
         LinearMap.comp_apply, Matrix.mulVecLin_apply, Boundary.onSide, ite_true, Bool.false_eq_true,
         ite_false, Boundary.run, blocks_product]
       · exact leading_filtered s false (ec _ _ x) (r.target.ideal_code y)
       · exact leading_filtered s true (ec _ _ y) (r.control.ideal_code x)
-    · exact replaces_filtered (s.gate_fault i F) clean (logical_encoded clean)
-    · simp only [Suffix.branch, Path.leading, Path.gate, Gate.matrix_ideal, LinearMap.comp_apply,
+    · have h := replaces_filtered (s.gate_fault i F) clean
+        (by rw [Matrix.mulVecLin_apply]; exact logical_encoded clean)
+      simp only [LinearMap.comp_apply, Matrix.mulVecLin_apply] at h
+      simpa only [Suffix.branch, mid_output, mid_leading, mid_gate, LinearMap.comp_apply,
+        Matrix.mulVecLin_apply] using h
+    · simp only [Suffix.branch, inr_leading, inr_gate, Gate.matrix_ideal, LinearMap.comp_apply,
         Matrix.mulVecLin_apply]
       exact replaces_filtered (s.run_clean _ _) (logical_encoded clean) (logical_encoded clean)
 

@@ -96,7 +96,7 @@ theorem consolidate (hL : 2 ≤ L) (J : Selection hL T) :
   · obtain ⟨p,hp⟩ := label_of_selection hL (J i)
     obtain ⟨S,hs,hc⟩ := selection_of_label hL p
     have one : S.card ≤ 1 := hc.trans (by split <;> decide)
-    exact ⟨S,hs.trans hp,one,one.trans (Finset.nonempty_iff_ne_empty.mpr he).card_pos⟩
+    exact ⟨S,hs.trans hp,one,one.trans (Finset.ne_empty_iff_nonempty.mp he).card_pos⟩
 
 /-- Under strictly positive per-location charges *every* optimal join uses
 each location at most once. Parallel edges at other locations keep their own cost. -/

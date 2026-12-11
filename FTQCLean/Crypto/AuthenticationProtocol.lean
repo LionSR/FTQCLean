@@ -322,11 +322,11 @@ key, at most `2^{-(n - k)} (1 - χ_{I I}(A))`. -/
 theorem average_acceptDamaged_le_numLogical {k : ℕ} (hk : k ≤ Fintype.card ι)
     [Fintype {S : StabCode ι // S.numLogical = k}] [Nonempty {S : StabCode ι // S.numLogical = k}]
     (φ : {S : StabCode ι // S.numLogical = k} → (ι → F2) → ℂ)
-    (hφ : ∀ S, φ S ∈ S.1.codeSpace) (hφ1 : ∀ S, star (φ S) ⬝ᵥ φ S = 1)
+    (hφ : ∀ S, φ S ∈ S.val.codeSpace) (hφ1 : ∀ S, star (φ S) ⬝ᵥ φ S = 1)
     (A : KrausFamily (ι → F2) (ι → F2)) (hA : A.IsTP) :
     (Fintype.card {S : StabCode ι // S.numLogical = k} : ℝ)⁻¹ *
         ∑ S : {S : StabCode ι // S.numLogical = k}, (Fintype.card (Symp ι F2) : ℝ)⁻¹ * ∑ v,
-          acceptDamaged S.1.codeSpace.projMatrix (φ S)
+          acceptDamaged S.val.codeSpace.projMatrix (φ S)
             ((Pauli.hermBasis ι).op v *
               A.map ((Pauli.hermBasis ι).op v * vecMulVec (φ S) (star (φ S)) *
                 (Pauli.hermBasis ι).op v) * (Pauli.hermBasis ι).op v) ≤

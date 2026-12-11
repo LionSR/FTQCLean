@@ -109,22 +109,23 @@ theorem componentOf_subset (X : Finset V) (u : V) : componentOf Γ X u ⊆ X := 
 theorem reachable_induce_componentOf {X : Finset V} {u : V} (hu : u ∈ X) {a b : (X : Set V)}
     (ha : (Γ.induce (X : Set V)).Reachable ⟨u, hu⟩ a) (W : (Γ.induce (X : Set V)).Walk a b) :
     (Γ.induce (componentOf Γ X u : Set V)).Reachable
-      ⟨a.1, mem_componentOf.2 ⟨hu, a.2, ha⟩⟩
-      ⟨b.1, mem_componentOf.2 ⟨hu, b.2, ha.trans ⟨W⟩⟩⟩ := by
+      ⟨a.val, mem_componentOf.2 ⟨hu, a.property, ha⟩⟩
+      ⟨b.val, mem_componentOf.2 ⟨hu, b.property, ha.trans ⟨W⟩⟩⟩ := by
   induction W with
   | nil => exact SimpleGraph.Reachable.refl _
   | @cons x y z hxy W' ih =>
     have hy : (Γ.induce (X : Set V)).Reachable ⟨u, hu⟩ y := ha.trans hxy.reachable
     have hstep : (Γ.induce (componentOf Γ X u : Set V)).Adj
-        ⟨x.1, mem_componentOf.2 ⟨hu, x.2, ha⟩⟩ ⟨y.1, mem_componentOf.2 ⟨hu, y.2, hy⟩⟩ := hxy
+        ⟨x.val, mem_componentOf.2 ⟨hu, x.property, ha⟩⟩
+        ⟨y.val, mem_componentOf.2 ⟨hu, y.property, hy⟩⟩ := hxy
     exact hstep.reachable.trans (ih hy)
 
 theorem isConnectedFinset_componentOf {X : Finset V} {u : V} (hu : u ∈ X) :
     Γ.IsConnectedFinset (componentOf Γ X u) := by
   have : Nonempty (componentOf Γ X u : Set V) := ⟨⟨u, self_mem_componentOf hu⟩⟩
   refine SimpleGraph.Connected.mk fun a b => ?_
-  obtain ⟨_, haS, ⟨Wa⟩⟩ := mem_componentOf.1 a.2
-  obtain ⟨_, hbS, ⟨Wb⟩⟩ := mem_componentOf.1 b.2
+  obtain ⟨_, haS, ⟨Wa⟩⟩ := mem_componentOf.1 a.property
+  obtain ⟨_, hbS, ⟨Wb⟩⟩ := mem_componentOf.1 b.property
   have hra :=
     reachable_induce_componentOf hu (SimpleGraph.Reachable.refl (⟨u, hu⟩ : (X : Set V))) Wa
   have hrb :=
@@ -156,12 +157,12 @@ theorem Sep.componentOf_subset {X Y : Finset V} (h : Sep Γ X Y) {u : V} (hu : u
     componentOf Γ X u ⊆ Y := by
   intro w hw
   obtain ⟨huX, hwX, ⟨W⟩⟩ := mem_componentOf.1 hw
-  suffices ∀ {a b : (X : Set V)}, (Γ.induce (X : Set V)).Walk a b → a.1 ∈ Y → b.1 ∈ Y from
+  suffices ∀ {a b : (X : Set V)}, (Γ.induce (X : Set V)).Walk a b → a.val ∈ Y → b.val ∈ Y from
     this W hu
   intro a b W
   induction W with
   | nil => exact id
-  | @cons x y z hxy W' ih => exact fun hx => ih (h.mem hx y.2 hxy)
+  | @cons x y z hxy W' ih => exact fun hx => ih (h.mem hx y.property hxy)
 
 theorem Sep.sdiff [DecidableEq V] {X Y C : Finset V} (hY : Sep Γ X Y) (hC : Sep Γ X C) :
     Sep Γ X (Y \ C) := by

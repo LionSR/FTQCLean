@@ -185,7 +185,7 @@ theorem wz_apply {t : ℕ} (ht : t < 14) (m : F2) (r : R1) (c : Rg) :
       rw [ite_eq_left hq]
       simp only [wrF, Matrix.of_apply, enc1, hs, Function.update_self, and_true]
     · have hs : (q.1, q.2.1) ≠ vSlot t := fun h => hq ((idxR_eq_iff ht q).2 h)
-      rw [ite_eq_right hq, one_apply]
+      rw [ite_eq_right hq, Matrix.one_apply]
       simp only [enc1, Function.update_of_ne hs]
       by_cases h : c q = r (q.1, q.2.1) <;> simp [h]
   rw [Finset.prod_congr rfl fun q _ => hf q, Finset.prod_ite_zero, Finset.prod_const_one]
@@ -253,7 +253,7 @@ theorem kr_mem_span_faultSet {A : Matrix V V ℂ} {B : Matrix Rg Rg ℂ}
 
 theorem rslR_kr_one (c ρ : Rg) (A : Matrix V V ℂ) :
     rslR c ρ (kr A 1) = if c = ρ then A else 0 := by
-  rw [rslR_kr, one_apply]
+  rw [rslR_kr, Matrix.one_apply]
   split_ifs <;> simp
 
 /-! ### The stretches of the gadget -/

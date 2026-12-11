@@ -180,7 +180,9 @@ theorem Idle.factoryBranch_one (α : W) (ha : Function.Injective α) (h₀ : ∀
     {d : ℕ} (e : Fin d ↪ I) (z : Idle p (zeroLabelCode α h₀ d : Set W)) (f : W) :
     z.factoryBranch p α ha h₀ e 1 f = nativeFactoryBranch p R α ha h₀ e 0 f := by
   rw [Idle.factoryBranch, Idle.columns_one, finish, nativeFactoryBranch,
-    nativeBeforeTail, beforeTail, PrivateRejectionFlags.prepareAndControl, Matrix.mul_assoc]
+    nativeBeforeTail, beforeTail, PrivateRejectionFlags.prepareAndControl]
+  dsimp only
+  rw [Matrix.mul_assoc]
   rfl
 
 /-- The exact same original factory gate accounts for the idle in all

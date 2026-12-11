@@ -434,7 +434,7 @@ abbrev es (k : Lnk P) (h : Bool) (g : HLoc) : Site P :=
 
 /-- The EC gadget of the link `k`: its two halves. -/
 def ecProg (k : Lnk P) : List (Site P × Op (FQ P)) :=
-  gProg (es P k false) (ecOp k.1.2 k false) ++ gProg (es P k true) (ecOp k.1.2 k true)
+  gProg (es P k false) (ecOp k.val.2 k false) ++ gProg (es P k true) (ecOp k.val.2 k true)
 
 /-- The EC gadgets of the outgoing links of the location `l`, on its qubits `qs`. -/
 def ecsOf (l : L) (qs : List Q) : List (Site P × Op (FQ P)) :=
@@ -493,7 +493,7 @@ theorem mem_ecProg {k : Lnk P} {s : Site P} (h : s ∈ (ecProg P k).map Prod.fst
 theorem mem_dite_ecProg {l : L} {q : Q} {s : Site P}
     (h : s ∈ (if h : BitTower.IsLink (skel P) (l, q) then ecProg P ⟨(l, q), h⟩ else []).map
       Prod.fst) :
-    ∃ (k : Lnk P) (a : Bool × HLoc), k.1 = (l, q) ∧ s = DagExRec.Site.ec k a := by
+    ∃ (k : Lnk P) (a : Bool × HLoc), k.val = (l, q) ∧ s = DagExRec.Site.ec k a := by
   by_cases hl : BitTower.IsLink (skel P) (l, q)
   · rw [dite_eq_left hl] at h
     obtain ⟨a, ha⟩ := mem_ecProg h
@@ -502,7 +502,7 @@ theorem mem_dite_ecProg {l : L} {q : Q} {s : Site P}
     simp at h
 
 theorem mem_ecsOf {l : L} {qs : List Q} {s : Site P} (h : s ∈ (ecsOf P l qs).map Prod.fst) :
-    ∃ (k : Lnk P) (a : Bool × HLoc), k.1.1 = l ∧ k.1.2 ∈ qs ∧ s = DagExRec.Site.ec k a := by
+    ∃ (k : Lnk P) (a : Bool × HLoc), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k a := by
   obtain ⟨y, hy, rfl⟩ := List.mem_map.mp h
   obtain ⟨q, hq, hy⟩ := List.mem_flatMap.mp hy
   obtain ⟨k, a, hk, he⟩ := mem_dite_ecProg (List.mem_map.mpr ⟨y, hy, rfl⟩)
@@ -540,7 +540,7 @@ theorem nodup_blockProg (x : L × Op Q) : ((blockProg P x).map Prod.fst).Nodup :
 variable (P) in
 /-- The location of `C` whose block a site belongs to. -/
 def owner : Site P → L
-  | Sum.inl (k, _) => k.1.1
+  | Sum.inl (k, _) => k.val.1
   | Sum.inr ⟨j, _⟩ => j
 
 theorem owner_of_mem_block {x : L × Op Q} {s : Site P} (h : s ∈ (blockProg P x).map Prod.fst) :
@@ -565,15 +565,15 @@ theorem mem_ftProg (hc : ∀ l : L, l ∈ P.map Prod.fst) (s : Site P) :
     s ∈ (ftProg P).map Prod.fst := by
   rw [ftProg, List.map_flatMap, List.mem_flatMap]
   rcases s with ⟨k, a⟩ | ⟨j, g⟩
-  · obtain ⟨ins, hmem, hq⟩ := BitTower.exists_of_mem_outs k.2.1
+  · obtain ⟨ins, hmem, hq⟩ := BitTower.exists_of_mem_outs k.property.1
     obtain ⟨⟨l', op⟩, hmem', he⟩ := List.mem_map.mp hmem
     simp only [Prod.mk.injEq] at he
     obtain ⟨rfl, rfl⟩ := he
     rw [Op.supp_toBit] at hq
-    refine ⟨(k.1.1, op), hmem', ?_⟩
+    refine ⟨(k.val.1, op), hmem', ?_⟩
     rw [blockProg_fst, List.mem_append]
     refine Or.inr (List.mem_map.mpr ?_)
-    have hk : BitTower.IsLink (skel P) (k.1.1, k.1.2) := k.2
+    have hk : BitTower.IsLink (skel P) (k.val.1, k.val.2) := k.property
     have hs : (Sum.inl (k, a) : Site P) ∈ (ecProg P k).map Prod.fst := by
       rw [ecProg_fst, List.mem_append]
       obtain ⟨h, g⟩ := a
@@ -581,7 +581,7 @@ theorem mem_ftProg (hc : ∀ l : L, l ∈ P.map Prod.fst) (s : Site P) :
       · exact Or.inl (List.mem_map.mpr ⟨g, mem_hLabels g, rfl⟩)
       · exact Or.inr (List.mem_map.mpr ⟨g, mem_hLabels g, rfl⟩)
     obtain ⟨y, hy, hye⟩ := List.mem_map.mp hs
-    refine ⟨y, List.mem_flatMap.mpr ⟨k.1.2, hq, ?_⟩, hye⟩
+    refine ⟨y, List.mem_flatMap.mpr ⟨k.val.2, hq, ?_⟩, hye⟩
     rw [dite_eq_left hk]
     exact hy
   · obtain ⟨⟨j', op⟩, hmem, hj⟩ := List.mem_map.mp (hc j)
@@ -643,11 +643,11 @@ the estimate of its `P0` ancilla to the frame; type `false` corrects the frame b
 its record. -/
 def trHalf (t : Bool) (k : Lnk P) (h : Bool) (r : Site P → Bool) (tr : TrSt Q L) : TrSt Q L :=
   if t then
-    ⟨Function.update tr.est k.1.2
-      (tr.est k.1.2 + p0est (pRec (es P k h) r)), tr.reg⟩
+    ⟨Function.update tr.est k.val.2
+      (tr.est k.val.2 + p0est (pRec (es P k h) r)), tr.reg⟩
   else
-    ⟨Function.update tr.est k.1.2 (tr.est k.1.2 +
-      corr (syn (hRec (es P k h) r + tr.est k.1.2))), tr.reg⟩
+    ⟨Function.update tr.est k.val.2 (tr.est k.val.2 +
+      corr (syn (hRec (es P k h) r + tr.est k.val.2))), tr.reg⟩
 
 /-- The tracker through the EC gadget of `k`: its two halves, of types `o` and `o + 1`. -/
 def trEC (o : Bool) (k : Lnk P) (r : Site P → Bool) (tr : TrSt Q L) : TrSt Q L :=

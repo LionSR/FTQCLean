@@ -173,7 +173,7 @@ noncomputable def BookClifford (p : ℕ) [Fact p.Prime] (ι : Type*) [Fintype ι
   carrier := {U | BookClifford.PreservesPauliLines (U : Matrix (ι → ZMod p) (ι → ZMod p) ℂ)}
   one_mem' := BookClifford.preservesPauliLines_one
   mul_mem' hU hV := hU.mul hV
-  inv_mem' {U} hU := BookClifford.PreservesPauliLines.conjTranspose U.2 hU
+  inv_mem' {U} hU := BookClifford.PreservesPauliLines.conjTranspose U.property hU
 
 namespace BookClifford
 
@@ -250,7 +250,7 @@ Pauli matrix with phase `ω^k`, since the multiple is a `p`-th root of unity. -/
 theorem eq_quditClifford (hp : Odd p) : BookClifford p ι = QuditClifford p ι := by
   refine le_antisymm (fun U h => QuditClifford.mem_iff.2 fun P => ?_) quditClifford_le
   obtain ⟨c, w, hw⟩ := h P.toSymp
-  have hc : c ^ p = 1 := pow_eq_one_of_conj_eq U.2 (matrixBasis_pow_eq_one hp _)
+  have hc : c ^ p = 1 := pow_eq_one_of_conj_eq U.property (matrixBasis_pow_eq_one hp _)
     (matrixBasis_pow_eq_one hp w) hw
   obtain ⟨m, rfl⟩ := exists_phaseChar_eq hc
   refine ⟨GenPauli.scalar (P.phase + m) * GenPauli.ofSymp w, ?_⟩
@@ -305,7 +305,7 @@ theorem eq_clifford : BookClifford 2 ι = Clifford ι := by
   constructor
   · intro h P
     obtain ⟨c, w, hw⟩ := h P.toSymp
-    have hc : c ^ 4 = 1 := pow_eq_one_of_conj_eq U.2 (matrixBasis_two_pow_four _)
+    have hc : c ^ 4 = 1 := pow_eq_one_of_conj_eq U.property (matrixBasis_two_pow_four _)
       (matrixBasis_two_pow_four w) hw
     obtain ⟨k, rfl⟩ := exists_pauli_phaseChar_eq hc
     refine ⟨GenPauli.scalar (P.phase + k) * GenPauli.ofSymp w, ?_⟩
@@ -478,7 +478,7 @@ theorem mem_closure_of_eq_smul {V W : Matrix.unitaryGroup (ι → ZMod p) ℂ} {
     (hW : W ∈ Subgroup.closure (gateSet p ι)) : V ∈ Subgroup.closure (gateSet p ι) := by
   have hVW : V * W⁻¹ ∈ gateSet p ι := Or.inr (Or.inr (Or.inr ⟨c, by
     rw [Matrix.UnitaryGroup.mul_val, Matrix.UnitaryGroup.inv_val, h, Matrix.smul_mul,
-      Unitary.mul_star_self_of_mem W.2]⟩))
+      Unitary.mul_star_self_of_mem W.property]⟩))
   simpa using mul_mem (Subgroup.subset_closure hVW) hW
 
 /-- Theorem 8.9 for odd `p`, transported from `QuditClifford.closure_gateSet`. -/
@@ -539,8 +539,8 @@ theorem exists_mem_mulVec_of_odd (hp : Odd p) (A : Matrix.symplecticGroup ι (ZM
         (U : Matrix (ι → ZMod p) (ι → ZMod p) ℂ)ᴴ =
         c • matrixBasis ((A : Matrix (ι ⊕ ι) (ι ⊕ ι) (ZMod p)) *ᵥ v) := by
   obtain ⟨U, hU⟩ := QuditClifford.toSympHom_surjective (ι := ι) hp A
-  refine ⟨U, quditClifford_le U.2, fun v => ⟨phaseChar p (conjAut U (GenPauli.ofSymp v)).phase,
-    ?_⟩⟩
+  refine ⟨U, quditClifford_le U.property,
+    fun v => ⟨phaseChar p (conjAut U (GenPauli.ofSymp v)).phase, ?_⟩⟩
   rw [matrixBasis_apply, ← toMatrix_conjAut, toMatrix_eq_smul_matrixBasis, ← hU]
   change _ = _ • matrixBasis ((conjAut U).symplecticMatrix *ᵥ v)
   rw [QuditPauliAut.symplecticMatrix_mulVec]
@@ -555,7 +555,7 @@ theorem exists_mem_mulVec_two (A : Matrix.symplecticGroup ι (ZMod 2)) :
   obtain ⟨U, hU⟩ := Clifford.toSymplectic_surjective (ι := ι) A
   have hU2 : (U : Matrix.unitaryGroup (ι → ZMod 2) ℂ) ∈ BookClifford 2 ι := by
     rw [eq_clifford]
-    exact U.2
+    exact U.property
   refine ⟨U, hU2, fun v => ⟨Pauli.phaseChar (Clifford.conjAut U (GenPauli.ofSymp v)).phase, ?_⟩⟩
   rw [matrixBasis_two_eq, ← Clifford.toMatrix_conjAut, pauli_toMatrix_eq_smul_matrixBasis, ← hU]
   change _ = _ • matrixBasis ((Clifford.conjAut U).symplecticMatrix *ᵥ v)

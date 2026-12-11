@@ -109,7 +109,7 @@ def restrictTo (C : LinearCode K ι) (R : Finset ι) : C →ₗ[K] (R → K) :=
 /-- The entry of the restriction at a coordinate of `R` is the entry of the codeword. -/
 @[simp]
 theorem restrictTo_apply (C : LinearCode K ι) (R : Finset ι) (x : C) (i : R) :
-    restrictTo C R x i = x.1 i :=
+    restrictTo C R x i = x.val i :=
   rfl
 
 /-- The space of words on a set `R` of coordinates has dimension `#R`. -/
@@ -142,7 +142,7 @@ theorem restrictTo_injective {C : LinearCode K ι} {S : Finset ι}
     Injective (restrictTo C S) := by
   rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
   intro x hx
-  refine Subtype.ext (eq_zero_of_forall_mem_eq_zero hS x.2 fun i hi => ?_)
+  refine Subtype.ext (eq_zero_of_forall_mem_eq_zero hS x.property fun i hi => ?_)
   exact congrFun (LinearMap.mem_ker.1 hx) ⟨i, hi⟩
 
 /-! ### The Singleton bound for linear codes -/
@@ -158,11 +158,11 @@ theorem singleton_bound (C : LinearCode K ι) (hC : C ≠ ⊥) :
   have hker := LinearMap.ker_ne_bot_of_finrank_lt (f := restrictTo C S)
     (by rw [finrank_coord, hS]; omega)
   obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
-  have hw := hammingNorm_le_card_sub (x := x.1) (S := S) fun i hi =>
+  have hw := hammingNorm_le_card_sub (x := x.val) (S := S) fun i hi =>
     congrFun (LinearMap.mem_ker.1 hx) ⟨i, hi⟩
-  have h1 := minDist_le_hammingNorm C x.2 (fun h => hx0 (Subtype.ext h))
+  have h1 := minDist_le_hammingNorm C x.property (fun h => hx0 (Subtype.ext h))
   calc ClassicalCode.minDist (C : Set (ι → K)) + finrank K C
-      ≤ (hammingNorm x.1 : ℕ∞) + finrank K C := add_le_add_left h1 _
+      ≤ (hammingNorm x.val : ℕ∞) + finrank K C := add_le_add_left h1 _
     _ ≤ Fintype.card ι + 1 := by rw [hS] at hw; exact_mod_cast (by omega)
 
 /-- A linear code is MDS if `d + k = n + 1` (Gottesman, Definition 4.15, p. 75). -/
@@ -216,15 +216,15 @@ theorem IsMDS.minDist_dual {C : LinearCode K ι} (hC : IsMDS C)
     have hsurj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (by rw [finrank_coord, hR])).1 hinj
     obtain ⟨c, hc⟩ := hsurj (Pi.single ⟨i, hiR⟩ 1)
-    have hcR : ∀ j (hj : j ∈ R), c.1 j = (Pi.single ⟨i, hiR⟩ 1 : R → K) ⟨j, hj⟩ :=
+    have hcR : ∀ j (hj : j ∈ R), c.val j = (Pi.single ⟨i, hiR⟩ 1 : R → K) ⟨j, hj⟩ :=
       fun j hj => by rw [← hc, restrictTo_apply]
-    have hsum : c.1 ⬝ᵥ y = y i := by
+    have hsum : c.val ⬝ᵥ y = y i := by
       rw [dotProduct, Fintype.sum_eq_single i fun j hji => ?_, hcR i hiR, Pi.single_eq_same,
         one_mul]
       by_cases hj : j ∈ R
       · rw [hcR j hj, Pi.single_eq_of_ne (fun h => hji (congrArg Subtype.val h)), zero_mul]
       · rw [show y j = 0 by by_contra h; exact hj (hTR (by simpa using h)), mul_zero]
-    exact hi (hsum ▸ mem_dual.1 hy c.1 c.2)
+    exact hi (hsum ▸ mem_dual.1 hy c.val c.property)
   have hD : C.dual ≠ ⊥ := fun h => by
     rw [h, finrank_bot] at hdk
     omega

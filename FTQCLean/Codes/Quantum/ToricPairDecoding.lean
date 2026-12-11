@@ -33,7 +33,7 @@ def straighten (base : Site L) : (Edge L → F2) →ₗ[F2] (Edge L → F2) :=
 theorem straighten_single (base : Site L) (q : Edge L) :
     straighten base (Pi.single q 1) = Pi.single (foldEdge base q) 1 := by
   funext r
-  simp [straighten, Matrix.col_apply, Pi.single_apply, eq_comm]
+  simp [straighten, Pi.single_apply, eq_comm]
 
 private theorem straighten_inl (base : Site L) (e : Edge L → F2) (i j : Fin L) :
     straighten base e (.inl (i, j)) =

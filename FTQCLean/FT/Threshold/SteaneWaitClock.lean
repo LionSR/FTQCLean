@@ -137,8 +137,7 @@ theorem half_pauli (f : Detector) (a : Axis) (r : HalfRaw) (P : Pauli Wire) {d :
     (hd : d ∈ code.codeSpace) : half f a r (act P d) =
       halfAmp f (Syndrome.report (component a P.x P.z)) r • act P d := by
   rw [act_normal P, map_smul, smul_comm]
-  congr 1
-  exact half_shift f a r (P.x,P.z) hd
+  exact congrArg (_ • ·) (half_shift f a r (P.x,P.z) hd)
 
 theorem half_transfer (h : Half) (a : Axis) (r : HalfRaw) (P : Pauli Wire) {d : Ket}
     (hd : d ∈ code.codeSpace) :

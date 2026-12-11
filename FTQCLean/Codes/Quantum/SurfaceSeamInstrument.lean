@@ -95,7 +95,7 @@ private abbrev prepUnique (w : Wire m) : Unique (prepSite w).Index := by
   rcases w with r|(q|i) <;> exact inferInstanceAs (Unique Unit)
 
 noncomputable def prepIndex : (prepare m).Index :=
-  ⟨fun b => False.elim (notMem_empty _ b.2),fun w => (prepUnique w.1).default⟩
+  ⟨fun b => False.elim (notMem_empty _ b.property),fun w => (prepUnique w.val).default⟩
 
 def layerIndex (d : Phase) : (layer m d).Index := ⟨fun _ => (),fun _ => ()⟩
 
@@ -103,7 +103,7 @@ private theorem uniqueLayer (d : Phase) (p : (layer m d).Index) : layerIndex d =
   Prod.ext (funext fun _ => rfl) (funext fun _ => rfl)
 
 def readIndex (s : Row m → F2) : (readout m).Index :=
-  ⟨fun b => False.elim (notMem_empty _ b.2),fun w => by
+  ⟨fun b => False.elim (notMem_empty _ b.property),fun w => by
     rcases w with ⟨r|q,h⟩
     · exact s r
     · exact ()⟩
@@ -118,8 +118,8 @@ noncomputable def recordEquiv (m : ℕ) : (round m).Index ≃ (Row m → F2) whe
         ⟨readIndex s,()⟩))
   left_inv p := by
     have prep (t : (prepare m).Index) : prepIndex = t :=
-      Prod.ext (funext fun b => False.elim (notMem_empty _ b.2))
-        (funext fun w => ((prepUnique w.1).uniq _).symm)
+      Prod.ext (funext fun b => False.elim (notMem_empty _ b.property))
+        (funext fun w => ((prepUnique w.val).uniq _).symm)
     have interactionsUnique (t : (interactions m).Index) :
         (⟨layerIndex .left,layerIndex .right,layerIndex .upper,layerIndex .lower,()⟩ :
           (interactions m).Index) = t := by
@@ -128,7 +128,7 @@ noncomputable def recordEquiv (m : ℕ) : (round m).Index ≃ (Row m → F2) whe
       rfl
     have read (t : (readout m).Index) : readIndex (outcome t) = t := by
       apply Prod.ext
-      · exact funext fun b => False.elim (notMem_empty _ b.2)
+      · exact funext fun b => False.elim (notMem_empty _ b.property)
       · funext ⟨w,h⟩
         cases w <;> rfl
     apply ((Circuit.ofLayer (prepare m)).compIndexEquiv _).injective

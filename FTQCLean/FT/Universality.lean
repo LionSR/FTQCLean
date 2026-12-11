@@ -327,14 +327,14 @@ instance instIsTopologicalGroupSpecialUnitaryGroup {n : Type*} [Fintype n] [Deci
     IsTopologicalGroup (Matrix.specialUnitaryGroup n ℂ) where
   continuous_mul := by
     refine Continuous.subtype_mk ?_ _
-    exact (continuous_subtype_val.comp continuous_fst).mul
-      (continuous_subtype_val.comp continuous_snd)
+    exact (continuous_subtypeVal.comp continuous_fst).mul
+      (continuous_subtypeVal.comp continuous_snd)
   continuous_inv := by
     refine Continuous.subtype_mk ?_ _
-    change Continuous fun U : Matrix.specialUnitaryGroup n ℂ => U.1ᴴ
+    change Continuous fun U : Matrix.specialUnitaryGroup n ℂ => U.valᴴ
     refine continuous_matrix fun i j => ?_
     exact Complex.continuous_conj.comp
-      ((continuous_apply i).comp ((continuous_apply j).comp continuous_subtype_val))
+      ((continuous_apply i).comp ((continuous_apply j).comp continuous_subtypeVal))
 
 /-- Euclidean inner product on `ℝ³ = Fin 3 → ℝ`. -/
 def dot3 (u v : Fin 3 → ℝ) : ℝ :=
@@ -581,14 +581,14 @@ theorem su2H_conj_su2T :
 /-- The adjoint action of `U ∈ SU(2)` on `ℝ³`, determined by
 `U (u · (-iσ)) Uᴴ = (adjAct U u) · (-iσ)`. -/
 def adjAct (U : Matrix.specialUnitaryGroup F2 ℂ) (u : Fin 3 → ℝ) : Fin 3 → ℝ :=
-  let M := U.1 * su2OfAxis 0 (u 0) (u 1) (u 2) * U.1ᴴ
+  let M := U.val * su2OfAxis 0 (u 0) (u 1) (u 2) * U.valᴴ
   ![-(M 0 1).im, -(M 0 1).re, -(M 0 0).im]
 
 theorem conj_su2OfAxis_zero (U : Matrix.specialUnitaryGroup F2 ℂ) (u : Fin 3 → ℝ) :
-    U.1 * su2OfAxis 0 (u 0) (u 1) (u 2) * U.1ᴴ =
+    U.val * su2OfAxis 0 (u 0) (u 1) (u 2) * U.valᴴ =
       su2OfAxis 0 (adjAct U u 0) (adjAct U u 1) (adjAct U u 2) := by
-  obtain ⟨c, x, y, z, _, hU⟩ := exists_su2OfAxis_of_mem_specialUnitaryGroup U.2
-  have hprod : U.1 * su2OfAxis 0 (u 0) (u 1) (u 2) * U.1ᴴ =
+  obtain ⟨c, x, y, z, _, hU⟩ := exists_su2OfAxis_of_mem_specialUnitaryGroup U.property
+  have hprod : U.val * su2OfAxis 0 (u 0) (u 1) (u 2) * U.valᴴ =
       su2OfAxis 0
         ((c ^ 2 + x ^ 2 - y ^ 2 - z ^ 2) * u 0 + 2 * (x * y - c * z) * u 1 +
           2 * (x * z + c * y) * u 2)
@@ -605,7 +605,7 @@ theorem conj_su2OfAxis_zero (U : Matrix.specialUnitaryGroup F2 ℂ) (u : Fin 3 �
   congr 1 <;> simp [adjAct, vec3_2, h00, h01]
 
 theorem conj_rotAxis (U : Matrix.specialUnitaryGroup F2 ℂ) (u : Fin 3 → ℝ) (t : ℝ) :
-    U.1 * rotAxis u t * U.1ᴴ = rotAxis (adjAct U u) t := by
+    U.val * rotAxis u t * U.valᴴ = rotAxis (adjAct U u) t := by
   have hlin : ∀ (v : Fin 3 → ℝ),
       rotAxis v t = (Real.cos t : ℂ) • (1 : Matrix F2 F2 ℂ) +
         (Real.sin t : ℂ) • su2OfAxis 0 (v 0) (v 1) (v 2) := by
@@ -620,7 +620,7 @@ theorem conj_rotAxis (U : Matrix.specialUnitaryGroup F2 ℂ) (u : Fin 3 → ℝ)
          (simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
             Complex.ofReal_re, Complex.ofReal_im, Complex.one_re, Complex.one_im,
             Complex.zero_re, Complex.zero_im]; ring))
-  have hUU : U.1 * U.1ᴴ = 1 := Unitary.mul_star_self_of_mem U.2.1
+  have hUU : U.val * U.valᴴ = 1 := Unitary.mul_star_self_of_mem U.property.1
   rw [hlin u, hlin (adjAct U u), Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
     Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, hUU, conj_su2OfAxis_zero]
 
@@ -637,8 +637,8 @@ theorem adjAct_one (u : Fin 3 → ℝ) : adjAct 1 u = u := by
 theorem adjAct_mul (U V : Matrix.specialUnitaryGroup F2 ℂ) (u : Fin 3 → ℝ) :
     adjAct (U * V) u = adjAct U (adjAct V u) := by
   have h := conj_su2OfAxis_zero (U * V) u
-  have h1 : (U * V).1 * su2OfAxis 0 (u 0) (u 1) (u 2) * (U * V).1ᴴ =
-      U.1 * (V.1 * su2OfAxis 0 (u 0) (u 1) (u 2) * V.1ᴴ) * U.1ᴴ := by
+  have h1 : (U * V).val * su2OfAxis 0 (u 0) (u 1) (u 2) * (U * V).valᴴ =
+      U.val * (V.val * su2OfAxis 0 (u 0) (u 1) (u 2) * V.valᴴ) * U.valᴴ := by
     simp only [Submonoid.coe_mul, Matrix.conjTranspose_mul, Matrix.mul_assoc]
   rw [h1, conj_su2OfAxis_zero, conj_su2OfAxis_zero] at h
   have ⟨_, hx, hy, hz⟩ := su2OfAxis_injective h
@@ -657,15 +657,15 @@ theorem dot3_adjAct (U : Matrix.specialUnitaryGroup F2 ℂ) (u v : Fin 3 → ℝ
     rw [su2OfAxis_mul, su2OfAxis_trace]
     push_cast [dot3]
     ring
-  have hUU' : U.1ᴴ * U.1 = 1 := Unitary.star_mul_self_of_mem U.2.1
+  have hUU' : U.valᴴ * U.val = 1 := Unitary.star_mul_self_of_mem U.property.1
   have hEq : ((-2 * dot3 (adjAct U u) (adjAct U v) : ℝ) : ℂ) = ((-2 * dot3 u v : ℝ) : ℂ) := by
     rw [← htr, ← htr, ← conj_su2OfAxis_zero, ← conj_su2OfAxis_zero]
-    have hmul : (U.1 * su2OfAxis 0 (u 0) (u 1) (u 2) * U.1ᴴ) *
-        (U.1 * su2OfAxis 0 (v 0) (v 1) (v 2) * U.1ᴴ) =
-        U.1 * ((su2OfAxis 0 (u 0) (u 1) (u 2) * su2OfAxis 0 (v 0) (v 1) (v 2)) * U.1ᴴ) := by
+    have hmul : (U.val * su2OfAxis 0 (u 0) (u 1) (u 2) * U.valᴴ) *
+        (U.val * su2OfAxis 0 (v 0) (v 1) (v 2) * U.valᴴ) =
+        U.val * ((su2OfAxis 0 (u 0) (u 1) (u 2) * su2OfAxis 0 (v 0) (v 1) (v 2)) * U.valᴴ) := by
       simp only [Matrix.mul_assoc]
-      rw [← Matrix.mul_assoc U.1ᴴ U.1, hUU', Matrix.one_mul]
-    rw [hmul, Matrix.trace_mul_comm, Matrix.mul_assoc _ U.1ᴴ U.1, hUU', Matrix.mul_one]
+      rw [← Matrix.mul_assoc U.valᴴ U.val, hUU', Matrix.one_mul]
+    rw [hmul, Matrix.trace_mul_comm, Matrix.mul_assoc _ U.valᴴ U.val, hUU', Matrix.mul_one]
   have hreal : -2 * dot3 (adjAct U u) (adjAct U v) = -2 * dot3 u v := by
     exact_mod_cast hEq
   linarith
@@ -734,7 +734,7 @@ theorem boykinV1_mem_specialUnitaryGroup :
     ((Matrix.specialUnitaryGroup F2 ℂ).mul_mem
       ((Matrix.specialUnitaryGroup F2 ℂ).mul_mem su2H_mem_specialUnitaryGroup
         su2T_mem_specialUnitaryGroup)
-      (su2HSU⁻¹).2)
+      (su2HSU⁻¹).property)
 
 /-- The Boykin rotation `V₁` as an element of `SU(2)`. -/
 noncomputable def boykinV1SU : Matrix.specialUnitaryGroup F2 ℂ :=
@@ -905,7 +905,7 @@ theorem irrational_boykinAngle_div_pi : Irrational (boykinAngle / Real.pi) := by
     rw [← hq', hq, div_mul_cancel₀ _ hpi]
   set ζ : ℂ := Complex.exp (Complex.I * (boykinAngle : ℂ))
   have hpow : ζ ^ (2 * b) = 1 := by
-    rw [← Complex.exp_nat_mul, hα]
+    rw [← Complex.exp_natCast_mul, hα]
     have hbC : (b : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hb.ne'
     have hexp : ((2 * b : ℕ) : ℂ) * (Complex.I * (((a : ℝ) / (b : ℝ) * Real.pi : ℝ) : ℂ)) =
         (a : ℂ) * (2 * Real.pi * Complex.I) := by
@@ -1014,9 +1014,9 @@ theorem boykinV1SU_inv_mem_closure_natPowers :
     exact_mod_cast this.trans hN
   set β : ℝ := boykinAngle / (2 * Real.pi)
   let bin : Fin (N + 1) → Fin N := fun k =>
-    ⟨Nat.floor ((N : ℝ) * Int.fract ((k.1 : ℝ) * β)), by
-      have hlt : Int.fract ((k.1 : ℝ) * β) < 1 := Int.fract_lt_one _
-      have hmul : (N : ℝ) * Int.fract ((k.1 : ℝ) * β) < (N : ℝ) := by
+    ⟨Nat.floor ((N : ℝ) * Int.fract ((k.val : ℝ) * β)), by
+      have hlt : Int.fract ((k.val : ℝ) * β) < 1 := Int.fract_lt_one _
+      have hmul : (N : ℝ) * Int.fract ((k.val : ℝ) * β) < (N : ℝ) := by
         nlinarith [show (0 : ℝ) < N from Nat.cast_pos.mpr hN_pos]
       exact (Nat.floor_lt (by positivity)).mpr hmul⟩
   have hcard : Fintype.card (Fin N) < Fintype.card (Fin (N + 1)) := by simp
@@ -1024,19 +1024,19 @@ theorem boykinV1SU_inv_mem_closure_natPowers :
   have hex : ∃ a b : ℕ, a < b ∧
       |Int.fract ((b : ℝ) * β) - Int.fract ((a : ℝ) * β)| < 1 / (N : ℝ) := by
     have hdiff : ∀ x y : Fin (N + 1), bin x = bin y →
-        |Int.fract ((y.1 : ℝ) * β) - Int.fract ((x.1 : ℝ) * β)| < 1 / (N : ℝ) := by
+        |Int.fract ((y.val : ℝ) * β) - Int.fract ((x.val : ℝ) * β)| < 1 / (N : ℝ) := by
       intro x y hxy
-      have hfl : Nat.floor ((N : ℝ) * Int.fract ((x.1 : ℝ) * β)) =
-          Nat.floor ((N : ℝ) * Int.fract ((y.1 : ℝ) * β)) :=
+      have hfl : Nat.floor ((N : ℝ) * Int.fract ((x.val : ℝ) * β)) =
+          Nat.floor ((N : ℝ) * Int.fract ((y.val : ℝ) * β)) :=
         congrArg Fin.val hxy
-      set m : ℕ := Nat.floor ((N : ℝ) * Int.fract ((x.1 : ℝ) * β))
-      have hx1 : (m : ℝ) ≤ (N : ℝ) * Int.fract ((x.1 : ℝ) * β) :=
+      set m : ℕ := Nat.floor ((N : ℝ) * Int.fract ((x.val : ℝ) * β))
+      have hx1 : (m : ℝ) ≤ (N : ℝ) * Int.fract ((x.val : ℝ) * β) :=
         Nat.floor_le (by positivity)
-      have hx2 : (N : ℝ) * Int.fract ((x.1 : ℝ) * β) < (m : ℝ) + 1 :=
+      have hx2 : (N : ℝ) * Int.fract ((x.val : ℝ) * β) < (m : ℝ) + 1 :=
         Nat.lt_floor_add_one _
-      have hy1 : (m : ℝ) ≤ (N : ℝ) * Int.fract ((y.1 : ℝ) * β) := by
+      have hy1 : (m : ℝ) ≤ (N : ℝ) * Int.fract ((y.val : ℝ) * β) := by
         rw [hfl]; exact Nat.floor_le (by positivity)
-      have hy2 : (N : ℝ) * Int.fract ((y.1 : ℝ) * β) < (m : ℝ) + 1 := by
+      have hy2 : (N : ℝ) * Int.fract ((y.val : ℝ) * β) < (m : ℝ) + 1 := by
         rw [hfl]; exact Nat.lt_floor_add_one _
       have hN_posR : (0 : ℝ) < N := Nat.cast_pos.mpr hN_pos
       rw [abs_lt]
@@ -1044,8 +1044,8 @@ theorem boykinV1SU_inv_mem_closure_natPowers :
       · rw [← neg_div, div_lt_iff₀ hN_posR]; nlinarith
       · rw [lt_div_iff₀ hN_posR]; nlinarith
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
-    · exact ⟨i.1, j.1, hlt, hdiff i j hbin⟩
-    · exact ⟨j.1, i.1, hgt, hdiff j i hbin.symm⟩
+    · exact ⟨i.val, j.val, hlt, hdiff i j hbin⟩
+    · exact ⟨j.val, i.val, hgt, hdiff j i hbin.symm⟩
   obtain ⟨a, b, hab, hfr⟩ := hex
   set d : ℕ := b - a
   have hd_pos : 1 ≤ d := Nat.sub_pos_of_lt hab
@@ -1204,9 +1204,9 @@ section SU2Density
 theorem su2EulerZYZ (U : Matrix.specialUnitaryGroup F2 ℂ) :
     ∃ α β γ : ℝ,
       U = rotAxisSU ez normSq3_ez α * rotAxisSU ey normSq3_ey β * rotAxisSU ez normSq3_ez γ := by
-  obtain ⟨c, x, y, z, hnorm, hU⟩ := exists_su2OfAxis_of_mem_specialUnitaryGroup U.2
-  set a : ℂ := U.1 0 0
-  set b : ℂ := U.1 1 0
+  obtain ⟨c, x, y, z, hnorm, hU⟩ := exists_su2OfAxis_of_mem_specialUnitaryGroup U.property
+  set a : ℂ := U.val 0 0
+  set b : ℂ := U.val 1 0
   have ha_val : a = ⟨c, -z⟩ := by simp [a, hU]
   have hb_val : b = ⟨y, -x⟩ := by simp [b, hU]
   have hnorm_ab : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1 := by
@@ -1232,9 +1232,9 @@ theorem su2EulerZYZ (U : Matrix.specialUnitaryGroup F2 ℂ) :
   have hb_polar : b = (Real.sin β : ℂ) * Complex.exp ((θb : ℂ) * Complex.I) := by
     rw [hsinβ]
     exact (Complex.norm_mul_exp_arg_mul_I b).symm
-  have hU11 : U.1 1 1 = star a := by
+  have hU11 : U.val 1 1 = star a := by
     rw [hU, ha_val]; apply Complex.ext <;> simp
-  have hU01 : U.1 0 1 = -star b := by
+  have hU01 : U.val 0 1 = -star b := by
     rw [hU, hb_val]; apply Complex.ext <;> simp
   -- Compute the entries of `R_z(α) R_y(β) R_z(γ)` explicitly.
   have hprod_apply :
@@ -1278,7 +1278,7 @@ theorem su2EulerZYZ (U : Matrix.specialUnitaryGroup F2 ℂ) :
       congr 2; push_cast; ring
   apply Subtype.ext
   ext p q
-  change U.1 p q = (rotAxis ez α * rotAxis ey β * rotAxis ez γ) p q
+  change U.val p q = (rotAxis ez α * rotAxis ey β * rotAxis ez γ) p q
   rw [hprod_apply p q]
   have h1 : -(α + γ) = θa := by simp only [α, γ]; ring
   have h2 : α - γ = θb := by simp only [α, γ]; ring
@@ -1306,8 +1306,8 @@ theorem su2EulerZYZ (U : Matrix.specialUnitaryGroup F2 ℂ) :
 private theorem adjAct_rotAxisSU_ey_ez (θ : ℝ) :
     adjAct (rotAxisSU ey normSq3_ey θ) ez = ![Real.sin (2 * θ), 0, Real.cos (2 * θ)] := by
   have h := conj_su2OfAxis_zero (rotAxisSU ey normSq3_ey θ) ez
-  have hlhs : (rotAxisSU ey normSq3_ey θ).1 * su2OfAxis 0 (ez 0) (ez 1) (ez 2) *
-      (rotAxisSU ey normSq3_ey θ).1ᴴ =
+  have hlhs : (rotAxisSU ey normSq3_ey θ).val * su2OfAxis 0 (ez 0) (ez 1) (ez 2) *
+      (rotAxisSU ey normSq3_ey θ).valᴴ =
       su2OfAxis 0 (Real.sin (2 * θ)) 0 (Real.cos (2 * θ)) := by
     change rotAxis ey θ * su2OfAxis 0 (ez 0) (ez 1) (ez 2) * (rotAxis ey θ)ᴴ = _
     rw [rotAxis, su2OfAxis_conjTranspose, su2OfAxis_mul, su2OfAxis_mul]
@@ -1329,8 +1329,8 @@ private theorem adjAct_rotAxisSU_ez (φ : ℝ) (v : Fin 3 → ℝ) :
         Real.sin (2 * φ) * v 0 + Real.cos (2 * φ) * v 1,
         v 2] := by
   have h := conj_su2OfAxis_zero (rotAxisSU ez normSq3_ez φ) v
-  have hlhs : (rotAxisSU ez normSq3_ez φ).1 * su2OfAxis 0 (v 0) (v 1) (v 2) *
-      (rotAxisSU ez normSq3_ez φ).1ᴴ =
+  have hlhs : (rotAxisSU ez normSq3_ez φ).val * su2OfAxis 0 (v 0) (v 1) (v 2) *
+      (rotAxisSU ez normSq3_ez φ).valᴴ =
       su2OfAxis 0
         (Real.cos (2 * φ) * v 0 - Real.sin (2 * φ) * v 1)
         (Real.sin (2 * φ) * v 0 + Real.cos (2 * φ) * v 1)
@@ -1624,32 +1624,38 @@ theorem su2_subset_closure_cliffordT :
   have hsub : Subtype.val '' (boykinSubgroup : Set (Matrix.specialUnitaryGroup F2 ℂ)) ⊆
       Subtype.val '' (G : Set (Matrix.unitaryGroup F2 ℂ)) := by
     rintro _ ⟨U, hU, rfl⟩
-    have hmem : (⟨U.1, U.2.1⟩ : Matrix.unitaryGroup F2 ℂ) ∈ G := by
+    have hmem : (⟨U.val, U.property.1⟩ : Matrix.unitaryGroup F2 ℂ) ∈ G := by
       induction hU using Subgroup.closure_induction with
       | mem x hx =>
         rcases hx with rfl | rfl
-        · have hV : (⟨boykinV1SU.1, boykinV1SU.2.1⟩ : Matrix.unitaryGroup F2 ℂ) =
+        · have hV : (⟨boykinV1SU.val, boykinV1SU.property.1⟩ : Matrix.unitaryGroup F2 ℂ) =
               T_u * H_u * T_u * H_u := Subtype.ext boykinV1_eq_hadamard
           rw [hV]
           have hHmem : H_u ∈ G := Subgroup.subset_closure (by simp)
           have hTmem : T_u ∈ G := Subgroup.subset_closure (by simp)
           exact mul_mem (mul_mem (mul_mem hTmem hHmem) hTmem) hHmem
-        · have hZ : (⟨su2ZSU.1, su2ZSU.2.1⟩ : Matrix.unitaryGroup F2 ℂ) = T_u ^ 4 := by
+        · have hZ : (⟨su2ZSU.val, su2ZSU.property.1⟩ : Matrix.unitaryGroup F2 ℂ) = T_u ^ 4 := by
             apply Subtype.ext
             simpa [T_u, su2TSU, su2T] using congrArg Subtype.val su2TSU_pow_four.symm
           rw [hZ]
           exact pow_mem (Subgroup.subset_closure (by simp)) 4
       | one => exact one_mem G
-      | mul x y _ _ ihx ihy => exact mul_mem ihx ihy
-      | inv x _ ihx => exact inv_mem ihx
-    exact ⟨⟨U.1, U.2.1⟩, hmem, rfl⟩
+      | mul x y _ _ ihx ihy =>
+        rw [show (⟨(x * y).val, (x * y).property.1⟩ : Matrix.unitaryGroup F2 ℂ) =
+            ⟨x.val, x.property.1⟩ * ⟨y.val, y.property.1⟩ from Subtype.ext (by simp)]
+        exact mul_mem ihx ihy
+      | inv x _ ihx =>
+        rw [show (⟨x⁻¹.val, x⁻¹.property.1⟩ : Matrix.unitaryGroup F2 ℂ) =
+            (⟨x.val, x.property.1⟩)⁻¹ from Subtype.ext rfl]
+        exact inv_mem ihx
+    exact ⟨⟨U.val, U.property.1⟩, hmem, rfl⟩
   intro M hM
   have hdense_val : M ∈ closure (Subtype.val ''
       (boykinSubgroup : Set (Matrix.specialUnitaryGroup F2 ℂ))) := by
     have h1 : (⟨M, hM⟩ : Matrix.specialUnitaryGroup F2 ℂ) ∈
         closure (boykinSubgroup : Set (Matrix.specialUnitaryGroup F2 ℂ)) :=
       boykinSubgroup_dense ⟨M, hM⟩
-    exact image_closure_subset_closure_image continuous_subtype_val ⟨⟨M, hM⟩, h1, rfl⟩
+    exact image_closure_subset_closure_image continuous_subtypeVal ⟨⟨M, hM⟩, h1, rfl⟩
   exact closure_mono hsub hdense_val
 
 end SU2Density
@@ -1700,7 +1706,7 @@ for every `U ∈ SU(2)`, there exist `A, B, C ∈ SU(2)` with `A * B * C = 1` an
 `A * X * B * X * C = U`. -/
 theorem barenco_abc (U : Matrix.specialUnitaryGroup F2 ℂ) :
     ∃ A B C : Matrix.specialUnitaryGroup F2 ℂ,
-      A * B * C = 1 ∧ A.1 * pauliX * B.1 * pauliX * C.1 = U.1 := by
+      A * B * C = 1 ∧ A.val * pauliX * B.val * pauliX * C.val = U.val := by
   obtain ⟨α, β, γ, hU⟩ := su2EulerZYZ U
   let A : Matrix.specialUnitaryGroup F2 ℂ :=
     rotAxisSU ez normSq3_ez α * rotAxisSU ey normSq3_ey (β / 2)
@@ -1723,7 +1729,7 @@ theorem barenco_abc (U : Matrix.specialUnitaryGroup F2 ℂ) :
             rw [rotAxisSU_zero, mul_one, rotAxisSU_add]
             congr 1; ring
       _ = 1 := rotAxisSU_zero ez normSq3_ez
-  · have hXBX : pauliX * B.1 * pauliX =
+  · have hXBX : pauliX * B.val * pauliX =
         rotAxis ey (β / 2) * rotAxis ez ((γ + α) / 2) := by
       change pauliX * (rotAxis ey (-(β / 2)) * rotAxis ez (-((γ + α) / 2))) * pauliX = _
       calc pauliX * (rotAxis ey (-(β / 2)) * rotAxis ez (-((γ + α) / 2))) * pauliX
@@ -1737,11 +1743,11 @@ theorem barenco_abc (U : Matrix.specialUnitaryGroup F2 ℂ) :
         _ = rotAxis ey (- -(β / 2)) * rotAxis ez (- -((γ + α) / 2)) := by
               rw [pauliX_mul_rotAxis_ey_mul_pauliX, pauliX_mul_rotAxis_ez_mul_pauliX]
         _ = rotAxis ey (β / 2) * rotAxis ez ((γ + α) / 2) := by simp
-    have hRHS : U.1 = rotAxis ez α * rotAxis ey β * rotAxis ez γ := by
+    have hRHS : U.val = rotAxis ez α * rotAxis ey β * rotAxis ez γ := by
       simpa using congrArg Subtype.val hU
     rw [hRHS]
-    calc A.1 * pauliX * B.1 * pauliX * C.1
-        = A.1 * (pauliX * B.1 * pauliX) * C.1 := by simp only [Matrix.mul_assoc]
+    calc A.val * pauliX * B.val * pauliX * C.val
+        = A.val * (pauliX * B.val * pauliX) * C.val := by simp only [Matrix.mul_assoc]
       _ = (rotAxis ez α * rotAxis ey (β / 2)) *
             (rotAxis ey (β / 2) * rotAxis ez ((γ + α) / 2)) *
             rotAxis ez ((γ - α) / 2) := by rw [hXBX]; rfl
@@ -1793,7 +1799,7 @@ In particular, if `det K = 1` then `det (Qubit.onSite j K) = 1`. -/
 theorem det_onSite_eq_one (j : ι) {K : Matrix F2 F2 ℂ} (hK : K.det = 1) :
     (Qubit.onSite j K).det = 1 := by
   let e : (ι → F2) ≃ F2 × ({i : ι // i ≠ j} → F2) :=
-    { toFun := fun σ => (σ j, fun i => σ i.1)
+    { toFun := fun σ => (σ j, fun i => σ i.val)
       invFun := fun p i => if h : i = j then p.1 else p.2 ⟨i, h⟩
       left_inv := fun σ => by
         funext i
@@ -1803,7 +1809,7 @@ theorem det_onSite_eq_one (j : ι) {K : Matrix F2 F2 ℂ} (hK : K.det = 1) :
       right_inv := fun ⟨b, r⟩ => by
         ext
         · simp
-        · rename_i i; simp [i.2] }
+        · rename_i i; simp [i.property] }
   have hsub : (Qubit.onSite j K).submatrix e.symm e.symm =
       K ⊗ₖ (1 : Matrix ({i : ι // i ≠ j} → F2) ({i : ι // i ≠ j} → F2) ℂ) := by
     ext ⟨a, r⟩ ⟨b, s⟩
@@ -2149,11 +2155,12 @@ theorem ctrlOpSet_singleton_det_eq_one {s t : ι} (hst : s ≠ t) (c : ι → F2
     (ctrlOpSet {s} c t u).det = 1 := by
   have h1 : (ctrlOpSet {s} (fun _ => 1) t u).det = 1 := by
     obtain ⟨A, B, C, hABC, hU⟩ := barenco_abc ⟨u, hu⟩
-    have hABC' : A.1 * B.1 * C.1 = 1 := congrArg Subtype.val hABC
+    have hABC' : A.val * B.val * C.val = 1 := congrArg Subtype.val hABC
     have heq := ctrlOpSet_singleton_one_abc hst hABC'
     rw [hU] at heq
     rw [← heq, Matrix.det_mul, Matrix.det_mul, Matrix.det_mul, Matrix.det_mul,
-      det_onSite_eq_one t A.2.2, det_onSite_eq_one t B.2.2, det_onSite_eq_one t C.2.2]
+      det_onSite_eq_one t A.property.2, det_onSite_eq_one t B.property.2,
+      det_onSite_eq_one t C.property.2]
     have hcnot2 : Clifford.cnot s t * Clifford.cnot s t = 1 := by
       have hH : (Clifford.cnot s t)ᴴ = Clifford.cnot s t := by
         ext x y
@@ -2288,7 +2295,7 @@ end CtrlOps
 noncomputable def cnotSingleSubgroup : Subgroup (Matrix.unitaryGroup (Fin 2 → F2) ℂ) :=
   Subgroup.closure
     ({U | ∃ (j : Fin 2) (u : Matrix.unitaryGroup F2 ℂ),
-        U = ⟨Qubit.onSite j u.1, onSite_mem_unitaryGroup j u.2⟩} ∪
+        U = ⟨Qubit.onSite j u.val, onSite_mem_unitaryGroup j u.property⟩} ∪
      {⟨Clifford.cnot (0 : Fin 2) 1, Clifford.cnot_mem_unitaryGroup (by decide)⟩,
       ⟨Clifford.cnot (1 : Fin 2) 0, Clifford.cnot_mem_unitaryGroup (by decide)⟩})
 
@@ -2349,17 +2356,17 @@ theorem ctrl2_mem_cnotSingleSubgroup {c t : Fin 2} (hct : c ≠ t) (x₀ : Fin 2
       have hsub : (⟨ctrlOpSet {c} (fun _ => 1) t w,
           ctrlOpSet_mem_unitaryGroup (by simpa using Ne.symm hct) _ hw_su.1⟩ :
           Matrix.unitaryGroup (Fin 2 → F2) ℂ) =
-          ⟨Qubit.onSite t A.1, onSite_mem_unitaryGroup t A.2.1⟩ *
+          ⟨Qubit.onSite t A.val, onSite_mem_unitaryGroup t A.property.1⟩ *
           ⟨Clifford.cnot c t, Clifford.cnot_mem_unitaryGroup hct⟩ *
-          ⟨Qubit.onSite t B.1, onSite_mem_unitaryGroup t B.2.1⟩ *
+          ⟨Qubit.onSite t B.val, onSite_mem_unitaryGroup t B.property.1⟩ *
           ⟨Clifford.cnot c t, Clifford.cnot_mem_unitaryGroup hct⟩ *
-          ⟨Qubit.onSite t C.1, onSite_mem_unitaryGroup t C.2.1⟩ :=
+          ⟨Qubit.onSite t C.val, onSite_mem_unitaryGroup t C.property.1⟩ :=
         Subtype.ext heq.symm
       rw [hsub]
       exact mul_mem (mul_mem (mul_mem (mul_mem
-        (onSite_mem_cnotSingleSubgroup t A.2.1) (cnot_mem_cnotSingleSubgroup hct))
-        (onSite_mem_cnotSingleSubgroup t B.2.1)) (cnot_mem_cnotSingleSubgroup hct))
-        (onSite_mem_cnotSingleSubgroup t C.2.1)
+        (onSite_mem_cnotSingleSubgroup t A.property.1) (cnot_mem_cnotSingleSubgroup hct))
+        (onSite_mem_cnotSingleSubgroup t B.property.1)) (cnot_mem_cnotSingleSubgroup hct))
+        (onSite_mem_cnotSingleSubgroup t C.property.1)
     have hdiag_u : (Matrix.diagonal fun a : F2 => if a = 1 then μ else 1) ∈
         Matrix.unitaryGroup F2 ℂ := by
       rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose,
@@ -2526,14 +2533,14 @@ belongs to `cnotSingleSubgroup`, i.e. is a finite product of `CNOT` and single-q
 gates. -/
 theorem twoQubit_mem_cnotSingleSubgroup (U : Matrix.unitaryGroup (Fin 2 → F2) ℂ) :
     U ∈ cnotSingleSubgroup := by
-  have hdet_norm : ‖U.1.det‖ = 1 := by
-    have h := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff'.mp U.2)
+  have hdet_norm : ‖U.val.det‖ = 1 := by
+    have h := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff'.mp U.property)
     rw [Matrix.det_mul, Matrix.det_one, Matrix.star_eq_conjTranspose,
       Matrix.det_conjTranspose, Complex.star_def, Complex.conj_mul'] at h
     exact_mod_cast (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp
       (by exact_mod_cast h)
   have hcard : Fintype.card (Fin 2 → F2) = 4 := by decide
-  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq U.1.det (show 0 < 4 by norm_num)
+  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq U.val.det (show 0 < 4 by norm_num)
   have hμn : ‖μ‖ = 1 := by
     have h : ‖μ‖ ^ 4 = 1 := by rw [← norm_pow, hμ, hdet_norm]
     exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by norm_num)).mp h
@@ -2543,14 +2550,14 @@ theorem twoQubit_mem_cnotSingleSubgroup (U : Matrix.unitaryGroup (Fin 2 → F2) 
       Matrix.conjTranspose_one, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, smul_smul,
       Complex.star_def, Complex.conj_mul', hμn]
     simp
-  set U' : Matrix (Fin 2 → F2) (Fin 2 → F2) ℂ := μ⁻¹ • U.1
+  set U' : Matrix (Fin 2 → F2) (Fin 2 → F2) ℂ := μ⁻¹ • U.val
   have hU'u : U' ∈ Matrix.unitaryGroup (Fin 2 → F2) ℂ := by
     rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
       Matrix.smul_mul, Matrix.mul_smul, smul_smul,
       show star μ⁻¹ * μ⁻¹ = 1 by
         rw [star_inv₀, ← mul_inv, Complex.star_def, Complex.conj_mul', hμn]; simp,
       one_smul]
-    exact Matrix.mem_unitaryGroup_iff'.mp U.2
+    exact Matrix.mem_unitaryGroup_iff'.mp U.property
   have hU'det : U'.det = 1 := by
     rw [Matrix.det_smul, hcard, inv_pow, hμ, inv_mul_cancel₀]
     intro h; rw [h] at hdet_norm; simp at hdet_norm
@@ -2558,7 +2565,7 @@ theorem twoQubit_mem_cnotSingleSubgroup (U : Matrix.unitaryGroup (Fin 2 → F2) 
   have hlist : ∀ (L : List ((Fin 2 → F2) × (Fin 2 → F2) × Matrix (Fin 2) (Fin 2) ℂ)),
       (∀ p ∈ L, p.1 ≠ p.2.1 ∧ QuantumCircuit.IsSpecialTwo p.2.2) →
       ∃ W : Matrix.unitaryGroup (Fin 2 → F2) ℂ, W ∈ cnotSingleSubgroup ∧
-        W.1 = (L.map fun p => QuantumCircuit.twoLevel p.1 p.2.1 p.2.2).prod := by
+        W.val = (L.map fun p => QuantumCircuit.twoLevel p.1 p.2.1 p.2.2).prod := by
     intro L
     induction L with
     | nil =>
@@ -2571,7 +2578,7 @@ theorem twoQubit_mem_cnotSingleSubgroup (U : Matrix.unitaryGroup (Fin 2 → F2) 
       refine ⟨⟨QuantumCircuit.twoLevel p.1 p.2.1 p.2.2,
           QuantumCircuit.twoLevel_mem_unitary hp.1 hp.2.mem_unitary⟩ * W,
         mul_mem (twoLevel_mem_cnotSingleSubgroup hp.1 hp.2.mem_unitary) hW, ?_⟩
-      change QuantumCircuit.twoLevel p.1 p.2.1 p.2.2 * W.1 = _
+      change QuantumCircuit.twoLevel p.1 p.2.1 p.2.2 * W.val = _
       rw [hWeq]
       simp
   obtain ⟨W, hW, hWeq⟩ := hlist l hlg
@@ -2583,7 +2590,7 @@ theorem twoQubit_mem_cnotSingleSubgroup (U : Matrix.unitaryGroup (Fin 2 → F2) 
   have hUeq : U = ⟨Qubit.onSite (0 : Fin 2) (μ • (1 : Matrix F2 F2 ℂ)),
       onSite_mem_unitaryGroup 0 hμ_unit⟩ * ⟨U', hU'u⟩ := by
     apply Subtype.ext
-    change U.1 = Qubit.onSite (0 : Fin 2) (μ • (1 : Matrix F2 F2 ℂ)) * (μ⁻¹ • U.1)
+    change U.val = Qubit.onSite (0 : Fin 2) (μ • (1 : Matrix F2 F2 ℂ)) * (μ⁻¹ • U.val)
     rw [onSite_smul, Qubit.onSite_one, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
       smul_smul, mul_inv_cancel₀ hμ0, one_smul]
   rw [hUeq]
@@ -2612,7 +2619,7 @@ noncomputable def cliffordTSubgroup (ι : Type*) [Fintype ι] [DecidableEq ι] :
 /-- Canonical inclusion homomorphism `SU(2^n) →* U(2^n)`. -/
 def specialUnitaryToUnitary (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Matrix.specialUnitaryGroup (ι → F2) ℂ →* Matrix.unitaryGroup (ι → F2) ℂ where
-  toFun U := ⟨U.1, U.2.1⟩
+  toFun U := ⟨U.val, U.property.1⟩
   map_one' := rfl
   map_mul' _ _ := rfl
 
@@ -2675,7 +2682,7 @@ private theorem ctrlOpSet_det_eq_one_of_isSpecialTwo {ι : Type*} [Fintype ι] [
       QuantumCircuit.twoLevel_conjTranspose,
       ctrlOpSet_singleton_det_eq_one hst c (by
         have : (QuantumCircuit.twoLevel α β g₂)ᴴ ∈ Matrix.specialUnitaryGroup F2 ℂ :=
-          ((⟨QuantumCircuit.twoLevel α β g₂, htl2⟩ : Matrix.specialUnitaryGroup F2 ℂ)⁻¹).2
+          ((⟨QuantumCircuit.twoLevel α β g₂, htl2⟩ : Matrix.specialUnitaryGroup F2 ℂ)⁻¹).property
         rwa [QuantumCircuit.twoLevel_conjTranspose] at this)]
     ring
 
@@ -2698,15 +2705,16 @@ private theorem cnot_mul_self {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 private theorem cnot_conj_mem_specialUnitaryGroup {ι : Type*} [Fintype ι] [DecidableEq ι]
     {s t : ι} (hst : s ≠ t) (U : Matrix.specialUnitaryGroup (ι → F2) ℂ) :
-    Clifford.cnot s t * U.1 * Clifford.cnot s t ∈ Matrix.specialUnitaryGroup (ι → F2) ℂ := by
+    Clifford.cnot s t * U.val * Clifford.cnot s t ∈ Matrix.specialUnitaryGroup (ι → F2) ℂ := by
   rw [Matrix.mem_specialUnitaryGroup_iff]
   have hC := Clifford.cnot_mem_unitaryGroup hst
   refine ⟨(Matrix.unitaryGroup (ι → F2) ℂ).mul_mem
-      ((Matrix.unitaryGroup (ι → F2) ℂ).mul_mem hC U.2.1) hC, ?_⟩
-  have hUdet : U.1.det = 1 := U.2.2
+      ((Matrix.unitaryGroup (ι → F2) ℂ).mul_mem hC U.property.1) hC, ?_⟩
+  have hUdet : U.val.det = 1 := U.property.2
   rw [Matrix.det_mul, Matrix.det_mul, hUdet, mul_one, ← Matrix.det_mul, cnot_mul_self hst,
     Matrix.det_one]
 
+set_option linter.longDeclaration false in
 /-- **Multi-qubit universality of `Clifford + T`** (Boykin et al., FOCS 1999; Gottesman,
 Section 6.5 & Chapter 13): for EVERY finite register `ι`, the determinant-one `Clifford + T`
 subgroup generated by `{H, T, CNOT}` is dense in `Matrix.specialUnitaryGroup (ι → F2) ℂ`. -/
@@ -2720,15 +2728,15 @@ theorem cliffordT_dense_specialUnitaryGroup {ι : Type*} [Fintype ι] [Decidable
     (cliffordTSpecialSubgroup ι).topologicalClosure
   -- Step 1: Every single-site `SU(2)` gate `Qubit.onSite j u` lies in `K`.
   have honSite : ∀ (j : ι) (u : Matrix.specialUnitaryGroup F2 ℂ),
-      (⟨Qubit.onSite j u.1, onSite_mem_specialUnitaryGroup j u.2⟩ :
+      (⟨Qubit.onSite j u.val, onSite_mem_specialUnitaryGroup j u.property⟩ :
         Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ K := by
     intro j u
     let φ : Matrix.specialUnitaryGroup F2 ℂ →* Matrix.specialUnitaryGroup (ι → F2) ℂ :=
-      { toFun := fun v => ⟨Qubit.onSite j v.1, onSite_mem_specialUnitaryGroup j v.2⟩
+      { toFun := fun v => ⟨Qubit.onSite j v.val, onSite_mem_specialUnitaryGroup j v.property⟩
         map_one' := Subtype.ext (Qubit.onSite_one j)
-        map_mul' := fun v w => Subtype.ext (Qubit.onSite_mul j v.1 w.1).symm }
+        map_mul' := fun v w => Subtype.ext (Qubit.onSite_mul j v.val w.val).symm }
     have hcont : Continuous φ :=
-      ((continuous_onSite j).comp continuous_subtype_val).subtype_mk _
+      ((continuous_onSite j).comp continuous_subtypeVal).subtype_mk _
     have hboykin_img : φ '' (boykinSubgroup : Set (Matrix.specialUnitaryGroup F2 ℂ)) ⊆
         (cliffordTSpecialSubgroup ι : Set (Matrix.specialUnitaryGroup (ι → F2) ℂ)) := by
       rintro _ ⟨v, hv, rfl⟩
@@ -2774,16 +2782,16 @@ theorem cliffordT_dense_specialUnitaryGroup {ι : Type*} [Fintype ι] [Decidable
   -- Step 2: Conjugation by `Clifford.cnot s t` preserves `K`.
   have hcnot_conj : ∀ {s t : ι} (hst : s ≠ t) (U : Matrix.specialUnitaryGroup (ι → F2) ℂ),
       U ∈ K →
-      (⟨Clifford.cnot s t * U.1 * Clifford.cnot s t,
+      (⟨Clifford.cnot s t * U.val * Clifford.cnot s t,
         cnot_conj_mem_specialUnitaryGroup hst U⟩ :
         Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ K := by
     intro s t hst U hU
     let ψ : Matrix.specialUnitaryGroup (ι → F2) ℂ → Matrix.specialUnitaryGroup (ι → F2) ℂ :=
-      fun V => ⟨Clifford.cnot s t * V.1 * Clifford.cnot s t,
+      fun V => ⟨Clifford.cnot s t * V.val * Clifford.cnot s t,
         cnot_conj_mem_specialUnitaryGroup hst V⟩
     have hcont : Continuous ψ := by
       refine Continuous.subtype_mk ?_ _
-      exact ((continuous_const.mul continuous_subtype_val).mul continuous_const)
+      exact ((continuous_const.mul continuous_subtypeVal).mul continuous_const)
     have himg : ψ '' (cliffordTSpecialSubgroup ι : Set (Matrix.specialUnitaryGroup (ι → F2) ℂ)) ⊆
         (cliffordTSpecialSubgroup ι : Set (Matrix.specialUnitaryGroup (ι → F2) ℂ)) := by
       rintro _ ⟨V, hV, rfl⟩
@@ -2801,60 +2809,60 @@ theorem cliffordT_dense_specialUnitaryGroup {ι : Type*} [Fintype ι] [Decidable
     exact closure_mono himg (image_closure_subset_closure_image hcont ⟨U, hU, rfl⟩)
   -- Step 3: Every single-control `SU(2)` gate `ctrlOpSet {s} c t u` lies in `K`.
   have hctrl1 : ∀ {s t : ι} (hst : s ≠ t) (c : ι → F2) (u : Matrix.specialUnitaryGroup F2 ℂ),
-      (⟨ctrlOpSet {s} c t u.1, ctrlOpSet_singleton_mem_specialUnitaryGroup hst c u.2⟩ :
+      (⟨ctrlOpSet {s} c t u.val, ctrlOpSet_singleton_mem_specialUnitaryGroup hst c u.property⟩ :
         Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ K := by
     intro s t hst c u
-    have h1 : (⟨ctrlOpSet {s} (fun _ => 1) t u.1,
-        ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.2⟩ :
+    have h1 : (⟨ctrlOpSet {s} (fun _ => 1) t u.val,
+        ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ :
         Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ K := by
       obtain ⟨A, B, C, hABC, hU⟩ := barenco_abc u
       have heq := ctrlOpSet_singleton_one_abc hst (congrArg Subtype.val hABC)
       rw [hU] at heq
       have hBconj := hcnot_conj hst
-        ⟨Qubit.onSite t B.1, onSite_mem_specialUnitaryGroup t B.2⟩ (honSite t B)
-      have hprod : (⟨ctrlOpSet {s} (fun _ => 1) t u.1,
-          ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.2⟩ :
+        ⟨Qubit.onSite t B.val, onSite_mem_specialUnitaryGroup t B.property⟩ (honSite t B)
+      have hprod : (⟨ctrlOpSet {s} (fun _ => 1) t u.val,
+          ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ :
           Matrix.specialUnitaryGroup (ι → F2) ℂ) =
-          ⟨Qubit.onSite t A.1, onSite_mem_specialUnitaryGroup t A.2⟩ *
-          ⟨Clifford.cnot s t * Qubit.onSite t B.1 * Clifford.cnot s t,
+          ⟨Qubit.onSite t A.val, onSite_mem_specialUnitaryGroup t A.property⟩ *
+          ⟨Clifford.cnot s t * Qubit.onSite t B.val * Clifford.cnot s t,
             cnot_conj_mem_specialUnitaryGroup hst
-              ⟨Qubit.onSite t B.1, onSite_mem_specialUnitaryGroup t B.2⟩⟩ *
-          ⟨Qubit.onSite t C.1, onSite_mem_specialUnitaryGroup t C.2⟩ := by
+              ⟨Qubit.onSite t B.val, onSite_mem_specialUnitaryGroup t B.property⟩⟩ *
+          ⟨Qubit.onSite t C.val, onSite_mem_specialUnitaryGroup t C.property⟩ := by
         apply Subtype.ext
-        change ctrlOpSet {s} (fun _ => 1) t u.1 =
-          Qubit.onSite t A.1 * (Clifford.cnot s t * Qubit.onSite t B.1 * Clifford.cnot s t) *
-            Qubit.onSite t C.1
+        change ctrlOpSet {s} (fun _ => 1) t u.val =
+          Qubit.onSite t A.val * (Clifford.cnot s t * Qubit.onSite t B.val * Clifford.cnot s t) *
+            Qubit.onSite t C.val
         rw [← heq]
         simp only [Matrix.mul_assoc]
       rw [hprod]
       exact mul_mem (mul_mem (honSite t A) hBconj) (honSite t C)
-    have hc_eq : (⟨ctrlOpSet {s} c t u.1,
-        ctrlOpSet_singleton_mem_specialUnitaryGroup hst c u.2⟩ :
+    have hc_eq : (⟨ctrlOpSet {s} c t u.val,
+        ctrlOpSet_singleton_mem_specialUnitaryGroup hst c u.property⟩ :
         Matrix.specialUnitaryGroup (ι → F2) ℂ) =
-        ⟨ctrlOpSet {s} (fun _ => c s) t u.1,
-          ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.2⟩ :=
+        ⟨ctrlOpSet {s} (fun _ => c s) t u.val,
+          ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ :=
       Subtype.ext (by simp [ctrlOpSet, ctrlProjSet])
     rw [hc_eq]
     rcases F2.eq_zero_or_eq_one (c s) with h0 | h1'
-    · have hconj : (⟨ctrlOpSet {s} (fun _ => c s) t u.1,
-          ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.2⟩ :
+    · have hconj : (⟨ctrlOpSet {s} (fun _ => c s) t u.val,
+          ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ :
           Matrix.specialUnitaryGroup (ι → F2) ℂ) =
           ⟨Qubit.onSite s su2X, onSite_mem_specialUnitaryGroup s su2X_mem_specialUnitaryGroup⟩ *
-          ⟨ctrlOpSet {s} (fun _ => 1) t u.1,
-            ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.2⟩ *
+          ⟨ctrlOpSet {s} (fun _ => 1) t u.val,
+            ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ *
           (⟨Qubit.onSite s su2X,
             onSite_mem_specialUnitaryGroup s su2X_mem_specialUnitaryGroup⟩)⁻¹ := by
         apply Subtype.ext
         rw [h0]
-        exact (conj_su2X_ctrlOpSet_singleton hst u.1).symm
+        exact (conj_su2X_ctrlOpSet_singleton hst u.val).symm
       rw [hconj]
       exact mul_mem (mul_mem (honSite s ⟨su2X, su2X_mem_specialUnitaryGroup⟩) h1)
         (inv_mem (honSite s ⟨su2X, su2X_mem_specialUnitaryGroup⟩))
-    · have hEq : (⟨ctrlOpSet {s} (fun _ => c s) t u.1,
-          ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.2⟩ :
+    · have hEq : (⟨ctrlOpSet {s} (fun _ => c s) t u.val,
+          ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ :
           Matrix.specialUnitaryGroup (ι → F2) ℂ) =
-          ⟨ctrlOpSet {s} (fun _ => 1) t u.1,
-            ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.2⟩ :=
+          ⟨ctrlOpSet {s} (fun _ => 1) t u.val,
+            ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ :=
         Subtype.ext (by simp [h1'])
       rw [hEq]
       exact h1
@@ -2899,7 +2907,7 @@ theorem cliffordT_dense_specialUnitaryGroup {ι : Type*} [Fintype ι] [Decidable
       have htl2H : QuantumCircuit.twoLevel α β g₂ᴴ ∈ Matrix.specialUnitaryGroup F2 ℂ :=
         Matrix.mem_specialUnitaryGroup_iff.mpr
           ⟨QuantumCircuit.twoLevel_mem_unitary hαβ
-            (((⟨g₂, hg₂⟩ : Matrix.specialUnitaryGroup F2 ℂ)⁻¹).2.1),
+            (((⟨g₂, hg₂⟩ : Matrix.specialUnitaryGroup F2 ℂ)⁻¹).property.1),
            by
              have hdet2 : g₂.det = 1 := (Matrix.mem_specialUnitaryGroup_iff.mp hg₂).2
              rw [QuantumCircuit.det_twoLevel hαβ, Matrix.det_conjTranspose, hdet2, star_one]⟩
@@ -3060,11 +3068,11 @@ theorem cliffordT_dense_specialUnitaryGroup {ι : Type*} [Fintype ι] [Decidable
   -- Step 6: Givens decomposition writes every `U ∈ SU(2^n)` as a product of two-level gates.
   rw [eq_top_iff]
   intro U _
-  obtain ⟨l, -, hlg, hlU⟩ := QuantumCircuit.isTwoLevelWord_of_det_eq_one U.2.1 U.2.2
+  obtain ⟨l, -, hlg, hlU⟩ := QuantumCircuit.isTwoLevelWord_of_det_eq_one U.property.1 U.property.2
   have hlist : ∀ (L : List ((ι → F2) × (ι → F2) × Matrix (Fin 2) (Fin 2) ℂ)),
       (∀ p ∈ L, p.1 ≠ p.2.1 ∧ QuantumCircuit.IsSpecialTwo p.2.2) →
       ∃ W : Matrix.specialUnitaryGroup (ι → F2) ℂ, W ∈ K ∧
-        W.1 = (L.map fun p => QuantumCircuit.twoLevel p.1 p.2.1 p.2.2).prod := by
+        W.val = (L.map fun p => QuantumCircuit.twoLevel p.1 p.2.1 p.2.2).prod := by
     intro L
     induction L with
     | nil => intro _; exact ⟨1, one_mem K, rfl⟩
@@ -3079,7 +3087,7 @@ theorem cliffordT_dense_specialUnitaryGroup {ι : Type*} [Fintype ι] [Decidable
       obtain ⟨W, hW, hWeq⟩ := ih fun q hq => hL q (List.mem_cons_of_mem p hq)
       refine ⟨⟨QuantumCircuit.twoLevel p.1 p.2.1 p.2.2, htl⟩ * W,
         mul_mem (htwoLevel hp.1 hp.2) hW, ?_⟩
-      change QuantumCircuit.twoLevel p.1 p.2.1 p.2.2 * W.1 = _
+      change QuantumCircuit.twoLevel p.1 p.2.1 p.2.2 * W.val = _
       rw [hWeq]
       simp
   obtain ⟨W, hW, hWeq⟩ := hlist l hlg
@@ -3092,14 +3100,14 @@ open scoped Matrix.Norms.L2Operator in
 approximated to arbitrary accuracy `ε > 0` by a determinant-one `Clifford + T` unitary `W`. -/
 theorem exists_cliffordT_approx_specialUnitary {ι : Type*} [Fintype ι] [DecidableEq ι]
     (U : Matrix.specialUnitaryGroup (ι → F2) ℂ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ W ∈ cliffordTSubgroup ι, W.1.det = 1 ∧ ‖W.1 - U.1‖ < ε := by
+    ∃ W ∈ cliffordTSubgroup ι, W.val.det = 1 ∧ ‖W.val - U.val‖ < ε := by
   have hmem : U ∈ closure (cliffordTSpecialSubgroup ι :
       Set (Matrix.specialUnitaryGroup (ι → F2) ℂ)) :=
     cliffordT_dense_specialUnitaryGroup U
   rw [Metric.mem_closure_iff] at hmem
   obtain ⟨W, hW, hdist⟩ := hmem ε hε
-  refine ⟨specialUnitaryToUnitary ι W, hW, W.2.2, ?_⟩
-  change ‖W.1 - U.1‖ < ε
+  refine ⟨specialUnitaryToUnitary ι W, hW, W.property.2, ?_⟩
+  change ‖W.val - U.val‖ < ε
   simpa [Subtype.dist_eq, dist_eq_norm, norm_sub_rev] using hdist
 
 open scoped Matrix.Norms.L2Operator in
@@ -3108,20 +3116,20 @@ approximated to arbitrary accuracy `ε > 0` by a global phase times a `Clifford 
 theorem exists_cliffordT_approx_unitary_upToPhase {ι : Type*} [Fintype ι] [DecidableEq ι]
     (U : Matrix.unitaryGroup (ι → F2) ℂ) {ε : ℝ} (hε : 0 < ε) :
     ∃ (μ : ℂ) (W : Matrix.unitaryGroup (ι → F2) ℂ),
-      ‖μ‖ = 1 ∧ W ∈ cliffordTSubgroup ι ∧ ‖μ • W.1 - U.1‖ < ε := by
+      ‖μ‖ = 1 ∧ W ∈ cliffordTSubgroup ι ∧ ‖μ • W.val - U.val‖ < ε := by
   have hpos : 0 < Fintype.card (ι → F2) := Fintype.card_pos_iff.mpr ⟨fun _ => 0⟩
-  have hdet_norm : ‖U.1.det‖ = 1 := by
-    have h := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff'.mp U.2)
+  have hdet_norm : ‖U.val.det‖ = 1 := by
+    have h := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff'.mp U.property)
     rw [Matrix.det_mul, Matrix.det_one, Matrix.star_eq_conjTranspose,
       Matrix.det_conjTranspose, Complex.star_def, Complex.conj_mul'] at h
     exact_mod_cast (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp
       (by exact_mod_cast h)
-  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq U.1.det hpos
+  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq U.val.det hpos
   have hμn : ‖μ‖ = 1 := by
     have h : ‖μ‖ ^ Fintype.card (ι → F2) = 1 := by rw [← norm_pow, hμ, hdet_norm]
     exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) hpos.ne').mp h
   have hμ0 : μ ≠ 0 := fun h => by simp [h] at hμn
-  set U' : Matrix (ι → F2) (ι → F2) ℂ := μ⁻¹ • U.1
+  set U' : Matrix (ι → F2) (ι → F2) ℂ := μ⁻¹ • U.val
   have hU'su : U' ∈ Matrix.specialUnitaryGroup (ι → F2) ℂ := by
     rw [Matrix.mem_specialUnitaryGroup_iff]
     refine ⟨?_, ?_⟩
@@ -3130,12 +3138,12 @@ theorem exists_cliffordT_approx_unitary_upToPhase {ι : Type*} [Fintype ι] [Dec
         show star μ⁻¹ * μ⁻¹ = 1 by
           rw [star_inv₀, ← mul_inv, Complex.star_def, Complex.conj_mul', hμn]; simp,
         one_smul]
-      exact Matrix.mem_unitaryGroup_iff'.mp U.2
+      exact Matrix.mem_unitaryGroup_iff'.mp U.property
     · rw [Matrix.det_smul, inv_pow, hμ, inv_mul_cancel₀]
       intro h; rw [h] at hdet_norm; simp at hdet_norm
   obtain ⟨W, hW, -, happrox⟩ := exists_cliffordT_approx_specialUnitary ⟨U', hU'su⟩ hε
   refine ⟨μ, W, hμn, hW, ?_⟩
-  have hsub : μ • W.1 - U.1 = μ • (W.1 - U') := by
+  have hsub : μ • W.val - U.val = μ • (W.val - U') := by
     simp only [U', smul_sub, smul_smul, mul_inv_cancel₀ hμ0, one_smul]
   rw [hsub, norm_smul, hμn, one_mul]
   exact happrox
@@ -3146,12 +3154,13 @@ theorem exists_cliffordT_approx_unitary_upToPhase {ι : Type*} [Fintype ι] [Dec
 noncomputable def cnotSinglePhaseSubgroup (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Subgroup (Matrix.unitaryGroup (ι → F2) ℂ) :=
   Subgroup.closure
-    ({U | ∃ μ : ℂ, ‖μ‖ = 1 ∧ U.1 = μ • 1} ∪
+    ({U | ∃ μ : ℂ, ‖μ‖ = 1 ∧ U.val = μ • 1} ∪
      {U | ∃ (j : ι) (u : Matrix.unitaryGroup F2 ℂ),
-        U = ⟨Qubit.onSite j u.1, onSite_mem_unitaryGroup j u.2⟩} ∪
+        U = ⟨Qubit.onSite j u.val, onSite_mem_unitaryGroup j u.property⟩} ∪
      {U | ∃ (c t : ι) (h : c ≠ t),
         U = ⟨Clifford.cnot c t, Clifford.cnot_mem_unitaryGroup h⟩})
 
+set_option linter.longDeclaration false in
 /-- **Exact `n`-qubit universality of `CNOT` + single-qubit `U(2)` + global phases**, derived
 directly from `QICLean.Circuit.Compile.Universality.isGateProduct_sitesAndPairs` and the exact
 two-qubit synthesis `twoQubit_mem_cnotSingleSubgroup`. -/
@@ -3160,7 +3169,7 @@ theorem unitary_mem_cnotSinglePhase_of_sitesAndPairs {ι : Type} [Fintype ι] [D
     U ∈ cnotSinglePhaseSubgroup ι := by
   let X : ι → Type := fun _ => F2
   let Γ := QuantumCircuit.Geometry.sitesAndPairs ι 1 1
-  obtain ⟨c, -, hc⟩ := QuantumCircuit.isGateProduct_sitesAndPairs (S := ι) (X := X) 1 1 U.2
+  obtain ⟨c, -, hc⟩ := QuantumCircuit.isGateProduct_sitesAndPairs (S := ι) (X := X) 1 1 U.property
   have hphase : ∀ (μ : ℂ) (hμ : ‖μ‖ = 1),
       (⟨μ • 1, by
         rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
@@ -3188,7 +3197,7 @@ theorem unitary_mem_cnotSinglePhase_of_sitesAndPairs {ι : Type} [Fintype ι] [D
     intro u hu
     have hprod_finset : ∀ (S : Finset ι),
         ∃ V : Matrix.unitaryGroup (ι → F2) ℂ, V ∈ cnotSinglePhaseSubgroup ι ∧
-          V.1 = Matrix.piKronecker fun j => if j ∈ S then u j else 1 := by
+          V.val = Matrix.piKronecker fun j => if j ∈ S then u j else 1 := by
       intro S
       induction S using Finset.induction_on with
       | empty =>
@@ -3198,7 +3207,7 @@ theorem unitary_mem_cnotSinglePhase_of_sitesAndPairs {ι : Type} [Fintype ι] [D
         obtain ⟨V, hV, hVeq⟩ := ih
         refine ⟨⟨Qubit.onSite a (u a), onSite_mem_unitaryGroup a (hu a)⟩ * V,
           mul_mem (honSite a (hu a)) hV, ?_⟩
-        change Qubit.onSite a (u a) * V.1 = _
+        change Qubit.onSite a (u a) * V.val = _
         have hon : Qubit.onSite a (u a) =
             Matrix.piKronecker (Function.update (fun _ => (1 : Matrix F2 F2 ℂ)) a (u a)) := rfl
         rw [hon, hVeq, Matrix.piKronecker_mul]
@@ -3264,7 +3273,7 @@ theorem unitary_mem_cnotSinglePhase_of_sitesAndPairs {ι : Type} [Fintype ι] [D
           · exact ⟨1, hw1⟩
       let e : ManyBody.RegionConfig X ({a} ∪ {b}) ≃ (Fin 2 → F2) :=
         { toFun := fun σ i => if h : i = 0 then σ ⟨a, by simp⟩ else σ ⟨b, by simp⟩
-          invFun := fun s v => if h : v.1 = a then s 0 else s 1
+          invFun := fun s v => if h : v.val = a then s 0 else s 1
           left_inv := fun σ => by
             funext ⟨v, hv⟩
             rcases Finset.mem_union.mp hv with ha' | hb'
@@ -3282,13 +3291,13 @@ theorem unitary_mem_cnotSinglePhase_of_sitesAndPairs {ι : Type} [Fintype ι] [D
       have hplace : ∀ (W : Matrix.unitaryGroup (Fin 2 → F2) ℂ),
           W ∈ cnotSingleSubgroup →
           ∃ U' : Matrix.unitaryGroup (ι → F2) ℂ,
-            U' ∈ cnotSinglePhaseSubgroup ι ∧ U'.1 = ManyBody.placeAlong (X := X) w W.1 := by
+            U' ∈ cnotSinglePhaseSubgroup ι ∧ U'.val = ManyBody.placeAlong (X := X) w W.val := by
         intro W hW
         induction hW using Subgroup.closure_induction with
         | mem Z hZ =>
           rcases hZ with ⟨j, u, rfl⟩ | (rfl | rfl)
-          · have heq' : ManyBody.placeAlong (X := X) w (Qubit.onSite j u.1) =
-                Qubit.onSite (w j) u.1 := by
+          · have heq' : ManyBody.placeAlong (X := X) w (Qubit.onSite j u.val) =
+                Qubit.onSite (w j) u.val := by
               ext x y
               rw [ManyBody.placeAlong_apply, onSite_apply, onSite_apply]
               have hiff : ((∀ v, (∀ k, w k ≠ v) → x v = y v) ∧
@@ -3311,8 +3320,8 @@ theorem unitary_mem_cnotSinglePhase_of_sitesAndPairs {ι : Type} [Fintype ι] [D
                 · have h2 : ¬∀ k ≠ j, x (w k) = y (w k) := fun h2 => h (hiff.mp ⟨h1, h2⟩)
                   rw [ite_eq_left h1, ite_eq_right h2]
                 · rw [ite_eq_right h1]
-            exact ⟨⟨Qubit.onSite (w j) u.1, onSite_mem_unitaryGroup (w j) u.2⟩,
-              honSite (w j) u.2, heq'.symm⟩
+            exact ⟨⟨Qubit.onSite (w j) u.val, onSite_mem_unitaryGroup (w j) u.property⟩,
+              honSite (w j) u.property, heq'.symm⟩
           · have heq : ManyBody.placeAlong (X := X) w (Clifford.cnot (0 : Fin 2) 1) =
                 Clifford.cnot a b := by
               ext x y
@@ -3422,12 +3431,12 @@ theorem unitary_mem_cnotSinglePhase_of_sitesAndPairs {ι : Type} [Fintype ι] [D
           obtain ⟨U₁, hU₁, h₁⟩ := ih₁
           obtain ⟨U₂, hU₂, h₂⟩ := ih₂
           refine ⟨U₁ * U₂, mul_mem hU₁ hU₂, ?_⟩
-          change U₁.1 * U₂.1 = ManyBody.placeAlong (X := X) w (W₁.1 * W₂.1)
+          change U₁.val * U₂.val = ManyBody.placeAlong (X := X) w (W₁.val * W₂.val)
           rw [h₁, h₂, ManyBody.placeAlong_mul]
         | inv W₁ _ ih₁ =>
           obtain ⟨U₁, hU₁, h₁⟩ := ih₁
           refine ⟨U₁⁻¹, inv_mem hU₁, ?_⟩
-          change U₁.1ᴴ = ManyBody.placeAlong (X := X) w W₁.1ᴴ
+          change U₁.valᴴ = ManyBody.placeAlong (X := X) w W₁.valᴴ
           rw [h₁, ManyBody.placeAlong_conjTranspose]
       have hplace_eq : ManyBody.place (Γ.cell (.inr ⟨(a, b), hab⟩)) V =
           ManyBody.placeAlong (X := X) w M := by
@@ -3449,9 +3458,9 @@ theorem unitary_mem_cnotSinglePhase_of_sitesAndPairs {ι : Type} [Fintype ι] [D
               · change b ≠ v; exact Ne.symm hv.2)
         simp only [hiff]
         split_ifs
-        · change V (fun u => x u.1) (fun u => y u.1) =
+        · change V (fun u => x u.val) (fun u => y u.val) =
               V (e.symm fun u => x (w u)) (e.symm fun u => y (w u))
-          have hcfg : ∀ (z : ι → F2), (fun u : {v // v ∈ ({a} ∪ {b} : Finset ι)} => z u.1) =
+          have hcfg : ∀ (z : ι → F2), (fun u : {v // v ∈ ({a} ∪ {b} : Finset ι)} => z u.val) =
               e.symm (fun u => z (w u)) := by
             intro z
             funext ⟨v, hv⟩
@@ -3475,7 +3484,7 @@ theorem unitary_mem_cnotSinglePhase_of_sitesAndPairs {ι : Type} [Fintype ι] [D
   have hlayer : ∀ (L : QuantumCircuit.Layer Γ QuantumCircuit.KrausGate X X)
       (hL : L.Forall QuantumCircuit.KrausGate.ev KrausFamily.IsUnitary) (i : L.Index),
       ∃ V : Matrix.unitaryGroup (ι → F2) ℂ, V ∈ cnotSinglePhaseSubgroup ι ∧
-        V.1 = L.kraus QuantumCircuit.KrausGate.ev i := by
+        V.val = L.kraus QuantumCircuit.KrausGate.ev i := by
     intro L hL i
     obtain ⟨l, hl_nodup, hl_mem⟩ := Finset.exists_list_nodup_eq (Finset.univ : Finset L.cells)
     have hall : ∀ x : L.cells, x ∈ l := fun x => by
@@ -3484,7 +3493,7 @@ theorem unitary_mem_cnotSinglePhase_of_sitesAndPairs {ι : Type} [Fintype ι] [D
       hl_nodup hall i
     have hcells_prod : ∀ (ls : List L.cells),
         ∃ V : Matrix.unitaryGroup (ι → F2) ℂ, V ∈ cnotSinglePhaseSubgroup ι ∧
-          V.1 = (ls.map fun x : L.cells =>
+          V.val = (ls.map fun x : L.cells =>
             ManyBody.place (Γ.cell x) (QuantumCircuit.KrausGate.ev (L.gate x) (i.1 x))).prod := by
       intro ls
       induction ls with
@@ -3496,7 +3505,7 @@ theorem unitary_mem_cnotSinglePhase_of_sitesAndPairs {ι : Type} [Fintype ι] [D
           exact ((hL.1 x).2 (i.1 x)).1
         refine ⟨⟨ManyBody.place (Γ.cell x) (QuantumCircuit.KrausGate.ev (L.gate x) (i.1 x)),
             ManyBody.place_mem_unitaryGroup hxu⟩ * V,
-          mul_mem (hcell x.1 _ hxu) hV, ?_⟩
+          mul_mem (hcell x.val _ hxu) hV, ?_⟩
         simp [hVeq]
     obtain ⟨V₁, hV₁, hV₁eq⟩ := hcells_prod l
     have hons := hpiKron (L.onsiteOp i) (L.onsiteOp_mem_unitaryGroup hL i)
@@ -3508,7 +3517,7 @@ theorem unitary_mem_cnotSinglePhase_of_sitesAndPairs {ι : Type} [Fintype ι] [D
       (hLs : ∀ L ∈ Ls, L.Forall QuantumCircuit.KrausGate.ev KrausFamily.IsUnitary)
       (p : (QuantumCircuit.Circuit.seq Ls).Index),
       ∃ V : Matrix.unitaryGroup (ι → F2) ℂ, V ∈ cnotSinglePhaseSubgroup ι ∧
-        V.1 = (QuantumCircuit.Circuit.seq Ls).kraus QuantumCircuit.KrausGate.ev p := by
+        V.val = (QuantumCircuit.Circuit.seq Ls).kraus QuantumCircuit.KrausGate.ev p := by
     intro Ls
     induction Ls with
     | nil =>
@@ -3519,7 +3528,7 @@ theorem unitary_mem_cnotSinglePhase_of_sitesAndPairs {ι : Type} [Fintype ι] [D
       obtain ⟨V₁, hV₁, hV₁eq⟩ := hlayer L (hLs L List.mem_cons_self) i
       obtain ⟨V₂, hV₂, hV₂eq⟩ := ih (fun L' hL' => hLs L' (List.mem_cons_of_mem L hL')) p
       refine ⟨V₂ * V₁, mul_mem hV₂ hV₁, ?_⟩
-      change V₂.1 * V₁.1 = _
+      change V₂.val * V₁.val = _
       rw [hV₁eq, hV₂eq]
       rfl
   obtain ⟨V, hV, hVeq⟩ := hseq c.layers c.isUnitary (default : c.toCircuit.Index)
@@ -3531,7 +3540,7 @@ theorem unitary_mem_cnotSinglePhase_of_sitesAndPairs {ι : Type} [Fintype ι] [D
     apply Subtype.ext
     rw [← hc, QuantumCircuit.UnitaryCircuit.op]
     change c.phase • c.toCircuit.kraus QuantumCircuit.KrausGate.ev default =
-      (c.phase • (1 : Matrix (ι → F2) (ι → F2) ℂ)) * V.1
+      (c.phase • (1 : Matrix (ι → F2) (ι → F2) ℂ)) * V.val
     rw [hVeq, Matrix.smul_mul, Matrix.one_mul]
     rfl
   rw [hUeq]
@@ -3712,7 +3721,7 @@ theorem op_toUnitaryCircuit_append {ι : Type} [Fintype ι] [DecidableEq ι]
 finite list of positive `{H, T, CNOT}` gates compiled to a `QICLean` `UnitaryCircuit`. -/
 theorem exists_toUnitaryCircuit_eq {ι : Type} [Fintype ι] [DecidableEq ι]
     {W : Matrix.unitaryGroup (ι → F2) ℂ} (hW : W ∈ cliffordTSubgroup ι) :
-    ∃ gs : List (CliffordTGate ι), (toUnitaryCircuit gs).op = W.1 := by
+    ∃ gs : List (CliffordTGate ι), (toUnitaryCircuit gs).op = W.val := by
   have hH_invol : ∀ j : ι, Clifford.hadamard j * Clifford.hadamard j = 1 := by
     intro j
     have h1 : Qubit.hadamard * Qubit.hadamard = 1 := by
@@ -3889,9 +3898,9 @@ theorem exists_qicCircuit_cliffordT_approx {ι : Type} [Fintype ι] [DecidableEq
       let c := CliffordTCircuit.toUnitaryCircuit gs
       c.phase = 1 ∧
       c.toCircuit.kraus QuantumCircuit.KrausGate.ev default = c.op ∧
-      ‖c.op - U.1‖ < ε ∧
+      ‖c.op - U.val‖ < ε ∧
       ∀ ρ : Matrix (ι → F2) (ι → F2) ℂ,
-        ‖c.toCircuit.map QuantumCircuit.KrausGate.ev ρ - U.1 * ρ * U.1ᴴ‖ ≤ 2 * ε * ‖ρ‖ := by
+        ‖c.toCircuit.map QuantumCircuit.KrausGate.ev ρ - U.val * ρ * U.valᴴ‖ ≤ 2 * ε * ‖ρ‖ := by
   obtain ⟨W, hW, -, happrox⟩ := exists_cliffordT_approx_specialUnitary U hε
   obtain ⟨gs, hgs⟩ := CliffordTCircuit.exists_toUnitaryCircuit_eq hW
   refine ⟨gs, ?_, ?_, ?_, ?_⟩
@@ -3908,8 +3917,8 @@ theorem exists_qicCircuit_cliffordT_approx {ι : Type} [Fintype ι] [DecidableEq
         simp [QuantumCircuit.UnitaryCircuit.op, CliffordTCircuit.phase_toUnitaryCircuit, c]
       rw [hkraus]
     rw [hmap, hgs]
-    calc ‖W.1 * ρ * W.1ᴴ - U.1 * ρ * U.1ᴴ‖
-        ≤ 2 * ‖W.1 - U.1‖ * ‖ρ‖ := norm_conj_sub_le W.2 U.2.1 ρ
+    calc ‖W.val * ρ * W.valᴴ - U.val * ρ * U.valᴴ‖
+        ≤ 2 * ‖W.val - U.val‖ * ‖ρ‖ := norm_conj_sub_le W.property U.property.1 ρ
       _ ≤ 2 * ε * ‖ρ‖ := by gcongr
 
 open scoped Matrix.Norms.L2Operator in
@@ -3922,7 +3931,7 @@ theorem exists_qicCircuit_cliffordT_channel_approx {ι : Type} [Fintype ι] [Dec
     ∃ gs : List (CliffordTGate ι),
       let c := CliffordTCircuit.toUnitaryCircuit gs
       ∀ ρ : Matrix (ι → F2) (ι → F2) ℂ,
-        ‖c.toCircuit.map QuantumCircuit.KrausGate.ev ρ - U.1 * ρ * U.1ᴴ‖ ≤ 2 * ε * ‖ρ‖ := by
+        ‖c.toCircuit.map QuantumCircuit.KrausGate.ev ρ - U.val * ρ * U.valᴴ‖ ≤ 2 * ε * ‖ρ‖ := by
   obtain ⟨μ, W, hμ, hW, happrox⟩ := exists_cliffordT_approx_unitary_upToPhase U hε
   obtain ⟨gs, hgs⟩ := CliffordTCircuit.exists_toUnitaryCircuit_eq hW
   refine ⟨gs, fun ρ => ?_⟩
@@ -3934,18 +3943,18 @@ theorem exists_qicCircuit_cliffordT_channel_approx {ι : Type} [Fintype ι] [Dec
     have hkraus : c.toCircuit.kraus QuantumCircuit.KrausGate.ev default = c.op := by
       simp [QuantumCircuit.UnitaryCircuit.op, CliffordTCircuit.phase_toUnitaryCircuit, c]
     rw [hkraus]
-  have hphase_conj : (μ • W.1) * ρ * (μ • W.1)ᴴ = W.1 * ρ * W.1ᴴ := by
+  have hphase_conj : (μ • W.val) * ρ * (μ • W.val)ᴴ = W.val * ρ * W.valᴴ := by
     rw [Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul, smul_smul,
       Complex.star_def, Complex.conj_mul', hμ]
     simp
-  have hμW_u : μ • W.1 ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
+  have hμW_u : μ • W.val ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
     rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
       Matrix.smul_mul, Matrix.mul_smul, smul_smul, Complex.star_def, Complex.conj_mul', hμ]
-    have hW1 : W.1ᴴ * W.1 = 1 := Unitary.star_mul_self_of_mem W.2
+    have hW1 : W.valᴴ * W.val = 1 := Unitary.star_mul_self_of_mem W.property
     simp [hW1]
   rw [hmap, hgs, ← hphase_conj]
-  calc ‖(μ • W.1) * ρ * (μ • W.1)ᴴ - U.1 * ρ * U.1ᴴ‖
-      ≤ 2 * ‖μ • W.1 - U.1‖ * ‖ρ‖ := norm_conj_sub_le hμW_u U.2 ρ
+  calc ‖(μ • W.val) * ρ * (μ • W.val)ᴴ - U.val * ρ * U.valᴴ‖
+      ≤ 2 * ‖μ • W.val - U.val‖ * ‖ρ‖ := norm_conj_sub_le hμW_u U.property ρ
     _ ≤ 2 * ε * ‖ρ‖ := by gcongr
 
 end MultiQubitUniversality

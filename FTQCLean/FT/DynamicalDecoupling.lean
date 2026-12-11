@@ -261,10 +261,10 @@ omit [NormedAlgebra ℂ 𝔸] [CompleteSpace 𝔸] [NormOneClass 𝔸] [CStarRin
 theorem star_mul_mul_pow (u : unitary 𝔸) (x : 𝔸) (k : ℕ) :
     (star (u : 𝔸) * x * u) ^ k = star (u : 𝔸) * x ^ k * u := by
   induction k with
-  | zero => simp [Unitary.star_mul_self_of_mem u.2]
+  | zero => simp [Unitary.star_mul_self_of_mem u.property]
   | succ k ih =>
     rw [pow_succ, ih, pow_succ]
-    have h : (u : 𝔸) * star (u : 𝔸) = 1 := Unitary.mul_star_self_of_mem u.2
+    have h : (u : 𝔸) * star (u : 𝔸) = 1 := Unitary.mul_star_self_of_mem u.property
     calc star (u : 𝔸) * x ^ k * u * (star (u : 𝔸) * x * u) =
         star (u : 𝔸) * x ^ k * ((u : 𝔸) * star (u : 𝔸)) * x * u := by noncomm_ring
       _ = _ := by rw [h, mul_one, mul_assoc (star (u : 𝔸)) (x ^ k) x]
@@ -284,8 +284,8 @@ theorem star_mul_exp_mul (u : unitary 𝔸) (x : 𝔸) :
 omit [NormedAlgebra ℂ 𝔸] [CompleteSpace 𝔸] [NormOneClass 𝔸] in
 /-- Conjugation by a unitary preserves the norm in a C⋆-algebra. -/
 theorem norm_star_mul_mul (u : unitary 𝔸) (x : 𝔸) : ‖star (u : 𝔸) * x * u‖ = ‖x‖ := by
-  rw [CStarRing.norm_mul_mem_unitary _ u.2,
-    CStarRing.norm_mem_unitary_mul _ (Unitary.star_mem u.2)]
+  rw [CStarRing.norm_mul_mem_unitary _ u.property,
+    CStarRing.norm_mem_unitary_mul _ (Unitary.star_mem u.property)]
 
 omit [NormOneClass 𝔸] [CStarRing 𝔸] in
 /-- The toggling-frame evolution is the product of the exponentials of the conjugated
@@ -683,11 +683,11 @@ theorem echo_average (B : Fin 4 → Matrix b b ℂ) :
   have hXX : pauliX * pauliX * pauliX = pauliX := by
     rw [pauliX_mul_self, Matrix.one_mul]
   have hXY : pauliX * pauliY * pauliX = (-1 : ℂ) • pauliY :=
-    qubit_ext (by simp [mul_apply, sum_zmod_two]) (by simp [mul_apply, sum_zmod_two])
-      (by simp [mul_apply, sum_zmod_two]) (by simp [mul_apply, sum_zmod_two])
+    qubit_ext (by simp [Matrix.mul_apply, sum_zmod_two]) (by simp [Matrix.mul_apply, sum_zmod_two])
+      (by simp [Matrix.mul_apply, sum_zmod_two]) (by simp [Matrix.mul_apply, sum_zmod_two])
   have hXZ : pauliX * pauliZ * pauliX = (-1 : ℂ) • pauliZ :=
-    qubit_ext (by simp [mul_apply, sum_zmod_two]) (by simp [mul_apply, sum_zmod_two])
-      (by simp [mul_apply, sum_zmod_two]) (by simp [mul_apply, sum_zmod_two])
+    qubit_ext (by simp [Matrix.mul_apply, sum_zmod_two]) (by simp [Matrix.mul_apply, sum_zmod_two])
+      (by simp [Matrix.mul_apply, sum_zmod_two]) (by simp [Matrix.mul_apply, sum_zmod_two])
   rw [pauliHamiltonian_eq]
   simp only [echoFrames, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     star_pauliPulse_mul_mul, add_zero]

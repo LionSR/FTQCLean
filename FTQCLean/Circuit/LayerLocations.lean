@@ -35,15 +35,15 @@ omit [Fintype S] in
 theorem locationAt_eq (L : Layer Γ G X Y) (v : L.Location) (w : S) (hit : w ∈ v.sites L) :
     L.locationAt w = v := by
   rcases v with b|v
-  · have h : w ∈ L.cells.biUnion Γ.cell := mem_biUnion.mpr ⟨b.val,b.2,hit⟩
+  · have h : w ∈ L.cells.biUnion Γ.cell := mem_biUnion.mpr ⟨b.val,b.property,hit⟩
     rw [locationAt,dite_eq_left h]
     congr 1
     apply Subtype.ext
     by_contra ne
-    exact disjoint_left.mp (L.pairwiseDisjoint (mem_biUnion.mp h).choose_spec.1 b.2 ne)
+    exact disjoint_left.mp (L.pairwiseDisjoint (mem_biUnion.mp h).choose_spec.1 b.property ne)
       (mem_biUnion.mp h).choose_spec.2 hit
   · obtain rfl := mem_singleton.mp hit
-    simp [locationAt,v.2]
+    simp [locationAt,v.property]
 
 open scoped Classical in
 theorem card_locations_meeting_le (L : Layer Γ G X Y) (A : Finset S) :

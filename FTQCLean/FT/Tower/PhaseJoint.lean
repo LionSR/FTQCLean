@@ -396,10 +396,10 @@ theorem ec_joint (β : L → Bool) (F : Site P → Fault) (k : Lnk P) (sX sZ : P
     (hrz : ∀ a, rZ (DagExRec.Site.ec k a) = (run (ftBasis P (fun l => !β l) true) (ecProg P k)
       (fun s => (F s).2) 0 sZ).r (DagExRec.Site.ec k a))
     (hs : ∃ a₀, ∀ a, a ≠ a₀ → F (DagExRec.Site.ec k a) = 0) :
-    JN (bw (run (ftBasis P β false) (ecProg P k) (fun s => (F s).1) 0 sX) k.1.2 +
-        (trEC P false k rX trx).est k.1.2)
-      (bw (run (ftBasis P (fun l => !β l) true) (ecProg P k) (fun s => (F s).2) 0 sZ) k.1.2 +
-        (trEC P true k rZ trz).est k.1.2) := by
+    JN (bw (run (ftBasis P β false) (ecProg P k) (fun s => (F s).1) 0 sX) k.val.2 +
+        (trEC P false k rX trx).est k.val.2)
+      (bw (run (ftBasis P (fun l => !β l) true) (ecProg P k) (fun s => (F s).2) 0 sZ) k.val.2 +
+        (trEC P true k rZ trz).est k.val.2) := by
   set s1X := run (ftBasis P β false) (halfProg P k false) (fun s => (F s).1) 0 sX
   set s1Z := run (ftBasis P (fun l => !β l) true) (halfProg P k false) (fun s => (F s).2) 0 sZ
   have hsX : run (ftBasis P β false) (ecProg P k) (fun s => (F s).1) 0 sX =
@@ -436,7 +436,7 @@ theorem ec_joint (β : L → Bool) (F : Site P → Fault) (k : Lnk P) (sX sZ : P
       rw [ha₀ _ this]
       rfl
     have hX := ((b₅ hc).2.2.1 rfl).1
-    have ex : (trHalf P (false + true) k true rX tr1x).est k.1.2 = tr1x.est k.1.2 +
+    have ex : (trHalf P (false + true) k true rX tr1x).est k.val.2 = tr1x.est k.val.2 +
         p0est (pRec (es P k true) (run (ftBasis P β false) (halfProg P k true)
           (fun s => (F s).1) 0 s1X).r) := by
       have hp : pRec (es P k true) rX = pRec (es P k true) (run (ftBasis P β false)
@@ -446,9 +446,9 @@ theorem ec_joint (β : L → Bool) (F : Site P → Fault) (k : Lnk P) (sX sZ : P
         rw [hrx, hsX]
       have e2 : (false + true : Bool) = true := rfl
       simp only [trHalf, e2, ↓reduceIte, Function.update_self, hp]
-    have ez : (trHalf P (true + true) k true rZ tr1z).est k.1.2 = tr1z.est k.1.2 +
+    have ez : (trHalf P (true + true) k true rZ tr1z).est k.val.2 = tr1z.est k.val.2 +
         corr (syn (hRec (es P k true) (run (ftBasis P (fun l => !β l) true) (halfProg P k true)
-          (fun s => (F s).2) 0 s1Z).r + tr1z.est k.1.2)) := by
+          (fun s => (F s).2) 0 s1Z).r + tr1z.est k.val.2)) := by
       have hp : hRec (es P k true) rZ = hRec (es P k true) (run (ftBasis P (fun l => !β l) true)
           (halfProg P k true) (fun s => (F s).2) 0 s1Z).r := by
         funext i
@@ -462,19 +462,19 @@ theorem ec_joint (β : L → Bool) (F : Site P → Fault) (k : Lnk P) (sX sZ : P
       fun g => rfl
     have hS : ∃ g₀, ∀ g, g ≠ g₀ → F (es P k true g) = 0 :=
       ⟨a₀.2, fun g hg => ha₀ _ fun he => hg (by rw [← he])⟩
-    have hj := half_joint (ωX := 0) (ωZ := 0) (Sum.inl k.1.2) (eb k true) (eb_injective k true)
+    have hj := half_joint (ωX := 0) (ωZ := 0) (Sum.inl k.val.2) (eb k true) (eb_injective k true)
       (fun c he => by simp [eb] at he) (es P k true) (es_injective k true) hβX hβZ F hS s1X s1Z
-      (tr1x.est k.1.2) (tr1z.est k.1.2) hX
+      (tr1x.est k.val.2) (tr1z.est k.val.2) hX
     convert hj using 2 <;> funext i <;> simp only [bw, halfProg]
 
 /-- **The EC gadgets of the outgoing links of `l`, in both pictures**: on the block of a link
 whose EC gadget has at most one fault, the errors left are jointly bounded. -/
 theorem ecs_joint (β : L → Bool) (F : Site P → Fault) (l : L) : ∀ (qs : List Q), qs.Nodup →
     ∀ (sX sZ : PSt (FQ P) (Site P)) (trx trz : TrSt Q L) (rX rZ : Site P → Bool),
-    (∀ (k : Lnk P) a, k.1.1 = l → k.1.2 ∈ qs → rX (DagExRec.Site.ec k a) =
+    (∀ (k : Lnk P) a, k.val.1 = l → k.val.2 ∈ qs → rX (DagExRec.Site.ec k a) =
       (run (ftBasis P β false) (ecsOf P l qs) (fun s => (F s).1) 0 sX).r
         (DagExRec.Site.ec k a)) →
-    (∀ (k : Lnk P) a, k.1.1 = l → k.1.2 ∈ qs → rZ (DagExRec.Site.ec k a) =
+    (∀ (k : Lnk P) a, k.val.1 = l → k.val.2 ∈ qs → rZ (DagExRec.Site.ec k a) =
       (run (ftBasis P (fun l => !β l) true) (ecsOf P l qs) (fun s => (F s).2) 0 sZ).r
         (DagExRec.Site.ec k a)) →
     ∀ q ∈ qs, ∀ hk : BitTower.IsLink (skel P) (l, q),
@@ -519,10 +519,10 @@ theorem ecs_joint (β : L → Bool) (F : Site P → Fault) (l : L) : ∀ (qs : L
       obtain ⟨k1, k2⟩ := i1Z q (Or.inl hnd.1)
       rw [j1, j2, k1, k2]
       simp only [dite_eq_left hk]
-      have hne : ∀ (k' : Lnk P) (a a' : Bool × HLoc), k'.1.1 = l → k'.1.2 ∈ qs →
+      have hne : ∀ (k' : Lnk P) (a a' : Bool × HLoc), k'.val.1 = l → k'.val.2 ∈ qs →
           (DagExRec.Site.ec (⟨(l, q), hk⟩ : Lnk P) a : Site P) ≠ DagExRec.Site.ec k' a' :=
         fun k' a a' _ hq'' => ec_ne_of_snd_ne (k := ⟨(l, q), hk⟩) (k' := k')
-          (fun he => hnd.1 (by rw [show q = k'.1.2 from he]; exact hq'')) a a'
+          (fun he => hnd.1 (by rw [show q = k'.val.2 from he]; exact hq'')) a a'
       refine ec_joint β F ⟨(l, q), hk⟩ sX sZ trx trz rX rZ (fun a => ?_) (fun a => ?_) hs
       · rw [hrx _ a rfl List.mem_cons_self, i3X _ fun k' a' hk' hq'' => hne k' a a' hk' hq'',
           dite_eq_left hk]

@@ -569,9 +569,18 @@ theorem mbSimCh_correctL (hff : Λ.FedOrFresh) (hσf : ∀ b, place1 b (Q.filt 0
       Q.gDec B * (r.rectK j cut).op a * (Q.gDec B)ᴴ *
         ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S ρ) = (C.gate j).op g ⊗ₖ A := by
     rintro ⟨a₁, a₂⟩
+    -- Transport `a₂` along `listK` of `realizationOfCh r` (the same maps) without unifying the
+    -- two simulation structures, which is expensive.
+    have e : (Q.realizationOfCh r).listK outs = r.listK outs := by
+      simp only [MBSim.Realization.listK, realizationOfCh]
+    have key : ∀ (X Y : KFam (B → Y)) (e : X = Y) (a : Y.idx),
+        X.op (cast (congrArg KFam.idx e).symm a) = Y.op a := by
+      rintro X _ rfl a
+      rfl
     obtain ⟨K, hK, hKc⟩ := listK_op_eqP (Q.realizationOfCh r) outs (fun k hk k' hk' hkk' =>
         Λ.lblk_inj k k' ((Finset.mem_filter.1 hk).2.1.trans (Finset.mem_filter.1 hk').2.1.symm)
-          hkk') a₂
+          hkk') (cast (congrArg KFam.idx e).symm a₂)
+    rw [key _ _ e a₂] at hK
     obtain ⟨g, hG⟩ := (r.gad_adm j).2 a₁
     have hρsum' : ∑ b ∈ Λ.blk j, ρ b = ∑ k ∈ ins, sk k := hρsum
     have hr : ∑ b ∈ Λ.blk j, ρ b + s ≤ t := by omega
@@ -585,7 +594,7 @@ theorem mbSimCh_correctL (hff : Λ.FedOrFresh) (hσf : ∀ b, place1 b (Q.filt 0
         · have := Finset.single_le_sum (fun k _ => Nat.zero_le (sk k)) hk
           omega
     refine ⟨g, A, ?_⟩
-    change Q.gDec B * (((Q.realizationOfCh r).listK outs).op a₂ * (r.gad j).op a₁) *
+    change Q.gDec B * ((r.listK outs).op a₂ * (r.gad j).op a₁) *
       (Q.gDec B)ᴴ * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt (Λ.blk j) ρ) = _
     rw [hK]
     rw [Matrix.mul_one] at hA

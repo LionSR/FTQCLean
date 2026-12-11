@@ -230,12 +230,12 @@ theorem emb_mem_unitaryGroup (he : Function.Injective e) {M : Matrix V3 V3 ℂ}
 /-- `emb e` as a homomorphism of unitary groups. -/
 def embU (he : Function.Injective e) :
     Matrix.unitaryGroup V3 ℂ →* Matrix.unitaryGroup (ι → F2) ℂ where
-  toFun U := ⟨emb e U, emb_mem_unitaryGroup he U.2⟩
+  toFun U := ⟨emb e U, emb_mem_unitaryGroup he U.property⟩
   map_one' := Subtype.ext (emb_one)
   map_mul' U V := Subtype.ext (emb_mul he U V).symm
 
 theorem continuous_embU (he : Function.Injective e) : Continuous (embU (ι := ι) he) :=
-  (continuous_emb.comp continuous_subtype_val).subtype_mk _
+  (continuous_emb.comp continuous_subtypeVal).subtype_mk _
 
 theorem emb_diagonal (d : V3 → ℂ) :
     emb e (Matrix.diagonal d) = Matrix.diagonal fun s => d (s ∘ e) := by
@@ -343,8 +343,6 @@ theorem frameOp_conjTranspose (R : Matrix (Fin 3) (Fin 3) ℝ) :
     Matrix.conjTranspose_mul, Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose,
     Matrix.conjTranspose_sub, Matrix.conjTranspose_one, Matrix.mul_assoc]
   congr 3
-  ext i j
-  simp [Matrix.conjTranspose_apply, Matrix.transpose_apply]
 
 theorem frameOp_mem_unitaryGroup (hb : (frameMat b)ᴴ * frameMat b = 1)
     {R : Matrix (Fin 3) (Fin 3) ℝ} (hR : Rᵀ * R = 1) :
@@ -670,7 +668,7 @@ def rotMat (c x y z : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
     2 * (x * z - c * y), 2 * (y * z + c * x), c ^ 2 - x ^ 2 - y ^ 2 + z ^ 2]
 
 theorem adjAct_eq_rotMat {U : Matrix.specialUnitaryGroup F2 ℂ} {c x y z : ℝ}
-    (hU : U.1 = su2OfAxis c x y z) (u : Fin 3 → ℝ) :
+    (hU : U.val = su2OfAxis c x y z) (u : Fin 3 → ℝ) :
     adjAct U u = rotMat c x y z *ᵥ u := by
   have h := conj_su2OfAxis_zero U u
   rw [hU, su2OfAxis_conjTranspose, su2OfAxis_mul, su2OfAxis_mul] at h
@@ -696,7 +694,7 @@ def so3 (U : Matrix.specialUnitaryGroup F2 ℂ) : Matrix (Fin 3) (Fin 3) ℝ :=
 
 theorem adjAct_eq_so3_mulVec (U : Matrix.specialUnitaryGroup F2 ℂ) (u : Fin 3 → ℝ) :
     adjAct U u = so3 U *ᵥ u := by
-  obtain ⟨c, x, y, z, -, hU⟩ := exists_su2OfAxis_of_mem_specialUnitaryGroup U.2
+  obtain ⟨c, x, y, z, -, hU⟩ := exists_su2OfAxis_of_mem_specialUnitaryGroup U.property
   have hso : so3 U = rotMat c x y z := by
     ext i j
     simp only [so3, Matrix.of_apply, adjAct_eq_rotMat hU, mulVec_single_one]
@@ -704,7 +702,7 @@ theorem adjAct_eq_so3_mulVec (U : Matrix.specialUnitaryGroup F2 ℂ) (u : Fin 3 
   rw [hso, adjAct_eq_rotMat hU]
 
 theorem so3_eq_rotMat {U : Matrix.specialUnitaryGroup F2 ℂ} {c x y z : ℝ}
-    (hU : U.1 = su2OfAxis c x y z) : so3 U = rotMat c x y z := by
+    (hU : U.val = su2OfAxis c x y z) : so3 U = rotMat c x y z := by
   ext i j
   simp only [so3, Matrix.of_apply, adjAct_eq_rotMat hU, mulVec_single_one]
   rfl
@@ -736,9 +734,9 @@ theorem so3_transpose_mul (U : Matrix.specialUnitaryGroup F2 ℂ) : (so3 U)ᵀ *
 theorem continuous_adjAct (u : Fin 3 → ℝ) :
     Continuous fun U : Matrix.specialUnitaryGroup F2 ℂ => adjAct U u := by
   have hM : Continuous fun U : Matrix.specialUnitaryGroup F2 ℂ =>
-      U.1 * su2OfAxis 0 (u 0) (u 1) (u 2) * U.1ᴴ :=
-    (continuous_subtype_val.matrix_mul continuous_const).matrix_mul
-      continuous_subtype_val.matrix_conjTranspose
+      U.val * su2OfAxis 0 (u 0) (u 1) (u 2) * U.valᴴ :=
+    (continuous_subtypeVal.matrix_mul continuous_const).matrix_mul
+      continuous_subtypeVal.matrix_conjTranspose
   refine continuous_pi fun i => ?_
   fin_cases i
   · exact (Complex.continuous_im.comp (hM.matrix_elem 0 1)).neg
@@ -772,7 +770,7 @@ theorem continuous_psi : Continuous psi :=
 /-- A half turn about a unit axis acts on `ℝ³` by `2vvᵀ - 1`. -/
 theorem so3_rotAxisSU_half_pi {v : Fin 3 → ℝ} (hv : normSq3 v = 1) :
     so3 (rotAxisSU v hv (Real.pi / 2)) = -(1 - (2 : ℝ) • vecMulVec v v) := by
-  have hU : (rotAxisSU v hv (Real.pi / 2)).1 = su2OfAxis 0 (v 0) (v 1) (v 2) := by
+  have hU : (rotAxisSU v hv (Real.pi / 2)).val = su2OfAxis 0 (v 0) (v 1) (v 2) := by
     simp [rotAxis, Real.cos_pi_div_two, Real.sin_pi_div_two]
   rw [so3_eq_rotMat hU]
   have hn : v 0 ^ 2 + v 1 ^ 2 + v 2 ^ 2 = 1 := by
@@ -787,7 +785,7 @@ theorem so3_rotAxisSU_ez (t : ℝ) :
     so3 (rotAxisSU ez normSq3_ez t) =
       !![Real.cos (2 * t), -Real.sin (2 * t), 0; Real.sin (2 * t), Real.cos (2 * t), 0;
         0, 0, 1] := by
-  have hU : (rotAxisSU ez normSq3_ez t).1 = su2OfAxis (Real.cos t) 0 0 (Real.sin t) := by
+  have hU : (rotAxisSU ez normSq3_ez t).val = su2OfAxis (Real.cos t) 0 0 (Real.sin t) := by
     simp [rotAxis, ez]
   rw [so3_eq_rotMat hU, Real.cos_two_mul, Real.sin_two_mul]
   have hsc := Real.sin_sq_add_cos_sq t
@@ -880,7 +878,7 @@ theorem irrational_of_two_cos_sq {α : ℝ} (h : (2 * Real.cos α) ^ 2 = 1 / 2) 
     rw [← hq', hq, div_mul_cancel₀ _ Real.pi_ne_zero]
   set ζ : ℂ := Complex.exp (Complex.I * (α : ℂ))
   have hpow : ζ ^ (2 * b) = 1 := by
-    rw [← Complex.exp_nat_mul, hα]
+    rw [← Complex.exp_natCast_mul, hα]
     have hbC : (b : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hb.ne'
     have hexp : ((2 * b : ℕ) : ℂ) * (Complex.I * (((a : ℝ) / (b : ℝ) * Real.pi : ℝ) : ℂ)) =
         (a : ℂ) * (2 * Real.pi * Complex.I) := by
@@ -1182,18 +1180,18 @@ theorem onSite_rotAxis_ey_notMem_clifford (j : ι) :
   have hq : rotAxis ey (Real.pi / 8) =
       quatMat ⟨Real.cos (Real.pi / 8), 0, Real.sin (Real.pi / 8), 0⟩ := by
     simp [rotAxis, quatMat, ey]
-  have hrot : W.1 * rotAxis ey (Real.pi / 8) * W.1ᴴ = Qubit.rot (Real.pi / 8) := by
+  have hrot : W.val * rotAxis ey (Real.pi / 8) * W.valᴴ = Qubit.rot (Real.pi / 8) := by
     rw [hWe, hq, ← quatMat_star, ← quatMat_mul, ← quatMat_mul, conj_qX, rot_eq_rotAxis_ez]
     simp [rotAxis, quatMat, ez]
-  have heq : (⟨Qubit.onSite j W.1, onSite_mem_unitaryGroup j W.2.1⟩ :
+  have heq : (⟨Qubit.onSite j W.val, onSite_mem_unitaryGroup j W.property.1⟩ :
       Matrix.unitaryGroup (ι → F2) ℂ) * ⟨Qubit.onSite j (rotAxis ey (Real.pi / 8)),
         onSite_mem_unitaryGroup j (rotAxis_mem_specialUnitaryGroup normSq3_ey _).1⟩ *
-      (⟨Qubit.onSite j W.1, onSite_mem_unitaryGroup j W.2.1⟩ :
+      (⟨Qubit.onSite j W.val, onSite_mem_unitaryGroup j W.property.1⟩ :
         Matrix.unitaryGroup (ι → F2) ℂ)⁻¹ =
       ⟨Clifford.tGate j, Clifford.tGate_mem_unitaryGroup j⟩ := by
     apply Subtype.ext
-    change Qubit.onSite j W.1 * Qubit.onSite j (rotAxis ey (Real.pi / 8)) *
-      star (Qubit.onSite j W.1) = Clifford.tGate j
+    change Qubit.onSite j W.val * Qubit.onSite j (rotAxis ey (Real.pi / 8)) *
+      star (Qubit.onSite j W.val) = Clifford.tGate j
     rw [Matrix.star_eq_conjTranspose, Qubit.onSite_conjTranspose, Qubit.onSite_mul,
       Qubit.onSite_mul, hrot]
     rfl
@@ -1365,7 +1363,7 @@ theorem dense_closure_gateSet_insert_tof {a b t : ι} (hab : a ≠ b) (hat : a �
   have hcWinv : ((C * W⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) =
       c • 1 := by
     change (C : Matrix (ι → F2) (ι → F2) ℂ) * star (W : Matrix (ι → F2) (ι → F2) ℂ) = c • 1
-    rw [hC', Matrix.smul_mul, Unitary.mul_star_self_of_mem W.2]
+    rw [hC', Matrix.smul_mul, Unitary.mul_star_self_of_mem W.property]
   have hph : C * W⁻¹ ∈ G := Subgroup.subset_closure (Or.inl (Or.inr ⟨c, hcWinv⟩))
   have := G.mul_mem hph hWG
   simpa using this

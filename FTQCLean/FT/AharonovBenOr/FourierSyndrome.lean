@@ -206,7 +206,9 @@ theorem coherentFourierSyndromeOp_eq_circuits (c : I → (ZMod p)ˣ)
         (1 : Matrix (I → ZMod p) (I → ZMod p) ℂ)) * V *
         referenceWeightedFourier (R := R) c := by
   dsimp only
-  rw [coherentFourierSyndromeOp, referenceWeightedFourier_adjoint, coherentSyndromeOp_eq_circuit]
+  rw [coherentFourierSyndromeOp]
+  dsimp only
+  rw [referenceWeightedFourier_adjoint, coherentSyndromeOp_eq_circuit]
 
 theorem recordSlice_mul_kronecker_one {A W : Type}
     [DecidableEq A] [Fintype W] [DecidableEq W]

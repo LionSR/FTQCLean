@@ -162,7 +162,7 @@ theorem levelReduces (F : LocationRefinement M N) {A : ℕ} (hA : ∀ L, #(F.fib
 /-- The *lifts* of a set `S` of locations of `N`: the sets obtained by choosing one location of
 `M` attributed to each element of `S`. -/
 def lifts (F : LocationRefinement M N) (S : Finset LocN) : Finset (Finset LocM) :=
-  (S.pi fun l => F.fiber l).image fun f => S.attach.image fun l => f l.1 l.2
+  (S.pi fun l => F.fiber l).image fun f => S.attach.image fun l => f l.val l.property
 
 theorem image_parent_of_mem_lifts {F : LocationRefinement M N} {S : Finset LocN}
     {S' : Finset LocM} (h : S' ∈ F.lifts S) : S'.image F.parent = S := by
@@ -170,15 +170,15 @@ theorem image_parent_of_mem_lifts {F : LocationRefinement M N} {S : Finset LocN}
   rw [image_image]
   conv_rhs => rw [← attach_image_val (s := S)]
   refine image_congr fun l _ => ?_
-  exact mem_fiber.mp (mem_pi.mp hf l.1 l.2)
+  exact mem_fiber.mp (mem_pi.mp hf l.val l.property)
 
 theorem card_of_mem_lifts {F : LocationRefinement M N} {S : Finset LocN} {S' : Finset LocM}
     (h : S' ∈ F.lifts S) : #S' = #S := by
   obtain ⟨f, hf, rfl⟩ := mem_image.mp h
   rw [card_image_of_injective, card_attach]
   intro l l' hll'
-  have h1 := mem_fiber.mp (mem_pi.mp hf l.1 l.2)
-  have h2 := mem_fiber.mp (mem_pi.mp hf l'.1 l'.2)
+  have h1 := mem_fiber.mp (mem_pi.mp hf l.val l.property)
+  have h2 := mem_fiber.mp (mem_pi.mp hf l'.val l'.property)
   exact Subtype.ext (h1.symm.trans ((congrArg F.parent hll').trans h2))
 
 theorem card_lifts_le (F : LocationRefinement M N) {A : ℕ} (hA : ∀ L, #(F.fiber L) ≤ A)
@@ -208,22 +208,22 @@ def _root_.LevelReduction.refine {N₀ : NoisyCircuit Loc₀ Out} (R : LevelRedu
     have hpick : ∀ L hL l hl, pick L hL l hl ∈ Φ ∧ F.parent (pick L hL l hl) = l :=
       fun L hL l hl => Classical.choose_spec (mem_image.mp ((hg L hL).2 hl))
     refine ⟨fun L => if hL : L ∈ R.bad (Φ.image F.parent) then
-      (g L).attach.image fun l => pick L hL l.1 l.2 else ∅, fun L hL => ?_,
+      (g L).attach.image fun l => pick L hL l.val l.property else ∅, fun L hL => ?_,
       fun L hL L' hL' hne => ?_⟩
     · simp only [hL, ↓reduceDIte]
       refine ⟨mem_biUnion.mpr ⟨g L, (hg L hL).1, mem_image.mpr ⟨fun l hl => pick L hL l hl,
         mem_pi.mpr fun l hl => mem_fiber.mpr (hpick L hL l hl).2, rfl⟩⟩, fun x hx => ?_⟩
       obtain ⟨l, -, rfl⟩ := mem_image.mp hx
-      exact (hpick L hL l.1 l.2).1
+      exact (hpick L hL l.val l.property).1
     · simp only [hL, hL', ↓reduceDIte]
       rw [disjoint_left]
       intro x hx hx'
       obtain ⟨l, -, rfl⟩ := mem_image.mp hx
       obtain ⟨l', -, hl'⟩ := mem_image.mp hx'
-      have h1 := (hpick L hL l.1 l.2).2
-      have h2 := (hpick L' hL' l'.1 l'.2).2
+      have h1 := (hpick L hL l.val l.property).2
+      have h2 := (hpick L' hL' l'.val l'.property).2
       rw [hl'] at h2
-      exact disjoint_left.mp (hd L hL L' hL' hne) l.2 (h2.symm.trans h1 ▸ l'.2)
+      exact disjoint_left.mp (hd L hL L' hL' hne) l.property (h2.symm.trans h1 ▸ l'.property)
 
 /-- The enumerator of the refined level reduction at `q` is at most the enumerator of the
 original one at `A * q`, when at most `A` locations are attributed to each location: a
@@ -461,7 +461,7 @@ theorem swap_mul_mul_swap_apply (u v : ι) (X : Matrix (ι → F2) (ι → F2) �
     constructor <;> rintro rfl <;> funext k <;> simp
   have hcc : ∀ w : ι → F2, (w ∘ Equiv.swap u v) ∘ Equiv.swap u v = w := fun w => by
     funext k; simp
-  rw [mul_apply, Finset.sum_eq_single (s ∘ Equiv.swap u v), mul_apply,
+  rw [Matrix.mul_apply, Finset.sum_eq_single (s ∘ Equiv.swap u v), Matrix.mul_apply,
     Finset.sum_eq_single (s' ∘ Equiv.swap u v)]
   · simp [hS, hcc]
   · intro x _ hx

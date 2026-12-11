@@ -343,7 +343,8 @@ variable {L Q : Type*} [Fintype L] [Fintype Q] [DecidableEq Q]
 
 /-- A layer of fault locations after the matrix `F` on the register `Q`: `N ↦ (∏ₗ N l) F`. -/
 noncomputable def layerQ (F : Matrix (Q → F2) (Q → F2) ℂ) :
-    MultilinearMap ℂ (fun _ : L => Matrix (Q → F2) (Q → F2) ℂ) (Matrix (Q → F2) (Q → F2) ℂ) :=
+    MultilinearMap (RingHom.id ℂ) (fun _ : L => Matrix (Q → F2) (Q → F2) ℂ)
+      (Matrix (Q → F2) (Q → F2) ℂ) :=
   (LinearMap.mulRight ℂ F).compMultilinearMap (prodML L _)
 
 theorem layerQ_pauli (F : Matrix (Q → F2) (Q → F2) ℂ) (P : L → Pauli Q) :
@@ -541,16 +542,18 @@ noncomputable def circBil2 {X : Type*} (K : Matrix X (ι ⊕ ι → F2) ℂ) :
 the ancilla preparation (locations `La`, output `anc N`), the rest of the circuit (locations `Lb`,
 operator `body N` on the two blocks) and the Kraus operator `K` of the final measurements. -/
 noncomputable def measCircuit {X La Lb : Type*} (supp : La ⊕ Lb → Finset (ι ⊕ ι))
-    (anc : MultilinearMap ℂ (fun _ : La => Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ) ((ι → F2) → ℂ))
-    (body : MultilinearMap ℂ (fun _ : Lb => Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ)
+    (anc : MultilinearMap (RingHom.id ℂ) (fun _ : La => Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ)
+      ((ι → F2) → ℂ))
+    (body : MultilinearMap (RingHom.id ℂ) (fun _ : Lb => Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ)
       (Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ))
     (K : Matrix X (ι ⊕ ι → F2) ℂ) : LocGadget (ι ⊕ ι) (La ⊕ Lb) (Matrix X (ι → F2) ℂ) where
   supp := supp
   eval := mlSumElim (circBil2 K) anc body
 
 theorem measCircuit_pauliBranch {X La Lb : Type*} (supp : La ⊕ Lb → Finset (ι ⊕ ι))
-    (anc : MultilinearMap ℂ (fun _ : La => Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ) ((ι → F2) → ℂ))
-    (body : MultilinearMap ℂ (fun _ : Lb => Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ)
+    (anc : MultilinearMap (RingHom.id ℂ) (fun _ : La => Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ)
+      ((ι → F2) → ℂ))
+    (body : MultilinearMap (RingHom.id ℂ) (fun _ : Lb => Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ)
       (Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ))
     (K : Matrix X (ι ⊕ ι → F2) ℂ) (Pf : La ⊕ Lb → Pauli (ι ⊕ ι)) :
     (measCircuit supp anc body K).pauliBranch Pf =
@@ -561,7 +564,8 @@ theorem measCircuit_pauliBranch {X La Lb : Type*} (supp : La ⊕ Lb → Finset (
 /-- The ancilla preparation inside a two-block gadget: the preparation circuit `P0` on the
 ancilla block, its fault operators restricted to that block. -/
 noncomputable def ancPrep {L0 : Type*} (P0 : LocGadget ι L0 ((ι → F2) → ℂ)) :
-    MultilinearMap ℂ (fun _ : L0 => Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ) ((ι → F2) → ℂ) :=
+    MultilinearMap (RingHom.id ℂ) (fun _ : L0 => Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ)
+      ((ι → F2) → ℂ) :=
   P0.eval.compLinearMap fun _ => restrictLin (Sum.inr : ι → ι ⊕ ι)
 
 /-- **The ancilla preparation of a Pauli branch.** If the preparation circuit realizes a frame
@@ -629,7 +633,7 @@ def steaneMeasSupp (P0 : LocGadget ι L0 ((ι → F2) → ℂ)) : SteaneMeasLoc 
 measurement: the transversal `CNOT` from the data to the ancilla and its faults, then the faults
 of the ancilla measurement: `N ↦ M G U`. -/
 noncomputable def steaneMeasBody :
-    MultilinearMap ℂ (fun _ : ι ⊕ ι => Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ)
+    MultilinearMap (RingHom.id ℂ) (fun _ : ι ⊕ ι => Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ)
       (Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ) :=
   mlSumElim seqBilQ (layerQ (L := ι) cnotMat2) (layerQ (L := ι) 1)
 
@@ -701,7 +705,7 @@ theorem coset_zeroState_eq {C : CSSCode ι} {χ : (ι → F2) → ℂ}
       constructor
       · intro h
         funext zb
-        have h1 := h zb zb.2
+        have h1 := h zb zb.property
         rw [dotProduct_add] at h1
         change (zb : ι → F2) ⬝ᵥ d = (zb : ι → F2) ⬝ᵥ m
         rw [← sub_eq_zero, f2_sub]
@@ -729,7 +733,7 @@ theorem toMatrix_ofSymp_zParityProj {C : CSSCode ι} {w : Symp ι F2} (hw : w �
   funext t
   have hx0 : ∀ zb : C.C_X.dual, (zb : ι → F2) ⬝ᵥ Symp.x w = 0 := fun zb => by
     rw [dotProduct_comm]
-    exact LinearCode.mem_dual.1 zb.2 _ hw.1
+    exact LinearCode.mem_dual.1 zb.property _ hw.1
   have hpar : zParities C (t + Symp.x w) = zParities C t := by
     funext zb
     rw [zParities, zParities, dotProduct_add, hx0, add_zero]
@@ -1074,7 +1078,7 @@ def knillMeasSupp (P0 : LocGadget ι L0 ((ι → F2) → ℂ)) : KnillMeasLoc ι
 measurements: the transversal `CNOT` and its faults, the faults of the data `X` measurement and
 of the ancilla `Z` measurement: `N ↦ Mz Mx G U`. -/
 noncomputable def knillMeasBody :
-    MultilinearMap ℂ (fun _ : ι ⊕ (ι ⊕ ι) => Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ)
+    MultilinearMap (RingHom.id ℂ) (fun _ : ι ⊕ (ι ⊕ ι) => Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ)
       (Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ) :=
   mlSumElim seqBilQ (layerQ (L := ι) cnotMat2)
     (mlSumElim seqBilQ (layerQ (L := ι) 1) (layerQ (L := ι) 1))

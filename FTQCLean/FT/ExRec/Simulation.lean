@@ -673,13 +673,13 @@ a `NoisyCircuit`: a realization confined to the fault path `Φ` is a branch of `
 Theorem 14.2. -/
 noncomputable def ftCircuit (hdet : P.IsDeterministic c) : NoisyCircuit (𝕊) F2 where
   Real Φ := {b : P.Branches c // b.Confined Φ}
-  out b := pointDist b.1.flip
+  out b := pointDist b.val.flip
   ideal := pointDist 0
   isProbDist_out _ := isProbDist_pointDist _
   isProbDist_ideal := isProbDist_pointDist _
   out_empty b := by
-    change pointDist b.1.flip = pointDist 0
-    rw [flip_eq_zero_of_good hdet b.2 fun j => by simp [faultsIn]]
+    change pointDist b.val.flip = pointDist 0
+    rw [flip_eq_zero_of_good hdet b.property fun j => by simp [faultsIn]]
 
 variable [Fintype Le] [Fintype Lp] [Fintype Lm] [∀ g, Fintype (Lg g)]
 
@@ -692,7 +692,7 @@ noncomputable def levelReduction (hdet : P.IsDeterministic c) :
   bad := bad t
   malignant j := (exRec j false).powersetCard (t + 1)
   sim r := by
-    obtain ⟨o, ho⟩ := exists_logFlip_eq hdet r.2
+    obtain ⟨o, ho⟩ := exists_logFlip_eq hdet r.property
     exact ⟨o, by change pointDist _ = pointDist _; rw [ho]⟩
   exists_disjoint_witness Φ := exists_disjoint_witness_full Φ
 

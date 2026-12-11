@@ -32,6 +32,11 @@ open Finset Matrix Relation SingleShot SingleShotPerc SingleShotBlocks
 
 namespace HGPSSF
 
+/- Mathlib's `Real.lt` is an unfoldable pattern-matching definition and real powers unfold
+through `npowRec`, so checking a strict inequality involving `q ^ 202` can make Lean unfold the
+power `202` times. Keep `<` on `ℝ` opaque in this file. -/
+attribute [local irreducible] Real.instLT
+
 /-- `σ = q₀^{2M} / (4 a)`. -/
 noncomputable def gateSigma (r a : ℕ) : ℝ := thrQ₀ r ^ (2 * expM r) / (4 * a)
 

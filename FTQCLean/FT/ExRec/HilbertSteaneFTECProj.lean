@@ -56,7 +56,7 @@ theorem isProj_of_diag (G : KFam X) (p : G.idx → X → Prop) [∀ k x, Decidab
     change ∑ k, (G.op k)ᴴ * G.op k = 1
     simp only [hG]
     ext x y
-    rw [Matrix.sum_apply, one_apply]
+    rw [Matrix.sum_apply, Matrix.one_apply]
     by_cases hxy : x = y
     · subst hxy
       obtain ⟨k, hk, hu⟩ := huniq x
@@ -219,6 +219,9 @@ theorem resetV_conj_mul (c : Fin 3) (ζ : (Fin 7 → F2) → ℂ) (x : Fin 7 →
         · rw [ite_eq_right h2, mul_zero]
       · rw [ite_eq_right h1, star_zero, zero_mul]
 
+-- Mathlib's `Real.lt`/`Real.le` unfold to Cauchy sequences; keep them opaque so that checking
+-- the positivity of a finite sum does not evaluate it.
+attribute [local irreducible] Real.instLT Real.instLE in
 theorem nrmz_norm {ζ : (Fin 7 → F2) → ℂ} (hζ : ∃ a, ζ a ≠ 0) :
     ∑ a, star (nrmz ζ a) * nrmz ζ a = 1 := by
   set S := ∑ x, Complex.normSq (ζ x)
@@ -311,7 +314,7 @@ theorem zmeasOp_conj_mul (t : ℕ) (m : F2) (r : Fin 7 → F2) :
     · simp only [ite_eq_right hq]
       rw [conjTranspose_one, Matrix.one_mul, ← diagonal_one]
   rw [hA, hB, piKron_diagonal, piKron_diagonal, kr_diagonal]
-  congr 1
+  refine congrArg diagonal ?_
   funext σ
   simp only [Function.comp_apply]
   have h1 : (∏ q : Fin 3 × Fin 7, (if q = sV t then (if σ (Sum.inl q) = m then (1 : ℂ) else 0)

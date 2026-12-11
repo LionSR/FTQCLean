@@ -941,14 +941,14 @@ theorem inv_adjusted (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) :
       (adjusted E w σ).dual.load e = σ.dual.load e := by
     intro e he X hX hsub
     induction e using Sym2.ind with
-    | h u v =>
+    | mk u v =>
       have huv : u ≠ v := fun h => hE _ he (Sym2.mk_isDiag_iff.mpr h)
       exact load_adjusted_same hinv hX huv (hsub (by simp)) (hsub (by simp))
   -- the M-edges and walk edges join an outer and an inner node, or two unlabelled nodes
   have tightM : ∀ e ∈ σ.M, (adjusted E w σ).dual.load e = σ.dual.load e := by
     intro e he
     induction e using Sym2.ind with
-    | h u v =>
+    | mk u v =>
       obtain ⟨X, hX, hu⟩ := hinv.S_cover u
       obtain ⟨Y, hY, hv'⟩ := hinv.S_cover v
       by_cases hXY : X = Y
@@ -1011,7 +1011,7 @@ theorem inv_adjusted (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) :
     · linarith [hinv.z_nonneg B hB]
   · intro e he
     induction e using Sym2.ind with
-    | h u v =>
+    | mk u v =>
       obtain ⟨X, hX, hu⟩ := hinv.S_cover u
       obtain ⟨Y, hY, hv'⟩ := hinv.S_cover v
       have hf := hinv.feasible _ he
@@ -1193,6 +1193,7 @@ theorem tight_shrunk (hinv : Inv E w σ) {c : Cyc V} (hd : ShrinkData E w σ c) 
     Tight w (shrunk σ c) e ↔ Tight w σ e := by
   unfold Tight; rw [load_shrunk hinv hd]
 
+set_option linter.longDeclaration false in
 theorem inv_shrunk (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) {c : Cyc V}
     (hd : ShrinkData E w σ c) {p : ℕ} (A : Walk E w σ p) (hp : Even p) (hA : A.node p = c.C 0)
     (hAs : ∀ t < p, ∀ i < c.n, A.node t ≠ c.C i) : Inv E w (shrunk σ c) := by
@@ -1374,7 +1375,7 @@ theorem inv_shrunk (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) {c : Cy
       refine ⟨0, hn, fun i hi => ?_, fun e he heB => ?_⟩
       · rw [off_eq hi hn]; simp only [Nat.zero_le, ↓reduceIte, Nat.sub_zero]; exact hd.alt i hi
       · induction e using Sym2.ind with
-        | h u v =>
+        | mk u v =>
           obtain ⟨i, hi, hui⟩ := mem_cycSet.mp
             (heB (Sym2.mem_toFinset.mpr (Sym2.mem_mk_left u v)))
           obtain ⟨k, hk, hvk⟩ := mem_cycSet.mp
@@ -1538,6 +1539,7 @@ theorem mem_PI {c : Cyc V} {m : ℕ} {π : ℕ → ℕ} {X : Finset V} :
   · rintro ⟨t, ⟨h1, h2⟩, h3⟩; exact ⟨t, by omega, h2, h3⟩
   · rintro ⟨t, h1, h2, h3⟩; exact ⟨t, ⟨by omega, h2⟩, h3⟩
 
+set_option linter.longDeclaration false in
 theorem inv_expanded (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) {B : Finset V}
     {q : ℕ} {W : Walk E w σ q} {m : ℕ} {π : ℕ → ℕ} {ps pt : ℕ → V}
     (hd : ExpandData E w σ B W m π ps pt) : Inv E w (expanded σ B m π) := by

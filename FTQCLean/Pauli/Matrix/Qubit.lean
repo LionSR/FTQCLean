@@ -81,7 +81,7 @@ theorem isPrimitive_phaseChar_toPhase : (phaseChar.compAddMonoidHom F2.toPhase).
   intro a ha h
   rw [F2.eq_one_of_ne_zero ha, AddChar.mulShift_one] at h
   have := DFunLike.congr_fun h 1
-  rw [AddChar.compAddMonoidHom_apply, F2.toPhase_one, phaseChar_two, AddChar.one_apply] at this
+  rw [AddChar.compAddMonoidHom_apply, F2.toPhase_one, phaseChar_two, one_apply] at this
   norm_num at this
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]

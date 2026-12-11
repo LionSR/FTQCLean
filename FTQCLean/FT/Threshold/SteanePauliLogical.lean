@@ -49,11 +49,10 @@ theorem blocks_code (A B : EndBlock)
     apply Submodule.span_le.mpr
     rintro _ ⟨s,hs,rfl⟩
     obtain ⟨hc,ht⟩ := dual_parts hs
-    change blocks A B _ ∈ Encoded
-    rw [coset_product, blocks_product]
+    rw [SetLike.mem_coe, Submodule.mem_comap, coset_product, blocks_product]
     exact tensor_encoded (ha _ (css.cosetState_mem_codeSpace hc))
       (hb _ (css.cosetState_mem_codeSpace ht))
-  exact inc hd
+  exact Submodule.mem_comap.1 (inc hd)
 
 abbrev Normal := ↥code.normalizer
 
@@ -70,10 +69,15 @@ theorem Logical.preserves (g : Logical) {d : State} (hd : d ∈ Encoded) : g.run
     StabCode.toMatrix_mulVec_mem_codeSpace P.property hx
   cases g with
   | h b P =>
-    have hH (x : Ket) (hx : x ∈ code.codeSpace) := norm P _ (hadamard_encoded hx)
+    have hH (x : Ket) (hx : x ∈ code.codeSpace) :
+        ((Pauli.toMatrix P.val).mulVecLin.comp H.mulVecLin) x ∈ code.codeSpace := by
+      simpa only [LinearMap.comp_apply, Matrix.mulVecLin_apply] using
+        norm P _ (hadamard_encoded hx)
     cases b
-    · exact blocks_code _ _ hH (fun _ h => h) hd
-    · exact blocks_code _ _ (fun _ h => h) hH hd
+    · simp only [Logical.run, bankMap, Bool.false_eq_true, ite_false]
+      exact blocks_code _ _ hH (fun _ h => by rwa [LinearMap.id_apply]) hd
+    · simp only [Logical.run, bankMap, ite_true]
+      exact blocks_code _ _ (fun _ h => by rwa [LinearMap.id_apply]) hH hd
   | cx P Q =>
     have eq : errorOp P.val Q.val = blocks (Pauli.toMatrix P.val).mulVecLin
         (Pauli.toMatrix Q.val).mulVecLin := by
@@ -83,7 +87,9 @@ theorem Logical.preserves (g : Logical) {d : State} (hd : d ∈ Encoded) : g.run
       rfl
     change errorOp P.val Q.val (U *ᵥ d) ∈ Encoded
     rw [eq]
-    exact blocks_code _ _ (norm P) (norm Q) (logical_encoded hd)
+    exact blocks_code _ _
+      (fun x hx => by simpa only [Matrix.mulVecLin_apply] using norm P x hx)
+      (fun x hx => by simpa only [Matrix.mulVecLin_apply] using norm Q x hx) (logical_encoded hd)
 
 theorem Logical.mass_eq (g : Logical) (d : State) : mass (g.run d) = mass d := by
   cases g with
@@ -93,6 +99,7 @@ theorem Logical.mass_eq (g : Logical) (d : State) : mass (g.run d) = mass d := b
     exact (mass_unitary _ (Pauli.toMatrix_mem_unitaryGroup P.val) _).trans
       (mass_unitary _ Clifford.transversalH_mem_unitaryGroup v)
   | cx P Q =>
+    simp only [Logical.run, LinearMap.comp_apply, Matrix.mulVecLin_apply]
     exact (mass_unitary _ (Pauli.toMatrix_mem_unitaryGroup _) _).trans
       (mass_unitary _ Clifford.transversalCNOT_mem_unitaryGroup d)
 

@@ -75,7 +75,7 @@ theorem exp_binEntropy_mul_pow_mul_one_sub_pow {n j : ℕ} (hj : j ≤ n) :
     rw [Nat.cast_sub hj, mul_sub, hnp, mul_one]
   have : (n : ℝ) * binEntropy p = j * Real.log p⁻¹ + ((n - j : ℕ) : ℝ) * Real.log (1 - p)⁻¹ := by
     rw [binEntropy, mul_add, ← mul_assoc, ← mul_assoc, hnp, hnq]
-  rw [this, exp_add, exp_nat_mul, exp_nat_mul, exp_log (by positivity),
+  rw [this, exp_add, exp_natCast_mul, exp_natCast_mul, exp_log (by positivity),
     exp_log (by positivity), inv_pow, inv_pow]
   field_simp
 
@@ -229,7 +229,7 @@ theorem exp_qaryEntropy_eq {q n t : ℕ} (hq : 2 ≤ q) (ht : t ≤ n) :
   have hq1 : (0 : ℝ) < (q : ℝ) - 1 := by
     have : (2 : ℝ) ≤ q := by exact_mod_cast hq
     linarith
-  rw [qaryEntropy, mul_add, ← mul_assoc, Nat.cast_mul_cast_div_cast ht, exp_add, exp_nat_mul]
+  rw [qaryEntropy, mul_add, ← mul_assoc, Nat.cast_mul_cast_div_cast ht, exp_add, exp_natCast_mul]
   push_cast
   rw [exp_log hq1]
 

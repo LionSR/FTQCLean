@@ -366,7 +366,7 @@ variable {P}
 /-- The locations of `FT(C)`: the gadget locations and the EC locations. -/
 theorem mem_ftProg_cases {x : Site P × Op (FQ P)} (hx : x ∈ ftProg P) :
     (∃ l op g, (l, op) ∈ P ∧ x = (Sum.inr ⟨l, g⟩, gadOp l op g)) ∨
-      ∃ (k : Lnk P) (h : Bool) (g : HLoc), x = (Sum.inl (k, (h, g)), ecOp k.1.2 k h g) := by
+      ∃ (k : Lnk P) (h : Bool) (g : HLoc), x = (Sum.inl (k, (h, g)), ecOp k.val.2 k h g) := by
   obtain ⟨y, hy, hx⟩ := List.mem_flatMap.mp hx
   rw [blockProg, List.mem_append] at hx
   rcases hx with hx | hx
@@ -526,7 +526,7 @@ theorem mem_supp_of_mem_outs {Q L : Type} [DecidableEq L] {P : List (L × Op Q)}
 theorem card_in_le_supp (D : CSSTower.Circuit Out) {j : D.L} {op : Op D.Q}
     (hj : (j, op) ∈ D.prog) :
     #(univ.filter fun k : Lnk D.prog => (wir D.nodup).cons k = j) ≤ op.supp.length := by
-  refine (card_le_card_of_injOn (fun k : Lnk D.prog => k.1.2)
+  refine (card_le_card_of_injOn (fun k : Lnk D.prog => k.val.2)
     (t := op.supp.toFinset) (fun k hk => ?_)
     (fun k hk k' hk' h => ?_)).trans (List.toFinset_card_le _)
   · have hk := (mem_filter.mp hk).2
@@ -543,13 +543,13 @@ theorem card_in_le_supp (D : CSSTower.Circuit Out) {j : D.L} {op : Op D.Q}
 theorem card_out_le_supp (D : CSSTower.Circuit Out) {j : D.L} {op : Op D.Q}
     (hj : (j, op) ∈ D.prog) :
     #(univ.filter fun k : Lnk D.prog => (wir D.nodup).prod k = j) ≤ op.supp.length := by
-  refine (card_le_card_of_injOn (fun k : Lnk D.prog => k.1.2)
+  refine (card_le_card_of_injOn (fun k : Lnk D.prog => k.val.2)
     (t := op.supp.toFinset) (fun k hk => ?_)
     (fun k hk k' hk' h => ?_)).trans (List.toFinset_card_le _)
   · have hk := (mem_filter.mp hk).2
     rw [BitTower.wiring_prod] at hk
     rw [List.coe_toFinset]
-    exact mem_supp_of_mem_outs D.nodup hj (hk ▸ k.2.1)
+    exact mem_supp_of_mem_outs D.nodup hj (hk ▸ k.property.1)
   · have hk := (mem_filter.mp hk).2
     have hk' := (mem_filter.mp hk').2
     rw [BitTower.wiring_prod] at hk hk'
@@ -725,10 +725,10 @@ noncomputable def levelReductionSP (D : Circuit Out) (hD : PrepFirstH D.gates �
   malignant := prunedPairs D.fixC.toHCircuit.toCircuit
   sim {Φ} F := by
     obtain ⟨r', hr'⟩ := (levelReductionS D hD).sim (Φ := dropIdle D.fixC.prog Φ)
-      ⟨zeroIdle D.fixC.prog F.1, zeroIdle_eq_zero F.2⟩
+      ⟨zeroIdle D.fixC.prog F.val, zeroIdle_eq_zero F.property⟩
     refine ⟨r', hr'.trans ?_⟩
-    change (sft D.fixC).bornLaw (zeroIdle D.fixC.prog F.1) = (sft D.fixC).bornLaw F.1
-    exact inert_sft_idle D.fixC _ _ fun s hs => zeroIdle_of_not F.1 hs
+    change (sft D.fixC).bornLaw (zeroIdle D.fixC.prog F.val) = (sft D.fixC).bornLaw F.val
+    exact inert_sft_idle D.fixC _ _ fun s hs => zeroIdle_of_not F.val hs
   exists_disjoint_witness Φ := by
     obtain ⟨g, hg, hd⟩ := exists_disjoint_witness_refined D.fixC.toHCircuit.toCircuit
       (dropIdle D.fixC.prog Φ)
@@ -808,21 +808,21 @@ noncomputable def levelReductionAP (lv : Level A) (hg : Good A lv) :
   bad Φ := badX lv.B.fixC.nodup (dropIdle lv.B.fixC.prog Φ)
   malignant := prunedPairs lv.B.fixC.toHCircuit.toCircuit
   sim {Φ} G := by
-    let G' : (A.C.L → Bool) → lv.next.B.L → Fault := fun κ => zeroIdle lv.B.fixC.prog (G.1 κ)
-    have hlaw : lv.next.lawG G' = lv.next.lawG G.1 := by
+    let G' : (A.C.L → Bool) → lv.next.B.L → Fault := fun κ => zeroIdle lv.B.fixC.prog (G.val κ)
+    have hlaw : lv.next.lawG G' = lv.next.lawG G.val := by
       funext x
       unfold Level.lawG
       refine sum_congr rfl fun κ _ => ?_
-      have e : (sft (lv.slice κ).fixC).bornLaw (zeroIdle lv.B.fixC.prog (G.1 κ)) =
-          (sft (lv.slice κ).fixC).bornLaw (G.1 κ) :=
-        inert_sft_idle (lv.slice κ).fixC _ _ fun s hs => zeroIdle_of_not (G.1 κ) hs
+      have e : (sft (lv.slice κ).fixC).bornLaw (zeroIdle lv.B.fixC.prog (G.val κ)) =
+          (sft (lv.slice κ).fixC).bornLaw (G.val κ) :=
+        inert_sft_idle (lv.slice κ).fixC _ _ fun s hs => zeroIdle_of_not (G.val κ) hs
       exact congrArg (fun t => if A.C.readout κ = x then t κ else 0) e
     obtain ⟨r', hr'⟩ := (levelReductionA lv hg).sim (Φ := dropIdle lv.B.fixC.prog Φ)
-      ⟨G', fun κ => zeroIdle_eq_zero (G.2.1 κ), by
+      ⟨G', fun κ => zeroIdle_eq_zero (G.property.1 κ), by
         rw [hlaw]
-        exact G.2.2⟩
+        exact G.property.2⟩
     refine ⟨r', hr'.trans ?_⟩
-    change lv.next.lawG G' = lv.next.lawG G.1
+    change lv.next.lawG G' = lv.next.lawG G.val
     exact hlaw
   exists_disjoint_witness Φ := by
     obtain ⟨g, hg, hd⟩ := exists_disjoint_witness_refined lv.B.fixC.toHCircuit.toCircuit
@@ -902,21 +902,21 @@ noncomputable def ilevelReductionP (lv : ILevel A) (hg : IGood A lv) :
   bad Φ := badX lv.B.nodup (dropIdle lv.B.prog Φ)
   malignant := prunedPairs lv.B.toHCircuit.toCircuit
   sim {Φ} G := by
-    let G' : (A.C.L → Bool) → lv.next.B.L → Fault := fun κ => zeroIdle lv.B.prog (G.1 κ)
-    have hlaw : lv.next.lawG G' = lv.next.lawG G.1 := by
+    let G' : (A.C.L → Bool) → lv.next.B.L → Fault := fun κ => zeroIdle lv.B.prog (G.val κ)
+    have hlaw : lv.next.lawG G' = lv.next.lawG G.val := by
       funext x
       unfold ILevel.lawG
       refine sum_congr rfl fun κ _ => ?_
-      have e : bornLawI (sft (lv.slice κ)) lv.next.inp (zeroIdle lv.B.prog (G.1 κ)) =
-          bornLawI (sft (lv.slice κ)) lv.next.inp (G.1 κ) :=
-        bornLawI_sft_idle (lv.slice κ) _ fun s hs => zeroIdle_of_not (G.1 κ) hs
+      have e : bornLawI (sft (lv.slice κ)) lv.next.inp (zeroIdle lv.B.prog (G.val κ)) =
+          bornLawI (sft (lv.slice κ)) lv.next.inp (G.val κ) :=
+        bornLawI_sft_idle (lv.slice κ) _ fun s hs => zeroIdle_of_not (G.val κ) hs
       exact congrArg (fun t => if A.C.readout κ = x then t κ else 0) e
     obtain ⟨r', hr'⟩ := (ilevelReduction lv hg).sim (Φ := dropIdle lv.B.prog Φ)
-      ⟨G', fun κ => zeroIdle_eq_zero (G.2.1 κ), by
+      ⟨G', fun κ => zeroIdle_eq_zero (G.property.1 κ), by
         rw [hlaw]
-        exact G.2.2⟩
+        exact G.property.2⟩
     refine ⟨r', hr'.trans ?_⟩
-    change lv.next.lawG G' = lv.next.lawG G.1
+    change lv.next.lawG G' = lv.next.lawG G.val
     exact hlaw
   exists_disjoint_witness Φ := by
     obtain ⟨g, hg, hd⟩ := exists_disjoint_witness_refined lv.B.toHCircuit.toCircuit

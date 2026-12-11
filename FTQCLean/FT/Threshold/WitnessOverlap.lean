@@ -24,22 +24,22 @@ variable {Loc K : Type*} [DecidableEq Loc]
 
 /-- Number of selected witnesses containing a physical location. -/
 def multiplicity (T : Finset K) (S : (i : K) → i ∈ T → Finset Loc) (l : Loc) : ℕ :=
-  (T.attach.filter fun i => l ∈ S i.1 i.2).card
+  (T.attach.filter fun i => l ∈ S i.val i.property).card
 
 /-- Rearrange the witness product into one factor per physical site,
 raised to its actual multiplicity. -/
 theorem prod_witness_eq_prod_powers [Fintype Loc] (T : Finset K)
     (S : (i : K) → i ∈ T → Finset Loc) (q : Loc → ℝ) :
-    (∏ i ∈ T.attach, ∏ l ∈ S i.1 i.2, q l) =
+    (∏ i ∈ T.attach, ∏ l ∈ S i.val i.property, q l) =
       ∏ l, q l ^ multiplicity T S l := by
   classical
-  calc (∏ i ∈ T.attach, ∏ l ∈ S i.1 i.2, q l)
-      = ∏ i ∈ T.attach, ∏ l : Loc, if l ∈ S i.1 i.2 then q l else 1 := by
+  calc (∏ i ∈ T.attach, ∏ l ∈ S i.val i.property, q l)
+      = ∏ i ∈ T.attach, ∏ l : Loc, if l ∈ S i.val i.property then q l else 1 := by
         apply prod_congr rfl
         intro i _
         rw [← prod_filter]
         simp
-    _ = ∏ l : Loc, ∏ i ∈ T.attach, if l ∈ S i.1 i.2 then q l else 1 := prod_comm
+    _ = ∏ l : Loc, ∏ i ∈ T.attach, if l ∈ S i.val i.property then q l else 1 := prod_comm
     _ = _ := by
       apply prod_congr rfl
       intro l _
@@ -54,12 +54,12 @@ theorem union_weight_le [Finite Loc] (T : Finset K)
     (hp : ∀ l, 0 ≤ p l) (hq : ∀ l, 0 ≤ q l) (hq1 : ∀ l, q l ≤ 1)
     (hdom : ∀ l, p l ≤ q l ^ degree l)
     (hdegree : ∀ l, multiplicity T S l ≤ degree l) :
-    (∏ l ∈ T.attach.biUnion (fun i => S i.1 i.2), p l) ≤
-      ∏ i ∈ T.attach, ∏ l ∈ S i.1 i.2, q l := by
+    (∏ l ∈ T.attach.biUnion (fun i => S i.val i.property), p l) ≤
+      ∏ i ∈ T.attach, ∏ l ∈ S i.val i.property, q l := by
   classical
   let : Fintype Loc := Fintype.ofFinite Loc
   rw [prod_witness_eq_prod_powers]
-  let U := T.attach.biUnion (fun i => S i.1 i.2)
+  let U := T.attach.biUnion (fun i => S i.val i.property)
   have he : (univ.filter fun l => l ∈ U) = U := by
     ext l
     exact mem_filter.trans (and_iff_right (mem_univ l))
@@ -67,11 +67,11 @@ theorem union_weight_le [Finite Loc] (T : Finset K)
   rw [← he, prod_filter]
   apply prod_le_prod₀ (fun l _ => by split_ifs; exacts [hp l, zero_le_one])
   intro l _
-  by_cases hl : l ∈ T.attach.biUnion (fun i => S i.1 i.2)
+  by_cases hl : l ∈ T.attach.biUnion (fun i => S i.val i.property)
   · rw [ite_eq_left hl]
     exact (hdom l).trans (pow_le_pow_of_le_one (hq l) (hq1 l) (hdegree l))
   · rw [ite_eq_right hl]
-    have hz : (T.attach.filter fun i => l ∈ S i.1 i.2) = ∅ := by
+    have hz : (T.attach.filter fun i => l ∈ S i.val i.property) = ∅ := by
       apply eq_empty_iff_forall_notMem.mpr
       intro i hi
       obtain ⟨hit, hil⟩ := mem_filter.mp hi
@@ -86,18 +86,18 @@ theorem multiplicity_le_regions (T : Finset K)
     multiplicity T S l ≤ (T.filter fun i => l ∈ region i).card := by
   classical
   unfold multiplicity
-  calc (T.attach.filter fun i => l ∈ S i.1 i.2).card
-      ≤ (T.attach.filter fun i => l ∈ region i.1).card :=
+  calc (T.attach.filter fun i => l ∈ S i.val i.property).card
+      ≤ (T.attach.filter fun i => l ∈ region i.val).card :=
         card_le_card (fun i hi => mem_filter.mpr
-          ⟨(mem_filter.mp hi).1, hfit i.1 i.2 (mem_filter.mp hi).2⟩)
+          ⟨(mem_filter.mp hi).1, hfit i.val i.property (mem_filter.mp hi).2⟩)
     _ = _ := by
-      have hh : (T.attach.filter fun i => l ∈ region i.1).map
+      have hh : (T.attach.filter fun i => l ∈ region i.val).map
           ⟨Subtype.val, Subtype.val_injective⟩ = T.filter (fun i => l ∈ region i) := by
         ext i
         simp only [mem_map, mem_filter, mem_attach, true_and, Function.Embedding.coeFn_mk]
         constructor
         · rintro ⟨j, hj, rfl⟩
-          exact ⟨j.2, hj⟩
+          exact ⟨j.property, hj⟩
         · rintro ⟨hi, hli⟩
           exact ⟨⟨i, hi⟩, hli, rfl⟩
       rw [← hh, card_map]
@@ -129,7 +129,7 @@ theorem eventMass_le_boundedOverlap (T : Finset K) (W : K → Finset (Finset Loc
     a.eventMass E ≤ ∏ i ∈ T, enlargedBudget q (W i) := by
   classical
   let good := (T.pi W).filter fun S => ∀ l, WitnessOverlap.multiplicity T S l ≤ degree l
-  let U := fun S : (i : K) → i ∈ T → Finset Loc => T.attach.biUnion fun i => S i.1 i.2
+  let U := fun S : (i : K) → i ∈ T → Finset Loc => T.attach.biUnion fun i => S i.val i.property
   have he : a.eventMass E ≤ a.budget (good.image U) := by
     apply a.eventMass_le_budget
     intro F o ho hE
@@ -138,14 +138,14 @@ theorem eventMass_le_boundedOverlap (T : Finset K) (W : K → Finset (Finset Loc
     · exact mem_filter.mpr ⟨mem_pi.mpr fun i hi => (hS i hi).1, hdeg⟩
     intro l hl
     obtain ⟨i, _, hil⟩ := mem_biUnion.mp hl
-    exact (hS i.1 i.2).2 hil
+    exact (hS i.val i.property).2 hil
   refine he.trans ?_
   simp only [budget, enlargedBudget]
   rw [prod_sum]
   refine (sum_image_le_sum_of_nonneg _ _ (fun S => ∏ l ∈ S, a.rates l)
     (fun S => prod_nonneg fun l _ => a.stochastic.rate_nonneg l)).trans ?_
   calc ∑ S ∈ good, ∏ l ∈ U S, a.rates l
-      ≤ ∑ S ∈ good, ∏ i ∈ T.attach, ∏ l ∈ S i.1 i.2, q l :=
+      ≤ ∑ S ∈ good, ∏ i ∈ T.attach, ∏ l ∈ S i.val i.property, q l :=
         sum_le_sum fun S hS => WitnessOverlap.union_weight_le T S a.rates q degree
           a.stochastic.rate_nonneg hq hq1 hdom (mem_filter.mp hS).2
     _ ≤ _ := sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun S _ _ =>

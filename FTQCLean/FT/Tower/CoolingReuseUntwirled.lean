@@ -668,12 +668,12 @@ noncomputable def mwLaw (B : STower.Circuit Out) (γ η : ℝ) (k : ℕ) (ρ : R
 adversarial local stochastic Pauli noise `ν` of the locations of `B`. -/
 noncomputable def mwOut (B : STower.Circuit Out) (γ η : ℝ) (k : ℕ) (ρ : RM B.Q)
     (ν : AdvNoise (snoisy B) I) (o : Out) : ℝ :=
-  ∑ i, ν.w i * mwLaw B γ η k ρ (ν.real i).1 o
+  ∑ i, ν.w i * mwLaw B γ η k ρ (ν.real i).val o
 
 /-- The outcome distribution of the branch of coins `d`, under the noise `ν`. -/
 noncomputable def coinOut (B : STower.Circuit Out) (η : ℝ) (ρ : RM B.Q)
     (ν : AdvNoise (snoisy B) I) (d : B.L → Bool) (o : Out) : ℝ :=
-  ∑ i, ν.w i * ∑ r, if B.readout r = o then coinRec B η (ν.real i).1 d ρ r else 0
+  ∑ i, ν.w i * ∑ r, if B.readout r = o then coinRec B η (ν.real i).val d ρ r else 0
 
 omit [Fintype Out] in
 theorem mwLaw_eq (B : STower.Circuit Out) {γ η : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (hη : 0 ≤ η)
@@ -709,7 +709,7 @@ theorem isProbDist_coinOut (B : STower.Circuit Out) {η : ℝ} (hη : 0 ≤ η) 
   sum_eq_one := by
     unfold coinOut
     rw [Finset.sum_comm]
-    calc ∑ i, ∑ o, ν.w i * ∑ r, (if B.readout r = o then coinRec B η (ν.real i).1 d ρ r else 0)
+    calc ∑ i, ∑ o, ν.w i * ∑ r, (if B.readout r = o then coinRec B η (ν.real i).val d ρ r else 0)
         = ∑ i, ν.w i * 1 := Finset.sum_congr rfl fun i _ => by
           rw [← Finset.mul_sum, Finset.sum_comm]
           simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
@@ -732,14 +732,16 @@ theorem exists_advNoise_bath (B : STower.Circuit Out) (hB : PrepFirstH B.gates �
   funext o
   unfold coinOut
   refine Finset.sum_congr rfl fun i _ => ?_
-  have hc : ∀ r, coinRec B η (ν.real i).1 (fun _ => false) ρ r = ∑ b, HCool.wB (fun _ => 1 - η) b *
-      MTower.recDistI B (MTower.vac B.Q) ((ν.real i).1 + fun l => HCool.coolFault B l (b l)) r :=
+  have hc : ∀ r, coinRec B η (ν.real i).val (fun _ => false) ρ r =
+      ∑ b, HCool.wB (fun _ => 1 - η) b * MTower.recDistI B (MTower.vac B.Q)
+        ((ν.real i).val + fun l => HCool.coolFault B l (b l)) r :=
     fun r => by rw [coinRec_zero]; simp_rw [recDistI_eq_vac B hB hρ]
   simp only [hc]
   have hsum : (∑ r, if B.readout r = o then ∑ b, HCool.wB (fun _ => 1 - η) b *
-      MTower.recDistI B (MTower.vac B.Q) ((ν.real i).1 + fun l => HCool.coolFault B l (b l)) r
+      MTower.recDistI B (MTower.vac B.Q) ((ν.real i).val + fun l => HCool.coolFault B l (b l)) r
         else 0) = ∑ b, HCool.wB (fun _ => 1 - η) b *
-      MTower.bornLawI B (MTower.vac B.Q) ((ν.real i).1 + fun l => HCool.coolFault B l (b l)) o := by
+      MTower.bornLawI B (MTower.vac B.Q)
+        ((ν.real i).val + fun l => HCool.coolFault B l (b l)) o := by
     unfold MTower.bornLawI
     simp only [Finset.mul_sum]
     rw [Finset.sum_comm]

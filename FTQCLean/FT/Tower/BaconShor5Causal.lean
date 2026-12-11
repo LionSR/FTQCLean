@@ -279,13 +279,13 @@ theorem prod_mem_pre_of (hP : (P.map Prod.fst).Nodup) {pre rest : List (L × Op 
   omega
 
 theorem prod_mem_pre (hP : (P.map Prod.fst).Nodup) {pre rest : List (L × Op Q)}
-    (hpre : pre ++ rest = P) {k : Lnk P} {q : Q} {j : L} (hc : k.cons = j) (hq : k.1.2 = q)
-    (hj : BitTower.firstUse (skel rest) q = some j) : k.1.1 ∈ pre.map Prod.fst := by
+    (hpre : pre ++ rest = P) {k : Lnk P} {q : Q} {j : L} (hc : k.cons = j) (hq : k.val.2 = q)
+    (hj : BitTower.firstUse (skel rest) q = some j) : k.val.1 ∈ pre.map Prod.fst := by
   refine prod_mem_pre_of hP hpre (q := q) (j := j) ?_ ?_ hj
   · rw [← hq, ← hc]
     exact k.nextUse_eq
   · rw [← hq]
-    exact k.2.1
+    exact k.property.1
 
 variable [Fintype L] {hP : (P.map Prod.fst).Nodup} {o : Bool} {Φ : Finset (BS5Tower.Site P)}
 
@@ -295,7 +295,7 @@ EC gadgets of the first uses in `rest`). -/
 theorem inv_congr {β β' : L → Bool} {F F' : BS5Tower.Site P → PF} {pre rest : List (L × Op Q)}
     (hpre : pre ++ rest = P) {sC : PSt Q L} {sF : PSt (BQ P) (BS5Tower.Site P)} {tr : Tr5 Q L}
     (hβ : ∀ l, β l ≠ β' l → sC.r l = 0 ∧ tr.reg l = 0)
-    (hF : ∀ k : Lnk P, k.1.1 ∈ pre.map Prod.fst → ∀ e, F (es P k e) = F' (es P k e)) :
+    (hF : ∀ k : Lnk P, k.val.1 ∈ pre.map Prod.fst → ∀ e, F (es P k e) = F' (es P k e)) :
     BS5Tower.Inv hP β o Φ F rest sC sF tr ↔ BS5Tower.Inv hP β' o Φ F' rest sC sF tr := by
   unfold BS5Tower.Inv
   refine and_congr (forall_congr' fun l => ?_) (forall_congr' fun q => forall_congr' fun j =>
@@ -694,7 +694,7 @@ theorem simF_causal (X : JLevel A) {G : (A.C.L → Bool) → X.next.lv.B.L → F
     intro βe pr
     simp only [dltAll, Finset.sum_apply]
     refine Finset.sum_congr rfl fun r _ => ?_
-    by_cases hr : BS5Tower.owner X.lv.B.prog s = X.wl r.1
+    by_cases hr : BS5Tower.owner X.lv.B.prog s = X.wl r.val
     · have he : encErr X.lv.B X.R βe (fun l => pr (G κ l)) r =
           encErr X.lv.B X.R βe (fun l => pr (G κ' l)) r := by
         unfold encErr
@@ -702,7 +702,7 @@ theorem simF_causal (X : JLevel A) {G : (A.C.L → Bool) → X.next.lv.B.L → F
           fun x _ => ⟨rfl, ?_, rfl⟩]
         have hx : G κ (.inl (r, x.1)) = G κ' (.inl (r, x.1)) := by
           refine hG κ κ' _ fun i hi => h i ?_
-          change A.rk i < A.rk (X.lv.own (X.wl r.1)) at hi
+          change A.rk i < A.rk (X.lv.own (X.wl r.val)) at hi
           rwa [hr]
         exact congrArg pr hx
       rw [he]
@@ -742,14 +742,14 @@ whose faults are causal (`CausalG`). Physical faults, fixed in advance, are caus
 noncomputable def cnoisyJ (X : JLevel A) (hg : JGood X) : NoisyCircuit X.lv.B.L Out where
   Real Φ := {G : (A.C.L → Bool) → X.lv.B.L → Fault //
     (∀ κ l, l ∉ Φ → G κ l = 0) ∧ CausalG X G ∧ IsProbDist (X.lv.lawG G)}
-  out G := X.lv.lawG G.1
+  out G := X.lv.lawG G.val
   ideal := X.lv.lawG fun _ => 0
-  isProbDist_out G := G.2.2.2
+  isProbDist_out G := G.property.2.2
   isProbDist_ideal := (unoisy X.lv hg.ug).isProbDist_ideal
   out_empty G := by
-    have : G.1 = fun _ => 0 :=
-      funext fun κ => funext fun l => G.2.1 κ l (Finset.notMem_empty l)
-    change X.lv.lawG G.1 = _
+    have : G.val = fun _ => 0 :=
+      funext fun κ => funext fun l => G.property.1 κ l (Finset.notMem_empty l)
+    change X.lv.lawG G.val = _
     rw [this]
 
 /-- **The causal level reduction of the tower with injection** (Lemma 14.5 in time order,
@@ -761,17 +761,18 @@ noncomputable def cjReduction (X : JLevel A) (hg : JGood X) :
   bad := (jReduction X hg).bad
   malignant := (jReduction X hg).malignant
   sim {Φ} G := by
-    have hlaw : ∀ κ, bornLawI (X.lv.slice κ) X.lv.inp (simJ X Φ G.1 κ) =
-        bornLawI (X.next.lv.slice κ) X.next.lv.inp (G.1 κ) := by
+    have hlaw : ∀ κ, bornLawI (X.lv.slice κ) X.lv.inp (simJ X Φ G.val κ) =
+        bornLawI (X.next.lv.slice κ) X.next.lv.inp (G.val κ) := by
       intro κ
-      have h := bornLawI_injD (X.lv.slice κ) X.R (hg.ok_slice κ) (G.2.1 κ) X.lv.inp
+      have h := bornLawI_injD (X.lv.slice κ) X.R (hg.ok_slice κ) (G.property.1 κ) X.lv.inp
       rw [liftM_reb, simJ_eq] at h
       exact h.symm
-    have he : X.lv.lawG (simJ X Φ G.1) = X.next.lv.lawG G.1 := by
+    have he : X.lv.lawG (simJ X Φ G.val) = X.next.lv.lawG G.val := by
       funext x
       simp only [ULevel.lawG, hlaw]
-    refine ⟨⟨simJ X Φ G.1, fun κ l hl => ?_, simJ_causal X hg Φ G.2.2.1, he ▸ G.2.2.2⟩, he⟩
-    have := (inj_simD (X.lv.slice κ) X.R (hg.ok_slice κ) (G.2.1 κ)).1 l hl
+    refine ⟨⟨simJ X Φ G.val, fun κ l hl => ?_, simJ_causal X hg Φ G.property.2.1,
+      he ▸ G.property.2.2⟩, he⟩
+    have := (inj_simD (X.lv.slice κ) X.R (hg.ok_slice κ) (G.property.1 κ)).1 l hl
     rwa [simJ_eq] at this
   exists_disjoint_witness := (jReduction X hg).exists_disjoint_witness
 
@@ -839,11 +840,11 @@ theorem rate_credTo : ∀ (n : ℕ) (ν : AdvNoise (jcn M n) I) {c ω : ℝ}, 0 
         obtain ⟨r0, h0⟩ := hwl r' hr'
         rw [h0] at h
         exact he (Prod.mk.inj (Sum.inl_injective h)).2
-      · have hm : inp (X.lv.slice 0) r.1 ∈ (jlevel M (n + 1)).R :=
-          (mem_regN (X.lv.slice 0) X.R).mpr ⟨r.1, r.2, rfl⟩
+      · have hm : inp (X.lv.slice 0) r.val ∈ (jlevel M (n + 1)).R :=
+          (mem_regN (X.lv.slice 0) X.R).mpr ⟨r.val, r.property, rfl⟩
         have := hω _ hm
-        have e : (jlevel M (n + 1)).wl (inp (X.lv.slice 0) r.1) = Sum.inl (r, Sum.inl (0, 0)) :=
-          wlN_inp (X.lv.slice 0) X.R X.wl r.2
+        have e : (jlevel M (n + 1)).wl (inp (X.lv.slice 0) r.val) = Sum.inl (r, Sum.inl (0, 0)) :=
+          wlN_inp (X.lv.slice 0) X.R X.wl r.property
         rwa [e] at this
     have hc' : 0 ≤ kC * c ^ 3 := by have := kC_pos; positivity
     refine rate_credTo n ((cjred M n).reduce ν) hc' (by positivity) (fun l hl => ?_) fun r hr => ?_

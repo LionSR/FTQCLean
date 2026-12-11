@@ -509,7 +509,7 @@ theorem runC_idealM_apply (D : STower.Circuit Out) :
     intro _ _ p
     obtain ⟨s, u⟩ := p
     simp only [runC, List.foldl_nil, cfg0, List.map_nil, List.not_mem_nil, not_false_eq_true,
-      forall_const, kcol, skprod, one_apply]
+      forall_const, kcol, skprod, Matrix.one_apply]
     by_cases hs : s = 0
     · subst hs
       by_cases hu : u = 0

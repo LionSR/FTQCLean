@@ -151,12 +151,14 @@ theorem card_filter_col_mul [Fintype K] [DecidableEq K] [DecidableEq κ] (hH : H
     refine ⟨(j, a), ?_, rfl⟩
     simpa [mem_product] using (hP _ _ a.ne_zero).1 hv.2
 
+omit [Fintype ι] in
 /-- A Hamming matrix has full row rank (Gottesman, Theorem 4.14, p. 70).
 
 **Book erratum:** the proof of Theorem 4.14 uses this (the dimension is `n - r`) without an
 argument. -/
-theorem rank_eq_card (hH : H.IsHammingMatrix) : H.rank = Fintype.card κ := by
+theorem rank_eq_card [Finite ι] (hH : H.IsHammingMatrix) : H.rank = Fintype.card κ := by
   classical
+  have := Fintype.ofFinite ι
   have htop : LinearMap.range H.mulVecLin = ⊤ := by
     refine eq_top_iff.2 fun v _ => ?_
     by_cases hv : v = 0
@@ -164,7 +166,7 @@ theorem rank_eq_card (hH : H.IsHammingMatrix) : H.rank = Fintype.card κ := by
     obtain ⟨j, a, rfl⟩ := hH.exists_unit_smul_col hv
     exact ⟨Pi.single j (a : K), by
       rw [Matrix.mulVecLin_apply, LinearCode.mulVec_single_eq_smul_col]⟩
-  rw [Matrix.rank, htop, finrank_top, finrank_fintype_fun_eq_card]
+  rw [← Matrix.finrank_range_mulVecLin, htop, finrank_top, finrank_fintype_fun_eq_card]
 
 /-- A Hamming code with `r` checks has dimension `n - r`
 (Gottesman, Definition 4.8, p. 66, and Theorem 4.14, p. 70). -/
@@ -310,7 +312,7 @@ theorem exists_isHammingMatrix (K : Type*) [Field K] [Fintype K] {r n : ℕ}
   have hcard : Nat.card (Projectivization K (Fin r → K)) = n :=
     Nat.eq_of_mul_eq_mul_right (by omega : 0 < Fintype.card K - 1) (by rw [mul_comm n]; omega)
   let e : Fin n ≃ Projectivization K (Fin r → K) := (Finite.equivFinOfCardEq hcard).symm
-  refine ⟨Matrix.of fun i j => (e j).rep i, isHammingMatrix_of_card (fun j => (e j).rep_nonzero)
+  refine ⟨Matrix.of fun i j => (e j).rep i, isHammingMatrix_of_card (fun j => (e j).rep_ne_zero)
     (fun j j' hj a h => hj (e.injective ?_)) (by simpa using hn)⟩
   rw [← (e j).mk_rep, ← (e j').mk_rep, Projectivization.mk_eq_mk_iff']
   exact ⟨a, h.symm⟩
@@ -341,22 +343,22 @@ variable (κ : Type*)
 /-- The binary Hamming matrix with rows indexed by `κ`: its columns are all the nonzero
 vectors of `κ → ZMod 2`, each indexing itself (Gottesman, Definition 4.8, p. 66). -/
 def binaryHammingMatrix : Matrix κ {v : κ → ZMod 2 // v ≠ 0} (ZMod 2) :=
-  Matrix.of fun i v => v.1 i
+  Matrix.of fun i v => v.val i
 
 variable {κ} in
 @[simp]
 theorem binaryHammingMatrix_apply (i : κ) (v : {v : κ → ZMod 2 // v ≠ 0}) :
-    binaryHammingMatrix κ i v = v.1 i :=
+    binaryHammingMatrix κ i v = v.val i :=
   rfl
 
 variable {κ} in
 @[simp]
 theorem col_binaryHammingMatrix (v : {v : κ → ZMod 2 // v ≠ 0}) :
-    (binaryHammingMatrix κ).col v = v.1 :=
+    (binaryHammingMatrix κ).col v = v.val :=
   rfl
 
 theorem isHammingMatrix_binaryHammingMatrix : (binaryHammingMatrix κ).IsHammingMatrix where
-  col_ne_zero v := v.2
+  col_ne_zero v := v.property
   existsUnique_col v hv := by
     refine ⟨⟨v, hv⟩, ⟨1, by simp⟩, ?_⟩
     rintro w ⟨a, ha⟩

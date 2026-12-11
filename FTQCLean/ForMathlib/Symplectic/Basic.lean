@@ -168,7 +168,7 @@ theorem IsTotallyIsotropic.exists_isLagrangian_ge (hB : B.Nondegenerate) (hA : B
     have hL : ¬B.orthogonal W ≤ W := fun hL =>
       hd ((isLagrangian_iff_two_mul_finrank hB).1 (le_antisymm hL hW)).2
     have h₀ := hW.two_mul_finrank_le hB
-    obtain ⟨v, hv, hvW⟩ := IsConcreteLE.not_le_iff_exists.1 hL
+    obtain ⟨v, hv, hvW⟩ := not_le_iff_exists_mem_notMem.1 hL
     have hlt : W < W ⊔ Submodule.span K {v} :=
       lt_of_le_of_ne le_sup_left fun h =>
         hvW (h ▸ Submodule.mem_sup_right (Submodule.mem_span_singleton_self v))

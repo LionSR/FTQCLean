@@ -508,16 +508,16 @@ variable {P : List (L × Instr Q K)}
 
 /-- The location consuming a link: the next use of its bit. -/
 def Link.cons (k : Link P) : L :=
-  (nextUse P k.1.1 k.1.2).get k.2.2
+  (nextUse P k.val.1 k.val.2).get k.property.2
 
-theorem Link.nextUse_eq (k : Link P) : nextUse P k.1.1 k.1.2 = some k.cons :=
+theorem Link.nextUse_eq (k : Link P) : nextUse P k.val.1 k.val.2 = some k.cons :=
   (Option.some_get _).symm
 
 /-- **The wiring of a circuit** (`DagExRec.Wiring`): a link leaves the location `l` and enters
 the next use of its bit; the time step of a location is its position. -/
 def wiring (P : List (L × Instr Q K)) (hP : (P.map Prod.fst).Nodup) :
     DagExRec.Wiring L (Link P) where
-  prod k := k.1.1
+  prod k := k.val.1
   cons k := k.cons
   rk := lpos P
   rk_lt k := lpos_lt_of_nextUse hP k.nextUse_eq
@@ -525,7 +525,7 @@ def wiring (P : List (L × Instr Q K)) (hP : (P.map Prod.fst).Nodup) :
   rk_lt_depth j := Nat.lt_succ_of_le (lpos_le_length P j)
 
 @[simp]
-theorem wiring_prod (hP : (P.map Prod.fst).Nodup) (k : Link P) : (wiring P hP).prod k = k.1.1 :=
+theorem wiring_prod (hP : (P.map Prod.fst).Nodup) (k : Link P) : (wiring P hP).prod k = k.val.1 :=
   rfl
 
 @[simp]
@@ -535,7 +535,7 @@ theorem wiring_cons (hP : (P.map Prod.fst).Nodup) (k : Link P) : (wiring P hP).c
 /-- **A location has at most one incoming link per bit**: two links on the same bit entering the
 same location are equal. -/
 theorem link_eq_of_cons_eq (hP : (P.map Prod.fst).Nodup) {k k' : Link P}
-    (hq : k.1.2 = k'.1.2) (hc : k.cons = k'.cons) : k = k' := by
+    (hq : k.val.2 = k'.val.2) (hc : k.cons = k'.cons) : k = k' := by
   obtain ⟨⟨l, q⟩, hk⟩ := k
   obtain ⟨⟨l', q'⟩, hk'⟩ := k'
   simp only at hq
@@ -567,7 +567,7 @@ theorem deg_wiring_le (hP : (P.map Prod.fst).Nodup) (j : L) : (wiring P hP).deg 
   rw [filter_or]
   refine (card_union_le _ _).trans ?_
   have hc : (univ.filter fun k : Link P => (wiring P hP).cons k = j).card ≤ 2 := by
-    refine (card_le_card_of_injOn (fun k : Link P => k.1.2) (t := (outs P j).toFinset)
+    refine (card_le_card_of_injOn (fun k : Link P => k.val.2) (t := (outs P j).toFinset)
       (fun k hk => ?_) (fun k hk k' hk' h => ?_)).trans
         ((List.toFinset_card_le _).trans (length_outs_le P j))
     · have hk := (mem_filter.mp hk).2
@@ -579,13 +579,13 @@ theorem deg_wiring_le (hP : (P.map Prod.fst).Nodup) (j : L) : (wiring P hP).deg 
       rw [wiring_cons] at hk hk'
       exact link_eq_of_cons_eq hP h (hk.trans hk'.symm)
   have hp : (univ.filter fun k : Link P => (wiring P hP).prod k = j).card ≤ 2 := by
-    refine (card_le_card_of_injOn (fun k : Link P => k.1.2) (t := (outs P j).toFinset)
+    refine (card_le_card_of_injOn (fun k : Link P => k.val.2) (t := (outs P j).toFinset)
       (fun k hk => ?_) (fun k hk k' hk' h => ?_)).trans
         ((List.toFinset_card_le _).trans (length_outs_le P j))
     · have hk := (mem_filter.mp hk).2
       rw [wiring_prod] at hk
       rw [List.coe_toFinset]
-      exact hk ▸ k.2.1
+      exact hk ▸ k.property.1
     · have hk := (mem_filter.mp hk).2
       have hk' := (mem_filter.mp hk').2
       rw [wiring_prod] at hk hk'
@@ -663,17 +663,17 @@ choice of faulty outputs at the locations of `Φ`, the other locations being ide
 the readout of the final register. The ideal outcome is the outcome without faults. -/
 def noisy (C : BitCircuit Out) : NoisyCircuit C.L Out where
   Real Φ := {F : C.L → Option Fault // C.Confined Φ F}
-  out F := pointDistOn (C.outcome F.1)
+  out F := pointDistOn (C.outcome F.val)
   ideal := pointDistOn (C.outcome fun _ => none)
   isProbDist_out _ := isProbDist_pointDistOn _
   isProbDist_ideal := isProbDist_pointDistOn _
   out_empty F := by
-    have : F.1 = fun _ => none := funext fun l => F.2 l (notMem_empty l)
-    change pointDistOn (C.outcome F.1) = _
+    have : F.val = fun _ => none := funext fun l => F.property l (notMem_empty l)
+    change pointDistOn (C.outcome F.val) = _
     rw [this]
 
 theorem noisy_out (C : BitCircuit Out) {Φ : Finset C.L} (F : (noisy C).Real Φ) :
-    (noisy C).out F = PauliFrame.pointDistOn (C.outcome F.1) := rfl
+    (noisy C).out F = PauliFrame.pointDistOn (C.outcome F.val) := rfl
 
 theorem noisy_ideal (C : BitCircuit Out) :
     (noisy C).ideal = PauliFrame.pointDistOn (C.outcome fun _ => none) := rfl

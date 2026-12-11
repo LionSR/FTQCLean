@@ -422,7 +422,8 @@ theorem partialTraceRight_outputPurificationRQ (F : KrausFamily k m) (ψ : R × 
   rw [idTensorMap_apply, map_apply, Matrix.sum_apply, partialTraceRight_apply]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   simp only [vecMulVec_apply, Pi.star_apply, outputPurificationRQ, outputPurification,
-    star_sum, star_mul', mul_apply, conjTranspose_apply, bipartiteBlock_apply, Finset.sum_mul,
+    star_sum, star_mul', Matrix.mul_apply, conjTranspose_apply, bipartiteBlock_apply,
+    Finset.sum_mul,
     Finset.mul_sum]
   refine Finset.sum_congr rfl fun x' _ ↦ Finset.sum_congr rfl fun x _ ↦ ?_
   ring
@@ -595,7 +596,7 @@ theorem exists_purification {ρ : Matrix A A ℂ} (hρ : ρ.PosSemidef) :
   have hmul : S * S = ρ := CFC.sqrt_mul_sqrt_self ρ hρ.nonneg
   refine ⟨fun p ↦ S p.1 p.2, ?_⟩
   ext x x'
-  rw [partialTraceRight_apply, ← hmul, mul_apply]
+  rw [partialTraceRight_apply, ← hmul, Matrix.mul_apply]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
   change S x y * star (S x' y) = S x y * S y x'
   rw [← congrFun (congrFun hS y) x', conjTranspose_apply]

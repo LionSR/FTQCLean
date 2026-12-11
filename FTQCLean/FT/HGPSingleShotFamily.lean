@@ -208,13 +208,19 @@ theorem exists_single_shot_memory_family {c r : ℕ} (hc121 : 121 ≤ c) (hcr : 
       rw [card_noise]
       simp only [N, famN]
       push_cast
+      -- `hb`, `hm₀` and `hp` involve `pcirc`, which `nlinarith` would unfold.
+      clear hb hm₀ hp
       nlinarith [sq_nonneg ((famB r m : ℝ) * r - c * famB r m)]
     have hdeg : (1 : ℝ) ≤ Real.exp 1 * (degG r : ℝ) := by
       have h1 : (1 : ℝ) ≤ degG r := by exact_mod_cast degG_pos hr
       have h2 : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp (by norm_num)
+      -- `hb`, `hm₀` and `hp` involve `pcirc`, which `nlinarith` would unfold.
+      clear hb hm₀ hp
       nlinarith
     have hT1 : (T : ℝ) + 1 ≤ (A + 1) * N ^ β := by
       have hNβ : (1 : ℝ) ≤ N ^ β := Real.one_le_rpow hN1 hβ
+      -- `hb`, `hm₀` and `hp` involve `pcirc`, which `nlinarith` would unfold.
+      clear hb hm₀ hp
       nlinarith
     have hC : 2 * (Fintype.card (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) ⊕
         ((Fin c × Fin (famB r m)) × (Fin (famB r m) × Fin r))) : ℝ) /

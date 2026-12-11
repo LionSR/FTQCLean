@@ -59,7 +59,8 @@ theorem finrank_ker_mulVecLin_add_rank (H : Matrix m n K) :
     Module.finrank K (LinearMap.ker H.mulVecLin) + H.rank = Fintype.card n := by
   have h := LinearMap.finrank_range_add_finrank_ker H.mulVecLin
   rw [Module.finrank_fintype_fun_eq_card] at h
-  have h' : H.rank = Module.finrank K (LinearMap.range H.mulVecLin) := rfl
+  have h' : H.rank = Module.finrank K (LinearMap.range H.mulVecLin) :=
+    (H.finrank_range_mulVecLin).symm
   omega
 
 variable [Fintype m]
@@ -79,6 +80,6 @@ theorem finrank_ker_mulVecLin_add_card_of_mul_eq_one {H : Matrix m n K} {B : Mat
 /-- The row space of a matrix with a right inverse has dimension the number of rows. -/
 theorem finrank_span_row_of_mul_eq_one {H : Matrix m n K} {B : Matrix n m K} (h : H * B = 1) :
     Module.finrank K (Submodule.span K (Set.range H.row)) = Fintype.card m := by
-  rw [← rank_eq_finrank_span_row, rank_eq_card_of_mul_eq_one h]
+  rw [finrank_span_range_row, rank_eq_card_of_mul_eq_one h]
 
 end Matrix

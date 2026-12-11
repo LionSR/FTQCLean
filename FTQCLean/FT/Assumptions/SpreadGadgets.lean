@@ -418,7 +418,7 @@ theorem run_blockCircuit {Out : Type*} (S : Fin m → Gate2 ℕ G) (o : Fin m �
   funext k
   rw [← map_finRange_eq]
   refine List.map_congr_left fun i _ => ?_
-  simp [errAt, i.2]
+  simp [errAt, i.isLt]
 
 theorem runPairs_flatMap_congr {ι : Type*} (f g : ι → List (Op ℕ G × (ℕ → G)))
     (h : ∀ k F, runPairs (f k) F = runPairs (g k) F) :
@@ -454,7 +454,7 @@ noncomputable def lineRefinement (S : Fin m → Gate2 ℕ G) (obs : (ℕ → G) 
       reindex (perm (lineRoute (S x.1).a (S x.1).b) (x.2 + 1)).symm (E x)
     have hconf : (specCircuit S obs).Confined (Φ.image id) E' := by
       refine ⟨fun x => ?_, fun x hx => ?_⟩
-      · have hm := (movesAt_block (lineRoute (S x.1).a (S x.1).b) (S x.1).op x.2.2).2
+      · have hm := (movesAt_block (lineRoute (S x.1).a (S x.1).b) (S x.1).op x.2.isLt).2
         have hE1 := hE.1 x
         change SuppIn (E x) ((refOp _ _ x.2 : Op ℕ G).supp : Set ℕ) at hE1
         rw [hm] at hE1
@@ -564,7 +564,7 @@ variable {m : ℕ} {Out : Type*}
 /-- **The single-line conversion uses only nearest-neighbour gates on one line.** -/
 theorem isNN_lineCircuit (S : Fin m → Gate2 ℕ G) (obs : (ℕ → G) → Out) (x : BLoc S) :
     IsNN LineAdj ((lineCircuit S obs).op x) :=
-  isNN_refOp (S x.1) x.2.2
+  isNN_refOp (S x.1) x.2.isLt
 
 /-- **The spectator of a SWAP of the line conversion** acts on the moving qubit `b` and on a
 qubit `d` strictly between `a` and `b`, the one the SWAP passes: a fault in that SWAP is a fault

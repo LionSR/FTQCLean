@@ -328,7 +328,7 @@ theorem ι2_injective {a c : Q} (h : a ≠ c) (l : L) : Function.Injective (ι2 
 
 /-- The EC gadget of the link `k` (on the block of its qubit). -/
 def ecProg (k : Lnk P) : List (Site P × Op (BQ P)) :=
-  ecOpsL.map fun x => (es P k x.1, x.2.map (ιE P k.1.2 k) (ιE_injective P k.1.2 k))
+  ecOpsL.map fun x => (es P k x.1, x.2.map (ιE P k.val.2 k) (ιE_injective P k.val.2 k))
 
 /-- **The gadget of a location** with label `l` and lines of direction `d`. -/
 def gadProg (l : L) (d : Bool) : Op Q → List (Site P × Op (BQ P))
@@ -399,7 +399,7 @@ theorem mem_ecProg {k : Lnk P} {s : Site P} (h : s ∈ (ecProg P k).map Prod.fst
 theorem mem_dite_ecProg {l : L} {q : Q} {s : Site P}
     (h : s ∈ (if h : BitTower.IsLink (skel P) (l, q) then ecProg P ⟨(l, q), h⟩ else []).map
       Prod.fst) :
-    ∃ (k : Lnk P) (e : ELab), k.1 = (l, q) ∧ s = DagExRec.Site.ec k e := by
+    ∃ (k : Lnk P) (e : ELab), k.val = (l, q) ∧ s = DagExRec.Site.ec k e := by
   by_cases hl : BitTower.IsLink (skel P) (l, q)
   · rw [dite_eq_left hl] at h
     obtain ⟨e, he⟩ := mem_ecProg h
@@ -408,7 +408,7 @@ theorem mem_dite_ecProg {l : L} {q : Q} {s : Site P}
     simp at h
 
 theorem mem_ecsOf {l : L} {qs : List Q} {s : Site P} (h : s ∈ (ecsOf P l qs).map Prod.fst) :
-    ∃ (k : Lnk P) (e : ELab), k.1.1 = l ∧ k.1.2 ∈ qs ∧ s = DagExRec.Site.ec k e := by
+    ∃ (k : Lnk P) (e : ELab), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k e := by
   obtain ⟨y, hy, rfl⟩ := List.mem_map.mp h
   obtain ⟨q, hq, hy⟩ := List.mem_flatMap.mp hy
   obtain ⟨k, e, hk, he⟩ := mem_dite_ecProg (List.mem_map.mpr ⟨y, hy, rfl⟩)
@@ -446,7 +446,7 @@ theorem nodup_blockProg (δ : L → Bool) (x : L × Op Q) :
 variable (P) in
 /-- The location of `C` whose block a site belongs to. -/
 def owner : Site P → L
-  | Sum.inl (k, _) => k.1.1
+  | Sum.inl (k, _) => k.val.1
   | Sum.inr ⟨j, _⟩ => j
 
 theorem owner_of_mem_block {δ : L → Bool} {x : L × Op Q} {s : Site P}
@@ -467,7 +467,7 @@ theorem nodup_ftProg (δ : L → Bool) (hP : (P.map Prod.fst).Nodup) :
   refine hpw.imp fun {x y} hne s hs hs' => hne ?_
   rw [← owner_of_mem_block hs, ← owner_of_mem_block hs']
 
-theorem mem_ecsOf_of {l : L} {qs : List Q} {k : Lnk P} (hk : k.1.1 = l) (hq : k.1.2 ∈ qs)
+theorem mem_ecsOf_of {l : L} {qs : List Q} {k : Lnk P} (hk : k.val.1 = l) (hq : k.val.2 ∈ qs)
     (e : ELab) : (DagExRec.Site.ec k e : Site P) ∈ (ecsOf P l qs).map Prod.fst := by
   obtain ⟨⟨l', q⟩, hkl⟩ := k
   simp only at hk hq
@@ -486,12 +486,12 @@ theorem mem_ftProg (δ : L → Bool) (hc : ∀ l : L, l ∈ P.map Prod.fst) (s :
     s ∈ (ftProg P δ).map Prod.fst := by
   rw [ftProg, List.map_flatMap, List.mem_flatMap]
   rcases s with ⟨k, e⟩ | ⟨j, g⟩
-  · obtain ⟨ins, hmem, hq⟩ := BitTower.exists_of_mem_outs k.2.1
+  · obtain ⟨ins, hmem, hq⟩ := BitTower.exists_of_mem_outs k.property.1
     obtain ⟨⟨l', op⟩, hmem', he⟩ := List.mem_map.mp hmem
     simp only [Prod.mk.injEq] at he
     obtain ⟨rfl, rfl⟩ := he
     rw [Op.supp_toBit] at hq
-    refine ⟨(k.1.1, op), hmem', ?_⟩
+    refine ⟨(k.val.1, op), hmem', ?_⟩
     rw [blockProg_fst, List.mem_append]
     exact Or.inr (mem_ecsOf_of rfl hq e)
   · obtain ⟨⟨j', op⟩, hmem, hj⟩ := List.mem_map.mp (hc j)
@@ -534,9 +534,9 @@ def trGad (b : Bool) (l : L) (r : Site P → Bool) (tr : TrZ Q L) : Op Q → TrZ
 round, corrected by the frame, is trivial nothing is done; otherwise the frame is moved by the
 correction of the syndrome of the second round. -/
 def trEC (o : Bool) (k : Lnk P) (r : Site P → Bool) (tr : TrZ Q L) : TrZ Q L :=
-  if eSyn P o k 0 r + synW (tr.est k.1.2) = 0 then tr
-  else ⟨Function.update tr.est k.1.2
-    (tr.est k.1.2 + corrS (eSyn P o k 1 r + synW (tr.est k.1.2))), tr.reg⟩
+  if eSyn P o k 0 r + synW (tr.est k.val.2) = 0 then tr
+  else ⟨Function.update tr.est k.val.2
+    (tr.est k.val.2 + corrS (eSyn P o k 1 r + synW (tr.est k.val.2))), tr.reg⟩
 
 /-- The decoder through the EC gadgets of the outgoing links of `l`. -/
 def trEcs (o : Bool) (l : L) (r : Site P → Bool) (tr : TrZ Q L) (qs : List Q) : TrZ Q L :=

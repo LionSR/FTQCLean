@@ -294,7 +294,7 @@ theorem isLocalMat_mul_toMatrix {S : Finset Q} {N : Matrix (Q → F2) (Q → F2)
     (hN : IsLocalMat S N) {π : Pauli Q} (hπ : PTriv π S) :
     N * Pauli.toMatrix π = Pauli.toMatrix π * N := by
   ext t s
-  rw [mul_apply, mul_apply]
+  rw [Matrix.mul_apply, Matrix.mul_apply]
   simp only [Pauli.toMatrix_apply, mul_ite, mul_zero, ite_mul, zero_mul]
   rw [sum_ite_eq' univ (s + π.x), ite_eq_left (mem_univ _)]
   have e : ∀ y : Q → F2, (t = y + π.x ↔ y = t + π.x) := fun y => by

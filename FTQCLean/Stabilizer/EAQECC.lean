@@ -150,8 +150,8 @@ theorem mem_radicalSub {V : Submodule F2 (Symp ι F2)} {v : V} :
 
 /-- `radicalSub V` is linearly isomorphic to `radical V`. -/
 def radicalSubEquiv (V : Submodule F2 (Symp ι F2)) : radicalSub V ≃ₗ[F2] radical V where
-  toFun v := ⟨v.1.1, v.2⟩
-  invFun v := ⟨⟨v.1, radical_le V v.2⟩, v.2⟩
+  toFun v := ⟨v.val.val, v.property⟩
+  invFun v := ⟨⟨v.val, radical_le V v.property⟩, v.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -170,27 +170,27 @@ theorem finrank_quotient_radicalSub (V : Submodule F2 (Symp ι F2)) :
 /-- The alternating bilinear form induced by `Symp.form` on the quotient `V / (V ⊓ V^⊥)`. -/
 def quotientForm (V : Submodule F2 (Symp ι F2)) : BilinForm F2 (V ⧸ radicalSub V) :=
   let liftRow (v : V) : (V ⧸ radicalSub V) →ₗ[F2] F2 :=
-    (radicalSub V).liftQ ((Symp.form v.1).comp V.subtype) fun w hw => by
+    (radicalSub V).liftQ ((Symp.form v.val).comp V.subtype) fun w hw => by
       rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype]
-      exact hw.2 v.1 v.2
+      exact hw.2 v.val v.property
   let leftMap : V →ₗ[F2] ((V ⧸ radicalSub V) →ₗ[F2] F2) :=
     { toFun := liftRow
       map_add' := fun v₁ v₂ => LinearMap.ext fun q =>
         Submodule.Quotient.induction_on (radicalSub V) q fun w => by
-          change Symp.form (v₁.1 + v₂.1) w.1 = Symp.form v₁.1 w.1 + Symp.form v₂.1 w.1
+          change Symp.form (v₁.val + v₂.val) w.val = Symp.form v₁.val w.val + Symp.form v₂.val w.val
           simp
       map_smul' := fun a v => LinearMap.ext fun q =>
         Submodule.Quotient.induction_on (radicalSub V) q fun w => by
-          change Symp.form (a • v.1) w.1 = a * Symp.form v.1 w.1
+          change Symp.form (a • v.val) w.val = a * Symp.form v.val w.val
           simp }
   (radicalSub V).liftQ leftMap fun v hv => by
     rw [LinearMap.mem_ker]
     refine LinearMap.ext fun q => Submodule.Quotient.induction_on (radicalSub V) q fun w => ?_
-    change Symp.form v.1 w.1 = 0
-    exact Symp.form_eq_zero_comm.1 (hv.2 w.1 w.2)
+    change Symp.form v.val w.val = 0
+    exact Symp.form_eq_zero_comm.1 (hv.2 w.val w.property)
 
 @[simp] theorem quotientForm_mk (V : Submodule F2 (Symp ι F2)) (v w : V) :
-    quotientForm V (Submodule.Quotient.mk v) (Submodule.Quotient.mk w) = Symp.form v.1 w.1 :=
+    quotientForm V (Submodule.Quotient.mk v) (Submodule.Quotient.mk w) = Symp.form v.val w.val :=
   rfl
 
 /-- The induced form on `V / (V ⊓ V^⊥)` is alternating. -/
@@ -204,7 +204,7 @@ theorem quotientForm_nondegenerate (V : Submodule F2 (Symp ι F2)) :
   have hsep : (quotientForm V).SeparatingLeft := fun q hq =>
     Submodule.Quotient.induction_on (radicalSub V) q (fun v hv => by
       rw [Submodule.Quotient.mk_eq_zero, mem_radicalSub, mem_radical]
-      refine ⟨v.2, Symp.mem_dual'.2 fun w hw => ?_⟩
+      refine ⟨v.property, Symp.mem_dual'.2 fun w hw => ?_⟩
       simpa [quotientForm_mk] using hv (Submodule.Quotient.mk ⟨w, hw⟩)) hq
   exact ((quotientForm_isAlt V).isRefl.nondegenerate_iff_separatingLeft).2 hsep
 
@@ -432,8 +432,8 @@ end DarbouxBasis
 theorem exists_darbouxBasis (V : Submodule F2 (Symp ι F2)) :
     Nonempty (DarbouxBasis V (finrank F2 (radical V)) (ebitNum V)) := by
   let bIso := Module.finBasis F2 (radical V)
-  let g : Fin (finrank F2 (radical V)) → Symp ι F2 := fun k => (bIso k).1
-  have hgRad : ∀ k, g k ∈ radical V := fun k => (bIso k).2
+  let g : Fin (finrank F2 (radical V)) → Symp ι F2 := fun k => (bIso k).val
+  have hgRad : ∀ k, g k ∈ radical V := fun k => (bIso k).property
   have hgLI : LinearIndependent F2 g :=
     bIso.linearIndependent.map' (radical V).subtype (radical V).ker_subtype
   have hgSpan : Submodule.span F2 (Set.range g) = radical V := by
@@ -447,8 +447,8 @@ theorem exists_darbouxBasis (V : Submodule F2 (Symp ι F2)) :
     omega
   choose vp hvp using fun i => Submodule.Quotient.mk_surjective (radicalSub V) (qx i)
   choose vq hvq using fun i => Submodule.Quotient.mk_surjective (radicalSub V) (qz i)
-  let p : Fin (ebitNum V) → Symp ι F2 := fun i => (vp i).1
-  let q : Fin (ebitNum V) → Symp ι F2 := fun i => (vq i).1
+  let p : Fin (ebitNum V) → Symp ι F2 := fun i => (vp i).val
+  let q : Fin (ebitNum V) → Symp ι F2 := fun i => (vq i).val
   have hpp : ∀ i j, Symp.form (p i) (p j) = 0 := fun i j => by
     rw [← quotientForm_mk V (vp i) (vp j), hvp, hvp]
     exact hfam.apply_x_x i j
@@ -462,9 +462,9 @@ theorem exists_darbouxBasis (V : Submodule F2 (Symp ι F2)) :
     rw [Symp.form_comm, hqp]
     by_cases hij : i = j <;> simp [hij, eq_comm]
   have hpg : ∀ i k, Symp.form (p i) (g k) = 0 := fun i k =>
-    (hgRad k).2 (p i) (vp i).2
+    (hgRad k).2 (p i) (vp i).property
   have hqg : ∀ i k, Symp.form (q i) (g k) = 0 := fun i k =>
-    (hgRad k).2 (q i) (vq i).2
+    (hgRad k).2 (q i) (vq i).property
   have hgg : ∀ k l, Symp.form (g k) (g l) = 0 := fun k l =>
     (hgRad l).2 (g k) (radical_le V (hgRad k))
   have hli : LinearIndependent F2 (Sum.elim g (Sum.elim p q)) := by
@@ -504,8 +504,8 @@ theorem exists_darbouxBasis (V : Submodule F2 (Symp ι F2)) :
     rw [Submodule.span_le]
     rintro _ ⟨k | (i | i), rfl⟩
     · exact radical_le V (hgRad k)
-    · exact (vp i).2
-    · exact (vq i).2
+    · exact (vp i).property
+    · exact (vq i).property
   have hspan_eq : Submodule.span F2 (Set.range (Sum.elim g (Sum.elim p q))) = V := by
     refine Submodule.eq_of_le_of_finrank_eq hspan_le ?_
     rw [finrank_span_eq_card hli, Fintype.card_sum, Fintype.card_sum, Fintype.card_fin,
@@ -516,8 +516,8 @@ theorem exists_darbouxBasis (V : Submodule F2 (Symp ι F2)) :
     hypX := p
     hypZ := q
     iso_mem_radical := hgRad
-    hypX_mem := fun i => (vp i).2
-    hypZ_mem := fun i => (vq i).2
+    hypX_mem := fun i => (vp i).property
+    hypZ_mem := fun i => (vq i).property
     form_iso_iso := hgg
     form_hypX_hypX := hpp
     form_hypZ_hypZ := hqq
@@ -581,7 +581,7 @@ omit [Fintype ι] in
 /-- Linear isomorphism between vectors supported on a finite subset `S` and `Symp S F2`. -/
 def supportedEquiv [DecidableEq ι] (S : Finset ι) :
     (Symp.supported (S : Set ι) : Submodule F2 (Symp ι F2)) ≃ₗ[F2] Symp {i // i ∈ S} F2 where
-  toFun v := Symp.comap Subtype.val v.1
+  toFun v := Symp.comap Subtype.val v.val
   invFun w :=
     ⟨Symp.mk (fun i => if h : i ∈ S then Symp.x w ⟨i, h⟩ else 0)
       (fun i => if h : i ∈ S then Symp.z w ⟨i, h⟩ else 0),
@@ -595,9 +595,9 @@ def supportedEquiv [DecidableEq ι] (S : Finset ι) :
     funext j
     rcases j with i | i <;> by_cases hi : i ∈ S
     · simp [hi]
-    · simp [hi, (v.2 i hi).1]
+    · simp [hi, (v.property i hi).1]
     · simp [hi]
-    · simp [hi, (v.2 i hi).2]
+    · simp [hi, (v.property i hi).2]
   right_inv w := by
     funext j
     rcases j with ⟨i, hi⟩ | ⟨i, hi⟩ <;> simp [hi]
@@ -637,27 +637,27 @@ theorem finrank_dual_sub_le_two_mul_card_compl [DecidableEq ι]
     exact Submodule.add_mem_sup ⟨huD, hu⟩ hh
   set R : Finset ι := (A ∪ B)ᶜ
   let φ : U →ₗ[F2] (Symp.supported (R : Set ι) : Submodule F2 (Symp ι F2)) :=
-    { toFun := fun u => ⟨Symp.restrict (R : Set ι) u.1, Symp.restrict_mem_supported _ _⟩
+    { toFun := fun u => ⟨Symp.restrict (R : Set ι) u.val, Symp.restrict_mem_supported _ _⟩
       map_add' := fun _ _ => Subtype.ext (map_add _ _ _)
       map_smul' := fun _ _ => Subtype.ext (map_smul _ _ _) }
   have hker_le : LinearMap.ker φ ≤ H.comap U.subtype := by
     intro u hu
     rw [LinearMap.mem_ker] at hu
-    have hres : Symp.restrict (R : Set ι) u.1 = 0 := congrArg Subtype.val hu
-    have huB : u.1 ∈ Symp.supported (B : Set ι) := by
+    have hres : Symp.restrict (R : Set ι) u.val = 0 := congrArg Subtype.val hu
+    have huB : u.val ∈ Symp.supported (B : Set ι) := by
       intro i hiB
       by_cases hiA : i ∈ A
-      · exact u.2.2 i (by simpa using hiA)
+      · exact u.property.2 i (by simpa using hiA)
       · have hiR : i ∈ (R : Set ι) := by simp [R, hiA, hiB]
         have h1 := congrFun hres (Sum.inl i)
         have h2 := congrFun hres (Sum.inr i)
         simp only [Symp.restrict_apply_inl, Symp.restrict_apply_inr, hiR, ↓reduceIte,
           Pi.zero_apply] at h1 h2
         exact ⟨h1, h2⟩
-    exact hB ⟨huB, u.2.1⟩
+    exact hB ⟨huB, u.property.1⟩
   have hker_equiv : (H.comap U.subtype) ≃ₗ[F2] (U ⊓ H : Submodule F2 (Symp ι F2)) :=
-    { toFun := fun u => ⟨u.1.1, u.1.2, u.2⟩
-      invFun := fun u => ⟨⟨u.1, u.2.1⟩, u.2.2⟩
+    { toFun := fun u => ⟨u.val.val, u.val.property, u.property⟩
+      invFun := fun u => ⟨⟨u.val, u.property.1⟩, u.property.2⟩
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl
       left_inv := fun _ => rfl
@@ -1053,7 +1053,7 @@ theorem distGE_iff_mem_V {C : EAQECC ι} {d : ℕ} :
 /-- The EA distance of `C`: the least weight of a vector in `V^⊥ \ (V ⊓ V^⊥)`. It is `⊤` exactly
 when `k = 0`. -/
 noncomputable def distance (C : EAQECC ι) : ℕ∞ :=
-  ⨅ v : {v : Symp ι F2 // v ∈ Symp.dual C.V ∧ v ∉ Symp.radical C.V}, (Symp.weight v.1 : ℕ∞)
+  ⨅ v : {v : Symp ι F2 // v ∈ Symp.dual C.V ∧ v ∉ Symp.radical C.V}, (Symp.weight v.val : ℕ∞)
 
 /-- `d ≤ C.distance` if and only if `C.DistGE d`. -/
 theorem le_distance_iff {C : EAQECC ι} {d : ℕ} : (d : ℕ∞) ≤ C.distance ↔ C.DistGE d := by
@@ -1090,7 +1090,7 @@ theorem distance_eq_top_iff {C : EAQECC ι} : C.distance = ⊤ ↔ C.numLogical 
   · intro hk
     have heq : Symp.radical C.V = Symp.dual C.V :=
       Submodule.eq_of_le_of_finrank_eq (Symp.radical_le_dual C.V) (by omega)
-    exact ⟨fun v => v.2.2 (heq.symm.le v.2.1)⟩
+    exact ⟨fun v => v.property.2 (heq.symm.le v.property.1)⟩
 
 /-- When `k ≠ 0`, the EA distance is at most the number `n` of Alice qubits. -/
 theorem distance_le_card {C : EAQECC ι} (h : C.numLogical ≠ 0) :
@@ -1318,14 +1318,14 @@ theorem hamming_bound_mul {C : EAQECC ι} {t : ℕ} (hd : C.DistGE (2 * t + 1))
   classical
   let b := Module.finBasis F2 C.V
   let syn : {v : Symp ι F2 // Symp.weight v < t + 1} → (Fin (finrank F2 C.V) → F2) :=
-    fun v i => Symp.form (b i).1 v.1
+    fun v i => Symp.form (b i).val v.val
   have hsyn : Function.Injective syn := by
     intro v w hvw
-    have hD : v.1 + w.1 ∈ Symp.dual C.V := by
+    have hD : v.val + w.val ∈ Symp.dual C.V := by
       rw [Symp.mem_dual]
       intro u hu
-      have hspan : u ∈ Submodule.span F2 (Set.range fun i => (b i).1) := by
-        have hfun : (fun i => (b i).1) = C.V.subtype ∘ b := rfl
+      have hspan : u ∈ Submodule.span F2 (Set.range fun i => (b i).val) := by
+        have hfun : (fun i => (b i).val) = C.V.subtype ∘ b := rfl
         rw [hfun, Set.range_comp, Submodule.span_image, b.span_eq, Submodule.map_top,
           Submodule.range_subtype]
         exact hu
@@ -1340,12 +1340,12 @@ theorem hamming_bound_mul {C : EAQECC ι} {t : ℕ} (hd : C.DistGE (2 * t + 1))
       | zero => simp
       | add _ _ _ _ h₁ h₂ => rw [map_add Symp.form, LinearMap.add_apply, h₁, h₂, add_zero]
       | smul _ _ _ h₁ => rw [map_smul Symp.form, LinearMap.smul_apply, h₁, smul_zero]
-    have hwt : Symp.weight (v.1 + w.1) ≤ 2 * t :=
-      (Symp.weight_add_le v.1 w.1).trans (by have := v.2; have := w.2; omega)
-    have hrad : v.1 + w.1 ∈ Symp.radical C.V := hd _ hD (Nat.lt_succ_of_le hwt)
-    have hzero : v.1 + w.1 = 0 := by
+    have hwt : Symp.weight (v.val + w.val) ≤ 2 * t :=
+      (Symp.weight_add_le v.val w.val).trans (by have := v.property; have := w.property; omega)
+    have hrad : v.val + w.val ∈ Symp.radical C.V := hd _ hD (Nat.lt_succ_of_le hwt)
+    have hzero : v.val + w.val = 0 := by
       by_contra hne
-      exact hn ⟨v.1 + w.1, hrad, hne, hwt⟩
+      exact hn ⟨v.val + w.val, hrad, hne, hwt⟩
     exact Subtype.ext (funext fun j => CharTwo.add_eq_zero.1 (congrFun hzero j))
   have hle : ∑ j ∈ Finset.range (t + 1), (Fintype.card ι).choose j * 3 ^ j ≤
       2 ^ finrank F2 C.V := by
@@ -1397,11 +1397,11 @@ omit [Fintype ι] in
 /-- `cssSympSubspace C_X C_Z` is linearly isomorphic to `C_X × C_Z`. -/
 def cssSympSubspaceEquiv (C_X C_Z : LinearCode F2 ι) :
     cssSympSubspace C_X C_Z ≃ₗ[F2] C_X × C_Z where
-  toFun v := (⟨Symp.x v.1, v.2.1⟩, ⟨Symp.z v.1, v.2.2⟩)
-  invFun p := ⟨Symp.mk p.1.1 p.2.1, p.1.2, p.2.2⟩
+  toFun v := (⟨Symp.x v.val, v.property.1⟩, ⟨Symp.z v.val, v.property.2⟩)
+  invFun p := ⟨Symp.mk p.1.val p.2.val, p.1.property, p.2.property⟩
   map_add' _ _ := Prod.ext (Subtype.ext (map_add Symp.x _ _)) (Subtype.ext (map_add Symp.z _ _))
   map_smul' _ _ := Prod.ext (Subtype.ext (map_smul Symp.x _ _)) (Subtype.ext (map_smul Symp.z _ _))
-  left_inv v := Subtype.ext (Symp.mk_x_z v.1)
+  left_inv v := Subtype.ext (Symp.mk_x_z v.val)
   right_inv _ := Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)
 
 omit [Fintype ι] in
@@ -1477,11 +1477,12 @@ theorem radical_ofCSS (C_X C_Z : LinearCode F2 ι) :
 
 /-- Helper: for binary matrices `A, B`, the dimension of `rowSpace A ⊓ ker B` plus `rank (A * Bᵀ)`
 equals `rank A`. -/
-private theorem finrank_ofGenerator_inf_dual_add_rank {ρ₁ ρ₂ : Type*} [Finite ρ₁] [Fintype ρ₂]
+private theorem finrank_ofGenerator_inf_dual_add_rank {ρ₁ ρ₂ : Type*} [Finite ρ₁] [Finite ρ₂]
     (A : Matrix ρ₁ ι F2) (B : Matrix ρ₂ ι F2) :
     finrank F2 ↥(LinearCode.ofGenerator A ⊓ (LinearCode.ofGenerator B).dual) + (A * Bᵀ).rank =
       A.rank := by
   cases nonempty_fintype ρ₁
+  cases nonempty_fintype ρ₂
   let T : LinearCode.ofGenerator A →ₗ[F2] (ρ₂ → F2) :=
     B.mulVecLin.comp (LinearCode.ofGenerator A).subtype
   have hker_eq : LinearMap.ker T =
@@ -1494,8 +1495,8 @@ private theorem finrank_ofGenerator_inf_dual_add_rank {ρ₁ ρ₂ : Type*} [Fin
   have hker_equiv : LinearMap.ker T ≃ₗ[F2]
       (LinearCode.ofGenerator A ⊓ (LinearCode.ofGenerator B).dual : LinearCode F2 ι) :=
     (LinearEquiv.ofEq _ _ hker_eq).trans
-      { toFun := fun v => ⟨v.1.1, v.2⟩
-        invFun := fun v => ⟨⟨v.1, v.2.1⟩, v.2⟩
+      { toFun := fun v => ⟨v.val.val, v.property⟩
+        invFun := fun v => ⟨⟨v.val, v.property.1⟩, v.property⟩
         map_add' := fun _ _ => rfl
         map_smul' := fun _ _ => rfl
         left_inv := fun _ => rfl
@@ -1514,7 +1515,7 @@ private theorem finrank_ofGenerator_inf_dual_add_rank {ρ₁ ρ₂ : Type*} [Fin
       rw [← Matrix.mulVec_mulVec, Matrix.mulVec_transpose]
   have hrank_T : finrank F2 (LinearMap.range T) = (A * Bᵀ).rank := by
     rw [hrange_eq]
-    change (B * Aᵀ).rank = (A * Bᵀ).rank
+    rw [Matrix.finrank_range_mulVecLin]
     rw [← Matrix.rank_transpose (B * Aᵀ), Matrix.transpose_mul, Matrix.transpose_transpose]
   have hrn := LinearMap.finrank_range_add_finrank_ker T
   rw [hrank_T, hker_equiv.finrank_eq, LinearCode.finrank_ofGenerator] at hrn
@@ -1522,10 +1523,11 @@ private theorem finrank_ofGenerator_inf_dual_add_rank {ρ₁ ρ₂ : Type*} [Fin
 
 /-- **EA-CSS Ebit Formula**: for arbitrary binary check matrices `HX` and `HZ`, the exact number of
 ebits required by `EAQECC.ofCSSCheck HX HZ` is `Matrix.rank (HX * HZᵀ)`. -/
-theorem eaCSS_ebits_eq_rank {ρX ρZ : Type*} [Finite ρX] [Fintype ρZ]
+theorem eaCSS_ebits_eq_rank {ρX ρZ : Type*} [Finite ρX] [Finite ρZ]
     (HX : Matrix ρX ι F2) (HZ : Matrix ρZ ι F2) :
     (ofCSSCheck HX HZ).ebits = (HX * HZᵀ).rank := by
   cases nonempty_fintype ρX
+  cases nonempty_fintype ρZ
   have hV : finrank F2 (ofCSSCheck HX HZ).V = HX.rank + HZ.rank := by
     rw [ofCSSCheck, ofCSS, finrank_cssSympSubspace, LinearCode.finrank_ofGenerator,
       LinearCode.finrank_ofGenerator]
@@ -1549,7 +1551,7 @@ theorem eaCSS_ebits_eq_zero_iff {ρX ρZ : Type*} [Finite ρX] [Finite ρZ]
     (ofCSSCheck HX HZ).ebits = 0 ↔ HX * HZᵀ = 0 := by
   cases nonempty_fintype ρZ
   rw [eaCSS_ebits_eq_rank]
-  change finrank F2 (LinearMap.range (HX * HZᵀ).mulVecLin) = 0 ↔ HX * HZᵀ = 0
+  rw [← Matrix.finrank_range_mulVecLin]
   rw [Submodule.finrank_eq_zero, LinearMap.range_eq_bot]
   constructor
   · intro h
@@ -1566,7 +1568,7 @@ theorem eaCSS_ebits_eq_zero_iff {ρX ρZ : Type*} [Finite ρX] [Finite ρZ]
 
 /-- The isotropic rank of `ofCSSCheck HX HZ` satisfies
 `s + 2 * rank (HX * HZᵀ) = rank HX + rank HZ`. -/
-theorem eaCSS_isoRank_add {ρX ρZ : Type*} [Finite ρX] [Fintype ρZ]
+theorem eaCSS_isoRank_add {ρX ρZ : Type*} [Finite ρX] [Finite ρZ]
     (HX : Matrix ρX ι F2) (HZ : Matrix ρZ ι F2) :
     (ofCSSCheck HX HZ).isoRank + 2 * (HX * HZᵀ).rank = HX.rank + HZ.rank := by
   have hV : finrank F2 (ofCSSCheck HX HZ).V = HX.rank + HZ.rank := by
@@ -1578,7 +1580,7 @@ theorem eaCSS_isoRank_add {ρX ρZ : Type*} [Finite ρX] [Fintype ρZ]
 
 /-- **EA-CSS Dimension Formula** (subtraction-free):
 `k + rank HX + rank HZ = n + rank (HX * HZᵀ)`. -/
-theorem eaCSS_numLogical_add {ρX ρZ : Type*} [Finite ρX] [Fintype ρZ]
+theorem eaCSS_numLogical_add {ρX ρZ : Type*} [Finite ρX] [Finite ρZ]
     (HX : Matrix ρX ι F2) (HZ : Matrix ρZ ι F2) :
     (ofCSSCheck HX HZ).numLogical + HX.rank + HZ.rank =
       Fintype.card ι + (HX * HZᵀ).rank := by
@@ -1590,7 +1592,7 @@ theorem eaCSS_numLogical_add {ρX ρZ : Type*} [Finite ρX] [Fintype ρZ]
   omega
 
 /-- **EA-CSS Dimension Formula**: `k = n + rank (HX * HZᵀ) - rank HX - rank HZ`. -/
-theorem eaCSS_numLogical {ρX ρZ : Type*} [Finite ρX] [Fintype ρZ]
+theorem eaCSS_numLogical {ρX ρZ : Type*} [Finite ρX] [Finite ρZ]
     (HX : Matrix ρX ι F2) (HZ : Matrix ρZ ι F2) :
     (ofCSSCheck HX HZ).numLogical =
       Fintype.card ι + (HX * HZᵀ).rank - HX.rank - HZ.rank := by
@@ -1599,7 +1601,7 @@ theorem eaCSS_numLogical {ρX ρZ : Type*} [Finite ρX] [Fintype ρZ]
 
 /-- When `rank HX + rank HZ ≤ n`, the EA-CSS dimension formula also holds in the order
 `k = n - rank HX - rank HZ + rank (HX * HZᵀ)`. -/
-theorem eaCSS_numLogical_of_le {ρX ρZ : Type*} [Finite ρX] [Fintype ρZ]
+theorem eaCSS_numLogical_of_le {ρX ρZ : Type*} [Finite ρX] [Finite ρZ]
     (HX : Matrix ρX ι F2) (HZ : Matrix ρZ ι F2) (hle : HX.rank + HZ.rank ≤ Fintype.card ι) :
     (ofCSSCheck HX HZ).numLogical =
       Fintype.card ι - HX.rank - HZ.rank + (HX * HZᵀ).rank := by
@@ -1819,7 +1821,7 @@ theorem distance_code : code.distance = 3 := by
   refine le_antisymm ?_ (EAQECC.le_distance_iff.2 distGE_code)
   have hle := iInf_le
     (fun v : {v : Symp (Fin 4) F2 // v ∈ Symp.dual code.V ∧ v ∉ Symp.radical code.V} =>
-      (Symp.weight v.1 : ℕ∞))
+      (Symp.weight v.val : ℕ∞))
     ⟨logicalOp, logicalOp_mem_dual, logicalOp_notMem_radical⟩
   simpa [EAQECC.distance, weight_logicalOp] using hle
 
@@ -1967,7 +1969,7 @@ theorem distance_code : code.distance = 3 := by
   refine le_antisymm ?_ (EAQECC.le_distance_iff.2 distGE_code)
   have hle := iInf_le
     (fun v : {v : Symp (Fin 3) F2 // v ∈ Symp.dual code.V ∧ v ∉ Symp.radical code.V} =>
-      (Symp.weight v.1 : ℕ∞))
+      (Symp.weight v.val : ℕ∞))
     ⟨logicalX, logicalX_mem_dual, logicalX_notMem_radical⟩
   simpa [EAQECC.distance, weight_logicalX] using hle
 

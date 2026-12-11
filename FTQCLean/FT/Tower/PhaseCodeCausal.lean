@@ -132,7 +132,7 @@ theorem trStepZ_reg_ne (β : L → Bool) (r : PSite P → Bool) (tr : TrZ Q L) (
   | wait q => rfl
 
 theorem trEcsZ_congr (l : L) {r r' : PSite P → Bool}
-    (h : ∀ (k : Lnk P) e, k.1.1 = l → r (pe P k e) = r' (pe P k e)) (qs : List Q)
+    (h : ∀ (k : Lnk P) e, k.val.1 = l → r (pe P k e) = r' (pe P k e)) (qs : List Q)
     (tr : TrZ Q L) : trEcsZ P l r tr qs = trEcsZ P l r' tr qs := by
   have hF : (fun (tr : TrZ Q L) q => if hk : BitTower.IsLink (skel P) (l, q) then
       trECZ P ⟨(l, q), hk⟩ r tr else tr) = (fun (tr : TrZ Q L) q =>
@@ -815,16 +815,16 @@ noncomputable def anoisy (hg : b.Good rk) :
     NoisyCircuit (PSite b.C.prog ⊕ PSite b.C.prog) Out where
   Real Φ := {G : (K → Bool) → PSite b.C.prog → Fault //
     (∀ κ, PhaseAdaptive.BConf Φ (G κ)) ∧ IsProbDist (b.lawG out G)}
-  out G := b.lawG out G.1
+  out G := b.lawG out G.val
   ideal := b.lawG out fun _ => 0
-  isProbDist_out G := G.2.2
+  isProbDist_out G := G.property.2
   isProbDist_ideal := by
     rw [lawG_const out hg]
     exact isProbDist_physLaw out hg 0
   out_empty G := by
-    have : G.1 = fun _ => 0 := funext fun κ => funext fun l =>
-      (G.2.1 κ l).2 (Finset.notMem_empty _) (Finset.notMem_empty _)
-    change b.lawG out G.1 = _
+    have : G.val = fun _ => 0 := funext fun κ => funext fun l =>
+      (G.property.1 κ l).2 (Finset.notMem_empty _) (Finset.notMem_empty _)
+    change b.lawG out G.val = _
     rw [this]
 
 variable (b) in
@@ -834,13 +834,14 @@ the gadgets on the decoded record). -/
 noncomputable def pnoisy (hg : b.Good rk) :
     NoisyCircuit (PSite b.C.prog ⊕ PSite b.C.prog) Out where
   Real Φ := {F : PSite b.C.prog → Fault // PhaseAdaptive.BConf Φ F}
-  out F := b.physLaw out F.1
+  out F := b.physLaw out F.val
   ideal := b.physLaw out 0
-  isProbDist_out F := isProbDist_physLaw out hg F.1
+  isProbDist_out F := isProbDist_physLaw out hg F.val
   isProbDist_ideal := isProbDist_physLaw out hg 0
   out_empty F := by
-    have : F.1 = 0 := funext fun l => (F.2 l).2 (Finset.notMem_empty _) (Finset.notMem_empty _)
-    change b.physLaw out F.1 = _
+    have : F.val = 0 :=
+      funext fun l => (F.property l).2 (Finset.notMem_empty _) (Finset.notMem_empty _)
+    change b.physLaw out F.val = _
     rw [this]
 
 variable {I : Type} [Fintype I]
@@ -854,7 +855,7 @@ noncomputable def advOf (hg : b.Good rk) (ν : AdvNoise (b.pnoisy out hg) I) :
   w_nonneg := ν.w_nonneg
   w_sum := ν.w_sum
   path := ν.path
-  real i := ⟨fun _ => (ν.real i).1, fun _ => (ν.real i).2, by
+  real i := ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property, by
     rw [lawG_const out hg]; exact isProbDist_physLaw out hg _⟩
   rate := ν.rate
   sum_superset_le := ν.sum_superset_le
@@ -863,7 +864,7 @@ theorem advOf_out (hg : b.Good rk) (ν : AdvNoise (b.pnoisy out hg) I) :
     (advOf out hg ν).out = ν.out := by
   funext x
   refine Finset.sum_congr rfl fun i _ => ?_
-  change ν.w i * b.lawG out (fun _ => (ν.real i).1) x = _
+  change ν.w i * b.lawG out (fun _ => (ν.real i).val) x = _
   rw [lawG_const out hg]
   rfl
 

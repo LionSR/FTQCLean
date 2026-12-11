@@ -345,7 +345,7 @@ theorem bw_add (s s' : PSt (BQ P) (Site P)) (q : Q) : bw (s + s') q = bw s q + b
 variable (P) in
 /-- The program of the round `r` of the EC gadget of `k`. -/
 def rProg (k : Lnk P) (r : Fin 2) : List (Site P × Op (BQ P)) :=
-  (roundOps r).map fun x => (es P k x.1, x.2.map (ιE P k.1.2 k) (ιE_injective P k.1.2 k))
+  (roundOps r).map fun x => (es P k x.1, x.2.map (ιE P k.val.2 k) (ιE_injective P k.val.2 k))
 
 theorem ecProg_eq (k : Lnk P) : ecProg P k = rProg P k 0 ++ rProg P k 1 := by
   simp [ecProg, ecOpsL, rProg]
@@ -355,30 +355,30 @@ its block moves by the error of the faults of the round; without fault in the ro
 give the syndrome of the input; it acts on its block and its own records only. -/
 theorem round_x (o : Bool) (k : Lnk P) (r : Fin 2) (hβ : ∀ e, βf (es P k e) = ecBasisL o e)
     (s : PSt (BQ P) (Site P)) :
-    lp o (bw (run βf (rProg P k r) F ω s) k.1.2) = lp o (bw s k.1.2) + eRd o r (F ∘ es P k) ∧
+    lp o (bw (run βf (rProg P k r) F ω s) k.val.2) = lp o (bw s k.val.2) + eRd o r (F ∘ es P k) ∧
     ((∀ e : ELab, e.1.1 = r → F (es P k e) = 0) →
       rSyn o r (fun e => (run βf (rProg P k r) F ω s).r (es P k e)) =
-        synW (lp o (bw s k.1.2))) ∧
-    (∀ q, q ≠ k.1.2 → bw (run βf (rProg P k r) F ω s) q = bw s q) ∧
+        synW (lp o (bw s k.val.2))) ∧
+    (∀ q, q ≠ k.val.2 → bw (run βf (rProg P k r) F ω s) q = bw s q) ∧
     (∀ l', (∀ e : ELab, e.1.1 = r → l' ≠ es P k e) →
       (run βf (rProg P k r) F ω s).r l' = s.r l') := by
   have hb : βf ∘ es P k = ecBasisL o := funext hβ
-  have hv : bw (run βf (rProg P k r) F ω s) k.1.2 = dw (run (ecBasisL o) (roundOps r)
-      (F ∘ es P k) (ω ∘ es P k) ⟨s.v ∘ ιE P k.1.2 k, s.r ∘ es P k⟩) := funext fun p => by
-    have := run_loc_v (ιE P k.1.2 k) (ιE_injective P k.1.2 k) (es P k) (es_injective P k) βf
+  have hv : bw (run βf (rProg P k r) F ω s) k.val.2 = dw (run (ecBasisL o) (roundOps r)
+      (F ∘ es P k) (ω ∘ es P k) ⟨s.v ∘ ιE P k.val.2 k, s.r ∘ es P k⟩) := funext fun p => by
+    have := run_loc_v (ιE P k.val.2 k) (ιE_injective P k.val.2 k) (es P k) (es_injective P k) βf
       (roundOps r) F ω s (.inl p)
     rw [hb] at this
     exact this
   have hr : (fun e => (run βf (rProg P k r) F ω s).r (es P k e)) = (run (ecBasisL o) (roundOps r)
-      (F ∘ es P k) (ω ∘ es P k) ⟨s.v ∘ ιE P k.1.2 k, s.r ∘ es P k⟩).r := funext fun e => by
-    have := run_loc_r (ιE P k.1.2 k) (ιE_injective P k.1.2 k) (es P k) (es_injective P k) βf
+      (F ∘ es P k) (ω ∘ es P k) ⟨s.v ∘ ιE P k.val.2 k, s.r ∘ es P k⟩).r := funext fun e => by
+    have := run_loc_r (ιE P k.val.2 k) (ιE_injective P k.val.2 k) (es P k) (es_injective P k) βf
       (roundOps r) F ω s e
     rw [hb] at this
     exact this
-  obtain ⟨h1, h2⟩ := roundL o r (F ∘ es P k) (ω ∘ es P k) ⟨s.v ∘ ιE P k.1.2 k, s.r ∘ es P k⟩
+  obtain ⟨h1, h2⟩ := roundL o r (F ∘ es P k) (ω ∘ es P k) ⟨s.v ∘ ιE P k.val.2 k, s.r ∘ es P k⟩
   refine ⟨by rw [hv, h1]; rfl, fun hc => by rw [hr, h2 hc]; rfl, fun q hq => funext fun p => ?_,
     fun l' hl' => ?_⟩
-  · refine run_loc_v_of_notMem (ιE P k.1.2 k) (ιE_injective P k.1.2 k) (es P k) βf _ F ω s ?_
+  · refine run_loc_v_of_notMem (ιE P k.val.2 k) (ιE_injective P k.val.2 k) (es P k) βf _ F ω s ?_
     rintro (j | j) he <;> simp_all [ιE]
   · refine run_r_of_notMem (fun hm => ?_) s
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hm

@@ -198,8 +198,8 @@ theorem reducedOn_pauliDepolarize (L : Finset Q) (M : Matrix (Q → F2) (Q → F
     Matrix.reducedOn_placeOn, smul_smul]
   have hcard : Fintype.card (∀ i : {i // i ∉ Lᶜ}, QubitSystem Q i) = 2 ^ L.card := by
     have heq : {i // i ∉ Lᶜ} ≃ {i // i ∈ L} :=
-      { toFun := fun i => ⟨i.1, Finset.notMem_compl.mp i.2⟩
-        invFun := fun i => ⟨i.1, Finset.notMem_compl.mpr i.2⟩
+      { toFun := fun i => ⟨i.val, Finset.notMem_compl.mp i.property⟩
+        invFun := fun i => ⟨i.val, Finset.notMem_compl.mpr i.property⟩
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl }
     rw [Fintype.card_fun, Fintype.card_congr heq, Fintype.card_coe, ZMod.card]
@@ -568,7 +568,7 @@ def sectorConfig (L : Finset Q) :
 surviving bits on `Lᶜ`. -/
 theorem eq_sectorConfig_of_lostSet_eq {L : Finset Q} {σ : Config (LossSystem Q)}
     (hσ : lostSet σ = L) :
-    σ = sectorConfig L (fun q : {q // q ∈ Lᶜ} => toBit (σ q.1)) := by
+    σ = sectorConfig L (fun q : {q // q ∈ Lᶜ} => toBit (σ q.val)) := by
   funext q
   by_cases hq : q ∈ L
   · have h2 : σ q = 2 := mem_lostSet.1 (hσ.symm ▸ hq)
@@ -605,7 +605,7 @@ theorem sectorIsometry_mul_conjTranspose (L : Finset Q) :
   simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, sectorIsometry, Matrix.of_apply,
     sectorProj, Matrix.diagonal_apply]
   by_cases hτ : lostSet τ = L
-  · set a : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (τ q.1)
+  · set a : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (τ q.val)
     have hτa : τ = sectorConfig L a := eq_sectorConfig_of_lostSet_eq hτ
     rw [Finset.sum_eq_single a]
     · simp only [hτa, ↓reduceIte, one_mul]
@@ -634,15 +634,15 @@ theorem sectorLift3_apply (L : Finset Q) (M : Matrix (Q → F2) (Q → F2) ℂ)
     sectorLift3 L M τ σ =
       if lostSet τ = L ∧ lostSet σ = L then
         Matrix.reducedOn (X := QubitSystem Q) Lᶜ M
-          (fun q => toBit (τ q.1)) (fun q => toBit (σ q.1))
+          (fun q => toBit (τ q.val)) (fun q => toBit (σ q.val))
       else 0 := by
   unfold sectorLift3
   simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, sectorIsometry, Matrix.of_apply]
   by_cases hτ : lostSet τ = L
-  · set a : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (τ q.1)
+  · set a : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (τ q.val)
     have hτa : τ = sectorConfig L a := eq_sectorConfig_of_lostSet_eq hτ
     by_cases hσ : lostSet σ = L
-    · set b : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (σ q.1)
+    · set b : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (σ q.val)
       have hσb : σ = sectorConfig L b := eq_sectorConfig_of_lostSet_eq hσ
       simp only [hτ, hσ, and_self, ↓reduceIte]
       rw [Finset.sum_eq_single b]
@@ -699,11 +699,11 @@ theorem sectorLift3_empty (M : Matrix (Q → F2) (Q → F2) ℂ) :
         rw [Finset.sum_eq_single (projBit τ)]
         · rw [ite_eq_left hτe, one_mul, Matrix.reducedOn_apply]
           have huniq : ∀ y : (∀ i : {i // i ∉ (∅ : Finset Q)ᶜ}, QubitSystem Q i),
-              y = fun i => absurd (Finset.mem_compl.mpr (Finset.notMem_empty i.1)) i.2 :=
+              y = fun i => absurd (Finset.mem_compl.mpr (Finset.notMem_empty i.val)) i.property :=
             fun y => funext fun i =>
-              absurd (Finset.mem_compl.mpr (Finset.notMem_empty i.1)) i.2
+              absurd (Finset.mem_compl.mpr (Finset.notMem_empty i.val)) i.property
           rw [Finset.sum_eq_single
-            (fun i => absurd (Finset.mem_compl.mpr (Finset.notMem_empty i.1)) i.2)
+            (fun i => absurd (Finset.mem_compl.mpr (Finset.notMem_empty i.val)) i.property)
             (fun y _ hy => absurd (huniq y) hy) (fun h => absurd (Finset.mem_univ _) h)]
           congr 1 <;> funext q <;>
             rw [Register.cut_symm_apply_of_mem _ _
@@ -857,8 +857,8 @@ theorem gateDelete3_apply (g : CliffordGate Q) (τ σ : Config (LossSystem Q)) :
   rw [gateDelete3, ManyBody.place_apply]
   by_cases hout : ∀ q ∉ g.support, τ q = σ q
   · rw [ite_eq_left hout]
-    set aτ : RegionConfig (LossSystem Q) g.support := fun v => τ v.1
-    set aσ : RegionConfig (LossSystem Q) g.support := fun v => σ v.1
+    set aτ : RegionConfig (LossSystem Q) g.support := fun v => τ v.val
+    set aσ : RegionConfig (LossSystem Q) g.support := fun v => σ v.val
     have hVV : ∀ (u w : RegionConfig (LossSystem Q) g.support),
         (regionEmbedMatrix g.support * (regionEmbedMatrix g.support)ᴴ) u w =
           if (∀ q : {q // q ∈ g.support}, w q ≠ 2) ∧ u = w then 1 else 0 := by
@@ -927,10 +927,10 @@ theorem gateDelete3_apply (g : CliffordGate Q) (τ σ : Config (LossSystem Q)) :
     unfold localGateDelete3
     rw [Matrix.add_apply, Matrix.sub_apply, Matrix.one_apply, hVUV, hVV]
     by_cases hσ : ∀ q ∈ g.support, σ q ≠ 2
-    · have hσ' : ∀ q : {q // q ∈ g.support}, aσ q ≠ 2 := fun q => hσ q.1 q.2
+    · have hσ' : ∀ q : {q // q ∈ g.support}, aσ q ≠ 2 := fun q => hσ q.val q.property
       have hno2 : ¬ ∃ q ∈ g.support, σ q = 2 := by push Not; exact hσ
       by_cases hτ : ∀ q ∈ g.support, τ q ≠ 2
-      · have hτ' : ∀ q : {q // q ∈ g.support}, aτ q ≠ 2 := fun q => hτ q.1 q.2
+      · have hτ' : ∀ q : {q // q ∈ g.support}, aτ q ≠ 2 := fun q => hτ q.val q.property
         have hvvEq : (if (∀ q : {q // q ∈ g.support}, aσ q ≠ 2) ∧ aτ = aσ then (1 : ℂ) else 0) =
             if aτ = aσ then 1 else 0 :=
           if_congr (and_iff_right hσ') rfl rfl
@@ -961,7 +961,7 @@ theorem gateDelete3_apply (g : CliffordGate Q) (τ σ : Config (LossSystem Q)) :
           by_cases hq : q ∈ g.support
           · exact congrFun h ⟨q, hq⟩
           · exact hout q hq
-        · intro h; funext q; exact congrFun h q.1
+        · intro h; funext q; exact congrFun h q.val
       have hn1 : ¬ ((∀ q : {q // q ∈ g.support}, aσ q ≠ 2) ∧
           ∀ q : {q // q ∈ g.support}, aτ q ≠ 2) := fun h => hσ' h.1
       have hn2 : ¬ ((∀ q : {q // q ∈ g.support}, aσ q ≠ 2) ∧ aτ = aσ) := fun h => hσ' h.1
@@ -1009,7 +1009,7 @@ theorem gateDelete3_on_sector_disjoint (g : CliffordGate Q) {L : Finset Q}
   rw [Finset.sum_eq_single (sectorConfig L b)]
   · simp only [↓reduceIte, mul_one]
     by_cases hτ : lostSet τ = L
-    · set a : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (τ q.1)
+    · set a : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (τ q.val)
       have hτa : τ = sectorConfig L a := eq_sectorConfig_of_lostSet_eq hτ
       rw [Finset.sum_eq_single a]
       · simp only [hτa, ↓reduceIte, one_mul, gateDelete3_apply, gateRestrictOn, Matrix.of_apply]
@@ -1206,13 +1206,13 @@ noncomputable def siteLossLayer (p : ℝ) :
     Layer (Geometry.subsets Q) KrausGate (LossSystem Q) (LossSystem Q) where
   cells := ∅
   pairwiseDisjoint := by simp
-  gate b := False.elim (Finset.notMem_empty _ b.2)
+  gate b := False.elim (Finset.notMem_empty _ b.property)
   onsite _ := siteLossKraus p
 
 omit [Fintype Q] in
 theorem forall_isTP_siteLossLayer {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     (siteLossLayer (Q := Q) p).Forall KrausGate.ev KrausFamily.IsTP :=
-  ⟨fun b => False.elim (Finset.notMem_empty _ b.2), fun _ => isTP_siteLossKraus hp0 hp1⟩
+  ⟨fun b => False.elim (Finset.notMem_empty _ b.property), fun _ => isTP_siteLossKraus hp0 hp1⟩
 
 /-- Local gate-deleting 3-level Clifford `QICLean` layer acting on cell `g.support`. -/
 noncomputable def gateDelete3Layer (g : CliffordGate Q) :
@@ -1262,20 +1262,20 @@ def measZ3Layer :
     Layer (Geometry.subsets Q) KrausGate (LossSystem Q) (LossSystem Q) where
   cells := ∅
   pairwiseDisjoint := by simp
-  gate b := False.elim (Finset.notMem_empty _ b.2)
-  onsite s := measZ3 s.1
+  gate b := False.elim (Finset.notMem_empty _ b.property)
+  onsite s := measZ3 s.val
 
 omit [Fintype Q] in
 theorem forall_isTP_measZ3Layer :
     (measZ3Layer (Q := Q)).Forall KrausGate.ev KrausFamily.IsTP :=
-  ⟨fun b => False.elim (Finset.notMem_empty _ b.2), fun s => isTP_measZ3 s.1⟩
+  ⟨fun b => False.elim (Finset.notMem_empty _ b.property), fun s => isTP_measZ3 s.val⟩
 
 /-- Bijection between Kraus indices of `measZ3Layer` and full-register readouts
 `Q → Option F2`. -/
 def measZ3LayerIndexEquiv : (measZ3Layer (Q := Q)).Index ≃ (Q → Option F2) where
   toFun i q := i.2 ⟨q, by simp [measZ3Layer]⟩
-  invFun r := (fun b => False.elim (Finset.notMem_empty _ b.2), fun s => r s.1)
-  left_inv i := Prod.ext (funext fun b => False.elim (Finset.notMem_empty _ b.2))
+  invFun r := (fun b => False.elim (Finset.notMem_empty _ b.property), fun s => r s.val)
+  left_inv i := Prod.ext (funext fun b => False.elim (Finset.notMem_empty _ b.property))
     (funext fun _ => rfl)
   right_inv _ := rfl
 
@@ -1289,16 +1289,16 @@ theorem kraus_measZ3Layer (i : (measZ3Layer (Q := Q)).Index) :
   rw [Layer.kraus_apply, Matrix.single_apply]
   have hcells : (∏ b : (measZ3Layer (Q := Q)).cells,
       KrausGate.ev ((measZ3Layer (Q := Q)).gate b) (i.1 b) (fun v => τ v) (fun v => σ v)) = 1 :=
-    Finset.prod_eq_one fun b _ => False.elim (Finset.notMem_empty _ b.2)
+    Finset.prod_eq_one fun b _ => False.elim (Finset.notMem_empty _ b.property)
   rw [hcells, one_mul]
   let e : (measZ3Layer (Q := Q)).Free ≃ Q :=
-    { toFun := fun s => s.1
+    { toFun := fun s => s.val
       invFun := fun q => ⟨q, by simp [measZ3Layer]⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
   change (∏ s : (measZ3Layer (Q := Q)).Free,
-      measZ3Op (i.2 s) (τ s.1) (σ s.1)) = _
-  rw [Fintype.prod_equiv e (fun s => measZ3Op (i.2 s) (τ s.1) (σ s.1))
+      measZ3Op (i.2 s) (τ s.val) (σ s.val)) = _
+  rw [Fintype.prod_equiv e (fun s => measZ3Op (i.2 s) (τ s.val) (σ s.val))
     (fun q => measZ3Op (measZ3LayerIndexEquiv i q) (τ q) (σ q)) (fun _ => rfl)]
   have hsite : ∀ q : Q,
       measZ3Op (measZ3LayerIndexEquiv i q) (τ q) (σ q) =
@@ -1406,6 +1406,7 @@ theorem outcomeProb_comp_measZ3
 
 /-! ### Exact Sector-Tracing / Depolarization Mixture Theorem -/
 
+set_option linter.longDeclaration false in
 /-- Applying the parallel single-site atom-loss layer `siteLossLayer p` to a state in loss sector
 `L` (`sectorLift3 L M`) yields the exact binomial mixture over newly lost subsets `ΔL ⊆ Lᶜ`,
 tracing out `ΔL` (equivalently depolarizing `ΔL`) and moving `ΔL` into `|2⟩`. -/
@@ -1429,10 +1430,10 @@ theorem siteLossLayer_map_sectorLift3 {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     have hcells : (∏ b : (siteLossLayer (Q := Q) p).cells,
         ((siteLossLayer (Q := Q) p).gateFamily KrausGate.ev b).map
           (Matrix.single (fun v => x v) (fun v => y v) 1) (fun v => τ v) (fun v => σ v)) = 1 :=
-      Finset.prod_eq_one fun b _ => False.elim (Finset.notMem_empty _ b.2)
+      Finset.prod_eq_one fun b _ => False.elim (Finset.notMem_empty _ b.property)
     rw [hcells, one_mul]
     let e : (siteLossLayer (Q := Q) p).Free ≃ Q :=
-      { toFun := fun s => s.1
+      { toFun := fun s => s.val
         invFun := fun q => ⟨q, by simp [siteLossLayer]⟩
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl }
@@ -1476,8 +1477,8 @@ theorem siteLossLayer_map_sectorLift3 {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
         by_contra hnot
         apply hxy
         simp [f, sectorLift3_apply, hnot]
-      set a : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (x q.1)
-      set b : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (y q.1)
+      set a : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (x q.val)
+      set b : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (y q.val)
       have hx : x = sectorConfig L a := eq_sectorConfig_of_lostSet_eq hsec.1
       have hy : y = sectorConfig L b := eq_sectorConfig_of_lostSet_eq hsec.2
       refine ⟨(a, b), Finset.mem_univ _, ?_, Prod.ext hx.symm hy.symm⟩
@@ -1531,7 +1532,7 @@ theorem siteLossLayer_map_sectorLift3 {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
               sectorLift3 (L ∪ ΔL) M) τ σ) =
           ((p ^ Δ.card * (1 - p) ^ (Lᶜ.card - Δ.card) : ℝ) : ℂ) *
             Matrix.reducedOn (X := QubitSystem Q) L'ᶜ M
-              (fun q => toBit (τ q.1)) (fun q => toBit (σ q.1)) := by
+              (fun q => toBit (τ q.val)) (fun q => toBit (σ q.val)) := by
       rw [Finset.sum_eq_single Δ]
       · rw [Matrix.smul_apply, smul_eq_mul, hLunion, sectorLift3_apply,
           ite_eq_left ⟨rfl, hτσ.symm⟩]
@@ -1565,20 +1566,21 @@ theorem siteLossLayer_map_sectorLift3 {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
         (∏ q ∈ Lᶜ, (siteLossKraus p).map
             (Matrix.single (sectorConfig L a q) (sectorConfig L b q) 1) (τ q) (σ q)) =
           if (∀ q : {q // q ∈ L'ᶜ},
-              a ⟨q.1, Finset.compl_subset_compl.mpr hLsub q.2⟩ = toBit (τ q.1)) ∧
+              a ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ = toBit (τ q.val)) ∧
              (∀ q : {q // q ∈ L'ᶜ},
-              b ⟨q.1, Finset.compl_subset_compl.mpr hLsub q.2⟩ = toBit (σ q.1)) ∧
-             (∀ q : {q // q ∈ Δ}, a ⟨q.1, hΔsub q.2⟩ = b ⟨q.1, hΔsub q.2⟩) then
+              b ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ = toBit (σ q.val)) ∧
+             (∀ q : {q // q ∈ Δ}, a ⟨q.val, hΔsub q.property⟩ = b ⟨q.val, hΔsub q.property⟩) then
             ((p ^ Δ.card * (1 - p) ^ (Lᶜ.card - Δ.card) : ℝ) : ℂ)
           else 0 := fun a b => by
       rw [Finset.prod_congr hcompl_part fun _ _ => rfl, Finset.prod_union hdisj_Δ]
       have hΔfac :
           (∏ q ∈ Δ, (siteLossKraus p).map
               (Matrix.single (sectorConfig L a q) (sectorConfig L b q) 1) (τ q) (σ q)) =
-            if ∀ q : {q // q ∈ Δ}, a ⟨q.1, hΔsub q.2⟩ = b ⟨q.1, hΔsub q.2⟩ then
+            if ∀ q : {q // q ∈ Δ}, a ⟨q.val, hΔsub q.property⟩ = b ⟨q.val, hΔsub q.property⟩ then
               ((p ^ Δ.card : ℝ) : ℂ)
             else 0 := by
-        by_cases hall : ∀ q : {q // q ∈ Δ}, a ⟨q.1, hΔsub q.2⟩ = b ⟨q.1, hΔsub q.2⟩
+        by_cases hall : ∀ q : {q // q ∈ Δ},
+          a ⟨q.val, hΔsub q.property⟩ = b ⟨q.val, hΔsub q.property⟩
         · rw [ite_eq_left hall]
           have hconst : ∀ q ∈ Δ, (siteLossKraus p).map
               (Matrix.single (sectorConfig L a q) (sectorConfig L b q) 1) (τ q) (σ q) =
@@ -1609,16 +1611,16 @@ theorem siteLossLayer_map_sectorLift3 {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
           (∏ q ∈ L'ᶜ, (siteLossKraus p).map
               (Matrix.single (sectorConfig L a q) (sectorConfig L b q) 1) (τ q) (σ q)) =
             if (∀ q : {q // q ∈ L'ᶜ},
-                a ⟨q.1, Finset.compl_subset_compl.mpr hLsub q.2⟩ = toBit (τ q.1)) ∧
+                a ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ = toBit (τ q.val)) ∧
                (∀ q : {q // q ∈ L'ᶜ},
-                b ⟨q.1, Finset.compl_subset_compl.mpr hLsub q.2⟩ = toBit (σ q.1)) then
+                b ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ = toBit (σ q.val)) then
               (((1 - p) ^ L'ᶜ.card : ℝ) : ℂ)
             else 0 := by
         by_cases hall :
             (∀ q : {q // q ∈ L'ᶜ},
-              a ⟨q.1, Finset.compl_subset_compl.mpr hLsub q.2⟩ = toBit (τ q.1)) ∧
+              a ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ = toBit (τ q.val)) ∧
             (∀ q : {q // q ∈ L'ᶜ},
-              b ⟨q.1, Finset.compl_subset_compl.mpr hLsub q.2⟩ = toBit (σ q.1))
+              b ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ = toBit (σ q.val))
         · rw [ite_eq_left hall]
           have hconst : ∀ q ∈ L'ᶜ, (siteLossKraus p).map
               (Matrix.single (sectorConfig L a q) (sectorConfig L b q) 1) (τ q) (σ q) =
@@ -1636,8 +1638,8 @@ theorem siteLossLayer_map_sectorLift3 {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
           push_cast; rfl
         · rw [ite_eq_right hall]
           have hex : ∃ q : {q // q ∈ L'ᶜ},
-              a ⟨q.1, Finset.compl_subset_compl.mpr hLsub q.2⟩ ≠ toBit (τ q.1) ∨
-              b ⟨q.1, Finset.compl_subset_compl.mpr hLsub q.2⟩ ≠ toBit (σ q.1) := by
+              a ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ ≠ toBit (τ q.val) ∨
+              b ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ ≠ toBit (σ q.val) := by
             by_contra hnot
             push Not at hnot
             exact hall ⟨fun q => (hnot q).1, fun q => (hnot q).2⟩
@@ -1657,34 +1659,36 @@ theorem siteLossLayer_map_sectorLift3 {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
             · exact hne (by rw [← hb, toBit_embedBit])
           simp [hnot2, hnotab]
       rw [hΔfac, hL'cfac, hcard_L'c]
+      clear hunit hlin hsum_ab hprod_split hrhs hdepol hΔfac hL'cfac
       split_ifs <;> simp_all
     simp_rw [ite_eq_left hL2, one_mul, hprod_Lc]
     -- Collapse the sum over a, b into the partial trace over Δ of reducedOn Lᶜ M = reducedOn L'ᶜ M
     let cutLc : RegionConfig (QubitSystem Q) Lᶜ ≃
         RegionConfig (QubitSystem Q) L'ᶜ × RegionConfig (QubitSystem Q) Δ :=
       { toFun := fun a =>
-          (fun q => a ⟨q.1, Finset.compl_subset_compl.mpr hLsub q.2⟩,
-           fun q => a ⟨q.1, hΔsub q.2⟩)
+          (fun q => a ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩,
+           fun q => a ⟨q.val, hΔsub q.property⟩)
         invFun := fun p q =>
-          if h : q.1 ∈ L'ᶜ then p.1 ⟨q.1, h⟩
-          else p.2 ⟨q.1, Finset.mem_sdiff.mpr ⟨Finset.notMem_compl.mp h, Finset.mem_compl.mp q.2⟩⟩
+          if h : q.val ∈ L'ᶜ then p.1 ⟨q.val, h⟩
+          else p.2 ⟨q.val, Finset.mem_sdiff.mpr
+            ⟨Finset.notMem_compl.mp h, Finset.mem_compl.mp q.property⟩⟩
         left_inv := fun a => funext fun q => by
-          by_cases h : q.1 ∈ L'ᶜ <;> simp [h]
+          by_cases h : q.val ∈ L'ᶜ <;> simp [h]
         right_inv := fun ⟨p₁, p₂⟩ => Prod.ext
-          (funext fun q => by simp [q.2])
+          (funext fun q => by simp [q.property])
           (funext fun q => by
-            have hnot : q.1 ∉ L'ᶜ := Finset.notMem_compl.mpr (Finset.mem_sdiff.mp q.2).1
+            have hnot : q.val ∉ L'ᶜ := Finset.notMem_compl.mpr (Finset.mem_sdiff.mp q.property).1
             simp [hnot]) }
     have hcut_L'c : ∀ (p : RegionConfig (QubitSystem Q) L'ᶜ × RegionConfig (QubitSystem Q) Δ)
         (q : {q // q ∈ L'ᶜ}),
-        cutLc.symm p ⟨q.1, Finset.compl_subset_compl.mpr hLsub q.2⟩ = p.1 q := fun ⟨p₁, p₂⟩ q =>
-      dite_eq_left q.2
+        cutLc.symm p ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ = p.1 q :=
+      fun ⟨p₁, p₂⟩ q => dite_eq_left q.property
     have hcut_Δ : ∀ (p : RegionConfig (QubitSystem Q) L'ᶜ × RegionConfig (QubitSystem Q) Δ)
         (q : {q // q ∈ Δ}),
-        cutLc.symm p ⟨q.1, hΔsub q.2⟩ = p.2 q := fun ⟨p₁, p₂⟩ q =>
-      dite_eq_right (Finset.notMem_compl.mpr (Finset.mem_sdiff.mp q.2).1)
-    set a₀ : RegionConfig (QubitSystem Q) L'ᶜ := fun q => toBit (τ q.1)
-    set b₀ : RegionConfig (QubitSystem Q) L'ᶜ := fun q => toBit (σ q.1)
+        cutLc.symm p ⟨q.val, hΔsub q.property⟩ = p.2 q := fun ⟨p₁, p₂⟩ q =>
+      dite_eq_right (Finset.notMem_compl.mpr (Finset.mem_sdiff.mp q.property).1)
+    set a₀ : RegionConfig (QubitSystem Q) L'ᶜ := fun q => toBit (τ q.val)
+    set b₀ : RegionConfig (QubitSystem Q) L'ᶜ := fun q => toBit (σ q.val)
     rw [← Equiv.sum_comp cutLc.symm]
     simp_rw [← Equiv.sum_comp cutLc.symm]
     rw [Fintype.sum_prod_type]
@@ -1695,12 +1699,14 @@ theorem siteLossLayer_map_sectorLift3 {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
               Matrix.reducedOn (X := QubitSystem Q) Lᶜ M (cutLc.symm (a₀, z₁))
                   (cutLc.symm (b₁, z₂)) *
                 (if (∀ q : {q // q ∈ L'ᶜ},
-                      cutLc.symm (a₀, z₁) ⟨q.1, Finset.compl_subset_compl.mpr hLsub q.2⟩ = a₀ q) ∧
+                      cutLc.symm (a₀, z₁) ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ =
+                         a₀ q) ∧
                     (∀ q : {q // q ∈ L'ᶜ},
-                      cutLc.symm (b₁, z₂) ⟨q.1, Finset.compl_subset_compl.mpr hLsub q.2⟩ = b₀ q) ∧
+                      cutLc.symm (b₁, z₂) ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ =
+                         b₀ q) ∧
                     (∀ q : {q // q ∈ Δ},
-                      cutLc.symm (a₀, z₁) ⟨q.1, hΔsub q.2⟩ =
-                        cutLc.symm (b₁, z₂) ⟨q.1, hΔsub q.2⟩)
+                      cutLc.symm (a₀, z₁) ⟨q.val, hΔsub q.property⟩ =
+                        cutLc.symm (b₁, z₂) ⟨q.val, hΔsub q.property⟩)
                  then ((p ^ Δ.card * (1 - p) ^ (Lᶜ.card - Δ.card) : ℝ) : ℂ) else 0)) =
             Matrix.reducedOn (X := QubitSystem Q) Lᶜ M (cutLc.symm (a₀, z₁))
                 (cutLc.symm (b₀, z₁)) *
@@ -1708,18 +1714,22 @@ theorem siteLossLayer_map_sectorLift3 {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
         rw [Finset.sum_eq_single b₀]
         · rw [Finset.sum_eq_single z₁]
           · have hc1 : ∀ q : {q // q ∈ L'ᶜ},
-                cutLc.symm (a₀, z₁) ⟨q.1, Finset.compl_subset_compl.mpr hLsub q.2⟩ = a₀ q :=
+                cutLc.symm (a₀, z₁) ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ =
+                   a₀ q :=
               fun q => hcut_L'c (a₀, z₁) q
             have hc2 : ∀ q : {q // q ∈ L'ᶜ},
-                cutLc.symm (b₀, z₁) ⟨q.1, Finset.compl_subset_compl.mpr hLsub q.2⟩ = b₀ q :=
+                cutLc.symm (b₀, z₁) ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ =
+                   b₀ q :=
               fun q => hcut_L'c (b₀, z₁) q
             have hc3 : ∀ q : {q // q ∈ Δ},
-                cutLc.symm (a₀, z₁) ⟨q.1, hΔsub q.2⟩ = cutLc.symm (b₀, z₁) ⟨q.1, hΔsub q.2⟩ :=
+                cutLc.symm (a₀, z₁) ⟨q.val, hΔsub q.property⟩ =
+                   cutLc.symm (b₀, z₁) ⟨q.val, hΔsub q.property⟩ :=
               fun q => by rw [hcut_Δ, hcut_Δ]
             rw [ite_eq_left ⟨hc1, hc2, hc3⟩]
           · intro z₂ _ hz₂
             have hnot : ¬ ∀ q : {q // q ∈ Δ},
-                cutLc.symm (a₀, z₁) ⟨q.1, hΔsub q.2⟩ = cutLc.symm (b₀, z₂) ⟨q.1, hΔsub q.2⟩ := by
+                cutLc.symm (a₀, z₁) ⟨q.val, hΔsub q.property⟩ =
+                   cutLc.symm (b₀, z₂) ⟨q.val, hΔsub q.property⟩ := by
               intro h
               apply hz₂
               funext q
@@ -1731,7 +1741,8 @@ theorem siteLossLayer_map_sectorLift3 {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
         · intro b₁ _ hb₁
           refine Finset.sum_eq_zero fun z₂ _ => ?_
           have hnot : ¬ ∀ q : {q // q ∈ L'ᶜ},
-              cutLc.symm (b₁, z₂) ⟨q.1, Finset.compl_subset_compl.mpr hLsub q.2⟩ = b₀ q := by
+              cutLc.symm (b₁, z₂) ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ =
+                 b₀ q := by
             intro h
             apply hb₁
             funext q
@@ -1748,19 +1759,20 @@ theorem siteLossLayer_map_sectorLift3 {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
       let eOut : (∀ i : {i // i ∉ L'ᶜ}, QubitSystem Q i) ≃
           (RegionConfig (QubitSystem Q) Δ × (∀ i : {i // i ∉ Lᶜ}, QubitSystem Q i)) :=
         { toFun := fun y =>
-            (fun q => y ⟨q.1, Finset.notMem_compl.mpr (Finset.mem_sdiff.mp q.2).1⟩,
-             fun q => y ⟨q.1, Finset.notMem_compl.mpr (hLsub (Finset.notMem_compl.mp q.2))⟩)
+            (fun q => y ⟨q.val, Finset.notMem_compl.mpr (Finset.mem_sdiff.mp q.property).1⟩,
+             fun q => y ⟨q.val,
+               Finset.notMem_compl.mpr (hLsub (Finset.notMem_compl.mp q.property))⟩)
           invFun := fun p q =>
-            if h : q.1 ∈ L then p.2 ⟨q.1, Finset.notMem_compl.mpr h⟩
-            else p.1 ⟨q.1, Finset.mem_sdiff.mpr ⟨Finset.notMem_compl.mp q.2, h⟩⟩
+            if h : q.val ∈ L then p.2 ⟨q.val, Finset.notMem_compl.mpr h⟩
+            else p.1 ⟨q.val, Finset.mem_sdiff.mpr ⟨Finset.notMem_compl.mp q.property, h⟩⟩
           left_inv := fun y => funext fun q => by
-            by_cases h : q.1 ∈ L <;> simp [h]
+            by_cases h : q.val ∈ L <;> simp [h]
           right_inv := fun ⟨y₁, y₂⟩ => Prod.ext
             (funext fun q => by
-              have hnot : q.1 ∉ L := (Finset.mem_sdiff.mp q.2).2
+              have hnot : q.val ∉ L := (Finset.mem_sdiff.mp q.property).2
               simp [hnot])
             (funext fun q => by
-              have hL : q.1 ∈ L := Finset.notMem_compl.mp q.2
+              have hL : q.val ∈ L := Finset.notMem_compl.mp q.property
               simp [hL]) }
       rw [← Fintype.sum_prod_type', ← Equiv.sum_comp eOut]
       refine Finset.sum_congr rfl fun y _ => ?_
@@ -1793,7 +1805,7 @@ theorem siteLossLayer_map_sectorLift3 {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
       refine Finset.sum_eq_zero fun z₁ _ => Finset.sum_eq_zero fun b₁ _ =>
         Finset.sum_eq_zero fun z₂ _ => ?_
       have hnot : ¬ ∀ q : {q // q ∈ L'ᶜ},
-          cutLc.symm (a₁, z₁) ⟨q.1, Finset.compl_subset_compl.mpr hLsub q.2⟩ = a₀ q := by
+          cutLc.symm (a₁, z₁) ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ = a₀ q := by
         intro h
         apply ha₁
         funext q
@@ -1920,7 +1932,7 @@ theorem given_cons_eq (g : CliffordGate Q) (C : CliffordCircuit Q)
           (fun i : Fin C.length =>
             let g' := C[i.val]
             if g'.isDropped ℓ' i.castSucc then Option.none else some g') := by
-    refine List.filterMap_congr fun i _ => ?_
+    refine List.filterMap_congr rfl fun i _ => ?_
     simp only [Function.comp_apply, Fin.val_succ, List.getElem_cons_succ]
     have hdrop : C[i.val].isDropped ℓ i.succ.castSucc = C[i.val].isDropped ℓ' i.castSucc := by
       simp only [CliffordGate.isDropped, hshift]
@@ -2120,6 +2132,7 @@ theorem delayedLossProbFrom_empty {len : ℕ} (p : ℝ) (τ : Q → Option (Fin 
     delayedLossProbFrom p (∅ : Finset Q) τ = delayedLossProb p τ := by
   simp [delayedLossProbFrom, delayedLossProb]
 
+set_option linter.longDeclaration false in
 /-- Inductive delayed-loss channel decomposition starting from an arbitrary already-lost set `L`:
 applying `lossPreReadoutCircuit C p` to `sectorLift3 L M` yields the exact mixture over all
 time-indexed future loss schedules `τ` of `sectorLift3 (L ∪ finalLostSet τ)` applied to
@@ -2545,14 +2558,14 @@ def measZ2Layer :
     Layer (Geometry.subsets Q) KrausGate (QubitSystem Q) (QubitSystem Q) where
   cells := ∅
   pairwiseDisjoint := by simp
-  gate b := False.elim (Finset.notMem_empty _ b.2)
-  onsite s := measZ2 s.1
+  gate b := False.elim (Finset.notMem_empty _ b.property)
+  onsite s := measZ2 s.val
 
 /-- Bijection between Kraus indices of `measZ2Layer` and computational bitstrings `Q → F2`. -/
 def measZ2LayerIndexEquiv : (measZ2Layer (Q := Q)).Index ≃ (Q → F2) where
   toFun i q := i.2 ⟨q, by simp [measZ2Layer]⟩
-  invFun x := (fun b => False.elim (Finset.notMem_empty _ b.2), fun s => x s.1)
-  left_inv i := Prod.ext (funext fun b => False.elim (Finset.notMem_empty _ b.2))
+  invFun x := (fun b => False.elim (Finset.notMem_empty _ b.property), fun s => x s.val)
+  left_inv i := Prod.ext (funext fun b => False.elim (Finset.notMem_empty _ b.property))
     (funext fun _ => rfl)
   right_inv _ := rfl
 
@@ -2563,18 +2576,18 @@ theorem kraus_measZ2Layer (i : (measZ2Layer (Q := Q)).Index) :
   rw [Layer.kraus_apply, Matrix.single_apply]
   have hcells : (∏ b : (measZ2Layer (Q := Q)).cells,
       KrausGate.ev ((measZ2Layer (Q := Q)).gate b) (i.1 b) (fun v => y v) (fun v => x v)) = 1 :=
-    Finset.prod_eq_one fun b _ => False.elim (Finset.notMem_empty _ b.2)
+    Finset.prod_eq_one fun b _ => False.elim (Finset.notMem_empty _ b.property)
   rw [hcells, one_mul]
   let e : (measZ2Layer (Q := Q)).Free ≃ Q :=
-    { toFun := fun s => s.1
+    { toFun := fun s => s.val
       invFun := fun q => ⟨q, by simp [measZ2Layer]⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
   let f : (measZ2Layer (Q := Q)).Free → F2 := fun s => i.2 s
   change (∏ s : (measZ2Layer (Q := Q)).Free,
-      Matrix.single (f s) (f s) (1 : ℂ) (y s.1) (x s.1)) = _
+      Matrix.single (f s) (f s) (1 : ℂ) (y s.val) (x s.val)) = _
   rw [Fintype.prod_equiv e
-    (fun s => Matrix.single (f s) (f s) (1 : ℂ) (y s.1) (x s.1))
+    (fun s => Matrix.single (f s) (f s) (1 : ℂ) (y s.val) (x s.val))
     (fun q => Matrix.single (measZ2LayerIndexEquiv i q)
       (measZ2LayerIndexEquiv i q) (1 : ℂ) (y q) (x q))
     (fun _ => rfl)]
@@ -2624,10 +2637,10 @@ theorem outcomeProb_cliffordReadoutCircuit2 (C : CliffordCircuit Q)
           rcases b with ⟨D, hD⟩
           obtain rfl : D = Finset.univ := Finset.mem_singleton.mp hD
           exact (),
-        fun s => False.elim (s.2 (by simp [L₁, Layer.single])))
+        fun s => False.elim (s.property (by simp [L₁, Layer.single])))
       uniq := fun i => Prod.ext
         (funext fun ⟨D, hD⟩ => by obtain rfl : D = Finset.univ := Finset.mem_singleton.mp hD; rfl)
-        (funext fun s => False.elim (s.2 (by simp [L₁, Layer.single]))) }
+        (funext fun s => False.elim (s.property (by simp [L₁, Layer.single]))) }
   have hL₁ : ∀ i : L₁.Index, L₁.kraus KrausGate.ev i = C.toMatrix := fun i =>
     (Layer.kraus_single (Γ := Geometry.subsets Q) KrausGate.ev (Finset.univ : Finset Q) _ i).trans
       (place_full_submatrix (QubitSystem Q) Finset.mem_univ C.toMatrix)
@@ -2694,7 +2707,7 @@ theorem sectorLift3_diag_eq_sum_maskLoss (L : Finset Q) (M : Matrix (Q → F2) (
   rw [sectorLift3_apply]
   by_cases hL : lostSet (readoutToConfig r) = L
   · simp only [hL, and_self, ↓reduceIte, Matrix.reducedOn_apply, Complex.re_sum]
-    set a : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (readoutToConfig r q.1)
+    set a : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (readoutToConfig r q.val)
     refine Finset.sum_bij (fun y _ => (Register.cut (QubitSystem Q) Lᶜ).symm (a, y)) ?_ ?_ ?_ ?_
     · intro y _
       refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, funext fun q => ?_⟩
@@ -2838,8 +2851,8 @@ theorem map_sectorLift3Kraus (L : Finset Q) (M : Matrix (Q → F2) (Q → F2) �
       ((sectorLift3Kraus L).op y * M * ((sectorLift3Kraus L).op y)ᴴ) τ σ) = _
   by_cases hvalid : lostSet τ = L ∧ lostSet σ = L
   · simp only [hvalid, and_self, ↓reduceIte, Matrix.reducedOn_apply]
-    set a : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (τ q.1)
-    set b : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (σ q.1)
+    set a : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (τ q.val)
+    set b : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (σ q.val)
     have hτa : τ = sectorConfig L a := eq_sectorConfig_of_lostSet_eq hvalid.1
     have hσb : σ = sectorConfig L b := eq_sectorConfig_of_lostSet_eq hvalid.2
     refine Finset.sum_congr rfl fun y _ => ?_
@@ -2982,13 +2995,13 @@ noncomputable def reloadToQubitLayer :
     Layer (Geometry.subsets Q) KrausGate (LossSystem Q) (QubitSystem Q) where
   cells := ∅
   pairwiseDisjoint := by simp
-  gate b := False.elim (Finset.notMem_empty _ b.2)
+  gate b := False.elim (Finset.notMem_empty _ b.property)
   onsite _ := reloadToQubitKraus
 
 omit [Fintype Q] in
 theorem forall_isTP_reloadToQubitLayer :
     (reloadToQubitLayer (Q := Q)).Forall KrausGate.ev KrausFamily.IsTP :=
-  ⟨fun b => False.elim (Finset.notMem_empty _ b.2), fun _ => isTP_reloadToQubitKraus⟩
+  ⟨fun b => False.elim (Finset.notMem_empty _ b.property), fun _ => isTP_reloadToQubitKraus⟩
 
 /-- Reloading lost atoms in sector `L` via `reloadToQubitLayer` produces exact complete Pauli
 depolarization `pauliDepolarize L M` on `QubitSystem Q` (via
@@ -3030,10 +3043,10 @@ theorem reloadToQubitLayer_map_sectorLift3 (L : Finset Q) (M : Matrix (Q → F2)
     have hcells : (∏ b : (reloadToQubitLayer (Q := Q)).cells,
         ((reloadToQubitLayer (Q := Q)).gateFamily KrausGate.ev b).map
           (Matrix.single (fun v => x v) (fun v => y v) 1) (fun v => t v) (fun v => s v)) = 1 :=
-      Finset.prod_eq_one fun b _ => False.elim (Finset.notMem_empty _ b.2)
+      Finset.prod_eq_one fun b _ => False.elim (Finset.notMem_empty _ b.property)
     rw [hcells, one_mul]
     let e : (reloadToQubitLayer (Q := Q)).Free ≃ Q :=
-      { toFun := fun s => s.1
+      { toFun := fun s => s.val
         invFun := fun q => ⟨q, by simp [reloadToQubitLayer]⟩
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl }
@@ -3071,8 +3084,8 @@ theorem reloadToQubitLayer_map_sectorLift3 (L : Finset Q) (M : Matrix (Q → F2)
     · rintro ⟨x, y⟩ _ hxy
       have hsec : lostSet x = L ∧ lostSet y = L := by
         by_contra hnot; apply hxy; simp [sectorLift3_apply, hnot]
-      set a : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (x q.1)
-      set b : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (y q.1)
+      set a : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (x q.val)
+      set b : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (y q.val)
       have hx : x = sectorConfig L a := eq_sectorConfig_of_lostSet_eq hsec.1
       have hy : y = sectorConfig L b := eq_sectorConfig_of_lostSet_eq hsec.2
       refine ⟨(a, b), Finset.mem_univ _, ?_, Prod.ext hx.symm hy.symm⟩
@@ -3085,7 +3098,7 @@ theorem reloadToQubitLayer_map_sectorLift3 (L : Finset Q) (M : Matrix (Q → F2)
       (∏ q : Q, reloadToQubitKraus.map
           (Matrix.single (sectorConfig L a q) (sectorConfig L b q) 1) (t q) (s q)) =
         (if ∀ v ∉ Lᶜ, t v = s v then ((2 : ℂ) ^ L.card)⁻¹ else 0) *
-        (if a = (fun v => t v.1) ∧ b = (fun v => s v.1) then 1 else 0) := fun a b => by
+        (if a = (fun v => t v.val) ∧ b = (fun v => s v.val) then 1 else 0) := fun a b => by
     rw [← Finset.prod_mul_prod_compl L]
     congr 1
     · by_cases hts : ∀ v ∉ Lᶜ, t v = s v
@@ -3102,14 +3115,14 @@ theorem reloadToQubitLayer_map_sectorLift3 (L : Finset Q) (M : Matrix (Q → F2)
         have hq : q ∈ L := Finset.notMem_compl.mp hqc
         refine Finset.prod_eq_zero hq ?_
         rw [sectorConfig_of_mem L a hq, sectorConfig_of_mem L b hq, hsite_lost, ite_eq_right hne]
-    · by_cases hab : a = (fun v => t v.1) ∧ b = (fun v => s v.1)
+    · by_cases hab : a = (fun v => t v.val) ∧ b = (fun v => s v.val)
       · rw [ite_eq_left hab]
         refine Finset.prod_eq_one fun q hq => ?_
         rw [sectorConfig_of_mem_compl L a hq, sectorConfig_of_mem_compl L b hq, hsite_comp,
           hab.1, hab.2]
         simp
       · rw [ite_eq_right hab]
-        have hex : ∃ q : {q // q ∈ Lᶜ}, t q.1 ≠ a q ∨ s q.1 ≠ b q := by
+        have hex : ∃ q : {q // q ∈ Lᶜ}, t q.val ≠ a q ∨ s q.val ≠ b q := by
           by_contra hnot
           push Not at hnot
           exact hab ⟨funext fun q => (hnot q).1.symm, funext fun q => (hnot q).2.symm⟩
@@ -3120,8 +3133,8 @@ theorem reloadToQubitLayer_map_sectorLift3 (L : Finset Q) (M : Matrix (Q → F2)
   simp_rw [hprod]
   by_cases hts : ∀ v ∉ Lᶜ, t v = s v
   · simp_rw [ite_eq_left hts]
-    rw [Finset.sum_eq_single (fun v : {v // v ∈ Lᶜ} => t v.1)]
-    · rw [Finset.sum_eq_single (fun v : {v // v ∈ Lᶜ} => s v.1)]
+    rw [Finset.sum_eq_single (fun v : {v // v ∈ Lᶜ} => t v.val)]
+    · rw [Finset.sum_eq_single (fun v : {v // v ∈ Lᶜ} => s v.val)]
       · simp [mul_comm]
       · intro b _ hb; simp [hb]
       · intro h; exact absurd (Finset.mem_univ _) h
@@ -3155,12 +3168,12 @@ theorem qicCircuit_lossReloadClifford_map_eq_pauliEnvelope (C : CliffordCircuit 
         (delayedLossProb p τ : ℂ) •
           (((4 : ℂ) ^ (finalLostSet τ).card)⁻¹ •
             ∑ v : {v : Symp Q F2 // Symp.support v ⊆ finalLostSet τ},
-              Pauli.toMatrix (Clifford.conjAut V (Pauli.herm v.1)) *
+              Pauli.toMatrix (Clifford.conjAut V (Pauli.herm v.val)) *
                 (((V : Matrix.unitaryGroup (Q → F2) ℂ) : Matrix (Q → F2) (Q → F2) ℂ) *
                   ((C.given (delayedLossPattern τ)).toMatrix * ρ *
                     (C.given (delayedLossPattern τ)).toMatrixᴴ) *
                   ((V : Matrix.unitaryGroup (Q → F2) ℂ) : Matrix (Q → F2) (Q → F2) ℂ)ᴴ) *
-                (Pauli.toMatrix (Clifford.conjAut V (Pauli.herm v.1)))ᴴ) := by
+                (Pauli.toMatrix (Clifford.conjAut V (Pauli.herm v.val)))ᴴ) := by
   let Vmat : Matrix (Q → F2) (Q → F2) ℂ := (V : Matrix.unitaryGroup (Q → F2) ℂ)
   let L_V : Layer (Geometry.subsets Q) KrausGate (QubitSystem Q) (QubitSystem Q) :=
     Layer.single (Finset.univ : Finset Q)
@@ -3172,10 +3185,10 @@ theorem qicCircuit_lossReloadClifford_map_eq_pauliEnvelope (C : CliffordCircuit 
           rcases b with ⟨D, hD⟩
           obtain rfl : D = Finset.univ := Finset.mem_singleton.mp hD
           exact (),
-        fun s => False.elim (s.2 (by simp [L_V, Layer.single])))
+        fun s => False.elim (s.property (by simp [L_V, Layer.single])))
       uniq := fun i => Prod.ext
         (funext fun ⟨D, hD⟩ => by obtain rfl : D = Finset.univ := Finset.mem_singleton.mp hD; rfl)
-        (funext fun s => False.elim (s.2 (by simp [L_V, Layer.single]))) }
+        (funext fun s => False.elim (s.property (by simp [L_V, Layer.single]))) }
   have hLV : ∀ (M : Matrix (Q → F2) (Q → F2) ℂ),
       (Circuit.ofLayer L_V).map KrausGate.ev M = Vmat * M * Vmatᴴ := fun M => by
     rw [Circuit.map_ofLayer, KrausFamily.map_apply]
@@ -3205,30 +3218,30 @@ theorem qicCircuit_lossReloadClifford_logicalErr_le_pauliEnvelope (C : CliffordC
     (hle : ∀ (τ : Q → Option (Fin (C.length + 1)))
         (v : {v : Symp Q F2 // Symp.support v ⊆ finalLostSet τ}),
       ((F_log *
-          (Pauli.toMatrix (Clifford.conjAut V (Pauli.herm v.1)) *
+          (Pauli.toMatrix (Clifford.conjAut V (Pauli.herm v.val)) *
             (((V : Matrix.unitaryGroup (Q → F2) ℂ) : Matrix (Q → F2) (Q → F2) ℂ) *
               ((C.given (delayedLossPattern τ)).toMatrix * ρ *
                 (C.given (delayedLossPattern τ)).toMatrixᴴ) *
               ((V : Matrix.unitaryGroup (Q → F2) ℂ) : Matrix (Q → F2) (Q → F2) ℂ)ᴴ) *
-            (Pauli.toMatrix (Clifford.conjAut V (Pauli.herm v.1)))ᴴ)).trace).re ≤ P_env τ) :
+            (Pauli.toMatrix (Clifford.conjAut V (Pauli.herm v.val)))ᴴ)).trace).re ≤ P_env τ) :
     ((F_log * (lossReloadCliffordCircuit C p V).map KrausGate.ev (embedMatrix3 ρ)).trace).re ≤
       ∑ τ : Q → Option (Fin (C.length + 1)), delayedLossProb p τ * P_env τ := by
   let K : (Q → Option (Fin (C.length + 1))) → KrausFamily (Q → F2) (Q → F2) := fun τ =>
     { Index := {v : Symp Q F2 // Symp.support v ⊆ finalLostSet τ}
       op := fun v =>
         (((Real.sqrt (((4 : ℝ) ^ (finalLostSet τ).card)⁻¹) : ℝ) : ℂ) •
-          Pauli.toMatrix (Clifford.conjAut V (Pauli.herm v.1))) *
+          Pauli.toMatrix (Clifford.conjAut V (Pauli.herm v.val))) *
           ((V : Matrix.unitaryGroup (Q → F2) ℂ) : Matrix (Q → F2) (Q → F2) ℂ) *
           (C.given (delayedLossPattern τ)).toMatrix }
   have hKmap : ∀ τ, (K τ).map ρ =
       ((4 : ℂ) ^ (finalLostSet τ).card)⁻¹ •
         ∑ v : {v : Symp Q F2 // Symp.support v ⊆ finalLostSet τ},
-          Pauli.toMatrix (Clifford.conjAut V (Pauli.herm v.1)) *
+          Pauli.toMatrix (Clifford.conjAut V (Pauli.herm v.val)) *
             (((V : Matrix.unitaryGroup (Q → F2) ℂ) : Matrix (Q → F2) (Q → F2) ℂ) *
               ((C.given (delayedLossPattern τ)).toMatrix * ρ *
                 (C.given (delayedLossPattern τ)).toMatrixᴴ) *
               ((V : Matrix.unitaryGroup (Q → F2) ℂ) : Matrix (Q → F2) (Q → F2) ℂ)ᴴ) *
-            (Pauli.toMatrix (Clifford.conjAut V (Pauli.herm v.1)))ᴴ := fun τ => by
+            (Pauli.toMatrix (Clifford.conjAut V (Pauli.herm v.val)))ᴴ := fun τ => by
     rw [KrausFamily.map_apply, Finset.smul_sum]
     refine Finset.sum_congr rfl fun v _ => ?_
     dsimp only [K]
@@ -3487,7 +3500,7 @@ theorem isLocalStochastic_pushforwardWeight (P : OneRoundRefreshProtocol Con Obs
       Finset.univ.filter fun e : P.LossEvent => u ∈ P.footprint e
     let covers : Finset ((u : ι) → u ∈ S_E → P.LossEvent) := S_E.pi coverEv
     let imgOf : ((u : ι) → u ∈ S_E → P.LossEvent) → Finset P.LossEvent := fun φ =>
-      S_E.attach.image fun u => φ u.1 u.2
+      S_E.attach.image fun u => φ u.val u.property
     let witness : ((u : ι) → u ∈ S_E → P.LossEvent) → Finset (P.LossEvent ⊕ ι) := fun φ =>
       (imgOf φ).map Function.Embedding.inl ∪ S_P.map Function.Embedding.inr
     have hdisj_w : ∀ φ, Disjoint ((imgOf φ).map Function.Embedding.inl)
@@ -3512,7 +3525,7 @@ theorem isLocalStochastic_pushforwardWeight (P : OneRoundRefreshProtocol Con Obs
       rcases Finset.mem_union.mp hx with hxL | hxP
       · obtain ⟨e, he, rfl⟩ := Finset.mem_map.mp hxL
         obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp he
-        exact Finset.mem_preimage.mp (Classical.choose_spec (hchoice u.1 u.2)).2
+        exact Finset.mem_preimage.mp (Classical.choose_spec (hchoice u.val u.property)).2
       · obtain ⟨u, hu, rfl⟩ := Finset.mem_map.mp hxP
         exact Finset.mem_preimage.mp (hP hu)
     -- Apply union bound via IsLocalStochastic.sum_le_sum_of_exists_subset

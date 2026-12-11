@@ -678,7 +678,7 @@ theorem CatBranch.mem_filterSpace (b : CatBranch m) :
     exact smul_catVec_mem_filterSpace _
   · have h1 : b.faults = 1 := by
       rw [CatBranch.faults]
-      exact min_eq_right (Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hT))
+      exact min_eq_right (Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hT))
     rw [h1]
     exact accepted_branch_mem_filterSpace m b.loc b.supp
 
