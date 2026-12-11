@@ -42,22 +42,24 @@ recursion `FTQC.MultiRound.residual`.
   is local stochastic, generic in the decoder data of `SmallSetFlip`.
 * `CircuitMemory.memory_residual_rounds_circuit`: the same for the bit-flip extraction circuit of
   `ConstantOverheadCircuit` under circuit-level local stochastic noise with adversarial faults.
-* `CircuitMemory.memRates_spec`, `CircuitMemory.memThreshold`: explicit rates, and the explicit
-  circuit threshold.
-* `CSSCode.hgp_memory_circuit`: the memory gadget of the `Z`-errors of a quantum expander code
-  `hgp H₁ H₂`: for every physical rate `0 ≤ p ≤ hgpMemoryThreshold`, after any number `T` of
-  rounds of circuit-level extraction and small-set-flip, the residual is, except with probability
-  at most `2 T n / (e D) · 2^{-d}`, supported (up to `Z`-stabilizers) in a region with a local
-  stochastic law of rate `memResRate D k`, which depends neither on `T` nor on `p`.
+* `CircuitMemory.memRates_spec`: explicit rates.
+* `CSSCode.hgp_memory_bitLaw`: the memory gadget of the `Z`-errors of a quantum expander code
+  `hgp H₁ H₂`: for every local stochastic law of the spacetime bits of rate at most
+  `memBitRate`, after any number `T` of rounds of extraction and small-set-flip, the residual
+  is, except with probability at most `2 T n / (e D) · 2^{-d}`, supported (up to
+  `Z`-stabilizers) in a region with a local stochastic law of rate `memResRate D k`, which
+  depends neither on `T` nor on the bit rate. The circuit-level gadget, with a threshold
+  independent of `d`, is `CSSCode.hgp_memory_circuit_witnessed`
+  (`FT/ConstantOverheadMemoryWitness.lean`).
 
 **Scope restriction (FGL single-shot, constants and radius):** the rates are those of
 `SmallSetFlip.residual_rounds_isLocalStochastic` (BE-17 in
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`): the threshold depends on the cluster radius
-`d` through `V = ⌈d² (e D)^d⌉`, so it is uniform over a family only when `d` is held fixed, in
-which case the failure bound `2 T n / (e D) · 2^{-d}` does not decay with the block length. FGL's
-Theorem 2 has a threshold independent of the block and a failure probability `e^{-Ω(√n)}`. Only
-the bit-flip sector of the extraction circuit is modelled (`ConstantOverheadCircuit`, "Not
-formalized").
+`docs/paper-gaps/breuckmann_eberhardt_errata.tex`): the admissible bit rate `memBitRate`
+depends on the cluster radius `d` through `V = ⌈d² (e D)^d⌉`, so it is uniform over a family
+only when `d` is held fixed, in which case the failure bound `2 T n / (e D) · 2^{-d}` does not
+decay with the block length. FGL's Theorem 2 has a threshold independent of the block and a
+failure probability `e^{-Ω(√n)}`. Only the bit-flip sector of the extraction circuit is
+modelled (`ConstantOverheadCircuit`, "Not formalized").
 -/
 
 open Finset Matrix ConstantOverheadCircuit SmallSetFlip
@@ -281,10 +283,6 @@ noncomputable def memS' (D k V V' : ℕ) : ℝ := memS D k V ^ V / 2 ^ V'
 /-- The admissible rate `s' ^ V'` of the spacetime bits. -/
 noncomputable def memBitRate (D k V V' : ℕ) : ℝ := memS' D k V V' ^ V'
 
-/-- **The circuit threshold of the memory gadget**: `memBitRate ^ (c + 1) / K`, where every fault
-of the circuit flips at most `c + 1` bits and every bit is flipped by at most `K` locations. -/
-noncomputable def memThreshold (D k V V' c K : ℕ) : ℝ := memBitRate D k V V' ^ (c + 1) / K
-
 theorem two_mul_memQ {D : ℕ} (hD : 1 ≤ D) : 2 * Real.exp 1 * D * memQ D = 1 / 2 := by
   have hD' : (0 : ℝ) < D := by exact_mod_cast hD
   have he := Real.exp_pos 1
@@ -296,13 +294,6 @@ theorem memResRate_pos {D : ℕ} (hD : 1 ≤ D) (k : ℕ) : 0 < memResRate D k :
   have hD' : (0 : ℝ) < D := by exact_mod_cast hD
   have := Real.exp_pos 1
   unfold memResRate memQ
-  positivity
-
-theorem memThreshold_pos {D : ℕ} (hD : 1 ≤ D) (k V V' c : ℕ) {K : ℕ} (hK : 0 < K) :
-    0 < memThreshold D k V V' c K := by
-  have h := memResRate_pos hD k
-  have hK' : (0 : ℝ) < K := by exact_mod_cast hK
-  unfold memThreshold memBitRate memS' memS
   positivity
 
 /-- **The explicit rates satisfy the hypotheses of `memory_residual_rounds`**: with
@@ -472,15 +463,6 @@ variable {r₁ n₁ r₂ n₂ : Type*} [Fintype r₁] [Fintype n₁] [Fintype r�
 `hgp H₁ H₂` (`SmallSetFlip.card_neighborFinset_checkGraph_le`). -/
 def hgpDeg (Δ₁ Δ₂ w₁ w₂ : ℕ) : ℕ := max Δ₁ Δ₂ * (w₁ + w₂) + max w₂ w₁ * (Δ₂ + Δ₁)
 
-/-- **The circuit threshold of the memory gadget of a quantum expander code** with cluster
-radius `d` and extraction schedule of depth `L`: `memThreshold` at the degree `D = hgpDeg`, the
-density `k = 1 + (Δ₁ + Δ₂) max(Δ₁, Δ₂)`, `V = ⌈d² (e D)^d⌉`, `V' = max(max(Δ₁, Δ₂), w₁ + w₂)`,
-spreads of at most `max(Δ₁, Δ₂) + 1` bits and `K = extK (w₁ + w₂) L`. -/
-noncomputable def hgpMemoryThreshold (Δ₁ Δ₂ w₁ w₂ d L : ℕ) : ℝ :=
-  memThreshold (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂)
-    ⌈(d : ℝ) * d * (Real.exp 1 * (hgpDeg Δ₁ Δ₂ w₁ w₂ : ℕ)) ^ d⌉₊
-    (max (max Δ₁ Δ₂) (w₁ + w₂)) (max Δ₁ Δ₂) (extK (w₁ + w₂) L)
-
 theorem one_le_hgpDeg {Δ₁ Δ₂ w₁ w₂ : ℕ} (hΔ : 1 ≤ Δ₁) (hw : 1 ≤ w₁) :
     1 ≤ hgpDeg Δ₁ Δ₂ w₁ w₂ := by
   have h1 : 1 ≤ max Δ₁ Δ₂ := le_max_of_le_left hΔ
@@ -488,10 +470,6 @@ theorem one_le_hgpDeg {Δ₁ Δ₂ w₁ w₂ : ℕ} (hΔ : 1 ≤ Δ₁) (hw : 1 
   have := Nat.mul_le_mul h1 h2
   unfold hgpDeg
   omega
-
-theorem hgpMemoryThreshold_pos {Δ₁ Δ₂ w₁ w₂ : ℕ} (hΔ : 1 ≤ Δ₁) (hw : 1 ≤ w₁) (d L : ℕ) :
-    0 < hgpMemoryThreshold Δ₁ Δ₂ w₁ w₂ d L :=
-  memThreshold_pos (one_le_hgpDeg hΔ hw) _ _ _ _ (by unfold extK; positivity)
 
 /-- **The memory gadget of a quantum expander code for any local stochastic bit law** (FGL
 `1808.03821`, §4, Theorem 2 and its iteration, for the `Z`-errors of the hypergraph product).
@@ -553,72 +531,5 @@ theorem hgp_memory_bitLaw {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ 
     hW hr0 hs'0 hs'1 (hr.trans hpbs') hs0 hs1 hps hq0 hpq' hrq
   rw [h2s, two_mul_memQ hD1] at h
   exact h
-
-/-- **A memory gadget for quantum expander codes under circuit noise** (Gottesman
-`1310.2984v3`, Main Theorem 1 condition (iv) and Section 5; FGL `1808.03821`, §4, Theorem 2 and
-the proof of Theorem 1, for the `Z`-errors of the hypergraph product; Breuckmann–Eberhardt
-`2103.06309v2`, §5, L724). Under `IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ₁ δ₂`, rows of `H₁` of weight
-at most `w₁ ≥ 1` and columns of `H₂` of weight at most `w₂`, run `T` rounds of the bit-flip
-extraction circuit of the `X`-checks `hgpHX H₁ H₂` (schedule `τ` of depth `L`), each followed by
-small-set-flip, under local stochastic circuit faults of rate `0 ≤ p ≤ hgpMemoryThreshold` (a
-positive constant depending on `Δ₁, Δ₂, w₁, w₂, d, L` only) with adversarial faulty operations.
-Let `1 ≤ d ≤ min(m₁, m₂) + 1` and `D = hgpDeg Δ₁ Δ₂ w₁ w₂`. Then for every `T`:
-
-* except with probability at most `T · n / (e D) · (1/2)^d / (1 - 1/2)`, the residual is
-  equivalent modulo the `Z`-stabilizers to a vector supported in the region left by the last
-  round; and
-* that region has a local stochastic law with rate `memResRate D k`, which depends neither on
-  `T` nor on `p`.
-
-**Scope restriction (FGL single-shot, constants and radius):** see the module docstring; the
-threshold depends on `d`, and FGL's failure bound `e^{-Ω(√n)}` is not obtained. -/
-theorem hgp_memory_circuit {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2}
-    {Δ₁ Δ₂ m₁ m₂ : ℕ} {δ₁ δ₂ : ℝ} (hL : IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ₁ δ₂) {w₁ w₂ : ℕ}
-    (hw₁ : H₁.RowWeightLe w₁) (hw₂ : H₂.ColWeightLe w₂) (hw₁0 : 1 ≤ w₁) {d : ℕ} (hd1 : 1 ≤ d)
-    (hdm : d ≤ min m₁ m₂ + 1) {L T : ℕ} (τ : r₁ × n₂ → (n₁ × n₂) ⊕ (r₁ × r₂) → Fin L)
-    {w : Finset (ExtLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) L T) → ℝ} {p : ℝ}
-    (hw : IsLocalStochastic w fun _ => p)
-    {κ : Finset (ExtLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) L T) →
-      (ExtLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) L T → F2) → ℝ} (hκ0 : ∀ ω x, 0 ≤ κ ω x)
-    (hκ1 : ∀ ω, ∑ x, κ ω x = 1) (hp0 : 0 ≤ p) (hp : p ≤ hgpMemoryThreshold Δ₁ Δ₂ w₁ w₂ d L) :
-    ∑ ω, ∑ x, (if MemFails (hgpHX H₁ H₂) (hgpFlips H₁ H₂) (CSSCode.hgp H₁ H₂).C_Z
-        (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d (circuitBits (hgpHX H₁ H₂) τ ω x)
-        then w ω * κ ω x else 0) ≤
-      T * ((Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂)) : ℝ) /
-        (Real.exp 1 * (hgpDeg Δ₁ Δ₂ w₁ w₂ : ℝ)) * (1 / 2) ^ d / (1 - 1 / 2)) ∧
-    IsLocalStochasticSet (inducedWeight w κ (circuitBits (hgpHX H₁ H₂) τ))
-      (fun Φ ↦ prevNbhd (hgpHX H₁ H₂) (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d (memSynd Φ) T)
-      (memResRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂)) := by
-  have hcX : (hgpHX H₁ H₂).ColWeightLe (max Δ₁ Δ₂) :=
-    colWeightLe_hgpHX (fun j ↦ (hL.col_weight₁ j).le) (fun i ↦ (hL.row_weight₂ i).le)
-  have hrX : (hgpHX H₁ H₂).RowWeightLe (w₁ + w₂) := rowWeightLe_hgpHX hw₁ hw₂
-  have hD1 := one_le_hgpDeg (Δ₂ := Δ₂) (w₂ := w₂) hL.pos₁ hw₁0
-  have hV := one_le_clusterBound hD1 hd1
-  have hV' : 1 ≤ max (max Δ₁ Δ₂) (w₁ + w₂) := le_max_of_le_right (by omega)
-  obtain ⟨-, -, -, -, -, -, hpb0, hpb1, -⟩ :=
-    memRates_spec (k := 1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂) hD1 hV hV'
-  have hK : (0 : ℝ) < extK (w₁ + w₂) L := by unfold extK; positivity
-  have hKp : (extK (w₁ + w₂) L : ℝ) * p ≤
-      memBitRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂)
-        ⌈(d : ℝ) * d * (Real.exp 1 * (hgpDeg Δ₁ Δ₂ w₁ w₂ : ℕ)) ^ d⌉₊
-        (max (max Δ₁ Δ₂) (w₁ + w₂)) ^ (max Δ₁ Δ₂ + 1) := by
-    unfold hgpMemoryThreshold memThreshold at hp
-    rw [le_div_iff₀ hK] at hp
-    linarith
-  have hLS : IsLocalStochastic (inducedWeight w κ (circuitBits (hgpHX H₁ H₂) τ)) fun _ =>
-      memBitRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂)
-        ⌈(d : ℝ) * d * (Real.exp 1 * (hgpDeg Δ₁ Δ₂ w₁ w₂ : ℕ)) ^ d⌉₊
-        (max (max Δ₁ Δ₂) (w₁ + w₂)) :=
-    isLocalStochastic_inducedWeight hw hκ0 hκ1 (spread (hgpHX H₁ H₂) τ)
-      (fun ω x => support_bitVec_restrictTo_subset (hgpHX H₁ H₂) τ ω x)
-      (Nat.succ_pos (max Δ₁ Δ₂)) (card_spread_le hcX τ) (mul_nonneg (Nat.cast_nonneg _) hp0)
-      (fun b => by
-        rw [sum_const, nsmul_eq_mul]
-        exact mul_le_mul_of_nonneg_right (by exact_mod_cast card_touch_le hrX τ b) hp0)
-      hpb0 hpb1 hKp
-  obtain ⟨h1, h2⟩ := hgp_memory_bitLaw hL hw₁ hw₂ hw₁0 hd1 hdm hLS hpb0 le_rfl
-  refine ⟨?_, h2⟩
-  rw [← sum_inducedWeight_filter w κ (circuitBits (hgpHX H₁ H₂) τ)]
-  exact h1
 
 end CSSCode

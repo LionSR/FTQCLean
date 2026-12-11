@@ -54,10 +54,6 @@ no exactness hypothesis between the stages.
   (phase-flip) sectors of a quantum expander code `hgp H₁ H₂`; the `X` sector under the
   expansion hypotheses for the exchanged factors.
 * `CSSCode.hgp_memory_stages_both`: both sectors, combined by `SmallSetFlip.sum_filter_or_le`.
-* `CSSCode.hgp_memory_stages_circuit`: the `Z` sector of `N` stages of the bit-flip extraction
-  circuit under local stochastic circuit noise below `hgpMemoryThreshold`, from a fresh block:
-  failure at most `N T n / (e D) · (1/2)^d / (1 - 1/2)` and a final region of rate
-  `memResRate D k`.
 
 **Scope restriction (FGL single-shot, constants and radius; one sector per circuit):** the rates
 are those of `SmallSetFlip.residual_rounds_isLocalStochastic` (BE-17 in
@@ -798,87 +794,3 @@ theorem isLocalStochasticSet_stageBitsAt {w : Finset (Σ _ : Fin N, β) → ℝ}
 end StageBits
 
 end CircuitMemory
-
-namespace CSSCode
-
-open CircuitMemory SmallSetFlip ConstantOverheadCircuit ComposableFT
-
-variable {r₁ n₁ r₂ n₂ : Type*} [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂]
-  [DecidableEq r₁] [DecidableEq n₁] [DecidableEq r₂] [DecidableEq n₂]
-
-open Classical in
-/-- **`N` memory stages of a quantum expander code under circuit noise** (Gottesman
-`1310.2984v3`, Main Theorem 1 condition (iv) and Sections 5 and 7; FGL `1808.03821`, §4,
-Theorem 2 and the proof of Theorem 1, for the `Z`-errors of the hypergraph product). Under
-`IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ₁ δ₂`, rows of `H₁` of weight at most `w₁ ≥ 1`, columns of
-`H₂` of weight at most `w₂`, `1 ≤ d ≤ min(m₁, m₂) + 1` and `D = hgpDeg Δ₁ Δ₂ w₁ w₂`: run `N`
-stages of `T` rounds each of the bit-flip extraction circuit of the `X`-checks (schedule `τ` of
-depth `L`), each round followed by small-set-flip, every stage starting from the residual of the
-previous one and the first from a fresh block, under local stochastic circuit faults of rate
-`0 ≤ p ≤ hgpMemoryThreshold` on all `N T` rounds with adversarial faulty operations. Then
-
-* the final residual fails to be equivalent modulo the `Z`-stabilizers to a vector supported in
-  the last region with probability at most `N T n / (e D) · (1/2)^d / (1 - 1/2)`; and
-* the last region has a local stochastic law of rate `memResRate D k`, which depends neither on
-  `N`, `T` nor `p`.
-
-No exactness is assumed between the stages.
-
-**Scope restriction (FGL single-shot, constants and radius; one sector per circuit):** see the
-module docstring. -/
-theorem hgp_memory_stages_circuit {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2}
-    {Δ₁ Δ₂ m₁ m₂ : ℕ} {δ₁ δ₂ : ℝ} (hL : IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ₁ δ₂) {w₁ w₂ : ℕ}
-    (hw₁ : H₁.RowWeightLe w₁) (hw₂ : H₂.ColWeightLe w₂) (hw₁0 : 1 ≤ w₁) {d : ℕ} (hd1 : 1 ≤ d)
-    (hdm : d ≤ min m₁ m₂ + 1) {L T N : ℕ} (τ : r₁ × n₂ → (n₁ × n₂) ⊕ (r₁ × r₂) → Fin L)
-    {w : Finset (Σ _ : Fin N, ExtLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) L T) → ℝ} {p : ℝ}
-    (hw : IsLocalStochastic w fun _ => p)
-    {κ : Finset (Σ _ : Fin N, ExtLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) L T) →
-      ((Σ _ : Fin N, ExtLoc ((n₁ × n₂) ⊕ (r₁ × r₂)) (r₁ × n₂) L T) → F2) → ℝ}
-    (hκ0 : ∀ ω x, 0 ≤ κ ω x) (hκ1 : ∀ ω, ∑ x, κ ω x = 1) (hp0 : 0 ≤ p)
-    (hp : p ≤ hgpMemoryThreshold Δ₁ Δ₂ w₁ w₂ d L) :
-    ∑ E with ¬ IsSupportedMod (CSSCode.hgp H₁ H₂).C_Z
-        (memStageResidual (hgpHX H₁ H₂) (hgpFlips H₁ H₂) (stageBitsAt E) 0 N)
-        (memStageRegion ∅ (hgpHX H₁ H₂) (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d
-          (stageBitsAt E) N),
-        inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ) E ≤
-      N * (T * ((Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂)) : ℝ) /
-        (Real.exp 1 * (hgpDeg Δ₁ Δ₂ w₁ w₂ : ℝ)) * (1 / 2) ^ d / (1 - 1 / 2))) ∧
-    IsLocalStochasticSet (inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ))
-      (fun E ↦ memStageRegion ∅ (hgpHX H₁ H₂) (checkGraph (hgpHX H₁ H₂) (hgpHZ H₁ H₂)) d
-        (stageBitsAt E) N)
-      (memResRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂)) := by
-  have hcX : (hgpHX H₁ H₂).ColWeightLe (max Δ₁ Δ₂) :=
-    colWeightLe_hgpHX (fun j ↦ (hL.col_weight₁ j).le) (fun i ↦ (hL.row_weight₂ i).le)
-  have hrX : (hgpHX H₁ H₂).RowWeightLe (w₁ + w₂) := rowWeightLe_hgpHX hw₁ hw₂
-  have hD1 := one_le_hgpDeg (Δ₂ := Δ₂) (w₂ := w₂) hL.pos₁ hw₁0
-  have hV := one_le_clusterBound hD1 hd1
-  have hV' : 1 ≤ max (max Δ₁ Δ₂) (w₁ + w₂) := le_max_of_le_right (by omega)
-  obtain ⟨-, -, -, -, -, -, hpb0, hpb1, -⟩ :=
-    memRates_spec (k := 1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂) hD1 hV hV'
-  have hK : (0 : ℝ) < extK (w₁ + w₂) L := by unfold extK; positivity
-  have hKp : (extK (w₁ + w₂) L : ℝ) * p ≤
-      memBitRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂)
-        ⌈(d : ℝ) * d * (Real.exp 1 * (hgpDeg Δ₁ Δ₂ w₁ w₂ : ℕ)) ^ d⌉₊
-        (max (max Δ₁ Δ₂) (w₁ + w₂)) ^ (max Δ₁ Δ₂ + 1) := by
-    unfold hgpMemoryThreshold memThreshold at hp
-    rw [le_div_iff₀ hK] at hp
-    linarith
-  have hLS : IsLocalStochastic (inducedWeight w κ (stageBits (hgpHX H₁ H₂) τ)) fun _ =>
-      memBitRate (hgpDeg Δ₁ Δ₂ w₁ w₂) (1 + (Δ₁ + Δ₂) * max Δ₁ Δ₂)
-        ⌈(d : ℝ) * d * (Real.exp 1 * (hgpDeg Δ₁ Δ₂ w₁ w₂ : ℕ)) ^ d⌉₊
-        (max (max Δ₁ Δ₂) (w₁ + w₂)) :=
-    isLocalStochastic_inducedWeight hw hκ0 hκ1 (stageSpread (hgpHX H₁ H₂) τ)
-      (stageBits_subset (hgpHX H₁ H₂) τ) (Nat.succ_pos (max Δ₁ Δ₂))
-      (card_stageSpread_le hcX τ) (mul_nonneg (Nat.cast_nonneg _) hp0)
-      (fun b => by
-        rw [sum_const, nsmul_eq_mul]
-        exact mul_le_mul_of_nonneg_right (by exact_mod_cast card_stageTouch_le hrX τ b) hp0)
-      hpb0 hpb1 hKp
-  obtain ⟨h1, h2⟩ := (isSSFSector_hgpZ hL hw₁ hw₂ hw₁0).memory_stages hd1 hdm hLS.nonneg
-    hLS.sum_eq_one (fun E k ↦ stageBitsAt E k)
-    (fun k ↦ isLocalStochasticSet_stageBitsAt hLS hpb0 k) hpb0 le_rfl (fun _ ↦ 0) (fun _ ↦ ∅)
-    (isLocalStochasticSet_empty hLS.sum_eq_one (memResRate_pos hD1 _).le) N
-  refine ⟨h1.trans (le_of_eq ?_), h2⟩
-  simp [isSupportedMod_zero_empty]
-
-end CSSCode
