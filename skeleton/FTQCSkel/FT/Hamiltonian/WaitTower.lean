@@ -277,7 +277,6 @@ theorem isLocallyBounded_pushW (C : STower.Circuit Out) (τ : C.L → ℕ) (hτ 
         IsLocallyBounded (pushW C τ m Wt) fun _ => NonMarkovianLevel.towerRate cohW 1 q m := by
   sorry
 
--- SKEL unit=g15.wait_tower size=S route=norm_sum_nonempty_le on pushW, as norm_sum_cbadS_ne_le
 /-- **The bad part of the tower with its waiting steps**: the sum of the fault-path operators
 over the fault paths with a nonempty level-`0` fault path has norm at most `(1 + p_m) ^ T - 1`,
 `T` the number of locations of `C`. -/
@@ -286,7 +285,22 @@ theorem norm_sum_cbadW_ne_le (C : STower.Circuit Out) (τ : C.L → ℕ) (hτ : 
     (Wt : Finset (towerW C τ m).L → E) (hW : IsLocallyBounded Wt fun _ => q₀) :
     ‖∑ Φ with cbadW C τ m Φ ≠ ∅, Wt Φ‖ ≤
       (1 + NonMarkovianLevel.towerRate cohW 1 q₀ m) ^ Fintype.card C.L - 1 := by
-  sorry
+  have h := NonMarkovianThreshold.norm_sum_nonempty_le
+    (isLocallyBounded_pushW C τ hτ hfull hth m Wt q₀ hq₀ le_rfl hW)
+  rw [prod_const, card_univ] at h
+  refine le_trans (le_of_eq ?_) h
+  congr 1
+  unfold pushW
+  rw [sum_filter, sum_filter, ← sum_fiberwise univ (cbadW C τ m)
+    (fun Φ => if cbadW C τ m Φ ≠ ∅ then Wt Φ else 0)]
+  refine sum_congr rfl fun Ω _ => ?_
+  by_cases h : Ω.Nonempty
+  · rw [ite_eq_left h]
+    refine sum_congr rfl fun Φ hΦ => ?_
+    rw [(mem_filter.mp hΦ).2, ite_eq_left (ne_empty_iff_nonempty.mpr h)]
+  · rw [ite_eq_right h]
+    refine sum_eq_zero fun Φ hΦ => ?_
+    rw [(mem_filter.mp hΦ).2, ite_eq_right fun h' => h (ne_empty_iff_nonempty.mp h')]
 
 end Weights
 
