@@ -22,6 +22,10 @@ The arc bounds of `FTQCLean.Classical.BoseArcs` are attained.
   a `(q + 2)`-arc, so `Arc.card_le` is sharp for even `q`
   (`Arc.exists_arc_card_eq_add_two`). Equivalently, the `[q + 2, 3, q]` MDS codes exist for even
   `q`, while for odd `q` the longest have length `q + 1`.
+* **Codes** (`Arc.le_hammingNorm_code`, `Arc.finrank_code`). The words `(f · g_i)_i` of an arc
+  `g` form a `[n, 3, n - 2]` MDS code: a nonzero functional vanishes at no three points of an arc.
+  Hence `[q + 1, 3, q - 1]` codes exist over every `GF(q)` (`Arc.exists_mds_three`) and
+  `[q + 2, 3, q]` codes over `GF(2^m)` (`Arc.exists_mds_three_of_char_two`).
 
 ## References
 
@@ -30,7 +34,7 @@ The arc bounds of `FTQCLean.Classical.BoseArcs` are attained.
 * J. W. P. Hirschfeld, *Projective Geometries over Finite Fields*, 2nd ed., Oxford (1998), §8.
 -/
 
-open Matrix
+open Matrix Finset
 
 namespace Arc
 
@@ -128,5 +132,84 @@ theorem exists_arc_card_eq_add_two [Fintype K] (h2 : ringChar K = 2) :
       Fintype.card ι = Fintype.card K + 2 :=
   ⟨Option (Option K), inferInstance, hyperoval, isArc_hyperoval h2, by
     simp only [Fintype.card_option]⟩
+
+/-! ### From arcs to MDS codes -/
+
+section Code
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The code of an arc: the words `(f · g_i)_i` for linear functionals `f`. -/
+noncomputable def code (g : ι → Fin 3 → K) : LinearCode K ι :=
+  LinearMap.range (Matrix.mulVecLin (Matrix.of g))
+
+theorem eq_zero_of_card_lt [DecidableEq K] {g : ι → Fin 3 → K} (hg : IsArc g) {f : Fin 3 → K}
+    (h : 2 < #(Finset.univ.filter fun i => g i ⬝ᵥ f = 0)) : f = 0 := by
+  obtain ⟨a, ha, b, hb, c, hc, hab, hac, hbc⟩ := Finset.two_lt_card.1 h
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha hb hc
+  refine eq_zero_of_three (x := g a) (y := g b) (z := g c) ?_ ?_ ?_ (hg a b c hab hbc hac)
+  · rwa [dotProduct_comm]
+  · rwa [dotProduct_comm]
+  · rwa [dotProduct_comm]
+
+/-- **The code of an arc is MDS:** its nonzero words have weight at least `n - 2`. -/
+theorem le_hammingNorm_code [DecidableEq K] {g : ι → Fin 3 → K} (hg : IsArc g) {x : ι → K}
+    (hx : x ∈ code g) (hx0 : x ≠ 0) : Fintype.card ι - 2 ≤ hammingNorm x := by
+  classical
+  obtain ⟨f, rfl⟩ := LinearMap.mem_range.1 hx
+  have hf : f ≠ 0 := fun h => hx0 (by rw [h, map_zero])
+  have hle : #(Finset.univ.filter fun i => g i ⬝ᵥ f = 0) ≤ 2 := by
+    by_contra h
+    exact hf (eq_zero_of_card_lt hg (by omega))
+  have hsplit := Finset.card_filter_add_card_filter_not (s := Finset.univ)
+    fun i => g i ⬝ᵥ f = 0
+  rw [Finset.card_univ] at hsplit
+  have : hammingNorm (Matrix.mulVecLin (Matrix.of g) f) =
+      #(Finset.univ.filter fun i => ¬ g i ⬝ᵥ f = 0) := by
+    simp only [hammingNorm, Matrix.mulVecLin_apply]
+    rfl
+  rw [this]
+  omega
+
+/-- **The code of an arc with at least three points has dimension `3`.** -/
+theorem finrank_code {g : ι → Fin 3 → K} (hg : IsArc g) (h3 : 3 ≤ Fintype.card ι) :
+    Module.finrank K (code g) = 3 := by
+  classical
+  have hinj : Function.Injective (Matrix.mulVecLin (Matrix.of g)) := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro f hf
+    refine eq_zero_of_card_lt hg ?_
+    have : (Finset.univ.filter fun i => g i ⬝ᵥ f = 0) = Finset.univ :=
+      Finset.filter_true_of_mem fun i _ => by
+        have := congrFun hf i
+        simpa [Matrix.mulVecLin_apply, Matrix.mulVec] using this
+    rw [this, Finset.card_univ]
+    omega
+  rw [code, LinearMap.finrank_range_of_inj hinj, Module.finrank_fin_fun]
+
+/-- **`[q + 2, 3, q]` MDS codes exist in characteristic `2`.** -/
+theorem exists_mds_three_of_char_two [Fintype K] [DecidableEq K] (h2 : ringChar K = 2) :
+    ∃ C : LinearCode K (Option (Option K)), Module.finrank K C = 3 ∧
+      ∀ x ∈ C, x ≠ 0 → Fintype.card K ≤ hammingNorm x := by
+  have hq : 1 ≤ Fintype.card K := Fintype.card_pos
+  refine ⟨code hyperoval, finrank_code (isArc_hyperoval h2) ?_, fun x hx hx0 => ?_⟩
+  · simp only [Fintype.card_option]
+    omega
+  · have := le_hammingNorm_code (isArc_hyperoval h2) hx hx0
+    simp only [Fintype.card_option] at this
+    omega
+
+/-- **`[q + 1, 3, q - 1]` MDS codes exist over every finite field.** -/
+theorem exists_mds_three [Fintype K] [DecidableEq K] (hq : 2 ≤ Fintype.card K) :
+    ∃ C : LinearCode K (Option K), Module.finrank K C = 3 ∧
+      ∀ x ∈ C, x ≠ 0 → Fintype.card K - 1 ≤ hammingNorm x := by
+  refine ⟨code conic, finrank_code isArc_conic ?_, fun x hx hx0 => ?_⟩
+  · simp only [Fintype.card_option]
+    omega
+  · have := le_hammingNorm_code isArc_conic hx hx0
+    simp only [Fintype.card_option] at this
+    omega
+
+end Code
 
 end Arc
