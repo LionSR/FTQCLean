@@ -20,8 +20,10 @@ gives a factor `2`.
 
 * `SingleShotCSS.noisyMeasError_reindex`, `SingleShotCSS.sum_noisy_meas_blocks_reindex`: the
   relabelling of noisy measurements.
-* `SingleShotCSS.exists_hgp_css_blocks_gates_noisy_meas_threshold`: both sectors of blocks of
-  `hgp H H` with block-linear gates and transversal measurements with noisy read-out.
+* `SingleShotCSS.hgp_css_blocks_gates_noisy_meas_threshold`: both sectors of blocks of
+  `hgp H H` with block-linear gates and transversal measurements with noisy read-out, for any
+  `H : Matrix κ ι F2` with the single-shot key.
+* `SingleShotCSS.exists_hgp_css_blocks_gates_noisy_meas_threshold`: its Gallager instance.
 -/
 
 open Finset Matrix Relation SingleShot SingleShotPerc SingleShotBlocks
@@ -164,6 +166,81 @@ abbrev NX (β : Type) (c b r T : ℕ) : Type :=
 abbrev NZ (β : Type) (c b r T : ℕ) : Type :=
   (Fin T × (BQ β c b r ⊕ BZ β c b r)) ⊕ (Fin (T + 1) × BQ β c b r)
 
+-- The noise space is a nested sum of products.
+set_option synthInstance.maxSize 8192 in
+/-- **Transversal CNOT circuits and transversal measurements with noisy read-out on blocks of
+`hgp H H`, both Pauli sectors, for any code with the single-shot key.** Let `H : Matrix κ ι F2`
+have bit and check degrees at most `r ≥ 1`, and let `hgp H H` satisfy `SingleShot.Key` with
+`K = 5` below the width `W` and have `Z`-distance at least `W`. Take blocks `β`, block-linear
+gates whose matrices `Ms s` have at most `a ≥ 1` nonzero entries per row and `d ≥ 1` per column,
+and transversal measurements of block `m.2` after `m.1` rounds for `m ∈ Meas`. If the faults of
+the rounds and of the read-out, in both sectors, are local stochastic with rates at most
+`p_th(r, a, d)` and `p_th(r, d, a)`, then for every `t ≥ 1` with `(11 + 10 r) t ≤ W`, a wrong
+measured outcome or a final logical error in either sector has probability at most
+`2 ((T + 1) · 2 |V_B| / (e Δ_G) · (1/2)^t + |Meas| · 2 |V| / (e Δ_G) · (1/2)^t)`
+(Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Theorem 1). -/
+theorem hgp_css_blocks_gates_noisy_meas_threshold {κ ι : Type*} [Fintype κ] [Fintype ι]
+    [DecidableEq κ] [DecidableEq ι] {H : Matrix κ ι F2} {r W : ℕ} (hr : 1 ≤ r)
+    (hkey : Key (hgpHX H H) (gen H) (stab H) 5 W) (hdist : (CSSCode.hgp H H).ZDistGE W)
+    (hcn : ∀ j, #(cn H j) ≤ r) (hrn : ∀ i, #(rn H i) ≤ r) {t T : ℕ} (ht1 : 1 ≤ t)
+    (ht : (11 + 10 * r) * t ≤ W) (β : Type) [Fintype β] [DecidableEq β]
+    (Ms : ℕ → Matrix β β F2) {a d : ℕ} (ha1 : 1 ≤ a) (hd1 : 1 ≤ d)
+    (ha : ∀ s i, #(univ.filter fun j => Ms s i j ≠ 0) ≤ a)
+    (hd : ∀ s j, #(univ.filter fun i => Ms s i j ≠ 0) ≤ d) (Meas : Finset (Fin (T + 1) × β))
+    (decS : (β × (κ × ι) → F2) → (β × (κ × ι) → F2) × (β × Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
+      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
+    {w : Finset (((Fin T × ((β × Qb κ ι) ⊕ (β × (κ × ι)))) ⊕ (Fin (T + 1) × (β × Qb κ ι))) ⊕
+      ((Fin T × ((β × Qb κ ι) ⊕ (β × (ι × κ)))) ⊕ (Fin (T + 1) × (β × Qb κ ι)))) → ℝ}
+    {p : ((Fin T × ((β × Qb κ ι) ⊕ (β × (κ × ι)))) ⊕ (Fin (T + 1) × (β × Qb κ ι))) ⊕
+      ((Fin T × ((β × Qb κ ι) ⊕ (β × (ι × κ)))) ⊕ (Fin (T + 1) × (β × Qb κ ι))) → ℝ}
+    (h : IsLocalStochastic w p) (hp1 : ∀ l, p l ≤ pthGate r a d)
+    (hp2 : ∀ l, p l ≤ pthGate r d a) :
+    ∑ Φ with ((LogicalErrorG (bdiag (hgpHX H H)) (bstab (stab H)) decS
+          (fun s => blin (Ms s)) Φ.toLeft.toLeft ∨
+        ∃ m ∈ Meas, NoisyMeasError (hgpHX H H) (stab H) decS (fun s => blin (Ms s)) decS₁ m
+          Φ.toLeft) ∨
+      (LogicalErrorG (bdiag (hgpHZ H H)) (bstab (stabZ H))
+          (decR (Equiv.prodCongr (Equiv.refl β) (Equiv.prodComm _ _))
+            (Equiv.prodCongr (Equiv.refl β) (hgpSwapEquiv _ _ _ _)) decS)
+          (fun s => blin (Ms s)ᵀ) Φ.toRight.toLeft ∨
+        ∃ m ∈ Meas, NoisyMeasError (hgpHZ H H) (stabZ H)
+          (decR (Equiv.prodCongr (Equiv.refl β) (Equiv.prodComm _ _))
+            (Equiv.prodCongr (Equiv.refl β) (hgpSwapEquiv _ _ _ _)) decS)
+          (fun s => blin (Ms s)ᵀ) (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS₁)
+          m Φ.toRight)), w Φ ≤
+      2 * (((T : ℝ) + 1) * (2 * (Fintype.card ((β × Qb κ ι) ⊕ (β × (κ × ι))) : ℝ) /
+          (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) +
+        #Meas * (2 * (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) /
+          (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t)) := by
+  classical
+  refine (sum_filter_or_le h.nonneg _ _).trans ?_
+  rw [two_mul]
+  refine add_le_add ?_ ?_
+  · rw [← sum_push_filter w Finset.toLeft (fun Φ =>
+      LogicalErrorG (bdiag (hgpHX H H)) (bstab (stab H)) decS (fun s => blin (Ms s)) Φ.toLeft ∨
+        ∃ m ∈ Meas, NoisyMeasError (hgpHX H H) (stab H) decS (fun s => blin (Ms s)) decS₁ m Φ)]
+    exact hgp_blocks_gates_noisy_meas_threshold hr hkey hdist hcn hrn ht1 ht β Ms ha1 hd1 ha hd Meas
+      decS hdecS decS₁ hdecS₁
+      (isLocalStochastic_toLeft h) fun _ => hp1 _
+  · rw [← sum_push_filter w Finset.toRight (fun Φ =>
+      LogicalErrorG (bdiag (hgpHZ H H)) (bstab (stabZ H))
+          (decR (Equiv.prodCongr (Equiv.refl β) (Equiv.prodComm _ _))
+            (Equiv.prodCongr (Equiv.refl β) (hgpSwapEquiv _ _ _ _)) decS)
+          (fun s => blin (Ms s)ᵀ) Φ.toLeft ∨
+        ∃ m ∈ Meas, NoisyMeasError (hgpHZ H H) (stabZ H)
+          (decR (Equiv.prodCongr (Equiv.refl β) (Equiv.prodComm _ _))
+            (Equiv.prodCongr (Equiv.refl β) (hgpSwapEquiv _ _ _ _)) decS)
+          (fun s => blin (Ms s)ᵀ) (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS₁) m Φ),
+      sum_noisy_meas_blocksZ_eq]
+    exact hgp_blocks_gates_noisy_meas_threshold hr hkey hdist hcn hrn ht1 ht β (fun s => (Ms s)ᵀ)
+      hd1 ha1 (fun s i => hd s i) (fun s j => ha s j) Meas decS hdecS decS₁ hdecS₁
+      (isLocalStochastic_equiv (isLocalStochastic_toRight h) _) fun _ => hp2 _
+
+
 -- The noise space is a nested sum of products of `Fin` types.
 set_option synthInstance.maxSize 8192 in
 /-- **Transversal CNOT circuits and transversal measurements with noisy read-out on blocks of
@@ -217,31 +294,11 @@ theorem exists_hgp_css_blocks_gates_noisy_meas_threshold {b r c A : ℕ} (hc121 
             #Meas * (2 * (Fintype.card (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕
               ((Fin c × Fin b) × (Fin b × Fin r))) : ℝ) /
               (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t)) := by
-  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hmem⟩ :=
-    exists_hgp_blocks_gates_noisy_meas_threshold hc121 hc hA
-  refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun t T ht1 ht β _ _ Ms a d ha1 hd1 ha hd Meas
-    decS hdecS decS₁ hdecS₁ w p h hp1 hp2 => ?_⟩
-  classical
-  refine (sum_filter_or_le h.nonneg _ _).trans ?_
-  rw [two_mul]
-  refine add_le_add ?_ ?_
-  · rw [← sum_push_filter w Finset.toLeft (fun Φ =>
-      LogicalErrorG (bdiag (hgpHX H H)) (bstab (stab H)) decS (fun s => blin (Ms s)) Φ.toLeft ∨
-        ∃ m ∈ Meas, NoisyMeasError (hgpHX H H) (stab H) decS (fun s => blin (Ms s)) decS₁ m Φ)]
-    exact hmem t T ht1 ht β Ms a d ha1 hd1 ha hd Meas decS hdecS decS₁ hdecS₁ _ _
-      (isLocalStochastic_toLeft h) fun _ => hp1 _
-  · rw [← sum_push_filter w Finset.toRight (fun Φ =>
-      LogicalErrorG (bdiag (hgpHZ H H)) (bstab (stabZ H))
-          (decR (Equiv.prodCongr (Equiv.refl β) (Equiv.prodComm _ _))
-            (Equiv.prodCongr (Equiv.refl β) (hgpSwapEquiv _ _ _ _)) decS)
-          (fun s => blin (Ms s)ᵀ) Φ.toLeft ∨
-        ∃ m ∈ Meas, NoisyMeasError (hgpHZ H H) (stabZ H)
-          (decR (Equiv.prodCongr (Equiv.refl β) (Equiv.prodComm _ _))
-            (Equiv.prodCongr (Equiv.refl β) (hgpSwapEquiv _ _ _ _)) decS)
-          (fun s => blin (Ms s)ᵀ) (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS₁) m Φ),
-      sum_noisy_meas_blocksZ_eq]
-    exact hmem t T ht1 ht β (fun s => (Ms s)ᵀ) d a hd1 ha1 (fun s i => hd s i)
-      (fun s j => ha s j) Meas decS hdecS decS₁ hdecS₁ _ _
-      (isLocalStochastic_equiv (isLocalStochastic_toRight h) _) fun _ => hp2 _
+  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hUA40, hUB40⟩ :=
+    exists_gallager_uniq40 (b := b) hc121 hc hA
+  exact ⟨H, hcn, hrn, hrate, hdistX, hdist, fun t T ht1 ht β _ _ Ms a d ha1 hd1 ha hd Meas
+    decS hdecS decS₁ hdecS₁ w p h hp1 hp2 => hgp_css_blocks_gates_noisy_meas_threshold (by omega)
+      (key40 hUA40 hUB40) hdist (fun j => (hcn j).trans_le hc) (fun i => (hrn i).le) ht1 ht β Ms
+      ha1 hd1 ha hd Meas decS hdecS decS₁ hdecS₁ h hp1 hp2⟩
 
 end SingleShotCSS

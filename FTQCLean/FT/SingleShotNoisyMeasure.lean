@@ -28,8 +28,9 @@ that residual. A residual of parameter `ρ` plus fresh faults of rate `p_R` has 
   flips is local stochastic.
 * `SingleShotBlocks.NoisyMeasError`, `SingleShotBlocks.blocks_memory_gates_noisy_meas`: blocks
   with gates and transversal measurements with noisy read-out.
-* `HGPSSF.exists_hgp_blocks_gates_noisy_meas_threshold`: the same on blocks of `hgp H H`, below
-  `p_th(r, a, d)`.
+* `HGPSSF.hgp_blocks_gates_noisy_meas_threshold`: the same on blocks of `hgp H H` for any
+  `H : Matrix κ ι F2` with the single-shot key, below `p_th(r, a, d)`.
+* `HGPSSF.exists_hgp_blocks_gates_noisy_meas_threshold`: its instance on a Gallager code.
 -/
 
 open Finset Matrix Relation SingleShot SingleShotPerc
@@ -318,6 +319,114 @@ namespace HGPSSF
 
 open SingleShotBlocks
 
+-- The noise space is a nested sum of products.
+set_option synthInstance.maxSize 2048 in
+/-- **Transversal gates and transversal measurements with noisy read-out on blocks of
+`hgp H H`, with single-shot decoding, for any code with the single-shot key.** Let
+`H : Matrix κ ι F2` have bit and check degrees at most `r ≥ 1`, let `hgp H H` satisfy the
+good-flip hypothesis `SingleShot.Key` with `K = 5` below the width `W`, and let its `Z`-distance
+be at least `W`. Take blocks `β`, block-linear gates `blin (Ms s)` with at most `a ≥ 1` nonzero
+entries per row and `d ≥ 1` per column, transversal measurements of block `m.2` after `m.1 ≤ T`
+rounds for `m ∈ Meas`, `t ≥ 1` with `(11 + 10 r) t ≤ W`, and stopped decoder states `decS` of
+the blocks and `decS₁` of one block. If the spacetime faults and the read-out flips are local
+stochastic with rates at most `p_th(r, a, d)`, a wrong measured outcome or a logical error at the
+end has probability at most
+`(T + 1) · 2 |V_B| / (e Δ_G) · (1/2)^t + |Meas| · 2 |V| / (e Δ_G) · (1/2)^t`, where `V_B` and `V`
+are the qubits and checks of all blocks and of one block (Fawzi–Grospellier–Leverrier,
+arXiv:1808.03821, Theorem 1). -/
+theorem hgp_blocks_gates_noisy_meas_threshold {κ ι : Type*} [Fintype κ] [Fintype ι]
+    [DecidableEq κ] [DecidableEq ι] {H : Matrix κ ι F2} {r W : ℕ} (hr : 1 ≤ r)
+    (hkey : Key (hgpHX H H) (gen H) (stab H) 5 W) (hdist : (CSSCode.hgp H H).ZDistGE W)
+    (hcn : ∀ j, #(cn H j) ≤ r) (hrn : ∀ i, #(rn H i) ≤ r) {t T : ℕ} (ht1 : 1 ≤ t)
+    (ht : (11 + 10 * r) * t ≤ W) (β : Type*) [Fintype β] [DecidableEq β]
+    (Ms : ℕ → Matrix β β F2) {a d : ℕ} (ha1 : 1 ≤ a) (hd1 : 1 ≤ d)
+    (ha : ∀ s i, #(univ.filter fun j => Ms s i j ≠ 0) ≤ a)
+    (hd : ∀ s j, #(univ.filter fun i => Ms s i j ≠ 0) ≤ d) (Meas : Finset (Fin (T + 1) × β))
+    (decS : (β × (κ × ι) → F2) → (β × (κ × ι) → F2) × (β × Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
+      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
+    {w : Finset ((Fin T × ((β × Qb κ ι) ⊕ (β × (κ × ι)))) ⊕ (Fin (T + 1) × (β × Qb κ ι))) → ℝ}
+    {p : (Fin T × ((β × Qb κ ι) ⊕ (β × (κ × ι)))) ⊕ (Fin (T + 1) × (β × Qb κ ι)) → ℝ}
+    (h : IsLocalStochastic w p) (hp : ∀ l, p l ≤ pthGate r a d) :
+    ∑ Φ with (LogicalErrorG (bdiag (hgpHX H H)) (bstab (stab H)) decS
+        (fun s => blin (Ms s)) Φ.toLeft ∨
+      ∃ m ∈ Meas, NoisyMeasError (hgpHX H H) (stab H) decS (fun s => blin (Ms s)) decS₁ m Φ),
+        w Φ ≤
+      ((T : ℝ) + 1) * (2 * (Fintype.card ((β × Qb κ ι) ⊕ (β × (κ × ι))) : ℝ) /
+          (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) +
+      #Meas * (2 * (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) /
+          (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) := by
+  classical
+  have hdist' := hdist
+  simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist'
+  set q₀ := thrQ₀ r
+  set σ := gateSigma r a
+  set q := gateQ r a d
+  have hq₀0 : 0 < q₀ := thrQ₀_pos hr
+  have hq₀1 : q₀ ≤ 1 := thrQ₀_le_one hr
+  have hσ0 : 0 < σ := gateSigma_pos hr ha1
+  have hσ1 : σ ≤ 1 := gateSigma_le_one hr ha1
+  have hq0 : 0 < q := gateQ_pos hr ha1
+  have hqq₀ : q ≤ q₀ := min_le_left _ _
+  have hq1 : q ≤ 1 := hqq₀.trans hq₀1
+  have hx₀ : 2 * Real.exp 1 * (degG r : ℝ) * q₀ = 1 / 2 := two_e_deg_thrQ₀ hr
+  have hx : 2 * Real.exp 1 * (degG r : ℝ) * q ≤ 1 / 2 := by
+    rw [← hx₀]
+    gcongr
+  have hx0 : 0 ≤ 2 * Real.exp 1 * (degG r : ℝ) * q := by positivity
+  have hpth0 : 0 < pthGate r a d := pthGate_pos hr ha1
+  have hqM : 0 ≤ q₀ ^ expM r / 2 := by positivity
+  have hpQ : ∀ s x, p (.inl (s, .inl x)) ≤ pthGate r a d := fun s x => hp _
+  have hpD : ∀ s k, p (.inl (s, .inr k)) ≤ pthGate r a d := fun s k => hp _
+  have hpR : ∀ s x, p (.inr (s, x)) ≤ pthGate r a d := fun s x => hp _
+  have hsq : q₀ ^ (2 * expM r) / 4 = (q₀ ^ expM r / 2) ^ 2 := by ring
+  have hpthQ : Real.sqrt (pthGate r a d) ≤ q₀ ^ expM r / 2 :=
+    sqrt_le_of_le_sq hqM (hsq ▸ min_le_left _ _)
+  have hpthD : Real.sqrt (pthGate r a d) ≤ q ^ 101 := by
+    refine sqrt_le_of_le_sq (by positivity) ?_
+    rw [← pow_mul]
+    exact min_le_right _ _
+  have haσ : Real.sqrt ((a : ℝ) * σ) ≤ q₀ ^ expM r / 2 := by
+    refine sqrt_le_of_le_sq hqM (le_of_eq ?_)
+    have : (0 : ℝ) < a := by exact_mod_cast ha1
+    simp only [σ, gateSigma]
+    field_simp
+    ring
+  have hρσ : 2 * Real.exp 1 * q / (1 - 2 * Real.exp 1 * (degG r : ℝ) * q) ≤ σ ^ d := by
+    have hden : 1 / 2 ≤ 1 - 2 * Real.exp 1 * (degG r : ℝ) * q := by linarith
+    have hq' : q ≤ σ ^ d / (4 * Real.exp 1) := min_le_right _ _
+    have he : 0 < Real.exp 1 := Real.exp_pos 1
+    calc 2 * Real.exp 1 * q / (1 - 2 * Real.exp 1 * (degG r : ℝ) * q)
+        ≤ 2 * Real.exp 1 * q / (1 / 2) := by gcongr
+      _ = 4 * Real.exp 1 * q := by ring
+      _ ≤ 4 * Real.exp 1 * (σ ^ d / (4 * Real.exp 1)) := by gcongr
+      _ = σ ^ d := by field_simp
+  have eD : degG r = r * (r + r) + r * (r + r) + r + (r + r) := rfl
+  have eM : expM r = (1 + 2 * 5) * (1 + r) := by unfold expM; ring
+  rw [eD] at hx₀ hx hρσ
+  rw [eM] at haσ hpthQ
+  have hq₀M : 0 ≤ q₀ ^ ((1 + 2 * 5) * (1 + r)) := by positivity
+  have ht' : (1 + 2 * 5 * (r + 1)) * t ≤ W := by
+    have : 1 + 2 * 5 * (r + 1) = 11 + 10 * r := by ring
+    rw [this]
+    exact ht
+  have hG1 : 1 ≤ r * (r + r) + r * (r + r) + r + (r + r) := by
+    have := degG_pos hr
+    rwa [eD] at this
+  have hbound := blocks_memory_gates_noisy_meas (K := 5) (Δ := r)
+    (fun z hz => hgpHX_mulVec_of_mem_stab hz) hdist' hkey
+    (card_nbr_hgpHX_le hcn hrn) ht' ht1 (card_neighborFinset_hgp_le hcn hrn) hG1 decS hdecS
+    decS₁ hdecS₁ Ms ha1 hd1 ha hd Meas h hpth0.le hpth0.le hpth0.le hpQ hpD hpR hq₀0.le hq₀1
+    (by linarith) hq0.le hq1 (by linarith) hσ0.le hσ1 hρσ (by linarith) (by linarith)
+    (by linarith) hpthD
+  refine hbound.trans_eq ?_
+  rw [eD, hx₀]
+  ring
+
+
 -- The noise space is a nested sum of products of `Fin` types.
 set_option synthInstance.maxSize 2048 in
 /-- **Transversal gates and transversal measurements with noisy read-out on blocks of
@@ -369,78 +478,11 @@ theorem exists_hgp_blocks_gates_noisy_meas_threshold {b r c A : ℕ} (hc121 : 12
           #Meas * (2 * (Fintype.card (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕
               ((Fin c × Fin b) × (Fin b × Fin r))) : ℝ) /
               (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) := by
-  have hr : 1 ≤ r := by omega
   obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hUA40, hUB40⟩ :=
     exists_gallager_uniq40 (b := b) hc121 hc hA
-  refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun t T ht1 ht β _ _ Ms a d ha1 hd1 ha hd Meas
-    decS hdecS decS₁ hdecS₁ w p h hp => ?_⟩
-  classical
-  have hdist' := hdist
-  simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist'
-  have hcn' : ∀ j, #(cn H j) ≤ r := fun j => (hcn j).trans_le hc
-  have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
-  set q₀ := thrQ₀ r
-  set σ := gateSigma r a
-  set q := gateQ r a d
-  have hq₀0 : 0 < q₀ := thrQ₀_pos hr
-  have hq₀1 : q₀ ≤ 1 := thrQ₀_le_one hr
-  have hσ0 : 0 < σ := gateSigma_pos hr ha1
-  have hσ1 : σ ≤ 1 := gateSigma_le_one hr ha1
-  have hq0 : 0 < q := gateQ_pos hr ha1
-  have hqq₀ : q ≤ q₀ := min_le_left _ _
-  have hq1 : q ≤ 1 := hqq₀.trans hq₀1
-  have hx₀ : 2 * Real.exp 1 * (degG r : ℝ) * q₀ = 1 / 2 := two_e_deg_thrQ₀ hr
-  have hx : 2 * Real.exp 1 * (degG r : ℝ) * q ≤ 1 / 2 := by
-    rw [← hx₀]
-    gcongr
-  have hx0 : 0 ≤ 2 * Real.exp 1 * (degG r : ℝ) * q := by positivity
-  have hpth0 : 0 < pthGate r a d := pthGate_pos hr ha1
-  have hqM : 0 ≤ q₀ ^ expM r / 2 := by positivity
-  have hpQ : ∀ s x, p (.inl (s, .inl x)) ≤ pthGate r a d := fun s x => hp _
-  have hpD : ∀ s k, p (.inl (s, .inr k)) ≤ pthGate r a d := fun s k => hp _
-  have hpR : ∀ s x, p (.inr (s, x)) ≤ pthGate r a d := fun s x => hp _
-  have hsq : q₀ ^ (2 * expM r) / 4 = (q₀ ^ expM r / 2) ^ 2 := by ring
-  have hpthQ : Real.sqrt (pthGate r a d) ≤ q₀ ^ expM r / 2 :=
-    sqrt_le_of_le_sq hqM (hsq ▸ min_le_left _ _)
-  have hpthD : Real.sqrt (pthGate r a d) ≤ q ^ 101 := by
-    refine sqrt_le_of_le_sq (by positivity) ?_
-    rw [← pow_mul]
-    exact min_le_right _ _
-  have haσ : Real.sqrt ((a : ℝ) * σ) ≤ q₀ ^ expM r / 2 := by
-    refine sqrt_le_of_le_sq hqM (le_of_eq ?_)
-    have : (0 : ℝ) < a := by exact_mod_cast ha1
-    simp only [σ, gateSigma]
-    field_simp
-    ring
-  have hρσ : 2 * Real.exp 1 * q / (1 - 2 * Real.exp 1 * (degG r : ℝ) * q) ≤ σ ^ d := by
-    have hden : 1 / 2 ≤ 1 - 2 * Real.exp 1 * (degG r : ℝ) * q := by linarith
-    have hq' : q ≤ σ ^ d / (4 * Real.exp 1) := min_le_right _ _
-    have he : 0 < Real.exp 1 := Real.exp_pos 1
-    calc 2 * Real.exp 1 * q / (1 - 2 * Real.exp 1 * (degG r : ℝ) * q)
-        ≤ 2 * Real.exp 1 * q / (1 / 2) := by gcongr
-      _ = 4 * Real.exp 1 * q := by ring
-      _ ≤ 4 * Real.exp 1 * (σ ^ d / (4 * Real.exp 1)) := by gcongr
-      _ = σ ^ d := by field_simp
-  have eD : degG r = r * (r + r) + r * (r + r) + r + (r + r) := rfl
-  have eM : expM r = (1 + 2 * 5) * (1 + r) := by unfold expM; ring
-  rw [eD] at hx₀ hx hρσ
-  rw [eM] at haσ hpthQ
-  have hq₀M : 0 ≤ q₀ ^ ((1 + 2 * 5) * (1 + r)) := by positivity
-  have ht' : (1 + 2 * 5 * (r + 1)) * t ≤ A + 1 := by
-    have : 1 + 2 * 5 * (r + 1) = 11 + 10 * r := by ring
-    rw [this]
-    exact ht
-  have hG1 : 1 ≤ r * (r + r) + r * (r + r) + r + (r + r) := by
-    have := degG_pos hr
-    rwa [eD] at this
-  have hbound := blocks_memory_gates_noisy_meas (K := 5) (Δ := r)
-    (fun z hz => hgpHX_mulVec_of_mem_stab hz) hdist' (key40 hUA40 hUB40)
-    (card_nbr_hgpHX_le hcn' hrn') ht' ht1 (card_neighborFinset_hgp_le hcn' hrn') hG1 decS hdecS
-    decS₁ hdecS₁ Ms ha1 hd1 ha hd Meas h hpth0.le hpth0.le hpth0.le hpQ hpD hpR hq₀0.le hq₀1
-    (by linarith) hq0.le hq1 (by linarith) hσ0.le hσ1 hρσ (by linarith) (by linarith)
-    (by linarith) hpthD
-  refine hbound.trans_eq ?_
-  rw [eD, hx₀]
-  ring
+  exact ⟨H, hcn, hrn, hrate, hdistX, hdist, fun t T ht1 ht β _ _ Ms a d ha1 hd1 ha hd Meas
+    decS hdecS decS₁ hdecS₁ w p h hp => hgp_blocks_gates_noisy_meas_threshold (by omega)
+      (key40 hUA40 hUB40) hdist (fun j => (hcn j).trans_le hc) (fun i => (hrn i).le) ht1 ht β Ms
+      ha1 hd1 ha hd Meas decS hdecS decS₁ hdecS₁ h hp⟩
 
 end HGPSSF
