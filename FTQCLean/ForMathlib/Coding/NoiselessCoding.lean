@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.Coding.KraftConverse
 import Mathlib.InformationTheory.Coding.KraftMcMillan
+import Mathlib.InformationTheory.Coding.Kraft
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 
@@ -86,6 +87,22 @@ theorem negMulLog_sub_le (hD : 2 ≤ D) {x : ℝ} (hx : 0 ≤ x) (l : ℕ) :
     nlinarith
   · simp
 
+/-- **Gibbs' inequality form.** Lengths satisfying Kraft's inequality have expected length at
+least the entropy. -/
+theorem entropy_le_of_kraft (hD : 2 ≤ D) {p : ι → ℝ} (hp0 : ∀ i, 0 ≤ p i)
+    (hp1 : ∑ i, p i = 1) (l : ι → ℕ) (hK : ∑ i, (1 / D : ℝ) ^ l i ≤ 1) :
+    entropy D p ≤ ∑ i, p i * l i := by
+  have hlogD : 0 < log D := log_pos (by exact_mod_cast (show 1 < D by omega))
+  have hsum : ∑ i, negMulLog (p i) - log D * ∑ i, p i * l i ≤ 0 := by
+    have := sum_le_sum fun i (_ : i ∈ univ) => negMulLog_sub_le hD (hp0 i) (l i)
+    rw [sum_sub_distrib, sum_sub_distrib, hp1] at this
+    rw [mul_sum]
+    have h2 : ∑ i, p i * ((l i : ℕ) : ℝ) * log D = ∑ i, log D * (p i * l i) :=
+      sum_congr rfl fun i _ => by ring
+    linarith
+  rw [entropy, ← sum_div, div_le_iff₀ hlogD]
+  linarith
+
 /-- **Shannon–McMillan lower bound.** A uniquely decodable code has expected length at least the
 entropy. -/
 theorem entropy_le_expected_length (hD : 2 ≤ D) {p : ι → ℝ} (hp0 : ∀ i, 0 ≤ p i)
@@ -94,22 +111,22 @@ theorem entropy_le_expected_length (hD : 2 ≤ D) {p : ι → ℝ} (hp0 : ∀ i,
     entropy D p ≤ ∑ i, p i * (c i).length := by
   classical
   have : Nonempty (Fin D) := ⟨⟨0, by omega⟩⟩
-  have hD0 : (0 : ℝ) < D := by exact_mod_cast (show 0 < D by omega)
-  have hlogD : 0 < log D := log_pos (by exact_mod_cast (show 1 < D by omega))
-  -- Kraft–McMillan
-  have hK : ∑ i, (1 / D : ℝ) ^ (c i).length ≤ 1 := by
-    have := IsUniquelyDecodable.finsetSum_one_div_card_pow_length_le_one
-      (S := univ.image c) (by rwa [coe_image, coe_univ, Set.image_univ])
-    rwa [sum_image fun i _ j _ h => hc h, Fintype.card_fin] at this
-  have hsum : ∑ i, negMulLog (p i) - log D * ∑ i, p i * (c i).length ≤ 0 := by
-    have := sum_le_sum fun i (_ : i ∈ univ) => negMulLog_sub_le hD (hp0 i) (c i).length
-    rw [sum_sub_distrib, sum_sub_distrib, hp1] at this
-    rw [mul_sum]
-    have h2 : ∑ i, p i * ((c i).length : ℝ) * log D = ∑ i, log D * (p i * (c i).length) :=
-      sum_congr rfl fun i _ => by ring
-    linarith
-  rw [entropy, ← sum_div, div_le_iff₀ hlogD]
-  linarith
+  refine entropy_le_of_kraft hD hp0 hp1 _ ?_
+  have := IsUniquelyDecodable.finsetSum_one_div_card_pow_length_le_one
+    (S := univ.image c) (by rwa [coe_image, coe_univ, Set.image_univ])
+  rwa [sum_image fun i _ j _ h => hc h, Fintype.card_fin] at this
+
+/-- The lower bound for prefix-free codes (no assumption that the empty word is absent). -/
+theorem entropy_le_expected_length_of_prefixFree (hD : 2 ≤ D) {p : ι → ℝ}
+    (hp0 : ∀ i, 0 ≤ p i) (hp1 : ∑ i, p i = 1) {c : ι → List (Fin D)}
+    (hc : Function.Injective c) (hpf : IsPrefixFree (Set.range c)) :
+    entropy D p ≤ ∑ i, p i * (c i).length := by
+  classical
+  have : Nonempty (Fin D) := ⟨⟨0, by omega⟩⟩
+  refine entropy_le_of_kraft hD hp0 hp1 _ ?_
+  have := IsPrefixFree.finsetSum_one_div_card_pow_length_le_one
+    (S := univ.image c) (by rwa [coe_image, coe_univ, Set.image_univ])
+  rwa [sum_image fun i _ j _ h => hc h, Fintype.card_fin] at this
 
 /-- **Shannon's achievability bound.** If all probabilities are positive, some prefix-free code
 has expected length less than `H_D(p) + 1`. -/
