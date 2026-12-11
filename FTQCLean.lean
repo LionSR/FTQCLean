@@ -516,6 +516,7 @@ import FTQCLean.ForMathlib.Combinatorics.KonigEgervary
 import FTQCLean.ForMathlib.Combinatorics.HypercubeIsoperimetry
 import FTQCLean.ForMathlib.Combinatorics.MoonMoser
 import FTQCLean.ForMathlib.Combinatorics.Bonami
+import FTQCLean.ForMathlib.Combinatorics.MotzkinStraus
 import FTQCLean.ForMathlib.Matrix.HadamardInequality
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
