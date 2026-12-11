@@ -790,6 +790,7 @@ import FTQCLean.ForMathlib.Learning.LDA
 import FTQCLean.ForMathlib.Learning.Dropout
 import FTQCLean.ForMathlib.Learning.Attention
 import FTQCLean.ForMathlib.Learning.BatchNorm
+import FTQCLean.ForMathlib.Learning.EMA
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
