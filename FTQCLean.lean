@@ -551,6 +551,7 @@ import FTQCLean.ForMathlib.Combinatorics.Hypercontractivity
 import FTQCLean.ForMathlib.Combinatorics.SylvesterGallai
 import FTQCLean.ForMathlib.Combinatorics.RussoMargulis
 import FTQCLean.ForMathlib.Combinatorics.UnitDistance
+import FTQCLean.ForMathlib.Combinatorics.Khintchine
 import FTQCLean.ForMathlib.Combinatorics.MotzkinStraus
 import FTQCLean.ForMathlib.Combinatorics.Ramsey333
 import FTQCLean.ForMathlib.Combinatorics.SmallRamsey
