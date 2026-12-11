@@ -186,10 +186,10 @@ theorem gDec_conj_place1 {B Y Lb Rb : Type} [Fintype B] [DecidableEq B] [Fintype
       simp
     · simp [hc]
   rw [h1, BlockCode.gDec, conjTranspose_submatrix, ← Equiv.coe_refl, submatrix_mul_equiv,
-    submatrix_mul_equiv, Equiv.coe_refl, submatrix_id_id, piKron_conjTranspose]
+    submatrix_mul_equiv, Equiv.coe_refl, submatrix_id_id, conjTranspose_piKronecker]
   have h2 := piKron_place1_conj (B := B) (D := Qc.Dᴴ)
     (by rw [conjTranspose_conjTranspose]; exact Qc.D_isometry) b ((1 : Matrix Lb Lb ℂ) ⊗ₖ G)
-  rw [piKron_conjTranspose, conjTranspose_conjTranspose] at h2
+  rw [conjTranspose_piKronecker, conjTranspose_conjTranspose] at h2
   convert h2 using 2
 
 variable {Q : Type} {Eb : Type}
@@ -254,7 +254,7 @@ theorem restEq_iff (b : Q) (p p' : (Q × MQ → F2) × (Q × MQ → Eb)) :
 theorem place1_apply' {Y : Type} [DecidableEq Y] [Fintype Q] [DecidableEq Q] (b : Q)
     (X : Matrix Y Y ℂ) (y y' : Q → Y) :
     place1 b X y y' = X (y b) (y' b) * if ∀ c, c ≠ b → y c = y' c then 1 else 0 := by
-  rw [place1, piKron_apply, ← Finset.mul_prod_erase univ _ (mem_univ b)]
+  rw [place1, piKronecker_apply, ← Finset.mul_prod_erase univ _ (mem_univ b)]
   simp only [Function.update_self]
   congr 1
   rw [Finset.prod_congr rfl fun c hc => by rw [Function.update_of_ne (ne_of_mem_erase hc)],
@@ -434,7 +434,7 @@ theorem gDec_conj_place1_log {B Y Lb Rb : Type} [Fintype B] [DecidableEq B] [Fin
   have h1 : place1 b L ⊗ₖ (1 : Matrix (B → Rb) (B → Rb) ℂ) =
       (place1 b (L ⊗ₖ (1 : Matrix Rb Rb ℂ))).submatrix (pairEquiv B Lb Rb).symm
         (pairEquiv B Lb Rb).symm := by
-    rw [place1, ← piKron_one (X := fun _ : B => Rb), ← piKron_kronecker_submatrix, place1]
+    rw [place1, ← piKronecker_one (ι := fun _ : B => Rb), ← piKron_kronecker_submatrix, place1]
     congr 2
     funext c
     by_cases hc : c = b
@@ -442,10 +442,10 @@ theorem gDec_conj_place1_log {B Y Lb Rb : Type} [Fintype B] [DecidableEq B] [Fin
       simp
     · simp [hc]
   rw [h1, BlockCode.gDec, conjTranspose_submatrix, ← Equiv.coe_refl, submatrix_mul_equiv,
-    submatrix_mul_equiv, Equiv.coe_refl, submatrix_id_id, piKron_conjTranspose]
+    submatrix_mul_equiv, Equiv.coe_refl, submatrix_id_id, conjTranspose_piKronecker]
   have h2 := piKron_place1_conj (B := B) (D := Qc.Dᴴ)
     (by rw [conjTranspose_conjTranspose]; exact Qc.D_isometry) b (L ⊗ₖ (1 : Matrix Rb Rb ℂ))
-  rw [piKron_conjTranspose, conjTranspose_conjTranspose] at h2
+  rw [conjTranspose_piKronecker, conjTranspose_conjTranspose] at h2
   convert h2 using 2
 
 /-- **A logical operator of a code with environments, pulled back.** -/
@@ -577,9 +577,9 @@ theorem eq_one_kronecker_of_commute {L S : Type} [Fintype L] [DecidableEq L] [Fi
 
 theorem single_eq_piKron {B Y : Type} [Fintype B] [DecidableEq Y]
     (x y : B → Y) :
-    Matrix.single x y (1 : ℂ) = piKron fun c => Matrix.single (x c) (y c) (1 : ℂ) := by
+    Matrix.single x y (1 : ℂ) = piKronecker fun c => Matrix.single (x c) (y c) (1 : ℂ) := by
   ext a a'
-  rw [piKron_apply, Matrix.single_apply]
+  rw [piKronecker_apply, Matrix.single_apply]
   simp only [Matrix.single_apply]
   rw [Finset.prod_ite_zero, Finset.prod_const_one]
   congr 1
@@ -593,17 +593,17 @@ theorem commute_piKron_of_place1 {B Y S : Type} [Fintype B] [DecidableEq B] [Fin
     [DecidableEq Y] [Fintype S] [DecidableEq S] {M : Matrix ((B → Y) × S) ((B → Y) × S) ℂ}
     (h : ∀ c (L : Matrix Y Y ℂ), M * (place1 c L ⊗ₖ (1 : Matrix S S ℂ)) =
       (place1 c L ⊗ₖ (1 : Matrix S S ℂ)) * M) (K : B → Matrix Y Y ℂ) :
-    M * (piKron K ⊗ₖ (1 : Matrix S S ℂ)) = (piKron K ⊗ₖ (1 : Matrix S S ℂ)) * M := by
-  suffices hT : ∀ T : Finset B, M * (piKron (fun c => if c ∈ T then K c else 1) ⊗ₖ
-      (1 : Matrix S S ℂ)) = (piKron (fun c => if c ∈ T then K c else 1) ⊗ₖ
+    M * (piKronecker K ⊗ₖ (1 : Matrix S S ℂ)) = (piKronecker K ⊗ₖ (1 : Matrix S S ℂ)) * M := by
+  suffices hT : ∀ T : Finset B, M * (piKronecker (fun c => if c ∈ T then K c else 1) ⊗ₖ
+      (1 : Matrix S S ℂ)) = (piKronecker (fun c => if c ∈ T then K c else 1) ⊗ₖ
       (1 : Matrix S S ℂ)) * M by
     simpa using hT univ
   intro T
   induction T using Finset.induction_on with
-  | empty => simp [piKron_one]
+  | empty => simp [piKronecker_one]
   | insert c T hc ih =>
-    have hins : piKron (fun d => if d ∈ insert c T then K d else 1) =
-        place1 c (K c) * piKron (fun d => if d ∈ T then K d else 1) := by
+    have hins : piKronecker (fun d => if d ∈ insert c T then K d else 1) =
+        place1 c (K c) * piKronecker (fun d => if d ∈ T then K d else 1) := by
       rw [place1_mul_piKron]
       congr 1
       funext d
@@ -697,7 +697,7 @@ theorem isBlockLocal_one' {B Lb E : Type} [Fintype B] [DecidableEq Lb]
     IsBlockLocal (1 : Matrix ((B → Lb) × (B → E)) ((B → Lb) × (B → E)) ℂ) T := by
   unfold IsBlockLocal regroupOp
   rw [submatrix_one_equiv]
-  exact Matrix.isSupportedOn_one T
+  exact ManyBody.isSupportedOn_one T
 
 /-- **A chain of block-local memory-controlled instruments is block-local.** -/
 theorem isBlockLocal_chainOp {B Lb E M : Type} [Fintype B] [DecidableEq B] [Fintype Lb]
@@ -1046,10 +1046,10 @@ theorem rawFilt_commute (e₀ : EM Eb) (s : ℕ) {b : Q}
   set W := Wd Q e₀
   set P := (1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 b ((cB Eb e₀).filt s)
   have hN' : IsBlockLocal N (univ.filter fun x : Q × MQ => x.1 ∈ univ.erase b) :=
-    Matrix.IsSupportedOn.mono hN fun x hx =>
+    ManyBody.IsSupportedOn.mono hN fun x hx =>
       mem_filter.2 ⟨mem_univ _, mem_erase.2 ⟨hT x hx, mem_univ _⟩⟩
   have hc : P * (W * N * Wᴴ) = (W * N * Wᴴ) * P :=
-    commute_of_isBlockLocal (isBlockLocal_kronecker (Matrix.isSupportedOn_one _)
+    commute_of_isBlockLocal (isBlockLocal_kronecker (ManyBody.isSupportedOn_one _)
       (isSupportedOn_place1 b _)) (isBlockLocal_Wd_conj e₀ hN')
       (Finset.disjoint_singleton_left.2 (Finset.notMem_erase b univ))
   have hWW : Wᴴ * W = 1 := Wd_isometry Q e₀
@@ -1257,7 +1257,7 @@ theorem leadInv : A.LeadInv := by
   set R := A.decRect e₀ r (A.procCut F')
   set P := (1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 b ((cB Eb e₀).filt (A.sLead F' j b))
   have hPl : IsBlockLocal P {b} :=
-    isBlockLocal_kronecker (Matrix.isSupportedOn_one _) (isSupportedOn_place1 b _)
+    isBlockLocal_kronecker (ManyBody.isSupportedOn_one _) (isSupportedOn_place1 b _)
   have hcomm : ∀ t, (∀ ht : t < n + 2, b ∉ A.blk ⟨t, ht⟩) → ∀ (h : t < n + 2) m p,
       P * R.op ⟨t, h⟩ m p = R.op ⟨t, h⟩ m p * P := fun t ht h m p =>
     commute_of_isBlockLocal hPl (R.loc_local ⟨t, h⟩ m p)
@@ -1303,7 +1303,7 @@ theorem isBlockLocal_chain_ec (rl : A.compile.circuit.LocalRealization A.compile
   revert k
   rw [hloc]
   intro k
-  refine Matrix.IsSupportedOn.mono (rl.loc_local ⟨_, hv⟩ mr' k) fun x hx => ?_
+  refine ManyBody.IsSupportedOn.mono (rl.loc_local ⟨_, hv⟩ mr' k) fun x hx => ?_
   change x ∈ (A.compile.kind ⟨_, hv⟩).supp at hx
   rw [hy, kind_segLoc A hlt, hst.2 l hl] at hx
   exact mem_filter.2 ⟨mem_univ _, mem_singleton.2 (ecK_supp b l x hx)⟩
@@ -1334,7 +1334,7 @@ theorem eccp_decoded (e₀ : EM Eb) (rl : A.compile.circuit.LocalRealization A.c
       (A.off u + ecOff (A.kind u) b) 226).fam mr).op p * (Wd Q e₀)ᴴ *
       ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 b ((cB Eb e₀).filt rin))) {b} :=
     (isBlockLocal_Wd_conj e₀ (A.isBlockLocal_chain_ec rl u hbu mr p)).mul
-      (isBlockLocal_kronecker (Matrix.isSupportedOn_one _) (isSupportedOn_place1 b _))
+      (isBlockLocal_kronecker (ManyBody.isSupportedOn_one _) (isSupportedOn_place1 b _))
   apply eq_one_kronecker_of_commute
   intro x y
   rw [single_eq_piKron]
@@ -1343,7 +1343,7 @@ theorem eccp_decoded (e₀ : EM Eb) (rl : A.compile.circuit.LocalRealization A.c
   · subst hc
     exact decoded_commute_log e₀ c rin _ hraw L
   · exact commute_of_isBlockLocal hM (isBlockLocal_kronecker (isSupportedOn_place1 c L)
-      (Matrix.isSupportedOn_one _)) (Finset.disjoint_singleton.2 (Ne.symm hc))
+      (ManyBody.isSupportedOn_one _)) (Finset.disjoint_singleton.2 (Ne.symm hc))
 
 set_option synthInstance.maxSize 256 in
 /-- **The ECRP of the EC gadget of `b`, in the decoded coordinates of all the blocks**: with at
@@ -1457,7 +1457,8 @@ theorem statDist_le_towerSpec_of [Nonempty Q] (A : QSpec Q n Out)
     (hp : p ≤ thresholdRate ((1363).choose 2) 1) (l : ℕ)
     (ν : AdvNoise ((towerSpec A l).2.circuit.noisyViewAny (towerSpec A l).2.layout.blk) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out A.circuit.ideal ≤ (n + 2 : ℕ) * (thresholdRate ((1363).choose 2) 1 *
+    totalVariationDistance ν.out A.circuit.ideal ≤ (n + 2 : ℕ) * (thresholdRate ((1363).choose 2) 1
+        *
       (p / thresholdRate ((1363).choose 2) 1) ^ ((1 + 1) ^ l)) :=
   statDist_le_cmTowerV (Lb := fun _ => F2) (Le := fun _ => Fin 226) (Lg := fun _ => Fin 459)
     (fun k => (towerSpec A k).2.circuit) (fun k => (towerSpec A k).2.layout)

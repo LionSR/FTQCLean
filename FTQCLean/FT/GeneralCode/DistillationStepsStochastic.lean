@@ -62,7 +62,7 @@ open Classical in
 `b` outputs `2^{-15} ρ_out` (the phases `(-1)^{e · b}` drop out of `|·⟩⟨·|`). -/
 theorem protocol132Kraus_twirl {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : ℝ}
     (hε : star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε) (b : Q15 → F2) :
-    protocol132Kraus b * Matrix.piKron (fun _ : Q15 => twirlT ρ) * (protocol132Kraus b)ᴴ =
+    protocol132Kraus b * Matrix.piKronecker (fun _ : Q15 => twirlT ρ) * (protocol132Kraus b)ᴴ =
       mu15 • rhoOut ε := by
   rw [piKron_twirlT_eq_sum_ketBra hρ hε, mul_sum_ketBra_mul]
   have h : ∀ e : Q15 → F2, ketBra (protocol132Kraus b *ᵥ
@@ -97,7 +97,7 @@ theorem kappa_mul_star (b : Q15 → F2) : kappa b * star (kappa b) = 1 := by
 /-- **The logical circuit of the Steane slots as a matrix**: `kappa b •` Protocol 13.2 on the
 logical qubits of the blocks. -/
 theorem distillLogical_eq (b : Q15 → F2) :
-    decL * Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL =
+    decL * Matrix.piKronecker (fun j => slotLogical (b j)) * zipPairs plusL =
       kappa b • (protocol132Kraus b).submatrix e1 eQ := by
   ext x σ
   have hs : (Pi.single (eQ σ) (1 : ℂ)) ∘ eQ = Pi.single σ 1 := by
@@ -114,9 +114,9 @@ theorem distillLogical_eq (b : Q15 → F2) :
 /-- **The logical circuit on the twirled noisy magic states**, for every outcome `b`. -/
 theorem distillLogical_twirl {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : ℝ}
     (hε : star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε) (b : Q15 → F2) :
-    (decL * Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL) *
-        (Matrix.piKron fun _ : Q15 => twirlT ρ).submatrix eQ eQ *
-        (decL * Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL)ᴴ =
+    (decL * Matrix.piKronecker (fun j => slotLogical (b j)) * zipPairs plusL) *
+        (Matrix.piKronecker fun _ : Q15 => twirlT ρ).submatrix eQ eQ *
+        (decL * Matrix.piKronecker (fun j => slotLogical (b j)) * zipPairs plusL)ᴴ =
       (mu15 • rhoOut ε).submatrix e1 e1 := by
   rw [distillLogical_eq, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul,
     Matrix.smul_mul, smul_smul, mul_comm, kappa_mul_star, one_smul,
@@ -141,11 +141,12 @@ theorem RoundBranch.mul_blockEnc (b : RoundBranch) {rM : Q15 → ℕ}
     {WM : Matrix (Q15 → Fin 7 → F2) (Q15 → Fin 7 → F2) ℂ}
     (hWM : WM ∈ blockErrors (fun _ : Fin 7 => F2) rM) (hrM : ∀ j, rM j + (b.ec j).Φ.card ≤ 1)
     (hblk : ∀ j, b.blockFaults j ≤ 1) (hout : b.outFaults ≤ 1) :
-    ∃ G ∈ siteErrors (fun _ : Fin 7 => F2) b.outFaults,
+    ∃ G ∈ ManyBody.weightAtMostOperators (fun _ : Fin 7 => F2) b.outFaults,
       b.op (z := z) (hMin := hMin) hZ hX *
           (WM * blockEnc (F.toIdealDecoder z hMin steane_distGE).enc Q15) =
         G * F.encoderMatrix z * (decL *
-          Matrix.piKron (fun j => slotLogical ((b.slot j).meas.outcome)) * zipPairs plusL) := by
+          Matrix.piKronecker (fun j => slotLogical ((b.slot j).meas.outcome)) * zipPairs plusL) :=
+              by
   obtain ⟨W', hW', hW'e⟩ := (F.toIdealDecoder z hMin steane_distGE).piKron_ec_mul_blockEnc
     (fun j => (b.ec j).isFTEC) hrM hWM
   obtain ⟨G, hG, hGe⟩ := QCode.IdealDecoder.distillOp_mul_blockEnc_local
@@ -155,7 +156,7 @@ theorem RoundBranch.mul_blockEnc (b : RoundBranch) {rM : Q15 → ℕ}
   calc b.op (z := z) (hMin := hMin) hZ hX *
         (WM * blockEnc (F.toIdealDecoder z hMin steane_distGE).enc Q15)
       = QCode.IdealDecoder.distillOp (fun j => (b.slot j).toSlot (z := z) (hMin := hMin) hZ hX)
-          b.prep.state b.dec.op * (Matrix.piKron (fun j => (b.ec j).op) * WM *
+          b.prep.state b.dec.op * (Matrix.piKronecker (fun j => (b.ec j).op) * WM *
             blockEnc (F.toIdealDecoder z hMin steane_distGE).enc Q15) := by
         simp only [RoundBranch.op, Matrix.mul_assoc]
     _ = _ := by
@@ -168,7 +169,7 @@ noncomputable def encTwirl (ρ : Matrix F2 F2 ℂ)
     (WM : Matrix (Q15 → Fin 7 → F2) (Q15 → Fin 7 → F2) ℂ) :
     Matrix (Q15 → Fin 7 → F2) (Q15 → Fin 7 → F2) ℂ :=
   (WM * blockEnc (F.toIdealDecoder z hMin steane_distGE).enc Q15) *
-    (Matrix.piKron fun _ : Q15 => twirlT ρ).submatrix eQ eQ *
+    (Matrix.piKronecker fun _ : Q15 => twirlT ρ).submatrix eQ eQ *
     (WM * blockEnc (F.toIdealDecoder z hMin steane_distGE).enc Q15)ᴴ
 
 /-- The (unnormalized) output state of a round branch. -/
@@ -186,7 +187,7 @@ theorem RoundBranch.output_twirl (b : RoundBranch) {ρ : Matrix F2 F2 ℂ} (hρ 
     {WM : Matrix (Q15 → Fin 7 → F2) (Q15 → Fin 7 → F2) ℂ}
     (hWM : WM ∈ blockErrors (fun _ : Fin 7 => F2) rM) (hrM : ∀ j, rM j + (b.ec j).Φ.card ≤ 1)
     (hblk : ∀ j, b.blockFaults j ≤ 1) (hout : b.outFaults ≤ 1) :
-    ∃ G ∈ siteErrors (fun _ : Fin 7 => F2) b.outFaults,
+    ∃ G ∈ ManyBody.weightAtMostOperators (fun _ : Fin 7 => F2) b.outFaults,
       b.out (z := z) (hMin := hMin) hZ hX ρ WM =
         (G * F.encoderMatrix z) * (mu15 • rhoOut ε).submatrix e1 e1 *
           (G * F.encoderMatrix z)ᴴ := by
@@ -196,7 +197,7 @@ theorem RoundBranch.output_twirl (b : RoundBranch) {ρ : Matrix F2 F2 ℂ} (hρ 
     ← distillLogical_twirl hρ hε (fun j => (b.slot j).meas.outcome)]
   calc _ = (b.op (z := z) (hMin := hMin) hZ hX *
         (WM * blockEnc (F.toIdealDecoder z hMin steane_distGE).enc Q15)) *
-        (Matrix.piKron fun _ : Q15 => twirlT ρ).submatrix eQ eQ *
+        (Matrix.piKronecker fun _ : Q15 => twirlT ρ).submatrix eQ eQ *
         (b.op (z := z) (hMin := hMin) hZ hX *
           (WM * blockEnc (F.toIdealDecoder z hMin steane_distGE).enc Q15))ᴴ := by
         simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
@@ -212,7 +213,7 @@ noncomputable def decDens (M : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ) : Matri
 /-- **The ideal decoder removes a correctable error**: the decoding of `(G enc) X (G enc)†` is
 `w X` with `w ≥ 0`. -/
 theorem decDens_mul_enc {G : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ} {s : ℕ} (hs : s ≤ 1)
-    (hG : G ∈ siteErrors (fun _ : Fin 7 => F2) s) (X : Matrix L1 L1 ℂ) :
+    (hG : G ∈ ManyBody.weightAtMostOperators (fun _ : Fin 7 => F2) s) (X : Matrix L1 L1 ℂ) :
     ∃ w : ℝ, 0 ≤ w ∧ decDens (z := z) (hMin := hMin) ((G * F.encoderMatrix z) * X *
       (G * F.encoderMatrix z)ᴴ) = (w : ℂ) • X := by
   choose a ha using fun k => (F.toIdealDecoder z hMin steane_distGE).exists_scalar_of_le hs hG k

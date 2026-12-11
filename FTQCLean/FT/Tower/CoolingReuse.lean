@@ -366,12 +366,13 @@ qubits). -/
 theorem onSite_rep (q : Q) (Φ : Matrix F2 F2 ℂ →ₗ[ℂ] Matrix F2 F2 ℂ) (σ : Matrix F2 F2 ℂ)
     (S : RM Q) : WaitingAncillas.onSite q Φ (rep q σ S) = rep q (Φ σ) S := by
   ext x' y'
-  have hK : ∀ x y : Q → F2, Matrix.piKron (fun i => (Function.update (fun _ => LinearMap.id) q Φ :
+  have hK : ∀ x y : Q → F2, Matrix.piKronecker (fun i => (Function.update (fun _ => LinearMap.id) q
+      Φ :
       ∀ _ : Q, Matrix F2 F2 ℂ →ₗ[ℂ] Matrix F2 F2 ℂ) i (Matrix.single (x i) (y i) 1)) x' y' =
       Φ (Matrix.single (x q) (y q) 1) (x' q) (y' q) *
         ∏ j ∈ ({q} : Finset Q)ᶜ, Matrix.single (x j) (y j) (1 : ℂ) (x' j) (y' j) := by
     intro x y
-    rw [Matrix.piKron_apply, Fintype.prod_eq_mul_prod_compl q]
+    rw [Matrix.piKronecker_apply, Fintype.prod_eq_mul_prod_compl q]
     congr 1
     · simp
     · refine Finset.prod_congr rfl fun j hj => ?_
@@ -389,7 +390,7 @@ theorem onSite_rep (q : Q) (Φ : Matrix F2 F2 ℂ →ₗ[ℂ] Matrix F2 F2 ℂ) 
     have hjq : j ≠ q := by simpa using hj
     rw [Function.update_of_ne hjq, Function.update_of_ne hjq]
     exact Matrix.single_apply_same _ _ _
-  change (∑ x, ∑ y, rep q σ S x y • Matrix.piKron fun i => (Function.update
+  change (∑ x, ∑ y, rep q σ S x y • Matrix.piKronecker fun i => (Function.update
     (fun _ => LinearMap.id) q Φ : ∀ _ : Q, Matrix F2 F2 ℂ →ₗ[ℂ] Matrix F2 F2 ℂ) i
       (Matrix.single (x i) (y i) 1)) x' y' = _
   simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, hK]
@@ -418,7 +419,7 @@ theorem isLocalMat_hadamard (q : Q) : IsLocalMat {q} (Clifford.hadamard q) :=
 
 theorem loc1_onSite (q : Q) (K : Matrix F2 F2 ℂ) : loc1 q (Qubit.onSite q K) = K := by
   ext i j
-  rw [loc1_apply, Qubit.onSite, Matrix.piKron_update_apply]
+  rw [loc1_apply, Qubit.onSite_eq_piKronecker, Matrix.piKronecker_update_apply]
   rw [Finset.prod_eq_one fun j' hj' => by
     have h : j' ≠ q := by simpa using hj'
     rw [Pi.single_eq_of_ne h, Pi.single_eq_of_ne h, Matrix.one_apply_eq]]
@@ -1212,7 +1213,7 @@ theorem towerS_reuse_statDist_le (C : STower.Circuit Out) (hC : PrepFirstH C.gat
     {p γ η : ℝ} (hp0 : 0 ≤ p) (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (hη : 0 ≤ η) (hη1 : η ≤ 1) (k : ℕ)
     (hth : p + reusePop γ η k ≤ towerThreshold) (l : ℕ) {ρ : RM (towerS C l).Q}
     (hρ : trace ρ = 1) (ν : AdvNoise (snoisy (towerS C l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (reuseOut (towerS C l) γ η k ρ ν) (snoisy C).ideal ≤
+    totalVariationDistance (reuseOut (towerS C l) γ η k ρ ν) (snoisy C).ideal ≤
       Fintype.card C.L * (towerThreshold * ((p + reusePop γ η k) / towerThreshold) ^ (2 ^ l)) := by
   obtain ⟨ν', hrate, hout⟩ := exists_advNoise_reuse (towerS C l) (prepFirstH_towerS C hC l) hγ
     hγ1 hη hη1 k hρ ν
@@ -1230,7 +1231,7 @@ theorem towerS_reuse_threshold (C : STower.Circuit Out) (hC : PrepFirstH C.gates
     (hε : 0 < ε) :
     ∃ k l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ ρ : RM (towerS C l).Q, trace ρ = 1 →
       ∀ (J : Type) [Fintype J] (ν : AdvNoise (snoisy (towerS C l)) J), (∀ L, ν.rate L ≤ p) →
-        statDist (reuseOut (towerS C l) γ 1 k ρ ν) (snoisy C).ideal ≤ ε := by
+        totalVariationDistance (reuseOut (towerS C l) γ 1 k ρ ν) (snoisy C).ideal ≤ ε := by
   obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (sub_pos.mpr hp) (by linarith : 1 - γ < 1)
   have hs0 : 0 ≤ (1 - γ) ^ k := pow_nonneg (by linarith) k
   have he : reusePop γ 1 k = (1 - γ) ^ k / 2 := reusePop_one γ k
@@ -1280,7 +1281,8 @@ theorem qtower_reuse_statDist_le (X : QPlaced Out) {r₀ : ℕ} (h0 : RangeOK X.
     (hth : p + reusePop γ η k ≤ thresholdRate (localConst r₀) 1) (l : ℕ)
     {ρ : RM (qtower X l).C.Q} (hρ : trace ρ = 1) (ν : AdvNoise (snoisy (qtower X l).C) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (reuseOut (qtower X l).C γ η k ρ ν) (snoisy X.C).ideal ≤ Fintype.card X.C.L *
+    totalVariationDistance (reuseOut (qtower X l).C γ η k ρ ν) (snoisy X.C).ideal ≤ Fintype.card
+        X.C.L *
       (thresholdRate (localConst r₀) 1 *
         ((p + reusePop γ η k) / thresholdRate (localConst r₀) 1) ^ (2 ^ l)) := by
   obtain ⟨ν', hrate, hout⟩ := exists_advNoise_reuse (qtower X l).C (qtower X l).prep hγ hγ1 hη
@@ -1299,7 +1301,7 @@ theorem localize_reuse_statDist_le {N : ℕ} (C : STower.Circuit Out) (pos : C.Q
     (hth : p + reusePop γ η k ≤ 1 / 708971684445) (l : ℕ)
     {ρ : RM (qtower (localized C pos hC) l).C.Q} (hρ : trace ρ = 1)
     (ν : AdvNoise (snoisy (qtower (localized C pos hC) l).C) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (reuseOut (qtower (localized C pos hC) l).C γ η k ρ ν) (snoisy C).ideal ≤
+    totalVariationDistance (reuseOut (qtower (localized C pos hC) l).C γ η k ρ ν) (snoisy C).ideal ≤
       Fintype.card (localized C pos hC).C.L *
         (1 / 708971684445 * ((p + reusePop γ η k) / (1 / 708971684445)) ^ (2 ^ l)) := by
   have h := qtower_reuse_statDist_le (localized C pos hC) (rangeOK_conv_strip C pos) hp0 hγ hγ1
@@ -1328,7 +1330,8 @@ theorem localize_reuse_threshold {N : ℕ} (C : STower.Circuit Out) (pos : C.Q �
       ∀ ρ : RM (qtower (localized C pos hC) l).C.Q, trace ρ = 1 →
         ∀ (J : Type) [Fintype J] (ν : AdvNoise (snoisy (qtower (localized C pos hC) l).C) J),
           (∀ L, ν.rate L ≤ p) →
-          statDist (reuseOut (qtower (localized C pos hC) l).C γ 1 k ρ ν) (snoisy C).ideal ≤ ε := by
+          totalVariationDistance (reuseOut (qtower (localized C pos hC) l).C γ 1 k ρ ν)
+              (snoisy C).ideal ≤ ε := by
   obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (sub_pos.mpr hp) (by linarith : 1 - γ < 1)
   have hs0 : 0 ≤ (1 - γ) ^ k := pow_nonneg (by linarith) k
   have he : reusePop γ 1 k = (1 - γ) ^ k / 2 := reusePop_one γ k
@@ -1388,7 +1391,7 @@ theorem magic_reuse_statDist_le {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ} 
     {p γ η : ℝ} (hp0 : 0 ≤ p) (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (hη : 0 ≤ η) (hη1 : η ≤ 1) (k : ℕ)
     (hth : p + reusePop γ η k ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (snoisy (ilevel A ρ l).B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun o => ∑ i, ν.w i * reusePhysLaw (ilevel A ρ l) γ η k (ν.real i).1 o)
+    totalVariationDistance (fun o => ∑ i, ν.w i * reusePhysLaw (ilevel A ρ l) γ η k (ν.real i).1 o)
       (A.adaptLaw ρ) ≤ Fintype.card A.C.L *
         (towerThreshold * ((p + reusePop γ η k) / towerThreshold) ^ (2 ^ l)) := by
   set e := reusePop γ η k
@@ -1417,7 +1420,8 @@ the `X` basis. -/
 theorem tInj_reuse_statDist_le {p γ : ℝ} (hp0 : 0 ≤ p) (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (k : ℕ)
     (hth : p + (1 - γ) ^ k / 2 ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (snoisy (ilevel tInj rhoA l).B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun o => ∑ i, ν.w i * reusePhysLaw (ilevel tInj rhoA l) γ 1 k (ν.real i).1 o)
+    totalVariationDistance (fun o => ∑ i, ν.w i * reusePhysLaw (ilevel tInj rhoA l) γ 1 k (ν.real
+        i).1 o)
       (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
         6 * (towerThreshold * ((p + (1 - γ) ^ k / 2) / towerThreshold) ^ (2 ^ l)) := by
   have h := magic_reuse_statDist_le isDensity_rhoA hp0 hγ hγ1 zero_le_one le_rfl k
@@ -1441,7 +1445,8 @@ reusing its qubit as it is with `30` steps of amplitude damping `1 / 2`, under a
 noise of rate `10⁻⁶`. -/
 theorem phaseMinus_reuse (l : ℕ) {ρ : RM (towerS phaseMinus l).Q} (hρ : trace ρ = 1)
     (ν : AdvNoise (snoisy (towerS phaseMinus l)) I) (hν : ∀ L, ν.rate L ≤ 1 / 1000000) :
-    statDist (reuseOut (towerS phaseMinus l) (1 / 2) 1 30 ρ ν) (fun b => if b then 1 else 0) ≤
+    totalVariationDistance (reuseOut (towerS phaseMinus l) (1 / 2) 1 30 ρ ν) (fun b => if b then 1
+        else 0) ≤
       5 * (towerThreshold * ((1 / 1000000 + 1 / 2 ^ 31) / towerThreshold) ^ (2 ^ l)) := by
   have he : reusePop (1 / 2) 1 30 = 1 / 2 ^ 31 := by rw [reusePop_one]; norm_num
   have h := towerS_reuse_statDist_le phaseMinus prepFirstH_phaseMinus (p := 1 / 1000000)
@@ -1459,7 +1464,7 @@ theorem phaseMinus_localize_reuse {ε : ℝ} (hε : 0 < ε) :
       ∀ ρ, trace ρ = 1 → ∀ (J : Type) [Fintype J] (ν : AdvNoise (snoisy (qtower
           (localized phaseMinus (id : Fin 1 → Fin 1) prepFirstH_phaseMinus) l).C) J),
         (∀ L, ν.rate L ≤ 1 / 10 ^ 12) →
-        statDist (reuseOut (qtower (localized phaseMinus (id : Fin 1 → Fin 1)
+        totalVariationDistance (reuseOut (qtower (localized phaseMinus (id : Fin 1 → Fin 1)
           prepFirstH_phaseMinus) l).C (1 / 2) 1 k ρ ν) (fun b => if b then 1 else 0) ≤ ε := by
   obtain ⟨k, l₀, h⟩ := localize_reuse_threshold phaseMinus id Function.injective_id
     prepFirstH_phaseMinus (p := 1 / 10 ^ 12) (γ := 1 / 2) (by norm_num) (by norm_num) (by norm_num)

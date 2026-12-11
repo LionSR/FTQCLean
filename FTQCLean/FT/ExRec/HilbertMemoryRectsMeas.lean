@@ -76,12 +76,12 @@ open Steane713 Hamming743 AdaptiveCM
 `r`-filter, `r + #Fs ≤ 1`, only through their logical component `decodeBit w`. -/
 theorem rp_sCode {W : Fin 7 → Matrix F2 F2 ℂ} {w : Fin 7 → F2} {Fs : Finset (Fin 7)} {r : ℕ}
     (hr : r + Fs.card ≤ 1) (hW : ∀ i ∉ Fs, ∀ z z', W i z z' ≠ 0 → z' = w i) :
-    DepthOne.sCode.D * piKron W * DepthOne.sCode.Dᴴ *
+    DepthOne.sCode.D * piKronecker W * DepthOne.sCode.Dᴴ *
         ((1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) ⊗ₖ DepthOne.sCode.filt r) =
-      DepthOne.sCode.D * piKron W * DepthOne.sCode.Dᴴ *
+      DepthOne.sCode.D * piKronecker W * DepthOne.sCode.Dᴴ *
         ((1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) ⊗ₖ DepthOne.sCode.filt r) *
         (projL (decodeBit w) ⊗ₖ (1 : Matrix (κS → F2) (κS → F2) ℂ)) := by
-  set M := DepthOne.sCode.D * piKron W * DepthOne.sCode.Dᴴ *
+  set M := DepthOne.sCode.D * piKronecker W * DepthOne.sCode.Dᴴ *
     ((1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) ⊗ₖ DepthOne.sCode.filt r) with hM
   have key : ∀ x s x' s', M (x, s) (x', s') ≠ 0 → x' 0 = decodeBit w := by
     intro x s x' s' hne
@@ -103,7 +103,7 @@ theorem rp_sCode {W : Fin 7 → Matrix F2 F2 ℂ} {w : Fin 7 → F2} {Fs : Finse
     rw [Matrix.mul_apply] at hy'
     obtain ⟨y, hy⟩ := Finset.exists_ne_zero_of_sum_ne_zero (left_ne_zero_of_mul hy'.2)
     have hWyy := right_ne_zero_of_mul hy.2
-    rw [piKron_apply] at hWyy
+    rw [piKronecker_apply] at hWyy
     have hagree : ∀ i ∉ Fs, y' i = w i := fun i hi =>
       hW i hi _ _ (Finset.prod_ne_zero_iff.1 hWyy i (mem_univ i))
     have hdec : decodeBit y' = x'' 0 := by
@@ -228,7 +228,8 @@ theorem statDist_le_towerSpec_of_mp [Nonempty Q] (A : QSpec Q n Out)
     [Fintype I] {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ thresholdRate ((1363).choose 2) 1) (l : ℕ)
     (ν : AdvNoise ((towerSpec A l).2.circuit.noisyViewAny (towerSpec A l).2.layout.blk) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out A.circuit.ideal ≤ (n + 2 : ℕ) * (thresholdRate ((1363).choose 2) 1 *
+    totalVariationDistance ν.out A.circuit.ideal ≤ (n + 2 : ℕ) * (thresholdRate ((1363).choose 2) 1
+        *
       (p / thresholdRate ((1363).choose 2) 1) ^ ((1 + 1) ^ l)) :=
   statDist_le_towerSpec_of A (fun k => (towerSpec A k).2.rectsOK_of_mp (hR k)) hp0 hp l ν hν
 

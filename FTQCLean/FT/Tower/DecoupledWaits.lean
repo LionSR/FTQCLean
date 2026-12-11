@@ -317,8 +317,8 @@ theorem bitPulse_mul_bitFrame (q : Q) (a : Bool) (g : ZMod 2 × ZMod 2) :
         (bitFrame K H q (xzNext a g) : Op (St Q K) H) := by
   obtain ⟨c₁, c₂⟩ := g
   have h2 : (1 : ZMod 2) + 1 = 0 := rfl
-  rcases Matrix.zmod_two_cases c₁ with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases c₂ with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one c₁ with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c₂ with rfl | rfl <;>
     cases a <;>
     simp [bitPulse, coe_bitFrame, xzNext, h2, bitX_mul_self, bitZ_mul_self, bitX_mul_bitX_mul,
       bitZ_mul_bitX, bitZ_mul_bitX_mul]

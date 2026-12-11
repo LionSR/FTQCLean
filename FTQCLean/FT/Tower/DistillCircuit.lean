@@ -168,8 +168,8 @@ theorem onSite_mulVec_apply (q : Q) (K : Matrix F2 F2 ℂ) (v : (Q → F2) → �
   have hK : ∀ u, Qubit.onSite q K s u =
       ∑ a, if u = Function.update s q a then K (s q) a else 0 := by
     intro u
-    unfold Qubit.onSite
-    rw [Matrix.piKron_update_apply]
+    simp only [Qubit.onSite_eq_piKronecker]
+    rw [Matrix.piKronecker_update_apply]
     simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
       Finset.mem_singleton, mul_ite, mul_one, mul_zero]
     rw [Finset.sum_eq_single (u q)]

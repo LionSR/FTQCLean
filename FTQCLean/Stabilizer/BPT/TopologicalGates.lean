@@ -300,7 +300,7 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {κ : Type*} [Fintype κ] [Deci
 `S` (`ManyBody.IsSupportedOn` for the qubit system).
 (Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 abbrev IsQubitSupportedOn (O : Matrix (V → F2) (V → F2) ℂ) (S : Finset V) : Prop :=
-  IsSupportedOn (X := fun _ : V => F2) O S
+  ManyBody.IsSupportedOn (X := fun _ : V => F2) O S
 
 /-- Conjugation by `W` sends every operator supported on `S` to an operator supported on
 `f S`.
@@ -555,7 +555,7 @@ theorem isQubitSupportedOn_compl_biUnion {O : Matrix (V → F2) (V → F2) ℂ} 
     (D : ℕ) (h : ∀ j < D, IsQubitSupportedOn O (Finset.univ \ Λ j)) :
     IsQubitSupportedOn O (Finset.univ \ (Finset.range D).biUnion Λ) := by
   induction D with
-  | zero => simpa using (isSupportedOn_univ (X := fun _ : V => F2) O)
+  | zero => simpa using (ManyBody.isSupportedOn_univ (X := fun _ : V => F2) O)
   | succ D ih =>
     rw [Finset.range_add_one, Finset.biUnion_insert, Finset.sdiff_union_distrib, Finset.inter_comm]
     exact (ih fun j hj => h j (by omega)).inter (h D (by omega))

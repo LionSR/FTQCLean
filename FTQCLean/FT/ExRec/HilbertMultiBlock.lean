@@ -38,7 +38,7 @@ Lemma 14.5 as stated in the book does not address this ordering.
   holds the qubits of block `b` **and the persistent environment of block `b`**; a unitary
   \*-decoder to `L × R`; at time `j` the gadget of `j` and then the EC gadgets of the links leaving
   `j` (`MBSim.Realization.ftState`). A gadget acts on its blocks and their environments only, an
-  EC gadget on its block (`supp_of_admGad`, `supp_of_admEC`, operators `IsSupportedOn` the
+  EC gadget on its block (`supp_of_admGad`, `supp_of_admEC`, operators `ManyBody.IsSupportedOn` the
   blocks); within these constraints the maps at faulty locations are arbitrary
   (trace-preserving, completely positive).
 * **Correctness of good exRecs** (`MBSim.Correct`, the hypothesis, Theorem 14.1 in Hilbert space):
@@ -49,7 +49,7 @@ Lemma 14.5 as stated in the book does not address this ordering.
 ## The argument
 
 The EC gadgets of disjoint blocks commute, as do an EC gadget and a gadget not acting on its block
-(`HilbertMB.commute_chan_of_disjoint`, from `Matrix.IsSupportedOn.commute_of_disjoint`).
+(`HilbertMB.commute_chan_of_disjoint`, from `ManyBody.IsSupportedOn.commute_of_disjoint`).
 `MBSim.Realization.ftState_eq` (**the reordering**) proves that after `v` time steps the state of
 `FT(C)` is the state of the simulation by pieces (`simState`: the pieces of Procedure 14.1 in the
 order of `C`) followed by the EC gadgets of the *pending* links, those already run in `FT(C)` but
@@ -180,7 +180,7 @@ variable {B : Type} {Xb : B → Type}
 /-- The Kraus operators of a map on the register `∀ b, Xb b` act only on the blocks of `S`
 (the identity on the other blocks and their environments). -/
 def SuppOn (F : KFam (∀ b, Xb b)) (S : Finset B) : Prop :=
-  ∀ a, (F.op a).IsSupportedOn S
+  ∀ a, ManyBody.IsSupportedOn (F.op a) S
 
 theorem SuppOn.mono {F : KFam (∀ b, Xb b)} {S T : Finset B} (h : SuppOn F S) (hST : S ⊆ T) :
     SuppOn F T :=
@@ -193,12 +193,12 @@ theorem SuppOn.comp [Fintype B] [DecidableEq B] [∀ b, Fintype (Xb b)]
 
 theorem suppOn_one [Fintype B] [∀ b, DecidableEq (Xb b)] (S : Finset B) :
     SuppOn (KFam.one : KFam (∀ b, Xb b)) S :=
-  fun _ => Matrix.isSupportedOn_one S
+  fun _ => ManyBody.isSupportedOn_one S
 
 theorem suppOn_listComp [Fintype B] [DecidableEq B] [∀ b, Fintype (Xb b)]
     [∀ b, DecidableEq (Xb b)] {L : List (KFam (∀ b, Xb b))} {S : Finset B}
     (h : ∀ F ∈ L, SuppOn F S) : SuppOn (KFam.listComp L) S :=
-  KFam.listComp_op_induction (fun A => A.IsSupportedOn S) (Matrix.isSupportedOn_one S)
+  KFam.listComp_op_induction (fun A => ManyBody.IsSupportedOn A S) (ManyBody.isSupportedOn_one S)
     (fun _ _ hA hB => hA.mul hB) h
 
 /-- **Maps on disjoint sets of blocks commute** (the environment actions of exRecs on disjoint
@@ -774,7 +774,7 @@ theorem posSemidef_simState : ∀ v, (r.simState Bs v).PosSemidef
 /-- The piece of the producer of a link whose consumer is good absorbs a filter absorbed by the EC
 gadget of the link and acting on its block. -/
 theorem pieceK_absorb {w : Fin (n + 2)} {k : Lk} (hk : k ∈ trailL Λ Bs w)
-    {Q : Matrix (∀ b, Xb b) (∀ b, Xb b) ℂ} (hQs : Q.IsSupportedOn {Λ.lblk k})
+    {Q : Matrix (∀ b, Xb b) (∀ b, Xb b) ℂ} (hQs : ManyBody.IsSupportedOn Q {Λ.lblk k})
     (hQ : ∀ a, Q * (r.ec k).op a = (r.ec k).op a) :
     ∀ a, Q * (r.pieceK Bs w).op a = (r.pieceK Bs w).op a := by
   have hT : ∀ b, Q * (r.listK (trailL Λ Bs w)).op b = (r.listK (trailL Λ Bs w)).op b := by
@@ -802,7 +802,7 @@ EC gadget of `k`. In the simulation that EC gadget ends the piece of the produce
 pieces between act on other blocks, so the state before the piece of `j` is filtered by `Q`. -/
 theorem simState_filter {j : Fin (n + 2)} (hj : j ∉ Bs) {k : Lk} (hkj : Λ.W.cons k = j)
     {Q : Matrix (∀ b, Xb b) (∀ b, Xb b) ℂ} (hQh : Q.IsHermitian)
-    (hQs : Q.IsSupportedOn {Λ.lblk k}) (hQ : ∀ a, Q * (r.ec k).op a = (r.ec k).op a) :
+    (hQs : ManyBody.IsSupportedOn Q {Λ.lblk k}) (hQ : ∀ a, Q * (r.ec k).op a = (r.ec k).op a) :
     Q * r.simState Bs j.val = r.simState Bs j.val ∧
       r.simState Bs j.val * Q = r.simState Bs j.val := by
   set w : Fin (n + 2) := Λ.W.prod k
@@ -862,7 +862,7 @@ def Correct (Bad : Fin (n + 2) → (Lk → Bool) → Finset (Site n Lk Le Lg) �
     ¬ Bad j cut (Λ.W.faultsIn Φ j cut) →
     ∃ (Pf : Matrix R R ℂ) (Q : Lk → Matrix (∀ b, Xb b) (∀ b, Xb b) ℂ),
       Pf.IsHermitian ∧ Pf * Pf = Pf ∧ (j.val = 0 → Pf * P.initEnv = P.initEnv) ∧
-      (∀ k, Λ.W.cons k = j → (Q k).IsHermitian ∧ (Q k).IsSupportedOn {Λ.lblk k} ∧
+      (∀ k, Λ.W.cons k = j → (Q k).IsHermitian ∧ ManyBody.IsSupportedOn (Q k) {Λ.lblk k} ∧
         ∀ a, Q k * (r.ec k).op a = (r.ec k).op a) ∧
       (j.val ≠ 0 → ∀ σ : Matrix (∀ b, Xb b) (∀ b, Xb b) ℂ,
         (∀ k, Λ.W.cons k = j → Q k * σ = σ) →
@@ -922,7 +922,7 @@ theorem Realization.simLoc_of_not_bad (hP : P.Correct Bad) {j : Fin (n + 2)}
     ∃ (Pf : Matrix R R ℂ) (Q : Lk → Matrix (∀ b, Xb b) (∀ b, Xb b) ℂ)
       (A : (r.rectK j (Λ.W.cutBy Bad Φ j)).idx → Matrix R R ℂ),
       Pf.IsHermitian ∧ Pf * Pf = Pf ∧ (j.val = 0 → Pf * P.initEnv = P.initEnv) ∧
-      (∀ k, Λ.W.cons k = j → (Q k).IsHermitian ∧ (Q k).IsSupportedOn {Λ.lblk k} ∧
+      (∀ k, Λ.W.cons k = j → (Q k).IsHermitian ∧ ManyBody.IsSupportedOn (Q k) {Λ.lblk k} ∧
         ∀ a, Q k * (r.ec k).op a = (r.ec k).op a) ∧
       (j.val ≠ 0 → ∀ σ : Matrix (∀ b, Xb b) (∀ b, Xb b) ℂ,
         (∀ k, Λ.W.cons k = j → Q k * σ = σ) →
@@ -945,7 +945,7 @@ theorem Realization.dstate_filter {j : Fin (n + 2)}
     (hj : j ∉ Λ.W.badBy Bad Φ) {Pf : Matrix R R ℂ} (hPf : Pf.IsHermitian)
     {Q : Lk → Matrix (∀ b, Xb b) (∀ b, Xb b) ℂ}
     (h0 : j.val = 0 → Pf * P.initEnv = P.initEnv)
-    (hlead : ∀ k, Λ.W.cons k = j → (Q k).IsHermitian ∧ (Q k).IsSupportedOn {Λ.lblk k} ∧
+    (hlead : ∀ k, Λ.W.cons k = j → (Q k).IsHermitian ∧ ManyBody.IsSupportedOn (Q k) {Λ.lblk k} ∧
       ∀ a, Q k * (r.ec k).op a = (r.ec k).op a)
     (hfilt : j.val ≠ 0 → ∀ σ : Matrix (∀ b, Xb b) (∀ b, Xb b) ℂ,
       (∀ k, Λ.W.cons k = j → Q k * σ = σ) →
@@ -1193,10 +1193,10 @@ theorem statDist_out_le
     (hA : ∀ j, (Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false).card ≤ A)
     {I : Type*} [Fintype I] (ν : AdvNoise (P.ftNoisy _ hP not_countBad_empty) I) {q : ℝ}
     (hq : 0 ≤ q) (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out C.ideal ≤ (n + 2) * (A.choose (t + 1) * q ^ (t + 1)) := by
+    totalVariationDistance ν.out C.ideal ≤ (n + 2) * (A.choose (t + 1) * q ^ (t + 1)) := by
   obtain ⟨ν', hout, hrate⟩ := levelReduces_count hP hA I hq ν hν
   rw [← hout]
-  have h := ν'.statDist_out_ideal_le_card_mul hrate
+  have h := ν'.totalVariationDistance_out_ideal_le_card_mul hrate
   rw [Fintype.card_fin] at h
   exact_mod_cast h
 
@@ -1352,7 +1352,7 @@ theorem bareSim_correct :
     obtain ⟨k, hk, rfl⟩ := List.mem_map.1 hF
     exact hec k (Finset.mem_toList.1 hk)
   refine ⟨1, fun _ => 1, isHermitian_one, Matrix.one_mul 1, fun _ => Matrix.one_mul _,
-    fun k _ => ⟨isHermitian_one, Matrix.isSupportedOn_one _, fun a => Matrix.one_mul _⟩,
+    fun k _ => ⟨isHermitian_one, ManyBody.isSupportedOn_one _, fun a => Matrix.one_mul _⟩,
     fun hj0 σ _ => ?_, fun a => ?_⟩
   · have hQ : StripSim.inProj C j = 1 := by simp [StripSim.inProj, hj0]
     rw [hQ, one_kronecker_one, Matrix.one_mul]
@@ -1366,14 +1366,14 @@ theorem bareSim_correct :
 
 /-- The fault-free realization of the bare simulation (it is admissible for every fault path):
 the realizations of the noisy `FT(C)` exist. -/
-def idealRealization (hgate : ∀ j, (C.gate j).IsSupportedOn (Λ.blk j))
+def idealRealization (hgate : ∀ j, ManyBody.IsSupportedOn (C.gate j) (Λ.blk j))
     (Φ : Finset (Site n Lk Le Lg)) : (bareSim C Λ Le Lg).Realization Φ where
   ec _ := ⟨Unit, fun _ => 1⟩
   gad j := ⟨Unit, fun _ => C.gate j⟩
   ec_adm k := ⟨by
       change ∑ _a : Unit, (1 : Matrix (∀ b, Lb b) (∀ b, Lb b) ℂ)ᴴ * 1 = 1
       simp,
-    fun _ => Matrix.isSupportedOn_one _, fun _ _ => ⟨1, (one_smul _ _).symm⟩⟩
+    fun _ => ManyBody.isSupportedOn_one _, fun _ _ => ⟨1, (one_smul _ _).symm⟩⟩
   gad_adm j := ⟨by
       change ∑ _a : Unit, (C.gate j)ᴴ * C.gate j = 1
       rw [Fintype.sum_unique, C.gate_isometry],
@@ -1411,16 +1411,17 @@ def tCnotBlk : Fin 4 → Finset (Fin 2) :=
 def tCnotLayout : Layout 2 (Fin 2) (Layout.BLink tCnotBlk) :=
   Layout.ofBlocks tCnotBlk fun b => by simp [tCnotBlk, Fin.last]
 
-theorem tCnot_gate_supp (j : Fin 4) : (tCnot.gate j).IsSupportedOn (tCnotLayout.blk j) := by
-  change (tCnot.gate j).IsSupportedOn (tCnotBlk j)
+theorem tCnot_gate_supp (j : Fin 4) : ManyBody.IsSupportedOn (tCnot.gate j) (tCnotLayout.blk j) :=
+    by
+  change ManyBody.IsSupportedOn (tCnot.gate j) (tCnotBlk j)
   by_cases h1 : j.val = 1
   · have hT : tCnot.gate j = Qubit.onSite (0 : Fin 2) (Qubit.rot (Real.pi / 8)) := by
       simp [tCnot, h1, Clifford.tGate, Clifford.rot]
     rw [hT, show tCnotBlk j = {0} by simp [tCnotBlk, h1]]
     have heq : Qubit.onSite (0 : Fin 2) (Qubit.rot (Real.pi / 8)) =
-        Matrix.piKron fun i => if i ∈ ({0} : Finset (Fin 2)) then Qubit.rot (Real.pi / 8)
+        Matrix.piKronecker fun i => if i ∈ ({0} : Finset (Fin 2)) then Qubit.rot (Real.pi / 8)
           else 1 := by
-      unfold Qubit.onSite
+      simp only [Qubit.onSite_eq_piKronecker]
       congr 1
       funext i
       by_cases hi : i = 0
@@ -1428,9 +1429,11 @@ theorem tCnot_gate_supp (j : Fin 4) : (tCnot.gate j).IsSupportedOn (tCnotLayout.
         simp
       · simp [hi]
     rw [heq]
-    exact Matrix.isSupportedOn_piKron_ite {0} fun _ => Qubit.rot (Real.pi / 8)
+    exact (show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ {0} then Qubit.rot (Real.pi / 8)
+        else 1) {0} from
+        ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi)
   · rw [show tCnotBlk j = univ by simp [tCnotBlk, h1]]
-    exact Matrix.isSupportedOn_univ _
+    exact ManyBody.isSupportedOn_univ _
 
 /-- **Theorem 14.6 for a multi-block circuit with `T` and `CNOT` gates** (non-vacuity of the
 hypotheses): for the bare multi-block simulation of `tCnot`, adversarial local stochastic noise of

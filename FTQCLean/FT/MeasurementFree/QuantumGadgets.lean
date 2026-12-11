@@ -209,28 +209,30 @@ theorem roundM0_lp (o : Bool) (ω : ELm → Bool) (s : PSt EQm ELm) :
     lp o (dwm (CSSTower.run (ecB o) (roundM 0) 0 ω s).v) = lp o (dwm s.v) := by
   funext k
   cases o <;> fin_cases k <;>
-    simp [dwm, dat, anc, lp, cell, roundM, roundList, chkOpM, p1, p2, ecB, CSSTower.run_cons,
+    simp [dwm, dat, anc, BSTower.lp, cell, roundM, roundList, chkOpM, p1, p2, ecB,
+        CSSTower.run_cons,
       CSSTower.step, List.finRange_succ] <;> grind
 
 theorem roundM1_lp (o : Bool) (ω : ELm → Bool) (s : PSt EQm ELm) :
     lp o (dwm (CSSTower.run (ecB o) (roundM 1) 0 ω s).v) = lp o (dwm s.v) := by
   funext k
   cases o <;> fin_cases k <;>
-    simp [dwm, dat, anc, lp, cell, roundM, roundList, chkOpM, p1, p2, ecB, CSSTower.run_cons,
+    simp [dwm, dat, anc, BSTower.lp, cell, roundM, roundList, chkOpM, p1, p2, ecB,
+        CSSTower.run_cons,
       CSSTower.step, List.finRange_succ] <;> grind
 
 theorem roundM0_sig (o : Bool) (ω : ELm → Bool) (s : PSt EQm ELm) :
     sigm o 0 (CSSTower.run (ecB o) (roundM 0) 0 ω s).v = synW (lp o (dwm s.v)) := by
   funext k
   cases o <;> fin_cases k <;>
-    simp [dwm, dat, anc, sigm, lp, cell, roundM, roundList, chkOpM, p1, p2, ecB,
+    simp [dwm, dat, anc, sigm, BSTower.lp, cell, roundM, roundList, chkOpM, p1, p2, ecB,
       CSSTower.run_cons, CSSTower.step, List.finRange_succ, synW] <;> grind
 
 theorem roundM1_sig (o : Bool) (ω : ELm → Bool) (s : PSt EQm ELm) :
     sigm o 1 (CSSTower.run (ecB o) (roundM 1) 0 ω s).v = synW (lp o (dwm s.v)) := by
   funext k
   cases o <;> fin_cases k <;>
-    simp [dwm, dat, anc, sigm, lp, cell, roundM, roundList, chkOpM, p1, p2, ecB,
+    simp [dwm, dat, anc, sigm, BSTower.lp, cell, roundM, roundList, chkOpM, p1, p2, ecB,
       CSSTower.run_cons, CSSTower.step, List.finRange_succ, synW] <;> grind
 
 /-- **One fault in a round of gauge checks** leaves at most one error on the logical word. -/
@@ -370,7 +372,8 @@ theorem decLine_lp (o t : Bool) (c : Fin 3) (ω : ELm × Bool → Bool) (s : St 
       if t = o then Pi.single c (decW o s.v c) else 0 := by
   funext k
   cases t <;> cases o <;> fin_cases c <;> fin_cases k <;>
-    simp [dwm, dat, acc, lp, cell, decLine, decOp, decW, decF, gOr, gCor, gAnd, ecB, run_cons,
+    simp [dwm, dat, acc, BSTower.lp, cell, decLine, decOp, decW, decF, gOr, gCor, gAnd, ecB,
+        run_cons,
       step, St.toP, CSSTower.step, List.finRange_succ] <;> grind
 
 theorem supp_decLine : ∀ (t : Bool) (c : Fin 3), ∀ x ∈ decLine t c, ∀ u ∈ x.2.supp,
@@ -1035,9 +1038,9 @@ theorem cg_true (o : Bool) (g : Bool → Bool → Bool × Bool) (ω : CGL × Boo
     simp only [St.loc, Function.comp_apply, ιl, cell_not] at h'
     exact h'
   refine ⟨funext fun k => ?_, funext fun k => ?_⟩
-  · simp only [lwA, lp, Pi.add_apply, cst3, (hm _ k).1]
+  · simp only [lwA, BSTower.lp, Pi.add_apply, cst3, (hm _ k).1]
     abel
-  · simp only [lwC, lp, Pi.add_apply, cst3, (hm _ k).2]
+  · simp only [lwC, BSTower.lp, Pi.add_apply, cst3, (hm _ k).2]
     abel
 
 theorem maj3_of_one : ∀ (w : W3) (ℓ₀ : Fin 3), (∀ ℓ, ℓ ≠ ℓ₀ → w ℓ = false) → maj3 w = false := by

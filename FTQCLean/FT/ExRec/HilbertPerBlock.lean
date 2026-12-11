@@ -138,7 +138,8 @@ variable {Φ : Finset (Site n Lk Le Lg)} (r : P.Realization Φ) (Bs : Finset (Fi
 fresh: the filter fixes the initial state, and the pieces of the earlier locations act on other
 blocks. -/
 theorem simState_fresh {j : Fin (n + 2)} {b : B} (hb : Λ.Fresh j b)
-    {Q : Matrix (∀ b, Xb b) (∀ b, Xb b) ℂ} (hQh : Q.IsHermitian) (hQs : Q.IsSupportedOn {b})
+    {Q : Matrix (∀ b, Xb b) (∀ b, Xb b) ℂ} (hQh : Q.IsHermitian) (hQs : ManyBody.IsSupportedOn Q
+        {b})
     (hQ : Q * P.initState = P.initState) :
     ∀ v, v ≤ j.val → Q * r.simState Bs v = r.simState Bs v ∧
       r.simState Bs v * Q = r.simState Bs v
@@ -181,9 +182,9 @@ structure GoodData {Φ : Finset (Site n Lk Le Lg)} (r : P.Realization Φ) (j : F
   Pi_ne : Pi ≠ 0
   Pf_herm : Pf.IsHermitian
   Pf_idem : Pf * Pf = Pf
-  lead : ∀ k, Λ.W.cons k = j → (Q k).IsHermitian ∧ (Q k).IsSupportedOn {Λ.lblk k} ∧
+  lead : ∀ k, Λ.W.cons k = j → (Q k).IsHermitian ∧ ManyBody.IsSupportedOn (Q k) {Λ.lblk k} ∧
     ∀ a, Q k * (r.ec k).op a = (r.ec k).op a
-  fresh : ∀ b ∈ Λ.blk j, Λ.Fresh j b → (Qi b).IsHermitian ∧ (Qi b).IsSupportedOn {b} ∧
+  fresh : ∀ b ∈ Λ.blk j, Λ.Fresh j b → (Qi b).IsHermitian ∧ ManyBody.IsSupportedOn (Qi b) {b} ∧
     Qi b * P.initState = P.initState
   filt : ∀ σ : Matrix (∀ b, Xb b) (∀ b, Xb b) ℂ, (∀ k, Λ.W.cons k = j → Q k * σ = σ) →
     (∀ b ∈ Λ.blk j, Λ.Fresh j b → Qi b * σ = σ) →
@@ -411,10 +412,10 @@ theorem statDist_out_leF
     (hA : ∀ j, (Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false).card ≤ A)
     {I : Type*} [Fintype I] (ν : AdvNoise (P.ftNoisyF _ hP not_countBad_empty) I) {q : ℝ}
     (hq : 0 ≤ q) (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out C.ideal ≤ (n + 2) * (A.choose (t + 1) * q ^ (t + 1)) := by
+    totalVariationDistance ν.out C.ideal ≤ (n + 2) * (A.choose (t + 1) * q ^ (t + 1)) := by
   obtain ⟨ν', hout, hrate⟩ := levelReduces_countF hP hA I hq ν hν
   rw [← hout]
-  have h := ν'.statDist_out_ideal_le_card_mul hrate
+  have h := ν'.totalVariationDistance_out_ideal_le_card_mul hrate
   rw [Fintype.card_fin] at h
   exact_mod_cast h
 

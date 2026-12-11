@@ -577,7 +577,7 @@ the physical outcome distribution is within
 theorem word_distilled_statDist_le (gl : List (RGate ι)) (r n : ℕ) {I : Type} [Fintype I]
     (ν : AdvNoise (snoisy (dlev gl r n).B) I) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ towerThreshold / 2) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw (ν.real i).1 x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw (ν.real i).1 x)
         (born (circuitOut (gl.reverse.map RGate.mat).prod (EuclideanSpace.single 0 1))) ≤
       locB r gl.length (Fintype.card ι) * (towerThreshold * (p / towerThreshold) ^ (2 ^ n)) +
         gl.length * (105 ^ (2 ^ r - 1) * (37 * p) ^ (2 ^ r)) := by
@@ -630,7 +630,8 @@ theorem compiled_distilled_of_compiler {f : ℝ → ℝ}
           born (circuitOut (List.ofFn fun i => (w i).prod).prod (EuclideanSpace.single 0 1)) ∧
         ∀ (r n : ℕ) {I : Type} [Fintype I] {p : ℝ}, 0 ≤ p → p ≤ towerThreshold / 2 →
           ∀ ν : AdvNoise (snoisy (dlev gl r n).B) I, (∀ L, ν.rate L ≤ p) →
-          statDist (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw (ν.real i).1 x)
+          totalVariationDistance (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw (ν.real
+              i).1 x)
             (born (circuitOut (List.ofFn fun i =>
               ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                 Matrix (ι → F2) (ι → F2) ℂ)).prod (EuclideanSpace.single 0 1))) <
@@ -656,7 +657,8 @@ theorem compiled_distilled_of_compiler {f : ℝ → ℝ}
   have h1 := word_distilled_statDist_le gl r n ν hp0 hp hν
   rw [hborn] at h1
   have h2 := (hψ _ h0).1
-  have h3 := (statDist_triangle _ (born (circuitOut (List.ofFn fun i => (w i).prod).prod
+  have h3 := (totalVariationDistance_triangle _ (born (circuitOut (List.ofFn fun i =>
+      (w i).prod).prod
     (EuclideanSpace.single 0 1))) _).trans_lt (add_lt_add_of_le_of_lt h1 h2)
   linarith
 
@@ -683,7 +685,8 @@ theorem compiled_distilled_level_of_compiler {f : ℝ → ℝ}
           Fintype.card (dlev gl r n).B.L ≤ 450 ^ n * locB r gl.length (Fintype.card ι) ∧
           ∀ {I : Type} [Fintype I] (ν : AdvNoise (snoisy (dlev gl r n).B) I),
             (∀ L, ν.rate L ≤ p) →
-            statDist (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw (ν.real i).1 x)
+            totalVariationDistance (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw (ν.real
+                i).1 x)
               (born (circuitOut (List.ofFn fun i =>
                 ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                   Matrix (ι → F2) (ι → F2) ℂ)).prod (EuclideanSpace.single 0 1))) < ε := by
@@ -714,7 +717,8 @@ theorem compiled_distilled :
         ∃ gl : List (RGate ι), (gl.length : ℝ) ≤ T * (K * Real.log (2 * T / ε) ^ skExponent) ∧
           ∀ (r n : ℕ) {I : Type} [Fintype I] {p : ℝ}, 0 ≤ p → p ≤ towerThreshold / 2 →
             ∀ ν : AdvNoise (snoisy (dlev gl r n).B) I, (∀ L, ν.rate L ≤ p) →
-            statDist (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw (ν.real i).1 x)
+            totalVariationDistance (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw (ν.real
+                i).1 x)
               (born (circuitOut (List.ofFn fun i =>
                 ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                   Matrix (ι → F2) (ι → F2) ℂ)).prod (EuclideanSpace.single 0 1))) <
@@ -749,7 +753,8 @@ theorem compiled_distilled_level :
             Fintype.card (dlev gl r n).B.L ≤ 450 ^ n * locB r gl.length (Fintype.card ι) ∧
             ∀ {I : Type} [Fintype I] (ν : AdvNoise (snoisy (dlev gl r n).B) I),
               (∀ L, ν.rate L ≤ p) →
-              statDist (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw (ν.real i).1 x)
+              totalVariationDistance (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw
+                  (ν.real i).1 x)
                 (born (circuitOut (List.ofFn fun i =>
                   ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                     Matrix (ι → F2) (ι → F2) ℂ)).prod (EuclideanSpace.single 0 1))) < ε := by
@@ -774,7 +779,8 @@ theorem compiled_distilled_log {A₀ B₀ : ℝ} (h : CliffordTExact.NormEquatio
         ∃ gl : List (RGate ι), (gl.length : ℝ) ≤ T * (K * Real.log (2 * T / ε)) ∧
           ∀ (r n : ℕ) {I : Type} [Fintype I] {p : ℝ}, 0 ≤ p → p ≤ towerThreshold / 2 →
             ∀ ν : AdvNoise (snoisy (dlev gl r n).B) I, (∀ L, ν.rate L ≤ p) →
-            statDist (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw (ν.real i).1 x)
+            totalVariationDistance (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw (ν.real
+                i).1 x)
               (born (circuitOut (List.ofFn fun i =>
                 ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                   Matrix (ι → F2) (ι → F2) ℂ)).prod (EuclideanSpace.single 0 1))) <
@@ -804,7 +810,8 @@ theorem compiled_distilled_level_log {A₀ B₀ : ℝ} (h : CliffordTExact.NormE
             Fintype.card (dlev gl r n).B.L ≤ 450 ^ n * locB r gl.length (Fintype.card ι) ∧
             ∀ {I : Type} [Fintype I] (ν : AdvNoise (snoisy (dlev gl r n).B) I),
               (∀ L, ν.rate L ≤ p) →
-              statDist (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw (ν.real i).1 x)
+              totalVariationDistance (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw
+                  (ν.real i).1 x)
                 (born (circuitOut (List.ofFn fun i =>
                   ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                     Matrix (ι → F2) (ι → F2) ℂ)).prod (EuclideanSpace.single 0 1))) < ε := by
@@ -832,7 +839,8 @@ theorem hth_distilled_lt {p ε : ℝ} (hp0 : 0 ≤ p) (hp : p < towerThreshold /
       (2 + Real.sqrt 2) / 4 ∧
     ∃ r n : ℕ, ∀ {I : Type} [Fintype I] (ν : AdvNoise (snoisy (dlev hth r n).B) I),
       (∀ L, ν.rate L ≤ p) →
-      statDist (fun x => ∑ i, ν.w i * ((dlev hth r n).toI sigmaT).physLaw (ν.real i).1 x)
+      totalVariationDistance (fun x => ∑ i, ν.w i * ((dlev hth r n).toI sigmaT).physLaw (ν.real i).1
+          x)
         ((circ hth.get).adaptLaw (inp hth.get MagicRealize.e0)) < ε := by
   refine ⟨hth_adaptLaw, ?_⟩
   obtain ⟨r, n, h⟩ := exists_depth_level (Rm := Fin hth.length)

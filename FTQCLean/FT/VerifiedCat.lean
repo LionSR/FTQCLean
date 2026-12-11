@@ -79,9 +79,12 @@ theorem single_mem_filterSpace [Nonempty ι] {x : ι → F2} (hx : NearConst x) 
     · push Not at h
       exact ⟨Classical.arbitrary ι, fun i hi => absurd (h i) hi⟩
   set E : Matrix (ι → F2) (ι → F2) ℂ :=
-    Matrix.piKron fun i => if i ∈ ({i₀} : Finset ι) then Matrix.single (x i₀) b 1 else 1
-  have hE : E ∈ siteErrors (fun _ : ι => F2) 1 :=
-    (Matrix.isSupportedOn_piKron_ite _ _).mem_siteErrors (by simp)
+    Matrix.piKronecker fun i => if i ∈ ({i₀} : Finset ι) then Matrix.single (x i₀) b 1 else 1
+  have hE : E ∈ ManyBody.weightAtMostOperators (fun _ : ι => F2) 1 :=
+    ((show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ _ then _ else 1) _ from
+        ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right
+            hi)).mem_weightAtMostOperators
+            (by simp)
   have hEcat : E *ᵥ PauliFrame.CatMeasCircuit.catVec ι = Pi.single x 1 := by
     funext y
     simp only [PauliFrame.CatMeasCircuit.catVec, Matrix.mulVec_add, Pi.add_apply]
@@ -89,7 +92,7 @@ theorem single_mem_filterSpace [Nonempty ι] {x : ι → F2} (hx : NearConst x) 
         ∏ i, (if i ∈ ({i₀} : Finset ι) then Matrix.single (x i₀) b (1 : ℂ) else 1) (y i) c := by
       intro c
       rw [Matrix.mulVec_single_one]
-      simp [E, Matrix.piKron_apply]
+      simp [E, Matrix.piKronecker_apply]
     rw [show (0 : ι → F2) = fun _ => 0 from rfl, show (1 : ι → F2) = fun _ => 1 from rfl,
       hcol, hcol]
     have hprod : ∀ c : F2, (∏ i, (if i ∈ ({i₀} : Finset ι) then Matrix.single (x i₀) b (1 : ℂ)
@@ -230,7 +233,7 @@ theorem circ_mulVec_apply {gs : List (κ × κ)} (h : ∀ g ∈ gs, g.1 ≠ g.2)
 /-- An operator supported on `T` maps a state with a nonzero amplitude at `y` from a state with a
 nonzero amplitude at a string agreeing with `y` off `T`. -/
 theorem exists_of_mulVec_ne_zero {F : Matrix (κ → F2) (κ → F2) ℂ} {T : Finset κ}
-    (hF : F.IsSupportedOn T) {v : (κ → F2) → ℂ} {y : κ → F2} (h : (F *ᵥ v) y ≠ 0) :
+    (hF : ManyBody.IsSupportedOn F T) {v : (κ → F2) → ℂ} {y : κ → F2} (h : (F *ᵥ v) y ≠ 0) :
     ∃ x, v x ≠ 0 ∧ ∀ i ∉ T, y i = x i := by
   by_contra hc
   push Not at hc
@@ -573,7 +576,7 @@ theorem catInit_ne_zero {y : Reg m → F2} (h : catInit m y ≠ 0) :
 /-- **One fault in the verified cat-state preparation leaves the accepted output in the
 `1`-filter of the cat code**: a cat state with an arbitrary error on at most one qubit. -/
 theorem accepted_branch_mem_filterSpace {k : ℕ} {T : Finset (Reg m)} (hT : FaultLoc m k T)
-    {F : Matrix (Reg m → F2) (Reg m → F2) ℂ} (hF : F.IsSupportedOn T) :
+    {F : Matrix (Reg m → F2) (Reg m → F2) ℂ} (hF : ManyBody.IsSupportedOn F T) :
     accepted m (branch m k F) ∈ filterSpace (X := fun _ : Fin (m + 1) => F2)
       (catCode (Fin (m + 1))) 1 := by
   have hpre : ∀ g ∈ (catGates m).take k, g.1 ≠ g.2 :=
@@ -632,7 +635,7 @@ theorem accepted_faultFree :
     PauliFrame.CatMeasCircuit.catVec, Pi.add_apply, Pi.single_apply, h0, h1]
 
 theorem eq_smul_one_of_isSupportedOn_empty {κ : Type} [Fintype κ]
-    {F : Matrix (κ → F2) (κ → F2) ℂ} (hF : F.IsSupportedOn ∅) : F = F 0 0 • 1 := by
+    {F : Matrix (κ → F2) (κ → F2) ℂ} (hF : ManyBody.IsSupportedOn F ∅) : F = F 0 0 • 1 := by
   ext σ τ
   rw [Matrix.smul_apply, Matrix.one_apply]
   by_cases h : σ = τ
@@ -652,7 +655,7 @@ structure CatBranch where
   loc : FaultLoc m k T
   /-- The fault operator. -/
   F : Matrix (Reg m → F2) (Reg m → F2) ℂ
-  supp : F.IsSupportedOn T
+  supp : ManyBody.IsSupportedOn F T
 
 variable {m}
 
@@ -700,7 +703,7 @@ theorem catRounds_knill_isFTMeas {S : StabCode (Fin (m + 1))} (F : S.Frame lam �
     (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {t : ℕ}
     (hd : S.DistGE (2 * t + 1)) {W : Fin (m + 1) → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i = 1)
     {Ubar : Matrix (lam → F2) (lam → F2) ℂ}
-    (hU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * Ubar)
+    (hU : Matrix.piKronecker W * F.encoderMatrix z = F.encoderMatrix z * Ubar)
     (cb : ℕ → CatBranch m)
     {T T' : ℕ → Finset (Fin (m + 1))} {G : ℕ → Fin (m + 1) → Matrix (F2 × F2) (F2 × F2) ℂ}
     (hG : ∀ i, ∀ j ∉ T i, G i j = 1) {M : ℕ → Fin (m + 1) → Matrix F2 F2 ℂ}
@@ -746,9 +749,11 @@ noncomputable def CatBranch.toCatRound (b : CatBranch 6) (T : Finset (Fin 7))
 arbitrary operator on the qubit `3` after the third chain gate. -/
 theorem exists_catBranch_faults_one : ∃ b : CatBranch 6, b.faults = 1 :=
   ⟨{ k := 3, T := {some 3}, loc := Or.inl ⟨some 3, subset_refl _⟩,
-     F := Matrix.piKron fun i => if i ∈ ({some 3} : Finset (Reg 6)) then
+     F := Matrix.piKronecker fun i => if i ∈ ({some 3} : Finset (Reg 6)) then
        Matrix.of fun _ _ => (1 : ℂ) else 1,
-     supp := Matrix.isSupportedOn_piKron_ite _ _ }, by simp [CatBranch.faults]⟩
+     supp := (show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ _ then _ else 1) _ from
+         ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi) }, by simp
+             [CatBranch.faults]⟩
 
 end Lemma135
 

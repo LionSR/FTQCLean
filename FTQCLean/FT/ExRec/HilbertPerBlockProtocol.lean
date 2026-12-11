@@ -328,11 +328,11 @@ theorem protocol_gate₁_admissibleP {j : Fin (n + 2)} {b : B} (g : P.Gate₁)
 labelling `e`. -/
 theorem protocol_gate_admissibleP {j : Fin (n + 2)} (g : P.Gate) {S : Finset B}
     (hblk : Λ.blk j = S) (e : Fin (P.arity g) ≃ {c // c ∈ S})
-    (hj : C.gate j = placeOn (X := fun _ => Lb) S
+    (hj : C.gate j = ManyBody.place (X := fun _ => Lb) S
       ((P.gateLogical g).submatrix (blkEquiv e Lb) (blkEquiv e Lb)))
     {Fs : Finset Lg} {K : KFam (B → ∀ i, X i)} (hTP : K.IsTP)
     (hK : ∀ a, ∃ (br : (P.gate g).Branch) (c : ℂ), (P.gate g).faults br ≤ Fs.card ∧
-      K.op a = c • placeOn (X := fun _ => ∀ i, X i) S
+      K.op a = c • ManyBody.place (X := fun _ => ∀ i, X i) S
         (((P.gate g).op br).submatrix (blkEquiv e (∀ i, X i)) (blkEquiv e (∀ i, X i)))) :
     (Q.mbSimP C Λ t pin Le Lg).admGad j Fs K := by
   refine ⟨hTP, fun a => ?_⟩
@@ -411,7 +411,7 @@ def Fits {Lk : Type} (C : StripCircuit n (B → Lb) Out) (Λ : Layout n B Lk) (j
   | prep b _ => Λ.blk j = {b} ∧ Λ.Fresh j b ∧ C.gate j = 1
   | storage b _ => Λ.blk j = {b} ∧ C.gate j = 1
   | gate₁ g b _ => Λ.blk j = {b} ∧ C.gate j = place1 b (P.gate₁Logical g)
-  | gate g S e _ => Λ.blk j = S ∧ C.gate j = placeOn (X := fun _ => Lb) S
+  | gate g S e _ => Λ.blk j = S ∧ C.gate j = ManyBody.place (X := fun _ => Lb) S
       ((P.gateLogical g).submatrix (blkEquiv e Lb) (blkEquiv e Lb))
 
 /-- **The map of the gadget** on all blocks, with the faulty locations `Fs`: the noisy
@@ -465,8 +465,8 @@ theorem chan_admissible {Q : BlockCode (∀ i, X i) Lb Rb} (hQ : Q.IsStarDecoder
       (placeFamOn_isTP S (reindexFam_isTP _ (N.tp Fs))) fun a => ?_
     obtain ⟨br, c, h1, h2⟩ := N.branch Fs a
     refine ⟨br, c, h1, ?_⟩
-    change placeOn (X := fun _ => ∀ i, X i) S (((N.ch Fs).op a).submatrix _ _) = _
-    rw [h2, ← placeOn_smul]
+    change ManyBody.place (X := fun _ => ∀ i, X i) S (((N.ch Fs).op a).submatrix _ _) = _
+    rw [h2, ← ManyBody.place_smul]
     congr 1
 
 end GadKind

@@ -305,8 +305,8 @@ theorem liftE_apply [DecidableEq E] (N : Matrix (B → Y) (B → Y) ℂ) (x y : 
 /-- An operator on the blocks of `S`, the identity on the environment, acts on the blocks
 `some '' S` only. -/
 theorem isSupportedOn_liftE [DecidableEq E] {N : Matrix (B → Y) (B → Y) ℂ} {S : Finset B}
-    (hN : Matrix.IsSupportedOn (X := fun _ : B => Y) N S) :
-    Matrix.IsSupportedOn (X := EnvReg B E Y) (liftE N) (S.map Function.Embedding.some) := by
+    (hN : ManyBody.IsSupportedOn (X := fun _ : B => Y) N S) :
+    ManyBody.IsSupportedOn (X := EnvReg B E Y) (liftE N) (S.map Function.Embedding.some) := by
   have hnone : (none : Option B) ∉ S.map Function.Embedding.some := by simp
   refine ⟨fun x y ⟨v, hv, hne⟩ => ?_, fun x y x' y' h1 h2 h3 h4 => ?_⟩
   · rw [liftE_apply]
@@ -332,8 +332,8 @@ theorem isSupportedOn_liftE [DecidableEq E] {N : Matrix (B → Y) (B → Y) ℂ}
 environment.** -/
 theorem isSupportedOn_of_psl [DecidableEq B]
     {M : Matrix (∀ o, EnvReg B E Y o) (∀ o, EnvReg B E Y o) ℂ} {S : Finset B}
-    (h : ∀ e e', Matrix.IsSupportedOn (X := fun _ : B => Y) (psl e e' M) S) :
-    Matrix.IsSupportedOn (X := EnvReg B E Y) M (insert none (S.map Function.Embedding.some)) := by
+    (h : ∀ e e', ManyBody.IsSupportedOn (X := fun _ : B => Y) (psl e e' M) S) :
+    ManyBody.IsSupportedOn (X := EnvReg B E Y) M (insert none (S.map Function.Embedding.some)) := by
   have hm : ∀ b ∈ S, (some b : Option B) ∈ insert none (S.map Function.Embedding.some) :=
     fun b hb => some_mem_envBlk.2 hb
   have hn : ∀ b ∉ S, (some b : Option B) ∉ insert none (S.map Function.Embedding.some) :=
@@ -569,7 +569,7 @@ noncomputable def mbSimEnv (ρE : Matrix E E ℂ) (hρE : ρE.PosSemidef) (hρE1
       rw [hN]
       simpa using isSupportedOn_liftE (E := E) (isSupportedOn_place1 (Λ.lblk k) N)
     · rw [h.2 a]
-      exact Matrix.isSupportedOn_one _
+      exact ManyBody.isSupportedOn_one _
   supp_of_admGad _ _ _ h a := isSupportedOn_of_psl fun e e' => (h.2 a e e').supp
 
 end Sim
@@ -588,19 +588,19 @@ theorem mbSimEnv_listK_op_eq {Φ : Finset (Site n (Lk ⊕ Fin (n + 1)) Le Lg)}
     (r : (Q.mbSimEnv C Λ t Le Lg ρE hρE hρE1).Realization Φ) (s : Finset (Lk ⊕ Fin (n + 1)))
     (hs : ∀ k ∈ s, ∀ k' ∈ s, Λ.withEnv.lblk k = Λ.withEnv.lblk k' → k = k')
     (a : (r.listK s).idx) :
-    ∃ K : B → Matrix Y Y ℂ, (r.listK s).op a = liftE (piKron K) ∧
+    ∃ K : B → Matrix Y Y ℂ, (r.listK s).op a = liftE (piKronecker K) ∧
       ∀ c, K c = 1 ∨ ∃ k, Sum.inl k ∈ s ∧ Λ.lblk k = c ∧
         Q.IsECb t (K c) (ecFaults Φ (Sum.inl k)).card := by
   have key : ∀ l : List (Lk ⊕ Fin (n + 1)), l.Nodup → (∀ k ∈ l, k ∈ s) →
       ∀ a : (KFam.listComp (l.map r.ec)).idx, ∃ K : B → Matrix Y Y ℂ,
-        (KFam.listComp (l.map r.ec)).op a = liftE (piKron K) ∧
+        (KFam.listComp (l.map r.ec)).op a = liftE (piKronecker K) ∧
         ∀ c, K c = 1 ∨ ∃ k, Sum.inl k ∈ l ∧ Λ.lblk k = c ∧
           Q.IsECb t (K c) (ecFaults Φ (Sum.inl k)).card := by
     intro l
     induction l with
     | nil =>
       intro _ _ a
-      exact ⟨fun _ => 1, by rw [piKron_one, liftE_one]; rfl, fun _ => Or.inl rfl⟩
+      exact ⟨fun _ => 1, by rw [piKronecker_one, liftE_one]; rfl, fun _ => Or.inl rfl⟩
     | cons k₀ l ih =>
       intro hnd hsub a
       obtain ⟨K, hK, hKc⟩ := ih (List.nodup_cons.1 hnd).2
@@ -716,7 +716,7 @@ theorem mbSimEnv_correct (hfed : Λ.Fed) :
               simp only [← Matrix.mul_assoc, Q.D_isometry, Matrix.one_mul]
               rw [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
     · simp only [Sum.elim_inr]
-      exact ⟨isHermitian_one, Matrix.isSupportedOn_one _, fun a => Matrix.one_mul _⟩
+      exact ⟨isHermitian_one, ManyBody.isSupportedOn_one _, fun a => Matrix.one_mul _⟩
   · have hQ : StripSim.inProj C j = 1 := by simp [StripSim.inProj, hj0]
     change (StripSim.inProj C j ⊗ₖ (Q.gFilt S ρ ⊗ₖ (1 : Matrix E E ℂ))) *
       (Q.gDecE B E * σ * (Q.gDecE B E)ᴴ) = Q.gDecE B E * σ * (Q.gDecE B E)ᴴ
@@ -724,7 +724,7 @@ theorem mbSimEnv_correct (hfed : Λ.Fed) :
     congr 1
     refine esl_ext fun e e' => ?_
     rw [esl_kron_one_mul, Q.esl_gDecE_conj]
-    change ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ piKron fun b =>
+    change ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ piKronecker fun b =>
       if b ∈ S then Q.filt (ρ b) else 1) * _ = _
     refine one_kronecker_gFilt_mul_eq (fun b => Q.filt (ρ b)) fun b hb => ?_
     obtain ⟨k, hk, hkb⟩ := hfed j hj0 b hb
@@ -758,7 +758,7 @@ theorem mbSimEnv_correct (hfed : Λ.Fed) :
           have : ∑ b ∈ Λ.blk j, ρ b = ∑ k ∈ ins, sk k := hρsum
           omega
     have hA : ∀ e e', ∃ A : Matrix (B → Rb) (B → Rb) ℂ,
-        Q.gDec B * (piKron K * psl e e' ((r.gad j).op a₁)) * (Q.gDec B)ᴴ *
+        Q.gDec B * (piKronecker K * psl e e' ((r.gad j).op a₁)) * (Q.gDec B)ᴴ *
           ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt (Λ.blk j) ρ) = C.gate j ⊗ₖ A :=
       fun e e' => Q.rect_correct ((r.gad_adm j).2 a₁ e e') hr K hK'
     choose A hA using hA
@@ -831,7 +831,7 @@ theorem mbSimEnv_statDist_le (hfed : Λ.Fed) {I : Type*} [Fintype I]
     (ν : AdvNoise ((Q.mbSimEnv C Λ t Le Lg ρE hρE hρE1).ftNoisy _
       (Q.mbSimEnv_correct C Λ hfed) MBSim.not_countBad_empty) I) {q : ℝ} (hq : 0 ≤ q)
     (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out C.ideal ≤ (n + 2) *
+    totalVariationDistance ν.out C.ideal ≤ (n + 2) *
       ((2 * Fintype.card (Option B) * Fintype.card Le + Fintype.card Lg).choose (t + 1) *
         q ^ (t + 1)) :=
   MBSim.statDist_out_le (Q.mbSimEnv_correct C Λ hfed) (fun j => Λ.withEnv.card_exRec_le j _) ν
@@ -847,7 +847,7 @@ variable {t : ℕ}
 
 theorem isGaMB_zero (S : Finset B) (U : Matrix (B → Lb) (B → Lb) ℂ) (s : ℕ) :
     Q.IsGaMB t S U 0 s :=
-  ⟨Matrix.IsSupportedOn.zero S, fun _ _ => by simp, fun _ _ => ⟨0, by simp⟩⟩
+  ⟨ManyBody.IsSupportedOn.zero S, fun _ _ => by simp, fun _ _ => ⟨0, by simp⟩⟩
 
 variable {Q} in
 theorem IsGaMB.add {S : Finset B} {U : Matrix (B → Lb) (B → Lb) ℂ}

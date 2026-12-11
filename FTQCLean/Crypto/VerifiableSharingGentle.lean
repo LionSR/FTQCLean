@@ -193,12 +193,12 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι] {A : Type} [Fintype A] [Decid
 
 /-- The errors supported on a set `T` of sites. -/
 def supportedSet (T : Finset ι) : Set (Matrix (ι → A) (ι → A) ℂ) :=
-  {E | E.IsSupportedOn T}
+  {E | ManyBody.IsSupportedOn E T}
 
 omit [DecidableEq A] in
 theorem mul_mem_supportedSet {T : Finset ι} {E E' : Matrix (ι → A) (ι → A) ℂ}
     (hE : E ∈ supportedSet T) (hE' : E' ∈ supportedSet T) : E * E' ∈ supportedSet T :=
-  Matrix.IsSupportedOn.mul hE hE'
+  ManyBody.IsSupportedOn.mul hE hE'
 
 /-- **A concrete decoder for the cheaters' errors.** If the code of the isometry `V` corrects
 every error supported on the cheaters' sites `T` (the Knill-Laflamme conditions,
@@ -209,13 +209,13 @@ theorem exists_decoder_of_corrects [Nonempty K] {V : Matrix (ι → A) K ℂ} (h
     {T : Finset ι}
     (hC : QCode.Corrects (LinearMap.range V.mulVecLin) (supportedSet (A := A) T)) :
     ∃ D : KrausFamily (ι → A) K, D.IsTP ∧
-      (∀ E : Matrix (ι → A) (ι → A) ℂ, E.IsSupportedOn T → ∀ l, ∃ a : ℂ,
+      (∀ E : Matrix (ι → A) (ι → A) ℂ, ManyBody.IsSupportedOn E T → ∀ l, ∃ a : ℂ,
         D.op l * E * V = a • 1) ∧
       ∀ ρ : Matrix K K ℂ, D.map (V * ρ * Vᴴ) = ρ := by
   obtain ⟨D, hD⟩ := (isQECC_iff_corrects hV).2 hC
   refine ⟨D, hD.isTP, fun E hE l => hD.exists_scalar hE l, fun ρ => ?_⟩
   have h1 : (1 : Matrix (ι → A) (ι → A) ℂ) ∈ supportedSet (A := A) T :=
-    Matrix.isSupportedOn_one T
+    ManyBody.isSupportedOn_one T
   have hs : ∀ l, ∃ a : ℂ, D.op l * V = a • 1 := fun l => by
     obtain ⟨a, ha⟩ := hD.exists_scalar h1 l
     exact ⟨a, by rw [← ha, Matrix.mul_one]⟩
@@ -268,7 +268,7 @@ theorem map_map_eq_map_of_consistent_of_corrects (hψ : ψ ≠ 1) (CX CZ : Submo
     (hV : V * Vᴴ = diagProj (fun x => x ∈ CX) * fourierDiag ψ (fun y => y ∈ CZ))
     (hC : QCode.Corrects (LinearMap.range V.mulVecLin) (supportedSet (A := F) Hᶜ)) :
     ∃ D : KrausFamily (ι → F) K, D.IsTP ∧ (∀ ρ : Matrix K K ℂ, D.map (V * ρ * Vᴴ) = ρ) ∧
-      ∀ (M : KrausFamily (ι → F) (ι → F)), M.IsTP → (∀ i, (M.op i).IsSupportedOn Hᶜ) →
+      ∀ (M : KrausFamily (ι → F) (ι → F)), M.IsTP → (∀ i, ManyBody.IsSupportedOn (M.op i) Hᶜ) →
         ∀ Y : Matrix (ι → F) (ι → F) ℂ,
           diagProj (AgreesOn CX H) * fourierPassProj ψ CZ H * Y *
             (diagProj (AgreesOn CX H) * fourierPassProj ψ CZ H) = Y →
@@ -471,7 +471,7 @@ theorem traceDistance_map_map_le_of_consistent (hψ : ψ ≠ 1) (CX CZ : Submodu
     (hV : V * Vᴴ = diagProj (fun x => x ∈ CX) * fourierDiag ψ (fun y => y ∈ CZ))
     (hC : QCode.Corrects (LinearMap.range V.mulVecLin) (supportedSet (A := F) Hᶜ)) :
     ∃ D : KrausFamily (ι → F) K, D.IsTP ∧ (∀ ρ : Matrix K K ℂ, D.map (V * ρ * Vᴴ) = ρ) ∧
-      ∀ (M : KrausFamily (ι → F) (ι → F)), M.IsTP → (∀ i, (M.op i).IsSupportedOn Hᶜ) →
+      ∀ (M : KrausFamily (ι → F) (ι → F)), M.IsTP → (∀ i, ManyBody.IsSupportedOn (M.op i) Hᶜ) →
         ∀ σ : Matrix (ι → F) (ι → F) ℂ, σ.PosSemidef → σ.trace = 1 →
           traceDistance (D.map (M.map σ)) (D.map σ) ≤
             2 * √((diagProj (fun x => ¬ AgreesOn CX H x) * σ).trace.re +
@@ -522,7 +522,7 @@ theorem exists_decoder_doubled_binding [Nonempty k] (U : Encoder Q k) (V : Encod
           D.map (N.map ((U.doubled V).toMatrix * ρ * (U.doubled V).toMatrixᴴ)) = ρ) ∧
       ∀ B : Finset ι, B.card ≤ t →
         ∀ M : KrausFamily ((Σ _ : ι, ι) → A) ((Σ _ : ι, ι) → A), M.IsTP →
-          (∀ i, (M.op i).IsSupportedOn (rowsCols B B)) →
+          (∀ i, ManyBody.IsSupportedOn (M.op i) (rowsCols B B)) →
           ∀ P : Matrix ((Σ _ : ι, ι) → A) ((Σ _ : ι, ι) → A) ℂ, Pᴴ = P →
             (∀ x, P *ᵥ x ∈ errorSpace (U.doubled V).toMatrix (supportedSet (rowsCols B B))) →
             ∀ Y, P * Y * P = Y → D.map (M.map Y) = D.map Y := by
@@ -558,7 +558,7 @@ theorem exists_vqss_binding (hinj : Function.Injective α) (h0 : ∀ i, α i ≠
           D.map (N.map ((U.doubled V).toMatrix * ρ * (U.doubled V).toMatrixᴴ)) = ρ) ∧
       ∀ B : Finset ι, B.card ≤ t →
         ∀ M : KrausFamily ((Σ _ : ι, ι) → F) ((Σ _ : ι, ι) → F), M.IsTP →
-          (∀ i, (M.op i).IsSupportedOn (rowsCols B B)) →
+          (∀ i, ManyBody.IsSupportedOn (M.op i) (rowsCols B B)) →
           ∀ P : Matrix ((Σ _ : ι, ι) → F) ((Σ _ : ι, ι) → F) ℂ, Pᴴ = P →
             (∀ x, P *ᵥ x ∈ errorSpace (U.doubled V).toMatrix (supportedSet (rowsCols B B))) →
             ∀ Y, P * Y * P = Y → D.map (M.map Y) = D.map Y := by

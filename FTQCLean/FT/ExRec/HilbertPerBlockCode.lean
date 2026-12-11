@@ -92,17 +92,18 @@ block. -/
 theorem piKron_ite_kronecker_mul_eq {S : Finset B} (φ : B → Matrix Lb Lb ℂ)
     (ψ : B → Matrix Rb Rb ℂ) {X : Matrix ((B → Lb) × (B → Rb)) ((B → Lb) × (B → Rb)) ℂ}
     (h : ∀ b ∈ S, (place1 b (φ b) ⊗ₖ place1 b (ψ b)) * X = X) :
-    ((piKron fun b => if b ∈ S then φ b else 1) ⊗ₖ piKron fun b => if b ∈ S then ψ b else 1) *
+    ((piKronecker fun b => if b ∈ S then φ b else 1) ⊗ₖ piKronecker fun b => if b ∈ S then ψ b else
+        1) *
       X = X := by
   induction S using Finset.induction_on with
   | empty =>
-    simp only [Finset.notMem_empty, ↓reduceIte, piKron_one, one_kronecker_one, Matrix.one_mul]
+    simp only [Finset.notMem_empty, ↓reduceIte, piKronecker_one, one_kronecker_one, Matrix.one_mul]
   | insert b S hb ih =>
     have hsplit : ∀ {Z : Type} [Fintype Z] [DecidableEq Z] (χ : B → Matrix Z Z ℂ),
-        (piKron fun c => if c ∈ insert b S then χ c else 1) =
-          place1 b (χ b) * piKron (fun c => if c ∈ S then χ c else 1) := by
+        (piKronecker fun c => if c ∈ insert b S then χ c else 1) =
+          place1 b (χ b) * piKronecker (fun c => if c ∈ S then χ c else 1) := by
       intro Z _ _ χ
-      rw [place1, piKron_mul]
+      rw [place1, piKronecker_mul]
       congr 1
       funext c
       by_cases hc : c = b
@@ -116,14 +117,14 @@ omit [Fintype Y] [DecidableEq Y] in
 /-- A product of operators on the blocks of `S` fixing a vector fixes it. -/
 theorem piKron_ite_mulVec_eq {Z : Type} [Fintype Z] [DecidableEq Z] {S : Finset B}
     (φ : B → Matrix Z Z ℂ) {v : (B → Z) → ℂ} (h : ∀ b ∈ S, place1 b (φ b) *ᵥ v = v) :
-    (piKron fun b => if b ∈ S then φ b else 1) *ᵥ v = v := by
+    (piKronecker fun b => if b ∈ S then φ b else 1) *ᵥ v = v := by
   induction S using Finset.induction_on with
   | empty =>
-    simp only [Finset.notMem_empty, ↓reduceIte, piKron_one, one_mulVec]
+    simp only [Finset.notMem_empty, ↓reduceIte, piKronecker_one, one_mulVec]
   | insert b S hb ih =>
-    have hsplit : (piKron fun c => if c ∈ insert b S then φ c else 1) =
-        place1 b (φ b) * piKron (fun c => if c ∈ S then φ c else 1) := by
-      rw [place1, piKron_mul]
+    have hsplit : (piKronecker fun c => if c ∈ insert b S then φ c else 1) =
+        place1 b (φ b) * piKronecker (fun c => if c ∈ S then φ c else 1) := by
+      rw [place1, piKronecker_mul]
       congr 1
       funext c
       by_cases hc : c = b
@@ -167,13 +168,13 @@ def freshSet (Λ : Layout n B Lk) (j : Fin (n + 2)) : Finset B :=
 fresh at `j`, the identity on the other blocks. -/
 def freshProj (Λ : Layout n B Lk) (pin : B → Matrix Lb Lb ℂ) (j : Fin (n + 2)) :
     Matrix (B → Lb) (B → Lb) ℂ :=
-  piKron fun b => if b ∈ freshSet Λ j then pin b else 1
+  piKronecker fun b => if b ∈ freshSet Λ j then pin b else 1
 
 variable (Λ : Layout n B Lk) (pin : B → Matrix Lb Lb ℂ)
 
 omit [Fintype Lb] in
 theorem freshProj_eq (j : Fin (n + 2)) : freshProj Λ pin j =
-    piKron fun b => if b ∈ Λ.blk j then (if Λ.Fresh j b then pin b else 1) else 1 := by
+    piKronecker fun b => if b ∈ Λ.blk j then (if Λ.Fresh j b then pin b else 1) else 1 := by
   rw [freshProj]
   congr 1
   funext b
@@ -186,7 +187,7 @@ theorem freshProj_eq (j : Fin (n + 2)) : freshProj Λ pin j =
 omit [Fintype Lb] in
 theorem freshProj_isHermitian (hpin : ∀ b, (pin b).IsHermitian) (j : Fin (n + 2)) :
     (freshProj Λ pin j).IsHermitian := by
-  rw [IsHermitian, freshProj, piKron_conjTranspose]
+  rw [IsHermitian, freshProj, conjTranspose_piKronecker]
   congr 1
   funext b
   split_ifs
@@ -195,7 +196,7 @@ theorem freshProj_isHermitian (hpin : ∀ b, (pin b).IsHermitian) (j : Fin (n + 
 
 theorem freshProj_mul_self (hpin : ∀ b, pin b * pin b = pin b) (j : Fin (n + 2)) :
     freshProj Λ pin j * freshProj Λ pin j = freshProj Λ pin j := by
-  rw [freshProj, piKron_mul]
+  rw [freshProj, piKronecker_mul]
   congr 1
   funext b
   split_ifs
@@ -229,7 +230,7 @@ omit [Fintype Lb] in
 /-- At a location without fresh blocks, the input projector is the identity. -/
 theorem freshProj_of_not_fresh {j : Fin (n + 2)} (h : ∀ b ∈ Λ.blk j, ¬ Λ.Fresh j b) :
     freshProj Λ pin j = 1 := by
-  rw [freshProj, ← piKron_one]
+  rw [freshProj, ← piKronecker_one]
   congr 1
   funext b
   have : b ∉ freshSet Λ j := fun hb => by
@@ -251,7 +252,7 @@ variable {B : Type} [Fintype B] [DecidableEq B] (t : ℕ)
 preparation gadget `Pin` projects the prepared blocks on the prepared logical state. -/
 structure IsGaMBP (S : Finset B) (Pin U : Matrix (B → Lb) (B → Lb) ℂ)
     (op : Matrix (B → Y) (B → Y) ℂ) (s : ℕ) : Prop where
-  supp : Matrix.IsSupportedOn (X := fun _ : B => Y) op S
+  supp : ManyBody.IsSupportedOn (X := fun _ : B => Y) op S
   gpp : ∀ r : B → ℕ, ∑ b ∈ S, r b + s ≤ t →
     ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S fun _ => ∑ b ∈ S, r b + s) *
         (Q.gDec B * op * (Q.gDec B)ᴴ) * (Pin ⊗ₖ Q.gFilt S r) =
@@ -384,7 +385,7 @@ theorem rect_correctP {S : Finset B} {Pin U : Matrix (B → Lb) (B → Lb) ℂ}
     {G : Matrix (B → Y) (B → Y) ℂ} {s : ℕ} (hG : Q.IsGaMBP t S Pin U G s) {r : B → ℕ}
     (hr : ∑ b ∈ S, r b + s ≤ t) (K : B → Matrix Y Y ℂ)
     (hK : ∀ c, K c = 1 ∨ (c ∈ S ∧ ∃ s', ∑ b ∈ S, r b + s + s' ≤ t ∧ Q.IsECb t (K c) s')) :
-    ∃ A : Matrix (B → Rb) (B → Rb) ℂ, Q.gDec B * (piKron K * G) * (Q.gDec B)ᴴ *
+    ∃ A : Matrix (B → Rb) (B → Rb) ℂ, Q.gDec B * (piKronecker K * G) * (Q.gDec B)ᴴ *
       (Pin ⊗ₖ Q.gFilt S r) = (U * Pin) ⊗ₖ A := by
   obtain ⟨A, hA⟩ := hG.gcp r hr
   obtain ⟨A', hA'⟩ := Q.ecLayer_correct (S := S) (m := ∑ b ∈ S, r b + s) K hK
@@ -471,17 +472,17 @@ theorem listK_op_eqP {Φ : Finset (Site n Lk Le Lg)}
     (r : (Q.mbSimP C Λ t pin Le Lg).Realization Φ)
     (s : Finset Lk) (hs : ∀ k ∈ s, ∀ k' ∈ s, Λ.lblk k = Λ.lblk k' → k = k')
     (a : (r.listK s).idx) :
-    ∃ K : B → Matrix Y Y ℂ, (r.listK s).op a = piKron K ∧
+    ∃ K : B → Matrix Y Y ℂ, (r.listK s).op a = piKronecker K ∧
       ∀ c, K c = 1 ∨ ∃ k ∈ s, Λ.lblk k = c ∧ Q.IsECb t (K c) (ecFaults Φ k).card := by
   have key : ∀ l : List Lk, l.Nodup → (∀ k ∈ l, k ∈ s) →
       ∀ a : (KFam.listComp (l.map r.ec)).idx, ∃ K : B → Matrix Y Y ℂ,
-        (KFam.listComp (l.map r.ec)).op a = piKron K ∧
+        (KFam.listComp (l.map r.ec)).op a = piKronecker K ∧
         ∀ c, K c = 1 ∨ ∃ k ∈ l, Λ.lblk k = c ∧ Q.IsECb t (K c) (ecFaults Φ k).card := by
     intro l
     induction l with
     | nil =>
       intro _ _ a
-      exact ⟨fun _ => 1, by rw [piKron_one]; rfl, fun _ => Or.inl rfl⟩
+      exact ⟨fun _ => 1, by rw [piKronecker_one]; rfl, fun _ => Or.inl rfl⟩
     | cons k₀ l ih =>
       intro hnd hsub a
       obtain ⟨K, hK, hKc⟩ := ih (List.nodup_cons.1 hnd).2
@@ -659,8 +660,8 @@ theorem mbSimP_correct (hff : Λ.FedOrFresh) (hpinH : ∀ b, (pin b).IsHermitian
       Q.place1_filt_mul_synZeroG]
   · -- the inputs passing the leading and fresh filters decode into the filter of the exRec
     rw [freshProj_eq]
-    change ((piKron fun b => if b ∈ S then (if Λ.Fresh j b then pin b else 1) else 1) ⊗ₖ
-      piKron fun b => if b ∈ S then Q.filt (ρ b) else 1) * (Q.gDec B * σ * (Q.gDec B)ᴴ) = _
+    change ((piKronecker fun b => if b ∈ S then (if Λ.Fresh j b then pin b else 1) else 1) ⊗ₖ
+      piKronecker fun b => if b ∈ S then Q.filt (ρ b) else 1) * (Q.gDec B * σ * (Q.gDec B)ᴴ) = _
     refine piKron_ite_kronecker_mul_eq _ _ fun b hb => ?_
     rcases hff j b hb with ⟨k, hk, hkb⟩ | hfr
     · -- a fed block
@@ -747,7 +748,7 @@ theorem mbSimP_statDist_le (hff : Λ.FedOrFresh) (hp : IsPrepSpec C pin) {m : �
     (hm : ∀ j, (Λ.blk j).card ≤ m) {I : Type*} [Fintype I]
     (ν : AdvNoise ((Q.mbSimP C Λ t pin Le Lg).ftNoisyF _ (Q.mbSimP_correct' hff hp)
       MBSim.not_countBad_empty) I) {q : ℝ} (hq : 0 ≤ q) (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out C.ideal ≤
+    totalVariationDistance ν.out C.ideal ≤
       (n + 2) * ((2 * m * Fintype.card Le + Fintype.card Lg).choose (t + 1) * q ^ (t + 1)) :=
   MBSim.statDist_out_leF (Q.mbSimP_correct' hff hp)
     (fun j => Λ.card_exRec_le_of_card_blk hm j _) ν hq hν

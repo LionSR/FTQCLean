@@ -344,13 +344,13 @@ noncomputable def eLocSet (F : Finset ℕ) (t : ℕ) : Set (Matrix Reg Reg ℂ) 
 
 theorem measOp_eq_of_lt {s : ℕ} (hs : s < 7) (m : F2) (r0 : Fin 7 → F2) :
     measOp s m r0 = kr (place1 (sV s) (hX m))
-      (piKron fun q => if idxR q = s then wrF m (r0 q.2.2) else 1) := by
+      (piKronecker fun q => if idxR q = s then wrF m (r0 q.2.2) else 1) := by
   rw [measOp, mF, ite_eq_left hs]
   rfl
 
 theorem measOp_eq_of_ge {s : ℕ} (hs : ¬s < 7) (m : F2) (r0 : Fin 7 → F2) :
     measOp s m r0 = kr (place1 (sV s) (hZ m))
-      (piKron fun q => if idxR q = s then wrF m (r0 q.2.2) else 1) := by
+      (piKronecker fun q => if idxR q = s then wrF m (r0 q.2.2) else 1) := by
   rw [measOp, mF, ite_eq_right hs]
   rfl
 
@@ -379,12 +379,12 @@ theorem eKey {F F' : Finset ℕ} (t : ℕ) (ht : t < 42) (hFF : t ∈ F → 76 +
     by_cases hl : 76 + t ∈ F'
     · refine ⟨kr Y' 1, ?_, fun c => by rw [rslR_kr_one, hr]⟩
       rw [eLocSet, ite_eq_left hl, hsupp]
-      have hs : Y'.IsSupportedOn S := by
+      have hs : ManyBody.IsSupportedOn Y' S := by
         split_ifs at hY
         · exact hS ▸ hY.1
         · obtain ⟨o, -, rfl⟩ := hY
           exact hS ▸ QOp.isSupportedOn_gate a r o
-      exact kr_mem_span_faultSet hs (Matrix.isSupportedOn_one (∅ : Finset RIdx))
+      exact kr_mem_span_faultSet hs (ManyBody.isSupportedOn_one (∅ : Finset RIdx))
         (fun a ha => by simpa using ha) (fun b hb => absurd hb (Finset.notMem_empty b))
     · rw [ite_eq_right (hF' hl)] at hY
       obtain ⟨o, -, rfl⟩ := hY
@@ -442,7 +442,7 @@ theorem eKey {F F' : Finset ℕ} (t : ℕ) (ht : t < 42) (hFF : t ∈ F → 76 +
           ite_eq_left h5, Nat.add_sub_cancel_left]
     obtain ⟨a, ha, haS, hag⟩ := hop
     have hmeas : ∀ (o : F2) (r0 : Fin 7 → F2), measOp s o r0 = kr (place1 (sV s) (K o))
-        (piKron fun q => if idxR q = s then wrF o (r0 q.2.2) else 1) := by
+        (piKronecker fun q => if idxR q = s then wrF o (r0 q.2.2) else 1) := by
       intro o r0
       by_cases hs7 : s < 7
       · rw [measOp_eq_of_lt hs7]
@@ -451,7 +451,8 @@ theorem eKey {F F' : Finset ℕ} (t : ℕ) (ht : t < 42) (hFF : t ∈ F → 76 +
         simp [hK, hs7]
     rw [mLocSet_eq' ha] at hY
     by_cases hl : 76 + (21 + s) ∈ F'
-    · have hYs : Y'.IsSupportedOn {sV s} ∧ ∃ o : F2, r' = Function.update r (vSlot s) o := by
+    · have hYs : ManyBody.IsSupportedOn Y' {sV s} ∧ ∃ o : F2, r' = Function.update r (vSlot s) o :=
+        by
         split_ifs at hY
         · obtain ⟨hY1, o, ho⟩ := hY
           obtain ⟨o', ho', -⟩ := hag r o
@@ -460,7 +461,7 @@ theorem eKey {F F' : Finset ℕ} (t : ℕ) (ht : t < 42) (hFF : t ∈ F → 76 +
           obtain ⟨o', ho', hg'⟩ := hag r o
           exact ⟨by rw [hg']; exact isSupportedOn_place1 _ _, o', by rw [ho, ho']⟩
       obtain ⟨hY1, o, hr⟩ := hYs
-      refine ⟨kr Y' (piKron fun q : RIdx => if idxR q = s then wrF o (r (vSlot s)) else 1),
+      refine ⟨kr Y' (piKronecker fun q : RIdx => if idxR q = s then wrF o (r (vSlot s)) else 1),
         ?_, fun c => ?_⟩
       · rw [eLocSet, ite_eq_left hl, hsupp]
         exact kr_mem_span_faultSet hY1 (isSupportedOn_wz s _)
@@ -485,7 +486,7 @@ theorem eKey {F F' : Finset ℕ} (t : ℕ) (ht : t < 42) (hFF : t ∈ F → 76 +
         ite_eq_right h5, Nat.add_sub_cancel_left]
     rw [mLocSet_eq' ha] at hY
     by_cases hl : 76 + (35 + s) ∈ F'
-    · have hYs : Y'.IsSupportedOn {((0 : Fin 3), fin7 s)} ∧ r' = r := by
+    · have hYs : ManyBody.IsSupportedOn Y' {((0 : Fin 3), fin7 s)} ∧ r' = r := by
         split_ifs at hY
         · exact ⟨hY.1, hY.2.choose_spec⟩
         · obtain ⟨o, hr, rfl⟩ := hY
@@ -493,7 +494,7 @@ theorem eKey {F F' : Finset ℕ} (t : ℕ) (ht : t < 42) (hFF : t ∈ F → 76 +
       obtain ⟨hY1, hr⟩ := hYs
       refine ⟨kr Y' 1, ?_, fun c => by rw [rslR_kr_one, hr]⟩
       rw [eLocSet, ite_eq_left hl, eSupp, ite_eq_right h1, hidx, ecSupp_corr hs]
-      exact kr_mem_span_faultSet hY1 (Matrix.isSupportedOn_one (∅ : Finset RIdx))
+      exact kr_mem_span_faultSet hY1 (ManyBody.isSupportedOn_one (∅ : Finset RIdx))
         (fun a ha => by simpa using ha) (fun b hb => absurd hb (Finset.notMem_empty b))
     · rw [ite_eq_right (hF' hl)] at hY
       obtain ⟨o, hr, rfl⟩ := hY
@@ -576,7 +577,9 @@ theorem liftI_mem_ftLocSet {ι : ECQ → ECQ2} (hι : Function.Injective ι) {L 
   by_cases hp : P
   · rw [ite_eq_left hp] at hM
     obtain ⟨B, rfl⟩ := hM
-    have h1 := isSupportedOn_liftI hι (isSupportedOn_piKron_ite (X := fun _ : ECQ => F2) S B)
+    have h1 := isSupportedOn_liftI hι ((show ManyBody.IsSupportedOn (X := fun _ : ECQ => F2)
+        (piKronecker fun i ↦ if i ∈ S then B i else 1) S from
+        ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi))
     rw [← hs] at h1
     rw [ftLocSet, ite_eq_left (hP.1 hp), faultSet2]
     exact mem_span_piKron_of_isSupportedOn h1

@@ -427,8 +427,9 @@ theorem QOp.exists_liftI_gate_upd [DecidableEq α] {R : Type} {ι : α → β}
 
 /-- **An operator supported on the image of an injective map is placed along it.** -/
 theorem exists_liftI_of_isSupportedOn {ι : α → β} (hι : Function.Injective ι)
-    {M : Matrix (β → F2) (β → F2) ℂ} {S : Finset α} (hM : M.IsSupportedOn (S.map ⟨ι, hι⟩)) :
-    ∃ N : Matrix (α → F2) (α → F2) ℂ, M = liftI ι N ∧ N.IsSupportedOn S := by
+    {M : Matrix (β → F2) (β → F2) ℂ} {S : Finset α} (hM : ManyBody.IsSupportedOn M (S.map ⟨ι, hι⟩))
+        :
+    ∃ N : Matrix (α → F2) (α → F2) ℂ, M = liftI ι N ∧ ManyBody.IsSupportedOn N S := by
   have hval : ∀ (u : α → F2) (a : α), glueI ι u 0 (ι a) = u a := fun u a =>
     congrFun (glueI_comp hι u 0) a
   have hoff : ∀ (u : α → F2) (b : β), (∀ a, ι a ≠ b) → glueI ι u 0 b = 0 := fun u b hb =>
@@ -493,7 +494,7 @@ theorem cxMap_congr {Q : Type} [DecidableEq Q] {q q' v : Q} {τ τ' : Q → F2}
   · exact h v hv
 
 theorem isSupportedOn_cxQ {Q : Type} [Fintype Q] [DecidableEq Q] (q q' : Q) :
-    (cxQ q q').IsSupportedOn ({q, q'} : Finset Q) := by
+    ManyBody.IsSupportedOn (cxQ q q') ({q, q'} : Finset Q) := by
   refine ⟨fun σ τ ⟨v, hv, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
   · simp only [cxQ, DepthOne.permM_apply]
     rw [ite_eq_right]
@@ -519,7 +520,7 @@ theorem isSupportedOn_cxQ {Q : Type} [Fintype Q] [DecidableEq Q] (q q' : Q) :
     · rw [ite_eq_right h, ite_eq_right fun h' => h (hiff.2 h')]
 
 theorem QOp.isSupportedOn_gate {Q R : Type} [Fintype Q] [DecidableEq Q] :
-    ∀ (a : QOp Q R) (r : R) (o : a.O), (a.gate r o).IsSupportedOn a.supp
+    ∀ (a : QOp Q R) (r : R) (o : a.O), ManyBody.IsSupportedOn (a.gate r o) a.supp
   | QOp.prep q, _, _ => isSupportedOn_place1 q _
   | QOp.had q, _, _ => isSupportedOn_place1 q _
   | QOp.cx q q', _, _ => isSupportedOn_cxQ q q'
@@ -685,8 +686,8 @@ theorem csl_prodUpTo [Fintype α] [DecidableEq α] [Fintype γ] [Fintype β] [De
 
 /-- **The slices of an operator supported on qubits of `α` are supported on them.** -/
 theorem csl_isSupportedOn {M : Matrix (β → F2) (β → F2) ℂ} {S : Finset α}
-    (hM : M.IsSupportedOn (S.map ⟨e ∘ Sum.inl, e.injective.comp Sum.inl_injective⟩))
-    (c c' : γ → F2) : (csl e c c' M).IsSupportedOn S := by
+    (hM : ManyBody.IsSupportedOn M (S.map ⟨e ∘ Sum.inl, e.injective.comp Sum.inl_injective⟩))
+    (c c' : γ → F2) : ManyBody.IsSupportedOn (csl e c c' M) S := by
   have hmem : ∀ a, e (Sum.inl a) ∈ S.map ⟨e ∘ Sum.inl, e.injective.comp Sum.inl_injective⟩ ↔
       a ∈ S := fun a => Finset.mem_map' ⟨e ∘ Sum.inl, e.injective.comp Sum.inl_injective⟩
   refine ⟨fun σ τ ⟨a, ha, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
@@ -800,12 +801,12 @@ path, any operator on the qubits of the location, the memory updated noiselessly
 reported outcome; otherwise the ideal Kraus operator of an outcome updating the memory to `r'`. -/
 def mLocSet (op : ℕ → QOp Q R) (F : Finset ℕ) (m : ℕ) (r r' : R) :
     Set (Matrix (Q → F2) (Q → F2) ℂ) :=
-  if m ∈ F then {Y | Y.IsSupportedOn (op m).supp ∧ ∃ o, r' = (op m).upd r o}
+  if m ∈ F then {Y | ManyBody.IsSupportedOn Y (op m).supp ∧ ∃ o, r' = (op m).upd r o}
   else {Y | ∃ o, r' = (op m).upd r o ∧ Y = (op m).gate r o}
 
 theorem mLocSet_supp {op : ℕ → QOp Q R} {F : Finset ℕ} {m : ℕ} {r r' : R}
     {Y : Matrix (Q → F2) (Q → F2) ℂ} (h : Y ∈ mLocSet op F m r r') :
-    Y.IsSupportedOn (op m).supp := by
+    ManyBody.IsSupportedOn Y (op m).supp := by
   unfold mLocSet at h
   split_ifs at h
   · exact h.1
@@ -829,7 +830,7 @@ theorem mLocSet_good {op : ℕ → QOp Q R} {F : Finset ℕ} {m : ℕ} {r r' : R
 
 theorem mLocSet_eq' {op : ℕ → QOp Q R} {F : Finset ℕ} {m : ℕ} {a : QOp Q R} (h : op m = a)
     (r r' : R) :
-    mLocSet op F m r r' = if m ∈ F then {Y | Y.IsSupportedOn a.supp ∧ ∃ o, r' = a.upd r o}
+    mLocSet op F m r r' = if m ∈ F then {Y | ManyBody.IsSupportedOn Y a.supp ∧ ∃ o, r' = a.upd r o}
       else {Y | ∃ o, r' = a.upd r o ∧ Y = a.gate r o} := by
   unfold mLocSet
   rw [h]
@@ -878,7 +879,7 @@ structure GadRealE (op : ℕ → QOp Q R) (N : ℕ) (Mr E : Type) [Fintype E] [D
   rd_nxt : ∀ l < N, ∀ mr k, rd ((f (a0 + l)).nxt mr k) = (op l).upd (rd mr) (outc l mr k)
   /-- Every environment slice of every location acts on its qubits. -/
   loc_local : ∀ l < N, ∀ mr k (e e' : E),
-    (esl e e' (((f (a0 + l)).fam mr).op k)).IsSupportedOn (op l).supp
+    ManyBody.IsSupportedOn (esl e e' (((f (a0 + l)).fam mr).op k)) (op l).supp
   /-- Outside the fault path the locations are ideal. -/
   loc_ideal : ∀ l < N, l ∉ F → ∀ mr,
     IdealCM ((op l).gateK (rd mr)) ((f (a0 + l)).fam mr) (outc l mr)
@@ -962,7 +963,7 @@ noncomputable def GadReal.ideal (op : ℕ → QOp Q R) (N : ℕ) (Eb : Type) [Fi
     revert k
     rw [Nat.zero_add]
     exact fun k => isBlockLocal_kronecker (QOp.isSupportedOn_gate _ r k)
-      (Matrix.isSupportedOn_one _)
+      (ManyBody.isSupportedOn_one _)
   loc_ideal l _ _ r := by
     change IdealCM ((op l).gateK r) (KFam.extOne ((op (0 + l)).gateK r))
       (fun k => cast (congrArg (fun n => (op n).O) (Nat.zero_add l)) k)
@@ -1175,8 +1176,9 @@ noncomputable def toE (P : PlacedReal op N hι Mr Eb F) :
   rd_nxt := P.rd_nxt
   loc_local l hl mr k := by
     rintro ⟨c, e⟩ ⟨c', e'⟩
-    change (esl (c, e) (c', e') ((((P.f (P.a0 + l)).fam mr).op k).submatrix (regE hι Eb)
-      (regE hι Eb))).IsSupportedOn (op l).supp
+    change ManyBody.IsSupportedOn (esl (c, e) (c', e') ((((P.f (P.a0 + l)).fam mr).op k).submatrix
+        (regE hι Eb)
+      (regE hι Eb))) (op l).supp
     rw [esl_regE]
     exact csl_isSupportedOn (eSplit hι)
       (DepthOne.isSupportedOn_esl (P.loc_local l hl mr k) e e') c c'
@@ -1233,7 +1235,7 @@ noncomputable def ideal (op : ℕ → QOp Q R) (N : ℕ) (hι : Function.Injecti
     revert k
     rw [Nat.zero_add]
     exact fun k => isBlockLocal_kronecker (isSupportedOn_liftI hι (QOp.isSupportedOn_gate _ r k))
-      (Matrix.isSupportedOn_one _)
+      (ManyBody.isSupportedOn_one _)
   loc_ideal l _ _ r := by
     change IdealCM (liftK ι ((op l).gateK r)) (KFam.extOne (liftK ι ((op (0 + l)).gateK r)))
       (fun k => cast (congrArg (fun n => (op n).O) (Nat.zero_add l)) k)
@@ -1341,9 +1343,9 @@ theorem encFac_apply (x : Fin 7 → F2) (i : Fin 7) (a b : F2) :
     by_cases h1 : a = 0 <;> by_cases h2 : b = x i <;> simp [h1, h2]
 
 theorem prod_encFac_apply (x u v : Fin 7 → F2) :
-    piKron (encFac x) u v = if v = x ∧ (u 0 = 0 ∧ u 1 = 0 ∧ u 2 = 0 ∧ u 4 = 0) then encK
+    piKronecker (encFac x) u v = if v = x ∧ (u 0 = 0 ∧ u 1 = 0 ∧ u 2 = 0 ∧ u 4 = 0) then encK
       else 0 := by
-  rw [piKron_apply, Finset.prod_congr rfl fun i _ => encFac_apply x i (u i) (v i),
+  rw [piKronecker_apply, Finset.prod_congr rfl fun i _ => encFac_apply x i (u i) (v i),
     Finset.prod_ite_zero]
   have hc : ∏ i : Fin 7, (if i = 3 ∨ i = 5 ∨ i = 6 then ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ else 1) =
       encK := by
@@ -1410,10 +1412,10 @@ theorem encGad_eq {R : Type} (rs : ℕ → R) (Y : ℕ → Matrix (Fin 7 → F2)
   change Y 18 = cxQ 6 4 at h18
   let x : Fin 7 → F2 := ![o0, o1, o2, o3, o4, o5, o6]
   refine ⟨x, ?_⟩
-  have hP1 : prodUpTo Y 10 = piKron (encFac x) := by
+  have hP1 : prodUpTo Y 10 = piKronecker (encFac x) := by
     simp only [prodUpTo_succ, prodUpTo_zero, Matrix.mul_one]
     rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9]
-    rw [show place1 (0 : Fin 7) (ket0bra o0) = piKron (Function.update (fun _ => 1) 0
+    rw [show place1 (0 : Fin 7) (ket0bra o0) = piKronecker (Function.update (fun _ => 1) 0
       (ket0bra o0)) from rfl]
     simp only [place1_mul_piKron]
     congr 1

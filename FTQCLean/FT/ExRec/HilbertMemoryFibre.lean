@@ -336,12 +336,12 @@ theorem isBlockLocal_pathOp {Eb : Type} [Fintype Eb] [DecidableEq Eb]
       IsBlockLocal (A.pathOp r.toViewRealization ys m p) S
   | [], _, _, _ => by
     unfold IsBlockLocal regroupOp
-    change Matrix.IsSupportedOn ((1 : Matrix _ _ ℂ).submatrix _ _) S
+    change ManyBody.IsSupportedOn ((1 : Matrix _ _ ℂ).submatrix _ _) S
     rw [Matrix.submatrix_one_equiv]
-    exact Matrix.isSupportedOn_one S
+    exact ManyBody.isSupportedOn_one S
   | y :: ys, h, m, p =>
     (isBlockLocal_pathOp r S ys (fun y' hy' => h y' (List.mem_cons_of_mem _ hy')) _ p.2).mul
-      (Matrix.IsSupportedOn.mono (r.loc_local y m p.1) (h y List.mem_cons_self))
+      (ManyBody.IsSupportedOn.mono (r.loc_local y m p.1) (h y List.mem_cons_self))
 
 end QSpec
 

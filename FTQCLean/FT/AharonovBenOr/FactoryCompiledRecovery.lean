@@ -81,7 +81,8 @@ private noncomputable def zeroTensor (S : W → ℂ) :
 operator. The proof is linear in the error operator on kets. -/
 theorem correctSlice_siteErrors (sX sZ : Schedule I) (α : W) (hα : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (bX bZ : W) (E : Matrix W W ℂ) (hE : E ∈ siteErrors (fun _ : I => ZMod p) 1) :
+    (bX bZ : W) (E : Matrix W W ℂ) (hE : E ∈ ManyBody.weightAtMostOperators (fun _ : I => ZMod p) 1)
+        :
     let S := syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup
     ∃ η : Env × Env → ℂ, ∀ u, correctSlice p sX sZ α hα h₀ d bX bZ (E *ᵥ S) u =
       fun x => polynomialLabelKet α h₀ d 0 x * η u := by
@@ -220,7 +221,7 @@ theorem zero_span_slice {T : Type} (S : W → ℂ) (c : T → ℂ) (i : I)
     { toFun := fun v => dataSlice p v t u
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl }
-  let N := (siteErrors (fun _ : I => ZMod p) 1).map M
+  let N := (ManyBody.weightAtMostOperators (fun _ : I => ZMod p) 1).map M
   suffices h : P w ∈ N by
     obtain ⟨E, hE, hEq⟩ := h
     exact ⟨E, hE, hEq.symm⟩
@@ -235,7 +236,8 @@ theorem zero_span_slice {T : Type} (S : W → ℂ) (c : T → ℂ) (i : I)
     · exact hz (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩)
   refine ⟨(c t * η u) • QuditPauli.toMatrix Q, ?_, ?_⟩
   · apply Submodule.smul_mem
-    exact ((GenPauli.isSupportedOn_toMatrix (QuditPauli.phaseChar p) Q).mono hQ).mem_siteErrors
+    exact ((GenPauli.isSupportedOn_toMatrix (QuditPauli.phaseChar p) Q).mono
+        hQ).mem_weightAtMostOperators
       (by simp)
   · funext x
     change (((c t * η u) • QuditPauli.toMatrix Q) *ᵥ S) x =

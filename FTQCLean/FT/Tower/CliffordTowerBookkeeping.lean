@@ -93,11 +93,13 @@ theorem exists_level_statDist_le_and_card_le_pow_nine [∀ k, Fintype (Loc k)]
     (N : ∀ k, NoisyCircuit (Loc k) Out) {c p : ℝ} (hc : 0 < c) (hp0 : 0 < p) (hp : p < 1 / c)
     (hred : ∀ k q, 0 ≤ q → q ≤ p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ 2))
     (hB : ∀ k, Fintype.card (Loc (k + 1)) ≤ 450 * Fintype.card (Loc k)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ l : ℕ, (∀ ν : AdvNoise (N l) I, (∀ L, ν.rate L ≤ p) → statDist ν.out (N 0).ideal ≤ ε) ∧
+    ∃ l : ℕ, (∀ ν : AdvNoise (N l) I, (∀ L, ν.rate L ≤ p) → totalVariationDistance ν.out (N 0).ideal
+        ≤ ε) ∧
       (Fintype.card (Loc l) : ℝ) ≤ 450 *
         max 1 (Real.log (Fintype.card (Loc 0) / (c * ε)) / Real.log (1 / (c * p))) ^ 9 *
           Fintype.card (Loc 0) := by
-  obtain ⟨l, h1, h2⟩ := exists_level_statDist_le_and_card_le N hc hp0 hp hred (B := 450)
+  obtain ⟨l, h1, h2⟩ := exists_level_totalVariationDistance_le_and_card_le N hc hp0 hp hred (B :=
+      450)
     (by norm_num) hB hε
   refine ⟨l, h1, h2.trans ?_⟩
   set x := max 1 (Real.log (Fintype.card (Loc 0) / (c * ε)) / Real.log (1 / (c * p)))
@@ -363,8 +365,9 @@ ideal one. -/
 theorem towerS_born_statDist_le_refined (C : Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog)
     {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 295425) (l : ℕ) (ν : AdvNoise (snoisy (towerS C l)) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (snoisy C).ideal ≤ Fintype.card C.L * ((295425 * p) ^ (2 ^ l) / 295425) :=
-  statDist_out_ideal_le_of_levelReduces_sq (Loc := fun k => (towerS C k).L)
+    totalVariationDistance ν.out (snoisy C).ideal ≤ Fintype.card C.L * ((295425 * p) ^ (2 ^ l) /
+        295425) :=
+  totalVariationDistance_out_ideal_le_of_levelReduces_sq (Loc := fun k => (towerS C k).L)
     (fun k => snoisy (towerS C k)) (by norm_num) hp0 hp
     (fun k q _ _ => towerS_levelReduces C hC k q) l ν hν
 
@@ -400,7 +403,7 @@ theorem towerS_born_exists_level_card_le_pow_nine (C : Circuit Out)
     (hC : PrepFirstH C.gates ∅ C.prog) {p : ℝ} (hp0 : 0 < p) (hp : p < 1 / 295425) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ l : ℕ, (∀ ν : AdvNoise (snoisy (towerS C l)) I, (∀ L, ν.rate L ≤ p) →
-        statDist ν.out (snoisy C).ideal ≤ ε) ∧
+        totalVariationDistance ν.out (snoisy C).ideal ≤ ε) ∧
       (Fintype.card (towerS C l).L : ℝ) ≤ 450 *
         max 1 (Real.log (Fintype.card C.L / (295425 * ε)) / Real.log (1 / (295425 * p))) ^ 9 *
           Fintype.card C.L :=
@@ -543,9 +546,10 @@ on the logical record), the outcome distribution is within `|L| (295425 p) ^ (2 
 the adaptive Born law of the circuit. -/
 theorem adaptive_statDist_le_refined {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 295425) (l : ℕ)
     (ν : AdvNoise (anoisy (level A l) (good_level l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out A.bornLaw ≤ Fintype.card A.C.L * ((295425 * p) ^ (2 ^ l) / 295425) := by
+    totalVariationDistance ν.out A.bornLaw ≤ Fintype.card A.C.L * ((295425 * p) ^ (2 ^ l) /
+        295425) := by
   rw [← anoisy_level_zero_ideal]
-  exact statDist_out_ideal_le_of_levelReduces_sq (Loc := fun k => (level A k).B.L)
+  exact totalVariationDistance_out_ideal_le_of_levelReduces_sq (Loc := fun k => (level A k).B.L)
     (fun k => anoisy (level A k) (good_level k)) (by norm_num) hp0 hp
     (fun k q _ _ => adaptive_levelReduces k q) l ν hν
 
@@ -579,7 +583,7 @@ depend on the logical record), and has at most `450 x ^ 9 T` locations,
 theorem adaptive_exists_level_card_le_pow_nine {p : ℝ} (hp0 : 0 < p) (hp : p < 1 / 295425)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ l : ℕ, (∀ ν : AdvNoise (anoisy (level A l) (good_level l)) I, (∀ L, ν.rate L ≤ p) →
-        statDist ν.out A.bornLaw ≤ ε) ∧
+        totalVariationDistance ν.out A.bornLaw ≤ ε) ∧
       (Fintype.card (level A l).B.L : ℝ) ≤ 450 *
         max 1 (Real.log (Fintype.card A.C.L / (295425 * ε)) / Real.log (1 / (295425 * p))) ^ 9 *
           Fintype.card A.C.L := by
@@ -684,9 +688,10 @@ the circuit on its input. -/
 theorem magic_statDist_le_refined (hρ : IsDensity ρ) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 295425)
     (l : ℕ) (ν : AdvNoise (anoisyI (ilevel A ρ l) (igood_level hρ l)) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (A.adaptLaw ρ) ≤ Fintype.card A.C.L * ((295425 * p) ^ (2 ^ l) / 295425) := by
+    totalVariationDistance ν.out (A.adaptLaw ρ) ≤ Fintype.card A.C.L * ((295425 * p) ^ (2 ^ l) /
+        295425) := by
   rw [← anoisyI_level_zero_ideal hρ]
-  exact statDist_out_ideal_le_of_levelReduces_sq (Loc := fun k => (ilevel A ρ k).B.L)
+  exact totalVariationDistance_out_ideal_le_of_levelReduces_sq (Loc := fun k => (ilevel A ρ k).B.L)
     (fun k => anoisyI (ilevel A ρ k) (igood_level hρ k)) (by norm_num) hp0 hp
     (fun k q _ _ => magic_levelReduces hρ k q) l ν hν
 
@@ -721,7 +726,7 @@ rate `p`, and has at most `450 x ^ 9 T` locations,
 theorem magic_exists_level_card_le_pow_nine (hρ : IsDensity ρ) {p : ℝ} (hp0 : 0 < p)
     (hp : p < 1 / 295425) {ε : ℝ} (hε : 0 < ε) :
     ∃ l : ℕ, (∀ ν : AdvNoise (anoisyI (ilevel A ρ l) (igood_level hρ l)) I,
-        (∀ L, ν.rate L ≤ p) → statDist ν.out (A.adaptLaw ρ) ≤ ε) ∧
+        (∀ L, ν.rate L ≤ p) → totalVariationDistance ν.out (A.adaptLaw ρ) ≤ ε) ∧
       (Fintype.card (ilevel A ρ l).B.L : ℝ) ≤ 450 *
         max 1 (Real.log (Fintype.card A.C.L / (295425 * ε)) / Real.log (1 / (295425 * p))) ^ 9 *
           Fintype.card A.C.L := by

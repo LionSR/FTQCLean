@@ -167,7 +167,7 @@ theorem place1_ne_zero' {Q Y : Type} [Fintype Q] [DecidableEq Q] [DecidableEq Y]
   ext z z'
   have h1 : place1 b N (Function.update (fun _ => z) b z) (Function.update (fun _ => z) b z') =
       N z z' := by
-    rw [place1, piKron_apply, Finset.prod_eq_single b (fun c _ hc => by
+    rw [place1, piKronecker_apply, Finset.prod_eq_single b (fun c _ hc => by
       rw [Function.update_of_ne hc, Function.update_of_ne hc, Function.update_of_ne hc,
         one_apply_eq]) (fun h => absurd (mem_univ b) h)]
     simp

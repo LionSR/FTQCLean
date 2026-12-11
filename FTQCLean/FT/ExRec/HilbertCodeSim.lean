@@ -676,7 +676,8 @@ theorem encoderMatrix_apply {κ : Type} (F : Steane713.code.Frame (Fin 1) κ)
 
 theorem hadamard_one_apply (s t : Fin 1 → F2) :
     Clifford.hadamard (0 : Fin 1) s t = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * sgn (s 0 * t 0) := by
-  simp only [Clifford.hadamard, Qubit.onSite, Matrix.piKron_apply, Fin.prod_univ_one,
+  simp only [Clifford.hadamard, Qubit.onSite_eq_piKronecker, Matrix.piKronecker_apply,
+      Fin.prod_univ_one,
     Function.update_self, Qubit.hadamard, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
   congr 1
   rcases F2.eq_zero_or_eq_one (s 0) with h | h <;>
@@ -989,7 +990,7 @@ outcome distribution of `C`. -/
 theorem steane_statDist_le {I : Type*} [Fintype I]
     (ν : AdvNoise ((steaneSim C F z).ftNoisy (StripExRec.countBad 1) (steaneSim_correct C F z)
       StripSim.not_countBad_empty) I) {q : ℝ} (hq : 0 ≤ q) (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out C.ideal ≤ (n + 2) * (steaneA.choose (1 + 1) * q ^ (1 + 1)) :=
+    totalVariationDistance ν.out C.ideal ≤ (n + 2) * (steaneA.choose (1 + 1) * q ^ (1 + 1)) :=
   StripSim.statDist_out_le (steaneSim_correct C F z) (card_steaneExRec_le (n := n)) ν hq hν
 
 end Steane

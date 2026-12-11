@@ -66,7 +66,8 @@ On the two `surfaceCode m` patches of the `LatticeSurgery.Seam` modules:
 
 * `SurfaceComputation.hilbertRound`: the outcome of a 15-to-1 round read off from the
   Hilbert-space output of its Kraus operators on the input `Z^{badVec o} |T⟩^{⊗ 15}` (good inputs
-  `|T⟩`, bad inputs `Z|T⟩`, the twirled input model `Distillation.piKron_twirlT_eq_sum`): rejected
+  `|T⟩`, bad inputs `Z|T⟩`, the twirled input model `Distillation.piKronecker_twirlT_eq_sum`):
+  rejected
   if every branch vanishes, good if every branch is a multiple of `|T⟩`, bad otherwise.
 * `SurfaceComputation.hilbertRound_protocol132`: for the Kraus operators of Protocol 13.2
   (`DistillationHilbert.protocol132Kraus`) this is **exactly** `Distillation.combine QRM15`.

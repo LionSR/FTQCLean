@@ -85,11 +85,12 @@ theorem transversalOp_blkCX_mul_cosetEnc {S : Submodule F2 (ι → F2)}
     {U : (lam → F2) →+ (ι → F2)} {c : ℂ} {enc : Matrix (ι → F2) (lam → F2) ℂ}
     (henc : ∀ x l, enc x l = c * if x + U l ∈ S then 1 else 0) (hj : j₁ ≠ j₂) :
     QCode.transversalOp (X := fun _ : ι => F2) (fun _ => blkCX j₁ j₂ F2) *
-        piKron (fun _ : J => enc) =
-      piKron (fun _ : J => enc) * blkCX j₁ j₂ (lam → F2) := by
+        piKronecker (fun _ : J => enc) =
+      piKronecker (fun _ : J => enc) * blkCX j₁ j₂ (lam → F2) := by
   rw [transversalOp_blkCX]
   ext x l
-  rw [blkCX_mul_apply PauliFrame.f2_add_self hj, mul_blkCX_apply, piKron_apply, piKron_apply]
+  rw [blkCX_mul_apply PauliFrame.f2_add_self hj, mul_blkCX_apply, piKronecker_apply,
+      piKronecker_apply]
   have h₂ : j₂ ∈ (univ : Finset J) := Finset.mem_univ _
   have h₁ : j₁ ∈ (univ : Finset J).erase j₂ := Finset.mem_erase.2 ⟨hj, Finset.mem_univ _⟩
   rw [← Finset.mul_prod_erase _ _ h₂, ← Finset.mul_prod_erase _ _ h₁,
@@ -273,8 +274,8 @@ theorem transversalOp_blkCX_mul_encoder {J : Type} [Fintype J] [DecidableEq J] {
     (hu : ∀ j, L.xbar j = Pauli.ofX (u j)) (hv : ∀ j, L.zbar j = Pauli.ofZ (v j))
     (z : L.ZeroState) (hj : j₁ ≠ j₂) :
     QCode.transversalOp (X := fun _ : ι => F2) (fun _ => blkCX j₁ j₂ F2) *
-        piKron (fun _ : J => L.encoderMatrix z) =
-      piKron (fun _ : J => L.encoderMatrix z) * blkCX j₁ j₂ (lam → F2) :=
+        piKronecker (fun _ : J => L.encoderMatrix z) =
+      piKronecker (fun _ : J => L.encoderMatrix z) * blkCX j₁ j₂ (lam → F2) :=
   transversalOp_blkCX_mul_cosetEnc (encoderMatrix_apply hu hv z) hj
 
 /-- The one-qubit `Z^a`. -/
@@ -288,7 +289,7 @@ theorem zPow_mul_self (a : F2) : zPow a * zPow a = 1 := by
 /-- **`Z^{v_j}` is the logical `Z̄_j`** on the encoder of a CSS frame. -/
 theorem piKron_zPow_mul_encoderMatrix (hu : ∀ j, L.xbar j = Pauli.ofX (u j))
     (hv : ∀ j, L.zbar j = Pauli.ofZ (v j)) (z : L.ZeroState) (j : lam) :
-    piKron (fun i => zPow (v j i)) * L.encoderMatrix z =
+    piKronecker (fun i => zPow (v j i)) * L.encoderMatrix z =
       L.encoderMatrix z * Matrix.diagonal fun l => sgn (l j) := by
   classical
   ext x l
@@ -608,7 +609,7 @@ structure ErrBranch (ι : Type) [Fintype ι] [DecidableEq ι] where
   E : Matrix (ι → F2) (ι → F2) ℂ
   /-- The bound on its support. -/
   s : ℕ
-  hE : E ∈ siteErrors (fun _ : ι => F2) s
+  hE : E ∈ ManyBody.weightAtMostOperators (fun _ : ι => F2) s
 
 /-! ### Fault tolerance of the gadgets -/
 
@@ -637,7 +638,8 @@ theorem hv_all : ∀ j, F.zbar j = Pauli.ofZ ((fun _ : Fin 1 => v) j) := fun j =
 omit [Fintype κ] [DecidableEq κ] in
 include hu hv in
 /-- `Z^{v}` is the logical `Z̄` of a CSS frame with one logical qubit. -/
-theorem hU_zPow : piKron (fun i => zPow (v i)) * F.encoderMatrix z = F.encoderMatrix z * zL := by
+theorem hU_zPow : piKronecker (fun i => zPow (v i)) * F.encoderMatrix z = F.encoderMatrix z * zL :=
+    by
   rw [← diagonal_sgn_eq_zL]
   exact piKron_zPow_mul_encoderMatrix (hu_all F hu) (hv_all F hv) z 0
 
@@ -725,7 +727,7 @@ noncomputable def protocol (F : C.toStabCode.Frame (Fin 1) κ) (z : F.toLogicalF
   universal := isUniversal_hadamard_tGate_cnot_fin1
   storage := ⟨ErrBranch ι, fun b => b.E * FT.transversal1 (fun _ => 1), ErrBranch.s⟩
   storage_ft b := F.transversal1_isFTGate z hMin hd (fun _ => SteaneFTProtocol.one_unitary)
-    (by rw [FT.transversal1, Matrix.piKron_one, Matrix.one_mul, Matrix.mul_one]) b.hE
+    (by rw [FT.transversal1, Matrix.piKronecker_one, Matrix.one_mul, Matrix.mul_one]) b.hE
   ec := ⟨KnillBranch C, KnillBranch.op, fun b => b.Φ.card⟩
   ec_ft b := b.isFTEC F z hMin hd
   switch := none
@@ -764,7 +766,8 @@ theorem nonempty_branches (C : CSSCode ι) {κ : Type}
       fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩⟩,
     ⟨⟨0, 0, 0, 0, ∅, fun _ => 1, ⟨fun l hl => absurd hl (Finset.notMem_empty l),
       fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩⟩,
-    ⟨⟨∅, 0, le_rfl, fun _ => 1, fun _ _ => rfl⟩⟩, ⟨⟨1, 0, one_mem_siteErrors 0⟩⟩⟩
+    ⟨⟨∅, 0, le_rfl, fun _ => 1, fun _ _ => rfl⟩⟩, ⟨⟨1, 0, ManyBody.one_mem_weightAtMostOperators
+        0⟩⟩⟩
 
 /-- **Theorem 13.3 for every CSS code with one logical qubit** (Definition 10.5): for a code of
 distance at least `2 t + 1`, a CSS frame of least weight and an encoded zero state exist, so the

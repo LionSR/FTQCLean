@@ -805,7 +805,7 @@ theorem ecPart_correct {j : Fin (n + 2)} (mo : ℕ)
           (Wd Q e₀)ᴴ * X := by
       intro x' hx'
       have hne : x'.1 ≠ x.1 := fun h => hnd.1 (h ▸ List.mem_map_of_mem hx')
-      have hc := commute_of_isBlockLocal (isBlockLocal_kronecker (Matrix.isSupportedOn_one _)
+      have hc := commute_of_isBlockLocal (isBlockLocal_kronecker (ManyBody.isSupportedOn_one _)
         (isSupportedOn_place1 x'.1 ((cB Eb e₀).filt mo))) key.1
         (Finset.disjoint_singleton.2 hne)
       rw [← Matrix.mul_assoc, hc, Matrix.mul_assoc, hPX x' (List.mem_cons_of_mem _ hx')]
@@ -909,7 +909,9 @@ theorem rectsOKAt_of (j : Fin (n + 2)) (h : ∀ (Eb : Type) [Fintype Eb] [Decida
     (CMCircuit.goodLoc_ofKraus (R := relab (A.decRect e₀ r (A.procCut F')) j lab') (j := j)
     (P := (cB Eb e₀).gFilt (A.blk j) (A.sLead F' j)) (A := Aop) A.gateLocal
     ((cB Eb e₀).gFilt_isHermitian _ _) ((cB Eb e₀).gFilt_mul_self _ _)
-    (Matrix.isSupportedOn_piKron_ite _ _) fun m p => ?_), rfl⟩
+    ((show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ _ then _ else 1) _ from
+        ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi)) fun m p => ?_),
+            rfl⟩
   erw [hAop m p, relab_lab]
 
 end Compose

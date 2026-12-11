@@ -89,7 +89,7 @@ theorem statDist_distill_ff_le (ψ : (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ) (hn
     {η : ℝ} (Ψ₀ : StateSp (Cfg (ilevel (comp A M F) (vecMulVec ψ (star ψ)) L).B.L
       (ilevel (comp A M F) (vecMulVec ψ (star ψ)) L).B.Q) H)
     (hΨ₀ : ‖Ψ₀ - vec 0 (encN (comp A M F) (vecMulVec ψ (star ψ)) L ψ) h₀‖ ≤ η) :
-    statDist (outDistQ (fun x => (comp A M F).C.readout
+    totalVariationDistance (outDistQ (fun x => (comp A M F).C.readout
         ((ilevel (comp A M F) (vecMulVec ψ (star ψ)) L).dec
           (regRec (ilevel (comp A M F) (vecMulVec ψ (star ψ)) L).B.prog x.1)))
         (N.evolution Ψ₀))
@@ -98,7 +98,7 @@ theorem statDist_distill_ff_le (ψ : (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ) (hn
         (1 + ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card (comp A M F).C.L -
           1)) + η * (2 + η) / 2 +
         2 * Real.sqrt (Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * p ^ (2 ^ F.dep))) :=
-  (statDist_triangle _ _ _).trans (add_le_add
+  (totalVariationDistance_triangle _ _ _).trans (add_le_add
     (statDist_ff_le_of_near (comp A M F) hn L hq₀ hsmall hth N hN hB h₀ hn₀ Ψ₀ hΨ₀)
     (comp_statDist_le_coh A M F ψ hn hz hp hL))
 
@@ -130,7 +130,7 @@ theorem exists_distill_ff_le {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hlt : q₀ < 1 /
       LeafStoch (leafQ A M (Fac.depth r)) ψ p →
       ∀ N : FFNoise (ilevel (comp A M (Fac.depth r)) (vecMulVec ψ (star ψ)) L) H q₀,
         (∀ κ, (N.N κ).IsIsometric) → (∀ κ, (N.N κ).BathIndep) → ∀ h₀ : H, ‖h₀‖ = 1 →
-        statDist (outDistQ (fun x => (comp A M (Fac.depth r)).C.readout
+        totalVariationDistance (outDistQ (fun x => (comp A M (Fac.depth r)).C.readout
             ((ilevel (comp A M (Fac.depth r)) (vecMulVec ψ (star ψ)) L).dec
               (regRec (ilevel (comp A M (Fac.depth r)) (vecMulVec ψ (star ψ)) L).B.prog x.1)))
             (N.evolution (vec 0 (encN (comp A M (Fac.depth r)) (vecMulVec ψ (star ψ)) L ψ) h₀)))
@@ -144,7 +144,8 @@ theorem exists_distill_ff_le {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hlt : q₀ < 1 /
   have h2 := comp_statDist_le_coh A M (Fac.depth r) ψ hn hz hp0 hLs
   rw [Fac.dep_depth] at h2
   have h3 := sqrt_distill_le (Rm := Rm) hp0 hδ hr
-  refine (statDist_triangle _ ((comp A M (Fac.depth r)).adaptLaw (vecMulVec ψ (star ψ))) _).trans
+  refine (totalVariationDistance_triangle _ ((comp A M (Fac.depth r)).adaptLaw (vecMulVec ψ
+      (star ψ))) _).trans
     ?_
   linarith
 
@@ -182,7 +183,7 @@ statistics of `T† |+⟩` measured in the `X` basis. -/
 theorem exists_tInj_distill_rot {θ : ℝ} (hθ : |θ| < 1 / 10484640) {φ : ℝ}
     (hφ : 105 * Real.sin φ ^ 2 < 1) {δ : ℝ} (hδ : 0 < δ) :
     ∃ r L₀, ∀ L ≥ L₀, ∀ h₀ : H, ‖h₀‖ = 1 →
-      statDist (outDistQ (fun x => (comp (MInj.withWaits MTower.tInj tMag) tMagicD
+      totalVariationDistance (outDistQ (fun x => (comp (MInj.withWaits MTower.tInj tMag) tMagicD
           (Fac.depth r)).C.readout
           ((ilevel (comp (MInj.withWaits MTower.tInj tMag) tMagicD (Fac.depth r))
             (vecMulVec (tRaw r φ) (star (tRaw r φ))) L).dec

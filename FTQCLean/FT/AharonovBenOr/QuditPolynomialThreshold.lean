@@ -242,7 +242,7 @@ stochastic noise of rate at most `q`, the outcome flips are `0` except with prob
 theorem poly_statDist_out_le {I : Type*} [Fintype I] {q : ℝ} (hq : 0 ≤ q)
     (ν : AdvNoise ((protocol (polyCSS hα h0 d t h2t hn) K F₀ hb).ftCircuit (fun _ => false) op
       (fun _ => false) (isDeterministic_zero _ K F₀ hb op)) I) (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out (PauliFrame.pointDistOn 0) ≤
+    totalVariationDistance ν.out (PauliFrame.pointDistOn 0) ≤
       (2 * m + n) * ((exRecBound K F₀ ι).choose (F₀ + 1) * q ^ (F₀ + 1)) :=
   (protocol (polyCSS hα h0 d t h2t hn) K F₀ hb).statDist_out_le _ op _ _
     (exRecSizeLE K (3 * F₀)) hq ν hν
@@ -252,7 +252,7 @@ transversal gates and `X` measurements, where phase errors are the relevant ones
 theorem poly_statDist_out_le_plus {I : Type*} [Fintype I] {q : ℝ} (hq : 0 ≤ q)
     (ν : AdvNoise ((protocol (polyCSS hα h0 d t h2t hn) K F₀ hb).ftCircuit (fun _ => true) op
       (fun _ => true) (isDeterministic_plus _ K F₀ hb op)) I) (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out (PauliFrame.pointDistOn 0) ≤
+    totalVariationDistance ν.out (PauliFrame.pointDistOn 0) ≤
       (2 * m + n) * ((exRecBound K F₀ ι).choose (F₀ + 1) * q ^ (F₀ + 1)) :=
   (protocol (polyCSS hα h0 d t h2t hn) K F₀ hb).statDist_out_le _ op _ _
     (exRecSizeLE K (3 * F₀)) hq ν hν
@@ -307,7 +307,7 @@ theorem zmod_statDist_out_le (K : ℕ) {m n : ℕ} (op : Fin n → PauliFrame.MB
     (ν : AdvNoise ((protocol (zmodCSS p F₀ hp) K F₀ (zmodCSS_t p F₀ hp).ge).ftCircuit
       (fun _ => false) op (fun _ => false)
       (isDeterministic_zero _ K F₀ (zmodCSS_t p F₀ hp).ge op)) I) (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out (PauliFrame.pointDistOn 0) ≤
+    totalVariationDistance ν.out (PauliFrame.pointDistOn 0) ≤
       (2 * m + n) * ((exRecBound K F₀ (Fin (24 * F₀ + 1))).choose (F₀ + 1) * q ^ (F₀ + 1)) :=
   (protocol (zmodCSS p F₀ hp) K F₀ (zmodCSS_t p F₀ hp).ge).statDist_out_le _ op _ _
     (exRecSizeLE K (3 * F₀)) hq ν hν

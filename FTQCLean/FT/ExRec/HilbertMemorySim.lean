@@ -317,7 +317,7 @@ theorem sum_kOf_fib (hP : P.IsHermitian) (hPP : P * P = P)
 ideal instrument with the syndrome operators `A m p P`, completed by `gate ⊗ (1 - P)`, is a
 correct good rectangle with the filter `1 ⊗ P`. -/
 noncomputable def goodLoc_ofKraus (hgate : C.GateLocal blk) (hP : P.IsHermitian)
-    (hPP : P * P = P) (hPl : Matrix.IsSupportedOn (X := fun _ : B => S) P (blk j))
+    (hPP : P * P = P) (hPl : ManyBody.IsSupportedOn (X := fun _ : B => S) P (blk j))
     (hA : ∀ m p, R.op j m p * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ P) =
       C.gate j m (R.lab j p) ⊗ₖ A m p) : GoodLoc R j where
   Pf := (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ P
@@ -349,8 +349,8 @@ noncomputable def goodLoc_ofKraus (hgate : C.GateLocal blk) (hP : P.IsHermitian)
     rcases x with p | a
     · rw [← op_mul_eq_kOf hPP hA m p]
       exact (R.loc_local j m p).mul
-        (HilbertMB.isBlockLocal_kronecker (Matrix.isSupportedOn_one _) hPl)
-    · exact HilbertMB.isBlockLocal_kronecker (hgate j m a) ((Matrix.isSupportedOn_one _).sub hPl)
+        (HilbertMB.isBlockLocal_kronecker (ManyBody.isSupportedOn_one _) hPl)
+    · exact HilbertMB.isBlockLocal_kronecker (hgate j m a) ((ManyBody.isSupportedOn_one _).sub hPl)
   agree m m' σ h1 h2 := by
     set Q := (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ P
     have hQ : Q.IsHermitian := by

@@ -375,26 +375,26 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 /-- **A layer of depolarizing noise** of strength `p` on every qubit of the register: the
 independent product of the single-qubit depolarizing channels. -/
 noncomputable def depolLayer (p : ℝ) : KrausFamily (ι → ZMod 2) (ι → ZMod 2) :=
-  KrausFamily.pi fun _ : ι => depolarizingChannel p
+  ManyBody.prodFamily fun _ : ι => depolarizingChannel p
 
 theorem isTP_depolLayer {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) : (depolLayer (ι := ι) p).IsTP :=
-  KrausFamily.isTP_pi fun _ => isTP_depolarizingChannel hp hp1
+  KrausFamily.IsTP.prodFamily fun _ => isTP_depolarizingChannel hp hp1
 
 /-- The Pauli string `Z^{⊗n}`. -/
 noncomputable def zString : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ :=
-  piKron fun _ : ι => pauliZ
+  piKronecker fun _ : ι => pauliZ
 
 omit [DecidableEq ι] in
 theorem zString_conjTranspose : (zString (ι := ι))ᴴ = zString := by
-  rw [zString, piKron_conjTranspose]
+  rw [zString, conjTranspose_piKronecker]
   simp [pauliZ_conjTranspose]
 
 theorem zString_mul_self : zString (ι := ι) * zString = 1 := by
-  rw [zString, piKron_mul]
-  simp [pauliZ_mul_self, piKron_one]
+  rw [zString, piKronecker_mul]
+  simp [pauliZ_mul_self, piKronecker_one]
 
 theorem trace_zString [Nonempty ι] : (zString (ι := ι)).trace = 0 := by
-  rw [zString, trace_piKron]
+  rw [zString, trace_piKronecker]
   exact Finset.prod_eq_zero (Finset.mem_univ (Classical.arbitrary ι)) trace_pauliZ
 
 omit [DecidableEq ι] in
@@ -411,7 +411,7 @@ theorem depolLayer_map_zString {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) :
   have h1 : (depolarizingChannel p).map pauliZ = (depolLam p : ℂ) • pauliZ := by
     rw [map_depolarizingChannel_eq hp hp1, trace_pauliZ]
     simp
-  rw [zString, depolLayer, KrausFamily.map_pi_piKron]
+  rw [zString, depolLayer, ManyBody.map_prodFamily_piKronecker]
   simp only [h1]
   rw [HermitianErrorBasis.piKron_smul', Finset.prod_const, Finset.card_univ]
 

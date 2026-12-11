@@ -395,7 +395,7 @@ theorem blockExt_tensorPow_one (N : KrausFamily α β) {R : Type}
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   rw [← (Equiv.funUnique (Fin 1) α).symm.sum_comp]
   refine Finset.sum_congr rfl fun a' _ ↦ ?_
-  simp [KrausFamily.tensorPow, KrausFamily.pi_op, piKron_apply, oneRefEquiv]
+  simp [KrausFamily.tensorPow, ManyBody.prodFamily_op, piKronecker_apply, oneRefEquiv]
 
 /-- **`I_max(N^{⊗1}) = I_max(N)`.** -/
 theorem chanMutualInfo_tensorPow_one [Nonempty α] {N : KrausFamily α β} (hN : N.IsTP) :

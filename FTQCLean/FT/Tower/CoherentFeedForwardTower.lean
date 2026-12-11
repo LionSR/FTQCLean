@@ -334,7 +334,7 @@ theorem statDist_ff_le_aux (A : FCircuit Out) {ψ : (A.C.Q → F2) → ℂ}
     (hsmall : (1 + 4 * q₀) ^ 810 ≤ 2) (hth : q₀ ≤ thresholdRate cohS 1)
     (N : FFNoise (ilevel A ρ L) H q₀) (hN : ∀ κ, (N.N κ).IsIsometric)
     (hB : ∀ κ, (N.N κ).BathIndep) (h₀ : H) (hn₀ : ‖h₀‖ = 1) :
-    statDist (outDistQ (fun p => A.C.readout ((ilevel A ρ L).dec
+    totalVariationDistance (outDistQ (fun p => A.C.readout ((ilevel A ρ L).dec
         (regRec (ilevel A ρ L).B.prog p.1))) (N.evolution (vec 0 (encN A ρ L ψ) h₀)))
       (A.adaptLaw ρ) ≤
       2 * ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L - 1) *
@@ -468,7 +468,7 @@ theorem statDist_ff_le_aux (A : FCircuit Out) {ψ : (A.C.Q → F2) → ℂ}
       _ = ε * (2 + ε) := by rw [← Finset.mul_sum, hP1, mul_one]
   have hb' : ‖Bf‖ * (2 * ‖Gf‖ + ‖Bf‖) ≤ ε * (2 * (1 + ε) + ε) := by gcongr
   rw [hev]
-  unfold statDist
+  simp only [totalVariationDistance_eq_half_mul]
   calc 1 / 2 * ∑ x, |outDistQ (fun p => A.C.readout (f p)) (Gf + Bf) x - A.adaptLaw ρ x|
         ≤ 1 / 2 * ∑ x, (|outDistQ (fun p => A.C.readout (f p)) (Gf + Bf) x -
             outDistQ (fun p => A.C.readout (f p)) Gf x| +
@@ -498,7 +498,7 @@ theorem statDist_ff_le (A : FCircuit Out) {ψ : (A.C.Q → F2) → ℂ} (hψ : �
     (L : ℕ) {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hsmall : (1 + 4 * q₀) ^ 810 ≤ 2)
     (hth : q₀ ≤ thresholdRate cohS 1) (N : FFNoise (ilevel A (vecMulVec ψ (star ψ)) L) H q₀)
     (hN : ∀ κ, (N.N κ).IsIsometric) (hB : ∀ κ, (N.N κ).BathIndep) (h₀ : H) (hn₀ : ‖h₀‖ = 1) :
-    statDist (outDistQ (fun p => A.C.readout ((ilevel A (vecMulVec ψ (star ψ)) L).dec
+    totalVariationDistance (outDistQ (fun p => A.C.readout ((ilevel A (vecMulVec ψ (star ψ)) L).dec
         (regRec (ilevel A (vecMulVec ψ (star ψ)) L).B.prog p.1)))
         (N.evolution (vec 0 (encN A (vecMulVec ψ (star ψ)) L ψ) h₀)))
       (A.adaptLaw (vecMulVec ψ (star ψ))) ≤
@@ -525,7 +525,8 @@ theorem exists_level_statDist_ff_le (A : FCircuit Out) {q₀ : ℝ} (hq₀ : 0 �
     ∃ L₀, ∀ L ≥ L₀, ∀ ψ : (A.C.Q → F2) → ℂ, ∑ y, ‖ψ y‖ ^ 2 = 1 →
       ∀ N : FFNoise (ilevel A (vecMulVec ψ (star ψ)) L) H q₀, (∀ κ, (N.N κ).IsIsometric) →
         (∀ κ, (N.N κ).BathIndep) → ∀ h₀ : H, ‖h₀‖ = 1 →
-          statDist (outDistQ (fun p => A.C.readout ((ilevel A (vecMulVec ψ (star ψ)) L).dec
+          totalVariationDistance (outDistQ (fun p => A.C.readout ((ilevel A (vecMulVec ψ (star ψ))
+              L).dec
               (regRec (ilevel A (vecMulVec ψ (star ψ)) L).B.prog p.1)))
               (N.evolution (vec 0 (encN A (vecMulVec ψ (star ψ)) L ψ) h₀)))
             (A.adaptLaw (vecMulVec ψ (star ψ))) ≤ δ := by
@@ -561,7 +562,8 @@ theorem exists_level_polylog_statDist_ff (A : FCircuit Out) {q : ℝ} (hq : 0 < 
     ∃ L : ℕ, (∀ ψ : (A.C.Q → F2) → ℂ, ∑ y, ‖ψ y‖ ^ 2 = 1 →
       ∀ N : FFNoise (ilevel A (vecMulVec ψ (star ψ)) L) H q, (∀ κ, (N.N κ).IsIsometric) →
         (∀ κ, (N.N κ).BathIndep) → ∀ h₀ : H, ‖h₀‖ = 1 →
-          statDist (outDistQ (fun p => A.C.readout ((ilevel A (vecMulVec ψ (star ψ)) L).dec
+          totalVariationDistance (outDistQ (fun p => A.C.readout ((ilevel A (vecMulVec ψ (star ψ))
+              L).dec
               (regRec (ilevel A (vecMulVec ψ (star ψ)) L).B.prog p.1)))
               (N.evolution (vec 0 (encN A (vecMulVec ψ (star ψ)) L ψ) h₀)))
             (A.adaptLaw (vecMulVec ψ (star ψ))) ≤ 4 * δ) ∧
@@ -652,7 +654,7 @@ is within statistical distance `δ` of `((2 + √2) / 4, (2 - √2) / 4)`: the s
 feed-forward would be uniform (`MTower.tInj_noFF`). -/
 theorem exists_level_tInj_rot {θ : ℝ} (hθ : |θ| < 1 / 10484640) {δ : ℝ} (hδ : 0 < δ) :
     ∃ L₀, ∀ L ≥ L₀, ∀ h₀ : H, ‖h₀‖ = 1 →
-      statDist (outDistQ (fun p => tInj.C.readout ((ilevel tInj rhoA L).dec
+      totalVariationDistance (outDistQ (fun p => tInj.C.readout ((ilevel tInj rhoA L).dec
           (regRec (ilevel tInj rhoA L).B.prog p.1)))
           ((rotFF (ilevel tInj rhoA L) (igood_level isDensity_rhoA L) H θ).evolution
             (vec 0 (encN tInj rhoA L MTower.psiA) h₀)))
@@ -695,7 +697,7 @@ theorem statDist_ff_le_of_near (A : FCircuit Out) {ψ : (A.C.Q → F2) → ℂ}
     {η : ℝ} (Ψ₀ : StateSp (Cfg (ilevel A (vecMulVec ψ (star ψ)) L).B.L
       (ilevel A (vecMulVec ψ (star ψ)) L).B.Q) H)
     (hΨ₀ : ‖Ψ₀ - vec 0 (encN A (vecMulVec ψ (star ψ)) L ψ) h₀‖ ≤ η) :
-    statDist (outDistQ (fun p => A.C.readout ((ilevel A (vecMulVec ψ (star ψ)) L).dec
+    totalVariationDistance (outDistQ (fun p => A.C.readout ((ilevel A (vecMulVec ψ (star ψ)) L).dec
         (regRec (ilevel A (vecMulVec ψ (star ψ)) L).B.prog p.1))) (N.evolution Ψ₀))
       (A.adaptLaw (vecMulVec ψ (star ψ))) ≤
       2 * ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L - 1) *
@@ -730,19 +732,23 @@ theorem statDist_ff_le_of_near (A : FCircuit Out) {ψ : (A.C.Q → F2) → ℂ}
     generalize ‖N.evolution (Ψ₀ - v)‖ = x at h0 hd ⊢
     calc x * (2 * 1 + x) ≤ η * (2 * 1 + x) := mul_le_mul_of_nonneg_right hd (by positivity)
       _ ≤ η * (2 + η) := mul_le_mul_of_nonneg_left (by linarith only [hd]) hη
-  have htri : statDist (outDistQ f (N.evolution Ψ₀)) (A.adaptLaw (vecMulVec ψ (star ψ))) ≤
+  have htri : totalVariationDistance (outDistQ f (N.evolution Ψ₀)) (A.adaptLaw (vecMulVec ψ
+      (star ψ))) ≤
       1 / 2 * ∑ o, |outDistQ f (N.evolution Ψ₀) o - outDistQ f (N.evolution v) o| +
-        statDist (outDistQ f (N.evolution v)) (A.adaptLaw (vecMulVec ψ (star ψ))) := by
-    unfold statDist
+        totalVariationDistance (outDistQ f (N.evolution v)) (A.adaptLaw (vecMulVec ψ (star ψ))) :=
+            by
+    simp only [totalVariationDistance_eq_half_mul]
     rw [← mul_add, ← sum_add_distrib]
     gcongr with o
     exact abs_sub_le _ _ _
   refine htri.trans ?_
-  have h1' : statDist (outDistQ f (N.evolution v)) (A.adaptLaw (vecMulVec ψ (star ψ))) ≤
+  have h1' : totalVariationDistance (outDistQ f (N.evolution v)) (A.adaptLaw (vecMulVec ψ (star ψ)))
+      ≤
       2 * ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L - 1) *
         (1 + ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L - 1)) := h1
   have h4 := mul_le_mul_of_nonneg_left (h2.trans h3) (by norm_num : (0 : ℝ) ≤ 1 / 2)
-  generalize statDist (outDistQ f (N.evolution v)) (A.adaptLaw (vecMulVec ψ (star ψ))) = a
+  generalize totalVariationDistance (outDistQ f (N.evolution v)) (A.adaptLaw (vecMulVec ψ (star ψ)))
+      = a
     at h1' ⊢
   generalize 1 / 2 * ∑ o, |outDistQ f (N.evolution Ψ₀) o - outDistQ f (N.evolution v) o| = b
     at h4 ⊢
@@ -767,7 +773,8 @@ statistical distance `δ` of the adaptive Born law of `A` on `ψ`. -/
 theorem exists_level_rot_ff (A : FCircuit Out) {θ : ℝ} (hθ : |θ| < 1 / 10484640) {δ : ℝ}
     (hδ : 0 < δ) :
     ∃ L₀, ∀ L ≥ L₀, ∀ ψ : (A.C.Q → F2) → ℂ, ∀ hψ : ∑ y, ‖ψ y‖ ^ 2 = 1, ∀ h₀ : H, ‖h₀‖ = 1 →
-      statDist (outDistQ (fun p => A.C.readout ((ilevel A (vecMulVec ψ (star ψ)) L).dec
+      totalVariationDistance (outDistQ (fun p => A.C.readout ((ilevel A (vecMulVec ψ (star ψ))
+          L).dec
           (regRec (ilevel A (vecMulVec ψ (star ψ)) L).B.prog p.1)))
           ((rotFF (ilevel A (vecMulVec ψ (star ψ)) L)
             (igood_level (QIn.isDensity_pure (v := ψ) hψ) L) H θ).evolution

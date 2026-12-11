@@ -139,7 +139,7 @@ theorem flipAt_comm (i j : ι) (x : ι → ZMod 2) :
     flipAt_apply_of_ne hki]
 
 theorem zmod2_add_one_ne (a : ZMod 2) : a + 1 ≠ a := by
-  rcases Matrix.zmod_two_cases a with h | h <;> rw [h] <;> decide
+  rcases F2.eq_zero_or_eq_one a with h | h <;> rw [h] <;> decide
 
 theorem zmod2_eq_add_one_of_ne {a b : ZMod 2} (h : a ≠ b) : b = a + 1 := by
   revert a b
@@ -149,7 +149,7 @@ theorem zmod2_eq_add_one_of_ne {a b : ZMod 2} (h : a ≠ b) : b = a + 1 := by
 def bitSign (c : ZMod 2) : ℂ := if c = 0 then 1 else -1
 
 theorem bitSign_add_one (c : ZMod 2) : bitSign (c + 1) = -bitSign c := by
-  rcases Matrix.zmod_two_cases c with h | h <;> rw [h]
+  rcases F2.eq_zero_or_eq_one c with h | h <;> rw [h]
   · change bitSign 1 = -bitSign 0
     simp [bitSign]
   · change bitSign 0 = -bitSign 1
@@ -538,7 +538,7 @@ theorem rswCore_reset_apply (i : ι) (Y : Op ι) : rswCore i 0 0 1 Y = cut i (tw
   ext x y
   rw [rswCore_apply, cut_apply, twirl_apply_eq_symPart]
   by_cases h : x i = y i
-  · rcases Matrix.zmod_two_cases (x i) with hx | hx
+  · rcases F2.eq_zero_or_eq_one (x i) with hx | hx
     · have hy : y i = 0 := h ▸ hx
       simp [hx, hy, bitSign]
       ring

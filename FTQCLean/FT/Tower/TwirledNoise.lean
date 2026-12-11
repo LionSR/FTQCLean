@@ -936,7 +936,7 @@ theorem towerS_twirl_born_statDist_le (C : Circuit Out) (hC : PrepFirstH C.gates
     (c : J → Bool × Bool → ℂ) (ht1 : ∑ σ, tlaw c σ = 1) {p κ : ℝ} (hp0 : 0 ≤ p)
     (hκ : 1 - κ ≤ tlaw c (false, false)) (hth : p + 2 * κ ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (snoisy (towerS C l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (twOut (towerS C l) c ν) (snoisy C).ideal ≤
+    totalVariationDistance (twOut (towerS C l) c ν) (snoisy C).ideal ≤
       Fintype.card C.L * (towerThreshold * ((p + 2 * κ) / towerThreshold) ^ (2 ^ l)) := by
   have hκ0 : 0 ≤ κ := by linarith [tlaw_id_le_one c ht1]
   obtain ⟨ν', hrate, hout⟩ := exists_advNoise_twirl (towerS C l) c ht1 hκ ν
@@ -952,7 +952,8 @@ theorem towerS_twirl_born_threshold (C : Circuit Out) (hC : PrepFirstH C.gates �
     (hκ : 1 - κ ≤ tlaw c (false, false)) (hth : p + 2 * κ < towerThreshold) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ (I : Type) [Fintype I] (ν : AdvNoise (snoisy (towerS C l)) I),
-      (∀ L, ν.rate L ≤ p) → statDist (twOut (towerS C l) c ν) (snoisy C).ideal ≤ ε := by
+      (∀ L, ν.rate L ≤ p) → totalVariationDistance (twOut (towerS C l) c ν) (snoisy C).ideal ≤ ε :=
+          by
   have hκ0 : 0 ≤ κ := by linarith [tlaw_id_le_one c ht1]
   obtain ⟨l₀, hl₀⟩ := exists_level_le 1 one_ne_zero (Nat.cast_nonneg (Fintype.card C.L))
     (thresholdRate_pos (by exact_mod_cast Nat.choose_pos (by norm_num : 2 ≤ 810)))
@@ -969,7 +970,7 @@ stochastic Pauli noise of rate `p`, gives an outcome distribution within
 theorem towerS_ad_born_statDist_le (C : Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog)
     {p γ : ℝ} (hp0 : 0 ≤ p) (hγ0 : 0 ≤ γ) (hγ1 : γ ≤ 1) (hth : p + 2 * γ ≤ towerThreshold)
     (l : ℕ) (ν : AdvNoise (snoisy (towerS C l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (twOut (towerS C l) (adCoef γ) ν) (snoisy C).ideal ≤
+    totalVariationDistance (twOut (towerS C l) (adCoef γ) ν) (snoisy C).ideal ≤
       Fintype.card C.L * (towerThreshold * ((p + 2 * γ) / towerThreshold) ^ (2 ^ l)) :=
   towerS_twirl_born_statDist_le C hC _ (sum_tlaw_adCoef hγ0 hγ1) hp0 (tlaw_adCoef_id hγ0 hγ1)
     hth l ν hν
@@ -980,7 +981,8 @@ theorem towerS_ad_born_threshold (C : Circuit Out) (hC : PrepFirstH C.gates ∅ 
     {p γ : ℝ} (hp0 : 0 ≤ p) (hγ0 : 0 ≤ γ) (hγ1 : γ ≤ 1) (hth : p + 2 * γ < towerThreshold)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ (I : Type) [Fintype I] (ν : AdvNoise (snoisy (towerS C l)) I),
-      (∀ L, ν.rate L ≤ p) → statDist (twOut (towerS C l) (adCoef γ) ν) (snoisy C).ideal ≤ ε :=
+      (∀ L, ν.rate L ≤ p) → totalVariationDistance (twOut (towerS C l) (adCoef γ) ν)
+          (snoisy C).ideal ≤ ε :=
   towerS_twirl_born_threshold C hC _ (sum_tlaw_adCoef hγ0 hγ1) hp0 (tlaw_adCoef_id hγ0 hγ1)
     hth hε
 
@@ -1001,7 +1003,7 @@ twirled amplitude damping of strength `γ = 10⁻⁶` and any adversarial Pauli 
 outputs `1` up to `5 p_th (3·10⁻⁶ / p_th) ^ (2 ^ l)`. -/
 theorem phaseMinus_towerS_ad (l : ℕ) (ν : AdvNoise (snoisy (towerS phaseMinus l)) I)
     (hν : ∀ L, ν.rate L ≤ 1 / 1000000) :
-    statDist (twOut (towerS phaseMinus l) (adCoef (1 / 1000000)) ν)
+    totalVariationDistance (twOut (towerS phaseMinus l) (adCoef (1 / 1000000)) ν)
         (fun b => if b then 1 else 0) ≤
       5 * (towerThreshold * ((3 / 1000000) / towerThreshold) ^ (2 ^ l)) := by
   have h := towerS_ad_born_statDist_le phaseMinus prepFirstH_phaseMinus (p := 1 / 1000000)
@@ -1043,7 +1045,7 @@ theorem adaptive_twirl_statDist_le (c : J → Bool × Bool → ℂ) (ht1 : ∑ �
     {p κ : ℝ} (hp0 : 0 ≤ p) (hκ : 1 - κ ≤ tlaw c (false, false))
     (hth : p + 2 * κ ≤ towerThreshold) (l : ℕ) (ν : AdvNoise (snoisy (level A l).B) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (twPhysLaw (level A l) c ν) A.bornLaw ≤
+    totalVariationDistance (twPhysLaw (level A l) c ν) A.bornLaw ≤
       Fintype.card A.C.L * (towerThreshold * ((p + 2 * κ) / towerThreshold) ^ (2 ^ l)) := by
   have hκ0 : 0 ≤ κ := by linarith [tlaw_id_le_one c ht1]
   obtain ⟨ν', hrate, hw, hr⟩ := exists_advNoise_coins (level A l).B ν
@@ -1078,7 +1080,7 @@ omit [DecidableEq J] [Nonempty J] in
 theorem adaptive_ad_statDist_le {p γ : ℝ} (hp0 : 0 ≤ p) (hγ0 : 0 ≤ γ) (hγ1 : γ ≤ 1)
     (hth : p + 2 * γ ≤ towerThreshold) (l : ℕ) (ν : AdvNoise (snoisy (level A l).B) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (twPhysLaw (level A l) (adCoef γ) ν) A.bornLaw ≤
+    totalVariationDistance (twPhysLaw (level A l) (adCoef γ) ν) A.bornLaw ≤
       Fintype.card A.C.L * (towerThreshold * ((p + 2 * γ) / towerThreshold) ^ (2 ^ l)) :=
   adaptive_twirl_statDist_le _ (sum_tlaw_adCoef hγ0 hγ1) hp0 (tlaw_adCoef_id hγ0 hγ1) hth l ν hν
 

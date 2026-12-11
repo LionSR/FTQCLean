@@ -139,11 +139,12 @@ theorem towerQ_born_exists_level_statDist_le_and_card_le (C : Circuit Out)
     (hC : PrepFirst ∅ C.prog) {p : ℝ} (hp0 : 0 < p) (hp : p < 1 / 327645) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ l : ℕ, (∀ ν : AdvNoise (qnoisy (towerQ C l)) I, (∀ L, ν.rate L ≤ p) →
-        statDist ν.out (qnoisy C).ideal ≤ ε) ∧
+        totalVariationDistance ν.out (qnoisy C).ideal ≤ ε) ∧
       (Fintype.card (towerQ C l).L : ℝ) ≤ 450 *
         max 1 (Real.log (Fintype.card C.L / (327645 * ε)) / Real.log (1 / (327645 * p)))
           ^ Real.logb 2 450 * Fintype.card C.L := by
-  have h := exists_level_statDist_le_and_card_le (Loc := fun k => (towerQ C k).L) (I := I)
+  have h := exists_level_totalVariationDistance_le_and_card_le (Loc := fun k => (towerQ C k).L)
+      (I := I)
     (fun k => qnoisy (towerQ C k)) (c := 327645) (by norm_num) hp0 hp
     (fun k q hq _ => by
       have := towerQ_levelReduces (I := I) C hC k hq
@@ -165,7 +166,7 @@ theorem towerQ_born_exists_level_card_le_pow_nine (C : Circuit Out)
     (hC : PrepFirst ∅ C.prog) {p : ℝ} (hp0 : 0 < p) (hp : p < 1 / 327645) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ l : ℕ, (∀ ν : AdvNoise (qnoisy (towerQ C l)) I, (∀ L, ν.rate L ≤ p) →
-        statDist ν.out (qnoisy C).ideal ≤ ε) ∧
+        totalVariationDistance ν.out (qnoisy C).ideal ≤ ε) ∧
       (Fintype.card (towerQ C l).L : ℝ) ≤ 450 *
         max 1 (Real.log (Fintype.card C.L / (327645 * ε)) / Real.log (1 / (327645 * p))) ^ 9 *
           Fintype.card C.L := by
@@ -829,9 +830,9 @@ ideal one. The threshold `1 / 295425` improves on the all-pairs threshold `1 / 3
 theorem towerQ_born_statDist_le_refined (C : Circuit Out) (hC : PrepFirst ∅ C.prog) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p ≤ 1 / 295425) (l : ℕ) (ν : AdvNoise (qnoisy (towerQ C l)) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (qnoisy C).ideal ≤
+    totalVariationDistance ν.out (qnoisy C).ideal ≤
       Fintype.card C.L * ((295425 * p) ^ (2 ^ l) / 295425) :=
-  statDist_out_ideal_le_of_levelReduces_sq (Loc := fun k => (towerQ C k).L)
+  totalVariationDistance_out_ideal_le_of_levelReduces_sq (Loc := fun k => (towerQ C k).L)
     (fun k => qnoisy (towerQ C k)) (by norm_num) hp0 hp
     (fun k q hq _ => (levelReductionR (towerQ C k) (prepFirst_towerQ C hC k)).levelReduces
       fun L => enumerator_levelReductionR_le _ _ L q) l ν hν
@@ -894,7 +895,7 @@ of `C`, provided `p + 2 p_z ≤ p_th = 1 / 327645`. -/
 theorem towerQ_deph_born_statDist_le (C : Circuit Out) (hC : PrepFirst ∅ C.prog) {p pz : ℝ}
     (hp0 : 0 ≤ p) (h0 : 0 ≤ pz) (h1 : pz ≤ 1) (hth : p + 2 * pz ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (qnoisy (towerQ C l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (dephOutQ (towerQ C l) pz ν) (qnoisy C).ideal ≤
+    totalVariationDistance (dephOutQ (towerQ C l) pz ν) (qnoisy C).ideal ≤
       Fintype.card C.L * (towerThreshold * ((p + 2 * pz) / towerThreshold) ^ (2 ^ l)) := by
   obtain ⟨ν', hrate, hout⟩ := exists_advNoise_deph (towerQ C l) h0 h1 (advNoiseOfQ ν)
   rw [dephOutQ_eq _ (prepFirst_towerQ C hC l), ← hout, qnoisy_ideal, C.bornLaw_zero hC]
@@ -909,7 +910,8 @@ theorem towerQ_deph_born_threshold (C : Circuit Out) (hC : PrepFirst ∅ C.prog)
     (hp0 : 0 ≤ p) (h0 : 0 ≤ pz) (h1 : pz ≤ 1) (hth : p + 2 * pz < towerThreshold) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ (J : Type) [Fintype J] (ν : AdvNoise (qnoisy (towerQ C l)) J),
-      (∀ L, ν.rate L ≤ p) → statDist (dephOutQ (towerQ C l) pz ν) (qnoisy C).ideal ≤ ε := by
+      (∀ L, ν.rate L ≤ p) → totalVariationDistance (dephOutQ (towerQ C l) pz ν) (qnoisy C).ideal ≤
+          ε := by
   obtain ⟨l₀, hl₀⟩ := exists_level_le 1 one_ne_zero (Nat.cast_nonneg (Fintype.card C.L))
     (thresholdRate_pos (by exact_mod_cast Nat.choose_pos (by norm_num : 2 ≤ 810)))
     (by linarith : 0 ≤ p + 2 * pz) hth hε

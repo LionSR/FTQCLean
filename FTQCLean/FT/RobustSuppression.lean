@@ -388,7 +388,7 @@ theorem isEulerianCycle_eulerXZ : IsEulerianCycle xzNext (0, 0) eulerXZ := by
 
 theorem pauliX_mul_xzOp (g : ZMod 2 × ZMod 2) : pauliX * xzOp g = xzOp (xzNext false g) := by
   obtain ⟨a, c⟩ := g
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     simp [xzOp, xzNext, ← mul_assoc, pauliX_mul_self, show (1 : ZMod 2) + 1 = 0 from rfl]
 
 theorem pauliZ_mul_xzOp (g : ZMod 2 × ZMod 2) :
@@ -397,8 +397,8 @@ theorem pauliZ_mul_xzOp (g : ZMod 2 × ZMod 2) :
   have hZX : pauliZ * pauliX = -(pauliX * pauliZ) := by rw [pauliX_mul_pauliZ, neg_neg]
   have h3 : pauliZ * (pauliX * pauliZ) = -pauliX := by
     rw [← mul_assoc, hZX, neg_mul, mul_assoc, pauliZ_mul_self, mul_one]
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases c with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
     simp [xzOp, xzNext, hZX, h3, pauliZ_mul_self, show (1 : ZMod 2) + 1 = 0 from rfl]
 
 omit [DecidableEq b] in

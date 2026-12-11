@@ -114,12 +114,13 @@ theorem local_conj_rep1 {q : Q} {A B : RM Q} (hA : IsLocalMat {q} A) (hB : IsLoc
 theorem onSite_rep1 (q : Q) (Φ : Matrix F2 F2 ℂ →ₗ[ℂ] Matrix F2 F2 ℂ) (σ : Matrix F2 F2 ℂ)
     (e : F2) (S : RM Q) : WaitingAncillas.onSite q Φ (rep1 q σ e S) = rep1 q (Φ σ) e S := by
   ext x' y'
-  have hK : ∀ x y : Q → F2, Matrix.piKron (fun i => (Function.update (fun _ => LinearMap.id) q Φ :
+  have hK : ∀ x y : Q → F2, Matrix.piKronecker (fun i => (Function.update (fun _ => LinearMap.id) q
+      Φ :
       ∀ _ : Q, Matrix F2 F2 ℂ →ₗ[ℂ] Matrix F2 F2 ℂ) i (Matrix.single (x i) (y i) 1)) x' y' =
       Φ (Matrix.single (x q) (y q) 1) (x' q) (y' q) *
         ∏ j ∈ ({q} : Finset Q)ᶜ, Matrix.single (x j) (y j) (1 : ℂ) (x' j) (y' j) := by
     intro x y
-    rw [Matrix.piKron_apply, Fintype.prod_eq_mul_prod_compl q]
+    rw [Matrix.piKronecker_apply, Fintype.prod_eq_mul_prod_compl q]
     congr 1
     · simp
     · refine Finset.prod_congr rfl fun j hj => ?_
@@ -137,7 +138,7 @@ theorem onSite_rep1 (q : Q) (Φ : Matrix F2 F2 ℂ →ₗ[ℂ] Matrix F2 F2 ℂ)
     have hjq : j ≠ q := by simpa using hj
     rw [Function.update_of_ne hjq, Function.update_of_ne hjq]
     exact Matrix.single_apply_same _ _ _
-  change (∑ x, ∑ y, rep1 q σ e S x y • Matrix.piKron fun i => (Function.update
+  change (∑ x, ∑ y, rep1 q σ e S x y • Matrix.piKronecker fun i => (Function.update
     (fun _ => LinearMap.id) q Φ : ∀ _ : Q, Matrix F2 F2 ℂ →ₗ[ℂ] Matrix F2 F2 ℂ) i
       (Matrix.single (x i) (y i) 1)) x' y' = _
   simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, hK]
@@ -758,7 +759,7 @@ globally, not as local faults. -/
 theorem statDist_mwOut_le (B : STower.Circuit Out) {γ η : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1)
     (hη : 0 ≤ η) (hη1 : η ≤ 1) (k : ℕ) {ρ : RM B.Q} (hρ : MTower.IsDensity ρ)
     (ν : AdvNoise (snoisy B) I) :
-    statDist (mwOut B γ η k ρ ν) (coinOut B η ρ ν (fun _ => false)) ≤
+    totalVariationDistance (mwOut B γ η k ρ ν) (coinOut B η ρ ν (fun _ => false)) ≤
       Fintype.card B.L * (1 - γ) ^ k := by
   have hc0 : 0 ≤ (1 - γ) ^ k := pow_nonneg (by linarith) k
   have hc1 : (1 - γ) ^ k ≤ 1 := pow_le_one₀ (by linarith) (by linarith)
@@ -777,7 +778,7 @@ theorem statDist_mwOut_le (B : STower.Circuit Out) {γ η : ℝ} (hγ : 0 ≤ γ
     rw [coinRec_good B η _ d (fun l hl => by
       by_contra h
       exact hd ⟨l, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hl⟩, by simpa using h⟩)]
-  have hmix := statDist_mixture_le (α := Out) hW0 hW1
+  have hmix := totalVariationDistance_mixture_le (α := Out) hW0 hW1
     (fun d => isProbDist_coinOut B hη hη1 hρ ν d) (isProbDist_coinOut B hη hη1 hρ ν _)
     (fun d => ∃ l ∈ P, d l = true) hgood
   rw [mwOut_eq B hγ hγ1 hη hη1]
@@ -804,18 +805,18 @@ theorem towerS_mw_statDist_le (C : STower.Circuit Out) (hC : PrepFirstH C.gates 
     {p γ η : ℝ} (hp0 : 0 ≤ p) (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (hη : 0 ≤ η) (hη1 : η ≤ 1) (k : ℕ)
     (hth : p + (1 - η) ≤ towerThreshold) (l : ℕ) {ρ : RM (towerS C l).Q}
     (hρ : MTower.IsDensity ρ) (ν : AdvNoise (snoisy (towerS C l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (mwOut (towerS C l) γ η k ρ ν) (snoisy C).ideal ≤
+    totalVariationDistance (mwOut (towerS C l) γ η k ρ ν) (snoisy C).ideal ≤
       Fintype.card C.L * (towerThreshold * ((p + (1 - η)) / towerThreshold) ^ (2 ^ l)) +
         Fintype.card (towerS C l).L * (1 - γ) ^ k := by
   obtain ⟨ν', hrate, hout⟩ := exists_advNoise_bath (towerS C l) (prepFirstH_towerS C hC l) hη
     hη1 hρ.trace_eq ν
   have h1 := statDist_mwOut_le (towerS C l) hγ hγ1 hη hη1 k hρ ν
-  have h2 : statDist (coinOut (towerS C l) η ρ ν (fun _ => false)) (snoisy C).ideal ≤
+  have h2 : totalVariationDistance (coinOut (towerS C l) η ρ ν (fun _ => false)) (snoisy C).ideal ≤
       Fintype.card C.L * (towerThreshold * ((p + (1 - η)) / towerThreshold) ^ (2 ^ l)) := by
     rw [← hout]
     exact towerS_born_statDist_le C hC (by linarith) hth l ν' fun L => by
       rw [hrate]; linarith [hν L]
-  linarith [statDist_triangle (mwOut (towerS C l) γ η k ρ ν)
+  linarith [totalVariationDistance_triangle (mwOut (towerS C l) γ η k ρ ν)
     (coinOut (towerS C l) η ρ ν (fun _ => false)) (snoisy C).ideal]
 
 /-- **A threshold for amplitude damping with the literal protocol**: under amplitude damping
@@ -827,7 +828,8 @@ theorem towerS_mw_threshold (C : STower.Circuit Out) (hC : PrepFirstH C.gates �
     (hε : 0 < ε) :
     ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∃ k₀ : ℕ, ∀ k, k₀ ≤ k → ∀ ρ : RM (towerS C l).Q,
       MTower.IsDensity ρ → ∀ (J : Type) [Fintype J] (ν : AdvNoise (snoisy (towerS C l)) J),
-        (∀ L, ν.rate L ≤ p) → statDist (mwOut (towerS C l) γ 1 k ρ ν) (snoisy C).ideal ≤ ε := by
+        (∀ L, ν.rate L ≤ p) → totalVariationDistance (mwOut (towerS C l) γ 1 k ρ ν) (snoisy C).ideal
+            ≤ ε := by
   obtain ⟨l₀, hl₀⟩ := WaitReset.exists_level_le 1 one_ne_zero (th := towerThreshold)
     (Nat.cast_nonneg (Fintype.card C.L)) (by rw [towerThreshold_eq]; norm_num) hp0 hp
     (half_pos hε)

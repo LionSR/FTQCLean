@@ -1127,7 +1127,7 @@ theorem lineLocalize_toleratesRate {N : ℕ} (C : BitCircuit Out) (e : C.Q ≃ F
     (hp : 0 ≤ p) (hlt : p < 1 / 1293063750) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (noisy (ltower 2 (lineLocalized C e) l).C) I, (∀ L, ν.rate L ≤ p) →
-        statDist ν.out (noisy C).ideal ≤ ε := by
+        totalVariationDistance ν.out (noisy C).ideal ≤ ε := by
   have h := line_toleratesRate_five (I := I) (lineLocalized C e) (isNN_lineConv C e) hp hlt
   intro ε hε
   obtain ⟨l₀, hl₀⟩ := h ε hε
@@ -1148,7 +1148,7 @@ theorem demo_line_toleratesRate :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (noisy (ltower 2 (lineLocalized demo (Fintype.equivFin demo.Q)) l).C) Unit,
         (∀ L, ν.rate L ≤ 1 / 10000000000) →
-        statDist ν.out (PauliFrame.pointDistOn (true, false, true)) ≤ ε := by
+        totalVariationDistance ν.out (PauliFrame.pointDistOn (true, false, true)) ≤ ε := by
   have h := lineLocalize_toleratesRate (I := Unit) demo (Fintype.equivFin demo.Q)
     (p := 1 / 10000000000) (by norm_num) (by norm_num)
   rwa [noisy_ideal, demo_outcome] at h

@@ -117,7 +117,7 @@ theorem statDist_born_compiled_lt {T : ℕ} (hT : 0 < T)
     (hl : ∀ i, ∀ M ∈ l i, M ∈ cliffordTRegisterGates ι) {δ : ℝ}
     (hδ : ∀ i, ‖μ i • (l i).prod - (U i : Matrix (ι → F2) (ι → F2) ℂ)‖ < δ)
     {ψ : EuclideanSpace ℂ (ι → F2)} (hψ : ‖ψ‖ = 1) :
-    statDist (born (circuitOut (List.ofFn fun i => (l i).prod).prod ψ))
+    totalVariationDistance (born (circuitOut (List.ofFn fun i => (l i).prod).prod ψ))
       (born (circuitOut (List.ofFn fun i => (U i : Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) <
         T * δ := by
   have hP : ∀ i, μ i • (l i).prod ∈ unitary (Matrix (ι → F2) (ι → F2) ℂ) := fun i =>
@@ -172,13 +172,13 @@ theorem cliffordT_register_compiled_statDist_lt (ι : Type) [Fintype ι] [Decida
         (∀ i, ((w i).length : ℝ) ≤ K * Real.log (2 * T / ε) ^ skExponent) ∧
         (∑ i, ((w i).length : ℝ) ≤ T * (K * Real.log (2 * T / ε) ^ skExponent)) ∧
         ∀ ψ : EuclideanSpace ℂ (ι → F2), ‖ψ‖ = 1 →
-          statDist (born (circuitOut (List.ofFn fun i => (w i).prod).prod ψ))
+          totalVariationDistance (born (circuitOut (List.ofFn fun i => (w i).prod).prod ψ))
               (born (circuitOut (List.ofFn fun i =>
                 (U i : Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε / 2 ∧
           ∀ (D' : (ι → F2) → ℝ) (q pl : ℝ), IsProbDist D' → 0 ≤ q → q ≤ 1 →
             q ≤ pl * ∑ i, ((w i).length : ℝ) →
             pl * (T * (K * Real.log (2 * T / ε) ^ skExponent)) < ε / 2 →
-            statDist (fun x => q * D' x +
+            totalVariationDistance (fun x => q * D' x +
                 (1 - q) * born (circuitOut (List.ofFn fun i => (w i).prod).prod ψ) x)
               (born (circuitOut (List.ofFn fun i =>
                 (U i : Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε := by

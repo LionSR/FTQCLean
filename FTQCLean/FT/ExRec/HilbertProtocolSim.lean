@@ -159,7 +159,7 @@ theorem gDec_mul_apply {e : Rb ≃ D.dec.Index} (he : ∀ k l y, Q.D (l, k) y = 
     (Q.gDec B * M) (l, k) x = ((D.blockDec B).op (fun a => e (k a)) * M) l x := by
   have hrow : ∀ y, Q.gDec B (l, k) y = (D.blockDec B).op (fun a => e (k a)) l y := by
     intro y
-    simp [BlockCode.gDec, piKron_apply, QCode.IdealDecoder.blockDec_op, he]
+    simp [BlockCode.gDec, piKronecker_apply, QCode.IdealDecoder.blockDec_op, he]
   simp only [Matrix.mul_apply, hrow]
 
 /-- **The filters of the blocks in decoded coordinates.** -/
@@ -167,7 +167,7 @@ theorem gDec_conj_blockFilterProj (r : B → ℕ) :
     Q.gDec B * QCode.blockFilterProj (B := B) Cq r * (Q.gDec B)ᴴ =
       (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt univ r := by
   rw [BlockCode.gDec_conj, BlockCode.one_kronecker_gFilt, QCode.blockFilterProj,
-    piKron_conjTranspose, piKron_mul, piKron_mul]
+    conjTranspose_piKronecker, piKronecker_mul, piKronecker_mul]
   congr 2
   funext b
   simp only [Finset.mem_univ, ↓reduceIte]
@@ -180,7 +180,7 @@ theorem isGaMB_of_isFTBlockGate {U : Matrix (B → Lb) (B → Lb) ℂ}
     Q.IsGaMB t univ U op s := by
   obtain ⟨e, he⟩ := hQ.rows
   set Pr := QCode.blockFilterProj (B := B) Cq
-  refine ⟨Matrix.isSupportedOn_univ _, fun r hr => ?_, fun r hr => ?_⟩
+  refine ⟨ManyBody.isSupportedOn_univ _, fun r hr => ?_, fun r hr => ?_⟩
   · have h1 := QCode.mapsBlockFilter_iff_blockFilterProj.1 (h.gpp r hr)
     have h2 := congrArg (fun M => Q.gDec B * M * (Q.gDec B)ᴴ) h1
     rw [BlockCode.gDec_conj_mul, BlockCode.gDec_conj_mul, BlockCode.gDec_conj_mul,
@@ -262,11 +262,11 @@ theorem protocol_gate₁_admissible' {j : Fin (n + 2)} {b : B} (g : P.Gate₁)
 the blocks of the location through a labelling `e` of the blocks. -/
 theorem protocol_gate_admissible' {j : Fin (n + 2)} (g : P.Gate)
     (e : Fin (P.arity g) ≃ {c // c ∈ Λ.blk j})
-    (hj : C.gate j = placeOn (X := fun _ => Lb) (Λ.blk j)
+    (hj : C.gate j = ManyBody.place (X := fun _ => Lb) (Λ.blk j)
       ((P.gateLogical g).submatrix (blkEquiv e Lb) (blkEquiv e Lb)))
     {Fs : Finset Lg} {K : KFam (B → ∀ i, X i)} (hTP : K.IsTP)
     (hK : ∀ a, ∃ (br : (P.gate g).Branch) (c : ℂ), (P.gate g).faults br ≤ Fs.card ∧
-      K.op a = c • placeOn (X := fun _ => ∀ i, X i) (Λ.blk j)
+      K.op a = c • ManyBody.place (X := fun _ => ∀ i, X i) (Λ.blk j)
         (((P.gate g).op br).submatrix (blkEquiv e (∀ i, X i)) (blkEquiv e (∀ i, X i)))) :
     (Q.mbSim C Λ t Le Lg).admGad j Fs K := by
   refine ⟨hTP, fun a => ?_⟩

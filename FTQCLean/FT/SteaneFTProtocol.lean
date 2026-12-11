@@ -219,7 +219,7 @@ structure ErrBranch where
   E : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ
   /-- The bound on its support. -/
   s : ℕ
-  hE : E ∈ siteErrors (fun _ : Fin 7 => F2) s
+  hE : E ∈ ManyBody.weightAtMostOperators (fun _ : Fin 7 => F2) s
 
 theorem hadOne_unitary : hadOne ∈ Matrix.unitaryGroup F2 ℂ := by
   have hH : hadOneᴴ = hadOne := by
@@ -333,7 +333,7 @@ noncomputable def protocol : FTProtocol Steane713.code.codeSpace 1 (Fin 1 → F2
   universal := isUniversal_hadamard_tGate_cnot_fin1
   storage := ⟨ErrBranch, fun b => b.E * FT.transversal1 (fun _ => 1), ErrBranch.s⟩
   storage_ft b := F.transversal1_isFTGate z hMin steane_distGE (fun _ => one_unitary)
-    (by rw [FT.transversal1, Matrix.piKron_one, Matrix.one_mul, Matrix.mul_one]) b.hE
+    (by rw [FT.transversal1, Matrix.piKronecker_one, Matrix.one_mul, Matrix.mul_one]) b.hE
   ec := ⟨KnillBranch, KnillBranch.op, fun b => b.Φ.card⟩
   ec_ft b := b.isFTEC
   switch := none
@@ -364,7 +364,7 @@ theorem nonempty_branches :
     ⟨fun l hl => absurd hl (Finset.notMem_empty l),
       fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩⟩,
     ⟨⟨∅, 0, le_rfl, fun _ => 1, fun _ _ => rfl⟩⟩,
-    ⟨⟨1, 0, one_mem_siteErrors 0⟩⟩⟩
+    ⟨⟨1, 0, ManyBody.one_mem_weightAtMostOperators 0⟩⟩⟩
 
 /-- **Theorem 13.3 for the Steane code**: a universal fault-tolerant protocol in the sense of
 Definition 10.5 (`t = 1`, one logical qubit per block) exists, built from noisy Hilbert-space

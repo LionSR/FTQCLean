@@ -82,7 +82,7 @@ section Reindex
 /-- The regrouping of the configurations of the qubits `B × ι` into the configurations of `B`
 blocks of the qubits `ι`. -/
 abbrev qubitBlocks (B ι : Type) : (B × ι → F2) ≃ (B → ι → F2) :=
-  Register.blocks fun _ : B × ι => F2
+  ManyBody.prodBlockConfigEquiv fun _ : B × ι => F2
 
 variable {B ι : Type} [Fintype B] [DecidableEq B] [Fintype ι] [DecidableEq ι]
 
@@ -91,14 +91,14 @@ qubits** (eq. (11.1)). -/
 theorem submatrix_mem_siteErrors_of_mem_blockErrors {r : B → ℕ}
     {E : Matrix (B → ι → F2) (B → ι → F2) ℂ} (hE : E ∈ blockErrors (fun _ : ι => F2) r) :
     E.submatrix (qubitBlocks B ι) (qubitBlocks B ι) ∈
-      siteErrors (fun _ : B × ι => F2) (∑ a, r a) := by
+      ManyBody.weightAtMostOperators (fun _ : B × ι => F2) (∑ a, r a) := by
   classical
   let φ : Matrix (B → ι → F2) (B → ι → F2) ℂ →ₗ[ℂ] Matrix (B × ι → F2) (B × ι → F2) ℂ :=
     { toFun := fun M => M.submatrix (qubitBlocks B ι) (qubitBlocks B ι)
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl }
   have h : blockErrors (B := B) (fun _ : ι => F2) r ≤
-      (siteErrors (fun _ : B × ι => F2) (∑ a, r a)).comap φ := by
+      (ManyBody.weightAtMostOperators (fun _ : B × ι => F2) (∑ a, r a)).comap φ := by
     refine blockErrors_le_of_forall fun S hS e he => ?_
     let T : Finset (B × ι) :=
       Finset.univ.biUnion fun a => (S a).map ⟨fun i => (a, i), Prod.mk_right_injective a⟩
@@ -108,11 +108,11 @@ theorem submatrix_mem_siteErrors_of_mem_blockErrors {r : B → ℕ}
     have hcard : T.card ≤ ∑ a, r a :=
       (Finset.card_biUnion_le).trans (Finset.sum_le_sum fun a _ => by
         rw [Finset.card_map]; exact hS a)
-    change (Matrix.piKron fun a => Matrix.piKron (e a)).submatrix (qubitBlocks B ι)
-      (qubitBlocks B ι) ∈ siteErrors (fun _ : B × ι => F2) (∑ a, r a)
-    have heq : (Matrix.piKron fun a => Matrix.piKron (e a)).submatrix (qubitBlocks B ι)
-        (qubitBlocks B ι) = Matrix.piKron fun p : B × ι => if p ∈ T then e p.1 p.2 else 1 := by
-      rw [Matrix.piKron_prod (fun p : B × ι => if p ∈ T then e p.1 p.2 else 1)]
+    change (Matrix.piKronecker fun a => Matrix.piKronecker (e a)).submatrix (qubitBlocks B ι)
+      (qubitBlocks B ι) ∈ ManyBody.weightAtMostOperators (fun _ : B × ι => F2) (∑ a, r a)
+    have heq : (Matrix.piKronecker fun a => Matrix.piKronecker (e a)).submatrix (qubitBlocks B ι)
+        (qubitBlocks B ι) = Matrix.piKronecker fun p : B × ι => if p ∈ T then e p.1 p.2 else 1 := by
+      rw [Matrix.piKronecker_prod (fun p : B × ι => if p ∈ T then e p.1 p.2 else 1)]
       congr 2
       funext a
       congr 1
@@ -121,12 +121,15 @@ theorem submatrix_mem_siteErrors_of_mem_blockErrors {r : B → ℕ}
       · rfl
       · exact he a i fun hi => h ((hT _).2 hi)
     rw [heq]
-    exact (Matrix.isSupportedOn_piKron_ite T _).mem_siteErrors hcard
+    exact ((show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ T then _ else 1) T from
+        ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right
+            hi)).mem_weightAtMostOperators
+            hcard
   exact h hE
 
 /-- **An error on at most `R` qubits is an error on at most `R` qubits of every block.** -/
 theorem submatrix_symm_mem_blockErrors {R : ℕ} {E : Matrix (B × ι → F2) (B × ι → F2) ℂ}
-    (hE : E ∈ siteErrors (fun _ : B × ι => F2) R) :
+    (hE : E ∈ ManyBody.weightAtMostOperators (fun _ : B × ι => F2) R) :
     E.submatrix (qubitBlocks B ι).symm (qubitBlocks B ι).symm ∈
       blockErrors (B := B) (fun _ : ι => F2) (fun _ => R) := by
   classical
@@ -139,10 +142,10 @@ theorem submatrix_symm_mem_blockErrors {R : ℕ} {E : Matrix (B × ι → F2) (B
     (fun _ => R)).comap φ)).mpr ?_ h
   rintro _ ⟨S, hS, b, rfl⟩
   rw [SetLike.mem_coe, Submodule.mem_comap]
-  change (Matrix.piKron fun p : B × ι => if p ∈ S then b p else 1).submatrix
+  change (Matrix.piKronecker fun p : B × ι => if p ∈ S then b p else 1).submatrix
     (qubitBlocks B ι).symm (qubitBlocks B ι).symm ∈
       blockErrors (B := B) (fun _ : ι => F2) (fun _ => R)
-  rw [Matrix.piKron_prod, Matrix.submatrix_submatrix]
+  rw [Matrix.piKronecker_prod, Matrix.submatrix_submatrix]
   simp only [Equiv.self_comp_symm, Matrix.submatrix_id_id]
   refine piKron_mem_blockErrors fun a => ?_
   let Sa : Finset ι := Finset.univ.filter fun i => (a, i) ∈ S
@@ -154,13 +157,16 @@ theorem submatrix_symm_mem_blockErrors {R : ℕ} {E : Matrix (B × ι → F2) (B
       Function.Embedding.coeFn_mk] at hp
     obtain ⟨i, hi, rfl⟩ := hp
     exact hi
-  have heq : (Matrix.piKron fun i : ι => if (a, i) ∈ S then b (a, i) else 1) =
-      Matrix.piKron fun i : ι => if i ∈ Sa then b (a, i) else 1 := by
+  have heq : (Matrix.piKronecker fun i : ι => if (a, i) ∈ S then b (a, i) else 1) =
+      Matrix.piKronecker fun i : ι => if i ∈ Sa then b (a, i) else 1 := by
     congr 1
     funext i
     simp [Sa]
   rw [heq]
-  exact (Matrix.isSupportedOn_piKron_ite Sa _).mem_siteErrors hSa
+  exact ((show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ Sa then _ else 1) Sa from
+      ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right
+          hi)).mem_weightAtMostOperators
+          hSa
 
 end Reindex
 
@@ -208,7 +214,7 @@ theorem comp_symm_mem_blockFilterSpace (D : IdealDecoder (X := fun _ : ι => F2)
     {R : ℕ} {ψ : (B × ι → F2) → ℂ} (hψ : ψ ∈ filterSpace (X := fun _ : B × ι => F2) Cp R) :
     ψ ∘ (qubitBlocks B ι).symm ∈ blockFilterSpace C (fun _ : B => R) := by
   rw [filterSpace_eq_errorRange Dp.enc] at hψ
-  have h : errorRange Dp.enc.toMatrix (siteErrors (fun _ : B × ι => F2) R) ≤
+  have h : errorRange Dp.enc.toMatrix (ManyBody.weightAtMostOperators (fun _ : B × ι => F2) R) ≤
       (blockFilterSpace C (fun _ : B => R)).comap
         (LinearMap.funLeft ℂ ℂ (qubitBlocks B ι).symm) := by
     refine Submodule.span_le.mpr ?_
@@ -425,13 +431,14 @@ variable {B ι lam : Type} [Fintype B] [DecidableEq B] [Fintype ι] [DecidableEq
 on the qubits `B × ι` and the logical qubits `B × lam`. -/
 noncomputable def blockPowerEnc (B : Type) [Fintype B] :
     Matrix (B × ι → F2) (B × lam → F2) ℂ :=
-  (Matrix.piKron fun _ : B => L.encoderMatrix z).submatrix (qubitBlocks B ι) (qubitBlocks B lam)
+  (Matrix.piKronecker fun _ : B => L.encoderMatrix z).submatrix (qubitBlocks B ι) (qubitBlocks B
+      lam)
 
 /-- The product encoder is an isometry. -/
 theorem blockPowerEnc_isometry : (L.blockPowerEnc z B)ᴴ * L.blockPowerEnc z B = 1 := by
   rw [blockPowerEnc, Matrix.conjTranspose_submatrix, Matrix.submatrix_mul_equiv,
-    Matrix.piKron_conjTranspose, Matrix.piKron_mul]
-  simp only [L.conjTranspose_encoderMatrix_mul_self z, Matrix.piKron_one]
+    Matrix.conjTranspose_piKronecker, Matrix.piKronecker_mul]
+  simp only [L.conjTranspose_encoderMatrix_mul_self z, Matrix.piKronecker_one]
   ext x y
   simp [Matrix.one_apply]
 
@@ -443,7 +450,7 @@ theorem toMatrix_blockProd_mul_blockPowerEnc {M : B → Pauli ι} {N : B → Pau
     toMatrix (blockProd M) * L.blockPowerEnc z B =
       L.blockPowerEnc z B * toMatrix (blockProd N) := by
   rw [toMatrix_blockProd, toMatrix_blockProd, blockPowerEnc, Matrix.submatrix_mul_equiv,
-    Matrix.submatrix_mul_equiv, Matrix.piKron_mul, Matrix.piKron_mul]
+    Matrix.submatrix_mul_equiv, Matrix.piKronecker_mul, Matrix.piKronecker_mul]
   simp_rw [h]
 
 /-- An operator placed in a block acts on the product encoder as its logical operator placed in

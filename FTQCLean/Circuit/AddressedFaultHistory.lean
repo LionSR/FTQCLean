@@ -20,7 +20,7 @@ one arbitrary replacement on its declared physical ports. -/
 inductive Step (X : S → Type) [∀ s, Fintype (X s)] [∀ s, DecidableEq (X s)] where
   | ideal (g : Gate X)
   | replaced (g : Gate X) (F : Matrix (Config X) (Config X) ℂ)
-      (hF : F ∈ supportedOperators X g.ports)
+      (hF : F ∈ ManyBody.supportedOperators X g.ports)
 
 def Step.gate : Step X → Gate X
   | .ideal g | .replaced g _ _ => g
@@ -58,7 +58,7 @@ def historyForward : List (Step X) → Finset S
 times the ideal circuit. The factorization is an exact matrix equality,
 including when some replacement terms have zero amplitude. -/
 theorem evalHistory_factor (steps : List (Step X)) :
-    ∃ E ∈ supportedOperators X (historyForward steps),
+    ∃ E ∈ ManyBody.supportedOperators X (historyForward steps),
       evalHistory steps = E * eval (steps.map Step.gate) := by
   induction steps with
   | nil => exact ⟨1, one_mem _, (Matrix.one_mul 1).symm⟩
@@ -73,8 +73,8 @@ theorem evalHistory_factor (steps : List (Step X)) :
       obtain ⟨A, hA, hAeq⟩ := replace_one [] (rest.map Step.gate) g F hF
       have heq : eval (rest.map Step.gate) * F = A * eval (g :: rest.map Step.gate) := by
         simpa only [eval, Matrix.mul_one, List.nil_append] using hAeq
-      refine ⟨E * A, mul_mem (supportedOperators_mono Finset.subset_union_right hE)
-        (supportedOperators_mono Finset.subset_union_left hA), ?_⟩
+      refine ⟨E * A, mul_mem (ManyBody.supportedOperators_mono Finset.subset_union_right hE)
+        (ManyBody.supportedOperators_mono Finset.subset_union_left hA), ?_⟩
       change evalHistory rest * F = (E * A) * eval (g :: rest.map Step.gate)
       rw [hEq, Matrix.mul_assoc, heq, Matrix.mul_assoc]
 

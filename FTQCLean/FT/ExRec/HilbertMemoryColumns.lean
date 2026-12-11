@@ -197,11 +197,11 @@ transversal operator with the single nontrivial column `i`. -/
 theorem dsl_eq_column [DecidableEq Q] {M : Matrix ((Q × MQ → F2) × (Q × MQ → Eb))
     ((Q × MQ → F2) × (Q × MQ → Eb)) ℂ} {S : Finset Q} {i : Fin 7}
     (hM : IsBlockLocal M (S ×ˢ {dq i})) (u u' : Q → EM Eb) :
-    dsl u u' M = placeOn (X := fun _ => Fin 7 → F2) S
+    dsl u u' M = ManyBody.place (X := fun _ => Fin 7 → F2) S
       (QCode.transversalOp (X := fun _ : Fin 7 => F2)
         (Function.update (fun _ => 1) i (colKM u u' M S i))) := by
   ext y y'
-  rw [placeOn_apply, DepthOne.transversalOp_update_apply]
+  rw [ManyBody.place_apply, DepthOne.transversalOp_update_apply]
   by_cases hA : AgreeOffM S i u u'
   · by_cases hy : ∀ c k, ¬(c ∈ S ∧ k = i) → y c k = y' c k
     · have h1 : ∀ v ∉ S, y v = y' v := fun v hv => funext fun k => hy v k fun h => hv h.1
@@ -301,12 +301,13 @@ theorem colKM_ideal [DecidableEq Q] (u u' : Q → EM Eb) (S : Finset Q)
 omit [DecidableEq Q] in
 theorem placeOn_update_smulM [DecidableEq Q] (S : Finset Q) (i : Fin 7) (c : ℂ)
     (K : Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ) :
-    placeOn (X := fun _ => Fin 7 → F2) S (QCode.transversalOp (X := fun _ : Fin 7 => F2)
+    ManyBody.place (X := fun _ => Fin 7 → F2) S (QCode.transversalOp (X := fun _ : Fin 7 => F2)
       (Function.update (fun _ => 1) i (c • K))) =
-    c • placeOn (X := fun _ => Fin 7 → F2) S (QCode.transversalOp (X := fun _ : Fin 7 => F2)
+    c • ManyBody.place (X := fun _ => Fin 7 → F2) S (QCode.transversalOp (X := fun _ : Fin 7 => F2)
       (Function.update (fun _ => 1) i K)) := by
   ext y y'
-  simp only [placeOn_apply, DepthOne.transversalOp_update_apply, Matrix.smul_apply, smul_eq_mul]
+  simp only [ManyBody.place_apply, DepthOne.transversalOp_update_apply, Matrix.smul_apply,
+      smul_eq_mul]
   split_ifs <;> simp
 
 end Column
@@ -323,20 +324,20 @@ def partG (S : Finset Q) (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c 
     (Fs : Finset (Fin 7)) (m : ℕ) : Set (Matrix (Q → Fin 7 → F2) (Q → Fin 7 → F2) ℂ) :=
   {M | ∃ W : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ,
     (∀ i : Fin 7, m ≤ i.val → W i = 1) ∧ (∀ i : Fin 7, i.val < m → i ∉ Fs → W i = V i) ∧
-      M = placeOn (X := fun _ => Fin 7 → F2) S
+      M = ManyBody.place (X := fun _ => Fin 7 → F2) S
         (QCode.transversalOp (X := fun _ : Fin 7 => F2) W)}
 
 /-- The operators of the column `i`: the column gate if `i` is good, anything if it is faulty. -/
 def colG (S : Finset Q) (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ)
     (Fs : Finset (Fin 7)) (i : Fin 7) : Set (Matrix (Q → Fin 7 → F2) (Q → Fin 7 → F2) ℂ) :=
   {M | ∃ K : Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ, (i ∈ Fs ∨ K = V i) ∧
-    M = placeOn (X := fun _ => Fin 7 → F2) S
+    M = ManyBody.place (X := fun _ => Fin 7 → F2) S
       (QCode.transversalOp (X := fun _ : Fin 7 => F2) (Function.update (fun _ => 1) i K))}
 
 theorem one_mem_partG (S : Finset Q) (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ)
     (Fs : Finset (Fin 7)) : 1 ∈ partG S V Fs 0 :=
   ⟨fun _ => 1, fun _ _ => rfl, fun i hi => absurd hi (Nat.not_lt_zero _), by
-    rw [QCode.transversalOp_one, placeOn_one]⟩
+    rw [QCode.transversalOp_one, ManyBody.place_one]⟩
 
 theorem colG_mul_partG (S : Finset Q)
     (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ) (Fs : Finset (Fin 7))
@@ -352,8 +353,8 @@ theorem colG_mul_partG (S : Finset Q)
       exact hK.resolve_left hlF
     · rw [Function.update_of_ne hli]
       exact hW2 l (by have : l.val ≠ i.val := fun h => hli (Fin.ext h); omega) hlF
-  · change placeOn _ _ * placeOn _ _ = _
-    rw [← placeOn_mul, QCode.transversalOp_mul]
+  · change ManyBody.place _ _ * ManyBody.place _ _ = _
+    rw [← ManyBody.place_mul, QCode.transversalOp_mul]
     congr 2
     funext l
     by_cases hli : l = i
@@ -391,11 +392,11 @@ theorem isGaMB_of_mem_span_partG (S : Finset Q)
     (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ) (hV : ∀ i, (V i)ᴴ * V i = 1)
     {U : Matrix ({c // c ∈ S} → Fin 1 → F2) ({c // c ∈ S} → Fin 1 → F2) ℂ}
     (hU : QCode.transversalOp (X := fun _ : Fin 7 => F2) V *
-      piKron (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) =
-      piKron (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) * U)
+      piKronecker (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) =
+      piKronecker (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) * U)
     (Fs : Finset (Fin 7)) {M : Matrix (Q → Fin 7 → F2) (Q → Fin 7 → F2) ℂ}
     (hM : M ∈ Submodule.span ℂ (partG S V Fs 7)) :
-    DepthOne.sCode.IsGaMB 1 S (Matrix.placeOn (X := fun _ => Fin 1 → F2) S U) M Fs.card := by
+    DepthOne.sCode.IsGaMB 1 S (ManyBody.place (X := fun _ => Fin 1 → F2) S U) M Fs.card := by
   induction hM using Submodule.span_induction with
   | mem x hx =>
     obtain ⟨W, -, hW2, rfl⟩ := hx
@@ -507,7 +508,7 @@ variable {Q : Type} [DecidableEq Q]
 
 theorem place1_single {q : Q} (v : Matrix F2 F2 ℂ) :
     place1 (⟨q, Finset.mem_singleton_self q⟩ : {c // c ∈ ({q} : Finset Q)}) v =
-      piKron fun _ : {c // c ∈ ({q} : Finset Q)} => v := by
+      piKronecker fun _ : {c // c ∈ ({q} : Finset Q)} => v := by
   rw [place1]
   congr 1
   funext c
@@ -516,7 +517,7 @@ theorem place1_single {q : Q} (v : Matrix F2 F2 ℂ) :
 
 theorem place1_single' {q : Q} {Y : Type} [DecidableEq Y] (v : Matrix Y Y ℂ) :
     place1 (⟨q, Finset.mem_singleton_self q⟩ : {c // c ∈ ({q} : Finset Q)}) v =
-      piKron fun _ : {c // c ∈ ({q} : Finset Q)} => v := by
+      piKronecker fun _ : {c // c ∈ ({q} : Finset Q)} => v := by
   rw [place1]
   congr 1
   funext c
@@ -525,35 +526,35 @@ theorem place1_single' {q : Q} {Y : Type} [DecidableEq Y] (v : Matrix Y Y ℂ) :
 
 omit [DecidableEq Q] in
 theorem transversalOp_const {B : Type} [Fintype B] (v : Matrix F2 F2 ℂ) :
-    QCode.transversalOp (X := fun _ : Fin 7 => F2) (fun _ => piKron fun _ : B => v) =
-      piKron fun _ : B => piKron fun _ : Fin 7 => v := by
+    QCode.transversalOp (X := fun _ : Fin 7 => F2) (fun _ => piKronecker fun _ : B => v) =
+      piKronecker fun _ : B => piKronecker fun _ : Fin 7 => v := by
   ext σ τ
-  rw [QCode.transversalOp_apply, piKron_apply]
-  simp only [piKron_apply]
+  rw [QCode.transversalOp_apply, piKronecker_apply]
+  simp only [piKronecker_apply]
   exact Finset.prod_comm
 
 /-- **A transversal gate on one block implementing `u` on the encoder.** -/
 theorem hU_single (q : Q) (v : Matrix F2 F2 ℂ) (u : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ)
-    (h : piKron (fun _ : Fin 7 => v) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
+    (h : piKronecker (fun _ : Fin 7 => v) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
       DepthOne.sFrame.encoderMatrix DepthOne.sZero * u) :
     QCode.transversalOp (X := fun _ : Fin 7 => F2)
         (fun _ => place1 (⟨q, Finset.mem_singleton_self q⟩ : {c // c ∈ ({q} : Finset Q)}) v) *
-      piKron (fun _ : {c // c ∈ ({q} : Finset Q)} =>
+      piKronecker (fun _ : {c // c ∈ ({q} : Finset Q)} =>
         DepthOne.sFrame.encoderMatrix DepthOne.sZero) =
-      piKron (fun _ : {c // c ∈ ({q} : Finset Q)} =>
+      piKronecker (fun _ : {c // c ∈ ({q} : Finset Q)} =>
         DepthOne.sFrame.encoderMatrix DepthOne.sZero) *
         place1 (⟨q, Finset.mem_singleton_self q⟩ : {c // c ∈ ({q} : Finset Q)}) u := by
-  rw [place1_single, place1_single', transversalOp_const, piKron_mul, piKron_mul]
+  rw [place1_single, place1_single', transversalOp_const, piKronecker_mul, piKronecker_mul]
   congr 1
   funext _
   exact h
 
 theorem placeOn_single [Fintype Q] (q : Q) (u : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) :
-    Matrix.placeOn (X := fun _ => Fin 1 → F2) ({q} : Finset Q)
+    ManyBody.place (X := fun _ => Fin 1 → F2) ({q} : Finset Q)
         (place1 (⟨q, Finset.mem_singleton_self q⟩ : {c // c ∈ ({q} : Finset Q)}) u) =
       place1 q u := by
   ext σ τ
-  rw [placeOn_apply, place1_apply', place1_apply' q]
+  rw [ManyBody.place_apply, place1_apply', place1_apply' q]
   have hu : ∀ c : {c // c ∈ ({q} : Finset Q)}, c = ⟨q, Finset.mem_singleton_self q⟩ :=
     fun c => Subtype.ext (Finset.mem_singleton.1 c.2)
   rw [ite_eq_left fun c hc => absurd (hu c) hc, mul_one]
@@ -580,7 +581,8 @@ omit [DecidableEq Q] in
 theorem hadamard_submatrix_eF :
     (Clifford.hadamard (0 : Fin 1)).submatrix eF eF = hadM := by
   ext a b
-  rw [submatrix_apply, Clifford.hadamard, Qubit.onSite, piKron_apply, Fintype.prod_unique]
+  rw [submatrix_apply, Clifford.hadamard, Qubit.onSite_eq_piKronecker, piKronecker_apply,
+      Fintype.prod_unique]
   simp only [Fin.default_eq_zero, Function.update_self]
   change Qubit.hadamard a b = hb a b
   rw [Qubit.hadamard, hb, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
@@ -614,7 +616,7 @@ theorem pauliM_eq (x z : F2) :
     simp [pauliM, Matrix.mul_apply, f2_val_one, f2_one_add_one, Matrix.one_apply]
 
 theorem hU_pauliM (x z : F2) :
-    piKron (fun _ : Fin 7 => pauliM x z) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
+    piKronecker (fun _ : Fin 7 => pauliM x z) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
       DepthOne.sFrame.encoderMatrix DepthOne.sZero * pauliL x z := by
   have hx := SteaneMagicDet.hU_xOne (z := DepthOne.sZero) DepthOne.sFrame_zbar
     DepthOne.sFrame_xbar
@@ -622,19 +624,19 @@ theorem hU_pauliM (x z : F2) :
     DepthOne.sFrame_xbar
   rw [xOne_eq] at hx
   rw [zOne_eq] at hz
-  have hX : piKron (fun _ : Fin 7 => if x = 1 then pauliM 1 0 else 1) *
+  have hX : piKronecker (fun _ : Fin 7 => if x = 1 then pauliM 1 0 else 1) *
       DepthOne.sFrame.encoderMatrix DepthOne.sZero = DepthOne.sFrame.encoderMatrix DepthOne.sZero *
         (if x = 1 then SteaneMagicDet.xL else 1) := by
     split_ifs
     · exact hx
-    · rw [piKron_one, Matrix.one_mul, Matrix.mul_one]
-  have hZ : piKron (fun _ : Fin 7 => if z = 1 then pauliM 0 1 else 1) *
+    · rw [piKronecker_one, Matrix.one_mul, Matrix.mul_one]
+  have hZ : piKronecker (fun _ : Fin 7 => if z = 1 then pauliM 0 1 else 1) *
       DepthOne.sFrame.encoderMatrix DepthOne.sZero = DepthOne.sFrame.encoderMatrix DepthOne.sZero *
         (if z = 1 then SteaneMagicT.zL else 1) := by
     split_ifs
     · exact hz
-    · rw [piKron_one, Matrix.one_mul, Matrix.mul_one]
-  rw [pauliM_eq, ← piKron_mul, Matrix.mul_assoc, hZ, ← Matrix.mul_assoc, hX, pauliL,
+    · rw [piKronecker_one, Matrix.one_mul, Matrix.mul_one]
+  rw [pauliM_eq, ← piKronecker_mul, Matrix.mul_assoc, hZ, ← Matrix.mul_assoc, hX, pauliL,
     Matrix.mul_assoc]
 
 omit [DecidableEq Q] in
@@ -663,7 +665,8 @@ theorem pauliL_submatrix_eF (x z : F2) : (pauliL x z).submatrix eF eF = pauliM x
     · exact hzL
     · exact submatrix_one_equiv eF
 
-theorem hU_hadM : piKron (fun _ : Fin 7 => hadM) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
+theorem hU_hadM : piKronecker (fun _ : Fin 7 => hadM) * DepthOne.sFrame.encoderMatrix DepthOne.sZero
+    =
     DepthOne.sFrame.encoderMatrix DepthOne.sZero * Clifford.hadamard (0 : Fin 1) :=
   SteaneFTProtocol.hU_hadOne DepthOne.sFrame_zbar DepthOne.sFrame_xbar
 
@@ -769,8 +772,8 @@ theorem colGad_isGaMB (e₀ : EM Eb) {j : Fin (n + 2)} (S : Finset Q)
     (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ) (hV : ∀ i, (V i)ᴴ * V i = 1)
     {US : Matrix ({c // c ∈ S} → Fin 1 → F2) ({c // c ∈ S} → Fin 1 → F2) ℂ}
     (hU : QCode.transversalOp (X := fun _ : Fin 7 => F2) V *
-      piKron (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) =
-      piKron (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) * US)
+      piKronecker (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) =
+      piKronecker (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) * US)
     (hlen : 7 ≤ (A.kind j).len) (P : (Q × MQ → F2) → Prop)
     (hP : ∀ (y : Fin (A.nc + 2)), A.off j ≤ y.val → y.val < A.off j + 7 → ∀ m k, P m →
       P (A.compile.vnxt r.toViewRealization y m k))
@@ -779,7 +782,7 @@ theorem colGad_isGaMB (e₀ : EM Eb) {j : Fin (n + 2)} (S : Finset Q)
       ∀ o, (A.compile.kind (A.segLoc j i.val)).op.gate m o = liftI (colιM S i) (V i))
     (m : Q × MQ → F2) (hm : P m)
     (p : A.compile.PathIdx r.toViewRealization (finRng (A.nc + 2) (A.off j) 7)) :
-    (cB Eb e₀).IsGaMB 1 S ((Matrix.placeOn (X := fun _ => Fin 1 → F2) S US).submatrix
+    (cB Eb e₀).IsGaMB 1 S ((ManyBody.place (X := fun _ => Fin 1 → F2) S US).submatrix
         (eFQ Q) (eFQ Q))
       ((A.compile.pathOp r.toViewRealization (finRng (A.nc + 2) (A.off j) 7) m p).submatrix
         (blkM Q Eb) (blkM Q Eb)) (A.stretchFaults F' j 0 7).card := by
@@ -804,7 +807,7 @@ theorem colGad_isGaMB (e₀ : EM Eb) {j : Fin (n + 2)} (S : Finset Q)
         (by omega) _ rfl m p hm u u'))
     obtain ⟨hsupp, hgate⟩ := hcol i m' hm'
     rw [← hseg i y hy] at hsupp hgate
-    refine ⟨Matrix.IsSupportedOn.mono (r.loc_local y m' k) hsupp, fun hi => ?_⟩
+    refine ⟨ManyBody.IsSupportedOn.mono (r.loc_local y m' k) hsupp, fun hi => ?_⟩
     have hF : y ∉ F' := fun h => hi (by
       rw [colF, mem_filter]
       exact ⟨mem_univ _, by rw [← hseg i y hy]; exact h⟩)
@@ -842,7 +845,7 @@ theorem cxQ_eq_blkCX {S : Finset Q} (a b : {c // c ∈ S}) : cxQ a b = Stab.blkC
 theorem cxL_submatrix {q q' : Q} (hqq : q ≠ q') :
     (Stab.cxL q q').submatrix (eFQ Q) (eFQ Q) = cxQ q q' := by
   ext σ τ
-  simp only [Stab.cxL, submatrix_apply, placeOn_apply, cxQ, DepthOne.permM_apply, Stab.blkCX,
+  simp only [Stab.cxL, submatrix_apply, ManyBody.place_apply, cxQ, DepthOne.permM_apply, Stab.blkCX,
     Matrix.of_apply]
   have hef : ∀ a b : F2, eF a = eF b ↔ a = b := fun a b => eF.injective.eq_iff
   have hS : ∀ v, v ∈ Stab.pairBlocks q q' ↔ v = q ∨ v = q' := fun v => by
@@ -894,10 +897,10 @@ theorem rect_of_colGad (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F')
     (hV : ∀ d i, (V d i)ᴴ * V d i = 1)
     (US : (Q → F2) → Matrix ({c // c ∈ S} → Fin 1 → F2) ({c // c ∈ S} → Fin 1 → F2) ℂ)
     (hU : ∀ d, QCode.transversalOp (X := fun _ : Fin 7 => F2) (V d) *
-      piKron (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) =
-      piKron (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) * US d)
+      piKronecker (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) =
+      piKronecker (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) * US d)
     (U : (Q → F2) → Matrix (Q → F2) (Q → F2) ℂ)
-    (hUe : ∀ d, (Matrix.placeOn (X := fun _ => Fin 1 → F2) S (US d)).submatrix (eFQ Q) (eFQ Q) =
+    (hUe : ∀ d, (ManyBody.place (X := fun _ => Fin 1 → F2) S (US d)).submatrix (eFQ Q) (eFQ Q) =
       U d)
     (P : (Q → F2) → (Q × MQ → F2) → Prop) (hP0 : ∀ d, P d (canon d))
     (hP : ∀ d (y : Fin (A.nc + 2)), A.off j ≤ y.val → y.val < A.off j + 7 → ∀ m k, P d m →

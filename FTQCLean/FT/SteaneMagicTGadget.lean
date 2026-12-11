@@ -100,7 +100,7 @@ theorem transversal1_diagonal_apply {ι : Type} [Fintype ι] (g : ι → F2 → 
     (d a : ι → F2) :
     FT.transversal1 (fun i => Matrix.diagonal (g i)) d a =
       if d = a then ∏ i, g i (d i) else 0 := by
-  rw [FT.transversal1, Matrix.piKron_apply]
+  rw [FT.transversal1, Matrix.piKronecker_apply]
   split_ifs with h
   · subst h
     simp
@@ -262,7 +262,8 @@ theorem tau_zero_ne : tau 0 ≠ 0 := by
 /-- The logical `T` of one encoded qubit is diagonal. -/
 theorem tGate_fin1 : Clifford.tGate (0 : Fin 1) = Matrix.diagonal fun x => tau (x 0) := by
   ext x y
-  simp only [Clifford.tGate, Clifford.rot, Qubit.onSite, Matrix.piKron_apply, Fin.prod_univ_one,
+  simp only [Clifford.tGate, Clifford.rot, Qubit.onSite_eq_piKronecker, Matrix.piKronecker_apply,
+      Fin.prod_univ_one,
     Function.update_self, Qubit.rot, Matrix.diagonal_apply, tau]
   by_cases h : x = y
   · subst h
@@ -428,7 +429,7 @@ variable (hZ : F.zbar 0 = Steane713.logicalZ) (hX : F.xbar 0 = Steane713.logical
 
 omit [Fintype κ] [DecidableEq κ] in
 include hZ hX in
-theorem hU_zOne : Matrix.piKron (fun _ : Fin 7 => zOne) * F.encoderMatrix z =
+theorem hU_zOne : Matrix.piKronecker (fun _ : Fin 7 => zOne) * F.encoderMatrix z =
     F.encoderMatrix z * zL := by
   have h := transversal1_phOne_mul_encoderMatrix (z := z) hZ hX (c := -1) (by norm_num)
   rwa [FT.transversal1, show ((-1 : ℂ)) ^ 3 = -1 by norm_num] at h
@@ -444,7 +445,7 @@ theorem hU_convOne : FT.transversal1 (fun _ : Fin 7 => convOne) * F.encoderMatri
   have hsplit : FT.transversal1 (fun _ : Fin 7 => convOne) =
       FT.transversal1 (fun _ : Fin 7 => hadOne) * FT.transversal1 (fun _ => phOne Complex.I) *
         FT.transversal1 (fun _ : Fin 7 => hadOne) := by
-    simp only [FT.transversal1, Matrix.piKron_mul, convOne]
+    simp only [FT.transversal1, Matrix.piKronecker_mul, convOne]
   rw [hsplit, Matrix.mul_assoc, hh, ← Matrix.mul_assoc, Matrix.mul_assoc _ _ (F.encoderMatrix z),
     hp, ← Matrix.mul_assoc, hh]
   simp only [Matrix.mul_assoc]

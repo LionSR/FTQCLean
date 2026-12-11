@@ -189,7 +189,7 @@ theorem statDist_le_of_advNoise {pZ pX : ℝ} (hZ : 0 ≤ pZ) (hX : 0 ≤ pX)
     (hreg : failBound 51 1 pZ pX ≤ BS5Tower.towerThreshold) (l : ℕ)
     (ν : AdvNoise ((bot (ulevel A l)).anoisy A.C.readout (bgood l)) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate pZ pX x) :
-    statDist ν.out A.bornLaw ≤ Fintype.card A.C.L * (BS5Tower.towerThreshold *
+    totalVariationDistance ν.out A.bornLaw ≤ Fintype.card A.C.L * (BS5Tower.towerThreshold *
       (failBound 51 1 pZ pX / BS5Tower.towerThreshold) ^ (3 ^ l)) := by
   set R := reduction (ulevel A l) (ugood_level l)
   have hf : 0 ≤ failBound 51 1 pZ pX := by unfold failBound; positivity
@@ -214,7 +214,8 @@ theorem statDist_le {pZ pX : ℝ} (hZ : 0 ≤ pZ) (hX : 0 ≤ pX)
     (hreg : failBound 51 1 pZ pX ≤ BS5Tower.towerThreshold) (l : ℕ)
     (ν : AdvNoise ((bot (ulevel A l)).pnoisy A.C.readout (bgood l)) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate pZ pX x) :
-    statDist (fun x => ∑ i, ν.w i * (bot (ulevel A l)).physLaw A.C.readout (ν.real i).1 x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * (bot (ulevel A l)).physLaw A.C.readout (ν.real
+        i).1 x)
       A.bornLaw ≤ Fintype.card A.C.L * (BS5Tower.towerThreshold *
         (failBound 51 1 pZ pX / BS5Tower.towerThreshold) ^ (3 ^ l)) := by
   have h := statDist_le_of_advNoise hZ hX hreg l (PBot.advOf _ (bgood l) ν) hν
@@ -226,7 +227,7 @@ theorem toleratesRate {pZ pX : ℝ} (hZ : 0 ≤ pZ) (hX : 0 ≤ pX)
     (hreg : failBound 51 1 pZ pX < BS5Tower.towerThreshold) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise ((bot (ulevel A l)).anoisy A.C.readout (bgood l)) I,
-        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → statDist ν.out A.bornLaw ≤ ε := by
+        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → totalVariationDistance ν.out A.bornLaw ≤ ε := by
   have hf : 0 ≤ failBound 51 1 pZ pX := by unfold failBound; positivity
   have h := toleratesRate_of_bottom (Loc := fun k => (ulevel A k).B.L) (I := I)
     (fun k => unoisy (ulevel A k) (ugood_level k))
@@ -241,7 +242,7 @@ theorem toleratesRate_phys {pZ pX : ℝ} (hZ : 0 ≤ pZ) (hX : 0 ≤ pX)
     (hreg : failBound 51 1 pZ pX < BS5Tower.towerThreshold) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise ((bot (ulevel A l)).pnoisy A.C.readout (bgood l)) I,
-        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → statDist ν.out A.bornLaw ≤ ε := by
+        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → totalVariationDistance ν.out A.bornLaw ≤ ε := by
   intro ε hε
   obtain ⟨l₀, hl₀⟩ := toleratesRate (I := I) (A := A) hZ hX hreg ε hε
   refine ⟨l₀, fun l hl ν hν => ?_⟩
@@ -270,7 +271,7 @@ theorem word_statDist_le (g : Fin k → CTGate ι) (ψ : (ι → F2) → ℂ)
     (hreg : failBound 51 1 pZ pX ≤ BS5Tower.towerThreshold) (l : ℕ)
     (ν : AdvNoise ((bot (ulevel (ucirc g ψ hψ) l)).pnoisy (ucirc g ψ hψ).C.readout (bgood l)) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate pZ pX x) :
-    statDist ν.out (fun y => ‖word g ψ y‖ ^ 2) ≤
+    totalVariationDistance ν.out (fun y => ‖word g ψ y‖ ^ 2) ≤
       Fintype.card (ucirc g ψ hψ).C.L * (BS5Tower.towerThreshold *
         (failBound 51 1 pZ pX / BS5Tower.towerThreshold) ^ (3 ^ l)) := by
   rw [← bornLaw_ucirc g ψ hψ]
@@ -286,7 +287,7 @@ theorem word_toleratesRate (g : Fin k → CTGate ι) (ψ : (ι → F2) → ℂ)
       ∀ ν : AdvNoise ((bot (ulevel (ucirc g ψ hψ) l)).pnoisy (ucirc g ψ hψ).C.readout
         (bgood l)) I,
         (∀ x, ν.rate x ≤ biasedRate pZ pX x) →
-          statDist ν.out (fun y => ‖word g ψ y‖ ^ 2) ≤ ε := by
+          totalVariationDistance ν.out (fun y => ‖word g ψ y‖ ^ 2) ≤ ε := by
   rw [← bornLaw_ucirc g ψ hψ]
   exact toleratesRate_phys hZ hX hreg
 
@@ -333,7 +334,7 @@ theorem exW_statDist_le (l : ℕ)
     exact NoisyCircuit.isProbDist_ideal _
   have hs : ∑ x, ν.out x = ∑ x, (ucirc exW e0 e0_norm).bornLaw x := by
     rw [ν.isProbDist_out.sum_eq_one, hP.sum_eq_one]
-  have h1 := abs_sum_sub_le_statDist hs {0}
+  have h1 := abs_eventDifference_le_totalVariationDistance hs {0}
   simp only [Finset.sum_singleton] at h1
   rw [← bornLaw_exW]
   exact h1.trans h

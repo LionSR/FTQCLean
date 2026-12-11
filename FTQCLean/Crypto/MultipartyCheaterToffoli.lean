@@ -255,24 +255,24 @@ theorem exists_isSupportedOn_of_leftInverse (ℓ ρ : ι → W → Matrix P P �
     (hinv : ∀ i, ∑ w, ρ i w * ℓ i w = 1) (T : Finset ι) (y : ι → W) (Φ ψ₀ : (ι → P) → ℂ)
     (c : (ι → W) → ℂ)
     (hideal : ∀ w : ι → W, (∀ i ∉ T, w i = y i) →
-      piKron (fun i => ℓ i (w i)) *ᵥ Φ = c w • ψ₀) :
-    ∃ E : Matrix (ι → P) (ι → P) ℂ, E.IsSupportedOn T ∧
-      (piKron fun i => if i ∈ T then 1 else ℓ i (y i)) *ᵥ Φ = E *ᵥ ψ₀ := by
+      piKronecker (fun i => ℓ i (w i)) *ᵥ Φ = c w • ψ₀) :
+    ∃ E : Matrix (ι → P) (ι → P) ℂ, ManyBody.IsSupportedOn E T ∧
+      (piKronecker fun i => if i ∈ T then 1 else ℓ i (y i)) *ᵥ Φ = E *ᵥ ψ₀ := by
   classical
   set G : ∀ i, W → Matrix P P ℂ := fun i w =>
     if i ∈ T then ρ i w * ℓ i w else if w = y i then ℓ i w else 0
   set R : (ι → W) → Matrix (ι → P) (ι → P) ℂ := fun w =>
-    piKron fun i => if i ∈ T then ρ i (w i) else 1
+    piKronecker fun i => if i ∈ T then ρ i (w i) else 1
   have hG : ∀ i, ∑ w, G i w = if i ∈ T then 1 else ℓ i (y i) := fun i => by
     by_cases hi : i ∈ T
     · simp only [G, hi, ite_true, hinv]
     · simp only [G, hi, ite_false]
       rw [Finset.sum_ite_eq']
       simp
-  have hterm : ∀ w : ι → W, piKron (fun i => G i (w i)) =
-      if ∀ i ∉ T, w i = y i then R w * piKron (fun i => ℓ i (w i)) else 0 := fun w => by
+  have hterm : ∀ w : ι → W, piKronecker (fun i => G i (w i)) =
+      if ∀ i ∉ T, w i = y i then R w * piKronecker (fun i => ℓ i (w i)) else 0 := fun w => by
     by_cases hw : ∀ i ∉ T, w i = y i
-    · rw [ite_eq_left hw, piKron_mul]
+    · rw [ite_eq_left hw, piKronecker_mul]
       congr 1
       funext i
       by_cases hi : i ∈ T
@@ -282,18 +282,19 @@ theorem exists_isSupportedOn_of_leftInverse (ℓ ρ : ι → W → Matrix P P �
       push Not at hw
       obtain ⟨i, hi, hwi⟩ := hw
       ext x x'
-      rw [piKron_apply, Matrix.zero_apply]
+      rw [piKronecker_apply, Matrix.zero_apply]
       refine Finset.prod_eq_zero (mem_univ i) ?_
       simp only [G, hi, ite_false, hwi, Matrix.zero_apply]
   refine ⟨∑ w : ι → W, if ∀ i ∉ T, w i = y i then c w • R w else 0, ?_, ?_⟩
-  · refine Finset.sum_induction _ (fun E : Matrix (ι → P) (ι → P) ℂ => E.IsSupportedOn T)
-      (fun _ _ h1 h2 => h1.add h2) (IsSupportedOn.zero T) fun w _ => ?_
+  · refine Finset.sum_induction _ (fun E : Matrix (ι → P) (ι → P) ℂ => ManyBody.IsSupportedOn E T)
+      (fun _ _ h1 h2 => h1.add h2) (ManyBody.IsSupportedOn.zero T) fun w _ => ?_
     split_ifs
-    · exact (isSupportedOn_piKron_ite T _).smul _
-    · exact IsSupportedOn.zero T
-  · have hL : (piKron fun i => if i ∈ T then 1 else ℓ i (y i)) =
-        ∑ w : ι → W, piKron fun i => G i (w i) := by
-      rw [piKron_sum]
+    · exact ((show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ T then _ else 1) T from
+        ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi)).smul _
+    · exact ManyBody.IsSupportedOn.zero T
+  · have hL : (piKronecker fun i => if i ∈ T then 1 else ℓ i (y i)) =
+        ∑ w : ι → W, piKronecker fun i => G i (w i) := by
+      rw [sum_piKronecker]
       congr 1
       funext i
       exact (hG i).symm
@@ -362,9 +363,9 @@ theorem jGlob_mulVec_vt (y : Fin 3 → ι → F) (f g : (Fin 3 → ι → F) →
 omit [Fintype F] [DecidableEq ι] in
 /-- **The injection measurements of the players make up the global one.** -/
 theorem piKron_jSite (y : Fin 3 → ι → F) :
-    (piKron fun i => jSite (fun b => y b i)).submatrix toPlayers toPlayers = jGlob y := by
+    (piKronecker fun i => jSite (fun b => y b i)).submatrix toPlayers toPlayers = jGlob y := by
   ext p' p
-  rw [submatrix_apply, piKron_apply]
+  rw [submatrix_apply, piKronecker_apply]
   simp only [toPlayers_apply, jSite, jGlob, of_apply]
   rw [Finset.prod_ite_zero, Finset.prod_const_one]
   congr 1
@@ -381,10 +382,10 @@ theorem piKron_jSite (y : Fin 3 → ι → F) :
 omit [Fintype F] [DecidableEq ι] in
 /-- **The players' correction phases make up the transversal correction.** -/
 theorem piKron_qSite (χ : AddChar F ℂ) (A : Fin 3 → Fin 3 → F) (β : Fin 3 → F) (r : ι → F) :
-    (piKron fun i => qSite χ A β (r i)).submatrix toPlayers toPlayers =
+    (piKronecker fun i => qSite χ A β (r i)).submatrix toPlayers toPlayers =
       transversalQuad χ r r A β ⊗ₖ (1 : Matrix (Fin 3 → ι → F) (Fin 3 → ι → F) ℂ) := by
   ext p' p
-  rw [submatrix_apply, piKron_apply, kroneckerMap_apply, transversalQuad, diagonal_apply,
+  rw [submatrix_apply, piKronecker_apply, kroneckerMap_apply, transversalQuad, diagonal_apply,
     one_apply]
   simp only [qSite, diagonal_apply, toPlayers_apply]
   rw [Finset.prod_ite_zero]
@@ -406,11 +407,11 @@ theorem piKron_qSite (χ : AddChar F ℂ) (A : Fin 3 → Fin 3 → F) (β : Fin 
 omit [Fintype F] [DecidableEq ι] in
 /-- **The players' Fourier gates make up the transversal Fourier gate on the target block.** -/
 theorem piKron_fSite (χ : AddChar F ℂ) (c : ι → F) :
-    (piKron fun i => onData (fSite χ (c i))).submatrix toPlayers toPlayers =
+    (piKronecker fun i => onData (fSite χ (c i))).submatrix toPlayers toPlayers =
       blockOp 2 (transversalFourier χ c) ⊗ₖ
         (1 : Matrix (Fin 3 → ι → F) (Fin 3 → ι → F) ℂ) := by
   ext p' p
-  rw [submatrix_apply, piKron_apply, kroneckerMap_apply, one_apply]
+  rw [submatrix_apply, piKronecker_apply, kroneckerMap_apply, one_apply]
   simp only [toPlayers_apply, onData, kroneckerMap_apply, fSite, blockOp, of_apply,
     logicalFourier, one_apply, transversalFourier_apply]
   have hloc : ∀ i, ((if ∀ b, b ≠ 2 → p'.1 b i = p.1 b i then
@@ -452,10 +453,11 @@ noncomputable def gadgetGlob (χ : AddChar F ℂ) (γ : F) (m : Fin 3 → F) (c 
 /-- **The players' local operations make up the gadget.** -/
 theorem piKron_gadgetSite (χ : AddChar F ℂ) (γ : F) (m : Fin 3 → F) (c r : ι → F)
     (y : Fin 3 → ι → F) :
-    (piKron fun i => gadgetSite χ γ m (c i) (r i) (fun b => y b i)).submatrix toPlayers
+    (piKronecker fun i => gadgetSite χ γ m (c i) (r i) (fun b => y b i)).submatrix toPlayers
       toPlayers = gadgetGlob χ γ m c r y := by
   simp only [gadgetSite]
-  rw [← piKron_mul, ← piKron_mul, ← piKron_mul, ← submatrix_mul_equiv _ _ _ toPlayers,
+  rw [← piKronecker_mul, ← piKronecker_mul, ← piKronecker_mul, ← submatrix_mul_equiv _ _ _
+      toPlayers,
     ← submatrix_mul_equiv _ _ _ toPlayers, ← submatrix_mul_equiv _ _ _ toPlayers,
     piKron_fSite, piKron_qSite, piKron_jSite, piKron_fSite, gadgetGlob]
 
@@ -518,7 +520,7 @@ theorem piKron_gadgetSite_mulVec (hα : Function.Injective α) (h0 : ∀ i, α i
     (w : ι → Fin 3 → F)
     (hdec : ∀ b s, IsShare α (toffoliThresholds (Fintype.card ι) k b) s (fun i => w i b) →
       s = m b) (v : (Fin 3 → F) → ℂ) :
-    (piKron fun i => gadgetSite χ γ m (nodeWeight α (some i)) (r i) (w i)) *ᵥ
+    (piKronecker fun i => gadgetSite χ γ m (nodeWeight α (some i)) (r i) (w i)) *ᵥ
         playersVec (encoder α k *ᵥ v)
           (encoderMixed α (toffoliThresholds (Fintype.card ι) k) *ᵥ cczMagic χ γ) =
       (if ∀ b, IsShare α (toffoliThresholds (Fintype.card ι) k b) (m b) (fun i => w i b) then
@@ -527,7 +529,7 @@ theorem piKron_gadgetSite_mulVec (hα : Function.Injective α) (h0 : ∀ i, α i
           v)) zeroVec := by
   set n := Fintype.card ι with hn
   set y : Fin 3 → ι → F := fun b i => w i b
-  have hglob : (piKron fun i => gadgetSite χ γ m (nodeWeight α (some i)) (r i) (w i)) *ᵥ
+  have hglob : (piKronecker fun i => gadgetSite χ γ m (nodeWeight α (some i)) (r i) (w i)) *ᵥ
       playersVec (encoder α k *ᵥ v)
         (encoderMixed α (toffoliThresholds n k) *ᵥ cczMagic χ γ) =
       (gadgetGlob χ γ m (fun i => nodeWeight α (some i)) r y *ᵥ
@@ -584,10 +586,10 @@ theorem toffoli_mulVec_cheaters (hα : Function.Injective α) (h0 : ∀ i, α i 
     (hybc : ∀ b, ∀ i ∉ T, ybc b i = y b i) {m : Fin 3 → F}
     (hm : ∀ b, ∃ S : Finset ι, S.card ≤ t ∧ ∃ x,
       IsShare α (toffoliThresholds (Fintype.card ι) k b) (m b) x ∧ ∀ i ∉ S, ybc b i = x i)
-    (X : Matrix (ι → SiteReg F) (ι → SiteReg F) ℂ) (hX : X.IsSupportedOn T)
+    (X : Matrix (ι → SiteReg F) (ι → SiteReg F) ℂ) (hX : ManyBody.IsSupportedOn X T)
     (v : (Fin 3 → F) → ℂ) :
-    ∃ E : Matrix (ι → SiteReg F) (ι → SiteReg F) ℂ, E.IsSupportedOn T ∧
-      X *ᵥ ((piKron fun i => if i ∈ T then 1 else
+    ∃ E : Matrix (ι → SiteReg F) (ι → SiteReg F) ℂ, ManyBody.IsSupportedOn E T ∧
+      X *ᵥ ((piKronecker fun i => if i ∈ T then 1 else
           gadgetSite χ γ m (nodeWeight α (some i)) (r i) (fun b => y b i)) *ᵥ
         playersVec (encoder α k *ᵥ v)
           (encoderMixed α (toffoliThresholds (Fintype.card ι) k) *ᵥ cczMagic χ γ)) =
@@ -638,17 +640,17 @@ theorem toffoli_decoded_cheaters (hα : Function.Injective α) (h0 : ∀ i, α i
     (hybc : ∀ b, ∀ i ∉ T, ybc b i = y b i) {m : Fin 3 → F}
     (hm : ∀ b, ∃ S : Finset ι, S.card ≤ t ∧ ∃ x,
       IsShare α (toffoliThresholds (Fintype.card ι) k b) (m b) x ∧ ∀ i ∉ S, ybc b i = x i)
-    (X : Matrix (ι → SiteReg F) (ι → SiteReg F) ℂ) (hX : X.IsSupportedOn T)
+    (X : Matrix (ι → SiteReg F) (ι → SiteReg F) ℂ) (hX : ManyBody.IsSupportedOn X T)
     {D : KrausFamily (ι → SiteReg F) (Fin 3 → F)} (hD : D.IsTP)
-    (hdecD : ∀ E : Matrix (ι → SiteReg F) (ι → SiteReg F) ℂ, E.IsSupportedOn T →
+    (hdecD : ∀ E : Matrix (ι → SiteReg F) (ι → SiteReg F) ℂ, ManyBody.IsSupportedOn E T →
       ∀ l, ∃ a : ℂ, D.op l * E * outEncoder α k = a • 1)
     (v : (Fin 3 → F) → ℂ) :
     ∃ c : ℂ, D.map (vecMulVec
-        (X *ᵥ ((piKron fun i => if i ∈ T then 1 else
+        (X *ᵥ ((piKronecker fun i => if i ∈ T then 1 else
           gadgetSite χ γ m (nodeWeight α (some i)) (r i) (fun b => y b i)) *ᵥ
         playersVec (encoder α k *ᵥ v)
           (encoderMixed α (toffoliThresholds (Fintype.card ι) k) *ᵥ cczMagic χ γ)))
-        (star (X *ᵥ ((piKron fun i => if i ∈ T then 1 else
+        (star (X *ᵥ ((piKronecker fun i => if i ∈ T then 1 else
           gadgetSite χ γ m (nodeWeight α (some i)) (r i) (fun b => y b i)) *ᵥ
         playersVec (encoder α k *ᵥ v)
           (encoderMixed α (toffoliThresholds (Fintype.card ι) k) *ᵥ cczMagic χ γ))))) =
@@ -687,10 +689,10 @@ theorem toffoli_mulVec_cheaters_verified (hα : Function.Injective α) (h0 : ∀
     {m : Fin 3 → F}
     (hm : ∀ b, ∃ S : Finset ι, S.card ≤ t ∧ ∃ x,
       IsShare α (toffoliThresholds (Fintype.card ι) k b) (m b) x ∧ ∀ i ∉ S, ybc b i = x i)
-    (X : Matrix (ι → SiteReg F) (ι → SiteReg F) ℂ) (hX : X.IsSupportedOn T)
+    (X : Matrix (ι → SiteReg F) (ι → SiteReg F) ℂ) (hX : ManyBody.IsSupportedOn X T)
     (v : (Fin 3 → F) → ℂ) :
-    ∃ E : Matrix (ι → SiteReg F) (ι → SiteReg F) ℂ, E.IsSupportedOn T ∧
-      X *ᵥ ((piKron fun i => if i ∈ T then 1 else
+    ∃ E : Matrix (ι → SiteReg F) (ι → SiteReg F) ℂ, ManyBody.IsSupportedOn E T ∧
+      X *ᵥ ((piKronecker fun i => if i ∈ T then 1 else
           gadgetSite χ γ m (nodeWeight α (some i)) (r i) (fun b => y b i)) *ᵥ
         playersVec (encoder α k *ᵥ v)
           (kickOut χ r γ u (encoderMixed α (toffoliThresholds (Fintype.card ι) k) *ᵥ w))) =
