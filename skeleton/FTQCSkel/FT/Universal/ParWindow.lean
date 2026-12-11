@@ -283,7 +283,67 @@ theorem segOp_readsOn_compl {a₁ a₂ : QK Q} (hd : Disjoint a₁.supp a₂.sup
     · exact iK_reads q t₁ _
     · exact hec q (hq1 q rfl) _
 
+omit [Fintype Q] [DecidableEq Q] in
+/-- **The last element of a filtered `finRange`** is the element satisfying the filter after
+which no element satisfies it. -/
+theorem getLast?_filter_finRange_eq_some_iff {N : ℕ} (P : Fin N → Prop) [DecidablePred P]
+    (i : Fin N) :
+    ((List.finRange N).filter P).getLast? = some i ↔ P i ∧ ∀ k, i < k → ¬ P k := by
+  have hdir : ∀ i, ((List.finRange N).filter P).getLast? = some i →
+      P i ∧ ∀ k, i < k → ¬ P k := by
+    intro i h
+    have hs : ((List.finRange N).filter P).Pairwise (· < ·) :=
+      (List.pairwise_lt_finRange _).filter _
+    obtain ⟨ys, hys⟩ := List.getLast?_eq_some_iff.1 h
+    have hi : i ∈ (List.finRange N).filter P := by
+      rw [hys]
+      simp
+    refine ⟨by simpa using hi, fun k hik hP => ?_⟩
+    have hk : k ∈ (List.finRange N).filter P := by simpa using hP
+    rw [hys, List.pairwise_append] at hs
+    rw [hys] at hk
+    rcases List.mem_append.1 hk with hk | hk
+    · exact absurd (hs.2.2 k hk i (by simp)) (not_lt.2 hik.le)
+    · exact absurd (List.mem_singleton.1 hk) (ne_of_gt hik)
+  refine ⟨hdir i, fun ⟨hP, hmax⟩ => ?_⟩
+  have hne : (List.finRange N).filter P ≠ [] :=
+    List.ne_nil_of_mem (a := i) (by simpa using hP)
+  obtain ⟨i', hi'⟩ := Option.ne_none_iff_exists'.1 (mt List.getLast?_eq_none_iff.1 hne)
+  obtain ⟨hP', hmax'⟩ := hdir i' hi'
+  rw [hi']
+  rcases lt_trichotomy i i' with h | h | h
+  · exact absurd hP' (hmax i' h)
+  · rw [h]
+  · exact absurd hP (hmax' i h)
+
+omit [Fintype Q] in
+/-- The qubits of the list of a location are qubits of the location. -/
+theorem QK.mem_supp_of_mem_qs {a : QK Q} {q : Q} (h : q ∈ a.qs) : q ∈ a.supp := by
+  cases a <;> simp_all [QK.qs, QK.supp, QK.op, QOp.supp]
+
+omit [Fintype Q] in
+/-- A reset on a qubit is the preparation of `|0⟩` or of `|A⟩` on it. -/
+theorem QK.eq_reset_of_mem_supp {a : QK Q} {q : Q} (hr : a.IsReset) (hq : q ∈ a.supp) :
+    a = .prep q ∨ a = .inj q := by
+  cases a <;> simp_all [QK.IsReset, QK.supp, QK.op, QOp.supp]
+
 namespace QSpec
+
+/-- **The previous location on a qubit** is the location before `j` on `q` after which no
+location before `j` acts on `q`. -/
+theorem prev_eq_some_iff (A : QSpec Q n Out) {j i : Fin (n + 2)} {q : Q} :
+    A.prev j q = some i ↔
+      (i < j ∧ q ∈ A.blk i) ∧ ∀ k, i < k → ¬ (k < j ∧ q ∈ A.blk k) :=
+  getLast?_filter_finRange_eq_some_iff _ i
+
+/-- The locations of the segment of `j` precede those of the segment of a later `k`. -/
+theorem locEq_lt_of_lt (A : QSpec Q n Out) {j k : Fin (n + 2)} (t : Fin (A.kind j).len)
+    (s : Fin (A.kind k).len) (h : j < k) : A.locEq ⟨j, t⟩ < A.locEq ⟨k, s⟩ := by
+  rw [Fin.lt_def, locEq_val, locEq_val]
+  have := A.off_add_len_le h
+  have := t.isLt
+  simp only
+  omega
 
 /-- **The schedule of the compiled circuit**: the location `t` of the segment of `j` runs at
 the step `459 τ j + t`. -/
@@ -321,20 +381,75 @@ theorem isSched_compile {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (h : A.Is
     (segOp_supp _ _ x hx₂), segOp_readsOn_compl hd h₁ _ _,
     segOp_readsOn_compl hd.symm h₂ _ _⟩
 
--- SKEL unit=g10.par_window size=L route=prev in the segment: ≤ 458; else a data qubit and IsFull
 /-- **A qubit of the compiled circuit of a full circuit is idle for at most `916` steps**
 before a location acting on it. -/
 theorem gap_compile_le {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (hS : A.IsSched τ)
     (hF : A.IsFull τ) (y : Fin (A.nc + 2)) {x : Q × MQ} (hx : x ∈ A.compile.blk y) :
     A.compile.gap (A.ctime τ) y x ≤ 916 := by
-  sorry
+  obtain ⟨⟨j, t⟩, rfl⟩ := A.locEq.surjective y
+  obtain ⟨q, μ⟩ := x
+  unfold gap
+  split_ifs with hres
+  · omega
+  rcases hp : A.compile.prev (A.locEq ⟨j, t⟩) (q, μ) with _ | y'
+  · simp
+  obtain ⟨⟨j', t'⟩, rfl⟩ := A.locEq.surjective y'
+  simp only [Option.elim, ctime_locEq]
+  obtain ⟨⟨hlt, hx'⟩, hmax⟩ := A.compile.prev_eq_some_iff.1 hp
+  obtain ⟨hjj, -⟩ := A.locEq_lt hlt
+  have htl : t.val < 459 := t.isLt.trans_le (QK.len_le _)
+  rcases lt_or_eq_of_le hjj with hj | rfl
+  swap
+  · simp only at htl ⊢
+    omega
+  simp only [QSpec.blk, compile_kind] at hx hx' hres
+  have hbet : ∀ k (s : Fin (A.kind k).len), j' < k → A.locEq ⟨k, s⟩ < A.locEq ⟨j, t⟩ →
+      (q, μ) ∉ (segOp (A.kind k) s).supp := fun k s hk hks hm =>
+    hmax _ (A.locEq_lt_of_lt t' s hk) ⟨hks, by simpa [QSpec.blk, compile_kind] using hm⟩
+  have hearly : ∀ s < t.val, (q, μ) ∉ (segOp (A.kind j) s).supp := fun s hs =>
+    hbet j ⟨s, hs.trans t.isLt⟩ hj (A.locEq_lt_same (t' := ⟨s, hs.trans t.isLt⟩) hs)
+  obtain ⟨i, rfl⟩ : ∃ i, μ = dq i := by
+    rcases eq_dq_or_eq_jV μ with h | ⟨κ, p, rfl⟩
+    · exact h
+    rcases segOp_ws_prep_or_earlier t.isLt hx with h | ⟨s, hs, hm⟩
+    · exact absurd (by rw [h]; trivial) hres
+    · exact absurd hm (hearly s hs)
+  have hq : q ∈ A.blk j := segOp_supp _ _ _ hx
+  have hprev : A.prev j q = some j' := by
+    refine A.prev_eq_some_iff.2 ⟨⟨hj, segOp_supp _ _ _ hx'⟩, fun k hk ⟨hkj, hqk⟩ => ?_⟩
+    obtain ⟨s, hs, hm⟩ := segOp_touch_data hqk i
+    exact hbet k ⟨s, hs⟩ hk (A.locEq_lt_of_lt _ _ hkj) hm
+  have hnr : ¬ (A.kind j).IsReset := by
+    intro hr
+    obtain ⟨t₀, -, hk₀, hs₀⟩ := segOp_first_reset (QK.eq_reset_of_mem_supp hr hq) (dq i)
+    have hm₀ : (q, dq i) ∈ (segOp (A.kind j) t₀).supp := by
+      rcases hk₀ with h | h <;> rw [h] <;> simp [QK.supp, QK.op, QOp.supp]
+    rcases lt_trichotomy t.val t₀ with h | h | h
+    · exact hs₀ _ h hx
+    · subst h
+      rcases hk₀ with h | h <;> rw [h] at hres <;> exact hres trivial
+    · exact hearly _ h hm₀
+  have hτ : τ j' < τ j := lt_of_not_ge fun hle =>
+    disjoint_left.1 (hS j' j hj hle).1 (segOp_supp _ _ _ hx') hq
+  have := hF j q hq hnr j' hprev
+  omega
 
--- SKEL unit=g10.par_window size=S route=wcells: at most two qubits, gap_compile_le
 /-- **At most `1835` wait locations precede a location of the compiled circuit of a full
 circuit.** -/
 theorem wlen_compile_le {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (hS : A.IsSched τ)
     (hF : A.IsFull τ) (y : Fin (A.nc + 2)) : A.compile.wlen (A.ctime τ) y ≤ 1836 := by
-  sorry
+  unfold wlen wcells
+  rw [List.length_flatMap]
+  have hs := List.sum_le_length_nsmul
+    ((A.compile.kind y).qs.map fun q => ((List.range (A.compile.gap (A.ctime τ) y q)).map
+      fun s => (q, A.ctime τ y - A.compile.gap (A.ctime τ) y q + s)).length) 916
+    (fun g hg => by
+      obtain ⟨q, hq, rfl⟩ := List.mem_map.1 hg
+      rw [List.length_map, List.length_range]
+      exact gap_compile_le hS hF y (QK.mem_supp_of_mem_qs hq))
+  have hl := QK.length_qs_le (A.compile.kind y)
+  rw [List.length_map, smul_eq_mul] at hs
+  omega
 
 end QSpec
 
