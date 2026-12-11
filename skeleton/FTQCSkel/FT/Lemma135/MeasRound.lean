@@ -115,7 +115,72 @@ section One
 
 variable {D : IdealDecoder C t L}
 
--- SKEL unit=g13.ctrl_rounds size=M route=as repProdQ_chain and repProdQ_mul_enc, push and kill
+/-- **A reliable round kills the eigenspaces it does not report, also after an error on no
+site**: a round without faults reporting `o ≠ c`, applied to `G enc` with `G` on no site,
+vanishes on the eigenspace `ω^c` of `Ū`. -/
+theorem IsMeasRound.mul_enc_eigProj_eq_zero {Ubar : Matrix L L ℂ} {o c : ZMod r}
+    {K G : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hK : D.IsMeasRound Ubar 0 o K)
+    (hG : G ∈ siteErrors X 0) (hoc : o ≠ c) :
+    K * G * D.enc.toMatrix * eigProj Ubar c = 0 := by
+  obtain ⟨l, rfl⟩ := exists_eq_smul_one_of_mem_siteErrors_zero hG
+  rw [Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, Matrix.smul_mul, hK.kill rfl c hoc,
+    smul_zero]
+
+open QCode.IdealDecoder (roundInput) in
+/-- **The repeated measurement in a fixed eigenspace** (the induction of Theorem 12.1, for
+rounds described on corrupted encoders): on the eigenspace `ω^c` of `Ū` the product of the first
+`n + 1` rounds and `n` EC branches applied to `E enc` is a corrupted encoder `G enc Π̄_c`, and it
+vanishes if a reliable round (no fault, no input error) reported `o ≠ c`. -/
+theorem IsMeasRound.repProd_chain [Nonempty L] {Ubar : Matrix L L ℂ}
+    {A B : ℕ → Matrix (∀ i, X i) (∀ i, X i) ℂ} {sA sB : ℕ → ℕ} {oA : ℕ → ZMod r} {w₀ : ℕ}
+    {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ siteErrors X w₀) (c : ZMod r)
+    (n : ℕ) (hA : ∀ i ≤ n, D.IsMeasRound Ubar (sA i) (oA i) (A i))
+    (hB : ∀ j < n, D.IsFTEC (B j) (sB j))
+    (hw : ∀ j < n, roundInput w₀ sB j + sA j + sB j ≤ t)
+    (hwA : ∀ i ≤ n, sA i + roundInput w₀ sB i ≤ t) :
+    (∃ G ∈ siteErrors X (sA n + roundInput w₀ sB n),
+      repProd A B n * E * D.enc.toMatrix * eigProj Ubar c =
+        G * D.enc.toMatrix * eigProj Ubar c) ∧
+      ((∃ i ≤ n, sA i = 0 ∧ roundInput w₀ sB i = 0 ∧ oA i ≠ c) →
+        repProd A B n * E * D.enc.toMatrix * eigProj Ubar c = 0) := by
+  induction n with
+  | zero =>
+    obtain ⟨G', hG', heq⟩ := (hA 0 le_rfl).push w₀ (hwA 0 le_rfl) E hE c
+    refine ⟨⟨G', hG', heq⟩, fun ⟨i, hi, h1, h2, h3⟩ => ?_⟩
+    obtain rfl : i = 0 := Nat.le_zero.1 hi
+    change A 0 * E * D.enc.toMatrix * eigProj Ubar c = 0
+    have h2' : w₀ = 0 := h2
+    subst h2'
+    exact (h1 ▸ hA 0 le_rfl).mul_enc_eigProj_eq_zero hE h3
+  | succ n ih =>
+    obtain ⟨⟨G, hG, hY⟩, hY0⟩ := ih (fun i hi => hA i (by omega)) (fun j hj => hB j (by omega))
+      (fun j hj => hw j (by omega)) (fun i hi => hwA i (by omega))
+    obtain ⟨G'', hG'', hec⟩ := D.exists_ec_mul_enc (hB n (by omega)) hG
+      (by have := hw n (by omega); omega)
+    obtain ⟨G''', hG''', heq⟩ := (hA (n + 1) le_rfl).push (sB n) (hwA (n + 1) le_rfl) G'' hG'' c
+    have hsplit : repProd A B (n + 1) * E * D.enc.toMatrix * eigProj Ubar c =
+        A (n + 1) * (B n * (repProd A B n * E * D.enc.toMatrix * eigProj Ubar c)) := by
+      change A (n + 1) * B n * repProd A B n * E * D.enc.toMatrix * eigProj Ubar c = _
+      simp only [Matrix.mul_assoc]
+    have hstep : repProd A B (n + 1) * E * D.enc.toMatrix * eigProj Ubar c =
+        A (n + 1) * G'' * D.enc.toMatrix * eigProj Ubar c := by
+      rw [hsplit, hY]
+      calc A (n + 1) * (B n * (G * D.enc.toMatrix * eigProj Ubar c))
+          = A (n + 1) * (B n * G * D.enc.toMatrix) * eigProj Ubar c := by
+            simp only [Matrix.mul_assoc]
+        _ = _ := by rw [hec]; simp only [Matrix.mul_assoc]
+    refine ⟨⟨G''', hG''', hstep.trans heq⟩, fun ⟨i, hi, h1, h2, h3⟩ => ?_⟩
+    rcases Nat.lt_or_ge i (n + 1) with hlt | hge
+    · rw [hsplit, hY0 ⟨i, by omega, h1, h2, h3⟩]
+      simp
+    · obtain rfl : i = n + 1 := by omega
+      have h2' : sB n = 0 := h2
+      rw [hstep]
+      exact (h1 ▸ hA (n + 1) le_rfl).mul_enc_eigProj_eq_zero (h2' ▸ hG'') h3
+
+-- The identity holds without `Ū^r = 1`: the spectral projectors always sum to `1`.
+set_option linter.unusedVariables false in
+open QCode.IdealDecoder (roundInput add_le_sum_range) in
 /-- **The repeated measurement is a corrupted encoder followed by the spectral projector of the
 reported value** (Lemma 13.5; the induction of Theorem 12.1). Let `A i` (`i ≤ 2 t`) be rounds of
 the measurement of `Ū` (`Ū^r = 1`) with `sA i` faults reporting `oA i`, `B j` (`j < 2 t`) EC
@@ -131,7 +196,63 @@ theorem IsMeasRound.repProd_mul_enc [Nonempty L] {Ubar : Matrix L L ℂ} (hpow :
     ∃ G ∈ siteErrors X (w₀ + (∑ i ∈ range (2 * t + 1), sA i + ∑ j ∈ range (2 * t), sB j)),
       repProd A B (2 * t) * E * D.enc.toMatrix =
         G * D.enc.toMatrix * eigProj Ubar (qmaj t oA) := by
-  sorry
+  have hsA : ∀ i ≤ 2 * t, sA i ≤ ∑ i ∈ range (2 * t + 1), sA i := fun i hi =>
+    Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 (by omega))
+  have hsB : ∀ j < 2 * t, sB j ≤ ∑ j ∈ range (2 * t), sB j := fun j hj =>
+    Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 hj)
+  have hw : ∀ j < 2 * t, roundInput w₀ sB j + sA j + sB j ≤ t := by
+    intro j hj
+    have := hsA j (by omega)
+    rcases j with _ | k
+    · have := hsB 0 hj
+      change w₀ + sA 0 + sB 0 ≤ t
+      omega
+    · have := add_le_sum_range (f := sB) hj
+      change sB k + sA (k + 1) + sB (k + 1) ≤ t
+      omega
+  have hwA : ∀ i ≤ 2 * t, sA i + roundInput w₀ sB i ≤
+      w₀ + (∑ i ∈ range (2 * t + 1), sA i + ∑ j ∈ range (2 * t), sB j) := by
+    intro i hi
+    have := hsA i hi
+    rcases i with _ | k
+    · change sA 0 + w₀ ≤ _
+      omega
+    · have := hsB k (by omega)
+      change sA (k + 1) + sB k ≤ _
+      omega
+  set b := qmaj t oA
+  have hkill : ∀ c ≠ b, repProd A B (2 * t) * E * D.enc.toMatrix * eigProj Ubar c = 0 := by
+    intro c hc
+    refine (IsMeasRound.repProd_chain hE c (2 * t) hA hB hw
+      fun i hi => (hwA i hi).trans hrs).2 ?_
+    by_contra hcon
+    push Not at hcon
+    have hsub : ((range (2 * t + 1)).filter fun i => oA i ≠ c) ⊆
+        (range (2 * t + 1)).filter fun i => sA i + roundInput w₀ sB i ≠ 0 := by
+      intro i hi
+      rw [Finset.mem_filter] at hi ⊢
+      refine ⟨hi.1, fun h0 => hi.2 ?_⟩
+      exact hcon i (by have := Finset.mem_range.1 hi.1; omega) (by omega) (by omega)
+    have hcard := (Finset.card_le_card hsub).trans
+      (PauliFrame.card_filter_ne_zero_le_sum (range (2 * t + 1))
+        (fun i => sA i + roundInput w₀ sB i))
+    have hin : ∑ i ∈ range (2 * t + 1), roundInput w₀ sB i =
+        w₀ + ∑ j ∈ range (2 * t), sB j := by
+      rw [Finset.sum_range_succ', add_comm]
+      rfl
+    rw [Finset.sum_add_distrib, hin] at hcard
+    have := qmaj_spec t oA hc
+    omega
+  obtain ⟨⟨G, hG, hY⟩, -⟩ := IsMeasRound.repProd_chain hE b (2 * t) hA hB hw
+    fun i hi => (hwA i hi).trans hrs
+  refine ⟨G, siteErrors_mono (hwA (2 * t) le_rfl) hG, ?_⟩
+  calc repProd A B (2 * t) * E * D.enc.toMatrix
+      = repProd A B (2 * t) * E * D.enc.toMatrix * ∑ c : ZMod r, eigProj Ubar c := by
+        rw [CliffordMeasurement.sum_eigProj, Matrix.mul_one]
+    _ = repProd A B (2 * t) * E * D.enc.toMatrix * eigProj Ubar b := by
+        rw [Matrix.mul_sum, Finset.sum_eq_single b (fun c _ hc => hkill c hc)
+          (fun h => absurd (Finset.mem_univ b) h)]
+    _ = _ := hY
 
 /-- The spectral projectors of an operator of order `r` are idempotent. -/
 theorem eigProj_mul_self_of_pow {Ubar : Matrix L L ℂ} (hpow : Ubar ^ r = 1) (c : ZMod r) :
@@ -200,7 +321,6 @@ section Blocks
 
 variable {D : IdealDecoder C t L} {oA : ℕ → ℕ → ZMod r} {Ubar : ℕ → Matrix L L ℂ}
 
--- SKEL unit=g13.ctrl_rounds size=S route=as measBlocksQ_mul_enc with IsMeasRound.repProd_mul_enc
 /-- **The repeated measurements of several logical operators of order `r` in sequence are a
 corrupted encoder followed by the product of the spectral projectors** (Lemma 13.5 for a state
 fixed by several operators). The blocks are those of `QCode.IdealDecoder.measBlocks`. -/
@@ -213,7 +333,30 @@ theorem measBlocks_mul_enc_of_isMeasRound [Nonempty L]
     (hE : E ∈ siteErrors X w₀) :
     ∃ G ∈ siteErrors X (w₀ + blockFaults sA sB t k),
       measBlocks A B t k * E * D.enc.toMatrix = G * D.enc.toMatrix * blockProjQ oA Ubar t k := by
-  sorry
+  induction k with
+  | zero =>
+    refine ⟨E, by simpa [blockFaults] using hE, ?_⟩
+    simp [measBlocks, blockProjQ, VerifiedCatChain.descProd]
+  | succ k ih =>
+    have hsplit : blockFaults sA sB t (k + 1) = blockFaults sA sB t k +
+        (∑ i ∈ range (2 * t + 1), sA k i + ∑ j ∈ range (2 * t), sB k j) := by
+      simp [blockFaults, Finset.sum_range_succ]
+    obtain ⟨G, hG, hY⟩ := ih (fun a ha => hpow a (by omega)) (fun a ha => hA a (by omega))
+      (fun a ha => hB a (by omega)) (by omega)
+    obtain ⟨G', hG', hY'⟩ := IsMeasRound.repProd_mul_enc (hpow k (by omega)) (hA k (by omega))
+      (hB k (by omega)) (by omega) hG
+    refine ⟨G', by rw [hsplit, ← add_assoc]; exact hG', ?_⟩
+    change repProd (A k) (B k) (2 * t) * measBlocks A B t k * E * D.enc.toMatrix =
+      G' * D.enc.toMatrix * (eigProj (Ubar k) (qmaj t (oA k)) * blockProjQ oA Ubar t k)
+    calc repProd (A k) (B k) (2 * t) * measBlocks A B t k * E * D.enc.toMatrix
+        = repProd (A k) (B k) (2 * t) * (measBlocks A B t k * E * D.enc.toMatrix) := by
+          simp only [Matrix.mul_assoc]
+      _ = repProd (A k) (B k) (2 * t) * G * D.enc.toMatrix * blockProjQ oA Ubar t k := by
+          rw [hY]
+          simp only [Matrix.mul_assoc]
+      _ = _ := by
+          rw [hY']
+          simp only [Matrix.mul_assoc]
 
 /-- **The MCP for the measurements of several commuting logical operators of order `r` in
 sequence**, with the total number of faults. -/

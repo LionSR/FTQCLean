@@ -77,12 +77,68 @@ theorem rect_inj {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (A.
         place1 q (ketAbra x) ⊗ₖ A' := by
   sorry
 
--- SKEL unit=g10.cp_inj_rect size=M route=cases on A.kind j: the rectsOKAt_* of the Clifford
--- chain and rectsOKAt_phase for the other kinds (j ∉ badSet), rect_inj for an injection
+/-- **The relabelling of an injection by the bit it finds**: a location equal to the injection
+on `q` has, for every bit `x`, an outcome whose gate is `|A⟩⟨x|` on `q` and whose memory update
+is that of any other outcome. -/
+theorem exists_inj_label {q : Q} :
+    ∀ b : QK Q, b = .inj q → ∃ e : F2 → b.op.O, ∀ (m : Q → F2) (x : F2),
+      b.op.gate m (e x) = place1 q (ketAbra x) ∧ ∀ o, b.op.upd m (e x) = b.op.upd m o
+  | _, rfl => ⟨id, fun _ _ => ⟨rfl, fun _ => rfl⟩⟩
+
+/-- The gate of an injection does not depend on the memory. -/
+theorem gate_inj_const {X : Type} [Fintype X] [DecidableEq X] {x : X} :
+    ∀ b : QK X, b = .inj x → ∀ m m' : X → F2, b.op.gate m = b.op.gate m'
+  | _, rfl, _, _ => rfl
+
+set_option synthInstance.maxSize 256 in
+open CMCircuitRelabel in
+/-- **A correct good rectangle from Kraus-level correctness with relabelled outcomes**, at one
+realization: if every Kraus operator of the decoded rectangle of `j` acts on the inputs passing
+the leading-EC filters as the ideal Kraus operator of some outcome (with the memory update of the
+rectangle's outcome) times a syndrome operator, the rectangle of `j` is a correct good
+rectangle. -/
+theorem exists_goodLoc_of_kraus {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : EM Eb)
+    {F' : Finset (Fin (A.nc + 2))}
+    (r : A.compile.circuit.ViewLocalRealization A.compile.blk Eb F') (j : Fin (n + 2))
+    (lab' : (A.decRect e₀ r (A.procCut F')).P j → A.circuit.O j)
+    (hlab : ∀ d p, A.circuit.upd j d (lab' p) =
+      A.circuit.upd j d ((A.decRect e₀ r (A.procCut F')).lab j p))
+    (hK : ∀ d p, ∃ Aop : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ,
+      (A.decRect e₀ r (A.procCut F')).op j d p *
+        ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt (A.blk j) (A.sLead F' j)) =
+        A.circuit.gate j d (lab' p) ⊗ₖ Aop) :
+    ∃ G : CMCircuit.GoodLoc (A.decRect e₀ r (A.procCut F')) j,
+      G.Pf = (1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt (A.blk j) (A.sLead F' j) := by
+  choose Aop hAop using hK
+  refine ⟨goodLoc_of_relab (A.decRect e₀ r (A.procCut F')) j lab' hlab
+    (CMCircuit.goodLoc_ofKraus (R := relab (A.decRect e₀ r (A.procCut F')) j lab') (j := j)
+    (P := (cB Eb e₀).gFilt (A.blk j) (A.sLead F' j)) (A := Aop) A.gateLocal
+    ((cB Eb e₀).gFilt_isHermitian _ _) ((cB Eb e₀).gFilt_mul_self _ _)
+    (Matrix.isSupportedOn_piKron_ite _ _) fun m p => ?_), rfl⟩
+  erw [hAop m p, relab_lab]
+
 /-- **Theorem 14.1 for the tower with injections**: every location outside `badSetI` has a
 correct rectangle. -/
 theorem rectsOKI : A.RectsOKI := by
-  sorry
+  intro Eb _ _ e₀ F' r j hj
+  have hj' : j ∉ A.badSet F' := fun h => hj (Finset.mem_union_left _ h)
+  cases hk : A.kind j with
+  | prep q => exact A.rectsOKAt_prep j ⟨q, hk⟩ Eb e₀ F' r hj'
+  | measZ q => exact A.rectsOKAt_measZ j ⟨q, hk⟩ Eb e₀ F' r hj'
+  | measX q => exact A.rectsOKAt_measX j ⟨q, hk⟩ Eb e₀ F' r hj'
+  | had q => exact A.rectsOKAt_of_isUnitary (by rw [hk]; trivial) Eb e₀ F' r hj'
+  | cx q q' => exact A.rectsOKAt_of_isUnitary (by rw [hk]; trivial) Eb e₀ F' r hj'
+  | pauli q f => exact A.rectsOKAt_of_isUnitary (by rw [hk]; trivial) Eb e₀ F' r hj'
+  | phase q f => exact A.rectsOKAt_of_isUnitary (by rw [hk]; trivial) Eb e₀ F' r hj'
+  | inj q =>
+    obtain ⟨e, he⟩ := exists_inj_label (A.kind j) hk
+    choose x A' hA' using fun p => A.rect_inj r e₀ hj hk 0 p
+    refine A.exists_goodLoc_of_kraus e₀ r j (fun p => e (x p)) (fun d p => (he d (x p)).2 _)
+      fun d p => ⟨A' p, ?_⟩
+    change _ = (A.kind j).op.gate d (e (x p)) ⊗ₖ A' p
+    rw [(he d (x p)).1, congrFun ((A.decRect e₀ r (A.procCut F')).congr j d 0
+      (gate_inj_const _ hk d 0)) p]
+    exact hA' p
 
 end QSpec
 
