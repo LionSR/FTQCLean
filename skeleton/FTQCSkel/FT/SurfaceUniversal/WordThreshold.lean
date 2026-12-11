@@ -128,7 +128,6 @@ theorem prob_not_good_le [Fintype Loc] [DecidableEq Loc] (R : Realization P Loc 
 end Realization
 
 open Classical in
--- SKEL unit=g17.su3_threshold size=M route=surface_threshold_numbers, exists_program, statDist_le
 /-- **The threshold for surface-code computation, for words over `{H, T, T†, CNOT}`**
 (Section 17.3.5, in the form of Theorem 10.4). Below the threshold there are constants `a`, `b`
 such that for every size `N` and every `ε` a distance `d` and a factory level `r` with
@@ -160,6 +159,26 @@ theorem surface_threshold_words {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : �
                 statDist (R.outputLaw ν out φ) (CompilingBudget.born
                   (CompilingBudget.circuitOut (gl.reverse.map MagicRealize.RGate.mat).prod
                     (EuclideanSpace.single 0 1))) ≤ ε := by
-  sorry
+  obtain ⟨a, b, h⟩ := surface_threshold_numbers hΔ hc hcG hcR hp hr hε₀ hq
+  refine ⟨a, b, fun N ε hN hε hε1 => ?_⟩
+  obtain ⟨d, r, hd, hda, hra, hbound⟩ := h N ε hN hε hε1
+  refine ⟨d, r, hd, hda, hra, fun {ι} _ _ gl hgl => ?_⟩
+  obtain ⟨P, out, hlen, hlaw⟩ := exists_program gl
+  refine ⟨P, out, hlen, fun {Loc Θ Φ V} _ _ _ _ _ _ _ R region hW ν φ hν hν1 hφ noise => ?_⟩
+  rw [show CompilingBudget.born _ = progLaw P out φ from funext fun x => (hlaw φ hφ x).symm]
+  refine (R.statDist_le ν hν hν1 out φ hφ).trans <| (R.prob_not_good_le hp.le region hW _
+    (fun ω => mul_nonneg (hν _) (sum_nonneg fun _ _ => Complex.normSq_nonneg _)) noise).trans ?_
+  have hU : 0 ≤ uniformBound c Δ p d := by
+    unfold uniformBound
+    exact clusterBound_nonneg (by positivity) hr
+  have hF : 0 ≤ factoryBound 15 3 3 ε₀ (cR * uniformBound c Δ p d) r :=
+    factoryBound_nonneg hε₀.le (mul_nonneg hcR hU) r
+  have hPN : (P.length : ℝ) ≤ N := by exact_mod_cast hlen.trans hgl
+  calc (P.length : ℝ) * (cG * uniformBound c Δ p d +
+        factoryBound 15 3 3 ε₀ (cR * uniformBound c Δ p d) r)
+      ≤ N * (cG * uniformBound c Δ p d +
+        factoryBound 15 3 3 ε₀ (cR * uniformBound c Δ p d) r) :=
+        mul_le_mul_of_nonneg_right hPN (by positivity)
+    _ ≤ ε := by linarith
 
 end SurfaceComputation
