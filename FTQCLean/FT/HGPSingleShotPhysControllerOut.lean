@@ -46,9 +46,14 @@ tape.
 a block that is not live vanish only when the data block of every gate is live when the gate
 starts (`Spec.DataLive`): the engine's transposed gate step adds the first ancilla block of a gate
 to its data block whether or not that block is live. The final read-outs are those at the last
-round boundary of blocks live in the last round. The facts on the fault-free record
-(`Spec.IdealRec`: zero syndromes on live blocks, zero syndrome of the Bell and final read-outs)
-are hypotheses here. See `docs/paper-gaps/gottesman_unencoding.tex`.
+round boundary of blocks live in the last round. These are the live-block conditions of the scope
+restriction (frame reading; ready and live blocks) of `docs/paper-gaps/gottesman_unencoding.tex`;
+this file derives the frame reading of that restriction from the physical circuit, with the facts
+on the fault-free record (`Spec.IdealRec`: zero syndromes on live blocks, zero syndrome of the
+Bell and final read-outs) as hypotheses.
+
+Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
+Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, §§5–6.
 -/
 
 open Finset Matrix CSSTower CSSTower.BlockProg CSSTower.ExtProg ExtractionSchedule SingleShotSpace
