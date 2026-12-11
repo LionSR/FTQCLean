@@ -1,0 +1,178 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.SurfaceUniversal.Program
+import FTQCSkel.FT.SurfaceUniversal.RealGadget
+
+/-!
+# The register of surface-code patches and its encoding
+
+The logical qubits `κ` of a lattice-surgery program are stored in a register of `|κ| + 2`
+patches of the surface code: one patch for every logical qubit and two spare patches, kept in
+`|0̄⟩` and in `|+̄⟩`. The spare patches are the partners of the one-qubit operations: `Z_i` is
+measured by a smooth merge with the spare `|0̄⟩`, `X_i` by a rough merge with the spare `|+̄⟩`,
+and a reset uses a spare as its spectator. `regEnc` is the encoding of the logical register.
+
+A `PatchGadget` is a two-patch step of the library on an explicit sample space: a set of
+faulty slots and a record. Its operators over the records are complete up to a constant
+factor, the mass, which accounts for delivered states that the library does not normalize.
+`PatchGadget.toGadget` turns it into a `Gadget` for a Kraus family once the ideal operations
+of the step are known to act on encoded states as that family.
+
+Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 2026 draft,
+Sections 17.3.2 to 17.3.5.
+-/
+
+open Finset Matrix
+
+namespace SurfaceComputation
+
+open LatticeSurgery LatticeSurgery.Seam PatchRegister
+
+variable {κ : Type} [Fintype κ]
+
+/-- The number of patches of the register for the logical qubits `κ`: one for every logical
+qubit and two spare patches. -/
+abbrev nPatch (κ : Type) [Fintype κ] : ℕ := Fintype.card κ + 2
+
+/-- The patch of the logical qubit `x`. -/
+noncomputable def dataPatch (x : κ) : Fin (nPatch κ) := Fin.castAdd 2 (Fintype.equivFin κ x)
+
+/-- The spare patch kept in `|0̄⟩`. -/
+def spareZero : Fin (nPatch κ) := Fin.natAdd (Fintype.card κ) 0
+
+/-- The spare patch kept in `|+̄⟩`. -/
+def sparePlus : Fin (nPatch κ) := Fin.natAdd (Fintype.card κ) 1
+
+/-- Different logical qubits have different patches. -/
+theorem dataPatch_ne {x y : κ} (h : x ≠ y) : dataPatch x ≠ dataPatch y := fun e =>
+  h ((Fintype.equivFin κ).injective (Fin.castAdd_injective _ _ e))
+
+/-- The patch of a logical qubit is not the spare `|0̄⟩`. -/
+theorem dataPatch_ne_spareZero (x : κ) : dataPatch x ≠ (spareZero : Fin (nPatch κ)) := by
+  intro e
+  have := congrArg Fin.val e
+  simp only [dataPatch, spareZero, Fin.val_castAdd, Fin.val_natAdd] at this
+  omega
+
+/-- The patch of a logical qubit is not the spare `|+̄⟩`. -/
+theorem dataPatch_ne_sparePlus (x : κ) : dataPatch x ≠ (sparePlus : Fin (nPatch κ)) := by
+  intro e
+  have := congrArg Fin.val e
+  simp only [dataPatch, sparePlus, Fin.val_castAdd, Fin.val_natAdd] at this
+  omega
+
+/-- The state of the patch `k` in the encoding of the basis state `x`: `|x_q⟩` encoded on the
+patch of the logical qubit `q`, `|0̄⟩` and `|+̄⟩` on the spare patches. -/
+noncomputable def patchKet (m : ℕ) (x : κ → F2) (k : Fin (nPatch κ)) :
+    (SurfaceQubit m → F2) → ℂ :=
+  Fin.addCases (fun q => (surfaceLogicalBlock m).ket (x ((Fintype.equivFin κ).symm q)))
+    (fun s : Fin 2 =>
+      if s = 0 then (surfaceLogicalBlock m).ket 0 else (surfaceLogicalBlock m).ketPlus) k
+
+/-- The encoding of the basis state `x` of the logical register: the product of the states of
+the patches. -/
+noncomputable def regBasis (m : ℕ) (x : κ → F2) : SurfReg (nPatch κ) m → ℂ :=
+  fun X => ∏ k, patchKet m x k (getP k X)
+
+variable [DecidableEq κ]
+
+/-- **The encoding of the logical register** in the register of patches of `surfaceCode m`. -/
+noncomputable def regEnc (m : ℕ) : ((κ → F2) → ℂ) →ₗ[ℂ] (SurfReg (nPatch κ) m → ℂ) :=
+  Matrix.mulVecLin (Matrix.of fun X x => regBasis m x X)
+
+-- SKEL unit=g17.su4_register size=M route=the regBasis are orthonormal: star_ket_dotProduct
+/-- The encoding of the register preserves the norm. -/
+theorem regEnc_norm (m : ℕ) (φ : (κ → F2) → ℂ) : vecNormSq (regEnc m φ) = vecNormSq φ := by
+  sorry
+
+-- SKEL unit=g17.su4_register size=M route=onPatch on a product state; ket_mem_codeSpace
+/-- Encoded states are in the code space of the register. -/
+theorem regEnc_mem (m : ℕ) (φ : (κ → F2) → ℂ) :
+    regEnc m φ ∈ surfRegCode (nPatch κ) m := by
+  sorry
+
+/-- **A two-patch step of the library on an explicit sample space**: a run is a set `F` of
+faulty slots and a record `r`. The operators over the records are complete up to the factor
+`mass`; outside the event `bad`, witnessed by sets of faulty slots of weight at most `β`, the
+step does not fail and its requirement holds. -/
+structure PatchGadget (n m : ℕ) (p β : ℝ) where
+  /-- The fault slots. -/
+  Slot : Type
+  /-- The records. -/
+  Rec : Type
+  /-- The slots are finitely many. -/
+  [fintypeSlot : Fintype Slot]
+  /-- Equality of slots is decidable. -/
+  [decEqSlot : DecidableEq Slot]
+  /-- The records are finitely many. -/
+  [fintypeRec : Fintype Rec]
+  /-- Equality of records is decidable. -/
+  [decEqRec : DecidableEq Rec]
+  /-- The recorded bit. -/
+  bit : Rec → F2
+  /-- The step, on two named patches of the register. -/
+  pair : PairStep (Finset Slot × Rec) n m
+  /-- The total mass of the operators of the step. -/
+  mass : ℝ
+  /-- The mass is positive. -/
+  mass_pos : 0 < mass
+  /-- For every fault set the operators over the records are complete up to the mass. -/
+  complete : ∀ (F : Finset Slot) (ψ : Early.Word m → ℂ),
+    ∑ r, vecNormSq (pair.step.op (F, r) *ᵥ ψ) = mass * vecNormSq ψ
+  /-- The bad event. -/
+  bad : Finset Slot × Rec → Prop
+  /-- Outside the bad event the step does not fail and its requirement holds. -/
+  sound : ∀ θ, ¬ bad θ → ¬ pair.step.fails θ ∧ pair.step.needs θ
+  /-- The bad event is witnessed by sets of faulty slots of weight at most `β`. -/
+  witnessed : Witnessed (fun θ : Finset Slot × Rec => θ.1) (fun _ => p) Finset.univ bad β
+
+attribute [instance] PatchGadget.fintypeSlot PatchGadget.decEqSlot PatchGadget.fintypeRec
+  PatchGadget.decEqRec
+
+namespace PatchGadget
+
+variable {n m : ℕ} {p β : ℝ} {W : Type} [Fintype W]
+
+-- SKEL unit=g17.su4_register size=M route=lift_mulVec: the lift acts slice by slice; sum slices
+/-- The operators of a patch gadget on the register, divided by the square root of the mass,
+are a complete Kraus family. -/
+theorem lift_complete (g : PatchGadget n m p β) (F : Finset g.Slot) (Ψ : SurfReg n m → ℂ) :
+    ∑ r, vecNormSq ((((Real.sqrt g.mass : ℝ) : ℂ)⁻¹ • g.pair.lift.op (F, r)) *ᵥ Ψ) =
+      vecNormSq Ψ := by
+  sorry
+
+-- SKEL unit=g17.su4_register size=S route=Step.law of the lifted step on enc φ, then hact
+/-- Outside the bad event a patch gadget acts on encoded states as a multiple of the encoded
+Kraus operator, if its ideal operations do. -/
+theorem lift_law (g : PatchGadget n m p β) (enc : (W → ℂ) →ₗ[ℂ] (SurfReg n m → ℂ))
+    (K : F2 → Matrix W W ℂ) (hmem : ∀ φ, enc φ ∈ surfRegCode n m)
+    (hact : ∀ θ, ¬ g.bad θ → ∃ c : ℂ, ∀ φ : W → ℂ,
+      g.pair.lift.ideal θ *ᵥ enc φ = c • enc (K (g.bit θ.2) *ᵥ φ))
+    (F : Finset g.Slot) (r : g.Rec) (h : ¬ g.bad (F, r)) :
+    ∃ c : ℂ, ∀ φ : W → ℂ,
+      (((Real.sqrt g.mass : ℝ) : ℂ)⁻¹ • g.pair.lift.op (F, r)) *ᵥ enc φ =
+        c • enc (K (g.bit r) *ᵥ φ) := by
+  sorry
+
+/-- **The gadget of a patch gadget** for a Kraus family `K`, through an encoding into the code
+space of the register on which the ideal operations of the step act as `K`: the operators of
+the step, normalized by the mass. -/
+noncomputable def toGadget (g : PatchGadget n m p β) (enc : (W → ℂ) →ₗ[ℂ] (SurfReg n m → ℂ))
+    (K : F2 → Matrix W W ℂ) (hmem : ∀ φ, enc φ ∈ surfRegCode n m)
+    (hact : ∀ θ, ¬ g.bad θ → ∃ c : ℂ, ∀ φ : W → ℂ,
+      g.pair.lift.ideal θ *ᵥ enc φ = c • enc (K (g.bit θ.2) *ᵥ φ)) : Gadget enc K p β where
+  Slot := g.Slot
+  Rec := g.Rec
+  bit := g.bit
+  op F r := ((Real.sqrt g.mass : ℝ) : ℂ)⁻¹ • g.pair.lift.op (F, r)
+  complete := g.lift_complete
+  fails := g.bad
+  witnessed := g.witnessed
+  law := g.lift_law enc K hmem hact
+
+end PatchGadget
+
+end SurfaceComputation
