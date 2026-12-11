@@ -105,6 +105,38 @@ theorem mem_codeSpace_stateStab {ζ : (Q → F2) → ℂ} (hζ : ζ ≠ 0) :
     ζ ∈ (stateStab ζ).codeSpace :=
   StabCode.mem_codeSpace.2 fun _ hP => (mem_stateStab hζ).1 hP
 
+/-- If the Pauli operator of `v` maps a nonzero state `ζ` to a multiple of itself, a phase
+multiple of it fixes `ζ`, so `v` is a class of the stabilizer of `ζ`. -/
+theorem mem_hat_stateStab_of_mulVec_eq_smul {ζ : (Q → F2) → ℂ} (hζ : ζ ≠ 0)
+    {v : Symp Q F2} {c : ℂ} (h : Pauli.toMatrix (GenPauli.ofSymp v) *ᵥ ζ = c • ζ) :
+    v ∈ (stateStab ζ).hat := by
+  set R : Pauli Q := GenPauli.ofSymp v
+  have hsq : (c * c) • ζ = (1 : ℂ) • ζ ∨ (c * c) • ζ = (-1 : ℂ) • ζ := by
+    have h2 : Pauli.toMatrix (R * R) *ᵥ ζ = (c * c) • ζ := by
+      rw [map_mul, ← Matrix.mulVec_mulVec, h, Matrix.mulVec_smul, h, smul_smul]
+    rcases Pauli.mul_self_eq_one_or R with hR | hR <;> rw [hR] at h2
+    · left; rw [← h2, map_one, Matrix.one_mulVec, one_smul]
+    · right; rw [← h2, Pauli.toMatrix_neg, map_one, Matrix.neg_mulVec, Matrix.one_mulVec,
+        neg_one_smul]
+  have hc : ∃ a : ZMod 4, Complex.I ^ a.val * c = 1 := by
+    rcases hsq with h1 | h1 <;> have h1 := smul_left_injective ℂ hζ h1
+    · rcases mul_self_eq_one_iff.1 h1 with rfl | rfl
+      · exact ⟨0, by simp⟩
+      · exact ⟨2, by simp [show (2 : ZMod 4).val = 2 from rfl]⟩
+    · have h3 : (c - Complex.I) * (c + Complex.I) = 0 := by
+        linear_combination h1 - Complex.I_sq
+      rcases mul_eq_zero.1 h3 with h3 | h3
+      · refine ⟨3, ?_⟩
+        rw [sub_eq_zero.1 h3, show (3 : ZMod 4).val = 3 from rfl, ← pow_succ, Complex.I_pow_four]
+      · refine ⟨1, ?_⟩
+        rw [eq_neg_of_add_eq_zero_left h3, show (1 : ZMod 4).val = 1 from rfl, pow_one, mul_neg,
+          Complex.I_mul_I, neg_neg]
+  obtain ⟨a, ha⟩ := hc
+  refine ⟨GenPauli.scalar a * R, (mem_stateStab hζ).2 ?_, ?_⟩
+  · rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_mulVec, h,
+      smul_smul, ha, one_smul]
+  · rw [GenPauli.toSymp_mul, GenPauli.toSymp_scalar, zero_add, GenPauli.toSymp_ofSymp]
+
 /-- When the stabilizer of a nonzero state `ζ` is the stabilizer of a state (its classes form a
 self-dual subspace), its code space is the line spanned by `ζ`. -/
 theorem codeSpace_stateStab {ζ : (Q → F2) → ℂ} (hζ : ζ ≠ 0)
@@ -150,6 +182,134 @@ theorem vecState_injective :
   have := congrFun h (fun p => if p.1 = 0 then a p.2 else c p.2)
   simpa [vecState] using this
 
+/-- The symplectic vector on two blocks whose part on block `0` is `v.1` and whose part on
+block `1` is `v.2`. -/
+def pairSymp : Symp ι F2 × Symp ι F2 →ₗ[F2] Symp (Fin 2 × ι) F2 where
+  toFun v := Symp.mk (fun q => Symp.x (if q.1 = 0 then v.1 else v.2) q.2)
+    (fun q => Symp.z (if q.1 = 0 then v.1 else v.2) q.2)
+  map_add' v w := by
+    rw [Symp.mk_add]
+    congr 1 <;> funext q <;> by_cases h : q.1 = 0 <;> simp [h]
+  map_smul' c v := by
+    rw [RingHom.id_apply, Symp.smul_mk]
+    congr 1 <;> funext q <;> by_cases h : q.1 = 0 <;> simp [h]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- A symplectic vector on two blocks determines its two parts. -/
+theorem pairSymp_injective : Function.Injective (pairSymp (ι := ι)) := by
+  intro v w h
+  have hx := congrArg Symp.x h
+  have hz := congrArg Symp.z h
+  simp only [pairSymp, LinearMap.coe_mk, AddHom.coe_mk, Symp.x_mk, Symp.z_mk] at hx hz
+  refine Prod.ext (Symp.ext_xz ?_ ?_) (Symp.ext_xz ?_ ?_) <;> funext i
+  · simpa using congrFun hx (0, i)
+  · simpa using congrFun hz (0, i)
+  · simpa using congrFun hx (1, i)
+  · simpa using congrFun hz (1, i)
+
+/-- Left multiplication by a Pauli matrix shifts the row index. -/
+theorem toMatrix_mul_apply (P : Pauli ι) (B : Matrix (ι → F2) (ι → F2) ℂ) (t s : ι → F2) :
+    (Pauli.toMatrix P * B) t s =
+      Pauli.phaseChar P.phase * sgn (P.z ⬝ᵥ (t + P.x)) * B (t + P.x) s := by
+  rw [Matrix.mul_apply]
+  exact toMatrix_mulVec_apply P (fun r => B r s) t
+
+/-- Right multiplication by the transpose of a Pauli matrix shifts the column index. -/
+theorem mul_transpose_toMatrix_apply (P : Pauli ι) (B : Matrix (ι → F2) (ι → F2) ℂ)
+    (t s : ι → F2) :
+    (B * (Pauli.toMatrix P)ᵀ) t s =
+      Pauli.phaseChar P.phase * sgn (P.z ⬝ᵥ (s + P.x)) * B t (s + P.x) := by
+  rw [Matrix.mul_apply, ← toMatrix_mulVec_apply P (fun r => B t r) s]
+  exact Finset.sum_congr rfl fun r _ => mul_comm _ _
+
+/-- **A two-block Pauli operator on a vectorized operator**: the Pauli operator of `(v₀, v₁)`
+maps `Γ_A` to `Γ_{P₁ A P₀ᵀ}`, where `P_j` is the Pauli matrix of `v_j`. -/
+theorem toMatrix_pairSymp_mulVec_vecState (v : Symp ι F2 × Symp ι F2)
+    (A : Matrix (ι → F2) (ι → F2) ℂ) :
+    Pauli.toMatrix (GenPauli.ofSymp (pairSymp v)) *ᵥ vecState A =
+      vecState (Pauli.toMatrix (GenPauli.ofSymp v.2) * A *
+        (Pauli.toMatrix (GenPauli.ofSymp v.1))ᵀ) := by
+  funext t
+  rw [toMatrix_mulVec_apply]
+  simp only [vecState, mul_transpose_toMatrix_apply, toMatrix_mul_apply]
+  simp only [GenPauli.ofSymp_phase, GenPauli.ofSymp_x, GenPauli.ofSymp_z, AddChar.map_zero_eq_one,
+    one_mul]
+  rw [dotProduct, Fintype.sum_prod_type, Fin.sum_univ_two]
+  simp only [pairSymp, LinearMap.coe_mk, AddHom.coe_mk, Symp.x_mk, Symp.z_mk, Fin.isValue,
+    Pi.add_apply, ↓reduceIte, one_ne_zero, sgn_add, dotProduct]
+  rw [mul_assoc]
+  rfl
+
+/-- The transpose of the Pauli matrix of `v` (with trivial phase) is a sign times it: `Z` is
+symmetric and `X` is symmetric, so `(X^x Z^z)ᵀ = Z^z X^x = ± X^x Z^z`. -/
+theorem exists_transpose_toMatrix_ofSymp (v : Symp ι F2) :
+    ∃ c : ℂ, (Pauli.toMatrix (GenPauli.ofSymp v))ᵀ = c • Pauli.toMatrix (GenPauli.ofSymp v) := by
+  refine ⟨(-1) ^ (Symp.z v ⬝ᵥ Symp.x v).val, ?_⟩
+  ext t s
+  rw [Matrix.transpose_apply, Matrix.smul_apply, Pauli.toMatrix_apply, Pauli.toMatrix_apply]
+  simp only [GenPauli.ofSymp_x, GenPauli.ofSymp_z, GenPauli.ofSymp_phase, ZMod.val_zero,
+    pow_zero, one_mul, smul_eq_mul]
+  by_cases hts : t = s + Symp.x v
+  · have hst : s = t + Symp.x v := by rw [hts, add_assoc, f2_add_self, add_zero]
+    rw [ite_eq_left hst, ite_eq_left hts, hst, dotProduct_add, CSSCode.neg_one_pow_val_add]
+    rcases F2.eq_zero_or_eq_one (Symp.z v ⬝ᵥ Symp.x v) with h | h <;> rw [h] <;>
+      simp [show (1 : ZMod 2).val = 1 from rfl]
+  · have hst : s ≠ t + Symp.x v := fun h => hts (by rw [h, add_assoc, f2_add_self, add_zero])
+    rw [ite_eq_right hst, ite_eq_right hts, mul_zero]
+
+/-- The projector onto the code space commutes with the Pauli operator of every element of the
+normalizer. -/
+theorem projector_mul_toMatrix_ofSymp (S : StabCode ι) {v : Symp ι F2}
+    (hv : v ∈ Symp.dual S.hat) :
+    S.projector * Pauli.toMatrix (GenPauli.ofSymp v) =
+      Pauli.toMatrix (GenPauli.ofSymp v) * S.projector := by
+  classical
+  rw [StabCode.projector, Matrix.smul_mul, Matrix.mul_smul, Finset.sum_mul, Finset.mul_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun g hg => ?_
+  have hc : Commute g (GenPauli.ofSymp v : Pauli ι) := by
+    rw [Pauli.commute_iff, GenPauli.toSymp_ofSymp]
+    exact hv _ (StabCode.toSymp_mem_hat (Finset.mem_filter.1 hg).2)
+  rw [← map_mul, hc.eq, map_mul]
+
+/-- **The Pauli symmetries of `Ū Π`.** If `Ū` implements the frame action `w` on the code
+space, `p` lies in the normalizer and `w p + q` in the stabilizer space, then
+`P_q (Ū Π) P_pᵀ` is a multiple of `Ū Π`. -/
+theorem exists_mul_mul_transpose_eq_smul {S : StabCode ι} {Ubar : Matrix (ι → F2) (ι → F2) ℂ}
+    {w : Symp ι F2 →+ Symp ι F2} (hU : ImplementsAction S Ubar w) {p q : Symp ι F2}
+    (hp : p ∈ Symp.dual S.hat) (hq : w p + q ∈ S.hat) :
+    ∃ c : ℂ, Pauli.toMatrix (GenPauli.ofSymp q) * (Ubar * S.projector) *
+      (Pauli.toMatrix (GenPauli.ofSymp p))ᵀ = c • (Ubar * S.projector) := by
+  obtain ⟨c₀, h₀⟩ := exists_transpose_toMatrix_ofSymp p
+  obtain ⟨c₁, h₁⟩ := hU.conj p hp
+  obtain ⟨c₂, h₂⟩ := toMatrix_ofSymp_mul q (w p)
+  have hPx : ∀ x, S.projector *ᵥ x ∈ S.codeSpace := fun x => by
+    rw [StabCode.projector_eq_projMatrix]
+    exact Submodule.projMatrix_mulVec_mem _ x
+  have k1 : Ubar * (Pauli.toMatrix (GenPauli.ofSymp p) * S.projector) =
+      c₁ • (Pauli.toMatrix (GenPauli.ofSymp (w p)) * (Ubar * S.projector)) :=
+    matrix_eq_of_forall_mulVec fun x => by
+      simp only [← Matrix.mulVec_mulVec, Matrix.smul_mulVec]
+      exact h₁ _ (hPx x)
+  obtain ⟨a, ha⟩ := StabCode.toSymp_mem_hat_iff.1
+    (show (GenPauli.ofSymp (q + w p) : Pauli ι).toSymp ∈ S.hat by
+      rwa [GenPauli.toSymp_ofSymp, add_comm])
+  have hI : (Complex.I ^ a.val) ≠ 0 := pow_ne_zero _ Complex.I_ne_zero
+  have k3 : Pauli.toMatrix (GenPauli.ofSymp (q + w p)) * (Ubar * S.projector) =
+      (Complex.I ^ a.val)⁻¹ • (Ubar * S.projector) :=
+    matrix_eq_of_forall_mulVec fun x => by
+      have hy := StabCode.mem_codeSpace.1 (hU.mapsTo _ (hPx x)) _ ha
+      rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul,
+        Matrix.smul_mulVec] at hy
+      simp only [Matrix.smul_mulVec, ← Matrix.mulVec_mulVec]
+      exact (eq_inv_smul_iff₀ hI).2 hy
+  refine ⟨c₀ * c₁ * c₂ * (Complex.I ^ a.val)⁻¹, ?_⟩
+  rw [h₀, Matrix.mul_smul, Matrix.mul_assoc, Matrix.mul_assoc,
+    projector_mul_toMatrix_ofSymp S hp, k1, Matrix.mul_smul, ← Matrix.mul_assoc, h₂,
+    Matrix.smul_mul, k3]
+  simp only [smul_smul]
+  ring_nf
+
 /-- The ancilla state `(I ⊗ Ū)|Φ̄⟩` of the encoded gate `Ū = enc U enc†` of a unitary logical gate
 `U` is not zero. -/
 theorem cliffordAncState_encodedGate_ne_zero {S : StabCode ι} (F : S.Frame lam κ)
@@ -172,7 +332,6 @@ theorem cliffordAncState_encodedGate_ne_zero {S : StabCode ι} (F : S.Frame lam 
   rw [hU0, mul_zero] at h2
   exact zero_ne_one h2
 
--- SKEL unit=g13.ancilla_stabilizer size=L route=(Pᵀ ⊗ P_q) vec(ŪΠ) = vec(P_q ŪΠ P), dimension 2n
 /-- **The stabilizer of the ancilla of a teleported gate** (Section 13.1.3, Figure 13.4). Let
 `Ū` map the code space of `S` to itself and act on its Pauli frame by `w`
 (`ImplementsAction S Ū w`), and let the two-block state `(I ⊗ Ū)|Φ̄⟩` be nonzero. Then the Pauli
@@ -182,14 +341,56 @@ theorem isStateHat_stateStab_cliffordAncState {S : StabCode ι}
     {Ubar : Matrix (ι → F2) (ι → F2) ℂ} {w : Symp ι F2 →+ Symp ι F2}
     (hU : ImplementsAction S Ubar w) (hΓ : cliffordAncState S Ubar ≠ 0) :
     IsStateHat (stateStab (cliffordAncState S Ubar)).hat := by
-  sorry
+  set T := (stateStab (cliffordAncState S Ubar)).hat
+  have key : ∀ p ∈ Symp.dual S.hat, ∀ h ∈ S.hat, pairSymp (p, h + w p) ∈ T := by
+    intro p hp h hh
+    have hq : w p + (h + w p) ∈ S.hat := by
+      rwa [add_left_comm, ZModModule.add_self, add_zero]
+    obtain ⟨c, hc⟩ := exists_mul_mul_transpose_eq_smul hU hp hq
+    refine mem_hat_stateStab_of_mulVec_eq_smul hΓ (c := c) ?_
+    rw [cliffordAncState, toMatrix_pairSymp_mulVec_vecState, hc]
+    rfl
+  let φ : Symp.dual S.hat × S.hat →ₗ[F2] Symp (Fin 2 × ι) F2 :=
+    pairSymp ∘ₗ LinearMap.prod ((Symp.dual S.hat).subtype ∘ₗ LinearMap.fst _ _ _)
+      (S.hat.subtype ∘ₗ LinearMap.snd _ _ _ +
+        w.toZModLinearMap 2 ∘ₗ (Symp.dual S.hat).subtype ∘ₗ LinearMap.fst _ _ _)
+  have hφ : Function.Injective φ := by
+    intro x y hxy
+    obtain ⟨h1, h2⟩ := Prod.ext_iff.1 (pairSymp_injective hxy)
+    have h1' : (x.1 : Symp ι F2) = y.1 := h1
+    have h2' : (x.2 : Symp ι F2) + w x.1 = y.2 + w y.1 := h2
+    rw [h1', add_left_inj] at h2'
+    exact Prod.ext (Subtype.ext h1') (Subtype.ext h2')
+  have hle : LinearMap.range φ ≤ T := by
+    rintro _ ⟨x, rfl⟩
+    exact key _ x.1.2 _ x.2.2
+  have hdim : 2 * Fintype.card ι ≤ Module.finrank F2 T := by
+    have h1 := LinearMap.finrank_range_of_inj hφ
+    rw [Module.finrank_prod] at h1
+    have h2 := Symp.finrank_add_finrank_dual S.hat
+    have h3 := Submodule.finrank_mono hle
+    omega
+  have hTd : T ≤ Symp.dual T := StabCode.hat_le_dual _
+  have hsum := Symp.finrank_add_finrank_dual T
+  rw [Fintype.card_prod, Fintype.card_fin] at hsum
+  have heq : T = Symp.dual T := Submodule.eq_of_le_of_finrank_le hTd (by omega)
+  exact ⟨hTd, heq.symm.le⟩
 
--- SKEL unit=g13.ancilla_stabilizer size=S route=isStateHat_stateStab_cliffordAncState at Ū = 1
 /-- The stabilizer of the encoded Bell pair `|Φ̄⟩` of a stabilizer code is the stabilizer of a
 state (Section 12.4.1). -/
 theorem isStateHat_stateStab_bellState (S : StabCode ι) :
     IsStateHat (stateStab (bellState S)).hat := by
-  sorry
+  rw [← cliffordAncState_one]
+  refine isStateHat_stateStab_cliffordAncState (implementsAction_one S) fun h => ?_
+  obtain ⟨χ, hχ, hχ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot S.codeSpace_ne_bot
+  have h0 : S.projector = 0 := by
+    refine vecState_injective ?_
+    rw [vecState_projector, ← cliffordAncState_one, h]
+    funext u
+    rfl
+  apply hχ0
+  rw [← Submodule.projMatrix_mulVec_of_mem _ hχ, ← StabCode.projector_eq_projMatrix, h0,
+    Matrix.zero_mulVec]
 
 end CliffordAncilla
 
