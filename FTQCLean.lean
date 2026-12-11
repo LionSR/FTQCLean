@@ -831,8 +831,11 @@ import FTQCLean.FT.HGPSingleShotOfLTZ
 import FTQCLean.FT.HGPSingleShotOverhead
 import FTQCLean.FT.HGPSingleShotOverheadGates
 import FTQCLean.FT.HGPSingleShotOverheadMeas
+import FTQCLean.FT.HGPSingleShotOverheadStagger
 import FTQCLean.FT.HGPSingleShotPolylogBlocks
 import FTQCLean.FT.HGPSingleShotRandom
+import FTQCLean.FT.HGPSingleShotSpace
+import FTQCLean.FT.HGPSingleShotStagger
 import FTQCLean.FT.HGPSingleShotTeleport
 import FTQCLean.FT.HGPSingleShotTeleportLogical
 import FTQCLean.FT.HGPSingleShotThreshold
@@ -964,6 +967,7 @@ import FTQCLean.FT.SingleShotCircuitGates
 import FTQCLean.FT.SingleShotCircuitNoisyMeas
 import FTQCLean.FT.SingleShotFamily
 import FTQCLean.FT.SingleShotGates
+import FTQCLean.FT.SingleShotInject
 import FTQCLean.FT.SingleShotLogicalReadout
 import FTQCLean.FT.SingleShotMeasure
 import FTQCLean.FT.SingleShotMemory
