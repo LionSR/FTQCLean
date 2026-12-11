@@ -1,0 +1,310 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.Ancilla.PreparedProtocol
+import FTQCSkel.FT.Distill134.CSS
+
+/-!
+# Protocol 13.4 for every stabilizer code with one logical qubit, and every `t`
+
+Gottesman, Protocol 13.4 (p. 239), with `Q` an arbitrary stabilizer code with one logical qubit
+and distance at least `2 t + 1`. Every step after the first is a gadget of Theorem 13.2 with an
+ancilla prepared by Shor's method (Theorem 13.1):
+
+* error correction is Knill's gadget with a prepared Bell pair;
+* the logical `|0⟩` is prepared by Shor's method;
+* the logical Hadamard, the inverse of the logical phase gate, the `CNOT` between two blocks and
+  the networks of logical `CNOT`s on the 15 blocks are teleported through prepared ancillas, the
+  network being one Clifford gate of the 15 blocks;
+* the logical `Z` is measured by repeated cat-state measurements (Lemma 13.5).
+
+## Results
+
+* `IsFTBlockGate.reindex`: relabelling the blocks of a fault-tolerant gate.
+* `exists_netClifford`: every network of `CNOT`s on the 15 blocks is a Clifford gate.
+* `NetBranch`, `netBranch_isFTBlockGate`: the teleported network.
+* `crossCNOTBlocks_eq_blkCX`: the `CNOT` between two blocks of one logical qubit.
+* `Branch`, `Branch.toRound`, `Branch.isFTPrep`: Protocol 13.4 for every stabilizer code with one
+  logical qubit and every `t`.
+* `exists_branch`: the statement is not vacuous.
+-/
+
+open Finset Matrix
+
+namespace Distill134
+
+open QCode DistillGadget DistillSteps SteaneMagicT CliffordCat
+open PauliFrame PauliFrame.ECCircuit PauliFrame.Ancilla HilbertMB.Stab
+open StabProtocol.Multi.ShorPrepared
+
+local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
+
+/-! ### Relabelling the blocks -/
+
+section Reindex
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι] {X : ι → Type} [∀ i, Fintype (X i)]
+  [∀ i, DecidableEq (X i)] {C : QCode (∀ i, X i)} {t : ℕ}
+  {L : Type} [Fintype L] [DecidableEq L] {D : QCode.IdealDecoder C t L}
+  {B B' : Type} [Fintype B] [DecidableEq B] [Fintype B'] [DecidableEq B']
+
+-- SKEL unit=g13.distill134_stab size=M route=GPP and GCP are invariant under relabelling blocks
+/-- **Relabelling the blocks** of a fault-tolerant gate on several blocks. -/
+theorem IsFTBlockGate.reindex (e : B ≃ B') {U : Matrix (B → L) (B → L) ℂ}
+    {G : Matrix (B → ∀ i, X i) (B → ∀ i, X i) ℂ} {s : ℕ} (h : D.IsFTBlockGate U G s) :
+    D.IsFTBlockGate (B := B') (U.submatrix (fun x : B' → L => x ∘ e) (fun x => x ∘ e))
+      (G.submatrix (fun x : B' → ∀ i, X i => x ∘ e) (fun x => x ∘ e)) s := by
+  sorry
+
+end Reindex
+
+namespace Stab
+
+/-- An enumeration of the 15 blocks. -/
+noncomputable def e15 : Fin 15 ≃ Q15 := (Fintype.equivFinOfCardEq (by decide)).symm
+
+/-- A Clifford gate of the logical qubits of the 15 blocks, read on the blocks. -/
+noncomputable def onBlocks (Cl : _root_.Clifford (Fin 15 × Fin 1)) :
+    Matrix (Q15 → L1) (Q15 → L1) ℂ :=
+  (((Cl : Matrix.unitaryGroup (Fin 15 × Fin 1 → F2) ℂ) :
+      Matrix (Fin 15 × Fin 1 → F2) (Fin 15 × Fin 1 → F2) ℂ).submatrix
+    (qubitBlocks (Fin 15) (Fin 1)).symm (qubitBlocks (Fin 15) (Fin 1)).symm).submatrix
+      (fun x : Q15 → L1 => x ∘ e15) (fun x => x ∘ e15)
+
+-- SKEL unit=g13.distill134_stab size=M route=a linear permutation of basis states normalizes Paulis
+/-- **Every network of `CNOT`s on the 15 blocks is a Clifford gate** of their logical qubits. -/
+theorem exists_netClifford {M Minv : Matrix Q15 Q15 F2} (h1 : Minv * M = 1)
+    (h2 : M * Minv = 1) :
+    ∃ Cl : _root_.Clifford (Fin 15 × Fin 1), onBlocks Cl = permMat M L1 := by
+  sorry
+
+-- SKEL unit=g13.distill134_stab size=S route=entries; qubitBlocks, Clifford.cnot, blkCXBits
+/-- The `CNOT` between two blocks of one logical qubit each. -/
+theorem crossCNOTBlocks_eq_blkCX :
+    crossCNOTBlocks (0 : Fin 1) 0 = blkCX (0 : Fin 2) 1 L1 := by
+  sorry
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι}
+  {κ : Type} [Fintype κ] [DecidableEq κ] {κ₂ κ₁₅ : Type}
+
+/-! ### The teleported network -/
+
+/-- **A Kraus branch of a Clifford gate of the 15 blocks teleported through a prepared ancilla**
+(Theorem 13.2 on the code of 15 blocks). -/
+abbrev NetBranch (F₁₅ : (S.blockPower (Fin 15)).Frame (Fin 15 × Fin 1) κ₁₅)
+    (z₁₅ : F₁₅.toLogicalFrame.ZeroState) (Cl : _root_.Clifford (Fin 15 × Fin 1)) (t : ℕ) :=
+  Σ r : TeleRec (Fin 15 × ι), KBranch (shorCliff F₁₅ z₁₅ Cl t r.ρ r.ψ₀ r.mx r.mz)
+
+/-- The Kraus operator of a branch of the teleported gate, on the 15 blocks. -/
+noncomputable def netOp {F₁₅ : (S.blockPower (Fin 15)).Frame (Fin 15 × Fin 1) κ₁₅}
+    {z₁₅ : F₁₅.toLogicalFrame.ZeroState} {Cl : _root_.Clifford (Fin 15 × Fin 1)} {t : ℕ}
+    (b : NetBranch (ι := ι) F₁₅ z₁₅ Cl t) : Matrix (Q15 → ι → F2) (Q15 → ι → F2) ℂ :=
+  (b.2.op.submatrix (qubitBlocks (Fin 15) ι).symm (qubitBlocks (Fin 15) ι).symm).submatrix
+    (fun x : Q15 → ι → F2 => x ∘ e15) (fun x => x ∘ e15)
+
+variable (F : S.Frame (Fin 1) κ) (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight)
+  {t : ℕ} (hd : S.DistGE (2 * t + 1))
+
+/-- **A teleported network is a fault-tolerant gate on the 15 blocks**, with the faulty
+locations of its gadget as faults. -/
+theorem netBranch_isFTBlockGate [Finite κ₁₅]
+    (F₁₅ : (S.blockPower (Fin 15)).Frame (Fin 15 × Fin 1) κ₁₅)
+    (z₁₅ : F₁₅.toLogicalFrame.ZeroState) (hMin₁₅ : F₁₅.IsMinWeight)
+    (hF₁₅ : F₁₅.toLogicalFrame = F.toLogicalFrame.blockPower (Fin 15))
+    {M : Matrix Q15 Q15 F2} {Cl : _root_.Clifford (Fin 15 × Fin 1)}
+    (hCl : onBlocks Cl = permMat M L1) (b : NetBranch (ι := ι) F₁₅ z₁₅ Cl t) :
+    (F.toIdealDecoder z hMin hd).IsFTBlockGate (permMat M L1) (netOp b) b.2.Φ.card := by
+  rw [← hCl]
+  exact IsFTBlockGate.reindex e15 (shorTele_blocks_isFTBlockGate S hd 15 F z hMin F₁₅ z₁₅
+    hMin₁₅ hF₁₅ Cl b.1.ρ b.1.ψ₀ b.1.mx b.1.mz (A := fun _ => Unit) (fun _ => b.2.isFault) _)
+
+/-! ### A branch of one round -/
+
+/-- **A Kraus branch of one round of Protocol 13.4 over a stabilizer code** (steps 2–7), from
+gadgets with prepared ancillas. The Hadamard branches are used on the blocks of the information
+set (step 3) and on the four blocks of the `X`-type generators (step 6); the phase branch of a
+slot is used after the outcome `0`. -/
+structure Branch (F : S.Frame (Fin 1) κ) (z : F.toLogicalFrame.ZeroState)
+    (F₂ : (S.blockPower (Fin 2)).Frame (Fin 2 × Fin 1) κ₂) (z₂ : F₂.toLogicalFrame.ZeroState)
+    (F₁₅ : (S.blockPower (Fin 15)).Frame (Fin 15 × Fin 1) κ₁₅)
+    (z₁₅ : F₁₅.toLogicalFrame.ZeroState) (ClP ClD : _root_.Clifford (Fin 15 × Fin 1))
+    (t : ℕ) where
+  /-- Step 3: the preparations of the logical `|0⟩`. -/
+  zero : Q15 → ShorZeroBranch F z t
+  /-- Step 3: the Hadamards. -/
+  hadP : Q15 → ShorCliffBranch F z CSSProtocol.hadCliff t
+  /-- Step 3: the encoding network. -/
+  netP : NetBranch (ι := ι) F₁₅ z₁₅ ClP t
+  /-- Step 2: error correction of the magic states. -/
+  ec : Q15 → ShorKnillBranch S t
+  /-- Step 4: the `CNOT`s. -/
+  cx : Q15 → ShorCXBranch F₂ z₂ 0 0 t
+  /-- Step 4: the measurements of the magic blocks. -/
+  meas : Q15 → StabProtocol.MeasBranch S
+  /-- Step 4: the kept rows of the residuals of the measurements. -/
+  ρ : Q15 → ι → F2
+  /-- Steps 4–5: the phase corrections. -/
+  sdg : Q15 → ShorCliffBranch F z CSS.sdgCliff t
+  /-- Step 6: error correction. -/
+  ecD : Q15 → ShorKnillBranch S t
+  /-- Steps 6–7: the unencoding network. -/
+  netD : NetBranch (ι := ι) F₁₅ z₁₅ ClD t
+  /-- Step 6: the Hadamards. -/
+  hadD : Q15 → ShorCliffBranch F z CSSProtocol.hadCliff t
+  /-- Step 6: the measurements. -/
+  measD : Q15 → StabProtocol.MeasBranch S
+  /-- Step 6: the kept rows of the residuals of the measurements. -/
+  ρD : Q15 → ι → F2
+
+variable {F z} {F₂ : (S.blockPower (Fin 2)).Frame (Fin 2 × Fin 1) κ₂}
+  {z₂ : F₂.toLogicalFrame.ZeroState}
+  {F₁₅ : (S.blockPower (Fin 15)).Frame (Fin 15 × Fin 1) κ₁₅}
+  {z₁₅ : F₁₅.toLogicalFrame.ZeroState} {ClP ClD : _root_.Clifford (Fin 15 × Fin 1)}
+  (hP : onBlocks ClP = permMat Amat L1) (hD : onBlocks ClD = permMat Dmat L1)
+  {f : F2} (hf : Pauli.toMatrix (F.zbar 0) = sgn f • Matrix.piKron (StabProtocol.zW F))
+  [Finite κ₂] (hMin₂ : F₂.IsMinWeight)
+  (hF₂ : F₂.toLogicalFrame = F.toLogicalFrame.blockPower (Fin 2))
+  [Finite κ₁₅] (hMin₁₅ : F₁₅.IsMinWeight)
+  (hF₁₅ : F₁₅.toLogicalFrame = F.toLogicalFrame.blockPower (Fin 15))
+
+/-- The correction branch of slot `j`: the teleported inverse phase gate after the outcome `0`,
+nothing after the outcome `1`. -/
+noncomputable def Branch.corrOp (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t) (f : F2) (j : Q15) :
+    Matrix (ι → F2) (ι → F2) ℂ :=
+  if (b.meas j).outcome t f = 0 then (b.sdg j).2.op else 1
+
+/-- The faults of the correction of slot `j`. -/
+noncomputable def Branch.corrFaults (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t) (f : F2)
+    (j : Q15) : ℕ :=
+  if (b.meas j).outcome t f = 0 then (b.sdg j).2.Φ.card else 0
+
+-- SKEL unit=g13.distill134_stab size=S route=cases on the outcome; ShorCliffBranch.isFTGate
+/-- The correction of a slot is a fault-tolerant gadget of the phase correction. -/
+theorem Branch.isFT_corr (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t) (f : F2) (j : Q15) :
+    (F.toIdealDecoder z hMin hd).IsFTGate (phL (corrS ((b.meas j).outcome t f) ^ 3))
+      (b.corrOp f j) (b.corrFaults f j) := by
+  sorry
+
+include hf in
+/-- The measurement of the logical `Z` as a measurement of a basis projector. -/
+theorem measBranch_isFTMeas (m : StabProtocol.MeasBranch S) :
+    (F.toIdealDecoder z hMin hd).IsFTMeas
+      (Matrix.single (fun _ => m.outcome t f) (fun _ => m.outcome t f) 1)
+      (m.op t (StabProtocol.zW F)) (m.faults t) := by
+  rw [← logProj_zL]
+  exact m.isFTMeas F z hMin hd hf
+
+/-- The teleportation slot `j` of a branch. -/
+noncomputable def Branch.slot (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t) (j : Q15) :
+    (F.toIdealDecoder z hMin hd).TeleSlot (ι → F2) where
+  U₂ := blkCX (0 : Fin 2) 1 L1
+  gate := (b.cx j).2.op.submatrix (qubitBlocks (Fin 2) ι).symm (qubitBlocks (Fin 2) ι).symm
+  sG := (b.cx j).2.Φ.card
+  isFT_gate := by
+    rw [← crossCNOTBlocks_eq_blkCX]
+    exact ShorCXBranch.isFTBlockGate F z hMin hd F₂ z₂ hMin₂ hF₂ (b.cx j)
+  l := fun _ => (b.meas j).outcome t f
+  meas := (b.meas j).op t (StabProtocol.zW F)
+  sM := (b.meas j).faults t
+  isFT_meas := measBranch_isFTMeas hMin hd hf (b.meas j)
+  ρ := b.ρ j
+  Uc := phL (corrS ((b.meas j).outcome t f) ^ 3)
+  corr := b.corrOp f j
+  sC := b.corrFaults f j
+  isFT_corr := b.isFT_corr hMin hd f j
+
+/-- A Hadamard branch on the blocks of a set, nothing elsewhere. -/
+theorem hBranch_isFTGate (A : Finset Q15) (h : Q15 → ShorCliffBranch F z CSSProtocol.hadCliff t)
+    (a : Q15) :
+    (F.toIdealDecoder z hMin hd).IsFTGate (if a ∈ A then hL else 1)
+      (if a ∈ A then (h a).2.op else 1) (if a ∈ A then (h a).2.Φ.card else 0) := by
+  split_ifs
+  · exact ShorCliffBranch.isFTGate F z hMin hd (h a)
+  · exact QCode.IdealDecoder.isFTGate_one _
+
+/-- Step 3 of a branch. -/
+noncomputable def Branch.plusPrep (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t) :
+    PlusPrep (F.toIdealDecoder z hMin hd) where
+  zero := fun a => (b.zero a).2.op
+  sZero := fun a => (b.zero a).2.Φ.card
+  isFT_zero := fun a => ShorZeroBranch.isFTPrep F z hMin hd (b.zero a)
+  had := fun a => if a ∈ infoSet then (b.hadP a).2.op else 1
+  sHad := fun a => if a ∈ infoSet then (b.hadP a).2.Φ.card else 0
+  isFT_had := hBranch_isFTGate hMin hd infoSet b.hadP
+  net := netOp b.netP
+  sNet := b.netP.2.Φ.card
+  isFT_net := netBranch_isFTBlockGate F z hMin hd F₁₅ z₁₅ hMin₁₅ hF₁₅ hP b.netP
+
+/-- Steps 6–7 of a branch. -/
+noncomputable def Branch.decode (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t) :
+    Decode (F.toIdealDecoder z hMin hd) (ι → F2) where
+  ec := fun a => (b.ecD a).2.op
+  sEC := fun a => (b.ecD a).2.Φ.card
+  isFT_ec := fun a => ShorKnillBranch.isFTEC F z hMin hd (b.ecD a)
+  net := netOp b.netD
+  sNet := b.netD.2.Φ.card
+  isFT_net := netBranch_isFTBlockGate F z hMin hd F₁₅ z₁₅ hMin₁₅ hF₁₅ hD b.netD
+  had := fun a => if a ∈ hSet then (b.hadD a).2.op else 1
+  sHad := fun a => if a ∈ hSet then (b.hadD a).2.Φ.card else 0
+  isFT_had := hBranch_isFTGate hMin hd hSet b.hadD
+  out := fun a _ => (b.measD a).outcome t f
+  meas := fun a => (b.measD a).op t (StabProtocol.zW F)
+  sMeas := fun a => (b.measD a).faults t
+  isFT_meas := fun a _ => measBranch_isFTMeas hMin hd hf (b.measD a)
+  ρ := b.ρD
+
+/-- **A branch of one round over a stabilizer code as a round of fault-tolerant gadgets.** -/
+noncomputable def Branch.toRound (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t) :
+    Round (F.toIdealDecoder z hMin hd) (ι → F2) where
+  prep := b.plusPrep hMin hd hP hMin₁₅ hF₁₅
+  ec := fun j => (b.ec j).2.op
+  sEC := fun j => (b.ec j).2.Φ.card
+  isFT_ec := fun j => ShorKnillBranch.isFTEC F z hMin hd (b.ec j)
+  slot := b.slot hMin hd hf hMin₂ hF₂
+  b := fun j => (b.meas j).outcome t f
+  slot_logical := fun _ => rfl
+  dec := b.decode hMin hd hD hf hMin₁₅ hF₁₅
+
+/-- **Protocol 13.4 for every stabilizer code with one logical qubit and every `t`**, from the
+gadgets of Theorem 13.2 with prepared ancillas. For a frame of least weight and distance at least
+`2 t + 1`, every Kraus branch of steps 2–7 with at most `t` faults in total, in which the four
+`X`-type generators of the 15-qubit code are measured with trivial outcome, applied to magic states
+of which at most two are bad after step 2, outputs a state that satisfies the Preparation
+Propagation and Correctness Properties for `|T⟩`. -/
+theorem Branch.isFTPrep (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t) (Ψin : (Q15 → ι → F2) → ℂ)
+    {E : Finset Q15} (hE : E.card ≤ 2)
+    (hV : ∀ k, ((F.toIdealDecoder z hMin hd).blockDec Q15).op k *ᵥ
+      (Matrix.piKron (fun j => (b.ec j).2.op) *ᵥ Ψin) ∈ localMagic E)
+    (hacc : ∀ a ∈ hSet, (b.measD a).outcome t f = 0)
+    (htot : (b.toRound hMin hd hP hD hf hMin₂ hF₂ hMin₁₅ hF₁₅).totalFaults ≤ t) :
+    (F.toIdealDecoder z hMin hd).IsFTPrep magicL
+      ((b.toRound hMin hd hP hD hf hMin₂ hF₂ hMin₁₅ hF₁₅).op *ᵥ Ψin)
+      (b.toRound hMin hd hP hD hf hMin₂ hF₂ hMin₁₅ hF₁₅).outFaults :=
+  (b.toRound hMin hd hP hD hf hMin₂ hF₂ hMin₁₅ hF₁₅).isFTPrep_of_total Ψin hE hV
+    (fun a ha => funext fun _ => hacc a ha) htot
+
+-- SKEL unit=g13.distill134_stab size=M route=exists_frame_fin1, exists_blockPower_frame, ∅ paths
+/-- **Protocol 13.4 is defined for every stabilizer code with one logical qubit**: for distance
+at least `2 t + 1` there are a frame of least weight, the sign of its logical `Z`, frames of two
+and of 15 blocks extending it, Clifford gates for the two networks, and a branch of the round
+without faults, so `Branch.isFTPrep` is not vacuous. -/
+theorem exists_branch (S : StabCode ι) (hk : S.numLogical = 1) {t : ℕ}
+    (hd : S.DistGE (2 * t + 1)) :
+    ∃ (F : S.Frame (Fin 1) (Fin S.rank)) (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight)
+      (f : F2) (hf : Pauli.toMatrix (F.zbar 0) = sgn f • Matrix.piKron (StabProtocol.zW F))
+      (F₂ : (S.blockPower (Fin 2)).Frame (Fin 2 × Fin 1) (Fin (S.blockPower (Fin 2)).rank))
+      (z₂ : F₂.toLogicalFrame.ZeroState) (hMin₂ : F₂.IsMinWeight)
+      (hF₂ : F₂.toLogicalFrame = F.toLogicalFrame.blockPower (Fin 2))
+      (F₁₅ : (S.blockPower (Fin 15)).Frame (Fin 15 × Fin 1) (Fin (S.blockPower (Fin 15)).rank))
+      (z₁₅ : F₁₅.toLogicalFrame.ZeroState) (hMin₁₅ : F₁₅.IsMinWeight)
+      (hF₁₅ : F₁₅.toLogicalFrame = F.toLogicalFrame.blockPower (Fin 15))
+      (ClP ClD : _root_.Clifford (Fin 15 × Fin 1)) (hP : onBlocks ClP = permMat Amat L1)
+      (hD : onBlocks ClD = permMat Dmat L1) (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t),
+        (b.toRound hMin hd hP hD hf hMin₂ hF₂ hMin₁₅ hF₁₅).totalFaults = 0 := by
+  sorry
+
+end Stab
+
+end Distill134

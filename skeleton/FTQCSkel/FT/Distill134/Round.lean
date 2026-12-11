@@ -1,0 +1,334 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.GeneralCode.DistillationStepsSteane
+
+/-!
+# Protocol 13.4 for every code with fault-tolerant Clifford gadgets, and every `t`
+
+Gottesman, Protocol 13.4 (p. 239) and the claims printed after it. The protocol distils a magic
+state encoded in a code `Q` with the 15-qubit code, and every step after the first is built from
+fault-tolerant gadgets of `Q`. This file states the protocol for the class of codes the book
+means: `Q` is an arbitrary code with an ideal decoder `D` correcting `t` errors and one logical
+qubit, and a round is assembled from Kraus branches of gadgets of `Q` that satisfy the properties
+of Chapter 10. The gadgets used are exactly
+
+* error correction (step 2 and before the last gadget);
+* preparation of the logical `|0⟩`, the logical Hadamard, and the networks of logical `CNOT`s
+  between the 15 blocks that encode and unencode the 15-qubit code (steps 3 and 6–7);
+* the logical `CNOT` between two blocks, the measurement of the logical `Z`, and the correction
+  by a power of the logical phase gate (steps 4–5).
+
+## Results
+
+* `IsFTBlockGate.piKron_mul`: a gate on several blocks followed by a gate on every block.
+* `PlusPrep`, `PlusPrep.isFTBlockPrep`: step 3 from its gadgets.
+* `Decode`, `Decode.isBlockToOneLocal`: steps 6–7 from their gadgets, for every outcome of the
+  measurements.
+* `decodeLogical_mulVec_eq_zero`: the outcomes of the `Z`-type generators of the 15-qubit code are
+  trivial with certainty; a round that keeps them loses nothing and needs no correction.
+* `Round`, `Round.isFTPrep`, `Round.isFTPrep_of_total`: one round is a fault-tolerant preparation
+  of the encoded magic state when at most two of its input magic states are bad, with per-block
+  budgets or with the budget of the book (at most `t` faults in steps 2–7).
+* `Round.isFTPrep_blockVec`: the inputs of a round as fault-tolerant preparations.
+-/
+
+open Finset Matrix
+
+namespace Distill134
+
+open QCode DistillGadget DistillSteps DistillationHilbert MagicTwirl GateTeleportation
+
+local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι] {X : ι → Type} [∀ i, Fintype (X i)]
+  [∀ i, DecidableEq (X i)] {C : QCode (∀ i, X i)} {t : ℕ}
+
+/-! ### A gate on several blocks followed by a gate on every block -/
+
+section Compose
+
+variable {J : Type} [Fintype J] [DecidableEq J] {L : Type} [Fintype L] [DecidableEq L]
+  {D : QCode.IdealDecoder C t L}
+
+-- SKEL unit=g13.distill134_round size=M route=through exists_mul_blockEnc and exists_mul_enc
+/-- **A fault-tolerant gate on the blocks followed by a fault-tolerant gate on every block** is a
+fault-tolerant gate on the blocks, with the faults added (Definitions 10.12 and 10.14 on several
+blocks). -/
+theorem IsFTBlockGate.piKron_mul [Nonempty L] {U : Matrix (J → L) (J → L) ℂ}
+    {G : Matrix (J → ∀ i, X i) (J → ∀ i, X i) ℂ} {s : ℕ} (hG : D.IsFTBlockGate U G s)
+    {V : J → Matrix L L ℂ} {g : J → Matrix (∀ i, X i) (∀ i, X i) ℂ} {sg : J → ℕ}
+    (hg : ∀ a, D.IsFTGate (V a) (g a) (sg a)) :
+    D.IsFTBlockGate (Matrix.piKron V * U) (Matrix.piKron g * G) (s + ∑ a, sg a) := by
+  sorry
+
+end Compose
+
+variable (D : QCode.IdealDecoder C t L1)
+
+/-! ### Step 3: the logical `|+⟩` of the 15-qubit code on 15 blocks -/
+
+/-- **The gadgets of step 3**: a preparation of the logical `|0⟩` on every block, a logical
+Hadamard on the blocks of the information set (the identity gate elsewhere), and the encoding
+network of logical `CNOT`s. -/
+structure PlusPrep where
+  /-- The prepared blocks. -/
+  zero : Q15 → (∀ i, X i) → ℂ
+  /-- The faults of the preparations. -/
+  sZero : Q15 → ℕ
+  isFT_zero : ∀ a, D.IsFTPrep (Pi.single 0 1) (zero a) (sZero a)
+  /-- The Hadamard branches. -/
+  had : Q15 → Matrix (∀ i, X i) (∀ i, X i) ℂ
+  /-- Their faults. -/
+  sHad : Q15 → ℕ
+  isFT_had : ∀ a, D.IsFTGate (if a ∈ infoSet then hL else 1) (had a) (sHad a)
+  /-- The branch of the encoding network. -/
+  net : Matrix (Q15 → ∀ i, X i) (Q15 → ∀ i, X i) ℂ
+  /-- Its faults. -/
+  sNet : ℕ
+  isFT_net : D.IsFTBlockGate (permMat Amat L1) net sNet
+
+variable {D}
+
+/-- The state prepared by step 3. -/
+noncomputable def PlusPrep.state (P : PlusPrep D) : (Q15 → ∀ i, X i) → ℂ :=
+  P.net *ᵥ blockVec fun a => P.had a *ᵥ P.zero a
+
+/-- The faults of step 3. -/
+def PlusPrep.faults (P : PlusPrep D) : ℕ := ∑ a, (P.sZero a + P.sHad a) + P.sNet
+
+/-- The logical state of step 3 before the network. -/
+theorem hadOnL_mulVec_blockVec (S : Finset Q15) :
+    hadOnL S *ᵥ blockVec (fun _ => (Pi.single 0 1 : L1 → ℂ)) =
+      blockVec fun a => (if a ∈ S then hL else 1) *ᵥ (Pi.single 0 1 : L1 → ℂ) := by
+  rw [hadOnL, QCode.piKron_mulVec_blockVec]
+
+/-- **Step 3 is a fault-tolerant preparation** of the logical `|+⟩` of the 15-qubit code encoded
+in the 15 blocks: every block carries errors of weight at most the faults of the step. -/
+theorem PlusPrep.isFTBlockPrep (P : PlusPrep D) :
+    D.IsFTBlockPrep plusL P.state fun _ => P.faults := by
+  have : Nonempty Q15 := ⟨pAll⟩
+  have h := P.isFT_net.isFTBlockPrep_blockVec D
+    (fun a => (P.isFT_had a).isFTPrep_mulVec D (P.isFT_zero a))
+  rwa [← hadOnL_mulVec_blockVec, Matrix.mulVec_mulVec, uPrep_mulVec] at h
+
+/-! ### Steps 6–7: measuring the generators and decoding the 15-qubit code -/
+
+variable (D)
+
+/-- **The gadgets of steps 6–7**: error correction on every block, the unencoding network, a
+logical Hadamard on the four blocks that carry the `X`-type generators, and the measurement of
+the logical `Z` of the 14 blocks other than the output block, with outcomes `out`. -/
+structure Decode (O : Type) where
+  /-- The EC branches. -/
+  ec : Q15 → Matrix (∀ i, X i) (∀ i, X i) ℂ
+  /-- Their faults. -/
+  sEC : Q15 → ℕ
+  isFT_ec : ∀ a, D.IsFTEC (ec a) (sEC a)
+  /-- The branch of the unencoding network. -/
+  net : Matrix (Q15 → ∀ i, X i) (Q15 → ∀ i, X i) ℂ
+  /-- Its faults. -/
+  sNet : ℕ
+  isFT_net : D.IsFTBlockGate (permMat Dmat L1) net sNet
+  /-- The Hadamard branches. -/
+  had : Q15 → Matrix (∀ i, X i) (∀ i, X i) ℂ
+  /-- Their faults. -/
+  sHad : Q15 → ℕ
+  isFT_had : ∀ a, D.IsFTGate (if a ∈ hSet then hL else 1) (had a) (sHad a)
+  /-- The measured logical outcomes. -/
+  out : Q15 → L1
+  /-- The measurement branches. -/
+  meas : Q15 → Matrix O (∀ i, X i) ℂ
+  /-- Their faults. -/
+  sMeas : Q15 → ℕ
+  isFT_meas : ∀ a, a ≠ pAll → D.IsFTMeas (Matrix.single (out a) (out a) 1) (meas a) (sMeas a)
+  /-- The kept rows of the residuals of the measurements. -/
+  ρ : Q15 → O
+
+variable {D}
+
+/-- The Kraus operator of steps 6–7, from the 15 blocks to the output block. -/
+noncomputable def Decode.op {O : Type} (Dc : Decode D O) :
+    Matrix (∀ i, X i) (Q15 → ∀ i, X i) ℂ :=
+  contractExcept pAll (fun a => Dc.meas a (Dc.ρ a)) * (Matrix.piKron Dc.had * Dc.net) *
+    Matrix.piKron Dc.ec
+
+/-- The faults of steps 6–7 after the error correction. -/
+def Decode.faults {O : Type} (Dc : Decode D O) : ℕ :=
+  Dc.sNet + ∑ a, Dc.sHad a + ∑ a ∈ univ.erase pAll, Dc.sMeas a
+
+/-- **The logical map of steps 6–7 with the outcomes `out`**: the unencoding network, Hadamards on
+the four blocks of the `X`-type generators, and the outcomes `out` on the 14 measured blocks. -/
+noncomputable def decodeLogical (out : Q15 → L1) : Matrix L1 (Q15 → L1) ℂ :=
+  contractExcept pAll (fun a => (Pi.single (out a) 1 : L1 → ℂ)) * (hadOnL hSet * permMat Dmat L1)
+
+/-- With trivial outcomes the logical map of steps 6–7 is the projection onto the 15-qubit code
+followed by decoding. -/
+theorem decodeLogical_of_eq_zero {out : Q15 → L1} (h : ∀ a, a ≠ pAll → out a = 0) :
+    decodeLogical out = decL := by
+  rw [decodeLogical, ← mDec_eq_decL]
+  congr 1
+  exact contractExcept_congr pAll fun a ha => by rw [h a ha]
+
+/-- **Steps 6–7 are a gadget from the 15 blocks to the output block** with per-block input
+errors, for every outcome of the measurements. -/
+theorem Decode.isBlockToOneLocal {O : Type} (Dc : Decode D O) :
+    D.IsBlockToOneLocal Dc.op (decodeLogical Dc.out) Dc.sEC Dc.faults := by
+  have hG := IsFTBlockGate.piKron_mul Dc.isFT_net Dc.isFT_had
+  unfold Decode.op decodeLogical Decode.faults hadOnL
+  exact (D.isBlockToOne_contract_gate pAll hG Dc.isFT_meas Dc.ρ).isBlockToOneLocal_ec D
+    Dc.isFT_ec
+
+/-! ### The `Z`-type generators never fire -/
+
+-- SKEL unit=g13.distill134_round size=M route=pairLogical_mulVec, rest_mulVec, support of plusL
+/-- **The outcomes of the `Z`-type generators are trivial with certainty**: whatever the magic
+states are, the logical state before step 6 is supported on the words of the punctured
+Reed–Muller code, so a branch of steps 6–7 with a nontrivial outcome on one of the ten blocks
+outside the information set vanishes. -/
+theorem decodeLogical_mulVec_eq_zero (b : Q15 → F2) {out : Q15 → L1}
+    (hout : ∃ a, a ∉ infoSet ∧ out a ≠ 0) (y : (Q15 → L1) → ℂ) :
+    (decodeLogical out * Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL) *ᵥ y =
+      0 := by
+  sorry
+
+/-- **The logical circuit tolerates two bad magic states, keeping the `Z`-type outcomes**: when the
+outcomes of the four `X`-type generators are trivial, the logical circuit maps magic states with
+errors on at most two blocks to a multiple of `|T⟩`, for every outcome of the `Z`-type
+generators. -/
+theorem localMagic_decodeLogical {E : Finset Q15} (hE : E.card ≤ 2) (b : Q15 → F2)
+    {out : Q15 → L1} (hout : ∀ a ∈ hSet, out a = 0) :
+    ∀ y ∈ localMagic E, ∃ c : ℂ,
+      (decodeLogical out * Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL) *ᵥ y =
+        c • magicL := by
+  intro y hy
+  by_cases h : ∃ a, a ∉ infoSet ∧ out a ≠ 0
+  · exact ⟨0, by rw [decodeLogical_mulVec_eq_zero b h y, zero_smul]⟩
+  · push Not at h
+    have h0 : ∀ a, a ≠ pAll → out a = 0 := fun a ha => by
+      by_cases hi : a ∈ infoSet
+      · exact hout a (mem_infoSet_of_ne hi ha)
+      · exact h a hi
+    rw [decodeLogical_of_eq_zero h0]
+    exact localMagic_distillLogical hE b y hy
+
+/-! ### One round -/
+
+variable (D)
+
+/-- **A Kraus branch of one round of Protocol 13.4** (steps 2–7) for a code with an ideal decoder
+`D`: the gadgets of step 3, error correction on the 15 magic states (step 2), the 15 teleportation
+slots (steps 4–5: two-block gate, measurement of the logical `Z` of the magic block with outcome
+`b j`, phase correction), and the gadgets of steps 6–7. -/
+structure Round (O : Type) where
+  /-- Step 3. -/
+  prep : PlusPrep D
+  /-- The EC branches of step 2. -/
+  ec : Q15 → Matrix (∀ i, X i) (∀ i, X i) ℂ
+  /-- Their faults. -/
+  sEC : Q15 → ℕ
+  isFT_ec : ∀ j, D.IsFTEC (ec j) (sEC j)
+  /-- The slots of steps 4–5. -/
+  slot : Q15 → D.TeleSlot O
+  /-- The outcomes of the slots. -/
+  b : Q15 → F2
+  slot_logical : ∀ j, (slot j).logical = slotLogical (b j)
+  /-- Steps 6–7. -/
+  dec : Decode D O
+
+variable {D}
+
+/-- The Kraus operator of a round, from the 15 magic blocks to the output block. -/
+noncomputable def Round.op {O : Type} (R : Round D O) : Matrix (∀ i, X i) (Q15 → ∀ i, X i) ℂ :=
+  QCode.IdealDecoder.distillOp R.slot R.prep.state R.dec.op * Matrix.piKron R.ec
+
+/-- The faults that can reach block `j` before the error correction of steps 6–7. -/
+def Round.blockFaults {O : Type} (R : Round D O) (j : Q15) : ℕ :=
+  R.prep.faults + R.sEC j + (R.slot j).faults + R.dec.sEC j
+
+/-- The faults of steps 6–7: the weight of the error of the output. -/
+def Round.outFaults {O : Type} (R : Round D O) : ℕ := ∑ j, R.dec.sEC j + R.dec.faults
+
+/-- All the faults of steps 2–7. -/
+def Round.totalFaults {O : Type} (R : Round D O) : ℕ :=
+  R.prep.faults + ∑ j, (R.sEC j + (R.slot j).faults + R.dec.sEC j) + R.dec.faults
+
+/-- A round is accepted when the outcomes of the four `X`-type generators are trivial. The
+outcomes of the `Z`-type generators are kept whatever they are. -/
+def Round.Accepted {O : Type} (R : Round D O) : Prop := ∀ a ∈ hSet, R.dec.out a = 0
+
+/-- **Protocol 13.4, one round, for every code with fault-tolerant Clifford gadgets and every
+`t`** (per-block budgets). If after step 2 the decoded magic states are good outside a set `E` of
+at most two blocks, the round is accepted, the faults that reach each block are at most `t` and the
+faults of steps 6–7 are at most `t`, then the output satisfies the Preparation Propagation and
+Correctness Properties for `|T⟩`, with an error of weight at most the faults of steps 6–7. -/
+theorem Round.isFTPrep {O : Type} (R : Round D O) (Ψin : (Q15 → ∀ i, X i) → ℂ)
+    {E : Finset Q15} (hE : E.card ≤ 2)
+    (hV : ∀ k, (D.blockDec Q15).op k *ᵥ (Matrix.piKron R.ec *ᵥ Ψin) ∈ localMagic E)
+    (hacc : R.Accepted) (hblk : ∀ j, R.blockFaults j ≤ t) (hout : R.outFaults ≤ t) :
+    D.IsFTPrep magicL (R.op *ᵥ Ψin) R.outFaults := by
+  have hm : ∀ y ∈ localMagic E, ∃ c : ℂ, QCode.IdealDecoder.distillLogical R.slot plusL
+      (decodeLogical R.dec.out) *ᵥ y = c • magicL := by
+    have h := localMagic_decodeLogical hE R.b hacc
+    rwa [show (fun j => slotLogical (R.b j)) = fun j => (R.slot j).logical from
+      funext fun j => (R.slot_logical j).symm] at h
+  have h := QCode.IdealDecoder.distillOp_isFTPrep_local R.slot R.prep.isFTBlockPrep
+    R.dec.isBlockToOneLocal R.isFT_ec Ψin hV hm (fun j => hblk j) hout
+  rwa [Round.op, ← Matrix.mulVec_mulVec]
+
+/-- **The budget of the book**: at most `t` faults anywhere in steps 2–7 (one fault, or two if
+the code corrects two errors), and at most two bad magic states from step 1. -/
+theorem Round.isFTPrep_of_total {O : Type} (R : Round D O) (Ψin : (Q15 → ∀ i, X i) → ℂ)
+    {E : Finset Q15} (hE : E.card ≤ 2)
+    (hV : ∀ k, (D.blockDec Q15).op k *ᵥ (Matrix.piKron R.ec *ᵥ Ψin) ∈ localMagic E)
+    (hacc : R.Accepted) (htot : R.totalFaults ≤ t) :
+    D.IsFTPrep magicL (R.op *ᵥ Ψin) R.outFaults := by
+  have hj : ∀ j, R.sEC j + (R.slot j).faults + R.dec.sEC j ≤
+      ∑ j, (R.sEC j + (R.slot j).faults + R.dec.sEC j) := fun j =>
+    Finset.single_le_sum (f := fun j => R.sEC j + (R.slot j).faults + R.dec.sEC j)
+      (fun _ _ => Nat.zero_le _) (Finset.mem_univ j)
+  have hs : ∑ j, R.dec.sEC j ≤ ∑ j, (R.sEC j + (R.slot j).faults + R.dec.sEC j) :=
+    Finset.sum_le_sum fun j _ => Nat.le_add_left _ _
+  unfold Round.totalFaults at htot
+  refine R.isFTPrep Ψin hE hV hacc (fun j => ?_) ?_
+  · have := hj j
+    unfold Round.blockFaults
+    omega
+  · unfold Round.outFaults
+    omega
+
+-- SKEL unit=g13.distill134_round size=S route=Round.op, distillOp_mul_blockEnc_local, zero vector
+/-- **A round with a nontrivial outcome of a `Z`-type generator has no output**: within the
+budgets, the branch vanishes on every input, so the `Z`-type generators need not be compared with
+anything. -/
+theorem Round.op_mulVec_eq_zero {O : Type} (R : Round D O) (Ψin : (Q15 → ∀ i, X i) → ℂ)
+    (hz : ∃ a, a ∉ infoSet ∧ R.dec.out a ≠ 0) (hblk : ∀ j, R.blockFaults j ≤ t)
+    (hout : R.outFaults ≤ t) : R.op *ᵥ Ψin = 0 := by
+  sorry
+
+/-! ### The inputs of a round -/
+
+-- SKEL unit=g13.distill134_round size=S route=as blockDec_mem_localMagic_of_isFTPrep on main
+/-- **The magic states after step 2**: if every block outside `E` is a fault-tolerant preparation
+of `|T⟩` whose error together with the faults of its error correction has weight at most `t`, and
+the blocks of `E` are arbitrary, the ideal decoding after step 2 lies in `localMagic E`. -/
+theorem blockDec_mem_localMagic {ψ : Q15 → (∀ i, X i) → ℂ} {E : Finset Q15} {r : Q15 → ℕ}
+    (hψ : ∀ j, j ∉ E → D.IsFTPrep magicL (ψ j) (r j))
+    {ec : Q15 → Matrix (∀ i, X i) (∀ i, X i) ℂ} {e : Q15 → ℕ} (hec : ∀ j, D.IsFTEC (ec j) (e j))
+    (hr : ∀ j, j ∉ E → r j + e j ≤ t) (k : Q15 → D.dec.Index) :
+    (D.blockDec Q15).op k *ᵥ (Matrix.piKron ec *ᵥ blockVec ψ) ∈ localMagic E := by
+  sorry
+
+/-- **One round on blocks prepared separately**: the inputs outside a set `E` of at most two
+blocks are fault-tolerant preparations of `|T⟩` (for instance outputs of earlier rounds), the
+blocks of `E` are arbitrary states. -/
+theorem Round.isFTPrep_blockVec {O : Type} (R : Round D O) {ψ : Q15 → (∀ i, X i) → ℂ}
+    {E : Finset Q15} (hE : E.card ≤ 2) {r : Q15 → ℕ}
+    (hψ : ∀ j, j ∉ E → D.IsFTPrep magicL (ψ j) (r j)) (hr : ∀ j, j ∉ E → r j + R.sEC j ≤ t)
+    (hacc : R.Accepted) (hblk : ∀ j, R.blockFaults j ≤ t) (hout : R.outFaults ≤ t) :
+    D.IsFTPrep magicL (R.op *ᵥ blockVec ψ) R.outFaults :=
+  R.isFTPrep _ hE (blockDec_mem_localMagic hψ R.isFT_ec hr) hacc hblk hout
+
+end Distill134
