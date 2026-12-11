@@ -323,4 +323,162 @@ theorem exists_code_oneShot (hW0 : ∀ a b, 0 ≤ W a b) (hW1 : ∀ a, ∑ b, W 
 
 end OneShot
 
+section Block
+
+variable {α β ι : Type*} [Fintype α] [Fintype β] [Fintype ι] [DecidableEq ι]
+  {W : α → β → ℝ} {P : α → ℝ}
+
+/-- The channel `W` used `|ι|` times independently. -/
+def blockW (W : α → β → ℝ) (x : ι → α) (y : ι → β) : ℝ := ∏ i, W (x i) (y i)
+
+/-- The information density `log (W(a, b) / (P W)(b))`. -/
+noncomputable def dens (W : α → β → ℝ) (P : α → ℝ) (a : α) (b : β) : ℝ :=
+  log (W a b) - log (out W P b)
+
+/-- The variance of the information density under `P(a) W(a, b)`. -/
+noncomputable def varDens (W : α → β → ℝ) (P : α → ℝ) : ℝ :=
+  ∑ z : α × β, P z.1 * W z.1 z.2 * (dens W P z.1 z.2 - info W P) ^ 2
+
+omit [Fintype α] [Fintype β] [DecidableEq ι] in
+theorem blockW_nonneg (hW0 : ∀ a b, 0 ≤ W a b) (x : ι → α) (y : ι → β) : 0 ≤ blockW W x y :=
+  prod_nonneg fun _ _ => hW0 _ _
+
+omit [Fintype β] in
+theorem out_blockW (y : ι → β) : out (blockW W) (iid P) y = ∏ i, out W P (y i) := by
+  simp only [out, blockW, iid, ← prod_mul_distrib]
+  exact (Fintype.prod_sum (fun i a => P a * W a (y i))).symm
+
+omit [DecidableEq ι] in
+/-- The mean of the information density is the mutual information. -/
+theorem sum_dens (W : α → β → ℝ) (P : α → ℝ) :
+    ∑ z : α × β, P z.1 * W z.1 z.2 * dens W P z.1 z.2 = info W P := by
+  rw [Fintype.sum_prod_type]
+  simp only [dens, info, H, negMulLog, out, mul_sub, sum_sub_distrib]
+  have h1 : ∑ a, ∑ b, P a * W a b * log (W a b) = -∑ a, P a * ∑ b, -W a b * log (W a b) := by
+    simp only [mul_sum, ← sum_neg_distrib]
+    exact sum_congr rfl fun a _ => sum_congr rfl fun b _ => by ring
+  have h2 : ∑ a, ∑ b, P a * W a b * log (∑ a, P a * W a b) =
+      -∑ b, -(∑ a, P a * W a b) * log (∑ a, P a * W a b) := by
+    rw [sum_comm]
+    simp only [neg_mul, sum_mul, sum_neg_distrib, neg_neg]
+  rw [h1, h2]
+  ring
+
+omit [Fintype β] in
+/-- On the support, failing the threshold test means a small information density. -/
+theorem ind_not_pass_le (hW0 : ∀ a b, 0 ≤ W a b) (hP0 : ∀ a, 0 ≤ P a) (θ : ℝ) (x : ι → α)
+    (y : ι → β) :
+    iid P x * blockW W x y * (if pass (blockW W) (iid P) θ x y then 0 else 1) ≤
+      iid P x * blockW W x y * (if ∑ i, dens W P (x i) (y i) ≤ θ then 1 else 0) := by
+  have hw0 : 0 ≤ iid P x * blockW W x y := mul_nonneg (iid_nonneg hP0 x) (blockW_nonneg hW0 x y)
+  rcases hw0.eq_or_lt with h | h
+  · rw [← h, zero_mul, zero_mul]
+  refine mul_le_mul_of_nonneg_left ?_ hw0
+  have hpos : ∀ i, 0 < P (x i) ∧ 0 < W (x i) (y i) := by
+    intro i
+    by_contra hc
+    have : P (x i) * W (x i) (y i) = 0 := by
+      rcases not_and_or.1 hc with hc | hc
+      · rw [le_antisymm (not_lt.1 hc) (hP0 _), zero_mul]
+      · rw [le_antisymm (not_lt.1 hc) (hW0 _ _), mul_zero]
+    have h0 : iid P x * blockW W x y = 0 := by
+      rw [iid, blockW, ← prod_mul_distrib]
+      exact prod_eq_zero (mem_univ i) this
+    linarith
+  have hout : ∀ i, 0 < out W P (y i) := fun i =>
+    lt_of_lt_of_le (mul_pos (hpos i).1 (hpos i).2)
+      (single_le_sum (f := fun a => P a * W a (y i))
+        (fun a _ => mul_nonneg (hP0 a) (hW0 a _)) (mem_univ (x i)))
+  by_cases hp : pass (blockW W) (iid P) θ x y
+  · simp only [hp, ↓reduceIte]
+    split_ifs <;> norm_num
+  · simp only [hp, ↓reduceIte]
+    have hle : blockW W x y ≤ exp θ * ∏ i, out W P (y i) := by
+      unfold pass at hp
+      rw [out_blockW] at hp
+      exact not_lt.1 hp
+    have hb : 0 < blockW W x y := prod_pos fun i _ => (hpos i).2
+    have hlog := log_le_log hb hle
+    rw [log_mul (exp_pos θ).ne' (prod_pos fun i _ => hout i).ne', log_exp,
+      blockW, log_prod (fun i _ => (hpos i).2.ne'), log_prod (fun i _ => (hout i).ne')] at hlog
+    have : ∑ i, dens W P (x i) (y i) ≤ θ := by
+      simp only [dens, sum_sub_distrib]
+      linarith
+    simp [this]
+
+omit [Fintype α] in
+/-- The error of a block code, written as an average over messages. -/
+theorem err_joint_eq {M : Type*} [Fintype M] [DecidableEq M] (f : M → ι → α)
+    (g : (ι → β) → M) : err (joint W f) g = avgErr (blockW W) f g := by
+  rw [err, avgErr, sum_filter, Fintype.sum_prod_type, mul_sum]
+  refine sum_congr rfl fun m _ => ?_
+  rw [mul_sum]
+  refine sum_congr rfl fun y _ => ?_
+  simp only [joint, blockW, ne_eq, eq_comm (a := m)]
+  split_ifs <;> ring
+
+/-- **The channel coding theorem (achievability).** For `δ > 0` and a message set with
+`|M| ≤ exp (n (I(P; W) - 2δ))`, where `n = |ι|`, some block code has error probability at most
+`V / (n δ²) + exp (-n δ)`, with `V` the variance of the information density. -/
+theorem exists_code (hW0 : ∀ a b, 0 ≤ W a b) (hW1 : ∀ a, ∑ b, W a b = 1) (hP0 : ∀ a, 0 ≤ P a)
+    (hP1 : ∑ a, P a = 1) {δ : ℝ} (hδ : 0 < δ) (hn : 0 < Fintype.card ι) {M : Type*}
+    [Fintype M] [DecidableEq M] [Nonempty M]
+    (hM : (Fintype.card M : ℝ) ≤ exp (Fintype.card ι * (info W P - 2 * δ))) :
+    ∃ f : M → ι → α, ∃ g : (ι → β) → M,
+      err (joint W f) g ≤ varDens W P / (Fintype.card ι * δ ^ 2) +
+        exp (-(Fintype.card ι * δ)) := by
+  classical
+  set n : ℝ := (Fintype.card ι : ℝ) with hn_def
+  have hn0 : 0 < n := by rw [hn_def]; exact_mod_cast hn
+  set θ := n * (info W P - δ) with hθ
+  obtain ⟨c, g, hc⟩ := exists_code_oneShot (W := blockW (ι := ι) W) (P := iid (M := ι) P) (M := M)
+    (fun x y => blockW_nonneg hW0 x y) (fun x => sum_prod_channel hW1 x)
+    (fun x => iid_nonneg hP0 x) (sum_iid hP1) θ
+  refine ⟨c, g, ?_⟩
+  rw [err_joint_eq]
+  refine hc.trans (add_le_add ?_ ?_)
+  · -- the atypical event
+    set r : α × β → ℝ := fun z => P z.1 * W z.1 z.2 with hr
+    have hr0 : ∀ z, 0 ≤ r z := fun z => mul_nonneg (hP0 _) (hW0 _ _)
+    have hr1 : ∑ z, r z = 1 := by
+      rw [Fintype.sum_prod_type]
+      simp only [hr, ← mul_sum, hW1, mul_one, hP1]
+    have hμ : ∑ z, r z * dens W P z.1 z.2 = info W P := sum_dens W P
+    calc ∑ x, iid P x * ∑ y, blockW W x y * (if pass (blockW W) (iid P) θ x y then 0 else 1)
+        ≤ ∑ x, ∑ y, iid P x * blockW W x y *
+            (if ∑ i, dens W P (x i) (y i) ≤ θ then 1 else 0) := by
+          refine sum_le_sum fun x _ => ?_
+          rw [mul_sum]
+          refine sum_le_sum fun y _ => ?_
+          rw [← mul_assoc]
+          exact ind_not_pass_le hW0 hP0 θ x y
+      _ = ∑ z : ι → α × β, iid r z *
+            (if ∑ i, dens W P (z i).1 (z i).2 ≤ n * (∑ z, r z * dens W P z.1 z.2) - n * δ
+              then 1 else 0) := by
+          rw [← Fintype.sum_prod_type',
+            ← (Equiv.arrowProdEquivProdArrow ι (fun _ => α) (fun _ => β)).sum_comp]
+          refine sum_congr rfl fun z _ => ?_
+          simp only [Equiv.arrowProdEquivProdArrow, Equiv.coe_fn_mk, iid, blockW, hr,
+            prod_mul_distrib, sum_dens, hθ]
+          congr 2
+          ring_nf
+      _ ≤ n * (∑ z, r z * (dens W P z.1 z.2 - ∑ z, r z * dens W P z.1 z.2) ^ 2) /
+            (n * δ) ^ 2 :=
+          iid_chebyshev hr0 hr1 (fun z => dens W P z.1 z.2) (mul_pos hn0 hδ)
+      _ = varDens W P / (n * δ ^ 2) := by
+          rw [hμ, varDens]
+          field_simp
+          rfl
+  · -- the confusion with other codewords
+    have h1 : (Fintype.card M : ℝ) - 1 ≤ exp (n * (info W P - 2 * δ)) := by linarith
+    calc ((Fintype.card M : ℝ) - 1) * exp (-θ)
+        ≤ exp (n * (info W P - 2 * δ)) * exp (-θ) :=
+          mul_le_mul_of_nonneg_right h1 (exp_pos _).le
+      _ = exp (-(n * δ)) := by
+          rw [← exp_add, hθ]
+          congr 1
+          ring
+
+end Block
+
 end DiscreteEntropy
