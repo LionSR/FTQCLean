@@ -23,15 +23,16 @@ are `TeleChain.idealRec` and its final records `TeleChain.idealRun`. By
 `TeleChain.frameRun_ideal_mem_zero` the randomness of the Bell pairs cancels, and the corrected
 read-out of a final block is the logical run `TeleChain.logicalRun` of the read-outs of the
 initial points, step `j` applying the logical action `M j` of its gate to its data block and
-writing the result on its output block (`SingleShotCSS.rd_ideal_eq_logicalRun`). When the
-read-outs of the initial points are uniform on a product of logical subspaces `Wlog i`, the ideal
-law is the law of the logical run of a uniform point (`SingleShotCSS.idealLaw_eq_logical`), and
-on blocks alive at the end this is the Born law of the logical circuit acting on the tensor
-product of the logical CSS states `|Wlog i⟩`, measured on those blocks
-(`SingleShotBlocks.TeleChain.logicalLaw_eq_born`). The logical circuit is the unitary
-`TeleChain.logicalCirc`: step `j` exchanges the contents of its data block and its output block,
-applying `M j` on the way to the output (`TeleChain.swapStep`); on alive blocks it agrees with the
-logical run (`TeleChain.logicalRun_eq_logicalCirc`).
+writing the result on its output block (`SingleShotCSS.rd_ideal_eq_logicalRun`). When the joint
+read-outs of the initial points of all blocks are uniform on a logical subspace `W` of
+`Fin B → O`, the ideal law is the law of the logical run of a uniform point
+(`SingleShotCSS.idealLaw_eq_logical`), and on blocks alive at the end this is the Born law of the
+logical circuit acting on the logical CSS state `|W⟩`, measured on those blocks
+(`SingleShotBlocks.TeleChain.logicalLaw_eq_born`). The subspace `W` need not be a product over
+the blocks: an encoded Bell pair on two blocks gives the diagonal. The logical circuit is the
+unitary `TeleChain.logicalCirc`: step `j` exchanges the contents of its data block and its output
+block, applying `M j` on the way to the output (`TeleChain.swapStep`); on alive blocks it agrees
+with the logical run (`TeleChain.logicalRun_eq_logicalCirc`).
 
 Combined with `SingleShotCSS.TeleCSSBound.tvDist_le` this gives the bound in total variation
 between the protocol's corrected outcomes and the Born law of the logical circuit
@@ -156,20 +157,19 @@ theorem logicalRun_eq_logicalCirc (Me : Fin Nt → O ≃ₗ[F2] O) (x0 : Fin B �
       exact ih i hi
 
 /-- **The law of the logical run on alive blocks is the Born law of the logical circuit**: if the
-initial logical values are uniform on a product of subspaces `Wlog i` and every block read in
-`fin` is alive at the end, the law of the final values of the logical run on `fin` is the
+initial logical values of the blocks are uniform on a subspace `W` of `Fin B → O` and every block
+read in `fin` is alive at the end, the law of the final values of the logical run on `fin` is the
 marginal on `fin` of the Born law of the logical circuit `logicalCirc Me Nt` applied to the
-logical CSS state `cssVec (Submodule.pi univ Wlog)`, the tensor product of the logical CSS states
-`|Wlog i⟩` (`LogicalCSS.cssVec_pi`). -/
+logical CSS state `cssVec W`. For a product `W = Submodule.pi univ Wlog` this state is the tensor
+product of the logical CSS states `|Wlog i⟩` (`LogicalCSS.cssVec_pi`). -/
 theorem logicalLaw_eq_born [Fintype O] [DecidableEq O] (Me : Fin Nt → O ≃ₗ[F2] O)
-    (Wlog : Fin B → Submodule F2 O) (fin : Finset (Fin (T + 1) × Fin B))
+    (W : Submodule F2 (Fin B → O)) (fin : Finset (Fin (T + 1) × Fin B))
     (hlive : ∀ m ∈ fin, C.liveRun Nt m.2 = 1) :
     ComposableFT.pushforward
         (fun x0 => fun m : fin => C.logicalRun (fun j => (Me j).toLinearMap) x0 Nt m.1.2)
-        (LogicalCSS.unifOn (Submodule.pi Set.univ Wlog)) =
+        (LogicalCSS.unifOn W) =
       ComposableFT.pushforward (fun y : Fin B → O => fun m : fin => y m.1.2)
-        fun y => ‖LogicalCSS.permVec (C.logicalCirc Me Nt)
-          (LogicalCSS.cssVec (Submodule.pi Set.univ Wlog)) y‖ ^ 2 := by
+        fun y => ‖LogicalCSS.permVec (C.logicalCirc Me Nt) (LogicalCSS.cssVec W) y‖ ^ 2 := by
   rw [LogicalCSS.born_permVec_cssVec, ← LogicalCSS.pushforward_unifOn,
     ← ComposableFT.pushforward_comp]
   congr 1
@@ -225,9 +225,9 @@ theorem rd_ideal_eq_logicalRun {H : Matrix κ ι F2} (C : TeleChain B T Nt)
 /-- **The ideal law is the law of the logical run of a uniform logical point.** For an ideal tape
 `r` (initial points `π0 r`, ancilla pairs `(u₁ r, u₂ r)`) with law `ν`, whose Bell records are
 `idealRec` and whose final records are the final points `idealRun`, starting from the zero frame:
-if the read-outs of the initial points are uniform on the product of the logical subspaces
-`Wlog i`, the law of the ideal corrected outcomes `idealOut` on `fin` is the law of the final
-values of the logical run on `fin`, started from a uniform point of `Submodule.pi univ Wlog`. -/
+if the joint read-outs of the initial points are uniform on a logical subspace `W` of
+`Fin B → O`, the law of the ideal corrected outcomes `idealOut` on `fin` is the law of the final
+values of the logical run on `fin`, started from a uniform point of `W`. -/
 theorem idealLaw_eq_logical {H : Matrix κ ι F2} (C : TeleChain B T Nt)
     (G : Fin Nt → HGPCSSGate H) [Fintype O] [DecidableEq O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
     (hrd : ∀ s ∈ hgpSympStab H, rd s = 0) (M : Fin Nt → O →ₗ[F2] O)
@@ -235,13 +235,12 @@ theorem idealLaw_eq_logical {H : Matrix κ ι F2} (C : TeleChain B T Nt)
     {R : Type*} [Fintype R] (ν : R → ℝ) (π0 : R → Fin B → Symp (Qb κ ι) F2)
     (hπ0 : ∀ r i, hgpSympCheck H *ᵥ π0 r i = 0) (u₁ u₂ : R → Fin Nt → Symp (Qb κ ι) F2)
     (hpair : ∀ r j, (G j).frame (u₁ r j) + u₂ r j ∈ hgpSympStab H)
-    (Wlog : Fin B → Submodule F2 O)
-    (hπ : pushforward (fun r i => rd (π0 r i)) ν = LogicalCSS.unifOn (Submodule.pi Set.univ Wlog))
+    (W : Submodule F2 (Fin B → O))
+    (hπ : pushforward (fun r i => rd (π0 r i)) ν = LogicalCSS.unifOn W)
     (fin : Finset (Fin (T + 1) × Fin B)) :
     pushforward (fun r => fun m : fin => idealOut C (fun j => (G j).frame) rd 0
         (C.idealRec (π0 r) (u₁ r) (u₂ r)) (fun m => C.idealRun (π0 r) (u₂ r) Nt m.2) m.1) ν =
-      pushforward (fun x0 => fun m : fin => C.logicalRun M x0 Nt m.1.2)
-        (LogicalCSS.unifOn (Submodule.pi Set.univ Wlog)) := by
+      pushforward (fun x0 => fun m : fin => C.logicalRun M x0 Nt m.1.2) (LogicalCSS.unifOn W) := by
   rw [← hπ, ← pushforward_comp]
   congr 1
   funext r m
@@ -368,12 +367,11 @@ with law `ν`: initial points `π0 r` of zero syndrome and ancilla pairs `(u₁ 
 the pair relation of the frame corrections, with Bell records `idealRec` and final records
 `idealRun`, the frame starting at zero. Let `rd` be a read-out vanishing on the stabilizers on
 which every gate `G j` acts on vectors of zero syndrome by the invertible logical action `Me j`
-(`hM`), and let the read-outs of the initial points be uniform on the product of the logical
-subspaces `Wlog i` (`hπ`). Then for every set `fin` of final read-outs after the last step on
-blocks alive at the end, the law of the corrected outcomes `teleOut` over the joint noise and the
-tape is within `ε` in total variation of the marginal on `fin` of the Born law of the logical
-circuit `TeleChain.logicalCirc Me Nt` applied to the tensor product of the logical CSS states
-`|Wlog i⟩`.
+(`hM`), and let the joint read-outs of the initial points be uniform on a logical subspace `W` of
+`Fin B → O` (`hπ`). Then for every set `fin` of final read-outs after the last step on blocks
+alive at the end, the law of the corrected outcomes `teleOut` over the joint noise and the tape is
+within `ε` in total variation of the marginal on `fin` of the Born law of the logical circuit
+`TeleChain.logicalCirc Me Nt` applied to the logical CSS state `|W⟩`.
 
 **Scope restriction (frame reading of the records; ideal tape; one read-out basis; per-block
 logical circuits; live blocks):** the law of the protocol rests on the frame reading of the
@@ -417,8 +415,8 @@ theorem TeleCSSBound.tvDist_born_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε
     (π0 : R → Fin B → Symp (Qb κ ι) F2) (hπ0 : ∀ r i, hgpSympCheck H *ᵥ π0 r i = 0)
     (u₁ u₂ : R → Fin Nt → Symp (Qb κ ι) F2)
     (hpair : ∀ r j, (G j).frame (u₁ r j) + u₂ r j ∈ hgpSympStab H)
-    (Wlog : Fin B → Submodule F2 O)
-    (hπ : pushforward (fun r i => rd (π0 r i)) ν = LogicalCSS.unifOn (Submodule.pi Set.univ Wlog))
+    (W : Submodule F2 (Fin B → O))
+    (hπ : pushforward (fun r i => rd (π0 r i)) ν = LogicalCSS.unifOn W)
     (hfin : ∀ m ∈ fin, C.period * Nt ≤ m.1) (hlive : ∀ m ∈ fin, C.liveRun Nt m.2 = 1) :
     tvDist
       (pushforward
@@ -432,11 +430,10 @@ theorem TeleCSSBound.tvDist_born_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε
             (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.1)
         fun ωr => jointWeight w κ' ωr.1 * ν ωr.2)
       (pushforward (fun y : Fin B → O => fun m : fin => y m.1.2)
-        fun y => ‖LogicalCSS.permVec (C.logicalCirc Me Nt)
-          (LogicalCSS.cssVec (Submodule.pi Set.univ Wlog)) y‖ ^ 2) ≤ ε := by
-  rw [← C.logicalLaw_eq_born Me Wlog fin hlive,
-    ← idealLaw_eq_logical C G rd hrd (fun j => (Me j).toLinearMap) hM ν π0 hπ0 u₁ u₂ hpair Wlog
-      hπ fin]
+        fun y => ‖LogicalCSS.permVec (C.logicalCirc Me Nt) (LogicalCSS.cssVec W) y‖ ^ 2) ≤ ε := by
+  rw [← C.logicalLaw_eq_born Me W fin hlive,
+    ← idealLaw_eq_logical C G rd hrd (fun j => (Me j).toLinearMap) hM ν π0 hπ0 u₁ u₂ hpair W hπ
+      fin]
   exact h.tvDist_le C fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ G w hw κ'
     hκ0 hκ1 ν hν rd hrd (fun _ => 0) (fun r => C.idealRec (π0 r) (u₁ r) (u₂ r))
     (fun r m => C.idealRun (π0 r) (u₂ r) Nt m.2) hfin

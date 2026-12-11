@@ -6,28 +6,32 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.HGPSingleShotPhysProtocol
 
 /-!
-# Non-vacuity of the bound of the physical circuit
+# The bound of the physical circuit of the constant-overhead protocol
 
-`SingleShotCSSFamily.constant_overhead_protocol_phys` concludes `CSSProtocol.PhysBound`, a bound in
-total variation between the law of the controller's read-outs of the physical circuit and the Born
-law of the logical circuit (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7). `PhysBound` is
-quantified over many premises: liveness of the data blocks (`DataLive`), stopped decoders, a
-read-out `rd` with logical actions `Me`, a product `Wlog` of logical subspaces, residual subspaces
-`Sp0` of the initial towers, and read-out points live at the end. This file shows that all of
-them hold at once for a natural class of protocols, and states the bound with every premise
-discharged.
+Gottesman (`arXiv:1310.2984v3`, Theorem 1 and §§5–7) claims that the output distribution of the
+fault-tolerant simulation under local stochastic noise is close to the output distribution of the
+ideal circuit. This file states that bound for the physical circuit of a protocol
+(`SingleShotCSS.CSSProtocol.PhysBound`) with every datum of the circuit fixed except the ones the
+claim quantifies over, proves it from the tower bound of the protocol, states it for the
+constant-overhead family (`SingleShotCSSFamily.constant_overhead_protocol_phys`), and shows that
+it applies to a protocol of the family for every large number of logical qubits
+(`SingleShotCSSFamily.exists_protocol_phys`).
 
-## The class of protocols
+## The bound
 
-* The schedule is well formed (`SingleShotBlocks.IsWellScheduled`, decidable): the initial blocks
-  are distinct, and every gate starts on a data block occupied in the schedule
-  (`SingleShotBlocks.schedOcc`) and on two free ancilla blocks.
-* The gates are arbitrary logical CSS gates (`HGPCSSGate`), with at least one gate.
-* Every initial pair is a pair of logical CSS states of one block (`SingleShotCSS.pairCode`,
-  `SingleShotCSS.IsLogicalCSS`: `C_X ≤ V ≤ C_Z^⊥`), for instance logical basis states.
-* The read-out points are at the end, on blocks occupied at the end of the schedule.
+`CSSProtocol.PhysBound p ε` quantifies over: a well-formed schedule
+(`SingleShotBlocks.IsWellScheduled`, decidable: distinct initial blocks, and every gate starting
+on a data block occupied in the schedule `SingleShotBlocks.schedOcc` and on two free ancilla
+blocks), at least one gate, initial codes without syndrome (`CSSProtocol.InitSynFree`), the data
+of the physical circuit (`CSSProtocol.PhysData`), a set of read-out points at the end on blocks
+occupied at the end, a local stochastic fault-set law of rate `p` on the counted locations, and an
+adversary's kernel. Its conclusion compares the law of the controller's read-outs with the Born
+law of the logical circuit on the logical CSS state of the read-outs of the initial pairs
+(`SingleShotBlocks.Phys.initReadSpace`). That state need not be a product over the blocks: an
+initial encoded Bell pair (`CSSProtocol.initSynFree_of_eq_anc`) gives the diagonal on its two
+blocks.
 
-## The data
+The remaining data are fixed:
 
 * Decoders: `SingleShotCSS.ssfDecS`, `SingleShotCSS.ssfDecS₁`, terminal runs of the small-set-flip
   decoder (`SingleShot.exists_terminal`).
@@ -35,35 +39,50 @@ discharged.
   (`SingleShotCSS.LogX`) of the `X` part. Every logical CSS gate acts on it by the invertible map
   `SingleShotCSS.logMe` (`logRead_frame`); invertibility follows from the commutation form of the
   frame pair, so no logical basis is needed.
-* Logical subspaces: `SingleShotCSS.CSSProtocol.initLog`, the read-outs of the points of the
-  initial pairs; they satisfy `hW` for initial pairs of independent blocks (`mem_pi_initLog_iff`).
-* Residual subspaces: `SingleShotCSS.CSSProtocol.initSp`, the points of the CSS states of the
-  initial pairs (`initSp_spec`, `outFrame_mem_initSp`).
 * Liveness: `SingleShotBlocks.Phys.Spec.liveN_mul_add_iff` computes the live blocks of the physical
-  circuit from `schedOcc`, giving `DataLive` and liveness at the end; `liveRun_of_schedOcc` gives
-  liveness in the logical run.
+  circuit from `schedOcc`, giving the liveness hypotheses of `Phys.Spec.tvDist_physLaw_le`
+  (`dataLive_of_schedOcc`, `endLive_of_schedOcc`, `liveRun_of_schedOcc`).
+
+## Main definitions
+
+* `SingleShotBlocks.schedOcc`, `SingleShotBlocks.IsWellScheduled`.
+* `SingleShotCSS.logRead`, `SingleShotCSS.logMe`, `SingleShotCSS.ssfDecS`,
+  `SingleShotCSS.ssfDecS₁`.
+* `SingleShotCSS.CSSProtocol.PhysBound`, `SingleShotCSS.CSSProtocol.PhysGuarantee`.
 
 ## Main statements
 
-* `SingleShotCSS.CSSProtocol.explicitPhysBound_of_physBound`: `PhysBound` gives the bound with
-  every premise discharged (`ExplicitPhysBound`).
-* `SingleShotCSSFamily.constant_overhead_protocol_phys_explicit`: the constant-overhead protocol
-  satisfies `ExplicitPhysBound` for the class above.
-* `SingleShotBlocks.exists_isWellScheduled`: on four or more blocks there is a schedule of the
-  class with one gate and one initial pair, and a block occupied at the end.
-* `SingleShotCSS.CSSProtocol.rd_eq_zero_of_hW_identity`, `not_hW_logRead_of_identity`: with an
-  initial encoded Bell pair, `hW` forces the read-out to vanish on every logical operator; so
-  `PhysBound` is vacuous for such protocols with the logical read-out. The product hypothesis
-  `hW` is what restricts the initial pairs to pairs of independent blocks.
+* `SingleShotCSS.CSSProtocol.physBound_of_towerBound`: the tower bound of the protocol with
+  spreads `2 D` and multiplicities `S₀` gives `PhysBound`.
+* `SingleShotCSSFamily.constant_overhead_protocol_phys`: the constant-overhead family satisfies
+  `PhysGuarantee`, with `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block, so that the number of
+  blocks `B ≥ W / N` tends to infinity.
+* `SingleShotCSSFamily.exists_protocol_phys`: for `βt ≥ 1` and every large `W`, a protocol of the
+  family with one identity gate and one initial encoded Bell pair meets every premise of
+  `PhysBound` with a nonempty set of read-out points.
+* `SingleShotBlocks.exists_isWellScheduled`: a well-formed schedule on four blocks.
 
-**Scope restriction:** the class covered is the one above: well-formed schedules with at least
-one gate, logical CSS gates, initial pairs that are pairs of logical CSS states of one block, the
-logical read-out `logRead` in the `Z` basis, and read-out points at the end on occupied blocks.
-Initial encoded Bell pairs are excluded by the obstruction above. The existence of a schedule of
-the class needs at least four blocks, which `constant_overhead_protocol_phys` does not state for
-its number of blocks `B`, and `Nt + Ni ≤ W ^ βt` needs `βt ≥ 1` for `Nt, Ni ≥ 1`. The other
-restrictions of `FTQCLean/FT/HGPSingleShotPhysProtocol.lean` apply; see
-`docs/paper-gaps/gottesman_unencoding.tex`.
+**Scope restriction:** compared with Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7, the
+statements here differ as follows.
+
+* The faults are Pauli faults, and the adversary's kernel depends only on the set of faulty
+  locations.
+* The ancilla pairs come from ideal encoding networks, and the residual error of each tower is
+  injected on the injection waits; the junction between the outputs of the towers and the
+  physical pairs is open (`docs/paper-gaps/gottesman_unencoding.tex`).
+* Only logical CSS gates (`HGPCSSGate`) are covered, and the logical circuit acts block by block
+  through `logMe`.
+* The gates and the towers run one after the other, on a well-formed schedule with at least one
+  gate.
+* The syndromes are extracted with bare ancillas, the `X` checks first
+  (`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`).
+* The final read-out is `logRead`, in the `Z` basis, at points at the end on occupied blocks.
+* The codes of the initial pairs have no syndrome (`InitSynFree`).
+* The output pairs of the initial towers wait for round `0` without locations and without noise.
+* Classical computation (decoding, frame updates) takes no time step and no location.
+* The bound `Nt + Ni ≤ W ^ βt` on the number of towers leaves room for a gate and an initial pair
+  only when `βt ≥ 1`; at `βt = 0` it forces `Nt + Ni ≤ 1`, so a protocol with a gate has no
+  initial pair. `exists_protocol_phys` assumes `1 ≤ βt`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1 and §§5–7.
@@ -461,7 +480,8 @@ noncomputable def logMe (G : HGPCSSGate H) : LogX H ≃ₗ[F2] LogX H :=
   LinearEquiv.ofInjectiveEndo (logAct G) (logAct_injective G)
 
 /-- **Every logical CSS gate acts on the read-out by its logical action** on points of zero
-syndrome: this is the hypothesis `hM` of `CSSProtocol.PhysBound` for `logRead` and `logMe`. -/
+syndrome: this is the hypothesis `hM` of `Phys.Spec.tvDist_physLaw_le` for `logRead` and `logMe`.
+-/
 theorem logRead_frame (G : HGPCSSGate H) (v : Symp (Qb κ ι) F2)
     (hv : hgpSympCheck H *ᵥ v = 0) : logRead H (G.frame v) = logMe G (logRead H v) := by
   have hx : Symp.x v ∈ (hgpEngineCode H).C_Z.dual :=
@@ -474,7 +494,7 @@ theorem logRead_frame (G : HGPCSSGate H) (v : Symp (Qb κ ι) F2)
   rw [logRead_of_mem hx', logRead_of_mem hx, logMe, LinearEquiv.coe_ofInjectiveEndo, logAct_mk]
   congr 1
 
-/-! ### Product initial pairs -/
+/-! ### Initial pairs of two logical CSS states -/
 
 section Pair
 
@@ -513,203 +533,7 @@ theorem mem_dual_pairCode {V₁ V₂ : LinearCode F2 Q} {z : Q ⊕ Q → F2} :
     rw [dotProduct_eq_fst_add_snd, LinearCode.mem_dual.1 h1 _ hx.1,
       LinearCode.mem_dual.1 h2 _ hx.2, add_zero]
 
-/-- A point of the CSS state of two independent blocks is a pair of points of the two CSS
-states. -/
-theorem mem_cssPhase_pairCode {V₁ V₂ : LinearCode F2 Q} {p : Symp (Q ⊕ Q) F2} :
-    p ∈ BlockCSS.cssPhase (pairCode V₁ V₂) ↔
-      halfL p ∈ BlockCSS.cssPhase V₁ ∧ halfR p ∈ BlockCSS.cssPhase V₂ := by
-  simp only [BlockCSS.mem_cssPhase, mem_dual_pairCode]
-  exact ⟨fun ⟨⟨a, b⟩, c, d⟩ => ⟨⟨a, c⟩, b, d⟩, fun ⟨⟨a, c⟩, b, d⟩ => ⟨⟨a, b⟩, c, d⟩⟩
-
-/-- The point of two blocks with the first block of `a` and the second block of `b`. -/
-def pairGlue (a b : Symp (Q ⊕ Q) F2) : Symp (Q ⊕ Q) F2 :=
-  Symp.mk (Sum.elim (fstBlock (Symp.x a)) (sndBlock (Symp.x b)))
-    (Sum.elim (fstBlock (Symp.z a)) (sndBlock (Symp.z b)))
-
-omit [Fintype Q] in
-/-- The first block of `pairGlue a b` is that of `a`. -/
-theorem halfL_pairGlue (a b : Symp (Q ⊕ Q) F2) : halfL (pairGlue a b) = halfL a := by
-  funext q
-  rcases q with q | q <;> rfl
-
-omit [Fintype Q] in
-/-- The second block of `pairGlue a b` is that of `b`. -/
-theorem halfR_pairGlue (a b : Symp (Q ⊕ Q) F2) : halfR (pairGlue a b) = halfR b := by
-  funext q
-  rcases q with q | q <;> rfl
-
-omit [Fintype Q] in
-/-- The first block of `pairSymp p` is `halfL p`. -/
-theorem fstBlock_pairSymp_eq_halfL (p : Symp (Q ⊕ Q) F2) : fstBlock (pairSymp p) = halfL p := by
-  funext q
-  rcases q with q | q <;> rfl
-
-omit [Fintype Q] in
-/-- The second block of `pairSymp p` is `halfR p`. -/
-theorem sndBlock_pairSymp_eq_halfR (p : Symp (Q ⊕ Q) F2) : sndBlock (pairSymp p) = halfR p := by
-  funext q
-  rcases q with q | q <;> rfl
-
 end Pair
-
-/-! ### The initial errors of distinct initial blocks -/
-
-section InitBlock
-
-variable {B Ni : ℕ} {i₁ i₂ : Fin Ni → Fin B} {V : Type*} [AddCommMonoid V]
-
-/-- For distinct initial blocks, the first block `i₁ j₀` of a pair holds `f₁ j₀`. -/
-theorem initBlock_eq_left (hinj : Function.Injective (Sum.elim i₁ i₂)) (f₁ f₂ : Fin Ni → V)
-    {j₀ : Fin Ni} {i : Fin B} (h : i₁ j₀ = i) : initBlock i₁ i₂ f₁ f₂ i = f₁ j₀ := by
-  rw [initBlock, Finset.sum_eq_single j₀]
-  · rw [ite_eq_left h, ite_eq_right fun h' => Sum.inl_ne_inr (hinj (a₁ := .inl j₀) (a₂ := .inr j₀)
-      (h.trans h'.symm)), add_zero]
-  · intro j _ hj
-    rw [ite_eq_right fun h' => hj (Sum.inl_injective (hinj (a₁ := .inl j) (a₂ := .inl j₀)
-      (h'.trans h.symm))), ite_eq_right fun h' => Sum.inr_ne_inl
-      (hinj (a₁ := .inr j) (a₂ := .inl j₀) (h'.trans h.symm)), add_zero]
-  · exact fun h' => absurd (Finset.mem_univ _) h'
-
-/-- For distinct initial blocks, the second block `i₂ j₀` of a pair holds `f₂ j₀`. -/
-theorem initBlock_eq_right (hinj : Function.Injective (Sum.elim i₁ i₂)) (f₁ f₂ : Fin Ni → V)
-    {j₀ : Fin Ni} {i : Fin B} (h : i₂ j₀ = i) : initBlock i₁ i₂ f₁ f₂ i = f₂ j₀ := by
-  rw [initBlock, Finset.sum_eq_single j₀]
-  · rw [ite_eq_left h, ite_eq_right fun h' => Sum.inl_ne_inr (hinj (a₁ := .inl j₀) (a₂ := .inr j₀)
-      (h'.trans h.symm)), zero_add]
-  · intro j _ hj
-    rw [ite_eq_right fun h' => Sum.inl_ne_inr (hinj (a₁ := .inl j) (a₂ := .inr j₀)
-      (h'.trans h.symm)), ite_eq_right fun h' => hj (Sum.inr_injective (hinj (a₁ := .inr j)
-      (a₂ := .inr j₀) (h'.trans h.symm))), add_zero]
-  · exact fun h' => absurd (Finset.mem_univ _) h'
-
-/-- A block of no initial pair holds `0`. -/
-theorem initBlock_eq_zero (f₁ f₂ : Fin Ni → V) {i : Fin B}
-    (h : ∀ j, i₁ j ≠ i ∧ i₂ j ≠ i) : initBlock i₁ i₂ f₁ f₂ i = 0 :=
-  Finset.sum_eq_zero fun j _ => by rw [ite_eq_right (h j).1, ite_eq_right (h j).2, add_zero]
-
-end InitBlock
-
-/-! ### The logical subspaces and the residual subspaces of the initial pairs -/
-
-namespace CSSProtocol
-
-variable {B Nt Ni : ℕ} (Pr : CSSProtocol H B Nt Ni) {O : Type} [AddCommGroup O] [Module F2 O]
-
-/-- **The read-out of block `i` of the initial points**: `rd` of the initial error of block `i`
-(`initBlock`) for points `p j` of the initial pairs. -/
-def initRead (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (i : Fin B) :
-    (Fin Ni → Symp (Qb κ ι ⊕ Qb κ ι) F2) →ₗ[F2] O :=
-  rd ∘ₗ ∑ j, ((if Pr.init₁ j = i then halfL else 0) + (if Pr.init₂ j = i then halfR else 0)) ∘ₗ
-    LinearMap.proj j
-
-/-- `initRead` is `rd` of `initBlock`. -/
-theorem initRead_apply (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (i : Fin B)
-    (p : Fin Ni → Symp (Qb κ ι ⊕ Qb κ ι) F2) :
-    Pr.initRead rd i p =
-      rd (initBlock Pr.init₁ Pr.init₂ (fun j => halfL (p j)) (fun j => halfR (p j)) i) := by
-  rw [initRead, LinearMap.comp_apply, LinearMap.sum_apply, initBlock]
-  congr 1
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.proj_apply]
-  split_ifs <;> simp
-
-/-- **The points of the initial pairs**: one point of the CSS state of every initial pair. -/
-def initPhase : Submodule F2 (Fin Ni → Symp (Qb κ ι ⊕ Qb κ ι) F2) :=
-  Submodule.pi Set.univ fun j => BlockCSS.cssPhase (Pr.initCode j)
-
-/-- **The logical subspace of block `i`**: the read-outs of block `i` of the points of the initial
-pairs. -/
-def initLog (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (i : Fin B) : Submodule F2 O :=
-  Pr.initPhase.map (Pr.initRead rd i)
-
-/-- **The read-outs of the initial points form the product of the logical subspaces** when the
-initial blocks are distinct and every initial pair is a pair of independent blocks
-(`pairCode`): this is the hypothesis `hW` of `CSSProtocol.PhysBound` for `Wlog = initLog rd`. -/
-theorem mem_pi_initLog_iff (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
-    (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂))
-    (hprod : ∀ j, ∃ V₁ V₂, Pr.initCode j = pairCode V₁ V₂) (y : Fin B → O) :
-    y ∈ Submodule.pi Set.univ (Pr.initLog rd) ↔
-      ∃ p : Fin Ni → Symp (Qb κ ι ⊕ Qb κ ι) F2,
-        (∀ j, p j ∈ BlockCSS.cssPhase (Pr.initCode j)) ∧
-          y = fun i => rd (initBlock Pr.init₁ Pr.init₂ (fun j => halfL (p j))
-            (fun j => halfR (p j)) i) := by
-  constructor
-  · intro hy
-    have h : ∀ i, ∃ P ∈ Pr.initPhase, Pr.initRead rd i P = y i := fun i =>
-      Submodule.mem_map.1 (Submodule.mem_pi.1 hy i (Set.mem_univ i))
-    choose P hP hPy using h
-    have hPj : ∀ i j, P i j ∈ BlockCSS.cssPhase (Pr.initCode j) := fun i j =>
-      Submodule.mem_pi.1 (hP i) j (Set.mem_univ j)
-    refine ⟨fun j => pairGlue (P (Pr.init₁ j) j) (P (Pr.init₂ j) j), fun j => ?_, ?_⟩
-    · obtain ⟨V₁, V₂, hV⟩ := hprod j
-      have h1 := hPj (Pr.init₁ j) j
-      have h2 := hPj (Pr.init₂ j) j
-      rw [hV, mem_cssPhase_pairCode] at h1 h2 ⊢
-      rw [halfL_pairGlue, halfR_pairGlue]
-      exact ⟨h1.1, h2.2⟩
-    · funext i
-      rw [← hPy i, initRead_apply]
-      by_cases h1 : ∃ j, Pr.init₁ j = i
-      · obtain ⟨j₀, rfl⟩ := h1
-        rw [initBlock_eq_left hinj _ _ rfl, initBlock_eq_left hinj _ _ rfl, halfL_pairGlue]
-      · by_cases h2 : ∃ j, Pr.init₂ j = i
-        · obtain ⟨j₀, rfl⟩ := h2
-          rw [initBlock_eq_right hinj _ _ rfl, initBlock_eq_right hinj _ _ rfl, halfR_pairGlue]
-        · have h : ∀ j, Pr.init₁ j ≠ i ∧ Pr.init₂ j ≠ i := fun j =>
-            ⟨fun h => h1 ⟨j, h⟩, fun h => h2 ⟨j, h⟩⟩
-          rw [initBlock_eq_zero _ _ h, initBlock_eq_zero _ _ h]
-  · rintro ⟨p, hp, rfl⟩
-    exact Submodule.mem_pi.2 fun i _ =>
-      Submodule.mem_map.2 ⟨p, Submodule.mem_pi.2 fun j _ => hp j, Pr.initRead_apply rd i p⟩
-
-/-- **The residual subspace of initial pair `j`**: the points of its CSS state, read as pairs of
-Pauli errors. -/
-def initSp (j : Fin Ni) : Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) :=
-  (BlockCSS.cssPhase (Pr.initCode j)).map pairSymp.toLinearMap
-
-/-- **The `Z`-type input errors of the preparation of an initial pair lie in `initSp`**
-(`cssState_mem`): this is the hypothesis `h00` of `CSSProtocol.PhysBound`. -/
-theorem outFrame_mem_initSp (j : Fin Ni) (v : Symp (cssState (Pr.initCode j)).circ.Q F2)
-    (hv : Symp.x v = 0) :
-    pairSymp (Symp.comap (cssState (Pr.initCode j)).out
-      ((cssState (Pr.initCode j)).circ.frag.outFrame v 0)) ∈ Pr.initSp j :=
-  Submodule.mem_map.2 ⟨_, cssState_mem _ v hv, rfl⟩
-
-/-- The halves of a point of an initial pair without syndrome have no syndrome. -/
-theorem hgpSympCheck_half (hsyn : Pr.InitSynFree) {j : Fin Ni} {p : Symp (Qb κ ι ⊕ Qb κ ι) F2}
-    (hp : p ∈ BlockCSS.cssPhase (Pr.initCode j)) :
-    hgpSympCheck H *ᵥ halfL p = 0 ∧ hgpSympCheck H *ᵥ halfR p = 0 := by
-  obtain ⟨h1, h2⟩ := (hsyn j).1 _ (BlockCSS.mem_cssPhase.1 hp).1
-  obtain ⟨h3, h4⟩ := (hsyn j).2 _ (BlockCSS.mem_cssPhase.1 hp).2
-  rw [sumCheck_mulVec, sumCheck_mulVec]
-  exact ⟨(congrArg₂ Sum.elim h1 h3).trans Sum.elim_zero_zero,
-    (congrArg₂ Sum.elim h2 h4).trans Sum.elim_zero_zero⟩
-
-/-- **The halves of the residual subspace of an initial pair have no syndrome and read out in the
-logical subspaces** of the two initial blocks: this is the hypothesis `hSp0` of
-`CSSProtocol.PhysBound` for `Wlog = initLog rd`, when the initial blocks are distinct and the
-initial pairs have no syndrome. -/
-theorem initSp_spec (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
-    (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂)) (hsyn : Pr.InitSynFree) :
-    ∀ j, ∀ v ∈ Pr.initSp j,
-      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 ∧
-        rd (fstBlock v) ∈ Pr.initLog rd (Pr.init₁ j) ∧
-          rd (sndBlock v) ∈ Pr.initLog rd (Pr.init₂ j) := by
-  intro j v hv
-  obtain ⟨p, hp, rfl⟩ := Submodule.mem_map.1 hv
-  rw [LinearEquiv.coe_coe, fstBlock_pairSymp_eq_halfL, sndBlock_pairSymp_eq_halfR]
-  have hs : Pi.single j p ∈ Pr.initPhase := Submodule.mem_pi.2 fun j' _ => by
-    by_cases h : j' = j
-    · subst h
-      rwa [Pi.single_eq_same]
-    · rw [Pi.single_eq_of_ne h]
-      exact Submodule.zero_mem _
-  obtain ⟨h1, h2⟩ := Pr.hgpSympCheck_half hsyn hp
-  refine ⟨h1, h2, Submodule.mem_map.2 ⟨_, hs, ?_⟩, Submodule.mem_map.2 ⟨_, hs, ?_⟩⟩
-  · rw [initRead_apply, initBlock_eq_left hinj _ _ rfl, Pi.single_eq_same]
-  · rw [initRead_apply, initBlock_eq_right hinj _ _ rfl, Pi.single_eq_same]
-
-end CSSProtocol
 
 /-! ### Stopped decoders -/
 
@@ -746,6 +570,15 @@ the code (`V = C_X + span` of logical `X` operators). -/
 def IsLogicalCSS (H : Matrix κ ι F2) (V : LinearCode F2 (Qb κ ι)) : Prop :=
   (hgpEngineCode H).C_X ≤ V ∧ V ≤ (hgpEngineCode H).C_Z.dual
 
+/-- The `X` stabilizers of `hgp H H` form a logical CSS state of one block (the logical `|0…0⟩`
+state in the `Z` basis). -/
+theorem isLogicalCSS_C_X : IsLogicalCSS H (hgpEngineCode H).C_X :=
+  ⟨le_rfl, (hgpEngineCode H).orth⟩
+
+/-- `C_Z^⊥` is a logical CSS state of one block (the logical `|+…+⟩` state). -/
+theorem isLogicalCSS_C_Z_dual : IsLogicalCSS H (hgpEngineCode H).C_Z.dual :=
+  ⟨(hgpEngineCode H).orth, le_rfl⟩
+
 namespace CSSProtocol
 
 variable {B Nt Ni : ℕ} (Pr : CSSProtocol H B Nt Ni)
@@ -763,72 +596,80 @@ theorem initSynFree_of_pairCode (V₁ V₂ : Fin Ni → LinearCode F2 (Qb κ ι)
     (hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 (LinearCode.dual_anti (h₂ j).1 hz₂)⟩
 
 open ComposableFT ConstantOverheadJointNoise CSSTower ExtractionSchedule SingleShotSpace
-  SingleShotCirc ConstantOverheadCircuit in
+  SingleShotCirc ConstantOverheadCircuit
+
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-/-- **The bound in total variation of the physical circuit, with explicit data** (Gottesman
-`arXiv:1310.2984v3`, Theorem 1 and §§5–7): for every physical circuit `Pr.physSpec hinj d`, every
-set `fin` of read-out points at the end on blocks occupied at the end of the schedule
-(`schedOcc`), every fault-set law `w` on the counted locations local stochastic of rate `p` and
-every adversary's kernel `κP`, the law of the controller's final read-outs at `fin`, with the
-stopped small-set-flip decoders `ssfDecS`, `ssfDecS₁` and the logical read-out `logRead` in the
-`Z` basis, is within `ε` in total variation of the Born law, on `fin`, of the logical circuit with
-the logical actions `logMe` of the gates on the logical CSS state of the product of the logical
-subspaces `initLog logRead` of the initial blocks. Unlike `PhysBound`, no hypothesis on the data
-of the circuit remains. -/
-def ExplicitPhysBound (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂)) (p ε : ℝ) :
-    Prop :=
+/-- **The bound in total variation of the physical circuit of the protocol** (Gottesman
+`arXiv:1310.2984v3`, Theorem 1 and §§5–7): for every well-formed schedule (`IsWellScheduled`)
+with at least one gate, initial codes without syndrome (`InitSynFree`), every choice `d` of the
+data of the physical circuit `Pr.physSpec hs.1 d`, every set `fin` of read-out points at the end
+on blocks occupied at the end of the schedule (`schedOcc`), every fault-set law `w` on the
+counted locations `Pr.Loc` local stochastic of rate `p`, and every adversary's kernel `κP`
+choosing Pauli faults on the faulty cells and tower faults from the fault set: the law of the
+controller's final read-outs at `fin`, with the stopped small-set-flip decoders `ssfDecS`,
+`ssfDecS₁` and the logical read-out `logRead` in the `Z` basis, under the noise `w` and `κP` read
+along `protocolLocEquiv`, is within `ε` in total variation of the Born law, on `fin`, of the
+logical circuit with the logical actions `logMe` of the gates on the logical CSS state of the
+read-outs of the initial pairs (`initReadSpace`). -/
+def PhysBound (p ε : ℝ) : Prop :=
+  ∀ (hs : IsWellScheduled Pr.tele Pr.init₁ Pr.init₂), 0 < Nt → Pr.InitSynFree →
   ∀ (d : Pr.PhysData) (fin : Finset (Fin (Pr.rounds + 1) × Fin B)),
     (∀ m ∈ fin, m.1 = Fin.last Pr.rounds ∧ schedOcc Pr.tele Pr.init₁ Pr.init₂ Nt m.2 = 1) →
   ∀ (w : Finset Pr.Loc → ℝ), IsLocalStochastic w (fun _ => p) →
   ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
     (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
     tvDist
-      ((Pr.physSpec hinj d).physLaw (fun k => cssState (Pr.code k)) (fun _ => Pr.level)
-        ((Pr.physSpec hinj d).ctrl (ssfDecS H B) (ssfDecS₁ H) (fun k => (Pr.gate k).frame)
+      ((Pr.physSpec hs.1 d).physLaw (fun k => cssState (Pr.code k)) (fun _ => Pr.level)
+        ((Pr.physSpec hs.1 d).ctrl (ssfDecS H B) (ssfDecS₁ H) (fun k => (Pr.gate k).frame)
           (logRead H) fin)
         (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
         (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ)))
       (pushforward (fun y : Fin B → LogX H => fun m : fin => y m.1.2)
         fun y => ‖LogicalCSS.permVec (Pr.chain.logicalCirc (fun j => logMe (Pr.gate j)) Nt)
-          (LogicalCSS.cssVec (Submodule.pi Set.univ (Pr.initLog (logRead H)))) y‖ ^ 2) ≤ ε
+          (LogicalCSS.cssVec (initReadSpace (logRead H) Pr.init₁ Pr.init₂ Pr.initCode)) y‖ ^ 2)
+        ≤ ε
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-/-- **Every premise of `PhysBound` holds for a well-formed schedule on pairs of logical CSS
-states** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7): if there is a gate, the schedule
-is well formed (`IsWellScheduled`: distinct initial blocks, every gate starting on an occupied
-data block and two free ancilla blocks) and every initial pair is a pair of logical CSS states of
-one block (`pairCode`, `IsLogicalCSS`), then `PhysBound` gives `ExplicitPhysBound`. The premises
-are discharged by: `IsWellScheduled.init_ne` (initial blocks avoid the first ancilla pair),
-`initSynFree_of_pairCode`, `dataLive_of_schedOcc`, `ssfDecS_spec`, `ssfDecS₁_spec`,
-`logRead_stab`, `logRead_x`, `logRead_frame` (`hM` with `Me j = logMe (gate j)`),
-`mem_pi_initLog_iff` (`hW` with `Wlog = initLog logRead`), `initSp_spec` and `outFrame_mem_initSp`
-(`hSp0`, `h00` with `Sp0 = initSp`), `endLive_of_schedOcc` and `liveRun_of_schedOcc`. -/
-theorem explicitPhysBound_of_physBound {p ε : ℝ} (hPB : Pr.PhysBound p ε) (hNt : 0 < Nt)
-    (hs : IsWellScheduled Pr.tele Pr.init₁ Pr.init₂) (V₁ V₂ : Fin Ni → LinearCode F2 (Qb κ ι))
-    (hV : ∀ j, Pr.initCode j = pairCode (V₁ j) (V₂ j)) (h₁ : ∀ j, IsLogicalCSS H (V₁ j))
-    (h₂ : ∀ j, IsLogicalCSS H (V₂ j)) : Pr.ExplicitPhysBound hs.1 p ε := by
-  intro d fin hfin w hw κP hκ0 hκ1
+/-- **The tower bound of the protocol gives the bound of its physical circuit**
+(`Phys.Spec.tvDist_physLaw_le`), when every bit and every check of `H` has degree at most
+`D ≥ 1`. The hypotheses of `tvDist_physLaw_le` are discharged by: `IsWellScheduled.init_ne`
+(the initial blocks avoid the first ancilla pair), `dataLive_of_schedOcc`, `pairSynFree_physSpec`,
+`card_effXE_le` and `mult_effXE_le` (spreads at most `2 D`, multiplicities at most `S₀`),
+`ssfDecS_spec`, `ssfDecS₁_spec`, `logRead_stab`, `logRead_x`, `logRead_frame`,
+`endLive_of_schedOcc`, `liveRun_of_schedOcc` and `isLocalStochastic_protocolLoc`. -/
+theorem physBound_of_towerBound {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
+    (hrn : ∀ i, #(rn H i) ≤ D) {p ε : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε) :
+    Pr.PhysBound p ε := by
+  intro hs hNt hsyn d fin hfin w hw κP hκ0 hκ1
   have hd : (Pr.physSpec hs.1 d).DataLive :=
     (Pr.physSpec hs.1 d).dataLive_of_schedOcc fun k => (hs.2 k).1
-  exact hPB hNt (hs.init_ne hNt) hs.1 (Pr.initSynFree_of_pairCode V₁ V₂ hV h₁ h₂) d hd
-    (ssfDecS H B) (ssfDecS_spec B) (ssfDecS₁ H) ssfDecS₁_spec (LogX H) (logRead H) logRead_stab
-    logRead_x (fun j => logMe (Pr.gate j)) (fun j v hv => logRead_frame _ v hv)
-    (Pr.initLog (logRead H))
-    (Pr.mem_pi_initLog_iff (logRead H) hs.1 fun j => ⟨V₁ j, V₂ j, hV j⟩) Pr.initSp
-    (Pr.initSp_spec (logRead H) hs.1 (Pr.initSynFree_of_pairCode V₁ V₂ hV h₁ h₂))
-    Pr.outFrame_mem_initSp fin
+  exact (Pr.physSpec hs.1 d).tvDist_physLaw_le h (by norm_num) hNt rfl rfl hd
+    (Pr.pairSynFree_physSpec hs.1 d hsyn) (hs.init_ne hNt) hs.1 (ssfDecS H B) (ssfDecS_spec B)
+    (ssfDecS₁ H) ssfDecS₁_spec
+    (Pr.card_effXE_le hD hcn hrn hs.1 d) (Pr.card_effZE_le hD hcn hrn hs.1 d)
+    (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effXE_le hs.1 d e))
+    (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effZE_le hs.1 d e)) Pr.gate
+    (Pr.physSpec_code_castAdd hs.1 d) (logRead H) logRead_stab logRead_x
+    (fun j => logMe (Pr.gate j)) (fun j v hv => logRead_frame _ v hv) Pr.initCode
+    (Pr.physSpec_code_natAdd hs.1 d) fin
     (fun m hm => ⟨(hfin m hm).1, (Pr.physSpec hs.1 d).endLive_of_schedOcc rfl hNt (hfin m hm).2⟩)
     (fun m hm => Pr.chain.liveRun_of_schedOcc Pr.init₁ Pr.init₂ (fun k => (hs.2 k).1) Nt m.2
       (hfin m hm).2)
-    w hw κP hκ0 hκ1
+    _ (Pr.isLocalStochastic_protocolLoc hw) _ (fun Ψ x => hκ0 _ x) (fun Ψ => hκ1 _)
+
+/-- **The guarantees of a protocol with the bound of its physical circuit**: `Guarantee` and
+`PhysBound` at every rate at most `pT`. -/
+structure PhysGuarantee (space : ℝ) (C : ℕ) (C' : ℝ) (sc K' : ℕ) (pT ε : ℝ) : Prop
+    extends Pr.Guarantee space C C' sc K' pT ε where
+  physBound : ∀ p, p ≤ pT → Pr.PhysBound p ε
 
 end CSSProtocol
 
 end SingleShotCSS
 
-/-! ### Non-vacuity: a schedule of the class, and the obstruction for initial Bell pairs -/
+/-! ### A well-formed schedule -/
 
 namespace SingleShotBlocks
 
@@ -855,195 +696,145 @@ theorem exists_isWellScheduled {B : ℕ} (hB : 4 ≤ B) :
 
 end SingleShotBlocks
 
-namespace SingleShotCSS
-
-open SingleShotBlocks SingleShotBlocks.Phys HGPSSF CircuitMemory FTQCLean FTQCLean.Tower
-
-variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
-  {H : Matrix κ ι F2}
-
-/-- The `X` stabilizers of `hgp H H` form a logical CSS state of one block (the logical `|0…0⟩`
-state in the `Z` basis). -/
-theorem isLogicalCSS_C_X : IsLogicalCSS H (hgpEngineCode H).C_X :=
-  ⟨le_rfl, (hgpEngineCode H).orth⟩
-
-/-- `C_Z^⊥` is a logical CSS state of one block (the logical `|+…+⟩` state). -/
-theorem isLogicalCSS_C_Z_dual : IsLogicalCSS H (hgpEngineCode H).C_Z.dual :=
-  ⟨(hgpEngineCode H).orth, le_rfl⟩
-
-/-- In a module over `F2` every element is its own negative. -/
-theorem add_self_F2 {O : Type} [AddCommGroup O] [Module F2 O] (b : O) : b + b = 0 := by
-  rw [← two_smul F2 b, show (2 : F2) = 0 from rfl, zero_smul]
-
-/-- The `X` words of the encoded Bell pair have the same logical class on the two blocks. -/
-theorem fst_add_snd_mem_of_mem_identity_anc {x : Qb κ ι ⊕ Qb κ ι → F2}
-    (hx : x ∈ (HGPCSSGate.identity H).anc) :
-    fstBlock x + sndBlock x ∈ (hgpEngineCode H).C_X := by
-  rw [← LinearCode.dual_dual (hgpEngineCode H).C_X]
-  refine LinearCode.mem_dual.2 fun c hc => ?_
-  have hg : Sum.elim c c ∈ graphStab (hgpHZ H H) (hgpEngineCode H).C_Z
-      (HGPCSSGate.identity H).Lz :=
-    ⟨(hgpHZ_mulVec_eq_zero_iff_mem_dual H c).2 hc,
-      (show c + c ∈ (hgpEngineCode H).C_Z by rw [add_self_F2]; exact Submodule.zero_mem _)⟩
-  have h := LinearCode.mem_dual.1 hx _ hg
-  rw [dotProduct_eq_fst_add_snd] at h
-  rwa [dotProduct_add]
-
-/-- **On a point of the encoded Bell pair, a read-out vanishing on the stabilizers and seeing only
-the `X` part takes the same value on the two blocks.** -/
-theorem rd_halfL_eq_halfR_of_identity {O : Type} [AddCommGroup O] [Module F2 O]
-    (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
-    (hrdx : ∀ v, rd v = rd (Symp.mk (Symp.x v) 0)) {q : Symp (Qb κ ι ⊕ Qb κ ι) F2}
-    (hq : q ∈ BlockCSS.cssPhase (HGPCSSGate.identity H).anc) : rd (halfL q) = rd (halfR q) := by
-  have hx := fst_add_snd_mem_of_mem_identity_anc (BlockCSS.mem_cssPhase.1 hq).1
-  have hs : Symp.mk (fstBlock (Symp.x q) + sndBlock (Symp.x q)) 0 ∈ hgpSympStab H :=
-    (CSSCode.mem_sympStab (C := hgpEngineCode H)).2 ⟨hx, Submodule.zero_mem _⟩
-  have h0 := hrd _ hs
-  rw [show (0 : Qb κ ι → F2) = 0 + 0 from (add_zero 0).symm, ← Symp.mk_add, map_add] at h0
-  rw [hrdx (halfL q), hrdx (halfR q)]
-  calc rd (Symp.mk (Symp.x (halfL q)) 0)
-      = rd (Symp.mk (Symp.x (halfL q)) 0) + (rd (Symp.mk (Symp.x (halfR q)) 0) +
-          rd (Symp.mk (Symp.x (halfR q)) 0)) := by rw [add_self_F2, add_zero]
-    _ = rd (Symp.mk (Symp.x (halfR q)) 0) := by
-        rw [← add_assoc]
-        exact (congrArg (· + rd (Symp.mk (Symp.x (halfR q)) 0)) h0).trans (zero_add _)
-
-namespace CSSProtocol
-
-variable {B Nt Ni : ℕ} (Pr : CSSProtocol H B Nt Ni)
-
-/-- **Obstruction: an initial encoded Bell pair forces the read-out to be blind to every logical
-operator.** If initial pair `j₀` is the encoded Bell pair (the ancilla pair of the identity, as
-in `initSynFree_of_eq_anc`), the initial blocks are distinct, and `rd` vanishes on the
-stabilizers and sees only the `X` part (`hrd`, `hrdx` of `PhysBound`), then any family `Wlog`
-satisfying the product hypothesis `hW` of `PhysBound` forces `rd (X^l) = 0` for every `X`-type
-operator `l` commuting with the `Z` stabilizers. The read-outs of two blocks of a Bell pair are
-equal, so their set is the diagonal, which is a product only when it is zero. -/
-theorem rd_eq_zero_of_hW_identity {O : Type} [AddCommGroup O] [Module F2 O]
-    (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
-    (hrdx : ∀ v, rd v = rd (Symp.mk (Symp.x v) 0))
-    (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂)) (j₀ : Fin Ni)
-    (hj : Pr.initCode j₀ = (HGPCSSGate.identity H).anc) (Wlog : Fin B → Submodule F2 O)
-    (hW : ∀ y : Fin B → O, y ∈ Submodule.pi Set.univ Wlog ↔
-      ∃ p : Fin Ni → Symp (Qb κ ι ⊕ Qb κ ι) F2,
-        (∀ j, p j ∈ BlockCSS.cssPhase (Pr.initCode j)) ∧
-          y = fun i => rd (initBlock Pr.init₁ Pr.init₂ (fun j => halfL (p j))
-            (fun j => halfR (p j)) i))
-    {l : Qb κ ι → F2} (hl : l ∈ (hgpEngineCode H).C_Z.dual) : rd (Symp.mk l 0) = 0 := by
-  set q₀ : Symp (Qb κ ι ⊕ Qb κ ι) F2 := Symp.mk (Sum.elim l l) 0 with hq₀
-  have hq₀m : q₀ ∈ BlockCSS.cssPhase (Pr.initCode j₀) := by
-    rw [hj]
-    refine BlockCSS.mem_cssPhase.2 ⟨LinearCode.mem_dual.2 fun a ha => ?_, Submodule.zero_mem _⟩
-    have h := LinearCode.mem_dual.1 hl _ ha.2
-    rw [dotProduct_eq_fst_add_snd]
-    rw [add_dotProduct] at h
-    rw [add_comm]
-    exact h
-  set p₀ : Fin Ni → Symp (Qb κ ι ⊕ Qb κ ι) F2 := Pi.single j₀ q₀ with hp₀d
-  have hp₀ : ∀ j, p₀ j ∈ BlockCSS.cssPhase (Pr.initCode j) := fun j => by
-    by_cases h : j = j₀
-    · subst h
-      rwa [hp₀d, Pi.single_eq_same]
-    · rw [hp₀d, Pi.single_eq_of_ne h]
-      exact Submodule.zero_mem _
-  have hy₀ := (hW _).2 ⟨_, hp₀, rfl⟩
-  have hne : Pr.init₂ j₀ ≠ Pr.init₁ j₀ := fun h =>
-    Sum.inr_ne_inl (hinj (a₁ := .inr j₀) (a₂ := .inl j₀) h)
-  have hy₁ : Function.update (0 : Fin B → O) (Pr.init₁ j₀)
-      (rd (Symp.mk l 0)) ∈ Submodule.pi Set.univ Wlog := by
-    refine Submodule.mem_pi.2 fun i _ => ?_
-    by_cases h : i = Pr.init₁ j₀
-    · subst h
-      have := Submodule.mem_pi.1 hy₀ (Pr.init₁ j₀) (Set.mem_univ _)
-      have hh : halfL q₀ = Symp.mk l 0 := by
-        funext q
-        rcases q with q | q <;> rfl
-      rw [initBlock_eq_left hinj _ _ rfl, hp₀d, Pi.single_eq_same, hh] at this
-      rw [Function.update_self]
-      exact this
-    · rw [Function.update_of_ne h]
-      exact Submodule.zero_mem _
-  obtain ⟨p, hp, hpy⟩ := (hW _).1 hy₁
-  have e1 := congrFun hpy (Pr.init₁ j₀)
-  have e2 := congrFun hpy (Pr.init₂ j₀)
-  rw [Function.update_self, initBlock_eq_left hinj _ _ rfl] at e1
-  rw [Function.update_of_ne hne, initBlock_eq_right hinj _ _ rfl] at e2
-  have hpj := hp j₀
-  rw [hj] at hpj
-  rw [e1, rd_halfL_eq_halfR_of_identity rd hrd hrdx hpj, ← e2]
-  rfl
-
-/-- **With an initial encoded Bell pair, no family `Wlog` satisfies, with the logical read-out,
-the hypothesis `hW` of `PhysBound`**, as soon as `hgp H H` has a logical `X` operator `l`
-(`l ∈ C_Z^⊥`, `l ∉ C_X`). So `PhysBound`, instantiated with `logRead`, is vacuous for protocols
-whose initial pairs include an encoded Bell pair (`initSynFree_of_eq_anc`); only the read-outs
-blind to every logical operator escape `rd_eq_zero_of_hW_identity`. -/
-theorem not_hW_logRead_of_identity (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂))
-    (j₀ : Fin Ni) (hj : Pr.initCode j₀ = (HGPCSSGate.identity H).anc) {l : Qb κ ι → F2}
-    (hl : l ∈ (hgpEngineCode H).C_Z.dual) (hl' : l ∉ (hgpEngineCode H).C_X) :
-    ¬ ∃ Wlog : Fin B → Submodule F2 (LogX H), ∀ y : Fin B → LogX H,
-      y ∈ Submodule.pi Set.univ Wlog ↔
-        ∃ p : Fin Ni → Symp (Qb κ ι ⊕ Qb κ ι) F2,
-          (∀ j, p j ∈ BlockCSS.cssPhase (Pr.initCode j)) ∧
-            y = fun i => logRead H (initBlock Pr.init₁ Pr.init₂ (fun j => halfL (p j))
-              (fun j => halfR (p j)) i) := by
-  rintro ⟨Wlog, hW⟩
-  have h := Pr.rd_eq_zero_of_hW_identity (logRead H) logRead_stab logRead_x hinj j₀ hj Wlog hW hl
-  rw [logRead_of_mem (v := Symp.mk l 0) hl, Submodule.Quotient.mk_eq_zero] at h
-  exact hl' h
-
-end CSSProtocol
-
-end SingleShotCSS
-
 namespace SingleShotCSSFamily
 
-open SingleShotCSS SingleShotBlocks HGPSSF FTQCLean FTQCLean.Tower
+open SingleShotCSS SingleShotBlocks HGPSSF FTQCLean FTQCLean.Tower ExtractionSchedule
+  SingleShotSpace
 
 variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
   [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
 
 -- The location spaces are nested sums of products.
 set_option synthInstance.maxSize 4096 in
-/-- **The constant-overhead protocol with the law of its physical circuit, every premise
-discharged** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7). With the stagger period `s`,
-the threshold `pT` and the constants of `constant_overhead_protocol_phys`: for every number
-`W ≥ W₀` of logical qubits there are a code `hgp H_m H_m` and `B` blocks with `W ≤ B k_m` and
-`B N ≤ η / R · W` such that for every well-formed schedule (`IsWellScheduled`) of `Nt ≥ 1`
-logical CSS gates `G` on blocks `tele` and `Ni` initial pairs on blocks `(i₁ j, i₂ j)` with
-`Nt + Ni ≤ W ^ βt`, whose initial pairs are pairs of logical CSS states `V₁ j`, `V₂ j` of one
-block, the protocol has data for its physical circuit, satisfies `PhysGuarantee`, and at every
-rate `p ≤ pT` satisfies `ExplicitPhysBound`: the law of the controller's read-outs of the physical
-circuit, on any set of read-out points at the end on occupied blocks, is within `ε` in total
-variation of the Born law of the logical circuit, for every local stochastic law of rate `p` on
-the counted locations and every adversary's kernel. -/
-theorem constant_overhead_protocol_phys_explicit (F : SingleShotCSSFamily κ ι D R) {η : ℝ}
-    (hη : 1 < η) (βt : ℕ) :
+/-- **The constant-overhead protocol for sequences of logical CSS gates, with the law of its
+physical circuit** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–8; the code family in the
+single-shot form of Fawzi–Grospellier–Leverrier `arXiv:1808.03821`, Theorem 1 and Lemma 5).
+
+In words: let `F` be a single-shot CSS family of degree at most `D` with rate bound `R`, let
+`η > 1` and let `βt` be the exponent of the number of towers. Take the extraction slot of
+`S₀ = 2 (3 D - 1) + 2` steps with the `X` checks first. There are a stagger period `s ≥ 1` and a
+threshold `pT > 0` such that for every target `ε > 0` there are constants `C`, `C'`, `K₀` and
+`W₀` such that for every number `W ≥ W₀` of logical qubits there are a code `hgp H_m H_m` of the
+family with `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block and a number `B` of blocks with
+`W ≤ B k_m` and `B N ≤ η / R · W`, and for every sequence of `Nt` logical CSS gates `G k` on
+blocks `tele k` and every family of `Ni` initial pairs `V0 j` on blocks `i₁ j`, `i₂ j` with
+`Nt + Ni ≤ W ^ βt`, the protocol `F.protocol s hs S₀ βt W m B Nt Ni tele G i₁ i₂ V0` has data for
+its physical circuit (encoding networks and an `X`-first slot) and satisfies:
+
+* the guarantees `CSSProtocol.Guarantee` of `constant_overhead_protocol` with spreads `2 D` and
+  multiplicities `S₀`: at most `η / R · W` qubits alive at every time step, the clock serving the
+  counted locations, horizon at most `(Ni + Nt + 1) C (⌊log₂ W⌋ + 1) ^ 13`, at most
+  `(Ni + Nt + 1) C' W (⌊log₂ W⌋ + 1) ^ 13` counted locations (as many as the locations of the
+  noise model of the physical circuit, `CSSProtocol.card_jointLoc_eq_card_loc`), and the failure
+  and tower bounds at every rate `p ≤ pT`;
+* the bound of the physical circuit `CSSProtocol.PhysBound` at every rate `p ≤ pT`: if the
+  schedule is well formed with at least one gate and the initial codes have no syndrome, then for
+  every choice of the data of the physical circuit, every set of read-out points at the end on
+  occupied blocks, every local stochastic law of rate `p` on the counted locations and every
+  adversary's kernel, the law of the controller's read-outs is within `ε` in total variation of
+  the Born law of the logical circuit on the logical CSS state of the read-outs of the initial
+  pairs.
+
+Since `W ≤ B k_m ≤ B N`, the number of blocks is at least `W / (K₀ (⌊log₂ W⌋ + 1) ^ 2)`, which
+tends to infinity with `W`. The scope restriction of the module docstring applies. -/
+theorem constant_overhead_protocol_phys (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
+    (βt : ℕ) :
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+      ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
+        W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
+        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
+        ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
+        ∀ Nt Ni : ℕ, Nt + Ni ≤ W ^ βt →
+        ∀ (tele : Fin Nt → TeleGate B) (G : Fin Nt → HGPCSSGate (F.H m)) (i₁ i₂ : Fin Ni → Fin B)
+          (V0 : Fin Ni → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))),
+          Nonempty (F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B Nt Ni tele G i₁ i₂
+            V0).PhysData ∧
+          (F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B Nt Ni tele G i₁ i₂ V0).PhysGuarantee
+            (η / R * W) (C * (Nat.log 2 W + 1) ^ 13) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13)
+            (2 * D) (2 * (D + D + D - 1) + 2) pT ε := by
+  have hD := F.one_le_deg
+  obtain ⟨s, hs, h⟩ := F.constant_overhead_protocol hη βt
+  obtain ⟨pT, hpT, h2⟩ := h (2 * (D + D + D - 1) + 2) (2 * D) (2 * (D + D + D - 1) + 2)
+    (by omega) (by omega)
+  refine ⟨s, hs, pT, hpT, fun ε hε => ?_⟩
+  obtain ⟨C, C', K₀, W₀, h3⟩ := h2 ε hε
+  refine ⟨C, C', K₀, W₀, fun W hW => ?_⟩
+  obtain ⟨m, B, h4, hN, h5, h6⟩ := h3 W hW
+  refine ⟨m, B, h4, hN, h5, fun Nt Ni hNi tele G i₁ i₂ V0 => ⟨?_, ?_⟩⟩
+  · obtain ⟨τX, τZ, -, -, hx⟩ := exists_xfirst_hgp hD (F.card_cn_le m) (F.card_rn_le m)
+    exact ⟨{ enc := fun _ => Classical.choice (PivotBasis.nonempty _)
+             τX := slotFst τX
+             τZ := slotSnd τZ
+             xFirst := hx }⟩
+  · have g := h6 Nt Ni hNi tele G i₁ i₂ V0
+    exact { g with
+      physBound := fun p hp => CSSProtocol.physBound_of_towerBound _ hD (F.card_cn_le m)
+        (F.card_rn_le m) (g.towerBound p hp) }
+
+-- The location spaces are nested sums of products.
+set_option synthInstance.maxSize 4096 in
+/-- **The bound of the physical circuit applies to a protocol of the family for every large `W`**
+(Gottesman `arXiv:1310.2984v3`, Theorem 1). With the stagger period `s` and the threshold `pT`
+of `constant_overhead_protocol_phys`, and `βt ≥ 1`: for every target `ε > 0` there are constants
+`C`, `C'` and `W₀` such that for every `W ≥ W₀` there are a code `hgp H_m H_m` of the family and
+`B` blocks with `W ≤ B k_m` and `B N ≤ η / R · W`, and a protocol on them with one identity gate
+(`HGPCSSGate.identity`) and one initial pair, the encoded Bell pair `(HGPCSSGate.identity H).anc`,
+such that the schedule is well formed, the initial code has no syndrome, the physical circuit has
+data, a nonempty set of read-out points at the end lies on blocks occupied at the end, and the
+protocol satisfies `PhysGuarantee`. So every premise of `CSSProtocol.PhysBound` is met by this
+protocol. The number of blocks is at least four, which the schedule needs, because the blocks
+have at most `K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits; `βt ≥ 1` gives room for `Nt + Ni = 2` towers. -/
+theorem exists_protocol_phys (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) {βt : ℕ}
+    (hβt : 1 ≤ βt) :
     ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
-        ∀ Nt Ni : ℕ, Nt + Ni ≤ W ^ βt → 0 < Nt →
-        ∀ (tele : Fin Nt → TeleGate B) (G : Fin Nt → HGPCSSGate (F.H m)) (i₁ i₂ : Fin Ni → Fin B)
-          (V₁ V₂ : Fin Ni → LinearCode F2 (Qb (κ m) (ι m)))
-          (hsched : IsWellScheduled tele i₁ i₂),
-          (∀ j, IsLogicalCSS (F.H m) (V₁ j)) → (∀ j, IsLogicalCSS (F.H m) (V₂ j)) →
-          Nonempty (F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B Nt Ni tele G i₁ i₂
-            fun j => pairCode (V₁ j) (V₂ j)).PhysData ∧
-          (F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B Nt Ni tele G i₁ i₂
-            fun j => pairCode (V₁ j) (V₂ j)).PhysGuarantee
+        ∃ (tele : Fin 1 → TeleGate B) (i₁ i₂ : Fin 1 → Fin B),
+          IsWellScheduled tele i₁ i₂ ∧
+          (F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B 1 1 tele
+            (fun _ => HGPCSSGate.identity (F.H m)) i₁ i₂
+            fun _ => (HGPCSSGate.identity (F.H m)).anc).InitSynFree ∧
+          Nonempty (F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B 1 1 tele
+            (fun _ => HGPCSSGate.identity (F.H m)) i₁ i₂
+            fun _ => (HGPCSSGate.identity (F.H m)).anc).PhysData ∧
+          (∃ fin : Finset (Fin ((F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B 1 1 tele
+              (fun _ => HGPCSSGate.identity (F.H m)) i₁ i₂
+              fun _ => (HGPCSSGate.identity (F.H m)).anc).rounds + 1) × Fin B),
+            fin.Nonempty ∧ ∀ x ∈ fin, x.1 = Fin.last _ ∧ schedOcc tele i₁ i₂ 1 x.2 = 1) ∧
+          (F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B 1 1 tele
+            (fun _ => HGPCSSGate.identity (F.H m)) i₁ i₂
+            fun _ => (HGPCSSGate.identity (F.H m)).anc).PhysGuarantee
             (η / R * W) (C * (Nat.log 2 W + 1) ^ 13) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13)
-            (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
-          ∀ p, p ≤ pT → (F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B Nt Ni tele G i₁ i₂
-            fun j => pairCode (V₁ j) (V₂ j)).ExplicitPhysBound hsched.1 p ε := by
+            (2 * D) (2 * (D + D + D - 1) + 2) pT ε := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.constant_overhead_protocol_phys hη βt
   refine ⟨s, hs, pT, hpT, fun ε hε => ?_⟩
-  obtain ⟨C, C', W₀, h2⟩ := h ε hε
-  refine ⟨C, C', W₀, fun W hW => ?_⟩
-  obtain ⟨m, B, h3, h4, h5⟩ := h2 W hW
-  refine ⟨m, B, h3, h4, fun Nt Ni hNi hNt tele G i₁ i₂ V₁ V₂ hsched h₁ h₂ => ?_⟩
-  obtain ⟨hd, g⟩ := h5 Nt Ni hNi tele G i₁ i₂ fun j => pairCode (V₁ j) (V₂ j)
-  exact ⟨hd, g, fun p hp => CSSProtocol.explicitPhysBound_of_physBound _ (g.physBound p hp) hNt
-    hsched V₁ V₂ (fun _ => rfl) h₁ h₂⟩
+  obtain ⟨C, C', K₀, W₀, h2⟩ := h ε hε
+  obtain ⟨W₁, hW₁⟩ := Filter.eventually_atTop.1
+    (eventually_mul_log_sq_le (3 * K₀) (δ := 1 / 2) (by norm_num))
+  refine ⟨C, C', max W₀ (max W₁ 2), fun W hW => ?_⟩
+  have hW0 : W₀ ≤ W := le_of_max_le_left hW
+  have hW1 : W₁ ≤ W := le_of_max_le_left (le_of_max_le_right hW)
+  have hW2 : 2 ≤ W := le_of_max_le_right (le_of_max_le_right hW)
+  obtain ⟨m, B, hk, hN, hBN, h3⟩ := h2 W hW0
+  have hB : 4 ≤ B := by
+    by_contra hB
+    have hkN : (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ≤
+        Fintype.card (Qb (κ m) (ι m)) := Nat.sub_le _ _
+    have h1 : W ≤ 3 * (K₀ * (Nat.log 2 W + 1) ^ 2) :=
+      hk.trans (Nat.mul_le_mul (by omega) (hkN.trans hN))
+    have h1' : (W : ℝ) ≤ ((3 * (K₀ * (Nat.log 2 W + 1) ^ 2) : ℕ) : ℝ) := by exact_mod_cast h1
+    have h4 := hW₁ W hW1
+    have hW2' : (2 : ℝ) ≤ W := by exact_mod_cast hW2
+    push_cast at h1' h4
+    linarith
+  obtain ⟨tele, i₁, i₂, hsch, hocc⟩ := exists_isWellScheduled hB
+  obtain ⟨hd, g⟩ := h3 1 1 (hW2.trans (Nat.le_self_pow (by omega) W)) tele
+    (fun _ => HGPCSSGate.identity (F.H m)) i₁ i₂ fun _ => (HGPCSSGate.identity (F.H m)).anc
+  exact ⟨m, B, hk, hBN, tele, i₁, i₂, hsch,
+    CSSProtocol.initSynFree_of_eq_anc _ (fun _ => HGPCSSGate.identity (F.H m)) fun _ => rfl, hd,
+    ⟨{(Fin.last _, ⟨3, by omega⟩)}, Finset.singleton_nonempty _, fun x hx => by
+      rw [Finset.mem_singleton.1 hx]
+      exact ⟨rfl, hocc⟩⟩, g⟩
 
 end SingleShotCSSFamily

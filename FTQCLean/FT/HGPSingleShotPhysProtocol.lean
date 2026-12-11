@@ -13,10 +13,10 @@ Gottesman (`arXiv:1310.2984v3`, Theorem 1 and §§5–7) claims that the output 
 fault-tolerant simulation under local stochastic noise is close to the output distribution of the
 ideal circuit. `SingleShotBlocks.Phys.Spec.tvDist_physLaw_le` proves this for one physical circuit
 of the single-shot engine (`SingleShotBlocks.Phys.Spec`), under the tower-and-extraction bound
-`SingleShotCSS.TeleTowerBound` and a long list of hypotheses. This file reads that circuit off a
-protocol `SingleShotCSS.CSSProtocol`, proves the hypotheses that follow from the structure of the
-protocol, and states the result at the level of the constant-overhead family
-(`SingleShotCSSFamily.constant_overhead_protocol_phys`).
+`SingleShotCSS.TeleTowerBound` and a list of hypotheses. This file reads that circuit off a
+protocol `SingleShotCSS.CSSProtocol` and proves the hypotheses that follow from the structure of
+the protocol. The bound for the protocol and its family form are stated in
+`FTQCLean/FT/HGPSingleShotPhysGuarantee.lean`, where the remaining hypotheses are discharged.
 
 ## The circuit of a protocol
 
@@ -24,8 +24,7 @@ The physical circuit of a protocol `Pr` (`CSSProtocol.physSpec`) has the chain o
 gates, the codes of the pairs, the initial pairs and the slots of `Pr`, the checks of `hgp H H`,
 and the data `CSSProtocol.PhysData`: a pivot basis of the code of every pair (the encoding
 network) and an extraction slot of `Pr.S₀` steps with the `X` checks first
-(`ExtractionSchedule.XFirst`). Every protocol of the family at the slot length
-`S₀ = 2 (3 D - 1) + 2` has such data (`SingleShotCSSFamily.constant_overhead_protocol_phys`).
+(`ExtractionSchedule.XFirst`).
 
 ## The noise
 
@@ -33,11 +32,9 @@ The fault-set law of `tvDist_physLaw_le` lives on the joint locations of the `Nt
 `Pr.code` (ancilla pairs of the gates first) and of the counted cells of the engine and the
 read-out. These are the counted locations `Pr.Loc` of the protocol, whose towers run in the order
 of the clock (`finAddFlip`), through `CSSProtocol.protocolLocEquiv`; the counts agree exactly
-(`CSSProtocol.card_jointLoc_eq_card_loc`). The fault-set law `w` and the adversary's kernel `κP`
-of `CSSProtocol.PhysBound` are given on `Pr.Loc` and read along that equivalence. The labels of
-the encoding networks, the injection waits and the initial preparations of the physical circuit
-carry no counted location; the cells of the engine that host no operation of the circuit are
-counted but their faults do not act.
+(`CSSProtocol.card_jointLoc_eq_card_loc`). The labels of the encoding networks, the injection
+waits and the initial preparations of the physical circuit carry no counted location; the cells
+of the engine that host no operation of the circuit are counted but their faults do not act.
 
 ## Main definitions
 
@@ -45,43 +42,24 @@ counted but their faults do not act.
   circuit of a protocol.
 * `SingleShotCSS.CSSProtocol.InitSynFree`: the codes of the initial pairs have no syndrome on
   either block.
-* `SingleShotCSS.CSSProtocol.PhysBound`: the bound in total variation of the law of the
-  controller's read-outs of the physical circuit against the logical Born law, for every local
-  stochastic law on the counted locations.
-* `SingleShotCSS.CSSProtocol.PhysGuarantee`: `Guarantee` with `PhysBound`.
 
 ## Main statements
 
 * `SingleShotCSS.HGPCSSGate.pairSynFree_anc`: the ancilla pair of a logical CSS gate has no
   syndrome on either block.
+* `SingleShotCSS.CSSProtocol.initSynFree_of_eq_anc`: initial pairs that are ancilla pairs of
+  logical CSS gates, such as encoded Bell pairs, have no syndrome.
 * `SingleShotCSS.CSSProtocol.pairSynFree_physSpec`, `card_effXE_le`, `card_effZE_le`,
   `mult_effXE_le`, `mult_effZE_le`: the hypotheses of `tvDist_physLaw_le` that follow from the
   protocol, with spreads at most `2 D` and multiplicities at most `S₀`.
 * `SingleShotCSS.CSSProtocol.card_jointLoc_eq_card_loc`.
-* `SingleShotCSS.CSSProtocol.physBound_of_towerBound`: the tower bound of the protocol with
-  spreads `2 D` and multiplicities `S₀` gives `PhysBound`.
-* `SingleShotCSSFamily.constant_overhead_protocol_phys`.
 
-**Scope restriction:** compared with Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7, the
-statements here differ as follows.
-
-* The faults are Pauli faults, and the adversary's kernel depends only on the set of faulty
-  locations.
-* The ancilla pairs come from ideal encoding networks, and the residual error of each tower is
-  injected on the injection waits; the junction between the outputs of the towers and the
-  physical pairs is open (`docs/paper-gaps/gottesman_unencoding.tex`).
-* Only logical CSS gates (`HGPCSSGate`) are covered, and the logical circuit acts block by block
-  through the maps `Me`.
-* The gates and the towers run one after the other.
-* The syndromes are extracted with bare ancillas, the `X` checks first
-  (`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`).
-* The final read-out is in the `Z` basis.
-* Conditions on the live blocks are hypotheses (`DataLive`, the read-out points live at the end
-  and in the logical run).
-* The logical state of the initial blocks is a product over the blocks (`Wlog`), and the codes of
-  the initial pairs have no syndrome (`InitSynFree`).
-* The output pairs of the initial towers wait for round `0` without locations and without noise.
-* Classical computation (decoding, frame updates) takes no time step and no location.
+**Scope restriction:** the physical circuit is that of `SingleShotBlocks.Phys.Spec`, with its
+restrictions (`FTQCLean/FT/HGPSingleShotPhysLaw.lean`): ideal encoding networks for the pairs,
+syndromes extracted with bare ancillas, the `X` checks first
+(`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`), and the gates run one after the
+other. The junction between the outputs of the towers and the physical pairs is open
+(`docs/paper-gaps/gottesman_unencoding.tex`).
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1 and §§5–7.
@@ -296,175 +274,7 @@ theorem card_jointLoc_eq_card_loc :
     Fintype.card (JointLoc Pr.jointTowers Pr.Cells) = Fintype.card Pr.Loc :=
   Fintype.card_congr Pr.protocolLocEquiv
 
-/-! ### The bound of the physical circuit -/
-
--- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
-/-- **The bound in total variation of the physical circuit of the protocol** (Gottesman
-`arXiv:1310.2984v3`, Theorem 1 and §§5–7): if there is a gate, the initial blocks are distinct
-and avoid the ancilla blocks of the first gate, and the initial codes have no syndrome
-(`InitSynFree`), then for every physical circuit `Pr.physSpec hinj d` whose data block of every
-gate is live when the gate starts (`DataLive`), every pair of stopped decoders, every `Z`-basis
-read-out `rd` vanishing on the stabilizers on which the gates act by invertible logical actions
-`Me j`, every product `Wlog` of logical subspaces which is the set of logical read-outs of the
-initial pairs, every family of residual subspaces `Sp0 j` of the initial towers whose halves have
-zero syndrome and logical read-outs in `Wlog`, every set `fin` of read-out points at the end on
-blocks live at the end and live in the logical run, every fault-set law `w` on the counted
-locations `Pr.Loc` local stochastic of rate `p`, and every adversary's kernel `κP` choosing Pauli
-faults on the faulty cells and tower faults from the fault set: the law of the controller's final
-read-outs at `fin` of the physical circuit, under the noise `w` and `κP` read along
-`protocolLocEquiv`, is within `ε` in total variation of the Born law, on `fin`, of the logical
-circuit on the logical CSS state of `Wlog`. -/
-def PhysBound (p ε : ℝ) : Prop :=
-  ∀ (hNt : 0 < Nt),
-    (∀ j, Pr.init₁ j ≠ (Pr.chain.gate ⟨0, hNt⟩).anc₁ ∧ Pr.init₁ j ≠ (Pr.chain.gate ⟨0, hNt⟩).anc₂ ∧
-      Pr.init₂ j ≠ (Pr.chain.gate ⟨0, hNt⟩).anc₁ ∧ Pr.init₂ j ≠ (Pr.chain.gate ⟨0, hNt⟩).anc₂) →
-  ∀ (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂)), Pr.InitSynFree →
-  ∀ (d : Pr.PhysData), (Pr.physSpec hinj d).DataLive →
-  ∀ (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2)),
-    (∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
-      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ)) →
-  ∀ (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2)),
-    (∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
-      Terminal (hgpHX H H) (gen H) 5 (decS₁ σ)) →
-  ∀ (O : Type) [AddCommGroup O] [Module F2 O] [Fintype O] [DecidableEq O]
-    (rd : Symp (Qb κ ι) F2 →ₗ[F2] O), (∀ s ∈ hgpSympStab H, rd s = 0) →
-    (∀ v, rd v = rd (Symp.mk (Symp.x v) 0)) →
-  ∀ (Me : Fin Nt → O ≃ₗ[F2] O),
-    (∀ j v, hgpSympCheck H *ᵥ v = 0 → rd ((Pr.gate j).frame v) = Me j (rd v)) →
-  ∀ (Wlog : Fin B → Submodule F2 O),
-    (∀ y : Fin B → O, y ∈ Submodule.pi Set.univ Wlog ↔
-      ∃ p : Fin Ni → Symp (Qb κ ι ⊕ Qb κ ι) F2,
-        (∀ j, p j ∈ BlockCSS.cssPhase (Pr.initCode j)) ∧
-          y = fun i => rd (initBlock Pr.init₁ Pr.init₂ (fun j => halfL (p j))
-            (fun j => halfR (p j)) i)) →
-  ∀ (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)),
-    (∀ j, ∀ v ∈ Sp0 j,
-      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 ∧
-        rd (fstBlock v) ∈ Wlog (Pr.init₁ j) ∧ rd (sndBlock v) ∈ Wlog (Pr.init₂ j)) →
-    (∀ j, ∀ v : Symp (cssState (Pr.initCode j)).circ.Q F2, Symp.x v = 0 →
-      pairSymp (Symp.comap (cssState (Pr.initCode j)).out
-        ((cssState (Pr.initCode j)).circ.frag.outFrame v 0)) ∈ Sp0 j) →
-  ∀ (fin : Finset (Fin (Pr.rounds + 1) × Fin B)),
-    (∀ m ∈ fin, m.1 = Fin.last Pr.rounds ∧ (Pr.physSpec hinj d).EndLive m.2) →
-    (∀ m ∈ fin, Pr.chain.liveRun Nt m.2 = 1) →
-  ∀ (w : Finset Pr.Loc → ℝ), IsLocalStochastic w (fun _ => p) →
-  ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
-    (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
-    tvDist
-      ((Pr.physSpec hinj d).physLaw (fun k => cssState (Pr.code k)) (fun _ => Pr.level)
-        ((Pr.physSpec hinj d).ctrl decS decS₁ (fun k => (Pr.gate k).frame) rd fin)
-        (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
-        (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ)))
-      (pushforward (fun y : Fin B → O => fun m : fin => y m.1.2)
-        fun y => ‖LogicalCSS.permVec (Pr.chain.logicalCirc Me Nt)
-          (LogicalCSS.cssVec (Submodule.pi Set.univ Wlog)) y‖ ^ 2) ≤ ε
-
--- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
-/-- **The tower bound of the protocol gives the bound of its physical circuit**
-(`Phys.Spec.tvDist_physLaw_le`), when every bit and every check of `H` has degree at most
-`D ≥ 1`: the spreads of the counted cells are at most `2 D` and their multiplicities at most
-`S₀` (`card_effXE_le`, `mult_effXE_le`), the pairs have no syndrome (`pairSynFree_physSpec`),
-and the local stochastic law on `Pr.Loc` is one on the locations of the noise model
-(`isLocalStochastic_protocolLoc`). -/
-theorem physBound_of_towerBound {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
-    (hrn : ∀ i, #(rn H i) ≤ D) {p ε : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε) :
-    Pr.PhysBound p ε := by
-  intro hNt hI hinj hsyn d hd decS hdecS decS₁ hdecS₁ O _ _ _ _ rd hrd hrdx Me hM Wlog hW Sp0
-    hSp0 h00 fin hfinL hlive w hw κP hκ0 hκ1
-  have hW' : ∀ y : Fin B → O, y ∈ Submodule.pi Set.univ Wlog ↔
-      ∃ p : Fin Ni → Symp (Qb κ ι ⊕ Qb κ ι) F2,
-        (∀ j, p j ∈ BlockCSS.cssPhase ((Pr.physSpec hinj d).code (Fin.natAdd Nt j))) ∧
-          y = fun i => rd (initBlock Pr.init₁ Pr.init₂ (fun j => halfL (p j))
-            (fun j => halfR (p j)) i) := by
-    intro y
-    simp only [hW y, Pr.physSpec_code_natAdd hinj d]
-  exact (Pr.physSpec hinj d).tvDist_physLaw_le h (by norm_num) hNt rfl rfl hd
-    (Pr.pairSynFree_physSpec hinj d hsyn) hI hinj decS hdecS decS₁ hdecS₁
-    (Pr.card_effXE_le hD hcn hrn hinj d) (Pr.card_effZE_le hD hcn hrn hinj d)
-    (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effXE_le hinj d e))
-    (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effZE_le hinj d e)) Pr.gate
-    (Pr.physSpec_code_castAdd hinj d) rd hrd hrdx Me hM Wlog hW' Pr.initCode Sp0 hSp0 h00 fin
-    hfinL hlive _ (Pr.isLocalStochastic_protocolLoc hw) _ (fun Ψ x => hκ0 _ x)
-    (fun Ψ => hκ1 _)
-
-/-- **The guarantees of a protocol with the bound of its physical circuit**: `Guarantee` and
-`PhysBound` at every rate at most `pT`. -/
-structure PhysGuarantee (space : ℝ) (C : ℕ) (C' : ℝ) (sc K' : ℕ) (pT ε : ℝ) : Prop
-    extends Pr.Guarantee space C C' sc K' pT ε where
-  physBound : ∀ p, p ≤ pT → Pr.PhysBound p ε
-
 end CSSProtocol
 
 end SingleShotCSS
 
-namespace SingleShotCSSFamily
-
-open SingleShotCSS HGPSSF FTQCLean FTQCLean.Tower
-
-variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
-  [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
-
--- The location spaces are nested sums of products.
-set_option synthInstance.maxSize 4096 in
-/-- **The constant-overhead protocol for sequences of logical CSS gates, with the law of its
-physical circuit** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–8; the code family in the
-single-shot form of Fawzi–Grospellier–Leverrier `arXiv:1808.03821`, Theorem 1 and Lemma 5).
-
-In words: let `F` be a single-shot CSS family of degree at most `D` with rate bound `R`, let
-`η > 1` and let `βt` be the exponent of the number of towers. Take the extraction slot of
-`S₀ = 2 (3 D - 1) + 2` steps with the `X` checks first. There are a stagger period `s ≥ 1` and a
-threshold `pT > 0` such that for every target `ε > 0` there are constants `C`, `C'` and `W₀` such
-that for every number `W ≥ W₀` of logical qubits there are a code `hgp H_m H_m` of the family and
-a number `B` of blocks with `W ≤ B k_m` and `B N ≤ η / R · W`, and for every sequence of `Nt`
-logical CSS gates and every family of `Ni` initial pairs with `Nt + Ni ≤ W ^ βt`, the protocol
-`F.protocol s hs S₀ βt W m B Nt Ni tele G i₁ i₂ V0` has data for its physical circuit (encoding
-networks and an `X`-first slot) and satisfies:
-
-* the guarantees `CSSProtocol.Guarantee` of `constant_overhead_protocol` with spreads `2 D` and
-  multiplicities `S₀`: at most `η / R · W` qubits alive at every time step, the clock serving the
-  counted locations, horizon at most `(Ni + Nt + 1) C (⌊log₂ W⌋ + 1) ^ 13`, at most
-  `(Ni + Nt + 1) C' W (⌊log₂ W⌋ + 1) ^ 13` counted locations (as many as the locations of the
-  noise model of the physical circuit, `CSSProtocol.card_jointLoc_eq_card_loc`), and the failure
-  and tower bounds at every rate `p ≤ pT`;
-* the bound of the physical circuit `CSSProtocol.PhysBound` at every rate `p ≤ pT`: under every
-  local stochastic law of rate `p` on the counted locations and every admissible adversary, the
-  law of the controller's read-outs of the physical circuit is within `ε` in total variation of
-  the Born law of the logical circuit, under the hypotheses listed there.
-
-The scope restriction of the module docstring applies. -/
-theorem constant_overhead_protocol_phys (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
-    (βt : ℕ) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
-        W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
-        ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
-        ∀ Nt Ni : ℕ, Nt + Ni ≤ W ^ βt →
-        ∀ (tele : Fin Nt → TeleGate B) (G : Fin Nt → HGPCSSGate (F.H m)) (i₁ i₂ : Fin Ni → Fin B)
-          (V0 : Fin Ni → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))),
-          Nonempty (F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B Nt Ni tele G i₁ i₂
-            V0).PhysData ∧
-          (F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B Nt Ni tele G i₁ i₂ V0).PhysGuarantee
-            (η / R * W) (C * (Nat.log 2 W + 1) ^ 13) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13)
-            (2 * D) (2 * (D + D + D - 1) + 2) pT ε := by
-  have hD := F.one_le_deg
-  obtain ⟨s, hs, h⟩ := F.constant_overhead_protocol hη βt
-  obtain ⟨pT, hpT, h2⟩ := h (2 * (D + D + D - 1) + 2) (2 * D) (2 * (D + D + D - 1) + 2)
-    (by omega) (by omega)
-  refine ⟨s, hs, pT, hpT, fun ε hε => ?_⟩
-  obtain ⟨C, C', W₀, h3⟩ := h2 ε hε
-  refine ⟨C, C', W₀, fun W hW => ?_⟩
-  obtain ⟨m, B, h4, h5, h6⟩ := h3 W hW
-  refine ⟨m, B, h4, h5, fun Nt Ni hNi tele G i₁ i₂ V0 => ⟨?_, ?_⟩⟩
-  · obtain ⟨τX, τZ, -, -, hx⟩ := exists_xfirst_hgp hD (F.card_cn_le m) (F.card_rn_le m)
-    exact ⟨{ enc := fun _ => Classical.choice (PivotBasis.nonempty _)
-             τX := slotFst τX
-             τZ := slotSnd τZ
-             xFirst := hx }⟩
-  · have g := h6 Nt Ni hNi tele G i₁ i₂ V0
-    exact { g with
-      physBound := fun p hp => CSSProtocol.physBound_of_towerBound _ hD (F.card_cn_le m)
-        (F.card_rn_le m) (g.towerBound p hp) }
-
-end SingleShotCSSFamily

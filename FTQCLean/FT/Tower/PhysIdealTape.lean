@@ -11,10 +11,11 @@ import FTQCLean.FT.Tower.PhysIdealOut
 The protocol bound `SingleShotCSS.TeleTowerBound.tvDist_born_init_le` takes a probability law
 `ν` on a sample space together with initial points `π0`, ancilla halves `u₁`, `u₂`, and three
 hypotheses: the initial points have zero syndrome (`hπ0`), each ancilla pair satisfies the pair
-relation of its gate (`hpair`), and the read-outs of the initial points are uniform on a product
-of logical subspaces (`hπ`). This file proves the three for the tape quantities of the physical
-circuit (`Spec.tapeInit`, `Spec.tapeAncL`, `Spec.tapeAncR`) under the uniform tape on the labels,
-for the hypergraph-product codes `hgp H H` (Gottesman `arXiv:1310.2984v3`, Section 6).
+relation of its gate (`hpair`), and the joint read-outs of the initial points are uniform on a
+logical subspace of the read-outs of all blocks (`hπ`). This file proves the three for the tape
+quantities of the physical circuit (`Spec.tapeInit`, `Spec.tapeAncL`, `Spec.tapeAncR`) under the
+uniform tape on the labels, for the hypergraph-product codes `hgp H H` (Gottesman
+`arXiv:1310.2984v3`, Section 6).
 
 The physical circuit prepares the initial blocks in pairs, by the encoding network of the code
 of each initial pair, while the block circuit of `FTQCLean.FT.Tower.BlockCSSLaw` prepares each
@@ -22,9 +23,16 @@ initial block by its own network. The hypotheses are therefore on the pair codes
 
 * `hV0`: the two halves of every point of the CSS state of an initial pair code have zero
   syndrome for `hgp H H`;
-* `hA`: the code of the ancilla pair of gate `k` is the ancilla code `(G k).anc` of the gate;
-* `hW`: the read-outs of the halves of the points of the CSS states of the initial pairs, placed
-  on their blocks, range exactly over the product `∏ i, Wlog i` (a product logical image).
+* `hA`: the code of the ancilla pair of gate `k` is the ancilla code `(G k).anc` of the gate.
+
+The read-outs of the initial points are uniform on the logical subspace of the initial state
+(`initReadSpace`), the joint read-outs of the points of the CSS states of the initial pairs, which
+need not be a product over the blocks.
+
+## Main definitions
+
+* `initReadMap`, `initReadSpace`: the joint read-out of the initial points and its image, the
+  logical subspace of the initial state.
 
 ## Main statements
 
@@ -53,6 +61,87 @@ theorem halfR_eq_mk {Q : Type} (y : Symp (Q ⊕ Q) F2) :
     halfR y = Symp.mk (fun q => Symp.x y (.inr q)) (fun q => Symp.z y (.inr q)) := by
   funext s
   cases s <;> rfl
+
+/-- The first block of `pairSymp p` is `halfL p`. -/
+theorem fstBlock_pairSymp_eq_halfL {Q : Type} (p : Symp (Q ⊕ Q) F2) :
+    fstBlock (pairSymp p) = halfL p := by
+  funext q
+  rcases q with q | q <;> rfl
+
+/-- The second block of `pairSymp p` is `halfR p`. -/
+theorem sndBlock_pairSymp_eq_halfR {Q : Type} (p : Symp (Q ⊕ Q) F2) :
+    sndBlock (pairSymp p) = halfR p := by
+  funext q
+  rcases q with q | q <;> rfl
+
+section InitRead
+
+variable {Q : Type} {B Ni : ℕ} {O : Type} [AddCommGroup O] [Module F2 O]
+
+/-- **The joint read-out of the initial points**: for points `p j` of the initial pairs, the
+read-outs by `rd` of all blocks when the halves of `p j` are placed on the blocks `i₁ j`, `i₂ j`
+(`initBlock`). -/
+def initReadMap (rd : Symp Q F2 →ₗ[F2] O) (i₁ i₂ : Fin Ni → Fin B) :
+    (Fin Ni → Symp (Q ⊕ Q) F2) →ₗ[F2] (Fin B → O) :=
+  LinearMap.pi fun i => rd ∘ₗ initBlock i₁ i₂ (fun j => halfL ∘ₗ LinearMap.proj j)
+    (fun j => halfR ∘ₗ LinearMap.proj j) i
+
+theorem initReadMap_apply (rd : Symp Q F2 →ₗ[F2] O) (i₁ i₂ : Fin Ni → Fin B)
+    (p : Fin Ni → Symp (Q ⊕ Q) F2) (i : Fin B) :
+    initReadMap rd i₁ i₂ p i =
+      rd (initBlock i₁ i₂ (fun j => halfL (p j)) (fun j => halfR (p j)) i) := by
+  simp only [initReadMap, initBlock, LinearMap.pi_apply, LinearMap.comp_apply,
+    LinearMap.sum_apply, LinearMap.add_apply, apply_ite (fun f :
+      (Fin Ni → Symp (Q ⊕ Q) F2) →ₗ[F2] Symp Q F2 => f p), LinearMap.zero_apply]
+  rfl
+
+/-- The joint read-out of the point `q` of one initial pair `j`. -/
+theorem initReadMap_single (rd : Symp Q F2 →ₗ[F2] O) (i₁ i₂ : Fin Ni → Fin B) (j : Fin Ni)
+    (q : Symp (Q ⊕ Q) F2) :
+    initReadMap rd i₁ i₂ (Pi.single j q) =
+      fun i => rd (initBlock i₁ i₂ (Pi.single j (halfL q)) (Pi.single j (halfR q)) i) := by
+  funext i
+  rw [initReadMap_apply]
+  congr 2
+  · exact funext fun j' => Pi.apply_single (fun _ => halfL) (fun _ => map_zero _) j q j'
+  · exact funext fun j' => Pi.apply_single (fun _ => halfR) (fun _ => map_zero _) j q j'
+
+variable [Fintype Q]
+
+/-- **The logical subspace of the initial state**: the joint read-outs `initReadMap rd i₁ i₂` of
+all choices of a point of the CSS state of the code `V j` of every initial pair `j`. It is a
+subspace of the read-outs of all blocks together, not a product over the blocks: for an encoded
+Bell pair on two blocks it holds the equal read-outs of the two blocks. -/
+def initReadSpace (rd : Symp Q F2 →ₗ[F2] O) (i₁ i₂ : Fin Ni → Fin B)
+    (V : Fin Ni → LinearCode F2 (Q ⊕ Q)) : Submodule F2 (Fin B → O) :=
+  (Submodule.pi Set.univ fun j => cssPhase (V j)).map (initReadMap rd i₁ i₂)
+
+theorem mem_initReadSpace {rd : Symp Q F2 →ₗ[F2] O} {i₁ i₂ : Fin Ni → Fin B}
+    {V : Fin Ni → LinearCode F2 (Q ⊕ Q)} {y : Fin B → O} :
+    y ∈ initReadSpace rd i₁ i₂ V ↔
+      ∃ p : Fin Ni → Symp (Q ⊕ Q) F2, (∀ j, p j ∈ cssPhase (V j)) ∧
+        y = fun i => rd (initBlock i₁ i₂ (fun j => halfL (p j)) (fun j => halfR (p j)) i) := by
+  constructor
+  · rintro ⟨p, hp, rfl⟩
+    exact ⟨p, fun j => hp j (Set.mem_univ j), funext fun i => initReadMap_apply rd i₁ i₂ p i⟩
+  · rintro ⟨p, hp, rfl⟩
+    exact ⟨p, fun j _ => hp j, funext fun i => initReadMap_apply rd i₁ i₂ p i⟩
+
+/-- The joint read-out of a point of the CSS state of one initial pair lies in the logical
+subspace of the initial state. -/
+theorem initRead_single_mem (rd : Symp Q F2 →ₗ[F2] O) (i₁ i₂ : Fin Ni → Fin B)
+    (V : Fin Ni → LinearCode F2 (Q ⊕ Q)) {j : Fin Ni} {q : Symp (Q ⊕ Q) F2}
+    (hq : q ∈ cssPhase (V j)) :
+    (fun i => rd (initBlock i₁ i₂ (Pi.single j (halfL q)) (Pi.single j (halfR q)) i)) ∈
+      initReadSpace rd i₁ i₂ V := by
+  refine ⟨Pi.single j q, fun j' _ => ?_, initReadMap_single rd i₁ i₂ j q⟩
+  by_cases h : j' = j
+  · subst h
+    rwa [Pi.single_eq_same]
+  · rw [Pi.single_eq_of_ne h]
+    exact Submodule.zero_mem _
+
+end InitRead
 
 namespace Spec
 
@@ -140,18 +229,14 @@ theorem initMap_apply (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (t : E.Lab → F2) 
 variable [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ]
 
 /-- **The law of the read-outs of the initial points of the tape** (`hπ` of the protocol bound;
-Gottesman `arXiv:1310.2984v3`, Section 6, eq. (28)): under the uniform tape, the read-outs are
-uniform on `∏ i, Wlog i` when the read-outs of the halves of the points of the CSS states of the
-initial pair codes, placed on their blocks, range exactly over that product. -/
-theorem pushforward_tapeInit [DecidableEq O] [Finite O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
-    (Wlog : Fin B → Submodule F2 O)
-    (hW : ∀ y : Fin B → O, y ∈ Submodule.pi Set.univ Wlog ↔
-      ∃ p : Fin Ni → Symp (Qb κ ι ⊕ Qb κ ι) F2,
-        (∀ j, p j ∈ cssPhase (E.code (Fin.natAdd Nt j))) ∧
-          y = fun i => rd (initBlock E.init₁ E.init₂ (fun j => halfL (p j))
-            (fun j => halfR (p j)) i)) :
+Gottesman `arXiv:1310.2984v3`, Section 6, eq. (28)): under the uniform tape, the joint read-outs
+of the initial points are uniform on the logical subspace of the initial state, the joint
+read-outs of the points of the CSS states of the initial pair codes placed on their blocks
+(`initReadSpace`). -/
+theorem pushforward_tapeInit [DecidableEq O] [Finite O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) :
     ComposableFT.pushforward (fun ω i => rd (E.tapeInit ω i)) (unifLabTape E.Lab) =
-      LogicalCSS.unifOn (Submodule.pi Set.univ Wlog) := by
+      LogicalCSS.unifOn
+        (initReadSpace rd E.init₁ E.init₂ fun j => E.code (Fin.natAdd Nt j)) := by
   classical
   have h : (fun ω i => rd (E.tapeInit ω i)) = E.initMap rd ∘ toF := by
     funext ω i
@@ -163,7 +248,7 @@ theorem pushforward_tapeInit [DecidableEq O] [Finite O] (rd : Symp (Qb κ ι) F2
   rw [h, ComposableFT.pushforward_comp, hu, LogicalCSS.pushforward_unifOn]
   congr 1
   ext y
-  rw [hW, Submodule.mem_map]
+  rw [mem_initReadSpace, Submodule.mem_map]
   constructor
   · rintro ⟨t, -, rfl⟩
     exact ⟨fun j => encPoint (E.enc (Fin.natAdd Nt j)) (t ∘ E.lEP (Fin.natAdd Nt j)),

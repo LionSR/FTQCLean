@@ -691,9 +691,10 @@ Theorem 1 and Lemma 5).
 In words: let `F` be a single-shot CSS family with rate bound `R`, let `η > 1` and let `βt` be the
 exponent of the number of towers. There is a stagger period `s ≥ 1` such that for every
 extraction depth `S₀ ≥ 1`, fault spread `sc ≥ 1` and multiplicity `K'` there is a threshold
-`pT > 0` with the following property. For every target `ε > 0` there are constants `C`, `C'` and
-`W₀` such that for every number `W ≥ W₀` of logical qubits there are a code `hgp H_m H_m` of the
-family and a number `B` of blocks with `W ≤ B k_m` and `B N ≤ η / R · W`, and for every sequence
+`pT > 0` with the following property. For every target `ε > 0` there are constants `C`, `C'`,
+`K₀` and `W₀` such that for every number `W ≥ W₀` of logical qubits there are a code `hgp H_m H_m`
+of the family with `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block and a number `B` of blocks with
+`W ≤ B k_m` and `B N ≤ η / R · W`, and for every sequence
 of `Nt` logical CSS gates `G k` on blocks `tele k` and every family of `Ni` initial pairs `V0 j`
 on the blocks `i₁ j`, `i₂ j`, with `Nt + Ni ≤ W ^ βt` towers in all, the protocol
 `F.protocol s hs S₀ βt W m B Nt Ni tele G i₁ i₂ V0` satisfies:
@@ -710,12 +711,15 @@ on the blocks `i₁ j`, `i₂ j`, with `Nt + Ni ≤ W ^ βt` towers in all, the 
 
 The number of rounds is not a free parameter: the chain has `P Nt ≤ W ^ (βt + 1)` rounds, and
 the bound of `staggered_overhead_tele_css_count` is used with `A = 1`, `β = βt + 1` and
-placements of degree at most `2`. The scope restriction of the module docstring applies. -/
+placements of degree at most `2`. Since `k_m ≤ N`, the number of blocks satisfies
+`W ≤ B K₀ (⌊log₂ W⌋ + 1) ^ 2`, so it tends to infinity with `W`. The scope restriction of the
+module docstring applies. -/
 theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
     (βt : ℕ) :
     ∃ (s : ℕ) (hs : 0 < s), ∀ S₀ sc K' : ℕ, 0 < S₀ → 1 ≤ sc →
-      ∃ pT : ℝ, 0 < pT ∧ ∀ ε : ℝ, 0 < ε → ∃ (C : ℕ) (C' : ℝ) (W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∃ pT : ℝ, 0 < pT ∧ ∀ ε : ℝ, 0 < ε → ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
+        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
         ∀ Nt Ni : ℕ, Nt + Ni ≤ W ^ βt →
         ∀ (tele : Fin Nt → TeleGate B) (G : Fin Nt → HGPCSSGate (F.H m)) (i₁ i₂ : Fin Ni → Fin B)
@@ -728,10 +732,10 @@ theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ
   obtain ⟨K₀, W₀, hW⟩ := hmain S₀ sc K' (A := 1) (β := (βt : ℝ) + 1) hS₀ hsc
     (hpos S₀ sc K').le le_rfl zero_le_one hε
   refine ⟨towerConst K₀ βt + 3 * (s * S₀ + 2),
-    ((4 * towerConst K₀ βt + 12 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) + towerConst K₀ βt, W₀,
+    ((4 * towerConst K₀ βt + 12 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) + towerConst K₀ βt, K₀, W₀,
     fun W hW' => ?_⟩
   obtain ⟨m, B, hk, hN, hBN, hPW, -, hrun, hbound⟩ := hW W hW'
-  refine ⟨m, B, hk, hBN, fun Nt Ni hNi tele G i₁ i₂ V0 => ?_⟩
+  refine ⟨m, B, hk, hN, hBN, fun Nt Ni hNi tele G i₁ i₂ V0 => ?_⟩
   set N := Fintype.card (Qb (κ m) (ι m)) with hNdef
   set L := towerTime N βt W with hLdef
   set Pr := F.protocol s hs S₀ βt W m B Nt Ni tele G i₁ i₂ V0 with hPr

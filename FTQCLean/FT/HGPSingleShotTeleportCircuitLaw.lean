@@ -323,8 +323,9 @@ within `ε` of the Born law of the logical circuit** (Gottesman `arXiv:1310.2984
 Section 5). The tower bound has `Nt + Ni` towers: the first `Nt` prepare the ancilla pairs of the
 gates `G k`, the last `Ni` prepare the initial pairs of blocks `(i₁ j, i₂ j)`, injected at round
 `0` (`SingleShotCSS.initTeleErrX`, `SingleShotCSS.initTeleErrZ`), whose residual subspaces
-`Sp0 j` have halves of zero syndrome read inside the logical subspaces `rd (V i)` of the initial
-codes of the noiseless block circuit `P`. The record of the run is the record of `P.circ C`, run
+`Sp0 j` have halves of zero syndrome whose joint read-out on the two blocks of the pair lies in
+the product of the logical subspaces `rd (V i)` of the initial codes of the noiseless block
+circuit `P`. The record of the run is the record of `P.circ C`, run
 on a uniform tape independent of the noise sample, plus the decoded Pauli flips of the run
 (`frameReadOut`), so the ideal tape of `SingleShotCSS.TeleTowerBound.tvDist_born_init_le` is the
 tape of that circuit and its hypotheses hold (`Prep.hgpSympCheck_initPt`,
@@ -365,8 +366,8 @@ theorem _root_.SingleShotCSS.TeleTowerBound.tvDist_frameReadOut_init_le {Ni s K'
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (hSp0 : ∀ j, ∀ v ∈ Sp0 j,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 ∧
-        rd (fstBlock v) ∈ (cssPhase (P.V (i₁ j))).map rd ∧
-        rd (sndBlock v) ∈ (cssPhase (P.V (i₂ j))).map rd)
+        (fun i => rd (initBlock i₁ i₂ (Pi.single j (fstBlock v)) (Pi.single j (sndBlock v)) i)) ∈
+          Submodule.pi Set.univ fun i => (cssPhase (P.V i)).map rd)
     (h00 : ∀ j, ∀ v : Symp (cssState (V0 j)).circ.Q F2, Symp.x v = 0 →
       pairSymp (Symp.comap (cssState (V0 j)).out ((cssState (V0 j)).circ.frag.outFrame v 0)) ∈
         Sp0 j)
@@ -401,7 +402,7 @@ theorem _root_.SingleShotCSS.TeleTowerBound.tvDist_frameReadOut_init_le {Ni s K'
       ε := by
   simp_rw [P.frameReadOut_record C G τX τZ decS decS₁ rd hrdx fin hstep hlive]
   exact h.tvDist_born_init_le hVd C hNt fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ
-    hKX hKZ G rd hrd Me hM (fun i => (cssPhase (P.V i)).map rd) i₁ i₂ hI hinj V0 Sp0 hSp0 h00 w
+    hKX hKZ G rd hrd Me hM _ i₁ i₂ hI hinj V0 Sp0 hSp0 h00 w
     hw κ' hκ0 hκ1 P.unifTape P.isProbDist_unifTape P.initPt (P.hgpSympCheck_initPt hV) P.u₁ P.u₂
     (P.frame_u₁_add_u₂_mem G hA) (P.pushforward_initPt rd) hfin hlive
 
@@ -510,8 +511,9 @@ circuit `P` whose initial codes lie between `C_X` and `C_Z^⊥` and whose ancill
 states of the gates, with the data of `FailBound` (read-outs `fin`, schedules, stopped decoders,
 physical circuit `Λ` with spreads at most `sc` and multiplicities at most `K'`), every `Z`-basis
 read-out `rd` vanishing on the stabilizers on which the gates act by invertible logical actions
-`Me j`, residual subspaces `Sp0 j` of the initial towers whose halves have zero syndrome and
-read-outs in the logical subspaces of the initial codes of `P`, every law `w` local stochastic of
+`Me j`, residual subspaces `Sp0 j` of the initial towers whose halves have zero syndrome and whose
+joint read-outs on the two blocks of the pair lie in the product of the logical subspaces of the
+initial codes of `P`, every law `w` local stochastic of
 rate `p` and every adversary `κ'`, with read-outs after the last step and the data block of every
 step and every block read alive: the law of the corrected read-out of the frame reading
 (`BlockCSS.Prep.frameReadOut`) is within `ε` in total variation of the Born law of the logical
@@ -549,8 +551,9 @@ def InitBornBound (sc K' : ℕ) (p ε : ℝ) : Prop :=
   ∀ (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)),
     (∀ j, ∀ v ∈ Sp0 j,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 ∧
-        rd (fstBlock v) ∈ (BlockCSS.cssPhase (P.V (Pr.init₁ j))).map rd ∧
-        rd (sndBlock v) ∈ (BlockCSS.cssPhase (P.V (Pr.init₂ j))).map rd) →
+        (fun i => rd (initBlock Pr.init₁ Pr.init₂ (Pi.single j (fstBlock v))
+          (Pi.single j (sndBlock v)) i)) ∈
+          Submodule.pi Set.univ fun i => (BlockCSS.cssPhase (P.V i)).map rd) →
     (∀ j, ∀ v : Symp (cssState (Pr.initCode j)).circ.Q F2, Symp.x v = 0 →
       pairSymp (Symp.comap (cssState (Pr.initCode j)).out
         ((cssState (Pr.initCode j)).circ.frag.outFrame v 0)) ∈ Sp0 j) →
@@ -635,7 +638,8 @@ set_option synthInstance.maxSize 4096 in
 /-- **The constant-overhead protocol for sequences of logical CSS gates on tower-prepared initial
 blocks, with the output law** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections 5–8; the
 code family in the single-shot form of Fawzi–Grospellier–Leverrier `arXiv:1808.03821`, Theorem 1
-and Lemma 5). The statement of `constant_overhead_protocol`, whose protocol
+and Lemma 5). The statement of `constant_overhead_protocol`, with blocks of
+`N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits, whose protocol
 `F.protocol s hs S₀ βt W m B Nt Ni tele G i₁ i₂ V0`, for `Nt + Ni ≤ W ^ βt`, satisfies, besides
 the guarantees `Guarantee` (width at most `η / R · W` with the `Ni` initial towers and the stored
 initial pairs counted, the clock serving its locations, horizon at most
@@ -651,8 +655,9 @@ blocks alive at the end. The scope restriction of the module docstring applies. 
 theorem constant_overhead_protocol_born (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
     (βt : ℕ) :
     ∃ (s : ℕ) (hs : 0 < s), ∀ S₀ sc K' : ℕ, 0 < S₀ → 1 ≤ sc →
-      ∃ pT : ℝ, 0 < pT ∧ ∀ ε : ℝ, 0 < ε → ∃ (C : ℕ) (C' : ℝ) (W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∃ pT : ℝ, 0 < pT ∧ ∀ ε : ℝ, 0 < ε → ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
+        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
         ∀ Nt Ni : ℕ, Nt + Ni ≤ W ^ βt →
         ∀ (tele : Fin Nt → TeleGate B) (G : Fin Nt → HGPCSSGate (F.H m)) (i₁ i₂ : Fin Ni → Fin B)
@@ -664,10 +669,10 @@ theorem constant_overhead_protocol_born (F : SingleShotCSSFamily κ ι D R) {η 
   refine ⟨s, hs, fun S₀ sc K' hS₀ hsc => ?_⟩
   obtain ⟨pT, hpT, h2⟩ := h S₀ sc K' hS₀ hsc
   refine ⟨pT, hpT, fun ε hε => ?_⟩
-  obtain ⟨C, C', W₀, h3⟩ := h2 ε hε
-  refine ⟨C, C', W₀, fun W hW => ?_⟩
-  obtain ⟨m, B, h4, h5, h6⟩ := h3 W hW
-  exact ⟨m, B, h4, h5, fun Nt Ni hNi tele G i₁ i₂ V0 =>
+  obtain ⟨C, C', K₀, W₀, h3⟩ := h2 ε hε
+  refine ⟨C, C', K₀, W₀, fun W hW => ?_⟩
+  obtain ⟨m, B, h4, hN, h5, h6⟩ := h3 W hW
+  exact ⟨m, B, h4, hN, h5, fun Nt Ni hNi tele G i₁ i₂ V0 =>
     (h6 Nt Ni hNi tele G i₁ i₂ V0).bornGuarantee⟩
 
 end SingleShotCSSFamily

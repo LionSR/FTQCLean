@@ -820,9 +820,9 @@ import FTQCLean.FT.HGPSingleShotOverheadTower
 import FTQCLean.FT.HGPSingleShotOverheadTowerNoise
 import FTQCLean.FT.HGPSingleShotPhysController
 import FTQCLean.FT.HGPSingleShotPhysControllerOut
+import FTQCLean.FT.HGPSingleShotPhysGuarantee
 import FTQCLean.FT.HGPSingleShotPhysLaw
 import FTQCLean.FT.HGPSingleShotPhysProtocol
-import FTQCLean.FT.HGPSingleShotPhysWitness
 import FTQCLean.FT.HGPSingleShotPolylogBlocks
 import FTQCLean.FT.HGPSingleShotProtocol
 import FTQCLean.FT.HGPSingleShotRandom

@@ -18,11 +18,13 @@ The output of one run is then not pointwise the ideal output: the error left by 
 an initial block is a state stabilizer, whose halves have zero syndrome but may act as logical
 operators. It enters the run as an initial error `e0` (`SingleShotCSS.initErr`) carried by the
 blocks, which the frame of `FTQCLean/FT/HGPSingleShotTeleportFrame.lean`
-(`SingleShotCSS.TeleFrameGoodDefect`) reads like a carried defect. Its logical read-out lies in
-the logical subspaces of the blocks (`SingleShotCSS.prep_defect_mem`), so on a good run the
-read-out is the logical run from the ideal logical inputs shifted by that read-out. The uniform
-law on the logical subspaces is invariant under the shift, and mixing over the noise gives the law
-statement.
+(`SingleShotCSS.TeleFrameGoodDefect`) reads like a carried defect. Its joint logical read-out on
+all blocks lies in the logical subspace `W` of the initial state (`SingleShotCSS.prep_defect_mem`),
+so on a good run the read-out is the logical run from the ideal logical inputs shifted by that
+read-out. The uniform law on `W` is invariant under the shift, and mixing over the noise gives the
+law statement. The subspace `W` is a subspace of the read-outs of all blocks together, not a
+product over the blocks, so initial pairs may be entangled across their two blocks, as an encoded
+Bell pair is.
 
 The initial errors enter at round `0` through generic placements, not through a preparation step
 of the chain. A preparation step would need dead data and first-ancilla blocks, whose records
@@ -42,8 +44,10 @@ tape.
   correct up to carried defects, with the initial errors of the prepared pairs.
 * `SingleShotCSS.TeleTowerBound.teleChain_init`: the probability that a run with prepared initial
   blocks is not correct up to carried defects is at most `ε`.
-* `SingleShotCSS.prep_defect_mem`: the initial errors have zero syndrome and read-out in the
-  logical subspaces.
+* `SingleShotBlocks.initBlock_single`, `SingleShotBlocks.initBlock_eq_sum_single`: the initial
+  errors are the sum of the initial errors of the single pairs.
+* `SingleShotCSS.prep_defect_mem`: the initial errors have zero syndrome and joint read-out in the
+  logical subspace.
 * `SingleShotCSS.teleOut_eq_logicalRun_of_good`: on a good run the corrected output is the
   logical run from the shifted ideal inputs.
 * `SingleShotCSS.TeleTowerBound.tvDist_born_init_le`: the law of the corrected outputs is within
@@ -86,6 +90,25 @@ variable {Q : Type*}
 def initBlock (i₁ i₂ : Fin Ni → Fin B) {V : Type*} [AddCommMonoid V] (f₁ f₂ : Fin Ni → V)
     (i : Fin B) : V :=
   ∑ j, ((if i₁ j = i then f₁ j else 0) + (if i₂ j = i then f₂ j else 0))
+
+/-- **The initial errors of one pair**: when only pair `j` carries errors, block `i` holds the
+first half when `i = i₁ j` and the second half when `i = i₂ j`. -/
+theorem initBlock_single (i₁ i₂ : Fin Ni → Fin B) {V : Type*} [AddCommMonoid V] (j : Fin Ni)
+    (a b : V) (i : Fin B) :
+    initBlock i₁ i₂ (Pi.single j a) (Pi.single j b) i =
+      (if i₁ j = i then a else 0) + (if i₂ j = i then b else 0) := by
+  rw [initBlock, Finset.sum_eq_single j]
+  · rw [Pi.single_eq_same, Pi.single_eq_same]
+  · intro j' _ hj
+    rw [Pi.single_eq_of_ne hj, Pi.single_eq_of_ne hj, ite_self, ite_self, add_zero]
+  · exact fun h => absurd (Finset.mem_univ j) h
+
+/-- **The initial errors are the sum of the initial errors of the single pairs.** -/
+theorem initBlock_eq_sum_single (i₁ i₂ : Fin Ni → Fin B) {V : Type*} [AddCommMonoid V]
+    (f₁ f₂ : Fin Ni → V) (i : Fin B) :
+    initBlock i₁ i₂ f₁ f₂ i = ∑ j, initBlock i₁ i₂ (Pi.single j (f₁ j)) (Pi.single j (f₂ j)) i := by
+  simp only [initBlock_single]
+  rfl
 
 theorem initBlock_apply (i₁ i₂ : Fin Ni → Fin B) {X V : Type*} [AddCommMonoid V]
     (f₁ f₂ : Fin Ni → X → V) (i : Fin B) (x : X) :
@@ -777,29 +800,28 @@ section Readout
 
 variable {O : Type*} [AddCommGroup O] [Module F2 O]
 
-/-- **The initial errors of prepared blocks have zero syndrome and logical read-out in the
-logical subspaces.** -/
+/-- **The initial errors of prepared blocks have zero syndrome and joint logical read-out in the
+logical subspace** `W` of `Fin B → O`, when the halves of every pair error have zero syndrome and
+the joint read-out of every pair error alone, placed on its two blocks, lies in `W`. -/
 theorem prep_defect_mem {H : Matrix κ ι F2} (i₁ i₂ : Fin Ni → Fin B)
-    (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (Wlog : Fin B → Submodule F2 O)
+    (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (W : Submodule F2 (Fin B → O))
     (s0 : Fin Ni → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)
     (hs0 : ∀ j, hgpSympCheck H *ᵥ fstBlock (s0 j) = 0 ∧ hgpSympCheck H *ᵥ sndBlock (s0 j) = 0 ∧
-      rd (fstBlock (s0 j)) ∈ Wlog (i₁ j) ∧ rd (sndBlock (s0 j)) ∈ Wlog (i₂ j)) (i : Fin B) :
-    hgpSympCheck H *ᵥ initErr i₁ i₂ s0 i = 0 ∧ rd (initErr i₁ i₂ s0 i) ∈ Wlog i := by
+      (fun i => rd (initBlock i₁ i₂ (Pi.single j (fstBlock (s0 j)))
+        (Pi.single j (sndBlock (s0 j))) i)) ∈ W) :
+    (∀ i, hgpSympCheck H *ᵥ initErr i₁ i₂ s0 i = 0) ∧ (fun i => rd (initErr i₁ i₂ s0 i)) ∈ W := by
   constructor
-  · simp only [initErr, initBlock, mulVec_sum, mulVec_add]
+  · intro i
+    simp only [initErr, initBlock, mulVec_sum, mulVec_add]
     refine sum_eq_zero fun j _ => ?_
-    obtain ⟨h1, h2, -, -⟩ := hs0 j
+    obtain ⟨h1, h2, -⟩ := hs0 j
     split_ifs <;> simp [h1, h2]
-  · simp only [initErr, initBlock, map_sum, map_add]
-    refine Submodule.sum_mem _ fun j _ => Submodule.add_mem _ ?_ ?_
-    · split_ifs with h
-      · subst h
-        exact (hs0 j).2.2.1
-      · simp
-    · split_ifs with h
-      · subst h
-        exact (hs0 j).2.2.2
-      · simp
+  · have e : (fun i => rd (initErr i₁ i₂ s0 i)) = ∑ j, fun i => rd (initBlock i₁ i₂
+        (Pi.single j (fstBlock (s0 j))) (Pi.single j (sndBlock (s0 j))) i) := by
+      funext i
+      rw [Finset.sum_apply, ← map_sum, initErr, initBlock_eq_sum_single]
+    rw [e]
+    exact Submodule.sum_mem _ fun j _ => (hs0 j).2.2
 
 private theorem f2_out {V : Type*} [AddCommGroup V] [Module F2 V] (a b c d e : V) :
     a + b + c = (a + d) + e + (b + c + d + e) := by
@@ -933,14 +955,18 @@ noncomputable def initTeleErrZ {H : Matrix κ ι F2} (C : TeleChain B T Nt) (hNt
 set_option synthInstance.maxSize 4096 in
 open Classical in
 /-- **The law of a chain of teleported gates with prepared initial blocks** (Gottesman
-`arXiv:1310.2984v3`, Theorem 1 and Section 5). The joint law of the corrected final read-outs,
-under the tower-and-extraction noise and the ideal tape `ν`, is within `ε` in total variation of
-the Born law of the logical circuit on the logical CSS state of the logical subspaces `Wlog`.
-On a good sample the read-out is the logical run from the ideal logical inputs shifted by the
-read-out of the initial errors, which lies in `Wlog` (`prep_defect_mem`); the uniform law on the
-logical subspaces is invariant under the shift, and the bound follows by mixing over the noise.
-The pointwise statement is false: a good tower may leave a logical operator fixing its state.
--/
+`arXiv:1310.2984v3`, Theorem 1 and Section 5). Let the joint read-outs of the initial points of
+the ideal tape `ν` be uniform on a logical subspace `W` of `Fin B → O` (`hπ`), and let every
+element of the residual subspace `Sp0 j` of initial pair `j` have halves of zero syndrome whose
+joint read-out on the blocks `i₁ j`, `i₂ j` lies in `W` (`hSp0`). The subspace `W` need not be a
+product over the blocks, so entangled initial pairs such as encoded Bell pairs are covered. Then
+the joint law of the corrected final read-outs, under the tower-and-extraction noise and the
+ideal tape, is within `ε` in total variation of the Born law of the logical circuit on the
+logical CSS state `|W⟩`. On a good sample the read-out is the logical run from the ideal logical
+inputs shifted by the joint read-out of the initial errors, which lies in `W`
+(`prep_defect_mem`); the uniform law on `W` is invariant under the shift, and the bound follows
+by mixing over the noise. The pointwise statement is false: a good tower may leave a logical
+operator fixing its state. -/
 theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : ℕ}
     {p ε : ℝ}
     (h : TeleTowerBound H S T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd) (C : TeleChain B T Nt)
@@ -964,7 +990,7 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
     (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
     (Me : Fin Nt → O ≃ₗ[F2] O)
     (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 → rd ((G j).frame v) = Me j (rd v))
-    (Wlog : Fin B → Submodule F2 O) (i₁ i₂ : Fin Ni → Fin B)
+    (W : Submodule F2 (Fin B → O)) (i₁ i₂ : Fin Ni → Fin B)
     (hI : ∀ j, i₁ j ≠ (C.gate ⟨0, hNt⟩).anc₁ ∧ i₁ j ≠ (C.gate ⟨0, hNt⟩).anc₂ ∧
       i₂ j ≠ (C.gate ⟨0, hNt⟩).anc₁ ∧ i₂ j ≠ (C.gate ⟨0, hNt⟩).anc₂)
     (hinj : Function.Injective (Sum.elim i₁ i₂))
@@ -972,7 +998,8 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (hSp0 : ∀ j, ∀ v ∈ Sp0 j,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 ∧
-        rd (fstBlock v) ∈ Wlog (i₁ j) ∧ rd (sndBlock v) ∈ Wlog (i₂ j))
+        (fun i => rd (initBlock i₁ i₂ (Pi.single j (fstBlock v)) (Pi.single j (sndBlock v)) i)) ∈
+          W)
     (h00 : ∀ j, ∀ v : Symp (cssState (V0 j)).circ.Q F2, Symp.x v = 0 →
       pairSymp (Symp.comap (cssState (V0 j)).out ((cssState (V0 j)).circ.frag.outFrame v 0)) ∈
         Sp0 j)
@@ -990,7 +1017,7 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
     (π0 : R → Fin B → Symp (Qb κ ι) F2) (hπ0 : ∀ r i, hgpSympCheck H *ᵥ π0 r i = 0)
     (u₁ u₂ : R → Fin Nt → Symp (Qb κ ι) F2)
     (hpair : ∀ r j, (G j).frame (u₁ r j) + u₂ r j ∈ hgpSympStab H)
-    (hπ : pushforward (fun r i => rd (π0 r i)) ν = LogicalCSS.unifOn (Submodule.pi Set.univ Wlog))
+    (hπ : pushforward (fun r i => rd (π0 r i)) ν = LogicalCSS.unifOn W)
     (hfin : ∀ m ∈ fin, C.period * Nt ≤ m.1) (hlive : ∀ m ∈ fin, C.liveRun Nt m.2 = 1) :
     tvDist
       (pushforward
@@ -1006,8 +1033,7 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
             (initTeleErrZ C hNt G V0 ℓ i₁ i₂ effZ ωr.1) m.1)
         fun ωr => jointWeight w κ' ωr.1 * ν ωr.2)
       (pushforward (fun y : Fin B → O => fun m : fin => y m.1.2)
-        fun y => ‖LogicalCSS.permVec (C.logicalCirc Me Nt)
-          (LogicalCSS.cssVec (Submodule.pi Set.univ Wlog)) y‖ ^ 2) ≤ ε := by
+        fun y => ‖LogicalCSS.permVec (C.logicalCirc Me Nt) (LogicalCSS.cssVec W) y‖ ^ 2) ≤ ε := by
   have hSpG : ∀ k, ∀ v ∈ (G k).pairStab,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 := fun k v hv => by
     refine ⟨hv.1, ?_⟩
@@ -1021,7 +1047,7 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
     hKX hKZ (fun k => (G k).frame) (fun k => (G k).frame_mem_hgpSympStab) (fun k => (G k).anc)
     (fun k => (G k).pairStab) hSpG (fun k => (G k).h0) i₁ i₂ hI hinj V0 Sp0
     (fun j v hv => ⟨(hSp0 j v hv).1, (hSp0 j v hv).2.1⟩) h00 w hw κ' hκ0 hκ1
-  rw [← C.logicalLaw_eq_born Me Wlog fin hlive, pushforward_prod_eq_mixture
+  rw [← C.logicalLaw_eq_born Me W fin hlive, pushforward_prod_eq_mixture
     (Ω := JointSampleOf (steaneTowers
       (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) fun _ => ℓ)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
@@ -1029,7 +1055,7 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
     (jointWeight w κ') ν]
   set L0 := pushforward (fun x0 => fun m : fin =>
     C.logicalRun (fun j => (Me j).toLinearMap) x0 Nt m.1.2)
-    (LogicalCSS.unifOn (Submodule.pi Set.univ Wlog)) with hL0
+    (LogicalCSS.unifOn W) with hL0
   have hL : L0 = fun x => ∑ ω : JointSampleOf (steaneTowers
       (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) fun _ => ℓ)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
@@ -1055,7 +1081,7 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
   obtain ⟨hmem, hgood⟩ := hω
   have hp : ∀ k, _ ∈ (G k).pairStab := fun k => by simpa using hmem (Fin.castAdd Ni k)
   have hs0 : ∀ j, _ ∈ Sp0 j := fun j => by simpa using hmem (Fin.natAdd Nt j)
-  have he0 := prep_defect_mem i₁ i₂ rd Wlog _ (fun j => hSp0 j _ (hs0 j))
+  obtain ⟨he0, ha⟩ := prep_defect_mem i₁ i₂ rd W _ (fun j => hSp0 j _ (hs0 j))
   set a : Fin B → O := (fun i => rd (initErr i₁ i₂ (fun j =>
       towerAnc (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) (fun _ => ℓ) ω
         (Fin.natAdd Nt j) +
@@ -1063,14 +1089,12 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
         (fun _ => ℓ) ω (Fin.natAdd Nt j))
         (pairRegion (towerReg (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k))
           (fun _ => ℓ) ω (Fin.natAdd Nt j)))) i)) with ha_def
-  have ha : a ∈ Submodule.pi Set.univ Wlog :=
-    Submodule.mem_pi.2 fun i _ => (he0 i).2
   calc _ = pushforward ((fun x0 => fun m : fin =>
         C.logicalRun (fun j => (Me j).toLinearMap) x0 Nt m.1.2) ∘ (fun x => x + a) ∘
           (fun r i => rd (π0 r i))) ν := by
         congr 1
         funext r m
-        exact teleOut_eq_logicalRun_of_good hgood hp (fun i => (he0 i).1) rd hrd _ hM (π0 r)
+        exact teleOut_eq_logicalRun_of_good hgood hp he0 rd hrd _ hM (π0 r)
           (hπ0 r) (u₁ r) (u₂ r) (hpair r) m.2 (hfin _ m.2)
     _ = L0 := by
         rw [pushforward_comp, pushforward_comp, hπ, pushforward_add_unifOn ha]

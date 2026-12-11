@@ -40,8 +40,9 @@ controls.
   facts that the controller uses, and its Bell records are those of the noiseless run.
 * `Spec.physOut_record_eq_teleOut`: on every run, the controller's final read-out of a block
   live at the end is the engine's corrected output.
-* `Spec.pushforward_tapeInit_labs`: the logical read-outs of the initial points of the uniform
-  tape of the circuit are uniform on the logical subspaces.
+* `Spec.pushforward_tapeInit_labs`: the joint logical read-outs of the initial points of the
+  uniform tape of the circuit are uniform on the logical subspace of the initial state
+  (`initReadSpace`).
 * `Spec.engErr_congr`, `Spec.engSample_eq`: the engine's sector errors read only the faults of
   the cells. The tower residuals therefore do not enter the engine's choice.
 * `Spec.pushforward_engSample`: the induced engine sample has the law of the joint noise with
@@ -68,7 +69,9 @@ statement here differs as follows.
 * Some conditions on the live blocks are hypotheses: the data block of every gate is live when
   the gate starts, and every read-out point is at the end, on a block live at the end and live
   in the logical run.
-* The initial blocks are prepared in product codes, the codes of the initial pairs.
+* The initial blocks are prepared in pairs, by the codes of the initial pairs; their logical
+  state is the logical CSS state of the joint read-outs of the points of these codes
+  (`initReadSpace`), which need not be a product over the blocks.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1 and §§5–7.
@@ -357,20 +360,15 @@ theorem pairPt_ext (hT : 0 < T) (ω : E.Lab → Bool) (c : Fin (Nt + Ni)) :
   funext o
   simp [CSSLine.ext, E.lEP_mem_labs hT c o]
 
-/-- **The read-outs of the initial points of the tape of the circuit are uniform on the logical
-subspaces** (`hπ` of the protocol bound, `Spec.pushforward_tapeInit`, on the tape of the labels
-of the circuit). -/
+/-- **The joint read-outs of the initial points of the tape of the circuit are uniform on the
+logical subspace of the initial state** (`hπ` of the protocol bound, `Spec.pushforward_tapeInit`,
+on the tape of the labels of the circuit). -/
 theorem pushforward_tapeInit_labs (hT : 0 < T) {O : Type} [AddCommGroup O] [Module F2 O]
-    [Finite O] [DecidableEq O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (Wlog : Fin B → Submodule F2 O)
-    (hW : ∀ y : Fin B → O, y ∈ Submodule.pi Set.univ Wlog ↔
-      ∃ p : Fin Ni → Symp (Qb κ ι ⊕ Qb κ ι) F2,
-        (∀ j, p j ∈ BlockCSS.cssPhase (E.code (Fin.natAdd Nt j))) ∧
-          y = fun i => rd (initBlock E.init₁ E.init₂ (fun j => halfL (p j))
-            (fun j => halfR (p j)) i)) :
+    [Finite O] [DecidableEq O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) :
     pushforward (fun r : E.labs → Bool => fun i => rd (E.tapeInit (CSSLine.ext r) i))
         (unifLabTape E.labs) =
-      LogicalCSS.unifOn (Submodule.pi Set.univ Wlog) := by
-  rw [← pushforward_restrict_unifLabTape E.labs, ← E.pushforward_tapeInit rd Wlog hW]
+      LogicalCSS.unifOn (initReadSpace rd E.init₁ E.init₂ fun j => E.code (Fin.natAdd Nt j)) := by
+  rw [← pushforward_restrict_unifLabTape E.labs, ← E.pushforward_tapeInit rd]
   congr 1
   funext ω i
   simp only [tapeInit, E.pairPt_ext hT]
@@ -624,8 +622,11 @@ ancilla pairs of the gates `G` and of the initial pairs `V0` at level `ℓ`, the
 the read-out cells, with a fault-set law `w` local stochastic of rate `p` and an adversary's
 kernel `κP` choosing Pauli faults on the faulty cells, the law of the controller's final
 read-outs of the physical circuit at the points `fin` is within `ε` in total variation of the
-Born law of the logical circuit on the logical CSS state of the logical subspaces `Wlog`, given
-the tower-and-extraction bound `TeleTowerBound` over the `Nt + Ni` towers. -/
+Born law of the logical circuit on the logical CSS state of the logical subspace of the initial
+state, the joint read-outs of the points of the CSS states of the initial pair codes `V0 j`
+placed on their blocks (`initReadSpace`), given the tower-and-extraction bound `TeleTowerBound`
+over the `Nt + Ni` towers. The residual subspace of the tower of initial pair `j` is the image
+of the points of the CSS state of `V0 j`. -/
 theorem tvDist_physLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd)
     (hNt : 0 < Nt) (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
@@ -648,20 +649,7 @@ theorem tvDist_physLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
     (hrdx : ∀ v, rd v = rd (Symp.mk (Symp.x v) 0)) (Me : Fin Nt → O ≃ₗ[F2] O)
     (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 → rd ((G j).frame v) = Me j (rd v))
-    (Wlog : Fin B → Submodule F2 O)
-    (hW : ∀ y : Fin B → O, y ∈ Submodule.pi Set.univ Wlog ↔
-      ∃ p : Fin Ni → Symp (Qb κ ι ⊕ Qb κ ι) F2,
-        (∀ j, p j ∈ BlockCSS.cssPhase (E.code (Fin.natAdd Nt j))) ∧
-          y = fun i => rd (initBlock E.init₁ E.init₂ (fun j => halfL (p j))
-            (fun j => halfR (p j)) i))
-    (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι))
-    (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
-    (hSp0 : ∀ j, ∀ v ∈ Sp0 j,
-      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 ∧
-        rd (fstBlock v) ∈ Wlog (E.init₁ j) ∧ rd (sndBlock v) ∈ Wlog (E.init₂ j))
-    (h00 : ∀ j, ∀ v : Symp (cssState (V0 j)).circ.Q F2, Symp.x v = 0 →
-      pairSymp (Symp.comap (cssState (V0 j)).out ((cssState (V0 j)).circ.frag.outFrame v 0)) ∈
-        Sp0 j)
+    (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι)) (hV0 : ∀ j, E.code (Fin.natAdd Nt j) = V0 j)
     (fin : Finset (Fin (T + 1) × Fin B)) (hfinL : ∀ m ∈ fin, m.1 = Fin.last T ∧ E.EndLive m.2)
     (hlive : ∀ m ∈ fin, E.chain.liveRun Nt m.2 = 1)
     (w : Finset (JointLoc (steaneTowers
@@ -677,22 +665,38 @@ theorem tvDist_physLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
         (E.ctrl decS decS₁ (fun k => (G k).frame) rd fin) w κP)
       (pushforward (fun y : Fin B → O => fun m : fin => y m.1.2)
         fun y => ‖LogicalCSS.permVec (E.chain.logicalCirc Me Nt)
-          (LogicalCSS.cssVec (Submodule.pi Set.univ Wlog)) y‖ ^ 2) ≤ ε := by
+          (LogicalCSS.cssVec (initReadSpace rd E.init₁ E.init₂ V0)) y‖ ^ 2) ≤ ε := by
   have hT := E.chain.pos_rounds hNt
+  have hSp0 : ∀ j, ∀ v ∈ (BlockCSS.cssPhase (V0 j)).map pairSymp.toLinearMap,
+      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 ∧
+        (fun i => rd (initBlock E.init₁ E.init₂ (Pi.single j (fstBlock v))
+          (Pi.single j (sndBlock v)) i)) ∈ initReadSpace rd E.init₁ E.init₂ V0 := by
+    intro j v hv
+    obtain ⟨q, hq, rfl⟩ := Submodule.mem_map.1 hv
+    rw [LinearEquiv.coe_coe, fstBlock_pairSymp_eq_halfL, sndBlock_pairSymp_eq_halfR]
+    have hq' : q ∈ BlockCSS.cssPhase (E.code (Fin.natAdd Nt j)) := by
+      rw [hV0 j]
+      exact hq
+    obtain ⟨h1, h2⟩ := E.hgpSympCheck_half_of_pairSynFree hHX hHZ hc _ hq'
+    exact ⟨h1, h2, initRead_single_mem rd _ _ V0 hq⟩
+  have hπ : pushforward (fun r : E.labs → Bool => fun i => rd (E.tapeInit (CSSLine.ext r) i))
+      (unifLabTape E.labs) = LogicalCSS.unifOn (initReadSpace rd E.init₁ E.init₂ V0) := by
+    rw [E.pushforward_tapeInit_labs hT rd, funext hV0]
   have hD := E.injDisj_of hNt hI hinj
   have hfin : ∀ m ∈ fin, E.chain.period * Nt ≤ m.1 := fun m hm => by
     rw [(hfinL m hm).1, Fin.val_last]
     exact E.chain.period_mul_le
   refine le_of_eq_of_le ?_ (h.tvDist_born_init_le hVd E.chain hNt fin (stagger E.slot E.τX)
     (stagger E.slot E.τZ) decS hdecS decS₁ hdecS₁ _ E.effXE E.effZE hsX hsZ hKX hKZ G rd hrd Me
-    hM Wlog E.init₁ E.init₂ hI hinj V0 Sp0 hSp0 h00 w hw (E.engKernel _ _ κP)
+    hM _ E.init₁ E.init₂ hI hinj V0 _ hSp0
+    (fun j v hv => Submodule.mem_map.2 ⟨_, cssState_mem _ v hv, rfl⟩) w hw (E.engKernel _ _ κP)
     (E.engKernel_nonneg _ _ hκ0) (E.sum_engKernel _ _ hκ0 hκ1) (unifLabTape E.labs)
     (isProbDist_unifLabTape _) (fun r => E.tapeInit (CSSLine.ext r))
     (fun r i => E.hgpSympCheck_tapeInit
       (fun j _ hy => E.hgpSympCheck_half_of_pairSynFree hHX hHZ hc _ hy) _ i)
     (fun r => E.tapeAncL (CSSLine.ext r)) (fun r => E.tapeAncR (CSSLine.ext r))
     (fun r j => E.frame_tapeAncL_add_tapeAncR_mem G hA _ j)
-    (E.pushforward_tapeInit_labs hT rd Wlog hW) hfin hlive)
+    hπ hfin hlive)
   congr 1
   rw [E.physLaw_eq_frame hHX hHZ hd hD hc decS decS₁ _ (fun k => (G k).frame_mem_hgpSympStab) rd
     hrd hrdx fin hfinL]
