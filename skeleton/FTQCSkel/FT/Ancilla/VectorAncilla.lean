@@ -82,11 +82,178 @@ noncomputable def teleVec (M : κ' → Symp ι F2) (δ : (κ' → F2) → Symp �
     LocGadget (Fin 3 × ι) (BodyLoc ι) (Matrix (ι → F2) (ι → F2) ℂ) :=
   vecGadget Γ (teleBody M δ w mx mz) id (contract (knillEquiv ι) mz mx)
 
+/-! ### A Pauli error on the ancilla as faults of its ideal preparation -/
+
+section Reduction
+
+omit [DecidableEq ι] in
+/-- The symplectic vector of the product of the Pauli operators at the locations `L` is the sum
+of their symplectic vectors. -/
+theorem toSymp_lprod_eq_sum {Q L : Type*} [Fintype Q] [Fintype L]
+    (P : L → Pauli Q) : (lprod P).toSymp = ∑ l, (P l).toSymp := by
+  have h : ∀ R : List (Pauli Q), R.prod.toSymp = (R.map GenPauli.toSymp).sum := by
+    intro R
+    induction R with
+    | nil => simp
+    | cons P R ih => rw [List.prod_cons, GenPauli.toSymp_mul, ih, List.map_cons, List.sum_cons]
+  rw [lprod, h, List.map_ofFn, List.sum_ofFn]
+  exact (Fintype.equivFin L).symm.sum_comp (fun l => (P l).toSymp)
+
+/-- The one-qubit factor at the ancilla qubit `q` of a Pauli error `E` of the two ancilla blocks,
+placed on block `q.1 + 1` of the three blocks, with trivial phase. -/
+def ancPiece (E : Pauli (Fin 2 × ι)) (q : Fin 2 × ι) : Pauli (Fin 3 × ι) where
+  x p := if p = (q.1.succ, q.2) then E.x q else 0
+  z p := if p = (q.1.succ, q.2) then E.z q else 0
+  phase := 0
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- Placing the two ancilla blocks as the blocks `1` and `2` is injective. -/
+theorem succ_prod_eq_iff (p q : Fin 2 × ι) :
+    ((p.1.succ, p.2) : Fin 3 × ι) = (q.1.succ, q.2) ↔ q = p := by
+  constructor
+  · intro h
+    simp only [Prod.mk.injEq, Fin.succ_inj] at h
+    exact Prod.ext h.1.symm h.2.symm
+  · rintro rfl
+    rfl
+
+/-- The one-qubit factor at `q` acts on the qubit `(q.1 + 1, q.2)` only. -/
+theorem ancPiece_support_subset (E : Pauli (Fin 2 × ι)) (q : Fin 2 × ι) :
+    (ancPiece E q).support ⊆ {(q.1.succ, q.2)} := by
+  intro p hp
+  rw [GenPauli.mem_support] at hp
+  rw [Finset.mem_singleton]
+  by_contra hne
+  simp [ancPiece, hne] at hp
+
+/-- Off the support of `E` the one-qubit factor is the identity. -/
+theorem ancPiece_eq_one {E : Pauli (Fin 2 × ι)} {q : Fin 2 × ι} (hq : q ∉ E.support) :
+    ancPiece E q = 1 := by
+  rw [GenPauli.mem_support, not_or, not_not, not_not] at hq
+  ext p <;> simp [ancPiece, hq.1, hq.2]
+
+/-- The one-qubit factors read back on the two ancilla blocks multiply to `E` up to a phase. -/
+theorem toSymp_lprod_ancPiece (E : Pauli (Fin 2 × ι)) :
+    (lprod fun q => pullP (fun p : Fin 2 × ι => ((p.1.succ, p.2) : Fin 3 × ι))
+      (ancPiece E q)).toSymp = E.toSymp := by
+  rw [toSymp_lprod_eq_sum]
+  funext j
+  rcases j with p | p <;>
+    simp [Finset.sum_apply, GenPauli.toSymp, Symp.mk, ancPiece, ← Prod.ext_iff]
+
+/-- **A Pauli error on the ancilla is a family of faults of its ideal preparation.** For a Pauli
+branch `Pf` of the body on the fault path `Ψ` and a Pauli error `E` of the two ancilla blocks, the
+teleportation gadget with the ancilla `E Γ₀` is, up to a phase, the Pauli branch of the
+teleportation circuit with the ideal preparation of `Γ₀` in which the preparation location of
+each qubit `q` carries the one-qubit factor of `E` at `q`. That branch is faulty on the support of
+`E` and on `Ψ`. -/
+theorem teleBody_branch_eq (M : κ' → Symp ι F2) (δ : (κ' → F2) → Symp ι F2)
+    (w : Symp ι F2 →+ Symp ι F2) (Γ₀ : (Fin 2 × ι → F2) → ℂ) (mx mz : ι → F2)
+    (E : Pauli (Fin 2 × ι)) {Ψ : Finset (BodyLoc ι)} {Pf : BodyLoc ι → Pauli (Fin 3 × ι)}
+    (hPf : (teleBody M δ w mx mz).IsPauliFault Ψ Pf) :
+    (teleCircuit M δ w (idealPrep Γ₀) mx mz).IsPauliFault (E.support.disjSum Ψ)
+        (Sum.elim (ancPiece E) Pf) ∧
+      ∃ c : ℂ, contract (knillEquiv ι) mz mx * (teleBody M δ w mx mz).pauliBranch Pf *
+          embedLin (Pauli.toMatrix E *ᵥ Γ₀) =
+        c • (teleCircuit M δ w (idealPrep Γ₀) mx mz).pauliBranch (Sum.elim (ancPiece E) Pf) := by
+  set e : Fin 2 × ι → Fin 3 × ι := fun p => (p.1.succ, p.2) with he
+  refine ⟨⟨fun l hl => ?_, fun l hl => ?_⟩, ?_⟩
+  · rcases l with q | l
+    · refine (ancPiece_support_subset E q).trans ?_
+      intro p hp
+      rw [Finset.mem_singleton] at hp
+      subst hp
+      exact Finset.mem_image_of_mem _ (Finset.mem_singleton_self q)
+    · have h := hPf.1 l (Finset.inr_mem_disjSum.1 hl)
+      rcases l with i | i | i | i <;> exact h
+  · rcases l with q | l
+    · exact ancPiece_eq_one fun h => hl (Finset.inl_mem_disjSum.2 h)
+    · exact hPf.2 l fun h => hl (Finset.inr_mem_disjSum.2 h)
+  · have hrange : ∀ q, ∀ p ∉ Set.range e, (ancPiece E q).x p = 0 ∧ (ancPiece E q).z p = 0 := by
+      intro q p hp
+      have hne : p ≠ (q.1.succ, q.2) := fun h => hp ⟨q, h.symm⟩
+      simp [ancPiece, hne]
+    have heinj : Function.Injective e := fun p q h => ((succ_prod_eq_iff p q).1 h).symm
+    have hanc : knillAnc (idealPrep Γ₀) (fun l => Pauli.toMatrix (Sum.elim (ancPiece E) Pf
+        (Sum.inl l))) = Pauli.toMatrix (lprod fun q => pullP e (ancPiece E q)) *ᵥ Γ₀ := by
+      change applyLin Γ₀ (prodML _ _ fun q => restrictLin e (Pauli.toMatrix (ancPiece E q))) = _
+      simp_rw [restrictLin_toMatrix heinj (hrange _)]
+      rw [prodML_toMatrix_lprod]
+      rfl
+    obtain ⟨a, ha⟩ := exists_eq_scalar_mul_of_toSymp_eq (toSymp_lprod_ancPiece E).symm
+    have hE : Pauli.toMatrix E =
+        Complex.I ^ a.val • Pauli.toMatrix (lprod fun q => pullP e (ancPiece E q)) := by
+      conv_lhs => rw [ha]
+      rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul]
+    refine ⟨Complex.I ^ a.val, ?_⟩
+    rw [teleCircuit_pauliBranch, hanc, hE, Matrix.smul_mulVec, map_smul, Matrix.mul_smul]
+    simp only [Sum.elim_inr]
+
+/-- **A property of the teleportation circuit with the ideal ancilla preparation passes to the
+gadget with a given ancilla.** Let `V n` be a family of subspaces growing with `n`, and let every
+Pauli branch of the teleportation circuit with the ideal preparation of `Γ₀` on a fault path `Ψ'`
+lie in `V #Ψ'`. Then for an ancilla `Γ` within `s` Pauli errors of `Γ₀`, every Pauli branch of the
+body on a fault path `Ψ` gives, with the ancilla `Γ`, an operator of `V (s + #Ψ)`. -/
+theorem teleBody_branch_mem {M : κ' → Symp ι F2} {δ : (κ' → F2) → Symp ι F2}
+    {w : Symp ι F2 →+ Symp ι F2} {Γ₀ Γ : (Fin 2 × ι → F2) → ℂ} {s : ℕ}
+    (hΓ : Γ ∈ nearSpace Γ₀ s) {mx mz : ι → F2}
+    {V : ℕ → Submodule ℂ (Matrix (ι → F2) (ι → F2) ℂ)} (hV : Monotone V)
+    (hT : ∀ (Ψ' : Finset (KnillLoc ι (Fin 2 × ι))) (Pf' : KnillLoc ι (Fin 2 × ι) →
+      Pauli (Fin 3 × ι)), (teleCircuit M δ w (idealPrep Γ₀) mx mz).IsPauliFault Ψ' Pf' →
+        (teleCircuit M δ w (idealPrep Γ₀) mx mz).pauliBranch Pf' ∈ V Ψ'.card)
+    {Ψ : Finset (BodyLoc ι)} {Pf : BodyLoc ι → Pauli (Fin 3 × ι)}
+    (hPf : (teleBody M δ w mx mz).IsPauliFault Ψ Pf) :
+    contract (knillEquiv ι) mz mx * (teleBody M δ w mx mz).pauliBranch Pf * embedLin Γ ∈
+      V (s + Ψ.card) := by
+  induction hΓ using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨E, hE, rfl⟩ := hx
+    obtain ⟨hf, c, hc⟩ := teleBody_branch_eq M δ w Γ₀ mx mz E hPf
+    rw [hc]
+    refine Submodule.smul_mem _ c (hV ?_ (hT _ _ hf))
+    rw [Finset.card_disjSum]
+    exact Nat.add_le_add_right hE _
+  | zero => rw [map_zero, Matrix.mul_zero]; exact Submodule.zero_mem _
+  | add x y _ _ hx hy => rw [map_add, Matrix.mul_add]; exact Submodule.add_mem _ hx hy
+  | smul c x _ hx => rw [map_smul, Matrix.mul_smul]; exact Submodule.smul_mem _ c hx
+
+/-- **Corollary 10.2 for the teleportation gadget with a given ancilla**: under the hypotheses of
+`teleBody_branch_mem`, every Kraus operator of the gadget with arbitrary CP faults on a fault path
+`Φ` of the body lies in `V (s + #Φ)`. -/
+theorem teleVec_krausOp_mem {M : κ' → Symp ι F2} {δ : (κ' → F2) → Symp ι F2}
+    {w : Symp ι F2 →+ Symp ι F2} {Γ₀ Γ : (Fin 2 × ι → F2) → ℂ} {s : ℕ}
+    (hΓ : Γ ∈ nearSpace Γ₀ s) {mx mz : ι → F2}
+    {V : ℕ → Submodule ℂ (Matrix (ι → F2) (ι → F2) ℂ)} (hV : Monotone V)
+    (hT : ∀ (Ψ' : Finset (KnillLoc ι (Fin 2 × ι))) (Pf' : KnillLoc ι (Fin 2 × ι) →
+      Pauli (Fin 3 × ι)), (teleCircuit M δ w (idealPrep Γ₀) mx mz).IsPauliFault Ψ' Pf' →
+        (teleCircuit M δ w (idealPrep Γ₀) mx mz).pauliBranch Pf' ∈ V Ψ'.card)
+    {Φ : Finset (BodyLoc ι)} {A : BodyLoc ι → Type*}
+    {K : ∀ l, A l → Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ}
+    (hK : (teleVec M δ w Γ mx mz).IsKrausFault Φ K) (a : ∀ l, A l) :
+    (teleVec M δ w Γ mx mz).krausOp K a ∈ V (s + Φ.card) :=
+  vecGadget_krausOp_mem Function.injective_id
+    (fun _ hPf => teleBody_branch_mem hΓ hV hT hPf) hK a
+
+end Reduction
+
 section Hilbert
 
 variable [Fintype κ] [DecidableEq κ]
 
--- SKEL unit=g13.vector_ancilla size=M route=linear in Γ, faults of idealPrep, main teleCircuit
+/-- The gate properties GPP and GCP with `s` faults imply them with more faults. -/
+theorem isGa_mono' {S : StabCode ι} {F : S.Frame lam κ} {z : F.toLogicalFrame.ZeroState} {t : ℕ}
+    {U : Matrix (lam → F2) (lam → F2) ℂ} {op : Matrix (ι → F2) (ι → F2) ℂ} {s s' : ℕ}
+    (h : Gadget.IsGa F z t U op s) (hs : s ≤ s') : Gadget.IsGa F z t U op s' :=
+  ⟨fun r hr ψ hψ => S.errorSpace_mono (by omega) (h.prop r (by omega) ψ hψ),
+    fun r hr => h.correct r (by omega)⟩
+
+/-- The error-correction properties ECRP and ECCP with `s` faults imply them with more faults. -/
+theorem isFTECH_mono' {S : StabCode ι} {F : S.Frame lam κ} {z : F.toLogicalFrame.ZeroState}
+    {t : ℕ} {op : Matrix (ι → F2) (ι → F2) ℂ} {s s' : ℕ} (h : Gadget.IsFTECH F z t op s)
+    (hs : s ≤ s') : Gadget.IsFTECH F z t op s' :=
+  ⟨fun hs' ψ => S.errorSpace_mono hs (h.ecrp (hs.trans hs') ψ),
+    fun r hr => h.eccp r (by omega)⟩
+
 /-- **Theorem 13.2 with a given ancilla** (Section 13.1.3, Figure 13.4). Let `S` be a stabilizer
 code of distance at least `2 t + 1` with generators `M`, a decoder `δ` correcting `t` errors and
 a frame of least weight, and let `Ū` implement the logical gate `U_L` and act on the Pauli frame
@@ -106,9 +273,16 @@ theorem teleVec_hilbert_isGa {S : StabCode ι} {M : κ' → Symp ι F2} {t : ℕ
     {K : ∀ l, A l → Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ}
     (hK : (teleVec M δ w Γ mx mz).IsKrausFault Φ K) (a : ∀ l, A l) :
     Gadget.IsGa F z t U_L ((teleVec M δ w Γ mx mz).krausOp K a) (s + Φ.card) := by
-  sorry
+  refine Gadget.mem_gaSpace.1 (teleVec_krausOp_mem hΓ
+    (V := Gadget.gaSpace F z t U_L) (fun _ _ h _ hx => Gadget.mem_gaSpace.2
+      (isGa_mono' (Gadget.mem_gaSpace.1 hx) h)) (fun Ψ' Pf' hPf' => ?_) hK a)
+  exact Gadget.mem_gaSpace.2 (teleCircuit_hilbert_isGa hM hd hδ hU hw
+    (TwoPrepGadget.idealWithError_isPPP _ t)
+    (TwoPrepGadget.idealWithError_isPCP_of_zero_mem _ t)
+    (fun _ _ hPf => idealPrep_realizesTwoPrep _ hPf) F z hMin hUL mx mz
+    (K := fun l (_ : Unit) => Pauli.toMatrix (Pf' l)) (fun _ => hPf'.isFaultFamily)
+    fun _ => ())
 
--- SKEL unit=g13.vector_ancilla size=M route=same reduction with knillCircuit_hilbert_isFTECH
 /-- **Knill error correction with a given Bell pair** (Section 12.4.1, Figure 12.13). Let `S` be
 a stabilizer code of distance at least `2 t + 1` with generators `M`, a decoder `δ` correcting
 `t` errors and a frame of least weight. If the ancilla `Γ` is within `s` Pauli errors of the
@@ -124,7 +298,14 @@ theorem teleVec_hilbert_isFTECH {S : StabCode ι} {M : κ' → Symp ι F2} {t : 
     (hK : (teleVec M δ (AddMonoidHom.id _) Γ mx mz).IsKrausFault Φ K) (a : ∀ l, A l) :
     Gadget.IsFTECH F z t ((teleVec M δ (AddMonoidHom.id _) Γ mx mz).krausOp K a)
       (s + Φ.card) := by
-  sorry
+  refine Gadget.mem_ftecSpace.1 (teleVec_krausOp_mem hΓ
+    (V := Gadget.ftecSpace F z t) (fun _ _ h _ hx => Gadget.mem_ftecSpace.2
+      (isFTECH_mono' (Gadget.mem_ftecSpace.1 hx) h)) (fun Ψ' Pf' hPf' => ?_) hK a)
+  exact Gadget.mem_ftecSpace.2 (knillCircuit_hilbert_isFTECH hM hd hδ
+    (TwoPrepGadget.idealWithError_isPPP _ t) (TwoPrepGadget.idealWithError_isPCP _ t)
+    (fun _ _ hPf => idealPrep_realizesTwoPrep _ hPf) F z hMin mx mz
+    (K := fun l (_ : Unit) => Pauli.toMatrix (Pf' l)) (fun _ => hPf'.isFaultFamily)
+    fun _ => ())
 
 /-- **The gate teleportation of a gate of the third level with given ancillas** (Protocol 13.1
 at the encoded level). The data is teleported through the ancilla `Γ` with no correction (record
