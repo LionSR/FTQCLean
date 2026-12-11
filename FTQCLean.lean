@@ -901,6 +901,7 @@ import FTQCLean.ForMathlib.Probability.PaleyZygmund
 import FTQCLean.ForMathlib.Probability.PermutationTest
 import FTQCLean.ForMathlib.Probability.Hypergeometric
 import FTQCLean.ForMathlib.Probability.SamplingWithoutReplacement
+import FTQCLean.ForMathlib.Probability.NeymanAllocation
 import FTQCLean.ForMathlib.Probability.Karger
 import FTQCLean.ForMathlib.Probability.VonNeumannExtractor
 import FTQCLean.ForMathlib.Probability.RandomPermutation
